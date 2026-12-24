@@ -533,12 +533,33 @@ const RIPRENDE_IL_TESTO = /(?<![A-Za-z0-9_])_(?![A-Za-z0-9_])|BASH_|PROMPT_COMMA
 // Gli script di sed che non eseguono e non scrivono: la stampa di righe o di un motivo, la sostituzione senza e né w.
 const SED_INNOCUO = /^(?:[\d,$~+]*[pdq]?|\/(?:[^/\\\n]|\\[^\n])*\/I?[pd]|s([/|#,])(?:(?!\1)[^\\\n]|\\[^\n])*\1(?:(?!\1)[^\\\n]|\\[^\n])*\1[gpIi\d]*)$/;
 
-// Un programma di rete che la ricerca larga non riconosce (`c"ur"l`, `>&2 curl`): accanto a lui non si copre niente.
-const diRete = (c) => {
-  const nome = programmaDi(c).nome.replace(/^.*\//, '');
-  return nome !== 'git' && (RE_PROGRAMMA_RETE.test(nome) || RE_SOLO_QUI.test(nome));
+const conSostituzione = (a) => a.grezzo === undefined || /\$\(|`/.test(a.grezzo);
+// Una parola che di sicuro non è un'opzione, anche quando una parte la dà una variabile.
+const nonOpzione = (a) => !a.piu && (a.letterale ? !a.testo.startsWith('-') : /^["']?[^-$`"'\\{]/.test(a.grezzo || '$'));
+// Un'assegnazione che cambia i programmi dopo, o con un indice da calcolare.
+const comanda = (testo) => VARIABILE_CHE_COMANDA.test(/^\w*/.exec(testo)[0]) || /^\w+\[(?!\d+\])/.test(testo);
+
+/** Le parole di grep che sono il motivo, che non esce mai: nessuna se un'opzione non si riconosce. PURA. */
+function motivi(args) {
+  const trovati = [];
+  for (let i = 0; i < args.length; i += 1) {
+    const a = args[i];
+    if (nonOpzione(a)) return trovati.length ? trovati : [a];
+    if (!a.letterale || a.piu) return [];
+    if (/^-[A-Za-z]*e$/.test(a.testo) && /^-[abcEFGHhIiLlnoPqRrsTUVvwxyZz]*e$/.test(a.testo) && args[i + 1]) trovati.push(args[i += 1]);
+    else if (/^-[abcEFGHhIiLlnoPqRrsTUVvwxyZz]*[ABCmdD]$/.test(a.testo)) i += 1;
+    else if (!/^-[abcEFGHhIiLlnoPqRrsTUVvwxyZz]*(?:[ABCm]?\d+)?$/.test(a.testo) && !/^--(?:(?:include|exclude|exclude-dir|colou?r)=.*|line-buffered)$/.test(a.testo)) return [];
+  }
+  return trovati;
+}
+
+// `[ -v nome ]` calcola l'indice del nome: un operatore che arriva da una variabile non si vede.
+const provaFerma = (args) => {
+  const p = args.filter((a) => a.testo !== ']');
+  const operatore = (a) => !!a && a.letterale && /^(?:-[A-Za-z]{1,2}|==?|!=)$/.test(a.testo);
+  return p.every((a, i) => (a.letterale ? !/^-[vR]$/.test(a.testo)
+    : /^"[^"]*"$/.test(a.grezzo) && !conSostituzione(a) && (p.length === 1 || operatore(p[i - 1]) || operatore(p[i + 1]))));
 };
-const conSostituzione =(a) => a.grezzo === undefined || /\$\(|`/.test(a.grezzo);
 
 /** Il programma di un comando e i suoi argomenti, oltre i prefissi; `nome` '' se non si sa. PURA. */
 function programmaDi(cmd) {
