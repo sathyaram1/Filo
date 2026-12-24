@@ -114,12 +114,15 @@ class Lettore {
     this.commenti = [];
     // Gli heredoc aperti da chi contiene la lista in corso: un a capo lì dentro ne sposterebbe il corpo.
     this.inSospeso = 0;
+    // Le `[[` aperte da chi contiene la lista in corso: lì un cancelletto fa parte del motivo.
+    this.inQuadre = 0;
   }
 
   lista(fine, ctx) {
     const { s } = this;
     const heredoc = [];
     const casi = [];
+    let quadre = 0;
     const nuovo = () => ({ parole: [], stdin: [], file: false, assegna: !!ctx.assegna });
     let cmd = nuovo();
     const chiudi = () => {
