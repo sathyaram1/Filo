@@ -58,7 +58,7 @@ async function banco(prova) {
   } finally { srv.close(); togliCartella(cartellaConsegna(casa)); togliCartella(casa); }
 }
 
-test('la fase 2 persa si rimanda anche dopo un commit della correzione e con file non salvati, col commit della critica', () => banco(async ({ casa, git, lancia, committa, arrivate, stato }) => {
+test('la risposta persa si richiede anche da un commit nuovo e con file non salvati, e parte col commit della critica', () => banco(async ({ casa, git, lancia, committa, arrivate, stato }) => {
   const sha = git('rev-parse', 'HEAD');
   const prima = await lancia('--record-verifier', ID, CRITICA);
   assert.equal(prima.code, 0, prima.se);
