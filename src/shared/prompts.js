@@ -566,7 +566,7 @@
     // motivo può essere il corpo della risposta di un servizio: passa dalla pulizia del canale di sistema.
     ricercaWebNonRiuscita: (motivo) => {
       const perche = esterno().perCanaleSistema(motivo || '');
-      return `non riuscita${perche ? ` (${perche})` : ''}. Non vuol dire che non ci siano risultati: di' all'utente in una riga, con parole semplici, che la ricerca non è riuscita e che può richiederla fra poco; se rispondi con quello che sai già, di' che non l'hai verificato sul web`;
+      return `non riuscita${perche ? ` (${perche})` : ''}. Non vuol dire che non ci siano risultati: di' all'utente in una riga, con parole semplici, che la ricerca non è riuscita e perché; se rispondi con quello che sai già, di' che non l'hai verificato sul web`;
     },
 
     // #593 — la busta di un elemento della pagina nominato da una nota di
