@@ -92,6 +92,14 @@ module.exports = function creaChatDeiMazzi(ctx) {
     return withId ? `  - ${name} [id: ${entry.scryfall_id}]${tags}` : `  - ${name}${tags}`;
   }
 
+  // La stessa strada del tasto destro sulla lista: la porta delle uscite, poi una scheda nuova.
+  async function apriScheda(url, sender) {
+    const win = ctx.winOf && ctx.winOf(sender);
+    if (!win || !win._filoTabs) return { aperto: false };
+    const origine = { tipo: 'filo', gesto: require('./permessiPagine').gestoDellUtente(sender.wc) };
+    return ctx.apriDaFilo(url, { wc: sender.wc, avvisa: false, apri: () => win._filoTabs.openTab(url, { origine }) });
+  }
+
   const idList = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x).slice(0, 5000) : []);
 
   // Lo storico dalla pagina, con le liste che ogni risposta ha mostrato (#976): il modello le legge nell'ordine a
