@@ -175,16 +175,18 @@
   // → il media staccato da trascrivere o salvare, o null (detto all'utente). Uno alla volta: la sonda ne aspetta uno.
   const AVVIO_MAX_MS = 20000;
   const AVVISO_DOPO_MS = 500;
+  // `perChat`: l'esito lo dice la chat, e la pagina, che l'utente non sta guardando, non mostra avvisi.
   let coda = Promise.resolve();
-  function avvia(el) {
-    const turno = coda.then(() => avviaUno(el));
+  function avvia(el, { perChat = false } = {}) {
+    const turno = coda.then(() => avviaUno(el, perChat));
     coda = turno.catch(() => null);
     return turno;
   }
-  function avviaUno(el) {
+  function avviaUno(el, perChat) {
     const nome = global.SN_MEDIA_STACCATI;
     const tasto = el && el.tasto;
-    if (!nome || !tasto || !tasto.isConnected) { Popup.toastErrore('toast_media_avvio_fallito', { duration: 9000 }); return Promise.resolve(null); }
+    const fallito = () => { if (!perChat) Popup.toastErrore('toast_media_avvio_fallito', { duration: 9000 }); };
+    if (!nome || !tasto || !tasto.isConnected) { fallito(); return Promise.resolve(null); }
     return new Promise((ok) => {
       let finito = false;
       let avviso = null;
