@@ -437,6 +437,6 @@
     CAMPO, MAX, STATO, ETICHETTA, eCompito, PROFONDITA_PACCHETTI, uniteDelCampo, uniteDellaFrase, assorbito,
     normalizzaNumero, leggiNumeri, diIncrocio, atteseDi, statoAttesa, lavoroSuMain, statiDelleAttese, aspettaAncora, atteseDellaScheda, etichetta, testoAttese, valida,
     daScrivereSu, conflittoDiScrittura, scriviSullaLettura, RILETTURE,
-    prioritaDi, scattaEredita, ereditaPriorita, notaEredita,
+    prioritaDi, scattaEredita, ereditaPriorita, notaEredita, SOSPESA, notaSospesa,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
