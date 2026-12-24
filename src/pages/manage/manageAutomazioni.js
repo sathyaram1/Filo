@@ -850,12 +850,14 @@
       const righeServer = [];
       const righeRiservati = [];
       let prossima = Infinity;
-      const leggi = (chi, voce, opzioni) => {
-        if (!voce || typeof voce !== 'object') return null;
-        const v = Object.assign({}, voce, { finoMs: Number(voce.finoMs) + pauseLette.scartoMs });
-        const p = RS.pausaInParole(chi, v, ora, opzioni);
+      const metti = (dove, chi, nome, opzioni) => {
+        const voce = pauseLette.pause[nome];
+        const v = voce && typeof voce === 'object' ? Object.assign({}, voce, { finoMs: Number(voce.finoMs) + pauseLette.scartoMs }) : null;
+        const p = v && RS.pausaInParole(chi, v, ora, opzioni);
         if (p) prossima = Math.min(prossima, v.finoMs);
-        return p;
+        const riga = rigaVoce(chi, nome, p);
+        if (riga) dove.push(riga);
+        return !!p;
       };
       if (pauseLette && pauseLette.errore) {
         righe.push(rigaPausa('mg-auto-block-desc', 'Non ho potuto leggere dal server se un account è in pausa.'));
