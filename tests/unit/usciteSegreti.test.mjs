@@ -1458,7 +1458,7 @@ test('ogni provenienza di pagina dei segreti letti è riconosciuta come tale', (
     assert.ok(!X.fonteDiPagina(f), `«${f}» presa per una pagina`);
   }
   // Chi compone una provenienza di pagina passa dalla regola: una frase scritta a mano altrove sfuggirebbe.
-  const sorgenti = ['src/shared/urlExfil.js', 'src/main/services/porteUscita.js', 'src/main/services/segretiLetti.js'];
+  const sorgenti = ['src/shared/contestoAzioni.js', 'src/shared/urlExfil.js','src/main/services/porteUscita.js', 'src/main/services/segretiLetti.js'];
   for (const s of sorgenti) {
     const codice = readFileSync(join(ROOT, s), 'utf8').replace(/FONTI_DI_PAGINA = Object\.freeze\([^)]*\)/, '');
     assert.ok(!/[`'"]dalla pagina \$\{|[`'"]dalla pagina[`'"]|[`'"]da una pagina letta[`'"]/.test(codice), `${s} compone a mano una provenienza di pagina`);
