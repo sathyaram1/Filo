@@ -2365,7 +2365,7 @@
     $('resetAllTokens').addEventListener('click', resetAllTokens);
 
     const resetTabColorBtn = $('resetAllTabColor');
-    if (resetTabColorBtn) resetTabColorBtn.addEventListener('click', resetAllTabColor);
+    if (resetTabColorBtn) resetTabColorBtn.addEventListener('click', ColoreSchede.azzeraTutti);
 
     const resetAllBtn = $('resetAllSettings');
     if (resetAllBtn) resetAllBtn.addEventListener('click', resetAllSettings);
