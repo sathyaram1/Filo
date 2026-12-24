@@ -138,7 +138,8 @@
     if (!r || typeof r !== 'object' || !P.dentroCasa(r, c) || r.segs.length <= c.home.segs.length) return '';
     const nome = r.segs[r.segs.length - 1];
     if (!SEMPLICE.test(nome) && !(SENZA_INDIRIZZI.test(nome) && !/[/\\]{2}|^\s*[=+@-]/m.test(testo))) return '';
-    if (sincronizzata(r, c, perimetro)) return '';
+    const cartella = (x) => ({ radice: x.radice, segs: x.segs.slice(0, -1) });
+    if (sincronizzata(cartella(r), c, perimetro)) return '';
     const assoluto = P.assolutoDi(r, c);
     // Il percorso vero, coi collegamenti seguiti: una cartella dal nome innocuo può portare fuori dalla cartella personale.
     if (typeof perimetro.reale === 'function') {
