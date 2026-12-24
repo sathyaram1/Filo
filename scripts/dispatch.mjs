@@ -203,7 +203,7 @@ if (isMainModule) {
       // Le domande si leggono qui, a critica già buona: un file assente ferma con la frase giusta, e niente parte a metà.
       const lette = opz['--domanda'] ? await leggiDomandeDaFile(opz['--domanda'], { elenco: true }) : { ok: true, domande: [] };
       if (!lette.ok) { console.error(lette.errore); process.exit(1); }
-      const s = await recordVerifier(id, critica, lette.domande);
+      const s = await recordVerifier(id, critica, lette.domande, opz['--rosso-server']);
       if (s.rejected) esciRespinto(s);
       const risposta = `stato ${id}: esito=${VERIFIER_OUTCOMES.includes(s.reply?.outcome) ? s.reply.outcome : 'non comunicato'}\n${verifierReplyText(s.reply, id)}`;
       // La critica è già registrata: un file che non si scrive non la disfa, ma chi legge deve sapere che la stampa è l'unica copia.
