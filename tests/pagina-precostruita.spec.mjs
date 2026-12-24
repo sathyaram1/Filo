@@ -298,7 +298,7 @@ test('al buio la pagina sa di non essere vista e non suona; al clic parte tutto,
     inizio: '<script>sessionStorage.setItem("carrello", "tre mele")</script>',
     pagine: {
       '/prova': `<h1 id="arrivato">prova</h1><audio id="solo" src="${SUONO}" autoplay loop></audio><script>
-        window.visto = { stato: document.visibilityState, buio: document.prerendering, carrello: sessionStorage.getItem('carrello'), suona: false, accesa: 0 };
+        window.visto = { buio: document.prerendering, carrello: sessionStorage.getItem('carrello'), suona: false, accesa: 0 };
         document.addEventListener('prerenderingchange', () => { visto.accesa++; });
         const a = new Audio('${SUONO}'); a.loop = true; a.play().then(() => { visto.suona = true; });
       </script>`,
