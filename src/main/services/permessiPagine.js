@@ -878,7 +878,6 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna, app } = {}) {
     // chiedere. Nella pagina quel sì senza risposta si legge «da chiedere» (`siDato`).
     ses.setPermissionCheckHandler((wc, permission, requestingOrigin, details) => {
       const d = details || {};
-      if (permission === 'media' || /speaker/.test(permission)) console.log('CHECK', permission, JSON.stringify(details), wc && require('./audioSchede').leggeUscite(wc));
       // securityOrigin lo porta solo l'elenco dei dispositivi, ed è il frame che lo legge: requestingUrl lì è la pagina.
       const chi = origineDi(wc, d.securityOrigin || d.requestingUrl || requestingOrigin);
       if (chi.filo) return true;
