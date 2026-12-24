@@ -88,7 +88,6 @@ test('interruttore spento: né Copia né Incolla aggiungono voci, e quelle di pr
   await page.waitForTimeout(800);
   expect(await testi(app)).toEqual(['di prima']);
 
-  await dallaSicurezza(app, 'GET_CLIPBOARD_HISTORY');
   await sec.bringToFront();
   await expect(sec.locator('#sec-clip-list .sn-clip-item')).toHaveCount(1);
   await sec.locator('#sec-clip-tieni').click();
