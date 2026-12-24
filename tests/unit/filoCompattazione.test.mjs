@@ -684,8 +684,15 @@ async function conUnaCosaSuccessa(cosa, autonomia) {
   else await globalThis.SN_IL_FILO.transazione((t) => t.scrivi([t.evento(cosa.evento[0], cosa.evento[1], { autore: 'automazione', ts: iso(t0 - 60000) })]));
   await scrivi('ab12', 'user', 'parlami delle orche', iso(t0));
   await scrivi('ab12', 'filo', 'Sono delfinidi.', iso(t0 + 1000));
-  await componi(ora);
-  const r = await Comp.compatta({ incognito: false, ora, tetti: tettiDi(), forza: true });
+  // Senza queste due regole ogni pagina varrebbe di casa o delicata, e il titolo non arriverebbe.
+  require('../../src/shared/urlNav.js');
+  const delicate = globalThis.SN_DELICATE;
+  globalThis.SN_DELICATE = { filtro: async () => () => null };
+  let r;
+  try {
+    await componi(ora);
+    r = await Comp.compatta({ incognito: false, ora, tetti: tettiDi(), forza: true });
+  } finally { globalThis.SN_DELICATE = delicate; }
   return { r, ricevuto, scritte: esito.scritte, attesa: await Comp.inAttesa(), domanda: (await globalThis.SN_IL_FILO.chat('ab12', { ids: true })).eids[0] };
 }
 
