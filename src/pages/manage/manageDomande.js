@@ -708,6 +708,16 @@
     return sezione('mg-dq-opz', nomiSezioni(d).opzioni, lista);
   }
 
+  function passi(d) {
+    const corpo = window.SN_MG_PASSI.disegna(d, {
+      chiedi,
+      avvisa: (testo, tipo) => { avvisi.set(d.id, { testo, tipo }); disegnaDettaglio(); },
+    });
+    return corpo && sezione('mg-dq-passi-sez', D.INTESTAZIONE_PASSI, corpo);
+  }
+  // Sotto le opzioni; in un «da fare» sopra i suoi pulsanti, che si premono a passi finiti.
+  const opzioniEPassi = (d) => (D.daFare(d) ? [passi(d), opzioni(d)] : [opzioni(d), passi(d)]);
+
   function consiglio(d) {
     const o = consigliata(d);
     if (!o) return null;
