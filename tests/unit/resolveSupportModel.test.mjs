@@ -99,7 +99,7 @@ test('getter che lancia → ritorna il fallback senza propagare l\'eccezione', a
 });
 
 test('getter che lancia → usa il fallback passato esplicitamente', async () => {
-  const model = await resolveSupportModel('judgePriority', 'claude-haiku', configThrows());
+  const model = await resolveSupportModel('judgeDesign', 'claude-haiku', configThrows());
   assert.equal(model, 'claude-haiku');
 });
 
