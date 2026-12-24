@@ -28,14 +28,9 @@ function reteFinta(deposito) {
       if (deposito !== 'ok') return { ok: false, status: deposito, text: async () => 'no' };
       return { ok: true, status: 200, json: async () => ({ downloadTokens: 'tok' }) };
     }
-    if (u.includes('/counters/')) {
-      if (opts && opts.method === 'PATCH') return { ok: true, status: 200, json: async () => ({}) };
-      return { ok: true, status: 200, json: async () => ({ fields: { value: { integerValue: '5' } }, updateTime: '2026-11-01T00:00:00Z' }) };
-    }
-    scritture.push(JSON.parse(opts.body));
-    return { ok: true, status: 200, json: async () => ({ writeResults: [{}] }) };
+    throw new Error(`domanda non prevista: ${u}`);
   };
-  return { scritture, restore() { globalThis.fetch = prev; } };
+  return { scritture: ing.ricevuti, restore() { globalThis.fetch = prev; ing.restore(); } };
 }
 
 test('senza testo, con la sola schermata rifiutata dal deposito: niente documento, e l’errore dice file e motivo', async () => {
