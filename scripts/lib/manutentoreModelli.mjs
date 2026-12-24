@@ -5,7 +5,7 @@
 export const USO_MODELLI = `  modelli [registro [<campo>]] | modelli cambia <campo> - | modelli annulla <campo> "<perché>"
                                            (campo: models.<funzione>, profiloLeggero.<funzione>, modelRegistry.<nome>,
                                            supportModels.<slot> con slot judge1, judge2, judge3, judgeDynamic,
-                                           judgePriority, summary, sanitizer; cambia vuole da stdin { valore, motivo,
+                                           judgeDesign, summary, sanitizer; cambia vuole da stdin { valore, motivo,
                                            misura: { casi, qualita, attesaMs, costoMilleUsiUsd } }, ognuno { prima, dopo };
                                            un giudice del panel vuole invece misura: "<id>" della misura del server;
                                            la voce nuova del registro senza misura, { model, reasoning?, sort? }, col
