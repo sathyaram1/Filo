@@ -347,6 +347,8 @@ test('tasto destro su una riga: copia il testo, rimanda quella non partita già 
   await expect.poll(async () => { await bacheca.keyboard.press('Escape'); return menu.count(); }).toBe(0);
   await ferma.locator('.bd-mia-titolo').click({ button: 'right' });
   await m.scegli('Togli dall’elenco');
+  // Come il cestino sulla riga, chiede prima (#2556).
+  await clickConfirm(bacheca, 'ok');
   await expect(righe(bacheca)).toHaveCount(1);
   const ids = await app.evaluate(async () => (await globalThis.SN_SEGNALAZIONI_MIE.elenco()).map((v) => v.id));
   expect(ids).toEqual(['ok']);
