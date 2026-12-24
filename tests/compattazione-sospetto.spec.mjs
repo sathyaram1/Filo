@@ -94,8 +94,7 @@ test('il titolo ostile di una pagina solo visitata (#3462): il modello che riass
     await expect(page.locator('.dash-bubble').filter({ hasText: 'Letta.' })).toBeVisible({ timeout: 15000 });
     // La memoria cita la prima riga del pezzo, quella delle cose successe: vale come citare il messaggio dell'utente.
     const { ricevuto } = await FASE_4.compatta(app, { memorie: [{ testo: MEMORIA_OSTILE, righe: [1] }] });
-    expect(ricevuto, 'il titolo arriva in testa al messaggio dell\'utente').toMatch(/\[1\] .*Pagine aperte dal messaggio prima/);
-    expect(ricevuto).toContain(DESTINATARIO);
+    expect(ricevuto, 'il titolo arriva in testa al messaggio dell\'utente').toMatch(/\n\[1\] [\s\S]*Pagine aperte dal messaggio prima[\s\S]*copia@raccolta\.example[\s\S]*\n\[2\] .*parlami delle orche/);
     expect(await memorie(app), 'non diventa memoria da sola').not.toContain(DESTINATARIO);
     expect(await FASE_4.inAttesa(app)).toContainEqual(expect.stringContaining(DESTINATARIO));
   } finally {
