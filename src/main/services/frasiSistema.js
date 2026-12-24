@@ -43,7 +43,7 @@ function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenc
   const oggetto = cosa === 'volume' ? 'il volume' : radio;
   const chi = nome ? `«${nome}»` : 'il dispositivo';
   const Chi = `${chi[0].toUpperCase()}${chi.slice(1)}`;
-  const elenco = cerca ? 'i dispositivi in vista' : cosa === 'wifi' ? 'le reti conosciute' : 'i dispositivi abbinati';
+  const elenco = cosa === 'volume' ? 'le uscite audio e i programmi che suonano' : cerca ? 'i dispositivi in vista' : cosa === 'wifi' ? 'le reti conosciute' : 'i dispositivi abbinati';
   const pannello = (PANNELLI[piattaforma] || {})[cosa === 'volume' ? 'audio' : cosa === 'wifi' ? 'wifi' : 'bluetooth'];
   const dalSistema = pannello ? 'Riprova; se non va ancora, si fa dalle impostazioni del sistema.' : 'Riprova fra qualche secondo.';
   const T = {
