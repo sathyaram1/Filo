@@ -89,7 +89,7 @@ function main() {
     console.log(JSON.stringify(esito, null, 2));
     return;
   }
-  const fusioni = (da, a) => forse(() => sh('git', ['log', '--first-parent', '--format=%h %s', `${da}..${a}`])).split('\n').filter(Boolean);
+  const fusioni = (da, a) => forse(() => shIn(process.cwd())('git', ['log', '--first-parent', '--format=%h %s', `${da}..${a}`])).split('\n').filter(Boolean);
   console.log(testoElenco(esito, { fusioni }));
 }
 
