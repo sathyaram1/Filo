@@ -830,6 +830,6 @@ function riparti(incognito = false) {
 
 module.exports = {
   ricordaEsiti, ricordaImmagini, ricordaSchermata, schermataDi, ricordaGiro, fotografa, conFotoInMemoria, dimentica, dimenticaRicordi, dimenticaIncognito, messaggiDelFilo, messaggiDi, componi,
-  senzaDomanda, codaDellaScheda, esitiDellaScheda, azzeraAncore, esitiPerCompattare, preamboloPerCompattare, caratteriPreambolo, ultimaFotografia, riparti, eventiDa, eventiDavanti, diIncognito, durataMs,
+  senzaDomanda, codaDellaScheda, esitiDellaScheda, azzeraAncore, esitiPerCompattare, preamboloPerCompattare, caratteriPreambolo, ultimaFotografia, riparti, vociDiPagine, eventiDa, eventiDavanti, diIncognito, durataMs,
 };
 globalThis.SN_CONTESTO_FILO = module.exports;
