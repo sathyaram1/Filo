@@ -37,10 +37,15 @@ ricavano anche **dal solo messaggio dell'utente**, da chi non vede altro:
 
 Queste valgono anche dopo la lettura, perché nessun testo di altri può averle suggerite. Con testo incollato o
 trascinato non si ricava niente. Il messaggio dopo eredita solo quelle non ancora usate, e per un messaggio solo («sì,
-fallo»). Il costo dell'azione resta giudicato dalla tabella di #530.
+fallo»). Il costo dell'azione resta giudicato dalla tabella di #530. Un seguito di soli pronomi dopo un'azione già fatta
+(«no, rimettila») non dice quale famiglia chiede, e domanda ancora un OK.
 
-Misure (43 domande sulle famiglie, sì sbagliati): jev-1.14 zero, pplx-decider-v1.2 zero, claude-haiku-5.5 uno («come si
-mette un timer?»), gemma-4-26b sei. Un sì sbagliato toglie una conferma: per il ripiego vale la qualità, non il prezzo.
+La domanda di una famiglia **nomina le cose su cui agiscono i suoi strumenti**: taceva sulle pagine salvate, e aprirne o
+toglierne una chiedeva un OK di troppo (#3204). Uno strumento nuovo su una cosa nuova porta la sua parola nella domanda
+e i suoi casi in `scripts/lib/casi-domande-turno.json`.
+
+Misure (50 sì attesi sulle famiglie, sì sbagliati): jev-1.14 zero, pplx-decider-v1.2 zero, claude-haiku-5.5 uno («come si
+mette un timer?»); gemma-4-26b sei, su 43. Un sì sbagliato toglie una conferma: per il ripiego vale la qualità, non il prezzo.
 
 ## Dove sta
 
