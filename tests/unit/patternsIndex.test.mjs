@@ -249,7 +249,7 @@ describe('il controllo degli indici sa diventare rosso', () => {
   });
 
   test('una voce scritta male si vede invece di sparire', () => {
-    assert.equal(righeSospette('- [Senza grassetto](patterns/a.md) — x\n* **[Asterisco](patterns/b.md)** — x\n').length, 2);
+    assert.equal(righeSospette(`- [Senza grassetto](${via('a')}) — x\n* **[Asterisco](${via('b')})** — x\n`).length, 2);
   });
 });
 
