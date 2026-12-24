@@ -305,7 +305,10 @@ class Lettore {
         if (h.quotato || n < 0 || !/(?:^|[^\\])(?:\\\\)*\\$/.test(riga)) break;
         riga = riga.slice(0, -1);
       }
-      if ((h.tab ? riga.replace(/^\t+/, '') : riga) === h.fine) { testoFino = inizio; break; }
+      if (h.tab) riga = riga.replace(/^\t+/, '');
+      if (riga === h.fine) { testoFino = inizio; break; }
+      // Dentro una sostituzione bash chiude il testo anche su `FINE)`, con un solo avviso.
+      if (fine && riga.startsWith(h.fine) && riga.includes(')', h.fine.length)) dubbio('fine di un heredoc attaccata a una parentesi');
     }
     if (testoFino < 0) {
       if (fine) dubbio('heredoc non finito');
