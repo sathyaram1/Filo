@@ -187,6 +187,9 @@ export const OPZIONI_REGISTRAZIONE = {
   '--segnala': { tipo: 'tolta', comandi: ['--record-verifier', '--record-fixed'] },
   // La domanda per l'owner nel formato di SPEC-DOMANDE §3.1: per chi verifica una per rilievo col `?` (un elenco JSON).
   '--domanda': { tipo: 'file', forma: ' <file.json>', comandi: ['--record-verifier', '--record-fixed'] },
+  // Un caso rosso delle prove del server, che finish:check non corre: senza, a bilanci finiti il rilievo resta da parte e
+  // il cancello rifiuta il lavoro (#2704.1). La forma è quella dei nomi che il cancello legge.
+  '--rosso-server': { tipo: 'elenco', forma: ' "functions/test/<nome>.test.js › <caso>"', vale: /^functions\/test\/\S+\.test\.js › \S/, comandi: ['--record-verifier'], manca: 'il file e il caso rosso delle prove del server ("functions/test/<nome>.test.js › <caso>")' },
   '--nota': { tipo: 'file', comandi: ['--record-secaudit'] },
   // I motivi di un fail in forma chiusa (#3142, lib/motiviSecaudit.mjs).
   '--motivi': { tipo: 'file', forma: ' <file.json>', comandi: ['--record-secaudit'] },
