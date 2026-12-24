@@ -41,6 +41,12 @@
     return new Date(t).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   }
 
+  // La forma di serie di adesso: quella che l'owner ha messo come partenza (#3072), o quella scritta qui.
+  function partenzaDi(p) {
+    const v = global.SN_PARTENZE && global.SN_PARTENZE.valore(p.impostazione);
+    return nomeDellaForma(p, v) ? v : p.partenza;
+  }
+
   // La frase che spiega una prova, al passaggio sulla riga e nel tasto destro.
   function spiegazione(p) {
     if (!p) return '';
