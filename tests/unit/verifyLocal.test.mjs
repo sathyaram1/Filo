@@ -783,9 +783,15 @@ test('#561 giro 10: la STESSA critica rimandata a correzione in sospeso ridà la
   assert.equal(JSON.stringify(ridata.state), snap, 'niente scritto');
   // La barra-n letterale è la stessa critica.
   assert.equal(withCritique(s, 'b', { critique: 'Provato.\n[2i] rotto\n[1i] raro', sha: SHA }).replayed, true);
-  // Un testo diverso, o un altro commit, non è un replay.
+  // Un testo diverso non è un replay; lo stesso testo dopo un commit della correzione, o a file ancora aperti, sì (#565).
   assert.equal(withCritique(s, 'b', { critique: 'Provato.\n[2i] rotto in un altro modo', sha: SHA }).ok, false);
-  assert.equal(withCritique(s, 'b', { critique: testo, sha: ALTRO_SHA }).ok, false);
+  const oltre = withCritique(s, 'b', { critique: testo, sha: ALTRO_SHA, dirtyFiles: ['src/x.js'] });
+  assert.equal(oltre.replayed, true);
+  assert.deepEqual(oltre.decision.fix.map((f) => f.level), [2, 1]);
+  assert.equal(JSON.stringify(oltre.state), snap, 'niente scritto');
+  // La riga che lo strumento mette davanti alla critica cambia col diff: non è un altro testo.
+  const riga = 'Prove dei giri passati cambiate o tolte da questa verifica: tests/verifica/1/a.spec.mjs (cambiata).';
+  assert.equal(withCritique(s, 'b', { critique: `${riga}\n${testo}`, sha: ALTRO_SHA }).replayed, true);
   // Consegnata la correzione, la stessa critica non si ridà più.
   const dopo = withFixed(s, 'b', { report: 'ok', sha: ALTRO_SHA }).state;
   assert.equal(withCritique(dopo, 'b', { critique: testo, sha: SHA }).ok, false);
