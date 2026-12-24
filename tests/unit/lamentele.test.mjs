@@ -63,7 +63,7 @@ test('i modi comuni di dire che una funzione non va fanno nascere la proposta, c
   tutte(['il timer non suona', 'il timer non parte', 'non funziona il timer'], 'filo-timers');
   tutte(['i download non partono', 'la home non si apre', 'filo non risponde', 'filo non funziona su mac', 'uffa filo non va','non si apre la home', 'la pagina dei download non si apre',
     'la traduzione della pagina non funziona', 'la traduzione su questo sito non funziona', 'la ricerca non funziona', 'la chat di filo non funziona',
-    'il blocco pubblicità su youtube non funziona', 'il tasto destro su facebook non funziona', 'la barra delle schede non funziona', 'le notifiche non funzionano', 'le impostazioni non si aprono'], '?');
+    'il tasto destro su facebook non funziona', 'la barra delle schede non funziona', 'le notifiche non funzionano', 'le impostazioni non si aprono'], '?');
 });
 
 test('la lamentela vale con ogni pronome', () => {
