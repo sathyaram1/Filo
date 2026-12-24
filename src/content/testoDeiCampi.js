@@ -833,6 +833,7 @@
         else aspettaEditor(el, { valore, firma: R.firmaPulita(rimasti[da].firma), voce: rimasti[da], pagina: letta, giri: 0 });
         continue;
       }
+      if (valoreDi(el) !== '') { adotta(el, rimasti[da]); continue; }
       scriviNelCampo(el, valore, libero());
       // Il testo rimesso è ancora dell'utente: resta seguito con la firma con cui è stato tenuto, che così si aggiorna.
       segue(el, String(el.value || ''), R.firmaPulita(rimasti[da].firma));
