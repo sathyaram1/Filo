@@ -219,6 +219,10 @@
       margin: 12px 0 0; font-size: 12px; font-weight: 600; color: #c0392b;
     }
     .mg-auto-pause .mg-auto-warn + .mg-auto-warn { margin-top: 4px; }
+    /* L'altezza minima è quella del tasto: tolta la pausa, l'esito sta al suo posto e le righe sotto non si muovono. */
+    .mg-pausa-riga { display: flex; align-items: center; gap: 12px; min-height: 28px; margin-top: 8px; }
+    .mg-pausa-riga p { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .sn-page .mg-pausa-riga .sn-btn { flex: none; padding: 4px 12px; font-size: 12.5px; min-height: 28px; }
 
     /* Prima fila: le sezioni. Più grandi delle schede sotto, perché sono il primo livello della scelta. */
     .mg-sezioni {
