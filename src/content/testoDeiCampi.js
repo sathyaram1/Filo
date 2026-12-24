@@ -224,7 +224,7 @@
       // quello che la nuova ha già.
       const da = s.pagina;
       s.pagina = qui;
-      if (vuoto && da !== qui) { if (inviato(el, true)) partitoDa(da, s.firma); continue; }
+      if (vuoto && da !== qui) { if (inviato(el, true)) partitoDa(da, s.firma); s.mano = 0; continue; }
       // Un numero di carta scritto in un campo qualunque lo diventa solo a metà: il campo si riguarda a ogni spedizione.
       let segreto = true;
       try { segreto = eEditor(el) ? Segreti.editorSegreto(el, v) : Segreti.campoSegreto(el); } catch (_) {}
