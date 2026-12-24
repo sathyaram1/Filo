@@ -1,0 +1,138 @@
+// Il volume e l'uscita di una scheda sola (#2406): Electron non li ha, quindi si regolano i lettori della pagina dal mondo
+// di Filo, in ogni frame http(s). Cosa ha scelto l'utente lo tiene il main (services/audioSchede.js).
+// Prove: tests/unit/volumeScheda.test.mjs e tests/volume-scheda.spec.mjs.
+'use strict';
+
+// Una pagina appena partita rimette il volume suo: in questo tempo un cambio non è dell'utente nemmeno dopo un clic.
+const APPENA_PARTITO_MS = 1500;
+const GESTO_MS = 1000;
+// Un sito che rimette il suo volume a ogni giro non diventa una gara: dopo questi tentativi si lascia com'è, e il main lo sa.
+const RITOCCHI_MAX = 8;
+const RITOCCHI_MS = 10000;
+const UGUALI = 0.006;
+
+// Il nome con cui Chromium elenca un'uscita contro quello del sistema: può aggiungere «(1234:abcd)» dell'USB o «(Bluetooth)».
+const piega = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+function trovaUscita(dispositivi, nome) {
+  const n = piega(nome);
+  if (!n) return null;
+  const uscite = (dispositivi || []).filter((d) => d && d.kind === 'audiooutput' && d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications');
+  return uscite.find((d) => piega(d.label) === n)
+    || uscite.find((d) => piega(d.label).startsWith(`${n} (`)) || null;
+}
+
+function installa({ ipcRenderer, window: w, evento = null, ora = Date.now }) {
+  const lettori = new Set();
+  const seguiti = new WeakSet();
+  const partito = new WeakMap();
+  const ritocchi = new WeakMap();
+  let scelta = { volume: null, uscita: null };
+  let gesto = 0;
+  let premuto = false;
+  let timer = null;
+
+  const vivi = () => {
+    const out = [];
+    for (const r of lettori) { const el = r.deref(); if (el) out.push(el); else lettori.delete(r); }
+    return out;
+  };
+  const daUtente = () => premuto || ora() - gesto < GESTO_MS;
+
+  function applica(el) {
+    if (scelta.volume === null || Math.abs(el.volume - scelta.volume) < UGUALI) return;
+    const r = ritocchi.get(el);
+    const giro = r && ora() - r.da < RITOCCHI_MS ? r : { da: ora(), n: 0 };
+    giro.n += 1;
+    ritocchi.set(el, giro);
+    if (giro.n <= RITOCCHI_MAX) { try { el.volume = scelta.volume; } catch (_) {} }
+  }
+
+  // Quello che si sente: il lettore in corsa, o l'ultimo seguito.
+  function racconta(extra = {}) {
+    const tutti = vivi();
+    const el = tutti.filter((x) => !x.paused).pop() || tutti[tutti.length - 1];
+    if (!el) return Promise.resolve(null);
+    return ipcRenderer.invoke('filo:volume-lettore', { volume: el.volume, ...extra }).catch(() => null);
+  }
+  function raccontaFraPoco() {
+    if (timer) return;
+    timer = w.setTimeout(() => { timer = null; racconta(); }, 120);
+  }
+
+  // I nomi delle uscite un sito non li legge mai: il main li lascia vedere solo per il tempo di questa lettura.
+  async function sposta(els) {
+    if (!els.length) return { ok: false };
+    if (!scelta.uscita) {
+      for (const el of els) if (el.sinkId) await el.setSinkId('');
+      return { ok: true };
+    }
+    if (!await ipcRenderer.invoke('filo:volume-uscite', { apri: true })) return { ok: false };
+    let d = null;
+    try { d = trovaUscita(await w.navigator.mediaDevices.enumerateDevices(), scelta.uscita); } finally { ipcRenderer.invoke('filo:volume-uscite', { apri: false }).catch(() => {}); }
+    if (!d) return { ok: false };
+    let fatti = 0;
+    for (const el of els) { try { await el.setSinkId(d.deviceId); fatti += 1; } catch (_) {} }
+    return { ok: fatti > 0 };
+  }
+
+  function segui(el) {
+    if (!el || typeof el.volume !== 'number' || typeof el.play !== 'function') return;
+    partito.set(el, ora());
+    if (!seguiti.has(el)) {
+      seguiti.add(el);
+      lettori.add(new WeakRef(el));
+      el.addEventListener('volumechange', () => cambiato(el));
+      el.addEventListener('loadstart', () => { partito.set(el, ora()); });
+    }
+    applica(el);
+    racconta().then((s) => {
+      if (!s) return;
+      const nuova = s.uscita !== scelta.uscita;
+      scelta = { volume: typeof s.volume === 'number' ? s.volume : null, uscita: s.uscita || null };
+      applica(el);
+      if (scelta.uscita || nuova) sposta([el]).catch(() => {});
+    });
+  }
+
+  function cambiato(el) {
+    if (scelta.volume !== null && Math.abs(el.volume - scelta.volume) >= UGUALI) {
+      // Il cursore del sito mosso dall'utente vince: è lui che ha scelto, e la riga di Filo lo segue.
+      if (daUtente() && ora() - (partito.get(el) || 0) > APPENA_PARTITO_MS) {
+        scelta.volume = el.volume;
+        racconta({ scelto: true });
+        return;
+      }
+      applica(el);
+    }
+    raccontaFraPoco();
+  }
+
+  const opz = { capture: true, passive: true };
+  const segna = (e) => { if (e.isTrusted) gesto = ora(); };
+  w.addEventListener('play', (e) => segui(e.target), opz);
+  w.addEventListener('playing', (e) => { if (!seguiti.has(e.target)) segui(e.target); }, opz);
+  // Fuori dal documento o dentro un componente il «play» non arriva a window: lo dice la sonda (media-staccati.js).
+  if (evento) w.addEventListener(evento, (e) => segui(e.relatedTarget), true);
+  w.addEventListener('pointerdown', (e) => { segna(e); if (e.isTrusted) premuto = true; }, opz);
+  for (const t of ['pointerup', 'pointercancel']) w.addEventListener(t, (e) => { segna(e); premuto = false; }, opz);
+  for (const t of ['keydown', 'wheel']) w.addEventListener(t, segna, opz);
+
+  ipcRenderer.on('filo:volume-scheda', async (_e, d) => {
+    const m = d && typeof d === 'object' ? d : {};
+    const els = vivi();
+    let ok = els.length > 0;
+    if ('volume' in m) {
+      scelta.volume = typeof m.volume === 'number' ? m.volume : null;
+      for (const el of els) { ritocchi.delete(el); applica(el); }
+    }
+    if ('uscita' in m) {
+      const prima = scelta.uscita;
+      scelta.uscita = m.uscita || null;
+      try { ok = (await sposta(els)).ok; } catch (_) { ok = false; }
+      if (!ok) scelta.uscita = prima;
+    }
+    ipcRenderer.send('filo:volume-fatto', { id: m.id, lettori: els.length, ok });
+  });
+}
+
+module.exports = { installa, trovaUscita };
