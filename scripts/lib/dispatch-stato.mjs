@@ -410,7 +410,7 @@ export function secauditSenzaNota(verdict, testo, comando = 'node scripts/dispat
   return [
     'Un «pass» senza nota non si registra: il server lo respinge, e un controllo passato senza dire cosa è stato guardato non si distingue da un controllo mai fatto.',
     'Scrivi un file .md con cosa hai controllato (i pattern cercati, le parti del diff lette) e cosa hai trovato, in breve e senza nomi di file o funzioni: è quello che l\'owner legge cliccando il pentagono in dashboard.',
-    'Poi rilancia: node scripts/dispatch.mjs --record-secaudit <id> pass --nota <file.md>',
+    `Poi rilancia: ${comando}`,
   ].join('\n');
 }
 
