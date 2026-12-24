@@ -5,7 +5,8 @@ const { app, webContents } = require('electron');
 // Chi la perde e chi la prende lo dicono nello stesso istante; un blur più vecchio è di un gesto dell'utente.
 const STESSO_ISTANTE_MS = 50;
 let tolta = null;
-app.on('web-contents-created', (_e, wc) => { wc.on('blur', () => { tolta = { wc, alle: Date.now() }; }); });
+// Le prove senza Electron caricano le schede e non hanno `app`.
+app?.on?.('web-contents-created', (_e, wc) => { wc.on('blur', () => { tolta = { wc, alle: Date.now() }; }); });
 
 const viva = (wc) => !!wc && !wc.isDestroyed();
 
