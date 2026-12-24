@@ -998,7 +998,7 @@
     btn.addEventListener('click', async (e) => {
       if (!e.isTrusted) return;
       if (typeof alClic === 'function') { try { alClic(); } catch (_) {} }
-      const ok = await copiaTesto(testo);
+      const ok = await A.copiaTesto(testo, { scritto: sorgente });
       clearTimeout(timer);
       mostra(ok ? 'ok' : 'no');
       timer = setTimeout(() => mostra(null), tempoCopiato());
