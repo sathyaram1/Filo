@@ -16,7 +16,9 @@ const Storage = () => globalThis.SN_STORAGE;
 
 function pulisci(v) {
   const x = v && typeof v === 'object' ? v : {};
-  const fidati = Array.isArray(x.fidati) ? [...new Set(x.fidati.filter((a) => typeof a === 'string' && a.trim()).map((a) => a.trim().toLowerCase()))] : [];
+  // «ignoto» non è un autore: una versione vecchia lo ricordava, e valeva per ogni programma senza provenienza (#1908.2).
+  const fidati = Array.isArray(x.fidati)
+    ? [...new Set(x.fidati.filter((a) => typeof a === 'string' && a.trim()).map((a) => a.trim().toLowerCase()))].filter((a) => a !== 'ignoto') : [];
   const arrivati = Array.isArray(x.arrivati)
     ? x.arrivati.filter((a) => a && typeof a.percorso === 'string' && a.percorso && typeof a.autore === 'string' && a.autore)
       .map((a) => ({ percorso: a.percorso, autore: a.autore.toLowerCase(), cartella: a.cartella === true, quando: Number(a.quando) || 0 }))
