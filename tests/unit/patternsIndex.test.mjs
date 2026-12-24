@@ -242,7 +242,7 @@ describe('il controllo degli indici sa diventare rosso', () => {
   });
 
   test('l\'indirizzo di un collegamento non conta, e un indice a CRLF ha le stesse voci', () => {
-    assert.equal(contaParole('- **[Due parole](patterns/a-b-c.md)** — «ecco» = `x`'), 4);
+    assert.equal(contaParole(riga('a-b-c', 'Due parole', '«ecco» = `x`')), 4);
     const t = `# I\n${riga('a', 'Uno', 'Fai così.')}\n${riga('b', 'Due')}\n`;
     assert.deepEqual(vociDi(t.replace(/\n/g, '\r\n')), vociDi(t));
     assert.deepEqual(vociDi(t).map((v) => [v.slug, v.titolo, v.frase]), [['a', 'Uno', 'Fai così.'], ['b', 'Due', '']]);
