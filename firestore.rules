@@ -1482,7 +1482,7 @@ service cloud.firestore {
           && conti(d.accesso, '^(((esito)[|](ok|rete|annullato|scaduto|browser|non_configurato|servizio)|(browser)[|](rete|disallowed_useragent|rifiutato|errore|senza_scheda)|(rinnovo)[|](rifiutato|irraggiungibile))(#((esito)[|](ok|rete|annullato|scaduto|browser|non_configurato|servizio)|(browser)[|](rete|disallowed_useragent|rifiutato|errore|senza_scheda)|(rinnovo)[|](rifiutato|irraggiungibile)))*)?$', 400, 200)
           && conti(d.f4, '^(((capability-gap|complaint|capability-uncommandable)[|][a-z][a-z0-9-]{0,39}[|](inviata|in_coda|fallita|annullata|sostituita|spenta))(#((capability-gap|complaint|capability-uncommandable)[|][a-z][a-z0-9-]{0,39}[|](inviata|in_coda|fallita|annullata|sostituita|spenta)))*)?$', 4500, 600)
           && conti(d.f4_proposta, '^(((mostrata|confermata))(#((mostrata|confermata)))*)?$', 100, 100)
-          && conti(d.coda_feedback, '^(((voci)[|](n0|n1|n5|n20|oltre)|(eta)[|](h1|h6|h24|oltre)|(rinuncia)[|](cifratura|scaduta|troppe)|(attesa_accesso)[|](assente|rifiutato))(#((voci)[|](n0|n1|n5|n20|oltre)|(eta)[|](h1|h6|h24|oltre)|(rinuncia)[|](cifratura|scaduta|troppe)|(attesa_accesso)[|](assente|rifiutato)))*)?$', 300, 200);
+          && conti(d.coda_feedback, '^(((voci)[|](n0|n1|n5|n20|oltre)|(eta)[|](h1|h6|h24|oltre)|(rinuncia)[|](cifratura|scaduta|troppe|rifiutata)|(attesa_accesso)[|](assente|rifiutato))(#((voci)[|](n0|n1|n5|n20|oltre)|(eta)[|](h1|h6|h24|oltre)|(rinuncia)[|](cifratura|scaduta|troppe|rifiutata)|(attesa_accesso)[|](assente|rifiutato)))*)?$', 300, 200);
       }
       allow get, list: if isAdmin();
       allow create: if request.auth != null && contatoriServizio(request.resource.data);
