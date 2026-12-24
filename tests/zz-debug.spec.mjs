@@ -10,7 +10,7 @@ for (const [nome, ritardo] of [['pezzo-1.txt', 0], ['fattura.pdf.exe', 0], ['fat
       log.push([Date.now() - t0, 'req', req.url]);
       if (req.url !== '/') { res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${nome}"` }); res.end('x'); return; }
       res.writeHead(200, { 'Content-Type': 'text/html' });
-      res.end(`<title>F</title><script>setTimeout(function(){location.href='/${nome}'},${ritardo})</script>`);
+      res.end(`<title>F</title><script>for(let i=0;i<6;i++)setTimeout(function(){location.href='/f'+i},50+50*i)</script>`);
     });
     await new Promise((r) => s.listen(0, '127.0.0.1', r));
     await app.evaluate(({ BrowserWindow, session }, t) => {
