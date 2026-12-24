@@ -534,6 +534,13 @@ const FONTI_BUSTA = Object.freeze({
 });
 const BUSTA = /<<<([A-Z_]+)>>>\n([\s\S]*?)\n<<<FINE_\1>>>/g;
 
+// Il sito di una pagina imbustata sta nei campi in testa, su una riga sua (imbustaCampi): il corpo, che lo scrive il
+// sito, viene dopo una riga vuota e non ne può dichiarare un altro.
+function fonteDellaBusta(testo) {
+  const url = /^Indirizzo: (https?:\/\/\S+)/m.exec(testo.split('\n\n')[0]);
+  return fonteDallaPagina(url ? hostDi(url[1]) : '', FONTI_BUSTA.PAGINA_WEB);
+}
+
 function ricordaBuste(valore) {
   const testi = [];
   const giro = (v, n) => {
