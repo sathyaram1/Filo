@@ -28,7 +28,10 @@ scritta**, e il popup di conferma si apre **da solo** con il testo per intero
   soggetto e dei posti nominati dev'essere di Filo. «La ricerca su amazon» e «il
   timer del forno» sono di altri; una parola che esiste ovunque («schermo»,
   «finestra») da sola non nomina niente. Chi lavora sulle pagine lo fa in ogni
-  sito: «lo zoom su amazon» è di Filo. Nel dubbio nessuna proposta.
+  sito: «lo zoom su amazon» è di Filo. Nel dubbio nessuna proposta. Una
+  funzione che la gente chiama con un nome diverso dal titolo («la barra degli
+  indirizzi», «la modalità scura») va in `NOMI_COMUNI`; la descrizione di una
+  voce non conta, parla con parole di tutti.
 - **Una foto indicata due volte** parte una volta solo se è di certo la stessa:
   stessi byte, o un formato ridisegnato con le misure che tornano su una sola
   delle immagini che per ordine possono venire da quel file. Nel dubbio partono
