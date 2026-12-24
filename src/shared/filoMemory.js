@@ -404,7 +404,7 @@
       const doppia = righe.findIndex((r, j) => j !== i && Q().norma(r) && Q().norma(r) === Q().norma(nuovo));
       let riga;
       if (doppia >= 0) {
-        const altra = Q().metaDi(meta, via.modulo, righe[doppia]);
+        const altra = Q().metaDi(meta, modulo, righe[doppia]);
         const nate = [altra && altra.nata, m && m.nata].filter(Boolean).sort();
         riga = { testo: righe[doppia].trim(), fonti: Q().unisci(altra ? altra.fonti : [], m ? m.fonti : []), nata: nate[0] || null, corretta: ora };
         righe.splice(i, 1);
