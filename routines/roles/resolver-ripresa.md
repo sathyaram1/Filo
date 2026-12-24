@@ -30,6 +30,12 @@ Sei già sul ramo: non cambiarlo, e non fondere su `main`.
   un'asserzione che prova un difetto di `main`. Se la `domanda` è una nota del
   manutentore, segui quella. Prima di consegnare, i test dei `rilievi` sono
   verdi in `npm run test:unit`.
+  `segreto_nel_diff` (ruolo `cancello`) vuol dire che il cancello ha trovato
+  nel diff del ramo una riga che somiglia a una chiave: i `rilievi` ne dicono
+  file e riga. Toglila (se è una chiave finta di una prova, componila a pezzi,
+  così il controllo non la riconosce) e non copiarne mai il valore in un report,
+  una nota o un commit. Se somiglia a una chiave vera, dillo nel report senza
+  scriverla: va sostituita, perché toglierla non la ritira.
 - `statoDelFeedback`, se c'è: il feedback è ancora in verifica
   (`revision_capability` o `revision_security`) e la presa in carico non lo
   sposta. Il lavoro è tuo lo stesso: finché c'è la ripresa nessuno lo verifica,
