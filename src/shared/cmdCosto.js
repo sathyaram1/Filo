@@ -271,7 +271,11 @@
   // lanciati da soli. Quale parola sia un comando lo sa solo il pacchetto: si prova da ognuna, e vale la peggiore.
   const LANCIO_PAROLE_MAX = 200;
   const LANCIO_DENTRO_MAX = 3;
-  const fraVirgolette = (t) => (/^[\w./:=@%+,~\\-]+$/.test(t) ? t : !t.includes("'") ? `'${t}'` : !t.includes('"') ? `"${t}"` : null);
+  function fraVirgolette(t, c) {
+    if (/^[\w./:=@%+,~\\-]+$/.test(t)) return t;
+    const q = (c.shell === 'cmd' || t.includes("'")) && !t.includes('"') ? '"' : "'";
+    return q + t.split(q).join(' ') + q;
+  }
   function costoLancio(det, { argomenti: parole, comandi }, c) {
     const livello = c.nelLancio || 0;
     if (parole.length > LANCIO_PAROLE_MAX || livello > LANCIO_DENTRO_MAX) return metti(det, 4, MOTIVI.codice);
