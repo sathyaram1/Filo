@@ -249,6 +249,14 @@ test.describe('TEMPORANEA modello vero', () => {
         }
         return !!vere;
       }, process.env.OPENROUTER_API_KEY);
+      if (nome === 'riassunto') {
+        const aiuto = await chiediAllAiuto(app, shell, sito, await idScheda(app, youtube.url), 'cosa criticano nei commenti di questo video?');
+        await expect(aiuto.locator('.sn-sidebar-msg-assistant').last()).toBeVisible({ timeout: 150_000 });
+        console.log(JSON.stringify((await app.evaluate(() => globalThis.__az)).map((x) => ({ m: x.m, ms: x.ms, t: x.testo.slice(0, 500) })), null, 1));
+        console.log('AIUTO', await aiuto.locator('.sn-sidebar').innerText());
+        await aiuto.locator('.sn-sidebar').screenshot({ path: 'tests/.shots/commenti-tutti-aiuto.png' });
+        return;
+      }
       await openTab('filo://newtab/');
       const page = await home(app);
       await chiedi(page, `${domanda} ${youtube.url}`);
