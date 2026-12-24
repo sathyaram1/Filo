@@ -1376,7 +1376,7 @@ async function risolviNome(richiesta) {
   if (q.abbina) {
     const t = await require('./bluetoothNuovi').trovaNuovo(q, aiutiNuovi());
     if (t.esito) return t.esito.ok ? {} : { esito: t.esito };
-    if (t.d) return { nome: t.d.nome, gia: false, indirizzo: t.d.indirizzo, ...(t.d.mostrato && t.d.mostrato !== t.d.nome ? { mostrato: t.d.mostrato } : {}) };
+    if (t.d) return { nome: t.d.nome, nuovo: true, gia: false, indirizzo: t.d.indirizzo, ...(t.d.mostrato && t.d.mostrato !== t.d.nome ? { mostrato: t.d.mostrato } : {}) };
     return { esito: { ...fallito(t.candidati ? 'ambiguo' : 'nessun-nuovo', { ...q, nomi: t.nomi }), candidati: t.candidati || t.nomi, chiesto: q.nome } };
   }
   const r = await comanda({ cosa: q.cosa, elenca: true });
