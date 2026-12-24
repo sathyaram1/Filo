@@ -250,7 +250,8 @@
       let k = i;
       let elenco = v != null ? v : testi[(k += 1)] || '';
       while (/,$/.test(elenco) && testi[k + 1]) elenco += testi[(k += 1)];
-      out.push(...elenco.split(',').map((x) => x.trim()));
+      // Un computer che nasce da un gruppo (`-ComputerName (gc elenco.txt)`) non si legge: resta «un altro», senza nome.
+      out.push(...(elenco ? elenco.split(',').map((x) => x.trim()) : [HOST_IGNOTO]));
     });
     // `.` è questo computer.
     return out.filter((h) => h && h !== '.');
