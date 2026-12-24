@@ -78,7 +78,7 @@ stessa transazione dello stato, e nessuna regola la lascia scrivere a un client)
 ## 3. Transizioni legali (chi scrive cosa)
 
 La tabella è codice: `TRANSITIONS` in `src/shared/feedbackTransitions.js`, da → a con gli
-attori (`owner`, `pipeline`, `routine`). Una coppia che non c'è è illegale e il writer la
+attori (`owner`, `pipeline`, `routine`, `mittente`). Una coppia che non c'è è illegale e il writer la
 rifiuta. Il server la incorpora al deploy: una riga cambiata vale per lui dal rideploy delle
 functions. Qui sotto il perché dei passaggi, per attore.
 
