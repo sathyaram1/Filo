@@ -950,10 +950,14 @@ un **correttore sul ramo** (ruolo `fixer`, testo `resolver-ripresa.md`) con doma
 risposta e rilievi fermi nel payload (`ripresa`), non un risolutore da capo; dopo la
 sua consegna riprova un verificatore. Un ramo di due settimane o più di 200 commit
 dietro main il server lo riallinea prima del biglietto, con la fusione del cancello (il
-registro delle novità unito con la sua regola) e la voce nel registro; si ferma col guasto
-«ramo vecchio» per il manutentore solo se main non si fonde fuori da quel registro, coi
-file in conflitto nella nota (il registro che la regola unisce non è fra questi, e la nota
-lo dice: #2909.1), e sbloccato riprova la fusione (#2672). Se la domanda era arrivata prima di avere un
+registro delle novità unito con la sua regola) e la voce nel registro. Se main non si fonde
+fuori da quel registro, la prima volta il lavoro riparte da solo: chi riprende riceve i file in
+conflitto (`ripresa.conflittiConMain`) e il compito di unire main a mano (`ripresa.unisciMain`), e
+il manutentore li trova contati in `stato`, senza segnale (#3539). Si ferma col guasto «ramo
+vecchio» per il manutentore solo se una sessione ha già avuto quel compito e main non è entrato nel
+ramo, coi file in conflitto nella nota (il registro che la regola unisce non è fra questi, e la nota
+lo dice: #2909.1); sbloccato riprova la fusione (#2672). GitHub che non risponde non è un conflitto:
+niente biglietto e si riprova al giro dopo, col fermo solo oltre le sei ore. Se la domanda era arrivata prima di avere un
 ramo, riprende un risolutore con la stessa `ripresa` nel payload. Un `→ In coda`
 senza testo vale «va bene quello che è stato fatto nel frattempo»; un commento
 scritto approvando conta come risposta solo se è arrivato dopo lo stop; (4) fix bocciato
