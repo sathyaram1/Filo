@@ -213,6 +213,8 @@ require(path.join(SHARED, 'ttsChunk.js'));
 require(path.join(SHARED, 'ttsCache.js'));
 require(path.join(SHARED, 'ttsVoices.js'));
 require(path.join(SHARED, 'pulsantiPreferenze.js'));  // #1619 — i pulsanti delle Preferenze chiesti in chat
+require(path.join(SHARED, 'elencoImpostazioni.js'));  // #3072 — ogni impostazione: tipo, valori, se la partenza cambia da remoto (dopo cambi e ttsVoices)
+require(path.join(SHARED, 'partenze.js'));  // #3072 — codice, owner, scelta dell'utente: chi vince (logica pura)
 require(path.join(SHARED, 'dictationSegmenter.js'));
 require(path.join(SHARED, 'trascriviMedia.js'));  // #1815 — pezzi e tetti della trascrizione di un audio intero
 // Solo nei test: l'app non ha modelli scritti nel codice.
