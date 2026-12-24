@@ -101,6 +101,7 @@
         accesa = r.accesa === true;
         voci = accesa && r.voci && typeof r.voci === 'object' ? r.voci : {};
         stato = accesa && r.fila && typeof r.fila === 'object' ? r.fila : null;
+        fusioni = r.fusioni || null;
         scrivi(ACCESA_KEY, accesa ? '1' : '0');
         applica();
         if (firma() !== prima) { ganci.ridisegna(); for (const fn of ascolti) fn(); }
