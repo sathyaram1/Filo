@@ -139,7 +139,7 @@ function installa({ ipcRenderer, window: w, evento = null, ora = Date.now }) {
   }
 
   const opz = { capture: true, passive: true };
-  const segna = (e, altro) => { if (e.isTrusted) gesto = { t: ora(), da: ora(), ...doveCade(e), ...altro }; };
+  const segna = (e, altro) => { if (e.isTrusted) gesto = { t: ora(), da: ora(), x: e.clientX, y: e.clientY, ...doveCade(e), ...altro }; };
   w.addEventListener('play', (e) => segui(e.target), opz);
   w.addEventListener('playing', (e) => { if (!seguiti.has(e.target)) segui(e.target); }, opz);
   // Fuori dal documento o dentro un componente il «play» non arriva a window: lo dice la sonda (media-staccati.js).
