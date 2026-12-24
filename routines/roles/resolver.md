@@ -169,6 +169,8 @@ il rilievo che riproduce.
 
 <!-- includi: _solo-in-locale.md -->
 
+<!-- includi: _libreria-nuova.md -->
+
 ## Consegna
 
 I tre testi (report, frase, changelog) li scrivi tu, e la consegna con la prova
