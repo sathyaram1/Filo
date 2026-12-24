@@ -286,17 +286,23 @@ async function scambia(v) {
   for (const f of wc.mainFrame.framesInSubtree) { try { f.send('filo:pagina-accesa'); } catch (_) {} }
   if (ultima) riportaSessione(wc, v.foto, ultima);
   tornaDovEra(wc, tab, v.posto, foto);
-  for (const { nome, args } of v.eventi) { if (/dom-ready|finish-load/.test(nome)) continue;
-    for (const fn of wc.rawListeners(nome)) {
-      if (prima.get(nome).has(fn)) continue;
-      try { fn.apply(wc, args); } catch (e) { console.error('[Filo] pagina pronta,', nome, e); }
-    }
-  }
   tm._tastieraAllaSchedaAttiva();
-  tm._broadcast();
-  const Z0 = Date.now(); let lag = 0; let u = performance.now(); const iv = setInterval(() => { const n = performance.now(); lag = Math.max(lag, n - u); u = n; }, 1);
-  const rr = await entro(disegnata, PRIMO_DISEGNO_MS); clearInterval(iv); console.log('DIS', rr && rr.map((x) => x - Z0), Date.now() - Z0, 'lag', lag);
+  // Quello che Filo fa a una pagina arrivata occupa la pagina: una già finita lo riceve dopo il suo primo disegno.
+  const finita = v.eventi.some((e) => e.nome === 'did-finish-load');
+  const racconta = () => {
+    for (const { nome, args } of v.eventi) {
+      for (const fn of vivo(wc) ? wc.rawListeners(nome) : []) {
+        if (prima.get(nome).has(fn)) continue;
+        try { fn.apply(wc, args); } catch (e) { console.error('[Filo] pagina pronta,', nome, e); }
+      }
+    }
+    tm._broadcast();
+  };
+  if (!finita) racconta();
+  const Z0 = Date.now();
+  const rr = await entro(disegnata, PRIMO_DISEGNO_MS); console.log('DIS', rr && rr.map((x) => x - Z0), Date.now() - Z0);
   congeda(tm, vecchia);
+  if (finita) racconta();
 }
 
 // La pagina lasciata sente l'uscita (pagehide) come in una navigazione vera: lì un sito salva le sue cose.
