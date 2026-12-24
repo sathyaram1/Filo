@@ -3583,7 +3583,7 @@
       };
     }
     const setter = r.setter;
-    const b = setter.build(rawVal, attuali);
+    const b = versoLaPartenza(setter, rawVal) || setter.build(rawVal, attuali);
     if (b && b.rifiuto) return b.perModello ? { rifiuto: b.rifiuto, perModello: b.perModello } : { rifiuto: b.rifiuto };
     if (!b) return null;
     let allenta = false;
