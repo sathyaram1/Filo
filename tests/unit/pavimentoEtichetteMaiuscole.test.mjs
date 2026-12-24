@@ -27,7 +27,8 @@ test('le etichette comuni con le maiuscole o in inglese a inizio riga arrivano a
     'Codice Identificativo: 482913', 'Codice Gara 482913', 'Codice Modello: 4829', 'Codice Aula 1203',
     'Codice del Corso: 4829', 'Il Codice del tuo Abbonamento è 48291375', 'Codice Utente | 551902', 'Your Event Code is 739204',
     'Codice dell\'Esame: 48291', 'Codice dell’Esame: 48291', 'Codice per il Corso: 4829', 'Codice di Abbonamento: 48291375',
-    'Grazie da Vinted. Event code: 739204'];
+    'Grazie da Vinted. Event code: 739204', 'Codice Abbonamento Annuale: 48291375', 'CODICE ABBONAMENTO ANNUALE 48291375', 'Codice Corso di Laurea: 4829',
+    'Codice Identificativo Gara 482913', 'Codice Utente Web: 551902', 'Codice Abbonamento n° 48291375'];
   assert.deepEqual(await manda(righe), righe);
 });
 
