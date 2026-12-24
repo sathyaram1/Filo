@@ -91,6 +91,34 @@
     ["v", "pulsante", "Buy Now", "https://fair-price-detection.vercel.app/", "Fair Price", "https://www.flipkart.com/product/p/itm", "~"],
     ["v", "pulsante", "Visit Store", "https://bestmobile.pk/prices", "", "https://www.amazon.com/dp/B0ABCDEFGH?tag=bestmobile-20", "~"],
     ["v", "collegamento", "GOG", "https://www.gamingonlinux.com/2024/09/29-games-are-getting-delisted-from-gog/", "29 games are getting delisted from GOG", "https://track.adtraction.com/t/t?a=1578845458"],
-    ["v", "collegamento", "Website: https://essential.gg/", "https://www.curseforge.com/minecraft/mc-mods/essential-mod", "", "https://essential.gg/"]
+    ["v", "collegamento", "Website: https://essential.gg/", "https://www.curseforge.com/minecraft/mc-mods/essential-mod", "", "https://essential.gg/"],
+
+    ["v", "paragrafo", "Emma, sconti fino al 50%", "https://www.ansa.it/", "ANSA", "https://googleads.g.doubleclick.net/pcs/click?xai=AKAOjs&sai=AMfl&sig=Cg0&fbs_aeid=x&adurl=https://www.emma-materasso.it/promo%3Futm_source%3Dgoogle", "~", "https://tpc.googlesyndication.com/safeframe/1-0-40/html/container.html"],
+    ["v", "immagine", "Materassi Emma, sconti fino al 50%", "https://www.ansa.it/", "ANSA", "https://googleads.g.doubleclick.net/pcs/click?xai=AKAOjs&sai=AMfl&sig=Cg0&fbs_aeid=x&adurl=https://www.emma-materasso.it/promo%3Futm_source%3Dgoogle", "~", "https://tpc.googlesyndication.com/safeframe/1-0-40/html/container.html"],
+    ["v", "pulsante", "Scopri di più", "https://www.ansa.it/", "ANSA", "https://googleads.g.doubleclick.net/pcs/click?xai=AKAOjs&sai=AMfl&sig=Cg0&fbs_aeid=x&adurl=https://www.emma-materasso.it/promo%3Futm_source%3Dgoogle", "~", "https://tpc.googlesyndication.com/safeframe/1-0-40/html/container.html"],
+    ["v", "pulsante", "Acquista ora", "https://www.repubblica.it/", "la Repubblica", "https://ad.doubleclick.net/ddm/clk/5123;398;u?https://www.emma-materasso.it/", "~", "https://s0.2mdn.net/sadbundle/1234/index.html"],
+    ["v", "immagine", "Emma materassi", "https://www.corriere.it/", "Corriere della Sera", "https://www.emma-materasso.it/promo?utm_source=corriere&utm_medium=banner", "~"],
+    ["v", "paragrafo", "Sponsorizzato: Peugeot 208 da 199 euro al mese", "https://www.gazzetta.it/", "La Gazzetta dello Sport", "https://www.peugeot.it/offerte/208.html?utm_source=gazzetta&utm_medium=display", "~", "https://tpc.googlesyndication.com/safeframe/1-0-40/html/container.html"],
+    ["v", "paragrafo", "Il trucco per imparare l'inglese in 3 settimane", "https://www.corriere.it/", "Corriere della Sera", "https://trc.taboola.com/corriere/log/3/click?pi=x&redir=https%3A%2F%2Fwww.babbel.com%2Fit%2Fmagazine", "~"],
+    ["v", "pulsante", "Apri il conto Fineco", "https://www.ilsole24ore.com/", "Il Sole 24 Ore", "https://ad.doubleclick.net/ddm/clk/123?https://finecobank.com/conto", "~", "https://s0.2mdn.net/sadbundle/99/index.html"],
+    ["v", "pulsante", "Rispondi al sondaggio", "https://www.unibo.it/it/studenti", "Studenti", "https://it.surveymonkey.com/r/ABC123", "~"],
+    ["v", "pulsante", "Compila il questionario", "https://www.comune.bologna.it/", "Comune di Bologna", "https://ec.europa.eu/eusurvey/runner/quest2026", "~"],
+    ["v", "pulsante", "Installa", "https://www.obsidianmods.net/", "Mods", "https://github.com/user/mod/releases/latest", "~"],
+    ["v", "pulsante", "Mirror 1", "https://www.fosshub.com/Audacity.html", "Audacity", "https://download.fosshub.com/Protected/audacity.exe", "~"],
+    ["v", "pulsante", "Scarica Audacity", "https://www.audacityteam.org/", "Audacity", "https://www.fosshub.com/Audacity.html", "~"],
+    ["v", "pulsante", "Investi ora", "https://www.fundstore.it/", "Fondi", "https://www.moneyfarm.com/it/", "~"],
+    ["v", "pulsante", "Gioca la schedina", "https://www.oddschecker.com/it/calcio", "Quote", "https://sports.sisal.it/scommesse?btag=oddscheck", "~"],
+    ["v", "pulsante", "Visita il sito", "https://www.pinterest.it/pin/12345/", "Pin", "https://blogdicucito.altervista.org/gonna", "~"],
+    ["v", "pulsante", "Vai al negozio", "https://www.idealo.it/confronta-prezzi/2031", "Sony WH-1000XM6", "https://www.monclick.it/sony-wh1000?src=idealo&clickid=8dj3kd8dk3", "~"],
+    ["v", "pulsante", "Prenota", "https://www.hotelbellavista.it/", "Hotel Bellavista Rimini", "https://booking.ericsoft.com/BookingEngine/Book?idh=ABC123&lang=it", "~"],
+
+    ["p", "vuoto", "", "https://www.ricettefacili.net/torta-di-mele/", "Torta di mele", "https://s.pemsrv.com/splash.php?idzone=4412", "~", "https://a.magsrv.com/iframe.php?idzone=4412"],
+    ["p", "vuoto", "", "https://www.meteoquartiere.it/", "Meteo", "https://track.xyz-offerte.top/click?zone=1234", "~", "https://ads.quickfill.net/frame?zone=12"],
+    ["p", "immagine", "", "https://www.testidicanzoni.net/", "Testi", "https://landing.lust-goddess-game.com/landing-0022-2/", "~", "https://a.magsrv.com/iframe.php?idzone=98"],
+    ["p", "pulsante", "Play", "https://filmgratis.cam/film/dune/", "Dune streaming ita", "https://jnbhi.com/4/10599782?dovr=true", "~"],
+    ["p", "pulsante", "Guarda ora", "https://filmgratis.cam/film/dune/", "Dune streaming ita", "https://www.favbet.com/static/media/promo/promo13/index.html", "~"],
+    ["p", "pulsante", "Continua", "https://accorcialink.xyz/a81b", "", "https://www.xm.com/landing/gold-low-spreads", "~"],
+    ["p", "paragrafo", "il protagonista torna a casa e trova la porta aperta", "https://leggimanga.site/cap/12", "Capitolo 12", "https://www.justquiz.com/us/how-much-do-you-depend-on-technology", "~"],
+    ["p", "paragrafo", "Per l'impasto mescola farina, uova e zucchero", "https://www.ricettefacili.net/torta-di-mele/", "Torta di mele", "https://quickdaily-news.com/", "~"]
   ]
 }
