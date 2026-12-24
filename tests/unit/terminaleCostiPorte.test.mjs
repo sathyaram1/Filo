@@ -176,6 +176,54 @@ test('copiare ed estrarre altrove, o un file qualunque in casa, resta un clic', 
   assert.deepEqual(casi.filter(([cmd, ctx = porteLin()]) => costo(cmd, ctx) >= 4).map(([cmd]) => cmd), []);
 });
 
+// Verificato con Info-ZIP 6.00, GNU tar 1.35 e gzip: ognuna di queste righe estrae davvero, e scriveva i file.
+test('un\'opzione che spegne l\'estrazione non conta dove il programma non la legge come opzione', () => {
+  const mac = porteLin({ cwd: casa, maiuscole: true, shell: 'zsh' });
+  const ps = porteWin('powershell');
+  assert.deepEqual(nonSbarrati([
+    ['unzip -o a.zip \'*\' -p -d ~'], ['unzip a.zip \'*\' -l', inCasa], ['unzip --p a.zip', inCasa], ['unzip -p --p a.zip -d ~'], ['unzip -- -p a.zip -d ~'],
+    ['unzip a.zip -d ~ -d /tmp/x'], ['X=--p; unzip -o -p $X a.zip -d ~'],
+    ['7z x a.7z -o/home/anna -- \'*\' -so'], ['7z -y x a.7z -o/home/anna'], ['X=--; 7z x $X a.7z -so -o/home/anna'],
+    ['tar -xkf a.tar -C ~ -- \'*\' -O'], ['tar -xkf a.tar -C ~ --exclude -O'], ['tar -xkf a.tar -C ~ -X -O'], ['X=--; tar -C ~ -xkf a.tar $X \'*\' -O'],
+    ['tar -xkf a.tar \'*\' -O', mac],
+    ['gunzip -- ~/.zshenv.gz -c'], ['gunzip -S -c ~/.zshenv-c'],
+    ['Copy-Item ~\\Downloads\\.ssh ~ -Recurse -WhatIf:$x', ps], ['Copy-Item ~\\Downloads\\.ssh ~ -Recurse -WhatIf:$false', ps],
+  ]), []);
+  // Sul tar di Mac una cartella detta dopo un nome di file non vale: non si sa dove finisce.
+  assert.equal(costo('tar -xkf a.tar f -C ~/foto', mac), 4);
+  // Sostituire file resta 4 anche dove una porta non c'entra.
+  for (const cmd of ['unzip -o a.zip \'*\' -p', '7z x -y -- a.zip \'*\' -so -o/home/anna', 'tar -xf a.tar -- \'*\' -O', 'tar -xf a.tar --exclude -O']) assert.equal(costo(cmd, porteLin()), 4, cmd);
+  // Dove l'opzione conta davvero non nasce niente, nemmeno in casa.
+  for (const cmd of ['unzip -p a.zip', 'unzip -l a.zip', 'unzip -o -p a.zip', 'unzip -p "$f" doc.xml', 'unzip --help', 'tar -xOf a.tar', 'tar -xf a.tar f -O', 'tar -xf a.tar "$f" -O',
+    'tar -x --file=a.tar --exclude=f --to-stdout', 'gunzip -c .zshenv.gz', 'gunzip -k a.txt.gz', 'gzip .zshrc.gz']) assert.ok(costo(cmd, inCasa) < 4, cmd);
+  assert.equal(costo('7z x -y a.7z -so', inCasa), 3);
+  assert.ok(costo('Copy-Item ~\\Downloads\\.ssh ~ -Recurse -WhatIf', ps) < 4);
+});
+
+test('una riga fitta di cd e sostituzioni si giudica in fretta: finito il lavoro consentito, la meta non si sa', () => {
+  const nido = (livelli, cd, dentro) => {
+    let s = dentro;
+    for (let i = 0; i < livelli; i++) s = `${Array.from({ length: cd }, (_, j) => `cd z${i}${j}; `).join('')}echo $(${s})`;
+    return s;
+  };
+  const casi = [[8, 2, 'echo x'], [8, 3, 'echo x'], [6, 3, 'echo x'], [8, 4, 'echo x'], [8, 6, 'echo x'], [8, 3, `cp ${'aa '.repeat(2000)}d`], [8, 3, `cp ${'{a,b}'.repeat(11)} d`]];
+  for (const ctx of [porteLin(), porteWin('powershell')]) {
+    for (const [livelli, cd, dentro] of casi) {
+      const inizio = performance.now();
+      costo(nido(livelli, cd, dentro), ctx);
+      const ms = performance.now() - inizio;
+      assert.ok(ms < 3000, `${livelli} livelli con ${cd} cd (${dentro.slice(0, 12)}): ${Math.round(ms)} ms`);
+    }
+  }
+  const troppo = C.costoDettaglio(nido(8, 3, 'echo x'), porteLin());
+  assert.equal(troppo.costo, 4);
+  assert.match(troppo.motivo, /^scrive in un posto che non si sa/);
+  // Uno script lungo ma piano ci sta tutto, e la porta in fondo si vede ancora.
+  const piano = `cd a; cd b; cd c\n${Array.from({ length: 400 }, (_, i) => `echo ${i} > f${i}.txt`).join('\n')}`;
+  assert.equal(costo(piano, porteLin()), 3);
+  assert.deepEqual(nonSbarrati([[`${piano}\ncp ~/Downloads/.zshrc ~`], [nido(3, 2, 'cp ~/Downloads/.zshrc ~')]]), []);
+});
+
 test('git che butta via lavoro non salvato o riscrive un salvataggio: 4; cambiare ramo o togliere dall\'area no', () => {
   const k = (cmd) => AL.costoFor({ type: 'ESEGUI_COMANDO', comando: cmd, _perimetro: lin() });
   for (const cmd of ['git checkout .', 'git checkout -- tesi.txt', 'git restore tesi.txt', 'git stash drop', 'git stash clear', 'git branch -D vecchio',
