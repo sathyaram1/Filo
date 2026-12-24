@@ -336,6 +336,278 @@ test('la pagina che chiude la sua finestra ancora nascosta non lascia niente', a
   expect((await stato(app)).schede).toEqual(prima);
 });
 
+const APERTURE = {
+  'una finestra che resta della pagina': (u) => `window.open('${u}')`,
+  'una finestra senza legame': (u) => `window.open('${u}','_blank','noopener')`,
+};
+for (const [nome, js] of Object.entries(APERTURE)) {
+  test(`finché si giudica non copre la pagina che si sta guardando: ${nome}`, async ({ app, openTab, testServer, avvisi }) => {
+    await modello(app, 'pubblicita', { ritardo: 1200 });
+    await app.evaluate(({ BrowserWindow }) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      globalThis.__coperta = [];
+      setInterval(() => {
+        for (const t of tm.inGiudizio) {
+          const b = t.view.getBounds();
+          if (t.view.getVisible() && b.width > 0 && b.height > 0) globalThis.__coperta.push(t.view.webContents.getURL());
+        }
+      }, 20);
+    });
+    const ad = su(testServer.html('<title>PUBBLICITA</title><body style="background:red">'), RETE);
+    const page = await openTab(testServer.html(`<title>Film</title><button id="b" style="width:200px;height:60px" onclick="${js(ad)}">Play</button>`, { pubblico: true }));
+    await page.click('#b');
+    await expect(await carta(avvisi, RETE)).toBeVisible({ timeout: 8000 });
+    expect((await stato(app)).maiNascoste).toBe(1);
+    expect(await app.evaluate(() => [...new Set(globalThis.__coperta)])).toEqual([]);
+  });
+}
+
+// Un sito che dà il file a chi lo chiede nel modo giusto, e una pagina d'errore a tutti gli altri.
+async function sitoDelFile(vale) {
+  const s = createServer((req, res) => {
+    let corpo = '';
+    req.on('data', (c) => { corpo += c; });
+    req.on('end', () => {
+      if (vale(req, corpo)) {
+        res.writeHead(200, { 'Content-Type': 'application/x-prova', 'Content-Disposition': 'attachment; filename="fattura.dat"' });
+        res.end('FATTURA 42');
+      } else { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end('indirizzo non valido'); }
+    });
+  });
+  await new Promise((r) => s.listen(0, '127.0.0.1', r));
+  return { url: `http://${NEGOZIO}:${s.address().port}/fattura`, chiudi: () => { s.closeAllConnections?.(); return new Promise((r) => s.close(r)); } };
+}
+const unaVolta = () => { let n = 0; return (req) => req.url === '/fattura' && ++n === 1; };
+const contenuti = async (shell) => ((await shell.evaluate(() => window.filoShell.downloads.list())).items || [])
+  .map((i) => { try { return `${basename(i.savePath)} ${readFileSync(i.savePath, 'utf8')}`; } catch (_) { return `${i.filename} ${i.state}`; } });
+const inQuarantena = (app) => app.evaluate(({ app: a }) => {
+  const { readdirSync } = process.mainModule.require('node:fs');
+  const { join } = process.mainModule.require('node:path');
+  try { return readdirSync(join(a.getPath('userData'), 'quarantena-download')); } catch (_) { return []; }
+});
+
+const SCARICHI = {
+  'da un indirizzo che vale una volta sola': { vale: unaVolta, pagina: (u) => `<button id="b" style="width:200px;height:60px" onclick="window.open('${u}')">Scarica</button>` },
+  'con un modulo che la pagina invia da sé': {
+    vale: () => (req, corpo) => req.method === 'POST' && corpo === 'n=42',
+    pagina: (u) => `<form id="f" method="post" target="_blank" action="${u}"><input type="hidden" name="n" value="42"></form>
+      <button id="b" style="width:200px;height:60px" onclick="document.getElementById('f').submit()">Scarica</button>`,
+  },
+  'e la pagina intanto chiude la finestra': { vale: unaVolta, pagina: (u) => `<button id="b" style="width:200px;height:60px" onclick="var w=window.open('${u}');setTimeout(function(){w.close()},400)">Scarica</button>` },
+};
+for (const [nome, { vale, pagina }] of Object.entries(SCARICHI)) {
+  test(`il file di una scheda voluta è quello chiesto al clic: ${nome}`, async ({ app, shell, openTab, testServer }) => {
+    await modello(app, 'voluta', { ritardo: 800 });
+    const sito = await sitoDelFile(vale());
+    const page = await openTab(testServer.html(pagina(sito.url), { pubblico: true }));
+    await page.click('#b');
+    await expect.poll(() => contenuti(shell), { timeout: 8000 }).toEqual(['fattura.dat FATTURA 42']);
+    expect((await domande(app)).length).toBe(1);
+    expect((await stato(app)).nascoste).toBe(0);
+    await sito.chiudi();
+  });
+}
+
+test('il file chiesto da una pubblicità non resta da nessuna parte', async ({ app, shell, openTab, testServer, avvisi }) => {
+  await modello(app, 'pubblicita', { ritardo: 800 });
+  const sito = await sitoDelFile(() => true);
+  const page = await openTab(testServer.html(PULSANTE(sito.url), { pubblico: true }));
+  await page.click('#b');
+  await expect.poll(async () => (await inQuarantena(app)).length, { timeout: 5000, message: 'fermo in quarantena' }).toBe(1);
+  await expect(await carta(avvisi, NEGOZIO)).toBeVisible({ timeout: 8000 });
+  await expect.poll(() => inQuarantena(app), { timeout: 5000 }).toEqual([]);
+  expect(await scaricati(shell)).toBe(0);
+  await sito.chiudi();
+});
+
+for (const [nome, meta] of [['nel percorso', "'/cerca/'+encodeURIComponent(v)"], ['come parametro senza nome', "'/cerca?'+encodeURIComponent(v)"], ['come parametro', "'/cerca?q='+encodeURIComponent(v)"]]) {
+  test(`quello che si è scritto non arriva al modello nemmeno dentro l'indirizzo: ${nome}`, async ({ app, openTab, testServer }) => {
+    await modello(app, 'voluta');
+    const sito = new URL(su(testServer.html('x'), NEGOZIO)).origin;
+    const page = await openTab(testServer.html(`<label>Cerca <input id="c"></label><button id="b" style="width:200px;height:60px">Cerca</button><script>
+      document.getElementById('b').addEventListener('click',function(){var v=document.getElementById('c').value;window.open('${sito}'+${meta})})</script>`, { pubblico: true }));
+    await page.fill('#c', 'mal di testa');
+    await page.click('#b');
+    await expect.poll(async () => (await domande(app)).length, { timeout: 6000 }).toBe(1);
+    const [d] = await domande(app);
+    expect(d).toContain(NEGOZIO);
+    expect(d).not.toMatch(/mal.{1,3}di.{1,3}testa/i);
+  });
+}
+
+test('di un campo si dice il nome che gli dà la pagina, mai quello che contiene', async ({ app, openTab, testServer }) => {
+  await modello(app, 'voluta');
+  const mete = [1, 2, 3].map(() => su(testServer.html('<title>META</title>'), RETE));
+  await app.evaluate(() => { globalThis.SN_SCHEDE_GIUDIZIO.noto = () => null; });
+  const page = await openTab(testServer.html(`<title>Modulo</title><p id="n">Indirizzo di consegna</p>
+    <input id="a" aria-labelledby="n" value="via Segreta 1"><br>
+    <label>Note <span contenteditable="true" id="s">appunto riservato</span><input id="c"></label>
+    <div id="e" contenteditable="true" aria-labelledby="n" style="width:200px;height:60px"><p id="ep">testo riservato</p></div>
+    <script>var mete=${JSON.stringify(mete)};document.addEventListener('click',function(e){if(e.isTrusted&&mete.length)window.open(mete.shift())})</script>`, { pubblico: true }));
+  const url = page.url();
+  let n = 0;
+  for (const [sel, atteso] of [['#a', '«Indirizzo di consegna»'], ['#c', '«Note»'], ['#ep', '«Indirizzo di consegna»']]) {
+    await page.click(sel);
+    await expect.poll(async () => (await domande(app)).length, { timeout: 6000 }).toBe(++n);
+    const d = (await domande(app)).at(-1);
+    expect(d).toContain(`un campo da compilare: ${atteso}`);
+    expect(d).not.toMatch(/segreta|riservato/i);
+    await expect.poll(async () => (await stato(app)).nascoste, { timeout: 6000 }).toBe(0);
+    await app.evaluate(({ BrowserWindow }, u) => {
+      globalThis.SN_SCHEDE_GIUDIZIO.dimentica();
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      tm.activate(tm.tabs.find((t) => t.view && t.view.webContents.getURL() === u).id);
+    }, url);
+    await page.waitForTimeout(1000);
+  }
+});
+
+const VUOTE = {
+  'dopo mezzo secondo': "var w=window.open('about:blank');setTimeout(function(){w.location=AD},500)",
+  'dopo due secondi e mezzo, quando è già comparsa': "var w=window.open('');setTimeout(function(){w.location=AD},2500)",
+  'dopo averci scritto «Caricamento»': "var w=window.open('');w.document.write('<title>Attendi</title>Caricamento');w.document.close();setTimeout(function(){w.location=AD},1500)",
+};
+for (const [nome, js] of Object.entries(VUOTE)) {
+  test(`una finestra vuota portata sulla pubblicità si giudica anche ${nome}`, async ({ app, openTab, testServer, avvisi }) => {
+    await modello(app, 'pubblicita');
+    const ad = su(testServer.html('<title>PUBBLICITA</title>'), RETE);
+    const page = await openTab(testServer.html(`<title>Film</title><button id="b" style="width:200px;height:60px">Play</button><script>var AD=${JSON.stringify(ad)};
+      document.getElementById('b').onclick=function(){${js}}</script>`, { pubblico: true }));
+    await page.click('#b');
+    await expect(await carta(avvisi, RETE)).toBeVisible({ timeout: 8000 });
+    expect((await domande(app)).length).toBe(1);
+    const s = await stato(app);
+    expect(s.schede).not.toContain(ad);
+    expect(s).toMatchObject({ davanti: page.url(), nascoste: 0 });
+  });
+}
+
+test('una finestra vuota portata dopo su un sito voluto ci arriva, col legame alla pagina', async ({ app, openTab, testServer }) => {
+  await modello(app, 'voluta', { ritardo: 300 });
+  const paga = su(testServer.html('<title>PAGAMENTO</title><script>opener.postMessage("pagato","*")</script>'), NEGOZIO);
+  const page = await openTab(testServer.html(`<button id="b" style="width:200px;height:60px">Paga</button><script>window.__msg=[];addEventListener('message',function(e){window.__msg.push(e.data)});
+    document.getElementById('b').onclick=function(){var w=window.open('');setTimeout(function(){w.location=${JSON.stringify(paga)}},2000)}</script>`, { pubblico: true }));
+  await page.click('#b');
+  await expect.poll(() => stato(app), { timeout: 8000 }).toMatchObject({ davanti: paga, nascoste: 0 });
+  await expect.poll(() => page.evaluate(() => window.__msg), { timeout: 5000 }).toEqual(['pagato']);
+  expect((await domande(app)).length).toBe(1);
+});
+
+// Un accesso apre una finestrella vera; quella che lei apre con un clic segue le stesse regole di una scheda.
+async function dallaFinestrella(app, openTab, testServer, meta) {
+  const login = `${testServer.html(PULSANTE(meta), { pubblico: true })}?client_id=prova&redirect_uri=http%3A%2F%2Fsito.example%2Fcb`;
+  const page = await openTab(testServer.html(`<title>Sito</title><button id="b" style="width:200px;height:60px" onclick='window.open(${JSON.stringify(login)},"_blank","width=480,height=600")'>Accedi con un altro account</button>`, { pubblico: true }));
+  await page.click('#b');
+  await expect.poll(() => app.windows().some((w) => w.url() === login), { timeout: 8000 }).toBe(true);
+  const finestrella = app.windows().find((w) => w.url() === login);
+  expect(await domande(app), 'l\'accesso non si giudica').toEqual([]);
+  expect((await stato(app)).maiNascoste).toBe(0);
+  await finestrella.waitForTimeout(1000);
+  await finestrella.click('#b');
+}
+
+test('un accesso con un altro account si apre subito, e la finestra che apre lui si giudica', async ({ app, openTab, testServer, avvisi }) => {
+  await modello(app, 'pubblicita');
+  const ad = su(testServer.html('<title>PUBBLICITA</title>'), RETE);
+  await dallaFinestrella(app, openTab, testServer, ad);
+  await expect(await carta(avvisi, RETE)).toBeVisible({ timeout: 8000 });
+  expect((await stato(app)).schede).not.toContain(ad);
+});
+
+const consenti = (app) => app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ security: { popupConsentiti: ['sito-pubblico.test'] } }));
+
+test('se l\'utente ha consentito le finestre a quel sito, anche quelle della finestrella di accesso si aprono subito', async ({ app, openTab, testServer }) => {
+  await modello(app, 'pubblicita');
+  await consenti(app);
+  const meta = su(testServer.html('<title>META</title>'), NEGOZIO);
+  await dallaFinestrella(app, openTab, testServer, meta);
+  await expect.poll(() => aperte(app, meta), { timeout: 5000 }).toBe(1);
+  expect(await domande(app)).toEqual([]);
+});
+
+test('un sito a cui l\'utente ha consentito le finestre le apre senza giudizio', async ({ app, openTab, testServer }) => {
+  await modello(app, 'pubblicita');
+  await consenti(app);
+  await siApreSenzaChiedere({ app, openTab, testServer });
+});
+
+test('col blocco dei popup spento l\'utente le vuole tutte: niente giudizio', async ({ app, openTab, testServer }) => {
+  await modello(app, 'pubblicita');
+  await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ security: { blockPopups: false } }));
+  await siApreSenzaChiedere({ app, openTab, testServer });
+});
+
+test('una scheda aperta dal menu di Filo non si giudica', async ({ app, openTab, testServer }) => {
+  await modello(app, 'pubblicita');
+  const meta = su(testServer.html('<title>META</title>'), NEGOZIO);
+  const page = await openTab(testServer.html(`<title>Pagina</title><a id="l" href="${meta}" style="display:block;width:200px;height:60px">vai</a>`, { pubblico: true }));
+  await page.click('#l', { button: 'right' });
+  await menuDi(page).locator('.sn-menu-item', { hasText: /nuova (tab|scheda)/i }).first().click();
+  await expect.poll(() => aperte(app, meta), { timeout: 8000 }).toBe(1);
+  expect(await domande(app)).toEqual([]);
+  expect((await stato(app)).maiNascoste).toBe(0);
+});
+
+// La posizione si può chiedere solo da un'origine sicura: qui il loopback, che al modello non va. Il giudizio lo dà la memoria finta.
+const CHIEDE = (cosa) => `<title>CHIEDE</title><script>setTimeout(function(){${cosa}},50)</script>`;
+const DOMANDE_DELLA_PAGINA = {
+  'il permesso della posizione': {
+    cosa: 'navigator.geolocation.getCurrentPosition(function(){},function(){})',
+    visto: ({ shell }) => shell.locator('#permesso-bar').isVisible(),
+  },
+  'un avviso della pagina': { cosa: "alert('guardami')", visto: ({ app }) => app.evaluate(() => globalThis.__fuori.some((x) => x.startsWith('dialogo'))) },
+  'un\'app esterna': { cosa: "location.href='zoommtg://zoom.us/join?confno=8123456789'", visto: ({ shell }) => shell.locator('#permesso-bar').isVisible() },
+};
+for (const [nome, { cosa, visto }] of Object.entries(DOMANDE_DELLA_PAGINA)) {
+  for (const esito of ['voluta', 'pubblicita']) {
+    test(`${nome} chiesto da nascosta ${esito === 'voluta' ? 'compare con la scheda' : 'non compare mai'}`, async ({ app, shell, openTab, testServer, avvisi }) => {
+      await modello(app, esito, { ritardo: 1200 });
+      await spia(app);
+      const meta = testServer.html(CHIEDE(cosa));
+      const page = await openTab(testServer.html(PULSANTE(meta), { pubblico: true }));
+      await page.click('#b');
+      await expect.poll(async () => (await stato(app)).nascoste, { timeout: 5000 }).toBe(1);
+      await page.waitForTimeout(700);
+      expect((await stato(app)).nascoste, 'ancora in giudizio').toBe(1);
+      expect(await visto({ app, shell })).toBe(false);
+      if (esito === 'voluta') await expect.poll(() => visto({ app, shell }), { timeout: 8000 }).toBe(true);
+      else {
+        await expect(await carta(avvisi, '127.0.0.1')).toBeVisible({ timeout: 8000 });
+        await page.waitForTimeout(800);
+        expect(await visto({ app, shell })).toBe(false);
+      }
+    });
+  }
+}
+
+test('in incognito una scheda ancora nascosta non lascia niente fra i dati della navigazione normale', async ({ app, shell, testServer }) => {
+  await modello(app, 'voluta', { ritardo: 1200 });
+  await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ security: { privacy: { incognito: 'anticipo' } } }));
+  await shell.evaluate(() => window.filoShell.openIncognito());
+  const incognito = (fai, arg) => app.evaluate(({ BrowserWindow }, o) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoIncognito && x._filoTabs);
+    return w ? new Function('tm', 'arg', o.fai)(w._filoTabs, o.arg) : null;
+  }, { fai, arg });
+  await expect.poll(() => incognito('return true'), { timeout: 15_000 }).toBe(true);
+  // Un sito con un campo password si ricorda sul disco: da qui non deve.
+  const meta = su(testServer.html('<title>META</title><form><input type="password" id="p"></form>'), NEGOZIO);
+  const url = testServer.html(PULSANTE(meta), { pubblico: true });
+  await incognito('tm.openTab(arg)', url);
+  await expect.poll(() => app.windows().some((w) => w.url() === url), { timeout: 8000 }).toBe(true);
+  await app.windows().find((w) => w.url() === url).click('#b');
+  await expect.poll(() => incognito('return tm.inGiudizio.length'), { timeout: 5000 }).toBe(1);
+  // Quello che la pagina nascosta dice a Filo arriva dalla sua finestra, col segno dell'incognito.
+  await expect.poll(() => app.evaluate(({ webContents }, u) => {
+    const wc = webContents.getAllWebContents().find((w) => w.getURL() === u);
+    if (!wc) return null;
+    const chi = process.mainModule.require('./mittente.js').senderInfo({ sender: wc, senderFrame: wc.mainFrame });
+    return { incognito: chi.isIncognito, scheda: !!chi.tab, sua: !!(chi.win && chi.win._filoIncognito), nascosta: !!wc._filoInGiudizio };
+  }, meta), { timeout: 5000 }).toEqual({ incognito: true, scheda: true, sua: true, nascosta: true });
+  await expect.poll(() => incognito('return tm.inGiudizio.length'), { timeout: 5000 }).toBe(0);
+  await expect.poll(() => incognito('return tm.tabs.some((t) => t.view.webContents.getURL() === arg)', meta), { timeout: 5000 }).toBe(true);
+  expect(await app.evaluate(async () => JSON.stringify([await globalThis.SN_STORAGE.getRaw('filo_siti_con_campi', []), await globalThis.SN_STORAGE.getRaw(globalThis.SN_CONST.STORAGE_KEYS.GIUDIZI_SCHEDE || 'filo_giudizi_schede', null)]))).not.toContain('negozio-finto');
+});
+
 test('l\'interruttore sta in Preferenze, con la stima accanto, e si spegne da lì', async ({ app, openTab }) => {
   const page = await openTab('filo://preferences/preferences.html');
   await expect(page.locator('#precaricoVisibili')).toBeChecked({ timeout: 8000 });
