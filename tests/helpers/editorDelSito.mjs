@@ -38,7 +38,7 @@ export const pagina = ({ bozza = -1, lento = 0, dopo = 'svuota', modo = 'sostitu
       const li = document.createElement('li'); li.textContent = t; document.getElementById('mandati').append(li);
       if (${indirizzo}) history.pushState({}, '', location.pathname + '?c=12');
       if (${JSON.stringify(dopo)} === 'niente') return;
-      if (${JSON.stringify(dopo)} === 'pagina') { location.href = location.pathname + '?pubblicato=1'; return; }
+      if (${JSON.stringify(dopo)} === 'pagina') { fetch(location.pathname, { method: 'POST', body: t }).then(() => { location.href = location.pathname + '?pubblicato=1'; }); return; }
       if (${JSON.stringify(dopo)} === 'svuota') ed().textContent = '';
       else if (${JSON.stringify(dopo)} === 'rimonta') monta();
       else qui.replaceChildren();
