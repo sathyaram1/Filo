@@ -520,18 +520,23 @@ function dueClic(app, quando, { tasto = false } = {}) {
     const clic = async () => {
       for (const type of ['mouseDown', 'mouseUp']) { wc.sendInputEvent({ type, x: 80, y: 80, button: 'left', clickCount: 1 }); await pausa(15); }
     };
+    const invio = async () => {
+      wc.focus();
+      for (const type of ['keyDown', 'char', 'keyUp']) { wc.sendInputEvent({ type, keyCode: 'Return' }); await pausa(15); }
+    };
+    const secondo = tasto ? invio : clic;
     const arrivo = new Promise((r) => wc.once('did-navigate', r));
     const caricata = new Promise((r) => wc.once('did-stop-loading', r));
     await clic();
     if (q === 'doppio clic') await pausa(450);
     else if (q === 'appena arrivato') { await arrivo; await pausa(30); } else if (q === 'ancora vuoto') {
       await arrivo;
-      for (let i = 0; i < 3; i++) { await pausa(500); await clic(); }
+      for (let i = 0; i < 3; i++) { await pausa(500); await secondo(); }
       await pausa(200);
     } else { await caricata; await pausa(800); }
-    await clic();
+    await secondo();
     await pausa(300);
-  }, quando);
+  }, { q: quando, tasto });
 }
 
 const chiedeDiCancellare = (app) => app.evaluate(async ({ BrowserWindow }) => {
