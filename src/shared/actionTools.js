@@ -97,7 +97,7 @@
     // ── scheda ──
     NAVIGA: {
       via: ['scheda', 'apri'],
-      description: 'apre sito o file in una scheda nuova (background: dietro); per cercarci: url la home, cerca_nel_sito le parole. mailto: la manda l\'utente.',
+      description: 'apre sito o file in una scheda nuova (background: dietro); per cercarci: url la home, cerca_nel_sito le parole. mailto: la manda l\'utente. Un link letto con «[dato riservato]» si apre copiato così.',
       properties: { url: S(), etichetta: S(), background: B(), cerca_nel_sito: S() }, required: ['url'],
     },
     MOSTRA_SCHEDA: {
