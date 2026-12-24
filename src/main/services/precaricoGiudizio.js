@@ -126,7 +126,7 @@ async function giudica(links, { puoChiedere = () => true } = {}) {
   for (const l of lista) {
     const k = chiave(l.url, l.testo);
     if (esiti.has(k)) continue;
-    if (ricordo.has(k)) { const e = ricordo.get(k); ricorda(k, e); esiti.set(k, e); continue; }
+    if (voci.has(k)) { const e = voci.get(k); ricorda(k, e); esiti.set(k, e); continue; }
     if (inVolo.has(k)) { attese.push(inVolo.get(k).then((e) => esiti.set(k, e))); continue; }
     if (daChiedere.length < LIMITI.PER_CHIAMATA) { esiti.set(k, null); daChiedere.push({ ...l, k }); }
   }
