@@ -79,10 +79,19 @@ async function leggi(a) {
   return ultimo;
 }
 
+// Se il sistema chiederà il permesso del microfono: la home allora non lo accende da sé. `apri`: dove si concede.
+function permessoMicrofono(piattaforma) {
+  const apri = { darwin: 'mac-microfono', win32: 'win-microfono' }[piattaforma] || null;
+  let accesso = 'unknown';
+  try { if (apri) accesso = require('electron').systemPreferences.getMediaAccessStatus('microphone'); } catch (_) {}
+  return { accesso, apri };
+}
+
 async function elenca(q, a) {
   const { letto, audio } = await leggi(a);
+  audio.microfono = permessoMicrofono(a.piattaforma);
   const { errore, frase, dove, apri } = letto.ok ? {} : a.fallito(letto.errore, { ...q, elenca: true });
-  return { ok: true, cosa: 'volume', audio, ...(letto.ok ? {} : { guasto: { errore, frase, ...(dove ? { dove } : {}), ...(apri ? { apri } : {}) } }) };
+  return { ok: true, cosa: 'volume', audio,...(letto.ok ? {} : { guasto: { errore, frase, ...(dove ? { dove } : {}), ...(apri ? { apri } : {}) } }) };
 }
 
 // Il bersaglio di un tasto (per id, dall'ultimo elenco se c'è ancora) o di una frase (per nome, da uno nuovo).
