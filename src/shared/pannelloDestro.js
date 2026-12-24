@@ -350,7 +350,7 @@
       // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
       const I = window.SN_MENU_ICONS;
       if (I && I.apriVoci && I.apriVoci({
-        x, y, alChiudere: () => { menuIcone = false; },
+        x, y, elemento, alChiudere: () => { menuIcone = false; },
         voci: voci.map((v) => ({ label: v.etichetta, onClick: () => { try { v.fa(); } catch (_) {} } })),
       })) { menuIcone = true; return; }
       const m = document.createElement('div');
