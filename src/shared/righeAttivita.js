@@ -477,7 +477,8 @@
     BATTERIA: (a) => {
       const o = a._output || {};
       if (o.modalita && !o.letto) return { icon: '🔋', text: `${o.gia ? 'Già in modalità' : 'Modalità'} ${globalThis.SN_BATTERIA.nomeModalita(o.modalita).toLowerCase()}` };
-      if (o.programma) return aPezzi('🔋', [o.chiuso ? 'Chiuso · ' : 'Chiesto di chiudersi · ', suo(o.programma)]);
+      if (o.luminosita != null && !o.letto) return { icon: '🔋', text: `Luminosità dello schermo${o.gia ? ' già' : ''} al ${o.luminosita}%` };
+      if (o.programma) return aPezzi('🔋', [o.chiuso ? 'Chiuso · ' : o.sfondo ? 'Resta acceso in sottofondo · ' : 'Chiesto di chiudersi · ', suo(o.programma)]);
       if (o.sospesa) return aPezzi('🔋', ['Scheda sospesa · ', suo(o.scheda)]);
       return { icon: '🔋', text: 'Letti durata e consumi' };
     },
