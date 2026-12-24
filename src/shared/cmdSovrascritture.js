@@ -278,10 +278,25 @@
   // Dove scrivono curl e wget, letto in un posto solo per il cestino e per ciò che arriva da fuori (#1313):
   // { url, file (null se nessuno: curl stampa a schermo), sostituisce (scrive sopra un file che c'è col suo nome) }.
   // Le opzioni corte si possono attaccare (`-fsSLo f`, `-qO f`): quella che prende un valore chiude il gruppo.
-  const CURL_CON_VALORE = 'ABbCcDdEeFHKmoPQrTtUuwXxYyz';
-  const WGET_CON_VALORE = 'aABDeIiloOPQRtTUwXY';
-  const CURL_LUNGHE_CON_VALORE = /^--(?:output|output-dir|header|data(?:-binary|-raw|-ascii|-urlencode)?|json|form(?:-string)?|user|user-agent|referer|cookie|cookie-jar|request|max-time|connect-timeout|retry|retry-delay|proxy|cacert|capath|cert|key|config|write-out|range|continue-at|limit-rate|resolve|upload-file|url|dump-header|trace|trace-ascii|stderr|etag-save|etag-compare|hsts|alt-svc|max-filesize|interface|dns-servers)$/;
-  const WGET_LUNGHE_CON_VALORE = /^--(?:output-document|directory-prefix|output-file|append-output|input-file|tries|timeout|wait|user|password|header|user-agent|referer|post-data|post-file|body-data|body-file|method|load-cookies|save-cookies|execute|level|accept|reject|domains|exclude-domains|include-directories|exclude-directories|base|ca-certificate|certificate|private-key)$/;
+  // Un'opzione messa qui per sbaglio sposta la lettura di tutte le parole dopo: si copia da `curl --help all` e `wget --help`.
+  const CURL_CON_VALORE = 'AbCcDdEeFHKmoPQrTtUuwXxYyz';
+  const WGET_CON_VALORE = 'aABDeIiloOPQRtTUwX';
+  const lunghe = (nomi) => new RegExp(`^--(?:${nomi.replace(/\./g, '\\.').replace(/ /g, '|')})$`);
+  const CURL_LUNGHE_CON_VALORE = lunghe('abstract-unix-socket alt-svc aws-sigv4 cacert capath cert cert-type ciphers config connect-timeout connect-to '
+    + 'continue-at cookie cookie-jar create-file-mode crlfile curves data data-ascii data-binary data-raw data-urlencode delegation dns-interface '
+    + 'dns-ipv4-addr dns-ipv6-addr dns-servers doh-url dump-header egd-file engine etag-compare etag-save expect100-timeout form form-string ftp-account '
+    + 'ftp-alternative-to-user ftp-method ftp-port ftp-ssl-ccc-mode happy-eyeballs-timeout-ms header hostpubmd5 hostpubsha256 hsts interface ipfs-gateway '
+    + 'json keepalive-time key key-type krb libcurl limit-rate local-port login-options mail-auth mail-from mail-rcpt max-filesize max-redirs max-time '
+    + 'netrc-file noproxy oauth2-bearer output output-dir parallel-max pass pinnedpubkey preproxy proto proto-default proto-redir proxy proxy-cacert '
+    + 'proxy-capath proxy-cert proxy-cert-type proxy-ciphers proxy-crlfile proxy-header proxy-key proxy-key-type proxy-pass proxy-pinnedpubkey '
+    + 'proxy-service-name proxy-tls13-ciphers proxy-tlsauthtype proxy-tlspassword proxy-tlsuser proxy-user proxy1.0 pubkey quote random-file range rate '
+    + 'referer request request-target resolve retry retry-delay retry-max-time sasl-authzid service-name socks4 socks4a socks5 socks5-gssapi-service '
+    + 'socks5-hostname speed-limit speed-time stderr telnet-option tftp-blksize time-cond tls-max tls13-ciphers tlsauthtype tlspassword tlsuser trace '
+    + 'trace-ascii trace-config unix-socket upload-file url url-query user user-agent variable write-out');
+  const WGET_LUNGHE_CON_VALORE = lunghe('output-document directory-prefix output-file append-output input-file tries timeout dns-timeout connect-timeout '
+    + 'read-timeout wait waitretry quota limit-rate bind-address user password http-user http-password ftp-user ftp-password proxy-user proxy-password header '
+    + 'user-agent referer post-data post-file body-data body-file method load-cookies save-cookies execute level accept reject domains exclude-domains '
+    + 'include-directories exclude-directories base ca-certificate ca-directory certificate private-key max-redirect');
   function doveScarica(prog, testi) {
     const curl = prog === 'curl';
     const corte = curl ? CURL_CON_VALORE : WGET_CON_VALORE;
