@@ -84,7 +84,7 @@
   const LATO = 'nav, aside, [role="navigation"], [role="complementary"]';
   const POSTO_LETTERE = 200;
   const diTestata = (p) => { const t = p.closest('header, [role="banner"]'); return !!t && !t.closest('main, article, section, [role="main"], [role="region"], [role="dialog"]'); };
-  const postoDi = (el, tetto = POSTO_LETTERE) => livelliDi(el, tetto, { basta: POSTO_LETTERE, posto: true });
+  const postoDi = (el, tetto = POSTO_LETTERE) => livelliDi(el, tetto, { basta: tetto, posto: true });
 
   // Le caselle che la pagina aveva prima del primo gesto dell'utente, e dove stavano: una nata o spostata dopo può essere
   // la risposta aperta sotto un messaggio, e il suo nome da solo non dice quale (#3377). Una foto sola, al primo gesto.
