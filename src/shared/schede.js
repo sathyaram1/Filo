@@ -197,13 +197,18 @@
       const c = perNum.get(numero);
       if (!c || giudicati.has(numero)) continue;
       giudicati.add(numero);
-      if (v.esito === 'fila') inFila.push({ numero, ordine: v.ordine });
-      else if (v.esito === 'catalogo') out.catalogo.push(numero);
-      else if (v.esito === 'rimandato') out.rimandati.push(numero);
-      else if (v.esito === 'fermo') {
+      const esito = esitoConSuite(v);
+      if (esito === 'fila') {
+        inFila.push({ numero, ordine: v.esito === 'fila' ? v.ordine : Infinity });
+        if (v.suite === 'rossa') corse.set(numero, v.corsa);
+      } else if (esito === 'catalogo') {
+        out.catalogo.push(numero);
+        if (v.suite === 'verde') out.verdi.push(numero);
+      } else if (esito === 'rimandato') out.rimandati.push(numero);
+      else if (esito === 'fermo') {
         if (conDomanda && !conDomanda.has(numero)) declassa(numero, 'fermo', 'fermo_senza_domanda');
         else out.fermi.push(numero);
-      } else if (v.esito === 'archivia') {
+      } else if (esito === 'archivia') {
         if (v.verifica === 'doppione') out.archivia.push({ numero, motivo: 'doppione', doppioneDi: numeroDellaVoce(v.doppione_di) });
         else if (NON_PIU_DA_FARE.indexOf(v.verifica) < 0) declassa(numero, 'archivia', 'archivio_senza_verifica');
         else if (c.controllo && NON_PIU_DA_FARE.indexOf(v.controllo) < 0) declassa(numero, 'archivia', 'archivio_senza_controllo');
