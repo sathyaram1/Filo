@@ -114,11 +114,22 @@ async function gestione(app, openTab, domande) {
   await page.locator('.mg-sezione[data-sezione="domande"]').click();
   const dq = (id) => page.locator(`#mgDomandaDettaglio .mg-dq[data-id="${id}"]`);
   const apri = async (id) => { await page.locator(`#mgDomandeLista .mg-domanda[data-id="${id}"]`).click(); await expect(dq(id)).toBeVisible(); };
+  return { page, dq, apri };
+}
+const ASPETTA = 'Il server è in manutenzione: la risposta parte da sola appena torna.';
 
+async function neiDueTemi(page, nome) {
+  for (const tema of ['light', 'dark']) {
+    await page.evaluate((t) => document.documentElement.setAttribute('data-sn-theme', t), tema);
+    await page.screenshot({ path: `tests/.shots/manutenzione-${nome}-${tema}.png` });
+  }
+}
+
+test('la risposta a una domanda aspetta, parte da sola, e se il server la rifiuta il testo torna nel campo', async ({ app, openTab }) => {
+  const { page, dq, apri } = await gestione(app, openTab, [domanda(52), domanda(53)]);
   await apri('D-52');
   await dq('D-52').locator('.mg-dq-testo').fill('Procedi così');
   await dq('D-52').locator('.mg-dq-tasti button', { hasText: 'Rispondi' }).click();
-  const ASPETTA = 'Il server è in manutenzione: la risposta parte da sola appena torna.';
   await expect(dq('D-52').locator('.mg-dq-msg')).toHaveText(ASPETTA);
   await expect(dq('D-52').locator('.mg-dq-testo')).toHaveValue('');
   await page.screenshot({ path: 'tests/.shots/manutenzione-risposta-in-attesa.png' });
