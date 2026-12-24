@@ -394,7 +394,7 @@ pactl list sink-inputs 2>/dev/null | grezzo
 case "$L" in ''|*[!0-9]*) L= ;; esac
 case "$M" in 0|1) ;; *) M= ;; esac
 n=0
-for k in $FILO_SIS_FLUSSI; do
+for k in $K; do
   ok=1
   if [ -n "$L" ]; then pactl set-sink-input-volume "$k" "$L%" >/dev/null 2>&1 || ok=0; fi
   if [ -n "$M" ]; then pactl set-sink-input-mute "$k" "$M" >/dev/null 2>&1 || ok=0; fi
