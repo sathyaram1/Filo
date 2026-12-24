@@ -451,7 +451,7 @@
     },
     TRASCRIVI_MEDIA: {
       via: ['web', 'trascrivi'], risultato: true,
-      description: 'il parlato di un audio o video (file, pagina o scheda); vocale: se ne chiede uno preciso, dal basso (1 l\'ultimo); da: il seguito.',
+      description: 'il parlato di un audio o video; vocale: quale, dal basso; da: il seguito.',
       properties: { url: S(), scheda: I(), vocale: I(), da: I() }, required: [],
     },
     // #3076 — i momenti li sceglie il modello dai tempi di web(trascrivi); il taglio lo fa ffmpeg (clipVideo.js).
