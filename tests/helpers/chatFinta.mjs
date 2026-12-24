@@ -83,7 +83,7 @@ export async function modelloFinto(app, giri, { famiglie = null } = {}) {
         finishReason: calls.length ? 'tool_calls' : 'stop',
       };
     };
-  }, giri);
+  }, { g: giri, famiglie });
 }
 
 export const chiamateAlModello = (app) => app.evaluate(() => globalThis.__chatFinta_calls || []);
