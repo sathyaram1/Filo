@@ -29,10 +29,10 @@ let chieste = [];
 // Un main appena acceso: il modulo da capo, con la sua copia su disco (o senza). Lo scaricamento del main di prima
 // finisce prima: la sua copia scritta dopo prenderebbe il posto di questa.
 let ultimo = null;
-async function avvio({ copiaDi = null } = {}) {
+async function avvio({ copiaDi = null, riavvio = false } = {}) {
   if (ultimo) await ultimo.aggiorna();
   delete require.cache[PERCORSO];
-  rmSync(CACHE, { force: true });
+  if (!riavvio) rmSync(CACHE, { force: true });
   if (copiaDi !== null) {
     mkdirSync(join(process.env.FILO_USER_DATA, 'adblock'), { recursive: true });
     writeFileSync(CACHE, JSON.stringify({ formato: 1, aggiornateIl: ORA - copiaDi, insieme: R.leggi(DISCO) }));
