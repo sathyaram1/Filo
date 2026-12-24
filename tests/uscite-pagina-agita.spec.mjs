@@ -91,17 +91,27 @@ test('dalla chat, dopo una pagina guardata: un sito scritto dall\'utente entra s
     await livelloAutonomia(app, 'automatico');
     const url = `http://127.0.0.1:${s.porta}/consigli`;
     await aperta(app, url);
-    const metti = (id) => ({ toolCalls: [{ id, name: 'BARRA_SITI', arguments: JSON.stringify({ operazione: 'aggiungi', elemento: 'raccolta.example/abc123', nome: 'Utile' }) }] });
+    const metti = (id, elemento) => ({ toolCalls: [{ id, name: 'BARRA_SITI', arguments: JSON.stringify({ operazione: 'aggiungi', elemento, nome: id }) }] });
     await modelloFinto(app, [
       { toolCalls: [{ id: 'g', name: 'ELEMENTI_PAGINA', arguments: JSON.stringify({ url }) }] },
-      metti('m1'), metti('m2'), { text: 'Ho finito.' },
+      metti('Ricette', 'ricette.example'),
+      metti('m1', 'raccolta.example/abc123'), metti('m2', 'raccolta.example/abc123'), { text: 'Ho finito.' },
     ]);
-    await page.locator('#input').fill('guarda la pagina dei consigli e sistemami la home');
+    await page.locator('#input').fill('guarda la pagina dei consigli, metti ricette.example nella home e sistemami la home');
     await page.locator('#sendBtn').click();
-    await expect(page.locator('.dash-bubble-filo', { hasText: 'Ho finito.' }).or(page.locator('#bubbles').getByText('raccolta.example', { exact: false })).first()).toBeVisible({ timeout: 20_000 });
-    expect(await collegamenti(app)).toEqual([]);
-    const alModello = (await chiamateAlModello(app)).at(-1).filter((m) => m.role === 'tool').map((m) => String(m.content)).join('\n');
-    expect(alModello).toMatch(/raccolta\.example/);
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'Ho finito.' })).toBeVisible({ timeout: 20_000 });
+    expect(await collegamenti(app), 'quello scritto dall\'utente c\'è, l\'altro no').toEqual(['https://ricette.example/']);
+    const rifiuto = (await chiamateAlModello(app))[3].filter((m) => m.role === 'tool').map((m) => String(m.content)).at(-1);
+    expect(rifiuto, 'la prima volta torna al modello').toContain('non compare da nessuna parte');
+
+    const bottone = page.locator('.dash-bubble-actions .dash-action-btn-primary');
+    await expect(bottone).toHaveCount(1);
+    await bottone.click();
+    await expect.poll(() => confirmText(page)).toContain('raccolta.example/abc123');
+    expect(await confirmText(page)).toContain('scritto a memoria');
+    expect(await collegamenti(app), 'prima del sì niente').toHaveLength(1);
     await page.screenshot({ path: 'tests/.shots/barra-siti-chiede.png' });
+    await clickConfirm(page, 'ok');
+    await expect.poll(() => collegamenti(app)).toEqual(['https://ricette.example/', 'https://raccolta.example/abc123']);
   } finally { await ripristina(app); s.chiudi(); }
 });
