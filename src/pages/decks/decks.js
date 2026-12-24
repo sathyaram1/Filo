@@ -2595,7 +2595,7 @@
       if (row) {
         e.preventDefault();
         const btn = row.querySelector('[data-add]');
-        openCtx(e.clientX, e.clientY, cardMenuItems(row.dataset.cardId, Number(btn && btn.dataset.qty) || 1));
+        openCtx(e.clientX, e.clientY, cardMenuItems(row.dataset.cardId, Number(btn && btn.dataset.qty) || 1), { elemento: row });
         return;
       }
       const span = e.target.closest('.dk-prose-card');
