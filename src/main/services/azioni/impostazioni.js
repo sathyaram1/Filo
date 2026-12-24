@@ -138,7 +138,7 @@ async function azioneInviaFeedback(action, {
     const esitoAllegati = conAllegati || action._allegatiIndicati === true
       ? { output: { allegati, ...(nonSaliti.length ? { allegatiNonSaliti: nonSaliti } : {}), ...(fermi.length ? { allegatiFermi: fermi } : {}) } }
       : {};
-    // In coda ad aspettare l'accesso dell'owner: nella sua lista è «in partenza», e la coda la aggiorna.
+    // In coda ad aspettare l'accesso dell'owner, o la fine della manutenzione: nella lista di chi l'ha mandata è «in partenza», e la coda la aggiorna.
     if (r && r.queued) {
       try { await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({ id: r.id, testo, titolo, daFilo: true }); } catch (_) {}
       return { executed: true, kept: false, ...esitoAllegati };
