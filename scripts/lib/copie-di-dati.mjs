@@ -441,19 +441,28 @@ export function copieDaSpedire(root, rif = 'HEAD', { giaLa = ['--remotes=origin'
 
 /**
  * Prima di spedire: se i commit da spedire portano copie, le toglie dalla loro storia rifacendoli in un commit solo
- * (sono solo locali; il resto del lavoro resta e parte). { stato: 'pulito'|'riparato'|'fermo', avviso }: con 'fermo'
- * (una fusione in mezzo, il primo commit del repo) non si spedisce, e l'avviso dice come toglierle a mano.
+ * (sono solo locali; il resto del lavoro resta e parte). Lo stesso per un segreto che i file non hanno più: finché ce
+ * l'hanno non si tocca niente, o il ramo partirebbe senza quel lavoro (#3154). { stato: 'pulito'|'riparato'|'fermo',
+ * avviso }: con 'fermo' (anche per una fusione in mezzo, o il primo commit del repo) non si spedisce, e l'avviso dice cosa fare.
  */
 export function spedibileSenzaCopie(root, { nome = 'claude-local', email = 'claude@local' } = {}) {
   const copie = copieDaSpedire(root);
-  if (!copie.length) return { stato: 'pulito', avviso: '' };
-  const fermo = { stato: 'fermo', avviso: avvisoSpedizione(copie) };
+  const segreti = segretiDaSpedire(root);
+  if (!copie.length && !segreti.length) return { stato: 'pulito', avviso: '' };
   const g = (args) => gitTesto(root, args).trim();
-  const primo = copie[0].commit;
+  const colpiti = new Set([...copie, ...segreti].map((c) => c.commit));
+  const primo = g(['rev-list', '--reverse', 'HEAD', '--not', '--remotes=origin']).split('\n').find((c) => colpiti.has(c));
+  const fermo = { stato: 'fermo', avviso: [copie.length && avvisoSpedizione(copie), segreti.length && avvisoSegreti(segreti)].filter(Boolean).join('\n') };
   let base;
   try { base = g(['rev-parse', '--verify', '-q', `${primo}~1`]); } catch (_) { return fermo; }
   if (g(['rev-list', '--merges', `${base}..HEAD`])) return fermo;
-  const soggetti = g(['log', '--reverse', '--format=%s', `${base}..HEAD`]).split('\n').filter(Boolean);
+  if (segreti.length) {
+    const ancora = segretiFra(root, base);
+    if (ancora.length) return { stato: 'fermo', avviso: avvisoSegretiNeiFile(ancora) };
+  }
+  // Il messaggio del commit rifatto riprende quelli di prima: un segreto scritto lì non ci torna.
+  const soggetti = segreti.reduce((s, x) => s.replaceAll(x.valore, '…'), g(['log', '--reverse', '--format=%s', `${base}..HEAD`]))
+    .split('\n').filter(Boolean);
   const file = [...new Set(copie.map((c) => c.file))];
   const testa = g(['rev-parse', 'HEAD']);
   try {
