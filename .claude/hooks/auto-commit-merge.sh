@@ -299,12 +299,33 @@ togli_copie_di_dati() {
   [ -n "$elenco" ] && segnala_avviso "$wt" "NON committo e NON spedisco $elenco: ha la forma di una copia dei dati del server (documenti Firestore o feedback con testo e identificativi), e il repo e' pubblico. Spostalo nella cartella temporanea del sistema (os.tmpdir()); i dati finti per le prove vanno in tests/fixtures/. In questa cartella git non lo vede piu'; il resto del lavoro e' salvato."
   return 0
 }
-# Il controllo che conta e' sulla spedizione: un commit fatto a mano, o dal rilascio, non passa da quello sopra.
-# Toglie le copie dai commit da spedire e stampa cosa ha fatto; esce 3 se il ramo non puo' partire.
+# ─── UN SEGRETO NON PARTE (#3154) ────────────────────────────────────────────
+#
+# Il biglietto della sessione o una chiave incollati in un file, anche di codice: il file resta fuori dal commit finche'
+# il valore c'e', e git continua a vederlo (corretto, parte al salvataggio dopo). Il filtro e' FORSE_SEGRETI di
+# scripts/lib/segreti-nel-lavoro.mjs, copiato perche' leggerlo di la' costerebbe node a ogni Edit: una sentinella le confronta.
+FORSE_SEGRETI='[A-Za-z0-9_-]{32,}|(sk-|sk_|pk_|rk_|gh[pousr]_|github_pat_|xox[baprs]-|AIza|AKIA|glpat-|tvly-)[A-Za-z0-9_-]{10}|PRIVATE KEY'
+forse_segreti() { tr -d '\000' | LC_ALL=C grep -qE "$FORSE_SEGRETI"; }
+togli_segreti() {
+  local wt="$1" f cosa elenco="" controllo="$1/scripts/segreti-in-scena.mjs"
+  [ -f "$controllo" ] || controllo="$HOOK_SCRIPTS/segreti-in-scena.mjs"
+  [ -f "$controllo" ] && command -v node >/dev/null 2>&1 || return 0
+  git diff --cached -U0 --text --no-color --no-ext-diff 2>/dev/null | forse_segreti || return 0
+  while IFS= read -r -d '' f && IFS= read -r -d '' cosa; do
+    git reset -q -- "$f" >/dev/null 2>&1 || git rm -q --cached -- "$f" >/dev/null 2>&1
+    elenco="$elenco${elenco:+, }$f ($cosa)"
+  done < <(node "$controllo" "$wt" 2>/dev/null)
+  [ -n "$elenco" ] && segnala_avviso "$wt" "NON committo e NON spedisco $elenco: il repo e' pubblico, e un segreto spedito resta nella storia anche se lo togli subito dopo. Nel file metti al suo posto un valore finto (una chiave finta si riconosce da una parola come «finta» o «prova», o da una fila come 0123456789), o sposta il file fuori dal repo: al salvataggio dopo parte. Il resto del lavoro e' salvato."
+  return 0
+}
+# Il controllo che conta e' sulla spedizione: un commit fatto a mano, o dal rilascio, non passa da quelli sopra.
+# Toglie copie e segreti dai commit da spedire e stampa cosa ha fatto; esce 3 se il ramo non puo' partire.
 copie_da_spedire() {
   local wt="$1" ramo="$2" controllo
   controllo=$(controllo_copie "$wt") || return 0
-  git log --format= --name-only -z --diff-filter=ACMR "refs/heads/$ramo" --not --remotes=origin 2>/dev/null | forse_dati || return 0
+  git log --format= --name-only -z --diff-filter=ACMR "refs/heads/$ramo" --not --remotes=origin 2>/dev/null | forse_dati \
+    || git log --format=%B --cc -U0 --text --no-color --no-ext-diff "refs/heads/$ramo" --not --remotes=origin 2>/dev/null | forse_segreti \
+    || return 0
   node "$controllo" --spedizione "$wt" "$COMMIT_AS_NAME" "$COMMIT_AS_EMAIL" 2>/dev/null
 }
 # Questo hook gira in ogni sessione: mette il pre-push che ferma la copia su ogni altra strada (push a mano, nota
