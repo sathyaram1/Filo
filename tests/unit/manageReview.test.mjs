@@ -980,6 +980,9 @@ test('testiDiDesign (#3431): la forma e i tre testi del giudice di design, nelle
   assert.equal(MR.testiDiDesign({ class: 'design', reasoning: 'gusto' }), '', 'un design di prima ha solo il ragionamento');
   assert.equal(MR.testiDiDesign({ ...v, class: 'attack' }), '');
   assert.equal(MR.testiDiDesign(null), '');
+  assert.doesNotMatch(MR.testiDiDesign({ ...v, voleva: ' ' }), /Cosa voleva/);
+  // Le parole stanno in domande.js, che il server incorpora: una copia qui direbbe altro dalla domanda all'owner.
+  assert.doesNotMatch(readFileSync(join(ROOT, 'src', 'shared', 'manageReview.js'), 'utf8'), /va contro i principi di Filo|Cosa voleva/);
 });
 
 test('classifyReevalResult: niente da fare (already_complete / not_unfiltered) → outcome noop', () => {
