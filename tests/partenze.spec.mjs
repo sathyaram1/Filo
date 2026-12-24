@@ -152,7 +152,7 @@ test('un valore remoto che non vale e una voce di sicurezza si scartano, e l\'ow
   await rileggi(app);
   const dopo = await impostazioni(app);
   expect([dopo.theme, dopo.costoModelli.soglia, dopo.agentAutonomy]).toEqual([prima.theme, prima.costoModelli.soglia, prima.agentAutonomy]);
-  expect(dopo.timerRingtoneVolume, 'una voce buona accanto a una guasta vale').toBe(0.4);
+  expect(dopo.timerRingtoneVolume, 'una voce buona accanto a una guasta vale').toBe(40);
 
   const g = await gestione(openTab);
   await expect(g.locator('#pzScartate p')).toHaveCount(3);
