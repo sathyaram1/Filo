@@ -294,6 +294,7 @@
     async function loadSupportModels() {
       if (smLoading) return;
       smLoading = true;
+      SPESA.carica(); // insieme agli slot, non dopo: nessuno dei due aspetta l'altro
       mgSmLoading.hidden = false;
       mgSmDenied.hidden  = true;
       mgSmEditor.hidden  = true;
