@@ -56,7 +56,39 @@ test('il primo 402 dei giudici: barra con la cosa da fare e il tasto per Ri-valu
   assert.equal(f.broadcast(), 1);
 });
 
-test('una volta sola per episodio: le letture dopo, e un riavvio, non ridicono la barra; la carta si aggiorna', async () => {
+const GIORNO = 24 * 60 * 60 * 1000;
+
+test('chiave al suo tetto di spesa: la causa vera, e cosa fare è alzarlo, non reimpostare la chiave', async () => {
+  const f = finti({ letture: [{ risposto: true, raw: { ...EP1, causa: 'key_limit' } }] });
+  await f.g.colpo('avvio');
+  assert.match(f.barre[0].testo, /ha raggiunto il suo tetto di spesa.*Alza il tetto della chiave su OpenRouter/);
+  assert.doesNotMatch(f.barre[0].testo, /Reimposta|rifiutata/);
+  assert.equal(f.vive()[0].action.titolo, 'La chiave dei giudici ha raggiunto il suo tetto di spesa');
+  assert.equal(f.vive()[0].action.apri, 'filo://manage/manage.html#rivaluta');
+});
+
+test('finché è per soldi la barra si ridice ogni giorno, sempre con una carta sola; una chiave rifiutata no', async () => {
+  for (const [causa, barre] of [['credit', 3], ['key_limit', 3], ['auth', 1]]) {
+    const raw = { ...EP1, causa };
+    const f = finti({ letture: Array.from({ length: 4 }, () => ({ risposto: true, raw })) });
+    await f.g.colpo('avvio');
+    await f.g.colpo('orologio');
+    f.stato.adesso += GIORNO;
+    await f.g.colpo('orologio');
+    f.stato.adesso += GIORNO;
+    await f.g.colpo('orologio');
+    assert.equal(f.barre.length, barre, causa);
+    assert.equal(f.note.length, 1, causa);
+  }
+});
+
+test('un rifiuto arrivato da una chiamata che non è un giudizio non inventa segnalazioni in attesa', () => {
+  const t = G.testi({ ...EP1, inAttesa: 0 }).testo;
+  assert.match(t, /i modelli del server non rispondono/);
+  assert.doesNotMatch(t, /segnalazion/);
+});
+
+test('una volta sola nella giornata: le letture dopo, e un riavvio, non ridicono la barra; la carta si aggiorna', async () => {
   const f = finti({ letture: [{ risposto: true, raw: EP1 }, { risposto: true, raw: { ...EP1, inAttesa: 9 } }, { risposto: true, raw: { ...EP1, inAttesa: 9 } }] });
   await f.g.colpo('avvio');
   await f.g.colpo('orologio');
