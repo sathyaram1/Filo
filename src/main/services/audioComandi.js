@@ -105,7 +105,7 @@ async function cerca(q, a, { id, nome, lista, trova, errore }) {
   const s = id ? { d: righe.find((x) => x.id === id) } : trova(nome, righe);
   if (s.d) return s;
   if (!letto.ok) return { esito: a.fallito(letto.errore, q) };
-  const nomi = righe.map((x) => x.nome);
+  const nomi = righe.map(alModello);
   return { esito: { ...a.fallito(s.candidati ? 'ambiguo' : errore, { ...q, nome, nomi }), candidati: s.candidati || nomi, chiesto: nome || '' } };
 }
 const cercaUscita = (q, a) => cerca(q, a, { id: q.idUscita, nome: q.uscita, lista: (x) => x.uscite, trova: trovaUscita, errore: 'nessuna-uscita-cosi' });
