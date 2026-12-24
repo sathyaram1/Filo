@@ -98,7 +98,7 @@ function regole(root) {
 // Il diff si legge intero una volta; file per file solo quando c'è qualcosa da attribuire.
 function nelDiff(root, comando, r) {
   if (!segretiNelTesto(aggiunte(git(root, [...comando, ...DIFF])), r).length) return [];
-  const file = git(root, [...comando, '--name-only', '-z', '--diff-filter=d']).split('\0').map((f) => f.trim()).filter(Boolean);
+  const file = git(root, [...comando, '--name-only', '-z', '--diff-filter=d']).split('\0').map((f) => f.replace(/^\n+/, '')).filter(Boolean);
   return [...new Set(file)].flatMap((f) => segretiNelTesto(aggiunte(git(root, [...comando, ...DIFF, '--', `:(top,literal)${f}`])), r)
     .map((s) => ({ file: f, ...s })));
 }
