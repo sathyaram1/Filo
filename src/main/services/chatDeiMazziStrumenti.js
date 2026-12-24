@@ -304,8 +304,31 @@ async function cercaCarte(st, a, callId) {
     riga: ['Cercate carte · ', suo(g().SN_DECK_CHAT.listLabel(n, title || query))],
     perModello: (n
       ? `Trovate ${n} carte, ora nella lista mostrata all'utente, in quest'ordine:\n${righeLista(st.lista.cardIds, st.lista.cards, st.lista.sort)}`
-      : 'Nessuna carta trovata.') + giaDetta(pulite),
+      : 'Nessuna carta trovata.') + `\nRicerca esatta su Scryfall: ${queryPerModello(sr.query)}` + giaDetta(pulite),
   };
+}
+
+// La ricerca esatta la vede anche il modello, la stessa del tasto destro sulla lista: su una riga e senza marcature.
+const queryPerModello = (q) => g().SN_ESTERNO.perCanaleSistema(String(q || ''));
+
+// Apre la ricerca di una lista già mostrata: l'indirizzo lo fa Filo dalla query registrata, mai dalle parole del modello.
+async function apriRicerca(st, a) {
+  const k = Math.floor(Number(a.risposta));
+  if (k >= 1 && !st.liste[k - 1]) return { esito: 'fallita', riga: 'Lista non trovata', perModello: `Nelle risposte precedenti ci sono ${st.liste.length} liste.` };
+  const r = k >= 1 ? st.liste[k - 1] : (st.lista && st.lista.query ? st.lista : st.ultimaRicerca);
+  if (!r || !r.query) {
+    return {
+      esito: 'fallita', riga: 'Nessuna ricerca da aprire',
+      perModello: k >= 1 ? 'Quella lista non viene da una ricerca su Scryfall, quindi non c\'è una pagina da aprire.' : 'In questa chat non c\'è ancora una ricerca su Scryfall.',
+    };
+  }
+  const e = await st.apri(g().SN_SCRYFALL_Q.searchUrl(r.query, r.sort));
+  if (!e.aperto) {
+    const frase = e.frase || 'Non sono riuscito ad aprire la ricerca su Scryfall. Puoi aprirla dal tasto destro sulla riga della lista.';
+    nota(st, frase);
+    return { esito: 'fallita', riga: 'Ricerca non aperta', perModello: `La pagina non si è aperta.${giaDetta([frase])}` };
+  }
+  return { esito: 'ok', riga: ['Aperta su Scryfall · ', suo(r.query)], perModello: `Aperta in una scheda nuova la ricerca: ${queryPerModello(r.query)}` };
 }
 
 async function carteDeiMazzi(st, a) {
