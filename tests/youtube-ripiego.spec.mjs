@@ -53,7 +53,8 @@ const lettore = (modo, inizio) => `<!doctype html><title>Prova - YouTube</title>
   var v = document.getElementById('v');
   if (!window.__esito.iniziale && ${JSON.stringify(modo)} === 'avviso') setTimeout(function () { document.body.appendChild(document.createElement('ytd-enforcement-message-view-model')); }, 800);
   v.addEventListener('loadedmetadata', function () { if (${Number(inizio) || 0}) v.currentTime = ${Number(inizio) || 0}; v.play().catch(function () {}); }, { once: true });
-  v.src = wav(60);
+  if (!window.__esito.iniziale && ${JSON.stringify(modo)} === 'fermo') v.play().catch(function () {});
+  else v.src = wav(60);
 })();
 </script>`;
 
