@@ -176,7 +176,7 @@ export function secauditPassato(verdict) {
 // La lettura del file (intera, mai tosata, col tetto del server) sta in lib/livelli.mjs. Ri-esportata da qui per chi
 // la importava da dispatch.
 export { MAX_LIVELLO_BYTES, leggiTestoLivello };
-export const SECAUDIT_VERDICTS = ['pass', 'fail'];
+export { SECAUDIT_VERDICTS, secauditSenzaNota } from './secaudit-canale.mjs';
 
 // Si tolgono tutte PRIMA di leggere comando, identificativo e testo, come il biglietto: rimasta fra i
 // posizionali, la frase finiva nel report e il suo nome faceva da identificativo (#879).
