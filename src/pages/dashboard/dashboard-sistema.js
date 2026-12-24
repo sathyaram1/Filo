@@ -756,7 +756,7 @@
     const s = riga._sistema;
     const out = [voceMenu('Apri il riquadro di sistema', s.voce === 'rete' ? 'wifi' : s.voce, () => apri(s.voce))];
     if (s.annulla) {
-      out.push(voceMenu(`Annulla · ${FRASI_ANNULLA(s.annulla)}`, 'undo', async () => {
+      out.push(voceMenu(`Annulla · ${P().fraseAnnulla(s.annulla)}`, 'undo', async () => {
         const r = await comanda(s.annulla);
         if (r.ok) s.annulla = null;
         else apri(s.voce, r);
