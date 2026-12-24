@@ -2269,7 +2269,7 @@
       const card = current && currentDetailCard();
       if (!card) return;
       e.preventDefault();
-      openCtx(e.clientX, e.clientY, cardMenuItems(card.id));
+      openCtx(e.clientX, e.clientY, cardMenuItems(card.id), { elemento: e.currentTarget });
     };
     $('previewImg').addEventListener('contextmenu', openCardImageMenu);
     $('carouselImg').addEventListener('contextmenu', openCardImageMenu);
