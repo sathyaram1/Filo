@@ -1082,6 +1082,7 @@
     security_import_damaged: 'L’archivio è rovinato e Filo non ne legge i dati',
     security_import_compressed: 'L’archivio è compresso in un formato che Filo non legge (bzip2 o LZMA): ricomprimilo come zip normale e riprova',
     security_import_encrypted: 'L’archivio è protetto da una password: scompattalo, ricomprimilo senza password e riprova',
+    security_import_too_big: 'L’archivio è troppo grande: Filo legge file .zip fino a 4 GB. Non è stato importato niente.',
     security_import_fail: 'Importazione non riuscita',
     security_wipe_btn: 'Cancella tutti i dati di Filo',
     security_wipe_desc: 'Toglie da questo computer tutto quello che Filo sa di te. Dopo, Filo riparte come appena installato.',
