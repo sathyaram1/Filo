@@ -2717,6 +2717,7 @@
     const di = (nome, campi = {}) => Object.assign(contesto, { nome, editable, valutaQui, clipboardHistory, ...campi });
     const valutaQui = editable && !senzaValuta ? campoDaValutare(target) : null;
     const spiega = (it) => { items.push(it); };
+    const diMedia = (media, link) => di(Actions.eUnFilmatino(media, link) ? 'filmatino' : 'media', { media, link });
 
     if (selInfo && editable) {
       di(contestoDelCampo(selInfo, target), { segreto: !!selInfo.segreto });
