@@ -637,9 +637,8 @@ async function risolvi(richiesta, { computer: vero } = {}) {
   if (q.errore || (!q.chiudi && !q.sospendi)) return {};
   const c = finto || vero;
   if (!finto && process.env.NODE_ENV === 'test') return {};
-  const t = await trova(c, q, q.chiudi ? 'programma' : 'scheda');
-  if (t.v) return { nome: t.v.nome, chiave: t.v.chiave };
-  return { esito: no(t.candidati ? 'ambiguo' : q.chiudi ? 'nessun-programma' : 'nessuna-scheda', { nome: q.nome, candidati: t.candidati || t.nomi, chiesto: q.nome }) };
+  const { v, esito } = await bersaglio(c, q);
+  return v ? { nome: v.nome, chiave: v.chiave } : { esito };
 }
 
 // La durata per lo stato che la chat riceve a ogni messaggio: senza misure e senza attese.
