@@ -56,7 +56,8 @@
 
   function disegna(d, f) {
     tema(d);
-    const m = d.margine || { su: 0, lati: 0, giu: 0 };
+    linguetta.hidden = true;
+    const m =d.margine || { su: 0, lati: 0, giu: 0 };
     document.body.style.padding = `${m.su}px ${m.lati}px ${m.giu}px`;
     const larghezza = Math.max(120, Math.min(800, Number(d.larghezza) || 280));
     carta.style.width = larghezza + 'px';
