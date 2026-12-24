@@ -41,7 +41,9 @@
     'nota|note|n\\.?b\\.?|p\\.?s\\.?|attenzione|importante|consiglio|consigli|warning|tip|data|date|scadenza|aggiornat[aeo]|ultim[aoe].*|esempi[oi]?|example|tipo|type|livello|totale|come|dove|quando|perché'].join('|')})$`, 'iu');
   const POSTA = /^(?:e-?mail|mail|account|posta)$/iu;
   // Com'è il servizio o la voce, non la sua password: oltre alle parole di STATO del pavimento.
-  const COM_E = /^(?:gratuit[aoi]|gratis|free|paid|premium|s[iì]|ok|acces[aoi]|spent[aoi]|apert[aoi]|chius[aoi]|scur[ao]|chiar[ao]|italian[ao]|inglese|vuot[ao]|idem|uguale|boh|manca|persa|vari[ae]|sicuro|unknown|n\/?d)$/iu;
+  const COM_E = /^(?:gratuit[aoi]|gratis|free|paid|premium|s[iì]|ok|acces[aoi]|spent[aoi]|apert[aoi]|chius[aoi]|scur[ao]|chiar[ao]|italian[ao]|inglese|vuot[ao]|idem|uguale|boh|manca|persa|vari[ae]|sicuro|alt[ao]|bass[ao]|medi[ao]|accedi|entra|login|collega|apri|unknown|n\/?d)$/iu;
+  // «Le password sono:», «le password sono queste:»: il titolo è quello prima del verbo.
+  const SONO = /(?<=\S)[ \t]+(?:sono|are|son|sont|sind)(?:[ \t]+(?:quest[ei]|le|i|seguenti|the|these|following|estas|las|siguientes|les|suivants|die|folgende))*[ \t]*$/iu;
   const VOCE = /^([^\n:：=|\t]{1,40}?)[ \t]*(?:([:：=|\t]+)|(?<=\s)[-–—](?=\s)|-{1,2}>|=>|[→⇒➔➜])[ \t|]*(.*)$/u;
   const NUDA = /^([\p{L}\p{N}][\p{L}\p{N}._-]{1,24})[ \t]+(\S{3,64})$/u;
   const PEZZI = /[ \t]*\|[ \t]*|[ \t]+\/[ \t]+|,[ \t]+/;
