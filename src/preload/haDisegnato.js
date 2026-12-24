@@ -2,6 +2,8 @@
 // prima, il clic è per la pagina di prima (#3423.1). Regole: patterns/un-clic-vero-dato-a-una-pagina-e-un-gesto-regalato.md.
 'use strict';
 
+const { qualcosaInVista } = require('./qualcosaInVista.js');
+
 // Quanto Chromium tiene a schermo la pagina di prima se la nuova non disegna. Il main aspetta fin qui
 // (services/permessiPagine.js); il preload guarda un po' di più, perché nasce prima che il main sappia dell'arrivo.
 const PAGINA_DI_PRIMA_TENUTA_MS = 4000;
