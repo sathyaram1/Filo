@@ -132,7 +132,7 @@ for (const campo of ['editor', 'textarea']) {
     });
 
     // Il modulo di molti blog e forum: il browser lo manda, o il sito lo ferma e lo manda da sé.
-    const nelModulo = (script) => async ({ app, openTab, testServer }) => {
+    const nelModulo = async (script, { app, openTab, testServer }) => {
       const page = await testServer.openReady(openTab, doc(`<h2>Le torte di mele</h2><ul id="mandati"></ul>
         <form method="post" id="f"><input type="hidden" name="t" id="t">${CAMPI[campo]}<button>Pubblica</button></form>`)
         + `<script>const f = document.getElementById('f'); f.addEventListener('formdata', (e) => e.formData.set('t', leggi())); ${script}</script>`);
