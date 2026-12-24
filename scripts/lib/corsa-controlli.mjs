@@ -43,7 +43,8 @@ export function apriCorsa(root, {
 } = {}) {
   const file = fileCorsa(root);
   const segno = { pid: proc.pid, sha, ramo, inizio: ora(), fase: 'avvio', faseDa: ora(), memoria: memoria() };
-  const scrivi = () => { if (file) { try { writeFileSync(file, `${JSON.stringify(segno)}\n`); } catch (_) { /* il segno è un aiuto, non un controllo */ } } };
+  // Intero o niente: un segno letto a metà di un cambio di fase varrebbe «corsa finita» per il campionatore.
+  const scrivi = () => { if (file) scriviJson(file, segno); };
   scrivi();
   const fileCampione = accanto(file, FILE_CAMPIONE);
   // Dove la memoria non si legge (Mac, Windows) il campione non direbbe niente; e campiona solo il padre della corsa.
