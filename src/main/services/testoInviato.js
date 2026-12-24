@@ -8,8 +8,7 @@
 const LIMITE_CORPO = 256 * 1024;
 const SEPARATORE = '\u0001';
 
-// La stessa riduzione la fa il content script sulle righe dell'utente.
-const essenziale = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '');
+const { essenziale } = require('../../shared/testoScritto.js');
 
 function decodificaPercento(s) {
   return String(s).replace(/\+/g, ' ').replace(/(?:%[0-9a-fA-F]{2})+/g, (m) => {
