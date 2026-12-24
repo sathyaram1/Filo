@@ -79,9 +79,9 @@
   function disegnaNomi(chi, nomi) {
     const box = $(chi);
     if (!box) return;
-    const dati = nomi && typeof nomi === 'object' && !Array.isArray(nomi) ? { ...nomi } : {};
+    const dati = LETTO[chi](nomi);
     nomiDati[chi] = dati;
-    const chiavi = Object.keys(dati).filter((k) => typeof dati[k] === 'string' && dati[k].trim());
+    const chiavi = Object.keys(dati);
     righeConCrocetta(box, chiavi, {
       vuoto: NOMI[chi].vuoto,
       chiave: NOMI[chi].chiave,
