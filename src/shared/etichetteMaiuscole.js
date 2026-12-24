@@ -56,7 +56,7 @@
   const LEGA = /^(?:di|del|della|dello|dei|delle|degli|d|dell)$/;
   const DI_QUALCUNO = /(?<!\p{L})[Cc]odic[ei]\s+di\s+\p{Lu}\p{Ll}/u;
   // Un participio dice come è arrivato il codice, non di che cosa è («Il codice mandato ieri è …»).
-  const PARTICIPIO = /(?:[aiu]t|tt|(?:pre|me|pe|pers?|spe|chiu)s|scelt|chiest|vist|apert|pers|appars|aggiunt|giunt)[oaie]$/;
+  const PARTICIPIO = /(?:[aiu]t|tt|(?:pre|me|per|spe|chiu|appar)s|scelt|chiest|vist|apert|giunt)[oaie]$/;
   const NON_E_UN_PARTICIPIO = /^(?:candidat|certificat|associat|abbonat|partit|visit|contratt|prodott|progett|bigliett|oggett|lott|tratt|spes|impres|ricett|mes[ei]|architett|soggett)/;
   const NON_LO_NOMINA = new RegExp('^(?:che|con|per|non|una|uno|più|già|poi|mai|dal|dalla|nel|nella|sul|sulla|alla|allo|solo|qui|qua|dove|come|quando|anche|sempre'
     + '|ancora|adesso|ora|oggi|ieri|domani|subito|appena|sotto|sopra|qu[ie]st[oaie]|quell[oaie]|tutt[oaie]|altr[oaie]|stess[oaie]|giust[oaie]|esatt[oaie]'
