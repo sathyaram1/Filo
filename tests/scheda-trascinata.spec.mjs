@@ -577,6 +577,120 @@ test('#2085 la tredicesima scheda in un messaggio resta fuori e lo si dice', asy
   expect((await statoDelCampo(page)).n).toBe(12);
 });
 
+// La copia della linguetta sotto il puntatore: cosa mostra, e dove sta il suo angolo rispetto alla finestra di Filo.
+async function copiaPortata(app) {
+  return app.evaluate(async ({ BrowserWindow }) => {
+    const c = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.webContents.getURL().includes('anteprima.html'));
+    if (!c || !c.isVisible()) return null;
+    const v = await c.webContents.executeJavaScript(`(() => {
+      const el = document.getElementById('linguetta');
+      if (!el || el.hidden) return null;
+      const r = el.getBoundingClientRect();
+      const img = el.querySelector('img');
+      const nome = document.getElementById('nome');
+      return { left: r.left, top: r.top, width: r.width, height: r.height, nome: nome.textContent, tagliato: nome.scrollWidth > nome.clientWidth,
+        figli: nome.children.length, icona: img ? img.src : '', globo: !!el.querySelector('svg'), fondo: getComputedStyle(el).backgroundColor };
+    })()`);
+    if (!v) return null;
+    const p = c.getParentWindow().getContentBounds();
+    const b = c.getBounds();
+    return { ...v, x: b.x - p.x + v.left, y: b.y - p.y + v.top, intera: v.left + v.width <= b.width && v.top + v.height <= b.height };
+  });
+}
+
+test('#2091.1 fuori dalla fila una copia della linguetta segue il puntatore, e al rilascio, con Esc e tornando in fila sparisce', async ({ app, shell, openTab, testServer }) => {
+  const titolo = 'Ricetta del <b>pane</b> con la farina di segale integrale e il lievito madre';
+  const url = testServer.html(`<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="><title>${titolo.replace(/</g, '&lt;')}</title><p>farina`);
+  await openTab(url);
+  await openTab(testServer.html('<title>Davanti</title><p style="margin:300px">niente qui'));
+  const id = await idPerUrl(shell, url);
+  await expect.poll(async () => String((await schede(shell)).find((t) => t.id === id)?.favicon || ''), { timeout: 8000 }).toMatch(/^data:image\//);
+  await Gesti.finestraASchermo(app);
+  const da = await linguetta(shell, id);
+
+  // Lungo la fila si muove la linguetta vera: niente copia.
+  await prendi(shell, da);
+  await shell.waitForTimeout(300);
+  expect(await copiaPortata(app)).toBe(null);
+
+  await shell.mouse.move(da.x + 60, da.y + 240, { steps: 6 });
+  await expect.poll(async () => (await copiaPortata(app))?.nome, { timeout: 5000 }).toBe(titolo);
+  const c = await copiaPortata(app);
+  expect(c.figli).toBe(0); // il titolo è testo, mai markup
+  expect(c.tagliato).toBe(true);
+  expect(c.icona).toMatch(/^data:image\//);
+  expect(c.intera).toBe(true);
+  expect(c.width).toBeLessThanOrEqual(220);
+
+  // Segue il puntatore, accanto e mai sopra al punto che si sta puntando.
+  for (const p of [{ x: 200, y: 320 }, { x: 420, y: 180 }]) {
+    await shell.mouse.move(p.x, p.y, { steps: 5 });
+    await expect.poll(async () => {
+      const q = await copiaPortata(app);
+      return q && Math.round(q.x - p.x) >= 0 && q.x - p.x < 30 && q.y - p.y > 0 && q.y - p.y < 30;
+    }, { timeout: 3000 }).toBe(true);
+  }
+
+  // Di nuovo in fila: la copia se ne va, il trascinamento no.
+  await shell.mouse.move(da.x + 10, da.y, { steps: 4 });
+  await expect.poll(() => copiaPortata(app), { timeout: 3000 }).toBe(null);
+  // Fuori un'altra volta, e il rilascio la toglie.
+  await shell.mouse.move(da.x + 30, da.y + 260, { steps: 4 });
+  await expect.poll(async () => !!(await copiaPortata(app)), { timeout: 3000 }).toBe(true);
+  await shell.mouse.up();
+  await expect.poll(() => cartaVisibile(app), { timeout: 3000 }).toBe(false);
+
+  await prendi(shell, da);
+  await shell.mouse.move(da.x + 30, da.y + 260, { steps: 4 });
+  await expect.poll(async () => !!(await copiaPortata(app)), { timeout: 3000 }).toBe(true);
+  await shell.keyboard.press('Escape');
+  await expect.poll(() => cartaVisibile(app), { timeout: 3000 }).toBe(false);
+  await shell.mouse.up();
+});
+
+test('#2091.1 con l\'anteprima delle schede spenta la copia c\'è lo stesso, coi colori della linguetta e il globo di chi non ha icona', async ({ app, shell, openTab, testServer }) => {
+  await app.evaluate(() => globalThis.SN_STORAGE.setSettings({ tabPreview: { enabled: false } }));
+  await openTab(testServer.html('<title>Senza icona</title><p>uno'));
+  const url = testServer.html('<meta name="theme-color" content="#2a6f4e"><title>Verde</title><body style="background:#2a6f4e">due');
+  await openTab(url);
+  const id = await idPerUrl(shell, url);
+  await expect.poll(() => shell.evaluate(() => !document.querySelector('.tab[data-anteprima]')), { timeout: 5000 }).toBe(true);
+  await Gesti.finestraASchermo(app);
+  const da = await linguetta(shell, id);
+  await shell.mouse.move(da.x, da.y);
+  await shell.waitForTimeout(300);
+  const fondo = await shell.evaluate((i) => getComputedStyle(document.querySelector(`.tab[data-id="${i}"]`)).backgroundColor, id);
+  await shell.mouse.down();
+  await shell.mouse.move(da.x + 40, da.y + 240, { steps: 8 });
+  await expect.poll(async () => (await copiaPortata(app))?.nome, { timeout: 5000 }).toBe('Verde');
+  const c = await copiaPortata(app);
+  expect(c.globo).toBe(true);
+  expect(c.fondo).toBe(fondo);
+  // La scheda che si sta portando si chiude: la copia non resta appesa.
+  await shell.evaluate((i) => window.filoShell.tabs.close(i), id);
+  await expect.poll(() => cartaVisibile(app), { timeout: 3000 }).toBe(false);
+  await shell.mouse.up();
+});
+
+test('#2091.1 nell\'angolo in basso a destra dello schermo la copia resta intera', async ({ app, shell, openTab, testServer }) => {
+  const url = testServer.html('<title>Una scheda col titolo abbastanza lungo</title><p>uno');
+  await openTab(url);
+  const id = await idPerUrl(shell, url);
+  await Gesti.finestraASchermo(app);
+  const angolo = await app.evaluate(({ BrowserWindow, screen }) => {
+    const p = BrowserWindow.getAllWindows().find((x) => x._filoTabs).getContentBounds();
+    const s = screen.getDisplayNearestPoint({ x: p.x, y: p.y }).bounds;
+    return { x: s.x + s.width - 3 - p.x, y: s.y + s.height - 3 - p.y, destra: s.x + s.width - p.x, fondo: s.y + s.height - p.y };
+  });
+  await prendi(shell, await linguetta(shell, id));
+  await shell.mouse.move(angolo.x, angolo.y, { steps: 6 });
+  await expect.poll(async () => {
+    const c = await copiaPortata(app);
+    return !!c && c.x + c.width <= angolo.destra + 1 && c.y + c.height <= angolo.fondo + 1 && c.x + c.width > angolo.destra - 30;
+  }, { timeout: 5000 }).toBe(true);
+  await shell.mouse.up();
+});
+
 // Col mouse vero del sistema: il puntatore passa sopra la pagina (un'altra vista) e la barra deve seguirlo lo stesso.
 test.describe('col mouse vero', () => {
   test.skip(!Gesti.disponibili(), 'servono un display X e XTest (lo schermo virtuale delle prove su Linux)');
