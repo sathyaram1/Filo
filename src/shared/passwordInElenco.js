@@ -115,18 +115,28 @@
       return out;
     }
 
-    // «Le password: wifi gattonero, pc micetto»: tutta la riga dev'essere un elenco.
-    function sullaRiga(t, inizio) {
+    // «wifi: gattonero, pc: micetto» sulla stessa riga sono due voci, se ogni pezzo ne è una; se no è una voce sola.
+    function piuVoci(riga, t) {
+      const pezzi = riga.split(/[,;]\s+/);
       const out = [];
       let k = 0;
-      for (const p of t.resto.split(/[,;]\s+/)) {
-        const da = t.resto.indexOf(p, k);
+      for (const p of pezzi.length > 1 ? pezzi : []) {
+        const da = riga.indexOf(p, k);
         k = da + p.length;
         const v = voce(p, t);
-        if (!v || !v.valore || !(nota(v.chiave, t) || t.tante)) return [];
-        for (const x of valori(v, t)) out.push({ ...x, inizio: inizio + t.da + da + x.inizio });
+        if (!v || !v.valore) { out.length = 0; break; }
+        out.push({ ...v, da: da + v.da });
       }
-      return out;
+      if (out.length) return out;
+      const una = voce(riga, t);
+      return una ? [una] : [];
+    }
+
+    // «Le password: wifi gattonero, pc micetto».
+    function sullaRiga(t, inizio) {
+      const voci = piuVoci(t.resto, t);
+      return voci.every((v) => v.valore && (nota(v.chiave, t) || t.tante))
+        ? voci.flatMap((v) => valori(v, t)).map((x) => ({ ...x, inizio: inizio + t.da + x.inizio })) : [];
     }
 
     return function trova(s) {
