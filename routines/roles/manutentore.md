@@ -188,7 +188,9 @@ scheda di un lavoro, come «Rimanda in correzione», «In coda», archivia e la 
 indicazioni nel taccuino) e per ognuno scrivi: potevo farlo io? cosa mi mancava (un potere, un dato, un
 segnale)? Ogni risposta porta da dove veniva la domanda (fermata, rilievo, giri finiti, terzo guasto, processo, da
 fare), chi l'ha aperta, se l'owner ha scelto la consigliata e quanti principi del registro c'erano già sul tema (#3213):
-una consigliata scelta con un principio già scritto è un'attesa che toccava a te. Conta per origine quante erano così e
+una consigliata scelta con un principio già scritto è un'attesa che toccava a te, e il loro conto, che lo strumento
+stampa, deve essere zero (#3478). Se una c'è, «arrivata a lui perché» dice da dove è passata: una dichiarazione dello
+smistatore (dati, sicurezza, gusto…) o un motivo per cui tu non potevi riceverla. Conta per origine quante erano così e
 apri il feedback che toglie quel tipo di attesa. Da lì apri i feedback sui tuoi strumenti. Il risultato va all'owner in poche righe, nel recap del giorno dopo.
 
 ## I costi, anche quelli piccoli (#3116)
