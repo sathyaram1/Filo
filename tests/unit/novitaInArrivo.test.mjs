@@ -67,6 +67,50 @@ test('la richiesta trova la sua riga, la voce nuova del manifesto, e la segnalaz
   }
 });
 
+// Righe vere di versioni uscite: parlano di file scaricati, foto, pagine, schede e siti, ma non fanno queste cose.
+const RIGHE_VERE = [
+  'Se chiedi a Filo un parere su una sua pagina, come la home, ora vede la foto della pagina e non solo la descrizione. Vale con i modelli che accettano immagini.',
+  'Un file ripartito con «Riprova» nei Download si mette di nuovo in pausa e riprende da solo dopo un calo di rete. Se l\'avevi scaricato da una scheda aperta da un altro paese, «Riprova» e «Ri-scarica» lo riprendono da quel paese anche dopo aver chiuso la scheda o Filo, invece che dalla tua connessione.',
+  'Lo zoom che dai a un sito resta anche dopo aver chiuso Filo: lo imposti una volta e lo ritrovi a ogni avvio. In incognito non si salva, e se cancelli la cronologia di un sito se ne va anche il suo zoom.',
+  'In una pagina aperta dal tuo computer i tasti «copia» copiano negli appunti e i video vanno a schermo intero, come nei siti.',
+  'Anche un messaggio o un commento scritto negli editor dei siti, quelli col testo formattato, torna dopo una ricarica o una scheda riaperta, come testo semplice.',
+  'Nella chat della home una foto già mostrata torna quando la chiedi al messaggio dopo («rimettimi la seconda»), e trascinata nel campo dove scrivi diventa un allegato che Filo vede.',
+];
+const NON_LE_FANNO = [
+  'rinomina il file scaricato', 'converti il file scaricato in pdf', 'comprimi il file scaricato', 'cancella il file scaricato', 'manda il file scaricato per email',
+  'scarica tutte le foto della pagina', 'aggiungi una foto alla pagina', 'cambia la foto della pagina', 'togli la foto dalla pagina', 'voglio la mia foto dietro la home',
+  'manda la foto della pagina a luca', 'metti la foto nella chat', 'chiudi la scheda dopo dieci minuti', 'chiudi filo alle otto', 'cambia il paese della scheda in giappone',
+  'cambia il testo della pagina', 'metti in pausa il video', 'blocca il sito dopo mezz\'ora', 'manda un messaggio a filo dal telefono', 'scarica il sito', 'copia la foto in un documento',
+];
+
+test('una riga che parla d\'altro non risponde, anche se le parole della richiesta ci sono sparse', () => {
+  const a = N.inArrivo({ dati: { versione: '0.3.37', note: [{ versione: '0.3.37', righe: RIGHE_VERE.map((testo) => ({ testo, segnalazione: [] })) }], capacita: [] }, inUso: '0.3.36', capacita: [] });
+  for (const q of NON_LE_FANNO) assert.equal(N.cerca(q, a), null, q);
+});
+
+test('la stessa richiesta in altre forme trova la riga che la fa', () => {
+  const righe = [FOTO, 'Il calendario si esporta in un foglio di calcolo: chiedilo a Filo.', 'I file scaricati si rinominano dalla chat.'];
+  const a = N.inArrivo({ dati: { versione: '0.3.31', note: [{ versione: '0.3.31', righe: righe.map((testo) => ({ testo, segnalazione: [] })) }], capacita: [] }, inUso: '0.3.30', capacita: [] });
+  for (const [q, i] of [
+    [CHIEDE, 0], ['cambia lo sfondo della home con una mia foto', 0], ['puoi mettere una mia foto come sfondo della home, per favore?', 0], ['mi piacerebbe avere una foto mia come sfondo della home', 0],
+    ['vorrei esportare il calendario', 1], ['esportami il calendario in un foglio di calcolo', 1], ['rinomina il file scaricato', 2],
+  ]) assert.equal(N.cerca(q, a)?.testo, righe[i], q);
+});
+
+test('una segnalazione dell\'utente risolta nella versione nuova si riconosce anche senza una riga col suo numero', () => {
+  const chiesta = { id: 'm1', num: '#700', creataIl: '2026-11-22T10:00:00.000Z', titolo: 'Esportare il calendario', testo: 'Vorrei esportare il calendario in Excel.', stato: 'risolta', risposta: 'Adesso trovi il calendario\nfra le cose da salvare.', versione: '0.3.31' };
+  const arrivo = (m) => N.inArrivo({ dati: dati(), inUso: '0.3.30', capacita: QUI, mie: [{ ...chiesta, ...m }] });
+  const Q = 'esporta il calendario in excel';
+  assert.deepEqual(N.cerca(Q, arrivo()), { versione: '0.3.31', testo: 'Adesso trovi il calendario fra le cose da salvare.', chiestaIl: chiesta.creataIl });
+  assert.match(N.righePerChat(arrivo()), /\[0\.3\.31\] Adesso trovi il calendario fra .+ \(l'utente l'aveva chiesto il 22 novembre\)/);
+  assert.equal(N.cerca(Q, arrivo({ risposta: '' })).testo, chiesta.titolo, 'senza la frase resta il titolo');
+  for (const [perche, m] of [['già installata', { versione: '0.3.30' }], ['oltre quella uscita', { versione: '0.3.32' }], ['versione ignota', { versione: undefined }], ['ancora aperta', { stato: 'inviata' }], ['chiusa senza modifiche', { stato: 'chiusa' }]]) {
+    assert.equal(N.cerca(Q, arrivo(m)), null, perche);
+  }
+  const conRiga = arrivo({ num: '#2649' }).righe.filter((r) => r.mia);
+  assert.deepEqual(conRiga.map((r) => r.testo), [FOTO], 'la riga col suo numero basta, una volta sola');
+});
+
 test('la frase dice la versione, e il giorno in cui l\'utente l\'aveva chiesto', () => {
   const ora = Date.parse('2026-12-21T12:00:00Z');
   assert.equal(N.frase({ versione: '0.3.31', testo: FOTO }, ora), `Arriva con l'aggiornamento: è nella 0.3.31. «${FOTO}»`);
