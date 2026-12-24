@@ -20,12 +20,20 @@
     return LOCAL_NET_TLDS.has(h.slice(h.lastIndexOf('.') + 1));
   }
 
+  // Nelle pagine lo carica prima un <script>; altrove lo porta require.
+  if (!global.SN_INDIRIZZI_IP) require('./indirizziIp.js');
+  const Ip = global.SN_INDIRIZZI_IP;
+
   // Il computer stesso, in ogni grafia (anche l'IPv4 dentro l'IPv6, come la scrive un comando o come la riscrive URL):
-  // la sola regola per i link e per i comandi che escono (#1840).
+  // la sola regola per i link e per i comandi che escono (#1840). Solo l'IPv4 mappato: quello di NAT64 o 6to4 passa da
+  // un altro apparecchio.
   function questoComputer(host) {
     const h = String(host || '').toLowerCase().replace(/^\[|\]$/g, '');
-    return h === 'localhost' || h.endsWith('.localhost') || h === '::1' || h === '0.0.0.0'
-      || /^(?:::ffff:)?127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h) || /^::ffff:7f[0-9a-f]{2}:[0-9a-f]{1,4}$/.test(h);
+    if (h === 'localhost' || h.endsWith('.localhost') || h === '0.0.0.0' || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h)) return true;
+    const g = Ip.gruppiIpv6(h);
+    if (!g) return false;
+    const v4 = Ip.ipv4Dentro(g);
+    return v4 ? v4.forma === 'mappato' && questoComputer(v4.ip) : Ip.reteIpv6(g) === 'loopback';
   }
 
   // Un indirizzo del computer stesso non porta fuori niente (#2255), salvo che nel resto ne nomini un altro, anche
