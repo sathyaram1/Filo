@@ -54,8 +54,8 @@ describe('il confronto con le corse', () => {
     assert.deepEqual([niente.casi.size, niente.righe], [0, []]);
     const giu = casiDellaSuite(candidati, { leggi: () => { throw new Error('HTTP 502 da github'); }, main: '/non-c-e' });
     assert.equal(giu.casi.size, 0);
-    assert.match(giu.righe[0], /3 da confrontare, ma le corse della suite non si leggono/);
-    assert.doesNotMatch(giu.righe[0], /502/);
+    assert.match(giu.guasto, /Le corse della suite non si leggono/);
+    assert.doesNotMatch(giu.guasto, /502/);
   });
 });
 
