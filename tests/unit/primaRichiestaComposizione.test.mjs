@@ -1,10 +1,11 @@
 // La composizione della prima richiesta (#3441): quali voci si leggono dal transcript, e che la loro somma sia il totale
 // del rapporto di fine sessione. Il conto dei token qui è finto (un carattere, un token): quello vero lo fa Haiku.
 
+import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { rmSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { analizzaRighe, contestoInizialeDi } from '../../scripts/session-report.mjs';
 import { misuraVoci, tabella, vociDellaPrima } from '../../scripts/lib/prima-richiesta.mjs';
