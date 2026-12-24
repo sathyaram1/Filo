@@ -1120,7 +1120,7 @@
       const t = document.createElement('template');
       t.innerHTML = html;
       const el = t.content.firstElementChild;
-      if (old) old.el.replaceWith(el); else chunkFor(i).appendChild(el);
+      if (old) lista.scambia(old.el, el); else chunkFor(i).appendChild(el);
       return { html, el };
     });
     for (const d of chatDom.slice(htmls.length)) d.el.remove();
