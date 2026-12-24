@@ -340,7 +340,7 @@ test('prima dell\'export e dopo l\'import: UGUALE se non manca niente, DIVERSO e
   const file = uscita();
   const nessunaRete = async () => { throw new Error('due file si confrontano senza leggere il database'); };
   assert.equal(await main(['--confronta', a, b], { out: file.out, err: file.err, casa, fetchImpl: nessunaRete, token: nessunaRete }), 0);
-  assert.equal(file.righe[file.righe.length - 1], 'UGUALE: 10 raccolte, 15 documenti, nessuna differenza.');
+  assert.equal(file.righe[file.righe.length - 1], 'UGUALE: 10 raccolte, 15 documenti, nessuna differenza; il prossimo feedback è #2900.');
 });
 
 test('un conteggio interrotto non si salva, e senza un conteggio da confrontare non si legge niente', async () => {
