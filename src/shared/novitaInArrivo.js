@@ -123,7 +123,7 @@
     + 'vuoi piacerebbe riesci riesce adesso ora subito poi gia prima dopo favore grazie ciao sapere possibile possibilita esiste invece '
     + 'ancora sempre anche oppure mentre perche siccome bene male cosi modo avere utente').split(' '));
   // Azioni che stanno in bocca a chiunque: con una di queste conta solo il resto della richiesta.
-  const VAGA_RE = /^(?:met(?:t|ter)|aggiung(?:er)?|impost(?:ar)?|attiv(?:ar)?|cambi(?:ar)?|us(?:ar)?|f(?:amm|ar|all)|mand(?:ar)?|damm)(?:[aeio]|(?:mi|me|te|ce)?(?:l[aoie]|ne)|mi|ti|ci)?$/;
+  const VAGA_RE = /^(?:met(?:t|ter)|aggiung(?:er)?|impost(?:ar)?|attiv(?:ar)?|cambi(?:ar)?|us(?:ar)?|f(?:amm|ar|all)|mand(?:ar)?|damm)[aeio]?(?:mi|me|te|ti|ce|ci)?(?:l[aoie]|ne)?$/;
 
   // «scarica», «scaricare» e «scaricato» sono la stessa parola, «converti» e «conversazione» no.
   function radice(w) {
