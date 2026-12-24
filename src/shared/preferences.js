@@ -2608,9 +2608,7 @@
         if (/(precis|sensibil|sbagliat|corregg|verde non gial|tinta giust|esatt|migliora estr)/.test(s)) {
           return { partial: { tabColor: { soglia_saturazione: 0.4, peso_centralita: 7 } }, label: 'Colore delle tab → estrazione più precisa' };
         }
-        if (/(default|predefinit|normal|standard|ripristin|reset|originale)/.test(s) && TC) {
-          return { partial: { tabColor: TC.defaultParams() }, label: 'Colore delle tab → predefinito' };
-        }
+        if (/(default|predefinit|di serie|partenza|normal|standard|ripristin|reset|original)/.test(s)) return ritorno(this.scrive, 'Colore delle tab → la partenza');
         return null;
       },
     },
