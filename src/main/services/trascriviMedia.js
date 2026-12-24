@@ -395,7 +395,9 @@ const CODICE_SCHEDA = `(async () => {
 // Il vocale di un lettore disegnato dal sito (WhatsApp Web) non sta nel documento: lo conosce solo il mondo dei content
 // script, con la regola su quale e su quando cedere al documento (perLaChat di trascriviMediaPagina.js).
 async function vocaleDellaScheda(wc, quale) {
-  const codice = `globalThis.SN_ACTIONS ? SN_ACTIONS.vocaleDellaScheda(${JSON.stringify({ quale, max: T.MAX_BYTE })}) : null`;
+  // Senza un modello che trascriva il vocale non si fa partire: il sito lo segnerebbe come ascoltato per niente.
+  const premi = await require('./chiamateModello').controllaTrascrizione().then(() => true, () => false);
+  const codice = `globalThis.SN_ACTIONS ? SN_ACTIONS.vocaleDellaScheda(${JSON.stringify({ quale, premi, max: T.MAX_BYTE })}) : null`;
   try {
     return await require('./pageRead').conMisuraVera(wc, () => entro(
       wc.executeJavaScriptInIsolatedWorld(MONDO_CONTENT_SCRIPT, [{ code: codice }]), 120000, 'La pagina non ha dato il vocale in tempo.'));
