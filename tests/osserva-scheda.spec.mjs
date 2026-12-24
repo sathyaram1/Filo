@@ -505,7 +505,7 @@ test('nei turni della scheda osservata niente segnalazione automatica né propos
   const [s] = await stato(app);
   await expect.poll(async () => ((await chatDi(app, s.chat))?.messages || []).filter((m) => m.role === 'filo').length, { timeout: 30_000 }).toBeGreaterThan(0);
   await a.page.waitForTimeout(1500);
-  expect(await gate()).toEqual({ analisi: 0, proposte: 0, lezioni: 0, inviate: 0 });
+  expect(await gate()).toEqual({ analisi: 0, proposte: 0, inviate: 0 });
   const chat = await chatDi(app, s.chat);
   expect(chat.messages.flatMap((m) => m.esiti || []).some((v) => v.type === 'INVIA_FEEDBACK')).toBe(false);
 
