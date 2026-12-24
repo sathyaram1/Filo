@@ -27,7 +27,8 @@
     connessione bluetooth volume cuffie casse microfono telecamera carta carte credito indirizzo email mail posta app
     applicazione applicazioni programma programmi desktop codice gioco giochi lettera numero mouse controllo controller
     segnale navigatore google youtube gmail drive microsoft github telefono cellulare smartphone iphone android ipad
-    tablet tv televisore televisione auto macchina`);
+    tablet tv televisore televisione auto macchina
+    assistenza cartella cartelle conto conti contatto contatti contatore contatori`);
   // Qui Filo non gira: una cosa «del telefono» o «sul telefono» è di altri qualunque sia il suo nome.
   const ALTRI_APPARECCHI = insieme('telefono cellulare smartphone iphone android ipad tablet tv televisore televisione auto macchina');
   const SUL_COMPUTER = insieme('computer pc mac windows linux portatile');
