@@ -1344,6 +1344,18 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
 function attachSession(ses, { scope = '' } = {}) {
   if (!ses || attached.has(ses)) return;
   attached.add(ses);
+  // Falso se il file non deve scendere.
+  const decidi = (item, webContents, trattenuto = null) => {
+    // #965 — un file da avviso chiesto da una pagina (link con «download», nome dato dal sito) si ferma all'avviso
+    // della sua scheda prima di scendere, come il clic sul link: confermato, riparte da capo.
+    try { if (typeof globalThis.SN_SB_SCARICAMENTO === 'function' && globalThis.SN_SB_SCARICAMENTO(item, webContents) === true) return false; } catch (_) {}
+    if (riprovaRitirata(scope, item)) return false;
+    let piu = { esito: 'via', origine: null };
+    try { piu = require('./permessiPagine').scaricamentoSenzaGesto(webContents, gestoDi(item, webContents)); } catch (_) {}
+    if (piu.esito === 'no' || (piu.esito === 'chiedi' && !postoPerPiuFile(scope))) return false;
+    onWillDownload(item, webContents, scope, ses, piu.esito === 'chiedi' ? piu.origine : '', trattenuto);
+    return true;
+  };
   try {
     ses.on('will-download', (e, item, webContents) => {
       // Una scheda ancora nascosta (#3254) non scarica: il file si tiene fermo in quarantena finché non si sa se è voluta.
