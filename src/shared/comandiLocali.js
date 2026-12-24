@@ -146,7 +146,7 @@
       const vero = P.dove(String(perimetro.reale(assoluto) || ''), c);
       const casa = P.dove(String(perimetro.reale(P.assolutoDi(c.home, c)) || ''), c);
       if (!vero || typeof vero !== 'object' || !casa || typeof casa !== 'object') return '';
-      if (!P.dentroCasa(vero, { ...c, home: casa }) || sincronizzata(vero, { ...c, home: casa }, perimetro)) return '';
+      if (!P.dentroCasa(vero, { ...c, home: casa }) || sincronizzata(cartella(vero), { ...c, home: casa }, perimetro)) return '';
     }
     return assoluto;
   }
