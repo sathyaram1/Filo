@@ -62,7 +62,7 @@
       d.send({ type: MSG.BARRA_SITI_AVVIA, id: v.id }).then((r) => { if (!r || !r.ok) avviso(maiuscola((r && r.error) || 'il programma non è partito')); });
       return;
     }
-    d.send({ type: MSG.OPEN_URL, url: v.url, via: 'barra_siti' }).then((r) => { if (r && r.aperto === false && r.frase) avviso(r.frase); });
+    d.send({ type: MSG.OPEN_URL, url: v.url, via: 'barra_siti' }).then((r) => { if (r && r.aperto === false && r.frase) avviso(r.fraseUtente || r.frase); });
   }
 
   // L'icona salvata, o quella del sito appena trovata (che resta col collegamento), o la lettera del nome.
