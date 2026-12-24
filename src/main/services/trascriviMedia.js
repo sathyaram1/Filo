@@ -94,7 +94,7 @@ async function byteDallaScheda({ sender, url, politiche }, signal) {
 }
 
 // Il corpo di una risposta, fermandosi al tetto: chi lo supera riceve il numero, non un file a metà.
-async function byteDellaRisposta(res) {
+async function byteDellaRisposta(res, sorveglianza) {
   const dichiarati = parseInt(res.headers.get('content-length'), 10);
   if (dichiarati > T.MAX_BYTE) {
     try { await res.body?.cancel?.(); } catch (_) {}
