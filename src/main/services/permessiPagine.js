@@ -1126,9 +1126,10 @@ function negaTutto(ses) {
 // il sito. Non è un nome di Electron: lo chiama downloads.js, con `gesto` vero per un clic sulla pagina o su Filo.
 const SCARICAMENTI = 'scaricamenti';
 const SCARICAMENTI_FINESTRA_MS = 10 * 60_000;
-function scaricamentoSenzaGesto(wc, gesto, adesso = Date.now()) {
-  const ses = wc && wc.session;
-  const chi = wc ? origineDi(wc) : {};
+const chiScarica = (wc) => ({ ses: (wc && wc.session) || null, chi: wc ? origineDi(wc) : {} });
+// `ricordo`: chiScarica letto all'arrivo del file, per una pagina che quando si decide può non esserci più (#3254).
+function scaricamentoSenzaGesto(wc, gesto, adesso = Date.now(), ricordo = null) {
+  const { ses, chi } = ricordo || chiScarica(wc);
   if (!ses || chi.filo || !chi.origine) return { esito: 'via', origine: null };
   const origine = chi.origine;
   // Il conto sta sul sito (due schede dello stesso) e sulla scheda: una pagina che salta da sola ad altri siti, anche di
