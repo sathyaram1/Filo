@@ -144,7 +144,7 @@ foreach ($w in @(Get-CimInstance -ClassName Win32_Process -Property ProcessId,Pa
   if ($null -ne $w.CreationDate) { $nato = ([DateTimeOffset]$w.CreationDate).ToUnixTimeMilliseconds() }
   $v = [ordered]@{ p = $chi; g = [int]$w.ParentProcessId; n = [string]$w.Name; c = [math]::Round(([double]$w.KernelModeTime + [double]$w.UserModeTime) / 10000000, 2); m = [math]::Round([double]$w.WorkingSetSize / 1048576); a = $nato }
   if ($gpu.ContainsKey($chi)) { $v.x = [math]::Round([double]$gpu[$chi], 3) }
-  if ($finestre.ContainsKey($chi)) { $v.f = 1; $v.d = $finestre[$chi] }
+  if ($finestre.ContainsKey($chi)) { $v.f = 1; $v.d = $finestre[$chi]; $v.e = $percorsi[$chi] }
   $null = $voci.Add($v)
 }
 Dice 'ora' ([string]$ora)
