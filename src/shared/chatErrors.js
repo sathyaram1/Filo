@@ -205,6 +205,7 @@
 
   // Il file che il servizio non ha voluto o saputo aprire: il tipo nominato vicino a un segno del suo stato, del suo
   // formato o della lettura fallita. Una frase che parla di parametri o di strumenti non è di un file.
+  const FORMATI_IMMAGINE = 'gif|svg|jpe?g|png|webp|bmp|hei[cf]|avif|tiff?';
   const FILE = '\\b(?:images?|image_url|input_image|pictures?|photos?|input_file|input_audio|audio|videos?|pdfs?|files?|documents?)\\b';
   const GUASTO_DEL_FILE = `(?:${STATO_DEL_FILE}|dimensions?\\b|resolution|pixels?\\b|\\d\\s?mb\\b|\\bformats?\\b|image/\\w|media[ _]type|\\bmime|\\b(?:${FORMATI_IMMAGINE})\\b|animated|base64`
     + '|(?:can ?not|can[\'’]t|could ?n[o\'’]t|unable to|failed to|error) (?:be )?(?:process|handl|read|open|load|pars|download|fetch|identif|recogni[sz])|failed)';
