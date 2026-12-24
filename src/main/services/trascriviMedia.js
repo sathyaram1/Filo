@@ -149,6 +149,7 @@ async function conDecodificatore(byte, lavoro, signal = null) {
     await entro(win.loadURL('data:text/html;charset=utf-8,'), 15000, 'Il decodificatore audio non è partito.');
     await wc.executeJavaScript(`${fonte()}\n;window.__parti = []; 0`);
     for (let i = 0; i < byte.length; i += PARTE_BYTE) {
+      seFermata(signal);
       const b64 = byte.subarray(i, i + PARTE_BYTE).toString('base64');
       await wc.executeJavaScript(`(() => { const s = atob(${JSON.stringify(b64)}); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); __parti.push(u); return 0; })()`);
     }
