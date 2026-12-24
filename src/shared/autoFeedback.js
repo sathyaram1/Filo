@@ -384,7 +384,7 @@
   // Il seguito del comando si riconosce, tutto il resto no: è la regola rovesciata (#2371.2). Un complemento comincia da
   // un articolo, una preposizione, una quantità, un luogo o un tempo, oppure è un nome col suo valore («luminosità al 50»).
   const PREPOSIZIONE = '(?:di|a|ad|da|in|con|su|per|tra|fra|senza|sopra|sotto|dentro|fuori|accanto|verso|fino|(?:d|n)e(?:l|llo|lla|i|gli|lle)|(?:a|da|su|co)(?:l|llo|lla|i|gli|lle)|(?:de|ne|a|da|su)ll\')';
-  const COMPLEMENTO_RE = new RegExp(`^(?:${DETERMINANTE}|${PREPOSIZIONE}(?![a-z])(?! ?(?:che|cui)(?![a-z]))|(?:l[iì]|qu[ia]|destra|sinistra|domani|oggi|stasera|stanotte|domattina`
+  const COMPLEMENTO_RE = new RegExp(`^(?:${DETERMINANTE}|${PREPOSIZIONE}(?![a-z])(?! ?(?:che|cui)(?![a-z]))|(?:l[iì]|qu[ia]|destra|sinistra|domani|oggi|stasera|stanotte|domattina|lunedi|martedi|mercoledi|giovedi|venerdi|sabato|domenica`
     + '|tutt[oaie]|entramb[ie]|altr[oaie]|ogni|piu|meno|molto|ancora|due|tre|quattro|cinque|sei|sette|otto|nove|dieci)(?![a-z])|\\d)');
   const COL_SUO_VALORE_RE = /^[a-z]+ (?:a (?:destra|sinistra|\d)|al (?:\d|massimo|minimo|centro)|in (?:alto|basso)|piu [a-z]|meno [a-z]|\d|acces[oaie]|spent[oaie])/;
   const PRIMA_DEL_SEGUITO_RE = new RegExp(`^(?:(?:${APERTURE}|dopo|prima|infine|inoltre|intanto|solo|soltanto)(?:\\s+|$))+`);
