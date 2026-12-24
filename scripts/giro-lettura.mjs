@@ -273,8 +273,8 @@ function schedeDelGiro(cartella, numeri) {
 
 /**
  * Il giro, nel compito. `chiama(op, dati)` parla col server col biglietto del compito; `materiale(cartella, giro)`
- * scrive testi, schede di prima, fusioni e codice di main (e rende chi lo toglie); `lancio` sostituisce i pezzi di
- * orchestratore-locale nelle prove; `env` è l'ambiente da cui si toglie tutto prima dell'agente. → codice d'uscita.
+ * scrive testi, schede di prima, fusioni e codice di main (e rende chi lo toglie); `corse()` dà le corse della suite;
+ * `lancio` sostituisce i pezzi di orchestratore-locale nelle prove; `env` è l'ambiente da cui si toglie tutto prima dell'agente. → codice d'uscita.
  */
 /** I promossi che l'esito porterebbe in fila, con le regole del giro (decidiGiro). PURA. */
 function promossiDi(esito, g) {
