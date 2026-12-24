@@ -2185,6 +2185,7 @@
         const r = (a && a._richiestaSistema) || {};
         const nome = (a && a._nomeSistema) || r.nome || '';
         if (r.modalita) return `Batteria in modalità ${global.SN_BATTERIA.nomeModalita(r.modalita).toLowerCase()}`;
+        if (r.luminosita != null) return a && a._output && a._output.luminosita != null ? `Luminosità dello schermo al ${a._output.luminosita}%` : 'Luminosità dello schermo cambiata';
         if (r.chiudi) return a && a._output && a._output.chiuso === false ? `Chiesto a «${nome}» di chiudersi` : `Chiuso «${nome}»`;
         if (r.sospendi) return `Sospesa la scheda «${nome}»`;
         return 'Letti durata e consumi della batteria';
