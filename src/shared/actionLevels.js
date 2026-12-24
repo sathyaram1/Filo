@@ -2176,6 +2176,7 @@
         const r = (a && a._richiestaSistema) || {};
         const nome = (a && a._nomeSistema) || r.nome || '';
         if (r.modalita) return `Mettere la batteria in modalità ${global.SN_BATTERIA.nomeModalita(r.modalita).toLowerCase()}`;
+        if (r.luminosita != null) return `Cambiare la luminosità dello schermo${typeof r.luminosita === 'number' ? `: ${r.luminosita}%` : ''}`;
         if (r.chiudi) return ['Chiudere il programma ', cit(nome), '\n\nSe lì dentro hai qualcosa di non salvato, salvalo prima: non tutti i programmi lo chiedono.'];
         if (r.sospendi) return ['Sospendere la scheda ', cit(nome)];
         return 'Leggere quanto dura la batteria e cosa la consuma';
