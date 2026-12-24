@@ -194,10 +194,9 @@ osservato. Minimi per tipo di modifica:
 userà chi ti verifica: **`routines/roles/_criteri-verifica.md`** (nelle routine
 li hai già nel ruolo). Quello che trovi lo correggi adesso.
 
-Le prove di un **giro di verifica** (`tests/verifica/<numero>/`) le corre chi
-verifica, una volta per giro: `npx playwright test tests/verifica/<numero>`,
-percorso relativo alla radice e barre normali (con quelle di Windows: «No tests
-found» a cartella piena). Il resto:
+Le prove di un **giro di verifica** le corre chi verifica, una volta per giro:
+`npx playwright test tests/verifica/<numero>`, percorso relativo alla radice e
+barre normali. Il resto:
 `patterns/le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md`.
 
 Un test che vale asserisce il **successo dal punto di vista dell'utente**, non
