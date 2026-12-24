@@ -517,7 +517,7 @@
         if (comando) return (!contenuto && (DICE_IN_FILA_RE.test(p) || PAROLE_IN_FILA_RE.test(p))) || conta(p);
         const seguito = dopoUnVerbo(p, INFINITO_IN_TESTA_RE, titoli) ? 'si' : seguitoDelComando(p, nomePrima);
         dopoUnNome = seguito === 'nudo';
-        return !seguito || (!(seguito === 'nudo' && nomePrima) && conta(p));
+        return !seguito || (!(seguito === 'nudo' && !COMPLEMENTO_RE.test(p)) && conta(p));
       });
     });
     if (altro) return true;
