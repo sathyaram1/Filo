@@ -399,6 +399,12 @@ export function conCommitProvato(ctx) {
   return /^[0-9a-f]{40}$/.test(c) ? { commitProvato: c } : {};
 }
 
+// Un «rosso su main» messo in fila dal giro di lettura (#3411): l'indirizzo della corsa della suite in cui è rosso.
+export function conRossoDaCorsa(ctx) {
+  const u = String((ctx && ctx.rossoDaCorsa) || '');
+  return /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/actions\/runs\/\d{1,16}$/.test(u) ? { rossoDaCorsa: u } : {};
+}
+
 /**
  * Le fusioni su main che citano il feedback, dopo la sua nascita e la sua ultima riapertura (regola 5): quelle che il
  * server ha già trovato, o quelle che dice git qui. `propria`: la fusione del suo stesso lavoro, cioè un feedback
