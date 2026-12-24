@@ -73,7 +73,7 @@ export function segretiNelTesto(testo, { biglietti = [], giaPubblica = () => fal
   for (const re of formeChiave()) {
     for (const [valore] of t.matchAll(re)) {
       if (chiaveFinta(valore) || trovati.some((x) => x.valore === valore) || giaPubblica(valore)) continue;
-      const pem = valore.includes('PRIVATE KEY') || valore.length > 200;
+      const pem = LUNGA.test(valore) && !valore.startsWith('eyJ');
       trovati.push({ valore, cosa: pem ? 'una chiave privata' : `una chiave di accesso (comincia per ${valore.slice(0, 5)})` });
     }
   }
