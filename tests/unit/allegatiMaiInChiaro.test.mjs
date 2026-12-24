@@ -271,6 +271,7 @@ test('gli allegati della segnalazione salgono cifrati come quelli dei commenti',
   const rete = installaRete();
   const pubSalvata = globalThis.SN_FEEDBACK_PUBKEY;
   globalThis.SN_FEEDBACK_PUBKEY = pub;
+  const ing = ingressoFinto();
   try {
     const r = await FB.submit({
       text: 'con una schermata',
