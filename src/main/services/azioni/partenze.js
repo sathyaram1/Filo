@@ -11,7 +11,7 @@ const no = (error) => ({ executed: false, kept: false, output: { error, rifiuto:
 // `_partenze` lo scrive solo il main: [{ voce, valore?, nome, daDetto, aDetto }], senza `valore` si torna al codice.
 async function prepara(action) {
   delete action._partenze;
-  if (!auth.isAdmin()) return no('la partenza per tutti la cambia solo l\'owner di Filo', { perModello: 'Se la vuole solo per sé, usa impostazioni(imposta).' });
+  if (!auth.isAdmin()) return no('la partenza per tutti la cambia solo l\'owner di Filo');
   const { SN_PREF: Pref, SN_PARTENZE: P, SN_ELENCO_IMPOSTAZIONI: E } = globalThis;
   const { chiave, valore } = action;
   const setter = Pref.setterDellaChiave(chiave);
