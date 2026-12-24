@@ -1,7 +1,9 @@
 // Gli strumenti del trasloco (#2825) col MOTORE VERO: le date a blocchi su un database di prova, e i conteggi uguali prima
-// e dopo che gli stessi documenti sono passati in un altro database. Non è un unit test (vuole Java e l'emulatore
-// ufficiale, fuori dal repo): FIRESTORE_EMULATOR_HOST=127.0.0.1:8089 node <repo>/tests/unit/trasloco.motore-vero.mjs
+// e dopo un'esportazione e un'importazione. Non è un unit test (vuole Java e l'emulatore ufficiale, fuori dal repo):
+// FIRESTORE_EMULATOR_HOST=127.0.0.1:8089 node <repo>/tests/unit/trasloco.motore-vero.mjs
 
+import { join } from 'node:path';
+import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 import * as conta from '../../scripts/conta-documenti.mjs';
 import { main as date } from '../../scripts/db-date.mjs';
 import { main as interruttore } from '../../scripts/db-manutenzione.mjs';
