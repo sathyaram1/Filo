@@ -548,8 +548,9 @@ const STRUMENTI_DI_TESTO = /^(?:\.\/|\/tmp\/filo-strumenti(?:-\d+)?\/|\/home\/us
 // Per interprete: la stessa lettera altrove vuole un valore, come `perl -I cartella`.
 const OPZIONE_NODE = /^--(?:test|no-warnings|trace-warnings|enable-source-maps|max-old-space-size=\d+|test-(?:name-pattern|concurrency|timeout)=.*)$/;
 const OPZIONE_PYTHON = /^-[uBIOs]$/;
-// Le variabili che un programma legge come un comando o come le sue opzioni, o che bash usa per trovare i programmi.
-const VARIABILE_CHE_COMANDA = /^(?:PATH|IFS|ENV|SHELL\w*|HOME|CDPATH|PS\d|_|(?:PROMPT|BASH|GIT|NODE|NPM|PERL|PYTHON|RUBY|PHP|LD|LESS|GREP|RIPGREP|XDG)\w*|\w*(?:PAGER|EDITOR|VISUAL))$/i;
+// Le variabili che un programma legge come un comando o come le sue opzioni, che bash usa per trovare i programmi, o che
+// calcola da sé quando ricevono un valore, eseguendo le sostituzioni che ci trova.
+const VARIABILE_CHE_COMANDA = /^(?:S?RANDOM|SECONDS|OPTIND|HISTCMD|PATH|IFS|ENV|SHELL\w*|HOME|CDPATH|PS\d|_|(?:PROMPT|BASH|GIT|NODE|NPM|PERL|PYTHON|RUBY|PHP|LD|LESS|GREP|RIPGREP|XDG)\w*|\w*(?:PAGER|EDITOR|VISUAL))$/i;
 // `_` è l'ultima parola del comando prima, anche nuda dentro un conto.
 const RIPRENDE_IL_TESTO = /(?<![A-Za-z0-9_])_(?![A-Za-z0-9_])|BASH_|PROMPT_COMMAND|\/proc\/|\/dev\/fd\//;
 // Gli script di sed che non eseguono e non scrivono: la stampa di righe o di un motivo, la sostituzione senza e né w.
