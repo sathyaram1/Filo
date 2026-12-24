@@ -196,15 +196,12 @@ async function safeFetch(rawUrl, { signal, maxRedirects = 5, headers, redirectAm
     if (origineLan) {
       if (u.origin !== origineLan) throw new Error('blocked-private-address');
     } else {
-      try {
-        await assertPublicHost(u.hostname);
-      } catch (e) {
-        const lan = i === 0 && lanSeGiaDiPartenza && u.protocol === 'https:' && e && e.message === 'blocked-private-address';
-        if (!lan) throw e;
-        origineLan = u.origin;
-      }
+      const lan = i === 0 && lanSeGiaDiPartenza && u.protocol === 'https:';
+      const host = await conSegnale(risolviHost(u.hostname, { lan }), signal);
+      records = host.records;
+      if (host.diCasa) origineLan = u.origin;
     }
-    const res = await fetch(current, { method: metodo, ...(metodo === 'POST' ? { body } : {}), redirect: 'manual', signal, headers });
+    const res = await _dip.trasporto(u.href, { method: metodo, ...(metodo === 'POST' ? { body } : {}), signal, headers, lookup: lookupLegata(records) });
     const loc = (res.status >= 300 && res.status < 400) ? res.headers.get('location') : null;
     if (loc) {
       try { res.body?.cancel?.(); } catch (_) {}
