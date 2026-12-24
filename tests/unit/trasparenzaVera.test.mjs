@@ -52,8 +52,8 @@ test('le richieste ai modelli non chiedono la ritenzione zero, ed è fra i punti
 
 test('del feedback restano in chiaro titolo della pagina e browser, e il documento lo dice', () => {
   const fb = leggi('src', 'shared', 'feedback.js');
-  const chiaro = /title: toFsValue\(title \|\| ''\)/.test(fb) && /userAgent: toFsValue\(userAgent \|\| ''\)/.test(fb);
-  const cifrati = /maybeEncrypt\(text \|\| ''\)/.test(fb) && /maybeEncrypt\(url \|\| ''\)/.test(fb);
+  const chiaro = /title: toFsValue\(conTetto\(title, TITOLO_MAX\)\)/.test(fb) && /userAgent: toFsValue\(userAgent \|\| ''\)/.test(fb);
+  const cifrati = /maybeEncrypt\(text \|\| ''\)/.test(fb) && /maybeEncrypt\(conTetto\(url, URL_MAX\)\)/.test(fb);
   assert.ok(cifrati, 'testo e indirizzo del feedback non risultano più cifrati: il documento sulla privacy dice che lo sono');
   legame(chiaro, privacy, 'Restano in chiaro il titolo della pagina, browser e sistema', 'titolo e browser in chiaro');
   // La voce del documento la compone voceDocumento (#1515): il nome entra com'è, al più accorciato.
