@@ -83,10 +83,10 @@
       if (ch === '\\') { fuori += ch + (s[i + 1] || ''); i += 1; continue; }
       if (ch === '"') { doppie = !doppie; fuori += ch; continue; }
       if (ch === "'" && !doppie) {
-        const ansi = s[i - 1] === '$';
-        let j = i + 1;
-        while (j < s.length && s[j] !== "'") j += ansi && s[j] === '\\' ? 2 : 1;
-        if (j < s.length) { i = j; fuori += "'"; continue; }
+        const j = s.indexOf("'", i + 1);
+        // In `$'…\'…'` l'apice chiude o no secondo la shell e cosa c'è prima del dollaro: lì nessun apice protegge.
+        if (s[i - 1] === '$' && s[j - 1] === '\\') return s.includes('$[');
+        if (j > 0) { i = j; fuori += "'"; continue; }
       }
       fuori += ch;
     }
