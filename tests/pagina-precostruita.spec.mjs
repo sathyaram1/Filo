@@ -44,6 +44,8 @@ async function sito({ pagine = {}, lente = {}, inizio = '' } = {}) {
     origin: `http://127.0.0.1:${server.address().port}`,
     richieste,
     volte: (url) => richieste.filter((r) => r.url === url).length,
+    // Senza i precarichi dei link a schermo, che non sono una pagina aperta.
+    volteDavanti: (url) => richieste.filter((r) => r.url === url && r.davanti).length,
     alBuio: () => richieste.filter((r) => r.buio && !r.url.startsWith('/icona')).map((r) => r.url),
     finisciScarico: () => finisciScarico(),
     chiudi: () => new Promise((ok) => { server.closeAllConnections?.(); server.close(ok); }),
