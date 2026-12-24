@@ -68,11 +68,11 @@
   }
   let tasti = null;
 
-  // Copia il testo come si legge; la copia conta come le altre della home.
+  // Copia la bolla come si legge; la copia conta come le altre della home.
   async function copia(b) {
     const testo = testoDi(b);
     if (!testo) return false;
-    const ok = await global.SN_AZIONI_MESSAGGIO.copiaTesto(testo);
+    const ok = await global.SN_AZIONI_MESSAGGIO.copiaTesto(testo, { scritto: b.classList.contains('dash-bubble-md') ? scritto(b) : '' });
     if (ok) d.contaCopia(b);
     return ok;
   }
