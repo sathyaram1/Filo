@@ -70,7 +70,6 @@ beforeEach(() => {
     return risposta(404, {});
   };
 });
-afterEach(() => { globalThis.fetch = fetchVero; });
 
 test('una modifica a una segnalazione in Gestione: la manutenzione, non «non sei amministratore»', async () => {
   const modifica = () => chiama({ type: MSG.FEEDBACK_UPDATE, id: 'f1', priority: 3 });
