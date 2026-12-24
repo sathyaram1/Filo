@@ -242,7 +242,7 @@ npm run test:unit          # logica pura, senza Electron
 npm run test:smoke         # smoke headless con screenshot
 npm test                   # SUITE COMPLETA (tests/suite-misura.json): NON si lancia a mano
 npm run finish:check       # vedi § Verifica
-npm run test:shoot         # cattura visiva della finestra reale
+npm run test:shoot         # foto della finestra reale
 ```
 
 Sul PC dell'owner `test:unit` corre solo i file che il ramo cambia, e gli spec
