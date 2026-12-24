@@ -510,12 +510,7 @@
   // L'ordine, i gruppi, il nome mostrato e l'icona li decide il main (dispositiviVicini.js): qui si disegnano.
   const GRUPPI = [['altri', 'Altri'], ['lontani', 'Non in vista']];
   const etichettaGruppo = (g, etichetta, cosa) => (cosa === 'wifi' && g === 'altri' ? 'Altre reti conosciute' : etichetta);
-  const nomeDi = (v) => (typeof v.mostrato === 'string' && v.mostrato.trim() ? v.mostrato : v.nome);
-  function iconaDispositivo(v) {
-    const k = typeof v.icona === 'string' && v.icona ? `disp${v.icona[0].toUpperCase()}${v.icona.slice(1)}` : '';
-    const f = ICONS[k] || ICONS.dispAltro || ICONS.bluetooth;
-    return typeof f === 'function' ? f(18) : '';
-  }
+  const nomeDi = (v) => P().nomeDi(v);
 
   // Bluetooth e Wi-Fi (#2395, #2400): i primi, poi «Altri» e «Non in vista» chiusi; fra i due, i nuovi dell'app.
   function disegnaGruppi(questo, lista, voci, cosa) {
