@@ -287,7 +287,7 @@ test('dalla chat: tolta e rimessa a parole, l\'«Annulla» della prima risposta 
     await expect(page.locator('.dash-action-btn', { hasText: 'non riuscito' })).toHaveCount(0);
     expect(await salvate(app)).toEqual(['p1', 'p2', 'p3']);
 
-    await chiedi(page, 'rimettila');
+    await chiedi(page, RIMETTI);
     await expect(page.locator('.dash-activity-row', { hasText: 'Era già in «Aperti per dopo»' }).first()).toContainText('Campeggio sul lago', { timeout: 20_000 });
     await expect(page.locator('.dash-activity-row', { hasText: /non rimessa/i })).toHaveCount(0);
     expect(await salvate(app)).toEqual(['p1', 'p2', 'p3']);
