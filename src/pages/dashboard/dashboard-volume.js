@@ -108,7 +108,7 @@
   async function chiediDalRiquadro(q, n) {
     q.cursoreRiga.classList.add('dash-sis-occupato');
     await tutto.metti({ n, dove: (r) => { if (S().viva(q)) S().mostraErrore(q.errore, r); } });
-    q.cursoreRiga.classList.remove('dash-sis-occupato');
+    if (tutto.libero()) q.cursoreRiga.classList.remove('dash-sis-occupato');
   }
   function aggiornaRiquadro(q, x) {
     if (tutto.libero() && document.activeElement !== q.cursore) {
