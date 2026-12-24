@@ -9,7 +9,7 @@
   const FORMATO = 1;
   // Quanto spazio prendono le righe nel CONTESTO della chat: con un rilascio al giorno sono settimane di novità.
   const MAX_CARATTERI = 8000;
-  // Le parole con cui il modello lo dice (prompts.js) e da cui il codice riconosce che l'ha detto.
+  // Le parole che il prompt della chat chiede al modello, e da cui il codice riconosce che l'ha detto.
   const FRASE = 'Arriva con l\'aggiornamento';
   const FRASE_RE = /\barriva(?:no)?\s+con\s+l['’]\s*aggiornamento/i;
 
