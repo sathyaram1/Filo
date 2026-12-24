@@ -160,7 +160,10 @@ test('--record-verifier: i casi rossi delle prove del server arrivano fra i ross
 test('righe sbagliate: si fermano col motivo, senza chiamare il server né scrivere stato', async () => {
   const casi = [
     [({ seg }) => ['--record-fixed', '--frasi', FRASE, ID, REPORT, '--domanda', seg], /al posto dell'identificativo: --frasi/],
-    [() => ['--frase', FRASE, '--record-verifier', ID, CRITICA], /--frase non vale con --record-verifier: qui ci sono solo --domanda <file\.json>\./],
+    [() => ['--frase', FRASE, '--record-verifier', ID, CRITICA], /--frase non vale con --record-verifier: qui ci sono solo --domanda <file\.json>, --rosso-server "/],
+    [() => ['--record-verifier', ID, CRITICA, '--rosso-server', 'la regola nuova'], /--rosso-server vuole il file e il caso rosso/],
+    [() => ['--record-verifier', ID, CRITICA, '--rosso-server'], /--rosso-server vuole il file e il caso rosso/],
+    [() => ['--record-fixed', ID, REPORT, '--rosso-server', 'functions/test/a.test.js › x'], /--rosso-server non vale con --record-fixed/],
     [({ nota, seg }) => ['--record-secaudit', ID, 'pass', '--nota', nota, '--domanda', seg], /--domanda non vale con --record-secaudit/],
     [({ seg }) => ['--domanda', seg, '--record-pulizia', ID], /qui non ci sono opzioni/],
     [({ seg }) => ['--record-fixed', ID, REPORT, '--segnala', seg], /--segnala non c'è più/],
