@@ -45,7 +45,7 @@ test('senza testo, con la sola schermata rifiutata dal deposito: niente document
         return true;
       },
     );
-    assert.equal(r.scritture.length, 0, 'un feedback vuoto non arriva a Firestore');
+    assert.equal(r.scritture.length, 0, 'un feedback vuoto non arriva al server');
   } finally { r.restore(); }
 });
 
