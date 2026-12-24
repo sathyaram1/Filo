@@ -50,6 +50,22 @@ function rigaDellOra(o) {
   return [`- chiamate vere dalle ${oraUtc(o.daAlle)} UTC: ${Number(o.chiamate) || 0}${mostrate.length ? `. Per operazione: ${mostrate.join(', ')}${resto}` : ''}.`];
 }
 
+const MOTIVI_PUNTA = {
+  tempo_scaduto: 'tempo scaduto', limite_secondario: 'limite secondario', limite_conto: 'conto finito', github_unreachable: 'GitHub non raggiunto',
+  github_malformed: 'risposta senza la punta', github_app_auth_failed: 'accesso a GitHub non dato', github_no_installation: 'accesso a GitHub non dato',
+};
+const motivoDellaPunta = (m) => {
+  const codice = /^github_(\d{3})$/.exec(String(m || ''));
+  return codice ? `risposta ${codice[1]}` : MOTIVI_PUNTA[m] || 'altro motivo';
+};
+
+function rigaDellePunte(l) {
+  if (!l || !Array.isArray(l.motivi)) return [];
+  if (!l.motivi.length) return ['- punte di ramo non lette nell\'ultima ora: 0.'];
+  const per = l.motivi.map((m) => `${motivoDellaPunta(m && m.motivo)} ${Number(m && m.fallite) || 0} (l'ultima alle ${oraUtc(m && m.ultimaAlle)} UTC)`);
+  return [`- punte di ramo non lette nell'ultima ora: ${Number(l.fallite) || 0} tentativi, ${Number(l.senzaBiglietto) || 0} lavori rimasti senza biglietto per questo. Per motivo: ${per.join(', ')}.`];
+}
+
 /** Dove sta l'annullamento automatico di una corsa che nessuno aspetta (#3023): mai elencata in silenzio. PURA. */
 export function pezzoAnnullo(a) {
   // Un server di prima di #3023 non lo manda.
