@@ -1,6 +1,6 @@
 # Un modello che fa da guardia legge testo di terzi: appiattiscilo e dichiaralo
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md); nell'indice di sicurezza sta sotto [Il canale fidato non trasporta testo di fuori](il-canale-fidato-non-trasporta-testo-di-fuori.md)
 
 **Regola.** Quando la decisione la prende un modello e il materiale che gli
 passi davanti lo scrive qualcun altro (il sito, l'utente, un altro modello),
