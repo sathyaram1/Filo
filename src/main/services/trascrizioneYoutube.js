@@ -223,10 +223,8 @@ async function prendi(scarica, id) {
   }
   // YouTube a volte consegna la traccia vuota senza un gettone che solo il suo lettore sa fare: il pannello no.
   if (!righeDa(segmenti).length && parametri) {
-    const versione = (/"INNERTUBE_CLIENT_VERSION"\s*:\s*"([0-9.]+)"/.exec(html) || [])[1] || '2.20240101.00.00';
-    const contesto = estraiJson(html, '"INNERTUBE_CONTEXT"') || { client: { clientName: 'WEB', clientVersion: versione } };
-    const r = await scarica(`${ORIGINE}/youtubei/v1/get_transcript?prettyPrint=false${chiave ? `&key=${chiave}` : ''}`,
-      { metodo: 'POST', corpo: JSON.stringify({ context: contesto, params: parametri }) });
+    const r = await scarica(interna.indirizzo('get_transcript'),
+      { metodo: 'POST', corpo: JSON.stringify({ context: interna.contesto, params: parametri }) });
     if (r && r.ok) {
       try { segmenti = segmentiDaPannello(JSON.parse(r.testo)); } catch (_) { segmenti = []; }
     }
