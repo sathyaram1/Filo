@@ -191,6 +191,7 @@ async function cercaCarte(st, a, callId) {
   const { criterio: crit, conPrecedenti } = Q.judgePlan({ testo: st.testo, query, criterio: a.criterio, storico: st.storico });
   // Le tenute si vedono man mano (#1269); con un ordine diverso dal costo no: ogni gruppo sposterebbe le righe già viste.
   const manMano = !sort || sort === 'cmc';
+  const candidate = {};
   const viste = [];
   let queryEsatta = query;
   let cercato = false;
