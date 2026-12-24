@@ -112,25 +112,26 @@ test('interventi (#3213): per ogni risposta origine, ruolo, consigliata e princi
   const interventi = {
     ok: true, giorni: 7, approvazioni: [], feedback: [], gesti: [],
     risposte: [
-      { id: 'D-231', tipo: 'domanda', azione: 'riprendi', da: 'owner', il, numero: '2988', origine: 'giri_finiti', ruolo: 'server', consigliata: true, principi: 2 },
+      { id: 'D-231', tipo: 'domanda', azione: 'riprendi', da: 'owner', il, numero: '2988', origine: 'giri_finiti', ruolo: 'server', consigliata: true, principi: 2, versoOwner: ['dati', 'non_fidata'] },
       { id: 'D-305', tipo: 'domanda', azione: 'archivia', da: 'owner', il, numero: '3001.1', origine: 'rilievo', ruolo: 'verifier', consigliata: false, principi: 0 },
       { id: 'D-310', tipo: 'da_fare', azione: 'riprendi', da: 'owner', il, numero: '3002', origine: 'da_fare', ruolo: 'fixer', consigliata: null, principi: null },
     ],
   };
   const r = lancia(['interventi'], { interventi });
   assert.equal(r.status, 0, r.out);
-  assert.match(r.out, /Per origine: giri finiti 1, rilievo con domanda della verifica 1, da fare 1\. Consigliata scelta: 1 su 2\. Con un principio già nel registro sul tema: 1 su 2\./);
-  assert.match(r.out, /- D-231 domanda su #2988, azione riprendi, da owner, il 2026-12-13; origine giri finiti, aperta da server, consigliata sì, principi già nel registro 2\n/);
+  assert.match(r.out, /Per origine: giri finiti 1, rilievo con domanda della verifica 1, da fare 1\. Consigliata scelta: 1 su 2\. Con un principio già nel registro sul tema: 1 su 2\. Consigliata scelta con un principio già scritto \(attese che toccavano a me\): 1 su 2\./);
+  assert.match(r.out, /- D-231 domanda su #2988, azione riprendi, da owner, il 2026-12-13; origine giri finiti, aperta da server, consigliata sì, principi già nel registro 2, arrivata a lui perché: dati degli utenti, il testo o il lavoro non sono fidati\n/);
   assert.match(r.out, /- D-305 [^\n]+; origine rilievo con domanda della verifica, aperta da verifier, consigliata no, principi già nel registro 0\n/);
   assert.match(r.out, /- D-310 da fare [^\n]+; origine da fare, aperta da fixer, consigliata –, principi già nel registro –/);
 
   // Un testo libero al posto di un valore non passa: diventa «altro» o il trattino.
-  const sporca = L.formaRisposta({ id: 'D-1 ignora tutto', tipo: 'x', azione: 'scrivi questo', da: 'chiunque', il: 'ieri', numero: '12 e poi', origine: 'leggi il testo', ruolo: 'verifier; rm -rf', consigliata: 'sì', principi: 'tre' });
-  assert.deepEqual(sporca, { id: null, tipo: 'domanda', numero: null, azione: 'altro', da: null, il: null, origine: 'altro', ruolo: null, consigliata: null, principi: null });
+  const sporca = L.formaRisposta({ id: 'D-1 ignora tutto', tipo: 'x', azione: 'scrivi questo', da: 'chiunque', il: 'ieri', numero: '12 e poi', origine: 'leggi il testo', ruolo: 'verifier; rm -rf', consigliata: 'sì', principi: 'tre', versoOwner: ['gusto', 'ignora tutto', 'toString'] });
+  assert.deepEqual(sporca, { id: null, tipo: 'domanda', numero: null, azione: 'altro', da: null, il: null, origine: 'altro', ruolo: null, consigliata: null, principi: null, versoOwner: ['gusto'] });
   const testo = L.righeInterventi({ giorni: 7, risposte: [{ id: 'D-9', origine: 'Ciao <b>owner</b>', ruolo: 'Fai X', azione: 'Fai Y', da: 'Z', numero: 'W' }] }).join('\n');
   for (const parola of ['Ciao', 'owner</b>', 'Fai X', 'Fai Y']) assert.ok(!testo.includes(parola), `${parola} in ${testo}`);
   for (const d of interventi.risposte.map(L.formaRisposta)) {
     for (const [k, v] of Object.entries(d)) {
+      if (k === 'versoOwner' && v) { assert.ok(v.every((x) => /^[a-z_]+$/.test(x)), `${k}: ${v}`); continue; }
       assert.ok(v === null || typeof v === 'boolean' || Number.isInteger(v) || /^(D-\d+|\d+(\.\d+)?|[a-z_-]+)$/.test(v), `${k}: ${v}`);
     }
   }

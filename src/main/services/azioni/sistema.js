@@ -224,7 +224,8 @@ async function preparaEseguiComando(action, { sender, confirmed, assistente }) {
   try { action._perimetro.scaricati = require('../downloads').downloadsDir() || ''; } catch (_) {}
   // #810.14 — la cartella dati di Filo è un confine fisso: qui, prima del gate, a ogni livello e anche alla conferma.
   const DatiFilo = require('../datiFilo');
-  if (DatiFilo.comandoLaTocca(cmd, action._perimetro)) return DatiFilo.fermo('ESEGUI_COMANDO', { command: cmd });
+  const come = DatiFilo.comeComandoLaTocca(cmd, action._perimetro);
+  if (come) return DatiFilo.fermo('ESEGUI_COMANDO', { command: cmd }, come);
   // Chi è fidato e cosa è arrivato da fuori: il costo del codice altrui (#1313).
   await require('../terminaleFiducia').nelPerimetro(action._perimetro);
   return null;
