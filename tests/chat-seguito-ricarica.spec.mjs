@@ -116,6 +116,7 @@ test('chiusa la scheda, il seguito resta nella conversazione dopo la risposta di
       tm.closeTab(tm.activeId);
     });
     await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+    await lascia(app, 'pensa');
     await expect.poll(() => messaggiDellaChat(app, 'prima domanda'), { timeout: 20_000 })
       .toEqual(['user: prima domanda', 'filo: Prima risposta.', 'user: seguito con la foto [1]']);
     // Come un messaggio mandato: riaperta la conversazione, la foto è nella sua bolla, non «non conservata».
