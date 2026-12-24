@@ -46,7 +46,8 @@ async function anteprimaRipristino() {
   const K = globalThis.SN_CAMBI;
   const correnti = await Storage.getSettings();
   const serie = globalThis.SN_PULSANTI_PREFERENZE.impostazioniDiSerie(correnti);
-  const cambi = K.cambiImpostazioni(correnti, serie, globalThis.SN_STORAGE.normalizza);
+  // Tutte e due già intere: normalizzarle di nuovo rimetterebbe la partenza dell'owner sopra una scelta (#3072).
+  const cambi = K.cambiImpostazioni(correnti, serie, (x) => x);
   const evento = { tipo: 'impostazioni', cambi };
   // Toglie un freno solo se le voci che cambierebbero ne allentano una, con la regola delle preferenze e lo stesso pezzo
   // che scriverebbe un «rimetti com'era» dal di serie (#1840).
