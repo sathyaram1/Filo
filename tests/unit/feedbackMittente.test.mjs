@@ -103,6 +103,19 @@ test('la rete che manca resta un errore, e una voce che non si cifrerà non entr
   assert.deepEqual(accodati, []);
 });
 
+test('chat e segnalazione automatica col server in manutenzione (#2825): la voce va in coda, di chiunque sia', async () => {
+  require(join(ROOT, 'src', 'shared', 'manutenzione.js'));
+  let errore = globalThis.SN_MANUTENZIONE.errore();
+  globalThis.SN_FEEDBACK.submit = async () => { throw errore; };
+  assert.deepEqual(await Mittente.spedisci({ text: 'x', clientId: 'filo:chat', name: 'Titolo' }), { id: 'coda-1', queued: true });
+  Object.assign(accesso, { admin: true, token: 'tok' });
+  assert.equal((await Mittente.spedisci({ text: 'x', clientId: 'owner:filo:chat' })).queued, true);
+  assert.deepEqual(accodati.map((a) => a.opts.dallOwner), [false, true]);
+  errore = new TypeError('fetch failed');
+  await assert.rejects(Mittente.spedisci({ text: 'x', clientId: 'filo:chat' }), /fetch failed/);
+  assert.equal(accodati.length, 2);
+});
+
 test('Filo per conto di chi: lo dice la prova, non il nome', () => {
   const TH = globalThis.SN_FEEDBACK_THREAD;
   const casi = [
