@@ -2588,7 +2588,7 @@
         const m = bubble && chatMsgs()[Number(bubble.dataset.msgI)];
         if (!m || !listMenuItems(m).length) return;
         e.preventDefault();
-        openCtx(e.clientX, e.clientY, listMenuItems(m));
+        openCtx(e.clientX, e.clientY, listMenuItems(m), { elemento: bubble });
         return;
       }
       const row = e.target.closest('.dk-row[data-card-id]');
