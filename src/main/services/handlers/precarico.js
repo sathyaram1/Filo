@@ -63,7 +63,7 @@ module.exports = function register(on, ctx) {
     const win = winOf(sender);
     const tm = win && win._filoTabs;
     const tab = tm && Array.isArray(tm.tabs) ? tm.tabs.find((t) => t && t.view && t.view.webContents === wc) : null;
-    if (!tab) return { ok: false, motivo: 'scheda' };
+    if (!tab || (sender.frame && sender.frame.frameTreeNodeId !== wc.mainFrame.frameTreeNodeId)) return { ok: false, motivo: 'scheda' };
     const url = msg && typeof msg.url === 'string' ? msg.url : '';
     if (!url) { PaginaPrecostruita.lascia(wc); return { ok: true, motivo: '' }; }
     const no = P().motivoEscluso({ href: url }, wc.getURL()) || await fermoPagina(sender);
