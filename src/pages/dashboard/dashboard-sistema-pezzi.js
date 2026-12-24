@@ -128,5 +128,24 @@
     opt.appendChild(b);
   }
 
-  global.SN_DASH_SIS_PEZZI = { init, NON_RISPOSTO, creaOpzione, inAttesa, rigaAttesa, mostraErrore, posiziona, conMenu };
+  // Il nome e l'icona di un dispositivo li sceglie il main (dispositiviVicini.js); una rete ha solo il nome.
+  const nomeDi = (v) => (typeof v.mostrato === 'string' && v.mostrato.trim() ? v.mostrato : v.nome);
+  function iconaDispositivo(v) {
+    const icone = global.SN_ICONS || {};
+    const k = typeof v.icona === 'string' && v.icona ? `disp${v.icona[0].toUpperCase()}${v.icona.slice(1)}` : '';
+    const f = icone[k] || icone.dispAltro || icone.bluetooth;
+    return typeof f === 'function' ? f(18) : '';
+  }
+
+  // Cosa fa l'Annulla di una riga di sistema nella chat, dal comando che la disfa.
+  function fraseAnnulla(a) {
+    if (a.livello != null) return `Rimetti il volume ${global.SN_SISTEMA.alPercento(a.livello)}`;
+    if (a.dimentica) return 'Dimentica il dispositivo';
+    if (a.collega != null) return a.collega ? 'Ricollega' : 'Scollega';
+    return a.acceso != null ? `${a.acceso ? 'Riaccendi' : 'Rispegni'} ${a.cosa === 'wifi' ? 'il Wi-Fi' : 'il Bluetooth'}` : 'Annulla';
+  }
+
+  global.SN_DASH_SIS_PEZZI = {
+    init, NON_RISPOSTO, creaOpzione, inAttesa, rigaAttesa, mostraErrore, posiziona, conMenu, nomeDi, iconaDispositivo, fraseAnnulla,
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
