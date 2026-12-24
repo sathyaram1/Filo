@@ -497,7 +497,7 @@
     });
 
     striscia.addEventListener('click', () => apri('clic'));
-    striscia.addEventListener('contextmenu', (e) => { e.preventDefault(); apriMenu(e.clientX - 220, e.clientY, vociStriscia()); });
+    striscia.addEventListener('contextmenu', (e) => { e.preventDefault(); apriMenu(e.clientX - 220, e.clientY, vociStriscia(), striscia); });
     lucchetto.addEventListener('click', () => {
       const b = !opzioni.bloccato;
       opzioni = { ...opzioni, bloccato: b };
