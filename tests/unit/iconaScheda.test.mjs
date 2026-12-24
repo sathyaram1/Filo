@@ -4,23 +4,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import Module from 'node:module';
-import { EventEmitter } from 'node:events';
+import { passiFinti } from '../helpers/passiFinti.mjs';
 
-// Il primo salto di un rimando lo dice solo net.request di Electron (la fetch no): qui finto, dalla mappa `rimandi`.
-const rimandi = new Map();
-const sondate = [];
-const caricaOriginale = Module._load;
-Module._load = function (request, parent, isMain) {
-  if (request !== 'electron') return caricaOriginale.call(this, request, parent, isMain);
-  return { net: { request: (opz) => {
-    const req = new EventEmitter();
-    sondate.push(opz);
-    req.abort = () => {};
-    req.end = () => setImmediate(() => (rimandi.has(opz.url) ? req.emit('redirect', 302, 'GET', rimandi.get(opz.url)) : req.emit('response', {})));
-    return req;
-  } } };
-};
+const { rimandi, nomi, passi } = passiFinti();
 
 const require = createRequire(import.meta.url);
 const { iconaPer, dichiarateDalSito, iconeDichiarate, tipoImmagine, bytesDaDataUrl, TETTO_BYTE } = require('../../src/main/services/iconaScheda.js');
