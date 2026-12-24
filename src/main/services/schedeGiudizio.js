@@ -143,6 +143,12 @@ function segnaVoluta(pagina, url, { finestra = null } = {}) {
 // Vero se una scheda va nascosta e giudicata: l'interruttore è acceso, e una chiamata può servire a qualcosa.
 function attivo() { return acceso && !!chiamaModello && Date.now() >= fermoFino; }
 
+// Il giudizio parte da una pagina: una che apre un sito diverso a ogni tasto non spende senza limite.
+function oltreIlTetto(wc) {
+  if (!tetto) tetto = require('./tettoAutomatiche').crea();
+  return !!tetto.ferma({ action: globalThis.SN_CONST?.ACTION_KEYS?.SCHEDA_PAGINA || 'page_tab_judge' }, wc);
+}
+
 async function chiama(dati) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), LIMITI.RISPOSTA_MS);
