@@ -51,7 +51,7 @@ for (const [titolo, controlla] of [
 ]) {
   test(titolo, async ({ app, openTab, testServer }) => {
     let consegnati = 0;
-    for (const dopo of [350, 500, 700]) {
+    for (const dopo of [600, 800, 1000]) {
       const sito = await appWeb();
       try {
         await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
