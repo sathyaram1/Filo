@@ -301,7 +301,7 @@
   }
   function ctxKey(e) { if (e.key === 'Escape') closeCtx(); }
 
-  function openCtx(x, y, items, { valori = false } = {}) {
+  function openCtx(x, y, items, { valori = false, elemento = null } = {}) {
     closeCtx();
     // Le azioni a icone come il tasto destro di Filo (#2555); una scelta fra valori (raggruppamento, partita, mazzo,
     // modulo) o un dato sotto la voce restano testo, perché il testo è il dato.
