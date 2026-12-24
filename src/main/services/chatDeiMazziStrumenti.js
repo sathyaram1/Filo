@@ -28,6 +28,7 @@ const TIPI = {
   ordina_lista: 'ORDINA_LISTA',
   svuota_chat: 'SVUOTA_CHAT',
   carte_mostrate: 'CARTE_MOSTRATE',
+  apri_ricerca: 'APRI_RICERCA',
 };
 
 function fn(name, description, properties, required = []) {
