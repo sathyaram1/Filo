@@ -412,9 +412,9 @@
       } else {
         righe[i] = nuovo;
         riga = { testo: nuovo, fonti: m ? m.fonti : [], nata: m ? m.nata : null, corretta: ora };
-        meta.righe[via.modulo] = [...lista, riga];
+        meta.righe[modulo] = [...lista, riga];
       }
-      await setMemory({ ...mem, [via.modulo]: righe.join('\n').trim() });
+      await setMemory({ ...mem, [modulo]: righe.join('\n').trim() });
       await setFonti(toccata(meta));
       return true;
     }
