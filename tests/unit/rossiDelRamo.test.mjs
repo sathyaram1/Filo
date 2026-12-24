@@ -15,3 +15,14 @@ test('la risposta «rossi_del_ramo» dice che i rilievi vanno al correttore, non
   assert.match(testo, /rilascia il biglietto/);
   assert.doesNotMatch(testo, /decide l'owner/);
 });
+
+test('chi riprende per «rossi_del_ramo» porta prima main nel ramo: il rosso nasce sulla fusione (#3304)', async () => {
+  const { readRoleInstructions } = await import('../../scripts/dispatch.mjs');
+  const testo = readRoleInstructions('fixer', { caso: 'ripresa' }).replace(/\s+/g, ' ');
+  const da = testo.indexOf('`rossi_del_ramo`');
+  assert.ok(da >= 0, 'il testo di chi riprende spiega il motivo');
+  const pezzo = testo.slice(da, da + 1400);
+  assert.match(pezzo, /git merge origin\/main/);
+  assert.match(pezzo, /li fai tornare verdi tu/);
+  assert.match(pezzo, /\[Windows\]/);
+});
