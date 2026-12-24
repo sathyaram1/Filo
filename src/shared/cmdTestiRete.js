@@ -76,7 +76,7 @@
       .map((p) => (/^[\\/|,:;.-]+$/.test(p) ? '0' : /[\\/]/.test(p) ? p : p.replace(/[{}]/g, '0'))).join('').replace(/\\$/, '0');
     let out = '';
     let prog = null; // null: qui comincia un comando; '' un altro programma
-    let attesa = ''; // la prossima parola: 'testo', 'valore' di un'altra opzione, '' un operando o un'opzione
+    let attesa = ''; // l'opzione di cui la prossima parola è il valore
     let rivolto = false; // appena dopo `>` o `<`
     for (const m of riga.matchAll(TOKEN)) {
       const { spazio, parola, segno } = m.groups;
