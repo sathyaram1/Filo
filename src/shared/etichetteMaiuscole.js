@@ -50,7 +50,7 @@
   const SEPARATORE = '\\s*(?:[:=#–—-]|\\bn(?:r|um)?[.°]|\\bnumero)?\\s*[:=]?\\s*$';
   const LUNGHE = [
     new RegExp(`^[\\s*#>•·–—-]*(?:ecco\\s+(?:il|i)\\s+(?:(?:tuo|tuoi|suo|vostro)\\s+)?)?codic[ei]\\s+(?:di\\s+)?(${FINO_A_QUATTRO})${SEPARATORE}`, 'iu'),
-    new RegExp(`(?<!\\p{L})codic[ei]\\s+(?:identificativ[oi]\\s+)?(?:(?:del|della|dello|dei|delle|degli)\\s+|dell['’]\\s*)(?:(?:mi|tu|su|nostr|vostr)[oaei]i?\\s+)?(${FINO_A_QUATTRO})(?:\\s+è\\s*$|${SEPARATORE})`, 'iu'),
+    new RegExp(`(?<!\\p{L})codic[ei]\\s+(?:identificativ[oi]\\s+)?(?:(?:del|della|dello|dei|delle|degli)\\s+|dell['’]\\s*)(?:(?:tu|su|vostr)[oaei]i?\\s+)?(${FINO_A_QUATTRO})(?:\\s+è\\s*$|${SEPARATORE})`, 'iu'),
     new RegExp(`(?<!\\p{L})codic[ei]\\s+(?:di\\s+)?(${FINO_A_QUATTRO})\\s+è\\s*$`, 'iu'),
   ];
   const LEGA = /^(?:di|del|della|dello|dei|delle|degli|d|dell)$/;
