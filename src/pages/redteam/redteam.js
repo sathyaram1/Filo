@@ -1027,7 +1027,7 @@
           await loadState();
         }
         const r = await send(MSG.REDTEAM_REDEEM, { code, handle });
-        const result = redeemStatusMessage(r.status || (r.error ? 'error' : 'error'));
+        const result = redeemStatusMessage(r.status || 'error', r.error);
         if (msg) {
           msg.hidden = false;
           msg.textContent = result.text;
