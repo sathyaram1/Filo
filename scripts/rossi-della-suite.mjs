@@ -94,4 +94,4 @@ function main() {
 }
 
 const eseguitoDirettamente = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-if (eseguitoDirettamente) await main();
+if (eseguitoDirettamente) main();
