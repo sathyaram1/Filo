@@ -1502,8 +1502,8 @@ async function rifacimento(rec, riusa) {
     });
     return { conPagina: true };
   }
-  attachSession(ses, { scope });
-  return { ses, indirizzo };
+  attachSession(session, { scope });
+  return { ses: session, indirizzo };
 }
 
 // Il nuovo tentativo di Chromium è finito senza un byte, o con una pagina al posto del file: il sito l'ha rifiutato, e
