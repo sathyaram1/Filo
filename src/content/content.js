@@ -2789,7 +2789,7 @@
     // le sue azioni che l'utente cerca. Due cose prese entrambe da sotto devono stare insieme anche fra loro (#444).
     if (mediaUnder) {
       const linkDelMedia = belongsTo(mediaUnder, linkUnder, layers) ? linkUnder : null;
-      di('media', { media: mediaUnder, link: linkDelMedia });
+      diMedia(mediaUnder, linkDelMedia);
       if (linkDelMedia) spiega(Actions.buildInlineExplainLink(linkUnder));
       return items;
     }
