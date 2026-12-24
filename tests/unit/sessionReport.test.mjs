@@ -141,17 +141,20 @@ test('Opus 5.5 ha la sua tariffa: 4/20, lettura della cache 0,20 $/M', async () 
 
 // Opus 5.5 era passato per Opus 5 senza nota: il prossimo modello di una
 // famiglia nota paga la tariffa di oggi, ma il rapporto lo dice.
-test('una versione che il listino non conosce per nome lascia la nota, col costo di prima', async () => {
+test('una versione che il listino non conosce per nome lascia la nota, e paga come la versione nota più vicina', async () => {
   const letture = { input_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 1000000, output_tokens: 0 };
   for (const [model, tariffa, costo] of [
-    ['claude-opus-6', 'Opus 5', 0.5], ['claude-opus-5-6', 'Opus 5', 0.5], ['claude-opus-4-1', 'Opus 5', 0.5],
-    ['claude-sonnet-6', 'Sonnet 5', 0.2], ['claude-fable-6', 'Fable 5.1', 0.25],
+    ['claude-opus-6', 'Opus 5.5', 0.2], ['claude-opus-5-7', 'Opus 5.5', 0.2], ['claude-opus-4-1', 'Opus 5', 0.5],
+    ['claude-sonnet-6', 'Sonnet 5.5', 0.1], ['claude-sonnet-5-7', 'Sonnet 5.5', 0.1], ['claude-sonnet-3-7', 'Sonnet 4.6', 0.3],
+    ['claude-fable-6', 'Fable 5.2', 0.2], ['claude-mythos-5-3', 'Fable 5.2', 0.2],
+    // Senza numero di versione, o con una data al suo posto: la tariffa di sempre della famiglia.
+    ['claude-opus', 'Opus 5', 0.5], ['claude-sonnet-20260101', 'Sonnet 5', 0.2], ['claude-3-opus-20240229', 'Opus 5', 0.5],
     // Una Haiku di quinta generazione o dopo: listino di 5.5, e il milione di token letti passa la soglia.
     ['claude-haiku-5', 'Haiku 5.5', 0.05], ['claude-haiku-5-6', 'Haiku 5.5', 0.05], ['claude-haiku-6', 'Haiku 5.5', 0.05],
   ]) {
     const rep = await analizzaRighe([assistant('n', model, letture, [], T('00:00'))]);
     assert.equal(rep.costUsd, costo, model);
-    assert.ok(rep.notes.some((n) => n.includes(`«${model}»`) && n.includes(tariffa)), `${model}: ${JSON.stringify(rep.notes)}`);
+    assert.deepEqual(rep.notes, [`modello sconosciuto «${model}»: costo calcolato a tariffa ${tariffa}`], model);
   }
   for (const model of [
     'claude-opus-5-5', 'claude-opus-5-5[1m]', 'us.anthropic.claude-opus-5-5-v1:0', 'claude-opus-5', 'claude-opus-4-8',
