@@ -132,6 +132,17 @@
       || LETTORI.has(prog) || TESTO.has(prog));
   }
 
+  // Di jq è un testo solo il filtro, la prima parola che non è un'opzione (`jq '.data[] | {a}'`): il resto sono file che apre
+  // (#3599). Un filtro preso da un file, che importa un modulo o scritto da un altro comando si misura.
+  const JQ_VALORI = { '--arg': 2, '--argjson': 2, '--slurpfile': 2, '--rawfile': 2, '--indent': 1, '-L': 1 };
+  function senzaFiltroJq(parole) {
+    if (parole.some((t) => /^-[A-Za-z]*f|^--from-file/.test(t))) return parole;
+    let i = 1;
+    while (i < parole.length && /^-/.test(parole[i])) i += 1 + (JQ_VALORI[parole[i]] || 0);
+    if (i >= parole.length || /\b(?:import|include)\b|\$\(|`|^\(/.test(parole[i])) return parole;
+    return parole.map((t, k) => (k === i ? '0' : t));
+  }
+
   // Le righe di un comando in sequenze di tubi; `parentesi`: anche gruppi, blocchi e sostituzioni fanno da confine.
   function tubiDi(riga, c, parentesi) {
     const m = mascheraSeparatori(riga, famigliaDi(c));
