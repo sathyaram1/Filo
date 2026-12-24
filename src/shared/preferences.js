@@ -2693,7 +2693,7 @@
         const alza = b ? volumeUdibile(n && n.soundVolume, 'notifications.soundVolume') : null;
         const notifications = { soundEnabled: b, ...(tone ? { sound: tone } : {}), ...(alza ? { soundVolume: alza.volume } : {}) };
         const cosa = tone ? TONI_ETICHETTE[tone] : (b ? 'acceso' : 'spento');
-        return { partial: { notifications }, label: `Suono degli avvisi → ${cosa}${alza ? alza.frase : ''}` };
+        return { partial: { notifications }, label: `Suono degli avvisi → ${cosa}${alza ? alza.frase : ''}`, ...(alza ? { partenza: alza.partenza } : {}) };
       },
     },
     // Il suono degli avvisi nasce spento: un volume sopra zero senza accenderlo prometterebbe un suono che non si sente.
