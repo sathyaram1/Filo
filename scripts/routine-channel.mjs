@@ -2574,6 +2574,16 @@ if (isMain) {
       for (const k of Object.keys(data)) delete data[k];
       Object.assign(data, p.dati);
     }
+    if (intento === 'secaudit') {
+      const { datiSecaudit } = await import('./lib/secaudit-canale.mjs');
+      const s = datiSecaudit(data);
+      if (s.errore) { console.error(s.errore); process.exit(1); }
+      for (const k of Object.keys(data)) delete data[k];
+      Object.assign(data, s.dati);
+    } else if (data.nota !== undefined) {
+      console.error('--nota vale solo su secaudit: il report di questa consegna va in --notes. Non ho consegnato niente.');
+      process.exit(1);
+    }
     // La versione in cui il fix confluisce la sa solo questa macchina (è quella
     // in costruzione, nel manifesto del progetto). Va timbrata da sola: è ciò
     // che regge il "questo è arrivato agli utenti" nella bacheca e
