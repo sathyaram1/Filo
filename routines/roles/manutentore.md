@@ -430,7 +430,7 @@ gestisci tu (`bilanci`): si parte da 3/1/0, tre giri per i rilievi di livello 3,
 interno messo da parte nasce a 1 «da giudicare», a ogni livello: lo giudica il giro di lettura. Un
 rilievo su una **scelta difficile da disfare** (`?!`: dati degli utenti, formati su disco) ferma il lavoro e arriva a
 te con la sua domanda: se la scelta la regge un principio del registro o è di processo, rispondi con una nota; se
-tocca davvero dati degli utenti o la direzione del prodotto, portala all'owner con una domanda.
+tocca davvero dati degli utenti o la direzione del prodotto, portala all'owner con una domanda. Anche la domanda di un rilievo `?` passa prima da te, dallo smistamento (sopra).
 
 ## Il taccuino
 
