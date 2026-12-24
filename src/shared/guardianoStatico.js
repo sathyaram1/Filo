@@ -1272,12 +1272,19 @@
     return out;
   }
 
-  function oscuraSegreti(valore, segreti) {
+  // Il riconoscimento comune come funzione da testo a testo, per chi ne passa tanti (l'esportazione): null se non c'è
+  // niente da cercare. `segno`: quello che prende il posto del segreto.
+  function oscuratore(segreti, segno = OSCURATO) {
     const { chiavi, finestre } = chiaviDi(segreti);
-    if (!chiavi.length || valore == null) return valore;
+    return chiavi.length ? (s) => oscuraTesto(s, chiavi, finestre, () => segno) : null;
+  }
+
+  function oscuraSegreti(valore, segreti) {
+    const togli = oscuratore(segreti);
+    if (!togli || valore == null) return valore;
     // Lo stesso oggetto quando non c'è niente da togliere: chi lo riceve non paga una copia.
     const giro = (v, n) => {
-      if (typeof v === 'string') return oscuraTesto(v, chiavi, finestre);
+      if (typeof v === 'string') return togli(v);
       if (n > 12 || !v || typeof v !== 'object') return v;
       let cambiato = false;
       const o = Array.isArray(v) ? [] : {};
