@@ -294,4 +294,4 @@ async function rendi(url, { lavoro = null, senzaAccessi = false, scadenza = SCAD
   });
 }
 
-module.exports = { rendi, PARTIZIONE, MAX_INSIEME };
+module.exports = { rendi, accessi, PARTIZIONE, MAX_INSIEME };
