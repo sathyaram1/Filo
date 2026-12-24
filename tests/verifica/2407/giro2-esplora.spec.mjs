@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, ripristina, modelloFinto, chiedi } from '../../helpers/chatFinta.mjs';
+import { clickConfirm } from '../../helpers/confirm.mjs';
 import { menuDi } from '../../helpers/menuContestuale.mjs';
 
 const SHOTS = join('tests', '.shots');
