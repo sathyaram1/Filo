@@ -341,6 +341,7 @@ module.exports = function register(on, ctx) {
     return voci ? { ok: true, voci, precedenti: await Mie().haPrecedenti() } : { ok: true, voci: [], incognito: true };
   }));
   on(MSG.SEGNALAZIONI_MIE_TOGLI, soloFilo(async (msg) => ({ ok: true, voci: await Mie().togli(msg?.id) })));
+  on(MSG.SEGNALAZIONI_MIE_RITIRA, soloFilo((msg) => ritiraSegnalazione(msg?.id, { dallOwner: Mittente.dallOwner })));
 
   on(MSG.BOARD_CLEAR_VOTE, soloFilo(async (msg) => {
     const chiusa = await bachecaChiusa();
