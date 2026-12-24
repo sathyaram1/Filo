@@ -399,7 +399,7 @@ async function vociDiPagine(visite, acc, { chiuse = false } = {}) {
   const senzaAncora = (u) => String(u || '').replace(/#.*$/, '');
   const chiusaCasa = new Set();
   const chiusaDelicata = new Set();
-  for (const it of (chiuse && await globalThis.SN_ARCHIVED_TABS.list()) || []) {
+  for (const it of (chiuse && await globalThis.SN_ARCHIVED_TABS?.list()) || []) {
     if (!it || !it.url) continue;
     if (it.casa) chiusaCasa.add(senzaAncora(it.url));
     else if (typeof fuori.voce === 'function' && fuori.voce(it)) chiusaDelicata.add(senzaAncora(it.url));
