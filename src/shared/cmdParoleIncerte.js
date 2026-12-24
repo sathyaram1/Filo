@@ -11,7 +11,7 @@
   // I valori che una variabile può avere, quando la riga li scrive tutti: nessuno con uno spazio, un jolly o un `-` davanti.
   const LETTERALE = {
     posix: String.raw`(?:'[^'\r\n]*'|"[^"$\\\u0060\r\n]*"|\{\d+\.\.\d+\}|[\w.:/?=%+@,~#-]+)`,
-    ps: String.raw`(?:'[^'\r\n]*'|"[^"$\u0060\r\n]*"|\d+)`,
+    ps: String.raw`(?:'[^'\r\n]*'|"(?:\$env:\w+[\\/])?[^"$\u0060\r\n]*"|join-path\s+\$env:\w+\s+(?:'[^'$\r\n]*'|"[^"$\u0060\r\n]*")|\d+)`,
     cmd: String.raw`[\w.:/\\=+-]+`,
   };
   const SEMPLICE = /^(?:\{\d+\.\.\d+\}|[\w.:/\\][\w.:/\\?=&%+@,~#-]*)$/;
