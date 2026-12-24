@@ -507,9 +507,10 @@ class Lettore {
 }
 
 // ─── Chi tratta un testo come dato ──────────────────────────────────────────
-// Elenco chiuso: un programma che non c'è può eseguire quello che riceve, e il suo testo resta scoperto.
+// Elenco chiuso, e una regola sola: si copre se OGNI programma del comando è qui, con opzioni che non rieseguono e non
+// conservano quello che riceve. Uno che non c'è (una shell, awk, alias) può eseguire il testo passato a un altro.
 
-const CERCA = new Set(['grep', 'egrep', 'fgrep', 'rg']);
+const CERCA = new Set(['grep', 'egrep', 'fgrep']);
 const TESTO = new Set(['cat', 'head', 'tail', 'wc', 'cut', 'tr', 'nl', 'jq', 'echo', 'printf', 'ls', 'pwd', 'date', 'true', 'false', ':',
   'sleep', 'wait', 'cd', 'mkdir', 'rm', 'du', 'df', 'stat', 'basename', 'dirname', 'realpath', 'which', 'diff', 'cmp']);
 const DOPO_XARGS = new Set([...CERCA, 'cat', 'head', 'tail', 'wc', 'ls', 'echo']);
