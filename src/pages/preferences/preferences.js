@@ -1456,6 +1456,7 @@
     if (vuole('menuNelloStrato.righeSelezione')) $('menuRigheSelezione').value = String(window.SN_CONST.righeSelezione(settings.menuNelloStrato && settings.menuNelloStrato.righeSelezione));
     if (vuole('traduzionePagina.nascoste')) $('traduzioneNascoste').value = nascosteDellaTraduzione(settings);
     if (vuole('letturaPagineAccessi')) $('letturaPagineAccessi').value = accessiLettura(settings.letturaPagineAccessi);
+    if (vuole('commentiTutti.modo')) $('commentiTutti').value = modoCommentiTutti(settings.commentiTutti && settings.commentiTutti.modo);
     if (vuole('bluetoothSondaggio')) $('bluetoothSondaggio').value = sondaggioBluetooth(settings.bluetoothSondaggio);
     if (vuole('bluetoothSondaggioFuori')) $('bluetoothSondaggioFuori').value = sondaggioBluetooth(settings.bluetoothSondaggioFuori);
     if (vuole('bluetoothAccesi')) $('bluetoothAccesi').value = sceltaAccesi(settings.bluetoothAccesi);
