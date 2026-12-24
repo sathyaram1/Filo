@@ -103,7 +103,7 @@ async function eseguiAzioneFilo(action, {
   const u = await controllaUscita(action, { sender, contesto, provenienza, parole, domanda });
   if (u.blocca) {
     const comando = type === 'ESEGUI_COMANDO' ? { command: String(action.comando ?? action.command ?? action.cmd ?? '').trim() } : {};
-    return { executed: false, kept: false, output: { blocked: 'segreto', frase: u.frase, ...(u.regola === 'guasto' ? { guasto: true } : {}), ...comando } };
+    return { executed: false, kept: false, output: { blocked: 'segreto', frase: u.frase, ...(u.fraseUtente ? { fraseUtente: u.fraseUtente } : {}), ...(u.regola === 'guasto' ? { guasto: true } : {}), ...comando } };
   }
   // `_exfilDa`: con cosa combacia e da dove veniva (#783), per chi sa il bersaglio; senza, la provenienza è ignota.
   if (u.exfil) { action._exfil = true; action._exfilReason = u.reason; action._exfilDa = Array.isArray(u.provenienze) ? u.provenienze : null; }
