@@ -392,7 +392,7 @@
   // Menu proprio della pagina: .sn-select-pop alle coordinate del
   // clic, frecce/Tab/Home/Fine/lettera per muoversi, Invio per scegliere, Esc per chiudere e tornare alla scheda.
 
-  function apriMenuScheda(x, y, page) {
+  function apriMenuScheda(x, y, page, elemento) {
     const voci = vistaTolte
       ? [
         { label: I18n.t('home_rimetti'), run: (o) => rimettiTolta(page, o) },
