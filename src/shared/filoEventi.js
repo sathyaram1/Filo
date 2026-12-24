@@ -142,17 +142,6 @@
     } catch (_) { return null; }
   }
 
-  // Una riga rotta (scrittura interrotta da un guasto di corrente) si salta e si conta, non ferma la lettura.
-  function analizza(testo) {
-    const eventi = [];
-    let scartate = 0;
-    for (const r of String(testo || '').split('\n')) {
-      const ev = analizzaRiga(r);
-      if (ev) eventi.push(ev); else if (ev === null) scartate++;
-    }
-    return { eventi, scartate };
-  }
-
   function nuovoStato() {
     // `messaggi`: l'id di ogni evento-messaggio porta alla sua chat (#872: le memorie ricordano da dove sono nate).
     // `cambi`: i cambi di stato nell'ordine in cui sono nati, nella forma che legge src/shared/cambi.js.
