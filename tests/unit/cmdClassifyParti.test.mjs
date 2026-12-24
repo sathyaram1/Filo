@@ -14,7 +14,7 @@ test('#2493 — ogni file che si registra fra le parti del classificatore è nel
   const parti = partiDelClassificatore();
   assert.ok(parti.length >= 5, `parti: ${parti.join(', ')}`);
   const registrate = readdirSync(SHARED).filter((f) => f.endsWith('.js') && f !== 'cmdClassify.js'
-    && readFileSync(join(SHARED, f), 'utf8').includes('SN_CMD_PARTI')).map((f) => f.replace(/\.js$/, ''));
+    && /const P = global\.SN_CMD_PARTI\b/.test(readFileSync(join(SHARED, f), 'utf8'))).map((f) => f.replace(/\.js$/, ''));
   assert.deepEqual([...registrate].sort(), [...parti].sort(), 'una parte che l\'entrata non carica sparisce in silenzio');
   assert.equal(parti[0], 'cmdBase', 'cmdBase si carica per prima: le altre parti prendono da lei al caricamento');
 });
