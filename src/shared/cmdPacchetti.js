@@ -159,7 +159,7 @@
         --not-required --include-editable --exclude-editable --files --all`),
       nega: /^-(?:v+|q+)$/,
       rischiose: ['log-file', 'local-log', 'python'],
-      registro: lista('-i --index-url --pypi-url --extra-index-url -f --find-links --proxy'),
+      registro: lista('-i --index-url --pypi-url --extra-index-url -f --find-links'),
     },
   };
   const proprieDi = (prog) => (prog === 'npm' || prog === 'npx' ? PROPRIE.npm : /^pip3?$/.test(prog) ? PROPRIE.pip : null);
