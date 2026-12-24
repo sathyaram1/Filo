@@ -1,10 +1,10 @@
-// Icona di una scheda: la scarica il main con la sessione della scheda e la consegna come data: URL.
-// La barra non carica mai un indirizzo dichiarato da una pagina: girerebbe con i cookie, il proxy e la cache di un'altra sessione (#1083).
-// Prove: tests/unit/iconaScheda.test.mjs, tests/icona-scheda-sessione.spec.mjs.
+// Icona di una scheda: la scarica il main con la sessione della scheda e la consegna come data: URL. La barra non carica
+// mai un indirizzo dichiarato da una pagina: girerebbe con i cookie, il proxy e la cache di un'altra sessione (#1083).
+// Rete di casa e cookie: perContoDellaScheda.js. Prove: tests/unit/iconaScheda.test.mjs, tests/icona-scheda-sessione.spec.mjs.
 
 'use strict';
 
-const { stessoSitoWeb } = require('./perContoDellaScheda');
+const { perConto } = require('./perContoDellaScheda');
 const { stessoSito } = require('../../shared/stessoSito');
 
 // Una favicon vera sta sotto i 400 KB (un .ico col 256 px non compresso): oltre, la scheda resta senza icona.
