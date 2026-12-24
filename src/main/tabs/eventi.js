@@ -341,7 +341,7 @@ class EventiSchede {
         event.preventDefault();
         this._sbOrigineDelSalto(tab, wc, event);
         this._recreateView(tab, url, { nuova: true });
-      }
+      } else if (PaginaPrecostruita.tentaScambio(this, tab, wc, url, event)) return;
       // #152 — niente preventDefault: la navigazione prosegue e l'instradamento
       // arriva dopo, così senza proxy configurato la pagina resta diretta.
       this._maybeApplyDomainRule(tab, url);
