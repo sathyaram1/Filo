@@ -125,6 +125,10 @@ test('letto l\'allegato, il «non si può» diventa «Arriva con l\'aggiornament
     const c = await Main.perIlContesto();
     assert.equal(c.inUso, '0.3.30');
     assert.equal(c.uscita, '0.3.31');
+    const sezione = globalThis.SN_CONST.PROMPTS.filoChatVersione(c);
+    const [, detta] = /La risposta comincia con «([^»]+)»/.exec(sezione) || [];
+    assert.equal(detta, N.FRASE);
+    assert.ok(N.detta(`${detta}: potrai farlo.`), 'la frase chiesta al modello è quella che mette il tasto');
     inUso = '0.3.31';
     assert.equal(await Main.perLaRisposta({ testo: 'Arriva con l\'aggiornamento.', richiesta: 'x' }), null, 'aggiornata: niente da offrire');
     inUso = '0.3.30';
