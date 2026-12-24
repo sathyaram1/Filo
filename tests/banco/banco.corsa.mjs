@@ -101,7 +101,7 @@ async function unaRipetizione(scenario, modello, radiceApp) {
     fase = 'preparazione della risposta';
     const arma = await armaRisposta(ctx, scenario);
     // La mira (puntatore fermo prima del clic) va qui: con le attese di sopra in mezzo Filo avrebbe tempo che l'utente non gli dà.
-    if (ctx.mira) await ctx.mira();
+    if (ctx.mira) await ctx.mira().catch(async (e) => { throw new Error(`${String(e.message).split('\n')[0]} DIARIO ${JSON.stringify(await ctx.app.evaluate(() => globalThis.__diarioMenu))}`); });
     const t0 = performance.now();
     for (const p of scenario.gesto) { fase = p.passo; await PASSI[p.passo](ctx, p); }
     // Il gesto è finito quando il suo effetto è disegnato: due frame dopo l'ultima condizione.

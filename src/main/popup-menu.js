@@ -10,6 +10,8 @@ const { hideForTests } = require('./test-window-mode');
 const { collegaScorciatoie } = require('./shortcuts');
 
 const INDIRIZZO = 'filo://shell/menu.html';
+const DIARIO = globalThis.__diarioMenu = [];
+const nota = (che, pila) => { DIARIO.push(`${Date.now() % 1e6} ${che}${pila ? ' @ ' + new Error().stack.split('\n').slice(2, 8).map((x) => x.trim().replace(/^at /, '').replace(/\(.*[\\/]/, '(')).join(' < ') : ''}`); if (DIARIO.length > 60) DIARIO.shift(); };
 const stati = new WeakMap();
 // Un menu solo in tutta l'app: aprirne uno in un'altra finestra chiude questo.
 let inVista = null;
@@ -282,6 +284,7 @@ function finestraDi(parent) {
   // Un processo morto non risponde più: tenuta, la finestra lascerebbe la finestra madre senza menu fino al riavvio.
   // Si butta; il prossimo clic ne fa una nuova, e il menu che stava per comparire si riapre una volta sola.
   wc.on('render-process-gone', () => {
+    nota('processo caduto');
     if (s.win !== win) return;
     const r = s.aperto && !win.isVisible() && s.richiesta && !s.richiesta.ripresa ? s.richiesta : null;
     // Il menu che si riapre da solo è la stessa ricerca: né una chiusura a vuoto né una seconda apertura.
@@ -297,6 +300,7 @@ function finestraDi(parent) {
   });
   win.on('blur', () => sfocato(s, win));
   win.on('closed', () => {
+    nota('closed', true);
     if (s.win !== win) return;
     clearTimeout(s.tetto);
     s.win = null;
@@ -307,7 +311,7 @@ function finestraDi(parent) {
   // Da filo://shell per stare nel processo della barra: un processo suo costava circa 90 MB.
   require('./processoDellaBarra').conLaBarra(parent, wc, INDIRIZZO, {
     libero: () => s.win === win && !s.aperto && !win.isVisible(),
-    rifai: () => { win.destroy(); finestraDi(parent); },
+    rifai: () => { nota('rifai'); win.destroy(); finestraDi(parent); },
   });
   return s;
 }
@@ -388,6 +392,7 @@ function nascondi(s) {
 // tastiera torna subito a Filo.
 function chiudi(s, { resta = false } = {}) {
   if (!s.aperto) return;
+  nota('chiudi', true);
   s.aperto = false;
   s.scelta = null;
   s.sotto = null;
@@ -416,6 +421,7 @@ function chiudi(s, { resta = false } = {}) {
 }
 
 function sfocato(s, win) {
+  nota(`blur aperto=${s.aperto} fuoco=${(() => { const f = BrowserWindow.getFocusedWindow(); return f && !f.isDestroyed() ? f.webContents.getURL().slice(0, 60) : 'nessuna'; })()} tutte=${BrowserWindow.getAllWindows().map((w) => (w.isVisible() ? 'V:' : 'h:') + w.webContents.getURL().slice(0, 34)).join(',')}`);
   if (!s.aperto || s.win !== win) return;
   const giro = s.giro;
   const resta = GRAZIA_BLUR_MS - (Date.now() - s.mostratoAlle);
@@ -488,6 +494,7 @@ function apri(parentWin, r) {
   s.richiesta = r;
   s.posa = posizione(parentWin, voci, r.x, r.y);
   s.giro++;
+  nota('apri', true);
   s.aperto = true;
   s.scelta = r.scelta;
   s.sotto = r.sotto || null;
