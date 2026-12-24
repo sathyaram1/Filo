@@ -19,7 +19,8 @@ test('«… non funziona» apre la segnalazione solo per una funzione di Filo', 
     await chiedi(page, domanda);
     await expect(page.getByText(risposta.slice(0, 30)).last()).toBeVisible({ timeout: 15_000 });
   };
-  for (const [domanda, risposta] of [['la ricerca su amazon non funziona', RIMEDI], ['lo schermo è rotto', RIMEDI], ['lo zoom non funziona sui pdf?', FUNZIONA]]) {
+  for (const [domanda, risposta] of [['la ricerca su amazon non funziona', RIMEDI], ['lo schermo è rotto', RIMEDI], ['il cancello non si apre', RIMEDI],
+    ['lo zoom non funziona sui pdf?', FUNZIONA]]) {
     await scrivi(domanda, risposta);
     // Il riquadro si apre insieme alla risposta: un secondo e mezzo basta a vederlo, come dice il caso dopo.
     await page.waitForTimeout(1_500);
