@@ -689,7 +689,7 @@
     CAPACITA_DETTAGLIO: 'Verifica non riuscita', NAVIGA: 'Link non aperto', LEGGI_IMPOSTAZIONI: 'Impostazioni non lette',
     LEGGI_MEMORIA: 'Memoria non letta', TOGLI_PERMESSO_SITO: 'Permesso non tolto', LEGGI_GESTIONE: 'Gestione non letta', IMPOSTA_GESTIONE: 'Gestione non cambiata',
     IMPOSTA_PREFERENZA: 'Impostazione non applicata', IMPOSTA_ESTETICA: 'Aspetto non cambiato',
-    ANNULLA_CAMBIO: 'Niente annullato',
+    ANNULLA_CAMBIO: 'Niente annullato', PARTENZA_PER_TUTTI: 'Partenza non cambiata',
     STILE_PAGINA: 'Aspetto della pagina non cambiato', RIPRISTINA_STILE_PAGINA: 'Aspetto della pagina non ripristinato',
     DIMENTICA_SITO: 'Sito non dimenticato',
     PROXY_TAB: 'Scheda non instradata', RIMUOVI_PROXY: 'Proxy non tolto',
