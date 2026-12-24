@@ -197,7 +197,7 @@ function contiene(testo, titolo) {
 
 /**
  * Chi, fra i titoli dei casi, una segnalazione nomina: `(titolo) => bool`, sul titolo scritto per intero o su un pezzo fra
- * virgolette («porta 8») con cui il titolo comincia. Meno di 4 caratteri nominerebbero mezza suite. PURA.
+ * virgolette («porta 8») con cui il titolo comincia. I più corti nominerebbero mezza suite. PURA.
  */
 export function casiNominati(testo) {
   const t = piano(testo);
