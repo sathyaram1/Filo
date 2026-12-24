@@ -8,10 +8,13 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import dns from 'node:dns';
+import http from 'node:http';
+import zlib from 'node:zlib';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const { isPrivateAddr, assertPublicHost, safeFetch } = require(
+const { isPrivateAddr, assertPublicHost, safeFetch, leggiTesto, _dip } = require(
   join(__dirname, '..', '..', 'src', 'main', 'services', 'safe-fetch.js'),
 );
 
