@@ -4,6 +4,7 @@
 
 const { PAGE_HINTS_JS } = require('../../content/safebrowseHints.js');
 const Permessi = require('../services/permessiPagine');
+const { trova } = require('../schedaDellaPagina');
 const { riquadroArrivato } = require('../services/riquadroArrivato');
 const ProxyTab = require('../services/proxyTab');
 const ContatoriSicurezza = require('../services/contatoriSicurezza');
