@@ -60,7 +60,7 @@ const ESTRANEI = {
   'nome indovinabile': `${BASE}feedback%2Fscreenshot.png?alt=media&token=${randomUUID()}`,
 };
 for (const [nome, u] of Object.entries(ESTRANEI)) {
-  await prova(`admin,immagine con ${nome}: rifiutato`, () => assertFails(crea(admin, { images: [u] })));
+  await prova(`admin, immagine con ${nome}: rifiutato`, () => assertFails(crea(admin, { images: [u] })));
 }
 await prova('admin,l\'estraneo in quinta posizione: rifiutato', () =>
   assertFails(crea(admin, { images: [nostro(), nostro(), nostro(), nostro(), 'https://evil.example/x.png'] })));
