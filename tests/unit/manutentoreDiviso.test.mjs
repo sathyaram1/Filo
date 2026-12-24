@@ -74,3 +74,24 @@ test('la tabella decide da sola: l\'argomento che manca, il controllo locale, la
   assert.deepEqual(corpi[0].dati, { parallelismo: 4 });
   assert.match(out.join('\n'), /Parallelismo 4: ne valgono 3/);
 });
+
+test('pausa togli <voce> manda al server la voce e dice cos\'era; il rifiuto del server si legge (#2560)', async (t) => {
+  const root = cartellaTemporanea('manutentore-pausa-');
+  const [err, out, corpi] = [[], [], []];
+  t.mock.method(console, 'error', (x) => err.push(String(x)));
+  t.mock.method(console, 'log', (x) => out.push(String(x)));
+  const vera = globalThis.fetch;
+  t.after(() => { globalThis.fetch = vera; });
+  let risposta = { ok: true, voce: 'serverA', eraFinoMs: Date.parse('2026-11-16T21:41:00Z'), colpi: 3 };
+  globalThis.fetch = async (_url, init) => {
+    corpi.push(JSON.parse(init.body));
+    return new Response(JSON.stringify(risposta), { status: 200 });
+  };
+  const argv = ['pausa', 'togli', 'serverA', '--ticket', 'biglietto-di-prova'];
+  assert.equal(await M.main(argv, { root, env: {} }), 0);
+  assert.deepEqual([corpi[0].op, corpi[0].dati], ['pausa.togli', { voce: 'serverA' }]);
+  assert.match(out.join('\n'), /Pausa di serverA tolta \(era fino a 2026-11-16T21:41:00\.000Z, fallimenti di fila 3\): riprova al prossimo giro/);
+  risposta = { ok: false, reason: 'niente_da_togliere', detail: 'serverA non è in pausa' };
+  assert.notEqual(await M.main(argv, { root, env: {} }), 0);
+  assert.match(err.join('\n'), /serverA non è in pausa/);
+});
