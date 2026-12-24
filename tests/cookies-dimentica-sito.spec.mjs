@@ -68,7 +68,14 @@ const chiudi = (app, id) => app.evaluate(({ BrowserWindow }, i) => {
   BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.closeTab(i);
 }, id);
 
-test('dal tasto destro sulla scheda: il sito si dimentica subito e la pagina riparte senza i suoi cookie', async ({ app, shell }) => {
+// Dal menu si chiede prima (#2556): i cookie buttati non tornano.
+async function rispondi(app, come) {
+  const domanda = await confermaSopraPagina(app);
+  expect(await confirmText(domanda)).toMatch(/Dimenticare .*127\.0\.0\.1/);
+  await clickConfirm(domanda, come);
+}
+
+test('dal tasto destro sulla scheda: chiede, poi il sito si dimentica subito e la pagina riparte senza i suoi cookie', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await privacy(app, shell);
   const primo = await apri(app, sito('/p?set'));
