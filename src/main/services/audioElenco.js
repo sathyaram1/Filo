@@ -123,7 +123,8 @@ function trovaMicrofono(chiesto, elenco) {
   // Un microfono che si chiama solo «Microfono» va bene a chi nomina il computer, non a chi nomina altro.
   const delComputer = detto.every((w) => DEL_COMPUTER.test(w));
   const lista = elenco.filter((x) => (delComputer ? !x.bluetooth : piega(x.nome).split(' ').some((w) => !MICROFONO.test(w))));
-  return cercaFra(chiesto, lista, () => delComputer);
+  const interni = lista.filter((x) => /intern|integrat|built-?in|array|macbook/i.test(x.completo));
+  return cercaFra(chiesto, lista, (x) => delComputer && (!interni.length || interni.includes(x)));
 }
 
 // Il programma o la scheda detti a parole: il nome, poi il programma sul disco o il sito. Fra più d'uno vince l'unico
