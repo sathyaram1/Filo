@@ -110,7 +110,11 @@ module.exports = function creaChatDeiMazzi(ctx) {
     const ids = [...new Set(liste.slice(0, LISTE_PER_ESTESO).flatMap((l) => l.cardIds))];
     const cards = ids.length ? await Scry().cards(ids, { cacheOnly: true }).catch(() => ({})) : {};
     const messages = voci.map((m) => {
-      if (!m.cardIds) return { role: m.role, content: m.content };
+      // La ricerca esatta (col filtro dei colori) è quella del tasto destro sulla lista: senza, il modello ne inventa una (#1269).
+      const query = m.query ? S.queryPerModello(m.query) : '';
+      if (!m.cardIds) {
+        return { role: m.role, content: query ? `${m.content}\n\n[Ricerca esatta su Scryfall di questa risposta: ${query} — nessuna carta in lista]` : m.content };
+      }
       const k = liste.indexOf(m) + 1;
       const label = globalThis.SN_DECK_CHAT.listLabel(m.cardIds.length, m.title);
       const corpo = k <= LISTE_PER_ESTESO
