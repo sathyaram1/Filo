@@ -2974,7 +2974,7 @@
       if (contesto.link) azioniPerLink(contesto.link, azioni);
     } else if (nome === 'link' && contesto.link) {
       azioniPerLink(contesto.link, azioni);
-    } else if (nome === 'media' && contesto.media) {
+    } else if (contesto.media) {
       const m = Actions.azioniDelMedia(contesto.media, contesto.link || null);
       // `azione`: quella del catalogo delle capacità, che il menu misura dal clic alla fine (#1461).
       const comandi = { azione: 'video-audio-controls' };
