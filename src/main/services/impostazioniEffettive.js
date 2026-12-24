@@ -571,8 +571,8 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   }
   const Disco = require('../shim/storage');
   const daIncognito = Disco.inIncognito();
-  if (scelta && daIncognito) await Disco.runNormale(() => Storage.updateSettings(senzaRaccolti(partial)));
-  const merged = await Storage.updateSettings(partial);
+  if (scelta && daIncognito) await Disco.runNormale(() => Storage.updateSettings(senzaRaccolti(partial), scelte));
+  const merged = await Storage.updateSettings(partial, scelte);
   if (!daIncognito) {
     const chiave = globalThis.SN_CONST.STORAGE_KEYS.SETTINGS;
     Disco.seguiNelIncognito(chiave, (v) => Storage.normalizza(Storage.deepMerge(Storage.normalizza(v), senzaRaccolti(partial))));
