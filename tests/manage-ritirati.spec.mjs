@@ -34,7 +34,8 @@ test('fra gli archiviati il ritirato porta «ritirato», l’archiviato dall’o
   const page = await openTab(MANAGE);
   const ritirato = fb();
   const dellOwner = fb({ _id: 'arc-1', seq: 2990, name: 'Archiviato a mano', statusReason: '' });
-  await apri(page, [ritirato, dellOwner]);
+  const utente = fb({ _id: 'ute-1', seq: 3080, name: 'Il tasto non risponde', statusReason: 'ritirato_utente', clientId: 'FENC1:x', senderProof: '', fiducia: 'non_fidato' });
+  await apri(page, [ritirato, dellOwner, utente]);
 
   const riga = page.locator('.mg-item[data-id="rit-1"]');
   await expect(riga).toBeVisible();
