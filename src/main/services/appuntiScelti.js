@@ -49,7 +49,7 @@ function scegli(voci, azione, { rimette = false } = {}) {
   const soloNascoste = rimette || (perSempre && a.nascoste === true);
   let fra = (Array.isArray(voci) ? voci : []).filter((v) => v && (soloNascoste ? v.nascosta : perSempre || !v.nascosta));
   if (rimette) fra = [...fra].sort((x, y) => (Number(y.nascosta) || 0) - (Number(x.nascosta) || 0));
-  const parole = String(a.parole ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+  const parole = String(a.query ?? '').toLowerCase().split(/\s+/).filter(Boolean);
   if (parole.length) fra = fra.filter((v) => conLeParole(v, parole));
   const tipo = tipoChiesto(a);
   let incerta = false;
