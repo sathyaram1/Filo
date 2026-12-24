@@ -2556,7 +2556,7 @@
       build(v) {
         const s = String(v == null ? '' : v).trim().toLowerCase();
         let n = ['mai', 'spento', 'spenta', 'off', 'no', 'nessuno', 'disattiva', 'disattivato'].includes(s) ? 0 : parseItalianNumber(s);
-        if (predefinito(v)) n = 5;
+        if (predefinito(v)) n = partenzaDi('costoModelli.soglia');
         if (!Number.isFinite(n) || n < 0) return null;
         n = Math.min(1000, n);
         const volte = n.toLocaleString('it-IT', { useGrouping: true, maximumFractionDigits: 1 });
