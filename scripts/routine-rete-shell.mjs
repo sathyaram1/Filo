@@ -381,7 +381,7 @@ class Lettore {
         regioni.push({ da: this.i + 1, a: b, tieni: [] });
         this.i = b + 1;
       } else if (c === '"' || (c === '$' && s[this.i + 1] === '"')) {
-        const r = this.doppie(c === '"' ? this.i : this.i + 1, sotto());
+        const r = this.doppie(c === '"' ? this.i : this.i + 1, qui());
         testo += s.slice(r.da, r.a).replace(/\\([$`"\\])/g, '$1');
         if (r.tieni.length || /\$/.test(s.slice(r.da, r.a))) letterale = false;
         regioni.push(r);
