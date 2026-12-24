@@ -345,10 +345,12 @@ function daMac(u, ora) {
     if (!m) continue;
     const dove = m[6].trim();
     const a = /^((?:\/System)?\/Applications\/.*?\.app|\/Users\/[^/]+\/Applications\/.*?\.app)\//.exec(dove);
+    const suo = a ? path.posix.basename(a[1], '.app') : '';
     processi.push({
       pid: Number(m[1]), padre: Number(m[2]), nome: path.posix.basename(dove), memoriaMB: Number(m[3]) / 1024,
       nato: ora - secondiDaPs(m[4]) * 1000, cpuS: secondiDaPs(m[5]), gpuS: 0,
-      app: a ? { chiave: a[1], nome: path.posix.basename(a[1], '.app'), chiudi: a[1] } : null,
+      app: a ? { chiave: a[1], nome: suo, chiudi: a[1] } : null,
+      icona: a ? a[1] : null, finestre: !davanti ? null : a && davanti.includes(nomeMac(suo)) ? [nomeMac(suo)] : [],
     });
   }
   if (!processi.length) return null;
