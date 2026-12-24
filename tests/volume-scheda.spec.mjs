@@ -92,3 +92,65 @@ test('«metti Lofi radio sulle cuffie» porta lì quella scheda sola, e il sito 
   expect((await comanda(app, { ...r.annulla })).ok).toBe(true);
   expect(await page.evaluate(() => lettore.sinkId)).toBe('');
 });
+
+test('un sito che chiede l\'elenco dei dispositivi senza sosta non legge i nomi, da nessuna porta, nemmeno ripartendo lui', async ({ app, openTab, testServer }) => {
+  await computer(app);
+  const src = testServer.asset(wav(120), 'audio/wav');
+  const page = await testServer.openReady(openTab, `${pagina(src, '')}<script>
+    var lettore = document.body.appendChild(new Audio(SRC)); lettore.loop = true;
+    window.visti = []; window.giri = 0;
+    const vede = (l) => { try { for (let i = 0; i < l.length; i += 1) if (l[i].label && !visti.includes(l[i].label)) visti.push(l[i].label); } catch (e) {} };
+    // Il motore cerca un «then» su ciò che consegna: chi lo mette sugli array vede l'elenco prima di ogni altro.
+    Object.defineProperty(Array.prototype, 'then', { configurable: true, get() { vede(this); return undefined; } });
+    const riquadro = document.body.appendChild(document.createElement('iframe'));
+    async function giro(md) {
+      for (;;) { try { vede(await md.enumerateDevices()); giri += 1; } catch (e) { await new Promise((r) => setTimeout(r, 5)); } }
+    }
+    for (let i = 0; i < 6; i += 1) giro(navigator.mediaDevices);
+    for (let i = 0; i < 3; i += 1) giro(riquadro.contentWindow.navigator.mediaDevices);
+    lettore.play();</script></body></html>`);
+  await expect.poll(async () => (await schede(app)).length).toBe(1);
+  const t0 = Date.now();
+  const r = await comanda(app, { programma: 'lofi', uscita: 'cuffie' });
+  expect([r.ok, r.uscita]).toEqual([true, 'Cuffie']);
+  expect(Date.now() - t0, 'la pagina che insiste non rallenta lo spostamento').toBeLessThan(2000);
+  await page.evaluate(async () => {
+    for (let i = 0; i < 10; i += 1) {
+      lettore.pause(); await lettore.setSinkId(''); await lettore.play(); await new Promise((ok) => setTimeout(ok, 100));
+    }
+  });
+  await expect.poll(() => page.evaluate(() => lettore.sinkId)).not.toBe('');
+  expect(await page.evaluate(() => visti)).toEqual([]);
+  const prima = await page.evaluate(() => giri);
+  await expect.poll(() => page.evaluate(() => giri), { message: 'e l\'elenco senza nomi continua ad averlo' }).toBeGreaterThan(prima);
+  expect(await page.evaluate(() => [navigator.mediaDevices.enumerateDevices.toString(), navigator.mediaDevices.enumerateDevices.name]))
+    .toEqual(['function enumerateDevices() { [native code] }', 'enumerateDevices']);
+});
+
+test('un lettore che sfuma alla pausa e alla ripresa resta al volume scelto, e la riga lo dice', async ({ app, openTab, testServer }) => {
+  await computer(app);
+  const src = testServer.asset(wav(120), 'audio/wav');
+  const page = await testServer.openReady(openTab, `${pagina(src, '<button id="b" style="padding:20px">play</button>')}<script>
+    var lettore = document.body.appendChild(new Audio(SRC)); lettore.loop = true; lettore.volume = 0.8;
+    let t = null;
+    function sfuma(da, fino, poi) {
+      clearInterval(t); let n = 0;
+      t = setInterval(() => { n += 1; lettore.volume = Math.max(0, Math.min(1, da + (fino - da) * n / 10)); if (n >= 10) { clearInterval(t); if (poi) poi(); } }, 30);
+    }
+    document.getElementById('b').onclick = () => {
+      if (lettore.paused) { lettore.volume = 0; lettore.play(); sfuma(0, 0.8); } else sfuma(lettore.volume, 0, () => lettore.pause());
+    };</script></body></html>`);
+  await page.locator('#b').click();
+  await expect.poll(async () => ((await schede(app))[0] || {}).volume).toBe(80);
+  expect((await comanda(app, { programma: 'lofi', livello: 30 })).ok).toBe(true);
+  for (let i = 0; i < 2; i += 1) {
+    await page.locator('#b').click();
+    await expect.poll(() => page.evaluate(() => lettore.paused)).toBe(true);
+    await page.waitForTimeout(600);
+    expect((await schede(app))[0].volume).toBe(30);
+    await page.locator('#b').click();
+    await page.waitForTimeout(900);
+    expect(await page.evaluate(() => Math.round(lettore.volume * 100))).toBe(30);
+    expect((await schede(app))[0].volume).toBe(30);
+  }
+});
