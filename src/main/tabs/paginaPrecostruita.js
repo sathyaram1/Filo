@@ -178,7 +178,11 @@ function segui(v) {
 
   su(da, 'did-start-navigation', (d) => { if (d && d.isMainFrame !== false && d.url !== url) scarta('via', v); });
   su(da, 'did-navigate', butta('via'));
-  su(da, 'did-navigate-in-page', (_e, _u, principale) => { if (principale) scarta('via', v); });
+  su(da, 'did-navigate-in-page', (_e, dove, principale) => {
+    if (!principale) return;
+    if (dove === url) daSe.set(da, origineDi(url));
+    scarta('via', v);
+  });
   su(da, 'destroyed', butta('via'));
   su(da, 'devtools-opened', butta('via'));
   // La navigazione fermata al clic dice «finito»: la scheda sta ancora aspettando la pagina.
