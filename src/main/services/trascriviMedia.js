@@ -87,6 +87,7 @@ async function byteDallaScheda({ sender, url, politiche }, signal) {
   } catch (e) {
     seFermata(signal);
     if (troppo) throw T.troppoGrande(troppo);
+    if (e && e.message === 'timeout') throw errore('MEDIA_ILLEGGIBILE', 'L\'audio non si scarica: il sito ha smesso di mandarlo, o lo manda troppo piano.');
     throw errore('MEDIA_ILLEGGIBILE', `L'audio non si scarica (${(e && e.message) || 'errore'}): forse è protetto o la pagina non è più aperta.`);
   } finally {
     fs.promises.unlink(tmp).catch(() => {});
