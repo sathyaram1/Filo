@@ -845,7 +845,10 @@
     if (firma !== null && q.firma !== undefined && q.firma !== firma && elencoDaLeggere(q.voce, x)) {
       caricaElenco(q, { daCapo: true });
       if (q.radioCambiata) q.radioCambiata(radioAccesa(q.voce, x));
-    } else if (firma !== null && q.firma === undefined && q.letture) q.firma = firma;
+    } else if (firma !== null && q.firma === undefined && q.letture) {
+      q.firma = firma;
+      if (q.radioCambiata) q.radioCambiata(radioAccesa(q.voce, x));
+    }
     if (q.radio.classList.contains('dash-sis-occupato')) return;
     if (q.voce === 'bluetooth') {
       // Mentre rilegge, nessun interruttore: quale dei due lo dice la lettura che arriva. Se il sistema non sa dire se è
