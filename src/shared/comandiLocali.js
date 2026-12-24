@@ -66,7 +66,10 @@
       if (ch === '"' || (ch === '\'' && fam !== 'cmd')) {
         const fine = s.indexOf(ch, i + 1);
         if (fine < 0) return null;
-        const dentro = s.slice(i + 1, fine);
+        const grezzo = s.slice(i + 1, fine);
+        const dentro = ch === '"' && !cur ? grezzo.replace(CASA[fam], () => casa) : grezzo;
+        // La tilde fra virgolette non è la cartella personale per le shell di Mac e Linux: scriverebbe altrove.
+        if (fam === 'posix' && !cur && dentro.startsWith('~')) return null;
         if (ch === '"' ? FRA_DOPPIE[fam].test(`${dentro}"`) : fam === 'powershell' && /[\u2018-\u201b]/.test(dentro)) return null;
         cur += dentro; aperta = true; nudo = false;
         i = fine;
