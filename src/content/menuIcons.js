@@ -438,7 +438,8 @@
       .flatMap((g) => [g.prima, ...g.altre]) : []);
     const scritte = tutte.filter((v) => !gemelle.has(v));
     const righe = tutte.filter((v) => gemelle.has(v)).map((v) => ({ type: 'item', dato: true, label: v.label, onClick: v.onClick, disabled: !!v.disabled }));
-    const griglia = scritte.length ? fila('pagina', {}, { scritte, soloScritte: true, oggetto, aspetto: deps.aspetto?.() || {} }) : null;
+    const sfondo = bersaglio ? global.SN_PAGE_COLOR?.coloreSotto(elemento, { fuori: true }) : '';
+    const griglia = scritte.length ? fila('pagina', {}, { scritte, soloScritte: true, oggetto, sfondo, aspetto: deps.aspetto?.() || {} }) : null;
     if (sopra && griglia) griglia.sopra = true;
     // `spiegazione`: una riga che spiega, sotto la griglia, come le spiegazioni del tasto destro.
     Menu.open({ x, y, alChiudere, items: [...(griglia ? [griglia] : []), ...righe, ...(spiegazione ? [{ type: 'inline', content: String(spiegazione) }] : [])] });
