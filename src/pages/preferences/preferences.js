@@ -89,6 +89,7 @@
       const row = document.createElement('div');
       row.className = 'sn-token-row';
       row.dataset.token = name;
+      window.SN_MENU_IMPOSTAZIONI.segna(row, `themeTokens.${name}`, () => resetToken(name));
 
       const swatch = document.createElement('span');
       swatch.className = 'sn-token-swatch';
