@@ -64,7 +64,6 @@ test('un segno scritto davanti a un\'immagine incollata la lascia lì, anche dop
       const ora = await righe(page);
       await salvaERicarica(page);
       const dopo = await righe(page);
-      visti.push(JSON.stringify({ prima, segno, ora, dopo }));
       expect.soft(ora.join('\n'), `${JSON.stringify(prima)} ${segno}`).toContain('[img]');
       expect.soft(ora.join('\n'), `${JSON.stringify(prima)} ${segno}`).toContain(`${segno}x`);
       expect.soft(dopo.join('\n'), `${JSON.stringify(prima)} ${segno} ricaricato`).toContain('[img]');
