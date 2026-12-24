@@ -202,7 +202,9 @@ test('banco delle prestazioni', async () => {
   // Oltre il tetto della corsa si tiene il minimo: il numero c'è, con la sua fascia più larga.
   const fuoriTempo = (n, min) => tetto && Date.now() - inizio > tetto && n >= min;
   try {
-    const modello = await preparaModello(server.origine, apriEChiudi);
+    // Un modello per albero: la cache del codice vale solo per la cartella dell'app che l'ha scritta.
+    const modelli = {};
+    for (const a of alberi) modelli[a.nome] = await preparaModello(server.origine, (c) => apriEChiudi(c, a.cartella));
     if (alberi.length === 1) {
       // Un albero solo: due passate intere, una dopo l'altra, e la loro distanza entra nella fascia.
       for (const passata of ['A', 'B']) {
