@@ -430,7 +430,7 @@
         if (!f.input) continue;
         let val = null;
         if (remote[field] != null) {
-          val = clampCap(remote[field], f.min, f.max);
+          val = clampCap(remote[field], f);
           if (val !== null) chrome.storage.local.set({ [f.cacheKey]: val }).catch(() => {});
         } else if (!lettoDalServer) {
           // Ripiego sulla cache locale (non admin / offline).
