@@ -220,7 +220,6 @@ test('«niente attesa» la costruisce anche a batteria; staccare la spina butta 
     await fermoSu(page, '#uno');
     await pronta(app, '/uno');
     await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ precarico: { paginaPronta: 'spina' } }); });
-    await pronta(app, undefined).catch(() => {});
     await expect.poll(() => nascoste(app), { timeout: 15_000 }).toEqual([]);
   } finally { await s.chiudi(); }
 });
