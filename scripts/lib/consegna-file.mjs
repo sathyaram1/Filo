@@ -59,7 +59,7 @@ export function jsonPerFile(v) {
 // sforano la stampa. `giaScritto` è il ruolo già uscito in file col rimando.
 export function conservaConsegna({ root, base, istruzioni, payload, giaScritto = '' } = {}) {
   const ruolo = giaScritto || scriviRuolo(fileRuolo(root, base), String(istruzioni || ''));
-  const fascicolo = scriviRuolo(fileFascicolo(root, base), `${JSON.stringify(payload ?? {}, null, 2)}\n`);
+  const fascicolo = scriviRuolo(fileFascicolo(root, base), `${jsonPerFile(payload ?? {})}\n`);
   return { ruolo, fascicolo };
 }
 
