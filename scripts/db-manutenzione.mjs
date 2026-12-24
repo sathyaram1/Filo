@@ -8,11 +8,9 @@ import { acquireBearer } from './lib/firestore-auth.mjs';
 import { FIRESTORE_V1, attesaVera, clienteGoogle, databaseMancante } from './lib/google-api.mjs';
 import { leggiParole } from './lib/db-argomenti.mjs';
 import { tokenDaGcloud } from './conta-documenti.mjs';
+import '../src/shared/manutenzioneRegole.js';
 
-export const DOCUMENTO = 'config/manutenzione';
-// Dal server (src/manutenzione.js): i trigger finiscono la coda per dieci minuti, e una funzione già partita dura al più nove.
-export const CODA_TRIGGER_MIN = 10;
-export const FERMO_MIN = 20;
+const { DOCUMENTO, CODA_TRIGGER_MIN, FERMO_MIN, statoDi } = globalThis.SN_MANUTENZIONE_REGOLE;
 const ATTESA_NUOVO_MS = 3000;
 const TENTATIVI_NUOVO = 600;
 
