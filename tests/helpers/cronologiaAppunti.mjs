@@ -7,6 +7,12 @@ import { CONFIRM_HOST } from './confirm.mjs';
 
 export { statoCronologia };
 
+/** La forma formattata che sta negli appunti di sistema, '' se non c'è. */
+export const htmlNegliAppunti = (app) => app.evaluate(async ({ clipboard }) => {
+  for (const v of await clipboard.read()) if (v.types.includes('text/html')) return (await v.getType('text/html')).text();
+  return '';
+});
+
 // Tasto destro vero sul campo, poi il tasto destro sull'icona Incolla, il cui menu è la cronologia (#2555): ritorna lo
 // stato del pannello aperto.
 export async function apriCronologia(app, page, campo) {

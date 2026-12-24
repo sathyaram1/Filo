@@ -208,6 +208,8 @@ module.exports = function register(on, ctx) {
         appuntiFuori: stats.appuntiFuori,
         appuntiMieFuori: stats.appuntiMieFuori,
         tettoAppunti: SN_CONST.CLIPBOARD_HISTORY_MAX,
+        // Presente se a fermarli è stato il peso, non il numero.
+        pesoAppunti: stats.appuntiPerPeso ? SN_CONST.CLIPBOARD_HISTORY_MAX_BYTE : 0,
         downloadFuori: stats.downloadFuori,
         downloadMieFuori: stats.downloadMieFuori,
         tettoDownload: opzioniFusione().tettoDownload,
@@ -411,6 +413,14 @@ module.exports = function register(on, ctx) {
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin, msg.entry)) return vietato;
     return inCronologia(msg.entry, sender, msg.via);
   });
+
+  // Dalla pagina Sicurezza: la scrive il main, così la guardia sa che è la voce di prima e non una copia nuova (#2557).
+  on(MSG.RIMETTI_APPUNTO, soloFilo(async (msg, sender) => {
+    const c = CopiaUnica().daVoce(msg.entry);
+    if (!c || !(await CopiaUnica().scrivi(c))) return { ok: false, error: 'clipboard' };
+    await inCronologia(msg.entry, sender, 'cronologia');
+    return { ok: true };
+  }));
 
   on(MSG.COPY_TEXT_TO_CLIPBOARD, async (msg, sender, origin) => {
     const text = typeof msg.text === 'string' ? msg.text : '';

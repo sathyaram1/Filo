@@ -6,13 +6,6 @@ require('../../shared/formeAppunti.js');
 
 const forme = () => globalThis.SN_FORME;
 
-// Il segno dei gestori di password, per la parola che Filo scrive e che nessuna cronologia deve tenere.
-function segnoRiservato(piattaforma = process.platform) {
-  const nome = piattaforma === 'darwin' ? 'org.nspasteboard.ConcealedType'
-    : piattaforma === 'win32' ? 'ExcludeClipboardContentFromMonitorProcessing' : 'x-kde-passwordManagerHint';
-  return `electron application/osclipboard;format="${nome}"`;
-}
-
 const blob = (dati, type) => new Blob([dati], { type });
 
 /** `testo` è la forma semplice; `html` quella formattata; `immagine` i byte di un PNG. true se gli appunti l'hanno presa. */
@@ -26,7 +19,7 @@ async function scrivi({ testo = '', html = '', immagine = null, riservata = fals
       if (testo) parti['text/plain'] = blob(testo, 'text/plain');
       if (html) parti['text/html'] = blob(html, 'text/html');
       if (immagine) parti['image/png'] = blob(immagine, 'image/png');
-      if (riservata) { const s = segnoRiservato(); parti[s] = blob('secret', s); }
+      if (riservata) { const s = require('./guardiaAppunti').segnoRiservato(); parti[s] = blob('secret', s); }
       await clipboard.write([new ClipboardItem(parti)]);
       return true;
     } catch (e) {
@@ -58,6 +51,19 @@ async function copia(contenuto, win = null) {
   return true;
 }
 
+/** Una voce della cronologia, con le forme che aveva: ciò che `scrivi` rimette negli appunti. null se non si può. */
+function daVoce(voce) {
+  const { type, text = '', html = '', dataUrl = '' } = voce || {};
+  if (type === 'text') return text ? { testo: String(text), html: String(html) } : null;
+  if (type !== 'image' || !String(dataUrl).startsWith('data:image/')) return null;
+  const img = require('electron').nativeImage.createFromDataURL(dataUrl);
+  if (img.isEmpty()) return null;
+  // Un PNG torna com'era; gli altri formati gli appunti non li prendono.
+  const png = /^data:image\/png;base64,/i.test(dataUrl) ? Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64') : img.toPNG();
+  const f = forme();
+  return { testo: f.indirizzoDi(f.leggi({ html, immagine: true })), html, immagine: png };
+}
+
 const COPIA_NATIVA_MS = 1000;
 const fra = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -76,8 +82,8 @@ async function completaImmagine(copiaNativa, { src = '', alt = '', dentro = '' }
     while (Date.now() < fine && (await firma()) === prima) await fra(40);
     const { f, d } = await negliAppunti();
     if (!d.immagine || !d.immagini.some((i) => i.src === src)) return false;
-    const png = await f.immagine();
-    return png ? copia(immagine(png, { src, alt, dentro }), win) : false;
+    const img = await f.immagine();
+    return img && img.tipo === 'image/png' ? copia(immagine(img.byte, { src, alt, dentro }), win) : false;
   });
 }
 
@@ -89,9 +95,7 @@ const formaValida = (v) => elenco(forme().FORMA, v);
 async function negliAppunti() {
   const G = require('./guardiaAppunti');
   const f = await G.fotoDiSistema();
-  const tipo = G.tipoImmagine(f.tipi);
-  const d = forme().leggi({ testo: f.testo, html: await f.html(), immagine: !!tipo });
-  return { f, d, tipo };
+  return { f, d: forme().leggi({ testo: f.testo, html: await f.html(), immagine: G.haImmagine(f.tipi) }) };
 }
 
 /** «Incolla come» per quel campo: solo le forme che gli appunti hanno adesso. Dell'immagine non legge i pixel. */
@@ -108,16 +112,16 @@ async function perIncollare({ campo, forma = '' } = {}, win = null) {
   const G = require('./guardiaAppunti');
   // Il segno del gestore di password si legge con la copia: quando si scrive la cronologia gli appunti possono essere già altri.
   const prima = await G.riservati();
-  const { f, d, tipo } = await negliAppunti();
+  const { f, d } = await negliAppunti();
   const riservata = prima || await G.riservati(f);
   const c = forme().daIncollare(campoValido(campo), d, formaValida(forma));
-  const byte = c.immagine ? await f.immagine() : null;
-  const immagine = byte && byte.length ? `data:${tipo};base64,${byte.toString('base64')}` : '';
-  const tenuta = (riservata ? Promise.resolve(null) : G.voceDi(f, byte)).then((v) => v && G.incollata(v, win))
+  const img = c.immagine ? await f.immagine() : null;
+  const immagine = G.dataUrlDi(img);
+  const tenuta = (riservata ? Promise.resolve(null) : G.voceDi(f, img)).then((v) => v && G.incollata(v, win))
     .catch((e) => { console.warn('[appunti] cronologia:', e?.message || e); return null; });
   // Un testo non aspetta la cronologia: solo un'immagine ha qualcosa da sapere da lei.
   const r = immagine ? await tenuta : null;
   return { testo: c.testo, html: c.html, immagine, descrivi: !!r && r.tenuta !== false && !r.descritta };
 }
 
-module.exports = { scrivi, copia, completaImmagine, link, immagine, segnoRiservato, altreForme, perIncollare, campoValido, formaValida };
+module.exports = { scrivi, copia, daVoce, completaImmagine, link, immagine, altreForme, perIncollare, campoValido, formaValida };

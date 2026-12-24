@@ -70,7 +70,7 @@ function perFilo() {
   diFilo = crea({
     impronta: require('./improntaPixel').impronta,
     storage: () => globalThis.SN_STORAGE,
-    appunti: () => require('./appuntiTolti').immagineNegliAppunti(),
+    appunti: () => require('./immagineAppunti').leggi(),
     chiave: (globalThis.SN_CONST && globalThis.SN_CONST.STORAGE_KEYS.IMMAGINI_DELICATE) || 'filo_immagini_delicate',
   });
   return diFilo;

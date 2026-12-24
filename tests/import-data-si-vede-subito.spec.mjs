@@ -120,6 +120,27 @@ test('le schede già aperte mostrano subito le voci del backup, e i download imp
   }
 });
 
+test('appunti pesanti che non entrano: la conferma dice il peso che la lista tiene, non duecento voci', async () => {
+  test.setTimeout(120_000);
+  const userData = cartellaTemporanea('filo-imp-peso-');
+  const MB = 1024 * 1024;
+  const voce = (chi, i, ts) => ({ type: 'text', text: `${chi} ${i} ${'x'.repeat(15 * MB)}`, ts });
+  writeFileSync(join(userData, 'storage.json'), JSON.stringify({ clipboardHistory: [voce('mio', 0, 10), voce('mio', 1, 9)] }), 'utf8');
+  const zipPath = join(userData, 'peso.zip');
+  writeFileSync(zipPath, buildExportZip({ clipboardHistory: [0, 1, 2].map((i) => voce('backup', i, 1000 - i)) }));
+  const { app, shell } = await lancia(userData);
+  try {
+    const page = await apri(app, shell, 'filo://security/security.html');
+    const testo = await apriConferma(app, page, zipPath, 'peso.zip');
+    expect(testo).toContain('Appunti copiati che non entrano: 2. L’elenco tiene i più recenti, fino a 60,0 MB in tutto.');
+    expect(testo).toContain('Fra questi, appunti che hai adesso: 2.');
+    expect(testo).not.toContain('L’elenco ne tiene 200');
+  } finally {
+    try { await app.close(); } catch (_) {}
+    rmSync(userData, { recursive: true, force: true });
+  }
+});
+
 test('200 appunti più 20 del backup: la conferma dice quanti escono, e dopo una copia non sparisce altro', async () => {
   const userData = cartellaTemporanea('filo-imp-appunti-');
   const mie = Array.from({ length: 200 },(_, i) => ({ type: 'text', text: `mio ${i}`, ts: Date.UTC(2026, 0, 1) - i * 1000 }));

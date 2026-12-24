@@ -164,6 +164,20 @@ test('la stessa copia di seguito conta una volta; rifatta più tardi risale inve
   assert.deepEqual(await testi(), ['uno', 'due']);
 });
 
+test('ricopiato altrove con spazi, a capo o formattazione diversi, il testo di adesso prende il posto di quello di prima', async () => {
+  const fuori = (text, html = '') => A.aggiungi({ type: 'text', text, html }, { via: 'guardia', da: 'programma' });
+  await fuori('riga uno\nriga due', '<b>riga uno</b><br>riga due');
+  await fuori('riga uno riga due');
+  assert.deepEqual((await A.leggi()).map((v) => [v.text, v.html]), [['riga uno riga due', undefined]]);
+  await fuori('riga uno riga due', '<b>riga uno</b> riga due');
+  assert.deepEqual((await A.leggi()).map((v) => [v.text, v.html]), [['riga uno riga due', '<b>riga uno</b> riga due']]);
+  // Gli a capo di Windows sono gli stessi, e rivista senza formattazione è la stessa copia: la voce resta com'è.
+  await A.svuota();
+  await A.aggiungi({ type: 'text', text: 'a\nb', html: '<b>a</b><br>b' }, { da: 'sito:esempio.it' });
+  await fuori('a\r\nb');
+  assert.deepEqual((await A.leggi()).map((v) => [v.text, v.html, v.da]), [['a\nb', '<b>a</b><br>b', 'sito:esempio.it']]);
+});
+
 test('ogni voce dice da dove viene, e rimetterla in uso non le cambia origine', async () => {
   await copiato('dal sito', { da: 'sito:esempio.it' });
   await copiato('da fuori', { via: 'guardia', da: 'programma' });
@@ -190,6 +204,8 @@ test('la formattazione di una voce entra pulita, e solo se dice più del testo',
   await A.aggiungi({ type: 'text', text: 'ciao', html: '<p>ciao</p>' });
   await A.aggiungi({ type: 'text', text: 'qui', html: '<a href="https://a.it" onclick="x()">qui</a><script>1</script>' });
   assert.deepEqual((await A.leggi()).map((v) => v.html), ['<a href="https://a.it">qui</a>', undefined]);
+  await A.aggiungi({ type: 'text', text: 'rosso', html: '<p style="color: red">rosso</p>' });
+  assert.match((await A.leggi())[0].html, /color: ?red/);
 });
 
 test('alla chiusura l\'ultimo cambio arriva sul disco anche senza aspettare', async () => {

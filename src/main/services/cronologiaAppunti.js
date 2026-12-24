@@ -149,21 +149,46 @@ function normale(e) {
   if (!e || (e.type !== 'text' && e.type !== 'image')) return null;
   if (!globalThis.SN_FORME) require('../../shared/formeAppunti.js');
   const pulito = typeof e.html === 'string' && e.html ? globalThis.SN_FORME.pulisci(e.html) : '';
-  const html = /<(?!\/?(?:div|p|br)\b)/.test(pulito) ? { html: pulito } : {};
+  const html = /<(?!\/?(?:div|p|br)\b)| style="/.test(pulito) ? { html: pulito } : {};
   if (e.type === 'text') return typeof e.text === 'string' && e.text ? { type: 'text', text: e.text, ...html } : null;
   if (typeof e.dataUrl !== 'string' || !/^data:image\//i.test(e.dataUrl)) return null;
   return { type: 'image', dataUrl: e.dataUrl, description: typeof e.description === 'string' ? e.description : '', ...html };
 }
 
 // La stessa immagine passata dagli appunti torna in un PNG diverso: si guardano i pixel, e solo se le misure scritte
-// nei primi byte coincidono, perché decodificare un'immagine 4K costa decine di millisecondi.
-function stessaImmagine(a, b) {
-  if (!a || !b || a.type !== 'image' || b.type !== 'image') return false;
-  if (a.dataUrl === b.dataUrl) return true;
-  if (a.dataUrl.slice(0, 54) !== b.dataUrl.slice(0, 54)) return false;
-  const { impronta } = require('./improntaPixel');
-  try { const i = impronta(a.dataUrl); return !!i && i === impronta(b.dataUrl); } catch (_) { return false; }
+// nei primi byte coincidono. Decodificarne una in 4K costa decine di millisecondi: l'impronta si ricorda (in RAM) finché
+// la voce è in lista, e `scaldaImpronte` le prepara una alla volta prima del confronto.
+const impronte = new Map();
+function improntaDi(dataUrl) {
+  if (!impronte.has(dataUrl)) {
+    let i = '';
+    try { i = require('./improntaPixel').impronta(dataUrl); } catch (_) {}
+    impronte.set(dataUrl, i);
+  }
+  return impronte.get(dataUrl);
 }
+const forseUguali = (a, b) => a.type === 'image' && b.type === 'image' && a.dataUrl !== b.dataUrl && a.dataUrl.slice(0, 54) === b.dataUrl.slice(0, 54);
+function stessaImmagine(a, b) {
+  return forseUguali(a, b) && !!improntaDi(a.dataUrl) && improntaDi(a.dataUrl) === improntaDi(b.dataUrl);
+}
+async function scaldaImpronte(voce, qui) {
+  if (voce.type !== 'image' || qui.some((x) => x.dataUrl === voce.dataUrl)) return;
+  for (const x of qui.filter((v) => forseUguali(v, voce))) {
+    if (improntaDi(x.dataUrl) === improntaDi(voce.dataUrl)) return;
+    await new Promise((ok) => setImmediate(ok));
+  }
+}
+function dimenticaImpronte() {
+  if (!impronte.size) return;
+  const vive = new Set([...(voci || []), ...dellIncognito].map((v) => v.dataUrl));
+  for (const k of impronte.keys()) if (!vive.has(k)) impronte.delete(k);
+}
+
+// Ricopiato con spazi o a capo diversi è un testo nuovo (gli a capo di Windows no), e così lo stesso testo con un'altra
+// formattazione: la guardia li tiene al posto della voce di prima.
+const comeScritto = (s) => String(s || '').replace(/\r\n?/g, '\n');
+const diversa = (prima, voce) => voce.type === 'text'
+  && (comeScritto(prima.text) !== comeScritto(voce.text) || (!!voce.html && voce.html !== prima.html));
 
 // Le etichette che tengono il posto di una descrizione: non la coprono se c'è già, e non contano come una.
 const SEGNAPOSTI = ['clipboard_image_pending', 'clipboard_image_no_model', 'clipboard_image_delicata', 'clipboard_image_senza_descrizione', 'clipboard_image_non_descritta'];
@@ -215,11 +240,12 @@ async function aggiungi(e, { via = '', da = '' } = {}) {
   const nuova = chiaveDi(voce);
   let entrata = true;
   let descritta = false;
+  await scaldaImpronte(voce, await leggi());
   const scritta = await cambia((qui) => {
-    const cima = qui[0];
-    const inCima = !!cima && (chiaveDi(cima) === nuova || stessaImmagine(cima, voce));
-    if (via === 'guardia' && inCima) return null;
-    const prima = inCima ? cima : qui.find((x) => chiaveDi(x) === nuova);
+    const prima = qui.find((x) => chiaveDi(x) === nuova) || qui.find((x) => stessaImmagine(x, voce));
+    if (via === 'guardia' && prima && prima === qui[0] && !diversa(prima, voce)) return null;
+    // La formattazione di prima era del testo di prima.
+    if (prima && voce.type === 'text' && comeScritto(prima.text) !== comeScritto(voce.text)) delete prima.html;
     // Incollata senza che nessuno l'abbia vista copiare: viene da un altro programma, e chi vuole solo Filo non la tiene.
     if (via === 'paste' && !prima && quale === APPUNTI_DA.FILO) { entrata = false; return null; }
     const rimessa = prima && (via === 'paste' || via === 'cronologia' || da === 'filo');
@@ -232,6 +258,7 @@ async function aggiungi(e, { via = '', da = '' } = {}) {
       da: (rimessa && prima.da) || da || (via === 'paste' ? 'programma' : ''), ts: Date.now(),
     }, ...resto];
   });
+  dimenticaImpronte();
   if (scritta) annuncia();
   return { ok: true, ...(entrata ? {} : { tenuta: false }), ...(descritta ? { descritta: true } : {}) };
 }
@@ -240,7 +267,7 @@ async function aggiungi(e, { via = '', da = '' } = {}) {
 const importa = (nuove) => cambia(() => lista(nuove));
 const svuota = () => cambia(() => []);
 
-function resetIncognito() { dellIncognito = []; }
+function resetIncognito() { dellIncognito = []; dimenticaImpronte(); }
 
 // All'avvio, in sottofondo: la migrazione non aspetta la prima copia.
 function prepara() {

@@ -178,20 +178,6 @@ function bytesDaDataUrl(dataUrl) {
   } catch (_) { return null; }
 }
 
-// I byte dell'immagine che il sistema tiene negli appunti, PNG prima di tutto; null se non ce n'è.
-async function immagineNegliAppunti() {
-  const voci = await require('electron').clipboard.read();
-  for (const tipo of ['image/png', /^image\//]) {
-    for (const v of voci) {
-      const t = v.types.find((x) => (typeof tipo === 'string' ? x === tipo : tipo.test(x)));
-      if (!t) continue;
-      const b = Buffer.from(await (await v.getType(t)).arrayBuffer());
-      if (b.length && b.length <= MAX_BYTE_PROVENIENZA) return b;
-    }
-  }
-  return null;
-}
-
 // Dove mettere il file: in test si salva diretto (il dialogo nativo non è automatizzabile), altrimenti «Salva come…»
 // pre-compilato con la cartella Download e il nome dedotto. Non rigetta MAI: l'esito è nel valore.
 async function scegliDestinazione(wc, sender, winOf, filename) {
@@ -476,7 +462,7 @@ module.exports = function register(on, ctx) {
       return { ok: false, error: 'immagine troppo grande per il controllo delle etichette', tooBig: true };
     }
     let negliAppunti = null;
-    try { negliAppunti = await immagineNegliAppunti(); } catch (_) {}
+    try { negliAppunti = await require('../immagineAppunti').leggi({ max: MAX_BYTE_PROVENIENZA }); } catch (_) {}
     try {
       const ricordata = await require('../firmatariC2pa').ricordaCopia(originale, [copia, negliAppunti]);
       return { ok: true, ricordata };

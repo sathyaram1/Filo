@@ -26,6 +26,14 @@ e sbagliando tornava alla pagina di partenza.
 e la cronologia, un sito non le vede.
 
 **La cronologia guarda gli appunti a intervalli**, perché Electron non avvisa quando cambiano
-(`src/main/services/guardiaAppunti.js`). Una lettura di testo costa 0,2-0,7 ms, un PNG 4K 55 ms nel processo principale:
-la pausa è almeno un secondo e cresce col costo dell'ultima lettura. Il fuoco preso e perso fa scattare un giro subito,
-ed è ciò che dice se una copia è di Filo o di un altro programma.
+(`src/main/services/guardiaAppunti.js`). Tipi e testo costano 0,2-0,7 ms e si leggono ogni secondo; i pixel di uno
+screenshot 4K costano 55 ms nel processo principale, e finché tipi e testo non cambiano si rileggono di rado. Una pausa
+sola per tutti e due perdeva le copie di testo fatte con uno screenshot ancora negli appunti.
+
+**Di chi è una copia si decide quando si lascia il posto, non quando la si vede.** Un cambio di scheda, una chiusura, una
+navigazione, il fuoco perso: ciò che arriva negli appunti fino a un quarto di secondo dopo è ancora di lì. Vale il doppio
+per una finestra in incognito chiusa appena copiato: attribuita alla finestra dopo, la copia andrebbe sul disco.
+
+**Rimettere una voce negli appunti passa dalla voce, non dal suo testo** (`RIMETTI_APPUNTO`): così torna con tutte le sue
+forme, e la guardia non la conta come una copia nuova. Lo stesso per «Copia» su una risposta di Filo
+(`SN_AZIONI_MESSAGGIO.copiaTesto`), che porta la risposta formattata e non i segni del markdown.
