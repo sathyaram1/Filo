@@ -124,7 +124,7 @@ export function rossiDaCorse(corse) {
       for (let i = j - 1; i >= 0; i -= 1) {
         const c = lette[i];
         if (c.registro.rossi.has(k)) prima = c;
-        else if (c.registro.completo) { verde = c; break; }
+        else if (verdeIn(c.registro, k)) { verde = c; break; }
       }
       rossi.push({
         prova: k,
