@@ -108,8 +108,32 @@
     });
   }
 
+  const FRASE_BLOCCO = 'il motore di ricerca gratuito ha rifiutato la richiesta perché l\'ha presa per quella di un programma automatico, e la ricerca non è stata fatta; di solito fra qualche minuto torna a rispondere';
+  const STATI_BLOCCO = [202, 403, 429];
+  // Il segnale si cerca negli attributi, mai nel testo: la pagina ripete la domanda dell'utente, che può contenere «anomaly».
+  const SEGNALE_BLOCCO = /<[a-z][^>]*\s(?:id|class|action|src)="[^"]*(?:anomaly|challenge-form)/i;
+
+  function bloccoDelMotore() {
+    const e = new Error(FRASE_BLOCCO);
+    e.code = 'MOTORE_BLOCCATO';
+    return e;
+  }
+
+  // Il blocco va e viene: un secondo tentativo solo. L'attesa è sparsa perché le ricerche chieste insieme, rifiutate
+  // insieme, non ripartano tutte nello stesso istante.
+  const ATTESA_RIPROVA_MS = 1000;
+  async function searchDuckDuckGo(domanda) {
+    try {
+      return await domandaDuckDuckGo(domanda);
+    } catch (e) {
+      if (!e || e.code !== 'MOTORE_BLOCCATO') throw e;
+      await new Promise((ok) => setTimeout(ok, ATTESA_RIPROVA_MS * (1 + Math.random())));
+      return domandaDuckDuckGo(domanda);
+    }
+  }
+
   // Regex e non DOMParser, che in un service worker non c'è. Best-effort.
-  async function searchDuckDuckGo({ query, maxResults }) {
+  async function domandaDuckDuckGo({ query, maxResults }) {
     return withTimeout(async (signal) => {
       const body = `q=${encodeURIComponent(query)}`;
       const r = await fetch(DDG_URL, {
