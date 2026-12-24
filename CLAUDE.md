@@ -185,11 +185,10 @@ osservato. Minimi per tipo di modifica:
   consegnare, dentro `npm run finish:check`, e decidono la pubblicazione.
   L'elenco lo cambiano solo l'owner e il manutentore: chi lavora non ci
   aggiunge prove;
-- **la suite completa non la lancia nessuno**, da nessuna parte: gira in GitHub
-  a ogni fusione su main (`suite.yml`), e una volta a settimana un compito solo
-  la riporta verde. Al suo posto chi verifica lancia `npm run finish:check`
-  (unit, prove importanti e gli spec delle aree toccate). Le regressioni restano
-  di chi le introduce: se ne temi una precisa, lancia quello spec.
+- **la suite completa non la lancia nessuno**: gira in GitHub a ogni fusione su
+  main. Al suo posto `npm run finish:check` (unit, prove importanti e gli spec
+  delle aree toccate). Le regressioni restano di chi le introduce: se ne temi
+  una precisa, lancia quello spec.
 
 **Prima di consegnare, la verifica te la fai tu**, con gli stessi criteri che
 userà chi ti verifica: **`routines/roles/_criteri-verifica.md`** (nelle routine
