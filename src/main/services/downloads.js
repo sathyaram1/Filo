@@ -1501,8 +1501,10 @@ async function rifacimento(rec, riusa) {
     });
     return { conPagina: true };
   }
+  // Non rinominare `session`: la suite del server cerca questo nome (#3718).
+  const session = ses;
   attachSession(session, { scope });
-  return { ses: session, indirizzo };
+  return { ses, indirizzo };
 }
 
 // Il nuovo tentativo di Chromium è finito senza un byte, o con una pagina al posto del file: il sito l'ha rifiutato, e
