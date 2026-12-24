@@ -917,6 +917,7 @@ function registerIpcHandlers() {
     return win._filoTabs.snapshot();
   });
   require('./services/microfonoDiFilo').registra({ ipcMain: elettrone.ipcMain, BrowserWindow });
+  require('./services/audioSchede').registra({ ipcMain, BrowserWindow });
   // Solo la cornice risponde a una domanda di permesso: è l'unico posto dove l'ha vista l'utente (#591.1).
   ipcMain.handle('tabs:permesso-risposta', (event, { id, si, fonte, unaVolta } = {}) => {
     if (!finestraDellaBarra(event.sender) || !id) return { ok: false };
