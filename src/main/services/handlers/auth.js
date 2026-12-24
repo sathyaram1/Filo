@@ -869,6 +869,7 @@ module.exports = function register(on, ctx) {
     try {
       r = await callSecurityFunction('ownerManutentore', { op: 'costi.modelli' });
     } catch (e) {
+      if (e?.httpStatus === 404 && !e?.code) return { ok: false, error: 'Il server non conta ancora la spesa dei modelli.' };
       return { ok: false, error: erroreDomande(e) };
     }
     if (!r || r.ok === false) {
