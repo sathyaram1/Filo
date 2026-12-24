@@ -178,7 +178,8 @@ import { registraDecisione, segnaFermata, segnoDelBiglietto } from './lib/orches
 import { cloneDelBiglietto, rilancia } from './lib/worker-nel-clone.mjs';
 import { isRoutineInstance } from './lib/routine-role.mjs';
 import { leaseAtteso } from './lib/lease-atteso.mjs';
-import { letturaMemoria } from './lib/memoria-contenitore.mjs';
+import { avvioContenitoreS, letturaMemoria } from './lib/memoria-contenitore.mjs';
+import { etaContenitoreS } from './lib/limite-sessione.mjs';
 import { consegnaIgnotaPrima, dimenticaConsegnaIgnota, fileConsegneIgnote, ricordaConsegnaIgnota } from './lib/consegne-ignote.mjs';
 import { MOTIVO_IN_PROVA, serverVeroInProva } from './lib/server-vero-in-prova.mjs';
 
