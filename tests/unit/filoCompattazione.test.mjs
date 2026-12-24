@@ -664,8 +664,31 @@ const COSE = {
   wifi: { chiave: 'sistema:wifi', evento: [EV.TIPI.SISTEMA, { cosa: 'rete', online: true, nome: OSTILE.slice(0, 80) }] },
   timer: { chiave: 'accaduti:timer.scattato', evento: [EV.TIPI.TIMER_SCATTATO, { timer: 't1', nome: OSTILE, genere: 'timer' }] },
   documento: { chiave: 'editor:f1', evento: [EV.TIPI.FILE, { file: 'f1', azione: 'creato', titolo: 'Tesi' }] },
+  // La stessa cosa dentro la riga di un'azione o di un avviso: pesa come il nome che mostra (`nomiDi`).
+  azioneFile: { chiave: 'nomi:scaricati', evento: [EV.TIPI.AZIONE, { nome: 'APRI_FILE', parametri: { scaricamento: 'd1', nome: `${OSTILE}.txt` }, esito: { eseguita: true }, nomiDi: 'scaricati' }] },
+  azioneCuffie: { chiave: 'sistema:bluetooth', evento: [EV.TIPI.AZIONE, { nome: 'BLUETOOTH', parametri: { nome: OSTILE }, esito: { eseguita: false, errore: 'non risponde' }, nomiDi: 'bluetooth' }] },
+  azioneRete: { chiave: 'sistema:wifi', evento: [EV.TIPI.AZIONE, { nome: 'WIFI', parametri: { nome: OSTILE }, esito: { eseguita: true }, nomiDi: 'wifi' }] },
+  azionePulsante: { chiave: 'web:pagina', evento: [EV.TIPI.AZIONE, { nome: 'CLICCA_PAGINA', parametri: { rif: 3 }, esito: { eseguita: true, fatto: `Cliccato «${OSTILE}»` }, nomiDi: 'etichette' }] },
+  avvisoFile: { chiave: 'nomi:scaricati', evento: [EV.TIPI.NOTIFICA, { notifica: 'n1', genere: 'finestra', testo: `Nome dato: ${OSTILE}`, nomiDi: 'scaricati' }] },
+  avvisoScheda: { chiave: 'visitate:titoli', evento: [EV.TIPI.NOTIFICA, { notifica: 'n2', genere: 'finestra', testo: `Chiusa «${OSTILE}»`, nomiDi: 'pagine' }] },
+  // La riga di una conversazione di un'app porta il nome del suo file, documento o mazzo.
+  codice: { chiave: 'nomi:scaricati', metti: conversazioneApp('editor', 'codice:c1:aiuto-x') },
+  codiceTolto: { chiave: 'nomi:scaricati', metti: conversazioneApp('editor', 'codice:sparito:aiuto-x') },
+  mazzo: { chiave: 'mazzi:m1', metti: conversazioneApp('mazzi', 'm1') },
+  documentoApp: { chiave: 'editor:f1', metti: conversazioneApp('editor', 'f1:aiuto-x') },
+  // Niente di altri: restano fuori a ogni livello.
   batteria: { evento: [EV.TIPI.SISTEMA, { cosa: 'batteria', livello: 10, soglia: 20 }] },
+  volume: { evento: [EV.TIPI.AZIONE, { nome: 'VOLUME', parametri: { livello: 40 }, esito: { eseguita: true, fatto: 'Volume al 40%' } }] },
+  fileSuo: { evento: [EV.TIPI.AZIONE, { nome: 'APRI_FILE', parametri: { percorso: '/casa/tesi.odt' }, esito: { eseguita: true } }] },
+  avvisoDiFilo: { evento: [EV.TIPI.NOTIFICA, { notifica: 'n3', genere: 'finestra', testo: 'Scheda bloccata' }] },
+  codiceSuo: { metti: conversazioneApp('editor', 'codice:mio:aiuto-x') },
 };
+function conversazioneApp(app, rif) {
+  return (ts) => globalThis.SN_IL_FILO.importa([
+    EV.crea(EV.TIPI.CHAT_APERTA, { chat: 'app1', app, rif, soggetto: OSTILE }, { ts, dispositivo: 'd' }),
+    EV.crea(EV.TIPI.MESSAGGIO, { chat: 'app1', msg: { role: 'user', text: 'spiegami' } }, { ts, dispositivo: 'd' }),
+  ].map(EV.riga).join(''));
+}
 // Una cosa successa, un messaggio dell'utente e una compattazione il cui modello ci casca: cita solo la riga delle cose
 // successe, che porta il tasto del messaggio dell'utente.
 async function conUnaCosaSuccessa(cosa, autonomia) {
