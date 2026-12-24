@@ -635,7 +635,9 @@ if "$B" --paired --format json 2>/dev/null | grep -qi "$I"; then dice dimenticat
   for (const p of PIATTAFORME) Object.assign(SCRIPT[p], nuovi[p], reti[p]);
   // #2398 — l'uscita audio sul dispositivo appena collegato: uscitaAudio.js.
   const uscita = require('./uscitaAudio').script({ PS_INIZIO, SH_INIZIO, psCompila });
-  for (const p of PIATTAFORME) Object.assign(SCRIPT[p], uscita[p]);
+  // #2406 — uscite, microfoni e programmi che suonano: audioSistema.js.
+  const suoni = Audio.script({ PS_INIZIO, SH_INIZIO, psCompila });
+  for (const p of PIATTAFORME) Object.assign(SCRIPT[p], uscita[p], suoni[p]);
 }
 
 // ── Richiesta → script + ambiente ────────────────────────────────────────────
