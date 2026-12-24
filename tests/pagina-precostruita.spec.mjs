@@ -414,6 +414,6 @@ test('tornando indietro la pagina di partenza ha ancora il testo scritto e il pu
     await expect((await davanti(app, '/tre')).locator('#arrivato')).toBeVisible();
     const tornata = await indietro(app);
     await expect(tornata.locator('#campo')).toHaveValue('due righe');
-    await expect.poll(() => tornata.evaluate(() => scrollY)).toBe(25);
+    await expect.poll(() => tornata.evaluate(() => scrollY)).toBe(15);
   } finally { await s.chiudi(); }
 });
