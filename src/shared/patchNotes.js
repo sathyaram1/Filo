@@ -12,6 +12,7 @@
       version: '0.3.47', date: '2026-12-26',
       features: [
         { testo: 'Col tasto destro sul filmatino muto che parte passando su un video di un elenco, le prime icone aprono, salvano e condividono quel video; i comandi del filmato vengono dopo.', segnalazione: 501 },
+        { testo: 'Sicurezza: puoi spegnere la cronologia degli appunti o chiedere a Filo di togliere una voce, le conferme dicono cosa succede davvero e il backup regge anche un filo molto grande.', segnalazione: [1710, 872, 835, 1257, 1525] },
       ],
       fixes: [
         { testo: 'Se chiedi a Filo un dato che sta in fondo a una scheda molto lunga, ora lo trova: quando non riesce a leggerla tutta prende il seguito da una copia della pagina, e te lo dice.', segnalazione: 1307 },
