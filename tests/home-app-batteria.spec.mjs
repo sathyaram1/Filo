@@ -286,7 +286,7 @@ test('#2407 il suggerimento lo sceglie il modello, col guadagno e il suo tasto; 
   await apri(page);
   const c = appBat(page).locator('.dash-bat-consiglio');
   await expect(c).toBeVisible({ timeout: 10_000 });
-  await expect(c).toContainText('Teams è aperto da tre ore');
+  await expect(c).toContainText('Teams è fermo da tre ore');
   await expect(c.locator('.dash-bat-guadagno')).toHaveText(/^circa .*(minut|or[ae]).* in più$/);
   await page.waitForTimeout(300);
   await page.screenshot({ path: join(SHOTS, '2407-app-batteria-consiglio.png') });
