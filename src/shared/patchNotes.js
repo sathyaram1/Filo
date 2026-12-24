@@ -19,7 +19,7 @@
       fixes: [
         { testo: 'Se il motore di ricerca rifiuta una ricerca di Filo, Filo riprova da solo, e se non basta ti dice che la ricerca non è riuscita. Prima poteva risponderti che sul web non c\'era niente.', segnalazione: 3130 },
         { testo: 'Un comando che cancella, se lo scrivi tu nella home, chiede di nuovo solo un OK. Se lo incolli vuole ancora la parola «conferma».', segnalazione: 1909 },
-        { testo: 'Un messaggio o un commento già inviato non ricompare più nella casella del sito, e una risposta lasciata a metà resta dov\'era anche se intanto ne apri un\'altra o chiudi il riquadro. Se il sito non dice con chi stai parlando, il testo torna solo nella conversazione in cui l\'hai scritto.', segnalazione: 2378 },
+        { testo: 'Un messaggio o un commento già inviato non ricompare più nella casella del sito. Uno mai arrivato lo ritrovi, anche se il sito ti manda alla pagina di accesso o se chiudi il riquadro e lo riapri. Negli editor col testo formattato torna solo nella conversazione in cui l\'hai scritto.', segnalazione: 2378 },
       ],
     },
     {
