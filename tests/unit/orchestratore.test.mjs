@@ -15,6 +15,7 @@ import {
 import {
   IMPOSTAZIONI_NPM_VICINE, OPZIONI_DI, accessoDaStatus, aggiungiInCoda, argomentiClaude, envFiglio, frontmatter, leggiArgomenti, leggiUscitaClaude, modelloDelRuolo, opzioniDa, opzioniTenuteDaNpm, richiestaDaLettura, trovaClaude,
 } from '../../scripts/orchestratore-locale.mjs';
+import { chiaveRilievo } from '../../scripts/lib/domande-locali.mjs';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 import { pidMorto } from '../helpers/processi.mjs';
@@ -600,6 +601,21 @@ test('chiavi registrate con la scala a quattro (#2339): «2e:», «1v:», «0i:�
   assert.deepEqual(derivatiDaAprire(p, der), []);
 });
 
+test('lo stesso rilievo ripetuto con la domanda, o con un seguito diverso, è un altro: ha il suo feedback e la sua domanda (#1202.4)', () => {
+  const inizio = 'Il menu dei colori si apre lento quando la pagina è lunga e ha molte immagini dentro: ';
+  const prima = { level: 1, sede: 'i', decision: true, text: `${inizio}un indice?` };
+  const conDomanda = { ...prima, domanda: { titolo: 'Un indice per il menu?', opzioni: [] } };
+  const altro = { level: 1, sede: 'i', decision: true, text: `${inizio}toglierlo?`, domanda: { titolo: 'Togliere il menu?', opzioni: [] } };
+  // Registrato prima di #1202.4, coi primi 80 caratteri: senza domanda non si riapre, con la domanda sì.
+  const vecchia = { num: 7, slug: 'sette', derivatiAperti: [{ chiavi: [`1i:${prima.text.slice(0, 80)}`] }] };
+  assert.deepEqual(derivatiDaAprire(vecchia, [prima]), []);
+  assert.deepEqual(derivatiDaAprire(vecchia, [prima, altro]).map((d) => d.domanda), [chiaveRilievo(altro)]);
+  assert.deepEqual(derivatiDaAprire(vecchia, [conDomanda]).map((d) => d.domanda), [chiaveRilievo(conDomanda)]);
+  // Ripetuto identico in due giri: una volta sola.
+  const p = { num: 7, slug: 'sette', derivatiAperti: [] };
+  assert.equal(derivatiDaAprire(p, [altro, altro]).length, 1);
+});
+
 test('giro intero con un rimasto messo da parte a ogni giro: ogni rilievo in un feedback solo', async () => {
   const b = banco({ verdetti: ['fixed', 'fixed', 'pass'] });
   const giri = [[{ level: 2, sede: 'i', text: 'ALFA' }], [{ level: 2, sede: 'i', text: 'ALFA' }, { level: 2, sede: 'i', text: 'BETA' }]];
@@ -990,6 +1006,36 @@ test('esterni e messi da parte diventano feedback appena la critica li registra,
   p = (await b.motore.avvia()).pratiche[7];
   assert.equal(p.fase, 'fuso', JSON.stringify(p.fermo));
   assert.equal(b.righe().filter((r) => /claude-feedback/.test(r)).length, 1);
+});
+
+test('un 2 corretto con la consigliata: nessun feedback, e la domanda parte solo a lavoro fuso; se non parte il worktree resta (#1202.4)', async () => {
+  const corretto = { level: 2, sede: 'i', decision: true, inCorrezione: true, text: 'A o B?', domanda: { titolo: 'A o B?', opzioni: [] } };
+  const DOMANDE = /verify-local\.mjs domande$/;
+  const b = banco({ derived: [corretto] });
+  const vera = b.dep.esegui;
+  b.dep.esegui = async (cmd, args, o) => {
+    if (DOMANDE.test(args.join(' '))) b.per[o.cwd].entry.domandeAperte = [{ chiave: chiaveRilievo(corretto), id: 'D-9' }];
+    return vera(cmd, args, o);
+  };
+  assert.equal((await b.motore.avvia()).pratiche[7].fase, 'fuso');
+  const r = b.righe();
+  assert.equal(r.filter((x) => /claude-feedback/.test(x)).length, 0);
+  assert.equal(r.filter((x) => DOMANDE.test(x)).length, 1);
+  assert.ok(indice(r, DOMANDE) > indice(r, /server-fondi-pratica/), 'dopo la fusione, server compreso');
+  assert.ok(indice(r, DOMANDE) < indice(r, /^git worktree remove/));
+
+  const giu = banco({ derived: [corretto], risposte: [[DOMANDE, { code: 1, out: 'fetch failed' }]] });
+  const p = (await giu.motore.avvia()).pratiche[7];
+  assert.equal(p.fase, 'fuso');
+  assert.equal(indice(giu.righe(), /^git worktree remove/), -1);
+  assert.match(p.avvisi.join('\n'), /worktree .* lasciato: un rilievo o una domanda per l’owner non si è aperta\. Li riprova npm run orchestra -- togli 7/);
+});
+
+test('a lavoro fuso un feedback che non si apre tiene il worktree, che è l’unico posto dove sta il rilievo (#1202.4)', async () => {
+  const b = banco({ derived: [{ level: null, sede: 'e', text: 'altro lavoro Z' }], risposte: [[/claude-feedback/, { code: 1, out: 'fetch failed' }]] });
+  const p = (await b.motore.avvia()).pratiche[7];
+  assert.equal(p.fase, 'fuso');
+  assert.equal(indice(b.righe(), /^git worktree remove/), -1);
 });
 
 test('apriDerivatiDi: un feedback che non si apre resta da aprire, con un avviso solo; gli altri non si riaprono', async () => {

@@ -65,7 +65,8 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { verdictForCurrentBranch, readState, registraNelRegistro } from './verify-local.mjs';
+import { verdictForCurrentBranch, readState, registraNelRegistro, writeState } from './verify-local.mjs';
+import { dopoIlFinish } from './lib/domande-locali.mjs';
 import { askServerMerge, messageForOwnerMerge, exitCodeForOwnerMerge, richiestaForseInAttesa } from './lib/owner-merge.mjs';
 import { preparaLancioElectron } from './lib/schermo-virtuale.mjs';
 import { lottiPerRigaDiComando } from './lib/riga-di-comando.mjs';
@@ -1183,6 +1184,8 @@ async function main() {
   if (code === 0) console.log(`\n${message}`);
   else console.error(`\n${message}`);
   if (giro.riga) console.log(giro.riga);
+  // Prima della frase, che senza credenziali chiude il processo: le domande non restano mute nemmeno lì.
+  dopoIlFinish({ code, reply, ramo: branch, rif: pratica ? pratica.id : '', root: ROOT, leggi: readState, scrivi: writeState });
   if (pratica && pratica.id) {
     const { fraseDaScrivere } = await import('./owner-feedback.mjs');
     const frase = await fraseDaScrivere(pratica.id, pratica.seq ? `#${pratica.seq}` : pratica.id);
