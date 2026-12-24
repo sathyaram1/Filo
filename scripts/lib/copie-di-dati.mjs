@@ -607,7 +607,7 @@ const PRE_PUSH = `#!/bin/sh
 ${bloccoSpinte('app')}controllo="$radice/scripts/copie-in-scena.mjs"
 [ -f "$controllo" ] || controllo=${tra(RISERVA)}
 [ -f "$controllo" ] || exit 0
-# Il controllo delle copie si chiama solo se i commit da spedire portano qualcosa che non e' codice o immagine.
+# Il controllo si chiama solo se i commit da spedire portano qualcosa che non e' codice o immagine, o che puo' essere un segreto.
 dati=$(printf '%s\\n' "$righe" | while read -r _ locale _ _; do
   case "$locale" in *[!0]*) ;; *) continue ;; esac
   git log --format= --name-only --diff-filter=ACMR "$locale" --not --remotes 2>/dev/null
