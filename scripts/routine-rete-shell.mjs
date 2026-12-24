@@ -655,11 +655,16 @@ function trattamento(cmd) {
     const fine = args.findIndex((a) => a.letterale && a.testo === '--');
     const suoi = fine < 0 ? args : args.slice(0, fine);
     if (!suoi.length || !/^(?:run|run-script|test|t)$/.test(suoi[0].testo) || suoi.some((a) => !a.letterale || /^-(?!$|s$|-silent$)/.test(a.testo))) return null;
+    // `npm run env -- comando` lancia il comando, e senza nome lo script è la parola dopo `--`.
+    const script = suoi.slice(1).find((a) => !a.testo.startsWith('-'));
+    if (/^run/.test(suoi[0].testo) && (!script || script.testo === 'env')) return null;
     return { args: args.slice(1), stdin: true };
   }
   if (INTERPRETE_CON_FILE.test(nome)) {
-    const i = args.findIndex((a) => !(a.letterale && OPZIONE_INNOCUA.test(a.testo)));
-    return i >= 0 && !args[i].testo.startsWith('-') && FILE_DI_SCRIPT.test(args[i].grezzo || '') ? { args: args.slice(i + 1), stdin: true } : null;
+    const innocua = /^node/.test(nome) ? OPZIONE_NODE : (/^python/.test(nome) ? OPZIONE_PYTHON : /^(?!)/);
+    const i = args.findIndex((a) => !(a.letterale && innocua.test(a.testo)));
+    if (i < 0 || !args[i].letterale || args[i].testo.startsWith('-') || !FILE_DI_SCRIPT.test(args[i].testo)) return null;
+    return { args: args.slice(i + 1), stdin: true, scarica: !STRUMENTI_DI_TESTO.test(args[i].testo) };
   }
   return null;
 }
