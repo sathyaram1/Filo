@@ -130,7 +130,7 @@ async function riprova({ id, scope = '', ses, indirizzo, pagina, nome, paese = n
       for (;;) {
         const { done, value } = await lettore.read();
         if (done) break;
-        riarma();
+        sorveglianza.vivo();
         if (entry.cancelled()) throw new Error('annullato');
         ricevuti += value.length;
         if (!out.write(value)) await new Promise((r) => out.once('drain', r));
