@@ -197,7 +197,7 @@ function configureFromSettings(settings) {
   acceso = !(s && s.giudizio === false);
   // Cambiate le preferenze, forse anche il modello o la chiave: un guasto di prima non vale più.
   fermoFino = 0;
-  if (acceso) carica().catch(() => {});
+  if (acceso) ricordo.carica().catch(() => {});
 }
 
 function usaModello(fn) { chiamaModello = typeof fn === 'function' ? fn : null; }
