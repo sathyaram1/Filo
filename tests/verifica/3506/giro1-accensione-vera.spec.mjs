@@ -61,7 +61,7 @@ async function giro(lavoro) {
 
 function statoVero() {
   const lavori = [];
-  const metti = (n, campi) => { for (let k = 0; k < n; k += 1) { const i = lavori.length; lavori.push({ numero: String(3100 + i), priorita: 2, filaDal: '2026-12-10T10:11:12.345Z', davanti: i, giorni: i / 7, ...campi(i) }); } };
+  const metti = (n, campi) => { for (let k = 0; k < n; k += 1) { const i = lavori.length; lavori.push({ numero: String(3100 + i), priorita: 2, filaDal: '2026-12-10T10:11:12.345Z', davanti: i, giorni: Math.round(i / 0.7) / 10,...campi(i) }); } };
   metti(2, () => ({ priorita: 3, parte: true }));
   metti(2, () => ({ priorita: 3, perche: 'posti finiti' }));
   metti(12, () => ({ partito: true }));
