@@ -368,6 +368,14 @@ export function withCritique(state, branch, { critique, sha, at, caps, dirtyFile
   if (mancanti.length) throw new Error(`withCritique senza i bilanci ${mancanti.join(', ')}: si leggono dal server prima di calcolare l'esito`);
   const s = (state && typeof state === 'object') ? { ...state } : {};
   const prev = s[branch] || {};
+  // Prima di ogni controllo sulla directory: chi ha perso la risposta sta già correggendo (#565).
+  if (prev.verdict === 'fix-pending' && prev.pending && criticaRimandata(prev.critique, critique)) {
+    const p = prev.pending;
+    return {
+      ok: true, state: s, replayed: true, outcome: 'fix',
+      decision: { fix: p.findings || [], derived: Array.isArray(p.derived) ? p.derived : [], external: Array.isArray(p.external) ? p.external : [], budgets: p.budgets || null, blocking: [] },
+    };
+  }
   // Una critica vuota non è un pass: un pass senza una riga di riassunto non
   // dice cosa è stato provato, ed è più spesso un comando lanciato male che
   // una verifica (una bocciatura senza motivo è già rifiutata).
