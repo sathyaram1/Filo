@@ -287,6 +287,7 @@ test('gli allegati della segnalazione salgono cifrati come quelli dei commenti',
     const note = await CRYPTO.decryptBytes(new Uint8Array(await rete.caricati[1].arrayBuffer()), priv);
     assert.equal(new TextDecoder().decode(note), 'riservato');
   } finally {
+    ing.restore();
     globalThis.SN_FEEDBACK_PUBKEY = pubSalvata;
     rete.restore();
   }
