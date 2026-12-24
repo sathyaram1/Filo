@@ -14,7 +14,7 @@ const { getEffectiveSettings } = require('../impostazioniEffettive');
 const { contaZoomDallaChat, contaPaginaDallaChat, dallaChat } = require('../autonomiaFonti');
 const {
   schedeChiusePerChat, voceChiusa, schedeNumerate, schedaPerNumero, schedaDaMostrare, schedaDaBloccare, bersaglioPausa, bersaglioAudio, salvatePerChat,
-  apriPaginaSalvata, leggiPaginaDa, contoRestano,
+  apriPaginaSalvata, leggiPaginaDa, tuttiICommenti, contoRestano,
 } = require('../osservazioniPerModello');
 
 async function azioneNaviga(action, { sender, assistente, parole, schedeViste }) {
