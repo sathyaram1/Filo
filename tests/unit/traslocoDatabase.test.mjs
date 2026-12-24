@@ -84,11 +84,32 @@ test('senza database lo stato lo dice, e accendi non finge', async () => {
   assert.equal(m.scritture.length, 0);
 });
 
-test('l’interruttore scrive il documento e i soli campi che le regole e l’app conoscono', async () => {
-  await import('../../src/shared/manutenzione.js');
-  assert.equal(interruttore.DOCUMENTO, globalThis.SN_MANUTENZIONE.DOCUMENTO);
+test('l’interruttore scrive il documento e i soli campi che le regole conoscono, e dice le ore coi tempi del server', async () => {
+  const R = globalThis.SN_MANUTENZIONE_REGOLE;
   const regole = readFileSync(join(ROOT, 'firestore.rules'), 'utf8');
-  assert.match(regole, /match \/config\/manutenzione \{[\s\S]{0,200}hasOnly\(\['attivo', 'dal'\]\)/);
+  assert.match(regole, new RegExp(`match /${R.DOCUMENTO} \\{[\\s\\S]{0,200}hasOnly\\(\\['attivo', 'dal'\\]\\)`));
+  const dal = '2027-01-10T10:00:00.000Z';
+  const alle = (min) => new Date(Date.parse(dal) + min * 60_000).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  const righe = interruttore.righeAccesa(dal);
+  assert.ok(righe[1].includes(`fino alle ${alle(R.CODA_TRIGGER_MIN)}`), righe[1]);
+  assert.ok(righe[2].includes(`dalle ${alle(R.FERMO_MIN)}`), righe[2]);
+  assert.ok(R.FERMO_MIN >= R.CODA_TRIGGER_MIN + 9, 'dopo la coda serve il tempo di una funzione già partita');
+});
+
+test('le regole della manutenzione stanno in un modulo solo, che incorpora anche il server', () => {
+  const colpevoli = [];
+  const guarda = (dir) => {
+    for (const v of readdirSync(join(ROOT, dir), { withFileTypes: true })) {
+      const f = `${dir}/${v.name}`;
+      if (v.isDirectory()) { if (v.name !== 'node_modules') guarda(f); continue; }
+      if (!/\.(js|mjs)$/.test(v.name) || f === 'src/shared/manutenzioneRegole.js') continue;
+      const testo = readFileSync(join(ROOT, f), 'utf8');
+      if (testo.includes(globalThis.SN_MANUTENZIONE_REGOLE.FRASE) || /\}does not exist|['"`]config\/manutenzione['"`]/.test(testo)) colpevoli.push(f);
+    }
+  };
+  guarda('src');
+  guarda('scripts');
+  assert.deepEqual(colpevoli, []);
 });
 
 test('una parola sbagliata si rifiuta prima della rete', () => {
