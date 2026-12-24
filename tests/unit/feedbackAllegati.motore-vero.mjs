@@ -99,7 +99,7 @@ await prova('anonimo, nome non testo: rifiutato', () =>
 await prova('anonimo, voce col solo indirizzo: accettata', () =>
   assertSucceeds(crea(anon, { files: [{ url: nostro() }] })));
 await prova('admin, create con inCoda: rifiutata', () => assertFails(crea(admin, { inCoda: true })));
-await prova('anonimo, create con inCoda: rifiutata', () => assertFails(crea(anon, { inCoda: true })));
+await prova('chi non è admin non crea nemmeno un feedback in regola', () => assertFails(crea(env.unauthenticatedContext().firestore(), {})));
 await env.withSecurityRulesDisabled(async (ctx) => {
   await setDoc(doc(ctx.firestore(), 'feedback/esistente'), { ...FB, status: 'unlabeled' });
 });
