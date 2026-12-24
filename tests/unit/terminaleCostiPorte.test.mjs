@@ -176,7 +176,8 @@ test('copiare ed estrarre altrove, o un file qualunque in casa, resta un clic', 
   assert.deepEqual(casi.filter(([cmd, ctx = porteLin()]) => costo(cmd, ctx) >= 4).map(([cmd]) => cmd), []);
 });
 
-// Verificato con Info-ZIP 6.00, GNU tar 1.35 e gzip: ognuna di queste righe estrae davvero, e scriveva i file.
+// Le forme di unzip, tar e gunzip provate coi programmi veri (Info-ZIP 6.00, GNU tar 1.35): i file nascono. 7z e il tar
+// del Mac seguono la loro documentazione.
 test('un\'opzione che spegne l\'estrazione non conta dove il programma non la legge come opzione', () => {
   const mac = porteLin({ cwd: casa, maiuscole: true, shell: 'zsh' });
   const ps = porteWin('powershell');
