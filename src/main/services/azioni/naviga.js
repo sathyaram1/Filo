@@ -380,7 +380,7 @@ async function indirizzoDelMedia(action, sender, schedeViste) {
   return { url };
 }
 
-async function azioneTrascriviMedia(action, { sender, schedeViste }) {
+async function azioneTrascriviMedia(action, { sender, schedeViste, segnale = null }) {
   const { url, esito } = await indirizzoDelMedia(action, sender, schedeViste);
   if (esito) return esito;
   const da = Number(action.da ?? action.offset ?? 0) || 0;
