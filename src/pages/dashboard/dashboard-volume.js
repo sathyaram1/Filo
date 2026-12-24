@@ -515,7 +515,7 @@
 
     const ridici = () => { for (const riga of vista.microfono.nodi.values()) riga.dici(); };
     return {
-      ferma, parti, attiva: () => aperto, aRichiesta: () => chiede,
+      prepara, ferma, parti, attiva: () => aperto, aRichiesta: () => chiede,
       // Un microfono Bluetooth acceso toglie alle cuffie l'audio in stereo, e su Mac la prima volta il sistema chiede il
       // permesso: lì il livello parte a un clic dell'utente, non all'apertura.
       segui(x, i) {
