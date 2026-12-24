@@ -213,7 +213,7 @@ const FORMA_OPZIONE = { file: ' <file.md>', testo: ' "…"', bandiera: '', carte
 /**
  * Anche come `--opzione=valore`, la forma del canale. PURA. `error`: valore mancante o storto, opzione
  * ripetuta, o un'opzione che il comando non legge.
- * @returns {{ args: string[], valori: Record<string, string|true>, error: string }}
+ * @returns {{ args: string[], valori: Record<string, string|true|Array>, error: string }}
  */
 export function leggiOpzioniRegistrazione(list) {
   const lista = Array.isArray(list) ? list.map((a) => String(a ?? '')) : [];
