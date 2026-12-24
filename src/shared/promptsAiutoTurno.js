@@ -204,6 +204,7 @@
       const buste = [];
       if (dati && dati.ricercaWeb) buste.push(PROMPTS.ricercaWebImbustata(dati.ricercaWeb));
       if (dati && dati.documenti && typeof dati.documenti === 'object') buste.push(PROMPTS.documentiTrovati(dati.documenti, { per: 'aiuto' }));
+      if (dati && dati.commenti && typeof dati.commenti === 'object') buste.push(PROMPTS.commentiRaccolti(dati.commenti));
       if (dati && dati.elementoPagina) buste.push(PROMPTS.elementoPaginaImbustato(dati.elementoPagina));
       if (dati && dati.scheda) buste.push(PROMPTS.schedaImbustata(dati.scheda));
       const pulite = buste.filter(Boolean);
