@@ -64,7 +64,7 @@
       const p = parola.replace(VARIABILE[fam], (m, a, b) => (nota(fam === 'posix' ? a || b : a) ? 'x' : m)).replace(/%\{\w+\}/g, '0');
       const fuori = p.replace(STRINGHE[fam], '');
       if (!valore && (fam === 'cmd' ? /^"?[%!^]/ : /^["']?[$\\@~{]/).test(p)) return true;
-      if (fam === 'posix') return /[$*?[]/.test(fuori) || /\$\{?!?\w*(?:@|\*)|\[[@*]\]/.test(p.replace(/'[^']*'/g, ''));
+      if (fam === 'posix') return /[$*?[]/.test(fuori) || /\$(?:[@*]|\{!?\w*[@*])|\[[@*]\]/.test(p.replace(/'[^']*'/g, ''));
       if (fam === 'cmd') return /%%?~?[A-Za-z]|!\w+!/.test(p);
       return /,/.test(fuori) || /^@/.test(p) || (/^\$/.test(p) && !/[\\/]/.test(p)) || (conVirgolette && p.replace(/'[^']*'/g, '').includes('$'));
     };
