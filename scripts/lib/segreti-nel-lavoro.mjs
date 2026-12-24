@@ -45,7 +45,7 @@ const PAROLE_NELLA_LUNGA = /finta|prova|example/;
 const TROPPO_CORTA = /^(?:sk-(?:or-v1-|ant-api\d\d-|proj-)?.{0,31}|AIza.{0,34})$/;
 const FILE_CHIARE = ['0123456789abcdefghijklmnopqrstuvwxyz', '1234567890'];
 
-/** Una chiave scritta per una prova: lo dice con una parola, o con sei caratteri in fila. Una vera ci cade 1 volta su migliaia. PURA. */
+/** Una chiave scritta per una prova: lo dicono una parola, sei caratteri in fila o la misura. Una vera ci cade 1 volta su migliaia. PURA. */
 export function chiaveFinta(valore) {
   const v = String(valore);
   if ((LUNGA.test(v) ? PAROLE_NELLA_LUNGA : PAROLE_FINTE).test(v) || TROPPO_CORTA.test(v) || /^[a-z]+(-[a-z]+)+$/.test(v)) return true;
