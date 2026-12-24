@@ -42,7 +42,9 @@ for (const campo of ['#ta', '#ce']) {
     const { page, partiti, azzera } = await apri(app, openTab, testServer);
     await page.locator(campo).click();
     for (const segno of ['.', ',', ';', '!', '/']) for (const come of ['battuta', 'incollata']) {
-      const frase = `sono stnaco. La password del wifi è gattinno${segno}ma non dirlo a nessuno. `;
+      // Oscurate, due richieste uguali le serve la cache: ogni caso ha la sua parola.
+      const luogo = ['casa', 'mare', 'monte', 'lago', 'porto', 'ponte', 'treno', 'scala', 'libro', 'campo'][caso++];
+      const frase = `da ${luogo} sono stnaco. La password del wifi è gattinno${segno}ma non dirlo a nessuno. `;
       if (come === 'battuta') await batti(page, frase); else { await page.keyboard.insertText(frase); await batti(page, 'ok '); }
       await expect.poll(partiti, { timeout: 8000, message: `${segno} ${come}` }).toContain('wifi è [dato riservato]');
       // Giudicata una volta, la stessa parola non si richiede più.
