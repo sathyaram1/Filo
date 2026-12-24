@@ -341,12 +341,19 @@ test('la pagina che chiude la sua finestra ancora nascosta non lascia niente', a
   expect((await stato(app)).schede).toEqual(prima);
 });
 
+// In Privacy massima ogni sito ha la sua sessione: la scheda nasce staccata dalla pagina che l'apre.
+const privacyMassima = async (app) => {
+  await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ security: { cookies: { mode: 'privacy' } } }));
+  await expect.poll(() => app.evaluate(() => globalThis.__filoCookies.currentMode(false)), { timeout: 5000 }).toBe('privacy');
+};
 const APERTURE = {
   'una finestra che resta della pagina': (u) => `window.open('${u}')`,
   'una finestra senza legame': (u) => `window.open('${u}','_blank','noopener')`,
+  'in Privacy massima': (u) => `window.open('${u}')`,
 };
 for (const [nome, js] of Object.entries(APERTURE)) {
   test(`finché si giudica non copre la pagina che si sta guardando: ${nome}`, async ({ app, openTab, testServer, avvisi }) => {
+    if (nome === 'in Privacy massima') await privacyMassima(app);
     await modello(app, 'pubblicita', { ritardo: 1200 });
     await app.evaluate(({ BrowserWindow }) => {
       const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
