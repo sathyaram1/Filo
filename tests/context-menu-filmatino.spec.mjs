@@ -37,19 +37,30 @@ const SCHEDE = {
 const pagina = (dentro) => `<!doctype html><title>Elenco</title><body style="margin:0;padding:24px;font:16px sans-serif">
   <div style="position:relative;width:320px;height:180px">${dentro}</div></body>`;
 
-for (const [come, html] of Object.entries(SCHEDE)) {
-  test(`${come}: le azioni della scheda in cima, e la prima la apre`, async ({ app, openTab, testServer }) => {
-    const meta = testServer.asset(Buffer.from('<!doctype html><title>Il video</title><p>il video</p>'), 'text/html');
-    const page = await testServer.openReady(openTab, pagina(html(meta)));
-    const menu = await menuSu(page, '#qui');
-    if (come.startsWith('il filmatino steso')) await menu.principale.screenshot({ path: 'tests/.shots/501-filmatino.png' });
-    const verbi = await inVista(menu);
-    expect(verbi.slice(0, 3)).toEqual(DELLA_SCHEDA);
-    for (const v of DEL_VIDEO) expect(verbi, `«${v}» resta in vista`).toContain(v);
-    await menu.icona('openTab').first().click();
-    await expect.poll(() => app.evaluate(({ webContents }, u) => webContents.getAllWebContents().some((w) => w.getURL() === u), meta)).toBe(true);
-  });
+async function primaLaScheda(come, { app, openTab, testServer }, foto = '') {
+  const meta = testServer.asset(Buffer.from('<!doctype html><title>Il video</title><p>il video</p>'), 'text/html');
+  const page = await testServer.openReady(openTab, pagina(SCHEDE[come](meta)));
+  const menu = await menuSu(page, '#qui');
+  if (foto) await menu.principale.screenshot({ path: foto });
+  const verbi = await inVista(menu);
+  expect(verbi.slice(0, 3)).toEqual(DELLA_SCHEDA);
+  for (const v of DEL_VIDEO) expect(verbi, `«${v}» resta in vista`).toContain(v);
+  await menu.icona('openTab').first().click();
+  await expect.poll(() => app.evaluate(({ webContents }, u) => webContents.getAllWebContents().some((w) => w.getURL() === u), meta)).toBe(true);
 }
+
+test('filmatino dentro il collegamento: le azioni della scheda in cima, e la prima la apre', async ({ app, openTab, testServer }) => {
+  await primaLaScheda('dentro', { app, openTab, testServer });
+});
+test('filmatino steso sopra il collegamento: le azioni della scheda in cima, e la prima la apre', async ({ app, openTab, testServer }) => {
+  await primaLaScheda('sopra', { app, openTab, testServer }, 'tests/.shots/501-filmatino.png');
+});
+test('filmatino sotto un velo del collegamento: le azioni della scheda in cima, e la prima la apre', async ({ app, openTab, testServer }) => {
+  await primaLaScheda('veloDentro', { app, openTab, testServer });
+});
+test('filmatino e collegamento sotto un velo: le azioni della scheda in cima, e la prima la apre', async ({ app, openTab, testServer }) => {
+  await primaLaScheda('veloSopra', { app, openTab, testServer });
+});
 
 test('un video vero dentro un collegamento, con l\'audio o coi controlli, tiene prima i suoi comandi', async ({ openTab, testServer }) => {
   const page = await testServer.openReady(openTab, `<!doctype html><title>Video</title><body style="padding:24px">
