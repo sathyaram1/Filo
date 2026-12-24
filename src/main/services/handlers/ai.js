@@ -1164,6 +1164,7 @@ module.exports = function register(on, ctx) {
         .filter((x) => typeof x === 'string').join('\n').slice(-200000);
       const u = await controllaUscita({ type: 'CERCA_WEB', query: msg && msg.query }, { sender, parole });
       if (u.blocca) {
+        ctx.causaFuoriDallaPagina(u, sender);
         ctx.azioneDellAiuto({ type: 'CERCA_WEB', query: msg && msg.query }, { executed: false, output: { blocked: 'segreto' } }, sender);
         return { ok: false, blocked: 'segreto', frase: u.frase, results: [] };
       }
