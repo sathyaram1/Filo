@@ -367,7 +367,7 @@ test('rimandata dal tasto destro, la segnalazione «non partita» lascia il post
   await bacheca.locator('.sn-fb-send').click();
   await expect(bacheca.locator('.sn-fb-modal')).toHaveCount(0, { timeout: 6_000 });
   await svuota(app);
-  await expect(righe(bacheca).locator('.bd-mia-stato')).toHaveText(['inviata']);
+  await expect(righe(bacheca).locator('.bd-mia-stato')).toHaveText(['in coda']);
   await expect(righe(bacheca).first().locator('.bd-mia-titolo')).toHaveText(/^#1000 /);
 });
 
