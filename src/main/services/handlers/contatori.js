@@ -138,8 +138,9 @@ module.exports = function register(on, ctx) {
     if (prov && prov.via === 'migrazione') return;
     // «Sempre su questo sito» acceso o spento, da qualunque strada scelta da una persona (#1468): mai il sito.
     if (['mano', 'chat'].includes(C.viaDi(prov))) {
-      const prima = sitiDelMenu(c.oldValue);
-      const dopo = sitiDelMenu(c.newValue);
+      const intere = globalThis.SN_STORAGE.normalizza;
+      const prima = sitiDelMenu(intere(c.oldValue));
+      const dopo = sitiDelMenu(intere(c.newValue));
       for (const x of dopo) if (!prima.includes(x)) strade.nativo('menu_del_sito:sempre_acceso', { incognito });
       for (const x of prima) if (!dopo.includes(x)) strade.nativo('menu_del_sito:sempre_spento', { incognito });
     }
