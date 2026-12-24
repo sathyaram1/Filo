@@ -94,6 +94,8 @@ const CHIUDE = new Set(['fi', 'done', '}', 'esac']);
 const USCITE_INNOCUE = new Set(['/dev/null', '/dev/stdout', '/dev/stderr']);
 
 const dubbio = (cosa) => { throw new Error(cosa); };
+// Il contesto di una sostituzione: la sua uscita va dove dice chi la contiene (una variabile, un elenco di parole).
+const sotto = (ctx) => ({ composto: true, assegna: !!ctx.assegna, elenco: !!ctx.elenco });
 
 /**
  * Legge un comando di bash in comandi semplici, ognuno con le parole, i pezzi di testo (`regioni`: virgolette, heredoc)
