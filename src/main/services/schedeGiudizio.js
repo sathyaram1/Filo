@@ -114,32 +114,6 @@ const coppia = (pagina, url) => {
   return a && b ? `${a}\t${b}` : '';
 };
 
-function carica() {
-  if (ricordo) return Promise.resolve(ricordo);
-  if (!caricamento) {
-    caricamento = (async () => {
-      let r = null;
-      try { r = await globalThis.SN_STORAGE.getRaw(CHIAVE, null); } catch (_) {}
-      const c = r && typeof r === 'object' && r.coppie && typeof r.coppie === 'object' ? r.coppie : {};
-      ricordo = new Map(Object.entries(c).filter(([, v]) => v === VOLUTA || v === PUBBLICITA));
-      return ricordo;
-    })();
-  }
-  return caricamento;
-}
-
-const scrivi = () => globalThis.SN_STORAGE.setRaw(CHIAVE, { coppie: Object.fromEntries(ricordo) });
-
-function salva() {
-  if (salvataggio) return;
-  salvataggio = setTimeout(() => {
-    salvataggio = null;
-    while (ricordo.size > LIMITI.RICORDATE) ricordo.delete(ricordo.keys().next().value);
-    Promise.resolve().then(scrivi).catch(() => {});
-  }, 500);
-  if (salvataggio.unref) salvataggio.unref();
-}
-
 // `finestra`: chi tiene le schede in incognito (il TabManager), null per una finestra normale.
 function ricorda(k, esito, finestra = null) {
   if (!k) return;
