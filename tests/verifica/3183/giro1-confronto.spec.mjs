@@ -10,7 +10,7 @@ const FUORI = `/tmp/verifica-3183/${LATO}`;
 mkdirSync(FUORI, { recursive: true });
 mkdirSync(join(RADICE, 'tests/.shots'), { recursive: true });
 
-const PAGINE = ['newtab', 'downloads', 'history', 'preferences', 'options', 'manage', 'editor', 'board', 'files', 'memory', 'credits', 'privacy', 'security'];
+const PAGINE = ['newtab', 'downloads', 'history', 'preferences', 'options', 'manage', 'editor', 'board', 'credits', 'security', 'transparency', 'spellcheck', 'archive', 'quaderno', 'tastiera', 'novita', 'chatpura', 'decks', 'redteam', 'error'];
 const montata = (page) => page.waitForFunction(() => document.documentElement.dataset.filoContentScripts === '1', null, { timeout: 20_000 });
 
 test('le pagine interne: globali, errori e schermata', async ({ app, openTab }) => {
