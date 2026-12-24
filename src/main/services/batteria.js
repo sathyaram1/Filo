@@ -30,6 +30,16 @@ const LIMITI = Object.freeze({
   CANDIDATI: 6,
   // Da quale parte del consumo la riga porta il suo tasto; sotto, chiudi e sospendi restano nel tasto destro.
   TASTO_PERCENTO: 4,
+  // Un programma lasciato da meno è ancora fra quelli che si stanno usando: niente tasto e niente suggerimento.
+  FERMO_MIN: 30,
+  // Ogni quanto guardare quali finestre stanno davanti, a home chiusa e mentre si misura.
+  DAVANTI_MS: 4 * MINUTO,
+  DAVANTI_MISURA_MS: MINUTO,
+  // Dove si abbassa lo schermo con un gesto, e da dove ne vale la pena; sotto LUCE_MIN non si legge più.
+  LUCE_COMODA: 40,
+  LUCE_ALTA: 60,
+  LUCE_MIN: 5,
+  LUCE_PASSO: 20,
 });
 
 let finto = null;
