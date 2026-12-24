@@ -1,6 +1,6 @@
 // Che cosa fa ogni azione del tasto destro (#2556), in una frase: la mostra il menu dell'icona e la riceve la chat con
 // «Chiedi a Filo». Una per ogni verbo e ogni icona di disposizioneIcone.js: tests/unit/spiegazioniAzioni.test.mjs.
-// Un verbo vale in più menu: la frase dev'essere vera in tutti.
+// Un verbo vale in più menu: la frase dev'essere vera in tutti, e dove una voce fa altro la sua sta in PER_VOCE.
 
 (function (global) {
   'use strict';
