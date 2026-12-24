@@ -883,7 +883,7 @@
       if (!r) return;
       if (r.segui === false) { smetti(); rimasti = []; fermaAttesa(); return; }
       const vivi = Array.isArray(r.campi) ? r.campi : [];
-      rimasti = rimasti.map((x) => vivi.find((c) => R.stessaFirma(c.firma, x.firma))).filter(Boolean);
+      rimasti = rimasti.map((x) => { const c = vivi.find((y) => R.stessaFirma(y.firma, x.firma)); return c && { ...c, livelli: x.livelli }; }).filter(Boolean);
       fatti = abbinati();
     }
     for (const { el, valore, da } of fatti) {
