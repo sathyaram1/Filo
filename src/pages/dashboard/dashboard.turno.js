@@ -51,6 +51,7 @@ const START_LABELS = {
   NAVIGA: 'Apro una pagina…',
   SALVA_APPUNTO: 'Salvo un appunto…',
   IMPOSTA_PREFERENZA: 'Cambio un\'impostazione…',
+  PARTENZA_PER_TUTTI: 'Cambio una partenza per tutti…',
   IMPOSTA_ESTETICA: 'Cambio l\'aspetto…',
   INVIA_FEEDBACK: 'Preparo una segnalazione…',
   RINOMINA_FILE: 'Leggo i file per dar loro un nome…',
