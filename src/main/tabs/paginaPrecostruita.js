@@ -281,6 +281,8 @@ async function scambia(v) {
   tm.win.contentView.addChildView(vista, Math.max(0, figli.indexOf(vecchia)));
   vista.setVisible(true);
   tm.layout();
+  // Prima dell'accensione: dopo, la domanda aspetterebbe che Filo si monti nella pagina.
+  const disegnata = esegui(wc, DISEGNATA);
   for (const f of wc.mainFrame.framesInSubtree) { try { f.send('filo:pagina-accesa'); } catch (_) {} }
   if (ultima) riportaSessione(wc, v.foto, ultima);
   tornaDovEra(wc, tab, v.posto, foto);
