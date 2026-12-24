@@ -69,7 +69,8 @@
   /** `innocua(parola)` è la regola del pavimento per un nome solo. → prima => true se l'etichetta è di una cosa che non si apre. */
   function lettoreLungo(innocua) {
     const diUnaCosa = (nomi) => {
-      const parole = nomi.split(/[\s'’]+/).filter((w) => w && !LEGA.test(w.toLowerCase()));
+      const parole = nomi.split(/[\s'’]+/).filter((w, i) => w && (i === 0 || !LEGA.test(w.toLowerCase())));
+      if (LEGA.test(parole[0].toLowerCase())) return false;
       const primaMinuscola = !/^\p{Lu}/u.test(parole[0] || '');
       return parole.length > 0 && parole.every((w) => {
         const basso = w.toLowerCase();
