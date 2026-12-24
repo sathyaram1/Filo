@@ -73,7 +73,8 @@ test('le voci si nominano per tipo e ora, mai per contenuto', () => {
   assert.equal(nomina([testo('ciao a tutti', ORA - 86400000)], ORA), 'un testo copiato ieri alle 15:00');
   assert.equal(nomina([testo('ciao a tutti', new Date(2026, 11, 3, 9, 5).getTime())], ORA), 'un testo copiato il 3 dicembre alle 09:05');
   assert.equal(nomina(LISTA.slice(0, 4), ORA), '4 voci (un testo, un\'immagine, un indirizzo e una password)');
-  assert.equal(nomina([LISTA[0], LISTA[4]], ORA), '2 voci (tutte testi)');
+  assert.equal(nomina([LISTA[0], LISTA[4]], ORA), '2 voci (tutti testi)');
+  assert.equal(nomina([LISTA[1], LISTA[1]], ORA), '2 voci (tutte immagini)');
   for (const v of LISTA) assert.ok(!nomina([v], ORA).includes(v.text || v.description));
 });
 
