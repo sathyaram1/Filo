@@ -17,6 +17,7 @@ async function serverFinto(app, { acceso }) {
       if (u.includes('firestore.googleapis.com')) {
         const scrive = init.method === 'PATCH' || u.includes(':commit');
         if (u.includes('config/manutenzione')) return j(200, { fields: { attivo: { booleanValue: s.acceso } } });
+        if (scrive && s.acceso && u.includes(':commit')) s.respinti += 1;
         if (scrive && s.acceso) return j(403, { error: { status: 'PERMISSION_DENIED', message: 'Missing or insufficient permissions.' } });
         if (u.includes('/counters/')) return j(200, { fields: { value: { integerValue: '2900' } }, updateTime: '2026-12-24T00:00:00Z' });
         if (u.includes(':commit')) {
