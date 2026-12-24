@@ -127,7 +127,14 @@ test('#2407 il clic sulla voce Batteria dà la colonna all\'app: livello, fino a
   // I consumi: la parte più grossa prima, il totale è cento, e il titolo dice che è una stima.
   const parti = (await appBat(page).locator('.dash-bat-riga .dash-bat-numero').allTextContents()).map((x) => parseInt(x, 10));
   expect(parti.reduce((a, b) => a + b, 0)).toBe(100);
-  await expect(riga(page, 'Microsoft Teams')).toContainText('aperto da 3 ore');
+  // Il tasto sta dove ha senso: su chi è fermo da ore, non su quello che si sta usando.
+  await expect(riga(page, 'Microsoft Teams')).toContainText('fermo da 3 ore');
+  await expect(riga(page, 'Microsoft Teams').locator('.dash-bat-tasto')).toHaveText('Chiudi');
+  await expect(riga(page, 'Spotify').locator('.dash-bat-tasto')).toHaveCount(0);
+  await expect(riga(page, 'Spotify')).not.toContainText('fermo');
+  // L'icona è quella del programma; chi non ce l'ha lascia il posto vuoto, invece di un disegno uguale per tutti.
+  await expect.poll(() => riga(page, 'Microsoft Teams').locator('img.dash-bat-icona').evaluate((x) => x.naturalWidth)).toBeGreaterThan(0);
+  await expect(riga(page, 'Spotify').locator('.dash-sis-disp-icona > *')).toHaveCount(0);
   await expect(appBat(page).locator('.dash-bt-titolo')).toHaveAttribute('title', /stima di Filo/);
   await expect(modo(page, 'bilanciata')).toHaveAttribute('aria-checked', 'true');
   await expect(appBat(page).locator('.dash-bat-salute')).toHaveText('Salute82%');
