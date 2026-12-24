@@ -682,10 +682,9 @@ async function setRoutineCaps(patch, idToken) {
     if (!mask.length) throw e;
     const scritto = capsVuoti();
     for (const k of mask) {
-      scritto[k] = k === 'fixInstructions' ? p[k].slice(0, FIX_INSTRUCTIONS_MAX) : k === 'tettoVerifiche' ? clampTetto(p[k])
-        : k === 'costiTettoGiorno' ? (p[k] === false ? null : clampCostiTetto(p[k]))
-          : k === 'googleSogliaGiorno' ? (p[k] === false ? null : clampGoogleSoglia(p[k]))
-          : k === 'treAttesaMinuti' ? (p[k] === false ? null : clampTreAttesa(p[k])) : clampCap(p[k]);
+      // `false` in un facoltativo esce null da `nel`: il campo tolto.
+      scritto[k] = k === 'fixInstructions' ? p[k].slice(0, FIX_INSTRUCTIONS_MAX) : k === 'tettoVerifiche' ? Limiti.tettoVerifiche(p[k])
+        : Limiti.FACOLTATIVI[k] ? Limiti.FACOLTATIVI[k].nel(p[k]) : Limiti.cap(p[k]);
     }
     return scritto;
   }
