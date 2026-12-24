@@ -135,6 +135,8 @@ const DEL_TIPO = [
   ["Unsupported value: 'input_image'", 'immagini'],
   ['Invalid message content type: image_url', 'immagini'],
   ['Invalid content type: image_url', 'immagini'],
+  ['Invalid user message content type: image_url', 'immagini'],
+  ['Invalid content: only text is supported, got image_url', 'immagini'],
   ["Invalid content type 'image'", 'immagini'],
   ['Invalid content part type: input_audio', 'audio'],
   ["Invalid value: 'file'. Supported values are: 'text', 'image_url'", 'pdf'],
