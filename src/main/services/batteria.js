@@ -309,7 +309,13 @@ function mosse(d, mod) {
     aggiungi({ tipo: 'modalita', modalita: 'risparmio' }, B.percentoRisparmio(consumi.voci));
   }
   for (const v of consumi.voci) {
-    if (v.tipo === 'programma' && v.chiudi) aggiungi({ tipo: 'chiudi', chiave: v.chiave, nome: v.nome, daMin: daMinuti(v.nato) }, v.percento);
+    if (v.tipo === 'schermo' && consumi.conLuce && v.luminosita >= LIMITI.LUCE_ALTA) {
+      aggiungi({ tipo: 'luminosita', da: v.luminosita, a: LIMITI.LUCE_COMODA }, B.percentoLuce(consumi.voci, LIMITI.LUCE_COMODA));
+    }
+    if (v.tipo === 'programma' && v.chiudi) {
+      const fermo = fermoMin(v);
+      if (fermo === null || fermo >= LIMITI.FERMO_MIN) aggiungi({ tipo: 'chiudi', chiave: v.chiave, nome: v.nome, fermo, daMin: daMinuti(v.nato) }, v.percento);
+    }
     if (v.tipo === 'scheda' && !v.motivo) aggiungi({ tipo: 'sospendi', chiave: v.chiave, nome: v.nome, url: v.url, daMin: daMinuti(v.usata) }, v.percento);
   }
   return out.sort((a, b) => b.minuti - a.minuti).slice(0, LIMITI.CANDIDATI);
