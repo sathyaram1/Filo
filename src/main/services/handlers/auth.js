@@ -10,7 +10,7 @@ const { daFilo, soloFilo } = require('./origine');
 const { spiegaErroreAccesso } = require('../../auth/esitoAccesso');
 const { avvisoNellaFinestra, avvisoQuandoPronta, ritiraAvviso } = require('../avvisoFinestra');
 const { consiglioPortachiavi } = require('../../portachiavi');
-const Pendenti = require('../rispostePendenti');
+const Pendenti = require('../codeManutenzione').risposte;
 require('../../../shared/manutenzione.js');
 require('../../../shared/routineCrediti.js');
 require('../../../shared/mergeApprovals.js');
