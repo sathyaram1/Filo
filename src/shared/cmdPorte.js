@@ -174,9 +174,9 @@
       if (t) {
         for (const cc of cartelle) {
           if (cc.cdFallito) continue;
-          lavoro.passi -= 1;
+          lavoro.passi -= PASSO + t.length;
           if (lavoro.passi <= 0) return 'ignoto';
-          conta(cosaApre(t, cc));
+          conta(cosaApre(t, cc, lavoro));
           // Dopo un `cd` anche i nomi scritti per intero portano altrove: `cd ~; echo x | tee .zshrc`, `… > .zshrc`.
           if (cc !== c && cc.cwd) {
             const note = P.noteVuote();
