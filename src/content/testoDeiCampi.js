@@ -394,6 +394,7 @@
     let el = bersaglio(e);
     if (el && el.nodeType === 1 && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) {
       if (e.type !== 'input') return;
+      if (e.isTrusted) invii.delete(el);
     } else {
       // Molti editor fermano l'input e scrivono da sé: di loro arriva solo il beforeinput, e di un incolla nemmeno quello.
       el = radiceEditor(el);
