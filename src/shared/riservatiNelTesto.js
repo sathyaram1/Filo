@@ -177,7 +177,7 @@ const senzaDecoro = (s) => (HA_DECORO.test(s) ? s.replace(DECORO, (d, k) => {
   const prima = riga[riga.length - 1];
   const dopo = s.slice(k + d.length, k + d.length + 200).split('\n');
   // In testa alla riga solo sotto due punti o davanti a un valore con cifre o segni: «🔑 Password», «📱 Telefono» è un menu.
-  if (!prima.trim() && (riga.length > 1 || k <= 120)) return /[:：=][ \t]*\n\s*$/u.test(s.slice(Math.max(0, k - 200), k)) || FORTE.test(dopo[0]) ? spazi(d) : d;
+  if (!prima.trim()) return /[:：=][ \t]*\n\s*$/u.test(s.slice(Math.max(0, k - 200), k)) || FORTE.test(dopo[0]) ? spazi(d) : d;
   if (!ANNUNCIA_DECORO().test(prima)) return d;
   // In fondo alla riga il valore sta sotto, e «Password: ✅» è una voce spuntata.
   if (!dopo[0].trim()) return /[:：=][ \t]*$/u.test(prima) && FORTE.test(dopo.slice(1).find((r) => r.trim()) || '') ? spazi(d) : d;
