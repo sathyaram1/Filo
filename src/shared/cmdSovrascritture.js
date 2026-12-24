@@ -242,9 +242,9 @@
       }
       return '';
     }
-    if (prog === '7z' || prog === '7za' || prog === '7zz') {
-      const o = testi.find((t) => /^-o./.test(t));
-      return /^[xe]$/i.test(testi[0] || '') && testi.some((t) => /^-(?:y|aoa)$/i.test(t)) ? estraeDove(o ? o.slice(2) : null, c) : '';
+    if (prog === '7z' || prog === '7za' || prog === '7zz' || (prog === 'expand-archive' && stile === 'powershell')) {
+      const e = leggiEstrazione(prog, testi);
+      return e && e.sostituisce ? estraeDove(e.dest, c) : '';
     }
     // Svuotare un file (`truncate -s 0 f`): il contenuto di prima si perde come sovrascrivendolo.
     if (prog === 'truncate') {
