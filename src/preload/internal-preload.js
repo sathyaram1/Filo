@@ -143,6 +143,7 @@ function loadContentScripts() {
   safe(path.join(SHARED, 'disposizioneIcone.js'), 'SN_DISPOSIZIONE_ICONE'); // dove sta ogni icona globale: PRIMA di menuIcons
   safe(path.join(SHARED, 'gestiContati.js'), 'SN_GESTI'); // #1471 — segno dei trascinamenti e nome letto su un'icona: PRIMA di menu.js
   safe(path.join(SHARED, 'campoTesto.js'), 'SN_CAMPO_TESTO'); // "si sta scrivendo qui?": PRIMA di content.js, che ci decide Ctrl+Z
+  safe(path.join(SHARED, 'testoScritto.js'), 'SN_TESTO_SCRITTO'); // #2378.4 — PRIMA di editorDelSito.js e content.js
   safe(path.join(SHARED, 'schedeInChat.js'), 'SN_SCHEDE_IN_CHAT'); // #2085 — gettoni delle schede: PRIMA di sidebar.js
   safe(path.join(SHARED, 'schedaTrascinata.js'), 'SN_SCHEDA_TRASCINATA'); // #2084 — la scheda lasciata qui: PRIMA di sidebar.js
   safe(path.join(SHARED, 'trascinoInterno.js'), 'SN_TRASCINO_INTERNO'); // #2300 — il gettone dei trascinamenti interni: PRIMA di sidebar.js
