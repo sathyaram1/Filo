@@ -445,6 +445,12 @@ function ricevutaDellaPagina(wc, frame) {
   for (const s of fineAttesa(wc)) if (ora - s.alle < RICEVUTA_MS) contaInput(wc, s, s.alle);
 }
 
+// L'ultimo input dato alla scheda è caduto su un documento ancora vuoto: quello che ne segue (il menu, il collegamento
+// scelto) non l'ha chiesto l'utente a questa pagina.
+function clicPrimaDelDisegno(wc) {
+  return Boolean(wc && wc._filoSenzaRicevuta && wc._filoClicSulVuotoAlle);
+}
+
 function delDocumentoInVista(wc, frame) {
   try {
     if (frame && frame.detached) return false;
