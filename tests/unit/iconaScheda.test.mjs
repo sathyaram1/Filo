@@ -132,7 +132,6 @@ test('il sito che risponde «non c\'è» chiude la domanda; rete giù, server in
 // intercetta e risponde lui.
 test('portale d’accesso: un rimando a un altro sito, con la pagina o con un rifiuto, e una pagina senza rimando sono passeggeri', async () => {
   const HTML = '<!doctype html><title>Accedi al Wi-Fi</title>';
-  // Come la fetch di Electron: segue il rimando e non lo dice.
   const da = (body, status = 200) => ({ fetch: async () => new Response(body, { status }) });
   const chiedi = (ses) => iconaPer(ses, ['http://sito.test/favicon.ico'], { cookie: false, sonda: true });
   const passeggero = { url: '', dato: '', passeggero: true };
