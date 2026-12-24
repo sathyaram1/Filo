@@ -199,7 +199,8 @@
   // Per costoDettaglio: 4 quando la riga può aprire una porta. cmd toglie i suoi `^` prima di dare il comando ai programmi.
   function costoDellePorte(cmd, c) {
     const letture = (stileDi(c) === 'cmd' && P.comeLaShell(cmd, c)) || [cmd];
-    const esiti = letture.map((l) => porteAperte(l, c));
+    const lavoro = nuovoLavoro();
+    const esiti = letture.map((l) => porteAperte(l, c, lavoro));
     if (esiti.includes('ingresso')) return { costo: 4, motivo: M.ingresso };
     return esiti.includes('ignoto') ? { costo: 4, motivo: M.metaIgnota } : { costo: 0, motivo: '' };
   }
