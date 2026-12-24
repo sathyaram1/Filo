@@ -2581,6 +2581,7 @@
     indirizzoDellImmagine,
     // video / audio
     azioniDelMedia,
+    eUnFilmatino,
     downloadMedia,
     copyMediaUrl,
     mediaSrc,
