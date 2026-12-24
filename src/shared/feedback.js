@@ -850,6 +850,8 @@
         doc.fields.priorityManual = { booleanValue: true };
       }
       const res = await scrivi({ Authorization: `Bearer ${idToken}` });
+      // Prima dei ripieghi qui sotto (#2825): il 403 della manutenzione non è un token rifiutato.
+      if (M) await M.fermaSe(res.status);
       // #912: un nome riservato col token rifiutato non riparte da anonimo: sarebbe un utente che nessuno può dire suo.
       if ((soloAdmin || NOME_RISERVATO_RE.test(String(clientId || ''))) && (res.status === 401 || res.status === 403)) {
         throw Object.assign(new Error(`firestore create fallito (${res.status}): token admin rifiutato, e questo feedback non parte da anonimo`), { accessoOwner: true });
