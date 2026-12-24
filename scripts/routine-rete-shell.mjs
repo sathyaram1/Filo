@@ -367,7 +367,7 @@ class Lettore {
     let letterale = true;
     while (this.i < s.length && !' \t\n;&|<>()'.includes(s[this.i])) {
       const c = s[this.i];
-      const sotto = () => ({ composto: true, assegna: ctx.assegna || ASSEGNA.test(s.slice(da, this.i)) });
+      const qui = () => sotto({ ...ctx, assegna: ctx.assegna || ASSEGNA.test(s.slice(da, this.i)) });
       if (c === '\\') {
         if (s[this.i + 1] !== '\n') {
           testo += s[this.i + 1] || '';
