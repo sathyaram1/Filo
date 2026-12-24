@@ -283,7 +283,12 @@ export function confronta(prima, dopo) {
     if (x > y) mancano += x - y;
     else inPiu += y - x;
   }
-  return { uguale: diverse.length === 0, diverse, raccolte: chiavi.length, mancano, inPiu, totalePrima: somma(a), totaleDopo: somma(b) };
+  const [x, y] = [prima && prima.prossimoFeedback, dopo && dopo.prossimoFeedback];
+  const prossimo = x === undefined || y === undefined ? null : { prima: x, dopo: y, uguale: x === y };
+  return {
+    uguale: diverse.length === 0 && (!prossimo || prossimo.uguale), prossimo,
+    diverse, raccolte: chiavi.length, mancano, inPiu, totalePrima: somma(a), totaleDopo: somma(b),
+  };
 }
 
 function differenza({ prima, dopo }) {
