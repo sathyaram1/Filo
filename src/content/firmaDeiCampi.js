@@ -71,7 +71,7 @@
           lettere += s.replace(/[^\p{L}]/gu, '').length;
         }
       } catch (_) {}
-      if (pezzi.length) livelli.push(pezzi.reverse().join(' '));
+      if (pezzi.length) livelli.push(pezzi.reverse().join(posto ? ` ${R.STACCO} ` : ' '));
       ref = su.nodeType === 11 ? su.host : su;
       if (!ref || ref === document.documentElement) break;
     }
