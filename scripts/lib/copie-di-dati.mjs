@@ -551,11 +551,11 @@ export function escludiInLocale(root, file) {
 const VUOTO = /^0+$/;
 
 /**
- * Il controllo di git prima di ogni push (hook pre-push): `righe` è ciò che git passa su stdin. Le copie nei commit che
- * il push porterebbe dove non sono ancora; [] se non ce ne sono. È l'unica regola che vale per ogni strada che spedisce.
+ * Il controllo di git prima di ogni push (hook pre-push): `righe` è ciò che git passa su stdin. Il perché il push non può
+ * partire (una copia o un segreto nei commit che porterebbe dove non sono ancora), '' se può. È l'unica regola che vale
+ * per ogni strada che spedisce.
  */
-export function copieNelPush(root, righe) {
-  const trovate = [];
+export function motivoDelPush(root, righe) {
   for (const riga of String(righe || '').split(/\r?\n/)) {
     const [, locale, , remoto] = riga.trim().split(/\s+/);
     if (!locale || VUOTO.test(locale)) continue;
