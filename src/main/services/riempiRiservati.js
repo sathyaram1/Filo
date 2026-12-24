@@ -124,10 +124,14 @@ async function esegui(action, opzioni, fai, deps = {}) {
   for (const k of Object.keys(piena)) if (k.startsWith('_')) action[k] = piena[k];
   if (!res || typeof res !== 'object') return res;
   // Il riquadro mostra il segnaposto: chi dice sì deve sapere quale dato ci va.
-  const conFonte = (d) => (d ? { describe: `${d}\n\nAl posto di ${globalThis.SN_PAVIMENTO.SEGNAPOSTO} va il dato vero, letto ${r.fonte}.` } : {});
+  const fonte = `\n\nAl posto di ${globalThis.SN_PAVIMENTO.SEGNAPOSTO} va il dato vero, letto ${r.fonte}.`;
+  const conFonte = (x) => ({
+    ...(x.describe ? { describe: x.describe + fonte } : {}),
+    ...(Array.isArray(x.parti) ? { parti: [...x.parti, fonte] } : {}),
+  });
   if (tipo === 'ESEGUI_COMANDO') {
     const tolto = togli(res, ordinati(messi));
-    const pulito = { ...tolto, ...conFonte(tolto.describe) };
+    const pulito = { ...tolto, ...conFonte(tolto) };
     return pulito.output && !pulito.output.blocked ? { ...pulito, output: { ...pulito.output, riempitoDa: r.fonte } } : pulito;
   }
   // Di una pagina letta il testo resta com'è: lo legge anche il computer, e verso il modello passa dal pavimento.
