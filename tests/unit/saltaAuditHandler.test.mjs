@@ -17,6 +17,7 @@ const SHA = 'f00d'.repeat(10);
 let server;
 let handlers;
 let MSG;
+let esitoDelServer = 'fuso';
 const arrivate = [];
 
 before(async () => {
