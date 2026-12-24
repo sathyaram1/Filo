@@ -43,5 +43,5 @@ test('il client non scrive `unisce`, e le regole lo vietano alla creazione come 
   assert.doesNotMatch(src, /fields\.unisce/);
   const regole = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8');
   assert.doesNotMatch(regole, /unisceValido/);
-  assert.match(regole, /allow create: if isAdmin\(\)[\s\S]*?hasAny\(\[[^\]]*'unisce', 'unitoIn'\]\)/);
+  assert.match(regole, /allow create: if isAdmin\(\)[\s\S]*?hasAny\(\[[^\]]*'unisce', 'unitoIn',[^\]]*\]\)/);
 });
