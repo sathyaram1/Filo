@@ -267,7 +267,7 @@ test('domandaOltreAlComando: un verbo dei comandi o un articolo non bastano a di
 });
 
 test('domandaOltreAlComando: tante azioni quante le parti le servono tutte, una di meno no', () => {
-  for (const [t, azioni] of [['apri il corriere e la repubblica', 2], ['metti il tema scuro, la barra a sinistra e apri il corriere', 3],
+  for (const [t, azioni] of [['apri il corriere e la repubblica', 2], ['tema scuro e accento verde', 2], ['tema scuro e bordi tondi', 2], ['metti il tema scuro, la barra a sinistra e apri il corriere', 3],
     ['chiudi la scheda e apri il file delle tasse', 2], ['puoi alzare il volume e abbassare la luminosità?', 2]]) {
     assert.equal(AF.domandaOltreAlComando(t, { azioni }), false, t);
   }
