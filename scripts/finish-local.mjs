@@ -1071,7 +1071,7 @@ async function main() {
     // Fermarsi da sé fra due lotti batte la morte al tetto del comando: il rilancio riparte dai verdi (#2777).
     if (tetto && tetto.rimasti.length) {
       const verdi = memoria ? leggiSpecVerdi(memoria.file, memoria.chiave) : new Set();
-      const fine = uscitaAlTetto({ minuti: tetto.minuti, rimasti: tetto.rimasti, verdi: verdi.size, perSessione: !!tettoLetto.perSessione, rigaVerdi: memoria ? rigaDeiVerdi(memoria.chiave, verdi) : '', unitRossi });
+      const fine = uscitaAlTetto({ minuti: tetto.minuti, rimasti: tetto.rimasti, verdi: verdi.size, perSessione: !!tettoLetto.perSessione, unitRossi });
       (fine.codice === USCITA_A_META ? console.log : console.error)(`\n${fine.testo}`);
       process.exit(fine.codice);
     }
