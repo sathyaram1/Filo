@@ -80,7 +80,6 @@ test('«metti Lofi radio sulle cuffie» porta lì quella scheda sola, e il sito 
   const page = await testServer.openReady(openTab, `${pagina(src, '')}<script>
     var lettore = document.body.appendChild(new Audio(SRC)); lettore.play();</script></body></html>`);
   await expect.poll(async () => (await schede(app)).length).toBe(1);
-  page.on('console', (m) => console.log('PAG', m.text()));
   const t0 = Date.now();
   const r = await comanda(app, { programma: 'lofi', uscita: 'cuffie' });
   expect([r.ok, r.uscita]).toEqual([true, 'Cuffie']);
