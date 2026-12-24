@@ -708,6 +708,8 @@ const colSuonoDolce = (w) => { const m = /^(\p{L}{2,}[cg])[aoe]$/u.exec(w); retu
 const testiDellaRichiesta = (p) => [p.prima, p.nuovo, p.dopo, p.campo, p.sopra, p.contesto && p.contesto.prima,
   p.contesto && p.contesto.dopo, p.luogo && p.luogo.conversazione, p.luogo && p.luogo.titolo,
   ...(Array.isArray(p.candidati) ? p.candidati.map((c) => c && c.pezzo) : [])].filter((t) => typeof t === 'string');
+// Il testo sopra lo legge la pagina a ogni richiesta; senza, vale quello che parte con lei.
+const sopraIlCampo = (p) => [p.sopra, p.contesto && p.contesto.prima, p.luogo && p.luogo.conversazione].find((t) => typeof t === 'string') || '';
 // `sbagliate(parole)` → Promise di booleani (dizionarioDiFilo.js); null se il testo non nomina una password o il
 // dizionario non risponde in tempo: lì vale la regola stretta.
 async function lessicoPer(payload, { sbagliate = null, attesaMaxMs = ATTESA_MAX_MS } = {}) {
