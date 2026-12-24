@@ -375,7 +375,7 @@ test('chat della home: sugli errori che si rimediano nelle Opzioni o in Crediti 
   await expect(passeggero.locator('.dash-action-btn-primary')).toHaveText(/Riprova/);
 });
 
-test('chat della home senza invito: «Apri Uso di Filo» è il tasto in evidenza', async ({ app, shell }) => {
+test('chat della home senza chiave: «Apri Uso di Filo» è il tasto in evidenza e non parla di inviti', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await senzaChiave(app);
