@@ -183,17 +183,46 @@ async function cercaCarte(st, a, callId) {
   if (!query) return { esito: 'fallita', riga: 'Ricerca senza query', perModello: 'Manca la query.' };
   const title = Q.listTitle(a.titolo);
   const sort = Q.listSort(a.ordine, query);
-  // Solo un messaggio tutto in sintassi è già la richiesta esatta; ogni altra ricerca passa dal giudice (§4.1).
-  const crit = Q.isPureSyntax(st.testo) ? '' : (String(a.criterio || '').trim() || st.testo);
+  // Il giudice si salta solo per una ricerca uguale a quella scritta dall'utente (§4.1): lo decide judgePlan.
+  const { criterio: crit, conPrecedenti } = Q.judgePlan({ testo: st.testo, query, criterio: a.criterio, storico: st.storico });
+  // Le tenute si vedono man mano (#1269); con un ordine diverso dal costo no: ogni gruppo sposterebbe le righe già viste.
+  const manMano = !sort || sort === 'cmc';
+  const viste = [];
+  let queryEsatta = query;
+  let cercato = false;
+  let controllate = 0;
+  const filtro = crit ? g().SN_DECK_OPINIONS_SVC.filterStream({
+    criterion: crit, handleAIRequest: st.ai,
+    context: st.contestoGiudice({ criterion: crit, previousAsks: conPrecedenti ? st.previousAsks : [] }),
+    judgeModel: st.modelloGiudice(),
+    onProgress: ({ done, total }) => { controllate = done; if (cercato) st.avanza(callId, 'controllo', done, total); },
+    onKept: ({ ids, unverifiedIds }) => {
+      if (!manMano || st.signal.aborted) return;
+      const nuove = ids.map((id) => candidate[id])
+        .filter((c) => c && (!st.identity || Q.withinIdentity(c.colorIdentity, st.identity)));
+      if (!nuove.length) return;
+      viste.push(...nuove);
+      st.mostra(callId, { cards: nuove, uncheckedIds: unverifiedIds, query: queryEsatta, title });
+    },
+  }) : null;
+  const candidate = {};
+  const allaPorta = (list) => { for (const c of list) candidate[c.id] = c; filtro.add(list); };
+  // Fermata dall'utente: le carte già in lista restano nella bolla, quindi devono ritrovarsi riaprendo la chat.
+  const fermata = () => { if (viste.length) Scry.remember(viste).catch(() => {}); };
   let sr;
   try {
     // Chi passa dal giudice segue le pagine di Scryfall fino al tetto: fermarsi alla prima vedeva solo le 175 più
-    // economiche (#382). Oltre il tetto la chat lo dice.
-    sr = crit
+    // economiche (#382). Oltre il tetto la chat lo dice. Ogni pagina si giudica mentre arrivano le altre.
+    sr = filtro
       ? await Scry.search(query, { identity: st.identity, maxCards: JUDGE_MAX_CARDS, remember: false, signal: st.signal,
-        onPage: ({ found, total }) => st.avanza(callId, 'cerco', found, Math.min(total, JUDGE_MAX_CARDS)) })
+        onPage: ({ found, total, cards: pagina, query: q }) => {
+          queryEsatta = q;
+          st.avanza(callId, 'cerco', found, Math.min(total, JUDGE_MAX_CARDS));
+          allaPorta(pagina);
+        } })
       : await Scry.search(query, { identity: st.identity, signal: st.signal });
   } catch (e) {
+    if (st.signal.aborted) fermata();
     if (st.signal.aborted) throw e;
     const status = Number(e && e.status);
     const detail = String((e && e.details) || '');
