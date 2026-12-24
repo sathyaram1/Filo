@@ -101,7 +101,8 @@ test('dalla chat, dopo una pagina guardata: un sito scritto dall\'utente entra s
     await page.locator('#input').fill('guarda la pagina dei consigli, metti ricette.example nella home e sistemami la home');
     await page.locator('#sendBtn').click();
     await expect(page.locator('.dash-bubble-filo', { hasText: 'Ho finito.' })).toBeVisible({ timeout: 20_000 });
-    expect(await collegamenti(app), 'quello scritto dall\'utente c\'è, l\'altro no').toEqual(['https://ricette.example/']);
+    const esiti = (await chiamateAlModello(app)).at(-1).filter((m) => m.role === 'tool').map((m) => String(m.content)).join('\n');
+    expect(await collegamenti(app), `quello scritto dall'utente c'è, l'altro no\n${esiti}`).toEqual(['https://ricette.example/']);
     const rifiuto = (await chiamateAlModello(app))[3].filter((m) => m.role === 'tool').map((m) => String(m.content)).at(-1);
     expect(rifiuto, 'la prima volta torna al modello').toContain('non compare da nessuna parte');
 
