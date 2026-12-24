@@ -925,7 +925,7 @@
     if (!Array.isArray(fileRiscritti) || !Array.isArray(conflitti)) return Object.assign({ giro: 'pieno', codice: null }, rosse ? { proveRosse: true } : {});
     const codice = [...new Set([...fileRiscritti, ...conflitti].map(percorsoGit))]
       .filter((f) => f && !FILE_DI_SERVIZIO.includes(f)).sort();
-    if (rosse) return { giro: 'pieno', codice, proveRosse: true };
+    if (rosse) return { giro: fileRiscritti.length || conflitti.length ? 'pieno' : 'nessuno', codice, proveRosse: true };
     return { giro: codice.length ? 'pieno' : 'nessuno', codice };
   }
 
