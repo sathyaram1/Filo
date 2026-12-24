@@ -234,7 +234,7 @@ test('Haiku 5.5 e Sonnet 5.5 si riconoscono per nome, ognuno col suo listino e s
   ]) assert.equal(famigliaPrezzo(model).key, key, model);
   const u = { input_tokens: 1000000, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 0 };
   const sonnet = await analizzaRighe([assistant('s', 'claude-sonnet-5-5', { ...u, input_tokens: 0, cache_read_input_tokens: 1000000, output_tokens: 1000000 }, [], T('00:00'))]);
-  assert.equal(sonnet.costUsd, 10.2, 'Sonnet 5.5: lettura 0,20 e output 10 $/M, nessuna soglia');
+  assert.equal(sonnet.costUsd, 10.1, 'Sonnet 5.5: lettura 0,10 e output 10 $/M, nessuna soglia');
   assert.deepEqual(sonnet.notes, []);
   assert.deepEqual(sonnet.oltreSoglia, {});
   const haiku = await analizzaRighe([assistant('h', 'claude-haiku-5-5', { ...u, input_tokens: 90000, output_tokens: 10000 }, [], T('00:00'))]);
