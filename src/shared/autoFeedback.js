@@ -517,7 +517,9 @@
         if (comando) return (!contenuto && (DICE_IN_FILA_RE.test(p) || PAROLE_IN_FILA_RE.test(p))) || conta(p);
         const seguito = dopoUnVerbo(p, INFINITO_IN_TESTA_RE, titoli) ? 'si' : seguitoDelComando(p, nomePrima);
         dopoUnNome = seguito === 'nudo';
-        return !seguito || (!(seguito === 'nudo' && !COMPLEMENTO_RE.test(p)) && conta(p));
+        // «tema scuro e accento verde»: senza articolo né verbo può essere una cosa in più da fare, e lo dicono le azioni.
+        if (!seguito) return DICE_RE.test(p) || p.split(/\s+/).length > 6 || conta(p);
+        return !(seguito === 'nudo' && !COMPLEMENTO_RE.test(p)) && conta(p);
       });
     });
     if (altro) return true;
