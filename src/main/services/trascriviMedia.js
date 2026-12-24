@@ -146,7 +146,7 @@ async function conDecodificatore(byte, lavoro, signal = null) {
   });
   try {
     const wc = win.webContents;
-    await entro(win.loadURL('data:text/html;charset=utf-8,'), 15000, 'Il decodificatore audio non è partito.');
+    await entro(win.loadURL('data:text/html;charset=utf-8,'), 15000, 'Il decodificatore audio non è partito.', signal);
     await wc.executeJavaScript(`${fonte()}\n;window.__parti = []; 0`);
     for (let i = 0; i < byte.length; i += PARTE_BYTE) {
       seFermata(signal);
