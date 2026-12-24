@@ -493,7 +493,8 @@ function valoriRisposta(risposta, tipo, chiesta = true, data = false) {
     const sonoCosi = i > 0 && /^(?:sono|sei|siamo|siete)$/u.test(parole[i - 1].t) && /^\p{L}{2,}(?:at|it|ut)[aoie]$/u.test(t);
     // «Qual è la password?» «segreto»: una parola sola, senza verbo, è la risposta anche se di solito dice com'è.
     const stato = (STATO.test(t) && !(lettere && parole.length === 1)) || FERMA.test(t) || DUBBIO.test(t) || (QUANDO.test(t) && (accanto || dopoDubbio)) || frase || sonoCosi;
-    const qualunque = tipo === 'password' && !saluto && !forte && !stato && ((!discorso && lettere && n <= PAROLE_RISPOSTA) || presentata);
+    const delDiscorso = conosce ? conosce(t) : stato;
+    const qualunque = tipo === 'password' && !saluto && !forte && !delDiscorso && (((conosce || !discorso) && lettere && n <= PAROLE_RISPOSTA) || presentata);
     // «giraffa o leone»: subito dopo un valore l'alternativa presenta il secondo.
     const alternativa = valorePrima && !fine && ALTERNATIVA.test(t);
     if (stato && !alternativa) discorso = true;
