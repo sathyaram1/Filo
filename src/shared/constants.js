@@ -1218,7 +1218,7 @@
       colonne: n('colonne'),
       nome: MENU_ICONE_NOME.includes(o.nome) ? o.nome : d.nome,
       chiusura: MENU_ICONE_CHIUSURA.includes(o.chiusura) ? o.chiusura : d.chiusura,
-      ordineUso: o.ordineUso !== false, anteprimaMs: n('anteprimaMs'),
+      ordineUso: o.ordineUso !== false, anteprima: o.anteprima !== false, anteprimaMs: n('anteprimaMs'),
     };
   }
 
