@@ -83,6 +83,15 @@ con Internet o con un gateway (quelle virtuali lato computer non ne hanno). Una
 rotta che non si riesce a leggere non dice offline. Wi-Fi o cavo e il nome li
 dice la piattaforma.
 
+## Da quanto un programma è fermo si deduce dall'ordine delle finestre (#2407)
+
+Seguire il programma in primo piano vorrebbe un ascoltatore sempre acceso. Usare
+una finestra la porta davanti alle altre: basta leggerne l'ordine insieme al
+livello della batteria, al più ogni quattro minuti, e chi non si è mosso non è
+stato usato (`usoProgrammi.js`). L'elenco resta in memoria, senza titoli. Dove
+l'ordine non si sa (Wayland) Filo dice «non lo so»: niente «fermo da», niente
+tasto Chiudi sulla riga.
+
 ## Uno stato vecchio non si mostra come vero (#2394)
 
 Con la home lasciata a lungo il lettore dormiva e lo stato restava quello di
