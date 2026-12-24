@@ -234,13 +234,10 @@ anche di tre righe, applica **`.claude/skills/unslop/SKILL.md`**.
 
 ## Fonti di verità singole (aggiornale nello stesso commit)
 
-- **`src/shared/patchNotes.js`**: changelog per l'utente comune. Il blocco in
-  cima porta il numero della prossima versione (`package.json` + 1 patch, o il
-  suo `prossimaVersione` se lo dichiara); se
-  quel numero è già uscito se ne apre uno nuovo, perché una riga sotto una
-  versione uscita non la vede chi aggiorna. Se esce su main mentre il ramo
-  aspetta, le righe le sposta da sé la fusione (`src/shared/novitaFusione.js`):
-  non si rincorre. Sentinella: `tests/unit/patchNotes.test.mjs`.
+- **`src/shared/patchNotes.js`**: changelog per l'utente comune. Una riga
+  va nel blocco in cima, quello della prossima versione (come si numera lo dice
+  il file); se è già uscita se ne apre uno nuovo. Se esce mentre il ramo
+  aspetta, le righe le sposta da sé la fusione: non si rincorre.
 - **`src/shared/capabilities.js`**: manifesto di cosa sa fare Filo. Capacità
   nuova, cambiata o rimossa = voce aggiornata; una sentinella la confronta col
   codice.
