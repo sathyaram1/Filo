@@ -745,8 +745,13 @@ test.describe('col mouse vero', () => {
       await gesto;
       await expect(page.locator('.sn-gettoni-fondo .sn-gettone')).toContainText('Articolo sulla Tesla', { timeout: 5000 });
       await expect.poll(() => copiaPortata(app), { timeout: 3000 }).toBe(null);
-    });
   }
+  test('#2091.1 col mouse vero la copia accompagna la scheda fino al campo, che la riceve', async ({ app, shell, openTab, testServer }) => {
+    await copiaFinoAlCampo({ app, shell, openTab, testServer }, 'light');
+  });
+  test('#2091.1 col mouse vero la copia accompagna la scheda fino al campo, col tema scuro', async ({ app, shell, openTab, testServer }) => {
+    await copiaFinoAlCampo({ app, shell, openTab, testServer }, 'dark');
+  });
 
   test('#2084 col mouse vero: sopra la pagina e di nuovo nella fila il trascinamento continua, e un campo del sito riceve il link', async ({ app, shell, openTab, testServer }) => {
     const sorgenteUrl = testServer.html('<title>Ricetta del pane</title><p>farina');
