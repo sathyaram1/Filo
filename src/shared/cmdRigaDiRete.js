@@ -135,7 +135,7 @@
 
   // Cosa fa un pezzo: 'codice' (i suoi jolly non sono percorsi), 'fermo' (si misura com'è), '' se non si sa.
   function comeAgisce(p, fam) {
-    let w = p.parole;
+    let w = p.parole.filter(Boolean);
     if (p.voci) return 'fermo';
     if (fam === 'ps') {
       const testo = w.join(' ');
