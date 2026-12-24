@@ -450,74 +450,9 @@ service cloud.firestore {
         // #676: una data, mai testo (anche qui il giro della Gestione la confronta).
         && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp);
 
-      // `name` = titolo breve generato da un LLM all'invio; `seq` = numero
-      // progressivo leggibile (#22) calcolato dal client. Un sotto-numero
-      // (#22.1) lo scrive solo il server, e l'id del documento non lo sceglie
-      // un anonimo a piacere (#1517). Sentinella: firestoreRulesFeedbackAnonimo.test.mjs.
-      // `parentId` (DC4): presente solo quando questo feedback è la riapertura
-      // di un fix "Risolti" — collega al doc originale (ID Firestore, stessa
-      // forma usata altrove nel repo: alfanumerico/`-`/`_`).
-      allow create: if
-        doc.matches('^[A-Za-z0-9_-]{20,128}$')
-        && request.resource.data.keys().hasOnly(
-          ['text', 'url', 'title', 'name', 'userAgent', 'clientId', 'clientIdHash', 'images',
-           'files', 'createdAt', 'seq', 'subSeq', 'parentId',
-           'statusPublic',   // S1.F2.1: aggiunto statusPublic (sempre in chiaro, nuovo nei submit)
-           'capabilityGapId', // F4: id gap capacità per dedup auto-feedback (F5)
-           'walletPseudonym', // #652: pseudonimo del portafoglio — a chi accreditare il premio
-           'updatedAt',      // #676: l'ora dell'ultima scrittura — la dashboard ci chiede "cosa è cambiato?"
-           'diagnosi',       // #2117: versione ed errori recenti dell'app, cifrati come il testo
-           'authUid'         // #1075: il mittente per il tetto di frequenza, al posto del clientId che sceglie chi scrive
-          ]
-        )
-        // Le due date le mette Firestore (REQUEST_TIME, #1517): chi scrive senza account non sceglie
-        // dove cade nelle liste per data né si nasconde alle letture a delta su `updatedAt`.
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time
-        // #1075: facoltativo (le versioni uscite creano senza accesso), ma se c'è
-        // è l'uid di chi scrive: un uid altrui farebbe pagare a lui il tetto.
-        && (!('authUid' in request.resource.data)
-            || (request.auth != null
-                && request.resource.data.authUid == request.auth.uid))
-        // #652: se c'è, è uno pseudonimo di portafoglio (16 hex). Facoltativo:
-        // chi non ha un portafoglio manda il feedback e basta.
-        && request.resource.data.get('walletPseudonym', '') is string
-        && (request.resource.data.get('walletPseudonym', '') == ''
-            || request.resource.data.walletPseudonym.size() == 16)
-        // #1516: chi non è admin crea solo feedback aperti. Uno nato 'closed' accendeva la
-        // redazione del server (una chiamata al modello senza tetto) alla prima scrittura.
-        && request.resource.data.get('statusPublic', 'open') == 'open'
-        && request.resource.data.text is string
-        && request.resource.data.text.size() <= 10000
-        && request.resource.data.get('url', '') is string
-        && request.resource.data.get('url', '').size() <= 2000
-        && request.resource.data.get('title', '') is string
-        && request.resource.data.get('title', '').size() <= 500
-        && request.resource.data.get('name', '') is string
-        && request.resource.data.get('name', '').size() <= 200
-        && request.resource.data.get('userAgent', '') is string
-        && request.resource.data.get('userAgent', '').size() <= 500
-        // #2117: il tetto è quello del client (DIAGNOSI_MAX in src/shared/feedback.js) cifrato, coi caratteri più larghi.
-        && request.resource.data.get('diagnosi', '') is string
-        && request.resource.data.get('diagnosi', '').size() <= 130000
-        // S1.F2.2: clientId può essere raw (<=100) o cifrato FENC1: (<=300).
-        && request.resource.data.get('clientId', '') is string
-        && request.resource.data.get('clientId', '').size() <= 300
-        // S1.F2.2: clientIdHash — hash SHA-256 troncato in chiaro (32 char hex) per match C5.
-        && request.resource.data.get('clientIdHash', '') is string
-        && request.resource.data.get('clientIdHash', '').size() <= 64
-        && immaginiValide(request.resource.data.get('images', []))
-        && documentiValidi(request.resource.data.get('files', []))
-        && request.resource.data.get('seq', 0) is int
-        && request.resource.data.get('seq', 0) >= 0
-        && request.resource.data.get('seq', 0) <= 1000000
-        && request.resource.data.get('subSeq', 0) is int
-        && request.resource.data.get('subSeq', 0) == 0
-        && request.resource.data.get('parentId', '') is string
-        && request.resource.data.get('parentId', '').size() <= 128
-        // F4: capabilityGapId — opzionale, solo per auto-feedback (clientId 'auto:*').
-        && request.resource.data.get('capabilityGapId', '') is string
-        && request.resource.data.get('capabilityGapId', '').size() <= 100;
+      // Nessun'altra create (#1400): chi non è admin passa dalla funzione `feedbackSubmit` di filo-security, che ha
+      // preso i vincoli di forma che stavano qui e dà lei il numero (#1440). Le versioni uscite prima provano ancora a
+      // scrivere da sé: il 403 le fa riprovare dalla coda e poi dirlo. Sentinella: firestoreRulesFeedbackAnonimo.test.mjs.
 
       // Triage admin (pieno): campi di stato/note/priorità/timestamp, più
       // numero e titolo (per backfill/rinomina). Il resto resta immutabile.
