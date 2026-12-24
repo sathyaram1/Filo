@@ -153,6 +153,17 @@ function larghi(doc, misure) {
   return fuori;
 }
 
+// #1440: il contatore dei numeri dei feedback. Aperto a chi manda, si spingeva al tetto e gli invii dopo restavano senza
+// numero. Che un anonimo non crei un feedback, con un numero o senza, lo tiene firestoreRulesFeedbackAnonimo.test.mjs.
+test('il contatore dei feedback lo muove solo l’owner (e il server, che le regole non le passa)', () => {
+  const r = regole(blocco('counters'));
+  const scritture = r.filter((x) => x.verbi.some((v) => ['create', 'update', 'write', 'delete'].includes(v)));
+  assert.ok(per('create', r).length === 1 && per('update', r).length === 1);
+  for (const x of scritture) assert.match(x.cond, /^(isAdmin\(\) &&|false$)/, `${x.verbi}: ${x.cond}`);
+  const anonime = regole(blocco('feedback')).filter((x) => x.verbi.includes('create') && !/^isAdmin\(\) &&/.test(x.cond));
+  assert.deepEqual(anonime, [], 'una create anonima può portare seq o subSeq');
+});
+
 test('si legge solo da admin, si crea una volta e non si tocca più', () => {
   assert.deepEqual(per('get').map((r) => r.cond), ['isAdmin()']);
   assert.deepEqual(per('list').map((r) => r.cond), ['isAdmin()']);
