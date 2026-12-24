@@ -256,7 +256,9 @@ function tentaScambio(tm, tab, da, url, event) {
 async function scambia(v) {
   if (v.scambio) return;
   v.scambio = true;
+  const F = globalThis.__fasi = [['scambia', performance.now()]];
   const ultima = await fotografa(v.da, FOTO_AL_CLIC_MS);
+  F.push(['foto', performance.now()]);
   if (viva !== v || !vivo(v.wc) || !v.tm.tabs.includes(v.tab)) return;
   const { tm, tab, da, wc, vista } = v;
   const foto = ultima || v.foto;
