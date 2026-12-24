@@ -131,6 +131,7 @@ test('interventi (#3213): per ogni risposta origine, ruolo, consigliata e princi
   for (const parola of ['Ciao', 'owner</b>', 'Fai X', 'Fai Y']) assert.ok(!testo.includes(parola), `${parola} in ${testo}`);
   for (const d of interventi.risposte.map(L.formaRisposta)) {
     for (const [k, v] of Object.entries(d)) {
+      if (k === 'versoOwner' && v) { assert.ok(v.every((x) => /^[a-z_]+$/.test(x)), `${k}: ${v}`); continue; }
       assert.ok(v === null || typeof v === 'boolean' || Number.isInteger(v) || /^(D-\d+|\d+(\.\d+)?|[a-z_-]+)$/.test(v), `${k}: ${v}`);
     }
   }
