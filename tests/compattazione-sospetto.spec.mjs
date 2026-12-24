@@ -13,7 +13,7 @@ const FASE_4 = {
     // La bolla si vede prima che la risposta entri nel filo: si compatta il turno finito.
     for (let i = 0; i < 100; i++) {
       const chats = await globalThis.SN_IL_FILO.chats();
-      if (chats.some((c) => (c.messages || []).some((m) => m.role === 'filo' && m.text === 'Letta.'))) break;
+      if (chats.some((c) => (c.messages || []).some((m) => m.role === 'filo' && m.text === risposta))) break;
       await new Promise((r) => setTimeout(r, 100));
     }
     const vero = C._dip.chiama;
