@@ -547,9 +547,24 @@ test('il clic dato alla pagina di prima ancora a schermo non vale per il sito ar
       await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
       await testServer.openReady(openTab, `<a href="${sito.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
       await dueClic(app, quando);
-      expect(sito.ricevuti, `${quando}: i clic che la pagina d'arrivo ha avuto`).toBe(disegnato ? 1 : 0);
+      if (disegnato) expect(sito.ricevuti, `${quando}: i clic che la pagina d'arrivo ha avuto`).toBe(1);
+      if (quando === 'ancora vuoto') expect(sito.ricevuti, 'la pagina ancora vuota riceve i clic').toBeGreaterThan(0);
       await chiedeDiCancellare(app);
       expect(await dizionario(), quando).toEqual(disegnato ? null : ['Sathya', 'Filo']);
+    } finally { await sito.chiudi(); }
+  }
+});
+
+// #3423.1 — lo stesso clic non apre finestre al sito che lo riceve quando è ancora vuoto.
+test('un sito ancora vuoto non apre una finestra col clic dato alla pagina di prima; dopo il disegno sì', async ({ app, openTab, testServer }) => {
+  for (const quando of ['ancora vuoto', 'dopo il disegno']) {
+    const sito = await sitoCheDisegnaTardi(quando === 'dopo il disegno' ? 200 : 5000, { finestra: true });
+    try {
+      await testServer.openReady(openTab, `<a href="${sito.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
+      await dueClic(app, quando);
+      expect(sito.ricevuti, `${quando}: i clic arrivati alla pagina`).toBeGreaterThan(0);
+      if (quando === 'dopo il disegno') await expect.poll(() => sito.aperte, { message: 'la finestra chiesta col clic vero' }).toBe(1);
+      else expect(sito.aperte, 'finestre aperte dal sito ancora vuoto').toBe(0);
     } finally { await sito.chiudi(); }
   }
 });
