@@ -489,7 +489,7 @@
           if (ultima()) setCapMsg(field, 'Salvataggio fallito.', 'err');
           return;
         }
-        const confermato = clampCap(r[field] != null ? r[field] : val, f.min, f.max);
+        const confermato = clampCap(r[field] != null ? r[field] : val, f);
         const saved = confermato === null ? val : confermato;
         if (!ultima()) return;
         chrome.storage.local.set({ [f.cacheKey]: saved }).catch(() => {});
