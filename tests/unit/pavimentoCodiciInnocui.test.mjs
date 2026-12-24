@@ -44,6 +44,39 @@ test('il possessivo e «per» non fanno di un codice innocuo un segreto; quelli 
   }
 });
 
+test('il codice che fa un\'azione è un usa e getta anche detto con «per» o senza la parola «conferma»', () => {
+  for (const t of ['Ecco il codice per la registrazione: 482913, scade tra 10 minuti', 'Codice per la firma: 482913', 'Il codice per il giroconto è 482913',
+    "Ecco il codice per l'iscrizione: 482913", 'Il codice per il trasferimento è 482913', "Il codice per l'acquisto è 482913", "Il codice per l'abilitazione è 482913",
+    'Il codice per la cancellazione è 482913', 'Il codice per la modifica è 482913', "Il codice per l'identificazione è 482913", 'Il codice per la connessione è 482913',
+    'Il codice per la tua identità è 482913', 'Il codice per la consegna è 482913', 'Il codice per la disdetta è 482913', 'Il codice per la sessione è 482913',
+    'The code for your registration is 482913', 'The code for your purchase is 482913', 'Code for your transaction: 482913',
+    'Codice firma: 482913', 'Codice pagamento: 482913', 'Your payment code: 482913', 'Codice di registrazione: 482913', 'Your entrance code: 482913']) {
+    const fuori = P.oscura(t);
+    assert.ok(!fuori.includes('482913') && fuori.includes(S), t);
+  }
+  for (const t of ['Il codice per la lezione è 4829', "Il codice per l'evento è 739204", 'Il codice per il tuo abbonamento è 48291375', 'Codice iscrizione: 482913',
+    'Codice operazione: 482913', 'The code for your course is 4829', 'The code for your subscription is 48291375']) {
+    assert.equal(P.oscura(t), t, t);
+  }
+});
+
+test('un codice innocuo con l\'etichetta di più parole arriva col numero; una frase su un codice resta coperta', () => {
+  for (const t of ['Codice abbonamento annuale: 48291375', 'Codice abbonamento annuale\n48291375', 'Codice identificativo gara 482913', 'Il codice del corso di inglese è 4829',
+    'Codice aula virtuale: 1203', 'Codice corso di laurea: 4829', 'Il codice abbonamento mensile è 48291375', 'Ecco il tuo codice abbonamento annuale: 48291375',
+    'Il codice identificativo del corso è 4829', "Codice gara d'appalto: 482913", 'Codice del tuo abbonamento annuale: 48291375', 'Codice progetto europeo: 482913',
+    'Codice candidato esterno: 482913', 'Codice abbonamento n° 48291375', 'Codice abbonamento - 48291375', 'Codice abbonamento (annuale): 48291375']) {
+    assert.equal(P.oscura(t), t, t);
+  }
+  for (const t of ['Il codice scade domani: 482913', 'Il codice mandato ieri è 482913', 'Il codice appena arrivato è 482913', 'Il codice che uso sempre è 482913',
+    'Codice inserito nel sito: 482913', 'Il codice usa e getta è 482913', 'Il codice valido oggi è 482913', 'Codice internet banking: 482913', 'Codice blocco schermo: 482913',
+    'Codice cambio password: 482913', 'Codice evento Telegram: 482913', 'Codice assistenza remota: 482913', 'Codice nuovo dispositivo: 482913', 'Codice porta garage: 482913',
+    'Il codice del corso di accesso è 482913', 'Codice verifica utente: 482913', 'Codice abbonamento app: 482913', 'Codice cliente e PIN: 482913', 'Il codice scelto da me è 482913',
+    'Il codice di nonna Maria è 482913', 'Codice di firma digitale: 482913']) {
+    const fuori = P.oscura(t);
+    assert.ok(!fuori.includes('482913') && fuori.includes(S), t);
+  }
+});
+
 test('una password corta si toglie al suo posto e non taglia le parole che la contengono', () => {
   assert.equal(P.oscura('Password del wifi: casa\nLa casalinga del piano di sopra'), `Password del wifi: ${S}\nLa casalinga del piano di sopra`);
   assert.equal(P.oscura('Password: rosa\nLa prosa di Rosalba.'), `Password: ${S}\nLa prosa di Rosalba.`);
