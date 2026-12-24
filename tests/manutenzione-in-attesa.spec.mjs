@@ -157,3 +157,113 @@ test('la risposta a una domanda aspetta, parte da sola, e se il server la rifiut
   await expect(dq('D-53').locator('.mg-dq-msg')).toHaveText('Non riuscito: La domanda è già chiusa.', { timeout: 40_000 });
   await expect(dq('D-53').locator('.mg-dq-testo')).toHaveValue('Le mie parole');
 });
+
+test('una risposta in attesa si rilegge e si ritira; una scelta fatta dopo si porta le parole già scritte', async ({ app, openTab }) => {
+  const due = [{ testo: 'Riprendi', azione: { tipo: 'riprendi', feedbackId: 'fb-813' } }, { testo: 'Archivia', azione: { tipo: 'archivia', feedbackId: 'fb-813' } }]
+    .map((o) => ({ ...o, pro: 'Costa poco.', contro: 'Si ferma.' }));
+  const { page, dq, apri } = await gestione(app, openTab, [domanda(56, { opzioni: due }), domanda(57)]);
+  await apri('D-56');
+  const q = dq('D-56');
+  const turno = q.locator('.mg-dq-turno--attesa');
+  await q.locator('.mg-dq-testo').fill('Attento ai prezzi');
+  await q.locator('.mg-dq-tasti button', { hasText: 'Rispondi' }).click();
+  await expect(turno).toContainText('Attento ai prezzi');
+  await expect(turno).toContainText('non ancora mandata');
+  await neiDueTemi(page, 'risposta-riletta');
+
+  // Il consiglio dato dopo non fa sparire le parole: parte con loro.
+  await q.locator('.mg-dq-applica').click();
+  await expect(turno).toContainText('opzione 1');
+  await expect(turno).toContainText('Attento ai prezzi');
+
+  // Dopo una ricarica si rilegge e si ritira ancora.
+  await page.reload();
+  await aspettaAvvio(page);
+  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apri('D-56');
+  await expect(turno).toContainText('Attento ai prezzi');
+  await turno.locator('button', { hasText: 'Ritira' }).click();
+  await expect(q.locator('.mg-dq-msg')).toHaveText('Ritirata.');
+  await expect(turno).toHaveCount(0);
+  await expect(q.locator('.mg-dq-testo')).toHaveValue('Attento ai prezzi');
+  await neiDueTemi(page, 'risposta-ritirata');
+
+  // Un'altra risposta fa da segnale che la coda è passata: quella ritirata non è partita.
+  await apri('D-57');
+  await dq('D-57').locator('.mg-dq-testo').fill('Vai');
+  await dq('D-57').locator('.mg-dq-tasti button', { hasText: 'Rispondi' }).click();
+  await imposta(app, { acceso: false });
+  await expect.poll(async () => (await server(app)).risposte, { timeout: 40_000 }).toEqual([{ op: 'rispondi', id: 'D-57', testo: 'Vai' }]);
+});
+
+test('«Applica il consiglio», su una e su più domande, aspetta e parte da solo', async ({ app, openTab }) => {
+  const opzioni = [...domanda(1).opzioni, { testo: 'Archivia', pro: 'Costa niente.', contro: 'Si ferma.', azione: { tipo: 'archivia', feedbackId: 'fb-813' } }];
+  const { page, dq, apri } = await gestione(app, openTab, [54, 55, 58].map((n) => domanda(n, { opzioni })));
+  await apri('D-54');
+  await dq('D-54').locator('.mg-dq-applica').click();
+  await expect(dq('D-54').locator('.mg-dq-msg')).toHaveText(ASPETTA);
+  await expect(dq('D-54').locator('.mg-dq-turno--attesa')).toContainText('il consiglio');
+
+  for (const id of ['D-55', 'D-58']) await page.locator(`#mgDomandeLista .mg-domanda[data-id="${id}"] input[type="checkbox"]`).check();
+  await page.locator('#mgDomandeConsiglioSel').click();
+  const box = page.locator('#mgDomandeConferma');
+  await box.locator('[data-conferma="si"]').click();
+  await expect(box).toContainText('Il server è in manutenzione: questi partono da soli appena torna.');
+  await expect(box).not.toContainText('Applicato');
+  await neiDueTemi(page, 'consiglio-in-blocco');
+
+  await imposta(app, { acceso: false });
+  await expect.poll(async () => (await server(app)).risposte.map((r) => [r.op, r.ids]), { timeout: 40_000 })
+    .toEqual(['D-54', 'D-55', 'D-58'].map((id) => ['consiglio', [id]]));
+});
+
+test('«Ancora rotto?» aspetta, si ritira col testo che torna nel modulo, e parte da solo', async ({ app, openTab }) => {
+  const FIX = {
+    _id: 'fb-rotto', name: 'Il pulsante Condividi non risponde', status: 'done', resolvedInVersion: '0.2.70',
+    seq: 91, subSeq: 0, createdAt: '2026-06-20T10:00:00Z', votes: {},
+  };
+  await serverFinto(app, { acceso: true });
+  await app.evaluate((_e, fix) => {
+    const M = process.getBuiltinModule('module');
+    const modulo = (re) => M._cache[Object.keys(M._cache).find((x) => re.test(x))].exports;
+    Object.assign(modulo(/auth[\\/]google-auth\.js$/), { isAdmin: () => false, isSignedIn: () => true, getUid: async () => 'uid-google', getIdToken: async () => 'tok' });
+    Object.assign(modulo(/auth[\\/]anon-auth\.js$/), { getUid: async () => 'uid-installazione', getIdToken: async () => 'tok-installazione' });
+    globalThis.SN_WALLET_MAIN.haPortafoglio = () => true;
+    globalThis.SN_FEEDBACK.getPublic = async () => ({ ...fix });
+    globalThis.SN_MANAGE_REVIEW.canReopen = () => true;
+  }, FIX);
+  const page = await openTab('filo://board/board.html');
+  const mostra = async () => {
+    await page.waitForFunction(() => window.__boardTest && window.SN_MANAGE_REVIEW);
+    await page.evaluate((fix) => { window.__boardTest.setReleasedVersion('0.2.71'); window.__boardTest.setData([fix]); }, FIX);
+  };
+  await mostra();
+  const card = page.locator('.bd-card').first();
+  const attesa = card.locator('.bd-reopen-attesa');
+  const mia = page.locator('.bd-mia').first();
+  const TESTO = 'Premo Condividi e non si apre niente';
+  await card.locator('.bd-reopen-link').click();
+  await card.locator('.bd-reopen-text').fill(TESTO);
+  await card.locator('.bd-reopen-actions button', { hasText: 'Invia' }).click();
+  await expect(attesa).toContainText('la segnalazione parte da sola appena torna');
+  await expect(mia).toContainText('Ancora rotto: Il pulsante Condividi non risponde');
+  await neiDueTemi(page, 'ancora-rotto');
+
+  // Una ricarica non la fa dimenticare, e ritirata torna nel modulo.
+  await page.reload();
+  await mostra();
+  await attesa.locator('button', { hasText: 'Ritira' }).click();
+  await expect(card.locator('.bd-reopen-text')).toHaveValue(TESTO);
+  await expect(attesa).toHaveCount(0);
+  await expect(page.locator('.bd-mia')).toHaveCount(0);
+
+  await card.locator('.bd-reopen-text').fill(`${TESTO}, nemmeno da tastiera`);
+  await card.locator('.bd-reopen-actions button', { hasText: 'Invia' }).click();
+  await expect(attesa).toBeVisible();
+  expect((await server(app)).riaperture).toEqual([]);
+  await imposta(app, { acceso: false });
+  await expect.poll(async () => (await server(app)).riaperture, { timeout: 40_000 }).toEqual([{ id: 'fb-rotto', text: `${TESTO}, nemmeno da tastiera` }]);
+  await expect(attesa).toHaveCount(0);
+  await expect(page.locator('.bd-mia')).toHaveCount(1);
+  await neiDueTemi(page, 'ancora-rotto-partita');
+});
