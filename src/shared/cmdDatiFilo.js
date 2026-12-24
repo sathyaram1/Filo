@@ -138,7 +138,14 @@
   // Un'altra opzione può prendersi la parola dopo: allora non si sa quale sia il filtro.
   const JQ_SENZA = /^(?:-[nrcsjaSCMeR]+|--(?:null-input|raw-input|raw-output0?|join-output|compact-output|slurp|ascii-output|sort-keys|color-output|monochrome-output|tab|unbuffered|stream|seq|exit-status|args|jsonargs))$/;
   const PAROLA = /(?:'[^']*'|"(?:[^"\\]|\\[\s\S])*"|\\.|[^\s'"\\]|\\(?=\s|$))+/g;
-  function senzaFiltroJq(pezzo, parole, c, tagliato) {
+  // Nella riga c'è un percorso che parte da una variabile dal valore ignoto, e un jolly: il file che jq apre può essere uno
+  // trovato da lì (`jq . "$PWD"/.config/*/x`, anche tenuto in un'altra variabile).
+  function fileDaVariabile(riga, filtroJq, c) {
+    const parole = argomenti(riga, c).map((a) => a.testo).filter((t) => t !== filtroJq);
+    return parole.some((t) => /[$`]|%\w+%|!\w+!/.test(t) && /[\\/]/.test(t) && !/^https?:\/\//i.test(t))
+      && parole.some((t) => /[*?[]|\{[^}]*(?:,|\.\.)/.test(t));
+  }
+  function senzaFiltroJq(pezzo, parole, c, tagliato, riga) {
     if (parole.some((t) => /^-[A-Za-z]*f|^--from-file|\b(?:import|include)\b/.test(t))) return parole;
     let i = 1;
     while (i < parole.length && /^-/.test(parole[i])) {
