@@ -58,10 +58,7 @@ test('profilo nuovo: una cancellazione scritta a mano chiede un OK, col no torna
   expect(existsSync(bersaglio)).toBe(true);
 
   await input.press('Enter');
-  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  await fillConfirmInput(page, 'conferma');
-  await scrollConfirmToEnd(page);
-  await clickConfirm(page, 'danger');
+  await clickConfirm(page, 'ok', { timeout: 10_000 });
   await expect(page.locator('.dash-term-cmd').last()).toContainText(rmDi(bersaglio), { timeout: 12_000 });
   await expect(page.locator('.dash-term-controls')).toHaveCount(0, { timeout: 12_000 });
   expect(existsSync(bersaglio), 'col sì la cartella è stata cancellata').toBe(false);
