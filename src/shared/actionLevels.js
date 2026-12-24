@@ -1116,7 +1116,7 @@
       // quindi la lettura on-demand dei documenti dell'editor non partiva mai.
       costo: 0,
       campo: 'file',
-      fonte: (a, out) => (out.text ? { classe: 2, campo: 'file', chiave: `editor:${a.fileId ?? a.id ?? ''}`, motivo: 'ho letto un file dell\'editor' } : null),
+      fonte: (a, out) => (out.text ? fonteDocumento(a.fileId ?? a.id) : null),
       describe: (a) => {
         const id = a && (a.fileId ?? a.id ?? a.file);
         return id ? ['Leggere per intero un documento dell\'editor ', cit(String(id), true)] : 'Leggere per intero un documento dell\'editor';
