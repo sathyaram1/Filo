@@ -19,10 +19,10 @@ const TETTO = { ok: false, reason: 'rate_limited', detail: DETTAGLIO, riprovaFra
 const frena = async () => ({ status: 429, ok: false, text: async () => JSON.stringify(TETTO) });
 const quiet = { sleep: async () => {}, fetchImpl: frena };
 
-async function conServerCheFrena(fn) {
+async function conServerCheFrena(fn, no = TETTO) {
   const srv = createServer((req, res) => {
     req.resume();
-    req.on('end', () => { res.writeHead(429, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(TETTO)); });
+    req.on('end', () => { res.writeHead(429, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(no)); });
   });
   await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
   try { return await fn(`http://127.0.0.1:${srv.address().port}`); } finally { srv.close(); }
