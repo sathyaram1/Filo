@@ -166,6 +166,28 @@ test('pause lunghe: domani, o la data; scadute o sporche non diventano una riga'
   assert.match(RS.pausaInParole('La routine server (account B)', { finoMs: ORA + ORE, perche: 'http_429', account: 'B', oggi: 4 }, ORA).dettaglio, /oggi su quell'account: 4/);
 });
 
+test('un errore di rete da solo dice che riprova al giro dopo; dal terzo di fila la pausa cresce (#2560)', () => {
+  const rete = (strikes) => RS.pausaInParole('Account A', { finoMs: ORA + 5 * 60000, perche: 'network', strikes, oggi: 1 }, ORA).dettaglio;
+  for (const n of [1, 2]) {
+    assert.match(rete(n), /^Riprova da sola al prossimo giro, entro dieci minuti\. La pausa si allunga dal 3º errore di rete di fila\./);
+    assert.doesNotMatch(rete(n), /raddoppia|rifiut/);
+  }
+  assert.match(rete(3), /^3 errori di rete di fila: la pausa raddoppia a ogni errore, fino a un giorno\./);
+  // La prima pausa di una routine server è corta: l'hover non promette il raddoppio di una pausa di ore.
+  const server = (strikes) => RS.pausaInParole('La routine server', { finoMs: ORA + 15 * 60000, perche: 'dead_round', strikes }, ORA, { primaCorta: true }).dettaglio;
+  assert.match(server(1), /^La prima pausa è corta: dal secondo fallimento di fila dura ore/);
+  assert.match(server(2), /^2 accensioni di fila senza sessione: la pausa raddoppia/);
+});
+
+test('i lavori del server che aspettano con le sue routine tutte in pausa, in una riga (#2560)', () => {
+  assert.equal(RS.fermoInParole({ ripresaMs: ORA + 2 * ORE, pronti: 3, urgenti: 1 }, ORA), '3 lavori del server pronti, 1 a priorità 3, aspettano: si riparte alle 12:00.');
+  assert.equal(RS.fermoInParole({ ripresaMs: ORA + 2 * ORE, pronti: 2, urgenti: 0 }, ORA), '2 lavori del server pronti aspettano: si riparte alle 12:00.');
+  assert.equal(RS.fermoInParole({ ripresaMs: ORA + 24 * ORE, pronti: 1, urgenti: 1 }, ORA), 'Un lavoro del server pronto, a priorità 3, aspetta: si riparte domani alle 10:00.');
+  for (const vuoto of [null, undefined, {}, { ripresaMs: ORA - 1, pronti: 3 }, { ripresaMs: ORA + ORE, pronti: 0 }, { ripresaMs: 'x', pronti: 2 }]) {
+    assert.equal(RS.fermoInParole(vuoto, ORA), '');
+  }
+});
+
 test('gli unit su Windows al cancello (#2225): tre scelte, i toccati senza il campo, e il workflow le capisce tutte', async () => {
   assert.ok(RS.CHIAVI.includes('unitWindows'), 'il main la inoltra e la rilegge');
   assert.deepEqual([...RS.UNIT_WINDOWS], ['toccati', 'tutti', 'spento']);
