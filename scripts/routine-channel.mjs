@@ -72,7 +72,7 @@
 //         5 = lavorano ancora (si rilancia). Con 0 dice anche se finish:check è morto a metà (lib/corsa-controlli.mjs).
 //
 //   node scripts/routine-channel.mjs release <biglietto> --role <ruolo> [--guasto "motivo"] [--processo "domanda"] [--ripresa "dove"] [--forza]
-//       → `--ripresa`: la sessione si spegne prima della fine del lavoro (#3108); il lavoro torna in coda dal ramo e dal piano.
+//       → `--ripresa`: la sessione si spegne prima della fine del lavoro (#3108); il lavoro torna subito in coda, coi controlli già verdi.
 //       → `--processo`: un dubbio di processo (strumento, ordine, cosa fare di un rilievo) per il manutentore, non per
 //         l'owner: il lavoro resta fermo finché lui non risponde con una nota (SPEC-MANUTENTORE § 4).
 //       → exit 5, e niente rilasciato, se nella cartella lavora ancora qualcuno (#1480): per l'orchestratore un
