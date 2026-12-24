@@ -217,7 +217,7 @@ function pezziExportZip(storageData, { filo: filoIntero = null, chiavi = false }
     app: 'Filo',
     exportedAt: new Date().toISOString(),
     imageCount: images.length,
-    filo: !!(filo && filo.length),
+    filo: pesoDi(filo) > 0,
     chiavi: haSegreti(clone),
     ...(proxy.length ? { proxySenzaCredenziali: proxy } : {}),
     note: 'Esportazione dati Filo. data.json contiene le impostazioni e i '
