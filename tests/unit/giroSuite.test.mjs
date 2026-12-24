@@ -60,7 +60,7 @@ describe('il confronto con le corse', () => {
 });
 
 describe('cosa ne segue', () => {
-  const casi = new Map([['1', { suite: 'rossa', corsa: 502 }], ['2', { suite: 'verde' }]]);
+  const casi = new Map([['1', { suite: 'rossa', corsa: 502, casi: [ROSSA] }],['2', { suite: 'verde' }]]);
   const decidi = (voci, x = {}) => {
     const e = conSuite({ versione: 1, voci }, casi);
     assert.deepEqual(SS.validaEsitoGiro(e, candidati), { ok: true, errori: [] });
