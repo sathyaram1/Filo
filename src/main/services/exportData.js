@@ -228,11 +228,12 @@ function pezziExportZip(storageData, { filo: filoIntero = null, chiavi = false }
   const entries = [
     { name: 'data.json', buffer: Buffer.from(JSON.stringify(clone, null, 2), 'utf8') },
     { name: 'manifest.json', buffer: Buffer.from(JSON.stringify(manifest, null, 2), 'utf8') },
-    ...(filo && filo.length ? [{ name: VOCE_FILO, buffer: Buffer.isBuffer(filo) ? filo : Buffer.from(String(filo), 'utf8') }] : []),
+    ...(pesoDi(filo) ? [{ name: VOCE_FILO, blocchi: filo }] : []),
     ...images,
   ];
-  return zipStore(entries);
+  return pezziZip(entries);
 }
+const buildExportZip = (storageData, opts) => Buffer.concat(pezziExportZip(storageData, opts));
 
 // IMPORTAZIONE, l'inverso esatto dell'export: un backup che non si può ripristinare non è
 // un backup. Si accetta anche DEFLATE e data.json in una cartella: l'utente ricomprime.
