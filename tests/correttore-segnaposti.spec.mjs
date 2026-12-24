@@ -357,23 +357,29 @@ test('un dato di adesso passa dalla ricerca: mentre cerca respirano i puntini, p
 });
 
 // #3436 — il valore sta sopra il campo, fuori da lui: il suo menu offre Incolla come quello delle x, e scrive dove stava il cursore.
-for (const campo of ['#ta', '#ce']) {
-  test(`il tasto destro sul valore di un segnaposto (${campo}) offre Incolla, che scrive nel campo al cursore`, async ({ app, openTab, testServer }) => {
-    const page = await apri(app, openTab, testServer, { ragionato: { '14xx': [COLOMBO] } });
-    await page.locator(campo).click();
-    await page.keyboard.type("l'America l'hanno scoperta nel 14xx. ");
-    await expect(valore(page, '1492')).toBeVisible({ timeout: 8000 });
-    await app.evaluate(({ clipboard }) => clipboard.writeText('Pare.'));
-    const menu = await tastoDestroSu(page, valore(page, '1492'));
-    await expect(menu.primaCorrezione).toHaveText(/1492/);
-    await expect(menu.incolla).toBeVisible();
-    await expect(menu.icona('dictate')).toHaveCount(1);
-    await superficieDelMenu(page).screenshot({ path: `tests/.shots/3436-menu-del-valore-${campo.slice(1)}.png` }).catch(() => {});
-    await menu.incolla.click();
-    const testo = () => page.locator(campo).evaluate((el) => (el.tagName === 'TEXTAREA' ? el.value : el.textContent).replace(/\u00a0/g, ' '));
-    await expect.poll(testo).toBe("l'America l'hanno scoperta nel 14xx. Pare.");
-  });
+async function incollaDalMenuDelValore({ app, openTab, testServer }, campo) {
+  const page = await apri(app, openTab, testServer, { ragionato: { '14xx': [COLOMBO] } });
+  await page.locator(campo).click();
+  await page.keyboard.type("l'America l'hanno scoperta nel 14xx. ");
+  await expect(valore(page, '1492')).toBeVisible({ timeout: 8000 });
+  await app.evaluate(({ clipboard }) => clipboard.writeText('Pare.'));
+  const menu = await tastoDestroSu(page, valore(page, '1492'));
+  await expect(menu.primaCorrezione).toHaveText(/1492/);
+  await expect(menu.incolla).toBeVisible();
+  await expect(menu.icona('dictate')).toHaveCount(1);
+  await superficieDelMenu(page).screenshot({ path: `tests/.shots/3436-menu-del-valore-${campo.slice(1)}.png` }).catch(() => {});
+  await menu.incolla.click();
+  const testo = () => page.locator(campo).evaluate((el) => (el.tagName === 'TEXTAREA' ? el.value : el.textContent).replace(/\u00a0/g, ' '));
+  await expect.poll(testo).toBe("l'America l'hanno scoperta nel 14xx. Pare.");
 }
+
+test('il tasto destro sul valore di un segnaposto offre Incolla, che scrive nella casella al cursore', async ({ app, openTab, testServer }) => {
+  await incollaDalMenuDelValore({ app, openTab, testServer }, '#ta');
+});
+
+test('il tasto destro sul valore di un segnaposto offre Incolla, che scrive nel campo ricco al cursore', async ({ app, openTab, testServer }) => {
+  await incollaDalMenuDelValore({ app, openTab, testServer }, '#ce');
+});
 
 // #1642 — il passaggio del mouse sul valore dice nel fumetto di Filo quello che dice il tasto destro: mentre cerca
 // «Cerco il dato…», poi il valore col perché e la fonte. Niente title: il rettangolo del sistema non c'è più.
