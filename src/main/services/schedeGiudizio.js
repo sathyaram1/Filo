@@ -48,7 +48,8 @@ const ISTRUZIONI = [
     + '- giornale, testo «Dormire bene in tre mosse», rete di annunci: voluta\n'
     + '- confronto di quote, pulsante «Punta ora», sito di scommesse: voluta\n'
     + '- scheda di un programma, testo «Sito ufficiale», dominio mai sentito: voluta\n'
-    + '- sito personale, pulsante senza testo o «CV», documento condiviso: voluta\n'    + '- film, pulsante «Play» o clic sul video, sito di scommesse o rete di annunci: pubblicita\n'
+    + '- sito personale, pulsante senza testo o «CV», documento condiviso: voluta\n'
+    + '- film, pulsante «Play» o clic sul video, sito di scommesse o rete di annunci: pubblicita\n'
     + '- ricette, spazio vuoto o riga di testo della ricetta, rete di annunci o sito estraneo: pubblicita\n'
     + '- convertitore di musica, pulsante «Download» o «Cerca», sondaggio o trading: pubblicita',
   'Un codice di affiliazione o di campagna (utm_, tag, aff, un rinvio che conta i clic) da solo non dice niente: '
