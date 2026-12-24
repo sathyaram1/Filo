@@ -214,10 +214,12 @@ serve, ma allora chi lavora riceve la tua riscrittura, con la fiducia del tuo
 biglietto.
 
 ```bash
-node scripts/domanda.mjs smista pubblica <file.json>
+node scripts/domanda.mjs smista pubblica <file.json> [--tocca dati,sicurezza,gusto,prodotto,spesa]
 ```
 
-Il file sta fuori dal repo, come ogni domanda.
+Il file sta fuori dal repo, come ogni domanda. Un rifiuto
+`smistamento_prima_il_manutentore` vuol dire che spetta al passo 3 o al 4: il
+server cerca i principi anche sul titolo riscritto.
 
 ## Come finisci
 
