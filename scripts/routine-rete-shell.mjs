@@ -622,5 +622,6 @@ export function copriIlTesto(s) {
     if ((modo.mai && !c.elenco) || fermo) for (const a of modo.args) for (const r of a.regioni) copri(r, !modo.senzaIndirizzi);
     if (modo.stdin && fermo) for (const r of c.stdin) copri(r, false);
   }
-  return via.join('');
+  const coperto = via.join('');
+  return RIPRENDE_IL_TESTO.test(coperto) ? s : coperto;
 }
