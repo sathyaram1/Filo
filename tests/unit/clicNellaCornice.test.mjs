@@ -1,4 +1,4 @@
-// Il soccorso del clic sulla fila che Windows dà alla cornice (#3059): dal messaggio del sistema alla scheda colpita, e
+// Il soccorso del clic sulla fila che Windows dà alla cornice (#3059): dal messaggio del sistema al comando colpito, e
 // una sola rigenerazione delle zone per raffica. Il lato Windows vero non si prova da qui: lo dice il report.
 
 import { test } from 'node:test';
