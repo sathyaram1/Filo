@@ -161,6 +161,7 @@ test('dalla chat della home: stessi commenti, senza una scheda aperta sul video'
   await expect(page.locator('.dash-bubble-filo', { hasText: `I critici: ${CRITICA}.` })).toBeVisible({ timeout: 60_000 });
   const v = await visti(app);
   expect(v.riassunti.join('\n')).toContain('Commento numero 1441:');
+  expect(v.riassunti[0], 'chi riassume sa cosa ha chiesto l\'utente').toContain('Domanda dell\'utente: cosa obiettano nei commenti di');
   expect(youtube.next.every((r) => !r.cookie), 'senza scheda, senza accessi').toBe(true);
 });
 
