@@ -18,8 +18,8 @@ const torna = async (prima, dopo, { app, openTab, testServer }) => {
 };
 const post = '<article><h2>La torta di mele della nonna</h2><p>Si sbucciano le mele, si tagliano a fette sottili e si mescolano con lo zucchero e la cannella.</p></article>';
 
-test('P1 «Nessun commento» diventa «1 commento» con un commento nuovo', async (f) => {
-  await torna(`${post}<section><h3>Nessun commento</h3><div>${BOX}</div></section>`, `${post}<section><h3>1 commento</h3><p>Luca: buonissima, la rifaccio</p><div>${BOX}</div></section>`, { app: f.app, openTab: f.openTab, testServer: f.testServer });
+test('P1 «Nessun commento» diventa «1 commento» con un commento nuovo', async ({ app, openTab, testServer }) => {
+  await torna(`${post}<section><h3>Nessun commento</h3><div>${BOX}</div></section>`, `${post}<section><h3>1 commento</h3><p>Luca: buonissima, la rifaccio</p><div>${BOX}</div></section>`, { app, openTab, testServer });
 });
 test('P1b «Scrivi il primo commento» sparisce quando ce n\'è uno', async ({ app, openTab, testServer }) => {
   await torna(`${post}<section><p>Sii il primo a commentare</p><div>${BOX}</div></section>`, `${post}<section><p>Luca: buonissima, la rifaccio</p><div>${BOX}</div></section>`, { app, openTab, testServer });
