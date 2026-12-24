@@ -215,7 +215,7 @@ riscrive. Sono distinti:
    parte dopo il punto).
 
 Prima di mandare un testo destinato a un umano applica
-**`.claude/skills/chiaro/SKILL.md`**; per un testo pubblico anche
+`.claude/skills/chiaro/SKILL.md`; per un testo pubblico anche
 `tic-testi-pubblici.md`, nella stessa cartella.
 
 ## Fonti di verità singole (aggiornale nello stesso commit)
