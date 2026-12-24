@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
+import { aspettaChe } from '../helpers/attese.mjs';
 
 const require = createRequire(import.meta.url);
 const { fotoUsata, pulizia } = require('../../src/main/services/fotoUsate.js');
@@ -23,8 +24,7 @@ test('dopo una foto usata la memoria fuori da V8 torna libera da sola', async ()
   // Non 20 esatti: qualche byte delle prove di prima può liberarsi nel frattempo.
   assert.ok(fuori() - prima > 19 * 1024 * 1024);
   fotoUsata();
-  await new Promise((ok) => setTimeout(ok, 1200));
-  assert.ok(fuori() - prima < 5 * 1024 * 1024, `restano ${fuori() - prima} byte`);
+  await aspettaChe(() => fuori() - prima < 5 * 1024 * 1024, { cosa: () => `restano ${fuori() - prima} byte` });
 });
 
 test('chi fotografa le pagine lo dice', () => {
