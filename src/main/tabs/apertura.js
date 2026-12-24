@@ -155,6 +155,8 @@ class AperturaSchede {
         '--filo-suppress-autoplay',
       ];
     }
+    // #1986 — la pagina costruita prima del clic: il preload la tiene ferma finché nessuno la guarda.
+    if (opts.alBuio && !isInternal) webPreferences.additionalArguments = [...(webPreferences.additionalArguments || []), '--filo-al-buio'];
     return webPreferences;
   }
 
