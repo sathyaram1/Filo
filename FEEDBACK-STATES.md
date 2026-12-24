@@ -168,18 +168,19 @@ anche un lavoro dell'iter (`manageTabFor` con `opts.fusioni`), e lì «→ In co
   (`statusReason: loop`); —pipeline, FAIL del controllo di sicurezza dichiarato «difetto da correggere» su un lavoro
   fidato a catena pulita, da un controllo col biglietto pulito, non secondo di fila→ `todo` (`statusReason: secaudit`,
   col segno della ripresa: torna da solo in correzione senza passare dai Ricevuti, #2628; ogni altro FAIL va in
-  `design`); —conflitto di fusione, o unit rossi sul risultato
-  della fusione→ `revision_capability` (riallineamento: main è avanzato e il
-  merge non passa più da solo — non è una bocciatura di qualità, il contatore M
-  non si muove; il ramo viene ribasato e ripassa verifica e sicurezza sul
-  contenuto nuovo). Chi ribasa non corregge gli unit rossi: li elenca, e chi
-  verifica ne fa rilievi interni (#1204). Gli stessi unit rossi del rifiuto
-  prima non tornano al riallineamento (#2704): vanno al correttore, col
-  segnalibro di ripresa, e dopo il suo giro fermano il lavoro con una domanda
-  di processo al manutentore (all'owner, `loop`, a manutentore spento). Coi
-  bilanci finiti la verifica che segue quel rifiuto manda al correttore,
-  una volta, i rilievi che metterebbe da parte. Regola nel server,
-  `functions/src/routine/rossiDelRamo.js`.
+  `design`); —conflitto di fusione→ `revision_capability` (riallineamento:
+  main è avanzato e il merge non passa più da solo — non è una bocciatura di
+  qualità, il contatore M non si muove; il ramo viene ribasato e ripassa
+  verifica e sicurezza sul contenuto nuovo); —unit o suite del server rossi
+  sul risultato della fusione→ `revision_capability` col segnalibro di ripresa
+  `rossi_del_ramo`: dal primo rifiuto li prende un correttore, non un
+  riallineamento, che non tocca la logica e li ritroverebbe uguali (#3304). Gli
+  stessi rossi dopo il suo giro, due rifiuti senza nomi o tre rifiuti coi nomi
+  che cambiano fermano il lavoro con una domanda di processo al manutentore
+  (all'owner, `loop`, a manutentore spento). Anche la verifica manda al
+  correttore, oltre il bilancio, gli unit rossi del ramo che metterebbe da
+  parte o che i suoi controlli hanno visto, e solo quelli (#2704.1). Regola
+  nel server, `functions/src/routine/rossiDelRamo.js`.
 - `design` —fusione bloccata da L5, approvata dall'owner e finita in conflitto→
   `revision_capability` in DUE passi: la riapertura `design → todo` a nome
   dell'owner (il click di approvazione è la sua decisione) e il rientro
