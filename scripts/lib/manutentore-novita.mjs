@@ -146,7 +146,7 @@ function controlloSulManifesto(testo, capacita, manifesto) {
 /**
  * I punti del redattore, prima di consegnarli. Le impronte delle righe lette vanno col resto: dicono alla pubblicazione
  * cosa c'era quando ha scelto (scripts/release-novita.mjs). `fonti` sono, punto per punto, quelle delle righe da cui
- * nasce: è ciò che il primo del mese torna indietro al posto dei testi. → { ok, novita } | { ok: false, errori }.
+ * nasce: il primo del mese il server rimanda queste, mai i testi. → { ok, novita } | { ok: false, errori }.
  */
 export function controllaNovita(consegna, { blocco, mese = null, manifesto = globalThis.SN_CAPABILITIES }) {
   const c = consegna && typeof consegna === 'object' ? consegna : {};
