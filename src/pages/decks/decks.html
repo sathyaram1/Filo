@@ -338,10 +338,12 @@
     }
     #chatInput:focus { border-color: var(--sn-accent); }
     /* L'attesa sta DENTRO il campo, a destra: il campo non cambia misura e si può già scrivere il messaggio dopo. */
-    .dk-chat-form { position: relative; }
+    /* Accanto al campo il microfono, della sua misura; l'attesa conta il posto che occupa. */
+    .dk-chat-form { position: relative; display: flex; align-items: center; gap: 6px; --sn-voce-size: 30px; --sn-voce-ink: var(--sn-muted); }
+    #chatInput { flex: 1 1 auto; min-width: 0; }
     .dk-chat-form.dk-busy #chatInput { padding-right: 112px; }
     .dk-chat-wait {
-      position: absolute; right: 13px; top: 50%; transform: translateY(-50%);
+      position: absolute; right: calc(19px + var(--sn-voce-size)); top: 50%; transform: translateY(-50%);
       display: flex; align-items: center; gap: 7px;
     }
     .dk-chat-wait[hidden] { display: none; }
