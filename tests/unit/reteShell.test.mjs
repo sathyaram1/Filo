@@ -89,9 +89,11 @@ test('il nome è quello dell’elenco chiuso, mai un pezzo del comando', () => {
 });
 
 test('un comando enorme si legge in fretta', () => {
-  const t = Date.now();
-  assert.equal(chiamaLaRete(`npm run manutentore -- nota 1 - <<'F'\n${'niente web; curl no "\n'.repeat(20000)}F`), false);
-  assert.ok(Date.now() - t < 3000, `${Date.now() - t} ms`);
+  const enorme = `npm run manutentore -- nota 1 - <<'F'\n${'niente web; curl no "\n'.repeat(20000)}F`;
+  assert.equal(chiamaLaRete(enorme), false);
+  const c = costoInUnita(() => chiamaLaRete(enorme), { tetto: 30 });
+  console.log(c.come);
+  assert.ok(c.entro, c.come);
 });
 
 test('il rapporto dice quale programma ha fatto scattare il conto, e lo somma coi sotto-agenti', async () => {
