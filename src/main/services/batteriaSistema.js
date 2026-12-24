@@ -535,12 +535,15 @@ const NOMI_SISTEMA = {
   xorg: 'Desktop', xwayland: 'Desktop', 'gnome-shell': 'Desktop', kwin_wayland: 'Desktop', kwin_x11: 'Desktop', plasmashell: 'Desktop',
 };
 
-// Un figlio senza programma suo (il motore web di Teams, un aiutante) è del programma che l'ha aperto. Un padre nato dopo
-// il figlio è un altro processo che ha ripreso quel numero.
-function programmaDi(p, perPid) {
+const FILO = 'filo';
+// Un figlio senza programma suo (il motore web di Teams, un aiutante) è del programma che l'ha aperto, e quello che Filo
+// ha lanciato (la misura stessa, un comando del suo terminale) è di Filo. Un padre nato dopo il figlio è un altro
+// processo che ha ripreso quel numero. → { app, icona }, FILO o null
+function programmaDi(p, perPid, diFilo) {
   let x = p;
   for (let i = 0; x && i < 12; i += 1) {
-    if (x.app) return x.app;
+    if (diFilo(x)) return FILO;
+    if (x.app) return x;
     const su = perPid.get(x.padre);
     if (!su || su === x || (su.nato && x.nato && su.nato > x.nato + 1000)) break;
     x = su;
@@ -548,15 +551,18 @@ function programmaDi(p, perPid) {
   return null;
 }
 
-// Da due letture: quanto lavora ogni programma, in centesimi di tutta la macchina. `escludi`: i processi di Filo, che si
-// misurano da sé; la loro grafica torna in `gpuEsclusi`.
+// Da due letture: quanto lavora ogni programma, in centesimi di tutta la macchina. `escludi`: i processi che Filo misura
+// da sé; in `filo` torna quello che di loro non sa (la grafica) e tutto il consumo di chi lavora per lui.
 function programmi(prima, dopo, { nuclei = os.cpus().length || 1, escludi = new Set() } = {}) {
   const sec = (dopo.ora - prima.ora) / 1000;
   if (!(sec > 0.2)) return null;
   const vecchi = new Map(prima.processi.map((p) => [p.pid, p]));
   const perPid = new Map(dopo.processi.map((p) => [p.pid, p]));
   const out = new Map();
-  let gpuEsclusi = 0;
+  const filo = { cpu: 0, gpu: 0, memoriaMB: 0 };
+  // Filo stesso ha una finestra e un nome come gli altri: chi porta il suo nome è lui.
+  const chiaviFilo = new Set(dopo.processi.filter((p) => escludi.has(p.pid) && p.app).map((p) => p.app.chiave));
+  const diFilo = (x) => escludi.has(x.pid) || (x.app && chiaviFilo.has(x.app.chiave));
   const parte = (a, b) => Math.max(0, a - b);
   for (const p of dopo.processi) {
     const v = vecchi.get(p.pid);
