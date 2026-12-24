@@ -574,8 +574,12 @@ function programmaDi(cmd) {
   for (;;) {
     if (!p.length || !p[0].letterale) return ignoto;
     const nome = p.shift().testo.replace(/^(?:\/usr(?:\/local)?)?\/bin\//, '');
-    if (nome === 'command' || nome === 'nohup' || nome === 'setsid') continue;
-    if (nome === 'env') { via(); continue; }
+    if (nome === 'command' || nome === 'setsid') continue;
+    if (nome === 'env') {
+      via();
+      if (cambia) return ignoto;
+      continue;
+    }
     if (nome === 'timeout') {
       while (p.length && p[0].testo.startsWith('-')) if (/^-[ks]$/.test(p.shift().testo)) p.shift();
       if (!p.length || !/^\d/.test(p.shift().testo)) return ignoto;
