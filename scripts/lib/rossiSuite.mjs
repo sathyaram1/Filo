@@ -121,7 +121,7 @@ export function rossiDaCorse(corse) {
     for (const [k, j] of dove) {
       const ora = lette[j];
       if (lette.some((c, i) => i > j && verdeIn(c.registro, k))) continue;
-      if (instabili.has(k) && lette.some((c) => c.sha === ora.sha && c !== ora && verdeIn(c.registro, k))) continue;
+      if (verdeAltrove(lette, ora, k)) continue;
       let prima = ora;
       let verde = null;
       for (let i = j - 1; i >= 0; i -= 1) {
