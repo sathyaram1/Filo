@@ -356,8 +356,8 @@ all'owner, il freno.
 - **I quattro posti** (tabella `POSTI` in `src/shared/feedbackTransitions.js`): 3 emergenza, 2 fila, 1 fuori dalla
   fila, 0 catalogo. Senza priorità un feedback vale 1 `da giudicare`. Un 1 porta il motivo in `posto1`
   (`{ motivo: 'da_giudicare' | 'fermo', su }`; senza, `da_giudicare`); lo scrive il manutentore con
-  `priorita <N> 1 --fermo "<su cosa>"`, e cade quando la priorità lascia l'1. Con la fila accesa il giudice di
-  priorità scrive solo le 3: il resto resta 1 `da giudicare`.
+  `priorita <N> 1 --fermo "<su cosa>"`, e cade quando la priorità lascia l'1. Il giudice di
+  design scrive solo le 3 (§4d): il resto resta 1 `da giudicare`.
 - **Il posto in fila.** `filaDal` è l'istante del primo ingresso a 2 o 3 da aperto, e non si toglie mai: chi esce e
   rientra torna al suo posto. `inFila` segna chi è aperto a 2 o 3 (la fila si legge da lì, senza sfogliare il deposito).
   Li scrive solo il server, dal trigger della scrittura del feedback, qualunque strada abbia cambiato la priorità;
