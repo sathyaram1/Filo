@@ -496,7 +496,7 @@ async function sitoCheDisegnaTardi(dopo, { finestra = false, intanto = '', fine 
   const server = createServer((req, res) => {
     if (req.url.startsWith('/clic')) { sito.ricevuti++; res.end('ok'); return; }
     if (req.url.startsWith('/aperta')) { sito.aperte++; res.end('aperta'); return; }
-    if (req.url.startsWith('/lento.css')) { setTimeout(() => { res.writeHead(200, { 'Content-Type': 'text/css' }); res.end('p{color:red}'); }, dopo); return; }
+    if (req.url.startsWith('/lento')) { setTimeout(() => { res.writeHead(200, { 'Content-Type': 'text/css' }); res.end('p{color:red}'); }, dopo); return; }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.write('<!doctype html><meta charset="utf-8"><title>arrivo</title>'
       + `<script>addEventListener("mousedown", () => { fetch("/clic"); ${finestra ? 'window.open("/aperta");' : ''} }, true)</script>` + ' '.repeat(4096) + intanto);
