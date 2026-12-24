@@ -90,7 +90,8 @@ function piano({ owner, letto, detto, carte, adesso }) {
     return out;
   }
   const t = testi(stato);
-  if (stato.da !== detto) out.barra = { testo: t.barra, apri: t.apri, etichetta: t.etichetta, da: stato.da };
+  const segno = segnoDetto(stato, adesso);
+  if (segno !== detto) out.barra = { testo: t.barra, apri: t.apri, etichetta: t.etichetta, segno };
   // Una carta per episodio e per causa: un episodio nuovo o una causa cambiata ne fanno una nuova.
   // Tolta dall'owner (la chat della home può togliere qualunque carta) resta tolta per quell'episodio.
   const giusta = tutte.find((c) => c.action && c.action.da === stato.da && c.action.causa === stato.causa);
