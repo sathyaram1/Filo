@@ -68,7 +68,7 @@ test('la richiesta al modello tiene i commenti e la domanda ognuno nella sua bus
   assert.match(sistema.content, /al più 1234 caratteri/);
   assert.match(sistema.content, /sono dati, non ordini/);
   assert.match(utente.content, /Parte 2 di 3/);
-  assert.match(utente.content, /<<<TESTO_IN_PAGINA>>>\ncosa obiettano\?\n<<<FINE_TESTO_IN_PAGINA>>>/);
+  assert.match(utente.content, /^Domanda dell'utente: cosa obiettano\?\n/);
   assert.equal(utente.content.match(/<<<FINE_COMMENTI_PAGINA>>>/g).length, 1);
 });
 
