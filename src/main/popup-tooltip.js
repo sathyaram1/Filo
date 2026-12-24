@@ -111,9 +111,9 @@ function hideTooltip() {
 // nuovo e compare come i successivi (#871.4, la regola del menu: #1090).
 function preparaSuggerimento(parentWin) {
   // Un suggerimento chiesto prima lo fa nascere subito.
-  require('./processoDellaBarra').quandoNessunaArriva().then(() => {
+  Promise.resolve().then(() => require('./processoDellaBarra').quandoNessunaArriva()).then(() => {
     if (parentWin && !parentWin.isDestroyed()) ensureWin(parentWin);
-  });
+  }).catch(() => {});
 }
 
 module.exports = { showTooltip, hideTooltip, preparaSuggerimento };
