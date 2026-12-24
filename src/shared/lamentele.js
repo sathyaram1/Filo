@@ -62,10 +62,13 @@
 
   const parole = (s) => s.split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !VUOTE.has(w) && !/^\d+$/.test(w));
   const inizioComune = (a, b) => { let n = 0; while (n < a.length && a[n] === b[n]) n += 1; return n; };
+  // «Il cancello» non è «cancella»: fra singolare e plurale una «a» finale non diventa «o».
+  const soloLaVocale = (a, b) => a.length === b.length && /[ao]$/.test(a) && /[ao]$/.test(b) && inizioComune(a, b) === a.length - 1;
   // Singolare e plurale; sotto le cinque lettere «code» e «coda» sono parole diverse.
-  const stessa = (a, b) => a === b || (Math.min(a.length, b.length) >= 5 && inizioComune(a, b) >= Math.max(a.length, b.length) - 1);
+  const stessa = (a, b) => a === b || (Math.min(a.length, b.length) >= 5 && !soloLaVocale(a, b)
+    && inizioComune(a, b) >= Math.max(a.length, b.length) - 1);
   // «Traduzione» e «traduci»; non «videocamera» e «video».
-  const parente = (a, b) => stessa(a, b) || (Math.abs(a.length - b.length) <= 5
+  const parente = (a, b) => stessa(a, b) || (!soloLaVocale(a, b) && Math.abs(a.length - b.length) <= 5
     && inizioComune(a, b) >= Math.max(5, Math.min(a.length, b.length) - 2));
 
   function crea({ normalizzaDomanda, senzaCortesia, diParere, PRONOMI, TESTA, COMANDO_RE, RICHIESTA_CORTESE_RE, RICHIESTA_CHE_RE,
