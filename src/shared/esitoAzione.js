@@ -849,7 +849,7 @@
     if (!voce || !voce.type) return null;
     const v = comeInDiretta(voce);
     const riga = pulito(v.riga);
-    if (v.type === 'FERMATA') return { icona: '🔒', testo: riga || 'Fermata: avrebbe portato fuori un segreto', fallita: true };
+    if (v.type === 'FERMATA') return { icona: '🔒', testo: pulito(v.rigaUtente) || riga || 'Fermata: avrebbe portato fuori un segreto', fallita: true };
     // La riga a pezzi, se il testo altrui c'è: chi disegna lo mette nel suo riquadro (#592.25).
     const parti = partiDellaRiga(v.parti, riga);
     // Conferma da dare e azione non riuscita: le righe le compone il diario in diretta, una forma sola (#1685.5).
