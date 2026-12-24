@@ -43,10 +43,11 @@ function urlDi(input) {
 /**
  * Avvolge `target.fetch` (quello di Node nel main): verso un host chiuso fallisce come
  * fallirebbe senza rete, il resto passa invariato. Ritorna true se ha avvolto.
+ * `porta`/`nome`: un'altra strada del main verso la rete (il trasporto di safe-fetch), chiusa insieme al fetch di `target`.
  */
-function chiudiFetch(target = globalThis, avvisa = () => {}) {
-  if (!target || typeof target.fetch !== 'function' || target.fetch.__filoServiziChiusi) return false;
-  const vera = target.fetch;
+function chiudiFetch(target = globalThis, avvisa = () => {}, porta = target, nome = 'fetch') {
+  if (!porta || typeof porta[nome] !== 'function' || porta[nome].__filoServiziChiusi) return false;
+  const vera = porta[nome];
   const avvisati = new Set();
   const chiusa = function fetch(input, init) {
     const url = urlDi(input);
