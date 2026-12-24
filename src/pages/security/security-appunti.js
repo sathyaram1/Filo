@@ -108,7 +108,7 @@
     if (!ferma) azioni.style.minHeight = '';
     $('sec-clip-clear').style.display = vuota && !nascoste.length ? 'none' : '';
     const occhio = $('sec-clip-hidden-btn');
-    occhio.hidden = !nascoste.length;
+    occhio.style.display = nascoste.length ? '' : 'none';
     occhio.textContent = mostraNascoste ? I18n.t('security_clipboard_hidden_hide')
       : I18n.t('security_clipboard_hidden_show').replace('%d', String(nascoste.length));
     const tieniPosto = ferma && vuota && ricerca.style.display !== 'none';
