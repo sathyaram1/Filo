@@ -308,5 +308,5 @@ test('tetto: ogni gruppo toccato avvisa una volta per pausa dalla stessa strada,
     assert.ok(r.error.includes(String(Tetto.TETTI[gruppo])), r.error);
     assert.deepEqual(t.ferma({ action }, wc), r, 'oltre il tetto la risposta resta quella');
   }
-  assert.deepEqual(avvisi.map((a) => a.gruppo), ['spiegazioni', 'precarico']);
+  assert.deepEqual(avvisi.map((a) => a.gruppo), ['spiegazioni', 'precarico', 'schede']);
 });
