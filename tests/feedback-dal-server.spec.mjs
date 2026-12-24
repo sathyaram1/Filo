@@ -172,7 +172,7 @@ test('col server giù aspetta e non si perde; ritirata prima che parta, non part
   expect(invii()).toHaveLength(prima);
 });
 
-test('una che il server non accetta non sparisce: la Bacheca dice che non è partita', async ({ app, openTab }) => {
+test('una che il server non accetta non sparisce: il riquadro torna col testo e dice perché', async ({ app, openTab }) => {
   rispondi.feedbackSubmit = () => ({ ok: false, reason: 'campo_troppo_lungo', campo: 'text' });
   const bacheca = await openTab(BACHECA);
   await expect.poll(() => bacheca.evaluate(() => typeof window.SN_FEEDBACK_UI?.open)).toBe('function');
