@@ -421,14 +421,16 @@ export const SEGNO_REGISTRO = '[registro-suite]';
 /**
  * Le righe a macchina di una corsa (#2501): l'esito (`completo` solo se ogni caso ha girato, così un caso che manca
  * vale verde), i rossi nuovi e le prove instabili, rosse a un tentativo e verdi a un altro sullo stesso commit. Il
- * commit provato si scrive: in una corsa chiesta per una versione non è quello della corsa (la punta di main). PURA.
+ * commit provato si scrive: in una corsa chiesta per una versione non è quello della corsa (la punta di main). Una corsa
+ * incompleta nomina i file non raggiunti: una prova di un altro file che non è fra i rossi lì è verde. PURA.
  */
-export function righeRegistro(v, { completo = true, commit = '' } = {}) {
+export function righeRegistro(v, { completo = true, commit = '', nonRaggiunti = [] } = {}) {
   const nuovi = Array.isArray(v?.nuovi) ? v.nuovi : [];
-  const intera = completo && !nuovi.some((c) => c.tetto || c.parteMancante);
+  const intera = completo && !corsaIncompleta(v);
   return [
     ...(/^[0-9a-f]{40}$/.test(commit) ? [`${SEGNO_REGISTRO} commit\t${commit}`] : []),
     `${SEGNO_REGISTRO} esito\t${intera ? 'completo' : 'incompleto'}`,
+    ...(intera ? [] : nonRaggiunti.map((x) => `${SEGNO_REGISTRO} non-raggiunto\t${x.file}`)),
     ...nuovi.filter((c) => !c.strascicoDi).map((c) => `${SEGNO_REGISTRO} rosso\t${rigaRosso(c)}`),
     ...(Array.isArray(v?.instabili) ? v.instabili : []).map((c) => `${SEGNO_REGISTRO} instabile\t${rigaRosso(c)}`),
   ];
