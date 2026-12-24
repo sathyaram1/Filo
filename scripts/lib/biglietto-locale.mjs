@@ -11,8 +11,7 @@ import '../../src/shared/feedbackThread.js';
 import { MOTIVO_IN_PROVA, serverVeroInProva } from './server-vero-in-prova.mjs';
 import { madreDellaConversazione } from './biforcazione.mjs';
 
-export const CARTELLA = join('.claude', 'biglietti');
-export const ENV_FILE = 'FILO_BIGLIETTO_FILE';
+export { CARTELLA, ENV_FILE, cartellaBiglietti, leggiFile, radiceCondivisa, radiceRepo };
 // Claude Code lo passa a ogni shell, PowerShell compresa, e ai sotto-agenti; è il nome del file del biglietto.
 export const ENV_SESSIONE = 'CLAUDE_CODE_SESSION_ID';
 const BASE = process.env.FILO_FUNCTIONS_BASE || 'https://europe-west1-filo-8b9cb.cloudfunctions.net';
