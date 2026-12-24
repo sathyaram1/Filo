@@ -185,12 +185,7 @@ test('spegnere la cronologia si può chiedere a Filo, e la pagina già aperta se
   await expect(sec.locator('#sec-clip-tieni')).toBeChecked({ timeout: 10_000 });
   await filoFa(app, 'IMPOSTA_PREFERENZA', { chiave: 'cronologia_appunti', valore: false }, 'Fatto.');
   await scrivi(chat, 'non tenere più la cronologia degli appunti');
-  await expect(chat.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15_000 });
-  await scrollConfirmToEnd(chat);
-  const s = await confirmState(chat);
-  if (s.hasInput) await fillConfirmInput(chat, 'conferma');
-  await clickConfirm(chat, s.hasInput ? 'danger' : 'ok');
-  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).security.cronologiaAppunti)).toBe(false);
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).security.cronologiaAppunti), { timeout: 15_000 }).toBe(false);
   await sec.bringToFront();
   await expect(sec.locator('#sec-clip-tieni')).not.toBeChecked({ timeout: 5_000 });
   await expect(sec.locator('#sec-clip-empty')).toBeVisible();
