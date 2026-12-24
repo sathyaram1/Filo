@@ -623,7 +623,7 @@ async function comanda(richiesta, { computer: vero, nelFilo = (_q, r) => r } = {
     filaComandi = giro.catch(() => {});
     const r = await giro;
     if (r.ok) consiglio = consiglio && consiglio.v && consiglioPubblico() ? consiglio : { alle: adesso(), v: null };
-    const detta = q.modalita ? { modalita: q.modalita } : { [q.chiudi ? 'chiudi' : 'sospendi']: r.programma || r.scheda || r.nome || q.nome };
+    const detta = q.modalita ? { modalita: q.modalita } : q.luminosita != null ? { luminosita: r.ok ? r.luminosita : q.luminosita } : { [q.chiudi ? 'chiudi' : 'sospendi']: r.programma || r.scheda || r.nome || q.nome };
     return nelFilo({ cosa: 'batteria', ...detta }, r);
   } catch (e) {
     console.warn('[Filo] batteria:', e && e.message ? e.message : e);
