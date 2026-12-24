@@ -48,6 +48,7 @@
     accento: 'ha un accento grave (`), che cambia come la shell legge il comando',
     graffe: 'ha un ${…}, che può leggere un file o una variabile',
     dentro: 'esegue un comando dentro un altro',
+    calcolo: 'ha un calcolo che la shell risolve da sé, e può lanciare altri comandi',
     forma: 'ha una forma che non so leggere',
   };
   // Stampano il contenuto dei file che ricevono come operandi.
