@@ -86,6 +86,7 @@
     }
     const righe = [];
     const viste = new Set();
+    const conRiga = new Set();
     for (const n of dati.note.slice().sort((a, b) => global.SN_PATCH_NOTES.cmpVersion(b.versione, a.versione))) {
       if (!piuNuova(n.versione, inUso) || piuNuova(n.versione, dati.versione)) continue;
       for (const r of n.righe) {
