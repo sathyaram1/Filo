@@ -113,6 +113,19 @@ test('se il modello non risponde restano i più votati, e se ne salta un pezzo l
   assert.match(meta.commenti.nota, /Di \d+ parti ne sono state riassunte \d+: le altre mancano, dillo all'utente/);
 });
 
+test('chiesti due volte nello stesso turno si raccolgono e si riassumono una volta', async () => {
+  stato.copia = copia({ commenti: generici(1500) });
+  const segnale = new AbortController().signal;
+  const opz = { domanda: 'cosa obiettano?', segnale };
+  const [a, b] = await Promise.all([T.leggiCommenti(BLOG, opz), T.leggiCommenti(`${BLOG}#commenti`, opz)]);
+  assert.equal(a.commenti.raccolti, 1500);
+  assert.equal(b.testo, a.testo);
+  assert.equal(stato.aperte.length, 1);
+  const uno = stato.richieste.length;
+  await T.leggiCommenti(BLOG, opz);
+  assert.equal(stato.richieste.length, uno * 2, 'finita la prima, una domanda nuova rilegge');
+});
+
 test('una raccolta fermata a metà lo dice, e la copia senza accessi anche', async () => {
   stato.copia = copia({ commenti: generici(10), motivo: 'il tempo per raccoglierli è finito' });
   const r = await T.leggiCommenti(BLOG);
