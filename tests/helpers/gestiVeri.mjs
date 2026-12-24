@@ -2,9 +2,11 @@
 // sistema, e Playwright, che parla a un documento solo, non lo prova. Solo su Linux con un display X (lo schermo
 // virtuale delle prove); altrove `disponibili()` è false e la prova si salta dicendolo.
 
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { bersaglioDi } from './schede.mjs';
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'gestiVeri.py');
