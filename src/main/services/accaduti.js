@@ -95,12 +95,21 @@ function provenienzaDelFile(parametri) {
     }
   };
   giro(parametri, '', 0);
-  if (!chiesti.length) return '';
-  try {
-    const D = require('./downloads');
-    for (const q of chiesti) { const u = D.indirizzoDi(q); if (u) return u; }
-  } catch (_) {}
-  return '';
+  let url = '';
+  let scaricato = false;
+  for (const q of chiesti) {
+    let s = null;
+    try { s = require('./downloads').scaricamentoDi(q); } catch (_) {}
+    if (s && s.url && !url) url = s.url;
+    if (s || q.id != null) scaricato = true;
+    else try { scaricato = scaricato || require('./autonomiaFonti').fileScaricato(q.percorso); } catch (_) {}
+  }
+  return { ...(url ? { url } : {}), ...(scaricato ? { nomiDi: 'scaricati' } : {}) };
+}
+// I due campi come vanno sull'evento: quelli che chi chiama ha chiesto prima, o quelli del file adesso.
+function provenienza2(opz, parametri) {
+  const da = stringa(opz.url) || stringa(opz.nomiDi) ? opz : provenienzaDelFile(parametri);
+  return { ...(stringa(da.url) ? { url: da.url } : {}), ...(stringa(da.nomiDi) ? { nomiDi: da.nomiDi } : {}) };
 }
 
 // Un'azione di Filo con quello che le è stato chiesto e com'è andata. I segreti che Filo custodisce non arrivano sul
