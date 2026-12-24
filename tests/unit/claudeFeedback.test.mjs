@@ -540,8 +540,9 @@ test('#2027.4 il segno riservato rimasto sul PC si dichiara: il biglietto pulito
   assert.deepEqual(SCRIPT.campiDelBiglietto({ fiducia: 'fidato' }), {}, 'senza impronta non c’è niente da indicare');
 });
 
-test('#2027.4 la create admin scrive il biglietto del solo segno e la dichiarazione; la anonima di ripiego no', async () => {
+test('#2027.4 la create admin scrive il biglietto del solo segno e la dichiarazione; l’invio di ripiego no', async () => {
   const corpi = [];
+  const ing = ingressoFinto();
   const origFetch = globalThis.fetch;
   let rifiuta = false;
   globalThis.fetch = async (url, init = {}) => {
