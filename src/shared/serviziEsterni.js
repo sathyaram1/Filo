@@ -89,12 +89,13 @@
     },
     {
       id: 'feedback', nome: 'Il server di Filo, per i feedback',
-      base: [FIRESTORE, STORAGE],
+      base: [FUNZIONI, FIRESTORE, STORAGE],
       quando: 'funzione',
-      occasione: 'quando mandi un feedback, o lasci partire la segnalazione che Filo ti propone',
-      riceve: 'il feedback: testo, indirizzo della pagina e allegati cifrati verso l’owner; in chiaro titolo della pagina, browser e sistema, titolo breve',
+      occasione: 'quando mandi o ritiri un feedback, o lasci partire la segnalazione che Filo ti propone',
+      riceve: 'il feedback: testo, indirizzo della pagina e allegati cifrati verso l’owner; in chiaro titolo della pagina, browser e sistema, titolo breve; con l’identità anonima dell’installazione e un’impronta del computer; del tuo indirizzo IP il server conserva solo un’impronta',
       frase: 'Quando mandi un feedback',
-      dove: ['src/shared/feedback.js'], prova: 'async function submit(',
+      dove: ['src/shared/feedback.js', 'src/main/services/feedbackIngresso.js', 'src/shared/feedbackContatore.js'],
+      prova: ['async function submit(', "chiama('feedbackSubmit'", 'async function nextSeq('],
     },
     {
       id: 'bacheca', nome: 'Il server di Filo, per la bacheca dei feedback',
