@@ -21,8 +21,8 @@ test('SLOTS espone uno slot per ogni giudice del panel L2 + dinamico', () => {
   }
 });
 
-test('SLOTS conserva gli slot non-panel (sanitizer, red-team, priorità)', () => {
-  for (const slot of ['sanitizer', 'judgeRedTeam', 'judgePriority']) {
+test('SLOTS conserva gli slot non-panel (sanitizer, red-team, riassunto)', () => {
+  for (const slot of ['sanitizer', 'judgeRedTeam', 'summary']) {
     assert.ok(SLOTS.includes(slot), `manca lo slot ${slot}`);
   }
 });
