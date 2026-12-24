@@ -778,7 +778,7 @@
       if (++v.c.giri <= TENTATIVI) aspettaEditor(el, v.c);
       return;
     }
-    if (d.esito === 'togli') { daTogliere.set(el, v.nostro); programmaEditor(); }
+    if (d.esito === 'togli') { daTogliere.set(el, { nostro: v.nostro, modello: !!v.c.modello }); programmaEditor(); }
   }
 
   function programmaEditor() {
