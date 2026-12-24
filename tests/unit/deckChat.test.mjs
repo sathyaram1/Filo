@@ -69,6 +69,32 @@ test('lo storico porta l\'ordine e il titolo della lista, quelli che vede l\'ute
   assert.deepEqual(h, [{ role: 'assistant', content: 'Eccole.', cardIds: ['a', 'b'], sort: 'price', title: 'carte veloci' }]);
 });
 
+test('la ricerca esatta di ogni risposta arriva al modello, anche quando la lista è vuota (#1269)', () => {
+  const h = C.historyFor([
+    { who: 'bot', reply: 'Eccole.', cardIds: ['a'], query: 'o:haste id<=R' },
+    { who: 'bot', reply: 'Nessuna.', query: 't:dragon id<=R' },
+    { who: 'bot', pending: true, cardIds: ['b'], query: 'x:y' },
+  ]);
+  assert.deepEqual(h, [
+    { role: 'assistant', content: 'Eccole.', cardIds: ['a'], query: 'o:haste id<=R' },
+    { role: 'assistant', content: 'Nessuna.', query: 't:dragon id<=R' },
+  ]);
+});
+
+test('le scartate si conservano, e le carte già arrivate restano in una risposta fermata o caduta (#1269)', () => {
+  const lista = { cardIds: ['a'], query: 'o:haste', title: 'veloci', discardedIds: ['x', 'a', 'y'] };
+  const [intera, fermata, caduta] = C.cleanChat([
+    { who: 'bot', reply: 'Eccola.', ...lista }, { who: 'bot', stopped: true, ...lista }, { who: 'bot', error: 'rete', ...lista },
+  ]);
+  for (const m of [intera, fermata, caduta]) {
+    assert.deepEqual(m.cardIds, ['a']);
+    assert.deepEqual(m.discardedIds, ['x', 'y'], 'una carta in lista non è anche fra le scartate');
+    assert.equal(m.query, 'o:haste');
+  }
+  assert.equal(fermata.stopped, true);
+  assert.equal(caduta.error, 'rete');
+});
+
 // #1372: la bolla riaperta ridisegna il suo filo dell'attesa da qui, quindi si tiene intero; il resto non entra.
 test('il lavoro della risposta si conserva giro per giro, coi pezzi delle righe', () => {
   const [bot] = C.cleanChat([{
