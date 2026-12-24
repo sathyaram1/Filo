@@ -81,6 +81,37 @@ test('risolta: il riquadro viene prima delle novità, e «Provalo» apre la pagi
   await expect(page.locator('#recapOverlay')).toBeVisible();
 });
 
+for (const [quando, conLeNovitaAperte] of [['mentre si leggono le novità', true], ['a novità già chiuse', false]]) {
+  test(`rete lenta: la risolta arriva ${quando}, esce dopo di loro e mai sopra`, async ({ app }) => {
+    const page = await laHome(app);
+    await semina(app, [FATTA], { vista: '0.0.1', novita: { features: ['La home prende una tua foto come sfondo.'] } });
+    await app.evaluate(() => {
+      const subito = globalThis.SN_FEEDBACK.getManyPublic;
+      const via = new Promise((ok) => { globalThis.__arrivaLaRisolta = ok; });
+      globalThis.SN_FEEDBACK.getManyPublic = async (ids) => { await via; return subito(ids); };
+    });
+    await page.reload();
+    const novita = page.locator('#recapOverlay');
+    const riquadro = page.locator('#thanksOverlay');
+    const arriva = async () => { await app.evaluate(() => globalThis.__arrivaLaRisolta()); };
+    await expect(novita).toBeVisible({ timeout: 15_000 });
+    await expect(riquadro).toHaveCount(0);
+
+    if (conLeNovitaAperte) {
+      await arriva();
+      await page.waitForTimeout(500);
+      await expect(riquadro).toHaveCount(0);
+      await expect(novita).toBeVisible();
+    }
+    await novita.locator('.dash-recap-x').click();
+    await expect(novita).toHaveCount(0);
+    if (!conLeNovitaAperte) await arriva();
+    await expect(riquadro).toBeVisible({ timeout: 10_000 });
+    await expect(riquadro.locator('.dash-thanks-item-body')).toHaveText(/tua foto come sfondo/);
+    await expect(novita).toHaveCount(0);
+  });
+}
+
 test('«Non mi convince» senza accesso: parte una segnalazione figlia, collegata, e il testo vuoto si ferma', async ({ app }) => {
   const page = await laHome(app);
   await semina(app, [FATTA]);
