@@ -136,7 +136,7 @@
   function principaleSpento(sotto, attuali) {
     const m = sotto && PRINCIPALI[sotto];
     if (!m || !attuali || dentro(attuali, m.percorso) !== false) return '';
-    return `${m.nome} è spento: finché non si riaccende (chiave ${m.chiave}) questo cambio non ha effetto`;
+    return { frase: `${m.nome} è spento: finché non si riaccende questo cambio non ha effetto`, chiave: m.chiave };
   }
 
   // Un interruttore della pagina Sicurezza: a parole sì/no, costo 2 col rischio in chiaro (#949). Spegnerlo
