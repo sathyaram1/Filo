@@ -1631,7 +1631,9 @@
         const costo = a && typeof a._costoModello === 'string' && a._costoModello ? [`\n\n${a._costoModello}`] : [];
         // Il modello di adesso (#1602), dal main: chi conferma sa cosa lascia. I nomi vengono dal registro, quindi riquadro.
         const adesso = a && typeof a._modelloAttuale === 'string' && a._modelloAttuale ? ['\n\nAdesso: ', cit(a._modelloAttuale, true)] : [];
-        return [...base, ...adesso, ...testo, ...costo, ...(built.risk ? [`\n\n${built.risk}`] : [])];
+        // Il blocco da cui questa voce dipende è spento (#835.2): frase del main, la stessa che il modello legge nell'esito.
+        const avviso = a && typeof a._avviso === 'string' && a._avviso ? [`\n\n${a._avviso}`] : [];
+        return [...base, ...avviso, ...adesso, ...testo, ...costo, ...(built.risk ? [`\n\n${built.risk}`] : [])];
       },
       // A cosa fatta (esito allo strumento): niente «vuole», niente rischi.
       describeDone: (a) => {
