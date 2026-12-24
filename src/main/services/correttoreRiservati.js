@@ -713,14 +713,16 @@ const testiDellaRichiesta = (p) => [p.prima, p.nuovo, p.dopo, p.campo, p.sopra, 
 async function lessicoPer(payload, { sbagliate = null, attesaMaxMs = ATTESA_MAX_MS } = {}) {
   const p = payload && typeof payload === 'object' ? payload : {};
   const tutto = testiDellaRichiesta(p).join('\n');
-  if (!NOMINA_UNA_PASSWORD.test(tutto)) return null;
+  if (!NOMINA_UNA_PASSWORD.test(tutto) && !RT().richiestaAperta(sopraIlCampo(p).slice(-SOPRA_MAX))) return null;
   const forme = new Map();
   for (const w of new Set(tutto.toLowerCase().match(/\p{L}{4,}/gu) || [])) {
     if (forme.size >= PAROLE_MAX) break;
     forme.set(w, formeDescrittive(w));
   }
   if (!forme.size) return null;
-  const altre = [...forme.keys()].flatMap((w) => [...avverbiDa(w), colSuonoDolce(w)]).filter(Boolean);
+  // I nomi propri il dizionario li ha solo con la maiuscola («Giulia»).
+  const nomi = new Set((tutto.match(/(?<!\p{L})\p{Lu}\p{Ll}{3,}(?!\p{L})/gu) || []).slice(0, PAROLE_MAX));
+  const altre = [...nomi, ...[...forme.keys()].flatMap((w) => [...avverbiDa(w), colSuonoDolce(w)])].filter(Boolean);
   const chiedi = [...new Set([...forme.keys(), ...[...forme.values()].flat(), ...altre])];
   const domanda = sbagliate || ((x) => require('./dizionarioDiFilo').sbagliate(x));
   let timer = null;
