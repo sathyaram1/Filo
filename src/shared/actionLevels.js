@@ -1775,13 +1775,16 @@
     },
     // #1803, #2711 — i collegamenti fra le app della home. Un sito si toglie con un gesto: costo 1. Un programma messo dalla
     // chat parte poi a un clic: costo 3, così lo conferma chi l'ha chiesto e mai solo un testo letto in una pagina.
+    // Un sito messo dalla chat si sente chiedere subito l'icona: il suo indirizzo pesa come in SALVA_PER_DOPO.
     BARRA_SITI: {
       costo: (a) => {
         if (opBarraSiti(a) === 'elenca') return 0;
-        return programmaDellaBarra(a) ? 3 : 1;
+        if (programmaDellaBarra(a)) return 3;
+        return sitoDellaBarra(a) ? costoIndirizzo(a, 1) : 1;
       },
-      campo: (a) => (programmaDellaBarra(a) ? 'file' : null),
-      describe: (a) => descriviBarraSiti(a, false),
+      campo: (a) => (programmaDellaBarra(a) ? 'file' : sitoDellaBarra(a) ? 'web' : null),
+      uscita: (a) => { const url = sitoDellaBarra(a); return restaSulComputer(url) ? '' : url; },
+      describe: (a) => rischioDelSito(a) || descriviBarraSiti(a, false),
       describeDone: (a) => conNelPiu(descriviBarraSiti(a, true), a),
     },
     // ── estetica del CONTENUTO della pagina via chat (#185) ───────────────────
