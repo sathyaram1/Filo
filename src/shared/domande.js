@@ -460,6 +460,8 @@
       }
       opzioni.push(r.opzione);
     }
+    const guida = validaPassi(input.passi, opzioni.length, fare);
+    if (!guida.ok) return guida;
     let consiglio = null;
     if (fare && input.consiglio != null) {
       // Un consiglio si applica anche in blocco: su un «da fare» segnerebbe fatto quello che l'owner non ha fatto.
