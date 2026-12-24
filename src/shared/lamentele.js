@@ -31,8 +31,8 @@
   // Qui Filo non gira: una cosa «del telefono» o «sul telefono» è di altri qualunque sia il suo nome.
   const ALTRI_APPARECCHI = insieme('telefono cellulare smartphone iphone android ipad tablet tv televisore televisione auto macchina');
   const SUL_COMPUTER = insieme('computer pc mac windows linux portatile');
-  // Accanto a una funzione non ne cambiano il padrone («l'anteprima della scheda»).
-  const DI_FILO = insieme('scheda schede browser barra home');
+  // Cose di un browser: accanto a una funzione non ne cambiano il padrone («l'anteprima della scheda», «la modalità lettura»).
+  const DI_FILO = insieme('scheda schede browser barra home lettura');
   const UNA_PAGINA = insieme('pagina pagine sito siti web pdf articolo');
   // Ce l'hanno anche i siti: da sole bastano per una proposta, non per dare il nome a una voce.
   const ANCHE_DEI_SITI = insieme('ricerca ricerche chat menu accesso');
