@@ -1133,6 +1133,7 @@
       case 'avvisoCrediti.percento': return sogliaCrediti('percento', s.avvisoCrediti && s.avvisoCrediti.percento);
       case 'spiegaAnticipata.enabled': return !(s.spiegaAnticipata && s.spiegaAnticipata.enabled === false);
       case 'precarico.visibili': return window.SN_PRECARICO.visibiliAcceso(s);
+      case 'precarico.paginaPronta': return window.SN_PRECARICO.modoPagina(s);
       case 'feedbackRilettura.enabled': return !(s.feedbackRilettura && s.feedbackRilettura.enabled === false);
       case 'aiutoCommenti.enabled': return !(s.aiutoCommenti && s.aiutoCommenti.enabled === false);
       case 'rifiutoModello.enabled': return !(s.rifiutoModello && s.rifiutoModello.enabled === false);
