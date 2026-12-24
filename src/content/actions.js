@@ -1980,9 +1980,11 @@
   const aiutiMedia = { isAudioEl, mediaSrc, politicheReferrer, indirizzoDelVideo, ultimoMouse: () => deps.getLastMouseEvent() };
   const trascriviMedia = (el, link = null) => global.SN_TRASCRIVI_MEDIA_PAGINA.trascrivi(el, aiutiMedia, link);
   const mediaDelLettore = (target) => global.SN_TRASCRIVI_MEDIA_PAGINA?.mediaDelLettore(target, aiutiMedia) || null;
+  // «Trascrivi il vocale della scheda N» in chat: lo chiede il main (services/trascriviMedia.js).
+  const vocaleDellaScheda = (opz) => global.SN_TRASCRIVI_MEDIA_PAGINA?.perLaChat(aiutiMedia, opz) || null;
   let ultimoClic = null;
   document.addEventListener('pointerdown', (e) => {
-    if (e.isTrusted) ultimoClic = { el: (typeof e.composedPath === 'function' && e.composedPath()[0]) || e.target, t: Date.now() };
+    if (e.isTrusted) ultimoClic = { vie: e.composedPath().filter((n) => n.nodeType === 1).slice(0, 12), t: Date.now() };
   }, true);
   if (global.SN_MEDIA_STACCATI) {
     window.addEventListener(global.SN_MEDIA_STACCATI, (e) => global.SN_TRASCRIVI_MEDIA_PAGINA?.suonato(e.detail, ultimoClic));
