@@ -345,8 +345,9 @@ export async function giro(argv, { chiama = null, materiale = null, corse = () =
       const h = await lanciaControlli(g.candidati, claude);
       const nulli = [...h.valori].filter(([, v]) => !v).map(([n]) => n);
       if (h.valori.size) console.log(`Controlli di Haiku: ${h.valori.size}${nulli.length ? `, non riusciti (valgono «ancora valido»): ${elenco(nulli)}` : ''}.`);
-      const s = casiDellaSuite(g.candidati, { leggi: corse, main: join(cartella, 'main') });
-      if (s.righe.length) console.log(s.righe.join('\n'));
+      const s = casiDellaSuite(g.candidati, { leggi: corse, main: join(cartella, 'main'), testo: (n) => leggiTesto(join(cartella, 'testi', `${n}.md`)) });
+      if (s.guasto) console.log(s.guasto);
+      if (soloLettura && s.righe.length) console.log(s.righe.join('\n'));
       const daLeggere = { ...g, candidati: g.candidati.map((c) => ({ ...c, ...(c.controllo ? { haiku: h.valori.get(c.numero) || null } : {}), ...s.casi.get(c.numero) })) };
       const a = await claude.lancia(MODELLO, 'giro di lettura', promptGiro(ruoloDi('giro-lettura.md'), { giro: daLeggere }), TIMEOUT_MS, { flusso: true });
       let consumo = sommaConsumi(a.consumo, h.consumo);
