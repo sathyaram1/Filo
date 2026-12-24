@@ -53,7 +53,8 @@
     new RegExp(`(?<!\\p{L})codic[ei]\\s+(?:identificativ[oi]\\s+)?(?:(?:del|della|dello|dei|delle|degli)\\s+|dell['’]\\s*)(?:(?:mi|tu|su|nostr|vostr)[oaei]i?\\s+)?(${FINO_A_QUATTRO})(?:\\s+è\\s*$|${SEPARATORE})`, 'iu'),
     new RegExp(`(?<!\\p{L})codic[ei]\\s+(?:di\\s+)?(${FINO_A_QUATTRO})\\s+è\\s*$`, 'iu'),
   ];
-  const LEGA = /^(?:di|del|della|dello|dei|delle|degli|per|d|dell)$/;
+  const LEGA = /^(?:di|del|della|dello|dei|delle|degli|d|dell)$/;
+  const DI_QUALCUNO = /(?<!\p{L})[Cc]odic[ei]\s+di\s+\p{Lu}\p{Ll}/u;
   // Un participio dice come è arrivato il codice, non di che cosa è («Il codice mandato ieri è …»).
   const PARTICIPIO = /(?:[aiu]t|tt|(?:pre|me|pe|pers?|spe|chiu)s|scelt|chiest|vist|apert|pers|appars|aggiunt|giunt)[oaie]$/;
   const NON_E_UN_PARTICIPIO = /^(?:candidat|certificat|associat|abbonat|partit|visit|contratt|prodott|progett|bigliett|oggett|lott|tratt|spes|impres|ricett|mes[ei]|architett|soggett)/;
