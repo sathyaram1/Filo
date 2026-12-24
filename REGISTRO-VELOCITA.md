@@ -410,3 +410,29 @@ Le tre righe peggiori di main vengono tutte dalle schede ferme (tentativo 7): su
 `impostazioni-dal-menu` non è completo (6 e 5 ripetizioni): il menu della barra su Windows spariva circa una volta su 40-60. Causa: il fumetto e la carta dell'anteprima nascevano a menu aperto e Windows ridava il fuoco alla finestra principale. Corretto in 67e71675b9: da 1 su 40-60 a 1 su 200. Il resto veniva dalle schede ferme: ricaricare una pagina dal processo spento le dà la tastiera dentro `reload()`, anche nascosta e con `focusOnNavigation` spento, e Windows riattiva la finestra principale. Corretto in `tabs/tastieraDiPrima.js`: la tastiera torna subito a chi l'aveva. Confermato con 360 aperture su 360 (51669515106 e le cinque dopo).
 
 Suite completa (51638620016, 98904208a7): 55 rossi, 630 casi non girati per il tetto di tempo. Dieci mai visti su main: tre falliscono anche su main lanciati da soli, cinque erano prove col vecchio indirizzo del menu, una mostrava un difetto vero (il pulsante premuto mentre la barra cade andava perso), una partiva prima che il filtro della privacy fosse pronto perché ora la pagina arriva prima. Corrette le ultime sette.
+
+## Misura definitiva contro main: `velocita-fusione` ba400ff118 contro main (corsa 51673529956, Windows, 32 ripetizioni per lato, 20 schede)
+
+Macchine più lente della corsa precedente (main fa la scheda nuova in 553 contro 362). La parte 7 si è fermata al limite di 2 ore: «aperto da ore» ha 20 ripetizioni invece di 32, gli altri scenari sono interi.
+
+| Scenario | Main | Ramo | Differenza | Traguardo | |
+|---|---|---|---|---|---|
+| Primo avvio | 1679 | 611 | [-1104,-1024] | 1000 | raggiunto |
+| Avvio di ogni giorno | 1850 | 723 | [-1161,-1106] | 1000 | raggiunto |
+| Scheda nuova | 553 | 120 | [-440,-427] | 100 | manca di 20 su queste macchine |
+| Scheda nuova, dalla riserva | 76 | 61 | [-16,-14] | 100 | raggiunto |
+| Impostazioni | 465 | 219 | [-260,-232] | 200 | manca di 19 su queste macchine |
+| Impostazioni dal menu | 21 | 17 | [-31,+50] | 200 | pari |
+| Cronologia, pagina e menu | 510, 491 | 189, 44 | [-332,-313], [-458,-437] | 200 | raggiunto |
+| Download, prima, seconda volta e menu | 594, 611, 624 | 181, 167, 18 | [-417,-407], [-455,-428], [-621,-600] | 200 | raggiunto |
+| Chat, apertura e a messaggio scritto | 315, 437 | 154, 170 | [-174,-157], [-282,-256] | 200 | raggiunto |
+| Suggerimenti | 228 | 77 | [-156,-149] | 100 | raggiunto |
+| Tasto destro, pagina e scheda | 52, 37 | 54, 27 | [-1,+3], [-11,-9] | 100 | raggiunto |
+| Editor | 359 | 167 | [-199,-186] | | |
+| Chiusura scheda, barra laterale | 67, 14 | 66, 14 | [-8,+0], [-3,+3] | | pari |
+| Cambio in riapertura | 17 | 9 | [-9,-7] | 100 | raggiunto |
+| Puntatore già sopra, prima e seconda volta | 14, 12 | 61, 88 | [+44,+53], [+29,+78] | 100 | raggiunto, più lento di main |
+| Clic al volo su una ferma | 17 | 142 | [+120,+135] | 100 | manca, più lento di main |
+| Aperto da ore, verso una ferma | 9 | 148 | [+135,+148] | 100 | manca, più lento di main |
+| Gestione, apertura e riordino | 1280, 123 | 970, 115 | [-348,-256], [-15,+1] | 500, 100 | manca |
+| Memoria | 3908-4299 | 1200-1600 | | 1500 | raggiunto, tranne Gestione (1562-1583), tasto destro in pagina (1558) e scheda di riserva (1600) |
