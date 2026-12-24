@@ -279,7 +279,7 @@ test('le letture della batteria fanno la storia, la storia fa la stima, e al ria
     const dopo = nuovo(disco);
     const q = await dopo.comanda({});
     assert.equal(q.frase, 'Fino alle 18:00, se continui così');
-    assert.ok(q.curva.length > 1, 'e la curva con lei');
+    assert.ok(q.curva.tratti[0].punti.length > 15, 'e la curva con lei');
   } finally { globalThis.setTimeout = vero; }
 });
 
