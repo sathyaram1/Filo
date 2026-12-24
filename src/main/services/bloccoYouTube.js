@@ -50,9 +50,15 @@ function usa(nuovo, quando) {
   aggiornateIl = quando;
   if (v !== versione) {
     versione = v;
-    spente.clear();
+    dimenticaRotture();
     offri();
   }
+}
+
+function dimenticaRotture() {
+  spente.clear();
+  rotte.clear();
+  versioneSpenta = '';
 }
 
 // ─── schede aperte ──────────────────────────────────────────────────────────
