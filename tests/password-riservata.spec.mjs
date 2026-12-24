@@ -1,7 +1,7 @@
 // Dove i dati salvati non devono restare o arrivare (#1762): al modello che legge la scheda, negli appunti e a schermo dopo
 // un minuto, nelle immagini delle schede, e nella traccia d'uso quando si naviga in incognito.
 import { test, expect } from './fixtures/electron.mjs';
-import { riempi, righe, salvate, tasto } from './helpers/cassaforte.mjs';
+import { ferma, riempi, righe, salvate, tasto } from './helpers/cassaforte.mjs';
 
 const S = 'Gatto-Blu-47!';
 const UN_MINUTO = 60 * 1000;
