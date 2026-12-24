@@ -103,12 +103,29 @@
     vista = S().vistaInColonna(host, {
       inserto,
       decoraRiga: (opt) => conMenu(opt),
-      // Riacceso il Bluetooth, i nuovi si cercano da soli; spento, quelli di prima non valgono più.
-      radioCambiata: (acceso) => { if (acceso === true) cerca(); else if (acceso === false) { nuovi = []; spento = true; ridisegna(); } },
+      radioCambiata,
     });
     cercaOpt = P().creaOpzione('Cerca altri dispositivi', () => cerca(), 'dash-bt-cerca');
     cercaOpt.title = AIUTO_NUOVI;
     vista.comandi.insertBefore(cercaOpt, vista.elenco);
+    spento = radio() === false;
+    ridisegna();
+  }
+
+  // Lo stato della radio che la home conosce: true, false, o null se non si sa.
+  function radio() {
+    const x = S().interruttori().find((i) => i.cosa === 'bluetooth');
+    return x ? x.acceso : null;
+  }
+  // Spento, i nuovi di prima non valgono più, nemmeno quelli di una ricerca ancora in volo; riacceso, si cercano da soli.
+  function radioCambiata(acceso) {
+    if (acceso === null || (acceso && !spento)) return;
+    giroRicerca += 1;
+    cercando = false;
+    P().inAttesa(cercaOpt, false);
+    nuovi = [];
+    spento = !acceso;
+    if (acceso) cerca();
     ridisegna();
   }
 
