@@ -947,7 +947,7 @@ module.exports = {
   osservaRichieste,
   permettiRichieste,
   fermaRiquadri,
-  fermaLetture,
+  trattieniRichieste,
   ensureSiteSession,
   sessioneDelleSchede,
   copiaCookie,
