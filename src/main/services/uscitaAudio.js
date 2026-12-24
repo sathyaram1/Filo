@@ -161,9 +161,8 @@ while [ $n -lt 16 ]; do
   n=$((n + 1)); sleep 0.5
 done
 [ -n "$S" ] || { dice errore nessuna-uscita; exit 0; }
-if [ "$(pactl get-default-sink 2>/dev/null)" = "$S" ]; then dice uscita gia; exit 0; fi
-pactl set-default-sink "$S" >/dev/null 2>&1 || { dice errore rifiutata; exit 0; }
-pactl list short sink-inputs 2>/dev/null | awk '{print $1}' | while read -r k; do pactl move-sink-input "$k" "$S" >/dev/null 2>&1; done
+` + LINUX_CAMBIA + String.raw`if [ "$(predefinito sink)" = "$S" ]; then dice uscita gia; exit 0; fi
+cambia_predefinito sink "$S" || { dice errore rifiutata; exit 0; }
 dice uscita spostata
 `,
     },
