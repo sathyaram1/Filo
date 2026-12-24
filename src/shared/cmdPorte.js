@@ -144,10 +144,6 @@
   }
 
   const CARTELLE_MAX = 8;
-  // Il giudizio gira prima di chiedere all'utente e tiene fermo Filo: una riga che chiede più passi di così (un passo, un
-  // comando letto da una cartella) vale un posto che non si sa. `lavoro` è uno per tutta la riga, sostituzioni comprese.
-  const PASSI_MAX = 3000;
-  const nuovoLavoro = () => ({ passi: PASSI_MAX, letti: new Map() });
   function porteAperte(testo, c, lavoro, prof = 0) {
     if (prof > 8 || lavoro.passi <= 0) return 'ignoto';
     const chiave = `${P.chiaveCwd(c)}\n${testo}`;
