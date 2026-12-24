@@ -99,5 +99,5 @@
       + '; return scriveQui(document); })()';
   }
 
-  global.SN_CAMPO_TESTO = { campoDiTesto, scriveQui, ospiteSigillato, sorgenteScriveQui };
+  global.SN_CAMPO_TESTO = { campoDiTesto, radiceModificabile, scriveQui, ospiteSigillato, sorgenteScriveQui };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
