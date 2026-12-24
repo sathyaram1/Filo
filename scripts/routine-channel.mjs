@@ -1846,7 +1846,7 @@ export function fermataSenzaDomanda(intento, data = {}) {
   }
   if (data.reason === 'locale' || (data.domanda && typeof data.domanda === 'object')) return '';
   return `Una fermata${data.reason ? ` («${String(data.reason).slice(0, 40)}»)` : ''} senza la tua domanda non parte: il server non compone domande (#1790). `
-    + 'Scrivi la domanda in JSON (titolo fino a 10 parole, contesto, problema, almeno due opzioni con pro, contro e l\'azione, consiglio) '
+    + 'Scrivi la domanda in JSON (titolo fino a 10 parole, contesto, problema, almeno due opzioni con pro, contro e l\'azione, consiglio, e i passi se un\'opzione chiede qualcosa di persona all\'owner) '
     + 'e rilancia con --domanda <file.json>. Per il codice del server: --reason locale. Non ho consegnato niente.';
 }
 
