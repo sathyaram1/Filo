@@ -30,7 +30,7 @@ const PAROLE_VOLUME = /volume|(^|[^a-z])(un)?mute|muto|audio on|audio off/i;
 const attributo = (n, a) => (typeof n.getAttribute === 'function' && n.getAttribute(a)) || '';
 // Il gesto è su un comando del volume, o almeno su qualcosa che si regola tirandolo?
 function doveCade(e) {
-  const via = (typeof e.composedPath === 'function' ? e.composedPath() : []).slice(0, 5);
+  const via = (typeof e.composedPath === 'function' ? e.composedPath() : []).slice(0, 3);
   return {
     volume: via.some((n) => PAROLE_VOLUME.test(['aria-label', 'title', 'class', 'id', 'name'].map((a) => attributo(n, a)).join(' '))),
     leva: via.some((n) => attributo(n, 'type') === 'range' || attributo(n, 'role') === 'slider'),
