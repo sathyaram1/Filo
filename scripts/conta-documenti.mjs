@@ -306,7 +306,7 @@ export function righeConfronto(esito, { dettaglio = false, max = 30 } = {}) {
   if (!esito.diverse.length) return contatore;
   const mancano = esito.mancano === 1 ? 'manca 1 documento' : `mancano ${esito.mancano} documenti`;
   const n = esito.diverse.length;
-  const righe = [`DIVERSO: ${raccolteParola(n)} su ${esito.raccolte} non ${n === 1 ? 'torna' : 'tornano'}: ${mancano}, ${esito.inPiu} in più `
+  const righe = [...contatore, `DIVERSO: ${raccolteParola(n)} su ${esito.raccolte} non ${n === 1 ? 'torna' : 'tornano'}: ${mancano}, ${esito.inPiu} in più `
     + `(${esito.totalePrima} prima, ${esito.totaleDopo} dopo).`];
   const gruppi = new Map();
   for (const d of esito.diverse) {
