@@ -387,7 +387,7 @@ export async function giro(argv, { chiama = null, materiale = null, corse = () =
   const dec = SS.decidiGiro(esito, g.candidati, { maxFila: g.config.maxFila, posti: g.posti === null ? Infinity : g.posti, conDomanda: new Set(Object.keys(domande)) });
   const giudicati = esito.voci.map((x) => SS.numeroPulito(String(x.numero)));
   const schede = schedeDelGiro(cartella, giudicati);
-  console.log(righeDecisione(dec).join('\n'));
+  console.log([...righeDecisione(dec), ...(soloLettura ? righeSuite(dec) : [])].join('\n'));
   console.log(`Schede complete: ${schede.buone.size} su ${giudicati.length}${schede.male.length ? `; mancanti o da rifare: ${elenco(schede.male)}` : ''}.`);
   if (righeD.length) console.log(righeD.join('\n'));
   if (soloLettura) { console.log(`Sola lettura: niente consegnato. Schede, domande ed esito restano in ${cartella}.`); return 0; }
