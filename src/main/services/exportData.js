@@ -238,8 +238,6 @@ const buildExportZip = (storageData, opts) => Buffer.concat(pezziExportZip(stora
 // IMPORTAZIONE, l'inverso esatto dell'export: un backup che non si può ripristinare non è
 // un backup. Si accetta anche DEFLATE e data.json in una cartella: l'utente ricomprime.
 
-const zlib = require('node:zlib');
-
 // --- ZIP reader (STORE + DEFLATE) -------------------------------------------
 const FIRMA_FINE = 0x06054b50;
 const FIRMA_INDICE = 0x02014b50;
