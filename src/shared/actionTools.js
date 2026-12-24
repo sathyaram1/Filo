@@ -457,7 +457,7 @@
     },
     LEGGI_PAGINA: {
       via: ['web', 'leggi'], risultato: true,
-      description: 'il testo di una pagina (url, o scheda aperta per numero), anche le parti chiuse; da: il seguito. commenti: tutti i commenti, anche non caricati, se l\'utente ne chiede (domanda: cosa vuole saperne).',
+      description: 'il testo di una pagina (url, o scheda aperta per numero), anche le parti chiuse; da: il seguito. commenti: tutti i suoi commenti, se te ne chiede (domanda: cosa ne vuole sapere).',
       properties: { url: S(), scheda: I(), da: I(), cerca_nel_sito: S(), commenti: B(), domanda: S() }, required: [],
     },
     TRASCRIVI_MEDIA: {
