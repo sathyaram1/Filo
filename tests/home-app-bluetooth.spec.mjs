@@ -4,7 +4,7 @@
 
 import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
-import { home, ripristina, modelloFinto, chiedi } from './helpers/chatFinta.mjs';
+import { home, ripristina, modelloFinto, chiedi, rigaDellaChat } from './helpers/chatFinta.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { clickConfirm, confirmText } from './helpers/confirm.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
