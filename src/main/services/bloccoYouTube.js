@@ -223,18 +223,31 @@ function rotto(wc, frame, motivo, { avvisa = avvisoDiRipiego, ricarica = ricaric
   let url = '';
   try { url = String(frame && frame.url); } catch (_) { url = ''; }
   if (!R.hostYouTube(R.hostDi(url))) return { fatto: false, perche: 'non_youtube' };
-  spente.set(id, versione);
+  const giaPerTutte = spentoPerTutte();
+  // Il guasto è di regole già sostituite, o lo spegnimento per tutte è rientrato: la scheda riparte con quelle di adesso.
+  const superato = conRegole.get(id) !== versione || (motivo === 'spento' && !giaPerTutte);
   conRegole.delete(id);
-  try { avvisa(motivo); } catch (_) {}
+  if (!superato) {
+    spente.set(id, versione);
+    rotte.add(id);
+    if (!giaPerTutte) { try { avvisa(motivo); } catch (_) {} }
+  }
   const cime = cimeYouTube(wc);
   for (const f of cime.length ? cime : [frame]) { try { ricarica(wc, f); } catch (_) {} }
+  if (superato) return { fatto: true, perche: 'regole_superate' };
+  if (!giaPerTutte && rotte.size >= SCHEDE_PER_TUTTE) {
+    versioneSpenta = versione;
+    salvaCache();
+    aiFrameDiYouTube(R.CANALE_SPENTE);
+  }
   if (!inTest()) { cercaRegoleNuove(); ricontrolla(); }
   return { fatto: true };
 }
 
-// Aspettano le regole nuove solo le schede spente ancora aperte su YouTube: una chiusa esce, una andata altrove resta
-// spenta ma non fa scaricare niente finché non ci torna.
+// Aspettano le regole nuove solo le schede spente ancora aperte su YouTube (tutte, se è spento per tutte): una chiusa
+// esce, una andata altrove resta spenta ma non fa scaricare niente finché non ci torna.
 function inAttesa() {
+  if (spentoPerTutte()) return schede.tutte().filter((wc) => viva(wc) && frameDi(wc).some(suYouTube)).length;
   let su = 0;
   for (const id of [...spente.keys()]) {
     const wc = schede.daId(id);
