@@ -1104,7 +1104,7 @@ async function main() {
     const esito = esitoVerificaPerCheck({ checkOnly, ok: v.ok, reason: v.reason });
     if (esito.nota) console.log(`\n${esito.nota}`);
     if (esito.ferma) {
-      console.error(`\n${testoRifiutoVerifica({ entry: v.entry, head: git(['rev-parse', 'HEAD']).out, reason: v.reason })}`);
+      console.error(`\n${testoRifiutoVerifica({ entry: v.entry, head: git(['rev-parse', 'HEAD']).out, reason: v.reason, root: ROOT, server: serverDelRamo(v.branch) })}`);
       process.exit(1);
     }
     if (v.ok) {
