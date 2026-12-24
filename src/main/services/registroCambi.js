@@ -281,8 +281,9 @@ async function annullaOra(id, prov = {}) {
     if (e.tipo === 'impostazioni') {
       const correnti = await globalThis.SN_STORAGE.getSettings();
       const parziale = K().annulloImpostazioni(e, correnti, globalThis.SN_STORAGE.REPLACE_KEYS);
-      if (app.applicaImpostazioni) await app.applicaImpostazioni(parziale);
-      else await globalThis.SN_STORAGE.updateSettings(parziale);
+      const scelte = globalThis.SN_PARTENZE.scelteDellAnnullo(e.cambi, parziale);
+      if (app.applicaImpostazioni) await app.applicaImpostazioni(parziale, scelte);
+      else await globalThis.SN_STORAGE.updateSettings(parziale, scelte);
     } else if (e.tipo === 'timer') {
       const FM = globalThis.SN_FILO_MEMORY;
       const r = K().annulloTimer(e, await FM.listTimers());
