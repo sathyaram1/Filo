@@ -124,6 +124,7 @@ const NOMI_ORIGINE = Object.freeze({
 });
 const RUOLI = Object.freeze(['new-work', 'fixer', 'verifier', 'secaudit', 'risposta', 'smistamento', 'compito', 'perizia', 'manutentore', 'server', 'sessione']);
 const AZIONI = Object.freeze(['riprendi', 'priorita', 'archivia', 'attendi', 'automazione', 'manopola', 'ambito', 'esperimento', 'compito', 'nessuna', 'altro']);
+const VERSO_OWNER = Object.freeze({ ...D.TOCCA_OWNER, ...D.NIENTE_MANUTENTORE });
 const DA = Object.freeze(['owner', 'chiave', 'sessione']);
 const daElenco = (elenco, v, altrimenti = '') => (typeof v === 'string' && elenco.includes(v) ? v : altrimenti);
 
