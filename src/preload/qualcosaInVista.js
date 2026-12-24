@@ -60,8 +60,7 @@ function qualcosaInVista(win) {
   const sfondoArrivato = (s) => {
     if (s === 'none') return false;
     if ((s.replace(/url\("[^"]*"\)/g, '').match(COLORI) || []).some(siVedeIlColore)) return true;
-    return [...s.matchAll(/url\("([^"]*)"\)/g)].some(([, u]) => u.startsWith('data:')
-      || win.performance.getEntriesByName(u, 'resource').some((v) => v.responseEnd > 0 && !(v.responseStatus >= 400)));
+    return [...s.matchAll(/url\("((?:[^"\\]|\\.)*)"\)/g)].some(([, u]) => haPunti(immagineDi(u.replace(/\\(.)/g, '$1'))));
   };
 
   // In uno dei punti provati il rettangolo sta nella finestra, nessuno lo ritaglia e nessuno sfondo pieno gli sta sopra.
