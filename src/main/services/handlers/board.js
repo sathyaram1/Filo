@@ -5,6 +5,7 @@
 const auth = require('../../auth/google-auth');
 const identita = require('../../auth/anon-auth');
 const Mittente = require('../feedbackMittente');
+const { ritiraSegnalazione } = require('../ritiroSegnalazione');
 // #583 — queste porte non sono del proprietario: valgono per chiunque
 // abbia fatto l'accesso, e su una macchina con una sessione aperta «hai una
 // sessione?» è sempre sì. Senza guardare da dove arriva la richiesta, una
