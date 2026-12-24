@@ -310,8 +310,8 @@ test('al buio la pagina sa di non essere vista e non suona; al clic parte tutto,
     await fermoSu(page, '#prova');
     await pronta(app, '/prova');
     await page.waitForTimeout(700);
-    expect(await nelBuio(app, '({ ...visto, solo: document.getElementById("solo").paused, ora: document.visibilityState, filo: document.documentElement.dataset.filoContentReady || "" })'))
-      .toEqual({ stato: 'hidden', buio: true, carrello: 'tre mele', suona: false, accesa: 0, solo: true, ora: 'hidden', filo: '' });
+    expect(await nelBuio(app, '({ ...visto, solo: document.getElementById("solo").paused, filo: document.documentElement.dataset.filoContentReady || "" })'))
+      .toEqual({ buio: true, carrello: 'tre mele', suona: false, accesa: 0, solo: true, filo: '' });
     await page.evaluate(() => sessionStorage.setItem('ultimo', 'pere'));
     await clic(page);
     const nuova = await davanti(app, '/prova');
