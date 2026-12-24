@@ -620,39 +620,16 @@
 
   // L'utente dice che una funzione non gli va, e Filo gli risponde solo a parole. Vale anche per una funzione che ha il suo
   // strumento: qui non manca lo strumento, è la funzione che non va.
-  // La funzione la dicono le parole dell'utente, mai quelle della risposta, che per aiutarlo ne nomina altre. Il nome si
-  // scrive solo quando è uno solo e certo: altrimenti la segnalazione porta la frase dell'utente e nessun nome.
-  const PAROLE_GENERICHE = /^(?:funzion[ei]|pulsant[ei]|botton[ei]|sempre|ancora|proprio|questo)$/;
-  const NON_DI_FILO_RE = /\b(?:mi[oae]|miei|nostr[oaie]|su[oae]|suoi|quest[oaie]|quest'|quel|quell[oaie]|quell'|quei|quegli)(?![a-z])/;
-  const paroleDi = (s) => normalizzaDomanda(s).split(/[^a-z0-9]+/)
-    .filter((w) => w.length >= 4 && !TITLE_STOPWORDS.has(w) && !PAROLE_GENERICHE.test(w));
-  const inizioComune = (a, b) => { let n = 0; while (n < a.length && a[n] === b[n]) n += 1; return n; };
-  // Singolare e plurale; sotto le cinque lettere «code» e «coda» sono parole diverse.
-  const stessaParola = (a, b) => a === b || (Math.min(a.length, b.length) >= 5 && inizioComune(a, b) >= Math.max(a.length, b.length) - 1);
-  // Torna { cap }, con cap null se la cosa è di Filo ma non si sa quale voce sia; null se non è di Filo («la lavatrice»).
-  function funzioneNominata(cosa, capabilities) {
-    if (/^(?:ma |e |pero )*filo$/.test(cosa)) return { cap: null };
-    const parole = paroleDi(cosa);
-    if (!parole.length || NON_DI_FILO_RE.test(cosa)) return null;
-    const voci = capabilities.map((cap) => {
-      const titolo = paroleDi(cap.title || '');
-      const id = paroleDi(cap.id);
-      return { cap, tutte: [...titolo, ...id], testa: [...titolo.slice(0, 1), ...id] };
-    });
-    // Una parola sola nomina la voce che ne porta il nome, non quella che la cita: «il mouse» non è l'anteprima delle schede.
-    const certe = voci.filter((v) => parole.every((p) => (parole.length > 1 ? v.tutte : v.testa).some((w) => stessaParola(p, w))));
-    if (certe.length) return { cap: certe.length === 1 ? certe[0].cap : null };
-    // «La traduzione» è di chi traduce: basta a dire che è di Filo, non quale voce sia.
-    const vicina = voci.some((v) => v.testa.some((w) => stessaParola(parole[0], w)
-      || inizioComune(parole[0], w) >= Math.max(5, Math.min(parole[0].length, w.length) - 2)));
-    return vicina ? { cap: null } : null;
-  }
+  // Chi lo dice, e di quale funzione, lo riconosce src/shared/lamentele.js.
+  if (!global.SN_LAMENTELE && typeof require === 'function') require('./lamentele.js');
+  const lamentela = global.SN_LAMENTELE.crea({
+    normalizzaDomanda, senzaCortesia, diParere, PRONOMI, TESTA, COMANDO_RE, RICHIESTA_CORTESE_RE, RICHIESTA_CHE_RE, PORTA_CONTENUTO_RE, APRE_DOMANDA_RE,
+  });
 
   function guastoDettoDallUtente(user, reply, replyNorm, actions, capabilities) {
     if (!Array.isArray(capabilities) || (Array.isArray(actions) && actions.length)) return null;
     if (![...MANUAL_HOWTO_PHRASES, ...NOT_CAPABLE_PHRASES, ...COMPLAINT_PHRASES].some((p) => replyNorm.includes(p))) return null;
-    const cosa = cosaNonVa(user, reply);
-    const nominata = cosa && funzioneNominata(cosa, capabilities);
+    const nominata = lamentela(user, reply, capabilities);
     if (!nominata) return null;
     const { cap } = nominata;
     if (!cap) {
