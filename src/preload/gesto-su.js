@@ -14,18 +14,18 @@ const corto = (s) => {
 const attr = (n, a) => { try { return n.getAttribute(a) || ''; } catch (_) { return ''; } };
 const nomeDato = (n) => corto(attr(n, 'aria-label') || attr(n, 'title') || attr(n, 'alt'));
 
+let regoleCampi = null;
+// Il nome che la pagina dà al campo, senza quello che ci si scrive: la regola è quella di src/shared/campiSegreti.js.
 function nomeDelCampo(n) {
   let etichetta = '';
-  // Un'etichetta che contiene il campo può portarsi dietro quello che ci si scrive: vale solo il suo testo, senza i campi.
   try {
-    const l = n.labels && n.labels[0];
-    if (l) {
-      const copia = l.cloneNode(true);
-      for (const x of copia.querySelectorAll('input,textarea,select,[contenteditable]')) x.remove();
-      etichetta = copia.textContent;
+    if (!regoleCampi) {
+      if (!globalThis.SN_CAMPI_SEGRETI) require('../shared/campiSegreti.js');
+      regoleCampi = globalThis.SN_CAMPI_SEGRETI.crea(n.ownerDocument.defaultView, () => false);
     }
+    etichetta = regoleCampi.etichettaCollegata(n);
   } catch (_) {}
-  return corto(etichetta || attr(n, 'aria-label') || attr(n, 'placeholder'));
+  return corto(etichetta || attr(n, 'aria-label') || attr(n, 'placeholder') || attr(n, 'aria-placeholder'));
 }
 
 function testoDi(n) {
