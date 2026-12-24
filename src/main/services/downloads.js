@@ -940,8 +940,8 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
   // Salvataggio diretto nella cartella Download (niente dialogo "Salva come":
   // vedi nota di filosofia in testa al file). setSavePath disattiva il dialogo
   // nativo — indispensabile anche per i test headless.
-  let savePath = '';
-  try {
+  let savePath = trattenuto ? trattenuto.percorso : '';
+  if (!trattenuto) try {
     savePath = uniquePath(attesa ? quarantineDir() : downloadsDir(), filename);
     item.setSavePath(savePath);
   } catch (_) { /* se fallisce, Electron mostrerà comunque il suo dialogo */ }
