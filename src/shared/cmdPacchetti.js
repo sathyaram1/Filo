@@ -334,6 +334,8 @@
     let i = 0;
     let prima = false;
     let cartella = '';
+    let registro = '';
+    let lancio = lanciaSubito;
     const eCartella = (nome) => CARTELLA.has(nome) && !(nome === '-C' && catalogo === 'pypi' && prog !== 'uv');
     const sicura = (nome) => SICURE.has(nome) || (nome === '-s' && !S_CON_VALORE.has(prog));
     if (!lanciaSubito) {
