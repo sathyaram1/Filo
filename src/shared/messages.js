@@ -867,7 +867,7 @@
     // Quanto ha speso il server coi modelli, per slot (#3431). Owner-only. Un periodo: { chiamate, spesa|null, senzaCosto }.
     COSTI_MODELLI_GET: 'costi_modelli_get', // → { ok, righe: [{ slot, nome, ieri, settimana, prima, modelli }] } | { ok:false, error }
     // Le partenze delle altre impostazioni (#3072). Owner-only, solo pagine di Filo (handlers/partenze.js).
-    PARTENZE_GET: 'partenze_get', // → { ok, gruppi, scartate } | { ok:false, error }
+    PARTENZE_GET: 'partenze_get', // { inMemoria? } →{ ok, gruppi, scartate } | { ok:false, error }
     PARTENZE_CAMBIA: 'partenze_cambia', // { voce, valore } (senza `valore`: quello del codice) → { ok, id?, invariato? } | { ok:false, error }
     PARTENZE_REGISTRO: 'partenze_registro', // { pagina? } → { ok, righe, dopo } | { ok:false, error }
     PARTENZE_ANNULLA: 'partenze_annulla', // { id } → { ok, id?, invariato? } | { ok:false, error }
