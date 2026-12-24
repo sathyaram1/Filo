@@ -851,7 +851,7 @@
         const m = metaColoreTab(chiave);
         if (!m) return null;
         const s = String(v == null ? '' : v).trim().toLowerCase();
-        let n = /^(predefinit|default|normale|standard|ripristin)/.test(s) ? m.def : parseItalianNumber(s);
+        let n = parseItalianNumber(s);
         if (!Number.isFinite(n)) return null;
         if (n < m.min || n > m.max) return { rifiuto: `${m.label.toLowerCase()} va da ${m.min} a ${m.max}, e ${s} è fuori` };
         if (m.step >= 1) n = Math.round(n);
