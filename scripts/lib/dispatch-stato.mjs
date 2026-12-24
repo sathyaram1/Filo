@@ -224,7 +224,7 @@ export function leggiOpzioniRegistrazione(list) {
     const a = lista[i];
     const nome = Object.keys(OPZIONI_REGISTRAZIONE).find((n) => a === n || a.startsWith(`${n}=`));
     if (!nome) { args.push(a); continue; }
-    const { tipo, manca, forma } = OPZIONI_REGISTRAZIONE[nome];
+    const { tipo, manca, forma, vale } = OPZIONI_REGISTRAZIONE[nome];
     if (tipo === 'tolta') return no(SEGNALA_TOLTA);
     if (tipo === 'bandiera') {
       if (a !== nome) return no(`${nome} non vuole un valore: non ho consegnato niente.`);
