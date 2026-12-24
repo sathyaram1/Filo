@@ -96,8 +96,11 @@
   const staccati = [];
 
   // `vie`: il punto premuto e chi lo contiene. `daFilo`: fatto partire dalla chat, l'utente non l'ha ascoltato.
+  // Un lettore ne tiene uno: molti siti rifanno l'indirizzo a ogni ascolto.
   function annota(s) {
-    for (let i = staccati.length - 1; i >= 0; i--) if (staccati[i].src === s.src) staccati.splice(i, 1);
+    for (let i = staccati.length - 1; i >= 0; i--) {
+      if (staccati[i].src === s.src || s.vie.includes(postoDi(staccati[i]))) staccati.splice(i, 1);
+    }
     staccati.push(s);
     if (staccati.length > STACCATI_MAX) staccati.shift();
   }
