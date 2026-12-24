@@ -46,8 +46,7 @@
     if (typeof r !== 'object') return r === MOTIVI.rete || r === MOTIVI.sistema ? '' : 'ignoto';
     const jolly = r.segs.some((s) => /[*?[]|~\d/.test(s));
     // La shell di Windows espande `*` anche sui nomi col punto; bash e zsh no.
-    const uguali = (s, nome) => puoEssere(s, nome) || (stileDi(c) !== 'posix' && nome.startsWith('.') && /^[*?]/.test(s) && puoEssere(`.${s}`, nome))
-      || (/~\d/.test(s) && nomeCorto(s, nome));
+    const uguali = (s, nome) => puoEssere(s, nome) || (stileDi(c) !== 'posix' && nome.startsWith('.') && /^[*?]/.test(s) && puoEssere(`.${s}`, nome));
     const apre = porteDi(c).some((p) => {
       if (p.radice !== r.radice) return false;
       // Dentro una porta, col nome per intero, ha già risposto `postoDelComando`: una chiave privata copiata lì non apre.

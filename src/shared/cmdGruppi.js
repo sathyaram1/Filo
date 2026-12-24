@@ -8,7 +8,7 @@
     TRE, unquote, SEGNAPOSTO, shellPosix, programOf, PS_READ, SPOSTAMENTI, LEVEL1, LEVEL1_MUTATES, dequote, FONTI_NOTE,
     CALCOLANO, nomiVariabili, VAR_INNOCUE, peggiore, due, MOTIVI, APICE_TESTO, VIRGOLETTE_TESTO, contesto, segniInterni,
     forsePowerShell, PS_IMPOSTA_AUTOMATICA_RE, PS_PARAMETRO_VARIABILE, forseDash, APICE_CHE_DASH_CHIUDE, splitSafeSequence, UNO, classifyOneDet,
-    dopoIlCd, splitSafePipeline, segmentIsRead, LETTI_DAL_TUBO, PERCORSO_DAL_TUBO, CERCANO_NOME, argomenti,
+    spostati, chiaveCwd, splitSafePipeline, segmentIsRead, LETTI_DAL_TUBO, PERCORSO_DAL_TUBO, CERCANO_NOME, argomenti,
     parametro, ELENCA_OGGETTI, PS_PIPE_ONLY, perimetroDi, CHAIN_RE, SEGNO_GRUPPO, graffe, mascheraSeparatori, rimettiSeparatori,
     LEVEL1_ESEGUE, tre,
   } = P;
@@ -713,7 +713,6 @@
     const seq = pezziVeri(splitSafeSequence(mascherato));
     if (seq && seq.length) {
       let cands = [c];
-      const soloE = !/;|\|\|/.test(mascherato);
       let det = UNO;
       // I valori si raccolgono man mano: rifare l'elenco a ogni `$_` costava il quadrato dei comandi (#1994.1).
       const valori = new Set();
@@ -736,7 +735,9 @@
           else ignoto = true;
         }
         if (!SPOSTAMENTI.has(programOf(dequote(part)))) continue;
-        cands = dopoIlCd(part, cands, soloE);
+        const visti = new Map();
+        for (const cc of cands.concat(cands.map((x) => spostati(part, x)))) visti.set(chiaveCwd(cc), cc);
+        cands = [...visti.values()];
         if (cands.length > 8) cands = [c, { ...c, cwd: null }];
       }
       return det;
