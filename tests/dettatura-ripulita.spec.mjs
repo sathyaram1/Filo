@@ -39,7 +39,7 @@ async function preparaFinti(app) {
     globalThis.__lento = false;
     // Le altre funzioni che girano intanto (la chat della home) ricevono una risposta vuota e non si contano.
     const sistema = globalThis.SN_CONST.PROMPTS.dettaturaPulitaSistema();
-    globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
+    globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages, signal }) => {
       const nostra = messages[0] && messages[0].content === sistema;
       if (nostra) globalThis.__ripulite.push({ modello: attempts[0].model, messaggi: JSON.parse(JSON.stringify(messages)), trascrittaAlle: globalThis.__trascrittaAlle, t: performance.now() });
       // Un fornitore lento che non ascolta nemmeno l'interruzione: non risponde mai.
