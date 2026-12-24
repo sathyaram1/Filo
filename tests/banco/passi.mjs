@@ -267,6 +267,15 @@ export const PASSI = {
     };
   },
 
+  /** Il puntatore passa su una linguetta e se ne va: da qui in poi la carta dell'anteprima è già nata, come per chi usa Filo da un po'. */
+  async passaSopra(ctx, { indice = 1, sosta = 1500 } = {}) {
+    const id = (await schedePronte(ctx.app)).ids[indice];
+    await ctx.shell.locator(`.tab[data-id="${id}"]`).hover({ timeout: TETTO });
+    await pausa(sosta);
+    await ctx.shell.mouse.move(400, 300);
+    await pausa(1000);
+  },
+
   /** Clic sulla linguetta `indice`, finché la sua pagina è caricata. */
   async cambiaScheda(ctx, { indice = 1 } = {}) {
     const s = await schedePronte(ctx.app);
