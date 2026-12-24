@@ -412,7 +412,7 @@
 
   function chiediPermesso() {
     try {
-      return Promise.resolve(chrome.runtime.sendMessage({ type: MSG.PRECARICO_STATO })).catch(() => null);
+      return Promise.resolve(chrome.runtime.sendMessage({ type: MSG.PRECARICO_STATO })).then((r) => { segnaPagina(r); return r; }, () => null);
     } catch (_) { return Promise.resolve(null); }
   }
 
