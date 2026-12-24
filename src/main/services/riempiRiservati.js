@@ -135,12 +135,9 @@ async function esegui(action, opzioni, fai, deps = {}) {
     return pulito.output && !pulito.output.blocked ? { ...pulito, output: { ...pulito.output, riempitoDa: r.fonte } } : pulito;
   }
   // Di una pagina letta il testo resta com'è: lo legge anche il computer, e verso il modello passa dal pavimento.
-  const indietro = (v) => (typeof v === 'string' ? v.split(r.testo).join(action[campo]) : v);
-  return {
-    ...res,
-    ...conFonte(indietro(res.describe)),
-    ...(Array.isArray(res.parti) ? { parti: res.parti.map(indietro) } : {}),
-  };
+  const indietro = (v) => (typeof v === 'string' ? v.split(r.testo).join(action[campo])
+    : v && typeof v === 'object' && v.citazione ? { ...v, citazione: indietro(v.citazione) } : v);
+  return { ...res, ...conFonte({ describe: indietro(res.describe), parti: Array.isArray(res.parti) ? res.parti.map(indietro) : null }) };
 }
 
 module.exports = { esegui };
