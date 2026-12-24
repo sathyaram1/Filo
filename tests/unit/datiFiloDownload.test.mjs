@@ -163,7 +163,7 @@ test('dove non si sa a chi tocchi una parola, un indirizzo di file non passa per
     '"--pass"', '--proxy"-insecure" -d', '-s"d"', '$x', '"$x"', '-s --pass 2>e',
   ];
   const dopo = (file) => ['-H', '--data-raw', '-A'].flatMap((o) => PRIMA.map((p) => `${p} ${o} "${file}"`))
-    .concat(PRIMA.map((p) => `--proto-default file ${p} -H "${file.replace('file://', '')}"`), `-H "${file}"`);
+    .concat(PRIMA.map((p) => `--proto-default file ${p} -H "${file.replace(/^file:\/\/(?:\/(?=C:))?/, '')}"`),`-H "${file}"`);
   for (const nome of ['[F-F]ilo', '{Filo,x}']) {
     const sh = dopo(`file:///home/mario/.config/${nome}/settings.json`).map((x) => `curl ${x}`);
     fermi(BASH, [
