@@ -820,6 +820,9 @@ html[data-feedback-dim="1"] .shell {
 .permesso-fonte-vista { width: 120px; height: 68px; display: flex; align-items: center; justify-content: center; border-radius: 5px; background: rgba(var(--accent-rgb), 0.08); color: var(--fg-soft); overflow: hidden; }
 .permesso-fonte-vista img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
 .permesso-fonte-nome { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+/* Il selettore del sistema ha un nome nostro, che al passaggio non si rilegge: la voce si allarga col carattere di chi guarda. */
+.permesso-fonte[data-tipo="selettore"] { width: auto; min-width: 132px; }
+.permesso-fonte[data-tipo="selettore"] .permesso-fonte-nome { max-width: none; }
 
 /* Suoneria in corso: stessa forma del chip scaricamenti, ma col colore d'allerta e un battito, perché
    deve farsi notare da qualunque scheda l'utente stia guardando. Cliccarlo ferma. */
