@@ -252,7 +252,7 @@ async function preparaVediSchermo(action, { sender, confirmed }) {
 // scritta qui sempre, sopra qualunque valore arrivato col modello.
 async function preparaComandoDiSistema(action, { sender, confirmed, type }) {
   const C = require('../comandiSistema');
-  if (!confirmed) delete action._nomeTrovato;
+  if (!confirmed) { delete action._nomeTrovato; delete action._nomeTrovatoNuovo; }
   const q = C.normalizzaRichiesta(richiestaDiSistema(type, action));
   // Una richiesta che non partirebbe torna al modello subito, senza un popup che chiede di confermarla.
   if (q.errore) return { executed: false, kept: false, output: { ok: false, cosa: type.toLowerCase(), errore: 'richiesta', frase: q.errore } };
