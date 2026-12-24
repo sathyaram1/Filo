@@ -428,7 +428,8 @@
     {
       id: 'paste-clipboard', title: 'Incolla con cronologia', category: 'clipboard',
       desc: 'Incolla testo o immagini dagli appunti; puoi scegliere da una cronologia ricercabile di ciò che hai copiato di recente, rimuovere una singola voce (es. una password copiata per sbaglio) o svuotare tutta la cronologia.',
-      invoke: 'In un campo modificabile, menu del tasto destro → "Incolla"; la freccia apre la cronologia. Nella cronologia: "×" accanto a una voce per rimuoverla, "Svuota cronologia" in fondo per cancellarle tutte. Le stesse due azioni, senza bisogno di un campo di testo su cui cliccare, sono in Impostazioni → Sicurezza, sezione "Cronologia appunti".',
+      invoke: 'In un campo modificabile, menu del tasto destro → "Incolla"; la freccia apre la cronologia. Nella cronologia: "×" accanto a una voce per rimuoverla, "Svuota cronologia" in fondo per cancellarle tutte. Le stesse due azioni, senza bisogno di un campo di testo su cui cliccare, sono in Impostazioni → Sicurezza, sezione "Cronologia appunti". In chat, dalla home: «togli dagli appunti la password che ho copiato», «togli le ultime tre cose copiate» (Filo le nasconde senza chiedere, e le rimetti in vista chiedendolo o da Sicurezza, «Mostra le nascoste»), «svuota per sempre la cronologia degli appunti» (vuole la parola «conferma»), «non tenere la cronologia degli appunti».',
+      doesNot: 'Togliere una voce dalla cronologia non la toglie dagli appunti del computer: se è l’ultima cosa copiata, "Incolla" la incolla ancora finché non copi altro.',
     },
     {
       id: 'copy-cut', title: 'Copia e taglia', category: 'clipboard',
