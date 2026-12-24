@@ -175,8 +175,9 @@ class SchedeInGiudizio {
   _vuotaCheParte(tab, url) {
     const s = tab._vuotaSeguita;
     const toccata = () => { try { return tab.view.webContents._filoGestoVeroAlle || 0; } catch (_) { return 0; } };
-    // Toccata dall'utente, o portata altrove da lui con la barra: da lì in poi è una scheda come le altre.
-    const suo = () => Math.max(tab._sbGestoAlle || 0, tab._gestoFiloAt || 0, toccata()) > s.alle;
+    // Toccata dall'utente, o portata altrove da lui con la barra: da lì in poi è una scheda come le altre. Solo gesti
+    // caduti qui: `_sbGestoAlle` conta anche quello della pagina che l'ha aperta, che è il clic da giudicare.
+    const suo = () => Math.max(tab._userInputAt || 0, tab._gestoFiloAt || 0, toccata()) > s.alle;
     tab._vuotaSeguita = null;
     seguite.delete(tab);
     if (!this.tabs.includes(tab) || !SITO.test(url) || suo() || !Giudizio.attivo() || nonSiGiudica(s.pagina, url)) return null;
