@@ -407,7 +407,10 @@ async function executeFiloAction(action, opzioni = {}) {
   // Il sito del file scaricato si chiede prima: rinominato, il file non ha più il percorso chiesto.
   let url = '';
   try { url = require('./accaduti').indirizzoDelFile(globalThis.SN_FILO_ACCADUTI.parametriAzione(action)); } catch (_) {}
-  const res = await Registro.con({ via, raccolti, segnoAzione, ...(chatNelFilo ? { chat: chatNelFilo } : {}) }, () => eseguiAzioneFilo(action, opzioni));
+  const res = await Registro.con({ via, raccolti, segnoAzione, ...(chatNelFilo ? { chat: chatNelFilo } : {}) }, () => require('./riempiRiservati').esegui(action, opzioni, eseguiAzioneFilo, {
+    perimetro: async () => require('./usciteDopoUnCodice').completaPerimetro(perimetroLettura(opzioni.sender), await shellDeiComandi()),
+    pagina: () => testoDellaPagina(opzioni.sender),
+  }));
   // Un «annulla» o Ctrl/Cmd+Z subito dopo disfa quest'azione: i contatori la ricordano coi suoi cambi (#1461).
   if (res && res.executed) contaSe('azioneDiFilo', String((action && action.type) || '').toUpperCase(), raccolti.map((v) => v.id));
   const finale = raccolti.length && res && typeof res === 'object' ? { ...res, cambi: raccolti } : res;
