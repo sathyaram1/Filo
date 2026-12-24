@@ -432,7 +432,7 @@ function azioneNelFilo(action, res, { via, chatId, incognito, delFile, conversaz
     } catch (_) {}
     let segreti = [];
     try { segreti = await segretiCustoditi(); } catch (_) {}
-    await require('./accaduti').azione(action, res, { via, chatId: typeof chatId === 'string' ? chatId : '', fatto, segreti, incognito, url, conversazione });
+    await require('./accaduti').azione(action, res, { via, chatId: typeof chatId === 'string' ? chatId : '', fatto, segreti, incognito, delFile, conversazione });
   })().catch((e) => console.warn('[Filo] azione non entrata nel filo:', e?.message || e));
 }
 
