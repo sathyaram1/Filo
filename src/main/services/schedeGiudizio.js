@@ -140,9 +140,6 @@ function segnaVoluta(pagina, url, { finestra = null } = {}) {
 }
 
 // ── il giudizio ─────────────────────────────────────────────────────────────
-const configurazione = (e) => /^(NO_MODEL_FOR_ACTION|NO_OPEN_WEIGHTS_MODEL|NO_API_KEY)$/.test(String(e && e.code || ''))
-  || [401, 402, 403, 404].includes(Number(e && e.status));
-
 // Vero se una scheda va nascosta e giudicata: l'interruttore è acceso, e una chiamata può servire a qualcosa.
 function attivo() { return acceso && !!chiamaModello && Date.now() >= fermoFino; }
 
