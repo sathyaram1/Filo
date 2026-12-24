@@ -41,7 +41,29 @@ test('la decisione è quella dei comandi di Filo: registro delle azioni e SN_AUT
   assert.match(corpo, /fontiLette: daFuori === true \? \[FONTE_COMANDO_DA_FUORI\]/, 'una riga incollata conta come scritta da altri');
   const ipc = leggi('src', 'main', 'ipc.js');
   const start = corpoDa(ipc, "ipcMain.handle('shell:start'", "ipcMain.handle('shell:which'");
-  assert.match(start, /daFuori: daFuori === true \|\| daFuoriAllaDomanda/, 'alla partenza vale ancora com\'era alla domanda');
+  assert.match(start, /daFuori: daFuoriAllaDomanda \|\| daFuori \}/, 'alla partenza vale ancora com\'era alla domanda');
+});
+
+// #1909.7 giro 1 — l'OK per cancellare vale solo per chi dichiara la riga scritta a mano. Un `= false` o un `=== true`
+// lungo la strada trasformerebbe «non lo so» in «l'ha scritta lui».
+test('lungo la strada nessuno trasforma una riga senza dichiarazione in una scritta a mano', () => {
+  const strada = {
+    'autonomiaFonti': corpoDa(sorgenteHandlers(), 'async function decisioneComandoAMano(', '\n}\n'),
+    'ipc': corpoDa(leggi('src', 'main', 'ipc.js'), "ipcMain.handle('shell:vaglia'", "ipcMain.handle('shell:which'"),
+    'filo-api-shell': leggi('src', 'preload', 'filo-api-shell.js'),
+    'dashboard-terminale': leggi('src', 'pages', 'dashboard', 'dashboard-terminale.js'),
+    'codice-pannello': leggi('src', 'pages', 'editor', 'codice-pannello.js'),
+  };
+  for (const [dove, s] of Object.entries(strada)) {
+    assert.match(s, /daFuori/, `${dove}: la dichiarazione passa di qui`);
+    assert.doesNotMatch(s, /daFuori\s*=\s*false|daFuori:\s*(?:!!|daFuori === true)/, dove);
+  }
+  const comandi = corpoDa(leggi('src', 'pages', 'dashboard', 'dashboard-comandi.js'), 'async function handleSlashCommand(', '\n  }\n');
+  const casella = corpoDa(leggi('src', 'pages', 'dashboard', 'dashboard.casella.js'), 'async function comandoLocale(', '\n}\n');
+  for (const [dove, s] of [['handleSlashCommand', comandi], ['comandoLocale', casella]]) {
+    assert.match(s, /incollato/, dove);
+    assert.doesNotMatch(s, /incollato\s*=\s*false/, dove);
+  }
 });
 
 test('#1840: la chiave in un comando battuto a mano l\'ha scritta l\'utente (la parola); incollato, no', async () => {
