@@ -4,7 +4,7 @@
 import { createServer } from 'node:http';
 import { test, expect } from '../../fixtures/electron.mjs';
 import { barraPage, comandaBarra, pannelloFermo, mettiNellaBarra } from '../../helpers/barra.mjs';
-import { home, ripristina } from '../../helpers/chatFinta.mjs';
+import { home, ripristina, modelloFinto, chiedi } from '../../helpers/chatFinta.mjs';
 
 const chiavi = (loc) => loc.evaluate((b) => [...b.querySelectorAll('svg[data-ic]')].map((s) => s.getAttribute('data-ic')));
 const mosse = (loc) => loc.evaluate((b) => [...b.querySelectorAll('svg[data-ic]')].reduce((n, s) => n + s.getAnimations({ subtree: true }).length, 0));
