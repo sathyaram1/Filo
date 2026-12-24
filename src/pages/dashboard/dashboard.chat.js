@@ -586,8 +586,19 @@ function mostraSenzaModello(testo, spiega = null, configAssente = false) {
   if (testo && spiega && self.SN_SPIEGAZIONI?.testoCon) homeMessageEl.replaceChildren(self.SN_SPIEGAZIONI.testoCon(document, testo, spiega));
   else homeMessageEl.textContent = testo || '';
   if (testo && configAssente) homeMessageEl.appendChild(tastoRiprovaConfigurazione());
-  homeMessageEl.hidden = !testo;
+  mostraONascondiSenzaModello();
 }
+// La risposta appena data dice già la stessa frase, col suo rimedio sotto: due volte nella stessa schermata no (#1908.2).
+function mostraONascondiSenzaModello() {
+  homeMessageEl.hidden = !senzaModello || (!!erroreInFondo && senzaModello.startsWith(erroreInFondo));
+}
+new MutationObserver(() => {
+  const ultima = [...bubblesEl.querySelectorAll('.dash-bubble')].pop();
+  // Con un giro in corso non si sa ancora: la riga resta com'è, senza comparire e sparire a ogni «Riprova».
+  if (ultima && ultima.matches('.dash-bubble-user, .dash-bubble-pending, .dash-bubble-streaming')) return;
+  erroreInFondo = (ultima && ultima._errore) || '';
+  mostraONascondiSenzaModello();
+}).observe(bubblesEl, { childList: true });
 function tastoRiprovaConfigurazione() {
   const row = document.createElement('div');
   row.className = 'dash-bubble-actions';
