@@ -153,8 +153,8 @@ try {
   $l = @(Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightness -ErrorAction Stop | Where-Object { $_.Active })
   if ($l.Count -gt 0) { Dice 'luminosita' ([string]$l[0].CurrentBrightness) }
 } catch {}
-try { Dice 'finestre' ([FiloFinestre.Finestre]::Elenco() -join ' ') } catch {}
 Dice 'processi' (ConvertTo-Json -Compress -Depth 3 -InputObject $voci.ToArray())
+` + psCompila(CS_FINESTRE) + String.raw`try { Dice 'finestre' ([FiloFinestre.Finestre]::Elenco() -join ' ') } catch {}
 `,
       'bat-luminosita': PS_INIZIO + String.raw`$l = [string]$env:FILO_SIS_LUMINOSITA
 if ($l -notmatch '^[0-9]{1,3}$') { Dice 'errore' 'luce-non-comandabile'; exit 0 }
