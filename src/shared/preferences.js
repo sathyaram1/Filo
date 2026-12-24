@@ -3248,7 +3248,7 @@
       scrive: ['precarico.paginaPronta'],
       aiuto: '"spina" | "sempre" | "mai" (la pagina del link su cui il mouse è fermo si apre già di nascosto, e al clic compare in circa 0,1 s: "spina" solo con la spina attaccata, "sempre" è «niente attesa» e lo fa anche a batteria, che dura meno, "mai" la costruisce al clic; vale solo coi link preparati prima del clic accesi)',
       costo: 1,
-      keys: ['pagina_pronta_link', 'niente attesa', 'pagina già aperta sotto il mouse', 'pagina pronta sotto il mouse', 'pagina preparata sotto il mouse',
+      keys: ['pagina_pronta_link', 'pagina già aperta sotto il mouse', 'pagina pronta sotto il mouse', 'pagina preparata sotto il mouse',
         'prerender', 'pre-rendering', 'prerendering', 'precarico.paginapronta'],
       build(v) {
         const s = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
