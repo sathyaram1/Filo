@@ -176,7 +176,7 @@ test('dove non si sa a chi tocchi una parola, un indirizzo di file non passa per
       ...win, `curl.exe --proto-default file -A 'a" --pass "b' -H "C:/Users/*/AppData/Roaming/${nome}/storage.json"`,
       `curl.exe --proto-default file -A a,--pass -H "C:/Users/*/AppData/Roaming/${nome}/storage.json"`, `curl.exe --proto-default file --pass "" -H "C:/Users/*/AppData/Roaming/${nome}/storage.json"`,
     ]);
-    fermi(CMD, win);
+    fermi(CMD, win.map((x) => x.replace('$x', '%x%')));
   }
   // wget non apre indirizzi di file, ma la parola dopo può essere un file che scrive o spedisce.
   fermi(BASH, [`wget --opzione-nuova --header "--post-file=.config/*/x" ${U}`, `wget -- --header ".config/*/x"`]);
