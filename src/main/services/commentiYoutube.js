@@ -188,7 +188,8 @@ async function raccogli(scarica, id, { anonima = false, avanzamento = null, segn
   const motivo = pieno ? `mi sono fermato a ${massimo} commenti`
     : fermata ? (segnale && segnale.aborted ? 'la raccolta è stata interrotta' : 'il tempo per raccoglierli è finito')
       : mancate ? 'YouTube non ha consegnato alcune pagine di commenti' : '';
-  const titolo = String((/<title>([^<]*)<\/title>/.exec(html) || [])[1] || '').replace(/ - YouTube$/, '').trim();
+  const lettore = estraiJson(html, 'ytInitialPlayerResponse');
+  const titolo = testoDi(lettore && lettore.videoDetails && lettore.videoDetails.title);
   return { commenti, totale, titolo, completo: !motivo, motivo };
 }
 
