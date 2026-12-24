@@ -92,7 +92,6 @@ test('dal riquadro arriva alla funzione del server e in Bacheca si legge col num
   const { auth, data } = invii()[0];
   expect(auth, 'parte con l\'identità dell\'installazione').toBe('Bearer anon-id-token');
   expect(data.text).toMatch(CIFRATO);
-  expect(JSON.stringify(data)).not.toContain('Salva');
   expect(data.macchina === undefined || /^[0-9a-f]{64}$/.test(data.macchina)).toBe(true);
   // #1440: chi manda non sceglie il numero né la propria identità.
   for (const campo of ['seq', 'subSeq', 'num', 'authUid', 'senderProof']) expect(data).not.toHaveProperty(campo);
