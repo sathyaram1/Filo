@@ -60,7 +60,7 @@ async function arrivo({ attesa = 0 } = {}) {
 async function perIlContesto() {
   const inUso = require('../updater').versioneInUso() || '';
   const a = await arrivo().catch(() => null);
-  return { inUso, uscita: a ? a.versione : '', righe: a ? N().righePerChat(a) : '' };
+  return { inUso, uscita: a ? a.versione : '', righe: a ? N().righePerChat(a) : '', frase: N().FRASE };
 }
 
 // Chi chiede una segnalazione con le sue parole la ottiene: magari vuole dire che la cosa nuova non gli basta.
