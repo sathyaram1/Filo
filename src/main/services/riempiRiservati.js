@@ -2,7 +2,6 @@
 // o aprirne il link (D-24), il valore vero lo rimette il computer qui, e il modello continua a non vederlo.
 // Prove: tests/unit/riempiRiservati.test.mjs, tests/uscite-dopo-un-codice.spec.mjs.
 
-const DopoUnCodice = require('./usciteDopoUnCodice');
 const SegretiLetti = require('./segretiLetti');
 
 const LINK = new Set(['NAVIGA', 'LEGGI_PAGINA', 'SALVA_PER_DOPO']);
