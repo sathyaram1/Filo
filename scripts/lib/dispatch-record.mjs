@@ -309,6 +309,7 @@ export async function recordVerifier(id, testoScritto, domande = [], rossiServer
   // #3357: gli unit rossi del ramo che finish:check ha visto su questo commit; il server non li lascia passare.
   const unitRossi = unitRossiPerIlVerdetto(ROOT, shaProvato);
   if (unitRossi && unitRossi.inCorso) return { rejected: true, formatRejected: true, message: UNIT_IN_CORSO };
+  const rossiDelRamo = conRossiDelServer(unitRossi, rossiServer);
   const sent = await deliverToChannel('verdict', {
     // Ogni rilievo col «?» porta la sua domanda (#1790): il server la adotta com'è, e non ne compone.
     findings: conDomande.findings,
