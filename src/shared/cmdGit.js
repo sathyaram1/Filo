@@ -472,7 +472,7 @@
       if (!verb || verb === 'debug') return 1;
       return 2;
     }
-    if (NPM_READ.has(sub)) return 1;
+    if (NPM_READ.has(sub)) return letto.registro ? 2 : 1;
     if (NPM_WRITE.has(sub)) return 2;
     return 3; // run/exec/start/test/publish/sconosciuti → 3
   }
