@@ -286,19 +286,26 @@
     return atteseDi(dopo).some((w) => !gia.has(w.id));
   }
 
+  // Perché un'eredità resta sospesa (#3587): chi è aspettato è fermo per volontà di qualcuno, o chi aspetta non è fidato.
+  const SOSPESA = Object.freeze({ FERMO: 'fermo', NON_FIDATO: 'non_fidato' });
+
   /**
-   * Chi sale quando `fonte` ({ id, num, priority, waitsFor }, in chiaro) ha la priorità o le attese nuove: ogni aspettato
-   * aperto sotto la sua priorità sale fino a lei, e a catena i suoi. Mai verso il basso; fusi, chiusi e cancellati restano.
-   * `leggi(ids)` → Map id → documento in chiaro ({ num, status, resolvedInVersion, priority, waitsFor }) o { missing: true }.
-   * `da` è chi lo aspetta direttamente (per `notaEredita`); `illeggibili` sono quelli saltati per stato o priorità non letti.
-   * @returns {Promise<{ ok: true, alzati: Array<{ id, num, prima, dopo, da: { id, num } }>, illeggibili: Array<{ id, num }> }
-   *   | { ok: false, motivo: string }>}
+   * Chi sale quando `fonte` ({ id, num, priority, waitsFor, fidato }, in chiaro) ha la priorità o le attese nuove: ogni
+   * aspettato aperto sotto la sua priorità sale fino a lei, e a catena i suoi. Mai verso il basso; fusi, chiusi e cancellati restano.
+   * Passa la priorità solo chi ha `fidato: true`, e un aspettato con `fermo: true` non sale: vanno in `sospesi`, col motivo.
+   * `leggi(ids)` → Map id → documento in chiaro ({ num, status, resolvedInVersion, priority, waitsFor, fidato, fermo }) o { missing: true }.
+   * `da` è chi lo aspetta direttamente (per le note); `illeggibili` sono quelli saltati per stato o priorità non letti.
+   * @returns {Promise<{ ok: true, alzati: Array<{ id, num, prima, dopo, da: { id, num } }>, sospesi: Array<{ id, num, prima, dopo, da, motivo }>,
+   *   illeggibili: Array<{ id, num }> } | { ok: false, motivo: string }>}
    */
   async function ereditaPriorita(fonte, leggi) {
     const p = prioritaDi(fonte);
     const alzati = [];
+    const sospesi = [];
     const illeggibili = [];
-    if (!p) return { ok: true, alzati, illeggibili };
+    const chiusa = [STATO.FUSO, STATO.CHIUSO, STATO.CANCELLATO].includes(statoAttesa(fonte));
+    if (!p || chiusa) return { ok: true, alzati, sospesi, illeggibili };
+    const fonteFidata = fonte.fidato === true;
     const fonteId = String((fonte && fonte.id) || '');
     const visti = new Set(fonteId ? [fonteId] : []);
     let frontiera = [{ id: fonteId, num: normalizzaNumero(fonte && fonte.num), attese: atteseDi(fonte) }];
