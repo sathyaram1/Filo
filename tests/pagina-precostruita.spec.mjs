@@ -110,7 +110,7 @@ test('mouse fermo e clic: la pagina è già lì, senza una richiesta in più e i
       for (const k of ['_sbOrigineDelSalto', '_wireEvents', 'layout', '_tastieraAllaSchedaAttiva', '_broadcast', '_sbPrimaDelClic', '_catSaltoDaCoprire']) segna(tm, k);
       const punto = { x, y, button: 'left', clickCount: 1 };
       vecchia.webContents.sendInputEvent({ type: 'mouseDown', ...punto });
-      const t0 = performance.now();
+      const t0 = globalThis.__t0 = performance.now();
       vecchia.webContents.sendInputEvent({ type: 'mouseUp', ...punto });
       while (w.contentView.children.includes(vecchia)) {
         if (performance.now() - t0 > 10_000) return -1;
