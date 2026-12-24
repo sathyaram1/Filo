@@ -632,12 +632,10 @@ async function getRoutineCaps(idToken) {
   if (doc === null) throw new Error('Impostazioni del giro di verifica non raggiungibili.');
   const out = capsVuoti();
   for (const k of CAP_KEYS) {
-    if (doc && doc[k] != null) out[k] = clampCap(doc[k]);
+    if (doc && doc[k] != null) out[k] = Limiti.cap(doc[k]);
   }
-  if (doc && doc.tettoVerifiche != null) out.tettoVerifiche = clampTetto(doc.tettoVerifiche);
-  if (doc && typeof doc.costiTettoGiorno === 'number' && doc.costiTettoGiorno > 0) out.costiTettoGiorno = clampCostiTetto(doc.costiTettoGiorno);
-  if (doc && typeof doc.googleSogliaGiorno === 'number' && doc.googleSogliaGiorno > 0) out.googleSogliaGiorno = clampGoogleSoglia(doc.googleSogliaGiorno);
-  if (doc && doc.treAttesaMinuti != null) out.treAttesaMinuti = clampTreAttesa(doc.treAttesaMinuti);
+  if (doc && doc.tettoVerifiche != null) out.tettoVerifiche = Limiti.tettoVerifiche(doc.tettoVerifiche);
+  for (const [k, f] of Object.entries(Limiti.FACOLTATIVI)) if (doc && doc[k] != null) out[k] = f.letto(doc[k]);
   if (doc && typeof doc.fixInstructions === 'string') out.fixInstructions = doc.fixInstructions.slice(0, FIX_INSTRUCTIONS_MAX);
   return out;
 }
