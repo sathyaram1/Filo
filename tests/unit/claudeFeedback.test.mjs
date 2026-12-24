@@ -566,8 +566,6 @@ test('#2027.4 la create admin scrive il biglietto del solo segno e la dichiarazi
   assert.equal(corpi[0].body.fields.riservatoDichiarato.booleanValue, true);
   assert.equal('bigliettoDelSegno' in corpi[1].body.fields, false);
   assert.equal(corpi[1].body.fields.bigliettoLocale.stringValue, fp);
-  const anonima = corpi.at(-1);
-  assert.equal(anonima.auth, false, 'col token rifiutato riparte da anonimo');
-  assert.equal('bigliettoDelSegno' in anonima.body.fields, false);
-  assert.equal('riservatoDichiarato' in anonima.body.fields, false);
+  assert.equal(ing.ricevuti.length, 1, 'col token rifiutato passa dalla funzione, senza account');
+  for (const c of ['bigliettoDelSegno', 'riservatoDichiarato', 'senderProof', 'seq']) assert.equal(c in ing.ricevuti[0], false, c);
 });
