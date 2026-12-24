@@ -181,6 +181,108 @@ test('un programma che resta aperto a chiedere se salvare non si dà per chiuso'
   assert.match(M.perModello(r), /ancora aperto/);
 });
 
+test('Chiudi sta sulla riga, e nei suggerimenti, solo di quello che non si usa da mezz\'ora', async () => {
+  // Riportato davanti: adesso lo si usa.
+  pc.finestre = ['teams', 'editor'];
+  await occhiata(10);
+  pc.finestre = ['editor', 'teams'];
+  let q = await M.comanda({ misura: true, consiglio: true });
+  assert.deepEqual([riga(q, 'programma').azione, riga(q, 'programma').tasto], ['chiudi', false], 'dal tasto destro si chiude lo stesso');
+  assert.ok(riga(q, 'programma').fermoDaMin < 30);
+  assert.doesNotMatch(JSON.stringify(chiesto), /chiudere il programma/);
+  assert.notEqual(q.consiglio.tipo, 'chiudi');
+  ora = T + 31 * MIN;
+  q = await M.comanda({ misura: true });
+  assert.equal(riga(q, 'programma').tasto, true);
+});
+
+test('dove non si sa cosa sta davanti niente tasto, e al modello si dice che non si sa', async () => {
+  delete pc.davanti;
+  M._perProve.usaComputer(pc);
+  const q = await M.comanda({ misura: true, consiglio: true });
+  assert.deepEqual([riga(q, 'programma').azione, riga(q, 'programma').tasto, riga(q, 'programma').fermoDaMin], ['chiudi', false, null]);
+  assert.match(JSON.stringify(chiesto), /chiudere il programma Microsoft Teams, aperto da 3 ore[^:]*, e non si sa se l'utente lo sta usando/);
+});
+
+test('un programma nascosto accanto all\'orologio non si dà per chiuso, e la sua riga resta', async () => {
+  pc.sfondo = true;
+  const r = await M.comanda({ chiudi: 'teams' });
+  assert.deepEqual([r.ok, r.chiuso, r.sfondo], [true, false, true]);
+  assert.match(r.frase, /resta acceso in sottofondo/);
+  assert.match(M.perModello(r), /resta acceso in sottofondo/);
+  assert.equal((await M.comanda({})).consumi.righe.some((x) => x.nome === 'Microsoft Teams'), true);
+});
+
+test('il no a chi non si può chiudere o sospendere arriva prima della conferma', async () => {
+  assert.equal((await M.risolvi({ chiudi: 'antivirus' })).esito.errore, 'non-chiudibile');
+  for (const n of ['Filo', 'filo']) assert.equal((await M.risolvi({ chiudi: n })).esito.errore, 'sono-io');
+  assert.equal((await M.risolvi({ sospendi: 'posta' })).esito.errore, 'davanti');
+  assert.equal((await M.comanda({ chiudi: 'filo' })).errore, 'sono-io');
+  assert.deepEqual(pc.chiusi, []);
+});
+
+test('lo schermo si abbassa dalla riga, si rimette com\'era, e in chat anche a più e meno', async () => {
+  const q = await M.comanda({ misura: true });
+  const s = riga(q, 'schermo');
+  assert.deepEqual([s.azione, s.a, s.tasto, s.luminosita, s.rimetti], ['abbassa', 40, true, 80, undefined]);
+  const r = await M.comanda({ luminosita: 40 });
+  assert.deepEqual([r.ok, r.luminosita, r.prima, pc.luce], [true, 40, 80, 40]);
+  assert.match(M.perModello(r), /al 40% \(prima al 80%\)/);
+  const dopo = riga(await M.comanda({}), 'schermo');
+  assert.deepEqual([dopo.luminosita, dopo.azione, dopo.rimetti], [40, undefined, 80]);
+  assert.ok(dopo.percento < s.percento, 'lo schermo pesa subito di meno');
+  assert.equal((await M.comanda({ luminosita: 'meno' })).luminosita, 20);
+  assert.equal(riga(await M.comanda({}), 'schermo').rimetti, 80, 'abbassata in due volte, torna a com\'era prima della prima');
+  assert.equal((await M.comanda({ luminosita: 0 })).luminosita, 5, 'mai spento');
+  assert.equal((await M.comanda({ luminosita: 'più' })).luminosita, 25);
+  assert.equal((await M.comanda({ luminosita: '25%' })).gia, true);
+  for (const l of ['molto', '140', '-3']) assert.equal((await M.comanda({ luminosita: l })).errore, 'luminosita-ignota', l);
+});
+
+test('abbassare lo schermo può essere il suggerimento, e sparisce appena è fatto', async () => {
+  M._perProve.usaModelloFinto(async (m) => { chiesto.push(m); return `{"scelta": ${/(\d)\. abbassare la luminosità dello schermo dal 80% al 40%/.exec(m[1].content)[1]}, "frase": ""}`; });
+  const q = await M.comanda({ consiglio: true, misura: true });
+  assert.deepEqual([q.consiglio.tipo, q.consiglio.a, q.consiglio.frase], ['luminosita', 40, 'Lo schermo è al 80% della luminosità.']);
+  await M.comanda({ luminosita: 40 });
+  assert.equal((await M.comanda({})).consiglio, null);
+});
+
+test('dove la luminosità non si comanda la riga non ha il tasto, il modello non la vede e in chat si dice', async () => {
+  delete pc.luminosita;
+  const q = await M.comanda({ consiglio: true, misura: true });
+  assert.equal(riga(q, 'schermo').azione, undefined);
+  assert.doesNotMatch(JSON.stringify(chiesto), /abbassare la luminosità/);
+  assert.equal((await M.comanda({ luminosita: 40 })).errore, 'luce-non-comandabile');
+});
+
+test('le letture della batteria fanno la storia, la storia fa la stima, e al riavvio si ritrova', async () => {
+  const disco = {};
+  const nuovo = (d) => {
+    globalThis.SN_STORAGE = { getSettings: async () => ({}), getRaw: async (k) => (d[k] ? JSON.parse(d[k]) : null), setRaw: async (k, v) => { d[k] = JSON.stringify(v); } };
+    const f = require.resolve(join(SRC, 'main', 'services', 'batteria.js'));
+    delete require.cache[f];
+    const m = require(f);
+    m._perProve.usaComputer(computer());
+    return m;
+  };
+  const salvato = async () => { for (const t of attese.splice(0)) await t(); };
+  const attese = [];
+  const vero = globalThis.setTimeout;
+  globalThis.setTimeout = (fn, ms, ...a) => (ms === M.LIMITI.SALVA_MS ? (attese.push(fn), { unref() {} }) : vero(fn, ms, ...a));
+  try {
+    const prima = nuovo(disco);
+    assert.equal((await prima.comanda({})).durata.minuti || null, null, 'senza letture non si sa');
+    // Un punto ogni tre minuti per un'ora: venti punti l'ora, tre ore ancora.
+    for (let i = 0; i <= 20; i += 1) await prima.livelloLetto({ livello: 80 - i, inCarica: false, collegata: false }, T - (60 - i * 3) * MIN);
+    assert.equal((await prima.comanda({})).frase, 'Fino alle 18:00, se continui così');
+    await salvato();
+    const dopo = nuovo(disco);
+    const q = await dopo.comanda({});
+    assert.equal(q.frase, 'Fino alle 18:00, se continui così');
+    assert.ok(q.curva.length > 1, 'e la curva con lei');
+  } finally { globalThis.setTimeout = vero; }
+});
+
 test('sospendere una scheda, per titolo o per sito', async () => {
   assert.equal((await M.comanda({ sospendi: 'gioco segreto' })).sospesa, true);
   M._perProve.usaComputer(pc);
