@@ -117,6 +117,7 @@
     ORDINA_LISTA: ['Riordinata la lista', (k) => `Riordinata la lista ${n(k)} volte`, 'ordine'],
     SVUOTA_CHAT: ['Chiesto di svuotare la chat', (k) => `Chiesto ${n(k)} volte di svuotare la chat`, 'chat'],
     CARTE_MOSTRATE: ['Riletta una lista', (k) => `Rilette ${n(k)} liste`, 'liste'],
+    APRI_RICERCA: ['Aperta una ricerca su Scryfall', (k) => `Aperte ${n(k)} ricerche su Scryfall`, 'Scryfall'],
   };
   const MAX_DETTAGLI = 3;
 
