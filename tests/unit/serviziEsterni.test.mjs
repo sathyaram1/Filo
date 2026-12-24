@@ -116,6 +116,7 @@ const IMMAGINI_DAI_DATI = [
   { file: 'src/pages/dashboard/dashboard-carte.js', funzione: 'faviconDi', testo: 'img.src = dato', perche: 'l’icona del sito che il main consegna come data: (voce «icone-dei-siti»)' },
   { file: 'src/pages/dashboard/dashboard-attivita.js', funzione: 'iconaSitoEl', testo: 'img.src = dato', perche: 'l’icona del sito che il main consegna come data: (voce «icone-dei-siti»)' },
   { file: 'src/pages/dashboard/dashboard-barra-siti.js', funzione: 'metti', testo: 'img.src = src;', perche: 'l’icona di un collegamento fra le app della home: un data: salvato dal main (SN_BARRA_SITI.normalizza non lascia passare altro) o consegnato dalla voce «icone-dei-siti»' },
+  { file: 'src/pages/dashboard/dashboard-batteria.js', funzione: 'iconaRiga', testo: 'img.src = v.icona;', perche: 'l’icona di un programma del computer, un data: letto dal suo file dal main e controllato sopra' },
   { file: 'src/pages/dashboard/dashboard-attivita.js', funzione: 'iconaDellaScheda', testo: 'img.src = dato', perche: 'l’icona appena trovata da una scheda, un data: che il main annuncia e la funzione ricontrolla' },
   { file: 'src/renderer/fila-schede.js', funzione: 'applicaScheda',testo: 'url("${nota.dato}")', perche: 'l’icona della scheda, un data: scaricato dal main con la sessione della scheda' },
   { file: 'src/renderer/shell.js', funzione: 'fontiDelloSchermo', testo: 'img.src = f.anteprima;', perche: 'l’anteprima della fonte, un data: controllato sopra' },
