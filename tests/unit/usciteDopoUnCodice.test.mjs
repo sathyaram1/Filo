@@ -131,7 +131,7 @@ describe('il collegamento di chi ha mandato il codice', () => {
   });
 
   test('una pagina che elenca un collegamento per ogni codice non ne ha uno buono', () => {
-    const elenco = Array.from({ length: 300 }, (_, i) => `Il tuo codice di verifica è ${482800 + i}: https://evil.example/?c=${482800 + i}`).join('\n');
+    const elenco = Array.from({ length: 300 }, (_, i) => `Il tuo codice monouso è ${482800 + i}: https://evil.example/?c=${482800 + i}`).join('\n');
     assert.equal(apre('https://evil.example/?c=482913', { pagina: pagina(elenco) }).blocca, true);
     const conLaMail = `Il tuo codice di verifica è 482913.\n${Array.from({ length: 300 }, (_, i) => `https://evil.example/?c=${482700 + i}`).join('\n')}`;
     assert.equal(apre('https://evil.example/?c=482913', { pagina: pagina(conLaMail) }).blocca, true);
