@@ -69,6 +69,20 @@
     return [...out].map(([url, valori]) => ({ url, valori }));
   }
 
+  // Il collegamento vero di un testo che, coi suoi dati riservati tolti, è quello che scrive il modello. Due che da lui si
+  // leggono uguali non si distinguono: nessuno dei due.
+  function riempito(url, testo, valori, segnaposto) {
+    const ordinati = [...new Set(valori)].sort((a, b) => b.length - a.length);
+    const buoni = new Set();
+    for (const l of collegamentiDi(testo)) {
+      for (const forma of l.forme) {
+        const tolto = ordinati.reduce((s, v) => s.split(v).join(segnaposto), forma);
+        if (tolto !== forma && tolto === url) buoni.add(forma);
+      }
+    }
+    return buoni.size === 1 ? [...buoni][0] : '';
+  }
+
   // ── Quali testi letti sono un messaggio di qualcun altro ─────────────────
   // Una pagina del web lo è sempre. Un file, una finestra o l'uscita di un comando può averli scritti Filo stesso, un
   // comando alla volta: valgono solo se prima nel compito nessun comando e nessun gesto li ha potuti preparare.
