@@ -36,7 +36,7 @@
     }
     const divisi = cicli.flatMap((x) => (fam === 'ps' ? x.split(/\s*,\s*/) : x.trim().split(/\s+/)));
     return !!altri && altri === assegna.length + cicli.length
-      && [...assegna, ...divisi].every((v) => SEMPLICE.test(v.replace(/^(['"])([\s\S]*)\1$/, '$2')));
+      && [...assegna, ...divisi].every((v) => SEMPLICE.test(v.replace(/^join-path\s+\S+\s+/i, '').replace(/^(['"])([\s\S]*)\1$/, '$2').replace(/^\$env:\w+/i, '')));
   }
 
   // PowerShell 5.1 passa a un programma le virgolette dentro una stringa senza proteggerle: `'a" --x "b'` arriva spezzata.
