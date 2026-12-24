@@ -145,8 +145,12 @@ function installa({ ipcRenderer, window: w, evento = null, ora = Date.now }) {
   // Fuori dal documento o dentro un componente il «play» non arriva a window: lo dice la sonda (media-staccati.js).
   if (evento) w.addEventListener(evento, (e) => segui(e.relatedTarget), true);
   w.addEventListener('pointerdown', (e) => { segna(e); if (e.isTrusted) premuto = ora(); }, opz);
-  // Tirando una leva il puntatore ne esce: vale dove è stata presa.
-  w.addEventListener('pointermove', (e) => { if (premuto && e.isTrusted) gesto = { ...gesto, t: ora(), da: ora(), leva: true }; }, opz);
+  // Tirando una leva il puntatore ne esce: vale dove è stata presa. Un clic che trema di qualche punto non tira niente.
+  w.addEventListener('pointermove', (e) => {
+    if (!premuto || !e.isTrusted) return;
+    if (!gesto.leva && Math.hypot(e.clientX - gesto.x, e.clientY - gesto.y) < TREMOLIO_PX) return;
+    gesto = { ...gesto, t: ora(), da: ora(), leva: true };
+  }, opz);
   for (const t of ['pointerup', 'pointercancel']) {
     w.addEventListener(t, (e) => { if (e.isTrusted && premuto) gesto = { ...gesto, t: ora() }; premuto = 0; }, opz);
   }
