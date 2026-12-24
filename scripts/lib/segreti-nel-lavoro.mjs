@@ -41,6 +41,8 @@ const PAROLE_FINTE = /fint[aoe]|prova|esempio|segret|chiave|fake|example|dummy|t
 // Una chiave privata e un JWT sono lunghi: una parola corta, o una fila di A, ci capita per caso anche in uno vero.
 const LUNGA = /^(?:-----|M[IHC]|b3Bl|eyJ)/;
 const PAROLE_NELLA_LUNGA = /finta|prova|example/;
+// Più corta di qualunque vera di quel tipo: le prove ne scrivono tante, e un segnaposto non è un segreto.
+const TROPPO_CORTA = /^(?:sk-(?:or-v1-|ant-api\d\d-|proj-)?.{0,31}|AIza.{0,34})$/;
 const FILE_CHIARE = ['0123456789abcdefghijklmnopqrstuvwxyz', '1234567890'];
 
 /** Una chiave scritta per una prova: lo dice con una parola, o con sei caratteri in fila. Una vera ci cade 1 volta su migliaia. PURA. */
