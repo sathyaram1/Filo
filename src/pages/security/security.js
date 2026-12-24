@@ -117,13 +117,7 @@
     $('sec-visite-oggi').textContent = I18n.t('security_visite_oggi');
     $('sec-visite-tutto').textContent = I18n.t('security_visite_tutto');
     $('sec-cache-btn').textContent = I18n.t('security_cache_btn');
-    $('sec-clip-title').textContent = I18n.t('security_clipboard_title');
-    $('sec-clip-desc').textContent = I18n.t('security_clipboard_desc');
-    $('sec-clip-empty').textContent = I18n.t('security_clipboard_empty');
-    $('sec-clip-noresults').textContent = I18n.t('security_clipboard_no_results');
-    $('sec-clip-search').placeholder = I18n.t('security_clipboard_search');
-    $('sec-clip-search').setAttribute('aria-label', I18n.t('security_clipboard_search'));
-    $('sec-clip-clear').textContent = I18n.t('menu_paste_clear');
+    Appunti.titoli();
     $('sec-export-btn').textContent = I18n.t('security_export_btn');
     $('sec-export-desc').textContent = I18n.t('security_export_desc');
     for (const p of ['sec-export-keys', 'sec-wipe-export-keys']) {
