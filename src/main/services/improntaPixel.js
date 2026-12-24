@@ -4,6 +4,7 @@
 'use strict';
 
 const crypto = require('node:crypto');
+require('../../shared/misureImmagine.js');
 
 // Un PNG di pochi MB può dichiarare miliardi di pixel.
 const MAX_PIXEL = 100_000_000;
