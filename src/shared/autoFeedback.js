@@ -259,46 +259,6 @@
     return !/\?/.test(norm) && sole.length === 1 && nominaSolo(sole[0], titoli);
   }
 
-  // Chi dice che una cosa non gli va vuole che si sistemi: vale una richiesta, salvo che chieda un parere o una spiegazione.
-  // «È possibile che … non …?» può essere anche un desiderio («che la barra non si veda?»): è una lamentela se il verbo dice
-  // un guasto, e senza un «mai» a togliere il dubbio lo decide la risposta, che a un desiderio dice di sì.
-  // Distanze col tetto: su un testo incollato lungo la ricerca non esplode.
-  const NON = '\\bnon\\s{1,9}(?:(?:mi|ti|ci|vi|si|lo|la|li|le|ne|me|te|se)\\s{1,9}){0,3}';
-  const ROTTO = '\\b(?:e|sono|sia|siano)\\s{1,9}(?:(?:sempre|ancora|di nuovo)\\s{1,9})?(?:rott|guast)[oaie](?![a-z])';
-  const NON_FUNZIONA = `(?:${NON}(?:funzion(?:a|ano|i|ino)(?![a-z])|(?:va|vanno|vada|vadano)(?=\\s{0,9}(?:$|[,:)]|(?:mai|piu|proprio|affatto|per niente)(?![a-z]))))|${ROTTO})`;
-  const NON_RISPONDE = `${NON}(?:apr|part|rispond|caric|suon|riesc)[a-z]*`;
-  const E_POSSIBILE_CHE = '\\bpossibile\\s{1,9}che\\b[^.!?;\\n]{0,120}?';
-  const GUASTO_RE = new RegExp(NON_FUNZIONA);
-  const SILENZIO_RE = new RegExp(NON_RISPONDE);
-  const POSSIBILE_GUASTO_RE =new RegExp(E_POSSIBILE_CHE + NON_FUNZIONA);
-  const POSSIBILE_SILENZIO_RE = new RegExp(`${E_POSSIBILE_CHE}${NON_RISPONDE}`);
-  const MAI_RE = /\b(?:mai|sempre)(?![a-z])/;
-  const DA_SOLO_RE = /\bda sol[oaie]\b|\bin automatico\b|\bautomaticamente\b|\ball'avvio\b/;
-  const IPOTESI_RE = /(?<!\bda )\b(?:se|quando|qualora)\b/;
-  const DICE_DI_SI_RE = /^[\s*_]*(?:sì(?![a-zà-ÿ])|si\s*[,:.!]|certo|certamente|esatto|puoi(?! provare)|volendo|basta)/;
-  // «Mi sembra che lo zoom non funzioni» è un parere solo dove si cerca una richiesta: qui dice il guasto.
-  const DETTO_PIANO_RE = /\b(?:mi (?:chiedo|domando|sembra|pare)|hai (?:presente|notato))(?![a-z])/g;
-  // Torna ciò che non va nelle parole dell'utente («lo zoom della pagina»), o null se non è una lamentela.
-  function cosaNonVa(text, reply) {
-    const diSi = DICE_DI_SI_RE.test(normalize(reply));
-    const azione = comanda(normalizzaDomanda(text));
-    for (const f of normalizzaDomanda(text).split(/[.!?;\n]+/)) {
-      if (diParere(f.replace(DETTO_PIANO_RE, 'x'))) continue;
-      const mai = MAI_RE.test(f);
-      const possibile = /\bpossibile\s{1,9}che\b/.exec(f);
-      let re = null;
-      if (POSSIBILE_GUASTO_RE.test(f)) re = mai || !diSi ? GUASTO_RE : null;
-      else if (POSSIBILE_SILENZIO_RE.test(f)) re = mai && !diSi && !DA_SOLO_RE.test(f) ? SILENZIO_RE : null;
-      else if (!possibile && !azione && !IPOTESI_RE.test(f) && !APRE_DOMANDA_RE.test(f.trim())) re = GUASTO_RE;
-      const corpo = possibile ? f.slice(possibile.index + possibile[0].length) : f;
-      const m = re && re.exec(corpo);
-      if (!m) continue;
-      const prima = corpo.slice(0, m.index).split(/[,:]/).pop().trim();
-      return prima || corpo.slice(m.index + m[0].length).split(/[,:]/)[0].trim();
-    }
-    return null;
-  }
-
   // Una domanda di parere («non trovi strano…?», «secondo te…?», «…, no?») o un'ipotesi («immagina…») è discussione, non
   // una richiesta (#2371).
   const PARERE_RE = new RegExp(`^${TESTA}(?:dimmi |mi dici )?(?:secondo te|per te|tu che|che (?:ne )?(?:pensi|dici)`
