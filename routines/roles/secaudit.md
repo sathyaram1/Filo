@@ -182,7 +182,8 @@ server un verdetto raccontato non lo legge).
      della fusione del ramo con main in un'azione di GitHub e ne legge
      l'esito, poi L5 sul diff che scarica da sé e la fusione con la sua
      identità. Un blocco di L5, un conflitto o unit rossi li porta lui dove
-     devono andare (all'owner con la spiegazione, o al riallineamento).
+     devono andare (all'owner con la spiegazione, al riallineamento, al
+     correttore).
    - Su **fail** il server, ricevuto il verdetto, porta già da solo il
      feedback in `design` con la tua nota, e decide l'owner; o, per un
      `difetto` che torna da solo, in correzione. Una consegna di
