@@ -6,7 +6,7 @@ import { letturaDellaPagina } from './lettura.mjs';
 test('r1 un codice d\'accesso con l\'etichetta in maiuscolo resta coperto', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   const letta = await letturaDellaPagina(app, openTab, testServer,
-    `<p>Secure Code: 482913. Do not share it with anyone.</p><p>Codice Sicuro: 730561</p><p>Codice Consenso: 551902</p>
+    `<p>Your Secure Code is 482913. It expires in 10 minutes.</p><p>Codice Sicuro: 730561</p><p>Codice Consenso: 551902</p>
      <p>Codice Identità: 640217</p><p>Vault Code: 912374</p>`);
   for (const c of ['482913', '730561', '551902', '640217', '912374']) expect.soft(letta, c).not.toContain(c);
 });
