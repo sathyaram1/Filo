@@ -33,41 +33,80 @@ prova con due lanci di `claude -p … --settings '{…}'`, con e senza.
 
 ## Cosa pesa (#3441, 24/12, Claude Code 2.1.358)
 
-Sessioni nel contenitore delle routine. La prima è un worker vero, le altre
-sessioni di prova degli stessi agenti, lanciate da lui.
+Lo stesso giorno, con la stessa versione, nel contenitore delle routine escono
+due forme di sessione. La **leggera** ha del server che comanda le sessioni cloud
+un solo strumento, e il server si chiama `claude-code-remote`; la **pesante** ne
+ha 33, e si chiama `Claude_Code_Remote`. La forma la decide l'ambiente, non un
+commit. I 63 mila token del rapporto del 19/12 sono vicini alla pesante. Quante
+sessioni al giorno siano dell'una e dell'altra non è misurato.
 
-| Sessione | Prima richiesta | Somma delle voci | Scarto | Seconda richiesta |
-|---|---|---|---|---|
-| new-work, lavoro vero | 39.696 | 39.742 | 0,1% | 43.042 |
-| new-work, prova | 39.751 | 39.852 | 0,3% | 42.772 |
-| fixer e verifier (`routine-worker`), prova | 39.749 | 39.847 | 0,2% | 42.770 |
-| secaudit, prova | 39.683 | 39.788 | 0,3% | 42.704 |
-| manutentore, prova | 39.642 | 39.746 | 0,3% | 42.663 |
-| chi guida il giro (Haiku), giro vero | 56.416 | 56.109 | -0,5% | 63.504 |
+| Sessione | Forma | Prima richiesta | Somma delle voci | Scarto | Seconda richiesta |
+|---|---|---|---|---|---|
+| verifier, lavoro vero | pesante | 66.200 | 66.017 | -0,3% | 70.136 |
+| fixer e verifier (`routine-worker`), prova | pesante | 66.073 | 65.878 | -0,3% | 69.680 |
+| chi guida il giro (Haiku), giro vero | pesante | 83.423 | 82.542 | -1,1% | 90.505 |
+| new-work, lavoro vero | leggera | 39.696 | 39.742 | 0,1% | 43.042 |
+| new-work, prova | leggera | 39.751 | 39.852 | 0,3% | 42.772 |
+| fixer e verifier (`routine-worker`), prova | leggera | 39.749 | 39.847 | 0,2% | 42.770 |
+| secaudit, prova | leggera | 39.683 | 39.788 | 0,3% | 42.704 |
+| manutentore, prova | leggera | 39.642 | 39.746 | 0,3% | 42.663 |
+| chi guida il giro (Haiku), giro vero | leggera | 56.416 | 56.109 | -0,5% | 63.504 |
 
 Fra i ruoli cambiano solo la definizione dell'agente (da 887 a 996 token) e il
-compito. Le voci del worker vero:
+compito. Le voci dei due worker veri:
 
-| Voce | Token |
-|---|---|
-| **CLAUDE.md e i suoi import** | **13.588** |
-| CLAUDE.md 7.574, `filo_design.txt` 4.743, `filo_filosofia.txt` 1.188, intestazione 83 | |
-| **Strumenti nativi** | **8.410** |
-| Agent 1.592, Bash 1.409, Grep 1.333, Read 750, ListAgents 652, Skill 628, ToolSearch 532, Edit 354, SubagentHandback 295, Glob 288, Write 242, preambolo comune 335 | |
-| **Strumenti dei server MCP** (li porta l'ambiente cloud) | **7.417** |
-| claude-artifacts 6.274: publish_files 1.720, publish_version 1.362, edit_version 1.159, read_artifact 750, list_artifacts 606, guide 440, get_artifact 237 | |
-| claude-code-remote: add_repo 1.143 | |
-| **Elenco delle skill** | **6.528** |
-| dell'account Claude (`anthropic-skills`) 3.841, di Claude Code 2.385, del repo 269, intestazione 33 | |
-| **Promemoria iniettati** (ambiente, regole della modalità auto, firme, data) | **1.689** |
-| **Istruzioni di sistema** (definizione del ruolo e note di Claude Code) | **996** |
-| **Nomi degli strumenti differiti** | **891** |
-| **Compito di chi lancia** | **223** |
+| Voce | Pesante | Leggera |
+|---|---|---|
+| **Strumenti dei server MCP** (li porta l'ambiente cloud) | **33.559** | **7.417** |
+| server delle sessioni cloud | 27.285 | 1.143 |
+| claude-artifacts: publish_files 1.720, publish_version 1.362, edit_version 1.159, read_artifact 750, list_artifacts 606, guide 440, get_artifact 237 | 6.274 | 6.274 |
+| **CLAUDE.md e i suoi import** | **13.588** | **13.588** |
+| CLAUDE.md 7.574, `filo_design.txt` 4.743, `filo_filosofia.txt` 1.188, intestazione 83 | | |
+| **Strumenti nativi** | **8.274** | **8.410** |
+| Bash 1.409, Grep 1.333, Read 750, ListAgents 652, Skill 628, ToolSearch 532, Edit 354, SubagentHandback 295, Glob 288, Write 242, preambolo comune 335; Agent 1.456 nella pesante, 1.592 nella leggera | | |
+| **Elenco delle skill** | **6.528** | **6.528** |
+| dell'account Claude (`anthropic-skills`) 3.841, di Claude Code 2.385, del repo 269, intestazione 33 | | |
+| **Promemoria iniettati** (ambiente, regole della modalità auto, firme, data) | **1.919** | **1.689** |
+| **Istruzioni di sistema** (definizione del ruolo e note di Claude Code) | **996** | **996** |
+| **Nomi degli strumenti differiti** | **927** | **891** |
+| **Compito di chi lancia** | **226** | **223** |
+
+I 27.285 token della pesante, strumento per strumento: create_environment 3.701,
+update_environment 2.961, create_trigger 2.377, update_trigger 1.867,
+create_session 1.732, request_credential 1.618, get_environment 1.214, add_repo
+1.143, list_triggers 1.029, send_later 854, request_computer_folder 747,
+read_documentation 746, switch_environment 743, list_sessions 711,
+audience_information 603, list_computer_folders 565, confirm_repository_trust
+549, delete_trigger 465, fire_trigger 438, get_session 399,
+subscribe_pr_activity 389, get_trigger 332, watch_url 288, set_session_tags 259,
+unsubscribe_pr_activity 230, register_repo_root 191, list_repos 180,
+archive_session 171, interrupt_session 166, set_session_title 163,
+unarchive_session 161, unwatch_url 152, list_environments 141.
 
 L'elenco degli agenti e le istruzioni dei server MCP arrivano con la seconda
 richiesta e restano: agenti di Claude Code 1.034, agenti del repo 702,
-istruzioni di claude-artifacts 1.155, modalità auto 84. Il confronto della sola
-prima richiesta non li vede.
+istruzioni di claude-artifacts fra 1.119 e 1.155, quelle di `Claude_Code_Remote`
+623 (solo nella pesante), modalità auto 84. Il confronto della sola prima
+richiesta non li vede.
+
+## Quanto si risparmia
+
+I dollari sono per mille turni di un worker su Opus: la sola rilettura dalla
+cache a 0,50 $ per milione di token, la tariffa che il rapporto di fine sessione
+applica a Opus 5.6. Per il conto al giorno si moltiplica per i turni dei rapporti
+di quel giorno.
+
+| Taglio | Token per turno | Per mille turni | Come si toglie |
+|---|---|---|---|
+| Server delle sessioni cloud, tutto tranne add_repo (solo pesante) | 26.142 | 13,07 $ | ambiente cloud, o regole di deny col nome giusto |
+| Strumenti di claude-artifacts | 6.274 | 3,14 $ | ambiente cloud, o regola di deny |
+| Skill dell'account | 3.841 | 1,92 $ | account, o `skillOverrides` |
+| Dodici skill di Claude Code | 1.759 | 0,88 $ | `skillOverrides` |
+| Istruzioni dei due server MCP | 1.742 | 0,87 $ | solo dall'ambiente cloud |
+| ListAgents | 646 | 0,32 $ | regola di deny |
+
+Il peso dei due server è quello delle loro definizioni; gli altri tagli, tranne
+le istruzioni dei server, sono provati con due lanci, con e senza.
 
 ## Cosa si è visto
 
