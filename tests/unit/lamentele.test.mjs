@@ -67,6 +67,48 @@ test('i modi comuni di dire che una funzione non va fanno nascere la proposta, c
     'il tasto destro su facebook non funziona', 'la barra delle schede non funziona', 'le notifiche non funzionano', 'le impostazioni non si aprono'], '?');
 });
 
+test('una funzione di Filo detta col suo nome comune, che non è quello del suo titolo, fa nascere la proposta', () => {
+  tutte(['il correttore ortografico', 'la correzione automatica'].map((c) => `${c} non funziona`), 'spellcheck');
+  for (const [cosa, id] of [['la barra degli indirizzi', 'address-bar'], ['la lettura ad alta voce', 'read-aloud'], ['la modalità scura', 'theme'],
+    ['la chat vocale', 'voice-chat'], ['il controllo del volume', 'system-control'], ['il salvataggio per dopo', 'save-for-later'],
+    ['l\'importazione dei dati', 'data-export-import'], ['la memoria', 'filo-memory'], ['l\'adblock', 'ad-block']]) {
+    assert.equal(voce(`${cosa} non funziona`), id, cosa);
+  }
+  tutte(['la pagina delle impostazioni', 'la pagina iniziale', 'la dettatura vocale', 'la traduzione automatica', 'il tasto spiega', 'il tasto traduci',
+    'il tasto indietro', 'il tasto ricarica', 'la ricerca nella pagina', 'la ricerca dei file', 'la ricerca delle immagini',
+    'lo zoom delle immagini', 'la condivisione dei link'].map((c) => `${c} non funziona`), '?');
+  // Il padrone detto accanto vale anche qui.
+  tutte(['la barra degli indirizzi di chrome', 'la modalità scura di whatsapp', 'la chat vocale di discord', 'il controllo del volume delle cuffie',
+    'la correzione automatica del telefono', 'la pagina delle impostazioni di facebook', 'il tasto invio', 'la memoria ram',
+    'la home su netflix'].map((c) => `${c} non funziona`), null);
+});
+
+test('una parola che somiglia a una funzione, o che sta solo nella sua descrizione, non la nomina', () => {
+  tutte(['il cancello non si apre', 'l\'assistenza non risponde', 'la cartella condivisa non si apre', 'la cartella non si apre',
+    'il conto non si apre', 'il contatto non risponde', 'il contratto non si apre', 'il passaporto non si apre', 'la lettura del contatore non funziona',
+    'la chat della banca non funziona', 'la home del router non si apre', 'la sveglia del lavoro non suona', 'il fornitore non ha risposto',
+    'il colore non va', 'marco non ha risposto', 'il treno non è partito'], null);
+});
+
+test('il guasto detto al passato, con «nn» o con una precisazione resta una lamentela', () => {
+  tutte(['il timer non ha suonato', 'il timer nn suona', 'il timer non è partito', 'il timer che ho messo non suona', 'il timer non mi ha suonato',
+    'il timer che avevo impostato ieri non ha suonato', 'ho messo il timer ma non ha suonato'], 'filo-timers');
+  tutte(['lo zoom nn funziona', 'nn va lo zoom', 'lo zoom non mi ha mai funzionato'], 'page-zoom', ZOOM);
+  tutte(['il download non è partito', 'la home non si è aperta', 'filo non ha risposto'], '?');
+  tutte(['il timer che ho comprato non suona', 'le schede non si sono aperte da sole'], null);
+});
+
+test('una domanda accanto al guasto non lo mette in dubbio, e una risposta che spiega l\'uso non lo smentisce', () => {
+  const COME = 'Lo zoom funziona con Ctrl e +: premi i due tasti insieme per ingrandire.';
+  for (const r of [COME, 'Qui lo zoom funziona: premi Ctrl e + sulla tastiera.', 'Certo, premi Ctrl e + sulla tastiera.']) {
+    tutte(['lo zoom non funziona, che faccio?', 'lo zoom non funziona, puoi sistemarlo?'], 'page-zoom', r);
+    assert.equal(voce('il timer non suona, puoi sistemarlo?', r), 'filo-timers', r);
+  }
+  tutte(['lo zoom non funziona sui pdf?'], 'page-zoom', COME);
+  tutte(['lo zoom non funziona sui pdf?'], 'page-zoom', 'Funziona solo sulle pagine web: lì premi Ctrl e + sulla tastiera.');
+  tutte(['lo zoom non funziona sui pdf?', 'lo zoom non funziona sui pdf, giusto?'], null, 'No, funziona con Ctrl e + anche sui PDF: premi i due tasti insieme.');
+});
+
 test('la lamentela vale con ogni pronome', () => {
   tutte(['lo zoom non mi funziona', 'lo zoom non gli funziona', 'lo zoom non le funziona', 'lo zoom non ci funziona',
     'a mio padre lo zoom non gli funziona', 'a mia nonna non gli va lo zoom'], 'page-zoom', ZOOM);
