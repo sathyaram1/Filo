@@ -319,3 +319,26 @@ I due rossi solo di questo ramo, ripetuti a macchina libera:
 
 - `segreti-dopo-testi-lunghi`: 0 su 10 su main, sul ramo per #3636 e qui. Cade solo a macchina carica; da riguardare nella prossima suite.
 - `editor-pannello-strumenti`: 1 su 20 su main, 2 su 20 sul ramo per #3636, 9 su 20 qui. Difetto vero di main: il menu del tasto destro sta in uno strato sopra la pagina, per lei il puntatore esce, e dopo 400 ms il pannello si chiudeva sotto chi leggeva il menu. Corretto in `pannelloDestro.js` (8e88a9a216), con una prova che senza la correzione è sempre rossa.
+
+### Tabella completa, `velocita-unione` fe80246c54 contro `velocita-corrette` d49cf46ae7, con 55, 57, 58, 59 (51568055262, Windows, 16 ripetizioni)
+
+| Scenario | Prima | Dopo | Differenza | Traguardo |
+|---|---|---|---|---|
+| Primo avvio | 1245 | 660 | [-796,-520] | raggiunto |
+| Avvio di ogni giorno | 970 | 720 | [-281,-214] | raggiunto |
+| Scheda nuova | 181 | 88 | [-106,-82] | raggiunto |
+| Impostazioni | 255 | 200 | [-77,-47] | al limite |
+| Impostazioni dal menu | 16 | 16 | [-14,+25] | raggiunto |
+| Cronologia | 364 | 177 | [-209,-174] | raggiunto |
+| Download, prima e seconda volta | 199, 181 | 118, 101 | [-95,-69], [-87,-74] | raggiunto |
+| Chat | 174 | 170 | [-16,-2] | raggiunto |
+| Editor | 122 | 109 | [-20,-8] | |
+| Tasto destro, pagina | 38 | 39 | [-1,+2] | raggiunto |
+| Tasto destro, scheda | 38 | 28 | [-14,-8] | raggiunto |
+| Suggerimenti | 47 | 46 | [-2,+0] | raggiunto |
+| Clic al volo su una ferma | 305 | 167 | [-147,-122] | manca |
+| Puntatore già sopra | 15 | 14 | [-7,+1] | raggiunto |
+| Aperto da ore | 301 | 211 | [-96,-82] | manca |
+| Memoria, MB | 1439-1843 | 1327-1801 | | sopra 1.500: download 1563 e 1513, impostazioni 1518 e 1628 dal menu, tasto destro pagina 1683, aperto da ore 1801 |
+
+Prove dell'insieme: importanti 7 su 7; pannelli e anteprime 417 verdi, 6 rosse (cinque anche su main, `sistema-tasto-destro` verde 3 su 3 da sola); unit solo la rossa della ricetta dei pacchetti.
