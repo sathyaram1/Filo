@@ -830,7 +830,8 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
           comandi.push(input.command);
           ultimaShell = ordine;
           // Il server ritira la fiducia del manutentore a ogni strumento fuori dall'elenco pulito (#2337): la rete della shell conta a parte.
-          if (chiamaLaRete(input.command)) conta(STRUMENTO_RETE);
+          const programma = programmaDiRete(input.command, { powershell: b.name === 'PowerShell' });
+          if (programma) contaRete(programma);
           if (leggeIRamiDeiWorker(input.command)) conta(STRUMENTO_RAMI);
         }
         if (b.name === 'Monitor' && input.ws && typeof input.ws === 'object' && input.ws.url) conta(STRUMENTO_RETE);
