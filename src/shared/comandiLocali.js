@@ -113,7 +113,7 @@
       if (y && typeof y === 'object' && y.radice === r.radice && y.segs.length && y.segs.every((s, i) => P.nomeNorm(s) === P.nomeNorm(r.segs[i] || ''))) return true;
     }
     if (typeof perimetro.esiste !== 'function' || !c.home || !P.dentroCasa(r, c)) return false;
-    const c_e = (segs) => perimetro.esiste(P.assolutoDi({ radice: r.radice, segs }, c)) !== null;
+    const trovato = (segs) => perimetro.esiste(P.assolutoDi({ radice: r.radice, segs }, c)) !== null;
     // Sul Mac Scrivania e Documenti possono stare su iCloud senza che il percorso lo dica.
     const prima = P.nomeNorm(r.segs[c.home.segs.length] || '');
     if (!c.win && (prima === 'documents' || prima === 'desktop')
