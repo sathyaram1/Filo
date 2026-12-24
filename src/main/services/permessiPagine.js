@@ -647,7 +647,7 @@ function gestoSuFilo(wc, entro = GESTO_FILO_MS) {
 // che la pagina apra: vale per quell'indirizzo, una volta, subito.
 function aperturaScelta(wc, url, azione = null) {
   const u = indirizzoPieno(url);
-  if (!wc || !u) return;
+  if (!wc || !u || clicPrimaDelDisegno(wc)) return;
   const ora = Date.now();
   wc._filoAperture = (wc._filoAperture || []).filter((x) => x.fino > ora && x.url !== u).slice(-7);
   // L'azione del menu che apre (#1461): solo un nome breve e un istante del minuto appena passato.
