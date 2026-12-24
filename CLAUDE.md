@@ -173,11 +173,9 @@ osservato. Minimi per tipo di modifica:
   (`npx playwright test tests/<feature>.spec.mjs`); se non esiste, scrivilo;
 - **modifica visiva** → in più `npm run test:shoot -- "<scenario>"` e GUARDA lo
   screenshot (`tests/agent/.out/`);
-- **le prove importanti** (`npm run test:importanti`: i cammini principali su
-  un avvio solo, rosse sopra i 4 minuti) le lancia ogni lavoro prima di
-  consegnare, dentro `npm run finish:check`, e decidono la pubblicazione.
-  L'elenco lo cambiano solo l'owner e il manutentore: chi lavora non ci
-  aggiunge prove;
+- **le prove importanti** (`npm run test:importanti`: i cammini principali,
+  rosse sopra i 4 minuti) le lancia ogni lavoro prima di consegnare, dentro
+  `npm run finish:check`. L'elenco lo cambiano solo l'owner e il manutentore;
 - **la suite completa non la lancia nessuno**: gira in GitHub a ogni fusione su
   main. Al suo posto `npm run finish:check` (unit, prove importanti e gli spec
   delle aree toccate). Le regressioni restano di chi le introduce: se ne temi
