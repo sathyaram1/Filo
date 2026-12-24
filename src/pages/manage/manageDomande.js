@@ -1389,7 +1389,7 @@
     if (!r) return;
     if (r.ok) { scriviBozza(id, ''); allegati.svuota(id); }
     // Il server è in manutenzione: rileggere l'elenco adesso darebbe solo un errore.
-    if (r.inAttesa) { inAttesa.aspetta(id); tieni = id; cambia(); return; }
+    if (r.inAttesa) { await inAttesa.aspetta(id); tieni = id; cambia(); return; }
     if (r.ok) inAttesa.togli(id);
     const d = r.domanda || trova(id);
     dopo(id, r, d && d.stato === 'in_lavorazione' ? 'Mandata: la prende un agente.' : 'Mandata.');
