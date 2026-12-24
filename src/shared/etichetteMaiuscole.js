@@ -6,8 +6,43 @@
   'use strict';
 
   const nomiComuni = new Set();
+  // I servizi che mandano codici d'accesso, un elenco solo per le maiuscole (nomiComuni.js) e per le etichette di più
+  // parole («Il codice steam guard»). Serve dove la forma non basta («Compass Code:»): ci stanno tutti i marchi di
+  // brands.js (sentinella) e i nomi che sono anche parole comuni.
+  const SERVIZI = new Set((
+    'paypal stripe venmo wise revolut chase wellsfargo bankofamerica unicredit intesa intesasanpaolo isybank poste bancoposta nexi bper bancobpm bnl'
+    + ' montepaschi mediolanum fineco inps agenziaentrate agenziadelleentrate spid aruba telepass brt gls dhl coinbase binance metamask kraken ledger'
+    + ' google gmail microsoft outlook office365 apple icloud dropbox yahoo proton facebook instagram whatsapp twitter linkedin tiktok telegram discord'
+    + ' netflix youtube steam amazon ebay aliexpress shopify github gitlab'
+    // Messaggi e social
+    + ' signal line messenger skype slack zoom teams meta threads medium kick rumble clubhouse snap twitch tinder bumble hinge libero alice tiscali'
+    + ' virgilio session wire element matrix mastodon truth match happn raya once badoo remind'
+    // Banche, pagamenti, investimenti
+    + ' agricole citi republic tide trust current scalable illimity postepay sella prima hype buddy young conio visa square cash affirm chime varo'
+    + ' starling capital ally express karma fidelity vanguard discover stash acorns plaid toast clover curve oval vivid gemini blockchain exodus phantom'
+    + ' bolt america navy federal citizens regions nationwide virgin money compass banco desio mercury ramp gusto barclays santander monzo klarna'
+    // Assicurazioni, sanità, uffici pubblici
+    + ' generali reale mutua unipol allianz zurich fascicolo sanitario agenzia entrate'
+    // Telefonia, tv, energia
+    + ' vodafone wind sky orange three sprint mint cricket boost visible edison octopus max paramount peacock tidal pandora audible kindle disney prime'
+    + ' tre very iliad fastweb now plenitude verti iren hera'
+    // Viaggi, auto, casa, acquisti
+    + ' uber lime grab hopper kayak italo booking subito wish shop coop penny decathlon nike zara mango indeed monster nest ring blink echo eat target'
+    + ' idealista immobiliare enjoy bird dott free delta united southwest frontier spirit alaska buy tesla ford honda smart tile rover calm headspace'
+    // Giochi e scommesse
+    + ' sisal snai bet better planet origin epic riot blizzard battle nintendo playstation xbox clash rockstar'
+    // Account e lavoro
+    + ' duo authenticator keeper samsung sony adobe notion obsidian azure oracle loom miro intercom superhuman box mega linear cursor render plus canvas'
+    + ' clever brave opera chrome firefox safari perplexity copilot mistral grok claude workday'
+  ).split(' '));
+  // Un nome tenuto insieme da un legame è di un ente («Bank of America», «Agenzia delle Entrate»), e i pezzi sono comuni.
+  const LEGAME = '(?:of|and|&|delle?|dell[ao]|degli|dei|di|du|des?)';
+  const HA_UN_LEGAME = new RegExp(`(?:^|\\s)${LEGAME}(?=\\s)`, 'i');
   // Le parole maiuscole attaccate prima del nome sono dello stesso nome: «Steam Guard code».
-  const MAIUSCOLE_PRIMA = /(?<![\p{L}\p{N}.&'’-])(?:\p{Lu}[\p{L}\p{N}&'’-]*(?:\.[\p{L}\p{N}]+)*[ \t]+)+$/u;
+  const MAIUSCOLE_PRIMA = new RegExp(`(?<![\\p{L}\\p{N}.&'’-])(?:\\p{Lu}[\\p{L}\\p{N}&'’-]*(?:\\.[\\p{L}\\p{N}]+)*[ \\t]+(?:${LEGAME}[ \\t]+)?)+$`, 'u');
+  const NOME_DEL_CODICE = /codic[ei]|codes?/i;
+  // In testa alla frase la maiuscola è della frase; in mezzo è di un nome proprio.
+  const IN_TESTA = /(?:^|[.!?:;|•·–—>)\]}\n-])[\s"'«“‘([*_#]*$/;
   // In «Crypto.com code» e «6-Digit code» la parola prima di «code» è un pezzo di un'altra.
   const PEZZO_DI_PAROLA = /[\p{L}\p{N}.'’&_@/-]$/u;
   // «Il codice di Anna» in mezzo alla frase è di una persona, anche se il nome sta nel dizionario.
