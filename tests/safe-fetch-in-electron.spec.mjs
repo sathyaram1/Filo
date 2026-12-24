@@ -4,6 +4,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import http from 'node:http';
 import { gzipSync } from 'node:zlib';
+import { fileURLToPath } from 'node:url';
 
 test('legge una pagina compressa dopo un rimando, e rifiuta un indirizzo di casa in qualunque forma', async ({ app }) => {
   const visti = [];
