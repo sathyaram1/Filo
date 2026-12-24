@@ -212,6 +212,8 @@ function argomentiDelloSmistamento(resto) {
     const n = Number(out.scelta);
     if (!Number.isInteger(n) || n < 1) return { errore: `--scelta vuole il numero dell'opzione (da 1), non "${String(out.scelta).slice(0, 20)}".` };
     out.scelta = n - 1;
+  }
+  if (out.principio !== undefined) {
     if (D.numeroDi(out.principio) === null) return { errore: `--principio vuole la domanda chiusa da cui viene il principio, nella forma D-12.` };
     out.principio = out.principio.trim();
   }
