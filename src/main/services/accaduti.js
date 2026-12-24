@@ -139,7 +139,8 @@ function comandoSistema(richiesta, r) {
   const { cosa, ...parametri } = A().parametriAzione(q);
   const esito = { eseguita: !!(r && r.ok === true) };
   if (r && stringa(r.frase)) esito[esito.eseguita ? 'fatto' : 'errore'] = r.frase;
-  return azioneFatta(NOMI_SISTEMA[String(cosa || '').toLowerCase()] || 'COMANDO_SISTEMA', parametri, esito);
+  const nome = NOMI_SISTEMA[String(cosa || '').toLowerCase()] || 'COMANDO_SISTEMA';
+  return azioneFatta(nome, parametri, esito, { nomiDi: A().nomiNellAzione({ nome, parametri, esitoSistema: r }) });
 }
 
 // L'azione scritta dal punto che la fa, quando chat e tasti di Filo ci passano tutti e due: dentro un'azione chiesta
