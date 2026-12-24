@@ -113,7 +113,7 @@ test('mandata dal riquadro compare in Bacheca, diventa «in coda» col numero e 
   await bacheca.screenshot({ path: 'tests/.shots/segnalazioni-mie-risolta.png' });
 });
 
-test('anche quella che Filo scrive in chat e l\'utente conferma finisce nell\'elenco, già inviata', async ({ app, openTab }) => {
+test('anche quella che Filo scrive in chat e l\'utente conferma finisce nell\'elenco, già in coda', async ({ app, openTab }) => {
   await reteFinta(app, { seq: 77 });
   const home = await openTab('filo://newtab/');
   await home.evaluate(() => window.SN_SIDEBAR.open());
