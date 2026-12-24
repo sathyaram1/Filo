@@ -29,7 +29,7 @@ describe('i punti del giorno', () => {
     const r = consegna([punto(SFONDO)]);
     assert.equal(r.ok, true, errori(r));
     assert.deepEqual(r.novita, {
-      versione: '0.3.38', punti: [{ testo: SFONDO, segnalazione: 2649 }],
+      versione: '0.3.38', punti: [{ testo: SFONDO, segnalazione: 2649 }], fonti: [{ righe: [impronta(blocco.features[0])] }],
       originali: [...blocco.features, ...blocco.fixes].map(impronta),
     });
     const due = consegna([punto(SFONDO, { da: [1, 3] })]);
