@@ -147,8 +147,8 @@ function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
   ];
   const rotti = [];
   for (const [chiave, src] of moduli) {
-    parti.push(`// ── ${chiave.slice(1)}`);
-    const corpo = chiave.endsWith('.json') ? `module.exports = ${src.trim()};` : `\n${src}\n`;
+    parti.push(`// ${chiave.slice(1)}`);
+    const corpo = chiave.endsWith('.json') ? `module.exports = ${inAscii(src.trim())};` : `\n${snellisci(src)}\n`;
     const testa = 'function (exports, require, module, __filename, __dirname) {';
     // Come da disco: un file che non si legge cade da solo, al suo require, invece di spegnere tutto il pacchetto.
     try {
