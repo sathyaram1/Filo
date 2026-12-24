@@ -69,9 +69,15 @@
       const testa = prima.slice(0, m.index);
       const basso = nome.toLowerCase();
       if (PEZZO_DI_PAROLA.test(testa) || NON_E_UN_NOME.test(basso) || esclusa(basso)) return null;
-      const davanti = /^codic/i.test(m[0]) ? null : MAIUSCOLE_PRIMA.exec(testa);
+      // «Your Delta code is», «Il tuo codice Compass è»: «codice» minuscolo e il nome no, il nome è proprio qualunque cosa
+      // dica il dizionario. Resta la maiuscola di inizio frase («Event code: …»).
+      const primaDelNome = /^codic|^code/i.test(m[0]);
+      const proprio = /^\p{Lu}/u.test(nome) && /^\p{Ll}/u.test(NOME_DEL_CODICE.exec(m[0])[0]);
+      if (proprio && (primaDelNome || !IN_TESTA.test(testa))) return null;
+      const davanti = primaDelNome ? null : MAIUSCOLE_PRIMA.exec(testa);
+      if (davanti && HA_UN_LEGAME.test(davanti[0])) return null;
       const tutte = [basso, ...(davanti ? davanti[0].toLowerCase().trim().split(/\s+/) : [])];
-      // «Banca Popolare code»: di comune ha solo le parole.
+      // «Banca Popolare Code»: di comune ha solo le parole.
       if (tutte.length > 1 && tutte.some((w) => /^(?:banc[ao]|bank)$/.test(w))) return null;
       return tutte.every((w) => nomiComuni.has(w)) ? m : null;
     };
