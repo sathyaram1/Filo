@@ -80,7 +80,40 @@ test('uno screenshot (solo pixel) si incolla dove si può, e non inventa un indi
   assert.deepEqual(altre(RICCO, { immagine: true }), []);
 });
 
-test('l\'HTML esce pulito: niente script, gestori, stili o indirizzi che eseguono', () => {
+test('l\'aspetto del testo resta, com\'è scritto da Google Documenti, un editor di codice, Word, Excel e LibreOffice', () => {
+  const google = '<meta charset="utf-8"><b style="font-weight:normal;" id="docs-internal-guid-1"><p dir="ltr" style="line-height:1.38;"><span style="font-size:11pt;font-family:Arial,sans-serif;background-color:transparent;font-weight:400;">normale </span><span style="font-weight:700;">forte</span></p></b>';
+  assert.equal(F.pulisci(google), '<b style="font-weight:normal"><p dir="ltr" style="line-height:1.38"><span style="font-size:11pt;font-family:Arial,sans-serif;background-color:transparent;font-weight:400">normale </span><span style="font-weight:700">forte</span></p></b>');
+  assert.equal(F.pulisci('<div style="font-family:&quot;Fira Code&quot;, monospace;white-space:pre;"><div>  <span>a</span></div></div>'),
+    '<div style="font-family:&quot;Fira Code&quot;, monospace;white-space:pre"><div>  a</div></div>');
+  const excel = '<html><head><style><!--\ntable {mso-displayed-decimal-separator:",";}\n@page {margin:.75in}\ntd {color:black; /* } */ font-weight:400}\n.xl65 {font-weight:700; background:yellow}\n--></style></head>'
+    + '<body><table><tr><td class=xl65 colspan=2>Totale</td><td>1</td></tr></table></body></html>';
+  assert.equal(F.pulisci(excel), '<table><tr><td colspan="2" style="color:black;font-weight:700;background:yellow">Totale</td><td style="color:black;font-weight:400">1</td></tr></table>');
+  assert.equal(F.pulisci('<style>p.MsoNormal, li.MsoNormal {margin:0cm; font-size:11.0pt}</style><p class=MsoNormal>a<span style="mso-spacerun:yes">b</span></p>'), '<p style="margin:0cm;font-size:11.0pt">ab</p>');
+  assert.equal(F.pulisci('<font color="#ff0000" onclick="x()">rosso</font><ol start="3"><li>c</li></ol>'), '<font color="#ff0000">rosso</font><ol start="3"><li>c</li></ol>');
+  assert.equal(F.pulisci('<span style="color:red">a<span>b</span>c</span>'), '<span style="color:red">abc</span>');
+});
+
+test('di uno stile non esce ciò che carica, sposta o scappa dall\'attributo', () => {
+  for (const s of ['background:url(https://spia.it/x)', 'background-color:u\\72l(x)', 'color:expression(alert(1))', 'position:fixed', 'color:var(--x)', 'z-index:9;top:0', 'background:image-set("x" 1x)', 'behavior:url(x)', 'color:red}</style>']) {
+    assert.equal(F.pulisci(`<b style="${s.replace(/"/g, '&quot;')}">x</b>`), '<b>x</b>', s);
+  }
+  assert.equal(F.pulisci('<b style="font-family:&quot;a&quot; onclick=&quot;x&quot;">x</b>'), '<b style="font-family:&quot;a&quot; onclick=&quot;x&quot;">x</b>');
+});
+
+test('un indirizzo è quello delle voci Copia: anche magnet, ftp e file, mai uno che esegue; una frase coi due punti resta una frase', () => {
+  for (const u of ['magnet:?xt=urn:btih:abc&dn=x', 'ftp://a.it/f.zip', 'file:///home/x/y.pdf', 'tel:+39', 'sms:+39']) {
+    assert.ok(F.eIndirizzo(u), u);
+    const a = { testo: u, html: F.diLink(u, 'le sue parole') };
+    assert.match(incolla(RICCO, a).html, />le sue parole<\/a>$/, u);
+    assert.equal(incolla(SEMPLICE, a).testo, u);
+    assert.equal(F.contenutoDi(F.leggi({ testo: 'vedi qui', html: `vedi <a href="${u.replace(/&/g, '&amp;')}">qui</a>` }), 'indirizzo').testo, u);
+  }
+  for (const u of ['javascript:alert(1)', 'java\nscript:alert(1)', 'vbscript:x', 'data:text/html,x', 'blob:https://a.it/1', 'relativo', '']) assert.ok(!F.eIndirizzo(u), u);
+  assert.equal(F.pulisci('<a href="&#106;avascript:x">a</a><a href="java&#10;script:x">b</a>'), 'ab');
+  assert.equal(F.contenutoDi(F.leggi({ testo: 'ricetta:pasta' }), 'indirizzo'), null);
+});
+
+test('l\'HTML esce pulito: niente script, gestori, o indirizzi che eseguono', () => {
   const sporco = '<meta charset="utf-8"><style>a{}</style><script>alert(1)</script><b onclick="x()" style="color:red">forte</b>'
     + '<img src=x onerror=alert(1)><img src="javascript:alert(1)"><a href="javascript:alert(1)">no</a><a href="https://a.it" onmouseover=\'x\'>sì</a>'
     + '<svg><script>1</script></svg><iframe src="https://b.it">dentro</iframe><img src="data:image/svg+xml,<svg onload=1>">';
