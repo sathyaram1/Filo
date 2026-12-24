@@ -60,6 +60,21 @@ test('i moduli arrivano dal file unito, si chiedono fra loro e restano gli stess
   } finally { togliCartella(radice); }
 });
 
+test('i caratteri fuori da Latin-1 arrivano uguali, e il file unito resta a un byte per carattere', () => {
+  const testo = [
+    "// ✓ un commento",
+    "module.exports = { a: 'perché — «così» 😀', b: `€${1}…`, c: 'a\\—b', d: 'c\\\\—d',",
+    "  e: /[—…]/.test('…'), f: /^[😀-😂]$/u.test('😁'), g: Function('return ' + (() => '→').toString())()() };",
+  ].join('\n');
+  const radice = albero({ 'src/main/a.js': testo, 'src/main/grezzo.js': 'module.exports = String.raw`a — b`;' });
+  try {
+    assert.equal(componi(radice), 1, 'chi ne ha in un String.raw resta fuori');
+    assert.doesNotMatch(C.componi({ radice }).codice, /[^\x00-\xff]/);
+    const r = gira(radice, "return { acceso, a: chiedi('./a'), grezzo: chiedi('./grezzo') };");
+    assert.deepEqual(r, { acceso: true, a: { a: 'perché — «così» 😀', b: '€1…', c: 'a—b', d: 'c\\—d', e: true, f: true, g: '→' }, grezzo: 'a — b' });
+  } finally { togliCartella(radice); }
+});
+
 test('un errore nomina il modulo vero e la sua riga', () => {
   const radice = albero({
     'src/main/a.js': '// uno\n// due\nmodule.exports = 1;\n',
@@ -114,6 +129,7 @@ test('dai sorgenti, senza un file composto apposta, non cambia niente', () => {
 
 test('il codice vero di Filo ci sta tutto, e ogni modulo comincia alla riga dichiarata', () => {
   const { codice, indice } = C.componi();
+  assert.doesNotMatch(codice, /[^\x00-\xff]/);
   const righe = codice.split('\n');
   for (const [rel, n] of indice.file) assert.ok(righe[n - 1].startsWith(`${JSON.stringify(rel)}:function(`), rel);
   for (const rel of ['src/main/window.js', 'src/main/services/loader.js', 'src/shared/pavimento.js']) assert.ok(indice.file.some((f) => f[0] === rel), rel);

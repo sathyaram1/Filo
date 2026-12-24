@@ -68,7 +68,7 @@ namespace FiloWlan {
       return nomi;
     }
 
-    // #2395, #2400 — l'ultima scansione di Windows (WLAN_AVAILABLE_NETWORK, 628 byte: il profilo in testa, l'SSID a 512,
+    // #2395, #2400: l'ultima scansione di Windows (WLAN_AVAILABLE_NETWORK, 628 byte: il profilo in testa, l'SSID a 512,
     // il segnale a 604, la protezione a 608 e 612; 2: anche i profili delle reti nascoste). null se Windows non lo dice.
     static List<Vista> Vede(IntPtr h, Guid id) {
       IntPtr elenco;
@@ -210,7 +210,7 @@ const CS_WLAN_COMANDI = String.raw`
       return e;
     }
 
-    // #2400 — una rete mai usata: un profilo nuovo col nome della rete (la password nel profilo, non su una riga di
+    // #2400: una rete mai usata: un profilo nuovo col nome della rete (la password nel profilo, non su una riga di
     // comando), e il collegamento. Se non si collega il profilo si toglie: una password sbagliata non resta salvata.
     public static EsitoWlan Nuova(string ssid, string parola, string sicurezza, int attesaMs) {
       EsitoWlan e = new EsitoWlan();
@@ -249,7 +249,7 @@ const CS_WLAN_COMANDI = String.raw`
       return e;
     }
 
-    // #2096 — il profilo si toglie da ogni interfaccia che lo conosce; Confermato se almeno una l'ha tolto.
+    // #2096: il profilo si toglie da ogni interfaccia che lo conosce; Confermato se almeno una l'ha tolto.
     public static EsitoWlan Dimentica(string profilo) {
       EsitoWlan e = new EsitoWlan();
       IntPtr h;
@@ -327,7 +327,7 @@ nmcli -t -f TYPE device 2>/dev/null | grep -qx wifi || { dice errore nessuna-rad
 if [ "$(nmcli radio wifi 2>/dev/null)" = enabled ]; then dice acceso 1; else dice acceso 0; fi
 dice blocco reti
 nmcli -t -f TYPE,UUID,ACTIVE,NAME connection show 2>&1 | grezzo
-# #2395, #2400 — le reti che l'ultima scansione vede (nome, segnale, protezione) e l'SSID di ogni connessione salvata.
+# #2395, #2400: le reti che l'ultima scansione vede (nome, segnale, protezione) e l'SSID di ogni connessione salvata.
 if V=$(nmcli -t -f SSID,SIGNAL,SECURITY device wifi list --rescan no 2>/dev/null); then
   dice blocco vicine
   printf '%s\n' "$V" | grezzo

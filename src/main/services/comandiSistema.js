@@ -60,7 +60,7 @@ const PS_ELENCO_BT = String.raw`try {
   $null = [Windows.Devices.Bluetooth.Rfcomm.RfcommDeviceServicesResult,Windows.Devices.Bluetooth,ContentType=WindowsRuntime]
   $null = [Windows.Devices.Bluetooth.GenericAttributeProfile.GattDeviceServicesResult,Windows.Devices.Bluetooth,ContentType=WindowsRuntime]
 } catch {}
-# #2395 — le date del registro di BTHPORT: SYSTEMTIME (16 byte) o FILETIME (8 byte, o un numero). ISO in UTC, o null.
+# #2395: le date del registro di BTHPORT: SYSTEMTIME (16 byte) o FILETIME (8 byte, o un numero). ISO in UTC, o null.
 function DataRegistro($v) {
   try {
     if ($v -is [byte[]]) {
@@ -135,7 +135,7 @@ function ElencoBt {
         if ($null -ne $dev) { $nome = [string]$dev.Name }
       } catch {}
     }
-    # #2395 — classe dichiarata e ultima volta visto e collegato, dal registro (solo i classici ci stanno).
+    # #2395: classe dichiarata e ultima volta visto e collegato, dal registro (solo i classici ci stanno).
     $classe = $null; $visto = $null; $collegatoIl = $null
     if (-not $le) {
       try {

@@ -18,8 +18,14 @@ const INDICE = 'moduli.json';
 const CARTELLE = ['src/main', 'src/shared', 'src/preload'];
 const DA_SOLI = ['src/content/safebrowseHints.js', 'src/vendor/public-suffix-list/privata.js'];
 // main.js è già in corso quando si arriva qui; un import() cercherebbe i pacchetti accanto al file unito.
-const RESTA_FUORI = (rel, codice) => rel === 'src/main/main.js' || /(^|[^.\w'"`])import\(/m.test(codice);
+// In String.raw un carattere scritto col suo numero resterebbe il numero.
+const RESTA_FUORI = (rel, codice) => rel === 'src/main/main.js' || /(^|[^.\w'"`])import\(/m.test(codice)
+  || /String\.raw`[^`]*[^\x00-\xff]/.test(codice);
 const TESTATA = 8;
+
+// Una sola lineetta fuori da Latin-1 fa tenere a V8 due byte per ogni carattere del file unito: 14 MB in più, sempre.
+const unByte = (testo) => testo.replace(/(\\*)([^\x00-\xff])/g, (_, barre, c) => (barre.length % 2 ? barre.slice(1) : barre)
+  + `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 
 function elenco(radice) {
   const out = [...DA_SOLI];
@@ -41,7 +47,7 @@ function componi({ radice = RADICE, timbri = false } = {}) {
     let codice;
     try { codice = fs.readFileSync(intero, 'utf8').replace(/^\uFEFF/, ''); } catch (_) { continue; }
     if (RESTA_FUORI(rel, codice)) continue;
-    const pezzo = `${JSON.stringify(rel)}:function(exports,require,module,__filename,__dirname){${codice}\n},`;
+    const pezzo = `${JSON.stringify(rel)}:function(exports,require,module,__filename,__dirname){${unByte(codice)}\n},`;
     // Uno che non si legge cade da solo, al suo require, com'è sempre stato.
     try { new vm.Script(`({${pezzo}})`); } catch (_) { continue; }
     const s = timbri ? fs.statSync(intero) : null;
@@ -55,16 +61,16 @@ function componi({ radice = RADICE, timbri = false } = {}) {
   return { codice, indice: { impronta: require('node:crypto').createHash('sha256').update(codice).digest('hex').slice(0, 16), file } };
 }
 
-function scriviIntero(dest, dati) {
+function scriviIntero(dest, dati, codifica) {
   const prov = `${dest}.${process.pid}.tmp`;
-  fs.writeFileSync(prov, dati);
+  fs.writeFileSync(prov, dati, codifica);
   try { fs.renameSync(prov, dest); } catch (e) { try { fs.unlinkSync(prov); } catch (_) {} throw e; }
 }
 
 function perIlPacchetto({ cartella = NEL_PACCHETTO, radice = RADICE, timbri = false } = {}) {
   const { codice, indice } = componi({ radice, timbri });
   fs.mkdirSync(cartella, { recursive: true });
-  scriviIntero(path.join(cartella, CODICE), codice);
+  scriviIntero(path.join(cartella, CODICE), codice, 'latin1');
   scriviIntero(path.join(cartella, INDICE), JSON.stringify(indice));
   return indice.file.length;
 }
@@ -100,7 +106,7 @@ function accendi(app, { env = process.env, radice = RADICE } = {}) {
     let indice;
     try { indice = JSON.parse(fs.readFileSync(path.join(cartella, INDICE), 'utf8')); } catch (_) { return false; }
     const unito = path.join(cartella, CODICE);
-    const codice = fs.readFileSync(unito, 'utf8');
+    const codice = fs.readFileSync(unito, 'latin1');
     const nome = `${indice.impronta}.bin`;
     const compilata = path.join(dati, nome);
     // Prima la sua: quella del pacchetto un altro processore può rifiutarla, e si riproverebbe a ogni avvio.
