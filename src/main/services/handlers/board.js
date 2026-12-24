@@ -15,6 +15,8 @@ const { ritiraSegnalazione, perLaPagina } = require('../ritiroSegnalazione');
 // una pagina di Filo.
 const { soloFilo } = require('./origine');
 const InPausa = require('../inPausa');
+const { avvisoNellaFinestra } = require('../avvisoFinestra');
+const Riaperture = require('../codeManutenzione').riaperture;
 const { randomUUID } = require('node:crypto');
 
 module.exports = function register(on, ctx) {
