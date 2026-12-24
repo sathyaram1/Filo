@@ -240,6 +240,11 @@ function pericoloso(url, analizza = null) {
   return v && v.livello === 'pericoloso' ? { motivo: v.messaggio } : null;
 }
 
+function sospettoDi(url, analizza = null) {
+  const v = verdetto(url, analizza);
+  return v && v.livello === 'sospetto' ? (v.messaggio || 'sito sospetto') : '';
+}
+
 function intestazioni() {
   let ua = '';
   let lingua = 'it-IT,it;q=0.9,en;q=0.8';
