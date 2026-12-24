@@ -156,6 +156,8 @@
       return { soggetti, dopo: invertito ? '' : dopo };
     }
 
+    // «Filo non funziona», non «il filo della lavatrice».
+    const FILO_STESSO_RE = /^(?:(?!il |un |l')[a-z]+ ){0,4}filo(?: (?:oggi|ora|adesso|ancora|sempre|qui))?$/;
     const NON_DI_FILO_RE = /\b(?:mi[oae]|miei|nostr[oaie]|su[oae]|suoi|quest[oaie]|quest'|quel|quell[oaie]|quell'|quei|quegli)(?![a-z])/;
     const QUI_RE = /\bquest(?:[oaie] |')(?=(?:pagin|sched|sit[oi]|finestr|chat|computer|pc|pdf|articol|document|video|foto|immagin|version|test[oi]|link)[a-z]*)|\bmio (?=(?:computer|pc|mac|portatile)(?![a-z]))/g;
     // «Ho comprato la stampante, non funziona» non parla di una cosa aperta in Filo.
