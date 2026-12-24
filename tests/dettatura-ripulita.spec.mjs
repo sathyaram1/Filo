@@ -248,13 +248,14 @@ test('un modello che non risponde non ferma la frase: dopo otto secondi entra co
   });
   const page = await pagina(app);
   expect(await detta(page, '#campoTesto', { attesa: 20_000 })).toBe('Ci vediamo domani. ');
-  const { attesa, preparazione } = await app.evaluate(() => {
+  const { attesa, preparazione, tetto } = await app.evaluate(() => {
     const [r] = globalThis.__ripulite;
-    return { attesa: performance.now() - r.trascrittaAlle, preparazione: r.t - r.trascrittaAlle };
+    return { attesa: performance.now() - r.trascrittaAlle, preparazione: r.t - r.trascrittaAlle, tetto: r.scadutaAlle - r.trascrittaAlle };
   });
-  console.log(`[misura] frase entrata ${Math.round(attesa)} ms dopo la trascrizione, col modello che non risponde chiamato dopo ${Math.round(preparazione)} ms`);
+  console.log(`[misura] frase entrata ${Math.round(attesa)} ms dopo la trascrizione: modello chiamato a ${Math.round(preparazione)} ms, lasciato a ${Math.round(tetto)} ms`);
   expect(preparazione, 'i passi prima del modello sono stati lenti davvero').toBeGreaterThanOrEqual(1_400);
-  expect(attesa).toBeGreaterThanOrEqual(7_500);
+  expect(tetto, 'il modello non si lascia prima').toBeGreaterThanOrEqual(7_500);
+  expect(tetto, 'i passi prima del modello stanno dentro il tetto').toBeLessThan(9_300);
   expect(attesa).toBeLessThan(14_000);
 });
 
