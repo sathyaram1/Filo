@@ -289,6 +289,9 @@ function get() {
     if (remoteModels.profiloLeggero && typeof remoteModels.profiloLeggero === 'object') {
       out.profiloLeggero = PL() ? PL().normalizza(remoteModels.profiloLeggero) : {};
     }
+    // #3072 — le partenze delle altre impostazioni: chi ascolta `onChanged` sa così che una è cambiata.
+    const partenze = Partenze.daDocumento(remoteModels).valide;
+    if (Object.keys(partenze).length) out.partenze = partenze;
     if (Array.isArray(remoteModels.modelRegistryDeleted)) {
       for (const nick of remoteModels.modelRegistryDeleted) {
         if (typeof nick !== 'string' || !nick) continue;
