@@ -65,7 +65,7 @@
     run: 'Fa partire l\'azione.',
     reload: 'Legge di nuovo la cosa, per averla aggiornata.',
     keep: 'Conserva la cosa.',
-    add: 'Aggiunge una cosa nuova.',
+    add: 'Aggiunge la cosa indicata.',
     resume: 'Riprende da dove si era fermato.',
     retry: 'Ci prova un\'altra volta.',
     redownload: 'Scarica di nuovo lo stesso file.',
