@@ -54,11 +54,12 @@ function qualcosaInVista(radice, win) {
 function haDisegnato(win) {
   const adesso = () => win.performance.timeOrigin + win.performance.now();
   const visti = new WeakMap();
-  // `w`: anche il documento che la pagina si scrive in un riquadro, che non ha un preload suo.
+  // `w`: anche il documento che la pagina si scrive in un riquadro, che non ha un preload suo. Si richiama a ogni suo
+  // documento: cambiandolo la finestra resta, ma i fotogrammi chiesti dal vecchio non arrivano più.
   const guarda = (w) => {
-    if (visti.has(w)) return;
-    const stato = { alle: Infinity };
-    visti.set(w, stato);
+    if (!visti.has(w)) visti.set(w, { alle: Infinity });
+    const stato = visti.get(w);
+    if (stato.alle < Infinity) return;
     const fino = adesso() + GUARDA_PER_MS;
     let prossimo = 0;
     const giro = () => {
