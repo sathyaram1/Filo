@@ -123,7 +123,7 @@ for (const campo of ['editor', 'textarea']) {
       await expect(page.locator('#mandati li')).toHaveText('fatto');
       await page.waitForTimeout(2500);
       expect(await quanti(app)).toBe(1);
-      await page.locator('#apri').click();
+      await ricarica(page);
       await expect.poll(() => valore(page), { timeout: 9000 }).toBe('bella ricetta della nonna');
     });
 
