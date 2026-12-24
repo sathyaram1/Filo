@@ -204,6 +204,8 @@
     newContentSeen = false;
     riquadroNelGiro = false;
     scrittoAlTocco = false;
+    // Chi mi ospita riparte dal suo giro: quello che gli avevo detto non vale più.
+    if (quiet && !daSola) dettoAllOspite = false;
     startWatchingNewContent();
     let result = null;
     let fuoriNeiRiquadri = 0;
