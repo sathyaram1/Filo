@@ -1411,6 +1411,23 @@
     return el === target || (el.contains && target && el.contains(target)) ? el : null;
   }
 
+  // Che cosa c'è sotto il tasto destro e dove incollerà «Incolla»: lo leggono da qui il menu normale e quello del
+  // correttore, prima di ogni attesa. `target`: l'elemento, quando il clic cade su un segno fuori dal suo campo.
+  function leggiIlPunto(mouse, target = realTarget(mouse)) {
+    // window.getSelection() non vede la selezione dentro <input>/<textarea>: la dà il nodo, per Taglia e Copia.
+    const selInfo = Extract.getSelectionWithSentence(target) || getInputSelectionInfo(target);
+    const contesto = detectContext(target, mouse.clientX, mouse.clientY);
+    const ospite = contesto.editable ? null : ospiteSigillato(target);
+    if (ospite) pasteContext = { kind: 'sigillato', el: ospite };
+    else if (contesto.editable) capturePasteContext(target);
+    else pasteContext = null;
+    return {
+      ...contesto, target, mouse,
+      editable: contesto.editable || !!ospite,
+      selInfo: selezioneSottoIlMouse(selInfo, mouse, contesto),
+    };
+  }
+
   async function openNormalMenuAt(e, sito = null) {
     // Timestamp del click destro: serve a onNextNativeSuggestion per decidere
     // se il broadcast `_spell:native` arrivato durante l'await sotto è già
