@@ -293,7 +293,7 @@
   // uscite e per l'autonomia (#2305). Il nome di un collegamento è quello chiesto.
   function nomiLetti(out) {
     const o = out && typeof out === 'object' ? out : {};
-    const di = (l) => (Array.isArray(l) ? l.map((x) => x && x.nome) : []);
+    const di = (l) => (Array.isArray(l) ? l.map((x) => x && (x.alModello || x.nome)) : []);
     const audio = o.audio || {};
     return [...di(o.elenco), ...di(o.nuovi), ...di(o.nuove), ...di(audio.uscite), ...di(audio.ingressi), ...di(audio.programmi),
       ...(Array.isArray(o.candidati) ? o.candidati : []), ...(Array.isArray(o.trovati) ? o.trovati : [])]
