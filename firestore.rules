@@ -473,7 +473,7 @@ service cloud.firestore {
       // nemmeno l'admin, che è anche ogni sessione locale. `bigliettoLocale` (impronta
       // del biglietto della sessione) solo qui, alla nascita. Sentinella:
       // tests/unit/firestoreRulesFiducia.test.mjs.
-      allow create: if isAdmin() && localOnlyValido(request.resource.data) && localApprovalValido(request.resource.data)
+      allow create: if isAdmin() && aperto() && localOnlyValido(request.resource.data) && localApprovalValido(request.resource.data)
         && localMergesValido(request.resource.data)
         && waitsForValido(request.resource.data)
         && request.resource.data.get('sicurezza', false) is bool
