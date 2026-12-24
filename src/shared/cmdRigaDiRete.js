@@ -121,6 +121,10 @@
   const DAI_NOMI = elenco('get-content gc get-item gi test-path');
   const TIPI = /^(?:system\.)?(?:math|int|long|double|decimal|string|bool|datetime|timespan|regex|array|pscustomobject|diagnostics\.stopwatch|net\.servicepointmanager|net\.securityprotocoltype|net\.webclient|[\w.]*exception)$/i;
 
+  // `(gi .).GetFiles('x', 1) | % { $_.OpenText() }`: un oggetto file apre da sé. Senza parentesi (`$r.data.open`) è un dato.
+  const METODI = '(?:open|getfile|getdirector|enumerate|copyto|moveto|create|append|upload|readall)\\w*';
+  const METODO_CHE_APRE = new RegExp(String.raw`\.${METODI}\s*\u0001|^(?:%|foreach-object)\s+(?:-m\w*\s+)?["']?${METODI}`, 'i');
+
   function scaricaSoloDaRete(prog, parole, fam) {
     for (const { nome, valore } of opzioniDiRete(prog, parole)) {
       const grezzo = String(valore == null ? '' : valore);
