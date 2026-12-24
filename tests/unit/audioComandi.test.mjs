@@ -41,6 +41,11 @@ beforeEach(() => {
 after(() => { C._perProve.usaComputer(null); Schede._perProve.usaFinestre(() => []); });
 
 const comandi = () => chiamate.filter(([c]) => c !== 'elenco');
+async function conPiattaforma(p, fai) {
+  const vera = Object.getOwnPropertyDescriptor(process, 'platform');
+  Object.defineProperty(process, 'platform', { ...vera, value: p });
+  try { return await fai(); } finally { Object.defineProperty(process, 'platform', vera); }
+}
 
 test('«Spotify al 30» cambia solo Spotify, dice com\'era, e l\'annulla lo rimette lì', async () => {
   const r = await C.comanda({ cosa: 'volume', programma: 'spotify', livello: 30 });
