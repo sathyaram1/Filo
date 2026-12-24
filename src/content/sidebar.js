@@ -2561,7 +2561,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       const parsed = parseAssistantOutput(res.text, res.finishReason);
       // Una ricerca chiesta dal modello è un turno a metà: il seguito lo dice il turno dopo.
       if (session) {
-        session.esito = parsed.status === 'done' && !['web_search', 'documenti'].includes(parsed.kind) ? 'fatto' : null;
+        session.esito = parsed.status === 'done' && !['web_search', 'documenti', 'commenti'].includes(parsed.kind) ? 'fatto' : null;
         session.dopoPasso = false;
       }
 
