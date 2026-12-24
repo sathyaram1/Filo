@@ -280,6 +280,8 @@ async function cercaCarte(st, a, callId) {
       found, kept: fr.keepIds.length, unverified: fr.unverifiedIds.length, criterion: crit, total: sr.total,
       broken: !!sr.broken, why: fr.error ? (fr.error.userText || friendlyChatError(fr.error)) : '',
     }));
+    // Con nessuna tenuta lo dice già la frase sopra.
+    if (cardIds.length) frasi.push(Op.searchDiscardNote(via.length));
     const dove = fr.error ? rimedioDi(fr.error) : null;
     if (dove && g().SN_CHAT_ERRORS && g().SN_CHAT_ERRORS.rimedioPagina(dove)) st.rimedio = dove;
     // In cache vanno le carte che si mostrano, non le centinaia della rete larga.
