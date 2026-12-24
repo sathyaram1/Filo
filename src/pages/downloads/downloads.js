@@ -399,7 +399,7 @@
       } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
         e.preventDefault();
         const rect = row.getBoundingClientRect();
-        openCtxMenu(rect.left, rect.bottom, attuale());
+        openCtxMenu(rect.left, rect.bottom, attuale(), row);
       }
     });
     return row;
