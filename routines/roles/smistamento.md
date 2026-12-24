@@ -223,7 +223,8 @@ node scripts/domanda.mjs smista pubblica <file.json> [--tocca dati,sicurezza,gus
 
 Il file sta fuori dal repo, come ogni domanda. Un rifiuto
 `smistamento_prima_il_manutentore` vuol dire che spetta al passo 3 o al 4: il
-server cerca i principi anche sul titolo riscritto.
+server cerca i principi anche sul titolo riscritto. Quelli trovati lì li dice il
+rifiuto, e al passo 4 ne nomini uno con `--principio`.
 
 ## Come finisci
 
