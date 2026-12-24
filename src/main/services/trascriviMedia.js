@@ -308,7 +308,8 @@ async function sottotitoli(url, wc = null, signal = null) {
 
 // Altrove l'audio lo prende yt-dlp, come «Salva audio come…». Se non si può, l'errore dice perché e cosa fare.
 async function audioDalloStreaming(url, { wc = null, signal = null, avanza = () => {} } = {}) {
-  const r = await _dip.audioInStreaming({ url, webContents: wc, signal, avanza });
+  let r;
+  try { r = await conSegnale(_dip.audioInStreaming({ url, webContents: wc, signal, avanza }), signal); } catch (e) { seFermata(signal); throw e; }
   if (r && r.byte) {
     if (r.byte.length > T.MAX_BYTE) throw T.troppoGrande(r.byte.length);
     return r.byte;
