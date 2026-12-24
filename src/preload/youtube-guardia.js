@@ -102,10 +102,15 @@ function guarda({ window: w, segnala, partenzaMs = PARTENZA_MS, ora = () => Date
   doc.addEventListener('timeupdate', allaFine, true);
   doc.addEventListener('ended', allaFine, true);
 
+  // Passando al video dopo l'indirizzo cambia mentre quello di prima suona ancora: contano solo i secondi di fila visti
+  // sotto lo stesso indirizzo.
+  let corsa = null;
   doc.addEventListener('timeupdate', (e) => {
     const v = video(e);
-    const s = v && !inPubblicita(v) ? inizio.get(v) : null;
-    if (s && Math.abs(v.currentTime - s.pos) > 0.1) andati.add(videoDellaPagina(w));
+    if (!v || inPubblicita(v)) return;
+    const id = videoDellaPagina(w);
+    if (!corsa || corsa.v !== v || corsa.id !== id || v.currentTime < corsa.da) corsa = { v, id, da: v.currentTime };
+    else if (v.currentTime - corsa.da >= ANDATO_S) andati.add(id);
   }, true);
 
   return { spegni() { spento = true; lascia(); } };
