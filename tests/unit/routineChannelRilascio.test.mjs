@@ -78,17 +78,20 @@ test('in un contenitore le misure sono del contenitore: cgroup v2, età del proc
     '/sys/fs/cgroup/memory.max': '4294967296\n', // 4096 MB
     // campo 22 (avvio del processo 1) = 5000 tick = 50 s dopo l'avvio del kernel
     '/proc/1/stat': '1 (init) S 0 1 1 0 -1 4194560 100 0 0 0 1 2 0 0 20 0 1 0 5000 1000 100 18446744073709551615\n',
+    '/proc/stat': 'cpu 1 2 3\nbtime 1763000000\n',
   };
   const leggi = (p) => (p in file ? file[p] : null);
   assert.deepEqual(memoriaContenitore(leggi), { usedMb: 1536, limitMb: 4096 });
-  assert.equal(uptimeContenitore(3650, leggi), 3600);
-  assert.equal(uptimeContenitore(3650, () => null), null);
-  assert.equal(uptimeContenitore(10, leggi), null, 'un avvio nel futuro non è un uptime');
-  const osImpl = { uptime: () => 3650, freemem: () => 99 * 1048576, loadavg: () => [0.5, 0, 0] };
+  const osImpl = { uptime: () => 9 * 86400, freemem: () => 99 * 1048576, loadavg: () => [0.5, 0, 0] };
   const proc = { memoryUsage: () => ({ rss: 2 * 1048576 }) };
-  assert.deepEqual(statoContenitore({ osImpl, proc, leggi, elenca: () => [] }),
-    { uptimeS: 3600, freeMb: 2560, rssMb: 1536, loadAvg: 0.5 },
+  const ora = (1763000000 + 3650) * 1000;
+  const battito = statoContenitore({ osImpl, proc, leggi, elenca: () => [], ora });
+  assert.deepEqual(battito, { uptimeS: 3600, freeMb: 2560, rssMb: 1536, loadAvg: 0.5 },
     'uptime del contenitore, memoria che manca al tetto, memoria usata dal contenitore');
+  // Un conto solo (#3108.1): il battito e gli avvisi di fine sessione danno la stessa età alla stessa sessione.
+  assert.equal(battito.uptimeS, etaContenitoreS({ ora, avvioS: avvioContenitoreS(leggi) }));
+  const canale = readFileSync(resolve(REPO, 'scripts', 'routine-channel.mjs'), 'utf8');
+  assert.doesNotMatch(canale, /\/proc\/1\/stat/, 'il canale non rifà il conto da sé');
 });
 
 test('cgroup v1 senza tetto e, senza cgroup, la memoria è la somma di tutti i processi', () => {
