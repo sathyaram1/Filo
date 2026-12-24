@@ -33,6 +33,8 @@ function normalizza(q, { booleano, vero, nomeValido, passoVolume }) {
     if (!Number.isFinite(n)) return { errore: 'livello del volume non capito: un numero da 0 a 100' };
     out.livello = Math.round(Math.max(0, Math.min(100, n)));
     out.limitato = n < 0 || n > 100;
+    // Un valore di passaggio, col cursore ancora in mano: si applica, nel filo entra solo quello su cui lo si lascia.
+    if (vero(q.intanto)) out.intanto = true;
   }
   const verso = testo(q.verso ?? q.direzione).toLowerCase();
   if (verso) {
