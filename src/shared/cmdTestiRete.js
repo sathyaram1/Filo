@@ -93,7 +93,12 @@
     let rivolto = false; // appena dopo `>` o `<`
     for (const m of riga.matchAll(TOKEN)) {
       const { spazio, parola, segno } = m.groups;
-      if (spazio) { out += /\n/.test(spazio) ? ' ' : spazio; continue; }
+      if (spazio) {
+        // Una riga continuata senza uno spazio attacca le due parole.
+        if (!/[^\S\r\n]/.test(spazio)) dubbio = true;
+        out += /\n/.test(spazio) ? ' ' : spazio;
+        continue;
+      }
       if (segno) {
         if (segno === '"' || (segno === '\'' && fam !== 'cmd')) return riga;
         // Dopo `>` e `<` il comando continua: la parola dopo è un file, non un programma.
