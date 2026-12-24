@@ -188,7 +188,7 @@ class Lettore {
         }
         if (due === '((' && this.aritmetica(this.i)) { cmd.parole.push({ testo: '((', letterale: true, regioni: [] }); continue; }
         this.i += 1;
-        dentro(() => this.lista(')', elenco ? { composto: true, assegna: true, elenco } : sotto(ctx)));
+        dentro(() => this.lista(')', sotto({ assegna: ctx.assegna || elenco })));
         if (elenco) continue;
         cmd.parole.push({ testo: '(', letterale: cmd.parole.length === 0, regioni: [] });
         continue;
