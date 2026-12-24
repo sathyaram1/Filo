@@ -265,9 +265,12 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
 
 - al **battito**, ogni 2 ore al più: biglietti, guasti, deploy, suite, domande di processo;
 - a una **sveglia del server**, al segnale: guasto dichiarato, deploy del server rosso, suite rossa su main,
-  accensione nata morta di qualunque voce (la voce nel dettaglio: A, B, serverA, reteAperta, riservatiB…; `causa`
-  `quota` se all'accensione l'account era oltre il 100% della settimana, `non_quota` se no, con `pct` e `rinnovoMs`:
-  una `quota` si riprova da sola ogni 2 ore fino al rinnovo e non chiede niente; `sessioni` dà ogni sessione accesa in quel
+  accensione nata morta di qualunque voce che non sia per la quota (la voce nel dettaglio: A, B, serverA, reteAperta,
+  riservatiB…; `causa` `quota` se all'accensione l'account era oltre il 100% della settimana, `non_quota` se no, con `pct`
+  e `rinnovoMs`: una `quota` si riprova da sola ogni 2 ore fino al rinnovo e non chiede niente, quindi da sola non ti
+  accende e la trovi fra i segnali all'accensione dopo (#3501); una voce che muore ancora dopo il rinnovo dell'account,
+  senza mai essere tornata viva, è `non_quota` anche oltre il 100%, con `dalMs` che dice da quando muore, e ti accende: lì
+  la quota era una scusa e la causa va cercata; `sessioni` dà ogni sessione accesa in quel
   giro, con `creazione` (`id`, `senza_id`, `errore` col testo), `stato` letto alla dichiarazione (`mai_arrivata` = mai
   chiesto un biglietto, `biglietto_negato`/`biglietto_preso` con l'ultima `risposta` e `richiestaDopoMin`; `preso` vale
   anche quando l'ultima richiesta ha avuto «niente» dopo il biglietto, con `bigliettoDopoMin`; `mai_creata`…) e
