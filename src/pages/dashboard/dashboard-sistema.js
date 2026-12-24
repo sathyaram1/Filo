@@ -242,14 +242,7 @@
     // Il campo di Rinomina usa da sé Esc e Invio.
     if (e.target && e.target.classList && e.target.classList.contains('dash-sis-rinomina')) return;
     if (e.key === 'Escape') { e.preventDefault(); const da = box.ancora; chiudiBox(); if (da && da.isConnected) da.focus(); return; }
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-    if (e.target && e.target.type === 'range') return;
-    const opzioni = [...box.el.querySelectorAll('.sn-select-option:not([aria-disabled="true"]):not([hidden])')];
-    if (!opzioni.length) return;
-    e.preventDefault();
-    const i = opzioni.indexOf(document.activeElement);
-    const passo = e.key === 'ArrowDown' ? 1 : -1;
-    opzioni[(i + passo + opzioni.length) % opzioni.length].focus();
+    global.SN_DASH_SIS_PEZZI.frecce(e, box.el);
   }
 
   function righeInfo(contenitore, d) {
