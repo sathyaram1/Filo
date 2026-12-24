@@ -326,17 +326,17 @@ test('blocca, sblocca, azzera e rimetti i conti: chiesti a Filo succedono davver
   }, [LAYOUT, id]);
   const conti = () => app.evaluate(async () => (await globalThis.chrome.storage.local.get('sn_icon_usi')).sn_icon_usi?.conti || {});
 
-  // Bloccata, l'uso delle altre non la sposta.
-  expect((await chiedi({ type: 'SPOSTA_ICONA', icona: prossima, dove: 'blocca' })).executed).toBe(true);
-  expect((await disposizione(app)).bloccate).toContain(prossima);
+  // Bloccata, l'uso non la sposta; sbloccata sì.
+  expect((await chiedi({ type: 'SPOSTA_ICONA', icona: ultima, dove: 'blocca' })).executed).toBe(true);
+  expect((await disposizione(app)).bloccate).toContain(ultima);
   await usaMolto(ultima);
-  await expect.poll(fila).not.toEqual(prima);
-  expect((await fila())[0]).toBe(prossima);
-  expect((await chiedi({ type: 'SPOSTA_ICONA', icona: prossima, dove: 'sblocca' })).executed).toBe(true);
-  expect((await disposizione(app)).bloccate).not.toContain(prossima);
+  expect(await fila()).toEqual(prima);
+  expect((await chiedi({ type: 'SPOSTA_ICONA', icona: ultima, dove: 'sblocca' })).executed).toBe(true);
+  expect((await disposizione(app)).bloccate).not.toContain(ultima);
+  await usaMolto(ultima);
+  await expect.poll(async () => (await fila())[0]).toBe(ultima);
 
   const usati = await conti();
-  const conUso = await fila();
   expect(usati[ultima]).toBeGreaterThan(12);
   expect((await chiedi({ type: 'PULSANTE_PREFERENZE', pulsante: 'azzera_usi_icone' })).executed).toBe(true);
   expect(await conti()).toEqual({});
