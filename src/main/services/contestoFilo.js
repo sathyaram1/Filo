@@ -437,7 +437,7 @@ async function eventiDa(da, incognito, { pagine: conVisite = true, chiuse = fals
   const t0 = Date.parse(da);
   const dalCambio = (c) => ({ tipo: 'cambio', id: c.id, ts: c.agg || c.ts, cambio: c });
   let pagine = [];
-  try { pagine = await vociDiPagine(visite, acc); } catch (_) { pagine = []; }
+  try { pagine = await vociDiPagine(visite, acc, { chiuse }); } catch (_) { pagine = []; }
   return [...acc, ...cambi.filter((c) => c && c.id && !(Date.parse(c.agg || c.ts) <= t0)).map(dalCambio), ...pagine];
 }
 
