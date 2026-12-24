@@ -398,7 +398,7 @@ if [ $n = 0 ]; then dice errore programma-muto; exit 0; fi
 dice blocco flussi
 pactl list sink-inputs 2>/dev/null | grezzo
 `),
-      'audio-uscita': linux(NOME + LINUX_CAMBIA +String.raw`S="$FILO_SIS_USCITA"
+      'audio-uscita': linux(NOME + LINUX_CAMBIA + String.raw`S="$FILO_SIS_USCITA"
 if [ -n "$FILO_SIS_PROGRAMMA" ]; then
 ` + FLUSSI + String.raw`  n=0
   for k in $K; do pactl move-sink-input "$k" "$S" >/dev/null 2>&1 && n=$((n + 1)); done
