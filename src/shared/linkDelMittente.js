@@ -88,7 +88,7 @@
       }
       const soloLetto = tipo === 'ESEGUI_COMANDO' && SOLA_LETTURA.test(comando(a));
       const web = tipo === 'LEGGI_PAGINA' && /^https?:/i.test(String(a._output.url || ''));
-      if (web || (!preparabile && (DA_SCHERMO.has(tipo) || soloLetto))) {
+      if (web || (!preparabile && (DI_QUI.has(tipo) || soloLetto))) {
         out.push(...X.contestoDaAzioni([{ ...a, _output: { ...a._output, daFuori: undefined } }]).esterni.map((e) => e.testo));
       }
       // Guardare una finestra non prepara niente; un gesto o un tasto sì.
