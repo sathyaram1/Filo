@@ -1492,12 +1492,11 @@ async function rifacimento(rec, riusa) {
   const scope = scopeOf(rec);
   const uscita = await require('./uscitaRifacimento').sessionePerRifare({ ses: sessioneDi(rec), url: indirizzo, paese: rec.paese || null, scope });
   if (uscita.rifiuto) return { errore: PROXY_NON_DISPONIBILE_TEXT };
-  // Non rinominare `session`: la suite del server cerca questo nome (#3718).
-  const session = uscita.ses;
-  if (!session || typeof session.downloadURL !== 'function') return { errore: 'Non sono riuscito a far ripartire lo scaricamento' };
+  const ses = uscita.ses;
+  if (!ses || typeof ses.downloadURL !== 'function') return { errore: 'Non sono riuscito a far ripartire lo scaricamento' };
   if (rec._perConto) {
     require('./riprovaConPagina').riprova({
-      id: riusa, scope, ses: session, indirizzo, pagina: rec._pagina, nome: rec.filename, paese: uscita.paese || rec.paese || null, perConto: rec._perConto,
+      id: riusa, scope, ses, indirizzo, pagina: rec._pagina, nome: rec.filename, paese: uscita.paese || rec.paese || null, perConto: rec._perConto,
       eraPagina: require('./riprovaConPagina').eraPagina(rec),
     });
     return { conPagina: true };
