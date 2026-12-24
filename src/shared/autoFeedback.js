@@ -485,7 +485,7 @@
     if (!tutte.some((x) => x.comando)) {
       const muto = tutte.find((x) => !x.parole && comandoNonDetto(x.p, titoli));
       if (muto) muto.comando = true;
-      else return tutte.some((x) => x.parole) && tutte.some((x) => !x.parole && !DICE_RE.test(x.p) && !APRE_DOMANDA_RE.test(x.p) && !SOLO_CORTESIA_RE.test(x.p));
+      else return tutte.some((x) => x.parole) && tutte.some((x) => !x.parole && ![DICE_RE, APRE_DOMANDA_RE, GUARDA_RE, SOLO_CORTESIA_RE].some((re) => re.test(x.p)));
     }
     const unAzione = tutte.some((x) => x.comando && !x.parole);
     let diFilo = 0;
