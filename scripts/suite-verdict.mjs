@@ -392,8 +392,8 @@ export function specSuDisco(cartella = resolve(ROOT, 'tests')) {
     for (const d of readdirSync(dir, { withFileTypes: true })) {
       const nome = `${prima}${d.name}`;
       if (d.isDirectory()) {
-        if (!d.name.startsWith('.') && d.name !== 'node_modules' && nome !== 'verifica') visita(resolve(dir, d.name), `${nome}/`);
-      } else if (/\.spec\.(js|mjs)$/.test(d.name)) out.push(`tests/${normalizzaSpec(nome)}.spec.mjs`);
+        if (dellaSuite(`tests/${nome}/x.spec.mjs`)) visita(resolve(dir, d.name), `${nome}/`);
+      } else if (dellaSuite(`tests/${nome}`)) out.push(`tests/${normalizzaSpec(nome)}.spec.mjs`);
     }
   };
   visita(cartella, '');
