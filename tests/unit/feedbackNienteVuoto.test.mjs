@@ -21,7 +21,7 @@ const GRANDE = `data:image/png;base64,${'A'.repeat(Math.ceil((4 * 1024 * 1024 + 
 function reteFinta(deposito) {
   const ing = ingressoFinto();
   const prev = globalThis.fetch;
-  globalThis.fetch = async (url, opts) => {
+  globalThis.fetch = async (url) => {
     const u = String(url);
     if (u.startsWith('https://firebasestorage.googleapis.com/')) {
       if (deposito === 'rete') throw new TypeError('fetch failed');
