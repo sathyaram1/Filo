@@ -197,7 +197,8 @@
     return false;
   }
   function ricomincia(el, s, v) {
-    Object.assign(s, { firma: firmaDi(el) || s.firma, ultimo: v, pagina: paginaQui(), voce: null, sito: null });
+    const firma = firmaDi(el) || s.firma;
+    Object.assign(s, { firma, livelli: firma.livelli || s.livelli, ultimo: v, pagina: paginaQui(), voce: null, sito: null });
   }
   // L'utente ci mette mano: se intanto il sito ci ha aperto un'altra conversazione, quello che scrive è di questa.
   function toccato(el, s) {
