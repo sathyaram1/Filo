@@ -332,7 +332,7 @@ module.exports = function register(on, ctx) {
     if (motivo === 'not_on_board') return TORNATO_IN_LAVORAZIONE;
     if (motivo === 'empty_text') return { ok: false, error: 'Descrivi cosa non funziona ancora.' };
     if (motivo === 'text_too_long') return { ok: false, error: `Testo troppo lungo (al massimo ${r.max} caratteri).` };
-    if (motivo === 'rate_limited') return { ok: false, error: 'Troppi tentativi di fila: riprova fra un minuto.' };
+    if (motivo === 'rate_limited') return { ok: false, riprovabile: true, error: 'Troppi tentativi di fila: riprova fra un minuto.' };
     if (motivo === 'daily_limit') {
       return { ok: false, error: `Hai già segnalato ${r.max} fix ancora rotti nelle ultime 24 ore: riprova domani.` };
     }
