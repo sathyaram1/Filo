@@ -65,8 +65,9 @@
 
   const parole = (s) => s.split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !VUOTE.has(w) && !/^\d+$/.test(w));
   const inizioComune = (a, b) => { let n = 0; while (n < a.length && a[n] === b[n]) n += 1; return n; };
-  // «Il cancello» non è «cancella»: fra singolare e plurale una «a» finale non diventa «o».
-  const soloLaVocale = (a, b) => a.length === b.length && /[ao]$/.test(a) && /[ao]$/.test(b) && inizioComune(a, b) === a.length - 1;
+  // Di pari lunghezza cambia solo la vocale finale, e mai «a» con «o»: «modem» non è «model», «il cancello» non è «cancella».
+  const soloLUltima = (a, b) => a.length === b.length && inizioComune(a, b) === a.length - 1
+    && !(/[aeio]$/.test(a) && /[aeio]$/.test(b) && !(/[ao]$/.test(a) && /[ao]$/.test(b)));
   // Singolare e plurale; sotto le cinque lettere «code» e «coda» sono parole diverse.
   const stessa = (a, b) => a === b || (Math.min(a.length, b.length) >= 5 && !soloLaVocale(a, b)
     && inizioComune(a, b) >= Math.max(a.length, b.length) - 1);
