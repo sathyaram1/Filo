@@ -309,7 +309,7 @@
 
   global.SN_BATTERIA = {
     LIMITI, MODALITA, WATT, storiaValida, aggiungi, durata, fraseDurata, durataAParole, oraDi, curva, ripartisci, righe,
-    percentuali, guadagno, percentoRisparmio, salute, modalitaValida, nomeModalita, modalitaDetta,
+    percentuali, guadagno, percentoRisparmio, percentoLuce, wattSchermo, salute, modalitaValida, nomeModalita, modalitaDetta,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_BATTERIA;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
