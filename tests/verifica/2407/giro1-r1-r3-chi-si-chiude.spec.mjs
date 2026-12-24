@@ -17,7 +17,7 @@ test('r1 un processo lanciato da Filo non dà una riga «Filo» che si può chiu
   expect(r.programmi.filter((p) => p.chiudi).map((p) => p.nome)).toEqual([]);
 });
 
-test('r2 su Linux un collegamento che passa da un altro programma non gli cambia nome', () => {
+test('r3 su Linux un collegamento che passa da un altro programma non gli cambia nome', () => {
   const casa = cartellaTemporanea('filo-2407-');
   const scrivi = (d, nome, righe) => { fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, nome), `[Desktop Entry]\nType=Application\n${righe.join('\n')}\n`); };
   const sistema = path.join(casa, 'radice', 'usr', 'share', 'applications');
