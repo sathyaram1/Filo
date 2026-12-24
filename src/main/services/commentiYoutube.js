@@ -170,6 +170,7 @@ async function raccogli(scarica, id, { anonima = false, avanzamento = null, segn
     if (avanzamento) avanzamento(visti.size, totale);
   };
 
+  const fermato = new Promise((r) => { if (segnale) segnale.addEventListener('abort', r, { once: true }); });
   const inVolo = new Set();
   while ((coda.length || inVolo.size) && !pieno && !finita()) {
     while (coda.length && inVolo.size < insieme) {
