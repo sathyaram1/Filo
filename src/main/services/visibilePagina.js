@@ -1,5 +1,5 @@
-// Cosa di una pagina si vede, come lo vede l'utente: la regola sola della lettura (pageRead.js, paginaResa.js) e del
-// motore che agisce nelle pagine (motorePagina.js). Le due funzioni girano DENTRO la pagina e viaggiano come testo
+// Cosa di una pagina si vede, come lo vede l'utente: la regola sola della lettura (pageRead.js, paginaResa.js), del motore
+// che agisce nelle pagine (motorePagina.js) e del preload (qualcosaInVista.js). Le due funzioni girano DENTRO la pagina e viaggiano come testo
 // (`toString`): niente riferimenti fuori da sé. Prove: tests/unit/pageRead.test.mjs e tests/leggi-pagina-resa.spec.mjs.
 
 'use strict';
