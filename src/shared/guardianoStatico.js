@@ -1197,6 +1197,8 @@
     // Base64 a righe (il comando base64 va a capo ogni 76 caratteri) si legge come un pezzo solo.
     t = t.replace(/[A-Za-z0-9+/=_-]{16,}(?:[ \t]*\r?\n[ \t]*[A-Za-z0-9+/=_-]{4,})+|\S{8,}/g, (tok) => {
       if (/^data:image\//i.test(tok)) return tok;
+      // Senza niente da decodificare non si guarda oltre: su un'intera cronologia da esportare è quasi ogni parola.
+      if (!DA_DECODIFICARE.test(tok)) return tok;
       // Quanto del segreto porta: tutto (un segreto intero) o quante sue finestre.
       const quanto = (x) => {
         const lette = decodifiche(x.replace(/\s+/g, ''));
