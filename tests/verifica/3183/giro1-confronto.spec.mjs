@@ -86,7 +86,6 @@ test('pacco rovinato, o una cartella al suo posto: la pagina si apre e il menu c
     note[nome] = { errori: [...errori], sn: await page.evaluate(() => Object.getOwnPropertyNames(window).filter((k) => /^SN_/.test(k)).length) };
     await page.waitForTimeout(3500);
     note[nome].dopo = existsSync(pacco) ? [statSync(pacco).isFile(), statSync(pacco).size, buono.length] : null;
-    await page.close().catch(() => {});
   }
   writeFileSync(join(FUORI, 'pacco.json'), JSON.stringify(note, null, 1));
   const conte = Object.values(note).map((n) => n.sn);
