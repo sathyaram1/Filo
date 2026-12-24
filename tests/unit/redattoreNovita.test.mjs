@@ -161,8 +161,7 @@ describe('le righe della prossima pubblicazione, quando main ha appena cambiato 
     const prima = scrivi([['0.3.45', ['Del 31.']], ['0.3.44', ['Del 30.']]]);
     const minor = scrivi([['0.4.0', ['Del 31.']], ['0.3.44', ['Del 30.']]]);
     scrivi([['0.4.0', ['Del 31.', 'Fusa dopo.']], ['0.3.44', ['Del 30.']]]);
-    verde(prima);
-    const b = await bloccoDaRiscrivere(radice);
+    const b = await bloccoDaRiscrivere(radice, '', verde(prima));
     assert.deepEqual([b.motivo, b.blocco.version, b.blocco.features, b.commit, b.inCorsa], [undefined, '0.4.0', ['Del 31.'], minor, true]);
     assert.deepEqual(righeDelMese({ versione: '0.4.0', note: b.note }), ['Del 30.']);
     assert.match(contestoRedattore({ ...b, commit: b.commit }), /il primo di main con questo numero/);
