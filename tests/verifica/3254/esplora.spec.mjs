@@ -6,8 +6,8 @@ const st = (app) => app.evaluate(({ BrowserWindow }) => {
   return { schede: tm.tabs.map((t) => t.view.webContents.getURL()), nascoste: tm.inGiudizio.length, n: globalThis.__n, coda: tm.inGiudizio.map((t) => t._giudizio.coda.length), sicuro: tm.inGiudizio.map((t) => t.view.webContents.getURL()) };
 });
 const testi = async (avvisi, app) => {
-  const a = await (await avvisi()).locator('body').innerText().catch(() => '');
-  const altre = [];
+  const a = '';
+  const altre = await app.evaluate(async ({ webContents }) => (await Promise.all(webContents.getAllWebContents().map((w) => Promise.race([w.executeJavaScript('location.href.slice(0,50)+" || "+document.title+" || "+(document.body?document.body.innerText:"").replace(/\\s+/g," ").slice(0,200)').catch(() => ''), new Promise((k) => setTimeout(() => k('?'), 1000))])))).filter((t) => /127\.0\.0\.1/.test(t)));
   for (const w of app.windows()) { try { const t = await w.locator('body').innerText({ timeout: 300 }); if (/posizione|notifich|microfono/i.test(t)) altre.push(w.url().slice(0, 60) + ' :: ' + (t.match(/.{0,60}(posizione|notifich|microfono).{0,60}/i) || [''])[0]); } catch (_) {} }
   return { avviso: a.replace(/\s+/g, ' ').slice(0, 300), altre };
 };
