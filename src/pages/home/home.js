@@ -215,7 +215,7 @@
     card.addEventListener('click', clic);
     card.addEventListener('contextmenu', (e) => {
       e.preventDefault();
-      apriMenuScheda(e.clientX, e.clientY, page);
+      apriMenuScheda(e.clientX, e.clientY, page, card);
     });
     // Parità con il mouse: Invio/Spazio aprono come il clic, Maiusc+F10 o il tasto Menu come il tasto destro.
     // Solo sulla scheda: Invio sul suo pulsante è del pulsante.
