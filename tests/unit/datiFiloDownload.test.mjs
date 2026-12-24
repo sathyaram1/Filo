@@ -274,6 +274,8 @@ test('scaricare buttando via il contenuto non chiede di cestinare il dispositivo
   for (const cmd of [`curl -s -o /dev/null ${U}`, `wget -O /dev/null ${U}`, `curl -s ${U} | tee /dev/stderr`, `curl -s ${U} > /dev/null`]) assert.deepEqual([...cestino(cmd, BASH)], [], cmd);
   for (const cmd of [`curl.exe -s -o NUL ${U}`, `curl.exe -s -o nul: ${U}`, `iwr ${U} -OutFile NUL`]) assert.deepEqual([...cestino(cmd, PS)], [], cmd);
   assert.deepEqual([...cestino(`curl -s -o a.json ${U}`, BASH)], ['/home/mario/a.json']);
+  // Il valore di un'opzione non è l'indirizzo: nel cestino va il file che si scarica davvero.
+  for (const opz of ['--noproxy "*"', '--proxy-user a:b', '--oauth2-bearer x', '-B']) assert.deepEqual([...cestino(`curl ${opz} -O https://dati.example/a.sh`, BASH)], ['/home/mario/a.sh'], opz);
   assert.deepEqual([...cestino(`curl -s -o nul ${U}`, BASH)], ['/home/mario/nul'], 'fuori da Windows `nul` è un file');
 });
 
