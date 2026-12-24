@@ -134,6 +134,43 @@ test('smista pubblica: «stesseScelte» arriva al server fuori dalla domanda, e 
   assert.match(strano.err.join('\n'), /«stesseScelte» è true o false/);
 });
 
+// #3478: con un principio sul tema, o su un rilievo, la domanda va al manutentore; all'owner solo dichiarando cosa tocca.
+test('smista manutentore, e «--tocca» su smista pubblica: controllati prima del canale, mandati al server', async () => {
+  assert.deepEqual(leggiArgomenti(['smista', 'manutentore', '--testo', 'x']), { cmd: 'smista', op: 'manutentore', testo: 'x' });
+  assert.match(leggiArgomenti(['smista', 'manutentore']).errore, /smista manutentore vuole --testo/);
+  for (const forma of [['r.json', '--tocca', 'dati, gusto'], ['--tocca=dati,gusto,dati', 'r.json']]) {
+    assert.deepEqual(leggiArgomenti(['smista', 'pubblica', ...forma]), { cmd: 'smista', op: 'pubblica', tocca: ['dati', 'gusto'], file: 'r.json' });
+  }
+  for (const storta of [['r.json', '--tocca'], ['r.json', '--tocca', 'dati,noia'], ['r.json', '--tocca=toString']]) {
+    assert.match(leggiArgomenti(['smista', 'pubblica', ...storta]).errore, /--tocca vuole una o più voci.*dati \(dati degli utenti\)/);
+  }
+  assert.match(leggiArgomenti(['smista', 'pubblica', '--tocca', 'dati']).errore, /file JSON/);
+
+  const m = finto({ smistamento: { outcome: 'ok', reply: { fermo: '#1398' } } });
+  assert.equal(await esegui(['smista', 'manutentore', '--testo', 'D-41 è vicino.'], m.io), 0);
+  assert.deepEqual(m.canale[0].data, { op: 'manutentore', testo: 'D-41 è vicino.' });
+  assert.match(m.out.join('\n'), /passata al manutentore, #1398 è in coda ma fermo, e riparte con la sua nota.*all'owner non arriva/);
+  const senzaFermo = finto({ smistamento: { outcome: 'ok', reply: { fermo: '' } } });
+  assert.equal(await esegui(['smista', 'manutentore', '--testo', 'x'], senzaFermo.io), 0);
+  assert.match(senzaFermo.out.join('\n'), /va avanti con l'opzione consigliata/);
+
+  const p = finto({ file: { 'r.json': JSON.stringify(RISCRITTA) }, smistamento: { outcome: 'ok', reply: { id: 'D-12' } } });
+  assert.equal(await esegui(['smista', 'pubblica', 'r.json', '--tocca', 'dati'], p.io), 0);
+  assert.deepEqual(p.canale[0].data.tocca, ['dati']);
+  const senza = finto({ file: { 'r.json': JSON.stringify(RISCRITTA) }, smistamento: { outcome: 'ok', reply: { id: 'D-12' } } });
+  assert.equal(await esegui(['smista', 'pubblica', 'r.json'], senza.io), 0);
+  assert.equal('tocca' in senza.canale[0].data, false);
+});
+
+test('smista mostra: a chi spetta la domanda, prima di riscriverla; un server di prima non lo dice (#3478)', () => {
+  const con = (primaIlManutentore) => formattaFascicoloSmistamento({ domanda: { id: 'D-1' }, primaIlManutentore });
+  assert.match(con({ perche: 'principio', principi: ['D-41', 'D-9'], vietata: '' }), /A chi spetta: sul tema c'è già un principio \(D-41, D-9\): non va all'owner, a meno che tocchi una scelta sua \(--tocca\)/);
+  assert.match(con({ perche: 'rilievo', principi: [], vietata: '' }), /è un rilievo della verifica: non va all'owner/);
+  assert.match(con({ perche: 'principio', principi: ['D-41'], vietata: 'non_fidata' }), /il manutentore non può riceverla: il testo o il lavoro non sono fidati/);
+  assert.match(con({ perche: '', principi: [], vietata: '' }), /nessun principio trovato sul tema e non è un rilievo, può andare all'owner\.$/);
+  assert.doesNotMatch(con(undefined), /A chi spetta/);
+});
+
 test('smista guasto, ricevuti, automatica: il testo da stdin, le uscite del canale', async () => {
   const g = finto({ stdin: 'Il clone viene respinto con 403.\n', smistamento: { outcome: 'ok', reply: { difetto: '#1801', riusato: true, fermo: '#1790' } } });
   assert.equal(await esegui(['smista', 'guasto', '--chiave', 'git-server: 403', '--titolo', 'Clone respinto', '--testo', '-', '--resoconto', 'Aspetta #1801.'], g.io), 0);
