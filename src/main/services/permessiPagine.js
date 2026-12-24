@@ -448,7 +448,7 @@ function ricevutaDellaPagina(wc, frame) {
 // L'ultimo input dato alla scheda è caduto su un documento ancora vuoto: quello che ne segue (il menu, il collegamento
 // scelto) non l'ha chiesto l'utente a questa pagina.
 function clicPrimaDelDisegno(wc) {
-  return Boolean(wc && wc._filoSenzaRicevuta && wc._filoClicSulVuotoAlle);
+  return Boolean(wc && wc._filoSenzaRicevuta && wc._filoClicSulVuoto);
 }
 
 function delDocumentoInVista(wc, frame) {
