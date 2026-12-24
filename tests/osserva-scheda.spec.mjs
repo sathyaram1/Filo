@@ -491,7 +491,7 @@ test('nei turni della scheda osservata niente segnalazione automatica né propos
   await modelloFintoDelMain(app, [{ text: 'Non posso ordinare una pizza: non so farlo.' }]);
   await app.evaluate(() => {
     const AF = globalThis.SN_AUTO_FEEDBACK;
-    globalThis.__gate = { analisi: 0, proposte: 0, lezioni: 0, inviate: 0 };
+    globalThis.__gate = { analisi: 0, proposte: 0, inviate: 0 };
     AF.analyzeReply = () => { globalThis.__gate.analisi += 1; return { kind: 'capability_gap' }; };
     AF.composeProposal = () => { globalThis.__gate.proposte += 1; return null; };
     AF.compose = () => null;
