@@ -464,22 +464,6 @@ export function memoriaContenitore(leggi = leggiFileDiSistema) {
 }
 
 /**
- * Da quanto vive il CONTENITORE: l'età del suo processo 1, da /proc/1/stat
- * (campo 22: l'avvio in tick dall'avvio del kernel, 100 tick al secondo su
- * Linux). L'uptime del kernel, in un contenitore, è quello della macchina che
- * lo ospita. null dove /proc non c'è. PURA (legge con `leggi`).
- */
-export function uptimeContenitore(uptimeKernelS, leggi = leggiFileDiSistema) {
-  const stat = leggi('/proc/1/stat');
-  if (!stat) return null;
-  const dopoNome = String(stat).slice(String(stat).lastIndexOf(')') + 2).trim().split(/\s+/);
-  const avvioTick = Number(dopoNome[19]);
-  if (!Number.isFinite(avvioTick) || !Number.isFinite(uptimeKernelS)) return null;
-  const s = uptimeKernelS - avvioTick / 100;
-  return s >= 0 ? s : null;
-}
-
-/**
  * La memoria residente di TUTTI i processi visibili (somma di
  * /proc/<pid>/statm, pagine da 4 KB): la memoria del lavoro, non del solo
  * processo che batte. null senza /proc. PURA (legge con `leggi`/`elenca`).
