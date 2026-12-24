@@ -873,7 +873,7 @@
         // Una routine riservati per account (#2069): conta le accensioni sue, manutentore compreso.
         for (const k of ['A', 'B']) {
           const p = leggi(`La routine riservati dell'account ${k}`, pauseLette.pause[`riservati${k}`], { contoDi: 'routine' });
-          if (p) righeRiservati.push(rigaPausa('mg-auto-warn', p.testo, p.dettaglio));
+          if (p) righeRiservati.push(rigaConTogli(`riservati${k}`, p, mgRiservatiMsg));
         }
       }
       // Cosa ha deciso il pacemaker su di lei all'ultimo giro: senza, «accesa» sull'interruttore non dice se parte.
