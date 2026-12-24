@@ -146,6 +146,7 @@
   // L'uscita di un comando prende la classe di ciò che ha letto (#2987), dall'analisi del classificatore, mai dal modello.
   // Nel dubbio la regola di sempre, classe 4; «nessuna fonte» solo per una lettura nota nel perimetro (livello 1).
   const USCITA_DI_UN_COMANDO = Object.freeze({ classe: 4, campo: 'terminale', chiave: 'terminale:uscita', motivo: 'ho letto l\'uscita di un comando' });
+  const NOMI_SCARICATI = Object.freeze({ classe: 5, campo: 'terminale', chiave: 'nomi:scaricati', motivo: 'ho letto i nomi dei file scaricati' });
   const NOMI_NEL_MOTIVO = 3;
   const nomeDi = (p) => String(p).split(/[\\/]/).filter(Boolean).pop() || String(p);
   // La chiave di un file letto, uguale per il comando e per LEGGI_DOCUMENTO (uno spostamento vale per le due strade):
