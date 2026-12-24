@@ -871,10 +871,6 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['value'])
         && request.resource.data.value is int
         && request.resource.data.value >= 0;
-      allow update: if request.resource.data.keys().hasOnly(['value'])
-        && request.resource.data.value is int
-        && request.resource.data.value == resource.data.value + 1
-        && request.resource.data.value <= 1000000;
       allow delete: if false;
     }
 
