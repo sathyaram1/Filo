@@ -329,17 +329,28 @@ una regola nominata accanto, vanno all'owner. Ognuno che passa di qui lascia una
 riga del server nel recap; al terzo di fila sullo stesso lavoro la domanda va
 dritta all'owner, senza smistamento.
 
-**Un guasto suo** (#1249.3, #1249.4). La regola intera sta qui: gli altri testi
-rimandano a questo paragrafo e non la riscrivono. Una sessione del manutentore
-che si chiude con un guasto (`--guasto` nel rilascio) lo lascia fermo fino alla
-prossima **sessione chiusa bene**, cioè arrivata al rilascio senza guasto.
-Intanto il pacemaker non lo accende per nessun automatismo: né il battito, né
-un segnale (i guasti degli altri lavori, la fusione di una correzione che un
-lavoro aspettava, una domanda di processo, un deploy o una suite rossi), né una
-sveglia chiesta prima, che non suona. Ognuna di quelle accensioni cadrebbe
-sullo stesso guasto e ne dichiarerebbe un altro. Lo accendono solo:
+**Un guasto suo** (#1249.3, #1249.4, #3706). La regola intera sta qui: gli altri
+testi rimandano a questo paragrafo e non la riscrivono. Una sessione del
+manutentore che si chiude con un guasto (`--guasto` nel rilascio) lo lascia
+fermo fino alla prossima **sessione chiusa bene**, cioè arrivata al rilascio
+senza guasto. Intanto non lo accendono né il battito, né un segnale (i guasti
+degli altri lavori, la fusione di una correzione che un lavoro aspettava, una
+domanda di processo, un deploy o una suite rossi), né una sveglia chiesta
+prima, che non suona: sono accensioni che non sanno se la causa è passata. Lo
+accendono solo:
 
-- la **decisione del mattino**, che è il tentativo del giorno;
+- la **riprova**, da solo, dopo un'attesa contata dal guasto: trenta minuti al
+  primo, due ore al secondo di fila, quattro ore dal terzo in poi. Al **terzo
+  guasto di fila dello stesso gruppo** smette di riprovare e resta fermo fino al
+  mattino. Guasti di gruppi diversi allungano l'attesa ma non lo fermano. Un
+  tentativo che cade senza rilascio non cambia il conto, e il successivo aspetta
+  almeno quanto un battito;
+- il **canale tornato**: se il guasto era del canale (il server non gli ha
+  consegnato il lavoro), basta che un altro ruolo dopo il guasto abbia ricevuto
+  il suo lavoro e l'abbia chiuso senza guasto. Riparte al giro dopo, anche se
+  era fermo fino al mattino. Se riparte così e ricade sul canale, questa prova
+  non vale più fino alla prossima sessione chiusa bene, e resta la riprova;
+- la **decisione del mattino**, che c'è sempre;
 - l'**owner dalla chat**, quando chiede di farlo ripartire (di solito dopo aver
   sistemato l'ambiente): subito, senza aspettare il mattino;
 - la risposta **«lascialo riprovare»** dell'owner alla domanda del controllo
