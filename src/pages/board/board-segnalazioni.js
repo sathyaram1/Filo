@@ -180,7 +180,7 @@
     }
     // La conferma è sul pulsante della riga: dal menu partirebbe con un clic solo.
     if (siRitira(v)) out.push({ label: 'Ritira', run: () => righe.get(v.id)?.chiediRitiro() });
-    out.push({ label: 'Togli dall’elenco',run: () => togliVoce(v.id) });
+    out.push({ label: 'Togli dall’elenco', run: () => togliVoce(v.id) });
     return out;
   }
 
