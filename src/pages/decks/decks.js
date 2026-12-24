@@ -2494,7 +2494,7 @@
     $('commanderLine').addEventListener('contextmenu', (e) => {
       if (!current || !current.commander) return;
       e.preventDefault();
-      openCtx(e.clientX, e.clientY, cardMenuItems(current.commander));
+      openCtx(e.clientX, e.clientY, cardMenuItems(current.commander), { elemento: $('commanderLine') });
     });
     $('commanderLine').addEventListener('click', (e) => {
       if (current && current.commander && e.target.closest('.dk-prose-card')) openCarousel([current.commander], 0);
