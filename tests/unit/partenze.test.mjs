@@ -129,6 +129,9 @@ test('l\'annullo distingue chi seguiva la partenza dell\'owner e chi aveva scelt
   const [c2] = P.segnaCambi([{ chiave: 'tts.rate', prima: codice, dopo: 0.6 }], scelta, altra);
   assert.equal(c2.seguivaPrima, false);
   assert.deepEqual(P.scelteDellAnnullo([c2], { tts: { rate: codice } }), { detti: ['tts.rate'], partenza: [] });
+  // Due ritocchi fusi in uno tengono il segno del primo «prima» e dell'ultimo «dopo».
+  const { cambi: [fuso] } = globalThis.SN_CAMBI.fondi({ cambi: [c1] }, { cambi: [{ chiave: 'tts.rate', prima: codice, dopo: 0.7 }], ts: 1 });
+  assert.deepEqual(fuso, { chiave: 'tts.rate', prima: 1.5, dopo: 0.7, seguivaPrima: true });
 });
 
 test('leggere le impostazioni con ogni partenza cambiata non pesa sull\'avvio', () => {
