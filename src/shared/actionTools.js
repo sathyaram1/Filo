@@ -436,7 +436,7 @@
     // #2272 — come metterle nella risposta lo dice l'esito: qui solo quando servono.
     IMMAGINI_WEB: {
       via: ['web', 'immagini'], risultato: true,
-      description: 'foto da mettere nella risposta, se l\'utente vuole vedere qualcosa o una foto spiega meglio.',
+      description: 'foto per la risposta, se l\'utente vuole vedere qualcosa o una foto spiega meglio.',
       properties: { query: S() }, required: ['query'],
     },
     GENERA_IMMAGINE: {
