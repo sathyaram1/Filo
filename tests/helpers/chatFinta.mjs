@@ -54,12 +54,11 @@ export async function modelloFinto(app, giri, { famiglie = null } = {}) {
     };
     if (famiglie) {
       globalThis.SN_PROVIDERS.completeWithFallback = async (o) => {
-        const m = Object.keys(famiglie).concat('').find((x) => {
-          const p = globalThis.SN_DOMANDE_TURNO.prompt(x || 'x');
-          return o.messages[0].content === p[0].content && (!x || o.messages[1].content === p[1].content);
-        });
-        if (m === undefined) return origIntera(o);
-        return { model: o.attempts[0].model, provider: o.attempts[0].provider, usage: {}, text: JSON.stringify({ chiede: famiglie[m] || [] }) };
+        const { prompt } = globalThis.SN_DOMANDE_TURNO;
+        const [sistema, parole] = o.messages.map((m) => m.content);
+        if (sistema !== prompt('x')[0].content) return origIntera(o);
+        const detto = Object.keys(famiglie).find((m) => prompt(m)[1].content === parole);
+        return { model: o.attempts[0].model, provider: o.attempts[0].provider, usage: {}, text: JSON.stringify({ chiede: famiglie[detto] || [] }) };
       };
     }
     globalThis.__chatFinta_calls = [];
