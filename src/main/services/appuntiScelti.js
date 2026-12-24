@@ -63,7 +63,7 @@ function scegli(voci, azione, { rimette = false } = {}) {
     }
     fra = del;
   }
-  if (detto(a.tutte)) return { voci: fra, altre: 0, incerta };
+  if (a.tutte === true) return { voci: fra, altre: 0, incerta };
   const n = Math.floor(Number(a.quante));
   // «Rimettila» senza dire quale: quelle nascoste con l'ultima richiesta, tutte insieme.
   const ultime = rimette && !tipo && !parole.length && !(n >= 1) && fra.length
