@@ -215,15 +215,29 @@ function dopoIlSito(e, fai) {
 function gestiDiUnRiquadro(Z, s) {
   let suppressContextMenu = false;
   let centralePreso = false;
+  let medioDetto = null;
+
+  // Si dice già qui: fra questo evento e il mousedown il riquadro può montare tutto Filo, più dell'attesa del frame
+  // principale (ATTESA_DOCUMENTO_MS), che allora decide senza sapere del link.
+  function onPointerDown(e) {
+    medioDetto = null;
+    if (e.button === 1 && e.pointerType === 'mouse' && gestoVero(e)) medioDetto = diciMedio(e);
+  }
+  function diciMedio(e) {
+    const lascia = !s.modalita() && !!(suUnLink(e) || incollaQui(e, Z));
+    s.manda(lascia ? { tipo: 'medio', lascia } : { tipo: 'medio' });
+    return { lascia };
+  }
 
   function onMouseDown(e) {
     if (!gestoVero(e)) return;
     if (e.button === 1) {
-      if (!s.modalita() && (suUnLink(e) || incollaQui(e, Z))) { s.manda({ tipo: 'medio', lascia: true }); return; }
+      const { lascia } = medioDetto || diciMedio(e);
+      medioDetto = null;
+      if (lascia) return;
       e.preventDefault();
       e.stopPropagation();
       centralePreso = true;
-      s.manda({ tipo: 'medio' });
       return;
     }
     // Il numero aperto nel riquadro di passaggio si applica con un clic altrove, anche qui dentro.
@@ -283,13 +297,14 @@ function gestiDiUnRiquadro(Z, s) {
 
   return {
     gesti: [
+      ['pointerdown', onPointerDown, true],
       ['mousedown', onMouseDown, true],
       ['mouseup', onMouseUp, true],
       ['contextmenu', onContextMenu, true],
       ['wheel', onWheel, { capture: true, passive: false }],
       ['keydown', onKeyDown, true],
     ],
-    azzera() { suppressContextMenu = false; centralePreso = false; },
+    azzera() { suppressContextMenu = false; centralePreso = false; medioDetto = null; },
   };
 }
 
