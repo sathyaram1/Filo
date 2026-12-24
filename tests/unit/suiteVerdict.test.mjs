@@ -46,6 +46,9 @@ import {
   RIGHE_PER_ERRORE,
   CARATTERI_PER_ERRORE,
   TETTO_ERRORI,
+  fileNonRaggiunti,
+  righeRegistro,
+  specSuDisco,
 } from '../../scripts/suite-verdict.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
