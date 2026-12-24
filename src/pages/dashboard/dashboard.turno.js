@@ -369,6 +369,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
       return r;
     }
     const err = makeBubble({ role: 'filo', text: (invito && invito.message) || r?.error || 'Errore.' });
+    if (!invito && r?.error) err._errore = String(r.error).trim();
     // #3305 — una parola dell'errore porta il perché al passaggio (la configurazione dei modelli non arrivata).
     if (!invito && r?.spiega && self.SN_SPIEGAZIONI?.testoCon) err.replaceChildren(self.SN_SPIEGAZIONI.testoCon(document, r.error, r.spiega));
     // #360 — la bolla d'errore dice "riprova": darglielo da fare a mano
