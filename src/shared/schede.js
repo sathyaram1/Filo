@@ -148,6 +148,13 @@
         if (v.controllo === undefined) errori.push(`${qui}: manca «controllo», la risposta del controllo sui feedback vecchi`);
         else fuori('controllo', CONTROLLI);
       } else if (v.controllo !== undefined) errori.push(`${qui}: «controllo» c'è, ma su un feedback giovane il controllo non parte`);
+      if (v.suite !== undefined) {
+        fuori('suite', SUITE_GIRO);
+        if (!c.rossi || !c.rossi.length) errori.push(`${qui}: «suite» vale solo per una segnalazione che segue un rosso su main`);
+      }
+      if (v.suite === 'rossa' ? !(Number.isSafeInteger(v.corsa) && v.corsa > 0) : v.corsa !== undefined) {
+        errori.push(`${qui}: «corsa» è l'id della corsa rossa, e c'è solo con «suite: rossa»`);
+      }
       if (v.verifica !== undefined) fuori('verifica', VERIFICHE);
       else if (v.esito === 'archivia') errori.push(`${qui}: un'archiviazione vuole «verifica», la conclusione del controllo rifatto`);
       else if (NON_PIU_DA_FARE.indexOf(v.controllo) >= 0) errori.push(`${qui}: col controllo che dice «${v.controllo}» serve «verifica», il controllo rifatto da capo`);
