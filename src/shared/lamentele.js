@@ -133,7 +133,7 @@
     // Le parole dell'utente attorno al guasto: { soggetti, dopo }, i possibili soggetti nell'ordine in cui provarli.
     // Null se non è una lamentela.
     function cosaNonVa(text, reply) {
-      const norm = senzaCortesia(normalizzaDomanda(text));
+      const norm = senzaCortesia(normalizzaDomanda(text).replace(/\bnn\b/g, 'non'));
       // «Scrivi a Marco: lo zoom non funziona», «… , traducilo»: è il contenuto di un comando.
       if (clausole(norm.replace(/[.!?;\n]+/g, ',')).some((c) => PORTA_CONTENUTO_RE.test(c))) return null;
       const diSi = DICE_DI_SI_RE.test(String(reply || '').toLowerCase());
