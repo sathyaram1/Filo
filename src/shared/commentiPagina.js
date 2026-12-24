@@ -247,17 +247,8 @@
     let usati = 0;
     let presi = 0;
     for (const c of lista) {
-      if (!c || typeof c !== 'object') continue;
-      let testo = pulito(c.testo, MAX_TESTO + 1);
-      if (!testo) continue;
-      if (testo.length > MAX_TESTO) testo = `${testo.slice(0, MAX_TESTO)} [… commento tagliato qui]`;
-      // Un commento letto con la forma generica ha l'autore dentro il testo: «anonimo» sarebbe falso.
-      const meta = c.generico === true ? [] : [pulito(c.autore, MAX_CAMPO) || 'anonimo'];
-      const voti = pulito(c.voti, 20);
-      if (voti) meta.push(`${voti} mi piace`);
-      const quando = pulito(c.quando, 40);
-      if (quando) meta.push(quando);
-      const riga = `${c.risposta === true ? '    ↳ ' : '- '}${meta.length ? `${meta.join(' · ')}: ` : ''}${testo}`;
+      const riga = rigaDi(c);
+      if (!riga) continue;
       if (usati + riga.length + 1 > tetto) break;
       righe.push(riga);
       usati += riga.length + 1;
