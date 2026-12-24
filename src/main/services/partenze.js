@@ -58,10 +58,8 @@ async function cambia({ voce, valore, annulla = '' }, idToken) {
   if (!idToken) return { ok: false, error: 'Sessione scaduta: rifai l\'accesso.' };
   const togli = valore === undefined;
   if (!Elenco().voce(voce)) return { ok: false, error: 'Filo non conosce questa impostazione.' };
-  if (!togli || !Elenco().aperta(voce)) {
-    const r = Elenco().valida(voce, togli ? Elenco().partenzaDelCodice(voce) : valore);
-    if (!r.ok) return { ok: false, error: r.perche };
-  }
+  const giudizio = Elenco().valida(voce, togli ? Elenco().partenzaDelCodice(voce) : valore);
+  if (!togli && !giudizio.ok) return { ok: false, error: giudizio.perche };
   // Il valore di prima lo dice il server, non la copia in memoria: il registro deve dire il vero.
   const letto = await leggiDoc(MODELS_DOC, null, { pubblico: true, campi: [CAMPO] });
   if (!letto.risposto || !letto.doc) return { ok: false, error: 'Le partenze di adesso non si leggono: riprova fra poco.' };
