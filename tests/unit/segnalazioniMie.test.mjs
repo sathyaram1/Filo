@@ -96,6 +96,22 @@ test('mandata, inviata, risolta: la voce cambia stato e lo dice alle pagine aper
   assert.equal((await M.elenco()).find((x) => x.id === 'sub-2').stato, 'chiusa');
 });
 
+test('#1400 ritirata: resta scritto che l’ha chiusa chi l’ha mandata, e non si va più a chiederne lo stato', async () => {
+  await M.registra({ id: 'sub-rit', testo: 'ripensato' });
+  await M.inviata('sub-rit', { feedbackId: 'fbRit' });
+  assert.ok((await M.numeri()).aperti.includes('fbRit'));
+  await M.ritirata('sub-rit');
+  const stato = async () => (await M.elenco()).find((x) => x.id === 'sub-rit').stato;
+  assert.equal(await stato(), 'ritirata');
+  assert.ok(!(await M.numeri()).aperti.includes('fbRit'));
+  await M.chiusa('fbRit', { stato: 'chiusa' });
+  await M.inviata('sub-rit', { feedbackId: 'fbRit' });
+  assert.equal(await stato(), 'ritirata');
+  const v = M.voce({ id: 'z', testo: 'x', stato: 'risolta' });
+  assert.equal(M.applica(v, 'ritirata'), null, 'una già risolta non si ritira');
+  await M.togli('sub-rit');
+});
+
 test('un invio che non parte resta scritto come «non partito», mai «in partenza» per sempre', async () => {
   await M.registra({ id: 'sub-3', testo: 'senza rete' });
   await M.nonPartita('sub-3');
