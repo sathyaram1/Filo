@@ -1425,7 +1425,7 @@ const _perProve = {
   usaPiattaformaPannelli(p) { piattaformaPannelli = p || null; },
 };
 
-const api = { comanda, normalizzaRichiesta, risolviNome, uriImpostazioni, pannelliImpostazioni, normalizzaIndirizzo, _perProve };
+const api = { comanda, normalizzaRichiesta, risolviNome, uriImpostazioni, pannelliImpostazioni, normalizzaIndirizzo, computerBatteria: batteriaInFila, _perProve };
 globalThis.SN_COMANDI_SISTEMA = api;
 
 module.exports = {
