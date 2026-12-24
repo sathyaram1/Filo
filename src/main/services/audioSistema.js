@@ -350,6 +350,7 @@ function script({ PS_INIZIO, SH_INIZIO, psCompila }) {
 ` + corpo;
   // I flussi sono numeri che PulseAudio non riusa: uno finito nel frattempo non è mai un altro programma.
   const FLUSSI = String.raw`case "$FILO_SIS_FLUSSI" in ''|*[!0-9\ ]*) dice errore programma-muto; exit 0 ;; esac
+K="$FILO_SIS_FLUSSI"
 `;
   const NOME = String.raw`case "$FILO_SIS_USCITA" in ''|-*|*[!A-Za-z0-9_.:+@-]*) dice errore parametro; exit 0 ;; esac
 `;
