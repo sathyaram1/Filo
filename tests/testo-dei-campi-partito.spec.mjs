@@ -147,8 +147,11 @@ for (const campo of ['editor', 'textarea']) {
       await expect.poll(() => quanti(app), { timeout: 5000 }).toBe(0);
       await resta(page, app, VUOTO);
     };
-    test('dentro un modulo che il browser invia, il commento pubblicato lascia il disco e non ricompare', nelModulo(''));
-    test('dentro un modulo che il sito ferma e invia da sé, il commento pubblicato lascia il disco e non ricompare',
-      nelModulo('f.onsubmit = async (e) => { e.preventDefault(); const t = leggi(); await spedisci(t); pubblica(t); metti(""); };'));
+    test('dentro un modulo che il browser invia, il commento pubblicato lascia il disco e non ricompare', async ({ app, openTab, testServer }) => {
+      await nelModulo('', { app, openTab, testServer });
+    });
+    test('dentro un modulo che il sito ferma e invia da sé, il commento pubblicato lascia il disco e non ricompare', async ({ app, openTab, testServer }) => {
+      await nelModulo('f.onsubmit = async (e) => { e.preventDefault(); const t = leggi(); await spedisci(t); pubblica(t); metti(""); };', { app, openTab, testServer });
+    });
   });
 }
