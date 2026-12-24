@@ -22,7 +22,8 @@ const SCEGLI_JS = readFileSync(resolve(ROOT, 'scripts', 'ultima-suite-verde.mjs'
 const { PASSI, casella } = await import('../../scripts/release-platform-alarm.mjs');
 const { CHIAVE_FERMO, SOGLIA_ORE, LAVORO_UNIT_WINDOWS, WORKFLOW_VERDE } = await import('../../scripts/ultima-suite-verde.mjs');
 const { nomeEsitoParte, rossiDellePartiMancanti } = await import('../../scripts/suite-verdict.mjs');
-const { chiaviDelRegistroUnit } = await import('../../scripts/build-alarm.mjs');
+const { CASI_PER_PARTE, SECONDI_A_CASO, quanteParti } =await import('../../scripts/parti-suite.mjs');
+const { chiaviDelRegistroUnit } =await import('../../scripts/build-alarm.mjs');
 
 /** Il testo di un job (dalla sua riga `  nome:` alla successiva). */
 function job(nome, testo = YML) {
@@ -46,7 +47,7 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
   const catenaJob = senzaCommenti(job('aggiornamenti', IMP_YML));
   const elencoAvviso = passi(avvisoJob);
   const suitePasso = elenco.find((p) => /npx playwright test/.test(p.corpo));
-  const parti = ((suite.match(/^\s+parte:\s*\[([^\]]*)\]\s*$/m) || [])[1] || '').split(',').map((x) => Number(x.trim()));
+  const partiJob = senzaCommenti(job('parti', SUITE_YML));
   const tetto = (testo) => Number((testo.match(/timeout-minutes:\s*(\d+)/) || [])[1]);
 
   test('parte a ogni spinta su main, e a mano su qualunque ramo', () => {
@@ -114,12 +115,21 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
   test('su Linux, divisa in parti che girano insieme: matrice, --shard e verdetto contano le stesse parti', () => {
     assert.match(suite, /runs-on:\s*ubuntu-latest/, 'la suite gira su Linux, come nel contenitore delle routine');
     assert.match(verdettoJob, /runs-on:\s*ubuntu-latest/);
-    assert.ok(parti.length >= 2, 'la suite in fila su una macchina sola passava il suo tetto');
-    assert.deepEqual(parti, parti.map((_, i) => i + 1), 'le parti si contano da 1 senza buchi: una parte saltata è un pezzo di suite mai provato');
     assert.match(suite, /fail-fast:\s*false/, 'una parte rossa non deve fermare le altre: i loro rossi servono al feedback');
-    assert.ok(suitePasso.corpo.includes(`--shard=\${{ matrix.parte }}/${parti.length}`), 'Playwright deve dividere la suite in tante parti quante la matrice');
+    assert.match(suite, /^ {4}needs:\s*parti\s*$/m);
+    assert.match(suite, /^ {8}parte:\s*\$\{\{\s*fromJSON\(needs\.parti\.outputs\.parti\)\s*\}\}\s*$/m, 'la matrice la dà la misura della suite (#3411)');
+    assert.ok(suitePasso.corpo.includes('--shard=${{ matrix.parte }}/${{ needs.parti.outputs.totale }} '), 'Playwright deve dividere la suite in tante parti quante la matrice');
     const v = elencoVerdetto.find((p) => p.id === 'verdetto');
-    assert.ok(v?.corpo.includes(`--parti ${parti.length} --esiti blob-report`), 'il verdetto deve sapere quante parti aspettare');
+    assert.ok(v?.corpo.includes('--parti ${{ needs.parti.outputs.totale || 1 }} --esiti blob-report'),
+      'il verdetto deve sapere quante parti aspettare; senza il conto ne aspetta una, che manca, e la corsa non passa per verde');
+  });
+
+  test('il conto delle parti lo fa lo strumento del ramo, e le sue uscite arrivano agli altri lavori', () => {
+    const passo = passi(partiJob).find((p) => p.id === 'conta');
+    assert.ok(passo, 'nessun passo conta le parti');
+    assert.match(passo.corpo, /run: node scripts\/parti-suite\.mjs \| tee -a "\$GITHUB_OUTPUT"$/m);
+    for (const k of ['parti', 'totale']) assert.ok(partiJob.includes(`${k}: \${{ steps.conta.outputs.${k} }}`), k);
+    assert.match(partiJob, /ref:\s*\$\{\{\s*github\.sha\s*\}\}/, 'un commit chiesto per una versione può essere di prima dello script');
   });
 
   test('lancia Playwright come nel contenitore senza schermo, e ogni parte lascia l\'esito col nome che il verdetto cerca', () => {
@@ -139,23 +149,25 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
     assert.ok(globale > 0 && passo > 0 && lavoro > 0, 'ognuno dei tre tetti va scritto');
     assert.ok(globale < passo * 60_000, 'scaduto il tetto di Playwright la parte chiude da sé e lascia l\'esito dei casi girati');
     assert.ok(passo < lavoro, 'il tetto del passo deve stare sotto quello del lavoro, o l\'esito della parte non si carica');
+    assert.ok(globale >= 1.5 * CASI_PER_PARTE * SECONDI_A_CASO * 1000, 'una parte deve poter durare la metà in più del previsto: sotto, i casi lenti capitati insieme la lasciano a metà (#3411)');
     assert.match(suitePasso.corpo, /continue-on-error:\s*true/, 'l\'uscita di Playwright è rossa anche per i soli rossi noti');
     assert.ok(tetto(verdettoJob.split(/^ {4}steps:/m)[0]) > 0, 'anche il verdetto ha il suo tetto');
   });
 
-  // #3428: misure del 23/12/2026. Chi accorcia la suite rimisura e cambia questi due numeri insieme alla matrice.
+  // #3428: misure del 23/12/2026. Chi accorcia la suite rimisura e cambia questi due numeri.
   test('la suite ci sta per intero: ogni caso gira prima del tetto di Playwright, anche nella parte più lenta', () => {
     const SOMMA_MIN = 820;
     const PARTE_LENTA = 1.25; // le parti si dividono per numero di casi: la più lenta dura un quarto più della media
     const globale = Number((suitePasso.corpo.match(/--global-timeout=(\d+)/) || [])[1]) / 60_000;
-    const lenta = (SOMMA_MIN / parti.length) * PARTE_LENTA;
+    const { casi } = JSON.parse(readFileSync(resolve(ROOT, 'tests', 'suite-misura.json'), 'utf8'));
+    const lenta = (SOMMA_MIN / quanteParti(casi)) * PARTE_LENTA;
     assert.ok(globale >= lenta * 1.2, `la parte più lenta dura circa ${Math.round(lenta)} minuti e il tetto è ${globale}: senza un quinto di margine i suoi ultimi casi non girano mai`);
   });
 
   test('il verdetto gira dopo tutte le parti, anche con una rossa, ma non a corsa annullata', () => {
-    assert.match(verdettoJob, /^ {4}needs:\s*suite\s*$/m);
+    assert.match(verdettoJob, /^ {4}needs:\s*\[parti, suite\]\s*$/m);
     const se = (verdettoJob.match(/^ {4}if:\s*(.+)$/m) || [])[1] || '';
-    for (const result of ['success', 'failure']) {
+    for (const result of ['success', 'failure', 'skipped']) {
       assert.equal(valutaCondizione(se, { needs: { suite: { result, outputs: {} } } }), true, `con le parti ${result} il verdetto deve girare`);
     }
     assert.equal(valutaCondizione(se, { needs: { suite: { result: 'failure', outputs: {} } }, cancellata: true }), false);
