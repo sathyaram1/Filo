@@ -119,7 +119,8 @@ function installa({ ipcRenderer, window: w, evento = null, ora = Date.now }) {
     const c = cambi.get(el) || {};
     if (c.timer) w.clearTimeout(c.timer);
     const utente = diverso(el) && daUtente(el);
-    cambi.set(el, { utente, tirato: utente && (gesto.volume || gesto.leva), timer: w.setTimeout(() => finito(el), QUIETE_MS) });
+    // In pausa una dissolvenza può essere appena finita: lì vale solo chi ha mosso il volume, e uno zero solo se tirato.
+    cambi.set(el, { utente, inPausa: utente && (gesto.leva || (gesto.volume && el.volume > 0)), timer: w.setTimeout(() => finito(el), QUIETE_MS) });
     // Sotto il volume scelto è una dissolvenza, e si lascia fare; sopra si sentirebbe più forte di quanto l'utente vuole.
     if (diverso(el) && !utente && el.volume > scelta.volume) applica(el);
   }
