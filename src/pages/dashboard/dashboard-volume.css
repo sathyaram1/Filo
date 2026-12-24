@@ -1,0 +1,61 @@
+/* L'app Volume della colonna destra (#2406): il resto viene dall'app Bluetooth (dashboard-bluetooth.css) e dal riquadro
+   di sistema (dashboard.css, .dash-sis-*); qui il muto, le righe di chi suona e il livello del microfono. */
+.dash-vol-sezione { margin-top: 6px; }
+.dash-vol-sezione[hidden],
+.dash-vol-avviso[hidden] { display: none; }
+/* In alto a destra c'è la X. */
+.dash-vol-tutto { padding: 4px 38px 4px 8px; }
+.dash-vol-muto {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--sn-muted);
+  cursor: pointer;
+  transition: background-color calc(0.12s * var(--sn-motion, 1));
+}
+.dash-vol-muto svg { display: block; }
+.dash-vol-muto:hover,
+.dash-vol-muto:focus-visible { background: rgba(var(--sn-accent-rgb), 0.18); color: var(--sn-fg); outline: none; }
+.dash-vol-muto[aria-pressed="true"] { color: var(--dash-accent, var(--sn-accent)); }
+.dash-vol-prog {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 26px;
+  align-items: center;
+  column-gap: 8px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  transition: opacity calc(0.12s * var(--sn-motion, 1));
+}
+.dash-vol-prog > .dash-vol-muto { grid-row: 1 / span 2; }
+.dash-vol-testa { grid-column: 2; display: flex; align-items: baseline; gap: 6px; min-width: 0; line-height: 1.4; cursor: grab; }
+.dash-vol-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-vol-testa .dash-sis-disp-vero { flex: 0 2 auto; min-width: 0; }
+.dash-vol-testa .dash-sis-valore { margin-left: auto; }
+.dash-vol-prog input[type="range"] {
+  grid-column: 2;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--sn-accent);
+  cursor: pointer;
+}
+.dash-vol-prog input[hidden],
+.dash-vol-testa [hidden] { display: none; }
+.dash-vol-prog > .dash-bt-piu { grid-column: 3; grid-row: 1 / span 2; margin-left: 0; }
+.dash-vol-prog:hover > .dash-bt-piu,
+.dash-vol-prog:focus-within > .dash-bt-piu { opacity: 1; }
+/* In pausa: più chiaro, intero appena ci si va sopra per usarlo. */
+.dash-vol-pausa { opacity: 0.55; }
+.dash-vol-pausa:hover,
+.dash-vol-pausa:focus-within { opacity: 1; }
+.dash-vol-disp .dash-sis-disp-testo { flex: 1; }
+/* Il livello del microfono: segue la voce da sé, a ogni fotogramma. */
+.dash-vol-livello { display: block; height: 4px; margin: 4px 0 1px; border-radius: 2px; overflow: hidden; background: rgba(var(--sn-accent-rgb), 0.18); }
+.dash-vol-livello > span { display: block; height: 100%; border-radius: 2px; background: var(--sn-accent); transform: scaleX(0); transform-origin: left; }
