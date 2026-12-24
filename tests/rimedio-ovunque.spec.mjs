@@ -58,6 +58,13 @@ async function newtabPage(app) {
   throw new Error('newtab non trovata');
 }
 
+// L'avviso dei crediti finiti che il main dice nella barra della finestra (#1832): propone la chiave propria, e ha il tasto.
+async function creditiNellaBarra(barra) {
+  const nominano = async () => (await barra.tutti()).filter((a) => a.text.includes('tua chiave OpenRouter'));
+  await expect.poll(async () => (await nominano()).length, { timeout: 15_000 }).toBeGreaterThan(0);
+  for (const a of await nominano()) expect(a.tasti, a.text).toContain('Apri Uso di Filo');
+}
+
 // Il tasto arriva nello strato come aggiornamento della sezione: lo si lascia posare prima del clic.
 const ASPETTA_VISTO_MS = 700;
 
