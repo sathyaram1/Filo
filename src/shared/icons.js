@@ -1051,6 +1051,8 @@
     palette: [palette, corso('rullo', '*')],
     // `dispInEar`, `dispCuffie`…: la serie dei dispositivi Bluetooth.
     ...serie('disp', DISPOSITIVI, () => corso('respira', '*')),
+    // `uscitaCasse`, `uscitaSchermo`: le uscite audio che non sono Bluetooth.
+    ...serie('uscita', USCITE, () => FERMA),
     // `reteCasa`, `reteUfficio`…: la serie delle reti Wi-Fi; «altro» sono gli archi, e si muovono come loro.
     ...serie('rete', RETI, (k) => (k === 'altro' ? corso('archi', 'p3 p2 p1 .') : FERMA)),
     // `reteSegnale(size, tacche)`: la forza, da 1 a 4.
