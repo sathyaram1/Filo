@@ -162,8 +162,8 @@
       nomi = true;
       if (calcolato(t)) incerto = true;
     }
-    // Senza `-C` un membro calcolato (`tar -xf a.tar "$f" -O`) resta quello che sembra: la forma di tutti i giorni.
-    if (r.cartella == null && incerto && r.tiene) r.stampa = r.stampa || testi.some((t) => /^-[A-Za-z]*O/.test(t) || opzioneLunga(t, 'to-stdout', 4) != null);
+    // `tar -xf a.tar "$f" -O` è la forma di tutti i giorni; con una cartella data stampare a schermo non ha senso.
+    if (stampaIncerta && r.cartella != null) r.stampa = false;
     return r;
   }
 
