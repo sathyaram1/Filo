@@ -118,3 +118,39 @@ test('Filo esegue la ricerca web e risponde con i risultati reali', async ({ app
   expect(hasUrl).toBe(true);
   expect(hasHeader).toBe(true);
 });
+
+const CERCA_E_RISPONDI = [
+  { text: 'Cerco gli orari.', actions: [{ type: 'CERCA_WEB', query: 'orari del museo' }] },
+  { text: 'RISPOSTA_FINALE.', actions: [] },
+];
+
+test('il motore che rifiuta la ricerca: in chat è una ricerca non riuscita, non «nessun risultato» (#3130)', async ({ app, openTab }) => {
+  const page = await openTab(NEWTAB);
+  await stubSequenceAndSearch(app, CERCA_E_RISPONDI, null);
+  await motoreCheRifiuta(app, Infinity);
+
+  await page.locator('#input').fill('a che ora apre il museo?');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA_FINALE' })).toBeVisible({ timeout: 15_000 });
+
+  const [nonRiuscita, motivo, vuota] = await turnContains(app, 1, ['non riuscita (', 'ha rifiutato la richiesta', 'nessun risultato']);
+  expect(nonRiuscita).toBe(true);
+  expect(motivo).toBe(true);
+  expect(vuota).toBe(false);
+  expect(await app.evaluate(() => globalThis.__richiesteAlMotore)).toBe(2);
+  // Anche il filo, che il modello rilegge nei messaggi dopo, la ricorda come fallita.
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_IL_FILO.accaduti())
+    .filter((e) => e.tipo === 'ricerca').map((e) => [e.testo, e.fallita === true, e.risultati ?? null])))
+    .toEqual([['orari del museo', true, null]]);
+});
+
+test('il motore che rifiuta una volta sola: Filo riprova da sé e la risposta ha i risultati (#3130)', async ({ app, openTab }) => {
+  const page = await openTab(NEWTAB);
+  await stubSequenceAndSearch(app, CERCA_E_RISPONDI, null);
+  await motoreCheRifiuta(app, 1);
+
+  await page.locator('#input').fill('a che ora apre il museo?');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA_FINALE' })).toBeVisible({ timeout: 15_000 });
+  expect(await turnContains(app, 1, ['https://museo.example/orari', 'non riuscita ('])).toEqual([true, false]);
+});
