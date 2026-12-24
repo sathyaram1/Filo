@@ -1158,7 +1158,7 @@ export function sommaSottoAgente(rep, sub) {
   for (const m of Array.isArray(sub.models) ? sub.models : []) if (!rep.models.includes(m)) rep.models.push(m);
   for (const n of Array.isArray(sub.notes) ? sub.notes : []) {
     // Le note sui tagli degli elenchi si rifanno qui sotto sui conti sommati.
-    if (NOTE_DEI_TAGLI.test(n) || n.startsWith(`${NOTA_RIFIUTI}:`) || NOTE_DEI_CONTI.test(n)) continue;
+    if (NOTE_DEI_TAGLI.test(n) || n.startsWith(`${NOTA_RIFIUTI}:`) || n.startsWith(`${NOTA_RETE}:`) || NOTE_DEI_CONTI.test(n)) continue;
     const nota = `sotto-agente: ${n}`;
     if (!rep.notes.includes(nota)) rep.notes.push(nota);
   }
