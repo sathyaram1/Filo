@@ -15,6 +15,7 @@ import { leggiIndice, leggiSchede, leggiNonFidati, fileProbabiliDi } from '../sc
 import { righeAttese } from './stato-attese.mjs';
 import { giorniInterventi, righeCosti, righeFermi, righeInterventi } from './manutentore-fermi-costi.mjs';
 import { righePosti } from './manutentore-posti.mjs';
+import { istanteIso } from './stato-pause.mjs';
 import { USO_MODELLI, comandoModelli } from './manutentoreModelli.mjs';
 import { USO_COMPITO, richiestaCompito, rigaCompito } from './manutentore-compito.mjs';
 import { tutteLePagine } from './rapporti-pagine.mjs';
