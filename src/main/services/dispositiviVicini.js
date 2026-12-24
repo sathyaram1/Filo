@@ -3,6 +3,8 @@
 // ricorda storia, sondaggi e scelte del modello. Regole: tests/unit/dispositiviVicini.test.mjs.
 'use strict';
 
+if (!globalThis.SN_SISTEMA) require('../../shared/sistema.js');
+
 // La serie disegnata (src/shared/icons.js, `disp` + nome): il modello sceglie solo fra queste.
 const ICONE = ['inEar', 'cuffie', 'cassaPiccola', 'cassaGrande', 'hifi', 'telefono', 'tablet', 'computer', 'auto',
   'orologio', 'tastiera', 'mouse', 'controller', 'altro'];
