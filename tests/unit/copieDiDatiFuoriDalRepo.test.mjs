@@ -132,8 +132,7 @@ describe('copie di dati del server fuori dal repo', () => {
   function ramoConStrumenti() {
     const s = scene();
     gitScena(s.work, ['checkout', '-q', '-b', 'claude/prova']);
-    mkdirSync(join(s.work, 'scripts', 'lib'), { recursive: true });
-    for (const f of ['scripts/copie-in-scena.mjs', 'scripts/lib/copie-di-dati.mjs']) copyFileSync(join(ROOT, f), join(s.work, f));
+    mettiControlli(s.work);
     gitScena(s.work, ['add', '-A']);
     gitScena(s.work, ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', 'strumenti']);
     gitScena(s.work, ['push', '-q', 'origin', 'claude/prova']);
@@ -445,8 +444,7 @@ describe('una copia dei feedback si ferma in qualunque forma, intera o tagliata'
   test('col controllo di git una copia in un .md o in un .txt non parte nemmeno con un push a mano', () => {
     const s = scene();
     gitScena(s.work, ['checkout', '-q', '-b', 'claude/prova']);
-    mkdirSync(join(s.work, 'scripts', 'lib'), { recursive: true });
-    for (const f of ['scripts/copie-in-scena.mjs', 'scripts/lib/copie-di-dati.mjs']) copyFileSync(join(ROOT, f), join(s.work, f));
+    mettiControlli(s.work);
     gitScena(s.work, ['add', '-A']);
     gitScena(s.work, ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', 'strumenti']);
     assert.equal(installaControlloSpedizione(s.work), 'installato');
