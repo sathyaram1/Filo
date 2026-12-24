@@ -186,6 +186,7 @@
 
   const inviata = (id, dati) => aggiorna(perId(id), 'inviata', dati);
   const nonPartita = (id) => aggiorna(perId(id), 'non_partita');
+  const ritirata = (id) => aggiorna(perId(id), 'ritirata');
   /**
    * L'annuncio all'avvio: `stato` è 'risolta' o 'chiusa' (archiviata o doppia, senza modifiche).
    * Una segnalazione mandata prima che l'elenco esistesse entra qui, coi dati dell'annuncio; una più recente che
