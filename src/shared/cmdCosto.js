@@ -19,6 +19,7 @@
     admin: 'chiede i permessi di amministratore',
     storia: 'riscrive la storia di git: i salvataggi tolti, qui o sul server, possono non tornare',
     ingresso: 'scrive dove si decide chi entra nel computer o cosa parte all\'avvio: chiavi, avvio automatico, profili della shell',
+    metaIgnota: 'scrive in un posto che non si sa prima di lanciarlo: può essere fra le chiavi, nell\'avvio automatico o nei profili della shell',
     delicato: 'legge una cartella delicata: chiavi, password o profili del browser',
     spedisce: 'spedisce un file a un altro computer',
     spedisceDelicato: 'spedisce un file delicato o che contiene un segreto',
