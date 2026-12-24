@@ -337,13 +337,6 @@ namespace FiloSuoni {
 
 const ID_WINDOWS = String.raw`^\{0\.0\.[01]\.[0-9a-fA-F]{8}\}\.\{[0-9a-fA-F-]{36}\}$`;
 
-// Il programma di Homebrew che cambia uscita e ingresso: macOS non ha un comando suo.
-const MAC_TROVA = String.raw`A=
-for c in "$(command -v SwitchAudioSource 2>/dev/null)" /opt/homebrew/bin/SwitchAudioSource /usr/local/bin/SwitchAudioSource; do
-  if [ -n "$c" ] && [ -x "$c" ]; then A=$c; break; fi
-done
-`;
-
 function script({ PS_INIZIO, SH_INIZIO, psCompila }) {
   const windows = (corpo) => PS_INIZIO + psCompila(CS_SUONI) + `try {\n${corpo}} catch { Dice 'errore' 'eccezione'; Dice 'dettaglio' $_.Exception.Message }\n`;
   const linux = (corpo) => SH_INIZIO + String.raw`command -v pactl >/dev/null 2>&1 || { dice errore manca-pactl; exit 0; }
