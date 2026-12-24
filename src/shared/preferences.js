@@ -3374,6 +3374,7 @@
     },
     // #2398 — lo stesso controllo con la home chiusa: serve ad accorgersi dei dispositivi accesi.
     {
+      nascosta: fuoriDaWindows,
       scrive: ['bluetoothSondaggioFuori'],
       aiuto: '"ogni 2 minuti" | "ogni 10 minuti" | "spento" (a home chiusa, per accorgersi dei dispositivi accesi)',
       costo: 1,
