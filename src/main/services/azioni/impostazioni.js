@@ -497,7 +497,7 @@ async function azionePulsantePreferenze(action, { sender }) {
   if (pulsante === 'ripristina_aspetto') {
     const { partial, cambiati } = P.aspettoDiSerie(await Storage.getSettings());
     if (!cambiati) return no('l\'aspetto, colore delle schede compreso, è già tutto ai valori di serie', { invariato: true });
-    await applySettingsUpdate(partial);
+    await applySettingsUpdate(partial, { partenza: globalThis.SN_PARTENZE.nominate(partial) });
     return { executed: true, kept: false, output: { ripristinati: cambiati } };
   }
   // #1268 — i pulsanti della pagina Sicurezza: il file lo sceglie l'utente nella finestra del sistema, mai Filo.
