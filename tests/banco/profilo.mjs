@@ -2,7 +2,7 @@
 // da un Filo vero (la cronologia la migra lui nei suoi file) e poi copiato intero per ogni ripetizione.
 // Tutto è deterministico: stessi nomi, stesse date, stesse pagine. Le pagine le serve un server locale della corsa.
 import { createServer } from 'node:http';
-import { cpSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 
@@ -89,6 +89,8 @@ export async function preparaModello(origine, apriEChiudi) {
   }));
   await apriEChiudi(cartella);
   if (!existsSync(join(cartella, 'cronologia-ai'))) throw new Error('profilo del banco: Filo non ha migrato la cronologia');
+  const compilato = [join(cartella, 'codice-compilato'), join(cartella, 'codice-insieme')].flatMap((c) => (existsSync(c) ? readdirSync(c) : [])).filter((n) => !/^(moduli\.js(on)?|percorso-app\.txt)$/.test(n));
+  if (compilato.length) throw new Error(`profilo del banco: c'è già codice compilato (${compilato.join(', ')}), non sarebbe un primo avvio`);
   const dati = JSON.parse(readFileSync(storage, 'utf8'));
   dati.sn_open_tabs = schede(origine);
   writeFileSync(storage, JSON.stringify(dati));

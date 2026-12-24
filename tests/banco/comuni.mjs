@@ -60,7 +60,9 @@ export const apriEChiudi = (radice) => async (cartella) => {
   // Il codice del processo principale in un file solo lo porta il pacchetto (src/main/codiceInsieme.js).
   const moduli = join(radice, 'src', 'main', 'codiceInsieme.js');
   if (existsSync(moduli)) richiedi(moduli).perIlPacchetto({ cartella: join(cartella, 'codice-insieme'), radice, timbri: true });
-  const app = await electron.launch({ args: [...argomentiScala, '.'], cwd: radice, env: { ...process.env, FILO_USER_DATA: cartella, NODE_ENV: 'test' } });
+  // Senza codice compilato: Filo lo scrive 5 s dopo l'avvio e la chiusura arriva intorno a quel momento, quindi un modello
+  // poteva averlo e l'altro no. Lo stesso commit contro sé stesso partiva 250 ms prima.
+  const app = await electron.launch({ args: [...argomentiScala, '.'], cwd: radice, env: { ...process.env, FILO_USER_DATA: cartella, NODE_ENV: 'test', NODE_DISABLE_COMPILE_CACHE: '1' } });
   try {
     const shell = await primaFinestra(app);
     await shell.waitForLoadState('domcontentloaded');
