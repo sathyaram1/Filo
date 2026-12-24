@@ -187,6 +187,7 @@ async function safeFetch(rawUrl, { signal, maxRedirects = 5, headers, redirectAm
   let metodo = method === 'POST' ? 'POST' : 'GET';
   let partenza = null;
   let origineLan = null;
+  let records = null;
   for (let i = 0; i <= maxRedirects; i++) {
     let u;
     try { u = new URL(current); } catch (_) { throw new Error('bad-url'); }
