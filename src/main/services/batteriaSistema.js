@@ -447,13 +447,51 @@ function gpuDaFdinfo(radice, pid) {
   return trovata ? ns / 1e9 : null;
 }
 
-function luminositaLinux(radice = '/') {
+function schermoLinux(radice) {
   for (const d of elenca(radice, 'sys/class/backlight')) {
     const v = Number(leggiFile(radice, 'sys/class/backlight', d, 'brightness') ?? NaN);
     const max = Number(leggiFile(radice, 'sys/class/backlight', d, 'max_brightness') ?? NaN);
-    if (max > 0 && v >= 0) return Math.min(100, Math.round((v / max) * 100));
+    if (max > 0 && v >= 0) return { quale: d, max, percento: Math.min(100, Math.round((v / max) * 100)) };
   }
   return null;
+}
+const luminositaLinux = (radice = '/') => { const s = schermoLinux(radice); return s && s.percento; };
+
+// Il file della luminosità lo scrive solo root: la sessione dell'utente la cambia chiedendola a logind.
+async function mettiLuceLinux(percento, { esegui = comando, radice = '/' } = {}) {
+  const s = schermoLinux(radice);
+  if (!s) return { ok: false, errore: 'luce-non-comandabile' };
+  const r = await esegui('busctl', ['call', 'org.freedesktop.login1', '/org/freedesktop/login1/session/auto',
+    'org.freedesktop.login1.Session', 'SetBrightness', 'ssu', 'backlight', s.quale, String(Math.max(1, Math.round((percento / 100) * s.max)))]);
+  return r.ok ? { ok: true, luminosita: luminositaLinux(radice) } : { ok: false, errore: 'luce-non-comandabile' };
+}
+
+// Le finestre dalla prima davanti, chieste al gestore delle finestre. Wayland non le dice a nessuno: null.
+const conX11 = () => !!process.env.DISPLAY && !process.env.WAYLAND_DISPLAY;
+async function finestreLinux({ esegui = comando, si = conX11() } = {}) {
+  if (!si) return null;
+  const r = await esegui('xprop', ['-root', '_NET_CLIENT_LIST_STACKING'], 3000);
+  return r.ok && /window id/.test(r.uscita) ? (r.uscita.match(/0x[0-9a-f]+/gi) || []).reverse() : null;
+}
+const pidDiFinestra = new Map();
+async function finestrePerPid(opzioni) {
+  const { esegui = comando } = opzioni || {};
+  const ids = await finestreLinux(opzioni);
+  if (!ids) return null;
+  await Promise.all(ids.filter((x) => !pidDiFinestra.has(x)).map(async (x) => {
+    const m = /=\s*(\d+)/.exec((await esegui('xprop', ['-id', x, '_NET_WM_PID'], 3000)).uscita);
+    if (m) pidDiFinestra.set(x, Number(m[1]));
+  }));
+  for (const x of pidDiFinestra.keys()) if (!ids.includes(x)) pidDiFinestra.delete(x);
+  const out = new Map();
+  for (const [x, pid] of pidDiFinestra) out.set(pid, [...(out.get(pid) || []), x]);
+  return out;
+}
+async function misuraLinux() {
+  const perPid = await finestrePerPid();
+  const l = daLinux();
+  if (l) for (const p of l.processi) p.finestre = perPid ? perPid.get(p.pid) || [] : null;
+  return l;
 }
 
 function daLinux({ radice = '/', voci = desktop(), uid = process.getuid ? process.getuid() : -1 } = {}) {
