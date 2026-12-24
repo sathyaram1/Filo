@@ -7,7 +7,7 @@ import { CONFIRM_HOST, clickConfirm, confirmState, fillConfirmInput, scrollConfi
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const SEC = 'filo://security/security.html';
-const PAGINA = '<!doctype html><body style="padding:40px"><p id="uno">primocopiato</p><p id="due">secondocopiato</p>'
+const PAGINA = '<!doctype html><body style="padding:40px"><p><span id="uno">primocopiato</span></p><p><span id="due">secondocopiato</span></p>'
   + '<textarea id="ta" rows="4" cols="40"></textarea></body>';
 
 const suDisco = (app) => app.evaluate(async () => (
