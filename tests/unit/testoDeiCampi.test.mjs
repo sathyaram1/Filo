@@ -91,6 +91,7 @@ test('a un editor il nome non basta: quello che aveva sopra si deve ritrovare, m
 });
 
 test('un testo lungo si taglia in pezzi corti, in mezzo a una parola e mai dentro un\'emoji, senza perdere niente', () => {
+  require('../../src/shared/testoScritto.js');
   require('../../src/content/editorDelSito.js');
   const { aPezzi } = globalThis.SN_EDITOR_SITO;
   assert.deepEqual(aPezzi('corto'), ['corto']);
