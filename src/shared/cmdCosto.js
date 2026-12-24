@@ -298,16 +298,10 @@
       for (const [a, cosa] of note.fiducia) c.note.fiducia.set(a, cosa);
       c.note.arrivati.push(...note.arrivati.filter((a) => !c.note.arrivati.includes(a)));
     };
-    // Un lancio dentro un altro è già fra le code del primo: si rientra solo nei testi fra virgolette, che sono righe loro.
-    if (!c.codeDelLancio) {
-      const scritte = parole.map(fraVirgolette);
-      parole.forEach((t, i) => {
-        if (!t || t.startsWith('-') || scritte.slice(i).includes(null)) return;
-        const note = c;
-        misuraCoda(scritte.slice(i).join(' '), note);
-      });
-    }
-    for (const t of comandi.concat(valori.filter((x) => /\s/.test(x.trim())))) misura(t, dentroA + 1);
+    const scritte = parole.map((t) => fraVirgolette(t, c));
+    parole.forEach((t, i) => { if (t && !t.startsWith('-')) misura([scritte.slice(i).join(' ')], { nellaCoda: true }); });
+    // Un argomento con degli spazi può essere una riga intera (`concurrently "npm run a" "npm run b"`).
+    for (const t of comandi.concat(valori.filter((x) => /\s/.test(x.trim())))) misura(t.split(/&&|\|\||[;&|\r\n]/), { nelLancio: livello + 1 });
     return d;
   }
 
