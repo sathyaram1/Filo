@@ -71,11 +71,16 @@ test('pacco rovinato, o una cartella al suo posto: la pagina si apre e il menu c
     cartella: () => { rmSync(pacco); mkdirSync(join(pacco, 'dentro'), { recursive: true }); },
   };
   const note = {};
+  const page = await openTab('filo://history/history.html');
+  await montata(page);
+  await page.waitForTimeout(3500);
+  const errori = [];
+  page.on('console', (m) => { if (m.type() === 'error') errori.push(m.text()); });
+  page.on('crash', () => errori.push('CRASH'));
   for (const [nome, fai] of Object.entries(prove)) {
     fai();
-    const page = await openTab('filo://history/history.html');
-    const errori = [];
-    page.on('console', (m) => { if (m.type() === 'error') errori.push(m.text()); });
+    errori.length = 0;
+    console.log(nome);
     await page.reload();
     await montata(page);
     note[nome] = { errori, sn: await page.evaluate(() => Object.getOwnPropertyNames(window).filter((k) => /^SN_/.test(k)).length) };
