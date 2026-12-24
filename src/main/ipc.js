@@ -1114,18 +1114,13 @@ function registerIpcHandlers() {
   // In coordinate della barra (px CSS), per dirle se è ancora sulla fila delle schede.
   ipcMain.handle('shell:puntatore', (event) => {
     const win = finestraDellaBarra(event.sender);
-    if (!win || win.isDestroyed()) return null;
-    const { screen } = require('electron');
-    const p = screen.getCursorScreenPoint();
-    const b = win.getContentBounds();
-    const z = event.sender.getZoomFactor() || 1;
-    return { x: (p.x - b.x) / z, y: (p.y - b.y) / z };
+    return require('./puntoNellaBarra').nellaBarra(require('electron').screen.getCursorScreenPoint(), win);
   });
 
-  // #3059 — dove stanno le schede, per riconoscere un clic che il sistema ha dato alla cornice.
-  ipcMain.on('shell:rettangoli-schede', (event, dati) => {
+  // #3059 — le zone della fila che si cliccano, per riconoscere un clic che il sistema ha dato alla cornice.
+  ipcMain.on('shell:zone-cliccabili', (event, dati) => {
     const win = finestraDellaBarra(event.sender);
-    if (win) require('./clicNellaCornice').rettangoli(win, dati);
+    if (win) require('./clicNellaCornice').zone(win, dati);
   });
 
   // #430 — solo la barra della finestra chiede la carta, e solo per le sue schede.
