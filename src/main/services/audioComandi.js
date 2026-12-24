@@ -140,7 +140,7 @@ async function programma(q, a) {
     Object.assign(p, { volume: r.volume, muto: r.muto });
     Object.assign(fuori, { volume: r.volume, muto: r.muto, prima, limitato: !!q.limitato });
   }
-  return { ...fuori, annulla: { ...chi, ...annulla } };
+  return Object.keys(annulla).length ? { ...fuori, annulla: { ...chi, ...annulla } } : fuori;
 }
 
 // PulseAudio non sposta di un passo un suono solo, e un cursore alzato toglie il muto come fa Windows.
