@@ -89,8 +89,15 @@ test('dal tasto destro sulla scheda: chiede, poi il sito si dimentica subito e l
   await tastoDestro(shell, `.tab[data-id="${id}"]`);
   await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Dimentica questo sito adesso'));
   await fotoDelMenu(app, 'tests/.shots/menu-dimentica-sito.png');
-  const t0 = Date.now();
   await scegli(app, 'Dimentica questo sito adesso');
+  await rispondi(app, 'cancel');
+  await shell.waitForTimeout(500);
+  expect(await partizione(app, id), 'detto di no, resta tutto').toBe(prima);
+  await tastoDestro(shell, `.tab[data-id="${id}"]`);
+  await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Dimentica questo sito adesso'));
+  await scegli(app, 'Dimentica questo sito adesso');
+  const t0 = Date.now();
+  await rispondi(app, 'ok');
   await expect.poll(() => partizione(app, id), { timeout: 10_000 }).not.toBe(prima);
   expect(await titolo(app, id), 'la pagina è ancora dentro coi cookie buttati').toBe('C=-');
   test.info().annotations.push({ type: 'tempo', description: `dimentica e ricarica: ${Date.now() - t0} ms` });
