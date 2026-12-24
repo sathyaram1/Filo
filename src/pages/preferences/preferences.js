@@ -2036,7 +2036,7 @@
     if (!sceltaInCorso) mostraAutonomia(settings.autonomia && settings.autonomia.livello);
     riempi(settings, (k) => !toccati.has(k) && valoreDelCampo(k) !== valoreSalvato(settings, k));
     riallineaToken(settings.themeTokens);
-    riallineaTabColor(settings.tabColor);
+    ColoreSchede.riallinea(settings.tabColor);
     const cartelle = settings.documenti && settings.documenti.cartelle;
     if (JSON.stringify(cartelle || []) !== JSON.stringify(cartelleSalvate || [])) {
       disegnaCartelle(cartelle);
