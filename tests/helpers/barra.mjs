@@ -99,14 +99,14 @@ export async function premiNellaBarra(app, id) {
   return barra;
 }
 
-// Il menu di Filo aperto adesso (una finestra data: con le voci; anche il suggerimento è data:, ma senza .menu).
+// Il menu di Filo aperto adesso. L'indirizzo `data:` è di prima: il banco lo cerca anche nelle versioni di confronto.
 export async function menuAperto(app, { tetto = 5000 } = {}) {
   const fine = Date.now() + tetto;
   while (Date.now() < fine) {
     for (const w of app.windows()) {
       let url = '';
       try { url = w.url(); } catch (_) { continue; }
-      if (url.startsWith('filo://shell/menu.html') && await w.$('.menu').catch(() => null)) return w;
+      if (/^(filo:\/\/shell\/menu\.html|data:text\/html)/.test(url) && await w.$('.menu').catch(() => null)) return w;
     }
     await new Promise((r) => setTimeout(r, 100));
   }
