@@ -153,20 +153,11 @@ describe('le righe della prossima pubblicazione, quando main ha appena cambiato 
       g('update-ref', 'refs/remotes/origin/main', 'HEAD');
       return g('rev-parse', 'HEAD');
     };
-    // Le corse di GitHub: solo il commit `verde` ha le prove importanti finite.
-    const vero = globalThis.fetch; const PATH = process.env.PATH; const git = dirname(execFileSync('which', ['git'], { encoding: 'utf8' }).trim());
-    const finti = join(radice, 'bin'); mkdirSync(finti); process.env.PATH = `${finti}:${git}`;
-    writeFileSync(join(finti, 'gh'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
-    t.after(() => { globalThis.fetch = vero; process.env.PATH = PATH; });
-    const verde = (sha) => {
-      globalThis.fetch = async (u) => ({ ok: true, json: async () => (/\/jobs/.test(u) ? { jobs: [{ name: 'unit-windows', conclusion: 'success' }] }
-        : { workflow_runs: [{ id: 1, head_sha: sha, conclusion: 'success', status: 'completed', event: 'push', head_branch: 'main' }] }) });
-    };
-    return { radice, scrivi, verde };
+    return { radice, scrivi };
   }
 
-  test('con la minor appena scritta e le prove in corsa, il redattore ha la minor e il mese; le righe fuse dopo no', async (t) => {
-    const { radice, scrivi, verde } = repo(t);
+  test('con la minor appena scritta e le prove in corsa, il redattore ha la minor e il mese; le righe fuse dopo no', async () => {
+    const { radice, scrivi } = repo();
     const prima = scrivi([['0.3.45', ['Del 31.']], ['0.3.44', ['Del 30.']]]);
     const minor = scrivi([['0.4.0', ['Del 31.']], ['0.3.44', ['Del 30.']]]);
     scrivi([['0.4.0', ['Del 31.', 'Fusa dopo.']], ['0.3.44', ['Del 30.']]]);
