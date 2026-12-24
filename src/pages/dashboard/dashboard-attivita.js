@@ -875,7 +875,8 @@
     const row = activityRowFor(a);
     if (row) {
       activity.addRow(row.tipo || a.type, row.icon, row.text, !!row.failed, row.cambi, a, row.title || '', row.parti || null);
-      if (rifiutataDallaRegola(a) && activity.mostra) activity.mostra(a);
+      // La causa che il modello non sa si legge senza cercarla: la sua risposta ne dice un'altra (#2776.5).
+      if ((rifiutataDallaRegola(a) || (a._output && a._output.fraseUtente)) && activity.mostra) activity.mostra(a);
       return true;
     }
     // Un link aperto resta un bottone sotto la risposta, ma il nodo del filo lo conta e lo nomina.
