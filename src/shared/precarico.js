@@ -34,7 +34,20 @@
     GIUDIZIO_AL_PASSAGGIO_MS: 150,
     TESTO_GIUDIZIO: 200,
     INDIRIZZO_GIUDIZIO: 600,
+    // La pagina intera (#1986): il mouse è fermo sul link da questo tempo; chi ci trema sopra non aspetta oltre il secondo.
+    PAGINA_FERMO_MS: 100,
+    PAGINA_FERMO_MAX_MS: 300,
+    PAGINA_TREMOLIO_PX: 3,
+    // Un campo appena scritto arriva nella cronologia di Chromium con questo ritardo: prima, tornando indietro si perderebbe.
+    PAGINA_DOPO_SCRITTO_MS: 1500,
+    // Una pagina pronta che nessuno apre costa memoria, e invecchia.
+    PAGINA_VITA_MS: 60000,
+    // Ogni quanto si riguarda se la pagina pronta può restare (la spina staccata, uno scaricamento partito).
+    PAGINA_RICONTROLLO_MS: 5000,
   });
+
+  // Quando si costruisce la pagina intera del link sotto il mouse. Il primo è quello di serie.
+  const MODI_PAGINA = Object.freeze(['spina', 'sempre', 'mai']);
 
   // Le parole d'azione stanno coi link sospetti (src/shared/linkSospetto.js). L'elenco non si allunga più a ogni caso
   // nuovo: il secondo controllo è il giudizio del modello (D-284 di #1985).
