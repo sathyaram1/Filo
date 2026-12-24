@@ -203,11 +203,12 @@
   }
 
   // Che riga è e quando è nata, per i contatori (#1467): il modulo e la data, mai il testo.
-  async function descriviRiga(via) {
+  async function descriviRiga(via, { fonti = [] } = {}) {
     if (via && via.lezione && typeof via.lezione === 'object') return { modulo: '', lezione: true, nata: via.lezione.ts || null };
     if (!via || typeof via.modulo !== 'string' || typeof via.riga !== 'string') return null;
-    const m = Q() ? Q().metaDi(await getFonti(), via.modulo, via.riga) : null;
-    return { modulo: via.modulo, lezione: false, nata: (m && m.nata) || null };
+    const { modulo, riga } = await doveSta(via, fonti) || via;
+    const m = Q() ? Q().metaDi(await getFonti(), modulo, riga) : null;
+    return { modulo, lezione: false, nata: (m && m.nata) || null };
   }
   async function descriviNascosta(id) {
     const n = (await getFonti()).nascoste.find((x) => x.id === id);
