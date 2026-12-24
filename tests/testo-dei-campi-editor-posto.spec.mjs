@@ -58,7 +58,7 @@ const componente = (pulsanteDentro) => doc(`<h2>Il post del giorno sulle torte d
       setTimeout(() => { const li = document.createElement('li'); li.textContent = t; document.getElementById('mandati').append(li); b.textContent = ''; }, 300); };</script>`);
 const nelComponente = (page) => page.evaluate(() => document.getElementById('host').shadowRoot.getElementById('box').innerText.trim());
 
-const tornaEParte = (pulsanteDentro) => async ({ app, openTab, testServer }) => {
+const tornaEParte = async (pulsanteDentro, { app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, componente(pulsanteDentro));
   await scrive(page, app, 'anche io la faccio così');
   await ricarica(page);
