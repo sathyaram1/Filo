@@ -47,20 +47,18 @@
 
   // ── I comandi di un cursore ──
 
-  // Mentre si trascina parte un comando alla volta, sempre con l'ultimo valore. `libero(t)`: niente in corso e niente
-  // finito dopo `t`, cioè una lettura chiesta a `t` dice com'è adesso e non com'era prima del gesto.
+  // Mentre si trascina parte un comando alla volta, sempre con l'ultimo valore.
   function coda(fai) {
     let voluto = null;
     let inVolo = false;
-    let finito = 0;
     return {
       async metti(v) {
         voluto = v;
         if (inVolo) return;
         inVolo = true;
-        try { while (voluto != null) { const x = voluto; voluto = null; await fai(x); } } finally { inVolo = false; finito = performance.now(); }
+        try { while (voluto != null) { const x = voluto; voluto = null; await fai(x); } } finally { inVolo = false; }
       },
-      libero: (t = Infinity) => !inVolo && t >= finito,
+      libero: () => !inVolo,
     };
   }
 
