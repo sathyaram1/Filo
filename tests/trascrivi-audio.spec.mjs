@@ -197,6 +197,10 @@ test('un vocale mai ascoltato: «Trascrivi» e «Salva audio come…» lo fanno 
   await page.locator('#play-a').click();
   await expect.poll(async () => (await suono('a'))?.volte).toBe(2);
   expect((await suono('a')).mutoAlPlay).toBe(false);
+  // Il sito rifà l'indirizzo a ogni ascolto: il vocale resta uno, e la voce non sparisce.
+  menu = await apriMenu(page, '#onda-a');
+  await expect(menu.voce('Trascrivi')).toHaveCount(1);
+  await page.keyboard.press('Escape');
 
   // «Salva audio come…» su un altro vocale mai ascoltato: stessa partenza muta, e il file arriva intero.
   const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
