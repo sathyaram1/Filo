@@ -226,8 +226,7 @@ async function cercaCarte(st, a, callId) {
         } })
       : await Scry.search(query, { identity: st.identity, signal: st.signal });
   } catch (e) {
-    if (st.signal.aborted) fermata();
-    if (st.signal.aborted) throw e;
+    if (st.signal.aborted) { fermata(); throw e; }
     const status = Number(e && e.status);
     const detail = String((e && e.details) || '');
     if (Number.isFinite(status) && status >= 400 && status < 500 && status !== 429) {
