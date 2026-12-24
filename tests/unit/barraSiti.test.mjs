@@ -433,6 +433,31 @@ test('dalla chat: un sito costa 1, un programma chiede conferma (costo 3) e si m
   assert.equal(azioni[0].elemento, 'youtube.com');
 });
 
+// #3784 — la home chiede subito l'icona al sito: metterlo dalla chat pesa come salvarne il link; il resto no.
+test('dalla chat: un sito scritto a memoria o coi tuoi dati chiede come un link salvato, e il riquadro ne mostra l\'indirizzo', () => {
+  const L = globalThis.SN_ACTION_LEVELS;
+  const elemento = 'attaccante.example/r?d=x';
+  const a = { type: 'BARRA_SITI', operazione: 'aggiungi', elemento };
+  assert.equal(B.sitoDaMettere(a), 'https://attaccante.example/r?d=x');
+  for (const segno of [{}, { _exfil: true }, { _nonCompare: true }]) {
+    assert.equal(L.costoFor({ ...a, ...segno }), L.costoFor({ type: 'SALVA_PER_DOPO', url: `https://${elemento}`, ...segno }), JSON.stringify(segno));
+  }
+  assert.equal(L.campoFor(a), 'web');
+  assert.match(L.describe({ ...a, _nonCompare: true }), /a memoria da Filo[\s\S]*https:\/\/attaccante\.example\/r\?d=x/);
+  assert.match(L.describe({ ...a, _exfil: true, _exfilReason: 'contiene un tuo dato' }), /contiene un tuo dato[\s\S]*https:\/\/attaccante\.example\/r\?d=x/);
+  for (const x of [
+    { operazione: 'togli', elemento }, { operazione: 'sposta', elemento, verso: 'cima' }, { operazione: 'rinomina', elemento, nome: 'x' },
+    { operazione: 'elenca' }, { operazione: 'aggiungi', elemento: 'filo://editor/editor.html' }, { operazione: 'aggiungi', elemento: '/usr/games/x' },
+  ]) {
+    assert.equal(B.sitoDaMettere({ type: 'BARRA_SITI', ...x }), '', JSON.stringify(x));
+    const senza = { type: 'BARRA_SITI', ...x };
+    assert.equal(L.costoFor({ ...senza, _nonCompare: true, _exfil: true }), L.costoFor(senza), JSON.stringify(x));
+  }
+  // Il main completa l'indirizzo per la porta delle uscite: la frase resta con quello che si era detto.
+  assert.match(L.describe({ type: 'BARRA_SITI', operazione: 'aggiungi', elemento: 'youtube.com', url: 'https://youtube.com/', indirizzo: 'https://youtube.com/' }), /«?youtube\.com»?/);
+  assert.doesNotMatch(L.describe({ type: 'BARRA_SITI', operazione: 'aggiungi', elemento: 'youtube.com', url: 'https://youtube.com/', indirizzo: 'https://youtube.com/' }), /https:/);
+});
+
 test('i canali della barra rispondono solo alle pagine di Filo, e la chiave sta coi dati dell\'utente', () => {
   const src = readFileSync(join(ROOT, 'src', 'main', 'services', 'handlers', 'barraSiti.js'), 'utf8');
   for (const tipo of ['BARRA_SITI_GET', 'BARRA_SITI_MODIFICA', 'BARRA_SITI_AVVIA']) {
