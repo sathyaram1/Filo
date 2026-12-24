@@ -1933,6 +1933,7 @@
     const box = $('autonomiaLivelli');
     if (!box || !Autonomia) return;
     box.textContent = '';
+    window.SN_MENU_IMPOSTAZIONI.segna(box, 'autonomia.livello', () => scegliAutonomia(Autonomia.LIVELLO_PREDEFINITO), 'Autonomia di Filo');
     for (const l of Autonomia.livelliSelezionabili()) {
       const label = document.createElement('label');
       label.className = 'sn-cookie-mode';
