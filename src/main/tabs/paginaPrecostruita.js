@@ -89,7 +89,7 @@ function vietata(tm, tab, da, url) {
   // Chi ha aperto questa pagina, o chi lei ha aperto, la tiene per mano: una vista nuova spezzerebbe il legame.
   if (da.opener || tm.tabs.some((t) => t._chiestaDa === da)) return 'finestre';
   if (tm._decisioneBlocco(tab, url) || tm._sbVerdettoLink(tab, url)) return 'sito';
-  return giaRifiutato(da, url) ? 'rifiutata' : '';
+  return giaRifiutato(da, url) || daSe.get(da) === origineDi(url) ? 'rifiutata' : '';
 }
 
 // Costruisce la pagina `url` per la scheda `tab`; `fermo()` dice se nel frattempo Filo ha smesso di poterlo fare. Torna
