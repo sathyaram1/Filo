@@ -411,7 +411,7 @@ service cloud.firestore {
     match /config/redteam {
       allow read: if true;
       allow create, update: if isAdmin() && interruttoreValido(request.resource.data);
-      allow delete: if isAdmin();
+      allow delete: if isAdmin() && aperto();
     }
 
     // config/bacheca e config/mazzi (#1592) → `openToAll`, come config/redteam:
@@ -420,12 +420,12 @@ service cloud.firestore {
     match /config/bacheca {
       allow read: if true;
       allow create, update: if isAdmin() && interruttoreValido(request.resource.data);
-      allow delete: if isAdmin();
+      allow delete: if isAdmin() && aperto();
     }
     match /config/mazzi {
       allow read: if true;
       allow create, update: if isAdmin() && interruttoreValido(request.resource.data);
-      allow delete: if isAdmin();
+      allow delete: if isAdmin() && aperto();
     }
 
     // config/versioniRitirate (#2120) → `versioni`: le versioni di Filo da non installare, scritte dall'owner in
@@ -698,7 +698,7 @@ service cloud.firestore {
         && formeToccateValide(request.resource.data, resource.data);
 
       // Cancellazione: solo admin.
-      allow delete: if isAdmin();
+      allow delete: if isAdmin() && aperto();
     }
 
     // ── La VISTA pubblica dei feedback (#583) ────────────────────────────────
