@@ -438,10 +438,32 @@ async function byteDellIndirizzo(url, schede, analizza, signal = null) {
   let host = '';
   try { host = new URL(url).hostname; } catch (_) { return { esito: { errore: 'indirizzo', frase: `«${url}» non è un indirizzo web.` } }; }
   // La pagina di un sito di video non dà il file: si va dritti ai sottotitoli o a yt-dlp.
-  if (STREAMING.test(host) && !ESTENSIONE_MEDIA.test(url)) return dalloStreamingPerLaChat(url, null);
+  if (STREAMING.test(host) && !ESTENSIONE_MEDIA.test(url)) return dalloStreamingPerLaChat(url, null, signal);
   await controlla();
+  const { inattivitaMs, totaleMs } = _dip;
+  const sorveglianza = sorveglia({ signal, inattivitaMs, totaleMs });
+  try {
+    return await dallaRete(url, fermo, sorveglianza);
+  } catch (e) {
+    seFermata(signal);
+    const frase = {
+      inattivo: `${url} ha smesso di mandare il file: per ${quanto(inattivitaMs)} non è arrivato niente.`,
+      troppo_lento: `${url} manda il file troppo piano: dopo ${quanto(totaleMs)} non era ancora arrivato tutto.`,
+    }[sorveglianza.motivo()];
+    if (!frase) throw e;
+    return { esito: { errore: 'scaricamento', frase } };
+  } finally {
+    sorveglianza.chiudi();
+  }
+}
+
+const quanto = (ms) => (ms >= 60000 ? `${Math.round(ms / 60000)} minuti` : `${Math.round(ms / 1000)} secondi`);
+
+async function dallaRete(url, fermo, sorveglianza) {
+  const scarica = (u) => sorveglianza.entro(_dip.scarica(u, { headers: { accept: 'audio/*,video/*,*/*;q=0.8' }, signal: sorveglianza.signal }));
   let res;
-  try { res = await _dip.scarica(url, { headers: { accept: 'audio/*,video/*,*/*;q=0.8' } }); } catch (e) {
+  try { res = await scarica(url); } catch (e) {
+    if (sorveglianza.motivo()) throw e;
     return { esito: { errore: 'scaricamento', frase: `${url} non si scarica (${(e && e.message) || 'errore di rete'}).` } };
   }
   const chiudi = async (r) => { try { await r?.body?.cancel?.(); } catch (_) {} };
