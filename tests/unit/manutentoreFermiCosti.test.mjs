@@ -47,6 +47,11 @@ test('fermi: il fermo di processo non fidato senza domanda si legge per nome, co
   assert.ok(righe.includes('- #2385 altro (fermo di processo con note non fidate), da 284 h [a]'), righe.join('\n'));
 });
 
+test('fermi: un non fidato in fila che aspetta una scelta nei Ricevuti si legge per nome (#3508)', () => {
+  const righe = L.righeFermi({ cose: [{ tipo: 'altro', sotto: 'ricevuti', id: 'a', numero: '3497', ore: 16 }] });
+  assert.ok(righe.includes('- #3497 altro (non fidato in fila, da decidere nei Ricevuti), da 16 h [a]'), righe.join('\n'));
+});
+
 test('nello stato la riga dei fermi viene subito dopo le fusioni, e dice quando il server non li sa', () => {
   assert.equal(M.righeStato({ fermiOwner: { riga: FERMI.riga, conto: FERMI.conto } })[1], FERMI.riga);
   assert.match(M.righeStato({ fermiOwner: { riga: 'Fermi sull’owner: – (non letti)', nonLetti: 'fermi_non_letti' } })[1], /– \(non letti\) \(fermi_non_letti\)/);
