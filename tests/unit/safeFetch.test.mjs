@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import dns from 'node:dns';
 import http from 'node:http';
+import net from 'node:net';
 import zlib from 'node:zlib';
 
 const require = createRequire(import.meta.url);
