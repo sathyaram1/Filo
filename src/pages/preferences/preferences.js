@@ -1356,7 +1356,8 @@
     if (vuole('menuIcone.nome')) $('menuIconeNome').value = menuIcone.nome;
     if (vuole('menuIcone.chiusura')) $('menuIconeChiusura').value = menuIcone.chiusura;
     if (vuole('menuIcone.ordineUso')) $('menuIconeOrdineUso').checked = menuIcone.ordineUso;
-    if (vuole('menuIcone.anteprimaMs')) $('menuIconeAnteprima').value = String(menuIcone.anteprimaMs);
+    if (vuole('menuIcone.anteprima')) $('menuIconeAnteprimaAccesa').checked = menuIcone.anteprima;
+    if (vuole('menuIcone.anteprimaMs'))$('menuIconeAnteprima').value = String(menuIcone.anteprimaMs);
     const tastiera = opzioniTastiera(settings.tastieraSchermo);
     if (vuole('tastieraSchermo.disposizione')) $('tastieraDisposizione').value = tastiera.disposizione;
     if (vuole('tastieraSchermo.tasto')) $('tastieraTasto').value = String(tastiera.tasto);
