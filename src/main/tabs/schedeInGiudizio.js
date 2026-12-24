@@ -207,7 +207,11 @@ class SchedeInGiudizio {
     if (!g) return;
     let wc = null;
     try { wc = tab.view.webContents; } catch (_) {}
-    if (!wc || wc.isDestroyed()) return;
+    if (!wc || wc.isDestroyed()) {
+      this._smonta(tab);
+      for (const x of g.coda) { try { if (x.senzaPagina) x.rifai(); else if (x.butta) x.butta(); } catch (_) {} }
+      return;
+    }
     // Diventata subito un file o un'app da aprire: la scheda serve solo a farli partire, davanti non c'è niente da guardare.
     const senzaPagina = !tab._everNavigated && g.coda.some((x) => x.senzaPagina);
     const davanti = g.davanti && !senzaPagina && this.activeId === g.attiva;
