@@ -992,7 +992,7 @@
       if (!msg) return;
       if (msg.type === (MSG.TAB_IN_VISTA || 'tab_in_vista') && msg.inVista === false) { clearTimeout(riposo); manda(); }
       // Una richiesta che legge soltanto (un suggerimento, un'anteprima) non manda niente.
-      if (msg.type === (MSG.FORM_SENT || 'form_sent') &&typeof msg.testo === 'string') arrivato(msg);
+      if (msg.type === (MSG.FORM_SENT || 'form_sent') && msg.lettura !== true && typeof msg.testo === 'string') arrivato(msg);
     });
   } catch (_) {}
   nascita();
