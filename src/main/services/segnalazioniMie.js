@@ -229,7 +229,7 @@
   async function numeri() {
     if (Disco.inIncognito()) return { tutti: [], aperti: [] };
     const conNumero = (await apri()).tutti().filter((v) => v.feedbackId);
-    const aperte = conNumero.filter((v) => v.stato !== 'risolta' && v.stato !== 'chiusa');
+    const aperte = conNumero.filter((v) => !FINITA.includes(v.stato));
     return {
       tutti: [...new Set(conNumero.map((v) => v.feedbackId))],
       aperti: [...new Set(aperte.map((v) => v.feedbackId))],
