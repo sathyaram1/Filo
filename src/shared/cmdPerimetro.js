@@ -481,6 +481,8 @@
     };
     const h = dove(String(x.home || ''), c);
     if (h && typeof h === 'object') c.home = h;
+    const doc = typeof x.documenti === 'string' && x.documenti ? dove(x.documenti, c) : null;
+    if (doc && typeof doc === 'object') c.documenti = doc;
     const cw = String(x.cwd || '');
     if (cw) {
       const r = dove(cw, c);
