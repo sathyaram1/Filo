@@ -20,7 +20,7 @@ const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..', '..');
 
-const { resolveSupportModel, SLOT_DEFAULTS } = require(
+const { resolveSupportModel, SLOT_DEFAULTS, fillMovedSlots } = require(
   join(ROOT, 'src', 'main', 'services', 'resolveSupportModel.js')
 );
 
