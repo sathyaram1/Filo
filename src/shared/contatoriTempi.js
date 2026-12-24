@@ -45,7 +45,7 @@
     'openOptions', 'home', 'editorApp', 'feedbackApp', 'tastiera']);
   const SCHEDE_GESTIONE = Object.freeze(['domande', 'domande-smistamento', 'domande-lavoro', 'domande-automatiche',
     'domande-archivio', 'inbox', 'waiting', 'queue', 'resolved', 'archived', 'fbstats', 'stats', 'automation', 'compiti',
-    'ricorrenti', 'crediti', 'log', 'utenti', 'contatori', 'predefiniti']);
+    'ricorrenti', 'crediti', 'log', 'utenti', 'contatori', 'predefiniti', 'partenze']);
   const con = (zona, nomi) => nomi.map((n) => `${zona}.${n}`);
   // Il nome dato a mano con l'attributo data-misura, o ricavato da un attributo che il codice scrive già (DERIVATI).
   const ELEMENTI = Object.freeze({
