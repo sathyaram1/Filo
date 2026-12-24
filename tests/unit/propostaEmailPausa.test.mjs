@@ -151,12 +151,12 @@ for (const [nome, mossa] of Object.entries(MOSSE)) {
     assert.equal(s.p.mostrata, true);
     assert.equal(s.p.c.evidenziata, -1);
     assert.equal(s.tasto('Enter'), false);
-    s.p.vista.webContents.emit('ipc-message', {}, 'proposta-email:scegli', { giro: s.p.giro });
+    s.p.vista.webContents.emit('ipc-message', {}, 'proposta-email:scegli', { giro: s.p.giro, i: 0 });
     await giri();
     assert.deepEqual(riempimenti(s.inviati), []);
 
     await pausa(_test.ARMA_MS + 100);
-    s.p.vista.webContents.emit('ipc-message', {}, 'proposta-email:scegli', { giro: s.p.giro });
+    s.p.vista.webContents.emit('ipc-message', {}, 'proposta-email:scegli', { giro: s.p.giro, i: 0 });
     assert.equal(riempimenti(s.inviati).length, 1);
   });
 }
