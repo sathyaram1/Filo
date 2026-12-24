@@ -90,9 +90,10 @@ function crea({ ipcRenderer, webFrame, finestra, argomenti = [], sottoriquadro =
   ipcRenderer.once('filo:pagina-accesa', () => {
     buio = false;
     try { finestra.document.dispatchEvent(new CustomEvent(`${nome}-accesa`)); } catch (_) {}
-    // Prima la pagina a schermo, poi Filo: montarlo costa quanto il primo disegno, e l'utente guarda quello.
+    // Prima la pagina a schermo, poi Filo: montarlo costa quanto il primo disegno, e l'utente guarda quello. Che sia
+    // disegnata lo dice il main: contati qui, i fotogrammi si perdevano la corsa col montaggio una volta su cinque.
     const monta = () => { for (const fn of attesa.splice(0)) { try { fn(); } catch (e) { console.error('[Filo CS] pagina accesa', e); } } };
-    finestra.requestAnimationFrame(() => finestra.requestAnimationFrame(() => finestra.setTimeout(monta, 0)));
+    ipcRenderer.once('filo:pagina-disegnata', monta);
     finestra.setTimeout(monta, DISEGNO_MS);
   });
   return { dopo };
