@@ -113,9 +113,22 @@ test('l\'annullo di una prima scelta torna a seguire la partenza, quello di una 
   const due = P.daSalvare(una, S.normalizza(una), P.scrivi(D, 'tts.rate', 0.6));
   const [c1] = P.segnaCambi([{ chiave: 'tts.rate', prima: codice, dopo: 0.8 }], null, una);
   const [c2] = P.segnaCambi([{ chiave: 'tts.rate', prima: 0.8, dopo: 0.6 }], una, due);
-  assert.deepEqual([c1.seguivaPrima, c1.seguivaDopo, c2.seguivaPrima], [true, false, false]);
+  assert.deepEqual(c1, { chiave: 'tts.rate', prima: codice, dopo: 0.8 }, 'nessun segno dove il valore basta');
   assert.deepEqual(P.scelteDellAnnullo([c1], { tts: { rate: codice } }), { detti: [], partenza: ['tts.rate'] });
   assert.deepEqual(P.scelteDellAnnullo([c2], { tts: { rate: 0.8 } }), { detti: ['tts.rate'], partenza: [] });
+});
+
+test('l\'annullo distingue chi seguiva la partenza dell\'owner e chi aveva scelto il valore del codice', () => {
+  parte({ 'tts.rate': 1.5 });
+  const D = P.sovrapponi(DEFAULT_SETTINGS);
+  const scelta = P.daSalvare(null, D, P.scrivi(D, 'tts.rate', codice));
+  const [c1] = P.segnaCambi([{ chiave: 'tts.rate', prima: 1.5, dopo: codice }], null, scelta);
+  assert.deepEqual([c1.seguivaPrima, c1.seguivaDopo], [true, false]);
+  assert.deepEqual(P.scelteDellAnnullo([c1], { tts: { rate: 1.5 } }), { detti: [], partenza: ['tts.rate'] });
+  const altra = P.daSalvare(scelta, S.normalizza(scelta), P.scrivi(D, 'tts.rate', 0.6));
+  const [c2] = P.segnaCambi([{ chiave: 'tts.rate', prima: codice, dopo: 0.6 }], scelta, altra);
+  assert.equal(c2.seguivaPrima, false);
+  assert.deepEqual(P.scelteDellAnnullo([c2], { tts: { rate: codice } }), { detti: ['tts.rate'], partenza: [] });
 });
 
 test('leggere le impostazioni con ogni partenza cambiata non pesa sull\'avvio', () => {
