@@ -140,18 +140,54 @@
     return r;
   }
 
-  // unzip: `-d` anche in un gruppo o attaccato (`-qod dir`, `-ddir`); `-l`, `-p` e compagne non estraggono.
+  // unzip: `-d` anche in un gruppo o attaccato (`-qod dir`, `-ddir`). `-l`, `-p` e compagne spengono l'estrazione solo
+  // prima dell'archivio e senza un `-` che le nega (`--p`): dopo, contano `-d` (la prima) e ciò che rende più severi.
   function leggiUnzip(testi) {
     const r = { estrae: true, archivio: null, dest: null, sostituisce: false, ovunque: false };
+    let spento = false;
+    let negato = false;
     for (let i = 0; i < testi.length; i++) {
       const t = testi[i];
-      if (!/^-./.test(t)) { if (r.archivio == null) r.archivio = t; continue; }
+      const dopo = r.archivio != null;
+      if (!/^-./.test(t)) { if (!dopo) r.archivio = t; continue; }
+      if (dopo && t.startsWith('-d')) { const v = t.slice(2) || testi[++i]; if (r.dest == null) r.dest = v; continue; }
       for (let k = 1; k < t.length; k++) {
         const ch = t[k];
         if (ch === 'o') r.sostituisce = true;
         else if (ch === ':') r.ovunque = true;
-        else if ('ltvpczZ'.includes(ch)) r.estrae = false;
+        else if (dopo) continue;
+        else if (ch === '-') negato = true;
+        else if ('ltvpczZh'.includes(ch)) spento = true;
         else if ('dPOI'.includes(ch)) { const v = t.slice(k + 1) || testi[++i]; if (ch === 'd') r.dest = v; break; }
+      }
+    }
+    // Un archivio che si sa solo lanciando può portare con sé altre opzioni.
+    const incerto = negato || (calcolato(r.archivio) && (r.sostituisce || r.dest != null));
+    r.estrae = !(spento && !incerto) && !(testi.length === 1 && /^--(?:help|version)$/.test(testi[0]));
+    return r;
+  }
+
+  // gzip e gunzip: dopo `--` ogni parola è un file, e quella dopo `-S` è il suffisso.
+  function leggiGzip(testi) {
+    const r = { decomprime: false, stampa: false, nomeDentro: false, suffisso: '', file: [] };
+    for (let i = 0; i < testi.length; i++) {
+      const t = testi[i];
+      if (t === '--') { r.file.push(...testi.slice(i + 1)); break; }
+      if (!/^-./.test(t)) { r.file.push(t); continue; }
+      if (t.startsWith('--')) {
+        const lunga = (...nomi) => nomi.some((n) => opzioneLunga(t, n, 2) != null);
+        if (lunga('decompress', 'uncompress')) r.decomprime = true;
+        else if (lunga('stdout', 'to-stdout', 'list', 'test')) r.stampa = true;
+        else if (lunga('name')) r.nomeDentro = true;
+        else if (lunga('suffix')) r.suffisso = t.includes('=') ? t.replace(/^[^=]*=/, '') : testi[++i] || '';
+        continue;
+      }
+      for (let k = 1; k < t.length; k++) {
+        const ch = t[k];
+        if (ch === 'd') r.decomprime = true;
+        else if ('clt'.includes(ch)) r.stampa = true;
+        else if (ch === 'N') r.nomeDentro = true;
+        else if (ch === 'S') { r.suffisso = t.slice(k + 1) || testi[++i] || ''; break; }
       }
     }
     return r;
