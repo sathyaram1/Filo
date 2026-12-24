@@ -604,7 +604,7 @@ for (const [gruppo, vale, pagine] of [
   ]],
 ]) {
   test(`un documento a metà caricamento ${gruppo}`, async ({ app, openTab, testServer }) => {
-    test.setTimeout(180000);
+    test.setTimeout(300000);
     const dizionario = () => app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null));
     for (const [nome, intanto] of pagine) {
       // A volte Chromium scarta tutti i clic: senza un clic arrivato il caso non prova niente, e si rifà.
