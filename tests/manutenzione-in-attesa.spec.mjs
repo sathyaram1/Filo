@@ -65,7 +65,9 @@ test('il feedback del riquadro aspetta la fine della manutenzione e parte da sol
   // Nessuno tocca più niente: lo manda il giro della coda, che passa almeno ogni mezzo minuto.
   await imposta(app, { acceso: false });
   await expect.poll(async () => (await server(app)).feedback.length, { timeout: 40_000 }).toBe(1);
-  const [f] = (await server(app)).feedback;
+  const { feedback: [f], respinti } = await server(app);
+  // Una scheda tentata a server chiuso passa dai ripieghi: se la manutenzione finisse in mezzo nascerebbe senza titolo.
+  expect(respinti).toBe(0);
   expect(f.seq).toBe('2901');
   expect(f.name).not.toBe('');
   await expect.poll(() => app.evaluate(() => globalThis.SN_FEEDBACK_OUTBOX.size())).toBe(0);
