@@ -699,6 +699,16 @@
       return !!(pa && pb) && (pa.zona !== pb.zona || pa.posto !== pb.posto || pa.davanti !== pb.davanti);
     };
     if (esiste(mossa) && senza(a, mossa) === senza(b, mossa)) return cambiata(mossa) ? [mossa] : [];
+    // Uno scambio (la stessa regola di applicaPosa): le mosse sono due, l'icona trascinata e quella di cui ha preso il posto.
+    const da = esiste(mossa) ? posizione(a, mossa) : null;
+    const verso = da && posizione(b, mossa);
+    const altra = verso && a[verso.zona][verso.posto - 1];
+    if (altra && altra !== mossa) {
+      const scambiate = copia(a);
+      scambiate[da.zona][da.posto - 1] = altra;
+      scambiate[verso.zona][verso.posto - 1] = mossa;
+      if (TUTTE.every((z) => uguali(scambiate[z], b[z]))) return [mossa, altra];
+    }
     const out = [];
     for (const z of TUTTE) {
       const comuni = (l) => l[z].filter((id) => posizione(a, id)?.zona === z && posizione(b, id)?.zona === z);
