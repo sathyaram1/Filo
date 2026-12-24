@@ -768,7 +768,7 @@
         label: `Sostituisci con "${groupName}"`,
         run: () => { saveDeck((d) => Decks.replaceCardTags(d, cardId, [groupName])); showToast(`Tag di ${name} sostituiti con "${groupName}".`); },
       },
-    ]);
+    ], { elemento: $('deckList').querySelector(`.dk-row[data-card-id="${CSS.escape(cardId)}"]`) });
   }
 
   // Se la destinazione ha già la carta le quantità si SOMMANO, mai un no-op silenzioso.
