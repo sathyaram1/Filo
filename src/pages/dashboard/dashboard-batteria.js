@@ -377,7 +377,7 @@
   function tastoAzione(v, etichetta) {
     const b = el('button', 'dash-bat-tasto', etichetta);
     b.type = 'button';
-    b.title = v.azione === 'chiudi' ? `Chiudi ${v.nome}` : v.azione === 'abbassa' ? `Porta la luminosità al ${v.a}%` : 'Sospendi: resta fra le schede e si ricarica quando ci torni';
+    b.title = v.azione === 'chiudi' ? `Chiudi ${v.nome}` : v.azione === LUCE ? `Porta la luminosità al ${v.a}%` : 'Sospendi: resta fra le schede e si ricarica quando ci torni';
     let torna = null;
     const disarma = () => { clearTimeout(torna); b.classList.remove('dash-bat-sicuro'); b.textContent = etichetta; };
     b.addEventListener('mousedown', (e) => e.stopPropagation());
