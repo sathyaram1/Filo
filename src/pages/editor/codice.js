@@ -354,7 +354,8 @@
     scriviScelte(s);
     vista.rientro(rientroAttivo());
   }
-  function cambiaComando(v) {
+  // `aMano`: l'ha scritto la persona, non incollato. Resta salvato col comando: riaperto il file, conta ancora (#1909.7).
+  function cambiaComando(v, { aMano } = {}) {
     const s = leggiScelte();
     const testo = String(v || '').trim();
     const diSerie = L.comando(linguaAttiva(), file.percorso, piattaforma());
