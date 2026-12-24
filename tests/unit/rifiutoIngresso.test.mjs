@@ -125,6 +125,25 @@ const DEL_TIPO = [
   ['Cannot process images', 'immagini'],
   ['Model does not support images: acme-1', 'immagini'],
   ['Video files are not supported by this endpoint', 'video'],
+  // #1682.2: il tipo rifiutato come valore di un campo. Rifare la foto non serve: il modello accetta solo testo.
+  ["Invalid value: 'image_url'. Supported values are: 'text'", 'immagini'],
+  ['Invalid value: "image_url". Supported values are: "text"', 'immagini'],
+  ["Invalid value for 'messages[0].content[1].type': 'image_url'", 'immagini'],
+  ["Unsupported value: 'input_image'", 'immagini'],
+  ['Invalid message content type: image_url', 'immagini'],
+  ['Invalid content type: image_url', 'immagini'],
+  ["Invalid content type 'image'", 'immagini'],
+  ['Invalid content part type: input_audio', 'audio'],
+  ["Invalid value: 'file'. Supported values are: 'text', 'image_url'", 'pdf'],
+  ['Invalid content type: image/png', 'immagini'],
+  ['Failed to deserialize the JSON body into the target type: messages[0]: unknown variant `image_url`, expected `text` at line 1 column 200', 'immagini'],
+  ["Input tag 'image_url' found using 'type' does not match any of the expected tags: 'text'", 'immagini'],
+  ["Invalid content: expected 'text', got 'image_url'", 'immagini'],
+  ["'image_url' is not a valid content type", 'immagini'],
+  ["Content type 'image_url' is not supported", 'immagini'],
+  ['image/png is not supported', 'immagini'],
+  ['This model does not support image/jpeg', 'immagini'],
+  ['This model does not support image/video input', 'immagini'],
 ];
 // Il corpo come arriva dal router: nudo, o col messaggio del produttore in una stringa JSON dentro il JSON.
 const corpi = (m) => [
