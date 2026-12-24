@@ -149,7 +149,7 @@ function azioneFatta(nome, parametri, esito, { incognito, nomiDi } = {}) {
   let ctx = null;
   try { ctx = require('./registroCambi').corrente(); } catch (_) {}
   for (let c = ctx; c; c = c.padre) if (c.segnoAzione) { c.segnoAzione.scritta = true; break; }
-  return annota(T().AZIONE, { nome, parametri: parametri || {}, esito }, { incognito });
+  return annota(T().AZIONE, { nome, parametri: parametri || {}, esito, ...(nomiDi ? { nomiDi } : {}) }, { incognito });
 }
 
 // L'azione scritta dal punto che fa la cosa (apre il file, gli dà un nome, instrada la scheda), chiunque ci arrivi: un
