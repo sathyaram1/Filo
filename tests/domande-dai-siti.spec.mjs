@@ -571,7 +571,7 @@ test('un sito ancora vuoto non apre una finestra col clic dato alla pagina di pr
 
 // #1822.3 giro 1 — il sito arrivato manda da solo il segno «clic sull'interfaccia di Filo» (#1822.1): non vale come ricevuta.
 test('il segno del clic su Filo mandato dal sito arrivato non gli fa contare il clic dato alla pagina di prima', async ({ app, openTab, testServer }) => {
-  const sito = await sitoCheDisegnaTardi(3000);
+  const sito = await sitoCheDisegnaTardi(5000);
   try {
     await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
     await testServer.openReady(openTab, `<a href="${sito.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
