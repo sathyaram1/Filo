@@ -1939,12 +1939,12 @@ module.exports = function register(on, ctx) {
     if (Number.isInteger(msg?.scelta)) data.scelta = msg.scelta;
     if (typeof msg?.testo === 'string' && msg.testo.trim()) data.testo = msg.testo;
     if (data.scelta === undefined && data.testo === undefined) return { ok: false, error: 'Scegli un’opzione o scrivi una risposta.' };
-    const r = await chiamaDomande(data);
+    const r = await provaDomande(data);
     if (r.manutenzione) {
       await Pendenti.accoda(id, data);
       return { ok: true, inAttesa: true };
     }
-    if (!r.ok) return r;
+    if (!r.ok) return { ok: false, error: r.error };
     await Pendenti.togli(id);
     return { ok: true, domanda: r.domanda || null, esito: r.esito || null };
   }));
