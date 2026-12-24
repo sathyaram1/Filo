@@ -788,6 +788,56 @@
       return p;
     }
 
+    // La pausa di una voce tolta a mano (#2560): il server azzera i colpi, il pacemaker riprova al giro dopo.
+    const PAUSE_TOGLI = (window.SN_MSG?.MSG?.AUTOMATION_PAUSE_TOGLI) || 'automation_pause_togli';
+    const pauseInTogli = new Set();
+
+    async function togliPausa(voce, msg) {
+      if (pauseInTogli.has(voce)) return;
+      pauseInTogli.add(voce);
+      const di = (testo, classe) => {
+        if (!msg) return;
+        msg.textContent = testo;
+        msg.classList.toggle('mg-ok', classe === 'ok');
+        msg.classList.toggle('mg-err', classe === 'err');
+      };
+      di('', null);
+      reflectPause();
+      let r = null;
+      try { r = await sendToMain({ type: PAUSE_TOGLI, voce }); } catch (err) { r = { ok: false, error: String((err && err.message) || err) }; }
+      if (r && r.ok) await loadPause();
+      pauseInTogli.delete(voce);
+      reflectPause();
+      if (r && r.ok) di(r.gia ? 'Non era più in pausa.' : 'Pausa tolta: riprova entro dieci minuti.', 'ok');
+      else di(`La pausa è rimasta.${r && r.error ? ` ${r.error}` : ' Riprova.'}`, 'err');
+    }
+
+    // Il testo della pausa col suo tasto accanto; il tasto destro spiega e fa le stesse cose.
+    function rigaConTogli(voce, p, msg) {
+      const riga = document.createElement('div');
+      riga.className = 'mg-pausa-riga';
+      riga.dataset.voce = voce;
+      const togli = document.createElement('button');
+      togli.type = 'button';
+      togli.className = 'sn-btn sn-btn-secondary';
+      togli.textContent = 'Togli la pausa';
+      togli.title = 'Riprova al prossimo giro, entro dieci minuti';
+      togli.disabled = pauseInTogli.has(voce);
+      togli.addEventListener('click', () => { togliPausa(voce, msg); });
+      riga.append(rigaPausa('mg-auto-warn', p.testo, p.dettaglio), togli);
+      riga.addEventListener('contextmenu', (e) => {
+        const menu = window.SN_MANAGE_MENU;
+        if (!menu) return;
+        e.preventDefault();
+        e.stopPropagation();
+        menu.apri(e.clientX, e.clientY, [
+          { testo: 'Togli la pausa', titolo: togli.title, azione: () => { togliPausa(voce, msg); } },
+          { testo: 'Rileggi dal server', azione: () => { loadPause(); } },
+        ], { spiegazione: p.dettaglio });
+      });
+      return riga;
+    }
+
     function reflectPause() {
       if (!RS) return;
       clearTimeout(pauseTimer);
