@@ -243,7 +243,7 @@
       return '';
     }
     if (prog === '7z' || prog === '7za' || prog === '7zz' || (prog === 'expand-archive' && stile === 'powershell')) {
-      const e = leggiEstrazione(prog, testi);
+      const e = leggiEstrazione(prog, testi, c);
       return e && e.sostituisce ? estraeDove(e.dest, c) : '';
     }
     // Svuotare un file (`truncate -s 0 f`): il contenuto di prima si perde come sovrascrivendolo.
