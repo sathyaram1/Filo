@@ -165,14 +165,11 @@ function iconeDichiarate(html, pagina) {
 // solo l'inizio della pagina. Rete, server in difficoltà o un rimando a un altro sito (un portale) sono `passeggero`.
 function dichiarateDalSito(ses, pagina) {
   return conAttesa(async (signal) => {
-    const res = await ses.fetch(pagina, { signal, credentials: 'omit', redirect: 'follow' });
-    if (!res.ok || !res.body) return { candidati: [], passeggero: await rifiutoPasseggero(ses, pagina, res, false) };
-    const { buf } = await leggi(res, TETTO_PAGINA, true);
-    const dove = await primoRimando(ses, pagina, false);
-    if (altroSito(pagina, dove)) return { candidati: [], passeggero: true };
-    let base = pagina;
-    try { if (dove) base = new URL(dove, pagina).href; } catch (_) {}
-    return { candidati: iconeDichiarate(buf.toString('utf8'), base) };
+    const r = await chiediPer(ses, pagina, { pagina, cookie: false, signal });
+    if (r.diCasa || !r.res.ok || !r.res.body) return { candidati: [], passeggero: rifiutoPasseggero(pagina, r) };
+    if (altroSito(pagina, r.primo)) return { candidati: [], passeggero: true };
+    const { buf } = await leggi(r.res, TETTO_PAGINA, true);
+    return { candidati: iconeDichiarate(buf.toString('utf8'), r.res.url || pagina) };
   }).then((r) => ({ candidati: [], ...r }));
 }
 
