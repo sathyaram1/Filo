@@ -26,8 +26,8 @@ function rete(sito, { prima = null } = {}) {
   return { scarica, viste };
 }
 
-for (const vecchio of [false, true]) {
-  test(`uno Short da 1.731 commenti arriva intero, risposte sotto il loro commento (${vecchio ? 'formato vecchio' : 'formato nuovo'})`, async () => {
+test('uno Short da 1.731 commenti arriva intero, risposte sotto il loro commento, nel formato nuovo e nel vecchio', async () => {
+  for (const vecchio of [false, true]) {
     const commenti = tantiCommenti(1442);
     commenti[0].risposte = Array.from({ length: 1731 - 1442 - 288 }, (_, i) => ({ id: `x${i}`, autore: '@x', testo: `sotto il primo ${i}` }));
     const sito = youtubeCoiCommenti(commenti, { vecchio });
