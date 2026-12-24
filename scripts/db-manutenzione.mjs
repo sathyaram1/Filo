@@ -27,12 +27,6 @@ export const USO = [
 const ora = (iso) => new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 const piu = (iso, min) => new Date(Date.parse(iso) + min * 60_000).toISOString();
 
-/** Il documento letto → { attivo, dal }. PURA. */
-export function statoDi(doc) {
-  const f = (doc && doc.fields) || {};
-  return { attivo: !!(f.attivo && f.attivo.booleanValue === true), dal: (f.dal && f.dal.timestampValue) || null };
-}
-
 /** Cosa si può fare e da che ora, a interruttore acceso. PURA. */
 export function righeAccesa(dal) {
   if (!dal) return ['Sola lettura ACCESA.'];
