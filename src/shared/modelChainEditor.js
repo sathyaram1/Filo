@@ -28,6 +28,7 @@
       [A.SPELLCHECK_CONTEXT, 'spell_action_coerenza_label'],
       [A.HELP_INTENT_GUESS, 'options_action_help_intent_guess'],
       [A.HELP_INTENT_JUDGE, 'options_action_help_intent_judge'],
+      [A.COMMENTI_RIASSUNTO, 'options_action_commenti_riassunto'],
       [A.FILO_TAB_TRIAGE, 'options_action_tab_triage'],
       [A.FILO_TAB_SUMMARY, 'options_action_tab_summary'],
       [A.FILO_TAB_SEARCH, 'options_action_tab_search'],
