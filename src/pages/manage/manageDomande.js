@@ -1721,6 +1721,7 @@
       const prima = !!(bozze.get(ta.dataset.id) || '').trim();
       scriviBozza(ta.dataset.id, ta.value);
       if (avvisi.has(ta.dataset.id) && avvisi.get(ta.dataset.id).tipo === 'err') avvisi.delete(ta.dataset.id);
+      inAttesa.togli(ta.dataset.id, { soloErrore: true });
       // Il titolo dei pulsanti delle opzioni dice se il testo parte con la scelta.
       if (pieno !== prima) {
         const art = ta.closest('.mg-dq');
