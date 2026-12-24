@@ -109,7 +109,7 @@ test('la stessa parola scritta altrove dopo la ricerca a vuoto non fa credere ch
   await globalThis.SN_IL_FILO.registraVisita({ url: 'https://www.google.com/search?q=corrente', titolo: 'corrente - Cerca con Google' }, { incognito: false });
   copione = [[parola('corrente = enel energia')]];
   assert.equal((await parti()).esito, 'finita');
-  assert.match(JSON.stringify(chiamate[0]), /da guardare; adesso trova «corrente - Cerca con Google»/, 'il modello sa cosa troverebbe adesso');
+  assert.match(JSON.stringify(chiamate[0]), /da guardare; adesso trova pagina di google\.com: «corrente - Cerca con Google»/, 'il modello sa cosa troverebbe adesso');
   assert.deepEqual((await S.getSettings()).paroleBarra, { 'corrente = enel energia': 2 });
   const trovata = await servizio('codaFilo').cerca('corrente', { incognito: false });
   assert.deepEqual(trovata.pagine.map((p) => p.titolo).sort(), ['Enel Energia, bolletta di novembre', 'corrente - Cerca con Google']);
