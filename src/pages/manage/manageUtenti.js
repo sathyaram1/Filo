@@ -697,7 +697,7 @@
         }
       }],
       ...(personale ? [['Torna al limite di tutti', () => salvaLimite(r, null)]] : []),
-    ], x, y, r);
+    ], x, y, r, { elemento: r.tr });
   }
 
   // `di` è la riga a cui il menu appartiene: se la riga sparisce in una rilettura, il menu se ne va con lei.
