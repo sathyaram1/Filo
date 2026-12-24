@@ -826,7 +826,7 @@ function annotaRicerca(ctx, url, parole) {
 }
 
 // Il nome del sito l'ha scritto l'utente: «ikea» nelle sue parole vale per www.ikea.com e per la sua home, senza
-// sottodomini (un sottodominio è il primo posto dove mettere dati).
+// sottodomini (un sottodominio è il primo posto dove mettere dati), a meno che il dominio intero l'abbia scritto lui.
 function homeNominata(url, parole) {
   const { u } = analizzaUrl(url);
   if (!u || u.username || u.password || u.port || u.search || u.hash.length > 1) return false;
