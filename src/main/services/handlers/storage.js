@@ -53,8 +53,12 @@ module.exports = function register(on, ctx) {
   });
 
   on('_storage:set', async (msg, sender, origin) => {
-    const obj = msg.obj || {};
+    const obj = { ...(msg.obj || {}) };
     if (!scritturaStorageAmmessa(Object.keys(obj), origin, origineRiquadro(sender))) return vietato;
+    if (obj[SETTINGS_KEY] && typeof obj[SETTINGS_KEY] === 'object') {
+      const salvate = (await globalThis.chrome.storage.local.get(SETTINGS_KEY))[SETTINGS_KEY];
+      obj[SETTINGS_KEY] = globalThis.SN_PARTENZE.daSalvare(salvate, Storage.normalizza(salvate), obj[SETTINGS_KEY]);
+    }
     await globalThis.chrome.storage.local.set(obj);
     return { ok: true };
   });
