@@ -6,6 +6,8 @@ const SegretiLetti = require('./segretiLetti');
 
 const LINK = new Set(['NAVIGA', 'LEGGI_PAGINA', 'SALVA_PER_DOPO']);
 const CAMPI = { ESEGUI_COMANDO: ['comando', 'command', 'cmd'] };
+// Le regole del pavimento coi nomi della porta delle uscite (urlExfil.js).
+const REGOLE = { password: 'password', chiave: 'chiave', token: 'chiave', iban: 'iban', carta: 'carta' };
 const MAX_CONFERME = 200;
 const MAX_MESSI = 500;
 // In un indirizzo il modello può scriverlo codificato.
