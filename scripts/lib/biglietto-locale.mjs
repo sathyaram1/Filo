@@ -66,19 +66,6 @@ export function idDelFile(sessionId, nowMs = Date.now()) {
   return ID_RE.test(s) ? s : `manuale-${Math.round(Number(nowMs) || Date.now())}`;
 }
 
-/** { ticket, fp, natoIl, trascrizione?, path } o null se il file non c'è o non ha la forma giusta. */
-export function leggiFile(path) {
-  try {
-    const d = JSON.parse(readFileSync(path, 'utf8'));
-    if (!d || typeof d.ticket !== 'string' || d.ticket.length < 32 || !FP_RE.test(String(d.fp || ''))) return null;
-    const b = { ticket: d.ticket, fp: d.fp, natoIl: Number(d.natoIl) || 0, path };
-    if (typeof d.trascrizione === 'string' && d.trascrizione) b.trascrizione = d.trascrizione;
-    return b;
-  } catch (_) {
-    return null;
-  }
-}
-
 // `trascrizione`: la trascrizione della sessione che porta il nome del file, il suo segno di vita per la scadenza.
 export function scriviFile(path, { ticket, fp, natoIl, trascrizione }) {
   mkdirSync(resolve(path, '..'), { recursive: true });
