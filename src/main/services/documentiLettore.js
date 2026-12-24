@@ -9,8 +9,8 @@ const path = require('node:path');
 // Una bolletta si legge in decimi di secondo, un PDF di quaranta pagine in qualche secondo: oltre, il file è
 // costruito male o il lettore è bloccato.
 const TEMPO_MAX_MS = 45_000;
-// Il lettore si spegne da sé quando non serve: pdf.js tiene memoria anche a riposo.
-const RIPOSO_MS = 60_000;
+// Il lettore si spegne da sé quando non serve: tiene oltre 100 MB anche a riposo, e i documenti di un giro arrivano in fila.
+const RIPOSO_MS = 10_000;
 
 let figlio = null;
 let senzaFiglio = false;
