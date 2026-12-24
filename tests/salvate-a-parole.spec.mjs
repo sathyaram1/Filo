@@ -265,9 +265,10 @@ test('dalla chat: tolta e rimessa a parole, l\'«Annulla» della prima risposta 
     await modelloFinto(app, [
       { toolCalls: [{ id: 't1', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2' }) }] },
       { toolCalls: [{ id: 't2', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2', rimetti: true }) }] },
+      { text: 'Rimessa.' },
       // Rimetterla di nuovo a parole: è già in lista, e lo strumento lo dice riuscito.
       { toolCalls: [{ id: 't3', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2', rimetti: true }) }] },
-    ]);
+    ], { famiglie: { [RIMETTI]: ['scheda'] } });
     const page = await home(app);
     await chiedi(page, 'togli dalle salvate quella del campeggio');
     const annulla = page.locator('.dash-action-btn', { hasText: 'Annulla' });
