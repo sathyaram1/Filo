@@ -135,4 +135,4 @@ async function esegui(action, opzioni, fai, deps = {}) {
   };
 }
 
-module.exports = { esegui, completaPerimetro: DopoUnCodice.completaPerimetro };
+module.exports = { esegui };
