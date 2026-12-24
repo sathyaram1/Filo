@@ -75,6 +75,8 @@
         i = fine;
         continue;
       }
+      const variabile = !cur && !aperta ? CASA[fam].exec(s.slice(i, i + 20)) : null;
+      if (variabile) { cur += casa; i += variabile[0].length - 1; continue; }
       if (fam === 'posix' && ch === '\\' && s[i + 1] === ' ') { cur += ' '; i += 1; continue; }
       if (ch === '\n' || FUORI[fam].test(ch)) return null;
       if (/\s/.test(ch)) { if (!chiudi()) return null; continue; }
