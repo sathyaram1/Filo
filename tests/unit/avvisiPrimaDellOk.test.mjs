@@ -22,24 +22,22 @@ const CASI = [
   ['giudizio_ai_siti', 'true', { safeBrowse: { enabled: false } }, 'L\'avviso sui siti pericolosi è spento', 'navigazione_sicura'],
 ];
 
-for (const [chiave, valore, security, frase, principale] of CASI) {
-  test(`#835.2 — ${chiave} col suo interruttore principale spento: l'utente lo legge nel riquadro, il modello nell'esito`, () => {
+test('#835.2 — una voce col suo interruttore principale spento: l\'utente lo legge nel riquadro, il modello nell\'esito; acceso, nessun avviso', () => {
+  for (const [chiave, valore, security, frase, principale] of CASI) {
     const built = P.buildPreferencePartial(chiave, valore, { attuali: { security } });
-    assert.equal(built.avvisoUtente, `${frase}: finché non si riaccende questo cambio non ha effetto.`);
+    assert.equal(built.avvisoUtente, `${frase}: finché non si riaccende questo cambio non ha effetto.`, chiave);
     // Un nome di chiave è per il modello: all'utente non dice niente.
-    assert.ok(!built.avvisoUtente.includes(principale));
-    assert.ok(built.avviso.toLowerCase().startsWith(frase.toLowerCase()), 'le due strade dicono la stessa cosa');
-    assert.ok(built.avviso.includes(`(chiave ${principale})`));
+    assert.ok(!built.avvisoUtente.includes(principale), chiave);
+    assert.ok(built.avviso.toLowerCase().startsWith(frase.toLowerCase()), `${chiave}: le due strade dicono la stessa cosa`);
+    assert.ok(built.avviso.includes(`(chiave ${principale})`), chiave);
     const riquadro = AL.describe({ type: 'IMPOSTA_PREFERENZA', chiave, valore, _avviso: built.avvisoUtente });
     assert.ok(riquadro.includes(built.avvisoUtente), riquadro);
-  });
 
-  test(`#835.2 — ${chiave} col suo interruttore principale acceso: nessun avviso`, () => {
     const acceso = P.buildPreferencePartial(chiave, valore, { attuali: { security: { siteBlock: { enabled: true }, safeBrowse: { enabled: true } } } });
-    assert.equal(acceso.avvisoUtente, undefined);
-    assert.equal(acceso.avviso, undefined);
-  });
-}
+    assert.equal(acceso.avvisoUtente, undefined, chiave);
+    assert.equal(acceso.avviso, undefined, chiave);
+  }
+});
 
 test('#872.3 — la cancellazione delle pagine dice che le schede chiuse se ne vanno, nella domanda e al modello', () => {
   for (const periodo of ['ultima_ora', 'oggi', 'tutto']) {
