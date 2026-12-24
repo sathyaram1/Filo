@@ -143,15 +143,52 @@ class SchedeInGiudizio {
     return new Promise((risolvi) => {
       const wc = g.wc;
       let timer = null;
+      let giro = null;
       const fine = (url) => {
         clearTimeout(timer);
+        clearInterval(giro);
         try { wc.removeListener('did-start-navigation', visto); } catch (_) {}
         risolvi(url);
       };
       const visto = (d) => { if (d && d.isMainFrame !== false && !d.isSameDocument && SITO.test(String(d.url || ''))) fine(String(d.url)); };
       timer = setTimeout(() => fine(''), ATTESA_VUOTA_MS);
+      giro = setInterval(() => {
+        if (wc.isDestroyed()) { fine(''); return; }
+        nellaPagina(wc.mainFrame, SCRITTA).then((scritta) => { if (scritta) fine(''); }, () => {});
+      }, GUARDA_VUOTA_MS);
       wc.on('did-start-navigation', visto);
     });
+  }
+
+  // Comparsa senza sapere dove andrà: se la pagina la porta da sé su un altro sito, si giudica allora.
+  _seguiVuota(tab, g) {
+    if (!this.tabs.includes(tab)) return;
+    tab._vuotaSeguita = { ...g, alle: Date.now() };
+    seguite.add(tab);
+  }
+
+  // null se la richiesta può partire subito, se no una promessa vera per fermarla.
+  _vuotaCheParte(tab, url) {
+    const s = tab._vuotaSeguita;
+    let gesto = 0;
+    try { gesto = tab.view.webContents._filoGestoVeroAlle || 0; } catch (_) {}
+    // Toccata dall'utente, o portata altrove da lui con la barra: da lì in poi è una scheda come le altre.
+    const suo = () => Math.max(tab._sbGestoAlle || 0, tab._gestoFiloAt || 0, gesto) > s.alle;
+    tab._vuotaSeguita = null;
+    seguite.delete(tab);
+    if (!this.tabs.includes(tab) || !SITO.test(url) || suo() || !Giudizio.attivo() || nonSiGiudica(s.pagina, url)) return null;
+    const finestra = this.incognito ? this : null;
+    return entro(Giudizio.giudica({ pagina: s.pagina, titolo: s.titolo, gesto: s.gesto, url }, { finestra, wc: s.apritrice }), Giudizio.LIMITI.ATTESA_MS)
+      .then((esito) => {
+        if (esito !== Giudizio.PUBBLICITA || !this.tabs.includes(tab) || suo()) return false;
+        // Dopo che la rete ha avuto il suo no: distrutta prima, la richiesta resterebbe appesa.
+        setImmediate(() => {
+          this._dropTab(tab);
+          this._notifyPopupBlocked(s.scheda, url, s.apritrice, { chiesta: s.pagina, delClic: true });
+        });
+        return true;
+      })
+      .catch(() => false);
   }
 
   _staccaGiudizio(tab) {
