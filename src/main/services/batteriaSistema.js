@@ -276,10 +276,14 @@ if aperto; then dice chiuso 0; else dice chiuso 1; fi
   };
 }
 
-const AMBIENTE = { 'bat-misura': [], 'bat-modalita': ['MODALITA'], 'bat-salute': [], 'bat-chiudi': ['NOME', 'APP'] };
-const TEMPI_MS = { 'bat-misura': 30000, 'bat-modalita': 20000, 'bat-salute': 40000, 'bat-chiudi': 25000 };
+const AMBIENTE = { 'bat-misura': [], 'bat-modalita': ['MODALITA'], 'bat-salute': [], 'bat-chiudi': ['NOME', 'APP'], 'bat-luminosita': ['LUMINOSITA'] };
+const TEMPI_MS = { 'bat-misura': 30000, 'bat-modalita': 20000, 'bat-salute': 40000, 'bat-chiudi': 30000, 'bat-luminosita': 15000 };
 
 function parametri(comando, q, piattaforma, nomeValido) {
+  if (comando === 'bat-luminosita') {
+    if (!Number.isInteger(q.luminosita) || q.luminosita < 0 || q.luminosita > 100) throw new Error('luminosità non valida');
+    return { LUMINOSITA: String(q.luminosita) };
+  }
   if (comando === 'bat-modalita') {
     if (q.modalita == null) return {};
     if (!MODALITA.includes(q.modalita)) throw new Error('modalità di alimentazione sconosciuta');
