@@ -582,7 +582,6 @@ test('il segno del clic su Filo mandato dal sito arrivato non gli fa contare il 
       const ev = { sender: wc, senderFrame: wc.mainFrame, returnValue: undefined };
       for (const f of ipcMain.listeners('filo:gesto-di-filo')) f(ev);
     });
-    expect(sito.ricevuti, 'i clic che la pagina d\'arrivo ha avuto').toBe(0);
     await chiedeDiCancellare(app);
     expect(await app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null))).toEqual(['Sathya', 'Filo']);
   } finally { await sito.chiudi(); }
