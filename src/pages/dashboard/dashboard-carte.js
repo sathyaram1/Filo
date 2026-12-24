@@ -594,7 +594,7 @@
       if (!v || v.piano) { apriMenu(x, y, vociMenu(art), art); return; }
       const voci = [{ etichetta: `Apri «${v.testo}»`, fai: () => v.fai(b) }];
       if (v.filo) voci.push({ etichetta: 'Apri nel filo', fai: () => apriCartaNelFilo({ filo: v.filo }) });
-      apriMenu(x, y, voci);
+      apriMenu(x, y, voci, b);
     };
     b.addEventListener('contextmenu', (e) => menuVoce(e, e.clientX, e.clientY));
     b.addEventListener('keydown', (e) => {
