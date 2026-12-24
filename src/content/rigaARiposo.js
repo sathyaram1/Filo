@@ -12,7 +12,7 @@
   }
   const RIPOSO = Object.freeze({
     scrivibile: 'selezione', campo: 'selezione', testo: 'selezione', immagine: 'immagine', link: 'link', media: 'media',
-    cursore: 'campo', pagina: '',
+    filmatino: 'media', cursore: 'campo', pagina: '',
   });
   const fraseARiposo = (nome, oggetti) => {
     const k = RIPOSO[nome];
