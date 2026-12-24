@@ -121,6 +121,7 @@ require(path.join(SHARED, 'filoTrattoVivo.js'));  // #1562 — il CONTESTO dell'
 require(path.join(SHARED, 'filoCompattazione.js'));  // #1563 — la compattazione del filo a livelli (logica pura)
 require(path.join(SHARED, 'lunghezzaRisposte.js'));  // #1097.3 — il tetto delle risposte dei modelli per famiglia di funzioni
 require(path.join(SHARED, 'dashboardRefresh.js'));
+require(path.join(SHARED, 'manutenzione.js')); // #2825 — la sola lettura del server: prima di feedback, che la chiede
 require(path.join(SHARED, 'feedback.js'));
 require(path.join(SHARED, 'feedbackAttachTypes.js'));
 require(path.join(SHARED, 'allegatiSegnalazione.js')); // #1668 — gli allegati di una segnalazione mandata dalla chat
