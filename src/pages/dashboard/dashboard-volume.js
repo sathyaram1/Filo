@@ -392,7 +392,7 @@
       const x = riga.x;
       const prova = ingresso && x.attuale && Misura.aRichiesta() && !Misura.attiva();
       if (!opt.classList.contains('dash-sis-occupato')) {
-        if (x.attuale && !prova) opt.setAttribute('aria-disabled', 'true'); else opt.removeAttribute('aria-disabled');
+        if (riga.sparita || (x.attuale && !prova)) opt.setAttribute('aria-disabled', 'true'); else opt.removeAttribute('aria-disabled');
       }
       const fa = prova ? 'Clic per vedere il livello mentre parli' : x.attuale ? 'In uso' : ingresso ? 'Usa questo microfono' : 'Porta qui l\'audio';
       opt.title = `${fa}${x.completo && x.completo !== x.nome ? `\n${x.completo}` : `\n${x.nome}`}`;
