@@ -201,7 +201,7 @@ async function azioneScrivi(action, ctx) {
     try { s.tm.activate(s.tab.id); } catch (_) {}
     return { executed: false, kept: true, output: { paginaAgita: true, credenziale: true, etichetta: r.etichetta || '', mostrata: true } };
   }
-  if (!r.ok) return fallito(r);
+  if (!r.ok) return fallito(r, s.url);
   return { executed: true, kept: true, output: { paginaAgita: true, scritto: true, valore: r.valore, url: s.url } };
 }
 
