@@ -360,7 +360,7 @@
   // («apri youtube e …»), dentro un contenuto, attaccata al comando. Altrove un verbo sconosciuto richiama già il modello.
   const IMPERATIVI_DI_PAROLE = ['spiega', 'racconta', 'consiglia', 'suggerisci', 'proponi', 'descrivi', 'illustra', 'riassumi',
     'sintetizza', 'chiarisci', 'approfondisci', 'rispondi', 'confronta', 'paragona', 'commenta', 'valuta', 'giudica', 'analizza',
-    'inventa', 'elenca', 'parla', 'aiuta', 'insegna', 'conferma', 'indovina', 'canta', 'recita', 'scherza', 'gioca', 'componi',
+    'inventa', 'elenca', 'parla', 'aiuta', 'insegna', 'conferma', 'indovina', 'canta', 'recita', 'scherza','componi',
     'riscrivi', 'rileggi', 'leggi', 'calcola', 'converti', 'correggi', 'controlla', 'verifica'];
   const DICE_A_PAROLE = `(?:${IMPERATIVI_DI_PAROLE.join('|')})`;
   const RADICI_DI_PAROLE = IMPERATIVI_DI_PAROLE.map((v) => v.replace(/isci$|[aeiou]+$/, '')).join('|');
