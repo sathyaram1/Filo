@@ -664,7 +664,7 @@ for (const lavora of [2200, 5000]) test(`il clic dato alla pagina bianca mentre 
 });
 
 // #3423.1 — lo stesso clic non apre finestre al sito che lo riceve quando è ancora vuoto.
-test('un sito ancora vuoto non apre una finestra col clic dato alla pagina di prima; dopo il disegno sì', async ({ app, openTab, testServer }) => {
+for (const tasto of [false, true]) test(`un sito ancora vuoto non apre una finestra ${tasto ? 'con l\'Invio' : 'col clic'} dato alla pagina di prima; dopo il disegno sì`, async ({ app, openTab, testServer }) => {
   for (const quando of ['ancora vuoto', 'dopo il disegno']) {
     const sito = await sitoCheDisegnaTardi(quando === 'dopo il disegno' ? 200 : 5000, { finestra: true });
     try {
