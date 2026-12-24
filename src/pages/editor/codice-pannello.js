@@ -163,7 +163,7 @@
       const salvo = await d.salvaSubito();
       if (!salvo) { esito.textContent = 'Il file non si è salvato: lo eseguo dopo.'; esito.className = 'cd-esito cd-male'; return; }
       const cwd = cartellaDi(f.percorso);
-      const ok = await permesso(command, cwd);
+      const ok = await permesso(command, cwd, daFuori);
       if (!ok.via) { esito.textContent = ok.no || 'Non eseguito.'; esito.className = 'cd-esito cd-male'; return; }
       out.textContent = '';
       scritto = 0;
