@@ -232,7 +232,7 @@
     if (tipo) return { code: 'INGRESSO_NON_LETTO', ingresso: tipo };
     if (![400, 413, 415, 422].includes(st) || CREDITO_FORNITORE_RE.test(t) || NON_UN_FILE_RE.test(t)) return null;
     const m = FILE_RIFIUTATO_RE.exec(t);
-    return m ? { code: 'FILE_NON_LETTO', ingresso: tipoNominato(m[0]) || 'immagini' } : null;
+    return m ? { code: 'FILE_NON_LETTO', ingresso: tipoDelFile(t, m) } : null;
   }
   const FRASI_FILE = {
     immagini: 'il servizio AI non è riuscito a leggere un\'immagine di questa richiesta: rimandala come PNG o JPEG, o più piccola.',
