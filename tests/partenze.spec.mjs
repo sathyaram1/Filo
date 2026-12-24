@@ -148,7 +148,7 @@ test('un valore remoto che non vale e una voce di sicurezza si scartano, e l\'ow
   test.setTimeout(90_000);
   await daOwner(app);
   const prima = await impostazioni(app);
-  metti({ theme: 'a pallini', 'costoModelli.soglia': 99999, agentAutonomy: 'totale', timerRingtoneVolume: 40 });
+  metti({ theme: 'a pallini', 'costoModelli.soglia': 99999, 'autonomia.livello': 'totale', timerRingtoneVolume: 40 });
   await rileggi(app);
   const dopo = await impostazioni(app);
   expect([dopo.theme, dopo.costoModelli.soglia, dopo.agentAutonomy]).toEqual([prima.theme, prima.costoModelli.soglia, prima.agentAutonomy]);
