@@ -43,7 +43,7 @@ function firestoreFinto({ totale, numerati, documenti = [], contaRotta = false, 
       }
       // La domanda «il numero più alto» ordina per seq e ne chiede uno solo.
       if (q.limit === 1 && q.orderBy && q.orderBy[0].field.fieldPath === 'seq') {
-        chiamate.maxSeq += 1;
+        chiamate.maxSeq += 1; // il numero è uno solo, e senza prova: la seconda pagina non c'è
         return { ok: true, status: 200, json: async () => ([{ document: { name: 'p/feedback/z', fields: { seq: { integerValue: String(totale) } } } }]) };
       }
       chiamate.scansioni.push(q);
