@@ -18,7 +18,7 @@ Password, numeri di carta e codici segreti. Filo li riconosce e li toglie dal te
 
 ## Al server di Filo
 
-Il server sta su Google: il codice gira in Belgio, i dati per ora negli Stati Uniti. Ci arrivano i feedback che mandi tu, e qualche segnalazione che Filo manda da solo quando qualcosa non funziona, con scritto solo cosa. Li leggiamo io e i modelli che correggono il problema.
+Il server sta su Google: il codice gira in Belgio, i dati per ora negli Stati Uniti. Ci arrivano i feedback che mandi tu, e qualche segnalazione che Filo manda da solo quando qualcosa non funziona, con scritto solo cosa. Li leggiamo io e i modelli che correggono il problema. Se entri con Google, dal server posso risalire a chi li ha mandati.
 
 Oltre ai feedback condividi dei conteggi: quanto aspetti, cosa si rompe, quali impostazioni cambi. Sono solo numeri, mai quello che scrivi né le pagine che apri. Filo te li chiede la prima volta che lo apri, e puoi spegnerli quando vuoi.
 
