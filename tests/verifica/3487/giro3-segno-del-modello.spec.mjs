@@ -32,9 +32,10 @@ test('richiesta senza verbo, il modello dice «chiesto»: arriva con l\'aggiorna
 
 test('la stessa richiesta, se la versione nuova non la porta: nasce la proposta', async ({ app, testServer }) => {
   await esceLa31(app, testServer, [{ testo: 'Il timer suona anche a schermo spento.' }]);
-  await modelloFinto(app, [{ text: `${MANCA} [[chiesto]]` }]);
+  // Lo sfondo della home il manifesto ce l'ha già: per la proposta serve una cosa che non ci somiglia.
+  await modelloFinto(app, [{ text: 'Mi dispiace, non posso ancora esportare il calendario in un foglio: questa funzione non esiste in Filo. [[chiesto]]' }]);
   const page = await home(app);
-  await chiedi(page, SENZA_VERBO);
+  await chiedi(page, 'il calendario in un foglio di calcolo');
   await expect(riquadri(page).first()).toBeVisible({ timeout: 15_000 });
   await expect(risposta(page)).not.toContainText('Arriva con');
 });
