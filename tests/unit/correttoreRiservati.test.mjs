@@ -127,6 +127,36 @@ test('dopo la frase che porta la password il resto della risposta parte intero, 
   assert.equal(risposta('gattonero\nieri sonno andato al mare').nuovo, '[dato riservato]\nieri sonno andato al mare');
 });
 
+// #1446.3 (D-171) — col dizionario, sotto chi chiede una password restano fuori solo le parole che non conosce: le comuni
+// partono, e la frase si corregge. Il dizionario è quello vero.
+test('sotto chi chiede la password le parole del dizionario partono e resta fuori solo quella che non c\'è', async () => {
+  const D = require('../../src/main/services/dizionarioDiFilo.js');
+  await D.prepara({ locale: 'it-IT' });
+  const colDizionario = async (campo, sopra = CHAT) => {
+    const p = { prima: '', nuovo: campo, dopo: '', campo, campoDa: 0, sopra };
+    return R.richiestaSenzaRiservati(p, { lessico: await R.lessicoPer(p, { attesaMaxMs: 60_000 }) }).nuovo;
+  };
+  for (const [campo, atteso] of [
+    ['aspetta che guardo sotto il ruoter', 'aspetta che guardo sotto il [dato riservato]'],
+    ['scusa nn la ricrodo, domani te la mando', 'scusa nn la [dato riservato], domani te la mando'],
+    ['certo, Gatto2024 e ci vediamo domani', 'certo, [dato riservato] e ci vediamo domani'],
+    ['non me la ricordo, chiedi a Giulia', 'non me la ricordo, chiedi a Giulia'],
+    ["Aspetta un'altra volta", "Aspetta un'altra volta"],
+    ['certo, girasole', 'certo, girasole'],
+    ['certo, GiraSole', 'certo, [dato riservato]'],
+    ['certo, sole!mare', 'certo, [dato riservato]'],
+    ["l'ho lasciata a casa, è gattonero", "l'ho lasciata a casa, è [dato riservato]"],
+    ['gattonero', '[dato riservato]'],
+  ]) assert.equal(await colDizionario(campo), atteso, campo);
+  // La richiesta che non scrive la parola «password» chiede lo stesso il dizionario.
+  assert.equal(await colDizionario('certo, girasole', 'Marco: mandami le credenziali del wifi'), 'certo, girasole');
+  // Una risposta in una lingua che il dizionario non ha: vale la regola di prima, e il discorso resta.
+  assert.equal(await colDizionario('gattonero micetto', 'Marco: wie ist das WLAN-Passwort?'), '[dato riservato] [dato riservato]');
+  // Senza chi la chiede, e per un pin, com'era.
+  assert.equal(await colDizionario('aspetta che guardo sotto il ruoter', 'Marco: ci vediamo domani?'), 'aspetta che guardo sotto il ruoter');
+  assert.equal(await colDizionario('è 4821, guardo sotto il ruoter', 'Luca: qual è il pin del bancomat?'), 'è [dato riservato], guardo sotto il ruoter');
+});
+
 test('un pin chiesto parte senza le sue cifre; per un codice le parole senza cifre restano', () => {
   assert.equal(risposta('è 4821, non dirlo a nessuno', 'Luca: qual è il pin del bancomat?').nuovo, 'è [dato riservato], non dirlo a nessuno');
   assert.equal(risposta('certo, domani mattina', 'Luca: mi mandi il codice?').nuovo, 'certo, domani mattina');
