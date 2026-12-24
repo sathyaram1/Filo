@@ -34,7 +34,7 @@ const rmDi = (cartella) => (process.platform === 'win32'
 // Un costo 3 che non cancella: scritto a mano chiede un OK, incollato la parola.
 const permessiDi = (cartella) => (process.platform === 'win32' ? `icacls "${cartella}"` : `chmod 700 "${cartella}"`);
 
-test('profilo nuovo: una cancellazione scritta a mano vuole la parola, col no torna nella barra, con la parola parte', async ({ app }) => {
+test('profilo nuovo: una cancellazione scritta a mano chiede un OK, col no torna nella barra, col sì parte', async ({ app }) => {
   const bersaglio = cartellaDaCancellare();
   const page = await newtabPage(app);
   const input = page.locator('#input');
