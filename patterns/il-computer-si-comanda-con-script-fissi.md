@@ -186,7 +186,8 @@ regola degli altri comandi, con qualche punto in più:
 - `src/main/services/comandiNelLettore.js`: i comandi dentro il lettore di Windows
   (prove in `tests/unit/comandiNelLettore.test.mjs`; l'ultima usa il PowerShell
   vero, dove c'è).
-- `src/main/services/audioSistema.js` (script), `audioElenco.js` (la lista),
+- `src/main/services/audioSistema.js` (script), `uscitaAudio.js` (l'uscita sulle cuffie
+  appena collegate, e i pezzi comuni ai due), `audioElenco.js` (la lista),
   `audioSchede.js` (le schede di Filo), `audioComandi.js` (richieste e nomi): il suono.
 - `src/main/services/iconeDesktop.js`: le icone del desktop (prove in
   `tests/unit/iconeDesktop.test.mjs` e `tests/icone-desktop.spec.mjs`).
