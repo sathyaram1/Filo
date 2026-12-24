@@ -286,21 +286,65 @@
     riposo = setTimeout(manda, RIPOSO_MS);
   }
 
-  // --- L'invio da un editor (#2378.2) -------------------------------------------------------------------------------
-  // Un editor non ha un modulo che parte: che il messaggio è andato lo dice quello che il sito gli fa dopo un Invio o un
-  // clic su un pulsante lì accanto (lo svuota, lo chiude, ne mette uno nuovo). Editor → { quando, certo }: `certo` se il
-  // gesto dice da sé che manda; solo allora vale anche con l'indirizzo cambiato, che può essere un'altra conversazione.
+  // --- Il messaggio è partito? (#2378.2, #2378.4) -------------------------------------------------------------------
+  // Fuori da un modulo che parte lo dice quello che il sito fa del campo (lo svuota, lo chiude, ne mette uno nuovo) dopo
+  // un gesto che può mandarlo. La prova migliore è una richiesta riuscita che ha portato quel testo al sito, la stessa
+  // che spegne la protezione della scheda (FORM_SENT); il gesto da solo è il ripiego per le chat che mandano senza.
+  // Un campo ancora pieno non è partito: ricevuto non vuol dire tenuto, e un sito può rispondere «riprova».
+  // Campo → { quando, livello, testo, prova, … }: il gesto (editorDelSito.js) e il testo che c'era.
   const invii = new WeakMap();
-  const inviato = (el, certo = false) => {
+  // Campi chiusi dopo un gesto che da solo non bastava: la richiesta può riuscire dopo.
+  let andati = [];
+  const blocchi = (el) => (eEditor(el) ? el.querySelectorAll('p, div, br, li').length : 0);
+
+  // `certo`: il campo è già di un'altra pagina, e un gesto che non dice cosa fa non basta più.
+  function inviato(el, certo = false) {
     const i = invii.get(el);
-    return !!i && Date.now() - i.quando < INVIO_MS && (i.certo || !certo);
-  };
+    if (!i || Date.now() - i.quando >= INVIO_MS) return false;
+    // Cambiato dopo il gesto (una faccina, un a capo): non è partito quello che c'è adesso.
+    const v = valoreDi(el);
+    if (/\S/.test(v) && (v.trim() !== i.testo.trim() || (i.invio && blocchi(el) > i.blocchi))) return false;
+    if (i.prova) return true;
+    if (i.livello === 'manda') return !(i.riapre && apertaDopo(el, i.tasto));
+    // Una casella che si chiude dopo un pulsante che non dice cosa fa può essere un riquadro lasciato lì.
+    return i.livello === 'forse' && !certo && (!el.isConnected ? eEditor(el) : alSuoPosto(el, seguiti.get(el)?.firma));
+  }
+  // «Rispondi» sotto un altro commento: la casella vuota è comparsa, o si è spostata, dopo il pulsante premuto.
+  function apertaDopo(el, tasto) {
+    if (!tasto.isConnected) return false;
+    return tuttiICampi().some((x) => tagDi(x) === tagDi(el) && (x === el || !seguiti.has(x)) && !/\S/.test(valoreDi(x))
+      && x.getClientRects().length > 0 && !!(tasto.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING));
+  }
+
   function segnaInvio(e) {
     for (const el of seguiti.keys()) {
-      const g = eEditor(el) ? E.gestoDiInvio(e, el) : '';
-      if (g === 'rinuncia') invii.delete(el);
-      else if (g) invii.set(el, { quando: Date.now(), certo: g === 'manda' });
+      const g = E.gestoDiInvio(e, el);
+      if (!g) continue;
+      const prima = invii.get(el);
+      const mandato = !!prima && prima.livello === 'manda' && Date.now() - prima.quando < INVIO_MS;
+      if (g.livello === 'rinuncia') invii.delete(el);
+      else if (g.livello === 'altrove' || g.livello === 'lontano') {
+        if (!mandato) invii.delete(el);
+        else if (g.livello === 'lontano') prima.livello = 'prova';
+      } else if (g.livello === 'manda' || !mandato) invii.set(el, { ...g, quando: Date.now(), testo: valoreDi(el), blocchi: blocchi(el) });
     }
+  }
+
+  function arrivato(testo, respinto) {
+    const adesso = Date.now();
+    let novita = false;
+    for (const el of seguiti.keys()) {
+      const i = invii.get(el);
+      if (!i || adesso - i.quando >= INVIO_MS || !SCRITTO.porta(testo, i.testo)) continue;
+      if (respinto) invii.delete(el); else { i.prova = true; novita = true; }
+    }
+    andati = andati.filter((a) => {
+      if (adesso - a.i.quando >= INVIO_MS) return false;
+      if (!SCRITTO.porta(testo, a.i.testo)) return true;
+      if (!respinto) partitoDa(a.pagina, a.firma, a.valore);
+      return false;
+    });
+    if (novita) manda();
   }
 
   // Lo svuotamento si legge subito: molte chat, appena inviato, cambiano indirizzo, e il testo resterebbe sul disco della
@@ -312,26 +356,32 @@
   }
   for (const tipo of ['keydown', 'click']) window.addEventListener(tipo, dopoUnInvio, true);
 
-  // Inviato, e il sito porta su un'altra pagina con l'editor ancora pieno: il messaggio è partito. Una ricarica no, può
-  // essere un invio non riuscito.
+  // Inviato, e il sito porta su un'altra pagina, o ricarica questa per mostrarlo, col campo ancora pieno: il messaggio è
+  // partito. Una pagina lasciata o ricaricata dall'utente no, può essere un invio non riuscito.
   try {
     global.navigation.addEventListener('navigate', (e) => {
-      if (e.destination.sameDocument || R.chiavePagina(e.destination.url) === paginaQui()) return;
+      if (e.destination.sameDocument) return;
+      const stessa = R.chiavePagina(e.destination.url) === paginaQui();
+      if (stessa && (e.userInitiated || e.navigationType === 'traverse')) return;
       for (const [el, s] of seguiti) {
-        if (!eEditor(el) || !inviato(el, true)) continue;
+        if (!inviato(el, true) || (e.userInitiated && !invii.get(el).prova)) continue;
         s.ultimo = valoreDi(el);
         partitoDa(s.pagina, s.firma);
       }
     });
   } catch (_) {}
 
-  // L'ultimo gesto che può aver cambiato un editor: scriverci o cliccarci dentro, Invio, un controllo della pagina.
+  // L'ultimo gesto che può aver cambiato un campo: scriverci o cliccarci dentro, Invio, un controllo della pagina.
   let azione = { quando: 0, editor: null };
   function segnaAzione(e) {
-    const editor = radiceEditor(bersaglio(e));
+    const t = bersaglio(e);
+    const editor = radiceEditor(t) || (seguiti.has(t) ? t : null);
     if (editor || (e.type === 'keydown' && e.key === 'Enter') || ((e.type === 'pointerdown' || e.key === ' ') && E.premuto(e))) {
       azione = { quando: Date.now(), editor };
     }
+    // Gli editor che scrivono da sé cancellano e annullano senza un evento di scrittura.
+    const s = editor && e.type === 'keydown' && seguiti.get(editor);
+    if (s && (e.ctrlKey || e.metaKey ? /^[zyxvk]$/i.test(e.key) : /^(Backspace|Delete|.)$/su.test(e.key))) s.mano = Date.now();
   }
   const agito = (el) => Date.now() - azione.quando < MANO_MS && (!azione.editor || azione.editor === el);
   const suo = (el) => inviato(el) || agito(el);
