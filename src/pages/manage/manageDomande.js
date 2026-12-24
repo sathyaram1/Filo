@@ -1136,7 +1136,8 @@
     if (esiti) {
       // Una ripresa che non ha spostato il lavoro sta a parte, come nella risposta singola (#1790.1).
       const accodata = (e) => !!(e.ok && e.esito && e.esito.accodata);
-      const ok = esiti.filter((e) => e.ok && !accodata(e));
+      const ok = esiti.filter((e) => e.ok && !accodata(e) && !e.inAttesa);
+      const attese = esiti.filter((e) => e.ok && e.inAttesa);
       const acc = esiti.filter(accodata);
       const ko = esiti.filter((e) => !e.ok);
       const conNota = (e) => [e.etichetta, e.nota].filter(Boolean).join('. ');
