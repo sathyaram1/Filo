@@ -18,6 +18,7 @@ require('../../shared/spesaGiudici.js');
 const FsDoc = require('./firestoreDoc');
 const { FIRESTORE_BASE, API_KEY, toFsValue, fromFsValue, leggiDoc } = FsDoc;
 const Arrivo = require('./configModelliArrivo');
+const Partenze = require('./partenze');
 
 const MODELS_DOC = 'config/models';
 const SECRETS_DOC = 'config/secrets';
