@@ -67,8 +67,10 @@
     if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(h)) return true;           // privato /16
     if (/^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(h)) return true; // privato /12
     if (/^169\.254\.\d{1,3}\.\d{1,3}$/.test(h)) return true;           // link-local
-    if (h.includes(':') && /^(f[cd]|fe[89ab])[0-9a-f]*:/.test(h)) return true; // IPv6 privato e link-local
-    return false;
+    const g = Ip.gruppiIpv6(h);
+    if (!g) return false;
+    const v4 = Ip.ipv4Dentro(g);
+    return v4 ? isLocalHost(v4.ip) : ['collegamento', 'privata'].includes(Ip.reteIpv6(g));
   }
 
   // La rete di casa dei lavori che Filo fa da solo (#591): un nome conta per dove ha risposto la pagina (tplinkwifi.net
