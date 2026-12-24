@@ -86,48 +86,24 @@ function leggiRisposta(testo, n) {
 
 // ── stato: il ricordo dei giudizi e il modello ─────────────────────────────
 let chiamaModello = null;
-let ricordo = null;
-let caricamento = null;
-let salvataggio = null;
+// Un giudizio riletto si rimette in coda: i primi della Map sono i più vecchi.
+const ricordo = memoria({ chiave: CHIAVE, campo: 'giudizi', massimo: LIMITI.RICORDATI });
 let fermoFino = 0;
 const inVolo = new Map(); // chiave → promessa del giudizio
 // Gli indirizzi detti azione con almeno un testo: un'azione resta tale con qualunque testo la accompagni (D-284).
-let azioniUrl = new Set();
+let azioniUrl = null;
 const urlDi = (k) => String(k).split('\n')[0];
 
 async function carica() {
-  if (ricordo) return ricordo;
-  if (!caricamento) {
-    caricamento = (async () => {
-      let r = null;
-      try { r = await globalThis.SN_STORAGE.getRaw(CHIAVE, null); } catch (_) {}
-      ricordo = new Map(r && typeof r === 'object' && r.giudizi && typeof r.giudizi === 'object' ? Object.entries(r.giudizi) : []);
-      azioniUrl = new Set([...ricordo].filter(([, e]) => e === AZIONE).map(([k]) => urlDi(k)));
-      return ricordo;
-    })();
-  }
-  return caricamento;
-}
-
-function salva() {
-  if (salvataggio) return;
-  salvataggio = setTimeout(async () => {
-    salvataggio = null;
-    // La Map tiene l'ordine d'inserimento, e un giudizio riletto si rimette in coda: i primi sono i più vecchi.
-    while (ricordo.size > LIMITI.RICORDATI) ricordo.delete(ricordo.keys().next().value);
-    try { await globalThis.SN_STORAGE.setRaw(CHIAVE, { giudizi: Object.fromEntries(ricordo) }); } catch (_) {}
-  }, 1000);
-  if (salvataggio.unref) salvataggio.unref();
+  const voci = await ricordo.carica();
+  if (!azioniUrl) azioniUrl = new Set([...voci].filter(([, e]) => e === AZIONE).map(([k]) => urlDi(k)));
+  return voci;
 }
 
 function ricorda(k, esito) {
-  ricordo.delete(k);
-  ricordo.set(k, esito);
+  ricordo.metti(k, esito);
   if (esito === AZIONE) azioniUrl.add(urlDi(k));
 }
-
-const configurazione = (e) => /^(NO_MODEL_FOR_ACTION|NO_OPEN_WEIGHTS_MODEL|NO_API_KEY)$/.test(String(e && e.code || ''))
-  || [401, 402, 403, 404].includes(Number(e && e.status));
 
 async function chiama(lotto) {
   if (!chiamaModello) throw Object.assign(new Error('nessun modello'), { code: 'NO_MODEL_FOR_ACTION' });
