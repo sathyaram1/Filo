@@ -53,7 +53,7 @@
     const posix = fam === 'posix';
     const doppie = posix ? String.raw`"(?:[^"\\\r\n]|\\.)*"` : String.raw`"[^"\r\n]*"`;
     const singole = fam === 'cmd' ? '' : String.raw`|'[^'\r\n]*'`;
-    const nuda = String.raw`${posix ? String.raw`\\.|` : ''}[^\s"${fam === 'cmd' ? '' : "'"}${posix ? '\\\\' : ''}\u0060;|&<>(){}]`;
+    const nuda = String.raw`${posix ? String.raw`\\.|\{\}|` : ''}[^\s"${fam === 'cmd' ? '' : "'"}${posix ? '\\\\' : ''}\u0060;|&<>(){}]`;
     const continua = { posix: String.raw`\\\r?\n`, ps: String.raw`\u0060\r?\n`, cmd: String.raw`\^\r?\n` }[fam];
     const TOKEN = new RegExp(String.raw`(?<spazio>(?:${continua}|[^\S\r\n])+)|(?<parola>(?:${doppie}${singole}|%\{\w+\}|${nuda})+)|(?<segno>[\s\S])`, 'g');
     const CHIUSA = new RegExp(`^(?:${doppie}${singole})$`);
