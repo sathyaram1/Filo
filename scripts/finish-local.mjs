@@ -387,6 +387,11 @@ export const PROVE_DI_CHI_DECIDE = new Map([
   ['src/shared/scritturaAltraApp.js', unione(PROVE_ESFILTRAZIONE, ['usa-computer'])],
   ['src/shared/riquadroAltraApp.js', unione(PROVE_AUTONOMIA, ['usa-computer'])],
   ['src/shared/indirizziDelComando.js', PROVE_ESFILTRAZIONE],
+  // #1842 — cosa può fare un codice letto senza uscire dal computer.
+  ['src/shared/comandiLocali.js', unione(PROVE_COMANDI, ['uscite-dopo-un-codice'])],
+  ['src/shared/linkDelMittente.js', ['uscite-dopo-un-codice']],
+  ['src/main/services/usciteDopoUnCodice.js', ['uscite-dopo-un-codice']],
+  ['src/main/services/riempiRiservati.js', ['uscite-dopo-un-codice']],
   ['src/main/services/datiFilo.js', unione(PROVE_COMANDI, ['cerca-documenti'])],
   ['src/main/services/porteUscita.js', PROVE_ESFILTRAZIONE],
   ['src/main/services/verdettiUscite.js', PROVE_ESFILTRAZIONE],
