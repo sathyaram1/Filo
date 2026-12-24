@@ -181,9 +181,8 @@ function segui(v) {
     if (!v.partita || viva !== v) return;
     try { tm.win.contentView.addChildView(v.vista, 0); } catch (_) {}
     posa(tm);
-    if (!process.env.VAR_C) wc.capturePage(undefined, { stayHidden: true }).catch(() => {});
+    wc.capturePage(undefined, { stayHidden: true }).catch(() => {});
   });
-  if (process.env.VAR_B) su(da, 'input-event', (_e, i) => { if (i.type === 'mouseDown' && v.arrivata) wc.capturePage(undefined, { stayHidden: true }).catch(() => {}); });
   // Una vista che si carica può prendersi la tastiera: resta alla scheda davanti.
   su(wc, 'focus', () => setImmediate(() => { if (viva === v) tm._tastieraAllaSchedaAttiva(); }));
 
