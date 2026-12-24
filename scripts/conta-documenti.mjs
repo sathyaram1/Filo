@@ -95,7 +95,7 @@ export function tokenDaGcloud({ sistema = process.platform, esegui = null } = {}
   return token;
 }
 
-/** Ferma, prima della rete, tutto quello che non è una delle due letture. PURA. */
+/** Ferma, prima della rete, tutto quello che non è una lettura di `LETTURE`. PURA. */
 export function soloLettura(url, init = {}) {
   const metodo = String((init && init.method) || 'GET').toUpperCase();
   let percorso = '';
