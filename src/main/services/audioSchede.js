@@ -129,9 +129,15 @@ function lettore(event, { volume, scelto } = {}) {
 }
 function apreUscite(event, { apri } = {}) {
   const x = dalMittente(event);
-  const si = apri === true && !!x && !!stato(x.tab).uscita;
-  try { event.sender._filoNomiUscite = si ? Date.now() + NOMI_APERTI_MS : 0; } catch (_) {}
-  return si;
+  const origine = nomiUscite.origineDi(event);
+  if (apri !== true) { nomiUscite.chiudi(event.sender, origine); return false; }
+  return !!x && !!stato(x.tab).uscita && nomiUscite.apri(event.sender, origine);
+}
+// La pagina sta per leggere l'elenco dei dispositivi, o ha finito (preload/nomi-uscite.js).
+function leggePagina(event, inizio) {
+  const origine = nomiUscite.origineDi(event);
+  if (inizio === true) event.returnValue = nomiUscite.legge(event.sender, origine);
+  else nomiUscite.letto(event.sender, origine);
 }
 function fatto(event, { id, lettori, ok } = {}) {
   const a = attese.get(id);
