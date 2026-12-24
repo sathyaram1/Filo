@@ -418,6 +418,8 @@ module.exports = function register(on, ctx) {
       const raw = e?.message || String(e);
       // Fermato prima di scrivere, col numero: non è un 403 da spiegare.
       if (e?.tettoSuperato) return { ok: false, error: raw, rifiutato: true };
+      const Man = globalThis.SN_MANUTENZIONE;
+      if (Man && /\(40[34]\)/.test(raw) && await Man.attiva()) return { ok: false, error: Man.FRASE };
       // Nel registro, non solo nella risposta: la pagina può aver cambiato
       // pratica nel frattempo, e un 403 muto è un segno che non c'è e nessuno sa perché.
       const campi = Object.keys(msg || {}).filter((k) => k !== 'type' && k !== 'id').join(',');
