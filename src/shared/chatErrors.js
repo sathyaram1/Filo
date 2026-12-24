@@ -208,7 +208,7 @@
   // Il file che il servizio non ha voluto o saputo aprire: il tipo nominato vicino a un segno del suo stato, del suo
   // formato o della lettura fallita. Una frase che parla di parametri o di strumenti non è di un file.
   const FILE = '\\b(?:images?|image_url|input_image|pictures?|photos?|input_file|input_audio|audio|videos?|pdfs?|files?|documents?)\\b';
-  const GUASTO_DEL_FILE = `(?:${STATO_DEL_FILE}|dimensions?\\b|resolution|pixels?\\b|\\d\\s?mb\\b|\\bformats?\\b|image/\\w|media[ _]type|\\bmime|\\b(?:jpe?g|png|webp|bmp|heic|tiff)\\b|animated|base64|\\binvalid\\b|not (?:a )?valid\\b`
+  const GUASTO_DEL_FILE = `(?:${STATO_DEL_FILE}|dimensions?\\b|resolution|pixels?\\b|\\d\\s?mb\\b|\\bformats?\\b|image/\\w|media[ _]type|\\bmime|\\b(?:${FORMATI_IMMAGINE})\\b|animated|base64`
     + '|(?:can ?not|can[\'’]t|could ?n[o\'’]t|unable to|failed to|error) (?:be )?(?:process|handl|read|open|load|pars|download|fetch|identif|recogni[sz])|failed)';
   const FILE_RIFIUTATO_RE = new RegExp(`${FILE}[^{}]{0,80}?${GUASTO_DEL_FILE}|${GUASTO_DEL_FILE}[^{}]{0,80}?${FILE}`, 'i');
   const NON_UN_FILE_RE = /\bparam(?:eter)?s?\b|\btools?\b|\bfunctions?\b|\bschema\b/i;
