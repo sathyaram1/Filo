@@ -88,7 +88,10 @@ function crea({ ipcRenderer, webFrame, finestra, argomenti = [], sottoriquadro =
   ipcRenderer.once('filo:pagina-accesa', () => {
     buio = false;
     try { finestra.document.dispatchEvent(new CustomEvent(`${nome}-accesa`)); } catch (_) {}
-    for (const fn of attesa.splice(0)) { try { fn(); } catch (e) { console.error('[Filo CS] pagina accesa', e); } }
+    // Prima la pagina a schermo, poi Filo: montarlo costa quanto il primo disegno, e l'utente guarda quello.
+    const monta = () => { for (const fn of attesa.splice(0)) { try { fn(); } catch (e) { console.error('[Filo CS] pagina accesa', e); } } };
+    finestra.requestAnimationFrame(() => finestra.setTimeout(monta, 0));
+    finestra.setTimeout(monta, DISEGNO_MS);
   });
   return { dopo };
 }
