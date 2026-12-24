@@ -457,7 +457,9 @@ test('ogni tipo che contestoDaAzioni tratta come non fidato ha una fonte nel reg
   for (const t of Object.keys(esempi)) {
     assert.ok(esempi[t], `manca l'esempio di ${t} in questa sentinella`);
     const a = { type: t, ...esempi[t] };
-    assert.equal(X.contestoDaAzioni([a]).nonFidato, true, t);
+    const letto = X.contestoDaAzioni([a]);
+    assert.equal(letto.nonFidato, true, t);
+    assert.ok(letto.esterni.length, `${t}: il testo di altri non è fra gli esterni`);
     const f = AL.fonteDi(a);
     assert.ok(f && f.classe >= 3, `${t}: le uscite lo trattano da testo di altri, il compito deve leggerlo sporco a Normale`);
   }
