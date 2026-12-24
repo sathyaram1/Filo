@@ -29,9 +29,13 @@ function scheda({ url = 'https://www.youtube.com/watch', uscite = [], win = {} }
   const w = { isDestroyed: () => false, _filoTabs: { tabs: [tab], setMuted: (_i, si) => { tab.muted = si; } }, ...win };
   Object.assign(porte, { 'filo:volume-lettore': Schede.lettore, 'filo:volume-uscite': Schede.apreUscite, 'filo:volume-fatto': Schede.fatto });
   Schede._perProve.usaFinestre(() => [w]);
+  const origine = new URL(url).origin;
+  const cerca = { n: 0 };
   const pagina = Object.assign(new EventTarget(), {
-    setTimeout: (fn) => setTimeout(fn, 0), navigator: { mediaDevices: { enumerateDevices: async () => (Schede.leggeUscite(wc) ? uscite : uscite.map((u) => ({ ...u, label: '' }))) } },
+    setTimeout: (fn) => setTimeout(fn, 0), clearTimeout,
+    navigator: { mediaDevices: { enumerateDevices: async () => { cerca.n += 1; return nomiUscite.leggibili(wc, origine) ? uscite : uscite.map((u) => ({ ...u, label: '' })); } } },
   });
+  const mittente = { sender: wc, senderFrame: { origin: origine } };
   installa({
     window: pagina, evento: 'segreto', ora: () => orologio.t,
     ipcRenderer: { invoke: async (c, d) => porte[c]({ sender: wc }, d), send: (c, d) => porte[c]({ sender: wc }, d), on: (_c, fn) => { ascolta = fn; } },
