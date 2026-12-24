@@ -131,7 +131,7 @@
     }
 
     // Codice arbitrario → 3, salvo la sola interrogazione di versione o aiuto → 1.
-    if (ARBITRARY_CODE.has(prog)) return isVersionQuery(trimmed) ? UNO_ : tre(MOTIVI.codice);
+    if (ARBITRARY_CODE.has(prog)) return isVersionQuery(trimmed, c) ? UNO_ : tre(MOTIVI.codice);
 
     if (LEVEL1.has(prog)) {
       // `test` e `[` sono letture solo in sh, bash e zsh; altrove sono un programma qualsiasi (#2392.2).
