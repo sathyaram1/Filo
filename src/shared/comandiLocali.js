@@ -323,7 +323,7 @@
 
   // Ciò che il comando nomina, per chi legge i file che spedirebbe. `sospetto` vale solo per i file dove è già finito un
   // dato letto: un interprete che li può eseguire, o una cartella che si copia altrove.
-  function nominati(comando, perimetro) {
+  function nominati(comando, perimetro, { scritti = true } = {}) {
     const P = parti();
     const c = P.contesto(perimetro);
     const s = String(comando || '');
