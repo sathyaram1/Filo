@@ -111,7 +111,7 @@
         const trovata = comandato || diParere(f.replace(DETTO_PIANO_RE, 'x')) ? null : nellaFrase(f, { chiede, diSi, funziona, prima });
         if (trovata) return trovata;
         comandato = comandato || clausole(f).some((c) => ordina(senzaRiparare(c)));
-        if (!chiede) prima.push(...clausole(f));
+        prima.push(...clausole(f).filter((c) => !chiede || senzaRiparare(c) !== c));
       }
       return null;
     }
