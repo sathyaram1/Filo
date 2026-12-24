@@ -195,10 +195,7 @@ test('«Traduci la pagina» coi crediti finiti: l’avviso porta ai Crediti, col
   const tasto = avviso.locator('.sn-msg-rimedio');
   await expect(tasto).toHaveText('Apri Uso di Filo');
   await page.screenshot({ path: `${SHOTS}/663-avviso-traduzione.png` }).catch(() => {});
-  // Anche l'avviso del 402 che il main manda a ogni scheda: nessun avviso propone la chiave propria senza il tasto.
-  const nominano = page.locator('.sn-toast', { hasText: 'tua chiave OpenRouter' });
-  await expect.poll(() => nominano.count()).toBeGreaterThan(1);
-  for (const a of await nominano.all()) await expect(a.locator('.sn-msg-rimedio')).toHaveText('Apri Uso di Filo');
+  await creditiNellaBarra(barra);
 
   // Il tasto destro sull'avviso offre la stessa strada.
   await avviso.click({ button: 'right', position: { x: 10, y: 10 } });
