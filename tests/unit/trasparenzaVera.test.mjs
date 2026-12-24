@@ -70,7 +70,12 @@ test('lo screenshot del feedback si scatta a Invia con password e carta coperte,
   const scatti = ui.match(/await captureScreenshot\(/g) || [];
   const allInvio = scatti.length === 1 && /const wantShot = shotArmed \|\| hasAnyDrawing\(\);[\s\S]*?await captureScreenshot\(\)/.test(ui);
   legame(allInvio, privacy, 'com\'è quando premi Invia', 'foto scattata a Invia');
-  legame(!allInvio, privacy, 'controlla l\'anteprima', 'anteprima della foto nel riquadro');
+  // Ogni capoverso, non una frase sola: la voce fra i punti deboli ci rimandava ancora con altre parole (#2116.7).
+  if (allInvio) {
+    const dellaFoto = leggi('transparency', 'privacy-completa.md').split('\n').filter((r) => /feedback/i.test(r) && /screenshot/i.test(r));
+    assert.ok(dellaFoto.some((r) => /barra in alto\*\*.*La foto si scatta quando premi Invia/.test(r)), 'la voce fra i punti deboli non dice quando si scatta la foto');
+    for (const r of dellaFoto) assert.doesNotMatch(r, /anteprima/i);
+  }
   const coperti = /if \(r\?\.code === 'coperture'\) return \{ segreti: true/.test(ui);
   legame(coperti, privacy, 'I campi password e di carta escono coperti', 'password e carta coperte nella foto');
 });
