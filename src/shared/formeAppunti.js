@@ -163,13 +163,22 @@
       }
       if (MUTI.has(tag)) { if (!m[1] && h[fine - 1] !== '/') muto = tag; continue; }
       if (m[1]) out.push({ t: 'chiudi', tag });
-      else out.push({ t: 'apri', tag, attr: tag === 'a' || tag === 'img' ? attributi(h.slice(da + 1 + m[0].length, fine)) : {} });
+      else out.push({ t: 'apri', tag, attr: attributi(h.slice(da + 1 + m[0].length, fine)) });
     }
     return out;
   }
 
   const web = (u) => /^https?:\/\/[^\s]+$/i.test(String(u || '').trim());
-  const eIndirizzo = (u) => web(u) || /^(?:mailto|tel):[^\s]+$/i.test(String(u || '').trim());
+  // «Che cos'è un indirizzo» ha una regola sola, quella delle voci Copia e Condividi (#437).
+  function eIndirizzo(u) {
+    if (!global.SN_URL_NAV && typeof require === 'function') { try { require('./urlNav.js'); } catch (_) {} }
+    return !!global.SN_URL_NAV && global.SN_URL_NAV.isShareableAddress(u);
+  }
+  // Un testo è un indirizzo se è scritto come tale: «ricetta:pasta» si analizza, e resta una frase.
+  function scrittoComeIndirizzo(s) {
+    const t = String(s || '').trim();
+    return /^(?:[a-z][a-z0-9+.-]*:\/\/|(?:mailto|tel|sms|magnet):)\S+$/i.test(t) && eIndirizzo(t);
+  }
   const immagineScritta = (u) => /^data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=\s]+$/i.test(String(u || ''));
   const srcBuono = (u) => web(u) || immagineScritta(u);
   function stessoIndirizzo(a, b) {
