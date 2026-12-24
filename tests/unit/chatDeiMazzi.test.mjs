@@ -30,7 +30,22 @@ globalThis.SN_SCRYFALL = {
   remember: async () => {},
   isTimeout: () => false,
 };
-globalThis.SN_DECK_OPINIONS_SVC = { filterSearch: async ({ cardIds }) => ({ keepIds: cardIds, unverifiedIds: [], error: null }) };
+// `scarta`: gli id che il giudice finto toglie; `criteri`: le richieste con cui è stato chiamato.
+let scarta = [];
+const criteri = [];
+globalThis.SN_DECK_OPINIONS_SVC = {
+  filterStream: ({ criterion }) => {
+    criteri.push(criterion);
+    const ids = [];
+    return {
+      add: (l) => ids.push(...l.map((c) => c.id)),
+      end: async () => {
+        const tutte = [...new Set(ids)];
+        return { keepIds: tutte.filter((id) => !scarta.includes(id)), unverifiedIds: [], discardedIds: tutte.filter((id) => scarta.includes(id)), error: null };
+      },
+    };
+  },
+};
 
 const db = new Map();
 let scritture = 0;
