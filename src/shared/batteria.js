@@ -214,6 +214,7 @@
   // Se il sistema non dice la luminosità lo schermo pesa come a metà, e la riga lo dice.
   const LUMINOSITA_IGNOTA = 50;
 
+  const wattSchermo = (l) => WATT.SCHERMO_MIN + (WATT.SCHERMO_PIENO - WATT.SCHERMO_MIN) * (l / 100);
   const n0 = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
   const wattDi = (x) => (n0(x.cpu) / 100) * WATT.CPU_PIENA + (n0(x.gpu) / 100) * WATT.GPU_PIENA + (n0(x.memoriaMB) / 1024) * WATT.GB_MEMORIA;
 
