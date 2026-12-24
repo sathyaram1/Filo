@@ -552,6 +552,7 @@ const REGOLE_IMPORT = {
   COSTS: 'spesa',
   CREDITS: 'stato',
   FEEDBACK_OUTBOX: 'stato',
+  RISPOSTE_PENDENTI: 'stato',
   FEEDBACK_SYNC_AT: 'stato',
   PATHS_OUTBOX: 'stato',
   BLOCKLIST: 'contenuto',
