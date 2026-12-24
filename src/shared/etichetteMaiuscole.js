@@ -64,7 +64,10 @@
     + '|final[ei]|inizial[ei]|alternativ[oaie]|comun[ei]|sol[oaie]|propri[oaie]|inter[oaie]|brev[ei]|lung[oaie]|cort[oaie]|minuti?|or[ae]|giorn[oi]'
     + '|scad[eo]n?o?|val[ei]|valgono|arriva|serve|funziona|resta|rimane|cambia|diventa|inizia|finisce|compare|appare|risulta|sarà|era|usa|usare|uso'
     // Quello che si apre o si fa con un codice, detto con due parole («Internet Banking», «Blocco Schermo»).
-    + '|internet|banking|password|cambio|blocco|schermo|chiav[ei]|casella|vocale|segreteria|assistenza|remot[oa]|controllo|genitori|rete)$');
+    + '|internet|banking|password|cambio|blocco|schermo|chiav[ei]|casella|vocale|segreteria|assistenza|remot[oa]|controllo|rete|fattor[ei]|doppi[oa]|due'
+    + '|identità|posta|sbarr[ae]|parchegg[io]+|palazz[oi]|scal[ae]|spogliato[io]+|magazzin[oi]|piscin[ae]|sal[ae]'
+    // Un servizio scritto in minuscolo: «il codice telegram web».
+    + '|telegram|whatsapp|instagram|facebook|google|amazon|microsoft|apple|paypal|poste|spid)$');
 
   /** `innocua(parola)` è la regola del pavimento per un nome solo. → prima => true se l'etichetta è di una cosa che non si apre. */
   function lettoreLungo(innocua) {
