@@ -298,6 +298,17 @@
     }
     /* Solo l'ultima CardList resta aperta con scroll interno; le precedenti si collassano a una riga di sintesi. */
     .dk-cardlist { max-height: 232px; overflow: auto; }
+    /* Mentre le carte arrivano il riquadro ha già la sua altezza: le righe nuove si aggiungono in fondo e quelle già
+       lette restano ferme sullo schermo (#1269). */
+    .dk-cardlist.dk-list-arriving { height: 232px; }
+    /* Una lista in mezzo alla chat non si porta dietro lo scorrimento della chat quando arriva in fondo. */
+    .dk-discarded-toggle {
+      padding: 4px 6px; margin-top: 2px; border: none; border-radius: 5px; background: transparent;
+      font: inherit; font-size: 12px; color: var(--sn-muted); text-align: left; cursor: pointer;
+    }
+    .dk-discarded-toggle:hover, .dk-discarded-toggle:focus-visible { background: var(--sn-hover); color: var(--sn-fg); outline: none; }
+    .dk-discarded-toggle[aria-busy="true"] { cursor: progress; }
+    .dk-row-discarded .dk-row-name { color: var(--sn-muted); }
     .dk-list-summary {
       display: flex; align-items: center; gap: 6px;
       font-size: 12px; color: var(--sn-muted);
