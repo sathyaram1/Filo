@@ -356,12 +356,14 @@
       campi.push([`opzioni[${i}].testo`, o.testo], [`opzioni[${i}].pro`, o.pro], [`opzioni[${i}].contro`, o.contro]);
     });
     if (domanda.consiglio) campi.push(['consiglio.perche', domanda.consiglio.perche]);
+    (domanda.passi || []).forEach((p, i) => campi.push([`passi[${i}].testo`, p.testo]));
     const problemi = [];
     const tipi = new Set();
     for (const [campo, valore] of campi) {
       if (typeof valore !== 'string' || !valore) continue;
       const cosa = [];
-      const file = fileNominati(valore);
+      // In un passo il nome del file è quello che l'owner deve trovare sulla pagina e cliccare (#1972).
+      const file = campo.startsWith('passi[') ? [] : fileNominati(valore);
       if (file.length) {
         const altri = file.length > MOSTRATI ? ` e altri ${file.length - MOSTRATI}` : '';
         cosa.push(`nomina ${file.slice(0, MOSTRATI).join(', ')}${altri}`);
