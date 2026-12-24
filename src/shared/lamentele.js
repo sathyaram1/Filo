@@ -56,6 +56,7 @@
     [/\bimportazione (?:dei )?dati(?![a-z])/g, 'data import'],
     [/(?<!\bsched[ae] di )\bmemori(?:a|e)(?![a-z])/g, 'memory'],
     [/\binviti(?![a-z])/g, 'invites'],
+    [/\bcrediti(?![a-z])/g, 'credits'],
     [/\bad ?block(?:er)?(?![a-z])/g, 'blocco pubblicita'],
   ];
   // Ce l'hanno anche i siti: da sole bastano per una proposta, non per dare il nome a una voce.
