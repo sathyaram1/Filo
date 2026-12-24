@@ -610,15 +610,21 @@ function trattamento(cmd) {
   if (!nome || (xargs && !DOPO_XARGS.has(nome))) return null;
   const fermi = args.every((a) => a.letterale);
   const ha = (re) => args.some((a) => re.test(a.testo));
-  if (CERCA.has(nome)) return ha(/^--(?:pre|hos)/) ? null : { args, stdin: true, mai: true };
-  // `printf -v` scrive una variabile, che un comando dopo può eseguire.
-  if (nome === 'printf' && ha(/^-/)) return null;
+  if (CERCA.has(nome)) return { args, stdin: true, mai: motivi(args) };
+  // `rg --pre` esegue un programma, `rg -r` ristampa un testo a scelta.
+  if (nome === 'rg') return fermi && args.every((a) => !a.piu && (!a.testo.startsWith('-') || /^-[nilcwovFSsHINUP]*e?$/.test(a.testo))) ? { args, stdin: true } : null;
+  // `printf -v` e `wait -p` scrivono in una variabile, e calcolano l'indice del suo nome.
+  if (nome === 'printf' && args.length && !nonOpzione(args[0])) return null;
+  if (nome === 'wait') return args.every((a) => /^(?:\d+|%\d+|"?\$!"?)$/.test(a.grezzo || '')) ? passa : null;
   if (TESTO.has(nome)) return { args, stdin: true };
-  if (CONTROLLO.has(nome)) return passa;
-  // Il valore di una variabile resta scoperto: GIT_PAGER, o un comando dopo, lo può eseguire.
-  if (nome === 'export') return args.some((a) => !a.letterale && !ASSEGNA.test(a.grezzo || '')) ? null : passa;
-  // Un confronto numerico esegue le sostituzioni che trova in un testo.
-  if (nome === '[' || nome === '[[' || nome === 'test') return args.some(conSostituzione) ? null : passa;
+  // Il nome di una cartella resta sul disco e si rilegge, come un testo scritto in un file.
+  if (CONTROLLO.has(nome) || nome === 'mkdir') return passa;
+  // Il valore di una variabile resta scoperto: un comando dopo lo può eseguire.
+  if (nome === 'export') return args.every((a) => (a.letterale || ASSEGNA.test(a.grezzo)) && nonOpzione(a) && !comanda(a.testo)) ? passa : null;
+  // Un confronto numerico fra doppie quadre esegue le sostituzioni che trova nel valore di una variabile.
+  if (nome === '[[') return args.some(conSostituzione) || ha(/^-(?:eq|ne|lt|le|gt|ge|v|R)$/) ? null : passa;
+  if (nome === '[' || nome === 'test') return provaFerma(args) ? passa : null;
+  if (args.some((a) => a.piu)) return null;
   if (nome === 'sort') return fermi && !ha(/^(?:-[A-Za-z]*[oT]|--(?:o|co|t))/) ? { args, stdin: true } : null;
   if (nome === 'uniq') return fermi && args.every((a) => /^-/.test(a.testo)) ? { args, stdin: true } : null;
   if (nome === 'find') return fermi && !ha(/^-(?:exec|ok|fprint|fls)/) ? { args, stdin: true } : null;
