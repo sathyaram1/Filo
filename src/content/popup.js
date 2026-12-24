@@ -976,8 +976,9 @@
   const iconaCopia = (nome) => (global.SN_ICONS && typeof global.SN_ICONS[nome] === 'function' ? global.SN_ICONS[nome](14) : '');
   function tastoCopia(wrap, sorgente, alClic = null) {
     const Md = global.SN_MARKDOWN;
+    const A = global.SN_AZIONI_MESSAGGIO;
     const testo = Md && Md.testo ? Md.testo(sorgente) : String(sorgente || '');
-    if (!wrap || !testo.trim()) return null;
+    if (!wrap || !A || !testo.trim()) return null;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'sn-msg-tasto sn-msg-copia';
