@@ -509,10 +509,10 @@ const RIPRENDE_IL_TESTO = /\$_(?![A-Za-z0-9_])|\$\{_|BASH_COMMAND|BASH_EXECUTION
 // Gli script di sed che non eseguono e non scrivono: la stampa di righe o di un motivo, la sostituzione senza e né w.
 const SED_INNOCUO = /^(?:[\d,$~+]*[pdq]?|\/(?:[^/\\\n]|\\[^\n])*\/I?[pd]|s([/|#,])(?:(?!\1)[^\\\n]|\\[^\n])*\1(?:(?!\1)[^\\\n]|\\[^\n])*\1[gpIi\d]*)$/;
 
-// Un programma scritto a pezzi (`c"ur"l`, `cur\` a capo `l`): la ricerca larga non lo riconosce, e non si copre altro.
-const aPezzi = (c) => {
-  const p = c.parole.find((x) => !ASSEGNA.test(x.grezzo || ''));
-  return !!p && p.grezzo !== undefined && p.letterale && p.testo !== p.grezzo;
+// Un programma di rete che la ricerca larga non riconosce (`c"ur"l`, `>&2 curl`): accanto a lui non si copre niente.
+const diRete = (c) => {
+  const nome = programmaDi(c).nome.replace(/^.*\//, '');
+  return nome !== 'git' && (RE_PROGRAMMA_RETE.test(nome) || RE_SOLO_QUI.test(nome));
 };
 const conSostituzione =(a) => a.grezzo === undefined || /\$\(|`/.test(a.grezzo);
 
