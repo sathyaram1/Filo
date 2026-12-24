@@ -93,6 +93,11 @@ function serverFinto(relativi = DOCUMENTI, { elencoPerPagina = 2, guasti = [] } 
       ris = ris.slice(0, sq.limit);
       return risposta(200, ris.length ? ris.map((name) => ({ document: { name, createTime: 't', updateTime: 't' }, readTime: 't' })) : [{ readTime: 't' }]);
     }
+    if (percorso === `/v1/${RADICE}:batchGet`) {
+      assert.deepEqual(corpo.documents, [`${RADICE}/counters/feedbackSeq`]);
+      const name = corpo.documents[0];
+      return risposta(200, [contatore === null ? { missing: name } : { found: { name, fields: { value: { integerValue: String(contatore) } } } }]);
+    }
     return risposta(404, { error: { status: 'NOT_FOUND', message: `non c'è: ${percorso}` } });
   };
   return { fetchImpl, richieste };
