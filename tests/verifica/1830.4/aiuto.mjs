@@ -11,6 +11,8 @@ export async function proposte(app, coppie) {
   const page = await home(app);
   const esiti = {};
   for (const [domanda, risposta] of coppie) {
+    // Una funzione si propone una volta per versione (#2371): qui ogni frase è la prima.
+    await app.evaluate(() => globalThis.chrome.storage.local.set({ filo_auto_feedback_inviati: null }));
     await page.reload();
     await expect(page.locator('#input')).toBeVisible();
     await modelloFinto(app, [{ text: risposta }]);
