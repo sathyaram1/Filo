@@ -228,7 +228,7 @@ test('data in incognito vale subito lì e nelle altre finestre, e usarla lì non
   });
   await expect.poll(() => appunti(app)).toBe('https://esempio.it/due');
   await page.waitForTimeout(400);
-  expect((await impostazioni(app)).combinazioni, 'le finestre normali non la vedono').toEqual({ search: 'Alt+K' });
+  expect((await impostazioni(app)).combinazioni).toEqual({ search: 'Alt+K', share: 'Alt+J' });
   expect(await usi(app)).toEqual({});
 });
 
