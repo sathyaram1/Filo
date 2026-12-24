@@ -325,6 +325,10 @@ class PropostaEmail {
     return !!this.c && this.mostrata && Date.now() - this.c.armataDa >= ARMA_MS;
   }
 
+  _tastieraPronta() {
+    return this._armata() || (!!this.c && this.mostrata && this.c.scia === 'ferma');
+  }
+
   _nascondi() {
     this.mostrata = false;
     if (this.c) { this.c.evidenziata = -1; this.c.scia = ''; }
