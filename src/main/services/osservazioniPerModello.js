@@ -950,10 +950,8 @@ function commentiPerModello(out) {
   const taglio = fuori || parziale
     ? `\n[Di questi commenti qui ${fuori ? 'non c\'è più niente' : `ci sono solo i primi ${testo.length} caratteri`}, per non superare la misura della conversazione: se servono richiama web(leggi) con commenti: true.]` : '';
   return `[Tutti i commenti della pagina, raccolti da Filo. ${nota}]\n`
-    + E.imbusta({
-      tipo: 'COMMENTI_PAGINA', conIntestazione: true,
-      testo: `Titolo della pagina: ${campi.Titolo}\nIndirizzo: ${campi.Indirizzo}\n\n${fuori ? '' : testo}`,
-    }) + taglio;
+    + globalThis.SN_CONST.PROMPTS.commentiRaccolti({ titolo: out.titolo || '', url: tagliaInteri(String(out.url || ''), 500), testo })
+    + taglio;
 }
 
 // Le schede lasciate in una chat (#2085) entrano come letture già fatte: davanti al modello la cornice di LEGGI_PAGINA,
