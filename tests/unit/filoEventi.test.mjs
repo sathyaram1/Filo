@@ -260,7 +260,7 @@ test('dall’incognito niente arriva su disco, e da fuori non si vede', async ()
   assert.ok(await f.chat('incog', { incognito: true }));
   assert.equal((await f.pagine(null, { incognito: true })).length, 1);
   assert.equal((await f.pagine()).length, 0);
-  assert.match((await f.esporta({ incognito: true })).toString('utf8'), /chat-incognito/);
+  assert.match(Buffer.concat(await f.esporta({ incognito: true })).toString('utf8'), /chat-incognito/);
   f.resetIncognito();
   assert.equal(await f.chat('incog', { incognito: true }), null);
 });
