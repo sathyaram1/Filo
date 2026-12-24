@@ -252,6 +252,7 @@
         GET_CLIPBOARD_HISTORY: 'la cronologia appunti è un dato dell’utente (anche password copiate), non un’impostazione: si legge nella pagina',
         REMOVE_CLIPBOARD_ENTRY: 'pulsante che fa un’azione (toglie una voce della cronologia appunti): resta nella pagina',
         CLEAR_CLIPBOARD_HISTORY: 'pulsante che fa un’azione (svuota la cronologia appunti): resta nella pagina',
+        RIMETTI_APPUNTO: 'pulsante che fa un’azione (rimette negli appunti una voce della cronologia): resta nella pagina',
       },
     },
     options: {
