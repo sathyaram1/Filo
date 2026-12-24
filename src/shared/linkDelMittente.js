@@ -54,8 +54,12 @@
   function daRicordare(testo, { trovati, contiene }) {
     if (!Array.isArray(trovati) || !trovati.length || trovati.saturo || trovati.length > MAX_CODICI) return [];
     const collegamenti = collegamentiDi(testo);
+    const nudo = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+    const cercati = trovati.map((x) => nudo(x.valore)).filter(Boolean);
     const out = new Map();
     for (const l of collegamenti) {
+      const intero = nudo(testo.slice(l.da, l.a));
+      if (!cercati.some((v) => intero.includes(v))) continue;
       for (const url of l.forme) {
         if (out.has(url)) continue;
         const valori = portaSolo(url, testo, { trovati, contiene, collegamenti });
