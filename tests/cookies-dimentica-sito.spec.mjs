@@ -5,6 +5,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { tastoDestro, aspettaMenu, scegli, fotoDelMenu } from './helpers/menuLinguetta.mjs';
+import { confermaSopraPagina, confirmText, clickConfirm } from './helpers/confirm.mjs';
 
 let server;
 let port;
