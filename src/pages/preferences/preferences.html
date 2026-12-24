@@ -701,7 +701,13 @@
           <option value="subito">Subito</option>
           <option value="conferma">Dopo la conferma</option>
         </select>
-        <label for="menuIconeAnteprima" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;" title="Fermandoti su un'icona vedi sulla pagina cosa farebbe, o dove. Con 0 compare subito.">Attesa prima dell'anteprima sulla pagina (millisecondi, da <span data-limite="min">-</span> a <span data-limite="max">-</span>)</label>
+        <div class="sn-toggle-row" style="margin-top:12px;">
+          <label title="Fermandoti su un'icona vedi sulla pagina cosa farebbe, o dove.">
+            <input type="checkbox" id="menuIconeAnteprimaAccesa" />
+            <span>Mostra sulla pagina l'anteprima dell'icona sotto il puntatore</span>
+          </label>
+        </div>
+        <label for="menuIconeAnteprima" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;" title="Con 0 compare subito.">Attesa prima dell'anteprima (millisecondi, da <span data-limite="min">-</span> a <span data-limite="max">-</span>)</label>
         <input type="number" id="menuIconeAnteprima" step="50" style="width:120px;" />
         <div class="sn-toggle-row" style="margin-top:12px;">
           <label title="Una volta al giorno le icone usate molto più delle altre si avvicinano al puntatore. Quelle che hai spostato o bloccato restano dove sono. Spento, l'ordine è fisso.">
