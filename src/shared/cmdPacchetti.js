@@ -334,13 +334,16 @@
     let i = 0;
     let prima = false;
     let cartella = '';
+    const eCartella = (nome) => CARTELLA.has(nome) && !(nome === '-C' && catalogo === 'pypi' && prog !== 'uv');
+    const sicura = (nome) => SICURE.has(nome) || (nome === '-s' && !S_CON_VALORE.has(prog));
     if (!lanciaSubito) {
       // Le opzioni prima del sotto-comando (`npm --prefix x install`, `brew --cask install`) si saltano.
       while (i < resto.length && resto[i].startsWith('-')) {
         const [nome, ...v] = resto[i].split('=');
-        if (CARTELLA.has(nome)) { cartella = v.length ? v.join('=') : String(resto[i + 1] || ''); i += v.length ? 1 : 2; continue; }
-        if (!SICURE.has(nome)) prima = true;
-        i += CON_VALORE.has(resto[i]) ? 2 : 1;
+        if (eCartella(nome)) { cartella = v.length ? v.join('=') : String(resto[i + 1] || ''); i += v.length ? 1 : 2; continue; }
+        if (eRegistro(prog, nome)) registro = v.length ? v.join('=') : String(resto[i + 1] || '');
+        else if (!sicura(nome)) prima = true;
+        i += !v.length && (prendeValore(prog, nome) || eRegistro(prog, nome)) ? 2 : 1;
       }
       // `yarn` da solo installa il progetto; `yarn global add x` aggiunge in globale, come `yarn add x`.
       if (prog === 'yarn' && String(resto[i] || '').toLowerCase() === 'global') i += 1;
