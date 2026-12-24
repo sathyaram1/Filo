@@ -135,6 +135,8 @@ test('in modalità test si chiudono tutte le porte, fuori no', () => {
   assert.deepEqual(eventi, {});
 
   const prima = globalThis.fetch;
+  const letture = require(join(ROOT, 'src', 'main', 'services', 'safe-fetch.js'))._dip;
+  const trasporto = letture.trasporto;
   try {
     assert.equal(S.chiudiServiziNeiTest({ inTest: true, app, cookies, avvisa: () => {} }), true);
     assert.equal(filtro, S.hostChiuso);
