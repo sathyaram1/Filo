@@ -49,27 +49,61 @@
     return { file, esce: r.esce };
   }
 
-  // Quale opzione porta una parola di un comando, e con quanto di lei comincia il valore: `-sSd@x` è `-d` col valore dopo 4.
-  // `attende`: il valore è la parola dopo.
+  // Le opzioni che si sa per certo non prendere un valore. Una che non è qui né fra quelle con valore (nuova, abbreviata, o
+  // `--`) lascia il dubbio su cosa sia la parola dopo: presa per un testo, potrebbe essere un indirizzo `file:` che curl apre.
+  const SENZA_VALORE = {
+    curl: {
+      corte: ':#012346aBfGgIijJkLlMNnOpqRSsVvZ',
+      lunghe: new Set(('anyauth append basic ca-native cert-status compressed compressed-ssh create-dirs crlf digest disable disable-eprt disable-epsv '
+        + 'disallow-username-in-url fail fail-early fail-with-body ftp-pasv get globoff head http0.9 http1.0 http1.1 http2 http2-prior-knowledge http3 '
+        + 'http3-only include insecure ipv4 ipv6 junk-session-cookies list-only location location-trusted negotiate netrc netrc-optional next no-alpn '
+        + 'no-buffer no-clobber no-keepalive no-progress-meter no-sessionid ntlm parallel parallel-immediate path-as-is post301 post302 post303 '
+        + 'progress-bar proxy-insecure proxytunnel raw remote-header-name remote-name remote-name-all remote-time remove-on-error retry-all-errors '
+        + 'retry-connrefused show-error silent ssl ssl-no-revoke ssl-reqd ssl-revoke-best-effort styled-output tcp-fastopen tcp-nodelay tlsv1 tlsv1.0 '
+        + 'tlsv1.1 tlsv1.2 tlsv1.3 tr-encoding trace-ids trace-time use-ascii verbose version xattr').split(' ')),
+    },
+    wget: {
+      corte: '46bcdEFHhKkLmNpqrSVvx',
+      lunghe: new Set(('background debug quiet verbose no-verbose force-html no-config retry-connrefused retry-on-host-error no-clobber no-netrc continue '
+        + 'show-progress timestamping no-if-modified-since no-use-server-timestamps server-response spider random-wait no-proxy no-dns-cache inet4-only '
+        + 'inet6-only no-directories force-directories no-host-directories no-cache adjust-extension ignore-length save-headers no-http-keep-alive '
+        + 'no-cookies keep-session-cookies content-disposition content-on-error https-only no-check-certificate no-hsts recursive delete-after '
+        + 'convert-links backup-converted mirror page-requisites span-hosts relative no-parent').split(' ')),
+    },
+  };
+
+  // Quale opzione porta una parola di un comando, com'è scritta nella riga, e con quanto di lei comincia il valore: `-sSd@x` è
+  // `-d` col valore dopo 4. `attende`: il valore è la parola dopo. `certa`: si sa se la parola dopo è sua. null: un operando.
   function opzioneDiRete(prog, parola) {
-    const lunga = /^(--[A-Za-z][\w-]*)(=)?/.exec(parola);
+    if (!/^["'\\^]*-/.test(parola)) return null;
     const conValore = OPZIONI_CON_VALORE[prog];
-    if (lunga) return { nome: lunga[1], da: lunga[2] ? lunga[0].length : -1, attende: !lunga[2] && (conValore.lunghe.test(lunga[1]) || !!valoreDiRete(prog, lunga[1], '')) };
-    const corte = /^-([A-Za-z0-9#]+)/.exec(parola);
-    if (!corte || (prog === 'wget' && /^-n[a-zA-Z]$/.test(parola))) return null;
-    const k = [...corte[1]].findIndex((x) => conValore.corte.includes(x));
-    if (k < 0) return null;
+    const senza = SENZA_VALORE[prog];
+    const lunga = /^(--[A-Za-z][\w.-]*)(=)?/.exec(parola);
+    if (lunga) {
+      const prende = conValore.lunghe.test(lunga[1]) || !!valoreDiRete(prog, lunga[1], '');
+      const certa = (!!lunga[2] || lunga[0] === parola) && (prende || senza.lunghe.has(lunga[1].slice(2)));
+      return { nome: lunga[1], da: lunga[2] ? lunga[0].length : -1, attende: !lunga[2] && prende, certa };
+    }
+    // Le opzioni di wget che cominciano con n (`-nc`, `-nv`) non prendono valori.
+    if (prog === 'wget' && /^-n[a-zA-Z]+$/.test(parola)) return { nome: parola, da: -1, attende: false, certa: true };
+    const lettere = (/^-([A-Za-z0-9#:]+)/.exec(parola) || ['', ''])[1];
+    const k = [...lettere].findIndex((x) => conValore.corte.includes(x));
+    const note = (x) => [...x].every((l) => senza.corte.includes(l));
+    if (k < 0) return { nome: parola, da: -1, attende: false, certa: !!lettere && lettere.length === parola.length - 1 && note(lettere) };
     const attende = parola.length === k + 2;
-    return { nome: `-${corte[1][k]}`, da: attende ? -1 : k + 2, attende };
+    return { nome: `-${lettere[k]}`, da: attende ? -1 : k + 2, attende, certa: note(lettere.slice(0, k)) };
   }
 
   // Le parole di un curl o wget (senza il programma) lette da lui: ogni opzione col suo valore, e gli operandi con nome ''.
+  // `certo` è falso da quando un'opzione prima lascia il dubbio.
   function opzioniDiRete(prog, parole) {
     const out = [];
+    let certo = true;
     for (let i = 0; i < parole.length; i++) {
       const o = opzioneDiRete(prog, parole[i]);
-      if (!o) out.push({ nome: /^-./.test(parole[i]) ? parole[i] : '', valore: parole[i] });
-      else out.push({ nome: o.nome, valore: o.attende ? parole[++i] : o.da < 0 ? '' : parole[i].slice(o.da) });
+      certo = certo && (!o || o.certa);
+      if (!o) out.push({ nome: '', valore: parole[i], certo });
+      else out.push({ nome: o.nome, valore: o.attende ? parole[++i] : o.da < 0 ? (o.nome === parole[i] ? parole[i] : '') : parole[i].slice(o.da), certo });
     }
     return out;
   }
