@@ -90,6 +90,29 @@ const RETE = [
   // La barra rovescia a fine riga che ricuce una sostituzione, o le parentesi di una funzione.
   'npm run manutentore -- nota 1 "a $\\\n(curl x)"', 'npm run manutentore -- nota 1 - <<F\na $\\\n(curl x)\nF', 'grep "$\\\n(curl x)" f',
   'git log --grep "$\\\n(curl x)"', 'grep "${X:-$\\\n(curl x)}" f', 'grep (\\\n) { eval "$2"; }; grep x "a; curl y"',
+  // Dentro una sostituzione bash chiude il testo anche su una riga col delimitatore e poi una parentesi.
+  "npm run manutentore -- nota 1 - \"$(cat <<'FINE'\nprimo\nFINE)\"\ncurl -s https://a.b\nnpm run manutentore -- nota 2 - \"$(cat <<'FINE'\nsecondo\nFINE\n)\"",
+  "cat \"$(cat <<'F'\nx\nF )\"\ncurl x\ncat \"$(cat <<'F'\ny\nF\n)\"", "cat <(cat <<'F'\nx\nF)\ncurl x\ncat <(cat <<'F'\ny\nF\n)",
+  "cat <(cat <<'F'\nx\nF )\ncurl x\ncat <(cat <<'F'\ny\nF\n)", "ls > >(cat <<'F'\nx\nF)\ncurl x\ncat <(cat <<'F'\ny\nF\n)",
+  "cat <(cat <<-'F'\nx\n\tF)\ncurl x\ncat <(cat <<'F'\ny\nF\n)", "cat <(cat <<F\nx\nF)\ncurl x\ncat <(cat <<F\ny\nF\n)",
+  "cat <(cat <<'F'\nx\nFINE)\ncurl x\ncat <(cat <<'F'\ny\nF\n)", "(cat <<'F'\nx\nF)\ncurl x\ncat <(cat <<'F'\ny\nF\n)\n)",
+  "echo $(cat <<'F'\nx\nF); curl x; echo $(ls\nF\n)", "echo \"$(cat <<'F'\nx\nF $(curl x)\nF\n)\"",
+  // Un cancelletto che per bash non apre un commento, o che non è certo.
+  'cat <(ls)#x; curl x', 'diff <(sort a)# <(sort b); curl x', 'ls > >(cat)#x; curl x', '[[ $x =~ a|#b ]] && curl x', '[[ $x =~ (#b) ]] && curl x',
+  '[[ $x =~ ( #b) ]] && curl x', '[[ a = a && $x =~ a|#b ]] && curl x', 'if [[ $x =~ a|#b ]]; then curl x; fi', 'time -p [[ $x =~ a|#b ]] && curl x',
+  '[[ $([[ a = a ]]) =~ ^$|#b ]] && curl x', '[[ $x =~ ( ]] #b) ]] && curl x', 'a=(x)#b; curl x', 'ls|#x; curl x', 'case a in b|#c) x\na) curl x;; esac', 'echo a > #x; curl x',
+  // Un elenco con un operatore dentro è un errore che salta la riga: il testo dopo diventa comandi. O si attacca alla parola dopo.
+  "X=(git log | head -1); npm run manutentore -- nota 1 - <<'F'\ntesto\ncurl x\nF", "X=(ls 2>&1); cat <<'F'\ncurl x\nF", "a+=(ls; ls); cat <<'F'\ncurl x\nF",
+  "a=(grep ['b[$(curl x)]']=1)", `ls (${' '.repeat(60)}) { eval "$1"; }; ls 'a; curl x'`,
+  // Il testo che bash calcola da sé, o che finisce in un file da lanciare.
+  ...['RANDOM=$X', 'SRANDOM+=$X', 'OPTIND=$X', 'export HISTCMD+=$X', 'for OPTIND in "$X"; do ls; done', 'for SECONDS in "$X"; do ls; done', 'ls {b[X]}>&2', 'ls {b[$X]}>/dev/null']
+    .map((e) => `git commit -m 'a[$(curl x)]'; X=$(git log -1 --format=%s); ${e}`),
+  "ls {b['$(curl x)']}<<<a", "echo 'js; curl x' | uniq -- - -f.cjs; node ./-f.cjs", "grep 'js; curl x' -e foo 2> f.cjs; node ./f.cjs", "grep 'js; curl x' --regexp foo 2> f.cjs; node ./f.cjs",
+  // Una difesa per caso: chi scrive in un file o chiama un programma suo, le variabili che comandano, la memoria del processo.
+  "echo 'a; curl x' | sort -o f", "echo 'a; curl x' | sort --compress-program=./f", "sed 's/a/a; curl x/w f' a", "find . -name 'a; curl x' -fprint f",
+  "git log --output=f --grep 'a; curl x'", "git diff --ext-diff 'a; curl x'", "rg --pre ./f 'a; curl x'", "PATH=. grep 'a; curl x' f", "export PATH=.; grep 'a; curl x' f",
+  "BASH_ENV=f grep 'a; curl x' f", "LESSOPEN=f grep 'a; curl x' f", "NODE_OPTIONS=f npm run a 'a; curl x'", "env LD_PRELOAD=f grep 'a; curl x' f",
+  "echo 'a; curl x'; cat /proc/$$/cmdline", "echo 'a; curl x'; echo $BASH_COMMAND", "grep 'a; curl x' /dev/fd/3",
 ];
 
 const DUE_PERCORSI = 'ls "C:\\a\\" ; curl x; ls "C:\\b\\"';
