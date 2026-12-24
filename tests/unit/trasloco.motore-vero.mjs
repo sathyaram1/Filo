@@ -9,7 +9,6 @@ import { main as interruttore } from '../../scripts/db-manutenzione.mjs';
 const BASE = `http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8089'}/v1`;
 const GIRO = Date.now().toString(36);
 const [VECCHIO, NUOVO] = [`filo-prova-a-${GIRO}`, `filo-prova-b-${GIRO}`];
-const casa = cartellaTemporanea('trasloco-motore-');
 let rossi = 0;
 const esito = (ok, cosa, dettaglio = '') => { if (!ok) rossi += 1; console.log(`${ok ? 'ok ' : 'NO '} ${cosa}${ok ? '' : ` → ${dettaglio}`}`); };
 
