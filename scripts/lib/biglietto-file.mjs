@@ -7,7 +7,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 
 export const CARTELLA = join('.claude', 'biglietti');
 export const ENV_FILE = 'FILO_BIGLIETTO_FILE';
-const FP_RE = /^[0-9a-f]{64}$/;
+export const FP_RE = /^[0-9a-f]{64}$/;
 
 /** La radice del repo della cartella `cwd`, '' fuori da un repo. */
 export function radiceRepo(cwd = process.cwd()) {
