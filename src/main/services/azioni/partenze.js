@@ -44,7 +44,7 @@ async function prepara(action) {
   return null;
 }
 
-async function cambiaPerTutti(action) {
+async function azionePartenzaPerTutti(action) {
   const fatte = [];
   for (const { voce, valore, nome, aDetto } of action._partenze || []) {
     let r;
