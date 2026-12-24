@@ -371,7 +371,7 @@
   const CORTESE = '(?:mi|ci|me lo|me la|puoi|potresti|riesci a|riusciresti a|sapresti|dovresti|vorrei|voglio|vorrei che|voglio che|prova a|ti va di|ti dispiace)';
   const DAMMI = '(?:da(?:mmi|cci|rmi|rci)(?![a-z])|(?:mi|ci) dai(?![a-z])'
     + `|(?:fa(?:i|mmi|cci|rmi|re|rci)|trova(?:mi)?|scrivi(?:mi)?|crea(?:mi)?|genera(?:mi)?|mostra(?:mi)?|mi serv[a-z]*|vorrei|voglio)\\s+(?:${INDEFINITO}|il |lo |la |l'|i |le )?${NOMI_DI_PAROLE}`
-    + '|di\' |(?:mostra(?:mi)?|fammi vedere|ricordami)\\s+(?:come|cosa|perche|chi|quant[aeio]|qual[ei]?)(?![a-z])|fammi rider)';
+    + '|di\'? (?:la tua|qualcosa)|(?:mostra(?:mi)?|fammi vedere|ricordami)\\s+(?:come|cosa|perche|chi|quant[aeio]|qual[ei]?)(?![a-z])|fammi rider)';
   // La pagina intera la traduce un'azione; una frase, il modello.
   const TRADUCI = '(?:traduci(?:mi)?|tradurre|tradurmi)(?![a-z])(?!\\s*$|(?:\\s+(?:tutt[ao]|la|il|lo|quest[ao]|sta|sto|intera|in|[a-z]+ese))*\\s+(?:pagina|sito|scheda|articolo|[a-z]+ese|italiano|tedesco)(?![a-z]))';
   const VUOLE_PAROLE_RE = new RegExp(`^(?:(?:${APERTURE}|dopo|prima|infine|inoltre|intanto)\\s+)*(?:`
