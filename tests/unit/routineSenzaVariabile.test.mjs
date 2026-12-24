@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { appendFileSync, copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
-import { ROOT, git, scene, togliScene, runHookRaw, stdinEdit } from '../helpers/scenaHook.mjs';
+import { ROOT, git, mettiControlli, scene, togliScene, runHookRaw, stdinEdit } from '../helpers/scenaHook.mjs';
 
 const { isRoutineInstance } = await import('../../scripts/lib/routine-role.mjs');
 const { commitRestante, pushRamoCorrente } = await import('../../scripts/routine-channel.mjs');
