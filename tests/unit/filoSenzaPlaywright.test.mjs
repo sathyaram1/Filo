@@ -17,7 +17,7 @@ async function processoConIspettore(t) {
     figlio.stderr.setEncoding('utf8');
     figlio.stderr.on('data', (pezzo) => {
       letto += pezzo;
-      const m = /Debugger listening on (ws:\/\/\S+)/.exec(letto);
+      const m = /Debugger listening on (ws:\/\/\S+)[\s\S]*^pronto$/m.exec(letto);
       if (m) ok(m[1]);
     });
     figlio.once('exit', () => ko(new Error(`il processo è uscito senza ispettore\n${letto}`)));
