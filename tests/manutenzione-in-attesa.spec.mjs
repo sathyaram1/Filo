@@ -33,9 +33,14 @@ async function serverFinto(app, { acceso }) {
         const { data } = JSON.parse(init.body);
         s.risposte.push(data);
         if (s.rifiuta) return j(400, { error: { status: 'FAILED_PRECONDITION', message: s.rifiuta } });
-        const d = (globalThis.__mgFinto.domande || []).find((x) => x.id === data.id);
-        Object.assign(d, { stato: 'in_lavorazione', modificataIl: Date.now() });
-        return j(200, { result: { ok: true, domanda: d } });
+        const passa = (id) => Object.assign((globalThis.__mgFinto.domande || []).find((x) => x.id === id), { stato: 'in_lavorazione', modificataIl: Date.now() });
+        if (data.op === 'consiglio') return j(200, { result: { ok: true, esiti: data.ids.map((id) => ({ id: passa(id).id, ok: true })) } });
+        return j(200, { result: { ok: true, domanda: passa(data.id) } });
+      }
+      if (/\/bachecaRiapri$/.test(u)) {
+        if (s.acceso) return j(503, { error: { status: 'UNAVAILABLE', message: globalThis.SN_MANUTENZIONE.FRASE, details: { reason: 'manutenzione' } } });
+        s.riaperture.push(JSON.parse(init.body).data);
+        return j(200, { result: { ok: true, feedbackId: 'fb-figlio', num: '#1201' } });
       }
       return vera(input, init);
     };
