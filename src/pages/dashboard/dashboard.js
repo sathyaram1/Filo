@@ -316,8 +316,7 @@ Comandi.init({
   rimettiNellaBarra: (testo, incollato) => {
     if (inputEl.value.trim()) return;
     inputEl.value = testo;
-    testoDaFuori = !!incollato;
-    if (incollato) ricordaDaFuori(testo);
+    segnaDaFuori(incollato !== false);
     autoGrowInput();
     Comandi.updateInputClass();
     inputEl.focus();
