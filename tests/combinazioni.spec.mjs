@@ -193,7 +193,8 @@ test('scritta sulla riga resta anche chiudendo subito, dal menu e in Preferenze'
   await expect.poll(async () => (await impostazioni(app)).combinazioni.share).toBe('Alt+K');
 });
 
-test('data in incognito vale lì, non tocca le altre finestre e non conta gli usi', async ({ app, shell, testServer }) => {
+// Una scelta fatta in incognito è dell'utente e vale in ogni finestra, come ogni impostazione; quello che lì si usa, no.
+test('data in incognito vale subito lì e nelle altre finestre, e usarla lì non conta', async ({ app, shell, testServer }) => {
   test.setTimeout(90_000);
   await usa(app, { search: 'Alt+K' });
   await shell.evaluate(() => window.filoShell.openIncognito());
