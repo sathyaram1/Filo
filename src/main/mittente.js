@@ -4,6 +4,8 @@
 
 'use strict';
 
+const { schedaIn, trova } = require('./schedaDellaPagina');
+
 function dipendenze() {
   const { BrowserWindow } = require('electron');
   return {
