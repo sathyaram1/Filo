@@ -316,7 +316,7 @@ export function messageForOwnerMerge(reply, branch = 'il ramo', ctx = {}) {
       return `✗ Server non raggiungibile: nessuna fusione è avvenuta.\n${r.reason ? `  ${r.reason}\n` : ''}`
         + '  Non è un problema di credenziali. Il lavoro è al sicuro sul suo ramo: riprova più tardi.';
     default:
-      return `✗ Fusione non riuscita${r.reason ? `: ${r.reason}` : ''}. Nessuna fusione è avvenuta.`;
+      return `✗ Fusione non riuscita${r.reason ? `: ${motivoDelGuasto(r, 'npm run finish')}` : ''}. Nessuna fusione è avvenuta.`;
   }
 }
 
