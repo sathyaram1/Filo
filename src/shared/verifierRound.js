@@ -225,7 +225,7 @@
   function quadreAscii(s) {
     return s.replace(QUADRA_NON_ASCII, (q) => {
       const n = q.normalize('NFKC');
-      return n !== q && /\d/.test(n) && (/^［|］$/.test(q) || !/\d/.test(q)) ? n : q;
+      return /\d|^\[[\sievIEV?!]+\]$/.test(n) ? n : q;
     });
   }
 
