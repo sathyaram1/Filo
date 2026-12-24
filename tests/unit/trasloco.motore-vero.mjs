@@ -39,7 +39,6 @@ esito(f0.fields.createdAt.timestampValue === f0.createTime && f0.fields.updatedA
 const due = await giraDate(['scrivi']);
 esito(due.r[0].startsWith('feedback: 0 toccati') && due.r[1].startsWith('paths/*/entries: 0 toccati'), 'date: alla seconda corsa zero', due.r.join(' | '));
 
-// L'emulatore non esporta: si copiano gli stessi documenti in un database vuoto, come fa l'importazione.
 const clienteDi = (p) => conta.clienteFirestore({ progetto: p, token: async () => 'owner', base: BASE });
 const conteggio = async (p) => { const c = clienteDi(p); return { ...await conta.contaRaccolte(c, { quanti: 100 }), prossimoFeedback: await c.prossimoFeedback() }; };
 const prima = await conteggio(VECCHIO);
