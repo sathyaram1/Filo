@@ -485,7 +485,7 @@ test('regole toccate: avviso per la pubblicazione a Filo chiuso, il lavoro si ch
 // Il confronto con l'elenco del bake sta nelle prove del server (fonti-bake-elenco-del-pc-1937), che girano a ogni sua spinta.
 test('il PC conosce tutte le fonti che il server incorpora: con una sola mancante pubblicherebbe GitHub col main di Filo di prima', () => {
   const attese = ['src/shared/feedbackTransitions.js', 'src/shared/verifierRound.js', 'src/shared/domande.js', 'filo_filosofia.txt',
-    'src/shared/mittenti.js', 'src/shared/politicaModelli.js', 'src/shared/ambiti.js', 'src/shared/ricorrenti.js', 'src/shared/feedbackAttese.js',
+    'filo_design.txt', 'src/shared/mittenti.js', 'src/shared/politicaModelli.js', 'src/shared/ambiti.js', 'src/shared/ricorrenti.js', 'src/shared/feedbackAttese.js',
     'src/shared/schede.js', 'src/shared/prioritaTre.js', 'src/shared/novitaFusione.js', 'src/shared/consegna.js', 'src/shared/elenchiFusione.js', 'src/shared/rigaVersioni.js',
     'src/shared/fusionePropria.js', 'src/shared/regolePubblicate.js'];
   assert.deepEqual([...INCORPORATI_DAL_SERVER].sort(), [...attese].sort());
