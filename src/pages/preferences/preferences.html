@@ -524,6 +524,16 @@
             <span>Prepara i link prima del clic (circa 2 $ al mese, le pagine arrivano subito)</span>
           </label>
         </div>
+        <!-- #1986 — nessun modello: i tempi li misura tests/pagina-precostruita.spec.mjs. Spenta la voce sopra manca il
+             giudizio sui link, e questa non può funzionare: sparisce. -->
+        <label id="precaricoPaginaRiga" class="sn-muted" style="display:flex;flex-direction:column;gap:4px;margin:0 0 12px 26px;" title="Fermi il mouse su un link e Filo apre già la sua pagina, di nascosto: al clic è pronta. Ne tiene una sola, che non suona e non mostra avvisi finché non la apri; passando a un altro link la butta. Ogni pagina preparata usa rete, processore e memoria anche se poi non la apri, per questo di partenza lo fa solo con la spina attaccata. Aspetta sempre mentre scarichi un file.">
+          <span>Pagina già aperta sotto il mouse</span>
+          <select id="precaricoPagina" style="width:460px;max-width:100%;">
+            <option data-modo="spina">Con la spina attaccata (nessun costo, al clic compare in circa 0,1 s)</option>
+            <option data-modo="sempre">Niente attesa, anche a batteria (nessun costo, circa 0,1 s, la batteria dura meno)</option>
+            <option data-modo="mai">Mai (nessun costo, al clic la pagina si apre in 0,3-1 s)</option>
+          </select>
+        </label>
         <!-- #981 — il title coi nomi dei tasti lo scrive preferences.js (SN_TASTI). -->
         <div class="sn-toggle-row">
           <label id="strumentiSviluppoRiga">
