@@ -43,7 +43,9 @@
   let segui = true;
   // Scritto e non ancora spedito: il main lo sa, e la chiusura della scheda aspetta.
   let sospeso = false;
-  // Campo → { firma, ultimo }: l'ultimo valore che il main conosce.
+  // Campo → { firma, ultimo, pagina, voce, mano, sito }: `ultimo` è il valore che il main conosce; `voce` il testo tenuto
+  // quando nel campo c'è quello del sito; `mano` l'ora dell'ultima scrittura dell'utente non ancora vista nel testo;
+  // `sito` { v, dal } un testo messo dal sito, finché non si sa di chi è.
   const seguiti = new Map();
   let riposo = null;
   let controllo = null;
