@@ -143,7 +143,31 @@ describe('una segnalazione «rosso su main» davanti alle corse (#3411)', () => 
   const G = (g) => `2026-12-${String(g).padStart(2, '0')}T06:00:00Z`;
   const c = (g, registro, x = {}) => ({ id: 1000 + g, sha: `s${g}`, quando: G(g), registro, ...x });
   const NATO = G(10);
-  const caso = (file, corse, x = {}) => casoDelRosso({ file: [].concat(file), natoIl: NATO, corse, ...x });
+  const intero = (file, corse, x = {}) => casoDelRosso({ file: [].concat(file), natoIl: NATO, corse, ...x });
+  const caso = (...a) => { const r = intero(...a); if (r) delete r.casi; return r; };
+  const D = (titolo) => `${F(1)} › un gruppo › ${titolo}`;
+
+  test('il testo nomina un caso: conta quello, non un altro rosso dello stesso file', () => {
+    const corse = [c(9, reg(true, [D('porta 8')])), c(11, reg(true, [D('porta 3')])), c(12, reg(true, [D('porta 3')]))];
+    assert.deepEqual(intero(F(1), corse, { testo: `Rosso su main: ${F(1)} «porta 8»` }), { suite: 'verde' });
+    assert.deepEqual(intero(F(1), corse, { testo: `Rosso su main: ${F(1)} › un gruppo › porta 3, da ieri` }), { suite: 'rossa', corsa: 1012, casi: [D('porta 3')] });
+    assert.deepEqual(intero(F(1), corse, { testo: `Rosso su main: ${F(1)}, «porta 80» compresa` }), { suite: 'rossa', corsa: 1012, casi: [D('porta 3')] }, 'nessun caso riconosciuto: vale il file intero');
+    assert.deepEqual(intero(F(1), corse, { testo: 'porta 8 e porta 3' }), { suite: 'rossa', corsa: 1012, casi: [D('porta 3')] }, 'basta uno dei nominati');
+  });
+
+  test('il caso nominato che le corse non hanno mai visto rosso si riconosce dai titoli del file su main', () => {
+    const corse = [c(11, reg(true, [D('porta 3')])), c(12, reg(true, [D('porta 3')]))];
+    assert.deepEqual(intero(F(1), corse, { testo: '«porta 5» rossa', titoli: () => ['porta 3', 'porta 5'] }), { suite: 'verde' });
+    assert.equal(intero(F(1), corse, { testo: '«porta 5» rossa' }).suite, 'rossa');
+  });
+
+  test('rossa e verde sullo stesso commit: instabile come nell\'elenco settimanale, non rossa né verde', () => {
+    const corse = [c(11, reg(true)), c(12, reg(true)), { ...c(13, reg(true, [P(1)])), sha: 's12' }];
+    assert.deepEqual(rossiDaCorse(corse).rossi, []);
+    assert.equal(caso(F(1), corse), null);
+    assert.equal(caso(F(1), [c(11, reg(true)), { ...c(12, reg(true)), sha: 's13', chiesta: true }, c(13, reg(true, [P(1)]))]), null, 'il verde può venire da una corsa chiesta su quel commit');
+    assert.deepEqual(caso(F(1), [...corse, c(14, reg(true, [P(1)]))]), { suite: 'rossa', corsa: 1014 }, 'rossa in una corsa dopo, senza un verde accanto');
+  });
 
   test('rossa nell\'ultima corsa che l\'ha raggiunta: rossa, con quella corsa', () => {
     assert.deepEqual(caso(F(1), [c(9, reg(true)), c(11, reg(true, [P(1)])), c(12, reg(true, [P(1)]))]), { suite: 'rossa', corsa: 1012 });
