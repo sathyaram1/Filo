@@ -208,8 +208,8 @@ test('un turno in modalità veloce costa la sua tariffa: il doppio su Opus 5.5, 
 
 test('modalità veloce che il listino non conosce per quel modello: il doppio, e la nota come per un modello sconosciuto', async () => {
   for (const [model, tariffa, normale] of [
-    ['claude-opus-4-7', 'Opus 5', 46.75], ['claude-sonnet-5-5', 'Sonnet 5', 18.7], ['claude-haiku-4-5', 'Haiku 4.5', 9.35],
-    ['claude-fable-5-1', 'Fable 5.1', 92.75], ['claude-opus-6', 'Opus 5', 46.75],
+    ['claude-opus-4-7', 'Opus 5', 46.75], ['claude-sonnet-5-5', 'Sonnet 5.5', 18.6], ['claude-haiku-4-5', 'Haiku 4.5', 9.35],
+    ['claude-fable-5-1', 'Fable 5.1', 92.75], ['claude-opus-5-6', 'Opus 5.5', 37.2], ['claude-opus-6', 'Opus 5.5', 37.2],
   ]) {
     const rep = await analizzaRighe([
       assistant('v', model, UN_MILIONE('fast'), [], T('00:00')),
