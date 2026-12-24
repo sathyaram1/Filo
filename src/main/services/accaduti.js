@@ -260,7 +260,7 @@ function avvisoInCornice(testo, { incognito = false, url, tipo } = {}) {
   for (const [x, ts] of ultimiInCornice) if (ora - ts > STESSO_AVVISO_MS) ultimiInCornice.delete(x);
   if (ultimiInCornice.has(k)) return Promise.resolve(null);
   ultimiInCornice.set(k, ora);
-  return notifica({ text: t, kind: 'finestra', url }, { incognito });
+  return notifica({ text: t, kind: 'finestra', url, tipo }, { incognito });
 }
 
 // Il computer: rete caduta o tornata, batteria sotto una soglia, Bluetooth collegato. Vale per tutte le finestre.
