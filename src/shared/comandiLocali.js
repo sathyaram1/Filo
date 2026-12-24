@@ -1,6 +1,6 @@
 // I comandi che tengono un dato letto su questo computer (appunti, un file di testo nella cartella personale, una ricerca):
 // la porta delle uscite (urlExfil.js) non li ferma. Passa solo una forma riconosciuta per intero; il resto è un'uscita.
-// Prove: tests/unit/comandiLocali.test.mjs, tests/unit/usciteDopoUnCodice.test.mjs.
+// Prove: tests/unit/usciteDopoUnCodice.test.mjs.
 (function (global) {
   'use strict';
 
