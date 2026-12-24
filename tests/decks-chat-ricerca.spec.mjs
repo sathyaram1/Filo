@@ -231,6 +231,6 @@ test('la ricerca esatta arriva al modello, che la dice e la apre su Scryfall com
   await expect.poll(() => app.evaluate(() => globalThis.__aperti)).toEqual([giusta]);
   // Lo stesso indirizzo del tasto destro sulla riga della lista.
   await prima.locator('.dk-list-summary').click({ button: 'right' });
-  await page.locator('.dk-menu-item', { hasText: 'Apri la ricerca su Scryfall' }).click();
+  await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Apri la ricerca su Scryfall' }).click();
   await expect.poll(() => app.evaluate(() => globalThis.__aperti)).toEqual([giusta, giusta]);
 });
