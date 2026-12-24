@@ -2478,6 +2478,7 @@
       stopChat();
     });
     $('chatStop').addEventListener('click', stopChat);
+    // Dopo gli ascolti del campo: Invio ed Esc li vede prima la chat, come nella home.
     const log = $('chatLog');
     log.addEventListener('click', (e) => {
       // Il filo dell'attesa ha i suoi clic (nodi, gomitolo): non sono della bolla.
