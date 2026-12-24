@@ -21,7 +21,7 @@ async function finto(app, { punti = null, programmi = null, livello = 62, inCari
     globalThis.SN_BATTERIA_MAIN._perProve.storia(p);
     globalThis.__cons = [];
     let giro = 0;
-    const V = a.vero ? process.mainModule.require('./services/batteriaSistema.js').computer() : null;
+    const V = a.vero ? process.mainModule.require('/tmp/filo-lavori/1/src/main/services/batteriaSistema.js').computer() : null;
     const f = {
       async misura() {
         if (V) { await new Promise((r) => setTimeout(r, 2500)); return V.misura(); }
