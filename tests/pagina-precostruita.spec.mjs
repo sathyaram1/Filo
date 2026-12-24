@@ -131,9 +131,7 @@ async function clicMisurato(app, page, sel) {
       if (performance.now() - t0 > 10_000) return -1;
       await new Promise((ok) => setTimeout(ok, 1));
     }
-    const fine = performance.now() - t0; console.log('DURATA', fine);
-    await new Promise((ok) => setTimeout(ok, 1500));
-    return fine;
+    return performance.now() - t0;
   }, { x: Math.round(b.x + 20), y: Math.round(b.y + 10) });
 }
 
