@@ -136,6 +136,7 @@
     if (LEVEL1.has(prog)) {
       // `test` e `[` sono letture solo in sh, bash e zsh; altrove sono un programma qualsiasi (#2392.2).
       if (SOLO_POSIX.has(prog) && !(c && P.shellPosix(c))) return { ...tre(MOTIVI.programma), pezzo: String(raw).trim() };
+      if (SOLO_POSIX.has(prog) && provaCalcola(trimmed)) return tre(MOTIVI.calcolo);
       // `where` legge solo come where.exe di cmd: in PowerShell è Where-Object, che esegue il suo blocco (#2292).
       if (PS_PIPE_ONLY.has(prog) && qualeWhere(trimmed, shell) !== 'cmd') return blocco();
       // Sul Mac `arch <opzioni> programma` lancia il programma: legge solo da nudo.
