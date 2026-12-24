@@ -126,7 +126,7 @@
       return l === 1 ? UNO_ : l === 2 ? due(MOTIVI.gitCambia) : tre(MOTIVI.gitRischia);
     }
     if (prog === 'npm' || prog === 'pip' || prog === 'pip3') {
-      const l = classifyNpm(trimmed);
+      const l = classifyNpm(raw, c);
       return l === 1 ? UNO_ : l === 2 ? due(MOTIVI.pacchetti) : tre(MOTIVI.script);
     }
 
