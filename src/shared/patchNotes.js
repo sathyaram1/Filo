@@ -26,7 +26,7 @@
         { testo: 'In chat, se nella stessa frase chiedi un comando e un\'altra cosa a parole, come «metti il tema scuro e consigliami un film», Filo fa tutte e due. Prima cambiava il tema e si fermava lì.', segnalazione: 2371 },
         { testo: 'La nuova scheda, le Impostazioni, i Download e la Cronologia si aprono più in fretta, e ogni sito aperto occupa circa 8 MB di memoria in meno.', segnalazione: 3183 },
         { testo: 'Nell\'Editor scrivere «# », «- » o «1. » davanti a un\'immagine non la cancella più. E se sotto un elenco cambi idea fra punti e numeri, il testo nuovo resta nella sua voce invece di attaccarsi a quella di sopra.', segnalazione: 2604 },
-        { testo: 'Togliere una pagina dal filo o una voce dalla Cronologia AI ora chiede conferma. Un testo tolto dagli appunti si rimette dalla stessa riga, e un timer tolto dall\'avviso che compare.', segnalazione: 2556 },
+        { testo: 'Togliere una pagina dal filo o una voce dalla Cronologia AI ora chiede conferma, come togliere una segnalazione dal tuo elenco o dimenticare un sito. Un testo tolto dagli appunti si rimette dalla stessa riga; un timer, uno scaricamento, una riga della memoria o una carta di un mazzo dall\'avviso che compare.', segnalazione: 2556 },
       ],
     },
     {
