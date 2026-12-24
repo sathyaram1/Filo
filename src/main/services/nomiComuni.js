@@ -12,9 +12,10 @@ const SERVIZI = new Set([
   ...BRANDS.map((b) => b.token),
   // Messaggi e social
   'signal', 'line', 'messenger', 'skype', 'slack', 'zoom', 'teams', 'meta', 'threads', 'medium', 'kick', 'rumble', 'clubhouse', 'snap',
-  'twitch', 'tinder', 'bumble', 'hinge',
+  'twitch', 'tinder', 'bumble', 'hinge', 'libero', 'alice', 'tiscali', 'virgilio', 'session', 'wire', 'element', 'matrix', 'mastodon', 'truth', 'match',
+  'happn', 'raya', 'once', 'badoo',
   // Banche, pagamenti, investimenti
-  'sella', 'prima', 'hype', 'buddy', 'young', 'conio', 'visa', 'square', 'cash', 'affirm', 'chime', 'varo', 'starling', 'capital', 'ally',
+  'agricole', 'citi', 'republic', 'tide', 'trust', 'ledger', 'current', 'scalable', 'illimity', 'isybank', 'postale', 'postepay', 'popolare', 'sella', 'prima', 'hype', 'buddy', 'young', 'conio', 'visa', 'square', 'cash', 'affirm', 'chime', 'varo', 'starling', 'capital', 'ally',
   'express', 'karma', 'fidelity', 'vanguard', 'discover', 'stash', 'acorns', 'plaid', 'toast', 'clover', 'curve', 'oval', 'vivid', 'gemini',
   'blockchain', 'exodus', 'phantom', 'bolt',
   // Telefonia, tv, energia
