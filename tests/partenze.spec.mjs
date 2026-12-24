@@ -5,7 +5,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
 import { home, chiedi, modelloFinto, chiamateAlModello } from './helpers/chatFinta.mjs';
-import { apriScheda, GESTIONE } from './helpers/gestione.mjs';
+import { apriScheda, ricaricaSu, GESTIONE } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { clickConfirm, confirmText, CONFIRM_HOST } from './helpers/confirm.mjs';
 
