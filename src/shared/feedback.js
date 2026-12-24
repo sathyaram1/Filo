@@ -752,6 +752,15 @@
       clearTimeout(timer);
     }
   }
+
+  // Nelle pagine manutenzione.js non c'è, ma da lì non parte nessun feedback: spedisce il main, o uno script.
+  function manutenzione() {
+    if (!global.SN_MANUTENZIONE && typeof require === 'function') {
+      try { require('./manutenzione.js'); } catch (_) { /* una copia del modulo fuori dal repo */ }
+    }
+    return global.SN_MANUTENZIONE || null;
+  }
+
   async function submit({ text, url, title, userAgent, clientId, clientIdHash, images, files, name, parentId, capabilityGapId, submissionId, diagnosi }, opts = {}) {
     const idToken = (opts && typeof opts.idToken === 'string') ? opts.idToken : '';
     // #908: un lavoro locale nasce solo con la prova; da anonimo diventerebbe un feedback d'utente.
