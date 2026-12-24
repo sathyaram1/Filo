@@ -1,5 +1,5 @@
 // #1909.7, giro 1 — l'OK vale per un comando scritto a mano: una riga incollata che cancella vuole la parola «conferma»
-// anche dall'Esegui dell'Editor (r1) e dopo «Modifica prima di eseguire» sotto un errore (r2).
+// anche dall'Esegui dell'Editor e dopo «Modifica prima di eseguire» sotto un errore.
 
 import { test, expect } from '../../fixtures/electron.mjs';
 import { CONFIRM_HOST, clickConfirm, confirmState, fillConfirmInput, scrollConfirmToEnd } from '../../helpers/confirm.mjs';
