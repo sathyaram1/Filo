@@ -839,7 +839,7 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
           if (programma) contaRete(programma);
           if (leggeIRamiDeiWorker(input.command)) conta(STRUMENTO_RAMI);
         }
-        if (b.name === 'Monitor' && input.ws && typeof input.ws === 'object' && input.ws.url) conta(STRUMENTO_RETE);
+        if (b.name === 'Monitor' && input.ws && typeof input.ws === 'object' && input.ws.url) contaRete('Monitor');
         const file = percorsoNorma(typeof input.file_path === 'string' ? input.file_path : input.notebook_path).join('/');
         if (file && (b.name === 'Read' || STRUMENTI_SCRITTURA.includes(b.name))) {
           Object.assign(info, { file, ordine });
