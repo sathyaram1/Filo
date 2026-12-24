@@ -202,21 +202,38 @@ Dice 'piena' ([string][int64]$piena)
 Dice 'progetto' ([string][int64]$progetto)
 Dice 'cicli' ([string][int64]$cicli)
 `,
-      // CloseMainWindow è la X della finestra: il programma chiede di salvare da sé. Mai Stop-Process.
-      'bat-chiudi': PS_INIZIO + String.raw`$nome = [string]$env:FILO_SIS_NOME
+      // La X di ogni finestra: il programma chiede di salvare da sé. Chi, senza più finestre, resta acceso accanto
+      // all'orologio riceve la domanda di uscire. Chiuso vuol dire che non c'è più il processo. Mai Stop-Process.
+      'bat-chiudi': PS_INIZIO + psCompila(CS_FINESTRE) + String.raw`$nome = [string]$env:FILO_SIS_NOME
 if ($nome -eq '') { Dice 'errore' 'nessun-programma'; exit 0 }
-function ConFinestra { @(Get-Process | Where-Object { $_.ProcessName -eq $nome -and $_.MainWindowHandle -ne [IntPtr]::Zero }) }
-$aperti = @(ConFinestra)
-if ($aperti.Count -eq 0) { Dice 'errore' 'nessun-programma'; exit 0 }
-foreach ($p in $aperti) { try { $null = $p.CloseMainWindow() } catch {} }
+$sessione = (Get-Process -Id $PID).SessionId
+function Vivi { @(Get-Process | Where-Object { $_.ProcessName -eq $nome -and $_.SessionId -eq $sessione } | ForEach-Object { [int]$_.Id }) }
+function Conta($vivi) { if (@($vivi).Count -eq 0) { 0 } else { [FiloFinestre.Finestre]::Quante([int[]]@($vivi)) } }
+$vivi = @(Vivi)
+if ($vivi.Count -eq 0) { Dice 'errore' 'nessun-programma'; exit 0 }
+$null = [FiloFinestre.Finestre]::Chiudi([int[]]$vivi)
 $fine = (Get-Date).AddSeconds(8)
-$resta = 1
+$vuote = 0
 while ($true) {
   Start-Sleep -Milliseconds 400
-  $resta = @(ConFinestra).Count
-  if ($resta -eq 0 -or (Get-Date) -gt $fine) { break }
+  $vivi = @(Vivi)
+  $viste = Conta $vivi
+  # Un secondo e mezzo senza finestre: chi esce da sé ha avuto il tempo di farlo.
+  if ($viste -eq 0) { $vuote += 1 } else { $vuote = 0 }
+  if ($vivi.Count -eq 0 -or $vuote -ge 4 -or (Get-Date) -gt $fine) { break }
 }
-if ($resta -eq 0) { Dice 'chiuso' '1' } else { Dice 'chiuso' '0' }
+if ($vivi.Count -eq 0) { Dice 'chiuso' '1'; exit 0 }
+if ($viste -gt 0) { Dice 'chiuso' '0'; exit 0 }
+if ([FiloFinestre.Finestre]::Esci([int[]]$vivi)) {
+  $fine = (Get-Date).AddSeconds(5)
+  while ($true) {
+    Start-Sleep -Milliseconds 400
+    if (@(Vivi).Count -eq 0) { Dice 'chiuso' '1'; exit 0 }
+    if ((Get-Date) -gt $fine) { break }
+  }
+}
+Dice 'sfondo' '1'
+Dice 'chiuso' '0'
 `,
     },
     darwin: {
