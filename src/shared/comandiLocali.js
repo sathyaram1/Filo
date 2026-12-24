@@ -291,10 +291,11 @@
     if (pezzi.length <= 2) {
       const testo = pezzi.length === 2 && !pezzi[0].su ? testoScritto(pezzi[0], fam) : null;
       if (pezzi.length === 1 || testo != null) {
-        if (negliAppunti(ultimo, testo, fam) != null) return { tipo: 'appunti', file: '' };
+        const copiato = negliAppunti(ultimo, testo, fam);
+        if (copiato != null) return { tipo: 'appunti', file: '', testo: copiato };
         const f = inUnFile(ultimo, testo, fam);
         const file = f ? fileInCasa(f.w, f.testo, c, perimetro) : '';
-        if (file) return { tipo: 'file', file };
+        if (file) return { tipo: 'file', file, testo: f.testo };
       }
     }
     if (cerca(pezzi[0], fam, c) && pezzi.slice(1).every((p) => accorcia(p, fam) || cerca(p, fam, c))) return { tipo: 'ricerca', file: '' };
