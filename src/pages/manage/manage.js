@@ -540,6 +540,551 @@
     return true;
   }
 
+  async function loadChannelLog() {
+    if (!mgChannelSection || !isAdmin) return;
+    try {
+      const r = await sendToMain({ type: ROUTINE_LOG_GET });
+      if (!r || r.ok === false) { mgChannelSection.hidden = true; return; }
+      renderChannelLog(r.rejections, r.comparisons, r.proveFusione, r.postiLasciati, r.letture);
+    } catch (err) {
+      console.error('[manage] caricamento registri canale fallito:', err);
+      mgChannelSection.hidden = true;
+    }
+  }
+
+  // ── Tab bar ───────────────────────────────────────────────────────────────
+  // Le tab-lista (inbox/queue/resolved/archived) condividono il pannello
+  // `panel-list`: cambia solo quale sottoinsieme di feedback popola la lista a
+  // sinistra. Le altre (fbstats/stats/models/automation/log) hanno il loro
+  // pannello, `panel-<nome>`.
+  // `opts.apertura`: la scelta automatica d'apertura, che non conta come scelta dell'utente e non si ricorda.
+  function selectTab(tab, opts) {
+    const sezione = MR.sezioneDiScheda(tab);
+    if (!sezione) return;
+    const apertura = !!(opts && opts.apertura);
+    if (!apertura) utenteHaScelto = true;
+    sezioneAttiva = sezione;
+    schedaPerSezione[sezione] = tab;
+    if (!apertura) salvaSezione();
+    // Cambiando scheda la ricerca si chiude da sola: vedi la scheda scelta.
+    if (searchMode) closeSearch({ keepList: true });
+    document.querySelectorAll('.mg-tab').forEach((t) => {
+      t.classList.toggle('mg-tab--active', t.dataset.tab === tab);
+    });
+    aggiornaSezioniAttive();
+    const isList = LIST_TABS.includes(tab);
+    const panelId = isList ? 'panel-list' : (DOMANDE_TABS.includes(tab) ? 'panel-domande' : `panel-${tab}`);
+    document.querySelectorAll('.mg-panel').forEach((p) => {
+      p.classList.toggle('mg-panel--active', p.id === panelId);
+    });
+    if (isList) {
+      currentTab = tab;
+      // La frase scritta e non ancora partita se ne va con la selezione: si salva finché
+      // `selectedId` dice a chi appartiene.
+      salvaFraseAutomatico();
+      // Cambiando tab si azzera la selezione: il feedback aperto può non essere nella nuova lista.
+      selectedId = null;
+      mgDetail.hidden = true;
+      mgDetailEmpty.hidden = false;
+      mgActions.hidden = true;
+      collassaFrase();
+      mgManage.hidden = true;
+      if (mgOwnerBar) mgOwnerBar.hidden = true;
+      closeSidebar();
+      renderList();
+    }
+    if (DOMANDE && DOMANDE_TABS.includes(tab)) DOMANDE.mostra(tab);
+    // I caricamenti pigri ascoltano questo, non il clic: una scheda si mostra anche da una sezione o all'apertura.
+    document.dispatchEvent(new CustomEvent('mg-scheda', { detail: { tab, apertura } }));
+  }
+
+  // Le domande si rileggono a ogni apertura di una loro scheda; all'avvio le ha già chieste init.
+  document.addEventListener('mg-scheda', (e) => {
+    if (DOMANDE && DOMANDE_TABS.includes(e.detail.tab) && !e.detail.apertura) DOMANDE.carica();
+  });
+  if (DOMANDE) {
+    DOMANDE.alCambio(() => updateSezioniCounts());
+    // Un feedback nominato da una domanda si apre nella sua scheda, come dall'avviso di una fusione.
+    DOMANDE.collega({
+      apriFeedback: (id, num) => apriFeedbackDi(id, num),
+      descriviFeedback: (id, num, riserva) => descriviFeedbackDi(id, num, riserva),
+      apriScheda: (tab) => selectTab(tab),
+      soloNonFidate: () => soloNonFidate,
+      impostaSoloNonFidate: (v) => impostaSoloNonFidate(v),
+    });
+  }
+
+  function schedaAttiva() {
+    const btn = mgTabs.querySelector('.mg-tab.mg-tab--active');
+    return btn ? btn.dataset.tab : '';
+  }
+
+  mgTabs.addEventListener('click', (e) => {
+    const btn = e.target.closest('.mg-tab');
+    if (!btn) return;
+    selectTab(btn.dataset.tab);
+  });
+
+  if (mgSezioni) {
+    mgSezioni.addEventListener('click', (e) => {
+      const btn = e.target.closest('.mg-sezione');
+      if (!btn) return;
+      selectTab(schedaDelNumero[btn.dataset.sezione] || schedaPerSezione[btn.dataset.sezione]);
+    });
+  }
+
+  function aggiornaSezioniAttive() {
+    if (mgSezioni) {
+      mgSezioni.querySelectorAll('.mg-sezione').forEach((b) => {
+        const on = b.dataset.sezione === sezioneAttiva;
+        b.classList.toggle('mg-sezione--active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+    }
+    aggiornaSchedeVisibili();
+    updateSezioniCounts();
+  }
+
+  // Una scheda si vede se è della sezione accesa; le schede-lista anche solo se lo stato si legge (mostraSezioni).
+  function aggiornaSchedeVisibili() {
+    const ok = sezioniAttendibili();
+    mgTabs.querySelectorAll('.mg-tab').forEach((btn) => {
+      const tab = btn.dataset.tab;
+      btn.hidden = MR.sezioneDiScheda(tab) !== sezioneAttiva || (LIST_TABS.includes(tab) && !ok);
+    });
+    if (mgNoSections) mgNoSections.hidden = ok || sezioneAttiva !== 'feedback';
+  }
+
+  function salvaSezione() {
+    try { localStorage.setItem(SEZIONE_KEY, JSON.stringify({ sezione: sezioneAttiva, schede: schedaPerSezione })); } catch (_) {}
+  }
+  function leggiSezione() {
+    try { return MR.leggiSceltaSezione(localStorage.getItem(SEZIONE_KEY)); } catch (_) { return null; }
+  }
+
+  // Gira una volta, quando feedback e domande sono arrivati (o falliti), e mai dopo un clic dell'utente.
+  function sceltaApertura(opts) {
+    const forza = !!(opts && opts.forza);
+    if (!forza && (aperturaFatta || utenteHaScelto)) return null;
+    aperturaFatta = true;
+    const d = DOMANDE ? DOMANDE.stato() : null;
+    const ricevuti = dataLoaded && sezioniAttendibili()
+      ? MR.listForManageTab(allFeedbacks, 'inbox', opzSezioni()).length
+      : null;
+    const scelta = MR.sezioneDiApertura({ domande: d && d.lette ? d.domande : null, ricevuti, ultima: leggiSezione() });
+    // Si apre sui Ricevuti per quello che c'è dentro: a filtri spenti, o un blocco nuovo resterebbe nascosto.
+    if (scelta.scheda === 'inbox' && livelliScelti.length) { livelliScelti = []; renderList(); }
+    const giaQui = scelta.sezione === sezioneAttiva && schedaPerSezione[sezioneAttiva] === scelta.scheda
+      && document.querySelector(`.mg-tab--active[data-tab="${scelta.scheda}"]`);
+    if (!giaQui) selectTab(scelta.scheda, { apertura: true });
+    return scelta;
+  }
+
+  // ── Filtro dei Ricevuti per livello ──────────────────────────────────────
+  if (mgLivelliFiltro) {
+    mgLivelliFiltro.querySelectorAll('.mg-livello-btn').forEach((b) => {
+      const forma = MR.FORME_SVG[MR.FORMA_DI_LIVELLO[b.dataset.livello]];
+      if (forma) b.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${forma}"/></svg>`);
+    });
+    mgLivelliFiltro.addEventListener('click', (e) => {
+      const btn = e.target.closest('.mg-livello-btn');
+      if (!btn) return;
+      const l = btn.dataset.livello;
+      livelliScelti = livelliScelti.includes(l) ? livelliScelti.filter((x) => x !== l) : livelliScelti.concat(l);
+      renderList();
+    });
+  }
+
+  // Aprire una pratica precisa (avviso, statistiche, ricerca, una domanda) la deve far vedere anche coi filtri accesi.
+  function mostraNelFiltro(fb) {
+    if (!fb) return;
+    if (soloNonFidate && MR.isFidato(fb)) impostaSoloNonFidate(false);
+    if (!livelliScelti.length || MR.manageTabFor(fb, opzSezioni()) !== 'inbox') return;
+    if (!MR.filtraLivelli([fb], livelliScelti, opzSezioni()).length) livelliScelti = [];
+  }
+
+  // ── «Solo non fidate» (#1575): un tasto nella testa della lista e uno in quella delle Domande, uno stato ─────
+  function impostaSoloNonFidate(valore) {
+    const v = !!valore;
+    if (v === soloNonFidate) return;
+    soloNonFidate = v;
+    const esitoFidati = document.getElementById('mgFidatiMsg');
+    if (esitoFidati) esitoFidati.textContent = '';
+    renderList();
+    if (DOMANDE && typeof DOMANDE.ridisegna === 'function') DOMANDE.ridisegna();
+  }
+  for (const b of [mgFiduciaFiltro, mgDomandeFiduciaFiltro]) {
+    if (!b) continue;
+    b.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${MR.FORME_SVG.scudo}"/></svg>`);
+    b.addEventListener('click', () => impostaSoloNonFidate(!soloNonFidate));
+  }
+  // `base` è la lista che la scheda mostrerebbe a filtro spento: il numero dice quante ne resterebbero accendendolo.
+  function aggiornaFiltroFiducia(base) {
+    if (!mgFiduciaFiltro) return;
+    const show = !searchMode && sezioniAttendibili() && LIST_TABS.includes(currentTab);
+    mgFiduciaFiltro.hidden = !show;
+    if (!show) return;
+    mgFiduciaFiltro.setAttribute('aria-pressed', soloNonFidate ? 'true' : 'false');
+    mgFiduciaFiltro.title = soloNonFidate ? 'Mostra anche le pratiche fidate' : 'Mostra solo le pratiche non fidate';
+    const c = mgFiduciaFiltro.querySelector('.mg-livello-count');
+    if (c) c.textContent = dataLoaded && Array.isArray(base) ? ` ${countText(MR.contaNonFidate(base))}` : '';
+  }
+
+  function updateLivelliFiltro() {
+    if (!mgLivelliFiltro) return;
+    const show = currentTab === 'inbox' && !searchMode && sezioniAttendibili();
+    mgLivelliFiltro.hidden = !show;
+    if (!show) return;
+    const n = dataLoaded ? MR.contaLivelliRicevuti(allFeedbacks, opzSezioni({ soloNonFidate })) : null;
+    mgLivelliFiltro.querySelectorAll('.mg-livello-btn').forEach((b) => {
+      const l = b.dataset.livello;
+      b.setAttribute('aria-pressed', livelliScelti.includes(l) ? 'true' : 'false');
+      const c = b.querySelector('.mg-livello-count');
+      if (c) c.textContent = n ? ` ${countText(n[l])}` : '';
+    });
+  }
+
+  // Filtro ⭐ della tab Archiviati: ricalcola la lista (la selezione resta).
+  if (mgStarFilter) {
+    mgStarFilter.addEventListener('change', () => {
+      starredOnly = mgStarFilter.checked;
+      renderList();
+    });
+  }
+
+  // Filtro «Bloccati confermati»: attacchi e spam confermati, fuori dai Ricevuti ma ispezionabili
+  // come storico.
+  if (mgConfirmedFilter) {
+    mgConfirmedFilter.addEventListener('change', () => {
+      confirmedOnly = mgConfirmedFilter.checked;
+      renderList();
+    });
+  }
+
+  // Allegati immagine cifrati: byte opachi, un <img src=URL> diretto è un allegato rotto; il
+  // main decifra. `error` porta il MOTIVO, `soloDestinatario` = è di un altro, non è rotto.
+  const imgCache = new Map();
+  async function resolveImageSrc(url) {
+    if (!url) return { dataUrl: null, error: '', soloDestinatario: false };
+    if (imgCache.has(url)) return imgCache.get(url);
+    let dataUrl = null;
+    let error = '';
+    let soloDestinatario = false;
+    try {
+      const r = await sendToMain({ type: 'feedback_decrypt_image', url });
+      if (r && r.ok && r.dataUrl) dataUrl = r.dataUrl;
+      else if (r && r.error) { error = String(r.error); soloDestinatario = !!r.soloDestinatario; }
+      else error = 'immagine non disponibile';
+    } catch (_) {
+      // rete/canale: trattala come non disponibile
+      error = 'immagine non raggiungibile';
+    }
+    const res = { dataUrl, error, soloDestinatario };
+    imgCache.set(url, res);
+    return res;
+  }
+
+  // Il click apre il lightbox su `data-full`, mai sull'URL cifrato. Il motivo del fallimento
+  // va nel `title`: un'immagine muta non dice se manca la chiave o se il file è corrotto.
+  function resolveBubbleImages(bubble) {
+    bubble.querySelectorAll('.mg-bubble-imgs img').forEach((img) => {
+      const url = img.dataset.url || '';
+      img.addEventListener('click', () => {
+        const full = img.dataset.full;
+        if (full) openLightbox(full);
+      });
+      resolveImageSrc(url).then(({ dataUrl, error, soloDestinatario }) => {
+        img.classList.remove('mg-img-loading');
+        if (dataUrl) {
+          img.src = dataUrl;
+          img.dataset.full = dataUrl;
+        } else {
+          img.classList.add('mg-img-failed');
+          // «Non disponibile» fa sembrare un guasto quello che è roba di qualcun altro. E non
+          // «consegnato»: da qui non sappiamo se sia mai arrivato. Resta vero solo chi lo può aprire.
+          img.alt = soloDestinatario ? '(allegato riservato)' : 'immagine non disponibile';
+          if (error) img.title = error;
+        }
+      });
+    });
+  }
+
+  // Perché una pillola non si apre, DETTO PRIMA del clic: senza, quella di un allegato altrui
+  // arriva identica a una che si apre. Cache url → { error, soloDestinatario } | null.
+  const fileWhyCache = new Map();
+  async function fileClosedReason(url) {
+    if (!url) return null;
+    if (fileWhyCache.has(url)) return fileWhyCache.get(url);
+    let res = null;
+    try {
+      const r = await sendToMain({ type: 'feedback_decrypt_image', url });
+      if (!r || !r.ok) {
+        res = { error: String((r && r.error) || 'allegato non disponibile'), soloDestinatario: !!(r && r.soloDestinatario) };
+      }
+    } catch (_) {
+      res = { error: 'allegato non raggiungibile', soloDestinatario: false };
+    }
+    fileWhyCache.set(url, res);
+    return res;
+  }
+
+  function markFileClosed(a, motivo, soloDestinatario) {
+    a.title = motivo || '';
+    a.classList.add('mg-img-failed');
+    let nota = a.querySelector('.mg-file-note');
+    if (!nota) {
+      nota = document.createElement('span');
+      nota.className = 'mg-file-note';
+      a.appendChild(nota);
+    }
+    nota.textContent = soloDestinatario ? ' (riservato)' : ' (non disponibile)';
+  }
+
+  // I documenti allegati si scaricano decifrati (stesso canale delle immagini) e si salvano
+  // col nome originale; il motivo di un fallimento va nel `title`.
+  function resolveBubbleFiles(bubble) {
+    bubble.querySelectorAll('.mg-file-link').forEach((a) => {
+      if (!isAdmin) {
+        fileClosedReason(a.dataset.url || '').then((r) => { if (r) markFileClosed(a, r.error, r.soloDestinatario); });
+      }
+      a.addEventListener('click', async (ev) => {
+        ev.preventDefault();
+        const url = a.dataset.url || '';
+        const name = a.dataset.name || 'allegato';
+        const mime = a.dataset.type || 'application/octet-stream';
+        a.classList.add('mg-img-loading');
+        try {
+          const r = await sendToMain({ type: 'feedback_decrypt_image', url, mime });
+          if (r && r.ok && r.dataUrl) {
+            const dl = document.createElement('a');
+            dl.href = r.dataUrl;
+            dl.download = name;
+            document.body.appendChild(dl);
+            dl.click();
+            dl.remove();
+          } else {
+            markFileClosed(a, (r && r.error) ? String(r.error) : 'allegato non disponibile', !!(r && r.soloDestinatario));
+          }
+        } catch (_) {
+          a.title = 'allegato non raggiungibile';
+        } finally {
+          a.classList.remove('mg-img-loading');
+        }
+      });
+    });
+  }
+
+  // Esc chiude l'immagine a tutta pagina, e a schermo intero serve anche a uscire: chi dei
+  // due lo prende lo decide src/content/content.js, qui si DICHIARA di averlo preso.
+  function openLightbox(src) {
+    mgLightboxImg.src = src;
+    mgLightbox.classList.add('open');
+  }
+  function closeLightbox() {
+    if (!mgLightbox.classList.contains('open')) return false;
+    mgLightbox.classList.remove('open');
+    mgLightboxImg.removeAttribute('src');
+    return true;
+  }
+  mgLightbox.addEventListener('click', closeLightbox);
+  // Esc chiude l'immagine, come ovunque in Filo. In capture: il visore è l'ultima cosa aperta
+  // e sta sopra tutto, quindi l'Esc è suo prima della ricerca o di un menu aperto.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!closeLightbox()) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+
+  // Utilità date
+  function formatDate(isoOrTs) {
+    if (!isoOrTs) return '—';
+    const d = new Date(isoOrTs);
+    if (isNaN(d.getTime())) return '—';
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yyyy = d.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+  }
+
+  function daysAgo(isoOrTs) {
+    if (!isoOrTs) return '—';
+    const d = new Date(isoOrTs);
+    if (isNaN(d.getTime())) return '—';
+    const diff = Math.round((Date.now() - d.getTime()) / 86_400_000);
+    if (diff <= 0) return 'oggi';
+    if (diff === 1) return 'ieri';
+    return `${diff} giorni fa`;
+  }
+
+  // Priorità (1-3 pallini), solo per l'owner e solo dove serve agire: più pallini pieni = le
+  // routine la affrontano prima.
+  function priorityHasDots() {
+    return currentTab === 'queue' || currentTab === 'waiting' || currentTab === 'inbox';
+  }
+  function priorityDotsHtml(fb) {
+    if (!priorityHasDots()) return '';
+    // Aspettano dice da quanto il lavoro è fermo; a fila accesa il posto prende il posto dei pallini (#3114).
+    if (FILA && currentTab === 'waiting') return FILA.etaHtml(fb, opzSezioni());
+    if (FILA && isAdmin && FILA.attiva()) return FILA.postoHtml(fb);
+    const p = MR.priorityOf(fb);
+    // Quanto manca in fila (SPEC-FILA § 2.10) sta nel titolo: manageFila.js lo aggiunge anche dopo, ai pallini già disegnati.
+    if (FILA && isAdmin) FILA.chiedi();
+    const titolo = (base) => `data-quanto-id="${esc(fb._id)}" data-titolo="${esc(base)}" title="${esc(FILA ? FILA.titolo(fb._id, base) : base)}"`;
+    const dots = [1, 2, 3].map((n) => {
+      const on = n <= p ? ' mg-dot--on' : '';
+      if (!isAdmin) return `<span class="mg-dot mg-dot--readonly${on}" aria-label="Priorità ${n}"></span>`;
+      const reset = p === n ? ' (clic per azzerare)' : '';
+      return `<button type="button" class="mg-dot${on}" data-prio-id="${esc(fb._id)}" data-prio-n="${n}" ${titolo(`Priorità ${n}${reset}`)} aria-label="Priorità ${n}"></button>`;
+    }).join('');
+    // Mai assegnata non è lo 0 scelto (#2970): un trattino al posto dei pallini, che tornano sotto il puntatore.
+    if (MR.prioritaMaiScritta(fb)) {
+      return `<span class="mg-priority mg-priority--mai" data-prio="0" ${titolo('Priorità: mai assegnata')}><span class="mg-prio-trattino" aria-hidden="true">–</span>${dots}</span>`;
+    }
+    return `<span class="mg-priority" data-prio="${p || 0}" ${titolo(`Priorità: ${p || '—'}`)}>${dots}</span>`;
+  }
+
+  // Ri-clic sul pallino già attivo azzera la priorità. `priorityManual:true` dice al
+  // backend che è una scelta dell'owner → il giudice automatico non la sovrascrive.
+  async function setPriorityFromDot(id, n) {
+    const fb = allFeedbacks.find((f) => f._id === id);
+    if (!fb) return;
+    const cur = MR.priorityOf(fb);
+    const next = cur === n ? 0 : n;
+    if (next === cur) return;
+    const prev = fb.priority;
+    fb.priority = next; // ottimistico: aggiorna subito i pallini e l'ordine
+    renderList();
+    try {
+      const r = await sendToMain({ type: 'feedback_update', id, priority: next, priorityManual: true });
+      if (!r || r.ok === false) throw new Error((r && r.error) || 'aggiornamento rifiutato');
+    } catch (e) {
+      fb.priority = prev; // rollback in caso di errore
+      renderList();
+    }
+  }
+
+  // Un solo listener per tutta la lista; il click sul pallino non deve aprire il dettaglio.
+  mgList.addEventListener('click', (e) => {
+    const dot = e.target.closest('.mg-dot[data-prio-id]');
+    if (!dot) return;
+    e.stopPropagation();
+    setPriorityFromDot(dot.dataset.prioId, Number(dot.dataset.prioN));
+  });
+  mgList.addEventListener('click', (e) => {
+    const item = e.target.closest('.mg-item');
+    if (!item || e.target.closest('.mg-dot')) return;
+    const fb = item.classList.contains('mg-item--result') ? null : RIGHE.voceDi(item);
+    if (!fb) { if (item.dataset.id) openDetail(item.dataset.id); return; }
+    const dom = e.target.closest('.mg-domanda-badge[data-domanda]');
+    if (dom) { apriDomandaDelFeedback(dom.dataset.domanda, fb._id); return; }
+    if (currentTab === 'waiting' && !searchMode && sezioniAttendibili() && statoLeggibile(fb)) { apriFermoSullOwner(fb); return; }
+    openDetail(fb._id);
+  });
+
+  // Tasto destro sull'intestazione, col glifo ⇅ come scorciatoia GUI allo stesso menu:
+  // l'azione resta scopribile senza indovinare il tasto destro. Classi in PATTERNS.md.
+  const mgSortBtn = document.getElementById('mgSortBtn');
+  const mgListHeadRow = document.getElementById('mgListHeadRow');
+  let sortMenu = null;
+  function closeSortMenu() {
+    if (!sortMenu) return;
+    sortMenu.remove();
+    sortMenu = null;
+    document.removeEventListener('mousedown', onSortOutside, true);
+    document.removeEventListener('keydown', onSortKeydown, true);
+    window.removeEventListener('scroll', onSortScroll, true);
+    window.removeEventListener('resize', closeSortMenu);
+  }
+  function onSortOutside(e) {
+    if (sortMenu && !sortMenu.contains(e.target)) closeSortMenu();
+  }
+  function onSortKeydown(e) {
+    if (e.key === 'Escape') closeSortMenu();
+  }
+  // Il menu si chiude quando scorre l'owner, non quando la lista si riallinea
+  // da sola sotto di lui, né per uno scorrimento finito prima dell'apertura (#2452, #2586).
+  let scrollDelGiroAt = 0;
+  let sortMenuScorso = () => true;
+  function onSortScroll(e) {
+    if (Date.now() - scrollDelGiroAt < 300 || !sortMenuScorso(e)) return;
+    closeSortMenu();
+  }
+  function chooseSort(mode) {
+    closeSortMenu();
+    if (!SORT_MODES[mode] || mode === sortMode) return;
+    sortMode = mode;
+    reflectSortBtn();
+    renderList();
+    chrome.storage.local.set({ [SORT_MODE_KEY]: mode }).catch(() => {});
+  }
+  // Il glifo riflette l'ordinamento attivo (tooltip + stato «non predefinito»): a colpo d'occhio
+  // si vede se la lista è riordinata.
+  function reflectSortBtn() {
+    if (!mgSortBtn) return;
+    const modo = ordineInVigore();
+    const active = modo !== 'smart';
+    mgSortBtn.classList.toggle('mg-sort-btn--active', active);
+    mgSortBtn.title = active
+      ? `Ordinamento: ${SORT_MODES[modo]} — clic o tasto destro per cambiare`
+      : 'Riordina i feedback — clic o tasto destro';
+  }
+  function openSortMenu(x, y) {
+    const lettura = filaConPosti() && window.SN_FILA_POSTI.ordineValido(FILA.voce(), 'lettura');
+    const modi = lettura ? ['lettura', 'num', 'priority', 'creator', 'smart'] : ['num', 'priority', 'creator', 'smart'];
+    const modo = ordineInVigore();
+    apriMenu(x, y, modi.map((mode) => ({
+      testo: SORT_MODES[mode], acceso: mode === modo, radio: true, azione: () => chooseSort(mode),
+    })));
+  }
+  // Un menu di voci nello stile dei select (PATTERNS.md); uno solo aperto per volta.
+  // `spiegazione`: testo che informa sotto le voci (chi ha cambiato un modello, #3180); col testo il menu resta a voci
+  // scritte, perché la griglia di una o due icone lo stringerebbe a una colonna.
+  function apriMenu(x, y, voci, { spiegazione = '', elemento = null } = {}) {
+    closeSortMenu();
+    // Le azioni a icone come il tasto destro di Filo (#2555); un elenco di valori da scegliere (l'ordine) resta testo.
+    const I = window.SN_MENU_ICONS;
+    if (!spiegazione && !voci.some((v) => v.radio) && I && I.apriVoci
+      && I.apriVoci({ x, y, voci: voci.map((v) => ({ label: v.testo, onClick: v.azione, nota: v.titolo || '', ...(v.verbo ? { verbo: v.verbo } : {}) })) })) return;
+    const menu = document.createElement('div');
+    sortMenuScorso = window.SN_MENU?.fotoDelloScorrimento?.(x, y, menu) || (() => true);
+    menu.className = 'sn-select-pop mg-ctxmenu';
+    menu.setAttribute('role', 'menu');
+    for (const v of voci) {
+      const opt = document.createElement('div');
+      opt.className = 'sn-select-option';
+      opt.setAttribute('role', v.radio ? 'menuitemradio' : 'menuitem');
+      if (v.radio) opt.setAttribute('aria-checked', v.acceso ? 'true' : 'false');
+      if (v.acceso) opt.classList.add('sn-selected');
+      if (v.titolo) opt.title = v.titolo;
+      // ✓ sulla voce attiva; spazio allineato sulle altre.
+      opt.textContent = v.radio ? `${v.acceso ? '✓ ' : ' '}${v.testo}` : v.testo;
+      // Un'azione dopo una scelta fra valori sta in un gruppo suo.
+      if (!v.radio && menu.lastElementChild && menu.lastElementChild.getAttribute('role') === 'menuitemradio') opt.style.borderTop = '1px solid var(--sn-border, rgba(0,0,0,.08))';
+      opt.addEventListener('click', () => { closeSortMenu(); v.azione(); });
+      menu.appendChild(opt);
+    }
+    if (spiegazione) {
+      const nota = document.createElement('div');
+      nota.className = 'sn-muted mg-ctxmenu-nota';
+      nota.style.cssText = 'padding:6px 10px;max-width:360px;white-space:pre-line;cursor:default;border-top:1px solid var(--sn-border, rgba(0,0,0,.08))';
+      nota.textContent = spiegazione;
+      menu.appendChild(nota);
+    }
+    document.body.appendChild(menu);
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const w = menu.offsetWidth, h = menu.offsetHeight;
+    menu.style.left = `${Math.max(4, Math.min(x, vw - w - 4))}px`;
+    menu.style.top = `${Math.max(4, Math.min(y, vh - h - 4))}px`;
+    sortMenu = menu;
+    document.addEventListener('keydown', onSortKeydown, true);
+    setTimeout(() => {
+      if (sortMenu !== menu) return;
+      document.addEventListener('mousedown', onSortOutside, true);
+      window.addEventListener('scroll', onSortScroll, true);
+      window.addEventListener('resize', closeSortMenu);
+    }, 0);
+  }
   // Lo stesso menu per le schede che vivono in un file loro (manageRedteam.js).
   window.SN_MANAGE_MENU = { apri: apriMenu, toast: (...a) => toast(...a) };
   // La fila (manageFila.js) disegna e scrive coi pezzi della pagina: una scelta dell'owner ridisegna subito, i numeri
