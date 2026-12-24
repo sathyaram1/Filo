@@ -615,7 +615,7 @@ function chiediPiuFile(webContents, rec, per = null) {
         if (si) confirmDownload(r.id, true, scope);
         else remove(r.id, scope);
       }
-    });
+    }, per);
   } catch (_) {}
 }
 function inAttesaPiuFile(scope, origine, scheda) {
