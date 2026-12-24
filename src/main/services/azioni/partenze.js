@@ -27,8 +27,7 @@ async function prepara(action) {
     const adesso = P.diPartenza();
     const built = Pref.buildPreferencePartial(chiave, valore, { attuali: adesso });
     if (!built || built.rifiuto) {
-      const x = built || Pref.spiegaNonValida(chiave, valore);
-      return no(x.rifiuto, x.perModello ? { perModello: x.perModello } : {});
+      return no((built || Pref.spiegaNonValida(chiave, valore)).rifiuto);
     }
     const e = built.elenco ? Pref.applicaElenco(built.elenco, adesso) : null;
     if (e && e.invariato) return { executed: false, kept: false, output: { error: e.invariato, invariato: true } };
