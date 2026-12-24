@@ -483,7 +483,7 @@
         ...(n != null ? [['Copia il numero', () => copia(String(n))]] : []),
         ...(noto ? [['Apri i contatori', apriContatori]] : []),
         ['Rileggi', () => { loadInstallazioni().catch(() => {}); }],
-      ], ev.clientX, ev.clientY);
+      ], ev.clientX, ev.clientY, null, { elemento: li });
     });
     return li;
   }
