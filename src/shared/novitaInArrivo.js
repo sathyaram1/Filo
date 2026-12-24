@@ -135,8 +135,9 @@
 
   function chiede(s) {
     const tutte = parole(s);
-    const dette = tutte.filter((w) => !VAGA_RE.test(w));
-    return { radici: [...new Set(dette.map(radice))], vaga: dette.length < tutte.length };
+    const dette = [...new Set(tutte.filter((w) => !VAGA_RE.test(w)).map(radice))];
+    // Accanto a ogni radice quella senza il pronome attaccato: «esportami», «scaricala».
+    return { radici: dette.map((r) => [r, radice(r.replace(/[aei]?(?:mi|ti|ci|me|te|ce)?(?:l[aoei]?)?$/, ''))]), vaga: tutte.some((w) => VAGA_RE.test(w)) };
   }
 
   /**
