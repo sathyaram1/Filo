@@ -160,7 +160,7 @@ test('canale deliver secaudit: lo sha lo timbra lo strumento, e uno dichiarato p
       (err, so, se) => r({ status: err ? (err.code ?? 1) : 0, stdout: String(so || ''), stderr: String(se || '') })));
 
     const atteso = punta();
-    const r = await lancia(['deliver', 'biglietto-finto', 'secaudit', '--verdict', 'pass']);
+    const r = await lancia(['deliver', 'biglietto-finto', 'secaudit', '--verdict', 'pass', '--notes', 'Letto il diff: niente da segnalare.']);
     assert.equal(r.status, 0, `la consegna doveva partire: ${r.stderr}`);
     const primo = ricevuti.find((x) => x.url.includes('routineDeliver'));
     assert.equal((primo.body.data || {}).sha, atteso,
