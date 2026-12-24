@@ -364,3 +364,20 @@ Il processo principale tiene circa 560 MB, contro i 155 di un Electron vuoto con
 **Difetto dei passi 61 e 62, corretto (non è un passo misurato):** aprendo tre schede dello stesso sito entro 5 ms dalla rinascita di un riquadro della barra, finivano tutte in un processo solo: cadevano insieme e non andavano mai a riposo. Ora un sito che comincia ad arrivare spegne subito `process-per-site`, e il riquadro trasloca dopo. Prova in `processo-della-barra.spec.mjs`. In `velocita-unione` non riprodotto: lì solo la barra laterale e gli avvisi usano l'opzione. La corsa 51606120070 (cb28818063) è senza questa correzione.
 
 **«Aperto da ore», perché da 10 a 16 processi:** le schede in più sono state sfiorate dal puntatore: Filo le tiene pronte 60 s, poi riposano. Lo scenario fa passare le ore spostando le date ma non quella (`_sfiorataAlle`), e legge dopo 33 s. Quattro giri su quattro (Linux): 1625-1856 MB subito, 1478-1484 MB dopo un altro giro. Un taglio di memoria lì non c'è da fare.
+
+## Memoria dell'insieme, `velocita-corrette` cb28818063 contro d49cf46ae7, con 60-64 (51606120070, Windows, 32 ripetizioni)
+
+MB dopo la raccolta, mediane; fra parentesi la memoria viva, prima della raccolta. Traguardo 1500.
+
+| Scenario | Prima | Dopo |
+|---|---|---|
+| Primo avvio | 1437 (1492) | 1224 (1260) |
+| Scheda nuova | 1508 (1556) | 1476 (1440) |
+| Impostazioni, e dal menu | 1506 (1637), 1528 (1568) | 1380 (1425), 1394 (1321) |
+| Cronologia | 1485 (1601) | 1343 (1385) |
+| Download, prima e seconda volta | 1502 (1656), 1630 (1782) | 1372 (1420), 1485 (1544) |
+| Tasto destro, pagina | 1798 (1842) | 1481 (1491) |
+| Puntatore già sopra | 1471 (1616) | 1345 (1390) |
+| Aperto da ore | 1665 (1701) | 1545 (1597) |
+
+Solo il processo principale, viva: circa 490 → 345 MB. Tempi pari in nove scenari su dieci. Puntatore già sopra 39 → 85 ms [-18,+71]: due tempi (10-20 oppure 80-100), i lenti sono 12 su 32 prima e 18 su 32 dopo. Nelle corse 51553869738 e 51568055262 i lenti erano 0 su 80: dipende anche dalla macchina. Da decidere con 48 ripetizioni sulla versione con la correzione delle schede condivise.
