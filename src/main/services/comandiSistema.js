@@ -1396,7 +1396,7 @@ async function risolviNome(richiesta) {
     return { nome: x.nome, gia, ...(nuove.includes(x) ? { nuovo: true } : {}), ...mostrato, ...(q.cosa === 'bluetooth' && x.indirizzo ? { indirizzo: x.indirizzo } : {}) };
   }
   const errore = s.candidati ? 'ambiguo' : q.cosa === 'wifi' ? 'nessuna-rete' : 'nessun-dispositivo';
-  return { esito: { ...fallito(errore, { ...q, nomi }), candidati: s.candidati || nomi, chiesto: q.nome } };
+  return { esito: { ...fallito(errore, { ...q, nomi }), ...Wifi.candidatiDi(s, r.elenco, nuove), chiesto: q.nome } };
 }
 
 function uriImpostazioni(chiave) {
