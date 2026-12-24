@@ -289,7 +289,7 @@
     const avevaFuoco = !!daTastiera && document.activeElement === btn;
     btn.disabled = true;
     let ok = false;
-    try { ok = !!(await chrome.runtime.sendMessage({ type, entry }))?.ok; } catch (_) {}
+    try { ok = !!(await chrome.runtime.sendMessage(messaggio))?.ok; } catch (_) {}
     if (!ok) {
       btn.disabled = false;
       if (avevaFuoco) metti(btn);
