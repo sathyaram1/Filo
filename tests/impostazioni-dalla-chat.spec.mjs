@@ -450,7 +450,7 @@ test('J — «blocca example.org» col blocco dei siti spento: l\'esito dice che
 });
 
 // #835.2 — quando Filo chiede l'OK il modello risponde prima dell'esito: che il blocco è spento lo dice il riquadro.
-test('J2 — «blocca example.org» con la conferma e il blocco spento: il riquadro avvisa prima dell\'OK', async ({ app, shell }) => {
+test('J2 — «blocca example.org» con la conferma e il blocco spento: il riquadro avvisa prima dell\'OK', async ({ app, shell, testServer }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const chat = await homeDi(app);
