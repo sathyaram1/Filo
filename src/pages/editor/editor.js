@@ -2220,6 +2220,8 @@
     if (!sel || !sel.isCollapsed || !sel.anchorNode) return false;
     const block = bloccoAlCursore();
     if (!block) return false;
+    // Un'immagine è contenuto quanto il testo: accanto a lei il segno resta scritto, o la riga si svuoterebbe (#2604.1).
+    if (block.querySelector('img')) return false;
     const text = block.textContent;
     const map = [
       [/^#\s$/, () => apriBlocco('H1')],
