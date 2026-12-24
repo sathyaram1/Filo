@@ -269,7 +269,8 @@ class Interrotta extends Error {}
 
 // Un argomento, dal primo messaggio all'esito: 'niente' (non c'era da chiedere), 'fatto', 'tetto', 'giri'.
 async function unArgomento(argomento, s, cfg, segnale) {
-  const contesto = { da: s.da, a: s.a, parole: (await Storage().getSettings()).paroleBarra || {} };
+  const imp = await Storage().getSettings();
+  const contesto = { da: s.da, a: s.a, parole: imp.paroleBarra || {}, pagine: globalThis.SN_FILO_CONTESTO.pagineAlModello(imp) };
   const fonti = {};
   if (argomento.serve) {
     fonti[argomento.serve] = await FONTI[argomento.serve](contesto);
