@@ -45,19 +45,52 @@
     'code', 'rustup', 'rbenv', 'pyenv', 'nvm', 'composer', 'bundle', 'gem',
   ]);
 
-  // Token che da soli rendono il comando una pura interrogazione. `-v`/`-V` qui valgono
+  // Opzioni che da sole rendono il comando una pura interrogazione. `-v`/`-V` qui valgono
   // «version»: un `cmd -v` senza operandi non compie nessuna azione.
-  const VERSION_TOKENS = new Set([
-    '--version', '-version', '-v', '-V', 'version', '--help', '-help', '-h',
-    'help', '/?', '/version', '--usage', '-?',
-  ]);
+  const VERSION_TOKENS = new Set(['--version', '-version', '-v', '-V', '--help', '-help', '-h', '--usage', '-?']);
+  // Una parola nuda chiede l'aiuto solo a chi ce l'ha come sotto-comando: per make è un obiettivo, per un interprete un
+  // file, per mkdir un nome (#3782).
+  const AIUTO_SENZA_TRATTINO = new Set(['go', 'cargo', 'docker', 'kubectl', 'helm']);
 
   // Serve almeno un token di versione o aiuto: un programma nudo come `node` apre un REPL
   // e non è lettura sicura.
-  function isVersionQuery(cmd) {
-    const rest = tokens(cmd).slice(1);
+  function isVersionQuery(cmd, c) {
+    const rest = tokens(cmd).slice(1).map((t) => t.toLowerCase());
     if (!rest.length) return false;
-    return rest.every((t) => VERSION_TOKENS.has(t.toLowerCase()));
+    const nude = AIUTO_SENZA_TRATTINO.has(programOf(cmd));
+    return rest.every((t) => VERSION_TOKENS.has(t) || (t === '/?' && !!(c && c.win)) || (nude && (t === 'version' || t === 'help')));
+  }
+
+  // `test -v nome[indice]` valuta l'indice come un calcolo, che in bash può eseguire comandi (#3782): legge solo con un
+  // nome semplice. Una variabile o un gruppo prima di un nome con l'indice può valere `-v`.
+  function provaCalcola(cmd) {
+    const t = tokens(cmd).slice(1).map((x) => unquote(x).replace(/\\/g, ''));
+    return t.some((x, i) => {
+      const n = t[i + 1];
+      if (n === undefined || n === ']') return false;
+      return x === '-v' ? !/^\w+$/.test(n) : x.includes('$') && n.includes('[');
+    });
+  }
+
+  // `$[…]`, la vecchia forma di `$((…))`: vale fuori dagli apici singoli, anche fra virgolette doppie. Si guarda il testo
+  // com'è e quello senza virgolette né barre rovesce; un apice che non si chiude non protegge niente.
+  function calcoloVecchio(testo) {
+    const s = String(testo);
+    let fuori = '';
+    let doppie = false;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (ch === '\\') { fuori += ch + (s[i + 1] || ''); i += 1; continue; }
+      if (ch === '"') { doppie = !doppie; fuori += ch; continue; }
+      if (ch === "'" && !doppie) {
+        const ansi = s[i - 1] === '$';
+        let j = i + 1;
+        while (j < s.length && s[j] !== "'") j += ansi && s[j] === '\\' ? 2 : 1;
+        if (j < s.length) { i = j; fuori += "'"; continue; }
+      }
+      fuori += ch;
+    }
+    return fuori.includes('$[') || fuori.replace(/["'\\]/g, '').includes('$[');
   }
 
   // Sola lettura, nessun effetto sullo stato: livello 1.
