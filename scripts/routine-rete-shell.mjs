@@ -281,7 +281,8 @@ class Lettore {
     const dopo = this.i;
     const tieni = h.quotato ? [] : this.sostituzioni(da, testoFino, h.ctx);
     this.i = dopo;
-    h.cmd.stdin.push({ da, a: dopo, tieni });
+    // L'a capo dopo il delimitatore resta fuori: coperto, unirebbe il comando dopo al testo.
+    h.cmd.stdin.push({ da, a: s[dopo - 1] === '\n' ? dopo - 1 : dopo, tieni });
   }
 
   /** Le sostituzioni eseguite in un testo, [da, a) ciascuna. */
