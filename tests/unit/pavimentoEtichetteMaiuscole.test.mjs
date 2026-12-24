@@ -1,0 +1,71 @@
+// #1834, D-447 — un'etichetta con le maiuscole non distingue da sola «Event code» da «Telegram code»: una parola che il
+// dizionario di Filo conosce passa col suo numero, salvo i servizi col nome di una parola comune. Senza il dizionario
+// l'etichetta resta coperta.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+globalThis.self = globalThis;
+const P = require('../../src/shared/pavimento.js');
+const Isolato = require('../../src/main/services/pavimentoIsolato.js');
+const S = P.SEGNAPOSTO;
+
+// La strada di ogni chiamata a un modello: dizionario vero, thread vero.
+const manda = async (righe) => (await Isolato.oscuraTutto(righe.map((content) => ({ role: 'user', content })))).map((m) => m.content);
+
+test('senza il dizionario un\'etichetta con le maiuscole resta coperta', () => {
+  assert.equal(P.oscura('Codice Abbonamento 48291375'), `Codice Abbonamento ${S}`);
+  assert.equal(P.oscura('Event code: 739204'), `Event code: ${S}`);
+});
+
+test('le etichette comuni con le maiuscole o in inglese a inizio riga arrivano al modello col numero', async () => {
+  const righe = ['Codice Abbonamento 48291375', 'CODICE ABBONAMENTO 48291375', 'CODICE ABBONAMENTO: 48291375', 'Event code: 739204',
+    'Event Code: 739204', 'EVENT CODE: 739204', 'Course code: 4829', 'Membership code: 48291375', 'Codice Corso: 4829', 'Codice Evento\n739204',
+    'Codice del Corso: 4829', 'Il Codice del tuo Abbonamento è 48291375', 'Codice Utente | 551902', 'Your Event Code is 739204',
+    'Codice dell\'Esame: 48291', 'Codice dell’Esame: 48291', 'Codice per il Corso: 4829', 'Codice di Abbonamento: 48291375'];
+  assert.deepEqual(await manda(righe), righe);
+});
+
+test('i codici che aprono qualcosa restano coperti anche con le maiuscole', async () => {
+  const casi = [
+    // Servizi: sconosciuti al dizionario, o col nome di una parola comune.
+    ['Telegram code: 48291', '48291'], ['Telegram Code: 48291', '48291'], ['TELEGRAM CODE: 48291', '48291'], ['Signal code: 482913', '482913'],
+    ['Il tuo codice Amazon è 640317', '640317'], ['Codice Amazon: 640317', '640317'], ['551902 is your Instagram code', '551902'],
+    ['WhatsApp code 482-913', '482-913'], ['Codice Intesa: 482913', '482913'], ['Codice Poste 482913', '482913'], ['Apple code: 482913', '482913'],
+    ['Steam Guard code: 48291', '48291'], ['Epic Games Code: 482913', '482913'], ['Vinted code: 4829', '4829'], ['Google Play Code: 482913', '482913'],
+    // Le parole del monouso e le cose che si aprono.
+    ['Codice Di Verifica: 482913', '482913'], ['Security Code: 482913', '482913'], ['Verification Code: 482913', '482913'], ['Codice OTP 482913', '482913'],
+    ['Codice Cancello: 4829', '4829'], ['Gate Code: 4829', '4829'], ['Codice Telefono 4829', '4829'], ['Account Code: 482913', '482913'],
+    ['Codice Conto: 482913', '482913'], ['Codice TAN 482913', '482913'], ['Pass code: 4829', '4829'], ['Master Code: 4829', '4829'],
+    ['Approval code: 482913', '482913'], ['Codice Temporaneo 482913', '482913'], ['Codice PIN 4829', '4829'], ['Backup Code: 48291736', '48291736'],
+    ['My Room Code: 4829', '4829'], ['Codice per la Stanza: 4829', '4829'], ['Codice per il Pagamento: 482913', '482913'],
+    // Davanti a «code» una parola che non dice di che cosa è il codice.
+    ['Enter code: 482913', '482913'], ['Your code: 482913', '482913'], ['Ton code : 482913', '482913'], ['Dein Code: 482913', '482913'],
+    ['6-Digit Code: 482913', '482913'], ['Codice Valido: 482913', '482913'], ['New Code: 482913', '482913'],
+    ['Il codice di Anna è 4829', '4829'],
+  ];
+  const fuori = await manda(casi.map(([t]) => t));
+  casi.forEach(([t, s], i) => assert.ok(!fuori[i].includes(s) && fuori[i].includes(S), `${t} → ${fuori[i]}`));
+});
+
+test('se il thread non risponde vale la stessa risposta, letta nel processo', async () => {
+  const m = [{ role: 'user', content: 'Ticket Code: 48291\nLesson code: 739204\nSignal code: 482913' }];
+  const fuori = await Isolato.oscuraTutto(m, { thread: async () => null });
+  assert.equal(fuori[0].content, `Ticket Code: 48291\nLesson code: 739204\nSignal code: ${S}`);
+});
+
+test('un testo già letto senza il dizionario si rilegge quando la parola si impara', () => {
+  const lungo = `${'Una riga qualunque della pagina.\n'.repeat(400)}Gazebo code: 739204`;
+  assert.ok(P.oscuraRicordata(lungo).endsWith(S));
+  P.imparaNomiComuni(['gazebo']);
+  assert.ok(P.oscuraRicordata(lungo).endsWith('739204'));
+});
+
+test('cercare le parole da chiedere non rallenta un testo grosso', () => {
+  const grosso = 'Codice Abbonamento 48291375, Event code: 739204, il codice della pagina e altre parole. '.repeat(12000);
+  const t = performance.now();
+  assert.ok(P.paroleDaRiconoscere(grosso).includes('abbonamento'));
+  assert.ok(performance.now() - t < 2500, `${Math.round(performance.now() - t)} ms`);
+});
