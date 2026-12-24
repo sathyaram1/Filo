@@ -154,6 +154,8 @@
       let k = 0;
       while (k < w.length && PRIMA[fam].test(senza(w[k], fam))) k += 1;
       if (k && k < w.length && !lanciatoDa(`${w[k - 1]} `)) return '';
+      // `xargs cat` apre i nomi che riceve: con xargs vale solo un download, che quei nomi li chiede alla rete.
+      if (w.slice(0, k).some((x) => senza(x, fam) === 'xargs') && !PROGRAMMA.test(senza(w[k] || '', fam))) return '';
       w = w.slice(k);
     }
     if (!w.length) return p.chiamata ? '' : 'fermo';
