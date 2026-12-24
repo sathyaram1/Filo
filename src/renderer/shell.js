@@ -2315,6 +2315,8 @@
 
   api.tabs.onUpdate((snap) => {
     state = FILA.prendi(snap);
+    // La scheda portata si è chiusa (da sé, o con la scorciatoia): non c'è più niente da portare.
+    if (drag && drag.moved && !state.tabs.some((t) => t.id === drag.id)) annullaTrascinamento();
     render();
   });
   api.tabs.snapshot().then((snap) => { state = FILA.prendi(snap); render(); });
