@@ -370,7 +370,7 @@ class Lettore {
 
   parolaDopo(ctx) {
     while (this.s[this.i] === ' ' || this.s[this.i] === '\t') this.i += 1;
-    if (this.i >= this.s.length || '\n;&|<>()'.includes(this.s[this.i])) dubbio('redirezione');
+    if (this.i >= this.s.length || '\n;&|<>()#'.includes(this.s[this.i])) dubbio('redirezione');
     return this.parola(ctx);
   }
 
