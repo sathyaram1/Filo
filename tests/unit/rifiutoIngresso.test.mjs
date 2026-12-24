@@ -189,6 +189,7 @@ test('un rifiuto che non parla di un file non prende la sua frase', async () => 
     'At most 1 image(s) may be provided in one request.', 'Input should be a valid list', 'Request payload too large',
     'Your credit balance is too low to process this document. Please purchase credits.',
     'Invalid schema for function leggi: file must be a string', 'Unsupported parameter: file format',
+    'Invalid request: remove the image and try again', 'Unsupported media type: application/json',
   ]) for (const corpo of corpi(msg)) assert.ok(!['FILE_NON_LETTO', 'INGRESSO_NON_LETTO'].includes((await errore(corpo)).code), msg);
 });
 
