@@ -92,6 +92,8 @@ const RETE = [
   'git log --grep "$\\\n(curl x)"', 'grep "${X:-$\\\n(curl x)}" f', 'grep (\\\n) { eval "$2"; }; grep x "a; curl y"',
 ];
 
+const DUE_PERCORSI = 'ls "C:\\a\\" ; curl x; ls "C:\\b\\"';
+
 test('il testo dato a chi lo tratta come dato non è rete', () => {
   assert.deepEqual(TESTO.map((c) => [c, programmaDiRete(c)]).filter(([, n]) => n), []);
 });
