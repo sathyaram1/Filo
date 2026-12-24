@@ -72,7 +72,7 @@ test('in chat la ricerca fermata dice che la parola è la password del proxy, an
   expect(await ricerche(app)).toEqual([]);
   const riga = page.locator('.dash-activity-row', { hasText: CAUSA });
   await expect(riga).toHaveCount(1);
-  if (!(await riga.isVisible())) await page.locator('.dash-activity-label').first().click();
+  if (!(await riga.isVisible())) await page.locator('.dash-activity-head').first().click();
   await expect(riga).toBeVisible();
   await page.screenshot({ path: 'tests/.shots/uscita-password-proxy-chat.png' });
 
