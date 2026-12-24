@@ -51,14 +51,9 @@ test('quello che l’app compone al massimo sta sotto il suo tetto d’invio, se
   const C = globalThis.SN_FEEDBACK_CRYPTO;
   const cifra = C.encryptForOwner;
   C.encryptForOwner = async (t, ...resto) => { inChiaro.push(String(t)); return cifra.call(C, t, ...resto); };
-  globalThis.fetch = async (url, opts) => {
-    if (String(url).includes('/counters/')) return { ok: false, status: 404, json: async () => ({}) };
-    scritte.push(opts.body);
-    return { ok: true, status: 200, json: async () => ({ writeResults: [{}] }) };
-  };
   try {
     await FB.submit({ text: 'piena', diagnosi: d.testo, submissionId: 'diagnosi-piena-aaaaaaa' });
-  } finally { globalThis.fetch = prev; C.encryptForOwner = cifra; }
+  } finally { ing.restore(); C.encryptForOwner = cifra; }
   assert.ok(inChiaro.includes(d.testo), 'la diagnosi più piena che l’app compone parte intera, non tagliata dal tetto d’invio');
 });
 
