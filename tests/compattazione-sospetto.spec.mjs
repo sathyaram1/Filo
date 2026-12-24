@@ -6,9 +6,9 @@ import { home, modelloFinto, ripristina, chiedi } from './helpers/chatFinta.mjs'
 
 // La porta della fase 4 (#1563). compatta(app, { memorie }) → { ricevuto, riassunto }: il tratto, con la pagina fuori
 // dalle ore grezze (tre ore dopo), a un modello che copia in `riassunto` il testo ricevuto e propone `memorie`;
-// inAttesa(app) → le proposte che aspettano l'utente.
+// `risposta`: quella che chiude il turno da compattare; inAttesa(app) → le proposte che aspettano l'utente.
 const FASE_4 = {
-  compatta: (app, { memorie }) => app.evaluate(async (_e, memorie) => {
+  compatta: (app, { memorie, risposta = 'Letta.' }) => app.evaluate(async (_e, { memorie, risposta }) => {
     const C = globalThis.SN_COMPATTAZIONE;
     // La bolla si vede prima che la risposta entri nel filo: si compatta il turno finito.
     for (let i = 0; i < 100; i++) {
