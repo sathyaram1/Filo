@@ -463,8 +463,7 @@ class Lettore {
         this.i = b + 1;
       } else if (c === '"') this.doppie(this.i, ctx);
       else if (c === '`' || s.startsWith('$(', this.i)) {
-        // Un indice o uno scostamento è un conto, e bash esegue anche le sostituzioni che il conto trova in un testo.
-        this.comandi.push(IGNOTO());
+        this.ignoto();
         if (c === '`') this.accenti(ctx); else this.dollaro(ctx);
       } else if (c === '$') this.dollaro(ctx);
       else this.i += 1;
