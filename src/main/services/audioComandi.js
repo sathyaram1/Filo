@@ -65,8 +65,8 @@ function pidDiFilo() {
   try { for (const m of require('electron').app.getAppMetrics()) pid.add(m.pid); } catch (_) {}
   return pid;
 }
-function vicini() {
-  try { return require('./dispositiviVicini').statoPerAccesi().dispositivi || []; } catch (_) { return []; }
+async function vicini() {
+  try { return (await require('./dispositiviVicini').statoPerAccesi()).dispositivi; } catch (_) { return []; }
 }
 
 // Senza la lettura del sistema (manca pactl, tempo scaduto) le schede di Filo si regolano lo stesso.
