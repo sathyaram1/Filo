@@ -15,7 +15,9 @@
     non_partita: { testo: 'non partita', hover: 'Non è arrivata. Per rimandarla: tasto destro sulla riga → «Rimanda»' },
     risolta: { testo: 'risolta', hover: 'È stata sistemata' },
     chiusa: { testo: 'chiusa', hover: 'Chiusa senza modifiche' },
+    ritirata: { testo: 'ritirata', hover: 'L’hai ritirata. Per rimandarla: tasto destro sulla riga → «Rimanda»' },
   };
+  const siRitira = (v) => v.stato === 'in_partenza' || v.stato === 'inviata';
 
   // `#segnalazione=1956` porta a quella riga, aperta (ci arriva la pagina Novità); `#segnalazioni` all'elenco intero.
   const chiestoElenco = () => /^#segnalazion(i|e=\d+)$/.test(location.hash);
