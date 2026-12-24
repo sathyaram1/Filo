@@ -383,6 +383,7 @@ export const PROVE_DI_CHI_DECIDE = new Map([
   ['src/shared/cmdUscita.js', PROVE_COMANDI],
   ['src/shared/cmdDatiFilo.js', PROVE_COMANDI],
   ['src/shared/urlExfil.js', PROVE_ESFILTRAZIONE],
+  ['src/shared/contestoAzioni.js', PROVE_ESFILTRAZIONE],
   // #783 — da dove viene il testo scritto in un'altra applicazione, e il riquadro che lo dice.
   ['src/shared/scritturaAltraApp.js', unione(PROVE_ESFILTRAZIONE, ['usa-computer'])],
   ['src/shared/riquadroAltraApp.js', unione(PROVE_AUTONOMIA, ['usa-computer'])],
