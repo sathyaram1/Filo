@@ -120,7 +120,7 @@ module.exports = function creaChatDeiMazzi(ctx) {
       const corpo = k <= LISTE_PER_ESTESO
         ? `, nell'ordine in cui la vede l'utente:\n${S.righeLista(m.cardIds, cards, m.sort, { max: RIGHE_DI_STORICO })}`
         : ': rileggila con carte_mostrate.';
-      return { role: 'assistant', content: `${m.content}\n\n[Lista ${k} mostrata con questa risposta, «${label}»${corpo}]` };
+      return { role: 'assistant', content: `${m.content}\n\n[Lista ${k} mostrata con questa risposta, «${label}»${query ? ` (ricerca esatta su Scryfall: ${query})` : ''}${corpo}]` };
     });
     return { messages, liste };
   }
