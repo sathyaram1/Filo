@@ -26,6 +26,8 @@ const RICORDATE_MAX = 5;
 const PARTE_BYTE = 4 * 1024 * 1024;
 const HTML_MAX = 2 * 1024 * 1024;
 const DECODIFICA_MS = 10 * 60 * 1000;
+// Il file più grande che si trascrive arriva in mezz'ora anche a 0,7 Mbit/s: oltre, chi manda sta gocciolando.
+const SCARICO_MS = 30 * 60 * 1000;
 
 // I siti che mandano il video a segmenti (o protetto): il file non esiste, e scaricare la pagina non lo dà.
 const STREAMING = /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com|vimeo\.com|twitch\.tv|tiktok\.com|instagram\.com|facebook\.com|fb\.watch|netflix\.com|primevideo\.com|disneyplus\.com|raiplay\.it|mediasetinfinity\.mediaset\.it|spotify\.com|dailymotion\.com|x\.com|twitter\.com)$/i;
