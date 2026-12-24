@@ -38,7 +38,7 @@ che aveva passato la verifica stanno in fondo a questo testo, sotto
    il diff si guarda, ed è l'unica eccezione. Dentro ci sono anche le
    modifiche arrivate da `main`: ti interessano solo dove toccano il lavoro.
 2. **Gli unit**, che lanci con i controlli automatici. Chi rifà la base non li
-   tocca, anche quando la fusione si era fermata proprio per loro: ogni test
+   corregge, nemmeno quelli che trova rossi dopo il rebase: ogni test
    rosso che su `main` da solo passa è un rilievo **interno**, anche se il
    lavoro da solo era verde, perché a romperlo è l'incontro dei due. Il
    livello è quello di ogni altro rosso dei controlli automatici; un rosso che
