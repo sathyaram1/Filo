@@ -227,12 +227,10 @@ function togliSegreti(dati, filo) {
   }
   if (isPlainObject(s)) { delete s.apiKeys; delete s.apiKeysEnc; delete s[costanti().CAMPO_SEGRETI_CIFRATI]; }
   // Il più lungo prima: l'indirizzo intero del proxy contiene la sua password.
-  const G = guardiano();
-  const daTogliere = [...segreti.values()].map((x) => G.segretoDi(x)).filter((x) => x.v.length >= x.min)
-    .map((x) => x.v).sort((a, b) => b.length - a.length);
-  if (daTogliere.length) oscura(dati, daTogliere);
-  if (!daTogliere.length || !filo || !filo.length) return { filo, proxy };
-  return { filo: Buffer.from(sostituisci(Buffer.isBuffer(filo) ? filo.toString('utf8') : String(filo), daTogliere), 'utf8'), proxy };
+  const togli = chiToglie([...segreti.values()].sort((a, b) => b.valore.length - a.valore.length));
+  if (togli) oscura(dati, togli);
+  if (!togli || !filo || !filo.length) return { filo, proxy };
+  return { filo: Buffer.from(oscuraFilo(Buffer.isBuffer(filo) ? filo.toString('utf8') : String(filo), togli), 'utf8'), proxy };
 }
 
 // Costruisce il Buffer ZIP a partire dallo storage Filo e, se c'è, dal filo. `chiavi`: anche i segreti.
