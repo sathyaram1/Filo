@@ -2469,10 +2469,10 @@
   }
 
   // Perché un'azione chiede la conferma, in una frase di Filo; '' se il tipo non lo dice a parte.
-  function motivoFor(action) {
+  function motivoFor(action, ctx = {}) {
     const entry = voce(action);
     if (!entry || typeof entry.motivo !== 'function') return '';
-    try { return String(entry.motivo(action) || ''); } catch (_) { return ''; }
+    try { return String(entry.motivo(action, ctx) || ''); } catch (_) { return ''; }
   }
 
   // A fatto compiuto, per l'esito che torna al modello; senza voce propria vale `describe`.
