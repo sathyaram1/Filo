@@ -243,6 +243,7 @@ test('domandaOltreAlComando: il seguito del comando non costa una chiamata in pi
     'riassumi il feedback', 'dammi un parere sul feedback', 'puoi aiutarmi a mettere il tema scuro?', 'spiega il testo selezionato',
     'cerca frutta e consigli', 'cerca il senato e il consiglio dei ministri', 'chiudi la scheda e riapri youtube',
     'metti il tema scuro e anche la barra a sinistra', 'fammi vedere le schede chiuse e il volume', 'per favore, metti il tema scuro',
+    'metti il tema scuro! 😀', 'metti la sveglia alle 7 e martedì', 'apri corriere.it e repubblica.it', 'spegni wifi e bluetooth',
   ];
   for (const t of no) assert.equal(AF.domandaOltreAlComando(t), false, t);
 });
