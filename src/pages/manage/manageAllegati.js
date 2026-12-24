@@ -198,7 +198,7 @@
       });
     }
 
-    return { aggiungi, togli, svuota, di, caricando, righe, riga, collega };
+    return { aggiungi, togli, svuota, di, caricando, righe, rimetti, riga, collega };
   }
 
   // Il turno dell'owner porta gli allegati come righe-marcatore: a schermo diventano i loro nomi.
