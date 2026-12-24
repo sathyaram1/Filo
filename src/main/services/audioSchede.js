@@ -44,6 +44,7 @@ function riga({ tab, win }, ora, nomeAlModello) {
   const v = s.volume ?? s.letto;
   return {
     id: `scheda:${tab.id}`, nome: incognito ? INCOGNITO : String(tab.title || s.sito || 'Scheda'),
+    alModello: incognito ? INCOGNITO : nomeAlModello(tab),
     ...(incognito ? {} : { sito: s.sito.replace(/^www\./, '').replace(/\.[^.]*$/, '') }),
     volume: v == null ? null : Math.round(v * 100), muto: !!tab.muted, attivo,
     regolabile: v != null, uscita: s.uscita ? s.uscita.id : null, portabile: v != null,
