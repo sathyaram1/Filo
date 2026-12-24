@@ -2621,7 +2621,9 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
           if (r?.ok && Array.isArray(r.results) && r.results.length) {
             ricercaWeb = { query: parsed.query, provider: r.provider || '', results: r.results };
           } else if (!esitoVuoto) {
-            esitoVuoto = 'la ricerca web che avevi chiesto non ha dato nessun risultato';
+            esitoVuoto = r?.ok
+              ? 'la ricerca web che avevi chiesto non ha dato nessun risultato'
+              : `la ricerca web che avevi chiesto è ${PROMPTS.ricercaWebNonRiuscita(r?.reason || r?.error)}`;
           }
         } catch (_) {
           if (finito(mia)) return;
