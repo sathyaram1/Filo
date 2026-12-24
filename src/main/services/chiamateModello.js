@@ -316,7 +316,7 @@ function handleTranscription(args) {
 
 // La dettatura ripulita (#1369): la frase definitiva passa dal modello piccolo prima di tornare al campo. Oltre questo
 // tempo la frase entra com'è trascritta: chi detta non aspetta un modello lento.
-const RIPULITURA_MAX_MS = 8000;
+const RIPULITURA_MAX_MS = 6500;
 // Solo la configurazione del modello della ripulitura non passa da sé e non l'ha già detta la trascrizione (chiave
 // rifiutata e crediti finiti fermano prima lei): si dice una volta per dettatura. Rete e tempo scaduto restano zitti, la
 // frase è già entrata; zitto anche il modello mancante, che finché l'owner non lo sceglie avviserebbe chiunque detti.
