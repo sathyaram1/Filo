@@ -1192,7 +1192,8 @@
       conferma.errore = `Non riuscito: ${r.error || 'nessuna risposta'}`;
     }
     disegnaConferma();
-    carica();
+    // Rileggere l'elenco a server in manutenzione darebbe solo un errore.
+    if (attese.length) await inAttesa.aspetta(...attese); else carica();
     cambia();
   }
 
