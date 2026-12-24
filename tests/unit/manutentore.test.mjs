@@ -1456,6 +1456,22 @@ test('stato mostra le pause di ogni voce e il perché dell’ultimo giro, e un s
   assert.match(RUOLO.replace(/\s+/g, ' '), /accensione nata morta di qualunque voce/);
 });
 
+test('le routine server tutte in pausa con lavoro pronto: segnale e stato dicono chi aspetta, perché e fino a quando (#2560)', () => {
+  const ripresaMs = Date.parse('2026-11-16T21:41:00Z');
+  const fermo = { ripresaMs, pronti: 2, urgenti: 1 };
+  const [riga, ...altre] = M.righeSegnale({ id: 'sg9', tipo: 'server_in_pausa', atMs: 0, dettaglio: { ...fermo,
+    voci: [{ voce: 'serverA', perche: 'network', colpi: 3, finoMs: ripresaMs }, { voce: 'serverB', perche: 'dead_round', colpi: 2, finoMs: ripresaMs + 60000 }] } });
+  assert.equal(riga, '- sg9 server_in_pausa  2 lavori del server pronti (priorità 3: 1), riprende 2026-11-16T21:41:00.000Z: '
+    + 'serverA network, fallimenti di fila 3, fino a 2026-11-16T21:41:00.000Z; serverB dead_round, fallimenti di fila 2, fino a 2026-11-16T21:42:00.000Z');
+  assert.deepEqual(altre, []);
+  assert.match(M.righePause({}, { server: { perche: 'server_paused', percheMs: 1, fermo } }).join('\n'),
+    /tutte in pausa, 2 lavori del server pronti \(priorità 3: 1\), riprende 2026-11-16T21:41:00\.000Z\. Una pausa si toglie con «pausa togli <voce>»\./);
+  assert.doesNotMatch(M.righePause({}, { server: { perche: 'server_work', percheMs: 1 } }).join('\n'), /tutte in pausa/);
+  assert.equal(M.controlliLocali('pausa', ['pausa', 'togli', 'serverA']), '');
+  for (const storto of [['pausa', 'togli'], ['pausa', 'metti', 'A']]) assert.match(M.controlliLocali('pausa', storto), /pausa togli <voce>/);
+  assert.match(RUOLO.replace(/\s+/g, ' '), /`server_in_pausa`: `pronti`, `urgenti` a priorità 3, `ripresaMs`/);
+});
+
 // #2995.1: la dichiarazione di una nata morta arriva al manutentore intera, sotto la pausa e sotto il segnale.
 const FIRE_2995 = Date.parse('2026-12-08T01:22:00Z');
 const ERRORE_LUNGO = `http_400: ${'la routine ha rifiutato la creazione perché '.repeat(12)}FINE-ERRORE`;
