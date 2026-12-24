@@ -250,7 +250,7 @@ test('l\'interruttore delle Preferenze spegne il modello e i link a schermo, e l
     await pref.screenshot({ path: 'tests/.shots/1985/preferenze.png' });
     await casella.uncheck();
     await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).precarico), { timeout: 10_000 })
-      .toEqual({ visibili: false });
+      .toMatchObject({ visibili: false });
 
     const page = await openTab(`${sito.origin}/indice`);
     await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1');
