@@ -82,19 +82,6 @@ const appBt = (page) => page.locator('#bluetoothApp');
 const riga = (page, nome) => appBt(page).locator('.dash-sis-disp', { hasText: nome });
 const nuovo = (page, nome) => appBt(page).locator('.dash-bt-nuovi .dash-bt-nuovo', { hasText: nome });
 
-// La riga di un passo della chat, aprendo il blocco del turno se è raccolto.
-async function rigaDellaChat(page, testo) {
-  await expect(page.locator('#bubbles .dash-activity:not([data-phase="done"])')).toHaveCount(0, { timeout: 20_000 });
-  const conRiga = { has: page.locator('.dash-activity-row', { hasText: testo }) };
-  const blocco = page.locator('#bubbles .dash-activity').filter(conRiga).last();
-  await expect(blocco).toHaveAttribute('data-phase', 'done', { timeout: 10_000 });
-  if (await blocco.getAttribute('data-filo') === 'gomitolo') await blocco.locator('.dash-activity-head').click();
-  const r = blocco.locator('.dash-activity-row', { hasText: testo }).first();
-  if (!(await r.isVisible())) await blocco.locator('.dash-activity-seg').filter(conRiga).last().locator('.dash-activity-seg-head').click();
-  await expect(r).toBeVisible();
-  return r;
-}
-
 test.afterEach(async ({ app }) => {
   await app.evaluate(() => {
     globalThis.SN_COMANDI_SISTEMA._perProve.usaComputer(null);
