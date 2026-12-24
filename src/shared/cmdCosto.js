@@ -312,7 +312,6 @@
   // Il file che wget o curl fanno atterrare, con l'autore del suo indirizzo: lanciarlo dopo è codice di quell'autore.
   // Ogni programma che scarica su un file, non solo curl e wget: le cmdlet di PowerShell, certutil, bitsadmin, il
   // WebClient. Un file arrivato così e lanciato dopo è la prima esecuzione di un autore sconosciuto (#1313).
-  const nomeDaIndirizzo = (u) => String(u || '').replace(/[?#].*$/, '').split('/').slice(3).filter(Boolean).pop() || '';
   function valorePs(parole, nomi) {
     for (let i = 1; i < parole.length; i++) {
       const m = /^-([a-z]+)(?::(.*))?$/i.exec(parole[i]);
