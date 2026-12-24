@@ -1,5 +1,5 @@
 // Le pubblicità di YouTube tolte prima che partano (#1974): scarica ogni giorno le liste di uAssets, ne tiene le regole
-// di iniezione per YouTube e le dà al preload di ogni frame di YouTube. Quando non reggono, la scheda torna al solo «Salta».
+// di iniezione per YouTube e le dà al preload di ogni frame di YouTube. Quando non reggono, la scheda torna al solo «Salta»; alla seconda, tutte.
 // Interruttore: settings.security.youtubeAds.enabled. Regole: tests/unit/bloccoYouTube.test.mjs.
 'use strict';
 
