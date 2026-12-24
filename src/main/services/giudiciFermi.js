@@ -138,7 +138,7 @@ function start(deps) {
       try { await deps.storage().setRaw(DETTO_KEY, ''); } catch (_) {}
     }
     if (p.barra) {
-      const da = p.barra.da;
+      const { segno } = p.barra;
       // Si segna detto solo quando una cornice l'ha mostrato: un avvio senza finestra non brucia l'episodio.
       deps.avvisa(p.barra.testo, {
         chiave: CHIAVE_BARRA, tipo: 'giudici_fermi', azioni: [{ label: p.barra.etichetta, apriFilo: p.barra.apri }],
