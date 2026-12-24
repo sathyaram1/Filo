@@ -98,7 +98,7 @@ function installa({ ipcRenderer, window: w, evento = null, ora = Date.now }) {
   function cambiato(el) {
     if (scelta.volume !== null && Math.abs(el.volume - scelta.volume) >= UGUALI) {
       // Il cursore del sito mosso dall'utente vince: è lui che ha scelto, e la riga di Filo lo segue.
-      if (premuto || (daUtente() && ora() - (partito.get(el) || 0) > APPENA_PARTITO_MS)) {
+      if (daUtente(el)) {
         scelta.volume = el.volume;
         racconta({ scelto: true });
         return;
