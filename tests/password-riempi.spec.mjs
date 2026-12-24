@@ -78,6 +78,7 @@ test('un indirizzo riempie campo per campo, tendina del paese compresa, e la car
     <script>k.addEventListener('input',()=>{k.value=k.value.replace(/\\D/g,'').replace(/(.{4})(?=.)/g,'$1 ');});</script>`);
   await page.click('#n');
   await expect.poll(() => righe(app), { timeout: 8000 }).toMatchObject({ testi: ['Anna'] });
+  await ferma(app);
   await tasto(app, 'Down');
   await expect.poll(async () => (await righe(app))?.evidenziata).toBe(0);
   await tasto(app, 'Return');
@@ -90,6 +91,7 @@ test('un indirizzo riempie campo per campo, tendina del paese compresa, e la car
 
   await page.click('#k');
   await expect.poll(async () => (await righe(app))?.testi, { timeout: 8000 }).toEqual(['Visa •••• 1111']);
+  await ferma(app);
   await tasto(app, 'Down');
   await tasto(app, 'Return');
   await expect.poll(async () => ({ f: await page.evaluate(() => document.activeElement.id), e: (await righe(app))?.evidenziata }), { timeout: 8000 }).toEqual({ f: 'e', e: 0 });
