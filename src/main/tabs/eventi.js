@@ -35,6 +35,7 @@ const RisposteInAttesa = require('../risposteInAttesa');
 const { recuperaScheda } = require('./recuperoCrash');
 const LogPagine = require('./logPagine');
 const EscAiPezziDiFilo = require('../escAiPezziDiFilo');
+const PaginaPrecostruita = require('./paginaPrecostruita');
 const ZoomPerSito = require('./zoomPerSito');
 const { ospiteDelloZoom, ospiteDelSito } = ZoomPerSito;
 
