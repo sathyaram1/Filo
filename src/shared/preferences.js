@@ -14,6 +14,11 @@
     if (!global.SN_APP_PERMESSE && typeof require === 'function') require('./appPermesse.js');
     return global.SN_APP_PERMESSE;
   }
+  // Le voci del sondaggio Bluetooth: solo Windows sa chiamare un dispositivo abbinato, altrove cambiarle non fa niente.
+  function fuoriDaWindows() {
+    if (!global.SN_TASTI && typeof require === 'function') require('./tasti.js');
+    return global.SN_TASTI.piattaforma() !== 'win32';
+  }
 
   // Interpreta un "sì/no" scritto in linguaggio naturale. true/false o null.
   function parsePrefBool(v) {
