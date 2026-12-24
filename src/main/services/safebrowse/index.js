@@ -182,24 +182,12 @@ function networkOf(ip) {
   const a = String(ip || '').toLowerCase().replace(/^\[|\]$/g, '');
   const v4 = (s) => s.split('.').slice(0, 3).join('.') + '.0/24';
   if (!a.includes(':')) return v4(a);
-  const dotted = /(\d{1,3}(?:\.\d{1,3}){3})$/.exec(a);
-  let head = a;
-  let tail = [];
-  if (dotted) {
-    const o = dotted[1].split('.').map(Number);
-    head = a.slice(0, -dotted[1].length).replace(/:$/, '');
-    tail = [((o[0] << 8) | o[1]).toString(16), ((o[2] << 8) | o[3]).toString(16)];
-  }
-  const [l, r] = head.split('::');
-  const left = l ? l.split(':') : [];
-  const right = (r !== undefined && r) ? r.split(':') : [];
-  const fill = head.includes('::') ? Array(Math.max(0, 8 - left.length - right.length - tail.length)).fill('0') : [];
-  const h = left.concat(fill, right, tail).map((x) => parseInt(x || '0', 16));
+  const g = IndirizziIp.gruppiIpv6(a);
+  if (!g) return a;
   // Un IPv4 scritto come IPv6 (::ffff:1.2.3.4) è quell'IPv4.
-  if (h.slice(0, 5).every((x) => x === 0) && h[5] === 0xffff) {
-    return v4([h[6] >> 8, h[6] & 255, h[7] >> 8, h[7] & 255].join('.'));
-  }
-  return h.slice(0, 3).map((x) => x.toString(16)).join(':') + '::/48';
+  const dentro = IndirizziIp.ipv4Dentro(g);
+  if (dentro) return v4(dentro.ip);
+  return g.slice(0, 3).map((x) => x.toString(16)).join(':') + '::/48';
 }
 
 function ownerKey(norm, url) {
