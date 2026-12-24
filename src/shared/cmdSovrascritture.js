@@ -139,7 +139,7 @@
         return ops.length ? copiaSovrascrive([], /\.[^\\/]+$/.test(ops[0]) ? ops[0] : `${ops[0]}.zip`, c, { maiDentro: true }) : '';
       }
       case 'unzip': {
-        const e = leggiEstrazione(prog, testi);
+        const e = leggiEstrazione(prog, testi, c);
         return e && e.sostituisce ? estraeDove(e.dest, c) : '';
       }
       case 'file': {
