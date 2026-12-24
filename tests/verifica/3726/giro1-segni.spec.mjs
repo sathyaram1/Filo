@@ -101,23 +101,16 @@ for (const [nome, seq] of [
   });
 }
 
-test('esplora: confronti', async ({ openTab }) => {
+test('il segno di un elenco vicino ad altri elenchi apre una voce sua, che la ricarica tiene', async ({ openTab }) => {
   test.setTimeout(120000);
   const page = await apri(openTab);
-  for (const seq of ['1. uno||1. due', '1. uno||- a|1. due', '1. uno||- |b']) {
-    await vuota(page);
-    await batti(page, seq);
-    console.log('SEQ', seq, JSON.stringify(await righe(page)));
-  }
-  for (const [html, segno] of [
-    ['<ol><li>uno</li></ol><ul><li id="q"><br></li><li>b</li></ul>', '1. '],
-    ['<ol><li>uno</li></ol><ul><li>a</li><li id="q"><br></li><li>b</li></ul>', '1. '],
-    ['<ul><li>a</li><li id="q"><br></li></ul><ol><li>uno</li></ol>', '1. '],
-    ['<ol><li>uno</li></ol><p><br></p><ul><li id="q"><br></li></ul>', '1. '],
-    ['<ol><li>uno</li></ol><ul><li id="q"><br></li></ul><p>sotto</p>', '1. '],
-    ['<p>s</p><p id="q" style="text-align:center"><br></p><ol><li>uno</li></ol>', '1. '],
-    ['<h1>s</h1><div id="q"><br></div><ol><li>uno</li><li>b</li></ol>', '1. '],
-    ['<p id="q"><b><br></b></p><ol><li>uno</li></ol>', '1. '],
+  for (const [html, atteso] of [
+    ['<ol><li>uno</li></ol><ul><li id="q"><br></li><li>b</li></ul>', ['OL:uno|due', 'UL:b']],
+    ['<ol><li>uno</li></ol><ul><li>a</li><li id="q"><br></li><li>b</li></ul>', ['OL:uno', 'UL:a', 'OL:due', 'UL:b']],
+    ['<ul><li>a</li><li id="q"><br></li></ul><ol><li>uno</li></ol>', ['UL:a', 'OL:due|uno']],
+    ['<ol><li>uno</li></ol><p><br></p><ul><li id="q"><br></li></ul>', ['OL:uno', 'P:', 'OL:due']],
+    ['<ol><li>uno</li></ol><ul><li id="q"><br></li></ul><p>sotto</p>', ['OL:uno', 'OL:due', 'P:sotto']],
+    ['<h1>s</h1><div id="q"><br></div><ol><li>uno</li><li>b</li></ol>', ['H1:s', 'OL:due|uno|b']],
   ]) {
     await page.evaluate((h) => {
       const d = document.getElementById('doc');
