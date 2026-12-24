@@ -86,11 +86,13 @@ test('finestra normale', async ({ app, shell }) => {
 });
 
 test('finestra in incognito', async ({ app, shell }) => {
-  const [inc] = await Promise.all([
-    app.waitForEvent('window', { predicate: async (w) => w.url().includes('shell') && w !== shell }),
-    shell.evaluate(() => window.filoShell.window.openIncognito()),
-  ]);
-  await inc.waitForLoadState('domcontentloaded');
+  await shell.evaluate(() => window.filoShell.openIncognito());
+  const conQuadrato = async () => {
+    for (const w of app.windows()) if (w !== shell && await w.locator('#win-max').count().catch(() => 0)) return w;
+    return null;
+  };
+  await expect.poll(async () => Boolean(await conQuadrato()), { timeout: 20000 }).toBe(true);
+  const inc = await conQuadrato();
   await giro(app, inc, true, 'incognito');
   await dice(shell, 'Massimizza');
 });
