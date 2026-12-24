@@ -9,6 +9,14 @@
   let righeConCrocetta = null;
   let flashSaved = null;
 
+  // Ogni valore salvato si legge con la regola di tutti: quella che usa anche il main.
+  const LETTO = {
+    bluetoothPreferiti: (v) => window.SN_SISTEMA.preferitiBluetooth(v),
+    bluetoothNomi: (v) => window.SN_SISTEMA.nomiDati(v),
+    wifiNomi: (v) => window.SN_SISTEMA.nomiDati(v),
+    bluetoothAccesiPer: (v) => window.SN_CONST.accesiPerDispositivo(v),
+  };
+
   // Il nome vero di un indirizzo lo dice l'elenco degli abbinati, letto solo se serve; senza, resta l'indirizzo.
   const nomiBt = new Map();
   let nomiBtLetti = false;
