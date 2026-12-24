@@ -49,6 +49,18 @@ test('la risposta del server si riduce alla forma attesa: id, posto, numeri, mot
   assert.equal(Q.rispostaPulita({ accesa: true, voci: { a: { posto: 1, rimandi: 2 } } }).voci.a.rimandi, 2);
 });
 
+test('il posto nella fila delle fusioni passa anche a fila dei lavori spenta, solo nella forma attesa (#3746)', () => {
+  const fusioni = { quanti: 3, posti: { a: 1, b: 3, c: 4, d: '2', 'id con spazi': 2, e: 0 }, extra: 'x' };
+  const buone = { quanti: 3, posti: { a: 1, b: 3 } };
+  assert.deepEqual(Q.rispostaPulita({ ok: true, accesa: false, fusioni }), { accesa: false, voci: {}, fusioni: buone });
+  assert.deepEqual(Q.rispostaPulita({ ok: true, accesa: true, voci: {}, fusioni }).fusioni, buone);
+  for (const storta of [undefined, null, 'x', { quanti: 3 }, { quanti: '3', posti: {} }]) assert.ok(!('fusioni' in Q.rispostaPulita({ accesa: true, fusioni: storta })));
+  assert.equal(Q.testoFusione(buone, 'b'), '3° su 3');
+  assert.equal(Q.testoFusione(buone, 'z'), '');
+  assert.equal(Q.testoFusione(buone, 'constructor'), '');
+  assert.equal(Q.testoFusione(null, 'a'), '');
+});
+
 test('lo stato della fila per Gestione: perché non parte per numero, lunghezza in giorni, incagliati (#3114)', () => {
   const s = Q.statoPulito({
     accesa: true, tetto: 200, inFila: 3, emergenze: 1, fusioniAlGiorno: 2,
