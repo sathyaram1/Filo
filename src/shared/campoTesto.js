@@ -23,6 +23,17 @@
     return !!(el.closest && el.closest('[contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]'));
   }
 
+  // L'editor intero a cui appartiene un punto della pagina, null dove non si scrive: il modificabile più esterno. Col
+  // documento tutto modificabile (designMode) è il corpo: sopra stanno gli strati di Filo.
+  function radiceModificabile(n) {
+    let el = n && n.nodeType === 3 ? n.parentElement : n;
+    if (!el || !el.isContentEditable) return null;
+    const corpo = (el.ownerDocument && el.ownerDocument.body) || null;
+    if (corpo && el === el.ownerDocument.documentElement) return corpo;
+    while (el !== corpo && el.parentElement && el.parentElement.isContentEditable) el = el.parentElement;
+    return el;
+  }
+
   // Il fuoco può essere annidato in uno shadow DOM o in un riquadro (gli editor di documenti
   // ricevono i tasti in un iframe): si scende fino al campo. Null se il fuoco è in un riquadro
   // d'altra origine, che da qui non si vede: la domanda va fatta a lui.
