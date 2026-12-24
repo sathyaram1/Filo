@@ -395,6 +395,7 @@
     const errore = (r) => { if (vista) S().mostraErrore(vista.suona.errore, r); };
     riga.comanda = async (q) => {
       const r = await comanda({ idProgramma: riga.x.id, ...q });
+      riga.finito = performance.now();
       if (r.ok && !q.intanto) S().contaVoce('volume', 'comando_dato');
       errore(r.ok ? null : r);
       if (r.ok && r.volume !== undefined) riga.mostra({ ...riga.x, volume: r.volume ?? riga.x.volume, muto: r.muto ?? riga.x.muto });
