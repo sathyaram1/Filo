@@ -56,46 +56,46 @@ function titoloDelFile(slug) {
   return prima.startsWith('# ') ? prima.slice(2).trim() : null;
 }
 
-describe('PATTERNS.md ↔ patterns/', () => {
-  test('l\'indice ha almeno una voce e nessuna riga sfugge al formato', () => {
-    assert.ok(voci.length > 0, 'PATTERNS.md non contiene nessuna voce riconoscibile');
-    // Una riga che COMINCIA come una voce ma non combacia col formato è un
-    // errore di scrittura che farebbe sparire il pattern dai controlli qui
-    // sotto senza che nessuno se ne accorga.
-    const sospette = testo
-      .split(/\r?\n/)
-      .map((riga, i) => ({ riga, n: i + 1 }))
-      .filter((v) => /^- \*\*\[/.test(v.riga) && !RIGA.test(v.riga));
+describe('gli indici ↔ patterns/', () => {
+  test('ogni indice ha le sue voci e nessuna riga sfugge al formato', () => {
+    for (const i of indici) assert.ok(vociDi(i.testo).length > 0, `${i.file} non contiene nessuna voce riconoscibile`);
     assert.deepEqual(
-      sospette.map((v) => `riga ${v.n}: ${v.riga.slice(0, 80)}`),
+      indici.flatMap((i) => righeSospette(i.testo).map((r) => `${i.file} ${r}`)),
       [],
       'righe che sembrano voci ma non rispettano il formato "- **[Titolo](patterns/<slug>.md)** — regola"'
     );
   });
 
-  test('ogni voce dell\'indice ha il suo file', () => {
+  test('ogni voce ha il suo file', () => {
     const mancanti = voci.filter((v) => !fileDellaCartella.includes(v.slug));
     assert.deepEqual(
-      mancanti.map((v) => `${v.slug} (riga ${v.n}: «${v.titolo}»)`),
+      mancanti.map((v) => `${v.slug} (${v.file} riga ${v.n}: «${v.titolo}»)`),
       [],
-      'voci dell\'indice senza file in patterns/'
+      'voci senza file in patterns/'
     );
   });
 
-  test('ogni file di patterns/ è citato dall\'indice', () => {
-    const citati = new Set(voci.map((v) => v.slug));
-    const orfani = fileDellaCartella.filter((slug) => !citati.has(slug));
-    assert.deepEqual(orfani, [], 'file in patterns/ che nessuna riga di PATTERNS.md nomina');
+  test('nessuna regola è persa: ogni racconto sta in un indice, in un rimando o sotto un altro', () => {
+    const perse = doveStanno(ROOT).filter((r) => !r.dove).map((r) => (r.sotto ? `${r.slug} (unito a ${r.sotto}, che non sta da nessuna parte)` : r.slug));
+    assert.deepEqual(perse, [], `racconti a cui non arriva nessuno: servono una voce in un indice, una riga in ${RIMANDI.join(', ')}, o «dove sta sotto [..](..)» nella riga di ritorno`);
   });
 
-  test('nessun pattern citato due volte', () => {
+  test('un racconto unito e quello che tiene la sua regola si rimandano a vicenda', () => {
+    const scollegati = doveStanno(ROOT)
+      .filter((r) => r.sotto)
+      .filter((r) => !new RegExp(`tiene anche .*\\(${r.slug}\\.md\\)`).test(readFileSync(join(CARTELLA, `${r.sotto}.md`), 'utf8').split(/\r?\n/).find((l) => l.includes('](../PATTERNS.md)')) || ''))
+      .map((r) => `${r.sotto} non dice che tiene anche ${r.slug}`);
+    assert.deepEqual(scollegati, []);
+  });
+
+  test('nessun pattern citato due volte, nemmeno fra i due indici', () => {
     const visti = new Set();
     const doppi = [];
     for (const v of voci) {
       if (visti.has(v.slug)) doppi.push(v.slug);
       visti.add(v.slug);
     }
-    assert.deepEqual(doppi, [], 'slug ripetuti nell\'indice');
+    assert.deepEqual(doppi, [], 'slug ripetuti negli indici');
   });
 
   test('il titolo dell\'indice e l\'H1 del file dicono la stessa cosa', () => {
