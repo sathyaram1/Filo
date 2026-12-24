@@ -94,7 +94,6 @@ for (const [nome, seq] of [
     const ora = await righe(page);
     await salvaERicarica(page);
     const dopo = await righe(page);
-    console.log(nome, JSON.stringify({ ora, dopo }));
     const voci = seq.match(/uno|due|tre|quattro/g);
     expect(ora.filter((r) => /^[UO]L/.test(r)).flatMap((r) => r.slice(3).split('|'))).toEqual(voci);
     expect(dopo).toEqual(ora);
