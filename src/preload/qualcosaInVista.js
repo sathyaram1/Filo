@@ -37,6 +37,7 @@ const siDistingue = (c) => Boolean(c) && 255 - (255 - Math.min(c.r, c.g, c.b)) *
 // Un'immagine o una tela contano se hanno messo un punto che non è bianco. Di quelle prese da un altro sito i punti non si
 // possono leggere: arrivate, contano.
 function haPunti(el) {
+  if (el.naturalWidth === 0) return false;
   const prova = new OffscreenCanvas(LATO_PROVA, LATO_PROVA).getContext('2d', { willReadFrequently: true });
   prova.fillStyle = '#fff';
   prova.fillRect(0, 0, LATO_PROVA, LATO_PROVA);
