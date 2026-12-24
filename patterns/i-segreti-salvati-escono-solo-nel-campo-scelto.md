@@ -14,6 +14,10 @@ prompt, ma perché nessun messaggio e nessuno strumento gliela apre.
   scelto. Clic e Invio valgono solo se vengono da tastiera e mouse veri, dentro la vista.
 - Si riempie un campo per scelta. Il fuoco passa al campo dopo con la stessa voce evidenziata: Invio la conferma.
   Riempirli tutti insieme metterebbe la password dove l'utente non ha guardato.
+- La proposta compare solo nel campo cliccato e si sceglie dopo mezzo secondo da ferma, come per l'email
+  (`una-conferma-su-un-sito-sta-fuori-dal-suo-documento.md`). L'eccezione è il campo dove il fuoco l'ha portato Filo dopo
+  una scelta: a farla comparire è stato l'utente, quindi vale come cliccato (per quel fuoco solo, e se niente lo copre)
+  e la tastiera non aspetta finché la proposta non si sposta. Il mouse aspetta sempre.
 - Una carta solo su https, e il codice di sicurezza non si salva.
 
 **Verso un modello.**
