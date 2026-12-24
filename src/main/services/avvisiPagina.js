@@ -18,6 +18,10 @@ function consiglioPaginaNonLetta(out) {
       return 'Serve un indirizzo http o https preso dai risultati, dall\'utente o da una pagina letta, oppure il numero di una scheda web in TAB APERTE. Le pagine di Filo non si leggono così.';
     case 'scheda':
       return 'Controlla il numero nell\'elenco TAB APERTE dello STATO.';
+    case 'spento':
+      return 'Senza commenti: true leggi la pagina coi commenti che ha già caricato: di\' che sono solo quelli, e che per averli tutti l\'utente riaccende «Tutti i commenti, quando li chiedo» nelle Preferenze.';
+    case 'commenti':
+      return 'Dillo all\'utente così com\'è, senza inventare commenti; per il resto della pagina usa web(leggi) senza commenti: true.';
     case 'file':
       return 'Un file del computer si legge così solo se è aperto in una scheda (il suo numero in TAB APERTE); altrimenti leggilo con file(leggi).';
     case 'http':
