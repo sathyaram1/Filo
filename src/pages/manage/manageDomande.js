@@ -1702,6 +1702,12 @@
       disegnaTesta();
     });
   }
+  const inAttesa = window.SN_MG_DOMANDE_IN_ATTESA.crea({
+    chiedi, avvisi, scriviBozza,
+    bozza: (id) => bozze.get(id) || '',
+    partita: (id) => { tieni = id; carica(); },
+    ridisegna: () => cambia(),
+  });
   // L'hover di «Discutiamone» dice se copia anche la parola d'ordine.
   if (window.SN_MANAGE_PAROLA) window.SN_MANAGE_PAROLA.alCambio(() => disegnaDettaglio());
 
