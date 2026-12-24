@@ -98,6 +98,7 @@
       feedbackShown: false,
       webSearchCount: 0,
       documentiCount: 0,
+      commentiCount: 0,
       // Per i contatori (#1467): l'esito dell'ultimo turno (null finché è in corso) e i passi, mai cosa c'era nella pagina.
       esito: null,
       passiDaSolo: 0,
