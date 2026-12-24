@@ -95,7 +95,7 @@ test('un salto che aspetta un’altra domanda arriva alla scheda com’è, e lì
   try {
     const r = await salta({ sha: SHA });
     assert.equal(r.esito, 'attesa_domanda');
-    const detto = globalThis.SN_MERGE_APPROVALS.saltaEsito(r);
+    const detto = globalThis.SN_MERGE_APPROVALS.skipOutcomeMessage(r);
     assert.equal(detto.kind, 'ok');
     assert.match(detto.text, /altra domanda/);
   } finally { esitoDelServer = 'fuso'; }
