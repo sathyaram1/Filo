@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.63', date: '2026-12-30',
+      fixes: [
+        { testo: 'In chat, «trascrivi il vocale della scheda 3» funziona anche con WhatsApp Web: Filo prende il vocale che hai ascoltato per ultimo o, se non ne hai ascoltati, l\'ultimo in basso, che WhatsApp segna come ascoltato. Puoi chiederne un altro, per esempio il penultimo.', segnalazione: 3199 },
+      ],
+    },
+    {
       version: '0.3.62', date: '2026-12-29',
       features: [
         { testo: 'La chat della home risponde prima: capisce i comandi mentre li scrivi e non aspetta più i dati che non servono al tuo messaggio. A «quanta batteria ho?» rilegge il computer in quel momento. La preparazione mentre scrivi si spegne nelle Preferenze avanzate, o chiedendolo a Filo.', segnalazione: 3271 },
