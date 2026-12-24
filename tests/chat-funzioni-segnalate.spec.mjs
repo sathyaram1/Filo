@@ -152,6 +152,28 @@ test('«metti il tema scuro» con una domanda: il tema cambia e la domanda ha la
   expect((await app.evaluate(() => globalThis.SN_STORAGE.getSettings())).theme).toBe('dark');
 });
 
+test('un\'altra richiesta a parole nella stessa frase del comando ha la sua risposta; il seguito del comando non costa una chiamata (#2371.2)', async ({ app }) => {
+  test.setTimeout(90_000);
+  const chat = await home(app);
+  const tema = () => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).theme);
+  let n = 0;
+  for (const frase of ['metti il tema scuro e spiega il feedback di prima', 'metti il tema scuro e consigliami un film',
+    'metti il tema scuro e riassumi il feedback']) {
+    n += 1;
+    await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ theme: 'light' }));
+    await modelloFinto(app, [chiama(`t${n}`, 'IMPOSTA_PREFERENZA', { chiave: 'tema', valore: 'scuro' }), { text: `Risposta numero ${n}.` }]);
+    await chiedi(chat, frase);
+    await expect(chat.locator('.dash-bubble-filo', { hasText: `Risposta numero ${n}` }), frase).toBeVisible({ timeout: 15_000 });
+    expect(await tema(), frase).toBe('dark');
+  }
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ theme: 'light' }));
+  await modelloFinto(app, [chiama('t9', 'IMPOSTA_PREFERENZA', { chiave: 'tema', valore: 'scuro' }), { text: 'Di troppo.' }]);
+  await chiedi(chat, 'metti il tema scuro e la barra a sinistra');
+  await expect.poll(tema, { timeout: 15_000 }).toBe('dark');
+  await chat.waitForTimeout(1_500);
+  expect((await chiamateAlModello(app)).length, 'una chiamata in più per il solo comando').toBe(1);
+});
+
 test('la segnalazione automatica: una sola per voce, e il turno dopo l\'assistente la legge intera col suo autore', async ({ app, avvisi }) => {
   test.setTimeout(90_000);
   const chat = await home(app);
