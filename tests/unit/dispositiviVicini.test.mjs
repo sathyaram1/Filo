@@ -281,8 +281,8 @@ test('le voci del sondaggio Bluetooth: la chat le vede e le cambia solo su Windo
         assert.equal(!!(r && r.partial), p === 'win32', `${p}: ${k} si cambia`);
       }
       // Detta a parole, la richiesta non finisce su un'altra voce.
-      const detta = P.buildPreferencePartial('controllo dei dispositivi bluetooth vicini', 'spento');
-      assert.deepEqual(detta && detta.partial, p === 'win32' ? { bluetoothSondaggio: 'spento' } : (detta && detta.partial) === undefined ? undefined : null, `${p}: a parole`);
+      const detta = P.buildPreferencePartial('controllo dei dispositivi bluetooth vicini', 'spento') || {};
+      assert.deepEqual(detta.partial, p === 'win32' ? { bluetoothSondaggio: 'spento' } : undefined, `${p}: a parole`);
       assert.ok(viste.includes('bluetooth_preferiti'), `${p}: i preferiti valgono ovunque`);
     }
   } finally { T.piattaforma = vera; }
