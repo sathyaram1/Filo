@@ -1340,6 +1340,13 @@ test('stateBadge: etichetta, colore e motivo dal vocabolario unico', () => {
   assert.equal(motivoGrezzo.showReason, false);
 });
 
+test('ritirato da chi l’ha mandato (#1400): Gestione lo dice, e non lo scambia per una scelta dell’owner', () => {
+  const fb = { status: 'archived', statusReason: 'ritirato_utente' };
+  assert.equal(MR.stateBadge(fb).reasonText, 'ritirato da chi l’ha mandato');
+  assert.equal(MR.isRitirato(fb), true);
+  assert.equal(MR.isRitirato({ status: 'archived', statusReason: 'legacy-ignored' }), false);
+});
+
 test('stateBadge: stato cifrato → solo aperta/chiusa, o niente', () => {
   assert.equal(MR.stateBadge({ status: CIFRATO, statusPublic: 'closed' }).label, 'Chiusa');
   assert.equal(MR.stateBadge({ status: CIFRATO, statusPublic: 'closed' }).encrypted, true);
