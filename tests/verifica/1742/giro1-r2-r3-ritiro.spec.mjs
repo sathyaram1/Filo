@@ -81,6 +81,20 @@ test('r2 arrivata con la risposta persa e server irraggiungibile al ritiro: la r
     { timeout: 45_000, message: 'l’elenco dice «ritirata» e il server ce l’ha ancora, al lavoro' }).toBe(true);
 });
 
+test('r2 arrivata, e al ritiro il server non riconosce più questa copia: non si legge «non è partita»', async ({ app, openTab }) => {
+  rispondi = { feedbackSubmit: (d) => ({ ok: true, stato: 'in_coda', id: d.id, num: 12 }) };
+  const bacheca = await openTab(BACHECA);
+  await manda(bacheca, 'Arrivata, poi l’identità si perde');
+  await expect(riga(bacheca).locator('.bd-mia-stato')).toHaveText('in coda', { timeout: 20_000 });
+  await app.evaluate(() => {
+    globalThis.SN_WALLET_MAIN.chiama = async () => { throw Object.assign(new Error('identità persa'), { code: 'identity_lost' }); };
+  });
+  await ritira(bacheca);
+  const esito = riga(bacheca).locator('.bd-mia-esito');
+  await expect(esito).toBeVisible();
+  await expect(esito).not.toContainText('non è partita');
+});
+
 test('r3 sulla copia dell\'owner una segnalazione arrivata non offre «Ritira», che risponderebbe sempre di no', async ({ app, openTab }) => {
   rispondi = { feedbackRitira: () => ({ ok: false, reason: 'non_tuo' }) };
   await app.evaluate(async (_e, main) => {
