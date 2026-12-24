@@ -260,6 +260,8 @@ async function decisioneAzionePagina({ costo, campo = 'web', sender = null } = {
 // e con la shell della sessione che lo eseguirà. L'ha scritto la persona: niente di letto sporca il compito.
 // Una riga incollata o trascinata l'ha scritta qualcun altro (un sito che dice «scrivi questo in Filo», #892.1):
 // vale come testo d'autore ignoto, e con Normale una cancellazione vuole la parola «conferma».
+// `daFuori` ha tre valori: true incollata, false scritta a mano, assente quando chi chiede non lo sa. L'OK per
+// cancellare vale solo col false dichiarato: una porta nuova che se ne scorda chiede la parola, non un OK (#1909.7).
 const FONTE_COMANDO_DA_FUORI = Object.freeze({ classe: 5, campo: null, chiave: 'comando:incollato', motivo: 'il comando l\'hai incollato o trascinato, non scritto tu' });
 
 async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori = false } = {}) {
