@@ -18,6 +18,8 @@ const EFFETTI = {
   chat: () => ({ in: '', selettore: '.dash-bubble-filo:not(.dash-bubble-streaming):not(.dash-bubble-pending)' }),
   scrivi: (a) => ({ in: '', selettore: a.attendi }),
   clic: () => ({ in: '' }),
+  // Il gesto è il clic che viene dopo: l'inizio lo segna lui.
+  aggiornaGestione: () => ({ in: '' }),
   seguiCollegamento: () => ({ nuova: 'http://127.0.0.1', selettore: 'h1' }),
 };
 

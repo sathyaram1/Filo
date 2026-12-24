@@ -98,6 +98,7 @@
     {
       "nome": "gestione-ordinamento-aggiornamenti",
       "descrizione": "Lo stesso menu dell'ordinamento mentre arriva un aggiornamento di cinquanta feedback",
+      "effetto": ".mg-ctxmenu",
       "prima": [
         { "passo": "avvio" },
         { "passo": "gestioneFinta", "feedback": 3000 },
