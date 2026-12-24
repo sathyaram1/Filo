@@ -4,7 +4,7 @@
 (function (global) {
   'use strict';
   const P = global.SN_CMD_PARTI;
-  const { LUNGHE_PERICOLOSE, lungaPericolosa, tokens, unquote, opzioneLunga, subcommandOf, VERSION_TOKENS } = P;
+  const { LUNGHE_PERICOLOSE, lungaPericolosa, tokens, unquote, opzioneLunga, subcommandOf, VERSION_TOKENS, programOf } = P;
 
   // git: il livello dipende dal sotto-comando. I sotto-comandi "duali"
   // (tag, branch, config, remote) NON stanno qui: leggono da soli ma scrivono
