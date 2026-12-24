@@ -321,6 +321,7 @@ function daWindows(u) {
       return {
         pid: v.p, padre: v.g, nome, cpuS: Number(v.c) || 0, gpuS: Number(v.x) || 0, memoriaMB: Number(v.m) || 0, nato: Number(v.a) || 0,
         app: conFinestra ? { chiave: nome.toLowerCase(), nome: String(v.d || '').trim() || nome, chiudi: nome } : null,
+        icona: conFinestra && v.e ? String(v.e) : null, finestre: elenco == null ? null : diChi.get(v.p) || [],
       };
     }),
   };
