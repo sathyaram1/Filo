@@ -138,7 +138,10 @@ describe('il contesto del redattore', () => {
 
 describe('le righe della prossima pubblicazione, quando main ha appena cambiato numero (#3487)', () => {
   const registro = (blocchi) => `const NOTES = [\n${blocchi.map(([v, f]) => `  { version: '${v}', date: '2027-01-01', features: ${JSON.stringify(f)}, fixes: [] },`).join('\n')}\n];`;
-  function repo(t) {
+  // Le corse di GitHub: solo il commit `sha` ha le prove importanti finite.
+  const verde = (sha) => ({ gh: async (u) => (/\/jobs/.test(u) ? { jobs: [{ name: 'unit-windows', conclusion: 'success' }] }
+    : { workflow_runs: [{ id: 1, head_sha: sha, conclusion: 'success', status: 'completed', event: 'push', head_branch: 'main' }] }) });
+  function repo() {
     const radice = cartellaTemporanea('filo-numero-');
     const g = (...a) => execFileSync('git', ['-C', radice, '-c', 'user.name=p', '-c', 'user.email=p@p', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' }).trim();
     execFileSync('git', ['init', '-q', radice]);
