@@ -1405,6 +1405,8 @@
     disegnaDettaglio();
     const r = await chiedi({ type: T.consiglio, ids: [id] });
     const e = r.ok && Array.isArray(r.esiti) ? r.esiti.find((x) => x.id === id) : null;
+    if (e && e.inAttesa) { inCorso.delete(id); await inAttesa.aspetta(id); tieni = id; cambia(); return; }
+    if (e && e.ok) inAttesa.togli(id);
     let fine;
     if (!r.ok) fine = r;
     else if (!e) fine = { ok: false, error: 'il server non ha detto com’è andata' };
