@@ -80,10 +80,12 @@
     const ROTTO = '\\b(?:e|sono|sia|siano)\\s{1,9}(?:(?:sempre|ancora|di nuovo)\\s{1,9})?(?:rott|guast)[oaie](?![a-z])';
     // «Non va» da solo, o seguito da ciò che non va; «non va bene» e «non va in vacanza» no.
     const NON_VA = '(?:va|vanno|vada|vadano)(?=\\s{0,9}(?:$|[,:)]|l\'|(?:mai|piu|proprio|affatto|per niente|il|lo|la|i|gli|le|su[a-z]{0,3}\'?|ne[il][a-z]{0,3}\'?|con|oggi|dopo|da ieri|da oggi|da quando)(?![a-z])))';
-    const NON_FUNZIONA = `(?:${NON}(?:funzion(?:a|ano|i|ino)(?![a-z])|sta(?:nno)? funzionando|${NON_VA})`
-      + `|\\bnon (?:ha|hanno) (?:mai |piu )?funzionato|\\b(?:ha|hanno|abbia|abbiano) smesso di (?:funzionar|andar|partir|aprir|risponder|suonar|caricar)[a-z]*|${ROTTO})`;
+    const HA_O_E = '(?:ha|hanno|e|sono)\\s{1,9}(?:(?:mai|piu|ancora|neanche|nemmeno|neppure)\\s{1,9})?';
+    const NON_FUNZIONA = `(?:${NON}(?:funzion(?:a|ano|i|ino)(?![a-z])|sta(?:nno)? funzionando|${HA_O_E}funzionato|${NON_VA})`
+      + `|\\b(?:ha|hanno|abbia|abbiano) smesso di (?:funzionar|andar|partir|aprir|risponder|suonar|caricar)[a-z]*|${ROTTO})`;
     // Terza persona: «non parto», «non rispondi» parlano di qualcuno.
-    const NON_RISPONDE = `${NON}(?:apr(?:e|ono|a|ano)|part(?:e|ono|a|ano)|rispond(?:e|ono|a|ano)|caric(?:a|ano|hi|hino)|suon(?:a|ano|i|ino)|compa(?:re|iono|ia|iano)|avvi(?:a|ano|i|ino))(?![a-z])`;
+    const NON_RISPONDE = `${NON}(?:apr(?:e|ono|a|ano)|part(?:e|ono|a|ano)|rispond(?:e|ono|a|ano)|caric(?:a|ano|hi|hino)|suon(?:a|ano|i|ino)|compa(?:re|iono|ia|iano)|avvi(?:a|ano|i|ino)`
+      + `|${HA_O_E}(?:apert|partit|suonat|rispost|caricat|compars|avviat)[oaie])(?![a-z])`;
     const NON_RIESCE = `(?:${NON_RISPONDE}|${NON}riesc[a-z]*)`;
     const POSSIBILE_CHE_RE = /\bpossibile\s{1,9}che\b/;
     const ENTRO = '\\bpossibile\\s{1,9}che\\b[^.!?;\\n]{0,120}?';
