@@ -379,7 +379,7 @@
     for (const el of seguiti.keys()) {
       const i = invii.get(el);
       if (!i || partita < i.da || adesso - i.da >= PROVA_MS || !SCRITTO.porta(testo, i.testo)) continue;
-      if (respinto === true) invii.delete(el); else { i.prova = adesso; novita = true; }
+      { i.prova = adesso; novita = true; }
     }
     if (novita) manda();
   }
