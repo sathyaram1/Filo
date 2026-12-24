@@ -856,7 +856,7 @@ service cloud.firestore {
 
       // Spubblicazione: owner o server. Un fix che torna in lavorazione esce
       // dalla bacheca togliendo la sua scheda, non nascondendola in pagina.
-      allow delete: if isAdmin() || isRoutine();
+      allow delete: if (isAdmin() || isRoutine()) && aperto();
     }
 
     // ── Il contatore dei numeri dei feedback (#583) ──────────────────────────
