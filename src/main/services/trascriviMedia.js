@@ -253,7 +253,7 @@ async function inStreaming({ payload, origin, signal, onDelta, onMeta }) {
   const meta = (m) => { try { if (onMeta) onMeta(m); } catch (_) {} };
   const wc = voce.sender && voce.sender.wc && !voce.sender.wc.isDestroyed() ? voce.sender.wc : null;
   if (voce.streaming) {
-    const s = await sottotitoli(voce.streaming, wc);
+    const s = await sottotitoli(voce.streaming, wc, signal);
     if (s) {
       if (s.testo && onDelta) onDelta(s.testo);
       return { costEur: 0, fonte: s.fonte, vuota: !s.testo };
