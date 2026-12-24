@@ -7,6 +7,7 @@ import { createServer as createHttpsServer } from 'node:https';
 import { certificato } from './helpers/immagineFirmata.mjs';
 import { paginaDellAiuto } from './helpers/riquadri.mjs';
 import { home, chiedi } from './helpers/chatFinta.mjs';
+import { quadratoPronto } from './helpers/copione.mjs';
 import { youtubeCoiCommenti, tantiCommenti } from './helpers/youtubeCommenti.mjs';
 
 base.use({ hostInPiu: ['www.youtube.com'], argomentiInPiu: ['--ignore-certificate-errors', '--no-proxy-server'] });
