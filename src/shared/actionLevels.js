@@ -464,7 +464,9 @@
     const corto = (t) => { const x = String(t || '').replace(/\s+/g, ' ').trim(); return x.length > 80 ? `${x.slice(0, 79)}…` : x; };
     const percorso = programmaDellaBarra(a);
     const detto = a && (a.elemento ?? a.voce);
-    const sito = corto(a && (a.indirizzo ?? a.url ?? detto));
+    // Detto «youtube.com», la riga dice quello: `indirizzo` lo completa il main per la porta delle uscite.
+    const completo = a && (a.indirizzo ?? a.url);
+    const sito = corto(detto && completo && sitoDellaBarra({ operazione: 'aggiungi', elemento: detto }) === completo ? detto : (completo ?? detto));
     const voce = corto(detto ?? (a && a.indirizzo));
     const frase = (parti) => (fatto ? piatto(parti) : parti);
     if (op === 'elenca') return fatto ? 'Letti i collegamenti della home' : 'Leggere i collegamenti della home';
