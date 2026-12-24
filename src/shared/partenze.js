@@ -98,18 +98,27 @@
   // Le voci aperte che un pezzo di impostazioni nomina.
   const nominate = (pezzo) => aperte().filter((p) => leggi(pezzo, p) !== undefined);
 
-  // Il registro dei cambi tiene anche se la voce seguiva la partenza: annullare la prima scelta torna a seguirla.
+  // Senza segno un valore uguale a quello del codice segue la partenza: è la regola di chi c'era già prima di #3072.
+  const seguivaSenzaSegno = (chiave, v) => uguale(v, leggi(global.SN_CONST.DEFAULT_SETTINGS, chiave));
+
+  // Il registro dei cambi tiene anche se la voce seguiva la partenza, dove il valore da solo direbbe il contrario:
+  // annullare la prima scelta torna a seguirla.
   function segnaCambi(cambi, prima, dopo) {
     const e = elenco();
-    return e ? cambi.map((c) => (e.aperta(c.chiave)
-      ? { ...c, seguivaPrima: !toccata(prima, c.chiave), seguivaDopo: !toccata(dopo, c.chiave) } : c)) : cambi;
+    if (!e) return cambi;
+    const segno = (campo, salvate, chiave, v) => {
+      const seguiva = !toccata(salvate, chiave);
+      return seguiva === seguivaSenzaSegno(chiave, v) ? {} : { [campo]: seguiva };
+    };
+    return cambi.map((c) => (e.aperta(c.chiave)
+      ? { ...c, ...segno('seguivaPrima', prima, c.chiave, c.prima), ...segno('seguivaDopo', dopo, c.chiave, c.dopo) } : c));
   }
-  // `parziale`: ciò che l'annullo riscrive. Un cambio di prima di #3072 non ha il segno: vale la regola di chi c'era già.
+  // `parziale`: ciò che l'annullo riscrive.
   function scelteDellAnnullo(cambi, parziale) {
     const out = { detti: [], partenza: [] };
     for (const c of cambi || []) {
       if (!elenco() || !elenco().aperta(c.chiave)) continue;
-      const seguiva = c.seguivaPrima ?? uguale(c.prima, leggi(global.SN_CONST.DEFAULT_SETTINGS, c.chiave));
+      const seguiva = c.seguivaPrima ?? seguivaSenzaSegno(c.chiave, c.prima);
       out[seguiva && uguale(leggi(parziale, c.chiave), c.prima) ? 'partenza' : 'detti'].push(c.chiave);
     }
     return out;
