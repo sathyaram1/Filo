@@ -942,9 +942,6 @@
     composeProposal,
     calcAutoFeedbackBonus,
     applyAutoFeedbackBonus,
-    // Le parole che contano di un testo e quando due sono la stessa: le usa anche novitaInArrivo.js.
-    paroleDi,
-    stessaParola,
     // Esposti per i test
     _NOT_CAPABLE_PHRASES: NOT_CAPABLE_PHRASES,
     _COMPLAINT_PHRASES: COMPLAINT_PHRASES,
