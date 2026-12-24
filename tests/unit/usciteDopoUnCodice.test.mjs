@@ -126,7 +126,7 @@ describe('il collegamento di chi ha mandato il codice', () => {
   for (const [nome, url] of Object.entries(FERMI)) test(`si ferma con ${nome}`, () => assert.equal(apre(url).blocca, true));
 
   test('il link di un altro messaggio della stessa pagina non basta', () => {
-    const due = `Da: Banca\nIl tuo codice di verifica è 482913.\n\nDa: Altri\nGuarda ${LINK}`;
+    const due = `Da: Banca\nIl tuo codice monouso è 482913.\n\nDa: Altri\nGuarda ${LINK}`;
     assert.equal(apre(LINK, { pagina: pagina(due) }).blocca, true);
   });
 
