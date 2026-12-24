@@ -40,13 +40,13 @@ function conLeParole(v, parole) {
 }
 
 /**
- * PURA. `voci` dalla più recente, `azione` coi campi del modello. Senza `tutte` né `quante` è una voce sola, l'ultima
- * che corrisponde: chi dice «la password che ho copiato» ne intende una. Torna { voci, altre, incerta }.
+ * PURA. `voci` dalla più recente, `azione` coi campi del modello e i sì già normalizzati. Senza `tutte` né `quante` è una
+ * voce sola, l'ultima che corrisponde: chi dice «la password che ho copiato» ne intende una. Torna { voci, altre, incerta }.
  */
 function scegli(voci, azione, { rimette = false } = {}) {
   const a = azione || {};
-  const perSempre = !rimette && detto(a.per_sempre);
-  const soloNascoste = rimette || (perSempre && detto(a.nascoste));
+  const perSempre = !rimette && a.per_sempre === true;
+  const soloNascoste = rimette || (perSempre && a.nascoste === true);
   let fra = (Array.isArray(voci) ? voci : []).filter((v) => v && (soloNascoste ? v.nascosta : perSempre || !v.nascosta));
   if (rimette) fra = [...fra].sort((x, y) => (Number(y.nascosta) || 0) - (Number(x.nascosta) || 0));
   const parole = String(a.parole ?? '').toLowerCase().split(/\s+/).filter(Boolean);
