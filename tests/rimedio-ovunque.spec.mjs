@@ -186,6 +186,7 @@ test('«Traduci la pagina» coi crediti finiti: l’avviso porta ai Crediti, col
   await creditiFiniti(app);
   const page = await testServer.openReady(openTab, '<!doctype html><html lang="en"><meta charset="utf-8"><title>Article</title>'
     + '<p id="p1" style="margin:80px 40px">The quick brown fox jumps over the lazy dog, again and again, in the morning light.</p>');
+  const barra = await spiaAvvisiDellaBarra(app);
   await premiNellaBarra(app, 'translate');
 
   const avviso = page.locator('.sn-toast', { hasText: 'Non sono riuscito a tradurre la pagina' });
