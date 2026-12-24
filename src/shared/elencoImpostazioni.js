@@ -156,7 +156,7 @@
       'descriviImmagini.enabled': siNo('Filo descrive gli screenshot e le immagini copiate.'),
       'rifiutoModello.enabled': siNo('Sotto un rifiuto del modello compare il bottone per provarne un altro.'),
       'testoDeiCampi.attivo': siNo('Il testo scritto in un sito torna se la pagina si ricarica o si chiude.'),
-      'testoDeiCampi.giorni': scelta('Per quanti giorni Filo tiene quel testo.', (global.SN_TESTO_CAMPI && global.SN_TESTO_CAMPI.GIORNI) || [1, 7, 30]),
+      'testoDeiCampi.giorni': scelta('Per quanti giorni Filo tiene quel testo.', global.SN_TESTO_CAMPI.GIORNI),
       'propostaEmail.attiva': siNo('Nel campo email di un sito Filo propone quella dell\'account.'),
       'osserva.attesaMs': numero('Millisecondi che Filo aspetta dopo l\'ultimo messaggio di una scheda osservata.', limiti(C.OSSERVA_LIMITI.attesaMs), 100),
       'osserva.turniOra': numero('Quante volte in un\'ora Filo risponde a una scheda osservata.', limiti(C.OSSERVA_LIMITI.turniOra)),
