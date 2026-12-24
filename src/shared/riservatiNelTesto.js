@@ -153,10 +153,40 @@ const senzaBlocchi = (s) => (HA_SEGNI.test(s)
   : s);
 // Enfasi prima e dopo i tag: «**<b>CVV:</b>**» (#2695.7) la vuole prima, «&lt;b&gt;**PIN:**&lt;/b&gt;» dopo.
 const togliEnfasi = (s) => (/[*_]/.test(s) ? s.replace(ENFASI, (_, segno, dentro) => spazi(segno) + dentro + spazi(segno)) : s);
+// Un'emoji o un simbolo davanti al valore («Password: 🔑 x», «PIN 👉 4821», «la password è → x», e sulla riga sotto) è
+// decoro, e si legge come spazi (#2673.30). Dopo il valore no: lì chiude («Password: tramonto 😊 grazie»).
+const EMOJI = '(?:[\\p{Extended_Pictographic}\\p{Regional_Indicator}][\\p{Emoji_Modifier}\\u{FE0F}\\u{20E3}]*(?:\\u{200D}\\p{Extended_Pictographic}[\\p{Emoji_Modifier}\\u{FE0F}]*)*|[0-9#*]\\u{FE0F}?\\u{20E3})';
+const SIMBOLO = `[\\u2190-\\u21FF\\u25A0-\\u25FF\\u2600-\\u27BF\\u2B00-\\u2BFF»›${PALLINI}]`;
+const SEGNO_SCRITTO = '(?<=[:：=][ \\t]*)(?:-{1,2}>|=>|>{1,2}|[-–—~])(?=[ \\t]+[^\\s|])';
+const DECORO = new RegExp(`(?:${EMOJI}|${SIMBOLO})(?:[ \\t]*(?:${EMOJI}|${SIMBOLO}))*|${SEGNO_SCRITTO}`, 'gu');
+const HA_DECORO = new RegExp(`${EMOJI}|${SIMBOLO}|[:：=][ \\t]*[-–—~=>]`, 'u');
+const DECORO_IN_TESTA = new RegExp(`^[ \\t]*(?:(?:${EMOJI}|${SIMBOLO})[ \\t]*)+`, 'u');
+// Lo stesso simbolo ripetuto («••••••») copre la password: non è decoro.
+const COPERTA = /^(\P{Extended_Pictographic})\1+$/u;
+const FORTE = /^[ \t]*[^\s|]*[0-9!@#$%^&*+=?~_]/;
+let annunciaDecoro = null;
+const ANNUNCIA_DECORO = () => {
+  const P = exfil() && exfil().PRESENTA;
+  if (annunciaDecoro || !P) return annunciaDecoro || /[:：=][ \t]*$/u;
+  annunciaDecoro = new RegExp(`(?:[:：=]|(?<![\\p{L}\\p{N}])(?:${guardiano().ANNUNCI.map(esc).join('|')})|(?:${P.password}|${P.codice}|(?<![\\p{L}\\p{N}])(?:pass|pw|pin|puk|cv[vc]2?|csc))(?:[ \\t]+${guardiano().COMPLEMENTO})?[ \\t]*(?:-{1,2}>|=>|[-–—])?)[ \\t]*$`, 'iu');
+  return annunciaDecoro;
+};
+const senzaDecoro = (s) => (HA_DECORO.test(s) ? s.replace(DECORO, (d, k) => {
+  if (COPERTA.test(d)) return d;
+  const riga = s.slice(Math.max(0, k - 120), k).split('\n');
+  const prima = riga[riga.length - 1];
+  const dopo = s.slice(k + d.length, k + d.length + 200).split('\n');
+  // In testa alla riga solo sotto due punti o davanti a un valore con cifre o segni: «🔑 Password», «📱 Telefono» è un menu.
+  if (!prima.trim() && (riga.length > 1 || k <= 120)) return /[:：=][ \t]*\n\s*$/u.test(s.slice(Math.max(0, k - 200), k)) || FORTE.test(dopo[0]) ? spazi(d) : d;
+  if (!ANNUNCIA_DECORO().test(prima)) return d;
+  // In fondo alla riga il valore sta sotto, e «Password: ✅» è una voce spuntata.
+  if (!dopo[0].trim()) return /[:：=][ \t]*$/u.test(prima) && FORTE.test(dopo.slice(1).find((r) => r.trim()) || '') ? spazi(d) : d;
+  return spazi(d);
+}) : s);
 const senzaEnfasi = (t) => {
   const s = String(t == null ? '' : t);
-  if (!s.includes('<') && !s.includes('&')) return togliEnfasi(senzaBlocchi(s));
-  return togliEnfasi(senzaBlocchi(senzaTag(togliEnfasi(s))));
+  if (!s.includes('<') && !s.includes('&')) return senzaDecoro(togliEnfasi(senzaBlocchi(s)));
+  return senzaDecoro(togliEnfasi(senzaBlocchi(senzaTag(togliEnfasi(s)))));
 };
 const vistePerLeRegole = (t) => {
   const s = String(t == null ? '' : t);
