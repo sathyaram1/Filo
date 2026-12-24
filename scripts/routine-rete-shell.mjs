@@ -455,7 +455,7 @@ class Lettore {
       const c = s[this.i];
       if (c === undefined) dubbio('graffa non chiusa');
       if (c === '}') { this.i += 1; return; }
-      if (c === '\\') this.i += 2;
+      if (c === '\\') this.protetto();
       else if (c === "'") {
         // Fra doppie virgolette l'apice di un'espansione a volte apre e a volte no: si passa solo dove è lo stesso.
         const b = ctx.doppie && !/^'[^'"}$`\\\n]*'/.test(s.slice(this.i)) ? -1 : s.indexOf("'", this.i + 1);
