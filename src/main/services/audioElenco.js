@@ -15,7 +15,7 @@ function dispositivi(lista, vicini) {
   const noti = new Map((vicini || []).map((v) => [cifre(v.indirizzo), v]));
   const righe = (lista || []).map((d) => {
     const bt = d.bluetooth ? (d.indirizzo && noti.get(cifre(d.indirizzo))) || (vicini || []).find((v) => v.nome && d.nome.includes(v.nome)) : null;
-    const vivavoce = !!d.bluetooth && VIVAVOCE.test(d.nome);
+    const vivavoce = !!d.bluetooth && (d.vivavoce === true || VIVAVOCE.test(d.nome));
     const breve = bt ? bt.mostrato || bt.nome : d.breve || d.nome;
     return {
       id: d.id, nome: vivavoce ? `${breve} (vivavoce)` : breve, completo: d.nome || breve, attuale: d.attuale === true,
