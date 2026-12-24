@@ -15,8 +15,8 @@ module.exports = function register(on, ctx) {
     return r;
   };
 
-  on(MSG.PAROLA_OWNER_STATO, daGestione(async () => ({ ok: true, ...Parola.stato() })));
-  on(MSG.PAROLA_OWNER_SALVA, daGestione(async (msg) => annuncia(Parola.salva(msg && msg.parola))));
-  on(MSG.PAROLA_OWNER_TOGLI, daGestione(async () => annuncia(Parola.togli())));
-  on(MSG.DISCUTIAMONE_COPIA, daGestione(async (msg) => Parola.copiaDiscuti(msg && msg.id)));
+  on(MSG.PAROLA_OWNER_STATO, soloGestione(async () => ({ ok: true, ...Parola.stato() })));
+  on(MSG.PAROLA_OWNER_SALVA, soloGestione(async (msg) => annuncia(Parola.salva(msg && msg.parola))));
+  on(MSG.PAROLA_OWNER_TOGLI, soloGestione(async () => annuncia(Parola.togli())));
+  on(MSG.DISCUTIAMONE_COPIA, soloGestione(async (msg) => Parola.copiaDiscuti(msg && msg.id)));
 };
