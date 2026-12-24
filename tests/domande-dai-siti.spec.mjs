@@ -522,7 +522,11 @@ function dueClic(app, quando) {
     const caricata = new Promise((r) => wc.once('did-stop-loading', r));
     await clic();
     if (q === 'doppio clic') await pausa(450);
-    else if (q === 'appena arrivato') { await arrivo; await pausa(30); } else { await caricata; await pausa(800); }
+    else if (q === 'appena arrivato') { await arrivo; await pausa(30); } else if (q === 'ancora vuoto') {
+      await arrivo;
+      for (let i = 0; i < 3; i++) { await pausa(500); await clic(); }
+      await pausa(200);
+    } else { await caricata; await pausa(800); }
     await clic();
     await pausa(300);
   }, quando);
