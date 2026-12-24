@@ -3,6 +3,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { paginaDellaScheda } from './helpers/schede.mjs';
+import { apriFiloSenzaPlaywright } from './helpers/filoSenzaPlaywright.mjs';
 import { createServer } from 'node:http';
 
 const ALTRO = 'altro-sito.test';
