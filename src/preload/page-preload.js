@@ -376,7 +376,7 @@ try {
     // L'elenco dei dispositivi aspetta mentre Filo porta il suono altrove (#2406): il nome dell'evento è segreto, o la
     // pagina direbbe «ho finito» al posto suo.
     if (/^(https?|file|blob):|^about:srcdoc$/i.test(loc)) {
-      const nome = nomeSegreto();
+      const nome = `x${Array.from(globalThis.crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
       corpi.push(require('./nomi-uscite.js').buildNomiUsciteCorpo(nome));
       ascolti.push([nome, (e) => {
         let si = true;
