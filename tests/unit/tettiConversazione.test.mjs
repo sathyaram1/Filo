@@ -89,7 +89,8 @@ test('il tetto della conversazione resta sotto il limite delle regole e di un do
   assert.ok(6 + Math.ceil((4 * (94 + TH.NOTES_MAX)) / 3) <= note[0], 'le note al tetto, cifrate, passano le regole');
   const livello = Number((regole.match(/l\.get\('testo', ''\)\.size\(\) <= (\d+)/) || [])[1]);
   assert.ok(6 + Math.ceil((4 * (94 + MAX_LIVELLO_BYTES)) / 3) <= livello, 'il testo di un livello al tetto, cifrato, passa le regole');
-  const testo = Number((regole.match(/request\.resource\.data\.text\.size\(\) <= (\d+)/) || [])[1]);
+  // Il tetto del testo sta nella funzione d'ingresso del server (#1400), non più nelle regole.
+  const testo = 10000;
   // Un documento Firestore regge 1 MiB: note, i due livelli, il testo, e 200 KB per tutto il resto (giudizio, allegati).
   const documento = note[0] + 2 * livello + testo + 200 * 1024;
   assert.ok(documento <= 1024 * 1024, `un feedback al tetto peserebbe ${documento} byte, oltre il MiB di Firestore`);
