@@ -30,7 +30,7 @@ const OGNI_GIORNO = new Set(['credit', 'key_limit']);
 
 /** Lo stato letto dal server, o null se non c'è o è storto. */
 function normalizza(raw) {
-  if (!raw || typeof raw !== 'object' || !CAUSE.has(raw.causa)) return null;
+  if (!raw || typeof raw !== 'object' || !Object.prototype.hasOwnProperty.call(COSA, raw.causa)) return null;
   const da = typeof raw.da === 'string' ? raw.da.slice(0, 40) : '';
   if (!da || !Number.isFinite(Date.parse(da))) return null;
   const n = Number(raw.inAttesa);
