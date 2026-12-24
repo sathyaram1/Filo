@@ -404,7 +404,7 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
   arriva(vuoto);
   ora += 450;
   clic(vuoto);
-  assert.equal(P.gestoDellaPagina(vuoto, vuoto.mainFrame, null, null, false), false, 'ricevuto senza aver disegnato');
+  assert.equal(P.gestoDellaPagina(vuoto, vuoto.mainFrame, null, null, { disegnato: false }), false, 'ricevuto senza aver disegnato');
   P.aperturaScelta(vuoto, 'https://scelta.example/');
   vuoto.emetti('context-menu', {}, { frame: vuoto.mainFrame });
   assert.equal(P.gestoPerFilo(vuoto), false, 'né il clic né il menu che ne segue');
