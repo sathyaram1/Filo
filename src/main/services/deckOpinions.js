@@ -386,5 +386,5 @@
     return { error };
   }
 
-  global.SN_DECK_OPINIONS_SVC = { getOpinions, computeOpinions, autoTag, dropDeck, filterSearch };
+  global.SN_DECK_OPINIONS_SVC = { getOpinions, computeOpinions, autoTag, dropDeck, filterStream };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
