@@ -1,7 +1,7 @@
 // I moduli di indirizzo come li scrivono i siti italiani (#1762): Nome e Cognome a parte, il numero civico in un campo suo,
 // la tendina delle province coi nomi interi; e l'avviso quando il sito non tiene quello che Filo ha scritto.
 import { test, expect } from './fixtures/electron.mjs';
-import { riempi, righe, salvate, tasto } from './helpers/cassaforte.mjs';
+import { ferma, riempi, righe, salvate, tasto } from './helpers/cassaforte.mjs';
 import { spiaAvvisiDellaBarra } from './helpers/avvisiDellaBarra.mjs';
 
 const NOMI = '<p><label>Nome <input id="n" name="nome"></label></p><p><label>Cognome <input id="g" name="cognome"></label></p>';
