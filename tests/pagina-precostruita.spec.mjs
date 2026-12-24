@@ -379,6 +379,7 @@ test('finché nessuno la apre la pagina è nascosta anche per il sito, e visibil
 
 for (const [cosa, codice] of [
   ['un avviso', 'alert("ciao")'],
+  ['una notifica', 'new Notification("ciao")'],
   ['una finestra', 'window.open("/due")'],
   ['un permesso', 'navigator.geolocation.getCurrentPosition(() => {}, () => {})'],
   ['un salto altrove', `location.href = "http://${ALTRO}/"`],
