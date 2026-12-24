@@ -937,6 +937,7 @@ module.exports = {
   partitionForUrl,
   partitionForTab,
   ensureHeaderHook,
+  aggiungiIntestazioni,
   applyGpc,
   senzaGpc,
   urlDelFrame,
