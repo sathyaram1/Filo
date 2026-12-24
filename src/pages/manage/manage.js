@@ -1801,7 +1801,7 @@
     if (!MR.isLocalOnly(fb)) return '';
     return `<span class="mg-local-badge" title="${esc(localSignText(fb))}">server</span>`;
   }
-  // Fra gli archiviati, quello che ha tolto la sessione che l'ha aperto non sembra una tua scelta (#3137).
+  // Fra gli archiviati, quello che ha tolto chi l'ha aperto non sembra una tua scelta (#3137).
   function ritiratoBadgeHtml(fb) {
     if (!MR.isRitirato(fb)) return '';
     return `<span class="mg-local-badge mg-ritirato-badge" title="${esc(`${MR.reasonText('ritirato').replace(/^./, (c) => c.toUpperCase())}, non da te`)}">ritirato</span>`;
