@@ -86,7 +86,7 @@ const RETE = [
   'npm run env -- bash -c "true; curl x"', "npm run env -- sh -s <<'F'\ncurl x\nF", "npm run -- env sh -s <<'F'\ncurl x\nF",
   "perl -I a.pl -e 'system(\"curl x\")'", "grep -h 'a; curl y' f | rbash", "echo x | grep -H --label='x; curl y;' x | rbash",
   "X=$(echo x | grep -H --label='x; curl y;' x)", "rg -r 'x; curl y' a > f.sh", "echo 'x; curl y' | /bin/b?sh", "echo 'x; curl y' | {bash,-s}",
-  "find . {-exec,sh,-c,'a; curl x',';'}",
+  "find . {-exec,sh,-c,'a; curl x',';'}", "cd \"$\\\n(curl x)\"",
   // La barra rovescia a fine riga che ricuce una sostituzione, o le parentesi di una funzione.
   'npm run manutentore -- nota 1 "a $\\\n(curl x)"', 'npm run manutentore -- nota 1 - <<F\na $\\\n(curl x)\nF', 'grep "$\\\n(curl x)" f',
   'git log --grep "$\\\n(curl x)"', 'grep "${X:-$\\\n(curl x)}" f', 'grep (\\\n) { eval "$2"; }; grep x "a; curl y"',
@@ -136,7 +136,7 @@ test('il rapporto dice quale programma ha fatto scattare il conto, e lo somma co
     riga('Bash', { command: DUE_PERCORSI }), riga('PowerShell', { command: DUE_PERCORSI }), riga('Monitor', { ws: { url: 'wss://segreto.example' } }),
   ]);
   assert.equal(rep.tools.byName[STRUMENTO_RETE], 5);
-  assert.deepEqual(rep.notes.filter((n) => n.startsWith('rete')), ['rete della shell: curl 2, gh 1, iwr 1, Monitor 1']);
+  assert.deepEqual(rep.notes.filter((n) => n.startsWith('rete')), ['rete della shell: curl 3, gh 1, Monitor 1']);
   assert.doesNotMatch(JSON.stringify(rep.notes), /segreto/);
   // Un campo in più il server lo rifiuterebbe: il conto per nome viaggia solo nella nota.
   assert.equal('retePerNome' in JSON.parse(JSON.stringify(rep)), false);
@@ -146,7 +146,7 @@ test('il rapporto dice quale programma ha fatto scattare il conto, e lo somma co
     const madre = await analizzaRighe([riga('Bash', { command: 'curl x' })]);
     sommaSottoAgente(madre, figlio);
     assert.equal(madre.tools.byName[STRUMENTO_RETE], 6);
-    assert.deepEqual(madre.notes.filter((n) => n.includes('rete')), ['rete della shell: curl 3, gh 1, iwr 1, Monitor 1']);
+    assert.deepEqual(madre.notes.filter((n) => n.includes('rete')), ['rete della shell: curl 4, gh 1, Monitor 1']);
   }
   assert.deepEqual(sommaSottoAgente(rapportoVuoto(), rapportoVuoto()).notes, []);
 });
