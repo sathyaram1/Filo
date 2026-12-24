@@ -6,6 +6,7 @@ const { randomUUID } = require('node:crypto');
 const Cookies = require('../services/cookies');
 const { spingiAllaScheda } = require('../services/impostazioniPerOrigine');
 const { testoDellaRichiesta, corpoDa, LIMITE_CORPO } = require('../services/testoInviato');
+const TestoPartito = require('../services/testoPartito');
 const Permessi = require('../services/permessiPagine');
 const FileDelComputer = require('../services/fileDelComputer');
 const { avvisoIndirizzoFermato, avvisoSenzaRete, avvisoDallaPagina } = require('../services/indirizzoFermato');
