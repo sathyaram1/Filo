@@ -463,12 +463,16 @@ Cookies.osservaRichieste((d) => {
   if (!sito) return;
   let da = '';
   try { da = (d.frame && d.frame.url) || ''; } catch (_) {}
-  const schede = schedeConTestoDi(d).filter((s) => Cookies.registrableOf(s.apertura ? s.tab.url : (da || d.referrer || s.tab.url)) === sito);
-  if (!schede.length) return;
-  if (inViaggio.size >= 200) inViaggio.delete(inViaggio.keys().next().value);
+  const tutte = schedeConTestoDi(d);
+  const delSito = tutte.filter((s) => Cookies.registrableOf(s.apertura ? s.tab.url : (da || d.referrer || s.tab.url)) === sito);
   // Una richiesta che legge soltanto (una ricerca senza modulo) non tiene niente: la pagina lo sa dal gesto (#824.1).
   const lettura = /^(GET|HEAD)$/i.test(String(d.method || 'GET'));
-  inViaggio.set(chiaveRichiesta(d), { schede, sito, url: d.url, corpo: corpoDa(d.uploadData), lettura });
+  // I commenti di molti siti li tiene il servizio di un altro: la scheda non lo sa, il testo conservato sì (#3727).
+  const altrove = !delSito.length && !lettura && !!d.webContentsId && d.resourceType !== 'mainFrame';
+  const schede = altrove ? tutte : delSito;
+  if (!schede.length) return;
+  if (inViaggio.size >= 200) inViaggio.delete(inViaggio.keys().next().value);
+  inViaggio.set(chiaveRichiesta(d), { schede, sito, url: d.url, corpo: corpoDa(d.uploadData), lettura, altrove, partita: Date.now() });
 }, (d, riuscita) => {
   const k = d ? chiaveRichiesta(d) : '';
   const r = inViaggio.get(k);
