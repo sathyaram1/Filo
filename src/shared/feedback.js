@@ -734,11 +734,6 @@
     if (opts && opts.tuttiGliAllegati && failed.length) throw new ErroreAllegati(failed);
     if (!String(text || '').trim() && !uploaded.length && !uploadedFiles.length) throw new ErroreVuoto(failed);
 
-    // Best-effort: il feedback parte anche senza numero, invece di bloccare l'invio.
-    let seq = null;
-    try { seq = await nextSeq(); }
-    catch (e) { console.warn('[SN feedback] numerazione non disponibile:', e?.message || e); }
-
     // Si cifra SOLO il contenuto che nessun altro utente deve leggere: `text` e `url`.
     // `title`/`name` no: li mostra il popup ricompense, sulla macchina di chi ha inviato.
     // Versione ed errori (#2117): gli errori partono solo dal riquadro, dove chi scrive li vede; chi non la porta (chat,
