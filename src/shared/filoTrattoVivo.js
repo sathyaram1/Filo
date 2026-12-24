@@ -479,6 +479,11 @@
     const g = (testi, fonte) => [{ testi: testi.filter(Boolean), fonte }];
     if (!ev) return [];
     switch (ev.tipo) {
+      case 'azione': {
+        if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
+        const nomi = global.SN_SISTEMA.nomiDellAzione(ev).map((n) => campo(n));
+        return nomi.length ? g(nomi, global.SN_SISTEMA.fonteNomi(ev.nome)) : [];
+      }
       case 'navigazione':
         if (ev.casa || ev.delicata) return [];
         return stringa(ev.titolo) || stringa(ev.cercato) ? g([stringa(ev.titolo) ? campo(ev.titolo, 120) : '', stringa(ev.cercato) ? campo(ev.cercato, 120) : ''], 'dalle pagine visitate') : [];
