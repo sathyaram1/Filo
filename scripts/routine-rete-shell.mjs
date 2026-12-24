@@ -196,7 +196,7 @@ class Lettore {
       if (c === '<' || c === '>') {
         if (s[this.i + 1] === '(') {
           this.i += 2;
-          dentro(() => this.lista(')', { composto: true, assegna: ctx.assegna }));
+          dentro(() => this.lista(')', sotto(ctx)));
           cmd.parole.push({ testo: '', letterale: false, regioni: [] });
         } else if (s.startsWith('<<<', this.i)) {
           this.i += 3;
