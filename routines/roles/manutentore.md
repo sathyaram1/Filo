@@ -644,6 +644,7 @@ npm run manutentore -- sveglia-tra <minuti> [--perche "…"] | sveglia-togli   #
 npm run manutentore -- segnali-letti               # quelli che hai già visto non ti risvegliano
 npm run manutentore -- account <A|B> spento|acceso | account primo <A|B|alterna>
 npm run manutentore -- routine spente|accese
+npm run manutentore -- pausa togli <voce>          # A, B, serverA, riservatiB…: colpi a zero, la voce riprova al giro dopo
 npm run manutentore -- recap [giorno] | recap scrivi - [--giorno YYYY-MM-DD]
 npm run manutentore -- novita | novita consegna <file.json>
 npm run manutentore -- chat                        # la chat dell'owner, col contesto intero
