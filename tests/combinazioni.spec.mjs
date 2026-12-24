@@ -37,6 +37,8 @@ const impostazioni = (app) => app.evaluate(() => globalThis.SN_STORAGE.getSettin
 const usa = async (app, combinazioni) => {
   await app.evaluate(async (_e, c) => { await globalThis.__filoHandlers.applySettingsUpdate({ combinazioni: c }, { scelta: true }); }, combinazioni);
 };
+// I conti d'uso delle icone, nelle finestre normali.
+const usi = (app) => app.evaluate(async () => (await globalThis.chrome.storage.local.get('sn_icon_usi')).sn_icon_usi?.conti || {});
 const appunti = (app) => app.evaluate(({ clipboard }) => clipboard.readText());
 const avviso = (shell, testo) => shell.locator('#shell-notifs > .shell-notif', { hasText: testo });
 
