@@ -289,7 +289,7 @@ Bluetooth.init({ send, MSG, ICONS: self.SN_ICONS, host: $('bluetoothApp'), chat:
 const Wifi = self.SN_DASH_WIFI;
 Wifi.init({ ICONS: self.SN_ICONS, host: $('wifiApp'), chat: inputEl });
 const Volume = self.SN_DASH_VOLUME;
-Volume.init({ICONS: self.SN_ICONS, host: $('volumeApp'), chat: inputEl });
+Volume.init({ ICONS: self.SN_ICONS, host: $('volumeApp'), chat: inputEl });
 Term.init({
   dashDir,
   inputEl,
