@@ -641,7 +641,7 @@ for (const lavora of [2200, 5000]) test(`il clic dato alla pagina bianca mentre 
     const sito = await sitoCheDisegnaTardi(300, {
       finestra: true,
       intanto: '<body><div id="root"></div>',
-      fine: '<script>{ const fine = performance.now() + 2200; while (performance.now() < fine); } document.getElementById("root").innerHTML = "<h1>nuova</h1>";</script></body>',
+      fine: `<script>{ const fine = performance.now() + ${lavora}; while (performance.now() < fine); } document.getElementById("root").innerHTML = "<h1>nuova</h1>";</script></body>`,
     });
     try {
       await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
