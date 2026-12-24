@@ -83,7 +83,7 @@ const TIPI = [
   [/^(monitor|schermo|tv|televisore|televisione|hdmi)$/, ['schermo']],
 ];
 
-const scelta = (r) => (r.length === 1 ? { d: r[0] } : r.length ? { candidati: r.map((x) => x.nome) } : {});
+const scelta = (r) => (r.length === 1 ? { d: r[0] } : r.length ? { candidati: r.map(alModello) } : {});
 
 const perNomeEsatto = (chiesto, elenco) => {
   const p = piega(chiesto);
