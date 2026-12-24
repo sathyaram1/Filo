@@ -3693,7 +3693,9 @@
     const p = String(percorso || '');
     const sotto = (x) => x.endsWith('.*') && p.length > x.length - 1 && p.startsWith(x.slice(0, -1));
     // Chi scrive ogni voce di una mappa (`x.*`) è anche il setter della mappa intera, che una pagina mostra come elenco.
-    return PREF_SETTERS.find((s) => Array.isArray(s.scrive) && (s.scrive.includes(p) || s.scrive.includes(`${p}.*`) || s.scrive.some(sotto))) || null;
+    const buoni = PREF_SETTERS.filter((s) => Array.isArray(s.scrive) && (s.scrive.includes(p) || s.scrive.includes(`${p}.*`) || s.scrive.some(sotto)));
+    // Chi scrive un gruppo intero (il colore delle tab) cede a chi scrive quella voce sola.
+    return buoni.find((s) => !s.tornaDetto) || buoni[0] || null;
   }
 
   // Il setter che una chiave detta in chat sceglie, o null (anche quando è ambigua).
