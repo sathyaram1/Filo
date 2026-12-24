@@ -3,6 +3,7 @@
 // Non spedisce per conto suo: decide mittente e prova. Le prove: tests/feedback-owner-firma-ovunque.spec.mjs.
 'use strict';
 
+const { randomUUID } = require('node:crypto');
 const auth = require('../auth/google-auth');
 
 // Anche l'owner appena buttato fuori da un rinnovo fallito: quello che manda aspetta che rientri.
