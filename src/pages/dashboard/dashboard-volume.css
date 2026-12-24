@@ -28,7 +28,7 @@
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) 26px;
   align-items: center;
-  column-gap: 8px;
+  column-gap: 4px;
   padding: 4px 8px;
   border-radius: 10px;
   transition: opacity calc(0.12s * var(--sn-motion, 1));
