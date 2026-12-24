@@ -170,12 +170,13 @@
 
   // Il campo in px CSS della scheda (o del suo riquadro di un'altra origine, `ancora`); { w: 0 } se non si vede.
   // Si misura solo un campo che l'utente ha cliccato: un nodo sopra che prende i clic non serve cercarlo, un velo che li
-  // lascia passare sì, perché il clic l'ha attraversato.
-  function rettangolo(el) {
+  // lascia passare sì, perché il clic l'ha attraversato. Dove il fuoco l'ha portato Filo (`portato`) il clic manca, e si
+  // cercano tutti e due.
+  function rettangolo(el, { portato = false } = {}) {
     let r;
     try { r = el.getBoundingClientRect(); } catch (_) { return null; }
-    if (tenue(el, r) || V.spoglio(el)
-      || V.velato(el, r, window, ...PUNTI_CAMPO, { dubbio: false })) return { x: 0, y: 0, w: 0, h: 0, ancora: null };
+    if (tenue(el, r) || V.spoglio(el) || (portato && !scoperto(el, r, window, ...PUNTI_CAMPO))
+      || V.velato(el, r, window, ...PUNTI_CAMPO, { dubbio: portato })) return { x: 0, y: 0, w: 0, h: 0, ancora: null };
     const p = risali(r, window);
     if (!p) return null;
     if (p.fuori) return { x: 0, y: 0, w: 0, h: 0, ancora: null };
