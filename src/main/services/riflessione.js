@@ -132,7 +132,7 @@ const FONTI = {
     const taglio = r.righe < r.totale ? `\n[La giornata è più lunga: qui le prime ${r.righe} righe di ${r.totale}.]` : '';
     return { cose: r.righe, testo: busta('FILO_ACCADUTI', r.testo) + taglio };
   },
-  async barra({ da, a, parole }) {
+  async barra({ da, a, parole, pagine = false }) {
     const eventi = (await Filo().accaduti({ tipi: [T().BARRA], da }, { incognito: false })).filter((e) => e.ts < a);
     const vuote = await aVuoto(eventi, parole);
     const righe = [];
