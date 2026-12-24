@@ -14,9 +14,10 @@ require('../../shared/stessoSito');
 const { isAuthPopup } = globalThis.SN_AUTH_POPUP;
 const SITO = /^https?:\/\//i;
 const VUOTA = /^(?:about:blank(?:[?#].*)?)?$/i;
-// Una finestra aperta vuota e riempita subito dopo (`w = window.open(''); w.location = …`): si aspetta dove va. Oltre, è
-// una pagina che la scrive da sé, e tenerla nascosta vorrebbe dire un documento che non compare.
-const ATTESA_VUOTA_MS = 250;
+// Una finestra aperta vuota (`w = window.open(''); w.location = …`): finché è vuota non c'è niente da mostrare e si
+// aspetta dove va; appena la pagina ci scrive un documento suo compare. Dopo la segue _seguiVuota.
+const ATTESA_VUOTA_MS = 1000;
+const GUARDA_VUOTA_MS = 100;
 const AVVISI_RICORDATI = 50;
 const ATTESA_RIPRESA_MS = 2000;
 
