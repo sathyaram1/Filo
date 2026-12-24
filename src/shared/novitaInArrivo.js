@@ -127,7 +127,7 @@
 
   // «scarica», «scaricare» e «scaricato» sono la stessa parola, «converti» e «conversazione» no.
   function radice(w) {
-    const nuda = w.replace(/(?:iamo|ando|endo|[aei]r(?:e|(?:mi|ti|ci|si|me|te|ce)?(?:l[aoei]|ne)|mi|ti|ci|si)|[aiu]t[oaie]|[aeiou]+)$/, '');
+    const nuda = w.replace(/(?:iamo|ando|endo|ano|[aei]r(?:e|(?:mi|ti|ci|si|me|te|ce)?(?:l[aoei]|ne)|mi|ti|ci|si)|[aiu]t[oaie]|[aeiou]+)$/, '');
     return (nuda.length >= 4 ? nuda : w).replace(/([cg])h$/, '$1');
   }
   const parole = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
