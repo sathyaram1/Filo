@@ -33,7 +33,7 @@
     const g = Ip.gruppiIpv6(h);
     if (!g) return false;
     const v4 = Ip.ipv4Dentro(g);
-    return v4 ? v4.forma === 'mappato' && questoComputer(v4.ip) : Ip.reteIpv6(g) === 'loopback';
+    return v4 ? v4.forma === 'mappato' && questoComputer(v4.ip) : ['loopback', 'nessuno'].includes(Ip.reteIpv6(g));
   }
 
   // Un indirizzo del computer stesso non porta fuori niente (#2255), salvo che nel resto ne nomini un altro, anche
