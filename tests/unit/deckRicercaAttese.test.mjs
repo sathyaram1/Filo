@@ -73,3 +73,42 @@ test('a servizio giù i lotti rimasti non chiamano più', async () => {
     Date.now = ora;
   }
 });
+
+// #1269: le tenute arrivano man mano, e chi le mostra aggiunge righe solo in fondo.
+test('le tenute escono nell\'ordine dei candidati anche se il secondo lotto finisce prima del primo', async () => {
+  const pagina = (da, quante) => Array.from({ length: quante }, (_, i) => ({ id: `p${da + i}`, name: `Pagina ${da + i}`, oracleText: 'x' }));
+  const attese = [];
+  const viste = [];
+  const lotti = [];
+  const f = S.filterStream({
+    criterion: 'tenute man mano',
+    onKept: ({ ids }) => viste.push(...ids),
+    handleAIRequest: async ({ payload }) => {
+      const nomi = [...payload.messages[0].content.matchAll(/^(\d+)\. Pagina (\d+)/gm)];
+      lotti.push(nomi.length);
+      await new Promise((ok) => attese.push(ok));
+      return { text: JSON.stringify({ keep: nomi.filter((m) => Number(m[2]) % 10 === 0).map((m) => Number(m[1])) }) };
+    },
+  });
+  const giro = () => new Promise((ok) => setTimeout(ok, 10));
+  // La prima pagina si controlla mentre la seconda non è ancora arrivata; il resto corto aspetta di riempire un lotto.
+  f.add(pagina(0, 60));
+  await giro();
+  assert.deepEqual(lotti, [50]);
+  f.add(pagina(60, 60));
+  await giro();
+  assert.deepEqual(lotti, [50, 50]);
+  attese[1]();
+  await giro();
+  assert.deepEqual(viste, [], 'il secondo lotto aspetta il primo');
+  attese[0]();
+  await giro();
+  assert.deepEqual(viste, ['p0', 'p10', 'p20', 'p30', 'p40', 'p50', 'p60', 'p70', 'p80', 'p90']);
+  const fine = f.end();
+  await giro();
+  attese[2]();
+  const r = await fine;
+  assert.deepEqual(lotti, [50, 50, 20]);
+  assert.deepEqual(viste, r.keepIds);
+  assert.equal(r.discardedIds.length, 108);
+});
