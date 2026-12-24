@@ -21,6 +21,11 @@ async function apri(openTab, risposta) {
         window.__chiestePause += 1;
         return typeof window.__pause === 'function' ? window.__pause() : window.__pause;
       }
+      if (msg && msg.type === 'automation_pause_togli') {
+        window.__tolte = [...(window.__tolte || []), msg.voce];
+        await new Promise((ok) => { window.__rispondiTogli = ok; if (!window.__togliLento) ok(); });
+        return window.__togli || { ok: true, voce: msg.voce };
+      }
       if (msg && msg.type === 'automation_sessions_get') return { ok: true, letto: true, maxSessions: 2, priorityAccount: '', accountAOff: false, accountBOff: false };
       return orig(msg);
     };
