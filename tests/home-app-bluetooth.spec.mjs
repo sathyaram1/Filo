@@ -398,7 +398,7 @@ test('#2396.1 la riga di un abbinamento nella chat si annulla: «Dimentica il di
     { text: 'Abbinata.' },
   ]);
   await chiedi(page, 'abbina la cassa jbl');
-  expect(await confirmText(page)).toContain('JBL Go 3');
+  await expect.poll(() => confirmText(page), { timeout: 20_000 }).toContain('JBL Go 3');
   await clickConfirm(page, 'ok');
   await expect.poll(async () => (await chiamate(app)).filter((c) => c[0] === 'btAbbina').length, { timeout: 20_000 }).toBe(1);
   const riga2 = await rigaDellaChat(page, 'JBL Go 3');
