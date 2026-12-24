@@ -302,7 +302,8 @@ all'owner, il freno.
   fare; 0 = rimandato a lungo, una scelta. **Mai assegnata** (il campo assente) non è lo 0 (#2970): nella riga del
   manutentore è `null` con `prioritaMaiScritta`, in Gestione un trattino, nella coda per urgenza vale 1; `stato` la
   elenca (`senzaPriorita`, deposito compreso) e il manutentore la assegna. Chi entra in `todo` senza priorità fuori
-  dalla pipeline (Gestione, `owner-feedback.mjs`, «segna fidato») passa dal giudice come all'accettazione.
+  dalla pipeline (Gestione, `owner-feedback.mjs`, «segna fidato») vale 1 «da giudicare»,
+  salvo un'emergenza già detta dal panel (§4d).
   A cominciare lo decide l'ordine del manutentore (#2269): dentro un primo lavoro parte
   a qualunque priorità da 0 a 2, fuori solo una 3 dopo l'attesa; un ordine vuoto o senza lavori pronti vale come nessun ordine, e
   solo in quella coda per urgenza le 0 e le 1 restano chiuse fino all'ultimo giorno prima del rinnovo. L'ordine
