@@ -943,7 +943,7 @@
   async function load() {
     fillStaticText();
     renderSitePerms();
-    loadClipboard();
+    Appunti.carica();
     const settings = await Storage.getSettings();
     Bootstrap.applyTheme(settings.theme);
     Bootstrap.applyTextScale(settings.textScale);
