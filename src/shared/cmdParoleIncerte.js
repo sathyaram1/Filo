@@ -67,7 +67,8 @@
     const cicloCmd = fam === 'cmd' && /\bfor\b/i.test(riga);
     return (parola, valore) => {
       if (fam === 'ps' && spezzataDaPs(parola)) return true;
-      const p = parola.replace(VARIABILE[fam], (m, a, b) => (nota(fam === 'posix' ? a || b : a) ? 'x' : m)).replace(/%\{\w+\}/g, '0');
+      const p = parola.replace(VARIABILE[fam], (m, a, b) => (nota(fam === 'posix' ? a || b : a) ? 'x' : m))
+        .replace(/%\{\w+\}/g, '0').replace(fam === 'cmd' ? DI_SISTEMA : /$^/, 'x');
       const fuori = p.replace(STRINGHE[fam], '');
       if (!valore && (fam === 'cmd' ? /^"?[%!^]/ : /^["']?[$\\@~{]/).test(p)) return true;
       // `[]` è letterale, se dopo non c'è un'altra `]` che lo chiuda.
