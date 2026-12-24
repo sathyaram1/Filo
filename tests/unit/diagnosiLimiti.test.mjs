@@ -46,8 +46,7 @@ test('quello che l’app compone al massimo sta sotto il suo tetto d’invio, se
     D.erroreDellaPagina(pagina, { message: `${i} ${'y'.repeat(D.MAX_CARATTERI * 3)}`, sourceId: `https://sito.example/${'z'.repeat(500)}.js`, lineNumber: 99999 });
   }
   const d = await D.componi({ wc: pagina }, { pulisci: async (t) => t });
-  const prev = globalThis.fetch;
-  const scritte = [];
+  const ing = ingressoFinto();
   const inChiaro = [];
   const C = globalThis.SN_FEEDBACK_CRYPTO;
   const cifra = C.encryptForOwner;
