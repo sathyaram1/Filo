@@ -113,7 +113,6 @@ class Lettore {
     this.i = 0;
     this.comandi = [];
     this.commenti = [];
-    this.funzioni = false;
     // Gli heredoc aperti da chi contiene la lista in corso: un a capo lì dentro ne sposterebbe il corpo.
     this.inSospeso = 0;
   }
