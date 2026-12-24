@@ -193,8 +193,8 @@
   }
 
   // Anche la ricerca di immagini della chat (#2272) entra nel filo da qui, e col suo stesso pavimento.
-  function annota(testo, motore, risultati) {
-    try { global.SN_ACCADUTI?.ricerca({ testo, motore, risultati }); } catch (_) {}
+  function annota(testo, motore, risultati, fallita = false) {
+    try { global.SN_ACCADUTI?.ricerca({ testo, motore, risultati, fallita }); } catch (_) {}
   }
   const riservata = (q) => (conDatoRiservato(String(q || '')) ? FRASE_PAVIMENTO : '');
 
