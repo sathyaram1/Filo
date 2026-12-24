@@ -23,7 +23,13 @@ rilettura la ritrova:
 - ciò che una riga mostra espanso e dipende dai suoi dati si richiede quando i
   dati cambiano, e la versione vecchia resta visibile finché la nuova non
   arriva; se la nuova richiesta è partita mentre un'altra era in viaggio, la
-  risposta di quella vecchia non chiude il giro.
+  risposta di quella vecchia non chiude il giro;
+- se le righe si riordinano, il nodo si sposta con `moveBefore`, che tiene fuoco
+  e cursore preso; un tasto in attesa non diventa `disabled`, che il fuoco lo perde;
+- dove un clic agisce subito (muto, cambio di uscita), finché il puntatore è sulla
+  lista niente cambia posto: chi sparisce resta spento al suo, chi arriva e gli
+  avvisi sopra aspettano che il puntatore se ne vada (#2406, `allinea` in
+  `src/pages/dashboard/dashboard-volume.js`; prove in `tests/home-app-volume.spec.mjs`).
 
 Il cugino per i campi di una pagina di impostazioni, dove conta non
 riscrivere ciò che l'utente ha sotto le dita, è
