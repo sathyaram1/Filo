@@ -421,7 +421,8 @@
 
   // Il menu proprio di una pagina di Filo, a icone come quello del tasto destro (#2555): `voci` [{ label, onClick,
   // verbo?, icona?, disabled?, bersaglio?, tasti? (la combinazione, accanto al nome), nota? (una frase, intera sotto il
-  // menu) }], `elemento` quello su cui agisce, contornato passando sulle icone.
+  // menu) }], `elemento` quello su cui agisce, contornato passando sulle icone e sbiadito da quelle che lo tolgono: chi
+  // apre un menu su una cosa lo passa sempre (tests/unit/menuPaginaFiloBersaglio.test.mjs).
   // `sopra`: aperto da dentro un riquadro di Filo che sta già in cima (la spiegazione di una parola), il menu va sopra.
   // `pari`: le voci agiscono tutte sulla stessa cosa, quindi due con lo stesso disegno sono due scelte diverse: restano
   // scritte una sotto l'altra invece di finire sotto un'icona sola (patterns/il-tasto-destro-e-a-icone.md).
