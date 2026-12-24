@@ -188,8 +188,13 @@
     BOARD_CLEAR_VOTE: 'board_clear_vote',
     // «Ancora rotto?»: lo fa il server (callable `bachecaRiapri`, #1076), che crea il feedback collegato (`parentId`)
     // e segna `reopenRequests.<uid>` sulla scheda insieme. L'owner riapre con la sua credenziale, firmando come lui
-    // (#953). { id, text } → { ok, feedbackId } | { ok:false, code?, error }.
+    // (#953). { id, text } → { ok, feedbackId } | { ok, inAttesa:true } (server in manutenzione, #2825: parte da sola)
+    // | { ok:false, code?, error }.
     BOARD_REOPEN: 'board_reopen',
+    // Gli «Ancora rotto?» che aspettano la fine della manutenzione. { ritira?:id } → { ok, voci:[{ id, testo }], ritirata? }
+    BOARD_REOPEN_IN_ATTESA: 'board_reopen_in_attesa',
+    // Broadcast alle pagine di Filo: { id, ok, testo, code?, errore? } | { id, ritirata:true }
+    BOARD_REOPEN_FINITA: 'board_reopen_finita',
     // BOARD_IDENTITA: con quale identità questa installazione vota e riapre, e
     // se può farlo (#1076). La bacheca ci riconosce il proprio voto. Solo da Filo.
     // { } → { ok, uid|null, portafoglio?, motivo? } (senza accesso Google niente `portafoglio`).
