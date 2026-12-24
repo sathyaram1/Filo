@@ -36,7 +36,7 @@ test('un punto del testo pulito si ritrova in quello della pagina, coi caratteri
 });
 
 test('una richiesta porta il testo se c\'è intero o riga per riga, comunque il sito l\'abbia scritto', () => {
-  const inviato = S.essenziale('{"corpo":"<p>**Prima** riga</p><p>seconda RIGA!</p>"}').replaceAll('p', 'p');
+  const inviato = S.essenziale('{"corpo":"<p>**Prima** riga</p><p>seconda RIGA!</p>"}');
   assert.equal(S.porta(inviato, 'prima riga\nseconda riga'), true);
   assert.equal(S.porta(S.essenziale('testo=Ciao+Anna'), 'ciao, Anna!'), true);
   assert.equal(S.porta(inviato, 'prima riga\nun\'altra cosa'), false);
