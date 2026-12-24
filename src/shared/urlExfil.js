@@ -1145,6 +1145,8 @@
     }
     const avvisi = { memoria, azioni, daPagina, parole, domanda };
     if (!G || !uscente.trim()) return valutaAvvisi(tipo, action, avvisi, niente);
+    // Copiato, salvato in un file o cercato qui, un codice letto non esce (D-24): la forma la riconosce comandiLocali.js.
+    if (tipo === 'ESEGUI_COMANDO' && perimetro && global.SN_COMANDI_LOCALI.azioneLocale(action, perimetro)) return valutaAvvisi(tipo, action, avvisi, niente);
     const fonti = contestoDaAzioni(azioni).esterni.slice();
     if (pagina && typeof pagina.testo === 'string' && pagina.testo.trim()) {
       fonti.push({ testo: pagina.testo, fonte: fonteDallaPagina(pagina.host) });
