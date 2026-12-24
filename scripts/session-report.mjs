@@ -1165,6 +1165,9 @@ export function sommaSottoAgente(rep, sub) {
   const rifiuti = rifiutiDi(rep);
   const suoi = sub.rifiutiScrittura || leggiNotaRifiuti((sub.notes || []).find((n) => String(n).startsWith(`${NOTA_RIFIUTI}:`))) || rifiutiVuoti();
   for (const parte of ['nonLetto', 'modificato']) for (const k of Object.keys(rifiuti[parte])) rifiuti[parte][k] += Number(suoi[parte] && suoi[parte][k]) || 0;
+  const rete = reteDi(rep);
+  const suaRete = sub.retePerNome || leggiNotaRete((sub.notes || []).find((n) => String(n).startsWith(`${NOTA_RETE}:`))) || {};
+  for (const [nome, n] of Object.entries(suaRete)) rete[nome] = (rete[nome] || 0) + (Number(n) || 0);
   rep.falliti = [...(rep.falliti || []), ...(Array.isArray(sub.falliti) ? sub.falliti : [])];
   rep.attese = [...(rep.attese || []), ...(Array.isArray(sub.attese) ? sub.attese : [])];
   rep.atteseOltre30 = (Number(rep.atteseOltre30) || 0) + (Number(sub.atteseOltre30) || 0);
