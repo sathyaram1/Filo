@@ -768,6 +768,7 @@
       return p;
     }
     else if (e && e.smistata === 'ricevuti') testo = 'Era una richiesta per te: il lavoro è nei Ricevuti.';
+    else if (e && e.smistata === 'manutentore') testo = 'Non toccava a te: l’ha presa il manutentore.';
     else if (e && e.archiviata) testo = `Archiviata senza azioni${e.applicataIl ? ` ${ilGiorno(e.applicataIl)}` : ''}.`;
     else if (e && e.automatica) return null;
     else if (e && e.ok === false && e.errore === 'in_corso') testo = 'Risposta in corso sul server…';
