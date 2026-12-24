@@ -21,7 +21,6 @@
   const MAX_SPLIT_DEPTH = 4;    // bisezione massima quando il modello sballa i separatori
   const SEPARATOR = '\n@@@SN_SEP@@@\n';
   const SEP_RE = /\n?@@@\s*SN_SEP\s*@@@\n?/;
-  const PLACEHOLDER_RE = /\[\[\s*L\s*(\d+)\s*\]\]/g;
 
   const { testoDaTradurre } = global.SN_CONST;
 
