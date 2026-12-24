@@ -2833,10 +2833,8 @@
   // Il campo dove si scrive con la formattazione (il foglio dell'Editor, un campo ricco di un sito): lì la fila mette
   // grassetto e corsivo. Un campo «solo testo» non ne ha, e resta una casella.
   function campoRicco(target) {
-    let el = target && (target.nodeType === 1 ? target : target.parentElement);
-    if (!el || !el.isContentEditable) return null;
-    while (el.parentElement && el.parentElement.isContentEditable) el = el.parentElement;
-    return String(el.getAttribute('contenteditable') || '').toLowerCase() === 'plaintext-only' ? null : el;
+    const el = globalThis.SN_CAMPO_TESTO.radiceModificabile(target);
+    return !el || String(el.getAttribute('contenteditable') || '').toLowerCase() === 'plaintext-only' ? null : el;
   }
 
   // Un comando di formattazione sulla selezione catturata al tasto destro: il clic sulla fila non sposta il fuoco, il
