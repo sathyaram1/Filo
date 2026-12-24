@@ -371,7 +371,7 @@
     return opt;
   }
 
-  // Sospendere si disfa tornando sulla scheda, chiudere un programma no: chiede un secondo clic, nello stesso punto.
+  // Sospendere si disfa tornando sulla scheda, abbassare dal tasto destro, chiudere un programma no: chiede un secondo clic, nello stesso punto.
   function tastoAzione(v, etichetta) {
     const b = el('button', 'dash-bat-tasto', etichetta);
     b.type = 'button';
