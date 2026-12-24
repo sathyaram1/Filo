@@ -76,9 +76,11 @@
   const DI_QUI = new Set(['LEGGI_DOCUMENTO', 'VEDI_SCHERMO', 'USA_COMPUTER']);
   const comando = (a) => String(a.comando ?? a.command ?? a.cmd ?? '');
 
-  function messaggiLetti(azioni) {
+  // `solo`: le azioni di cui servono i testi; le altre di `azioni` dicono soltanto cosa era successo prima.
+  function messaggiLetti(azioni, solo = azioni) {
     const X = global.SN_URL_EXFIL;
     const out = [];
+    const metti = (a, testi) => { if (solo === azioni || solo.includes(a)) out.push(...testi()); };
     let preparabile = false;
     for (const a of Array.isArray(azioni) ? azioni : []) {
       if (!a || !a._output) continue;
