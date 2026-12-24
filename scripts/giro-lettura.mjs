@@ -142,6 +142,8 @@ export function righeDecisione(dec) {
   return [
     `In fila, nell'ordine: ${elenco(a(dec.fila))}.`,
     `Rimandati: ${a(dec.rimandati).length}. Catalogo: ${elenco(a(dec.catalogo))}. Fermi con la domanda: ${elenco(a(dec.fermi))}.`,
+    ...(a(dec.rosse).length ? [`In fila perché ancora rossi su main: ${dec.rosse.map((x) => `#${x.numero} (corsa ${x.corsa})`).join(', ')}.`] : []),
+    ...(a(dec.verdi).length ? [`A catalogo perché verdi nelle ultime corse della suite: ${elenco(dec.verdi)}.`] : []),
     `Da archiviare: ${a(dec.archivia).length ? dec.archivia.map((x) => `#${x.numero} (${x.motivo}${x.doppioneDi ? ` di #${x.doppioneDi}` : ''})`).join(', ') : '-'}.`,
     ...Object.keys(SS.DECLASSATI).filter((m) => motivi(m).length).map((m) => `Restano da giudicare, ${SS.DECLASSATI[m]}: ${elenco(motivi(m))}.`),
     ...(a(dec.nonGiudicati).length ? [`Senza voce (li rilegge il giro dopo): ${elenco(dec.nonGiudicati)}.`] : []),
