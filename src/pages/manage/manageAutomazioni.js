@@ -858,13 +858,18 @@
       } else if (pauseLette) {
         for (const k of ['A', 'B']) {
           const p = leggi(`Account ${k}`, pauseLette.pause[k]);
-          if (p) righe.push(rigaPausa('mg-auto-warn', p.testo, p.dettaglio));
+          if (p) righe.push(rigaConTogli(k, p, mgAccountsMsg));
         }
         // Una routine server per account (#1426): ognuna ha la sua pausa.
         for (const k of ['A', 'B']) {
-          const p = leggi(`La routine server dell'account ${k}`, pauseLette.pause[`server${k}`]);
-          if (p) righeServer.push(rigaPausa('mg-auto-warn', p.testo, p.dettaglio));
+          const p = leggi(`La routine server dell'account ${k}`, pauseLette.pause[`server${k}`], { primaCorta: true });
+          if (p) righeServer.push(rigaConTogli(`server${k}`, p, mgLavoriServerMsg));
         }
+        // Tutte ferme con lavoro pronto (#2560): cosa si perde sta in cima, i motivi nelle righe sotto.
+        const fermo = pauseLette.voci.server && pauseLette.voci.server.fermo;
+        const aspettano = fermo && righeServer.length
+          ? RS.fermoInParole(Object.assign({}, fermo, { ripresaMs: Number(fermo.ripresaMs) + pauseLette.scartoMs }), ora) : '';
+        if (aspettano) righeServer.unshift(rigaPausa('mg-auto-warn', aspettano));
         // Una routine riservati per account (#2069): conta le accensioni sue, manutentore compreso.
         for (const k of ['A', 'B']) {
           const p = leggi(`La routine riservati dell'account ${k}`, pauseLette.pause[`riservati${k}`], { contoDi: 'routine' });
