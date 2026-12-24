@@ -63,6 +63,28 @@ test('del feedback restano in chiaro titolo della pagina e browser, e il documen
   legame(nomiChiari, privacy, 'lo pseudonimo e i nomi dei file allegati restano in chiaro', 'nomi dei file fra i punti deboli');
 });
 
+// L'uid sul feedback è quello che il login Google collega: chi ha fatto il login non è anonimo, e nessun testo lo promette (#1075.2).
+test('col login Google un feedback si lega all\'account: lo dicono le pagine della privacy, e nessun testo lo chiama anonimo', () => {
+  const porta = /doc\.fields\.authUid = toFsValue\(identita\.uid\)/.test(leggi('src', 'shared', 'feedback.js'));
+  const collega = /if \(linkTo\) body\.idToken = linkTo;/.test(leggi('src', 'main', 'auth', 'google-auth.js'));
+  const legato = porta && collega;
+  const breve = unaRiga(leggi('transparency', 'privacy.md'));
+  const security = unaRiga(leggi('SECURITY.md'));
+  legame(legato, privacy, 'può legare alla tua email e al tuo nome ogni feedback di questa installazione', 'feedback legato all\'account');
+  legame(legato, privacy, 'lega i tuoi feedback alla tua email e al tuo nome', 'feedback legato all\'account, fra i punti deboli');
+  legame(legato, privacy, 'il documento del feedback tiene lo pseudonimo accanto al codice del tuo account', 'pseudonimo accanto all\'account');
+  legame(legato, breve, 'Se entri con Google, dal server posso risalire a chi li ha mandati', 'feedback legato all\'account, pagina breve');
+  legame(legato, security, 'può legare i tuoi feedback alla tua email e al tuo nome', 'feedback legato all\'account, SECURITY.md');
+  if (!legato) return;
+  assert.doesNotMatch(privacy, /codice dell'identità anonima|da lì non si risale a loro/);
+  assert.doesNotMatch(security, /feedback \(in forma anonima\)/);
+  // La segnalazione automatica è un feedback come gli altri, e porta lo stesso codice.
+  for (const f of ['i18n.js', 'preferences.js', 'capabilities.js']) {
+    assert.doesNotMatch(leggi('src', 'shared', f), /segnalazione (?:è )?anonima|segnala in forma anonima/i, f);
+  }
+  assert.match(leggi('src', 'shared', 'i18n.js'), /La segnalazione è generica; se hai fatto il login con Google/);
+});
+
 // Il riquadro del feedback non ha un'anteprima della foto: si scatta a Invia, coperta. Il documento non rimanda a
 // un'anteprima che l'utente non trova (#2116.2).
 test('lo screenshot del feedback si scatta a Invia con password e carta coperte, e il documento non promette un\'anteprima', () => {
