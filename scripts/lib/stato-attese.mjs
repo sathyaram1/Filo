@@ -23,7 +23,10 @@ export function righeAttese(a) {
   ];
 }
 
-/** Le attese nella consegna all'accensione (#3506): una voce per motivo, coi suoi numeri nell'ordine d'arrivo. PURA. */
+/**
+ * Le attese nella consegna all'accensione (#3506): una voce per motivo, coi suoi numeri nell'ordine d'arrivo. Un elenco,
+ * non un testo: un testo lungo la consegna lo sposterebbe in un file suo, cioè una lettura in più. PURA.
+ */
 export function attesePerLaConsegna(a) {
   if (!a || typeof a !== 'object' || !Array.isArray(a.voci)) return a;
   const perMotivo = new Map();
