@@ -384,6 +384,7 @@ test('una domanda passata al manutentore non è da rispondere, e in archivio dic
   await page.locator('#mgDomandeLista .mg-domanda[data-id="D-24"]').click();
   const dq = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-24"]');
   await expect(dq.locator('.mg-dq-esito')).toHaveText('Non toccava a te: l’ha presa il manutentore.');
+  await expect(dq.locator('.mg-dq-turno')).toContainText('risponde con una nota sul lavoro');
   await dq.screenshot({ path: 'tests/.shots/manage-domande-manutentore.png' });
 });
 
