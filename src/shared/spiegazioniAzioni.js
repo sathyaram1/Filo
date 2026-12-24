@@ -72,7 +72,7 @@
     topUp: 'Apre la pagina dove aggiungere crediti.',
     setAs: 'Sceglie questa cosa per l\'uso indicato.',
     put: 'Mette la cosa nel posto indicato.',
-    apply: 'Mette in pratica la proposta.',
+    apply: 'Mette in pratica quello che dice.',
     archive: 'Mette via la cosa senza cancellarla.',
     trust: 'Segna come fidato chi ha scritto.',
     narrow: 'Riduce lo spazio che la cosa occupa.',
