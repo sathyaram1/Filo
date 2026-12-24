@@ -427,9 +427,10 @@ function chiudi(s, { resta = false } = {}) {
 
 function sfocato(s, win) {
   nota(`blur aperto=${s.aperto} fuoco=${(() => { const f = BrowserWindow.getFocusedWindow(); return f && !f.isDestroyed() ? f.webContents.getURL().slice(0, 60) : 'nessuna'; })()} tutte=${BrowserWindow.getAllWindows().map((w) => (w.isVisible() ? 'V:' : 'h:') + w.webContents.getURL().slice(0, 34)).join(',')}`);
-  if (!s.aperto || s.win !== win) return;
+  // Ripresa, o ridata da poco: gliel'aveva tolta una pagina che si caricava, non l'utente (tabs/tastieraDiPrima.js).
+  if (!s.aperto || s.win !== win || win.isFocused()) return;
   const giro = s.giro;
-  const resta = GRAZIA_BLUR_MS - (Date.now() - s.mostratoAlle);
+  const resta = GRAZIA_BLUR_MS - (Date.now() - Math.max(s.mostratoAlle, win._filoRidataAlle || 0));
   if (resta <= 0) { chiudi(s); return; }
   setTimeout(() => {
     if (s.aperto && s.giro === giro && !win.isDestroyed() && win.isVisible() && !win.isFocused()) chiudi(s);

@@ -16,6 +16,7 @@ const FileDelComputer = require('../services/fileDelComputer');
 const ErroreSenzaRete = require('./erroreSenzaRete');
 const MenuDiRiserva = require('../menuDiRiserva');
 const TestoPagina = require('./testoPagina');
+const TastieraDiPrima = require('./tastieraDiPrima');
 const { contaLeDomande } = require('./riposo');
 const InviiDellaPagina = require('./inviiDellaPagina');
 const AzioniContate = require('../services/azioniContate');
@@ -201,10 +202,16 @@ class EventiSchede {
     collegaScorciatoie(wc, () => this.win);
     wc.on('input-event', (_e, input) => { if (input.type === 'mouseDown') this._fineGiro({ annulla: true }); });
     this._sbGuardiaTastiera(tab, wc);
-    // Una scheda di dietro che si carica si prende la tastiera da sola (#871.5): torna a quella davanti.
-    wc.on('focus', () => setImmediate(() => {
-      if (tab.id !== this.activeId && tab.view.webContents === wc && this.tabs.includes(tab)) this._tastieraAllaSchedaAttiva();
-    }));
+    // Una scheda di dietro che si carica si prende la tastiera da sola (#871.5): torna a chi l'aveva.
+    wc.on('focus', () => {
+      if (tab.id === this.activeId) return;
+      const prima = TastieraDiPrima.chiLAveva(wc);
+      setImmediate(() => {
+        if (tab.id === this.activeId || tab.view.webContents !== wc || !this.tabs.includes(tab) || !wc.isFocused()) return;
+        const dietro = this.tabs.some((t) => t.id !== this.activeId && t.view?.webContents === prima);
+        if (dietro || !TastieraDiPrima.ridai(prima, wc)) this._tastieraAllaSchedaAttiva();
+      });
+    });
     this._sbSeguiPuntatore(tab, wc);
     this.riquadri.segui(wc);
     wc.on('did-frame-navigate', (_e, _url, _codice, _testo, _principale, processId, routingId) => EscAiPezziDiFilo.dimentica(wc, processId, routingId));

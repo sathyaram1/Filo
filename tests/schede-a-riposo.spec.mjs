@@ -289,6 +289,36 @@ test('aperta mentre si ricarica si vede la sua anteprima, che sparisce quando la
   } finally { await f.chiudi(); await srv.chiudi(); }
 });
 
+test('una scheda svegliata dietro non toglie la tastiera a chi scrive, e un menu aperto resta aperto', async () => {
+  test.setTimeout(120_000);
+  const srv = await server();
+  const { app, chiudi } = await apri(srv);
+  try {
+    await expect.poll(async () => (await stato(app)).filter((t) => t.riposa).length, { timeout: 60_000 }).toBeGreaterThan(2);
+    const esiti = await app.evaluate(async ({ app: x, BrowserWindow, webContents }) => {
+      const R = process.getBuiltinModule('node:module').createRequire(`${x.getAppPath()}/`);
+      const Menu = R('./src/main/popup-menu.js');
+      const m = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
+      const T = m._filoTabs;
+      const attendi = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
+      const chi = () => webContents.getFocusedWebContents()?.id;
+      const giro = async (prendi) => {
+        await prendi(); await attendi(400);
+        const prima = chi();
+        const dorme = T.tabs.find((t) => t._riposa);
+        await T.sveglia(dorme); await attendi(400);
+        return { sveglia: !dorme._riposa, resta: chi() === prima, prima };
+      };
+      const barra = await giro(async () => { m.focus(); m.webContents.focus(); });
+      const menu = await giro(async () => { Menu.showPopupMenu(m, [{ label: 'Voce di prova', action: 'prova' }], 40, 40, () => {}); });
+      return { barra: { ...barra, eraLei: barra.prima === m.webContents.id }, menu, aperto: !!Menu.menuAperto(m) };
+    });
+    expect(esiti.barra).toMatchObject({ sveglia: true, resta: true, eraLei: true });
+    expect(esiti.menu).toMatchObject({ sveglia: true, resta: true });
+    expect(esiti.aperto).toBe(true);
+  } finally { await chiudi(); await srv.chiudi(); }
+});
+
 test('spento, nessuna scheda riposa', async () => {
   const srv = await server();
   const { app, chiudi } = await apri(srv, { schedeFerme: { attivo: false } });
