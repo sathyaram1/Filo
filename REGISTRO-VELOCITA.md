@@ -342,3 +342,17 @@ I due rossi solo di questo ramo, ripetuti a macchina libera:
 | Memoria, MB | 1439-1843 | 1327-1801 | | sopra 1.500: download 1563 e 1513, impostazioni 1518 e 1628 dal menu, tasto destro pagina 1683, aperto da ore 1801 |
 
 Prove dell'insieme: importanti 7 su 7; pannelli e anteprime 417 verdi, 6 rosse (cinque anche su main, `sistema-tasto-destro` verde 3 su 3 da sola); unit solo la rossa della ricetta dei pacchetti.
+
+Suite completa di `velocita-corrette` d49cf46ae7 (51568052068): 106 rossi, 104 visti anche nelle corse di main; 1.366 casi non girati per il tetto di tempo. I due nuovi, `manage-search-classificatore` (guasto) e `secondo-gesto` B3, sono rossi anche su main f3df06bff0 a parità di carico. `segreti-dopo-testi-lunghi` non è più fra i rossi.
+
+## Memoria, chi la occupa (Linux, dopo il 59)
+
+Il processo principale tiene circa 560 MB, contro i 155 di un Electron vuoto con venti viste. Tre cause: le foto delle schede (`capturePage`) restano in memoria condivisa finché V8 non passa, e V8 non sa quanto pesano; il codice unito tenuto a due byte per carattere; poco altro. Fuori dal processo principale: il menu della barra in un processo suo (90-100 MB), il lettore dei documenti acceso per un minuto dopo ogni giro (110 MB), fumetto e anteprima separati se nascono mentre una scheda carica.
+
+| N | Area | Idea | Prima | Dopo | Esito |
+|---|---|---|---|---|---|
+| 60 | Memoria | Usate le foto, una pulizia leggera di V8 (3-5 ms) le libera (`claude/velocita-foto-liberate`) | Linux: processo principale 557 MB | 327 | in misura (51583736771) |
+| 61 | Memoria | Fumetto e anteprima nati mentre una scheda carica passano nel processo della barra appena c'è calma (`claude/velocita-trasloco`) | Windows (51583740464, 16 ripetizioni): tasto destro su una pagina 1680 MB, puntatore già sopra 1576 | 1596, 1475 | tenuto. Tempi pari. «Aperto da ore» 1720→1767 è rumore: ogni ripetizione ha da 12 a 17 processi, sui due lati, secondo quante schede dormono già |
+| 62 | Memoria | Il menu della barra nel processo della barra, da `filo://shell/menu.html` (`claude/velocita-menu-insieme`, sopra il 61) | | un processo in meno | in misura (51584270196). Prove: 277 verdi, 3 rosse; «Partecipa» in un riquadro cade solo a macchina carica, su main 13 volte su 16 e qui 10 |
+| 63 | Memoria | Il codice del processo principale a un byte per carattere (`claude/velocita-un-byte`) | Windows (51584746508, 16 ripetizioni): memoria di V8 nel processo principale 62 MB | 36 | tenuto. Tempi pari |
+| 64 | Memoria | Il lettore dei documenti si spegne dopo 10 s fermo, non dopo 60 (`claude/velocita-lettore`) | acceso in metà delle letture del banco | | da misurare insieme agli altri |
