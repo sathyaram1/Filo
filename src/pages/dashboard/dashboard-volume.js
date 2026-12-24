@@ -228,8 +228,9 @@
     vista.attesa = attesa;
     corpo.append(gen.el, gen.errore, avviso, attesa, vista.uscite.el, vista.suona.el, vista.microfono.el);
     host.append(x, corpo);
-    // Un riordino sotto il puntatore farebbe cadere il clic sulla riga sbagliata: aspetta che se ne vada.
-    vista.suona.righe.addEventListener('pointerleave', () => { if (vista && ultimo) disegna(ultimo); });
+    // Ciò che è rimasto fermo sotto il puntatore o il fuoco si sistema quando se ne vanno.
+    for (const s of sezioni()) s.righe.addEventListener('pointerleave', sistema);
+    corpo.addEventListener('focusout', () => setTimeout(sistema, 0));
     statoNuovo(S().descritto('volume'));
     if (fresco()) disegna(ultimo);
   }
