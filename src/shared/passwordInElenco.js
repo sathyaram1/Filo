@@ -7,7 +7,7 @@
 
   if (!global.SN_SPIEGA_PASSWORD && typeof require === 'function') require('./spiegaPassword.js');
   if (!global.SN_RISERVATI_TESTO && typeof require === 'function') require('./riservatiNelTesto.js');
-  const { diRequisito } = global.SN_SPIEGA_PASSWORD;
+  const { diRequisito, INIZIO_SPIEGAZIONE } = global.SN_SPIEGA_PASSWORD;
   const { DECORO_IN_TESTA } = global.SN_RISERVATI_TESTO;
 
   const TITOLO_MAX = 80;
