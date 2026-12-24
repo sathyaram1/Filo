@@ -49,7 +49,7 @@ test('r1 nell\'Editor, un comando incollato in Esegui che cancella vuole la paro
   expect(existsSync(bersaglio)).toBe(true);
 });
 
-test('r2 incollato, fallito e rimesso nella barra con «Modifica prima di eseguire» resta incollato', async ({ app }) => {
+test('r1 incollato, fallito e rimesso nella barra con «Modifica prima di eseguire» resta incollato', async ({ app }) => {
   const dir = cartellaTemporanea('filo-1909-7-');
   const bersaglio = path.join(dir, 'Nome Cognome');
   mkdirSync(bersaglio);
