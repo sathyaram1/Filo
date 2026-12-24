@@ -23,7 +23,9 @@ async function finto(app, { livello = 62, programmi = [], schede = [], consiglio
     if (a.vero) {
       const S = process.mainModule.require(`${a.radice}/src/main/services/batteriaSistema.js`);
       const c = S.computer(null, 'linux');
-      M._perProve.usaComputer({ ...c, davanti: async () => null });
+      const cp = process.mainModule.require('node:child_process');
+      globalThis.__figlio = cp.spawn('sh', ['-c', 'yes > /dev/null'], { stdio: 'ignore' });
+      M._perProve.usaComputer({ ...c, misura: async () => { await new Promise((r) => setTimeout(r, 700)); return c.misura(); }, davanti: async () => null });
     } else {
       M._perProve.usaComputer({
         nuclei: 4,
