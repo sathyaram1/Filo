@@ -286,7 +286,7 @@ async function scambia(v) {
   for (const f of wc.mainFrame.framesInSubtree) { try { f.send('filo:pagina-accesa'); } catch (_) {} }
   if (ultima) riportaSessione(wc, v.foto, ultima);
   tornaDovEra(wc, tab, v.posto, foto);
-  for (const { nome, args } of v.eventi) {
+  for (const { nome, args } of v.eventi) { if (/dom-ready|finish-load/.test(nome)) continue;
     for (const fn of wc.rawListeners(nome)) {
       if (prima.get(nome).has(fn)) continue;
       try { fn.apply(wc, args); } catch (e) { console.error('[Filo] pagina pronta,', nome, e); }
