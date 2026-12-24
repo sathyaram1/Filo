@@ -171,7 +171,8 @@ test('smista mostra: a chi spetta la domanda, prima di riscriverla; un server di
   assert.match(con({ perche: 'principio', principi: ['D-41', 'D-9'], vietata: '' }), /A chi spetta: sul tema c'è già un principio \(D-41, D-9\): non va all'owner, a meno che tocchi una scelta sua \(--tocca\)/);
   assert.match(con({ perche: 'rilievo', principi: [], vietata: '' }), /è un rilievo della verifica: non va all'owner/);
   assert.match(con({ perche: 'principio', principi: ['D-41'], vietata: 'non_fidata' }), /il manutentore non può riceverla: il testo o il lavoro non sono fidati/);
-  assert.match(con({ perche: '', principi: [], vietata: '' }), /nessun principio trovato sul tema e non è un rilievo, può andare all'owner\.$/);
+  assert.match(con({ perche: '', principi: [], vietata: '' }), /nessun principio trovato sul tema e non è un rilievo, può andare all'owner\. Se un principio la riguarda.*\(--principio D-k\)\.$/);
+  assert.match(con({ perche: '', principi: [], vietata: 'spento' }), /può andare all'owner\. Il manutentore non può riceverla: il manutentore è spento\.$/);
   assert.doesNotMatch(con(undefined), /A chi spetta/);
 });
 
