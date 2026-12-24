@@ -514,7 +514,7 @@ async function beforePack(contesto) {
     console.log(`[preload impacchettato] scritto per il pacchetto: ${dest}`);
   }
   console.log(`[codice insieme] scritto per il pacchetto: ${require('./codiceInsieme').perIlPacchetto()} moduli`);
-  await require('../../scripts/compila-codice').perIlPacchetto(contesto);
+  await require('../../scripts/compila-codice').perIlPacchetto(require('./codiceInsieme').NEL_PACCHETTO, contesto);
   console.log(`[script insieme] scritti per il pacchetto: ${require('./fileDiretti').perIlPacchetto()} file`);
 }
 

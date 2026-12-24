@@ -49,9 +49,8 @@ async function compila({ cartella, radice = RADICE, tetto = 120_000 }) {
 
 // Vale per il processore che l'ha scritta. Il Mac universale fonde due copie che devono coincidere: lì resta senza, e il
 // primo avvio la scrive come sempre. Un guasto qui non ferma la pubblicazione: si perde la fretta, non Filo.
-async function perIlPacchetto(contesto) {
-  const { NEL_PACCHETTO } = require('../src/main/codiceInsieme');
-  for (const f of fs.readdirSync(NEL_PACCHETTO)) if (f.endsWith('.bin')) fs.rmSync(path.join(NEL_PACCHETTO, f), { force: true });
+async function perIlPacchetto(cartella, contesto) {
+  for (const f of fs.readdirSync(cartella)) if (f.endsWith('.bin')) fs.rmSync(path.join(cartella, f), { force: true });
   const { Arch } = require('builder-util');
   const per = contesto?.electronPlatformName || process.platform;
   const arch = contesto?.arch === undefined ? process.arch : Arch[contesto.arch];
@@ -60,7 +59,7 @@ async function perIlPacchetto(contesto) {
     return null;
   }
   try {
-    const f = await compila({ cartella: NEL_PACCHETTO });
+    const f = await compila({ cartella });
     console.log(`[codice compilato] scritto per il pacchetto: ${(fs.statSync(f).size / 1e6).toFixed(1)} MB`);
     return f;
   } catch (e) {
