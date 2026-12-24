@@ -11,8 +11,11 @@ import { analizzaRighe, rapportoVuoto, sommaSottoAgente, STRUMENTO_RETE } from '
 const TESTO = [
   // Heredoc e virgolette dati a chi li tratta come dato.
   "cd /tmp/x && npm run manutentore -- nota 1 - <<'FINE' 2>&1 | tail -5\nniente web; curl e wget no\nhost di prova\nFINE",
-  "node scripts/x.mjs --file - <<-\"FINE\"\n\tvedi https://a.b; curl no\n\tFINE\necho fatto",
-  "python3 strumenti/x.py <<'F'\nhttps://a.b\nF",
+  "node scripts/domanda.mjs chiudi --testo - <<-\"FINE\"\n\tvedi https://a.b; curl no\n\tFINE\necho fatto",
+  "node \"/tmp/filo-strumenti-1/scripts/routine-channel.mjs\" segnala <<'F'\nvedi https://a.b; gh no\nF",
+  "python3 strumenti/x.py <<'F'\nniente web; curl no\nF",
+  "mkdir -p /tmp/x && cat <<'F' | wc -l\na; curl b\nF", 'grep -c "x|curl" f > /tmp/esito',
+  'npm run test:unit -- --solo a \\\n  && grep "x|curl" b', '[ "$X" = a ] && grep "x|curl" b',
   "cat <<'F' | node scripts/x.mjs\nuna riga; curl no\nF",
   "npm run manutentore -- nota 1 \"$(cat <<'F'\nl'esito: niente web; curl no\nhost\nF\n)\"",
   "git commit -m \"$(cat <<'F'\nTolto il web; curl e gh no (https://a.b)\nF\n)\"",
