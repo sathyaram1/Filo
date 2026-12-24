@@ -1441,9 +1441,9 @@
       build(v) { return numeroMenuIcone(v, 'colonne', (n) => `Icone per riga nel tasto destro → ${n}`); },
     },
     {
-      scrive: ['menuIcone.anteprimaMs'],
+      scrive: ['menuIcone.anteprima', 'menuIcone.anteprimaMs'],
       costo: 1,
-      aiuto: `millisecondi ${limitiMenuIcone('anteprimaMs')} (dopo quanto, passando su un'icona del tasto destro, la pagina mostra cosa farebbe)`,
+      aiuto: `"accesa" | "spenta" | millisecondi ${limitiMenuIcone('anteprimaMs')} (passando su un'icona del tasto destro la pagina mostra cosa farebbe: se, o dopo quanto)`,
       keys: ['menu_icone_anteprima', 'ritardo dell\'anteprima delle icone', 'ritardo dell\'anteprima del tasto destro', 'attesa dell\'anteprima delle icone', 'attesa dell\'anteprima del tasto destro', 'anteprima delle icone', 'anteprima del tasto destro'],
       build(v) { return numeroMenuIcone(v, 'anteprimaMs', (n) => `Attesa dell'anteprima nel tasto destro → ${n} ms`); },
     },
