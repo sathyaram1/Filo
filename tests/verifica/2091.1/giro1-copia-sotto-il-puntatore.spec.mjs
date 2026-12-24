@@ -2,8 +2,10 @@
 
 import path from 'node:path';
 import { test, expect } from '../../fixtures/electron.mjs';
-import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
+import { fileURLToPath } from 'node:url';
 import * as Gesti from '../../helpers/gestiVeri.mjs';
+
+const SHOTS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '.shots');
 
 const schede = (shell) => shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).tabs);
 const idPerUrl = async (shell, url) => (await schede(shell)).find((t) => t.url === url)?.id;
