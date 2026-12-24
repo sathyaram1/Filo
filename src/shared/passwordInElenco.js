@@ -60,7 +60,7 @@
       const testa = (due < 0 ? riga : riga.slice(0, due)).replace(DECORO_IN_TESTA, '');
       if (testa.length > TITOLO_MAX || !CE_UN_TITOLO.test(testa)) return null;
       // «ciao, ti mando le password:»: il titolo è l'ultima frase.
-      const frase = testa.split(/[,;.!]\s+/).pop().trim();
+      const frase = testa.split(/[,;.!]\s+/).pop().replace(SONO, '').trim();
       const m = NOME.exec(frase) || PIN.exec(frase);
       if (!m) return null;
       const dopo = frase.slice(m.index + m[0].length);
