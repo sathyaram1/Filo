@@ -184,7 +184,7 @@
     if (!adatto(a) || !R.puoPartire(giudizioDi(a), modo)) return;
     // A Chromium il link com'è, frammento compreso: senza, né il passaggio né la navigazione verso «#sezione» lo trovano.
     const href = a.href;
-    if (!R.indirizzoDaPrecaricare(href) || passati.includes(href) || premuti.includes(href) || visibili.includes(href)) return;
+    if (!R.indirizzoDaPrecaricare(href) || href === pronta || passati.includes(href) || premuti.includes(href) || visibili.includes(href)) return;
     if (modo !== 'passaggio') {
       premuti.push(href);
       if (premuti.length > LIMITI.PREMUTI_TENUTI) premuti = premuti.slice(-LIMITI.PREMUTI_TENUTI);
