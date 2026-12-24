@@ -119,7 +119,7 @@
     if (!c.win && (prima === 'documents' || prima === 'desktop')
       && trovato([...c.home.segs, 'Library', 'Mobile Documents', 'com~apple~CloudDocs', r.segs[c.home.segs.length]])) return true;
     for (let n = r.segs.length; n >= c.home.segs.length; n--) {
-      if (SEGNI_DI_SINCRONIA.some((s) => c_e([...r.segs.slice(0, n), s]))) return true;
+      if (SEGNI_DI_SINCRONIA.some((s) => trovato([...r.segs.slice(0, n), s]))) return true;
     }
     return false;
   }
