@@ -372,35 +372,56 @@ const elenca = (...p) => { try { return fs.readdirSync(path.join(...p)); } catch
 const TACCHE = 100;
 const BIN_COMUNI = new Set(['/bin', '/usr/bin', '/usr/local/bin', '/usr/games', '/sbin', '/usr/sbin', '/snap/bin']);
 
-// Le voci del menu del desktop: quelle dicono che un processo è un programma dell'utente, e come si chiama.
+// Chi esegue i programmi degli altri: una voce del menu che passa di qui dà il nome a sé stessa, non a lui.
+const LANCIATORI = /^(sh|bash|dash|zsh|flatpak|snap|python[\d.]*|java|javaw|wine\d*|perl|ruby|node|electron\d*|gjs|mono|pkexec|gtk-launch|xdg-open)$/i;
+// Un'app web, un gioco, un documento: la voce apre una cosa sola dentro un programma che fa anche altro.
+const contenuto = (a) => /^--app(-id)?=/.test(a) || (!a.startsWith('-') && (/^[a-z][a-z0-9+.-]*:\S/i.test(a) || /[\\/]/.test(a) || /\.(py|jar|exe|sh|js|html?|AppImage)$/i.test(a)));
+
+// Le voci del menu del desktop: quelle dicono che un processo è un programma dell'utente, e come si chiama. Più voci
+// dello stesso programma: vale quella che lo apre com'è, con meno opzioni.
 function vociDesktop(radice = '/', casa = os.homedir()) {
-  const perNome = new Map();
-  const perCartella = new Map();
   const dove = ['usr/share/applications', 'usr/local/share/applications', 'var/lib/flatpak/exports/share/applications', 'var/lib/snapd/desktop/applications']
     .map((d) => path.join(radice, d));
   dove.push(path.join(casa, '.local', 'share', 'applications'));
-  for (const d of dove) {
-    for (const f of elenca(d).filter((x) => x.endsWith('.desktop'))) {
-      const testo = (leggiFile(d, f) || '').split(/^\[(?!Desktop Entry\])/m)[0];
-      const campo = (k) => { const m = new RegExp(`^${k}=(.+)$`, 'm').exec(testo); return m ? m[1].trim() : ''; };
-      if (/^true$/i.test(campo('NoDisplay')) || /^true$/i.test(campo('Hidden')) || campo('Type') !== 'Application') continue;
-      const nome = campo('Name\\[it\\]') || campo('Name');
-      const parole = campo('Exec').match(/"[^"]*"|\S+/g) || [];
-      const comando = (parole.map((p) => p.replace(/^"|"$/g, '')).find((p) => p !== 'env' && !/^[A-Z_]+=/.test(p)) || '');
-      if (!nome || !comando || /^(flatpak|sh|bash)$/.test(path.basename(comando))) {
-        const m = nome && /--command=(\S+)/.exec(campo('Exec'));
-        if (m) perNome.set(m[1].toLowerCase(), nome);
-        continue;
-      }
-      perNome.set(path.basename(comando).toLowerCase(), nome);
-      try {
-        const vero = fs.realpathSync(comando.startsWith('/') ? comando : path.join(radice, 'usr/bin', comando));
-        if (!perNome.has(path.basename(vero).toLowerCase())) perNome.set(path.basename(vero).toLowerCase(), nome);
-        if (!BIN_COMUNI.has(path.dirname(vero))) perCartella.set(path.dirname(vero), nome);
-      } catch (_) {}
-    }
+  // Lo stesso file in una cartella dopo prende il posto di quello prima, anche solo per nasconderlo.
+  const file = new Map();
+  for (const d of dove) for (const f of elenca(d).filter((x) => x.endsWith('.desktop'))) { file.delete(f); file.set(f, d); }
+  const voci = [];
+  for (const [f, d] of file) {
+    const testo = (leggiFile(d, f) || '').split(/^\[(?!Desktop Entry\])/m)[0];
+    const campo = (k) => { const m = new RegExp(`^${k}=(.+)$`, 'm').exec(testo); return m ? m[1].trim() : ''; };
+    if (/^true$/i.test(campo('NoDisplay')) || /^true$/i.test(campo('Hidden')) || campo('Type') !== 'Application') continue;
+    const nome = campo('Name\\[it\\]') || campo('Name');
+    const parole = (campo('Exec').match(/"[^"]*"|\S+/g) || []).map((p) => p.replace(/^"|"$/g, ''));
+    const i = parole.findIndex((p) => p !== 'env' && !/^[A-Z_]+=/.test(p));
+    if (!nome || i < 0) continue;
+    const opzioni = parole.slice(i + 1).filter((a) => a && !/^(%\w|@@\w?)$/.test(a));
+    let comando = parole[i];
+    if (LANCIATORI.test(path.basename(comando))) {
+      const m = /--command=(\S+)/.exec(opzioni.join(' '));
+      if (!m) continue;
+      comando = m[1];
+    } else if (opzioni.some(contenuto)) continue;
+    voci.push({ nome, comando, icona: campo('Icon'), opzioni: opzioni.length });
   }
-  return { perNome, perCartella };
+  voci.sort((a, b) => a.opzioni - b.opzioni);
+  const perNome = new Map();
+  const perCartella = new Map();
+  const icone = new Map();
+  const segna = (m, k, v) => { if (!m.has(k)) m.set(k, v.nome); };
+  for (const v of voci) {
+    segna(perNome, path.basename(v.comando).toLowerCase(), v);
+    if (v.icona && !icone.has(v.nome)) icone.set(v.nome, v.icona);
+  }
+  for (const v of voci) {
+    try {
+      const vero = fs.realpathSync(v.comando.startsWith('/') ? v.comando : path.join(radice, 'usr/bin', v.comando));
+      if (LANCIATORI.test(path.basename(vero))) continue;
+      segna(perNome, path.basename(vero).toLowerCase(), v);
+      if (!BIN_COMUNI.has(path.dirname(vero))) segna(perCartella, path.dirname(vero), v);
+    } catch (_) {}
+  }
+  return { perNome, perCartella, icone };
 }
 
 let desktopLetto = null;
