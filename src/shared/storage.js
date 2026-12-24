@@ -37,7 +37,7 @@
   // Il valore salvato come lo legge chi lo usa (default fusi, registro seminato): chi confronta due
   // scritture (src/main/services/registroCambi.js) deve vedere lo stesso oggetto di getSettings.
   function normalizza(salvato) {
-    const P = global.SN_PARTENZE;
+    const P = partenze();
     const stored = { ...(salvato && typeof salvato === 'object' ? salvato : {}) };
     if (P) delete stored[P.TOCCATE];
     // Seed di prima esecuzione: se non c'è proprio una chiave modelRegistry
@@ -88,14 +88,14 @@
 
   // Impostazioni intere al posto di quelle salvate: ciò che è uguale alla partenza torna a seguirla (#3072).
   async function setSettings(settings) {
-    const P = global.SN_PARTENZE;
+    const P = partenze();
     const daScrivere = P && settings && typeof settings === 'object' ? P.daSalvare(null, P.diPartenza(), settings) : settings;
     await chrome.storage.local.set({ [STORAGE_KEYS.SETTINGS]: daScrivere });
   }
 
   // Il pezzo sopra le salvate, senza scrivere: `detti` e `partenza` come in SN_PARTENZE.daSalvare.
   function conPezzo(salvate, partial, { detti = [], partenza = [] } = {}) {
-    const P = global.SN_PARTENZE;
+    const P = partenze();
     const current = normalizza(salvate);
     let merged = regole(deepMerge(current, P ? P.senzaSegni(partial) : partial));
     if (!P) return { merged, daScrivere: merged };
@@ -113,7 +113,7 @@
   // Una volta sola, per chi usava Filo prima di #3072: ciò che è uguale alla partenza di adesso smette di essere scritto,
   // se no una partenza che cambia in una versione dopo lo farebbe sembrare una scelta.
   async function segnaToccate() {
-    const P = global.SN_PARTENZE;
+    const P = partenze();
     const salvate = await grezze();
     if (!P || !salvate || typeof salvate !== 'object' || Array.isArray(salvate[P.TOCCATE])) return false;
     await chrome.storage.local.set({ [STORAGE_KEYS.SETTINGS]: P.compatta(salvate, P.toccate(salvate)) });
