@@ -119,7 +119,7 @@
       const v = voci.find((x) => x.id === id);
       if (!v) return;
       e.preventDefault();
-      apriMenu(e.clientX, e.clientY, vociMenu(v));
+      apriMenu(e.clientX, e.clientY, vociMenu(v), el);
     });
 
     return { el, testa, titolo, sub, stato, testo, allegati, risposta, apri: () => mostraCorpo(true) };
