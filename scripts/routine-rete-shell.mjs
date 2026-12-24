@@ -646,6 +646,7 @@ function trattamento(cmd) {
   if (nome === 'wait') return args.every((a) => /^(?:\d+|%\d+|"?\$!"?)$/.test(a.grezzo || '')) ? passa : null;
   if (TESTO.has(nome)) return { args, stdin: true };
   // Il nome di una cartella resta sul disco e si rilegge, come un testo scritto in un file.
+  if (/^(?:for|select)$/.test(nome) && args.length && comanda(args[0].testo)) return null;
   if (CONTROLLO.has(nome) || nome === 'mkdir') return passa;
   // Il valore di una variabile resta scoperto: un comando dopo lo può eseguire.
   if (nome === 'export') return args.every((a) => (a.letterale || ASSEGNA.test(a.grezzo)) && nonOpzione(a) && !comanda(a.testo)) ? passa : null;
