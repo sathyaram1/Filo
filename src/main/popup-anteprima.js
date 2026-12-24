@@ -125,9 +125,19 @@ function posa(parent, s, dati) {
   let x = cb.x + voluta.x - MARGINE.lati;
   x = Math.min(x, cb.x + cb.width - W);
   x = Math.max(x, cb.x);
-  const y = cb.y + voluta.y - MARGINE.su;
+  const y = cb.y + altezzaDi(voluta, H, cb.height);
   s.win.setBounds({ x: Math.round(x), y: Math.round(y), width: W, height: H });
   if (!s.win.isVisible()) s.win.showInactive();
+}
+
+// La y della carta nel contenuto della finestra, alto `alto`: sotto chi la chiede; senza posto, sopra di lui se ha detto
+// il suo bordo alto (`sopra`); senza posto nemmeno lì, dal lato più largo. Mai fuori dalla finestra.
+function altezzaDi({ y, sopra }, H, alto) {
+  const giu = y - MARGINE.su;
+  if (giu + H <= alto) return giu;
+  const su = Number.isFinite(sopra) ? sopra - H + MARGINE.giu : -1;
+  if (su >= 0) return su;
+  return Number.isFinite(sopra) && sopra > alto - y ? 0 : Math.max(0, alto - H);
 }
 
 // Senza carta ancora aperta la foto resta nel main: gliele porta tutte la carta quando nasce.
@@ -179,7 +189,13 @@ function statoFoto(tabs, tab) {
   return tabs.anteprime.tieneSveglia(tab) ? 'vecchia' : 'pronta';
 }
 
-// dati: { id, titolo, x, y, misura, tema } con x/y nella shell (bordo sinistro e fondo della scheda).
+// Dove va la carta: x/y sono il bordo sinistro e il fondo di chi la chiede, `sopra` (se c'è) il suo bordo alto.
+function posto(dati) {
+  const sopra = typeof dati.sopra === 'number' ? Math.round(dati.sopra) : NaN;
+  return { x: Math.round(Number(dati.x) || 0), y: Math.round(Number(dati.y) || 0), sopra, dati };
+}
+
+// dati: { id, titolo, x, y, sopra, misura, tema }, i punti in px della finestra.
 function mostra(parent, dati) {
   const tabs = parent && parent._filoTabs;
   if (!tabs || !dati) return false;
@@ -194,7 +210,7 @@ function mostra(parent, dati) {
   if (s.misura && s.misura.id !== id) contaUscita(parent, s, 'via');
   // Il numero non riparte mai: una misura in ritardo non deve combaciare con una carta nuova.
   const n = ++s.giri;
-  s.voluta = { n, id, x: Math.round(Number(dati.x) || 0), y: Math.round(Number(dati.y) || 0), dati };
+  s.voluta = { n, id, ...posto(dati) };
   // Col menu del tasto destro aperto la carta aspetta che si chiuda: gli finirebbe sotto, mezza coperta.
   if (menuAperto(parent)) {
     contaUscita(parent, s, 'via');
@@ -223,7 +239,7 @@ function mostra(parent, dati) {
 function mostraChiusa(parent, s, id, dati, chiusa) {
   if (s.misura) contaUscita(parent, s, 'via');
   const n = ++s.giri;
-  s.voluta = { n, id: `chiusa:${id}`, x: Math.round(Number(dati.x) || 0), y: Math.round(Number(dati.y) || 0), dati };
+  s.voluta = { n, id: `chiusa:${id}`, ...posto(dati) };
   const foto = id ? parent._filoTabs.anteprime.chiusa(id) : null;
   if (foto) invia(s, 'anteprima:immagine', { id: s.voluta.id, src: foto.src, w: foto.w, h: foto.h });
   invia(s, 'anteprima:mostra', {

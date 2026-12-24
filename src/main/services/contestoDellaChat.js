@@ -32,12 +32,16 @@ async function fileDellEditor() {
   return { files, filesList };
 }
 
-async function sezioniDelContesto({ settings, modelloChat, modelloPrimo, memoriaNascosta = false, incognito = false, capacita, cambi, memoria = {}, statoSezioni, files, filesList }) {
-  let nomeModello = modelloPrimo || modelloChat;
+/** Il modello che riceverà la richiesta: il primo utilizzabile della catena. */
+async function nomeDelModello({ settings, modelloChat, modelloPrimo }) {
   try {
     const ch = buildAttemptChain(settings || await getEffectiveSettings(), modelloChat, ACTIONS.FILO_CHAT);
-    if (ch[0] && ch[0].model) nomeModello = ch[0].model;
+    if (ch[0] && ch[0].model) return ch[0].model;
   } catch (_) {}
+  return modelloPrimo || modelloChat;
+}
+
+async function sezioniDelContesto({ settings, nomeModello, memoriaNascosta = false, incognito = false, capacita, cambi, memoria = {}, statoSezioni, files, filesList }) {
   // Il diario del filo compattato (SPEC-CONTESTO § Tre livelli) sta nel CONTESTO, dopo la memoria.
   let diario = '';
   try { diario = memoriaNascosta ? '' : await Compattazione.sezione(incognito); } catch (e) { console.warn('[Filo] diario del filo non letto:', e?.message || e); }
@@ -87,7 +91,7 @@ function prepara(sender) {
     ]);
     const modelloChat = String(modelForAction(settings, ACTIONS.FILO_CHAT) || '');
     const sezioni = await sezioniDelContesto({
-      settings, modelloChat, modelloPrimo: primoModello(modelloChat, settings), capacita: Caps ? Caps.renderIndexForPrompt(cancelli) : '',
+      settings, nomeModello: await nomeDelModello({ settings, modelloChat, modelloPrimo: primoModello(modelloChat, settings) }), capacita: Caps ? Caps.renderIndexForPrompt(cancelli) : '',
       cambi, memoria, statoSezioni: stato.sezioniChat, ...file,
     });
     const testo = PROMPTS.filoChatDiSistema(ContestoFilo.anticipa({ sezioni }));
@@ -107,4 +111,4 @@ function mentreScrive(sender) {
 }
 function annulla() { clearTimeout(attesa); attesa = null; }
 
-module.exports = { sezioniDelContesto, fileDellEditor, primoModello, prepara, mentreScrive, annulla };
+module.exports = { sezioniDelContesto, fileDellEditor, primoModello, nomeDelModello, prepara, mentreScrive, annulla };

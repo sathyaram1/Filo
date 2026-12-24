@@ -374,6 +374,19 @@ jobs:
         shell: bash
         run: node scripts/release-novita.mjs "$VERSIONE" || echo "::warning::novita' del redattore non messe"
 
+      # electron-builder manda installer e blockmap insieme, e ognuno, se la bozza non c'e', ne apre una sua: la v0.3.36
+      # e' nata doppia, e Mac e Linux hanno attaccato i file alla bozza rimasta nascosta (#3623). Qui la trova gia' aperta.
+      - name: Una bozza sola per questa versione
+        if: steps.check.outputs.should_release == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || secrets.GITHUB_TOKEN }}
+          VERSIONE: ${{ steps.bump.outputs.version }}
+        shell: bash
+        run: |
+          set -e
+          git show "${GITHUB_SHA}:scripts/release-pagina.mjs" > "${RUNNER_TEMP}/release-pagina.mjs"
+          node "${RUNNER_TEMP}/release-pagina.mjs" --bozza --versione "$VERSIONE" --repo "$GITHUB_REPOSITORY"
+
       - name: Build e upload su GitHub Releases (come bozza)
         if: steps.check.outputs.should_release == 'true'
         env:
@@ -470,6 +483,7 @@ jobs:
         shell: bash
         run: |
           set -e
+          git show "${GITHUB_SHA}:scripts/release-pagina.mjs" > "${RUNNER_TEMP}/release-pagina.mjs"
           git show "${GITHUB_SHA}:scripts/release-impronte.mjs" > "${RUNNER_TEMP}/release-impronte.mjs"
           node "${RUNNER_TEMP}/release-impronte.mjs" --piattaforma Windows --cartella dist \
             --versione "$VERSIONE" --repo "$GITHUB_REPOSITORY" --commit "$COMMIT" --corsa "$CORSA"
@@ -590,10 +604,11 @@ jobs:
         run: |
           set -e
           mkdir -p "${{ runner.temp }}/allarme/scripts" "${{ runner.temp }}/strumenti"
-          cp scripts/release-platform-alarm.mjs scripts/build-alarm.mjs scripts/release-impronte.mjs "${{ runner.temp }}/allarme/scripts/"
+          cp scripts/release-platform-alarm.mjs scripts/build-alarm.mjs scripts/release-pagina.mjs scripts/release-impronte.mjs "${{ runner.temp }}/allarme/scripts/"
           cp scripts/npm-ci-ritenta.mjs "${{ runner.temp }}/strumenti/"
           cp scripts/release-novita.mjs "${{ runner.temp }}/strumenti/"
           cp scripts/release-impronte.mjs "${{ runner.temp }}/strumenti/"
+          cp scripts/release-pagina.mjs "${{ runner.temp }}/strumenti/"
           # Il Node di questa corsa: un tag vecchio il file non ce l'ha (#2207).
           V=$(tr -d '[:space:]' < .node-version)
           [ -n "$V" ] || { echo "::error::.node-version e' vuoto"; exit 1; }
@@ -702,6 +717,15 @@ jobs:
           # utenti. Se il server la restituisce gia', questo secret non serve.
           FILO_DEFAULT_SAFEBROWSING_KEY: ${{ secrets.FILO_DEFAULT_SAFEBROWSING_KEY }}
         run: node scripts/bake-default-config.mjs
+
+      # electron-builder attacca i file alla prima pagina con questo numero, anche se e' una bozza doppia (#3623).
+      - name: Una pagina sola per questa versione
+        id: pagina
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSIONE: ${{ steps.bersaglio.outputs.versione }}
+        shell: bash
+        run: node "${{ runner.temp }}/strumenti/release-pagina.mjs" --pubblicata --versione "$VERSIONE" --repo "$GITHUB_REPOSITORY"
 
       # Senza certificato Apple lo strumento di impacchettamento salta la firma
       # del tutto: ci pensa scripts/after-pack-mac.js a metterne una locale, che
@@ -874,10 +898,11 @@ jobs:
         run: |
           set -e
           mkdir -p "${{ runner.temp }}/allarme/scripts" "${{ runner.temp }}/strumenti"
-          cp scripts/release-platform-alarm.mjs scripts/build-alarm.mjs scripts/release-impronte.mjs "${{ runner.temp }}/allarme/scripts/"
+          cp scripts/release-platform-alarm.mjs scripts/build-alarm.mjs scripts/release-pagina.mjs scripts/release-impronte.mjs "${{ runner.temp }}/allarme/scripts/"
           cp scripts/npm-ci-ritenta.mjs "${{ runner.temp }}/strumenti/"
           cp scripts/release-novita.mjs "${{ runner.temp }}/strumenti/"
           cp scripts/release-impronte.mjs "${{ runner.temp }}/strumenti/"
+          cp scripts/release-pagina.mjs "${{ runner.temp }}/strumenti/"
           # Il Node di questa corsa: un tag vecchio il file non ce l'ha (#2207).
           V=$(tr -d '[:space:]' < .node-version)
           [ -n "$V" ] || { echo "::error::.node-version e' vuoto"; exit 1; }
@@ -983,6 +1008,15 @@ jobs:
           FILO_DEFAULT_TAVILY_KEY: ${{ secrets.FILO_DEFAULT_TAVILY_KEY }}
           FILO_DEFAULT_SAFEBROWSING_KEY: ${{ secrets.FILO_DEFAULT_SAFEBROWSING_KEY }}
         run: node scripts/bake-default-config.mjs
+
+      # Stesso passo della meta' Mac, e per lo stesso motivo.
+      - name: Una pagina sola per questa versione
+        id: pagina
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSIONE: ${{ steps.bersaglio.outputs.versione }}
+        shell: bash
+        run: node "${{ runner.temp }}/strumenti/release-pagina.mjs" --pubblicata --versione "$VERSIONE" --repo "$GITHUB_REPOSITORY"
 
       # EP_GH_IGNORE_TIME: la release esiste gia' (l'ha pubblicata la meta'
       # Windows) e lo strumento, per prudenza, si rifiuta di allegare file a una

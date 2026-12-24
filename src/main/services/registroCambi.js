@@ -132,8 +132,8 @@ function avvia() {
   if (!staccato) staccato = Disco.onScrittura(osserva, [C.SETTINGS, C.FILO_TIMERS, C.FILO_PROXY_RULES, C.ICON_LAYOUT]);
 }
 
-// Lo zoom non passa dallo storage: lo salva Chromium per sito. Il punto in cui il main lo viene a
-// sapere (tabs.js) è il suo salvataggio.
+// Lo zoom non si osserva sullo storage: la memoria per sito (src/main/tabs/zoomPerSito.js) non sa prima e dopo di una
+// raffica. Lo registra il punto in cui il main lo viene a sapere (src/main/tabs/).
 function registraZoom({ host, prima, dopo }, { incognito } = {}) {
   const a = Math.round(Number(prima));
   const b = Math.round(Number(dopo));

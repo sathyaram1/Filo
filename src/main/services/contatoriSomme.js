@@ -170,10 +170,8 @@ function catalogo(g = globalThis) {
       if (k === 'altro') return 'Altre impostazioni';
       if (k === 'autonomia.livello') return 'Quanto Filo fa da solo';
       if (k === 'autonomia.*') return 'Quanto Filo fa da solo, per tipo d’azione';
-      const v = Object.prototype.hasOwnProperty.call(vociCambi, k) ? vociCambi[k] : null;
-      let nome = v && v.nome;
-      if (typeof nome === 'function') { try { nome = nome('…'); } catch (_) { nome = ''; } }
-      return grande(typeof nome === 'string' && nome ? nome : k);
+      const v = Object.prototype.hasOwnProperty.call(vociCambi, k) ? g.SN_CAMBI.voce(k) : null;
+      return grande((v && v.nome) || k);
     },
     valore(k, valore) {
       if (valore === 'cambiato') return 'un valore scritto';

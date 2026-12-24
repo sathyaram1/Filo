@@ -420,6 +420,36 @@ test('una chiave detta a metà che indica più voci è un rifiuto con le chiavi,
   }
 });
 
+const CODICE = /=>|\$\{|function|undefined|\[object/;
+
+test('#1921.2 ogni voce del catalogo ha un nome da leggere, anche quando si parla di tutte insieme («base.*»)', () => {
+  const nomi = Object.keys(K.VOCI).map((k) => {
+    const { nome } = K.voce(k);
+    assert.equal(typeof nome, 'string', `${k}: il nome non è un testo`);
+    assert.ok(nome.trim() && !CODICE.test(nome), `${k}: «${nome}»`);
+    return nome;
+  });
+  assert.equal(new Set(nomi).size, nomi.length, 'due voci con lo stesso nome');
+  // La singola resta col suo.
+  assert.match(K.voce('models.filo_chat').nome, /^modello per «.+»$/);
+});
+
+test('#1921.2 il rifiuto di una chiave a metà e di un valore dice i nomi, mai il codice', () => {
+  const nomi = (chiave) => P.buildPreferencePartial(chiave, 'x').rifiuto;
+  assert.match(nomi('modello'), /«modello di una funzione»/);
+  assert.match(nomi('applicazioni'), /«cosa può fare Filo in ogni applicazione del computer»/);
+  for (const s of P.PREF_SETTERS) {
+    for (const parola of s.keys.flatMap((k) => k.split(/[ _]/))) {
+      const r = P.buildPreferencePartial(parola, 'x');
+      if (r && r.rifiuto) assert.doesNotMatch(r.rifiuto, CODICE, parola);
+    }
+    assert.doesNotMatch(P.spiegaNonValida(s.keys[0], 'x').rifiuto, CODICE, s.keys[0]);
+  }
+  assert.match(P.spiegaNonValida('modello_funzione', '').rifiuto, /che «modello di una funzione» accetta/);
+  // Il nome mostrato vale come la chiave.
+  assert.ok(P.buildPreferencePartial('cosa può fare Filo in ogni applicazione del computer', 'Excel: usa').partial.altreApp);
+});
+
 test('le voci di lettura tornano automatiche con «predefinita», «di serie» o un no, invece di salvarle come nome', () => {
   for (const v of ['predefinita', 'predefinito', 'di serie', 'automatica', 'nessuna', false, 'no']) {
     assert.equal(P.buildPreferencePartial('voce_modello', v).partial.tts.modelVoice, '', `voce naturale «${v}»`);

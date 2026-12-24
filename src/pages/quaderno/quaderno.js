@@ -20,7 +20,7 @@
 
   const send = (m) => Promise.resolve(chrome.runtime.sendMessage(m)).catch(() => null);
 
-  function quando(iso, { lunga = false } = {}) {
+  function quando(iso, { lunga = false, conOra = false } = {}) {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return '';
     if (lunga) return d.toLocaleString('it-IT', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -30,7 +30,8 @@
     if (g(d) === oggi) return `oggi, ${ora}`;
     if (g(d) === oggi - 864e5) return `ieri, ${ora}`;
     const stessoAnno = d.getFullYear() === new Date().getFullYear();
-    return d.toLocaleDateString('it-IT', stessoAnno ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
+    const giorno = d.toLocaleDateString('it-IT', stessoAnno ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
+    return conOra ? `${giorno}, ${ora}` : giorno;
   }
 
   // ── Stato ────────────────────────────────────────────────────────────────
@@ -40,11 +41,15 @@
   let ultimaNascosta = null;
 
   const chiave = (it) => {
-    if (it.tipo === 'nascosta') return `n:${it.id}`;
+    if (it.tipo === 'nascosta') return `${it.diario ? 'nd' : 'n'}:${it.id}`;
+    if (it.tipo === 'diario') return `d:${it.id}`;
     if (it.tipo === 'proposta') return `p:${it.id}`;
     if (it.tipo === 'sito') return `s:${it.host}`;
     return `m:${it.via.modulo}|${it.via.riga}`;
   };
+
+  // Il diario cresce di una riga al giorno: i giorni oltre questi stanno chiusi, e il quaderno resta corto.
+  const GIORNI_APERTI = 14;
 
   function gruppi(d) {
     const out = [];
@@ -61,8 +66,16 @@
     if (d.sempreAperte && d.sempreAperte.length) {
       out.push({ id: 'siti', titolo: 'Siti sempre aperti', righe: d.sempreAperte.map((s) => ({ tipo: 'sito', host: s.host, testo: `Tieni sempre aperto ${s.host}`, nata: s.ts, fonti: [] })) });
     }
-    if (d.nascoste && d.nascoste.length) {
-      out.push({ id: 'nascoste', titolo: 'Nascoste', nascoste: true, righe: d.nascoste.map((n) => ({ ...n, tipo: 'nascosta' })) });
+    // Il diario delle conversazioni (#1563.2): dalla riga più recente, le ore e poi i giorni.
+    const D = d.diario || {};
+    const giorni = [...(D.giorni || [])].reverse();
+    const righe = (l) => l.map((r) => ({ ...r, tipo: 'diario' }));
+    const recenti = [...(D.ore || [])].reverse().concat(giorni.slice(0, GIORNI_APERTI));
+    if (recenti.length) out.push({ id: 'diario', titolo: 'Diario', lungo: true, righe: righe(recenti) });
+    if (giorni.length > GIORNI_APERTI) out.push({ id: 'diario-prima', titolo: 'Giorni più vecchi', lungo: true, chiuso: true, righe: righe(giorni.slice(GIORNI_APERTI)) });
+    const nascoste = [...(d.nascoste || []), ...(D.nascoste || []).map((n) => ({ ...n, diario: true }))];
+    if (nascoste.length) {
+      out.push({ id: 'nascoste', titolo: 'Nascoste', chiuso: true, righe: nascoste.map((n) => ({ ...n, tipo: 'nascosta' })) });
     }
     return out;
   }
@@ -99,6 +112,8 @@
       if (!ge) { ge = creaGruppo(g); gruppiEl.set(g.id, ge); }
       ge.titolo.textContent = g.titolo;
       ge.conto.textContent = String(g.righe.length);
+      // Due o tre righe spezzate fra due colonne restano senza titolo sopra.
+      ge.el.classList.toggle('qd-lungo', !!g.lungo && g.righe.length > 8);
       if (ge.el.previousElementSibling !== prima || ge.el.parentNode !== box) box.insertBefore(ge.el, prima ? prima.nextSibling : box.firstChild);
       prima = ge.el;
       let dopo = null;
@@ -133,8 +148,8 @@
     h.append(titolo, conto);
     const lista = document.createElement('div');
     lista.className = 'qd-lista';
-    if (g.nascoste) {
-      // Le nascoste non entrano nelle conversazioni: chiuse finché l'utente non le cerca.
+    if (g.chiuso) {
+      // Chiuse finché l'utente non le cerca: le nascoste, che non entrano nelle conversazioni, e i giorni lontani.
       const det = document.createElement('details');
       det.className = 'qd-nascoste';
       const sum = document.createElement('summary');
@@ -159,6 +174,10 @@
     return b;
   }
 
+  const siCorregge = (it) => it.tipo === 'riga' || it.tipo === 'diario';
+  const nomeTogli = (it) => (it.tipo === 'diario' ? 'Togli dal diario' : 'Togli dalla memoria');
+  const nomeRimetti = (it) => (it.diario ? 'Rimetti nel diario' : 'Rimetti in memoria');
+
   function riempiRiga(r) {
     if (r.smonta) r.smonta();
     const it = r.it;
@@ -172,7 +191,7 @@
     const t = document.createElement('span');
     t.className = 'qd-testo';
     t.textContent = it.testo;
-    if (it.tipo === 'riga') {
+    if (siCorregge(it)) {
       t.title = 'Doppio clic per correggere';
       t.addEventListener('dblclick', () => correggi(r));
     }
@@ -192,7 +211,7 @@
       if (fonti.length > 1) {
         const n = document.createElement('span');
         n.textContent = `${fonti.length} punti del filo`;
-        n.title = 'Il tasto destro sulla riga li elenca tutti';
+        n.title = fonti.length > FONTI_IN_MENU ? 'Il tasto destro sulla riga elenca le conversazioni da cui viene' : 'Il tasto destro sulla riga li elenca tutti';
         meta.append(n);
       }
     } else if (it.nata && it.tipo !== 'sito') {
@@ -222,11 +241,13 @@
     el.append(corpo);
     const tasti = document.createElement('div');
     tasti.className = 'qd-tasti';
-    if (it.tipo === 'riga') {
+    if (siCorregge(it)) {
       tasti.append(tasto('pencil', 'Correggi', () => correggi(r)));
-      const via = tasto('close', 'Togli dalla memoria', () => togli(it), 'qd-via');
+      const via = tasto('close', nomeTogli(it), () => togli(it), 'qd-via');
       // Tolta non è cancellata (#872): il fumetto dice dove resta e cosa la toglie del tutto (#1541).
-      via.dataset.tip = 'Togli dalla memoria\nResta fra le nascoste, così Filo non la reimpara. Per toglierla del tutto: «Cancella per sempre».';
+      via.dataset.tip = it.tipo === 'diario'
+        ? 'Togli dal diario\nFilo non ne tiene più conto e resta fra le nascoste. La conversazione da cui viene non cambia.'
+        : 'Togli dalla memoria\nResta fra le nascoste, così Filo non la reimpara. Per toglierla del tutto: «Cancella per sempre».';
       tasti.append(via);
     } else if (it.tipo === 'proposta') {
       tasti.append(tasto('check', 'Tienila in memoria', () => decidi(it, true)));
@@ -234,7 +255,7 @@
     } else if (it.tipo === 'sito') {
       tasti.append(tasto('close', 'Non tenerlo più aperto', () => togli(it), 'qd-via'));
     } else {
-      tasti.append(tasto('undo', 'Rimetti in memoria', () => rimetti(it)));
+      tasti.append(tasto('undo', nomeRimetti(it), () => rimetti(it)));
       tasti.append(tasto('trash', 'Cancella per sempre', () => perSempre(it), 'qd-via'));
     }
     el.append(tasti);
@@ -242,14 +263,18 @@
 
   // ── Azioni ───────────────────────────────────────────────────────────────
 
-  function esito(testo, { rimetti: id = null } = {}) {
+  const alDiario = (id, cosa, altro) => send({ type: MSG.FILO_DIARIO_RIGA, id, cosa, ...altro });
+  // Un gesto non riuscito non è una riga sparita: la riga c'è ancora, e si riprova.
+  const mancata = (r) => (r && r.ok ? 'Non c\'era più: ecco com\'è adesso' : 'Non ci sono riuscito: riprova.');
+
+  function esito(testo, { rimetti: id = null, diario = false } = {}) {
     const e = $('esito');
     e.textContent = testo;
     if (id) {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = 'Rimetti';
-      b.addEventListener('click', () => rimetti({ id }));
+      b.addEventListener('click', () => rimetti({ id, diario }));
       e.append(' · ', b);
     }
     e.hidden = false;
@@ -268,23 +293,24 @@
     // Dal tasto destro su una riga in correzione: quello che c'era nel campo non si salva, si toglie la riga.
     const aperta = inModifica === chiave(it) ? nodi.get(inModifica) : null;
     if (aperta && aperta.chiudi) await aperta.chiudi(false);
-    const r = await send(it.tipo === 'sito' ? { type: MSG.FILO_MEMORY_FORGET, sempreAperta: it.host } : { type: MSG.FILO_MEMORY_FORGET, ...it.via });
-    tolta(r, it.tipo === 'sito' ? `${it.host} non resta più aperto` : '');
+    const r = it.tipo === 'diario' ? await alDiario(it.id, 'togli')
+      : await send(it.tipo === 'sito' ? { type: MSG.FILO_MEMORY_FORGET, sempreAperta: it.host } : { type: MSG.FILO_MEMORY_FORGET, ...it.via });
+    tolta(r, it.tipo === 'sito' ? `${it.host} non resta più aperto` : '', it.tipo === 'diario');
     await carica();
   }
 
-  function tolta(r, testo = '') {
+  function tolta(r, testo = '', diario = false) {
     if (r && r.ok && r.tolta) {
       ultimaNascosta = r.id || null;
-      esito(testo || 'Tolta: non entra più nelle conversazioni', { rimetti: r.id || null });
+      esito(testo || 'Tolta: non entra più nelle conversazioni', { rimetti: r.id || null, diario });
     } else {
-      esito('Non c\'era più: ecco com\'è adesso');
+      esito(mancata(r));
     }
   }
 
   async function rimetti(it) {
-    const r = await send({ type: MSG.FILO_MEMORY_RESTORE, id: it.id });
-    esito(r && r.ok && r.rimessa ? 'Rimessa in memoria' : 'Non c\'era più: ecco com\'è adesso');
+    const r = it.diario ? await alDiario(it.id, 'rimetti') : await send({ type: MSG.FILO_MEMORY_RESTORE, id: it.id });
+    esito(r && r.ok && r.rimessa ? (it.diario ? 'Rimessa nel diario' : 'Rimessa in memoria') : mancata(r));
     if (ultimaNascosta === it.id) ultimaNascosta = null;
     await carica();
   }
@@ -297,14 +323,25 @@
       okLabel: 'Cancella',
     }) : false;
     if (!ok) return;
-    const r = await send({ type: MSG.FILO_MEMORY_FOREVER, id: it.id });
-    esito(r && r.ok && r.cancellata ? 'Cancellata per sempre' : 'Non c\'era più: ecco com\'è adesso');
+    const r = it.diario ? await alDiario(it.id, 'per_sempre') : await send({ type: MSG.FILO_MEMORY_FOREVER, id: it.id });
+    esito(r && r.ok && r.cancellata ? 'Cancellata per sempre' : mancata(r));
     await carica();
   }
 
   // Dove una riga è nata: il primo messaggio dell'utente fra le sue fonti, se c'è (la risposta di Filo viene dopo).
   const nascita = (fonti) => fonti.find((f) => f.role === 'user') || fonti[0];
-  const nomeFonte = (f) => `${f.role === 'user' ? 'Vai al tuo messaggio' : 'Vai alla risposta di Filo'} · ${quando(f.ts)}`;
+  // Tante fonti (un giorno intero del diario): una per conversazione, o quella della sera resterebbe fuori. Ancora troppe:
+  // le prime dove la riga è nata, l'ultima dove è stata ripresa.
+  const FONTI_IN_MENU = 8;
+  function fontiDaElencare(fonti) {
+    if (fonti.length <= FONTI_IN_MENU) return fonti;
+    const perChat = new Map();
+    for (const f of fonti) perChat.set(f.chat, [...(perChat.get(f.chat) || []), f]);
+    const punti = [...perChat.values()].map(nascita);
+    return punti.length > FONTI_IN_MENU ? [...punti.slice(0, FONTI_IN_MENU - 1), punti[punti.length - 1]] : punti;
+  }
+  // Con l'ora: i punti di un giorno del diario hanno tutti la stessa data.
+  const nomeFonte = (f) => `${f.role === 'user' ? 'Vai al tuo messaggio' : 'Vai alla risposta di Filo'} · ${quando(f.ts, { conOra: true })}`;
 
   function vai(fonte) {
     if (!fonte || !fonte.id) return;
@@ -314,7 +351,7 @@
   // La correzione si scrive sul posto: Invio, ✓ o uscire dalla riga la salvano (vuota, la toglie); Esc o × lasciano
   // com'era. Un clic dentro la riga non porta via il fuoco dal campo, sennò salverebbe prima di fare quello che chiede.
   function correggi(r) {
-    if (r.it.tipo !== 'riga') return;
+    if (!siCorregge(r.it)) return;
     if (inModifica === chiave(r.it)) { const c = r.el.querySelector('.qd-campo'); if (c) c.focus(); return; }
     if (inModifica) { const altra = nodi.get(inModifica); if (altra && altra.chiudi) altra.chiudi(true); }
     const k = chiave(r.it);
@@ -363,7 +400,9 @@
       const nuovo = campo.value.replace(/\s+/g, ' ').trim();
       if (salva && nuovo !== r.it.testo) {
         const fonti = (Array.isArray(r.it.fonti) ? r.it.fonti : []).map((f) => f && f.id).filter(Boolean);
-        const res = await send({ type: MSG.FILO_MEMORY_EDIT, via: r.it.via, testo: nuovo, fonti });
+        const diario = r.it.tipo === 'diario';
+        const res = diario ? await alDiario(r.it.id, 'correggi', { testo: nuovo })
+          : await send({ type: MSG.FILO_MEMORY_EDIT, via: r.it.via, testo: nuovo, fonti });
         if (!res || !res.ok) {
           const errore = res && res.rifiuto && res.error ? String(res.error) : 'Non sono riuscito a salvarla: riprova.';
           if (!campo.isConnected) { smonta(); esito(errore); return; }
@@ -378,7 +417,7 @@
         }
         smonta();
         if (inModifica === k) inModifica = null;
-        if ('tolta' in res) tolta(res);
+        if ('tolta' in res) tolta(res, '', diario);
         else esito(res.corretta ? 'Corretta: vale dal prossimo messaggio' : 'Non c\'era più: ecco com\'è adesso');
         await carica();
         const dopo = res.testo ? [...nodi.values()].find((x) => x.it && x.it.testo === res.testo) : null;
@@ -418,20 +457,19 @@
     if (it.tipo === 'proposta') {
       voci.push({ type: 'item', icon: icona('check', 16), label: 'Tienila in memoria', onClick: () => { decidi(it, true).catch(() => {}); } });
       voci.push({ type: 'item', icon: icona('close', 16), label: 'Non tenerla', onClick: () => { decidi(it, false).catch(() => {}); } });
-    } else if (it.tipo === 'riga') {
+    } else if (siCorregge(it)) {
       voci.push({ type: 'item', icon: icona('pencil', 16), label: 'Correggi', onClick: () => correggi(r) });
-      voci.push({ type: 'item', icon: icona('close', 16), label: 'Togli dalla memoria', onClick: () => { togli(it).catch(() => {}); } });
+      voci.push({ type: 'item', icon: icona('close', 16), label: nomeTogli(it), onClick: () => { togli(it).catch(() => {}); } });
     } else if (it.tipo === 'sito') {
       voci.push({ type: 'item', icon: icona('close', 16), label: 'Non tenerlo più aperto', onClick: () => { togli(it).catch(() => {}); } });
     } else {
-      voci.push({ type: 'item', icon: icona('undo', 16), label: 'Rimetti in memoria', onClick: () => { rimetti(it).catch(() => {}); } });
+      voci.push({ type: 'item', icon: icona('undo', 16), label: nomeRimetti(it), onClick: () => { rimetti(it).catch(() => {}); } });
       voci.push({ type: 'item', icon: icona('trash', 16), label: 'Cancella per sempre', onClick: () => { perSempre(it).catch(() => {}); } });
     }
     const fonti = Array.isArray(it.fonti) ? it.fonti : [];
-    if (fonti.length === 1) voci.push({ type: 'item', icon: icona('filoLogo', 16), label: 'Vai al punto del filo', onClick: () => vai(fonti[0]) });
-    // Tante fonti: le prime dove la riga è nata, l'ultima dove è stata ripresa; le altre stanno nel filo fra le due.
-    const elenco = fonti.length > 8 ? [...fonti.slice(0, 7), fonti[fonti.length - 1]] : (fonti.length > 1 ? fonti : []);
-    for (const f of elenco) voci.push({ type: 'item', icon: icona('filoLogo', 16), label: nomeFonte(f), onClick: () => vai(f) });
+    for (const f of fontiDaElencare(fonti)) {
+      voci.push({ type: 'item', icon: icona('filoLogo', 16), label: fonti.length === 1 ? 'Vai al punto del filo' : nomeFonte(f), onClick: () => vai(f) });
+    }
     voci.push({ type: 'item', icon: icona('copy', 16), label: 'Copia il testo', onClick: () => { navigator.clipboard.writeText(it.testo).catch(() => {}); } });
     return voci;
   }
@@ -470,7 +508,7 @@
     await carica();
     try {
       chrome.runtime.onMessage.addListener((m) => {
-        if (m && (m.type === MSG.FILO_MEMORY_CHANGED || m.type === MSG.FILO_CHATS_UPDATED)) presto();
+        if (m && (m.type === MSG.FILO_MEMORY_CHANGED || m.type === MSG.FILO_DIARIO_CAMBIATO || m.type === MSG.FILO_CHATS_UPDATED)) presto();
       });
     } catch (_) {}
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') presto(); });

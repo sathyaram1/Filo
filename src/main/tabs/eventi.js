@@ -23,7 +23,8 @@ const ContatoriHomePagina = require('../services/contatoriHomePagina');
 const ContatoriSicurezza = require('../services/contatoriSicurezza');
 const Strade = require('../services/contatoriStrade');
 require('../../shared/audioState');
-const { audibleFromEvent } = globalThis.SN_AUDIO_STATE;
+const Audio = globalThis.SN_AUDIO_STATE;
+const Lettori = require('./lettoriDellaPagina');
 require('../../shared/authPopup');
 const { isAuthPopup } = globalThis.SN_AUTH_POPUP;
 require('../../shared/urlNav');
@@ -89,12 +90,18 @@ const PAGE_SELECTION_CSS = `
 [data-sn-theme] ::-moz-selection { background-color: var(--sn-selection-bg, rgba(196, 90, 59, 0.30)) !important; }
 `;
 
-// Una regola sola per «suona adesso»: un lettore in corsa E il motore che lo sente, qualunque dei due arrivi per ultimo.
 // Dopo una pausa breve o un cambio di brano il motore non ridice «suona» (#1686): lo stato si ricalcola a ogni evento.
 function aggiornaSuono(tab) {
-  const ora = !!(tab.audible && tab._mediaInCorso);
-  if (ora || tab._suonaOra) tab.audioAt = Date.now();
-  tab._suonaOra = ora;
+  const breve = Audio.aggiorna(tab);
+  if (!breve) return;
+  Lettori.eraUnAvviso(tab.view && tab.view.webContents, breve.da).catch(() => false)
+    .then((avviso) => Audio.giudicato(tab, breve, avviso));
+}
+
+// Gli eventi arrivano uno per lettore: un avviso che finisce accanto alla musica non deve farla credere ferma.
+function lettori(tab, quanti) {
+  tab._mediaInCorso = Math.max(0, (Number(tab._mediaInCorso) || 0) + quanti);
+  aggiornaSuono(tab);
 }
 
 function nodoDi(pid, rid) {
@@ -756,16 +763,16 @@ class EventiSchede {
     // §2.1 — una scheda che suona NON si archivia mai. La forma dell'evento cambia da una
     // versione di Electron all'altra: audibleFromEvent le normalizza tutte.
     wc.on('audio-state-changed', (e, arg) => {
-      const audible = audibleFromEvent(e, arg);
+      const audible = Audio.audibleFromEvent(e, arg);
       // Quando ha suonato un lettore della pagina: «rimettimi la musica» riprende questa, anche chiusa o dopo un riavvio
-      // (#1397). Un suono di notifica o un video muto non contano: serve un lettore in corsa che si sente.
+      // (#1397).
       const cambia = tab.audible !== audible;
       tab.audible = audible;
       aggiornaSuono(tab);
       if (cambia) this._broadcast();
     });
-    wc.on('media-started-playing', () => { tab._mediaInCorso = true; aggiornaSuono(tab); });
-    wc.on('media-paused', () => { tab._mediaInCorso = false; aggiornaSuono(tab); });
+    wc.on('media-started-playing', () => lettori(tab, 1));
+    wc.on('media-paused', () => lettori(tab, -1));
 
     // #151 — un video via proxy brucia GB in fretta: dopo un po' una nota discreta, una volta
     // per sessione. Soglia e regola in geoBlockRules.shouldNoteVideoData; qui solo l'accumulo.

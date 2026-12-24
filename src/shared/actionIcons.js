@@ -60,6 +60,7 @@
     DIMENTICA: 'eraser',
     TOGLI_CHAT: 'trash',
     ELIMINA_FILE: 'trash',
+    RIMETTI_FILE: 'restore',
     RIMETTI_CHAT: 'restore',
     VAI_ALLA_CHAT: 'filoLogo',
     CORREGGI_MEMORIA: 'pencil',

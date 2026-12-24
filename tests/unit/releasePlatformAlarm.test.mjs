@@ -180,6 +180,20 @@ describe('le release, lette da GitHub', () => {
     assert.equal(paginaDellaVersione(null, 'v0.2.301'), null);
     assert.equal(ultimaPubblicata([...storia, R('v0.3.0', [], { bozza: true })]), 'v0.2.301');
   });
+
+  test('una bozza doppia non nasconde la pagina pubblicata: si nominano i file che mancano a chi scarica (#3623)', () => {
+    const doppia = [
+      R('v0.3.36', ['Filo-Linux.AppImage', 'latest-linux.yml', ...TUTTI_MAC], { bozza: true }),
+      R('v0.3.36', [...WIN, 'Se-Filo-non-si-apre-Linux.txt']),
+      R('v0.3.35', [...WIN, ...TUTTI_LINUX, ...TUTTI_MAC]),
+    ];
+    const pagina = paginaDellaVersione(doppia, 'v0.3.36');
+    assert.deepEqual(pagina, { esiste: true, allegati: [...WIN, 'Se-Filo-non-si-apre-Linux.txt'] });
+    const { titolo } = componiAllarme({ piattaforma: 'Linux', versione: 'v0.3.36', passo: 'controllo', pagina });
+    assert.match(titolo, /^Filo per Linux non è nella release v0\.3\.36/);
+    assert.deepEqual(chiaviAllarme('Mac', { versione: 'v0.3.36', rilasci: doppia }), ['piattaforma:mac:dopo-v0.3.35']);
+    assert.deepEqual(paginaDellaVersione(doppia.slice(0, 1), 'v0.3.36').allegati, doppia[0].allegati, 'con la sola bozza si legge quella');
+  });
 });
 
 const ESITI_ESEMPIO = JSON.stringify({
@@ -384,7 +398,7 @@ describe('il feedback che si apre', () => {
     const base = cartellaTemporanea('filo-allarme-');
     const vero = join(base, 'vero', 'scripts');
     mkdirSync(vero, { recursive: true });
-    for (const f of ['release-platform-alarm.mjs', 'build-alarm.mjs']) {
+    for (const f of ['release-platform-alarm.mjs', 'build-alarm.mjs', 'release-pagina.mjs']) {
       copyFileSync(join(ROOT, 'scripts', f), join(vero, f));
     }
     collegaCartella(join(base, 'vero'), join(base, 'link'));

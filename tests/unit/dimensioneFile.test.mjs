@@ -52,6 +52,7 @@ const IMPRONTA_NATI_GRANDI = 'af4fcf65768a83c5974c2c409deb20f017101d5f36300ae5fa
 // spostato qui non fa rosso, perché la divisione arriva da main su rami che non lo toccano: la prova lo stampa.
 const SCESI = Object.freeze([
   'scripts/dispatch.mjs',
+  'scripts/manutentore.mjs',
   'src/main/tabs.js',
   'src/pages/dashboard/dashboard.js',
   'src/shared/constants.js',

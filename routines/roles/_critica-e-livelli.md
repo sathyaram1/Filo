@@ -30,6 +30,12 @@ non la lancia nessuno: gira in GitHub a ogni fusione su main.
   main manca, come una prova del giro: lì un caso su una cosa che il ramo
   aggiunge è rosso su main per costruzione, e il difetto è del ramo. Uno spec
   che da una parte non parte non dà verdetto.
+- Un unit rosso sulla fusione col ramo, che su `main` da solo passa, è un
+  rilievo interno di livello 2 col titolo del caso. La registrazione manda al
+  server anche l'elenco che `finish:check` ha visto su questo commit: con unit
+  rossi del ramo il lavoro non passa e i rilievi non restano da parte, perché il
+  cancello lo rifiuterebbe; va al correttore. Per questo `finish:check` finisce
+  prima che registri.
 - Un rosso d'ambiente che nel file non c'è non lo aggiungi tu: è un rilievo,
   col caso e il motivo.
 - Nel contenitore delle routine `npx playwright test` si accende da solo lo

@@ -173,12 +173,21 @@
       if (!el || el.nodeType !== 1 || !CAMPO_CON_VALORE.test(el.tagName)) return false;
       const tipo = String(el.getAttribute('type') || '').toLowerCase();
       if (el.tagName === 'INPUT' && INPUT_BOTTONE.test(tipo)) return false;
-      if (copertoAschermo(el) || eranoCoperti.has(el)) return true;
+      return eranoCoperti.has(el) || nomeSegreto(el, [etichettaVicina(el)]) || formaDiCarta(el.value);
+    }
+
+    function nomeSegreto(el, altri = []) {
+      if (copertoAschermo(el)) return true;
       if (AUTOCOMPLETE_SEGRETO.test(String(el.getAttribute('autocomplete') || ''))) return true;
       const nomi = ['aria-label', 'placeholder', 'name', 'id', 'title'].map((a) => el.getAttribute(a) || '');
-      nomi.push(etichettaCollegata(el), etichettaVicina(el));
-      if (PAROLE_SEGRETE.test(nomi.join(' ').replace(/([a-z])([A-Z])/g, '$1 $2'))) return true;
-      return formaDiCarta(el.value);
+      nomi.push(etichettaCollegata(el), ...altri);
+      return PAROLE_SEGRETE.test(nomi.join(' ').replace(/([a-z])([A-Z])/g, '$1 $2'));
+    }
+
+    // Un editor del sito (contenteditable) che si chiama come un campo segreto, o che ha dentro un numero di carta. Il
+    // testo scritto subito prima non è il suo nome: in una chat è il messaggio sopra.
+    function editorSegreto(el, testo) {
+      return formaDiCarta(testo) || nomeSegreto(el, ['aria-placeholder', 'data-placeholder'].map((a) => el.getAttribute(a) || ''));
     }
 
     // Le caselle corte vicine sono un campo solo diviso in pezzi (carta in quattro, codice in sei): l'etichetta e
@@ -250,7 +259,7 @@
       return out;
     }
 
-    return { campoSegreto, copertoAschermo, etichettaCollegata, etichettaVicina, campiInVista, valoriSegreti, NOMI_DEI_CAMPI, ETICHETTE_NON_LATINE,
+    return { campoSegreto, editorSegreto, copertoAschermo, etichettaCollegata, etichettaVicina, campiInVista, valoriSegreti, NOMI_DEI_CAMPI, ETICHETTE_NON_LATINE,
       CODICI_ACCESSO, LETTERA, ANNUNCI_ATTACCATI, FINE_VALORE, APRE_VALORE };
   }
 

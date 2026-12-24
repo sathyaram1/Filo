@@ -139,6 +139,8 @@
   top: calc(100% + 4px);
   max-height: 260px;
   overflow-y: auto;
+  /* In fondo all'elenco la rotella non passa alla pagina: scorrerebbe lei, e il menu si chiuderebbe. */
+  overscroll-behavior: contain;
   padding: 4px 0;
   background: var(--sn-overlay-bg);
   border: 1px solid var(--sn-border);

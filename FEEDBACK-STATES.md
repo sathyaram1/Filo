@@ -317,7 +317,7 @@ all'owner, il freno.
   `prioritaOwner` nelle schede). Le 2 di prima scendono a 1 con l'operazione una tantum `transizione` di
   `ownerManutentore`.
 - **Quante insieme.** Niente tetti per priorità: le 3 partono oltre N (dall'ordine, o da sole dopo l'attesa), il resto fino al parallelismo **N** del
-  manutentore, sotto il **freno d'emergenza** dell'owner (`config/routines.maxSessions`, 1–20, predefinito 20,
+  manutentore, sotto il **freno d'emergenza** dell'owner (`config/routines.maxSessions`, 1–40, predefinito 20,
   Gestione → Automazioni). Senza N vale il freno.
 - **Guasti.** Niente fermo globale: il lavoro che dichiara un guasto resta fermo (`fermoManutentore`) finché
   `sblocca` del manutentore o dell'owner, una loro nota o un'attesa sulla correzione non lo sbloccano; gli altri
@@ -822,6 +822,9 @@ chiesta dall'owner passano dai giudici come prima. Per il fidato il mittente dec
     pacchetto. La consigliata, data prima o dopo, lo lascia chiuso; un'altra scelta, o parole in più, prima
     della fusione gli toglie il segno e dopo la fusione parte con lei, e dopo la fusione lo rimette in coda.
     Il lavoro chiuso senza fusione lo manda all'owner come ogni attesa rotta (`attesa_chiusa`).
+    Nella verifica locale questo derivato non nasce (#1202.4): la domanda (`critica --domanda`) si apre sulla
+    pratica del lavoro quando è tutto su main, e non lo ferma. La consigliata non fa ripartire niente, un'altra
+    scelta continua in un figlio. Regole e strumenti: `scripts/lib/domande-locali.mjs`.
 
   Chi è fermo con l'origine (`design`, `origine_bloccata`) la segue anche quando l'owner la libera:
   torna ad aspettarla (`design → unlabeled`) se il lavoro riparte, entra in coda (`design → todo`) se

@@ -4,10 +4,11 @@
 
 import { createServer } from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
-import { paginaDellAiuto, statoDi } from './helpers/riquadri.mjs';
+import { accantoAperta, chiudiAccanto, spiegazioneAccanto } from './helpers/chatAccanto.mjs';
+import { statoDi } from './helpers/riquadri.mjs';
 
-// Sui siti la spiegazione sta in uno shadow root chiuso (#1071): il titolo si legge dal mondo dei content script.
-const titolo = async (app, page, frame = null) => (await statoDi(app, page, '.sn-popup .sn-popup-title', frame))?.testo || '';
+// Sui siti la traduzione sta in uno shadow root chiuso (#1071): il titolo si legge dal mondo dei content script.
+const titolo = async (app, page) => (await statoDi(app, page, '.sn-popup .sn-popup-title'))?.testo || '';
 
 const TESTO = `<!doctype html><html><body style="margin:0;padding:16px;font:16px sans-serif">
   <p id="testo">Una frase abbastanza lunga da poterla selezionare, spiegare e tradurre.</p>
@@ -64,7 +65,7 @@ test('Alt+E sul testo selezionato apre la spiegazione, e la pagina non vede il t
   await page.locator('#testo').click();
   await seleziona(page, '#testo');
   await premi(app, 'E');
-  await expect.poll(() => titolo(app, page), { timeout: 8000 }).toBe('Approfondimento');
+  await spiegazioneAccanto(app, 'Una frase abbastanza lunga');
   expect(await page.evaluate(() => window.__visti)).toEqual([]);
 });
 
@@ -76,24 +77,24 @@ test('Alt+T sul testo selezionato apre la traduzione', async ({ app, openTab, te
   await expect.poll(() => titolo(app, page), { timeout: 8000 }).toBe('Traduzione');
 });
 
-test('Alt+H apre l\'Aiuto sulla pagina, anche col fuoco sulla barra di Filo', async ({ app, openTab, testServer }) => {
-  const page = await testServer.openReady(openTab, TESTO);
+test('Alt+H apre l\'Aiuto accanto alla pagina, anche col fuoco sulla barra di Filo', async ({ app, openTab, testServer }) => {
+  await testServer.openReady(openTab, TESTO);
   await premi(app, 'H');
-  await expect((await paginaDellAiuto(app, page)).locator('.sn-sidebar')).toBeVisible({ timeout: 8000 });
+  await expect.poll(() => accantoAperta(app), { timeout: 8000 }).toBe(true);
 
-  const altra = await testServer.openReady(openTab, TESTO);
+  await chiudiAccanto(app);
   await premi(app, 'H', { dove: 'barra' });
-  await expect((await paginaDellAiuto(app, altra)).locator('.sn-sidebar')).toBeVisible({ timeout: 8000 });
+  await expect.poll(() => accantoAperta(app), { timeout: 8000 }).toBe(true);
 });
 
 test('Alt+H funziona anche su una pagina interna di Filo', async ({ app, openTab }) => {
   const page = await openTab('filo://options/options.html');
   await page.waitForFunction(() => document.documentElement.dataset.filoContentScripts === '1', null, { timeout: 8000 });
   await premi(app, 'H');
-  await expect(page.locator('.sn-sidebar')).toBeVisible({ timeout: 8000 });
+  await expect.poll(() => accantoAperta(app), { timeout: 8000 }).toBe(true);
 });
 
-test('Alt+E sul testo selezionato dentro un riquadro di un altro sito apre la spiegazione lì', async ({ app, openTab, testServer }) => {
+test('Alt+E sul testo selezionato dentro un riquadro di un altro sito apre la spiegazione di quel testo', async ({ app, openTab, testServer }) => {
   const innerUrl = testServer.html(INNER).replace('127.0.0.1', 'blocked.test');
   const page = await testServer.openReady(openTab, `<!doctype html><html><body style="margin:0;padding:12px">
     <iframe id="embed" src="${innerUrl}" width="600" height="300"></iframe></body></html>`);
@@ -102,7 +103,7 @@ test('Alt+E sul testo selezionato dentro un riquadro di un altro sito apre la sp
   const frame = page.frames().find((f) => f !== page.mainFrame());
   await seleziona(frame, '#inner-text');
   await premi(app, 'E');
-  await expect.poll(async () => (await statoDi(app, page, '.sn-popup', frame))?.visibile, { timeout: 8000 }).toBe(true);
+  await spiegazioneAccanto(app, 'Testo dentro il riquadro incorporato');
 });
 
 test('Alt+S salva la pagina e chiude la scheda una volta sola, anche tenendolo premuto', async ({ app, openTab, testServer }) => {
@@ -189,19 +190,6 @@ function tastieraSullaAttiva(app) {
   });
 }
 
-// Sui siti l'Aiuto sta nello strato sopra la scheda (#1509.3); la domanda alla scheda resta, ed è anche l'attesa che
-// la pagina appena tornata davanti risponda.
-function aiutoSullaAttiva(app) {
-  return app.evaluate(async ({ BrowserWindow }) => {
-    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-    const t = w._filoTabs.tabs.find((x) => x.id === w._filoTabs.activeId);
-    const qui = await t.view.webContents.executeJavaScript('!!document.querySelector(".sn-sidebar")');
-    const s = w._filoTabs.riquadri?.strati?.get(t.view.webContents);
-    if (qui || !s || !s.pronta || s.vista.webContents.isDestroyed()) return qui;
-    return s.vista.webContents.executeJavaScriptInIsolatedWorld(999, [{ code: '!!document.querySelector(".sn-sidebar")' }]);
-  });
-}
-
 test('Alt+S premuto due volte di fila salva e chiude due schede', async ({ app, openTab, testServer }) => {
   await quattroPagineColFuocoSullUltima(app, openTab, testServer);
   const n = (await schede(app)).ids.length;
@@ -222,23 +210,24 @@ test('Ctrl+W premuto due volte di fila chiude due schede', async ({ app, openTab
   await expect.poll(async () => (await schede(app)).ids.length).toBe(n - 2);
 });
 
-for (const [nome, keyCode, modifiers] of [
-  ['Ctrl+W', 'W', ['control']],
-  ['il salto di scheda con Alt+2', '2', ['alt']],
-]) {
-  test(`dopo ${nome}, Alt+H apre l'Aiuto sulla scheda che resta davanti`, async ({ app, openTab, testServer }) => {
-    await quattroPagineColFuocoSullUltima(app, openTab, testServer);
-    const prima = (await schede(app)).activeId;
-    expect(await premiDoveHaLaTastiera(app, keyCode, modifiers)).toBe(true);
-    await expect.poll(async () => (await schede(app)).activeId).not.toBe(prima);
-    await expect.poll(() => tastieraSullaAttiva(app)).toBe(true);
-    // Una pagina appena tornata davanti perde un messaggio nei primi decimi di
-    // secondo, anche mandato a mano: si aspetta che risponda, come un dito vero.
-    await aiutoSullaAttiva(app);
-    await premiDoveHaLaTastiera(app, 'H', ['alt']);
-    await expect.poll(() => aiutoSullaAttiva(app), { timeout: 8000 }).toBe(true);
-  });
-}
+test('dopo Ctrl+W e dopo il salto di scheda con Alt+2, Alt+H apre l\'Aiuto accanto alla scheda che resta davanti', async ({ app, openTab, testServer }) => {
+  await quattroPagineColFuocoSullUltima(app, openTab, testServer);
+  for (const [nome, keyCode, modifiers] of [
+    ['Ctrl+W', 'W', ['control']],
+    ['Alt+2', '2', ['alt']],
+  ]) {
+    await test.step(nome, async () => {
+      await chiudiAccanto(app);
+      await expect.poll(() => tastieraSullaAttiva(app)).toBe(true);
+      const prima = (await schede(app)).activeId;
+      expect(await premiDoveHaLaTastiera(app, keyCode, modifiers)).toBe(true);
+      await expect.poll(async () => (await schede(app)).activeId).not.toBe(prima);
+      await expect.poll(() => tastieraSullaAttiva(app)).toBe(true);
+      await premiDoveHaLaTastiera(app, 'H', ['alt']);
+      await expect.poll(() => accantoAperta(app), { timeout: 8000 }).toBe(true);
+    });
+  }
+});
 
 test('col fuoco sulla barra, cambiare scheda non le toglie la tastiera', async ({ app, openTab, testServer }) => {
   await quattroPagineColFuocoSullUltima(app, openTab, testServer);
@@ -342,10 +331,10 @@ testPdf('dal visore di un PDF Alt+S salva il documento e chiude la scheda una vo
   expect((await schede(app)).ids.length).toBe(n - 1);
 });
 
-testPdf('dal visore di un PDF Alt+H apre l\'Aiuto sopra il documento', async ({ app, shell, openTab, testServer, pdfUrl }) => {
+testPdf('dal visore di un PDF Alt+H apre l\'Aiuto accanto al documento', async ({ app, shell, openTab, testServer, pdfUrl }) => {
   await pdfColTastieraNelVisore(app, shell, openTab, testServer, pdfUrl);
   await premiNelVisore(app, 'H', ['alt']);
-  await expect.poll(() => aiutoSullaAttiva(app), { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => accantoAperta(app), { timeout: 10_000 }).toBe(true);
 });
 
 testPdf('dal visore di un PDF valgono anche Ctrl+T, Alt+cifra e Ctrl+W, ciascuno una volta', async ({ app, shell, openTab, testServer, pdfUrl }) => {

@@ -951,10 +951,13 @@
   // La marca vale se la sua autorità arriva all'elenco delle autorità di marcatura
   // e se l'ora che certifica cade dentro la validità del certificato di chi ha firmato.
   function marcaValida(marca, certFirmatario, ancoreTsa) {
-    if (!marca || !certFirmatario || !Array.isArray(ancoreTsa) || !ancoreTsa.length) return false;
+    if (!marca || !certFirmatario) return false;
     const da = Date.parse(certFirmatario.validFrom);
     const a = Date.parse(certFirmatario.validTo);
-    if (!(marca.ora >= da && marca.ora <= a)) return false;
+    return marca.ora >= da && marca.ora <= a && marcaRiconosciuta(marca, ancoreTsa);
+  }
+  function marcaRiconosciuta(marca, ancoreTsa) {
+    if (!marca || !Array.isArray(ancoreTsa) || !ancoreTsa.length) return false;
     const [foglia, ...borsa] = marca.certificati;
     const usi = foglia.extKeyUsage || foglia.keyUsage;
     if (foglia.ca || !Array.isArray(usi) || !usi.includes(USO_MARCA)) return false;
@@ -1204,8 +1207,11 @@
       chi = { firma: storia.firma, generatore: storia.generatore };
     }
     let fid = fiducia(chi.firma, ancore, ancoreTsa, provvisorio);
-    const firmataInTempo = chi.firma.marca && marcaValida(chi.firma.marca, chi.firma.certificati[0], fid.ancoreTsa);
-    if (chi.firma.scaduto && !firmataInTempo) avvisi.push('certificato_scaduto');
+    const firmataInTempo = marcaValida(chi.firma.marca, chi.firma.certificati[0], fid.ancoreTsa);
+    // L'elenco provvisorio riguarda solo il passato: lì un certificato scaduto è la norma e non si segnala, salvo che
+    // una marca riconosciuta provi che la firma è stata fatta fuori dalla sua validità (#946.5, scelta dell'owner).
+    const siSegnala = fid.stato !== 'provvisorio' || marcaRiconosciuta(chi.firma.marca, fid.ancoreTsa);
+    if (chi.firma.scaduto && !firmataInTempo && siSegnala) avvisi.push('certificato_scaduto');
     if (chi.firma.catenaIntegra === false) avvisi.push('catena_rotta');
 
     // Un file cambiato dopo la firma chiama in causa chi ha firmato QUEI byte, cioè l'ultimo passo.

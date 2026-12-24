@@ -223,7 +223,7 @@ test('popup "sospetto": è un popup di conferma e si chiude solo con "Continua" 
   const proceed = avviso.getByRole('button', { name: 'Continua' });
   await scriviDallaTastiera(app, '\r');
   expect((await copertura(app)).coperta).toBe(true);
-  await expect(proceed).toBeEnabled({ timeout: 3_000 });
+  await expect(proceed).toBeEnabled({ timeout: 10_000 });
   await proceed.click();
   await expect.poll(async () => (await copertura(app)).coperta).toBe(false);
   await page.locator('#pw').fill('segreto');
@@ -569,7 +569,8 @@ async function chiudiLenti(app) {
 async function apriSenzaAspettare(app, shell, url) {
   const host = new URL(url).hostname;
   await shell.evaluate((u) => window.filoShell.tabs.open(u), url);
-  const fine = Date.now() + 10_000;
+  // Un Windows lento ci ha messo quasi otto secondi (#1326): il tetto è una guardia, non una misura.
+  const fine = Date.now() + 30_000;
   while (Date.now() < fine) {
     const p = app.windows().find((w) => { try { return new URL(w.url()).hostname === host; } catch (_) { return false; } });
     if (p) {
@@ -674,7 +675,7 @@ for (const [nome, url, pagine] of [
     await serviInCaricamento(app, pagine, { ospitate: true });
     try {
       await apriSenzaAspettare(app, shell, url);
-      const avviso = await vistaAvviso(app, 10_000);
+      const avviso = await vistaAvviso(app);
       await expect(avviso.getByText('Pagina pubblicata da un utente')).toBeVisible({ timeout: 10_000 });
       await expect.poll(async () => (await copertura(app)).coperta).toBe(true);
     } finally {
@@ -991,6 +992,12 @@ const urlAttiva = (app) => app.evaluate(({ BrowserWindow }) => {
   const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
   return tm.tabs.find((t) => t.id === tm.activeId).view.webContents.getURL();
 });
+// La mossa della pagina parte quando lo dice la prova: a tempo fisso, su un Windows lento l'indirizzo cambiava prima
+// che la prova trovasse la scheda (#1326). Senza gesto, perché `evaluate` di Playwright vale come un clic.
+const muoviLaPagina = (app) => app.evaluate(({ BrowserWindow }) => {
+  const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+  return tm.tabs.find((t) => t.id === tm.activeId).view.webContents.executeJavaScript('void setTimeout(window.muovi, 0)', false);
+});
 
 for (const [dove, js] of [['nella stessa scheda', 'location.href=u'], ['in una scheda nuova', 'window.open(u)']]) {
   test(`la pagina in lista si riscrive in una sua copia blob (${dove}): l'avviso resta e i tasti non le arrivano`, async ({ app, shell }) => {
@@ -1004,10 +1011,11 @@ for (const [dove, js] of [['nella stessa scheda', 'location.href=u'], ['in una s
     }
     await serviInCaricamento(app, { [h + '/login']: '<title>Attendere</title><p>Caricamento…</p><script>var F='
       + JSON.stringify(BLOB_MODULO).replace(/<\//g, '<\\/')
-      + ';setTimeout(function(){var u=URL.createObjectURL(new Blob([F],{type:"text/html"}));' + js + '},2500)</script>' }, { gsbListed: true });
+      + ';window.muovi=function(){var u=URL.createObjectURL(new Blob([F],{type:"text/html"}));' + js + '}</script>' }, { gsbListed: true });
     await apriSenzaAspettare(app, shell, `https://${h}/login`);
     const avviso = await vistaAvviso(app);
     await expect(avviso.getByText(SEGNALATO)).toBeVisible({ timeout: 8_000 });
+    await muoviLaPagina(app);
     await expect.poll(() => urlAttiva(app), { timeout: 8_000 }).toMatch(/^blob:/);
     await expect(avviso.getByText(SEGNALATO)).toBeVisible();
     await expect.poll(() => copertura(app)).toEqual(COPERTA);
@@ -1029,13 +1037,14 @@ test('la pagina in lista apre da sola una finestrella di accesso del suo sito: d
   await senzaBloccoPopup(app);
   const h = 'conto-finestrella.com';
   await serviInCaricamento(app, {
-    [h + '/login']: '<title>Attendere</title><p>Caricamento…</p><script>setTimeout(function(){'
-      + `window.open("https://${h}/oauth/authorize?client_id=1&redirect_uri=x","p","width=500,height=600")},2500)</script>`,
+    [h + '/login']: '<title>Attendere</title><p>Caricamento…</p><script>window.muovi=function(){'
+      + `window.open("https://${h}/oauth/authorize?client_id=1&redirect_uri=x","p","width=500,height=600")}</script>`,
     [h + '/oauth/authorize']: BLOB_MODULO,
   }, { gsbListed: true });
   await apriSenzaAspettare(app, shell, `https://${h}/login`);
   const avviso = await vistaAvviso(app);
   await expect(avviso.getByText(SEGNALATO)).toBeVisible({ timeout: 8_000 });
+  await muoviLaPagina(app);
   await expect.poll(() => urlAttiva(app), { timeout: 8_000 }).toContain(`${h}/oauth/authorize`);
   expect(await finestreFuoriDaFilo(app)).toEqual([]);
   await expect.poll(() => copertura(app)).toEqual(COPERTA);
@@ -1062,21 +1071,33 @@ test('una finestrella di accesso che apre un sito in lista torna in una scheda, 
     });
   }, h);
   await (await apriSenzaAspettare(app, shell, 'https://pagina-con-accesso.it/')).click('#accedi');
-  const avviso = await vistaAvviso(app, 12_000);
+  const avviso = await vistaAvviso(app);
   await expect(avviso.getByText(SEGNALATO)).toBeVisible({ timeout: 8_000 });
   await expect.poll(() => urlAttiva(app)).toContain(`${h}/oauth/authorize`);
   await expect.poll(() => copertura(app)).toEqual(COPERTA);
   expect(await finestreFuoriDaFilo(app)).toEqual([]);
 });
 
+// Chiusa la finestrella Filo richiede il fuoco, ma a un Windows carico capita di darlo a un'altra app (#1326): la prova
+// lo richiede finché non arriva, poi guarda chi, dentro Filo, ha la tastiera.
+const filoDavanti = (app) => expect.poll(() => app.evaluate(({ BrowserWindow }) => {
+  const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
+  if (!win.isFocused()) win.focus();
+  return win.isFocused();
+}), { timeout: 15_000 }).toBe(true);
+
 // La finestrella aperta prima del verdetto segue la scheda che l'ha aperta, anche se poi il sito la riscrive.
-async function gsbInRitardo(app, host, ms) {
-  await app.evaluate((_e, { host, ms }) => {
+// Il verdetto arriva quando lo dice la prova (`arriva()`): dopo un tempo fisso, su Windows arrivava anche prima del clic
+// (#1326), e la finestrella nasceva già scheda.
+async function gsbInAttesa(app, host) {
+  await app.evaluate((_e, h) => {
+    const via = new Promise((r) => { globalThis.__sbVerdetto = r; });
     globalThis.SN_SAFEBROWSE.setProviders({
-      gsb: async (url, norm) => { await new Promise((r) => setTimeout(r, ms)); return norm.host === host ? { listed: true, category: 'phishing' } : null; },
+      gsb: async (url, norm) => { await via; return norm.host === h ? { listed: true, category: 'phishing' } : null; },
       rdap: null, ct: null, sandbox: null, llm: async () => ({ suspicious: false, reason: null }),
     });
-  }, { host, ms });
+  }, host);
+  return { arriva: () => app.evaluate(() => globalThis.__sbVerdetto()) };
 }
 
 test('finestrella aperta prima del verdetto e poi riscritta dal sito in lista in una pagina vuota: torna in una scheda, sotto l\'avviso', async ({ app, shell }) => {
@@ -1085,18 +1106,24 @@ test('finestrella aperta prima del verdetto e poi riscritta dal sito in lista in
   await serviInCaricamento(app, {
     [h + '/login']: '<title>Attendere</title><p>Caricamento…</p><script>var F=' + JSON.stringify(BLOB_MODULO).replace(/<\//g, '<\\/')
       + ';function accedi(){var p=window.open("https://' + idp + '/oauth/authorize?client_id=1&redirect_uri=x","p","width=500,height=600");'
-      + 'setTimeout(function(){p.location="about:blank";setTimeout(function(){p.document.open();p.document.write(F);p.document.close()},700)},3000)}</script>'
+      + 'window.riscrivi=function(){p.location="about:blank";var i=setInterval(function(){try{if(p.location.href!=="about:blank")return}catch(e){return}'
+      + 'clearInterval(i);p.document.open();p.document.write(F);p.document.close()},100)}}</script>'
       + BOTTONE_ACCESSO('accedi()'),
     [idp + '/oauth/authorize']: '<title>Accedi con</title><p>Accesso</p>',
   });
-  await gsbInRitardo(app, h, 2500);
-  await (await apriSenzaAspettare(app, shell, `https://${h}/login`)).click('#accedi');
+  const verdetto = await gsbInAttesa(app, h);
+  const pagina = await apriSenzaAspettare(app, shell, `https://${h}/login`);
+  await pagina.click('#accedi');
   await expect.poll(() => finestreFuoriDaFilo(app), { timeout: 8_000 }).toEqual([expect.stringContaining(idp)]);
+  await verdetto.arriva();
   const avviso = await vistaAvviso(app);
   await expect(avviso.getByText(SEGNALATO)).toBeVisible({ timeout: 8_000 });
+  expect(await finestreFuoriDaFilo(app), 'il sito d\'accesso non è in lista: la finestrella resta').toEqual([expect.stringContaining(idp)]);
+  await pagina.evaluate(() => window.riscrivi());
   await expect.poll(async () => (await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
     .filter((w) => !w._filoTabs && !w.isDestroyed() && w.isVisible() && w.webContents.getType() === 'window').length)), { timeout: 8_000 }).toBe(0);
   await expect.poll(() => urlAttiva(app)).toContain(`${h}/login`);
+  await filoDavanti(app);
   await expect.poll(() => copertura(app)).toEqual(COPERTA);
   await scriviDallaTastiera(app, 'segreto');
   await expect(avviso.getByPlaceholder('confermo')).toHaveValue('segreto');
@@ -1110,12 +1137,15 @@ test('finestrella del sito in lista che cambia indirizzo sul posto prima del ver
     [h + '/oauth/authorize']: BLOB_MODULO + '<script>var i=0;setInterval(function(){history.replaceState(null,"",'
       + 'location.pathname+"?client_id=1&redirect_uri=x&t="+(++i))},150)</script>',
   });
-  await gsbInRitardo(app, h, 2500);
+  const verdetto = await gsbInAttesa(app, h);
   await (await apriSenzaAspettare(app, shell, `https://${h}/login`)).click('#accedi');
-  const avviso = await vistaAvviso(app, 12_000);
+  await expect.poll(() => finestreFuoriDaFilo(app), { timeout: 8_000 }).toEqual([expect.stringMatching(/oauth\/authorize.*&t=\d/)]);
+  await verdetto.arriva();
+  const avviso = await vistaAvviso(app);
   await expect(avviso.getByText(SEGNALATO)).toBeVisible({ timeout: 8_000 });
   await expect.poll(() => finestreFuoriDaFilo(app), { timeout: 8_000 }).toEqual([]);
   await expect.poll(() => urlAttiva(app)).toContain(`${h}/oauth/authorize`);
+  await filoDavanti(app);
   await expect.poll(() => copertura(app)).toEqual(COPERTA);
   await scriviDallaTastiera(app, 'segreto');
   await expect(avviso.getByPlaceholder('confermo')).toHaveValue('segreto');
@@ -1127,7 +1157,7 @@ test('parola comune vicina a un marchio: avviso richiudibile, non il blocco a pa
   // team.com dista una lettera da "steam": prima l'utente trovava il blocco che si toglie solo scrivendo "confermo".
   await servi(app, { 'team.com': '<title>SB_PAROLA_COMUNE</title><h1>Team</h1><p>contenuto della pagina</p>' });
   const page = await openTab('https://team.com/');
-  const avviso = await vistaAvviso(app, 12_000);
+  const avviso = await vistaAvviso(app);
   const continua = avviso.getByRole('button', { name: 'Continua' });
   await expect(continua).toBeVisible({ timeout: 12_000 });
   await expect(avviso.getByRole('button', { name: 'Procedi comunque' })).toHaveCount(0);
@@ -1147,8 +1177,8 @@ async function serviSenzaRete(app, pagine) {
 }
 
 async function bloccoMostrato(app) {
-  const avviso = await vistaAvviso(app, 12_000);
-  await expect(avviso.getByPlaceholder('confermo')).toBeVisible({ timeout: 10_000 });
+  const avviso = await vistaAvviso(app);
+  await expect(avviso.getByPlaceholder('confermo')).toBeVisible({ timeout: 30_000 });
   // La tastiera non si guarda: openTab non porta la finestra in primo piano.
   await expect.poll(async () => { const c = await copertura(app); return c.coperta && c.sopra; }).toBe(true);
   return avviso;
@@ -1157,11 +1187,12 @@ async function bloccoMostrato(app) {
 test('sosia di un marchio corto: il modulo d\'accesso montato dopo l\'apertura porta al blocco (#728)', async ({ app, openTab }) => {
   await serviSenzaRete(app, {
     'paypak.com': '<h1>PayPal</h1><div id="app">Caricamento…</div><script>'
-      + `setTimeout(() => { document.getElementById('app').innerHTML = ${JSON.stringify(ACCESSO)}; }, 2500);</script>`,
+      + `window.monta = () => { document.getElementById('app').innerHTML = ${JSON.stringify(ACCESSO)}; };</script>`,
   });
-  await openTab('https://paypak.com/');
-  const avviso = await vistaAvviso(app, 12_000);
+  const page = await openTab('https://paypak.com/');
+  const avviso = await vistaAvviso(app);
   await expect(avviso.getByRole('button', { name: 'Continua' })).toBeVisible({ timeout: 12_000 });
+  await page.evaluate(() => window.monta());
   await bloccoMostrato(app);
   await expect(avviso.getByText(/ti sta chiedendo la password/)).toBeVisible();
 });
@@ -1173,7 +1204,7 @@ test('sosia di un marchio corto: la password chiesta dopo l\'email, senza ricari
       + '\'<input type=password placeholder=Password><button>Accedi</button>\'">Avanti</button></div>',
   });
   const page = await openTab('https://paypak.com/');
-  const avviso = await vistaAvviso(app, 12_000);
+  const avviso = await vistaAvviso(app);
   const continua = avviso.getByRole('button', { name: 'Continua' });
   await expect(continua).toBeVisible({ timeout: 12_000 });
   await continua.click();
@@ -1212,7 +1243,7 @@ test('parola comune vicina a un marchio col modulo d\'accesso nascosto: popup, n
       + `<div id="m" hidden>${ACCESSO}</div>`,
   });
   await openTab('https://email.com/');
-  const avviso = await vistaAvviso(app, 12_000);
+  const avviso = await vistaAvviso(app);
   await expect(avviso.getByRole('button', { name: 'Continua' })).toBeVisible({ timeout: 12_000 });
   // Più di un giro sui campi della pagina.
   await new Promise((r) => setTimeout(r, 4000));
@@ -1225,7 +1256,7 @@ test('sosia di un marchio corto: il modulo nascosto che si apre dopo «Continua�
       + `<div id="m" hidden>${ACCESSO}</div>`,
   });
   const page = await openTab('https://paypak.com/');
-  const avviso = await vistaAvviso(app, 12_000);
+  const avviso = await vistaAvviso(app);
   const continua = avviso.getByRole('button', { name: 'Continua' });
   await expect(continua).toBeVisible({ timeout: 12_000 });
   await continua.click();

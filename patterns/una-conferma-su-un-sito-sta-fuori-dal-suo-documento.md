@@ -148,24 +148,43 @@ selezione).
   script lo scrive con `execCommand('insertText')`, così la pagina riceve un `input` vero, poi `change`.
 - **Un valore messo dalla pagina non conta**: si propone a campo vuoto o con l'inizio scritto dall'utente. Se no la
   pagina proverebbe un prefisso alla volta, e dai tasti che non le arrivano saprebbe quando c'è una proposta.
-- **Un clic vale dopo mezzo secondo di proposta ferma sotto il campo**: la pagina può farla comparire sotto il
-  cursore, come la conferma.
+- **Ogni scelta vale dopo mezzo secondo di proposta ferma sotto il campo**, clic, tastiera e menu: la pagina può
+  farla comparire sotto il cursore, come la conferma, o un attimo prima dei tasti che chiede all'utente (#1536).
+  Dentro la pausa Freccia giù resta della pagina (un tasto ingoiato è perso), un tasto tenuto premuto non evidenzia,
+  e Invio sceglie solo un'evidenziazione arrivata a pausa finita; spostandosi o allargandosi la proposta riarma la
+  pausa e perde l'evidenziazione. Il confronto è col riquadro di quando la pausa è partita, misure comprese: con la
+  misura di un attimo prima una pagina la portava sotto il cursore a passi piccoli, già pronta (#1819 giro 4). Vale
+  anche per la finestra di accesso che si sposta da sola. Il menu dentro la pausa offre solo di spegnerla.
 - **Sotto l'avviso del sito sospetto non compare**: la scheda coperta non è quella che l'utente vede.
-- **Né sotto un campo che l'utente non vede**: quasi trasparente (anche per un antenato o un riquadro), più piccolo
-  di 20×10, fuori schermo, senza niente di suo da disegnare (fondo, bordo, contorno, ombra, testo, segnaposto,
-  cursore), o sotto un velo opaco che lascia passare i clic (`pointer-events: none`: la ricerca per punti non lo
-  vede, si cerca fra i nodi; conta anche dopo un clic vero, che l'ha attraversato). Coperto da un nodo che prende i
-  clic conta quando il fuoco l'ha dato la pagina, non un clic vero sul campo o sulla sua etichetta. Il controllo si
-  ripete mentre è a schermo. Se no la pagina mette a fuoco un campo invisibile sopra il suo «Accetta» e il clic
-  dell'utente sceglie l'email (#1124 giri 2 e 5). Il campo alla Google (niente fondo né bordo suoi, contorno ed
-  etichetta disegnati sopra da nodi trasparenti) si vede dal cursore e la riceve. È già un elenco di modi di
-  nascondere: alla prossima porta si cambia meccanismo o decide l'owner, non si aggiunge una voce.
-- **Dopo Esc torna come in Chrome**: rientrando nel campo, cliccandoci (ha ancora il fuoco) o scrivendo l'utente.
+- **Compare solo dove l'utente ha cliccato** (D-366, #1124.3): il fuoco dato dalla pagina, anche a un campo che si
+  vede come l'autofocus di Google, non la mostra finché l'utente non clicca nel campo. Vale il clic vero il cui
+  percorso contiene il campo; quello sulla sua etichetta solo se cade dentro il campo e l'etichetta non lo copre lì
+  (altrove la pagina la mette dove vuole, e il clic la attraversa fino al campo nascosto). Scrivere non basta: le battute vanno nel campo a fuoco anche se la pagina lo copre e ripete le
+  lettere in una casella sua (#1819 giro 3, deciso in D-389). Il tasto vero premuto nel campo dice
+  solo che il testo è dell'utente, non l'`input` (è isTrusted anche con l'`execCommand` della pagina). I gesti dati
+  prima che i content script partano (pagina che carica, riquadro montato al primo gesto) li tiene
+  `src/preload/gestoDiAvvio.js`. Prima si riconoscevano i campi invisibili
+  dagli stili e poi dai pixel: ogni giro lasciava una porta (bianco su bianco, bordo o ombra di un velo, un riquadro
+  della pagina a forma di campo) e toglieva la proposta a campi veri (#1819 giri 1 e 2). Prezzo scelto dall'owner:
+  un clic in più sui siti che danno il fuoco da soli.
+- **Il campo cliccato resta cliccato quando il fuoco lascia la pagina intera e torna a lui**: premere la proposta fa
+  proprio questo, e così cambiare scheda. Quando è la pagina a toglierglielo e ridarglielo serve un altro clic. Li
+  distingue il nodo attivo, che resta il campo solo nel primo caso. Playwright emula il fuoco e non lo vede: la prova
+  usa il mouse del sistema (`tests/proposta-email-fuoco-vero.spec.mjs`, #1819 giro 4).
+- **Né sotto un campo che l'utente non vede**, anche dopo il suo gesto: quasi trasparente (anche per un antenato o un
+  riquadro), più piccolo di 20×10, fuori schermo, senza niente di suo da disegnare o senza testo né cursore visibili,
+  o sotto qualcosa che lascia passare i clic e lo copre (`pointer-events: none`: la ricerca per punti non lo vede, si
+  cerca fra i nodi). Quanto è coperto si somma in un conto solo, punto per punto, con tutto quello che un nodo può
+  dipingere lì (`src/content/campoCoperto.js`): una tecnica nuova entra in quel conto, non in un caso a parte. Il
+  controllo si ripete mentre è a schermo. Sono freni: la cura è il clic, e un campo trasparente col testo visibile
+  sopra un disegno della pagina resta accettato, perché quello di Google è fatto così.
+- **Dopo Esc torna come in Chrome**: rientrando nel campo, cliccandoci (ha ancora il fuoco) o scrivendo l'utente
+  in un campo che aveva già cliccato.
 
-Dove vive: `src/main/propostaEmail.js` (vista, tasti, scelta), `src/content/propostaEmail.js` (il campo),
-`src/shared/campoAccesso.js` (quali campi, quando proporre), `src/renderer/proposta-email.*`. Prove:
+Dove vive: `src/main/propostaEmail.js` (vista, tasti, scelta), `src/content/propostaEmail.js` (il campo e il gesto),
+`src/content/campoCoperto.js` (se il campo si vede), `src/shared/campoAccesso.js` (quali campi, quando proporre), `src/renderer/proposta-email.*`. Prove:
 `tests/proposta-email.spec.mjs` (prima della scelta la pagina non trova l'email, dopo la riceve con un `input` vero),
-`tests/unit/campoAccesso.test.mjs`.
+`tests/unit/campoAccesso.test.mjs`, `tests/unit/propostaEmailPausa.test.mjs`.
 
 - **Un riquadro di un'altra origine non sa dove sta**: il suo content script manda un segno a caso alla finestra
   sopra (`postMessage`), e il documento sopra riconosce il riquadro dalla finestra che lo spedisce, non dal segno; ne

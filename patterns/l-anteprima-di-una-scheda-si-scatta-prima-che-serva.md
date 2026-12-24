@@ -65,6 +65,9 @@ chiede.
   non lampeggia (#589.16, `tests/tab-audio-indicator.spec.mjs`). Siccome si
   svuota prima di sparire, nel main ogni suggerimento aspetta che lei sia
   sparita davvero, altrimenti per qualche fotogramma le sta sopra (#944).
+- **Sta intera nella finestra.** Va sotto chi la chiede; per il gettone di una
+  scheda in chat, che sta in fondo alla pagina, va sopra quando sotto non ci
+  sta (#2697, `tests/scheda-trascinata.spec.mjs`).
 - **La prima compare dopo un attimo**, per non accendersi attraversando la
   barra; da lì, finché si resta sulle schede, passa dall'una all'altra subito.
   La barra si ridisegna a ogni titolo o icona che cambia: l'attesa della stessa

@@ -77,4 +77,15 @@ function perModello(v, { delicata = false } = {}) {
   };
 }
 
-module.exports = { MOTIVI, TETTO, motivoDi, richiesta, filtra, perModello, soloSito };
+// La stessa voce coi nomi dei campi della ricerca nel filo, dove sta in fila con le pagine visitate.
+function perIlFilo(v, opts) {
+  const p = perModello(v, opts);
+  return {
+    url: p.url, title: p.titolo, date: p.chiusa, chiusa: true,
+    ...(typeof p.id === 'string' ? { id: p.id } : {}),
+    ...(p.delicata ? { delicata: true } : p.tagliato ? { tagliata: true } : {}),
+    ...(p.riassunto ? { riassunto: p.riassunto } : {}),
+  };
+}
+
+module.exports = { MOTIVI, TETTO, motivoDi, richiesta, filtra, perModello, perIlFilo, soloSito };

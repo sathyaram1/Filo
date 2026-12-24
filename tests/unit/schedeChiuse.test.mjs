@@ -293,6 +293,23 @@ test('#2376: un gruppo chiuso con un gesto solo esce dalla pila intero, le chius
   assert.deepEqual(p.prendiGruppo(), []);
 });
 
+test('#2371.1: guardare le prossime dice le stesse voci che poi si prendono, e non toglie niente', () => {
+  const p = SchedeChiuse.crea();
+  assert.deepEqual(p.guardaGruppo(), []);
+  const g = (n) => ({ gruppo: { id: 'g1', n, posto: 0, seq: n } });
+  p.ricorda(voce('https://sola.example/'));
+  p.ricorda(voce('https://x.example/', g(0)));
+  p.ricorda(voce('https://y.example/', g(1)));
+  const chiavi = (voci) => voci.map((v) => v.chiave);
+  const viste = chiavi(p.guardaGruppo());
+  assert.equal(viste.length, 2);
+  assert.equal(p.quante, 3);
+  assert.deepEqual(chiavi(p.prendiGruppo()), viste);
+  const ultima = chiavi(p.guardaGruppo());
+  assert.ok(ultima[0] && !viste.includes(ultima[0]), 'ogni chiusa ha una chiave sua');
+  assert.deepEqual(chiavi(p.prendiGruppo()), ultima);
+});
+
 test('#2376: due gruppi di fila restano due pressioni, e un gruppo senza l\'id non lega niente', () => {
   const p = SchedeChiuse.crea();
   p.ricorda(voce('https://a.example/', { gruppo: { id: 'g1', n: 0 } }));

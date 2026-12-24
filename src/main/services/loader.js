@@ -132,6 +132,8 @@ require(path.join(SHARED, 'feedbackAndamento.js')); // #3115 — forma delle fot
 require(path.join(SHARED, 'feedbackStatus.js')); // prima di manageReview: vocabolario stati (consuma i dati qui sopra)
 require(path.join(SHARED, 'feedbackAttese.js')); // #903 — «aspetta #N»: prima di manageReview, che ne fa una sezione
 require(path.join(SHARED, 'filaQuanto.js')); // #3034 — quanto manca in fila: la risposta del server ripulita per Gestione
+require(path.join(SHARED, 'memoGestione.js')); // #3413 — prima di manageReview, che lo usa
+require(path.join(SHARED, 'righeRidotte.js')); // #3413 — la riga leggera che la lista della Gestione riceve
 require(path.join(SHARED, 'manageReview.js'));
 require(path.join(SHARED, 'manageSearch.js')); // #1118 — la ricerca fra i feedback: il classificatore gira nel main
 require(path.join(SHARED, 'feedbackClientIdHash.js')); // prima di feedbackPublicView: l'impronta della scheda (#583)
@@ -196,6 +198,7 @@ require(path.join(SHARED, 'actionLevels.js'));
 require(path.join(SHARED, 'azioniPerModello.js'));  // come un'azione torna al modello: «voce N» e testi salvati recintati (#592.4)
 require(path.join(SHARED, 'actionTools.js'));  // le azioni come strumenti del modello (tool calling nativo)
 require(path.join(SHARED, 'corsiaVeloce.js'));  // #1376 — il catalogo delle intenzioni della corsia veloce della chat
+require(path.join(SHARED, 'domandeTurno.js'));  // #3269 — cosa serve a un turno, chiesto sul solo messaggio dell'utente
 require(path.join(SHARED, 'perimetroUscite.js'));  // #533 — le uscite che un compito dichiara prima di leggere
 require(path.join(SHARED, 'pageRestyle.js'));
 require(path.join(SHARED, 'osservaScheda.js'));  // #2876 — la scheda osservata: righe nuove, orologi, cornice (logica pura)

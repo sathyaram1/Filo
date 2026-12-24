@@ -309,6 +309,7 @@
     },
     RINOMINA_FILE: (a) => ({ icon: '✎', text: testoRinominati(a._output) }),
     ELIMINA_FILE: (a) => aPezzi('🗑', pezziEliminati(a._output)),
+    RIMETTI_FILE: (a) => aPezzi('↺', pezziRimessi(a._output)),
     // Le azioni che non lasciano niente da cliccare in chat: prima sparivano
     // del tutto, e l'utente non sapeva dove fosse finito il suo appunto.
     SALVA_APPUNTO: (a) => {
@@ -630,7 +631,7 @@
     VAI_ALLA_CHAT: 'Conversazione non trovata nel filo',
     CORREGGI_MEMORIA: 'Niente da correggere',
     CERCA_WEB: 'Ricerca non riuscita', IMMAGINI_WEB: 'Nessuna immagine trovata', GENERA_IMMAGINE: 'Immagine non creata', LEGGI_FILE: 'File non letto', RINOMINA_FILE: 'Nessun file rinominato',
-    ELIMINA_FILE: 'Niente cancellato',
+    ELIMINA_FILE: 'Niente cancellato', RIMETTI_FILE: 'Niente rimesso al suo posto',
     CERCA_CHAT: 'Conversazione non ritrovata', ESPANDI_FILO: 'Filo di quelle ore non riletto', LEGGI_ESITO: 'Seguito non più disponibile',
     LEGGI_DOCUMENTO: 'Documento non letto', LEGGI_TRASPARENZA: 'Documento non disponibile',
     LEGGI_PAGINA: 'Pagina non letta',
@@ -873,6 +874,15 @@
     return no ? [...quanti, ` · ${no} non riusciti`] : quanti;
   }
   const testoEliminati = (o) => piatto(pezziEliminati(o));
+  function pezziRimessi(o) {
+    const fatti = o && Array.isArray(o.rimessi) ? o.rimessi : [];
+    const no = o && Array.isArray(o.falliti) ? o.falliti.length : 0;
+    const uno = fatti.length === 1 ? fatti[0] : null;
+    const quanti = uno
+      ? ['Rimesso al suo posto ', fra(pulito(uno.cambiato || uno.nome)) || '«»', ...(uno.cambiato ? [' col nome ', fra(pulito(uno.nome))] : [])]
+      : [`Rimessi al loro posto ${fatti.length} elementi`];
+    return no ? [...quanti, ` · ${no} non riusciti`] : quanti;
+  }
 
   // Le azioni che in diretta sono solo il loro bottone: nella chat riaperta (#1294) una riga al passato con la cosa vera.
   const DOPO_IL_BOTTONE = {
@@ -957,6 +967,8 @@
     if (type === 'COMANDO_FINESTRA' && o && o.already) return true;
     // #845.1 — una pagina tolta a parole ha il suo «Annulla», come «Rimuovi» nella lista.
     if (type === 'TOGLI_SALVATA' && o && o.tolta && a._executed !== false) return true;
+    // #1909.2 — «Rimetti» accanto a ciò che è andato nel cestino.
+    if (type === 'ELIMINA_FILE' && o && Array.isArray(o.cestinati) && o.cestinati.length && a._executed !== false) return true;
     // Una scheda riaperta la cui pagina non c'è più (#884): sotto resta il riassunto salvato.
     if (type === 'RIAPRI_SCHEDA' && o && (o.nonRaggiungibile || o.tagliato)) return true;
     // Ciò che Filo lascia finire all'utente (l'evento): senza il bottone non si raggiunge.

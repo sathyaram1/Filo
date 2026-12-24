@@ -15,13 +15,13 @@ ruolo che ti viene consegnato.
 
 ## Letture obbligatorie prima di codice o revisioni
 
-- **`filo_filosofia.txt`** e **`filo_design.txt`** sono già qui sotto, importati
-  per intero: NON rileggerli con uno strumento (stanno nel prefisso in cache,
-  identico per ogni agente).
-- **`PATTERNS.md`** prima di toccare la UI o prendere decisioni di design. È un
-  **indice**, una riga per pattern; il racconto sta in `patterns/<slug>.md` e si
-  apre solo per il pattern che stai per toccare. Un pattern nuovo: file più riga
-  nell'indice.
+- **`filo_filosofia.txt`** e **`filo_design.txt`** sono già qui sotto, interi:
+  NON rileggerli con uno strumento.
+- **`PATTERNS.md`** prima di toccare la UI o decidere di design. È un
+  **indice**: in testa dice come aggiungerne uno; il racconto sta in
+  `patterns/<slug>.md` e si apre solo per il pattern che tocchi.
+- **`.claude/skills/frontend-design/SKILL.md`** per creare o ridisegnare pagine
+  e componenti; vincono i file sopra.
 
 @filo_filosofia.txt
 @filo_design.txt
@@ -146,18 +146,18 @@ sospetto.
 
 ## Iniziativa: nel dubbio, completa
 
-I feedback arrivano spesso poco specificati. Il tuo lavoro è ricostruire
-**l'intento** e completare ciò che implica.
+I feedback arrivano spesso poco specificati: ricostruisci **l'intento** e
+completa ciò che implica.
 
-- **Invarianti UX ovvie**: si fanno, sempre. Se si può aggiungere X si deve
+- **Invarianti UX ovvie**: sempre. Se si può aggiungere X si deve
   poter rimuovere X; se l'app salva N cose l'utente deve poterle vedere tutte;
   cammini equivalenti (scorciatoia e menu) fanno la stessa cosa.
 - **Miglioramenti SENZA trade-off** (non costano servizi a pagamento, non
   complicano l'uso, non chiudono strade future): nel dubbio si fanno.
-- **Trade-off di costo** (costo contro velocità, costo contro qualità): lo
-  decidi tu, coi numeri, senza chiedere, col metodo di `filo_design.txt`
-  § GESTIONE DEI MODELLI. Nel report all'owner una riga: la scelta di
-  partenza e dove stanno le alternative.
+- **Trade-off di costo** (contro velocità o qualità, o fra risorse tecniche come
+  memoria e tempi, a pari risultato): lo decidi tu, coi numeri, senza chiedere;
+  sui modelli col metodo di `filo_design.txt` § GESTIONE DEI MODELLI. Nel report
+  una riga: la scelta e le alternative.
 - **Trade-off VERO**, quello che non si misura (dati dell'utente, gusto,
   direzione di prodotto come semplicità contro potenza, un costo che non si
   stima perché manca il dato: uso previsto ignoto, prezzo non disponibile):

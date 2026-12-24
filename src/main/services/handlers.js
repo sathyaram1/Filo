@@ -68,7 +68,7 @@ async function eseguiAzioneFilo(action, {
   confirmed = false, sender = null, contesto = null, provenienza = null, fontiLette = null, assistente = false, parole = '', avanzamento = null,
   chatId = null, richiesta = '', origine = 'chat', dentroPerimetro = true, chiesta = true, accoglienza = false, segnale = null, nascostiDellaChat = null,
   domanda = '', soloConferma = false, capRilettura = null, schedeViste = null, intervista = false, senzaRilettura = false, chatNelFilo = '',
-  turnoDellUtente = false, compito = null, via = '',
+  turnoDellUtente = false, compito = null, via = '', mostraFoto = null,
 } = {}) {
   if (!action || typeof action !== 'object') return { executed: false, kept: false };
   const type = String(action.type || '').toUpperCase();
@@ -243,7 +243,7 @@ async function eseguiAzioneFilo(action, {
     const res = await esegui(action, {
       confirmed, sender, contesto, fontiLette, assistente, parole, avanzamento, chatId, chatNelFilo, segnale, nascostiDellaChat,
       domanda, capRilettura, schedeViste, intervista, type, ...perEsecuzione, impostazioni,
-      decisione, daChiedere, sospesa, senzaRilettura: senzaRilettura === true, compito: compitoVivo,
+      decisione, daChiedere, sospesa, senzaRilettura: senzaRilettura === true, compito: compitoVivo, mostraFoto,
       // I segreti per cui l'utente ha appena scritto «conferma»: il riquadro lo diceva, e non si richiede (#2645).
       segretiConfermati: confirmed && daChiedere && decisione.digita && ing.segreto && Array.isArray(ing.segreti) ? ing.segreti : [],
     });
@@ -557,6 +557,7 @@ globalThis.SN_HANDLE_MESSAGE = handleMessage;
 globalThis.SN_BROADCAST_FILO = broadcastToFiloPages;
 // Il quaderno mostra le memorie che una compattazione ha proposto: si rilegge quando ne arrivano.
 Compattazione.suCompattazione(({ inAttesa }) => { if (inAttesa) handlerCtx.memoriaCambiata(); });
+Compattazione.suDiario(() => broadcastToFiloPages({ type: MSG.FILO_DIARIO_CAMBIATO }));
 // Le Preferenze mostrano la memoria riga per riga (#592): a ogni scrittura il
 // main la rilegge una volta e la manda dentro l'avviso, alle sole pagine di Filo.
 try {

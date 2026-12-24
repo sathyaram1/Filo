@@ -302,7 +302,7 @@
   function buildSettings() {
     return [
       { label: 'Modelli', icon: 'models', url: 'filo://options/options.html' },
-      { label: 'Altro', icon: 'options', url: 'filo://options/altro.html' },
+      { label: 'Altro', icon: 'sliders', url: 'filo://options/altro.html' },
       { label: 'Sicurezza', icon: 'lock', url: 'filo://security/security.html' },
       // Con "Modelli" e "Sicurezza": stesse domande, dal lato del perché.
       { label: 'Trasparenza', icon: 'transparency', url: 'filo://transparency/transparency.html' },
@@ -1406,8 +1406,11 @@
   const titoliStretti = typeof ResizeObserver === 'function' ? new ResizeObserver((voci) => {
     for (const v of voci) {
       const largo = v.contentRect.width;
-      const em = parseFloat(getComputedStyle(v.target).fontSize) || 13;
+      const cs = getComputedStyle(v.target);
+      const em = parseFloat(cs.fontSize) || 13;
       v.target.classList.toggle('illeggibile', largo > 0 && largo < 2 * em);
+      // Dietro la X sta sopra la fine del nome: dove il nome è più stretto di lei coprirebbe chi le sta accanto (#1688.1).
+      v.target.classList.toggle('senza-croce', largo < parseFloat(cs.getPropertyValue('--croce')) - 0.5);
     }
   }) : null;
   // Colori veri del tema: leggerli forza un ricalcolo degli stili, quindi si rileggono solo al cambio di tema.
@@ -1536,7 +1539,10 @@
 
   function applicaScheda(el, d) {
     const id = el.dataset.id;
-    const classi = ['tab', ...(d.attiva ? ['active'] : []), ...d.classi].join(' ');
+    // I segni ridotti li decide la misura della fila, e un ridisegno senza misura (l'audio) li tiene: tornando tutti
+    // toglievano il nome alla scheda dietro, e con lui la X che ci sta sopra (#1688.1).
+    const stretti = el.classList.contains('segni-stretti') ? ['segni-stretti'] : [];
+    const classi = ['tab', ...(d.attiva ? ['active'] : []), ...d.classi, ...stretti].join(' ');
     if (el.className !== classi) el.className = classi;
     if (d.anteprima) {
       el.dataset.anteprima = id;

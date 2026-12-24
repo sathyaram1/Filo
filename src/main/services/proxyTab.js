@@ -168,16 +168,16 @@ function wireLoginHandler() {
   });
 }
 
-// Le ultime regole e credenziali date a ogni sessione, anche dopo clearPartitionAuth: la sessione le ricorda lei.
-const ultimaReteDi = new WeakMap();
+// L'ultima registrazione di ogni sessione, anche dopo clearPartitionAuth: la sessione la ricorda lei, col suo proxy.
+const ultimaReteDi = new WeakMap(); // ses → { chiave, partition, paese }
 
 // Chromium ricorda la password del proxy per indirizzo: un fornitore col paese nel nome utente ha lo stesso indirizzo
 // per ogni paese, e senza dimenticare le credenziali vecchie si uscirebbe dal paese di prima (#1272).
-function dimenticaSeCambia(ses, chiave) {
+function dimenticaSeCambia(ses, ultima) {
   if (!ses || typeof ses !== 'object') return null;
   const prima = ultimaReteDi.get(ses);
-  ultimaReteDi.set(ses, chiave);
-  if (prima === undefined || prima === chiave) return null;
+  ultimaReteDi.set(ses, ultima);
+  if (prima === undefined || prima.chiave === ultima.chiave) return null;
   return Promise.resolve()
     .then(() => (typeof ses.clearAuthCache === 'function' ? ses.clearAuthCache() : null))
     .then(() => (typeof ses.closeAllConnections === 'function' ? ses.closeAllConnections() : null))
@@ -189,12 +189,37 @@ function dimenticaSeCambia(ses, chiave) {
 function registraRete(partition, ses, { proxyRules = '', bypassRules = '', auth = null, country = '', tier = '' } = {}) {
   const conAuth = auth && auth.username ? auth : null;
   const rete = proxyRules ? { proxyRules, ...(bypassRules ? { proxyBypassRules: bypassRules } : {}) } : null;
-  const dimentica = dimenticaSeCambia(ses, JSON.stringify([proxyRules, bypassRules, conAuth && conAuth.username, conAuth && conAuth.password]));
+  const paese = paeseDi({ country, tier });
+  const chiave = JSON.stringify([proxyRules, bypassRules, conAuth && conAuth.username, conAuth && conAuth.password]);
+  const dimentica = dimenticaSeCambia(ses, { chiave, partition, paese });
   if (!conAuth && !rete) { authBySession.delete(partition); return dimentica; }
-  const paese = normalizeCountry(country) ? { country: normalizeCountry(country), tier: normalizeTier(tier) } : null;
   authBySession.set(partition, { ses, auth: conAuth, rete, paese });
   if (conAuth) wireLoginHandler();
   return dimentica;
+}
+
+function creaSessione(partition, scope) {
+  const crea = () => require('electron').session.fromPartition(partition);
+  return scope ? require('./sessioni').diIncognito(crea, scope) : crea();
+}
+
+// La sessione di `partition` pronta a uscire da `resolved` (quello di resolve()): la stessa strada per una scheda e per
+// un suo file rifatto. `scope`: la partizione della finestra incognito a cui appartiene, di cui segue le protezioni.
+// Rifiuta se il proxy non si può applicare.
+async function instrada(partition, resolved, { scope = '', crea = creaSessione } = {}) {
+  const ses = crea(partition, scope);
+  await ses.setProxy({
+    proxyRules: resolved.proxyRules,
+    ...(resolved.bypassRules ? { proxyBypassRules: resolved.bypassRules } : {}),
+  });
+  await registraRete(partition, ses, resolved);
+  return ses;
+}
+
+// { partition, paese } dell'ultimo paese da cui è uscita la sessione, anche a scheda chiusa; null se non ne ha avuto uno.
+function ultimaUscitaDi(ses) {
+  const u = ses && typeof ses === 'object' ? ultimaReteDi.get(ses) : null;
+  return u && u.paese ? { partition: u.partition, paese: u.paese } : null;
 }
 
 function clearPartitionAuth(partition) {
@@ -244,29 +269,45 @@ function indirizzoPerProgramma(proxyRules, auth = null) {
   return `${schema}://${chi}${u.host}`;
 }
 
+// La regola unica di un paese valido, anche per quello scritto sulla riga di uno scaricamento (downloads.js).
 const paeseDi = (p) => (p && normalizeCountry(p.country) ? { country: normalizeCountry(p.country), tier: normalizeTier(p.tier) } : null);
+const stessoPaese = (a, b) => !!a && !!b && a.country === b.country && a.tier === b.tier;
 
-// Da dove esce un programma che scarica per conto di una scheda (#2301): dal proxy della sua sessione, dal paese già
-// scelto per quel lavoro (`paese`, per «Riprova») o dalla regola del sito. Se uno di questi vale ma non si può usare,
-// `{ rifiuto }`: mai la connessione vera al suo posto. `paese` torna solo se non viene dalla regola, che si rilegge.
-async function uscitaPerProgramma({ ses = null, url = '', paese = null, regole = leggiRegole,
+// Il paese da cui esce una sessione proxata ancora viva, o null.
+function paeseDellaSessione(ses) {
+  const v = voceDellaSessione(ses);
+  return (v && v.rete && v.paese) || null;
+}
+
+// Da dove esce chi rifà un lavoro per conto di una scheda (#2301, #2301.1): `{ voce }` dal proxy vivo della sua
+// sessione, `{ resolved }` dal paese già scelto per quel lavoro (`paese`, per «Riprova») o dalla regola del sito, `{}`
+// diretto. Il paese del lavoro vince sulla scheda, che nel frattempo può essere passata a un altro. Se un paese vale ma
+// non si può usare, `{ rifiuto }`: mai la connessione vera al suo posto. `paese` torna solo se non viene dalla regola,
+// che si rilegge. La usano i programmi esterni (uscitaPerProgramma) e i file rifatti.
+async function sceltaUscita({ ses = null, url = '', paese = null, regole = leggiRegole,
   impostazioni = async () => globalThis.SN_STORAGE?.getSettings?.(), sonda = sondaSchema } = {}) {
   const voce = voceDellaSessione(ses);
-  if (voce && voce.rete) {
-    const proxy = indirizzoPerProgramma(voce.rete.proxyRules, voce.auth);
-    return proxy ? { proxy, paese: voce.paese || null } : { rifiuto: true, paese: voce.paese || null };
-  }
   let scelta = paeseDi(paese);
+  if (voce && voce.rete && (!scelta || stessoPaese(voce.paese, scelta))) return { voce, paese: voce.paese || null };
   const tieni = scelta;
   if (!scelta) {
     try { scelta = paeseDi(regolaPer(url, await regole())); } catch (_) { return { rifiuto: true, paese: null }; }
   }
-  if (!scelta) return { proxy: '', paese: null };
+  if (!scelta) return { paese: null };
   let settings = null;
   try { settings = await impostazioni(); } catch (_) {}
   const resolved = await resolveSentito(scelta.country, { tier: scelta.tier, settings }, { sonda });
-  const proxy = resolved ? indirizzoPerProgramma(resolved.proxyRules, resolved.auth) : '';
-  return proxy ? { proxy, paese: tieni } : { rifiuto: true, paese: tieni };
+  return resolved ? { resolved, paese: tieni } : { rifiuto: true, paese: tieni };
+}
+
+async function uscitaPerProgramma(opzioni = {}) {
+  const u = await sceltaUscita(opzioni);
+  if (u.rifiuto) return u;
+  let proxy = '';
+  if (u.voce) proxy = indirizzoPerProgramma(u.voce.rete.proxyRules, u.voce.auth);
+  else if (u.resolved) proxy = indirizzoPerProgramma(u.resolved.proxyRules, u.resolved.auth);
+  else return { proxy: '', paese: null };
+  return proxy ? { proxy, paese: u.paese } : { rifiuto: true, paese: u.paese };
 }
 
 module.exports = {
@@ -283,10 +324,16 @@ module.exports = {
   resolve,
   resolveSentito,
   sondaSchema,
+  paeseDi,
+  stessoPaese,
   registraRete,
+  instrada,
+  ultimaUscitaDi,
   clearPartitionAuth,
   credenzialiDellaSessione,
   reteDellaSessione,
   indirizzoPerProgramma,
   uscitaPerProgramma,
+  sceltaUscita,
+  paeseDellaSessione,
 };

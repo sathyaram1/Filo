@@ -465,6 +465,7 @@ function registerIpcHandlers() {
   // `lingua`: quella del testo che la pagina ha riconosciuto (#2756); una che il dizionario non ha vale le lingue di serie.
   ipcMain.on('filo:dizionario-sbagliate', (event, parole, lingua) => dalDizionario(event, (D) => D.sbagliate(parole, lingua)));
   ipcMain.on('filo:dizionario-proposte', (event, parola, lingua) => dalDizionario(event, (D) => D.proposte(parola, lingua)));
+  ipcMain.on('filo:dizionario-non-indirizzi', (event, nomi, lingua) => dalDizionario(event, () => require('./services/puntoAttaccato').nonIndirizzi(nomi, lingua)));
 
   // Il menu di Filo nella pagina non è partito (page-preload.js): si apre quello di riserva (#1122).
   ipcMain.on('filo:menu-di-riserva', (event, richiesta) => {

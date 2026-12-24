@@ -242,15 +242,45 @@
 
   // La lingua di ogni frase di un testo, calcolata qui sola per il dizionario, il menu, il modello e ciò che Filo impara
   // (#2756): le righe che le parole grammaticali non decidono le decide il dizionario, poi la lingua della pagina.
+  function linguaDellaPagina() {
+    try { return document.documentElement.lang || ''; } catch (_) { return ''; }
+  }
   let ultimeLingue = { testo: null, tratti: [] };
   function lingueDelCampo(testo) {
     const s = String(testo ?? '');
     if (ultimeLingue.testo === s) return ultimeLingue.tratti;
-    let pagina = '';
-    try { pagina = document.documentElement.lang || ''; } catch (_) {}
-    const tratti = R().lingueDelTesto(s, { sbagliate: sbagliateNelDizionario, pagina });
+    const tratti = R().lingueDelTesto(s, { sbagliate: sbagliateNelDizionario, pagina: linguaDellaPagina() });
     ultimeLingue = { testo: s, tratti };
     return tratti;
+  }
+
+  // Dove cominciano le parole attaccate dal punto che non sono un indirizzo: «sono stnaco.no grazie» (#1690.1). La lingua si
+  // chiede al testo senza di loro: «it» in «guarda pincopallo.it» farebbe inglese la frase. `null` finché il main non sa.
+  const pareriAttaccati = new Map();
+  function puntiAttaccati(testo) {
+    const D = global.SN_DIZIONARIO;
+    const punti = R().puntiStretti(testo);
+    if (!punti.length || !D || typeof D.nonIndirizzi !== 'function') return null;
+    let resto = '';
+    let da = 0;
+    for (const p of punti) { resto += testo.slice(da, p.start) + ' '.repeat(p.end - p.start); da = p.end; }
+    const tratti = R().lingueDelTesto(resto + testo.slice(da), { sbagliate: sbagliateNelDizionario, pagina: linguaDellaPagina() });
+    const nuovi = new Map();
+    for (const p of punti) {
+      const lingua = R().linguaIn(tratti, p.start) || 'it';
+      p.chiave = chiaveParere(p.nome, lingua);
+      if (pareriAttaccati.has(p.chiave)) continue;
+      if (!nuovi.has(lingua)) nuovi.set(lingua, new Set());
+      nuovi.get(lingua).add(p.nome);
+    }
+    for (const [lingua, nomi] of nuovi) {
+      const lista = [...nomi];
+      const v = D.nonIndirizzi(lista, lingua);
+      if (!Array.isArray(v)) continue;
+      if (pareriAttaccati.size >= DIZIONARIO_MAX) pareriAttaccati.clear();
+      lista.forEach((n, i) => pareriAttaccati.set(chiaveParere(n, lingua), v[i] === true));
+    }
+    return new Set(punti.filter((p) => pareriAttaccati.get(p.chiave)).map((p) => p.start));
   }
 
   // Una parola che il dizionario dice giusta, solo a dizionario carico: prima ogni parola risulta giusta.
@@ -803,14 +833,13 @@
   }
 
   // Dove il sito chiede di non correggere: spellcheck="false" (anche da un antenato), il segno per Grammarly e simili,
-  // e gli editor di codice. Niente elenchi di siti.
+  // e gli editor di codice (elenco in editorDelSito.js). Niente elenchi di siti.
   const NON_CORREGGERE = '[data-gramm="false"], [data-gramm_editor="false"], [data-enable-grammarly="false"]';
-  const EDITOR_DI_CODICE = '.CodeMirror, .cm-editor, .monaco-editor, .ace_editor, .ace_text-input, pre, code';
   function campoEscluso(el) {
     try {
-      if (el.spellcheck === false) return true;
+      if (el.spellcheck === false || global.SN_EDITOR_SITO.diCodice(el)) return true;
       for (let e = el; e && e.nodeType === 1;) {
-        if (e.closest(NON_CORREGGERE) || e.closest(EDITOR_DI_CODICE)) return true;
+        if (e.closest(NON_CORREGGERE)) return true;
         const r = e.getRootNode();
         e = r && r.host ? r.host : null;
       }
@@ -2279,11 +2308,13 @@
     const libero = (c) => !segnaposti.some((s) => c.start < s.end && c.end > s.start);
     const perDizionario = soloDellUtente(state, d, { ripetute: false });
     const sbagliata = erroriAttivi() ? pareriDelTesto(perDizionario) : null;
+    const attaccati = sbagliata ? puntiAttaccati(testo) : null;
     const errori = sbagliata ? Rg.senzaSovrapposti([
-      ...Rg.erroriFissi(testo),
+      ...Rg.erroriFissi(testo, { attaccati }),
       ...(ripetizioniAttive() ? Rg.ripetizioni(testo) : []),
       ...Rg.candidatiDizionario(perDizionario, {
         sbagliata,
+        attaccati,
         nota: (p) => isInDictionary(p) || nomeNoto(p) || verdetto(state, { fonte: 'dizionario', segment: p })?.stato === 'scartato',
       }),
     ]).filter(libero) : [];

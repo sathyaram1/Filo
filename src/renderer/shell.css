@@ -139,7 +139,9 @@ html[data-chrome-compact="1"] .addr {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  --distacco: 6px;
+  --croce: 18px;
+  gap: var(--distacco);
   height: 32px;
   /* Crescita = larghezza chiesta, messa da shell.js: la striscia dà a ognuna la sua e, se si stringe, toglie
      di più alle più larghe (#429). */
@@ -309,9 +311,9 @@ html[data-schede-al-bordo] .tab-cima {
 .tab .title.illeggibile { visibility: hidden; }
 .tab .close {
   /* La larghezza oltre alla base: la scheda misurata col contenuto conta la larghezza, non la base (#429). */
-  flex: 0 0 18px;
-  width: 18px;
-  height: 18px;
+  flex: 0 0 var(--croce);
+  width: var(--croce);
+  height: var(--croce);
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
@@ -330,19 +332,15 @@ html[data-schede-al-bordo] .tab-cima {
 .tab .close.bloccata > .aperto,
 .tab .close.bloccata:hover > .chiuso { display: none; }
 .tab .close.bloccata:hover > .aperto { display: contents; }
-.tab:not(.active):not(.misura):has(> .close.bloccata) > .title {
-  -webkit-mask-image: linear-gradient(to left, transparent 20px, #000 28px);
-  mask-image: linear-gradient(to left, transparent 20px, #000 28px);
-}
-/* Dietro la X non tiene posto, nemmeno con l'avviso (che le sta dopo): compare al passaggio sopra la fine del nome,
-   che sfuma sotto di lei. Il suo posto vuoto toglieva il nome alla scheda che comincia a suonare (#429, #1688). */
+/* Dietro la X non toglie posto al nome (#429, #1688): lo segue in fila e il margine negativo la porta sopra la sua fine,
+   che sfuma, qualunque segno venga dopo. Una distanza fissa dal bordo la metteva sopra i segni (#1688.1). */
 .tab:not(.active):not(.misura) > .close {
-  position: absolute;
-  right: 8px;
-  top: 7px;
+  position: relative;
+  margin-left: calc(-1 * (var(--croce) + var(--distacco)));
 }
-.tab:not(.active):not(.misura):has(> .tab-alert) > .close { right: 30px; }
-.tab:not(.active):has(> .tab-alert):hover > .title {
+.tab:not(.active):not(.misura) > :is(.tab-permessi, .tab-alert) { order: 1; }
+.tab:not(.active):not(.misura):has(> .title.senza-croce) > .close { display: none; }
+.tab:not(.active):not(.misura):is(:hover, :has(> .close.bloccata)) > .title:not(.senza-croce) {
   -webkit-mask-image: linear-gradient(to left, transparent 20px, #000 28px);
   mask-image: linear-gradient(to left, transparent 20px, #000 28px);
 }
@@ -388,10 +386,8 @@ html[data-schede-al-bordo] .tab-cima {
 }
 .tab .tab-alert svg { display: block; }
 .tab .tab-alert:hover { opacity: 0.7; }
-/* L'occhio della scheda osservata (#2876): col colore d'accento, è Filo che lavora da solo lì. Con l'audio accanto la X
-   dietro si sposta di un posto in più. */
+/* L'occhio della scheda osservata (#2876): col colore d'accento, è Filo che lavora da solo lì. */
 .tab .tab-osserva { color: var(--accent); }
-.tab:not(.active):not(.misura):has(> .tab-osserva):has(> .audio-ind, > .mute-ind) > .close { right: 52px; }
 /* Cosa il sito usa o si è visto negare (#586): discreto come l'audio; il no è barrato. */
 .tab .tab-permessi { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 2px; color: inherit; }
 .tab .tab-permessi .segno { display: inline-flex; position: relative; }
@@ -428,7 +424,6 @@ html[data-schede-al-bordo] .tab-cima {
   .tab:not(.active):has(> .tab-alert) > .proxy-ind { display: none; }
 }
 @container tab (width < 68px) {
-  .tab:not(.active):has(> .tab-alert) > .close { display: none; }
   .tab:has(> .tab-alert) > .title { display: none; }
   /* Senza titolo l'avviso resta dove lo si trova sulla scheda larga: in fondo, prima della X. */
   .tab > .tab-alert { margin-left: auto; }
@@ -452,20 +447,14 @@ html[data-schede-al-bordo] .tab-cima {
   .tab.active:not(:has(> .tab-alert)) > .title { display: none; }
   .tab.active:not(:has(> .tab-alert)) > .close { margin-left: auto; }
 }
-/* Dietro la X non è in fila: il nome vive finché accanto all'icona ne sta un pezzo leggibile. */
+/* Dietro la X non prende posto: il nome vive finché accanto all'icona ne sta un pezzo leggibile. */
 @container tab (width < 34px) {
   .tab:not(.active):not(:has(> .tab-alert)) > .title { display: none; }
-}
-@container tab (width >= 40px) {
-  .tab:not(.active):not(:has(> .tab-alert)):hover > .title {
-    -webkit-mask-image: linear-gradient(to left, transparent 20px, #000 28px);
-    mask-image: linear-gradient(to left, transparent 20px, #000 28px);
-  }
+  .tab:not(.active):not(:has(> .tab-alert)) > :is(.favicon, .spinner) { margin: 0 auto; }
 }
 @container tab (width < 40px) {
-  .tab:not(.active):not(:has(> .tab-alert)) > .close { display: none; }
   .tab.active:not(:has(> .tab-alert)) > :is(.favicon, .spinner) { display: none; }
-  .tab:not(:has(> .tab-alert)) > :is(.favicon, .spinner, .close) { margin: 0 auto; }
+  .tab.active:not(:has(> .tab-alert)) > .close { margin: 0 auto; }
 }
 
 .tab-new {

@@ -24,12 +24,14 @@ const DIFFERENZE = {
     'src/shared/youtubeNocookie.js': 'video di YouTube incorporati nei siti: le pagine interne non ne incorporano',
     'src/content/youtubeRipiego.js': 'video di YouTube incorporati nei siti: le pagine interne non ne incorporano',
     'src/content/cookies.js': 'banner dei cookie: le pagine interne non ne hanno',
-    'src/content/cookieRules.js': 'regole dei banner dei cookie: le pagine interne non ne hanno',
+    'src/content/cookieRiconosci.js': 'come si riconosce un banner dei cookie: le pagine interne non ne hanno',
+    'src/content/cookieRules.js':'regole dei banner dei cookie: le pagine interne non ne hanno',
     'src/content/cookieBanners.js': 'banner dei cookie da nascondere: le pagine interne non ne hanno',
     'src/content/adSkip.js': 'pubblicità dei video da saltare: le pagine interne non ne hanno',
     'src/content/riquadroRotto.js': 'riquadri di altri siti rotti dai cookie: le pagine interne non ne hanno',
     'src/content/riquadroDaNascondere.js': '«Nascondi questo riquadro» toglie un annuncio di un sito: le pagine interne non ne hanno',
     'src/shared/campoAccesso.js': 'campi di accesso dei siti a cui proporre l\'email: le pagine interne sono di Filo',
+    'src/content/campoCoperto.js': 'quali campi l\'utente non vede, per la proposta dell\'email: niente proposte sulle pagine di Filo',
     'src/content/propostaEmail.js': 'l\'email dell\'account proposta nei campi di accesso: niente proposte sulle pagine di Filo',
     'src/shared/testoDeiCampi.js': 'il testo scritto nei campi dei siti che non si perde: si conserva solo su http e https',
     'src/content/testoDeiCampi.js': 'il testo scritto nei campi dei siti che non si perde: si conserva solo su http e https',
@@ -133,6 +135,17 @@ test('ogni script elencato esiste: il caricamento ne ingoia l\'assenza', () => {
   for (const f of new Set([...web, ...interne, ...strato])) {
     assert.ok(existsSync(join(ROOT, f)), `${f} è elencato in un preload ma non esiste`);
   }
+});
+
+// cookies.js gira prima degli altri script: un modulo che gli serve, messo solo nell'elenco grande, lo ferma su ogni sito.
+test('il rifiuto dei cookie in anticipo carica tutto quello che nell\'elenco sta PRIMA di cookies.js', () => {
+  const anticipo = elencoScript(corpoFunzione(pageSrc, 'startCookies'));
+  const servono = corpoFunzione(pageSrc, 'loadScripts').split('\n')
+    .filter((r) => /PRIMA di cookies\.js/.test(r)).flatMap(elencoScript);
+  assert.ok(servono.includes('src/content/cookieRiconosci.js'), 'l\'elenco dei moduli di cookies.js non si legge più');
+  assert.deepEqual(servono.filter((f) => !anticipo.includes(f)), []);
+  assert.deepEqual(anticipo, web.filter((f) => anticipo.includes(f)), 'stesso ordine dell\'elenco grande');
+  assert.equal(anticipo.at(-1), 'src/content/cookies.js');
 });
 
 test('i fogli di stile dei content script sono gli stessi nei due preload', () => {

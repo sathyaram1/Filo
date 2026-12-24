@@ -8,6 +8,7 @@ import { appendFileSync, createReadStream, existsSync, mkdtempSync, realpathSync
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { REPO, VERSIONE, primaRiga } from './release-pagina.mjs';
 
 /** I file che chi scarica si porta sul disco: gli installer e il pacchetto che l'aggiornamento automatico del Mac installa. */
 export const SCARICABILI = {
@@ -33,8 +34,6 @@ const FORMA = {
   commit: /^[0-9a-f]{40}$/,
   corsa: /^https:\/\/[A-Za-z0-9.-]+(?::\d+)?\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/actions\/runs\/\d+$/,
 };
-const VERSIONE = /^v\d+\.\d+\.\d+$/;
-const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
 export const rigaValida = (r) => !!r && typeof r === 'object'
   && Object.entries(FORMA).every(([k, re]) => typeof r[k] === 'string' && re.test(r[k]));
@@ -204,9 +203,6 @@ export function leggiArgomenti(argv) {
 export const GH_TETTO_MS = 20_000;
 export const ATTESE_RIPROVA_S = [15, 30];
 export const GIRI = 4;
-
-// Di un gh fallito conta quello che ha detto lui, non la riga «Command failed» che Node gli mette davanti.
-const primaRiga = (e) => String(e?.stderr || '').trim().split('\n')[0] || String(e?.message ?? e).split('\n')[0];
 
 async function conRiprova(fare, { attendi, log, cosa }) {
   for (let t = 0; ; t++) {

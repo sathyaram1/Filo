@@ -146,7 +146,9 @@ il ruolo firma il rapporto di sessione che
 il rilascio allega). Morto vuol dire che il gancio ti ha detto «Worker finito»,
 mai «ancora vivo». Il rilascio guarda da sé se nella cartella lavora ancora
 qualcuno, e in quel caso esce con **5** e dice chi: chiudi il giro senza
-rilasciare, il biglietto lo rilascia chi lavora, o scade da solo. `--forza`
+rilasciare, il biglietto lo rilascia chi lavora, o scade da solo. Con **4**
+(rifiutato dal server) o **3** (canale giù) non è rilasciato: chiudi il giro
+senza insistere, il biglietto scade da solo. `--forza`
 salta questo controllo e si usa solo per il worker morto davvero: il gancio
 ti ha detto «Worker finito» e il rifiuto nomina solo il suo battito o il suo
 salvataggio, nessun processo. I battiti sul canale sono l'unica definizione di "qualcuno sta

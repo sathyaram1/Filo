@@ -92,7 +92,7 @@ test('main: le schede del messaggio arrivano al modello come letture di pagina, 
   const inizioTurno = src.indexOf('async function turnoFiloChat');
   const turno = src.slice(inizioTurno, src.indexOf('\n}\n', inizioTurno));
   assert.match(turno, /azioniViste\.push\(\.\.\.lettureGettoni\)/);
-  assert.match(turno, /renderedActions = \[\.\.\.lettureGettoni\]/);
+  assert.match(turno, /renderedActions = ripresa \? ripresa\.renderedActions : \[\.\.\.lettureGettoni\]/);
   assert.match(turno, /notaDeiGettoni\(lettureGettoni\)/);
   const aiuto = src.slice(src.indexOf('if (action === ACTIONS.HELP)'), src.indexOf('if (action === ACTIONS.DESCRIBE_IMAGE)'));
   assert.match(aiuto, /notaDeiGettoni\(await lettureDellAiuto\(/);

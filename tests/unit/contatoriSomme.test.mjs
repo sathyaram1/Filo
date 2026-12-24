@@ -37,6 +37,13 @@ const comeLetto = (doc) => S.documentoDa(Object.fromEntries(Object.entries(doc).
 const somma = (docs, o = {}) => S.somma(docs.map(comeLetto), { dal: '2026-10-14', al: '2026-10-20', ...o });
 const riga = (blocco, id) => blocco.find((r) => r.id === id);
 
+test('#1921.2 una voce che ne copre tante ha lo stesso nome che in chat, senza puntini al posto del pezzo che manca', () => {
+  const nome = S.catalogo().impostazione;
+  assert.equal(nome('models.*'), 'Modello di una funzione');
+  assert.equal(nome('altreApp.applicazioni.*'), 'Cosa può fare Filo in ogni applicazione del computer');
+  for (const k of Object.keys(globalThis.SN_CAMBI.VOCI)) assert.doesNotMatch(nome(k), /…|=>|\.\*/, k);
+});
+
 test('cinque copie si contano; quattro dicono «meno di 5», e lo zero lo dice uguale', () => {
   const docs = [];
   for (let i = 0; i < 5; i++) {

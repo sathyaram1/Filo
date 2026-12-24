@@ -183,7 +183,7 @@
     },
     ZOOM_PAGINA: {
       via: ['scheda', 'zoom'],
-      description: 'zoom della pagina davanti: percentuale 25-500 o verso; finché Filo non si chiude.',
+      description: 'zoom della pagina: percentuale 25-500 o verso; sui siti resta riaprendo Filo.',
       properties: { percentuale: I(), verso: S({ enum: ['in', 'out', 'reset'] }) }, required: [],
     },
     TRADUCI_PAGINA: {
@@ -362,6 +362,11 @@
       description: 'sposta file o cartelle nel cestino; per_sempre solo se l\'utente lo dice.',
       properties: { percorsi: LISTA(), per_sempre: B() }, required: ['percorsi'],
     },
+    RIMETTI_FILE: {
+      via: ['file', 'rimetti'], risultato: true,
+      description: 'riporta dal cestino al suo posto: percorsi o nomi; vuoto, l\'ultima cosa tolta.',
+      properties: { percorsi: LISTA() }, required: [],
+    },
     SALVA_APPUNTO: {
       via: ['file', 'appunto'],
       description: 'un appunto nell\'Editor: accoda finché l\'argomento è quello; nuovo: file a parte.',
@@ -469,12 +474,12 @@
     },
     CORREGGI_MEMORIA: {
       via: ['memoria', 'correggi'],
-      description: 'corregge una riga (testo: un suo pezzo; nuovo: quella giusta); per toglierla, dimentica.',
+      description: 'corregge una riga, anche del diario (testo: un pezzo; nuovo: quella giusta); non per toglierla.',
       properties: { testo: S(), nuovo: S() }, required: ['testo', 'nuovo'],
     },
     DIMENTICA: {
       via: ['memoria', 'dimentica'],
-      description: 'nasconde una riga; per_sempre la cancella, solo se l\'utente dice «per sempre».',
+      description: 'nasconde una riga, anche del diario; per_sempre solo se l\'utente lo dice.',
       properties: { testo: S(), per_sempre: B() }, required: ['testo'],
     },
     CANCELLA_MEMORIA: {

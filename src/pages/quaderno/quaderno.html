@@ -30,6 +30,10 @@
     .qd-esito button:hover { background: var(--sn-hover); }
     .qd-gruppi { columns: 360px; column-gap: 28px; }
     .qd-gruppo { break-inside: avoid; margin: 0 0 26px; }
+    /* Un gruppo lungo (il diario) può proseguire nella colonna dopo; una sua riga no. */
+    .qd-gruppo.qd-lungo { break-inside: auto; }
+    .qd-lungo .qd-riga { break-inside: avoid; }
+    .qd-lungo h2, .qd-lungo summary { break-after: avoid; }
     .qd-gruppo[hidden] { display: none; }
     .sn-page .qd-gruppo h2 { margin: 0 0 6px; font-size: 15px; display: flex; align-items: baseline; gap: 8px; }
     .qd-conto { font-size: 12px; font-weight: 400; color: var(--sn-muted); }

@@ -1754,6 +1754,18 @@
       },
     },
     {
+      scrive: ['schermo.fotoAllAssistente'],
+      aiuto: 'true | false (quando guardi una pagina di Filo ricevi anche la foto, non solo la descrizione di un altro modello; spenta, resta la descrizione e ogni sguardo costa un po\' meno)',
+      costo: 1,
+      keys: ['foto_assistente', 'foto all\'assistente', 'foto delle pagine di filo', 'l\'assistente vede la foto', 'assistente vede la foto',
+        'schermo.fotoallassistente'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { schermo: { fotoAllAssistente: b } }, label: `L'assistente vede la foto delle pagine di Filo → ${b ? 'sì' : 'no'}` };
+      },
+    },
+    {
       scrive: ['altreApp.enabled'],
       aiuto: 'true | false (accesa scarica e installa il componente con cui Filo legge e usa le altre applicazioni; spenta lo toglie)',
       keys: ['altre_applicazioni', 'filo può usare le altre applicazioni', 'filo puo usare le altre applicazioni', 'altre applicazioni',
@@ -3681,12 +3693,12 @@
   // Una lezione è la sorella dello stile (#592): il popup mostra il testo che si
   // salva, e oltre il tetto torna un rifiuto col perché, mai un taglio.
   // `cosa`: come il rifiuto chiama il testo, perché una correzione di una riga del profilo non è una lezione.
-  function lezioneDaAzione(a, { cosa = 'la lezione' } = {}) {
+  // `max`: una riga del diario può essere più lunga di una lezione.
+  function lezioneDaAzione(a, { cosa = 'la lezione', max = global.SN_CONST.LESSON_MAX } = {}) {
     const testo = testoVisibile(a && (a.testo ?? a.text ?? a.lezione));
     if (!testo) return { testo: '' };
-    const C = global.SN_CONST;
-    const n = C.agentStyleLength(testo);
-    if (n > C.LESSON_MAX) return { testo, rifiuto: `${cosa} è lunga ${cifre(n)} caratteri e il massimo è ${cifre(C.LESSON_MAX)}` };
+    const n = global.SN_CONST.agentStyleLength(testo);
+    if (n > max) return { testo, rifiuto: `${cosa} è lunga ${cifre(n)} caratteri e il massimo è ${cifre(max)}` };
     return { testo };
   }
 

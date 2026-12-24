@@ -113,6 +113,20 @@ export function campoPerIlServer(prova) {
   return out;
 }
 
+// Più di TETTO_ROSSI, e sotto i 128 KB di una variabile d'ambiente su Linux: l'elenco passa al lavoro che unisce le parti.
+export const TETTO_ROSSI_QUI = 100;
+
+/**
+ * Tutti i rossi della prova su questo sistema, anche quelli che main ha già: chi unisce le parti ci legge se il rosso di
+ * un altro sistema qui è verde (#2684). `rossiQuiParziali`: l'elenco non basta a dirlo. PURA.
+ */
+export function campoRossiQui(prova) {
+  const p = prova || {};
+  if (!Array.isArray(p.rossiQui)) return {};
+  const parziali = !p.rossiQui.length || p.rossiQui.length > TETTO_ROSSI_QUI;
+  return { rossiQui: p.rossiQui.slice(0, TETTO_ROSSI_QUI).map((r) => String(r).slice(0, 300)), ...(parziali ? { rossiQuiParziali: true } : {}) };
+}
+
 /** Lo sha git del blob con questo testo: il server lo ricalcola sul registro che scrive su main e lo confronta. PURA. */
 export function shaBlob(testo) {
   const b = Buffer.from(String(testo), 'utf8');
@@ -446,15 +460,16 @@ export function lanciaUnit(dir, base, nome, { file = null } = {}) {
 }
 
 /**
- * La prova. { esito, mainSha, rossi?, rossiMain?, file?, coda?, contenuto? } | { saltata, motivo } | { errore, mainSha? }.
+ * La prova. { esito, mainSha, rossi?, rossiQui?, rossiMain?, file?, coda?, contenuto? } | { saltata, motivo } | { errore, mainSha? }.
  * `ancheContenuto`: con main già dentro il ramo si prova il ramo stesso invece di rispondere `main_contenuto`
  * (serve a giudicare un unit rosso sul ramo, #1009). `mainSha`: il main da provare lo sceglie chi chiede (l'azione del
  * server, #1207), non la punta di origin di adesso. `unit: 'toccati'`: solo i file di `unitToccati`, anche su main
- * (la prova veloce su Windows, #2225). `lancia` è iniettabile solo per i test.
+ * (la prova veloce su Windows, #2225); `unitContenuto` lo stesso per il ramo con main già dentro. `lancia` è iniettabile
+ * solo per i test.
  */
 export function provaUnitSullaFusione({
   root, punta, git = gitIn(root), gitStoria = gitIn(root, TETTO_STORIA_MS), lancia = lanciaUnit, scrivi = (s) => console.log(s),
-  ancheContenuto = false, mainSha: mainDato = '', unit = 'tutti',
+  ancheContenuto = false, mainSha: mainDato = '', unit = 'tutti', unitContenuto = unit,
 } = {}) {
   const remoti = git(['remote']);
   if (!remoti.ok) return { errore: `git non risponde (${primaRiga(remoti.out)})` };
@@ -472,7 +487,7 @@ export function provaUnitSullaFusione({
   const storia = assicuraStoria({ git: gitStoria, mainSha, punta });
   if (storia.errore) return { errore: storia.errore, mainSha, storia: storia.storia };
   if (storia.storia.superficiale) scrivi(testoStoria(storia.storia));
-  return { ...provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha, ancheContenuto, soloToccati: unit === 'toccati' }), storia: storia.storia };
+  return { ...provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha, ancheContenuto, unit, unitContenuto }), storia: storia.storia };
 }
 
 function mainDiOrigin({ git, gitStoria }) {
@@ -547,10 +562,11 @@ function sceltiDalRamo({ git, dir, mainSha, punta }) {
   return { file: unitToccati({ cambiati: d.out.split(/\r?\n/).filter(Boolean), tutti, leggi }) };
 }
 
-function provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha, ancheContenuto = false, soloToccati = false }) {
+function provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha, ancheContenuto = false, unit = 'tutti', unitContenuto = unit }) {
   // Con main già dentro, il risultato della fusione è il ramo stesso: si prova lui.
   const contenuto = git(['merge-base', '--is-ancestor', mainSha, punta]).ok;
   if (contenuto && !ancheContenuto) return { esito: 'main_contenuto', mainSha };
+  const soloToccati = (contenuto ? unitContenuto : unit) === 'toccati';
   // La base del ramo va detta: chi riprova un rosso «su main da solo» partendo da lì vede main di prima (#1580.1).
   const comune = contenuto ? null : git(['merge-base', mainSha, punta]);
   const baseRamo = comune && comune.ok ? String(comune.out || '').trim() : '';
@@ -658,7 +674,7 @@ function provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha, ancheCont
       if (main.errore) return { errore: main.errore, mainSha };
       d = decidiEsito({ fusione, main });
     }
-    return { ...d, mainSha, ...segno, ...toccati, ...(novita ? { novita } : {}), ...(instabili.length ? { instabili } : {}), ...(d.esito === 'rosso_sulla_fusione' ? { coda: fusione.coda } : {}) };
+    return { ...d, mainSha, ...segno, ...toccati, ...(fusione.ok ? {} : { rossiQui: fusione.rossi }), ...(novita ? { novita } : {}), ...(instabili.length ? { instabili } : {}), ...(d.esito === 'rosso_sulla_fusione' ? { coda: fusione.coda } : {}) };
   } finally {
     const collegamento = togliCollegamento(join(base, 'node_modules'));
     const rimasti = [...alberi.map((dir) => chiudiAlbero(git, dir)), collegamento].filter((r) => !r.ok);

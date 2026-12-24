@@ -120,13 +120,22 @@ risposta finisce fra le risposte automatiche, e l'owner può riaprirla. Le
 opzioni che vogliono un suo gesto il server le rifiuta. Un «da fare» non lo
 chiude un principio: il passo lo fa l'owner, non una regola.
 
-Due famiglie il registro le copre sempre, anche quando le parole non
-combaciano, e lì il dubbio non va all'owner: quale lavoro fare prima e quale
-dopo, adesso o in un giro a parte (D-149), e «conviene fare questo lavoro?»,
-cioè crediti e giri degli agenti contro un lavoro in più (D-224). Si sceglie
-l'opzione che fa il lavoro, o che lo stacca in un feedback suo se è grosso.
-Restano all'owner le spese sue fuori dal lavoro (un abbonamento, un servizio a
-pagamento) e i passi che chiedono lui.
+Tre famiglie il registro le copre sempre, anche quando le parole non
+combaciano, e lì il dubbio non va all'owner:
+
+- quale lavoro fare prima e quale dopo, adesso o in un giro a parte (D-149), e
+  «conviene fare questo lavoro?», cioè crediti e giri degli agenti contro un
+  lavoro in più (D-224). Si sceglie l'opzione che fa il lavoro, o che lo stacca
+  in un feedback suo se è grosso;
+- la sola ottimizzazione, per esempio la memoria contro i tempi (D-339): la
+  definizione, e cosa resta all'owner quando una domanda mescola le due cose,
+  sta in «Una domanda per l'owner si scrive per lui». Si sceglie l'opzione
+  consigliata. Prima rileggi la D-339 nel registro (se il payload non la porta,
+  `node scripts/domanda.mjs registro ottimizzazione`): se manca, è contestata o
+  dice altro, vai al passo 4.
+
+Restano all'owner le spese sue fuori dal lavoro (un abbonamento, un
+servizio a pagamento) e i passi che chiedono lui.
 
 ### 4. Decide l'owner: riscrivi la domanda per lui
 

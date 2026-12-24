@@ -14,6 +14,7 @@ import { dirtyTreeLines, dirtyTreeText, statoDirectory, statoIllegibileText } fr
 import { codiceCambiatoDallAvvio, testoCodiceCambiato } from './codice-fermo.mjs';
 import { criticaTroppoLunga } from './tetto-critica.mjs';
 import { leggiRicevuta, leggiRichiesta, letturaMancante, letturaPerIlServer, ramoCorrente } from './lettura-diff.mjs';
+import { UNIT_IN_CORSO, unitRossiPerIlVerdetto } from './unit-del-ramo.mjs';
 import { ROOT, VERIFIER_ROUND } from './dispatch-config.mjs';
 import { applyFixed, applyPulizia, applySecaudit, applyVerifierVerdict, avvioDellaCritica, clearState, defaultState, esitoRiallineamento, fixedPayload, puntaDellaCartella, rilieviConDomanda, secauditPayload, secauditSenzaNota, VERIFIER_OUTCOMES, writeState } from './dispatch-stato.mjs';
 import { HALT_RAMO_PERSO } from './dispatch-payload.mjs';
@@ -296,6 +297,9 @@ export async function recordVerifier(id, testoScritto, domande = []) {
   // locale accanto all'esito. Uno solo, letto una volta: leggerlo due volte
   // vorrebbe dire poter mandare al server uno sha e scriverne un altro qui.
   const shaProvato = headSha(ROOT) || '';
+  // #3357: gli unit rossi del ramo che finish:check ha visto su questo commit; il server non li lascia passare.
+  const unitRossi = unitRossiPerIlVerdetto(ROOT, shaProvato);
+  if (unitRossi && unitRossi.inCorso) return { rejected: true, formatRejected: true, message: UNIT_IN_CORSO };
   const sent = await deliverToChannel('verdict', {
     // Ogni rilievo col «?» porta la sua domanda (#1790): il server la adotta com'è, e non ne compone.
     findings: conDomande.findings,
@@ -308,6 +312,7 @@ export async function recordVerifier(id, testoScritto, domande = []) {
     branch: base.branch || '',
     sha: shaProvato,
     ...(lettura ? { lettura } : {}),
+    ...(unitRossi ? { unitRossi } : {}),
   });
   if (sent.outcome === 'refused') {
     return { rejected: true, fromChannel: true, message: `critica non accettata (${motivoRifiuto(sent)})` };

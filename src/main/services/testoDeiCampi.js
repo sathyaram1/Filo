@@ -91,6 +91,16 @@ function sessioneCheResta(sender) {
   return true;
 }
 
+function urlDel(sender) {
+  try { return String(sender.frame.url || ''); } catch (_) { return ''; }
+}
+
+// Un editor si tiene e torna solo dove la regola lo ammette: lo garantisce anche il main, non solo la pagina.
+function senzaEditorVietati(sender, campi) {
+  if (R.editorAmmesso(urlDel(sender))) return campi;
+  return campi.filter((c) => !c || !c.firma || String(c.firma.tag || '').toLowerCase() !== R.EDITOR);
+}
+
 // Vero se da questa pagina non si tiene niente. Le delicate per un campo password visto non contano: quasi ogni sito
 // con un accesso lo è, e lì si scrivono i messaggi. La classe la dà il servizio delle pagine delicate.
 function esclusa(pagina, settings) {
@@ -111,9 +121,7 @@ function paginaAmmessa(sender, settings) {
   if (!R.opzioni(settings).attivo || !sessioneCheResta(sender)) return '';
   const ospite = String((sender && sender.url) || '');
   if (ospite.startsWith('filo:')) return '';
-  let url = '';
-  try { url = String(sender.frame.url || ''); } catch (_) { url = ''; }
-  const pagina = R.chiavePagina(url);
+  const pagina = R.chiavePagina(urlDel(sender));
   if (!pagina || esclusa(pagina, settings)) return '';
   const sopra = R.chiavePagina(ospite);
   if (sopra && sopra !== pagina && esclusa(sopra, settings)) return '';
@@ -144,16 +152,26 @@ async function leggi(sender, settings) {
   const p = pagine[pagina];
   if (!p || padroneAltrove(pagina, sender.wc)) return { ok: true, segui: true, campi: [] };
   if (sender.wc) padroni.set(pagina, sender.wc.id);
-  return { ok: true, segui: true, campi: p.campi.map((c) => ({ firma: c.firma, valore: c.valore, t: c.t })) };
+  return { ok: true, segui: true, campi: senzaEditorVietati(sender, p.campi).map((c) => ({ firma: c.firma, valore: c.valore, t: c.t })) };
 }
 
 async function scrivi(sender, settings, campi) {
   const pagina = paginaAmmessa(sender, settings);
   if (!pagina) return { ok: true, segui: false };
   await carica();
-  const { troppo, motivo } = metti(pagina, campi);
+  const { troppo, motivo } = metti(pagina, senzaEditorVietati(sender, Array.isArray(campi) ? campi : []));
   if (sender.wc) padroni.set(pagina, sender.wc.id);
   return { ok: true, segui: true, troppo, ...(motivo ? { motivo } : {}) };
+}
+
+// Un messaggio inviato mentre il sito passava a un altro indirizzo (da «nuova conversazione» alla sua): il testo se ne va
+// dalla pagina di partenza. Si toglie soltanto, e solo una pagina dello stesso sito di chi parla.
+async function partito(sender, settings, da, firme) {
+  const pagina = R.chiavePagina(da);
+  if (!paginaAmmessa(sender, settings) || !pagina || new URL(pagina).origin !== new URL(urlDel(sender)).origin) return { ok: false };
+  await carica();
+  if (pagine[pagina]) metti(pagina, (Array.isArray(firme) ? firme : []).map((firma) => ({ firma, valore: '' })));
+  return { ok: true };
 }
 
 // Scrive i campi della pagina coi tetti; `troppo` quanti non si sono tenuti, `motivo` il tetto dell'ultimo.
@@ -203,6 +221,7 @@ async function daContenuto(msg, sender) {
   const fase = msg && msg.fase;
   if (fase === 'leggi') return leggi(sender, settings);
   if (fase === 'ce') return daRimettere(sender, settings);
+  if (fase === 'partito') return partito(sender, settings, msg.pagina, msg.firme);
   if (fase === 'sospeso') {
     const si = !!paginaAmmessa(sender, settings);
     inSospeso(sender, si);

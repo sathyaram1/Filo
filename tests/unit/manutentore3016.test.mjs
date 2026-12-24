@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
+import { sorgenteManutentore } from '../helpers/sorgenteManutentore.mjs';
 
 const M = await import('../../scripts/manutentore.mjs');
 const leggiDoc = (nome) => readFileSync(fileURLToPath(new URL(`../../${nome}`, import.meta.url)), 'utf8');
@@ -129,7 +130,7 @@ test('con --owner il token passa a mano sullo standard input, e senza non parte 
 });
 
 test('lo strumento del manutentore non legge il testo non fidato né cerca il token dell\'owner (#3016)', async (t) => {
-  const sorgente = leggiDoc('scripts/manutentore.mjs');
+  const sorgente = sorgenteManutentore(fileURLToPath(new URL('../..', import.meta.url)));
   assert.doesNotMatch(sorgente, /taccuino\.messoDaParte|findAdminRefreshToken|FILO_ADMIN_REFRESH_TOKEN/);
   assert.doesNotMatch(RUOLO, /messo-da-parte|taccuino\.messoDaParte/);
   const s = serverFinto(t, {});

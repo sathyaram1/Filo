@@ -1351,6 +1351,27 @@ test('lo stato dice quante richieste a GitHub restano al server, su quante e qua
   assert.ok((M.testoPiccolo({ ruolo: RUOLO, stato: { ...STATO, github }, taccuino: { testo: '', versione: 0 }, schede: [] }).testo || '').includes(riga));
 });
 
+test('lo stato dice quale limite di GitHub ha preso ogni identità, da quando a quando, e le chiamate vere dell\'ora (#3620)', () => {
+  const github = {
+    restano: 3982, su: 5000, riparteAlle: '2026-12-23T04:40:00.000Z',
+    identita: [
+      { chi: 'cancello', restano: 3982, su: 5000, riparteAlle: '2026-12-23T04:40:00.000Z', limiti: [
+        { tipo: 'secondario', presoAlle: '2026-12-23T04:02:00.000Z', finoAlle: '2026-12-23T04:03:32.000Z' },
+        { tipo: 'rimandata', presoAlle: '2026-12-23T01:45:00.000Z', finoAlle: '2026-12-23T02:35:00.000Z' }] },
+      { chi: 'lavori', restano: 0, su: 5000, riparteAlle: '2026-12-23T04:50:00.000Z', limiti: [{ tipo: 'conto', presoAlle: '2026-12-23T04:01:00.000Z', finoAlle: '2026-12-23T04:50:02.000Z' }] },
+    ],
+    ora: { daAlle: '2026-12-23T03:10:00.000Z', chiamate: 1045, voci: Array.from({ length: 10 }, (_, i) => ({ chi: 'cancello', operazione: `op${i}`, chiamate: 109 - i, gratis: 0, ricordate: 0 })) },
+  };
+  const righe = (g) => M.righeStato({ ...STATO, github: g }).join('\n');
+  const t = righe(github);
+  assert.match(t, /«cancello»: ne restano 3982 su 5000, riparte alle 04:40; ultimi limiti: limite secondario [^;]* preso il 2026-12-23 alle 04:02, fino alle 04:03; letture rimandate da noi [^;]* alle 01:45, fino alle 02:35\./);
+  assert.match(t, /«lavori»: ne restano 0 su 5000, riparte alle 04:50; ultimi limiti: conto finito preso il 2026-12-23 alle 04:01/);
+  assert.match(t, /chiamate vere dalle 03:10 UTC: 1045\. Per operazione: op0 \(cancello\) 109, .*op7 \(cancello\) 102; altre 2 voci 201\./);
+  assert.match(righe({ ...github, identita: [{ chi: 'lavori', restano: null, su: null, riparteAlle: null, limiti: [] }], ora: null }), /«lavori»: conto mai letto \(—\); nessun limite preso\./);
+  assert.match(righe({ ...github, identita: [], ora: null, registroNonLetto: true }), /il registro del server non si legge/);
+  assert.ok(M.testoPiccolo({ ruolo: RUOLO, stato: { ...STATO, github }, taccuino: { testo: '', versione: 0 }, schede: [] }).testo.includes('limite secondario'));
+});
+
 // #2340, decisione dell'owner dell'08/11: lavori server in parallelo, battito a 2 ore, contesto e taccuino a pezzi.
 // Dal #3043 i file in comune li guarda il server a ogni giro della fila (SPEC-FILA § 2.5), app e server insieme.
 test('i lavori server non vanno uno alla volta: chi parte lo decide la fila coi file dei lavori in corso (#2340, #3043)', () => {
@@ -1452,6 +1473,16 @@ test('il segnale di nata morta non perde sessioni né errori a 400 caratteri: un
   assert.match(grosso[0], /… \(altri \d+ caratteri non mostrati\)$/);
   // Un segnale senza dettaglio resta una riga come prima.
   assert.deepEqual(M.righeSegnale({ id: 'sg3', tipo: 'battito', atMs: 0 }), ['- sg3 battito ']);
+});
+
+test('una taratura scesa di oltre la metà in una volta si nota fra i segnali, una discesa normale no (#3388)', () => {
+  const segnale = (id, extra) => ({ id, tipo: 'taratura', atMs: FIRE_2995, dettaglio: { account: 'A', verso: 'giu', usd: 760.06, prima: 2600, variazionePct: -70.8, ...extra } });
+  const righe = M.righeStato({ ...STATO, segnali: [segnale('sg1', { crollo: true }), segnale('sg2')] });
+  const da = righe.indexOf('Segnali non letti (2):');
+  assert.match(righe[da + 1], /^- sg1 taratura .*"usd":760\.06/);
+  assert.match(righe[da + 2], /^ {2}ATTENZIONE: la taratura è scesa di oltre la metà/);
+  assert.match(righe[da + 3], /^- sg2 taratura /);
+  assert.ok(!righe.slice(da + 3).some((r) => r.includes('ATTENZIONE')));
 });
 
 test('una sessione mai arrivata resta non letta: il ruolo non apre al manutentore le letture delle sessioni remote (#2995.1)', () => {

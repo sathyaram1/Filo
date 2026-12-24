@@ -74,7 +74,9 @@ export function righeSegnale(x) {
     delete resto.sessioni;
   }
   const testo = resto && (typeof resto !== 'object' || Object.keys(resto).length) ? ` ${conTetto(JSON.stringify(resto), SEGNALE_MAX)}` : '';
-  return [`- ${unaRiga(x && x.id)} ${unaRiga(x && x.tipo)} ${x && x.atMs ? new Date(x.atMs).toISOString() : ''}${testo}`,
+  const crollo = x && x.tipo === 'taratura' && d && d.crollo === true
+    ? ['  ATTENZIONE: la taratura è scesa di oltre la metà in una volta. Prima di crederci controlla che la nata morta non sia un avvio lento.'] : [];
+  return [`- ${unaRiga(x && x.id)} ${unaRiga(x && x.tipo)} ${x && x.atMs ? new Date(x.atMs).toISOString() : ''}${testo}`, ...crollo,
     ...(sessioni ? righeSessioniDelGiro(sessioni, { minuti: d.minuti }) : [])];
 }
 

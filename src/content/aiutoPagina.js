@@ -194,10 +194,11 @@
     return { ok: voce.fatta, riga: voce.aiuto(r) };
   }
 
-  // La regola sta in Actions.paginaSalvabile, la stessa di menu, barra e Alt+S.
-  function paginaDaSalvare() {
+  // Perché la pagina non si salva per dopo, '' se si salva: la stessa regola di menu, barra, Alt+S e chat.
+  function nonSiSalva() {
     const A = global.SN_ACTIONS;
-    return !!(A && typeof A.paginaSalvabile === 'function' && A.paginaSalvabile());
+    const perche = A && typeof A.nonSalvabilePerche === 'function' ? A.nonSalvabilePerche() : 'interna';
+    return !perche ? '' : perche === 'interna' ? 'le pagine di Filo non si salvano per dopo' : 'per dopo si salvano solo le pagine web';
   }
 
   // Testo bersaglio: quello fornito dall'agente, altrimenti la selezione corrente.
@@ -273,8 +274,8 @@
       linkEl = resolveLinkEl(page);
       const fallbackUrl = String(page.url ?? page.href ?? '').trim();
       if (!linkEl && !(page.op === 'open_link' && fallbackUrl)) return { ok: false, nonTrovato: true, riga: `${label}: link non trovato` };
-    } else if (page.op === 'save_page' && !paginaDaSalvare()) {
-      return { ok: false, riga: `${label}: le pagine di Filo non si salvano per dopo` };
+    } else if (page.op === 'save_page' && nonSiSalva()) {
+      return { ok: false, riga: `${label}: ${nonSiSalva()}` };
     }
 
     // Senza risposta dal main si chiede: il caso prudente.

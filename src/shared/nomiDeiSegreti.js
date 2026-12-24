@@ -39,6 +39,6 @@
   const ETICHETTA = `(?:\\b${NOMI}${ALTRE_LINGUE}${CHIAVI_DI_RETE})${NON_ETICHETTA}`;
   const ETICHETTA_NUDA = `(?:${NOMI}${ALTRE_LINGUE}${CHIAVI_DI_RETE})${NON_ETICHETTA}`;
 
-  global.SN_NOMI_DEI_SEGRETI = { LETTERE, CVV_ALTRE_LINGUE, NOMI_CVV, ETICHETTA, ETICHETTA_NUDA };
+  global.SN_NOMI_DEI_SEGRETI = { LETTERE, CVV_ALTRE_LINGUE, NOMI_CVV, NOMI, ALTRE_LINGUE, ETICHETTA, ETICHETTA_NUDA };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_NOMI_DEI_SEGRETI;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

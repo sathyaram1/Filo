@@ -5,8 +5,15 @@
 (function (global) {
   'use strict';
 
-  const LIMITI_DI_RISERVA = Object.freeze({ immagini: 5, file: 5, byte: 4 * 1024 * 1024 });
-  const limiti = () => (global.SN_FEEDBACK_ATTACH && global.SN_FEEDBACK_ATTACH.LIMITI) || LIMITI_DI_RISERVA;
+  const tipi = () => {
+    if (!global.SN_FEEDBACK_ATTACH && typeof require === 'function') { try { require('./feedbackAttachTypes.js'); } catch (_) {} }
+    return global.SN_FEEDBACK_ATTACH;
+  };
+  const limiti = () => tipi().LIMITI;
+  const coda = () => {
+    if (!global.SN_RIFERIMENTI_CHAT && typeof require === 'function') { try { require('./riferimentiChat.js'); } catch (_) {} }
+    return global.SN_RIFERIMENTI_CHAT;
+  };
 
   const lista = (v) => (Array.isArray(v) ? v : (v == null || v === '' ? [] : [v]));
 
@@ -36,27 +43,28 @@
 
   // Le immagini e i file che l'utente ha mandato nella conversazione, nell'ordine. Le immagini si contano tutte
   // (anche quelle che il main non ha più in memoria), così il numero resta quello che vede il modello.
-  // `fotoDi(m)`: i data URL ancora in memoria di quel messaggio, o null.
+  // `fotoDi(m)`: i data URL ancora in memoria di quel messaggio, o null. `foto`: i percorsi delle immagini in memoria,
+  // coi numeri delle immagini del loro messaggio (senzaDoppioni).
   function inventario(messaggi, fotoDi) {
     const immagini = [];
     const file = [];
+    const foto = [];
     let n = 0;
     for (const m of Array.isArray(messaggi) ? messaggi : []) {
       if (!m || m.role !== 'user' || m.daModello) continue;
       const quante = Math.max(0, Math.floor(Number(m.images) || 0));
       const urls = quante && typeof fotoDi === 'function' ? (fotoDi(m) || []) : [];
+      const numeri = [];
       for (let i = 0; i < quante; i++) {
         n += 1;
         const u = urls[i];
-        if (typeof u === 'string' && /^data:image\//i.test(u)) immagini.push({ numero: n, dataUrl: u });
+        if (typeof u === 'string' && /^data:image\//i.test(u)) { immagini.push({ numero: n, dataUrl: u }); numeri.push(n); }
       }
-      for (const riga of String(m.text == null ? '' : m.text).split('\n')) {
-        const r = /^File: (.+)$/.exec(riga.trim());
-        const p = r ? r[1].trim() : '';
-        if (p && !file.includes(p)) file.push(p);
-      }
+      const letto = coda().separaFile(m.text, numeri.length);
+      for (const p of letto.foto) foto.push({ percorso: p, numeri });
+      for (const p of [...letto.file, ...letto.foto]) if (!file.includes(p)) file.push(p);
     }
-    return { immagini, file };
+    return { immagini, file, foto };
   }
 
   // Le voci da allegare: solo quelle che esistono nella conversazione. Le altre finiscono in `scartati`, mai inventate.
@@ -71,8 +79,10 @@
       else scartati.push(`immagine ${n}`);
     }
     for (const p of r.file) {
-      if (inv && Array.isArray(inv.file) && inv.file.includes(p)) voci.push({ id: `file:${p}`, tipo: 'file', percorso: p, nome: nomeDi(p) });
-      else scartati.push(nomeDi(p));
+      if (inv && Array.isArray(inv.file) && inv.file.includes(p)) {
+        const foto = (inv.foto || []).filter((f) => f.percorso === p).map((f) => f.numeri);
+        voci.push({ id: `file:${p}`, tipo: 'file', percorso: p, nome: nomeDi(p), ...(foto.length ? { fotoDi: foto } : {}) });
+      } else scartati.push(nomeDi(p));
     }
     if (r.schermata) {
       if (schermata && typeof schermata.dataUrl === 'string' && /^data:image\//i.test(schermata.dataUrl)) {
@@ -80,6 +90,19 @@
       } else scartati.push('schermata');
     }
     return { voci, scartati };
+  }
+
+  // Una foto dal disco sta nella chat due volte, come immagine e come percorso: indicata in tutti e due i modi parte una
+  // volta. La chat tiene i byte del file, salvo un formato ridisegnato: lì è doppia solo se un'immagine del suo messaggio
+  // può esserne il ridisegno (`ridisegno(dataUrl immagine, dataUrl file)`). Nel dubbio partono tutte e due: una foto in
+  // più si toglie nel riquadro, una sparita non la vede nessuno.
+  function senzaDoppioni(voci, ridisegno = () => false) {
+    const corpo = (u) => String(u || '').slice(String(u || '').indexOf(',') + 1);
+    const immagini = voci.filter((v) => String(v.id).startsWith('immagine:'));
+    const delSuoMessaggio = (v, im) => v.fotoDi.some((numeri) => numeri.some((n) => im.id === `immagine:${n}`));
+    return voci.filter((v) => !(v.fotoDi && v.dataUrl && v.byte <= limiti().byte
+      && immagini.some((im) => corpo(im.dataUrl) === corpo(v.dataUrl)
+        || (!PREPARATA.test(v.dataUrl) && delSuoMessaggio(v, im) && ridisegno(im.dataUrl, v.dataUrl)))));
   }
 
   // Gli id che il riquadro di conferma rimanda indietro tornano nei campi dell'azione: il main li ricerca da capo.
@@ -132,16 +155,19 @@
     return '';
   }
 
-  // Le voci oltre i tetti del riquadro «Invia feedback»: la frase col numero, '' se ci stanno. Chi manda sceglie cosa togliere.
-  function oltreIlimiti(voci) {
-    const L = limiti();
-    const buone = (Array.isArray(voci) ? voci : []).filter((v) => !problemaDi(v));
-    const im = buone.filter((v) => v.tipo === 'immagine').length;
-    const fi = buone.filter((v) => v.tipo === 'file').length;
+  // Le voci oltre i tetti del riquadro «Invia feedback»: la frase col numero, '' se ci stanno. Chi manda sceglie cosa
+  // togliere. Il conto è uno solo: lo chiedono il riquadro di conferma, con le voci tenute, e l'invio (oltreIlimiti).
+  function fraseDeiTetti(voci, L = limiti()) {
+    const quante = (tipo) => voci.filter((v) => v.tipo === tipo).length;
+    const im = quante('immagine');
+    const fi = quante('file');
     const frasi = [];
     if (im > L.immagini) frasi.push(`${im} immagini, ne partono al massimo ${L.immagini}: togline ${im - L.immagini}`);
     if (fi > L.file) frasi.push(`${fi} file, ne partono al massimo ${L.file}: togline ${fi - L.file}`);
     return frasi.join('; ');
+  }
+  function oltreIlimiti(voci) {
+    return fraseDeiTetti((Array.isArray(voci) ? voci : []).filter((v) => !problemaDi(v)));
   }
 
   // Il payload di SN_FEEDBACK.submit con gli allegati. Mai un taglio: una voce che non può partire o un tetto superato
@@ -211,7 +237,7 @@
   }
 
   global.SN_ALLEGATI_SEGNALAZIONE = {
-    richiesti, haAllegati, inventario, scegli, soloQuesti, problemaDi, oltreIlimiti, payload, anteprime, conPreparati, vociAiuto,
+    richiesti, haAllegati, inventario, scegli, senzaDoppioni, soloQuesti, problemaDi, fraseDeiTetti, oltreIlimiti, payload, anteprime, conPreparati, vociAiuto,
     nomeDi, limiti, campi, fumetto,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

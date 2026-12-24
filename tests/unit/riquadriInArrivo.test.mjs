@@ -346,6 +346,12 @@ test('sentinella: nessuno tocca un riquadro senza passare dalla regola dei riqua
   assert.deepEqual(fuori, [], 'passa da SN_RIQUADRI_IN_ARRIVO (finestra, documento, riquadroDi) o chiedi inArrivo sulla stessa riga');
 });
 
+// #1290.6 — la ricerca nei componenti aveva una sua regola su chi non toccare: la finestra si chiede solo da `finestra`.
+test('sentinella: anche dentro riquadriInArrivo.js la finestra di un riquadro si legge in un posto solo', () => {
+  const righe = SORGENTE.split('\n').filter((r) => !/^\s*\/\//.test(r) && /\.content(Window|Document)\b/.test(r));
+  assert.equal(righe.length, 2, `una in finestra(), una in documento(): ${righe.join(' ')}`);
+});
+
 // #1429: la stessa regola nel corpo che Filo mette nella pagina e nel main.
 test('nella pagina: un ospite inserito di nuovo, anche solo spostato, torna in volo; moveBefore no', () => {
   const s = readFileSync(join(ROOT, 'src/preload/riquadri-vuoti.js'), 'utf8');

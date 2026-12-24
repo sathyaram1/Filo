@@ -7,6 +7,7 @@ import { lstatSync, readdirSync, readFileSync, rmSync, statfsSync } from 'node:f
 import { homedir, tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { COMANDO_DOMANDE, ramiConDomande } from './lib/domande-locali.mjs';
 import { NOME_DEI_TEST, ORFANA_DOPO_MS, nomeDiProva } from './lib/nomi-temporanee.mjs';
 import { togliCollegamento } from './lib/unit-sulla-fusione.mjs';
 
@@ -40,8 +41,9 @@ export const VERIFICA_LOCALE = '.claude/verify-local.json';
 function leggiJson(p) {
   try { const o = JSON.parse(readFileSync(p, 'utf8')); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch (_) { return null; }
 }
+const esisteRamo = (repo, ramo) => git(repo, ['rev-parse', '--verify', '--quiet', `refs/heads/${ramo}`]).code === 0;
 function ramiNonFusi(repo, rami) {
-  return rami.filter((ramo) => git(repo, ['rev-parse', '--verify', '--quiet', `refs/heads/${ramo}`]).code === 0
+  return rami.filter((ramo) => esisteRamo(repo, ramo)
     && git(repo, ['merge-base', '--is-ancestor', `refs/heads/${ramo}`, 'refs/remotes/origin/main']).code !== 0);
 }
 
@@ -189,8 +191,12 @@ export function giudica(v, { repo, qui, aperti, claude, adesso, giorni }) {
   const fuori = s.ignorati.filter((p) => !rigenerabile(p) && p !== VERIFICA_LOCALE);
   if (fuori.length) return { togli: false, motivo: `file fuori da git che non si rifanno da soli: ${elenca(fuori)}` };
   if (s.ignorati.includes(VERIFICA_LOCALE)) {
-    const aperti = ramiNonFusi(repo, Object.keys(leggiJson(join(v.dir, VERIFICA_LOCALE)) || {}));
+    const registro = leggiJson(join(v.dir, VERIFICA_LOCALE)) || {};
+    const aperti = ramiNonFusi(repo, Object.keys(registro));
     if (aperti.length) return { togli: false, motivo: `la verifica locale ricorda rami non ancora su main: ${elenca(aperti)}` };
+    // Una domanda per l'owner non ancora partita sta solo in questo registro.
+    const conDomande = ramiConDomande(registro).filter((ramo) => esisteRamo(repo, ramo));
+    if (conDomande.length) return { togli: false, motivo: `ha domande per l'owner non ancora aperte (${elenca(conDomande)}): da lì, ${COMANDO_DOMANDE}` };
   }
   const m = misura(v.dir);
   const ultima = Math.max(m.ultima, ultimaGit, ultimaSessione(v.dir, claude));
