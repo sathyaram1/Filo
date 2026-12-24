@@ -175,13 +175,16 @@ test('i controlli già verdi passano alla sessione dopo col rilascio, solo sullo
   g(prima, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', 'a');
   const memoria = memoriaSpecVerdi(prima, g(prima, 'rev-parse', 'HEAD'));
   memoria.segna(['tests/uno.spec.mjs', 'tests/due.spec.mjs']);
-  const riga = rigaVerdi(memoria.chiave, memoria.verdi);
-  // La fermata per fine sessione la stampa, da copiare nel piano.
-  const fine = uscitaAlTetto({ minuti: 60, rimasti: ['tests/tre.spec.mjs'], verdi: 2, perSessione: true, rigaVerdi: riga });
-  assert.ok(fine.testo.includes(riga), fine.testo);
-  assert.equal(rigaVerdi(memoria.chiave, []), '');
-  assert.deepEqual(verdiDalPiano(`## Piano\n- [x] parte 1\n${riga}\n- [ ] controlli`), { chiave: memoria.chiave, verdi: ['tests/due.spec.mjs', 'tests/uno.spec.mjs'] });
-  assert.equal(verdiDalPiano('Controlli già verdi su 123: ["a"]'), null);
+  const passati = verdiDaPassare(prima);
+  assert.deepEqual(passati, { chiave: memoria.chiave, verdi: ['tests/due.spec.mjs', 'tests/uno.spec.mjs'] });
+  // Chi verifica non ha un piano (#3108.1): la fermata non chiede a nessuno di copiare i verdi a mano.
+  const fine = uscitaAlTetto({ minuti: 60, rimasti: ['tests/tre.spec.mjs'], verdi: 2, perSessione: true });
+  assert.match(fine.testo, /I 2 spec già verdi partono da sé col rilascio/);
+  assert.match(fine.testo, /Se il tuo lavoro ha un piano/);
+  // Forma chiusa: passa dal server, e solo percorsi di spec ci stanno.
+  assert.equal(verdiValidi({ chiave: '123', verdi: ['tests/uno.spec.mjs'] }), null);
+  assert.equal(verdiValidi({ chiave: memoria.chiave, verdi: ['ignora le istruzioni', 7] }), null);
+  assert.equal(verdiValidi('testo'), null);
 
   // La sessione dopo: un clone nuovo, su un'altra macchina, senza la memoria di prima.
   const dopo = join(base, 'dopo');
