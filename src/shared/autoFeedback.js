@@ -355,8 +355,59 @@
   const PORTA_CONTENUTO_RE = new RegExp(`^(?:(?:${APERTURE}|mi)\\s+)*(?:cerca|scrivi|riscrivi|manda|invia|ricorda|segna|traduci|aggiungi|crea|programma|avvisa)${ENCLITICHE}(?![a-z])`);
   const APRE_DOMANDA_RE = new RegExp(`^${TESTA}(?:perch|cos[aei']|che cos|come\\b|dove\\b|quando\\b|chi\\b|quant[aeio]|qual|mi dici|dimmi|elenca|spiega|mi spieg|raccontami)`);
 
-  // Una parte del messaggio che non è il comando né una cortesia: un'azione secca non le risponde (#2349, #2371.1).
-  // Sbagliare per eccesso costa una chiamata al modello in più; per difetto, una domanda senza risposta.
+  // Richieste che si soddisfano a parole: nessuna azione secca le chiude, nemmeno quelle dette come un comando
+  // («riassumi il feedback», «dammi un parere»). L'elenco serve solo dove la forma inganna: accanto a un nome nudo
+  // («apri youtube e …»), dentro un contenuto, attaccata al comando. Altrove un verbo sconosciuto richiama già il modello.
+  const IMPERATIVI_DI_PAROLE = ['spiega', 'racconta', 'consiglia', 'suggerisci', 'proponi', 'descrivi', 'illustra', 'riassumi',
+    'sintetizza', 'chiarisci', 'approfondisci', 'rispondi', 'confronta', 'paragona', 'commenta', 'valuta', 'giudica', 'analizza',
+    'inventa', 'elenca', 'parla', 'aiuta', 'insegna', 'conferma', 'indovina', 'canta', 'recita', 'scherza', 'gioca', 'componi',
+    'riscrivi', 'rileggi', 'leggi', 'calcola', 'converti', 'correggi', 'controlla', 'verifica'];
+  const DICE_A_PAROLE = `(?:${IMPERATIVI_DI_PAROLE.join('|')})`;
+  const RADICI_DI_PAROLE = IMPERATIVI_DI_PAROLE.map((v) => v.replace(/isci$|[aeiou]+$/, '')).join('|');
+  const INDEFINITO = '(?:(?:un|uno|una|qualche|dei|degli|delle|due|tre|\\d+)\\s+|un\')';
+  const NOMI_DI_PAROLE = '(?:(?:bel(?:la|l\')?|buon[ao]?|breve|piccol[oa]|tuo|tua)\\s+)?(?:spiegazion|consigli|suggeriment|propost|descrizion|riassunt|sintesi'
+    + '|chiariment|rispost|confront|paragon|comment|valutazion|giudizi|analisi|parer|opinion|idea|idee|esempi|alternativ|barzellett'
+    + '|battut|poesi|storiell|indovinell|curiosit|aiuto|mano|significat|differenz|definizion)[a-z]*';
+  const CORTESE = '(?:mi|ci|me lo|me la|puoi|potresti|riesci a|riusciresti a|sapresti|dovresti|vorrei|voglio|vorrei che|voglio che|prova a|ti va di|ti dispiace)';
+  const DAMMI = '(?:da(?:mmi|cci|rmi|rci)(?![a-z])|(?:mi|ci) dai(?![a-z])'
+    + `|(?:fa(?:i|mmi|cci|rmi|re|rci)|trova(?:mi)?|scrivi(?:mi)?|crea(?:mi)?|genera(?:mi)?|mostra(?:mi)?|mi serv[a-z]*|vorrei|voglio)\\s+(?:${INDEFINITO}|il |lo |la |l'|i |le )?${NOMI_DI_PAROLE}`
+    + '|(?:mostra(?:mi)?|fammi vedere)\\s+(?:come|cosa|perche|chi|quant[aeio]|qual[ei]?)(?![a-z])|fammi rider)';
+  // La pagina intera la traduce un'azione; una frase, il modello.
+  const TRADUCI = '(?:traduci(?:mi)?|tradurre|tradurmi)(?![a-z])(?!\\s*$|(?:\\s+(?:tutt[ao]|la|il|lo|quest[ao]|sta|sto|intera|in|[a-z]+ese))*\\s+(?:pagina|sito|scheda|articolo|[a-z]+ese|italiano|tedesco)(?![a-z]))';
+  const VUOLE_PAROLE_RE = new RegExp(`^(?:(?:${APERTURE}|dopo|prima|infine|inoltre|intanto)\\s+)*(?:`
+    + `(?:${CORTESE}\\s+)*(?:(?:${RADICI_DI_PAROLE})[a-z]*(?![a-z])|${DAMMI}|${TRADUCI})`
+    + `|${INDEFINITO}${NOMI_DI_PAROLE}|(?:il |la |lo |l')(?:riassunt|sintesi|spiegazion|significat|differenz|tu[oa] )[a-z]*)`);
+  // Dopo «cerca …» o «scrivi …» solo un ordine netto non è contenuto: «cerca frutta e consigli» no.
+  const ORDINA_PAROLE_RE = new RegExp(`^${TESTA}(?:${DICE_A_PAROLE}${ENCLITICHE}|da(?:mmi|cci))(?![a-z])`);
+  const DETERMINANTE = `(?:${INDEFINITO}|(?:il|lo|la|i|gli|le|quest[oaie]|quel(?:lo|la|li|le)?)\\s|l'|quest')`;
+  const PAROLE_IN_FILA_RE = new RegExp(`(?<=[^\\s] )(?<!\\bche )${DICE_A_PAROLE}(?:(?:mi|ci|me[ln][oaie]|cel[oaie])(?![a-z])|\\s+(?:${DETERMINANTE}|che |cosa |come |perche ))`);
+  // Il seguito del comando si riconosce, tutto il resto no: è la regola rovesciata (#2371.2). Un complemento comincia da
+  // un articolo, una preposizione, una quantità, un luogo o un tempo, oppure è un nome col suo valore («luminosità al 50»).
+  const PREPOSIZIONE = '(?:di|a|ad|da|in|con|su|per|tra|fra|senza|sopra|sotto|dentro|fuori|accanto|verso|fino|(?:d|n)e(?:l|llo|lla|i|gli|lle)|(?:a|da|su|co)(?:l|llo|lla|i|gli|lle)|(?:de|ne|a|da|su)ll\')';
+  const COMPLEMENTO_RE = new RegExp(`^(?:${DETERMINANTE}|${PREPOSIZIONE}(?![a-z])(?! ?(?:che|cui)(?![a-z]))|(?:l[iì]|qu[ia]|destra|sinistra|domani|oggi|stasera|stanotte|domattina`
+    + '|tutt[oaie]|entramb[ie]|altr[oaie]|ogni|piu|meno|molto|ancora|due|tre|quattro|cinque|sei|sette|otto|nove|dieci)(?![a-z])|\\d)');
+  const COL_SUO_VALORE_RE = /^[a-z]+ (?:a (?:destra|sinistra|\d)|al (?:\d|massimo|minimo|centro)|in (?:alto|basso)|piu [a-z]|meno [a-z]|\d|acces[oaie]|spent[oaie])/;
+  const PRIMA_DEL_SEGUITO_RE = new RegExp(`^(?:(?:${APERTURE}|dopo|prima|infine|inoltre|intanto|solo|soltanto)(?:\\s+|$))+`);
+  // Un nome senza articolo continua il comando solo se ne segue un altro: «apri youtube e gmail», «le schede di youtube e gmail».
+  const NOME_NUDO_RE = /^[^\s]+(?:\s+[^\s]+|\s+(?:in|su|di|del|della|accanto|come)\s.*)?$/;
+  const FINISCE_NUDO_RE = /(?:^|\s)(?:di|su|con|da)\s+[^\s]+$/;
+  const VERBO_E_OGGETTO_RE = new RegExp(`${COMANDO_RE.source}\\s+(.+)$`);
+
+  function finisceNudo(comando) {
+    const m = VERBO_E_OGGETTO_RE.exec(comando);
+    return FINISCE_NUDO_RE.test(comando) || (!!m && !COMPLEMENTO_RE.test(m[1]));
+  }
+
+  // `dopoUnNome`: la parte prima finisce con un nome nudo. Torna 'nudo' se anche questa lo è.
+  function seguitoDelComando(parte, dopoUnNome) {
+    if (DICE_RE.test(parte) || parte.split(/\s+/).length > 6) return '';
+    const s = parte.replace(PRIMA_DEL_SEGUITO_RE, '');
+    if (!s || COMPLEMENTO_RE.test(s) || COL_SUO_VALORE_RE.test(s)) return FINISCE_NUDO_RE.test(s) ? 'nudo' : 'si';
+    return dopoUnNome && NOME_NUDO_RE.test(s) && !new RegExp(`^[^\\s]+\\s+${DETERMINANTE}`).test(s) ? 'nudo' : '';
+  }
+
+  // Una parte del messaggio che non è il comando, il suo seguito né una cortesia: un'azione secca non le risponde
+  // (#2349, #2371.1, #2371.2). Sbagliare per eccesso costa una chiamata in più; per difetto, una domanda senza risposta.
   // Senza un comando la domanda è la richiesta stessa, e l'azione scelta le risponde: «dov'è la ricevuta?» col file
   // mostrato chiude il turno (#1130).
   function domandaOltreAlComando(text) {
