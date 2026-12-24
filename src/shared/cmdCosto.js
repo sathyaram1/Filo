@@ -474,7 +474,7 @@
     // Il WebClient di .NET in una riga di PowerShell, che a pezzi non si legge.
     for (const m of String(cmd || '').matchAll(/\.downloadfile(?:async)?\s*\(\s*["']([^"']+)["']\s*,\s*["']([^"']+)["']/gi)) {
       const p = posto(m[2], c);
-      if (p) out.push({ percorso: p.assoluto, autore: P.autoreDi(m[1]) || 'ignoto', cartella: false });
+      if (p) out.push({ percorso: p.assoluto, autore: autoreDa(m[1], chiave(p.assoluto, c)), cartella: false });
     }
     return out;
   }
