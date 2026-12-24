@@ -375,7 +375,8 @@ la settimana di un account su claude.ai: `reset <A|B>` (`reset <A|B> annulla` pe
 lo apre e risponde col suo id (`C-12`). Lo programmi tu: `--non-prima-di` dice quando può partire (`+2h`, `+1d`, o
 `"2026-12-20 09:00"` in ora italiana), `--urgenza`, `--modello`, `--sforzo` e `--ambito` come lo fa girare; senza
 `--non-prima-di` parte al suo turno. Un feedback può aspettare un compito (`attesa <N> C-12`): l'attesa si scioglie
-quando il compito chiude.
+quando il compito chiude. Un'attesa che togli con `--togli` il server non la rimette fra quei due lavori, nemmeno fra
+due 3 sugli stessi file; `attesa <B> <A>` la riporta.
 
 **Il segno «lavoro server».** Un feedback fidato che tocca il server entra in fila anche senza il segno: il primo giro,
 quando lo scopre, consegna `design --reason locale`, e il server gli mette il segno da sé e lo passa ai lavori server
