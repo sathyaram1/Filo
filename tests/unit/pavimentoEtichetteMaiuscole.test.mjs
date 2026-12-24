@@ -41,6 +41,12 @@ test('i codici che aprono qualcosa restano coperti anche con le maiuscole', asyn
     ['Steam Guard code: 48291', '48291'], ['Epic Games Code: 482913', '482913'], ['Vinted code: 4829', '4829'], ['Google Play Code: 482913', '482913'],
     ['Crypto.com code: 482913', '482913'], ['Battle.net Code: 482913', '482913'], ['Capital One code: 482913', '482913'],
     ['American Express Code: 482913', '482913'],
+    ...['Libero', 'Credit Agricole', 'Just Eat', 'Citi', 'Trade Republic', 'Tre', 'Sisal', 'Idealista', 'Plenitude', 'Verti', 'Free Now', 'Match', 'Box', 'Banca Popolare']
+      .flatMap((b) => [[`${b} code: 482913`, '482913'], [`Il tuo codice ${b} è 482913`, '482913'], [`Codice ${b}: 482913`, '482913']]),
+    // Il monouso che fa un'azione.
+    ['Registration code: 482913. Expires in 10 minutes.', '482913'], ['Codice Firma: 482913', '482913'], ['Codice Pagamento: 482913 valido 5 minuti', '482913'],
+    ['Payment Code: 482913', '482913'], ["Codice per l'Iscrizione: 482913", '482913'], ['Entrance Code: 4829', '4829'], ['Setup Code: 48291736', '48291736'],
+    ['Codice Internet Banking: 482913', '482913'], ['Codice Blocco Schermo: 4829', '4829'],
     // Le parole del monouso e le cose che si aprono.
     ['Codice Di Verifica: 482913', '482913'], ['Security Code: 482913', '482913'], ['Verification Code: 482913', '482913'], ['Codice OTP 482913', '482913'],
     ['Codice Cancello: 4829', '4829'], ['Gate Code: 4829', '4829'], ['Codice Telefono 4829', '4829'], ['Account Code: 482913', '482913'],
