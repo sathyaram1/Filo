@@ -565,7 +565,7 @@ test('un documento a metà caricamento prende il clic solo se si vede già qualc
     ['stili in arrivo', '<link rel="stylesheet" href="/lento.css"><body><p>testo</p>', false],
     ['testo', '<body><p>testo</p>', true],
     ['solo colore', '<body style="background:#123">', true],
-    ['radice ombra', '<body><b></b><script>document.querySelector("b").attachShadow({mode:"open"}).innerHTML="<p>testo</p>"</script>', true],
+    ['radice ombra', '<body><div></div><script>document.querySelector("div").attachShadow({mode:"open"}).innerHTML="<p>testo</p>"</script>', true],
   ]) {
     const sito = await sitoCheDisegnaTardi(5000, { intanto });
     try {
