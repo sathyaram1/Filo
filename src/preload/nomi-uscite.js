@@ -21,7 +21,6 @@ function buildNomiUsciteCorpo(nome) {
   }
   function finito() { R(manda, window, [new Ev(NOME + '-fine')]); }
   return function (w) {
-    return;
     var MP = w.MediaDevices && w.MediaDevices.prototype, v = MP && MP.enumerateDevices;
     if (typeof v !== 'function') return;
     var P = w.Promise, allora = P.prototype.then;
