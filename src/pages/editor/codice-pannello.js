@@ -110,9 +110,15 @@
     const out = p.querySelector('[data-c="out"]');
     let corsa = null;
     let scritto = 0;
+    // Solo un comando scritto qui a mano, o quello che propone Filo, si dichiara tale al main: uno incollato, o salvato
+    // prima che il segno esistesse, resta non dichiarato, e per cancellare vuole la parola «conferma» (#1909.7).
+    const testiDiAltri = global.SN_TESTO_DI_ALTRI.crea();
+    let incollato = false;
     const riempi = () => {
       const f = d.file();
       cmd.value = f.comando || '';
+      incollato = !f.comandoAMano;
+      if (incollato) testiDiAltri.ricorda(cmd.value);
       cmd.placeholder = 'Il comando che esegue il file';
       cmd.title = `Parte dalla cartella del file: ${cartellaDi(f.percorso) || '-'}`;
     };
