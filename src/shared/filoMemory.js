@@ -176,27 +176,23 @@
 
   // Toglie una riga dalla memoria senza buttarla: finisce fra le nascoste del quaderno, con le sue fonti, e da lì si
   // rimette o si cancella per sempre. Il prompt non la vede più dal messaggio dopo. Torna l'id della nascosta, o null.
-  // `fonti`: come per editLine, per ritrovare la riga sotto un campo rimasto aperto mentre il riordino la spostava.
+  // `fonti`: gli eventi che chi chiama mostrava per la riga (doveSta).
   async function hideLine(via, { fonti = [] } = {}) {
     const ora = new Date().toISOString();
     if (via && via.lezione && typeof via.lezione === 'object') return (await hideLesson(via.lezione, { fonti }))[0] || null;
     if (via && typeof via.modulo === 'string' && typeof via.riga === 'string') {
+      const dove = await doveSta(via, fonti);
+      if (!dove) return null;
+      const { modulo } = dove;
       const mem = await getMemory();
-      const testo = typeof mem[via.modulo] === 'string' ? mem[via.modulo] : null;
-      if (!via.riga.trim()) return null;
-      const righe = testo == null ? [] : testo.split(/\r?\n/);
-      const i = righe.findIndex((r) => r.trim() === via.riga.trim());
-      if (i < 0) {
-        const e = await erede(via.riga, fonti);
-        return e ? hideLine(e) : null;
-      }
-      const [tolta] = righe.splice(i, 1);
-      await setMemory({ ...mem, [via.modulo]: righe.join('\n').trim() });
+      const righe = mem[modulo].split(/\r?\n/);
+      const [tolta] = righe.splice(righe.findIndex((r) => r.trim() === dove.riga), 1);
+      await setMemory({ ...mem, [modulo]: righe.join('\n').trim() });
       const meta = await getFonti();
-      const m = Q() ? Q().metaDi(meta, via.modulo, tolta) : null;
-      if (m) meta.righe[via.modulo] = meta.righe[via.modulo].filter((x) => x !== m);
+      const m = Q() ? Q().metaDi(meta, modulo, tolta) : null;
+      if (m) meta.righe[modulo] = meta.righe[modulo].filter((x) => x !== m);
       const n = {
-        id: uuid(), testo: tolta.trim(), modulo: via.modulo, fonti: m ? m.fonti : [], nata: m ? m.nata : null, tolta: ora,
+        id: uuid(), testo: tolta.trim(), modulo, fonti: m ? m.fonti : [], nata: m ? m.nata : null, tolta: ora,
         ...(m && m.lezioni ? { lezioni: m.lezioni } : {}), ...(m && m.pezzi ? { pezzi: m.pezzi } : {}),
       };
       meta.nascoste.push(n);
