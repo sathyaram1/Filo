@@ -330,7 +330,10 @@ export function righeConfronto(esito, { dettaglio = false, max = 30 } = {}) {
 
 /** Quello che si scrive su disco. PURA. */
 export function documentoDaSalvare(conto, { progetto, database, ora = new Date() }) {
-  return { formato: FORMATO, progetto, database, contatoIl: ora.toISOString(), totale: conto.totale, raccolte: conto.raccolte };
+  return {
+    formato: FORMATO, progetto, database, contatoIl: ora.toISOString(), totale: conto.totale,
+    prossimoFeedback: conto.prossimoFeedback, raccolte: conto.raccolte,
+  };
 }
 
 /** Un conteggio salvato, controllato. */
