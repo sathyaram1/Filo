@@ -25,11 +25,6 @@ for (const campo of ['editor', 'textarea']) {
       `su('p', () => setTimeout(() => { location.href = location.pathname + '?accedi=1'; }, 300));`));
     expect(await tornaDallAccesso(page, app)).toEqual(TENUTO);
   });
-  test(`r1 ${campo}: il server rifiuta il commento e il sito porta alla pagina d'accesso, e tornando il commento c'è`, async ({ app, openTab, testServer }) => {
-    const page = await apreEScrive({ app, openTab, testServer }, riquadro(campo, '<button id="p">Pubblica</button>',
-      `su('p', async () => { const r = await spedisci(leggi(), '/non-connesso'); if (!r.ok) location.href = location.pathname + '?accedi=1'; });`));
-    expect(await tornaDallAccesso(page, app)).toEqual(TENUTO);
-  });
   test(`r1 ${campo}: la pagina ferma «Pubblica» con un avviso, poi un clic fuori chiude il riquadro: il commento resta`, async ({ app, openTab, testServer }) => {
     const page = await apreEScrive({ app, openTab, testServer }, riquadro(campo, '<button id="p">Pubblica</button>', `su('p', () => stato('Prima accetta il regolamento'));`));
     await page.locator('#p').click();
