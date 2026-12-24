@@ -187,23 +187,30 @@ test('fermata a metà: le carte già arrivate restano nella bolla', async ({ app
   expect(await righe(bolla)).toEqual(prime);
 });
 
-for (const seguito of ['cmc<=3', 't:creature']) {
-  test(`un seguito in sintassi («${seguito}») si controlla con la richiesta di prima`, async ({ app, openTab }) => {
-    test.setTimeout(90_000);
-    await finto(app, {
-      pagine: [[GUIDE, HAMMER]], scarta: ['Goblin Guide'],
-      giri: [CERCA_HASTE, { text: 'Ecco.' }, { toolCalls: [{ name: 'cerca_carte', arguments: { query: `o:haste ${seguito}` } }] }, { text: 'Ristretta.' }],
-    });
-    const page = await mazzoIzzet(openTab);
-    await chiedi(page, 'carte che danno haste');
-    const bolla = await chiedi(page, seguito);
-    await expect(bolla.locator('.dk-row-name')).toHaveText(['Hammer of Purphoros']);
-    const giudice = await app.evaluate(() => globalThis.__giudice);
-    expect(giudice).toHaveLength(2);
-    expect(giudice[1]).toContain('carte che danno haste');
-    expect(giudice[1]).toContain(seguito);
+async function seguito(app, openTab, sintassi) {
+  await finto(app, {
+    pagine: [[GUIDE, HAMMER]], scarta: ['Goblin Guide'],
+    giri: [CERCA_HASTE, { text: 'Ecco.' }, { toolCalls: [{ name: 'cerca_carte', arguments: { query: `o:haste ${sintassi}` } }] }, { text: 'Ristretta.' }],
   });
+  const page = await mazzoIzzet(openTab);
+  await chiedi(page, 'carte che danno haste');
+  const bolla = await chiedi(page, sintassi);
+  await expect(bolla.locator('.dk-row-name')).toHaveText(['Hammer of Purphoros']);
+  const giudice = await app.evaluate(() => globalThis.__giudice);
+  expect(giudice).toHaveLength(2);
+  expect(giudice[1]).toContain('carte che danno haste');
+  expect(giudice[1]).toContain(sintassi);
 }
+
+test('un seguito sul costo in sintassi si controlla con la richiesta di prima', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await seguito(app, openTab, 'cmc<=3');
+});
+
+test('un seguito sul tipo in sintassi si controlla con la richiesta di prima', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await seguito(app, openTab, 't:creature');
+});
 
 test('la ricerca esatta arriva al modello, che la dice e la apre su Scryfall come il tasto destro', async ({ app, openTab }) => {
   test.setTimeout(90_000);
