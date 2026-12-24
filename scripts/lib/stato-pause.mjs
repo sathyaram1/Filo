@@ -90,7 +90,7 @@ export function righeSegnale(x) {
     resto = Object.assign({}, d);
     delete resto.sessioni;
   }
-  const testo = resto && (typeof resto !== 'object' || Object.keys(resto).length) ? ` ${conTetto(JSON.stringify(resto), SEGNALE_MAX)}` : '';
+  const testo = x && x.tipo === 'server_in_pausa' && d && typeof d === 'object' ? ` ${conTetto(dettaglioServerInPausa(d), SEGNALE_MAX)}` : resto && (typeof resto !== 'object' || Object.keys(resto).length) ? ` ${conTetto(JSON.stringify(resto), SEGNALE_MAX)}` : '';
   const crollo = x && x.tipo === 'taratura' && d && d.crollo === true
     ? ['  ATTENZIONE: la taratura è scesa di oltre la metà in una volta. Prima di crederci controlla che la nata morta non sia un avvio lento.'] : [];
   return [`- ${unaRiga(x && x.id)} ${unaRiga(x && x.tipo)} ${x && x.atMs ? new Date(x.atMs).toISOString() : ''}${testo}`, ...crollo,
