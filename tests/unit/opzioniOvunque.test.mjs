@@ -147,6 +147,16 @@ test('--record-verifier: la domanda davanti al comando arriva col suo rilievo co
   assert.equal(r.dati?.branch, 'worker/900');
 });
 
+test('--record-verifier: i casi rossi delle prove del server arrivano fra i rossi del ramo (#2704.1)', async () => {
+  const [uno, due] = ['functions/test/a.test.js › la regola nuova', 'functions/test/b.test.js › gruppo › caso'];
+  const r = await lancia(() => ['--rosso-server', uno, '--record-verifier', ID, CRITICA, `--rosso-server=${due}`]);
+  assert.equal(r.code, 0, `stderr: ${r.se}`);
+  assert.deepEqual(r.dati?.unitRossi, { rossi: [uno, due] });
+  assert.equal(r.dati?.critique, CRITICA);
+  const senza = await lancia(() => ['--record-verifier', ID, CRITICA]);
+  assert.equal('unitRossi' in (senza.dati || {}), false);
+});
+
 test('righe sbagliate: si fermano col motivo, senza chiamare il server né scrivere stato', async () => {
   const casi = [
     [({ seg }) => ['--record-fixed', '--frasi', FRASE, ID, REPORT, '--domanda', seg], /al posto dell'identificativo: --frasi/],
