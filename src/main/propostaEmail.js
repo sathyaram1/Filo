@@ -233,6 +233,9 @@ class PropostaEmail {
     // L'evidenza segue la sua voce, non il posto: un elenco cambiato sotto non sposta la scelta dell'utente.
     const scelta = prima || c.catena;
     if (scelta) c.evidenziata = c.righe.findIndex((r) => r.tipo === scelta.tipo && r.id === scelta.id);
+    // Dopo una scelta la proposta nel campo dopo l'ha fatta comparire l'utente, non la pagina: finché sta ferma la
+    // tastiera vale subito. Se si sposta la voce resta evidenziata (un Invio manderebbe il modulo a metà) e aspetta la pausa.
+    if (!prima && c.catena && c.evidenziata >= 0) c.scia = 'ferma';
     if (c.righe.length) c.catena = null;
     let a = null;
     if (c.righe.length) {
