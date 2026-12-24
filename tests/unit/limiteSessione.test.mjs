@@ -17,8 +17,8 @@ import {
   avvisoDaDare, durataSessione, etaContenitoreS, sessioneAllaFine, inizioDelTranscript, inizioSessione, limiteQui, statoLimite, testoLimite, uscitaGancio,
 } from '../../scripts/lib/limite-sessione.mjs';
 import { TETTO_LANCIO_MIN, USCITA_A_META, minutiDelTetto, testoAMeta, uscitaAlTetto } from '../../scripts/lib/tetto-controlli.mjs';
-import { notaRipresa, RIPRESA_MAX } from '../../scripts/routine-channel.mjs';
-import { memoriaSpecVerdi, rigaVerdi, seminaVerdiDalPiano, specDaRiprendere, verdiDalPiano } from '../../scripts/lib/spec-verdi.mjs';
+import { notaRipresa, pianoNonTuo, RIPRESA_MAX } from '../../scripts/routine-channel.mjs';
+import { memoriaSpecVerdi, seminaVerdi, specDaRiprendere, verdiDaPassare, verdiValidi } from '../../scripts/lib/spec-verdi.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const cartelle = [];
