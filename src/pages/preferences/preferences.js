@@ -2070,6 +2070,8 @@
     try {
       chrome.runtime.onMessage.addListener((msg) => {
         if (msg && msg.type === MSG.SETTINGS_UPDATED && msg.settings) { if (msg.ripristino) scartaInSospeso(); riallinea(msg.settings); }
+        // Anche la partenza può essere cambiata (#3072): dove torna il ↺, qual è la forma di serie di una prova.
+        if (msg && msg.type === MSG.SETTINGS_UPDATED && caricato) Partenze.dalMain().then((si) => { if (si) { ColoreSchede.ridisegna(); InProva.aggiorna(); } });
         // L'archivio delle interviste cambia anche da fuori: un «dimentica tutto» in chat, un'intervista che avanza.
         if (msg && msg.type === MSG.FILO_ONBOARDING_UPDATED && msg.onboarding) renderOnboardingArchive(msg.onboarding);
         // Un backup importato non porta interviste, indice dei documenti né testo dei campi: quello che ne cambia
