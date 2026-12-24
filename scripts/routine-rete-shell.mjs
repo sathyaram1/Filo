@@ -505,6 +505,8 @@ const RIPRENDE_IL_TESTO = /\$_(?![A-Za-z0-9_])|\$\{_|BASH_COMMAND|BASH_EXECUTION
 // Gli script di sed che non eseguono e non scrivono: la stampa di righe o di un motivo, la sostituzione senza e né w.
 const SED_INNOCUO = /^(?:[\d,$~+]*[pdq]?|\/(?:[^/\\\n]|\\[^\n])*\/I?[pd]|s([/|#,])(?:(?!\1)[^\\\n]|\\[^\n])*\1(?:(?!\1)[^\\\n]|\\[^\n])*\1[gpIi\d]*)$/;
 
+const conSostituzione = (a) => a.grezzo === undefined || /\$\(|`/.test(a.grezzo);
+
 /** Il programma di un comando e i suoi argomenti, oltre i prefissi; `nome` '' se non si sa. PURA. */
 function programmaDi(cmd) {
   const p = cmd.parole.slice();
