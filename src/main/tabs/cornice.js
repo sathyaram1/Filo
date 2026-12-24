@@ -7,6 +7,7 @@ const FileDelComputer = require('../services/fileDelComputer');
 const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./riservaNuovaScheda');
 const { AvvisoSchermoPieno, partiDellAvviso } = require('../avvisoSchermoPieno');
 const Finestrelle = require('../finestrelle');
+const { schede } = require('../schedaDellaPagina');
 const EscAiPezziDiFilo = require('../escAiPezziDiFilo');
 
 // #514 — quanto aspettiamo la pagina prima di uscire dallo schermo intero per
