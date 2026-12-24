@@ -71,8 +71,8 @@
     const diUnaCosa = (nomi) => {
       const parole = nomi.split(/[\s'’]+/).filter((w, i) => w && (i === 0 || !LEGA.test(w.toLowerCase())));
       if (LEGA.test(parole[0].toLowerCase())) return false;
-      const primaMinuscola = !/^\p{Lu}/u.test(parole[0] || '');
-      return parole.length > 0 && parole.every((w) => {
+      const primaMinuscola = !/^\p{Lu}/u.test(parole[0]);
+      return parole.every((w) => {
         const basso = w.toLowerCase();
         // «Codice evento Telegram»: una maiuscola in un'etichetta minuscola è un nome proprio.
         if (/^\p{Lu}/u.test(w) && (primaMinuscola || !nomiComuni.has(basso))) return false;
