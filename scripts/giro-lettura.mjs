@@ -10,6 +10,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dentroIlRepo } from './lib/dentro-il-repo.mjs';
 import { espandiInclusioni } from './lib/role-text.mjs';
 import { repoDelLavoro } from './lib/tools-pin.mjs';
+import { casiDellaSuite, conSuite } from './lib/giro-suite.mjs';
+import { leggiCorse } from './rossi-della-suite.mjs';
 import { argomentiAgente, blocchiDelGiro, controlloDaRisposta, doppioniDelGiro, envAgente, testiDelFlusso } from './lib/giro-agente.mjs';
 import '../src/shared/feedbackTransitions.js';
 import '../src/shared/schede.js';
