@@ -184,6 +184,28 @@ test('senza modello o senza crediti si smette di nascondere schede; un guasto di
   assert.equal(G.attivo(), false);
   G.configureFromSettings({});
   assert.equal(G.attivo(), true, 'cambiate le impostazioni si riprova');
+  risposta = async () => { throw Object.assign(new Error('nessun fornitore'), { code: 'NO_ALLOWED_HOST' }); };
+  assert.equal(await G.giudica(caso()), null);
+  assert.equal(G.attivo(), false, 'nemmeno un fornitore non ammesso si aggiusta riprovando');
+});
+
+test('una pagina che apre un sito diverso a ogni tasto si ferma al tetto, e lo dice una volta', async () => {
+  const { TETTI } = require('../../src/main/services/tettoAutomatiche.js');
+  const toast = [];
+  globalThis.SN_MSG = { MSG: { SHOW_TOAST: 'toast' } };
+  const Origine = require('../../src/main/services/impostazioniPerOrigine.js');
+  const vera = Origine.spingiAllaScheda;
+  Origine.spingiAllaScheda = (_wc, m) => toast.push(m);
+  try {
+    const wc = { id: 77, once: () => {} };
+    risposta = async () => 'voluta';
+    for (let i = 0; i < TETTI.schede; i += 1) assert.equal(await G.giudica(caso(`https://sito${i}.it/`), { wc }), 'voluta');
+    for (let i = 0; i < 5; i += 1) assert.equal(await G.giudica(caso(`https://altro${i}.it/`), { wc }), null);
+    assert.equal(chiamate.length, TETTI.schede);
+    assert.equal(toast.length, 1);
+    assert.equal(await G.giudica(caso('https://sito3.it/'), { wc }), 'voluta', 'una coppia ricordata non conta');
+    assert.equal(await G.giudica(caso('https://altro9.it/'), { wc: { id: 78, once: () => {} } }), 'voluta', 'il conto è della scheda');
+  } finally { Origine.spingiAllaScheda = vera; delete globalThis.SN_MSG; }
 });
 
 test('una risposta fuori dall\'elenco non decide e non si ricorda', async () => {
