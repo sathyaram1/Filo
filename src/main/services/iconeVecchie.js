@@ -201,9 +201,9 @@ function crea({
       }
     }
     const ses = sessione();
-    const chiedi = async (lista) => { try { return await iconaPer(ses, lista, { cookie: false, sonda: true }); } catch (_) { return { passeggero: true }; } };
+    const chiedi = async (lista, pagina) => { try { return await iconaPer(ses, lista, { cookie: false, sonda: true, pagina }); } catch (_) { return { passeggero: true }; } };
     const richieste = [...perChiave.values()];
-    await inParallelo(richieste, async (g) => { g.r = await chiedi(g.lista); });
+    await inParallelo(richieste, async (g) => { g.r = await chiedi(g.lista, g.pagina); });
     // Se nessun sito ha risposto e nemmeno uno che rispondeva risponde, il guasto è della connessione (un Wi-Fi che non porta
     // fuori, un portale): i tentativi non contano, e la pagina del sito non si legge, perché sarebbe quella del portale.
     let reteViva = richieste.some((g) => g.r.dato || !g.r.passeggero);
