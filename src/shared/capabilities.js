@@ -982,7 +982,7 @@
       id: 'auto-feedback', title: 'Segnalazione automatica dei problemi', category: 'settings',
       desc: 'Quando Filo non riesce a fare qualcosa che gli chiedi, invia automaticamente una segnalazione generica a chi sviluppa l\'app — senza includere URL o testo personale. Tenerlo attivo premia con 10 crediti extra al giorno.',
       invoke: 'Impostazioni → Sicurezza → "Segnalazione automatica dei problemi", oppure chiedendolo a Filo.',
-      doesNot: 'Non invia mai URL, testo delle conversazioni o dati personali: solo una nota generica sulla funzione mancante.',
+      doesNot: 'Non invia mai URL o testo delle conversazioni: solo una nota generica sulla funzione mancante. Non è anonima per chi ha fatto il login con Google: come ogni feedback porta il codice dell\'installazione, e chi amministra il server può legarlo all\'account.',
     },
     {
       id: 'contatori-anonimi', title: 'Contatori anonimi d\'uso', category: 'settings',
