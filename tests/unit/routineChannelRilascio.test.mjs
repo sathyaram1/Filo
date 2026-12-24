@@ -657,11 +657,16 @@ describe('release da riga di comando', () => {
     try {
       g(work, ['checkout', '-q', '-b', 'worker/ripresa']);
       commitFile(work, 'lavoro.js');
-      const r = await cli(['release', 'tkt-cli', '--role', 'resolver', '--ripresa', 'parti 1-3 fatte, restano i controlli'], env);
+      const memoria = memoriaSpecVerdi(work, g(work, ['rev-parse', 'HEAD']));
+      memoria.segna(['tests/uno.spec.mjs']);
+      const r = await cli(['release', 'tkt-cli', '--role', 'verifier', '--ripresa', 'parti 1-3 fatte, restano i controlli'], env);
       assert.equal(r.code, 0, `stderr: ${r.se}`);
-      assert.match(r.so, /rilasciato per la ripresa: il lavoro torna in coda/);
+      assert.match(r.so, /rilasciato per la ripresa: il lavoro è già in coda/);
       assert.equal(remoteSha(origin, 'worker/ripresa'), g(work, ['rev-parse', 'HEAD']), 'il ramo parte prima del rilascio');
       const conRapporto = rilasci()[0].body;
+      assert.deepEqual(conRapporto.ripresa, {
+        dove: 'parti 1-3 fatte, restano i controlli', controlliVerdi: { chiave: memoria.chiave, verdi: ['tests/uno.spec.mjs'] },
+      });
       assert.equal(conRapporto.fault, undefined, 'la ripresa non è un guasto');
       assert.ok(conRapporto.report.notes.some((n) => /^ripresa: .*Dove sono arrivato: parti 1-3 fatte, restano i controlli$/.test(n)), JSON.stringify(conRapporto.report.notes));
 
