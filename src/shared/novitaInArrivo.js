@@ -93,7 +93,7 @@
         if (viste.has(r.testo)) continue;
         viste.add(r.testo);
         const mia = r.segnalazione.map((x) => perNumero.get(x)).find(Boolean) || null;
-        for (const x of r.segnalazione) perNumero.delete(x);
+        for (const x of r.segnalazione) conRiga.add(x);
         righe.push({ versione: n.versione, testo: r.testo, ...(mia ? { mia: chiesta(mia) } : {}) });
       }
     }
