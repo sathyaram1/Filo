@@ -95,6 +95,9 @@ const DEFINIZIONI = [
   fn('carte_mostrate', 'Tutte le carte di una lista mostrata in una risposta precedente, nell\'ordine in cui le vede l\'utente: serve quando nello storico ne leggi solo una parte.', {
     risposta: { type: 'integer', description: '1 = l\'ultima lista mostrata, 2 = quella prima, e così via.' },
   }, ['risposta']),
+  fn('apri_ricerca', 'Apre su Scryfall, in una scheda nuova, la ricerca esatta che ha prodotto una lista ("aprimela su Scryfall"). L\'indirizzo lo mette Filo. Per dire solo quale ricerca è stata usata non serve: la leggi accanto alla lista.', {
+    risposta: { type: 'integer', description: 'Il numero della lista, come per carte_mostrate; ometti per l\'ultima ricerca.' },
+  }),
 ];
 
 // Errore → frase per l'utente (#331): la traduzione è la stessa per tutte le chat (shared/chatErrors.js); qui solo
