@@ -174,7 +174,7 @@ class Lettore {
       if (c === '&') { this.i += due === '&&' ? 2 : 1; chiudi(); continue; }
       if (c === '|') {
         this.i += due === '||' || due === '|&' ? 2 : 1;
-        chiudi(due !== '||');
+        chiudi();
         continue;
       }
       if (c === ')') {
