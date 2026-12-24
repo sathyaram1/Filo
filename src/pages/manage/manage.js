@@ -3174,7 +3174,7 @@
       // Nel lavoro (Fila) l'attesa trattiene le routine; nei Ricevuti aspetta comunque l'owner.
       const nelLavoro = MR.schedaDiStato(fb, opzSezioni()) === 'queue' && ATT.aspettaAncora(fb, trovaAtteso);
       // Fra due priorità 3 sugli stessi file l'attesa la scrive il server: tolta a mano, la coppia resta sciolta (#3719).
-      const nonTorna = togli.length ? ` Il server non ${togli.length === 1 ? 'rimetterà quella tolta' : 'rimetterà quelle tolte'}.` : '';
+      const nonTorna = togli.length ? ` Il server non ${togli.length === 1 ? 'rimetterà l’attesa tolta' : 'rimetterà le attese tolte'}.` : '';
       setManageMsg((fb.waitsFor
         ? `Da ora ${chi} aspetta ${ATT.testoAttese(fb.waitsFor)}${nelLavoro ? ': nessuna routine lo prende finché non sono tutti fusi.' : '.'}`
         : `${chi} non aspetta più niente.`) + nonTorna, 'ok');
