@@ -106,6 +106,9 @@ test('gli esiti di BLUETOOTH e WIFI che elencano nomi scelti da altri: testo di 
     { type: 'BLUETOOTH', _output: { ok: true, cosa: 'bluetooth', elenco: [{ nome: `Cuffie ${CODICE}`, collegato: true }] } },
     { type: 'WIFI', _output: { ok: true, cosa: 'wifi', elenco: [{ nome: `Casa ${CODICE}`, attiva: true }] } },
     { type: 'BLUETOOTH', _output: { ok: false, cosa: 'bluetooth', errore: 'ambiguo', candidati: [`Cuffie ${CODICE}`, 'Cuffie 2'] } },
+    // #2406 — il titolo di una scheda che suona lo scrive il sito: nell'elenco, e quando il nome detto ne trova un altro.
+    { type: 'VOLUME', _output: { ok: true, cosa: 'volume', audio: { uscite: [], ingressi: [], programmi: [{ nome: `Radio ${CODICE}` }] } } },
+    { type: 'VOLUME', _output: { ok: true, cosa: 'volume', programma: `Radio ${CODICE}`, muto: true, trovati: [`Radio ${CODICE}`] } },
   ];
   for (const a of casi) {
     const ctx = X.contestoDaAzioni([a]);
