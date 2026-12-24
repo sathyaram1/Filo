@@ -326,7 +326,7 @@ test('prima dell\'export e dopo l\'import: UGUALE se non manca niente, DIVERSO e
 
   const dopo = uscita();
   assert.equal(await main(['--progetto', PROGETTO, '--confronta'], deps(serverFinto(), dopo, '2026-11-01T11:00:00Z')), 0);
-  assert.equal(dopo.righe[dopo.righe.length - 1], 'UGUALE: 10 raccolte, 15 documenti, nessuna differenza.');
+  assert.equal(dopo.righe[dopo.righe.length - 1], 'UGUALE: 10 raccolte, 15 documenti, nessuna differenza; il prossimo feedback è #2900.');
   assert.ok(dopo.righe.some((r) => r.startsWith('Confronto: prima filo-prova, database (default)')));
 
   const manca = uscita();
