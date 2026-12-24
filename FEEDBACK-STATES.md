@@ -1108,6 +1108,10 @@ cadevano, il lavoro restava fermo per sempre (#256, #567, #663, #667). Adesso
   stesso verdetto (rilanci della prova, guasti tecnici) → `design`
   (`statusReason: arenato`) con nota per l'owner. Un guasto non tocca il verdetto: si
   riprova un'ora dopo. I contatori ripartono da zero a ogni uscita in `design`;
+- chi è andato all'owner per soli guasti della fusione tiene da parte il via libera
+  (`viaLiberaSospesa`). Rimesso in coda con le stesse punte e senza un testo dell'owner
+  che chieda altro, la presa del lavoro lo riporta in fila per la fusione senza un
+  lavoratore, una volta sola per punta (#3836);
 - ogni richiesta lascia una riga nel registro delle prove in Gestione, con la via
   (`azione` o `recupero`) e la prova con cui è partita, o che è partita senza.
 
