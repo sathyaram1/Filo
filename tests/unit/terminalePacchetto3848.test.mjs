@@ -184,14 +184,10 @@ test('6. la sonda vera trova un hook di scrittura, e quella delle letture no', {
     mkdirSync(join(altro, 'dentro'));
     assert.equal(T.gitLanciaScrivendoIn(join(altro, 'dentro')), 'si', 'anche da una sottocartella');
     assert.equal(T.gitLanciaScrivendoIn(join(base, 'non-c-e')), 'ignoto');
-    // Il costo col perimetro che il main dà davvero.
-    const { perimetroLettura } = require(join(ROOT, 'src', 'main', 'services', 'porteUscita.js'));
-    const p = perimetroLettura(null, altro);
-    assert.equal(p.gitLanciaScrivendo(altro), 'si');
-    Object.assign(p, { arrivati: [{ percorso: altro, autore: 'github.com/tizio', cartella: true }], fidati: [] });
-    costa(4, 'git commit -m prova', p);
-    p.arrivati = [];
-    costa(2, 'git commit -m prova', p);
+    // Il costo con la sonda vera; che il main la dia davvero lo prova terminale-costi.spec.mjs.
+    const p = { cwd: altro, home: base, win: process.platform === 'win32', shell: 'sh', gitLancia: T.gitLanciaIn, gitLanciaScrivendo: T.gitLanciaScrivendoIn, fidati: [] };
+    costa(4, 'git commit -m prova', { ...p, arrivati: [{ percorso: altro, autore: 'github.com/tizio', cartella: true }] });
+    costa(2, 'git commit -m prova', { ...p, arrivati: [] });
   } finally {
     togliCartella(base);
   }
