@@ -25,9 +25,8 @@ async function apriEsegui(app, openTab, dir) {
   await page.click('#docApriFile');
   await page.waitForURL(/codice\.html\?f=/);
   await page.waitForSelector('.cd-testo');
-  await page.evaluate(() => { [...document.querySelectorAll('button')].find((b) => /esegui/i.test(b.title || b.getAttribute('aria-label') || b.textContent))?.click(); });
-  const cmd = page.locator('.cd-comando').first();
-  if (!(await cmd.isVisible().catch(() => false))) await page.keyboard.press('F5');
+  await page.evaluate(() => window.__filoCodice.pannello().apri('clic'));
+  const cmd = page.locator('.pd-pannello .cd-comando');
   await expect(cmd).toBeVisible({ timeout: 8_000 });
   return { page, cmd };
 }
