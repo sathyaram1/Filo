@@ -1235,6 +1235,8 @@
 
   // Gli indirizzi a cui un comando si collega (#2293) stanno in indirizziDelComando.js: qui chi li giudica.
   if (!global.SN_INDIRIZZI_COMANDO && typeof require === 'function') require('./indirizziDelComando.js');
+  if (!global.SN_COMANDI_LOCALI && typeof require === 'function') require('./comandiLocali.js');
+  if (!global.SN_LINK_DEL_MITTENTE && typeof require === 'function') require('./linkDelMittente.js');
   const indirizziDelComando = (action) => global.SN_INDIRIZZI_COMANDO.indirizziDelComando(action);
   const comandoInRete = (action) => global.SN_INDIRIZZI_COMANDO.comandoInRete(action);
   // Il resto del verdetto è l'anti-esfiltrazione di #587: un OK in più, non un blocco.
