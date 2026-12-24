@@ -93,6 +93,15 @@ function firestore({ contatore, documenti }) {
     throw new Error(`domanda non prevista: ${metodo} ${u.pathname}`);
   };
 
+  // La funzione del server: il numero dopo, dallo stesso contatore; al tetto non ne ha più da dare.
+  globalThis.SN_FEEDBACK_INGRESSO = {
+    invia: async ({ id }) => {
+      const num = db.contatore !== null && db.contatore < 1000000 ? (db.contatore += 1) : null;
+      db.creati.push({ id, seq: num, owner: false });
+      return { ok: true, id, num };
+    },
+  };
+
   const giro = { finito: false };
   FB.list = async () => db.documenti.map((d) => ({ ...d }));
   FB.listResolved = async () => [];
