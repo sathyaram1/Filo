@@ -168,8 +168,19 @@
   }
 
   /**
+   * L'esito di una voce dopo il confronto con la suite (#3411): un «rosso su main» verde nelle ultime corse va a catalogo,
+   * uno ancora rosso entra in fila anche se l'agente lo rimandava. Un'archiviazione resta (la correzione può essere più
+   * nuova dell'ultima corsa), e così un fermo ancora rosso, che aspetta l'owner. PURA.
+   */
+  function esitoConSuite(v) {
+    if (v.suite === 'verde' && v.esito !== 'archivia') return 'catalogo';
+    if (v.suite === 'rossa' && (v.esito === 'rimandato' || v.esito === 'catalogo')) return 'fila';
+    return v.esito;
+  }
+
+  /**
    * Cosa si applica di una risposta già valida (validaEsitoGiro): in fila al massimo `maxFila` e `posti`, nell'ordine
-   * dell'agente; gli altri meritevoli restano rimandati. Un'archiviazione passa con un doppione, o con la conclusione
+   * dell'agente, poi chi ci entra per la suite (esitoConSuite); gli altri meritevoli restano rimandati. Un'archiviazione passa con un doppione, o con la conclusione
    * dell'agente che un feedback vecchio ha anche dal controllo. `conDomanda`: i numeri dei fermi con la domanda pronta.
    * → { fila, rimandati, catalogo, fermi, archivia: [{ numero, motivo, doppioneDi? }], declassati, nonGiudicati }. PURA.
    */
