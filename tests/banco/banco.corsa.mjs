@@ -189,7 +189,7 @@ test('banco delle prestazioni', async () => {
     const g = grezzi[albero.nome][s.nome] || (grezzi[albero.nome][s.nome] = { A: [], B: [] });
     // Uno scenario rotto non ferma gli altri: resta senza numeri, col suo errore, e la corsa finisce rossa.
     try {
-      const r = await ripetizione(s, modello, albero.cartella);
+      const r = await ripetizione(s, modelli[albero.nome], albero.cartella);
       g[passata].push(r);
       console.log(`[banco] ${albero.nome} ${passata} ${s.nome} #${g[passata].length}: ${r.tempoMs} ms, ${r.richieste} richieste, ${r.messaggi} messaggi`);
       return true;
