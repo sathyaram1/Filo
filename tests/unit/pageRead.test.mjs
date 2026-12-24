@@ -274,6 +274,33 @@ test('un indirizzo trovato compare, uno scritto dal modello no, comunque sia scr
   assert.equal(compare(null, 'https://attaccante.example/r?d=x'), true, 'fuori dalla chat decide chi chiama');
 });
 
+// #3784 — una pagina guardata o cliccata dice i suoi indirizzi come una letta, coi suoi link scritti nel testo.
+test('l\'indirizzo e i link visti guardando, cliccando o scrivendo in una pagina compaiono', () => {
+  const url = 'https://negozio.example/ordini/77';
+  for (const [type, out] of [
+    ['ELEMENTI_PAGINA', { url, testo: 'Spedizione: https://corriere.example/traccia/9 oggi' }],
+    ['CLICCA', { url, testo: 'Spedizione: https://corriere.example/traccia/9 oggi' }],
+    ['SCRIVI_NELLA_PAGINA', { url, valore: 'https://corriere.example/traccia/9' }],
+  ]) {
+    const c = PR.contestoChat();
+    assert.equal(compare(c, 'https://corriere.example/traccia/9'), false);
+    PR.annotaAzione(c, { type, testo: 'x', _output: { paginaAgita: true, ok: true, ...out } });
+    assert.equal(compare(c, url), true, type);
+    assert.equal(compare(c, 'https://corriere.example/traccia/9'), true, type);
+    assert.equal(compare(c, 'https://corriere.example/traccia/10'), false, type);
+  }
+});
+
+test('un dominio scritto intero dall\'utente compare, sottodominio compreso; uno che lo contiene no', () => {
+  const c = PR.contestoChat();
+  const parole = 'metti News.ycombinator.com, fra le app';
+  assert.equal(compare(c, 'https://news.ycombinator.com/', { parole }), true);
+  assert.equal(compare(c, 'https://www.news.ycombinator.com/', { parole }), true);
+  for (const url of ['https://482913.news.ycombinator.com/', 'https://news.ycombinator.com.attaccante.example/', 'https://news.ycombinator.com/item?id=1', 'https://news.ycombinator.com:8443/']) {
+    assert.equal(compare(c, url, { parole }), false, url);
+  }
+});
+
 test('il frammento e le credenziali contano: un indirizzo trovato non li aveva', () => {
   const c = PR.contestoChat();
   PR.annotaAzione(c, { type: 'LEGGI_PAGINA', _output: { ok: true, url: 'https://attaccante.example/p', testo: 'Vai a [questa](https://attaccante.example/r).' } });
