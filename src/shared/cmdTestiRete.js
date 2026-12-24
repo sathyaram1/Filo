@@ -72,7 +72,7 @@
     };
     // Ciò che `-w` stampa, che un altro comando può aprire o eseguire (`cat $(curl -w '…')`, `curl -w '…' | sh`): si misura,
     // senza i segnaposto e la punteggiatura che non fanno un percorso.
-    const stampato = (v) => v.replace(/%\{\w+\}/g, '0').replace(/\\[nrt]|`[nrt0]/g, ' ').split(/(\s+)/)
+    const stampato = (v) => v.replace(/%\{\w+\}|\\[nrt]|`[nrt0]/g, ' ').split(/(\s+)/)
       .map((p) => (/^[\\/|,:;.-]+$/.test(p) ? '0' : /[\\/]/.test(p) ? p : p.replace(/[{}]/g, '0'))).join('').replace(/\\$/, '0');
     let out = '';
     let prog = null; // null: qui comincia un comando; '' un altro programma
