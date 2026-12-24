@@ -13,7 +13,7 @@ import { inspect } from 'node:util';
 import { Console } from 'node:console';
 import { Writable } from 'node:stream';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
-import { scene, togliScene, runHookRaw, stdinEdit, git as gitScena } from '../helpers/scenaHook.mjs';
+import { mettiControlli, scene, togliScene, runHookRaw, stdinEdit, git as gitScena } from '../helpers/scenaHook.mjs';
 import {
   copieNelRepo, motivoCopia, motivoCopiaTesto, motivoContenuto, CARTELLA_FINTI, installaControlloSpedizione,
 } from '../../scripts/lib/copie-di-dati.mjs';
