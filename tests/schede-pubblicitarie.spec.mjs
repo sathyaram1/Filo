@@ -446,7 +446,7 @@ async function scaricaERichiude({ app, openTab, testServer }, nomi, { senzaNessu
     for (const fine = Date.now() + 5000; Date.now() < fine && !globalThis.__wcNascosto?.isDestroyed();) await new Promise((ok) => setTimeout(ok, 20));
   });
   expect(await stato(app), 'richiusa, ma il giudizio non è finito').toMatchObject({ nascoste: 1 });
-  expect((await inQuarantena(app)).length, 'tutti fermi').toBe(nomi.length);
+  expect((await inQuarantena(app)).sort(), 'tutti fermi').toEqual(nomi);
   if (senzaNessuno) {
     await app.evaluate(({ BrowserWindow }, u) => {
       const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
