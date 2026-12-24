@@ -116,6 +116,14 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
   return null;
 }
 
+const sitoDi = (url) => globalThis.SN_CONTESTO_AZIONI.hostDi(url);
+// Prima della porta delle uscite, che gira prima di `prepara`: il sito del campo, per sapere se il testo ci torna.
+async function sitoDelCampo(action, ctx) {
+  delete action._hostArrivo;
+  const s = await schedaPerAgire(action, ctx);
+  if (!s.errore) action._hostArrivo = sitoDi(s.url);
+}
+
 const errore = (testo, extra = {}) => ({ executed: false, kept: true, output: { paginaAgita: true, errore: testo, ...extra } });
 const DETTI = {
   rif: 'quel numero non indica più niente: la pagina è cambiata o il numero è sbagliato. Rileggila con scheda(guarda)',
