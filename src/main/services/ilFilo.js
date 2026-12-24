@@ -591,13 +591,17 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     });
   }
 
-  // Per l'esportazione: il filo così com'è sul disco (o, dall'incognito, quello in memoria).
+  // Per l'esportazione: il filo così com'è sul disco (o, dall'incognito, quello in memoria), in blocchi di righe intere.
   async function esporta(opts) {
     const incog = inIncognito(opts);
     return inCoda(async () => {
       await caricaPerLeggere();
-      if (incog) return Buffer.from(incognito.eventi.map(E().riga).join(''), 'utf8');
-      try { return await fsp.readFile(fileEventi()); } catch (e) { if (e.code === 'ENOENT') return Buffer.alloc(0); throw e; }
+      const letti = [];
+      if (incog) for (const b of righeABlocchi(incognito.eventi)) letti.push(Buffer.from(b, 'utf8'));
+      else {
+        try { for await (const b of blocchi(fileEventi())) letti.push(b); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+      }
+      return letti;
     });
   }
 
