@@ -1,8 +1,6 @@
-// #3727 giro 1, r5 — le Novità dicono che una risposta a metà «resta dov'era» se si chiude il riquadro, e che senza sapere
-// con chi si parla il testo torna solo nella sua conversazione.
+// #3727 giro 1, r5 — le Novità dicono che una risposta a metà «resta dov'era» anche se si chiude il riquadro.
 import { test, expect } from '../../fixtures/electron.mjs';
-import { quanti, ricarica, scrive } from '../../helpers/editorDelSito.mjs';
-import { apreEScrive, riquadro, T, valore } from './_riquadro.mjs';
+import { apreEScrive, quanti, riquadro, T, valore } from './_riquadro.mjs';
 
 test.describe.configure({ mode: 'parallel' });
 for (const campo of ['editor', 'textarea']) {
