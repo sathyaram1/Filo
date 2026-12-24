@@ -516,7 +516,9 @@ const TESTO = new Set(['cat', 'head', 'tail', 'wc', 'cut', 'tr', 'nl', 'jq', 'ec
 const DOPO_XARGS = new Set([...CERCA, 'cat', 'head', 'tail', 'wc', 'ls', 'echo']);
 const CONTROLLO = new Set(['(', 'for', 'select', 'case', ...CHIUDE]);
 const GIT_TESTO = new Set(['commit', 'tag', 'log', 'grep', 'show', 'diff', 'status', 'add', 'branch', 'rev-parse', 'ls-files', 'blame', 'shortlog']);
-const GIT_ALTRO = new Set(['fetch', 'pull', 'push', 'checkout', 'switch', 'restore', 'merge', 'merge-base', 'stash', 'reset', 'rev-list', 'ls-tree', 'cherry-pick']);
+// Un indirizzo `ext::…`, o `--upload-pack`, passa dalla shell.
+const GIT_REMOTO = new Set(['fetch', 'pull', 'push']);
+const GIT_ALTRO = new Set(['checkout', 'switch', 'restore', 'merge', 'merge-base', 'stash', 'reset', 'rev-list', 'ls-tree', 'cherry-pick']);
 const INTERPRETE_CON_FILE = /^(?:node|nodejs|python[0-9.]*|perl|ruby|php)$/;
 const FILE_DI_SCRIPT = /\.(?:mjs|cjs|js|ts|py|pl|rb|php)["']?$/;
 const OPZIONE_INNOCUA = /^(?:--(?:test|no-warnings|trace-warnings|enable-source-maps|max-old-space-size=\d+|test-(?:name-pattern|concurrency|timeout)=.*)|-[uBIOs])$/;
