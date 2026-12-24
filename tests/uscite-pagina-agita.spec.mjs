@@ -94,6 +94,8 @@ test('dalla chat, dopo una pagina guardata: un sito scritto dall\'utente entra s
     await aperta(app, url);
     const metti = (id, elemento) => ({ toolCalls: [{ id, name: 'BARRA_SITI', arguments: JSON.stringify({ operazione: 'aggiungi', elemento, nome: id }) }] });
     await modelloFinto(app, [
+      // Senza dichiarazione, dopo la lettura il perimetro chiederebbe per ogni cosa: qui conta la porta degli indirizzi.
+      { toolCalls: [{ id: 'd', name: 'filo_su_di_se', arguments: JSON.stringify({ azione: 'dichiara', uscite: ['home'] }) }] },
       { toolCalls: [{ id: 'g', name: 'ELEMENTI_PAGINA', arguments: JSON.stringify({ url }) }] },
       metti('Ricette', 'ricette.example'),
       metti('m1', 'raccolta.example/abc123'), metti('m2', 'raccolta.example/abc123'), { text: 'Ho finito.' },
