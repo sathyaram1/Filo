@@ -558,7 +558,7 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {})
     copiaScaricata,
     schedaInParte,
     soloJavaScript: !!esito.soloJavaScript,
-    sospetto: v && v.livello === 'sospetto' ? (v.messaggio || 'sito sospetto') : '',
+    sospetto: sospettoDi(esito.url, analizza),
     video: esito.video || null,
   });
 }
