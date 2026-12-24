@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
+require('../../src/shared/contenutoEsterno.js');
+require('../../src/shared/sistema.js');
 const C = require('../../src/main/services/comandiSistema.js');
 const Schede = require('../../src/main/services/audioSchede.js');
 
