@@ -133,9 +133,11 @@ function trovaMicrofono(chiesto, elenco) {
 }
 
 // Il programma o la scheda detti a parole: il nome, poi il programma sul disco o il sito. Fra più d'uno vince l'unico
-// che suona adesso.
+// che suona adesso. Prima di tutto il nome che il modello ha letto nell'elenco, ripetuto com'è.
 function trovaProgramma(chiesto, elenco) {
-  for (const campo of ['nome', 'sito', 'id']) {
+  const letti = elenco.filter((x) => x.alModello && piega(x.alModello) === piega(chiesto));
+  if (letti.length === 1) return { d: letti[0] };
+  for (const campo of ['nome', 'sito', 'alModello', 'id']) {
     const adatti = elenco.filter((x) => x[campo]);
     const s = scegliNome(chiesto, adatti.map((x) => x[campo]));
     const nomi = s.scelto ? [s.scelto] : s.candidati;
