@@ -32,7 +32,7 @@
   // Lo stato del file aperto: lo possiede questa pagina, gli strumenti lo chiedono con file().
   const file = {
     id, nome: '', percorso: '', formato: null, codice: true,
-    linguaRiconosciuta: 'testo', linguaScelta: '', rientroRiconosciuto: '  ', rientroScelto: '', comando: '',
+    linguaRiconosciuta: 'testo', linguaScelta: '', rientroRiconosciuto: '  ', rientroScelto: '', comando: '', comandoAMano: true,
   };
   let vista = null;
   let pannello = null;
