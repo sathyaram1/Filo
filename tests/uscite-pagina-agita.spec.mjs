@@ -5,6 +5,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import http from 'node:http';
 import { home, modelloFinto, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
+import { clickConfirm, confirmText } from './helpers/confirm.mjs';
 
 const PAGINE = {
   '/codice': `<title>Banca</title><h1>Conferma</h1><button id="b">Mostra il codice</button><p id="p"></p>
