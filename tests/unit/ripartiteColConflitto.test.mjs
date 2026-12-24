@@ -25,7 +25,7 @@ test('nessuno, una lettura fallita e un server che non li conta si distinguono',
 });
 
 test('il ruolo di chi riprende dice di unire main per primo, e come dichiarare che non ci è riuscito', () => {
-  const ruolo = readRoleInstructions('fixer', { ripresa: true });
+  const ruolo = readRoleInstructions('fixer', { scope: 'ripresa' });
   assert.match(ruolo, /`unisciMain`, se c'è/);
   assert.match(ruolo, /`conflittiConMain`/);
   assert.match(ruolo, /--guasto "guasto: ramo vecchio: /);
