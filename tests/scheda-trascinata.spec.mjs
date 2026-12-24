@@ -736,10 +736,7 @@ test.describe('col mouse vero', () => {
       // Nelle prove le finestre figlie sono trasparenti: per la fotografia dello schermo la copia si rende visibile.
       await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('anteprima.html')).setOpacity(1));
       Gesti.fotografaSchermo(path.join(SHOTS, `copia-linguetta-${tema}.png`));
-      await expect.poll(() => page.evaluate(() => {
-        const l = document.querySelector('filo-luce');
-        return !!l;
-      }), { timeout: 5000 }).toBe(true);
+      await expect.poll(() => page.evaluate(() => !!document.querySelector('filo-luce')), { timeout: 5000 }).toBe(true);
       Gesti.fotografaSchermo(path.join(SHOTS, `copia-linguetta-sul-campo-${tema}.png`));
       await gesto;
       await expect(page.locator('.sn-gettoni-fondo .sn-gettone')).toContainText('Articolo sulla Tesla', { timeout: 5000 });
