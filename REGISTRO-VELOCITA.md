@@ -251,3 +251,7 @@ Rimisurato col banco corretto, Windows, 32 ripetizioni per lato: stesso commit c
 | memoria, MB, secondo lo scenario | 1443-1797 | 1379-1796 | | 1500 |
 
 **Passo 50 rimisurato** col banco corretto (51496535934, 32 ripetizioni per lato): scartato davvero. Il primo avvio è pari (714 e 681), ma impostazioni 209 → 243 [+11,+55] ed editor 110 → 131 [+12,+36]; guadagna solo download seconda volta, 160 → 152 [-13,-2]. Nella stessa corsa `velocita-corrette` fa scheda nuova 90 e impostazioni 209.
+
+## Gestione, 24/12: main a50550d953 contro `velocita-gestione` (51503670422, Windows, 16 ripetizioni per lato, ms)
+
+Prima apertura 1588 → 1374 [-235,-164]; ogni giorno 1042 → 1012 [-65,-2]; menu dell'ordinamento 141 → 36 [-125,-97]. Lo stesso menu con aggiornamenti in arrivo, dal gesto alla chiusura e coi tempi di Playwright dentro: 834 → 480. Il tempo dal clic al menu mancava: aggiunto al banco, in misura.
