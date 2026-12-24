@@ -277,8 +277,8 @@
       campo.placeholder = 'di solito 0000';
       campo.setAttribute('aria-label', `Codice di ${nome}`);
       const vai = P().creaOpzione('Abbina', () => {
-        const pin = campo.value.trim();
-        if (!/^[0-9A-Za-z]{1,16}$/.test(pin)) { campo.focus(); campo.classList.add('dash-bt-codice-errato'); return; }
+        const pin = Sis().codiceScritto(campo.value);
+        if (!pin) { campo.focus(); campo.classList.add('dash-bt-codice-errato'); return; }
         rispondi(msg.giro, true, pin);
         attesaCodice();
       });
