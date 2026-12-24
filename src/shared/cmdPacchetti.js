@@ -196,7 +196,7 @@
   const LANCIA = Object.freeze({ npm: ['exec', 'x'], yarn: ['dlx'], pnpm: ['dlx'], bun: ['x'], pipx: ['run'], uv: ['tool run'] });
   const PACCHETTO_DEL_LANCIO = new Set(['--package', '--from', '--with', '--spec', '--with-editable']);
   // Lanciano un comando del progetto o già installato, senza scaricare: contano le loro parole come da sole.
-  const LANCIA_DA_QUI = Object.freeze({ yarn: ['exec', 'node'], pnpm: ['exec'], bun: ['run'], uv: ['run'], poetry: ['run'], pipenv: ['run'], pdm: ['run'], pipx: ['runpip'] });
+  const LANCIA_DA_QUI = Object.freeze({ yarn: ['exec', 'node'], pnpm: ['exec'], bun: ['run'], deno: ['run'], go: ['run'], uv: ['run'], poetry: ['run'], pipenv: ['run'], pdm: ['run'], pipx: ['runpip'] });
   function lanciaDaQui(parole) {
     const prog = String(parole[0] || '').toLowerCase().replace(/\.(?:exe|cmd|bat|ps1)$/, '');
     const sub = LANCIA_DA_QUI[prog];
