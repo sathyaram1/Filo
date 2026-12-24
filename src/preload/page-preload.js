@@ -373,6 +373,17 @@ try {
       if (yt === true) corpi.push(require('./youtube-nocookie.js').buildYouTubeCorpo());
     }
     const ascolti = [[EVENTO_SCHERMO_VECCHIO, () => { try { ipcRenderer.sendSync('filo:schermo-vecchio'); } catch (_) {} }]];
+    // L'elenco dei dispositivi aspetta mentre Filo porta il suono altrove (#2406): il nome dell'evento è segreto, o la
+    // pagina direbbe «ho finito» al posto suo.
+    if (/^(https?|file|blob):|^about:srcdoc$/i.test(loc)) {
+      const nome = nomeSegreto();
+      corpi.push(require('./nomi-uscite.js').buildNomiUsciteCorpo(nome));
+      ascolti.push([nome, (e) => {
+        let si = true;
+        try { si = ipcRenderer.sendSync('filo:volume-legge', true) !== false; } catch (_) {}
+        if (si) e.preventDefault();
+      }], [`${nome}-fine`, () => { try { ipcRenderer.send('filo:volume-legge', false); } catch (_) {} }]);
+    }
     // La diagnostica delle passkey (#1608, preload/diagnosi-passkey.js): spenta, qui non entra niente.
     const passkey = require('./diagnosi-passkey.js');
     const modoPasskey = passkey.modoDiagnosiPasskey(process.env[passkey.VARIABILE_PASSKEY]);
