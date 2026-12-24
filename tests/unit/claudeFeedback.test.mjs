@@ -561,7 +561,7 @@ test('#2027.4 la create admin scrive il biglietto del solo segno e la dichiarazi
     await FB.submit({ text: 't', clientId: 'local:claude', name: 'n' }, { idToken: 'tok', soloAdmin: true, bigliettoLocale: fp, bigliettoDelSegno: fp });
     rifiuta = true;
     await FB.submit({ text: 't', clientId: 'utente', name: 'n' }, { idToken: 'tok', bigliettoDelSegno: fp, riservatoDichiarato: true });
-  } finally { globalThis.fetch = origFetch; }
+  } finally { globalThis.fetch = origFetch; ing.restore(); }
   assert.equal(corpi[0].body.fields.bigliettoDelSegno.stringValue, fp);
   assert.equal(corpi[0].body.fields.riservatoDichiarato.booleanValue, true);
   assert.equal('bigliettoDelSegno' in corpi[1].body.fields, false);
