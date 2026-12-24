@@ -3,7 +3,7 @@
 import { test, expect } from '../../fixtures/electron.mjs';
 
 const DENTRO = `<body style='margin:20px'><a id='la' href='https://esempio.it/dentro'>nel riquadro</a><script>
-  addEventListener('message', () => { const a = document.getElementById('la'); const b = a.getBoundingClientRect();
+  addEventListener('message', () => { document.documentElement.dataset.finti = 'si'; const a = document.getElementById('la'); const b = a.getBoundingClientRect();
     for (const t of ['mouseout', 'mousemove']) a.dispatchEvent(new MouseEvent(t, { bubbles: true, composed: true, clientX: b.left + 5, clientY: b.top + 5 })); });
 </script></body>`;
 const SITO = `<!doctype html><html><head><title>Prova</title></head><body style="margin:0;padding:40px">
