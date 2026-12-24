@@ -863,7 +863,7 @@ test('orchestratore in modalità veloce: costa la sua tariffa, e la nota di una 
     assert.equal(rep.costUsd, 40, 'un milione in uscita su Opus 5.5 veloce: 40 $');
     assert.equal(rep.orchestrator.costUsd, 60, 'Sonnet 5.5 veloce, non a listino, al doppio (20 $) più Opus 5.5 veloce (40 $)');
     assert.deepEqual(rep.notes.filter((n) => /velocità/.test(n)),
-      ['orchestratore: velocità «fast» non a listino per «claude-sonnet-5-5»: 1 turno calcolato a 2× la tariffa Sonnet 5']);
+      ['orchestratore: velocità «fast» non a listino per «claude-sonnet-5-5»: 1 turno calcolato a 2× la tariffa Sonnet 5.5']);
     assert.match(riassunto(rep)[4], /note: .*orchestratore: velocità «fast»/);
     // Il rapporto non dice i modelli dell'orchestratore: la sua divisione arriva al conto del mattino solo dalla nota (#2123.1).
     assert.ok(rep.notes.includes('orchestratore: spesa per modello: claude-sonnet-5-5 20.0000 $ in 1 turni; claude-opus-5-5 40.0000 $ in 1 turni'), JSON.stringify(rep.notes));
