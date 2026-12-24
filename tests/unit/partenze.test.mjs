@@ -118,7 +118,7 @@ test('l\'annullo di una prima scelta torna a seguire la partenza, quello di una 
   assert.deepEqual(P.scelteDellAnnullo([c2], { tts: { rate: 0.8 } }), { detti: ['tts.rate'], partenza: [] });
 });
 
-test('la lettura delle partenze costa meno di un millisecondo', () => {
+test('leggere le impostazioni con ogni partenza cambiata non pesa sull\'avvio', () => {
   const salvate = P.compatta(intere({ theme: 'dark' }), ['theme']);
   const tutte = Object.fromEntries(globalThis.SN_ELENCO_IMPOSTAZIONI.APERTE.map((p) => [p, globalThis.SN_ELENCO_IMPOSTAZIONI.partenzaDelCodice(p)]));
   const giro = () => { const t = performance.now(); for (let i = 0; i < 200; i += 1) S.normalizza(salvate); return (performance.now() - t) / 200; };
