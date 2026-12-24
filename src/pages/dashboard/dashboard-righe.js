@@ -293,6 +293,7 @@
         if (!c) return m.textContent;
         return c.role === 'filo' && Md && Md.testo ? Md.testo(c.scritto) : c.scritto;
       },
+      scritto: (m) => (m._citabile && m._citabile.role === 'filo' ? m._citabile.scritto : ''),
       ruolo: (m) => (m.classList.contains('dash-riga-app-msg-user') ? 'user' : 'filo'),
       rispondi: (m, testo, sel) => { global.SN_DASH_RISPONDI.cita({ ...m._citabile, testo, el: m, sel }); },
     }));
