@@ -173,7 +173,7 @@ test('si legge solo da admin, si crea una volta e non si tocca più', () => {
   }
   assert.ok(per('write').length === 0, 'una `write` scavalcherebbe il no a update e delete');
   assert.equal(per('create').length, 1);
-  assert.equal(per('create')[0].cond, 'request.auth != null && contatori(request.resource.data)');
+  assert.equal(per('create')[0].cond, 'request.auth != null && contatori(request.resource.data) && aperto()');
   // La forma si sceglie dalla versione: provarle tutte in fila passerebbe il tetto di mille espressioni a richiesta.
   assert.equal(corpo('contatori'), '(d.v == 3 && contatoriOra3(d)) || (d.v == 2 && contatoriOra(d)) || (d.v == 4 && contatoriChat(d)) || (d.v == 1 && contatoriGiorno(d))');
 });
@@ -435,7 +435,7 @@ test('le chiamate: sola creazione, lette dall’admin, con gli stessi campi e la
   assert.deepEqual(per('list', RC).map((r) => r.cond), ['isAdmin()']);
   assert.ok(!per('read', RC).length && !per('write', RC).length);
   for (const v of ['update', 'delete']) assert.ok(per(v, RC).length >= 1 && per(v, RC).every((r) => r.cond === 'false'));
-  assert.deepEqual(per('create', RC).map((r) => r.cond), ['request.auth != null && contatoriChiamate(request.resource.data)']);
+  assert.deepEqual(per('create', RC).map((r) => r.cond), ['request.auth != null && contatoriChiamate(request.resource.data) && aperto()']);
   assert.deepEqual(elencoDopo(CHIAMATE, 'd\\.keys\\(\\)\\.hasOnly\\('), [...C.CAMPI_CHIAMATE]);
   assert.deepEqual(elencoDopo(CHIAMATE, 'd\\.keys\\(\\)\\.hasAll\\('), [...C.CAMPI_CHIAMATE]);
   assert.equal(Number(/d\.v == (\d+)/.exec(CHIAMATE)[1]), C.VERSIONE_CHIAMATE);
@@ -523,7 +523,7 @@ test('la navigazione: sola creazione, letta dall’admin, coi campi e la version
   assert.deepEqual(per('list', RN).map((r) => r.cond), ['isAdmin()']);
   assert.ok(!per('read', RN).length && !per('write', RN).length);
   for (const v of ['update', 'delete']) assert.ok(per(v, RN).length >= 1 && per(v, RN).every((r) => r.cond === 'false'));
-  assert.deepEqual(per('create', RN).map((r) => r.cond), ['request.auth != null && contatoriNavigazione(request.resource.data)']);
+  assert.deepEqual(per('create', RN).map((r) => r.cond), ['request.auth != null && contatoriNavigazione(request.resource.data) && aperto()']);
   assert.deepEqual(elencoDopo(NAVIGAZIONE, 'd\\.keys\\(\\)\\.hasOnly\\('), [...C.CAMPI_NAVIGAZIONE]);
   assert.deepEqual(elencoDopo(NAVIGAZIONE, 'd\\.keys\\(\\)\\.hasAll\\('), [...C.CAMPI_NAVIGAZIONE]);
   assert.equal(Number(/d\.v == (\d+)/.exec(NAVIGAZIONE)[1]), C.VERSIONE_NAVIGAZIONE);
@@ -612,7 +612,7 @@ test('le attività: sola creazione, lette dall’admin, con gli stessi campi e l
   assert.deepEqual(per('list', RA).map((r) => r.cond), ['isAdmin()']);
   assert.ok(!per('read', RA).length && !per('write', RA).length);
   for (const v of ['update', 'delete']) assert.ok(per(v, RA).length >= 1 && per(v, RA).every((r) => r.cond === 'false'));
-  assert.deepEqual(per('create', RA).map((r) => r.cond), ['request.auth != null && contatoriAttivita(request.resource.data)']);
+  assert.deepEqual(per('create', RA).map((r) => r.cond), ['request.auth != null && contatoriAttivita(request.resource.data) && aperto()']);
   assert.deepEqual(elencoDopo(ATTIVITA, 'd\\.keys\\(\\)\\.hasOnly\\('), [...C.CAMPI_ATTIVITA]);
   assert.deepEqual(elencoDopo(ATTIVITA, 'd\\.keys\\(\\)\\.hasAll\\('), C.CAMPI_ATTIVITA.filter((k) => !C.ATTIVITA_AGGIUNTE.includes(k)), 'una copia vecchia manda ancora la sua ora');
   for (const m of C.ATTIVITA_AGGIUNTE) assert.ok(ATTIVITA.includes(`conti(d.get('${m}', {}), `), `${m}: senza il campo la regola non deve fermarsi`);
@@ -703,7 +703,7 @@ test('i gesti: sola creazione, letti dall’admin, coi campi e la versione dell�
   assert.deepEqual(per('list', RG).map((r) => r.cond), ['isAdmin()']);
   assert.ok(!per('read', RG).length && !per('write', RG).length);
   for (const v of ['update', 'delete']) assert.ok(per(v, RG).length >= 1 && per(v, RG).every((r) => r.cond === 'false'));
-  assert.deepEqual(per('create', RG).map((r) => r.cond), ['request.auth != null && contatoriGesti(request.resource.data)']);
+  assert.deepEqual(per('create', RG).map((r) => r.cond), ['request.auth != null && contatoriGesti(request.resource.data) && aperto()']);
   assert.deepEqual(elencoDopo(GESTI, 'd\\.keys\\(\\)\\.hasOnly\\('), [...C.CAMPI_GESTI]);
   assert.deepEqual(elencoDopo(GESTI, 'd\\.keys\\(\\)\\.hasAll\\('), [...C.CAMPI_GESTI]);
   assert.equal(Number(/d\.v == (\d+)/.exec(GESTI)[1]), C.VERSIONE_GESTI);
@@ -864,7 +864,7 @@ test('i riquadri: sola creazione, letti dall’admin, coi campi e la versione de
   assert.deepEqual(per('list', RR).map((r) => r.cond), ['isAdmin()']);
   assert.ok(!per('read', RR).length && !per('write', RR).length);
   for (const v of ['update', 'delete']) assert.ok(per(v, RR).length >= 1 && per(v, RR).every((r) => r.cond === 'false'));
-  assert.deepEqual(per('create', RR).map((r) => r.cond), ['request.auth != null && contatoriRiquadri(request.resource.data)']);
+  assert.deepEqual(per('create', RR).map((r) => r.cond), ['request.auth != null && contatoriRiquadri(request.resource.data) && aperto()']);
   assert.deepEqual(elencoDopo(RIQUADRI, 'd\\.keys\\(\\)\\.hasOnly\\('), [...C.CAMPI_RIQUADRI]);
   assert.deepEqual(elencoDopo(RIQUADRI, 'd\\.keys\\(\\)\\.hasAll\\('), [...C.CAMPI_RIQUADRI_FISSI]);
   assert.equal(Number(/d\.v == (\d+)/.exec(RIQUADRI)[1]), C.VERSIONE_RIQUADRI, 'i campi facoltativi non cambiano la versione');
