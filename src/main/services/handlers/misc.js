@@ -60,7 +60,7 @@ async function fetchToFile({ sender, contesto = null, url, politiche, kind = 'im
     let received = 0;
     const conta = new Transform({
       transform(chunk, _enc, cb) {
-        riarma();
+        sorveglianza.vivo();
         received += chunk.length;
         try { if (onProgress) onProgress(received, total); } catch (_) {}
         // "Annulla" nella barra: si chiude la connessione invece di continuare a consumare rete e disco.
