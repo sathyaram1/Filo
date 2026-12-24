@@ -205,5 +205,5 @@
     return { rinomina: 'Ha già quel nome fra le app della home', sposta: 'È già a quel posto fra le app della home' }[op] || 'App della home già così';
   }
 
-  global.SN_BARRA_SITI = { MAX_VOCI, MAX_NOME, ESTENSIONI_APP, estensione, nomeDelProgramma, normalizzaIndirizzo, normalizza, trova, applica, operazione, mossaDaChat, descrivi, giaCosi };
+  global.SN_BARRA_SITI = { MAX_VOCI, MAX_NOME, ESTENSIONI_APP, estensione, nomeDelProgramma, normalizzaIndirizzo, normalizza, trova, applica, operazione, mossaDaChat, sitoDaMettere, descrivi, giaCosi };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
