@@ -410,6 +410,8 @@
       'Da questa pagina sono partiti più di %s controlli dei link in un minuto. Li fermo per un minuto: i link si aprono lo stesso, appena li clicchi.',
     toast_tetto_traduzione:
       'Da questa pagina sono partite da sole più di %s richieste di traduzione in un minuto. Le fermo: per tradurre il resto premi Traduci nella barra laterale.',
+    toast_tetto_schede:
+      'Questa pagina ha aperto più di %s siti diversi in un minuto. Per un minuto non controllo se le sue schede sono pubblicità: si aprono tutte.',
     toast_pasted_image: 'Immagine incollata',
     toast_image_saved: 'Immagine salvata',
     toast_image_save_failed: 'Non sono riuscito a salvare l\'immagine',
