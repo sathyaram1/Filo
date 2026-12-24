@@ -8,7 +8,7 @@ const Storage = globalThis.SN_STORAGE;
 const FiloChats = globalThis.SN_FILO_CHATS;       // #525 — archivio delle chat con Filo
 const { contaSe, winOf } = require('./handlersComuni');
 const {
-  cartellaDelComando, displayCwd, pendingConfirmKey, perimetroLettura, segretiCustoditi,
+  cartellaDelComando, displayCwd, pendingConfirmKey, perimetroLettura, segretiCustoditi, shellDeiComandi, testoDellaPagina,
 } = require('./porteUscita');
 const { daPaginaNonDiFilo } = require('./handlers/origine');
 // Questi vivono in moduli che caricano questo: si chiedono al momento della chiamata, non al caricamento.
