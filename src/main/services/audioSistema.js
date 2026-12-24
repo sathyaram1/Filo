@@ -478,7 +478,7 @@ function parametri(comando, q, piattaforma, { nomeValido }) {
 }
 
 // ── Uscita degli script → dati ──
-// { uscite, ingressi: [{ id, nome, breve, icona, indirizzo, attuale }], sessioni: [{ id, nome, volume, muto, attivo,
+// { uscite, ingressi: [{ id, nome, breve, icona, indirizzo, vivavoce, attuale }], sessioni: [{ id, nome, volume, muto, attivo,
 // uscita, fissata, pid, flussi }], porta }: `icona` è della serie dei dispositivi (icons.js), null se non si capisce.
 
 // EndpointFormFactor di Windows.
