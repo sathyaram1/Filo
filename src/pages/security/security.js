@@ -958,6 +958,8 @@
     $('sec-block-popups').checked = sec.blockPopups !== false;
     $('sec-adblock').checked = (sec.adblock || {}).enabled !== false;
     $('sec-adskip').checked = (sec.adSkip || {}).enabled !== false;
+    $('sec-clip-tieni').checked = sec.cronologiaAppunti !== false;
+    Appunti.aggiornaVuoto();
     $('sec-ytads').checked = (sec.youtubeAds || {}).enabled !== false;
     const sblk = sec.siteBlock || {};
     $('sec-siteblock').checked = sblk.enabled !== false;
