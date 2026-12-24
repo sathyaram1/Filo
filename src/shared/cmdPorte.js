@@ -169,6 +169,8 @@
       if (t) {
         for (const cc of cartelle) {
           if (cc.cdFallito) continue;
+          lavoro.passi -= 1;
+          if (lavoro.passi <= 0) return 'ignoto';
           conta(cosaApre(t, cc));
           // Dopo un `cd` anche i nomi scritti per intero portano altrove: `cd ~; echo x | tee .zshrc`, `… > .zshrc`.
           if (cc !== c && cc.cwd) {
