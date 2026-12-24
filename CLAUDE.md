@@ -269,7 +269,7 @@ arrivati da main non girano: il resto lo prova GitHub al finish.
   `patterns/un-test-chiede-al-sistema-non-presume-quello-su-cui-e-nato.md`.
 - **I rossi d'ambiente noti** stanno in `tests/rossi-noti.json`: un rosso che
   non è lì dentro è una regressione.
-- **Nel contenitore delle routine** (Linux senza schermo) spec e script che aprono Filo si accendono da soli lo schermo virtuale, o dicono cosa manca (`scripts/lib/schermo-virtuale.mjs`).
+- **Senza schermo** (routine) spec e script si accendono da soli quello virtuale.
 - Modelli per `test:explore`: open via OpenRouter, chiave in
   `tests/agent/.env`, MAI chiavi del produttore dei pesi (politica modelli).
 
