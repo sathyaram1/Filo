@@ -149,4 +149,4 @@ function trovaProgramma(chiesto, elenco) {
   return {};
 }
 
-module.exports = { costruisci, trovaUscita, trovaMicrofono, trovaProgramma, NOME_SUONI };
+module.exports = { costruisci, trovaUscita, trovaMicrofono, trovaProgramma, alModello, NOME_SUONI };
