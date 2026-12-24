@@ -146,6 +146,7 @@ test('in incognito con Privacy massima: dal tasto destro il sito riparte senza c
   await fotoDelMenu(app, 'tests/.shots/menu-dimentica-sito-incognito.png');
   const t0 = Date.now();
   await scegli(app, 'Dimentica questo sito adesso');
+  await rispondi(app, 'ok');
   await expect.poll(() => titolo(app, id), { timeout: 15_000 }).toBe('C=-');
   test.info().annotations.push({ type: 'tempo', description: `dimentica e ricarica in incognito: ${Date.now() - t0} ms` });
   expect(await scelte(), 'il sito tiene il permesso dato prima di «Dimentica»').toEqual([]);
