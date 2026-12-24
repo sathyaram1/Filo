@@ -546,11 +546,7 @@
       if (area.isContentEditable) return area.textContent || '';
       return area.innerText || area.textContent || '';
     }
-    // Gli editor ricchi lasciano spazi a larghezza zero anche quando sono vuoti.
-    const pulito = (s) => String(s).replace(/[\s\u200B-\u200D\u2060\uFEFF]+/g, '');
-    // Solo lettere e cifre minuscole, come il main riduce il testo delle richieste: il sito pu\u00F2
-    // averlo mandato in Markdown, in HTML o con le maiuscole sue.
-    const essenziale = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '');
+    const { compatto: pulito, essenziale, porta } = globalThis.SN_TESTO_SCRITTO;
     // Casella a pi\u00F9 righe \u2192 il suo testo all'ultima richiesta riuscita che lo portava al sito.
     const ricevuti = new WeakMap();
     // Campo di una riga \u2192 il suo testo dopo l'ultima scrittura dell'utente: se la pagina lo cambia
