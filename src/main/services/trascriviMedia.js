@@ -377,7 +377,7 @@ function schedaConIndirizzo(url, schede) {
 // Il media della scheda: quello che suona, o il più lungo; i byte di un blob: li legge la pagina, un indirizzo il main.
 const CODICE_SCHEDA = `(async () => {
   const els = Array.from(document.querySelectorAll('video, audio')).filter((e) => e.currentSrc || e.src || e.querySelector('source[src]'));
-  if (!els.length) return { nessuno: true };
+  if (!els.length) return null;
   const peso = (e) => (e.paused ? 0 : 1e12) + (isFinite(e.duration) ? e.duration * 1000 : 0) + e.clientWidth * e.clientHeight;
   const el = els.sort((a, b) => peso(b) - peso(a))[0];
   const src = el.currentSrc || el.src || el.querySelector('source[src]').src;
