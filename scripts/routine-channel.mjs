@@ -497,8 +497,8 @@ export function rssProcessi(leggi = leggiFileDiSistema, elenca = elencaCartella)
  * rssMb era la memoria del processo che batte (piccola e costante) e uptime
  * e memoria libera erano quelli del kernel, cioè della macchina ospite.
  */
-export function statoContenitore({ osImpl = os, proc = process, leggi = leggiFileDiSistema, elenca = elencaCartella } = {}) {
-  const num = (v) => (Number.isFinite(v) ? v : undefined);
+export function statoContenitore({ osImpl = os, proc = process, leggi = leggiFileDiSistema, elenca = elencaCartella, ora = Date.now() } = {}) {
+  const num =(v) => (Number.isFinite(v) ? v : undefined);
   const carico = osImpl.loadavg();
   // Usata e libera dalla stessa lettura, quella dei comandi: il tetto sta su un cgroup figlio, e MemFree non conta la
   // cache che si libera (#2571).
