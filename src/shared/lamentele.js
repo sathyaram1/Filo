@@ -37,8 +37,8 @@
   const DI_FILO = insieme('scheda schede browser barra home lettura');
   const UNA_PAGINA = insieme('pagina pagine sito siti web pdf articolo');
   // Dicono com'è la funzione, o su cosa lavora: non di chi è («il correttore ortografico», «la ricerca dei file»).
-  const QUALITA = insieme(`automatico automatica automatici automatiche ortografico ortografica vocale vocali principale integrato
-    integrata tasto tasti`);
+  const QUALITA = insieme('automatico automatica automatici automatiche ortografico ortografica vocale vocali principale integrato integrata');
+  const TASTO = insieme('tasto tasti');
   const SU_COSA_LAVORA = insieme('testo testi immagine immagini foto video audio file link documento documenti articolo');
   // Il titolo di una voce dice l'azione, la gente la chiama per nome: dove le parole sono altre, il nome diventa l'id della
   // voce, o il suo titolo se l'id non la distingue.
