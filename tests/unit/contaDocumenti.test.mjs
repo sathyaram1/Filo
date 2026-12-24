@@ -231,6 +231,19 @@ test('l\'elenco: per gruppo di serie, raccolta per raccolta con --dettaglio, tot
   assert.equal(det.length, Object.keys(ATTESO).length + 1);
   assert.ok(det.includes(' 1  feedback/c/note'));
   assert.deepEqual(righeElenco({ totale: 0, raccolte: {} }), ['0  totale']);
+  assert.deepEqual(righeElenco({ totale: 0, raccolte: {}, prossimoFeedback: 2900 }), ['0  totale', '#2900  numero del prossimo feedback']);
+  assert.deepEqual(righeElenco({ totale: 0, raccolte: {}, prossimoFeedback: null }).pop(), '–  numero del prossimo feedback', 'un contatore che manca non è uno zero');
+});
+
+test('il numero del prossimo feedback entra nel confronto, da solo o con le raccolte', () => {
+  const con = (n, raccolte = { a: 1 }) => ({ raccolte, prossimoFeedback: n });
+  assert.deepEqual(righeConfronto(confronta(con(2900), con(2900))), ['UGUALE: 1 raccolta, 1 documenti, nessuna differenza; il prossimo feedback è #2900.']);
+  const solo = confronta(con(2900), con(1));
+  assert.equal(solo.uguale, false);
+  assert.deepEqual(righeConfronto(solo), ['DIVERSO: il prossimo feedback era #2900, ora è #1.']);
+  assert.deepEqual(righeConfronto(confronta(con(2900), con(null, { a: 2 }))).slice(0, 2), [
+    'DIVERSO: il prossimo feedback era #2900, ora è –.', 'DIVERSO: 1 raccolta su 1 non torna: mancano 0 documenti, 1 in più (1 prima, 2 dopo).']);
+  assert.equal(confronta({ raccolte: { a: 1 } }, con(5)).uguale, true, 'un conteggio di prima, senza il numero, si confronta sulle raccolte');
 });
 
 test('il confronto dice cosa manca, cosa è cambiato e cosa è in più', () => {
