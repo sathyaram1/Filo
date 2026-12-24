@@ -412,7 +412,7 @@ function Scrivi($oggetto) {
   return $j
 }
 __ELENCO_BT__
-# #2395 — un dispositivo classico acceso ma non collegato non si annuncia: lo si chiama (servizi senza cache, per un LE
+# #2395: un dispositivo classico acceso ma non collegato non si annuncia: lo si chiama (servizi senza cache, per un LE
 # i servizi GATT), al più 2 + 6 secondi. La chiamata non ferma il giro: SondaAvanza la guarda a ogni passo e la
 # risposta (presente vero, falso, o null se Windows non lo trova) parte quando arriva.
 $global:sonda = $null
