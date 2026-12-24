@@ -190,7 +190,7 @@
   // una voce scritta, che può dire più del verbo.
   function di({ id = '', verbo = '', label = '' } = {}) {
     if (ha(ICONE, id)) return ICONE[id];
-    return perVoce(label) ||(ha(VERBI, verbo) ? VERBI[verbo] : '');
+    return perVoce(label) || (ha(VERBI, verbo) ? VERBI[verbo] : '');
   }
 
   global.SN_SPIEGAZIONI_AZIONI = { VERBI, ICONE, PER_VOCE, di };
