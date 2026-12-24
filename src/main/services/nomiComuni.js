@@ -5,31 +5,7 @@
 'use strict';
 
 const Dizionario = require('./dizionarioDiFilo');
-const { BRANDS } = require('./safebrowse/brands');
-
-// I servizi col nome di una parola comune, oltre ai marchi di brands.js: uno che manca lascia uscire il suo codice.
-const SERVIZI = new Set([
-  ...BRANDS.map((b) => b.token),
-  // Messaggi e social
-  'signal', 'line', 'messenger', 'skype', 'slack', 'zoom', 'teams', 'meta', 'threads', 'medium', 'kick', 'rumble', 'clubhouse', 'snap',
-  'twitch', 'tinder', 'bumble', 'hinge', 'libero', 'alice', 'tiscali', 'virgilio', 'session', 'wire', 'element', 'matrix', 'mastodon', 'truth', 'match',
-  'happn', 'raya', 'once', 'badoo',
-  // Banche, pagamenti, investimenti
-  'agricole', 'citi', 'republic', 'tide', 'trust', 'ledger', 'current', 'scalable', 'illimity', 'isybank', 'postepay', 'sella', 'prima', 'hype', 'buddy', 'young', 'conio', 'visa', 'square', 'cash', 'affirm', 'chime', 'varo', 'starling', 'capital', 'ally',
-  'express', 'karma', 'fidelity', 'vanguard', 'discover', 'stash', 'acorns', 'plaid', 'toast', 'clover', 'curve', 'oval', 'vivid', 'gemini',
-  'blockchain', 'exodus', 'phantom', 'bolt',
-  // Telefonia, tv, energia
-  'vodafone', 'wind', 'sky', 'orange', 'three', 'sprint', 'mint', 'cricket', 'boost', 'visible', 'edison', 'octopus', 'max', 'paramount',
-  'peacock', 'tidal', 'pandora', 'audible', 'kindle', 'disney', 'prime', 'tre', 'very', 'iliad', 'fastweb', 'now', 'plenitude', 'verti', 'iren', 'hera',
-  // Viaggi, casa, acquisti
-  'uber', 'lime', 'grab', 'hopper', 'kayak', 'italo', 'booking', 'subito', 'generali', 'wish', 'shop', 'coop', 'penny', 'decathlon', 'nike',
-  'zara', 'mango', 'indeed', 'monster', 'nest', 'ring', 'blink', 'echo', 'eat', 'target', 'idealista', 'immobiliare', 'enjoy', 'bird', 'dott', 'free',
-  // Giochi e scommesse
-  'sisal', 'snai', 'bet', 'better', 'planet', 'origin', 'epic', 'riot', 'blizzard', 'battle', 'nintendo', 'playstation', 'xbox', 'clash', 'rockstar',
-  // Account e lavoro
-  'duo', 'authenticator', 'keeper', 'samsung', 'sony', 'adobe', 'notion', 'obsidian', 'azure', 'oracle', 'loom', 'miro', 'intercom',
-  'superhuman', 'box', 'mega', 'linear', 'cursor', 'render', 'plus', 'canvas', 'clever', 'brave', 'opera', 'chrome', 'firefox', 'safari', 'perplexity', 'copilot', 'mistral',
-]);
+const { SERVIZI } = require('../../shared/etichetteMaiuscole.js');
 
 // Oltre, la chiamata al modello non aspetta il dizionario: le etichette incerte restano coperte.
 const ATTESA_MAX_MS = 5000;
@@ -63,4 +39,4 @@ async function comuni(parole) {
   return parole.filter((p) => ricordate.get(p) === true);
 }
 
-module.exports = { comuni, SERVIZI };
+module.exports = { comuni };
