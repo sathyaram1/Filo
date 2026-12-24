@@ -594,6 +594,8 @@ export async function release(t, fault = '', opts, report = null, spedito = null
   const processo = String((opts && opts.processo) || '').trim();
   if (processo) payload.domandaProcesso = processo;
   if (opts && opts.oltreTetto) payload.oltreTetto = opts.oltreTetto;
+  // La ripresa si dichiara, non si deduce dalla nota: è così che il server rimette subito in coda senza contare un arenato.
+  if (opts && opts.ripresa) payload.ripresa = opts.ripresa;
   if (spedito && typeof spedito.branch === 'string' && spedito.branch && /^[0-9a-f]{40}$/.test(String(spedito.sha || ''))) {
     payload.branch = spedito.branch;
     payload.sha = spedito.sha;
