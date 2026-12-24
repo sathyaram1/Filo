@@ -43,6 +43,9 @@ preflight ti consegna una riga fissa al posto del testo del worker.
    node scripts/routine-channel.mjs ticket "<parola-d-ordine>" --feedback <numero-del-feedback> --json
    ```
 
+   Se molte sessioni chiedono insieme il comando aspetta il suo turno da sé,
+   fino a tre minuti e mezzo: lancialo in primo piano con `timeout` 270000.
+
    - exit 0: stampa biglietto e ruolo;
    - exit 2: per questo feedback adesso non c'è lavoro (fuori dalla coda,
      nessun posto libero, inesistente), e il motivo è stampato: chiudi. Un
