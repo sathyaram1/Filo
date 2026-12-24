@@ -3,6 +3,8 @@
 // Prove: tests/unit/audioSchede.test.mjs e tests/volume-scheda.spec.mjs.
 'use strict';
 
+const nomiUscite = require('./nomiUscite');
+
 // Una scheda ferma da poco è «in pausa»; una che ha suonato stamattina no.
 const IN_PAUSA_MS = 30 * 60 * 1000;
 const RISPOSTA_MS = 1500;
