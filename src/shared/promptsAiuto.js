@@ -255,7 +255,7 @@
     },
 
     // #3018.1 — dove Filo non riconosce i commenti, il testo già caricato della pagina (`p` da perModello, già col tetto).
-    testoPaginaAiuto: (p) => {
+    testoPaginaAiuto: (p, tutti = '') => {
       if (!p || !p.testo) return '';
       const taglio = p.tagliato
         ? ` La pagina ne ha ${p.lunghezza} caratteri e qui ci sono i primi ${p.testo.length}: del resto non sai niente, e se te ne chiedono dillo.`
