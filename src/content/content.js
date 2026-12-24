@@ -2544,9 +2544,7 @@
       if (!isEditable(campo) || Extract.campoSegreto?.(campo)) return null;
       const tipo = String(campo.getAttribute('type') || '').toLowerCase();
       if (campo.tagName === 'INPUT' && !['', 'text', 'search'].includes(tipo)) return null;
-    } else {
-      for (let el = target.nodeType === 1 ? target : target.parentElement; el && el.isContentEditable; el = el.parentElement) campo = el;
-    }
+    } else campo = globalThis.SN_CAMPO_TESTO.radiceModificabile(target);
     if (campo) campo = self.SN_CAMPO_VALUTATO.da(campo);
     // Il testo vero si legge al clic: qui basta sapere che non è vuoto, senza misurare ogni riga del campo.
     return campo && String(campo.value ?? campo.textContent ?? '').trim() ? campo : null;
