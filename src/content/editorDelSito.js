@@ -124,7 +124,9 @@
   const NON_MANDA = 'label, summary, select, [aria-haspopup]:not([aria-haspopup="false"]), [aria-expanded], [aria-pressed], [role="tab"], [role="link"], '
     + '[role="menuitem"], [role="option"], [role="checkbox"], [role="switch"], [role="radio"], [type="checkbox"], [type="radio"], '
     + 'a[href]:not([href=""], [href^="#"], [href^="javascript:"])';
-  const MANDA = /invia|pubblica|rispondi|commenta|\b(send|post|reply|comment|submit|tweet|publish)\b|enviar|publicar|responder|comentar|envoyer|publier|r[ée]pondre|senden|posten|antworten|kommentieren/i;
+  const MANDA = /invia|pubblica|\b(send|post|submit|tweet|publish)\b|enviar|publicar|envoyer|publier|senden|posten/i;
+  // Mandano la risposta, o aprono la casella per scriverla.
+  const RISPONDI = /rispondi|commenta|\b(reply|comment)\b|responder|comentar|r[ée]pondre|antworten|kommentieren/i;
   const RINUNCIA = /^[\s×✕✖✗x]*$|annull|chiud|scart|elimin|indietro|cancel|\b(close|discard|dismiss|delete|back)\b|abbrech|schlie(ß|ss)|verwerf|fermer|annul|supprim|cerrar|descart|fechar/i;
   // Il testo attorno a editor e pulsante oltre cui non stanno più nello stesso riquadro: in mezzo c'è un altro post.
   const ACCANTO_LETTERE = 400;
