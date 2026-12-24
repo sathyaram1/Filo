@@ -12,6 +12,7 @@ import { haFormaDiBigliettoVero } from './routine-ticket.mjs';
 import { consumoSessione } from './consumo-progressivo.mjs';
 import { quotaFile } from '../statusline.mjs';
 import { letturaMemoria } from './memoria-contenitore.mjs';
+import { oltreIlTetto } from './tetto-biglietti.mjs';
 import { MOTIVO_IN_PROVA, serverVeroInProva } from './server-vero-in-prova.mjs';
 
 // La radice del checkout, con lo stesso ripiego di dispatch: i marcatori del
@@ -249,12 +250,7 @@ async function callDelBiglietto(payload, opts) {
     `IL SERVER NON RISPONDE (${String((body && body.reason) || 'nessun motivo')}, ${status || 'rete'}): riprovo fra ${Math.ceil(ms / 1000)} s. Non è un guasto tuo, aspetta.`,
   );
   const o = { baseDelayMs: BIGLIETTO_ATTESA_MS, entro: Date.now() + BIGLIETTO_TETTO_MS, illeggibili: true, avvisa, ...opts, sleep };
-  const r = await call('routineTicket', payload, o);
-  const pausa = r.body && r.body.reason === 'rate_limited' ? Number(r.body.riprovaFraMs) : NaN;
-  if (!(pausa >= 0) || Date.now() + pausa + MINIMO_RICHIESTA_MS > o.entro) return r;
-  console.error(`TROPPE RICHIESTE DI BIGLIETTO IN UN MINUTO: riprovo una volta fra ${Math.ceil(pausa / 1000)} s.`);
-  await sleep(pausa);
-  return call('routineTicket', payload, o);
+  return oltreIlTetto(() => call('routineTicket', payload, o), { sleep, avvisa: opts && opts.avvisa, entro: o.entro - MINIMO_RICHIESTA_MS });
 }
 
 export async function ticket(passphrase, opts) {
