@@ -18,6 +18,8 @@ const DURATA_MIN_S = 30;
 // Un gesto dell'utente o una pubblicità appena finita spiegano da soli un salto.
 const GESTO_MS = 1500;
 const PUBBLICITA_MS = 2000;
+// Dopo tanti secondi di fila un video regge le regole che ha: spento il blocco per tutte, non si interrompe.
+const ANDATO_S = 3;
 
 const inPubblicita = (v) => {
   try { return !!(v.closest && v.closest(R.IN_PUBBLICITA)); } catch (_) { return false; }
