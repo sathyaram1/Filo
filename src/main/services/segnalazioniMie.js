@@ -61,14 +61,18 @@
    */
   function applica(attuale, evento, dati = {}) {
     if (!attuale) return null;
-    const chiusa = attuale.stato === 'risolta' || attuale.stato === 'chiusa';
     const patch = {};
     if (evento === 'inviata') {
-      if (!chiusa) patch.stato = 'inviata';
+      if (!FINITA.includes(attuale.stato)) patch.stato = 'inviata';
       if (dati.feedbackId) patch.feedbackId = String(dati.feedbackId);
     } else if (evento === 'non_partita') {
       if (attuale.stato !== 'in_partenza') return null;
       patch.stato = 'non_partita';
+    } else if (evento === 'ritirata') {
+      if (FINITA.includes(attuale.stato)) return null;
+      patch.stato = 'ritirata';
+    } else if (evento === 'chiusa' && attuale.stato === 'ritirata') {
+      return null; // l'ha chiusa chi l'ha mandata: «chiusa senza modifiche» sarebbe una risposta che nessuno ha dato
     } else if (evento === 'risolta' || evento === 'chiusa') {
       patch.stato = evento;
       if (dati.risposta) patch.risposta = String(dati.risposta);
