@@ -105,12 +105,21 @@ async function aVuoto(eventi, parole) {
   }
   return out;
 }
-// Cosa troverebbe adesso la stessa ricerca, per dire al modello se la risposta c'è già.
-async function adessoTrova(e) {
+// Cosa troverebbe adesso la stessa ricerca, per dire al modello se la risposta c'è già. La ricerca serve la home e dà i
+// dati del disco: le pagine passano dallo stesso filtro della giornata, e senza `pagine` restano fuori.
+async function adessoTrova(e, { pagine }) {
   if (e.dove === 'comando') return '';
   const r = await require('./codaFilo').cerca(e.testo, { incognito: false });
-  const cose = [...r.pagine.map((p) => p.titolo || p.url), ...r.messaggi.map((m) => m.testo)].slice(0, 3).map((t) => `«${breve(t, 120)}»`);
-  return cose.length ? `; adesso trova ${cose.join(', ')}` : '';
+  const cose = new Set();
+  if (pagine) {
+    const trovate = r.pagine.map((p, i) => ({ ...p, id: `t${i}`, ts: p.ts || new Date(0).toISOString() }));
+    const voci = await require('./contestoFilo').vociDiPagine(trovate, [], { chiuse: true }).catch(() => []);
+    // Trovata solo nel contenuto: di una delicata nemmeno il sito, o si direbbe che quella parola è scritta lì.
+    const nelContenuto = new Set(trovate.filter((p) => p.estratto).map((p) => p.id));
+    for (const v of voci) if (!((v.delicata || v.casa) && nelContenuto.has(v.id))) cose.add(breve(globalThis.SN_TRATTO_VIVO.frasePagina(v), 160));
+  }
+  for (const m of r.messaggi) cose.add(`«${breve(m.testo, 120)}»`);
+  return cose.size ? `; adesso trova ${[...cose].slice(0, 3).join(', ')}` : '';
 }
 // Chi ha fatto un cambio, fra le vie del registro, quando l'ha fatto Filo: un cambio a mano annullato non è un suo errore.
 const VIE_DI_FILO = new Set(['chat', 'assistente', 'riflessione', 'filo']);
