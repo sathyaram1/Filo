@@ -35,6 +35,7 @@
 //   node scripts/routine-channel.mjs probe <parola-d-ordine>
 //       → c'è lavoro? Non lega niente. Exit 0 = sì, 2 = niente da fare,
 //         3 = guasto. Da chiedere PRIMA di pagare il setup dell'ambiente.
+//         Come `ticket`, aspetta da sé il tetto al minuto dei biglietti (lib/tetto-biglietti.mjs).
 //
 //   node scripts/routine-channel.mjs ticket <parola-d-ordine> [--feedback <N>] [--json]
 //       → stampa il biglietto su stdout (una riga), oppure "niente da fare". Con `--feedback` quello del feedback
