@@ -82,6 +82,31 @@ for (const { id, voce, sezione, frase } of [
   });
 }
 
+// #1075.2, #2116.7 — Chi legge le pagine sa che col login Google un feedback non è anonimo, e quando si scatta la foto.
+test('le pagine della privacy e la Sicurezza dicono a chi si può legare un feedback', async ({ openTab }) => {
+  const foto = (p, nome) => p.screenshot({ path: `tests/.shots/feedback-account-${nome}.png` });
+  const page = await openTab(URL + '?doc=privacy');
+  const breve = page.locator('#doc-body p', { hasText: 'Se entri con Google, dal server posso risalire a chi li ha mandati' });
+  await expect(breve).toHaveCount(1);
+  await breve.scrollIntoViewIfNeeded();
+  await foto(page, 'breve');
+
+  await page.locator('#nav a[href="?doc=privacy-completa"]').click();
+  await expect(page.locator('#doc-body p', { hasText: 'può legare alla tua email e al tuo nome ogni feedback di questa installazione' })).toHaveCount(1);
+  const debole = page.locator('#doc-body li', { hasText: 'Lo screenshot del feedback prende anche la barra in alto' });
+  await expect(debole).toContainText('La foto si scatta quando premi Invia');
+  await expect(debole).not.toContainText('anteprima');
+  await debole.scrollIntoViewIfNeeded();
+  await foto(page, 'punti-deboli');
+
+  const sicurezza = await openTab('filo://security/security.html');
+  const voce = sicurezza.locator('#sec-auto-feedback-desc');
+  await expect(voce).toContainText('se hai fatto il login con Google, dal server si può risalire al tuo account');
+  await expect(voce).not.toContainText('anonima');
+  await voce.scrollIntoViewIfNeeded();
+  await foto(sicurezza, 'sicurezza');
+});
+
 // #1483 — La Privacy breve rimanda alla completa e alla politica sui modelli con link fra documenti.
 test('i link della Privacy breve aprono la pagina completa e la politica sui modelli', async ({ openTab }) => {
   const page = await openTab(URL + '?doc=privacy');
