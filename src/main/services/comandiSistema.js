@@ -655,6 +655,7 @@ const AMBIENTE = {
   'bt-cerca': [],
   'bt-abbina': ['INDIRIZZO', 'LE'],
   'bt-uscita': ['INDIRIZZO', 'NOME'],
+  ...Audio.AMBIENTE,
 };
 
 const INDIRIZZO = {
