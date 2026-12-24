@@ -16,7 +16,7 @@ for (let i = 2; i < process.argv.length; i += 2) {
 if (!o.modelli.length) o.modelli.push('anthropic/claude-haiku-5.5');
 
 const casi = JSON.parse(readFileSync(new URL('../fixtures/schede-aperte.json', import.meta.url), 'utf8')).aperture
-  .map(([tipo, gesto, testo, pagina, titolo, url]) => ({ attesa: tipo === 'p' ? G.PUBBLICITA : G.VOLUTA, dati: { pagina, titolo, gesto: { tipo: gesto, testo }, url } }));
+  .map(([tipo, gesto, testo, pagina, titolo, url, , riquadro = '']) => ({ attesa: tipo === 'p' ? G.PUBBLICITA : G.VOLUTA, dati: { pagina, titolo, gesto: { tipo: gesto, testo, riquadro }, url } }));
 
 async function chiedi(modello, messages) {
   const corpo = { model: modello, messages, max_tokens: 60, reasoning: { enabled: false } };
