@@ -612,11 +612,13 @@ async function apriDaFilo(url, { wc = null, parole = '', apri, avvisa = true, ti
   const indirizzo = String(url || '').trim();
   const pagina = paginaDi(wc);
   const u = await controllaUscita({ type: tipo, url: indirizzo }, { sender: wc ? { wc, url: pagina } : null, parole });
-  if (u.blocca) {
-    if (avvisa && wc) spingiAllaScheda(wc, { type: MSG.USCITA_FERMATA, frase: u.frase }, { inVista: true });
-    return { aperto: false, frase: u.frase };
-  }
   const daSito = paginaNonDiFilo(pagina);
+  if (u.blocca) {
+    const causa = daSito ? {} : perLUtente(u);
+    if (daSito) causaFuoriDallaPagina(u, { wc });
+    if (avvisa && wc) spingiAllaScheda(wc, { type: MSG.USCITA_FERMATA, frase: u.frase, ...causa }, { inVista: true, soloFrame: (f) => !causa.fraseUtente || !paginaNonDiFilo(f) });
+    return { aperto: false, frase: u.frase, ...causa };
+  }
   const k = VerdettiUscite.chiave(indirizzo);
   const v = /^https?:/i.test(indirizzo) ? VerdettiUscite.alClic(indirizzo, { chiedi, proposta }) : { daChiedere: false, motivo: '' };
   const motivo = v.motivo;
