@@ -11,7 +11,7 @@
   const CONFERMA_MS = 3000;
   const STATI = {
     in_partenza: { testo: 'in partenza', hover: 'Parte da sola appena c’è la rete' },
-    inviata: { testo: 'inviata', hover: 'È arrivata. Quando sarà risolta, Filo te lo dice all’avvio' },
+    inviata: { testo: 'in coda', hover: 'È arrivata. Quando sarà risolta, Filo te lo dice all’avvio' },
     non_partita: { testo: 'non partita', hover: 'Non è arrivata. Per rimandarla: tasto destro sulla riga → «Rimanda»' },
     risolta: { testo: 'risolta', hover: 'È stata sistemata' },
     chiusa: { testo: 'chiusa', hover: 'Chiusa senza modifiche' },
