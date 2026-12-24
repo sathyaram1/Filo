@@ -404,9 +404,9 @@ async function executeFiloAction(action, opzioni = {}) {
   // Quello che l'Aiuto fa se ne va con la sua conversazione, come quello della chat con la sua.
   const chatNelFilo = chat || (typeof opzioni.chatNelFilo === 'string' && opzioni.chatNelFilo ? opzioni.chatNelFilo : '')
     || (via === 'assistente' ? chatAiutoDi(opzioni.sender) : '');
-  // Il sito del file scaricato si chiede prima: rinominato, il file non ha più il percorso chiesto.
-  let url = '';
-  try { url = require('./accaduti').indirizzoDelFile(globalThis.SN_FILO_ACCADUTI.parametriAzione(action)); } catch (_) {}
+  // Da dove viene il file si chiede prima: rinominato, non ha più il percorso chiesto.
+  let delFile;
+  try { delFile = require('./accaduti').provenienzaDelFile(globalThis.SN_FILO_ACCADUTI.parametriAzione(action)); } catch (_) {}
   const res = await Registro.con({ via, raccolti, segnoAzione, ...(chatNelFilo ? { chat: chatNelFilo } : {}) }, () => eseguiAzioneFilo(action, opzioni));
   // Un «annulla» o Ctrl/Cmd+Z subito dopo disfa quest'azione: i contatori la ricordano coi suoi cambi (#1461).
   if (res && res.executed) contaSe('azioneDiFilo', String((action && action.type) || '').toUpperCase(), raccolti.map((v) => v.id));
