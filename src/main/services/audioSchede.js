@@ -35,7 +35,8 @@ function stato(tab) {
 // Volume a zero o muto: il motore non la sente più, ma sta ancora suonando.
 const suona = (tab, s) => !!tab.audible || !!(tab._mediaInCorso && (tab.muted || s.volume === 0 || s.letto === 0));
 
-function riga({ tab, win }, ora) {
+// `nome` è il titolo vero, per l'utente; `alModello` quello che possono leggere il modello e il registro delle azioni.
+function riga({ tab, win }, ora, nomeAlModello) {
   const s = stato(tab);
   const attivo = suona(tab, s);
   if (!attivo && !(tab.audioAt > 0 && ora - tab.audioAt <= IN_PAUSA_MS)) return null;
