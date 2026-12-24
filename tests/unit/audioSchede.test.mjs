@@ -169,7 +169,7 @@ test('zittita suona ancora; ferma da poco è in pausa; ferma da ore non c\'è; i
   s.tab._mediaInCorso = false;
   assert.equal((await Schede.elenco())[0].attivo, false);
   s.tab.audioAt = Date.now() - 3 * 3600e3;
-  assert.deepEqual(Schede.elenco(), []);
+  assert.deepEqual(await Schede.elenco(), []);
 });
 
 test('senza un lettore da regolare la scheda si zittisce soltanto; in incognito il titolo non esce', async () => {
