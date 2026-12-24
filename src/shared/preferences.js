@@ -2589,6 +2589,7 @@
     // parametri. La regolazione fine dei singoli numeri sta nelle Preferenze.
     {
       scrive: PARAMETRI_COLORE_TAB.map((k) => `tabColor.${k}`),
+      tornaDetto: 'Colore delle tab → la partenza', // sei valori in fila non si leggono
       aiuto: '"più vivaci" | "più neutre" | "nessuno" | "più preciso" | "predefinito" (colore identità delle tab: "vivaci"=tinte accese, "neutre"=tinte spente, "nessuno"=tab senza colore, "più preciso"=estrai meglio quando la tab prende il colore sbagliato, "predefinito"=ripristina; i sei valori uno per uno hanno le loro chiavi qui sotto)',
       costo: 1,
       keys: ['colore_tab', 'colore delle tab', 'colore tab', 'colori tab', 'colori delle tab',
