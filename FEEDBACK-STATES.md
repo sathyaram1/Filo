@@ -667,7 +667,10 @@ GitHub ne elenca non lo è: il server legge i contenuti dei file del lavoro (#33
 lavoro che tocca anche il server confronta allo stesso modo la sua parte del server,
 dalla punta verificata a quella registrata dell'ultima spinta (`realign.shaVerificatoServer`):
 lì nessun file è di servizio, quindi la parte del server deve restare identica o portare
-la stessa modifica; senza una delle due punte vale `pieno`. Con `nessuno` il server
+la stessa modifica; senza una delle due punte vale `pieno`. Non contano le copie rigenerate
+dalle fonti di Filo e il registro del rigioco (`functions/tools/l5-rigioco.json`), se le regole
+del lavoro sono identiche e il registro porta l'impronta di quelle della punta (D-425): lì resta
+anche il sì dell'owner, che sulle copie rigenerate invece si richiede. Con `nessuno` il server
 scrive «verifica passata» sulle punte nuove (app e server); la decisione, coi file, va nel
 biglietto (`giroDopoRiallineamento`) e nelle note.
 
