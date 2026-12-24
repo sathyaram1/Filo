@@ -64,7 +64,7 @@ const contatore = async (chi) => {
 const SCRITTURE = {
   'un feedback anonimo': () => feedback(),
   'un feedback dell’owner': () => feedback(OWNER),
-  'il triage dell’owner': () => chiama('PATCH', '/feedback/vecchio-feedback-0001?updateMask.fieldPaths=priority', { fields: { priority: S('2') } }, OWNER),
+  'il triage dell’owner': () => chiama('PATCH', '/feedback/vecchio-feedback-0001?updateMask.fieldPaths=priority', { fields: { priority: { integerValue: '2' } } }, OWNER),
   'il numero progressivo': () => contatore(),
   'i crediti dell’utente': () => metti('credits/utente', { saldo: { integerValue: '3' } }, UTENTE),
   'i modelli dell’owner': () => metti('config/models', { x: S('y') }, OWNER),
