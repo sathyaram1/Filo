@@ -224,7 +224,8 @@
     const nome = m && (m[1] || m[2]);
     if (!nome || DI_UNA_PERSONA.test(m[0]) || PEZZO_DI_PAROLA.test(prima.slice(0, m.index))) return null;
     const basso = nome.toLowerCase();
-    if (NON_E_UN_NOME.test(basso) || POSSESSIVO_SOLO.test(basso) || RESTA_ALTRE.test(basso)) return null;
+    // «Codice Identificativo» in italiano e in inglese è un identificativo, come con la minuscola.
+    if (NON_E_UN_NOME.test(basso) || POSSESSIVO_SOLO.test(basso) || (RESTA_ALTRE.test(basso) && !/^identif/.test(basso))) return null;
     const davanti = m[1] && /^codic/i.test(m[0]) ? null : MAIUSCOLE_PRIMA.exec(prima.slice(0, m.index));
     const tutte = [basso, ...(davanti ? davanti[0].toLowerCase().trim().split(/\s+/) : [])];
     return tutte.every((w) => nomiComuni.has(w)) ? m : null;
