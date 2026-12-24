@@ -294,10 +294,9 @@ test('#2407 le schede le misura Filo dai loro processi: quella normale ha la sua
   await expect.poll(() => app.evaluate(({ BrowserWindow }) => !!BrowserWindow.getAllWindows().find((x) => x._filoIncognito && x._filoTabs && x._filoTabs.tabs.length)), { timeout: 10_000 }).toBe(true);
   await app.evaluate(({ BrowserWindow }, u) => { BrowserWindow.getAllWindows().find((x) => x._filoIncognito && x._filoTabs)._filoTabs.openTab(u, { activate: true }); }, segreta);
   await expect.poll(async () => [(await schedaDi(app, normale))?.titolo, (await schedaDi(app, segreta))?.titolo], { timeout: 15_000 }).toEqual(['Pagina che lavora', 'Pagina segreta']);
+  await computerFinto(app, { filoVero: true, misuraMs: 700, pesi: { 'ms-teams': 0, spotify: 0, scheda: 0, indicizza: 0 } });
   await tornaAllaHome(app);
   await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito).focus(); });
-
-  await computerFinto(app, { filoVero: true, misuraMs: 700, pesi: { 'ms-teams': 0, spotify: 0, scheda: 0, indicizza: 0 } });
   const page = await paginaDellaScheda(app, await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.activeId), (p) => p.url().startsWith('filo://newtab'));
   await apri(page);
   const sua = riga(page, 'Pagina che lavora');
