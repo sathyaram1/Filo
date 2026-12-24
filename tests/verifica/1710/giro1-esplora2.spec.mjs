@@ -107,13 +107,11 @@ test('1257.2 spenta: Ctrl+C, Copia, Incolla di cosa copiata fuori, e immagine; l
   await sec.waitForTimeout(400);
   await sec.locator('#sec-clipboard').screenshot({ path: `${S}spenta.png` });
   const page = await testServer.openReady(openTab, '<body style="padding:40px"><p id="s">parolaunica</p><textarea id="ta" rows="4" cols="40"></textarea>');
-  await page.locator('#s').dblclick();
-  await page.keyboard.press('Control+C');
-  await page.waitForTimeout(400);
-  await page.locator('#ta').click();
-  await page.keyboard.press('Control+V');
+  await app.evaluate(({ clipboard }) => clipboard.writeText('copiato da un altro programma'));
+  await page.locator('#ta').click({ button: 'right' });
+  await menuDi(page).incolla.click();
+  await expect(page.locator('#ta')).toHaveValue('copiato da un altro programma');
   await page.waitForTimeout(500);
-  await expect(page.locator('#ta')).toHaveValue(/parolaunica/);
   expect(await disco(app)).toEqual(['di prima']);
   const righe = sec.locator('#sec-clip-list .sn-clip-item');
   // Rimettere negli appunti una voce di prima, a cronologia spenta: resta una sola.
