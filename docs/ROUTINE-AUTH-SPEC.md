@@ -807,8 +807,8 @@ e la prova la dichiarava lui al server. Adesso:
   fonde. Con la parte Windows accesa un ramo che contiene già main non si
   fonde senza la corsa (verifica e sicurezza l'hanno provato solo su Linux):
   tutti e due provano il ramo stesso, con gli unit scelti per Windows. Un rosso
-  `[Windows]` va corretto anche nel riallineamento: la verifica che segue gira
-  su Linux e non lo vedrebbe. Al codice del ramo non arrivano i file dei comandi di Actions,
+  `[Windows]` lo corregge chi lo riceve, leggendo il codice: la verifica che
+  segue gira su Linux e non lo vedrebbe. Al codice del ramo non arrivano i file dei comandi di Actions,
   in nessun passo: prove, installazione, binario di Electron, checkout e fusioni di prova
   (#2558; sentinella: `tests/unit/comandiDiActions.test.mjs`). È un recinto contro chi usa
   le variabili, non un muro: i file stanno in una cartella nota del runner;
