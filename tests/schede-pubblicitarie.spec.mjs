@@ -609,7 +609,7 @@ test('in incognito una scheda ancora nascosta non lascia niente fra i dati della
   }, meta), { timeout: 5000 }).toEqual({ incognito: true, scheda: true, sua: true, nascosta: true });
   await expect.poll(() => incognito('return tm.inGiudizio.length'), { timeout: 5000 }).toBe(0);
   await expect.poll(() => incognito('return tm.tabs.some((t) => t.view.webContents.getURL() === arg)', meta), { timeout: 5000 }).toBe(true);
-  expect(await app.evaluate(async () => JSON.stringify([await globalThis.SN_STORAGE.getRaw('filo_siti_con_campi', []), await globalThis.SN_STORAGE.getRaw(globalThis.SN_CONST.STORAGE_KEYS.GIUDIZI_SCHEDE || 'filo_giudizi_schede', null)]))).not.toContain('negozio-finto');
+  expect(await app.evaluate(async () => JSON.stringify([await globalThis.SN_STORAGE.getRaw('filo_siti_con_campi', []), await globalThis.SN_STORAGE.getRaw('sn_schede_giudizi', null)]))).not.toContain('negozio-finto');
 });
 
 test('l\'interruttore sta in Preferenze, con la stima accanto, e si spegne da lì', async ({ app, openTab }) => {
