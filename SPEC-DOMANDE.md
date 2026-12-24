@@ -769,7 +769,12 @@ rispondere.
      contenuto: spinta rifiutata, permesso negato, clone che non parte,
      strumento vecchio rispetto al server, biglietto sporco) lo tratta lui:
      apre o riusa il feedback del difetto (chiave: nome dello strumento più la
-     prima riga del rifiuto; cerca fra gli aperti prima di aprirne uno), mette
+     prima riga del rifiuto; cerca fra gli aperti prima di aprirne uno). La
+     chiave la scrive ogni agente a parole sue: se non trova niente, il server
+     non apre e risponde `da_confrontare` coi feedback aperti da un processo di
+     Filo nelle ultime 24 ore, e lo smistamento ne sceglie uno (`di`) o li
+     dichiara tutti guardati (`visti`). La nascita ricontrolla nella sua
+     transazione, così due smistamenti insieme si vedono (#3737). Poi mette
      al feedback fermo l'attesa su quello (#903) e lo riprende: torna in coda,
      trattenuto dall'attesa, e riparte da solo alla fusione. La domanda si
      chiude con `esito.smistata = 'guasto'` e un resoconto di tre righe nel
