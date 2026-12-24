@@ -663,6 +663,9 @@ export async function recordFixed(id, scritto = '', frase = '', ferma = false, d
   if (stato.lines.length) {
     return { rejected: true, formatRejected: true, message: dirtyTreeText(stato.lines, 'consegna') };
   }
+  const gemello = ramoGemello(guard.state?.branch);
+  const sporcoServer = testoServerSporco(gemello, 'la consegna vale per i commit');
+  if (sporcoServer) return { rejected: true, formatRejected: true, message: `consegna non registrata: ${sporcoServer}` };
   // Stessa guardia di «verify-local.mjs corretto»: una prova del giro cancellata ancora rossa è
   // una porta aperta che la verifica dopo non rilancerebbe più (#679).
   const shaCritica = String(guard.state?.verifierSha || '');
