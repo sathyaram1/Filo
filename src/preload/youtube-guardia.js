@@ -88,6 +88,23 @@ function guarda({ window: w, segnala, partenzaMs = PARTENZA_MS, ora = () => Date
   };
   doc.addEventListener('timeupdate', allaFine, true);
   doc.addEventListener('ended', allaFine, true);
+
+  doc.addEventListener('timeupdate', (e) => {
+    const v = video(e);
+    const s = v && !inPubblicita(v) ? inizio.get(v) : null;
+    if (s && Math.abs(v.currentTime - s.pos) > 0.1) andati.add(videoDellaPagina(w));
+  }, true);
+
+  return { spegni() { spento = true; lascia(); } };
+}
+
+// Quale video mostra la pagina, '' dove non ce n'è uno suo (la home, coi riquadri d'anteprima e il lettore piccolo).
+function videoDellaPagina(w) {
+  try {
+    const u = new URL(w.location.href);
+    if (u.pathname === '/watch') return u.searchParams.get('v') || '';
+    return /^\/(?:shorts|live|embed)\/[^/]+/.exec(u.pathname)?.[0] || '';
+  } catch (_) { return ''; }
 }
 
 /**
