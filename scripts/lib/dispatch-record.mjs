@@ -238,7 +238,7 @@ function sealTransition(state, by) {
  * per quel commit. L'ESITO lo calcola il server e torna nella risposta, che
  * si stampa intera e resta in un file della consegna (lib/risposta-critica.mjs).
  */
-export async function recordVerifier(id, testoScritto, domande = []) {
+export async function recordVerifier(id, testoScritto, domande = [], rossiServer = []) {
   const guard = guardIdentity(id);
   if (!guard.ok) return { rejected: true, rebase: !!guard.rebase, altrove: !!guard.altrove && !guard.escalated, message: guard.message };
   // Prima dei controlli sulla cartella: chi ha perso la risposta sta già correggendo.
