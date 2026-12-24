@@ -43,10 +43,10 @@ esito(due.r[0].startsWith('feedback: 0 toccati') && due.r[1].startsWith('paths/*
 const clienteDi = (p) => conta.clienteFirestore({ progetto: p, token: async () => 'owner', base: BASE });
 const conteggio = async (p) => { const c = clienteDi(p); return { ...await conta.contaRaccolte(c, { quanti: 100 }), prossimoFeedback: await c.prossimoFeedback() }; };
 const prima = await conteggio(VECCHIO);
-for (let i = 0; i < VOCI.length; i += 200) {
-  const docs = await chiama('POST', `${radice(VECCHIO)}:batchGet`, { documents: VOCI.slice(i, i + 200).map(([n]) => `${radice(VECCHIO)}/${n}`) });
-  await metti(NUOVO, docs.map((x) => [x.found.name.slice(radice(VECCHIO).length + 1), x.found.fields || {}]));
-}
+const casa = cartellaTemporanea('trasloco-');
+const trasloca = (p, verbo, corpo) => chiama('POST', `../emulator/v1/projects/${p}:${verbo}`, { database: `projects/${p}/databases/(default)`, ...corpo });
+await trasloca(VECCHIO, 'export', { export_directory: casa, export_name: 'prova' });
+await trasloca(NUOVO, 'import', { export_directory: join(casa, 'prova', 'prova.overall_export_metadata') });
 const dopo = await conteggio(NUOVO);
 const confronto = conta.confronta(prima, dopo);
 esito(confronto.uguale && dopo.prossimoFeedback === 2900 && prima.raccolte['feedback/assente/note'] === 1, 'conteggi: uguali prima e dopo, sottoraccolte e numero del prossimo feedback compresi', conta.righeConfronto(confronto).join(' | '));
