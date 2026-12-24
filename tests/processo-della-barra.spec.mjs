@@ -167,6 +167,26 @@ test('con un menu aperto nessun riquadro cambia processo: lo fa quando il menu s
   } finally { s.close(); }
 });
 
+test('con un menu aperto il fumetto e la carta non nascono: su Windows nascendo lo chiuderebbero', async ({ app }) => {
+  const nati = async () => (await processi(app)).filter((x) => /shell\/(fumetto|anteprima)\.html/.test(x.url)).length;
+  await expect.poll(nati, { timeout: 40_000 }).toBe(2);
+  await app.evaluate(async ({ app: x, BrowserWindow }) => {
+    const R = process.getBuiltinModule('node:module').createRequire(`${x.getAppPath()}/`);
+    const madre = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
+    for (const w of BrowserWindow.getAllWindows()) if (/shell\/(fumetto|anteprima)\.html/.test(w.webContents.getURL())) w.destroy();
+    R('./src/main/popup-menu.js').showPopupMenu(madre, [{ label: 'Voce di prova', action: 'prova' }], 40, 40, () => {});
+    globalThis.__nati = false;
+    R('./src/main/popup-tooltip.js').preparaSuggerimento(madre).then(() => { R('./src/main/popup-anteprima.js').preparaPrima(madre); globalThis.__nati = true; });
+    await new Promise((ok) => { setTimeout(ok, 1500); });
+  });
+  expect(await app.evaluate(({ BrowserWindow }) => [globalThis.__nati, BrowserWindow.getAllWindows().length])).toEqual([false, 2]);
+  await app.evaluate(({ app: x, BrowserWindow }) => {
+    const R = process.getBuiltinModule('node:module').createRequire(`${x.getAppPath()}/`);
+    R('./src/main/popup-menu.js').chiudiMenu(BrowserWindow.getAllWindows().find((w) => w._filoTabs));
+  });
+  await expect.poll(nati, { timeout: 15_000 }).toBe(2);
+});
+
 test('il menu chiesto proprio mentre passa nel processo della barra compare lo stesso, con le sue voci', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   const ferme = [];

@@ -109,6 +109,17 @@ function ripremi(win) {
   if (p) win.webContents.send('shell:trigger-button', p.dati);
 }
 
+/** Il momento buono per far nascere una finestra non chiesta: nessuna scheda arriva e nessun menu è aperto. Su Windows,
+ * nascendo, riporta il fuoco alla finestra sotto, e il menu si chiuderebbe da solo. */
+async function quandoCalma(win) {
+  const Menu = require('./popup-menu');
+  for (;;) {
+    await quandoNessunaArriva();
+    if (!Menu.menuAperto(win)) return;
+    await new Promise((ok) => { Menu.quandoChiuso(win, () => setImmediate(ok)); });
+  }
+}
+
 const RICARICHE_AL_MINUTO = 3;
 /** La barra delle schede caduta si ricarica da sola: ora cade anche con le altre due, che rinascono già. */
 function rinasce(win) {
@@ -130,4 +141,4 @@ function rinasce(win) {
   });
 }
 
-module.exports = { insieme, dopoLaBarra, conLaBarra, quandoNessunaArriva, rinasce, premi };
+module.exports = { insieme, dopoLaBarra, conLaBarra, quandoCalma, rinasce, premi };
