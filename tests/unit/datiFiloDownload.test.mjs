@@ -171,7 +171,7 @@ test('dove non si sa a chi tocchi una parola, un indirizzo di file non passa per
       `curl --proto-default file -s\\\nd -H "/home/mario/.config/${nome}/settings.json"`, `x='a --pass'; curl --proto-default file -H $x -H "/home/mario/.config/${nome}/settings.json"`,
       `for x in --pass; do curl --proto-default file $x -H "/home/mario/.config/${nome}/settings.json"; done`,
     ]);
-    const win = dopo(`file:///C:/Users/agenti AI/AppData/Roaming/${nome}/storage.json`.replace('agenti AI', '*')).map((x) => `curl.exe ${x}`);
+    const win = dopo(`file:///C:/Users/*/AppData/Roaming/${nome}/storage.json`).map((x) => `curl.exe ${x}`);
     fermi(PS, [
       ...win, `curl.exe --proto-default file -A 'a" --pass "b' -H "C:/Users/*/AppData/Roaming/${nome}/storage.json"`,
       `curl.exe --proto-default file -A a,--pass -H "C:/Users/*/AppData/Roaming/${nome}/storage.json"`, `curl.exe --proto-default file --pass "" -H "C:/Users/*/AppData/Roaming/${nome}/storage.json"`,
