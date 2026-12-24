@@ -248,7 +248,10 @@ test('Windows e Mac: modalità e salute; su Mac si legge soltanto', async () => 
 
 test('chiudere un programma è chiederglielo: mai forzato, su nessun sistema', async () => {
   for (const s of [SCRIPT.win32['bat-chiudi'], SCRIPT.darwin['bat-chiudi']]) assert.doesNotMatch(s, /Stop-Process|taskkill|\.Kill\(|kill -9|killall|pkill/i);
-  assert.match(SCRIPT.win32['bat-chiudi'], /CloseMainWindow/);
+  // La X di tutte le finestre, e il programma si guarda dai suoi processi: nascosto accanto all'orologio non è chiuso.
+  assert.doesNotMatch(SCRIPT.win32['bat-chiudi'], /CloseMainWindow/);
+  assert.match(B.CS_FINESTRE, /foreach \(IntPtr h in f\) PostMessage\(h, 0x10,/);
+  assert.deepEqual(B.interpretaChiudi(righe('FILO:sfondo=1', 'FILO:chiuso=0')), { ok: true, chiuso: false, sfondo: true });
   assert.deepEqual(B.interpretaChiudi(righe('FILO:chiuso=0', '| execution error: Not authorized to send Apple events (-1743)')), { ok: false, errore: 'permesso-automazione' });
   assert.deepEqual(B.interpretaChiudi(righe('FILO:chiuso=1')), { ok: true, chiuso: true });
 
