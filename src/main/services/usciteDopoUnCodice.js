@@ -79,10 +79,10 @@ async function allegatiDi(comandi, perimetro, { appunti = async () => '' } = {})
     const n = L.nominati(comando, perimetro, { scritti: scritti.size > 0 });
     const parla = n.rete || n.sospetto;
     for (const f of scritti.keys()) {
-      const nome = path.basename(f);
+      const nome = chiave(path.basename(f));
       // Il file lanciato come programma esegue quello che ci è stato scritto.
-      const lanciato = n.primo && path.basename(n.primo) === nome;
-      if (lanciato || (parla && (n.nomi.includes(nome) || n.percorsi.some((p) => dentro(p, f, perimetro.maiuscole))))) metti(f, true);
+      const lanciato = n.primo && chiave(path.basename(n.primo)) === nome;
+      if (lanciato || (parla && (n.nomi.some((x) => chiave(x) === nome) || n.percorsi.some((p) => dentro(p, f, perimetro.maiuscole))))) metti(f, true);
     }
     if (n.rete) for (const p of n.percorsi) metti(p, false);
     if (n.appunti && parla) {
