@@ -2,7 +2,7 @@
 // server ricontrolla con le sue regole. Il canale sta in services/partenze.js; prove: tests/partenze.spec.mjs.
 'use strict';
 
-const auth = require('../../auth');
+const auth = require('../../auth/google-auth');
 const Partenze = require('../partenze');
 const { soloFilo } = require('./origine');
 
