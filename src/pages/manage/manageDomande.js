@@ -112,7 +112,7 @@
   const avvisi = new Map();
   const inCorso = new Set();
   const inAttesa = window.SN_MG_DOMANDE_IN_ATTESA.crea({
-    chiedi, avvisi, scriviBozza,
+    chiedi, avvisi, allegati, scriviBozza,
     bozza: (id) => bozze.get(id) || '',
     partita: (id) => { if (aperta && aperta.ids.includes(id)) tieni = id; carica(); },
     ridisegna: () => cambia(),
