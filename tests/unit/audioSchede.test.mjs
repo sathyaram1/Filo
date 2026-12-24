@@ -144,8 +144,11 @@ test('una scheda va sulle cuffie col nome del sistema; il sito quei nomi non li 
   assert.equal(el.sinkId, 'abc');
   assert.equal(Schede.elenco()[0].uscita, 'u2');
   await new Promise((r) => setTimeout(r, 5));
-  assert.equal(Schede.leggeUscite(s.wc), false, 'finita la ricerca i nomi si richiudono');
-  assert.equal(await s.porte['filo:volume-uscite']({ sender: {} }, { apri: true }), false, 'chi non è una scheda non li apre');
+  assert.equal(nomiUscite.leggibili(s.wc, s.origine), false, 'finita la ricerca i nomi si richiudono');
+  assert.equal(await s.porte['filo:volume-uscite']({ ...s.mittente, sender: {} }, { apri: true }), false, 'chi non è una scheda non li apre');
+  s.cerca.n = 0;
+  for (let i = 0; i < 3; i += 1) await s.parte(el);
+  assert.equal(s.cerca.n, 0, 'un lettore che riparte sulla sua uscita non riapre i nomi: le ripartenze le decide il sito');
   assert.equal((await Schede.porta('scheda:t1', { id: 'u9', nome: 'Televisore' })).errore, 'uscita-non-cambiata');
   assert.equal(el.sinkId, 'abc');
   Schede.riportaOrfane([{ id: 'u2' }]);
