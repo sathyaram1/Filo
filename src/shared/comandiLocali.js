@@ -375,5 +375,5 @@
     return { rete, sospetto: INTERPRETI.test(s) || sincrona, primo: parole[0] || '', percorsi: [...percorsi], nomi: [...nomi], appunti: APPUNTI_LETTI.test(s) };
   }
 
-  global.SN_COMANDI_LOCALI = { comandoLocale, azioneLocale, nominati, comandoDi };
+  global.SN_COMANDI_LOCALI = { comandoLocale, azioneLocale, riempito, nominati, comandoDi };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
