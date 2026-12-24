@@ -653,6 +653,22 @@ export function notaRipresa(testo) {
   return `ripresa: la sessione si spegne prima della fine del lavoro, rilascio senza esito per chi riprende dal ramo e dal piano. Dove sono arrivato: ${String(testo || '').trim()}`;
 }
 
+/** La riga finale di un rilascio per ripresa: «in coda» solo se il server l'ha riconosciuta (`ripresa: true`). PURA. */
+export function testoRipresa(body) {
+  return body && body.ripresa === true
+    ? 'OK: biglietto rilasciato per la ripresa: il lavoro è già in coda, e chi lo prende riparte dal tuo ramo.'
+    : 'OK: biglietto rilasciato, ma il server non ha riconosciuto la ripresa: il lavoro riparte dal tuo ramo col recupero automatico, fra circa un\'ora. Non c\'è niente da rilanciare.';
+}
+
+// Chi ha un piano da consegnare. Quello di un altro ruolo prenderebbe il posto del piano di chi costruisce (#3108.1).
+const RUOLI_COL_PIANO = Object.freeze(['new-work', 'fixer']);
+
+/** Perché il ruolo non consegna un piano, '' se può o se il ruolo non si sa (lo decide il server). PURA. */
+export function pianoNonTuo(ruolo) {
+  return !ruolo || RUOLI_COL_PIANO.includes(ruolo) ? ''
+    : `Il ruolo ${ruolo} non ha un piano, e il tuo prenderebbe il posto di quello di chi costruisce: non ho consegnato niente. Se la sessione finisce, dove sei arrivato va nel rilascio: release <biglietto> --role ${ruolo} --ripresa "…". I controlli già verdi partono da sé.`;
+}
+
 /** «131.2:120» (spesi e tetto, in dollari) → { usd, tettoUsd } per il server (#2303), o null se non si legge. PURA. */
 export function leggiOltreTetto(v) {
   const m = /^\s*(\d+(?:[.,]\d+)?)\s*:\s*(\d+(?:[.,]\d+)?)\s*$/.exec(typeof v === 'string' ? v : '');
