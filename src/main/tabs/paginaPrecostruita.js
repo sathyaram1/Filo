@@ -292,7 +292,7 @@ async function scambia(v) {
   }
   tm._tastieraAllaSchedaAttiva();
   tm._broadcast();
-  await entro(esegui(wc, DISEGNATA), PRIMO_DISEGNO_MS);
+  const zz = performance.now(); const rr = await entro(esegui(wc, DISEGNATA), PRIMO_DISEGNO_MS); (globalThis.__t || []).push(['dis', performance.now() - zz, rr]);
   congeda(tm, vecchia);
 }
 
