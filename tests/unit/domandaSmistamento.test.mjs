@@ -70,7 +70,7 @@ test('smista: il testo che finisce nel turno della domanda ha il tetto del serve
   const nelTurno = D.TETTI.paroleNelTurno;
   assert.ok(nelTurno < D.TETTI.testoTurno, 'alla cornice del server resta posto nel turno');
   const argomenti = {
-    ricevuti: ['--richiesta', 'permesso'], doppione: ['--di', 'D-2'], automatica: ['--scelta', '1', '--principio', 'D-4'],
+    ricevuti: ['--richiesta', 'permesso'], doppione: ['--di', 'D-2'], automatica: ['--scelta', '1', '--principio', 'D-4'], manutentore: [],
   };
   for (const [op, resto] of Object.entries(argomenti)) {
     assert.equal(leggiArgomenti(['smista', op, ...resto, '--testo', 'x'.repeat(nelTurno)]).errore, undefined, `${op}: il tetto vale`);
