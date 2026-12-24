@@ -54,7 +54,7 @@ function scrivi() {
     const radice = attuale ? path.dirname(attuale) : '';
     if (!cartella || path.resolve(radice) !== path.resolve(cartella)) return;
     for (const nome of fs.readdirSync(radice)) {
-      if (nome !== path.basename(attuale) && nome !== SEGNO) fs.rmSync(path.join(radice, nome), { recursive: true, force: true });
+      if (nome !== path.basename(attuale) && nome !== SEGNO && nome !== Pagine.NOME) fs.rmSync(path.join(radice, nome), { recursive: true, force: true });
     }
   } catch (_) {}
 }
