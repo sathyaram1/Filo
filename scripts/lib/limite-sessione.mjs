@@ -76,7 +76,7 @@ export function testoLimite(stato) {
       + `${ripresa}`;
   }
   return `LIMITE DELLA SESSIONE: restano circa ${resta} minuti prima che la sessione si spenga da sola. Se lavori un biglietto e non `
-    + `hai già consegnato l'esito: consegna adesso il piano aggiornato (deliver piano), aspetta o ferma i tuoi comandi in sottofondo, e ${ripresa}`;
+    + `hai già consegnato l'esito: consegna adesso il piano aggiornato, se il tuo lavoro ne ha uno (deliver piano; chi verifica no), aspetta o ferma i tuoi comandi in sottofondo, e ${ripresa}`;
 }
 
 /** Perché la sessione non prende lavoro nuovo, '' se lo prende. PURA. */
