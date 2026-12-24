@@ -34,6 +34,14 @@ test('la firma descrive solo i campi di testo libero', () => {
   assert.equal(R.firmaPulita({ tag: 'input', id: 'x'.repeat(5000) }).id.length, 200);
 });
 
+// #3727 — riscritto a mano, chi lo allunga in un posto lascia una casella tenuta che la ricerca del pulsante non vede.
+test('i tipi di casella in cui si scrive stanno solo fra le regole comuni', () => {
+  for (const f of ['testoDeiCampi', 'firmaDeiCampi', 'editorDelSito']) {
+    const codice = readFileSync(new URL(`../../src/content/${f}.js`, import.meta.url), 'utf8');
+    assert.doesNotMatch(codice, /\b(email|tel)\b/, f);
+  }
+});
+
 // #2378.2 — gli editor dei siti.
 test('un editor ha una firma sua, che non si abbina mai a una casella con la stessa etichetta', () => {
   assert.deepEqual(R.firmaPulita({ tag: 'EDITOR', tipo: 'text', etichetta: 'Scrivi un messaggio', ordine: 1 }),
