@@ -100,7 +100,9 @@ test('mouse fermo e clic: la pagina è già lì, senza una richiesta in più e i
 
     // Dal rilascio del tasto a quando la pagina di prima non è più a schermo.
     const b = await page.locator('#uno').boundingBox();
-    const ms = await app.evaluate(async ({ BrowserWindow }, { x, y }) => {
+    await page.waitForTimeout(500);
+    const ms = await app.evaluate(async ({ BrowserWindow, contentTracing }, { x, y }) => {
+      if (process.env.TRACCIA) { await contentTracing.startRecording({ included_categories: ['*', 'disabled-by-default-devtools.timeline'] }); setTimeout(() => contentTracing.stopRecording(process.env.TRACCIA), 600); }
       const w = BrowserWindow.getAllWindows().find((v) => v._filoTabs);
       const tm = w._filoTabs;
       const t = tm.tabs.find((v) => v.id === tm.activeId);
