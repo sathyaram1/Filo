@@ -3648,6 +3648,7 @@
       allenta,
       ...(chiede ? { chiede: true } : {}),
       ...(avviso ? { avviso } : {}),
+      ...(avvisoUtente ? { avvisoUtente } : {}),
       dove: setter.dove || (finale === 4 ? doveAMano(setter) : ''),
       risk: setter.risk || '',
     };
