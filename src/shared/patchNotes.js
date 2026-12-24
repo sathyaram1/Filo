@@ -13,6 +13,9 @@
       features: [
         { testo: 'Le icone si muovono quando serve: Ricarica gira finché la pagina carica, la freccia di un download scende finché scarica, Copia diventa una spunta. Le spegni o ne cambi la velocità in Preferenze, Impostazioni avanzate, «Movimento delle icone», oppure chiedendolo a Filo.', segnalazione: 3136 },
       ],
+      fixes: [
+        { testo: 'Filo può di nuovo provare dal terminale un indirizzo pubblico prima di usarlo: ti chiede l\'OK e scarica, invece di fermarsi dicendo che il comando tocca i suoi file interni.', segnalazione: 3599 },
+      ],
     },
     {
       version: '0.3.40', date: '2026-12-24',

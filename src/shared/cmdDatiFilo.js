@@ -7,7 +7,7 @@
   const {
     argomenti, dove, contesto, nomeNorm, nomeCorto, JOLLY, SPOSTAMENTI, STAMPANO, STAMPANO_CARTELLA, SOLO_NOMI, LETTORI, programOf, dequote,
     mascheraSeparatori, rimettiSeparatori, famigliaDi, comeLaShell, cartellaDa, assolutoDi, qualeFind, lettureDi, filtroDelTubo,
-    realeDi, combacia, forsePowerShell,
+    realeDi, combacia, forsePowerShell, senzaTestiDiRete, paroleIncerte, espansioneIgnota, altraShell,
   } = P;
 
   // Le variabili di un percorso si sostituiscono con un segno prima di leggere il comando, e il valore torna dopo, parola per
@@ -85,8 +85,14 @@
   // in un elenco, dopo `@`, come `file://`, `\\?\C:\`, condivisione amministrativa `\\host\C$\`, `/c/` di Git Bash.
   function formeDi(parola, c) {
     const forme = new Set([parola]);
-    const valore = /^[^=]*=(.+)$/.exec(parola) || /^-{1,2}[A-Za-z][\w-]*:(.+)$/.exec(parola) || /^-[A-Za-z]([~\\/.].+)$/.exec(parola);
+    // Il `=` di un indirizzo web (`…/dati.json?path=/`) è un parametro del sito, non un'opzione con un percorso.
+    const valore = /^https?:\/\/\S+$/i.test(parola) ? null : /^[^=]*=(.+)$/.exec(parola) || /^-{1,2}[A-Za-z][\w-]*:(.+)$/.exec(parola) || /^-[A-Za-z]([~\\/.].+)$/.exec(parola);
     if (valore) forme.add(valore[1]);
+    // `${C:percorso}`, `${ cat percorso; }`: anche dentro un indirizzo è quel file che si legge.
+    // Davanti ci può essere l'unità, il nome intero del disco (`…\FileSystem::`) o un ambito (`global:`): uno o più.
+    if (c.espansioneIgnota) {
+      for (const m of parola.matchAll(/\$\{([^}]*)/g)) for (let x = m[1], y = ''; x !== y;) { forme.add(x); y = x; x = x.replace(/^.*::|^\s*\w+:/, ''); }
+    }
     for (const f of [...forme]) for (const x of f.split(/[,;]/)) forme.add(x);
     for (const f of [...forme]) if (/\s/.test(f)) for (const x of f.split(/\s+/)) forme.add(x);
     const out = new Set();
@@ -129,6 +135,39 @@
     if (prog === 'find') return qualeFind(c) !== 'posix' || parole.some((t) => ESEGUE_TROVATI.test(t));
     return !(SPOSTAMENTI.has(prog) || STAMPANO.has(prog) || STAMPANO_CARTELLA.has(prog) || APRONO.has(prog) || SOLO_NOMI.has(prog)
       || LETTORI.has(prog) || TESTO.has(prog));
+  }
+
+  // Di jq è un testo solo il filtro, la prima parola che non è un'opzione (`jq '.data[] | {a}'`): il resto sono file che apre
+  // (#3599). Un filtro preso da un file, che importa un modulo o scritto da un altro comando si misura.
+  const JQ_VALORI = { '--arg': 2, '--argjson': 2, '--slurpfile': 2, '--rawfile': 2, '--indent': 1, '-L': 1, '--library-path': 1 };
+  // Un'altra opzione può prendersi la parola dopo: allora non si sa quale sia il filtro.
+  const JQ_SENZA = /^(?:-[nrcsjaSCMeR]+|--(?:null-input|raw-input|raw-output0?|join-output|compact-output|slurp|ascii-output|sort-keys|color-output|monochrome-output|tab|unbuffered|stream|seq|exit-status|args|jsonargs))$/;
+  const PAROLA = /(?:'[^']*'|"(?:[^"\\]|\\[\s\S])*"|\\.|[^\s'"\\]|\\(?=\s|$))+/g;
+  // Nella riga c'è un percorso che parte da una variabile dal valore ignoto, e un jolly: il file che jq apre può essere uno
+  // trovato da lì (`jq . "$PWD"/.config/*/x`, anche tenuto in un'altra variabile).
+  function fileDaVariabile(riga, filtroJq, c) {
+    const parole = argomenti(riga, c).map((a) => a.testo).filter((t) => t !== filtroJq);
+    return parole.some((t) => /[$`]|%\w+%|!\w+!/.test(t) && /[\\/]/.test(t) && !/^https?:\/\//i.test(t))
+      && parole.some((t) => /[*?[]|\{[^}]*(?:,|\.\.)/.test(t));
+  }
+  function senzaFiltroJq(pezzo, parole, c, tagliato, riga) {
+    if (parole.some((t) => /^-[A-Za-z]*f|^--from-file|\b(?:import|include)\b/.test(t))) return parole;
+    let i = 1;
+    while (i < parole.length && /^-/.test(parole[i])) {
+      if (!JQ_VALORI[parole[i]] && !JQ_SENZA.test(parole[i])) return parole;
+      i += 1 + (JQ_VALORI[parole[i]] || 0);
+    }
+    if (i >= parole.length || /\$\(|`|^\(/.test(parole[i]) || c.espansioneIgnota || fileDaVariabile(riga, parole[i], c)) return parole;
+    // Com'è scritto: senza virgolette la shell può farne più parole, filtro e file (`jq .{,/cartella/*}`).
+    // Un pezzo tagliato a metà di una stringa (`tagliato`) non si legge così: lo stesso comando passa anche intero.
+    const scritte = pezzo.match(PAROLA) || [];
+    const fam = famigliaDi(c);
+    if (!(tagliato && /['"]/.test(pezzo.replace(PAROLA, ''))) && (scritte.length !== parole.length || (fam === 'cmd' && pezzo.includes('\''))
+      || (fam === 'tutte' ? ['posix', 'ps'] : [fam]).some((f) => {
+        const incerta = paroleIncerte(pezzo, f);
+        return scritte.slice(1, i + 1).some((x) => incerta(x, true) || x.replace(/'[^']*'|"[^"]*"/g, '').includes('{'));
+      }))) return parole;
+    return parole.map((t, k) => (k === i ? '0' : t));
   }
 
   // Le righe di un comando in sequenze di tubi; `parentesi`: anche gruppi, blocchi e sostituzioni fanno da confine.
@@ -199,6 +238,8 @@
     return false;
   }
 
+  // Come il comando tocca i dati: 'percorso' (li scrive, o una cartella che li contiene), 'dentro' (il terminale lavora lì
+  // dentro), 'sotto' (scende da una cartella di lavoro che li contiene); '' se non li tocca.
   function rigaTocca(riga, c0, dati, sonda, ripristina, parentesi) {
     let cands = [c0];
     for (const tubo of tubiDi(riga, c0, parentesi)) {
@@ -209,21 +250,25 @@
         let restano = true;
         for (const cc of cands) {
           const qui = cc.cwd && !cc.cwd.rete && !cc.cwd.provider ? relazioneVera(cc.cwd, dati, cc, sonda) : '';
-          if (qui === 'dentro' && !SPOSTAMENTI.has(prog)) return true;
-          const parole = argomenti(pezzo, cc).map((a) => ripristina(a.testo));
-          const punti = parole.flatMap((w) => puntiDi(w, cc));
+          if (qui === 'dentro' && !SPOSTAMENTI.has(prog)) return cc === c0 ? 'dentro' : 'percorso';
+          const tutte = argomenti(pezzo, cc).map((a) => ripristina(a.testo));
+          const parole = prog === 'jq' ? senzaFiltroJq(pezzo, tutte, cc, parentesi, riga) : tutte;
+          // Per uscire dalla cartella dati conta solo la destinazione intera: `cd` stesso, o un pezzo di «agenti AI\Desktop»,
+          // letti da lì dentro sarebbero sempre dentro.
+          const punti = qui === 'dentro' ? parole.slice(1).map((w) => dove(w, cc)).filter((r) => r && typeof r === 'object')
+            : parole.flatMap((w) => puntiDi(w, cc));
           if (qui === 'antenato') {
             if (scendeDaQui(pezzo, prog, parole, cc)) punti.push(cc.cwd);
-            if (gruppoScendeDaQui(pezzo, prog, cc, ripristina)) return true;
+            if (gruppoScendeDaQui(pezzo, prog, cc, ripristina)) return cc === c0 ? 'sotto' : 'percorso';
           }
           const totale = soloIlTotale(prog, parole);
-          let sopra = false;
+          let sopra = '';
           for (const p of punti) {
             const r = relazioneVera(p, dati, cc, sonda);
-            if (r === 'dentro' && !totale) return true;
-            if (r === 'antenato') sopra = true;
+            if (r === 'dentro' && !totale) return 'percorso';
+            if (r === 'antenato') sopra = sopra || (p === c0.cwd ? 'sotto' : 'percorso');
           }
-          if (sopra && (scendeNellAlbero(pezzo, prog, parole, cc) || !tubo.slice(k + 1).every((f) => filtro(f, cc)))) return true;
+          if (sopra && (scendeNellAlbero(pezzo, prog, parole, cc) || !tubo.slice(k + 1).every((f) => filtro(f, cc)))) return sopra;
           if (SPOSTAMENTI.has(prog)) {
             const n = dopoIlCd(parole, cc);
             if (n) nuove.push(n.c);
@@ -233,7 +278,7 @@
         if (nuove.length) cands = (restano ? cands.concat(nuove) : nuove).slice(0, CWD_MAX);
       }
     }
-    return false;
+    return '';
   }
 
   // Il percorso scritto per intero da qualche parte nel comando, anche dentro una stringa che un'altra shell o un
@@ -273,19 +318,30 @@
     return dati;
   }
 
-  // true se il comando tocca la cartella dati di Filo (`ctx.datiFilo`, uno o più nomi della stessa cartella; `ctx.variabili`
-  // i valori delle variabili d'ambiente che portano un percorso). Senza la cartella nel contesto non si sa: false.
-  function toccaDatiFilo(cmd, ctx) {
-    if (typeof cmd !== 'string' || !cmd.trim() || !ctx || typeof ctx !== 'object') return false;
+  // Se e come il comando tocca la cartella dati di Filo (`ctx.datiFilo`, uno o più nomi della stessa cartella; `ctx.variabili`
+  // i valori delle variabili d'ambiente che portano un percorso): i valori di `rigaTocca`. Senza la cartella nel contesto non
+  // si sa: ''.
+  function comeToccaDatiFilo(cmd, ctx) {
+    if (typeof cmd !== 'string' || !cmd.trim() || !ctx || typeof ctx !== 'object') return '';
     const c0 = contesto(ctx);
     const dati = datiDi(ctx, c0);
-    if (!dati.length) return false;
+    if (!dati.length) return '';
     const sonda = typeof ctx.esiste === 'function';
     const { testo, ripristina } = conVariabili(cmd, ctx.variabili);
-    if (scrittaNelTesto(ripristina(testo), ctx, c0, dati)) return true;
-    const righe = comeLaShell(testo, c0) || [testo];
-    return righe.some((riga) => rigaTocca(riga, c0, dati, sonda, ripristina, true) || rigaTocca(riga, c0, dati, sonda, ripristina, false));
+    if (scrittaNelTesto(ripristina(testo), ctx, c0, dati)) return 'percorso';
+    // Un comando dentro l'altro è più corto di chi lo contiene: la ricorsione finisce.
+    // Con un'espansione che può leggere un file (`"${C:…}"`) nessun testo è solo un testo: la riga si misura com'è scritta.
+    c0.espansioneIgnota = espansioneIgnota(cmd, famigliaDi(c0));
+    const altra = c0.espansioneIgnota ? null : altraShell(cmd, famigliaDi(c0), ctx);
+    if (altra) return comeToccaDatiFilo(altra.cmd, altra.ctx);
+    const righe = (comeLaShell(testo, c0) || [testo]).map((riga) => (c0.espansioneIgnota ? riga : senzaTestiDiRete(riga, c0)));
+    for (const riga of righe) {
+      const r = rigaTocca(riga, c0, dati, sonda, ripristina, true) || rigaTocca(riga, c0, dati, sonda, ripristina, false);
+      if (r) return r;
+    }
+    return '';
   }
+  const toccaDatiFilo = (cmd, ctx) => comeToccaDatiFilo(cmd, ctx) !== '';
 
   // Un percorso solo (un documento, una cartella da cercare, un file da aprire): 'dentro', 'antenato' o ''.
   function percorsoEDatiFilo(percorso, ctx) {
@@ -299,5 +355,5 @@
     return r;
   }
 
-  Object.assign(P, { toccaDatiFilo, percorsoEDatiFilo });
+  Object.assign(P, { toccaDatiFilo, comeToccaDatiFilo, percorsoEDatiFilo });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
