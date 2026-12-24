@@ -3,17 +3,11 @@
 // c'è, mai la parola. Regole: services/parolaOwner.js; prove: tests/manage-domande-parola.spec.mjs.
 
 const Parola = require('../parolaOwner');
-const { daFilo } = require('./origine');
-
-const GESTIONE = /^filo:\/\/manage\//i;
+const { soloGestione } = require('./origine');
 
 module.exports = function register(on, ctx) {
   const { MSG } = ctx;
 
-  const daGestione = (handler) => async (msg, sender, origin) => {
-    if (!daFilo(origin, sender) || !GESTIONE.test(String(origin || ''))) return { ok: false, code: 'forbidden', error: 'forbidden' };
-    return handler(msg, sender, origin);
-  };
   const annuncia = (r) => {
     if (r && r.ok) {
       try { ctx.broadcastToFiloPages({ type: MSG.PAROLA_OWNER_CAMBIATA, salvata: r.salvata === true }); } catch (_) {}
