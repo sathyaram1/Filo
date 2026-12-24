@@ -65,7 +65,9 @@
           const p = t.parentElement;
           const s = String(t.nodeValue || '').replace(/\s+/g, ' ').trim();
           if (!s || !p || p.isContentEditable || p.closest(NON_CONTESTO)) continue;
-          pezzi.push(s);
+          const lato = posto && p.closest(LATO);
+          if (lato && !lato.contains(el)) continue;
+          pezzi.push(posto && diTestata(p) ? `${R.TESTATA}${s}` : s);
           lettere += s.replace(/[^\p{L}]/gu, '').length;
         }
       } catch (_) {}
