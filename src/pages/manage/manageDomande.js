@@ -653,10 +653,11 @@
   }
 
   function etichettaDi(o) { return o ? D.etichettaAzione(o.azione, stato.riferimenti) : null; }
-  // In un «da fare» il contesto dice perché serve e il problema i passi; le opzioni sono i pulsanti per chiuderlo.
+  // In un «da fare» il contesto dice perché serve, le opzioni sono i pulsanti per chiuderlo; quelli di prima dei `passi`
+  // (#1972) hanno la guida nel problema.
   function nomiSezioni(d) {
     return D.daFare(d)
-      ? { contesto: 'Perché serve', problema: 'Cosa fare', opzioni: 'Quando hai finito' }
+      ? { contesto: 'Perché serve', problema: D.passiPerOpzione(d).length ? 'Problema' : 'Cosa fare', opzioni: 'Quando hai finito' }
       : { contesto: 'Contesto', problema: 'Problema', opzioni: 'Opzioni' };
   }
   function consigliata(d) {
