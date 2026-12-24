@@ -187,7 +187,7 @@ function schedaDavanti(tab, { incognito } = {}) {
 // Una ricerca che Filo fa sul web, per la chat o per l'Aiuto: le parole vengono dalla chat, e se ne vanno con lei
 // (la chat la mette annota dal contesto).
 // Quelle sui siti le scrive la visita (ilFilo.js).
-function ricerca({ testo, motore, risultati }) {
+function ricerca({ testo, motore, risultati, fallita }) {
   const q = String(testo || '').trim();
   if (!q) return Promise.resolve(null);
   return annota(T().RICERCA, {
