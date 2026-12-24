@@ -404,16 +404,10 @@ if [ -n "$FILO_SIS_PROGRAMMA" ]; then
   if [ $n = 0 ]; then dice errore uscita-non-cambiata; else dice spostato 1; fi
   exit 0
 fi
-if [ "$FILO_SIS_FLUSSO" = ingresso ]; then CHE=source; ALTRI=source-output; VOCE='Default Source'
-else CHE=sink; ALTRI=sink-input; VOCE='Default Sink'; fi
-predefinito() { pactl info 2>/dev/null | sed -n "s/^$VOCE: //p" | head -n 1; }
-P=$(predefinito)
-I=$(pactl list short "$CHE"s 2>/dev/null | awk -v p="$P" '$2 == p { print $1; exit }')
-pactl "set-default-$CHE" "$S" >/dev/null 2>&1 || { dice errore uscita-non-cambiata; exit 0; }
-if [ -n "$I" ]; then
-  pactl list short "$ALTRI"s 2>/dev/null | awk -v i="$I" '$2 == i { print $1 }' | while read -r k; do pactl "move-$ALTRI" "$k" "$S" >/dev/null 2>&1; done
-fi
-if [ "$(predefinito)" = "$S" ]; then dice spostato 1; else dice errore uscita-non-cambiata; fi
+CHE=sink
+[ "$FILO_SIS_FLUSSO" = ingresso ] && CHE=source
+cambia_predefinito "$CHE" "$S" || { dice errore uscita-non-cambiata; exit 0; }
+if [ "$(predefinito "$CHE")" = "$S" ]; then dice spostato 1; else dice errore uscita-non-cambiata; fi
 `),
     },
     // macOS non dà il volume dei singoli programmi: qui solo uscite e ingressi.
