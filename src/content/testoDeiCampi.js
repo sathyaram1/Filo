@@ -394,7 +394,7 @@
     }
     // Gli editor che scrivono da sé cancellano e annullano senza un evento di scrittura.
     const s = editor && e.type === 'keydown' && seguiti.get(editor);
-    if (s && (e.ctrlKey || e.metaKey ? /^[zyxvk]$/i.test(e.key) : /^(Backspace|Delete|.)$/su.test(e.key))) s.mano = Date.now();
+    if (s && (e.ctrlKey || e.metaKey ? /^[zyxvk]$/i.test(e.key) : /^(Backspace|Delete|.)$/su.test(e.key))) toccato(editor, s);
   }
   const agito = (el) => Date.now() - azione.quando < MANO_MS && (!azione.editor || azione.editor === el);
   const suo = (el) => inviato(el) || agito(el);
