@@ -219,8 +219,8 @@ describe('il campione', () => {
 });
 
 describe('il campionatore vero', { skip: !Number.isFinite(letturaMemoria().usataMb) && 'la memoria dei comandi qui non si legge' }, () => {
-  const attendi = async (cond, ms = TETTO_ATTESA_MS) => {
-    const fine = Date.now() + ms;
+  const attendi = async (cond) => {
+    const fine = Date.now() + TETTO_ATTESA_MS;
     while (Date.now() < fine) {
       const v = cond();
       if (v) return v;
