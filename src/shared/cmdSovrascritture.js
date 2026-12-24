@@ -256,7 +256,6 @@
 
   // Chi scrive sopra un file senza essere una copia (#1313): scaricare con un nome, tee, dd, sort -o, le cmdlet di
   // PowerShell che scrivono o estraggono. Il livello resta 3; il costo manda nel cestino il file che c'è già.
-  const nomeDaIndirizzo = (u) => String(u || '').replace(/[?#].*$/, '').split('/').slice(3).filter(Boolean).pop() || '';
   function valoriPs(testi, conValore) {
     const posizionali = [];
     const opz = {};
