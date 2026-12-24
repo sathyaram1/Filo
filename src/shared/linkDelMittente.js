@@ -76,12 +76,13 @@
   const DI_QUI = new Set(['LEGGI_DOCUMENTO', 'VEDI_SCHERMO', 'USA_COMPUTER']);
   const comando = (a) => String(a.comando ?? a.command ?? a.cmd ?? '');
 
-  // `solo`: le azioni di cui servono i testi; le altre di `azioni` dicono soltanto cosa era successo prima.
-  function messaggiLetti(azioni, solo = azioni) {
+  // Un comando dell'assistente che può aver scritto un file o mosso un programma, e non solo stampato quello che c'era.
+  const prepara = (a) => String(a.type || '').toUpperCase() === 'ESEGUI_COMANDO' && !SOLA_LETTURA.test(comando(a));
+
+  // `preparabile`: un comando o un gesto c'è già stato prima di queste azioni, in un'altra conversazione (lo sa il main).
+  function messaggiLetti(azioni, preparabile = false) {
     const X = global.SN_URL_EXFIL;
     const out = [];
-    const metti = (a, testi) => { if (solo === azioni || solo.includes(a)) out.push(...testi()); };
-    let preparabile = false;
     for (const a of Array.isArray(azioni) ? azioni : []) {
       if (!a || !a._output) continue;
       const tipo = String(a.type || '').toUpperCase();
