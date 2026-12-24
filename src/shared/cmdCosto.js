@@ -128,7 +128,7 @@
     const autore = /^[\w.-]+\/[\w.-]+$/.test(ops[0]) ? `github.com/${ops[0].split('/')[0].toLowerCase()}` : P.autoreDi(ops[0]);
     const nome = String(ops[0]).replace(/[\\/]+$/, '').split(/[\\/:]/).pop().replace(/\.git$/i, '');
     const meta = posto(ops[1] || nome, c);
-    if (meta && meta.ingresso) return metti(det, 4, M.ingresso);
+    if (P.puoAprire(ops[1] || nome, c) === 'ingresso') return metti(det, 4, M.ingresso);
     if (meta && autore && c.note) c.note.arrivati.push({ percorso: meta.assoluto, autore, cartella: true });
     if (diFilo(autore, nome)) return metti(det, 1, M.filo);
     return autore ? metti(det, 2, M.clona) : det;
