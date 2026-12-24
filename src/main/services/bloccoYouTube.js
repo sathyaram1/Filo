@@ -181,7 +181,11 @@ async function init(settings) {
 function configureFromSettings(settings) {
   const era = acceso;
   acceso = attivo(settings);
-  if (acceso && !era) offri();
+  if (acceso && !era) {
+    // Chi lo riaccende vuole riprovare adesso: è l'uscita da due falsi allarmi, senza aspettare le regole nuove.
+    if (spentoPerTutte()) { dimenticaRotture(); salvaCache(); } else dimenticaRotture();
+    offri();
+  }
   if (inTest() || !acceso || era) return;
   seguiOgniGiorno();
   if (!aggiornateIl || Date.now() - aggiornateIl >= OGNI_MS) inSottofondo().catch(() => {});
