@@ -169,7 +169,7 @@ test('le regole si vedono nel quaderno delle memorie, la × le toglie, e «non t
   await riga('example.org').hover();
   await riga('example.org').locator('.qd-tasto[title="Non tenerlo più aperto"]').click();
   await expect(riga('example.org')).toHaveCount(0);
-  await expect(pref.locator('#esito')).toHaveText('example.org non resta più aperto');
+  await expect(pref.locator('#esito')).toHaveText('example.org non resta più aperto · Rimetti');
   expect(Object.keys(await app.evaluate(() => globalThis.SN_FILO_MEMORY.listKeepOpen()))).toEqual(['web.whatsapp.com']);
 
   // Detto in chat: «non tenere più aperto WhatsApp» col dominio largo toglie la regola più precisa salvata.
