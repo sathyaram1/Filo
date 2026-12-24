@@ -8,7 +8,7 @@ async function sito({ intanto = '', fine = '', dopo = 6000, schermo = false }) {
     if (req.url.startsWith('/clic')) { s.ricevuti.push(req.url); res.end('ok'); return; }
     if (req.url.startsWith('/pieno')) { s.pieno.push(req.url); res.end('ok'); return; }
     if (req.url.startsWith('/aperta')) { s.aperte++; res.end('aperta'); return; }
-    if (req.url.startsWith('/lento')) return;
+    if (req.url.startsWith('/lento')) { setTimeout(() => { res.writeHead(404); res.end(); }, 5000); return; }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.write('<!doctype html><meta charset="utf-8"><title>arrivo</title>'
       + '<script>addEventListener("mousedown", (e) => { fetch("/clic?dato=" + Math.round(e.timeStamp) + "&ora=" + Math.round(performance.now()) + "&montata=" + Math.round(self.montata || 0));'
