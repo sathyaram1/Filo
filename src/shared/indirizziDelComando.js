@@ -93,7 +93,7 @@
     const a = action && typeof action === 'object' ? action : {};
     const cmd = [a.comando, a.command, a.cmd].filter((v) => typeof v === 'string').join('\n').replace(/[\^`"']/g, '');
     const C = global.SN_CMD_CLASSIFY;
-    return !C || !C.PROGRAMMI_RETE || C.PROGRAMMI_RETE.test(cmd);
+    return !C || !C.PROGRAMMI_RETE || C.PROGRAMMI_RETE.test(cmd) || C.hostNelleLetture(cmd).length > 0;
   }
 
   global.SN_INDIRIZZI_COMANDO = { indirizziDelComando, comandoInRete, sitoDellArgomento };
