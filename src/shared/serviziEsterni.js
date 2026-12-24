@@ -94,7 +94,7 @@
       occasione: 'quando mandi un feedback, o lasci partire la segnalazione che Filo ti propone',
       riceve: 'il feedback: testo, indirizzo della pagina e allegati cifrati verso l’owner; in chiaro titolo della pagina, browser e sistema, titolo breve',
       frase: 'Quando mandi un feedback',
-      dove: ['src/shared/feedback.js'], prova: 'async function submit(',
+      dove: ['src/shared/feedback.js', 'src/shared/manutenzione.js'], prova: 'async function submit(',
     },
     {
       id: 'bacheca', nome: 'Il server di Filo, per la bacheca dei feedback',
