@@ -75,7 +75,8 @@ function erroreCompiti(e, nonAncora) {
 
 // Le callable riservate all'owner (#1926). Un'op sconosciuta un server vecchio la dice in tre modi: col motivo, con la
 // frase, o (ownerManutentore) con l'elenco delle op che conosce, «op: a, b, c».
-function erroreOwner(e, { cosa = 'questa', nonAncora = '' } = {}) {
+// `nonRiuscito` prende il posto della spiegazione del server, dove può essere il testo di un guasto (#3431).
+function erroreOwner(e, { cosa = 'questa', nonAncora = '', nonRiuscito = '' } = {}) {
   const accesso = fraseAccesso(e);
   if (accesso) return accesso;
   const code = String(e?.code || '').toUpperCase();
