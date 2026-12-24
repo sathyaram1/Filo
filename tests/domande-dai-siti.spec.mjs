@@ -592,6 +592,7 @@ for (const [gruppo, vale, pagine] of [
     ['solo colore in oklch', '<body style="background:oklch(0.4 0.1 250)">'],
     ['radice ombra', '<body><div></div><script>document.querySelector("div").attachShadow({mode:"open"}).innerHTML="<p>testo</p>"</script>'],
     ['immagine', `<body><img width="60" height="60" src="data:image/png;base64,${PNG_1PX.toString('base64')}">`],
+    ['immagine rotta', '<body><img width="60" height="60" src="data:image/png;base64,iVBORw0KGgo=">'],
     ['campo di ricerca', '<body><input type="search">'],
     ['tela disegnata', '<body><canvas width="60" height="60"></canvas><script>document.querySelector("canvas").getContext("2d").fillRect(5,5,30,30)</script>'],
     ['tela disegnata con webgl', '<body><canvas width="60" height="60"></canvas><script>{ const g = document.querySelector("canvas").getContext("webgl"); if (g) { g.clearColor(0,0,1,1); g.clear(g.COLOR_BUFFER_BIT); } else document.body.textContent = "senza webgl"; }</script>'],
