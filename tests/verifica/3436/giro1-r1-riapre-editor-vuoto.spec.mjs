@@ -25,7 +25,7 @@ test('r1 collezione vuota nell\'archivio, si apre l\'Editor: nessun documento na
 });
 
 test('r1 cancellati tutti i documenti dall\'Editor: la home dice «nessun documento», anche dopo averlo riaperto', async ({ app, openTab }) => {
-  let page = await apriEditor(openTab);
+  const page = await apriEditor(openTab);
   await page.click('#doc');
   await page.keyboard.type('da cancellare');
   await page.keyboard.press('Control+s');
