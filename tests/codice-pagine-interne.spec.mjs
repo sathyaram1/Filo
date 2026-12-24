@@ -12,22 +12,22 @@ test('la seconda pagina interna riprende il codice della prima, e il tasto destr
   const dati = await app.evaluate(({ app: a }) => a.getPath('userData'));
   const pacco = join(dati, 'codice-compilato', 'pagine.bin');
   const quando = () => { try { return statSync(pacco).mtimeMs; } catch (_) { return 0; } };
+  // Una pagina scrive un paio di secondi dopo essersi montata: fermo per quattro vuol dire che hanno finito tutte.
+  const fermo = async () => {
+    let ultimo = -1;
+    await expect.poll(() => { const ora = quando(); const uguale = ora > 0 && ora === ultimo; ultimo = ora; return uguale; },
+      { timeout: 30_000, intervals: [4000], message: 'nessuna pagina ha lasciato il codice compilato' }).toBe(true);
+    return ultimo;
+  };
 
-  // Aggiunge i moduli che la home ha preso coi suoi <script> e che quindi il suo preload non aveva chiesto.
   await montata(await openTab('filo://downloads/downloads.html'));
-  await expect.poll(quando, { timeout: 20_000, message: 'nessuna pagina ha lasciato il codice compilato' }).toBeGreaterThan(0);
-  let ultimo = -1;
-  await expect.poll(() => { const ora = quando(); const fermo = ora === ultimo; ultimo = ora; return fermo; },
-    { timeout: 20_000, intervals: [4000] }).toBe(true);
-
   const page = await openTab('filo://history/history.html');
   await montata(page);
-  await page.locator('body').click({ button: 'right', position: { x: 300, y: 300 } });
-  await expect(menuDi(page).locator('.sn-menu')).toBeVisible();
+  const scritto = await fermo();
 
-  const terza = await openTab('filo://downloads/downloads.html');
-  await montata(terza);
-  const prima = quando();
-  await terza.waitForTimeout(4000);
-  expect(quando(), 'una pagina già vista ha ricompilato e riscritto: la cache non è stata presa').toBe(prima);
+  const ancora = await openTab('filo://downloads/downloads.html');
+  await montata(ancora);
+  await ancora.locator('body').click({ button: 'right', position: { x: 300, y: 300 } });
+  await expect(menuDi(ancora).locator('.sn-menu')).toBeVisible();
+  expect(await fermo(), 'una pagina già vista ha ricompilato e riscritto: la cache non è stata presa').toBe(scritto);
 });
