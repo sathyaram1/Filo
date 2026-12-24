@@ -439,8 +439,9 @@ function richieste(l, tutte = false) {
 // Le parole della risposta (già minuscola) contano come quelle dopo la parola che presenta il dato (segretiDetti):
 // quelle con cifre o simboli fino alla frase che porta il dato; quelle di sole lettere, per una password chiesta, nelle
 // prime PAROLE_RISPOSTA o dopo PRESENTA_DATO. `data`: la risposta sta già sopra, e qui contano solo le parole con la
-// forma di una password.
-function valoriRisposta(risposta, tipo, chiesta = true, data = false) {
+// forma di una password. `conosce(parola)`, dal dizionario: di sole lettere conta solo la parola che non conosce, dovunque
+// stia nella frase (decisione D-171, che accetta in chiaro una password fatta di una parola comune).
+function valoriRisposta(risposta, tipo, chiesta = true, data = false, conosce = null) {
   const X = exfil();
   if (!X || !X.segretiDetti) return [];
   // «4 8 2 1» dato in risposta è un valore solo, non quattro parole corte.
