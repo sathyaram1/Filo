@@ -109,7 +109,11 @@ let testoDelModello = false;
 const richiesteDelModello = new Set();
 // #892.5 — svuotato e riportato con Annulla, un testo incollato lo resta: la regola è dell'Aiuto e della home insieme.
 const testiDiAltri = self.SN_TESTO_DI_ALTRI.crea();
-const ricordaDaFuori = (s) => testiDiAltri.ricorda(s);
+// Per il testo messo nel campo da qui: segno e ricordo insieme, o con Annulla un incollato passa per scritto a mano (#1909.7).
+function segnaDaFuori(daFuori = true) {
+  testoDaFuori = daFuori;
+  if (daFuori) testiDiAltri.ricorda(inputEl.value);
+}
 // Il testo del Ctrl+V nativo: l'evento `input` che segue non lo porta con sé (#968).
 let testoIncollato = null;
 const percorsiImmagini = new Map();
