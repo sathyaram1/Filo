@@ -273,7 +273,7 @@
       id: 'email-nei-siti', title: 'La tua email nei campi di accesso', category: 'writing',
       desc: 'Quando clicchi in un campo di un sito che chiede l’email o il nome utente, compreso quello di accesso di Google, sotto il campo compare l’email del tuo account Filo; compare anche se hai scritto solo l’inizio dell’indirizzo. Un clic, oppure freccia giù e Invio, la scrive nel campo come se l’avessi battuta tu. Esc o un clic altrove la chiudono. Il sito non la vede finché non la scegli.',
       invoke: 'Automatica, con l’account Filo collegato. Col tasto destro sulla proposta: «Inserisci l’email» o «Non propormela più». Si spegne e si riaccende in Preferenze → Impostazioni avanzate → La tua email nei siti, dove c’è anche «Anche nelle finestre in incognito», oppure chiedendolo a Filo («non propormi più la mia email»).',
-      doesNot: 'Propone solo l’email dell’account Filo; i nomi utente salvati con una password li propone il gestore di password, nella stessa lista. Senza account collegato non compare niente. Non compare nelle pagine di Filo, né in incognito se non l’hai chiesto. Compare anche nei moduli di accesso incorporati da un altro sito.',
+      doesNot: 'Propone solo l’email dell’account Filo; i nomi utente salvati con una password li propone il gestore di password, nella stessa lista. Senza account collegato non compare niente. Non compare nelle pagine di Filo, né in incognito se non l’hai chiesto. Compare anche nei moduli di accesso incorporati da un altro sito. Se nel campo ci arrivi col tasto Tab, o il sito ci mette il cursore da solo, compare quando ci clicchi: scrivere non basta.',
     },
     {
       id: 'gestore-password', title: 'Password, indirizzi e carte salvati', category: 'writing',
