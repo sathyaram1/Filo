@@ -26,7 +26,7 @@ const NIENTE = '! niente per YouTube';
 let rete = { 'filters.txt': '!#include filters-2026.txt\nwww.youtube.com##+js(set, dalla.rete, undefined)', 'filters-2026.txt': NIENTE, 'quick-fixes.txt': NIENTE };
 let chieste = [];
 
-// Un main appena acceso: il modulo da capo, con la sua copia su disco (o senza). Lo scaricamento del main di prima
+// Un main appena acceso: il modulo da capo, con la sua copia su disco (o senza, o quella lasciata da quello di prima). Lo scaricamento del main di prima
 // finisce prima: la sua copia scritta dopo prenderebbe il posto di questa.
 let ultimo = null;
 async function avvio({ copiaDi = null, riavvio = false } = {}) {
