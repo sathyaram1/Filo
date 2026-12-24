@@ -873,7 +873,9 @@ e la prova la dichiarava lui al server. Adesso:
   stesso al suo cancello, il lavoro rifà la prova senza contare un tentativo,
   come nella fila: un'attesa lunga la segnala il conto del cancello al
   manutentore. Il rilancio dal recupero riparte col posto del verdetto di
-  sicurezza, non in fondo;
+  sicurezza, non in fondo; ma chi ha già il verde sul main di adesso si fonde
+  prima che lui accenda la sua prova, salvo un lavoro server che tiene il posto
+  (#3836);
 - **gli esiti**: verde (o rosso anche su main da solo, o main già dentro il
   ramo, che non costa una corsa) → cancello e fusione sul main provato, come
   sempre; rossi solo sulla fusione o conflitto → riallineamento. Una base che
