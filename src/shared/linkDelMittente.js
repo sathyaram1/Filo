@@ -91,8 +91,8 @@
       if (web || (!preparabile && (DI_QUI.has(tipo) || soloLetto))) {
         out.push(...X.contestoDaAzioni([{ ...a, _output: { ...a._output, daFuori: undefined } }]).esterni.map((e) => e.testo));
       }
-      // Guardare una finestra non prepara niente; un gesto o un tasto sì.
-      if (PREPARA.has(tipo) && !soloLetto && !(tipo === 'USA_COMPUTER' && /^(?:guarda|elenca|leggi)?$/i.test(String(a.azione ?? a.gesto ?? '')))) preparabile = true;
+      // Guardare una finestra non prepara niente; un gesto fatto sì, e la sua schermata viene dopo il gesto.
+      if ((tipo === 'ESEGUI_COMANDO' && !soloLetto) || (tipo === 'USA_COMPUTER' && a._output.fatto)) preparabile = true;
     }
     return out;
   }
