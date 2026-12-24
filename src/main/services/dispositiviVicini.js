@@ -370,8 +370,8 @@ async function reteLetta(nome, ora = Date.now()) {
 async function impostazioni() {
   try { return await globalThis.SN_STORAGE.getSettings(); } catch (_) { return {}; }
 }
-const preferitiDi = (s) => (Array.isArray(s && s.bluetoothPreferiti) ? s.bluetoothPreferiti.filter((x) => typeof x === 'string' && x) : []);
-const nomiDi = (s) => (s && s.bluetoothNomi && typeof s.bluetoothNomi === 'object' && !Array.isArray(s.bluetoothNomi) ? s.bluetoothNomi : {});
+const preferitiDi = (s) => globalThis.SN_SISTEMA.preferitiBluetooth(s && s.bluetoothPreferiti);
+const nomiDi = (s) => globalThis.SN_SISTEMA.nomiDati(s && s.bluetoothNomi);
 
 // `accensione` (#2398): cosa fa Filo quando il dispositivo si accende, per il tasto destro della riga; `accensioneSua`
 // se è una scelta solo sua.
