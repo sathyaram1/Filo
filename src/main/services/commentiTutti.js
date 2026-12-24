@@ -134,7 +134,7 @@ async function raccogli(url, { wc, incognito, analizza, segnale, avanzamento }) 
     commenti, testo: commenti.length ? '' : (copia.testo || ''), titolo: copia.titolo || (qui && qui.titolo) || '',
     dichiarati: R().numeroVoti(copia.totale), fonte: caricati.length ? 'scheda' : 'copia', riservata: con || caricati.length > 0,
     motivo: copia.errore ? `${copia.dettaglio}: ho solo quelli già caricati nella scheda` : copia.motivo,
-    senzaAccessi: !con && !copia.errore,
+    senzaAccessi: !con && !copia.errore, ripiego: !!copia.errore,
   };
 }
 
