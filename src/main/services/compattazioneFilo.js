@@ -226,7 +226,7 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
   if (!pezzo.length) return { fatto: false, motivo: 'niente' };
   const g = await giudice();
   const { righe, sospetto, sospette } = L().righePerChiCompatta(pezzo, {
-    esiti: CF().esitiPerCompattare, preambolo: CF().preamboloPerCompattare, ...g,
+    esiti: CF().esitiPerCompattare, preambolo: CF().preamboloPerCompattare, fontiRiga: await fontiDelleRighe(pezzo), ...g,
   });
   const messages = L().richiesta({ parteUtente, righe });
   let testo = '';
