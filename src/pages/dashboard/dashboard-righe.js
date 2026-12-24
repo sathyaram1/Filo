@@ -163,13 +163,15 @@
   async function copia(r) {
     const res = await d.send({ type: MSG.FILO_CHAT_GET, id: r.vista.id });
     const msgs = (res && res.ok && res.chat && res.chat.messages) || [];
-    // Le risposte come le copia il loro Copia: il testo che si legge, senza segni né marcatori delle spiegazioni.
+    // Le risposte come le copia il loro Copia: ciò che si legge, coi suoi collegamenti e la sua formattazione.
     const Md = global.SN_MARKDOWN;
+    const A = global.SN_AZIONI_MESSAGGIO;
     const letto = (m) => (m.role !== 'user' && Md && Md.testo ? Md.testo(m.text) : m.text);
-    const testo = [r.vista.testo, ...msgs.filter((m) => m && String(m.text || '').trim())
-      .map((m) => `${m.role === 'user' ? 'Tu' : 'Filo'}: ${letto(m)}`)].join('\n\n');
-    let ok = true;
-    try { await navigator.clipboard.writeText(testo); } catch (_) { ok = false; }
+    const detti = msgs.filter((m) => m && String(m.text || '').trim());
+    const testo = [r.vista.testo, ...detti.map((m) => `${m.role === 'user' ? 'Tu' : 'Filo'}: ${letto(m)}`)].join('\n\n');
+    const riga = (t) => `<p>${Md.escapeHtml(t).replace(/\n/g, '<br>')}</p>`;
+    const html = Md ? [riga(r.vista.testo), ...detti.map((m) => (m.role === 'user' ? riga(`Tu: ${m.text}`) : `${riga('Filo:')}${A.htmlDi(m.text)}`))].join('') : '';
+    const ok = await A.copiaTesto(testo, { html });
     // La conferma sta sulla riga stessa, al posto dell'ora, per un attimo.
     r.ora.textContent = ok ? 'copiato' : 'non copiato';
     global.SN_AVVISI.conferma(r.ora, () => { if (r.vista) r.ora.textContent = quando(r.vista.inizio); });
