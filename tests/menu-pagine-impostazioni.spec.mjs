@@ -1,4 +1,4 @@
-// #2096 — il tasto destro nelle altre pagine di Filo: una voce delle impostazioni offre «Rimetti di serie», «Spiega cosa
+// #2096 — il tasto destro nelle altre pagine di Filo: una voce delle impostazioni offre «Torna alla partenza», «Spiega cosa
 // fa» e «Chiedi a Filo» (Preferenze e Modelli, dallo stesso fornitore); una voce dell'elenco documenti dell'Editor apre il
 // menu di QUEL documento, non di quello aperto.
 
@@ -14,7 +14,7 @@ const etichette = async (page) => {
 // Qui si prova la voce, a impostazioni lette: il clic dato prima, che si rigioca, ha le sue prove più sotto (#2444).
 const pronta = (page) => page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 10_000 });
 
-test('Preferenze: «Rimetti di serie» rimette il valore, e la voce si spiega o si chiede all’Aiuto', async ({ app, openTab }) => {
+test('Preferenze: «Torna alla partenza» rimette il valore, e la voce si spiega o si chiede all’Aiuto', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ tabPreview: { enabled: false } }));
   const page = await openTab('filo://preferences/preferences.html');
@@ -24,11 +24,11 @@ test('Preferenze: «Rimetti di serie» rimette il valore, e la voce si spiega o 
 
   await page.locator('label', { has: casella }).click({ button: 'right' });
   const voci = await etichette(page);
-  for (const v of ['Rimetti di serie', 'Spiega cosa fa']) expect(voci).toContain(v);
+  for (const v of ['Torna alla partenza', 'Spiega cosa fa']) expect(voci).toContain(v);
   // «Chiedi a Filo» ha la sua icona, la f del logo (#3069.7): il clic chiede della voce, l'Aiuto generico è nel suo menu.
   await expect(menuDi(page).icona('help')).toHaveAttribute('aria-label', 'Chiedi a Filo');
   await page.screenshot({ path: 'tests/.shots/2096-preferenze-menu.png' });
-  await menuDi(page).voce('Rimetti di serie').first().click();
+  await menuDi(page).voce('Torna alla partenza').first().click();
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).tabPreview.enabled)).toBe(true);
   await expect(casella).toBeChecked();
 
@@ -52,13 +52,13 @@ test('Preferenze: «Spiega cosa fa» sulla tendina del tema manda all’Aiuto la
 });
 
 // Una tendina è una scelta: si rimette come un interruttore, senza chiedere di un testo che nessuno ha scritto.
-test('Preferenze: «Rimetti di serie» su una tendina la rimette senza chiedere', async ({ app, openTab }) => {
+test('Preferenze: «Torna alla partenza» su una tendina la rimette senza chiedere', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ theme: 'dark' }));
   const page = await openTab('filo://preferences/preferences.html');
   await expect(page.locator('#theme')).toHaveValue('dark', { timeout: 10_000 });
   await page.locator('#theme').locator('xpath=..').locator('.sn-select-button').first().click({ button: 'right' });
-  await menuDi(page).voce('Rimetti di serie').first().click();
+  await menuDi(page).voce('Torna alla partenza').first().click();
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).theme), { timeout: 5_000 }).toBe('system');
   expect(await confirmText(page)).toBe('');
 });
@@ -159,7 +159,7 @@ test('Modelli: la stessa voce sulle impostazioni della pagina', async ({ openTab
   await expect(casella).toBeAttached({ timeout: 10_000 });
   await pronta(page);
   await page.locator('label', { has: casella }).first().click({ button: 'right' });
-  expect(await etichette(page)).toContain('Rimetti di serie');
+  expect(await etichette(page)).toContain('Torna alla partenza');
 });
 
 // #2444 — il menu di Filo sulle pagine interne ascolta solo a impostazioni lette. Il test le trattiene finché vuole: il
@@ -192,7 +192,7 @@ for (const { nome, url, casella } of [
     expect(await menuInAscolto(page)).toBe(false);
     await etichetta.click({ button: 'right' });
     await apriImpostazioni(app);
-    expect(await etichette(page)).toContain('Rimetti di serie');
+    expect(await etichette(page)).toContain('Torna alla partenza');
   });
 }
 
@@ -225,7 +225,7 @@ test('Preferenze: un tasto destro dato prima non si rigioca se la pagina l’ha 
   await expect(menuDi(vecchio).principale).toHaveCount(0);
   // Il menu torna ad ascoltare come sempre.
   await altra.click({ button: 'right' });
-  expect(await etichette(vecchio)).toContain('Rimetti di serie');
+  expect(await etichette(vecchio)).toContain('Torna alla partenza');
 });
 
 // #2444.1 — dopo il tasto destro l'utente è passato ad altro: il menu non deve comparire più tardi sulla voce di prima.
@@ -247,7 +247,7 @@ for (const { nome, poi } of [
     await page.waitForTimeout(1_000);
     await expect(menuDi(page).principale).toHaveCount(0);
     await etichetta.click({ button: 'right' });
-    expect(await etichette(page)).toContain('Rimetti di serie');
+    expect(await etichette(page)).toContain('Torna alla partenza');
   });
 }
 
@@ -282,7 +282,7 @@ test('Modelli: sulla chiave OpenRouter la voce è «Togli la chiave», chiede co
   await campo.click({ button: 'right' });
   const voci = await etichette(page);
   expect(voci).toContain('Togli la chiave');
-  expect(voci).not.toContain('Rimetti di serie');
+  expect(voci).not.toContain('Torna alla partenza');
   await menuDi(page).voce('Togli la chiave').first().click();
   // La voce scelta nello strato parte quando la scheda ha ripreso il fuoco (#1055.1).
   await expect.poll(() => confirmText(page)).toContain('incollarla di nuovo');
@@ -294,7 +294,7 @@ test('Modelli: sulla chiave OpenRouter la voce è «Togli la chiave», chiede co
   await expect.poll(chiave).toBe('');
 });
 
-test('Sicurezza: «Rimetti di serie» su un elenco scritto dall’utente dice cosa si perde e lo svuota solo col sì', async ({ app, openTab }) => {
+test('Sicurezza: «Torna alla partenza» su un elenco scritto dall’utente dice cosa si perde e lo svuota solo col sì', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   await app.evaluate(async () => {
     const s = await globalThis.SN_STORAGE.getSettings();
@@ -305,14 +305,14 @@ test('Sicurezza: «Rimetti di serie» su un elenco scritto dall’utente dice co
   const campo = page.locator('#sec-siteblock-blacklist');
   await expect(campo).toBeAttached({ timeout: 10_000 });
   await campo.click({ button: 'right', force: true });
-  await menuDi(page).voce('Rimetti di serie').first().click();
+  await menuDi(page).voce('Torna alla partenza').first().click();
   const testo = await confirmText(page);
   expect(testo).toContain('casino.example');
   expect(testo).toContain('scommesse.example');
   await clickConfirm(page, 'cancel');
   expect(await elenco()).toEqual(['casino.example', 'scommesse.example']);
   await campo.click({ button: 'right', force: true });
-  await menuDi(page).voce('Rimetti di serie').first().click();
+  await menuDi(page).voce('Torna alla partenza').first().click();
   await clickConfirm(page, 'ok');
   await expect.poll(elenco).toEqual([]);
 });
