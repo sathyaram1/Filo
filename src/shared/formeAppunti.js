@@ -80,10 +80,11 @@
     const out = {};
     const s = String(css || '');
     const metti = (da, a) => {
-      const due = s.indexOf(':', da);
-      if (due < 0 || due >= a || due - da > 60 || a - due > VALORE_MAX) return;
-      const nome = s.slice(da, due).trim().toLowerCase();
-      const v = s.slice(due + 1, a).replace(/\s+/g, ' ').replace(/ ?! ?important ?$/i, '').trim();
+      const d = s.slice(da, a);
+      const due = d.indexOf(':');
+      if (due < 0 || due > 60 || d.length - due > VALORE_MAX) return;
+      const nome = d.slice(0, due).trim().toLowerCase();
+      const v = d.slice(due + 1).replace(/\s+/g, ' ').replace(/ ?! ?important ?$/i, '').trim();
       if (!v || !STILI.has(nome) || /[\\<>{}@]/.test(v)) return;
       for (const f of v.matchAll(/([a-z-]*)\s?\(/gi)) if (!FUNZIONI.test(f[1])) return;
       out[nome] = v;
