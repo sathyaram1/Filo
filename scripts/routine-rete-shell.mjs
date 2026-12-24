@@ -572,7 +572,8 @@ function trattamento(cmd) {
     const p = args.slice();
     while (p.length && p[0].letterale && (p[0].testo === '-C' || p[0].testo === '--no-pager')) if (p.shift().testo === '-C') p.shift();
     const sotto = p.length && p[0].letterale ? p.shift().testo : '';
-    if (GIT_ALTRO.has(sotto)) return passa;
+    // `git fetch --upload-pack=…` passa dalla shell.
+    if (GIT_ALTRO.has(sotto)) return p.some(conSostituzione) ? null : passa;
     if (!GIT_TESTO.has(sotto) || p.some((a) => /^--(?:out|ext)/.test(a.testo))) return null;
     // `git grep -O<programma>` passa dalla shell.
     if (sotto === 'grep' && p.some((a) => /^-[A-Za-z]*O|^--op/.test(a.testo) || /^["']?[$`]/.test(a.grezzo || '$'))) return null;
