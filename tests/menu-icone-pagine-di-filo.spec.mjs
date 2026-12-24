@@ -82,10 +82,11 @@ test('Scaricamenti: «Rimuovi» mostra quale voce, e dall\'avviso torna; una fer
     await expect(velo(menu)).toHaveCount(1);
     await icona(menu, 'Rimuovi').click();
     await expect.poll(voce).toBe(null);
-    const avviso = shell.locator('#shell-notifs > .shell-notif', { hasText: 'non è più nell’elenco' });
+    const vista = await avvisi();
+    const avviso = vista.locator('.shell-notif', { hasText: 'non è più nell’elenco' }).last();
     await expect(avviso).toBeVisible();
-    await shell.screenshot({ path: resolve(SHOTS, 'scaricamenti-rimetti.png') });
-    await avviso.getByText('Annulla').click();
+    await vista.screenshot({ path: resolve(SHOTS, 'scaricamenti-rimetti.png') });
+    await avviso.locator('.shell-notif-action', { hasText: 'Annulla' }).click();
     await expect.poll(async () => (await voce())?.state || null, { timeout: 15_000 }).toMatch(/progress/);
   } finally {
     server.closeAllConnections?.();
