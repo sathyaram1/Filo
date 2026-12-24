@@ -9,7 +9,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FIRESTORE_V1, attesaVera, clienteGoogle } from './lib/google-api.mjs';
 import { leggiParole } from './lib/db-argomenti.mjs';
-import { cartellaConteggi, clienteFirestore, leggiConteggio, tokenDaGcloud } from './conta-documenti.mjs';
+import { cartellaConteggi, clienteFirestore, leggiConteggio, numero, tokenDaGcloud } from './conta-documenti.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REGOLE = 'https://firebaserules.googleapis.com/v1';
