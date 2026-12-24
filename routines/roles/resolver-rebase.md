@@ -106,6 +106,8 @@ che lo leggono nominano. Se lo strumento non lo trovi, consegna con `--motivo
 
 <!-- includi: _solo-in-locale.md -->
 
+<!-- includi: _libreria-nuova.md -->
+
 ## Consegna
 
 <!-- includi: _motivo-correttore.md -->
