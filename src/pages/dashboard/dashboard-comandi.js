@@ -670,7 +670,7 @@
     }
   }
 
-  async function handleSlashCommand(text, { incollato = false } = {}) {
+  async function handleSlashCommand(text, { incollato } = {}) {
     if (!text.startsWith('/')) return false;
     const firstToken = text.split(/\s+/)[0];
     // 1) Comandi interni di Filo: vincono SEMPRE, anche in modalità terminale.
