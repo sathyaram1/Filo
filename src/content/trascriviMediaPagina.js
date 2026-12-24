@@ -126,10 +126,16 @@
   }
 
   // Dove sta adesso il lettore di un media staccato: al play il sito cambia l'icona o il tasto premuto, e resta chi lo
-  // conteneva. null: il messaggio non è più nella pagina (un'altra conversazione).
+  // conteneva. null: il messaggio non è più nella pagina (un'altra conversazione); più su starebbe la lista, coi vocali
+  // di altri.
   function postoDi(s) {
-    const n = s.vie.find((x) => x.isConnected);
+    const tasto = s.vie.findIndex((x) => x.matches('button, [role="button"]'));
+    const n = s.vie.slice(0, Math.max(0, tasto) + 2).find((x) => x.isConnected);
     return eUnLettore(n) ? n : null;
+  }
+  function suonatoIn(s, n) {
+    const p = postoDi(s);
+    return !!p && (n.contains(p) || (p.contains(n) && tastiPlay(p).length <= 1));
   }
 
   // Il tasto «play» di un vocale mai ascoltato (#1815.4): il file nella pagina ancora non c'è, lo carica il sito al
