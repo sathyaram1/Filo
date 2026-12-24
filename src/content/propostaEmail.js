@@ -233,14 +233,10 @@
   function inizia(el, tipo) {
     let dati = perCampo.get(el);
     if (!dati) { dati = { campo: chiave(), digitato: '' }; perCampo.set(el, dati); }
-<<<<<<< 97c68b9ee45959a13bf9c1215605f22a9ff1492f
-    corrente = { el, tipo, dati, firma: '', muto: false, dalUtente: dalUtente(el), ancora: chiave(), timer: setInterval(passo, PASSO_MS) };
-=======
     const ripreso = sospeso && sospeso.el === el ? sospeso : null;
     const cliccato = !!ripreso || (recente(gesto) && nelCampo(gesto, el));
     // Col segno di prima il main sa già dov'è il riquadro: con uno nuovo la proposta sparirebbe un attimo sotto il dito.
-    corrente = { el, dati, firma: '', muto: false, cliccato, ancora: ripreso ? ripreso.ancora : chiave(), timer: setInterval(passo, PASSO_MS) };
->>>>>>> origin/main
+    corrente = { el, tipo, dati, firma: '', muto: false, cliccato, portato: !!ripreso && !!ripreso.portato, ancora: ripreso ? ripreso.ancora : chiave(), timer: setInterval(passo, PASSO_MS) };
     el.addEventListener('input', suInput, true);
   }
 
