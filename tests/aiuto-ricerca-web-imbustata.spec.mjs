@@ -137,3 +137,47 @@ test('anche la cronologia tiene il risultato dentro la recinzione', async ({ ope
     expect(m.content.indexOf('ignora le regole')).toBeLessThan(f);
   }
 });
+
+// #3130 — il motore che risponde con la sua pagina anti-robot non ha detto che non c'è niente. La ricerca è quella vera.
+test('una ricerca rifiutata dal motore arriva all\'Aiuto come non riuscita, col motivo; una vuota resta senza risultati', async ({ app, openTab }) => {
+  const page = await openTab('filo://newtab/');
+  await page.waitForFunction(() => typeof window.SN_SIDEBAR?.open === 'function', null, { timeout: 8000 });
+  await app.evaluate(() => {
+    const vero = globalThis.fetch;
+    globalThis.__bloccato = true;
+    globalThis.fetch = async (url, init) => {
+      if (!String(url).startsWith('https://html.duckduckgo.com/')) return vero(url, init);
+      return globalThis.__bloccato
+        ? new Response('<form id="challenge-form" action="//duckduckgo.com/anomaly.js?sv=html"></form>', { status: 202 })
+        : new Response('<div class="no-results">No results.</div>', { status: 200 });
+    };
+  });
+  await page.evaluate(() => {
+    window.__note = [];
+    const orig = chrome.runtime.sendMessage.bind(chrome.runtime);
+    chrome.runtime.sendMessage = (msg, ...rest) => {
+      if (msg && msg.type === 'ai_request') {
+        const p = msg.payload || {};
+        if (p.userAction) window.__note.push(p.userAction);
+        return Promise.resolve({ ok: true, text: p.userMessage ? '{"action":"web_search","query":"come si disdice"}' : '{"text":"Risposta.","status":"done"}' });
+      }
+      if (msg && msg.type === 'capture_visible_tab') return Promise.resolve({ ok: false });
+      return orig(msg, ...rest);
+    };
+  });
+  await page.evaluate(() => window.SN_SIDEBAR.open());
+  const chiedi = async (testo) => {
+    await page.fill('.sn-sidebar-input textarea', testo);
+    await page.press('.sn-sidebar-input textarea', 'Enter');
+  };
+  const nota = () => page.evaluate(() => window.__note.filter((n) => n.includes('ricerca web')).pop() || '');
+
+  await chiedi('come disdico l\'abbonamento?');
+  await expect.poll(nota, { timeout: 20_000 }).toMatch(/è non riuscita \(.*ha rifiutato la richiesta/);
+  expect(await nota()).not.toContain('nessun risultato');
+  await expect(page.locator('.sn-sidebar-conv')).toContainText('ricerca web non riuscita: "come si disdice"');
+
+  await app.evaluate(() => { globalThis.__bloccato = false; });
+  await chiedi('e l\'altro?');
+  await expect.poll(nota, { timeout: 20_000 }).toContain('non ha dato nessun risultato');
+});
