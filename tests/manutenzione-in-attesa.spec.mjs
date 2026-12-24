@@ -57,7 +57,9 @@ test('il feedback del riquadro aspetta la fine della manutenzione e parte da sol
   await page.locator('.sn-fb-send').click();
   await expect(page.locator('.sn-fb-modal')).toHaveCount(0, { timeout: 20_000 });
   expect(await app.evaluate(() => globalThis.SN_FEEDBACK_OUTBOX.size())).toBe(1);
-  expect((await server(app)).feedback).toEqual([]);
+  // Uno provato lo stesso partirebbe senza numero o senza titolo, se la manutenzione finisse fra un ripiego e l'altro.
+  await expect.poll(() => app.evaluate(() => globalThis.SN_FEEDBACK_OUTBOX.whenIdle ? globalThis.SN_FEEDBACK_OUTBOX.whenIdle().then(() => true) : true)).toBe(true);
+  expect(await server(app)).toMatchObject({ feedback: [], respinti: 0 });
   await page.screenshot({ path: 'tests/.shots/manutenzione-feedback-in-attesa.png' });
 
   // Nessuno tocca più niente: lo manda il giro della coda, che passa almeno ogni mezzo minuto.
