@@ -1901,7 +1901,7 @@ module.exports = {
   HISTORY_LIMIT,
   rinominato,
   percorsoDi,
-  indirizzoDi,
+  scaricamentoDi,
   rimettiNome,
   attachSession,
   forgetScope,
