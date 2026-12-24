@@ -190,9 +190,11 @@
     let out = '';
     const aperti = [];
     const quanti = {};
-    const chiudi = () => { const tag = aperti.pop(); quanti[tag]--; out += `</${tag}>`; return tag; };
+    const regole = Object.create(null);
+    const chiudi = () => { const { tag, scritto } = aperti.pop(); quanti[tag]--; if (scritto) out += `</${tag}>`; return tag; };
     for (const p of pezzi(html)) {
       if (p.t === 'testo') { out += scrivi(p.v); continue; }
+      if (p.t === 'stile') { regoleDi(p.css, regole); continue; }
       if (!TENUTI.has(p.tag)) continue;
       if (p.t === 'chiudi') {
         if (quanti[p.tag]) while (chiudi() !== p.tag);
