@@ -126,6 +126,70 @@ test('un video aperto a pochi secondi dalla fine ci arriva da sé: non è un blo
   assert.deepEqual(saltato.detti, ['fine'], 'partito a metà e mandato alla fine sì');
 });
 
+test('blocco spento per tutte le schede: chi ha un video non ancora partito lo lascia subito, anche dietro', () => {
+  for (const percorso of ['/watch?v=x', '/shorts/x', '/live/x', '/embed/x']) {
+    const m = mondo();
+    m.vai(percorso);
+    m.doc.visibilityState = 'hidden';
+    m.emetti('play', video());
+    m.spegni();
+    assert.deepEqual(m.detti, ['spento'], percorso);
+  }
+});
+
+test('blocco spento per tutte: un video che va non si interrompe, il prossimo lascia il blocco appena parte', () => {
+  const m = mondo();
+  m.vai('/watch?v=x');
+  const v = video();
+  m.emetti('play', v);
+  m.emetti('playing', v);
+  v.currentTime = 1;
+  m.emetti('timeupdate', v);
+  m.spegni();
+  m.emetti('play', v);
+  assert.deepEqual(m.detti, [], 'pausa e play sullo stesso video non lo fanno ricaricare');
+  m.vai('/watch?v=y');
+  m.emetti('play', v);
+  assert.deepEqual(m.detti, ['spento']);
+});
+
+test('blocco spento per tutte: la home non si ricarica, nemmeno con un\'anteprima; una pubblicità in corso non si rivede', () => {
+  const m = mondo();
+  m.vai('/');
+  m.spegni();
+  m.emetti('play', video());
+  assert.deepEqual(m.detti, []);
+  m.vai('/watch?v=x');
+  m.emetti('play', video());
+  assert.deepEqual(m.detti, ['spento'], 'il video aperto dalla home sì');
+
+  const pub = mondo();
+  pub.vai('/watch?v=x');
+  pub.emetti('play', video({ closest: () => ({}) }));
+  pub.spegni();
+  assert.deepEqual(pub.detti, []);
+});
+
+test('il preload che ha ricevuto le regole ascolta lo spegnimento per tutte e lo riporta al main', () => {
+  const R = require('../../src/main/services/regoleYouTube.js');
+  const ascolti = {};
+  const mandati = [];
+  const ipcRenderer = {
+    sendSync: () => [['set', 'ytInitialPlayerResponse.adPlacements', 'undefined']],
+    send: (...a) => mandati.push(a),
+    on: (c, f) => { ascolti[c] = f; },
+  };
+  const w = {
+    document: { addEventListener() {}, removeEventListener() {}, getElementsByTagName: () => [] },
+    location: { href: 'https://www.youtube.com/watch?v=x' },
+    addEventListener() {}, setTimeout() {}, MutationObserver: class { observe() {} disconnect() {} },
+  };
+  assert.equal(avvia({ ipcRenderer, webFrame: { executeJavaScript: () => Promise.resolve() }, window: w, href: w.location.href }), true);
+  ascolti[R.CANALE_SPENTE]();
+  ascolti[R.CANALE_SPENTE]();
+  assert.deepEqual(mandati, [['filo:youtube-rotto', 'spento']]);
+});
+
 test('senza regole il frame aspetta: quando il main dice che ce ne sono di nuove le chiede e le esegue, una volta', () => {
   const R = require('../../src/main/services/regoleYouTube.js');
   const ascolti = {};
