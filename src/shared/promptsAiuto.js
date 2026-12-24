@@ -262,9 +262,15 @@
         : '';
       return '\nTesto della pagina: Filo non vi ha riconosciuto commenti scritti come tali, quindi ti passa il testo che la pagina '
         + 'ha già caricato, anche quello fuori schermo. Se ci sono commenti, risposte o post già caricati stanno qui dentro; '
-        + `quelli che il sito non ha ancora caricato no, quindi non dire che sono tutti.${taglio}\n`
+        + `quelli che il sito non ha ancora caricato no, quindi non dire che sono tutti.${taglio}${tutti}\n`
         + `${esterno().imbusta({ tipo: 'TESTO_IN_PAGINA', testo: p.testo, max: Infinity })}\n`;
     },
+
+    // #3063 — i commenti raccolti da Filo, per la chat e per l'Aiuto: anche il riassunto ripete parole di sconosciuti.
+    commentiRaccolti: ({ titolo = '', url = '', testo = '' } = {}) => esterno().imbusta({
+      tipo: 'COMMENTI_PAGINA', conIntestazione: true,
+      testo: `Titolo della pagina: ${titolo}\n${url ? `Indirizzo: ${url}\n` : ''}\n${testo}`,
+    }),
 
     // Ciò che è fisso per dominio (#1098): sta nel sistema dopo le regole, così il prefisso regge fra un passo e l'altro.
     helpDominio: ({ siteKnowledge = '', knownPaths = '' } = {}) =>
