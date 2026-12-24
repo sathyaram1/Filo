@@ -120,7 +120,7 @@ for (const [nome, sel] of [['#inbox/uno', '#m1'], ['?v=uno', '#v1']]) {
   });
 }
 
-test('una schermata lenta, con un secondo clic mentre la si aspetta, non parte da sola', async ({ app, openTab, testServer }) => {
+test('r1 una schermata lenta, con un secondo clic mentre la si aspetta, non parte da sola', async ({ app, openTab, testServer }) => {
   const page = await tradotta({ app, openTab, testServer }, POSTA);
   const n = await blocksSent(app);
   await page.locator('#lenta').click();
