@@ -94,7 +94,7 @@ export function contestoRedattore({ blocco, mese = null, capacita = '', commit =
   let n = 0;
   const elenco = (righe) => (righe.length ? righe.map((r) => { n += 1; return `${n}. ${tagSegnalazioni(segnalazioniRiga(r))}${unaRiga(testoRiga(r))}`; }) : ['(nessuna)']);
   const da = commit
-    ? `Le righe sono quelle del commit ${unaRiga(commit).slice(0, 12)}, l'ultimo di main con le prove importanti verdi: la pubblicazione costruisce lui o uno dopo.`
+    ? `Le righe sono quelle del commit ${unaRiga(commit).slice(0, 12)}, ${inCorsa ? 'il primo di main con questo numero (le sue prove importanti non sono ancora verdi)' : 'l\'ultimo di main con le prove importanti verdi'}: la pubblicazione costruisce lui o uno dopo.`
     : `Non so quale commit costruirà la pubblicazione (${unaRiga(motivo || 'nessun motivo')}): le righe sono quelle di questa cartella.`;
   return [
     '# Il redattore delle novità',
