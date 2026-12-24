@@ -4,9 +4,11 @@
 import { createRequire } from 'node:module';
 import { INIZIO_GIRI_PASSATI } from './prove-tolte.mjs';
 
-const require = createRequire(import.meta.url);
-require('../../src/shared/verifierRound.js');
-const ROUND = globalThis.SN_VERIFIER_ROUND;
+// Si carica solo qui: la copia degli strumenti fissati importa questo file anche senza src/.
+function aCapoVeri(testo) {
+  if (!globalThis.SN_VERIFIER_ROUND) createRequire(import.meta.url)('../../src/shared/verifierRound.js');
+  return globalThis.SN_VERIFIER_ROUND.normalizeCritique(testo);
+}
 
 // La riga sulle prove dei giri passati la scrive lo strumento dal diff: dopo un commit della correzione può cambiare.
 function scrittaDaChiVerifica(testo) {
