@@ -167,6 +167,8 @@
   // del vecchio.
   function stessaFirma(a, b) {
     if (!a || !b || a.tag !== b.tag || a.tipo !== b.tipo || a.id !== b.id || a.nome !== b.nome || a.etichetta !== b.etichetta) return false;
+    // Lo stesso editor, che il sito riusa per più conversazioni: il testo dell'una non prende il posto di quello dell'altra.
+    if (a.livelli && b.livelli && !stessoPosto(a, b)) return false;
     if (SOLA.some((l) => solaDi(a).includes(l) && solaDi(b).includes(l))) return true;
     return a.ordine === b.ordine && (a.contesto || '') === (b.contesto || '');
   }
