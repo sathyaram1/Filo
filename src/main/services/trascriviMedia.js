@@ -503,9 +503,9 @@ async function trascriviIndirizzo(url, { origin, schede = [], analizza = null, s
   if (preso.esito) return preso.esito;
   if (preso.sottotitoli) return { testo: preso.sottotitoli.testo, secondi: 0, pezzi: 0, da: 'sottotitoli', fonte: preso.sottotitoli.fonte };
   return conDecodificatore(preso.byte, async ({ secondi, pezzi, pezzo, inizi }) => {
-    const r = await trascriviPezzi({ totale: pezzi, pezzo, origin, inizi });
+    const r = await trascriviPezzi({ totale: pezzi, pezzo, origin, inizi, signal });
     return { testo: r.testo, secondi, pezzi, da: preso.da, ...(preso.media ? { media: preso.media } : {}) };
-  });
+  }, signal);
 }
 
 // L'azione TRASCRIVI_MEDIA: { url, da } → l'esito per il modello. Il testo lungo torna a tratti, come una pagina.
