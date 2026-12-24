@@ -235,6 +235,100 @@
     return { ok: true, collegamento: { tipo: c.tipo, id } };
   }
 
+  // ── I passi che tocca all'owner fare di persona (#1972) ──────────────────
+  const CAMPI_PASSO = Object.freeze(['testo', 'link', 'opzione']);
+  const INTESTAZIONE_PASSI = 'Cosa deve fare lei';
+
+  /**
+   * L'indirizzo di un passo com'è scritto, o '' se non è una pagina da aprire: solo http e https, senza nome e password
+   * dentro (farebbero sembrare un sito un altro). Lo chiedono la validazione, chi lo disegna e chi lo apre. PURA.
+   */
+  function linkPasso(v) {
+    const s = typeof v === 'string' ? v.trim() : '';
+    // `new URL` toglie da sé a capo e tab: qui si rifiutano, o l'indirizzo letto non sarebbe quello aperto.
+    if (!s || s.length > TETTI.linkPasso || /[\s\\\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/.test(s)) return '';
+    if (!/^https?:\/\/[^/]/i.test(s)) return '';
+    try {
+      const u = new URL(s);
+      return u.hostname && !u.username && !u.password ? s : '';
+    } catch (_) { return ''; }
+  }
+
+  /** I passi normalizzati, o il rifiuto col numero del passo. `quante` = opzioni della domanda. */
+  function validaPassi(grezzi, quante, fare) {
+    if (grezzi == null) return { ok: true, passi: [] };
+    if (!Array.isArray(grezzi)) return no('passi_non_validi', '«passi» deve essere un elenco di { testo, link, opzione }', { campo: 'passi' });
+    if (grezzi.length > TETTI.passi) {
+      return no('troppi_passi', `${grezzi.length} passi, il massimo è ${TETTI.passi}`, { campo: 'passi', lunghezza: grezzi.length, massimo: TETTI.passi });
+    }
+    const passi = [];
+    for (let i = 0; i < grezzi.length; i++) {
+      const p = grezzi[i];
+      const n = i + 1;
+      const storto = (dettaglio, campo) => no('passi_non_validi', `il passo ${n} ${dettaglio}`, { campo: `passi[${i}]${campo ? `.${campo}` : ''}` });
+      if (!isOggetto(p)) return storto('non è un oggetto { testo, link, opzione }');
+      const ignoti = Object.keys(p).filter((k) => !CAMPI_PASSO.includes(k));
+      if (ignoti.length) return no('campo_sconosciuto', `il passo ${n} ha campi sconosciuti: ${ignoti.slice(0, 8).map((k) => k.slice(0, 40)).join(', ')}. I campi sono ${CAMPI_PASSO.join(', ')}`, { campo: `passi[${i}]` });
+      const testo = typeof p.testo === 'string' ? p.testo.trim() : '';
+      if (!testo) return storto('non ha il testo: una riga che dice cosa fare', 'testo');
+      const lungo = lunghezzaOk(testo, `passi[${i}].testo`, TETTI.testoPasso);
+      if (lungo) return lungo;
+      if (/[\r\n]/.test(testo)) return storto('ha più righe: ogni cosa da fare è un passo suo', 'testo');
+      const passo = { testo };
+      if (p.link != null && p.link !== '') {
+        const link = linkPasso(p.link);
+        if (!link) return storto(`ha un link che non si apre: serve l'indirizzo intero della pagina, http o https, senza spazi né password, al massimo ${TETTI.linkPasso} caratteri`, 'link');
+        passo.link = link;
+      } else if (/\bhttps?:\/\//i.test(testo)) {
+        return storto('ha l\'indirizzo della pagina nel testo, dove non si clicca: mettilo in «link»', 'link');
+      }
+      if (p.opzione == null) {
+        if (!fare) return storto('non dice a quale opzione si riferisce: «opzione» è il suo indice da 0', 'opzione');
+        passo.opzione = 0;
+      } else {
+        if (!Number.isInteger(p.opzione) || p.opzione < 0 || p.opzione >= quante) {
+          return storto(quante ? `punta a un'opzione che non c'è: «opzione» va da 0 a ${quante - 1}` : 'punta a un\'opzione, e la domanda non ne ha', 'opzione');
+        }
+        passo.opzione = p.opzione;
+      }
+      passi.push(passo);
+    }
+    return { ok: true, passi };
+  }
+
+  /**
+   * I passi di una domanda salvata, raccolti per opzione nell'ordine delle opzioni: `[{ opzione, passi: [{ testo, link }] }]`.
+   * Un link che non passa più la regola esce vuoto. PURA.
+   */
+  function passiPerOpzione(domanda) {
+    const gruppi = new Map();
+    for (const p of elenco(domanda, 'passi')) {
+      if (!isOggetto(p) || typeof p.testo !== 'string' || !p.testo.trim()) continue;
+      const k = Number.isInteger(p.opzione) ? p.opzione : 0;
+      if (!gruppi.has(k)) gruppi.set(k, []);
+      gruppi.get(k).push({ testo: p.testo, link: linkPasso(p.link) });
+    }
+    return [...gruppi.keys()].sort((a, b) => a - b).map((opzione) => ({ opzione, passi: gruppi.get(opzione) }));
+  }
+
+  /** L'opzione a cui un gruppo di passi si riferisce; '' in un «da fare», dove i passi sono la cosa stessa. PURA. */
+  function titoloGruppoPassi(domanda, opzione) {
+    if (daFare(domanda)) return opzione === 0 ? '' : `Se sceglie «${PULSANTI_DA_FARE[opzione] || opzione + 1}»`;
+    const o = elenco(domanda, 'opzioni')[opzione];
+    return `Se sceglie l'opzione ${opzione + 1}${o && o.testo ? `: ${o.testo}` : ''}`;
+  }
+
+  /** La guida in righe di testo, coi link per esteso; [] senza passi. Terminale, chat e note per chi riprende. PURA. */
+  function righePassi(domanda) {
+    const righe = [];
+    for (const g of passiPerOpzione(domanda)) {
+      const titolo = titoloGruppoPassi(domanda, g.opzione);
+      if (titolo) righe.push(titolo);
+      g.passi.forEach((p, i) => { righe.push(`${i + 1}. ${p.testo}`); if (p.link) righe.push(`   ${p.link}`); });
+    }
+    return righe;
+  }
+
   // Testo per l'owner (§3.1): lui non legge il codice. Un sito (filo.red, claude.ai) o un prodotto (Node.js) passa.
   const FILE_CODICE_RE = /^[A-Za-z0-9_][\w.-]*\.(?:mjs|cjs|jsx?|tsx?|json|md|sh|ps1|html?|css|ya?ml)$/i;
   const PRODOTTO_RE = /^[A-Z][a-z]+\.js$/;
