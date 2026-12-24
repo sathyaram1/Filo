@@ -127,8 +127,9 @@
         const ch = s[k];
         if ('cxtruAd'.includes(ch) && !r.modo) r.modo = ch;
         else if (ch === 'k') r.tiene = true;
-        else if (ch === 'O') { r.tiene = true; r.stampa = true; } else if (ch === 'P') r.ovunque = true;
-        else if ('fCTXbLH'.includes(ch)) {
+        else if (ch === 'O') suSchermo();
+        else if (ch === 'P') r.ovunque = true;
+        else if (conValore.includes(ch)) {
           const resto = attaccato ? s.slice(k + 1) : '';
           if (resto) { if (ch === 'f') r.archivio = resto; if (ch === 'C') spostata(resto); return; }
           daLeggere.push(ch);
