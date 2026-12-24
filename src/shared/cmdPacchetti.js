@@ -113,9 +113,98 @@
     '--target', '-t', '--root', '--python-version', '--platform', '--implementation', '--abi', '--upgrade-strategy',
     '-c', '--constraint', '--src', '--cache-dir', '--log', '--proxy', '--cert', '--client-cert', '--python', '-p',
     '--version', '--scope', '--location', '--architecture', '-a', '--override', '--log-level', '--with',
-    '--source', '-s', '--manifest', '-m', '--filter', '--dir', '-C', '--cwd', '--modules-folder', '--jobs', '-j',
+    '--source', '--manifest', '-m', '--filter', '--dir', '-C', '--cwd', '--modules-folder', '--jobs', '-j',
     '--features', '--profile', '--bin', '--branch', '--tag', '--rev', '--config', '--install-dir', '-i', '-n', '--name',
   ]);
+  // `-s` è una sorgente per questi, «silenzioso» per gli altri: con un valore di troppo il pacchetto dopo spariva (#3782).
+  const S_CON_VALORE = new Set(['winget', 'choco', 'gem']);
+  // Yarn, pnpm e bun: quasi tutte le loro opzioni corte non prendono un valore.
+  const JS_ALTRI = new Set(['yarn', 'pnpm', 'pnpx', 'bun', 'bunx']);
+  // npm e pip come leggono loro le proprie opzioni (nopt con le sue definizioni, optparse): quale prende un valore
+  // decide qual è il sotto-comando. Un'opzione che manca qui non si sa leggere e vale 3. `rischiose` scelgono un
+  // programma, una configurazione o un file da scrivere anche in una lettura; `registro` scelgono il computer contattato.
+  const lista = (s) => new Set(s.split(/\s+/).filter(Boolean));
+  const PROPRIE = {
+    npm: {
+      valore: lista(`-C --prefix -w --workspace -L --location -c --call -m --message --registry -reg --userconfig --globalconfig
+        --cache --cache-max --cache-min --tag --omit --include --loglevel --scope --otp --access --auth-type --audit-level --package
+        --install-strategy --before --depth --fetch-timeout --fetch-retries --fetch-retry-factor --fetch-retry-maxtimeout
+        --fetch-retry-mintimeout --cafile --ca --cert --key --proxy --https-proxy --noproxy --save-prefix --tag-version-prefix
+        --searchlimit --searchopts --searchexclude --searchstaleness --pack-destination --os --cpu --libc --maxsockets --umask
+        --user-agent --cidr --lockfile-version --diff --logs-max --heading --local-address --replace-registry-host --sbom-format
+        --sbom-type --preid --only --also --expect-result-count --script-shell --node-options --shell --editor --viewer --git --logs-dir`),
+      senza: lista(`-g --global -D --save-dev -S --save -O --save-optional -P --save-prod -E --save-exact -B --save-bundle --save-peer
+        -y --yes -n -f --force -a --all -l --long -p --parseable --json -s --silent -q --quiet -d -dd -ddd --verbose -h --help -H -?
+        --usage -v --version --versions --audit --fund --progress --timing --unicode --dry-run --offline --prefer-offline
+        --prefer-online --prefer-dedupe --legacy-peer-deps --strict-peer-deps --strict-ssl --package-lock --package-lock-only
+        --shrinkwrap --engine-strict --production --optional --dev --link --bin-links --ignore-scripts --foreground-scripts
+        --if-present --install-links --global-style --legacy-bundling --rebuild-bundle -ws --workspaces -iwr
+        --include-workspace-root --workspaces-update --update-notifier --description --desc --local`),
+      nega: /^--no-[a-z][a-z-]*$/,
+      rischiose: ['script-shell', 'node-options', 'shell', 'editor', 'viewer', 'browser', 'git', 'logs-dir', 'userconfig', 'globalconfig'],
+      registro: lista('--registry -reg --proxy --https-proxy'),
+    },
+    pip: {
+      valore: lista(`--log --log-file --local-log --python --proxy --retries --timeout --default-timeout --exists-action --trusted-host
+        --cert --client-cert --cache-dir --keyring-provider --use-feature --use-deprecated -r --requirement -c --constraint
+        -e --editable -t --target --platform --python-version --implementation --abi --root --prefix --src --upgrade-strategy
+        -C --config-settings --config-setting --global-option --install-option --build-option --no-binary --only-binary
+        --progress-bar --root-user-action --report --group -i --index-url --pypi-url --extra-index-url -f --find-links
+        -d --dest --destination-dir -w --wheel-dir --path --format --exclude`),
+      senza: lista(`-h --help --debug --isolated --require-virtualenv --verbose -V --version --quiet --no-input --no-cache-dir
+        --disable-pip-version-check --no-color --no-python-version-warning --no-deps --pre --dry-run --user -U --upgrade
+        --force-reinstall -I --ignore-installed --ignore-requires-python --no-build-isolation --use-pep517 --no-use-pep517
+        --check-build-dependencies --break-system-packages --compile --no-compile --no-warn-script-location --no-warn-conflicts
+        --prefer-binary --require-hashes --no-clean --no-index -y --yes -o --outdated -u --uptodate -l --local
+        --not-required --include-editable --exclude-editable --files --all`),
+      nega: /^-(?:v+|q+)$/,
+      rischiose: ['log-file', 'local-log', 'python'],
+      registro: lista('-i --index-url --pypi-url --extra-index-url -f --find-links --proxy'),
+    },
+  };
+  const proprieDi = (prog) => (prog === 'npm' || prog === 'npx' ? PROPRIE.npm : /^pip3?$/.test(prog) ? PROPRIE.pip : null);
+  // Le parole di npm e pip dopo il programma: { posizionali, indice (del sotto-comando), ignota (un'opzione non letta
+  // prima di lui), ignotaDopo, rischiosa, registro }.
+  function leggiGestore(prog, parole) {
+    const sue = proprieDi(prog);
+    const out = { posizionali: [], indice: -1, ignota: false, ignotaDopo: false, rischiosa: false, registro: false };
+    let fine = false;
+    for (let i = 0; i < parole.length; i++) {
+      const t = parole[i];
+      if (!fine && t === '--') { fine = true; continue; }
+      if (fine || !t.startsWith('-') || t === '-') {
+        if (out.indice < 0) out.indice = i;
+        out.posizionali.push(t);
+        continue;
+      }
+      const nome = t.split('=')[0];
+      if (sue.rischiose.some((n) => P.opzioneLunga(nome, n, 3) != null) && !sue.senza.has(nome) && nome !== '--loglevel') out.rischiosa = true;
+      if (sue.registro.has(nome)) out.registro = true;
+      if (!sue.valore.has(nome) && !sue.senza.has(nome) && !sue.nega.test(nome)) out[out.posizionali.length ? 'ignotaDopo' : 'ignota'] = true;
+      if (sue.valore.has(nome) && !t.includes('=')) i += 1;
+    }
+    return out;
+  }
+  function prendeValore(prog, nome) {
+    const sue = proprieDi(prog);
+    if (sue) return sue.valore.has(nome) || (prog === 'npx' && nome === '-p');
+    if (nome === '-s') return S_CON_VALORE.has(prog);
+    if (JS_ALTRI.has(prog) && /^-[a-zA-Z]$/.test(nome)) return nome === '-C' || (nome === '-p' && prog !== 'pnpm') || nome === '-F';
+    return CON_VALORE.has(nome) || PACCHETTO_DEL_LANCIO.has(nome);
+  }
+  // I sotto-comandi che scaricano e lanciano subito, e le opzioni che nominano il pacchetto da cui viene il comando.
+  const LANCIA = Object.freeze({ npm: ['exec', 'x'], yarn: ['dlx'], pnpm: ['dlx'], bun: ['x'], pipx: ['run'], uv: ['tool run'] });
+  const PACCHETTO_DEL_LANCIO = new Set(['--package', '--from', '--with', '--spec', '--with-editable']);
+  // Lanciano un comando del progetto o già installato, senza scaricare: contano le loro parole come da sole.
+  const LANCIA_DA_QUI = Object.freeze({ yarn: ['exec', 'node'], pnpm: ['exec'], bun: ['run'], uv: ['run'], poetry: ['run'], pipenv: ['run'], pdm: ['run'], pipx: ['runpip'] });
+  function lanciaDaQui(parole) {
+    const prog = String(parole[0] || '').toLowerCase().replace(/\.(?:exe|cmd|bat|ps1)$/, '');
+    const sub = LANCIA_DA_QUI[prog];
+    if (!sub) return null;
+    let i = 1;
+    while (i < parole.length && parole[i].startsWith('-')) i += !parole[i].includes('=') && prendeValore(prog, parole[i]) ? 2 : 1;
+    return sub.includes(String(parole[i] || '').toLowerCase()) ? { argomenti: parole.slice(i + 1), comandi: [] } : null;
+  }
   // Le sole opzioni che lasciano un pacchetto noto al costo 2: le altre (`--script-shell`, `--userconfig`…) possono
   // scegliere cosa parte durante l'installazione, e il pacchetto resta al 3.
   const SICURE = new Set(['-D', '--save-dev', '-S', '--save', '-E', '--save-exact', '-g', '--global', '-O',
