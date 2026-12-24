@@ -263,6 +263,7 @@ function opzioniPerByte({ kind = 'image', politiche = [], perUnSito = null } = {
 //   lanSeGiaDiPartenza  un indirizzo di casa in https si legge restando sulla sua origine (vedi safe-fetch.js)
 //   lanSeLaPaginaCiSta  la rete di casa si raggiunge solo per una pagina che ci sta già (le foto del NAS)
 //   cookieSoloSu      con 'include', i cookie vanno solo a quest'host: un rimando verso un altro parte senza
+//   cookieStessoSito  con 'include', solo al sito della pagina, sottodomini compresi, ricontrollato a ogni rimando
 async function perContoDellaScheda(sender, url, opzioni = {}) {
   return perConto(contestoDi(sender), url, opzioni);
 }
