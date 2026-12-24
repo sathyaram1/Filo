@@ -71,11 +71,20 @@ export function leggiCorse({ giorni = GIORNI, root = process.cwd(), sh = shIn(ro
     const verdetto = Array.isArray(lavori) ? lavori.find((j) => j.name === 'verdetto') : null;
     if (verdetto) registro = leggiRegistro(forse(() => sh('gh', ['api', `repos/${repo}/actions/jobs/${verdetto.id}/logs`])));
     // Una corsa chiesta per una versione prova un commit più vecchio della punta su cui parte: vale quello del registro.
-    corse.push({ sha: registro?.commit || r.head_sha, url: r.html_url, quando: r.created_at, registro });
+    const chiesta = !!registro?.commit && registro.commit !== r.head_sha;
+    corse.push({ id: r.id, sha: registro?.commit || r.head_sha, url: r.html_url, quando: r.created_at, registro, ...(chiesta ? { chiesta } : {}) });
   }
   forse(() => sh('git', ['fetch', '--quiet', 'origin', 'main']));
   const primoGenitore = forse(() => sh('git', ['rev-list', '--first-parent', '--max-count=3000', 'origin/main'])).split('\n').filter(Boolean);
-  const esito = rossiDaCorse(ordinaCorse(corse, primoGenitore));
+  return ordinaCorse(corse, primoGenitore);
+}
+
+function main() {
+  const opt = leggiArgomenti(process.argv.slice(2));
+  if (opt.errore) { console.error(opt.errore); process.exit(2); }
+  let corse;
+  try { corse = leggiCorse({ giorni: opt.giorni }); } catch (e) { console.error(e.message); process.exit(e.codice || 1); }
+  const esito = rossiDaCorse(corse);
   if (opt.json) {
     console.log(JSON.stringify(esito, null, 2));
     return;
