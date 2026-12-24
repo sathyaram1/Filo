@@ -2736,7 +2736,7 @@
     // una sola, nessuna seconda chiamata AI.
     if (mediaEl) {
       const link = linkEl || linkUnder;
-      di('media', { media: mediaEl, link });
+      diMedia(mediaEl, link);
       if (link) spiega(Actions.buildInlineExplainLink(link));
       return items;
     }
