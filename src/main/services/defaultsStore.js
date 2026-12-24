@@ -647,7 +647,7 @@ async function setRoutineCaps(patch, idToken) {
   const mask = [];
   for (const k of CAP_KEYS) {
     if (p[k] == null) continue;
-    const v = clampCap(p[k]);
+    const v = Limiti.cap(p[k]);
     // Un bilancio non numerico non si scrive: non c'è un default con cui
     // sostituirlo, e un campo assente ferma la verifica con un errore chiaro.
     if (v === null) throw new Error(`${k}: serve un numero (0 compreso), non «${String(p[k])}».`);
