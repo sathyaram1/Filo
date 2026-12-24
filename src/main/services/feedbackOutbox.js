@@ -378,6 +378,9 @@
           anyFail = true;
           rispondi(it.id, { esito: 'in_coda' });
           logFn('invio fallito (riprovo):', it.id, e?.message || e);
+        } finally {
+          it.inVolo = null;
+          atterrata();
         }
       }
       await persist();
