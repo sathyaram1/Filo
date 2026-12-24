@@ -44,22 +44,25 @@ export function ordinaCorse(corse, primoGenitore) {
   });
 }
 
-const sh = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: TETTO_BYTE });
+const shIn = (cwd) => (cmd, args) => execFileSync(cmd, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: TETTO_BYTE });
 const forse = (f) => { try { return f(); } catch { return ''; } };
 
-async function main() {
-  const opt = leggiArgomenti(process.argv.slice(2));
-  if (opt.errore) { console.error(opt.errore); process.exit(2); }
+/**
+ * Le corse della suite su main degli ultimi `giorni`, nell'ordine di main, ognuna col suo registro: `{ id, sha, url,
+ * quando, registro, chiesta }`, `chiesta` se prova un commit scelto e non la punta. Lancia un errore con `codice` se non
+ * si leggono. `sh` sostituisce git e gh nelle prove.
+ */
+export function leggiCorse({ giorni = GIORNI, root = process.cwd(), sh = shIn(root) } = {}) {
+  const fermo = (codice, testo) => Object.assign(new Error(testo), { codice });
   const repo = process.env.GITHUB_REPOSITORY || repoDaRemoto(forse(() => sh('git', ['remote', 'get-url', 'origin'])));
-  if (!repo) { console.error('Non so quale repo leggere: manca GITHUB_REPOSITORY e il remoto origin non è su GitHub.'); process.exit(2); }
-  const dal = new Date(Date.now() - opt.giorni * 864e5).toISOString().slice(0, 10);
+  if (!repo) throw fermo(2, 'Non so quale repo leggere: manca GITHUB_REPOSITORY e il remoto origin non è su GitHub.');
+  const dal = new Date(Date.now() - giorni * 864e5).toISOString().slice(0, 10);
   let elenco;
   try {
     elenco = JSON.parse(sh('gh', ['api', '--paginate', `repos/${repo}/actions/workflows/suite.yml/runs?branch=main&status=completed&per_page=100&created=>=${dal}`,
       '--jq', '[.workflow_runs[] | {id, head_sha, html_url, created_at, event}]']).replace(/\]\s*\[/g, ','));
   } catch (e) {
-    console.error(`Le corse della suite non si leggono: ${String(e.stderr || e.message || e).trim().split('\n')[0]}`);
-    process.exit(3);
+    throw fermo(3, `Le corse della suite non si leggono: ${String(e.stderr || e.message || e).trim().split('\n')[0]}`);
   }
   const corse = [];
   for (const r of elenco.filter((x) => x.event === 'push' || x.event === 'workflow_dispatch')) {
