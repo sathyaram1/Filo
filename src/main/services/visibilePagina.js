@@ -39,7 +39,7 @@ function regoleVisibilita() {
     || (cs.transform && cs.transform !== 'none');
   // Dove nessun gesto lo mostra: trasparente, fuori dallo schermo, ritagliato, rimpicciolito a zero.
   const invisibile = (cs) => {
-    if (px(cs.opacity) <= 0.05 && !animato(cs)) return true;
+    if ((px(cs.opacity) <= 0.05 || /\bopacity\(0(?:\.0\d*)?\)/.test(cs.filter || '')) && !animato(cs)) return true;
     if (/absolute|fixed/.test(cs.position) && [cs.left, cs.top, cs.right, cs.bottom].some((v) => px(v) <= -999)) return true;
     if (px(cs.textIndent) <= -999) return true;
     if (/rect\(\s*(?:0|1)px,?\s*(?:0|1)px/.test(cs.clip || '') || /inset\(\s*(?:50|100)%|circle\(\s*0/.test(cs.clipPath || '')) return true;
