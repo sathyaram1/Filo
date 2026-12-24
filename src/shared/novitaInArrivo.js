@@ -103,41 +103,57 @@
     return righe.length || voci.length ? { versione: dati.versione, righe, voci } : null;
   }
 
-  // Le parole di una richiesta che non dicono di cosa parla.
-  const GENERICHE = new Set(('posso puoi possiamo potresti vorrei voglio vuoi metti mettimi mettere metto fammi facciamo farlo fallo '
-    + 'questa questo queste questi quella quello quelle quelli usare usa usarla usarlo adesso subito favore grazie ciao riesci riesce '
-    + 'sapere possibile possibilita esiste invece ancora sempre anche oppure mentre perche siccome bene male cosi modo dentro sopra '
-    + 'sotto senza aggiungi aggiungere imposta impostare attiva attivare cambia cambiare fammela mettila mettilo mandami dammi').split(' '));
+  // Le parole di una richiesta che non dicono niente della cosa chiesta.
+  const MUTE = new Set(('uno una gli del dei dal dai nel nei sul sui col coi per con tra fra che chi cui non piu come dove quando dello della '
+    + 'delle degli dallo dalla dalle dagli nello nella nelle negli sullo sulla sulle sugli allo alla alle agli mio mia mie miei tuo tua tue '
+    + 'tuoi suo sua sue suoi nostro nostra nostri nostre questa questo queste questi quella quello quelle quelli quel quei altro altra altri '
+    + 'altre tutto tutta tutti tutte ogni qualche sono sia essere fare fai fatto cosa cose filo posso puoi potresti possiamo vorrei voglio '
+    + 'vuoi piacerebbe riesci riesce adesso ora subito poi gia prima dopo favore grazie ciao sapere possibile possibilita esiste invece '
+    + 'ancora sempre anche oppure mentre perche siccome bene male cosi modo dentro sopra sotto dietro senza utente').split(' '));
+  // Azioni che stanno in bocca a chiunque: con una di queste conta solo il resto della richiesta.
+  const VAGA_RE = /^(?:met(?:t|ter)|aggiung(?:er)?|impost(?:ar)?|attiv(?:ar)?|cambi(?:ar)?|us(?:ar)?|f(?:amm|ar|all)|mand(?:ar)?|damm)(?:[aeio]|(?:mi|me|te|ce)?(?:l[aoie]|ne)|mi|ti|ci)?$/;
 
-  function parole(s) {
-    const AF = global.SN_AUTO_FEEDBACK;
-    return [...new Set(AF.paroleDi(s))].filter((w) => !GENERICHE.has(w));
+  // «scarica», «scaricare» e «scaricato» sono la stessa parola, «converti» e «conversazione» no.
+  function radice(w) {
+    const nuda = w.replace(/(?:iamo|ando|endo|[aei]r(?:e|(?:mi|ti|ci|si|me|te|ce)?(?:l[aoei]|ne)|mi|ti|ci|si)|[aiu]t[oaie]|[aeiou]+)$/, '');
+    return (nuda.length >= 4 ? nuda : w).replace(/([cg])h$/, '$1');
+  }
+  const parole = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !MUTE.has(w));
+
+  function chiede(s) {
+    const tutte = parole(s);
+    const dette = tutte.filter((w) => !VAGA_RE.test(w));
+    return { radici: [...new Set(dette.map(radice))], vaga: dette.length < tutte.length };
   }
 
-  // Quante parole della richiesta ci sono in quel testo; 0 sotto la soglia. Largo costa caro: Filo prometterebbe una cosa
-  // che la versione nuova non ha.
-  function punteggio(chieste, dove) {
-    if (chieste.length < 2) return 0;
-    const AF = global.SN_AUTO_FEEDBACK;
-    const li = AF.paroleDi(dove);
-    const prese = chieste.filter((p) => li.some((w) => AF.stessaParola(p, w)));
-    if (prese.length < 2 || !prese.some((p) => p.length >= 5)) return 0;
-    const quota = prese.length / chieste.length;
-    return quota >= 0.6 ? quota + prese.length / 100 : 0;
+  /**
+   * Quante parole della richiesta quel testo dice in una frase sola: tutte e vicine, o zero. Una parola che manca è spesso
+   * l'azione («rinomina il file scaricato»), e Filo prometterebbe una cosa che la versione nuova non fa. I sinonimi li
+   * riconosce il modello, che le righe le ha davanti.
+   */
+  function risponde({ radici, vaga }, dove) {
+    if (radici.length < (vaga ? 3 : 2)) return 0;
+    for (const f of testo(dove).split(/[.!?;:\n]+/)) {
+      const li = parole(f).map(radice);
+      const posti = radici.map((r) => li.indexOf(r));
+      if (!posti.includes(-1) && Math.max(...posti) - Math.min(...posti) <= radici.length + 1) return radici.length;
+    }
+    return 0;
   }
 
   /** La cosa in arrivo che risponde alla richiesta, o null. PURA. → { versione, testo, chiestaIl? } */
   function cerca(richiesta, arrivo) {
-    if (!arrivo || !global.SN_AUTO_FEEDBACK) return null;
-    const chieste = parole(richiesta);
+    if (!arrivo) return null;
+    const chiesto = chiede(richiesta);
     let meglio = null;
     let voto = 0;
     const prova = (p, esito) => { if (p > voto) { voto = p; meglio = esito; } };
     for (const r of arrivo.righe) {
-      const p = Math.max(punteggio(chieste, r.testo), r.mia ? punteggio(chieste, r.mia.testo) : 0);
+      const p = Math.max(risponde(chiesto, r.testo), r.mia ? risponde(chiesto, r.mia.testo) : 0);
       prova(p, { versione: r.versione, testo: r.testo, ...(r.mia ? { chiestaIl: r.mia.creataIl } : {}) });
     }
-    for (const v of arrivo.voci) for (const f of v.frasi) prova(punteggio(chieste, f), { versione: arrivo.versione, testo: v.nuova ? v.titolo : f });
+    for (const v of arrivo.voci) for (const f of v.frasi) prova(risponde(chiesto, f), { versione: arrivo.versione, testo: v.nuova ? v.titolo : f });
     return meglio;
   }
 
