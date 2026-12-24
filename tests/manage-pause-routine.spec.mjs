@@ -109,6 +109,74 @@ test('stato non letto: lo dice invece di tacere; il messaggio del server resta t
   expect(await page.evaluate(() => window.__xss)).toBeUndefined();
 });
 
+const DUE_SERVER_FERME = (ora) => ({
+  ok: true,
+  oraMs: ora,
+  pause: {
+    serverA: { finoMs: ora + 3 * H, perche: 'network', dettaglio: '', strikes: 3, account: 'A', oggi: 4 },
+    serverB: { finoMs: ora + 4 * H, perche: 'dead_round', dettaglio: '', strikes: 2, account: 'B', oggi: 6 },
+  },
+  voci: { server: { fermo: { ripresaMs: ora + 3 * H, pronti: 3, urgenti: 1 } } },
+});
+
+test('tutte le routine server in pausa con lavoro pronto (#2560): Gestione dice quanti aspettano e quando si riparte', async ({ openTab }) => {
+  const page = await apri(openTab, DUE_SERVER_FERME(Date.now()));
+  const righe = page.locator('#mgServerPausa .mg-auto-warn');
+  await expect(righe).toHaveCount(3);
+  await expect(righe.first()).toHaveText(/^3 lavori del server pronti, 1 a priorità 3, aspettano: si riparte (domani )?alle \d{2}:\d{2}\.$/);
+  await expect(righe.nth(1)).toHaveAttribute('title', /^3 errori di rete di fila/);
+  for (const tema of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: tema });
+    await page.locator('#mgLavoriServerBlock').screenshot({ path: path.join('tests', '.shots', `pause-server-ferme-${tema}.png`) });
+  }
+  // Senza lavoro pronto non c'è niente che aspetta.
+  await page.evaluate(() => { delete window.__pause.voci; });
+  await page.evaluate(() => window.__mgTest.loadPause());
+  await expect(righe).toHaveCount(2);
+});
+
+test('«Togli la pausa» (#2560): la voce giusta, l’esito al posto della riga, le altre righe ferme', async ({ openTab }) => {
+  const page = await apri(openTab, DUE_SERVER_FERME(Date.now()));
+  const rigaB = page.locator('#mgServerPausa [data-voce="serverB"]');
+  const tastoB = rigaB.getByRole('button', { name: 'Togli la pausa' });
+  await expect(tastoB).toHaveAttribute('title', 'Riprova al prossimo giro, entro dieci minuti');
+  await page.evaluate(() => { window.__togliLento = true; });
+  await tastoB.click();
+  await expect(tastoB).toBeDisabled();
+  await page.evaluate(() => window.__rispondiTogli());
+  await expect(rigaB).toHaveText('La routine server dell\'account B: pausa tolta, riprova entro dieci minuti.');
+  expect(await page.evaluate(() => window.__tolte)).toEqual(['serverB']);
+  await expect(page.locator('#mgServerPausa [data-voce="serverA"]')).toContainText('in pausa fino');
+  await expect(page.locator('#mgServerPausa')).not.toContainText('aspettano', { timeout: 2000 });
+  await page.locator('#mgLavoriServerBlock').screenshot({ path: path.join('tests', '.shots', 'pause-server-tolta.png') });
+  // Alla riapertura della scheda l'esito vecchio lascia il posto a quello che dice il server.
+  await page.evaluate(() => { window.__pause = { ok: true, oraMs: Date.now(), pause: {} }; });
+  await apriScheda(page, 'inbox');
+  await apriScheda(page, 'automation');
+  await expect(page.locator('#mgServerPausa')).toBeHidden();
+});
+
+test('un rifiuto di «Togli la pausa» resta scritto nella riga, il tasto torna e il tasto destro fa la stessa cosa', async ({ openTab }) => {
+  const ora = Date.now();
+  const page = await apri(openTab, { ok: true, oraMs: ora, pause: { A: { finoMs: ora + 3 * H, perche: 'http_429', strikes: 1, oggi: 2 }, riservatiB: { finoMs: ora + H, perche: 'network', strikes: 1, account: 'B', oggi: 1 } } });
+  await page.evaluate(() => { window.__togli = { ok: false, error: '<b>Il server non sa ancora togliere una pausa.</b>' }; });
+  const rigaA = page.locator('#mgAccountsPausa [data-voce="A"]');
+  await rigaA.getByRole('button').click();
+  await expect(rigaA).toContainText('Pausa non tolta. <b>Il server non sa ancora togliere una pausa.</b>');
+  await expect(rigaA.getByRole('button')).toBeEnabled();
+  await page.locator('#mgAccountsBlock').screenshot({ path: path.join('tests', '.shots', 'pause-non-tolta.png') });
+
+  await page.evaluate(() => { window.__togli = null; });
+  const riservatiB = page.locator('#mgRiservatiPausa [data-voce="riservatiB"]');
+  await riservatiB.locator('p').click({ button: 'right' });
+  const menu = page.locator('.mg-ctxmenu');
+  await expect(menu).toContainText('Riprova da sola al prossimo giro');
+  await page.screenshot({ path: path.join('tests', '.shots', 'pause-menu.png') });
+  await menu.getByText('Togli la pausa', { exact: true }).click();
+  await expect(riservatiB).toHaveText('La routine riservati dell\'account B: pausa tolta, riprova entro dieci minuti.');
+  expect(await page.evaluate(() => window.__tolte)).toEqual(['A', 'riservatiB']);
+});
+
 test('chi non è owner non vede righe di pausa', async ({ openTab }) => {
   const page = await apri(openTab, { ok: false, code: 'not_admin', error: 'Operazione riservata agli amministratori' });
   await expect(page.locator('#mgAccountsPausa')).toBeHidden();
