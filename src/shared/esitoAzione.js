@@ -659,7 +659,8 @@
     // Un ricordo ripescato da solo sta col messaggio dell'utente, non fra le azioni di Filo.
     if (x._auto) return null;
     const o = x._output || {};
-    if (o.blocked === 'segreto') return senzaVuoti({ type: 'FERMATA', esito: FALLITO, riga: breve(o.frase || '', MAX_RIGA) });
+    // `rigaUtente` la disegna la chat riaperta e basta: righePerModello legge `riga` (#2776.5).
+    if (o.blocked === 'segreto') return senzaVuoti({ type: 'FERMATA', esito: FALLITO, riga: breve(o.frase || '', MAX_RIGA), rigaUtente: breve(o.fraseUtente, MAX_RIGA) });
     const L = global.SN_ACTION_LEVELS;
     // Un no alla conferma è un esito: chi rilegge sa che l'utente ha rifiutato, e il modello non la ripropone (#1373). Al
     // bottone o al pannello che chiede col suo `_domanda` (#1685.5).
