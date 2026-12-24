@@ -691,13 +691,7 @@ function misure() {
 }
 const aGriglia = (entries) => !!(entries && entries[0] && entries[0].type === 'griglia');
 function iconaGriglia(nome, px) {
-  try {
-    if (!globalThis.SN_ICONS) require('../shared/icons.js');
-    const f = globalThis.SN_ICONS && Object.prototype.hasOwnProperty.call(globalThis.SN_ICONS, nome) ? globalThis.SN_ICONS[nome] : null;
-    const svg = typeof f === 'function' ? f(px) : '';
-    if (typeof svg === 'string' && svg.startsWith('<svg')) return svg;
-  } catch (_) {}
-  return iconSvg(nome, px);
+  return dallaLibreria(nome, px) || iconSvg(nome, px);
 }
 function disposizione() {
   if (!globalThis.SN_DISPOSIZIONE_ICONE) require('../shared/disposizioneIcone.js');
