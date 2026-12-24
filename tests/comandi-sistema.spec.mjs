@@ -228,7 +228,8 @@ test('il riquadro del volume: il cursore porta il volume dove lo lasci, e «Mett
   await computerFinto(app);
   const page = await home(app);
   await expect(voce(page, 'volume')).toHaveText('25%', { timeout: 8_000 });
-  await voce(page, 'volume').click();
+  // #2406 — il clic apre l'app Volume: il riquadro rapido è al tasto destro.
+  await voce(page, 'volume').click({ button: 'right' });
   const cursore = riquadro(page).locator('input[type="range"]');
   await expect(cursore).toHaveValue('25');
   await cursore.evaluate((el) => { el.value = '60'; el.dispatchEvent(new Event('input')); el.dispatchEvent(new Event('change')); });
