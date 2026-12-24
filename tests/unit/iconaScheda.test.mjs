@@ -234,7 +234,7 @@ test('le icone dichiarate da una pagina: rel icon prima, poi quelle dei telefoni
 test('la home del sito si legge senza cookie e solo all’inizio; un portale o un server in difficoltà sono passeggeri', async () => {
   const pagina = 'https://sito.test/';
   const testa = '<html><head><link rel="icon" href="/statico/i.png"></head><body>';
-  const ses = (body, status = 200) => { const s = sessione({ [pagina]: { body, status } }); return s; };
+  const ses = (body, status = 200) => { const s = sessione({ [pagina]: { body, status }, 'https://sito.test/it/': { body, status } }); return s; };
   rimandi.clear();
   const s = ses(testa + 'x'.repeat(3 * 1024 * 1024));
   assert.deepEqual(await dichiarateDalSito(s, pagina), { candidati: ['https://sito.test/statico/i.png'] });
