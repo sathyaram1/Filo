@@ -1633,9 +1633,9 @@
     return { type: 'image', attrs: { src, ...(alt ? { alt } : {}), ...(LINK_OK.test(href) ? { href } : {}) } };
   }
 
-  // Il collegamento e l'evidenziato messi dalla fila del tasto destro (#1434) restano al salvataggio: solo indirizzi del
-  // web e della posta, e un colore scritto come colore.
-  const LINK_OK = /^(https?:|mailto:)/i;
+  // Il collegamento e l'evidenziato messi dalla fila del tasto destro (#1434) restano al salvataggio: ogni indirizzo che
+  // Filo copia (#2557) meno le sue pagine interne, e un colore scritto come colore.
+  const LINK_OK = { test: (u) => window.SN_FORME.eIndirizzo(u) && !/^filo:/i.test(u) };
   const COLORE_OK = /^(#[0-9a-f]{3,8}|rgba?\(\s*[\d.]+%?\s*,\s*[\d.]+%?\s*,\s*[\d.]+%?\s*(,\s*[\d.]+%?\s*)?\)|[a-z]{3,20})$/i;
   const SENZA_COLORE = /^(transparent|initial|inherit|unset|rgba\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\))$/i;
   function coloreDi(v) {
