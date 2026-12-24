@@ -28,7 +28,7 @@ before(async () => {
       try { data = JSON.parse(raw).data || {}; } catch (_) {}
       arrivate.push({ url: req.url, data });
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ result: { ok: true, esito: 'fuso' } }));
+      res.end(JSON.stringify({ result: { ok: true, esito: esitoDelServer } }));
     });
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
