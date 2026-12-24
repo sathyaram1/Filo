@@ -458,9 +458,9 @@ dall'owner e dal server. Campi:
   segreto, un'impostazione di GitHub o di Firebase, una prova o una modifica
   dal suo PC); assente, o `da_decidere`, per una domanda. Un «da fare» sta
   nella stessa lista delle domande, col segno «da fare» accanto a «da
-  decidere», e il contatore di Gestione lo conta a parte. `problema` sono i
-  passi e dove si fanno, obbligatorio (un «da fare» senza, o coi soli spazi,
-  si rifiuta col campo, #2229.3), `contesto` perché serve, i collegamenti il
+  decidere», e il contatore di Gestione lo conta a parte. `passi` è la guida,
+  obbligatoria (un «da fare» senza si rifiuta col campo, #1972: quelli nati
+  prima la portano in `problema`), `contesto` perché serve, i collegamenti il
   lavoro che aspetta. Ha una o due opzioni senza pro, contro né consiglio: la prima è il
   pulsante «Fatto», la seconda, facoltativa, «Non lo faccio»; il nome lo dà la
   posizione, l'azione lo segue (`riprendi` o `attendi` sul lavoro che aspetta,
