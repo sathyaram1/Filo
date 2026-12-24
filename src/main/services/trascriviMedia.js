@@ -287,6 +287,8 @@ async function inStreaming({ payload, origin, signal, onDelta, onMeta }) {
 // vero non gira nelle prove.
 const _dip = {
   scarica: safeFetch,
+  inattivitaMs: INATTIVITA_MS,
+  totaleMs: SCARICO_MS,
   audioInStreaming: (o) => require('./salvaVideoStreaming').audioDaTrascrivere(o),
 };
 
