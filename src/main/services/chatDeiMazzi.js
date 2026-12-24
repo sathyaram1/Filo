@@ -102,6 +102,7 @@ module.exports = function creaChatDeiMazzi(ctx) {
       .slice(-12)
       .map((m) => ({
         role: m.role, content: m.content,
+        ...(m.role === 'assistant' && typeof m.query === 'string' && m.query ? { query: m.query } : {}),
         ...(m.role === 'assistant' && idList(m.cardIds).length
           ? { cardIds: idList(m.cardIds), sort: String(m.sort || ''), title: typeof m.title === 'string' ? m.title : '' } : {}),
       }));
