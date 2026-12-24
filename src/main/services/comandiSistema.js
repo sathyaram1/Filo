@@ -1059,6 +1059,9 @@ const COMPUTER = {
   async btCerca() { return require('./bluetoothNuovi').cercaSulComputer(); },
   async btAbbina(p, aiuti) { return require('./bluetoothNuovi').abbinaSulComputer(p, aiuti); },
   async btUscita(p) { return require('./uscitaAudio').interpretaUscita(await eseguiScript('bt-uscita', p)); },
+  async audioElenco() { return Audio.interpretaElenco(await eseguiScript('audio-elenco', {}), process.platform); },
+  async audioProgramma(p) { return Audio.interpretaProgramma(await eseguiScript('audio-programma', p), process.platform, p.flussi); },
+  async audioUscita(p) { return Audio.interpretaSpostamento(await eseguiScript('audio-uscita', p)); },
 };
 const computer = () => computerFinto || COMPUTER;
 
