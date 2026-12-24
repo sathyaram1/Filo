@@ -294,6 +294,7 @@ module.exports = function creaChatDeiMazzi(ctx) {
         ...(L && L.title && L.cardIds.length ? { title: L.title } : {}),
         ...(sort && ((L && L.cardIds.length) || hadList) ? { sort } : {}),
         ...(L && L.uncheckedIds.length ? { uncheckedIds: L.uncheckedIds } : {}),
+        ...(scartate && scartate.ids.length ? { discardedIds: scartate.ids, discardedCards: scartate.cards } : {}),
         ...(st.retryable ? { retryable: true } : {}),
         ...(st.rimedio ? { rimedio: st.rimedio } : {}),
         ...(deckOut ? { deck: deckOut } : {}),
