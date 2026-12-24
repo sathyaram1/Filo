@@ -169,12 +169,11 @@ describe('le righe della prossima pubblicazione, quando main ha appena cambiato 
     assert.deepEqual([poi.commit, poi.inCorsa], [minor, undefined], 'verdi le sue prove, è l’ultimo verde');
   });
 
-  test('stesso numero su main: valgono le righe dell’ultimo verde, non quelle arrivate dopo', async (t) => {
-    const { radice, scrivi, verde } = repo(t);
+  test('stesso numero su main: valgono le righe dell’ultimo verde, non quelle arrivate dopo', async () => {
+    const { radice, scrivi } = repo();
     const prima = scrivi([['0.3.45', ['Una.']]]);
     scrivi([['0.3.45', ['Una.', 'Dopo.']]]);
-    verde(prima);
-    const b = await bloccoDaRiscrivere(radice);
+    const b = await bloccoDaRiscrivere(radice, '', verde(prima));
     assert.deepEqual([b.commit, b.blocco.features, b.inCorsa], [prima, ['Una.'], undefined]);
   });
 });
