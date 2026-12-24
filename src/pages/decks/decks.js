@@ -1350,7 +1350,7 @@
       if (r.title) bot.title = r.title;
       // L'ordine chiesto a parole vale per la lista di questa risposta, o senza carte nuove per quella di prima.
       if (Chat.SORTS.includes(r.sort)) {
-        if (bot.cardIds.length) setListSort(deckId, bot, r.sort, false);
+        if (bot.cardIds.length) { if (!bot.sortMio) setListSort(deckId, bot, r.sort, false); }
         else if (lastList && msgs.includes(lastList)) setListSort(deckId, lastList, r.sort, true);
       }
       if (Array.isArray(r.uncheckedIds) && r.uncheckedIds.length) bot.uncheckedIds = r.uncheckedIds;
