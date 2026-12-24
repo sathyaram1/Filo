@@ -116,9 +116,7 @@
   // Le impostazioni cambiate altrove (la home, la chat): si ridisegna solo l'elenco che è cambiato.
   function aggiorna(settings, { tutto = false } = {}) {
     for (const chi of Object.keys(DISEGNA)) {
-      const v = chi === 'bluetoothAccesiPer' ? window.SN_CONST.accesiPerDispositivo(settings[chi])
-        : settings[chi] || (chi === 'bluetoothPreferiti' ? [] : {});
-      if (tutto || JSON.stringify(v) !== JSON.stringify(salvati[chi]())) DISEGNA[chi](settings[chi]);
+      if (tutto || JSON.stringify(LETTO[chi](settings[chi])) !==JSON.stringify(salvati[chi]())) DISEGNA[chi](settings[chi]);
     }
   }
 
