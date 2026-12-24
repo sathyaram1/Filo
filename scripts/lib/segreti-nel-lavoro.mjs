@@ -7,7 +7,7 @@ import { readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { haFormaDiBigliettoVero, leggiMarcatoreBiglietto, readTicket } from './routine-ticket.mjs';
-import { ENV_FILE, cartellaBiglietti, leggiFile, radiceCondivisa } from './biglietto-locale.mjs';
+import { ENV_FILE, cartellaBiglietti, leggiFile, radiceCondivisa } from './biglietto-file.mjs';
 
 /**
  * Il filtro (grep -E) che decide se vale la pena di accendere node: largo, prende ogni biglietto e ogni forma di chiave.
