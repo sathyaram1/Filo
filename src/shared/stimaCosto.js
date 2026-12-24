@@ -24,6 +24,8 @@
     voce: null,
     // Scacchissimi: regole del gioco più stato della partita e mosse possibili; i modelli ragionano prima di muovere.
     mossa: { prompt: 8000, completion: 2500 },
+    // Un pezzo da 60.000 caratteri di commenti; una raccolta da 1.700 commenti ne ha quattro o cinque.
+    commenti: { prompt: 17000, completion: 1500 },
   });
 
   const U = (s, p) => ({ s, p });
