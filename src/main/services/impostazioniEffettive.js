@@ -489,6 +489,16 @@ async function riportaSceltePerse() {
   return perse;
 }
 
+// Una partenza dell'owner cambiata (#3072) vale subito, nelle pagine aperte e nei moduli del main.
+let partenzeViste = null;
+async function seguiPartenze() {
+  const adesso = JSON.stringify(globalThis.SN_PARTENZE.owner());
+  if (partenzeViste === null) partenzeViste = '{}';
+  if (adesso === partenzeViste) return;
+  partenzeViste = adesso;
+  await applySettingsUpdate({});
+}
+
 try {
   Defaults.onChanged(() => {
     avvisaSeLaProntezzaCambia().catch(() => {});
