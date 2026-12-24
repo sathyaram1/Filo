@@ -345,13 +345,18 @@ test('#2590, #3443: un riallineamento per prove rosse chiede la verifica anche p
   assert.equal(R.riallineamentoPerProveRosse(null), false);
 });
 
-test('#2590: la consegna di un riallineamento per prove rosse non si annuncia pulita e manda il giro pieno', async () => {
+test('#2590, #3443: la consegna di un riallineamento per prove rosse dice la verifica se ha toccato qualcosa, il cancello se no', async () => {
   const { esitoRiallineamento } = await import('../../scripts/dispatch.mjs');
   const pulito = { ok: true, file: [], conflitti: [] };
-  const rosse = esitoRiallineamento(pulito, R.leggiMotivoCorrettore('prove rosse: tests/unit/x.test.mjs').motivo);
-  assert.equal(rosse.riallineamento.giro, 'pieno');
-  assert.doesNotMatch(rosse.riga, /pulito|non serve/);
-  assert.match(rosse.riga, /serve la verifica/);
+  const motivo = R.leggiMotivoCorrettore('prove rosse: tests/unit/x.test.mjs').motivo;
+  const toccato = esitoRiallineamento({ ok: true, file: ['src/shared/patchNotes.js'], conflitti: [] }, motivo);
+  assert.equal(toccato.riallineamento.giro, 'pieno');
+  assert.doesNotMatch(toccato.riga, /pulito|non serve/);
+  assert.match(toccato.riga, /serve la verifica/);
+  const vuoto = esitoRiallineamento(pulito, motivo);
+  assert.equal(vuoto.riallineamento.giro, 'nessuno');
+  assert.doesNotMatch(vuoto.riga, /pulito/, 'i rossi ci sono ancora');
+  assert.match(vuoto.riga, /le rilancia il cancello e, se restano rosse, vanno al correttore/);
   const liscio = esitoRiallineamento(pulito, R.leggiMotivoCorrettore('conflitto: nessuno').motivo);
   assert.equal(liscio.riallineamento.giro, 'nessuno');
   assert.match(liscio.riga, /Riallineamento pulito/);
