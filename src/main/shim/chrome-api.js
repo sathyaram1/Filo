@@ -135,6 +135,7 @@ const chromeShim = {
       const tab = win._filoTabs.tabs.find((t) => t.id === win._filoTabs.activeId);
       if (!tab) return '';
       const img = await tab.view.webContents.capturePage();
+      require('../services/fotoUsate').fotoUsata();
       return img.toDataURL();
     },
   },
