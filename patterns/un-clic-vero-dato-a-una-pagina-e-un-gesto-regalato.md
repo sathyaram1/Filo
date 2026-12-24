@@ -85,10 +85,13 @@ voleva.
   sua pubblicità, e spende il gesto rimasto. Il main non sa chi ha chiesto la finestra; il preload sa che cosa l'utente ha toccato.
 - **Il clic su un documento ancora vuoto è della pagina di prima** (#1822.3, #3423.1). Chromium lo scarta solo per
   qualche decimo di secondo dopo l'arrivo (misurato: dai 300 ai 500 ms), poi lo consegna anche se non c'è niente a
-  schermo: averlo ricevuto non basta. Il preload dice anche se il documento ha già disegnato
-  (`src/preload/haDisegnato.js`: un fotogramma partito e qualcosa in vista; le voci `paint` da sole mancano dove lo
-  schermo non conferma i fotogrammi, come su quello virtuale), e nei primi quattro secondi il main non conta quello che arriva prima: né gesto, né menu, né collegamento
-  scelto. Schermo intero e scrittura negli appunti restano a Chromium, per la ragione qui sopra.
+  schermo: averlo ricevuto non basta. Il preload dice anche se il clic è stato dato dopo il primo disegno
+  (`src/preload/haDisegnato.js`: l'istante del primo fotogramma con qualcosa in vista; le voci `paint` da sole mancano
+  dove lo schermo non conferma i fotogrammi, come su quello virtuale), e il main non conta quello dato prima, nei primi
+  quattro secondi: né gesto, né menu, né collegamento scelto. **Si confronta l'istante del clic, non quello della
+  consegna**: mentre un'app web esegue il suo codice il clic resta in fila, e quando arriva la pagina è già scritta (o
+  i quattro secondi sono già passati). Il bianco si riconosce dipingendolo, non dai numeri: `oklch(1 0 0)` è bianco.
+  Schermo intero e scrittura negli appunti restano a Chromium, per la ragione qui sopra.
 - **Anche i documenti che la pagina si scrive da sé** (#737.1 giro 8): un riquadro vuoto riempito dallo script non ha
   un preload suo, e la riscrittura da capo (`document.open`) cancella gli ascolti della finestra. Il preload del frame
   sopra ascolta anche lì e li rimette dopo una riscrittura; un riquadro che ha un preload suo lo dice con un segno nel
