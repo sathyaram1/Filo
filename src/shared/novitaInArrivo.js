@@ -71,13 +71,16 @@
   /**
    * Cosa ha la versione dell'allegato e non questa copia, dalla più nuova: le righe delle versioni dopo `inUso`, le voci
    * nuove del manifesto, le frasi nuove di quelle che c'erano. null se non c'è niente di più nuovo. PURA.
-   * `mie`: le segnalazioni dell'utente ({ num, creataIl, testo, titolo }), per riconoscere ciò che aveva chiesto lui.
+   * `mie`: le segnalazioni dell'utente ({ num, creataIl, testo, titolo, risposta, versione }), per riconoscere ciò che
+   * aveva chiesto lui: dal numero sulla riga, o dalla versione in cui è risolta quando nessuna riga lo porta.
    */
   function inArrivo({ dati, inUso, capacita, mie } = {}) {
     if (!dati || !piuNuova(dati.versione, inUso)) return null;
+    const sue = (Array.isArray(mie) ? mie : []).filter(Boolean);
+    const chiesta = (m) => ({ creataIl: m.creataIl, testo: `${testo(m.titolo)}\n${testo(m.testo)}`.trim() });
     const perNumero = new Map();
-    for (const m of Array.isArray(mie) ? mie : []) {
-      const n = Number((/^#?(\d+)/.exec(String((m && m.num) || '')) || [])[1]);
+    for (const m of sue) {
+      const n = numeroDi(m);
       if (n > 0 && !perNumero.has(n)) perNumero.set(n, m);
     }
     const righe = [];
