@@ -255,21 +255,24 @@ async function cercaCarte(st, a, callId) {
   if (!found) {
     frasi.push(Op.searchEmptyNote({ identity: !!st.identity }));
   } else if (crit) {
-    st.avanza(callId, 'controllo', 0, found);
+    cercato = true;
+    queryEsatta = sr.query;
+    allaPorta(sr.cards);
+    st.avanza(callId, 'controllo', controllate, found);
     let fr;
     try {
-      const previousAsks = a.criterio ? [] : st.previousAsks;
-      fr = await g().SN_DECK_OPINIONS_SVC.filterSearch({
-        criterion: crit, cardIds, cards, handleAIRequest: st.ai,
-        context: await st.contestoGiudice({ criterion: crit, previousAsks }),
-        judgeModel: await st.modelloGiudice(),
-        onProgress: ({ done, total }) => st.avanza(callId, 'controllo', done, total),
-      });
+      fr = await filtro.end();
     } catch (e) {
-      fr = { keepIds: cardIds, unverifiedIds: cardIds, error: e };
+      fr = { keepIds: cardIds, unverifiedIds: cardIds, discardedIds: [], error: e };
     }
-    if (st.signal.aborted) return { esito: 'fallita', riga: 'Ricerca fermata', perModello: 'Fermato.' };
+    if (st.signal.aborted) {
+      fermata();
+      return { esito: 'fallita', riga: 'Ricerca fermata', perModello: 'Fermato.' };
+    }
     cardIds = fr.keepIds;
+    const fuori = (id) => st.identity && !Q.withinIdentity(cards[id].colorIdentity, st.identity);
+    const via = fr.discardedIds.filter((id) => cards[id] && !fuori(id));
+    scartate = { ids: via, cards: Object.fromEntries(via.map((id) => [id, cards[id]])) };
     // Segnate in lista solo se sono una parte: se non l'ha controllata nessuna, lo dice già la nota.
     if (fr.unverifiedIds.length < found) unchecked = fr.unverifiedIds;
     if (fr.unverifiedIds.length) st.retryable = true;
