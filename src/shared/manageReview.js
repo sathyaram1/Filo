@@ -470,6 +470,18 @@
     return verdicts.length > 0 && verdicts.length >= panelSize(p);
   }
 
+  const FORME_DESIGN = {
+    contrario: 'No: va contro i principi di Filo.',
+    opzione: 'No come comportamento predefinito, sì come personalizzazione.',
+  };
+  // Il no del giudice di design per intero (#3431): la forma e i tre testi con cui l'owner decide. '' per ogni altro
+  // verdetto e per i design di prima, che avevano solo il ragionamento.
+  function testiDiDesign(v) {
+    if (!v || v.class !== 'design' || !Object.prototype.hasOwnProperty.call(FORME_DESIGN, v.forma)) return '';
+    return [FORME_DESIGN[v.forma], ...[['Principio', v.principio], ['Cosa voleva', v.voleva], ['Consiglio', v.consiglio]]
+      .filter(([, t]) => typeof t === 'string' && t.trim()).map(([k, t]) => `${k}: ${t.trim()}`)].join('\n');
+  }
+
   // I pallini dicono COSA hanno votato i giudici, questa frase PERCHÉ il feedback è in quello
   // stato: non sempre coincidono. → { text, color } o null se non c'è niente da spiegare.
   function judgesNote(fb) {
