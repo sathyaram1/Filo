@@ -85,8 +85,9 @@ voleva.
   sua pubblicità, e spende il gesto rimasto. Il main non sa chi ha chiesto la finestra; il preload sa che cosa l'utente ha toccato.
 - **Il clic su un documento ancora vuoto è della pagina di prima** (#1822.3, #3423.1). Chromium lo scarta solo per
   qualche decimo di secondo dopo l'arrivo (misurato: dai 300 ai 500 ms), poi lo consegna anche se non c'è niente a
-  schermo: averlo ricevuto non basta. Il preload dice anche se il documento ha già disegnato (le voci `paint` del
-  frame), e nei primi quattro secondi il main non conta quello che arriva prima: né gesto, né menu, né collegamento
+  schermo: averlo ricevuto non basta. Il preload dice anche se il documento ha già disegnato
+  (`src/preload/haDisegnato.js`: un fotogramma partito e qualcosa in vista; le voci `paint` da sole mancano dove lo
+  schermo non conferma i fotogrammi, come su quello virtuale), e nei primi quattro secondi il main non conta quello che arriva prima: né gesto, né menu, né collegamento
   scelto. Schermo intero e scrittura negli appunti restano a Chromium, per la ragione qui sopra.
 - **Anche i documenti che la pagina si scrive da sé** (#737.1 giro 8): un riquadro vuoto riempito dallo script non ha
   un preload suo, e la riscrittura da capo (`document.open`) cancella gli ascolti della finestra. Il preload del frame
