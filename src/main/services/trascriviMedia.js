@@ -416,7 +416,7 @@ const CODICE_SCHEDA = `(async () => {
 
 // → { byte, da, media? } | { sottotitoli, da } | { esito } (il perché per il modello). `analizza`: il rilevatore della
 // finestra di chi chiede, che ferma i siti pericolosi come la lettura delle pagine.
-async function byteDellIndirizzo(url, schede, analizza) {
+async function byteDellIndirizzo(url, schede, analizza, signal = null) {
   const PageRead = require('./pageRead');
   const fermo = (u) => { const p = PageRead.pericoloso(u, analizza); return p ? { esito: PERICOLOSO(u, p) } : null; };
   const subito = fermo(url);
