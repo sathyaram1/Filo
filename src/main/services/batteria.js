@@ -668,7 +668,8 @@ function perModello(o) {
   if (o.modalita) righe.push(`Modalità di alimentazione: ${B.nomeModalita(o.modalita.attuale).toLowerCase()}${o.modalita.comandabile ? `; si può mettere: ${o.modalita.disponibili.join(', ')}` : ' (da qui non si cambia)'}.`);
   if (o.salute) righe.push(`Salute: tiene il ${o.salute.percento}% di quando era nuova${o.salute.cicli ? `, ${o.salute.cicli} cicli di carica` : ''}.`);
   if (o.consumi) {
-    const detta = (r) => `${r.tipo === 'scheda' ? 'scheda ' : ''}${r.nome}: ${r.percento}%${r.azione ? ` (si può ${r.azione === 'chiudi' ? 'chiudere' : 'sospendere'})` : ''}`;
+    const SI_PUO = { chiudi: 'chiudere', sospendi: 'sospendere', abbassa: 'abbassare' };
+    const detta = (r) => `${r.tipo === 'scheda' ? 'scheda ' : ''}${r.nome}: ${r.percento}%${r.luminosita != null ? `, luminosità al ${r.luminosita}%` : ''}${r.fermoDaMin >= LIMITI.FERMO_MIN ? `, fermo da ${B.durataAParole(r.fermoDaMin)}` : ''}${r.azione ? ` (si può ${SI_PUO[r.azione]})` : ''}`;
     righe.push(`Cosa consuma adesso, in parti di cento, stimate da Filo:\n${busta(o.consumi.righe.map(detta))}`);
   }
   return righe.join('\n');
