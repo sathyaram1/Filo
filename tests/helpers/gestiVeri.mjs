@@ -58,6 +58,20 @@ export function trascina(da, a, ...tappe) {
   execFileSync('python3', ['-I', SCRIPT, 'trascina', ...punti].map(String), { env: process.env });
 }
 
+// Come `trascina`, ma la prova va avanti mentre il gesto è in corso: la promessa si chiude al rilascio.
+export function trascinaIntanto(da, a, ...tappe) {
+  const punti = [da, a, ...tappe].flatMap((p) => [p.x, p.y]);
+  return promisify(execFile)('python3', ['-I', SCRIPT, 'trascina', ...punti].map(String), { env: process.env });
+}
+
+// Lo schermo intero, finestre figlie comprese (ImageMagick, dove c'è): `page.screenshot` vede una vista sola.
+export function fotografaSchermo(file) {
+  try {
+    mkdirSync(dirname(file), { recursive: true });
+    execFileSync('import', ['-window', 'root', file], { env: process.env, stdio: 'ignore' });
+  } catch (_) {}
+}
+
 // Un clic vero in `p` (px dello schermo); `ms`: quanto resta giù il tasto, per un tasto tenuto premuto; `tasto` 3 è il destro.
 export function clic(p, ms = 50, tasto = 1) {
   execFileSync('python3', ['-I', SCRIPT, 'clic', p.x, p.y, ms, tasto].map(String), { env: process.env });
