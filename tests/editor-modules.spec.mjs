@@ -405,8 +405,6 @@ test.describe('paste e zoom del foglio', () => {
 
     const result = await page.evaluate(() => {
       const doc = document.getElementById('doc');
-      // L'app è una per tutto il file: l'Editor riapre il documento di una prova di prima, col suo font.
-      doc.innerHTML = '<p><br></p>';
       doc.focus();
       const sel = window.getSelection();
       const range = document.createRange();
