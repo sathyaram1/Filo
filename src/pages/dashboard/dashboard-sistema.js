@@ -311,11 +311,7 @@
 
   // ── I comandi nel riquadro (#874): la stessa porta dell'azione della chat, quindi lo stesso risultato ──
 
-  // Il volume chiesto mentre un altro sta ancora partendo: vale l'ultimo, gli altri non si mettono in fila.
-  let volumeVoluto = null;
-  let volumeInVolo = false;
-
-  // L'opzione, l'attesa e l'errore sono gli stessi nell'app Bluetooth della colonna: dashboard-sistema-pezzi.js.
+  // L'opzione, l'attesa e l'errore sono gli stessi nelle app della colonna: dashboard-sistema-pezzi.js.
   const P = () => global.SN_DASH_SIS_PEZZI;
   const creaOpzione = (...a) => P().creaOpzione(...a);
   const inAttesa = (...a) => P().inAttesa(...a);
