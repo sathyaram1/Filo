@@ -135,35 +135,32 @@
   const PLAY = /(?:^|[^a-z])(?:play|riprodu|reproduc|abspiel|ouvir|lire)/i;
   const AUDIO = /voice|vocal|audio|ptt|sprach|voz/i;
   const segni = (x) => ['aria-label', 'title', 'data-icon'].map((a) => x.getAttribute(a) || '').join(' ');
-  function tastiDeiVocali(n) {
-    const tasti = new Set();
+  function tastiPlay(n) {
+    const tasti = new Map();
     for (const x of n.querySelectorAll('button, [role="button"], [data-icon]')) {
       const t = (x.closest && x.closest('button, [role="button"]')) || x;
       if (tasti.has(t) || !n.contains(t)) continue;
       const s = [t, ...t.querySelectorAll('[data-icon], [aria-label], [title]')].map(segni).join(' ');
-      if (PLAY.test(s) && (AUDIO.test(s) || AUDIO.test(segni(n)))) tasti.add(t);
+      if (PLAY.test(s)) tasti.set(t, s);
     }
     return [...tasti];
   }
+  function tastiDeiVocali(n) {
+    const audio = AUDIO.test(segni(n));
+    return tastiPlay(n).filter(([, s]) => audio || AUDIO.test(s)).map(([t]) => t);
+  }
 
   // Il media del riquadro che contiene `target`: un solo <audio>/<video> dentro, o un solo media staccato fatto partire
-  // da lì, o il tasto di un solo vocale da far partire. Il riquadro resta piccolo (un messaggio, un lettore): uno grande
-  // come la pagina non è «il lettore».
-  const LETTORE_ALTO_MAX = 400;
-  const LETTORE_AREA_MAX = 0.3;
+  // da lì, o il tasto di un solo vocale da far partire.
   function mediaDelLettore(target, aiuti) {
-    const vista = Math.max(1, window.innerWidth * window.innerHeight);
     let n = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
-    for (let i = 0; n && n !== document.body && n !== document.documentElement && i < 12; i++, n = sopra(n)) {
-      let r;
-      try { r = n.getBoundingClientRect(); } catch (_) { break; }
-      if (r.height > LETTORE_ALTO_MAX || r.width * r.height > LETTORE_AREA_MAX * vista) break;
+    for (let i = 0; i < SOPRA_MAX && eUnLettore(n); i++, n = sopra(n)) {
       const dentro = Array.from(n.querySelectorAll('audio, video')).filter((m) => aiuti.mediaSrc(m));
-      const suonati = [...new Set(staccati.filter((s) => n.contains(s.el)).map((s) => s.src))];
+      const suonati = staccati.filter((s) => n.contains(postoDi(s)));
       if (dentro.length + suonati.length > 1) break;
       if (dentro.length === 1) return dentro[0];
       if (suonati.length === 1) {
-        const s = staccati.filter((x) => x.src === suonati[0]).pop();
+        const [s] = suonati;
         return { staccato: true, tagName: s.audio ? 'AUDIO' : 'VIDEO', currentSrc: s.src, src: s.src, lettore: n };
       }
       // La sonda dice chi parte solo nei frame dove c'è: senza, «Trascrivi» non avrebbe come avere il file.
