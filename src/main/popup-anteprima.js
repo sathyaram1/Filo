@@ -9,6 +9,7 @@ const { menuAperto, quandoChiuso } = require('./popup-menu');
 
 // Il margine trasparente tiene l'ombra; sopra è sottile perché la carta sfiora la barra delle schede.
 const MARGINE = { su: 2, lati: 10, giu: 14 };
+const SCARTO = { x: 12, y: 16 }; // dal puntatore alla copia della linguetta portata
 const NOME_VAR = /^--[a-z][a-z0-9-]*$/;
 const LARGHEZZE = { piccola: 220, media: 280, grande: 360 };
 
