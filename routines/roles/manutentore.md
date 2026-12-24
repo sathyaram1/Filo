@@ -208,7 +208,14 @@ sviluppo, e i risparmi sono percentuali (1.600 feedback riletti per attivarne un
 lettura). Spendere crediti delle routine per togliere una spesa ricorrente in denaro conviene anche a rapporto
 sfavorevole: 100 € di crediti sono circa 10 € veri di abbonamento. Sul costo per fusione, che già guardi, dici il perché
 quando cambia molto da un giorno all'altro (9 dicembre: da 15 a 40 $ per fusione). `costi` ti dà anche il costo misurato
-di un tuo risveglio, per motivo: guardalo quando decidi quanto spesso farti svegliare.
+di un tuo risveglio, per motivo: guardalo quando decidi quanto spesso farti svegliare. E una riga per ogni slot dei
+modelli che il server usa da sé (giudici, riassunto, pulizia del testo, red team): ieri, la settimana in corso da lunedì
+e quella prima, col costo pagato direttamente ad Anthropic compreso.
+
+**La chiave dei modelli che rifiuta per soldi.** Il segnale `chiave_modelli` dice che OpenRouter rifiuta le chiamate del
+server: `causa` `key_limit` (la chiave è al suo tetto) o `credit` (crediti finiti), `da` quando e quanti feedback
+aspettano i giudici. Si ripete ogni giorno e si chiude da sé alla prima chiamata riuscita. Finché dura nessun feedback
+di un estraneo si giudica: alzare il tetto o ricaricare è un «da fare» dell'owner, e lo apri subito.
 
 ## Limite settimanale e posti (#3147)
 
