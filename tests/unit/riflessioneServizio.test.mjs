@@ -131,7 +131,7 @@ test('di una pagina delicata il modello legge solo il sito, di una di casa nient
     { id: 'a2', url: 'https://nas.example/foto', title: 'Referto TITOLO-NAS', casa: true, closedAt: new Date().toISOString() },
     { id: 'a3', url: 'https://muta.example/x', title: 'Area personale', summary: 'il referto CONTENUTO-CHIUSA', delicata: 'sanita', closedAt: new Date().toISOString() },
   ];
-  await S.updateSettings({ paginaDelicata: { siti: ['portale.salute.example'] } });
+  await S.updateSettings({ security: { pagineDelicate: { siti: ['portale.salute.example'] } } });
   try {
     assert.ok((await globalThis.SN_DELICATE.filtro())('https://portale.salute.example/'), 'il sito è delicato');
     await apri('https://portale.salute.example/r/1', 'Referto TITOLO-DELICATO');
