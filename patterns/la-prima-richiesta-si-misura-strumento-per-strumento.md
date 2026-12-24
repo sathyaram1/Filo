@@ -117,9 +117,15 @@ le istruzioni dei server, sono provati con due lanci, con e senza.
   di Claude Code: i testi comuni sono rimasti pari (CLAUDE.md -635 caratteri,
   `filo_design.txt` +680, le definizioni degli agenti +378), e lo stesso lancio
   con le versioni 2.1.348, 351, 352, 353, 355 e 358 dà a un sotto-agente fra 27.753
-  e 27.799 token. Resta quello che aggiunge l'ambiente cloud (server MCP,
-  strumenti accesi da remoto), e quale voce non si sa: i transcript di quei
-  giorni non ci sono più.
+  e 27.799 token. Resta l'ambiente cloud, e la voce che da sola basta a
+  spiegarla è il server delle sessioni cloud: fra le due forme ballano 26 mila
+  token, quindi la media sale di 2-8 mila appena la pesante passa a un 10-30% di
+  sessioni in più. È la spiegazione più probabile, non una misura: i transcript
+  di quei giorni non ci sono più.
+- Una regola di deny vale per il nome esatto del server: `mcp__claude-code-remote__…`
+  non tocca gli stessi strumenti quando il server si presenta come
+  `Claude_Code_Remote`. Nella forma pesante i due strumenti sulle PR, spenti sulla
+  carta, c'erano ancora (#3441.1).
 - Una regola di deny senza argomento toglie lo strumento dalla prima richiesta,
   anche scritta a sessione avviata: vale per i sotto-agenti lanciati dopo, non
   per la sessione che l'ha scritta. `mcp__<server>` toglie tutti gli strumenti
