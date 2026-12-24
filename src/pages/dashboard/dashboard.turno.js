@@ -422,7 +422,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
       via.type = 'button';
       via.className = 'dash-action-btn dash-action-btn-primary';
       via.textContent = pagina.label;
-      via.title = r?.code === 'NO_API_KEY' ? 'Riscatta il codice d\'invito' : pagina.title;
+      via.title = pagina.title;
       via.addEventListener('click', () => chrome.tabs.create({ url: pagina.url }));
       row.appendChild(via);
     } else {
