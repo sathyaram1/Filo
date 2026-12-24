@@ -247,6 +247,174 @@ test('#2406 la colonna si aggiorna da sola: chi suona, chi si ferma, cuffie stac
   await expect(appVol(page).locator('.dash-vol-tutto .dash-sis-valore')).toHaveText('62%', { timeout: 15_000 });
 });
 
+test('#2406 un nome lungo lascia vedere dove suona, che si accorcia a sua volta e si legge intero all\'hover', async ({ app }) => {
+  const lunghe = [
+    { pid: 90, id: 'lofi', nome: 'lofi hip hop radio, beats to relax/study to - YouTube', volume: 60, muto: false, attivo: true, uscita: 'cuffie', flussi: [9] },
+    { pid: 91, id: 'giro', nome: 'Un altro titolo che da solo riempie la riga intera', volume: 60, muto: false, attivo: true, uscita: 'soggiorno', flussi: [8] },
+  ];
+  const soggiorno = { id: 'soggiorno', nome: 'Impianto del soggiorno al piano di sotto', breve: 'Impianto del soggiorno al piano di sotto' };
+  await computerFinto(app, { audio: { ...AUDIO, uscite: [...AUDIO.uscite, soggiorno], sessioni: [...AUDIO.sessioni, ...lunghe] } });
+  const page = await home(app);
+  await apri(page);
+  await expect(riga(page, 'lofi').locator('.dash-sis-disp-vero')).toHaveText('WH-1000XM4');
+  const misure = (id) => riga(page, id).evaluate((r) => {
+    const [nome, dove, valore] = ['.dash-vol-nome', '.dash-sis-disp-vero', '.dash-sis-valore'].map((s) => r.querySelector(s));
+    const largo = (n) => n.getBoundingClientRect().width;
+    return { nome: largo(nome), dove: largo(dove), doveIntero: dove.scrollWidth <= dove.clientWidth, valoreDentro: valore.getBoundingClientRect().right <= r.getBoundingClientRect().right + 0.5 };
+  });
+  const lofi = await misure('lofi');
+  expect(lofi.doveIntero).toBe(true);
+  expect(lofi.valoreDentro).toBe(true);
+  const giro = await misure('giro');
+  expect(giro.nome).toBeGreaterThan(60);
+  expect(giro.dove).toBeGreaterThan(60);
+  expect(giro.valoreDentro).toBe(true);
+  await riga(page, 'giro').locator('.dash-vol-nome').hover();
+  await expect(riga(page, 'giro').locator('.dash-vol-testa')).toHaveAttribute('title', `${lunghe[1].nome}\n${soggiorno.nome}`);
+  await page.mouse.move(400, 300);
+  await appVol(page).screenshot({ path: join(SHOTS, '2406-nomi-lunghi.png') });
+});
+
+const conFuoco = (page) => page.evaluate(() => {
+  const n = document.activeElement;
+  return `${(n.closest('.dash-vol-riga') || { dataset: {} }).dataset.id || ''} ${n.tagName}`.trim();
+});
+
+test('#2406 dalla tastiera il fuoco resta sulla riga: il muto premuto, un riordino, il programma che smette', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  await apri(page);
+  await page.mouse.move(400, 300);
+  const muto = riga(page, 'zoom').locator('.dash-vol-muto');
+  await muto.focus();
+  await page.keyboard.press('Space');
+  await expect(muto).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Space');
+  await expect(muto).toHaveAttribute('aria-pressed', 'false');
+  expect(await conFuoco(page)).toBe('zoom BUTTON');
+
+  await riga(page, 'vlc').locator('input').focus();
+  await app.evaluate(() => { for (const s of globalThis.__audio.sessioni) s.attivo = s.id === 'vlc'; });
+  await expect(riga(page, 'spotify')).toHaveClass(/dash-vol-pausa/, { timeout: 8_000 });
+  expect(await nomi(page)).toEqual(['VLC media player', 'Spotify', 'Zoom <b>riunione</b>']);
+  expect(await conFuoco(page)).toBe('vlc INPUT');
+
+  await app.evaluate(() => { globalThis.__audio.sessioni = globalThis.__audio.sessioni.filter((s) => s.id !== 'vlc'); });
+  await expect(riga(page, 'vlc')).toHaveClass(/dash-vol-sparita/, { timeout: 8_000 });
+  expect(await conFuoco(page)).toBe('vlc INPUT');
+  await riga(page, 'spotify').locator('input').focus();
+  await expect(riga(page, 'vlc')).toHaveCount(0);
+  expect(await conFuoco(page)).toBe('spotify INPUT');
+});
+
+test('#2406 sotto il puntatore niente si sposta: chi sparisce resta spento al suo posto, e tutto si sistema quando il puntatore se ne va', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  await apri(page);
+  const muto = riga(page, 'zoom').locator('.dash-vol-muto');
+  const b = await muto.boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  // Sopra cambia tutto insieme: se ne va un programma, arriva un'uscita, un programma torna a suonare.
+  await app.evaluate(() => {
+    const a = globalThis.__audio;
+    a.sessioni = a.sessioni.filter((s) => s.id !== 'spotify');
+    a.sessioni.find((s) => s.id === 'vlc').attivo = true;
+    a.uscite = [{ id: 'nuova', nome: 'Cassa nuova', breve: 'Cassa nuova' }, ...a.uscite.filter((u) => u.id !== 'monitor')];
+  });
+  await expect(riga(page, 'spotify')).toHaveClass(/dash-vol-sparita/, { timeout: 8_000 });
+  await expect(riga(page, 'monitor')).toHaveClass(/dash-vol-sparita/);
+  await expect(riga(page, 'nuova')).toHaveCount(0);
+  expect(await muto.boundingBox()).toEqual(b);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(muto).toHaveAttribute('aria-pressed', 'true');
+  expect(await app.evaluate(() => globalThis.__audio.sessioni.filter((s) => s.muto).map((s) => s.id))).toEqual(['zoom']);
+
+  // Un guasto non spinge giù le righe finché il puntatore è lì.
+  await app.evaluate(() => { globalThis.__buono = globalThis.__audio; globalThis.__audio = { ok: false, errore: 'tempo-comando' }; });
+  await expect(riga(page, 'zoom')).toHaveClass(/dash-vol-sparita/, { timeout: 8_000 });
+  await expect(appVol(page).locator('.dash-vol-avviso')).toBeHidden();
+  expect(await muto.boundingBox()).toEqual(b);
+  await page.mouse.move(400, 300);
+  await expect(appVol(page).locator('.dash-vol-avviso .dash-sis-errore')).toBeVisible();
+  await expect(appVol(page).locator('.dash-vol-sparita')).toHaveCount(0);
+
+  await app.evaluate(() => { globalThis.__audio = globalThis.__buono; });
+  await appVol(page).locator('.sn-select-option', { hasText: 'Rileggi' }).click();
+  await expect(riga(page, 'nuova')).toBeVisible();
+  await expect(riga(page, 'monitor')).toHaveCount(0);
+  expect(await nomi(page)).toEqual(expect.arrayContaining(['Zoom <b>riunione</b>', 'VLC media player']));
+  await expect(riga(page, 'spotify')).toHaveCount(0);
+});
+
+// Quante volte la pagina ha acceso il microfono; `nega`: il sistema lo rifiuta.
+const contaMicrofono = (page, nega = false) => page.evaluate((no) => {
+  const vero = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+  window.__acceso = 0;
+  navigator.mediaDevices.getUserMedia = async (c) => {
+    window.__acceso += 1;
+    if (no) throw new DOMException('Permission denied by system', 'NotAllowedError');
+    return vero(c);
+  };
+}, nega);
+const acceso = (page) => page.evaluate(() => window.__acceso);
+const barra = (page, id) => riga(page, id).locator('.dash-vol-livello > span').evaluate((n) => Number((n.style.transform.match(/scaleX\(([\d.]+)\)/) || [])[1] || 0));
+
+test('#2406 un microfono Bluetooth non si accende da sé, che toglierebbe lo stereo alle cuffie: il livello parte col clic', async ({ app }) => {
+  const cuffie = { id: 'mic-cuffie', nome: 'WH-1000XM4', bluetooth: true, vivavoce: true };
+  await computerFinto(app, { audio: { ...AUDIO, ingressi: [{ id: 'interno', nome: 'Microfono interno', attuale: true }, cuffie] } });
+  const page = await home(app);
+  await contaMicrofono(page);
+  await apri(page);
+  await expect.poll(() => barra(page, 'interno'), { timeout: 8_000, intervals: [60] }).toBeGreaterThan(0.2);
+  expect(await acceso(page)).toBe(1);
+
+  // Sceglierlo lo rende quello del computer, senza accenderlo.
+  await riga(page, 'mic-cuffie').click();
+  await expect(riga(page, 'mic-cuffie')).toHaveClass(/dash-sis-attuale/);
+  await expect(riga(page, 'mic-cuffie')).not.toHaveAttribute('aria-disabled', 'true');
+  await expect(riga(page, 'mic-cuffie')).toHaveAttribute('title', /Clic per vedere il livello/);
+  await page.waitForTimeout(2500);
+  expect(await acceso(page), 'una rilettura non lo accende').toBe(1);
+  expect(await barra(page, 'mic-cuffie')).toBe(0);
+
+  await riga(page, 'mic-cuffie').click();
+  await expect.poll(() => barra(page, 'mic-cuffie'), { timeout: 8_000, intervals: [60] }).toBeGreaterThan(0.2);
+  expect(await acceso(page)).toBe(2);
+
+  // Riaperta con le cuffie già in uso, aspetta di nuovo.
+  await page.keyboard.press('Escape');
+  await apri(page);
+  await expect(riga(page, 'mic-cuffie')).toHaveClass(/dash-sis-attuale/);
+  await page.waitForTimeout(1000);
+  expect(await acceso(page)).toBe(2);
+});
+
+test('#2406 se il sistema deve ancora chiedere il permesso del microfono la domanda arriva col clic; se lo nega l\'app lo dice', async ({ app }) => {
+  await computerFinto(app);
+  const vera = await app.evaluate(({ systemPreferences }) => {
+    const p = process.platform;
+    Object.defineProperty(process, 'platform', { value: 'darwin' });
+    systemPreferences.getMediaAccessStatus = () => 'not-determined';
+    return p;
+  });
+  try {
+    const page = await home(app);
+    await contaMicrofono(page, true);
+    await apri(page);
+    await expect(riga(page, 'interno')).toHaveAttribute('title', /Clic per vedere il livello/);
+    await page.waitForTimeout(2500);
+    expect(await acceso(page)).toBe(0);
+    await expect(appVol(page).locator('.dash-sis-errore:visible')).toHaveCount(0);
+
+    await riga(page, 'interno').click();
+    await expect(appVol(page).locator('.dash-sis-errore:visible')).toContainText('Il computer non lascia usare il microfono a Filo.');
+    expect(await acceso(page)).toBe(1);
+  } finally {
+    await app.evaluate((_, p) => { Object.defineProperty(process, 'platform', { value: p }); }, vera);
+  }
+});
+
 test('#2406 una scheda di Filo che suona è una riga col suo nome, e il suo cursore abbassa solo lei', async ({ app, openTab, testServer }) => {
   await computerFinto(app, { audio: { ...AUDIO, sessioni: [AUDIO.sessioni[1]] } });
   const page = await home(app);
