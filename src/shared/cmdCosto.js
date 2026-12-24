@@ -435,7 +435,20 @@
     return true;
   }
   const SOSTITUZIONE = /(?:<\(|\$\(|`|\(\s*\(?)\s*(?:sudo\s+)?(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|new-object\b)/i;
-  const indirizzo = (s) => { const m = /[a-z][a-z0-9+.-]*:\/\/[^\s"'`)|;&]+/i.exec(s); return m ? m[0] : ''; };
+  // L'indirizzo di chi scarica, anche scritto senza schema (`curl sito.example/x`): senza, ogni sito era «ignoto» (#1908.2).
+  const CHI_SCARICA = /(?:^|[\s"'(`|;&])(curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)(?:\.exe)?\s+([^`)|;&]*)/i;
+  const SITO = /^(?:[\w-]+(?:\.[\w-]+)+|localhost|\[[0-9a-f:.]+\])(?=[:/?#]|$)/i;
+  function indirizzo(s) {
+    const m = /[a-z][a-z0-9+.-]*:\/\/[^\s"'`)|;&]+/i.exec(s);
+    if (m) return m[0];
+    const k = CHI_SCARICA.exec(s);
+    if (!k) return '';
+    const prog = k[1].toLowerCase();
+    const parole = k[2].split(/\s+/).map((x) => x.replace(/["']/g, '')).filter(Boolean);
+    const scritto = prog === 'curl' || prog === 'wget' ? P.doveScarica(prog, parole).url.replace(/^http:\/\//, '')
+      : valorePs(['', ...parole], ['uri']) || parole.find((t) => SITO.test(t)) || '';
+    return SITO.test(scritto) ? `http://${scritto}` : '';
+  }
   // Lo scaricato stampato a schermo e mandato in un file (`curl … > i.sh`, `| tee i.sh`, `| Out-File i.ps1`): arriva
   // da fuori come con `-o`. Si cerca prima dei pezzi, così il lancio che segue nello stesso comando lo trova.
   const SCRIVE_LO_STDIN = new Set(['tee', 'tee-object', 'out-file', 'set-content', 'add-content']);
