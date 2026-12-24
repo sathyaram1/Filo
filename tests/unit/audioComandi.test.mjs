@@ -51,6 +51,27 @@ test('«Spotify al 30» cambia solo Spotify, dice com\'era, e l\'annulla lo rime
   assert.deepEqual([torna.ok, torna.volume], [true, 70]);
 });
 
+test('«abbassa Spotify» e «alza Spotify» senza un numero: Windows riceve il passo, Linux il livello, e alzare toglie il muto', async () => {
+  for (const [piattaforma, giu, su] of [
+    ['win32', ['programma', 'spotify', null, -10, null], ['programma', 'spotify', null, 10, null]],
+    ['linux', ['programma', 'spotify', 60, null, null], ['programma', 'spotify', 70, null, false]],
+  ]) {
+    Object.assign(lettura.sessioni[0], { volume: 70, muto: false });
+    chiamate = [];
+    const chiedi = (q) => conPiattaforma(piattaforma, () => C.comanda({ cosa: 'volume', programma: 'Spotify', ...q }));
+    const a = await chiedi({ verso: 'giu' });
+    assert.deepEqual([a.ok, a.volume, a.prima, a.annulla.livello], [true, 60, 70, 70], piattaforma);
+    assert.match(C.perModello(a), /60%.*prima era .*70%/);
+    lettura.sessioni[0].muto = true;
+    const b = await chiedi({ verso: 'su' });
+    assert.deepEqual([b.ok, b.volume, b.prima], [true, 70, 60], piattaforma);
+    assert.deepEqual(comandi(), [giu, su], piattaforma);
+    if (piattaforma === 'linux') assert.equal(b.muto, false);
+    lettura.sessioni[0].volume = 5;
+    assert.equal((await chiedi({ verso: 'abbassa' })).volume, 0, 'non scende sotto zero');
+  }
+});
+
 test('«metti Spotify sulle cuffie» sposta solo lui; «torna sull\'uscita del computer» lo riporta', async () => {
   const r = await C.comanda({ cosa: 'volume', programma: 'Spotify', uscita: 'le cuffie' });
   assert.deepEqual([r.ok, r.programma, r.uscita], [true, 'Spotify', 'Cuffie']);
