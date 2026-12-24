@@ -104,6 +104,6 @@
     return nomiComuni.size !== prima;
   }
 
-  global.SN_ETICHETTE_MAIUSCOLE = { lettore, paroleDaRiconoscere, impara };
+  global.SN_ETICHETTE_MAIUSCOLE = { lettore, lettoreLungo, paroleDaRiconoscere, impara };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_ETICHETTE_MAIUSCOLE;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
