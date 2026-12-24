@@ -255,6 +255,7 @@ function bootContentScripts() {
   if (!shouldInjectContentScripts()) return;
   injectContentScriptStyles();
   loadContentScripts();
+  if (codiceCompilato?.finiti()) setTimeout(() => requestIdleCallback(() => codiceCompilato.salva()), 2000);
 }
 if (IS_FILO_ORIGIN) {
   if (document.readyState === 'loading') {
