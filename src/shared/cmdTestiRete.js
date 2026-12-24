@@ -128,7 +128,7 @@
       if (/^(?:\d+|\*)$/.test(parola) && /[<>]/.test(riga[m.index + parola.length] || '')) { out += parola; continue; }
       const indirizzo = !attesa && /^["']?https?:\/\/[^\s"'`$]*["']?$/i.test(parola);
       const o = attesa || indirizzo ? null : opzioneDiRete(prog, parola);
-      dubbio = dubbio || (o ? !o.certa : false) || (indirizzo ? fam !== 'posix' && incerta(parola, true) : incerta(parola, !!attesa || !!o));
+      dubbio = dubbio || (o ? !o.certa : false) || (indirizzo ? fam !== 'posix' && incerta(parola, false) : incerta(parola, !!attesa || !!o));
       if (attesa) { out += valoreMisurato(attesa, parola); attesa = ''; continue; }
       if (indirizzo && !dubbio) { out += '0'; continue; }
       if (o && o.attende) attesa = o.nome;
