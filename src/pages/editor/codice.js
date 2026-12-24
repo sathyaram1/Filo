@@ -360,7 +360,10 @@
     const testo = String(v || '').trim();
     const diSerie = L.comando(linguaAttiva(), file.percorso, piattaforma());
     file.comando = testo || diSerie;
-    if (testo && testo !== diSerie) s.comando = testo; else delete s.comando;
+    const suo = !!testo && testo !== diSerie;
+    file.comandoAMano = !suo || aMano === true;
+    if (suo) s.comando = testo; else delete s.comando;
+    if (suo && file.comandoAMano) s.comandoAMano = true; else delete s.comandoAMano;
     scriviScelte(s);
   }
   function piattaforma() {
