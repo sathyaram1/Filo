@@ -204,8 +204,8 @@
       row.appendChild(copia);
 
       // `detail === 0` = premuto con Invio o barra: solo allora il fuoco va rimesso da qualche parte.
-      if (conNascoste) row.appendChild(tasto('sn-clip-rimetti', 'restore', (b, tastiera) => cambiaVoce(MSG.RESTORE_CLIPBOARD_ENTRY, entry, b, tastiera)));
-      row.appendChild(tasto('sn-clip-togli', 'remove', (b, tastiera) => cambiaVoce(MSG.REMOVE_CLIPBOARD_ENTRY, entry, b, tastiera)));
+      if (conNascoste) row.appendChild(tasto('sn-clip-rimetti', 'restore', (b, tastiera) => cambiaVoce({ type: MSG.RESTORE_CLIPBOARD_ENTRY, entry }, b, tastiera)));
+      row.appendChild(tasto('sn-clip-togli', 'remove', (b, tastiera) => cambiaVoce({ type: MSG.REMOVE_CLIPBOARD_ENTRY, entry }, b, tastiera)));
       segnaNascosta(row, !!entry.nascosta);
       list.appendChild(row);
     }
