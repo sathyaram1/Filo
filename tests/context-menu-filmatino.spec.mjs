@@ -29,7 +29,7 @@ const SCHEDE = {
     <video id="qui" muted autoplay loop playsinline style="${misura}"></video></a>`,
   sopra: (h) => `<a href="${h}" style="position:absolute;inset:0"></a>
     <video id="qui" muted autoplay loop playsinline style="${misura}"></video>`,
-  'un velo dentro il collegamento, sopra il filmatino': (h) => `<a href="${h}" style="position:absolute;inset:0">
+  veloDentro: (h) => `<a href="${h}" style="position:absolute;inset:0">
     <video muted autoplay loop playsinline style="${misura}"></video><span id="qui" style="position:absolute;inset:0"></span></a>`,
   'un velo sopra a tutto': (h) => `<a href="${h}" style="position:absolute;inset:0"></a>
     <video muted autoplay loop playsinline style="${misura}"></video><span id="qui" style="position:absolute;inset:0"></span>`,
