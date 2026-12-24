@@ -193,12 +193,19 @@ function togliSegreti(dati, filo) {
   const daTogliere = [...segreti.values()].map((x) => G.segretoDi(x)).filter((x) => x.v.length >= x.min)
     .map((x) => x.v).sort((a, b) => b.length - a.length);
   if (daTogliere.length) oscura(dati, daTogliere);
-  if (!daTogliere.length || !filo || !filo.length) return { filo, proxy };
-  return { filo: Buffer.from(sostituisci(Buffer.isBuffer(filo) ? filo.toString('utf8') : String(filo), daTogliere), 'utf8'), proxy };
+  if (!daTogliere.length) return { filo, proxy };
+  const pulito = (blocco) => {
+    const testo = blocco.toString('utf8');
+    const senza = sostituisci(testo, daTogliere);
+    return senza === testo ? blocco : Buffer.from(senza, 'utf8');
+  };
+  return { filo: filo.map(pulito), proxy };
 }
 
-// Costruisce il Buffer ZIP a partire dallo storage Filo e, se c'è, dal filo. `chiavi`: anche i segreti.
-function buildExportZip(storageData, { filo: filoDato = null, chiavi = false } = {}) {
+// I pezzi dello ZIP a partire dallo storage Filo e, se c'è, dal filo (Buffer, testo o i blocchi di ilFilo.esporta).
+// `chiavi`: anche i segreti.
+function pezziExportZip(storageData, { filo: filoIntero = null, chiavi = false } = {}) {
+  const filoDato = comeBlocchi(filoIntero);
   const clone = JSON.parse(JSON.stringify(storageData ?? {}));
   // Le chiavi del main non escono nemmeno con «chiavi» (#1042).
   for (const k of costanti().CHIAVI_STORAGE_SOLO_MAIN) delete clone[k];
