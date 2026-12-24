@@ -1561,6 +1561,34 @@
         return `Rimessa nel filo la conversazione «${String((a && a._titolo) || 'senza titolo').replace(/\s+/g, ' ').trim().slice(0, 80)}»`;
       },
     },
+    // #1257 — come TOGLI_CHAT: togliere nasconde e si rimette (costo 1, decisione dell'owner del 30/09/2026), «per sempre»
+    // cancella (costo 4). Quali voci sono lo trova il main, e il loro contenuto non entra in nessuna frase.
+    TOGLI_APPUNTI: {
+      costo: (a) => (a && a.per_sempre === true ? 4 : 1),
+      campo: null,
+      dove: (a) => (a && a.per_sempre === true ? 'L\'utente toglie per sempre le voci a mano da Impostazioni → Sicurezza, «Cronologia appunti»: «Rimuovi» accanto a una voce, «Svuota cronologia» per tutte.' : ''),
+      describe: (a) => {
+        const q = String((a && a._quali) || 'delle voci');
+        if (!(a && a.per_sempre === true)) return `Nascondere dalla cronologia degli appunti ${q}.\nResta sul computer: la rimetti in vista da Impostazioni → Sicurezza, o chiedendolo a Filo.`;
+        return `${a._tutto ? 'Svuotare per sempre la cronologia degli appunti:' : 'Cancellare per sempre dalla cronologia degli appunti'} ${q}.\n`
+          + 'Spariscono dal computer e Filo non le può rimettere.';
+      },
+      describeDone: (a) => {
+        const o = (a && a._output) || {};
+        if (o.trovate === 0) return 'Nessuna voce degli appunti da togliere';
+        const q = String((a && a._quali) || 'delle voci');
+        return a && a.per_sempre === true ? `Cancellato per sempre dagli appunti: ${q}` : `Nascosto dagli appunti: ${q}`;
+      },
+    },
+    RIMETTI_APPUNTI: {
+      costo: 1,
+      campo: null,
+      describe: (a) => `Rimettere in vista nella cronologia degli appunti ${String((a && a._quali) || 'delle voci')}`,
+      describeDone: (a) => {
+        const o = (a && a._output) || {};
+        return o.trovate === 0 ? 'Nessuna voce nascosta degli appunti da rimettere' : `Rimesso in vista negli appunti: ${String((a && a._quali) || 'delle voci')}`;
+      },
+    },
     // #3031 — sposta solo la vista della home (o ne apre una), niente cambia e niente esce → costo 0.
     VAI_ALLA_CHAT: {
       costo: 0,
