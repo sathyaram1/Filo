@@ -465,7 +465,7 @@ export function messageForServerMerge(reply, ramo = 'il ramo') {
       : `La suite di filo-security su ${sha || 'quel commit'} non è ancora verde${r.url ? ` (${r.url})` : ''}: rilancia lo stesso comando quando lo è.`;
     case 'suite_rossa': return `La suite di filo-security è rossa su ${sha || 'quel commit'}${r.url ? ` (${r.url})` : ''}: correggi il ramo, spingi e rilancia.`;
     case 'non_rapido': return `${ramo} non contiene main di filo-security: nel ramo git merge origin/main, prove, spinta, poi rilancia.`;
-    case 'rifiutata': return `Anche il cancello è stato rifiutato da GitHub (${String(r.detail || '').slice(0, 160)}): controlla il bypass della regola di main di filo-security.`;
+    case 'rifiutata': return `Anche il cancello è stato rifiutato da GitHub (${String(r.detail || '')}): controlla il bypass della regola di main di filo-security.`;
     case 'main_moved': return 'main di filo-security si è mosso mentre il cancello fondeva: rilancia lo stesso comando.';
     case 'registrato': return `Il server sa che main di filo-security${sha ? ` (${sha})` : ''} l’ha portato server:fondi dal PC.`;
     case 'chiedi_si': return `Il cancello non porta ${ramo} su main di filo-security senza il tuo sì: ${String(r.detail || 'il ramo tocca le guardie del server').slice(0, 1200)}`;
