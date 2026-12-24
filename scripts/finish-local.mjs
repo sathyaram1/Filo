@@ -180,7 +180,7 @@ function spedisciIlRamo({ branch, cur, principale }) {
   if (isProtectedBranch(branch, principale)) return `'${branch}' è il ramo principale: da qui non si spedisce.`;
   // La DESTINAZIONE è dichiarata dentro pushArgs: non la sceglie la configurazione locale di git.
   const pushed = git(pushArgs(branch));
-  if (!pushed.ok) return `Non riesco a spedire '${branch}':\n${pushed.out.slice(0, 300)}`;
+  if (!pushed.ok) return testoPosizione(branch, posizioneDelRamo(git, branch), pushed.out);
   // Se `origin/<ramo>` non si risolve, `out` è il testo dell'errore di git, non uno sha.
   const rem = git(['rev-parse', `origin/${branch}`]);
   if (!rem.ok) return `Ho spedito '${branch}' ma su origin non lo trovo:\n${rem.out.slice(0, 300)}`;
