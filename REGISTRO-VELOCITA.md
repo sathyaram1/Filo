@@ -276,3 +276,26 @@ La prova «aperto da ore» appesa: la ricerca della pagina di una scheda nuova a
 Passo 55, **tenuto** (51520467952 e 51520465154, Windows, 48 ripetizioni per lato, con la ricerca corretta): nessuna ripetizione appesa su 96. «Aperto da ore» 165→163 ms; memoria 1.746-1.857 → 1.744-1.757 MB. Tasto destro su una scheda: memoria 1.545-1.644 → 1.350-1.395 MB, tempo 35→41 ms [-3,+11], nel rumore. Nella corsa di prima (16 ripetizioni) lo stesso tempo faceva 37→42 [+1,+6]: se c'è un costo è di circa 5 ms, sotto il traguardo di 100.
 
 Passo 57, **tenuto** (51528491630, Windows, 16 ripetizioni, memoria abbondante): primo avvio 848→850, ogni giorno 599→610 [-30,+67], clic durante la riapertura 25→22 [-6,+1], memoria pari. Con poca memoria il picco è misurato solo su Linux: 3.800→2.430 MB.
+
+### Tabella completa, `velocita-unione` contro `velocita-corrette` con 55 e 57 (51531356013, Windows, 16 ripetizioni)
+
+| Scenario | Prima | Dopo | Differenza |
+|---|---|---|---|
+| Primo avvio | 1563 | 868 | [-757,-606] |
+| Avvio di ogni giorno | 1186 | 818 | [-417,-329] |
+| Scheda nuova | 243 | 113 | [-145,-123] |
+| Impostazioni | 301 | 283 | [-43,+2] |
+| Impostazioni dal menu | 12 | 30 | [-11,+21] |
+| Cronologia | 210 | 100 | [-116,-103] |
+| Download, prima e seconda volta | 184, 193 | 113, 107 | [-85,-62], [-105,-77] |
+| Chat | 139 | 132 | [-15,+12] |
+| Editor | 186 | 156 | [-42,-18] |
+| Tasto destro, pagina | 41 | 41 | [-2,+1] |
+| Tasto destro, scheda | 38 | 43 | [+2,+7] |
+| Suggerimenti | 65 | 64 | [-10,+11] |
+| Clic al volo su una ferma | 417 | 289 | [-177,-115] |
+| Puntatore già sopra | 15 | 32 | [-3,+25] |
+| Aperto da ore | 177 | 132 | [-57,-36] |
+| Memoria, MB | 1438-1828 | 1274-1770 | download seconda volta 1635→1673 |
+
+Il tasto destro su una scheda peggiora davvero (terza misura, sempre +5): è il passo 55. Si provano separati il fumetto (`claude/velocita-solo-fumetto`) e l'anteprima (`claude/velocita-solo-anteprima`).
