@@ -471,10 +471,10 @@ export function messageForServerMerge(reply, ramo = 'il ramo') {
     case 'chiedi_si': return `Il cancello non porta ${ramo} su main di filo-security senza il tuo sì: ${String(r.detail || 'il ramo tocca le guardie del server')}`;
     case 'no_owner_credential': return 'Su questa macchina non c’è la credenziale admin per chiedere la fusione al server.';
     case 'not_deployed': return 'Il server non conosce ancora la fusione del ramo del server (ownerMerge senza repo «server»): va pubblicato il server della fase 2.';
-    case 'denied': return `Il server non riconosce l’owner: ${String(r.reason || '').slice(0, 160)}`;
-    case 'rejected': return `Il server rifiuta la richiesta: ${String(r.reason || '').slice(0, 200)}`;
-    case 'unreachable': return `Server non raggiungibile: ${String(r.reason || '').slice(0, 200)}`;
-    default: return `Fusione del server non riuscita: ${String(r.reason || 'motivo non detto').slice(0, 200)}`;
+    case 'denied': return `Il server non riconosce l’owner: ${String(r.reason || '')}`;
+    case 'rejected': return `Il server rifiuta la richiesta: ${String(r.reason || '')}`;
+    case 'unreachable': return `Server non raggiungibile: ${String(r.reason || '')}`;
+    default: return `Fusione del server non riuscita: ${motivoDelGuasto(r, 'lo stesso comando') || 'motivo non detto'}`;
   }
 }
 
