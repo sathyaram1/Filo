@@ -115,6 +115,99 @@ test('una lettura scritta a mano parte subito; la shell chiamata senza il sì no
   expect(esito.partito, 'senza il sì della persona la shell non lo lancia').toBe(false);
   expect(esito.messaggio).toMatch(/conferma/);
   expect(existsSync(bersaglio)).toBe(true);
+
+  // #1909.7 — l'OK per cancellare vale solo per chi dichiara che la riga è scritta a mano: chi tace ha la parola.
+  const vuoleLaParola = (daFuori) => page.evaluate(async ([command, d]) => {
+    const v = await window.filo.shellVaglia({ command, shell: window.SN_DASH_TERMINALE.getShell(), ...d });
+    window.filo.shellAnnulla(v.gettone);
+    return v.digita;
+  }, [rmDi(bersaglio), daFuori]);
+  expect(await vuoleLaParola({ daFuori: false }), 'dichiarata a mano').toBe(false);
+  expect(await vuoleLaParola({}), 'senza dichiarazione').toBe(true);
+  expect(await vuoleLaParola({ daFuori: true }), 'incollata').toBe(true);
+});
+
+// #1909.7 — a mano cancellare chiede un OK: se il riquadro vuole la parola è per altro, e deve dire cosa.
+test('scritto a mano, un comando che cancella e chiede anche i permessi di amministratore dice perché vuole la parola', async ({ app }) => {
+  const bersaglio = cartellaDaCancellare();
+  const page = await newtabPage(app);
+  await page.locator('#input').fill(`/${rmDi(bersaglio)} && sudo true`);
+  await page.locator('#input').press('Enter');
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  const st = await confirmState(page);
+  expect(st.hasInput, 'i permessi di amministratore vogliono la parola').toBe(true);
+  expect(st.fuori).toMatch(/cancella per sempre, senza passare dal cestino; in più chiede i permessi di amministratore/);
+  await clickConfirm(page, 'cancel');
+  expect(existsSync(bersaglio)).toBe(true);
+});
+
+test('il testo trascinato nella barra resta di altri anche svuotato e riportato con Annulla', async ({ app }) => {
+  const bersaglio = cartellaDaCancellare();
+  const page = await newtabPage(app);
+  const input = page.locator('#input');
+  const comando = `/${rmDi(bersaglio)}`;
+  await input.focus();
+  await page.evaluate((t) => {
+    const dati = new DataTransfer();
+    dati.setData('text/plain', t);
+    document.getElementById('input').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dati }));
+  }, comando);
+  await expect(input).toHaveValue(comando);
+  await input.focus();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.press('Delete');
+  await expect(input).toHaveValue('');
+  await page.keyboard.press('ControlOrMeta+Z');
+  await expect(input).toHaveValue(comando);
+  await input.press('Enter');
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  expect((await confirmState(page)).hasInput, 'trascinato, tolto e riportato: vuole ancora la parola').toBe(true);
+  await clickConfirm(page, 'cancel');
+  expect(existsSync(bersaglio)).toBe(true);
+});
+
+// Il comando scritto mentre Filo lavora parte a turno finito; col no torna nella barra, davanti a quello che c'era.
+test('una riga incollata nella barra resta di altri quando un comando in attesa ci torna davanti', async ({ app }) => {
+  const bersaglio = cartellaDaCancellare();
+  const page = await newtabPage(app);
+  const input = page.locator('#input');
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.setRaw(C.STORAGE_KEYS.FILO_ONBOARDING, { done: true, closedAt: Date.now() });
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    const attesa = new Promise((r) => { globalThis.__finisci19097 = r; });
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts }) => {
+      globalThis.__partito19097 = true;
+      await attesa;
+      return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, text: 'Fatto.', toolCalls: [], reasoningDetails: [], finishReason: 'stop' };
+    };
+  });
+  await input.fill('ciao');
+  await input.press('Enter');
+  await expect.poll(() => app.evaluate(() => globalThis.__partito19097 === true), { timeout: 15_000 }).toBe(true);
+  await input.fill(`/${rmDi(bersaglio)}`);
+  await input.press('Enter');
+  await expect(page.locator('.dash-bubble-attesa')).toHaveCount(1);
+  await app.evaluate(({ clipboard }, t) => clipboard.writeText(t), rmDi(bersaglio));
+  await input.focus();
+  await page.keyboard.press('ControlOrMeta+V');
+  await expect(input).toHaveValue(rmDi(bersaglio));
+
+  await app.evaluate(() => globalThis.__finisci19097());
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15_000 });
+  expect((await confirmState(page)).hasInput, 'il comando in attesa l\'ha scritto l\'utente').toBe(false);
+  await clickConfirm(page, 'cancel');
+  await expect(input).toHaveValue(`/${rmDi(bersaglio)}\n${rmDi(bersaglio)}`);
+  await input.press('Enter');
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  expect((await confirmState(page)).hasInput, 'dentro c\'è una riga incollata: vuole la parola').toBe(true);
+  await clickConfirm(page, 'cancel');
+  expect(existsSync(bersaglio)).toBe(true);
 });
 
 test('con il livello Conservativo anche una modifica scritta a mano chiede: le regole sono quelle di Filo', async ({ app }) => {
