@@ -974,8 +974,8 @@ function realignBeforeStart(root = ROOT) {
   try { installaControlloSpedizione(root); } catch (_) { /* senza, il push parte come prima */ }
   const push = tryGit(['push', '--force-with-lease', 'origin', `refs/heads/${branch}:refs/heads/${branch}`], root);
   if (!push.ok) {
-    console.error(`Ramo riallineato qui, ma non riesco a rispedirlo su origin:\n${push.out.slice(0, 300)}`);
-    console.error('La verifica può proseguire; prima di chiudere serve che il ramo arrivi su origin (di solito basta riprovare con la rete).');
+    console.error(`Ramo riallineato qui, ma non è arrivato su origin. ${testoPosizione(branch, posizioneDelRamo((a) => tryGit(a, root), branch), push.out)}`);
+    console.error('La verifica può proseguire; prima di chiudere serve che il ramo arrivi su origin.');
   }
   return true;
 }
