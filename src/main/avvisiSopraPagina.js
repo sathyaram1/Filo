@@ -82,7 +82,7 @@ function pulisci(stato) {
   }
   const viste = (Array.isArray(stato && stato.viste) ? stato.viste : carte)
     .filter((c) => c && typeof c === 'object' && c.id && !c.chiusa)
-    .map((c) => ({ id: testo(c.id), testo: testo(c.testo), indirizzo: sito(c.indirizzo) }));
+    .map((c) => ({ id: testo(c.id), testo: testo(c.testo), indirizzo: sito(c.indirizzo), tipo: testo(c.tipo) }));
   return { carte, altre, aperta, tema: { vars }, colonna, viste };
 }
 
