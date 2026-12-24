@@ -147,6 +147,7 @@
     if (!r.ok) {
       S().mostraErrore(erroreNuovi, r);
       nuovi = [];
+      spento = radio() === false;
     } else {
       S().mostraErrore(erroreNuovi, null);
       spento = r.spento === true;
