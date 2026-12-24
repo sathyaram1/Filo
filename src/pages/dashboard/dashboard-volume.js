@@ -450,10 +450,15 @@
     let aperto = false;
     let chiede = true;
     let info = {};
-    const barra = el('span', 'dash-vol-livello');
-    const piena = el('span');
-    barra.setAttribute('aria-hidden', 'true');
-    barra.appendChild(piena);
+    let barra = null;
+    let piena = null;
+
+    function prepara() {
+      barra = el('span', 'dash-vol-livello');
+      piena = el('span');
+      barra.setAttribute('aria-hidden', 'true');
+      barra.appendChild(piena);
+    }
 
     function ferma() {
       giro += 1;
