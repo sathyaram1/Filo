@@ -110,8 +110,8 @@
     r.appendChild(nome);
     const testo = senzaAccenti(`${v.nome} ${v.spiega} ${v.percorso}`);
     if (v.chiusa) {
-      const perche = nodo('span', 'mg-pz-chiusa', v.protetta ? 'Solo con una versione nuova' : 'Non si cambia da qui');
-      perche.title = v.chiusa;
+      const perche = nodo('span', 'mg-pz-chiusa', `${maiuscola(v.codiceDetto)} · ${v.protetta ? 'solo con una versione nuova' : 'non si cambia da qui'}`);
+      perche.title = `${perche.textContent}\n${v.chiusa}`;
       r.classList.add('mg-pz-riga--chiusa');
       r.appendChild(perche);
       r.addEventListener('contextmenu', (e) => { e.preventDefault(); window.SN_MANAGE_MENU.apri(e.clientX, e.clientY, [], { spiegazione: `${v.spiega}\n${v.chiusa}` }); });
