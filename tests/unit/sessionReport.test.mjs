@@ -829,8 +829,8 @@ test('orchestratore su Haiku 5.5: prezzato col suo listino, e le sue richieste o
     // A tariffa Haiku 4.5 sarebbe uscito 0,0186.
     assert.equal(o.costUsd, 0.0077);
     assert.deepEqual(o.oltreSoglia, { 'claude-haiku-5-5': 1 });
-    // w1: 110.000·0,625 + 10·2,50 = 68.775; w2 (Sonnet 5.5, lineare): 150.000·0,2 + 10·10 = 30.100.
-    assert.equal(rep.costUsd, Math.round(((68775 + 30100) / 1e6) * 10000) / 10000);
+    // w1: 110.000·0,625 + 10·2,50 = 68.775; w2 (Sonnet 5.5, lineare): 150.000·0,1 + 10·10 = 15.100.
+    assert.equal(rep.costUsd, Math.round(((68775 + 15100) / 1e6) * 10000) / 10000);
     assert.deepEqual(rep.oltreSoglia, { 'claude-haiku-5-5': 1 });
     assert.ok(!rep.notes.some((n) => /sconosciuto/.test(n)), JSON.stringify(rep.notes));
     assert.match(riassunto(rep)[3], /orchestratore \$0\.0077 \([^)]*oltre soglia: claude-haiku-5-5 1\)/);
