@@ -21,6 +21,18 @@
     return opt;
   }
 
+  // Su e giù fra le voci che si vedono; un campo tiene le sue frecce.
+  function frecce(e, dove) {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    if (e.target && e.target.matches && e.target.matches('textarea, input:not([type="checkbox"])')) return;
+    const opzioni = [...dove.querySelectorAll('.sn-select-option:not([aria-disabled="true"]):not([hidden])')].filter((o) => o.offsetParent);
+    if (!opzioni.length) return;
+    e.preventDefault();
+    const f = document.activeElement;
+    const i = opzioni.indexOf(f && f.closest ? f.closest('.sn-select-option') : null);
+    opzioni[(i + (e.key === 'ArrowDown' ? 1 : -1) + opzioni.length) % opzioni.length].focus();
+  }
+
   // Una voce del computer nella griglia: il disegno (l'ora, per l'orologio) e sotto il valore. `fa`: { apri, riquadro(punto),
   // passa, frase(), conta(come), gesto(ev) } di chi la tiene.
   function creaVoce(v, fa) {
