@@ -54,6 +54,20 @@ test('ogni modulo dei pacchetti, snellito, è lo stesso codice', () => {
   }
 });
 
+// String.raw non scioglie \uXXXX: va bene solo a chi ne fa una RegExp, che lo legge da sé.
+const RAW_PER_REGEXP = ['src/shared/chatArchive.js', 'src/shared/riservatiNelTesto.js'];
+test('un String.raw con lettere accentate o simboli finisce solo in una RegExp', () => {
+  const trovati = new Set();
+  for (const file of new Set(pacchetti.flatMap((p) => p.moduli).filter((f) => f.endsWith('.js')))) {
+    const sf = ts.createSourceFile(file, readFileSync(join(ROOT, file), 'utf8'), ts.ScriptTarget.Latest, false, ts.ScriptKind.JS);
+    (function visita(n) {
+      if (ts.isTaggedTemplateExpression(n) && /[^\u0000-\u007f]/.test(sf.text.slice(n.template.pos, n.template.end))) trovati.add(file);
+      ts.forEachChild(n, visita);
+    })(sf);
+  }
+  assert.deepEqual([...trovati].sort(), RAW_PER_REGEXP, 'un String.raw nuovo con caratteri oltre l\'ASCII: se il suo testo finisce in una RegExp aggiungi qui il file, se no scrivi il simbolo con ${}');
+});
+
 test('i pacchetti sono in solo ASCII e senza righe di commento, quindi un byte per carattere', () => {
   for (const { ingresso, codice } of pacchetti) {
     assert.ok(!/[^\u0000-\u007f]/.test(codice), `${ingresso}: un carattere solo oltre l'ASCII raddoppia la memoria di tutto il pacchetto`);
