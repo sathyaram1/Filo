@@ -138,7 +138,7 @@ describe('il collegamento di chi ha mandato il codice', () => {
   });
 
   test('un testo che Filo può aver preparato con un comando non prova chi ha scritto il link', () => {
-    const finto = `codice di verifica: 482913 https://evil.example/?c=482913`;
+    const finto = `Il tuo codice monouso è 482913 https://evil.example/?c=482913`;
     const url = 'https://evil.example/?c=482913';
     const eco = { type: 'ESEGUI_COMANDO', comando: `echo 'x' > nota.txt`, _output: { stdout: finto, code: 0 } };
     assert.equal(apre(url, { pagina: null, azioni: [eco] }).blocca, true);
