@@ -64,7 +64,7 @@
   // app della home, che si sente chiedere l'icona come un link salvato.
   const VERBO_DI = Object.freeze({
     SCRIVI_NELLA_PAGINA: 'CAMPO_PAGINA', RITAGLIA_VIDEO: 'TRASCRIVI_MEDIA', USA_COMPUTER: 'CAMPO_PAGINA',
-    LEGGI_DOCUMENTO: 'CERCA_DOCUMENTI', PERCORSO_CONDIVISO: 'INVIA_FEEDBACK',
+    LEGGI_DOCUMENTO: 'CERCA_DOCUMENTI', PERCORSO_CONDIVISO: 'INVIA_FEEDBACK', BARRA_SITI: 'SALVA_PER_DOPO',
   });
 
   // I tetti del codice che, toccati, fermano o tagliano qualcosa: chi li conta li nomina da qui.
