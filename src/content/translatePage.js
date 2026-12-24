@@ -62,6 +62,8 @@
   // Testo arrivato DOPO che la traduzione si era dichiarata finita (#407): sui siti a
   // scorrimento infinito è la norma, e senza accorgersene si ripagava tutta la pagina.
   let newContentSeen = false;
+  // Di quel testo, ce n'è comparso a un tocco dell'utente.
+  let scrittoAlTocco = false;
   let contentObserver = null;
   // Sottoalberi nascosti al momento della traduzione (fisarmoniche, «leggi tutto»): non
   // tradotti, ma se l'utente li apre il menu deve offrire di tradurli (#407).
