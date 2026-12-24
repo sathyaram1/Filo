@@ -135,7 +135,7 @@ async function azioneInviaFeedback(action, {
         };
       }
     }
-    const r = firmato.dallOwner ? await Mittente.spedisciDallOwner(payload) : await FB.submit(payload);
+    const r = await Mittente.spedisci(payload, { sua: firmato.dallOwner });
     const allegati = (payload.images || []).length + (payload.files || []).length;
     const nonSaliti = r && Array.isArray(r.failed) ? r.failed.map((f) => f && f.name).filter(Boolean) : [];
     // Il modello deve sapere quanti sono partiti davvero: l'utente può averne tolti nel riquadro.
