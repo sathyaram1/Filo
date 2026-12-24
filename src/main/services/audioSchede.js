@@ -84,8 +84,13 @@ async function regola(id, { livello, passo, muto } = {}) {
   let zittire = muto;
   if (livello != null || passo) {
     const nuovo = livello != null ? livello : prima == null ? null : Math.max(0, Math.min(100, prima + passo));
-    if (nuovo == null || !almenoUno(await manda(wc, { volume: nuovo / 100 }, RISPOSTA_MS))) return { ok: false, errore: 'scheda-non-regolabile' };
+    if (nuovo == null) return { ok: false, errore: 'scheda-non-regolabile' };
+    const scelto = s.volume;
     s.volume = nuovo / 100;
+    if (!almenoUno(await manda(wc, { volume: s.volume }, RISPOSTA_MS))) {
+      s.volume = scelto;
+      return { ok: false, errore: 'scheda-non-regolabile' };
+    }
     s.letto = s.volume;
     if (muto == null && x.tab.muted && nuovo > 0 && (livello != null || passo > 0)) zittire = false;
   }
