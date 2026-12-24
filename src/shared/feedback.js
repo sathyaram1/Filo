@@ -830,7 +830,11 @@
     // Best-effort: il feedback parte anche senza numero, invece di bloccare l'invio.
     let seq = null;
     try { seq = await nextSeq(); }
-    catch (e) { console.warn('[SN feedback] numerazione non disponibile:', e?.message || e); }
+    catch (e) {
+      // Se la manutenzione finisse fra il numero rifiutato e la scheda, il feedback nascerebbe senza numero.
+      if (M && /\(403\)/.test(String(e && e.message))) await M.fermaSe(403);
+      console.warn('[SN feedback] numerazione non disponibile:', e?.message || e);
+    }
 
     // Si cifra SOLO il contenuto che nessun altro utente deve leggere: `text` e `url`.
     // `title`/`name` no: li mostra il popup ricompense, sulla macchina di chi ha inviato.
