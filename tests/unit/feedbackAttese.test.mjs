@@ -588,6 +588,44 @@ test('eredità: oltre il tetto di feedback visitati si rifiuta col numero, mai u
   assert.match(r.motivo, /superano 2000 feedback/);
 });
 
+// #3587: un fermo voluto non sale per eredità, e un non fidato non passa la sua priorità.
+test('eredità: un fermo a 1 resta a 1 e non passa niente ai suoi; tolto il fermo sale, coi suoi', async () => {
+  const fonte = { id: 'B', num: '20', priority: 3, waitsFor: aspetta(['A', '10'], ['D', '11']) };
+  const docs = {
+    A: { num: '10', status: 'todo', priority: 1, fermo: true, waitsFor: aspetta(['Z', '9']) },
+    D: { num: '11', status: 'todo', priority: 1, waitsFor: [] },
+    Z: { num: '9', status: 'todo', priority: 1, waitsFor: [] },
+  };
+  const r = await daFidato(fonte, grafo(docs).leggi);
+  assert.deepEqual(r.alzati.map((a) => a.id), ['D'], 'chi non è fermo sale come sempre');
+  assert.deepEqual(r.sospesi, [{ id: 'A', num: '10', prima: 1, dopo: 3, da: { id: 'B', num: '20' }, motivo: 'fermo' }]);
+  assert.equal(A.notaSospesa(r.sospesi[0]), 'priorità 3 da #20, che lo aspetta: sospesa finché resta fermo');
+
+  docs.A.fermo = false;
+  const dopo = await daFidato(fonte, grafo(docs).leggi);
+  assert.deepEqual(dopo.alzati.map((a) => [a.id, a.dopo]), [['A', 3], ['D', 3], ['Z', 3]]);
+  assert.deepEqual(dopo.sospesi, []);
+});
+
+test('eredità: un non fidato non passa la sua priorità, nemmeno a metà catena; diventato fidato scatta e la passa', async () => {
+  const w = aspetta(['A', '10']);
+  const docs = { A: { num: '10', status: 'todo', priority: 1, waitsFor: [] }, B: { num: '20', status: 'todo', priority: 1, fidato: false, waitsFor: w } };
+  for (const fidato of [false, undefined, 'fidato']) {
+    const r = await A.ereditaPriorita({ id: 'B', num: '20', priority: 3, fidato, waitsFor: w }, grafo(docs).leggi);
+    assert.deepEqual(r.alzati, [], `fidato: ${fidato}`);
+    assert.deepEqual(r.sospesi.map((s) => [s.id, s.motivo]), [['A', 'non_fidato']]);
+    assert.equal(A.notaSospesa(r.sospesi[0]), 'priorità 3 da #20, che lo aspetta: sospesa finché #20 non è fidato');
+  }
+  const catena = await daFidato({ id: 'C', num: '30', priority: 3, waitsFor: aspetta(['B', '20']) }, grafo(docs).leggi);
+  assert.deepEqual(catena.alzati.map((a) => a.id), ['B'], 'B sale perché lo aspetta un fidato, A no');
+
+  const b = { priority: 3, waitsFor: w };
+  assert.equal(A.scattaEredita({ ...b, fidato: false }, { ...b, fidato: true }), true, 'reso fidato');
+  assert.equal(A.scattaEredita({ ...b, fidato: true }, { ...b, fidato: false }), false, 'fiducia tolta: niente si riabbassa');
+  assert.deepEqual((await daFidato({ id: 'B', num: '20', ...b }, grafo(docs).leggi)).alzati.map((a) => [a.id, a.dopo]), [['A', 3]]);
+  assert.deepEqual((await daFidato({ id: 'B', status: 'archived', ...b }, grafo(docs).leggi)).alzati, [], 'un chiuso non aspetta più');
+});
+
 // ── #1756.1: due scritture contemporanee non si cancellano ──────────────────
 
 test('daScrivereSu: l\'elenco intero sostituisce; il gesto tiene quelle lette tranne le tolte, quelle senza numero per id', () => {
