@@ -353,7 +353,7 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     }
     const nuovi = daScrivere.filter((ev) => !normale.stato.ids.has(ev.id));
     if (!nuovi.length) return { scritti: [], tolti: 0, pagine: 0 };
-    await scriviInCoda(nuovi.map(E().riga).join(''));
+    await scriviInCoda(righeABlocchi(nuovi));
     for (const ev of nuovi) {
       const r = E().applica(normale.stato, ev);
       tolti += r.tolti;
