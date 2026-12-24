@@ -1088,7 +1088,7 @@
     b.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       contaGesto('carta_home', { carta: v.id, colonna: 'altro', come: 'tasto_destro' });
-      apriMenu(e.clientX, e.clientY, vociAltro(v, dove, b));
+      apriMenu(e.clientX, e.clientY, vociAltro(v, dove, b), b);
     });
     b.addEventListener('keydown', (e) => {
       if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
