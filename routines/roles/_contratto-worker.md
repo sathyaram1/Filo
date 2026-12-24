@@ -166,9 +166,11 @@ Una sessione cloud si spegne da sola dopo circa otto ore, senza preavviso, e
 con lei muore chi lavora: il biglietto resta preso e chi riprende non sa dove
 eri (#3108). Un gancio te lo dice in tempo, con un avviso «LIMITE DELLA
 SESSIONE» due ore prima e uno all'ultima ora; `finish:check` si ferma da sé
-prima della fine. Al primo avviso aggiorna e consegna il piano, e non lanciare
-niente che non finisca in tempo. Se il lavoro non ci sta, consegna il piano
-aggiornato, aspetta o ferma i tuoi comandi e rilascia così:
+prima della fine. Al primo avviso non lanciare più niente che non finisca in
+tempo e, se il tuo lavoro ha un piano, aggiornalo e consegnalo. Chi verifica
+non ne ha uno e non lo consegna: prenderebbe il posto di quello di chi
+corregge. Se il lavoro non ci sta, aspetta o ferma i tuoi comandi e rilascia
+così:
 
 ```bash
 node scripts/routine-channel.mjs release <biglietto> --role <il tuo ruolo> --ripresa "<dove sei arrivato>"
