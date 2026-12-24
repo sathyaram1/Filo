@@ -463,7 +463,7 @@ module.exports = function register(on, ctx) {
     await Appunti().cambia((voci) => {
       const viste = new Set([nuova]);
       const resto = voci.filter((x) => { const k = chiaveAppunto(x); if (viste.has(k)) return false; viste.add(k); return true; });
-      return [{ ...e, ts: Date.now() }, ...resto];
+      return [{ ...e, ts: Date.now(), nascosta: undefined }, ...resto];
     });
     clipboardChanged();
     return { ok: true };
