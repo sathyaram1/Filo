@@ -63,7 +63,8 @@ test('il codice letto finisce nel file e si ritrova, il modello non lo vede mai,
     await chiedi(page, `leggi ${url} e salvami il codice in un file`);
     const testi = await diciSi(page, async () => existsSync(file) && readFileSync(file, 'utf8').includes(CODICE));
     expect(readFileSync(file, 'utf8').trim()).toBe(CODICE);
-    console.log(testi.join('\n---\n'));
+    expect(testi.join('\n'), 'il riquadro dice quale dato va al posto del segnaposto')
+      .toContain(`Al posto di ${POSTO} va il dato vero, letto dalla pagina 127.0.0.1.`);
     mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ path: join(SHOTS, 'uscite-dopo-un-codice-file.png') });
 
