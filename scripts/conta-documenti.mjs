@@ -424,6 +424,7 @@ export async function main(argv = process.argv.slice(2), {
   let conto;
   try {
     conto = await contaRaccolte(cliente, { avanzamento: avanzamentoSu(err) });
+    conto.prossimoFeedback = await cliente.prossimoFeedback();
   } catch (e) {
     avvisa(`\nConteggio interrotto: ${String((e && e.message) || e)}\nNiente salvato: rilancia.`);
     avvisa(cliente.letture.riga());
