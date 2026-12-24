@@ -28,7 +28,7 @@ const SERVIZI = new Set([
   'sisal', 'snai', 'bet', 'better', 'planet', 'origin', 'epic', 'riot', 'blizzard', 'battle', 'nintendo', 'playstation', 'xbox', 'clash', 'rockstar',
   // Account e lavoro
   'duo', 'authenticator', 'keeper', 'samsung', 'sony', 'adobe', 'notion', 'obsidian', 'azure', 'oracle', 'loom', 'miro', 'intercom',
-  'superhuman', 'brave', 'opera', 'chrome', 'firefox', 'safari', 'perplexity', 'copilot', 'mistral',
+  'superhuman', 'box', 'mega', 'linear', 'cursor', 'render', 'plus', 'canvas', 'clever', 'brave', 'opera', 'chrome', 'firefox', 'safari', 'perplexity', 'copilot', 'mistral',
 ]);
 
 // Oltre, la chiamata al modello non aspetta il dizionario: le etichette incerte restano coperte.
