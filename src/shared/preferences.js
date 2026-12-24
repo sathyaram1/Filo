@@ -3579,20 +3579,19 @@
     return scelte.length === 1 ? { setter: scelte[0] } : { ambigui: scelte };
   }
 
-  // «Torna alla partenza» chiesto a parole (#3072), come nel tasto destro: chi applica legge `partenza`, i percorsi che
-  // tornano a seguirla. Senza l'elenco delle impostazioni (alcune pagine) decide il setter.
-  const PAROLE_PARTENZA = /^(?:(?:torna|riporta|rimetti|segui)(?:la|lo)? )?(?:(?:a|al|alla|il|la|come|di) )?(?:valore )?(?:di )?(?:partenza|predefinit[oaie]|serie|default|azzera|reset)$/;
+  // «Torna alla partenza» chiesto a parole (#3072), come nel tasto destro: le stesse parole per ogni voce aperta. Senza
+  // l'elenco delle impostazioni (alcune pagine) decide il setter.
+  const PAROLE_PARTENZA = /^(?:(?:torna|riporta|rimetti|metti|segui|ripristina)(?:l[aoie])? )?(?:(?:a|al|alla|ai|alle|il|lo|la|i|le|come|di|quell[oaie]) )*(?:valor[ei] )?(?:di )?(?:partenza|predefinit[oaie]|serie|default|original[ei]|inizial[ei]|azzera|reset|ripristina(?:l[aoie])?)$/;
+  // Queste per qualche voce sono un valore suo (il testo «normale», il suono «standard»): vince il valore.
+  const PAROLE_AMBIGUE = /^(?:(?:torna|riporta|rimetti|metti)(?:l[aoie])? )?(?:(?:a|al|alla|il|la|come|quell[oa]) )*(?:normal[ei]|standard)$/;
   const chiedeLaPartenza = (v) => PAROLE_PARTENZA.test(pianoChiave(v));
-  function versoLaPartenza(setter, rawVal) {
+  function applicaSetter(setter, rawVal, attuali) {
     const E = global.SN_ELENCO_IMPOSTAZIONI;
-    const P = global.SN_PARTENZE;
     const percorsi = Array.isArray(setter.scrive) ? setter.scrive : [];
-    if (!E || !P || !percorsi.length || !percorsi.every((p) => E.aperta(p)) || !chiedeLaPartenza(rawVal)) return null;
-    return {
-      partial: percorsi.reduce((o, p) => P.scrivi(o, p, P.valore(p)), {}),
-      label: `${percorsi.map((p) => `${E.nome(p)} → ${E.leggibile(p, P.valore(p))}`).join(', ')}, la partenza`,
-      partenza: [...percorsi],
-    };
+    const segue = !!E && percorsi.length > 0 && percorsi.every((p) => E.aperta(p));
+    // Con più di due voci l'elenco dei valori sarebbe una riga illeggibile: lo dice il setter, a parole sue.
+    if (segue && percorsi.length <= 2 && chiedeLaPartenza(rawVal)) return ritorno(percorsi);
+    return setter.build(rawVal, attuali) || (segue && PAROLE_AMBIGUE.test(pianoChiave(rawVal)) ? ritorno(percorsi) : null);
   }
 
   // Trova il setter giusto per una chiave e costruisce il partial. Ritorna { partial, label, costo, allenta, dove,
