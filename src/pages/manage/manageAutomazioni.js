@@ -478,7 +478,7 @@
         setCapMsg(field, `Vuoto o non numerico: non salvato. Scrivi un numero${f.min === 0 ? ', 0 compreso' : ''}.`, 'err');
         return;
       }
-      f.input.value = String(val); // normalizza eventuali fuori-range
+      f.input.value = scritto(f, val); // normalizza eventuali fuori-range
       return salvaAuto(field, async (ultima) => {
         // Scrive su Firestore (la config che il server della critica legge); il main applica il gate
         // admin e ri-clampa, quindi si usa il valore confermato.
