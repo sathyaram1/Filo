@@ -48,8 +48,7 @@ const register = require(resolve(ROOT, 'src', 'main', 'services', 'handlers', 'a
 const ensureVero = FB.ensureSeqCounter;
 
 // Firestore in memoria: la collezione dei feedback e il contatore, con le
-// regole di firestore.rules sul contatore (owner: qualunque intero; chiunque
-// altro: avanti di uno, fino a un milione, sulla versione che ha letto). `contatore: null`: non esiste.
+// regole di firestore.rules sul contatore (lo scrive solo l'owner). `contatore: null`: non esiste.
 function firestore({ contatore, documenti }) {
   const db = { contatore, versione: 1, documenti: documenti.map((d) => ({ ...d })), creati: [] };
   globalThis.fetch = async (url, opts = {}) => {
