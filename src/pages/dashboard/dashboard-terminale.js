@@ -284,9 +284,9 @@
 
   // #892.1 — prima di partire il comando passa dai livelli di autonomia, come quelli di Filo: la risposta la dà il main,
   // che la richiede quando il comando parte. Torna false se la persona ha detto no e non è partito niente.
-  async function chiediPrimaDiLanciare(command, { cwd, shell, daFuori = false }) {
+  async function chiediPrimaDiLanciare(command, { cwd, shell, daFuori }) {
     let v = null;
-    try { v = await window.filo?.shellVaglia?.({ command, cwd, shell, daFuori: daFuori === true }); } catch (_) { v = null; }
+    try { v = await window.filo?.shellVaglia?.({ command, cwd, shell, daFuori }); } catch (_) { v = null; }
     if (!v || !v.ok) return { via: true };
     if (v.risposta === 'si') return { via: true };
     if (v.risposta === 'no') return { via: true, no: v.no || 'Questo comando non lo lancio.' };
