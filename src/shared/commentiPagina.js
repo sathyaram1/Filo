@@ -158,7 +158,7 @@
 
   // Dove i commenti non si riconoscono (X, Facebook, Instagram, Discourse: nomi generati o parole loro) l'Aiuto riceve
   // il testo già caricato della pagina, anche fuori schermo: una regola che non dipende da come il sito scrive il codice.
-  function testoDellaPagina(d) {
+  function testoDellaPagina(d, tetto) {
     const corpo = d.body;
     if (!corpo) return null;
     const resa = (el) => { try { return el.getClientRects().length > 0; } catch (_) { return true; } };
