@@ -235,7 +235,7 @@ function notifica(n, { incognito } = {}) {
     testo: n.text, genere: stringa(n.kind) ? n.kind : undefined, notifica: stringa(n.id) ? n.id : undefined,
     url: stringa(n.url) && /^https?:\/\//i.test(n.url) ? n.url : undefined,
     nomiDi: nomiDi || undefined,
-  },{ incognito, via: null, autore: 'filo' });
+  }, { incognito, via: null, autore: 'filo' });
 }
 
 // Gli avvisi brevi che Filo manda dentro la pagina (`pagina`): uno per avviso, anche quando arriva a più schede.
