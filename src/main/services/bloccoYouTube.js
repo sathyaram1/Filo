@@ -111,6 +111,7 @@ async function caricaCache() {
     const d = JSON.parse(await fsp.readFile(fileCache(), 'utf8'));
     if (d && d.formato === FORMATO && d.insieme && Array.isArray(d.insieme.regole)) {
       usa({ regole: d.insieme.regole, eccezioni: d.insieme.eccezioni || [], ignote: d.insieme.ignote || [] }, Number(d.aggiornateIl) || 0);
+      versioneSpenta = String(d.versioneSpenta || '');
       return true;
     }
   } catch (_) {}
