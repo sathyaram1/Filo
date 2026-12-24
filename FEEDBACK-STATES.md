@@ -172,11 +172,14 @@ anche un lavoro dell'iter (`manageTabFor` con `opts.fusioni`), e lì «→ In co
   della fusione→ `revision_capability` (riallineamento: main è avanzato e il
   merge non passa più da solo — non è una bocciatura di qualità, il contatore M
   non si muove; il ramo viene ribasato e ripassa verifica e sicurezza sul
-  contenuto nuovo). Chi ribasa non corregge gli unit rossi: li elenca, e chi
-  verifica ne fa rilievi interni (#1204). Gli stessi unit rossi del rifiuto
-  prima non tornano al riallineamento (#2704): vanno al correttore, col
-  segnalibro di ripresa, e dopo il suo giro fermano il lavoro con una domanda
-  di processo al manutentore (all'owner, `loop`, a manutentore spento). Coi
+  contenuto nuovo, o torna al cancello se il lavoro non è cambiato: sotto,
+  «La verifica dopo un riallineamento»). Chi ribasa non corregge i rossi: li
+  elenca, e se il lavoro è cambiato chi verifica ne fa rilievi interni (#1204).
+  Gli stessi rossi del rifiuto prima (unit, o suite del server), o una seconda
+  fermata senza i nomi, non tornano al riallineamento (#2704, #3443): vanno al
+  correttore, col segnalibro di ripresa, e dopo il suo giro fermano il lavoro
+  con una domanda di processo al manutentore, che dice quanti sono e non i
+  titoli (all'owner, `loop`, a manutentore spento). Coi
   bilanci finiti la verifica che segue quel rifiuto manda al correttore,
   una volta, i rilievi che metterebbe da parte. Regola nel server,
   `functions/src/routine/rossiDelRamo.js`.
