@@ -129,7 +129,8 @@ const daElenco = (elenco, v, altrimenti = '') => (typeof v === 'string' && elenc
 
 /**
  * Una risposta di `interventi` ridotta a valori da elenco e numeri: `origine`, `ruolo` (null se non si sa), `consigliata`
- * (true, false o null), `principi` (intero o null). Un server vecchio senza i campi dà null, che si stampa col trattino. PURA.
+ * (true, false o null), `principi` (intero o null), `versoOwner` (perché è arrivata a lui e non al manutentore, #3478).
+ * Un server vecchio senza i campi dà null, che si stampa col trattino. PURA.
  */
 export function formaRisposta(d) {
   const x = d && typeof d === 'object' ? d : {};
