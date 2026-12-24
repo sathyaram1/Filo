@@ -549,5 +549,5 @@ const _perProve = {
 
 module.exports = {
   CS_ASCOLTO, RISPOSTA_MS, script, interpretaCerca, interpretaAbbina, richiestaAgente, rssi,
-  cerca, abbina, risposta, trovaNuovo, cercaSulComputer, abbinaSulComputer, eseguiInterattivo, _perProve,
+  cerca, abbina, risposta, trovaNuovo, cercaSulComputer, abbinaSulComputer, eseguiInterattivo, dialogo, _perProve,
 };
