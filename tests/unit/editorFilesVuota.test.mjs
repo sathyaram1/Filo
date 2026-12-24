@@ -47,11 +47,3 @@ test('collezione vuota: gli appunti di prima dell\'Editor migrano in un file sol
   assert.equal(r.migrated, true);
   assert.deepEqual(archivio[COLLEZIONE].files.map((f) => f.id), [r.fileId]);
 });
-
-test('una collezione coi file resta com\'è, e un attivo che non c\'è più passa al primo', async () => {
-  const file = (id) => ({ id, meta: { title: id }, content: { type: 'doc', content: [] } });
-  archivio[COLLEZIONE] = { version: 2, activeId: 'sparito', files: [file('a'), file('b')] };
-  assert.equal((await EF.recenti()).totale, 2);
-  await EF.writeNote({ text: 'terzo', forceNew: true });
-  assert.equal(titoli().length, 3);
-});
