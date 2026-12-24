@@ -376,6 +376,8 @@ export const PROVE_DI_CHI_DECIDE = new Map([
   ['src/shared/cmdGruppi.js', PROVE_COMANDI],
   ['src/shared/cmdGit.js', PROVE_COMANDI],
   ['src/shared/cmdPerimetro.js', PROVE_COMANDI],
+  ['src/shared/cmdRete.js', PROVE_COMANDI],
+  ['src/shared/cmdElenchi.js', PROVE_COMANDI],
   ['src/shared/cmdSovrascritture.js', PROVE_COMANDI],
   ['src/shared/cmdPacchetti.js', PROVE_COMANDI],
   ['src/shared/cmdCosto.js', PROVE_COMANDI],
