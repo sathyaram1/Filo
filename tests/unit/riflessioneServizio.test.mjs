@@ -156,7 +156,7 @@ test('di una pagina delicata il modello legge solo il sito, di una di casa nient
     try { await parti(); } finally { globalThis.SN_DELICATE.filtro = vero; }
     assert.match(JSON.stringify(chiamate.at(-1)), /una pagina di enel\.example/);
     assert.doesNotMatch(JSON.stringify(chiamate.at(-1)), /TITOLO-/);
-  } finally { A.list = elenco; await S.updateSettings({ paginaDelicata: { siti: [] } }); }
+  } finally { A.list = elenco; await S.updateSettings({ security: { pagineDelicate: { siti: [] } } }); }
 });
 
 test('una pagina senza titolo non porta al modello il suo indirizzo', async () => {
