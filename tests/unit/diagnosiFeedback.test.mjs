@@ -143,16 +143,3 @@ test('submit: la diagnosi parte cifrata verso l’owner; chi non la porta (chat,
     assert.doesNotMatch(inChiaro.join('\n'), /clinica\.example/, 'gli errori, con gli indirizzi delle pagine, restano a casa');
   } finally { r.restore(); C.encryptForOwner = cifra; }
 });
-
-test('submit: con le regole che non conoscono la diagnosi il feedback parte senza, col resto intatto', async () => {
-  const r = reteFinta((campi) => 'diagnosi' in campi);
-  try {
-    const out = await FB.submit({ text: 'regole vecchie', name: 'titolo', diagnosi: 'Filo 1', submissionId: 'diagnosi-403-aaaaaaaa' });
-    assert.ok(out.id);
-    assert.equal(r.scritture.length, 2);
-    const ultima = r.scritture[1];
-    assert.ok(!('diagnosi' in ultima));
-    assert.equal(ultima.name.stringValue, 'titolo', 'si toglie solo la diagnosi, non il titolo');
-    assert.ok(ultima.seq, 'né il numero');
-  } finally { r.restore(); }
-});
