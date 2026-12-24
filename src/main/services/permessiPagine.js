@@ -563,10 +563,9 @@ function delClicDiFilo(wc, punto) {
 }
 
 // Il clic di Filo è input vero per Chromium, che ne fa un'attivazione per il riquadro e i suoi antenati per tutta la sua
-// durata (GESTO_MS): finché dopo non arriva un gesto dell'utente, i poteri riservati al gesto non passano (#1278). Lo
-// stesso per il clic arrivato a un documento ancora vuoto (#3423.1).
+// durata (GESTO_MS): finché dopo non arriva un gesto dell'utente, i poteri riservati al gesto non passano (#1278).
 function attivazioneDiFilo(wc) {
-  const t = Math.max((wc && wc._filoClicDiFiloAlle) || 0, (wc && wc._filoClicSulVuotoAlle) || 0);
+  const t = (wc && wc._filoClicDiFiloAlle) || 0;
   if (!t || Date.now() - t >= GESTO_MS) return false;
   return Math.max(wc._filoGestoVeroAlle || 0, wc._filoGestoFinestraAlle || 0) <= t;
 }
