@@ -99,16 +99,7 @@ async function trascina(page, { name, type, base64 }) {
   }, { name, type, base64 });
 }
 
-/** I campi di un documento Firestore che servono qui, in chiaro. */
-function allegatiDelDocumento(doc) {
-  const f = doc.fields || {};
-  const images = ((f.images && f.images.arrayValue && f.images.arrayValue.values) || []).map((v) => v.stringValue);
-  const files = ((f.files && f.files.arrayValue && f.files.arrayValue.values) || []).map((v) => {
-    const m = v.mapValue.fields;
-    return { url: m.url.stringValue, name: m.name.stringValue, type: m.type.stringValue };
-  });
-  return { images, files };
-}
+const allegatiDelDocumento = (doc) => ({ images: doc.images || [], files: doc.files || [] });
 
 test('un’immagine e un .txt arrivano nel deposito come blob cifrati e Gestione li riapre; un .zip non parte', async ({ app, shell, openTab }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
