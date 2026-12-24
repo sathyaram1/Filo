@@ -258,6 +258,15 @@ describe('le parti della suite e il tetto di tempo', () => {
     assert.deepEqual(specSuDisco(resolve(__dirname, 'cartella-che-non-c-e')), []);
   });
 
+  // La stessa regola decide se una segnalazione «rosso su main» si giudica dalle corse: si confronta su ogni prova del repo.
+  test('dellaSuite dice di sì ai soli file che raccoglie Playwright, fra tutti quelli di prova del repo', async () => {
+    const { nelRepo, specDellaSuite } = await import('../helpers/suite.mjs');
+    const prove = nelRepo().filter((f) => /\.(?:spec|test)\.\w+$/.test(f) && existsSync(resolve(__dirname, '..', '..', f)));
+    assert.ok(prove.some((f) => f.startsWith('tests/unit/')));
+    assert.deepEqual(prove.filter(dellaSuite).sort(), (await specDellaSuite()).sort());
+    for (const f of ['tests/verifica/12/x.spec.mjs', 'tests/unit/x.test.mjs', 'functions/test/x.test.js', 'tests/.shots/x.spec.mjs', '']) assert.equal(dellaSuite(f), false, f);
+  });
+
   test('una corsa completa non nomina file non raggiunti nel registro', () => {
     const righe = righeRegistro({ nuovi: [] }, { nonRaggiunti: [{ file: 'tests/x.spec.mjs' }] });
     assert.deepEqual(righe, ['[registro-suite] esito\tcompleto']);
