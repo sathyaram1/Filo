@@ -60,7 +60,7 @@ async function mandaDalRiquadro(page, testo, allegato) {
 
 const righe = (bacheca) => bacheca.locator('#bdMie .bd-mia');
 
-test('mandata dal riquadro compare in Bacheca, diventa «inviata» col numero e «risolta» all\'annuncio dell\'avvio', async ({ app, shell, openTab }) => {
+test('mandata dal riquadro compare in Bacheca, diventa «in coda» col numero e «risolta» all\'annuncio dell\'avvio', async ({ app, shell, openTab }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await reteFinta(app);
   const home = await paginaConContentScript(app, 'filo://newtab');
