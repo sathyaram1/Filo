@@ -202,4 +202,4 @@ function audioSpostato(r) {
   return r && r.errore && !SENZA_COLPA.has(r.errore) ? false : null;
 }
 
-module.exports = { CS_USCITA, script, interpretaUscita, audioSpostato };
+module.exports = { CS_USCITA, MAC_TROVA, LINUX_CAMBIA, script, interpretaUscita, audioSpostato };
