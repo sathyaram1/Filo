@@ -708,10 +708,12 @@
       if (!r) return;
       rimettendo = true;
       try { const sel = selezioneDi(el); sel.removeAllRanges(); sel.addRange(r); } catch (_) {} finally { rimettendo = false; }
-      await pausa(40);
+      // C'è chi legge la selezione con un decimo di secondo di ritardo (Slate).
+      await pausa(200);
       if (ultimaMano > dal || !el.isConnected || !haFuoco(el, f)) return;
-      rimettendo = true;
-      try { (el.ownerDocument || document).execCommand('delete', false); } catch (_) {} finally { rimettendo = false; }
+      const ora = R.dopoIlSito(nostro, testoEditor(el));
+      if (ora.esito !== 'togli' || ora.da !== d.da || ora.a !== d.a) return;
+      await cancellaScelto(el, modello);
       await pausa(100);
     } finally { lasciaFuoco(el, f); }
   }
