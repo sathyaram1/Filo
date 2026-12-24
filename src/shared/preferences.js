@@ -1457,6 +1457,21 @@
       },
     },
     {
+      scrive: ['menuIcone.chiusura'],
+      costo: 1,
+      aiuto: '"subito" | "conferma" (dopo il clic su un\'icona il menu del tasto destro si chiude subito, o resta circa 200 ms per mostrare la conferma)',
+      keys: ['menu_icone_chiusura', 'chiusura del menu', 'chiusura del tasto destro', 'il menu resta aperto dopo il clic'],
+      build(v) {
+        const t = String(v == null ? '' : v).trim().toLowerCase();
+        // «il menu resta aperto dopo il clic: no» vale subito, «sì» la conferma.
+        const si = parsePrefBool(v);
+        const chiusura = /\b(?:non|senza)\b|subito|immediat/.test(t) ? 'subito' : /conferm|resta|attimo/.test(t) ? 'conferma'
+          : si === null ? '' : si ? 'conferma' : 'subito';
+        if (!chiusura) return null;
+        return { partial: { menuIcone: { chiusura } }, label: `Il menu del tasto destro dopo il clic → ${chiusura === 'subito' ? 'si chiude subito' : 'resta un attimo per la conferma'}` };
+      },
+    },
+    {
       scrive: ['barraLaterale.attesaMs'],
       costo: 1,
       aiuto: 'millisecondi 100-3000 (attesa sul bordo prima che la barra laterale si apra)',

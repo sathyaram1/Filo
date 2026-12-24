@@ -198,6 +198,7 @@ function loadContentScripts() {
   try { require(path.join(SHARED_DIR, 'confirmUi.js')); } catch (e) { console.error('[Filo riquadri] confirmUi.js', e); }
   try { require(path.join(SHARED_DIR, 'chatErrors.js')); } catch (e) { console.error('[Filo riquadri] chatErrors.js', e); }
   try { require(path.join(SHARED_DIR, 'icons.js')); } catch (e) { console.error('[Filo riquadri] icons.js', e); }
+  try { require(path.join(SHARED_DIR, 'iconeMoto.js')); } catch (e) { console.error('[Filo riquadri] iconeMoto.js', e); }
   try { require(path.join(SHARED_DIR, 'qr.js')); } catch (e) { console.error('[Filo riquadri] qr.js', e); }
   try { require(path.join(SHARED_DIR, 'calcMarkers.js')); } catch (e) { console.error('[Filo riquadri] calcMarkers.js', e); }
   try { require(path.join(SHARED_DIR, 'overlayPlacement.js')); } catch (e) { console.error('[Filo riquadri] overlayPlacement.js', e); }

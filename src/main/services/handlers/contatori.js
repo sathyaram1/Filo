@@ -219,6 +219,8 @@ module.exports = function register(on, ctx) {
       if (k) contatori.finitaInCorso(k);
       return { ok: contatori.attivita(fine[0], fine[1]) };
     }
+    // L'errore si legge nella pagina, ma l'icona premuta può stare nella barra laterale: decide lei se è la sua.
+    if (m.misura === 'avviso' || m.misura === 'errore-modello') { try { ctx.winOf(sender)._filoTabs.barra.errore(); } catch (_) {} }
     const attese = { vistoMs: numero(m.vistoMs), fineMs: numero(m.fineMs) };
     let ok = false;
     switch (m.misura) {

@@ -205,7 +205,17 @@
     sceltaNelMenu(voce);
   }
 
-  function close() {
+  // Il menu chiuso di cui resta l'immagine finché l'icona premuta mostra la conferma (#3136): non riceve più niente.
+  let fantasma = null;
+  function togliFantasma() {
+    if (!fantasma) return;
+    clearTimeout(fantasma.tempo);
+    fantasma.root.remove();
+    fantasma = null;
+  }
+
+  function close({ resta = false } = {}) {
+    togliFantasma();
     try { dismissTooltip(); } catch (_) {}
     nascondiBersaglio();
     lettura.via();
@@ -216,7 +226,12 @@
       document.removeEventListener('click', sceltaDalClic, true);
       const torna = activeMenu.opener;
       const eraDentro = activeMenu.root.contains(document.activeElement);
-      activeMenu.root.remove();
+      if (resta) {
+        const { root } = activeMenu;
+        if (eraDentro) document.activeElement.blur();
+        root.style.pointerEvents = 'none';
+        fantasma = { root, tempo: setTimeout(togliFantasma, Forma().RESTA_MS) };
+      } else activeMenu.root.remove();
       if (eraDentro && torna && torna.isConnected && typeof torna.focus === 'function') {
         try { torna.focus({ preventScroll: true }); } catch (_) {}
       }
@@ -1355,7 +1370,10 @@
       try { it.onClick && it.onClick(b); } catch (er) { console.error(er); }
       return;
     }
-    if (chiudi) close();
+    if (chiudi) {
+      const g = b.closest('.sn-menu-griglia');
+      close({ resta: !!(g && g.__snConferma && activeMenu && activeMenu.root.contains(g)) && !!global.SN_MOTO?.conferma(b) });
+    }
     try { it.onClick && it.onClick(); } catch (er) { console.error(er); }
   }
 
@@ -1535,6 +1553,7 @@
     // Spenta con una classe: l'attributo `disabled` azzera i pointer event e l'icona non si trascinerebbe più.
     if (sub.disabled) { b.classList.add('sn-menu-btn-disabled'); b.dataset.snDisabled = '1'; }
     segnaAcceso(b, sub);
+    if (sub.inCorso) b.setAttribute('data-in-corso', '');
     const valore = sub.valore && typeof sub.valore === 'object' ? sub.valore : null;
     if (valore) {
       // Un'azione con un valore (velocità 1×, dimensione 119%) ha il valore come icona.
@@ -1672,6 +1691,7 @@
     }
     g.__snColonne = Number.isFinite(a.colonne) ? a.colonne : null;
     g.__snRiposo = String(it.oggetto || '');
+    g.__snConferma = a.chiusura === 'conferma';
     // «Solo al passaggio» (#3069.3): a riposo niente riga; sopra un'icona il riquadro cresce verso l'alto.
     g.__snAlPassaggio = a.nome === 'passaggio';
     if (g.__snAlPassaggio) g.classList.add('sn-menu-griglia-al-passaggio');
@@ -2072,5 +2092,6 @@
     // C'è un menu aperto adesso? Lo chiede content.js per decidere di chi è
     // l'Esc quando si è a tutto schermo (#514).
     isOpen: () => !!activeMenu,
+    inConferma: () => !!fantasma,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

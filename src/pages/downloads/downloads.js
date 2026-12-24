@@ -53,6 +53,7 @@
   // Un errore letto qui si conta come nella barra delle schede, per chiave dell'elenco chiuso (#1461): mai il testo.
   function flashErrore(text, chiave) {
     try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.CONTATORI_EVENTO, misura: 'avviso', chiave })).catch(() => {}); } catch (_) {}
+    globalThis.SN_MOTO.errore();
     flash(text);
   }
   // Tempi e puntatore come ogni altro avviso (#1289): nascosto non prende il puntatore, visibile sì.
@@ -280,6 +281,7 @@
     const icon = document.createElement('div');
     icon.className = 'dl-icon';
     icon.innerHTML = typeof ICONS.download === 'function' ? ICONS.download(22) : '';
+    globalThis.SN_MOTO.inCorso(icon, r.state === 'progressing');
     row.appendChild(icon);
 
     const name = document.createElement('div');
