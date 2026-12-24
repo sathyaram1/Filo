@@ -759,7 +759,7 @@ test('ogni cosa successa col testo di altri pesa come quando la riporta uno stru
   const letto = fonteDi({ type: 'LEGGI_FILE', fileId: 'f1', _output: { text: 'Capitolo 1' } });
   assert.deepEqual(fonteDiAccaduto({ tipo: 'file', file: 'f1', titolo: 'Tesi' }), letto);
   assert.deepEqual(fonteDellaConversazione({ app: 'editor', rif: 'f1:aiuto-x' }), letto);
-  const agita = fonteDi({ type: 'CLICCA_PAGINA', _output: { paginaAgita: true, testo: 'x' } });
+  const agita = fonteDi({ type: 'ELEMENTI_PAGINA', _output: { paginaAgita: true, testo: 'x' } });
   assert.deepEqual(fonteDiAccaduto({ tipo: 'azione', nomiDi: 'etichette' }), agita);
   // Una parola che qui manca vale autore ignoto, non «niente».
   assert.equal(fonteDiAccaduto({ tipo: 'azione', nomiDi: 'nuova' }).classe, 5);
