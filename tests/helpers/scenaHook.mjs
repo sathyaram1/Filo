@@ -60,6 +60,14 @@ export function scene({ poison = false } = {}) {
   return { base, origin, work };
 }
 
+/** I controlli di copie e segreti nella cartella `work`, come in un ramo vero: rimandi a quelli del repo, coi loro moduli. */
+export function mettiControlli(work) {
+  mkdirSync(resolve(work, 'scripts'), { recursive: true });
+  for (const f of ['copie-in-scena.mjs', 'segreti-in-scena.mjs']) {
+    writeFileSync(resolve(work, 'scripts', f), `import ${JSON.stringify(pathToFileURL(resolve(ROOT, 'scripts', f)).href)};\n`, 'utf8');
+  }
+}
+
 export function togliScene() {
   for (const d of fatte.splice(0)) togliCartella(d);
 }
