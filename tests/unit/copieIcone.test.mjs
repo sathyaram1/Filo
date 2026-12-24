@@ -11,6 +11,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { passiFinti } from '../helpers/passiFinti.mjs';
 
 const require = createRequire(import.meta.url);
 const userData = cartellaTemporanea('filo-icone-');
