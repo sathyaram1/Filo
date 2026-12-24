@@ -80,9 +80,45 @@
     allegati.className = 'bd-mia-allegati';
     const risposta = document.createElement('p');
     risposta.className = 'bd-mia-risposta';
-    corpo.append(testo, allegati, risposta);
+    const ritira = document.createElement('button');
+    ritira.type = 'button';
+    ritira.className = 'bd-mia-ritira';
+    ritira.title = 'Chi lavora su Filo smette di occuparsene';
+    const esito = document.createElement('p');
+    esito.className = 'bd-mia-esito';
+    esito.setAttribute('role', 'status');
+    esito.hidden = true;
+    corpo.append(testo, allegati, risposta, ritira, esito);
 
     el.append(testa, stato, togli, corpo);
+
+    const Conferma = window.SN_CONFERMA_SUL_POSTO;
+    let attesaRitiro = null;
+    const riposoRitiro = () => {
+      clearTimeout(attesaRitiro); attesaRitiro = null;
+      ritira.disabled = false;
+      Conferma.disarma(ritira, 'Ritira');
+    };
+    const armaRitiro = () => {
+      if (attesaRitiro || ritira.disabled) return;
+      Conferma.arma(ritira, 'Confermi?');
+      attesaRitiro = setTimeout(riposoRitiro, CONFERMA_MS);
+    };
+    riposoRitiro();
+    ritira.addEventListener('click', async (e) => {
+      // La coda di un doppio clic non conferma.
+      if (e.detail > 1) return;
+      if (!attesaRitiro) { esito.hidden = true; armaRitiro(); return; }
+      clearTimeout(attesaRitiro); attesaRitiro = null;
+      ritira.disabled = true;
+      ritira.textContent = 'Ritiro…';
+      let r = null;
+      try { r = await send({ type: 'segnalazioni_mie_ritira', id }); } catch (_) { r = null; }
+      riposoRitiro();
+      if (r && r.ok) { carica(); return; }
+      esito.textContent = (r && r.error) || 'Non sono riuscito a ritirarla: riprova fra poco.';
+      esito.hidden = false;
+    });
 
     function mostraCorpo(aperta) {
       corpo.hidden = !aperta;
