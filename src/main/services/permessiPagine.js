@@ -358,6 +358,7 @@ function seguiGesti(wc) {
     // Il menu tiene anche il riquadro dove l'utente l'ha aperto: un evento finto della pagina non arriva qui (#589.4).
     // Lo manda il documento che ha ricevuto il clic: è anche la sua ricevuta.
     wc.on('context-menu', (_e, params) => {
+      if (clicPrimaDelDisegno(wc)) return;
       ricevutaDellaPagina(wc, params && params.frame);
       wc._filoGestoAlle = Date.now();
       segnaMenu(wc, params && params.frame);
