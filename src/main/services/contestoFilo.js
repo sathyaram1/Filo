@@ -764,10 +764,13 @@ function esitiPerCompattare(m) {
   const viste = new Set();
   return { azioni: azioni.filter((a) => { if (!a || viste.has(a)) return false; viste.add(a); return true; }) };
 }
-// Le cose successe scritte in testa a un messaggio dell'utente, se il tratto le ha già scritte.
+// Le cose successe scritte in testa a un messaggio dell'utente, se il tratto le ha già scritte, con le fonti del testo di
+// altri che portano: senza, un titolo varrebbe come parola dell'utente (#3462).
 function preamboloPerCompattare(m) {
-  const memo = preamboli.get(FC().chiave(m));
-  return memo && memo.eventi ? memo.eventi.testo || '' : '';
+  const { eventi } = preamboli.get(FC().chiave(m)) || {};
+  if (!eventi || !eventi.testo) return { testo: '', fonti: [] };
+  const daAltri = (ev) => TV().daFuoriDi(ev).some((g) => g.testi.length);
+  return { testo: eventi.testo, fonti: (eventi.lista || []).filter(daAltri).map(globalThis.SN_ACTION_LEVELS.fonteDiAccaduto) };
 }
 // Le cose successe che il modello ha davanti in testa ai messaggi dell'utente da `dal` (ms): quelle già scritte nel
 // preambolo più quelle che `componi` ci metterebbe adesso. → { perMessaggio, eventi, saltati } come inTestaAiMessaggi.
