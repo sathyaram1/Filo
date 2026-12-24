@@ -443,13 +443,26 @@ function fineAttesa(wc) {
 function ricevutaDellaPagina(wc, frame) {
   if (!wc || !wc._filoSenzaRicevuta || !delDocumentoInVista(wc, frame)) return;
   const ora = Date.now();
+  wc._filoAttesaFinoA = 0;
   for (const s of fineAttesa(wc)) if (ora - s.alle < RICEVUTA_MS) contaInput(wc, s, s.alle);
+}
+
+// Il clic dato (`da` ms fa) quando il documento era ancora vuoto non è suo, anche se glielo consegnano ad attesa finita:
+// mentre il sito lavora resta in fila. Fra i sospesi non deve restare, o la ricevuta del clic dopo lo conterebbe.
+function clicSulVuoto(wc, da) {
+  const ora = Date.now();
+  const dato = ora - da;
+  if (!wc || !(wc._filoSenzaRicevuta || dato < (wc._filoAttesaFinoA || 0))) return false;
+  wc._filoClicSulVuoto = ora;
+  wc._filoInputSospesi = (wc._filoInputSospesi || []).filter((s) => s.alle > dato + STESSO_GESTO_MS);
+  return true;
 }
 
 // L'ultimo input dato alla scheda è caduto su un documento ancora vuoto: quello che ne segue (il menu, il collegamento
 // scelto) non l'ha chiesto l'utente a questa pagina.
 function clicPrimaDelDisegno(wc) {
-  return Boolean(wc && wc._filoSenzaRicevuta && wc._filoClicSulVuoto);
+  const t = wc && wc._filoClicSulVuoto;
+  return Boolean(t && (wc._filoSenzaRicevuta || Date.now() - t < RICEVUTA_MS));
 }
 
 function delDocumentoInVista(wc, frame) {
