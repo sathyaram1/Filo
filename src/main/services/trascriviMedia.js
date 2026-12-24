@@ -220,7 +220,7 @@ async function trascriviPezzi({ totale, pezzo, origin, signal, onAvanzamento, on
       } finally {
         esce();
       }
-      await pausa(2000 * (tentativo + 1));
+      await conSegnale(pausa(2000 * (tentativo + 1)), signal);
     }
   };
   const lavoratore = async (k) => {
