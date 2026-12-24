@@ -18,8 +18,9 @@ module.exports = function register(on, ctx) {
     }
   });
 
-  on(MSG.PARTENZE_GET, owner(async () => {
-    await require('../defaultsStore').refresh().catch(() => {});
+  on(MSG.PARTENZE_GET, owner(async (msg) => {
+    // `inMemoria`: la pagina rilegge dopo un avviso di cambio, e il documento è appena arrivato.
+    if (msg.inMemoria !== true) await require('../defaultsStore').refresh().catch(() => {});
     return { ok: true, ...Partenze.perGestione() };
   }));
   on(MSG.PARTENZE_CAMBIA, owner(async (msg) => Partenze.cambia({ voce: String(msg.voce || ''), valore: msg.valore }, await auth.getIdToken())));
