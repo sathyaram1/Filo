@@ -94,7 +94,8 @@
         const r = await chiedi(mancano, m.query).catch(() => null);
         m.scartateInArrivo = false;
         Object.assign(cards(), (r && r.ok && r.cards) || {});
-        if (mancano.some((id) => !cards()[id])) {
+        // Una carta che Scryfall non ha più non tiene chiuse le altre.
+        if (!mancano.some((id) => cards()[id])) {
           ridisegna();
           avvisa('Non sono riuscito a caricare le carte scartate. Riprova.');
           return;
