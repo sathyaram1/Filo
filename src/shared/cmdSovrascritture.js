@@ -259,15 +259,11 @@
     }
     // install e rsync fra due posti del disco copiano come cp; rsync verso un altro computer non tocca file di qui.
     if (prog === 'install' || prog === 'rsync') {
-      const ops = [];
-      for (let i = 0; i < testi.length; i++) {
-        const t = testi[i];
-        if (prog === 'install' && /^-[mogSt]$/.test(t)) { if (t === '-t') return ops.length ? '' : PUO_SOVRASCRIVERE; i += 1; continue; }
-        if (prog === 'install' && t === '-d') return '';
-        if (prog === 'rsync' && /^-[ef]$|^--(?:rsh|filter|exclude|include|exclude-from|include-from|files-from|backup-dir|suffix|partial-dir|temp-dir|chmod|chown|password-file|port|rsync-path|log-file)$/.test(t)) { i += 1; continue; }
-        if (!t.startsWith('-')) ops.push(t);
-      }
-      if (ops.length < 2 || ops.some((t) => /^(?:[\w.-]+@)?[\w.-]+:/.test(t) && !/^[A-Za-z]:(?:[\\/]|$)/.test(t))) return '';
+      const inst = prog === 'install' ? leggiPosix(testi, 'tSmog') : null;
+      if (inst && inst.cartelle) return '';
+      if (inst && inst.target != null) return inst.ops.length ? copiaSovrascrive(inst.ops, inst.target, c, { inCartella: true }) : '';
+      const ops = inst ? inst.ops : operandiConRete(testi, RSYNC_CON_VALORE);
+      if (ops.length < 2 || ops.some(remoto)) return '';
       if (prog === 'rsync' && testi.some((t) => /^--(?:ignore-existing|backup)$|^-[A-Za-z]*b/.test(t))) return '';
       return copiaSovrascrive(ops.slice(0, -1), ops[ops.length - 1], c);
     }
