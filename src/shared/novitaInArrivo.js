@@ -150,7 +150,7 @@
     if (radici.length < (vaga ? 3 : 2)) return 0;
     const una = testo(dove).split(/[.!?;:\n]+/).some((f) => {
       const li = new Set(parole(f).map(radice));
-      return li.size <= radici.length * 3 && radici.every((r) => li.has(r));
+      return li.size <= radici.length * 3 && radici.every(([r, nuda]) => li.has(r) || li.has(nuda));
     });
     return una ? radici.length : 0;
   }
