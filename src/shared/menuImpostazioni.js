@@ -86,6 +86,7 @@
   // Il nome come lo legge l'utente, nell'ordine in cui la pagina lo dà: chi lo nomina per id, l'etichetta del campo, il
   // titolo sopra. Una scelta di un gruppo (un pallino) prende il nome del gruppo, non il suo.
   function nomeDi(v) {
+    if (!v.id) return v.nome || accorcia(global.SN_VOCI_IMPOSTAZIONI.nomeDi(v.percorso));
     const doc = global.document;
     const el = doc.getElementById(v.id);
     const perId = (ids) => String(ids || '').split(/\s+/).map((id) => testoSenzaControlli(doc.getElementById(id))).filter(Boolean).join(' ');
