@@ -10,42 +10,37 @@
 //                   "images/img-1.png"), così il JSON resta leggero e l'utente
 //                   può sfogliare le immagini come file veri.
 //
-// Modulo puro (niente Electron): riceve i dati e ritorna un Buffer ZIP, così è
+// Modulo puro (niente Electron): riceve i dati e ritorna lo ZIP, intero o a pezzi, così è
 // testabile in isolamento. Lo ZIP usa il metodo STORE (nessuna compressione):
 // non servono dipendenze esterne ed è perfettamente standard.
 
 'use strict';
 
-// CRC32, tabella standard (polinomio 0xEDB88320).
-let CRC_TABLE = null;
-function crcTable() {
-  if (CRC_TABLE) return CRC_TABLE;
-  const t = new Uint32Array(256);
-  for (let n = 0; n < 256; n++) {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
-    t[n] = c >>> 0;
-  }
-  CRC_TABLE = t;
-  return t;
-}
-function crc32(buf) {
-  const t = crcTable();
-  let c = 0xFFFFFFFF;
-  for (let i = 0; i < buf.length; i++) c = t[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
-  return (c ^ 0xFFFFFFFF) >>> 0;
-}
+const zlib = require('node:zlib');
+const { tagliaBlocchi } = require('./leggiARighe');
 
-// entries: [{ name: string, buffer: Buffer }].
-function zipStore(entries) {
+const { crc32 } = zlib;
+
+// Lo zip senza le estensioni a 64 bit: oltre, le misure girerebbero e l'archivio nascerebbe rovinato in silenzio.
+const ZIP_BYTE_MAX = 0xFFFFFFFE;
+const ZIP_VOCI_MAX = 0xFFFE;
+const comeBlocchi = (dato) => (Array.isArray(dato) ? dato : [...tagliaBlocchi(Buffer.isBuffer(dato) ? dato : Buffer.from(String(dato ?? ''), 'utf8'))]);
+const pesoDi = (blocchi) => blocchi.reduce((n, b) => n + b.length, 0);
+
+// entries: [{ name, buffer: Buffer } | { name, blocchi: [Buffer] }]. Ritorna i pezzi dell'archivio in ordine: il filo può
+// superare quello che sta in un pezzo solo, e chi scrive il file li manda uno alla volta (#1525).
+function pezziZip(entries) {
   const chunks = [];
   const central = [];
   let offset = 0;
+  if (entries.length > ZIP_VOCI_MAX) throw new Error('zip_too_big');
 
   for (const e of entries) {
     const nameBuf = Buffer.from(e.name, 'utf8');
-    const data = e.buffer;
-    const crc = crc32(data);
+    const blocchi = e.blocchi || [e.buffer];
+    const peso = pesoDi(blocchi);
+    if (offset + 30 + nameBuf.length + peso > ZIP_BYTE_MAX) throw new Error('zip_too_big');
+    const crc = blocchi.reduce((c, b) => crc32(b, c), 0);
 
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);   // local file header signature
