@@ -578,6 +578,10 @@ function normalizza(r) {
     const m = B.modalitaValida(testo(r.modalita)) ? testo(r.modalita) : B.modalitaDetta(r.modalita);
     return m ? { ...q, modalita: m } : { errore: 'modalita-ignota' };
   }
+  if (r.luminosita != null && r.luminosita !== '') {
+    const l = luceDetta(r.luminosita);
+    return l === null ? { errore: 'luminosita-ignota' } : { ...q, luminosita: l };
+  }
   for (const k of ['chiudi', 'sospendi']) {
     if (r[k] == null || r[k] === '' || r[k] === false) continue;
     const chiave = testo(r.chiave);
