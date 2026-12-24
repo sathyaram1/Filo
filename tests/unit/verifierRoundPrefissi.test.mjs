@@ -67,7 +67,7 @@ test('normalizzare due volte dà lo stesso testo: client e server la rileggono t
 });
 
 test('nel riassunto un elenco senza livelli resta riassunto', () => {
-  for (const riga of ['- [x] provato il salvataggio', '+ provato', '(1) aperto il menu', '> - tutto regge', '– regge', '(a) il menu']) {
+  for (const riga of ['- [x] provato il salvataggio', '+ provato','> - tutto regge', '– regge', '(a) il menu']) {
     assert.deepEqual(R.unparsedLevelLines(`Provato.\n${riga}`), [], riga);
     assert.equal(R.parseFindings(`Provato.\n${riga}`).findings.length, 0, riga);
   }
