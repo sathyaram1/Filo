@@ -157,7 +157,8 @@ const togliEnfasi = (s) => (/[*_]/.test(s) ? s.replace(ENFASI, (_, segno, dentro
 // decoro, e si legge come spazi (#2673.30). Dopo il valore no: lì chiude («Password: tramonto 😊 grazie»).
 const EMOJI = '(?:[\\p{Extended_Pictographic}\\p{Regional_Indicator}][\\p{Emoji_Modifier}\\u{FE0F}\\u{20E3}]*(?:\\u{200D}\\p{Extended_Pictographic}[\\p{Emoji_Modifier}\\u{FE0F}]*)*|[0-9#*]\\u{FE0F}?\\u{20E3})';
 const SIMBOLO = `[\\u2190-\\u21FF\\u25A0-\\u25FF\\u2600-\\u27BF\\u2B00-\\u2BFF»›${PALLINI}]`;
-const SEGNO_SCRITTO = '(?<=[:：=][ \\t]*)(?:-{1,2}>|=>|>{1,2}|[-–—~])(?=[ \\t]+[^\\s|])';
+// Prima il segno, poi lo sguardo all'indietro: una fila di spazi si rileggerebbe a ogni posto.
+const SEGNO_SCRITTO = '(?=[-=>–—~])(?<=[:：=][ \\t]*)(?:-{1,2}>|=>|>{1,2}|[-–—~])(?=[ \\t]+[^\\s|])';
 const DECORO = new RegExp(`(?:${EMOJI}|${SIMBOLO})(?:[ \\t]*(?:${EMOJI}|${SIMBOLO}))*|${SEGNO_SCRITTO}`, 'gu');
 const HA_DECORO = new RegExp(`${EMOJI}|${SIMBOLO}|[:：=][ \\t]*[-–—~=>]`, 'u');
 const DECORO_IN_TESTA = new RegExp(`^[ \\t]*(?:(?:${EMOJI}|${SIMBOLO})[ \\t]*)+`, 'u');
