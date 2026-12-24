@@ -35,18 +35,15 @@ const pagina = (prende) => `<!doctype html><html><head><meta charset="utf-8"></h
   if (b) setTimeout(() => { modello.push(b); disegna(); }, 6000);
 </script></body></html>`;
 
-for (const [come, prende, atteso] of [
-  ['col tasto', 'tasto', 'bozza del sito'],
-  ['con la richiesta di cancellare', 'richiesta', 'bozza del sito'],
-  ['in nessun modo', 'niente', 'testo di Filo\nbozza del sito'],
-]) {
-  test(`in un editor che cancella ${come}, quello che si vede accanto alla bozza del sito è quello che partirebbe`, async ({ app, openTab, testServer }) => {
-    const page = await testServer.openReady(openTab, pagina(prende));
-    await scrive(page, app, 'testo di Filo');
-    await page.evaluate(() => localStorage.setItem('bozza', 'bozza del sito'));
-    await ricarica(page);
-    await expect.poll(() => testo(page), { timeout: 5500 }).toBe('testo di Filo');
-    await finoA(page, 9000);
-    expect({ visto: await testo(page), partirebbe: await page.evaluate(() => modello.join('\n').trim()) }).toEqual({ visto: atteso, partirebbe: atteso });
-  });
-}
+const bozzaAccanto = (prende, atteso) => async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, pagina(prende));
+  await scrive(page, app, 'testo di Filo');
+  await page.evaluate(() => localStorage.setItem('bozza', 'bozza del sito'));
+  await ricarica(page);
+  await expect.poll(() => testo(page), { timeout: 5500 }).toBe('testo di Filo');
+  await finoA(page, 9000);
+  expect({ visto: await testo(page), partirebbe: await page.evaluate(() => modello.join('\n').trim()) }).toEqual({ visto: atteso, partirebbe: atteso });
+};
+test('in un editor che cancella col tasto, accanto alla bozza del sito il testo di Filo se ne va anche da quello che partirebbe', bozzaAccanto('tasto', 'bozza del sito'));
+test('in un editor che cancella a richiesta, accanto alla bozza del sito il testo di Filo se ne va anche da quello che partirebbe', bozzaAccanto('richiesta', 'bozza del sito'));
+test('in un editor che non lascia cancellare, accanto alla bozza del sito la pagina non si tocca: si vede quello che partirebbe', bozzaAccanto('niente', 'testo di Filo\nbozza del sito'));
