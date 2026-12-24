@@ -32,6 +32,7 @@
     [A.DECKS_CHAT]: HAIKU,
     [A.DECKS_OPINION]: HAIKU,
     [A.SCACCHISSIMI]: HAIKU,
+    [A.COMMENTI_RIASSUNTO]: HAIKU,
     [A.FILE_NAME]: HAIKU,
     // Partono da sole solo all'apertura (fermate come precalcolo); «Rigenera» è una richiesta.
     [A.EDITOR_TITLE]: HAIKU,
