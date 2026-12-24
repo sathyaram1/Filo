@@ -151,7 +151,8 @@ test('un valore remoto che non vale e una voce di sicurezza si scartano, e l\'ow
   metti({ theme: 'a pallini', 'costoModelli.soglia': 99999, 'autonomia.livello': 'totale', timerRingtoneVolume: 40 });
   await rileggi(app);
   const dopo = await impostazioni(app);
-  expect([dopo.theme, dopo.costoModelli.soglia, dopo.agentAutonomy]).toEqual([prima.theme, prima.costoModelli.soglia, prima.agentAutonomy]);
+  expect([dopo.theme, dopo.costoModelli.soglia, dopo.autonomia]).toEqual([prima.theme, prima.costoModelli.soglia, prima.autonomia]);
+  expect(prima.autonomia.livello).toBeTruthy();
   expect(dopo.timerRingtoneVolume, 'una voce buona accanto a una guasta vale').toBe(40);
 
   const g = await gestione(openTab);
