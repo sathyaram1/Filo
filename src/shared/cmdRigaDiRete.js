@@ -142,6 +142,7 @@
     if (fam === 'ps') {
       const testo = w.join(' ');
       if (/(?:^|\s)\.(?:\s|$)/.test(testo) || /\.invoke|\$(?:executioncontext|function:|alias:|variable:|psscriptroot)/i.test(testo)) return '';
+      if (METODO_CHE_APRE.test(testo) || /\.(?:["'$]|ps(?:object|base)\b)/i.test(testo.replace(/'[^']*'|"[^"]*"/g, (s) => s[0] + s[0]))) return '';
       for (const m of testo.replace(/'[^']*'|"[^"]*"/g, '').matchAll(/\[([A-Za-z][\w.]*)\]/g)) if (!TIPI.test(m[1])) return '';
       // L'assegnazione, o la voce di una tabella: conta cosa c'è a destra.
       const i = w.findIndex((x) => /^[-+*/]?=/.test(x) || /^\$[\w:.[\]]+=/.test(x) || (p.tabella && /^[\w-]+=/.test(x)));
