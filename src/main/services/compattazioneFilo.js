@@ -130,6 +130,21 @@ async function giudice() {
   };
 }
 
+// Le fonti del nome nella riga di una conversazione dell'Editor o dei Mazzi. Un file del codice uscito dall'elenco vale
+// scaricato: da dove veniva non lo dice più nessuno.
+async function fontiDelleRighe(pezzo) {
+  if (!pezzo.some((m) => m && m.riga)) return () => [];
+  let file = [];
+  try { file = await _dip.fileDelCodice(); } catch (_) {}
+  const perId = new Map(file.map((f) => [f.id, f.percorso]));
+  return (m) => {
+    const f = globalThis.SN_ACTION_LEVELS.fonteDellaConversazione(m, {
+      scaricato: (id) => !perId.has(id) || _dip.fileScaricato(perId.get(id)),
+    });
+    return f ? [f] : [];
+  };
+}
+
 // I messaggi del filo che il tratto può ancora avere davanti e non sono compattati, in ordine di tempo.
 async function daCompattare(incognito, { ora, tetti }) {
   const s = await stato(incognito);
