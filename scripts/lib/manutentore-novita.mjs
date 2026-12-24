@@ -258,8 +258,8 @@ function primoColNumeroDiMain(root, verde, versione) {
 }
 
 /** Il blocco da riscrivere: quello del commit dato o dell'ultimo verde; senza, quello della cartella col motivo. */
-export async function bloccoDaRiscrivere(root, commit = '') {
-  const v = commit ? { sha: commit } : await ultimoVerde({ root });
+export async function bloccoDaRiscrivere(root, commit = '', { gh = null } = {}) {
+  const v = commit ? { sha: commit } : await ultimoVerde({ root, gh });
   if (v.sha) {
     const note = noteAlCommit(root, v.sha);
     const dopo = commit || !note.length ? '' : primoColNumeroDiMain(root, v.sha, note[0].version);
