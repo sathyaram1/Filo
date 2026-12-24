@@ -898,7 +898,7 @@
         const voci = fsVociMenu(e.target);
         if (!voci.length) return;
         e.preventDefault();
-        fsApriMenu(e.clientX, e.clientY, voci);
+        fsApriMenu(e.clientX, e.clientY, voci, e.target.closest('[data-fs-open], [data-fs-tile], [data-group], [data-fs-esito], [data-and-arrivo]') || e.target);
       });
 
       const suDate = () => {
