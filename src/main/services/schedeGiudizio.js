@@ -159,7 +159,7 @@ async function chiama(dati) {
 async function giudica({ pagina, titolo, gesto, url }, { finestra = null, wc = null } = {}) {
   const k = coppia(pagina, url);
   if (!k) return null;
-  await carica();
+  await ricordo.carica();
   const gia = noto(pagina, url, { finestra });
   if (gia) return gia;
   if (!attivo()) return null;
