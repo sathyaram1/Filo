@@ -30,7 +30,7 @@ async function chiama(nome, data) {
     if (collegatoConGoogle()) return entro(W.chiama(nome, data, { conGoogle: true }), ATTESA_MS);
     if (e.code === 'identity_unreadable') throw e;
     throw Object.assign(new Error('La tua segnalazione non è partita: il server non riconosce più questa copia di Filo. '
-      + 'Accedi con Google dal menu dell’account, poi rimandala.'), { rifiutato: true, reason: 'identita_persa' });
+      + 'Accedi con Google dal menu del profilo, poi rimandala.'), { rifiutato: true, reason: 'identita_persa' });
   }
 }
 
