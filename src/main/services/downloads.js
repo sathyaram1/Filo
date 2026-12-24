@@ -903,7 +903,8 @@ async function rimettiNome(id, scope = '') {
 // ─── intercettazione ────────────────────────────────────────────────────
 // `piuFile`: l'origine della pagina che scarica più file senza un clic, quando il file aspetta la sua risposta (#2294).
 // `trattenuto`: il file già fermo in quarantena mentre la sua scheda era in giudizio (scaricoTrattenuto.js).
-function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '', trattenuto = null) {
+// `chiediSu`: la pagina su cui fare le domande quando quella del file non c'è più.
+function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '', trattenuto = null, chiediSu = null) {
   const url = item.getURL();
   // La fiducia si lega al PRIMO indirizzo della catena di rimandi, quello
   // cliccato; chi ha servito il file davvero va comunque nominato (#588.3).
