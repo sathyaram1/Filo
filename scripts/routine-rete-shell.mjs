@@ -577,7 +577,7 @@ function motivi(args) {
     else if (/^-[abcEFGHhIiLlnoPqRrsTUVvwxyZz]*[ABCmdD]$/.test(a.testo)) i += 1;
     else if (!/^-[abcEFGHhIiLlnoPqRrsTUVvwxyZz]*(?:[ABCm]?\d+)?$/.test(a.testo) && !/^--(?:(?:include|exclude|exclude-dir|colou?r)=.*|line-buffered)$/.test(a.testo)) return [];
   }
-  return trovati;
+  return trovati.length || !primo ? trovati : [primo];
 }
 
 // `[ -v nome ]` calcola l'indice del nome: un operatore che arriva da una variabile non si vede.
