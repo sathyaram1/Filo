@@ -118,6 +118,7 @@
     getSettings,
     setSettings,
     updateSettings,
+    conPezzo,
     getRaw,
     setRaw,
     deepMerge,
