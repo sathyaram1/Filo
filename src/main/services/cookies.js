@@ -197,6 +197,10 @@ function urlDelFrame(details) {
   try { return (details.frame && details.frame.url) || ''; } catch (_) { return ''; }
 }
 
+// Le intestazioni della pagina costruita prima del clic (tabs/paginaPrecostruita.js): `fn(details, headers)` le aggiunge.
+let intestazioniFn = null;
+function aggiungiIntestazioni(fn) { intestazioniFn = typeof fn === 'function' ? fn : null; }
+
 // Registra il listener se manca, SENZA toccare lo stato GPC.
 function ensureHeaderHook(ses) {
   if (!ses || !ses.webRequest) return null;
