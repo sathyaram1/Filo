@@ -106,27 +106,29 @@
     return el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !TIPI_NON_SCRITTI.has(el.type));
   }
 
-  // Quello che l'utente ha scritto e che il valore di serie cancellerebbe: le voci di un elenco che spariscono, un
+  // Quello che l'utente ha scritto e che la partenza cancellerebbe: le voci di un elenco che spariscono, un
   // testo (una chiave) che diventa un altro. Scelte, numeri e interruttori si rimettono senza chiedere: tornano con Annulla.
-  function cosaSiPerde(attuale, diSerie, testoScritto) {
+  function cosaSiPerde(attuale, partenza, testoScritto) {
     if (Array.isArray(attuale)) {
-      const resta = Array.isArray(diSerie) ? diSerie.map((x) => JSON.stringify(x)) : [];
+      const resta = Array.isArray(partenza) ? partenza.map((x) => JSON.stringify(x)) : [];
       return attuale.filter((x) => !resta.includes(JSON.stringify(x)));
     }
-    if (testoScritto && typeof attuale === 'string' && attuale.trim() && attuale !== diSerie) return [attuale];
+    if (testoScritto && typeof attuale === 'string' && attuale.trim() && attuale !== partenza) return [attuale];
     return [];
   }
 
-  async function rimettiDiSerie(v, nome) {
+  async function tornaAllaPartenza(v, nome) {
     const V = global.SN_VOCI_IMPOSTAZIONI;
     const MSG = global.SN_MSG && global.SN_MSG.MSG;
-    const valore = V.leggi({}, v.percorso);
+    let valore = V.leggi({}, v.percorso);
     if (valore === undefined || !MSG) return false;
     const R = global.chrome.runtime;
     let attuale;
     try {
       const r = await R.sendMessage({ type: MSG.GET_SETTINGS });
       attuale = V.leggi((r && (r.settings || r)) || {}, v.percorso);
+      // La partenza che l'owner ha cambiato vince su quella del codice (#3072).
+      if (r && r.partenze && Object.prototype.hasOwnProperty.call(r.partenze, v.percorso)) valore = r.partenze[v.percorso];
     } catch (_) { attuale = undefined; }
     const chiave = segreto(v);
     const perse = cosaSiPerde(attuale, valore, chiave || scritto(v));
