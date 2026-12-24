@@ -5,7 +5,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { RAMO_RE } from './parti-lavoro.mjs';
+import { ramoValido } from './parti-lavoro.mjs';
 import { cartellaCloneServer } from './git-server.mjs';
 import { MARCATORE_WORKER } from './dati-worker.mjs';
 
