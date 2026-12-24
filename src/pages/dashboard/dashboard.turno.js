@@ -88,7 +88,7 @@ function startLabelFor(type) {
   return START_LABELS[String(type || '').toUpperCase()] || 'Eseguo un\'azione…';
 }
 // Un'azione che lavora su più cose dice quante ne ha fatte: «3 di 40» al posto di un'attesa al buio, e quale.
-const PROGRESS_LABELS = { CERCA_DOCUMENTI: 'Leggo i documenti nuovi…' };
+const PROGRESS_LABELS = { CERCA_DOCUMENTI: 'Leggo i documenti nuovi…', LEGGI_PAGINA: 'Raccolgo i commenti…' };
 function progressLabelFor(type, fatti, totali, dettaglio) {
   const base = PROGRESS_LABELS[String(type || '').toUpperCase()] || startLabelFor(type);
   const n = Number(totali);
