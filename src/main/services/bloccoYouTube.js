@@ -118,11 +118,16 @@ async function caricaCache() {
   return false;
 }
 
-async function salvaCache() {
-  try {
-    await fsp.mkdir(path.dirname(fileCache()), { recursive: true });
-    await fsp.writeFile(fileCache(), JSON.stringify({ formato: FORMATO, aggiornateIl, versione, insieme }), 'utf8');
-  } catch (_) {}
+// Una scrittura alla volta: lo spegnimento per tutte e lo scaricamento che lo segue scrivono lo stesso file.
+let scrittura = Promise.resolve();
+function salvaCache() {
+  scrittura = scrittura.then(async () => {
+    try {
+      await fsp.mkdir(path.dirname(fileCache()), { recursive: true });
+      await fsp.writeFile(fileCache(), JSON.stringify({ formato: FORMATO, aggiornateIl, versione, versioneSpenta, insieme }), 'utf8');
+    } catch (_) {}
+  });
+  return scrittura;
 }
 
 // ─── scaricamento ───────────────────────────────────────────────────────────
