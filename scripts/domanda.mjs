@@ -50,7 +50,10 @@ const USO = [
   '  smista doppione --di D-k --testo "…" | -   chiede la stessa scelta di D-k, ancora viva: si chiude lì',
   '  smista ricevuti --richiesta fiducia|permesso --testo "…" | -   serve l\'owner: il lavoro va nei Ricevuti',
   '  smista automatica --scelta N --principio D-k --testo "…" | -   risponde il principio di D-k con l\'opzione N',
-  '  smista pubblica <file.json | ->       la domanda riscritta per l\'owner: da lì la vede lui',
+  '  smista manutentore --testo "…" | -    c\'è già un principio sul tema, o è un rilievo: risponde il manutentore',
+  `  smista pubblica <file.json | -> [--tocca ${Object.keys(D.TOCCA_OWNER).join(',')}]`,
+  '                                        la domanda riscritta per l\'owner: da lì la vede lui. --tocca dice quale scelta',
+  '                                        sua tocca (una o più), e serve quando il server la manderebbe al manutentore',
 ].join('\n');
 
 // I comandi del compito «Gestisci la risposta» (#1152, SPEC-DOMANDE.md §3.5): passano dal canale delle routine.
