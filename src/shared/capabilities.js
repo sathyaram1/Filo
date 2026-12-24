@@ -1228,7 +1228,7 @@
     'web-search-assistant': 'web(cerca)', 'chat-images': 'web(immagini)', feedback: 'filo_su_di_se(feedback)', 'transparency-docs': 'filo_su_di_se(documento)',
     'filo-assistant': SOLO_A_MANO, 'read-user-documents': 'file(leggi)', 'find-user-documents': 'file(cerca)',
     'file-names': 'file(rinomina)', 'delete-files': 'file(elimina)', 'terminal-mode': 'computer(comando)',
-    'read-web-pages': 'web(leggi)', 'look-at-screen': 'computer(guarda)', 'generate-dashboard': 'impostazioni(imposta)',
+    'read-web-pages': 'web(leggi)', 'all-page-comments': 'web(leggi)', 'look-at-screen': 'computer(guarda)', 'generate-dashboard': 'impostazioni(imposta)',
     'agent-actions': 'scheda(apri)', 'autonomy-levels': 'impostazioni(imposta)', 'perimetro-uscite': 'filo_su_di_se(dichiara)', 'filo-memory': 'memoria(correggi)', 'chat-pura': 'scheda(apri)',
     'filo-notes': 'file(appunto)', 'filo-timers': 'promemoria(timer)', 'filo-alarms': 'promemoria(sveglia)',
     'filo-calendar-event': 'promemoria(evento)', 'filo-notifications': 'home(carta)', 'system-status': 'computer(volume)',
