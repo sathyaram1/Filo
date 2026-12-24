@@ -316,7 +316,7 @@ test('blocca, sblocca, azzera e rimetti i conti: chiesti a Filo succedono davver
     return v;
   };
   const prima = await fila();
-  const [prossima, ultima] = [prima[0], prima.at(-1)];
+  const ultima = prima.at(-1);
   const usaMolto = (id) => app.evaluate(async (_e, [file, x]) => {
     const L = process.mainModule.require(file);
     for (let i = 0; i < 12; i++) await L.usata('link', x);
