@@ -861,7 +861,7 @@ rispondere.
   `doppione` (`di`: la domanda viva, `testo`), `automatica` (`scelta`, `principio`: la domanda chiusa, `testo`), `manutentore` (`testo`, `principio` facoltativo), `pubblica`
   (`domanda`, controllata con la validazione comune e la forma per l'owner; `provvisoria`, `stesseScelte`, `tocca`; la
   risposta dice `allineata`).
-  Ognuna tranne `mostra` chiude il compito.
+  Ognuna tranne `mostra`, e `guasto` quando risponde `da_confrontare`, chiude il compito.
 - **Tentativi.** Un biglietto che finisce senza nessuna delle sei rimette
   il compito in attesa; al terzo la domanda esce com'è fra quelle da
   rispondere, con `smistamento: 'fallito'`. Niente resta nascosto. È anche la
