@@ -172,7 +172,7 @@
       mostraVia(true);
       const finita = (testo, male) => { corsa = null; mostraVia(false); esito.textContent = testo; esito.className = `cd-esito${male ? ' cd-male' : ''}`; };
       corsa = global.filo.shellExec({
-        command, cwd, gettone: ok.gettone,
+        command, cwd, gettone: ok.gettone, daFuori,
         onData: ({ chunk, stream }) => scrivi(chunk, stream === 'stderr'),
         onExit: ({ code }) => finita(code === 0 ? 'Finito.' : `Uscito con codice ${code}.`, code !== 0),
         onError: ({ message }) => { scrivi(`${message || 'Il comando non è partito.'}\n`, true); finita('Non partito.', true); },
