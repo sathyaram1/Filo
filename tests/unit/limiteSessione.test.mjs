@@ -201,7 +201,7 @@ test('i controlli già verdi passano alla sessione dopo col rilascio, solo sullo
   writeFileSync(join(altro, 'b.js'), 'y\n');
   g(altro, 'add', '-A');
   g(altro, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', 'b');
-  assert.equal(seminaVerdiDalPiano(altro, riga), 0);
+  assert.equal(seminaVerdi(altro, passati), 0);
   assert.equal(memoriaSpecVerdi(altro, g(altro, 'rev-parse', 'HEAD')).verdi.size, 0);
 
   // Chi prende il biglietto semina dal piano prima di lavorare; finish:check passa la riga alla fermata.
