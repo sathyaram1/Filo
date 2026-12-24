@@ -117,7 +117,7 @@ class Lettore {
     const heredoc = [];
     const casi = [];
     let livello = 0;
-    const nuovo = () => ({ parole: [], stdin: [], file: false, pipe: false, composto: false, assegna: !!ctx.assegna });
+    const nuovo = () => ({ parole: [], stdin: [], file: false, pipe: false, composto: false, assegna: !!ctx.assegna, elenco: !!ctx.elenco });
     let cmd = nuovo();
     const chiudi = (pipe = false) => {
       if (cmd.parole.length || cmd.stdin.length || cmd.file) {
