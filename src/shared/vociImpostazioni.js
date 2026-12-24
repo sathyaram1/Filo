@@ -636,6 +636,6 @@
   }
 
   global.SN_VOCI_IMPOSTAZIONI = {
-    PAGINE, ALTROVE, campi, leggi, espandi, voci, cercaVoci, valoreLeggibile, modelloAdesso, modelloLeggibile, modelliLeggibili, righePerModello, percorsiTrovati, riallineaPagina,
+    PAGINE, ALTROVE, campi, leggi, nomeDi, espandi, voci, cercaVoci, valoreLeggibile, modelloAdesso, modelloLeggibile, modelliLeggibili, righePerModello, percorsiTrovati, riallineaPagina,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
