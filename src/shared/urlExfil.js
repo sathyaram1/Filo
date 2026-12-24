@@ -984,13 +984,19 @@
     for (const x of Array.isArray(letti) ? letti : []) if (x && x.valore) candidati.push(x);
     const scritte = parole ? formeDi(parole) : null;
     const ferma = (regola, fonte) => ({ ...niente, blocca: true, regola, frase: `${verbo}: conteneva ${LETTI[regola] || LETTI.codice} ${fonte || 'da fuori'}` });
+    // Un codice riscritto in un campo del sito che lo mostra (il numero di un ordine, un codice sconto) non dice al sito
+    // niente di nuovo: chiede l'OK. `_hostArrivo` lo scrive il main (azioni/pagina.js). Una password no: resta ferma.
+    const dalSitoStesso = tipo === 'SCRIVI_NELLA_PAGINA' && action._hostArrivo ? fonteDallaPagina(action._hostArrivo) : '';
+    let riscritto = false;
     for (const x of candidati) {
       if (!esce(x.valore, x.regola, u, true)) continue;
       if (scritte && esce(x.valore, x.regola, scritte)) continue;
+      if (x.regola === 'codice' && dalSitoStesso && x.fonte === dalSitoStesso) { riscritto = true; continue; }
       return ferma(x.regola, x.fonte);
     }
     for (const f of saturi) if (pezzoPresente(u, f.testo, parole)) return ferma('codice', f.fonte);
-    return valutaAvvisi(tipo, action, avvisi, niente);
+    const v = valutaAvvisi(tipo, action, avvisi, niente);
+    return riscritto && !v.exfil ? { ...v, exfil: true, reason: 'contiene un codice letto su questo stesso sito' } : v;
   }
 
   // Un testo con più segreti di quanti se ne tengano è costruito apposta per nascondere quello vero (#810): lì ferma
