@@ -430,7 +430,7 @@
     // ── web ──
     CERCA_WEB: {
       via: ['web', 'cerca'], risultato: true,
-      description: 'risultati con titolo, indirizzo e un pezzo di testo.',
+      description: 'titolo, indirizzo e un pezzo di testo.',
       properties: { query: S() }, required: ['query'],
     },
     // #2272 — come metterle nella risposta lo dice l'esito: qui solo quando servono.
