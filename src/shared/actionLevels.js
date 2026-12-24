@@ -101,17 +101,43 @@
   const MOTIVI_CHIUSE = { riassunti: 'ho letto il riassunto di una scheda chiusa, fatto col testo del sito', titoli: 'ho letto i titoli delle schede chiuse, scritti dai siti' };
   const fonteSchedeChiuse = (schede) => fonteDiPagine(schede, 'schedeChiuse', MOTIVI_CHIUSE);
 
+  // Un documento dell'editor, letto intero o solo nominato: un peso solo.
+  const fonteDocumento = (id) => ({ classe: 2, campo: 'file', chiave: `editor:${id ?? ''}`, motivo: 'ho letto un file dell\'editor' });
+
   // Una cosa successa che porta testo di altri (SN_TRATTO_VIVO.daFuoriDi), con la classe e la chiave che ha quando la
   // riporta uno strumento: soglia e spostamenti valgono uguale (#3462). Un tipo che qui manca vale autore ignoto.
   function fonteDiAccaduto(ev) {
+    const ignota = (k) => ({ classe: 5, campo: null, chiave: `accaduti:${k}`, motivo: 'ho letto una cosa successa con un testo che non hai scritto tu' });
     switch (ev && ev.tipo) {
       case 'navigazione': return fonteDiPagine([ev], 'visitate', MOTIVI_VISITATE);
       case 'download': return { ...NOMI_SCARICATI };
-      case 'file': return { classe: 2, campo: 'file', chiave: `editor:${ev.file ?? ''}`, motivo: 'ho letto il titolo di un file dell\'editor' };
+      case 'file': return fonteDocumento(ev.file);
       case 'sistema': return { ...(ev.cosa === 'bluetooth' ? NOMI_BLUETOOTH : NOMI_WIFI) };
+      // Un'azione o un avviso pesano come il nome che mostrano (`nomiDi`, SN_FILO_ACCADUTI.NOMI_DI).
+      case 'azione':
+      case 'notifica':
+        switch (ev.nomiDi) {
+          case 'scaricati': return { ...NOMI_SCARICATI };
+          case 'bluetooth': return { ...NOMI_BLUETOOTH };
+          case 'wifi': return { ...NOMI_WIFI };
+          case 'pagine': return fonteDiPagine([{}], 'visitate', MOTIVI_VISITATE);
+          case 'etichette': return { ...PAGINA_AGITA };
+          case 'timer': return ignota('timer.scattato');
+          default: return ignota(ev.tipo);
+        }
       // Il nome di un timer lo può aver scritto un modello che leggeva una pagina (#592.4).
-      default: return { classe: 5, campo: null, chiave: `accaduti:${(ev && ev.tipo) || ''}`, motivo: 'ho letto una cosa successa con un testo che non hai scritto tu' };
+      default: return ignota((ev && ev.tipo) || '');
     }
+  }
+
+  // La riga di una conversazione dell'Editor o dei Mazzi porta il nome del file, del documento o del mazzo, che può averlo
+  // scelto un altro; quella dell'Aiuto solo il sito. `scaricato(id)`: se il file del codice con quell'id è scaricato.
+  function fonteDellaConversazione({ app, rif } = {}, { scaricato = () => true } = {}) {
+    const [primo, id = ''] = String(rif || '').split(':');
+    if (app === 'mazzi') return { classe: 2, campo: null, chiave: `mazzi:${rif || ''}`, motivo: 'ho letto il nome di un mazzo' };
+    if (app !== 'editor') return null;
+    if (primo === 'codice') return scaricato(id) ? { ...NOMI_SCARICATI } : null;
+    return fonteDocumento(primo);
   }
 
   // Le voci del menu dell'account (#1615), coi nomi che un modello usa anche fuori dall'enum: '' se non è nessuna.
