@@ -22,7 +22,7 @@
   const GIRO_MS = 15 * 1000;
   // Il secondo clic di «Chiudi» vale entro questo tempo: dopo, il tasto torna com'era.
   const CONFERMA_MS = 4000;
-  // Da quando si dice sulla riga da quanto è aperta o ferma: sotto non aiuta a decidere.
+  // Da quando si dice da quanto è aperta o ferma: sotto non aiuta a decidere.
   const FERMA_MIN = 10;
   const APERTO_MIN = 60;
 
