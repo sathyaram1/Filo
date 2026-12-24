@@ -80,6 +80,26 @@
     return { giri, ...(ms >= 0 ? { ms } : {}) };
   }
 
+  function listaDi(m) {
+    const out = {};
+    const cardIds = idList(m.cardIds);
+    if (cardIds.length) out.cardIds = cardIds;
+    // Le righe che il giudice non ha potuto guardare restano segnate anche riaprendo la chat (#382).
+    const mostrate = new Set(cardIds);
+    const unchecked = idList(m.uncheckedIds).filter((id) => mostrate.has(id));
+    if (unchecked.length) out.uncheckedIds = unchecked;
+    // Le scartate (#1269) si riaprono anche domani: qui solo gli id, le carte si richiedono quando si aprono.
+    const discarded = idList(m.discardedIds).filter((id) => !mostrate.has(id));
+    if (discarded.length) out.discardedIds = discarded;
+    const query = str(m.query);
+    if (query) out.query = query;
+    // Titolo e ordinamento della lista (#788) sono della lista come le sue carte: riaprendo la chat restano.
+    const title = str(m.title).replace(/\s+/g, ' ').trim();
+    if (title && cardIds.length) out.title = title;
+    if (cardIds.length && SORTS.includes(m.sort) && m.sort !== SORTS[0]) out.sort = m.sort;
+    return out;
+  }
+
   // Solo DATI: lo stato di vista (lista aperta, ragionamento aperto, «già aggiunte» che si ricava dal mazzo di
   // adesso) non si conserva, così alla riapertura le liste vecchie sono chiuse e l'ultima aperta (§3.3). Il turno
   // (`turn`) è l'identità di una risposta: chi la completa, la riprova o ne salva i nomi la ritrova da lì. Una
