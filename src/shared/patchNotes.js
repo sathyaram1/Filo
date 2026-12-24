@@ -9,10 +9,9 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
-      version: '0.3.41', date: '2026-12-24',
+      version: '0.3.42', date: '2026-12-25',
       features: [
         'Le schede che non guardi da mezz\'ora liberano la memoria del computer e si ricaricano quando le apri, al punto in cui eri. Quelle che suonano, che ti mandano notifiche o dove hai scritto qualcosa restano com\'erano. Si cambia in Preferenze → avanzate → Schede ferme.',
-        { testo: 'Le icone si muovono quando serve: Ricarica gira finché la pagina carica, la freccia di un download scende finché scarica, Copia diventa una spunta. Le spegni o ne cambi la velocità in Preferenze, Impostazioni avanzate, «Movimento delle icone», oppure chiedendolo a Filo.', segnalazione: 3136 },
       ],
       fixes: [
         'Filo si apre prima e le sue pagine (scheda nuova, Impostazioni, Download, Cronologia) compaiono più in fretta, soprattutto con molte schede aperte.',
@@ -22,6 +21,14 @@
         'Un avviso che arriva appena aperto Filo resta a schermo il suo tempo: prima poteva sparire senza farsi vedere.',
         'La ricerca nella home mostra i risultati mentre scrivi, senza aspettare che ti fermi.',
         'Nell\'editor il pannello degli strumenti resta aperto mentre leggi il menu del tasto destro di uno strumento: prima spariva dopo mezzo secondo.',
+      ],
+    },
+    {
+      version: '0.3.41', date: '2026-12-24',
+      features: [
+        { testo: 'Le icone si muovono quando serve: Ricarica gira finché la pagina carica, la freccia di un download scende finché scarica, Copia diventa una spunta. Le spegni o ne cambi la velocità in Preferenze, Impostazioni avanzate, «Movimento delle icone», oppure chiedendolo a Filo.', segnalazione: 3136 },
+      ],
+      fixes: [
         { testo: 'Filo può di nuovo provare dal terminale un indirizzo pubblico prima di usarlo: ti chiede l\'OK e scarica, invece di fermarsi dicendo che il comando tocca i suoi file interni.', segnalazione: 3599 },
       ],
     },
