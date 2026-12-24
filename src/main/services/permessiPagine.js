@@ -522,10 +522,11 @@ function gestoPer(wc, chiede) {
 // mezzo (#737.1 giro 7). Un tasto che Filo si tiene non arriva al preload; uno riservato che ci arriva non conta.
 // `punto`: dove è caduto il clic, nel frame che lo riferisce, col pulsante. Il gesto che apre il menu di Filo resta
 // dell'utente ma non apre finestre alla pagina: la pubblicità aperta alla pressione portava via il menu (#3086).
-function gestoDellaPagina(wc, frame, tasto, punto = null, disegnato = true) {
+function gestoDellaPagina(wc, frame, tasto, punto = null, { disegnato = true, da = 0 } = {}) {
   try {
     const daTastiera = Boolean(tasto && typeof tasto === 'object');
-    if (!disegnato && wc && wc._filoSenzaRicevuta) { wc._filoClicSulVuoto = true; return false; }
+    if (!disegnato && clicSulVuoto(wc, da)) return false;
+    if (wc) wc._filoClicSulVuoto = 0;
     // Il clic di Filo arriva al preload come quello del mouse; un tasto premuto intanto è dell'utente.
     ricevutaDellaPagina(wc, frame);
     if (!wc || (!daTastiera && delClicDiFilo(wc, punto)) || (daTastiera && !tastoPerLaPagina(tasto))) return false;
