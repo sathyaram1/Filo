@@ -32,7 +32,7 @@
   // da caricare. Senza, il testo normale di Google Documenti arriva tutto grassetto e il codice senza rientri.
   const STILI = new Set(['font', 'font-weight', 'font-style', 'font-size', 'font-family', 'font-variant', 'font-variant-caps', 'line-height', 'letter-spacing',
     'color', 'background', 'background-color', 'text-decoration', 'text-decoration-line', 'text-decoration-style', 'text-decoration-color', 'text-transform',
-    'text-align', 'text-indent', 'vertical-align', 'white-space', 'white-space-collapse', 'tab-size', 'direction', 'list-style-type', 'margin', 'margin-top',
+    'text-align', 'text-indent', 'vertical-align', 'white-space', 'white-space-collapse', 'text-wrap-mode', 'tab-size', 'direction', 'list-style-type', 'margin', 'margin-top',
     'margin-right', 'margin-bottom', 'margin-left', 'padding', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'width', 'height',
     'border', 'border-top', 'border-right', 'border-bottom', 'border-left', 'border-collapse', 'border-width', 'border-style', 'border-color']);
   const FUNZIONI = /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)$/i;
