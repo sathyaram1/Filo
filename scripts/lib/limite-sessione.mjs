@@ -67,7 +67,7 @@ const ore = (min) => {
 export function testoLimite(stato) {
   if (!stato || !stato.livello) return '';
   const resta = Math.max(0, Math.floor(stato.restantiMin));
-  const ripresa = 'rilascia il biglietto con --ripresa "<dove sei arrivato>" (release del canale): chi riprende parte dal tuo ramo e dal piano. Un biglietto non rilasciato resta fermo un\'ora e chi viene dopo non sa dove eri (#3108).';
+  const ripresa = 'rilascia il biglietto con --ripresa "<dove sei arrivato>" (release del canale): il lavoro torna subito in coda, e chi riprende parte dal tuo ramo. Un biglietto non rilasciato resta fermo un\'ora e chi viene dopo non sa dove eri (#3108).';
   if (stato.livello === 1) {
     const utile = Math.max(0, resta - MARGINE_RILASCIO_MIN);
     return `LIMITE DELLA SESSIONE: questa sessione cloud ha ${ore(stato.etaMin)} e si spegne da sola verso le ${ore(stato.durataMin)}, `
