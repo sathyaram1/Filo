@@ -172,7 +172,7 @@ test('copiare ed estrarre altrove, o un file qualunque in casa, resta un clic', 
     // Fuori da Windows Documenti non contiene nessuna porta.
     ['unzip a.zip -d ~/Documents'],
     ['Copy-Item a.txt ~\\Documents', ps], ['Expand-Archive x.zip ~\\Documents\\x', ps], ['Expand-Archive Downloads\\x.zip', psCasa], ['cd Downloads; tar -xkf x.tar', psCasa],
-    ['Expand-Archive x.zip $env:TEMP\\x', ps], ['Copy-Item ~\\Downloads\\progetto ~ -Recurse', ps], ['ren a.txt b.txt', porteWin('cmd', { cwd: CASA_W })]];
+    ['Expand-Archive x.zip $env:TEMP\\x', ps], ['Copy-Item ~\\Downloads\\disegni ~ -Recurse', ps], ['ren a.txt b.txt', porteWin('cmd', { cwd: CASA_W })]];
   assert.deepEqual(casi.filter(([cmd, ctx = porteLin()]) => costo(cmd, ctx) >= 4).map(([cmd]) => cmd), []);
 });
 
