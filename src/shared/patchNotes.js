@@ -13,6 +13,9 @@
       features: [
         { testo: 'La sera, mentre non usi il computer, Filo rilegge le ricerche della home che non hanno trovato niente e impara cosa volevi dire: il giorno dopo la stessa ricerca lo trova. Nella home una riga dice cosa ha imparato, e ogni cosa si annulla. Si spegne in Preferenze, alla voce Riflessione.', segnalazione: 3450 },
       ],
+      fixes: [
+        { testo: 'Un comando che cancella, se lo scrivi tu nella home, chiede di nuovo solo un OK. Se lo incolli vuole ancora la parola «conferma».', segnalazione: 1909 },
+      ],
     },
     {
       version: '0.3.47', date: '2026-12-26',
