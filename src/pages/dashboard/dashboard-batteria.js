@@ -404,7 +404,7 @@
   async function fai(v, tasto) {
     const questo = giro;
     if (tasto) P().inAttesa(tasto, true);
-    const luce = v.azione === 'abbassa';
+    const luce = v.azione === LUCE;
     const r = await chiedi(luce ? { luminosita: v.a } : { [v.azione]: true, chiave: v.chiave, nome: v.nome });
     if (tasto) P().inAttesa(tasto, false);
     if (!r.ok) {
