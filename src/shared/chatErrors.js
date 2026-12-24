@@ -166,7 +166,7 @@
   // Il formato che ogni modello capace legge vale per il tipo intero.
   const FORMATO_DI_TUTTI = '(?:\\b(image)/(?:png|jpe?g|\\*)|application/(pdf)\\b|\\b(audio)/(?:wav|mpeg|mp3)\\b|\\b(video)/mp4\\b)';
   const APICI = '["\'`\\\\]*';
-  const PARTE = '(?:(?:message|input|content|part|block|chunk|media|mime|file)[ _])*';
+  const PARTE = '(?:(?:user|message|input|content|part|block|chunk|media|mime|file)[ _])*';
   // Il tipo detto come valore di un campo («type: image_url»): chi lo rifiuta non accetta quel tipo, qualunque sia il file.
   const CAMPO_TIPO = `(?:(?:unsupported|invalid|unknown|unexpected|unrecogni[sz]ed) ${PARTE}(?:types?|value|variant|modality)|input tag)\\b(?: for ${APICI}[\\w.[\\]]+${APICI}(?=[:\\s]))?`;
   const NON = '(?:does ?n[o\'’]t|do ?n[o\'’]t|can ?not|can[\'’]t|(?:un|not )able to)(?: currently)?';
