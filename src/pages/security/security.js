@@ -295,7 +295,6 @@
   }
 
   // #866 — le pagine visitate che il filo ricorda: si cancellano per periodo, e il popup dice quante prima del sì.
-  const PERIODO_DETTO = { ultima_ora: 'nell’ultima ora', oggi: 'oggi', tutto: 'da sempre' };
   function showVisiteHint(text, isError) {
     const hint = $('sec-visite-hint');
     hint.textContent = text;
