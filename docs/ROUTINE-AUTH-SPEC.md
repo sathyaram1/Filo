@@ -845,7 +845,9 @@ e la prova la dichiarava lui al server. Adesso:
   quella provata, e la prova vale per main: nello stesso giro si fondono tutte
   quelle pronte. Main si rilegge dopo ogni fusione chiesta, anche quella di un
   lavoro server che aspetta la sua suite. Un contenuto diverso non vale, e la
-  prova si rifà. Le pratiche oltre gli otto posti del giro restano segnate come
+  prova si rifà. Il giro legge tutte le pratiche in attesa (tetto 500, che se
+  raggiunto sta nei suoi guasti: con 50 chi aveva l'id alto non veniva mai
+  letto, #3700). Quelle oltre gli otto posti del giro restano segnate come
   seguite, e il recupero non le prende. Prima ogni fusione rendeva
   vecchie le prove delle altre: una fusione ogni due giri. La fila si legge
   tutta, fino a 500 lavori: al tetto il giro lo segna come guasto. Le urgenze (priorità 3) partono per prime; una arrivata con
