@@ -27,7 +27,7 @@ const ISTRUZIONI = [
     + 'chiedeva («voluta») o se la pagina ha sfruttato il gesto per aprire tutt\'altro («pubblicita»).',
   'ATTENZIONE: «pubblicita» non vuol dire che la scheda mostra una pubblicità. Chi clicca un annuncio vuole vederlo, e '
     + 'quella scheda è «voluta»: anche da un giornale, anche se passa da una rete pubblicitaria (doubleclick, '
-    + 'googlesyndication, taboola, outbrain).',
+    + 'googlesyndication, 2mdn, taboola, outbrain), e anche se è un articolo consigliato a pagamento.',
   'Quello che conta è se la scheda mantiene ciò che l\'utente ha toccato, non che tipo di sito è. Nell\'ordine:\n'
     + '1. Il testo toccato è quello di un annuncio (nomina una marca, un prodotto, un\'offerta, una curiosità, o è un '
     + 'pulsante con un testo dentro il riquadro di una rete pubblicitaria) e la scheda porta a quella marca o a una rete '
