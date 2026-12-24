@@ -159,6 +159,27 @@ test('ogni tipo di elemento ha la sua fila: anche un filmato o un audio, e il ca
   for (const id of Object.keys(D.AZIONI)) assert.equal(typeof globalThis.SN_ICONS[D.AZIONI[id].icona], 'function', `${id}: il disegno ${D.AZIONI[id].icona} non c'è`);
 });
 
+// #501 — sul filmatino muto di un collegamento si vuole aprire la scheda: le sue azioni prima, quelle del video dopo.
+test('il filmatino ha le azioni del filmato con quelle del collegamento in cima, anche per chi aveva già disposto le icone', () => {
+  const vecchia = structuredClone(D.migra(undefined).layout);
+  delete vecchia['fila:filmatino'];
+  delete vecchia['altro:filmatino'];
+  vecchia['fila:media'].reverse();
+  for (const l of [D.migra(undefined).layout, D.migra(vecchia).layout]) {
+    const { fila, altro } = D.filaDi(l, 'filmatino');
+    assert.deepEqual(fila.slice(0, 6), ['redeemInvite', 'openTab', 'saveForLater', 'share', 'save', 'playPause'].map((a) => `filmatino:${a}`));
+    assert.deepEqual(altro.slice(0, 3), ['filmatino:loop', 'filmatino:pip', 'filmatino:controls']);
+  }
+  assert.deepEqual(D.migra(vecchia).layout['fila:media'], vecchia['fila:media'], 'la fila del filmato resta come l\'aveva messa');
+  const { media, filmatino } = D.CONTESTI;
+  assert.deepEqual([...filmatino.fila, ...filmatino.altro].sort(), [...media.fila, ...media.altro].sort());
+});
+
+test('un\'azione del filmato detta per nome in chat resta quella del filmato, o del filmatino se lo si dice', () => {
+  assert.equal(D.risolvi('Velocità'), 'media:speed');
+  assert.equal(D.risolvi('Velocità', 'filmatino'), 'filmatino:speed');
+});
+
 test('la regola scritta racconta la fila contestuale in una sezione sua', async () => {
   const { readFileSync } = await import('node:fs');
   const testo = readFileSync(join(ROOT, 'patterns', 'globale-nella-barra-contestuale-nel-tasto-destro.md'), 'utf8');
