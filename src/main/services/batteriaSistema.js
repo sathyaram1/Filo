@@ -520,6 +520,7 @@ function daLinux({ radice = '/', voci = desktop(), uid = process.getuid ? proces
       pid: Number(pid), padre: Number(c[1]), nome, cpuS, gpuS: g || 0, memoriaMB: (Number(c[21]) * 4096) / 1048576,
       nato: acceso ? ora - (acceso - Number(c[19]) / TACCHE) * 1000 : 0,
       app: suo ? { chiave: `app:${suo.toLowerCase()}`, nome: suo, chiudi: suo } : null,
+      icona: (suo && voci.icone && voci.icone.get(suo)) || null, finestre: null,
     });
   }
   return processi.length ? { ora, gpu, luminosita: luminositaLinux(radice), processi } : null;
