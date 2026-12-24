@@ -28,11 +28,14 @@ const googleSogliaGiorno = (n) => nelIntervallo(n, { min: automazioni().GOOGLE_S
 /** I minuti che una priorità 3 fuori dall'ordine aspetta il manutentore (#2970). */
 const treAttesaMinuti = (n) => nelIntervallo(n, (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.TRE_ATTESA) || { min: 0, max: 1440 });
 
-/** I facoltativi: `false` toglie il campo dal documento. L'unità sta nell'errore. */
+// Una soglia scritta storta nel documento vale assente, come per il server: riportata al minimo farebbe scattare gli allarmi.
+const positivo = (nel) => (v) => (typeof v === 'number' && v > 0 ? nel(v) : null);
+
+/** I facoltativi: `false` toglie il campo dal documento. `nel` in scrittura, `letto` in lettura, `unita` per l'errore. */
 const FACOLTATIVI = Object.freeze({
-  costiTettoGiorno: { nel: costiTettoGiorno, unita: 'di dollari' },
-  googleSogliaGiorno: { nel: googleSogliaGiorno, unita: 'di euro' },
-  treAttesaMinuti: { nel: treAttesaMinuti, unita: 'di minuti' },
+  costiTettoGiorno: { nel: costiTettoGiorno, letto: positivo(costiTettoGiorno), unita: 'di dollari' },
+  googleSogliaGiorno: { nel: googleSogliaGiorno, letto: positivo(googleSogliaGiorno), unita: 'di euro' },
+  treAttesaMinuti: { nel: treAttesaMinuti, letto: treAttesaMinuti, unita: 'di minuti' },
 });
 
 module.exports = { cap, tettoVerifiche, FACOLTATIVI };
