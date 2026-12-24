@@ -293,6 +293,42 @@ test('#2406 quando il sistema non risponde l\'app lo dice, tiene il volume del c
   await expect(appVol(page).locator('.dash-vol-avviso')).toBeHidden();
 });
 
+test('#2406 in chat «abbassa Spotify» e «metti Zoom sulle casse» toccano solo loro; la riga si annulla col tasto destro', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  const rigaChat = async (testo) => {
+    const conRiga = { has: page.locator('.dash-activity-row', { hasText: testo }) };
+    const blocco = page.locator('#bubbles .dash-activity').filter(conRiga).last();
+    await expect(blocco).toHaveAttribute('data-phase', 'done', { timeout: 15_000 });
+    if (await blocco.getAttribute('data-filo') === 'gomitolo') await blocco.locator('.dash-activity-head').click();
+    const r = blocco.locator('.dash-activity-row', { hasText: testo }).first();
+    if (!(await r.isVisible())) await blocco.locator('.dash-activity-seg').filter(conRiga).last().locator('.dash-activity-seg-head').click();
+    await expect(r).toBeVisible();
+    return r;
+  };
+  // Un id arrivato col modello non sposta il bersaglio: vale il nome che la riga dirà.
+  await modelloFinto(app, [
+    { toolCalls: [{ id: 'v1', name: 'VOLUME', arguments: JSON.stringify({ programma: 'Spotify', livello: 20, idProgramma: 'zoom' }) }] },
+    { text: 'Spotify è al 20%.' },
+  ]);
+  await chiedi(page, 'abbassa Spotify al 20');
+  await expect.poll(async () => (await chiamate(app)).filter(([c]) => c === 'programma')).toEqual([['programma', 'spotify', 20, null]]);
+  await (await rigaChat('Spotify: volume al 20%')).click({ button: 'right' });
+  await menuDi(page).voce('Annulla · Rimetti il volume al 70%').first().click();
+  await expect.poll(async () => (await chiamate(app)).at(-1)).toEqual(['programma', 'spotify', 70, null]);
+  expect(await app.evaluate(() => globalThis.__pc.volume.livello), 'il computer resta com\'era').toBe(40);
+
+  await modelloFinto(app, [
+    { toolCalls: [{ id: 'v2', name: 'VOLUME', arguments: JSON.stringify({ programma: 'zoom', uscita: 'monitor' }) }] },
+    { text: 'Zoom esce dal monitor.' },
+  ]);
+  await chiedi(page, 'metti Zoom sul monitor');
+  await expect.poll(async () => (await chiamate(app)).at(-1)).toEqual(['uscita', 'zoom', 'monitor', 'uscita']);
+  await (await rigaChat('audio su LG HDR 4K')).click({ button: 'right' });
+  await menuDi(page).voce('Annulla · Riporta l\'audio su «WH-1000XM4»').first().click();
+  await expect.poll(async () => (await chiamate(app)).at(-1)).toEqual(['uscita', 'zoom', 'cuffie', 'uscita']);
+});
+
 test('#2406 una riga trascinata nella chat porta nome, volume e stato', async ({ app }) => {
   await computerFinto(app);
   const page = await home(app);
