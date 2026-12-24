@@ -196,18 +196,21 @@
   // Caricamento SINCRONO: il primo render è immediato e deterministico, i file scritti da Filo
   // si fondono dopo. NON rispecchia: scrivere il foglio bianco cancellerebbe i suoi appunti.
   function loadCollection() {
+    const raw = readCollectionRaw();
     collection = STORE.migrateToCollection({
-      collection: readCollectionRaw(),
-      legacyDoc: readLegacyDoc(),
+      collection: raw,
+      // Una collezione svuotata dall'utente è già migrata: il documento singolo di una volta non deve tornare.
+      legacyDoc: raw && Array.isArray(raw.files) ? null : readLegacyDoc(),
       idFactory: () => newId('file'),
-      blankFactory: blankFileSerialized,
+      blankFactory: foglioDaSolo,
     });
-    localStorage.setItem(COLLECTION_KEY, JSON.stringify(collection));
+    localStorage.setItem(COLLECTION_KEY, JSON.stringify(STORE.daSalvare(collection, fogliDaSoli)));
   }
 
   // Ricarica dall'archivio quando Filo ci ha scritto: fonde senza perdere le modifiche locali
   // in corso. Se l'utente stava modificando vince lui; l'appunto resta nello storico.
-  async function reloadFromArchive() {
+  // `apertura`: il foglio aperto da sé cede il posto ai documenti trovati. Dopo resta, o cambierebbe sotto gli occhi.
+  async function reloadFromArchive({ apertura = false } = {}) {
     const remoteRaw = await readArchivedCollection();
     const remoteFiles = (remoteRaw && Array.isArray(remoteRaw.files)) ? remoteRaw.files : null;
     if (!remoteFiles || !remoteFiles.length) {
