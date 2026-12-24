@@ -170,17 +170,11 @@ async function azioniNote(vale) {
 async function dimentica(pagine) {
   const sito = pagine && pagine.sito ? String(pagine.sito) : '';
   const E = globalThis.SN_FILO_EVENTI;
-  if (sito && E && typeof E.delSito === 'function') {
-    await carica();
-    for (const k of [...ricordo.keys()]) if (E.delSito(urlDi(k), sito)) ricordo.delete(k);
-    for (const u of [...azioniUrl]) if (E.delSito(u, sito)) azioniUrl.delete(u);
-  } else {
-    ricordo = new Map();
-    azioniUrl = new Set();
-    caricamento = Promise.resolve(ricordo);
-  }
+  const suo = sito && E && typeof E.delSito === 'function' ? (u) => E.delSito(u, sito) : null;
+  await carica();
+  for (const u of [...azioniUrl]) if (!suo || suo(u)) azioniUrl.delete(u);
   inVolo.clear();
-  try { await globalThis.SN_STORAGE.setRaw(CHIAVE, { giudizi: Object.fromEntries(ricordo) }); } catch (_) {}
+  await ricordo.togli(suo && ((k) => suo(urlDi(k))));
 }
 
 function usaModello(fn) { chiamaModello = typeof fn === 'function' ? fn : null; }
