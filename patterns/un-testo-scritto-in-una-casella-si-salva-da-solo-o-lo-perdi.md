@@ -222,3 +222,22 @@ ancora aperta, si perdeva.
 - **Dove:** `src/main/tabs/chiusuraConCaselle.js`, `src/shared/caselleAlSicuro.js`.
   Test: `tests/unit/chiusuraConCaselle.test.mjs`, `tests/unit/caselleAlSicuro.test.mjs`,
   `tests/uscite-che-salvano.spec.mjs`, `tests/chiusura-scheda-salva.spec.mjs`.
+
+## Sapere se un testo scritto in un sito è partito (#3727)
+
+- **La prova è la richiesta riuscita che lo portava**, la stessa della protezione
+  delle schede. Il gesto (Invio, clic su un pulsante vicino) è il ripiego per le
+  chat che mandano senza una normale richiesta, e pesa solo se il pulsante sta
+  allo stesso livello della casella: «Rispondi» sotto un altro commento non è un
+  invio.
+- **Un campo ancora pieno non è partito**, anche con la richiesta riuscita:
+  ricevuto non vuol dire tenuto (#824.1).
+- **Un testo che cambia senza la mano dell'utente è del sito**, e può essere di
+  un'altra conversazione: non si conserva sotto la firma di prima.
+- **Un testo si toglie da un editor solo con gli eventi dell'editor**: toccando la
+  pagina, il suo modello resta com'era e l'utente manda ciò che non vede.
+- **Dove:** `src/content/testoDeiCampi.js`, `src/content/firmaDeiCampi.js`,
+  `src/shared/testoScritto.js` (caratteri invisibili), `src/shared/campoTesto.js`
+  (l'editor intero). Test: `tests/testo-dei-campi-partito.spec.mjs`,
+  `tests/testo-dei-campi-editor-posto.spec.mjs`,
+  `tests/testo-dei-campi-editor-bozza.spec.mjs`, `tests/unit/testoScritto.test.mjs`.
