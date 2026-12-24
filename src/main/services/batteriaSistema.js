@@ -697,14 +697,45 @@ function interpretaChiudi(u) {
   const c = u.primo('chiuso');
   if (c !== '0' && c !== '1') return { ok: false, errore: 'sconosciuto' };
   if (c === '0' && /-1743|not authori[sz]ed|non autorizzat/i.test(u.grezze.join('\n'))) return { ok: false, errore: 'permesso-automazione' };
-  return { ok: true, chiuso: c === '1' };
+  return { ok: true, chiuso: c === '1', ...(u.primo('sfondo') === '1' ? { sfondo: true } : {}) };
+}
+
+function interpretaLuce(u) {
+  const errore = u.primo('errore');
+  const l = intero(u.primo('luminosita'));
+  return errore || l == null ? { ok: false, errore: errore || 'luce-non-comandabile' } : { ok: true, luminosita: l };
+}
+
+// Le finestre di Windows dalla prima davanti, senza accendere un PowerShell: Chromium le elenca in quell'ordine.
+async function davantiWindows() {
+  try {
+    const l = await require('electron').desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 0, height: 0 }, fetchWindowIcons: false });
+    const ids = l.map((s) => (/^window:(\d+):/.exec(s.id) || [])[1]).filter(Boolean);
+    return ids.length ? ids : null;
+  } catch (_) { return null; }
+}
+
+// Chi si è nascosto accanto all'orologio non ha più una finestra da cui prendere il nome, ma consuma ancora: resta il
+// programma che era, col suo tasto.
+function conRicordo(ricordati) {
+  return (l) => {
+    if (l) {
+      for (const p of l.processi) if (p.app) ricordati.set(p.app.chiave, { app: p.app, icona: p.icona });
+      for (const p of l.processi) if (!p.app && ricordati.has(p.nome.toLowerCase())) Object.assign(p, ricordati.get(p.nome.toLowerCase()));
+    }
+    return l;
+  };
 }
 
 // Il computer vero, su ogni piattaforma nella stessa forma. `esegui(comando, parametri)` è eseguiScript di comandiSistema.
+// Senza `luminosita` da qui non si comanda; davanti() non fa la fila dei comandi (comandiSistema.js).
 function computer(esegui, piattaforma = process.platform) {
   if (piattaforma === 'win32') {
+    const ricorda = conRicordo(new Map());
     return {
-      misura: async () => daWindows(await esegui('bat-misura', {})),
+      misura: async () => ricorda(daWindows(await esegui('bat-misura', {}))),
+      davanti: davantiWindows,
+      luminosita: async (n) => interpretaLuce(await esegui('bat-luminosita', { luminosita: n })),
       modalita: async (m = null) => modalitaWindows(await esegui('bat-modalita', { modalita: m }), m),
       salute: async () => saluteWindows(await esegui('bat-salute', {})),
       chiudi: async (nome) => interpretaChiudi(await esegui('bat-chiudi', { nome })),
