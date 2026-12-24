@@ -413,6 +413,10 @@ lavoro tiene la consigliata: non serve niente se regge, un feedback che la corre
 davvero dati degli utenti, sicurezza, gusto, direzione del prodotto o una spesa in denaro, aprila tu all'owner: le
 domande tue non tornano da te.
 
+Un lavoro ne può aspettare più d'una: la nota lo fa ripartire, quindi risponde a tutte in una volta e le nomina (`D-4`,
+`D-5`); se ne salta una il server la rifiuta e dice quale. Vale anche quando una la giri all'owner: le altre aspettano
+la tua nota, che nomina pure quella e dice che la decide lui. Un'`attesa` non risponde e non lo sblocca.
+
 La domanda scritta da un biglietto non fidato su un lavoro fidato non la leggi, e una nota alla cieca lo farebbe
 ripartire sporco: il server la porta da sé all'owner come «da fare» (uno per lavoro, il cui «Fatto» dichiara fidati
 ramo e note e lo riprende) e a te arriva solo `processo_all_owner` col numero e la domanda `D-…`. Non c'è niente da
