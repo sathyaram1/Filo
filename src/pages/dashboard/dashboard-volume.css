@@ -4,7 +4,8 @@
 .dash-vol-sezione[hidden],
 .dash-vol-avviso[hidden] { display: none; }
 /* In alto a destra c'è la X. */
-.dash-vol-tutto { padding: 4px 38px 4px 8px; }
+.dash-vol-tutto { padding: 4px 38px 4px 8px; gap: 4px; }
+.dash-vol-tutto .dash-sis-valore { margin-left: 4px; }
 .dash-vol-muto {
   flex: none;
   display: inline-flex;
