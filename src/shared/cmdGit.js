@@ -464,8 +464,8 @@
     // `config`: leggere è lettura, ma set/delete/edit cambiano anche il REGISTRY, cioè da dove
     // npm e pip scaricano ed eseguono codice. Reindirizzarlo non è lettura → 2.
     if (sub === 'config') {
-      const rest = tokens(cmd).slice(1).map(unquote).filter((t) => !t.startsWith('-'));
-      const verb = (rest[1] || '').toLowerCase(); // rest[0] === 'config'
+      const verb = (letto.posizionali[1] || '').toLowerCase();
+      if (letto.ignotaDopo) return 2;
       // `get`/`list`/`ls` stampano la configurazione, dove l'URL del registro o
       // dell'indice porta spesso utente e password o un token → conferma (#587).
       if (verb === 'get' || verb === 'list' || verb === 'ls') return 2;
