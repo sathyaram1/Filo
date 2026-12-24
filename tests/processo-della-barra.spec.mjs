@@ -131,6 +131,42 @@ test('il menu della barra sta nel suo processo, e gira solo il suo script', asyn
   expect(r).toEqual({ estraneo: 0, api: 'object', node: 'undefined', chrome: 'undefined' });
 });
 
+test('con un menu aperto nessun riquadro cambia processo: lo fa quando il menu si chiude', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const ferme = [];
+  const s = createServer((q, r) => { r.setHeader('content-type', 'text/html'); if (q.url === '/lenta') ferme.push(r); else r.end('<title>pagina</title>'); });
+  await new Promise((r) => s.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${s.address().port}`;
+  const pid = async (n) => pidDi(await processi(app), `filo://shell/${n}.html`);
+  try {
+    await expect.poll(async () => (await pid('menu')).length, { timeout: 40_000 }).toBe(1);
+    await openTab(`${base}/a`);
+    await app.evaluate(({ BrowserWindow }, u) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.openTab(u); }, `${base}/lenta`);
+    await expect.poll(() => ferme.length, { timeout: 20_000 }).toBeGreaterThan(0);
+    const conto = () => app.evaluate(() => globalThis.__rifatti);
+    await app.evaluate(({ app: x, BrowserWindow }) => {
+      const R = process.getBuiltinModule('node:module').createRequire(`${x.getAppPath()}/`);
+      const madre = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
+      globalThis.__rifatti = 0;
+      const w = new BrowserWindow({ parent: madre, show: false });
+      R('./src/main/processoDellaBarra.js').conLaBarra(madre, w.webContents, 'filo://shell/fumetto.html', { libero: () => true, rifai: () => { globalThis.__rifatti += 1; w.destroy(); } });
+      R('./src/main/popup-menu.js').showPopupMenu(madre, [{ label: 'Voce di prova', action: 'prova' }], 40, 40, () => {});
+    });
+    ferme.forEach((r) => r.end('<title>lenta</title><p>testo'));
+    // Due giri del passaggio (uno al secondo) a schede ferme: senza la guardia il riquadro sarebbe già rinato.
+    await app.evaluate(({ webContents }) => new Promise((ok) => {
+      let fermi = 0;
+      const t = setInterval(() => { fermi = webContents.getAllWebContents().some((w) => w.isLoading()) ? 0 : fermi + 1; if (fermi > 12) { clearInterval(t); ok(); } }, 200);
+    }));
+    expect(await conto()).toBe(0);
+    await app.evaluate(({ app: x, BrowserWindow }) => {
+      const R = process.getBuiltinModule('node:module').createRequire(`${x.getAppPath()}/`);
+      R('./src/main/popup-menu.js').chiudiMenu(BrowserWindow.getAllWindows().find((w) => w._filoTabs));
+    });
+    await expect.poll(conto, { timeout: 15_000 }).toBe(1);
+  } finally { s.close(); }
+});
+
 test('il menu chiesto proprio mentre passa nel processo della barra compare lo stesso, con le sue voci', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   const ferme = [];

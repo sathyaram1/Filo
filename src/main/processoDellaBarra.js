@@ -62,7 +62,9 @@ function conLaBarra(win, wc, url, { libero, rifai } = {}) {
     if (wc.getOSProcessId() === shell.getOSProcessId()) { conto[url] = 0; return; }
     // Se Chromium non li unisce mai, il riquadro non rinasce all'infinito.
     if ((conto[url] || 0) >= TRASLOCHI) return;
-    trasloca(wc, libero, () => { conto[url] = (conto[url] || 0) + 1; rifai(); });
+    // Una finestra che rinasce può togliere il fuoco al menu aperto, che allora si chiude da solo.
+    const calma = () => libero() && !require('./popup-menu').menuAperto(win);
+    trasloca(wc, calma, () => { conto[url] = (conto[url] || 0) + 1; rifai(); });
   });
 }
 
