@@ -59,6 +59,7 @@
       return note.get(nome);
     };
     const conVirgolette = fam === 'ps' && /'[^'\r\n]*"[^'\r\n]*'|""/.test(riga);
+    const cicloCmd = fam === 'cmd' && /\bfor\b/i.test(riga);
     return (parola, valore) => {
       if (fam === 'ps' && spezzataDaPs(parola)) return true;
       const p = parola.replace(VARIABILE[fam], (m, a, b) => (nota(fam === 'posix' ? a || b : a) ? 'x' : m)).replace(/%\{\w+\}/g, '0');
