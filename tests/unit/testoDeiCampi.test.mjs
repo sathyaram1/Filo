@@ -90,6 +90,29 @@ test('a un editor il nome non basta: quello che aveva sopra si deve ritrovare, m
   assert.equal(R.ritrova('due parole', 'qui ci sono due parole'), true);
 });
 
+// #2378.4 — conversazioni corte, con la stessa lista delle altre a fianco: messe insieme pesa la lista, un riquadro alla
+// volta decide il nome in cima.
+test('un editor torna solo se ogni riquadro ha sopra quello che aveva, anche con messaggi corti e la stessa lista a fianco', () => {
+  const lista = 'conversazioni anna rossi ufficio tecnico mamma palestra condominio via verdi gruppo calcetto';
+  const chat = (nome, messaggi) => {
+    const livelli = [messaggi, nome, lista];
+    return firma({ tag: 'editor', etichetta: 'Scrivi', sola: 'e', contesto: [...livelli].reverse().join(' '), livelli });
+  };
+  const torna = (da, a) => R.abbina([{ firma: da, valore: 'x' }], [{ indice: 0, firma: { ...a, sopra: a.contesto } }]).length === 1;
+  const anna = chat('Anna Rossi', 'ciao');
+  assert.equal(torna(anna, chat('Anna Rossi', 'ciao')), true);
+  assert.equal(torna(anna, chat('Ufficio tecnico', 'ok')), false);
+  assert.equal(torna(anna, chat('Ufficio tecnico', 'ciao')), false);
+  assert.equal(R.stessaFirma(anna, chat('Ufficio tecnico', 'ok')), false, 'sul disco restano due testi');
+  assert.equal(R.stessaFirma(anna, chat('Anna Rossi', 'ciao')), true);
+  // Arrivati altri messaggi è ancora la stessa; l'ora che passa anche.
+  assert.equal(R.stessoPosto(anna, chat('Anna Rossi', 'ciao come stai ci vediamo dopo')), true);
+  assert.equal(R.stessoPosto({ livelli: ['3 min fa', 'La torta di mele'] }, { livelli: ['un min fa', 'La torta di mele'] }), true);
+  // Una firma tenuta da una versione di prima non li ha, e vale come allora.
+  assert.equal(R.stessoPosto({}, chat('Anna Rossi', 'ciao')), true);
+  assert.equal('livelli' in firma({ livelli: ['x'] }), false, 'una casella non li ha');
+});
+
 test('un testo lungo si taglia in pezzi corti, in mezzo a una parola e mai dentro un\'emoji, senza perdere niente', () => {
   require('../../src/shared/testoScritto.js');
   require('../../src/content/editorDelSito.js');
