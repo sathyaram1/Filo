@@ -190,7 +190,7 @@ test('il comando: la minor chiede al server il mese dalla minor prima, consegna 
   const root = cartellaTemporanea('filo-redattore-');
   mkdirSync(join(root, 'src', 'shared'), { recursive: true });
   copyFileSync(join(REPO, 'src', 'shared', 'capabilities.js'), join(root, 'src', 'shared', 'capabilities.js'));
-  writeFileSync(join(root, 'src', 'shared', 'patchNotes.js'), "const NOTES = [\n  { version: '0.4.0', date: '2027-01-01', features: [], fixes: [] },\n];");
+  writeFileSync(join(root, 'src', 'shared', 'patchNotes.js'), "const NOTES = [\n  { version: '0.4.0', date: '2027-01-01', features: [], fixes: [] },\n  { version: '0.3.40', date: '2026-12-30', features: ['Riga del 30.'], fixes: [] },\n];");
   const corpi = [];
   const vero = globalThis.fetch;
   globalThis.fetch = async (_u, init) => {
