@@ -660,7 +660,8 @@ function perModello(o) {
     return `Non fatto: ${s.frase}${s.dove ? ` ${s.dove}` : ''}${s.apri ? ' Sotto la tua risposta l\'utente trova il tasto che apre quelle impostazioni: diglielo.' : ''} Riporta all'utente queste parole; non riprovare uguale.${o.nome ? `\nRiguarda:\n${busta([o.nome])}` : ''}${nomi}`;
   }
   if (o.modalita && !o.letto) return `Modalità di alimentazione: ${B.nomeModalita(o.modalita).toLowerCase()}${o.gia ? ' (lo era già)' : o.prima ? ` (prima ${B.nomeModalita(o.prima).toLowerCase()})` : ''}.`;
-  if (o.programma) return `${o.chiuso ? 'Programma chiuso' : 'Chiesto al programma di chiudersi, ma è ancora aperto: di solito sta chiedendo all\'utente se salvare. Diglielo'}:\n${busta([o.programma])}`;
+  if (o.luminosita != null && !o.letto) return `Luminosità dello schermo al ${o.luminosita}%${o.gia ? ' (lo era già)' : o.prima != null ? ` (prima al ${o.prima}%)` : ''}.`;
+  if (o.programma) return `${o.chiuso ? 'Programma chiuso' : o.sfondo ? 'Finestra chiusa, ma il programma resta acceso in sottofondo e continua a consumare: per chiuderlo del tutto l\'utente usa la sua icona accanto all\'orologio. Diglielo' : 'Chiesto al programma di chiudersi, ma è ancora aperto: di solito sta chiedendo all\'utente se salvare. Diglielo'}:\n${busta([o.programma])}`;
   if (o.sospesa) return `Scheda sospesa: resta al suo posto e si ricarica quando l'utente ci torna.\n${busta([o.scheda])}`;
   const righe = [`Batteria al ${o.batteria.livello}%${o.batteria.inCarica ? ', in carica' : o.batteria.collegata ? ', collegata alla corrente' : ''}.`];
   if (o.frase) righe.push(`${o.frase}${o.durata && o.durata.minuti ? ` (circa ${B.durataAParole(o.durata.minuti)}; stima di Filo dalle ultime decine di minuti)` : ''}.`);
