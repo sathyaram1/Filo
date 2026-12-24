@@ -408,7 +408,7 @@ pactl list sink-inputs 2>/dev/null | grezzo
       'audio-uscita': linux(NOME + String.raw`S="$FILO_SIS_USCITA"
 if [ -n "$FILO_SIS_PROGRAMMA" ]; then
 ` + FLUSSI + String.raw`  n=0
-  for k in $FILO_SIS_FLUSSI; do pactl move-sink-input "$k" "$S" >/dev/null 2>&1 && n=$((n + 1)); done
+  for k in $K; do pactl move-sink-input "$k" "$S" >/dev/null 2>&1 && n=$((n + 1)); done
   if [ $n = 0 ]; then dice errore uscita-non-cambiata; else dice spostato 1; fi
   exit 0
 fi
