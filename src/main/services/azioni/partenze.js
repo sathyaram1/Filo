@@ -21,19 +21,16 @@ async function prepara(action) {
     const v = E.valida(chiusa, E.partenzaDelCodice(chiusa));
     return no(`la partenza di «${E.voce(chiusa) ? E.nome(chiusa) : chiave}» non si cambia da qui. ${v.perche}`);
   }
-  let nuovi;
-  if (setter && Pref.chiedeLaPartenza(valore)) nuovi = percorsi.map((voce) => ({ voce }));
-  else {
-    const adesso = P.diPartenza();
-    const built = Pref.buildPreferencePartial(chiave, valore, { attuali: adesso });
-    if (!built || built.rifiuto) {
-      return no((built || Pref.spiegaNonValida(chiave, valore)).rifiuto);
-    }
-    const e = built.elenco ? Pref.applicaElenco(built.elenco, adesso) : null;
-    if (e && e.invariato) return { executed: false, kept: false, output: { error: e.invariato, invariato: true } };
-    const partial = e ? e.partial : built.partial;
-    nuovi = P.nominate(partial).map((voce) => ({ voce, valore: P.leggi(partial, voce) }));
-  }
+  const adesso = P.diPartenza();
+  const built = Pref.buildPreferencePartial(chiave, valore, { attuali: adesso });
+  if (!built || built.rifiuto) return no((built || Pref.spiegaNonValida(chiave, valore)).rifiuto);
+  const e = built.elenco ? Pref.applicaElenco(built.elenco, adesso) : null;
+  if (e && e.invariato) return { executed: false, kept: false, output: { error: e.invariato, invariato: true } };
+  const partial = e ? e.partial : built.partial;
+  const torna = built.partenza || [];
+  const nuovi = P.nominate(partial).map((voce) => (torna.includes(voce) ? { voce } : { voce, valore: P.leggi(partial, voce) }));
+  // Senza niente da cambiare «è già quella» sarebbe falso.
+  if (!nuovi.length) return no(`non so quale partenza cambiare per «${chiave}»: non è cambiato niente. Nella Gestione si cambia dalle Impostazioni predefinite`);
   const vale = (n) => ('valore' in n ? n.valore : E.partenzaDelCodice(n.voce));
   const diversi = nuovi.filter((n) => JSON.stringify(vale(n)) !== JSON.stringify(P.valore(n.voce)));
   if (!diversi.length) return { executed: false, kept: false, output: { error: 'la partenza per tutti è già quella', invariato: true } };
