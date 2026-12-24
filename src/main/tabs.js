@@ -128,13 +128,8 @@ function schedaPerPermessi(wc) {
   return null;
 }
 function finestraDellaPagina(wc) {
-  try {
-    for (const w of BrowserWindow.getAllWindows()) {
-      const tm = w._filoTabs;
-      if (tm && Array.isArray(tm.tabs) && tm.tabs.some((x) => x && x.view && x.view.webContents === wc)) return w;
-    }
-  } catch (_) {}
-  return null;
+  const sua = require('./schedaDellaPagina').trova(wc);
+  return sua ? sua.win : null;
 }
 const GESTI_DELLA_BARRA = new Set(['mouseDown', 'rawKeyDown', 'keyDown', 'mouseWheel', 'touchStart']);
 require('../shared/accessoFisso');
