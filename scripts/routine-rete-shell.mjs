@@ -455,7 +455,7 @@ class Lettore {
     const m = /^`((?:[^`\\]|\\[\s\S])*)`/.exec(this.s.slice(this.i));
     if (!m) dubbio('accento grave non chiuso');
     const l = new Lettore(m[1]);
-    l.lista('', { composto: true, assegna: ctx.assegna });
+    l.lista('', sotto(ctx));
     this.funzioni = this.funzioni || l.funzioni;
     for (const c of l.comandi) this.comandi.push({ ...c, stdin: [], parole: c.parole.map((p) => ({ ...p, regioni: [] })) });
     if (m[1].includes('\\')) this.comandi.push(IGNOTO());
