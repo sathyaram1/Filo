@@ -131,8 +131,10 @@ class Lettore {
     };
     const dentro = (x) => {
       this.inSospeso += heredoc.length;
+      this.inQuadre += quadre;
       const r = x();
       this.inSospeso -= heredoc.length;
+      this.inQuadre -= quadre;
       return r;
     };
     const aCapo = () => {
