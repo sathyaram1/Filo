@@ -638,14 +638,7 @@
       }
     }
     // Ricevuto = una richiesta riuscita ne porta ogni riga. Una casella a più righe protegge finché il
-    // testo è lì (un'anteprima lo porta come un salvataggio); tolta dalla pagina, non lascia un orfano.
-    function porta(inviato, t, righe) {
-      const tutto = essenziale(t);
-      if (tutto && inviato.includes(tutto)) return true;
-      const r = righe.map(essenziale).filter(Boolean);
-      return r.length > 0 && r.every((x) => inviato.includes(x));
-    }
-    // Un campo di una riga ancora pieno protegge come una casella anche dopo una richiesta riuscita: il sito l'ha
+    // testo è lì (un'anteprima lo porta come un salvataggio); tolta dalla pagina, non lascia un orfano. Un campo di una riga ancora pieno protegge come una casella anche dopo una richiesta riuscita: il sito l'ha
     // ricevuto, non per forza tenuto (#824.1, scelta B dell'owner). Restano fuori l'accesso e la ricerca chiesta a mano.
     function partito(inviato, lettura) {
       if (typeof inviato !== 'string' || !inviato) return;
