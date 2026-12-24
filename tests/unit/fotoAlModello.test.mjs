@@ -16,7 +16,7 @@ const AMMESSI = {
   'src/main/tabs/anteprime.js': 'le anteprime delle schede, che vede solo l’utente',
   'src/main/shim/chrome-api.js': 'chrome.tabs.captureVisibleTab dei moduli portati: nessuno la manda a un modello',
   'src/main/tabs/paginaPrecostruita.js': 'il primo disegno della pagina pronta prima del clic: la foto si butta',
-  'src/main/provaAFumo.js':'le foto della prova smoke',
+  'src/main/provaAFumo.js': 'le foto della prova smoke',
   'src/main/services/riquadriRotti.js': 'il solo riquadro di terzi rotto (#760), a un modello che dà un verdetto e non scrive al sito',
 };
 
