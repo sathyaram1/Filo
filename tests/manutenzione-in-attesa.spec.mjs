@@ -112,7 +112,10 @@ test('la risposta a una domanda aspetta, parte da sola, e se il server la rifiut
   await expect(dq('D-52').locator('.mg-dq-msg')).toHaveText(ASPETTA);
   await expect(dq('D-52').locator('.mg-dq-testo')).toHaveValue('');
   await page.screenshot({ path: 'tests/.shots/manutenzione-risposta-in-attesa.png' });
-  // Una ricarica della pagina non fa dimenticare che la risposta aspetta.
+  // Né un'altra domanda aperta in mezzo né una ricarica fanno dimenticare che la risposta aspetta.
+  await apri('D-53');
+  await apri('D-52');
+  await expect(dq('D-52').locator('.mg-dq-msg')).toHaveText(ASPETTA);
   await page.reload();
   await aspettaAvvio(page);
   await page.locator('.mg-sezione[data-sezione="domande"]').click();
