@@ -65,7 +65,7 @@ import { execFileSync, spawnSync } from './lib/lanci-nascosti.cjs';
 import { existsSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { verdictForCurrentBranch, readState, registraNelRegistro, writeState } from './verify-local.mjs';
+import { serverDelRamo, verdictForCurrentBranch, readState, registraNelRegistro, writeState } from './verify-local.mjs';
 import { dopoIlFinish } from './lib/domande-locali.mjs';
 import { askServerMerge, messageForOwnerMerge, exitCodeForOwnerMerge, richiestaForseInAttesa } from './lib/owner-merge.mjs';
 import { preparaLancioElectron } from './lib/schermo-virtuale.mjs';
