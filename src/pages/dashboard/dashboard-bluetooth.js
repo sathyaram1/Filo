@@ -25,6 +25,7 @@
 
   const S = () => global.SN_DASH_SISTEMA;
   const P = () => global.SN_DASH_SIS_PEZZI;
+  const Sis = () => global.SN_SISTEMA;
   const ICONS = () => (d && d.ICONS) || global.SN_ICONS || {};
   const icona = (nome, px) => (typeof ICONS()[nome] === 'function' ? ICONS()[nome](px) : '');
   const el = (tag, cls, testo) => {
