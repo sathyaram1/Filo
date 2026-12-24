@@ -240,9 +240,12 @@ function avviso(testo, genere, { messaggio } = {}) {
 // mostrato insieme da più finestre è un avviso solo.
 const STESSO_AVVISO_MS = 3000;
 const ultimiInCornice = new Map();
+// Il filo lo rilegge anche un modello: ciò che è solo per l'utente (la causa di un'uscita fermata) si mostra e non si scrive.
+const soloDaMostrare = new Set();
+function fuoriDalFilo(testo) { soloDaMostrare.add(String(testo || '').trim()); }
 function avvisoInCornice(testo, { incognito = false, url } = {}) {
   const t = String(testo || '').trim();
-  if (!t) return Promise.resolve(null);
+  if (!t || soloDaMostrare.has(t)) return Promise.resolve(null);
   const k = `${incognito ? 'i' : 'n'}|${t}`;
   const ora = Date.now();
   for (const [x, ts] of ultimiInCornice) if (ora - ts > STESSO_AVVISO_MS) ultimiInCornice.delete(x);
