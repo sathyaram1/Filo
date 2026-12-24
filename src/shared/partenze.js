@@ -88,7 +88,24 @@
   // Le voci aperte che un pezzo di impostazioni nomina.
   const nominate = (pezzo) => aperte().filter((p) => leggi(pezzo, p) !== undefined);
 
+  // Il registro dei cambi tiene anche se la voce seguiva la partenza: annullare la prima scelta torna a seguirla.
+  function segnaCambi(cambi, prima, dopo) {
+    const e = elenco();
+    return e ? cambi.map((c) => (e.aperta(c.chiave)
+      ? { ...c, seguivaPrima: !toccata(prima, c.chiave), seguivaDopo: !toccata(dopo, c.chiave) } : c)) : cambi;
+  }
+  // `parziale`: ciò che l'annullo riscrive. Un cambio di prima di #3072 non ha il segno: vale la regola di chi c'era già.
+  function scelteDellAnnullo(cambi, parziale) {
+    const out = { detti: [], partenza: [] };
+    for (const c of cambi || []) {
+      if (!elenco() || !elenco().aperta(c.chiave)) continue;
+      const seguiva = c.seguivaPrima ?? uguale(c.prima, leggi(global.SN_CONST.DEFAULT_SETTINGS, c.chiave));
+      out[seguiva && uguale(leggi(parziale, c.chiave), c.prima) ? 'partenza' : 'detti'].push(c.chiave);
+    }
+    return out;
+  }
+
   global.SN_PARTENZE = {
-    TOCCATE, fonte, owner, valore, diPartenza, leggi, scrivi, togli, toccata, toccate, senzaSegni, sovrapponi, compatta, daSalvare, nominate,
+    segnaCambi, scelteDellAnnullo, TOCCATE,fonte, owner, valore, diPartenza, leggi, scrivi, togli, toccata, toccate, senzaSegni, sovrapponi, compatta, daSalvare, nominate,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
