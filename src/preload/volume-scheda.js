@@ -3,8 +3,6 @@
 // Prove: tests/unit/volumeScheda.test.mjs e tests/volume-scheda.spec.mjs.
 'use strict';
 
-// Una pagina appena partita rimette il volume suo: in questo tempo un cambio non è dell'utente nemmeno dopo un clic.
-const APPENA_PARTITO_MS = 1500;
 const GESTO_MS = 1000;
 // Un sito che rimette il suo volume a ogni giro non diventa una gara: dopo questi tentativi si lascia com'è, e il main lo sa.
 const RITOCCHI_MAX = 8;
