@@ -2860,6 +2860,18 @@
         + 'una cosa: mai indirizzi né testi delle conversazioni.',
     }),
     interruttore({
+      keys: ['cronologia_appunti', 'cronologia appunti', 'cronologia degli appunti', 'tieni la cronologia degli appunti',
+        'cronologia incolla', 'cronologia copiati', 'cronologia del copia e incolla'],
+      percorso: 'security.cronologiaAppunti',
+      spentoAllenta: false,
+      nome: 'Cronologia degli appunti',
+      stati: ['tenuta', 'spenta'],
+      aiuto: 'true | false (tiene le ultime cose copiate per riproporle in «Incolla»; spenta non ne aggiunge, e quelle già '
+        + 'tenute restano finché non si tolgono con filo(togli_appunti))',
+      risk: 'Decide se Filo tiene sul computer le ultime cose che copi, comprese le password, per riproportele quando '
+        + 'incolli. Spenta, le copie nuove non restano; quelle già tenute sì, finché non le togli.',
+    }),
+    interruttore({
       keys: ['contatori', 'contatori anonimi', 'contatori d\'uso', 'contatori giornalieri', 'statistiche d\'uso',
         'statistiche anonime', 'telemetria', 'dati d\'uso anonimi', 'contatori.attivi'],
       percorso: 'contatori.attivi',
