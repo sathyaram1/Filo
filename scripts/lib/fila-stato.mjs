@@ -48,7 +48,7 @@ export function filaPerLaConsegna(f) {
   return {
     ...f,
     lavori,
-    ...(partiti.length ? { partiti: partiti.join(', ') } : {}),
+    ...(partiti.length ? { partiti } : {}),
     ...(soloPosti ? { fuoriDallElenco: { quanti: soloPosti, perche: SOLO_POSTI, tutti: TUTTA_LA_FILA } } : {}),
   };
 }
