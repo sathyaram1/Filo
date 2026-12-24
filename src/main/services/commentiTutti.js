@@ -78,6 +78,8 @@ async function daYoutube(id, { wc, segnale, avanzamento }) {
   let r = null;
   if (wc && Trascrizione.sullaPaginaDiYoutube(wc)) {
     r = await Youtube.raccogli(Trascrizione.scaricaDallaPagina(wc), id, { segnale, avanzamento: conto });
+    // Coi suoi accessi: può essere un video che vedono in pochi.
+    r.riservata = true;
   }
   if (!r || r.errore) {
     const scarica = Trascrizione.soloAnonime(Trascrizione.scaricatoreRete((u, o) => dip.scarica(u, o), { headers: PageRead.intestazioni() }));
