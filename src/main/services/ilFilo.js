@@ -19,6 +19,7 @@ const FILE_SCHEDE_ENTRATE = 'schede-chiuse-entrate';
 const MARGINE_SCHEDA_MS = 2 * 60 * 1000;
 // Oltre questa misura il file si fa notare una volta per avvio, con la strada per alleggerirlo (#1525): non è un tetto.
 const SOGLIA_AVVISO = 256 * 1024 * 1024;
+const BLOCCO = 1 << 20;
 // Il filo che non si legge lo dice; ogni richiesta riprova, ma l'avviso non torna a ogni pagina aperta.
 const RIPETI_ILLEGGIBILE_MS = 10 * 60 * 1000;
 const CANCELLA_PAGINE_URL = 'filo://security/security.html#cancella-pagine';
