@@ -252,7 +252,7 @@ function avviso(testo, genere, { messaggio } = {}) {
 // mostrato insieme da più finestre è un avviso solo.
 const STESSO_AVVISO_MS = 3000;
 const ultimiInCornice = new Map();
-function avvisoInCornice(testo, { incognito = false, url } = {}) {
+function avvisoInCornice(testo, { incognito = false, url, tipo } = {}) {
   const t = String(testo || '').trim();
   if (!t) return Promise.resolve(null);
   const k = `${incognito ? 'i' : 'n'}|${t}`;
