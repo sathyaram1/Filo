@@ -100,9 +100,11 @@ test('il riassunto ha il suo slot; uno slot che il manutentore non tocca non apr
   await slot(page, 'summary').locator('label').click({ button: 'right' });
   await expect(page.locator('.mg-ctxmenu')).toContainText('Nessun cambio registrato per questo modello.');
   await page.keyboard.press('Escape');
-  await slot(page, 'judgeRedTeam').locator('label').click({ button: 'right' });
-  await page.waitForTimeout(400);
-  await expect(page.locator('.mg-ctxmenu')).toHaveCount(0);
+  for (const nome of ['judgeRedTeam', 'judgeDesign']) {
+    await slot(page, nome).locator('label').click({ button: 'right' });
+    await page.waitForTimeout(400);
+    await expect(page.locator('.mg-ctxmenu'), nome).toHaveCount(0);
+  }
   // Un modello scelto dall'owner sul riassunto parte col salvataggio, e solo lui.
   await slot(page, 'summary').locator('.sn-chain-input').first().fill('c');
   await page.keyboard.press('Tab');
