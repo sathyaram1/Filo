@@ -310,6 +310,7 @@ test('#2396.1 a Bluetooth spento «Cerca altri dispositivi» non c\'è; riacceso
   await radioBt(page, 'Accendi il Bluetooth').focus();
   await page.keyboard.press('ArrowDown');
   await expect(cercaAltri(page)).not.toBeFocused();
+  await page.waitForTimeout(400);
   await page.screenshot({ path: join(SHOTS, '3710-bluetooth-spento.png') });
   await page.evaluate(() => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: 'dark' } }));
   await page.waitForTimeout(600);
