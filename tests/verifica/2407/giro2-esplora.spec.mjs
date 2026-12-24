@@ -130,7 +130,7 @@ test('D chiusura lenta: chiudi e riapri durante, doppi clic, errori', async ({ a
   await menuDi(page).voce('Chiudi').first().click();
   await page.waitForTimeout(300);
   await page.screenshot({ path: join(SHOTS, 'v-d-conferma.png') });
-  await page.keyboard.press('Enter');
+  await clickConfirm(page, 'ok');
   await page.waitForTimeout(300);
   await page.screenshot({ path: join(SHOTS, 'v-d-attesa.png') });
   await page.waitForTimeout(2000);
