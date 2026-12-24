@@ -292,7 +292,7 @@
       // descrizioni non contano: spiegano con parole di tutti («la banca», «il router»).
       const deiSiti = cosa.some((p) => ANCHE_DEI_SITI.has(p));
       const sullaPagina = sue.some((v) => v.titolo.some((w) => stessa(w, 'pagina')));
-      const nota = (p) => forte(p) || DI_FILO.has(p) || QUALITA.has(p) || (SU_COSA_LAVORA.has(p) && (complementi.has(p) || !cosa.includes(p)))
+      const nota = (p) => forte(p) || DI_FILO.has(p) || QUALITA.has(p) || TASTO.has(p) || (SU_COSA_LAVORA.has(p) && (complementi.has(p) || !cosa.includes(p)))
         || (DI_TUTTI.has(p) ? sue : voci).some((v) => v.tutte.some((w) => stessa(p, w)));
       const suaPagina = (p) => UNA_PAGINA.has(p) && (sullaPagina || !deiSiti);
       if (!certe.length && !cosa.every((p) => nota(p) || suaPagina(p))) return null;
