@@ -3626,8 +3626,11 @@
     try { allenta = typeof setter.allenta === 'function' ? !!setter.allenta(b, attuali) : false; } catch (_) { allenta = true; }
     let chiede = false;
     try { chiede = typeof setter.chiede === 'function' ? !!setter.chiede(b, attuali) : false; } catch (_) { chiede = true; }
-    let avviso = '';
-    try { avviso = attuali && typeof setter.avviso === 'function' ? String(setter.avviso(b, attuali) || '') : ''; } catch (_) { avviso = ''; }
+    let avvisi = [];
+    try { avvisi = attuali && typeof setter.avviso === 'function' ? [].concat(setter.avviso(b, attuali)).filter(Boolean) : []; } catch (_) { avvisi = []; }
+    // Al modello con la chiave per rimediare; all'utente (il riquadro prima dell'OK) solo le frasi scritte per intero da Filo.
+    const avviso = avvisi.map((x) => (typeof x === 'string' ? x : `${x.frase} (chiave ${x.chiave})`)).join('. ');
+    const avvisoUtente = avvisi.filter((x) => typeof x !== 'string').map((x) => `${x.frase[0].toUpperCase()}${x.frase.slice(1)}.`).join(' ');
     // Un freno costa 4 tolto e 1 stretto, nei due versi di un elenco come di un interruttore (#1312, #967).
     const freno = typeof setter.allenta === 'function';
     let stringe = false;
