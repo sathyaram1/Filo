@@ -84,6 +84,26 @@ elenchi. Le regole, in `comandiNelLettore.js`:
 Restano in un PowerShell a parte la ricerca dei dispositivi nuovi (fino a un minuto,
 terrebbe fermi gli altri comandi) e l'abbinamento (parla mentre gira).
 
+## Il suono: chi suona sono i programmi e le schede (#2406)
+
+L'app Volume della home e la chat («abbassa Spotify», «metti YouTube sulle cuffie»)
+passano dalla stessa `comanda()`, con `programma`, `uscita`, `microfono` ed `elenca`.
+
+- **Una lista sola, due mani.** I programmi li legge e li regola il sistema (Core
+  Audio, `pactl`); le schede di Filo le regola Filo dentro la pagina, perché per il
+  sistema tutte le schede sono un programma solo. Le sessioni di Filo escono
+  dall'elenco, al loro posto entrano le schede.
+- **L'id lo scrivono i tasti, il nome la chat.** `richiestaDiSistema` toglie gli id
+  arrivati col modello: la riga dell'attività nominerebbe un programma e il comando
+  ne muoverebbe un altro.
+- **Il titolo di una scheda lo scrive il suo sito**: l'esito mette in `trovati` i nomi
+  che la richiesta non diceva, e `nomiLetti` li conta fra le cose lette da fuori.
+- **Un cursore trascinato manda un comando alla volta**, sempre l'ultimo valore,
+  marcato `intanto`: si sente mentre si trascina, e nel filo entra solo dove lo si
+  lascia.
+- **L'annulla lo dice chi ha fatto il cambio** (`annulla` nell'esito), non chi
+  disegna la riga: solo lì si sa dov'era l'uscita prima.
+
 ## I permessi: una frase e il posto dove si concede
 
 Un comando che il sistema rifiuta non fallisce in silenzio: `spiega()` dà la
