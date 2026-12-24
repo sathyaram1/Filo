@@ -105,6 +105,9 @@ test('mouse fermo e clic: la pagina è già lì, senza una richiesta in più e i
       const tm = w._filoTabs;
       const t = tm.tabs.find((v) => v.id === tm.activeId);
       const vecchia = t.view;
+      globalThis.__t = [];
+      const segna = (o, k) => { const f = o[k]; o[k] = function (...a) { const p = performance.now(); try { return f.apply(this, a); } finally { globalThis.__t.push([k, Math.round(p - globalThis.__t0), Math.round(performance.now() - p)]); } }; };
+      for (const k of ['_sbOrigineDelSalto', '_wireEvents', 'layout', '_tastieraAllaSchedaAttiva', '_broadcast', '_sbPrimaDelClic', '_catSaltoDaCoprire']) segna(tm, k);
       const punto = { x, y, button: 'left', clickCount: 1 };
       vecchia.webContents.sendInputEvent({ type: 'mouseDown', ...punto });
       const t0 = performance.now();
