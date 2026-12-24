@@ -133,7 +133,7 @@ test('il rapporto dice quale programma ha fatto scattare il conto, e lo somma co
   const rep = await analizzaRighe([
     riga('Bash', { command: 'curl -s https://segreto.example/x' }), riga('Bash', { command: 'gh issue view 1' }), riga('Bash', { command: 'curl x' }),
     riga('Bash', { command: "npm run manutentore -- nota 1 - <<'FINE'\nniente web; curl no\nFINE" }),
-    riga('PowerShell', { command: 'iwr https://a.b' }), riga('Monitor', { ws: { url: 'wss://segreto.example' } }),
+    riga('Bash', { command: DUE_PERCORSI }), riga('PowerShell', { command: DUE_PERCORSI }), riga('Monitor', { ws: { url: 'wss://segreto.example' } }),
   ]);
   assert.equal(rep.tools.byName[STRUMENTO_RETE], 5);
   assert.deepEqual(rep.notes.filter((n) => n.startsWith('rete')), ['rete della shell: curl 2, gh 1, iwr 1, Monitor 1']);
