@@ -169,6 +169,7 @@ async function giudica({ pagina, titolo, gesto, url }, { finestra = null, wc = n
   // Due aperture insieme verso la stessa coppia fanno una domanda; quelle in incognito non si mischiano con le altre.
   const volo = finestra ? null : inVolo.get(k);
   if (volo) return volo;
+  if (oltreIlTetto(wc)) return null;
   const giro = chiama({ pagina, titolo, gesto, url }).then((esito) => {
     // «Apri» premuto mentre il modello rispondeva vince.
     const deciso = noto(pagina, url, { finestra });
