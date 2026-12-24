@@ -1,15 +1,9 @@
-import { join } from 'node:path';
 import { execSync } from 'node:child_process';
-import { test, expect } from '../../fixtures/electron.mjs';
-import { home } from '../../helpers/chatFinta.mjs';
-import { menuDi } from '../../helpers/menuContestuale.mjs';
+import { test } from '../../fixtures/electron.mjs';
 
 test.use({ argomentiInPiu: ['--autoplay-policy=no-user-gesture-required'] });
 const sh = (c) => { try { return execSync(c, { encoding: 'utf8' }); } catch (e) { return `ERR ${e.message}`; } };
-const ENV = 'XDG_RUNTIME_DIR=/tmp/pulse-prova PULSE_SERVER=unix:/tmp/pulse-prova/s';
-const pactl = (a) => sh(`${ENV} pactl ${a}`);
-const foto = (page, n) => page.screenshot({ path: join('tests', '.shots', `g2-${n}.png`) });
-const dump = (page) => page.locator('#volumeApp').innerText();
+const pactl = (a) => sh(`XDG_RUNTIME_DIR=/tmp/pulse-prova PULSE_SERVER=unix:/tmp/pulse-prova/s pactl ${a}`).trim();
 
 function wav(secondi) {
   const sr = 8000; const n = sr * secondi; const data = Buffer.alloc(n * 2);
@@ -22,64 +16,26 @@ function wav(secondi) {
   return Buffer.concat([h, data]);
 }
 
-test('vero pulse', async ({ app, openTab, testServer }) => {
+test('cuffie staccate', async ({ app, openTab, testServer }) => {
   test.setTimeout(150000);
   await app.evaluate(() => { process.env.NODE_ENV = 'prova-vera'; });
+  const m = pactl(`load-module module-null-sink sink_name=usb_cuffie sink_properties=device.description='CuffieUSB'`);
   const src = testServer.asset(wav(120), 'audio/wav');
-  const radio = await testServer.openReady(openTab, `<!doctype html><title>Lofi hip hop radio, beats to relax/study to</title><body><script>
+  const radio = await testServer.openReady(openTab, `<!doctype html><title>Lofi radio</title><body><script>
     var lettore = document.body.appendChild(new Audio(${JSON.stringify(src)})); lettore.loop = true; lettore.play();</script></body>`);
   await radio.waitForTimeout(1500);
-  console.log('FLUSSI', pactl('list short sink-inputs'));
-  const page = await home(app).catch(async () => { await openTab('filo://newtab/'); return home(app); });
-  await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs); const t = w._filoTabs.tabs.find((x) => x.url.startsWith('filo://newtab')); w._filoTabs.activate(t.id); });
-  await page.waitForTimeout(3000);
-  let t0 = Date.now();
-  await page.locator('#altro .dash-sis-voce[data-voce="volume"]').click();
-  await expect(page.locator('#volumeApp .dash-vol-prog').first()).toBeVisible({ timeout: 15000 });
-  console.log('apertura', Date.now() - t0);
-  await page.waitForTimeout(1500);
-  console.log(await dump(page));
-  await foto(page, '1');
-  console.log('MIC', pactl('list short source-outputs'));
-  // uscita
-  t0 = Date.now();
-  await page.locator('#volumeApp .dash-vol-disp', { hasText: 'WH-1000XM4' }).first().click();
-  await expect(page.locator('#volumeApp .dash-vol-disp.dash-sis-attuale').first()).toContainText('WH-1000');
-  console.log('cambio uscita', Date.now() - t0, pactl('info | grep Default'), pactl('list short sink-inputs'));
-  await page.mouse.move(100, 100);
-  await page.waitForTimeout(2500);
-  console.log(await dump(page));
-  // vlc sul computer
-  const vlc = page.locator('#volumeApp .dash-vol-prog', { hasText: 'VLC' });
-  await vlc.locator('.dash-vol-testa').click({ button: 'right' });
-  await page.waitForTimeout(500);
-  const menu = menuDi(page);
-  await foto(page, '2-menu');
-  console.log('MENU VLC', await app.evaluate(async ({ webContents }) => { const w = webContents.getAllWebContents().find((x) => x.getURL().startsWith('filo://menu')); return w ? w.executeJavaScript('document.body.innerText') : null; }));
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(300);
-  console.log('dopo esc aperta?', await page.locator('#volumeApp').isVisible());
   const com = (q) => app.evaluate((_, r) => globalThis.SN_COMANDI_SISTEMA.comanda({ cosa: 'volume', ...r }), q);
-  const p = (r) => console.log(JSON.stringify(r));
-  p(await com({ programma: 'vlc', uscita: 'audio interno' }));
-  p(await com({ programma: 'vlc', verso: 'giu' }));
-  p(await com({ programma: 'spotify', muto: true }));
-  p(await com({ programma: 'spotify', verso: 'su' }));
-  p(await com({ programma: 'lofi', uscita: 'casse' }));
-  await page.waitForTimeout(500);
-  console.log(pactl('list short sink-inputs'));
-  p(await com({ programma: 'lofi', verso: 'giu' }));
-  p(await com({ microfono: 'microfono delle cuffie' }));
-  console.log(pactl('info | grep Default'));
-  p(await com({ microfono: 'microfono del computer' }));
-  p(await com({ uscita: 'casse' }));
-  p(await com({ elenca: true }));
-  await page.waitForTimeout(2500);
-  if (!await page.locator('#volumeApp').isVisible()) await page.locator('#altro .dash-sis-voce[data-voce="volume"]').click();
-  await page.waitForTimeout(2500);
-  await foto(page, '3');
-  console.log(await dump(page));
-  await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs); const t = w._filoTabs.tabs.find((x) => !x.url.startsWith('filo://newtab')); w._filoTabs.activate(t.id); });
-  await page.waitForTimeout(1500);
-  console.log('MIC con la home dietro:', pactl('list short source-outputs'));
+  const r = await com({ programma: 'lofi', uscita: 'CuffieUSB' });
+  console.log(JSON.stringify(r));
+  await radio.waitForTimeout(800);
+  console.log(pactl('list short sinks'), '\n', pactl('list short sink-inputs | grep float'));
+  pactl(`unload-module ${m}`);
+  for (const t of [1000, 4000, 8000]) {
+    await radio.waitForTimeout(t);
+    console.log('staccate da', t, 'flussi di Filo:', pactl('list short sink-inputs | grep float'), '| lettore', await radio.evaluate(() => [lettore.paused, lettore.currentTime, lettore.sinkId]),
+      '| audible', await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.tabs.map((x) => [x.title, x.audible])));
+  }
+  await com({ elenca: true });
+  await radio.waitForTimeout(1500);
+  console.log('dopo una lettura:', pactl('list short sink-inputs | grep float'), await radio.evaluate(() => lettore.sinkId));
 });
