@@ -222,6 +222,11 @@
     'pagineAlModello.enabled': { nome: 'invio delle pagine visitate al modello della chat', valore: ATTIVO, livello: 1 },
     'spiegaAnticipata.enabled': { nome: 'spiegazione preparata alla selezione', valore: ATTIVA, livello: 1 },
     'precarico.visibili': { nome: 'link preparati prima del clic', valore: ATTIVI, livello: 1 },
+    'precarico.paginaPronta': {
+      nome: 'pagina già aperta sotto il mouse',
+      valore: (v) => ({ spina: 'con la spina attaccata', sempre: 'niente attesa, anche a batteria', mai: 'mai' })[global.SN_PRECARICO.modoPagina({ precarico: { paginaPronta: v } })],
+      livello: 1,
+    },
     'feedbackRilettura.enabled': { nome: 'rilettura del feedback prima dell\'invio', valore: ATTIVA, livello: 1 },
     'menuNelloStrato.righeSelezione': {
       nome: 'distanza del tasto destro da un testo selezionato',
