@@ -402,7 +402,8 @@
   async function fai(v, tasto) {
     const questo = giro;
     if (tasto) P().inAttesa(tasto, true);
-    const r = await chiedi({ [v.azione]: true, chiave: v.chiave, nome: v.nome });
+    const luce = v.azione === 'abbassa';
+    const r = await chiedi(luce ? { luminosita: v.a } : { [v.azione]: true, chiave: v.chiave, nome: v.nome });
     if (tasto) P().inAttesa(tasto, false);
     if (!r.ok) {
       if (aperta && questo === giro) P().mostraErrore(n.erroreConsumi, r);
