@@ -2065,22 +2065,5 @@
       $('sec-wipe-btn').focus();
     });
     window.addEventListener('hashchange', portaAlTasto);
-    // La cronologia appunti cresce ALTROVE (ogni copia, in qualunque scheda) e
-    // si accorcia altrove (il "×" del menu "Incolla"): una pagina lasciata
-    // aperta mostrerebbe una lista vecchia, e su un dato che si va a
-    // controllare per privacy è la bugia peggiore. Ogni volta che la cronologia
-    // cambia, il main avvisa le pagine interne e qui la rileggiamo.
-    //
-    // Non poggiamo su "la scheda torna in primo piano": cambiare scheda in Filo
-    // NON spegne la pagina di prima (le schede in secondo piano restano
-    // "visibili" per Chromium, larghe zero), quindi quel momento non arriva mai
-    // e la lista restava ferma a com'era all'apertura. Il visibilitychange resta
-    // come rete di sicurezza per la finestra ridotta a icona, non come unica via.
-    chrome.runtime.onMessage.addListener((msg) => {
-      if (msg && msg.type === MSG.CLIPBOARD_HISTORY_UPDATED) loadClipboard();
-    });
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) loadClipboard();
-    });
   });
 })();
