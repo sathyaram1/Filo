@@ -116,7 +116,7 @@
       timerRingtone: scelta('Quale suono fanno timer e sveglie.', TONI),
       timerRingtoneVolume: numero('Quanto è forte la suoneria di timer e sveglie, in percento.', { min: 0, max: 100 }, 5),
       'suoneriaDurata.minuti': numero('Per quanti minuti suonano un timer o una sveglia.', limiti(SUONERIA.minuti)),
-      'suoneriaDurata.bipMinuti': numero('Per quanti minuti, dopo la suoneria, resta un bip ogni tanto.', limiti((global.SN_SUONERIA_TEMPI || { LIMITI: { bipMinuti: [] } }).LIMITI.bipMinuti)),
+      'suoneriaDurata.bipMinuti': numero('Per quanti minuti, dopo la suoneria, resta un bip ogni tanto.', limiti(SUONERIA.bipMinuti)),
       'avvisoCrediti.attivo': siNo('Filo avvisa prima che i crediti finiscano.'),
       'avvisoCrediti.giorni': numero('Quanti giorni prima della fine dei crediti arriva l\'avviso.', limiti(C.AVVISO_CREDITI_LIMITI.giorni), 0.5),
       'avvisoCrediti.percento': numero('Sotto quale percentuale di crediti arriva l\'avviso.', limiti(C.AVVISO_CREDITI_LIMITI.percento)),
