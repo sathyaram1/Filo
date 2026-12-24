@@ -398,7 +398,7 @@ service cloud.firestore {
     }
 
     // config/supportModels → modelli per gli slot di supporto (sanitizer,
-    // judge1, judge2, judge3, judgeDynamic, judgeRedTeam, judgePriority). Ogni
+    // judge1, judge2, judge3, judgeDynamic, judgeDesign, judgeRedTeam). Ogni
     // campo è una stringa catena di nickname ("flash, flash-or"), stesso
     // formato di config/models. Le regole NON enumerano i campi (read/write
     // admin-only), quindi nuovi slot non richiedono un redeploy.
