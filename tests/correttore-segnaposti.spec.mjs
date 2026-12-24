@@ -356,6 +356,23 @@ test('un dato di adesso passa dalla ricerca: mentre cerca respirano i puntini, p
   for (const x of ['Alphabet', 'p/e', 'borsa']) expect(disco, 'la domanda, il valore e la fonte non escono').not.toContain(x);
 });
 
+// #3436 — il valore sta sopra il campo, fuori da lui: il suo menu offre Incolla come quello delle x, e scrive dove stava il cursore.
+for (const campo of ['#ta', '#ce']) {
+  test(`il tasto destro sul valore di un segnaposto (${campo}) offre Incolla, che scrive nel campo al cursore`, async ({ app, openTab, testServer }) => {
+    const page = await apri(app, openTab, testServer, { ragionato: { '14xx': [COLOMBO] } });
+    await page.locator(campo).click();
+    await page.keyboard.type("l'America l'hanno scoperta nel 14xx. ");
+    await expect(valore(page, '1492')).toBeVisible({ timeout: 8000 });
+    await app.evaluate(({ clipboard }) => clipboard.writeText('Pare.'));
+    const menu = await tastoDestroSu(page, valore(page, '1492'));
+    await expect(menu.primaCorrezione).toHaveText(/1492/);
+    await expect(menu.incolla).toBeVisible();
+    await menu.incolla.click();
+    const testo = () => page.locator(campo).evaluate((el) => (el.tagName === 'TEXTAREA' ? el.value : el.textContent).replace(/\u00a0/g, ' '));
+    await expect.poll(testo).toBe("l'America l'hanno scoperta nel 14xx. Pare.");
+  });
+}
+
 // #1642 — il passaggio del mouse sul valore dice nel fumetto di Filo quello che dice il tasto destro: mentre cerca
 // «Cerco il dato…», poi il valore col perché e la fonte. Niente title: il rettangolo del sistema non c'è più.
 test('il passaggio del mouse sul valore mostra nel fumetto di Filo la spiegazione del tasto destro', async ({ app, openTab, testServer }) => {
