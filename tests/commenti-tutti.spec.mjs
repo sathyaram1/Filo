@@ -225,6 +225,40 @@ test('Ferma a metà della raccolta la ferma davvero: niente altre richieste al s
   expect((await visti(app)).riassunti).toHaveLength(0);
 });
 
+test.describe('TEMPORANEA modello vero', () => {
+  test.use({ envInPiu: { NODE_USE_ENV_PROXY: '1' } });
+  for (const [nome, domanda] of [['critiche', 'cosa criticano nei commenti di questo video?'], ['riassunto', 'cosa dice questo video?']]) {
+    test(nome, async ({ app, openTab, youtube }) => {
+      test.setTimeout(240_000);
+      await openTab(youtube.url);
+      await app.evaluate(async (_e, chiave) => {
+        const { registry, models } = globalThis.SN_TEST_MODELS;
+        await globalThis.SN_STORAGE.updateSettings({ useDefaultModels: false, apiKeys: { openrouter: chiave }, models, modelRegistry: registry });
+        const vere = globalThis.SN_EXECUTE_FILO_ACTION;
+        globalThis.__az = [];
+        const P = globalThis.SN_PROVIDERS;
+        for (const k of ['completeWithFallback', 'streamCompleteWithFallback']) {
+          const orig = P[k];
+          P[k] = async (o) => {
+            const t = Date.now();
+            const r = await orig(o);
+            globalThis.__az.push({ k, ms: Date.now() - t, m: r.model, sis: String(o.messages[0].content).slice(0, 40), calls: r.toolCalls, testo: String(r.text).slice(0, 2500), usage: r.usage });
+            return r;
+          };
+        }
+        return !!vere;
+      }, process.env.OPENROUTER_API_KEY);
+      await openTab('filo://newtab/');
+      const page = await home(app);
+      await chiedi(page, `${domanda} ${youtube.url}`);
+      await expect(page.locator('#stopBtn')).toBeVisible({ timeout: 10_000 }).catch(() => {});
+      await expect(page.locator('#stopBtn')).toBeHidden({ timeout: 200_000 });
+      console.log(JSON.stringify(await app.evaluate(() => globalThis.__az), null, 1));
+      console.log('RISPOSTA', await page.locator('.dash-bubble-filo').last().innerText(), youtube.next.length);
+    });
+  }
+});
+
 test('nell\'Aiuto il quadrato ferma la raccolta come nella chat', async ({ app, shell, openTab, youtube }) => {
   test.setTimeout(90_000);
   const page = await openTab(youtube.url);
