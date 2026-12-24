@@ -283,6 +283,21 @@
     return { testo, dettaglio: righe.join(' ') };
   }
 
+  /**
+   * I lavori del server che aspettano con tutte le sue routine in pausa (`voci.server.fermo` del server, #2560), in una
+   * riga. '' se non ce ne sono, o se l'ora di ripresa è passata. PURA.
+   */
+  function fermoInParole(fermo, nowMs) {
+    const f = fermo && typeof fermo === 'object' ? fermo : {};
+    const ripresa = Number(f.ripresaMs);
+    const pronti = Math.floor(Number(f.pronti) || 0);
+    const urgenti = Math.min(pronti, Math.max(0, Math.floor(Number(f.urgenti) || 0)));
+    if (!Number.isFinite(ripresa) || ripresa <= nowMs || pronti < 1) return '';
+    const quando = quandoInParole(ripresa, nowMs, { domani: 'domani', data: 'il' });
+    if (pronti === 1) return `Un lavoro del server pronto${urgenti ? ', a priorità 3,' : ''} aspetta: si riparte ${quando}.`;
+    return `${pronti} lavori del server pronti${urgenti ? `, ${urgenti} a priorità 3,` : ''} aspettano: si riparte ${quando}.`;
+  }
+
   // Perché la routine riservati non parte per i compiti, dall'ultima decisione del pacemaker (pacemaker.decideRiservati).
   const STATI_RISERVATI = Object.freeze({
     riservati_work: 'accesa',
