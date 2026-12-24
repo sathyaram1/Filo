@@ -505,10 +505,9 @@ test('#914 la create admin porta priorità cifrata e priorityManual; un invio se
   try {
     await FB.submit({ text: 't', clientId: 'local:claude', name: 'n' }, { idToken: 'tok', soloAdmin: true, priority: 2 });
     await FB.submit({ text: 't', clientId: 'utente', name: 'n' }, { priority: 2 });
-  } finally { globalThis.fetch = origFetch; }
-  const admin = corpi.find((c) => c.auth);
-  const anonimo = corpi.find((c) => !c.auth);
-  assert.ok(admin && anonimo, 'due create, una autenticata e una no');
+  } finally { globalThis.fetch = origFetch; ing.restore(); }
+  const admin = corpi[0];
+  assert.deepEqual([corpi.length, admin.auth, ing.ricevuti.length], [1, true, 1], 'una create dell’owner e un invio alla funzione');
   assert.match(admin.body.fields.priority.stringValue, /^FENC1:/, 'cifrata: il documento è pubblico');
   assert.equal(admin.body.fields.priorityManual.booleanValue, true);
   assert.equal('priority' in anonimo.body.fields, false, 'il create anonimo non la ammette');
