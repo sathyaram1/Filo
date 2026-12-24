@@ -93,6 +93,16 @@ test('un campo con l’etichetta della password in un’altra lingua è segreto,
   }
 });
 
+test('dal nome legato a un campo resta fuori quello che ci si scrive, anche in un riquadro modificabile (#3254)', () => {
+  const s = creaIsolata();
+  const testo = (nodeValue) => ({ nodeType: 3, nodeValue });
+  const nodo = (tagName, figli, altro = {}) => ({ nodeType: 1, tagName, childNodes: figli, ...altro });
+  const note = nodo('DIV', [testo('il mio segreto')], { isContentEditable: true });
+  const scelta = nodo('SELECT', [nodo('OPTION', [testo('Roma')])]);
+  const legato = { ...campo({}), labels: [nodo('LABEL', [testo('Note '), note, scelta]), nodo('LABEL', [testo('per il corriere')])] };
+  assert.equal(s.etichettaCollegata(legato), 'Note per il corriere');
+});
+
 test('le etichette dei campi sono le stesse del filtro del testo: ognuna nasconde il valore in tutti e due', () => {
   const P = require('../../src/shared/pavimento.js');
   const s = creaIsolata();
