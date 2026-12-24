@@ -389,7 +389,7 @@ class Lettore {
           testo += s[this.i + 1] || '';
           regioni.push({ da: this.i, a: Math.min(this.i + 2, s.length), tieni: [] });
         }
-        this.i += 2;
+        this.protetto();
       } else if (c === "'") {
         const b = s.indexOf("'", this.i + 1);
         if (b < 0) dubbio('virgolette non chiuse');
