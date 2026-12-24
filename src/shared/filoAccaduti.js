@@ -274,6 +274,6 @@
 
   global.SN_FILO_ACCADUTI = {
     parametriAzione, esitoAzione, ricercaNellIndirizzo, cambiSistema, SOGLIE_BATTERIA, cambiEditor, RAFFICA_MS,
-    GESTI, gestoComeAzione,
+    GESTI, gestoComeAzione, NOMI_DI, AVVISI_COI_NOMI, nomiNellAvviso, nomiNellAzione,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
