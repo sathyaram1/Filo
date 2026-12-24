@@ -74,6 +74,7 @@ test('una funzione di Filo detta col suo nome comune, che non è quello del suo 
     ['l\'importazione dei dati', 'data-export-import'], ['la memoria', 'filo-memory'], ['l\'adblock', 'ad-block']]) {
     assert.equal(voce(`${cosa} non funziona`), id, cosa);
   }
+  assert.equal(voce('i crediti non si aggiornano, non vanno'), 'credits');
   tutte(['la pagina delle impostazioni', 'la pagina iniziale', 'la dettatura vocale', 'la traduzione automatica', 'il tasto spiega', 'il tasto traduci',
     'il tasto indietro', 'il tasto ricarica', 'la ricerca nella pagina', 'la ricerca dei file', 'la ricerca delle immagini',
     'lo zoom delle immagini', 'la condivisione dei link'].map((c) => `${c} non funziona`), '?');
