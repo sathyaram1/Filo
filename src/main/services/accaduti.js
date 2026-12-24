@@ -163,8 +163,7 @@ function azioneDalPunto(nome, parametri, esito, { incognito, daSola, via, chat, 
   try { ctx = require('./registroCambi').corrente(); } catch (_) {}
   for (let c = ctx; c; c = c.padre) if (c.segnoAzione) return Promise.resolve(null);
   const chi = daSola ? { via: stringa(via) ? via : null, autore: daSola } : {};
-  const sito = stringa(url) ? url : indirizzoDelFile(parametri);
-  return annota(T().AZIONE, { nome, parametri: parametri || {}, esito, ...(stringa(chat) ? { chat } : {}), ...(sito ? { url: sito } : {}) },
+  return annota(T().AZIONE, { nome, parametri: parametri || {}, esito, ...(stringa(chat) ? { chat } : {}), ...(delFile || provenienzaDelFile(parametri)) },
     { incognito, conversazione, ...chi });
 }
 // L'esito di un'apertura come lo dà chi apre: `{ ok }`, o il perché no, o la domanda prima di eseguire un programma.
