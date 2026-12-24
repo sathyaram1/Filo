@@ -90,7 +90,7 @@ test('in chat la ricerca fermata dice che la parola è la password del proxy, an
   await expect(riaperta.locator('.dash-activity-row', { hasText: CAUSA })).toHaveCount(1, { timeout: 10_000 });
   // Il turno di prima torna al modello con la conversazione, senza la causa.
   await chiedi(riaperta, 'cercami di nuovo', 2);
-  await modelliSenzaCausa(app);
+  await modelliSenzaCausa(app, GENERICA);
   expect(await ricerche(app)).toEqual([]);
 
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ proxy: { datacenter: 'http://mario:Nuova7Password@gate.example.net:7000' } }));
