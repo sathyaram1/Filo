@@ -82,7 +82,7 @@
       if (!inVolo) {
         inVolo = Promise.resolve().then(() => sendToMain({ type: TIPO }))
           .then((r) => { if (r && r.ok && Array.isArray(r.righe)) mostra(r.righe); else guasto(r && r.error); })
-          .catch(() => guasto('Riprova fra poco.'))
+          .catch(() => guasto(''))
           .finally(() => { inVolo = null; });
       }
       return inVolo;
