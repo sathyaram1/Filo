@@ -171,7 +171,7 @@ test('codice, fogli e pagine si leggono dal disco senza passare dalla rete, col 
     assert.equal(dallaRete, 0);
     assert.notEqual((await filoHandler({ url: 'filo://shared/non-esiste.js' })).status, 200);
     // Il tipo di un'immagine o di un carattere lo sa la rete di Electron: quei file passano ancora di là.
-    const icona = await filoHandler({ url: 'filo://asset/icon.png' });
+    const icona = await filoHandler({ url: 'filo://asset/icons/icon-16.png' });
     assert.equal(dallaRete, 1);
     assert.equal(icona.status, 200);
   } finally { electronMock.net.fetch = vera; }
