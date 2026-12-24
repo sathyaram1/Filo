@@ -141,7 +141,7 @@ test('200 appunti più 20 del backup: la conferma dice quanti escono, e dopo una
 
     await expect.poll(() => appunti(userData).filter((x) => x.text.startsWith('backup')).length, { timeout: 10000 }).toBe(20);
     const dopo = appunti(userData);
-    expect(dopo).toHaveLength(50);
+    expect(dopo).toHaveLength(200);
     expect(dopo.filter((x) => x.text.replace(/\s+/g, ' ').trim() === 'mio 0')).toHaveLength(1);
 
     // Una copia da Filo: entra in cima, ed esce solo il più vecchio, che la conferma aveva già contato.
