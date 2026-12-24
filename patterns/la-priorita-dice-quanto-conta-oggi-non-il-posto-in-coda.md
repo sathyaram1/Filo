@@ -23,14 +23,12 @@ non può sapere quali siano i più importanti fra tutti.
   un ordine vuoto o senza lavori pronti vale come nessun ordine, e solo in quella
   coda per urgenza le 0 e le 1 restano chiuse fino all'ultimo giorno prima del
   rinnovo. Un rilievo interno messo da parte nasce a 1, a ogni livello.
-- **I giudici assegnano 3 o lasciano 1, con una 2 sola.** Il giudice di priorità gira sul server
-  (`functions/src/priority/judge.js` di filo-security; l'app ne sceglie solo il
-  modello, slot `judge-priority`): critico, o sicurezza con un rischio reale
-  oggi → 3, tutto il resto → 1, qualunque numero dica il modello. La soglia di
-  realismo per la sicurezza vive solo nel prompt di quel giudice (#2332). La
+- **Dei giudici solo quello di design mette una 3, e solo a un'emergenza** (#3431: il giudice a parte che dava la
+  priorità non c'è più). Dice se è critico o sicurezza con un rischio reale oggi, e il codice ne fa una 3
+  (`functions/src/l2/emergenza.js` di filo-security, dove vive anche la soglia di
+  realismo per la sicurezza, #2332); tutto il resto entra a 1 «da giudicare» e lo legge il giro di lettura. La
   lacuna di copertura di un filtro già presente (una lingua, una grafia, una
-  forma della frase in più) non è mai 3: 2 se il dato privato arriva ai
-  modelli, se no 1; il buco (il filtro non parte su un cammino, o la forma
+  forma della frase in più) non è un'emergenza; il buco (il filtro non parte su un cammino, o la forma
   che sfugge la sceglie un attaccante e l'attacco riesce oggi) resta 3
   (#2700: quaranta 3 di una famiglia avevano riempito le urgenze). Decide chi
   sceglie la forma, non «provato oggi»: il dato dell'utente scritto in un modo
