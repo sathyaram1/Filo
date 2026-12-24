@@ -743,13 +743,14 @@ async function finalizeBucket(bucket, fromServer) {
       }
       return emitHalt('transient', pos.message, { vivo: !!pos.vivo });
     }
-    // I controlli già verdi di una sessione finita arrivano solo nel piano: la sua macchina non c'è più (#3108).
-    const piano = fromServer && fromServer.payload && fromServer.payload.piano;
-    if (typeof piano === 'string' && piano) {
+    // I verdi di una sessione finita li porta il suo rilascio per ripresa: la macchina non c'è più (#3108). Vale per ogni
+    // ruolo: chi verifica non riceve il piano (#3108.1).
+    const controlliVerdi = fromServer && fromServer.payload && fromServer.payload.controlliVerdi;
+    if (controlliVerdi) {
       try {
-        const { seminaVerdiDalPiano } = await import('./spec-verdi.mjs');
-        const n = seminaVerdiDalPiano(ROOT, piano);
-        if (n) process.stderr.write(`[dispatch] ${bucket.id}: ${n} spec già verdi su questo contenuto, dal piano: finish:check non li rifà\n`);
+        const { seminaVerdi } = await import('./spec-verdi.mjs');
+        const n = seminaVerdi(ROOT, controlliVerdi);
+        if (n) process.stderr.write(`[dispatch] ${bucket.id}: ${n} spec già verdi su questo contenuto, dalla sessione di prima: finish:check non li rifà\n`);
       } catch (_) { /* senza i verdi i controlli si rifanno tutti, come prima */ }
     }
   }
