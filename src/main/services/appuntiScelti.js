@@ -34,8 +34,6 @@ const DEL_TIPO = {
   password: ePassword,
 };
 
-const detto = (v) => v === true || /^(true|s[iì]|1)$/i.test(String(v ?? '').trim());
-
 function conLeParole(v, parole) {
   const t = (v.type === 'image' ? String(v.description || '') : testoDi(v)).toLowerCase();
   return parole.every((p) => t.includes(p));
