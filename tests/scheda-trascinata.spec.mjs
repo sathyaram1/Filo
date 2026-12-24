@@ -729,6 +729,7 @@ test.describe('col mouse vero', () => {
       const casa = (await schede(shell)).find((t) => String(t.url).startsWith('filo://newtab'));
       await attiva(shell, casa.id);
       const page = await home(app);
+      await page.emulateMedia({ colorScheme: tema });
       await Gesti.finestraASchermo(app);
       const campo = await Gesti.sulloSchermo(app, page, page, '#input');
       const da = await sulloSchermoLaLinguetta(app, shell, sorgente);
