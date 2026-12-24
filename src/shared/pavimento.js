@@ -1951,8 +1951,8 @@
   }
 
   // rispostaSotto: il messaggio che risponde a chi chiede il codice, anche per il correttore (riservatiNelTesto.js).
-  // NOMI_DEL_PIN per i segreti detti dall'utente che non devono uscire in un indirizzo (urlExfil.js); SPIEGA, le parole che spiegano la password, per il correttore, con titoloDeiPassi e requisitoDiTabella.
-  // puoDireUnRiservato per la sua prova. numeroDAltro: fra il nome del codice e un numero un'altra frase parla d'altro,
+  // NOMI_DEL_PIN per i segreti detti dall'utente che non devono uscire in un indirizzo (urlExfil.js); SPIEGA, le
+  // parole che spiegano la password, per il correttore, con titoloDeiPassi e requisitoDiTabella. puoDireUnRiservato per la sua prova. numeroDAltro: fra il nome del codice e un numero un'altra frase parla d'altro,
   // per segretiDetti (urlExfil.js).
   const SPIEGA = {
     inizio: INIZIO_SPIEGAZIONE, misura: MISURA, tempo: TEMPO, descrive: DESCRIVE, nonValore: NON_VALORE, stato: STATO, discorso: STATO_NEL_DISCORSO,
