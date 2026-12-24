@@ -9,6 +9,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 require('../../shared/dictationSegmenter.js');
 require('../../shared/trascriviMedia.js');
+const { MONDO: MONDO_CONTENT_SCRIPT } = require('../../preload/mondo-esente.js');
 const { safeFetch, leggiTesto } = require('./safe-fetch');
 
 const T = globalThis.SN_TRASCRIVI_MEDIA;
