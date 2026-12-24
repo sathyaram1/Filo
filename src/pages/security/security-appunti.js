@@ -371,5 +371,5 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) loadClipboard(); });
   }
 
-  window.SN_SEC_APPUNTI = { titoli, init, carica: loadClipboard };
+  window.SN_SEC_APPUNTI = { titoli, init, carica: loadClipboard, aggiornaVuoto };
 })();
