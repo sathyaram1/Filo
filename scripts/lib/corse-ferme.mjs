@@ -20,7 +20,7 @@ export function righeCorseFerme(cf) {
 
 /**
  * Le richieste a GitHub del server (#3536, #3620): quante ne restano, il conto e i limiti presi di ogni identità, le
- * chiamate vere dell'ultima ora per operazione. Un server di prima manda meno, e quelle righe non ci sono. PURA.
+ * chiamate vere dell'ultima ora per operazione, le punte di ramo non lette e perché (#3883). Un server di prima manda meno, e quelle righe non ci sono. PURA.
  */
 export function rigaRichiesteGithub(g) {
   if (!g || typeof g !== 'object') return [];
