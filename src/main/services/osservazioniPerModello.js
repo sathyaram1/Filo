@@ -207,11 +207,10 @@ function webSearchResultsForPrompt(actions) {
     const query = String(out.search || a.query || '').trim();
     const results = Array.isArray(out.results) ? out.results : [];
     if (!results.length) {
-      // Anche qui niente testo di fuori nella riga di Filo: il motivo può
-      // essere il corpo della risposta di un servizio remoto, e la query la
+      // Anche qui niente testo di fuori nella riga di Filo: la query la
       // scrive il modello ricopiando spesso qualcosa che ha letto.
-      const why = out.error || out.reason || 'nessun risultato';
-      blocks.push(`[Ricerca web "${E.perCanaleSistema(query)}": nessun risultato (${E.perCanaleSistema(why)})]`);
+      const why = out.error || out.reason;
+      blocks.push(`[Ricerca web "${E.perCanaleSistema(query)}": ${why ? PROMPTS.ricercaWebNonRiuscita(why) : 'nessun risultato'}]`);
       continue;
     }
     blocks.push(PROMPTS.ricercaWebImbustata({ query, provider: out.provider || '', results }));
