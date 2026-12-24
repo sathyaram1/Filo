@@ -75,9 +75,33 @@
     api.misura(d.n, Math.ceil(r.width), Math.ceil(r.height));
   }
 
+  // La copia della linguetta sotto il puntatore: lo stesso globo della fila per una scheda senza icona.
+  api.onCopia((d) => {
+    if (!d) return;
+    ultima = d.n;
+    tema(d);
+    carta.hidden = true;
+    foto.replaceChildren();
+    document.body.style.padding = `${d.margine.su}px ${d.margine.lati}px ${d.margine.giu}px`;
+    icona.replaceChildren();
+    if (/^data:image\//.test(d.icona || '')) {
+      const img = new Image(16, 16);
+      img.alt = '';
+      img.src = d.icona;
+      icona.appendChild(img);
+    } else {
+      icona.innerHTML = window.SN_ICONS.globe(14);
+    }
+    nome.textContent = String(d.titolo || '');
+    linguetta.hidden = false;
+    const r = linguetta.getBoundingClientRect();
+    api.misura(d.n, Math.ceil(r.width), Math.ceil(r.height));
+  });
+
   api.onNascondi(() => {
     ultima = null;
     carta.hidden = true;
+    linguetta.hidden = true;
     foto.replaceChildren();
     // Due fotogrammi perché il vuoto arrivi a schermo; il tetto per quando la finestra non disegna (coperta, fuori schermo).
     let detto = false;
