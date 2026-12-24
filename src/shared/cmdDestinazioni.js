@@ -72,7 +72,7 @@
       const valore = () => (legato != null ? legato : testi[++i]);
       if (parametro(t, 'destination', 1)) r.dest = valore();
       else if (parametro(t, 'literalpath', 1) || parametro(t, 'path', 1)) r.sorgenti.push(...String(valore() || '').split(','));
-      else if (parametro(t, 'whatif', 1)) r.prova = !/^\$false$/i.test(legato || '');
+      else if (parametro(t, 'whatif', 1)) r.prova = legato == null || /^\$true$/i.test(legato);
       else if (!PS_INTERRUTTORI.some((n) => parametro(t, n, 2))) {
         r.ignoto = true;
         if (PS_CON_VALORE.some((n) => parametro(t, n, 2))) valore();
