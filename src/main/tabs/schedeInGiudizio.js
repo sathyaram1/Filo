@@ -172,10 +172,9 @@ class SchedeInGiudizio {
   // null se la richiesta può partire subito, se no una promessa vera per fermarla.
   _vuotaCheParte(tab, url) {
     const s = tab._vuotaSeguita;
-    let gesto = 0;
-    try { gesto = tab.view.webContents._filoGestoVeroAlle || 0; } catch (_) {}
+    const toccata = () => { try { return tab.view.webContents._filoGestoVeroAlle || 0; } catch (_) { return 0; } };
     // Toccata dall'utente, o portata altrove da lui con la barra: da lì in poi è una scheda come le altre.
-    const suo = () => Math.max(tab._sbGestoAlle || 0, tab._gestoFiloAt || 0, gesto) > s.alle;
+    const suo = () => Math.max(tab._sbGestoAlle || 0, tab._gestoFiloAt || 0, toccata()) > s.alle;
     tab._vuotaSeguita = null;
     seguite.delete(tab);
     if (!this.tabs.includes(tab) || !SITO.test(url) || suo() || !Giudizio.attivo() || nonSiGiudica(s.pagina, url)) return null;
