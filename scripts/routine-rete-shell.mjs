@@ -692,12 +692,10 @@ export function copriIlTesto(s) {
   };
   for (const r of l.commenti) copri(r, false);
   for (const { c, modo } of modi) {
-    if (!modo) continue;
-    // Il testo che esce dal comando può arrivare a chi lo esegue: da solo in cima non ci arriva, altrimenti devono
-    // essere tutti programmi noti e nessuno deve scriverlo in un file. In una variabile può sempre.
-    const fermo = !c.assegna && (tuttiNoti || (!c.composto && !c.pipe && !c.file));
-    if (modo.mai || fermo) for (const a of modo.args) for (const r of a.regioni) copri(r, !modo.senzaIndirizzi);
-    if (modo.stdin && fermo) for (const r of c.stdin) copri(r, false);
+    // Il testo finito in una variabile o in un file si può rieseguire: lì si copre solo quello che non esce mai.
+    const fermo = !c.assegna && !conFile;
+    for (const a of fermo ? modo.args : modo.mai || []) for (const r of a.regioni) copri(r, scarica || !modo.senzaIndirizzi);
+    if (modo.stdin && fermo) for (const r of c.stdin) copri(r, scarica);
   }
   const coperto = via.join('');
   return RIPRENDE_IL_TESTO.test(coperto) ? s : coperto;
