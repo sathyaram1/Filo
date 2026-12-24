@@ -20,31 +20,22 @@ require.cache[require.resolve(join(ROOT, 'src', 'main', 'services', 'porteUscita
 const D = require(join(ROOT, 'src', 'main', 'services', 'diagnosiFeedback.js'));
 const FB = globalThis.SN_FEEDBACK;
 
-const REGOLE = readFileSync(join(ROOT, 'firestore.rules'), 'utf8');
-// Il blocco della create anonima dei feedback: dalla lista dei campi ammessi fino al tetto della diagnosi.
-const CREATE = REGOLE.slice(REGOLE.indexOf("['text', 'url', 'title', 'name', 'userAgent'"));
+// I tetti della funzione d'invio, che sta in un altro repo: un campo oltre il suo tetto fa rifiutare il feedback intero.
+const TETTI_SERVER = { diagnosi: 130_000, url: 33_000, title: 500, name: 200 };
 
-test('le regole del database ammettono il campo della diagnosi alla create anonima', () => {
-  const ammessi = CREATE.slice(0, CREATE.indexOf(']\n'));
-  assert.match(ammessi, /'diagnosi'/, 'senza, ogni feedback riparte senza versione né errori');
-});
-
-test('la diagnosi più lunga che l’app manda, coi caratteri più larghi e cifrata, sta sotto il tetto delle regole', async () => {
-  const tetto = Number((CREATE.match(/get\('diagnosi', ''\)\.size\(\) <= (\d+)/) || [])[1]);
-  assert.ok(tetto > 0, 'il tetto della diagnosi nelle regole non si legge');
-  const prev = globalThis.fetch;
-  const scritte = [];
-  globalThis.fetch = async (url, opts) => {
-    if (String(url).includes('/counters/')) return { ok: false, status: 404, json: async () => ({}) };
-    scritte.push(JSON.parse(opts.body).writes[0].update.fields);
-    return { ok: true, status: 200, json: async () => ({ writeResults: [{}] }) };
-  };
+test('i campi che non sceglie chi scrive, i più lunghi che l’app manda, stanno sotto i tetti del server', async () => {
+  const ing = ingressoFinto();
   try {
-    // Tre byte per carattere, ben oltre il tetto dell'app: parte tagliata, e quanto parte deve passare le regole.
-    await FB.submit({ text: 'lunga', diagnosi: '€'.repeat(200_000), submissionId: 'diagnosi-tetto-aaaaaaaa' });
-  } finally { globalThis.fetch = prev; }
-  const cifrata = scritte[0].diagnosi.stringValue;
-  assert.ok(cifrata.length <= tetto, `diagnosi cifrata di ${cifrata.length} caratteri, le regole ne ammettono ${tetto}`);
+    // Tre byte per carattere, ben oltre i tetti dell'app: partono tagliati, e quanto parte deve passare.
+    await FB.submit({
+      text: 'lunga', diagnosi: '€'.repeat(200_000), url: '€'.repeat(50_000), title: '€'.repeat(5000), name: 'n'.repeat(900),
+      submissionId: 'diagnosi-tetto-aaaaaaaa',
+    });
+  } finally { ing.restore(); }
+  for (const [campo, tetto] of Object.entries(TETTI_SERVER)) {
+    const n = ing.ricevuti[0][campo].length;
+    assert.ok(n > 0 && n <= tetto, `${campo}: ${n} caratteri, il server ne ammette ${tetto}`);
+  }
 });
 
 test('quello che l’app compone al massimo sta sotto il suo tetto d’invio, senza tagli', async () => {
