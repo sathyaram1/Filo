@@ -251,7 +251,7 @@ test('#2407 «Sospendi» ferma davvero una scheda pesante in sottofondo: resta a
 const tornaAllaHome = (app) => app.evaluate(({ BrowserWindow }) => {
   const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
   const h = w._filoTabs.tabs.find((t) => String(t.url).startsWith('filo://newtab'));
-  if (h) w._filoTabs.activate(h.id); else w._filoTabs.open('filo://newtab/');
+  if (h) w._filoTabs.activate(h.id); else w._filoTabs.openTab('filo://newtab/', { activate: true });
 });
 // La scheda di una pagina, in qualunque finestra: gli indirizzi delle prove sono unici.
 const schedaDi = (app, url) => app.evaluate(({ BrowserWindow }, u) => {
