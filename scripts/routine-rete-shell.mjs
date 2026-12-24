@@ -553,6 +553,10 @@ function trattamento(cmd) {
   if (nome === 'printf' && ha(/^-/)) return null;
   if (TESTO.has(nome)) return { args, stdin: true };
   if (CONTROLLO.has(nome)) return passa;
+  // Il valore di una variabile resta scoperto: GIT_PAGER, o un comando dopo, lo può eseguire.
+  if (nome === 'export') return args.some((a) => !a.letterale && !ASSEGNA.test(a.grezzo || '')) ? null : passa;
+  // Un confronto numerico esegue le sostituzioni che trova in un testo.
+  if (nome === '[' || nome === '[[' || nome === 'test') return args.some(conSostituzione) ? null : passa;
   if (nome === 'sort') return fermi && !ha(/^(?:-[A-Za-z]*[oT]|--(?:o|co|t))/) ? { args, stdin: true } : null;
   if (nome === 'uniq') return fermi && args.every((a) => /^-/.test(a.testo)) ? { args, stdin: true } : null;
   if (nome === 'find') return fermi && !ha(/^-(?:exec|ok|fprint|fls)/) ? { args, stdin: true } : null;
