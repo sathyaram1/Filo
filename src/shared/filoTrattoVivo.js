@@ -478,11 +478,12 @@
   function daFuoriDi(ev) {
     const g = (testi, fonte) => [{ testi: testi.filter(Boolean), fonte }];
     if (!ev) return [];
+    if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
+    const Sis = global.SN_SISTEMA;
     switch (ev.tipo) {
       case 'azione': {
-        if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
-        const nomi = global.SN_SISTEMA.nomiDellAzione(ev).map((n) => campo(n));
-        return nomi.length ? g(nomi, global.SN_SISTEMA.fonteNomi(ev.nome)) : [];
+        const nomi = Sis.nomiDellAzione(ev).map((n) => campo(n));
+        return nomi.length ? g(nomi, Sis.fonteNomi(ev.nome)) : [];
       }
       case 'navigazione':
         if (ev.casa || ev.delicata) return [];
