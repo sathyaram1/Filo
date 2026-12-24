@@ -390,6 +390,7 @@
   const PRIMA_DEL_SEGUITO_RE = new RegExp(`^(?:(?:${APERTURE}|dopo|prima|infine|inoltre|intanto|solo|soltanto)(?:\\s+|$))+`);
   // Un nome senza articolo continua il comando solo se ne segue un altro: «apri youtube e gmail», «le schede di youtube e gmail».
   const NOME_NUDO_RE = /^[^\s]+(?:\s+[^\s]+|\s+(?:in|su|di|del|della|accanto|come)\s.*)?$/;
+  const VERBO_COL_SUO_OGGETTO_RE = new RegExp(`^[^\\s]+\\s+${DETERMINANTE}`);
   const FINISCE_NUDO_RE = /(?:^|\s)(?:di|su|con|da)\s+[^\s]+$/;
   const VERBO_E_OGGETTO_RE = new RegExp(`${COMANDO_RE.source}\\s+(.+)$`);
 
