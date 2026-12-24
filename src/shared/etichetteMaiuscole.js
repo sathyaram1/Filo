@@ -40,6 +40,47 @@
     };
   }
 
+  // Un'etichetta di più parole («Codice abbonamento annuale», «Il codice del corso di inglese è», «Codice abbonamento n°»).
+  // Conta solo dove la grammatica ci mette un nome: in testa, dopo «ecco il», dopo «del», o chiusa da «è». In «Il codice
+  // scade domani: 482913» c'è un verbo, e il numero resta coperto.
+  const UNA_PAROLA = '\\p{L}[\\p{L}-]{2,}';
+  const FINO_A_QUATTRO = `${UNA_PAROLA}(?:\\s+(?:(?:di|del|della|dello|dei|delle|degli|per)\\s+|(?:d|dell)['’]\\s*)?${UNA_PAROLA}){0,3}`;
+  const SEPARATORE = '\\s*(?:[:=#–—-]|\\bn(?:r|um)?[.°]|\\bnumero)?\\s*[:=]?\\s*$';
+  const LUNGHE = [
+    new RegExp(`^[\\s*#>•·–—-]*(?:ecco\\s+(?:il|i)\\s+(?:(?:tuo|tuoi|suo|vostro)\\s+)?)?codic[ei]\\s+(?:di\\s+)?(${FINO_A_QUATTRO})${SEPARATORE}`, 'iu'),
+    new RegExp(`(?<!\\p{L})codic[ei]\\s+(?:identificativ[oi]\\s+)?(?:(?:del|della|dello|dei|delle|degli)\\s+|dell['’]\\s*)(?:(?:mi|tu|su|nostr|vostr)[oaei]i?\\s+)?(${FINO_A_QUATTRO})(?:\\s+è\\s*$|${SEPARATORE})`, 'iu'),
+    new RegExp(`(?<!\\p{L})codic[ei]\\s+(?:di\\s+)?(${FINO_A_QUATTRO})\\s+è\\s*$`, 'iu'),
+  ];
+  const LEGA = /^(?:di|del|della|dello|dei|delle|degli|per|d|dell)$/;
+  // Un participio dice come è arrivato il codice, non di che cosa è («Il codice mandato ieri è …»).
+  const PARTICIPIO = /(?:[aiu]t|tt|st|es|ess|ers|lt|nt)[oaie]$/;
+  const NON_E_UN_PARTICIPIO = /^(?:candidat|certificat|associat|abbonat|partit|visit|contratt|prodott|progett|biglietto|oggett|lott|tratt|test|post|list|pist|artist|spes|impres|ricett|corsi)|(?:ente|enti|ante|anti|ist[aei]|unte|unti|unto|enta|ento)$/;
+  const NON_LO_NOMINA = new RegExp('^(?:che|con|per|non|una|uno|più|già|poi|mai|dal|dalla|nel|nella|sul|sulla|alla|allo|solo|qui|qua|dove|come|quando|anche|sempre'
+    + '|ancora|adesso|ora|oggi|ieri|domani|subito|appena|sotto|sopra|qu[ie]st[oaie]|quell[oaie]|tutt[oaie]|altr[oaie]|stess[oaie]|giust[oaie]|esatt[oaie]'
+    + '|buon[oaie]?|ver[oaie]|vecchi[oae]?|nuov[oaie]|ultim[oaie]|prim[oaie]|second[oaie]|prossim[oaie]|attual[ei]|corrent[ei]|seguent[ei]|precedent[ei]|funzionant[ei]'
+    + '|final[ei]|inizial[ei]|alternativ[oaie]|comun[ei]|sol[oaie]|propri[oaie]|inter[oaie]|brev[ei]|lung[oaie]|cort[oaie]|minuti?|or[ae]|giorn[oi]'
+    + '|scad[eo]n?o?|val[ei]|valgono|arriva|serve|funziona|resta|rimane|cambia|diventa|inizia|finisce|compare|appare|risulta|sarà|era|usa|usare|uso'
+    // Quello che si apre o si fa con un codice, detto con due parole («Internet Banking», «Blocco Schermo»).
+    + '|internet|banking|password|cambio|blocco|schermo|chiav[ei]|casella|vocale|segreteria|assistenza|remot[oa]|controllo|genitori|rete)$');
+
+  /** `innocua(parola)` è la regola del pavimento per un nome solo. → prima => true se l'etichetta è di una cosa che non si apre. */
+  function lettoreLungo(innocua) {
+    return (prima) => {
+      const t = prima.replace(/[()]/g, ' ');
+      const testo = LUNGHE.map((re) => re.exec(t)).find(Boolean);
+      if (!testo) return false;
+      const parole = testo[1].split(/[\s'’]+/).filter((w) => w && !LEGA.test(w.toLowerCase()));
+      const primaMinuscola = !/^\p{Lu}/u.test(parole[0]);
+      return parole.every((w) => {
+        const basso = w.toLowerCase();
+        // «Codice evento Telegram»: una maiuscola in un'etichetta minuscola è un nome proprio.
+        if (/^\p{Lu}/u.test(w) && (primaMinuscola || !nomiComuni.has(basso))) return false;
+        if (PARTICIPIO.test(basso) && !NON_E_UN_PARTICIPIO.test(basso)) return false;
+        return !NON_LO_NOMINA.test(basso) && !NON_E_UN_NOME.test(basso) && innocua(basso);
+      });
+    };
+  }
+
   // Le parole da chiedere al dizionario prima di oscurare: quelle vicine a «codice» e «code», comprese quelle che non
   // servono. L'etichetta la decide il lettore.
   const VICINO_A_CODICE = /(?:codic[ei]|codes?)(?![\p{L}\p{N}])/giu;
