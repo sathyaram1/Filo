@@ -2,6 +2,7 @@
 // Non decide cosa si può chiedere: chi legge soltanto mette il suo guardiano (scripts/conta-documenti.mjs).
 // Prove: tests/unit/contaDocumenti.test.mjs e tests/unit/traslocoDatabase.test.mjs.
 
+import './freno-letture.mjs';
 import { fetchRitentato } from './rete.mjs';
 
 export const FIRESTORE_V1 = 'https://firestore.googleapis.com/v1';
