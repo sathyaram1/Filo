@@ -116,7 +116,8 @@ priorità mai assegnata vale 1.
 Puoi, da solo: scrivere il **parallelismo N**; lanciare i **giri di lettura** e applicarne l'esito; fare la
 **migrazione** alla fila dopo il sì dell'owner, e tornare indietro; cambiare le **priorità** (0, 1, 2 sotto il tetto
 della fila; creare una 3, mai abbassarla né archiviarla); comporre **pacchetti** e
-mettere **attese** fra feedback, o di un feedback su un compito; aprire feedback, **compiti** e domande, archiviare
+mettere **attese** fra feedback, o di un feedback su un compito; mandare un lavoro pronto nella **corsia di sblocco** delle
+fusioni; aprire feedback, **compiti** e domande, archiviare
 doppioni, mettere note; **sbloccare** un lavoro
 fermo per guasto; **spegnere e riaccendere** un account o le routine e scegliere quale account usare prima; fare
 **esperimenti** entro i quattro paletti; chiedere ai worker **dati nuovi** con un feedback; riscrivere le **novità**
