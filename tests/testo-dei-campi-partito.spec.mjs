@@ -97,8 +97,12 @@ for (const campo of ['editor', 'textarea']) {
       await page.locator('#apri').click();
       await resta(page, app, VUOTO);
     };
-    test('inviato, e il sito mette un campo nuovo al posto del vecchio: il messaggio non ricompare', inviatoE('monta()'));
-    test('inviato, e il sito chiude il riquadro del commento: il messaggio non ricompare', inviatoE('v.replaceChildren()'));
+    test('inviato, e il sito mette un campo nuovo al posto del vecchio: il messaggio non ricompare', async ({ app, openTab, testServer }) => {
+      await inviatoE('monta()', { app, openTab, testServer });
+    });
+    test('inviato, e il sito chiude il riquadro del commento: il messaggio non ricompare', async ({ app, openTab, testServer }) => {
+      await inviatoE('v.replaceChildren()', { app, openTab, testServer });
+    });
 
     // Il gesto qui non dice niente (un'icona senza nome, lontana dal campo): decide la richiesta che porta il testo.
     const conPulsante = (azione) => doc(`<h2>Le torte di mele</h2><ul id="mandati"></ul><button id="apri">Apri i commenti</button><div id="v">${CAMPI[campo]}</div>
