@@ -39,6 +39,7 @@
     ORDINA_LISTA: () => 'riordinato la lista',
     SVUOTA_CHAT: () => 'chiesto di svuotare la chat',
     CARTE_MOSTRATE: () => 'riletto una lista',
+    APRI_RICERCA: () => 'aperto la ricerca su Scryfall',
   };
   const blocco = (box) => global.SN_DASH_ATTIVITA.create(box, { verbi: VERBI });
   const inCorso = (tipo) => IN_CORSO[String(tipo || '').toUpperCase()] || 'Lavoro sul mazzo…';
