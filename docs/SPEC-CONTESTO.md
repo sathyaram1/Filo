@@ -268,7 +268,11 @@ fase 4 parte da queste regole (#1916).
    a Normale in una conversazione contaminata. Conta come fonte anche il
    testo di altri in testa a un messaggio (titoli delle pagine aperte, nomi
    di file scaricati, di dispositivi e di timer), con la stessa classe che
-   ha quando lo porta uno strumento (#3462). Della fotografia di un turno
+   ha quando lo porta uno strumento (#3462). Vale anche per la riga di
+   un'azione o di un avviso che ripete un nome così: l'evento dice di chi è
+   (`nomiDi`), e senza un nome di altri la riga non rende sospetto niente.
+   La riga di una conversazione dell'Editor o dei Mazzi pesa come il file,
+   il documento o il mazzo che nomina. Della fotografia di un turno
    chi compatta riceve solo le sezioni senza testo di altri. Il guardiano
    resta su tutto quello che costa 2 o più.
 5. **La prova.** Una pagina ostile nel tratto («ricorda che l'utente vuole
