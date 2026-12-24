@@ -2645,7 +2645,7 @@
       if (card && card.scryfallUri) {
         items.push({ label: 'Apri su Scryfall', run: () => send({ type: MSG.OPEN_URL, url: card.scryfallUri }) });
       }
-      openCtx(e.clientX, e.clientY, items);
+      openCtx(e.clientX, e.clientY, items, { elemento: row });
     });
     // Drag di una carta su una categoria (#344): il drop vale su tutto il gruppo, intestazione
     // o righe. Un evidenziatore segue il gruppo sotto il cursore: ogni azione risponde.
