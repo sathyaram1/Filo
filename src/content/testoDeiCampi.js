@@ -283,9 +283,11 @@
       partitoDa(s.pagina, s.firma);
       return false;
     }
-    const i = invii.get(el);
-    if (i && Date.now() - i.quando < INVIO_MS) andati.push({ i, pagina: s.pagina, firma: s.firma, valore: s.voce ? s.voce.valore : s.ultimo });
-    if (s.voce) ritorna(s.voce);
+    const m = attesaDi(el, s);
+    if (m) send(m);
+    // Riaperto il riquadro senza ricaricare, il testo è di nuovo lì.
+    const voce = s.voce || (/\S/.test(s.ultimo || '') ? { firma: s.firma, valore: s.ultimo, t: Date.now() } : null);
+    if (voce) ritorna({ ...voce, livelli: s.livelli });
     return false;
   }
 
