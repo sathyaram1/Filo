@@ -450,7 +450,8 @@
     const parole = resto.split(/[\s']+/).filter(Boolean);
     const piene = parole.filter((w) => !PAROLA_VUOTA_RE.test(w));
     const daSola = !verbo && SOLO_PREPOSIZIONE_RE.test(parole[0] || '');
-    if (!piene.length) return verbo ? 'filo' : 'coda';
+    // Il solo pronome parla della cosa di prima: «salva la pagina e chiudila».
+    if (!piene.length) return verbo && (parole.length || VERBI_SECCHI.includes(verbo[0].trim())) ? 'filo' : 'coda';
     if (COSA_DI_FILO_RE.test(piene[0]) || nominaFunzione(resto, titoli, { nuda: true })) return daSola ? 'coda' : 'filo';
     if (verbo && COSA_COL_VERBO_RE.test(piene[0])) return 'filo';
     if (verbo) return VA_IN_UN_POSTO_RE.test(s) && !COMPLEMENTO_RE.test(resto.replace(/^(?:su|a|in)\s+/, '')) ? 'filo' : '';
