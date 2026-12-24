@@ -166,15 +166,31 @@ async function scrivi(sender, settings, campi) {
 
 // Un messaggio inviato mentre il sito passava a un altro indirizzo (da «nuova conversazione» alla sua): il testo se ne va
 // dalla pagina di partenza. Si toglie soltanto, e solo una pagina dello stesso sito di chi parla. Con `valore` (la prova
-// dell'invio è arrivata tardi) solo se è ancora quel testo: intanto l'utente può averne scritto un altro.
-async function partito(sender, settings, { pagina: da, firme: tutte, valore }) {
+// dell'invio è arrivata tardi) solo se è ancora quel testo: intanto l'utente può averne scritto un altro. Con `attesa`
+// { da, testo, mandato, tolto } lo decide la risposta del sito (testoPartito.js).
+async function partito(sender, settings, { pagina: da, firme: tutte, valore, attesa }) {
   const pagina = R.chiavePagina(da);
   if (!paginaAmmessa(sender, settings) || !pagina || new URL(pagina).origin !== new URL(urlDel(sender)).origin) return { ok: false };
   await carica();
-  const p = pagine[pagina];
-  const suo = (firma) => typeof valore !== 'string' || p.campi.some((c) => c.valore === valore && R.stessaFirma(c.firma, R.firmaPulita(firma)));
-  if (p) metti(pagina, (Array.isArray(tutte) ? tutte : []).filter(suo).map((firma) => ({ firma, valore: '' })));
+  const firme = (Array.isArray(tutte) ? tutte : []).map(R.firmaPulita).filter(Boolean);
+  const tenuto = (firma) => ((pagine[pagina] && pagine[pagina].campi) || []).find((c) => R.stessaFirma(c.firma, firma));
+  const togli = () => {
+    const via = firme.filter((f) => typeof valore !== 'string' || tenuto(f)?.valore === valore);
+    if (via.length && pagine[pagina]) metti(pagina, via.map((firma) => ({ firma, valore: '' })));
+  };
+  if (!attesa) { togli(); return { ok: true }; }
+  if (typeof attesa.testo !== 'string' || typeof valore !== 'string' || !sender.wc) return { ok: false };
+  TestoPartito.attende(sender.wc.id, {
+    da: Number(attesa.da) || ora(), testo: attesa.testo, mandato: attesa.mandato === true, tolto: attesa.tolto === true, togli,
+    rimetti: () => metti(pagina, firme.filter((f) => !tenuto(f)).map((firma) => ({ firma, valore }))),
+  });
   return { ok: true };
+}
+
+// La scheda ha in mano un testo tenuto, anche rimesso dal sito e mai ritoccato: le sue richieste si guardano (#3727).
+function tiene(idScheda) {
+  if (pagine) for (const [pagina, id] of padroni) if (id === idScheda && pagine[pagina]) return true;
+  return false;
 }
 
 // Scrive i campi della pagina coi tetti; `troppo` quanti non si sono tenuti, `motivo` il tetto dell'ultimo.
