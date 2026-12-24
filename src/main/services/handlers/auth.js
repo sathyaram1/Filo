@@ -616,7 +616,7 @@ module.exports = function register(on, ctx) {
   const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1'];
   const capsReply = (caps) => {
     const out = { ok: true, fixInstructions: caps.fixInstructions, tettoVerifiche: caps.tettoVerifiche ?? null, costiTettoGiorno: caps.costiTettoGiorno ?? null,
-      treAttesaMinuti: caps.treAttesaMinuti ?? null };
+      googleSogliaGiorno: caps.googleSogliaGiorno ?? null, treAttesaMinuti: caps.treAttesaMinuti ?? null };
     for (const k of CAP_KEYS) out[k] = caps[k];
     return out;
   };
