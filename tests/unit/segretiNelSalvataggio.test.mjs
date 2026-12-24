@@ -113,7 +113,7 @@ describe('il salvataggio automatico', () => {
     git(s.work, ['push', '-q', 'origin', 'main']);
     git(s.work, ['checkout', '-q', RAMO]);
     git(s.work, ['merge', '-q', '--no-edit', 'main']);
-    const finte = ["'sk-or-v1-0123456789abcdef0123456789abcdef'", "'ghp_chiavefintaPerLeProve00000000000000'", "'sk-loading-spinner-molto-grande'", '/-----BEGIN PRIVATE KEY-----/'];
+    const finte = ["'sk-or-v1-0123456789abcdef0123456789abcdef'", "'ghp_chiavefintaPerLeProve00000000000000'", "'sk-loading-spinner-molto-grande'", "'sk-or-v1-own-key-962962'", "'AIzaSyD-scritta-dopo-in-chiaro'",'/-----BEGIN PRIVATE KEY-----/'];
     const r = salva(s, 'tests/finte.mjs', `${finte.join(';\n')};\nconst p = '${pubblica}';\n`);
     assert.equal(rigaJson(r), undefined, r.stdout);
     assert.match(suOrigin(s, 'tests/finte.mjs'), new RegExp(pubblica));
