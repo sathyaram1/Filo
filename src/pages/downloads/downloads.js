@@ -390,7 +390,7 @@
     }
     row.addEventListener('contextmenu', (e) => {
       e.preventDefault();
-      openCtxMenu(e.clientX, e.clientY, attuale());
+      openCtxMenu(e.clientX, e.clientY, attuale(), row);
     });
     // Tastiera: Invio/Spazio = primaria (apri se completato); Menu/Shift+F10 = menu.
     row.addEventListener('keydown', (e) => {
