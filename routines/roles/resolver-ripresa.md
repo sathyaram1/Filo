@@ -25,11 +25,14 @@ Sei già sul ramo: non cambiarlo, e non fondere su `main`.
   `rossi_del_ramo` (ruolo `cancello` o `verifier`) vuol dire che il cancello
   rifiuta il ramo per prove rosse che il ramo porta sulla fusione con main
   (gli unit, o la suite del server), e un riallineamento non le cambia: i
-  `rilievi` nominano gli unit rossi, quando i nomi si conoscono, e li fai
-  tornare verdi tu, anche se vuol dire cambiare la logica o togliere
-  un'asserzione che prova un difetto di `main`. Se la `domanda` è una nota del
-  manutentore, segui quella. Prima di consegnare, i test dei `rilievi` sono
-  verdi in `npm run test:unit`.
+  `rilievi` nominano le prove rosse, o dicono che i nomi non si leggono e le
+  trovi tu, e le fai tornare verdi, anche se vuol dire cambiare la logica o
+  togliere un'asserzione che prova un difetto di `main`. Se la `domanda` è una
+  nota del manutentore, segui quella. Prima di consegnare, quelle dell'app sono
+  verdi in `npm run test:unit`. Una prova del server (il nome comincia con
+  `functions/`) lì non gira: rilancia la suite del server, con `npm test` come
+  dice la sezione «Lavoro server», sul ramo riallineato, e spingi e registra la
+  punta nuova. Senza nomi, in un lavoro server, le corri tutte e due.
   `segreto_nel_diff` (ruolo `cancello`) vuol dire che il cancello ha trovato
   nel diff del ramo una riga che somiglia a una chiave: i `rilievi` ne dicono
   file e riga. Toglila, e non copiarne mai il valore in un report, una nota o un
