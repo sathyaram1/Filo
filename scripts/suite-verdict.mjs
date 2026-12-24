@@ -642,7 +642,9 @@ async function main() {
   // gli avvisi (i soli teardown scaduti in una corsa senza rossi nuovi).
   v.nuovi.unshift(...parti);
   console.log(testoRiassunto(v));
-  console.log(righeRegistro(v, { completo: !parti.length, commit: COMMIT_PROVATO }).join('\n'));
+  const nonRaggiunti = corsaIncompleta(v) ? fileNonRaggiunti(raccogliCasi(json), specSuDisco(opt.prove ? resolve(opt.prove) : undefined)) : [];
+  if (nonRaggiunti.length) console.log(testoNonRaggiunti(nonRaggiunti));
+  console.log(righeRegistro(v, { commit: COMMIT_PROVATO, nonRaggiunti }).join('\n'));
   if (opt.out) {
     const righe = v.nuovi.map(rigaRosso);
     writeFileSync(resolve(opt.out), righe.length ? `${righe.join('\n')}\n` : '', 'utf8');
