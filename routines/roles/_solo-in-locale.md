@@ -27,8 +27,8 @@ regola**.
 
 - **Serve un passo che solo l'owner può fare** (un segreto, un'automazione
   GitHub, una prova sulla sua macchina). È un «da fare» (`"tipo": "da_fare"`,
-  sezione «Una domanda per l'owner si scrive per lui»), col pulsante «Fatto»
-  che riprende questo lavoro. Consegnalo con lo stesso comando, aggiungendo
+  sezione «Una domanda per l'owner si scrive per lui»), con la guida in `passi`
+  e il pulsante «Fatto» che riprende questo lavoro. Consegnalo con lo stesso comando, aggiungendo
   `--domanda <file.json>`: il lavoro aspetta che lo segni fatto e poi riparte
   dal ramo.
 
