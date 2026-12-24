@@ -100,9 +100,10 @@ function leggiRisposta(testo) {
 // ── la memoria ──────────────────────────────────────────────────────────────
 let acceso = true;
 let chiamaModello = null;
-let ricordo = null;
-let caricamento = null;
-let salvataggio = null;
+const ricordo = memoria({
+  chiave: CHIAVE, campo: 'coppie', massimo: LIMITI.RICORDATE, attesaMs: 500, valida: (v) => v === VOLUTA || v === PUBBLICITA,
+});
+let tetto = null;
 let fermoFino = 0;
 const inVolo = new Map();
 // Quello che si impara in una finestra in incognito vive con lei, mai sul disco.
