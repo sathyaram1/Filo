@@ -34,14 +34,7 @@ function scritture() {
 const liste = (cond) => [...cond.matchAll(/hasOnly\(\s*\[([^\]]*)\]\s*\)/g)]
   .map((m) => [...m[1].matchAll(/'([A-Za-z_]\w*)'/g)].map((q) => q[1]));
 
-test('la create anonima NON ammette senderProof', () => {
-  const anonime = scritture().filter((s) => s.verbi.includes('create') && !/^isAdmin\(\)/.test(s.cond));
-  assert.equal(anonime.length, 1, 'attesa una sola create non-admin');
-  const [campi] = liste(anonime[0].cond);
-  assert.ok(campi && campi.includes('text'), 'hasOnly della create anonima non trovata');
-  assert.ok(!campi.includes('senderProof'),
-    'la create anonima ammette senderProof: chiunque potrebbe firmarsi owner:/local: e il server gli crederebbe');
-});
+// Le create non-admin non ci sono più (#1400): che non tornino lo tiene firestoreRulesFeedbackAnonimo.test.mjs.
 
 test('nessun ramo non-admin può scrivere senderProof, e ognuno ha la sua hasOnly', () => {
   for (const s of scritture()) {
