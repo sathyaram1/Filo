@@ -72,7 +72,7 @@ async function vicini() {
 // Senza la lettura del sistema (manca pactl, tempo scaduto) le schede di Filo si regolano lo stesso.
 async function leggi(a) {
   const letto = await a.computer.audioElenco();
-  ultimo = { letto, audio: costruisci({ lettura: letto.ok ? letto : {}, schede: Schede.elenco(), propri: pidDiFilo(), vicini: vicini(), arrivi }) };
+  ultimo = { letto, audio: costruisci({ lettura: letto.ok ? letto : {}, schede: Schede.elenco(), propri: pidDiFilo(), vicini: await vicini(), arrivi }) };
   return ultimo;
 }
 
