@@ -314,3 +314,8 @@ La quarta era un difetto di `velocita-corrette`, non del 58: clic centrale su un
 Il clic a puntatore già sopra ha due tempi in ogni versione, 10-20 ms oppure 80-100: dipende da se la scheda, che comincia a ricaricarsi 50 ms dopo l'arrivo del puntatore, ha finito prima del clic (300 ms dopo). Scenario nuovo `cambio-scheda-mirata-ancora`: lo stesso clic al secondo passaggio.
 
 Suite completa di `velocita-corrette` 6aa932d19b (51531358565): 111 rossi, 108 visti anche in otto corse di main; 911 casi non girati per il tetto di tempo (main 1.747 e 1.967). `testo-dei-siti` (conferma da digitare) è rossa uguale su main f3df06bff0; `editor-pannello-strumenti` e `segreti-dopo-testi-lunghi` solo qui, causa in cerca.
+
+I due rossi solo di questo ramo, ripetuti a macchina libera:
+
+- `segreti-dopo-testi-lunghi`: 0 su 10 su main, sul ramo per #3636 e qui. Cade solo a macchina carica; da riguardare nella prossima suite.
+- `editor-pannello-strumenti`: 1 su 20 su main, 2 su 20 sul ramo per #3636, 9 su 20 qui. Difetto vero di main: il menu del tasto destro sta in uno strato sopra la pagina, per lei il puntatore esce, e dopo 400 ms il pannello si chiudeva sotto chi leggeva il menu. Corretto in `pannelloDestro.js` (8e88a9a216), con una prova che senza la correzione è sempre rossa.
