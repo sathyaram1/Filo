@@ -248,31 +248,9 @@
   // Un archivio arrivato da fuori, estratto: quello che ne esce è dello stesso autore. Senza una cartella di
   // destinazione la cartella col nome dell'archivio, quella che quasi ogni archivio porta dentro.
   function estrattoDa(prog, parole, c) {
-    if (!/^(?:tar|unzip|7z|7za|7zz|expand-archive)$/.test(prog)) return [];
-    const ops = [];
-    let dest = null;
-    let archivio = null;
-    const sub = String(parole[1] || '').toLowerCase();
-    for (let i = 1; i < parole.length; i++) {
-      const t = parole[i];
-      if (prog === 'tar') {
-        if (/^-?[A-Za-z]*f$/.test(t) && (i === 1 || t.startsWith('-'))) { archivio = parole[++i]; continue; }
-        if (t === '-C' || t === '--directory') { dest = parole[++i]; continue; }
-        if (/^--directory=/.test(t)) { dest = t.slice(12); continue; }
-        if (/^--file=/.test(t)) { archivio = t.slice(7); continue; }
-      } else if (prog === 'unzip' && t === '-d') { dest = parole[++i]; continue; }
-      else if (/^(?:7z|7za|7zz)$/.test(prog) && /^-o./.test(t)) { dest = t.slice(2); continue; }
-      else if (prog === 'expand-archive') {
-        const m = /^-([a-z]+)(?::(.*))?$/i.exec(t);
-        if (m && 'destinationpath'.startsWith(m[1].toLowerCase()) && m[1].length >= 2) { dest = m[2] != null ? m[2] : parole[++i]; continue; }
-        if (m && /^(?:path|literalpath)$/i.test(m[1])) { archivio = m[2] != null ? m[2] : parole[++i]; continue; }
-      }
-      if (!t.startsWith('-')) ops.push(t);
-    }
-    if (prog === 'tar' && !parole.slice(1).some((t, i) => (i === 0 && /^[A-Za-z]*x[A-Za-z]*$/.test(t)) || /^-[A-Za-z]*x/.test(t) || /^--(?:extract|get)$/.test(t))) return [];
-    if (/^(?:7z|7za|7zz)$/.test(prog) && !/^[xe]$/.test(sub)) return [];
-    if (!archivio) archivio = /^(?:7z|7za|7zz)$/.test(prog) ? ops[1] : prog === 'tar' ? null : ops[0];
-    if (!dest && prog === 'expand-archive') dest = ops[1] || null;
+    const e = P.leggiEstrazione(prog, parole.slice(1));
+    if (!e) return [];
+    const { archivio, dest } = e;
     const pa = archivio ? posto(archivio, c) : null;
     const da = pa && arrivato(pa.assoluto, c);
     if (!da) return [];
