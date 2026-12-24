@@ -631,6 +631,7 @@ class BarraLaterale {
     const t = this._attiva();
     return {
       scheda: !!t,
+      carica: !!(t && t.loading),
       // Sotto l'avviso del sito pericoloso la pagina non si vede: le sue azioni aspettano la conferma (regola del vuoto).
       pagina: !!t && this.tabs.paginaScoperta(t),
       azioniFerme: this._azioniFerme(t),
@@ -742,6 +743,7 @@ class BarraLaterale {
     return {
       id, icona, etichetta, tasto, spenta, motivo, pagina: d.tipo === 'pagina',
       accesa: (id === 'fullscreen' && nav.schermoIntero) || (!!d.inCorso && nav.registrando) || (id === 'tastiera' && nav.tastiera),
+      inCorso: (id === 'reload' && nav.carica) || (!!sp && sp.inCorso === true),
     };
   }
 
@@ -755,7 +757,7 @@ class BarraLaterale {
     for (const id of Object.keys(D.ICONE)) {
       if (D.ICONE[id].tipo !== 'finestra') continue;
       const it = this._descrivi(id, { nav, owner });
-      if (it) out[id] = { icona: it.icona, etichetta: it.etichetta, tasto: it.tasto, spenta: !!it.spenta, accesa: !!it.accesa };
+      if (it) out[id] = { icona: it.icona, etichetta: it.etichetta, tasto: it.tasto, spenta: !!it.spenta, accesa: !!it.accesa, inCorso: !!it.inCorso };
     }
     return out;
   }
@@ -771,7 +773,7 @@ class BarraLaterale {
     return {
       id, icona: aspetto.icona, etichetta: t(aspetto.etichetta), tasto, spenta,
       motivo: spenta ? t(MOTIVI_AIUTO_SPENTO[a.spenta] || MOTIVI_AIUTO_SPENTO.pagina) : '',
-      accesa: !spenta && aspetto.ascolta, ascolta: !spenta && aspetto.ascolta, risposta: !spenta && !!a.risposta, pagina: false,
+      accesa: !spenta && aspetto.ascolta, ascolta: !spenta && aspetto.ascolta, inCorso: !spenta && aspetto.ascolta, risposta: !spenta && !!a.risposta, pagina: false,
     };
   }
 
@@ -807,7 +809,7 @@ class BarraLaterale {
       if (!d || d.tipo !== 'pagina' || !this._inBarra().includes(id)) continue;
       const ammesse = ICONE_DELLA_PAGINA[id];
       const icona = ammesse && ammesse.has(testo(v.icona)) ? testo(v.icona) : d.icona;
-      mappa[id] = { etichetta: testo(v.etichetta).slice(0, 200), icona };
+      mappa[id] = { etichetta: testo(v.etichetta).slice(0, 200), icona, inCorso: v.inCorso === true };
     }
     this.etichettePagina = { tabId, url: t.url || '', voci: mappa };
     this._invia();
@@ -843,6 +845,12 @@ class BarraLaterale {
   _invia(extra = {}) {
     if (!this.pronta || !this.vista || this.vista.webContents.isDestroyed()) return;
     try { this.vista.webContents.send('barra:stato', { ...this._stato(), ...extra }); } catch (_) {}
+  }
+
+  // Un avviso d'errore in questa finestra: se l'ultima icona premuta è della barra, si scuote.
+  errore() {
+    if (!this.pronta || !this.vista || this.vista.webContents.isDestroyed()) return;
+    try { this.vista.webContents.send('barra:errore'); } catch (_) {}
   }
 
   // ── azioni ──────────────────────────────────────────────────────────────

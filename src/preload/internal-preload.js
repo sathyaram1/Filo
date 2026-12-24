@@ -169,6 +169,7 @@ function loadContentScripts() {
   safe(() => require(path.join(SHARED, 'confirmUi.js')), 'SN_CONFIRM_UI');
   safe(() => require(path.join(SHARED, 'chatErrors.js')), 'SN_CHAT_ERRORS'); // #360 — errori tecnici → frasi per l'utente
   safe(() => require(path.join(SHARED, 'icons.js')), 'SN_ICONS_UTIL');
+  safe(() => require(path.join(SHARED, 'iconeMoto.js')), 'SN_MOTO');
   safe(() => require(path.join(SHARED, 'qr.js')), 'SN_QR');
   safe(() => require(path.join(SHARED, 'calcMarkers.js')), 'SN_CALC'); // #724 — calcolatrice e marker [[calc:]]: PRIMA di popup.js
   safe(() => require(path.join(SHARED, 'overlayPlacement.js')), 'SN_PLACE'); // #500 — geometria di menu e riquadro risposta: PRIMA di popup.js e menu.js

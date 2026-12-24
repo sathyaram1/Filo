@@ -35,6 +35,7 @@ const SU_RICHIESTA = {
   'src/shared/numeri.js': 'le cifre di costi e allegati, al primo riquadro che ne scrive una',
   'src/shared/schedeInChat.js': 'i gettoni delle schede, quando si apre l’Aiuto',
   'src/shared/spiegazioni.js': 'le spiegazioni al passaggio, quando si apre un riquadro di risposta o l’Aiuto',
+  'src/shared/iconeMoto.js': 'il movimento delle icone, al primo riquadro di Filo che ne mostra una',
 };
 
 // Il peso dei moduli caricati subito, in byte di sorgente: misurato 2.05 MB a novembre 2026, 2.40 MB a dicembre (le

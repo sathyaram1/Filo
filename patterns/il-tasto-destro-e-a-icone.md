@@ -54,6 +54,11 @@ Gestione).
   cresce verso l'alto di quanto è alta, le icone restano ferme, e si richiude poco dopo che il puntatore esce dalle
   icone. Il posto sopra lo tiene chi posa il menu (`place` in `src/content/menu.js`, la finestra in `posizione`):
   se manca, il menu nasce più in basso. Prove: `tests/menu-riga-a-riposo.spec.mjs`.
+- **Dopo il clic il menu «si chiude subito» o «resta per la conferma»** (`menuIcone.chiusura`, Preferenze → Avanzate →
+  Tasto destro, e a parole; #3136, una prova dell'owner). Con la conferma il menu è chiuso a tutti gli effetti (azione,
+  tastiera e fuoco non aspettano) e ne resta per `RESTA_MS` la sola immagine: un clic sopra la toglie. Restano solo le
+  icone con un movimento «al clic»: le altre, e tutte a movimento spento, chiudono subito perché non c'è niente da
+  mostrare. Prove: `tests/icone-moto.spec.mjs`.
 - **Accanto al nome solo la combinazione di tasti** (`tasti` sulla voce, #2782.1). Una nota che è una frase (un
   avvertimento prima di scegliere, `nota`) si legge intera e a capo in un riquadro attaccato sotto il menu, o sopra se
   sotto non ci sta: fuori dal flusso, così il menu non cresce e non scivola sotto il puntatore.

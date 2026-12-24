@@ -3158,6 +3158,13 @@
       if (voci.length) chrome.runtime.sendMessage({ type: MSG.BARRA_ETICHETTE, voci }).catch?.(() => {});
     } catch (_) {}
   }
+  // La traduzione comincia e finisce anche senza che la barra lo chieda (dal tasto, dalla chat): l'icona segue lei.
+  try {
+    TranslatePage?.suTraduzione?.(() => {
+      rispondiEtichetteBarra(['translate']);
+      if (Menu?.isOpen?.()) MenuIcons.aggiorna?.();
+    });
+  } catch (_) {}
 
   function onRuntimeMessage(msg, sender, sendResponse) {
     // #1813.1 — i riquadri nascosti cambiati altrove, o quello incorporato da togliere nel punto del tasto destro.
