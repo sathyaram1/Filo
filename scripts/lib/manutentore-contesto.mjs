@@ -456,6 +456,15 @@ export function rigaSenzaPriorita(sp) {
   return [`Senza priorità (${numeri.length}${sp.altri ? ' e altri' : ''}), da assegnare: ${numeri.map((n) => `#${unaRiga(n)}`).join(', ')}.`];
 }
 
+/** La fila delle fusioni (#3746): quanti aspettano, da quanto il più vecchio, le prove di 24 ore. Un server di prima non la manda. PURA. */
+export function rigaFilaFusioni(f) {
+  if (!f || typeof f !== 'object') return [];
+  if (f.nonLetta) return ['Fila delle fusioni: non letta.'];
+  const n = (v) => (Number.isFinite(v) ? v : '-');
+  const vecchia = Number.isFinite(f.piuVecchiaOre) ? `, il più vecchio${f.piuVecchia ? ` (${unaRiga(f.piuVecchia)})` : ''} da ${f.piuVecchiaOre} ore` : '';
+  return [`Fila delle fusioni: ${n(f.inAttesa)} in attesa${vecchia}; nelle ultime 24 ore ${n(f.avviate)} prove avviate, ${n(f.verdi)} verdi, ${n(f.conflitti)} in conflitto, ${n(f.rossi)} rosse.`];
+}
+
 /** Lo stato del server in poche righe: accensione, ordine, N sotto il freno, account, sveglia, guasto, segnali. PURA. */
 export function righeStato(st) {
   const s = st || {};
