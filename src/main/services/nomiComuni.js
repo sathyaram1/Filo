@@ -20,7 +20,7 @@ const SERVIZI = new Set([
   'blockchain', 'exodus', 'phantom', 'bolt',
   // Telefonia, tv, energia
   'vodafone', 'wind', 'sky', 'orange', 'three', 'sprint', 'mint', 'cricket', 'boost', 'visible', 'edison', 'octopus', 'max', 'paramount',
-  'peacock', 'tidal', 'pandora', 'audible', 'kindle', 'disney', 'prime',
+  'peacock', 'tidal', 'pandora', 'audible', 'kindle', 'disney', 'prime', 'tre', 'very', 'iliad', 'fastweb', 'now', 'plenitude', 'verti', 'iren', 'hera',
   // Viaggi, casa, acquisti
   'uber', 'lime', 'grab', 'hopper', 'kayak', 'italo', 'booking', 'subito', 'generali', 'wish', 'shop', 'coop', 'penny', 'decathlon', 'nike',
   'zara', 'mango', 'indeed', 'monster', 'nest', 'ring', 'blink', 'echo',
