@@ -120,7 +120,9 @@
     if (isFlagged(fb)) return null;
     // #908: il lavoro locale dell'owner è una pratica interna, non un fix da mostrare (decisione owner); un utente approvato no (#913).
     if (MR().isPrivateLocalWork(fb)) return null;
-    const { status } = MR().normalizeStatus(fb);
+    const { status, statusReason } = MR().normalizeStatus(fb);
+    // Ritirato da chi l'ha mandato (#1400): non c'è un esito da raccontare, né a lui né agli altri.
+    if (statusReason === 'ritirato_utente') return null;
     if (!PUBLISHABLE_STATUSES.includes(status)) return null;
     // Un originale assorbito in un pacchetto (#2270) non è chiuso per chi l'ha mandato: la scheda nasce quando la
     // fusione del pacchetto lo porta a risolto, con la frase, e l'avviso è «risolta» invece di un «chiusa» muto.
