@@ -566,7 +566,7 @@ test('un testo in attesa della prova lascia il disco quando la richiesta riesce,
   const giro = () => new Promise((r) => setTimeout(r, 20));
   const attende = (valore, attesa) => Testo.daContenuto({ fase: 'partito', pagina: url, firme: [campo('').firma], valore,
     attesa: { da: Date.now(), testo: valore, mandato: true, tolto: false, ...attesa } }, s);
-  const richiesta = (testo, x) => Partito.richiesta(s.wc.id, { partita: Date.now(), testo, ...x });
+  const richiesta = (testo, x) => Partito.richiesta(s.wc.id, { partita: Date.now(), testo: globalThis.SN_TESTO_SCRITTO.essenziale(testo), ...x });
   const tenuti = async () => (await leggi(s)).campi.map((c) => c.valore);
 
   await scrivi(s, [campo('la torta della nonna')]);
