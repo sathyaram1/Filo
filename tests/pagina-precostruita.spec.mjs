@@ -123,6 +123,8 @@ async function clicMisurato(app, page, sel) {
     const vecchia = tm.tabs.find((v) => v.id === tm.activeId).view;
     const punto = { x, y, button: 'left', clickCount: 1 };
     vecchia.webContents.sendInputEvent({ type: 'mouseDown', ...punto });
+    // Quanto un dito tiene giù il tasto.
+    await new Promise((ok) => setTimeout(ok, 80));
     const t0 = performance.now();
     vecchia.webContents.sendInputEvent({ type: 'mouseUp', ...punto });
     while (w.contentView.children.includes(vecchia)) {
