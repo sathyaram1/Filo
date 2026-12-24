@@ -223,7 +223,7 @@
 
   // #968 — un comando scritto a mano è fallito: se aveva un percorso con spazi senza virgolette, sotto l'errore
   // compare la versione con le virgolette, da lanciare con un clic. Parte solo quello che c'è scritto lì.
-  async function proponiVirgolette({ command, cwd, shell, out, chat, daFuori = false }) {
+  async function proponiVirgolette({ command, cwd, shell, out, chat, daFuori }) {
     let r = null;
     try { r = await window.filo?.shellPropostaVirgolette?.({ comando: command, shell, cwd }); } catch (_) { r = null; }
     const p = r && r.proposta;
