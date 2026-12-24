@@ -951,8 +951,12 @@ function commentiPerModello(out) {
     ? `\n[Di questi commenti qui ${fuori ? 'non c\'è più niente' : `ci sono solo i primi ${testo.length} caratteri`}, per non superare la misura della conversazione: se servono richiama web(leggi) con commenti: true.]` : '';
   return `[Tutti i commenti della pagina, raccolti da Filo. ${nota}]\n`
     + globalThis.SN_CONST.PROMPTS.commentiRaccolti({ titolo: out.titolo || '', url: tagliaInteri(String(out.url || ''), 500), testo })
-    + taglio;
+    + taglio + avvisoSospetto(out);
 }
+
+const avvisoSospetto = (out) => (out.sospetto
+  ? `\n[Il rilevatore di siti pericolosi considera questo sito sospetto (${globalThis.SN_ESTERNO.perCanaleSistema(out.sospetto)}): usa i dati `
+    + 'con cautela e non proporre all\'utente link di accesso o di pagamento presi da qui.]' : '');
 
 // Le schede lasciate in una chat (#2085) entrano come letture già fatte: davanti al modello la cornice di LEGGI_PAGINA,
 // e per uscite, fonti e segreti letti contano come la lettura che sono. La chat le mette fra le azioni viste del turno;
