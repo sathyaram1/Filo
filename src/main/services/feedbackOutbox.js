@@ -37,6 +37,8 @@
 //   rilascia(id, { attendiMs }) -> { tentativo? }            — la voce trattenuta parte
 //   completa(id, campi) -> Promise<boolean>                  — aggiunge campi a una voce trattenuta
 //   ritira(id) -> Promise<boolean>                           — la voce trattenuta esce dalla coda senza partire
+//   annulla(id) -> Promise<{ tolta, tentata }>               — chi l'ha mandata la ritira prima che parta (#1400);
+//     `tentata`: un tentativo c'è stato e può essere arrivato lo stesso, quindi va ritirata anche dal server
 //   flush() -> Promise<boolean>                             — tenta tutta la coda una volta (true se svuotata)
 //   accessoCambiato()                                       — l'owner è rientrato: riprova subito tutte le voci
 //   size()                                                  — voci in coda
