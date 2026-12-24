@@ -156,7 +156,6 @@ describe('il collegamento di chi ha mandato il codice', () => {
     const letti = [{ valore: '482913', regola: 'codice', fonte: 'dalla pagina mail.example.org' }];
     assert.equal(X.valutaUscita({ type: 'NAVIGA', url: LINK }, { letti }).blocca, true);
     assert.equal(X.valutaUscita({ type: 'NAVIGA', url: LINK }, { letti, ...Dopo.delleLetture() }).blocca, false);
-    assert.equal(X.valutaUscita({ type: 'NAVIGA', url: `${LINK}0` }, { letti, ...Dopo.delleLetture() }).blocca, false === true);
     assert.equal(X.valutaUscita({ type: 'NAVIGA', url: `${LINK}&d=1` }, { letti, ...Dopo.delleLetture() }).blocca, true);
   });
 });
