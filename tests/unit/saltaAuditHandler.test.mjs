@@ -88,3 +88,15 @@ test('senza sha (un pannello che non l’ha avuto dal server) parte la sola segn
   await salta({});
   assert.deepEqual(arrivate[0].data, { feedbackId: 'fb1502' });
 });
+
+test('un salto che aspetta un’altra domanda arriva alla scheda com’è, e lì è detto in italiano (#3735)', async () => {
+  require(join(ROOT, 'src', 'shared', 'mergeApprovals.js'));
+  esitoDelServer = 'attesa_domanda';
+  try {
+    const r = await salta({ sha: SHA });
+    assert.equal(r.esito, 'attesa_domanda');
+    const detto = globalThis.SN_MERGE_APPROVALS.saltaEsito(r);
+    assert.equal(detto.kind, 'ok');
+    assert.match(detto.text, /altra domanda/);
+  } finally { esitoDelServer = 'fuso'; }
+});
