@@ -655,7 +655,8 @@ function trattamento(cmd) {
   if (nome === '[' || nome === 'test') return provaFerma(args) ? passa : null;
   if (args.some((a) => a.piu)) return null;
   if (nome === 'sort') return fermi && !ha(/^(?:-[A-Za-z]*[oT]|--(?:o|co|t))/) ? { args, stdin: true } : null;
-  if (nome === 'uniq') return fermi && args.every((a) => /^-/.test(a.testo)) ? { args, stdin: true } : null;
+  // Il secondo nome che uniq riceve è un file che scrive.
+  if (nome === 'uniq') return fermi && args.every((a) => /^-(?!-?$)/.test(a.testo)) ? { args, stdin: true } : null;
   if (nome === 'find') return fermi && !ha(/^-(?:exec|ok|fprint|fls)/) ? { args, stdin: true } : null;
   if (nome === 'sed') {
     const opzioni = args.filter((a) => a.testo.startsWith('-'));
