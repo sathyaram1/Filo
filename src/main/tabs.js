@@ -226,6 +226,7 @@ class TabManager {
     if (window && typeof window.once === 'function') {
       window.once('closed', () => {
         this.visite.scriviTutte();
+        PaginaPrecostruita.finestraChiusa(this);
         this.chiudiSessione(); this.anteprime.chiudi(); for (const r of riserveDi(this)) r.spegni(); this.codaRiapertura.chiudi();
         for (const t of this.tabs) FileDelComputer.revoca(t._fileConcesso);
       });
