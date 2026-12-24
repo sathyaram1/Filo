@@ -25,6 +25,7 @@
   // la dà la pagina quando l'utente lancia il comando, non quando l'esito arriva.
   let archiviaRiga = () => {};
   let chatDellaRiga = () => null;
+  let segnaDaFuori = () => {};
 
   // ===== Stato del terminale (fonte unica) =====
   let terminalMode = false;          // attivabile da Preferenze
