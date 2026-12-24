@@ -2531,7 +2531,7 @@ if (isMain) {
       console.error(testo);
       process.exit(uscita);
     }
-    console.log(guasto ? 'OK: biglietto rilasciato, guasto dichiarato.' : ripresa ? 'OK: biglietto rilasciato per la ripresa: il lavoro torna in coda dal ramo e dal piano.' : 'OK: biglietto rilasciato.');
+    console.log(guasto ? 'OK: biglietto rilasciato, guasto dichiarato.' : ripresa ? testoRipresa(r.body) : 'OK: biglietto rilasciato.');
     const domandaDopo = testoDomandaAlRilascio(r.body, resolve(fileURLToPath(import.meta.url)).split('\\').join('/'), args[0]);
     if (domandaDopo) console.log(`\n${domandaDopo}`);
   } else if (cmd === 'deliver') {
