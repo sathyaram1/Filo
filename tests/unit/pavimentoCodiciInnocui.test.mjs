@@ -60,6 +60,24 @@ test('il codice che fa un\'azione è un usa e getta anche detto con «per» o se
   }
 });
 
+test('con «per» passa solo ciò che un codice può soltanto nominare: dove si entra resta coperto', () => {
+  for (const n of ['il sito', 'il portale', 'la casella', 'la posta', 'la palestra', 'il bagno', 'la riunione', 'il teatro', 'la festa', 'la convalida', "l'invito", 'il pacco']) {
+    for (const t of [`Il codice per ${n} è 482913`, `Codice per ${n}: 482913`]) {
+      const fuori = P.oscura(t);
+      assert.ok(!fuori.includes('482913') && fuori.includes(S), t);
+    }
+  }
+  for (const t of ['The code for your portal is 482913', 'The code for the meeting is 482913']) assert.ok(!P.oscura(t).includes('482913'), t);
+  for (const t of ['Il codice per la prenotazione è 48291', 'Codice per il concorso: 48291']) assert.equal(P.oscura(t), t, t);
+});
+
+test('un servizio scritto in minuscolo con un\'altra parola resta coperto', () => {
+  for (const t of ['Il codice steam guard è 482913', 'Codice intesa sanpaolo: 482913', 'Il codice signal desktop è 482913']) {
+    const fuori = P.oscura(t);
+    assert.ok(!fuori.includes('482913') && fuori.includes(S), t);
+  }
+});
+
 test('un codice innocuo con l\'etichetta di più parole arriva col numero; una frase su un codice resta coperta', () => {
   for (const t of ['Codice abbonamento annuale: 48291375', 'Codice abbonamento annuale\n48291375', 'Codice identificativo gara 482913', 'Il codice del corso di inglese è 4829',
     'Codice aula virtuale: 1203', 'Codice corso di laurea: 4829', 'Il codice abbonamento mensile è 48291375', 'Ecco il tuo codice abbonamento annuale: 48291375',
