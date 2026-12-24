@@ -59,7 +59,8 @@ function installa({ ipcRenderer, window: w, evento = null, ora = Date.now }) {
     timer = w.setTimeout(() => { timer = null; racconta(); }, 120);
   }
 
-  // I nomi delle uscite un sito non li legge mai: il main li lascia vedere solo per il tempo di questa lettura.
+  // I nomi delle uscite un sito non li legge mai: il main li lascia vedere solo per il tempo di questo spostamento
+  // (anche setSinkId vuole il permesso ancora aperto).
   async function sposta(els) {
     if (!els.length) return { ok: false };
     if (!scelta.uscita) {
