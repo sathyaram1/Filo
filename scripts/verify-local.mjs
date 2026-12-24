@@ -1449,7 +1449,7 @@ if (isMain) {
     }
     // Come --record-verifier: chi verifica e cambia prove dei giri passati lo dichiara in una riga sua (#1553).
     const giriPassati = scritto ? rigaGiriPassati(proveDeiGiriPassatiCambiate(prev.requestedSha, ROOT)) : '';
-    const text = giriPassati ? `${giriPassati}\n${scritto}` : scritto;
+    const text = conGiriPassati(giriPassati, scritto);
     if (!scritto) {
       console.error('Una verifica senza riassunto non dice cosa hai provato: scrivi cosa funziona, e i rilievi se ci sono.');
       process.exit(1);
