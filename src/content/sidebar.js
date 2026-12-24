@@ -2629,6 +2629,20 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
         return;
       }
 
+      if (parsed.kind === 'commenti') {
+        const r = await tuttiICommenti(parsed.domanda, vivo);
+        if (finito(mia)) return;
+        attesa?.fine();
+        appendActionLog(r.riga);
+        history.push({ role: 'assistant', content: '(ho chiesto di raccogliere tutti i commenti della pagina)' });
+        passo({
+          userAction: `${r.nota} Procedi ora con il JSON normale (highlight / choices / text / status)`,
+          esterno: r.commenti ? { commenti: r.commenti } : null,
+          preActionUrl: urlPrimaDelPasso(),
+        }, 50);
+        return;
+      }
+
       // Caso speciale: un documento dell'utente (#947.3). La ricerca la fa il main; il turno dopo il modello ha i
       // candidati e ne indica uno col numero.
       if (parsed.kind === 'documenti') {
