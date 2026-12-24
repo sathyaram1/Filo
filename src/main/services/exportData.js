@@ -166,7 +166,8 @@ const credenzialiProxy = (v) => costanti().credenzialiProxy(v);
 const haCredenziali = (v) => !!credenzialiProxy(v);
 
 // Toglie i segreti da una copia dei dati, e dal filo. Il campo va via, non diventa vuoto: all'importazione un campo
-// assente lascia quello di chi importa. `proxy`: i campi del proxy rimasti col solo indirizzo.
+// assente lascia quello di chi importa. `proxy`: i campi del proxy rimasti col solo indirizzo. `filo` e il suo ritorno
+// sono blocchi che finiscono a fine riga, quindi un segreto non è mai a cavallo di due.
 function togliSegreti(dati, filo) {
   const s = dati && dati.settings;
   const campi = campiSegreti(s);
