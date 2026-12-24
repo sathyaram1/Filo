@@ -258,6 +258,7 @@ test('dalla chat: «togli quella del campeggio» la toglie, «Annulla» la rimet
 // L'«Annulla» rimasto sotto una risposta trova la pagina già rimessa a parole: è riuscito, non «non riuscito: riprova».
 test('dalla chat: tolta e rimessa a parole, l\'«Annulla» della prima risposta dice che è già in lista', async ({ app, rete }) => {
   test.setTimeout(90_000);
+  const RIMETTI = 'rimetti fra le pagine salvate quella del campeggio';
   const { SALVATE } = pagineDi(rete);
   await semina(app, SALVATE);
   await app.evaluate(async () => globalThis.chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.SAVED_PAGES_TOLTE]: [] }));
