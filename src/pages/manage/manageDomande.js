@@ -1373,6 +1373,8 @@
     const r = await manda(id, req, 'Invio…');
     if (!r) return;
     if (r.ok) { scriviBozza(id, ''); allegati.svuota(id); }
+    // Il server è in manutenzione: rileggere l'elenco adesso darebbe solo un errore.
+    if (r.inAttesa) { inAttesa.aspetta(id); tieni = id; cambia(); return; }
     const d = r.domanda || trova(id);
     dopo(id, r, d && d.stato === 'in_lavorazione' ? 'Mandata: la prende un agente.' : 'Mandata.');
   }
