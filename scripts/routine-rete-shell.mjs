@@ -328,7 +328,7 @@ class Lettore {
       } else { fine += c; this.i += 1; }
     }
     if (this.i === da) dubbio('delimitatore');
-    return { cmd, tab, fine, quotato, ctx: { composto: true, assegna: ctx.assegna } };
+    return { cmd, tab, fine, quotato, ctx: sotto(ctx) };
   }
 
   parolaDopo(ctx) {
