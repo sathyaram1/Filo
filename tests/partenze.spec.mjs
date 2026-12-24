@@ -175,6 +175,24 @@ test('un valore remoto che non vale e una voce di sicurezza si scartano, e l\'ow
   expect(stato.partenze.theme).toBeUndefined();
 });
 
+test('un backup di prima, con le impostazioni scritte tutte: porta le scelte, e il resto segue la partenza', async ({ app, openTab }, info) => {
+  test.setTimeout(90_000);
+  const intere = await app.evaluate(() => ({ ...structuredClone(globalThis.SN_CONST.DEFAULT_SETTINGS), theme: 'light' }));
+  const zip = info.outputPath('prima.zip');
+  writeFileSync(zip, buildExportZip({ settings: intere }));
+  metti({ theme: 'dark', 'tabPreview.enabled': false });
+  await rileggi(app);
+  await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, zip);
+  const page = await openTab('filo://security/security.html');
+  const esito = await page.evaluate(async () => {
+    const { token } = await chrome.runtime.sendMessage({ type: SN_MSG.MSG.IMPORT_DATA_PREVIEW });
+    return chrome.runtime.sendMessage({ type: SN_MSG.MSG.IMPORT_DATA_APPLY, token });
+  });
+  expect(esito.ok).toBe(true);
+  const s = await impostazioni(app);
+  expect([s.theme, s.tabPreview.enabled]).toEqual(['light', false]);
+});
+
 test('chi non è owner non legge e non scrive le partenze', async ({ openTab }) => {
   const page = await openTab('filo://preferences/preferences.html');
   for (const m of [{ t: 'PARTENZE_GET' }, { t: 'PARTENZE_CAMBIA', voce: 'theme', valore: 'dark' }, { t: 'PARTENZE_REGISTRO' }, { t: 'PARTENZE_ANNULLA', id: 'x' }]) {
