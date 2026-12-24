@@ -30,7 +30,10 @@ test('r4 un riquadro che finge il mouse non si prende la combinazione premuta su
   await premi();
   await expect.poll(appunti, 'senza il finto movimento').toBe('https://esempio.it/uno');
   await app.evaluate(({ clipboard }) => clipboard.writeText('x'));
-  await page.evaluate(() => document.getElementById('dentro').contentWindow.postMessage('muovi', '*'));
+  await dentro.locator('#la').evaluate((a) => {
+    const b = a.getBoundingClientRect();
+    for (const t of ['mouseout', 'mousemove']) a.dispatchEvent(new MouseEvent(t, { bubbles: true, composed: true, clientX: b.left + 5, clientY: b.top + 5 }));
+  });
   await page.waitForTimeout(400);
   console.log('finti visti', await dentro.locator('html').evaluate((h) => h.dataset.finti), await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
