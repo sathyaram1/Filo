@@ -721,6 +721,26 @@
       }
     }
   }
+  // Le password in elenco sotto un titolo («Le password:», «wifi: gattonero»): il modulo è passwordInElenco.js.
+  let elencoDiPassword = null;
+  function passwordInElenco(s, out) {
+    if (!global.SN_PASSWORD_IN_ELENCO && typeof require === 'function') require('./passwordInElenco.js');
+    elencoDiPassword = elencoDiPassword || global.SN_PASSWORD_IN_ELENCO.crea({
+      nome: NOME_DEL_TITOLO,
+      password: (grezzo) => {
+        const v = senzaNota(` ${grezzo}`).trim();
+        if (INDIRIZZO_O_EMAIL(v)) return '';
+        const parole = v.split(/\s+/);
+        if (parole.length < 2) return valorePassword(v);
+        return frasePassword(v) || (spiegazione(parole) ? '' : valorePassword(parole[0], { forma: true }));
+      },
+      cifre: (grezzo) => cifreDelCodice('codice', senzaNota(` ${grezzo}`).trim()),
+      forte: (grezzo) => !!formaVicina(testo(grezzo).trim().split(/\s+/)[0]),
+    });
+    for (const { valore, inizio, tipo } of elencoDiPassword(s)) {
+      out.push(tipo === 'codice' ? { valore, regola: 'codice', apre: true, inizio } : { valore, regola: 'password', inizio });
+    }
+  }
   // Un token dopo «Bearer», anche fuori dall'intestazione. Il JWT e le chiavi col loro prefisso li riconosce il guardiano.
   const BEARER = /\bBearer\s+([A-Za-z0-9._~+/-]{16,}=*)/g;
   // I parametri di un indirizzo che portano una credenziale: il nome lo dice, il valore si toglie.
