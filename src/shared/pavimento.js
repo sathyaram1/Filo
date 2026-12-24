@@ -207,9 +207,11 @@
   const ETICHETTA_EN_MAIUSCOLA = new RegExp(ETICHETTA_EN.source, 'i');
   const nomiComuni = new Set();
   // Le parole maiuscole attaccate prima del nome sono dello stesso nome: «Steam Guard code».
-  const MAIUSCOLE_PRIMA = /(?:\p{Lu}[\p{L}\p{N}&'’.-]*[ \t]+)+$/u;
+  const MAIUSCOLE_PRIMA = /(?<![\p{L}\p{N}.&'’-])(?:\p{Lu}[\p{L}\p{N}&'’-]*(?:\.[\p{L}\p{N}]+)*[ \t]+)+$/u;
+  // In «Booking.com code» e «6-Digit code» la parola prima di «code» è un pezzo di un'altra.
+  const PEZZO_DI_PAROLA = /[\p{L}\p{N}.'’&_@/-]$/u;
   // «Il codice di Anna» in mezzo alla frase è di una persona, anche se il nome sta nel dizionario.
-  const DI_UNA_PERSONA = /^codic[ei]\s+di\s+\p{Lu}\p{Ll}/u;
+  const DI_UNA_PERSONA = /^(?:codic[ei]\s+di|[Cc]odes?\s+of)\s+\p{Lu}\p{Ll}/u;
   // Davanti a «code» in testa alla riga non dicono di che cosa è il codice: «Enter code: 482913», «Digit code», «Ton code».
   const NON_E_UN_NOME = new RegExp('^(?:use|enter|insert|type|input|get|got|send|sent|resend|copy|paste|scan|show|submit|apply|add|give|provide'
     + '|request|need|have|here|and|with|see|read|dial|tap|press|say|tell|text|ask|not|any|some|each|every|correct|wrong|right|valid|invalid'
