@@ -494,7 +494,22 @@ export function formattaFascicoloSmistamento(f) {
   }
   const conFeedback = !!(x.feedback && (x.feedback.num || x.feedback.id));
   const vive = formattaVive(x.vive, { altre: x.viveAltre, conFeedback });
-  return [formattaDomanda(x.domanda, x.riferimenti), '', formattaFeedbackOrigine(x.feedback), ...(vive ? ['', vive] : []), '', formattaRegistro(x.registro)].join('\n');
+  const prima = formattaPrimaIlManutentore(x.primaIlManutentore);
+  return [formattaDomanda(x.domanda, x.riferimenti), '', formattaFeedbackOrigine(x.feedback), ...(vive ? ['', vive] : []), '', formattaRegistro(x.registro), ...(prima ? ['', prima] : [])].join('\n');
+}
+
+/** A chi spetta secondo il server (#3478), detto prima che chi smista la riscriva per niente. '' da un server di prima. PURA. */
+export function formattaPrimaIlManutentore(p) {
+  if (!p || typeof p !== 'object') return '';
+  const id = (Array.isArray(p.principi) ? p.principi : []).map((x) => visibile(x)).join(', ');
+  const niente = p.vietata ? D.NIENTE_MANUTENTORE[p.vietata] || 'il server non dice perché' : '';
+  const testa = 'A chi spetta: ';
+  if (!p.perche) {
+    return `${testa}nessun principio trovato sul tema e non è un rilievo, può andare all'owner.${niente ? ` Il manutentore non può riceverla: ${niente}.` : ''}`;
+  }
+  const motivo = p.perche === 'principio' ? `sul tema c'è già un principio (${id})` : 'è un rilievo della verifica';
+  return niente ? `${testa}${motivo}, ma il manutentore non può riceverla: ${niente}. Se il principio non la chiude, va all'owner.`
+    : `${testa}${motivo}: non va all'owner, a meno che tocchi una scelta sua (--tocca).`;
 }
 
 /** Cosa stampa un'operazione dello smistamento andata a buon fine. PURA. */
