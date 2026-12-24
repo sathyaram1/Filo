@@ -79,6 +79,7 @@ export function righeCosti(r) {
     if (f.chiavi && f.chiavi.motivo) righe.push(`    per chiave: ${TRATTINO} (${motivo(f.chiavi.motivo, f.chiavi.n)})`);
   }
   righe.push(...righeGiorni(x.giorni));
+  righe.push(...righeSlot(x.modelli));
   righe.push(`Tetto dell'owner al giorno: ${x.tetto ? soldi(x.tetto) : 'nessuno (vale solo l\'allarme sulla crescita)'}.`);
   const rs = Array.isArray(x.risveglio) ? x.risveglio : null;
   if (!rs) righe.push(`Costo di un risveglio: ${TRATTINO} (i biglietti della settimana non si sono letti).`);
