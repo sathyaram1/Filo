@@ -44,6 +44,12 @@ const bozzaAccanto = async (prende, atteso, { app, openTab, testServer }) => {
   await finoA(page, 9000);
   expect({ visto: await testo(page), partirebbe: await page.evaluate(() => modello.join('\n').trim()) }).toEqual({ visto: atteso, partirebbe: atteso });
 };
-test('in un editor che cancella col tasto, accanto alla bozza del sito il testo di Filo se ne va anche da quello che partirebbe', bozzaAccanto('tasto', 'bozza del sito'));
-test('in un editor che cancella a richiesta, accanto alla bozza del sito il testo di Filo se ne va anche da quello che partirebbe', bozzaAccanto('richiesta', 'bozza del sito'));
-test('in un editor che non lascia cancellare, accanto alla bozza del sito la pagina non si tocca: si vede quello che partirebbe', bozzaAccanto('niente', 'testo di Filo\nbozza del sito'));
+test('in un editor che cancella col tasto, accanto alla bozza del sito il testo di Filo se ne va anche da quello che partirebbe', async ({ app, openTab, testServer }) => {
+  await bozzaAccanto('tasto', 'bozza del sito', { app, openTab, testServer });
+});
+test('in un editor che cancella a richiesta, accanto alla bozza del sito il testo di Filo se ne va anche da quello che partirebbe', async ({ app, openTab, testServer }) => {
+  await bozzaAccanto('richiesta', 'bozza del sito', { app, openTab, testServer });
+});
+test('in un editor che non lascia cancellare, accanto alla bozza del sito la pagina non si tocca: si vede quello che partirebbe', async ({ app, openTab, testServer }) => {
+  await bozzaAccanto('niente', 'testo di Filo\nbozza del sito', { app, openTab, testServer });
+});
