@@ -78,6 +78,9 @@ test('Traduci si muove mentre traduce e finisce su «Originale», nella barra', 
   await expect.poll(() => chiavi(ico)).toEqual(['showOriginal']);
   await expect(ico).not.toHaveAttribute('data-moto', 'corso');
   await expect.poll(() => mosse(ico)).toBe(0);
+  // Dopo l'azione la barra si chiude da sé, come prima di questo lavoro.
+  await comandaBarra(app, 'clic');
+  await pannelloFermo(barra);
   await ico.click();
   await expect(page.locator('#t')).not.toContainText('IT ');
   await expect.poll(() => chiavi(ico)).toEqual(['translate']);
