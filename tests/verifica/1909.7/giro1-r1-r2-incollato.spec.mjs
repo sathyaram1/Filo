@@ -69,8 +69,8 @@ test('r2 incollato, fallito e rimesso nella barra con «Modifica prima di esegui
   const proposta = page.locator('.dash-term-proposta');
   await expect(proposta).toHaveCount(1, { timeout: 12_000 });
   await proposta.click({ button: 'right' });
-  const menu = await menuDi(page);
-  await menu.getByText('Modifica prima di eseguire').click();
+  await expect(menuDi(page).principale).toBeVisible();
+  await menuDi(page).scegli('Modifica prima di eseguire');
   await expect(input).toHaveValue(/Nome Cognome"/);
   await input.press('Enter');
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
