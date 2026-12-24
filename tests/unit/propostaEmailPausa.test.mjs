@@ -106,7 +106,7 @@ test('appena comparsa, Freccia giù e Invio vanno alla pagina e non scelgono; fe
 
   await pausa(_test.ARMA_MS + 100);
   assert.equal(tasto('ArrowDown'), true);
-  assert.equal(p.c.evidenziata, true);
+  assert.equal(p.c.evidenziata, 0);
   assert.equal(tasto('Enter'), true);
   await giri();
   assert.equal(riempimenti(inviati).length, 1);
