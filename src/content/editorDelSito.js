@@ -199,8 +199,11 @@
     const detto = String(c.getAttribute('aria-label') || c.getAttribute('title') || c.value || c.textContent || '').trim().slice(0, 80);
     const comune = suoi.find((n) => contiene(n, el));
     const vicino = !!comune && accanto(comune, el);
-    if (c.matches(NON_MANDA) || (detto && RINUNCIA.test(detto))) return { livello: vicino ? 'rinuncia' : 'lontano' };
-    if (!vicino) return { livello: 'prova' };
+    const chiude = !!detto && RINUNCIA.test(detto);
+    // «Invia e chiudi», «Annulla la risposta»: il nome dice tutte e due le cose, e decide la richiesta.
+    const ambiguo = chiude && (MANDA.test(detto) || RISPONDI.test(detto));
+    if (c.matches(NON_MANDA) || (chiude && !ambiguo)) return { livello: vicino ? 'rinuncia' : 'lontano' };
+    if (!vicino || ambiguo) return { livello: 'prova' };
     if (c.form && c.type === 'submit' && c.form.contains(el)) return { livello: 'manda' };
     // Il pulsante sta più vicino a un'altra casella: è suo.
     if (suoi.slice(0, suoi.indexOf(comune)).some((n) => altreCaselle(n, el))) return { livello: 'prova' };
