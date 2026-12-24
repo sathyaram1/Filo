@@ -57,6 +57,21 @@ module.exports = function register(on, ctx) {
     return out;
   });
 
+  // La pagina intera del link sotto il mouse (#1986). Le regole fisse si riguardano qui: l'indirizzo lo manda una pagina.
+  on(MSG.PRECARICO_PAGINA, async (msg, sender) => {
+    const wc = sender && sender.wc;
+    const win = winOf(sender);
+    const tm = win && win._filoTabs;
+    const tab = tm && Array.isArray(tm.tabs) ? tm.tabs.find((t) => t && t.view && t.view.webContents === wc) : null;
+    if (!tab) return { ok: false, motivo: 'scheda' };
+    const url = msg && typeof msg.url === 'string' ? msg.url : '';
+    if (!url) { PaginaPrecostruita.lascia(wc); return { ok: true, motivo: '' }; }
+    const no = P().motivoEscluso({ href: url }, wc.getURL()) || await fermoPagina(sender);
+    if (no) return { ok: false, motivo: no };
+    const motivo = await PaginaPrecostruita.chiedi(tm, tab, wc, url, { fermo: () => fermoPagina(sender) });
+    return { ok: !motivo, motivo };
+  });
+
   on(MSG.PRECARICO_GIUDICA, async (msg, sender) => {
     const s = await impostazioni();
     const { incognito, dietro } = schedaDi(sender);
