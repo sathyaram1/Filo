@@ -390,18 +390,15 @@
       return dove ? editLine({ modulo: dove.modulo, riga: dove.riga }, nuovo) : false;
     }
     if (via && typeof via.modulo === 'string' && typeof via.riga === 'string') {
+      const dove = await doveSta(via, fonti);
+      if (!dove) return false;
+      const { modulo } = dove;
       const mem = await getMemory();
-      const testoMod = typeof mem[via.modulo] === 'string' ? mem[via.modulo] : null;
-      if (testoMod == null) return false;
-      const righe = testoMod.split(/\r?\n/);
-      const i = righe.findIndex((r) => r.trim() === via.riga.trim());
-      if (i < 0) {
-        const e = await erede(via.riga, fonti);
-        return e ? editLine(e, nuovo) : false;
-      }
+      const righe = mem[modulo].split(/\r?\n/);
+      const i = righe.findIndex((r) => r.trim() === dove.riga);
       const meta = await getFonti();
-      const m = Q() ? Q().metaDi(meta, via.modulo, via.riga) : null;
-      const lista = (meta.righe[via.modulo] || []).filter((x) => x !== m);
+      const m = Q() ? Q().metaDi(meta, modulo, dove.riga) : null;
+      const lista = (meta.righe[modulo] || []).filter((x) => x !== m);
       // Corretta in una riga che c'è già: ne resta una, con le fonti di tutte e due (due righe uguali il quaderno non
       // le sa distinguere).
       const doppia = righe.findIndex((r, j) => j !== i && Q().norma(r) && Q().norma(r) === Q().norma(nuovo));
