@@ -240,6 +240,7 @@ describe('le parti della suite e il tetto di tempo', () => {
       { file: 'intero.spec.mjs', specs: [spec('va', 'expected'), { title: 'test.skip', tests: [{ status: 'skipped', results: [{ status: 'skipped' }] }] }] },
       { file: 'meta.spec.mjs', specs: [spec('va', 'expected'), { title: 'fermato dal tetto', tests: [{ status: 'skipped', results: [{ status: 'interrupted' }] }] }] },
       { file: 'mai.spec.mjs', specs: [{ title: 'uno', tests: [{ status: 'skipped', results: [] }] }] },
+      { file: 'unito.spec.mjs', specs: [{ title: 'fermato, dopo l\'unione delle parti', tests: [{ status: 'skipped', results: [{ status: 'skipped', duration: -1 }] }] }] },
     ] });
     const r = fileNonRaggiunti(casi, ['intero', 'mai', 'meta', 'parte-persa'].map((n) => `tests/${n}.spec.mjs`));
     assert.deepEqual(r, [
