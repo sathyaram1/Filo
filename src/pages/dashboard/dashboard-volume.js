@@ -297,8 +297,7 @@
     const firma = r ? `${r.frase || ''}|${r.dove || ''}` : '';
     vista.attesa.hidden = true;
     if (a.dataset.firma === firma) return;
-    firmaAvviso = firma;
-    a.dataset.firma = firmaAvviso;
+    a.dataset.firma = firma;
     a.replaceChildren();
     a.hidden = !r;
     if (!r) return;
