@@ -1,5 +1,5 @@
 // La memoria degli spec già verdi su un contenuto, che fa riprendere un controllo fermato dal tetto di un comando
-// (#2113) o dalla fine della sessione (#3108: fra due sessioni viaggia nel piano). Mai committata.
+// (#2113) o dalla fine della sessione (#3108: fra due sessioni viaggia nel rilascio). Mai committata.
 // Regole: tests/unit/finishRipresaSpec.test.mjs e tests/unit/limiteSessione.test.mjs.
 
 import { execFileSync } from 'node:child_process';
