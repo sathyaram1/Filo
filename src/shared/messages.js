@@ -513,6 +513,11 @@
     AIUTO_RAGIONAMENTO: 'aiuto_ragionamento',
     // { turno } → { ok }: interrompe la chiamata di quel turno; vale solo per chi l'ha chiesta, anche se arriva prima.
     AIUTO_FERMA: 'aiuto_ferma',
+    // #3063 — tutti i commenti della pagina che chiede (l'indirizzo lo sa il main); si ferma con AIUTO_FERMA.
+    // { turno, domanda } → { ok, raccolti, nota, commenti: { titolo, testo } } | { ok:false, dettaglio }
+    AIUTO_COMMENTI: 'aiuto_commenti',
+    // main → l'Aiuto che ha chiesto: { turno, raccolti, dichiarati, riassunto } mentre arrivano (solo numeri).
+    AIUTO_COMMENTI_AVANZAMENTO: 'aiuto_commenti_avanzamento',
     // { chiave } → { ok } | { ok:false, frase }: apre il documento, lo mostra nella cartella, o ne avvia il trascinamento
     // vero (un file che la pagina riceve al rilascio, come da una cartella).
     AIUTO_APRI_FILE: 'aiuto_apri_file',
