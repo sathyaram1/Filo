@@ -433,7 +433,7 @@
       m.imposta(x.muto);
     };
     // Una lettura partita prima dell'ultimo comando dice com'era prima: volume e muto restano quelli del comando.
-    riga.aggiorna = (x, t) => riga.mostra(k.preso() || !fila.libero(t || Infinity) ? { ...x, volume: riga.x.volume, muto: riga.x.muto } : x);
+    riga.aggiorna = (x, t) => riga.mostra(k.preso() || !fila.libero() || t < riga.finito ? { ...x, volume: riga.x.volume, muto: riga.x.muto } : x);
     return riga;
   }
 
