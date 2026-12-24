@@ -417,7 +417,7 @@
     'riavvia', 'aggiorna', 'ripristina', 'annulla', 'avvia', 'ferma', 'riproduci', 'riprendi', 'alza', 'abbassa', 'silenzia', 'svuota',
     'nascondi', 'fissa', 'sgancia', 'duplica', 'fallo', 'falla', 'tieni', 'lascia'];
   const CON_VERBO_SECCO_RE = new RegExp(`^(?:${VERBI_SECCHI.join('|')})${ENCLITICHE}(?:\\s+|$)`);
-  const COSA_DI_FILO = '(?:tem[ai]|modalita|sfond[oi]|color[ei]|font|caratter[ei]|zoom|barr[ae]|sidebar|sched[ae]|tab|finestr[ae]|pagin[ae]|sit[oi]|volume|audio'
+  const COSA_DI_FILO = '(?:tem[ai]|modalita|sfond[oi]|color[ei]|accento|font|caratter[ei]|zoom|barr[ae]|sidebar|sched[ae]|tab|finestr[ae]|pagin[ae]|sit[oi]|volume|audio'
     + '|musica|luminosita|schermo|wi-?fi|bluetooth|rete|timer|svegli[ae]|promemoria|notific(?:a|he)|animazion[ei]|cursore|icon[ae]|home'
     + '|impostazion[ei]|preferit[oi]|segnalibr[oi]|cronologia|download|modul[oi]|menu|suon[oi]|computer|pc)';
   const COSA_DI_FILO_RE = new RegExp(`^${COSA_DI_FILO}$`);
