@@ -190,7 +190,8 @@ test('i controlli già verdi passano alla sessione dopo col rilascio, solo sullo
   const dopo = join(base, 'dopo');
   g(base, 'clone', '-q', prima, dopo);
   assert.equal(memoriaSpecVerdi(dopo, g(dopo, 'rev-parse', 'HEAD')).verdi.size, 0);
-  assert.equal(seminaVerdiDalPiano(dopo, `piano\n${riga}\n`), 2);
+  assert.equal(verdiDaPassare(dopo), null);
+  assert.equal(seminaVerdi(dopo, passati), 2);
   const ripresa = memoriaSpecVerdi(dopo, g(dopo, 'rev-parse', 'HEAD'));
   assert.deepEqual(specDaRiprendere(['tests/uno.spec.mjs', 'tests/tre.spec.mjs'], ripresa.verdi).restano, ['tests/tre.spec.mjs']);
 
