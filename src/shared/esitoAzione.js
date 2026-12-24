@@ -394,6 +394,7 @@
     if (v.riga) out.riga = v.riga;
     const parti = v.riga ? partiDellaRiga(v.parti, v.riga) : null;
     if (parti) out.parti = parti;
+    if (v.type === 'FERMATA' && v.rigaUtente) out.rigaUtente = v.rigaUtente;
     if (v.motivo) out.motivo = v.motivo;
     const motivoParti = v.motivo ? partiDellaRiga(v.motivoParti, v.motivo) : null;
     if (motivoParti) out.motivoParti = motivoParti;
