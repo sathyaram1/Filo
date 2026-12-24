@@ -632,7 +632,9 @@ for (const [gruppo, vale, pagine] of [
 
 // #3423.1 giro 1 — un'app web manda il corpo vuoto e poi il codice che la costruisce: il clic dato intanto resta in fila,
 // e arriva a pagina già scritta. Conta quando è stato dato; quello dato dopo il disegno vale.
-test('il clic dato alla pagina bianca mentre il sito esegue il suo codice non vale per lui; dopo il disegno sì', async ({ app, openTab, testServer }) => {
+// `lavora` oltre i quattro secondi dell'attesa: lo rifiuta solo l'età che la pagina dice del clic.
+for (const lavora of [2200, 5000]) test(`il clic dato alla pagina bianca mentre il sito esegue il suo codice per ${lavora} ms non vale per lui; dopo il disegno sì`, async ({ app, openTab, testServer }) => {
+  test.setTimeout(120000);
   const dizionario = () => app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null));
   let ricevuti = 0;
   for (let giro = 0; giro < 6 && !ricevuti; giro++) {
