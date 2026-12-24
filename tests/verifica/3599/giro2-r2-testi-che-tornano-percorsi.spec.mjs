@@ -18,6 +18,7 @@ for (const [nome, comandoDi] of [
     test.skip(process.platform === 'win32', 'le forme di qui sono di bash e zsh');
     const page = await openTab(NEWTAB);
     await conferma(page, { type: 'IMPOSTA_PREFERENZA', chiave: 'terminale', valore: 'on' });
+    await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ terminal: { shell: 'bash' } }));
     const dati = await app.evaluate(() => process.env.FILO_USER_DATA);
     writeFileSync(join(dati, 'chiavi-di-prova.json'), JSON.stringify({ openrouterKey: CHIAVE }));
     const sopra = await conferma(page, { type: 'ESEGUI_COMANDO', comando: `cd "${dirname(dati)}"` });
