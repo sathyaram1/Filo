@@ -242,8 +242,7 @@ npm start
 npm run test:unit          # logica pura, senza Electron
 npm run test:smoke         # smoke headless con screenshot
 npm test                   # SUITE COMPLETA: NON si lancia a mano
-npm run test:importanti    # vedi § Verifica, come finish:check
-npm run finish:check
+npm run finish:check       # vedi § Verifica
 npm run test:shoot         # cattura visiva della finestra reale
 ```
 
