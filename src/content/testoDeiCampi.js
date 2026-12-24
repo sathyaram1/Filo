@@ -167,13 +167,14 @@
       // Ricominciato da vuoto è un testo nuovo: in una chat, dopo l'invio, sopra ci sono altri messaggi.
       if (typeof c.ultimo === 'string' && !/\S/.test(c.ultimo)) {
         c.firma = firmaDi(el) || c.firma;
+        c.livelli = c.firma.livelli || postoDi(el);
         c.ultimo = null;
       }
       return c;
     }
     const firma = data || firmaDi(el);
     if (!firma) return null;
-    const s = { firma, ultimo, pagina: paginaQui() };
+    const s = { firma, ultimo, pagina: paginaQui(), livelli: firma.livelli || postoDi(el) };
     seguiti.set(el, s);
     if (!controllo) controllo = setInterval(manda, CONTROLLO_MS);
     return s;
