@@ -29,12 +29,23 @@ for (const esito of ['pubblicita', 'voluta']) {
     const page = await openTab(testServer.html(CAMPO(ad), { pubblico: true }));
     await page.click('#b');
     await expect.poll(() => nascoste(app)).toBe(1);
-    await page.waitForTimeout(300);
-    const fuoco = await app.evaluate(({ webContents }) => webContents.getAllWebContents().filter((w) => w.isFocused()).map((w) => w.getURL()));
-    // Tasti veri verso chi ha il fuoco.
-    await app.evaluate(({ webContents }) => {
-      const w = webContents.getFocusedWebContents();
-      for (const c of 'ciao') { w.sendInputEvent({ type: 'keyDown', keyCode: c }); w.sendInputEvent({ type: 'char', keyCode: c }); w.sendInputEvent({ type: 'keyUp', keyCode: c }); }
+    const fuoco = await app.evaluate(async ({ webContents, BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
+      const t = win._filoTabs.tabs.find((x) => x.id === win._filoTabs.activeId);
+      win.focus(); t.view.webContents.focus();
+      const visti = {};
+      const n = win._filoTabs.inGiudizio[0];
+      let presi = 0;
+      n.view.webContents.on('focus', () => { presi++; });
+      for (let i = 0; i < 40; i++) {
+        const w = webContents.getFocusedWebContents();
+        const k = w ? w.getURL().slice(0, 60) : 'nessuno';
+        visti[k] = (visti[k] || 0) + 1;
+        const verso = w || t.view.webContents;
+        if (i % 10 === 5) { const c = 'ciao'[(i - 5) / 10]; verso.sendInputEvent({ type: 'keyDown', keyCode: c }); verso.sendInputEvent({ type: 'char', keyCode: c }); verso.sendInputEvent({ type: 'keyUp', keyCode: c }); }
+        await new Promise((ok) => setTimeout(ok, 15));
+      }
+      return { visti, presi };
     });
     await page.waitForTimeout(200);
     const scritto = await page.inputValue('#i');
