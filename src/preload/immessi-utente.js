@@ -68,10 +68,9 @@ function diUnIncolla(dati) {
   return segreti.map((x) => String((x && x.valore) || '')).filter((v) => v && v.length <= MAX_SEGRETO).join('\n');
 }
 
+if (!globalThis.SN_CAMPO_TESTO) { try { require('../shared/campoTesto.js'); } catch (_) {} }
 function radiceModificabile(el) {
-  let host = el;
-  try { while (host.parentElement && host.parentElement.isContentEditable) host = host.parentElement; } catch (_) {}
-  return host;
+  try { return globalThis.SN_CAMPO_TESTO.radiceModificabile(el) || el; } catch (_) { return el; }
 }
 
 function valoreVero(el) {
