@@ -15,7 +15,7 @@
         { testo: 'Nella chat dei Mazzi puoi parlare col microfono. Le carte trovate arrivano man mano, vedi quante ne sono state scartate e puoi aprirle, e Filo sa dirti e aprirti su Scryfall la ricerca che ha usato.', segnalazione: [1863, 948, 1269] },
         { testo: 'In Opzioni, «Host dei modelli» su «Più veloce» segue i tempi misurati sul tuo computer: Filo chiede prima l\'host che finisce prima la risposta, e sotto ogni modello leggi l\'ordine e i secondi.', segnalazione: 1371 },
         { testo: 'Quando porti una scheda fuori dalla fila, una piccola copia con icona e titolo segue il puntatore finché non la lasci: vedi sempre cosa stai portando.', segnalazione: 2091 },
-        { testo: 'Nel tasto destro le icone che usi di più si avvicinano al clic, e quelle che trascini restano dove le metti. Col tasto destro su un\'icona leggi cosa fa e le dai una combinazione di tasti, che vale sulla cosa sotto il puntatore. Passandoci sopra vedi prima cosa farebbe.', segnalazione: 2556 },
+        { testo: 'Nel tasto destro le icone che usi di più si avvicinano al clic, e quelle che trascini restano dove le metti. Col tasto destro su un\'icona leggi cosa fa e le dai una combinazione di tasti, che vale sulla cosa sotto il puntatore. Passandoci sopra vedi prima cosa farebbe, e in Preferenze puoi spegnerlo.', segnalazione: 2556 },
       ],
       fixes: [
         { testo: 'Nell\'Editor, se il titolo, il riassunto o una risposta sul documento non riescono, leggi il motivo vero e il tasto per rimediare; un documento troppo lungo per il modello scelto si rilegge più corto e la risposta arriva.', segnalazione: 3420 },
