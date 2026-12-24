@@ -93,6 +93,7 @@ function salva() {
 // Ogni lettura vera del sistema passa di qui (statoSistema.js), anche a home chiusa: la durata è pronta al clic.
 async function livelloLetto(b, quando = Date.now()) {
   if (!b) return;
+  guardaDavanti(finto || (process.env.NODE_ENV === 'test' ? null : require('./comandiSistema').computerBatteria), LIMITI.DAVANTI_MS).catch(() => {});
   await carica();
   const dopo = B.aggiungi(archivio.storia, b, quando);
   if (dopo === archivio.storia) return;
