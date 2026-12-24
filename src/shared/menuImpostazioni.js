@@ -112,7 +112,7 @@
   // Un campo dove l'utente scrive: una tendina o un pallino sono scelte, e tornano con Annulla.
   const TIPI_NON_SCRITTI = new Set(['checkbox', 'radio', 'number', 'range', 'color', 'hidden']);
   function scritto(v) {
-    const el = global.document.getElementById(v.id);
+    const el = v.id && global.document.getElementById(v.id);
     if (!el) return false;
     return el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !TIPI_NON_SCRITTI.has(el.type));
   }
