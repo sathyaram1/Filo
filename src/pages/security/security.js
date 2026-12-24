@@ -157,6 +157,7 @@
   async function exportData({ btn = $('sec-export-btn'), hint = $('sec-export-hint'), fatto = 'security_export_done', resta = false } = {}) {
     btn.disabled = true;
     let riuscito = false;
+    let durata = 2500;
     try {
       const chiavi = CASELLE_CHIAVI.some((id) => !$(`${id}-row`).hidden && $(id).checked);
       const res = await chrome.runtime.sendMessage({ type: MSG.EXPORT_DATA, chiavi });
