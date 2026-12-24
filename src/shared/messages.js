@@ -927,7 +927,9 @@
     // che decide anche chi ha scritto ogni turno. Solo pagine `filo://`, solo il proprietario.
     DOMANDE_ELENCO: 'domande_elenco',       // { dopo?:<ms>, tutte?:bool } → { ok, domande:[…], riferimenti:{}, adesso } | { ok:false, error }
     DOMANDA_MOSTRA: 'domanda_mostra',       // { id:'D-n' } → { ok, domanda, riferimenti } | { ok:false, error }
-    DOMANDA_RISPONDI: 'domanda_rispondi',   // { id, scelta?:<indice>, testo? } → { ok, domanda, esito } | { ok:false, error }
+    DOMANDA_RISPONDI: 'domanda_rispondi',   // { id, scelta?:<indice>, testo? } → { ok, domanda, esito } | { ok, inAttesa:true } (server in manutenzione, #2825: parte da sola) | { ok:false, error }
+    DOMANDE_IN_ATTESA: 'domande_in_attesa', // { ripresa?:'D-n' } → { ok, voci:[{ id, testo, errore? }] } (con `errore` il server l'ha rifiutata: `ripresa` la toglie)
+    DOMANDA_ATTESA_FINITA: 'domanda_attesa_finita', // broadcast { id, ok, testo, errore? } alle pagine di Filo: una risposta in attesa è partita, o è stata rifiutata
     DOMANDE_CONSIGLIO: 'domande_consiglio', // { ids:['D-n'…] } → { ok, esiti:[{ id, ok, etichetta?, esito?, nota?, errore? }] } (esito come DOMANDA_RISPONDI) | { ok:false, error }
     DOMANDA_ARCHIVIA: 'domanda_archivia',   // { id } → { ok, domanda } (chiusa senza azioni) | { ok:false, error }
     DOMANDA_RIAPRI: 'domanda_riapri',       // { id } → { ok, domanda } (un'archiviata senza azioni o una risposta automatica) | { ok:false, error }
