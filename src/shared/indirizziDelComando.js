@@ -63,6 +63,11 @@
       .replace(/["']/g, '')
       .replace(/\b[a-z][a-z0-9+.-]*:\/\/[^\s<>()|;]+/gi, (m) => { conSchema(m); return ' '; });
     const C = global.SN_CMD_CLASSIFY;
+    // Le letture che contattano un altro computer (`lsof -i @host`, `Get-Service -ComputerName srv`) lo nominano senza
+    // schema, e anche con una parola sola (#3782).
+    for (const h of (C && C.hostNelleLetture ? C.hostNelleLetture(cmd) : [])) {
+      try { metti(new URL(`http://${h}`).href.replace(/\/$/, '')); } catch (_) { /* un nome che non è un host: resta il costo */ }
+    }
     if (C && C.PROGRAMMI_RETE && !C.PROGRAMMI_RETE.test(resto)) return out;
     const tld = global.SN_STESSO_SITO && global.SN_STESSO_SITO.dominioDiPrimoLivello;
     let prima = '';
