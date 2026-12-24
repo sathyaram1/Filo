@@ -112,9 +112,6 @@ async function porta(id, uscita) {
   return { ok: false, errore: 'uscita-non-cambiata' };
 }
 
-// Vero solo mentre Filo sta cercando l'uscita scelta per questa scheda (permessiPagine.js).
-const leggeUscite = (wc) => !!wc && wc._filoNomiUscite > Date.now();
-
 function dalMittente(event) {
   return tutte().find((x) => contenuto(x.tab) === event.sender) || null;
 }
