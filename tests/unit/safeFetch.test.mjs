@@ -18,6 +18,32 @@ const { isPrivateAddr, assertPublicHost, safeFetch, leggiTesto, _dip } = require
   join(__dirname, '..', '..', 'src', 'main', 'services', 'safe-fetch.js'),
 );
 
+async function conTrasporto(finto, fn) {
+  const vero = _dip.trasporto;
+  _dip.trasporto = finto;
+  try { return await fn(vero); } finally { _dip.trasporto = vero; }
+}
+
+// Un DNS finto: risponde con `risposte` una dopo l'altra (l'ultima resta), e conta le domande.
+async function conDns(risposte, fn) {
+  const vero = dns.promises.lookup;
+  const domande = [];
+  dns.promises.lookup = async (nome) => {
+    domande.push(nome);
+    return risposte[Math.min(domande.length, risposte.length) - 1].map((address) => ({ address, family: address.includes(':') ? 6 : 4 }));
+  };
+  try { return await fn(domande); } finally { dns.promises.lookup = vero; }
+}
+
+async function conServer(gestore, fn) {
+  const arrivate = [];
+  const server = http.createServer((req, res) => { arrivate.push(req.url); gestore(req, res); });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  try { return await fn(server.address().port, arrivate); } finally { server.closeAllConnections(); server.close(); }
+}
+
+const hostnameDi = (ip) => new URL(`http://[${ip}]/`).hostname;
+
 test('isPrivateAddr riconosce loopback/privati/link-local come non pubblici', () => {
   for (const ip of [
     '127.0.0.1', '127.1.2.3', '10.0.0.1', '10.255.255.255',
