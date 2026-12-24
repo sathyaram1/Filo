@@ -274,3 +274,5 @@ Correzione: il picco all'avvio non dipende dal primo avvio. C'è a ogni avvio, f
 La prova «aperto da ore» appesa: la ricerca della pagina di una scheda nuova aspettava 3 s per ogni scheda a riposo (60 s con venti). Corretta in `tests/helpers/schede.mjs`, con una prova veloce rossa sul codice di prima.
 
 Passo 55, **tenuto** (51520467952 e 51520465154, Windows, 48 ripetizioni per lato, con la ricerca corretta): nessuna ripetizione appesa su 96. «Aperto da ore» 165→163 ms; memoria 1.746-1.857 → 1.744-1.757 MB. Tasto destro su una scheda: memoria 1.545-1.644 → 1.350-1.395 MB, tempo 35→41 ms [-3,+11], nel rumore. Nella corsa di prima (16 ripetizioni) lo stesso tempo faceva 37→42 [+1,+6]: se c'è un costo è di circa 5 ms, sotto il traguardo di 100.
+
+Passo 57, **tenuto** (51528491630, Windows, 16 ripetizioni, memoria abbondante): primo avvio 848→850, ogni giorno 599→610 [-30,+67], clic durante la riapertura 25→22 [-6,+1], memoria pari. Con poca memoria il picco è misurato solo su Linux: 3.800→2.430 MB.
