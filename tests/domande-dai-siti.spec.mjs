@@ -540,9 +540,9 @@ const chiedeDiCancellare = (app) => app.evaluate(async ({ BrowserWindow }) => {
 
 test('il clic dato alla pagina di prima ancora a schermo non vale per il sito arrivato che non ha disegnato; dopo il disegno sì', async ({ app, openTab, testServer }) => {
   const dizionario = () => app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null));
-  for (const quando of ['doppio clic', 'appena arrivato', 'dopo il disegno']) {
+  for (const quando of ['doppio clic', 'appena arrivato', 'ancora vuoto', 'dopo il disegno']) {
     const disegnato = quando === 'dopo il disegno';
-    const sito = await sitoCheDisegnaTardi(disegnato ? 200 : 3000);
+    const sito = await sitoCheDisegnaTardi(disegnato ? 200 : 5000);
     try {
       await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
       await testServer.openReady(openTab, `<a href="${sito.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
