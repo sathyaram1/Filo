@@ -52,7 +52,7 @@ Quando hai letto tutti, l'ultima risposta è il blocco dell'esito:
 }
 ```
 
-- Una voce per ogni feedback letto, solo con queste chiavi: `numero`, `esito`, `ordine`, `verifica`, `doppione_di`.
+- Una voce per ogni feedback letto, solo con queste chiavi: `numero`, `esito`, `ordine`, `verifica`, `doppione_di`, e `suite` nel solo caso del passo 4.
 - `verifica` (`ancora_valido`, `gia_risolto`, `superato`, `doppione`) è la conclusione del tuo controllo: obbligatoria per `archivia` e quando Haiku ha detto `gia_risolto` o `superato`.
 - `esito`: `fila` (priorità 2), `rimandato` (resta a 1 «da giudicare»), `catalogo` (priorità 0: se non si fa per mesi non è grave), `fermo` (con la domanda), `archivia`.
 - `ordine` solo per `fila`: 1 è il più importante, senza ripetizioni. Chi entra nello stesso giro entra in quest'ordine.
