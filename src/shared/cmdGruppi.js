@@ -663,7 +663,9 @@
     if (letture == null) return TRE;
     const contesti = forseDash(c) && APICE_CHE_DASH_CHIUDE.test(cmd) ? [c, { ...c, senzaAnsi: true }] : [c];
     const righe = psCerta(c) ? (l) => ambitiSemplici(graffeSemplici(unisciRighe(l))) : (l) => l;
-    return letture.flatMap((l) => contesti.map((cc) => classifica(righe(l), cc, 0))).reduce(peggiore);
+    const det = letture.flatMap((l) => contesti.map((cc) => classifica(righe(l), cc, 0))).reduce(peggiore);
+    // Sulla riga intera: un calcolo dentro un gruppo, un tubo o una redirezione lo risolve la stessa shell (#3782).
+    return c.shell !== 'powershell' && c.shell !== 'cmd' && calcoloVecchio(cmd) ? peggiore(tre(MOTIVI.calcolo), det) : det;
   }
 
   // In una riga sola di PowerShell `$global:x` (e script, local, private, variable) legge la stessa `$x`: si misura
