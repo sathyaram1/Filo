@@ -34,9 +34,8 @@ non può sapere quali siano i più importanti fra tutti.
   sceglie la forma, non «provato oggi»: il dato dell'utente scritto in un modo
   che il filtro non conosce resta lacuna anche quando succede (#2700.1). Un
   feedback nato da una routine (residuo, rilievo esterno, segnalazione di un
-  worker, pacchetto) esce dal giudice al più a 2, scritto nel codice: la 3 la
-  dà l'owner a mano, o il giudice a una segnalazione di un utente (#2710). Una
-  priorità scritta dal manutentore non la riscrive a un rientro in coda.
+  worker, pacchetto) esce dai giudici al più a 2, scritto nel codice: la 3 la
+  dà l'owner a mano, o il giudice a una segnalazione di un utente (#2710).
 - **Niente tetti per priorità.** Le 3 passano N; il resto fino al
   parallelismo N del manutentore, sotto il freno d'emergenza dell'owner (il
   massimo di sessioni insieme, Gestione → Automazioni, predefinito 20).
