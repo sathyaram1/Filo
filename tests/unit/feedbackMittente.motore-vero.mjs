@@ -39,8 +39,8 @@ const admin = env.authenticatedContext('owner', { email: ADMIN, email_verified: 
 
 const FEEDBACK = { text: 'ciao', clientId: 'owner:abc', statusPublic: 'open', createdAt: Timestamp.now() };
 
-await prova('create anonima senza prova: accettata (il cammino di sempre)', () =>
-  assertSucceeds(setDoc(doc(anon, 'feedback/a1'), FEEDBACK)));
+await prova('create anonima: rifiutata, si passa dalla funzione del server (#1400)', () =>
+  assertFails(setDoc(doc(anon, 'feedback/a1'), FEEDBACK)));
 await prova('create anonima con senderProof admin: rifiutata', () =>
   assertFails(setDoc(doc(anon, 'feedback/a2'), { ...FEEDBACK, senderProof: 'admin' })));
 await prova('create di un loggato qualunque con senderProof: rifiutata', () =>
