@@ -656,7 +656,11 @@ function maxFlushOverlap() {
   return STATE.flushMaxInFlight || 0;
 }
 
+// Le impostazioni si salvano senza le voci non toccate (#3072): chi ascolta le riceve intere, come da getSettings.
 function emitChange(changes) {
+  const N = globalThis.SN_STORAGE && globalThis.SN_STORAGE.normalizza;
+  const intere = (v) => (v && typeof v === 'object' ? N(v) : v);
+  if (N && changes.settings) changes = { ...changes, settings: { oldValue: intere(changes.settings.oldValue), newValue: intere(changes.settings.newValue) } };
   for (const fn of STATE.listeners) {
     try { fn(changes, 'local'); } catch (e) { console.warn('[Filo storage] listener err', e); }
   }
