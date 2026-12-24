@@ -4,8 +4,7 @@ import { test, expect } from '../../fixtures/electron.mjs';
 
 const DENTRO = `<body style='margin:20px'><a id='la' href='https://esempio.it/dentro'>nel riquadro</a><script>
   addEventListener('message', () => { const a = document.getElementById('la'); const b = a.getBoundingClientRect();
-    a.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, composed: true, clientX: b.left + 5, clientY: b.top + 5 }));
-    a.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, composed: true, clientX: b.left + 5, clientY: b.top + 5 })); });
+    for (const t of ['mouseout', 'mousemove']) a.dispatchEvent(new MouseEvent(t, { bubbles: true, composed: true, clientX: b.left + 5, clientY: b.top + 5 })); });
 </script></body>`;
 const SITO = `<!doctype html><html><head><title>Prova</title></head><body style="margin:0;padding:40px">
   <p><a id="vai" href="https://esempio.it/uno">un collegamento</a></p>
