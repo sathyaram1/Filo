@@ -113,13 +113,28 @@
   function arrivato(percorso, c) {
     const f = c.fiducia;
     for (const a of f.arrivati.concat(c.note ? c.note.arrivati : [])) {
-      if (a && a.percorso && (a.cartella ? dentro(percorso, a.percorso, c) : chiave(percorso, c) === chiave(a.percorso, c))) return a;
+      if (a && a.percorso && (a.cartella ? dentro(percorso, a.percorso, c) : chiave(percorso, c) === chiave(a.percorso, c))) {
+        // Un arrivo ricordato prima di #3782 può avere l'autore di tutti: vale il posto da cui viene.
+        return senzaNome(a.autore) ? { ...a, autore: `file:${chiave(a.percorso, c)}` } : a;
+      }
     }
     if (f.scaricati && dentro(percorso, f.scaricati, c)) return { percorso, autore: `file:${chiave(percorso, c)}`, scaricato: true };
     return null;
   }
-  const fidato = (autore, c) => c.fiducia.fidati.includes(String(autore).toLowerCase());
-  const segnaFiducia = (autore, c, cosa) => { if (c.note) c.note.fiducia.set(String(autore).toLowerCase(), cosa); };
+  // Un autore che non dice chi è (o che dipende da una variabile) è lo stesso per tutti gli sconosciuti: un sì dato a uno
+  // varrebbe per ogni altro, quindi non si ricorda e non è mai fidato (#1908.2).
+  const IGNOTO = 'ignoto';
+  const senzaNome = (a) => !a || (!/^file:/.test(a) && (a === IGNOTO || /[$`{}]|%[^%\s]+%/.test(a)));
+  // Chi tiene un indirizzo; se l'indirizzo non lo dice, il file in cui atterra o l'indirizzo stesso.
+  function autoreDa(url, file = '') {
+    const chi = P.autoreDi(url);
+    if (!senzaNome(chi)) return chi;
+    if (file) return `file:${file}`;
+    const u = String(url || '').trim().toLowerCase();
+    return senzaNome(u) ? IGNOTO : u;
+  }
+  const fidato = (autore, c) => !senzaNome(String(autore).toLowerCase()) && c.fiducia.fidati.includes(String(autore).toLowerCase());
+  const segnaFiducia = (autore, c, cosa) => { if (c.note && !senzaNome(String(autore).toLowerCase())) c.note.fiducia.set(String(autore).toLowerCase(), cosa); };
   function conFiducia(det, autore, c, cosa) {
     if (fidato(autore, c)) return almeno(det, 3, M.fidato);
     segnaFiducia(autore, c, cosa);
