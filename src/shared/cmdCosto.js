@@ -282,11 +282,13 @@
       const da = arrivato(p.assoluto, c);
       if (da) d = peggiore(d, conFiducia(det, da.autore, c, da.scaricato ? 'file' : 'progetto'));
     }
-    const misura = (testo, profondita) => {
+    // Le code di un lancio dentro un altro sono già fra quelle di fuori.
+    if (c.nellaCoda) return d;
+    const misura = (pezzi, altro) => {
       const note = { ...noteVuote(), arrivati: c.note ? c.note.arrivati.slice() : [] };
-      const cc = { ...c, note, nelLancio: profondita };
-      const s = costoDeiPezzi(testo.split(/&&|\|\||[;&|\r\n]/), cc, { level: 1, motivo: '' });
-      const r = redirezioni(testo, cc, note);
+      const cc = { ...c, note, ...altro };
+      const s = costoDeiPezzi(pezzi, cc, { level: 1, motivo: '' });
+      const r = altro.nellaCoda ? { costo: 0 } : redirezioni(pezzi.join(' ; '), cc, note);
       const costo = Math.max(costoDi(s), r.costo);
       if (costo > costoDi(d)) d = metti(d, costo, r.costo === costo ? r.motivo : s.motivoCosto || s.motivo);
       // Non si sa se quella parola sia davvero il comando: il file che sostituirebbe si dice, non si sposta.
