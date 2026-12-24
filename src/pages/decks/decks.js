@@ -984,7 +984,7 @@
                 title="${added ? 'Rimuovi dal mazzo' : 'Aggiungi al mazzo'}"
                 aria-label="${added ? `Rimuovi ${esc(name)} dal mazzo` : `Aggiungi ${esc(name)} al mazzo`}">${added ? '✓' : '+'}</button>`;
     return `
-      <div class="dk-row${unchecked ? ' dk-row-unchecked' : ''}" data-card-id="${esc(id)}">
+      <div class="dk-row${unchecked ? ' dk-row-unchecked' : ''}${scartata ? ' dk-row-discarded' : ''}" data-card-id="${esc(id)}">
         ${addBtn}
         <span class="dk-row-name">${q ? `<span class="dk-row-qty">${q}×</span> ` : ''}${esc(name)}</span>${flag}
         <span class="dk-row-mana">${mana}</span>
