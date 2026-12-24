@@ -54,7 +54,9 @@ I messaggi non sono testo: sono **contenuto tipizzato**. Una bolla può contener
 
 - **Ultima bolla**: `CardList` mostra ~10 righe con scroll interno.
 - **Bolle precedenti**: elenchi carte **collassati** a ogni domanda nuova, a una riga di sintesi riespandibile al click. La cronologia resta scorrevole rapidamente.
-- **Riga di sintesi** (#788): numero più titolo in italiano che il modello scrive nella stessa risposta ("12 carte che danno rapidità"); senza titolo "12 risultati", mai la query. Il triangolino apre e chiude ogni lista, anche l'ultima. Tasto destro: ricerca esatta copiabile, ordinamento della lista (CMC default, nome, prezzo; salvato con la lista), stessa ricerca su Scryfall.
+- **Riga di sintesi** (#788): numero più titolo in italiano che il modello scrive nella stessa risposta ("12 carte che danno rapidità"); senza titolo "12 risultati", mai la query. Il triangolino apre e chiude ogni lista, anche l'ultima. Tasto destro: ricerca esatta copiabile, ordinamento della lista (CMC default, nome, prezzo; salvato con la lista), stessa ricerca su Scryfall; la chat la dice e la apre a parole (`apri_ricerca`, stesso indirizzo).
+- **Carte man mano** (#1269): le carte tenute entrano nella lista a ogni gruppo controllato, in ordine di costo e solo in fondo. Con un ordine per nome o prezzo la lista arriva a controlli finiti.
+- **Scartate** (#1269): la risposta dice quante, e sotto la lista «Mostra anche le N scartate» le apre segnate. Con la chat si salvano i loro id.
 
 ### 3.4 Righe carta (in `CardList`)
 
