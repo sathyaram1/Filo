@@ -480,27 +480,66 @@ async function trova(c, q, tipo) {
   return { v: null, candidati: s.candidati || null, nomi: utili.filter((x) => x.percento >= 1).map(nomeDi) };
 }
 
+// Il programma o la scheda su cui si può agire davvero, o il no che spetta: lo stesso prima della conferma e all'OK.
+async function bersaglio(c, q) {
+  if (q.chiudi && /^filo$/i.test(q.nome || '')) return { esito: no('sono-io') };
+  const t = await trova(c, q, q.chiudi ? 'programma' : 'scheda');
+  if (!t.v) return { esito: no(t.candidati ? 'ambiguo' : q.chiudi ? 'nessun-programma' : 'nessuna-scheda', { nome: q.nome || '', candidati: t.candidati || t.nomi, chiesto: q.nome || '' }) };
+  if (q.chiudi && !t.v.chiudi) return { esito: no('non-chiudibile', { nome: t.v.nome }) };
+  if (q.sospendi && t.v.motivo) {
+    // Il motivo è della misura: la scheda di adesso lo può aver perso (ha finito di suonare).
+    const m = finto && typeof finto.sospendi === 'function' ? t.v.motivo : motivoOra(t.v.id);
+    if (m) return { esito: no(m, { nome: t.v.nome }) };
+  }
+  return { v: t.v };
+}
+function schedaVera(id) {
+  for (const w of finestreFilo()) { const tab = w._filoTabs.tabs.find((x) => x.id === id); if (tab) return { gestore: w._filoTabs, tab }; }
+  return null;
+}
+const motivoOra = (id) => { const s = schedaVera(id); return s ? s.gestore.motivoSospensione(s.tab) : 'chiusa'; };
+
 async function chiudi(c, q) {
-  const t = await trova(c, q, 'programma');
-  const nome = t.v ? t.v.nome : q.nome || '';
-  if (!t.v) return no(t.candidati ? 'ambiguo' : 'nessun-programma', { nome, candidati: t.candidati || t.nomi, chiesto: q.nome || '' });
-  if (!t.v.chiudi) return no('non-chiudibile', { nome });
-  const r = await c.chiudi(t.v.chiudi);
+  const { v, esito } = await bersaglio(c, q);
+  if (esito) return esito;
+  const { nome } = v;
+  const r = await c.chiudi(v.chiudi);
   if (!r.ok) return no(r.errore, { nome });
-  if (r.chiuso) consumi = { ...consumi, voci: ripesa(consumi.voci.filter((x) => x !== t.v)) };
-  return { ok: true, cosa: 'batteria', programma: nome, chiuso: r.chiuso };
+  if (r.chiuso) consumi = { ...consumi, voci: ripesa(consumi.voci.filter((x) => x.chiave !== v.chiave)) };
+  const frase = r.chiuso ? null : r.sfondo
+    ? `La finestra di ${nome} è chiusa, ma il programma resta acceso in sottofondo e continua a consumare: per chiuderlo del tutto usa la sua icona accanto all'orologio.`
+    : `${nome} è ancora aperto: forse ti sta chiedendo se salvare.`;
+  return { ok: true, cosa: 'batteria', programma: nome, chiuso: r.chiuso, ...(r.sfondo ? { sfondo: true } : {}), ...(frase ? { frase } : {}) };
 }
 
 async function sospendi(c, q) {
-  const t = await trova(c, q, 'scheda');
-  if (!t.v) return no(t.candidati ? 'ambiguo' : 'nessuna-scheda', { nome: q.nome || '', candidati: t.candidati || t.nomi, chiesto: q.nome || '' });
+  const { v, esito } = await bersaglio(c, q);
+  if (esito) return esito;
   let r = null;
-  if (finto && typeof finto.sospendi === 'function') r = finto.sospendi(t.v.id);
-  else for (const w of finestreFilo()) if (w._filoTabs.tabs.some((x) => x.id === t.v.id)) r = w._filoTabs.sospendiScheda(t.v.id);
+  if (finto && typeof finto.sospendi === 'function') r = finto.sospendi(v.id);
+  else { const s = schedaVera(v.id); r = s && s.gestore.sospendiScheda(v.id); }
   if (!r) return no('chiusa');
-  if (!r.ok) return no(r.errore, { nome: t.v.nome });
-  consumi = { ...consumi, voci: ripesa(consumi.voci.filter((x) => x !== t.v)) };
-  return { ok: true, cosa: 'batteria', scheda: t.v.nome, url: t.v.url, sospesa: true };
+  if (!r.ok) return no(r.errore, { nome: v.nome });
+  consumi = { ...consumi, voci: ripesa(consumi.voci.filter((x) => x.chiave !== v.chiave)) };
+  return { ok: true, cosa: 'batteria', scheda: v.nome, url: v.url, sospesa: true };
+}
+
+const schermoOra = () => (consumi && consumi.voci.find((v) => v.tipo === 'schermo')) || null;
+async function cambiaLuce(c, voluta) {
+  if (typeof c.luminosita !== 'function') return no('luce-non-comandabile');
+  if (!consumi || adesso() - consumi.alle > LIMITI.CONSUMI_BUONI_MS) await misura(c);
+  const { luminosita: prima = null } = schermoOra() || {};
+  if (prima === null) return no('luce-non-comandabile');
+  const a = voluta === 'più' ? Math.min(100, prima + LIMITI.LUCE_PASSO)
+    : voluta === 'meno' ? Math.max(LIMITI.LUCE_MIN, prima - LIMITI.LUCE_PASSO) : voluta;
+  if (a === prima) return { ok: true, cosa: 'batteria', luminosita: a, gia: true };
+  const r = await c.luminosita(a);
+  if (!r.ok) return no(r.errore);
+  const ora = r.luminosita ?? a;
+  // Abbassata in due volte, si rimette com'era prima della prima.
+  luce = { prima: luce && luce.ora === prima ? luce.prima : prima, ora };
+  consumi = { ...consumi, voci: ripesa(consumi.voci.map((v) => (v.tipo === 'schermo' ? { ...v, luminosita: ora, watt: B.wattSchermo(ora) } : v))) };
+  return { ok: true, cosa: 'batteria', luminosita: ora, prima };
 }
 
 // Tolta una voce le altre tornano a fare cento, senza aspettare la misura dopo.
