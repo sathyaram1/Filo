@@ -41,6 +41,7 @@ for (const campo of ['#ta', '#ce']) {
   test(`la password battuta o incollata col segno attaccato non parte, le altre parole sbagliate sì (${campo})`, async ({ app, openTab, testServer }) => {
     const { page, partiti, azzera } = await apri(app, openTab, testServer);
     await page.locator(campo).click();
+    let caso = 0;
     for (const segno of ['.', ',', ';', '!', '/']) for (const come of ['battuta', 'incollata']) {
       // Oscurate, due richieste uguali le serve la cache: ogni caso ha la sua parola.
       const luogo = ['casa', 'mare', 'monte', 'lago', 'porto', 'ponte', 'treno', 'scala', 'libro', 'campo'][caso++];
