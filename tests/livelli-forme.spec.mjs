@@ -846,7 +846,7 @@ test('un lavoro anche sul server: ogni seguito del cancello del server detto in 
   const esito = page.locator('#mgSideBody .mg-liv-esito');
   const casi = [
     ['attesa_server', /suite di filo-security è verde, prima l’app e poi il server/, 'ok'],
-    ['attesa_domanda', /quando rispondi anche all’altra domanda aperta/, 'ok'],
+    ['attesa_domanda', /aspetta anche l’altra domanda aperta su di lui: con quella risposta ripassa dalla verifica/, 'ok'],
     ['server_al_pc', /il tuo PC: npm run orchestra -- fusioni-server/, 'ok'],
     ['rimandato', /torna alle routine/, 'err'],
     ['all_owner', /torna a te/, 'err'],
