@@ -148,19 +148,56 @@ function guardiano() {
 const campiSegreti = (settings) => costanti().campiSegreti(settings);
 const haSegreti = (storageData) => costanti().haSegreti(storageData && storageData.settings);
 
-function sostituisci(testo, segreti) {
-  let t = testo;
-  for (const s of segreti) if (t.includes(s)) t = t.split(s).join(SEGRETO_TOLTO);
-  return t;
+// Mentre si cerca, al posto del segreto sta un carattere che nessun testo usa: con la frase già scritta, una password come
+// «esportazione» verrebbe ritrovata lì dentro.
+const QUI = '\uFDD0';
+const QUI_IN_FILA = /\uFDD0+/g;
+
+// Un segreto si riconosce come verso uscite e modelli (guardianoStatico.js, oscuratore): travestito, con altre maiuscole,
+// con la barra di un JSON davanti alle virgolette. null se non c'è niente da togliere.
+function chiToglie(segreti) {
+  const togli = guardiano().oscuratore(segreti, QUI);
+  return togli && ((s) => {
+    const t = togli(s);
+    return t === s ? s : t.replace(QUI_IN_FILA, SEGRETO_TOLTO);
+  });
 }
 
-function oscura(nodo, segreti) {
-  if (Array.isArray(nodo) || isPlainObject(nodo)) {
-    for (const k of Object.keys(nodo)) {
-      if (typeof nodo[k] === 'string') nodo[k] = sostituisci(nodo[k], segreti);
-      else oscura(nodo[k], segreti);
-    }
+// Una chiave di sole lettere è il nome di un campo di Filo, e resta: le altre possono essere testo (un indirizzo, una ricerca).
+const NOME_DI_CAMPO = /^[A-Za-z_]+$/;
+
+// Cambia il nodo dov'è; dice se ha tolto qualcosa.
+function oscura(nodo, togli) {
+  if (!Array.isArray(nodo) && !isPlainObject(nodo)) return false;
+  let tolto = false;
+  for (const k of Object.keys(nodo)) {
+    const v = nodo[k];
+    if (typeof v === 'string') {
+      const t = togli(v);
+      if (t !== v) { nodo[k] = t; tolto = true; }
+    } else if (oscura(v, togli)) tolto = true;
+    if (Array.isArray(nodo) || NOME_DI_CAMPO.test(k)) continue;
+    const nome = togli(k);
+    if (nome === k) continue;
+    let libero = nome;
+    for (let n = 2; Object.hasOwn(nodo, libero); n++) libero = `${nome} ${n}`;
+    nodo[libero] = nodo[k];
+    delete nodo[k];
+    tolto = true;
   }
+  return tolto;
+}
+
+// Il filo è una riga JSON per evento: si guardano i valori letti, non la riga scritta, dove una virgoletta ha una barra
+// davanti (#2776.5). Una riga senza segreti resta com'è; una che non si legge si guarda come testo.
+function oscuraFilo(testo, togli) {
+  return testo.split('\n').map((riga) => {
+    if (!riga.trim()) return riga;
+    let evento;
+    try { evento = JSON.parse(riga); } catch (_) { return togli(riga); }
+    const tutto = [evento];
+    return oscura(tutto, togli) ? JSON.stringify(tutto[0]) : riga;
+  }).join('\n');
 }
 
 // Del proxy il segreto è utente e password, non l'indirizzo: senza, l'archivio rimesso altrove perdeva il proxy (#905.1).
