@@ -655,7 +655,7 @@ async function setRoutineCaps(patch, idToken) {
     mask.push(k);
   }
   if (p.tettoVerifiche != null) {
-    const v = clampTetto(p.tettoVerifiche);
+    const v = Limiti.tettoVerifiche(p.tettoVerifiche);
     if (v === null) throw new Error(`tettoVerifiche: serve un numero, non «${String(p.tettoVerifiche)}».`);
     fields.tettoVerifiche = toFsValue(v);
     mask.push('tettoVerifiche');
