@@ -35,6 +35,26 @@
   // Cose di un browser: accanto a una funzione non ne cambiano il padrone («l'anteprima della scheda», «la modalità lettura»).
   const DI_FILO = insieme('scheda schede browser barra home lettura');
   const UNA_PAGINA = insieme('pagina pagine sito siti web pdf articolo');
+  // Dicono com'è la funzione, o su cosa lavora: non di chi è («il correttore ortografico», «la ricerca dei file»).
+  const QUALITA = insieme(`automatico automatica automatici automatiche ortografico ortografica vocale vocali principale integrato
+    integrata tasto tasti`);
+  const SU_COSA_LAVORA = insieme('testo testi immagine immagini foto video audio file link documento documenti articolo');
+  // Il titolo di una voce dice l'azione, la gente la chiama per nome: dove le parole sono altre, il nome diventa l'id della
+  // voce, o il suo titolo se l'id non la distingue.
+  const NOMI_COMUNI = [
+    [/\bbarra (?:degli indirizzi|dell'indirizzo|(?:degli |dell')?url)(?![a-z])/g, 'address bar'],
+    [/\bpagin[ae] (?:delle|di|con le) (impostazioni|preferenze)(?![a-z])/g, '$1'],
+    [/\bpagina (?:iniziale|principale)(?![a-z])/g, 'home'],
+    [/\b(?:ricerca|cerca|trova) (?:nella|in|dentro la) pagina(?![a-z])/g, 'ricerca'],
+    [/\bcorrezione (?:automatica|ortografica)(?![a-z])/g, 'correttore'],
+    [/\blettura (?:ad alta voce|vocale)(?![a-z])/g, 'read aloud'],
+    [/\bmodalita (?:scura|chiara|notte|notturna)(?![a-z])/g, 'tema'],
+    [/\bchat vocale(?![a-z])/g, 'voice chat'],
+    [/\bcontrollo (?:del )?volume(?![a-z])/g, 'system control'],
+    [/\bsalvataggio per dopo(?![a-z])/g, 'save for later'],
+    [/\bimportazione (?:dei )?dati(?![a-z])/g, 'data import'],
+    [/\bad ?block(?:er)?(?![a-z])/g, 'blocco pubblicita'],
+  ];
   // Ce l'hanno anche i siti: da sole bastano per una proposta, non per dare il nome a una voce.
   const ANCHE_DEI_SITI = insieme('ricerca ricerche chat menu accesso impostazioni impostazione');
   const SUI_SITI_RE = /^(?:pagin[ae]|sit[oi]|pubblicita|cookie|camp[oi]|correttore)$/;
