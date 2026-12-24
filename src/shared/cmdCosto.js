@@ -622,7 +622,7 @@
     // Codice preso dalla rete e lanciato da un programma di Windows che lo esegue (mshta, msiexec, regsvr32).
     if (LANCIANO_UN_INDIRIZZO.has(prog)) {
       const u = parole.slice(1).map((t) => t.replace(/^\/i:/i, '')).find((t) => URL_RE.test(t));
-      if (u) d = peggiore(d, conFiducia(det, P.autoreDi(u) || 'ignoto', c, 'file'));
+      if (u) d = peggiore(d, conFiducia(det, autoreDa(u), c, 'file'));
     }
 
     // Spedire un file: 3, 4 se il file è delicato o contiene un segreto. Il riquadro dice quali.
