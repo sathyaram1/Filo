@@ -249,6 +249,7 @@ async function cercaCarte(st, a, callId) {
   const found = cardIds.length;
   const frasi = [];
   let unchecked = [];
+  let scartate = { ids: [], cards: {} };
   // Una pagina che non ha risposto non è un tetto: la bolla tiene Riprova, e la nota lo dice.
   if (sr.broken) st.retryable = true;
   if (!found) {
