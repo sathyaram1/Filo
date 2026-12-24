@@ -228,84 +228,128 @@
   // silenzioso; chi non ha potuto guardare torna in `unverifiedIds`, visibile, con `error` per dire perché.
   // `context` (commander, messaggi di prima) cambia il giudizio, quindi entra nella chiave come il criterio;
   // `judgeModel` è il modello che giudicherà, e un altro modello non eredita i giudizi di questo.
-  async function filterSearch({ criterion, context = '', judgeModel = '', cardIds, cards, handleAIRequest, onProgress = null }) {
-    const ids = [...new Set((cardIds || []).map(String))].filter((id) => cards && cards[id]);
-    const crit = P.normCriterion(criterion);
-    if (!crit || !ids.length) return { keepIds: ids, unverifiedIds: [], judgedCount: 0, error: null };
+  // I candidati arrivano pagina per pagina (`add`) e si giudicano intanto che arrivano le altre; `end` dice che sono
+  // finiti e dà l'esito. `onKept` riceve le tenute SEMPRE nell'ordine dei candidati: un lotto finito prima di uno che lo
+  // precede aspetta, così chi le mostra aggiunge righe solo in fondo (#1269).
+  function filterStream({ criterion, context = '', judgeModel = '', handleAIRequest, onProgress = null, onKept = null }) {
+    const ids = [];
+    const cards = {};
+    const verdetti = new Map(); // id → 'tenuta' | 'scartata' | 'ignota'
+    const judged = {};
+    let error = null;
+    let done = 0;
+    let mostrate = 0;
+    const chiama = (f, v) => { if (f) { try { f(v); } catch (_) {} } };
+    const avanza = () => {
+      const kept = [];
+      while (mostrate < ids.length && verdetti.has(ids[mostrate])) {
+        const id = ids[mostrate++];
+        if (verdetti.get(id) !== 'scartata') kept.push(id);
+      }
+      if (kept.length) chiama(onKept, { ids: kept, unverifiedIds: kept.filter((id) => verdetti.get(id) === 'ignota') });
+      chiama(onProgress, { done, total: ids.length });
+    };
 
-    const fp = judgeFingerprint(judgeModel);
-    const key = `${fp}|${digest(`${crit}\n${P.normCriterion(context)}`)}`;
-    const cache = await readSearchCache();
-    const asSeen = new Map(ids.map((id) => [judgedAs(cards[id]), id]));
-    const plan = P.planSearchFilter({ cardIds: [...asSeen.keys()], criterion: key, searchCache: cache });
-    const judgeIds = plan.judgeIds.map((s) => asSeen.get(s));
-    const keepFromCache = plan.keepFromCache.map((s) => asSeen.get(s));
+    const pronto = (async () => {
+      const ctx = await context;
+      const fp = judgeFingerprint(await judgeModel);
+      return {
+        ctx, fp, cache: await readSearchCache(),
+        key: `${fp}|${digest(`${P.normCriterion(criterion)}\n${P.normCriterion(ctx)}`)}`,
+      };
+    })();
+    pronto.catch(() => {}); // lo riceve chi chiama `end`
 
-    const batches = [];
-    for (let i = 0; i < judgeIds.length; i += FILTER_BATCH) batches.push(judgeIds.slice(i, i + FILTER_BATCH));
-    let done = ids.length - judgeIds.length;
-    const progress = () => { if (onProgress) { try { onProgress({ done, total: ids.length }); } catch (_) {} } };
-    progress();
     // Più pagine di risultati fanno decine di lotti: al più `limit` chiamate insieme, che si dimezza a ogni «troppe
     // richieste». Un lotto rifiutato così resta di chi l'ha preso e si rimanda dopo l'attesa comune.
-    const results = new Array(batches.length);
-    let next = 0;
-    let limit = Math.min(FILTER_PARALLEL, batches.length);
+    const daGiudicare = [];
+    let finiti = false;
+    let inVolo = 0;
+    let limit = FILTER_PARALLEL;
     let pauseUntil = 0;
     let serviceDown = null;
+    let chiudi = null;
     // Deciso che il servizio è giù, i lotti rimasti non chiamano più e quelli in volo smettono di aspettare (#1302):
     // le loro carte restano «non controllate», con lo stesso errore.
     const giu = new AbortController();
     const chiedi = (args) => handleAIRequest({ ...args, signal: giu.signal });
-    const judgeWithWaits = async (i) => {
+    const judgeWithWaits = async (lotto, ctx) => {
       const inizio = Date.now();
       for (let wait = 0; ; wait += 1) {
         const pause = pauseUntil - Date.now();
         if (pause > 0 && !serviceDown) await sleepFinoA(pause, giu.signal);
         if (serviceDown) return serviceDown;
-        const r = await judgeBatch({ criterion, context, ids: batches[i], cards, handleAIRequest: chiedi, signal: giu.signal });
+        const r = await judgeBatch({ criterion, context: ctx, ids: lotto, cards, handleAIRequest: chiedi, signal: giu.signal });
         if (serviceDown) return r.keep ? r : serviceDown;
         if (!r.busy) return r;
         const finite = wait >= BUSY_WAITS_MS.length || Date.now() - inizio + BUSY_WAITS_MS[wait] > BUSY_TOTAL_MS;
         if (finite) { serviceDown = r; giu.abort(); return r; }
-        limit = Math.max(1, Math.ceil(limit / 2));
+        limit = Math.max(1, Math.ceil(Math.min(limit, inVolo) / 2));
         pauseUntil = Math.max(pauseUntil, Date.now() + BUSY_WAITS_MS[wait]);
       }
     };
-    const worker = async (w) => {
-      while (w < limit && next < batches.length) {
-        const i = next++;
-        results[i] = await judgeWithWaits(i);
-        done += batches[i].length;
-        progress();
+    // Un lotto parte pieno; quello corto solo quando non arriva più niente: a metà ricerca costerebbe una chiamata in più.
+    const avvia = (ctx) => {
+      while (inVolo < limit && (daGiudicare.length >= FILTER_BATCH || (finiti && daGiudicare.length))) {
+        const lotto = daGiudicare.splice(0, FILTER_BATCH);
+        inVolo += 1;
+        judgeWithWaits(lotto, ctx).then((r) => {
+          inVolo -= 1;
+          done += lotto.length;
+          if (!r.keep) error = error || r.error;
+          for (const id of lotto) {
+            if (r.keep) judged[id] = r.keep.has(id);
+            verdetti.set(id, !r.keep ? 'ignota' : (judged[id] ? 'tenuta' : 'scartata'));
+          }
+          avanza();
+          avvia(ctx);
+        });
       }
+      if (finiti && !inVolo && !daGiudicare.length && chiudi) chiudi();
     };
-    await Promise.all(Array.from({ length: limit }, (_, w) => worker(w)));
 
-    const judged = {};
-    const unverified = new Set();
-    let error = null;
-    results.forEach((r, i) => {
-      if (r.keep) for (const id of batches[i]) judged[id] = r.keep.has(id);
-      else { for (const id of batches[i]) unverified.add(id); error = error || r.error; }
-    });
-    if (Object.keys(judged).length) {
-      const judgedSeen = Object.fromEntries(Object.entries(judged).map(([id, v]) => [judgedAs(cards[id]), v]));
-      // Riletta prima di scrivere: due ricerche in parallelo non si cancellano i giudizi a vicenda.
-      await chrome.storage.local.set({
-        [STORAGE_KEYS.DECK_SEARCH_CACHE]: P.updateSearchCache(await readSearchCache(), key, judgedSeen, {
-          keepPrefix: `${fp}|`, maxPairs: SEARCH_CACHE_MAX_PAIRS, maxPerCard: SEARCH_CACHE_PER_CARD,
-        }),
-      });
+    function add(list) {
+      const nuove = [];
+      for (const c of list || []) {
+        if (!c || !c.id || cards[c.id]) continue;
+        cards[c.id] = c;
+        ids.push(c.id);
+        nuove.push(c.id);
+      }
+      pronto.then(({ ctx, key, cache }) => {
+        const asSeen = new Map(nuove.map((id) => [judgedAs(cards[id]), id]));
+        const plan = P.planSearchFilter({ cardIds: [...asSeen.keys()], criterion: key, searchCache: cache });
+        const daVedere = new Set(plan.judgeIds.map((s) => asSeen.get(s)));
+        const tenute = new Set(plan.keepFromCache.map((s) => asSeen.get(s)));
+        for (const id of nuove) {
+          if (daVedere.has(id)) daGiudicare.push(id);
+          else { verdetti.set(id, tenute.has(id) ? 'tenuta' : 'scartata'); done += 1; }
+        }
+        avanza();
+        avvia(ctx);
+      }, () => {});
     }
 
-    const keepSet = new Set([...keepFromCache, ...Object.keys(judged).filter((id) => judged[id]), ...unverified]);
-    return {
-      keepIds: ids.filter((id) => keepSet.has(id)),
-      unverifiedIds: ids.filter((id) => unverified.has(id)),
-      judgedCount: Object.keys(judged).length,
-      error,
-    };
+    async function end() {
+      const { ctx, fp, key } = await pronto;
+      await new Promise((r) => { chiudi = r; finiti = true; avvia(ctx); });
+      if (Object.keys(judged).length) {
+        const judgedSeen = Object.fromEntries(Object.entries(judged).map(([id, v]) => [judgedAs(cards[id]), v]));
+        // Riletta prima di scrivere: due ricerche in parallelo non si cancellano i giudizi a vicenda.
+        await chrome.storage.local.set({
+          [STORAGE_KEYS.DECK_SEARCH_CACHE]: P.updateSearchCache(await readSearchCache(), key, judgedSeen, {
+            keepPrefix: `${fp}|`, maxPairs: SEARCH_CACHE_MAX_PAIRS, maxPerCard: SEARCH_CACHE_PER_CARD,
+          }),
+        });
+      }
+      const con = (...v) => ids.filter((id) => v.includes(verdetti.get(id)));
+      return {
+        keepIds: con('tenuta', 'ignota'), unverifiedIds: con('ignota'), discardedIds: con('scartata'),
+        judgedCount: Object.keys(judged).length, error,
+      };
+    }
+
+    return { add, end };
   }
 
   // Un lotto al giudice. Una risposta illeggibile si richiede una volta (le risposte del giudice non passano dalla
