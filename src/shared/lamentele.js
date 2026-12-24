@@ -261,9 +261,9 @@
 
     // { cap }, con cap null se la cosa è di Filo ma non si sa quale voce sia; null se è di altri («la lavatrice»).
     function funzioneNominata({ testo, detta }, dopo, voci) {
-      const pulito = testo.replace(QUI_RE, '');
+      const pulito = NOMI_COMUNI.reduce((s, [re, n]) => s.replace(re, n), testo.replace(CHE_HO_MESSO_RE, ' ')).replace(QUI_RE, '');
       if (detta && HA_FATTO_RE.test(pulito)) return null;
-      const { cosa, dove: attorno, principale } = scomponi(pulito);
+      const { cosa, dove: attorno, complementi, principale } = scomponi(pulito);
       if (NON_DI_FILO_RE.test(principale) || ALTRE_SCHEDE_RE.test(principale)) return null;
       const dove = [...attorno, ...postiDopo(dopo.replace(QUI_RE, ''))];
       const diFilo = /(?:^|\b(?:di|su|in|con|dentro) )filo$/.test(principale.trim());
