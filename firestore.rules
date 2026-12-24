@@ -702,7 +702,7 @@ service cloud.firestore {
       // stretto del ramo admin di proposito: è il contenimento del blast radius
       // del ruolo routine. (`clarify` legacy resta per la transizione.)
       allow update: if
-        isRoutine()
+        isRoutine() && aperto()
         && request.resource.data.diff(resource.data).affectedKeys()
           // `updatedAt` (#676): il server firma l'ora come chiunque altro, o
           // la dashboard non vede più quello che scrive fino al riallineamento.
