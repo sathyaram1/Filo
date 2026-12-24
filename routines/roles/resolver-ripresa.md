@@ -13,6 +13,10 @@ che l'owner ha già deciso. Sei già sul ramo: non cambiarlo, e non fondere su `
   - `segreto_nel_diff`: togli la riga che i `rilievi` indicano e non copiarne mai il valore. Se può essere una chiave
     vera, dillo nel report: va sostituita.
 - `sblocco`: il lavoro era fermo per un guasto. Non è una risposta dell'owner.
+- `unisciMain`, se c'è: il ramo è molto indietro e il server non è riuscito a fonderci main. Lo unisci tu, prima di
+  toccare altro, come dice il campo. `conflittiConMain` elenca i file in conflitto; vuoto vuol dire che il server non li
+  ha potuti leggere. Se non ci riesci dichiaralo nel rilascio, `--guasto "guasto: ramo vecchio: <quali file, e perché>"`:
+  il lavoro si ferma e lo guarda il manutentore.
 
 <!-- includi: _ripresa-bocciatura.md -->
 
