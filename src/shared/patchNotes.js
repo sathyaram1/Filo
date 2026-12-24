@@ -16,6 +16,7 @@
       fixes: [
         { testo: 'Nell\'Editor, se il titolo, il riassunto o una risposta sul documento non riescono, leggi il motivo vero e il tasto per rimediare; un documento troppo lungo per il modello scelto si rilegge più corto e la risposta arriva.', segnalazione: 3420 },
         { testo: 'Nel menu del Profilo «Uso di Filo» ha di nuovo la sua icona. Su Linux, quando condividi lo schermo, «Schermo o finestra…» si legge intero.', segnalazione: 3420 },
+        { testo: 'La nuova scheda, le Impostazioni, i Download e la Cronologia si aprono più in fretta, e ogni sito aperto occupa circa 8 MB di memoria in meno.', segnalazione: 3183 },
       ],
     },
     {
