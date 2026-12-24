@@ -83,7 +83,10 @@ test('la prima lettura risponde subito con la durata, senza misurare; la misura 
   assert.equal(subito.consumi, null);
   const q = await M.comanda({ cosa: 'batteria', misura: true });
   assert.equal(q.consumi.righe.reduce((a, r) => a + r.percento, 0), 100);
-  assert.deepEqual([riga(q, 'programma').nome, riga(q, 'programma').azione, riga(q, 'programma').tasto, riga(q, 'programma').apertoDaMin], ['Microsoft Teams', 'chiudi', true, 200]);
+  const t = riga(q, 'programma');
+  assert.deepEqual([t.nome, t.azione, t.tasto, t.apertoDaMin, t.fermoDaMin], ['Microsoft Teams', 'chiudi', true, 200, 180]);
+  const filo = riga(q, 'filo');
+  assert.deepEqual([filo.cpu, filo.azione, filo.memoriaMB], [6, undefined, 500], 'il comando lanciato da Filo sta nella riga di Filo');
   assert.deepEqual([riga(q, 'scheda').nome, riga(q, 'scheda').azione, riga(q, 'scheda').fermaDaMin], ['Gioco segreto', 'sospendi', 90]);
   assert.equal(riga(q, 'programma').cpu, 25);
   assert.equal(q.modalita.attuale, 'bilanciata');
