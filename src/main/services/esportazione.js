@@ -48,8 +48,14 @@ async function esportaInUnFile({ win, chiavi = false } = {}) {
   if (res.canceled || !res.filePath) return { ok: false, canceled: true };
   // A metà scrittura il file scelto non deve esistere già rovinato: chi lo apre subito, o un backup di prima con lo
   // stesso nome, vedrebbe un archivio troncato (#2795). Prova: tests/unit/esportazioneIntera.test.mjs.
-  await require('./scritturaAtomica').scrivi(res.filePath, zip);
-  return { ok: true, path: res.filePath, bytes: zip.length };
+  await require('./scritturaAtomica').scrivi(res.filePath, (async function* () { yield* pezzi; }()));
+  return { ok: true, path: res.filePath, bytes: pezzi.reduce((n, p) => n + p.length, 0) };
+}
+
+// Dati che non stanno in un archivio solo, o in memoria: chi esporta o importa lo sa per nome, non come guasto qualunque.
+function troppoGrande(e) {
+  return !!e && (e instanceof RangeError || ['zip_too_big', 'zip64_unsupported'].includes(e.message)
+    || ['ERR_FS_FILE_TOO_LARGE', 'ERR_STRING_TOO_LONG', 'ERR_BUFFER_TOO_LARGE', 'ENOMEM'].includes(e.code));
 }
 
 // L'importazione chiesta a parole apre la pagina Sicurezza sulla scelta del file: da lì è la strada del pulsante.
