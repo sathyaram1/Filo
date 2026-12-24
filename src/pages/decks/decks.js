@@ -1341,7 +1341,11 @@
       if (window.SN_CHAT_ERRORS?.rimedioPagina?.(rimedio)) bot.rimedio = rimedio;
     } else {
       bot.reply = r.reply || '';
+      // La lista della risposta vale più di quella vista arrivare: un altro strumento può averla rimpiazzata.
+      for (const k of ['title', 'uncheckedIds', ...(bot.sortMio ? [] : ['sort'])]) delete bot[k];
       bot.cardIds = r.cardIds || [];
+      bot.discardedIds = r.discardedIds || [];
+      Object.assign(cardsById, r.discardedCards || {});
       bot.query = r.query || '';
       if (r.title) bot.title = r.title;
       // L'ordine chiesto a parole vale per la lista di questa risposta, o senza carte nuove per quella di prima.
