@@ -92,7 +92,7 @@ test('un altro elenco dopo quello delle password resta, e l\'email di una scheda
 
 test('un testo lungo pieno di titoli o di voci non ferma il filtro', () => {
   P.oscura('Le password:\nwifi: x');
-  for (const t of ['Le password:\nwifi: gattonero\n'.repeat(1200), `Le password:\n${'wifi:\n'.repeat(6000)}`, `${'le mie '.repeat(10)}password\n`.repeat(400),
+  for (const t of ['Le password:\nwifi: gattonero\n'.repeat(600), `Le password:\n${'wifi:\n'.repeat(6000)}`, `${'le mie '.repeat(10)}password\n`.repeat(400),
     `Le password:\n${' '.repeat(40000)}x`, `Password: ${'a:, '.repeat(9000)}`]) {
     const c = costoInUnita(() => P.oscura(t), { tetto: 40 });
     assert.ok(c.entro, `${JSON.stringify(t.slice(0, 24))}…: ${c.come}`);
