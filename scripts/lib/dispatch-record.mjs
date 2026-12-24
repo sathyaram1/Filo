@@ -644,6 +644,8 @@ export async function recordFixed(id, scritto = '', frase = '', ferma = false, d
   let report = scritto;
   const guard = guardIdentity(id);
   if (!guard.ok) return { rejected: true, rebase: !!guard.rebase, altrove: !!guard.altrove && !guard.escalated, message: guard.message };
+  const lungo = reportTroppoLungo(report);
+  if (lungo) return { rejected: true, formatRejected: true, message: `consegna non registrata: ${lungo}` };
   // La consegna vale per un commit, come la critica (stessa regola, stessa
   // fonte: lib/dirty-tree.mjs). Con modifiche non salvate il server segnerebbe
   // «corretto» su una correzione che non sta in nessun commit, e la verifica
