@@ -144,7 +144,7 @@
     pigro('contesto', () => R.contestoPulito(contestoDi(el)));
     pigro('sola', () => solaDi(el, (pagina.nomi ??= nomiDi(pagina.tutti)), false));
     if (eEditor(el)) {
-      pigro('livelli', () => livelliDi(el, SOPRA_LETTERE));
+      pigro('livelli', () => postoDi(el, SOPRA_LETTERE));
       pigro('sopra', () => inFila(firma.livelli));
     }
     return firma;
