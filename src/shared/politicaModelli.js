@@ -286,6 +286,10 @@
     if (provider !== 'openrouter') return no('fornitore');
     if (!slugDelRouter(id)) return no('modello');
     const rule = producerOnlyRule(id);
+    if (imageProducerRule(id)) {
+      const c = campoDeiModelli(campo);
+      if (!c || (c.radice !== 'modelRegistry' && c.chiave !== FUNZIONE_CHE_DISEGNA)) return no('soloImmagini');
+    }
     if (!Array.isArray(hosts)) return no('catalogo');
     const lista = Array.isArray(excluded) ? excluded : DEFAULT_EXCLUDED_PROVIDERS;
     if (rule) {
