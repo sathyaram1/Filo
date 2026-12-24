@@ -302,6 +302,10 @@ module.exports = function register(on, ctx) {
       // Intero anche nella risposta: gli eventi in diretta possono arrivare dopo di lei e la coda andrebbe persa (#1321).
       ragionamento: '',
       signal: controller.signal,
+      manda: (dati) => {
+        if (controller.signal.aborted) return;
+        try { dest.send('filo:broadcast', { ...dati, turno: msg.turno }); } catch (_) {}
+      },
       onReasoning: (testo) => {
         if (!testo || controller.signal.aborted) return;
         diretta.ragionamento += String(testo);
