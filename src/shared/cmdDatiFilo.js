@@ -134,12 +134,25 @@
 
   // Di jq è un testo solo il filtro, la prima parola che non è un'opzione (`jq '.data[] | {a}'`): il resto sono file che apre
   // (#3599). Un filtro preso da un file, che importa un modulo o scritto da un altro comando si misura.
-  const JQ_VALORI = { '--arg': 2, '--argjson': 2, '--slurpfile': 2, '--rawfile': 2, '--indent': 1, '-L': 1 };
-  function senzaFiltroJq(parole) {
-    if (parole.some((t) => /^-[A-Za-z]*f|^--from-file/.test(t))) return parole;
+  const JQ_VALORI = { '--arg': 2, '--argjson': 2, '--slurpfile': 2, '--rawfile': 2, '--indent': 1, '-L': 1, '--library-path': 1 };
+  // Un'altra opzione può prendersi la parola dopo: allora non si sa quale sia il filtro.
+  const JQ_SENZA = /^(?:-[nrcsjaSCMeR]+|--(?:null-input|raw-input|raw-output0?|join-output|compact-output|slurp|ascii-output|sort-keys|color-output|monochrome-output|tab|unbuffered|stream|seq|exit-status|args|jsonargs))$/;
+  const PAROLA = /(?:'[^']*'|"(?:[^"\\]|\\[\s\S])*"|\\.|[^\s'"\\]|\\(?=\s|$))+/g;
+  function senzaFiltroJq(pezzo, parole, c) {
+    if (parole.some((t) => /^-[A-Za-z]*f|^--from-file|\b(?:import|include)\b/.test(t))) return parole;
     let i = 1;
-    while (i < parole.length && /^-/.test(parole[i])) i += 1 + (JQ_VALORI[parole[i]] || 0);
-    if (i >= parole.length || /\b(?:import|include)\b|\$\(|`|^\(/.test(parole[i])) return parole;
+    while (i < parole.length && /^-/.test(parole[i])) {
+      if (!JQ_VALORI[parole[i]] && !JQ_SENZA.test(parole[i])) return parole;
+      i += 1 + (JQ_VALORI[parole[i]] || 0);
+    }
+    if (i >= parole.length || /\$\(|`|^\(/.test(parole[i])) return parole;
+    // Com'è scritto: senza virgolette la shell può farne più parole, filtro e file (`jq .{,/cartella/*}`).
+    const scritte = pezzo.match(PAROLA) || [];
+    const fam = famigliaDi(c);
+    if (scritte.length !== parole.length || (fam === 'tutte' ? ['posix', 'ps'] : [fam]).some((f) => {
+      const incerta = paroleIncerte(pezzo, f);
+      return scritte.slice(1, i + 1).some((x) => incerta(x, true) || /[{]/.test(x.replace(/'[^']*'|"[^"]*"/g, '')));
+    })) return parole;
     return parole.map((t, k) => (k === i ? '0' : t));
   }
 
