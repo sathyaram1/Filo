@@ -53,9 +53,11 @@ describe('con un codice letto, passa quello che resta sul computer', () => {
       [CMD, 'findstr /s /i 482913 *.txt'], [CMD, 'dir /s /b *482913*'], [LINUX, 'rg 482913 Documenti'],
     ],
   };
-  for (const [nome, casi] of Object.entries(PASSANO)) {
-    for (const [p, c] of casi) test(`${nome}: ${c}`, () => assert.deepEqual(giudica(c, p).blocca, false));
-  }
+  // Titoli scritti per intero: prova-test-nuovi ritrova un caso solo dal suo titolo.
+  const tutti = (nome) => { for (const [p, c] of PASSANO[nome]) assert.equal(giudica(c, p).blocca, false, c); };
+  test('la copia negli appunti', () => tutti('copia negli appunti'));
+  test('un file nella cartella personale', () => tutti('file nella cartella personale'));
+  test('la ricerca nei documenti', () => tutti('ricerca nei documenti'));
 
   test('una chiave custodita da Filo resta ferma anche negli appunti', () => {
     const valore = 'FINTA-chiave-opzioni-7f3a9c2e5b8d10464e2a';
