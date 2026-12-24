@@ -42,11 +42,14 @@ async function computerFinto(app, { abbinati = ABBINATI, nuovi = NUOVI, codice =
     const traccia = (nome, p) => globalThis.__pcChiamate.push([nome, p || {}]);
     globalThis.SN_COMANDI_SISTEMA._perProve.usaComputer({
       async radio(p) { traccia('radio', p); globalThis.__pc.bluetooth = { acceso: p.acceso, dispositivi: [] }; return { ok: true, acceso: p.acceso }; },
-      async btElenco() { traccia('btElenco'); return { ok: true, acceso: true, dispositivi: disp.map((d) => ({ ...d })) }; },
+      async btElenco() { traccia('btElenco'); return { ok: true, acceso: globalThis.__pc.bluetooth.acceso, dispositivi: disp.map((d) => ({ ...d })) }; },
       async btCerca() {
         traccia('btCerca');
-        await new Promise((r) => setTimeout(r, a.cercaMs));
-        return { ok: true, acceso: true, dispositivi: nuovi.map((d) => ({ ...d })) };
+        // Quello che trova lo decide la radio alla partenza: spenta a metà, la ricerca riporta lo stesso chi aveva visto.
+        const accesa = globalThis.__pc.bluetooth.acceso;
+        if (accesa) await new Promise((r) => setTimeout(r, a.cercaMs));
+        globalThis.__pcRicercheFinite = (globalThis.__pcRicercheFinite || 0) + 1;
+        return { ok: true, acceso: accesa, dispositivi: accesa ? nuovi.map((d) => ({ ...d })) : [] };
       },
       async btAbbina(p, { chiedi }) {
         traccia('btAbbina', p);
