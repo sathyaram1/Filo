@@ -186,7 +186,7 @@
   const ETICHETTA_IT = new RegExp(`\\b[Cc]odic[ei]\\s+(?:d(?:i|el|ella|ello|ei|egli|elle|ell['’])\\s*(?:${POSSESSIVO_IT_EN}\\s+)?)?([a-zà-ÿ]{3,})(?:${CAMBIO}|${FRA_NOME_E_NUMERO})\\s*$`);
   const DETERMINANTE_EN = `(?:the|a|an|this|that|${POSSESSIVO_IT_EN})`;
   const ETICHETTA_EN = new RegExp(`\\b(?:([a-z][a-z-]{2,})\\s+codes?|[Cc]odes?\\s+(?:of\\s+(?:${DETERMINANTE_EN}\\s+)?|for\\s+${DETERMINANTE_EN}\\s+)([a-z][a-z-]{2,}))`
-    + `(?:${CAMBIO}|\\s*(?:[:=#]|\\bis\\b|\\bno\\.?)?)\\s*$`);
+    + `(?:${CAMBIO}|${FRA_NOME_E_NUMERO})\\s*$`);
   // Quello che si chiude senza essere una porta: il suo codice resta un segreto, come «compte» e «app» in RESTA_ALTRE.
   const CHIUSO_IT_EN = /^(?:cont[oi]|accounts?|apps?|applicazion[ei]|casa|house|home|wallet|portafogli[oa]?)$/;
   const POSSESSIVO_IT_EN_SOLO = new RegExp(`^${POSSESSIVO_IT_EN}$`);
