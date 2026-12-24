@@ -71,7 +71,7 @@
       if (!nome || DI_UNA_PERSONA.test(m[0])) return null;
       const testa = prima.slice(0, m.index);
       const basso = nome.toLowerCase();
-      if (PEZZO_DI_PAROLA.test(testa) || NON_E_UN_NOME.test(basso) || esclusa(basso)) return null;
+      if (PEZZO_DI_PAROLA.test(testa) || NON_E_UN_NOME.test(basso) || NEL_DUBBIO.test(basso) || esclusa(basso)) return null;
       // «Your Delta code is», «Il tuo codice Compass è»: «codice» minuscolo e il nome no, il nome è proprio qualunque cosa
       // dica il dizionario. Resta la maiuscola di inizio frase («Event code: …»).
       const primaDelNome = /^(?:codic[ei]|codes?)\s/i.test(m[0]);
