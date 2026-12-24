@@ -304,7 +304,8 @@ module.exports = function register(on, ctx) {
 
       // Un guasto di rete qui non è «fix non trovato»: sale a esitoFallito.
       const original = await FB.getPublic(id);
-      if (!original) return TORNATO_IN_LAVORAZIONE;
+      // A database spento nessuna scheda c'è: dire che questa è tornata in lavorazione sarebbe falso (#2825).
+      if (!original) return (await inManutenzione()) || TORNATO_IN_LAVORAZIONE;
       if (!MR.canReopen(original, { releasedVersion: versioneRilasciata() })) {
         return MR.hasReopenRequest(original) ? GIA_SEGNALATO : TORNATO_IN_LAVORAZIONE;
       }
