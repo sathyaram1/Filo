@@ -1,38 +1,33 @@
-import { join } from 'node:path';
 import { execSync } from 'node:child_process';
-import { test, expect } from '../../fixtures/electron.mjs';
-import { home } from '../../helpers/chatFinta.mjs';
+import { test } from '@playwright/test';
+import { apriFiloSenzaPlaywright } from '../../helpers/filoSenzaPlaywright.mjs';
 
-test.use({ argomentiInPiu: ['--autoplay-policy=no-user-gesture-required'] });
 const sh = (c) => { try { return execSync(c, { encoding: 'utf8' }); } catch (e) { return `ERR ${e.message}`; } };
 const mic = () => sh('XDG_RUNTIME_DIR=/tmp/pulse-prova PULSE_SERVER=unix:/tmp/pulse-prova/s pactl list short source-outputs | grep native || true').trim();
-const voce = (page) => page.locator('#altro .dash-sis-voce[data-voce="volume"]');
+const attesa = (ms) => new Promise((r) => setTimeout(r, ms));
 
-test('microfono', async ({ app, openTab, testServer }) => {
+test('microfono, visibilità vera', async () => {
   test.setTimeout(150000);
-  await app.evaluate(() => { process.env.NODE_ENV = 'prova-vera'; });
-  const page = await home(app);
-  await page.waitForTimeout(2500);
-  console.log('prima:', mic());
-  await voce(page).click();
-  await page.waitForTimeout(2500);
-  console.log('aperta:', mic(), await page.evaluate(() => document.visibilityState));
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(1500);
-  console.log('chiusa:', mic(), await page.locator('#volumeApp').isVisible());
-  await voce(page).click();
-  await page.waitForTimeout(2000);
-  console.log('riaperta:', mic());
-  await testServer.openReady(openTab, '<!doctype html><title>Altra</title>ciao');
-  await page.waitForTimeout(2000);
-  console.log('altra scheda davanti:', mic(), await page.evaluate(() => document.visibilityState));
-  await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs); const t = w._filoTabs.tabs.find((x) => x.url.startsWith('filo://newtab')); w._filoTabs.activate(t.id); });
-  await page.waitForTimeout(2500);
-  console.log('tornata:', mic(), await page.evaluate(() => document.visibilityState));
-  for (let i = 0; i < 5; i += 1) { await page.evaluate(() => { SN_DASH_VOLUME.chiudi(); SN_DASH_VOLUME.apri(); }); }
-  await page.waitForTimeout(1500);
-  console.log('apri e chiudi:', mic());
-  await page.evaluate(() => { SN_DASH_VOLUME.chiudi(); });
-  await page.waitForTimeout(1500);
-  console.log('chiusa:', mic());
+  const filo = await apriFiloSenzaPlaywright({ env: { FILO_HIDE_WINDOW: '', FILO_TEST_VISIBLE: '1', NODE_ENV: 'prova-vera' } });
+  try {
+    const attiva = (re) => filo.evaluate(({ BrowserWindow }, r) => { const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs); const t = w._filoTabs.tabs.find((x) => new RegExp(r).test(x.url)); w._filoTabs.activate(t.id); return t.url; }, re);
+    const url = await attiva('^filo://newtab');
+    await filo.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs); w.show(); w.focus(); return true; });
+    const h = (c) => filo.nelFrame(url, c);
+    await attesa(4000);
+    const foto = async (n) => console.log(n, '| mic:', mic(), '| vis:', await h('document.visibilityState'), '| aperta:', await h('SN_DASH_VOLUME.aperta()'));
+    await foto('prima');
+    await h('document.querySelector("#altro .dash-sis-voce[data-voce=volume]").click()');
+    await attesa(2500);
+    await foto('aperta');
+    await filo.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.openTab('https://example.org/'); return true; });
+    await attesa(2500);
+    await foto('altra scheda');
+    await attiva('^filo://newtab');
+    await attesa(2500);
+    await foto('tornata');
+    await filo.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs).minimize(); return true; });
+    await attesa(2500);
+    await foto('ridotta');
+  } finally { await filo.chiudi(); }
 });
