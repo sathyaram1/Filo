@@ -1027,6 +1027,21 @@
   const attesaHtml = (m) => attese.posto(m);
   const montaAttese = () => attese.monta();
 
+  // La lista di carte della bolla: righe, scartate, carte in arrivo (decks-lista.js).
+  const lista = window.SN_DK_LISTA.crea({
+    esc, riga: chatRowHtml, cards: () => cardsById,
+    // Import via chat (§11.2): con 100 carte incollate cliccare riga per riga è attrito, un tasto le aggiunge tutte.
+    // Resta una conferma esplicita, mai automatica.
+    importa: (m) => {
+      if (!m.importQty) return '';
+      const fatto = !importAllWouldChange(m);
+      return `<button class="dk-import-all" data-import-all="1" ${fatto ? 'disabled' : ''}>${fatto ? 'Aggiunte ✓' : 'Aggiungi tutte al mazzo'}</button>`;
+    },
+    chiedi: (ids, query) => send({ type: MSG.SCRYFALL_CARDS, ids, ...(query ? { query } : {}) }),
+    ridisegna: () => { if (current && !$('screenBuilder').hidden) renderChat(); },
+    avvisa: (testo) => toastErrore(testo),
+  });
+
   function chatBubbleHtml(m, isLast) {
     // Un posto vuoto, non niente: il ridisegno per differenza conta un elemento per messaggio.
     if (Chat.eSeguito(chatMsgs(), m._i)) return '<div hidden></div>';
