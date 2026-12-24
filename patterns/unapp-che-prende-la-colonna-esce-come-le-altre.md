@@ -14,6 +14,9 @@ La colonna è la misura di mezzo di un'app (`filo_design.txt` § TUTTO È UN'APP
 quindici secondi: la sezione su cui sta il mouse aspetta che lo tolga (`libera` in
 `dashboard-batteria.js`), così il clic, e il secondo clic di una conferma, cadono dove l'utente guardava.
 
+**Le frecce su e giù fra le righe** sono un pezzo comune (`SN_DASH_SIS_PEZZI.frecce`): saltano le righe
+nascoste e lasciano stare i campi di testo. Un'app nuova lo chiama, non lo riscrive.
+
 ## Il caso (#2396)
 
 Il Bluetooth doveva diventare un'app «come Cerca»: stesso ingresso, stessa uscita, stessa animazione.
