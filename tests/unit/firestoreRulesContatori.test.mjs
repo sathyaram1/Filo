@@ -375,7 +375,7 @@ test('ogni collezione dei contatori si crea solo con un’identità: la chiave w
   for (const nome of blocchi) {
     const create = per('create', regole(blocco(nome)));
     assert.equal(create.length, 1, `${nome}: una sola regola di creazione`);
-    assert.match(create[0].cond, /^request\.auth != null && \w+\(request\.resource\.data\)$/, `${nome}: la creazione non chiede l’identità`);
+    assert.match(create[0].cond, /^request\.auth != null && \w+\(request\.resource\.data\) && aperto\(\)$/, `${nome}: la creazione non chiede l’identità`);
     assert.ok(per('write', regole(blocco(nome))).length === 0, `${nome}: una write scavalcherebbe la regola di creazione`);
   }
 });
