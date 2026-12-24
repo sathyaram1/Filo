@@ -58,6 +58,11 @@
       },
       properties: { chiave: S(), valore: { anyOf: [S(), { type: 'number' }, B()] } }, required: ['chiave', 'valore'],
     },
+    PARTENZA_PER_TUTTI: {
+      via: ['impostazioni', 'per_tutti'],
+      description: 'solo se l\'owner di Filo chiede di cambiarla per tutti gli utenti: la partenza di una chiave.',
+      properties: { chiave: S(), valore: { anyOf: [S(), { type: 'number' }, B()] } }, required: ['chiave', 'valore'],
+    },
     IMPOSTA_ESTETICA: {
       via: ['impostazioni', 'aspetto'],
       description: 'un token dell\'aspetto (accent, background, text, topbar, font, radius, motion…; tutti con leggi). Valore concreto: #rrggbb, "8px", opacità 0-1, "450ms", motion 0-3 ("0" toglie le animazioni), "Georgia, serif"; "predefinito" torna di serie. home.sfondo: n° allegato.',
