@@ -1184,7 +1184,7 @@
   // Un menu di voci nello stile dei select (PATTERNS.md); uno solo aperto per volta.
   // `spiegazione`: testo che informa sotto le voci (chi ha cambiato un modello, #3180); col testo il menu resta a voci
   // scritte, perché la griglia di una o due icone lo stringerebbe a una colonna.
-  function apriMenu(x, y, voci, { spiegazione = '' } = {}) {
+  function apriMenu(x, y, voci, { spiegazione = '', elemento = null } = {}) {
     closeSortMenu();
     // Le azioni a icone come il tasto destro di Filo (#2555); un elenco di valori da scegliere (l'ordine) resta testo.
     const I = window.SN_MENU_ICONS;
