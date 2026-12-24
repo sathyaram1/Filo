@@ -275,12 +275,13 @@
     return p >= 1 && p <= 3 ? p : 0;
   }
 
-  /** La scrittura `prima` → `dopo` (prima null alla nascita) chiede l'eredità: priorità salita, o un'attesa nuova. */
+  /** La scrittura `prima` → `dopo` (prima null alla nascita) chiede l'eredità: priorità salita, un'attesa nuova, o chi aspetta reso fidato. */
   function scattaEredita(prima, dopo) {
     const p = prioritaDi(dopo);
     if (!p || !atteseDi(dopo).length) return false;
     const p0 = prima ? prioritaDi(prima) : 0;
     if (p0 === null || p > p0) return true;
+    if (dopo.fidato === true && prima && prima.fidato !== true) return true;
     const gia = new Set(atteseDi(prima).map((w) => w.id));
     return atteseDi(dopo).some((w) => !gia.has(w.id));
   }
