@@ -236,7 +236,7 @@ async function trascriviPezzi({ totale, pezzo, origin, signal, onAvanzamento, on
         try { if (onAvanzamento) onAvanzamento(fatti, totale); } catch (_) {}
         consegna();
       } catch (e) {
-        fermo = fermo || e;
+        fermo = fermo || (signal && signal.aborted ? FERMATA() : e);
       }
     }
   };
