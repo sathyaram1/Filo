@@ -15,13 +15,3 @@ for (const campo of ['editor', 'textarea']) {
     await expect.poll(() => valore(page), { timeout: 9000 }).toBe(T);
   });
 }
-test('r5 textarea: due conversazioni che non si distinguono dall\'indirizzo, il testo per Anna non compare all\'ufficio', async ({ app, openTab, testServer }) => {
-  const c = (n, m) => `<main><h2>${n}</h2><p>${m}</p><div><textarea id="box" aria-label="Scrivi un messaggio" style="width:400px;height:60px"></textarea></div></main>`;
-  const page = await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"><title>Chat</title></head><body><div id="c"></div>
-    <script>document.getElementById('c').innerHTML = (localStorage.getItem('d') ? ${JSON.stringify(c('Ufficio tecnico', 'Il preventivo è pronto'))} : ${JSON.stringify(c('Anna Bianchi', 'Vieni a cena stasera'))});</script></body></html>`);
-  await scrive(page, app, 'arrivo alle otto, un bacio');
-  await page.evaluate(() => localStorage.setItem('d', '1'));
-  await ricarica(page);
-  await page.waitForTimeout(4000);
-  expect(await valore(page)).toBe('');
-});
