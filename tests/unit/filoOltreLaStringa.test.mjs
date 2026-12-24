@@ -67,8 +67,8 @@ test('esportare con una chiave salvata e importare altrove: la chiave non c\'è,
   assert.deepEqual(r, { aggiunti: PAGINE, scartate: 0 });
   const pagine = await b.f.pagine();
   assert.equal(new Set(pagine.map((p) => p.url)).size, PAGINE);
-  const diecimila = pagine.find((p) => p.url.endsWith('/1000'));
-  assert.match(diecimila.titolo, /^la mia \[chiave tolta dall’esportazione\] Pagina 1000 perché è 🙂à/);
+  const conLaChiave = pagine.find((p) => p.url.endsWith('/1000'));
+  assert.match(conLaChiave.titolo, /^la mia \[chiave tolta dall’esportazione\] Pagina 1000 perché è 🙂à/);
 });
 
 test('un\'esportazione che non sta in uno zip si ferma con un errore suo, prima di dare un archivio', () => {
