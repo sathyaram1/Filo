@@ -10,6 +10,8 @@ test('la chat legge la pagina: il codice abbonamento arriva col numero, «casali
     <h1>Abbonamento palestra</h1><p>Codice abbonamento 48291375</p><p>Codice evento 739204</p>
     <p>Il codice del tuo corso è 5519</p><p>Password del wifi: casa</p><p>La casalinga del piano di sopra ha le chiavi.</p>
     <p>CODICE ABBONAMENTO: 60317725</p><p>Event code: 582914</p><p>Telegram code: 91746</p>
+    <p>Codice abbonamento annuale: 60317728</p><p>Il codice del corso di inglese è 5523</p>
+    <p>Ecco il codice per la registrazione: 640218, scade tra 10 minuti</p><p>Codice Firma: 640219</p><p>Il tuo codice Libero è 640220</p>
     <p>Il tuo codice di verifica è 730561</p></main></body></html>`, { pubblico: true });
   await app.evaluate((_e, url) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'NAVIGA', url, background: true }), url);
   await expect.poll(() => app.windows().some((w) => { try { return w.url() === url; } catch (_) { return false; } }), { timeout: 10_000 }).toBe(true);
