@@ -572,6 +572,10 @@ test('#2407 a parole: «quanto mi dura?» ha la stima, «metti il risparmio» lo
 
   const esegui = (azione, opts) => app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a.azione, a.opts), { azione, opts });
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ autonomia: 'conservativo' }));
+  // Quello che non si può chiudere lo dice subito, invece di chiedere un sì che non serve.
+  const sistema = await esegui({ type: 'BATTERIA', chiudi: 'indicizza' }, {});
+  expect(sistema.needsConfirm || false).toBe(false);
+  expect(JSON.stringify(sistema)).toContain('è una parte del sistema');
   const chiesta = await esegui({ type: 'BATTERIA', chiudi: 'teams' }, {});
   expect(chiesta.executed).toBe(false);
   expect(chiesta.describe).toContain('Microsoft Teams');
