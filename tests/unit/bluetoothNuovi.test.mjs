@@ -243,6 +243,127 @@ test('abbina: il «no» dell\'utente annulla, un codice scritto male non vale, e
   assert.deepEqual(nessuno.candidati, ['Tastiera K380']);
 });
 
+// ── Il dialogo vero col sistema (#2396.1) ──
+
+// Un bluetoothctl che fa la domanda del copione a pezzi e senza andare a capo, come quello vero, legge la risposta, e resta
+// aperto finché non gli chiudono l'ingresso: senza la risposta, o senza la chiusura, l'abbinamento non finisce.
+const BLUETOOTHCTL = String.raw`#!/usr/bin/env bash
+Q="$(cd "$(dirname "$0")" && pwd)"
+case "$1" in
+  info) [ -f "$Q/abbinato" ] && printf '\tPaired: yes\n' || printf '\tPaired: no\n'; exit 0 ;;
+  trust) echo "$2" >> "$Q/fidati"; exit 0 ;;
+esac
+while read -r riga; do
+  echo "$riga" >> "$Q/comandi"
+  case "$riga" in pair*) break ;; esac
+done
+printf '[NEW] Device AA:BB:CC:DD:EE:FF Cuffie\nAttempting to pair with AA:BB:CC:DD:EE:FF\n'
+if [ -f "$Q/mostra" ]; then cat "$Q/mostra"; else
+  while IFS= read -r pezzo; do printf '%s' "$pezzo"; sleep 0.2; done < "$Q/domanda"
+  read -r risposta
+  echo "$risposta" > "$Q/risposta"
+fi
+if [ "$risposta" = "$(cat "$Q/giusta" 2>/dev/null)" ]; then touch "$Q/abbinato"; echo 'Pairing successful'
+else echo 'Failed to pair: org.bluez.Error.AuthenticationRejected'; fi
+cat > /dev/null
+touch "$Q/chiuso"
+`;
+
+async function conBluetoothctl(file, chiedi) {
+  const q = cartellaTemporanea('filo-bluetoothctl');
+  fs.writeFileSync(path.join(q, 'bluetoothctl'), BLUETOOTHCTL, { mode: 0o755 });
+  for (const [nome, testo] of Object.entries(file)) fs.writeFileSync(path.join(q, nome), testo);
+  const prima = process.env.PATH;
+  process.env.PATH = `${q}${path.delimiter}${prima}`;
+  const leggi = (nome) => { try { return fs.readFileSync(path.join(q, nome), 'utf8').trim(); } catch (_) { return null; } };
+  try {
+    const esito = await N.abbinaSulComputer({ indirizzo: 'AA:BB:CC:DD:EE:FF' }, { chiedi });
+    return { esito, leggi };
+  } finally { process.env.PATH = prima; }
+}
+
+const soloLinux = { skip: process.platform === 'linux' ? false : 'bluetoothctl c\'è solo su Linux', timeout: 30_000 };
+
+test('bluetoothctl, dalla domanda alla risposta: una conferma spezzata a metà riga arriva intera, e il sì o il no tornano al sistema', soloLinux, async () => {
+  const domanda = '[agent] Confirm pass\nkey 0129\n13 (yes/no): \n';
+  const chieste = [];
+  const si = await conBluetoothctl({ domanda, giusta: 'yes' }, async (c) => { chieste.push(c); return { si: true }; });
+  assert.deepEqual(si.esito, { ok: true });
+  assert.deepEqual(chieste, [{ tipo: 'ConfirmPinMatch', pin: '012913' }]);
+  assert.equal(si.leggi('risposta'), 'yes');
+  assert.deepEqual(si.leggi('comandi').split('\n'), ['agent KeyboardDisplay', 'default-agent', 'pair AA:BB:CC:DD:EE:FF']);
+  assert.equal(si.leggi('fidati'), 'AA:BB:CC:DD:EE:FF');
+  assert.notEqual(si.leggi('chiuso'), null, 'l\'ingresso non si è chiuso alla fine');
+
+  const no = await conBluetoothctl({ domanda, giusta: 'yes' }, async () => ({ si: false }));
+  assert.deepEqual(no.esito, { ok: false, errore: 'abbina-annullato' });
+  assert.equal(no.leggi('risposta'), 'no');
+  assert.equal(no.leggi('fidati'), null);
+
+  const tardi = await conBluetoothctl({ domanda, giusta: 'yes' }, async () => ({ si: false, scaduto: true }));
+  assert.deepEqual(tardi.esito, { ok: false, errore: 'abbina-senza-risposta' });
+});
+
+test('bluetoothctl: un codice da scrivere arriva al sistema com\'è, uno da mostrare non aspetta risposta', soloLinux, async () => {
+  const chieste = [];
+  const chiedi = async (c) => { chieste.push(c); return { si: true, pin: '0042' }; };
+  const scritto = await conBluetoothctl({ domanda: '[agent] Enter PIN\n code: \n', giusta: '0042' }, chiedi);
+  assert.deepEqual(scritto.esito, { ok: true });
+  assert.equal(scritto.leggi('risposta'), '0042');
+  const mostrato = await conBluetoothctl({ mostra: '[agent] Passkey: 482913\n', giusta: '' }, chiedi);
+  assert.deepEqual(mostrato.esito, { ok: true });
+  assert.equal(mostrato.leggi('risposta'), null);
+  assert.deepEqual(chieste, [{ tipo: 'ProvidePin', pin: '' }, { tipo: 'DisplayPin', pin: '482913' }]);
+});
+
+// Il lato Windows si prova dal dialogo in giù: le righe che lo script stampa entrano, le risposte escono sul suo ingresso.
+test('Windows: la richiesta del codice passa alla home, e la risposta torna allo script nella forma che legge', async () => {
+  const prova = async (tipo, pin, risposta) => {
+    const chieste = [];
+    const scritte = [];
+    const { stato, suVoce } = N.dialogo('win32', async (c) => { chieste.push(c); return risposta; });
+    const ingresso = { scrivi: (s) => scritte.push(s), chiudi: () => {} };
+    suVoce('chiede', tipo, ingresso);
+    assert.equal(chieste.length, 0, 'la domanda parte prima del codice');
+    suVoce('pin', pin, ingresso);
+    await new Promise((r) => setImmediate(r));
+    return { chieste, scritte, stato };
+  };
+  assert.deepEqual(await prova('ConfirmPinMatch', '482913', { si: true }),
+    { chieste: [{ tipo: 'ConfirmPinMatch', pin: '482913' }], scritte: ['si'], stato: { annullato: false, scaduto: false } });
+  assert.deepEqual(await prova('ConfirmPinMatch', '482913', { si: false }),
+    { chieste: [{ tipo: 'ConfirmPinMatch', pin: '482913' }], scritte: ['no'], stato: { annullato: true, scaduto: false } });
+  assert.deepEqual(await prova('ProvidePin', '', { si: true, pin: '0042' }),
+    { chieste: [{ tipo: 'ProvidePin', pin: '' }], scritte: ['pin:0042'], stato: { annullato: false, scaduto: false } });
+  assert.deepEqual((await prova('ProvidePin', '', { si: false, scaduto: true })).stato, { annullato: true, scaduto: true });
+  assert.deepEqual((await prova('DisplayPin', '1234', { si: true })).scritte, []);
+  assert.deepEqual((await prova('AltroTipo', '1234', { si: true })).chieste, []);
+  // Le tre forme sono quelle che il gestore C# riconosce.
+  assert.match(N.CS_ASCOLTO, /risposta == "si"/);
+  assert.match(N.CS_ASCOLTO, /StartsWith\("pin:"\)/);
+});
+
+test('il codice di abbinamento: una regola sola per il main e la home', () => {
+  const S = globalThis.SN_SISTEMA;
+  assert.deepEqual(['ConfirmPinMatch', 'ProvidePin', 'DisplayPin', 'ConfirmOnly', ''].map(S.codiceDaMostrare), [true, true, true, false, false]);
+  assert.deepEqual([' 0042 ', 'aB9', '12 34', '', null, '1'.repeat(16), '1'.repeat(17)].map(S.codiceScritto),
+    ['0042', 'aB9', null, null, null, '1'.repeat(16), null]);
+  const leggi = (f) => fs.readFileSync(new URL(`../../src/${f}`, import.meta.url), 'utf8');
+  for (const f of ['main/services/bluetoothNuovi.js', 'pages/dashboard/dashboard-bluetooth.js']) {
+    const js = leggi(f);
+    assert.match(js, /codiceDaMostrare\(/, `${f}: decide da sé quali codici si mostrano`);
+    assert.match(js, /codiceScritto\(/, `${f}: decide da sé la forma di un codice scritto`);
+    assert.doesNotMatch(js, /=== '(ConfirmPinMatch|ProvidePin|DisplayPin)'|\{1,16\}\$/, `${f}: una copia della regola del codice`);
+  }
+});
+
+test('la descrizione di Filo non dice insieme che abbina i dispositivi nuovi e che non li abbina', () => {
+  require('../../src/shared/capabilities.js');
+  const voce = globalThis.SN_CAPABILITIES.CAPABILITIES.find((c) => c.id === 'system-control');
+  assert.match(voce.desc, /cerca i dispositivi nuovi che il computer vede e li abbina/);
+  assert.doesNotMatch(voce.doesNot, /non abbina|si aggiungono dalle impostazioni/i);
+});
+
 test('per il modello: i nuovi in busta coi nomi veri, il Bluetooth spento, e l\'abbinamento fatto', () => {
   const nuovi = C.perModello({ ok: true, cosa: 'bluetooth', nuovi: [{ nome: 'WH-1000XM4', mostrato: 'Cuffie Sony' }] });
   assert.match(nuovi, /non ancora abbinati/);
