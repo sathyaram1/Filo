@@ -448,6 +448,8 @@ export function proveDeiGiriPassatiCambiate(avvio, root, principale = riferiment
   } catch (_) { return []; }
 }
 
+export const INIZIO_GIRI_PASSATI = 'Prove dei giri passati cambiate o tolte da questa verifica:';
+
 /** La riga della critica con le prove dei giri passati cambiate da chi verifica, '' senza. PURA. */
 export function rigaGiriPassati(lista) {
   const l = (Array.isArray(lista) ? lista : []).filter((x) => x && x.prova);
