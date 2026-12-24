@@ -1,6 +1,6 @@
 # I riquadri di Filo su un sito stanno sopra la scheda
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md), dove tiene anche [Un avviso su una pagina non sta dentro la pagina](un-avviso-su-una-pagina-non-sta-dentro-la-pagina.md), [Una conferma su un sito sta fuori dal suo documento](una-conferma-su-un-sito-sta-fuori-dal-suo-documento.md) e [Il menu del tasto destro sta in uno strato sopra la scheda](il-menu-del-tasto-destro-sta-in-uno-strato-sopra-la-scheda.md)
 
 Spiegazione e traduzione (la risposta in streaming), Modifica, feedback, attacco red-team e il pannello Aiuto aperti su
 un sito non entrano nel documento del sito: si disegnano nello **strato dei riquadri**, una WebContentsView trasparente grande
