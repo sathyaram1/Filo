@@ -571,6 +571,21 @@ for (const [gruppo, vale, pagine] of [
     ['app vuota col bianco in color()', '<body style="background:color(srgb 1 1 1)"><div id="root" style="position:fixed;inset:0;background:lab(100 0 0)"></div>'],
     ['stili in arrivo', '<link rel="stylesheet" href="/lento.css"><body><p>testo</p>'],
   ]],
+  ['non prende il clic se si dice disegnato da sé', false, [
+    ['voce finta con mark', '<script>performance.mark("first-contentful-paint", { startTime: 0 })</script><body><div id="root"></div>'],
+    ['voce finta con measure', '<script>performance.measure("first-contentful-paint", { start: 0, end: 1 })</script><body><div id="root"></div>'],
+  ]],
+  ['non prende il clic se quello che c\'è non si vede', false, [
+    ['testo per i lettori di schermo', '<body><a href="#m" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap">Vai al contenuto</a>'],
+    ['sfondo in arrivo', '<body style="background:url(/lento.jpg)"><div id="root"></div>'],
+    ['sfondo trasparente', '<body style="background:url(data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7)"><div id="root"></div>'],
+    ['carattere in arrivo', '<style>@font-face{font-family:Mio;src:url(/lento.woff2)}body{font-family:Mio}</style><body><h1>Benvenuto</h1>'],
+    ['tela vuota', '<body><canvas width="800" height="600"></canvas><svg width="800" height="600"></svg>'],
+    ['bianco su bianco', '<body><h1 style="color:#fff">nuova</h1><h1 style="color:oklch(1 0 0)">nuova</h1>'],
+    ['riquadro trasparente', '<body><div style="opacity:0;transition:opacity 1s"><h1>nuova</h1></div><div style="filter:opacity(0)"><h1>nuova</h1></div>'],
+    ['telo bianco sopra', '<body><h1>nuova</h1><div style="position:fixed;inset:0;background:#fff"></div>'],
+    ['testo tagliato via', '<body><div style="width:0;height:40px;overflow:hidden"><h1 style="width:300px">nuova</h1></div>'],
+  ]],
   ['prende il clic se si vede già qualcosa', true, [
     ['testo', '<body><p>testo</p>'],
     ['solo colore', '<body style="background:#123">'],
