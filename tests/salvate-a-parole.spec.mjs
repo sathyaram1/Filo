@@ -219,7 +219,7 @@ test('dalla chat: «togli quella del campeggio» la toglie, «Annulla» la rimet
       { text: 'Rimessa.' },
     ], { famiglie: Object.fromEntries([TOGLI, TOGLI_ANCHE, RIMETTI].map((m) => [m, ['scheda']])) });
     const page = await home(app);
-    await chiedi(page, 'togli dalle pagine salvate quella del campeggio');
+    await chiedi(page, TOGLI);
     // La riga sta nel diario e accanto al suo «Annulla».
     const riga = page.locator('.dash-activity-row', { hasText: 'Tolta da «Aperti per dopo»' }).first();
     await expect(riga).toHaveCount(1, { timeout: 20_000 });
