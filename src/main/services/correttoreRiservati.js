@@ -751,8 +751,7 @@ function senzaRiservati(payload) {
   delete out.campo;
   delete out.campoDa;
   delete out.sopra;
-  // Il testo sopra lo legge la pagina a ogni richiesta; senza, vale quello che parte con lei.
-  const sopra = [p.sopra, p.contesto && p.contesto.prima, p.luogo && p.luogo.conversazione].find((t) => typeof t === 'string') || '';
+  const sopra = sopraIlCampo(p);
   const chiavi = ['prima', 'nuovo', 'dopo'];
   const { pezzi, valori, base } = pezziOscurati(chiavi.map((k) => (typeof p[k] === 'string' ? p[k] : '')), p.campo, p.campoDa, sopra);
   chiavi.forEach((k, i) => { if (typeof p[k] === 'string') out[k] = pezzi[i]; });
