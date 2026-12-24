@@ -494,9 +494,11 @@ export function stringiElenchi(rep) {
   rep.rewarm = rep.rewarm || rewarmVuoto();
   const voci = (Array.isArray(rep.rewarm.voci) ? rep.rewarm.voci : []).slice().sort((a, b) => (Number(b.usd) || 0) - (Number(a.usd) || 0));
   rep.rewarm.voci = dentroBudget(voci, REWARM_MAX_BYTE, REWARM_MAX_VOCI);
-  rep.notes = (rep.notes || []).filter((n) => !NOTE_DEI_TAGLI.test(n) && !n.startsWith(`${NOTA_RIFIUTI}:`));
+  rep.notes = (rep.notes || []).filter((n) => !NOTE_DEI_TAGLI.test(n) && !n.startsWith(`${NOTA_RIFIUTI}:`) && !n.startsWith(`${NOTA_RETE}:`));
   const rifiuti = notaRifiuti(rep.rifiutiScrittura);
   if (rifiuti) rep.notes.push(rifiuti);
+  const rete = notaRete(rep.retePerNome);
+  if (rete) rep.notes.push(rete);
   const errori = Math.max(Number(rep.tools && rep.tools.errors) || 0, falliti.length);
   if (errori > rep.falliti.length) rep.notes.push(`strumenti falliti ${errori}, elencati i primi ${rep.falliti.length}`);
   const lunghe = Math.max(Number(rep.atteseOltre30) || 0, attese.length);
