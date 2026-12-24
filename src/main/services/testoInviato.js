@@ -65,4 +65,4 @@ function testoDellaRichiesta({ url = '', corpo } = {}) {
   return [...forme].join(SEPARATORE);
 }
 
-module.exports = { testoDellaRichiesta, corpoDa, essenziale, LIMITE_CORPO };
+module.exports = { testoDellaRichiesta, corpoDa, LIMITE_CORPO };
