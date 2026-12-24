@@ -21,8 +21,11 @@ const REGOLE = [
 const lettore = (modo) => `<!doctype html><title>Prova - YouTube</title>
 <script>var ytInitialPlayerResponse = ${JSON.stringify(RISPOSTA)};</script>
 <div id="movie_player"><video id="v" muted playsinline style="width:320px;height:180px"></video></div>
-<textarea id="commento" placeholder="Aggiungi un commento"></textarea>
 <script>
+// La casella dei commenti di YouTube: testo modificabile che nasce da script, che un ricaricamento non rimette.
+var casella = document.createElement('div');
+casella.id = 'commento'; casella.contentEditable = 'true'; casella.style.cssText = 'min-height:40px;border:1px solid';
+document.body.appendChild(casella);
 (function () {
   var r = ytInitialPlayerResponse, modo = ${JSON.stringify(modo)};
   window.__pubblicita = !!((r.adPlacements && r.adPlacements.length) || (r.adSlots && r.adSlots.length));
