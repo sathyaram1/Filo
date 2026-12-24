@@ -4,6 +4,7 @@
 'use strict';
 
 const { intero, bit, jsonDi } = require('./uscitaScript');
+const { MAC_TROVA, LINUX_CAMBIA } = require('./uscitaAudio');
 
 // Il nome con cui Windows tiene i suoni del sistema: non hanno un programma.
 const SUONI_DI_SISTEMA = '#sistema';
