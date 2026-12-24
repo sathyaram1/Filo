@@ -469,8 +469,14 @@
     // #874 — il numero e i nomi veri, quelli che il sistema ha confermato.
     VOLUME: (a) => {
       const o = a._output || {};
-      const al = globalThis.SN_SISTEMA.alPercento(o.volume);
-      return { icon: '🔊', text: typeof o.volume === 'number' ? `Volume ${al}${o.muto ? ' · muto' : ''}` : 'Volume cambiato' };
+      if (o.audio) return { icon: '🔊', text: 'Letto chi suona e le uscite audio' };
+      const volume = typeof o.volume === 'number' ? `volume ${globalThis.SN_SISTEMA.alPercento(o.volume)}${o.muto ? ' · muto' : ''}`
+        : typeof o.muto === 'boolean' ? (o.muto ? 'muto' : 'muto tolto') : '';
+      // #2406 — di chi, e dove: un programma solo, o il computer intero.
+      const dove = o.uscita ? `audio su ${o.uscita}` : o.uscita === '' ? 'audio sull\'uscita del computer' : '';
+      const pezzi = [dove, o.microfono ? `microfono ${o.microfono}` : '', volume].filter(Boolean).join(' · ');
+      if (o.programma && pezzi) return { icon: '🔊', text: `${o.programma}: ${pezzi}` };
+      return { icon: '🔊', text: pezzi ? `${pezzi[0].toUpperCase()}${pezzi.slice(1)}` : 'Volume cambiato' };
     },
     BLUETOOTH: (a) => rigaRadio(a, 'Bluetooth'),
     WIFI: (a) => rigaRadio(a, 'Wi-Fi'),
