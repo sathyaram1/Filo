@@ -1,5 +1,5 @@
-// La coda delle risposte dell'owner col server in manutenzione (#2825): restano su disco, partono da sole, e quella che
-// il server poi rifiuta tiene il suo testo finché una pagina non l'ha rimesso nel campo.
+// Le code di ciò che si è scritto col server in manutenzione (#2825): restano su disco, partono da sole, si rileggono e si
+// ritirano, e quella che il server poi rifiuta tiene il suo testo finché una pagina non l'ha rimesso nel campo.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
