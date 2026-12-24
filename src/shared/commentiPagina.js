@@ -221,6 +221,21 @@
     return { commenti, altri, totale: totaleDichiarato(d), ...(pagina ? { pagina } : {}) };
   }
 
+  // Un commento com'è scritto al modello, o '' se non ha testo.
+  function rigaDi(c) {
+    if (!c || typeof c !== 'object') return '';
+    let testo = pulito(c.testo, MAX_TESTO + 1);
+    if (!testo) return '';
+    if (testo.length > MAX_TESTO) testo = `${testo.slice(0, MAX_TESTO)} [… commento tagliato qui]`;
+    // Un commento letto con la forma generica ha l'autore dentro il testo: «anonimo» sarebbe falso.
+    const meta = c.generico === true ? [] : [pulito(c.autore, MAX_CAMPO) || 'anonimo'];
+    const voti = pulito(c.voti, 20);
+    if (voti) meta.push(`${voti} mi piace`);
+    const quando = pulito(c.quando, 40);
+    if (quando) meta.push(quando);
+    return `${c.risposta === true ? '    ↳ ' : '- '}${meta.length ? `${meta.join(' · ')}: ` : ''}${testo}`;
+  }
+
   // Quello che arriva dalla pagina è un dato qualunque: si tengono solo stringhe, coi loro tetti. Oltre il tetto si dice
   // quanti commenti restano fuori: mai un taglio muto.
   // `youtube`: lo decide il main dall'indirizzo della scheda (r4); senza, vale quello scritto in `grezzi`.
