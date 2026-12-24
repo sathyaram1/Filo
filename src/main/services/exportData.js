@@ -215,10 +215,10 @@ function togliSegreti(dati, filo) {
   for (const [o, k] of campi) {
     if (!pieno(o[k])) { delete o[k]; continue; }
     const v = o[k].trim();
-    segna({ valore: v });
     const m = isPlainObject(s) && o === s.proxy ? credenzialiProxy(v) : null;
-    if (!m) { delete o[k]; continue; }
-    // Gli stessi valori che i segreti custoditi tengono lontani da uscite e modelli.
+    if (!m) { segna({ valore: v }); delete o[k]; continue; }
+    // Gli stessi valori che i segreti custoditi tengono lontani da uscite e modelli: l'indirizzo intero no, il
+    // riconoscimento ne prende anche i pezzi e toglierebbe l'host che resta.
     for (const x of costanti().segretiDelProxy(v)) segna(x);
     // Una riga che non si legge non ha un indirizzo da tenere: va via intera, come una chiave.
     if (!m.senza) { delete o[k]; continue; }
