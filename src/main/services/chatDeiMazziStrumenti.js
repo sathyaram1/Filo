@@ -151,7 +151,7 @@ const piatta = (riga) => (Array.isArray(riga) ? riga.map((p) => (typeof p === 's
 
 // Una lista nuova diventa quella della bolla, e fuori dai colori del commander non ci va niente (invariante dura: il
 // filtro sulla query copre il caso normale, qui si filtra sui dati della carta, che nessuna sintassi aggira).
-function mostraLista(st, { cardIds, cards, query = '', title = '', sort = '', uncheckedIds = [], importPending = null }) {
+function mostraLista(st, { cardIds, cards, query = '', title = '', sort = '', uncheckedIds = [], importPending = null, scartate = null }) {
   const Q = g().SN_SCRYFALL_Q;
   let fuori = 0;
   const tenute = st.identity && !importPending
