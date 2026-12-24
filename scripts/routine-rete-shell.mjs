@@ -193,7 +193,9 @@ class Lettore {
           chiudi();
           continue;
         }
-        if (due === '((' && this.aritmetica(this.i)) { cmd.parole.push({ testo: '((', letterale: true, regioni: [] }); continue; }
+        const giro = prima && cmd.parole.length === 1 && prima.grezzo === 'for' && CONTO_DI_UN_CICLO.exec(s.slice(this.i, this.i + 200));
+        if (giro) { this.i += giro[0].length; continue; }
+        if (due === '((' && this.aritmetica(this.i)) { this.ignoto(); continue; }
         this.i += 1;
         dentro(() => this.lista(')', sotto({ assegna: ctx.assegna || elenco })));
         if (elenco) continue;
