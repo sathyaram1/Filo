@@ -50,8 +50,8 @@ test('uno Short da 1.731 commenti arriva intero, risposte sotto il loro commento
     assert.ok(!viste.some((v) => v.corpo && v.corpo.continuation === 'ordine'), 'il gettone di «Più recenti» non è il seguito');
     assert.match(viste[1].url, /\/youtubei\/v1\/next\?.*key=KEY123/);
     assert.equal(viste[1].corpo.context.client.clientVersion, '2.20261201.00.00');
-  });
-}
+  }
+});
 
 test('se la pagina non porta il gettone dei commenti lo si chiede col video', async () => {
   const { scarica } = rete(youtubeCoiCommenti(tantiCommenti(30), { senzaInizio: true }));
