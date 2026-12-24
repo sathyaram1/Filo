@@ -426,7 +426,7 @@
   const NOMINA_UNA_COSA_RE = new RegExp(`(?<![a-z])${COSA_DI_FILO}(?![a-z])`);
   const SOLO_PREPOSIZIONE_RE = new RegExp(`^${PREPOSIZIONE}$`);
   const PAROLA_VUOTA_RE = new RegExp(`^(?:${PREPOSIZIONE}|un|uno|una|qualche|dei|degli|delle|il|lo|la|i|gli|le|l|mi[oa]|miei|mie|e|ed|o|anche|solo|cosi|\\d.*`
-    + '|qu[ia]|l[iì]|tutt[oaie]|entramb[ie]|altr[oaie]?|ogni|piu|meno|molto|poco|un po|ancora|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|mezz[oa]'
+    + '|subito|adesso|ora|qu[ia]|l[iì]|tutt[oaie]|entramb[ie]|altr[oaie]?|ogni|piu|meno|molto|poco|un po|ancora|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|mezz[oa]'
     + '|nuov[oaie]|ultim[oaie]|prim[oaie]|second[oaie]|prossim[oaie]|precedent[ei]|stess[oaie]|grand[ei]|piccol[oaie]|fort[ei]|pian[oaie]|alt[oaie]|bass[oaie]'
     + '|scur[oaie]|chiar[oaie]|acces[oaie]|spent[oaie]|chius[oaie]|apert[oaie]|massimo|minimo|centro|destra|sinistra|indietro|avanti|pausa|muto|intero|dopo'
     + '|domani|oggi|stasera|stanotte|domattina|mattina|mattino|sera|notte|mezzogiorno|mezzanotte|lunedi|martedi|mercoledi|giovedi|venerdi|sabato|domenica'
