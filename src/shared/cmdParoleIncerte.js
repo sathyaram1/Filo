@@ -41,13 +41,15 @@
 
   // PowerShell 5.1 passa a un programma le virgolette dentro una stringa senza proteggerle: `'a" --x "b'` arriva spezzata.
   function spezzataDaPs(parola) {
-    if (/""|''|\\"/.test(parola)) return true;
-    const dentro = (/^(['"])([\s\S]*)\1$/.exec(parola) || [])[2];
-    const testo = dentro ?? parola;
+    // Una stringa vuota non arriva proprio.
+    if (/^(?:""|'')$|\\"/.test(parola)) return true;
+    const m = /^(?:'((?:[^']|'')*)'|"((?:[^"]|"")*)")$/.exec(parola);
+    if (!m) return /""|''|'[^']*"/.test(parola);
+    const testo = m[1] === undefined ? m[2].replace(/""/g, '"') : m[1].replace(/''/g, '\'');
     if (/\s/.test(testo) && /\\$/.test(testo)) return true;
     const parti = testo.split('"');
-    if (parti.length === 1) return false;
-    return dentro === undefined ? /'[^']*"/.test(parola) : parti.length % 2 === 0 || parti.some((p, i) => i % 2 && /\s/.test(p));
+    // Spezzata in parole che non sono né opzioni né percorsi, quelle dopo restano al loro posto (`'{"a": "b c"}'`).
+    return parti.length % 2 === 0 || (/[-\\/]/.test(testo) && parti.some((p, i) => i % 2 && /\s/.test(p)));
   }
 
   // Una funzione per riga: `(parola, valore)` è vero se la parola può essere nessuna, più d'una o, quando non è il valore di
