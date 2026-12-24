@@ -297,8 +297,9 @@
     return { via: true, gettone: v.gettone };
   }
 
-  // `daFuori`: la riga è stata incollata o trascinata, e conta come scritta da altri (#892.1).
-  async function runShellCommand(command, chat, { daFuori = false } = {}) {
+  // `daFuori`: true se la riga è stata incollata o trascinata, e conta come scritta da altri (#892.1); false se l'ha
+  // scritta la persona. Chi non lo sa non lo dice: un valore di serie farebbe passare per scritta a mano una incollata.
+  async function runShellCommand(command, chat, { daFuori } = {}) {
     if (!command) return false;
     // La conversazione a cui il comando e il suo esito appartengono è questa,
     // anche se l'esito arriva fra dieci secondi e intanto l'utente se n'è andato.
