@@ -2174,6 +2174,8 @@ module.exports = {
   rilettura,
   espandiFilo,
   leggiPaginaDa,
+  tuttiICommenti,
+  commentiPerModello,
   lettureDeiGettoni,
   lettureDellAiuto,
   storiaAiutoConLetture,
