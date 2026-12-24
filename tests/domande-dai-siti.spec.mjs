@@ -621,7 +621,8 @@ for (const [gruppo, vale, pagine] of [
           await dueClic(app, 'ancora vuoto');
           await chiedeDiCancellare(app);
           ricevuti = sito.ricevuti;
-          if (ricevuti) expect(await dizionario(), nome).toEqual(vale ? null : ['Sathya', 'Filo']);
+          if (ricevuti) expect.soft(await dizionario(), nome).toEqual(vale ? null : ['Sathya', 'Filo']);
+          expect.soft(sito.aperte, `${nome}: finestre aperte`).toBe(0);
         } finally { await sito.chiudi(); }
       }
       expect(ricevuti, `${nome}: i clic arrivati alla pagina`).toBeGreaterThan(0);
