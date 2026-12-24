@@ -281,7 +281,7 @@ async function scambia(v) {
   try { wc.setAudioMuted(!!tab.muted); } catch (_) {}
   // Sotto quella di prima, che resta a schermo fino al primo disegno: niente lampo bianco.
   const figli = tm.win.contentView.children;
-  tm.win.contentView.addChildView(vista, Math.max(0, figli.indexOf(vecchia)));
+  if (!figli.includes(vista)) tm.win.contentView.addChildView(vista, Math.max(0, figli.indexOf(vecchia)));
   vista.setVisible(true);
   tm.layout();
   // Prima dell'accensione: dopo, la domanda aspetterebbe che Filo si monti nella pagina.
