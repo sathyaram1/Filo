@@ -139,7 +139,7 @@ Per usare i modelli che ti offro, Filo chiede al server un posto per la tua inst
 
 Il vecchio registro d'uso, una riga per ogni chiamata ai modelli con pseudonimo, funzione, modello, token e costo, non si scrive più: una versione di Filo che lo manda ancora riceve un rifiuto dal server, e la riga non resta. Le righe di prima restano sul server, e le cancello se me lo chiedi.
 
-Lo pseudonimo è stabile, lo stesso per sempre per la stessa installazione. Non contiene il tuo nome, la tua email o il tuo account Google, e da lì non si risale a loro.
+Lo pseudonimo è stabile, lo stesso per sempre per la stessa installazione. Non contiene il tuo nome, la tua email o il tuo account Google, e da solo non porta a loro. Se però hai fatto il login con Google e mandi un feedback, il documento del feedback tiene lo pseudonimo accanto al codice del tuo account, e chi amministra il server da lì può risalire a te.
 
 Per i crediti non serve il login: l'identità è quella dell'installazione, un account anonimo che Filo crea da solo. Se poi fai il login con Google, Filo collega l'account a quella stessa identità, così crediti e chiave restano tuoi; se il tuo account Google è già legato a un altro computer, le due identità restano separate.
 
