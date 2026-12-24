@@ -585,11 +585,8 @@ async function giroFuori(ora = Date.now()) {
     sveglio = await fuori.sveglia();
     if (!sveglio) return RICONTROLLA_MS;
     await carica();
-    const giro = nonCollegati().filter((d) => d.collegato !== true);
-    // Il più a lungo non sondato per primo; se la home torna in vista, il suo giro riprende da qui.
-    giro.sort((a, b) => t(archivio.bt[a.indirizzo] && archivio.bt[a.indirizzo].sonda && archivio.bt[a.indirizzo].sonda.quando)
-      - t(archivio.bt[b.indirizzo] && archivio.bt[b.indirizzo].sonda && archivio.bt[b.indirizzo].sonda.quando));
-    for (const d of giro) {
+    // Se la home torna in vista, il suo giro riprende da qui.
+    for (const d of daSondare(nonCollegati(), archivio.bt)) {
       if (inVista() || !fuori.utenteCe()) break;
       await sondaUno(d);
     }
