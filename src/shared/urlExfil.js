@@ -1180,7 +1180,7 @@
 
   // Quali valori l'indirizzo da aprire riporta solo a chi li ha mandati (D-24, linkDelMittente.js): funzione x → sì o no.
   // Un valore scritto anche fuori dall'indirizzo, in un altro campo dell'azione, resta un'uscita.
-  function linkDelMittente(tipo, action, uscente, { azioni, pagina, collegamenti, preparabile }) {
+  function linkDelMittente(tipo, action, uscente, { azioni, pagina, letti, collegamenti, preparabile }) {
     const M = global.SN_LINK_DEL_MITTENTE;
     const url = APRONO.has(tipo) && M ? (global.SN_ACTION_LEVELS ? global.SN_ACTION_LEVELS.indirizzoDi(action) : String(action.url || '')) : '';
     if (!/^https?:\/\//i.test(url)) return () => false;
