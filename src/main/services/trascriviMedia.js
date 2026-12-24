@@ -294,7 +294,7 @@ const _dip = {
 
 // Un video in streaming non ha un file (#1815). Su YouTube ci sono i sottotitoli della pagina, gratis e subito: dalla
 // scheda coi suoi accessi, o dalla rete. → { testo, fonte } o null se non ci sono.
-async function sottotitoli(url, wc = null) {
+async function sottotitoli(url, wc = null, signal = null) {
   const Yt = require('./trascrizioneYoutube');
   if (!Yt.idVideo(url)) return null;
   // Le stesse intestazioni da browser della lettura della pagina: YouTube risponde ai due allo stesso modo.
