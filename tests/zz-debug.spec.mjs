@@ -8,7 +8,7 @@ for (const [nome, ritardo] of [['pezzo-1.txt', 0], ['fattura.pdf.exe', 0], ['fat
     const log = [];
     const s = createServer((req, res) => {
       log.push([Date.now() - t0, 'req', req.url]);
-      if (req.url !== '/') { res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${nome}"` }); res.end('x'); return; }
+      if (req.url !== '/') { res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${req.url.slice(1)}.txt"` }); res.end('x'); return; }
       res.writeHead(200, { 'Content-Type': 'text/html' });
       res.end(`<title>F</title><script>for(let i=0;i<6;i++)setTimeout(function(){location.href='/f'+i},50+50*i)</script>`);
     });
