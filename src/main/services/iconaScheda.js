@@ -183,10 +183,11 @@ async function iconaDallaHome(ses, pagina, { dichiarate = dichiarateDalSito, chi
 }
 
 // Una pagina web può dichiarare come icona un indirizzo qualunque: file: e i protocolli interni non si seguono.
-function bytesDi(ses, url, { interna, cookie, sonda }) {
+function bytesDi(ses, url, { interna, ...come }) {
   const schema = /^([a-z][a-z0-9+.-]*):/i.exec(url)?.[1]?.toLowerCase() || '';
   if (schema === 'data') return Promise.resolve({ buf: bytesDaDataUrl(url) });
-  if (schema === 'http' || schema === 'https' || (schema === 'filo' && interna)) return scarica(ses, url, cookie, sonda);
+  if (schema === 'http' || schema === 'https') return scarica(ses, url, come);
+  if (schema === 'filo' && interna) return daFilo(ses, url);
   return Promise.resolve({});
 }
 
