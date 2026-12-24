@@ -130,7 +130,7 @@
     ['mostra originale', 'Rimette la pagina nella sua lingua.'],
     ['nessuna azione', 'Lascia le cose come stanno.'],
     ['non aspettare più', 'Smette di aspettare: si va avanti subito.'],
-    ['non rispondere', 'Chiude la domanda senza una risposta.'],
+    ['non rispondere', 'Toglie la citazione: quello che scrivi non risponde più a lei.'],
     ['non scaricare', 'Lascia perdere questo file: non arriva sul computer.'],
     ['non tenerla', 'Filo non la ricorda.'],
     ['non tenerlo più aperto', 'Torna a chiudersi come gli altri.'],
