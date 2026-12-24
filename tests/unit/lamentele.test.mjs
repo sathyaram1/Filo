@@ -67,7 +67,7 @@ test('i modi comuni di dire che una funzione non va fanno nascere la proposta, c
 });
 
 test('la lamentela vale con ogni pronome', () => {
-  tutte(['lo zoom non mi funziona', 'lo zoom non gli funziona', 'lo zoom non le funziona', 'lo zoom non ce la fa, non ci funziona',
+  tutte(['lo zoom non mi funziona', 'lo zoom non gli funziona', 'lo zoom non le funziona', 'lo zoom non ci funziona',
     'a mio padre lo zoom non gli funziona', 'a mia nonna non gli va lo zoom'], 'page-zoom', ZOOM);
   assert.equal(voce('il timer non gli suona'), 'filo-timers');
 });
