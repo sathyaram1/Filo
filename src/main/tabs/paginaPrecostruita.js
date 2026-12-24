@@ -35,7 +35,7 @@ const LEGGI = `(() => {
   return { url: location.href, sessione, x: scrollX, y: scrollY };
 })()`;
 const DISEGNATA = `new Promise((ok) => {
-  const due = () => requestAnimationFrame(() => requestAnimationFrame(() => ok(true)));
+  const z = performance.now(); const due = () => requestAnimationFrame(() => { const a = performance.now() - z; requestAnimationFrame(() => ok([a, performance.now() - z])); });
   if (document.readyState !== 'loading') due(); else document.addEventListener('DOMContentLoaded', due, { once: true });
 })`;
 
