@@ -15,6 +15,7 @@
       ],
       fixes: [
         { testo: 'Le segnalazioni che Filo scrive per te in chat non riportano più il tuo nome nemmeno quando sta attaccato in un percorso o in un nome di file, come «giuliaferraris» o «cv-giulia-ferraris.pdf». Il nome della tua cartella personale diventa «utente».', segnalazione: 1669 },
+        { testo: 'Sulle schede dietro la X compare sopra la fine del nome, non più sopra i segni di microfono, fotocamera e notifiche: un clic su un segno apre la scheda invece di chiuderla.', segnalazione: 1688 },
       ],
     },
     {
