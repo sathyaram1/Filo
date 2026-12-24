@@ -42,8 +42,8 @@ describe('il valore vero arriva dove l’utente lo vuole', () => {
     [POSIX, "echo 'codice: [dato riservato]' > ~/codice.txt", "echo 'codice: 482913' > ~/codice.txt"],
     [POSIX, "grep -rn '[dato riservato]' ~/Documenti", "grep -rn '482913' ~/Documenti"],
   ];
-  for (const [perimetro, scritto, vero] of CASI) {
-    test(scritto, async () => {
+  test('negli appunti, in un file, in una ricerca', async () => {
+    for (const [perimetro, scritto, vero] of CASI) {
       const action = comando(scritto);
       const { res, fatta } = await chiedi(action, { perimetro });
       assert.equal(fatta.comando, vero);
