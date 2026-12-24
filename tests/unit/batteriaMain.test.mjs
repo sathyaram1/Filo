@@ -302,7 +302,7 @@ test('alla chat: durata, modalità, salute e consumi; i nomi di altri in busta',
   assert.match(testo, /Batteria al 60%/);
   assert.match(testo, /Fino alle 18:00/);
   assert.match(testo, /82% di quando era nuova/);
-  assert.match(testo, /Microsoft Teams: \d+% \(si può chiudere\)/);
+  assert.match(testo, /Microsoft Teams: \d+%, fermo da 3 ore \(si può chiudere\)/);
   assert.match(M.durataPerChat(), /^Fino alle 18:00, se continui così \(circa 3 ore/);
 });
 
