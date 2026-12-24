@@ -114,7 +114,7 @@ function script({ PS_INIZIO, SH_INIZIO, psCompila }) {
     win32: {
       // Tempi di processore e di grafica cumulati dall'avvio di ogni processo: la velocità la fa la differenza fra due
       // letture, senza aspettare qui dentro.
-      'bat-misura': PS_INIZIO + psCompila(CS_FINESTRE) + String.raw`$gpu = @{}
+      'bat-misura': PS_INIZIO + String.raw`$gpu = @{}
 $conGpu = '0'
 try {
   foreach ($g in @(Get-CimInstance -ClassName Win32_PerfRawData_GPUPerformanceCounters_GPUEngine -ErrorAction Stop)) {
