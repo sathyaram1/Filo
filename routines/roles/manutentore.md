@@ -38,7 +38,7 @@ server applica e apri feedback che le routine lavorano. L5 e i controlli bocciat
 La priorità dice dove sta un feedback, non quanto conta:
 
 - **3**, emergenza: parte appena può, davanti a tutto; due 3 sugli stessi file si aspettano (#2680). La mettono l'owner,
-  i giudici (a un feedback nato da una routine al più 2, #2710) e tu; la toglie solo l'owner. Il derivato dei rilievi
+  tu e, dei giudici, solo `judgeDesign`, a un'emergenza (a un feedback nato da una routine al più 2, #2710); la toglie solo l'owner. Il derivato dei rilievi
   interni nato senza attesa (`attesa <N.k> <N>` col genitore aperto e non fuso) passa anche a 3, ed è l'attesa che lo ferma.
 - **2**, la fila: ogni lavoro a 2 viene fatto, in ordine di ingresso. Chi parte lo decide il server a ogni giro, coi
   posti liberi sotto N e i file dei lavori in corso. Tu non porti a 2 un lavoro se la fila ha già il tetto (200); l'owner sì.
