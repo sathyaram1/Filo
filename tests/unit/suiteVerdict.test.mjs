@@ -233,6 +233,32 @@ describe('le parti della suite e il tetto di tempo', () => {
     assert.deepEqual(rossi.map(rigaRosso).map((r) => r.split(':')[0]), ['parte 2 di 4 della suite senza esito', 'parte 4 di 4 della suite senza esito']);
     assert.deepEqual(chiaviDelVerdetto({ nuovi: [...rossi, { spec: 'delta', titolo: 'x' }] }), ['suite:non-partita', 'suite:tests/delta.spec.mjs']);
   });
+
+  // #3411: chi leggeva il solo verdetto credeva verdi le prove di una parte che non era arrivata in fondo.
+  test('i file non raggiunti: mai girati, girati a metà, assenti dall\'esito; un caso saltato apposta non conta', () => {
+    const casi = raccogliCasi({ suites: [
+      { file: 'intero.spec.mjs', specs: [spec('va', 'expected'), { title: 'test.skip', tests: [{ status: 'skipped', results: [{ status: 'skipped' }] }] }] },
+      { file: 'meta.spec.mjs', specs: [spec('va', 'expected'), { title: 'fermato dal tetto', tests: [{ status: 'skipped', results: [{ status: 'interrupted' }] }] }] },
+      { file: 'mai.spec.mjs', specs: [{ title: 'uno', tests: [{ status: 'skipped', results: [] }] }] },
+    ] });
+    const r = fileNonRaggiunti(casi, ['intero', 'mai', 'meta', 'parte-persa'].map((n) => `tests/${n}.spec.mjs`));
+    assert.deepEqual(r, [
+      { file: 'tests/mai.spec.mjs', mancano: 1, casi: 1 },
+      { file: 'tests/meta.spec.mjs', mancano: 1, casi: 2 },
+      { file: 'tests/parte-persa.spec.mjs', mancano: 0, casi: 0 },
+    ]);
+  });
+
+  test('i file della suite sul disco sono quelli che raccoglie Playwright', async () => {
+    const { specDellaSuite } = await import('../helpers/suite.mjs');
+    assert.deepEqual(specSuDisco(), (await specDellaSuite()).sort());
+    assert.deepEqual(specSuDisco(resolve(__dirname, 'cartella-che-non-c-e')), []);
+  });
+
+  test('una corsa completa non nomina file non raggiunti nel registro', () => {
+    const righe = righeRegistro({ nuovi: [] }, { nonRaggiunti: [{ file: 'tests/x.spec.mjs' }] });
+    assert.deepEqual(righe, ['[registro-suite] esito\tcompleto']);
+  });
 });
 
 describe('lo script da riga di comando', () => {
