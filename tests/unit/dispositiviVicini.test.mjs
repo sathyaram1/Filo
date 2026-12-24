@@ -255,10 +255,37 @@ test('preferiti e nomi dati: una lettura sola, che scarta ciò che non è un ind
   assert.deepEqual(S.preferitiBluetooth(['a', '', 3, 'b']), ['a', 'b']);
   assert.deepEqual(S.preferitiBluetooth('a'), []);
   const radice = new URL('../../src/', import.meta.url);
+  // Chi legge il valore dalle impostazioni (`s.bluetoothNomi`) lo passa alla regola, sulla stessa riga. `nomiDati.x` e
+  // `LETTO.x` di Preferenze sono già passati di lì.
+  const legge = /(?<!nomiDati|LETTO)\.(bluetoothPreferiti|bluetoothNomi|wifiNomi)\b/;
   const copie = fs.readdirSync(radice, { recursive: true }).map((f) => String(f).replace(/\\/g, '/'))
     .filter((f) => f.endsWith('.js') && f !== 'shared/sistema.js')
-    .filter((f) => /Array\.isArray\([^)]*bluetoothPreferiti|Object\.(entries|keys)\([^)]*(bluetoothNomi|wifiNomi)/.test(fs.readFileSync(new URL(f, radice), 'utf8')));
+    .flatMap((f) => fs.readFileSync(new URL(f, radice), 'utf8').split('\n')
+      .filter((r) => legge.test(r) && !/preferitiBluetooth\(|nomiDati\(/.test(r)).map((r) => `${f}: ${r.trim()}`));
   assert.deepEqual(copie, [], 'usa SN_SISTEMA.preferitiBluetooth e nomiDati');
+});
+
+// #2395.1 — fuori da Windows nessuno chiama i dispositivi abbinati: le voci che ne regolano il ritmo non si offrono.
+test('le voci del sondaggio Bluetooth: la chat le vede e le cambia solo su Windows, e altrove dice che non ci sono', () => {
+  for (const m of ['contenutoEsterno', 'nomiSito', 'tasti', 'preferences', 'cambi', 'vociImpostazioni']) require(`../../src/shared/${m}.js`);
+  const { SN_PREF: P, SN_VOCI_IMPOSTAZIONI: Voci, SN_TASTI: T } = globalThis;
+  const chiavi = ['sondaggio_bluetooth', 'sondaggio_bluetooth_fuori', 'bluetooth_acceso'];
+  const vera = T.piattaforma;
+  try {
+    for (const p of ['win32', 'darwin', 'linux']) {
+      T.piattaforma = () => p;
+      const viste = Voci.voci().map((v) => v.chiave);
+      for (const k of chiavi) {
+        assert.equal(viste.includes(k), p === 'win32', `${p}: ${k} nell'elenco della chat`);
+        const r = P.buildPreferencePartial(k, 'spento') || P.buildPreferencePartial(k, 'niente');
+        assert.equal(!!(r && r.partial), p === 'win32', `${p}: ${k} si cambia`);
+      }
+      // Detta a parole, la richiesta non finisce su un'altra voce.
+      const detta = P.buildPreferencePartial('controllo dei dispositivi bluetooth vicini', 'spento');
+      assert.deepEqual(detta && detta.partial, p === 'win32' ? { bluetoothSondaggio: 'spento' } : (detta && detta.partial) === undefined ? undefined : null, `${p}: a parole`);
+      assert.ok(viste.includes('bluetooth_preferiti'), `${p}: i preferiti valgono ovunque`);
+    }
+  } finally { T.piattaforma = vera; }
 });
 
 test('la chat: «le altre i17» si trova dal nome mostrato, due nomi veri uguali sono ambigui coi nomi che li distinguono', () => {
