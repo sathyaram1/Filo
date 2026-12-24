@@ -600,7 +600,7 @@
         ${modelRow}
         ${nonVisteRow}
         <div class="mg-reasoning">${
-            v.reasoning ? esc(v.reasoning) : '<em>Nessun ragionamento disponibile.</em>'
+            detto ? esc(detto) : '<em>Nessun ragionamento disponibile.</em>'
           }</div>
       </div>
     `;
