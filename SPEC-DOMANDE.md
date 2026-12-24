@@ -819,10 +819,16 @@ rispondere.
   4. **Risponde il manutentore** (#3478). Vale per una domanda col principio di
      una chiusa già sul tema (la stessa regola che conta i principi nella
      rilettura del lunedì, sul titolo di chi chiedeva e su quello riscritto),
-     e per una nata da un rilievo della verifica. La domanda si chiude con
+     e per una nata da un rilievo della verifica; senza nessuno dei due, solo
+     se chi smista nomina il `principio` che la riguarda, e il server controlla
+     che sia scritto, fidato e non contestato. La domanda si chiude con
      `esito.smistata = 'manutentore'`. Se ferma il lavoro, questo torna in coda
      col fermo di processo e riparte con la nota del manutentore, sotto la
      quale il server rimette la domanda; se non lo ferma, resta la consigliata.
+     Il fermo porta l'elenco delle domande che aspettano (`domande`): con più
+     d'una serve una nota sola che le nomina tutte, e la risposta dell'owner a
+     un'altra domanda dello stesso lavoro non lo toglie, salvo che l'abbia
+     aperta il manutentore e il fermo ne aspetti una sola.
      Al manutentore va il testo di chi chiedeva, nel segnale
      `domanda_processo`; le parole di chi smista restano nella domanda.
      All'owner arriva lo stesso, e il server scrive perché in `versoOwner`,
