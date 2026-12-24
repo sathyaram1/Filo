@@ -288,9 +288,7 @@
         || (apertura && aperturaSembraLivello(apertura[1].trim()) ? apertura[1].trim() : '')
         || quadraColLivello(raw)
         || pezzo(APRE_LIVELLO_SENZA_APERTURA, raw)
-        || pezzo(PARENTESI_LIVELLO, raw)
-        || pezzo(ETICHETTA_PRIMA, raw)
-        || (!current ? pezzo(LEVEL_LABEL, raw) : '');
+        || pezzo(PARENTESI_LIVELLO, raw);
       if (letto) {
         flush();
         out.push({ riga: raw.trim(), pezzo: letto });
