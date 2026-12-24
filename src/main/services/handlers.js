@@ -338,6 +338,8 @@ const handlerCtx = {
   segretiCustoditi,
   controllaUscita,
   apriDaFilo,
+  causaFuoriDallaPagina,
+  perLAiuto,
   sitoDaConfermare,
   contattabilePrimaDelClic,
   SCHEMI_USCITA,
