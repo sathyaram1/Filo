@@ -34,14 +34,18 @@ test('due lettori che si spostano insieme: il primo che finisce non chiude i nom
   assert.equal(N.leggibili(wc, RADIO), false);
 });
 
-test('una lettura che non finisce mai non blocca lo spostamento, e un frame senza origine non apre niente', async () => {
+test('una lettura che non finisce mai non blocca lo spostamento, e un frame senza origine non apre niente', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const wc = {};
   N.legge(wc, RADIO);
-  const t0 = Date.now();
-  const tieni = setTimeout(() => {}, 5000);
-  assert.equal(await N.apri(wc, RADIO), true);
-  clearTimeout(tieni);
-  assert.ok(Date.now() - t0 >= 1400 && Date.now() - t0 < 4000);
+  const p = N.apri(wc, RADIO);
+  t.mock.timers.tick(1400);
+  assert.equal(N.leggibili(wc, RADIO), false);
+  t.mock.timers.tick(200);
+  assert.equal(await p, true);
+  assert.equal(N.leggibili(wc, RADIO), true);
+  t.mock.timers.tick(3100);
+  assert.equal(N.leggibili(wc, RADIO), false, 'da soli si richiudono');
   assert.equal(await N.apri(wc, 'null'), false);
   assert.equal(await N.apri(wc, ''), false);
 });
