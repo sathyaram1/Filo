@@ -59,16 +59,13 @@ test('a servizio giù i lotti rimasti non chiamano più', async () => {
   Date.now = () => ora() + avanti;
   let chiamate = 0;
   try {
-    const r = await S.filterSearch({
-      criterion: 'artefatti che danno mana', cardIds: Object.keys(molte), cards: molte,
-      handleAIRequest: async ({ signal }) => {
-        chiamate += 1;
-        avanti += 6000;
-        await new Promise((ok) => setTimeout(ok, 20));
-        if (signal && signal.aborted) throw Object.assign(new Error('fermata'), { name: 'AbortError' });
-        throw Object.assign(new Error('OpenRouter 429: rate limited'), { status: 429 });
-      },
-    });
+    const r = await filtra(async ({ signal }) => {
+      chiamate += 1;
+      avanti += 6000;
+      await new Promise((ok) => setTimeout(ok, 20));
+      if (signal && signal.aborted) throw Object.assign(new Error('fermata'), { name: 'AbortError' });
+      throw Object.assign(new Error('OpenRouter 429: rate limited'), { status: 429 });
+    }, molte);
     assert.ok(r.error, 'il servizio giù si dice');
     assert.equal(r.unverifiedIds.length, 1000, 'nessuna carta sparisce');
     assert.ok(chiamate < 20, `chiamate: ${chiamate}`);
