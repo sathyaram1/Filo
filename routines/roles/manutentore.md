@@ -507,12 +507,11 @@ fretta.
 ### I modelli di servizio del server
 
 Gli stessi passi valgono per i modelli che il server usa da sé (Gestione → Modelli di supporto, #3226):
-`supportModels.<slot>` con slot `judge1`, `judge2`, `judge3`, `judgeDynamic` (attacchi e spam), `judgeDesign` (il quinto
-del panel: anche design ed emergenze, con filosofia e regole di design intere), `summary`
+`supportModels.<slot>` con slot `judge1`, `judge2`, `judge3`, `judgeDynamic` (attacchi e spam), `summary`
 (il riassunto per l'owner), `sanitizer`. Il valore è un soprannome del registro (o una catena: il server chiama il
 primo); un modello nuovo entra prima come voce di `modelRegistry`. Stesse regole della politica, stesso registro,
-stessa riga all'owner, stesso annullo. Il tempo massimo dei giudici, il loro registro, la chiave e gli altri slot sono
-dell'owner.
+stessa riga all'owner, stesso annullo. Il giudice di design (`judgeDesign`: il corpus degli attacchi non misura come
+giudica), il tempo massimo dei giudici, il loro registro, la chiave e gli altri slot sono dell'owner.
 
 - **Il panel resta di modelli diversi:** il server rifiuta un giudice sullo stesso modello di un altro (anche scritto
   in un altro modo, `claude-haiku-4.5` e `claude-haiku-4-5`).
