@@ -182,7 +182,7 @@ function computeMenuWidth(entries) {
     // Stima generosa (~0.6 * font-size per carattere): meglio larghi che troncati.
     const fontPx = e.disabled ? 12 : 13;
     const charW = fontPx * 0.6;
-    const hasIcon = !!e.icon && ICON_PATHS[e.icon];
+    const hasIcon = !!e.icon && !!iconSvg(e.icon, 16);
     const SUB_COL = e.subAction ? 30 : 0;
     const HINT_COL = e.hint ? 10 + Math.ceil(String(e.hint).length * 12 * 0.6) : 0;
     const w = H_PADDING + (hasIcon ? ICON_COL : 0) + SUB_COL + HINT_COL + Math.ceil(label.length * charW);
