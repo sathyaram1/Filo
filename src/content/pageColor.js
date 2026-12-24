@@ -305,7 +305,7 @@
     }
     let rgb = fondoDellaPagina();
     for (const { rgb: s, alfa } of strati.reverse()) rgb = rgb.map((x, j) => x * (1 - alfa) + s[j] * alfa);
-    return `rgb(${rgb.map((x) => Math.round(Math.min(255, Math.max(0, x)))).join(', ')})`;
+    return `#${rgb.map((x) => Math.round(Math.min(255, Math.max(0, x))).toString(16).padStart(2, '0')).join('')}`;
   }
   // Una pagina che si dichiara scura senza dare un fondo è scura, non bianca.
   function fondoDellaPagina() {
