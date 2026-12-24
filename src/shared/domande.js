@@ -430,8 +430,9 @@
       testi[campo] = campo === 'gruppo' ? r.valore.trim() : r.valore;
     }
     // Il titolo (dieci parole) non dice dove e come: senza i passi l'owner trova una cosa da fare che non sa fare (#2229.3).
-    if (fare && !testi.problema.trim()) {
-      return no('problema_mancante', 'un «da fare» porta in «problema» i passi concreti e dove farli: il titolo dice solo di cosa si parla', { campo: 'problema' });
+    if (fare && (input.passi == null || (Array.isArray(input.passi) && !input.passi.length))) {
+      return no('passi_mancanti', 'un «da fare» porta in «passi» la guida per l\'owner: un passo per riga nell\'ordine in cui si fanno, '
+        + '[{ "testo": cosa fare, "link": la pagina da aprire }]. Il perché va in «contesto»', { campo: 'passi' });
     }
     const grezze = input.opzioni == null ? [] : input.opzioni;
     if (!Array.isArray(grezze)) return no('domanda_non_valida', '«opzioni» deve essere un elenco', { campo: 'opzioni' });
