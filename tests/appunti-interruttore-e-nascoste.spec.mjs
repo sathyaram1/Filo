@@ -127,8 +127,8 @@ test('«togli dagli appunti la password che ho copiato»: sparisce senza conferm
   await occhio.click();
   await expect(righe).toHaveCount(2);
   await sec.screenshot({ path: 'tests/.shots/appunti-sicurezza-nascoste-in-vista.png' });
-  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ theme: 'dark' }));
-  await expect.poll(() => sec.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toMatch(/25\d, 25\d/);
+  await sec.evaluate(() => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: 'dark' } }));
+  await expect.poll(() => sec.evaluate(() => Number(getComputedStyle(document.body).backgroundColor.match(/\d+/)[0]))).toBeLessThan(80);
   await sec.waitForTimeout(400);
   await sec.screenshot({ path: 'tests/.shots/appunti-sicurezza-nascoste-scuro.png' });
   await righe.nth(1).locator('.sn-clip-rimetti').click();
