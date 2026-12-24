@@ -209,8 +209,7 @@ async function cercaCarte(st, a, callId) {
       st.mostra(callId, { cards: nuove, uncheckedIds: unverifiedIds, query: queryEsatta, title });
     },
   }) : null;
-  const candidate = {};
-  const allaPorta = (list) => { for (const c of list) candidate[c.id] = c; filtro.add(list); };
+  const allaPorta =(list) => { for (const c of list) candidate[c.id] = c; filtro.add(list); };
   // Fermata dall'utente: le carte già in lista restano nella bolla, quindi devono ritrovarsi riaprendo la chat.
   const fermata = () => { if (viste.length) Scry.remember(viste).catch(() => {}); };
   let sr;
