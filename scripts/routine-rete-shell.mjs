@@ -236,7 +236,7 @@ class Lettore {
       if (/^\{(?!\w+\}$)/.test(p.grezzo) && /[<>]/.test(s[this.i] || '')) this.ignoto();
       if (p.grezzo === '[[') quadre += 1;
       else if (p.grezzo === ']]' && quadre && /\s/.test(s[this.i - 3])) quadre -= 1;
-      if (!cmd.parole.length && p.testo === p.grezzo) {
+      if (!quadre && !cmd.parole.length && p.testo === p.grezzo) {
         if (PASSA.has(p.testo)) continue;
         if (p.testo === 'case') casi.push('parola');
         if (p.testo === 'esac' && casi.pop() !== 'corpo') dubbio('esac senza case');
