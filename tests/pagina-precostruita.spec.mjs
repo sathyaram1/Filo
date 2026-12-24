@@ -363,8 +363,8 @@ test('finché nessuno la apre la pagina è nascosta anche per il sito, e visibil
       const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
       tm.tabs.find((t) => t.id === tm.activeId).view.webContents.sendInputEvent({ type, x: 20, y: 10, button: 'left', clickCount: 1 });
     }, type);
-    await mouse('mouseMove');
-    await pronta(filo, '/uno');
+    // La finestra è vera, e il puntatore dello schermo può portare via il mouse finto: si rimette.
+    await expect.poll(async () => { await mouse('mouseMove'); return nascoste(filo); }, { timeout: 15_000 }).toEqual(['/uno']);
     expect(await filo.nelFrame(`${s.origin}/uno`, '[visto, document.visibilityState]')).toEqual(['hidden', 'hidden']);
     await mouse('mouseDown');
     await mouse('mouseUp');
