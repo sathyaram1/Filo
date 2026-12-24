@@ -87,10 +87,11 @@ export async function preparaModello(origine, apriEChiudi) {
     downloads: scaricamenti(join(cartella, 'downloads')),
     aiHistory: cronologia(),
   }));
-  await apriEChiudi(cartella);
+  const delPacchetto = await apriEChiudi(cartella);
   if (!existsSync(join(cartella, 'cronologia-ai'))) throw new Error('profilo del banco: Filo non ha migrato la cronologia');
   const compilato = [join(cartella, 'codice-compilato'), join(cartella, 'codice-insieme')].flatMap((c) => (existsSync(c) ? readdirSync(c) : [])).filter((n) => !/^(moduli\.js(on)?|percorso-app\.txt)$/.test(n));
   if (compilato.length) throw new Error(`profilo del banco: c'è già codice compilato (${compilato.join(', ')}), non sarebbe un primo avvio`);
+  await delPacchetto?.();
   const dati = JSON.parse(readFileSync(storage, 'utf8'));
   dati.sn_open_tabs = schede(origine);
   writeFileSync(storage, JSON.stringify(dati));

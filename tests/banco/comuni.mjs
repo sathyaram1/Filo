@@ -79,6 +79,9 @@ export const apriEChiudi = (radice) => async (cartella) => {
   } finally {
     await chiudiApp(app, { tetto: 15_000 });
   }
+  // Chi mette nel pacchetto anche la copia compilata (scripts/compila-codice.js) la trova dal primo avvio.
+  const compila = join(radice, 'scripts', 'compila-codice.js');
+  return existsSync(compila) ? () => richiedi(compila).compila({ cartella: join(cartella, 'codice-insieme'), radice }) : null;
 };
 
 /** Un modello che `radice` ha già aperto altre volte: il codice compilato dal giro prima c'è, come ogni giorno. Dopo un
