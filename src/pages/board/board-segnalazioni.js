@@ -1,5 +1,5 @@
 // «Le tue segnalazioni» in bacheca (#986): la copia locale di ciò che questo computer ha mandato, con data e stato.
-// Legge e toglie solo dal main (SEGNALAZIONI_MIE_*): niente rete. Le regole dell'elenco: src/main/services/segnalazioniMie.js.
+// Legge, toglie e ritira solo dal main (SEGNALAZIONI_MIE_*): niente rete da qui. Le regole dell'elenco: src/main/services/segnalazioniMie.js.
 
 (function () {
   'use strict';
