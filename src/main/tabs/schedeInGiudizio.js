@@ -235,6 +235,11 @@ class SchedeInGiudizio {
     const g = this._staccaGiudizio(tab);
     if (!g) return false;
     for (const x of g.coda) { try { if (x.butta) x.butta(); } catch (_) {} }
+    this._smonta(tab);
+    return true;
+  }
+
+  _smonta(tab) {
     this._esitoApertura(tab, null);
     try { this.win.contentView.removeChildView(tab.view); } catch (_) {}
     try { ChiusuraConCaselle.chiudi(tab.view.webContents); } catch (_) {}
