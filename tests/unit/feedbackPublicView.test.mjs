@@ -205,6 +205,11 @@ test('la scheda non porta premi né la priorità', () => {
   }
 });
 
+test('uno ritirato da chi l’ha mandato (#1400) non ha scheda: non c’è un esito da annunciare', () => {
+  assert.equal(V.cardFor({ ...PULITO, status: 'archived', statusReason: 'ritirato_utente' }), null);
+  assert.ok(V.cardFor({ ...PULITO, status: 'archived' }), 'un archiviato qualunque la scheda la ha');
+});
+
 test('un lavoro solo locale (#908) non ha scheda, e quella che aveva si toglie', () => {
   const locale = { ...PULITO, _id: 'fb-loc', clientId: 'local:claude', senderProof: 'admin', localOnly: { by: 'local:claude', at: 1 } };
   assert.equal(V.cardFor(locale), null, 'una pratica interna dell’owner non va in bacheca');
