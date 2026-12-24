@@ -53,7 +53,15 @@ function computer() {
   return f;
 }
 
-beforeEach(() => {
+// Una lettura del sistema a home chiusa, `min` minuti prima di T: da lì si conta chi è rimasto fermo.
+async function occhiata(min) {
+  ora = T - min * MIN;
+  await M.livelloLetto(batteria, ora);
+  await new Promise((r) => { setImmediate(r); });
+  ora = T;
+}
+
+beforeEach(async () => {
   ora = T;
   impostazioni = {};
   batteria = { livello: 60, inCarica: false, collegata: false };
