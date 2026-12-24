@@ -263,7 +263,8 @@ server:
   in quel giro, `shaPrima` il commit su cui era stata scritta la critica;
 - `riallineamento`, con `perimetro: { shaVerificato?, reportRebase? }`: il
   lavoro era verificato e la base è stata rifatta su main, dopo un conflitto
-  di fusione o dopo unit rossi sul risultato della fusione. Chi verifica
+  di fusione o perché il ramo era rimasto indietro (dopo prove rosse sulla
+  fusione passa un correttore, e la verifica è un'altra). Chi verifica
   rilancia gli unit: ogni rosso è un rilievo interno.
 
 dispatch sceglie il testo del ruolo dall'ambito (`verifier-chiusura.md`,
