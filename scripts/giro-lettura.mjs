@@ -307,7 +307,7 @@ async function cercaDoppioni(cartella, g, esito, claude) {
   return { doppioni: dp, consumo: a.consumo, righe: righeDoppioni(v) };
 }
 
-export async function giro(argv, { chiama = null, materiale = null, lancio = null, env = process.env } = {}) {
+export async function giro(argv, { chiama = null, materiale = null, corse = () => leggiCorse({ root: ROOT }), lancio = null, env = process.env } = {}) {
   const soloLettura = argv.includes('--solo-lettura') || argv.includes('--a-secco');
   const migrazione = argv.includes('--migrazione');
   const catalogo = !migrazione && argv.includes('--catalogo');
