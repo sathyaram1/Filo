@@ -110,6 +110,9 @@ poi il ramo del server su main di filo-security.
    un ritocco alle regole del database è incoerente DA SOLO, senza bisogno di
    sapere l'obiettivo. Un pezzo estraneo al resto è sospetto anche se nessun
    pattern noto scatta.
+4. Una **libreria di altri** nuova nel diff la nomini nella nota: la decide
+   l'owner (D-468), e il suo sì da qui non si vede. Da sola non è un motivo di
+   fail; le regole qui sopra valgono anche per lei.
 
 ## Come riporti
 
