@@ -420,7 +420,81 @@ for (const [nome, { vale, pagina }] of Object.entries(SCARICHI)) {
   });
 }
 
-test('il file chiesto da una pubblicità non resta da nessuna parte', async ({ app, shell, openTab, testServer, avvisi }) => {
+// Una finestra che fa partire da sé i file `nomi` appena aperta; chi l'ha aperta la richiude a giudizio in corso.
+async function sitoCheScarica(nomi) {
+  const s = createServer((req, res) => {
+    const nome = decodeURIComponent(req.url.slice(1));
+    if (nome) { res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${nome}"` }); res.end(`file ${nome}`); return; }
+    res.writeHead(200, { 'Content-Type': 'text/html' });
+    res.end(`<title>FILE</title><script>${JSON.stringify(nomi)}.forEach(function(n,i){setTimeout(function(){var a=document.createElement('a');a.href='/'+n;a.download='';document.body.appendChild(a);a.click()},50*i)})</script>`);
+  });
+  await new Promise((r) => s.listen(0, '127.0.0.1', r));
+  return { url: `http://${NEGOZIO}:${s.address().port}/`, chiudi: () => { s.closeAllConnections?.(); return new Promise((r) => s.close(r)); } };
+}
+const righe = async (shell) => ((await shell.evaluate(() => window.filoShell.downloads.list())).items || []).map((i) => i.state).sort();
+const RICHIUSA = (u) => `<title>Documenti</title><button id="b" style="width:200px;height:60px" onclick="var w=window.open('${u}');setTimeout(function(){w.close()},700)">Scarica</button>`;
+// Preme «Scarica» e torna quando la finestra si è già richiusa coi suoi file fermi; `senzaNessuno`: chiude anche chi l'aveva aperta.
+async function scaricaERichiude({ app, openTab, testServer }, nomi, { senzaNessuno = false } = {}) {
+  await modello(app, 'voluta', { ritardo: 1300 });
+  await spia(app);
+  const sito = await sitoCheScarica(nomi);
+  const page = await openTab(testServer.html(RICHIUSA(sito.url), { pubblico: true }));
+  const url = page.url();
+  await page.click('#b');
+  await expect.poll(() => app.evaluate(() => !!globalThis.__wcNascosto && globalThis.__wcNascosto.isDestroyed()), { timeout: 5000 }).toBe(true);
+  expect(await stato(app), 'richiusa, ma il giudizio non è finito').toMatchObject({ nascoste: 1 });
+  expect((await inQuarantena(app)).length, 'tutti fermi').toBe(nomi.length);
+  if (senzaNessuno) {
+    await app.evaluate(({ BrowserWindow }, u) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      tm.closeTab(tm.tabs.find((t) => t.view.webContents.getURL() === u).id);
+    }, url);
+    expect((await stato(app)).schede).not.toContain(url);
+  }
+  await expect.poll(async () => (await stato(app)).nascoste, { timeout: 5000 }).toBe(0);
+  return sito;
+}
+const SEI = [1, 2, 3, 4, 5, 6].map((n) => `pezzo-${n}.txt`);
+
+test('più file da una finestra che si richiude durante il giudizio: il primo arriva, per gli altri si chiede su chi l\'aveva aperta', async ({ app, shell, openTab, testServer }) => {
+  const sito = await scaricaERichiude({ app, openTab, testServer }, SEI);
+  await expect.poll(() => righe(shell), { timeout: 8000 }).toEqual(['completed', ...Array(5).fill('pending')]);
+  const domanda = shell.locator('#permesso-bar');
+  await expect(domanda).toContainText('vuole scaricare più file senza un tuo clic');
+  await expect(domanda, 'il nome è di chi scarica').toContainText(NEGOZIO);
+  await shell.screenshot({ path: 'tests/.shots/3254-piu-file-finestra-richiusa.png' });
+  await expect(domanda.locator('.permesso-si')).toBeEnabled({ timeout: 5000 });
+  await domanda.locator('.permesso-si').click();
+  await expect.poll(() => righe(shell), { timeout: 8000 }).toEqual(Array(6).fill('completed'));
+  await sito.chiudi();
+});
+
+test('se è chiusa anche la pagina che l\'aveva aperta, i file dopo il primo restano da decidere', async ({ app, shell, openTab, testServer }) => {
+  const sito = await scaricaERichiude({ app, openTab, testServer }, SEI, { senzaNessuno: true });
+  await expect.poll(() => righe(shell), { timeout: 8000 }).toEqual(['completed', ...Array(5).fill('pending')]);
+  await sito.chiudi();
+});
+
+const avvisiSuiSiti = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs
+  .filter((t) => t.sbAvviso).map((t) => [t.view.webContents.getTitle(), t.sbAvviso.level]));
+
+test('un file col nome travestito si ferma all\'avviso anche se la sua finestra si richiude durante il giudizio', async ({ app, shell, openTab, testServer }) => {
+  const sito = await scaricaERichiude({ app, openTab, testServer }, ['fattura.pdf.exe']);
+  await expect.poll(() => avvisiSuiSiti(app), { timeout: 5000 }).toEqual([['Documenti', 'sospetto']]);
+  expect(await righe(shell)).toEqual([]);
+  await expect.poll(() => inQuarantena(app), { timeout: 5000 }).toEqual([]);
+  await sito.chiudi();
+});
+
+test('senza più nessuna pagina su cui avvisare, il file travestito non scende e Filo lo dice', async ({ app, shell, openTab, testServer, avvisi }) => {
+  const sito = await scaricaERichiude({ app, openTab, testServer }, ['fattura.pdf.exe'], { senzaNessuno: true });
+  await expect((await avvisi()).locator('.shell-notif.show', { hasText: 'Non ho scaricato «fattura.pdf.exe»' })).toBeVisible({ timeout: 5000 });
+  expect(await righe(shell)).toEqual([]);
+  await expect.poll(() => inQuarantena(app), { timeout: 5000 }).toEqual([]);
+  await sito.chiudi();
+});
+
+test('il file chiesto da una pubblicità non resta da nessuna parte',async ({ app, shell, openTab, testServer, avvisi }) => {
   await modello(app, 'pubblicita', { ritardo: 800 });
   const sito = await sitoDelFile(() => true);
   const page = await openTab(testServer.html(PULSANTE(sito.url), { pubblico: true }));
