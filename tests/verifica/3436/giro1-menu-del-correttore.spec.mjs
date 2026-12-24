@@ -27,11 +27,13 @@ for (const modo of ['piatto', 'open', 'closed']) {
       await page.keyboard.type('Ciao qwertzuiop mondo ');
       await app.evaluate(({ clipboard }) => clipboard.writeText('caro'));
       const p = await page.evaluate((i) => window.__punto(i, 90), id);
+      // In una casella di una riga Filo non segna la parola: la correzione la dà il controllo rapido, qui spento.
+      const segnata = id !== 'in' || modo === 'closed';
       await expect.poll(async () => {
         await page.keyboard.press('Escape');
         await page.mouse.click(p.x, p.y, { button: 'right' });
         await expect(menu.principale).toBeVisible();
-        return menu.primaCorrezione.waitFor({ state: 'visible', timeout: 1000 }).then(() => true, () => false);
+        return !segnata || menu.primaCorrezione.waitFor({ state: 'visible', timeout: 1000 }).then(() => true, () => false);
       }, { timeout: 20000 }).toBe(true);
       await expect(menu.incolla).toBeVisible();
       await menu.incolla.click();
