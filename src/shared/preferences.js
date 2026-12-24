@@ -3217,7 +3217,7 @@
     // #1299: le righe delle pagine visitate nel contesto della chat (quelle dell'incognito mai, comunque).
     {
       scrive: ['pagineAlModello.enabled'],
-      aiuto: 'true | false (le pagine visitate negli ultimi giorni, raccolte per sito, davanti al modello della chat a ogni messaggio; spento, non le ha davanti e le ritrova solo se gliele chiedi)',
+      aiuto: 'true | false (le pagine visitate negli ultimi giorni, raccolte per sito, davanti al modello della chat a ogni messaggio, e quelle della giornata davanti alla riflessione; spento, non le hanno davanti e la chat le ritrova solo se gliele chiedi)',
       costo: 1,
       keys: ['pagine_al_modello', 'manda al modello le pagine visitate', 'pagine visitate al modello', 'pagine visitate nel contesto',
         'pagine visitate nella chat', 'manda le pagine visitate', 'invia le pagine visitate', 'pagine visitate', 'paginealmodello', 'paginealmodello.enabled'],
