@@ -416,7 +416,7 @@ async function apriProposta(url, vicino = null, chiedi = '') {
     if (!ok) return;
     try { r = await send({ ...msg, confermato: true }); } catch (_) { r = null; }
   }
-  if (r && r.frase) notaFermata(r.frase, vicino);
+  if (r && r.frase) notaFermata(r.fraseUtente || r.frase, vicino);
 }
 function notaFermata(frase, vicino) {
   if (vicino && vicino.dataset.fermata) return;
