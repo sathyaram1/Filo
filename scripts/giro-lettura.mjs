@@ -356,7 +356,7 @@ export async function giro(argv, { chiama = null, materiale = null, corse = () =
         console.error(`GUASTO: ${a.errore}. Niente consegnato; quello che ha scritto resta in ${cartella}.`);
         return 3;
       }
-      esito = conControlli(leggiJson(join(cartella, 'esito.json')), g.candidati, h.valori);
+      esito = conSuite(conControlli(leggiJson(join(cartella, 'esito.json')), g.candidati, h.valori), s.casi);
       if (esito) {
         writeFileSync(join(cartella, 'esito.json'), `${JSON.stringify(esito, null, 1)}\n`);
         const d = await cercaDoppioni(cartella, g, esito, claude);
