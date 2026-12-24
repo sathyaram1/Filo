@@ -311,6 +311,8 @@ test('#2406 sotto il puntatore niente si sposta: chi sparisce resta spento al su
   await computerFinto(app);
   const page = await home(app);
   await apri(page);
+  // La colonna entra scivolando: si misura da ferma.
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect.getComputedTiming().endTime < 5000).map((a) => a.finished.catch(() => {}))));
   const muto = riga(page, 'zoom').locator('.dash-vol-muto');
   const b = await muto.boundingBox();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
