@@ -206,7 +206,7 @@ let modelloVero;
 const _perProve = {
   usaModelloFinto(fn) { if (modelloVero === undefined) modelloVero = chiamaModello; chiamaModello = fn; fermoFino = 0; },
   ripristina() { if (modelloVero !== undefined) { chiamaModello = modelloVero; modelloVero = undefined; } fermoFino = 0; },
-  azzera() { ricordo = null; caricamento = null; fermoFino = 0; acceso = true; inVolo.clear(); clearTimeout(salvataggio); salvataggio = null; },
+  azzera() { ricordo.azzera(); tetto = null; fermoFino = 0; acceso = true; inVolo.clear(); },
 };
 
 const api = {
