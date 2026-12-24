@@ -48,9 +48,10 @@ export async function modelloFinto(app, giri, { famiglie = null } = {}) {
   await app.evaluate(async (_electron, { g, famiglie }) => {
     const orig = globalThis.SN_PROVIDERS.streamCompleteWithFallback;
     const origIntera = globalThis.SN_PROVIDERS.completeWithFallback;
+    // Si rimette solo ciò che si è finto: uno spec può aver montato dopo la sua finta su completeWithFallback.
     globalThis.__chatFinta_restore = () => {
       globalThis.SN_PROVIDERS.streamCompleteWithFallback = orig;
-      globalThis.SN_PROVIDERS.completeWithFallback = origIntera;
+      if (famiglie) globalThis.SN_PROVIDERS.completeWithFallback = origIntera;
     };
     if (famiglie) {
       globalThis.SN_PROVIDERS.completeWithFallback = async (o) => {
