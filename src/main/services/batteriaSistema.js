@@ -644,12 +644,17 @@ function modalitaMac(u) {
   return { ok: true, attuale, disponibili: [attuale], comandabile: false };
 }
 
+// Le batterie di questo computer, ognuna come la funzione che ne legge un campo: livello e salute partono dalle stesse.
+// Mouse, cuffie e tastiere ne hanno una «Device»: non è del computer.
+function batterieLinux(radice = '/') {
+  const base = path.join(radice, 'sys/class/power_supply');
+  return elenca(base).map((d) => (f) => { const t = leggiFile(base, d, f); return t == null ? null : t.trim(); })
+    .filter((v) => v('type') === 'Battery' && v('scope') !== 'Device' && v('present') !== '0');
+}
+
 function saluteLinux(radice = '/') {
   const s = { piena: 0, progetto: 0, cicli: 0 };
-  const base = path.join(radice, 'sys/class/power_supply');
-  for (const d of elenca(base)) {
-    const v = (f) => { const t = leggiFile(base, d, f); return t == null ? null : t.trim(); };
-    if (v('type') !== 'Battery' || v('scope') === 'Device' || v('present') === '0') continue;
+  for (const v of batterieLinux(radice)) {
     const piena = Number(v('energy_full') ?? v('charge_full'));
     const progetto = Number(v('energy_full_design') ?? v('charge_full_design'));
     if (!(piena > 0) || !(progetto > 0)) continue;
