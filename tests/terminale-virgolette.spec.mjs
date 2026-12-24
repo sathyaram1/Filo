@@ -5,8 +5,8 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
-import { clickConfirm, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
-import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
+import { clickConfirm, confirmState, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
+import { chmodSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 async function newtabPage(app) {
