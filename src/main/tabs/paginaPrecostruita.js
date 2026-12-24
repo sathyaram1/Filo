@@ -233,6 +233,8 @@ function finestraChiusa(tm) {
 // Il clic: vero se la scheda prende la pagina già costruita (o ne aspetta l'arrivo) invece di caricarla.
 function tentaScambio(tm, tab, da, url, event) {
   const v = viva;
+  // Una costruzione appena chiesta, ancora alla foto, chiederebbe la pagina due volte.
+  if (!v) turno++;
   if (!v || v.tm !== tm || v.tab !== tab || v.da !== da || v.url !== url) return false;
   const ora = postoDi(da);
   if (!v.attesa && (tab.id !== tm.activeId || ora.n !== v.posto.n || ora.a !== v.posto.a || ora.url !== v.posto.url
