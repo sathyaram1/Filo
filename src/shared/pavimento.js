@@ -1960,7 +1960,7 @@
     tipo: NOME_DI_TIPO, titoloDiRequisito: global.SN_SPIEGA_PASSWORD.titoloDiRequisito,
   };
   global.SN_PAVIMENTO = {
-    SEGNAPOSTO, trova, oscura, oscuraRicordata, oscuraTutto, interiFraVirgolette, puoDireUnRiservato, SPIEGA, ETICHETTE: ETICHETTA_NUDA, NOMI_CVV, CVV_ALTRE_LINGUE, NOMI_DEL_PIN,
+    SEGNAPOSTO, trova, oscura, oscuraRicordata, oscuraTutto, interiFraVirgolette, puoDireUnRiservato, SPIEGA, NOMI_DEL_PIN,
     paroleDaRiconoscere: (v) => MAIUSCOLE.paroleDaRiconoscere(testo(v)), imparaNomiComuni, numeroDAltro: chiusoPrima, rispostaSotto, NOME_DEL_TITOLO, titoloDeiPassi, requisitoDiTabella,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_PAVIMENTO;
