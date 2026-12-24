@@ -56,16 +56,44 @@ test('di un tasto si dice solo che era un tasto', () => {
   assert.equal(G.gestoInParole(null), 'un clic, non si sa su cosa');
 });
 
-test('l\'indirizzo perde ciò che è personale e tiene ciò che lo distingue', () => {
-  const u = G.indirizzoPerModello;
-  assert.equal(u('https://pay.negozio.it/checkout/cs_live_a1B2c3D4e5F6g7H8i9J0?email=mario@rossi.it&utm_source=blog'),
-    'https://pay.negozio.it/checkout/…?email=…&utm_source=blog');
-  assert.equal(u('https://motore.it/cerca?q=malattia+rara'), 'https://motore.it/cerca?q=…');
-  assert.equal(u('https://conta.net/r?u=https%3A%2F%2Fwww.libreria.it%2Flibro%2F12'), 'https://conta.net/r?u=(libreria.it)');
-  assert.equal(u('https://docs.sito.it/guida/installazione-su-linux'), 'https://docs.sito.it/guida/installazione-su-linux');
+test('dell\'indirizzo escono il sito e le parole che dicono dove si va', () => {
+  const u = indirizzoPerModello;
+  assert.equal(u('https://pay.negozio.it/checkout/cs_live_a1B2c3D4e5F6g7H8i9J0?email=mario@rossi.it&utm_source=banner&utm_campaign=mario'),
+    'https://pay.negozio.it/checkout/…?email=…&utm_source=banner&utm_campaign=…'.replace('utm_campaign', 'utm_campaign'));
+  assert.equal(u('https://www.facebook.com/sharer/shareArticle.php?u=https%3A%2F%2Fpagina.it%2Fx', { pagina: 'https://www.pagina.it/x' }),
+    'https://www.facebook.com/sharer/shareArticle.php?u=(il sito della pagina)');
+  assert.equal(u('https://x.it/offerte/208/900.html', { detto: ['Peugeot 208'] }), 'https://x.it/offerte/208/#.html');
+  assert.equal(u('http://localhost:8188/view'), 'http://localhost:8188/view');
   assert.equal(u('data:text/html,ciao'), 'data:…');
   assert.equal(u('niente'), '');
-  assert.ok(u(`https://a.it/${'x-'.repeat(900)}`).length <= G.LIMITI.INDIRIZZO);
+  assert.ok(u(`https://a.it/${'item/x/'.repeat(900)}`).length <= 300);
+});
+
+test('ciò che l\'utente ha scritto non esce, ovunque il sito lo metta nell\'indirizzo', () => {
+  const scritto = 'emorroidi sanguinanti';
+  const e = encodeURIComponent(scritto);
+  const t = scritto.replace(' ', '-');
+  for (const url of [
+    `https://m.it/cerca/${e}`, `https://m.it/${e}`, `https://m.it/${t}`, `https://m.it/a/${t}.html`, `https://m.it/${t.replace('-', '+')}/`,
+    `https://m.it/${t.replace('-', '')}`, `https://${t}.m.it/`, `https://m.it/?${e}`, `https://m.it/?${t}`, `https://m.it/?q=${e}`,
+    `https://m.it/?tag=${t.split('-')[0]}`, `https://m.it/?ref=${t}`, `https://m.it/?utm_term=${t.split('-')[0]}`, `https://m.it/?${t}=1`,
+    `https://m.it/#${e}`, `https://m.it/;${t}`, `https://${t}:${t}@m.it/`, `https://m.it/r?u=${encodeURIComponent(`https://${t}.it/`)}`,
+    `https://m.it/r?https://${t}.it/`, `https://m.it/r?u=${encodeURIComponent(`https://x.it/?q=${scritto}`)}`, `https://m.it/EmorroidiSanguinanti`,
+    `https://m.it/${encodeURIComponent(encodeURIComponent('emorroidi/sanguinanti'))}`,
+  ]) {
+    const visto = indirizzoPerModello(url, { detto: ['Cerca nel sito', 'Vai'], pagina: 'https://pagina.it/' });
+    assert.ok(visto.startsWith('https://') && visto.includes('m.it'), visto);
+    assert.doesNotMatch(visto, /emorroid|sanguin/i, `${url} -> ${visto}`);
+  }
+  assert.equal(indirizzoPerModello('https://m.it/cerca/download'), 'https://m.it/cerca/…', 'dopo una ricerca nemmeno una parola in elenco');
+  // Un indirizzo scritto dall'utente e passato a un altro sito.
+  assert.equal(indirizzoPerModello('https://m.it/r?u=https%3A%2F%2Fbanca-segreta.it'), 'https://m.it/r?u=(un altro sito)');
+  assert.equal(indirizzoPerModello('https://m.it/r?u=https%3A%2F%2Fwww.libreria.it%2Flibro', { detto: ['Vai alla libreria'] }), 'https://m.it/r?u=(libreria.it)');
+});
+
+test('la domanda usa il titolo e il testo toccato per dire l\'indirizzo', () => {
+  const [, utente] = G.domanda(caso('https://ad.rete.net/clk?adurl=https%3A%2F%2Fwww.emma-materasso.it%2F', { gesto: { tipo: 'paragrafo', testo: 'Emma, sconti fino al 50%' } }));
+  assert.match(utente.content, /ad\.rete\.net\/clk\?adurl=\(emma-…\.it\)/);
 });
 
 test('la risposta si legge da un elenco chiuso', () => {
