@@ -80,20 +80,50 @@ const TIPI = [
 
 const scelta = (r) => (r.length === 1 ? { d: r[0] } : r.length ? { candidati: r.map((x) => x.nome) } : {});
 
-// { d } | { candidati } | {}: un'uscita o un microfono detti a parole. Il vivavoce solo a chi lo chiede.
-function trovaDispositivo(chiesto, elenco) {
+const perNomeEsatto = (chiesto, elenco) => {
   const p = piega(chiesto);
   const uguali = elenco.filter((x) => piega(x.nome) === p || piega(x.completo) === p);
-  if (uguali.length === 1) return { d: uguali[0] };
-  const lista = /vivavoce/.test(p) ? elenco : elenco.filter((x) => !x.vivavoce);
-  const tipi = p.split(' ').flatMap((w) => (TIPI.find(([re]) => re.test(w)) || [null, []])[1]);
+  return uguali.length === 1 ? uguali[0] : null;
+};
+function cercaFra(chiesto, lista, diTipo) {
   const perNome = scegliNome(chiesto, lista.map((x) => x.nome));
   if (perNome.scelto) return { d: lista.find((x) => x.nome === perNome.scelto) };
   const perCompleto = scegliNome(chiesto, lista.map((x) => x.completo));
   if (perCompleto.scelto) return { d: lista.find((x) => x.completo === perCompleto.scelto) };
-  const perTipo = lista.filter((x) => tipi.includes(x.icona));
+  const perTipo = lista.filter(diTipo);
   if (perTipo.length) return scelta(perTipo);
   return perNome.candidati ? { candidati: perNome.candidati } : {};
+}
+
+// { d } | { candidati } | {}: un'uscita detta a parole. Il vivavoce solo a chi lo chiede.
+function trovaUscita(chiesto, elenco) {
+  const esatta = perNomeEsatto(chiesto, elenco);
+  if (esatta) return { d: esatta };
+  const parole = piega(chiesto).split(' ');
+  const tipi = parole.flatMap((w) => (TIPI.find(([re]) => re.test(w)) || [null, []])[1]);
+  return cercaFra(chiesto, parole.includes('vivavoce') ? elenco : elenco.filter((x) => !x.vivavoce), (x) => tipi.includes(x.icona));
+}
+
+const MICROFONO = /^(microfon[oi]|mic|mics|microphones?)$/;
+const DEL_COMPUTER = /^(computer|pc|portatile|notebook|laptop|intern[oi]|integrat[oi])$/;
+const DELLE_CUFFIE = /^(cuffi[ae]|cuffiette|auricolar[ei]|headphones?|headset|bluetooth|vivavoce)$/;
+
+// Un microfono detto a parole. Quello delle cuffie Bluetooth è sempre un vivavoce, quindi qui non si scarta. «Microfono»
+// non dice quale: conta il resto della frase, o «il microfono delle cuffie» sarebbe quello che si chiama «Microfono».
+function trovaMicrofono(chiesto, elenco) {
+  const esatto = perNomeEsatto(chiesto, elenco);
+  if (esatto) return { d: esatto };
+  const parole = piega(chiesto).split(' ');
+  const resto = parole.filter((w) => !MICROFONO.test(w));
+  const detto = resto.filter((w) => !CONTORNO.has(w));
+  if (!detto.length) return cercaFra(chiesto, elenco, () => false);
+  const diCuffie = detto.some((w) => DELLE_CUFFIE.test(w));
+  const r = cercaFra(resto.join(' '), elenco, (x) => diCuffie && (x.bluetooth || ['cuffie', 'inEar'].includes(x.icona)));
+  if (r.d || r.candidati) return r;
+  // Un microfono che si chiama solo «Microfono» va bene a chi nomina il computer, non a chi nomina altro.
+  const delComputer = detto.every((w) => DEL_COMPUTER.test(w));
+  const lista = elenco.filter((x) => (delComputer ? !x.bluetooth : piega(x.nome).split(' ').some((w) => !MICROFONO.test(w))));
+  return cercaFra(chiesto, lista, () => delComputer);
 }
 
 // Il programma o la scheda detti a parole: il nome, poi il programma sul disco o il sito. Fra più d'uno vince l'unico
