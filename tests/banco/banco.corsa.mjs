@@ -214,7 +214,7 @@ test('banco delle prestazioni', async () => {
             const g = grezzi.base[s.nome] || { A: [], B: [] };
             if (passata === 'B' ? g.B.length >= g.A.length : bastano(g.A.map((x) => x.tempoMs), quante)) break;
             if (passata === 'A' && fuoriTempo(g.A.length, quante.min)) break;
-            if (!(await prova(s, alberi[0], passata, modello))) break;
+            if (!(await prova(s, alberi[0], passata, modelli))) break;
           }
         }
       }
