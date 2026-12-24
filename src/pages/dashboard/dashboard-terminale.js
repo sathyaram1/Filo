@@ -506,6 +506,7 @@
     if (deps.updateInputClass) updateInputClass = deps.updateInputClass;
     if (deps.archiviaRiga) archiviaRiga = deps.archiviaRiga;
     if (deps.chatDellaRiga) chatDellaRiga = deps.chatDellaRiga;
+    if (deps.segnaDaFuori) segnaDaFuori = deps.segnaDaFuori;
   }
 
   global.SN_DASH_TERMINALE = {
