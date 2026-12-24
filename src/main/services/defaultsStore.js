@@ -642,6 +642,14 @@ function clampCostiTetto(n) {
   return Math.min(max, Math.max(min, v));
 }
 
+/** La soglia del conto Google in euro al giorno (#2824), al centesimo e nel suo intervallo; null se non è un numero. */
+function clampGoogleSoglia(n) {
+  const { GOOGLE_SOGLIA_MIN: min, GOOGLE_SOGLIA_MAX: max } = globalThis.SN_CONST.AUTOMATION;
+  const v = Math.round(Number(n) * 100) / 100;
+  if (n === '' || n === null || n === undefined || typeof n === 'boolean' || !Number.isFinite(v)) return null;
+  return Math.min(max, Math.max(min, v));
+}
+
 /** Il tetto totale delle verifiche nel suo intervallo, o null se non è un numero (#2338). */
 function clampTetto(n) {
   // L'intervallo è quello che il server incorpora (verifierRound.js): un posto solo.
