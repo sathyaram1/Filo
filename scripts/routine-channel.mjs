@@ -2796,7 +2796,11 @@ if (isMain) {
       }
       process.exit(0);
     }
-    if (r.outcome === 'refused') { console.error(`RIFIUTATO dal server: ${r.reason}${r.detail ? `: ${r.detail}` : ''}`); process.exit(4); }
+    if (r.outcome === 'refused') {
+      const azzerata = testoVerificaAzzerata(r);
+      console.error(`RIFIUTATO dal server: ${r.reason}${r.detail ? `: ${r.detail}` : ''}${azzerata ? `\n${azzerata}` : ''}`);
+      process.exit(4);
+    }
     console.error(testoConsegnaSospesa(r) || `guasto ${r.reason}`); process.exit(3);
   } else if (cmd === 'operazione' || cmd === 'segnala' || cmd === 'rapporto') {
     // Il testo da stdin (heredoc): sulla riga gli apostrofi italiani romperebbero la shell. Da un terminale senza tubo
