@@ -436,6 +436,33 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
   t.mock.timers.tick(200);
   clic(muta);
   assert.equal(P.gestoPerFilo(muta), true, 'passata l\'attesa a schermo c\'è lei');
+
+  // #3423.1 giro 1 — il clic dato alla pagina vuota resta in fila mentre il sito lavora: consegnato ad attesa finita non è
+  // suo lo stesso. Quello dato ad attesa finita sì, anche se la pagina è ancora vuota.
+  const inFila = schedaFinta(P);
+  arriva(inFila);
+  ora += 3500; t.mock.timers.tick(3500);
+  clic(inFila);
+  ora += 1500; t.mock.timers.tick(1500);
+  assert.equal(P.gestoDellaPagina(inFila, inFila.mainFrame, null, null, { disegnato: false, da: 1500 }), false, 'consegnato ad attesa finita');
+  P.aperturaScelta(inFila, 'https://scelta.example/');
+  inFila.emetti('context-menu', {}, { frame: inFila.mainFrame });
+  assert.equal(P.gestoPerFilo(inFila), false);
+  assert.equal(P.perUnaFinestra(inFila, 'https://scelta.example/', 'https://subito.example/'), false);
+  clic(inFila);
+  assert.equal(P.gestoDellaPagina(inFila, inFila.mainFrame, null, null, { disegnato: false, da: 5 }), true, 'dato ad attesa finita');
+  assert.equal(P.gestoPerFilo(inFila), true);
+  t.mock.timers.reset();
+
+  // Il clic rifiutato non torna a contare con la ricevuta del clic dopo.
+  const poi = schedaFinta(P);
+  arriva(poi);
+  ora += 600;
+  clic(poi);
+  ora += 300;
+  assert.equal(P.gestoDellaPagina(poi, poi.mainFrame, null, null, { disegnato: false, da: 300 }), false);
+  P.gestoDellaPagina(poi, poi.mainFrame, null, null, { disegnato: true, da: 0 });
+  assert.equal(P.gestoPerFilo(poi), false, 'il clic sulla pagina vuota');
 });
 
 function schedaFinta(P, { url = 'https://sito.example/' } = {}) {
