@@ -798,27 +798,35 @@
       doc.fields.capabilityGapId = toFsValue(String(capabilityGapId).slice(0, 100));
     }
 
-    // Idempotenza: vedi sanitizeDocId (#370). Senza un id d'invio valido il documento ne prende uno casuale: la
-    // create passa da `:commit` (le date di Firestore, sotto) e lì l'id lo sceglie chi scrive.
+    // Idempotenza: vedi sanitizeDocId (#370). Senza un id d'invio valido il documento ne prende uno casuale.
     const idInvio = sanitizeDocId(submissionId);
     const docId = idInvio || idCasuale();
-    const endpoint = `${FIRESTORE_BASE}:commit?key=${API_KEY}`;
-    // `exists: false` è la create: un id già scritto torna 409 ALREADY_EXISTS, come la POST di prima.
-    const scrivi = (headers) => fetch(endpoint, {
+    // Le due date le mette Firestore (REQUEST_TIME). Su `updatedAt` la dashboard chiede «cosa è cambiato da allora?»:
+    // OGNI cammino che tocca un feedback lo rimette (`touchUpdatedAt`).
+    // `exists: false` è la create: un id già scritto torna 409 ALREADY_EXISTS.
+    const scrivi = (headers) => fetch(`${FIRESTORE_BASE}:commit?key=${API_KEY}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(headers || {}) },
       body: JSON.stringify({
         writes: [{
           update: { name: `projects/${PROJECT_ID}/databases/(default)/documents/${COLLECTION}/${docId}`, fields: doc.fields },
           currentDocument: { exists: false },
-          updateTransforms: dateDelServer.map((fieldPath) => ({ fieldPath, setToServerValue: 'REQUEST_TIME' })),
+          updateTransforms: ['createdAt', 'updatedAt'].map((fieldPath) => ({ fieldPath, setToServerValue: 'REQUEST_TIME' })),
         }],
       }),
     });
-    let res = null;
-    let senderProof = '';
     let authRefused = 0;
     if (idToken) {
+      // Quello che vale senza la prova, se il token viene rifiutato e si passa dalla funzione.
+      const senzaProva = { ...doc.fields };
+      let seq = null;
+      // Best-effort: il feedback parte anche senza numero, invece di bloccare l'invio.
+      try { seq = await contatore().nextSeq({ idToken }); }
+      catch (e) { console.warn('[SN feedback] numerazione non disponibile:', e?.message || e); }
+      if (seq) {
+        doc.fields.seq = { integerValue: String(seq) };
+        doc.fields.subSeq = { integerValue: '0' };
+      }
       doc.fields.senderProof = toFsValue('admin');
       // L'impronta del biglietto della sessione locale (#1148): il server ne legge la fiducia alla nascita.
       const biglietto = opts && typeof opts.bigliettoLocale === 'string' && /^[0-9a-f]{64}$/.test(opts.bigliettoLocale) ? opts.bigliettoLocale : '';
