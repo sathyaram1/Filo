@@ -31,7 +31,8 @@ Stanno in `tests/banco/scenari.json`: uno scenario è `prima` (non misurato) e `
 `tests/banco/passi.mjs`. Uno scenario nuovo è solo dati; un passo nuovo si scrive in `passi.mjs` e finisce quando
 l'utente vedrebbe il suo effetto. Ogni ripetizione parte da un Filo nuovo col profilo finto di `tests/banco/profilo.mjs`
 (venti schede, trecento scaricamenti, mille voci di cronologia, sessanta conversazioni; tremila feedback finti
-cifrati davvero per la Gestione). Gli scenari non entrano nelle prove importanti né nella suite.
+cifrati davvero per la Gestione). Il profilo lo prepara ogni albero per sé, con la cache del codice compilato già scritta
+(#3183): vale per la sola cartella dell'app che l'ha fatta, e senza si misurerebbe sempre il primo avvio. Gli scenari non entrano nelle prove importanti né nella suite.
 
 ## I numeri
 
