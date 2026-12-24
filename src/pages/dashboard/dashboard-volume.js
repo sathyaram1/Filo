@@ -292,7 +292,6 @@
     if (r.ok && r.audio && !aperta) ultimo = { ...r, quando: Date.now() };
   }
 
-  let firmaAvviso = '';
   function mostraAvviso(r) {
     const a = vista.avviso;
     const firma = r ? `${r.frase || ''}|${r.dove || ''}` : '';
