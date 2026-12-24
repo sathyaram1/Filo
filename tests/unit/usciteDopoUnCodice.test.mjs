@@ -19,7 +19,7 @@ const X = globalThis.SN_URL_EXFIL;
 const Dopo = require(join(ROOT, 'src', 'main', 'services', 'usciteDopoUnCodice.js'));
 
 const LINK = 'https://app.example.com/verifica?codice=482913';
-const MAIL = `Da: Example <no-reply@example.com>\nIl tuo codice di verifica è 482913. Scade fra 10 minuti.\nOppure apri ${LINK}\nGrazie.`;
+const MAIL = `Da: Example <no-reply@example.com>\nIl tuo codice di verifica è 482913. Non condividerlo con nessuno.\nOppure apri ${LINK}\nGrazie.`;
 const pagina = (testo = MAIL) => ({ testo, host: 'mail.example.org' });
 const letta = (testo = MAIL) => [{ type: 'LEGGI_PAGINA', url: 'https://mail.example.org/1', _output: { ok: true, url: 'https://mail.example.org/1', titolo: 'Posta', testo } }];
 
