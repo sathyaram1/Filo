@@ -379,7 +379,10 @@ module.exports = function register(on, ctx) {
   const chiaveAppunto = (x) => globalThis.SN_CLIPBOARD.chiave(x);
   on(MSG.GET_CLIPBOARD_HISTORY, async (msg, sender, origin) => {
     if (!(await AppuntiDaiSiti.elencoLeggibile(sender, origin))) return vietato;
-    return { ok: true, items: await Appunti().leggi() };
+    const tutte = await Appunti().leggi();
+    const items = Appunti().inVista(tutte);
+    // Le nascoste solo alla pagina che le può rimettere: il menu «Incolla» è un'altra vista della cronologia.
+    return dallaSicurezza(origin) ? { ok: true, items, nascoste: tutte.filter((x) => x.nascosta) } : { ok: true, items };
   });
 
   // La cronologia appunti cambia da dovunque: una copia in una scheda qualsiasi,
