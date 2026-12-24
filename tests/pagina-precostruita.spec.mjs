@@ -225,6 +225,32 @@ test('«niente attesa» la costruisce anche a batteria; staccare la spina butta 
   } finally { await s.chiudi(); }
 });
 
+test('nelle Preferenze si sceglie fra la spina, «niente attesa» e mai; senza i link preparati la scelta sparisce', async ({ app, openTab }) => {
+  const pref = await openTab('filo://preferences/preferences.html');
+  const casella = pref.locator('#precaricoVisibili');
+  await expect(casella).toBeChecked({ timeout: 15_000 });
+  await casella.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await pref.screenshot({ path: 'tests/.shots/1986/preferenze-chiaro.png' });
+  await pref.evaluate(() => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: 'dark' } }));
+  await expect(pref.locator('html')).toHaveAttribute('data-sn-theme', 'dark', { timeout: 10_000 });
+  await pref.screenshot({ path: 'tests/.shots/1986/preferenze-scuro.png' });
+
+  const scelta = pref.locator('#precaricoPagina');
+  const salvata = () => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).precarico);
+  await expect(scelta).toHaveValue('spina');
+  await scelta.selectOption({ label: await scelta.locator('option', { hasText: 'Niente attesa' }).textContent() });
+  await expect.poll(salvata, { timeout: 10_000 }).toEqual({ visibili: true, paginaPronta: 'sempre' });
+  // Cambiata altrove (la chat), la pagina aperta la mostra.
+  await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ precarico: { paginaPronta: 'mai' } }); });
+  await expect(scelta).toHaveValue('mai');
+  await casella.uncheck();
+  await expect(scelta).toBeHidden();
+  await expect.poll(salvata, { timeout: 10_000 }).toEqual({ visibili: false, paginaPronta: 'mai' });
+  await casella.check();
+  await expect(scelta).toBeVisible();
+  await expect(scelta).toHaveValue('mai');
+});
+
 test('con uno scaricamento in corso non si costruisce nessuna pagina; finito, sì', async ({ app, openTab }) => {
   const s = await sito();
   try {
