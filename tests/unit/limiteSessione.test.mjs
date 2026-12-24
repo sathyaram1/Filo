@@ -204,11 +204,30 @@ test('i controlli già verdi passano alla sessione dopo col rilascio, solo sullo
   assert.equal(seminaVerdi(altro, passati), 0);
   assert.equal(memoriaSpecVerdi(altro, g(altro, 'rev-parse', 'HEAD')).verdi.size, 0);
 
-  // Chi prende il biglietto semina dal piano prima di lavorare; finish:check passa la riga alla fermata.
+  // Chi prende il biglietto li semina prima di lavorare, qualunque ruolo abbia.
   const dispatch = sorgenteDispatch(ROOT);
-  assert.match(dispatch, /seminaVerdiDalPiano\(ROOT, piano\)/);
-  const finish = readFileSync(resolve(ROOT, 'scripts', 'finish-local.mjs'), 'utf8');
-  assert.match(finish, /uscitaAlTetto\(\{[^}]*rigaVerdi: memoria \? rigaDeiVerdi\(memoria\.chiave, verdi\)/);
+  assert.match(dispatch, /controlliVerdi = fromServer && fromServer\.payload && fromServer\.payload\.controlliVerdi;/);
+  assert.match(dispatch, /seminaVerdi\(ROOT, controlliVerdi\)/);
+});
+
+test('#3108.1: chi verifica non consegna un piano al posto di quello di chi corregge, e gli avvisi glielo dicono', () => {
+  assert.equal(pianoNonTuo('new-work'), '');
+  assert.equal(pianoNonTuo('fixer'), '');
+  assert.equal(pianoNonTuo(''), '', 'un ruolo che non si sa lo giudica il server');
+  assert.match(pianoNonTuo('verifier'), /non ha un piano.*--role verifier --ripresa/);
+  const dir = temporanea();
+  const piano = join(dir, 'piano.md');
+  writeFileSync(piano, 'il mio piano\n', 'utf8');
+  const r = spawnSync(process.execPath, [resolve(ROOT, 'scripts', 'routine-channel.mjs'), 'deliver', 'biglietto-finto', 'piano', '--piano', piano], {
+    cwd: dir, encoding: 'utf8', env: { ...process.env, FILO_REPO_ROOT: dir, FILO_ROUTINE_ROLE: 'verifier', FILO_ROUTINE_API: 'http://127.0.0.1:9' },
+  });
+  assert.equal(r.status, 1, `${r.stdout}${r.stderr}`);
+  assert.match(r.stderr, /Il ruolo verifier non ha un piano/);
+  for (const etaMin of [400, 450]) {
+    const t = testoLimite(statoLimite({ ora: ORA, inizio: ORA - etaMin * MIN, durataMin: 480 }));
+    assert.match(t, /deliver piano; chi verifica no/);
+    assert.match(t, /torna subito in coda/);
+  }
 });
 
 test('una sessione alla fine non prende un biglietto nuovo: niente da fare, senza chiamare il server', () => {
