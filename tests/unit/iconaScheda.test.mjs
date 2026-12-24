@@ -141,7 +141,7 @@ test('portale d’accesso: un rimando a un altro sito, con la pagina o con un ri
   assert.deepEqual(await chiedi(da(HTML)), passeggero, 'portale con la sua pagina');
   assert.deepEqual(await chiedi(da('no', 403)), passeggero, 'portale che rifiuta');
   assert.deepEqual(await chiedi(da('no', 404)), passeggero, 'portale che non trova la pagina');
-  assert.equal(sondate.at(-1).useSessionCookies, false, 'la domanda del rimando non porta cookie');
+  assert.equal(passi.at(-1).credenziali, 'omit');
   rimandi.set('http://sito.test/favicon.ico', 'https://www.sito.test/');
   assert.deepEqual(await chiedi(da(HTML)), nonCe, 'il sito che rimanda alla sua home ha detto che l’icona non c’è');
   assert.deepEqual(await chiedi(da('no', 404)), nonCe, 'il sito che rimanda alla sua pagina «non trovata»');
