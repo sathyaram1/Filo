@@ -250,7 +250,7 @@
         ? ' Sono solo quelli che la pagina ha già caricato (anche fuori schermo, con le risposte già aperte): gli altri YouTube li carica scorrendo, '
           + 'quindi non dire che sono tutti.'
         : ' Sono solo quelli che la pagina ha già caricato, anche fuori schermo.';
-      return `\nCommenti della pagina: ${c.presi} (una riga per commento, ↳ per le risposte).${dichiarati}${nonCaricati}${fuori}\n`
+      return `\nCommenti della pagina: ${c.presi} (una riga per commento, ↳ per le risposte).${dichiarati}${nonCaricati}${fuori}${tutti}\n`
         + `${esterno().imbusta({ tipo: 'COMMENTI_PAGINA', testo: `${c.totale ? `Numero dichiarato dal sito: ${c.totale}\n` : ''}${c.testo}` })}\n`;
     },
 
