@@ -316,12 +316,12 @@ module.exports = function register(on, ctx) {
       if (typeof chiama !== 'function') throw new Error('SN_WALLET_MAIN non caricato nel main process');
       const r = await chiama('bachecaRiapri', { id, text });
       if (!r || r.ok !== true) return rifiutoRiapertura(r);
-      await ricordaSegnalazione(r.feedbackId, String(r.num || '').replace(/^#/, ''), text, original);
+      await ricordaSegnalazione(r.feedbackId, String(r.num || '').replace(/^#/, ''), text, original, voce);
       return { ok: true, feedbackId: r.feedbackId };
     } catch (e) {
       return esitoFallito(e, id, RIAPERTURA_NON_PARTITA, { installazione });
     }
-  }));
+  }
 
   // Il server ha detto no: la frase giusta per la scheda.
   function rifiutoRiapertura(r) {
