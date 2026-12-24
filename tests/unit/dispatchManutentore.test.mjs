@@ -3,7 +3,10 @@
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { scaricaPayload } from '../../scripts/lib/consegna-file.mjs';
 import { checkEnvelope, buildPayload, serverCtx, readRoleInstructions } from '../../scripts/dispatch.mjs';
 import { normalizeRole } from '../../scripts/lib/routine-role.mjs';
 
