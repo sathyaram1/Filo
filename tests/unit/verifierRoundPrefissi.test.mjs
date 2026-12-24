@@ -63,6 +63,17 @@ test('una barra-n citata nel riassunto non crea un rilievo fantasma: è respinta
   }
 });
 
+test('un esterno dopo una barra-n non si perde nel riassunto: si legge, o la critica è respinta', () => {
+  for (const prima of ['a. ', 'il pulsante "Salva"', "l'incolla di 'testo'", 'la voce `Salva`', 'apri/chiudi/', 'tutto.', '«Salva»']) {
+    for (const quadra of ['[e]', '[e?]', '[E]', '[[e]]', '- [e]']) {
+      const testo = `Provato ${prima}${BSN}${quadra} altrove`;
+      assert.ok(R.parseFindings(testo).findings.length === 1 || R.unparsedLevelLines(testo).length === 1, testo);
+    }
+  }
+  assert.equal(R.unparsedLevelLines(`Provato.\nIl lettore${BSN}[e] regge`).length, 1, 'anche in un testo con gli a capo veri');
+  assert.deepEqual(R.unparsedLevelLines('Provato.\nrighe[i] e run[e] reggono'), [], 'l\'indice di una citazione di codice resta testo');
+});
+
 test('normalizzare due volte dà lo stesso testo: client e server la rileggono tutti e due', () => {
   for (const testo of [`Provato.${BSN}- [２i] rotto${BSN}  passi`, `usa ${BSN}[2i] qui`, `Provato.${BSN}[1i] a${BSN}[2i] b`]) {
     const una = R.normalizeCritique(testo);
