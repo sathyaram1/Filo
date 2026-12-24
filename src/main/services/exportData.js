@@ -800,6 +800,7 @@ function proxyDaCompletare(merged, campi) {
 
 module.exports = {
   buildExportZip,
+  pezziExportZip,
   proxyDaCompletare,
   zipStore,
   crc32,
