@@ -125,6 +125,23 @@ export function classifyOwnerMerge(status, body) {
   return { outcome: 'fault', reason: errMsg || `http_${status}` };
 }
 
+/** Un no del server che non è un rifiuto: il codice e la sua frase, tutti e due interi. PURA. */
+function guastoDelServer(r) {
+  return Object.assign({ outcome: 'fault', reason: String(r.reason || '') || 'guasto senza motivo' }, r.detail ? { detail: String(r.detail) } : {});
+}
+
+// Il controllo sulle modifiche che non ha dato un esito (#3735). La frase del server dice che si rifà da solo: vale al
+// cancello delle routine, non per chi ha chiesto da qui.
+const CONTROLLO_NON_LETTO = new Set(['l5_illeggibile', 'l5_threw']);
+
+/** Perché la fusione non è andata, nelle parole del server; il codice da solo solo se la frase manca. PURA. */
+function motivoDelGuasto(r, comando) {
+  const codice = String(r.reason || '');
+  if (CONTROLLO_NON_LETTO.has(codice)) return `il controllo automatico sulle modifiche non ha dato un esito leggibile. Rilancia ${comando}, che lo rifà`;
+  const frase = String(r.detail || '').trim().replace(/\.$/, '');
+  return frase ? `${frase}${codice ? ` (${codice})` : ''}` : codice;
+}
+
 /**
  * Quello che il server dice della pratica locale (#908), solo se lo dice. PURA.
  * Tutto sta in `r.local` (localView in filo-security ownerMerge.js): ammessa →
