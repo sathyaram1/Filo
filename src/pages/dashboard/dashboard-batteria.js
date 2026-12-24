@@ -361,8 +361,8 @@
     testo.appendChild(el('span', 'dash-sis-disp-nome', v.nome));
     const da = v.tasto ? daQuanto(v, { breve: true }) : '';
     if (da) testo.appendChild(el('span', 'dash-sis-disp-vero', da));
-    opt.append(ico, testo);
-    if (v.tasto) opt.appendChild(tastoAzione(v, v.azione === 'chiudi' ? 'Chiudi' : 'Sospendi'));
+    opt.append(iconaRiga(v), testo);
+    if (v.tasto) opt.appendChild(tastoAzione(v, ETICHETTA[v.azione]));
     opt.appendChild(el('span', 'dash-bat-numero', `${v.percento}%`));
     opt.title = `${v.nome}\n${dettagli(v)}`;
     if (!resto) opt.setAttribute('aria-label', `${v.nome}, ${v.percento}% del consumo${da ? `, ${da}` : ''}`);
