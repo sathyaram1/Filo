@@ -281,7 +281,9 @@
       const intere = chiamate(voci, [...cosa, ...dove]);
       if (intere.length) return nome(intere, cosa);
       if ([...cosa, ...dove].some((p) => ALTRI_APPARECCHI.has(p))) return null;
-      const certe = chiamate(voci, cosa);
+      const nuda = cosa.filter((p) => !QUALITA.has(p));
+      const intera = chiamate(voci, cosa);
+      const certe = intera.length || !nuda.length ? intera : chiamate(voci, nuda);
       if (!certe.length && diFilo) return { cap: null };
       const forte = (p) => !DI_TUTTI.has(p) && voci.some((v) => v.testa.some((w) => parente(p, w)));
       const sue = certe.length ? certe : voci.filter((v) => cosa.some((p) => forte(p) && v.testa.some((w) => parente(p, w))));
