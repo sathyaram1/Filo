@@ -95,18 +95,39 @@
   const CLIC_PRIMA_MS = 3000;
   const staccati = [];
 
-  function suonato(detail, ultimoClic) {
-    const src = typeof detail === 'string' ? detail : '';
-    if (!src || !/^(blob:|https?:|data:audio\/)/i.test(src) || src.length > 4096) return;
-    const clic = ultimoClic && Date.now() - ultimoClic.t < CLIC_PRIMA_MS ? ultimoClic.el : null;
-    if (!clic) return;
-    const audio = !/^data:video|\.(mp4|webm|mov|m4v)(?:$|[?#])/i.test(src);
-    for (let i = staccati.length - 1; i >= 0; i--) if (staccati[i].src === src) staccati.splice(i, 1);
-    staccati.push({ src, el: clic, audio });
+  // `vie`: il punto premuto e chi lo contiene. `daFilo`: fatto partire dalla chat, l'utente non l'ha ascoltato.
+  function annota(s) {
+    for (let i = staccati.length - 1; i >= 0; i--) if (staccati[i].src === s.src) staccati.splice(i, 1);
+    staccati.push(s);
     if (staccati.length > STACCATI_MAX) staccati.shift();
   }
 
+  function suonato(detail, ultimoClic) {
+    const src = typeof detail === 'string' ? detail : '';
+    if (!src || !/^(blob:|https?:|data:audio\/)/i.test(src) || src.length > 4096) return;
+    if (!ultimoClic || !ultimoClic.vie.length || Date.now() - ultimoClic.t >= CLIC_PRIMA_MS) return;
+    annota({ src, vie: ultimoClic.vie, audio: !/^data:video|\.(mp4|webm|mov|m4v)(?:$|[?#])/i.test(src) });
+  }
+
   const sopra = (n) => n.parentElement || (n.parentNode && n.parentNode.host) || null;
+
+  // Un riquadro grande come la pagina non è «il lettore» (un messaggio, un lettore piccolo).
+  const LETTORE_ALTO_MAX = 400;
+  const LETTORE_AREA_MAX = 0.3;
+  const SOPRA_MAX = 12;
+  function eUnLettore(n) {
+    if (!n || n === document.body || n === document.documentElement) return false;
+    let r;
+    try { r = n.getBoundingClientRect(); } catch (_) { return false; }
+    return r.height <= LETTORE_ALTO_MAX && r.width * r.height <= LETTORE_AREA_MAX * Math.max(1, window.innerWidth * window.innerHeight);
+  }
+
+  // Dove sta adesso il lettore di un media staccato: al play il sito cambia l'icona o il tasto premuto, e resta chi lo
+  // conteneva. null: il messaggio non è più nella pagina (un'altra conversazione).
+  function postoDi(s) {
+    const n = s.vie.find((x) => x.isConnected);
+    return eUnLettore(n) ? n : null;
+  }
 
   // Il tasto «play» di un vocale mai ascoltato (#1815.4): il file nella pagina ancora non c'è, lo carica il sito al
   // primo play. Lo dicono nome, titolo o icona (data-icon="audio-play" su WhatsApp Web), del tasto o del riquadro; un
