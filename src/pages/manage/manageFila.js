@@ -64,6 +64,22 @@
     document.querySelectorAll('[data-quanto-id][data-titolo]').forEach((el) => {
       el.title = titolo(el.getAttribute('data-quanto-id'), el.getAttribute('data-titolo'));
     });
+    document.querySelectorAll('[data-fusione-id]').forEach((el) => {
+      const t = conPostoFusione(el.getAttribute('data-fusione-id'), el.getAttribute('data-nome'));
+      if (el.textContent !== t) el.textContent = t;
+    });
+  }
+
+  function conPostoFusione(id, nome) {
+    const p = window.SN_FILA_QUANTO ? window.SN_FILA_QUANTO.testoFusione(fusioni, id) : '';
+    return p ? `${nome}: ${p}` : nome;
+  }
+
+  /** Il segno «Unit sulla fusione» col posto nella fila (#3746): arriva dopo, senza ridisegnare la riga né il dettaglio. */
+  function fusioneHtml(fb, [nome, perche]) {
+    if (ganci.admin()) chiedi();
+    const id = String(fb._id);
+    return `<span class="mg-work-idle mg-attesa-server" data-fusione-id="${esc(id)}" data-nome="${esc(nome)}" title="${esc(perche)}">${esc(conPostoFusione(id, nome))}</span>`;
   }
 
   const firma = () => JSON.stringify([accesa, voci, stato]);
