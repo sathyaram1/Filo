@@ -844,7 +844,7 @@
     },
     {
       id: 'in-prova', title: 'Le scelte in prova', category: 'settings',
-      desc: 'In cima alle Preferenze la sezione «In prova» elenca le scelte di aspetto che chi sviluppa Filo ha costruito in due forme e sta ancora decidendo quale tenere di serie (per esempio se nel tasto destro la riga del nome c’è sempre o solo al passaggio su un’icona). Ogni riga ha la domanda e lo stesso comando che quella impostazione ha nelle Impostazioni avanzate: cambiarlo lì cambia davvero l’impostazione, e anche il comando delle avanzate. Al passaggio del mouse la riga dice quali forme si provano, quale è di serie e da quando; col tasto destro «Vai all’impostazione» porta al suo posto nelle avanzate, «Spiega la prova» la fa spiegare all’Aiuto, «Rimetti di serie» torna alla forma di serie. Quando non c’è niente in prova la sezione non compare.',
+      desc: 'In cima alle Preferenze la sezione «In prova» elenca le scelte di aspetto che chi sviluppa Filo ha costruito in due forme e sta ancora decidendo quale tenere di serie (per esempio se nel tasto destro la riga del nome c’è sempre o solo al passaggio su un’icona). Ogni riga ha la domanda e lo stesso comando che quella impostazione ha nelle Impostazioni avanzate: cambiarlo lì cambia davvero l’impostazione, e anche il comando delle avanzate. Al passaggio del mouse la riga dice quali forme si provano, quale è di serie e da quando; col tasto destro «Vai all’impostazione» porta al suo posto nelle avanzate, «Spiega la prova» la fa spiegare all’Aiuto, «Torna alla partenza» rimette la forma di serie. Quando non c’è niente in prova la sezione non compare.',
       invoke: 'Pagina filo://preferences/preferences.html#sec-in-prova, oppure chiedendo a Filo «cosa state provando?»: la apre lui.',
     },
     {
