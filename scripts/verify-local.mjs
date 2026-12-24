@@ -549,41 +549,32 @@ export function withFixed(state, branch, { report, sha, at, dirty = false, dirty
   }
   const sporcoServer = testoServerSporco(server, 'la consegna vale per i commit');
   if (sporcoServer) return { ok: false, reason: `consegna non registrata: ${sporcoServer}` };
+  const lungo = reportTroppoLungo(report);
+  if (lungo) return { ok: false, reason: `consegna non registrata: ${lungo}` };
+  const partenza = prev.pending.shaPulizia || prev.pending.sha || '';
+  const partenzaServer = String(prev.pending.serverSha || '');
+  const puntaServer = String((server && server.sha) || '');
+  const senzaCommit = ROUND.consegnaSenzaCommit({ partenza, punta: sha, partenzaServer, puntaServer });
+  if (senzaCommit) return { ok: false, reason: `consegna non registrata: ${senzaCommit}` };
+  const serverFermo = partenzaServer === puntaServer;
   const when = at || new Date().toISOString();
   const rounds = Array.isArray(prev.rounds) ? prev.rounds.slice() : [];
   const pending = Array.isArray(prev.pending.findings) ? prev.pending.findings : [];
-  const base = {
+  if (rounds.length) rounds[rounds.length - 1] = { ...rounds[rounds.length - 1], outcome: 'corretto' };
+  const chiusura = { rilievi: pending, shaPrima: partenza };
+  if (!serverFermo && puntaServer) Object.assign(chiusura, { ramoServer: server.ramo, shaPrimaServer: partenzaServer });
+  s[branch] = {
     ...prev,
     pending: null,
-    fixedReport: String(report || '').slice(0, MAX_CRITIQUE_BYTES),
+    fixedReport: String(report || ''),
     fixedSha: sha || '',
     fixedServer: coppiaServer(server),
     fixedAt: when,
+    verdict: 'fixed',
+    derived: senzaCorretti(prev.derived, pending),
+    rounds,
+    chiusura,
   };
-  // Nessun commit nuovo dopo la critica (o dopo la pulizia), né sull'app né sul ramo del server (#1062): niente è
-  // stato corretto, e non c'è niente da riverificare.
-  const partenza = prev.pending.shaPulizia || prev.pending.sha || '';
-  const partenzaServer = String(prev.pending.serverSha || '');
-  const serverFermo = partenzaServer === String((server && server.sha) || '');
-  if (sha && partenza && sha === partenza && serverFermo) {
-    if (rounds.length) rounds[rounds.length - 1] = { ...rounds[rounds.length - 1], outcome: 'non corretto' };
-    // Fermano solo gli interni.
-    const gravi = pending.filter((f) => ROUND.sedeDi(f.sede) === 'i' && Number(f.level) >= 2);
-    const lievi = pending.filter((f) => !gravi.includes(f));
-    // Un «?» che la critica dava per corretto con la consigliata qui non lo è: la sua domanda non si apre sul lavoro.
-    const derived = senzaNonCorretti(prev.derived, pending);
-    if (gravi.length) {
-      // Anche qui il lavoro si ferma e decide l'owner: bilanci azzerati, e gli altri interni restano come nello stop della critica.
-      s[branch] = { ...base, verdict: 'fail', critique: criticaDelFermo(gravi.concat(lievi)), derived, rounds, counts: {} };
-      return { ok: true, state: s, outcome: 'stop', blocking: gravi, sospesi: lievi };
-    }
-    s[branch] = { ...base, verdict: 'pass', derived: derived.concat(senzaNumero(lievi)), rounds };
-    return { ok: true, state: s, outcome: 'pass', derived: lievi };
-  }
-  if (rounds.length) rounds[rounds.length - 1] = { ...rounds[rounds.length - 1], outcome: 'corretto' };
-  const chiusura = { rilievi: pending, shaPrima: partenza };
-  if (!serverFermo && server && server.sha) Object.assign(chiusura, { ramoServer: server.ramo, shaPrimaServer: partenzaServer });
-  s[branch] = { ...base, verdict: 'fixed', rounds, chiusura };
   return { ok: true, state: s, outcome: 'fixed', serverMosso: !serverFermo };
 }
 
