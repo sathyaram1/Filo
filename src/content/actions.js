@@ -1766,9 +1766,22 @@
     } catch (_) {}
   }
 
+  // I video a cui chi guarda ha tolto l'audio da qui: muti, ma restano il contenuto e non un'anteprima.
+  const zittiti = new WeakSet();
   function toggleMediaMute(el) {
     if (!el) return;
-    try { el.muted = !el.muted; } catch (_) {}
+    try {
+      el.muted = !el.muted;
+      if (el.muted) zittiti.add(el); else zittiti.delete(el);
+    } catch (_) {}
+  }
+
+  // Il filmatino che una scheda fa partire al passaggio del mouse (#501): dentro un collegamento, muto (l'unico modo in
+  // cui un sito lo avvia senza un clic) e senza i controlli del lettore. La durata non conta: alcuni siti ci suonano
+  // il video intero.
+  function eUnFilmatino(el, link) {
+    return !!link && !!el && el.tagName === 'VIDEO' && !el.staccato && !el.controls
+      && (!!el.muted || el.volume === 0) && !zittiti.has(el);
   }
 
   // Ripetizione e controlli non danno riscontro a schermo (il filmato continua identico):
