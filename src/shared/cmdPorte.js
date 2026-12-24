@@ -135,8 +135,15 @@
   function porteAperte(testo, c, prof = 0) {
     if (prof > 8) return 'ignoto';
     const { comandi, interni } = comandiDi(testo, c);
-    // Con solo `&&` quello che segue un `cd` parte solo se il `cd` è riuscito.
-    const soloE = comandi.every((x) => ['&&', '', '(', ')'].includes(x.sep));
+    // Finché nel suo gruppo ci sono solo `&&`, quello che segue un `cd` parte solo se il `cd` è riuscito.
+    const soloE = (k) => {
+      if (comandi[k].sep !== '&&') return comandi[k].sep === '' || comandi[k].sep === ')';
+      for (let j = k + 1, n = 0; j < comandi.length && n >= 0; j++) {
+        if (comandi[j].sep === '(') n += 1; else if (comandi[j].sep === ')') n -= 1;
+        else if (!n && !['&&', '|', ''].includes(comandi[j].sep)) return false;
+      }
+      return true;
+    };
     const pila = [];
     let cartelle = [c];
     let esito = '';
