@@ -147,7 +147,7 @@ test('alla seconda scheda rotta il blocco si spegne per tutte: chi aspettava rip
   try {
     await liste(app, REGOLE);
     const va = await openTab(s.url('/watch?v=va&modo=ok'));
-    await expect.poll(() => avanti(va), { timeout: 10_000 }).toBeGreaterThan(0.5);
+    await expect.poll(() => avanti(va), { timeout: 10_000 }).toBeGreaterThan(4);
 
     await openTab(s.url('/watch?v=rotta1&modo=avviso'));
     await expect.poll(() => s.quante('/watch?v=rotta1'), { timeout: 10_000 }).toBe(2);
