@@ -63,7 +63,10 @@
 
   // Dopo che la pagina ha riscritto i comandi da impostazioni lette o cambiate altrove (senza eventi).
   function aggiorna() {
-    for (const r of righe.values()) r.segui();
+    for (const [div, r] of righe) {
+      r.segui();
+      div.title = window.SN_PROVE.spiegazione(r.prova);
+    }
   }
 
   function vaiAllImpostazione(orig) {
