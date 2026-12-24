@@ -84,8 +84,11 @@ test('una scheda va sulle cuffie col nome del sistema; il sito quei nomi non li 
   assert.equal(await s.porte['filo:volume-uscite']({ sender: {} }, { apri: true }), false, 'chi non è una scheda non li apre');
   assert.equal((await Schede.porta('scheda:t1', { id: 'u9', nome: 'Televisore' })).errore, 'uscita-non-cambiata');
   assert.equal(el.sinkId, 'abc');
-  assert.equal((await Schede.porta('scheda:t1', null)).ok, true);
-  assert.equal(el.sinkId, '');
+  Schede.riportaOrfane([{ id: 'u2' }]);
+  assert.equal(el.sinkId, 'abc');
+  Schede.riportaOrfane([{ id: 'u1' }]);
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(el.sinkId, '', 'staccate le cuffie, la scheda torna a sentirsi dal computer');
   assert.equal(await s.porte['filo:volume-uscite']({ sender: s.wc }, { apri: true }), false, 'un sito da solo non può farseli mostrare');
 });
 
