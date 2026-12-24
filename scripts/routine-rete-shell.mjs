@@ -446,7 +446,10 @@ class Lettore {
       this.lista(')', sotto(ctx));
       return;
     }
+    // `$[…]` è un conto anche lui.
+    if (d.startsWith('$[')) this.ignoto();
     if (!d.startsWith('${')) { this.i += 1; return; }
+    if (!ESPANSIONE_FERMA.test(s.slice(this.i, this.i + 200))) this.ignoto();
     this.i += 2;
     for (;;) {
       const c = s[this.i];
