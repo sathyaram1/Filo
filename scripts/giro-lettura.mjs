@@ -56,6 +56,8 @@ export function leggiJson(f) {
   try { return JSON.parse(readFileSync(f, 'utf8')); } catch (_) { return null; }
 }
 
+const leggiTesto = (f) => { try { return readFileSync(f, 'utf8'); } catch (_) { return ''; } };
+
 /** Il testo per l'agente: il ruolo, poi il blocco del giro coi percorsi relativi alla sua cartella. PURA. */
 export function promptGiro(ruolo, { giro }) {
   const dati = { conteggi: giro.conteggi, fusioniAlGiorno: giro.fusioniAlGiorno, config: giro.config, posti: giro.posti, candidati: giro.candidati,
