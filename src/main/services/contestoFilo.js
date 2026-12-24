@@ -197,9 +197,13 @@ function fotografa({ incognito = false, soloQuesta = false, sezioni, ancora = nu
       return { testo: f.testo, epoca: f.epoca, cambiate: TV().rendiCambiate(d.cambiate), nuova: false, daFuori: daFuoriDi(d.viste) };
     }
   }
+  const ts = new Date(ora).toISOString();
   const nuova = {
     epoca: ++ultimaEpoca,
-    testo: TV().parteUtente(sezioni, { ts: new Date(ora).toISOString() }),
+    testo: TV().parteUtente(sezioni, { ts }),
+    // Chi compatta usa memoria e diario: le sezioni col testo di altri (i titoli delle schede aperte) non gli servono, e
+    // da lì una riga scritta da un sito diventerebbe memoria senza che il pezzo risulti sospetto (#3462).
+    perCompattare: TV().parteUtente(sezioni.filter((s) => !s.daFuori), { ts }),
     viste: TV().confronta(new Map(), sezioni).viste,
     ancora,
     usata: ora,
