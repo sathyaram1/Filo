@@ -135,6 +135,18 @@ export function righeBiglietti(b) {
       : ['- nessun biglietto'])];
 }
 
+/**
+ * Quanti lavori sono ripartiti da soli su un ramo in conflitto con main (#3539): nessuno sveglia il manutentore, e senza
+ * questa riga non saprebbe che esistono. Un server che non li conta non manda niente. PURA.
+ */
+export function rigaRipartite(r) {
+  if (r === undefined) return [];
+  if (!r || typeof r !== 'object' || r.nonLette) return ['Ripartiti da soli in conflitto con main: non letti.'];
+  const numeri = (Array.isArray(r.numeri) ? r.numeri : []).map((n) => `#${unaRiga(n).replace(/^#/, '')}`);
+  const volte = Number.isFinite(Number(r.volte ?? NaN)) ? Number(r.volte) : '-';
+  return [`Ripartiti da soli in conflitto con main negli ultimi ${Number(r.giorni) || '-'} giorni: ${volte}${numeri.length ? ` (${numeri.join(', ')})` : ''}.`];
+}
+
 function numeriDelConto(c) {
   const n = (x) => (Number.isFinite(Number(x)) && x !== null && x !== '' ? String(Number(x)) : '-');
   // Nella storia chi tiene un posto è già una riga senza battito (pacemaker.contoDellaStoria).
