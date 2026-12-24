@@ -875,7 +875,7 @@ service cloud.firestore {
     // un `seq` più alto del contatore.
     match /counters/{name} {
       allow read: if true;
-      allow create: if isAdmin()
+      allow create: if isAdmin() && aperto()
         && request.resource.data.keys().hasOnly(['value'])
         && request.resource.data.value is int
         && request.resource.data.value >= 0;
