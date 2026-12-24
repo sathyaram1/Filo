@@ -27,12 +27,20 @@ async function conTrasporto(finto, fn) {
 // Un DNS finto: risponde con `risposte` una dopo l'altra (l'ultima resta), e conta le domande.
 async function conDns(risposte, fn) {
   const vero = dns.promises.lookup;
+  const veraDiNet = dns.lookup;
   const domande = [];
-  dns.promises.lookup = async (nome) => {
+  const rispondi = (nome) => {
     domande.push(nome);
     return risposte[Math.min(domande.length, risposte.length) - 1].map((address) => ({ address, family: address.includes(':') ? 6 : 4 }));
   };
-  try { return await fn(domande); } finally { dns.promises.lookup = vero; }
+  dns.promises.lookup = async (nome) => rispondi(nome);
+  // Quella che una connessione usa da sé, se nessuno le dà i record: senza, una seconda domanda non si vedrebbe.
+  dns.lookup = (nome, opzioni, fatto) => {
+    if (net.isIP(nome)) { veraDiNet(nome, opzioni, fatto); return; }
+    const r = rispondi(nome);
+    process.nextTick(() => (opzioni && opzioni.all ? fatto(null, r) : fatto(null, r[0].address, r[0].family)));
+  };
+  try { return await fn(domande); } finally { dns.promises.lookup = vero; dns.lookup = veraDiNet; }
 }
 
 async function conServer(gestore, fn) {
