@@ -91,7 +91,7 @@
   function volumeUdibile(attuale, percorso) {
     if (attuale === undefined || attuale === null || Number(attuale) !== 0) return null;
     const volume = partenzaDi(percorso) || delCodice(percorso);
-    return { volume, frase: `; il volume era a zero, ora è al ${volume}%` };
+    return { volume, partenza: partenzaDi(percorso) ? [percorso] : [], frase: `; il volume era a zero, ora è al ${volume}%` };
   }
   function suoneriaTempi() {
     if (!global.SN_SUONERIA_TEMPI && typeof require === 'function') require('./suoneriaTempi.js');
