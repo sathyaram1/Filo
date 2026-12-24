@@ -655,7 +655,7 @@
       for (const f of c.note.sostituiti.splice(0)) c.note.cestino.add(f);
       // Una copia o uno spostamento torna al 2 delle modifiche; chi era già 3 per conto suo (tee, Set-Content) resta lì.
       if (costoDi(d) === 3 && !det.restaTre) d = metti(d, 2, M.cestino);
-      else if (costoDi(d) < 4 && d.motivoCosto !== M.scarica) d = metti(d, costoDi(d), M.cestino);
+      else if (costoDi(d) < 4 && !SCARICANO.has(d.motivoCosto)) d = metti(d, costoDi(d), M.cestino);
     } else if (det.motivo === P.PUO_SOVRASCRIVERE) d = almeno(d, 4, M.sovrascriveIgnoto);
 
     // Dove scrive e cosa legge: le porte d'ingresso valgono 4 a chi scrive, i posti delicati 3 a chi li legge.
