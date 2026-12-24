@@ -1070,29 +1070,10 @@
     if (m.retryable) parts.push(retry);
     if (m.clearChat) {
       parts.push('<button class="dk-retry" data-clear-chat="1" title="Chiede conferma, poi svuota la chat di questo mazzo">Svuota la chat…</button>');
-    } else if (m.cardIds && m.cardIds.length) {
-      const label = Chat.listLabel(m.cardIds.length, m.title);
-      // Le righe di una lista chiusa non si disegnano: una chat salvata cresce di sessione in sessione, e
-      // renderChat gira a ogni pezzo di ragionamento. Senza una scelta dell'utente è aperta solo l'ultima (§3.3).
-      const open = m.expanded === undefined ? isLast : !!m.expanded;
-      const ids = open ? Chat.sortIds(m.cardIds, cardsById, m.sort) : [];
-      // Import via chat (§11.2): oltre al toggle per riga, un bottone che
-      // aggiunge/aggiorna TUTTE le carte riconosciute in un colpo solo — con
-      // 100 carte di una lista incollata, cliccare riga per riga è attrito
-      // puro. Resta comunque una conferma esplicita, mai automatica.
-      const unchecked = new Set(open && Array.isArray(m.uncheckedIds) ? m.uncheckedIds : []);
-      const importDone = open && !!m.importQty && !importAllWouldChange(m);
-      const importAllHtml = open && m.importQty
-        ? `<button class="dk-import-all" data-import-all="1" ${importDone ? 'disabled' : ''}>${importDone ? 'Aggiunte ✓' : 'Aggiungi tutte al mazzo'}</button>`
-        : '';
-      parts.push(`
-        <button class="dk-list-summary" data-toggle-list="1" aria-expanded="${open ? 'true' : 'false'}" title="${esc(label)}">
-          <span>${open ? '▾' : '▸'}</span>
-          <span class="dk-list-title">${esc(label)}</span>
-        </button>
-        <div class="dk-cardlist" ${open ? '' : 'hidden'}>${open ? importAllHtml + ids.map((id) => chatRowHtml(id, m.importQty && m.importQty[id], unchecked.has(id))).join('') : ''}</div>`);
-    } else if (!m.reply) {
-      parts.push('<p class="dk-msg-text dk-msg-pending">Nessun risultato.</p>');
+    } else {
+      const carte = lista.html(m, isLast);
+      if (carte) parts.push(carte);
+      else if (!m.reply) parts.push('<p class="dk-msg-text dk-msg-pending">Nessun risultato.</p>');
     }
     return `<div class="dk-msg dk-msg-bot${testo ? ' sn-con-azioni-msg' : ''}" data-msg-i="${m._i}">${parts.join('')}</div>`;
   }
