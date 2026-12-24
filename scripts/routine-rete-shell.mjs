@@ -364,7 +364,7 @@ class Lettore {
         this.i += 2;
       } else { fine += c; this.i += 1; }
     }
-    if (this.i === da) dubbio('delimitatore');
+    if (this.i === da || s[da] === '#') dubbio('delimitatore');
     return { cmd, tab, fine, quotato, ctx: sotto(ctx) };
   }
 
