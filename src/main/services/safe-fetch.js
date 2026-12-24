@@ -169,6 +169,7 @@ function trasporto(url, { method = 'GET', body, headers, signal, lookup } = {}) 
       no(Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' }));
     });
     req.on('response', (msg) => {
+      risposta = msg;
       try { ok(comeResponse(msg, u.href, method)); } catch (e) { req.destroy(); no(e); }
     });
     req.end(dati || undefined);
