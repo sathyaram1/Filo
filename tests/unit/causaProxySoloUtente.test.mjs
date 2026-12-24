@@ -42,7 +42,7 @@ test('la causa del proxy vale per ogni uscita, e una chiave di un servizio non l
 const FERMATA = { type: 'CERCA_WEB', query: 'walking on sunshine', _executed: false, _output: { blocked: 'segreto', frase: GENERICA, fraseUtente: PRECISA } };
 
 test('la riga della chat, in diretta e riaperta, dice la causa del proxy', () => {
-  const inDiretta = globalThis.SN_RIGHE_ATTIVITA.rigaAttivita(FERMATA).text;
+  const inDiretta = globalThis.SN_RIGHE_ATTIVITA.riga(FERMATA).text;
   assert.equal(inDiretta, PRECISA.charAt(0).toUpperCase() + PRECISA.slice(1));
   // La voce passa dal disco e viene ricompattata: la causa resta intera.
   const [voce] = E.vociArchivio(JSON.parse(JSON.stringify(E.vociArchivio([FERMATA]))));
