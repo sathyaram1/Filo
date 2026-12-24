@@ -579,7 +579,10 @@ async function refreshLive() {
 // Senza un modello servibile la frase che dice perché, con la strada ai Crediti, sta in fondo al filo.
 // `spiega`: la parola della frase che porta il perché al passaggio (la configurazione dei modelli non arrivata, #3305).
 // `configAssente`: la frase dice «riprova», quindi accanto c'è il tasto che rilegge subito la configurazione.
+let senzaModello = '';
+let erroreInFondo = '';
 function mostraSenzaModello(testo, spiega = null, configAssente = false) {
+  senzaModello = testo || '';
   if (testo && spiega && self.SN_SPIEGAZIONI?.testoCon) homeMessageEl.replaceChildren(self.SN_SPIEGAZIONI.testoCon(document, testo, spiega));
   else homeMessageEl.textContent = testo || '';
   if (testo && configAssente) homeMessageEl.appendChild(tastoRiprovaConfigurazione());
