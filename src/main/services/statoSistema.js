@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFile, spawn } = require('node:child_process');
 const { PS_COMANDI, filaComandi } = require('./comandiNelLettore');
+const { batterieLinux } = require('./batteriaSistema');
 
 const GIRO_MS = 3000;
 // Si legge finché qualcuno guarda: una home aperta chiede ogni 30 s, un turno di chat chiede una volta.
