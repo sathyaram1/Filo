@@ -338,7 +338,7 @@
     const { collegamenti, immagini } = contenuto(h);
     const letto = h ? testo(h) : '';
     const url = t.trim();
-    const soloIndirizzo = eIndirizzo(url);
+    const soloIndirizzo = scrittoComeIndirizzo(url);
     const unaImmagine = immagini.length === 1 && !senzaSpazi(letto);
     let cosa = 'testo';
     if ((immagine && !senzaSpazi(letto) && (!url || soloIndirizzo || immagineScritta(url))) || (unaImmagine && (!url || soloIndirizzo))) cosa = 'immagine';
