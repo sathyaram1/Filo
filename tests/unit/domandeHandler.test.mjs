@@ -81,6 +81,24 @@ test('rispondi: passano solo id, scelta intera e testo; senza nessuno dei due il
   assert.equal(ricevute.length, 0);
 });
 
+test('server in manutenzione (#2825): la risposta aspetta nel main e parte da sola; un rifiuto diverso no', async () => {
+  const Pendenti = require(join(ROOT, 'src', 'main', 'services', 'rispostePendenti.js'));
+  const inAttesa = async () => (await chiama({ type: MSG.DOMANDE_IN_ATTESA })).voci;
+  rispondi = () => ({ status: 503, body: { error: { status: 'UNAVAILABLE', message: globalThis.SN_MANUTENZIONE.FRASE, details: { reason: 'manutenzione' } } } });
+  assert.deepEqual(await chiama({ type: MSG.DOMANDA_RISPONDI, id: 'D-3', testo: 'va bene' }), { ok: true, inAttesa: true });
+  await Pendenti.riprova();
+  assert.deepEqual(await inAttesa(), [{ id: 'D-3', testo: 'va bene' }]);
+  rispondi = () => ({ status: 200, body: { result: { ok: true } } });
+  ricevute = [];
+  await Pendenti.riprova();
+  assert.deepEqual(ricevute[0].data, { op: 'rispondi', id: 'D-3', testo: 'va bene' });
+  assert.deepEqual(await inAttesa(), []);
+
+  rispondi = () => ({ status: 503, body: { error: { status: 'UNAVAILABLE', message: 'giù' } } });
+  assert.deepEqual(await chiama({ type: MSG.DOMANDA_RISPONDI, id: 'D-3', testo: 'va bene' }), { ok: false, error: 'giù' });
+  assert.deepEqual(await inAttesa(), []);
+});
+
 test('callable non ancora pubblicata: la pagina lo legge in chiaro', async () => {
   rispondi = () => ({ status: 404, html: '<html>Page not found</html>' });
   const r = await chiama({ type: MSG.DOMANDE_ELENCO });
