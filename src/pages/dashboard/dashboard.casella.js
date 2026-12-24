@@ -350,7 +350,7 @@ function attachImageLightbox(img, src) {
   });
 }
 // Quello che la barra fa da sé, senza il modello: vero se l'ha fatto.
-async function comandoLocale(text, { incollato = false } = {}) {
+async function comandoLocale(text, { incollato } = {}) {
   Comandi.lasciaNonRisolto();
   Coda.fineRisali();
   // «cerca nel filo X» apre la stessa ricerca del suo tasto (#2372), con X già scritto.
