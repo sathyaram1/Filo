@@ -37,6 +37,7 @@
     global.SN_VOCI_PAGINA = Array.isArray(global.SN_VOCI_PAGINA) ? global.SN_VOCI_PAGINA : [];
     if (!global.SN_VOCI_PAGINA.includes(vociMenu)) global.SN_VOCI_PAGINA.push(vociMenu);
     if (!host) return;
+    Misura.prepara();
     P().frecceFraRighe(host);
     document.addEventListener('visibilitychange', () => {
       if (!aperta) return;
