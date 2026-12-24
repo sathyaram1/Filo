@@ -174,6 +174,8 @@ che non deve fermare il lavoro si scrive col segno che non lo ferma.
 
 La critica registrata non si modifica più.
 
+<!-- includi: _libreria-nuova.md -->
+
 ## Dopo la registrazione
 
 Quello che il comando stampa è la risposta del server, e fa parte delle tue
