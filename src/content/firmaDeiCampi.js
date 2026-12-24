@@ -49,12 +49,12 @@
   // dice a quale messaggio rispondeva. Un pezzo per ogni riquadro che la contiene, dal più interno. Mai il testo dei
   // campi, dei pulsanti o di Filo. `tetto` più largo: tutto il testo che precede nel riquadro dove basta, non oltre.
   const NON_CONTESTO = 'input, textarea, select, option, button, script, style, noscript, template, [data-sn-ui]';
-  function livelliDi(el, tetto = R.CONTESTO_LETTERE) {
-    const nodi = tetto > R.CONTESTO_LETTERE ? 5000 : 500;
+  function livelliDi(el, tetto = R.CONTESTO_LETTERE, { basta = R.CONTESTO_LETTERE, posto = false } = {}) {
+    const nodi = tetto > basta ? 5000 : 500;
     const livelli = [];
     let lettere = 0;
     let ref = el;
-    for (let livello = 0; livello < 16 && lettere < R.CONTESTO_LETTERE; livello++) {
+    for (let livello = 0; livello < 16 && lettere < basta; livello++) {
       const su = ref.parentNode;
       if (!su || su.nodeType === 9) break;
       const pezzi = [];
