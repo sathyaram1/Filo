@@ -4,6 +4,7 @@
 'use strict';
 
 const nomiUscite = require('./nomiUscite');
+const { nomeDellaScheda } = require('./nomeDellaScheda');
 
 // Una scheda ferma da poco è «in pausa»; una che ha suonato stamattina no.
 const IN_PAUSA_MS = 30 * 60 * 1000;
