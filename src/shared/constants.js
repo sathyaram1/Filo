@@ -1794,6 +1794,8 @@
     ...MODELLI,
     nascosteDellaTraduzione,
     NASCOSTE_TRADUZIONE,
+    COMMENTI_TUTTI,
+    modoCommentiTutti,
     ACCESSI_LETTURA,
     accessiLettura,
     SONDAGGIO_BT,
