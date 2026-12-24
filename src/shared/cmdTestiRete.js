@@ -121,18 +121,23 @@
         out += fam === 'posix' && /^(?:-I)?\{\}$/.test(d) ? d.replace('{}', '0') : parola;
         continue;
       }
+      // Il `2` di `2>x` non è una parola del comando.
+      if (/^(?:\d+|\*)$/.test(parola) && /[<>]/.test(riga[m.index + parola.length] || '')) { out += parola; continue; }
+      const indirizzo = !attesa && /^["']?https?:\/\/[^\s"'`$]*["']?$/i.test(parola);
+      const o = attesa || indirizzo ? null : opzioneDiRete(prog, parola);
+      dubbio = dubbio || (o ? !o.certa : false) || (indirizzo ? fam !== 'posix' && incerta(parola, true) : incerta(parola, !!attesa || !!o));
+      // Col valore attaccato l'opzione si legge lo stesso: `-sT.config/x`, staccato, si misura come un percorso.
+      if (dubbio && !(o && o.da > 0)) { out += grezza(parola); attesa = ''; continue; }
       if (attesa) {
-        out += valoreDiRete(prog, attesa, '') ? testo(attesa, parola) : parola;
+        out += valoreDiRete(prog, attesa, '') ? testo(attesa, parola) : grezza(parola);
         attesa = '';
         continue;
       }
-      if (/^["']?https?:\/\/[^\s"'`$]*["']?$/i.test(parola)) { out += '0'; continue; }
-      const o = opzioneDiRete(prog, parola);
+      if (indirizzo) { out += '0'; continue; }
       if (o && o.attende) attesa = o.nome;
-      if (!o || o.da < 0) { out += parola; continue; }
+      if (!o || o.da < 0) { out += grezza(parola); continue; }
       const valore = parola.slice(o.da);
-      // `-sT.config/x`: staccato, il valore si legge come un percorso.
-      out += `${parola.slice(0, o.da)}${/^--/.test(parola) ? '' : ' '}${valoreDiRete(prog, o.nome, '') ? testo(o.nome, valore) : valore}`;
+      out += `${parola.slice(0, o.da)}${/^--/.test(parola) ? '' : ' '}${!dubbio && valoreDiRete(prog, o.nome, '') ? testo(o.nome, valore) : grezza(valore)}`;
     }
     return out;
   }
