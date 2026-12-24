@@ -406,8 +406,8 @@ async function consigliaOra(c) {
   consiglio = {
     alle: adesso(),
     v: m ? {
-      tipo: m.tipo, minuti: m.minuti, ...(m.chiave ? { chiave: m.chiave, nome: m.nome } : { modalita: m.modalita }),
-      frase: r.frase || (m.tipo === 'modalita' ? 'Il processore può andare più piano.' : `${m.tipo === 'chiudi' ? m.nome : sitoDi(m.url)} pesa per il ${m.percento}% del consumo.`),
+      tipo: m.tipo, minuti: m.minuti, ...(m.chiave ? { chiave: m.chiave, nome: m.nome } : m.tipo === 'luminosita' ? { a: m.a } : { modalita: m.modalita }),
+      frase: r.frase || (m.tipo === 'modalita' ? 'Il processore può andare più piano.' : m.tipo === 'luminosita' ? `Lo schermo è al ${m.da}% della luminosità.` : `${m.tipo === 'chiudi' ? m.nome : sitoDi(m.url)} pesa per il ${m.percento}% del consumo.`),
     } : null,
   };
 }
