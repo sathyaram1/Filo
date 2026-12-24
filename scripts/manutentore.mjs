@@ -19,7 +19,7 @@ export * from './lib/manutentore-comandi.mjs';
 export { cloneDelServer, rigaCloneComEra, rigaClonePreparazioneFallita, rigaServerAssente } from './lib/clone-del-server.mjs';
 export { RAPPORTI_PAGINE_MAX, tutteLePagine } from './lib/rapporti-pagine.mjs';
 export { SCADENZA_CACHE_S, ATTESA_BLOCCANTE_MAX_S } from './session-report.mjs';
-export { righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale, righeAvvii, righeBiglietti } from './lib/stato-pause.mjs';
+export { righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale, righeAvvii, righeBiglietti, rigaRipartite } from './lib/stato-pause.mjs';
 export { righeAttese, righeCompitiAttese } from './lib/stato-attese.mjs';
 
 // Dalla copia fissata degli strumenti git e i marcatori del giro stanno nel progetto che la copia ricorda (#2340.2).
