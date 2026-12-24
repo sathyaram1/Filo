@@ -135,6 +135,8 @@
   // Cap difensivo: il prompt dice «max 2» ma l'AI può insistere; le ricerche oltre il
   // limite si ignorano in silenzio.
   const MAX_WEB_SEARCHES_PER_SESSION = 2;
+  // Ogni raccolta può far leggere centomila caratteri a un modello (#3063); la seconda sulla stessa pagina non la riscarica.
+  const MAX_COMMENTI_PER_SESSIONE = 5;
   // Ogni passo che l'Aiuto fa da solo è una chiamata pagata, e una pagina può chiederne all'infinito (#1049): oltre il
   // tetto di fila si ferma e chiede. Largo, perché aprire una a una trenta sezioni è un uso vero e costa solo un clic.
   const MAX_PASSI_DA_SOLO = 20;
