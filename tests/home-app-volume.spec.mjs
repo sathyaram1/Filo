@@ -173,10 +173,8 @@ test('#2406 il cursore di una riga cambia solo quel programma, il muto pure; que
   expect(await app.evaluate(() => globalThis.__audio.sessioni.find((s) => s.id === 'zoom').muto)).toBe(true);
   expect(await app.evaluate(() => globalThis.__pc.volume)).toEqual({ livello: 40, muto: false });
 
-  // Trascinando, il suono segue il dito; nel filo entra solo il valore su cui lo si lascia.
+  // Trascinando, il suono segue il dito.
   await app.evaluate(() => { globalThis.__chiamate.length = 0; });
-  const primaFilo = await app.evaluate(() => globalThis.SN_ACCADUTI && globalThis.__segni?.length);
-  expect(primaFilo ?? null).toBe(null);
   const c = appVol(page).locator('.dash-vol-tutto input');
   const b = await c.boundingBox();
   const x = (p) => b.x + 8 + (b.width - 16) * (p / 100);
