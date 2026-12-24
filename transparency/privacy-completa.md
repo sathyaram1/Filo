@@ -245,7 +245,7 @@ Detto in negativo, perché in negativo si controlla meglio. Sul mio server non a
 - dati sul dispositivo oltre a browser, sistema operativo, versioni di Filo ed Electron e l'impronta del computer, che arrivano con un feedback; coi contatori arriva solo la famiglia del sistema;
 - niente da servizi di analisi o di pubblicità: Filo ne blocca, non ne usa.
 
-Il tuo indirizzo IP il server lo vede passare, come ogni server, e il mio codice non lo conserva, salvo le due impronte degli inviti descritte sopra. I registri tecnici di Google Cloud, su cui il server gira, annotano le richieste e con loro l'indirizzo, per un tempo limitato. Se un giorno servisse conservarlo per fermare abusi, verrebbe conservato per un tempo dichiarato qui, e questo documento cambierebbe prima del codice.
+Il tuo indirizzo IP il server lo vede passare, come ogni server, e il mio codice non lo conserva: ne tiene solo le impronte, quelle degli inviti e quelle dei feedback, descritte sopra. I registri tecnici di Google Cloud, su cui il server gira, annotano le richieste e con loro l'indirizzo, per un tempo limitato. Se un giorno servisse conservarlo per fermare abusi, verrebbe conservato per un tempo dichiarato qui, e questo documento cambierebbe prima del codice.
 
 ## Il login
 
