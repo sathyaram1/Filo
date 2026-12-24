@@ -1000,6 +1000,21 @@ module.exports = function register(on, ctx) {
       return { ok: false, error: e?.message || String(e) };
     }
   }));
+  // Quali voci hanno una pausa lo decide il server, che rifiuta le altre col loro elenco (#2560).
+  on(MSG.AUTOMATION_PAUSE_TOGLI, ownerOnly(async (msg) => {
+    const voce = msg && typeof msg.voce === 'string' ? msg.voce : '';
+    if (!voce) return { ok: false, error: 'Quale pausa?' };
+    // Scaduta o tolta da un'altra parte mentre la pagina era aperta: quello che si voleva c'è già.
+    const finita = (reason) => reason === 'niente_da_togliere';
+    try {
+      const r = await callSecurityFunction('ownerManutentore', { op: 'pausa.togli', voce });
+      if (r && r.ok === false) return finita(r.reason) ? { ok: true, voce, gia: true } : { ok: false, error: String(r.detail || r.reason || 'Non riuscito.') };
+      return { ok: true, voce };
+    } catch (e) {
+      if (finita(e?.reason)) return { ok: true, voce, gia: true };
+      return { ok: false, error: erroreOwner(e, { cosa: 'togliere una pausa', nonAncora: 'Il server non sa ancora togliere una pausa: arriva col suo prossimo aggiornamento.' }) };
+    }
+  }));
 
   // I lavori server che restano locali (#2826): un documento solo, letto col token dell'owner (regola: solo admin).
   on(MSG.ROUTINE_LOCALI_GET, ownerOnly(async () => {
