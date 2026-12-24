@@ -241,7 +241,7 @@ test('i nuovi: il modello dà nome e icona a chi non è mai stato abbinato, una 
     await V._perProve.nomina();
     assert.equal(chiamate.length, 1, 'la ricerca dopo lo richiede di nuovo');
   } finally {
-    handlers.broadcastToFiloPages = inviaVero;
+    if (handlersVeri) require.cache[percorso] = handlersVeri; else delete require.cache[percorso];
     V.usaModello(null);
     V._perProve.azzera();
   }
