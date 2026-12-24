@@ -249,3 +249,5 @@ Rimisurato col banco corretto, Windows, 32 ripetizioni per lato: stesso commit c
 | cambio scheda, puntatore fermo | 15 | 15 | [-0,+20] | 100 |
 | 40 schede aperte da ore | 236 | 163 | [-86,-65] | |
 | memoria, MB, secondo lo scenario | 1443-1797 | 1379-1796 | | 1500 |
+
+**Passo 50 rimisurato** col banco corretto (51496535934, 32 ripetizioni per lato): scartato davvero. Il primo avvio è pari (714 e 681), ma impostazioni 209 → 243 [+11,+55] ed editor 110 → 131 [+12,+36]; guadagna solo download seconda volta, 160 → 152 [-13,-2]. Nella stessa corsa `velocita-corrette` fa scheda nuova 90 e impostazioni 209.
