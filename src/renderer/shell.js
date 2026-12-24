@@ -1938,7 +1938,7 @@
       const altre = tutte.filter((c) => c.dataset.attesa === '1' && c.dataset.closing !== '1').length;
       // Ogni avviso della pila, ovunque stia (angolo, in attesa dietro «+N», colonna della home, notifica del
       // sistema): il filo li prende tutti da qui (#1561.4).
-      const viste = figli.filter((c) => c.dataset.closing !== '1').map((c) => ({ id: c.dataset.nid || '', testo: testoDi(c), indirizzo: c.dataset.indirizzo || '' }));
+      const viste = figli.filter((c) => c.dataset.closing !== '1').map((c) => ({ id: c.dataset.nid || '', testo: testoDi(c), indirizzo: c.dataset.indirizzo || '', tipo: c._tipo || '' }));
       const cs = getComputedStyle(document.documentElement);
       const vars = {};
       for (const k of VAR_TEMA) vars[k] = cs.getPropertyValue(k).trim();
