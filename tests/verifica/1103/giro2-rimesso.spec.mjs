@@ -20,7 +20,7 @@ test('la riga «Rimesso al suo posto» ha il disegno, dal vivo e nella chat riap
     await clickConfirm(page, 'ok');
     await expect.poll(() => existsSync(file), { timeout: 15_000 }).toBe(false);
     await modelloFinto(app, [
-      { toolCalls: [chiama('r1', 'RIMETTI_FILE', {}), chiama('t1', 'TIMER', { secondi: 300, etichetta: 'Pasta' })] },
+      { toolCalls: [chiama('r1', 'RIMETTI_FILE', {}), chiama('t1', 'LEGGI_DOCUMENTO', { id: 'non-esiste' })] },
       { text: 'Rimesso tutto.' },
     ]);
     await chiedi(page, 'rimettilo dov\'era');
