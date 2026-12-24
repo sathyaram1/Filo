@@ -256,8 +256,13 @@ export function righeElenco(conto, { dettaglio = false } = {}) {
     ? Object.entries(conto.raccolte).map(([k, n]) => [k, n, ''])
     : Object.entries(perGruppo(conto.raccolte)).map(([k, v]) => [k, v.documenti, k.includes('/') ? `  (${raccolteParola(v.raccolte)})` : '']);
   const largo = String(conto.totale).length;
-  return [...voci.map(([k, n, coda]) => `${String(n).padStart(largo)}  ${k}${coda}`), `${String(conto.totale).padStart(largo)}  totale`];
+  const righe = [...voci.map(([k, n, coda]) => `${String(n).padStart(largo)}  ${k}${coda}`), `${String(conto.totale).padStart(largo)}  totale`];
+  // Un conteggio salvato prima del #2825 il numero non ce l'ha: la riga manca, invece di dire un numero sbagliato.
+  if (conto.prossimoFeedback !== undefined) righe.push(`${numero(conto.prossimoFeedback).padStart(largo)}  numero del prossimo feedback`);
+  return righe;
 }
+
+const numero = (n) => (Number.isInteger(n) ? `#${n}` : '–');
 
 const somma = (raccolte) => Object.values(raccolte || {}).reduce((s, n) => s + n, 0);
 
