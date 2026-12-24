@@ -41,6 +41,16 @@ test('ogni voce o si cambia da remoto o dice perché no', () => {
   }
 });
 
+test('ogni partenza si legge in parole, anche quella di una voce chiusa', () => {
+  for (const p of Object.keys(E.VOCI)) {
+    const detto = E.leggibile(p, E.partenzaDelCodice(p));
+    assert.ok(detto.trim() && !/[[\]{}"]|undefined|null/.test(detto), `${p}: «${detto}»`);
+  }
+  assert.equal(E.leggibile('autonomia.livello', 'default'), 'Normale');
+  assert.equal(E.leggibile('documenti.cartelle', ['documenti', 'download']), 'documenti, download');
+  assert.equal(E.leggibile('contestoFilo', { giorni: null }), 'come i predefiniti');
+});
+
 test('la partenza del codice è un valore che il canale accetterebbe', () => {
   for (const p of E.APERTE) {
     const r = E.valida(p, E.partenzaDelCodice(p));
