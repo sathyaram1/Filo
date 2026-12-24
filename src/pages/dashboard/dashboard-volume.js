@@ -294,7 +294,18 @@
     if (r.ok && r.audio && !aperta) ultimo = { ...r, t };
   }
 
+  const sezioni = () => [vista.uscite, vista.suona, vista.microfono];
+  // La sezione che l'utente ha sotto mano, o -1: lì e sopra niente cambia altezza né ordine, o il clic cadrebbe altrove.
+  const sottoMano = () => sezioni().findIndex((s) => s.righe.matches(':hover') || [...s.nodi.values()].some((riga) => riga.presa && riga.presa()));
+  function sistema() {
+    if (!vista || !ultimo) return;
+    disegna(ultimo);
+    if (vista.avvisoFermo && sottoMano() < 0) mostraAvviso(vista.avvisoFermo.r);
+  }
+
   function mostraAvviso(r) {
+    vista.avvisoFermo = sottoMano() >= 0 ? { r } : null;
+    if (vista.avvisoFermo) return;
     const a = vista.avviso;
     const firma = r ? `${r.frase || ''}|${r.dove || ''}` : '';
     vista.attesa.hidden = true;
