@@ -423,7 +423,6 @@
       testoIn(nome, x.nome);
       const u = ultimo && ultimo.audio.uscite.find((y) => y.id === x.uscita);
       testoIn(dove, u && !u.attuale ? u.nome : '');
-      testa.title = `${x.nome}${u ? `\nEsce da «${u.nome}»` : ''}${x.attivo ? '' : '\nIn pausa'}`;
       riga.el.classList.toggle('dash-vol-pausa', !x.attivo);
       k.c.hidden = !x.regolabile;
       k.valore.hidden = !x.regolabile;
