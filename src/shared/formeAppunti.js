@@ -116,7 +116,7 @@
       if (graffa < 0 || pezzo.includes('@')) continue;
       const stile = dichiarazioni(pezzo.slice(graffa + 1));
       if (!Object.keys(stile).length) continue;
-      for (const nome of pezzo.slice(pezzo.lastIndexOf('{', graffa - 1) + 1, graffa).replace(/\/\*.*?\*\//gs, '').split(',')) {
+      for (const nome of pezzo.slice(pezzo.lastIndexOf('{', graffa - 1) + 1, graffa).split(',')) {
         const n = nome.trim().toLowerCase();
         if (/^(?:[a-z][a-z0-9]*)?(?:\.[\w-]+)?$/.test(n) && n) regole[n] = { ...regole[n], ...stile };
       }
