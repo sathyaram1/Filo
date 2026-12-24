@@ -6,6 +6,7 @@
 if (!globalThis.SN_BATTERIA) require('../../shared/batteria.js');
 const B = globalThis.SN_BATTERIA;
 const Sistema = require('./batteriaSistema');
+const Uso = require('./usoProgrammi');
 
 const CHIAVE = 'batteria';
 const MINUTO = 60 * 1000;
