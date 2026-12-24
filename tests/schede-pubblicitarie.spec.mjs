@@ -344,7 +344,7 @@ test('l\'interruttore sta in Preferenze, con la stima accanto, e si spegne da lÃ
   const casella = page.locator('#schedePagineGiudizio');
   await expect(casella).toBeChecked({ timeout: 8000 });
   const riga = page.locator('.sn-toggle-row', { has: casella });
-  await expect(riga).toContainText('circa 0,03 $ al mese');
+  await expect(riga).toContainText('circa 0,05 $ al mese');
   await casella.click();
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).schedePagine.giudizio), { timeout: 5000 }).toBe(false);
   expect(await app.evaluate(() => globalThis.SN_SCHEDE_GIUDIZIO.attivo())).toBe(false);
