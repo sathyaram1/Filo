@@ -105,9 +105,10 @@
     return base && tab.senza.has(base) ? { nome: base, no: true } : null;
   }
 
-  // { opzioni: [{ nome, valore, no }], operandi, ignota }: `ignota` se una parola non si sa leggere.
-  function opzioniRete(prog, testi) {
-    const tab = DI[prog];
+  // { opzioni: [{ nome, valore, no }], operandi, ignota }: `ignota` se una parola non si sa leggere. La lettura vale per
+  // ogni programma con getopt_long: chi ne ha bisogno passa la sua tabella (cmdElenchi.js).
+  const opzioniRete = (prog, testi) => leggiOpzioni(DI[prog], testi);
+  function leggiOpzioni(tab, testi) {
     const out = { opzioni: [], operandi: [], ignota: false };
     let fine = false;
     for (let i = 0; i < testi.length; i++) {
