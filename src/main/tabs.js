@@ -82,6 +82,8 @@ function installaPermessi(ses) {
   if (Sessioni.eDiServizio(ses)) return;
   Permessi.installa(ses, {
     prima: (wc, permission, callback, details) => {
+      // Una domanda da una pagina che nessuno ha ancora aperto (#1986): si rifà quando l'utente ci arriva davvero.
+      if (PaginaPrecostruita.scartaDi(wc, 'permesso')) { callback(false); return true; }
       if (permission !== 'fullscreen') return false;
       // A schermo intero la finestrella di accesso perderebbe la barra col sito (#1066).
       if (wc && wc._filoFinestrella) { callback(false); return true; }
