@@ -65,7 +65,7 @@
     let cosa = null;
     if (nome === 'testo' || nome === 'campo' || nome === 'scrivibile') {
       cosa = selInfo && !selInfo.segreto && !selInfo.coperto ? { tipo: 'selezione', testo: selInfo.selection } : null;
-    } else if (nome === 'media' && contesto.media) {
+    } else if (contesto.media) {
       cosa = { tipo: 'media', titolo: titoloDelMedia(contesto.media, contesto.link), durata: contesto.media.duration, frase, host };
     } else if (nome === 'immagine' && contesto.img) {
       cosa = { tipo: 'immagine', alt: attr(contesto.img, 'alt'), larghezza: contesto.img.naturalWidth, altezza: contesto.img.naturalHeight };
