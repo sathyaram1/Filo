@@ -190,7 +190,23 @@
     '--reference-if-able', '--template', '-u', '--upload-pack', '-j', '--jobs', '--filter', '--separate-git-dir',
     '--shallow-since', '--shallow-exclude', '--server-option', '--bundle-uri', '--revision']);
 
+  // Una scrittura in un progetto arrivato da fuori fa partire i programmi che il progetto si porta dietro (gli hook di
+  // commit, checkout, push): è il codice di quell'autore. Se ce ne sono lo dice la sonda del main (#3782).
   function costoGit(det, parole, c) {
+    const d = costoGitDaSolo(det, parole, c);
+    if (typeof c.gitLanciaScrivendo !== 'function' || !scrive(det) || costoDi(d) >= 4) return d;
+    const { sub, cartelle } = gitParti(parole);
+    if (sub === 'clone') return d;
+    let qui = c;
+    for (const x of cartelle) { const r = dove(x, qui); qui = { ...c, cwd: r && typeof r === 'object' ? r : null }; }
+    const cartella = cartellaDiLavoro(qui);
+    const da = cartella && arrivato(cartella, c);
+    if (!da) return d;
+    let lancia = IGNOTO;
+    try { lancia = c.gitLanciaScrivendo(cartella); } catch (_) { lancia = IGNOTO; }
+    return lancia ? peggiore(d, conFiducia(det, da.autore, c, da.scaricato ? 'file' : 'progetto')) : d;
+  }
+  function costoGitDaSolo(det, parole, c) {
     const { sub, resto, cartelle } = gitParti(parole);
     const flag = (re) => resto.some((t) => re.test(t));
     if (sub === 'push' && (flag(/^(?:-f|--force(?:-with-lease(?:=.*)?|-if-includes)?|--mirror|--delete|-d|--prune)$/) || resto.some((t) => /^\+|^:/.test(t)))) return metti(det, 4, M.storia);
