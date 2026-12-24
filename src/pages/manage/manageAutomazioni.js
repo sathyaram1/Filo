@@ -493,7 +493,8 @@
         const saved = confermato === null ? val : confermato;
         if (!ultima()) return;
         chrome.storage.local.set({ [f.cacheKey]: saved }).catch(() => {});
-        BOZZE.salvato(f.input, String(val), String(saved));
+        BOZZE.salvato(f.input, scritto(f, val), scritto(f, saved));
+        if (f.dopo) f.dopo(saved);
         setCapMsg(field, 'Salvato.', 'ok');
         pagina.FASI.aggiornaSegnaposto();
       });
