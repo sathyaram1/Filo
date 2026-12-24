@@ -114,7 +114,7 @@ export function classifyOwnerMerge(status, body) {
     const reason = String(r.reason || '');
     if (reason === 'github_no_token') return { outcome: 'no_credential', reason };
     if (githubNonRisponde(reason)) return { outcome: 'unreachable', reason };
-    return { outcome: 'fault', reason: reason || 'guasto senza motivo' };
+    return guastoDelServer(r);
   }
   // Una chiamata che non esiste (ancora) è il caso più probabile di tutti finché
   // il server non è stato rideployato: dirlo per nome evita mezz'ora di caccia.
