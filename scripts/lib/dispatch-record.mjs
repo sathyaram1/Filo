@@ -348,7 +348,7 @@ export async function recordVerifier(id, testoScritto, domande = []) {
     ? { sha: shaProvato, n: daParte.reduce((k, d) => k + d.rilievi.length, 0), numeri: daParte.flatMap((d) => d.rilievi.map((f) => f.n)).filter(Number.isInteger), avvio: avvio || '' }
     : null;
   next.criticaNelGiro = true;
-  next.verifierShaServer = puntaDelServer(base.branch);
+  next.verifierShaServer = (gemello && gemello.sha) || '';
   sealTransition(next, `verifier:${outcome}`);
   next.reply = reply;
   return next;
