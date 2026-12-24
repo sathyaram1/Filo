@@ -153,7 +153,7 @@ function attivo() { return acceso && !!chiamaModello && Date.now() >= fermoFino;
 // Il giudizio parte da una pagina: una che apre un sito diverso a ogni tasto non spende senza limite.
 function oltreIlTetto(wc) {
   if (!tetto) tetto = require('./tettoAutomatiche').crea();
-  return !!tetto.ferma({ action: globalThis.SN_CONST?.ACTION_KEYS?.SCHEDA_PAGINA || 'page_tab_judge' }, wc);
+  return !!tetto.ferma({ action: 'page_tab_judge' }, wc);
 }
 
 async function chiama(dati) {
