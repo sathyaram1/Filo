@@ -1402,7 +1402,7 @@
       items.push({ label: LIST_SORT_LABELS[key] + (key === cur ? ' ✓' : ''), run: () => sortList(m, key) });
     }
     if (m.query) {
-      const url = `https://scryfall.com/search?q=${encodeURIComponent(m.query)}&order=${SCRYFALL_ORDER[cur]}&dir=asc`;
+      const url = window.SN_SCRYFALL_Q.searchUrl(m.query, cur);
       items.push({ label: 'Apri la ricerca su Scryfall', run: () => send({ type: MSG.OPEN_URL, url }) });
     }
     return items;
