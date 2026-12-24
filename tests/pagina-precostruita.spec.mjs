@@ -33,7 +33,10 @@ async function sito({ pagine = {}, lente = {}, inizio = '' } = {}) {
       finisciScarico = () => res.end(Buffer.alloc(1024));
       return;
     }
-    if (req.url === '/rimbalza') { res.writeHead(302, { Location: `http://${ALTRO}:${server.address().port}/arrivo` }); res.end(); return; }
+    if (req.url === '/rimbalza') {
+      setTimeout(() => { res.writeHead(302, { Location: `http://${ALTRO}:${server.address().port}/arrivo` }); res.end(); }, lente[req.url] || 0);
+      return;
+    }
     if (req.url.startsWith('/inizio')) {
       html(`${inizio}${LINK.map((id) => `<a id="${id}" style="display:block;height:30px" href="/${id}">pagina ${id}</a>`).join('')}<div style="height:3000px"></div>`);
       return;
