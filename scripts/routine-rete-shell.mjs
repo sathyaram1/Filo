@@ -566,8 +566,10 @@ function programmaDi(cmd) {
   const p = cmd.parole.slice();
   let xargs = false;
   const ignoto = { nome: '', args: [], xargs };
-  const via = () => { while (p.length && ASSEGNA.test(p[0].grezzo || '')) p.shift(); };
+  let cambia = false;
+  const via = () => { while (p.length && ASSEGNA.test(p[0].grezzo || '')) cambia = comanda(p.shift().grezzo) || cambia; };
   via();
+  if (cambia) return ignoto;
   if (!p.length) return { nome: '', args: [], xargs, vuoto: true };
   for (;;) {
     if (!p.length || !p[0].letterale) return ignoto;
