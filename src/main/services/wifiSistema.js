@@ -679,7 +679,14 @@ function scegliRete(chiesto, elenco, nuove, { dimentica = false, scegliDispositi
   if (esatte.length === 1) return { d: esatte[0] };
   const s = scegliDispositivo(chiesto, elenco);
   if (s.d || s.candidati || dimentica || !nuove.length) return s;
-  return scegliDispositivo(chiesto, nuove);
+  const n = scegliDispositivo(chiesto, nuove);
+  return n.candidati ? { ...n, nuovi: true } : n;
+}
+
+// I nomi che un esito senza una rete sola fa leggere, e se fra loro ce ne sono di mai usate (SN_SISTEMA.nomiDiSconosciuti).
+function candidatiDi(s, elenco, nuove) {
+  const conNuovi = s.candidati ? s.nuovi === true : nuove.length > 0;
+  return { candidati: s.candidati || [...elenco, ...nuove].map((x) => x.mostrato || x.nome), ...(conNuovi ? { candidatiNuovi: true } : {}) };
 }
 
 // `aiuti` da comandiSistema.js: il computer (vero o delle prove), la radio, le frasi, la scelta di un nome.
