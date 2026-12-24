@@ -158,7 +158,7 @@ function azioneFatta(nome, parametri, esito, { incognito, nomiDi } = {}) {
 // `chat`: la conversazione da cui è nata (se ne va con lei). `delFile`: provenienzaDelFile, se chi chiama l'ha chiesta prima.
 // `via`: con `daSola`, la strada che il registro mostra (`segnalazione`: l'invio automatico F4, #2371).
 // `conversazione`: un tasto dentro una risposta della chat o dell'Aiuto, che senza `chat` non entra.
-function azioneDalPunto(nome, parametri, esito, { incognito, daSola, via, chat, url, conversazione = false } = {}) {
+function azioneDalPunto(nome, parametri, esito, { incognito, daSola, via, chat, delFile, conversazione = false } = {}) {
   let ctx = null;
   try { ctx = require('./registroCambi').corrente(); } catch (_) {}
   for (let c = ctx; c; c = c.padre) if (c.segnoAzione) return Promise.resolve(null);
