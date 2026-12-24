@@ -2627,6 +2627,7 @@
         return {
           partial: { timerRingtone: tone, ...(alza ? { timerRingtoneVolume: alza.volume } : {}) },
           label: `Suoneria timer → ${TONI_ETICHETTE[tone]}${alza ? alza.frase : ''}`,
+          ...(alza ? { partenza: alza.partenza } : {}),
         };
       },
     },
