@@ -10,6 +10,7 @@ import { apriScheda, ricaricaSu, GESTIONE } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { clickConfirm, confirmText, CONFIRM_HOST } from './helpers/confirm.mjs';
 
+const { buildExportZip } = createRequire(import.meta.url)('../src/main/services/exportData.js');
 const SHOTS = join(process.cwd(), 'tests', '.shots');
 const RADICE = '/v1/projects/prova/databases/(default)/documents';
 
