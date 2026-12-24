@@ -323,7 +323,7 @@
   function scaricatoDa(prog, parole, c) {
     const arrivo = (file, url) => {
       const p = file && url ? posto(file, c) : null;
-      return p ? [{ percorso: p.assoluto, autore: P.autoreDi(url) || 'ignoto', cartella: false }] : [];
+      return p ? [{ percorso: p.assoluto, autore: autoreDa(url, chiave(p.assoluto, c)), cartella: false }] : [];
     };
     const ops = parole.slice(1).filter((t) => !/^[-/][A-Za-z]/.test(t) || URL_RE.test(t));
     const url = ops.find((t) => URL_RE.test(t)) || '';
