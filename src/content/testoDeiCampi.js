@@ -31,8 +31,9 @@
   // perché il sito svuota quando il server risponde.
   const MANO_MS = 1500;
   const INVIO_MS = 15000;
-  // Quanto testo sopra un editor si guarda per ritrovare quello che c'era: in una chat, i messaggi arrivati dopo.
-  const SOPRA_LETTERE = 20000;
+  // Un testo cambiato dal sito si guarda solo quando è fermo da tanto: chi apre un'altra conversazione nello stesso editor
+  // mette la bozza prima dei messaggi.
+  const DAL_SITO_MS = 1000;
 
   let Segreti = null;
   try {
