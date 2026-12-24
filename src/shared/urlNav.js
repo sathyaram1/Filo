@@ -80,7 +80,8 @@
   // Un indirizzo della rete di casa: privato, link-local, CGNAT (Tailscale). Il loopback no: per nome è la macchina
   // stessa, cioè sviluppo locale, e localhost o 127.x restano di casa per la loro forma.
   function isLanAddress(ip) {
-    const a = String(ip || '').toLowerCase().replace(/^\[|\]$/g, '').replace(/^::ffff:(?=\d)/, '');
+    const intero = String(ip || '').toLowerCase().replace(/^\[|\]$/g, '');
+    const a = (Ip.ipv4Dentro(intero) || { ip: intero }).ip;
     if (!a || /^127\./.test(a) || a === '::1') return false;
     if (/^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}$/.test(a)) return true;
     return (isIpv4(a) || a.includes(':')) && isLocalHost(a);
