@@ -2,6 +2,7 @@
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { test, expect } from '../../fixtures/electron.mjs';
+import { menuDi } from '../../helpers/menuContestuale.mjs';
 
 const BACHECA = 'filo://board/board.html';
 const MAIN = resolve('src/main/main.js');
