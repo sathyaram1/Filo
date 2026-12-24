@@ -191,6 +191,12 @@ module.exports = function creaChatDeiMazzi(ctx) {
           .map((m) => (m.content.length > 300 ? `${m.content.slice(0, 299)}…` : m.content)),
         lastResults: idList(msg?.lastResults),
         liste: storico.liste,
+        // Tutta la chat, non le ultime voci: la richiesta o la ricerca a cui l'utente si riferisce può stare più su.
+        storico: Array.isArray(msg?.history) ? msg.history : [],
+        ultimaRicerca: (Array.isArray(msg?.history) ? msg.history : []).findLast((m) => m && m.role === 'assistant' && typeof m.query === 'string' && m.query) || null,
+        apri: (url) => apriScheda(url, sender),
+        // Le carte di una ricerca in corso, per la bolla che aspetta.
+        mostra: (callId, dati) => push('filo:action', { kind: 'carte', type: 'CERCA_CARTE', callId, ...dati }),
         note: [], lista: null, ordine: '', retryable: false, rimedio: null, clearChat: false, ricercaFallita: null,
         // L'avanzamento della ricerca: la riga del nodo dice a che punto è (#382).
         avanza: (callId, fase, fatti, totali) => push('filo:action', { kind: 'progress', type: 'CERCA_CARTE', callId, fase, fatti, totali }),
