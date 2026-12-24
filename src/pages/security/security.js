@@ -2041,18 +2041,8 @@
       $(id).addEventListener('click', (e) => cancellaVisite(e.currentTarget));
     }
     $('sec-cache-btn').addEventListener('click', (e) => svuotaCache(e.currentTarget));
-    $('sec-clip-clear').addEventListener('click', clearClipboard);
-    $('sec-clip-search').addEventListener('input', applyClipFilter);
-    // Finché il puntatore è dentro la lista, nessuna riga cambia posto: una
-    // riga tolta resta al suo posto barrata e le voci nuove aspettano. Appena
-    // esce, la lista si ricompone. Vedi il commento lungo su renderClipboard.
-    const lista = $('sec-clip-list');
-    lista.addEventListener('mouseenter', () => { puntatoreDentro = true; });
-    lista.addEventListener('mouseleave', () => {
-      puntatoreDentro = false;
-      if (inAttesa) renderClipboard(inAttesa, { forza: true });
-      else if (lista.querySelector('.sn-clip-gone')) renderClipboard(vociCorrenti, { forza: true });
-    });
+    $('sec-clip-tieni').addEventListener('change', save);
+    Appunti.init({ mostraAvviso });
     $('sec-export-btn').addEventListener('click', () => exportData());
     for (const id of CASELLE_CHIAVI) {
       $(id).addEventListener('change', (e) => { for (const altra of CASELLE_CHIAVI) $(altra).checked = e.currentTarget.checked; });
