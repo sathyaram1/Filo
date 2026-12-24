@@ -558,7 +558,15 @@
   // L'ultimo tasto o clic dell'utente, ovunque: una scrittura di Filo in corso si ferma, e il fuoco resta dove l'ha messo.
   let ultimaMano = 0;
   let ultimaRotella = 0;
-  const mano = (e) => { if (e.isTrusted) { ultimaMano = Date.now(); prestatoA = null; segnaAzione(e); } };
+  const mano = (e) => {
+    if (!e.isTrusted) return;
+    ultimaMano = Date.now();
+    prestatoA = null;
+    // Prima che il sito veda il gesto: un clic può mettere nello stesso editor la bozza di un'altra conversazione, e
+    // quello che c'è adesso è ancora di questa.
+    if (sospeso && (e.type === 'pointerdown' || (e.type === 'keydown' && (e.key === 'Enter' || e.ctrlKey || e.metaKey || e.altKey)))) manda();
+    segnaAzione(e);
+  };
   for (const t of ['keydown', 'pointerdown', 'paste', 'drop', 'compositionstart']) window.addEventListener(t, mano, true);
   window.addEventListener('wheel', () => { ultimaRotella = Date.now(); }, { capture: true, passive: true });
 
