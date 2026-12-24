@@ -303,15 +303,8 @@ class PropostaEmail {
     if (!this.mostrata) {
       vista.setVisible(true);
       this.mostrata = true;
-<<<<<<< 97c68b9ee45959a13bf9c1215605f22a9ff1492f
-      c.armataDa = Date.now();
-      if (c.righe.some((r) => r.tipo === 'email')) this._contaMostrata(c);
-    } else if (prima && (Math.abs(prima.x - b.x) > 4 || Math.abs(prima.y - b.y) > 4)) {
-      c.armataDa = Date.now();
-    }
-=======
       this._arma(b);
-      this._contaMostrata(c);
+      if (c.righe.some((r) => r.tipo === 'email')) this._contaMostrata(c);
     } else if (spostata) this._arma(b);
   }
 
