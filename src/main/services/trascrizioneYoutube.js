@@ -326,11 +326,15 @@ function perScheda(wc, indirizzo, { scaricaRete = null } = {}) {
 function dallaRete(indirizzo, scaricaGet) {
   const id = idVideo(indirizzo);
   if (!id || typeof scaricaGet !== 'function') return Promise.resolve(null);
-  return inCorso(id, () => prendi(async (url, { metodo = 'GET', corpo = '', anonima = false } = {}) => {
+  return inCorso(id, () => prendi(soloAnonime(scaricaGet), id));
+}
+
+function soloAnonime(scaricaGet) {
+  return async (url, { metodo = 'GET', corpo = '', anonima = false } = {}) => {
     const u = urlDiYoutube(url);
     if (!u || (metodo !== 'GET' && !(metodo === 'POST' && anonima === true))) return { ok: false, stato: 0, testo: '' };
     try { return await scaricaGet(u.href, metodo === 'POST' ? { metodo, corpo } : {}); } catch (_) { return { ok: false, stato: 0, testo: '' }; }
-  }, id));
+  };
 }
 
 // L'unico adattatore fra `dallaRete` e uno scaricatore come safeFetch, per la lettura della pagina e per «Trascrivi»
