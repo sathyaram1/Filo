@@ -25,6 +25,8 @@
   // Da quando si dice da quanto è aperta o ferma: sotto non aiuta a decidere.
   const FERMA_MIN = 10;
   const APERTO_MIN = 60;
+  // Il gesto della riga Schermo: è di questa app, non un'azione del catalogo da misurare (contatoriAgganci).
+  const LUCE = 'abbassa';
 
   const S = () => global.SN_DASH_SISTEMA;
   const P = () => global.SN_DASH_SIS_PEZZI;
