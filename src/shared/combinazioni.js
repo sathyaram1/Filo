@@ -179,6 +179,8 @@
         if (premuti.length >= PASSI_MASSIMI) { chiudi(); return; }
         if (premuti.length > 1 || !LETTERA.test(premuti[0])) timer = setTimeout(chiudi, attesaMs);
       },
+      // Chi smette di ascoltare prende quello che c'è già scritto: non si aspetta l'attimo per il tasto dopo.
+      prendi: () => { const v = premuti.join(' '); azzera(); return v; },
       ferma: azzera,
     };
   }

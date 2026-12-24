@@ -567,6 +567,7 @@ module.exports = function register(on, ctx) {
   on(MSG.DOWNLOADS_LIST, internalOnly(async (_m, s) => ({ ok: true, ...DL().elenco(ambito(s)) })));
   on(MSG.DOWNLOADS_CLEAR, internalOnly(contata('svuota', async (_m, s) => { DL().clearCompleted(ambito(s)); return { ok: true, ...DL().elenco(ambito(s)) }; })));
   on(MSG.DOWNLOAD_REMOVE, internalOnly(contata('rimuovi', async (msg, s) => { DL().remove(msg.id, ambito(s)); return { ok: true, ...DL().elenco(ambito(s)) }; })));
+  on(MSG.DOWNLOAD_RIMETTI, internalOnly(async (msg, s) => DL().rimetti(msg.id, ambito(s))));
   // #588 — `confirmed` viaggia dalla superficie che ha MOSTRATO la conferma:
   // senza, il main risponde needsConfirm e non tocca shell.openPath. Il sì alla conferma è lo stesso gesto: non conta.
   on(MSG.DOWNLOAD_OPEN_FILE, internalOnly(async (msg, s) => {

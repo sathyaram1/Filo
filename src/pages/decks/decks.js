@@ -398,8 +398,8 @@
   const { inCoda } = Salva;
 
   // `change(mazzo) → mazzo nuovo`; true se è stata salvata.
-  async function saveDeck(change) {
-    const { esito, riletto, aperto } = await Salva.salva(change);
+  async function saveDeck(change, id = null) {
+    const { esito, riletto, aperto } = await Salva.salva(change, id);
     if (esito === 'not_found') toastErrore('Modifica non salvata: questo mazzo non c\'è più.');
     else if (esito !== 'salvato' && esito !== 'invariato') toastErrore('Modifica non salvata: riprova.');
     if (aperto && (esito === 'salvato' || riletto)) await renderBuilder();
@@ -690,8 +690,22 @@
     Prob.ricalcola();
   }
 
-  function removeFromDeck(cardId) {
-    return saveDeck((d) => Decks.removeCard(d, cardId).deck);
+  // Tolta con copie, tag e gruppo suoi: «Rimetti» la riporta com'era, al suo posto (#2556).
+  async function removeFromDeck(cardId) {
+    const id = current.id;
+    let tolta = null;
+    let posto = 0;
+    const saved = await saveDeck((d) => {
+      posto = d.carte.findIndex((c) => c.scryfall_id === cardId);
+      tolta = posto >= 0 ? d.carte[posto] : null;
+      return Decks.removeCard(d, cardId).deck;
+    });
+    if (!saved || !tolta) return saved;
+    const nome = (cardsById[cardId] && cardsById[cardId].name) || 'La carta';
+    showToast(`${nome} non è più nel mazzo${tolta.qty > 1 ? ` (${tolta.qty} copie)` : ''}.`, {
+      etichetta: 'Rimetti', fai: () => saveDeck((d) => Decks.restoreCard(d, tolta, posto).deck, id),
+    });
+    return saved;
   }
 
   // Lo spostamento è PER-VISTA (feedback #316): cambiando raggruppamento la carta torna a
@@ -794,12 +808,13 @@
 
   // Imposta, cambia o toglie (id vuoto) il commander (§8.4): chi esce dall'elenco e chi ci rientra lo decide il main
   // (Decks.replaceCommander); qui la riga che dice quale carta è tornata nel mazzo, per poterla togliere (#789).
-  async function setCommanderTo(cardId) {
+  async function setCommanderTo(cardId, { rimettibile = false, id: quale = null } = {}) {
+    const prima = quale ? '' : current.commander;
     const r = await inCoda(async (id) => {
       const res = await send({ type: MSG.DECKS_SET_COMMANDER, id, scryfallId: cardId });
       if (res && res.ok) Salva.prendi(id, res.deck);
       return res;
-    });
+    }, quale);
     if (r === false) return;
     if (!r || !r.ok) {
       toastErrore('Non sono riuscito a cambiare il commander.');
@@ -807,10 +822,15 @@
     }
     if (!current || r.deck.id !== current.id) return;
     await renderBuilder();
-    if (r.previous) showToast(`${r.previous.name || 'Il commander di prima'} torna nel mazzo come carta normale.`);
+    if (r.previous) {
+      const id = current.id;
+      showToast(`${r.previous.name || 'Il commander di prima'} torna nel mazzo come carta normale.`, rimettibile ? {
+        etichetta: 'Rimetti', fai: () => setCommanderTo(prima, { id }),
+      } : null);
+    }
   }
   function makeCommander(cardId) { return setCommanderTo(cardId); }
-  function removeCommander() { return current.commander ? setCommanderTo('') : Promise.resolve(); }
+  function removeCommander() { return current.commander ? setCommanderTo('', { rimettibile: true }) : Promise.resolve(); }
 
   // Le azioni su una carta fuori dall'elenco del mazzo (risultati, nomi citati, intestazione, carta grande), le stesse
   // della riga del mazzo dove hanno senso (§8.3): il commander offre di toglierlo, le altre di entrare, uscire o diventarlo.
@@ -1464,13 +1484,10 @@
     // Il commander sta nell'intestazione, non anche fra le 99 (§8.4): nessuna strada lo duplica nell'elenco.
     if (cardId === current.commander) return;
     // Il verso lo decide il mazzo che l'utente vede al clic; la modifica parte da quello salvato per ultimo.
-    const adding = !inDeck(cardId);
-    const saved = await saveDeck((d) => {
-      if (cardId === d.commander) return d;
-      return adding ? Decks.addCard(d, cardId, { qty }).deck : Decks.removeCard(d, cardId).deck;
-    });
+    if (inDeck(cardId)) { await removeFromDeck(cardId); return; }
+    const saved = await saveDeck((d) => (cardId === d.commander ? d : Decks.addCard(d, cardId, { qty }).deck));
     // Parere per la carta appena aggiunta (§6.1): in background, pronto al prossimo hover.
-    if (saved && adding) requestOpinions([cardId], { refresh: true }).catch(() => {});
+    if (saved) requestOpinions([cardId], { refresh: true }).catch(() => {});
   }
 
   // "Aggiungi tutte al mazzo" (§11.2): merge in un colpo solo di tutte le
@@ -1535,7 +1552,8 @@
     globalThis.SN_MOTO.errore();
     try { Promise.resolve(send({ type: MSG.CONTATORI_EVENTO, misura: 'avviso', chiave: 'mazzi_non_riuscito' })).catch(() => {}); } catch (_) {}
   }
-  function showToast(text) {
+  // `azione`: { etichetta, fai } per un avviso che si può disfare.
+  function showToast(text, azione = null) {
     let el = document.getElementById('dkToast');
     if (!el) {
       el = document.createElement('div');
@@ -1552,10 +1570,18 @@
       document.body.appendChild(el);
     }
     el.textContent = text;
+    if (azione) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'dk-toast-azione';
+      b.textContent = azione.etichetta;
+      b.addEventListener('click', (e) => { e.stopPropagation(); hideToast(el); azione.fai(); });
+      el.append(' ', b);
+    }
     void el.offsetWidth;
     el.classList.add('show');
     if (dkToastTempo) dkToastTempo.annulla();
-    dkToastTempo = dkToastTempi.avvia(window.SN_AVVISI.durata(3400, { testo: text }), () => hideToast(el));
+    dkToastTempo = dkToastTempi.avvia(window.SN_AVVISI.durata(3400, { testo: text, pulsante: !!azione }), () => hideToast(el));
   }
 
   // Import/Export rigido (§11): il parser è DETERMINISTICO, mai LLM. L'import mostra sempre

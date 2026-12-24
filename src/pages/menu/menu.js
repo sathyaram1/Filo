@@ -409,7 +409,7 @@
   };
   Menu.setPonteIcona({
     combinazioni: () => (m && m.combinazioni) || {},
-    assegna: (azione, valore) => alMain({ op: 'combinazione', azione, valore }),
+    assegna: (azione, valore, chiudendo) => alMain({ op: 'combinazione', azione, valore, chiudendo: chiudendo === true }),
     registra: (attivo) => { alMain({ op: 'registra', attivo: attivo === true }); },
     blocca: (icona, si) => alMain({ op: 'blocca', icona, si: si === true }),
     uso: (contesto, icona) => { if (m) api.chiedi('uso', { seq, id: m.id, contesto, icona }); },

@@ -7,7 +7,7 @@
   const C = window.SN_COMBINAZIONI;
   let salvate = {};
   let ascolta = null;
-  // Gli attrezzi di preferences.js: { box, mostraTasti, creaAttesa, modificatori, chiediTasti, altroAscolto, salva }.
+  // Gli attrezzi di preferences.js: { box, mostraTasti, creaAttesa, modificatori, chiediTasti, prepara, altroAscolto, salva }.
   let di = null;
 
   const righe = () => [...di.box.querySelectorAll('.sc-riga[data-combinazione]')];
@@ -59,7 +59,7 @@
     via.dataset.togli = '';
     via.title = 'Togli';
     via.textContent = '×';
-    via.addEventListener('click', () => { ferma(); salva(id, ''); });
+    via.addEventListener('click', () => { ferma({ annulla: true }); salva(id, ''); });
     const err = document.createElement('span');
     err.className = 'sc-errore';
     err.setAttribute('role', 'alert');
@@ -92,14 +92,26 @@
     }
   }
 
-  function ferma() {
+  // I tasti già scritti sulla riga si tengono anche cliccando altrove subito: solo Esc lascia perdere (#2556).
+  function ferma({ annulla = false } = {}) {
     if (!ascolta) return;
     const a = ascolta;
     ascolta = null;
+    const premuta = a.reg.prendi();
     a.chiudi();
     const tasti = rigaDi(a.id) && rigaDi(a.id).querySelector('.sc-tasti');
     if (tasti) tasti.style.minWidth = '';
     disegna(salvate);
+    if (premuta && !annulla) scegli(a.id, premuta);
+  }
+
+  // I tasti degli strumenti dell'Editor si leggono prima di decidere: presi da loro, il perché dice da chi.
+  async function scegli(id, valore) {
+    await di.prepara();
+    const no = C.rifiuto(id, valore, salvate);
+    if (no) { spiega(rigaDi(id), C.testoRifiuto(no)); return false; }
+    await salva(id, valore);
+    return true;
   }
 
   function avvia(id) {
@@ -112,37 +124,18 @@
     const attesa = () => { delete tasti.dataset.etichetta; di.creaAttesa(tasti); };
     const reg = C.registratore({
       cambia: (t) => { delete tasti.dataset.etichetta; tasti.textContent = t; },
-      fine: (v) => { const no = C.rifiuto(id, v, salvate); if (no) { attesa(); spiega(riga, C.testoRifiuto(no)); } else { ferma(); salva(id, v); } },
+      fine: async (v) => {
+        const no = (await di.prepara(), C.rifiuto(id, v, salvate));
+        if (!ascolta || ascolta.reg !== reg) { if (!no) salva(id, v); return; }
+        if (no) { attesa(); spiega(riga, C.testoRifiuto(no)); } else { ferma({ annulla: true }); salva(id, v); }
+      },
       rifiuta: (r) => { attesa(); spiega(riga, C.testoRifiuto(r)); },
     });
-    const zitto = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
-    const giu = (e) => {
-      zitto(e);
-      if (e.isComposing) return;
-      const libero = !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey;
-      if (libero && (e.key === 'Escape' || e.key === 'Tab')) { ferma(); return; }
-      reg.tasto(e);
-    };
-    const ctrlZ = document.documentElement.dataset.filoCtrlZ;
-    // Ctrl+Z qui è un tasto da registrare, non «torna alla pagina di prima».
-    document.documentElement.dataset.filoCtrlZ = 'pagina';
-    window.addEventListener('keydown', giu, true);
-    window.addEventListener('keyup', zitto, true);
-    window.addEventListener('blur', ferma);
-    di.chiediTasti(true);
-    const rinnovo = setInterval(() => di.chiediTasti(true), 20000);
     ascolta = {
-      id,
-      chiudi() {
-        reg.ferma();
-        clearInterval(rinnovo);
-        window.removeEventListener('keydown', giu, true);
-        window.removeEventListener('keyup', zitto, true);
-        window.removeEventListener('blur', ferma);
-        if (ctrlZ === undefined) delete document.documentElement.dataset.filoCtrlZ;
-        else document.documentElement.dataset.filoCtrlZ = ctrlZ;
-        di.chiediTasti(false);
-      },
+      id, reg,
+      chiudi: window.SN_ASCOLTO_TASTI.apri({
+        chiedi: di.chiediTasti, tasto: (e) => reg.tasto(e), esci: () => ferma({ annulla: true }), fuori: () => ferma(),
+      }),
     };
     tasti.style.minWidth = `${tasti.getBoundingClientRect().width}px`;
     riga.classList.add('sc-registra');
@@ -158,6 +151,7 @@
     const dopo = await di.salva({ [id]: valore });
     disegna(dopo || prima);
     if (!dopo) spiega(rigaDi(id), 'Non sono riuscito a salvarla: riprova.');
+    else if (valore && dopo[id] !== valore) spiega(rigaDi(id), C.testoRifiuto(C.rifiuto(id, valore, dopo)) || 'Questi tasti servono già ad altro: scegline altri.');
   }
 
   function voci(el) {
@@ -166,7 +160,7 @@
     if (!c) return [];
     return [
       { type: 'item', label: `Cambia la combinazione di «${nome(c)}»`, onClick: () => avvia(c.id) },
-      { type: 'item', label: `Togli ${c.etichetta}`, onClick: () => { ferma(); salva(c.id, ''); } },
+      { type: 'item', label: `Togli ${c.etichetta}`, onClick: () => { ferma({ annulla: true }); salva(c.id, ''); } },
     ];
   }
 

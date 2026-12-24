@@ -12,8 +12,9 @@
     const aperto = (id) => !!(mazzo() && mazzo().id === id);
 
     // `op(id)` gira dopo le modifiche già partite, sul mazzo aperto al clic anche se nel frattempo se n'è aperto un altro.
-    function inCoda(op) {
-      const id = mazzo() && mazzo().id;
+    // `quale`: un mazzo per nome, per «Rimetti» premuto con un altro mazzo davanti.
+    function inCoda(op, quale = null) {
+      const id = quale || (mazzo() && mazzo().id);
       const run = fila.then(() => (id ? op(id) : false));
       fila = run.catch(() => {});
       return run;
@@ -27,7 +28,7 @@
     // `change(mazzo) → mazzo nuovo`, lo stesso riferimento se non c'è niente da salvare. `esito`: 'salvato',
     // 'invariato', 'not_found', 'errore'; `riletto`: il mazzo salvato era più avanti di quello della pagina, che ora
     // lo mostra; `aperto`: il mazzo è ancora quello sullo schermo.
-    async function salva(change) {
+    async function salva(change, su = null) {
       let riletto = false;
       let quale = null;
       const esito = await inCoda(async (id) => {
@@ -48,7 +49,7 @@
           riletto = true;
         }
         return 'errore';
-      });
+      }, su);
       return { esito: esito === false ? 'invariato' : esito, riletto, aperto: aperto(quale) };
     }
 

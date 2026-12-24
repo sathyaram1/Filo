@@ -517,11 +517,18 @@ class StratoDelMenu {
     const a = this.aperto;
     if (!m || !m.pronto || !a || !d || Number(d.seq) !== a.seq || d.id !== m.id) return { ok: false };
     if (d.op === 'registra' && d.attivo !== true) { this._registra(false); return { ok: true }; }
+    // L'ascolto aperto da un clic si rinnova da sé finché la riga ascolta.
+    if (d.op === 'registra' && staRegistrandoTasti(this.vista && this.vista.webContents)) { this._registra(true); return { ok: true }; }
     if (Date.now() - this.clicAlle > GESTO_MS) return { ok: false };
     const incognito = !!(this.win && this.win._filoIncognito);
     try {
       if (d.op === 'registra') { this._registra(true); return { ok: true }; }
-      if (d.op === 'combinazione') return await require('./iconaDelMenu').assegna(d.azione, d.valore, { incognito });
+      if (d.op === 'combinazione') {
+        const r = await require('./iconaDelMenu').assegna(d.azione, d.valore, { incognito });
+        // Il menu si sta chiudendo: il perché di un rifiuto non ha più la sua riga.
+        if (r && !r.ok && r.testo && d.chiudendo === true) require('./combinazioni').cenno(this.win, r.testo);
+        return r;
+      }
       if (d.op === 'blocca') return await require('./iconaDelMenu').blocca(String(d.icona || ''), d.si === true, { incognito });
     } catch (e) { console.warn('[Filo] menu dell\'icona:', e && e.message ? e.message : e); }
     return { ok: false };

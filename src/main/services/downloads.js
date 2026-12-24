@@ -1665,8 +1665,25 @@ function clearCompleted(scope = '') {
   return listRecords(scope);
 }
 
+// Dal tasto destro o dal pulsante, nella pagina e nel pannello: tolta per sbaglio, la voce torna dall'avviso (#2556).
+// Basta l'ultima, e solo finché Filo è aperto.
+let ultimaTolta = null;
+function rimetti(id, scope = '') {
+  const t = ultimaTolta;
+  if (!t || t.rec.id !== id || scopeOf(t.rec) !== String(scope || '') || records.has(id)) return { ok: false, error: 'Non si può più rimettere', ...elenco(scope) };
+  ultimaTolta = null;
+  if (t.daRifare) Object.assign(t.rec, { state: 'cancelled', paused: false, endedAt: t.rec.endedAt || new Date().toISOString() });
+  records.set(id, t.rec);
+  persist();
+  broadcast('progress', t.rec);
+  // Fermato togliendolo: rimesso, riparte da capo.
+  if (t.daRifare && require('../../shared/azioniScaricamento').rifacibile(t.rec)) return riprova(id, scope);
+  return { ok: true, ...elenco(scope) };
+}
+
 function remove(id, scope = '') {
   if (!recordIn(id, scope)) return listRecords(scope);
+  const daRifare = NON_TERMINAL.has(records.get(id).state);
   // Un download in corso non si "rimuove" dalla lista: prima lo si annulla.
   // Vale per entrambi i cammini, nativo e "a mano".
   if (liveItems.has(id)) { try { liveItems.get(id).cancel(); } catch (_) {} }
@@ -1682,7 +1699,13 @@ function remove(id, scope = '') {
   persist();
   // La barra in alto deve saperlo: una domanda «scaricarlo?» ancora a schermo
   // per questa voce si ritira (#588).
-  if (rec) broadcast('removed', rec);
+  if (rec) {
+    broadcast('removed', rec);
+    ultimaTolta = { rec, daRifare };
+    shellToast(`${shortName(rec.filename || 'Lo scaricamento')} non è più nell’elenco`, {
+      durationSec: 10, actions: [{ label: 'Annulla', verbo: 'undo', rimettiDownloadId: rec.id }],
+    }, scope);
+  }
   return listRecords(scope);
 }
 
@@ -1919,6 +1942,7 @@ module.exports = {
   elenco,
   clearCompleted,
   remove,
+  rimetti,
   confirmDownload,
   configureFromSettings,
   openFile,

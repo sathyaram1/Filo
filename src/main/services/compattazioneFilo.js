@@ -651,11 +651,22 @@ const cancellaRiga = (idRiga, incognito = null) => cambia(incognito, (s) => {
 async function inAttesa() {
   return (await stato(false)).inAttesa.slice();
 }
+// Scartata per sbaglio si rimette dall'avviso (#2556): basta l'ultima, e solo finché Filo è aperto.
+let ultimaScartata = null;
+async function rimettiProposta(idProposta) {
+  const s = await stato(false);
+  if (!ultimaScartata || ultimaScartata.p.id !== idProposta || s.inAttesa.some((p) => p && p.id === idProposta)) return false;
+  s.inAttesa.splice(ultimaScartata.i, 0, ultimaScartata.p);
+  ultimaScartata = null;
+  await salva(false);
+  return true;
+}
 async function decidi(idProposta, tieni) {
   const s = await stato(false);
   const i = s.inAttesa.findIndex((p) => p && p.id === idProposta);
   if (i < 0) return { ok: false };
   const [p] = s.inAttesa.splice(i, 1);
+  if (!tieni) ultimaScartata = { p, i };
   let w = false;
   if (tieni) {
     // Tenuta, la riga resta legata al punto del filo da cui è nata (le proposte di prima ne hanno solo le fonti).
@@ -689,12 +700,12 @@ function avvia() {
 
 function dimenticaIncognito() { stati.incognito = vuoto(); basi.incognito = null; }
 // Le prove ripartono da un filo nuovo.
-function azzera() { stati.normale = null; stati.incognito = vuoto(); caricando = null; basi.normale = null; basi.incognito = null; }
+function azzera() { ultimaScartata = null; stati.normale = null; stati.incognito = vuoto(); caricando = null; basi.normale = null; basi.incognito = null; }
 function imposta(dip) { Object.assign(_dip, dip || {}); }
 
 module.exports = {
   _dip, imposta, carica, compattato, fonteScaduta, compatta, riassumiGiorni, sezione, dimenticaChat, dimenticaPagine, righe, tokenDelTratto,
   diario, aParole, testiVivi, correggiRiga, togliRiga, rimettiRiga, cancellaRiga, suDiario,
-  segnaBase, base, limiti, scriviMemoria, inAttesa, decidi, suCompattazione, programmaFermo, avvia, dimenticaIncognito, azzera,
+  segnaBase, base, limiti, scriviMemoria, inAttesa, decidi, rimettiProposta, suCompattazione, programmaFermo, avvia, dimenticaIncognito, azzera,
 };
 globalThis.SN_COMPATTAZIONE = module.exports;

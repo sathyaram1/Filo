@@ -985,7 +985,7 @@ function registerIpcHandlers() {
   ipcMain.handle('tabs:dimentica-sito', async (event, { id } = {}) => {
     const win = finestraDellaBarra(event.sender);
     if (!win || !win._filoTabs) return { ok: false, error: 'forbidden' };
-    return win._filoTabs.dimenticaSito(id);
+    return win._filoTabs.dimenticaSito(id, { chiedi: true });
   });
   // #2876 — l'osservazione di una scheda, accesa o spenta dal menu o dall'occhio della linguetta. Solo dalla shell.
   ipcMain.handle('tabs:osserva', async (event, { id } = {}) => {

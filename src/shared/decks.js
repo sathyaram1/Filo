@@ -150,6 +150,14 @@
     return { deck: touch({ ...deck, carte }), removed: true };
   }
 
+  // Rimette una carta tolta con le sue copie, tag e gruppo; rientrata nel frattempo da un'altra strada, resta quella.
+  function restoreCard(deck, voce, posto) {
+    const id = String((voce && voce.scryfall_id) || '').trim();
+    if (!id || id === deck.commander || deck.carte.some((c) => c.scryfall_id === id)) return { deck, restored: false };
+    const i = Math.max(0, Math.min(deck.carte.length, Number(posto) || 0));
+    return { deck: touch({ ...deck, carte: [...deck.carte.slice(0, i), voce, ...deck.carte.slice(i)] }), restored: true };
+  }
+
   // Le carte già presenti aggiornano la qty e TENGONO i loro tag: reimportare non li perde.
   // UN solo touch, e solo se c'è almeno una modifica reale.
   function importCards(deck, entries) {
@@ -505,6 +513,7 @@
     addCard,
     mergeCard,
     removeCard,
+    restoreCard,
     importCards,
     renameDeck,
     setCommander,

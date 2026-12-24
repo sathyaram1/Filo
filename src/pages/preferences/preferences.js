@@ -1981,7 +1981,6 @@
     return riga;
   }
 
-  // Il main tiene l'ascolto al più un minuto: finché la riga ascolta lo si rinnova.
   function chiediTasti(attivo) {
     try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.REGISTRA_TASTI, attivo })).catch(() => {}); } catch (_) {}
   }
@@ -1993,10 +1992,13 @@
     const riga = rigaScorciatoia(id);
     if (!riga) return;
     const tasti = riga.querySelector('.sc-tasti');
-    registrando = { id, tasti, ctrlZ: document.documentElement.dataset.filoCtrlZ, rinnovo: setInterval(() => chiediTasti(true), 20000) };
-    // Ctrl+Z qui è un tasto da registrare, non «torna alla pagina di prima».
-    document.documentElement.dataset.filoCtrlZ = 'pagina';
-    chiediTasti(true);
+    registrando = {
+      id, tasti,
+      chiudi: window.SN_ASCOLTO_TASTI.apri({
+        chiedi: chiediTasti, tasto: tastoRegistrato, rilascio: (e) => attesaTasti(modificatoriPremuti(e)),
+        esci: fermaRegistrazione, fuori: fermaRegistrazione,
+      }),
+    };
     caricaModuliEditor();
     // Ascoltando la riga non si stringe (#1265.1): la colonna resterebbe senza la sua combinazione lunga, e il ↺ scivolerebbe
     // via da sotto il puntatore, al primo clic come alla fine dell'ascolto.
@@ -2019,10 +2021,7 @@
     if (!registrando) return;
     const r = registrando;
     registrando = null;
-    clearInterval(r.rinnovo);
-    if (r.ctrlZ === undefined) delete document.documentElement.dataset.filoCtrlZ;
-    else document.documentElement.dataset.filoCtrlZ = r.ctrlZ;
-    chiediTasti(false);
+    r.chiudi();
     r.tasti.style.minWidth = '';
     const tornaIlFuoco = document.activeElement === r.tasti;
     disegnaScorciatoie(scorciatoieSalvate);
@@ -2042,13 +2041,8 @@
   }
 
   function tastoRegistrato(e) {
-    if (!registrando) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    if (e.isComposing || e.repeat) return;
+    if (!registrando || e.repeat) return;
     const T = window.SN_TASTI;
-    const libero = !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey;
-    if (libero && (e.key === 'Escape' || e.key === 'Tab')) { fermaRegistrazione(); return; }
     const r = T.scorciatoiaDaEvento(e);
     if (!r) return;
     if (r.attesa) { attesaTasti(modificatoriPremuti(e)); return; }
@@ -2304,21 +2298,16 @@
     $('apriQuaderno').addEventListener('click', apriQuaderno);
     $('apriNovita').addEventListener('click', apriNovita);
     $('documentiAggiungi').addEventListener('click', aggiungiCartella);
-    window.addEventListener('keydown', tastoRegistrato, true);
-    window.addEventListener('keyup', (e) => {
-      if (!registrando) return;
-      e.preventDefault();
-      attesaTasti(modificatoriPremuti(e));
-    }, true);
-    window.addEventListener('blur', fermaRegistrazione);
     Combinazioni.init({
-      box: $('scorciatoieFilo'), mostraTasti, creaAttesa, chiediTasti, altroAscolto: fermaRegistrazione,
+      box: $('scorciatoieFilo'), mostraTasti, creaAttesa, chiediTasti, prepara: caricaModuliEditor, altroAscolto: fermaRegistrazione,
       // La mappa salvata, o null se non si è potuta scrivere.
       async salva(cambio) {
         const r = await Promise.resolve(chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { combinazioni: cambio } })).catch(() => null);
         if (!r || !r.ok || !r.settings) return null;
-        flashSaved('scorciatoieHint');
-        return r.settings.combinazioni || {};
+        const dopo = r.settings.combinazioni || {};
+        // «Salvato» solo se è entrata davvero.
+        if (Object.keys(cambio).every((id) => (dopo[id] || '') === cambio[id])) flashSaved('scorciatoieHint');
+        return dopo;
       },
     });
     $('scorciatoieRipristina').addEventListener('click', () => {

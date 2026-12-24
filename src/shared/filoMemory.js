@@ -1209,12 +1209,13 @@
     return r;
   }
 
-  function addKeepOpen(host) {
+  // `ts`: la data di prima, quando si rimette una voce appena tolta.
+  function addKeepOpen(host, ts = '') {
     const h = normProxyDomain(host);
     if (!h) return Promise.resolve(null);
     return inCodaKeepOpen(async () => {
       const voci = await listKeepOpen();
-      voci[h] = { ts: (voci[h] && voci[h].ts) || new Date().toISOString() };
+      voci[h] = { ts: (voci[h] && voci[h].ts) || (Number.isNaN(Date.parse(ts)) ? new Date().toISOString() : String(ts)) };
       await setRaw(KEYS.FILO_KEEP_OPEN, voci);
       return h;
     });

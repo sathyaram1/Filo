@@ -187,4 +187,4 @@ function icona(win, tabs, azione) {
   if (!fatto) nonQui(win, azione);
 }
 
-module.exports = { configura, tasto, daPagina, _perProve: { siScrive, stato } };
+module.exports = { configura, tasto, daPagina, cenno, _perProve: { siScrive, stato } };

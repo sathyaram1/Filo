@@ -274,7 +274,7 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = 'Rimetti';
-      b.addEventListener('click', () => rimetti({ id, diario }));
+      b.addEventListener('click', () => (typeof id === 'function' ? id() : rimetti({ id, diario })));
       e.append(' · ', b);
     }
     e.hidden = false;
@@ -284,7 +284,7 @@
   async function decidi(it, tieni) {
     const r = await send({ type: MSG.FILO_MEMORIA_PROPOSTA, id: it.id, tieni });
     const perche = r && r.rifiuto ? r.rifiuto : 'somiglia a una riga che avevi tolto';
-    if (r && r.ok) esito(tieni ? (r.scritta ? 'Tenuta in memoria.' : `Non l'ho scritta: ${perche}.`) : 'Non la terrò.');
+    if (r && r.ok) esito(tieni ? (r.scritta ? 'Tenuta in memoria.' : `Non l'ho scritta: ${perche}.`) : 'Non la terrò.', tieni ? {} : { rimetti: () => rimettiCom({ proposta: it.id }) });
     else esito('Non ci sono riuscito: riprova.');
     await carica();
   }
@@ -295,14 +295,16 @@
     if (aperta && aperta.chiudi) await aperta.chiudi(false);
     const r = it.tipo === 'diario' ? await alDiario(it.id, 'togli')
       : await send(it.tipo === 'sito' ? { type: MSG.FILO_MEMORY_FORGET, sempreAperta: it.host } : { type: MSG.FILO_MEMORY_FORGET, ...it.via });
-    tolta(r, it.tipo === 'sito' ? `${it.host} non resta più aperto` : '', it.tipo === 'diario');
+    if (it.tipo === 'sito' && r && r.ok && r.tolta) {
+      esito(`${it.host} non resta più aperto`, { rimetti: () => rimettiCom({ sempreAperta: it.host, ts: it.nata }) });
+    } else tolta(r, it.tipo === 'diario');
     await carica();
   }
 
-  function tolta(r, testo = '', diario = false) {
+  function tolta(r, diario = false) {
     if (r && r.ok && r.tolta) {
       ultimaNascosta = r.id || null;
-      esito(testo || 'Tolta: non entra più nelle conversazioni', { rimetti: r.id || null, diario });
+      esito('Tolta: non entra più nelle conversazioni', { rimetti: r.id || null, diario });
     } else {
       esito(mancata(r));
     }
@@ -312,6 +314,13 @@
     const r = it.diario ? await alDiario(it.id, 'rimetti') : await send({ type: MSG.FILO_MEMORY_RESTORE, id: it.id });
     esito(r && r.ok && r.rimessa ? (it.diario ? 'Rimessa nel diario' : 'Rimessa in memoria') : mancata(r));
     if (ultimaNascosta === it.id) ultimaNascosta = null;
+    await carica();
+  }
+
+  // Una proposta scartata e un sito non più tenuto aperto non passano dalle nascoste: tornano al loro posto (#2556).
+  async function rimettiCom(cosa) {
+    const r = await send({ type: MSG.FILO_MEMORY_RESTORE, ...cosa });
+    esito(r && r.ok && r.rimessa ? 'Rimesso com\'era' : 'Non ci sono riuscito: riprova.');
     await carica();
   }
 
@@ -417,7 +426,7 @@
         }
         smonta();
         if (inModifica === k) inModifica = null;
-        if ('tolta' in res) tolta(res, '', diario);
+        if ('tolta' in res) tolta(res, diario);
         else esito(res.corretta ? 'Corretta: vale dal prossimo messaggio' : 'Non c\'era più: ecco com\'è adesso');
         await carica();
         const dopo = res.testo ? [...nodi.values()].find((x) => x.it && x.it.testo === res.testo) : null;

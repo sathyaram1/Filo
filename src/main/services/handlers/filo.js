@@ -532,6 +532,8 @@ module.exports = function register(on, ctx) {
 
   on(MSG.FILO_MEMORY_RESTORE, async (msg, sender, origin) => {
     if (!isFilo(origin) && !sender?.isShell) return { ok: false, code: 'forbidden', error: 'forbidden' };
+    if (msg && typeof msg.sempreAperta === 'string') return { ok: true, rimessa: !!(await FiloMem.addKeepOpen(msg.sempreAperta, msg.ts)) };
+    if (msg && typeof msg.proposta === 'string') return { ok: true, rimessa: await require('../compattazioneFilo').rimettiProposta(msg.proposta) };
     if (!msg || typeof msg.id !== 'string') return { ok: false, error: 'bad_request' };
     const com = await FiloMem.descriviNascosta(msg.id);
     const rimessa = await FiloMem.restoreHidden(msg.id);

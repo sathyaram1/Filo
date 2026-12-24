@@ -419,6 +419,7 @@
     DOWNLOADS_CLEAR: 'downloads_clear',
     // Rimuove UNA voce dalla cronologia. { id } → { ok, items }
     DOWNLOAD_REMOVE: 'download_remove',
+    DOWNLOAD_RIMETTI: 'download_rimetti',
     // Apre il file scaricato col programma di sistema. Su un PROGRAMMA (#588)
     // risponde { ok:false, needsConfirm:true, text } finché non arriva
     // { id, confirmed:true }: aprirlo lo esegue, e chi lo fa deve saperlo.
