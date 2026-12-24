@@ -280,7 +280,7 @@ if aperto; then dice chiuso 0; else dice chiuso 1; fi
 }
 
 const AMBIENTE = { 'bat-misura': [], 'bat-modalita': ['MODALITA'], 'bat-salute': [], 'bat-chiudi': ['NOME', 'APP'], 'bat-luminosita': ['LUMINOSITA'], 'bat-davanti': [] };
-const TEMPI_MS = { 'bat-misura': 30000, 'bat-modalita': 20000, 'bat-salute': 40000, 'bat-chiudi': 30000, 'bat-luminosita': 15000 };
+const TEMPI_MS = { 'bat-misura': 30000, 'bat-modalita': 20000, 'bat-salute': 40000, 'bat-chiudi': 30000, 'bat-luminosita': 15000, 'bat-davanti': 8000 };
 
 function parametri(comando, q, piattaforma, nomeValido) {
   if (comando === 'bat-luminosita') {
