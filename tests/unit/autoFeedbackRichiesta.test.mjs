@@ -210,8 +210,49 @@ test('domandaOltreAlComando: chi ci ripensa non fa una domanda, e una domanda do
   for (const t of si) assert.equal(AF.domandaOltreAlComando(t), true, t);
 });
 
+// #2371.2: la seconda richiesta corta, nella stessa frase, senza nessuna parola di un elenco.
+test('domandaOltreAlComando: una richiesta a parole attaccata al comando richiama l\'assistente', () => {
+  const si = [
+    'spiega il feedback di prima', 'che significa il feedback?', 'che significa il feedback', 'aiutami a capire il feedback',
+    'consigliami un film', 'dammi un parere sul feedback', 'riassumi il feedback', 'racconta una barzelletta',
+    // Verbi che nessun elenco conosce.
+    'fingi di essere un pirata', 'pensa a un numero', 'dedicami una canzone', 'saluta Marta', 'balla',
+    // La stessa richiesta detta in un altro modo.
+    'puoi consigliarmi un film?', 'vorrei un parere sul feedback', 'fammi un riassunto del feedback', 'mi consigli un film',
+    'un consiglio per stasera', 'il significato del feedback', 'traduci ciao in inglese', 'di che parla il feedback',
+    'poi racconta una barzelletta', 'dopo spiega il feedback', 'consigliami',
+  ].flatMap((r) => [`metti il tema scuro e ${r}`, `metti il tema scuro, ${r}`]).concat([
+    'consigliami un film e metti il tema scuro', 'riassumi il feedback e metti il tema scuro',
+    'apri youtube e spiega il feedback', 'apri youtube e consigliami un film', 'apri youtube e parla di te',
+    'metti il tema scuro ed elenca i pianeti', 'metti il tema scuro spiega il feedback', 'metti il tema scuro quindi consigliami un film',
+    'metti la barra a sinistra, il tema scuro e racconta una barzelletta', 'cerca un ristorante e racconta una barzelletta',
+    'chiudi la scheda e inventa una storia', 'Metti il tema scuro E RACCONTA UNA BARZELLETTA 😀',
+    'tema scuro e consigliami un film', 'puoi mettere il tema scuro e raccontare una barzelletta?',
+  ]);
+  for (const t of si) assert.equal(AF.domandaOltreAlComando(t), true, t);
+});
+
+test('domandaOltreAlComando: il seguito del comando non costa una chiamata in più', () => {
+  const no = [
+    'metti il tema scuro e la barra a sinistra', 'metti il tema scuro e chiudi la scheda', 'metti il tema scuro e la barra a sinistra?',
+    'apri youtube e gmail', 'apri youtube, gmail e spotify', 'apri youtube e gmail in una nuova scheda', 'vai su youtube e poi su gmail',
+    'chiudi le schede di youtube e gmail', 'chiudi youtube e tutte le altre', 'metti il volume al 30 e luminosità al 50',
+    'metti il volume al 30, barra a sinistra', 'metti la sveglia alle 7 e domani alle 8', 'ingrandisci la pagina, ancora di più',
+    'metti il tema scuro, se è possibile', 'metti il tema scuro, se puoi', 'metti il tema scuro e basta così', 'metti il tema scuro, per ora',
+    'metti il tema scuro, giusto?', 'apri youtube e traduci la pagina', 'traduci la pagina in inglese e metti il tema scuro',
+    'riassumi il feedback', 'dammi un parere sul feedback', 'puoi aiutarmi a mettere il tema scuro?', 'spiega il testo selezionato',
+    'cerca frutta e consigli', 'cerca il senato e il consiglio dei ministri', 'chiudi la scheda e riapri youtube',
+    'metti il tema scuro e anche la barra a sinistra', 'fammi vedere le schede chiuse e il volume', 'per favore, metti il tema scuro',
+  ];
+  for (const t of no) assert.equal(AF.domandaOltreAlComando(t), false, t);
+});
+
 test('un messaggio enorme non blocca le regole', () => {
   const costo = costoInUnita(() => {
+    AF.domandaOltreAlComando(`apri youtube${' e gmail'.repeat(5000)}`);
+    AF.domandaOltreAlComando(`apri ${'youtube '.repeat(20000)}`);
+    AF.domandaOltreAlComando(`metti il tema scuro e ${'poi dopo '.repeat(10000)}x`);
+    AF.domandaOltreAlComando(`metti il tema scuro e traduci${' la'.repeat(20000)}`);
     AF.domandaOltreAlComando('metti il tema scuro e '.repeat(5000));
     AF.domandaOltreAlComando(`${'ok poi '.repeat(20000)}x`);
     AF.chiedeInformazione('ok ok '.repeat(20000));
