@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const Schede = require('../../src/main/services/audioSchede.js');
+const nomiUscite = require('../../src/main/services/nomiUscite.js');
 const { installa, trovaUscita } = require('../../src/preload/volume-scheda.js');
 
 function lettore({ volume = 1 } = {}) {
