@@ -718,6 +718,34 @@ test.describe('col mouse vero', () => {
     await expect(page.locator('.sn-gettoni-fondo .sn-gettone')).toContainText('Articolo sulla Tesla', { timeout: 5000 });
   });
 
+  for (const tema of ['light', 'dark']) {
+    test(`#2091.1 col mouse vero la copia accompagna la scheda fino al campo, che la riceve (${tema})`, async ({ app, shell, openTab, testServer }) => {
+      await app.evaluate(({ nativeTheme }, t) => { nativeTheme.themeSource = t; }, tema);
+      const url = testServer.html('<title>Articolo sulla Tesla nello spazio con un razzo</title><p>Falcon Heavy</p>');
+      await openTab(url);
+      const sorgente = await idPerUrl(shell, url);
+      const casa = (await schede(shell)).find((t) => String(t.url).startsWith('filo://newtab'));
+      await attiva(shell, casa.id);
+      const page = await home(app);
+      await Gesti.finestraASchermo(app);
+      const campo = await Gesti.sulloSchermo(app, page, page, '#input');
+      const da = await sulloSchermoLaLinguetta(app, shell, sorgente);
+      const gesto = Gesti.trascinaIntanto(da, { x: da.x + 160, y: da.y + 150 }, campo);
+      await expect.poll(async () => (await copiaPortata(app))?.nome, { timeout: 5000 }).toBe('Articolo sulla Tesla nello spazio con un razzo');
+      // Nelle prove le finestre figlie sono trasparenti: per la fotografia dello schermo la copia si rende visibile.
+      await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('anteprima.html')).setOpacity(1));
+      Gesti.fotografaSchermo(path.join(SHOTS, `copia-linguetta-${tema}.png`));
+      await expect.poll(() => page.evaluate(() => {
+        const l = document.querySelector('filo-luce');
+        return !!l;
+      }), { timeout: 5000 }).toBe(true);
+      Gesti.fotografaSchermo(path.join(SHOTS, `copia-linguetta-sul-campo-${tema}.png`));
+      await gesto;
+      await expect(page.locator('.sn-gettoni-fondo .sn-gettone')).toContainText('Articolo sulla Tesla', { timeout: 5000 });
+      await expect.poll(() => copiaPortata(app), { timeout: 3000 }).toBe(null);
+    });
+  }
+
   test('#2084 col mouse vero: sopra la pagina e di nuovo nella fila il trascinamento continua, e un campo del sito riceve il link', async ({ app, shell, openTab, testServer }) => {
     const sorgenteUrl = testServer.html('<title>Ricetta del pane</title><p>farina');
     await openTab(sorgenteUrl);
