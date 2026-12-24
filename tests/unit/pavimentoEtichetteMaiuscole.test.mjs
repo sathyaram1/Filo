@@ -69,7 +69,8 @@ test('un testo già letto senza il dizionario si rilegge quando la parola si imp
 
 test('cercare le parole da chiedere non rallenta un testo grosso', () => {
   const grosso = 'Codice Abbonamento 48291375, Event code: 739204, il codice della pagina e altre parole. '.repeat(12000);
-  const t = performance.now();
-  assert.ok(P.paroleDaRiconoscere(grosso).includes('abbonamento'));
-  assert.ok(performance.now() - t < 2500, `${Math.round(performance.now() - t)} ms`);
+  let parole = [];
+  const c = costoInUnita(() => { parole = P.paroleDaRiconoscere(grosso); }, { tetto: 60 });
+  assert.ok(c.entro, c.come);
+  assert.ok(parole.includes('abbonamento'));
 });
