@@ -294,7 +294,8 @@ async function scambia(v) {
   }
   tm._tastieraAllaSchedaAttiva();
   tm._broadcast();
-  await entro(disegnata, PRIMO_DISEGNO_MS);
+  const Z0 = Date.now(); let lag = 0; let u = performance.now(); const iv = setInterval(() => { const n = performance.now(); lag = Math.max(lag, n - u); u = n; }, 1);
+  const rr = await entro(disegnata, PRIMO_DISEGNO_MS); clearInterval(iv); console.log('DIS', rr && rr.map((x) => x - Z0), Date.now() - Z0, 'lag', lag);
   congeda(tm, vecchia);
 }
 
