@@ -507,7 +507,7 @@
       fsChiudiMenu();
       e.stopPropagation();
     }
-    function fsApriMenu(x, y, voci) {
+    function fsApriMenu(x, y, voci, elemento) {
       fsChiudiMenu();
       if (!voci.length) return;
       // A icone come il tasto destro di Filo (#2555).
