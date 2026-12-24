@@ -322,7 +322,7 @@ test('tasto destro su una riga: copia il testo, rimanda quella non partita già 
   // A icone (#2555): le azioni della riga, nel loro ordine, accanto a quelle di ogni menu.
   const m = menuDi(bacheca);
   const menu = m.principale;
-  const azioni = async () => (await m.nomi()).filter((n) => ['Copia il testo', 'Rimanda', 'Togli dall’elenco'].includes(n));
+  const azioni = async () => (await m.nomi()).filter((n) => ['Copia il testo', 'Rimanda', 'Ritira', 'Togli dall’elenco'].includes(n));
 
   await righe(bacheca).first().locator('.bd-mia-titolo').click({ button: 'right' });
   await expect(menu).toBeVisible();
