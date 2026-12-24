@@ -284,7 +284,10 @@
     const dopo = poi.length ? M.prossimo(s.el, poi) : null;
     if (!dopo) return;
     passaggio = dopo;
+    // Il campo dopo vale come cliccato: il fuoco ce lo porta la scelta dell'utente, non la pagina. Solo per questo fuoco.
+    sospeso = { el: dopo, portato: true, ancora: chiave() };
     try { dopo.focus(); } catch (_) {}
+    if (attivo() !== dopo) sospeso = null;
   }
 
   window.addEventListener('pointerdown', premuto, true);
