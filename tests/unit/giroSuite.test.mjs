@@ -33,8 +33,8 @@ function conMain(fn, noti = []) {
 describe('il confronto con le corse', () => {
   test('rossa, verde e «la suite non basta»: i tre casi, e la riga dice solo numeri e corse', () => conMain((main) => {
     const r = casiDellaSuite(candidati, { leggi: () => corse, main });
-    assert.deepEqual([...r.casi], [['1', { suite: 'rossa', corsa: 502 }], ['2', { suite: 'verde' }]]);
-    assert.deepEqual(r.righe, ['Rossi su main davanti a 2 corse della suite: ancora rossi #1 (corsa 502); verdi #2; la suite non basta a dirlo #3.']);
+    assert.deepEqual([...r.casi], [['1', { suite: 'rossa', corsa: 502, casi: [ROSSA] }], ['2', { suite: 'verde' }]]);
+    assert.deepEqual([r.guasto, r.righe], ['',['Rossi su main davanti a 2 corse della suite: ancora rossi #1 (corsa 502); verdi #2; la suite non basta a dirlo #3.']);
   }));
 
   test('un file tolto da main o fra i rossi noti del contenitore non è verde', () => conMain((main) => {
