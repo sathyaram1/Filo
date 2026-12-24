@@ -966,7 +966,7 @@
     if (fidabile(d)) tasto('Segna fidata', 'fidata', 'sn-btn-secondary', TITOLO_SEGNA_FIDATA);
     else if (sfidabile(d)) tasto('Togli fiducia', 'sfidata', 'sn-btn-secondary', TITOLO_TOGLI_FIDUCIA);
     box.appendChild(tasti);
-    const a = avvisi.get(d.id);
+    const a = avvisi.get(d.id) || inAttesa.avviso(d.id);
     const msg = el('p', `mg-dq-msg${a && a.tipo ? ` mg-dq-msg--${a.tipo}` : ''}`, a ? a.testo : '');
     msg.setAttribute('role', 'status');
     box.appendChild(msg);
