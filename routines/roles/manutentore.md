@@ -302,8 +302,8 @@ motivo dell'accensione (`mattino`, `segnale`, `sveglia`, `battito`), l'`ambiente
 letture (`riservati` o `normale`), lo stato coi segnali non letti, il taccuino con la
 sua versione, le schede delle 3, dei lavori in programma e delle ferme. È il contesto piccolo, per differenze come
 sopra: basta per una sveglia. In `stato.fila`, `lavori` porta le 3, chi parte, chi ha un perché suo e gli incagliati;
-`fuoriDallElenco` conta chi aspetta solo un posto (`stato --fila` li mostra), `partitiSenzaProblemi` i numeri di chi è
-al lavoro. `stato.attese.voci` ha una voce per motivo.
+`fuoriDallElenco` conta chi aspetta solo un posto (`stato --fila` li mostra), `partiti` sono i numeri di chi è già partito
+e va avanti. `stato.attese.voci` ha una voce per motivo.
 `contesto` in testa dice `tutto` (col perché) o `differenze`; per differenze `schedeUscite` sono i numeri
 usciti dalla lista (chiusi, o non più fra le 3, nell'ordine o fermi), `taccuino.sezioni` le sezioni cambiate e `taccuino.invariate` le altre.
 
