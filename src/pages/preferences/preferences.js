@@ -5,7 +5,7 @@
   'use strict';
 
   const { MSG } = window.SN_MSG;
-  const { AGENT_STYLE_PRESETS, AGENT_STYLE_MAX, agentStyleLength, testoLeggibile, dictationTimes, opzioniBarraLaterale, opzioniPannelloDestro, opzioniMenuIcone, opzioniAvvisoSchermoPieno, opzioniZoomPagina, opzioniOsserva, tempiCorrettore, soglieCorrettore, nascosteDellaTraduzione, modoNascoste, NASCOSTE_TRADUZIONE, ACCESSI_LETTURA, accessiLettura, SONDAGGIO_BT, sondaggioBluetooth, sceltaAccesi, minutiFraDownload, minutiPrimaDiDimenticare } = window.SN_CONST;
+  const { AGENT_STYLE_PRESETS, AGENT_STYLE_MAX, agentStyleLength, testoLeggibile, dictationTimes, opzioniBarraLaterale, opzioniPannelloDestro, opzioniMenuIcone, opzioniAvvisoSchermoPieno, opzioniZoomPagina, opzioniOsserva, tempiCorrettore, soglieCorrettore, nascosteDellaTraduzione, modoNascoste, NASCOSTE_TRADUZIONE, ACCESSI_LETTURA, accessiLettura, COMMENTI_TUTTI, modoCommentiTutti, SONDAGGIO_BT, sondaggioBluetooth, sceltaAccesi, minutiFraDownload, minutiPrimaDiDimenticare } = window.SN_CONST;
   const Storage = window.SN_STORAGE;
   const opzioniTastiera = (v) => window.SN_TASTIERA_SCHERMO.opzioni(v);
   const Bootstrap = window.SN_PAGE_BOOTSTRAP;
