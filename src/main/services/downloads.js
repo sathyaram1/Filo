@@ -1346,17 +1346,38 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
 function attachSession(ses, { scope = '' } = {}) {
   if (!ses || attached.has(ses)) return;
   attached.add(ses);
-  // Falso se il file non deve scendere.
-  const decidi = (item, webContents, trattenuto = null) => {
+  // Falso se il file non deve scendere. `sospeso`: il file di una scheda nascosta, con ciò che della sua pagina si sapeva
+  // all'arrivo. I controlli valgono anche se intanto la pagina si è richiusa: senza, basterebbe quello per saltarli.
+  const decidi = (item, webContents, sospeso = null) => {
+    const viva = webContents && !(sospeso && webContents.isDestroyed()) ? webContents : null;
+    const altra = viva || !sospeso ? null : sospeso.altraPagina();
     // #965 — un file da avviso chiesto da una pagina (link con «download», nome dato dal sito) si ferma all'avviso
     // della sua scheda prima di scendere, come il clic sul link: confermato, riparte da capo.
-    try { if (typeof globalThis.SN_SB_SCARICAMENTO === 'function' && globalThis.SN_SB_SCARICAMENTO(item, webContents) === true) return false; } catch (_) {}
+    try { if (typeof globalThis.SN_SB_SCARICAMENTO === 'function' && globalThis.SN_SB_SCARICAMENTO(item, viva || altra) === true) return false; } catch (_) {}
+    if (sospeso && !viva && sospeso.daAvviso) {
+      shellToast(`Non ho scaricato «${shortName(item.getFilename())}»: può essere pericoloso, e la pagina che lo chiedeva si è chiusa.`, { durationSec: 12 }, scope);
+      return false;
+    }
     if (riprovaRitirata(scope, item)) return false;
     let piu = { esito: 'via', origine: null };
-    try { piu = require('./permessiPagine').scaricamentoSenzaGesto(webContents, gestoDi(item, webContents)); } catch (_) {}
+    try {
+      piu = require('./permessiPagine').scaricamentoSenzaGesto(webContents, sospeso ? sospeso.gesto : gestoDi(item, webContents), undefined, sospeso && sospeso.chi);
+    } catch (_) {}
     if (piu.esito === 'no' || (piu.esito === 'chiedi' && !postoPerPiuFile(scope))) return false;
-    onWillDownload(item, webContents, scope, ses, piu.esito === 'chiedi' ? piu.origine : '', trattenuto);
+    onWillDownload(item, viva, scope, ses, piu.esito === 'chiedi' ? piu.origine : '', sospeso && sospeso.fermo, altra);
     return true;
+  };
+  const sospendi = (item, webContents) => {
+    const { altraPagina } = webContents._filoInGiudizio;
+    let daAvviso = false;
+    try { daAvviso = globalThis.SN_SB_SCARICAMENTO.daAvviso(item, webContents) === true; } catch (_) {}
+    return {
+      fermo: require('./scaricoTrattenuto').trattieni(item, uniquePath(quarantineDir(), safeName(item.getFilename()))),
+      chi: require('./permessiPagine').chiScarica(webContents),
+      gesto: gestoDi(item, webContents),
+      daAvviso,
+      altraPagina,
+    };
   };
   try {
     ses.on('will-download', (e, item, webContents) => {
