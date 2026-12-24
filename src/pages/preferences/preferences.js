@@ -10,7 +10,7 @@
   const opzioniTastiera = (v) => window.SN_TASTIERA_SCHERMO.opzioni(v);
   const Bootstrap = window.SN_PAGE_BOOTSTRAP;
   const Tokens = window.SN_THEME_TOKENS;
-  const TabColor = window.SN_TAB_COLOR;
+  const Partenze = window.SN_PARTENZE;
 
   const CUSTOM_KEY = '__custom__';
 
