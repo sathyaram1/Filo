@@ -151,6 +151,7 @@ async function patchDoc(docPath, fields, mask, idToken) {
     body: JSON.stringify({ fields }),
   });
   if (!res.ok) {
+    await globalThis.SN_MANUTENZIONE?.fermaSe(res.status);
     const text = await res.text().catch(() => '');
     throw new Error(`support models update fallito (${res.status}): ${text.slice(0, 300)}`);
   }
