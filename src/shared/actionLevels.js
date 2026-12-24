@@ -2511,7 +2511,7 @@
     CERCA_IMMAGINE: fatta,
     WIFI: accesaOSpenta,
     BLUETOOTH: accesaOSpenta,
-    BATTERIA: (r) => fatta(r) && !!r.output && !r.output.gia && !r.output.letto && (!!r.output.modalita || r.output.chiuso === true || !!r.output.sospesa),
+    BATTERIA: (r) => fatta(r) && !!r.output && !r.output.gia && !r.output.letto && (!!r.output.modalita || r.output.luminosita != null || r.output.chiuso === true || !!r.output.sospesa),
     IMPOSTA_PREFERENZA: senza('costoModello', 'avviso', 'modello'),
     IMPOSTA_ESTETICA: fatta,
     // Dove sta il file esportato, e che l'importazione aspetta ancora l'utente, li dice il modello (#1268).
