@@ -226,4 +226,6 @@ Corretto in 58202e0446: nessuno dei due lati parte col codice compilato, com'è 
 
 | N | Area | Idea | Prima | Dopo | Esito |
 |---|---|---|---|---|---|
-| 54 | Primo avvio | La copia compilata del codice viaggia nel pacchetto (`claude/velocita-compilata`). Costo: 3 MB in più da scaricare e 6,5 s in più quando si prepara. Mac escluso: il pacchetto universale fonde due copie che devono coincidere | | | in misura |
+| 54 | Primo avvio | La copia compilata del codice viaggia nel pacchetto (`claude/velocita-compilata`). Costo: 3 MB in più da scaricare e 6,5 s in più quando si prepara. Mac escluso: il pacchetto universale fonde due copie che devono coincidere | 1159 | 912 [-271,-204] | tenuto (51492512081, Windows, 32 ripetizioni per lato). Avvio di ogni giorno pari. Pacchetto Linux vero: la usa al primo avvio; tolta la copia, se la riscrive |
+
+Rimisurato col banco corretto, Windows, 32 ripetizioni per lato: stesso commit contro sé stesso 1105 e 1078 [-72,+18] (51492506245), pari. `velocita-unione` → `velocita-corrette`: primo avvio 1063 → 772 [-354,-247], ogni giorno 714 → 555 [-183,-140] (51492509196). Le macchine di GitHub cambiano molto fra loro: 772, 1078 e 1159 sono lo stesso codice su tre macchine.
