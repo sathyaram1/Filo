@@ -758,7 +758,7 @@ try {
     // Mac Ctrl+clic è il tasto destro, Cmd+clic apre il collegamento in una scheda.
     const punto = /^(pointer|mouse)down$/.test(e.type)
       ? { x: e.clientX, y: e.clientY, pulsante: e.button, ctrl: e.getModifierState('Control') } : null;
-    try { ipcRenderer.sendSync('filo:gesto-pagina', tasto, proprio === true, punto, haDisegnato(e.currentTarget)); } catch (_) {}
+    try { ipcRenderer.sendSync('filo:gesto-pagina', tasto, proprio === true, punto, disegno.clic(e)); } catch (_) {}
   };
   const gestoProprio = (e) => gesto(e, true);
   const gestoSeguito = (e) => gesto(e, false);
