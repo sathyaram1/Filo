@@ -140,6 +140,7 @@ test('un seguito partito a turno finito non torna nella casella al ricaricamento
     const page = await openTab('filo://newtab/');
     // Con la foto il turno non lo legge: parte dalla pagina quando il turno finisce.
     await seguitoMentreLavora(page, 'seguito che parte dopo', { foto: true });
+    await lascia(app, 'pensa');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'Risposta al seguito.' })).toBeVisible({ timeout: 15_000 });
     await page.reload();
     await page.waitForLoadState('domcontentloaded');
