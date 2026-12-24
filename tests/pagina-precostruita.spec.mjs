@@ -361,7 +361,9 @@ test('finché nessuno la apre la pagina è nascosta anche per il sito, e visibil
   try {
     await prepara(filo);
     await filo.evaluate(({ BrowserWindow }, url) => { BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.openTab(url); }, `${s.origin}/inizio`);
-    await expect.poll(() => filo.nelFrame(`${s.origin}/inizio`, 'document.documentElement.dataset.filoContentReady'), { timeout: 15_000 }).toBe('1');
+    // Il documento può cambiare mentre glielo si chiede.
+    const nel = (dove, codice) => filo.nelFrame(`${s.origin}${dove}`, codice).catch(() => null);
+    await expect.poll(() => nel('/inizio', 'document.documentElement.dataset.filoContentReady'), { timeout: 15_000 }).toBe('1');
     const mouse = (type) => filo.evaluate(({ BrowserWindow }, type) => {
       const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
       tm.tabs.find((t) => t.id === tm.activeId).view.webContents.sendInputEvent({ type, x: 20, y: 10, button: 'left', clickCount: 1 });
