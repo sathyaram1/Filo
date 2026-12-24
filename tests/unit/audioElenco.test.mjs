@@ -61,7 +61,7 @@ test('un\'uscita Bluetooth ha il nome e l\'icona che ha nell\'app Bluetooth; due
 
 test('«le cuffie», «il monitor», un nome a metà o con un errore trovano l\'uscita giusta', () => {
   const { uscite } = E.costruisci({ lettura: { uscite: USCITE }, vicini: VICINI });
-  const id = (detto) => (E.trovaDispositivo(detto, uscite).d || {}).id;
+  const id = (detto) => (E.trovaUscita(detto, uscite).d || {}).id;
   assert.equal(id('le cuffie'), 'u2', 'il vivavoce no, se nessuno lo chiede');
   assert.equal(id('cuffie di marta'), 'u2');
   assert.equal(id('cuffie di Marta (vivavoce)'), 'u3');
