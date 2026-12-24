@@ -106,11 +106,6 @@ function provenienzaDelFile(parametri) {
   }
   return { ...(url ? { url } : {}), ...(scaricato ? { nomiDi: 'scaricati' } : {}) };
 }
-// I due campi come vanno sull'evento: quelli che chi chiama ha chiesto prima, o quelli del file adesso.
-function provenienza2(opz, parametri) {
-  const da = stringa(opz.url) || stringa(opz.nomiDi) ? opz : provenienzaDelFile(parametri);
-  return { ...(stringa(da.url) ? { url: da.url } : {}), ...(stringa(da.nomiDi) ? { nomiDi: da.nomiDi } : {}) };
-}
 
 // Un'azione di Filo con quello che le è stato chiesto e com'è andata. I segreti che Filo custodisce non arrivano sul
 // disco nemmeno qui: escono oscurati come verso i modelli. `delFile`: provenienzaDelFile, chiesta prima di farla.
