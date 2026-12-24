@@ -117,6 +117,10 @@ test('dal dettaglio: «aspetta #12, #13» si scrive, mostra lo stato di ciascuno
   await chip(12).locator('.mg-attesa-togli').click();
   await expect(page.locator('#mgAtteseLista .mg-attesa')).toHaveCount(1);
   await expect(page.locator('#mgManageMsg')).toContainText('aspetta #13. Il server non rimetterà quella tolta.');
+  for (const colorScheme of ['dark', 'light']) {
+    await page.emulateMedia({ colorScheme });
+    await page.screenshot({ path: `tests/.shots/attesa-tolta-${colorScheme}.png` });
+  }
   expect((await page.evaluate(() => window.__updates))[1]).toEqual({ type: 'feedback_update', id: 'f903', waitsTogli: ['f12'] });
   await chip(13).locator('.mg-attesa-togli').click();
   await expect(page.locator('#mgManageMsg')).toContainText('non aspetta più niente. Il server non rimetterà quella tolta.');
