@@ -152,6 +152,7 @@ require(path.join(SHARED, 'urlExfil.js'));
 require(path.join(SHARED, 'scritturaAltraApp.js')); // #783 — da dove viene il testo che Filo scrive in un'altra applicazione
 require(path.join(SHARED, 'riservatiNelTesto.js')); // #1589.8 — le password scritte a mano: correttore e pavimento
 require(path.join(SHARED, 'spiegaPassword.js')); // #2678.11 — quando le parole dopo il nome della password la spiegano
+require(path.join(SHARED, 'passwordInElenco.js')); // #2776.5 — le password in elenco sotto un titolo (dopo spiegaPassword)
 require(path.join(SHARED, 'nomiDiChiave.js')); // #2695.15 — dal nome di un campo se il valore è una password o un segreto
 require(path.join(SHARED, 'pavimento.js')); // #1589 — cosa non esce mai verso un modello, a nessun livello (dopo guardianoStatico)
 require(path.join(SHARED, 'sitiComuni.js')); // #553 — gli indirizzi che il modello può scrivere a memoria
