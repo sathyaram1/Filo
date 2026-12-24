@@ -391,7 +391,7 @@
 
   // Un programma o una scheda: muto, nome, percentuale e cursore. Trascinato in chat dal nome: il cursore si trascina già.
   function rigaProgramma(x0) {
-    const riga = { x: x0, el: el('div', 'dash-vol-riga dash-vol-prog') };
+    const riga = { x: x0, el: el('div', 'dash-vol-riga dash-vol-prog'), finito: 0 };
     const errore = (r) => { if (vista) S().mostraErrore(vista.suona.errore, r); };
     riga.comanda = async (q) => {
       const r = await comanda({ idProgramma: riga.x.id, ...q });
