@@ -121,6 +121,7 @@ test('col tasto destro su una proposta «Modifica» apre quella voce, e «Non pr
     await page.click('#cerca');
     await page.click(`#${id}`);
     await expect.poll(() => mostrata(app), { timeout: 8000, message: id }).toBe(true);
+    await ferma(app);
   };
   const vista = async () => (await vistaProposta(app));
   let page = await testServer.openReady(openTab, html);
