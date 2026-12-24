@@ -237,7 +237,7 @@ require(path.join(SHARED, 'serviziEsterni.js'));  // #849 — i servizi esterni 
 require(path.join(SHARED, 'transparency.js'));
 require(path.join(SHARED, 'segnalazioneAnonima.js'));  // #1669 — chi è l'utente non entra nelle segnalazioni scritte da Filo
 require(path.join(SHARED, 'autoFeedback.js'));  // F4 — dipende da capabilities e da segnalazioneAnonima
-require(path.join(SHARED, 'novitaInArrivo.js'));  // #3487 — cosa porta la versione uscita e non installata; dipende da patchNotes e autoFeedback
+require(path.join(SHARED, 'novitaInArrivo.js'));  // #3487 — cosa porta la versione uscita e non installata; dipende da patchNotes
 require(path.join(SHARED, 'feedbackPublicKey.js'));
 require(path.join(SHARED, 'feedbackCrypto.js'));
 require(path.join(SHARED, 'feedbackImage.js'));
