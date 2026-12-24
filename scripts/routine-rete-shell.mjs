@@ -222,11 +222,7 @@ class Lettore {
       if (p.letterale && /^\d+$/.test(p.testo) && p.testo === p.grezzo && /[<>]/.test(s[this.i] || '')) continue;
       if (!cmd.parole.length && p.testo === p.grezzo) {
         if (PASSA.has(p.testo)) continue;
-        if (APRE.has(p.testo)) { livello += 1; continue; }
-        if (p.testo === 'for' || p.testo === 'select' || p.testo === 'case') livello += 1;
         if (p.testo === 'case') casi.push('parola');
-        if (p.testo === 'function') this.funzioni = true;
-        if (CHIUDE.has(p.testo)) livello = Math.max(0, livello - 1);
         if (p.testo === 'esac' && casi.pop() !== 'corpo') dubbio('esac senza case');
       }
       cmd.parole.push(p);
