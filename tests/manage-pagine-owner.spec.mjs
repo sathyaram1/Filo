@@ -12,12 +12,12 @@ const SHOTS = 'tests/.shots';
 const IMPOSTAZIONI_DI_TUTTI = ['Modelli', 'Altro', 'Sicurezza', 'Trasparenza', 'Novità', 'Preferenze'];
 const SOLO_OWNER = ['Gestione', 'Modelli predefiniti', 'Inviti e utenti', 'Feedback'];
 
-const popupAperti = (app) => app.windows().filter((w) => { try { return !w.isClosed() && w.url().startsWith('data:text/html'); } catch (_) { return false; } });
+const popupAperti = (app) => app.windows().filter((w) => { try { return !w.isClosed() && w.url().startsWith('filo://shell/menu.html'); } catch (_) { return false; } });
 
 async function vociDelMenu(app, shell, bottone) {
   await app.evaluate(({ BrowserWindow }) => {
     for (const w of BrowserWindow.getAllWindows()) {
-      try { if (w.webContents.getURL().startsWith('data:text/html')) w.destroy(); } catch (_) {}
+      try { if (w.webContents.getURL().startsWith('filo://shell/menu.html')) w.destroy(); } catch (_) {}
     }
   });
   await expect.poll(() => popupAperti(app).length).toBe(0);

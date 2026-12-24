@@ -117,11 +117,11 @@ test('Trusted Types: il riquadro di una parola si apre e mostra la risposta form
 
 // Il menu di riserva è una finestra a sé, fuori dalla pagina: le sue voci si leggono e si scelgono da lì.
 const vociDiRiserva = (app) => app.evaluate(({ BrowserWindow }) => {
-  const w = BrowserWindow.getAllWindows().find((x) => !x.isDestroyed() && x.webContents.getURL().startsWith('data:text/html'));
+  const w = BrowserWindow.getAllWindows().find((x) => !x.isDestroyed() && x.webContents.getURL().startsWith('filo://shell/menu.html'));
   return w ? w.webContents.executeJavaScript("[...document.querySelectorAll('.item .lbl')].map((n) => n.textContent)") : [];
 });
 const scegliDiRiserva = (app, voce) => app.evaluate(({ BrowserWindow }, v) => {
-  const w = BrowserWindow.getAllWindows().find((x) => !x.isDestroyed() && x.webContents.getURL().startsWith('data:text/html'));
+  const w = BrowserWindow.getAllWindows().find((x) => !x.isDestroyed() && x.webContents.getURL().startsWith('filo://shell/menu.html'));
   return w.webContents.executeJavaScript(`[...document.querySelectorAll('button.item')].find((b) => b.textContent.trim() === ${JSON.stringify(v)}).click()`);
 }, voce);
 const rompiIlMenu = (app, origine) => app.evaluate(({ webContents }, o) => {
@@ -162,7 +162,7 @@ test('il menu di riserva su un collegamento lo apre e lo copia', async ({ app, o
 
 // Ogni tasto destro dell'utente apre un menu: anche quando quello di Filo non parte senza un guasto (verifica #1122, r1).
 const riservaAperta = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
-  .some((x) => !x.isDestroyed() && x.isVisible() && x.webContents.getURL().startsWith('data:text/html')));
+  .some((x) => !x.isDestroyed() && x.isVisible() && x.webContents.getURL().startsWith('filo://shell/menu.html')));
 
 test('col menu di Filo che si apre, quello di riserva non compare', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, HTML);

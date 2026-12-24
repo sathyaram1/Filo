@@ -13,7 +13,8 @@ const EFFETTI = {
   cambiaScheda: () => ({ attiva: true }),
   chiudiScheda: () => ({ attiva: true }),
   menuPagina: () => MENU_NELLO_STRATO,
-  menuScheda: () => ({ in: 'data:text/html', selettore: '.menu' }),
+  // Il primo indirizzo è quello delle versioni di confronto più vecchie.
+  menuScheda: () => ({ in: ['data:text/html', 'filo://shell/menu.html'], selettore: '.menu' }),
   barraLaterale: () => ({ in: 'filo://shell/barra.html', selettore: '#nav .ico' }),
   chat: () => ({ in: '', selettore: '.dash-bubble-filo:not(.dash-bubble-streaming):not(.dash-bubble-pending)' }),
   scrivi: (a) => ({ in: '', selettore: a.attendi }),
@@ -67,7 +68,7 @@ export async function armaRisposta(ctx, scenario) {
     await oppure(ctx.app.context().addInitScript(guardia, che));
     await Promise.all(ctx.app.windows().map((w) => oppure(w.addInitScript(guardia, che))));
   }
-  const dove = e.in === '' ? ctx.pagina : e.in ? ctx.app.windows().filter((w) => w.url().startsWith(e.in)) : null;
+  const dove = e.in === '' ? ctx.pagina : e.in ? ctx.app.windows().filter((w) => [e.in].flat().some((i) => w.url().startsWith(i))) : null;
   // Una pagina preparata nasce prima del gesto. Ancora a metà la guarda il suo documento; già disegnata, dietro, darebbe un
   // effetto prima del gesto (la riserva della scheda nuova segnava -58 ms): lì conta il primo frame dopo che va davanti.
   const nateDietro = e.nuova && e.attiva ? ctx.app.windows().filter((w) => w !== ctx.pagina && w.url().startsWith(e.nuova)) : [];

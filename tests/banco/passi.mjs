@@ -201,17 +201,17 @@ export const PASSI = {
   async menuScheda(ctx, { indice = 1 } = {}) {
     await ctx.shell.locator('.tab[data-id]').nth(indice).click({ button: 'right', timeout: TETTO });
     await finche(() => ctx.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
-      .some((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'))), 'il menu della scheda non si è aperto');
+      .some((w) => !w.isDestroyed() && w.isVisible() && /^(data:text\/html|filo:\/\/shell\/menu\.html)/.test(w.webContents.getURL()))), 'il menu della scheda non si è aperto');
   },
 
   /** Esc nel menu delle schede, finché sparisce. */
   async chiudiMenuScheda(ctx) {
     await ctx.app.evaluate(({ BrowserWindow }) => {
-      const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+      const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && /^(data:text\/html|filo:\/\/shell\/menu\.html)/.test(w.webContents.getURL()));
       m?.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
     });
     await finche(async () => !(await ctx.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
-      .some((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html')))), 'il menu della scheda non si è chiuso');
+      .some((w) => !w.isDestroyed() && w.isVisible() && /^(data:text\/html|filo:\/\/shell\/menu\.html)/.test(w.webContents.getURL())))), 'il menu della scheda non si è chiuso');
   },
 
   /** Il «+» delle schede, finché la home nuova è pronta. */

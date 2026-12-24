@@ -7,13 +7,13 @@ import { googleFinto, rispondiAlLoopback } from './helpers/googleFinto.mjs';
 
 const RIAPERTURA_MS = 10_000;
 
-const popup = (app) => app.windows().find((w) => w.url().startsWith('data:text/html'));
+const popup = (app) => app.windows().find((w) => w.url().startsWith('filo://shell/menu.html'));
 async function chiudiPopup(app) {
   await app.evaluate(({ BrowserWindow }) => {
     for (const w of BrowserWindow.getAllWindows()) {
       let u = '';
       try { u = w.webContents.getURL(); } catch (_) {}
-      if (u.startsWith('data:text/html')) { try { w.destroy(); } catch (_) {} }
+      if (u.startsWith('filo://shell/menu.html')) { try { w.destroy(); } catch (_) {} }
     }
   });
 }

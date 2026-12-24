@@ -42,7 +42,7 @@ async function vociMenuAccount(app, shell) {
   await shell.evaluate(() => document.getElementById('nav-account').click());
   const scade = Date.now() + 8_000;
   while (Date.now() < scade) {
-    const popup = app.windows().find((w) => w.url().startsWith('data:text/html'));
+    const popup = app.windows().find((w) => w.url().startsWith('filo://shell/menu.html'));
     if (popup) {
       try {
         await popup.locator('.item').first().waitFor({ timeout: 1000 });

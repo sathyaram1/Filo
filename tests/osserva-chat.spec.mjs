@@ -45,7 +45,7 @@ async function modelloFintoDelMain(app, giri) {
 // Il secondo livello di una cella del menu a icone: il tasto destro sulla cella, come la persona.
 async function variantiDi(app, nome) {
   const ok = await app.evaluate(({ BrowserWindow }, n) => {
-    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('filo://shell/menu.html'));
     return m ? m.webContents.executeJavaScript(`(() => {
       const c = document.querySelector('.cella[aria-label=' + ${JSON.stringify(JSON.stringify(n))} + ']');
       if (!c || !c.dataset.sub) return false;

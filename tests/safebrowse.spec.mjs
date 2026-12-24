@@ -866,7 +866,7 @@ async function menuDellAvviso(app, avviso) {
   await expect.poll(async () => {
     for (const w of app.windows()) {
       try {
-        if (!w.url().startsWith('data:text/html')) continue;
+        if (!w.url().startsWith('filo://shell/menu.html')) continue;
         if (await w.evaluate(() => [...document.querySelectorAll('button.item')].some((b) => /falso allarme/.test(b.textContent)))) { menu = w; return true; }
       } catch (_) {}
     }

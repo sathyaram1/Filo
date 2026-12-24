@@ -31,13 +31,13 @@ async function paginaDi(app, prefisso) {
 async function vociMenuAccount(app, shell) {
   await app.evaluate(({ BrowserWindow }) => {
     for (const w of BrowserWindow.getAllWindows()) {
-      try { if (w.webContents.getURL().startsWith('data:text/html')) w.destroy(); } catch (_) {}
+      try { if (w.webContents.getURL().startsWith('filo://shell/menu.html')) w.destroy(); } catch (_) {}
     }
   });
   await shell.evaluate(() => document.getElementById('nav-account').click());
   const scade = Date.now() + 8_000;
   while (Date.now() < scade) {
-    const popup = app.windows().find((w) => { try { return w.url().startsWith('data:text/html'); } catch (_) { return false; } });
+    const popup = app.windows().find((w) => { try { return w.url().startsWith('filo://shell/menu.html'); } catch (_) { return false; } });
     if (popup) {
       try {
         await popup.locator('.item').first().waitFor({ timeout: 1000 });

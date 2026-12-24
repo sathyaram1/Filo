@@ -111,6 +111,9 @@ async function filoHandler(request, { diretti = false } = {}) {
     // Le icone che Filo tiene per pagine salvate e schede archiviate (#1273) stanno nella cartella dati, non nel pacchetto.
     if (host === 'icone') return require('./services/copieIcone').risposta(rel);
 
+    // Il menu a comparsa si scrive da codice: non è un file.
+    if (host === 'shell' && rel === 'menu.html') return require('./popup-menu').risposta();
+
     let fsPath;
     if (host === 'shell') {
       fsPath = path.join(SRC, 'renderer', rel || 'shell.html');
