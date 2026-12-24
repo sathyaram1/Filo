@@ -62,6 +62,46 @@ test('i codici che aprono qualcosa restano coperti anche con le maiuscole', asyn
   casi.forEach(([t, s], i) => assert.ok(!fuori[i].includes(s) && fuori[i].includes(S), `${t} → ${fuori[i]}`));
 });
 
+const copertiTutti = async (testi, numero = '482913') => {
+  const fuori = await manda(testi);
+  testi.forEach((t, i) => assert.ok(!fuori[i].includes(numero) && fuori[i].includes(S), `${t} → ${fuori[i]}`));
+};
+
+test('«codice» minuscolo e il nome maiuscolo in mezzo alla frase: il nome è proprio, anche se sta nel dizionario e in nessun elenco', async () => {
+  await copertiTutti([
+    ...['Turtle', 'Window', 'Green Window', 'Delta', 'Navy Federal', 'Citizens', 'Regions', 'Nationwide', 'Virgin Money', 'Best Buy', 'Bank of America', 'Agenzia delle Entrate']
+      .flatMap((n) => [`Your ${n} code is 482913`, `Hi Marco, your ${n} code: 482913`, `482913 is your ${n} code`]),
+    ...['Finestra', 'Prato Verde', 'Compass', 'Banco Desio', 'Reale Mutua', 'Fascicolo Sanitario', 'Agenzia delle Entrate']
+      .flatMap((n) => [`Il tuo codice ${n} è 482913`, `Ecco il tuo codice ${n}: 482913`]),
+  ]);
+  const passano = ['Event code: 739204', '- Event code: 739204', 'Benvenuto. Event code: 739204', 'Your Event Code is 739204', 'Codice Abbonamento 48291375', 'CODICE ABBONAMENTO 48291375'];
+  assert.deepEqual(await manda(passano), passano);
+});
+
+test('un nome tenuto da «of», «delle» o «&» si guarda intero, e i servizi dell\'elenco restano coperti anche in testa', async () => {
+  await copertiTutti([
+    ...['Bank of America', 'Agenzia delle Entrate', 'Marks & Spencer', 'House of Windows'].flatMap((n) => [`${n} code: 482913`, `${n} Code: 482913`, `${n.toUpperCase()} CODE: 482913`]),
+    ...['Delta', 'United', 'Southwest', 'Best Buy', 'Tesla', 'Ford', 'Honda', 'Workday', 'Mercury', 'Ramp', 'Gusto', 'Grok', 'Tile', 'Remind', 'Rover', 'Calm', 'Navy Federal', 'Citizens']
+      .flatMap((n) => [`${n} code: 482913`, `${n} Code: 482913`]),
+    ...['Compass', 'Banco Desio', 'Reale Mutua', 'Fascicolo Sanitario', 'Agenzia delle Entrate'].map((n) => `Codice ${n}: 482913`),
+  ]);
+});
+
+test('le parole di un codice monouso o d\'accesso restano coperte con ogni maiuscola', async () => {
+  await copertiTutti([
+    ...['Confirm', 'Confirming', 'Dynamic', 'Factor', 'Bank', 'Banking', 'User', 'Instant'].flatMap((n) => [`${n} code: 482913`, `${n} Code: 482913`, `Your ${n.toLowerCase()} code is 482913`]),
+    ...['Istantaneo', 'Generatore', 'Dinamico', 'Convalida', 'Validazione'].flatMap((n) => [`Codice ${n}: 482913`, `Il codice ${n.toLowerCase()} è 482913`]),
+    'Il tuo Codice di Convalida è 482913', 'Codice convalida utente: 482913', 'Codice Abilitazione Servizio: 482913', 'Codice Sottoscrizione Contratto: 482913',
+    'Guest code: 482913', 'Codice Riscatto: 482913',
+  ]);
+});
+
+test('ogni marchio di brands.js sta nell\'elenco dei servizi', () => {
+  const { BRANDS } = require('../../src/main/services/safebrowse/brands.js');
+  const { SERVIZI } = require('../../src/shared/etichetteMaiuscole.js');
+  assert.deepEqual(BRANDS.map((b) => b.token).filter((t) => !SERVIZI.has(t)), []);
+});
+
 test('se il thread non risponde vale la stessa risposta, letta nel processo', async () => {
   const m = [{ role: 'user', content: 'Ticket Code: 48291\nLesson code: 739204\nSignal code: 482913' }];
   const fuori = await Isolato.oscuraTutto(m, { thread: async () => null });
