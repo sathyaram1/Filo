@@ -82,9 +82,7 @@ test('rispondi: passano solo id, scelta intera e testo; senza nessuno dei due il
 });
 
 test('server in manutenzione (#2825): la risposta aspetta nel main e parte da sola; un rifiuto diverso no', async () => {
-  const Pendenti = require(join(ROOT, 'src', 'main', 'services', 'rispostePendenti.js'));
-  const inAttesa = async () => (await chiama({ type: MSG.DOMANDE_IN_ATTESA })).voci;
-  rispondi = () => ({ status: 503, body: { error: { status: 'UNAVAILABLE', message: globalThis.SN_MANUTENZIONE.FRASE, details: { reason: 'manutenzione' } } } });
+  rispondi = CHIUSO;
   assert.deepEqual(await chiama({ type: MSG.DOMANDA_RISPONDI, id: 'D-3', testo: 'va bene' }), { ok: true, inAttesa: true });
   await Pendenti.riprova();
   assert.deepEqual(await inAttesa(), [{ id: 'D-3', testo: 'va bene' }]);
