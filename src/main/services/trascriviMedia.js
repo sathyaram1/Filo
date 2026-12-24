@@ -477,9 +477,9 @@ async function dallaRete(url, fermo, sorveglianza) {
   if (arrivo) { await chiudi(res); return arrivo; }
   const tipo = String(res.headers.get('content-type') || '').toLowerCase();
   const media = /^(audio|video)\//.test(tipo) || /^application\/(ogg|octet-stream)/.test(tipo) || (!tipo && ESTENSIONE_MEDIA.test(url));
-  if (media) return { byte: await byteDellaRisposta(res), da: 'indirizzo' };
+  if (media) return { byte: await byteDellaRisposta(res, sorveglianza), da: 'indirizzo' };
   if (/html|xml/.test(tipo)) {
-    const { testo } = await leggiTesto(res, HTML_MAX);
+    const { testo } = await leggiTesto(res, HTML_MAX, { sorveglianza });
     const dentro = mediaNellaPagina(testo, res.url || url);
     if (dentro && dentro !== url) {
       const nascosto = fermo(dentro);
