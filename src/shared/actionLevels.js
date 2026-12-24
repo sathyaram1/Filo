@@ -240,10 +240,16 @@
 
   // I nomi delle reti conosciute e dei dispositivi abbinati li sceglie chi li gestisce, non l'utente: autori a cui
   // si è già collegato, classe 3 come i mittenti fidati. Quali nomi: SN_SISTEMA.nomiLetti, la stessa regola delle uscite,
-  // più il nome vero trovato da quello detto (`_nomeTrovato`, lo scrive il main).
+  // più il nome vero trovato da quello detto (`_nomeTrovato`, lo scrive il main). Quelli in vista e mai usati li sceglie
+  // chiunque sia vicino: classe 5, anche quando sono fra i candidati o sono il nome trovato (lo segna il main, #3782).
   function nomiDiSistema(a, out, cosa) {
     if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
     if (!global.SN_SISTEMA.nomiLetti(out).length && !(a && a._nomeTrovato === true)) return null;
+    if (global.SN_SISTEMA.nomiDiSconosciuti(out) || (a && a._nomeTrovato === true && a._nomeTrovatoNuovo === true)) {
+      return cosa === 'wifi'
+        ? { classe: 5, campo: null, chiave: 'sistema:wifi-nuove', motivo: 'ho letto i nomi di reti Wi-Fi mai usate, che sceglie chiunque sia vicino' }
+        : { classe: 5, campo: null, chiave: 'sistema:bluetooth-nuovi', motivo: 'ho letto i nomi di dispositivi Bluetooth mai abbinati, che sceglie chiunque sia vicino' };
+    }
     return cosa === 'wifi'
       ? { classe: 3, campo: null, chiave: 'sistema:wifi', motivo: 'ho letto i nomi delle reti Wi-Fi, che non hai scritto tu' }
       : { classe: 3, campo: null, chiave: 'sistema:bluetooth', motivo: 'ho letto i nomi dei dispositivi Bluetooth, che non hai scritto tu' };
