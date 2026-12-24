@@ -590,6 +590,15 @@ export const COMANDI = Object.freeze({
       return esito(r, (x) => `Account: primo ${x.primo || 'alternanza'}; spenti ${Object.entries(x.spenti || {}).filter(([, v]) => v).map(([k]) => k).join(', ') || 'nessuno'}.`);
     },
   },
+  // Quali voci hanno una pausa lo sa il server, che rifiuta le altre col loro elenco (#2560).
+  pausa: {
+    vuoleArg: true,
+    valida: ([, a, b]) => (a === 'togli' && b ? '' : 'pausa togli <voce>'),
+    async esegui({ argv, cred }) {
+      const r = await chiama(cred, 'pausa.togli', { voce: String(argv[2]) });
+      return esito(r, (x) => `Pausa di ${x.voce} tolta (era fino a ${istanteIso(x.eraFinoMs)}, fallimenti di fila ${Number(x.colpi) || 0}): riprova al prossimo giro, entro dieci minuti.`);
+    },
+  },
   routine: {
     vuoleArg: true,
     valida: ([, a]) => (['spente', 'accese'].includes(a) ? '' : 'routine spente oppure accese'),
