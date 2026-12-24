@@ -14,7 +14,7 @@ import { contatoreLetture } from './lib/letture.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const PROGETTO_FILO = createRequire(import.meta.url)(resolve(ROOT, 'src', 'main', 'auth', 'config.js')).firebaseProjectId;
-export const FIRESTORE_V1 = 'https://firestore.googleapis.com/v1';
+export { FIRESTORE_V1 };
 export const FORMATO = 'filo-conta-documenti/1';
 // Solo nomi: cinquemila stanno in un MB di risposta.
 export const PAGINA = 5000;
