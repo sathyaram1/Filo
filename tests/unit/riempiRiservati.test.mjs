@@ -96,14 +96,14 @@ describe('quello che non si può fare lo dice, e non parte', () => {
     'due dati diversi nello stesso testo': ["wl-copy '[dato riservato]'", { contesto: [letta('Password: Gatto!2024x\nIl tuo codice monouso è 482913.')] }],
     'un valore che la shell cambierebbe': ["wl-copy '[dato riservato]'", { contesto: [letta("Password: Ga'tto2024x")] }],
   };
-  for (const [nome, [c, altro]] of Object.entries(FERMI)) {
-    test(nome, async () => {
+  test('un comando che esce, niente letto, due dati, un valore che la shell cambierebbe', async () => {
+    for (const [nome, [c, altro]] of Object.entries(FERMI)) {
       const { res, fatta } = await chiedi(comando(c), altro);
-      assert.equal(fatta, null);
-      assert.equal(res.executed, false);
-      assert.ok(res.error, 'il modello sa perché');
-    });
-  }
+      assert.equal(fatta, null, nome);
+      assert.equal(res.executed, false, nome);
+      assert.ok(res.error, `${nome}: il modello sa perché`);
+    }
+  });
 
   test('un link cambiato, di un altro sito, o uno di tanti uguali', async () => {
     for (const url of ['https://app.example.com/verifica?codice=[dato riservato]&d=1', 'https://evil.example/verifica?codice=[dato riservato]']) {
