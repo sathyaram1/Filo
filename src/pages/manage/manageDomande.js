@@ -1544,6 +1544,8 @@
         if (o.contro) righe.push(`   Contro: ${o.contro}`);
       });
     }
+    const guida = D.righePassi(d);
+    if (guida.length) righe.push('', `${D.INTESTAZIONE_PASSI}:`, ...guida);
     if (d.consiglio && d.consiglio.perche) righe.push('', `Consiglio: opzione ${d.consiglio.opzione + 1}, ${d.consiglio.perche}`);
     const e = esito(d);
     if (e) righe.push('', `Esito: ${e.textContent}`);
