@@ -3,7 +3,7 @@
 // Non fotografa niente (tabs/anteprime.js) e non decide quando comparire (shell.js). Regole: patterns/l-anteprima-di-una-scheda-si-scatta-prima-che-serva.md
 
 const path = require('node:path');
-const { BrowserWindow, nativeTheme } = require('electron');
+const { BrowserWindow, nativeTheme, screen } = require('electron');
 const { hideForTests } = require('./test-window-mode');
 const { menuAperto, quandoChiuso } = require('./popup-menu');
 
