@@ -4721,6 +4721,7 @@
     }
     el.textContent = String(text || '');
     el.dataset.kind = kind || '';
+    if (kind === 'err') globalThis.SN_MOTO.errore();
     if (azione && typeof azione.fai === 'function') {
       const b = document.createElement('button');
       b.type = 'button';

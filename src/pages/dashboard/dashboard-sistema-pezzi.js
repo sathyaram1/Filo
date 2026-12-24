@@ -35,6 +35,7 @@
       const r = opt.querySelector('.dash-sis-rotella');
       if (r) r.remove();
     }
+    global.SN_MOTO.inCorso(opt, si);
   }
 
   function rigaAttesa(testo) {
@@ -60,6 +61,7 @@
     dove.replaceChildren();
     dove.hidden = !r;
     if (!r) return;
+    global.SN_MOTO.errore();
     try { Promise.resolve(send({ type: MSG.CONTATORI_EVENTO, misura: 'avviso', chiave: 'comando_sistema_non_riuscito' })).catch(() => {}); } catch (_) {}
     const frase = document.createElement('div');
     frase.textContent = r.frase || NON_RISPOSTO;

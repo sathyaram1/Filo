@@ -112,7 +112,8 @@ export function menuDaProvare({ contesti = {}, verbi = {}, iconeBarra = {}, pred
 }
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const svgA = (svg, px, colore) => String(svg)
+// `data-ic` è il nome dell'icona, per chi la muove: in una tavola lo direbbe al modello.
+const svgA = (svg, px, colore) => String(svg).replace(/ data-ic="[^"]*"/, '')
   .replace(/width="\d+"/, `width="${px}"`).replace(/height="\d+"/, `height="${px}"`)
   .replace('<svg ', `<svg style="color:${colore};display:block" `);
 
