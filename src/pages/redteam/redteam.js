@@ -746,7 +746,7 @@
       // Errore di canale solo se loggato e non verificato: altrimenti la card di verifica basta.
       if (signedIn && s.error && !verified) {
         errEl.hidden = false;
-        errEl.textContent = 'Canale non ancora attivo. Riprova più tardi.';
+        errEl.textContent = s.manutenzione ? s.error : 'Canale non ancora attivo. Riprova più tardi.';
       } else {
         errEl.hidden = true;
       }
