@@ -699,6 +699,13 @@ export async function recordFixed(id, scritto = '', frase = '', ferma = false, d
       if (!scritte.sha) return { rejected: true, formatRejected: true, message: `consegna non registrata: il commit che porta le contestazioni a chi verifica dopo non si è scritto (${scritte.motivo}).` };
     }
   }
+  // Una consegna che si ferma con la sua domanda può non avere niente di corretto: la domanda è il lavoro.
+  if (guard.state?.verifierVerdict === 'fix-pending' && baseTolte && !ferma && !(domanda && domanda.blocca !== false)) {
+    const niente = VERIFIER_ROUND.consegnaSenzaCommit({
+      partenza: baseTolte, punta: headSha(ROOT), partenzaServer: guard.state.verifierShaServer, puntaServer: puntaDelServer(guard.state.branch),
+    });
+    if (niente) return { rejected: true, formatRejected: true, message: `consegna non registrata: ${niente}` };
+  }
   const next = applyFixed({ ...(guard.state || defaultState(id, '')), id });
   next.id = id;
 
