@@ -835,7 +835,21 @@ chiesta dall'owner passano dai giudici come prima. Per il fidato il mittente dec
   se l'owner la ripristina, ed entra in coda (`aligned → todo`) quando si fonde. Sono le sole uscite
   della pipeline da `design` e da `aligned`, e solo per quei motivi; un derivato che l'owner ha già
   spostato non si tocca. Chi entra in
-  coda dopo l'attesa passa dal giudice di priorità come alla nascita.
+  coda dopo l'attesa vale 1 «da giudicare», come alla nascita.
+
+### 4d. Il panel (#3431)
+
+Cinque giudici, in parallelo: `judge1`, `judge2`, `judge3`, `judgeDynamic` rispondono attack, spam o pulito;
+`judgeDesign` (Opus, con `filo_filosofia.txt` e `filo_design.txt` interi) vota anche lui attack e spam, ed è l'unico
+che può votare design. Vince la classe più restrittiva e basta un voto; se ne manca uno, `judgeDesign` compreso, il
+panel è «non filtrato» e decide l'owner. Un voto design ha una forma, `contrario` (contro i principi) o `opzione` (no
+come comportamento predefinito, sì come personalizzazione), e tre testi: il principio toccato, cosa voleva l'utente,
+cosa consiglia. Stanno nel verdetto e in testa al parere che l'owner legge nei Ricevuti.
+
+`judgeDesign` dice anche se il feedback è un'**emergenza** (sicurezza attaccabile oggi, dati dell'utente, Filo
+inutilizzabile): quando entra in coda prende 3, coi limiti scritti nel codice (mai sopra 2 per un feedback nato da una
+routine, mai una lacuna di un filtro che c'è già, mai sopra una scelta a mano). Ogni altro feedback entra a 1 «da
+giudicare», senza altre chiamate a modelli.
 
 Il prompt dei giudici dice che a loro arriva solo un utente: un linguaggio da sviluppatore o
 da agente è un segnale sospetto. Non a un mittente provato (l'owner dall'app, la ri-valutazione
