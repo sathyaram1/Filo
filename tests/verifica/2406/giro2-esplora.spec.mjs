@@ -24,6 +24,7 @@ function wav(secondi) {
 
 test('vero pulse', async ({ app, openTab, testServer }) => {
   test.setTimeout(150000);
+  await app.evaluate(() => { process.env.NODE_ENV = 'prova-vera'; });
   const src = testServer.asset(wav(120), 'audio/wav');
   const radio = await testServer.openReady(openTab, `<!doctype html><title>Lofi hip hop radio, beats to relax/study to</title><body><script>
     var lettore = document.body.appendChild(new Audio(${JSON.stringify(src)})); lettore.loop = true; lettore.play();</script></body>`);
