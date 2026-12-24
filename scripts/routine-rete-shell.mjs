@@ -283,7 +283,7 @@ class Lettore {
       const c = s[this.i];
       if (c === ')') { this.i += 1; return; }
       if (c === ' ' || c === '\t' || c === '|') { this.i += 1; continue; }
-      if (c === undefined || '\n;&<>('.includes(c)) dubbio('motivo di case');
+      if (c === undefined || '\n;&<>(#'.includes(c)) dubbio('motivo di case');
       this.parola({});
     }
   }
