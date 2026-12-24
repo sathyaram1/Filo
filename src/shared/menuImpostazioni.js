@@ -178,7 +178,7 @@
     const voci = [];
     if (v.torna || global.SN_VOCI_IMPOSTAZIONI.leggi({}, v.percorso) !== undefined) {
       const chiave = segreto(v);
-      voci.push({ type: 'item', icon: icona(chiave ? 'trash' : 'undo'), label: chiave ? 'Togli la chiave' : 'Torna alla partenza', onClick: () => { tornaAllaPartenza(v, nome).catch(() => {}); } });
+      voci.push({ type: 'item', icon: icona(chiave ? 'trash' : 'undo'), label: chiave ? 'Togli la chiave' : 'Torna alla partenza', onClick: () => { Promise.resolve(tornaAllaPartenza(v, nome)).catch(() => {}); } });
     }
     const S = global.SN_SIDEBAR;
     if (aiutoAcceso && S && typeof S.chiediDaPagina === 'function') {
