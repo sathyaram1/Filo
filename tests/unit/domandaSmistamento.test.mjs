@@ -351,7 +351,7 @@ test('il ruolo «smistamento»: testo intero, i cinque passi in ordine, i comand
   const passi = ['### 1. Un guasto lo tratti tu', '### 2. Un doppione lo chiudi sulla domanda viva', '### 3. Se il registro risponde, rispondi tu',
     '### 4. Se non spetta all\'owner, passala al manutentore', '### 5. Decide l\'owner: riscrivi la domanda per lui'];
   const pos = passi.map((p) => t.indexOf(p));
-  assert.ok(pos.every((p, i) => p > 0 && (i === 0 || pos[i - 1] < p)), 'guasto, doppione, registro, owner: in quest\'ordine');
+  assert.ok(pos.every((p, i) => p > 0 && (i === 0 || pos[i - 1] < p)), 'guasto, doppione, registro, manutentore, owner: in quest\'ordine');
   for (const cmd of ['smista guasto --chiave', 'smista doppione --di D-<k>', 'smista ricevuti --richiesta fiducia', 'smista automatica --scelta N --principio D-<k>', 'smista pubblica <file.json>']) {
     assert.ok(t.includes(cmd), cmd);
   }
