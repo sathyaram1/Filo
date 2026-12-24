@@ -942,7 +942,7 @@
       const pas = e.target && e.target.closest ? e.target.closest('.dash-pastiglia') : null;
       const i = pas ? [...pas.parentElement.children].indexOf(pas) : -1;
       const p = i >= 0 && art._carta.pastiglie ? art._carta.pastiglie[i] : null;
-      apriMenu(e.clientX, e.clientY, p ? vociPastiglia(p) : vociMenu(art));
+      apriMenu(e.clientX, e.clientY, p ? vociPastiglia(p) : vociMenu(art), p ? pas : art);
     });
     agganciaTrascinamento(art);
     return art;
