@@ -19,7 +19,7 @@ async function preparaAppunti(action, { sender, confirmed, type }) {
     return { executed: false, kept: false, rejected: true, error: 'gli appunti copiati si toccano solo dalle pagine di Filo: l\'utente te lo chieda dalla home' };
   }
   const rimette = type === 'RIMETTI_APPUNTI';
-  for (const k of ['per_sempre', 'tutte', 'nascoste']) action[k] = perSempreDetto(action[k]);
+  for (const k of ['per_sempre', 'tutto', 'nascoste']) action[k] = perSempreDetto(action[k]);
   const tutte = await Appunti.leggi();
   let scelta;
   if (confirmed) {
