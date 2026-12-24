@@ -350,11 +350,14 @@
           // Riprovare non cambia niente finché quella copia di Filo resta com'è,
           // e intanto chi ha mandato la segnalazione ha già letto «inviato»:
           // restava in coda un giorno intero e poi spariva senza una parola.
-          // Qui si smette subito e glielo si dice. Lo stesso per un feedback rimasto vuoto per sempre (#1667).
+          // Qui si smette subito e glielo si dice. Lo stesso per un feedback rimasto vuoto per sempre (#1667) e per
+          // uno che il server non accetta (#1400).
           const vuotoPerSempre = !!(e && e.vuoto && e.permanente);
-          if ((fb.isEncryptionError && fb.isEncryptionError(e)) || vuotoPerSempre) {
+          const rifiutata = !!(fb.isRifiutato && fb.isRifiutato(e));
+          if ((fb.isEncryptionError && fb.isEncryptionError(e)) || vuotoPerSempre || rifiutata) {
             logFn('rinuncio, non partirà mai:', it.id, e?.message || e);
-            if (!vuotoPerSempre) conta('rinuncia', 'cifratura');
+            if (rifiutata) conta('rinuncia', 'rifiutata');
+            else if (!vuotoPerSempre) conta('rinuncia', 'cifratura');
             it.rinuncia = true;
             it.motivoRinuncia = e?.message || String(e);
             // Chi aspetta il primo tentativo (il riquadro) lo dice lui e lo annuncia se nessuno lo legge più: un
