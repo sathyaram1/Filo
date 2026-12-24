@@ -19,7 +19,7 @@ const FOTO = readFileSync(join(process.cwd(), 'giochi', 'scacchissimi', 'tutoria
 
 let server;
 let stato;
-const nuovo = () => ({ speso: 0, immagini: [], chiavi: [], esito: 'ok', doc: null });
+const nuovo = () => ({ porta: '', esiti: [], speso: 0, immagini: [], chiavi: [], esito: 'ok', doc: null });
 
 function toFs(v) {
   if (v === null || v === undefined) return { nullValue: null };
