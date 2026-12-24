@@ -1157,6 +1157,7 @@
       case 'menuNelloStrato.righeSelezione': return window.SN_CONST.righeSelezione(s.menuNelloStrato && s.menuNelloStrato.righeSelezione);
       case 'traduzionePagina.nascoste': return nascosteDellaTraduzione(s);
       case 'letturaPagineAccessi': return accessiLettura(s.letturaPagineAccessi);
+      case 'commentiTutti.modo': return modoCommentiTutti(s.commentiTutti && s.commentiTutti.modo);
       case 'bluetoothSondaggio': return sondaggioBluetooth(s.bluetoothSondaggio);
       case 'bluetoothSondaggioFuori': return sondaggioBluetooth(s.bluetoothSondaggioFuori);
       case 'bluetoothAccesi': return sceltaAccesi(s.bluetoothAccesi);
