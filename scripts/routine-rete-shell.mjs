@@ -232,6 +232,10 @@ class Lettore {
       const ciclo = !!cmd.parole.length && /^(?:for|select)$/.test(cmd.parole[0].grezzo || '');
       const p = dentro(() => this.parola(ciclo ? { ...ctx, assegna: true } : ctx));
       if (p.letterale && /^\d+$/.test(p.testo) && p.testo === p.grezzo && /[<>]/.test(s[this.i] || '')) continue;
+      // `{b[X]}>f`: bash calcola l'indice, ed esegue le sostituzioni che ci trova anche fra apici.
+      if (/^\{(?!\w+\}$)/.test(p.grezzo) && /[<>]/.test(s[this.i] || '')) this.ignoto();
+      if (p.grezzo === '[[') quadre += 1;
+      else if (p.grezzo === ']]' && quadre && /\s/.test(s[this.i - 3])) quadre -= 1;
       if (!cmd.parole.length && p.testo === p.grezzo) {
         if (PASSA.has(p.testo)) continue;
         if (p.testo === 'case') casi.push('parola');
