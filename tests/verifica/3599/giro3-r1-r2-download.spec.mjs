@@ -1,5 +1,5 @@
 // #3599, giro 3 — nell'app vera, col terminale nella cartella che contiene quella dei dati: r1 i download con accanto un
-// passo comune che si fermano ancora; r2 il testo di `-w` che un altro download apre come file; r3 l'indirizzo che curl compone.
+// passo comune che si fermano ancora; r2 il testo di `-w` che un altro download apre come file.
 
 import { test, expect } from '../../fixtures/electron.mjs';
 import { basename, dirname, join } from 'node:path';
