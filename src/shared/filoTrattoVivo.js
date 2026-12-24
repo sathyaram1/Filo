@@ -463,8 +463,17 @@
     };
   }
 
-  // Il testo di altri nella riga di un evento, con la sua fonte (#2305): lo stesso pezzo che la riga mostra. Un avviso
-  // di Filo no: le sue parole le scrive Filo (le notifiche salvate, che può scrivere un modello, le dice lo STATO).
+  // Il nome scelto da altri in un'azione o in un avviso (`nomiDi`, SN_FILO_ACCADUTI): come lo chiama chi lo legge.
+  const FONTE_DEI_NOMI = {
+    scaricati: 'dai nomi dei file scaricati', bluetooth: 'dai nomi di reti e dispositivi', wifi: 'dai nomi di reti e dispositivi',
+    pagine: 'dalle pagine visitate', etichette: 'dalle pagine visitate', timer: 'dai nomi di timer e sveglie',
+  };
+  const fonteDeiNomi = (k) => (Object.hasOwn(FONTE_DEI_NOMI, k) ? FONTE_DEI_NOMI[k] : 'dalle cose successe');
+  const foglie = (v) => (typeof v === 'string' ? [v] : v && typeof v === 'object'
+    ? Object.entries(v).flatMap(([k, x]) => (k === 'scaricamento' || k === 'indirizzo' ? [] : foglie(x))) : []);
+
+  // Il testo di altri nella riga di un evento, con la sua fonte (#2305): lo stesso pezzo che la riga mostra. Azioni e
+  // avvisi solo quando chi li ha scritti dice di chi è il nome (#3462): il resto sono parole di Filo o di chi ha chiesto.
   // Vale anche per le righe del filo riletto (filo(espandi)): lì una pagina è una riga sua, col titolo e la ricerca.
   function daFuoriDi(ev) {
     const g = (testi, fonte) => [{ testi: testi.filter(Boolean), fonte }];
