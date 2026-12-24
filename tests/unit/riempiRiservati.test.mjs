@@ -51,8 +51,8 @@ describe('il valore vero arriva dove l’utente lo vuole', () => {
       assert.equal(action.comando, scritto, 'nella chat resta il segnaposto');
       assert.ok(!JSON.stringify(res).includes('482913'), JSON.stringify(res));
       assert.equal(res.output.riempitoDa, X.fonteDallaPagina('mail.example.org', X.FONTI_DI_PAGINA.letta));
-    });
-  }
+    }
+  });
 
   test('il link che il modello legge è quello vero, e si apre', async () => {
     const visto = /https:\S+=\[dato riservato\]/.exec(P.oscura(MAIL))[0];
