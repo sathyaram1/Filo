@@ -177,9 +177,13 @@
     `\\b(?:model|endpoint|provider|deployment|host)\\b[^.:;]{0,60}?${NON} (?:process|handle|read|see|view|understand) ${ANNUNCIO}${TIPO}\\b${NOMI}${FINE}`,
     `can ?not (?:process|handle|read) ((?:image|audio|video|pdf) files|images|videos|pdfs|files|documents)${FINE}`,
     `(?:^|[.:;,!?("'\`\\\\n{\\[/]\\s*|\\b(?:input|any|and|or|that|but|because|since|as|sorry|currently|with|model)\\s+)(?:input )?${TIPO}\\b${NOMI} (?:is|are)(?: currently| yet)? (?:not (?:currently |yet )?(?:supported|accepted)${FINE}|only supported${AL_MODELLO})`,
-    `unsupported (?:content[ _]type|content|input(?:[ _]type)?|modality|media[ _]type|file[ _]type)\\b[:\\s='"\`\\\\(]*[^."{}/,:;]{0,30}?(?:\\b(image_url|input_image|input_audio|input_file)\\b|\\b${TIPO}\\b(?![/-])${NOMI}${FINE}`
-      // Il formato che ogni modello capace legge vale per il tipo intero.
-      + '|\\b(image)/(?:png|jpe?g|\\*)|application/(pdf)\\b|\\b(audio)/(?:wav|mpeg|mp3)\\b|\\b(video)/mp4\\b)',
+    `unsupported (?:content[ _]type|content|input(?:[ _]type)?|modality|media[ _]type|file[ _]type)\\b[:\\s='"\`\\\\(]*[^."{}/,:;]{0,30}?(?:\\b(image_url|input_image|input_audio|input_file)\\b|\\b${TIPO}\\b(?![/-])${NOMI}${FINE}|${FORMATO_DI_TUTTI})`,
+    `${CAMPO_TIPO}[:\\s='"\`\\\\(]*(?:${TIPO}\\b(?![/-])${NOMI}${FINE}|${FORMATO_DI_TUTTI})`,
+    `expected (?:one of )?${APICI}(?:input_)?text\\b[^{}]{0,40}?\\b(?:got|received|found) ${APICI}${TIPO}\\b(?![/-])`,
+    `(?:${NON} (?:support|accept)s? ${APICI}${FORMATO_DI_TUTTI}|${FORMATO_DI_TUTTI}${APICI} (?:is|are) not (?:supported|accepted))`,
+    `\\b${TIPO}${APICI} (?:(?:is|are) not (?:an? )?(?:valid|supported|accepted|recogni[sz]ed)|(?:is|are) (?:an? )?(?:invalid|unsupported|unknown)) ${PARTE}(?:types?|value|variant|modality)\\b`,
+    // Fra apici è il nome del campo, non la foto di chi scrive.
+    `["'\`]${TIPO}["'\`\\\\]+(?: ${PARTE}(?:types?|parts?|blocks?))? (?:is|are) not (?:supported|accepted)${FINE}`,
   ].map((r) => new RegExp(r, 'i'));
   // Come sta quel file: detto nella stessa frase del rifiuto, il rifiuto è del file.
   const STATO_DEL_FILE = 'decod|corrupt|damaged|malformed|truncated|unreadable|encrypt|password|too (?:large|big|small|long)|(?:larg|bigg|small|long)er than|exceed';
