@@ -15,8 +15,8 @@
     function etichettaScartate(m) {
       const n = scartate(m).length;
       const quali = n === 1 ? 'la scartata' : `le ${num(n)} scartate`;
-      if (m.scartateInArrivo) return `carico ${quali}…`;
-      return m.scartateAperte ? `nascondi ${quali}` : `mostra anche ${quali}`;
+      if (m.scartateInArrivo) return `Carico ${quali}…`;
+      return m.scartateAperte ? `Nascondi ${quali}` : `Mostra anche ${quali}`;
     }
 
     function scartateHtml(m) {
