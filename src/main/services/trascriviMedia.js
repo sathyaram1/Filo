@@ -426,8 +426,9 @@ async function byteDellIndirizzo(url, schede, analizza, signal = null) {
   if (aperta) {
     const { wc } = aperta;
     let r = null;
-    try { r = await entro(wc.executeJavaScriptInIsolatedWorld(1837, [{ code: CODICE_SCHEDA }]), 120000, 'La pagina non ha dato l\'audio in tempo.'); } catch (_) { r = null; }
-    if (r && r.streaming) return dalloStreamingPerLaChat(url, wc);
+    try { r = await entro(wc.executeJavaScriptInIsolatedWorld(1837, [{ code: CODICE_SCHEDA }]), 120000, 'La pagina non ha dato l\'audio in tempo.', signal); } catch (_) { r = null; }
+    seFermata(signal);
+    if (r && r.streaming) return dalloStreamingPerLaChat(url, wc, signal);
     if (r && r.troppo) throw T.troppoGrande(r.troppo);
     if (r && (r.base64 || r.src)) await controlla();
     if (r && r.base64) return { byte: Buffer.from(r.base64, 'base64'), da: 'scheda' };
