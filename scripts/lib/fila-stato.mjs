@@ -23,6 +23,36 @@ export function righeQuanto(q) {
   return q.voce ? [`#${una(q.voce.numero)} ${testoVoce(q.voce) || 'senza posto'}.`, conti] : [conti];
 }
 
+// Il perché di chi è solo in coda dietro ai posti, come lo scrive il server (fila.motivoInParole). Se cambia parole, la
+// voce resta nell'elenco: si allunga, non sparisce.
+const SOLO_POSTI = 'posti finiti';
+const TUTTA_LA_FILA = 'npm run manutentore -- stato --fila';
+
+/**
+ * La fila nella consegna all'accensione (#3506): in `lavori` restano le 3, chi parte, chi ha un perché suo e gli
+ * incagliati; chi aspetta solo un posto diventa un numero, col comando che li mostra. Di chi è già partito e va avanti
+ * restano i numeri, perché `stato --fila` non li elenca. PURA.
+ */
+export function filaPerLaConsegna(f) {
+  if (!f || typeof f !== 'object' || !Array.isArray(f.lavori)) return f;
+  const incagliati = new Set((Array.isArray(f.incagliati) ? f.incagliati : []).map((x) => una(x && x.numero)));
+  const lavori = [];
+  const partiti = [];
+  let soloPosti = 0;
+  for (const l of f.lavori) {
+    const parla = !l || l.priorita === 3 || l.parte || l.prenota || incagliati.has(una(l.numero));
+    if (!parla && !l.partito && una(l.perche) === SOLO_POSTI) soloPosti += 1;
+    else if (!parla && l.partito && !l.perche) partiti.push(`#${una(l.numero)}`);
+    else lavori.push(l);
+  }
+  return {
+    ...f,
+    lavori,
+    ...(partiti.length ? { partitiSenzaProblemi: partiti.join(', ') } : {}),
+    ...(soloPosti ? { fuoriDallElenco: { quanti: soloPosti, perche: SOLO_POSTI, tutti: TUTTA_LA_FILA } } : {}),
+  };
+}
+
 /** Le righe della fila: niente se il server non la manda (spenta e non chiesta). PURA. */
 export function righeFila(f, nowMs = Date.now()) {
   if (f === undefined) return [];
