@@ -648,8 +648,9 @@ describe('release da riga di comando', () => {
   });
 
   // #3108: chi guarda il feedback deve trovare il perché di un rilascio senza esito, anche senza rapporto generato.
-  test('--ripresa riuscito: niente guasto, «dove sono arrivato» nel rapporto, e chi rilascia legge che il lavoro torna in coda', async () => {
-    const { srv, port, ricevute } = await fintoServer(() => ({ status: 200, reply: { ok: true } }));
+  test('--ripresa riuscito: dichiarata al server coi verdi, senza guasto, e «già in coda» solo se il server la riconosce', async () => {
+    let riconosce = true;
+    const { srv, port, ricevute } = await fintoServer(() => ({ status: 200, reply: { ok: true, ...(riconosce ? { ripresa: true } : {}) } }));
     const { origin, work } = scena();
     const env = { FILO_ROUTINE_API: `http://127.0.0.1:${port}`, FILO_REPO_ROOT: work, FILO_NO_BEAT: '1' };
     const rilasci = () => ricevute.filter((x) => x.url.includes('routineRelease'));
