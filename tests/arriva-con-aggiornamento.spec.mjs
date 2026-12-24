@@ -98,6 +98,42 @@ test('l\'aveva già chiesto lui: la risposta dice quando, e il modello che prepa
   expect(seconda).toContain('è già nella 0.3.31');
 });
 
+test('la sua segnalazione è risolta nella versione nuova e nessuna riga ne porta il numero: Filo la riconosce lo stesso', async ({ app, testServer }) => {
+  await app.evaluate(async () => {
+    const M = globalThis.SN_SEGNALAZIONI_MIE;
+    await M.registra({ id: 'mia2', feedbackId: 'fbMia2', titolo: 'Esportare il calendario', testo: 'Vorrei esportare il calendario in un foglio di calcolo.', creataIl: '2026-11-22T10:00:00.000Z', stato: 'inviata', num: '#700' });
+    await M.chiusa('fbMia2', { stato: 'risolta', risposta: 'Adesso il calendario esce in un file che apri dove vuoi.', versione: '0.3.31' });
+  });
+  await esceLa31(app, testServer.asset(allegato(), 'application/json'));
+  await modelloFinto(app, [{ text: SENZA_CALENDARIO }]);
+  const page = await home(app);
+  await chiedi(page, CALENDARIO);
+  await expect(risposta(page)).toContainText('Arriva con l\'aggiornamento: l\'avevi chiesto il 22 novembre, è nella 0.3.31. «Adesso il calendario esce', { timeout: 15_000 });
+  await expect(tasto(page)).toBeVisible();
+  await expect(riquadri(page)).toHaveCount(0);
+});
+
+// Le righe sono quelle vere di una versione uscita: hanno «file», «scaricato», «foto» e «pagina», e parlano d'altro.
+const ALTRO = [
+  'Se chiedi a Filo un parere su una sua pagina, come la home, ora vede la foto della pagina e non solo la descrizione. Vale con i modelli che accettano immagini.',
+  'Un file ripartito con «Riprova» nei Download si mette di nuovo in pausa e riprende da solo dopo un calo di rete. Se l\'avevi scaricato da una scheda aperta da un altro paese, «Riprova» e «Ri-scarica» lo riprendono da quel paese anche dopo aver chiuso la scheda o Filo, invece che dalla tua connessione.',
+];
+for (const [chiede, manca] of [
+  ['rinomina il file scaricato', 'rinominare un file scaricato'], ['converti il file scaricato in pdf', 'convertire un file in pdf'], ['scarica tutte le foto della pagina', 'scaricare tutte le foto insieme'],
+]) {
+  test(`«${chiede}»: la versione nuova parla d'altro, Filo non la promette e propone la segnalazione`, async ({ app, testServer }) => {
+    const note = [{ versione: '0.3.31', righe: ALTRO.map((testo) => ({ testo })) }];
+    await esceLa31(app, testServer.asset(allegato({ note }), 'application/json'));
+    await modelloFinto(app, [{ text: `Mi dispiace, non posso ancora ${manca}: questa funzione non esiste in Filo.` }]);
+    const page = await home(app);
+    await chiedi(page, chiede);
+    await expect(riquadri(page).first()).toBeVisible({ timeout: 15_000 });
+    await expect(risposta(page)).toContainText('non posso ancora');
+    await expect(risposta(page)).not.toContainText('Arriva con');
+    await expect(page.locator('.dash-aggiorna')).toHaveCount(0);
+  });
+}
+
 test('allegato che non risponde: la chat risponde come prima e non promette niente', async ({ app }) => {
   const { createServer } = await import('node:http');
   const muto = createServer(() => {});
