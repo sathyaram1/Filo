@@ -134,6 +134,7 @@
       const etichetta = pulito(o.etichetta);
       return { icon: '⚙', text: `${etichetta ? `Già così · ${etichetta}` : 'Impostazione già così'}${coda}` };
     },
+    PARTENZA_PER_TUTTI: (a) => ({ icon: '⚙', text: `Partenza cambiata per tutti · ${pulito((a._output || {}).etichetta)}` }),
     ANNULLA_CAMBIO: (a) => {
       const o = a._output || {};
       const f = pezziCambi({ _cambi: [{ frase: o.frase, parti: o.fraseParti }] });
