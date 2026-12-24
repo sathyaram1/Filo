@@ -43,7 +43,6 @@ test.describe('col mouse vero', () => {
   test('i passi della segnalazione: giù sulla pagina, lontano dai campi, la copia sta sotto il puntatore fino al rilascio', async ({ app, shell, openTab, testServer }) => {
     const s = await scena({ app, shell, openTab, testServer });
     const prima = (await schede(shell)).map((t) => t.id);
-    const cartella = cartellaTemporanea('verifica-2091-1-');
     const o = await app.evaluate(({ BrowserWindow }) => {
       const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
       return { ...w.getContentBounds(), z: w.webContents.getZoomFactor() || 1 };
