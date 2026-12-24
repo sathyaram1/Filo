@@ -29,6 +29,7 @@ function installFetch(createStatuses = [200]) {
     // La create passa da `:commit` (#1517): il documento è la scrittura.
     const r = { url: u, method: opts.method || 'GET', headers: { ...(opts.headers || {}) }, body: corpo && corpo.writes ? corpo.writes[0].update : corpo };
     richieste.push(r);
+    if (u.includes('/config/manutenzione')) return { ok: false, status: 404, text: async () => 'Document not found' };
     if (u.includes('/counters/')) {
       if (r.method === 'PATCH') return { ok: true, status: 200, json: async () => ({}) };
       return { ok: true, status: 200, json: async () => ({ fields: { value: { integerValue: '5' } }, updateTime: 't' }) };
