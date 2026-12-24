@@ -87,6 +87,41 @@ test('Traduci si muove mentre traduce e finisce su «Originale», nella barra', 
   await expect.poll(() => mosse(ico)).toBe(0);
 });
 
+test('chat della home: Copia mostra la spunta e copia subito, il microfono pulsa mentre ascolta', async ({ app }) => {
+  await modelloFinto(app, [{ text: 'Una risposta da copiare.' }]);
+  const page = await home(app);
+  await chiedi(page, 'Dimmi qualcosa');
+  const r = page.locator('.dash-bubble-filo', { hasText: 'Una risposta da copiare.' });
+  await expect(r).toBeVisible({ timeout: 10000 });
+  await spia(page);
+  await r.hover();
+  await app.evaluate(({ clipboard }) => clipboard.writeText(''));
+  const copia = page.getByRole('button', { name: 'Copia', exact: true }).last();
+  await expect(copia).toBeVisible();
+  await copia.click();
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toContain('Una risposta da copiare.');
+  const m = await visti(page);
+  expect(m.length, JSON.stringify(m)).toBeGreaterThan(0);
+
+  await page.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const ac = new AudioContext(); const osc = ac.createOscillator(); const g = ac.createGain(); g.gain.value = 0.4;
+      const dest = ac.createMediaStreamDestination(); osc.connect(g); g.connect(dest); osc.start(); try { await ac.resume(); } catch (_) {}
+      return dest.stream;
+    };
+  });
+  const mic = page.locator('.dash-input-wrap .sn-voce-btn');
+  await mic.click();
+  await expect(mic).toHaveAttribute('data-stato', 'ascolta');
+  await expect(mic).toHaveAttribute('data-moto', 'corso');
+  await new Promise((x) => setTimeout(x, 2000));
+  expect(await mosse(mic)).toBeGreaterThan(0);
+  await page.keyboard.press('Escape');
+  await expect(mic).not.toHaveAttribute('data-stato', 'ascolta');
+  await expect.poll(() => mosse(mic)).toBe(0);
+  await ripristina(app);
+});
+
 test('Bluetooth della home: il dispositivo respira mentre si collega, la runa si barra spegnendo', async ({ app }) => {
   await app.evaluate(async () => {
     globalThis.__pc = { batteria: { livello: 70, inCarica: false, collegata: false }, rete: { online: true, tipo: 'wifi', nome: 'Casa' }, bluetooth: { acceso: true, dispositivi: [] }, volume: { livello: 25, muto: false }, wifi: { acceso: true } };
