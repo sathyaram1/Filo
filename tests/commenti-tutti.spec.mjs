@@ -223,6 +223,20 @@ test('Ferma a metà della raccolta la ferma davvero: niente altre richieste al s
   expect((await visti(app)).riassunti).toHaveLength(0);
 });
 
+test('nell\'Aiuto il quadrato ferma la raccolta come nella chat', async ({ app, shell, openTab, youtube }) => {
+  test.setTimeout(90_000);
+  const page = await openTab(youtube.url);
+  await modelli(app, { cerca: 'Troppo sale' });
+  const aiuto = await chiediAllAiuto(app, shell, page, await idScheda(app, youtube.url), 'cosa obiettano nei commenti?');
+  await expect.poll(() => youtube.next.length, { timeout: 20_000 }).toBeGreaterThan(5);
+  await aiuto.locator('.sn-sidebar-input button[type="submit"][data-modo="ferma"]').click();
+  await expect(aiuto.locator('.sn-sidebar-log-fermato')).toBeVisible({ timeout: 5000 });
+  const fermato = Date.now();
+  await expect.poll(() => Date.now() - Math.max(fermato, ...youtube.next.map((r) => r.quando)), { timeout: 10_000 }).toBeGreaterThan(1500);
+  expect(youtube.next.length).toBeLessThan(150);
+  expect((await visti(app)).riassunti).toHaveLength(0);
+});
+
 test('in Preferenze si sceglie fra riassunto, più votati e mai, ognuno con la sua stima, e la scelta si ricorda', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const page = await openTab('filo://preferences/preferences.html');
