@@ -147,12 +147,14 @@
     }
     if (i >= parole.length || /\$\(|`|^\(/.test(parole[i])) return parole;
     // Com'è scritto: senza virgolette la shell può farne più parole, filtro e file (`jq .{,/cartella/*}`).
+    // Un pezzo tagliato a metà di una stringa (`tagliato`) non si legge così: lo stesso comando passa anche intero.
     const scritte = pezzo.match(PAROLA) || [];
     const fam = famigliaDi(c);
-    if (scritte.length !== parole.length || (fam === 'tutte' ? ['posix', 'ps'] : [fam]).some((f) => {
-      const incerta = paroleIncerte(pezzo, f);
-      return scritte.slice(1, i + 1).some((x) => incerta(x, true) || /[{]/.test(x.replace(/'[^']*'|"[^"]*"/g, '')));
-    })) return parole;
+    if (!(tagliato && /['"]/.test(pezzo.replace(PAROLA, ''))) && (scritte.length !== parole.length || (fam === 'cmd' && pezzo.includes('\''))
+      || (fam === 'tutte' ? ['posix', 'ps'] : [fam]).some((f) => {
+        const incerta = paroleIncerte(pezzo, f);
+        return scritte.slice(1, i + 1).some((x) => incerta(x, true) || x.replace(/'[^']*'|"[^"]*"/g, '').includes('{'));
+      }))) return parole;
     return parole.map((t, k) => (k === i ? '0' : t));
   }
 
