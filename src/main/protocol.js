@@ -146,7 +146,7 @@ async function filoHandler(request) {
     misure.richiesta(servito);
     const media = await require('./services/rispostaAPezzi').risposta(request, servito);
     if (media) return media;
-    const res = await net.fetch(pathToFileURL(servito).href);
+    const res = await leggi(servito);
     // CSP solo per i documenti HTML (le pagine privilegiate filo://): rete di
     // sicurezza contro un eventuale XSS futuro su una pagina che ha accesso a
     // storage + shellExec. Oggi nessun XSS sfruttabile (gli innerHTML esaminati
