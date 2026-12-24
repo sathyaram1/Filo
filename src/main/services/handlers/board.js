@@ -94,6 +94,11 @@ module.exports = function register(on, ctx) {
     // Un rinnovo rifiutato chiude la sessione (signOut in google-auth).
     const st = statoHttp(e);
     if (!auth.isSignedIn() || (!installazione && st === 401)) return SESSIONE_SCADUTA;
+    // La manutenzione (#2825) rifiuta con lo stesso 403 di un posto sospeso, e la frase sotto sarebbe falsa.
+    const Man = globalThis.SN_MANUTENZIONE;
+    if (Man && (Man.eManutenzione(e) || ((st === 403 || st === 404) && await Man.attiva()))) {
+      return { ok: false, code: 'manutenzione', error: Man.FRASE };
+    }
     // Una scheda che non c'è più non si può scrivere: le regole rifiutano la
     // creazione, e la risposta è un 403 che da solo non dice perché.
     if (id && (st === 403 || st === 404)) {
