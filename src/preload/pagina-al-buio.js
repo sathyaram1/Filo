@@ -7,6 +7,8 @@ const { firmato } = require('./sembraNativa.js');
 
 // L'argomento delle sole viste nate nascoste: le altre non chiedono niente al main.
 const ARGOMENTO = '--filo-al-buio';
+// Un riquadro fuori schermo non disegna: Filo ci si monta lo stesso.
+const DISEGNO_MS = 200;
 
 // Nel mondo della pagina, prima dei suoi script. Chi si è tenuto un sostituto lo ritrova che fa come il nativo appena la
 // pagina è davanti. Un dialogo o una notifica non si possono rimandare: la pagina si butta, e il clic la ricarica.
