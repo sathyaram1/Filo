@@ -33,6 +33,7 @@ import '../../src/shared/feedbackCrypto.js';
 import '../../src/shared/feedback.js';
 import { PUNTI_DI_CARICAMENTO } from '../helpers/puntiDiCaricamento.mjs';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
+import { ingressoFinto } from '../helpers/ingressoFinto.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..', '..');
