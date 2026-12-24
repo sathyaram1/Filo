@@ -79,7 +79,7 @@ test('interruttore spento: né Copia né Incolla aggiungono voci, e quelle di pr
   await sec.locator('#sec-clip-tieni').click();
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).security.cronologiaAppunti)).toBe(false);
 
-  const page = await openTab(testServer.url);
+  const page = await testServer.openReady(openTab, PAGINA);
   await copiaDalMenu(page, '#uno');
   await expect.poll(() => scrittaDagliAppunti(app), { message: 'la copia deve riuscire lo stesso' }).toBe('primocopiato');
   await incollaDalMenu(page);
