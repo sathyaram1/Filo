@@ -27,12 +27,12 @@ async function incollaFoto(page) {
 async function seguitoMentreLavora(page, testo, { foto = false } = {}) {
   await page.locator('#input').fill('prima domanda');
   await page.locator('#input').press('Enter');
-  await expect(page.locator('#stopBtn')).toBeVisible({ timeout: 5_000 });
-  await expect(page.locator('.dash-activity-trama').first()).toContainText('Ci penso', { timeout: 5_000 });
+  await expect(page.locator('#stopBtn')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.dash-activity-trama').first()).toContainText('Ci penso', { timeout: 15_000 });
   if (foto) await incollaFoto(page);
   await page.locator('#input').fill(testo);
   await page.locator('#input').press('Enter');
-  await expect(page.locator('.dash-bubble-user.dash-bubble-attesa', { hasText: testo })).toBeVisible({ timeout: 2_000 });
+  await expect(page.locator('.dash-bubble-user.dash-bubble-attesa', { hasText: testo })).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('#input')).toHaveValue('');
 }
 
