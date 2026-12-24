@@ -14,7 +14,8 @@
   const VUOTE = 3;
   const intera = (s) => `(?<![\\p{L}\\p{N}])(?:${s})(?![\\p{L}\\p{N}])`;
   const NOMI_PIN = 'pins?|puk|codic[ei]\\s+pin';
-  const NOMI_PLURALI = 'passwords|passcodes|passw[öo]rter|kennw[öo]rter|mots\\s+de\\s+passe|mdps|credenziali|credentials|credenciales|identifiants';
+  const NOMI_PLURALI = 'passwords|passcodes|passw[öo]rter|kennw[öo]rter|mots\\s+de\\s+passe|mdps|credenziali|credentials|credenciales|identifiants'
+    + '|contrase[ñn]as|contrasenyes|claves|senhas|palavras-passe|wachtwoorden|l[öo]senorden|has[łl]a|hesla|пароли|паролі|şifreler(?:im)?';
   // Un titolo che ne annuncia più d'una: sotto, ogni «nome: valore» è una di loro. Col solo «Password:» può venire il
   // resto di una scheda («Email: …»), e lì conta la riga che nomina una cosa con la password (COSE).
   const PIU_DI_UNA = new RegExp(intera(`${NOMI_PLURALI}|pins|le|i|mie|miei|tue|tuoi|sue|suoi|nostre|vostre|loro|queste|questi|tutt[ei]|vari[ei]|altr[ei]|nuove|vecchie`
