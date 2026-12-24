@@ -69,6 +69,7 @@ beforeEach(async () => {
   globalThis.SN_SISTEMA_MAIN = { stato: () => ({ batteria }) };
   pc = computer();
   M._perProve.usaComputer(pc);
+  await occhiata(180);
   M._perProve.storia(scarica());
   chiesto = [];
   M._perProve.usaModelloFinto(async (m) => { chiesto.push(m); return '{"scelta": 1, "frase": "Teams è aperto da tre ore."}'; });
