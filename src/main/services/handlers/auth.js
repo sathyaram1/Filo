@@ -1893,19 +1893,34 @@ module.exports = function register(on, ctx) {
 
   // Una risposta scritta col server in manutenzione (#2825) aspetta qui e parte da sola.
   Pendenti.init({
-    manda: (data) => provaDomande(data),
+    manda: async (data) => {
+      const r = await provaDomande(data);
+      if (!r.ok || data.op !== 'consiglio') return r;
+      const e = (Array.isArray(r.esiti) ? r.esiti : []).find((x) => x && x.id === data.ids[0]);
+      return e && e.ok ? { ok: true } : { ok: false, error: (e && (e.dettaglio || e.errore)) || 'il server non ha detto com’è andata.' };
+    },
     esito: (v) => {
-      try { ctx.broadcastToFiloPages({ type: MSG.DOMANDA_ATTESA_FINITA, ...v }); } catch (_) {}
+      diceAttesaFinita(v);
       if (!v.ok) {
-        avvisoNellaFinestra(`La tua risposta a ${v.id} non è partita: ${v.errore} Quello che avevi scritto è in Gestione, nella domanda.`,
+        avvisoNellaFinestra(`La tua risposta a ${v.id} non è partita: ${v.errore}${v.testo ? ' Quello che avevi scritto è in Gestione, nella domanda.' : ''}`,
           { chiave: `risposta-non-partita-${v.id}`, errore: 'segnalazione_non_partita' });
       }
     },
   });
+  function diceAttesaFinita(v) {
+    try { ctx.broadcastToFiloPages({ type: MSG.DOMANDA_ATTESA_FINITA, ...v }); } catch (_) {}
+  }
+  const paroleInAttesa = async (id) => ((await Pendenti.elenco()).find((v) => v.id === id && !v.errore) || {}).testo || '';
   // La pagina che ha rimesso il testo di una risposta rifiutata nel suo campo lo dice con `ripresa`.
   on(MSG.DOMANDE_IN_ATTESA, ownerOnly(async (msg) => {
     if (msg?.ripresa) await Pendenti.togli(String(msg.ripresa));
-    return { ok: true, voci: await Pendenti.elenco() };
+    let ritirata;
+    if (msg?.ritira) {
+      const id = String(msg.ritira);
+      ritirata = !!(await Pendenti.ritira(id));
+      if (ritirata) diceAttesaFinita({ id, ritirata: true });
+    }
+    return { ok: true, voci: await Pendenti.elenco(), ...(ritirata === undefined ? {} : { ritirata }) };
   }));
 
   on(MSG.DOMANDE_ELENCO, ownerOnly(async (msg) => {
