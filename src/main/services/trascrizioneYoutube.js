@@ -213,7 +213,7 @@ async function prendi(scarica, id) {
   let traccia = scegliTraccia(renderer);
   const m = /"getTranscriptEndpoint"\s*:\s*\{\s*"params"\s*:\s*"([^"]+)"/.exec(html);
   const parametri = m ? m[1] : '';
-  const chiave = (/"INNERTUBE_API_KEY"\s*:\s*"([A-Za-z0-9_-]+)"/.exec(html) || [])[1] || '';
+  const interna = chiamataInterna(html);
   let segmenti = [];
   const u = traccia && urlDiYoutube(traccia.baseUrl);
   if (u) {
