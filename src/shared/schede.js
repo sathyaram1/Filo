@@ -187,7 +187,8 @@
    */
   function decidiGiro(e, candidati, { maxFila = 20, posti = Infinity, conDomanda = null } = {}) {
     const perNum = new Map((candidati || []).map((c) => [numeroPulito(c.numero), c]));
-    const out = { fila: [], rimandati: [], catalogo: [], fermi: [], archivia: [], declassati: [], nonGiudicati: [] };
+    const out = { fila: [], rimandati: [], catalogo: [], fermi: [], archivia: [], declassati: [], nonGiudicati: [], rosse: [], verdi: [] };
+    const corse = new Map();
     const declassa = (numero, da, motivo) => { out.declassati.push({ numero, da, motivo }); out.rimandati.push(numero); };
     const inFila = [];
     const giudicati = new Set();
