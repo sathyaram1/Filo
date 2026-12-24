@@ -136,7 +136,8 @@ elencati in [`docs/README.md`](docs/README.md).
 Le istruzioni per gli agenti che lavorano su Filo stanno in `CLAUDE.md`. Le
 routine in cloud ricevono il loro ruolo da `scripts/dispatch.mjs`, che lo
 prende da `routines/roles/`. Le convenzioni della UI stanno in `PATTERNS.md`,
-una riga per regola, col racconto di ognuna in `patterns/<slug>.md`.
+quelle di sicurezza e privacy in `PATTERNS-SICUREZZA.md`: una riga per regola,
+col racconto di ognuna in `patterns/<slug>.md`.
 
 ### Com'è fatto il codice
 
