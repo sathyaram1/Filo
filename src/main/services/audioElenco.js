@@ -19,7 +19,7 @@ function dispositivi(lista, vicini) {
     const breve = bt ? bt.mostrato || bt.nome : d.breve || d.nome;
     return {
       id: d.id, nome: vivavoce ? `${breve} (vivavoce)` : breve, completo: d.nome || breve, attuale: d.attuale === true,
-      icona: (bt && bt.icona && bt.icona !== 'altro' ? bt.icona : d.icona) || (d.bluetooth ? 'cuffie' : 'casse'), vivavoce,
+      icona: (bt && bt.icona && bt.icona !== 'altro' ? bt.icona : d.icona) || (d.bluetooth ? 'cuffie' : 'casse'), vivavoce, bluetooth: !!d.bluetooth,
     };
   });
   const quanti = (n) => righe.filter((r) => piega(r.nome) === piega(n)).length;
