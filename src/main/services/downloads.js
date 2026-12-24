@@ -1349,6 +1349,8 @@ function attachSession(ses, { scope = '' } = {}) {
   attached.add(ses);
   try {
     ses.on('will-download', (e, item, webContents) => {
+      // #1986 — il link sotto il mouse era un file: scende solo col clic.
+      if (require('../tabs/paginaPrecostruita').scartaDi(webContents, 'scaricamento')) { e.preventDefault(); return; }
       // #965 — un file da avviso chiesto da una pagina (link con «download», nome dato dal sito) si ferma all'avviso
       // della sua scheda prima di scendere, come il clic sul link: confermato, riparte da capo.
       let fermo = false;
