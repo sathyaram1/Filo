@@ -50,12 +50,13 @@ function pezziZip(entries) {
     local.writeUInt16LE(0, 10);           // mod time
     local.writeUInt16LE(0, 12);           // mod date
     local.writeUInt32LE(crc, 14);         // crc32
-    local.writeUInt32LE(data.length, 18); // compressed size
-    local.writeUInt32LE(data.length, 22); // uncompressed size
+    local.writeUInt32LE(peso, 18);        // compressed size
+    local.writeUInt32LE(peso, 22);        // uncompressed size
     local.writeUInt16LE(nameBuf.length, 26);
     local.writeUInt16LE(0, 28);           // extra len
 
-    chunks.push(local, nameBuf, data);
+    chunks.push(local, nameBuf);
+    for (const b of blocchi) chunks.push(b);
 
     const cd = Buffer.alloc(46);
     cd.writeUInt32LE(0x02014b50, 0);      // central dir signature
