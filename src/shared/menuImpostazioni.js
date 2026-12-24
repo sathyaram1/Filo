@@ -176,7 +176,7 @@
     const icona = (n) => (typeof I[n] === 'function' ? I[n](16) : '');
     const nome = nomeDi(v);
     const voci = [];
-    if (global.SN_VOCI_IMPOSTAZIONI.leggi({}, v.percorso) !== undefined) {
+    if (v.torna || global.SN_VOCI_IMPOSTAZIONI.leggi({}, v.percorso) !== undefined) {
       const chiave = segreto(v);
       voci.push({ type: 'item', icon: icona(chiave ? 'trash' : 'undo'), label: chiave ? 'Togli la chiave' : 'Torna alla partenza', onClick: () => { tornaAllaPartenza(v, nome).catch(() => {}); } });
     }
