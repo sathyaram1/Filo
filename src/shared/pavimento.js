@@ -452,7 +452,7 @@
     if (nome && !UN_VERBO.test(nome)) {
       return nomeCheNonApre(nome) && !chiusoColPossessivo(prima.slice(0, m.index) + m[0], nome) && !(PER_IL.test(m[0]) && servePer(nome));
     }
-    if (etichettaLunga(prima)) return true;
+    if (!scelto && etichettaLunga(prima)) return true;
     const a = ETICHETTA_ALTRE.exec(prima) || ETICHETTA_DE.exec(prima);
     return !!a && !UN_VERBO.test(a[1]) && !RESTA_ALTRE.test(a[1]) && !APRE_ALTRE_SOLO.test(a[1]) && !SEGNO_FORTE.test(a[1])
       && !APPARECCHIO_SOLO.test(a[1]);
