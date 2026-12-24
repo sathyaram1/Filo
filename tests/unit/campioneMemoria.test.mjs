@@ -167,6 +167,17 @@ describe('il campione', () => {
     assert.equal(JSON.parse(readFileSync(f, 'utf8')).pid, PID + 1);
   });
 
+  // Chi ha già aperto il segno ne finisce di leggere uno intero: a metà, il campionatore crederebbe finita la corsa.
+  test('un cambio di fase non tronca il segno sotto chi lo legge', { skip: process.platform === 'win32' }, () => {
+    const c = apriCorsa(repo(), { proc: { pid: PID, on: () => {} }, memoria: () => lettura(5000) });
+    const fd = openSync(c.file, 'r');
+    try {
+      c.fase('prove importanti');
+      assert.equal(JSON.parse(readFileSync(fd, 'utf8')).fase, 'avvio');
+    } finally { closeSync(fd); }
+    assert.equal(JSON.parse(readFileSync(c.file, 'utf8')).fase, 'prove importanti');
+  });
+
   test('la memoria di finish:check somma sé e tutti i discendenti, nessun altro', () => {
     const stat = (pid, ppid) => `${pid} (node a) S ${ppid} 1 1 0`;
     const f = {
