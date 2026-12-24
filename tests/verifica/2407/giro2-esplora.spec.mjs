@@ -143,6 +143,28 @@ test('D chiusura lenta: chiudi e riapri durante, doppi clic, errori', async ({ a
   console.log('D chiusi', await app.evaluate(() => JSON.stringify(globalThis.__b)));
 });
 
+test('F una scheda sospesa tiene Indietro, posizione, audio muto; e si vede nella barra', async ({ app, openTab, testServer, shell }) => {
+  const uno = testServer.html('<title>Uno</title><h1>uno</h1>');
+  const due = testServer.html('<title>Due</title><h1>due</h1><div style="height:5000px"></div><p id=f>fondo</p>');
+  const p = await openTab(uno);
+  await p.goto(due);
+  await p.evaluate(() => { sessionStorage.setItem('x', '1'); window.scrollTo(0, 2500); });
+  await p.waitForTimeout(1500);
+  const T = (fn, arg) => app.evaluate(new Function('e', 'a', `const w=e.BrowserWindow.getAllWindows().find((w)=>w._filoTabs); const tm=w._filoTabs; const t=tm.tabs.find((x)=>x.url===a.url)||tm.tabs.find((x)=>x.id===a.id); return (${fn})(tm,t,a);`), arg);
+  const id = await T('(tm,t)=>t&&t.id', { url: due });
+  await T("(tm)=>{const h=tm.tabs.find((t)=>String(t.url).startsWith('filo://newtab')); if(h) tm.activate(h.id); else tm.openTab('filo://newtab/',{activate:true});}", { url: due });
+  console.log('F sospesa', JSON.stringify(await T('(tm,t)=>tm.sospendiScheda(t.id)', { url: due })));
+  await shell.waitForTimeout(500);
+  await shell.screenshot({ path: join(SHOTS, 'v-f-barra.png') }).catch(() => {});
+  console.log('F di nuovo', JSON.stringify(await T('(tm,t)=>tm.sospendiScheda(t.id)', { url: due })));
+  await T('(tm,t)=>tm.activate(t.id)', { url: due, id });
+  await shell.waitForTimeout(3000);
+  console.log('F tornata', JSON.stringify(await T("async (tm,t)=>({u:t.url,ti:t.title,r:!!t._rinviata,s:await t.view.webContents.executeJavaScript('[scrollY,document.title,sessionStorage.getItem(\"x\")]'),b:tm.tabs.length,puo:!!t.canGoBack})", { url: due, id })));
+  await T('(tm,t)=>tm.goBack(t.id)', { url: due, id });
+  await shell.waitForTimeout(2500);
+  console.log('F indietro', JSON.stringify(await T('(tm,t)=>t&&({u:t.url,ti:t.title})', { url: uno, id })), uno);
+});
+
 test('E chat: frasi e azioni', async ({ app }) => {
   await finto(app, { programmi: [{ nome: 'teams', titolo: 'Microsoft Teams', cpu: 9 }, { nome: 'spotify', titolo: 'Spotify', cpu: 5 }], schede: [{ nome: 'Il gioco', url: 'https://giochi.example/' }] });
   const page = await home(app);
