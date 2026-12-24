@@ -228,7 +228,7 @@ test('banco delle prestazioni', async () => {
           if (tempi.every((t) => bastano(t, doppie)) || fuoriTempo(tempi[0].length, doppie.min)) break;
           const ordine = k % 2 ? [...alberi].reverse() : alberi;
           let ok = true;
-          for (const a of ordine) ok = ok && (await prova(s, a, k % 2 ? 'B' : 'A', modello));
+          for (const a of ordine) ok = ok && (await prova(s, a, k % 2 ? 'B' : 'A', modelli));
           if (!ok) break;
         }
       }
