@@ -228,7 +228,8 @@
   }
 
   // ── le letture che contattano un altro computer (#3782) ───────────────────
-  const PS_ALTRO_COMPUTER = new Set(['get-service', 'gsv', 'get-process', 'gps', 'get-module', 'gmo']);
+  const HOST_IGNOTO = '*';
+  const PS_ALTRO_COMPUTER =new Set(['get-service', 'gsv', 'get-process', 'gps', 'get-module', 'gmo']);
   // Gli altri computer che una lettura contatta: `lsof -i @host`, `Get-Service -ComputerName host`. `testi` sono le parole
   // dopo il programma; PowerShell accetta i parametri accorciati, e un elenco di nomi con le virgole.
   function hostDiLettura(prog, testi) {
