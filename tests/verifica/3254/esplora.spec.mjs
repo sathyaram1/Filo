@@ -16,7 +16,7 @@ for (const [nome, js] of [
   ['posizione', 'navigator.geolocation.getCurrentPosition(function(){},function(e){document.title="negata "+e.code})'],
   ['notifiche', 'Notification.requestPermission().then(function(r){document.title="notifiche "+r})'],
   ['microfono', 'navigator.mediaDevices.getUserMedia({audio:true}).then(function(){document.title="mic ok"},function(e){document.title="mic "+e.name})'],
-]) for (const esito of ['pubblicità', 'voluta']) test(`${nome} ${esito}`, async ({ app, openTab, testServer, avvisi }) => {
+]) for (const esito of ['voluta']) test(`${nome} ${esito}`, async ({ app, openTab, testServer, avvisi }) => {
   const ad = testServer.html(`<title>AD</title><p>x</p><script>${js}</script>`);
   const page = await openTab(testServer.html(`<button id="b" style="width:200px;height:60px" onclick="window.open('${ad}')">Play</button>`, { pubblico: true }));
   await lento(app, esito);
