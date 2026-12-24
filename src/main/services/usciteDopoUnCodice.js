@@ -130,4 +130,4 @@ async function delComando(action, base, shell, { appunti = async () => await req
   return { perimetro, allegati: locale ? [] : await allegatiDi(L.comandoDi(action), perimetro, { appunti }) };
 }
 
-module.exports = { completaPerimetro, delComando,delleLetture, ricordaDalleAzioni, ricordaCollegamenti };
+module.exports = { completaPerimetro, delComando, delleLetture, ricordaDalleAzioni, ricordaCollegamenti };
