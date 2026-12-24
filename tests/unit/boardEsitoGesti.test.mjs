@@ -79,8 +79,9 @@ globalThis.SN_MANAGE_REVIEW = {
 globalThis.fetch = async () => ({ ok: true, json: async () => ({ votes: {} }) });
 
 const handlers = new Map();
+const detti = []; // ciò che il main dice alle pagine aperte
 require(join(__dirname, '..', '..', 'src', 'main', 'services', 'handlers', 'board.js'))(
-  (type, fn) => handlers.set(type, fn), { MSG });
+  (type, fn) => handlers.set(type, fn), { MSG, broadcastToFiloPages: (m) => detti.push(m) });
 const BACHECA = 'filo://board/board.html';
 const vota = () => handlers.get(MSG.BOARD_CAST_VOTE)({ id: 'fb-1', vote: 'works' }, null, BACHECA);
 const ritira = () => handlers.get(MSG.BOARD_CLEAR_VOTE)({ id: 'fb-1' }, null, BACHECA);
