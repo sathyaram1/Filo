@@ -806,11 +806,11 @@
       if (!R.abbina([c.voce], [{ indice: 0, firma: firmaPigra(el, 0, pagina) }]).length) { ritorna(c.voce); continue; }
       scriviEditor(el, c);
     }
-    for (const [el, nostro] of [...daTogliere]) {
-      if (!el.isConnected || R.dopoIlSito(nostro, testoEditor(el)).esito !== 'togli') { daTogliere.delete(el); continue; }
+    for (const [el, t] of [...daTogliere]) {
+      if (!el.isConnected || R.dopoIlSito(t.nostro, testoEditor(el)).esito !== 'togli') { daTogliere.delete(el); continue; }
       if (scrivendo || !scrivibileOra(el)) continue;
       daTogliere.delete(el);
-      togliNostro(el, nostro);
+      togliNostro(el, t);
     }
     programmaEditor();
   }
