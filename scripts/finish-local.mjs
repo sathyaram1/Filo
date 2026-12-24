@@ -79,7 +79,7 @@ import { NOME_PARTE, dopoLaFusione, partiServerInSospeso, riaperturaConAltraInAr
 import { apriProvaSulCommit, flagDelRegistro, leggiRossiDellaCorsa, pulisciResti, gitIn, provaUnitSullaFusione, refspecMain } from './lib/unit-sulla-fusione.mjs';
 import { unitLontane, VAR_LONTANE, specSulPc, cambiatiDelRamo } from './lib/unit-sul-pc.mjs';
 import { cartellaDelServer } from './server-fondi-pratica.mjs';
-import { copieDaSpedire, avvisoSpedizione, installaControlloSpedizione } from './lib/copie-di-dati.mjs';
+import { motivoNonSpedibile, installaControlloSpedizione } from './lib/copie-di-dati.mjs';
 import { apriCorsa, corsaInterrotta, guastoDellaCorsa, PREFISSO_CORSA } from './lib/corsa-controlli.mjs';
 import { esitoUnitDelRamo } from './lib/unit-del-ramo.mjs';
 import { TETTO_LANCIO_MIN, USCITA_A_META, VAR_TETTO, aLotti, apriTetto, minutiDelTetto, minutiPreparaAndroid, stimaDelLancio, uscitaAlTetto } from './lib/tetto-controlli.mjs';
