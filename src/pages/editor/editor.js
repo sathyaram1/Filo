@@ -838,7 +838,7 @@
     if (!res.removed) return;
     let createdBlankId = null;
     if (res.emptied) {
-      const file = STORE.addFile(collection, blankFileSerialized(), () => newId('file'));
+      const file = STORE.addFile(collection, foglioDaSolo(), () => newId('file'));
       createdBlankId = file.id; // il foglio vuoto va tolto se l'utente annulla
       activateFile(file);
     } else if (wasActive) {
