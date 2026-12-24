@@ -9,6 +9,8 @@ const require = createRequire(import.meta.url);
 globalThis.self = globalThis;
 const { richiesta, attende } = require('../../src/main/services/testoPartito.js');
 
+const { essenziale: ridotto } = require('../../src/shared/testoScritto.js');
+
 const T = 'bella ricetta della nonna';
 let scheda = 0;
 // `passi` riceve attesa(x) e arriva(x), che riempiono il caso comune; torna cosa è stato chiesto.
