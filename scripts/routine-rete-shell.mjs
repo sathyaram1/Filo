@@ -258,7 +258,9 @@ class Lettore {
     this.i += 2;
   }
 
+  // Un cancelletto apre un commento solo dove è certo: attaccato a un operatore o a una parentesi, o in un motivo, è un dubbio.
   commento() {
+    if (this.inQuadre || !' \t\n;'.includes(this.s[this.i - 1] || '\n')) dubbio('cancelletto');
     const a = this.s.indexOf('\n', this.i);
     const fine = a < 0 ? this.s.length : a;
     this.commenti.push({ da: this.i, a: fine, tieni: [] });
