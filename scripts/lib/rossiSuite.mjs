@@ -102,7 +102,7 @@ export function rossiDaCorse(corse) {
     if (stesse.length < 2) continue;
     for (const c of stesse) {
       for (const k of c.registro.rossi) {
-        if (stesse.some((d) => d !== c && verdeIn(d.registro, k))) segnaInstabile(k, c);
+        if (verdeAltrove(stesse, c, k)) segnaInstabile(k, c);
       }
     }
   }
