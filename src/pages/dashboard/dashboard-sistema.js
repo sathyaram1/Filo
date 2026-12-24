@@ -347,24 +347,6 @@
     if (r.ok && dopo) dopo(r);
   }
 
-  async function chiediVolume(livello) {
-    volumeVoluto = livello;
-    if (volumeInVolo) return;
-    volumeInVolo = true;
-    const questo = box;
-    if (questo && questo.cursoreRiga) questo.cursoreRiga.classList.add('dash-sis-occupato');
-    while (volumeVoluto != null) {
-      const n = volumeVoluto;
-      volumeVoluto = null;
-      const r = await comanda({ cosa: 'volume', livello: n });
-      if (r.ok) contaVoce('volume', 'comando_dato');
-      if (box && box === questo) mostraErrore(questo.errore, r.ok ? null : r);
-      if (!r.ok) volumeVoluto = null;
-    }
-    volumeInVolo = false;
-    if (questo && questo.cursoreRiga) questo.cursoreRiga.classList.remove('dash-sis-occupato');
-  }
-
   const radioAccesa = (voce, x) => P().radioAccesa(voce, x);
   const etichettaRadioWifi = (x) => P().etichettaRadioWifi(x);
 
