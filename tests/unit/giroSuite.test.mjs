@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import '../../src/shared/schede.js';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
-import { casiDellaSuite, conSuite } from '../../scripts/lib/giro-suite.mjs';
+import { casiDellaSuite, conSuite, titoliDelFile } from '../../scripts/lib/giro-suite.mjs';
 import { conRossoDaCorsa } from '../../scripts/lib/dispatch-payload.mjs';
 
 const SS = globalThis.SN_SCHEDE;
