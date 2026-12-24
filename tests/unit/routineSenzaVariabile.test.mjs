@@ -73,8 +73,7 @@ test('il commit del rilascio firma da routine col solo biglietto nella cartella'
 test('la spedizione che toglie una copia dei dati firma da routine col solo biglietto nella cartella', () => {
   const { work, origin } = scene();
   git(work, ['checkout', '-q', '-b', 'worker/1966']);
-  mkdirSync(join(work, 'scripts', 'lib'), { recursive: true });
-  for (const f of ['scripts/copie-in-scena.mjs', 'scripts/lib/copie-di-dati.mjs']) copyFileSync(join(ROOT, f), join(work, f));
+  mettiControlli(work);
   git(work, ['add', '-A']);
   git(work, ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', 'strumenti']);
   git(work, ['push', '-q', 'origin', 'worker/1966']);
