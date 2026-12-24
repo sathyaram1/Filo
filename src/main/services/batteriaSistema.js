@@ -245,6 +245,9 @@ lsappinfo visibleProcessList 2>/dev/null | grezzo
 dice blocco schermo
 { ioreg -r -c AppleARMBacklight -d 1; ioreg -r -c AppleBacklightDisplay -d 1; } 2>/dev/null | grep '"brightness"' | grezzo
 `,
+      'bat-davanti': SH_INIZIO + String.raw`dice blocco davanti
+lsappinfo visibleProcessList 2>/dev/null | grezzo
+`,
       // Cambiarla vuole un amministratore (pmset da root): qui si legge soltanto.
       'bat-modalita': SH_INIZIO + String.raw`dice blocco pmset
 pmset -g 2>/dev/null | grep -i 'powermode' | grezzo
