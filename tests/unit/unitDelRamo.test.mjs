@@ -89,5 +89,16 @@ test('le due strade usano il registro: finish:check lo segna prima e dopo gli un
   assert.match(finish, /if \(!schermo\.ok && !checkOnly\)/, 'coi soli controlli, senza schermo gli unit girano lo stesso');
   const record = readFileSync(join(ROOT, 'scripts', 'lib', 'dispatch-record.mjs'), 'utf8');
   assert.match(record, /const unitRossi = unitRossiPerIlVerdetto\(ROOT, shaProvato\);\s*\n\s*if \(unitRossi && unitRossi\.inCorso\) return \{ rejected: true[^\n]*UNIT_IN_CORSO/);
-  assert.match(record, /deliverToChannel\('verdict', \{[\s\S]*?\.\.\.\(unitRossi \? \{ unitRossi \} : \{\}\),\s*\}\);/);
+  assert.match(record, /const rossiDelRamo = conRossiDelServer\(unitRossi, rossiServer\);/);
+  assert.match(record, /deliverToChannel\('verdict', \{[\s\S]*?\.\.\.\(rossiDelRamo \? \{ unitRossi: rossiDelRamo \} : \{\}\),\s*\}\);/);
+});
+
+test('i rossi oltre il tetto arrivano al server come conto, e quelli del server si uniscono agli unit', () => {
+  const tanti = Array.from({ length: TETTO_ROSSI + 3 }, (_, i) => `tests/unit/x.test.mjs › ${i}`);
+  const reg = registroDellaProva(A, { esito: 'rosso_sulla_fusione', mainSha: B, rossi: tanti });
+  assert.deepEqual(campoUnitRossi(reg, A, []), { rossi: tanti.slice(0, TETTO_ROSSI), altriRossi: 3 });
+  assert.deepEqual(conRossiDelServer({ rossi: [ROSSO], altriRossi: 3 }, ['functions/test/a.test.js › x']), { rossi: ['functions/test/a.test.js › x', ROSSO], altriRossi: 3 });
+  assert.deepEqual(conRossiDelServer(null, ['functions/test/a.test.js › x']), { rossi: ['functions/test/a.test.js › x'] });
+  assert.equal(conRossiDelServer(null, []), null);
+  assert.equal(conRossiDelServer(null, undefined), null);
 });
