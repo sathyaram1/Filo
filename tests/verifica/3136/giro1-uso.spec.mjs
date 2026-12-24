@@ -150,7 +150,7 @@ test('Bluetooth della home: il dispositivo respira mentre si collega, la runa si
   await page.screenshot({ path: '/tmp/claude-0/-home-user-Filo/5725d47b-6b4d-574a-9877-25e46f9aa489/scratchpad/bt.png' });
   await app.evaluate(() => globalThis.__collega());
   await expect.poll(() => mosse(riga)).toBe(0);
-  await page.keyboard.press('Escape');
+  await appBt.locator('.dash-bt-x').click();
   await expect(voce).toBeVisible();
   expect(await chiavi(voce)).toContain('bluetooth');
   await visti(page);
