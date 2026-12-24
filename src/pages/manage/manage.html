@@ -3797,6 +3797,22 @@
       </div>
     </section>
 
+    <!-- Impostazioni predefinite → Altre impostazioni (#3072): la partenza di ogni impostazione. Script: managePartenze.js. -->
+    <section class="mg-panel mg-pagina" id="panel-partenze" data-panel="partenze">
+      <p class="mg-pz-errore" id="pzErrore" role="alert" hidden></p>
+      <div id="pzCorpo" hidden>
+        <input type="search" id="pzCerca" class="mg-pz-cerca" placeholder="Cerca un'impostazione" aria-label="Cerca un'impostazione" autocomplete="off" />
+        <div id="pzScartate" class="mg-pz-scartate" hidden></div>
+        <div id="pzElenco"></div>
+        <p class="sn-muted" id="pzNiente" hidden>Nessuna impostazione con queste parole.</p>
+      </div>
+      <details class="mg-pz-registro" id="pzRegistro" hidden>
+        <summary>Cambi fatti</summary>
+        <div id="pzRighe"></div>
+        <button type="button" class="sn-btn sn-btn-secondary" id="pzAltri" hidden>Mostra i cambi più vecchi</button>
+      </details>
+    </section>
+
   </main>
 
   <div class="mg-lightbox" id="mgLightbox"><img id="mgLightboxImg" alt=""></div>
