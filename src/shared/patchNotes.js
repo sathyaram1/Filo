@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.46', date: '2026-12-26',
+      fixes: [
+        { testo: 'In chat, se nella stessa frase chiedi un comando e un\'altra cosa a parole, come «metti il tema scuro e consigliami un film», Filo fa tutte e due. Prima cambiava il tema e si fermava lì.', segnalazione: 2371 },
+      ],
+    },
+    {
       version: '0.3.45', date: '2026-12-25',
       fixes: [
         { testo: 'Con la finestra massimizzata o a schermo intero apri una scheda nuova anche cliccando sul bordo alto dello schermo sopra il «+». Su Windows la X di una scheda, il «+», il tasto destro e la rotellina rispondono anche quando prima il clic andava alla finestra.', segnalazione: [3059, 2382] },
