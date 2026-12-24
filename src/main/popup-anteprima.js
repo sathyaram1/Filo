@@ -138,6 +138,53 @@ function altezzaDi({ y, sopra }, H, alto) {
   return Number.isFinite(sopra) && sopra > alto - y ? 0 : Math.max(0, alto - H);
 }
 
+// La copia sta in basso a destra del puntatore, per non coprire il campo che si sta puntando, e sempre intera sullo
+// schermo dove sta il puntatore. Le misure si ridanno a ogni passo: setPosition da solo, al 125%, le fa crescere.
+function accantoAlPuntatore(parent, s) {
+  const { x, y, misure } = s.voluta;
+  if (!misure) return;
+  const cb = parent.getContentBounds();
+  const p = { x: Math.round(cb.x + x), y: Math.round(cb.y + y) };
+  let sx = p.x + SCARTO.x;
+  let sy = p.y + SCARTO.y;
+  const b = screen.getDisplayNearestPoint(p).bounds;
+  if (p.x >= b.x && p.x < b.x + b.width && p.y >= b.y && p.y < b.y + b.height) {
+    sx = Math.max(b.x, Math.min(sx, b.x + b.width - misure.w));
+    sy = Math.max(b.y, Math.min(sy, b.y + b.height - misure.h));
+  }
+  s.win.setBounds({
+    x: sx - MARGINE.lati, y: sy - MARGINE.su,
+    width: misure.w + MARGINE.lati * 2, height: misure.h + MARGINE.su + MARGINE.giu,
+  });
+  if (!s.win.isVisible()) s.win.showInactive();
+}
+
+// La copia della linguetta portata fuori dalla fila (#2091.1): segue il puntatore finché chi trascina non chiama `posaCopia`.
+// dati: { id, titolo, icona, x, y, tema }, x e y nella finestra.
+function portaCopia(parent, dati) {
+  const s = finestra(parent);
+  if (!s) return;
+  const id = testo(dati.id);
+  const punto = { x: Number(dati.x) || 0, y: Number(dati.y) || 0 };
+  if (s.voluta && s.voluta.copia && s.voluta.id === id) {
+    Object.assign(s.voluta, punto);
+    accantoAlPuntatore(parent, s);
+    return;
+  }
+  contaUscita(parent, s, 'via');
+  const n = ++s.giri;
+  s.voluta = { n, id, copia: true, misure: null, ...punto };
+  invia(s, 'anteprima:copia', {
+    n, titolo: testo(dati.titolo), icona: testo(dati.icona), margine: MARGINE,
+    tema: temaPulito(dati.tema), scuro: nativeTheme.shouldUseDarkColors,
+  });
+}
+
+function posaCopia(parent) {
+  const s = parent ? stati.get(parent) : null;
+  if (s && s.voluta && s.voluta.copia) nascondi(parent);
+}
+
 // Senza carta ancora aperta la foto resta nel main: gliele porta tutte la carta quando nasce.
 function precarica(parent, id, dato) {
   const s = parent && !parent.isDestroyed() ? stati.get(parent) : null;
