@@ -1121,7 +1121,7 @@ service cloud.firestore {
         return (d.v == 3 && contatoriOra3(d)) || (d.v == 2 && contatoriOra(d)) || (d.v == 4 && contatoriChat(d)) || (d.v == 1 && contatoriGiorno(d));
       }
       allow get, list: if isAdmin();
-      allow create: if request.auth != null && contatori(request.resource.data);
+      allow create: if request.auth != null && contatori(request.resource.data) && aperto();
       allow update, delete: if false;
     }
 
@@ -1156,7 +1156,7 @@ service cloud.firestore {
           && chiuse(d.chiamate, f, 5000, '^([0-9]{1,9}(,[0-9]{1,9}){4}(#[0-9]{1,9}(,[0-9]{1,9}){4})*)?$');
       }
       allow get, list: if isAdmin();
-      allow create: if request.auth != null && contatoriChiamate(request.resource.data);
+      allow create: if request.auth != null && contatoriChiamate(request.resource.data) && aperto();
       allow update, delete: if false;
     }
 
@@ -1198,7 +1198,7 @@ service cloud.firestore {
           && conti(d.sessioneRipristinata, '^((n1|n2_5|n6_10|n11_20|n21_50|oltre)[:](zero|q25|q50|q75|q100)(#(n1|n2_5|n6_10|n11_20|n21_50|oltre)[:](zero|q25|q50|q75|q100))*)?$', 700, 400);
       }
       allow get, list: if isAdmin();
-      allow create: if request.auth != null && contatoriFinestra(request.resource.data);
+      allow create: if request.auth != null && contatoriFinestra(request.resource.data) && aperto();
       allow update, delete: if false;
     }
 
@@ -1236,7 +1236,7 @@ service cloud.firestore {
           && chiuse(d.trascinamento, ['carta_home', 'voce_sistema', 'file_da_chat', 'pagina_salvata', 'icona_barra', 'icona_menu', 'scheda', 'modulo_editor', 'palette_editor', 'testo_pagina', 'file_disco', 'immagine'], 17000, '^((chat_home|chat_aiuto|chat_modulo_editor|colonna_home|altro_home|barra|riga_menu|altro_menu|striscia_schede|griglia_editor|campo_feedback|nessuna)[|](posato|annullato)[|][0-9]{1,9}(;(chat_home|chat_aiuto|chat_modulo_editor|colonna_home|altro_home|barra|riga_menu|altro_menu|striscia_schede|griglia_editor|campo_feedback|nessuna)[|](posato|annullato)[|][0-9]{1,9})*(#(chat_home|chat_aiuto|chat_modulo_editor|colonna_home|altro_home|barra|riga_menu|altro_menu|striscia_schede|griglia_editor|campo_feedback|nessuna)[|](posato|annullato)[|][0-9]{1,9}(;(chat_home|chat_aiuto|chat_modulo_editor|colonna_home|altro_home|barra|riga_menu|altro_menu|striscia_schede|griglia_editor|campo_feedback|nessuna)[|](posato|annullato)[|][0-9]{1,9})*)*)?$');
       }
       allow get, list: if isAdmin();
-      allow create: if request.auth != null && contatoriGesti(request.resource.data);
+      allow create: if request.auth != null && contatoriGesti(request.resource.data) && aperto();
       allow update, delete: if false;
     }
 
@@ -1279,7 +1279,7 @@ service cloud.firestore {
           && chiuse(d.programmi, ['programma', 'immagine_disco'], 100, '^([0-9]{1,9}(,[0-9]{1,9}){4}(#[0-9]{1,9}(,[0-9]{1,9}){4})*)?$');
       }
       allow get, list: if isAdmin();
-      allow create: if request.auth != null && contatoriNavigazione(request.resource.data);
+      allow create: if request.auth != null && contatoriNavigazione(request.resource.data) && aperto();
       allow update, delete: if false;
     }
 
@@ -1322,7 +1322,7 @@ service cloud.firestore {
           && conti(d.suggerimenti, '^(([A-Za-z][A-Za-z0-9_-]{0,39}[|](1|2|3|4_oltre)[|](ora|giorno|oltre|nd)|altro)(#([A-Za-z][A-Za-z0-9_-]{0,39}[|](1|2|3|4_oltre)[|](ora|giorno|oltre|nd)|altro))*)?$', 5656, 1010);
       }
       allow get, list: if isAdmin();
-      allow create: if request.auth != null && contatoriAttivita(request.resource.data);
+      allow create: if request.auth != null && contatoriAttivita(request.resource.data) && aperto();
       allow update, delete: if false;
     }
 
@@ -1362,7 +1362,7 @@ service cloud.firestore {
           && conti(d.tetto_toccato, '^((automatiche_spiegazioni|automatiche_correttore|riquadri_visioni|geo_budget|safebrowse_approfondimenti|link_accorciati|segreti_saturo|contatori_combinazioni|automatiche_precarico|automatiche_traduzione)(#(automatiche_spiegazioni|automatiche_correttore|riquadri_visioni|geo_budget|safebrowse_approfondimenti|link_accorciati|segreti_saturo|contatori_combinazioni|automatiche_precarico|automatiche_traduzione))*)?$', 400, 200);
       }
       allow get, list: if isAdmin();
-      allow create: if request.auth != null && contatoriSicurezza(request.resource.data);
+      allow create: if request.auth != null && contatoriSicurezza(request.resource.data) && aperto();
       allow update, delete: if false;
     }
 
@@ -1406,7 +1406,7 @@ service cloud.firestore {
           && (!('correttore_segnaposto' in d) || chiuse(d.correttore_segnaposto, ['da_solo', 'su_richiesta', 'memoria'], 240, '^([0-9]{1,9}(,[0-9]{1,9}){7}(#[0-9]{1,9}(,[0-9]{1,9}){7})*)?$'));
       }
       allow get, list: if isAdmin();
-      allow create: if request.auth != null && contatoriRiquadri(request.resource.data);
+      allow create: if request.auth != null && contatoriRiquadri(request.resource.data) && aperto();
       allow update, delete: if false;
     }
 
@@ -1443,7 +1443,7 @@ service cloud.firestore {
           && conti(d.automatismo_disfatto, '^((banner_cookie|zoom_ricordato|segnalazione_automatica)(#(banner_cookie|zoom_ricordato|segnalazione_automatica))*)?$', 200, 100);
       }
       allow get, list: if isAdmin();
-      allow create: if request.auth != null && contatoriHomePagina(request.resource.data);
+      allow create: if request.auth != null && contatoriHomePagina(request.resource.data) && aperto();
       allow update, delete: if false;
     }
 
@@ -1494,7 +1494,7 @@ service cloud.firestore {
           && conti(d.coda_feedback, '^(((voci)[|](n0|n1|n5|n20|oltre)|(eta)[|](h1|h6|h24|oltre)|(rinuncia)[|](cifratura|scaduta|troppe)|(attesa_accesso)[|](assente|rifiutato))(#((voci)[|](n0|n1|n5|n20|oltre)|(eta)[|](h1|h6|h24|oltre)|(rinuncia)[|](cifratura|scaduta|troppe)|(attesa_accesso)[|](assente|rifiutato)))*)?$', 300, 200);
       }
       allow get, list: if isAdmin();
-      allow create: if request.auth != null && contatoriServizio(request.resource.data);
+      allow create: if request.auth != null && contatoriServizio(request.resource.data) && aperto();
       allow update, delete: if false;
     }
 
@@ -1532,7 +1532,7 @@ service cloud.firestore {
           && conti(d.aiuto_aperto, '^((scorciatoia|tasto_destro|menu_scheda|menu_app|avviso_sito|barra|chat)(#(scorciatoia|tasto_destro|menu_scheda|menu_app|avviso_sito|barra|chat))*)?$', 200, 150);
       }
       allow get, list: if isAdmin();
-      allow create: if request.auth != null && contatoriStrade(request.resource.data);
+      allow create: if request.auth != null && contatoriStrade(request.resource.data) && aperto();
       allow update, delete: if false;
     }
 
@@ -1566,7 +1566,7 @@ service cloud.firestore {
           && conti(d.attese, '^((pagina[:](newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|foto|altro)[:](prima|dopo)[:](nuova|riserva)[:](disegno|usabile)|(menu|riquadro)[:](apri|chiudi)|scheda_nuova[:](nuova|riserva)|cambio_scheda[:](m1|m10|h1|h6|g1|oltre)|barra_home)[:](ms50|ms100|ms200|ms500|s1|s2|oltre)(#(pagina[:](newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|foto|altro)[:](prima|dopo)[:](nuova|riserva)[:](disegno|usabile)|(menu|riquadro)[:](apri|chiudi)|scheda_nuova[:](nuova|riserva)|cambio_scheda[:](m1|m10|h1|h6|g1|oltre)|barra_home)[:](ms50|ms100|ms200|ms500|s1|s2|oltre))*)?$', 120000, 40000);
       }
       allow get, list: if isAdmin();
-      allow create: if request.auth != null && contatoriTempi(request.resource.data);
+      allow create: if request.auth != null && contatoriTempi(request.resource.data) && aperto();
       allow update, delete: if false;
     }
 
