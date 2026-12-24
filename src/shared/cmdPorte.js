@@ -152,6 +152,7 @@
   }
 
   function leggiRiga(testo, c, lavoro, prof) {
+    lavoro.passi -= testo.length;
     const { comandi, interni } = comandiDi(testo, c);
     // Finché nel suo gruppo ci sono solo `&&`, quello che segue un `cd` parte solo se il `cd` è riuscito.
     const soloE = (k) => {
