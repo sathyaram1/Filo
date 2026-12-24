@@ -221,7 +221,20 @@ async function componi(racc, { modo, domanda, segnale, origin, avanzamento }) {
  * Tutti i commenti di `url`, nella stessa forma di una lettura di pagina (pageRead.leggiPagina) più `commenti`:
  * `{ raccolti, dichiarati, completo, modo, nota }`. `scheda`: il webContents aperto su quell'indirizzo, se c'è.
  */
-async function leggiCommenti(input, { domanda = '', wc = null, incognito = false, analizza = null, segnale = null, avanzamento = null, origin = '' } = {}) {
+function leggiCommenti(input, opzioni = {}) {
+  // Un modello può chiederli due volte nello stesso turno (per indirizzo e per numero di scheda): si raccoglie e si paga una volta.
+  const { segnale } = opzioni;
+  if (!segnale) return leggiDavvero(input, opzioni);
+  const n = PageRead.normalizzaUrl(String(input == null ? '' : input).trim());
+  const chiave = `${n.url ? PageRead.chiaveConfronto(n.url) : input}|${opzioni.domanda || ''}`;
+  if (!delTurno.has(segnale)) delTurno.set(segnale, new Map());
+  const qui = delTurno.get(segnale);
+  if (!qui.has(chiave)) qui.set(chiave, leggiDavvero(input, opzioni).finally(() => qui.delete(chiave)));
+  return qui.get(chiave);
+}
+const delTurno = new WeakMap();
+
+async function leggiDavvero(input, { domanda = '', wc = null, incognito = false, analizza = null, segnale = null, avanzamento = null, origin = '' } = {}) {
   const vuoto = {
     pageRead: String(input == null ? '' : input).trim(), ok: false, url: '', titolo: '', testo: '', fonte: '', da: 0, fino: 0, totale: 0,
     troncata: false, soloJavaScript: false, sospetto: '', errore: null, dettaglio: '', stato: 0, schedaNonRisponde: false,
