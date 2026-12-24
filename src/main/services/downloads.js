@@ -1355,7 +1355,7 @@ function attachSession(ses, { scope = '' } = {}) {
     // della sua scheda prima di scendere, come il clic sul link: confermato, riparte da capo.
     try { if (typeof globalThis.SN_SB_SCARICAMENTO === 'function' && globalThis.SN_SB_SCARICAMENTO(item, viva || altra) === true) return false; } catch (_) {}
     if (sospeso && !viva && sospeso.daAvviso) {
-      shellToast(`Non ho scaricato «${shortName(item.getFilename())}»: può essere pericoloso, e la pagina che lo chiedeva si è chiusa.`, { durationSec: 12 }, scope);
+      shellToast(`Non ho scaricato «${shortName(item.getFilename())}»: può essere pericoloso, e la pagina che lo chiedeva si è chiusa.`, { durationSec: 12, tipo: 'download_failed' }, scope);
       return false;
     }
     if (riprovaRitirata(scope, item)) return false;
