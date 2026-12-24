@@ -1703,7 +1703,8 @@ function remove(id, scope = '') {
     broadcast('removed', rec);
     ultimaTolta = { rec, daRifare };
     shellToast(`${shortName(rec.filename || 'Lo scaricamento')} non è più nell’elenco`, {
-      durationSec: 10, actions: [{ label: 'Annulla', verbo: 'undo', rimettiDownloadId: rec.id }],
+      durationSec: 10, tipo: 'download_tolto', indirizzo: rec.url,
+      actions: [{ label: 'Annulla', verbo: 'undo', rimettiDownloadId: rec.id }],
     }, scope);
   }
   return listRecords(scope);
