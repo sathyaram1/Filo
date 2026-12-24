@@ -41,7 +41,7 @@ export function fileFascicolo(root, base) {
 }
 
 // Una riga oltre 2.000 caratteri chi legge il file può vederla tagliata: un gruppo più lungo di così va a capo per voce.
-const RIGA_JSON_MAX = 1000;
+const RIGA_JSON_MAX = 1800;
 
 /**
  * Il JSON di un file della consegna: senza rientri, che costano a ogni lettura (#3506), e una voce per riga dove il
