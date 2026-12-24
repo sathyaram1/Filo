@@ -27,7 +27,7 @@ const OWNER_SLOT_DEFAULTS = Object.freeze({
 /**
  * Risolve il modello per uno slot di supporto.
  *
- * @param {string} slot         - Uno di: sanitizer, judge1, judge2, judge3, judgeDynamic, judgeRedTeam, judgePriority
+ * @param {string} slot         - Uno di: sanitizer, judge1, judge2, judge3, judgeDynamic, judgeDesign, judgeRedTeam
  * @param {string} [hardcoded]  - Fallback hard-coded se la config è assente/vuota.
  *                                 Se omesso, usa SLOT_DEFAULTS[slot] oppure 'flash'.
  * @param {Function} [getConfig] - Getter asincrono che ritorna { [slot]: string }.
