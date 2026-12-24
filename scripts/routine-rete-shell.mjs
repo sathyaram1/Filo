@@ -512,7 +512,7 @@ class Lettore {
 
 const CERCA = new Set(['grep', 'egrep', 'fgrep']);
 const TESTO = new Set(['cat', 'head', 'tail', 'wc', 'cut', 'tr', 'nl', 'jq', 'echo', 'printf', 'ls', 'pwd', 'date', 'true', 'false', ':',
-  'sleep', 'wait', 'cd', 'mkdir', 'rm', 'du', 'df', 'stat', 'basename', 'dirname', 'realpath', 'which', 'diff', 'cmp']);
+  'sleep', 'cd', 'rm', 'du', 'df', 'stat', 'basename', 'dirname', 'realpath', 'which', 'diff', 'cmp']);
 const DOPO_XARGS = new Set([...CERCA, 'cat', 'head', 'tail', 'wc', 'ls', 'echo']);
 const CONTROLLO = new Set(['(', 'for', 'select', 'case', ...CHIUDE]);
 const GIT_TESTO = new Set(['commit', 'tag', 'log', 'grep', 'show', 'diff', 'status', 'add', 'branch', 'rev-parse', 'ls-files', 'blame', 'shortlog']);
