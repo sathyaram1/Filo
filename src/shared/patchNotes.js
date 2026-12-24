@@ -13,6 +13,7 @@
       features: [
         { testo: 'A schermo intero le schede scendono sopra la pagina senza spostarla. Quando un timer suona, il tasto destro sul suo avviso lo pospone di 5 o 10 minuti o lo fa ripartire con la stessa durata, e il tasto destro funziona anche sul resto della fila delle schede. A Filo puoi chiedere anche di ingrandire o chiudere la finestra, di uscire, e di fermare uno scaricamento o copiarne il link.', segnalazione: 2097 },
         { testo: 'Nella chat dei Mazzi puoi parlare col microfono. Le carte trovate arrivano man mano, vedi quante ne sono state scartate e puoi aprirle, e Filo sa dirti e aprirti su Scryfall la ricerca che ha usato.', segnalazione: [1863, 948, 1269] },
+        { testo: 'Quando porti una scheda fuori dalla fila, una piccola copia con icona e titolo segue il puntatore finché non la lasci: vedi sempre cosa stai portando.', segnalazione: 2091 },
       ],
       fixes: [
         { testo: 'Nell\'Editor, se il titolo, il riassunto o una risposta sul documento non riescono, leggi il motivo vero e il tasto per rimediare; un documento troppo lungo per il modello scelto si rilegge più corto e la risposta arriva.', segnalazione: 3420 },
