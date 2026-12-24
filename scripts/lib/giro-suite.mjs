@@ -22,7 +22,7 @@ function fileNoti(main) {
 
 /** I titoli dei casi e dei gruppi scritti in un file di prova; quelli composti a macchina restano fuori. PURA. */
 export function titoliDelFile(sorgente) {
-  const re = /\b(?:test|it|describe)(?:\.\w+)*\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/g;
+  const re = /(?<![.\w])(?:test|it|describe)(?:\.\w+)*\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/g;
   return [...String(sorgente || '').matchAll(re)].map((m) => m[2].replace(/\\(.)/g, '$1')).filter((t) => !t.includes('${'));
 }
 
