@@ -16,8 +16,9 @@ test('legge una pagina compressa dopo un rimando, e rifiuta un indirizzo di casa
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const { port } = srv.address();
   try {
-    const leggi = (url, opz) => app.evaluate(async (_e, [u, o]) => {
-      const { safeFetch, leggiTesto } = process.mainModule.require('./services/safe-fetch');
+    const modulo = fileURLToPath(new URL('../src/main/services/safe-fetch.js', import.meta.url));
+    const leggi = (url, opz) => app.evaluate(async (_e, [u, o, m]) => {
+      const { safeFetch, leggiTesto } = process.mainModule.require(m);
       try { const r = await safeFetch(u, o); return { status: r.status, url: r.url, testo: (await leggiTesto(r, 10000)).testo }; } catch (e) { return { errore: e.message }; }
     }, [url, opz]);
     const casa = `http://127.0.0.1:${port}`;
