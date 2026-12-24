@@ -935,6 +935,18 @@
     return !!(motivo && motivo.tipo === 'prove-rosse');
   }
 
+  /**
+   * La correzione consegnata sullo stesso commit della critica (o della pulizia), app e server: niente è cambiato, e la
+   * verifica dopo ritroverebbe gli stessi rilievi. '' se un commit c'è, o se manca il dato per dirlo. PURA.
+   */
+  function consegnaSenzaCommit({ partenza, punta, partenzaServer = '', puntaServer = '' } = {}) {
+    if (!partenza || !punta || String(partenza) !== String(punta)) return '';
+    if (String(partenzaServer || '') !== String(puntaServer || '')) return '';
+    return 'nessun commit nuovo dopo la critica: niente è stato corretto, e un\'altra verifica ritroverebbe gli stessi rilievi. '
+      + 'Correggi, poi riconsegna. Un rilievo che secondo te è sbagliato si spiega in un commit vuoto (git commit --allow-empty -m "<il rilievo>: <perché resta com\'è>"), '
+      + 'e lo giudica la verifica dopo. Una scelta che spetta all\'owner si porta a lui, non si consegna come corretta.';
+  }
+
   // ── Gli incroci fra una richiesta e un lavoro vivo (#2680.1) ──
   // Una regola sola per il server (le priorità 3 che si aspettano) e per il manutentore (`incroci`): due conti diversi
   // lasciavano partire insieme sugli stessi file due lavori che l'altro teneva separati.
