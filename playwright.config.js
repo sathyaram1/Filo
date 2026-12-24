@@ -51,6 +51,9 @@ if (process.env.FILO_RISERVA_NUOVA_SCHEDA !== '1') process.env.FILO_RISERVA_NUOV
 // Lo stesso per la voce del menu Impostazioni preparata a menu aperto (#1129): tests/riserva-menu-impostazioni.spec.mjs
 // la riaccende con `envInPiu`.
 if (process.env.FILO_PREPARA_IMPOSTAZIONI !== '1') process.env.FILO_PREPARA_IMPOSTAZIONI = '0';
+// E per la pagina del link sotto il mouse (#1986), che è una richiesta e una vista in più:
+// tests/pagina-precostruita.spec.mjs la riaccende con `envInPiu`.
+if (process.env.FILO_PAGINA_PRONTA !== '1') process.env.FILO_PAGINA_PRONTA = '0';
 
 export default defineConfig({
   testDir: './tests',
