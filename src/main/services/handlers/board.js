@@ -309,7 +309,7 @@ module.exports = function register(on, ctx) {
       if (!MR.canReopen(original, { releasedVersion: versioneRilasciata() })) {
         return MR.hasReopenRequest(original) ? GIA_SEGNALATO : TORNATO_IN_LAVORAZIONE;
       }
-      if (owner) return await riapriDaOwner(id, text, original);
+      if (owner) return await riapriDaOwner(id, text, original, voce);
 
       installazione = true;
       const chiama = WM()?.chiama;
