@@ -33,7 +33,9 @@
   // Il valore salvato come lo legge chi lo usa (default fusi, registro seminato): chi confronta due
   // scritture (src/main/services/registroCambi.js) deve vedere lo stesso oggetto di getSettings.
   function normalizza(salvato) {
+    const P = global.SN_PARTENZE;
     const stored = { ...(salvato && typeof salvato === 'object' ? salvato : {}) };
+    if (P) delete stored[P.TOCCATE];
     // Seed di prima esecuzione: se non c'è proprio una chiave modelRegistry
     // nello storage (utente pre-refactor), partiamo dai default. Un oggetto
     // vuoto salvato esplicitamente dall'utente viene rispettato (registry vuoto).
