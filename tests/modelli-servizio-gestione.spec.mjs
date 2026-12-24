@@ -9,7 +9,7 @@ import { apriScheda } from './helpers/gestione.mjs';
 const URL = 'filo://manage/manage.html';
 const ORA = Date.parse('2026-12-16T09:05:00Z');
 const MODELLI = {
-  sanitizer: 'a', judge1: 'a', judge2: 'e', judge3: 'c', judgeDynamic: 'd', judgeRedTeam: 'a', judgePriority: 'd', summary: '',
+  sanitizer: 'a', judge1: 'a', judge2: 'e', judge3: 'c', judgeDynamic: 'd', judgeRedTeam: 'a', judgeDesign: 'd', summary: '',
   manageSearch: '', manageSearchClassifier: '',
   judgeRegistry: { a: { provider: 'openrouter', model: 'acme/aperto-1' }, b: { provider: 'openrouter', model: 'acme/aperto-2' }, c: { provider: 'openrouter', model: 'acme/aperto-3' }, d: { provider: 'openrouter', model: 'anthropic/claude-haiku-4.5' }, e: { provider: 'openrouter', model: 'acme/aperto-4' } },
   openrouterKeyPresent: true, judgeTimeoutMs: 60000,
