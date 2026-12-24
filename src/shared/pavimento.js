@@ -209,7 +209,7 @@
   const nomiComuni = new Set();
   // Le parole maiuscole attaccate prima del nome sono dello stesso nome: «Steam Guard code».
   const MAIUSCOLE_PRIMA = /(?<![\p{L}\p{N}.&'’-])(?:\p{Lu}[\p{L}\p{N}&'’-]*(?:\.[\p{L}\p{N}]+)*[ \t]+)+$/u;
-  // In «Booking.com code» e «6-Digit code» la parola prima di «code» è un pezzo di un'altra.
+  // In «Crypto.com code» e «6-Digit code» la parola prima di «code» è un pezzo di un'altra.
   const PEZZO_DI_PAROLA = /[\p{L}\p{N}.'’&_@/-]$/u;
   // «Il codice di Anna» in mezzo alla frase è di una persona, anche se il nome sta nel dizionario.
   const DI_UNA_PERSONA = /^(?:codic[ei]\s+di|[Cc]odes?\s+of)\s+\p{Lu}\p{Ll}/u;
