@@ -124,11 +124,20 @@
       const resta = Array.isArray(partenza) ? partenza.map((x) => JSON.stringify(x)) : [];
       return attuale.filter((x) => !resta.includes(JSON.stringify(x)));
     }
+    // I nomi dati ai dispositivi e simili: una voce per chiave.
+    if (attuale && typeof attuale === 'object') return Object.keys(attuale).filter((k) => !(partenza && k in partenza));
     if (testoScritto && typeof attuale === 'string' && attuale.trim() && attuale !== partenza) return [attuale];
     return [];
   }
+  // Le voci di un elenco come le scrive la pagina, una riga per voce nello stesso ordine: un indirizzo Bluetooth ha un nome.
+  function comeSiLeggono(v, attuale, perse) {
+    const tutte = Array.isArray(attuale) ? attuale : Object.keys(attuale || {});
+    const scritte = v.id ? [] : [...v.riga.querySelectorAll('.mem-testo')].map((t) => t.textContent.trim());
+    return perse.map((x) => scritte[tutte.indexOf(x)] || (x && typeof x === 'object' ? JSON.stringify(x) : String(x)));
+  }
 
   async function tornaAllaPartenza(v, nome) {
+    if (v.torna) return v.torna();
     const V = global.SN_VOCI_IMPOSTAZIONI;
     const MSG = global.SN_MSG && global.SN_MSG.MSG;
     let valore = V.leggi({}, v.percorso);
