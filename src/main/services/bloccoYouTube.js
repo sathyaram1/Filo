@@ -27,8 +27,14 @@ let giro = null;
 let timer = null;
 // Le schede dove il blocco non regge: tornano al blocco quando le regole cambiano.
 const spente = new Map();
-// Le schede che hanno ricevuto regole nel documento di adesso: solo loro possono dirle rotte.
-const conRegole = new Set();
+// Le schede che hanno ricevuto regole nel documento di adesso, e quali: solo loro possono dirle rotte.
+const conRegole = new Map();
+// Le schede che hanno visto rompersi le regole di adesso, anche se poi chiuse. Una può essere la rete lenta; alla
+// seconda il blocco si spegne per tutte, fino alle regole nuove (decisione dell'owner, #1974.2).
+const rotte = new Set();
+const SCHEDE_PER_TUTTE = 2;
+let versioneSpenta = '';
+const spentoPerTutte = () => !!versione && versioneSpenta === versione;
 
 function attivo(settings) {
   return settings?.security?.youtubeAds?.enabled !== false;
