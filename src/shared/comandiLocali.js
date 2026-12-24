@@ -342,7 +342,7 @@
       // Un jolly prende i file della sua cartella.
       const k = r.segs.findIndex((x) => /[*?[]/.test(x));
       percorsi.add(P.assolutoDi(k < 0 ? r : { radice: r.radice, segs: r.segs.slice(0, k) }, c));
-      if (/[\\/]/.test(t) && sincronizzata(r, c, perimetro)) sincrona = true;
+      if (scritti && !sincrona && /[\\/]/.test(t) && sincronizzata(r, c, perimetro)) sincrona = true;
     };
     for (const t of parole) {
       // `@file`, `--opzione=file`, `campo=@file`, `-Tfile`.
