@@ -18,7 +18,7 @@
     senza giorno giorni settimana settimane mese po colpo inizio modo parte momento
     questo questa questi queste nuovo nuova nuovi nuove filo funzione funzioni pulsante pulsanti bottone bottoni
     provato usato aperto attivato acceso premuto cliccato provo uso apro ecco ciao scusa senti dai allora poi
-    sembra pare vedo`);
+    sembra pare vedo fa`);
 
   // Cose che esistono anche fuori da Filo: da sole non nominano una sua funzione, e accanto a un'altra la fanno di altri.
   const DI_TUTTI = insieme(`
