@@ -229,3 +229,23 @@ Corretto in 58202e0446: nessuno dei due lati parte col codice compilato, com'è 
 | 54 | Primo avvio | La copia compilata del codice viaggia nel pacchetto (`claude/velocita-compilata`). Costo: 3 MB in più da scaricare e 6,5 s in più quando si prepara. Mac escluso: il pacchetto universale fonde due copie che devono coincidere | 1159 | 912 [-271,-204] | tenuto (51492512081, Windows, 32 ripetizioni per lato). Avvio di ogni giorno pari. Pacchetto Linux vero: la usa al primo avvio; tolta la copia, se la riscrive |
 
 Rimisurato col banco corretto, Windows, 32 ripetizioni per lato: stesso commit contro sé stesso 1105 e 1078 [-72,+18] (51492506245), pari. `velocita-unione` → `velocita-corrette`: primo avvio 1063 → 772 [-354,-247], ogni giorno 714 → 555 [-183,-140] (51492509196). Le macchine di GitHub cambiano molto fra loro: 772, 1078 e 1159 sono lo stesso codice su tre macchine.
+
+## Misura completa del 24/12, `velocita-unione` contro `velocita-corrette` 0c-54 (corsa 51496174260, Windows, 16 ripetizioni per lato, risposta in ms)
+
+| Scenario | velocita-unione | velocita-corrette | Differenza | Traguardo |
+|---|---|---|---|---|
+| primo avvio | 1570 | 865 | [-732,-630] | 1000 |
+| avvio di ogni giorno | 1179 | 843 | [-386,-263] | 1000 |
+| scheda nuova | 252 | 115 | [-160,-126] | 100 |
+| impostazioni dall'indirizzo | 317 | 271 | [-75,+15] | 200 |
+| impostazioni dal menu | 30 | 32 | [-16,+19] | 200 |
+| cronologia | 220 | 101 | [-130,-107] | 200 |
+| download, prima e seconda volta | 194 e 273 | 120 e 152 | [-86,-58] e [-128,-111] | 200 |
+| chat | 157 | 168 | [-10,+14] | 200 |
+| editor | 110 | 96 | [-35,-5] | |
+| tasto destro, pagina e scheda | 34 e 29 | 34 e 29 | pari | 100 |
+| suggerimenti | 62 | 63 | [-2,+19] | 100 |
+| clic al volo su una ferma | 402 | 260 | [-218,-124] | 100 |
+| cambio scheda, puntatore fermo | 15 | 15 | [-0,+20] | 100 |
+| 40 schede aperte da ore | 236 | 163 | [-86,-65] | |
+| memoria, MB, secondo lo scenario | 1443-1797 | 1379-1796 | | 1500 |
