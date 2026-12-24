@@ -80,6 +80,7 @@ const nomi = (page) => appVol(page).locator('.dash-vol-nome').allTextContents();
 test.afterEach(async ({ app }) => {
   await app.evaluate(() => {
     globalThis.SN_COMANDI_SISTEMA._perProve.usaComputer(null);
+    globalThis.SN_COMANDI_SISTEMA._perProve.usaPiattaformaPannelli(null);
     globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(null);
   }).catch(() => {});
 });
