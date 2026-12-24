@@ -66,6 +66,7 @@ async function computerFinto(app, { audio = AUDIO, stato = PARTENZA } = {}) {
         return { ok: true };
       },
     });
+    globalThis.SN_COMANDI_SISTEMA._perProve.usaPiattaformaPannelli('win32');
     await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__pc);
   }, { audio, stato });
 }
