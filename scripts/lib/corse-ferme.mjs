@@ -28,7 +28,7 @@ export function rigaRichiesteGithub(g) {
   const prima = g.nonLette || !Number.isFinite(Number(g.restano)) || !Number.isFinite(alle) ? 'Richieste a GitHub del server: non lette.'
     : `Richieste a GitHub del server: ne restano ${Number(g.restano)} su ${Number(g.su) || '?'}, il conto riparte alle ${oraUtc(alle)} UTC.`;
   if (g.registroNonLetto) return [prima, '- limiti presi e chiamate dell\'ultima ora: il registro del server non si legge.'];
-  return [prima, ...(Array.isArray(g.identita) ? g.identita : []).map(rigaIdentita), ...rigaDellOra(g.ora)];
+  return [prima, ...(Array.isArray(g.identita) ? g.identita : []).map(rigaIdentita), ...rigaDellOra(g.ora), ...rigaDellePunte(g.letturePunta)];
 }
 
 const oraUtc = (v) => { const ms = typeof v === 'number' ? v : Date.parse(String(v || '')); return Number.isFinite(ms) ? new Date(ms).toISOString().slice(11, 16) : '?'; };
