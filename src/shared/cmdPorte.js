@@ -81,6 +81,10 @@
     for (let i = 0; i < testo.length; i++) {
       const ch = testo[i];
       const dopo = testo[i + 1] || '';
+      // Una riga che continua sotto è la stessa riga; un commento in coda non è un argomento.
+      const aCapo = scappa && ch === scappa && q !== "'" ? /^\r?\n/.exec(testo.slice(i + 1, i + 3)) : null;
+      if (aCapo) { i += aCapo[0].length; continue; }
+      if (ch === '#' && !q && stile !== 'cmd' && /(?:^|\s)$/.test(cur)) { while (i + 1 < testo.length && testo[i + 1] !== '\n') i += 1; continue; }
       if (scappa && ch === scappa && q !== "'" && dopo) { cur += ch + dopo; i += 1; continue; }
       if (q !== "'" && stile !== 'cmd') {
         if ((ch === '$' && dopo === '(') || (!q && posix && /[<>]/.test(ch) && dopo === '(')) { i = sostituzione(i + 2, '(', ')'); continue; }
