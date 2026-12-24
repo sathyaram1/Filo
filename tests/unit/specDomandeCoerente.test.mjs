@@ -210,8 +210,8 @@ test('fermo su un guasto suo il manutentore lo accendono il mattino e l\'owner, 
   const man = manutentore;
   const s7 = paragrafo7.replace(/\s+/g, ' ');
   assert.match(s7, /fermo fino alla prossima \*\*sessione chiusa bene\*\*, cioè arrivata al rilascio senza guasto/);
-  assert.match(s7, /non lo accende per nessun automatismo: né il battito, né un segnale .{0,200}né una sveglia chiesta prima/);
-  assert.match(s7, /Lo accendono solo: - la \*\*decisione del mattino\*\*/);
+  assert.match(s7, /non lo accendono né il battito, né un segnale .{0,200}né una sveglia chiesta prima/);
+  assert.match(s7, /Lo accendono solo: - la \*\*riprova\*\*.+- il \*\*canale tornato\*\*.+- la \*\*decisione del mattino\*\*/);
   assert.match(s7, /- l'\*\*owner dalla chat\*\*, quando chiede di farlo ripartire .{0,80}: subito, senza aspettare il mattino/);
   assert.match(s7, /- la risposta \*\*«lascialo riprovare»\*\* dell'owner alla domanda del controllo .{0,30}: subito anche lei/);
   assert.match(s7, /- l'\*\*interruttore\*\* del manutentore .{0,200}vale come «lascialo riprovare»/);
