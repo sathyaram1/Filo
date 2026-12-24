@@ -48,14 +48,8 @@ export function righeFusioni(f) {
   return righe;
 }
 
-/** `corsia <N>` e `corsia togli`: { op, dati } | { errore }. `numeroDi` e `num` sono quelli dei comandi. PURA. */
-export function datiCorsia(arg, { num, numeroDi }) {
-  if (arg === 'togli') return { op: 'corsia.togli', dati: {} };
-  const errore = num(arg, 'corsia');
-  return errore ? { errore } : { op: 'corsia', dati: { numero: numeroDi(arg) } };
-}
-
-export function rigaCorsia(x, op) {
-  if (op === 'corsia.togli') return x.num ? `${pulito(x.num, 20)} fuori dalla corsia di sblocco.` : 'La corsia di sblocco era già libera.';
+/** La risposta del server a `corsia <N>` e a `corsia togli`. PURA. */
+export function rigaCorsia(x, togli = false) {
+  if (togli) return x.num ? `${pulito(x.num, 20)} fuori dalla corsia di sblocco.` : 'La corsia di sblocco era già libera.';
   return `${pulito(x.num, 20)} ${x.giaDentro ? 'è già' : 'è'} nella corsia di sblocco: passa davanti nella fila delle fusioni, coi controlli di tutti.`;
 }
