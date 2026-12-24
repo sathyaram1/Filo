@@ -212,6 +212,39 @@ test('smista guasto, ricevuti, automatica: il testo da stdin, le uscite del cana
   assert.match(senza.err.join('\n'), /col biglietto del compito che gestisce una domanda appena nata/);
 });
 
+// #3737: due smistamenti della stessa causa, con parole diverse, aprivano due feedback.
+test('smista guasto: i feedback recenti si guardano prima di aprirne uno, e si rilancia con --di o --visti', async () => {
+  const guasto = ['smista', 'guasto', '--chiave', 'k', '--titolo', 't', '--resoconto', 'r', '--testo', 'x'];
+  const recenti = [
+    { num: '#3699', titolo: 'Oltre 50 in attesa\u001b[2J', testo: 'La lettura\nsi ferma a 50.', tagliato: true },
+    { num: '#3700.2', riservato: true },
+  ];
+  const f = finto({ smistamento: { outcome: 'ok', reply: { outcome: 'da_confrontare', recenti } } });
+  assert.equal(await esegui(guasto, f.io), 0);
+  const testo = f.out.join('\n');
+  assert.match(testo, /^NON ANCORA SMISTATO/);
+  assert.match(testo, /#3699 Oltre 50 in attesa.*\n {2}La lettura\n {2}si ferma a 50\. \[…tagliato\]/);
+  assert.match(testo, /#3700\.2 riservato/);
+  assert.match(testo, /smista guasto --di <numero> --resoconto/);
+  assert.match(testo, /--visti 3699,3700\.2$/);
+  assert.doesNotMatch(testo, /Hai finito/, 'il compito resta aperto');
+  assert.ok(!/[\u0000-\u0008\u000b-\u001f\u007f]/.test(testo));
+
+  const di = finto({ smistamento: { outcome: 'ok', reply: { difetto: '#3699', riusato: true, fermo: '#1790' } } });
+  assert.equal(await esegui(['smista', 'guasto', '--di', '#3699', '--resoconto', 'Stessa causa.'], di.io), 0);
+  assert.deepEqual(di.canale[0].data, { op: 'guasto', di: '3699', resoconto: 'Stessa causa.' });
+  assert.match(di.out.join('\n'), /#3699 \(riusato\); #1790 lo aspetta/);
+
+  const visti = finto({ smistamento: { outcome: 'ok', reply: { difetto: '#3701', fermo: '#1790' } } });
+  assert.equal(await esegui([...guasto, '--visti', '#3699, 3700.2'], visti.io), 0);
+  assert.deepEqual(visti.canale[0].data.visti, ['3699', '3700.2']);
+
+  assert.match(leggiArgomenti(['smista', 'guasto', '--di', '3699']).errore, /smista guasto vuole --resoconto/);
+  assert.match(leggiArgomenti(['smista', 'guasto', '--di', 'D-12', '--resoconto', 'r']).errore, /numero di uno dei feedback recenti/);
+  assert.match(leggiArgomenti([...guasto, '--visti', 'tutti']).errore, /separati da virgole/);
+  assert.match(leggiArgomenti([...guasto, '--di', '1', '--visti', '1']).errore, /non vanno insieme/);
+});
+
 test('smista mostra: domanda, feedback d\'origine e registro, coi caratteri di controllo resi visibili', async () => {
   const fascicolo = {
     domanda: { id: 'D-9', stato: 'in_smistamento', titolo: 'Guasto\u001b[2J', priorita: 'bloccante', opzioni: [], notePerAgenti: 'git: 403' },
