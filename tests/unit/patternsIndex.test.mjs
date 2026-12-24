@@ -220,6 +220,10 @@ describe('gli indici ↔ patterns/', () => {
   });
 });
 
+// Il percorso si compone: scritto intero, il controllo dei rimandi lo prenderebbe per un racconto che manca.
+const via = (slug) => ['patterns', `${slug}.md`].join('/');
+const riga = (slug, titolo, frase) => `- **[${titolo}](${via(slug)})**${frase ? ` — ${frase}` : ''}`;
+
 describe('il controllo degli indici sa diventare rosso', () => {
   const parole = (n) => Array.from({ length: n }, (_, i) => `p${i}`).join(' ');
   const lungo = (righe, tetto = 2500) => troppoLungo({ file: 'X.md', testo: `# Indice\n\n${righe.join('\n')}\n`, tetto });
