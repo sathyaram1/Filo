@@ -662,8 +662,9 @@ La regola, uguale per tutti e due:
   discenderne) ci sono solo prove del giro tolte, quel via libera la copre
   ancora. Quando non la copre, o è registrato senza commit, il server lo
   azzera e rimette il lavoro in giro da sé: la verifica si porta dietro anche
-  il controllo di sicurezza e torna al verificatore (`verifica_azzerata`), il
-  controllo di sicurezza azzera solo sé stesso e la pratica aspetta un nuovo
+  il controllo di sicurezza e torna al verificatore (`verifica_azzerata`, lo
+  stesso motivo che riceve un verdetto L4 consegnato quando la verifica è già
+  decaduta: non si registra, #716), il controllo di sicurezza azzera solo sé stesso e la pratica aspetta un nuovo
   controllo (`secaudit_stale`, #773). Il salto del controllo deciso
   dall'owner resta com'è: lì il via libera è una sua scelta, e L5 gira sulla
   punta;
