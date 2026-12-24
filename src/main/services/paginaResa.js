@@ -204,7 +204,7 @@ function caricamento(wc, url, iniziale) {
   });
 }
 
-async function apriELeggi(E, url) {
+async function apriELeggi(E, url, { lavoro = null, senzaAccessi = false } = {}) {
   const t0 = Date.now();
   let host = '';
   try { host = new URL(url).hostname; } catch (_) { return { nonResa: 'indirizzo' }; }
