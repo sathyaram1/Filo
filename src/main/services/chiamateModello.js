@@ -203,7 +203,7 @@ async function buildMessages(action, payload, { sender = null, settings = null, 
       // #3018 — spento in Preferenze, i commenti letti nella pagina non partono. Se è un video di YouTube lo dice
       // l'indirizzo della scheda, con la regola della trascrizione (dirette comprese), non la pagina.
       commenti: settings && settings.aiutoCommenti && settings.aiutoCommenti.enabled === false
-        ? null : globalThis.SN_COMMENTI_PAGINA.perModello(payload.commenti, { youtube: !!Trascrizione.idVideo(indirizzoScheda) }),
+        ? null : conCommenti(globalThis.SN_COMMENTI_PAGINA.perModello(payload.commenti, { youtube: !!Trascrizione.idVideo(indirizzoScheda) })),
     }) }];
     // Il messaggio dell'utente, con le sue immagini e col testo del campo di «Valuta», sta già in cronologia (#1717.1).
     const userText = payload.userMessage || testoDelTurnoAutomatico(payload);
