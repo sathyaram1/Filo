@@ -67,7 +67,7 @@
       // Il ritardo evita che la pagina lampeggi mentre il puntatore attraversa le icone.
       passa(it) {
         via();
-        if (!it || it.disabled) return;
+        if (!accesa || !it || it.disabled) return;
         if (!(ms > 0)) { mostra(it); return; }
         timer = setTimeout(() => mostra(it), ms);
       },
