@@ -115,6 +115,31 @@ test('le richieste senza senso si rifiutano con una frase, e un livello fuori sc
   assert.deepEqual((await C.comanda({ cosa: 'volume', livello: 20 })).volume, 20);
 });
 
+test('col cursore ancora in mano il volume cambia, ma nel filo entra solo il valore su cui lo si lascia', async (t) => {
+  const Accaduti = require('../../src/main/services/accaduti.js');
+  const scritti = [];
+  t.mock.method(Accaduti, 'comandoSistema', async (q) => { scritti.push(q.livello); });
+  const passa = await C.comanda({ cosa: 'volume', programma: 'Spotify', livello: 45, intanto: true });
+  assert.deepEqual([passa.ok, passa.volume], [true, 45]);
+  await C.comanda({ cosa: 'volume', programma: 'Spotify', livello: 30 });
+  assert.deepEqual(scritti, [30]);
+});
+
+test('i nomi che il modello legge senza averli detti contano come letti da fuori; quello chiesto uguale no', async () => {
+  const letti = async (q) => globalThis.SN_SISTEMA.nomiLetti(await C.comanda({ cosa: 'volume', ...q }));
+  assert.deepEqual(await letti({ programma: 'Spotify', livello: 30 }), []);
+  assert.deepEqual(await letti({ programma: 'spotfy', livello: 30 }), ['Spotify']);
+  assert.deepEqual(await letti({ elenca: true }), ['Altoparlanti', 'Cuffie', 'Microfono interno', 'Microfono USB', 'Spotify']);
+  assert.ok((await letti({ programma: 'Netflix', muto: true })).includes('Spotify'));
+});
+
+test('l\'elenco dice alla home quali microfoni sono Bluetooth e se il sistema chiederà il permesso', async () => {
+  lettura.ingressi[1].bluetooth = true;
+  const { audio } = await C.comanda({ cosa: 'volume', elenca: true });
+  assert.deepEqual(audio.ingressi.map((x) => x.bluetooth), [false, true]);
+  assert.equal(typeof audio.microfono.accesso, 'string');
+});
+
 test('una scheda di Filo si zittisce per nome del sito, senza passare dal sistema', async () => {
   const tab = { id: 't1', url: 'https://www.youtube.com/watch', title: 'Lofi radio', audible: true, muted: false, view: { webContents: { isDestroyed: () => false } } };
   Schede._perProve.usaFinestre(() => [{ isDestroyed: () => false, _filoTabs: { tabs: [tab], setMuted: (id, si) => { tab.muted = si; } } }]);
