@@ -37,10 +37,7 @@
     const el = elementoSotto(doc, x, y);
     const C = global.SN_CAMPO_TESTO;
     if (!el || !C || el.closest('[data-sn-riquadro]') || !C.campoDiTesto(el)) return null;
-    if (el.matches('input, textarea')) return el;
-    let ospite = el;
-    while (ospite.parentElement && ospite.parentElement.isContentEditable) ospite = ospite.parentElement;
-    return ospite;
+    return el.matches('input, textarea') ? el : C.radiceModificabile(el) || el;
   }
 
   // `web`: la scheda è un sito. Le altre (una pagina di Filo, un file) le prende solo chi le ha chieste.
