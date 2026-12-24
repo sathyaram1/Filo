@@ -567,7 +567,8 @@ non col tuo. Lancialo appena arriva il segnale `novita`, circa un'ora prima: por
 sono `vecchi` (dopo la scelta sono arrivate altre righe). Riceve le righe dei worker e l'indice del manifesto; le voci
 intere le legge con `novita capacita <id>`. Le regole dei punti stanno nel suo contesto, e `novita consegna <file>` le
 controlla prima del server. Una giornata senza niente da usare si consegna con zero punti: il riquadro non compare. Il
-primo del mese la versione è una minor e il contesto porta i punti dei giorni, da cui sceglie il riassunto del mese.
+primo del mese la versione è una minor e il contesto porta le righe da cui sono nati i punti dei giorni: da lì sceglie il
+riassunto del mese.
 Le righe dei worker restano tutte nella pagina Novità. Dalla prima lettura della pubblicazione, o uscita la versione,
 i punti non si cambiano più; se non arrivano in tempo escono le prime righe dei worker e si apre un allarme.
 
