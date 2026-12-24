@@ -214,5 +214,6 @@ module.exports = {
   ELEMENTI_PAGINA: azioneGuarda,
   CLICCA: azioneClicca,
   SCRIVI_NELLA_PAGINA: azioneScrivi,
+  primaDellUscita: { SCRIVI_NELLA_PAGINA: sitoDelCampo },
   prepara: PREPARA,
 };
