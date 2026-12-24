@@ -297,7 +297,10 @@ all'owner, il freno.
   non ancora partita i cui file probabili (nominati nel testo, perizia, scheda fidata, i rami nei due repo) toccano
   quelli di un'altra 3 aperta, già partita o più vecchia e pronta a partire, la aspetta con un'attesa che il server scrive col segno `incrocio`. La scioglie la fusione;
   se l'aspettata si chiude senza fondere, l'attesa cade senza fermare niente, e cade anche quando, a un giro dopo,
-  l'aspettata non la tratterrebbe più (ferma prima di partire, non più una 3: #2680.1). Quali file si incrociano lo dice
+  l'aspettata non la tratterrebbe più (ferma prima di partire, non più una 3: #2680.1). Tolta a mano dall'owner
+  o dal manutentore non torna: il server segna la coppia in `nonAspetta: [{ id, num }]` sul feedback da cui è stata
+  tolta, e fra quei due l'incrocio non vale più in nessuno dei due versi (#3719); rimettere l'attesa a mano toglie il
+  segno. Un'altra 3 sugli stessi file si aspetta come sempre. Quali file si incrociano lo dice
   la stessa regola del manutentore (`incroci`). Un fidato non aspetta un non fidato; 2 = importante; 1 = da
   fare; 0 = rimandato a lungo, una scelta. **Mai assegnata** (il campo assente) non è lo 0 (#2970): nella riga del
   manutentore è `null` con `prioritaMaiScritta`, in Gestione un trattino, nella coda per urgenza vale 1; `stato` la
