@@ -129,7 +129,7 @@ test('il sito che risponde «non c\'è» chiude la domanda; rete giù, server in
 });
 
 // #1273.2 r2 e #1273.11: il Wi-Fi col portale d'accesso rimanda ogni richiesta alla sua pagina, su un altro sito, o la
-// intercetta e risponde lui. La fetch di Electron non dice del rimando: lo dice la domanda a parte (net.request).
+// intercetta e risponde lui.
 test('portale d’accesso: un rimando a un altro sito, con la pagina o con un rifiuto, e una pagina senza rimando sono passeggeri', async () => {
   const HTML = '<!doctype html><title>Accedi al Wi-Fi</title>';
   // Come la fetch di Electron: segue il rimando e non lo dice.
