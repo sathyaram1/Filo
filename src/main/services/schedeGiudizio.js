@@ -23,17 +23,19 @@ const VOLUTA = 'voluta';
 const PUBBLICITA = 'pubblicita';
 
 const ISTRUZIONI = [
-  'Una pagina web ha aperto una scheda nuova al clic o al tasto dell\'utente. Di\' se l\'utente la voleva o se è '
-    + 'pubblicità agganciata al suo gesto.',
+  'Una pagina web ha aperto una scheda nuova al clic o al tasto dell\'utente. Di\' se la scheda è quella che il gesto '
+    + 'chiedeva («voluta») o se la pagina ha sfruttato il gesto per aprire tutt\'altro («pubblicita»).',
+  'ATTENZIONE: «pubblicita» non vuol dire che la scheda mostra una pubblicità. Chi clicca un annuncio vuole vederlo, e '
+    + 'quella scheda è «voluta»: anche da un giornale, anche se passa da una rete pubblicitaria (doubleclick, '
+    + 'googlesyndication, taboola, outbrain).',
   'Quello che conta è se la scheda mantiene ciò che l\'utente ha toccato, non che tipo di sito è. Nell\'ordine:\n'
-    + '1. Il testo toccato è un annuncio: nomina una marca, un prodotto, un\'offerta o un argomento, magari con '
-    + '«sponsorizzato». L\'utente l\'ha toccato di sua volontà: voluta, anche se la scheda passa da una rete '
-    + 'pubblicitaria (doubleclick, googlesyndication, taboola, outbrain). Lo stesso per un pulsante con un testo dentro '
-    + 'il riquadro di una rete pubblicitaria: quel pulsante è l\'annuncio.\n'
+    + '1. Il testo toccato è quello di un annuncio (nomina una marca, un prodotto, un\'offerta, una curiosità, o è un '
+    + 'pulsante con un testo dentro il riquadro di una rete pubblicitaria) e la scheda porta a quella marca o a una rete '
+    + 'pubblicitaria nota: voluta.\n'
     + '2. La scheda porta a ciò che il testo toccato promette: un sito chiamato per nome, «Rispondi al sondaggio» e un '
     + 'servizio di sondaggi, «Installa» o «Mirror» e chi distribuisce quel programma, «Investi» e una società di '
-    + 'investimenti, «Compra» e un negozio o una chat, «Visita il sito» e un sito qualunque: voluta, qualunque sia la '
-    + 'categoria.\n'
+    + 'investimenti, «Gioca la schedina» e un sito di scommesse, «Compra» e un negozio o una chat, «Visita il sito» e un '
+    + 'sito qualunque: voluta, qualunque sia la categoria.\n'
     + '3. Porta a un servizio noto a cui le pagine mandano di proposito (social, chat, videochiamate, calendari, documenti '
     + 'condivisi, mappe, pagamenti, donazioni, negozi di app): voluta, anche se il testo toccato è generico o manca.\n'
     + '4. Porta a un grande negozio o a un sito di viaggi: voluta se la pagina o il pulsante parlano di acquisti o di '
