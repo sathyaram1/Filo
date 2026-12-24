@@ -81,7 +81,8 @@ function prepara() {
 const pavimento = () => globalThis.SN_PAVIMENTO || require(MODULO);
 
 // Come SN_PAVIMENTO.oscuraTutto (stesso oggetto se non c'è niente da togliere), senza tenere il processo principale.
-// `thread` lo cambiano solo le prove.
+// Le parole accanto a un codice si chiedono prima al dizionario (nomiComuni.js): le impara anche il pavimento di qui,
+// che risponde se il thread manca. `thread` lo cambiano solo le prove.
 async function oscuraTutto(valore, { thread = nelThread } = {}) {
   const P = pavimento();
   const testi = new Set();
