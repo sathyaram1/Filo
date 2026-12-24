@@ -74,8 +74,7 @@ Le riletture della cache sono la voce più grossa del costo di una sessione.
 
 ## Commenti nel codice
 
-Nessun umano legge il codice di Filo: i commenti sono per gli agenti, e ogni
-riga si ripaga a ogni lettura del file. Quindi:
+I commenti li leggono solo gli agenti, e ogni riga si ripaga a ogni lettura:
 
 - **Un commento dice il PERCHÉ**: l'intento, l'invariante, il caso che ha fatto
   nascere la guardia. **Mai il COSA**: se rileggendo il codice sotto lo si
