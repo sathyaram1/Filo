@@ -134,8 +134,10 @@ async function clicMisurato(app, page, sel) {
       if (performance.now() - t0 > 10_000) return -1;
       await new Promise((ok) => setTimeout(ok, 1));
     }
-    return performance.now() - t0;
-  },{ x: Math.round(b.x + 20), y: Math.round(b.y + 10) });
+    const fine = performance.now() - t0; console.log('DURATA', fine);
+    await new Promise((ok) => setTimeout(ok, 1500));
+    return fine;
+  }, { x: Math.round(b.x + 20), y: Math.round(b.y + 10) });
 }
 
 test('mouse fermo e clic: la pagina è già lì, senza una richiesta in più e in meno di 100 ms; Indietro torna alla partenza', async ({ app, openTab }) => {
