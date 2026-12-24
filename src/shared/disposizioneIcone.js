@@ -195,9 +195,12 @@
     link: contesto('su un collegamento', ['redeemInvite', 'openTab', 'save', 'saveForLater', 'share'], [],
       { ...DEL_LINK, openTab: ['link'], save: ['file'] }),
     media: contesto('su un filmato o un audio', ['playPause', 'mute', 'speed', 'transcribe', 'save', 'openTab', 'share'],
-      ['loop', 'pip', 'controls', 'redeemInvite', 'saveForLater'],
-      { ...DEL_LINK, playPause: ['media'], mute: ['media'], speed: ['media'], loop: ['media'], pip: ['media'], controls: ['media'],
-        save: ['media', 'file'], openTab: ['link'], share: ['media'], transcribe: ['media'] }),
+      ['loop', 'pip', 'controls', 'redeemInvite', 'saveForLater'], DEL_MEDIA),
+    // L'anteprima muta di un collegamento (#501): chi apre il menu lì vuole la cosa che si apre, non regolare il video.
+    // Quando è lei lo decide Actions.eUnFilmatino.
+    filmatino: contesto('sul filmatino muto di un collegamento',
+      ['redeemInvite', 'openTab', 'saveForLater', 'share', 'save', 'playPause', 'mute', 'speed', 'transcribe'],
+      ['loop', 'pip', 'controls'], DEL_MEDIA),
     cursore: contesto('in un campo dove scrivi, senza selezione', ['paste', 'dictate', 'annullaCorrezione', 'correggiTutti'], ['valuta', 'controlla'],
       SCRITTURA),
     pagina: contesto('sulla pagina', [], [], {}),
