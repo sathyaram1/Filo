@@ -1050,6 +1050,7 @@ function pageReadsForPrompt(actions) {
         : `[Pagina "${indirizzo}" non letta: ${dettaglio}. ${consiglioPaginaNonLetta(out)}]`);
       continue;
     }
+    if (out.commenti) { blocks.push(commentiPerModello(out)); continue; }
     const totale = Number(out.totale) || 0;
     const da = Number(out.da) || 0;
     const fino = Number(out.fino) || 0;
