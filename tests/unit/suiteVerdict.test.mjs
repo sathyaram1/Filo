@@ -247,6 +247,7 @@ describe('le parti della suite e il tetto di tempo', () => {
       { file: 'tests/mai.spec.mjs', mancano: 1, casi: 1 },
       { file: 'tests/meta.spec.mjs', mancano: 1, casi: 2 },
       { file: 'tests/parte-persa.spec.mjs', mancano: 0, casi: 0 },
+      { file: 'tests/unito.spec.mjs', mancano: 1, casi: 1 },
     ]);
   });
 
