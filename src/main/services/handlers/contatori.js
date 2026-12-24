@@ -3,6 +3,7 @@
 // Le pagine mandano solo nomi da elenchi chiusi e numeri: qui si rifiuta il resto.
 
 const { soloFilo, daFilo } = require('./origine');
+const { schedaIn } = require('../../schedaDellaPagina');
 const auth = require('../../auth/google-auth');
 const Servizio = require('../contatori');
 const Finestra = require('../contatoriFinestra');
