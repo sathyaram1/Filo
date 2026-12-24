@@ -162,7 +162,8 @@ async function apriEChiudi(cartella, radiceApp) {
       await pausa(200);
     }
     await seminaIlFilo(app);
-    await pausa(2000);
+    // Chi usa Filo da tempo ha già il codice compilato su disco: main e pagine lo scrivono entro 5 s dall'avvio (#3183).
+    await pausa(8000);
   } finally {
     await chiudiApp(app, { tetto: 15_000 });
   }
