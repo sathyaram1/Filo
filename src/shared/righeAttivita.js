@@ -772,7 +772,7 @@
     if (a._confirm) return rigaConfermaChiesta(a._confirm, a.type);
     const type = String(a.type || '').toUpperCase();
     // Un segreto che sarebbe uscito (#810): cosa è stato fermato e da dove veniva, frase del main.
-    const fermata = a._output && a._output.blocked === 'segreto' ? String(a._output.frase || '').trim() : '';
+    const fermata = a._output && a._output.blocked === 'segreto' ? String(a._output.fraseUtente || a._output.frase || '').trim() : '';
     if (fermata) return { icon: '🔒', text: fermata.charAt(0).toUpperCase() + fermata.slice(1), tipo: 'FERMATA' };
     // Il pannello chiede con la domanda che la voce d'archivio salva: riaperta, la stessa riga (#1685.8).
     if (a._domanda) {
