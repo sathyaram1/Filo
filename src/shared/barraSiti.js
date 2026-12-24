@@ -183,6 +183,14 @@
     return { tipo, voce: cosa || dato('indirizzo') || (tipo === 'rinomina' ? '' : dato('nome')), nome: dato('nome'), verso: dato('verso'), ...prima };
   }
 
+  // Il sito del web che quella mossa metterebbe fra le app, o '': la home gli chiede subito l'icona, quindi il suo
+  // indirizzo esce dal computer come un'apertura. Una pagina di Filo e un programma no.
+  function sitoDaMettere(a) {
+    const m = mossaDaChat(a);
+    const n = m.tipo === 'aggiungi' && !m.percorso ? indirizzoNavigato(m.url) : null;
+    return n && n.tipo === 'sito' ? n.url : '';
+  }
+
   // Quello che la chat legge della barra: nome e indirizzo, mai le icone.
   function descrivi(voci) {
     return normalizza(voci).map((v) => (v.tipo === 'app' ? { nome: v.nome, programma: v.percorso } : { nome: v.nome, indirizzo: v.url }));
