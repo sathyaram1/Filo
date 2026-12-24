@@ -325,24 +325,37 @@
     const { uscite, ingressi, programmi, microfono } = r.audio;
     mostraAvviso(r.guasto || null);
     allinea(vista.uscite, uscite, (x) => rigaDispositivo(x, false), t);
-    allinea(vista.suona, programmi, rigaProgramma, t, vista.suona.righe.matches(':hover'));
+    allinea(vista.suona, programmi, rigaProgramma, t);
     allinea(vista.microfono, ingressi, (x) => rigaDispositivo(x, true), t);
     Misura.segui(ingressi.find((x) => x.attuale) || null, microfono || {});
   }
 
-  // Le righe restano gli stessi nodi: si aggiornano, si spostano solo se l'ordine è cambiato e nessuno ci sta sopra.
-  function allinea(s, voci, crea, t, fermo = false) {
-    for (const [id, riga] of [...s.nodi]) if (!voci.some((x) => x.id === id)) { riga.el.remove(); s.nodi.delete(id); }
-    for (const x of voci) {
+  // Le righe restano gli stessi nodi. Una che non c'è più, sotto le mani di chi usa l'app, resta spenta al suo posto
+  // finché puntatore e fuoco non se ne vanno.
+  function allinea(s, voci, crea, t) {
+    const mano = sottoMano();
+    const ferma = mano >= sezioni().indexOf(s);
+    const sopra = mano > sezioni().indexOf(s);
+    for (const [id, riga] of [...s.nodi]) {
+      const via = !voci.some((x) => x.id === id);
+      if (via && !ferma && !riga.el.contains(document.activeElement)) { riga.el.remove(); s.nodi.delete(id); continue; }
+      riga.sparita = via;
+      riga.el.classList.toggle('dash-vol-sparita', via);
+      if (via) riga.el.classList.remove('dash-sis-attuale');
+    }
+    const qui = voci.filter((x) => s.nodi.has(x.id) || !sopra);
+    for (const x of qui) {
       let riga = s.nodi.get(x.id);
       if (!riga) { riga = crea(x); s.nodi.set(x.id, riga); s.righe.appendChild(riga.el); }
       riga.aggiorna(x, t);
     }
-    if (!fermo && ![...s.nodi.values()].some((riga) => riga.presa && riga.presa())) {
-      voci.forEach((x, i) => { const n = s.nodi.get(x.id).el; if (s.righe.children[i] !== n) s.righe.insertBefore(n, s.righe.children[i] || null); });
-    }
-    s.el.hidden = !voci.length;
+    if (!ferma) qui.forEach((x, i) => { const n = s.nodi.get(x.id).el; if (s.righe.children[i] !== n) sposta(s.righe, n, s.righe.children[i] || null); });
+    s.el.hidden = !s.nodi.size;
     if (s.el.hidden) S().mostraErrore(s.errore, null);
+  }
+  // `moveBefore` tiene il fuoco e il cursore preso, che `insertBefore` fa cadere.
+  function sposta(padre, n, prima) {
+    if (typeof padre.moveBefore === 'function') padre.moveBefore(n, prima); else padre.insertBefore(n, prima);
   }
 
   function disegnoDi(x, ingresso = false) {
