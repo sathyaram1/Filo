@@ -415,10 +415,14 @@
         if (!CANALI_DI_SERIE.has(p.toLowerCase())) out.registro = `flatpak:${p.toLowerCase()}`;
         continue;
       }
-      // `npx pacchetto argomenti…`: dopo il pacchetto viene il suo comando.
-      if (INDIRIZZO.test(p)) out.indirizzi.push(autoreDi(p));
-      else if (LOCALE.test(p) || p === '.') { out.progetto = true; out.locali.push(p); }
-      else if (catalogo === 'npm' && /^[\w.-]+\/[\w.-]+(?:#.*)?$/.test(p)) out.indirizzi.push(`github.com/${p.split('/')[0].toLowerCase()}`);
+      // `npx pacchetto argomenti…`: da lui in poi è il comando lanciato; se il pacchetto l'ha già detto un'opzione, solo quello.
+      if (lancio) {
+        if (!daOpzione) aggiungi(p);
+        out.argomenti = resto.slice(i);
+        break;
+      }
+      if (INDIRIZZO.test(p) || LOCALE.test(p) || p === '.') aggiungi(p);
+      else if (catalogo === 'npm') aggiungi(p);
       else if (catalogo === 'brew' && /^[\w-]+\/[\w-]+\/[\w@.+-]+$/.test(p) && !/^homebrew\//i.test(p)) out.indirizzi.push(`github.com/${p.split('/')[0].toLowerCase()}`);
       else if (catalogo === 'brew' && subVisto === 'tap' && /^[\w-]+\/[\w-]+$/.test(p)) { if (!/^homebrew\//i.test(p)) out.indirizzi.push(`github.com/${p.split('/')[0].toLowerCase()}`); }
       else if (catalogo === 'go') out.indirizzi.push(autoreDi(`https://${p.split('@')[0]}`) || p);
