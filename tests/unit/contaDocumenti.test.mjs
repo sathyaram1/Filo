@@ -315,7 +315,7 @@ test('prima dell\'export e dopo l\'import: UGUALE se non manca niente, DIVERSO e
   const deps = (s, u, quando) => ({ out: u.out, err: u.err, casa, fetchImpl: s.fetchImpl, token: async () => 't', attendi: senzaAttese, ora: () => new Date(quando) });
 
   assert.equal(await main(['--progetto', PROGETTO], deps(s1, prima, '2026-11-01T09:00:00Z')), 0);
-  assert.equal(prima.righe[prima.righe.length - 1], '15  totale');
+  assert.deepEqual(prima.righe.slice(-2), ['15  totale', '#2900  numero del prossimo feedback']);
   assert.ok(prima.avvisi.some((a) => /Solo lettura/.test(a)));
   assert.ok(prima.avvisi.some((a) => /Documenti letti dal server in questo giro: \d+/.test(a)), 'il costo a schermo');
   const salvati = readdirSync(cartella);
