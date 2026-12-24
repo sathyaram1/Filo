@@ -510,7 +510,16 @@ function primaDiLeggere(wc) {
 // strada arrivi (titoli delle schede, risultati, pagine, comandi): i segreti dentro le buste contano come letti.
 // Memoria, stile e conversazioni archiviate no: ci sono le parole dell'utente e le proposte di Filo (una password che
 // Filo propone resta sua), e una conversazione porta già con sé quello che aveva letto da fuori.
+// La frase di una pagina e quella di contestoDaAzioni sono le stesse: chi ha letto lo stesso testo dice la stessa cosa.
+require('../../shared/contestoAzioni.js');
+const { FONTI_DI_PAGINA, fonteDallaPagina, hostDi } = globalThis.SN_CONTESTO_AZIONI;
 const FONTI_BUSTA = Object.freeze({
+  PAGINA_WEB: FONTI_DI_PAGINA.letta,
+  COMMENTI_PAGINA: 'da una pagina',
+  FINESTRA_GUARDATA: 'da una finestra guardata sullo schermo',
+  FINESTRE_APERTE: 'da una finestra guardata sullo schermo',
+  CONTROLLI_FINESTRA: "da una finestra di un'altra applicazione",
+  DOCUMENTI_TROVATI: 'dai documenti trovati sul disco',
   RICERCA_WEB: 'dai risultati di una ricerca',
   ELEMENTO_PAGINA: 'da una pagina',
   DATI_PAGINA: 'da una pagina',
