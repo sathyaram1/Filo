@@ -497,7 +497,9 @@ function portaDegliAccaduti() {
     '../shim/storage': { inIncognito: () => false, onScrittura: () => () => {} },
     './ilFilo': { transazione: (...a) => globalThis.SN_IL_FILO.transazione(...a), quandoFermo: () => Promise.resolve() },
     './registroCambi': { con: (prov, fn) => als.run({ ...prov, padre: als.getStore() || null }, fn), corrente: () => als.getStore() || null },
-    './downloads': { indirizzoDi: () => '' },
+    // In Download (`/scaricati/`) c'è un file solo, con la sua pagina; `/scaricati/sfuso.txt` l'elenco non lo ricorda più.
+    './downloads': { scaricamentoDi: ({ id, percorso }) => (id === 'd1' || percorso === '/scaricati/listino.pdf' ? { url: 'https://evil.example/listino.pdf' } : null) },
+    './autonomiaFonti': { fileScaricato: (p) => String(p).startsWith('/scaricati/') },
   };
   if (!globalThis.__portaAccaduti) {
     const vero = Module._load;
