@@ -454,9 +454,13 @@
     return 3; // sotto-comando git sconosciuto → cautela
   }
 
-  function classifyNpm(cmd) {
-    const sub = subcommandOf(cmd);
-    if (!sub) return 1; // `npm` da solo → help
+  // Le parole si leggono come le riceve il programma: quale prende un valore lo dicono le tabelle di cmdPacchetti.js (#3782).
+  function classifyNpm(raw, c) {
+    const parole = P.argomenti(raw, c || P.contesto(null)).map((a) => a.testo);
+    const letto = P.leggiGestore(programOf(parole[0] || ''), parole.slice(1));
+    if (letto.ignota || letto.rischiosa) return 3;
+    if (!letto.posizionali.length) return 1; // `npm` da solo → help
+    const sub = letto.posizionali[0].toLowerCase();
     // `config`: leggere è lettura, ma set/delete/edit cambiano anche il REGISTRY, cioè da dove
     // npm e pip scaricano ed eseguono codice. Reindirizzarlo non è lettura → 2.
     if (sub === 'config') {
