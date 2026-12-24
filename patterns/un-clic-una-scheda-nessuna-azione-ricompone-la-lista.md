@@ -1,6 +1,6 @@
 # Un clic, una scheda: nessuna azione ricompone la lista sotto il cursore
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md), dove tiene anche [Un elenco che si aggiorna da solo non rifà i pulsanti](un-elenco-che-si-aggiorna-non-rifa-i-pulsanti.md) e [Una lista che si rilegge da sola aggiorna le righe al loro posto](una-lista-che-si-rilegge-da-sola-aggiorna-le-righe-al-loro-posto.md)
 
 Un pulsante che sta DENTRO una riga di una lista che si riordina da sé è una
 trappola: al clic la riga esce dalla sezione, le altre risalgono e sotto il
