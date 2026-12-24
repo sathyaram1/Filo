@@ -16,7 +16,7 @@ export function formattaPrimaIlManutentore(p) {
   const niente = p.vietata ? D.NIENTE_MANUTENTORE[p.vietata] || 'il server non dice perché' : '';
   const testa = 'A chi spetta: ';
   if (!p.perche) {
-    return `${testa}nessun principio trovato sul tema e non è un rilievo, può andare all'owner.${niente ? ` Il manutentore non può riceverla: ${niente}.` : ''}`;
+    return `${testa}nessun principio trovato sul tema e non è un rilievo, può andare all'owner.${niente ? ` Il manutentore non può riceverla: ${niente}.` : ' Se un principio la riguarda lo stesso, passala al manutentore nominandolo (--principio D-k).'}`;
   }
   const motivo = p.perche === 'principio' ? `sul tema c'è già un principio (${id})` : 'è un rilievo della verifica';
   return niente ? `${testa}${motivo}, ma il manutentore non può riceverla: ${niente}. Se il principio non la chiude, va all'owner.`
