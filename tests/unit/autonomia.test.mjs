@@ -442,8 +442,19 @@ test('ogni tipo che contestoDaAzioni tratta come non fidato ha una fonte nel reg
     WIFI: { _output: { ok: false, cosa: 'wifi', errore: 'ambiguo', candidati: ['Casa', 'Casa 5G'] } },
     ESPANDI_FILO: { _output: { espanso: true, righe: 1, testo: '- 20:24 pagina di x.example: «x»', esterno: true } },
     LEGGI_ESITO: { id: 'esito-a', da: 2, _output: { esitoLungo: 'esito-a', pagina: 2, pagine: 3, testo: 'seguito', fonte: { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho letto una pagina' } } },
+    RINOMINA_FILE: { _proposte: [{ prima: 'scan1.pdf', nome: 'Bolletta luce.pdf' }] },
+    ELEMENTI_PAGINA: { _output: { paginaAgita: true, ok: true, url: 'https://x.example/', testo: 'pagina' } },
+    CLICCA: { elemento: 3, _output: { paginaAgita: true, ok: true, url: 'https://x.example/', testo: 'pagina' } },
+    SCRIVI_NELLA_PAGINA: { elemento: 3, testo: 'Roma', _output: { paginaAgita: true, scritto: true, valore: 'Milano', url: 'https://x.example/' } },
   };
-  for (const t of tipi) {
+  // Porta solo testo dell'utente (classe 2): non è di altri.
+  const nostre = { LEGGI_FILE: { fileId: 'f1', _output: { text: 'appunti' } } };
+  for (const [t, voce] of Object.entries(AL.REGISTRY)) {
+    if (typeof voce.fonte !== 'function') continue;
+    if (nostre[t]) assert.ok(AL.fonteDi({ type: t, ...nostre[t] }).classe < 3, `${t} porta testo di altri: gli serve un ramo e un esempio`);
+    else assert.ok(esempi[t], `${t} ha una fonte: gli servono un ramo in contestoDaAzioni e un esempio qui`);
+  }
+  for (const t of Object.keys(esempi)) {
     assert.ok(esempi[t], `manca l'esempio di ${t} in questa sentinella`);
     const a = { type: t, ...esempi[t] };
     assert.equal(X.contestoDaAzioni([a]).nonFidato, true, t);
