@@ -572,7 +572,9 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
     && action !== ACTIONS.MANAGE_SEARCH
     // Il giudice delle carte è il passaggio interno di una ricerca nel deck builder, fino a venti chiamate a ricerca
     // col prompt intero: in cronologia buttava fuori tutto il resto in una dozzina di ricerche (#382).
-    && action !== ACTIONS.DECKS_SEARCH_FILTER;
+    && action !== ACTIONS.DECKS_SEARCH_FILTER
+    // Fino a dodici pezzi da 60.000 caratteri a raccolta (#3063): la domanda è già nella voce della chat o dell'Aiuto.
+    && action !== ACTIONS.COMMENTI_RIASSUNTO;
   const voce = voceDelTurno(inCronologia ? History : null);
 
   // Col ragionamento o la risposta in diretta si usa lo streaming: la risposta finale è
