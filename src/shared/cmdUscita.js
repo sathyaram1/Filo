@@ -109,6 +109,12 @@
     // I nomi presi dal contenuto di un file finiscono stampati.
     if (testi.some((t) => /^--?files0-from/.test(t))) return null;
     const di = (tipo, ops) => ops.filter((o) => o && o !== '-').map((op) => ({ tipo, op }));
+    // Le righe di un file d'elenco si stampano: contano come il suo contenuto (#3782).
+    const elenco = P.daElenco(prog, testi, c);
+    if (elenco && elenco.ignoto) return null;
+    if (elenco && elenco.file.length) {
+      return di('file', elenco.file).concat(di('nomi', testi.filter((t) => !t.startsWith('-') && !elenco.file.includes(t))));
+    }
     if (STAMPANO_CARTELLA.has(prog)) return di('nomi', ['.']);
     if (prog === 'git') return lettureGit(testi);
     let cerca = null;
