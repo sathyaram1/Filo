@@ -73,8 +73,7 @@
   // Una pagina del web lo è sempre. Un file, una finestra o l'uscita di un comando può averli scritti Filo stesso, un
   // comando alla volta: valgono solo se prima nel compito nessun comando e nessun gesto li ha potuti preparare.
   const SOLA_LETTURA = /^\s*(?:cat|type|gc|get-content|head|tail|more)\s+[\p{L}\p{N} ._~:\\/'"-]+$/iu;
-  const PREPARA = new Set(['ESEGUI_COMANDO', 'USA_COMPUTER']);
-  const DA_SCHERMO = new Set(['LEGGI_DOCUMENTO', 'VEDI_SCHERMO', 'USA_COMPUTER']);
+  const DI_QUI = new Set(['LEGGI_DOCUMENTO', 'VEDI_SCHERMO', 'USA_COMPUTER']);
   const comando = (a) => String(a.comando ?? a.command ?? a.cmd ?? '');
 
   function messaggiLetti(azioni) {
