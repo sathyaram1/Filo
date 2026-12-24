@@ -9,6 +9,7 @@
     const {
       sendToMain,
     } = pagina;
+    const SPESA = window.SN_MANAGE_MODELLI_SPESA.init({ sendToMain });
 
     // ── Sezione "Modelli di supporto" (DD1) ──────────────────────────────────
     // Slot → editor a segmenti (buildChain del modelChainEditor).
