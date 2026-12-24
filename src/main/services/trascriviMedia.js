@@ -213,7 +213,8 @@ async function trascriviPezzi({ totale, pezzo, origin, signal, onAvanzamento, on
     for (let tentativo = 0; ; tentativo++) {
       await entra();
       try {
-        return await Modello.handleAIRequest({ action: A().TRANSCRIBE_AUDIO, payload: { audioBase64, format: 'wav' }, origin, signal });
+        seFermata(signal);
+        return await conSegnale(Modello.handleAIRequest({ action: A().TRANSCRIBE_AUDIO, payload: { audioBase64, format: 'wav' }, origin, signal }), signal);
       } catch (e) {
         if (!troppeRichieste(e) || tentativo >= RITENTA_429 || (signal && signal.aborted)) throw e;
         paralleli = 1;
