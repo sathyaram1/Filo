@@ -154,9 +154,16 @@
     return pagina.tutti.some((x) => x !== el && eEditor(x) && R.gemelli(io, firmaPigra(x, 0, pagina)));
   }
   // Un editor sta ancora dove stava quando si è presa la firma: stesso messaggio, stessa conversazione.
-  const alSuoPosto = (el, firma) => !eEditor(el) || R.stessoPosto(firma, { livelli: livelliDi(el, SOPRA_LETTERE) });
+  const alSuoPosto = (el, firma) => !eEditor(el) || R.stessoPosto(firma, { livelli: postoDi(el, SOPRA_LETTERE) });
+  // Un riquadro chiuso e riaperto senza ricaricare, casella o editor. Uno che nasce a un clic si riconosce solo da quello
+  // che ha appena sopra: la risposta al commento accanto ha intorno quasi le stesse cose.
+  function riaperto(el, livelli, sola) {
+    const qui = { livelli: postoDi(el, SOPRA_LETTERE) };
+    return R.stessoPosto({ livelli }, qui) && (!!sola || R.stessoVicino({ livelli }, qui));
+  }
 
   global.SN_FIRMA_CAMPI = {
     eEditor, tagDi, tipoDi, nomeDi, etichettaDi, tuttiICampi, contestoDi, firmaDi, firmaPigra, fotoPagina, haGemello, alSuoPosto,
+    postoDi, riaperto,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
