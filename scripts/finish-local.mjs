@@ -382,6 +382,7 @@ export const PROVE_DI_CHI_DECIDE = new Map([
   ['src/shared/cmdUscita.js', PROVE_COMANDI],
   ['src/shared/cmdOpzioniRete.js', PROVE_COMANDI],
   ['src/shared/cmdRigaDiRete.js', PROVE_COMANDI],
+  ['src/shared/cmdParoleIncerte.js', PROVE_COMANDI],
   ['src/shared/cmdTestiRete.js', PROVE_COMANDI],
   ['src/shared/cmdDatiFilo.js', PROVE_COMANDI],
   ['src/shared/urlExfil.js', PROVE_ESFILTRAZIONE],
