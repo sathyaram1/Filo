@@ -117,7 +117,7 @@ test('r1 un articolo con un video che si sta guardando e uno mai avviato: spegne
   } finally { await t.chiudi(); }
 });
 
-test('r2 una scheda col video non ancora avviato e un commento a metà: spegnendo per tutte, il commento resta', async ({ app, openTab }, t) => {
+test('r1 una scheda col video non ancora avviato e un commento a metà: spegnendo per tutte, il commento resta', async ({ app, openTab }, t) => {
   const s = await siti(t);
   try {
     await liste(app, REGOLE);
