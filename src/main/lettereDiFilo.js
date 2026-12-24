@@ -201,7 +201,7 @@ const AZIONI = {
   async pausa(win) {
     const naviga = require('./services/azioni/naviga');
     const ctx = { sender: { win }, schedeViste: null };
-    const suona = win._filoTabs.tabs.some((t) => t.audible || t._mediaInCorso);
+    const suona = win._filoTabs.tabs.some(globalThis.SN_AUDIO_STATE.suonaAdesso);
     const r = suona ? await naviga.PAUSA_AUDIO({}, ctx) : await naviga.RIPRENDI_AUDIO({}, ctx);
     if (!r || !r.executed) avvisa(win, suona ? 'Niente da mettere in pausa.' : 'Niente da far ripartire.');
   },

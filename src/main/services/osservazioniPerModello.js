@@ -350,7 +350,7 @@ async function paginePerChat(query) {
     })),
     ...archivio.map((it, i) => ({
       id: `a${i}`, testo: testoDellaChiusa(it, fuori),
-      pagina: { url: it.url, title: it.title || '', date: it.closedAt || null, chiusa: true, riassunto: chiusaDelicata(it, fuori) ? '' : (it.summary || ''), _voce: it },
+      pagina: { url: it.url, title: it.title || '', date: it.closedAt || null, chiusa: true, _voce: it },
     })),
   ];
   // Per parole, con gli stessi tre passi delle conversazioni: una parola in più nella domanda non fa sparire la pagina.
@@ -367,16 +367,10 @@ async function paginePerChat(query) {
   }
   const out = [];
   for (const p of [...trovate.values()].sort((a, b) => Date.parse(b.date || 0) - Date.parse(a.date || 0))) {
-    const delicata = p.chiusa ? chiusaDelicata(p._voce || {}, fuori) : fuori(p.url);
-    // Delicata, o tagliata alla misura (#1525) che porterebbe altrove: esce solo il sito, come da SCHEDE_CHIUSE.
-    const tagliata = !!(p._voce && p._voce.urlTagliato);
-    const solo = CercaChiuse.soloSito(p.url);
     // Una scheda chiusa porta il suo id d'archivio: RIAPRI_SCHEDA la riapre com'era (#884).
-    const idChiusa = p.chiusa && p._voce && typeof p._voce.id === 'string' ? { id: p._voce.id } : {};
-    out.push(delicata
-      ? { url: solo.url, title: solo.sito, date: p.date, chiusa: !!p.chiusa, delicata: true, ...idChiusa }
-      : { url: tagliata ? solo.url : p.url, title: p.title, date: p.date, chiusa: !!p.chiusa, ...idChiusa,
-        ...(tagliata ? { tagliata: true } : {}), ...(p.riassunto ? { riassunto: String(p.riassunto).slice(0, 400) } : {}) });
+    if (p.chiusa) { out.push(CercaChiuse.perIlFilo(p._voce, { delicata: chiusaDelicata(p._voce, fuori) })); continue; }
+    const solo = fuori(p.url) ? CercaChiuse.soloSito(p.url) : null;
+    out.push(solo ? { url: solo.url, title: solo.sito, date: p.date, chiusa: false, delicata: true } : { url: p.url, title: p.title, date: p.date, chiusa: false });
   }
   return out.filter((p) => p.url);
 }
@@ -469,7 +463,7 @@ async function schedaDaBloccare(tm, action, schedeViste, sender) {
 async function bersaglioPausa(tm, action, schedeViste) {
   const perNumero = await schedaPerNumero(tm, action, schedeViste);
   if (perNumero) return perNumero.tab ? { tabs: [perNumero.tab] } : perNumero;
-  return { tabs: tm.tabs.filter((t) => t.audible || t._mediaInCorso) };
+  return { tabs: tm.tabs.filter(globalThis.SN_AUDIO_STATE.suonaAdesso) };
 }
 
 // #1397 — la scheda che «rimettimi la musica» fa ripartire: quella col numero detto, o l'ultima che ha suonato e ora
@@ -477,11 +471,12 @@ async function bersaglioPausa(tm, action, schedeViste) {
 async function bersaglioAudio(tm, action, schedeViste) {
   const perNumero = await schedaPerNumero(tm, action, schedeViste);
   if (perNumero) return perNumero;
-  const ferma = tm.tabs.filter((t) => t.audioAt > 0 && !t.audible).sort((x, y) => y.audioAt - x.audioAt)[0] || null;
+  const { suonaAdesso, ultimoSuono } = globalThis.SN_AUDIO_STATE;
+  const ferma = tm.tabs.filter((t) => ultimoSuono(t) > 0 && !suonaAdesso(t)).sort((x, y) => ultimoSuono(y) - ultimoSuono(x))[0] || null;
   const chiusa = await tm.ultimaChiusaCheSuonava();
-  if (ferma && (!chiusa || ferma.audioAt >= chiusa.at)) return { tab: ferma };
+  if (ferma && (!chiusa || ultimoSuono(ferma) >= chiusa.at)) return { tab: ferma };
   if (chiusa) { const aperta = tm.apertaCon(chiusa.url); return aperta ? { tab: aperta } : { chiusa }; }
-  const suona = tm.tabs.find((t) => t.audible);
+  const suona = tm.tabs.find(suonaAdesso);
   return suona ? { giaSuona: suona } : { nessuna: true };
 }
 
@@ -1719,7 +1714,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
   }
   if (type === 'PAUSA_AUDIO' && res.output && !res.needsConfirm) {
     const o = res.output;
-    if (o.nessuna) return 'Niente messo in pausa: nessuna scheda sta suonando. Dillo all\'utente in una riga.';
+    if (o.nessuna) return 'Niente messo in pausa: nessuna scheda sta suonando. Per un video senza audio serve il numero della sua scheda; se no dillo all\'utente in una riga.';
     if (o.error) return `Niente messo in pausa: ${o.error}.`;
     return conTitolo('Messa in pausa. Dillo in una riga; «rimettimi la musica» la fa ripartire con scheda(riprendi_audio).', o.titolo);
   }
