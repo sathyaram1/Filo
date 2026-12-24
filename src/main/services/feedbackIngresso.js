@@ -1,0 +1,49 @@
+// I feedback di chi non ha la credenziale dell'owner: partono e si ritirano solo da due funzioni del server, con
+// l'identità dell'installazione (#1400). Il documento lo compone src/shared/feedback.js; qui non si ritenta, lo fa la coda.
+// Prove: tests/unit/feedbackIngresso.test.mjs, tests/feedback-dal-server.spec.mjs.
+'use strict';
+
+const { impronta } = require('./identitaMacchina');
+
+// Il server si dà 60 secondi: oltre, la risposta non arriva più e la coda riprova con lo stesso id.
+const ATTESA_MS = 65000;
+
+function entro(promessa, ms) {
+  let timer = null;
+  const tetto = new Promise((_, no) => {
+    timer = setTimeout(() => no(Object.assign(new Error('timeout: il server non ha risposto'), { code: 'timeout' })), ms);
+    if (typeof timer.unref === 'function') timer.unref();
+  });
+  return Promise.race([promessa, tetto]).finally(() => clearTimeout(timer));
+}
+
+const collegatoConGoogle = () => { try { return !!require('../auth/google-auth').isSignedIn(); } catch (_) { return false; } };
+
+// L'identità dell'installazione persa per sempre non deve lasciare muto chi ha un accesso Google: si passa da quello.
+async function chiama(nome, data) {
+  const W = globalThis.SN_WALLET_MAIN;
+  if (!W || typeof W.chiama !== 'function') throw new Error('le funzioni del server non sono ancora pronte');
+  try {
+    return await entro(W.chiama(nome, data), ATTESA_MS);
+  } catch (e) {
+    if (!e || (e.code !== 'identity_lost' && e.code !== 'identity_unreadable')) throw e;
+    if (collegatoConGoogle()) return entro(W.chiama(nome, data, { conGoogle: true }), ATTESA_MS);
+    if (e.code === 'identity_unreadable') throw e;
+    throw Object.assign(new Error('La tua segnalazione non è partita: il server non riconosce più questa copia di Filo. '
+      + 'Accedi con Google dalle Preferenze, poi rimandala.'), { rifiutato: true, reason: 'identita_persa' });
+  }
+}
+
+/** `data`: i campi pronti da feedback.js. → { ok:true, stato, id, num } | { ok:false, reason, campo }. Un guasto lancia. */
+async function invia(data) {
+  const macchina = await impronta().catch(() => '');
+  return chiama('feedbackSubmit', { ...data, ...(macchina ? { macchina } : {}) });
+}
+
+/** → { ok:true, stato:'ritirata' } | { ok:false, reason:'non_tuo'|'gia_risolto' }. Un guasto lancia. */
+function ritira(id) {
+  return chiama('feedbackRitira', { id: String(id || '') });
+}
+
+globalThis.SN_FEEDBACK_INGRESSO = { invia, ritira };
+module.exports = { invia, ritira };
