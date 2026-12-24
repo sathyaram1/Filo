@@ -264,7 +264,7 @@ async function decisioneAzionePagina({ costo, campo = 'web', sender = null } = {
 // cancellare vale solo col false dichiarato: una porta nuova che se ne scorda chiede la parola, non un OK (#1909.7).
 const FONTE_COMANDO_DA_FUORI = Object.freeze({ classe: 5, campo: null, chiave: 'comando:incollato', motivo: 'il comando l\'hai incollato o trascinato, non scritto tu' });
 
-async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori = false } = {}) {
+async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori } = {}) {
   const Levels = globalThis.SN_ACTION_LEVELS;
   const cmd = String(comando || '').trim();
   let impostazioni = {};
