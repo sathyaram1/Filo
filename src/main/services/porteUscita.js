@@ -390,7 +390,20 @@ async function giudicaUscita(action, { sender = null, contesto = null, provenien
   }
   const azioni = Array.isArray(contesto) ? contesto : [];
   const testoParole = typeof parole === 'string' ? parole : '';
+  // D-24: un comando che resta qui non è un'uscita, ma lo è mandare dopo il file o gli appunti dove ha lasciato il codice.
+  let perimetro = null;
+  let allegati = [];
+  if (tipo === 'ESEGUI_COMANDO') {
+    const Locali = globalThis.SN_COMANDI_LOCALI;
+    perimetro = DopoUnCodice.completaPerimetro(perimetroLettura(sender), await shellDeiComandi());
+    const locale = Locali.azioneLocale(action, perimetro);
+    if (locale && locale.file) DopoUnCodice.annotaScritto(locale.file);
+    if (!locale) allegati = await DopoUnCodice.allegatiDi(Locali.comandoDi(action), perimetro, { appunti: async () => require('electron').clipboard.readText() });
+  }
   const v = Exfil.valutaUscita(action, {
+    perimetro,
+    allegati,
+    collegamenti: DopoUnCodice.collegamenti,
     segreti: await segretiCustoditi(),
     azioni,
     pagina: daPagina ? await testoDellaPagina(sender) : null,
