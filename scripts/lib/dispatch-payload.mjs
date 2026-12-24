@@ -521,9 +521,12 @@ export function buildPayload(bucket, ctx = {}) {
       };
     }
     case 'manutentore': {
-      // Il contesto piccolo com'è: motivo dell'accensione, stato, taccuino, schede a priorità 3 e 2 o ferme.
+      // Il contesto piccolo del server; solo la fila e le attese si accorciano, perché ogni accensione le rilegge (#3506).
       const m = ctx && ctx.manutentore && typeof ctx.manutentore === 'object' ? ctx.manutentore : {};
-      return { case: m.motivo || 'accensione', ...m };
+      const st = m.stato && typeof m.stato === 'object' ? { ...m.stato } : null;
+      if (st && 'fila' in st) st.fila = filaPerLaConsegna(st.fila);
+      if (st && 'attese' in st) st.attese = attesePerLaConsegna(st.attese);
+      return { case: m.motivo || 'accensione', ...m, ...(st ? { stato: st } : {}) };
     }
     case 'halt':
       // Guasto: nessun lavoro, solo il motivo per cui non si può lavorare.
