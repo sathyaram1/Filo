@@ -73,6 +73,7 @@ test('le tab esistono col testo corretto e "Ricevuti" e\' attiva di default (DB1
   await expect(page.locator('.mg-tab[data-tab="utenti"]')).toHaveText('Inviti e utenti');
   await expect(page.locator('.mg-tab[data-tab="contatori"]')).toHaveText('Contatori');
   await expect(page.locator('.mg-tab[data-tab="predefiniti"]')).toHaveText('Modelli predefiniti');
+  await expect(page.locator('.mg-tab[data-tab="partenze"]')).toHaveText('Altre impostazioni');
 
   // La vecchia tab "Revisione" non esiste più (assorbita in "In coda").
   await expect(page.locator('.mg-tab[data-tab="review"]')).toHaveCount(0);
