@@ -196,17 +196,9 @@ test('la segnalazione automatica parte con la versione e senza gli errori, che p
     const Cr = globalThis.SN_FEEDBACK_CRYPTO;
     const cifra = Cr.encryptForOwner.bind(Cr);
     Cr.encryptForOwner = async (t, ...resto) => { globalThis.__inChiaro.push(String(t)); return cifra(t, ...resto); };
-    const rete = globalThis.fetch;
-    globalThis.fetch = async (url, opz) => {
-      const u = String(url);
-      if (u.includes('firestore.googleapis.com')) {
-        if (u.includes(':commit')) {
-          globalThis.__scritte.push(String((opz && opz.body) || ''));
-          return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
-        }
-        return new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } });
-      }
-      return rete(url, opz);
+    globalThis.SN_FEEDBACK_INGRESSO.invia = async (data) => {
+      globalThis.__scritte.push(data);
+      return { ok: true, stato: 'in_coda', id: data.id, num: 42 };
     };
     return globalThis.SN_FEEDBACK_DIAGNOSI.versioni();
   });
