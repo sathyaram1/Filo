@@ -187,11 +187,11 @@
     const n = ev.key === 'ArrowDown' ? (i + 1) % opz.length : (i <= 0 ? opz.length - 1 : i - 1);
     opz[n]?.focus();
   }
-  function apriMenu(x, y, items) {
+  function apriMenu(x, y, items, elemento) {
     chiudiMenu();
     // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
     const I = window.SN_MENU_ICONS;
-    if (I && I.apriVoci && I.apriVoci({ x, y, voci: items.map((it) => ({ label: it.label, onClick: () => it.run() })) })) return;
+    if (I && I.apriVoci && I.apriVoci({ x, y, elemento, voci: items.map((it) => ({ label: it.label, onClick: () => it.run() })) })) return;
     const menu = document.createElement('div');
     scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(x, y, menu) || (() => true);
     menu.className = 'sn-select-pop bd-mia-menu';
