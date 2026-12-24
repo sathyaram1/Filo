@@ -165,8 +165,7 @@ describe('le righe della prossima pubblicazione, quando main ha appena cambiato 
     assert.deepEqual([b.motivo, b.blocco.version, b.blocco.features, b.commit, b.inCorsa], [undefined, '0.4.0', ['Del 31.'], minor, true]);
     assert.deepEqual(righeDelMese({ versione: '0.4.0', note: b.note }), ['Del 30.']);
     assert.match(contestoRedattore({ ...b, commit: b.commit }), /il primo di main con questo numero/);
-    verde(minor);
-    const poi = await bloccoDaRiscrivere(radice);
+    const poi = await bloccoDaRiscrivere(radice, '', verde(minor));
     assert.deepEqual([poi.commit, poi.inCorsa], [minor, undefined], 'verdi le sue prove, è l’ultimo verde');
   });
 
