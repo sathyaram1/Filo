@@ -68,9 +68,15 @@
   // Singolare e plurale; sotto le cinque lettere «code» e «coda» sono parole diverse.
   const stessa = (a, b) => a === b || (Math.min(a.length, b.length) >= 5 && !soloLaVocale(a, b)
     && inizioComune(a, b) >= Math.max(a.length, b.length) - 1);
-  // «Traduzione» e «traduci»; non «videocamera» e «video».
-  const parente = (a, b) => stessa(a, b) || (!soloLaVocale(a, b) && Math.abs(a.length - b.length) <= 5
-    && inizioComune(a, b) >= Math.max(5, Math.min(a.length, b.length) - 2));
+  // Il nome dell'azione detta dalla voce: «traduzione» e «traduci», «notifiche» e «notifications»; non «contratto» e
+  // «controllo», che cominciano solo uguale.
+  const NOME_DI_AZIONE_RE = /^[aeiu]?(?:zion[ei]|sion[ei]|tur[ae]|ment[oi]|taggi[oi]?|ttor[ei])$/;
+  const parente = (a, b) => {
+    if (stessa(a, b)) return true;
+    const n = inizioComune(a, b);
+    if (soloLaVocale(a, b) || n < Math.max(5, Math.min(a.length, b.length) - 2)) return false;
+    return NOME_DI_AZIONE_RE.test(a.slice(n)) || (n >= 7 && a.length - n <= 2);
+  };
 
   function crea({ normalizzaDomanda, senzaCortesia, diParere, PRONOMI, TESTA, COMANDO_RE, RICHIESTA_CORTESE_RE, RICHIESTA_CHE_RE,
     PORTA_CONTENUTO_RE, APRE_DOMANDA_RE }) {
