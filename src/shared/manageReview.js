@@ -1289,6 +1289,8 @@
     switch (errorKind) {
       case 'credit':
         return 'Il credito OpenRouter della chiave dei giudici è esaurito: ricaricalo per far girare i giudici.';
+      case 'key_limit':
+        return 'La chiave dei giudici ha raggiunto il suo tetto di spesa: alzalo su OpenRouter per far girare i giudici.';
       case 'auth':
         return 'La chiave OpenRouter dei giudici è assente o non valida: reimpostala in Automazioni, fra i Modelli di supporto.';
       case 'rate_limit':
