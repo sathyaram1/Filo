@@ -90,10 +90,11 @@ test('a un editor il nome non basta: quello che aveva sopra si deve ritrovare, m
   assert.equal(R.ritrova('due parole', 'qui ci sono due parole'), true);
 });
 
-// #2378.4 — conversazioni corte, con la stessa lista delle altre a fianco: messe insieme pesa la lista, un riquadro alla
-// volta decide il nome in cima.
-test('un editor torna solo se ogni riquadro ha sopra quello che aveva, anche con messaggi corti e la stessa lista a fianco', () => {
-  const lista = 'conversazioni anna rossi ufficio tecnico mamma palestra condominio via verdi gruppo calcetto';
+// #2378.4 — conversazioni corte, con la stessa lista delle altre a fianco: la lista non dice quale è aperta, decide il nome
+// in cima.
+const scritte = (...x) => x.join(` ${R.STACCO} `);
+test('un editor non torna nella conversazione di un altro, anche con messaggi corti e la stessa lista a fianco', () => {
+  const lista = scritte('Conversazioni', 'Anna Rossi', 'Ufficio tecnico', 'Mamma', 'Palestra', 'Condominio via Verdi', 'Gruppo calcetto');
   const chat = (nome, messaggi) => {
     const livelli = [messaggi, nome, lista];
     return firma({ tag: 'editor', etichetta: 'Scrivi', sola: 'e', contesto: [...livelli].reverse().join(' '), livelli });
