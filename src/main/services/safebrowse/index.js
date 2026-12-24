@@ -42,6 +42,7 @@ const links = require('./links');
 const cifratura = require('./cifratura');
 const { origineLink } = require('./origine');
 const ContatoriSicurezza = require('../contatoriSicurezza');
+const IndirizziIp = globalThis.SN_INDIRIZZI_IP || (require('../../../shared/indirizziIp.js'), globalThis.SN_INDIRIZZI_IP);
 
 class TtlCache {
   constructor(ttlMs) { this.ttl = ttlMs; this.m = new Map(); }
