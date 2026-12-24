@@ -503,7 +503,6 @@ export function statoContenitore({ osImpl = os, proc = process, leggi = leggiFil
   // Usata e libera dalla stessa lettura, quella dei comandi: il tetto sta su un cgroup figlio, e MemFree non conta la
   // cache che si libera (#2571).
   const m = letturaMemoria(leggi);
-  const upC = uptimeContenitore(Number(osImpl.uptime()), leggi);
   const usata = Number.isFinite(m.usataMb) ? m.usataMb : rssProcessi(leggi, elenca);
   const libera = Number.isFinite(m.disponibileMb) ? m.disponibileMb : osImpl.freemem() / 1048576;
   return {
