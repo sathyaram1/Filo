@@ -4,6 +4,7 @@
 
 if (!globalThis.SN_ESTERNO) require('../../shared/contenutoEsterno.js');
 if (!globalThis.SN_PRECARICO) require('../../shared/precarico.js');
+const { memoria, inutileRiprovare, PAUSA_GUASTO_MS } = require('./giudiziRicordati');
 
 const L = globalThis.SN_PRECARICO.LIMITI;
 const LIMITI = Object.freeze({
