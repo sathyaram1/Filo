@@ -544,7 +544,7 @@ function ricordaBuste(valore) {
   giro(valore, 0);
   for (const t of testi) {
     for (const m of t.matchAll(BUSTA)) {
-      const fonte = FONTI_BUSTA[m[1]];
+      const fonte = m[1] === 'PAGINA_WEB' ? fonteDellaBusta(m[2]) : FONTI_BUSTA[m[1]];
       if (fonte) ricorda(m[2], fonte);
     }
   }
