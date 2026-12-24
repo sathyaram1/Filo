@@ -235,6 +235,8 @@ async function daRimettere(sender, settings) {
 }
 
 async function daContenuto(msg, sender) {
+  // La pagina che parla può essere già andata via quando le impostazioni sono lette.
+  if (msg && msg.fase === 'partito') sender = { ...sender, frame: { url: urlDel(sender) } };
   const settings = await impostazioniAdesso();
   giorniCorrenti = R.opzioni(settings).giorni;
   const fase = msg && msg.fase;
