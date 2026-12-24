@@ -411,7 +411,7 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
   assert.equal(P.perUnaFinestra(vuoto, 'https://scelta.example/', 'https://subito.example/'), false, 'né una finestra, né il collegamento sotto il clic');
   ora += 1200;
   clic(vuoto);
-  assert.equal(P.gestoDellaPagina(vuoto, vuoto.mainFrame, null, null, true), true, 'dopo il disegno');
+  assert.equal(P.gestoDellaPagina(vuoto, vuoto.mainFrame, null, null, { disegnato: true }), true, 'dopo il disegno');
   P.aperturaScelta(vuoto, 'https://scelta.example/');
   assert.equal(P.gestoPerFilo(vuoto), true);
   assert.equal(P.perUnaFinestra(vuoto, 'https://scelta.example/', 'https://subito.example/'), true);
