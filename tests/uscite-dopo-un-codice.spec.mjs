@@ -1,7 +1,7 @@
 // #1842 (D-24): dopo che la chat ha letto un codice, «salvalo in un file», «cercalo» e il link di chi l'ha mandato funzionano
 // nell'app vera, col modello finto che vede solo «[dato riservato]»; spedire quel file resta fermo.
 import { test, expect } from './fixtures/electron.mjs';
-import { CONFIRM_HOST, confirmText, clickConfirm } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, confirmState, confirmText, clickConfirm, fillConfirmInput } from './helpers/confirm.mjs';
 import { home, modelloFinto, chiamateAlModello, ripristina, chiedi } from './helpers/chatFinta.mjs';
 import { cartellaInCasa } from './helpers/percorsi.mjs';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
