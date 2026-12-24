@@ -80,6 +80,8 @@ function finestra(parent) {
   s.win = win;
   s.pronta = false;
   s.attese = [];
+  // Quella di prima è morta col suo contenuto: la copia che portava si ridisegna, invece di spostare una finestra vuota.
+  s.voluta = null;
   const wc = win.webContents;
   wc.setWindowOpenHandler(() => ({ action: 'deny' }));
   wc.on('will-navigate', (e) => e.preventDefault());
