@@ -33,7 +33,8 @@ function decide(a, r) {
   if (r.partita < a.da || (r.altrove && !a.mandato)) return false;
   if (r.respinto && !a.tolto) return false;
   if (!porta((r.testo ??= testoDellaRichiesta(r)), a.testo)) return false;
-  if (!a.tolto) a.togli();
+  if (r.respinto) a.rimetti();
+  else if (!a.tolto) a.togli();
   return true;
 }
 
