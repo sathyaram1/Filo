@@ -341,7 +341,8 @@
       if (!Array.isArray(valore) || valore.some((x) => typeof x !== 'string')) return no('Serve un elenco di siti.');
       if (valore.length > TETTO_SITI) return no(`Sono ${valore.length} siti: il massimo è ${TETTO_SITI}.`);
       const N = global.SN_NOMI_SITO;
-      const buoni = N ? N.ripulisciElenco(valore) : null;
+      // Un nome senza punto o con spazi la pulizia lo lascia com'è: non esclude nessun sito, quindi è un errore di battitura.
+      const buoni = N && valore.every((x) => /^[^\s/:@]+\.[^\s/:@.]+$/.test(x) && x.length < 254) ? N.ripulisciElenco(valore) : null;
       return buoni && buoni.length === valore.length && buoni.every((x, i) => x === valore[i]) ? { ok: true, valore: buoni } : no('Uno dei siti non è scritto bene.');
     }
     return no('Questa partenza non si cambia da qui.');
