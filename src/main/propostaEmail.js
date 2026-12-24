@@ -16,11 +16,8 @@ const K = globalThis.SN_CAMPO_CREDENZIALI;
 const CATENA_MS = 10000;
 const SVELTO_MS = 300;
 const FORMA = /^(lungo|corto)\/?$|^(mese|via|sigla)$/;
-// Un clic vale quando la proposta è ferma sotto il campo da mezzo secondo: la pagina può farla comparire sotto il cursore.
-=======
 // Ogni scelta (clic, tastiera, menu) vale quando la proposta è ferma sotto il campo da mezzo secondo: la pagina sceglie
 // quando farla comparire, sotto il cursore o un attimo prima dei tasti che chiede all'utente (#1536).
->>>>>>> origin/main
 const ARMA_MS = 500;
 // Il campo che perde il fuoco perché l'utente preme la proposta non la chiude.
 const TOCCO_MS = 600;
