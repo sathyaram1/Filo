@@ -103,6 +103,19 @@ mai chi chiede. I casi noti:
 - **Linux**: `wpctl`, poi `pactl`, poi `amixer`; `bluetoothctl` (più `rfkill`
   per sbloccare); `nmcli`, che può essere negato da polkit.
 
+## Chiudere un programma (#2407)
+
+- **Chiuso vuol dire senza processi.** Premere la X di una finestra nasconde
+  soltanto chi resta accanto all'orologio (Teams, Slack, Discord): l'esito si
+  legge dai processi di quel programma, non dalla finestra, e chi resta acceso è
+  «in sottofondo», detto con la strada per chiuderlo del tutto.
+- **La X va a tutte le sue finestre**, mai la forza: chi chiede di salvare resta
+  aperto e l'esito lo dice.
+- **Quello che Filo ha lanciato è Filo.** La misura stessa o un comando del suo
+  terminale contano nella sua riga, senza Chiudi.
+- **Il no arriva prima della conferma**: `risolvi` ed esecuzione passano dallo
+  stesso `bersaglio` (`batteria.js`).
+
 ## Le icone del desktop (#1621)
 
 «Mettile in ordine alfabetico, da sinistra a destra»: Windows sa ordinarle solo a
