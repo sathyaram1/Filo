@@ -211,7 +211,9 @@
       };
       window.addEventListener(`${nome}-avviato`, arrivato);
       const scade = setTimeout(() => fine(''), AVVIO_MAX_MS);
-      const attesa = setTimeout(() => { if (!finito) avviso = Popup.showToast(I18n.t('toast_media_avvio'), { duration: 0 }); }, AVVISO_DOPO_MS);
+      const vie = [];
+      for (let n = tasto; n && vie.length < SOPRA_MAX; n = sopra(n)) vie.push(n);
+      const attesa = setTimeout(() => { if (!finito && !perChat) avviso = Popup.showToast(I18n.t('toast_media_avvio'), { duration: 0 }); }, AVVISO_DOPO_MS);
       window.dispatchEvent(new CustomEvent(`${nome}-avvia`, { detail: 'arma' }));
       premi(tasto);
     });
