@@ -121,7 +121,7 @@ function ricordaDalleAzioni(azioni) {
 const delleLetture = () => ({ collegamenti, preparabile });
 
 // Per la porta: la cartella e la shell del comando, e cosa porterebbe fuori dai file e dagli appunti.
-async function delComando(action, base, shell, { appunti = async () => require('electron').clipboard.readText() } = {}) {
+async function delComando(action, base, shell, { appunti = async () => await require('electron').clipboard.readText() } = {}) {
   const L = globalThis.SN_COMANDI_LOCALI;
   const perimetro = completaPerimetro(base, shell);
   if (globalThis.SN_LINK_DEL_MITTENTE.prepara(action)) preparabile = true;
