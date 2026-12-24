@@ -1,11 +1,16 @@
-// Il redattore delle novità (docs/SPEC-MANUTENTORE.md § 8): il suo contesto e il controllo dei punti che consegna.
-// Non chiama il server e non legge file: gli arriva tutto da scripts/manutentore.mjs. PURO.
+// Le novità del manutentore (docs/SPEC-MANUTENTORE.md § 8): il contesto del redattore, il controllo dei suoi punti e il
+// blocco che la prossima pubblicazione costruirà. Prove: tests/unit/redattoreNovita.test.mjs e manutentoreStrumenti.test.mjs.
 
-import { impronta } from '../release-novita.mjs';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { repoDelLavoro } from './tools-pin.mjs';
+import { impronta, leggiNote } from '../release-novita.mjs';
+import { passaIlCancello, scegliUltimoVerde, WORKFLOW_VERDE } from '../ultima-suite-verde.mjs';
+import { unaRiga } from './manutentore-argomenti.mjs';
 import '../../src/shared/patchNotes.js';
 
 const PN = globalThis.SN_PATCH_NOTES;
-const unaRiga = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
 const breve = (v) => `«${unaRiga(v).slice(0, 80)}»`;
 
 export const PUNTO_MAX = 220;
@@ -183,4 +188,93 @@ export function controllaNovita(consegna, { blocco, mese = null, manifesto = glo
   }
   if (errori.length) return { ok: false, errori };
   return { ok: true, novita: { versione: String(c.versione), punti, fonti, originali: [...new Set([...(b.features || []), ...(b.fixes || [])].map(impronta))] } };
+}
+
+/**
+ * Il commit che la prossima pubblicazione costruisce al più presto: il più nuovo di main (primo genitore) con le prove
+ * importanti verdi, come lo sceglie ultima-suite-verde.mjs. La pubblicazione prende lui o uno dopo, quindi le sue righe ci sono
+ * tutte. → { sha } | { motivo }. Mai un throw.
+ */
+export async function ultimoVerde({ root = repoDelLavoro(), env = process.env, fetchImpl = fetch, git = null, gh = null } = {}) {
+  const g = git || ((...a) => execFileSync('git', ['-C', root, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 120_000 }).trim());
+  try { g('fetch', 'origin', 'main', '--quiet'); } catch (_) { /* si lavora con l'ultimo main scaricato */ }
+  let primo;
+  try { primo = g('rev-list', '--first-parent', '--max-count=3000', 'origin/main').split('\n').filter(Boolean); } catch (e) { return { motivo: `main non si legge (${unaRiga(e.message).slice(0, 120)})` }; }
+  let repo = '';
+  try { repo = (/github\.com[/:]([^/]+\/[^/.]+)/.exec(g('remote', 'get-url', 'origin')) || [])[1] || ''; } catch (_) { repo = ''; }
+  if (!repo) return { motivo: 'il remoto di GitHub non si legge' };
+  const token = String(env.GH_TOKEN || env.GITHUB_TOKEN || '').trim();
+  const api = async (percorso) => {
+    if (gh) return gh(percorso);
+    try {
+      return JSON.parse(execFileSync('gh', ['api', percorso], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024, timeout: 60_000 }));
+    } catch (_) {
+      const r = await fetchImpl(`https://api.github.com/${percorso}`, { headers: { Accept: 'application/vnd.github+json', ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(`GitHub ${r.status}${j && j.message ? `: ${j.message}` : ''}`);
+      return j;
+    }
+  };
+  try {
+    const corse = await api(`repos/${repo}/actions/workflows/${WORKFLOW_VERDE}/runs?branch=main&status=success&per_page=100`);
+    const lavori = new Map();
+    for (const sha of primo) {
+      const r = (corse.workflow_runs || []).find((x) => x && x.head_sha === sha);
+      if (!r || !scegliUltimoVerde([r], [sha])) continue;
+      if (!lavori.has(r.id)) lavori.set(r.id, passaIlCancello((await api(`repos/${repo}/actions/runs/${r.id}/jobs?per_page=100`)).jobs));
+      if (lavori.get(r.id)) return { sha };
+    }
+    return { motivo: 'nessun commit di main con le prove importanti verdi fra le ultime cento corse' };
+  } catch (e) {
+    return { motivo: `le corse delle prove importanti non si leggono (${unaRiga(e.message).slice(0, 160)})` };
+  }
+}
+
+/** I blocchi delle novità al commit `sha`, letti senza eseguirli: [] se non si leggono. */
+export function noteAlCommit(root, sha) {
+  try {
+    const testo = execFileSync('git', ['-C', root, 'show', `${sha}:src/shared/patchNotes.js`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
+    return (leggiNote(testo) || {}).note || [];
+  } catch (_) { return []; }
+}
+
+function noteDellaCartella(root) {
+  try { return (leggiNote(readFileSync(join(root, 'src', 'shared', 'patchNotes.js'), 'utf8')) || {}).note || []; } catch (_) { return []; }
+}
+
+/**
+ * Se dopo il commit verde main ha cambiato numero (la minor del mese, un rilascio urgente), il primo commit col numero
+ * nuovo: i punti del numero vecchio il server li rifiuta, e le prove del nuovo durano più dell'attesa. Il primo e non
+ * l'ultimo, perché una riga letta e poi assente da ciò che si costruisce fa scartare i punti. → sha | ''.
+ */
+function primoColNumeroDiMain(root, verde, versione) {
+  const cima = (sha) => ((noteAlCommit(root, sha)[0] || {}).version || '');
+  const diMain = cima('origin/main');
+  if (!diMain || PN.cmpVersion(diMain, versione) <= 0) return '';
+  try {
+    return execFileSync('git', ['-C', root, 'rev-list', '--first-parent', '--reverse', `${verde}..origin/main`, '--', 'src/shared/patchNotes.js'],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 120_000 }).split('\n').filter(Boolean).find((sha) => cima(sha) === diMain) || '';
+  } catch (_) { return ''; }
+}
+
+/** Il blocco da riscrivere: quello del commit dato o dell'ultimo verde; senza, quello della cartella col motivo. */
+export async function bloccoDaRiscrivere(root, commit = '') {
+  const v = commit ? { sha: commit } : await ultimoVerde({ root });
+  if (v.sha) {
+    const note = noteAlCommit(root, v.sha);
+    const dopo = commit || !note.length ? '' : primoColNumeroDiMain(root, v.sha, note[0].version);
+    if (dopo) { const sue = noteAlCommit(root, dopo); return { blocco: sue[0], note: sue, commit: dopo, inCorsa: true }; }
+    if (note.length) return { blocco: note[0], note, commit: v.sha };
+    if (commit) return { errore: `il commit ${commit} non si legge qui: scarica main (git fetch origin main) e riprova` };
+    v.motivo = `il registro delle novità di ${v.sha.slice(0, 12)} non si legge`;
+  }
+  const note = noteDellaCartella(root);
+  return { blocco: note[0] || null, note, commit: '', motivo: v.motivo };
+}
+
+/** Il manifesto delle capacità della cartella: senza, un punto non si controlla e il redattore si ferma. */
+export async function leggiManifesto(root) {
+  const { createRequire } = await import('node:module');
+  createRequire(import.meta.url)(join(root, 'src', 'shared', 'capabilities.js'));
+  return globalThis.SN_CAPABILITIES;
 }
