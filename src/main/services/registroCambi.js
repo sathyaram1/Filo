@@ -5,6 +5,7 @@
 const { AsyncLocalStorage } = require('node:async_hooks');
 const { randomUUID } = require('node:crypto');
 const Disco = require('../shim/storage');
+require('../../shared/partenze.js');
 
 const provenienze = new AsyncLocalStorage();
 const K = () => globalThis.SN_CAMBI;
