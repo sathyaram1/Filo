@@ -163,6 +163,99 @@ test('nel riquadro incorporato, sull\'icona che apre una scelta, e Incolla in un
   await menu.superficie.screenshot({ path: resolve(SHOTS, 'combinazioni-velocita.png') });
 });
 
+// Una combinazione scritta sulla riga è presa: chi chiude subito non la perde.
+test('scritta sulla riga resta anche chiudendo subito, dal menu e in Preferenze', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, SITO);
+  const menu = menuDi(page);
+  await page.locator('#vai').click({ button: 'right' });
+  const icona = menu.icona('share');
+  await expect(icona).toBeAttached();
+  if (!(await icona.isVisible())) await menu.piu.click();
+  await icona.click({ button: 'right' });
+  const riga = menu.sottomenu.locator('.sn-menu-combinazione');
+  await riga.click();
+  await expect(riga).toContainText('Premi i tasti');
+  await menu.tastiera.press('Alt+J');
+  await expect(riga).toContainText('Alt+J');
+  await menu.mouse.click(900, 600);
+  await expect(menu.locator('.sn-menu')).toHaveCount(0);
+  await expect.poll(async () => (await impostazioni(app)).combinazioni.share).toBe('Alt+J');
+
+  const pref = await openTab('filo://preferences/preferences.html#sec-scorciatoie');
+  const tasti = pref.locator('#scorciatoieFilo [data-combinazione="share"] .sc-tasti');
+  await expect(tasti).toContainText('Alt+J');
+  await tasti.click();
+  await pref.keyboard.press('Alt+K');
+  await expect(tasti).toContainText('Alt+K');
+  await pref.locator('#sec-scorciatoie').click({ position: { x: 3, y: 3 } });
+  await expect.poll(async () => (await impostazioni(app)).combinazioni.share).toBe('Alt+K');
+});
+
+test('data in incognito vale lì, non tocca le altre finestre e non conta gli usi', async ({ app, shell, testServer }) => {
+  test.setTimeout(90_000);
+  await usa(app, { search: 'Alt+K' });
+  await shell.evaluate(() => window.filoShell.openIncognito());
+  const url = await testServer.html(SITO);
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w._filoIncognito && w._filoTabs)), { timeout: 15_000 }).toBe(true);
+  await app.evaluate(({ BrowserWindow }, u) => BrowserWindow.getAllWindows().find((w) => w._filoIncognito && w._filoTabs)._filoTabs.openTab(u), url);
+  let page = null;
+  await expect.poll(() => { page = app.windows().find((p) => p.url() === url) || null; return !!page; }, { timeout: 15_000 }).toBe(true);
+  await page.waitForLoadState('load');
+  // Il menu di questa finestra sta nel suo strato: lo si trova dal menu aperto.
+  await expect.poll(async () => { await page.locator('#vai').click({ button: 'right' }); return stratoConMenu(page, { timeout: 800 }).then(() => true, () => false); }, { timeout: 15_000 }).toBe(true);
+  const menu = menuDi(await stratoConMenu(page));
+  const icona = menu.icona('share');
+  await expect(icona).toBeAttached();
+  if (!(await icona.isVisible())) await menu.piu.click();
+  await icona.click({ button: 'right' });
+  const riga = menu.sottomenu.locator('.sn-menu-combinazione');
+  await riga.click();
+  await expect(riga).toContainText('Premi i tasti');
+  await menu.tastiera.press('Alt+J');
+  await expect(riga).toContainText('Alt+J');
+  await menu.mouse.click(900, 600);
+  await expect(menu.locator('.sn-menu')).toHaveCount(0);
+
+  await page.locator('#altro').hover();
+  await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoIncognito && x._filoTabs);
+    const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
+    wc.focus();
+    for (const type of ['keyDown', 'keyUp']) wc.sendInputEvent({ type, keyCode: 'J', modifiers: ['alt'] });
+  });
+  await expect.poll(() => appunti(app)).toBe('https://esempio.it/due');
+  await page.waitForTimeout(400);
+  expect((await impostazioni(app)).combinazioni, 'le finestre normali non la vedono').toEqual({ search: 'Alt+K' });
+  expect(await usi(app)).toEqual({});
+});
+
+test('usata, un\'icona conta: col clic e coi tasti', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, SITO);
+  const menu = menuDi(page);
+  await usa(app, { share: 'Alt+J' });
+  await page.locator('#vai').hover();
+  await premi(app, ['J', ['alt']]);
+  await expect.poll(() => usi(app)).toEqual({ 'link:share': 1 });
+  await page.locator('#vai').click({ button: 'right' });
+  await menu.scegli(menu.icona('share'));
+  await expect.poll(() => usi(app)).toEqual({ 'link:share': 2 });
+  // Dove non si può fare, niente è stato usato.
+  await usa(app, { transcribe: 'Alt+K' });
+  await premi(app, ['K', ['alt']]);
+  await page.waitForTimeout(500);
+  expect(await usi(app)).toEqual({ 'link:share': 2 });
+});
+
+test('l\'elenco delle scorciatoie in Opzioni le riporta, e quella tolta no', async ({ app, openTab }) => {
+  await usa(app, { share: 'G I', search: 'Alt+K' });
+  const pagina = await openTab('filo://options/altro.html');
+  const elenco = pagina.locator('#shortcutsList li');
+  await expect(elenco.filter({ hasText: 'Condividi' })).toHaveText(/G poi I — .*sotto il puntatore/);
+  await expect(elenco.filter({ hasText: 'Alt+K' })).toHaveText(/Cerca/);
+  await usa(app, { share: '' });
+  await expect(elenco.filter({ hasText: 'Condividi' })).toHaveCount(0);
+});
+
 test('su una pagina di Filo agisce sul suo menu', async ({ app, openTab }) => {
   await usa(app, { reload: 'Alt+J', '@newTab': 'Alt+K' });
   const pagina = await openTab('filo://history/history.html');
