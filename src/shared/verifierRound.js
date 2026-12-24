@@ -210,25 +210,31 @@
     return m ? m[0].trim() : '';
   }
   const PARENTESI_LIVELLO = new RegExp(`(?:\\[{1,2}|\\(|\\{)${SOLO_UN_LIVELLO}(?:\\]{1,2}|\\)|\\})`);
-  // Nella CONTINUAZIONE di un rilievo un livello citato in mezzo a una frase resta testo: lì
-  // il rilievo sopra è comunque registrato e la bocciatura non si perde.
-  const QUADRA_VICINA = new RegExp(`^.{0,14}?(${LEVEL_TOKEN_SRC})`);
-  // «Difetto: [2] …»: l'etichetta sta PRIMA del livello, col separatore o senza. Guardando
-  // solo la forma opposta («Rilievo [2]: …») passava per riassunto.
-  const ETICHETTA_PRIMA = new RegExp(`^\\s*${PREFISSO_ELENCO}[^\\[\\]]{1,20}?[:\\-–—]\\s*${LEVEL_TOKEN_SRC}`);
-  // L'etichetta breve col separatore vale solo nel riassunto: dentro la continuazione di un
-  // rilievo è testo, e respingerla mandava a riscrivere una riga giusta.
-  const LEVEL_LABEL = new RegExp(`^\\s*${PREFISSO_ELENCO}${GRASSETTO}[^\\[\\]]{1,30}?\\s*${LEVEL_TOKEN_SRC}\\s*[:\\-–—]`);
 
   // Un a capo scritto coi due caratteri barra e n: è così che esce un comando d'esempio
   // copiato fra virgolette. Davanti a una quadra vale come a capo; in mezzo a una frase no.
   const LIVELLO_DOPO_CONFINE = '(?:\\d|(?:zero|uno|due|tre)(?![A-Za-zÀ-ÿ])|[?!])';
   const DOPO_A_CAPO = `(?:[\\[({]|${LIVELLO_DOPO_CONFINE}[^\\[\\]\\n]{0,200}?[\\]})])`;
-  const ESCAPED_BREAK_BEFORE_BRACKET = new RegExp(`(?:\\\\r)?\\\\n\\s*${PREFISSO_ELENCO}${GRASSETTO}${DOPO_A_CAPO}`, 'i');
+  const BARRA_N_PRIMA_DI_QUADRA = `(?:\\\\r)?\\\\n\\s*${PREFISSO_ELENCO}${GRASSETTO}${DOPO_A_CAPO}`;
+  const ESCAPED_BREAK_BEFORE_BRACKET = new RegExp(BARRA_N_PRIMA_DI_QUADRA, 'i');
+  // Citata («la regex usa \n[2i]», «`\n[2i]`») e non usata come a capo: staccata da uno spazio o fra apici.
+  const BARRA_N_CITATA = new RegExp(`[\\s\`'"«/\\\\]${BARRA_N_PRIMA_DI_QUADRA}`, 'i');
 
-  // La critica con gli a capo veri: `\r\n` → `\n`, e la barra-n letterale usata come a capo.
+  // Una cifra o una quadra che non è ASCII («[２i]», «［2i］») vale la sua: la scala si legge su `\d`, e finiva nel riassunto.
+  const QUADRA_NON_ASCII = /[[［][^[\]［］\n]{0,20}[\]］]/g;
+  function quadreAscii(s) {
+    return s.replace(QUADRA_NON_ASCII, (q) => {
+      const n = q.normalize('NFKC');
+      return n !== q && /\d/.test(n) && (/^［|］$/.test(q) || !/\d/.test(q)) ? n : q;
+    });
+  }
+
+  // La critica con gli a capo veri: `\r\n` → `\n`, e la barra-n letterale usata come a capo. Un testo che ha già degli a
+  // capo veri, o che la barra-n la cita, non si tocca: ne nasceva un rilievo fantasma, pagato (#565). Il livello che le
+  // sta dopo lo respinge la regola sulle quadre, col motivo.
   function normalizeCritique(text) {
-    const s = String(text == null ? '' : text).replace(/\r\n?/g, '\n');
+    const s = quadreAscii(String(text == null ? '' : text).replace(/\r\n?/g, '\n'));
+    if (s.trim().includes('\n') || BARRA_N_CITATA.test(s)) return s;
     return ESCAPED_BREAK_BEFORE_BRACKET.test(s) ? s.replace(/(?:\\r)?\\n/g, '\n') : s;
   }
 
