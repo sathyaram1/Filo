@@ -103,4 +103,4 @@ function nomina(voci, adesso = Date.now()) {
   return `${voci.length} voci (${pezzi.length === 1 ? pezzi[0].replace(/^\d+ /, 'tutte ') : `${pezzi.slice(0, -1).join(', ')} e ${pezzi[pezzi.length - 1]}`})`;
 }
 
-module.exports = { scegli, nomina, ePassword, detto };
+module.exports = { scegli, nomina, ePassword };
