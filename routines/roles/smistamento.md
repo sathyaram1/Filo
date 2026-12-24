@@ -224,7 +224,7 @@ server cerca i principi anche sul titolo riscritto.
 ## Come finisci
 
 Uno dei comandi qui sopra (`guasto`, `ricevuti`, `doppione`, `automatica`,
-`pubblica`) chiude il compito. Poi rilascia il biglietto:
+`manutentore`, `pubblica`) chiude il compito. Poi rilascia il biglietto:
 
 ```bash
 node scripts/routine-channel.mjs release <biglietto> --role smistamento
