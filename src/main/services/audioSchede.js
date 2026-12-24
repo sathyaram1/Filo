@@ -1,0 +1,143 @@
+// Il suono di ogni scheda di Filo (#2406): quali suonano, e volume, muto e uscita di una sola. Il muto è quello della
+// scheda; volume e uscita li applica ai lettori della pagina il preload (preload/volume-scheda.js).
+// Prove: tests/unit/audioSchede.test.mjs e tests/volume-scheda.spec.mjs.
+'use strict';
+
+// Una scheda ferma da poco è «in pausa»; una che ha suonato stamattina no.
+const IN_PAUSA_MS = 30 * 60 * 1000;
+const RISPOSTA_MS = 1500;
+const RISPOSTA_USCITA_MS = 5000;
+const NOMI_APERTI_MS = 3000;
+const INCOGNITO = 'Scheda in incognito';
+
+let finestre = () => [];
+const attese = new Map();
+let giro = 0;
+
+function tutte() {
+  return finestre().flatMap((w) => {
+    try { return w && !w.isDestroyed() && w._filoTabs ? w._filoTabs.tabs.map((tab) => ({ tab, win: w })) : []; } catch (_) { return []; }
+  });
+}
+function contenuto(tab) {
+  try { const wc = tab.view && tab.view.webContents; return wc && !wc.isDestroyed() ? wc : null; } catch (_) { return null; }
+}
+const sitoDi = (tab) => { try { return new URL(tab.url).host; } catch (_) { return ''; } };
+
+// Quello che l'utente ha scelto vale per il sito aperto nella scheda, ricariche comprese: un altro sito riparte da zero.
+function stato(tab) {
+  const sito = sitoDi(tab);
+  if (!tab._audio || tab._audio.sito !== sito) tab._audio = { sito, volume: null, uscita: null, letto: null };
+  return tab._audio;
+}
+
+// Volume a zero o muto: il motore non la sente più, ma sta ancora suonando.
+const suona = (tab, s) => !!tab.audible || !!(tab._mediaInCorso && (tab.muted || s.volume === 0 || s.letto === 0));
+
+function riga({ tab, win }, ora) {
+  const s = stato(tab);
+  const attivo = suona(tab, s);
+  if (!attivo && !(tab.audioAt > 0 && ora - tab.audioAt <= IN_PAUSA_MS)) return null;
+  const incognito = !!win._filoIncognito;
+  const v = s.volume ?? s.letto;
+  return {
+    id: `scheda:${tab.id}`, nome: incognito ? INCOGNITO : String(tab.title || s.sito || 'Scheda'),
+    ...(incognito ? {} : { sito: s.sito.replace(/^www\./, '').replace(/\.[^.]*$/, '') }),
+    volume: v == null ? null : Math.round(v * 100), muto: !!tab.muted, attivo,
+    regolabile: v != null, uscita: s.uscita ? s.uscita.id : null, portabile: v != null,
+  };
+}
+
+function elenco({ ora = Date.now() } = {}) {
+  return tutte().map((x) => riga(x, ora)).filter(Boolean);
+}
+
+const trova = (id) => tutte().find((x) => `scheda:${x.tab.id}` === id) || null;
+
+// A ogni frame della pagina; risponde quando hanno risposto tutti, o allo scadere con chi c'è.
+function manda(wc, dati, ms) {
+  const n = giro += 1;
+  let frame = [];
+  try { frame = wc.mainFrame.framesInSubtree.filter((f) => /^(https?|file):/i.test(f.url)); } catch (_) {}
+  if (!frame.length) return Promise.resolve([]);
+  return new Promise((ok) => {
+    const a = { wc, attesi: frame.length, esiti: [] };
+    const fine = () => { clearTimeout(a.timer); attese.delete(n); ok(a.esiti); };
+    a.fine = fine;
+    a.timer = setTimeout(fine, ms);
+    attese.set(n, a);
+    for (const f of frame) { try { f.send('filo:volume-scheda', { id: n, ...dati }); } catch (_) { a.attesi -= 1; } }
+    if (a.esiti.length >= a.attesi) fine();
+  });
+}
+
+const almenoUno = (esiti) => esiti.some((e) => e.lettori > 0 && e.ok);
+
+// { ok, volume, muto, prima } o { ok: false, errore }.
+async function regola(id, { livello, passo, muto } = {}) {
+  const x = trova(id);
+  const wc = x && contenuto(x.tab);
+  if (!wc) return { ok: false, errore: 'programma-muto' };
+  const s = stato(x.tab);
+  const era = s.volume ?? s.letto;
+  const prima = era == null ? null : Math.round(era * 100);
+  let zittire = muto;
+  if (livello != null || passo) {
+    const nuovo = livello != null ? livello : prima == null ? null : Math.max(0, Math.min(100, prima + passo));
+    if (nuovo == null || !almenoUno(await manda(wc, { volume: nuovo / 100 }, RISPOSTA_MS))) return { ok: false, errore: 'scheda-non-regolabile' };
+    s.volume = nuovo / 100;
+    s.letto = s.volume;
+    if (muto == null && x.tab.muted && nuovo > 0 && (livello != null || passo > 0)) zittire = false;
+  }
+  if (zittire != null) x.win._filoTabs.setMuted(x.tab.id, zittire);
+  const v = s.volume ?? s.letto;
+  return { ok: true, volume: v == null ? null : Math.round(v * 100), muto: !!x.tab.muted, prima };
+}
+
+// `uscita`: { id, nome } col nome intero del sistema, che è quello con cui la elenca Chromium; null: quella del computer.
+async function porta(id, uscita) {
+  const x = trova(id);
+  const wc = x && contenuto(x.tab);
+  if (!wc) return { ok: false, errore: 'programma-muto' };
+  const s = stato(x.tab);
+  const prima = s.uscita;
+  s.uscita = uscita || null;
+  if (almenoUno(await manda(wc, { uscita: uscita ? uscita.nome : null }, RISPOSTA_USCITA_MS))) return { ok: true, prima };
+  s.uscita = prima;
+  return { ok: false, errore: 'uscita-non-cambiata' };
+}
+
+// Vero solo mentre Filo sta cercando l'uscita scelta per questa scheda (permessiPagine.js).
+const leggeUscite = (wc) => !!wc && wc._filoNomiUscite > Date.now();
+
+function dalMittente(event) {
+  return tutte().find((x) => contenuto(x.tab) === event.sender) || null;
+}
+
+function registra({ ipcMain, BrowserWindow }) {
+  finestre = () => BrowserWindow.getAllWindows();
+  ipcMain.handle('filo:volume-lettore', (event, { volume, scelto } = {}) => {
+    const x = dalMittente(event);
+    if (!x) return null;
+    const s = stato(x.tab);
+    if (Number.isFinite(volume) && volume >= 0 && volume <= 1) {
+      s.letto = volume;
+      if (scelto === true && s.volume != null) s.volume = volume;
+    }
+    return { volume: s.volume, uscita: s.uscita ? s.uscita.nome : null };
+  });
+  ipcMain.handle('filo:volume-uscite', (event, { apri } = {}) => {
+    const x = dalMittente(event);
+    const si = apri === true && !!x && !!stato(x.tab).uscita;
+    try { event.sender._filoNomiUscite = si ? Date.now() + NOMI_APERTI_MS : 0; } catch (_) {}
+    return si;
+  });
+  ipcMain.on('filo:volume-fatto', (event, { id, lettori, ok } = {}) => {
+    const a = attese.get(id);
+    if (!a || a.wc !== event.sender) return;
+    a.esiti.push({ lettori: Number(lettori) || 0, ok: ok === true });
+    if (a.esiti.length >= a.attesi) a.fine();
+  });
+}
+
+module.exports = { registra, elenco, regola, porta, leggeUscite, _perProve: { usaFinestre(fn) { finestre = fn; } } };
