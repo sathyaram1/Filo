@@ -76,6 +76,19 @@ test('la lettura sincrona degli appunti non sa chiedere: vale no finché l\'uten
   assert.equal(ses.controllo(wc, 'deprecated-sync-clipboard-read', 'https://spia.example', {}), true);
 });
 
+test('i nomi delle uscite audio li vede solo Filo, e solo mentre porta l\'audio di quella scheda altrove (#2406)', () => {
+  const ses = sessioneFinta();
+  const wc = wcFinto('https://radio.example/');
+  const elenco = (mediaType) => ses.controllo(wc, 'media', 'https://radio.example', { mediaType, securityOrigin: 'https://radio.example/' });
+  assert.equal(elenco('audio'), false);
+  wc._filoNomiUscite = Date.now() + 3000;
+  assert.equal(elenco('audio'), true);
+  assert.equal(elenco('video'), false, 'mai le fotocamere');
+  assert.equal(ses.controllo(wc, 'media', 'https://radio.example', { mediaType: 'audio' }), ses.controllo(wcFinto('https://radio.example/'), 'media', 'https://radio.example', { mediaType: 'audio' }), 'il microfono resta quello di prima');
+  wc._filoNomiUscite = Date.now() - 1;
+  assert.equal(elenco('audio'), false);
+});
+
 test('Filo stesso non si chiede niente: pagine filo:// e la cornice', () => {
   const ses = sessioneFinta();
   assert.deepEqual(chiedi(ses, wcFinto('filo://newtab/'), 'media', { mediaTypes: ['audio'] }), [true]);
