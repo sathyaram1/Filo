@@ -278,7 +278,7 @@ async function inStreaming({ payload, origin, signal, onDelta, onMeta }) {
       },
     });
     return { costEur: r.costEur, model, provider, vuota: !r.testo, secondi };
-  });
+  }, signal);
 }
 
 // ── La chat (#519) ───────────────────────────────────────────────────────────
