@@ -91,8 +91,16 @@
         if (viste.has(r.testo)) continue;
         viste.add(r.testo);
         const mia = r.segnalazione.map((x) => perNumero.get(x)).find(Boolean) || null;
-        righe.push({ versione: n.versione, testo: r.testo, ...(mia ? { mia: { creataIl: mia.creataIl, testo: `${testo(mia.titolo)} ${testo(mia.testo)}`.trim() } } : {}) });
+        for (const x of r.segnalazione) perNumero.delete(x);
+        righe.push({ versione: n.versione, testo: r.testo, ...(mia ? { mia: chiesta(mia) } : {}) });
       }
+    }
+    for (const m of sue) {
+      const cosa = testo(m.risposta) || testo(m.titolo) || testo(m.testo);
+      if (m.stato !== 'risolta' || !cosa || !piuNuova(m.versione, inUso) || piuNuova(m.versione, dati.versione)) continue;
+      // Una già detta da una riga col suo numero è uscita da `perNumero`.
+      if (numeroDi(m) > 0 && !perNumero.has(numeroDi(m))) continue;
+      righe.push({ versione: m.versione, testo: cosa, mia: chiesta(m) });
     }
     const qui = new Map(manifestoPubblico(capacita).map((c) => [c.id, c]));
     const voci = [];
