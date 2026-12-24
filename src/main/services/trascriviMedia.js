@@ -314,7 +314,7 @@ async function audioDalloStreaming(url, { wc = null, signal = null, avanza = () 
     if (r.byte.length > T.MAX_BYTE) throw T.troppoGrande(r.byte.length);
     return r.byte;
   }
-  if (r && r.annullato) throw errore('ABORTED', 'Trascrizione fermata.');
+  if (r && r.annullato) throw FERMATA();
   const motivo = (r && r.motivo) || 'generico';
   // Il dettaglio resta nel log come per «Salva video come…»: senza, il perché vero di un fallimento si perdeva (#3076).
   if (r && r.dettaglio) console.warn('[Filo video] audio da trascrivere non preso:', motivo, String(r.dettaglio).slice(0, 400));
