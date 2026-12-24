@@ -48,9 +48,10 @@ export function leggiRegistro(log) {
     else if (tipo === 'commit' && /^[0-9a-f]{40}$/.test(valore)) commit = valore;
     else if (tipo === 'rosso') rossi.add(valore);
     else if (tipo === 'instabile') instabili.add(valore);
+    else if (tipo === 'non-raggiunto') nonRaggiunti.add(valore);
   }
   if (!esito) return leggiRiassuntoVecchio(log);
-  return { completo: esito === 'completo', rossi, instabili, ...(commit ? { commit } : {}) };
+  return { completo: esito === 'completo', rossi, instabili, ...(commit ? { commit } : {}), ...(nonRaggiunti.size ? { nonRaggiunti } : {}) };
 }
 
 // Le corse di prima del registro hanno solo il riassunto a schermo («Rossi NUOVI: n», poi «  ✗ <prova>»): senza
