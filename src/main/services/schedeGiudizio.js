@@ -131,7 +131,7 @@ function noto(pagina, url, { finestra = null } = {}) {
   if (!k) return null;
   const suo = finestra && inIncognito.get(finestra);
   if (suo && suo.has(k)) return suo.get(k);
-  return (ricordo && ricordo.get(k)) || null;
+  return (ricordo.voci && ricordo.voci.get(k)) || null;
 }
 
 // «Apri» sull'avviso: l'utente la voleva, e la volta dopo si apre senza chiedere.
