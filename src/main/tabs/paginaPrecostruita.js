@@ -183,6 +183,7 @@ function segui(v) {
     posa(tm);
     wc.capturePage(undefined, { stayHidden: true }).catch(() => {});
   });
+  if (process.env.VAR_B) su(da, 'input-event', (_e, i) => { if (i.type === 'mouseDown' && v.arrivata) wc.capturePage(undefined, { stayHidden: true }).catch(() => {}); });
   // Una vista che si carica può prendersi la tastiera: resta alla scheda davanti.
   su(wc, 'focus', () => setImmediate(() => { if (viva === v) tm._tastieraAllaSchedaAttiva(); }));
 
