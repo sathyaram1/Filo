@@ -136,6 +136,7 @@ test('mouse fermo e clic: la pagina è già lì, senza una richiesta in più e i
     let page = await parti(openTab, s);
     await expect.poll(async () => (await scheda(app)).icona).toContain('data:image');
     const iconaInizio = (await scheda(app)).icona;
+    const larga = await page.evaluate(() => innerWidth);
     const tempi = [];
     for (const id of ['uno', 'due', 'tre']) {
       await fermoSu(page, `#${id}`);
