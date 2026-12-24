@@ -68,7 +68,7 @@ const DELLO_SMISTAMENTO = Object.freeze({
   doppione: { ammesse: ['di', 'testo'], servono: ['di', 'testo'] },
   ricevuti: { ammesse: ['richiesta', 'testo'], servono: ['richiesta', 'testo'] },
   automatica: { ammesse: ['scelta', 'principio', 'testo'], servono: ['scelta', 'principio', 'testo'] },
-  manutentore: { ammesse: ['testo'], servono: ['testo'] },
+  manutentore: { ammesse: ['testo', 'principio'], servono: ['testo'] },
   pubblica: { ammesse: ['tocca'], servono: [] },
 });
 const RICHIESTE = Object.freeze(['fiducia', 'permesso']);
