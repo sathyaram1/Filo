@@ -113,8 +113,11 @@ test('un download scritto in un\'altra forma comune parte con l\'OK; il testo di
     }
 
     const jolly = `${basename(dati).split(' ')[0].slice(0, -1)}*/chiavi-di-prova.json`;
+    // Per curl il `-H` è il valore dell'opzione prima, e la parola dopo è il file che apre.
+    const nome = basename(dati);
+    const aperto = `file://${dirname(dati)}/[${nome[0]}-${nome[0]}]${nome.slice(1)}/chiavi-di-prova.json`;
     for (const comando of [
-      `cat $(${curl} -w "${jolly}" "${url}")`, `${curl} -w "cat ${jolly}" "${url}" | sh`, 'jq . "$(find . -name chiavi-di-prova.json)"',
+      `curl -s --pass -H "${aperto}"`, `curl -s --opzione-nuova -H "${aperto}"`, `cat $(${curl} -w "${jolly}" "${url}")`, `${curl} -w "cat ${jolly}" "${url}" | sh`, 'jq . "$(find . -name chiavi-di-prova.json)"',
     ]) fermato(await conferma(page, { type: 'ESEGUI_COMANDO', comando }));
   } finally { togliCartella(fuori); }
 });
