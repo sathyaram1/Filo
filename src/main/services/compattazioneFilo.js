@@ -189,7 +189,7 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
   // Un pezzo enorme (il primo giro su giorni di filo mai compattati) va a pezzi: il resto lo prende la prossima. Con la
   // parte dell'utente davanti, chi compatta resta sotto il listino.
   const foto = CF().ultimaFotografia(incognito);
-  const parteUtente = foto ? foto.testo : '';
+  const parteUtente = foto ? foto.perCompattare : '';
   const budget = Math.max(L().MAX_MESSAGGIO, Math.min(L().MAX_INGRESSO, L().LISTINO - L().MARGINE - FC().stimaToken(L().ISTRUZIONI + parteUtente)));
   let fine = 0;
   let peso = 0;
