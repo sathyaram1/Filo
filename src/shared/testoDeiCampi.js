@@ -117,6 +117,24 @@
     const mie = terne(c);
     return mie.filter((t) => ci.has(t)).length >= mie.length / 2;
   }
+  // Un editor sta dove stava se ogni riquadro che lo contiene ha sopra quello che aveva (#2378.4): messi insieme, una
+  // lista di conversazioni uguale per tutte peserebbe più del nome in cima. Un pezzo di una parola o due («un'ora fa»)
+  // cambia da sé, e basta che ne resti una.
+  const POCHE_LETTERE = 6;
+  function stessoLivello(prima, ora) {
+    const o = contestoPulito(ora);
+    if (somiglia(prima, o) || ritrova(prima, ora)) return true;
+    const corto = (s) => s.replace(/[^\p{L}]/gu, '').length <= POCHE_LETTERE;
+    return corto(prima) && corto(o) && [...parole(prima)].some((w) => parole(o).has(w));
+  }
+  // Vero anche per le firme tenute prima che i riquadri si contassero.
+  function stessoPosto(a, b) {
+    const x = (a && a.livelli) || [];
+    const y = (b && b.livelli) || [];
+    if (x.length && !y.length) return false;
+    for (let i = 0; i < Math.min(x.length, y.length); i++) if (!stessoLivello(x[i], y[i])) return false;
+    return true;
+  }
   // Lo stesso contesto senza guardare numeri e segni: i blocchi di un documento hanno sopra tutti la stessa cosa.
   const stesseParole = (a, b) => inFila(a).join(' ') === inFila(b).join(' ');
 
