@@ -399,6 +399,23 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
   destro.emetti('context-menu', {}, { frame: destro.mainFrame });
   assert.equal(P.gestoPerFilo(destro), true, 'il menu lo apre il documento che ha ricevuto il tasto destro');
 
+  // #3423.1 — Chromium dà il clic anche a un documento ancora vuoto: riceverlo prima di disegnare non basta.
+  const vuoto = schedaFinta(P);
+  arriva(vuoto);
+  ora += 450;
+  clic(vuoto);
+  assert.equal(P.gestoDellaPagina(vuoto, vuoto.mainFrame, null, null, false), false, 'ricevuto senza aver disegnato');
+  P.aperturaScelta(vuoto, 'https://scelta.example/');
+  vuoto.emetti('context-menu', {}, { frame: vuoto.mainFrame });
+  assert.equal(P.gestoPerFilo(vuoto), false, 'né il clic né il menu che ne segue');
+  assert.equal(P.perUnaFinestra(vuoto, 'https://scelta.example/', 'https://subito.example/'), false, 'né una finestra, né il collegamento sotto il clic');
+  ora += 1200;
+  clic(vuoto);
+  assert.equal(P.gestoDellaPagina(vuoto, vuoto.mainFrame, null, null, true), true, 'dopo il disegno');
+  P.aperturaScelta(vuoto, 'https://scelta.example/');
+  assert.equal(P.gestoPerFilo(vuoto), true);
+  assert.equal(P.perUnaFinestra(vuoto, 'https://scelta.example/', 'https://subito.example/'), true);
+
   // La ricevuta di un documento lasciato, arrivata in ritardo, non vale per quello nuovo.
   const lasciata = schedaFinta(P);
   arriva(lasciata);
