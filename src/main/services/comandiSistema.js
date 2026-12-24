@@ -1300,7 +1300,7 @@ const wifi = (q) => Wifi.wifi(q, { computer, fallito, radio, radioLetta, annunci
 // La porta unica dei due cammini (chat e tasti): stessa richiesta, stesso risultato.
 // Ogni comando (non le letture degli elenchi) entra nel filo da qui, da qualunque strada arrivi (#1561).
 function nelFilo(richiesta, r) {
-  try { require('./accaduti').comandoSistema(richiesta, r); } catch (_) {}
+  try { require('./accaduti').comandoSistema(richiesta.cosa === 'volume' ? ComandiAudio.perIlFilo(richiesta, r) : richiesta, r); } catch (_) {}
   return r;
 }
 
