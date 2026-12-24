@@ -489,6 +489,14 @@
         if (ev.cosa === 'rete' && ev.online && stringa(ev.nome)) return g([campo(ev.nome, 80)], 'dai nomi di reti e dispositivi');
         if (ev.cosa === 'bluetooth') return g([campo(ev.dispositivo, 80)], 'dai nomi di reti e dispositivi');
         return [];
+      case 'azione': {
+        if (!stringa(ev.nomiDi)) return [];
+        const e = ev.esito || {};
+        // Titolo e pulsante di una pagina li nomina l'esito: i parametri li ha scritti chi ha chiesto l'azione.
+        const chiesti = ev.nomiDi === 'pagine' || ev.nomiDi === 'etichette' ? [] : foglie(ev.parametri);
+        return g([...chiesti, e.fatto, e.errore].filter(stringa).map((t) => campo(t)), fonteDeiNomi(ev.nomiDi));
+      }
+      case 'notifica': return stringa(ev.nomiDi) ? g([campo(ev.testo, 400)], fonteDeiNomi(ev.nomiDi)) : [];
       default: return [];
     }
   }
