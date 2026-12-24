@@ -144,7 +144,7 @@ class AperturaSchede {
       // sandbox nemmeno quel mondo ha Node.
       // Il costo si paga solo dove serve: nei sottoframe page-preload.js
       // carica i content script alla PRIMA interazione, non al caricamento.
-      ...(isInternal ? {} : { nodeIntegrationInSubFrames: true }),
+      ...(isInternal ? { additionalArguments: CacheCodice.perLePagine() } : { nodeIntegrationInSubFrames: true }),
       ...(partition ? { partition } : {}),
     };
     // #145 — le schede ripristinate non devono far ripartire i media da sole. Lo blocca il
