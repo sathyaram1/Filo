@@ -70,39 +70,34 @@ export function memoriaSpecVerdi(root, sha) {
   return { file, chiave, verdi: leggiSpecVerdi(file, chiave), segna(specs) { this.verdi = segnaSpecVerdi(file, chiave, specs); } };
 }
 
-// La riga che porta i verdi nel piano: la sessione dopo gira su un'altra macchina, e la memoria qui sopra muore con questa.
-const PREFISSO = 'Controlli già verdi su ';
-const RIGA = /^\s*Controlli già verdi su ([0-9a-f]{40}): (\[.*\])\s*$/;
-
-/** La riga da copiare nel piano, '' senza verdi. PURA. */
-export function rigaVerdi(chiave, verdi) {
-  const elenco = [...(verdi || [])].map(String).sort();
-  return chiave && elenco.length ? `${PREFISSO}${chiave}: ${JSON.stringify(elenco)}` : '';
+function memoriaQui(root) {
+  const testa = git(['rev-parse', 'HEAD'], root);
+  return testa.ok ? memoriaSpecVerdi(root, testa.out) : null;
 }
 
-/** L'ultima riga dei verdi di un piano: { chiave, verdi } o null. PURA. */
-export function verdiDalPiano(piano) {
-  let trovata = null;
-  for (const riga of String(piano || '').split('\n')) {
-    const m = RIGA.exec(riga);
-    if (!m) continue;
-    let elenco = null;
-    try { elenco = JSON.parse(m[2]); } catch (_) { continue; }
-    if (Array.isArray(elenco) && elenco.every((s) => typeof s === 'string')) trovata = { chiave: m[1], verdi: elenco };
-  }
-  return trovata;
+const SPEC = /^tests\/[\w./-]+\.spec\.mjs$/;
+
+/** { chiave, verdi } con soli percorsi di spec, o null: passa dal server, e una forma chiusa non porta testo libero. PURA. */
+export function verdiValidi(dati) {
+  if (!dati || typeof dati !== 'object' || !/^[0-9a-f]{40}$/.test(String(dati.chiave || '')) || !Array.isArray(dati.verdi)) return null;
+  const verdi = [...new Set(dati.verdi.filter((s) => typeof s === 'string' && SPEC.test(s)))].sort();
+  return verdi.length ? { chiave: dati.chiave, verdi } : null;
+}
+
+/** I verdi da mandare col rilascio per ripresa: la sessione dopo gira su un'altra macchina, e la memoria muore con questa. */
+export function verdiDaPassare(root) {
+  const memoria = memoriaQui(root);
+  return memoria ? verdiValidi({ chiave: memoria.chiave, verdi: [...memoria.verdi] }) : null;
 }
 
 /**
- * Chi riprende un lavoro su una macchina nuova si ritrova i verdi che il piano porta, se il contenuto del ramo è lo
- * stesso: un commit in più cambia la chiave e non vale niente. Quanti ne ha segnati.
+ * Chi riprende su una macchina nuova si ritrova i verdi arrivati dal server, se il contenuto del ramo è lo stesso: un
+ * commit in più cambia la chiave e non valgono niente. Quanti ne ha segnati.
  */
-export function seminaVerdiDalPiano(root, piano) {
-  const dalPiano = verdiDalPiano(piano);
-  if (!dalPiano) return 0;
-  const testa = git(['rev-parse', 'HEAD'], root);
-  const memoria = testa.ok ? memoriaSpecVerdi(root, testa.out) : null;
-  if (!memoria || memoria.chiave !== dalPiano.chiave) return 0;
-  memoria.segna(dalPiano.verdi);
-  return dalPiano.verdi.length;
+export function seminaVerdi(root, dati) {
+  const arrivati = verdiValidi(dati);
+  const memoria = arrivati ? memoriaQui(root) : null;
+  if (!memoria || memoria.chiave !== arrivati.chiave) return 0;
+  memoria.segna(arrivati.verdi);
+  return arrivati.verdi.length;
 }
