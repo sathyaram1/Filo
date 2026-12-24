@@ -15,7 +15,8 @@
 
   const testo = (v) => (typeof v === 'string' ? v.trim() : '');
   const numeriDi = (s) => (Array.isArray(s) ? s : [s]).map(Number).filter((n) => Number.isInteger(n) && n > 0);
-  const versioneValida = (v) => /^\d+\.\d+\.\d+$/.test(String(v || ''));
+  const numeroDi = (m) => Number((/^#?(\d+)/.exec(String(m.num || '')) || [])[1]) || 0;
+  const versioneValida = (v) =>/^\d+\.\d+\.\d+$/.test(String(v || ''));
   // Una versione illeggibile non è più nuova di niente.
   const piuNuova = (a, b) => versioneValida(a) && versioneValida(b) && global.SN_PATCH_NOTES.cmpVersion(a, b) > 0;
 
