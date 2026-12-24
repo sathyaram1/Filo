@@ -135,9 +135,9 @@ describe('una pagina guardata, cliccata o compilata è testo di sconosciuti', ()
     'SCRIVI_NELLA_PAGINA col valore cambiato dal sito': { testo: 'ciao', _output: { paginaAgita: true, scritto: true, valore: SEGRETO, url } },
     'SCRIVI_NELLA_PAGINA con le voci di una tendina': { testo: 'x', _output: { paginaAgita: true, errore: 'la tendina non ha quella voce', voci: ['scegli', SEGRETO], url } },
   };
-  for (const [nome, x] of Object.entries(agite)) {
-    const letta = [{ type: nome.split(' ')[0], ...x }];
-    test(`${nome}: codice e password non escono in ricerca, navigazione e campo di un altro sito`, () => {
+  const lette = Object.entries(agite).map(([nome, x]) => [nome, [{ type: nome.split(' ')[0], ...x }]]);
+  test('codice e password non escono in ricerca, navigazione e campo di un altro sito', () => {
+    for (const [nome, letta] of lette) {
       for (const valore of ['482913', 'Zq7#mR42kLp']) {
         for (const a of [
           { type: 'CERCA_WEB', query: `prova ${valore}` },
