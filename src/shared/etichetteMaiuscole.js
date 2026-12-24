@@ -1,5 +1,5 @@
-// Le etichette dei codici con le maiuscole («Codice Abbonamento», «Event code:», #1834): dalla forma non si distinguono
-// dal nome di un servizio («Telegram code»). Le usa pavimento.js, che ne ha le regole; le parole comuni arrivano dal
+// Le etichette dei codici con le maiuscole («Codice Abbonamento», «Event code:», #1834), che dalla forma somigliano a un
+// servizio («Telegram code»), e quelle di più parole. Le regole le ha pavimento.js; le parole comuni arrivano dal
 // dizionario di Filo (nomiComuni.js), e senza restano coperte. Prove: tests/unit/pavimentoEtichetteMaiuscole.test.mjs.
 
 (function (global) {
