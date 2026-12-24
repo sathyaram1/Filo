@@ -219,10 +219,31 @@
   }
 
   const DI_UNA_CHAT = new Set(['azione', 'ricerca']);
-  // Gli eventi di ogni messaggio dell'utente (chiave → eventi in ordine), quelli dopo il messaggio dell'utente prima,
-  // di qualunque chat, e fino al suo. `da`: da dove parte il primo. Un seguito (#1296) sta dentro il turno che segue.
-  function eventiPerMessaggi(lista, eventi, { da = null, chiave = (m) => `${m.chat}|${m.ts}` } = {}) {
-    const out = new Map();
+  // I messaggi che portano in testa le cose successe, con da dove le contano: dal messaggio dell'utente prima, di qualunque
+  // chat, ma non oltre il limite dei giorni di quando sono partiti. L'inizio dipende solo dal messaggio, mai da chi chiede
+  // né da quando: la chat e la compattazione devono contare uguale (#1563.9). Un seguito (#1296) sta nel turno che segue.
+  function portatori(lista, giorni) {
+    let prima = -Infinity;
+    const out = [];
+    for (const m of Array.isArray(lista) ? lista : []) {
+      if (!m || m.riga || m.role !== 'user' || m.seguito) continue;
+      const t = Date.parse(m.ts);
+      if (!Number.isFinite(t)) continue;
+      out.push({ m, t, da: Math.max(prima, giorni == null ? -Infinity : global.SN_FILO_CONTESTO.taglio(t, giorni)) });
+      prima = t;
+    }
+    return out;
+  }
+  // Da quando leggere il filo per avere tutto quello che portano i messaggi da `dal` (ms) in poi.
+  function inizioEventi(lista, { dal, giorni = null }) {
+    const primo = portatori(lista, giorni).find((x) => x.t >= dal);
+    return primo ? Math.min(dal, primo.da) : dal;
+  }
+  // Gli eventi in testa a ogni messaggio dell'utente. `dal` (ms): i messaggi prima non ne ricevono. → { perMessaggio:
+  // chiave → eventi in ordine, saltati: gli eventi oltre il limite dei giorni, che nessun messaggio ha mai portato }.
+  function eventiPerMessaggi(lista, eventi, { dal = -Infinity, giorni = null, chiave = (m) => `${m.chat}|${m.ts}` } = {}) {
+    const perMessaggio = new Map();
+    const saltati = new Set();
     const turni = turniDi(lista);
     const nelTurno = (ev, t) => DI_UNA_CHAT.has(ev.tipo) && stringa(ev.chat)
       && (turni.get(ev.chat) || []).some(([u, r]) => t >= u && t <= r);
@@ -230,19 +251,16 @@
       .map((ev, i) => ({ ev, i, t: Date.parse(ev && ev.ts) }))
       .filter((x) => x.ev && Number.isFinite(x.t) && !nelTurno(x.ev, x.t))
       .sort((a, b) => (a.t - b.t) || (a.i - b.i));
-    let prec = da == null ? -Infinity : Date.parse(da);
-    if (!Number.isFinite(prec)) prec = -Infinity;
     let k = 0;
-    while (k < ordinati.length && ordinati[k].t <= prec) k++;
-    for (const m of Array.isArray(lista) ? lista : []) {
-      if (!m || m.riga || m.role !== 'user' || m.seguito) continue;
-      const t = Date.parse(m.ts);
-      if (!Number.isFinite(t)) continue;
+    for (const { m, t, da } of portatori(lista, giorni)) {
       const presi = [];
-      while (k < ordinati.length && ordinati[k].t <= t) presi.push(ordinati[k++].ev);
-      out.set(chiave(m), presi);
+      for (; k < ordinati.length && ordinati[k].t <= t; k++) {
+        if (t < dal) continue;
+        if (ordinati[k].t <= da) saltati.add(ordinati[k].ev); else presi.push(ordinati[k].ev);
+      }
+      perMessaggio.set(chiave(m), presi);
     }
-    return out;
+    return { perMessaggio, saltati };
   }
 
   const MAX_RIGHE_EVENTI = 60;
@@ -530,7 +548,7 @@
   }
 
   global.SN_TRATTO_VIVO = {
-    MAX_RIGHE_EVENTI, MAX_SITI, MAX_TITOLI, sezioniUtente, datiDellUtente, INGRESSI_CON_DATI, parteUtente, confronta, rendiCambiate, turniDi, eventiPerMessaggi,
+    MAX_RIGHE_EVENTI, MAX_SITI, MAX_TITOLI, sezioniUtente, datiDellUtente, INGRESSI_CON_DATI, parteUtente, confronta, rendiCambiate, turniDi, inizioEventi, eventiPerMessaggi,
     rendiEventi, rendiPagine, rigaDi, daFuoriDi, rileggi, RILETTO_MAX_CARATTERI, preambolo, righeMemoria, unisciDaFuori,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

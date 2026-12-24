@@ -1189,18 +1189,24 @@ test('statusUnreadable: solo il ciphertext, non gli stati storti', () => {
   assert.equal(MR.statusUnreadable(null), false);
 });
 
-test('sectionsReliable: sezioni via solo se NESSUNO stato si legge', () => {
+test('sectionsReliable: sezioni via quando una parte non trascurabile degli stati non si legge (#1042)', () => {
   const cifrato = { _id: 'a', status: CIFRATO };
   const chiaro = { _id: 'b', status: 'todo' };
+  const lista = (n, illeggibili) => Array.from({ length: n }, (_, i) => (i < illeggibili ? cifrato : chiaro));
   // Coda vuota: niente dice il contrario, e "(0)" lì è la verità.
   assert.equal(MR.sectionsReliable([]), true);
   assert.equal(MR.sectionsReliable(undefined), true);
   assert.equal(MR.sectionsReliable([chiaro, chiaro]), true);
-  // Caso misto: un documento storto non toglie le sezioni a tutti (e non fa
-  // divergere le due pagine, che è il difetto che #509 esiste per togliere).
-  assert.equal(MR.sectionsReliable([cifrato, chiaro]), true);
+  // Un documento storto fra tanti leggibili non toglie le sezioni a tutti.
+  assert.equal(MR.sectionsReliable(lista(1000, 1)), true);
+  assert.equal(MR.sectionsReliable(lista(100, 10)), true);
+  // Senza chiave pochi documenti vecchi in chiaro non bastano a far credere le schede giuste.
+  assert.equal(MR.sectionsReliable(lista(100, 11)), false);
+  assert.equal(MR.sectionsReliable(lista(500, 480)), false);
+  assert.equal(MR.sectionsReliable([cifrato, chiaro]), false);
   // Nessuna chiave su questo computer: nessuno stato si legge.
   assert.equal(MR.sectionsReliable([cifrato, cifrato]), false);
+  assert.equal(MR.QUOTA_ILLEGGIBILI, 0.1);
 });
 
 test('publicStateLabel: aperta/chiusa, e niente quando non si sa nemmeno quello', () => {
@@ -1566,12 +1572,46 @@ test('livelli L4: verde passa, rosso boccia (col tasto), ambra saltato, grigio n
   assert.match(niente.pannello.testo, /non ancora fatto/);
 });
 
+// #1329.1: dopo un salto il cui rinvio al cancello non è riuscito (GitHub giù) la pratica resta `design`/`secaudit`
+// con l'audit «saltato»: la pagina da browser la tiene fra le bocciature e il server accetta di nuovo il salto, quindi
+// anche la scheda in Filo offre il tasto, col commit saltato. Riuscito il rinvio lo stato cambia, e il tasto se ne va.
+test('livelli L4: il salto già segnato col rinvio fallito offre ancora il tasto, come la pagina da browser', () => {
+  const sha = 'ab12'.repeat(10);
+  const fermo = { status: 'design', statusReason: 'secaudit', livelli: { l4: { esito: 'saltato', by: 'owner', sha, testo: 'x' } } };
+  const l4 = MR.livelloL4(fermo);
+  assert.deepEqual(l4.pannello.azioni, ['salta_l4']);
+  assert.equal(l4.pannello.sha, sha);
+  assert.equal(l4.pannello.conSi, false);
+  assert.match(l4.pannello.righe.map((r) => r.valore).join(' '), /Saltato dall/);
+  // Il vecchio nome del motivo vale come il nuovo (lo legge anche il server).
+  assert.equal(MR.saltoAuditOfferto({ status: 'design', blockReason: 'secaudit', livelli: { l4: { esito: 'saltato' } } }), true);
+  // Rinviato al cancello: la pratica non è più ferma sul controllo, niente tasto.
+  assert.deepEqual(MR.livelloL4({ status: 'revision_capability', livelli: { l4: { esito: 'saltato', sha } } }).pannello.azioni, []);
+  assert.deepEqual(MR.livelloL4({ status: 'design', statusReason: 'loop', livelli: { l4: { esito: 'saltato', sha } } }).pannello.azioni, []);
+  // Le pratiche vecchie senza traccia dell'audit, ferme sul controllo, restano salvabili; una bocciatura sempre.
+  assert.deepEqual(MR.livelloL4({ status: 'design', statusReason: 'secaudit' }).pannello.azioni, ['salta_l4']);
+  assert.equal(MR.saltoAuditOfferto({ status: 'done', livelli: { l4: { esito: 'fail' } } }), true);
+  assert.equal(MR.saltoAuditOfferto({}), false);
+});
+
 // #3173: una richiesta sola. Il server ha messo nel testo i file delle guardie e segnato `conSi`: il tasto vale salto e sì.
 test('livelli L4: una bocciatura con i file delle guardie porta conSi, solo da bocciata', () => {
   assert.equal(MR.livelloL4({ livelli: { l4: { esito: 'fail', testo: 'x', conSi: true } } }).pannello.conSi, true);
   assert.equal(MR.livelloL4({ livelli: { l4: { esito: 'fail', testo: 'x' } } }).pannello.conSi, false);
   assert.equal(MR.livelloL4({ livelli: { l4: { esito: 'saltato', testo: 'x', conSi: true } } }).pannello.conSi, false);
   assert.equal(MR.livelloL4({ livelli: { l4: { esito: 'fail', testo: 'x', conSi: 'true' } } }).pannello.conSi, false);
+});
+
+// #2628: un difetto da correggere su un lavoro fidato è tornato da solo in correzione: la scheda lo dice, col perché.
+test('livelli L4: la bocciatura tornata da sola in correzione lo dice, col perché e senza il tasto del salto', () => {
+  const tornata = MR.livelloL4({ livelli: { l4: { esito: 'fail', testo: 'Il titolo va scritto come testo.', rimandoDaSolo: true, conSi: true } } });
+  assert.equal(tornata.pannello.righe.find((r) => r.etichetta === 'Esito').valore, 'Bocciato, tornato in correzione da solo');
+  assert.equal(tornata.pannello.testo, 'Il titolo va scritto come testo.');
+  assert.deepEqual(tornata.pannello.azioni, []);
+  assert.equal(tornata.pannello.conSi, false);
+  const allOwner = MR.livelloL4({ livelli: { l4: { esito: 'fail', testo: 'x', rimandoDaSolo: false } } });
+  assert.equal(allOwner.pannello.righe.find((r) => r.etichetta === 'Esito').valore, 'Bocciato');
+  assert.deepEqual(allOwner.pannello.azioni, ['salta_l4']);
 });
 
 // #2627: il salto dell'owner tenuto dal server dopo un riallineamento a modifiche identiche dice su quale punta vale.

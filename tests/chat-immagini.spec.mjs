@@ -5,77 +5,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
-
-const NEWTAB = 'filo://newtab/';
-
-// Foto finte ma vere (PNG che il browser disegna), di colori diversi, scaricate «dal web» dal main.
-async function preparaImmagini(app, quante, { w = 320, h = 220 } = {}) {
-  await app.evaluate(({ nativeImage }, { quante, w, h }) => {
-    const png = (k) => {
-      const buf = Buffer.alloc(w * h * 4);
-      for (let i = 0; i < w * h; i++) { buf[i * 4] = (40 * k) % 255; buf[i * 4 + 1] = 120; buf[i * 4 + 2] = 200 - 20 * k; buf[i * 4 + 3] = 255; }
-      return nativeImage.createFromBitmap(buf, { width: w, height: h }).toPNG();
-    };
-    const C = globalThis.__filoImmaginiDelleRisposte;
-    C._dip.tavily = async () => [];
-    C._dip.commons = async () => Array.from({ length: quante }, (_, k) => ({
-      immagine: `https://upload.wikimedia.org/antilope-${k}.png`, titolo: `Antilope ${k + 1}`, sito: 'commons.wikimedia.org',
-      pagina: `https://commons.wikimedia.org/wiki/File:Antilope_${k + 1}.png`,
-    }));
-    globalThis.__scaricate = [];
-    C._dip.scarica = async (url) => {
-      globalThis.__scaricate.push(url);
-      const k = Number((/antilope-(\d+)/.exec(url) || [])[1]);
-      return new Response(png(k), { status: 200 });
-    };
-  }, { quante, w, h });
-}
-
-// Il modello finto: al primo giro chiama lo strumento dato, poi risponde col testo, dove $ID0, $ID1… sono gli id
-// che l'esito gli ha dato.
-async function stubModello(app, { chiamata, finale, conPittore = true }) {
-  await app.evaluate(async ({ nativeImage }, { chiamata, finale, conPittore }) => {
-    const C = globalThis.SN_CONST;
-    await globalThis.SN_STORAGE.updateSettings({
-      useDefaultModels: false,
-      apiKeys: { openrouter: 'k-test' },
-      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash', [C.ACTIONS.IMAGE_GEN]: conPittore ? 'pittore' : '' },
-      modelRegistry: globalThis.SN_TEST_MODELS.registry,
-    });
-    globalThis.__chiamate = 0;
-    globalThis.__disegni = [];
-    globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, modalities, messages }) => {
-      if (Array.isArray(modalities) && modalities.includes('image')) {
-        globalThis.__disegni.push({ modello: attempts[0].model, testo: messages.map((m) => m.content).join('\n') });
-        const w = 256; const h = 256;
-        const buf = Buffer.alloc(w * h * 4, 180);
-        return { text: '', images: [`data:image/png;base64,${nativeImage.createFromBitmap(buf, { width: w, height: h }).toPNG().toString('base64')}`], model: attempts[0].model, provider: attempts[0].provider, usage: {} };
-      }
-      return { text: JSON.stringify({ text: '', actions: [] }), model: attempts[0].model, provider: attempts[0].provider, usage: {} };
-    };
-    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta, onToolCall }) => {
-      const n = globalThis.__chiamate++;
-      const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, reasoningDetails: [] };
-      if (n === 0) {
-        const c = { id: 'c0', name: 'web', arguments: JSON.stringify(chiamata) };
-        try { onToolCall && onToolCall({ id: c.id, name: c.name }); } catch (_) {}
-        return { ...base, text: '', toolCalls: [c], finishReason: 'tool_calls' };
-      }
-      const esiti = messages.filter((m) => m.role !== 'system').map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
-      globalThis.__vistoDalModello = esiti;
-      const ids = [...new Set(esiti.match(/\b[ig]\d+\b(?=:|,|\))/g) || [])];
-      let text = finale;
-      ids.forEach((id, k) => { text = text.split(`$ID${k}`).join(id); });
-      for (let i = 0; i < text.length; i += 9) { try { onDelta && onDelta(text.slice(i, i + 9)); } catch (_) {} }
-      return { ...base, text, toolCalls: [], finishReason: 'stop' };
-    };
-  }, { chiamata, finale, conPittore });
-}
-
-async function chiedi(page, testo) {
-  await page.locator('#input').fill(testo);
-  await page.locator('#sendBtn').click();
-}
+import { NEWTAB, preparaImmagini, stubModello, chiedi, fotoInRisposta } from './helpers/chatImmagini.mjs';
 
 test('«antilope immagine»: le foto stanno nella risposta, fra un pezzo di testo e l\'altro, e il carosello scorre', async ({ app, openTab }) => {
   test.setTimeout(150_000);
@@ -184,16 +114,6 @@ test('senza un modello che disegna Filo non chiama nessuno e il modello sa dove 
   expect(visto).toContain('alla voce «Immagini create in chat»');
 });
 
-async function fotoInRisposta(app, openTab, { quante = 2, finale = 'Ecco.\n\n[[immagini: $ID0, $ID1]]\n\nFine.', w, h } = {}) {
-  await preparaImmagini(app, quante, { w, h });
-  await stubModello(app, { chiamata: { azione: 'immagini', query: 'antilope' }, finale });
-  const page = await openTab(NEWTAB);
-  await chiedi(page, 'antilope immagine');
-  const imgs = page.locator('.dash-bubble-filo .filo-galleria-img');
-  await expect(imgs.first()).toBeVisible({ timeout: 30_000 });
-  await expect.poll(() => imgs.evaluateAll((els) => els.every((e) => e.complete && e.naturalWidth > 0)), { timeout: 15_000 }).toBe(true);
-  return { page, imgs };
-}
 
 test('una foto sola e larga (16:9) sta tutta dentro la risposta, senza parti fuori dal bordo', async ({ app, openTab }) => {
   test.setTimeout(120_000);
@@ -207,6 +127,19 @@ test('una foto sola e larga (16:9) sta tutta dentro la risposta, senza parti fuo
   expect(m.fuori, JSON.stringify(m)).toBeLessThanOrEqual(1);
   expect(m.foto, JSON.stringify(m)).toBeLessThanOrEqual(m.bolla);
   expect(Math.abs(m.larga / m.alta - 16 / 9), 'non deformata').toBeLessThan(0.05);
+});
+
+test('una foto sola alta e stretta (1:4) ha la cornice della foto, senza bande ai lati (#2272.2)', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  const { page } = await fotoInRisposta(app, openTab, { quante: 1, w: 300, h: 1200, finale: 'Ecco il faro.\n\n[[immagine: $ID0]]\n\nAlto.' });
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'Ecco il faro.' });
+  const m = await bolla.evaluate((b) => {
+    const i = b.querySelector('.filo-galleria-img').getBoundingClientRect();
+    return { larga: i.width, alta: i.height, didascalia: b.querySelector('figcaption').getBoundingClientRect().width };
+  });
+  expect(m.didascalia, 'la didascalia è più larga della foto: è il caso che allargava la cornice').toBeGreaterThan(m.larga);
+  expect(Math.abs(m.larga / m.alta - 0.25), JSON.stringify(m)).toBeLessThan(0.02);
+  await bolla.screenshot({ path: 'tests/.shots/3358-foto-alta-stretta.png' }).catch(() => {});
 });
 
 test('tasto destro su una foto trovata: salva il file, copia e cerca l\'indirizzo del web, mai quello della copia', async ({ app, openTab }) => {
@@ -310,6 +243,79 @@ test('fermata a metà, la risposta tiene a schermo le foto della parte già scri
   await expect(page.getByText('Fermato a metà della risposta')).toBeVisible({ timeout: 10_000 });
   await expect(bolla.locator('.filo-galleria-img')).toHaveCount(2, { timeout: 10_000 });
   await expect(bolla).not.toContainText('[[immagin');
+  // Riaperta, la risposta fermata ha ancora le sue foto: le ha salvate il main, non le ridisegna la pagina (#2272.2).
+  await expect.poll(() => app.evaluate(async () => {
+    const chats = await globalThis.SN_FILO_CHATS.list({ nascoste: true });
+    return chats.flatMap((c) => c.messages || []).filter((m) => m.role === 'filo' && /Ecco le antilopi/.test(m.text || '')).flatMap((m) => m.immagini || []).flatMap((g) => g.voci).length;
+  }), { timeout: 10_000 }).toBe(2);
+  await page.reload();
+  const riaperta = page.locator('.dash-bubble-filo', { hasText: 'Ecco le antilopi' });
+  await expect(riaperta).toBeVisible({ timeout: 20_000 });
+  await expect(riaperta.locator('.filo-galleria-img')).toHaveCount(2);
+  await expect.poll(() => riaperta.locator('.filo-galleria-img').evaluateAll((els) => els.filter((e) => e.complete && e.naturalWidth > 0).length), { timeout: 15_000 }).toBe(2);
+});
+
+test('«rimettimi la seconda foto da sola»: al messaggio dopo la foto già mostrata torna nella risposta (#2272.1)', async ({ app, openTab }) => {
+  test.setTimeout(150_000);
+  const { page } = await fotoInRisposta(app, openTab, { quante: 3, finale: 'Ecco tre antilopi.\n\n[[immagini: $ID0, $ID1, $ID2]]' });
+  const prima = page.locator('.dash-bubble-filo', { hasText: 'Ecco tre antilopi.' });
+  await expect(prima.locator('.filo-galleria-img')).toHaveCount(3);
+  const seconda = await prima.locator('.filo-galleria-img').nth(1).getAttribute('src');
+  // Il turno dopo il modello non cerca: cita la seconda foto col codice che ha ancora davanti nella conversazione.
+  await app.evaluate(() => {
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta }) => {
+      const visto = messages.map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
+      const ids = [...new Set(visto.match(/\b[ig]\d+\b(?=:|,|\))/g) || [])];
+      const text = `Eccola di nuovo.\n\n[[immagine: ${ids[1]}]]`;
+      globalThis.__citata = ids[1];
+      if (onDelta) onDelta(text);
+      return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, reasoningDetails: [], text, toolCalls: [], finishReason: 'stop' };
+    };
+  });
+  await chiedi(page, 'rimettimi la seconda foto da sola');
+  const dopo = page.locator('.dash-bubble-filo', { hasText: 'Eccola di nuovo.' });
+  await expect(dopo).toBeVisible({ timeout: 30_000 });
+  expect(await app.evaluate(() => globalThis.__citata)).toMatch(/^i\d+$/);
+  await expect(dopo.locator('.filo-galleria-img')).toHaveCount(1);
+  await expect(dopo.locator('.filo-galleria-img')).toHaveAttribute('src', seconda);
+  await expect.poll(() => dopo.locator('.filo-galleria-img').evaluate((e) => e.complete && e.naturalWidth > 0), { timeout: 10_000 }).toBe(true);
+  // Riaperta la scheda, la foto rimessa resta: si è salvata col messaggio.
+  await page.reload();
+  const riaperta = page.locator('.dash-bubble-filo', { hasText: 'Eccola di nuovo.' });
+  await expect(riaperta.locator('.filo-galleria-img')).toHaveAttribute('src', seconda, { timeout: 20_000 });
+});
+
+// Trascinamento vero dalla pagina (via DevTools): il dragstart parte dalla foto, e Chromium consegna i dati che si lasciano.
+async function trascina(page, da, a) {
+  const s = await page.context().newCDPSession(page);
+  await s.send('Input.setInterceptDrags', { enabled: true });
+  const r = await da.boundingBox();
+  const t = await a.boundingBox();
+  const [px, py, x, y] = [r.x + r.width / 2, r.y + r.height / 2, t.x + t.width / 2, t.y + t.height / 2];
+  const preso = new Promise((ok) => s.once('Input.dragIntercepted', (e) => ok(e.data)));
+  await s.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: px, y: py, button: 'left', buttons: 1, clickCount: 1 });
+  await s.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: px + 30, y: py + 30, button: 'left', buttons: 1 });
+  const data = await preso;
+  for (const type of ['dragEnter', 'dragOver', 'drop']) await s.send('Input.dispatchDragEvent', { type, x, y, data });
+  await s.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
+  await s.send('Input.setInterceptDrags', { enabled: false }).catch(() => {});
+  await s.detach().catch(() => {});
+  return data;
+}
+
+test('una foto della risposta trascinata nel campo della chat diventa un allegato con l\'anteprima, non un indirizzo (#2272.1)', async ({ app, openTab }) => {
+  test.setTimeout(150_000);
+  const { page, imgs } = await fotoInRisposta(app, openTab);
+  const data = await trascina(page, imgs.nth(1), page.locator('#input'));
+  expect(data.items.map((i) => i.data).join('\n')).toContain('filo://icone/');
+  await expect(page.locator('#imgPreviews .dash-img-preview img')).toHaveCount(1, { timeout: 10_000 });
+  await expect(page.locator('#imgPreviews .dash-img-preview img')).toHaveAttribute('src', /^data:image\//);
+  await expect(page.locator('#input')).toHaveValue('');
+  // Lasciata sulla conversazione invece che nel campo, fa lo stesso.
+  await trascina(page, imgs.nth(0), page.locator('.dash-bubbles'));
+  await expect(page.locator('#imgPreviews .dash-img-preview img')).toHaveCount(2, { timeout: 10_000 });
+  await expect(page.locator('#input')).toHaveValue('');
+  await page.screenshot({ path: 'tests/.shots/3358-foto-trascinata-nel-campo.png' }).catch(() => {});
 });
 
 test('le copie delle foto restano finché una chat le nomina, e se ne vanno con la chat cancellata', async ({ app, openTab }) => {

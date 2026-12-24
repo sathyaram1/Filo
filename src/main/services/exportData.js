@@ -201,6 +201,8 @@ function togliSegreti(dati, filo) {
 // Costruisce il Buffer ZIP a partire dallo storage Filo e, se c'è, dal filo. `chiavi`: anche i segreti.
 function buildExportZip(storageData, { filo: filoDato = null, chiavi = false } = {}) {
   const clone = JSON.parse(JSON.stringify(storageData ?? {}));
+  // Le chiavi del main non escono nemmeno con «chiavi» (#1042).
+  for (const k of costanti().CHIAVI_STORAGE_SOLO_MAIN) delete clone[k];
   const { filo, proxy } = chiavi ? { filo: filoDato, proxy: [] } : togliSegreti(clone, filoDato);
   const images = [];
   extractImages(clone, images);
@@ -584,6 +586,8 @@ const REGOLE_IMPORT = {
   FILO_ONBOARDING: 'stato',
   FILO_TERMINAL_CWD: 'stato',
   FILO_TERMINALE_SPIEGATO: 'stato',
+  // Un backup non accende la fiducia in un autore, come non alza l'autonomia (#530, #1313).
+  FILO_TERMINALE_FIDUCIA: 'stato',
   SITI_CON_CAMPI: 'contenuto',
   // Viaggia con la cronologia appunti, che porta le immagini stesse.
   IMMAGINI_DELICATE: 'contenuto',
@@ -592,6 +596,7 @@ const REGOLE_IMPORT = {
   LAST_SEEN_NOTES: 'stato',
   FILO_PROXY_RULES: 'contenuto',
   FILO_KEEP_OPEN: 'contenuto',
+  ZOOM_SITI: 'contenuto',
   // Un'abitudine di chi usa Filo, come la disposizione delle icone.
   VOCI_MENU_USATE: 'contenuto',
   FILO_CAMBI: 'stato',
@@ -629,6 +634,8 @@ function regolaImport(chiave) {
     for (const [nome, valore] of Object.entries(costanti().STORAGE_KEYS)) {
       if (REGOLE_IMPORT[nome]) regolePerChiave.set(valore, REGOLE_IMPORT[nome]);
     }
+    // Un backup di un Filo vecchio non rimette in storage.json le chiavi del main (#1042).
+    for (const k of costanti().CHIAVI_STORAGE_SOLO_MAIN) regolePerChiave.set(k, 'stato');
   }
   return regolePerChiave.get(chiave) || 'contenuto';
 }
@@ -798,4 +805,5 @@ module.exports = {
   REGOLE_IMPORT,
   REGOLE_ALTRE_CHIAVI,
   regolaImport,
+  unisciAppunti,
 };

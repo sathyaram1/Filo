@@ -60,7 +60,7 @@
     },
     IMPOSTA_ESTETICA: {
       via: ['impostazioni', 'aspetto'],
-      description: 'un token dell\'aspetto (accent, background, text, topbar, font, radius, motion…; tutti con leggi). Valore concreto: #rrggbb, "8px", opacità 0-1, "450ms", motion 0-3 ("0" toglie le animazioni), "Georgia, serif"; "predefinito" torna di serie.',
+      description: 'un token dell\'aspetto (accent, background, text, topbar, font, radius, motion…; tutti con leggi). Valore concreto: #rrggbb, "8px", opacità 0-1, "450ms", motion 0-3 ("0" toglie le animazioni), "Georgia, serif"; "predefinito" torna di serie. home.sfondo: n° allegato.',
       properties: { token: S(), valore: S() }, required: ['token', 'valore'],
     },
     PULSANTE_PREFERENZE: {
@@ -183,7 +183,7 @@
     },
     ZOOM_PAGINA: {
       via: ['scheda', 'zoom'],
-      description: 'zoom della pagina davanti: percentuale 25-500 o verso; finché Filo non si chiude.',
+      description: 'zoom della pagina: percentuale 25-500 o verso; sui siti resta riaprendo Filo.',
       properties: { percentuale: I(), verso: S({ enum: ['in', 'out', 'reset'] }) }, required: [],
     },
     TRADUCI_PAGINA: {
@@ -362,6 +362,11 @@
       description: 'sposta file o cartelle nel cestino; per_sempre solo se l\'utente lo dice.',
       properties: { percorsi: LISTA(), per_sempre: B() }, required: ['percorsi'],
     },
+    RIMETTI_FILE: {
+      via: ['file', 'rimetti'], risultato: true,
+      description: 'riporta dal cestino al suo posto: percorsi o nomi; vuoto, l\'ultima cosa tolta.',
+      properties: { percorsi: LISTA() }, required: [],
+    },
     SALVA_APPUNTO: {
       via: ['file', 'appunto'],
       description: 'un appunto nell\'Editor: accoda finché l\'argomento è quello; nuovo: file a parte.',
@@ -409,6 +414,11 @@
     BLOCCA_PC: {
       via: ['computer', 'blocca'],
       description: 'blocca subito il computer.',
+      properties: {}, required: [],
+    },
+    PROGRAMMA_PREDEFINITO: {
+      via: ['computer', 'programma_predefinito'],
+      description: 'apre dove l\'utente sceglie Filo per aprire HTML, PDF e immagini col doppio clic.',
       properties: {}, required: [],
     },
     REGISTRA_SCHERMO: {
@@ -502,6 +512,12 @@
     RIMETTI_CHAT: {
       via: ['filo', 'rimetti_chat'],
       description: 'rimette una conversazione nascosta.',
+      properties: { id: S() }, required: ['id'],
+    },
+    // #3031 — lo stesso salto di «Vai a questo punto del filo» del campo di ricerca della home.
+    VAI_ALLA_CHAT: {
+      via: ['filo', 'vai'],
+      description: 'porta la home alla conversazione e la apre.',
       properties: { id: S() }, required: ['id'],
     },
     CANCELLA_PAGINE: {

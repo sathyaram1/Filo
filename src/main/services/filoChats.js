@@ -182,19 +182,35 @@
     const C = global.SN_AI_CACHE;
     const H = global.SN_HISTORY;
     if (C && C.togli) await C.togli((e) => CA().riguardaChat(e, forme));
+    // La Cronologia AI può essere di centinaia di MB (#1259): la si ripulisce dopo, a pezzi, senza tenere ferma la
+    // cancellazione; chi deve sapere quando ha finito aspetta `copieDimenticate()`.
     if (H && H.redigi) {
-      await H.redigi((it) => (CA().riguardaChat([it.input, it.output], forme)
+      const ripulita = H.redigi((it) => (CA().riguardaChat([it.input, it.output], forme)
         ? { ...it, input: CA().redigiChat(it.input, forme), output: CA().redigiChat(it.output, forme) }
-        : it));
+        : it), { inizio: inizioDi(chat), grezza: CA().filtroGrezzo(forme) })
+        .catch((e) => console.warn('[Filo] Cronologia AI della chat cancellata:', e?.message || e));
+      copieInCorso = Promise.all([copieInCorso, ripulita]);
     }
   }
 
+  // Prima di questo istante nessuna richiesta poteva portare la chat (#1259). Un messaggio senza ora: nessun limite.
+  function inizioDi(chat) {
+    const ore = [chat.startedAt, ...(chat.messages || []).map((m) => m && m.ts)]
+      .map((t) => (typeof t === 'number' ? t : Date.parse(t)));
+    if (!ore.length || ore.some((t) => !Number.isFinite(t))) return null;
+    return Math.min(...ore) - 60_000;
+  }
+
+  let copieInCorso = Promise.resolve();
+
   // Righe di memoria dimenticate per sempre (#1541), `null` tutta la memoria: se ne vanno dai campi di memoria delle
-  // richieste in Cronologia AI e dalle uscite di chi scrive la memoria, anche in cache. I messaggi delle chat restano.
-  async function dimenticaMemoria(righe) {
+  // richieste in Cronologia AI e dalle uscite di chi scrive la memoria, anche in cache, e dalle copie dei turni passati che
+  // tornano al modello (#3267). I messaggi delle chat restano. `cerano`: con `null`, le righe che la memoria aveva.
+  async function dimenticaMemoria(righe, { cerano = [] } = {}) {
     const tutta = righe == null;
     const testi = tutta ? [] : (Array.isArray(righe) ? righe : [righe]).filter((t) => typeof t === 'string' && t.trim());
     if (!tutta && !testi.length) return;
+    try { global.SN_CONTESTO_FILO?.dimenticaRicordi(tutta ? cerano : testi); } catch (e) { console.warn('[Filo] memoria nei turni passati:', e?.message || e); }
     const C = global.SN_AI_CACHE;
     const H = global.SN_HISTORY;
     const tocca = (v) => tutta || CA().riguardaMemoria(v, testi);
@@ -264,6 +280,6 @@
 
   global.SN_FILO_CHATS = {
     list, listIndex, get, needsTriage, listDangling, listUntriaged, uuid, open, append, close, setTriage, setUserTriage,
-    remove, clear, segnaFonti, nascondi, dimenticaMemoria,
+    remove, clear, segnaFonti, nascondi, dimenticaMemoria, copieDimenticate: () => copieInCorso,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

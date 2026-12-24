@@ -14,6 +14,9 @@ import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { assicuraMotore } from './helpers/motoreDelleProve.mjs';
 import { SCALA } from './helpers/scala.mjs';
 import { createRequire } from 'node:module';
+import { schermoPerLoScript } from '../scripts/lib/schermo-virtuale.mjs';
+
+const { problemaDelMenu } = createRequire(import.meta.url)('../src/main/provaAFumo.js');
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -48,6 +51,9 @@ if (SCALA) console.log(`[smoke] FILO_TEST_SCALE=${SCALA} non vale qui: la prova 
 // riceve un SIGTERM a metà. Isolato, lo smoke prova il boot e basta, uguale
 // ovunque, e non tocca niente di chi lo lancia.
 const userData = cartellaTemporanea('filo-smoke-');
+
+// Su Linux senza schermo se lo accende da sé, come il globalSetup (#739.1); i figli ereditano DISPLAY.
+await schermoPerLoScript({ root: ROOT });
 
 const proc = spawn(electronExe, electronArgs, {
   cwd: ROOT,
@@ -95,7 +101,7 @@ while (Date.now() - startedAt < TIMEOUT) {
 }
 
 // Il sentinel è il verdetto, ma gli screenshot arrivano DOPO (vedi il blocco
-// FILO_SMOKE in src/main/main.js): l'app li scrive e poi si chiude da sé.
+// src/main/provaAFumo.js): l'app li scrive e poi si chiude da sé.
 // Ucciderla appena letto il sentinel li porterebbe via tutti, e sono la sola
 // diagnostica che questo test lascia. Quindi le si dà tempo di finire — con un
 // tetto, che è il punto di tutto il resto di questo file.
@@ -132,10 +138,21 @@ if (!ok) {
   process.exit(1);
 }
 
+// Il tasto destro arriva dopo le catture: l'app lo riscrive nel sentinel prima di chiudersi (#1052.3).
+let finale = result;
+try { finale = JSON.parse(readFileSync(sentinel, 'utf8')); } catch (_) {}
+const problemaMenu = problemaDelMenu(finale);
+if (problemaMenu) {
+  console.error(`[smoke] FAIL: ${problemaMenu}`);
+  console.error('[smoke] stderr:', Buffer.concat(stderrChunks).toString().slice(-2000));
+  process.exit(1);
+}
+
 console.log('[smoke] OK ✓');
 console.log('  └─ tab url:', tabs.tabs[0].url);
 console.log('  └─ tab title:', tabs.tabs[0].title);
 console.log('  └─ favicon:', tabs.tabs[0].favicon);
+console.log('  └─ menu del tasto destro:', `${finale.menu.dove}, ${finale.menu.voci} voci`);
 console.log('  └─ screenshots in:', outDir);
 const stdout = Buffer.concat(stdoutChunks).toString();
 // Dump tutto lo stdout in un file per ispezione e mostra le righe rilevanti.

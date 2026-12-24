@@ -16,6 +16,8 @@ const { cancellaChatPerSempre, nascondiChat } = require('../archivioChat');
 const { saveOnboarding } = require('../intervista');
 const { finestreDeiModelli } = require('../turnoChat');
 const { daPaginaNonDiFilo } = require('../handlers/origine');
+const { apriHome } = require('../handlersComuni');
+const { MSG } = globalThis.SN_MSG;
 const { bersagliMostrati, perSempreDetto, testoDiAltriNelleAzioni } = require('../porteUscita');
 
 async function azioneSalvaAppunto(action) {
@@ -217,12 +219,17 @@ async function azioneCancellaMemoria(action) {
   // Livello 3: l'utente ha già digitato «conferma». Azzera i moduli di memoria, memorie per argomento comprese.
   // Irreversibile.
   try {
+    // Lette prima di svuotare: servono a toglierle dalle copie dei turni passati (#3267).
+    const cerano = [
+      ...Object.values(await FiloMem.getMemory()).filter((v) => typeof v === 'string').flatMap((v) => v.split(/\r?\n/)),
+      ...(await FiloMem.getFonti()).nascoste.map((n) => n.testo),
+    ];
     await FiloMem.setMemory({ PROFILO: '', PREFERENZE: '' });
     // Anche le righe nascoste del quaderno: «tutto» comprende quello che l'utente aveva solo tolto (#872).
     await FiloMem.svuotaQuaderno();
     // E le interviste di benvenuto conservate: sono quello che l'utente gli ha raccontato di sé (#1297).
     if (Onboarding) await saveOnboarding(Onboarding.dimentica(await FiloMem.getOnboarding()));
-    await FiloChats.dimenticaMemoria(null).catch((e) => console.warn('[Filo] copie della memoria cancellata:', e?.message || e));
+    await FiloChats.dimenticaMemoria(null, { cerano }).catch((e) => console.warn('[Filo] copie della memoria cancellata:', e?.message || e));
     try { globalThis.SN_CONTATORI_MAIN?.memoriaCorretta('chat', 'svuota', null); } catch (_) {}
     broadcastLiveUpdate();
     return { executed: true, kept: false };
@@ -277,6 +284,22 @@ async function azioneTogliChat(action) {
 async function azioneRimettiChat(action) {
   const c = await nascondiChat(action.id, false);
   return { executed: !!c, kept: false, output: { rimessa: !!c } };
+}
+
+// #3031 — il salto di «Vai a questo punto del filo»: la home che l'ha chiesto ci va da sé; da un'altra pagina di Filo
+// (l'Editor) se ne apre una nuova su quel punto, con lo stesso ?evento= del quaderno delle memorie.
+const CASA = /^filo:\/\/(newtab|dashboard)\b/i;
+async function azioneVaiAllaChat(action, { sender }) {
+  const posto = await globalThis.SN_IL_FILO.dove(action.id);
+  if (!posto || posto.tipo !== 'chat') return { executed: false, kept: false, output: { trovata: false } };
+  if (posto.nascosta) return { executed: false, kept: false, output: { nascosta: true } };
+  const wc = sender && sender.wc;
+  if (wc && !wc.isDestroyed() && CASA.test(String(sender?.tab?.url || sender?.url || ''))) {
+    wc.send('filo:broadcast', { type: MSG.FILO_VAI_A, chat: posto.chat, i: posto.i ?? null, app: !!posto.app, ts: posto.ts });
+    return { executed: true, kept: false, output: { aperta: true } };
+  }
+  if (!apriHome(sender, { evento: posto.chat })) return { executed: false, kept: false, output: { senzaFinestra: true } };
+  return { executed: true, kept: false, output: { aperta: true, homeNuova: true } };
 }
 
 async function azioneDimentica(action, { righeDaDimenticare }) {
@@ -413,6 +436,7 @@ const PREPARA = {
   LEGGI_MEMORIA: (action, { sender }) => memoriaNegataAlSito(sender),
   TOGLI_CHAT: preparaChat,
   RIMETTI_CHAT: preparaChat,
+  VAI_ALLA_CHAT: preparaChat,
   CANCELLA_PAGINE: preparaCancellaPagine,
 };
 
@@ -430,6 +454,7 @@ module.exports = {
   LEGGI_MEMORIA: azioneLeggiMemoria,
   TOGLI_CHAT: azioneTogliChat,
   RIMETTI_CHAT: azioneRimettiChat,
+  VAI_ALLA_CHAT: azioneVaiAllaChat,
   DIMENTICA: azioneDimentica,
   primaDellUscita: PRIMA_DELL_USCITA,
   prepara: PREPARA,

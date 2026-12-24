@@ -85,8 +85,10 @@ function chiama(nome, a) {
     const prima = istantanea ? [sigla(istantanea)] : [];
     istantanea += 1;
     const elements = sc.elements.map((e) => ({ ...e, element_token: `${sigla(istantanea)}:${e.element_index}` }));
+    // Ogni finestra col suo nome e la sua applicazione, come il driver vero: conta da dove viene ciò che si legge (#783).
+    const w = (sc.windows || []).find((x) => x.window_id === a.window_id);
     return testo('(tree is in structuredContent.elements)', {
-      pid: a.pid, window_id: a.window_id, app_name: sc.app_name, window_title: sc.window_title, snapshot_id: sigla(istantanea),
+      pid: a.pid, window_id: a.window_id, app_name: w ? w.app_name : sc.app_name, window_title: w ? w.title : sc.window_title, snapshot_id: sigla(istantanea),
       invalidated_snapshot_ids: prima, elements, total_element_count: elements.length, truncated: false,
     });
   }

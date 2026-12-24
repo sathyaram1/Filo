@@ -64,7 +64,7 @@ function segnalazioneConfermataPulita(sender, action) {
   return !!scade && scade > Date.now();
 }
 
-// Chi è l'utente per la rete delle segnalazioni (#1669): l'account Google e il nome che la memoria ricorda.
+// Chi è l'utente per la rete delle segnalazioni (#1669): l'account Google, il nome che la memoria ricorda e la cartella personale.
 async function identitaDellUtente() {
   const nomi = [];
   const email = [];
@@ -79,7 +79,9 @@ async function identitaDellUtente() {
     const ricordo = Object.values(mem || {}).filter((t) => typeof t === 'string').join('\n');
     nomi.push(...globalThis.SN_SEGNALAZIONE_ANONIMA.nomiDalRicordo(ricordo));
   } catch (_) {}
-  return { nomi, email };
+  let cartella = '';
+  try { cartella = require('node:os').homedir() || ''; } catch (_) {}
+  return { nomi, email, cartella };
 }
 // Riscrive la segnalazione PRIMA del riquadro: l'utente approva il testo che parte, e la richiesta e la conferma la
 // riscrivono uguale, così la firma della conferma combacia anche quando il client rimanda il testo del modello.
@@ -266,6 +268,8 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori = 
   let impostazioni = {};
   try { impostazioni = await Storage.getSettings(); } catch (_) {}
   const action = { type: 'ESEGUI_COMANDO', comando: cmd, _perimetro: Object.assign(perimetroLettura(null, cwd), { shell }) };
+  try { action._perimetro.scaricati = require('./downloads').downloadsDir() || ''; } catch (_) {}
+  await require('./terminaleFiducia').nelPerimetro(action._perimetro);
   // Battuto a mano, il comando sono parole dell'utente: un segreto dentro l'ha scritto lui. Incollato no (#1840).
   const ing = Levels ? Levels.ingressi(action, { impostazioni, richiesta: daFuori === true ? '' : cmd }) : null;
   if (!cmd || !ing) return { risposta: 'no', digita: false, no: 'Questo comando non lo lancio.' };
@@ -276,8 +280,10 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori = 
     d = { ...decisioneAutonomia(ing, { impostazioni, fontiLette: null }), perche: globalThis.SN_AUTONOMIA.frasePerche(FONTE_COMANDO_DA_FUORI) };
   }
   const contati = ingressiContati(ing, d, { origine: 'chat', dentroPerimetro: ing.dentroPerimetro });
-  if (d.risposta === 'no') return { risposta: 'no', digita: false, no: fraseNo(ing, d, null).breve, contati };
-  if (d.risposta === 'si') return { risposta: 'si', digita: false, contati };
+  // Il perimetro torna a chi lancia: lì il cestino prima di partire e la fiducia dopo (#1313).
+  const perimetro = action._perimetro;
+  if (d.risposta === 'no') return { risposta: 'no', digita: false, no: fraseNo(ing, d, null).breve, contati, perimetro };
+  if (d.risposta === 'si') return { risposta: 'si', digita: false, contati, perimetro };
   // Chi incolla una riga da un sito non legge il comando: la domanda dice a parole cosa rischia, con lo stesso perché
   // del riquadro della chat (#2986). Senza un perché, la frase generica.
   let motivo = '';
@@ -288,10 +294,12 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori = 
   const parti = [
     daFuori === true ? 'Il comando da lanciare nel terminale:\n' : 'Il comando che hai scritto, nel terminale:\n', { citazione: cmd, nuda: true },
     ...(dove ? ['\nCartella di lavoro:\n', dove] : []),
-    ...(motivo ? [`\nPerché te lo chiedo: ${motivo}`] : []),
+    ...(Levels.partiDelComando ? Levels.partiDelComando(action) : []),
+    ...Levels.percheDelComando(action, motivo),
     ...(d.perche ? [`\n\n${d.perche}`] : []),
   ];
-  return { risposta: d.risposta, digita: d.digita, parti, contati };
+  const avviso = d.digita ? Levels.avvisoDelComando(action) : '';
+  return { risposta: d.risposta, digita: d.digita, parti, contati, perimetro, ...(avviso ? { avviso } : {}) };
 }
 
 // Il testo di un «no» lo dà SN_AUTONOMIA.fraseNo: breve per il diario, intero per il modello, con la strada che resta.

@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..', '..');
 const shared = join(ROOT, 'src', 'shared');
-for (const f of ['constants.js', 'preferences.js', 'themeTokens.js', 'cmdClassify.js', 'zoomPagina.js', 'autonomia.js',
+for (const f of ['constants.js', 'appPermesse.js', 'preferences.js', 'themeTokens.js', 'cmdClassify.js', 'zoomPagina.js', 'autonomia.js',
   'actionLevels.js', 'actionTools.js', 'contenutoEsterno.js', 'chatArchive.js', 'filoContesto.js']) {
   require(join(shared, f));
 }
@@ -759,6 +759,21 @@ test('foto dello schermo: quando il sistema fotografa tutti i monitor insieme le
   assert.equal(Schermo.areaDelloSchermo(r, '2', 1280 / 1024).id, '2');
   assert.deepEqual(Schermo.areaDelloSchermo(r, '', 3200 / 1080), { left: 0, top: 0, width: 3200, height: 1080 });
   assert.equal(Schermo.areaDelloSchermo([], '1', 1), null);
+});
+
+test('#1007 — la finestra di un\'applicazione segnata «mai» non si elenca e non si sceglie; le altre restano', async () => {
+  const S = Schermo.crea({ sistema: sistemaFinto() });
+  const settings = { ...ACCESA, altreApp: { applicazioni: { Word: 'mai', Excel: 'usa' } } };
+  const elenco = (await S.prepara({ type: 'VEDI_SCHERMO' }, { settings, chiave: 'm' })).esito.output.elenco;
+  assert.deepEqual(elenco.map((v) => v.nome), ['Schermo intero', 'Filo: Ricette']);
+  const action = { type: 'VEDI_SCHERMO', finestra: 'Documento1 - Word' };
+  const r = await S.prepara(action, { settings, chiave: 'm' });
+  assert.equal(action._finestra, undefined, 'non si guarda');
+  assert.equal(r.esito.output.nessuna, true);
+  const guarda = { ...ACCESA, altreApp: { applicazioni: { Word: 'guarda' } } };
+  const sola = { type: 'VEDI_SCHERMO', finestra: 'Documento1 - Word' };
+  await S.prepara(sola, { settings: guarda, chiave: 'g' });
+  assert.equal(sola._finestra.id, 'window:101:0', '«solo guardarla» si guarda');
 });
 
 test('ogni azione di sola lettura del registro ha uno strumento, e VEDI_SCHERMO è fra le letture', () => {

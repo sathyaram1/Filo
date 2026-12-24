@@ -382,7 +382,9 @@ async function giudicaUscita(action, { sender = null, contesto = null, provenien
   const indirizzo = (comeApertura(tipo) || comeLettura(tipo)) ? globalThis.SN_ACTION_LEVELS.indirizzoDi(action) : '';
   const delComando = tipo === 'ESEGUI_COMANDO' ? Exfil.indirizziDelComando(action) : [];
   let memoria = '';
-  if (comeApertura(tipo) || tipo === 'CERCA_WEB' || tipo === 'IMMAGINI_WEB' || comeLettura(tipo) || delComando.length) {
+  // #783 — il testo scritto in un'altra applicazione si confronta anche con quello che Filo sa dell'utente.
+  const scriveAltrove = tipo === 'USA_COMPUTER' && !!String(action.testo ?? action.text ?? '').trim();
+  if (comeApertura(tipo) || tipo === 'CERCA_WEB' || tipo === 'IMMAGINI_WEB' || comeLettura(tipo) || delComando.length || scriveAltrove) {
     const riservato = [indirizzo, ...delComando].filter(Boolean).map((u) => PageRead.materialeRiservato(u));
     memoria = [await navExfilCorpus(), ...riservato].filter(Boolean).join('\n');
   }
@@ -925,6 +927,7 @@ module.exports = {
   perSempreDetto,
   idDelCambio,
   LOTTO_ELIMINA,
+  percorsiDellAzione,
   motivoEliminazione,
   preparaEliminazione,
   motivoNonEliminato,

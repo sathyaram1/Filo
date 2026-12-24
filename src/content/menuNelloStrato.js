@@ -203,6 +203,8 @@
         if (corrente !== m || (r && r.ok && r.mostrato)) return;
         pulisci(m);
       });
+    // Dal menu del tasto destro un riquadro arriva spesso: lo strato dei riquadri nasce adesso (#1509.2).
+    try { global.SN_RIQUADRI_SOPRA?.prepara?.(); } catch (_) {}
     for (const fn of m.montaggi.splice(0)) { try { fn(); } catch (e) { console.error(e); } }
   }
 
@@ -228,6 +230,11 @@
     if (!m || msg.id !== m.id) return;
     if (msg.inline != null) {
       const el = m.inline.get(Number(msg.inline));
+      // «Spiegami di più» su una parola della spiegazione (#2388): lo fa la sezione, che sa da quale selezione viene.
+      if (typeof msg.piu === 'string') {
+        if (el && typeof el._filoSpiegaDiPiu === 'function') { try { el._filoSpiegaDiPiu(msg.piu); } catch (e) { console.error(e); } }
+        return;
+      }
       const b = el && D.trova(el, msg.cammino);
       // Un collegamento scritto dal modello lo apre la porta delle uscite, come nella pagina: qui non c'è una finestra
       // che lo segua.

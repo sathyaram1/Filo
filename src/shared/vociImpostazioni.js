@@ -53,6 +53,7 @@
         notifPulsanteSec: 'notifications.pulsanteSec',
         terminalEnabled: 'terminal.enabled',
         schermoGuarda: 'schermo.guarda',
+        schermoFotoAssistente: 'schermo.fotoAllAssistente',
         terminalShell: 'terminal.shell',
         nomiSensatiScaricamenti: 'nomiSensati.scaricamenti',
         altreAppEnabled: 'altreApp.enabled',
@@ -100,6 +101,7 @@
         avvisoCreditiGiorni: 'avvisoCrediti.giorni',
         avvisoCreditiPercento: 'avvisoCrediti.percento',
         spiegaAnticipata: 'spiegaAnticipata.enabled',
+        precaricoVisibili: 'precarico.visibili',
         feedbackRilettura: 'feedbackRilettura.enabled',
         menuRigheSelezione: 'menuNelloStrato.righeSelezione',
         traduzioneNascoste: 'traduzionePagina.nascoste',
@@ -110,6 +112,7 @@
         filoParlaDownload: 'filoParla.downloadOgniMin',
         dimenticaSitoDopo: 'security.cookies.dimenticaDopoMin',
         descriviImmagini: 'descriviImmagini.enabled',
+        rifiutoModello: 'rifiutoModello.enabled',
         contatoriAttivi: 'contatori.attivi',
         aiutoAcceso: 'featureFlags.help',
         aiutoCommenti: 'aiutoCommenti.enabled',
@@ -141,13 +144,16 @@
         scorciatoieFilo: 'scorciatoie.*',
         doppioToccoLettere: 'doppioTocco.lettere',
         autonomia: 'autonomia.livello',
+        altreAppElenco: 'altreApp.applicazioni',
       },
       altrove: { documentiCercate: 'cartelleCercate' },
       fuori: {
         doppioToccoNuova: 'la lettera di una nuova assegnazione: si salva con «Aggiungi» insieme a dove porta, in doppioTocco.lettere',
         doppioToccoDove: 'dove porta la nuova lettera: si salva con «Aggiungi» insieme alla lettera, in doppioTocco.lettere',
+        sfondoHomeFile: 'il file scelto per lo sfondo della home: diventa il token themeTokens.home.sfondo, che dalla chat si mette con un\'immagine allegata',
       },
       messaggi: {
+        SFONDO_HOME_IMPOSTA: 'IMPOSTA_ESTETICA',
         DOCUMENTI_STATO: 'CERCA_DOCUMENTI',
         DOCUMENTI_DIMENTICA: 'IMPOSTA_PREFERENZA',
         DOCUMENTI_SCEGLI_CARTELLA: 'apre la finestra del sistema per scegliere una cartella: dalla chat la cartella si dice col suo percorso (cartelle_documenti)',
@@ -159,15 +165,21 @@
         RESET_SETTINGS: 'PULSANTE_PREFERENZE',
         TTS_SYNTH: 'PULSANTE_PREFERENZE',
         TTS_VOICES: 'legge le voci installate per riempire il menu: non salva niente',
+        TERMINALE_FIDATI: 'legge gli autori a cui hai dato fiducia nel terminale per mostrarli: non salva niente',
+        TERMINALE_TOGLI_FIDATO: 'toglie la fiducia a un autore del terminale: la fiducia nasce e si toglie fuori dalla chat, che apre la pagina lì',
         OPEN_URL: 'apre una pagina collegata: non salva niente',
         SISTEMA_COMANDA: 'legge i dispositivi Bluetooth abbinati per scrivere il nome accanto all’indirizzo dei preferiti: non cambia niente',
         REGISTRA_TASTI: 'lascia arrivare alla pagina i tasti premuti mentre si registra una scorciatoia: dalla chat la combinazione si scrive (scorciatoia)',
         CONTATORI_EVENTO: 'conta per i contatori anonimi cosa si rimette di serie (#1471): non salva niente e non legge impostazioni',
         TESTO_CAMPI_STATO: 'conta i testi dei campi conservati per scriverlo sul tasto che li cancella: non salva niente',
+        TESTO_CAMPI_ELENCO: 'legge i testi dei campi conservati per mostrarli nell’elenco: non salva niente',
+        TESTO_CAMPI_TOGLI: 'toglie per sempre un testo conservato: per uno solo la chat non ha un’azione (tutti insieme li toglie spegnere la voce), e gli apre la pagina lì',
+        TESTO_CAMPI_RIMETTI: 'l’annullo di «Togli» sulla riga appena tolta: rimette il testo che la pagina ha ancora in mano, non un valore da scegliere',
         TESTO_CAMPI_CANCELLA: 'cancella per sempre i testi dei campi conservati, e cancellare per sempre lo fa solo l’utente: la chat gli apre la pagina lì (spegnere la voce li toglie già)',
         ALTRE_APP_STATO: 'legge a che punto è il componente delle altre applicazioni per mostrarlo: non salva niente',
         ALTRE_APP_REINSTALLA: 'pulsante che fa un’azione (reinstalla il componente): dalla chat lo stesso si ottiene spegnendo e riaccendendo altre_applicazioni',
         ALTRE_APP_PERMESSO: 'apre il pannello del sistema dove si concede un permesso a Filo: è il sistema che lo chiede, non un valore da cambiare',
+        ALTRE_APP_APERTE: 'legge quali applicazioni hanno una finestra aperta per metterle nell’elenco da scegliere: non salva niente (dalla chat: computer(usa) senza finestra)',
       },
     },
     security: {
@@ -204,8 +216,9 @@
         'fp-mode-off': 'security.fingerprint.mode',
         'fp-mode-default': 'security.fingerprint.mode',
         'fp-mode-privacy': 'security.fingerprint.mode',
+        'sec-tetto-acquisto': 'acquistiPagina.tettoPerAcquisto',
       },
-      gruppi: { 'sec-cookies-banners': 'security.cookies.bannerSites', 'sec-delicate-campi': 'security.pagineDelicate.nonDelicati', 'privacy-chiedi': 'security.privacy.chiedi', 'sec-cookies-accessi': 'security.cookies.loggedSites', 'sec-cookies-riquadri': 'security.cookies.embedSites', 'sec-safebrowse-fidati': 'security.safeBrowse.trustedSites', 'sec-cat-list': 'security.siteBlock.categorie', 'sec-popup-consentiti': 'security.popupConsentiti', 'sec-adblock-eccezioni': 'security.adblock.eccezioni', 'sec-riquadri-nascosti': 'security.riquadriNascosti' },
+      gruppi: { 'sec-cookies-banners': 'security.cookies.bannerSites', 'sec-delicate-campi': 'security.pagineDelicate.nonDelicati', 'privacy-chiedi': 'security.privacy.chiedi', 'sec-cookies-accessi': 'security.cookies.loggedSites', 'sec-cookies-riquadri': 'security.cookies.embedSites', 'sec-safebrowse-fidati': 'security.safeBrowse.trustedSites', 'sec-cat-list': 'security.siteBlock.categorie', 'sec-popup-consentiti': 'security.popupConsentiti', 'sec-adblock-eccezioni': 'security.adblock.eccezioni', 'sec-riquadri-nascosti': 'security.riquadriNascosti', 'sec-venditori': 'acquistiPagina.venditori' },
       altrove: { 'sec-perm-list': 'permessiSiti' },
       fuori: {
         'sec-clip-search': 'cerca fra le voci della cronologia appunti mostrate nella pagina: non è un valore da salvare',
@@ -258,7 +271,7 @@
         DEFAULT_MODELS_PUBLIC: 'legge i modelli predefiniti condivisi per mostrarli: non salva niente',
         IN_PAUSA_STATO: 'legge quali app sono in pausa per nascondere le loro funzioni dall\'elenco: non salva niente',
         GET_COSTS: 'legge la spesa del mese per mostrarla: non salva niente',
-        STIMA_COSTO_MODELLI: 'legge listino, saldo e token medi per stimare il costo accanto ai modelli: non salva niente',
+        STIMA_COSTO_MODELLI: 'legge listino, saldo, token medi e i modelli che ragionano sempre, per le note accanto ai modelli: non salva niente',
         TEST_DEFAULT_MODEL: 'prova di un modello: non salva niente',
         TEST_PROVIDER: 'prova della chiave: non salva niente',
       },
@@ -375,7 +388,7 @@
       return `aspetto, ${t && t.label ? minuscola(t.label) : percorso.slice(12)}`;
     }
     const K = global.SN_CAMBI;
-    const v = K && K.voce ? K.voce(percorso) : null;
+    const v = K && K.voce ? K.voce(percorso === 'altreApp.applicazioni' ? `${percorso}.*` : percorso) : null;
     return v && v.nome ? v.nome : percorso;
   }
 
@@ -521,6 +534,12 @@
       const A = global.SN_AUTONOMIA;
       const info = A.infoLivello(A.livelloAttivo(v));
       return `${info.nome} (id ${info.id}): ${info.frase}`;
+    }
+    // #1007 — le scelte per applicazione, coi nomi delle tendine; le altre chiedono la prima volta.
+    if (percorso === 'altreApp.applicazioni' && global.SN_APP_PERMESSE) {
+      const AP = global.SN_APP_PERMESSE;
+      const l = AP.scelte(settings).map((x) => `${x.nome} → ${AP.ETICHETTE[x.stato].toLowerCase()}`);
+      return l.length ? `${l.join(', ')}; le altre chiedono la prima volta` : 'nessuna scelta: ogni applicazione chiede la prima volta';
     }
     const K = global.SN_CAMBI;
     const voce = K && K.voce ? K.voce(percorso) : null;

@@ -154,7 +154,7 @@
   function seguiDopoLaPausa() {
     clearTimeout(seguiTimer);
     if (manuale || sceltoDopoLaBattuta || !voci.length) return;
-    const pausa = d.pausaMs ? d.pausaMs() : 500;
+    const pausa = d.pausaMs();
     const primo = voci.find((b) => b._risultato && !['significato', 'nascosta'].includes(b._risultato.k));
     if (!primo) return;
     seguiTimer = setTimeout(() => { if (aperta && !manuale && !sceltoDopoLaBattuta && scelta < 0) mostra(primo); }, Math.max(0, ultimaBattuta + pausa - Date.now()));
@@ -412,7 +412,7 @@
       const dove = global.SN_FILO_CODA.daAprire(r);
       return [
         { type: 'item', icon: icona('globe', 16), label: dove && dove.sito ? 'Apri il sito' : 'Riapri la pagina', onClick: () => { usa(r).catch(() => {}); } },
-        { type: 'item', icon: icona('copy', 16), label: dove && dove.sito ? 'Copia l’indirizzo del sito' : 'Copia l’indirizzo', onClick: () => { global.SN_ACTIONS.condividiIndirizzo(dove && dove.sito ? dove.url : r.url); } },
+        { type: 'item', icon: icona('copy', 16), label: dove && dove.sito ? 'Copia l’indirizzo del sito' : 'Copia l’indirizzo', onClick: () => { global.SN_ACTIONS.copyUrlToClipboard(dove && dove.sito ? dove.url : r.url); } },
         { type: 'item', icon: icona('trash', 16), label: 'Togli dal filo', onClick: () => { togli(r).catch(() => {}); } },
       ];
     }
@@ -423,8 +423,11 @@
   }
 
   // L'estratto coi puntini è l'anteprima della riga: negli appunti va il messaggio intero (#869.2).
+  // Una risposta di Filo come la copia il Copia della sua bolla: il testo che si legge.
   function copiaIntero(r) {
-    navigator.clipboard.writeText(typeof r.intero === 'string' && r.intero ? r.intero : r.testo).catch(() => {});
+    const intero = typeof r.intero === 'string' && r.intero ? r.intero : r.testo;
+    const Md = global.SN_MARKDOWN;
+    navigator.clipboard.writeText(r.role === 'filo' && Md && Md.testo ? Md.testo(intero) : intero).catch(() => {});
   }
 
   function init(deps) {

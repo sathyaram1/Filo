@@ -15,7 +15,7 @@ process.env.FILO_REPO_ROOT = TMP;
 process.env.FILO_TOOLS_ROOT = TMP;
 
 const { leggiOpzioniRegistrazione, secauditPayload } = await import('../../scripts/dispatch.mjs');
-const { leggiMotivi, motiviFuoriPosto } = await import('../../scripts/lib/motiviSecaudit.mjs');
+const { leggiMotivi, motiviFuoriPosto, tipoFuoriPosto } = await import('../../scripts/lib/motiviSecaudit.mjs');
 
 after(() => togliCartella(TMP));
 
@@ -56,4 +56,21 @@ test('secauditPayload: i motivi partono accanto alla nota, solo se ci sono', () 
   assert.deepEqual(secauditPayload({ verdict: 'fail', branch: 'b', sha: 'c0ffee', testo: 'Nota.', motivi: ALLARGA }),
     { verdict: 'fail', branch: 'b', sha: 'c0ffee', testo: 'Nota.', motivi: ALLARGA });
   assert.equal('motivi' in secauditPayload({ verdict: 'pass', branch: 'b', sha: 'c0ffee', testo: 'Nota.', motivi: [] }), false);
+});
+
+// #2628: il tipo della bocciatura, dovuto su fail come i motivi; il server lo legge in `bocciatura`.
+test('--tipo: dovuto su un fail (difetto o decisione), vietato su un pass, spedito come `bocciatura`', () => {
+  const r = leggiOpzioniRegistrazione(['--record-secaudit', 'ID1', 'fail', '--nota', 'n.md', '--motivi', 'm.json', '--tipo', 'difetto']);
+  assert.equal(r.error, '');
+  assert.equal(r.valori['--tipo'], 'difetto');
+  assert.match(leggiOpzioniRegistrazione(['--record-fixed', 'ID1', 'rep', '--tipo', 'difetto']).error, /--tipo/);
+  assert.match(tipoFuoriPosto('fail', undefined), /Un «fail» dichiara il suo tipo: --tipo difetto .* Nel dubbio decisione/);
+  assert.match(tipoFuoriPosto('fail', 'grave'), /--tipo «grave» non c'è: difetto o decisione/);
+  assert.match(tipoFuoriPosto('pass', 'difetto'), /Un «pass» non ha il tipo/);
+  assert.equal(tipoFuoriPosto('fail', 'difetto'), '');
+  assert.equal(tipoFuoriPosto('fail', ' decisione '), '');
+  assert.equal(tipoFuoriPosto('pass', undefined), '');
+  assert.deepEqual(secauditPayload({ verdict: 'fail', branch: 'b', sha: 'c0ffee', testo: 'Nota.', motivi: ALLARGA, tipo: 'difetto' }),
+    { verdict: 'fail', branch: 'b', sha: 'c0ffee', testo: 'Nota.', motivi: ALLARGA, bocciatura: 'difetto' });
+  assert.equal('bocciatura' in secauditPayload({ verdict: 'pass', branch: 'b', sha: 'c0ffee', testo: 'Nota.' }), false);
 });

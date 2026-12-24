@@ -468,13 +468,16 @@ test('regole toccate: avviso per la pubblicazione a Filo chiuso, il lavoro si ch
   assert.equal(p.fase, 'fuso');
   assert.match(p.avvisi.join('\n'), /regole:pubblica/);
   assert.equal(toccaRegole(['src/x.js']), false);
+  // L'elenco è quello di firebase.json, come per il server: anche la pagina delle approvazioni e la configurazione.
+  assert.equal(toccaRegole(['site/approvazioni/index.html']), true);
+  assert.equal(toccaRegole(['.firebaserc']), true);
   // Con regole.yml su main di filo-security le pubblica GitHub: l'avviso lo dice, il comando resta per averle subito.
   const cloud = banco({ server: false, risposte: [[/diff --name-only/, { code: 0, out: 'firestore.rules' }]] });
   cloud.dep.regoleGitHub = async () => true;
   const q = (await cloud.motore.avvia()).pratiche[7];
   assert.equal(q.fase, 'fuso');
   const avviso = q.avvisi.find((a) => a.startsWith('regole'));
-  assert.match(avviso, /le pubblica GitHub entro un’ora/);
+  assert.match(avviso, /le pubblica GitHub subito dopo la fusione/);
   assert.match(avviso, /se la corsa è rossa, npm run regole:pubblica/);
 });
 
@@ -482,7 +485,8 @@ test('regole toccate: avviso per la pubblicazione a Filo chiuso, il lavoro si ch
 test('il PC conosce tutte le fonti che il server incorpora: con una sola mancante pubblicherebbe GitHub col main di Filo di prima', () => {
   const attese = ['src/shared/feedbackTransitions.js', 'src/shared/verifierRound.js', 'src/shared/domande.js', 'filo_filosofia.txt',
     'src/shared/mittenti.js', 'src/shared/politicaModelli.js', 'src/shared/ambiti.js', 'src/shared/ricorrenti.js', 'src/shared/feedbackAttese.js',
-    'src/shared/schede.js', 'src/shared/prioritaTre.js', 'src/shared/novitaFusione.js', 'src/shared/consegna.js', 'src/shared/elenchiFusione.js', 'src/shared/rigaVersioni.js'];
+    'src/shared/schede.js', 'src/shared/prioritaTre.js', 'src/shared/novitaFusione.js', 'src/shared/consegna.js', 'src/shared/elenchiFusione.js', 'src/shared/rigaVersioni.js',
+    'src/shared/fusionePropria.js', 'src/shared/regolePubblicate.js'];
   assert.deepEqual([...INCORPORATI_DAL_SERVER].sort(), [...attese].sort());
   // Il confronto col diff è per percorso esatto: un nome sbagliato non farebbe mai ripubblicare, anche senza il server accanto.
   assert.deepEqual(INCORPORATI_DAL_SERVER.filter((f) => !existsSync(join(ROOT, f))), [], 'fonti incorporate che nel repo non esistono');

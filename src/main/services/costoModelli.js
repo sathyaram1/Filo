@@ -3,8 +3,8 @@
 // Le regole della stima stanno in src/shared/stimaCosto.js.
 
 const CATALOGO = 'https://openrouter.ai/api/v1/models';
-// Il catalogo semplice elenca solo i modelli di testo: voce, dettatura, vettori e immagini stanno in liste a parte.
-const LISTE = ['', '?output_modalities=speech', '?output_modalities=transcription', '?output_modalities=embeddings', '?output_modalities=image'];
+// Le liste del catalogo: le stesse da cui il server giudica i crediti di un cambio dei predefiniti (#3180).
+const LISTE = () => globalThis.SN_POLITICA_MODELLI.CATALOGHI_DEI_CREDITI;
 const FRESCO_MS = 6 * 60 * 60 * 1000;
 const RIPROVA_MS = 60 * 1000;
 const ATTESA_MS = 15 * 1000;
@@ -15,7 +15,7 @@ let inVolo = null;
 
 async function scarica() {
   const S = globalThis.SN_STIMA_COSTO;
-  const liste = await Promise.allSettled(LISTE.map(async (q) => {
+  const liste = await Promise.allSettled(LISTE().map(async (q) => {
     const res = await globalThis.fetch(CATALOGO + q, { signal: AbortSignal.timeout(ATTESA_MS) });
     if (!res.ok) throw new Error(`listino ${res.status}`);
     const data = await res.json();
@@ -62,6 +62,14 @@ function finestra(model) {
   if (Object.prototype.hasOwnProperty.call(f, id)) return f[id];
   const base = id.replace(/:(nitro|floor|online)$/i, '');
   return base !== id && Object.prototype.hasOwnProperty.call(f, base) ? f[base] : null;
+}
+
+// Cosa legge e cosa scrive un modello (`architecture` del catalogo) dall'ultimo listino letto, o null se non si sa.
+function modalita(model) {
+  const id = String(model || '').trim();
+  const voci = (ultimo && ultimo.testo) || [];
+  const m = voci.find((x) => x.id === id) || voci.find((x) => x.id === id.replace(/:(nitro|floor|online)$/i, ''));
+  return (m && m.architecture) || null;
 }
 
 // Il listino in memoria, rifatto ogni sei ore. OpenRouter muto: vale l'ultimo letto, se c'è; altrimenti null, e si
@@ -346,4 +354,4 @@ function fraseCosto(action, refs, registry, ctx, { soloAvvisi = false } = {}) {
   return [...(soloAvvisi ? [] : [cifre]), ...avvisi].join(' ');
 }
 
-module.exports = { contesto, stimaFunzione, listino, catalogoTesto, finestra, verificaCambio, fraseCosto, catenaDiSerie, pezzoDelCambio, chiServe, modelloDopoIlCambio, nonPartonoSubito };
+module.exports = { contesto, stimaFunzione, listino, catalogoTesto, finestra, modalita, verificaCambio, fraseCosto, catenaDiSerie, pezzoDelCambio, chiServe, modelloDopoIlCambio, nonPartonoSubito };

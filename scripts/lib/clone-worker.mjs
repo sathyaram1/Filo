@@ -159,8 +159,12 @@ function esegui(comando, args, cartella, env) {
   return { ok: false, why: `uscito con ${r.status === null ? r.signal || 'errore' : r.status}${motivo ? `: ${motivo}` : ''}` };
 }
 
+// --prefer-offline: la cache di npm l'ha già riempita l'ambiente cloud coi pacchetti del lock di main (#2127). Lo stesso
+// comando sta nel setup dei ruoli (routines/roles/_setup-ambiente.md): sentinella in tests/unit/setupAmbiente.test.mjs.
+export const ARGOMENTI_NPM_CI = Object.freeze(['ci', '--prefer-offline', '--no-audit', '--no-fund']);
+
 function npmCiDavvero(cartella) {
-  const ci = esegui('npm', ['ci', '--no-audit', '--no-fund'], cartella, { ...process.env, ELECTRON_SKIP_BINARY_DOWNLOAD: '1' });
+  const ci = esegui('npm', [...ARGOMENTI_NPM_CI], cartella, { ...process.env, ELECTRON_SKIP_BINARY_DOWNLOAD: '1' });
   if (!ci.ok) return { ok: false, why: `npm ci ${ci.why}` };
   const el = resolve(cartella, 'scripts', 'ensure-electron.mjs');
   if (!existsSync(el)) return { ok: true, why: '' };
@@ -241,9 +245,10 @@ const suStderr = (m) => process.stderr.write(`[clone-worker] ${m}\n`);
  * `node_modules` del clone: collegato pacchetto per pacchetto a quello del principale se `package-lock.json` è lo
  * stesso e il principale ha installato le versioni che fissa; altrimenti un'installazione privata (la cache di npm resta
  * condivisa), anche quando il principale i pacchetti non li ha, o non ha finito di installarli. Dopo che il clone è sul ramo.
+ * `installa` false: dove servirebbe l'installazione privata non la fa, e restituisce `daInstallare` col perché.
  */
 export function allineaPacchetti(clone, principale, {
-  npmCi = npmCiDavvero, soloCollegati = false, avvisa = suStderr, blocchi = tmpdir(), ora = Date.now, attendi = dormi,
+  npmCi = npmCiDavvero, soloCollegati = false, installa = true, avvisa = suStderr, blocchi = tmpdir(), ora = Date.now, attendi = dormi,
 } = {}) {
   const nm = resolve(clone, 'node_modules');
   const lockClone = lock(clone);
@@ -278,6 +283,7 @@ export function allineaPacchetti(clone, principale, {
   let perche = 'Il principale non ha i pacchetti installati, o non ha finito di installarli';
   if (diversi.length) perche = `Il principale non ha installato le versioni che il package-lock fissa (${descrivi(diversi)})`;
   else if (pronti) perche = 'Il package-lock del clone non è quello del principale';
+  if (!installa) return { ok: true, pacchetti: '', why: '', daInstallare: perche };
   return installaPrivati(clone, nm, firma, { npmCi, avvisa, perche, blocchi, ora, attendi });
 }
 
@@ -288,7 +294,7 @@ export function allineaPacchetti(clone, principale, {
  * repo nudo locale e lasciano il registro ai worker veri.
  */
 export function preparaClone(principale, n, {
-  base = baseCloni(), dest = '', paralleli = 0, pushUrl = '', strumentiDa = TOOLS_ROOT, basePin, npmCi, registra = true, soloCollegati = false, avvisa,
+  base = baseCloni(), dest = '', paralleli = 0, pushUrl = '', strumentiDa = TOOLS_ROOT, basePin, npmCi, registra = true, soloCollegati = false, installa = true, avvisa,
 } = {}) {
   let i;
   try { i = indiceWorker(n); } catch (e) { return { ok: false, why: e.message }; }
@@ -338,7 +344,7 @@ export function preparaClone(principale, n, {
   try { installaControlloSpedizione(dir); } catch (_) { /* senza, restano i controlli delle singole strade */ }
   preparaCopia(dir);
 
-  const pacchetti = allineaPacchetti(dir, radice, { ...(npmCi ? { npmCi } : {}), ...(avvisa ? { avvisa } : {}), soloCollegati });
+  const pacchetti = allineaPacchetti(dir, radice, { ...(npmCi ? { npmCi } : {}), ...(avvisa ? { avvisa } : {}), soloCollegati, installa });
   if (!pacchetti.ok) return { ok: false, dir, why: pacchetti.why, ...(pacchetti.gruppo ? { gruppo: pacchetti.gruppo } : {}) };
 
   const registro = registra ? cartellaRegistro(radice) : '';

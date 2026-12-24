@@ -134,7 +134,10 @@ module.exports = function register(on, ctx) {
     const win = winOf(sender);
     const hold = !!(win && win._filoTabs && sender.tab && win._filoTabs.cookieHold(sender.tab.id));
     const off = hold || Cookies.isBannerSiteIn(Cookies.getBannerSites(settings), topUrl);
-    const res = { ok: true, mode, off, topUrl };
+    // Dove la rete devia gli embed di YouTube (#755) la pagina non li riscrive: ricaricherebbe un riquadro già partito.
+    let rete = false;
+    try { rete = Cookies.deviaInRete(sender && sender.wc && sender.wc.session); } catch (_) {}
+    const res = { ok: true, mode, off, topUrl, rete };
     if (off) return res;
     res.seen = win && win._filoTabs ? win._filoTabs.cookieSeen(topUrl) : null;
     res.index = require('../consentRules').detectIndex(topUrl);

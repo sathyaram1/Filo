@@ -34,7 +34,7 @@ const FP_RE = /^[0-9a-f]{64}$/;
 /** La radice del repo della cartella `cwd`, '' fuori da un repo. */
 export function radiceRepo(cwd = process.cwd()) {
   try {
-    return execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }).trim();
   } catch (_) {
     return '';
   }
@@ -49,7 +49,7 @@ export function radiceCondivisa(cwd = process.cwd()) {
   const radice = radiceRepo(cwd);
   if (!radice) return '';
   try {
-    const comune = resolve(radice, execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: radice, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim());
+    const comune = resolve(radice, execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: radice, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }).trim());
     return basename(comune) === '.git' ? dirname(comune) : radice;
   } catch (_) {
     return radice;
@@ -554,7 +554,7 @@ export const TETTO_COMMIT = 5000;
 export function commitDelRamo(cartella, sha) {
   try {
     const out = execFileSync('git', ['log', '--format=%H %P', `-n${TETTO_COMMIT + 1}`, String(sha), '--not', 'origin/main'], {
-      cwd: cartella, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 16 * 1024 * 1024,
+      cwd: cartella, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 16 * 1024 * 1024, windowsHide: true,
     });
     return out.split('\n').filter((r) => r.trim()).map((r) => {
       const [s, ...genitori] = r.trim().split(/\s+/);

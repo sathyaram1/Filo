@@ -442,13 +442,20 @@ async function rinominaFile(percorso, nome, { esatto = false } = {}) {
     voluto = base + ext;
   }
   if (voluto === vecchio) return { ok: true, invariato: true, da, a: da, nome: vecchio, prima: vecchio };
-  const dir = path.dirname(da);
-  const { base: radice, ext: coda } = N().scomponi(voluto);
+  const r = await spostaLibero(da, path.dirname(da), voluto);
+  if (!r.ok) return { ok: false, errore: codiceDi(r.causa), frase: frase(codiceDi(r.causa)) };
+  try { deps.dopoRinomina(da, r.a); } catch (_) {}
+  return { ok: true, da, a: r.a, nome: r.nome, prima: vecchio, cambiato: r.nome !== voluto };
+}
+
+// Sposta `da` in `dir` col nome voluto, o col primo numero libero: mai sopra un altro file. Lo usa anche il cestino.
+async function spostaLibero(da, dir, voluto, { cartella = false } = {}) {
+  const { base: radice, ext: coda } = cartella ? { base: voluto, ext: '' } : N().scomponi(voluto);
   // Un altro file che prende il nome nell'istante in mezzo fa ripartire dal primo numero libero, poche volte.
   for (let giro = 0; giro < 4; giro++) {
     let finale = voluto;
     for (let n = 2; await occupato(dir, finale, da); n++) {
-      if (n > 9999) return { ok: false, errore: 'non_riuscito', frase: frase('non_riuscito') };
+      if (n > 9999) return { ok: false, causa: null };
       finale = `${radice} (${n})${coda}`;
     }
     const a = path.join(dir, finale);
@@ -456,12 +463,11 @@ async function rinominaFile(percorso, nome, { esatto = false } = {}) {
       await sposta(da, a);
     } catch (e) {
       if (e && e.code === 'EEXIST') continue;
-      return { ok: false, errore: codiceDi(e), frase: frase(codiceDi(e)) };
+      return { ok: false, causa: e };
     }
-    try { deps.dopoRinomina(da, a); } catch (_) {}
-    return { ok: true, da, a, nome: finale, prima: vecchio, cambiato: finale !== voluto };
+    return { ok: true, a, nome: finale };
   }
-  return { ok: false, errore: 'non_riuscito', frase: frase('non_riuscito') };
+  return { ok: false, causa: null };
 }
 
 // Rimette com'erano più file: `coppie` = [{ attuale, prima }] dove `prima` è il nome (non il percorso) di allora.
@@ -475,7 +481,7 @@ async function rimetti(coppie, { chat, conversazione = false } = {}) {
 }
 
 module.exports = {
-  collega, proponi, rinomina, rimetti, contenuto, messaggi,
+  collega, proponi, rinomina, rimetti, spostaLibero, contenuto, messaggi,
   // il testo dei documenti di Office e LibreOffice lo legge anche l'indice dei documenti
   testoDocumento,
   // per gli unit test

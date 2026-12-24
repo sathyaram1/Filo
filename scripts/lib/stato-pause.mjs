@@ -74,7 +74,9 @@ export function righeSegnale(x) {
     delete resto.sessioni;
   }
   const testo = resto && (typeof resto !== 'object' || Object.keys(resto).length) ? ` ${conTetto(JSON.stringify(resto), SEGNALE_MAX)}` : '';
-  return [`- ${unaRiga(x && x.id)} ${unaRiga(x && x.tipo)} ${x && x.atMs ? new Date(x.atMs).toISOString() : ''}${testo}`,
+  const crollo = x && x.tipo === 'taratura' && d && d.crollo === true
+    ? ['  ATTENZIONE: la taratura è scesa di oltre la metà in una volta. Prima di crederci controlla che la nata morta non sia un avvio lento.'] : [];
+  return [`- ${unaRiga(x && x.id)} ${unaRiga(x && x.tipo)} ${x && x.atMs ? new Date(x.atMs).toISOString() : ''}${testo}`, ...crollo,
     ...(sessioni ? righeSessioniDelGiro(sessioni, { minuti: d.minuti }) : [])];
 }
 
@@ -96,6 +98,21 @@ export function righeStoriaDellaVoce(voce, storia, tolte = 0) {
   const prima = Number(tolte) > 0 ? [`  (${Number(tolte)} tratti più vecchi non tenuti dal server)`] : [];
   return [`- ${unaRiga(voce)}, i conti dei giri da quando vale il perché:`, ...prima,
     ...righe.map((r) => `  - ${istanteIso(r.ms)} → ${istanteIso(r.finoMs)}: ${numeriDelConto(r.conto)}`)];
+}
+
+/**
+ * I tempi d'avvio della settimana per voce, dall'accensione alla prima richiesta del biglietto, contro la soglia
+ * della nata morta (#3368): un massimo vicino alla soglia è la soglia da rialzare. Un server che non li manda lo dice. PURA.
+ */
+export function righeAvvii(avvii) {
+  if (avvii === undefined) return ['Tempi d\'avvio: il server non li misura ancora.'];
+  if (!avvii || typeof avvii !== 'object' || avvii.nonLetti) return ['Tempi d\'avvio: non letti.'];
+  const min = (x) => (x === null || x === undefined || !Number.isFinite(Number(x)) ? '-' : `${Number(x)} min`);
+  const voci = Object.entries(avvii.voci || {});
+  return [`Tempi d'avvio negli ultimi ${Number(avvii.giorni) || '-'} giorni, dall'accensione alla prima richiesta del biglietto (soglia della nata morta ${min(avvii.sogliaMin)}):`,
+    ...(voci.length ? voci.map(([k, v]) => `- ${unaRiga(k)}: accese ${Number(v && v.accese) || 0}, arrivate ${Number(v && v.arrivate) || 0}, `
+      + `mediana ${min(v && v.mediana)}, massimo ${min(v && v.massimo)}, oltre la soglia ${Number(v && v.oltreSoglia) || 0}`) : ['- nessuna accensione registrata']),
+  ];
 }
 
 function numeriDelConto(c) {

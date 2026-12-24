@@ -15,7 +15,7 @@ const AMMESSI = {
   'src/main/services/miniature.js': 'la miniatura di una pagina salvata, che vede solo l’utente',
   'src/main/tabs/anteprime.js': 'le anteprime delle schede, che vede solo l’utente',
   'src/main/shim/chrome-api.js': 'chrome.tabs.captureVisibleTab dei moduli portati: nessuno la manda a un modello',
-  'src/main/main.js': 'le foto della prova smoke',
+  'src/main/provaAFumo.js': 'le foto della prova smoke',
   'src/main/services/riquadriRotti.js': 'il solo riquadro di terzi rotto (#760), a un modello che dà un verdetto e non scrive al sito',
 };
 
@@ -50,7 +50,8 @@ test('Aiuto, finestra guardata dalla chat e nome dello Screenshot prendono la fo
 });
 
 // La foto intera resta chiamabile solo da chi risponde alle richieste delle pagine, che la dà a chi non chiede la copia
-// coperta: una seconda strada verso di lei è una cattura scoperta con un altro nome.
+// coperta: una seconda strada verso di lei è una cattura scoperta con un altro nome. L'eccezione è il contagocce (#2651.1),
+// che la posa in una sua finestra sopra la pagina e ne rimanda al main solo un colore.
 test('la foto intera e quella della barra si chiedono solo dal gestore delle richieste di foto', () => {
   const chi = {};
   for (const p of sorgenti(join(RADICE, 'src'))) {
@@ -60,7 +61,7 @@ test('la foto intera e quella della barra si chiedono solo dal gestore delle ric
     const n = (t.match(/\bfotoPiena\s*\(/g) || []).length + (t.match(/\bfotoDellaBarra\s*\(/g) || []).length;
     if (n) chi[rel] = n;
   }
-  assert.deepEqual(chi, { 'src/main/services/handlers/misc.js': 2 });
+  assert.deepEqual(chi, { 'src/main/services/handlers/misc.js': 2, 'src/main/contagocce.js': 1 });
 });
 
 // Chi chiede alla pagina la foto senza la copia coperta la riceve intera: lo fa solo chi non la manda a un modello né
@@ -68,7 +69,6 @@ test('la foto intera e quella della barra si chiedono solo dal gestore delle ric
 // Contate per file: una richiesta intera nuova in un file già qui è un'altra eccezione da scrivere, non una gratis.
 const RICHIESTE_INTERE = {
   'src/preload/chrome-shim.js': 1, // chrome.tabs.captureVisibleTab delle pagine di Filo: nessuna la manda a un modello
-  'src/content/actions.js': 1, // il contagocce (#2651) legge i pixel nella pagina e non li manda a nessuno
 };
 test('una richiesta di foto della pagina senza la copia coperta sta solo dove la foto non va a un modello', () => {
   const chi = {};

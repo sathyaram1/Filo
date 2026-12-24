@@ -41,7 +41,10 @@ la lettura del filo e la fotografia del CONTESTO in `src/main/services/contestoF
   in ritardo, un titolo che arriva dopo, un cambio rimesso com'era entro due minuti, il limite dei giorni che passa, una
   cancellazione d'altro non le ricalcolano. Ne esce solo quella cancellata (#868.1: una pagina tolta, un accaduto di
   una chat tolta o di un periodo cancellato, `tolto` in `ilFilo.js`), e una pagina diventata delicata o della rete di
-  casa perde il titolo; l'interruttore delle pagine le rifà tutte. Una scheda mostrata col titolo che diventa delicata
+  casa perde il titolo; l'interruttore delle pagine le rifà tutte. Si contano dal messaggio prima, ma non oltre il
+  limite dei giorni di quando il messaggio è partito: il conto sta solo in `eventiPerMessaggi` (`filoTrattoVivo.js`), e
+  la chat e la compattazione lo chiamano dalla stessa funzione. A Filo riaperto la chat non riscrive quelle più vecchie
+  dei giorni di adesso; la compattazione le lega lo stesso, perché la risposta le aveva lette (#1563.9; `tests/unit/coseInTestaAiMessaggi.test.mjs`). Una scheda mostrata col titolo che diventa delicata
   rifà la fotografia: il titolo esce dal CONTESTO e dai messaggi già mandati.
 - **Quello che esce dal tratto esce compattato** (#1563, SPEC-CONTESTO fase 4; logica in `src/shared/filoCompattazione.js`,
   disco e porte in `src/main/services/compattazioneFilo.js`). Prima di ogni richiesta della chat, anche a metà di un
@@ -147,7 +150,11 @@ la lettura del filo e la fotografia del CONTESTO in `src/main/services/contestoF
   rilettura dice che è stata cancellata, la ricerca quanti risultati). Una regola sola quando si compone il
   contesto, sulle copie (memoria, storia della scheda, giro di un turno, ricordi nella domanda, cose successe): vale per
   ogni strada che cancella. Un giro con dentro qualcosa che non c'è più torna come risposta sola, ripulita. Un esito
-  che la scheda ha visto cambiare dopo il turno no: il giro resta, la novità arriva in coda (sopra).
+  che la scheda ha visto cambiare dopo il turno no: il giro resta, la novità arriva in coda (sopra). Una riga di
+  memoria cancellata per sempre segue la stessa regola (#3267): esce dalle azioni sulla memoria, dagli eventi e dal
+  ragionamento che la nomina, e i messaggi della chat restano. Le righe cancellate si tengono solo finché Filo è
+  aperto, quanto le copie che ripuliscono; il file del filo non lo tocca (#3532). Sentinella
+  `tests/unit/memoriaNeiTurniPassati.test.mjs`.
 - **Il tetto in token cede alla finestra del modello**: se il fornitore rifiuta la richiesta perché supera la finestra
   del modello della chat, il tratto si stringe quanto dicono le misure del rifiuto (senza misure, a metà) e lo stesso
   giro riparte; il tetto che ha retto vale per i turni dopo con quel modello (in memoria). Si stringe prima la parte

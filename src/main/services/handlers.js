@@ -68,7 +68,7 @@ async function eseguiAzioneFilo(action, {
   confirmed = false, sender = null, contesto = null, provenienza = null, fontiLette = null, assistente = false, parole = '', avanzamento = null,
   chatId = null, richiesta = '', origine = 'chat', dentroPerimetro = true, chiesta = true, accoglienza = false, segnale = null, nascostiDellaChat = null,
   domanda = '', soloConferma = false, capRilettura = null, schedeViste = null, intervista = false, senzaRilettura = false, chatNelFilo = '',
-  turnoDellUtente = false, compito = null, via = '',
+  turnoDellUtente = false, compito = null, via = '', mostraFoto = null,
 } = {}) {
   if (!action || typeof action !== 'object') return { executed: false, kept: false };
   const type = String(action.type || '').toUpperCase();
@@ -105,7 +105,8 @@ async function eseguiAzioneFilo(action, {
     const comando = type === 'ESEGUI_COMANDO' ? { command: String(action.comando ?? action.command ?? action.cmd ?? '').trim() } : {};
     return { executed: false, kept: false, output: { blocked: 'segreto', frase: u.frase, ...(u.regola === 'guasto' ? { guasto: true } : {}), ...comando } };
   }
-  if (u.exfil) { action._exfil = true; action._exfilReason = u.reason; }
+  // `_exfilDa`: con cosa combacia e da dove veniva (#783), per chi sa il bersaglio; senza, la provenienza è ignota.
+  if (u.exfil) { action._exfil = true; action._exfilReason = u.reason; action._exfilDa = Array.isArray(u.provenienze) ? u.provenienze : null; }
   if (u.nonCompare) {
     action._nonCompare = true;
     if (u.datiReason) action._exfilReason = u.datiReason;
@@ -196,8 +197,10 @@ async function eseguiAzioneFilo(action, {
       ...(decisione.risposta === 'propone' ? { proposta: true } : {}),
       describe: decisione.perche ? `${describe}\n\n${decisione.perche}` : describe,
       parti: decisione.perche ? [...parti, `\n\n${decisione.perche}`] : parti,
-      // Il box da digitare dice «non è reversibile»: per una difesa abbassata non è vero.
-      ...(decisione.digita && decisione.regola === 'difesa' ? { avviso: 'Abbassa una difesa di Filo.' } : {}),
+      // Il box da digitare dice «non è reversibile»: per una difesa abbassata non è vero, per un comando che Filo non
+      // riconosce non si sa (#2873).
+      ...(decisione.digita && decisione.regola === 'difesa' ? { avviso: 'Abbassa una difesa di Filo.' }
+        : decisione.digita && type === 'ESEGUI_COMANDO' && Levels.avvisoDelComando(action) ? { avviso: Levels.avvisoDelComando(action) } : {}),
     };
   };
   // Solo la domanda, per l'indirizzo che il modello ha lasciato dopo il rifiuto (#553): mai eseguita da qui.
@@ -240,7 +243,7 @@ async function eseguiAzioneFilo(action, {
     const res = await esegui(action, {
       confirmed, sender, contesto, fontiLette, assistente, parole, avanzamento, chatId, chatNelFilo, segnale, nascostiDellaChat,
       domanda, capRilettura, schedeViste, intervista, type, ...perEsecuzione, impostazioni,
-      decisione, daChiedere, sospesa, senzaRilettura: senzaRilettura === true, compito: compitoVivo,
+      decisione, daChiedere, sospesa, senzaRilettura: senzaRilettura === true, compito: compitoVivo, mostraFoto,
       // I segreti per cui l'utente ha appena scritto «conferma»: il riquadro lo diceva, e non si richiede (#2645).
       segretiConfermati: confirmed && daChiedere && decisione.digita && ing.segreto && Array.isArray(ing.segreti) ? ing.segreti : [],
     });
@@ -398,7 +401,8 @@ async function handleMessage(msg, sender = {}) {
 }
 
 Registro.collega({
-  applicaImpostazioni: (parziale) => applySettingsUpdate(parziale),
+  // Annullare un cambio è una scelta come farlo: in incognito arriva al disco come il cambio (#590.13).
+  applicaImpostazioni: (parziale) => applySettingsUpdate(parziale, { scelta: true }),
   aggiornaVivo: () => broadcastLiveUpdate(),
   aggiornaRegoleProxy: () => refreshProxyRulesAllWindows(),
   // Lo zoom di un sito vale per la sua sessione: un annullo dell'incognito non tocca le finestre normali.
@@ -491,7 +495,7 @@ async function wireSafebrowse(settingsArg) {
 
 // #1310 — Il giudizio AI dei siti fermato dal limite di spesa del mese: l'avviso una volta, col tasto verso Opzioni dove
 // il limite si cambia; la pagina Sicurezza aperta si aggiorna. «Una volta» vale anche fra un riavvio e l'altro: per mese e
-// limite, e conta come detto solo quando una pagina davanti lo prende (all'avvio una scheda che lo mostri non c'è ancora).
+// limite, e conta come detto solo quando la finestra davanti lo mostra (all'avvio una finestra che lo mostri non c'è ancora).
 const GIUDIZIO_FERMO_DETTO = 'safebrowseGiudizioFermoDetto';
 const AVVISO_GIUDIZIO_FERMO = 'giudizio-siti-fermo';
 async function giudizioSitiCambiato(stato) {
@@ -503,7 +507,7 @@ async function giudizioSitiCambiato(stato) {
   const ora = globalThis.SN_SAFEBROWSE?.statoGiudizio?.() || {};
   if (!ora.fermo || ora.finoAl !== stato.finoAl || ora.limite !== stato.limite) return;
   AvvisiFuoriPolitica.avvisa(AVVISO_GIUDIZIO_FERMO, () => ({
-    messaggio: { type: MSG.SHOW_TOAST, text: stato.frase, duration: 10000, rimedio: { code: 'LIMIT_REACHED' } },
+    messaggio: { type: MSG.SHOW_TOAST, text: stato.frase, duration: 10000, rimedio: { code: 'LIMIT_REACHED' }, tipo: 'giudizio_siti_fermo' },
     alMostrare: () => { Storage.setRaw(GIUDIZIO_FERMO_DETTO, quale).catch(() => {}); },
   }));
 }

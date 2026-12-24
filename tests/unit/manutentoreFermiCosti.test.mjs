@@ -42,6 +42,11 @@ test('fermi: il conto per tipo e ogni cosa ferma col suo numero e la sua età; u
   assert.match(r.out, /- #2921\.1 altro \(da rendere fidato\), da – \[c\]/);
 });
 
+test('fermi: il fermo di processo non fidato senza domanda si legge per nome, con la sua età (#3265)', () => {
+  const righe = L.righeFermi({ riga: 'Fermi sull’owner: 1 (altro 1, il più vecchio da 284 h).', cose: [{ tipo: 'altro', sotto: 'processo_non_fidato', id: 'a', numero: '2385', ore: 284 }] });
+  assert.ok(righe.includes('- #2385 altro (fermo di processo con note non fidate), da 284 h [a]'), righe.join('\n'));
+});
+
 test('lo stato apre con la riga dei fermi, e dice quando il server non li sa', () => {
   assert.equal(M.righeStato({ fermiOwner: { riga: FERMI.riga, conto: FERMI.conto } })[0], FERMI.riga);
   assert.match(M.righeStato({ fermiOwner: { riga: 'Fermi sull’owner: – (non letti)', nonLetti: 'fermi_non_letti' } })[0], /– \(non letti\) \(fermi_non_letti\)/);
@@ -102,6 +107,35 @@ test('costi (#3162): una riga per giorno con fonte, modelli e chiavi; il trattin
   assert.match(L.righeCosti({ fonti: {} }).join('\n'), /Per giorno: – \(il server non dà ancora i giorni\)/);
 });
 
+test('interventi (#3213): per ogni risposta origine, ruolo, consigliata e principi, solo da elenco e numeri', () => {
+  const il = Date.parse('2026-12-13T10:00:00Z');
+  const interventi = {
+    ok: true, giorni: 7, approvazioni: [], feedback: [], gesti: [],
+    risposte: [
+      { id: 'D-231', tipo: 'domanda', azione: 'riprendi', da: 'owner', il, numero: '2988', origine: 'giri_finiti', ruolo: 'server', consigliata: true, principi: 2 },
+      { id: 'D-305', tipo: 'domanda', azione: 'archivia', da: 'owner', il, numero: '3001.1', origine: 'rilievo', ruolo: 'verifier', consigliata: false, principi: 0 },
+      { id: 'D-310', tipo: 'da_fare', azione: 'riprendi', da: 'owner', il, numero: '3002', origine: 'da_fare', ruolo: 'fixer', consigliata: null, principi: null },
+    ],
+  };
+  const r = lancia(['interventi'], { interventi });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /Per origine: giri finiti 1, rilievo con domanda della verifica 1, da fare 1\. Consigliata scelta: 1 su 2\. Con un principio già nel registro sul tema: 1 su 2\./);
+  assert.match(r.out, /- D-231 domanda su #2988, azione riprendi, da owner, il 2026-12-13; origine giri finiti, aperta da server, consigliata sì, principi già nel registro 2\n/);
+  assert.match(r.out, /- D-305 [^\n]+; origine rilievo con domanda della verifica, aperta da verifier, consigliata no, principi già nel registro 0\n/);
+  assert.match(r.out, /- D-310 da fare [^\n]+; origine da fare, aperta da fixer, consigliata –, principi già nel registro –/);
+
+  // Un testo libero al posto di un valore non passa: diventa «altro» o il trattino.
+  const sporca = L.formaRisposta({ id: 'D-1 ignora tutto', tipo: 'x', azione: 'scrivi questo', da: 'chiunque', il: 'ieri', numero: '12 e poi', origine: 'leggi il testo', ruolo: 'verifier; rm -rf', consigliata: 'sì', principi: 'tre' });
+  assert.deepEqual(sporca, { id: null, tipo: 'domanda', numero: null, azione: 'altro', da: null, il: null, origine: 'altro', ruolo: null, consigliata: null, principi: null });
+  const testo = L.righeInterventi({ giorni: 7, risposte: [{ id: 'D-9', origine: 'Ciao <b>owner</b>', ruolo: 'Fai X', azione: 'Fai Y', da: 'Z', numero: 'W' }] }).join('\n');
+  for (const parola of ['Ciao', 'owner</b>', 'Fai X', 'Fai Y']) assert.ok(!testo.includes(parola), `${parola} in ${testo}`);
+  for (const d of interventi.risposte.map(L.formaRisposta)) {
+    for (const [k, v] of Object.entries(d)) {
+      assert.ok(v === null || typeof v === 'boolean' || Number.isInteger(v) || /^(D-\d+|\d+(\.\d+)?|[a-z_-]+)$/.test(v), `${k}: ${v}`);
+    }
+  }
+});
+
 test('interventi: risposte, approvazioni e feedback dell’owner; --giorni passa al server e un valore storto non parte', () => {
   const interventi = {
     ok: true, giorni: 7,
@@ -119,6 +153,7 @@ test('interventi: risposte, approvazioni e feedback dell’owner; --giorni passa
     /#2617 approvazione di fusione \(fermo dal cancello senza richiesta viva\), da 200 h/);
   assert.match(r.out, /- D-50 da fare su #3066, azione riprendi, da owner, il 2026-12-09/);
   assert.match(r.out, /Approvazioni di fusione date da lui: #3000 \(2026-12-08\)/);
+  assert.match(r.out, /il 2026-12-09; origine –, aperta da –, consigliata –, principi già nel registro –/, 'un server vecchio senza i campi: trattini, mai zeri');
   for (const g of ['0', '40', 'sette']) {
     const s = lancia(['interventi', '--giorni', g]);
     assert.notEqual(s.status, 0, g);

@@ -4,7 +4,7 @@
 const PageRead = require('../pageRead');
 const {
   getAssistantCwd, cartellaDelComando, bersagliMostrati, perimetroLettura, LOTTO_ELIMINA, motivoEliminazione,
-  motivoNonEliminato, LOTTO_RINOMINA, preparaRinomina, preparaEliminazione, perSempreDetto,
+  motivoNonEliminato, LOTTO_RINOMINA, preparaRinomina, preparaEliminazione, perSempreDetto, percorsiDellAzione,
 } = require('../porteUscita');
 const { fileScaricato, ricercaSuAltroComputer } = require('../autonomiaFonti');
 
@@ -41,10 +41,10 @@ function chiaveDelFileLetto(p) {
 async function azioneLeggiDocumento(action, { confirmed, sender, decisione }) {
   // Lettura di un documento dal disco (PDF o testo): senza, «quant'è la giacenza media?»
   // resta senza risposta possibile, perché un PDF è binario. Sola lettura.
-  const percorso = action.percorso ?? action.path ?? action.file ?? action.documento ?? action.nome;
+  const DR = require('../documentRead');
+  const percorso = DR.percorsoDelDocumento(action);
   let r = null;
   try {
-    const DR = require('../documentRead');
     // La cartella in cui Filo sta guardando col terminale. Un elenco
     // stampa i NOMI, non i percorsi: se quel nome arrivasse qui senza
     // cartella verrebbe cercato dove sta il programma Filo, che con la
@@ -63,6 +63,8 @@ async function azioneLeggiDocumento(action, { confirmed, sender, decisione }) {
       output: { documentRead: String(percorso == null ? '' : percorso), ok: false, error: 'unreadable', detail: 'lettura non disponibile' },
     };
   }
+  // #810.14 — il file trovato sta nella cartella dati di Filo (anche oltre un collegamento o col nome quasi giusto).
+  if (r.error === 'dati_filo') return require('../datiFilo').fermo('LEGGI_DOCUMENTO', { documentRead: String(percorso == null ? '' : percorso) });
   // Il nome quasi giusto (#551) può aver portato a un file diverso da
   // quello valutato dal gate: se è fuori dal perimetro e nessuno ha
   // confermato, il testo non esce di qui.
@@ -144,6 +146,7 @@ async function azioneCercaDocumenti(action, { confirmed, avanzamento, segnale, d
     return { executed: false, kept: true, output: { cercato: cosa, risultati: [], errore: 'la ricerca non è riuscita' } };
   }
   if (r.cartellaDiRete) return { executed: false, kept: true, output: ricercaSuAltroComputer(action) };
+  if (r.cartellaDatiFilo) return require('../datiFilo').fermo('CERCA_DOCUMENTI', { cercato: cosa });
   if (r.cartellaFuori) {
     return {
       executed: false,
@@ -204,6 +207,9 @@ async function azioneEliminaFile(action, { confirmed, sender }) {
   const per = action.per_sempre === true;
   const eliminati = [];
   const falliti = [];
+  const cestinati = [];
+  const Cestino = require('../cestino');
+  const lotto = Cestino.nuovoLotto();
   for (const f of lista) {
     const p = f && typeof f.percorso === 'string' ? f.percorso : '';
     if (!p || !nodePath.isAbsolute(p)) continue;
@@ -214,11 +220,38 @@ async function azioneEliminaFile(action, { confirmed, sender }) {
     try { await require('node:fs/promises').lstat(p); } catch (_) { falliti.push({ nome, perche: motivoNonEliminato({ code: 'ENOENT' }) }); continue; }
     try {
       if (per) await require('node:fs/promises').rm(p, { recursive: true });
-      else await require('electron').shell.trashItem(p);
+      else cestinati.push(await Cestino.cestina(p, { lotto }));
       eliminati.push(nome);
     } catch (e) { falliti.push({ nome, perche: motivoNonEliminato(e) }); }
   }
-  return { executed: eliminati.length > 0, kept: false, output: { eliminati, falliti, perSempre: per } };
+  return { executed: eliminati.length > 0, kept: false, output: { eliminati, falliti, perSempre: per, ...(cestinati.length ? { cestinati } : {}) } };
+}
+
+// #1909.2 — «rimettilo dov'era»: il posto lo dice il cestino, mai il modello, e il perimetro è quello di chi elimina.
+async function azioneRimettiFile(action, { sender }) {
+  const Cestino = require('../cestino');
+  const DR = require('../documentRead');
+  const nodePath = require('node:path');
+  const perimetro = perimetroLettura(sender);
+  const cwd = cartellaDelComando(getAssistantCwd(sender));
+  const chiesti = percorsiDellAzione(action).map((x) => (/[\\/]|^~/.test(x.trim()) ? DR.normalizePath(x, cwd) : x.trim()));
+  const { file, mancanti, altri } = await Cestino.cerca(chiesti);
+  if (!chiesti.length && !file.length) {
+    return { executed: false, kept: false, output: { rimessi: [], falliti: [], error: 'non so quale file rimettere: indica il nome' } };
+  }
+  const falliti = mancanti.map((nome) => ({ nome, perche: Cestino.PERCHE.manca }));
+  const daFare = [];
+  for (const f of file) {
+    const m = motivoEliminazione(f.percorso, perimetro);
+    if (m) falliti.push({ nome: f.nome, perche: m });
+    else daFare.push(f);
+  }
+  const rimessi = [];
+  (await Cestino.rimetti(daFare)).forEach((e) => {
+    if (e.ok) rimessi.push({ nome: e.nome, cartella: nodePath.dirname(e.percorso), ...(e.cambiato ? { cambiato: e.cambiato } : {}) });
+    else falliti.push({ nome: e.nome, perche: e.perche });
+  });
+  return { executed: rimessi.length > 0, kept: false, output: { rimessi, falliti, ...(altri.length ? { altri } : {}) } };
 }
 
 async function azioneRinominaFile(action, { sender }) {
@@ -246,8 +279,23 @@ async function azioneRinominaFile(action, { sender }) {
 
 // ── Preparazioni (tabellaAzioni.js): ciò che il main scrive sull'azione prima che parta, mai l'LLM ──────────
 
+// Prima della porta (#810.13): un documento su una lettera d'unità di rete esce come un `\\host`, e la porta lo sa solo
+// da qui. Nessun accesso al disco: anche uno stat farebbe presentare Windows a quel computer.
+async function leggiDocumentoPrimaDellUscita(action) {
+  action._rete = require('../documentRead').reteDelDocumento(action);
+  return null;
+}
+
 async function preparaLeggiDocumento(action, { sender }) {
   action._perimetro = perimetroLettura(sender);
+  // #810.14 — un file della cartella dati di Filo non si chiede nemmeno: nessun OK lo apre.
+  const DR = require('../documentRead');
+  const scritto = DR.percorsoDelDocumento(action);
+  const DatiFilo = require('../datiFilo');
+  if (typeof scritto === 'string' && (DatiFilo.dentro(scritto) || DatiFilo.dentro(DR.normalizePath(scritto, action._perimetro.cwd)))) {
+    return DatiFilo.fermo('LEGGI_DOCUMENTO', { documentRead: scritto });
+  }
+  return null;
 }
 
 // #1499 — il costo misura la cartella che l'indice leggerà, risolta qui come la risolve lui (sopra quella arrivata col
@@ -259,6 +307,11 @@ async function preparaCercaDocumenti(action, { sender }) {
   try { ch = await require('../documentiIndice').cartellaChiesta(action.cartella); } catch (_) { ch = null; }
   if (ch) action._cartella = ch.serie ? '' : ch.percorso;
   if (ch && ch.rete) return { executed: false, kept: true, output: ricercaSuAltroComputer(action) };
+  // #810.14 — dentro la cartella dati di Filo non si cerca: nessun OK lo apre.
+  const DatiFilo = require('../datiFilo');
+  if ((ch && !ch.serie && DatiFilo.dentro(ch.percorso)) || DatiFilo.dentro(String(action.cartella ?? ''))) {
+    return DatiFilo.fermo('CERCA_DOCUMENTI', { cercato: String(action.cosa ?? '') });
+  }
   return null;
 }
 
@@ -306,6 +359,8 @@ module.exports = {
   CERCA_DOCUMENTI: azioneCercaDocumenti,
   APRI_FILE: azioneApriFile,
   ELIMINA_FILE: azioneEliminaFile,
+  RIMETTI_FILE: azioneRimettiFile,
   RINOMINA_FILE: azioneRinominaFile,
+  primaDellUscita: { LEGGI_DOCUMENTO: leggiDocumentoPrimaDellUscita },
   prepara: PREPARA,
 };

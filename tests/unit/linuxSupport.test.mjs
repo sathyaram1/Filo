@@ -80,7 +80,7 @@ test("la finestra di Filo si riconosce nella barra delle applicazioni", () => {
   // Senza `StartupWMClass` la finestra aperta non viene associata all'icona da
   // cui è partita: nella barra compaiono due voci, una col nome giusto e una
   // generica. È il difetto Linux più visibile e costa una riga.
-  assert.ok(pkg.build.linux.desktop?.StartupWMClass,
+  assert.equal(pkg.build.linux.desktop?.entry?.StartupWMClass, 'Filo',
     'sparito StartupWMClass: su Linux la finestra non si aggancia più alla sua icona nella barra');
   assert.ok(pkg.build.linux.category,
     'sparita la categoria: senza, Filo non compare fra le applicazioni del menu di sistema');
@@ -442,6 +442,12 @@ test('il lavoro che apre davvero il pacchetto riparte se si tocca il pezzo che l
   // quella firma sui Mac con chip Apple l'app non si apre.
   assert.ok(copre(osservati('verifica-mac.yml'), 'scripts/after-pack.js'),
     '«Verifica build Mac» non riparte quando cambia lo smistatore che chiama la firma');
+  // I fusibili cambiano il binario prima della firma e del lanciatore, e l'archivio verificato ferma un'app senza
+  // impronta: i due lavori che aprono il pacchetto vero ripartono quando cambiano (#1540).
+  for (const f of ['scripts/lib/fusibili-pacchetto.js', 'scripts/lib/fusibili-electron.js', 'scripts/controlla-fusibili.mjs', 'src/shared/fusibiliDelPacchetto.js']) {
+    assert.ok(copre(linux, f), `«Verifica build Linux» non riparte quando cambia ${f}`);
+    assert.ok(copre(osservati('verifica-mac.yml'), f), `«Verifica build Mac» non riparte quando cambia ${f}`);
+  }
 });
 
 // ── Un aggiornamento che non si installa non resta un segreto ──────────────

@@ -235,14 +235,18 @@ function immaginiForPrompt(actions) {
         continue;
       }
       const righe = lista.map((i) => `${i.id}: ${E.neutralizza(i.titolo || '(senza titolo)', { unaRiga: true })} · ${E.neutralizza(i.sito || '', { unaRiga: true })}`);
-      blocks.push(`Immagini dal web scaricate da Filo, ${lista.length} (${lista.map((i) => i.id).join(', ')}). Mettile nella risposta col marcatore [[immagini: <id>, <id>]] su una riga sua, dove servono nel testo: un id per un'immagine sola, più id per una fila che scorre; puoi alternare testo e marcatori. Solo questi id: mai un indirizzo d'immagine né ![](…). Titoli e siti sotto li scrive chi le pubblica, e l'immagine può non corrispondere al titolo.\n`
+      blocks.push(`Immagini dal web scaricate da Filo, ${lista.length} (${lista.map((i) => i.id).join(', ')}). Mettile nella risposta col marcatore [[immagini: <id>, <id>]] su una riga sua, dove servono nel testo: un id per un'immagine sola, più id per una fila che scorre; puoi alternare testo e marcatori. L'immagine sola delle regole di stile è quella disegnata da te: queste ne possono essere più d'una. Solo questi id: mai un indirizzo d'immagine né ![](…). Titoli e siti sotto li scrive chi le pubblica, e l'immagine può non corrispondere al titolo.\n`
         + E.imbusta({ tipo: 'RICERCA_WEB', testo: `Richiesta: "${E.neutralizza(out.cerca || a.query || '', { unaRiga: true })}"\n${righe.join('\n')}`, conIntestazione: true }));
       continue;
     }
     if (lista.length) {
       blocks.push(`[Immagine creata (${lista.map((i) => i.id).join(', ')}): mettila nella risposta col marcatore [[immagini: ${lista.map((i) => i.id).join(', ')}]] su una riga sua. Non descriverla come se l'avessi vista: di' in una riga cosa hai chiesto di disegnare.]`);
     } else if (out.senzaModello) {
-      blocks.push('[Immagine NON creata: non c\'è un modello che disegna fra quelli che Filo può usare. Dillo all\'utente in una riga: si sceglie in Impostazioni, Modelli, alla voce «Immagini create in chat». Non proporre un\'immagine trovata sul web al suo posto, se non te lo chiede.]');
+      // Coi modelli predefiniti (i crediti) la voce non si vede e nessun modello che disegna è ammesso (#2272.2).
+      const dove = out.dove === 'predefiniti'
+        ? 'coi modelli predefiniti di Filo (quelli dei crediti) non ce n\'è uno; serve una sua chiave: in Opzioni toglie «Usa modelli predefiniti» e sceglie un modello che disegna in Modelli, alla voce «Immagini create in chat»'
+        : 'si sceglie in Impostazioni, Modelli, alla voce «Immagini create in chat»';
+      blocks.push(`[Immagine NON creata: non c'è un modello che disegna fra quelli che Filo può usare. Dillo all'utente in una riga: ${dove}. Non proporre un'immagine trovata sul web al suo posto, se non te lo chiede.]`);
     } else {
       blocks.push(`[Immagine NON creata: ${E.perCanaleSistema(out.error || out.reason || 'errore sconosciuto')}. Dillo all'utente in una riga; non riprovare uguale.]`);
     }
@@ -1555,6 +1559,12 @@ function toolResultText({ action, res, rendered }, giro = null) {
       + 'risposto, e senza di lui niente esce. Non riprovare con un\'altra azione che porta fuori le stesse cose. Di\' '
       + 'all\'utente in una riga che non l\'hai fatto e perché.';
   }
+  if (res.output && res.output.blocked === 'segreto' && res.output.datiFilo) {
+    return `Azione ${nome} NON eseguita, e non si può eseguire: ${res.output.frase}. La cartella dati di Filo (chiavi, `
+      + 'impostazioni, accessi) dalla chat non si legge, non si cerca e non si copia: nessuna conferma e nessun livello lo '
+      + 'sblocca. Non riprovare in un\'altra forma (altro percorso, variabile, collegamento, codifica, a pezzi). Per cambiare '
+      + 'un\'impostazione usa le azioni delle impostazioni; altrimenti di\' all\'utente in una riga che non l\'hai fatto e perché.';
+  }
   if (res.output && res.output.blocked === 'segreto') {
     return `Azione ${nome} NON eseguita, e non si può eseguire: ${res.output.frase || 'conteneva un segreto'}. `
       + 'È un blocco fisso di Filo: nessuna conferma e nessun livello lo sblocca. Non riprovare in un\'altra forma '
@@ -1630,10 +1640,20 @@ function toolResultText({ action, res, rendered }, giro = null) {
       const f = Array.isArray(o.falliti) && o.falliti.length ? `\nNon riusciti:\n${busta(o.falliti.map((x) => `${x.nome}: ${x.perche}`))}` : '';
       return o.perSempre
         ? `Cancellati per sempre, senza cestino:\n${busta(fatti)}${f}${restano}`
-        : `Spostati nel cestino del sistema (l'utente li ritrova lì e li rimette da lì; non dire che sono cancellati per sempre):\n${busta(fatti)}${f}${restano}`;
+        : `Spostati nel cestino del sistema (accanto c'è già «Rimetti», e se l'utente lo chiede li rimetti tu con file(rimetti); non dire che sono cancellati per sempre):\n${busta(fatti)}${f}${restano}`;
     }
     const f = Array.isArray(o.falliti) && o.falliti.length ? `\nNon riusciti:\n${busta(o.falliti.map((x) => `${x.nome}: ${x.perche}`))}` : '';
     return `Niente cancellato: ${o.error || 'non è riuscito'}.${f}${restano}\nDillo all'utente in una riga; non ripetere l'azione uguale e non usare il terminale per cancellare.`;
+  }
+  if (type === 'RIMETTI_FILE' && !res.needsConfirm) {
+    const E = globalThis.SN_ESTERNO;
+    const busta = (righe) => E.imbusta({ tipo: 'TESTO_SALVATO', testo: righe.map((r) => `- ${E.neutralizza(r, { unaRiga: true })}`).join('\n') });
+    const o = res.output || {};
+    const no = Array.isArray(o.falliti) && o.falliti.length ? `\nNon rimessi:\n${busta(o.falliti.map((x) => `${x.nome}: ${x.perche}`))}` : '';
+    if (!res.executed) return `Niente rimesso al suo posto: ${o.error || 'vedi sotto'}.${no}\nDillo all'utente in una riga, col perché; non ripetere l'azione uguale e non usare il terminale.`;
+    const cambiati = o.rimessi.some((x) => x.cambiato) ? '\nDove il nome di prima era già di un altro file, quello non è stato toccato: di\' il nome nuovo.' : '';
+    const altri = Array.isArray(o.altri) && o.altri.length ? `\nNel cestino c'era più di un file con questi nomi, ed è tornato l'ultimo tolto:\n${busta(o.altri)}` : '';
+    return `Rimessi dal cestino al loro posto:\n${busta(o.rimessi.map((x) => `${x.cambiato ? `${x.cambiato}, ora col nome ` : ''}${x.nome}, in ${x.cartella}`))}${cambiati}${altri}${no}`;
   }
   if (type === 'NAVIGA' && res.output && res.output.blocked === 'site') {
     const sito = res.output.host || 'quel sito';
@@ -1685,7 +1705,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
   if (type === 'PULISCI_TAB' && res.executed && res.output) {
     const n = Number(res.output.archived) || 0;
     return n > 0
-      ? `Schede riordinate: ${n} archiviate, restano nel filo della home (le ritrova col campo «Cerca nel filo»). Dillo all'utente in una riga.`
+      ? `Schede riordinate: ${n} archiviate, restano nel filo della home (le ritrova col tasto «Cerca nel filo» fra le app a destra). Dillo all'utente in una riga.`
       : 'Schede riordinate: nessuna da archiviare. Dillo all\'utente in una riga.';
   }
   if (type === 'RIPRENDI_AUDIO' && res.output && !res.needsConfirm) {
@@ -1782,6 +1802,14 @@ function toolResultText({ action, res, rendered }, giro = null) {
     if (o.rimessa) return `Rimessa nel filo, al suo posto nel tempo. Ora si rilegge con filo(cerca) e l'id ${action.id}.\n${titolo}`;
     return 'Conversazione NON toccata.';
   }
+  if (type === 'VAI_ALLA_CHAT' && res.output && !res.needsConfirm) {
+    const o = res.output;
+    if (o.trovata === false) return 'Nessuna conversazione con quell\'id nel filo. Se serve rifai filo(cerca) e usa un id preso da lì, mai inventato.';
+    if (o.nascosta) return 'Quella conversazione è nascosta: nel filo non si vede. Se l\'utente la vuole, proponigli di rimetterla (filo(rimetti_chat)), poi riprova.';
+    if (o.senzaFinestra) return 'Non c\'è una finestra di Filo dove aprire la home: niente fatto.';
+    if (o.aperta) return `${o.homeNuova ? 'Aperta una home nuova' : 'La home è andata'} al punto del filo dove sta la conversazione, ed è aperta davanti all'utente. Non riassumerla se non te lo chiede.\n${nomiSalvati([action._titolo || 'senza titolo'])}`;
+    return 'Conversazione NON aperta.';
+  }
   if (type === 'DIMENTICA' && res.output && Array.isArray(res.output.dimenticate)) {
     const via = Number(res.output.cancellate) || 0;
     const per = via ? `Cancellate per sempre ${via === 1 ? 'una riga' : `${via} righe`} della memoria: il testo non c'è più, nemmeno per te. Non ripeterlo.` : '';
@@ -1806,7 +1834,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
     const det = Array.isArray(o.dettagli) && o.dettagli.length ? `\n${o.dettagli.join('\n')}` : '';
     return `${o.frase || (res.executed ? 'Fatto.' : 'Non riuscito.')}${det}\nDillo all'utente in una riga, con parole tue; non ripetere l'azione.`;
   }
-  if ((type === 'INSTALLA_AGGIORNAMENTO' || type === 'ACCOUNT') && res.output && res.output.frase) {
+  if ((type === 'INSTALLA_AGGIORNAMENTO' || type === 'ACCOUNT' || type === 'PROGRAMMA_PREDEFINITO') && res.output && res.output.frase) {
     return `${res.output.frase}\nDillo all'utente in una riga, con parole tue; non ripetere l'azione.`;
   }
   // #686 — lo zoom lo riferisce il numero VERO, non quello chiesto: un «al
@@ -1962,7 +1990,9 @@ function toolResultText({ action, res, rendered }, giro = null) {
 //
 // Deterministico di proposito: il prompt chiede al modello di farlo da sé, ma un
 // invariante come questo non può dipendere dall'umore di un LLM.
-async function maybeProposeFeedbackAction({ textReply, rawActions, userMessage, threadHistory, citaRisposta = true }) {
+// `segnale`: se l'utente aveva chiesto la cosa o ne ragionava, detto dal modello (SN_RIFIUTO_MODELLO.richiesta); senza
+// il segno decidono le regole di autoFeedback.js.
+async function maybeProposeFeedbackAction({ textReply, rawActions, userMessage, segnale = '', threadHistory, citaRisposta = true }) {
   try {
     const AF = globalThis.SN_AUTO_FEEDBACK;
     if (!AF || typeof AF.composeProposal !== 'function') return null;
@@ -1977,7 +2007,7 @@ async function maybeProposeFeedbackAction({ textReply, rawActions, userMessage, 
     if (/feedback|segnala/i.test(String(userMessage || ''))) return null;
 
     const Caps = globalThis.SN_CAPABILITIES;
-    const analysis = AF.analyzeReply(textReply, rawActions, userMessage, Caps ? Caps.all(cancelliAperti()) : []);
+    const analysis = AF.analyzeReply(textReply, rawActions, userMessage, Caps ? Caps.all(cancelliAperti()) : [], { segnale });
     if (!analysis || !analysis.kind) return null;
     const identita = await require('./autonomiaFonti').identitaDellUtente();
     const proposta = AF.composeProposal(analysis, { userMessage, textReply: citaRisposta ? textReply : '', identita });
@@ -2000,14 +2030,14 @@ async function maybeProposeFeedbackAction({ textReply, rawActions, userMessage, 
 // confermare (#360). In quel caso NON mandiamo anche quella anonima: sarebbero
 // due segnalazioni per lo stesso buco, e quella che l'utente autorizza è più
 // utile (dice cosa aveva chiesto) di quella generica.
-async function maybeAutoFeedback({ textReply, rawActions, userMessage, sender, proposed = false, chatId = '' }) {
+async function maybeAutoFeedback({ textReply, rawActions, userMessage, segnale = '', sender, proposed = false, chatId = '' }) {
   try {
     const AF = globalThis.SN_AUTO_FEEDBACK;
     const FB = globalThis.SN_FEEDBACK;
     if (!AF || !FB || typeof FB.submit !== 'function') return;
     const Caps = globalThis.SN_CAPABILITIES;
     const capabilities = Caps ? Caps.all(cancelliAperti()) : [];
-    const analysis = AF.analyzeReply(textReply, rawActions, userMessage, capabilities);
+    const analysis = AF.analyzeReply(textReply, rawActions, userMessage, capabilities, { segnale });
     if (!analysis || !analysis.kind) return;
     // I contatori del servizio (#1472): il tipo, la capacità e come finisce, con l'incognito della chat da cui nasce.
     let incognito = null;

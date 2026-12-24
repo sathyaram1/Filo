@@ -390,7 +390,7 @@ const SEGNO_DAI_TASTI = {
   gesto: ['INVIA_FEEDBACK', 'TOGLI_PERMESSO_SITO', 'EVENTO_CALENDARIO', 'DIMENTICA', 'CORREGGI_MEMORIA',
     'NON_TENERE_APERTA', 'CARTA_HOME', 'BARRA_SITI', 'INSTALLA_AGGIORNAMENTO', 'CANCELLA_ARCHIVIO', 'SVUOTA_CACHE'],
   // Chat e tasti passano dallo stesso punto, che scrive l'azione: aprire un file, dargli un nome, instradare una scheda.
-  punto: ['VOLUME', 'BLUETOOTH', 'WIFI', 'SPOSTA_ICONA', 'APRI_FILE', 'RINOMINA_FILE', 'PROXY_TAB', 'RIMUOVI_PROXY', 'BLOCCA_PC', 'REGISTRA_SCHERMO',
+  punto: ['VOLUME', 'BLUETOOTH', 'WIFI', 'SPOSTA_ICONA', 'APRI_FILE', 'RINOMINA_FILE', 'RIMETTI_FILE', 'PROXY_TAB', 'RIMUOVI_PROXY', 'BLOCCA_PC', 'REGISTRA_SCHERMO',
     'DIMENTICA_SITO'],
   // Dai tasti passa dalla porta delle azioni, come la chat.
   porta: ['PULISCI_TAB'],
@@ -400,9 +400,9 @@ const SEGNO_DAI_TASTI = {
     'CANCELLA_PAGINE', 'TOGLI_CHAT', 'RIMETTI_CHAT', 'IMPOSTA_PREFERENZA', 'IMPOSTA_ESTETICA', 'REGOLA_PROXY_DOMINIO',
     'RIMUOVI_REGOLA_PROXY', 'ANNULLA_CAMBIO', 'ZOOM_PAGINA', 'RIMEDIO_CREDITI', 'CHIUDI_SCHEDE', 'PULSANTE_PREFERENZE',
     'RIAPRI_SCHEDA', 'SALVA_PER_DOPO', 'CERCA_IMMAGINE', 'BLOCCA_SCHEDA', 'SBLOCCA_SCHEDA', 'OSSERVA_SCHEDA'],
-  // I tasti della finestra, l'icona Traduci della pagina e il pannello degli strumenti delle app sono gesti, non azioni
-  // di Filo.
-  barra: ['COMANDO_FINESTRA', 'ACCOUNT', 'PANNELLO_APP', 'TRADUCI_PAGINA'],
+  // I tasti della finestra, l'icona Traduci della pagina, il pannello degli strumenti delle app e «Vai a questo punto
+  // del filo» della ricerca della home sono gesti, non azioni di Filo.
+  barra: ['COMANDO_FINESTRA', 'ACCOUNT', 'PANNELLO_APP', 'TRADUCI_PAGINA', 'VAI_ALLA_CHAT'],
   // Nessun tasto la fa: letture, proposte e comandi che si chiedono solo a parole.
   soloFilo: ['SALVA_LEZIONE', 'ONBOARDING', 'DICHIARA_USCITE', 'CAPACITA_DETTAGLIO', 'LEGGI_IMPOSTAZIONI', 'CERCA_CHAT', 'ESPANDI_FILO', 'LEGGI_ESITO',
     'CERCA_SALVATE', 'LEGGI_FILE', 'LEGGI_DOCUMENTO', 'LEGGI_PAGINA', 'TRASCRIVI_MEDIA', 'RITAGLIA_VIDEO', 'VEDI_SCHERMO', 'CERCA_DOCUMENTI', 'LEGGI_TRASPARENZA',
@@ -411,7 +411,9 @@ const SEGNO_DAI_TASTI = {
     // #781 — nelle altre applicazioni l'utente fa da sé con mouse e tastiera: un tasto di Filo non c'è.
     'USA_COMPUTER',
     'CANCELLA_MEMORIA', 'LEGGI_MEMORIA', 'ESEGUI_COMANDO', 'RIMUOVI_PROXY_TUTTE', 'TIENI_APERTA', 'STILE_PAGINA', 'RIPRISTINA_STILE_PAGINA',
-    'ORDINA_DESKTOP', 'ELIMINA_FILE', 'SCHEDE_CHIUSE', 'RIPRENDI_AUDIO', 'PAUSA_AUDIO', 'MOSTRA_SCHEDA', 'IMMAGINI_WEB', 'GENERA_IMMAGINE'],
+    'ORDINA_DESKTOP', 'ELIMINA_FILE', 'SCHEDE_CHIUSE', 'RIPRENDI_AUDIO', 'PAUSA_AUDIO', 'MOSTRA_SCHEDA', 'IMMAGINI_WEB', 'GENERA_IMMAGINE',
+    // #2871 — la scelta la fa l'utente nelle impostazioni del sistema, non con un tasto di Filo.
+    'PROGRAMMA_PREDEFINITO'],
 };
 
 test('ogni azione del catalogo dice dove nasce il suo segno quando la fa l\'utente coi tasti, e ogni tasto dichiarato esiste', () => {
@@ -558,8 +560,8 @@ test('togliendo una conversazione se ne vanno le voci di ogni strada: segnalazio
 test('ogni tasto dentro una risposta dice la sua chat, e la chat la usa ogni azione che il suo turno manda', () => {
   const tutti = sorgenti();
   const testo = (p) => tutti.find((s) => s.p === p).testo;
-  const dash = testo('src/pages/dashboard/dashboard-attivita.js');
-  for (const tipo of ['FILE_APRI', 'FILE_RIMETTI_NOMI', 'CALENDAR_ADD']) {
+  const dash = `${testo('src/pages/dashboard/dashboard-attivita.js')}\n${testo('src/pages/dashboard/filo-tasti-file.js')}`;
+  for (const tipo of ['FILE_APRI', 'FILE_RIMETTI_NOMI', 'FILE_RIMETTI_DAL_CESTINO', 'CALENDAR_ADD']) {
     const invii = dash.split('\n').filter((r) => new RegExp(`type: MSG\\.${tipo}\\b`).test(r));
     assert.ok(invii.length > 0, `${tipo}: la pagina non lo manda più`);
     for (const i of invii) assert.match(i, /chat: chatDelTasto\(/, `${tipo} parte senza la chat della risposta`);
@@ -567,6 +569,7 @@ test('ogni tasto dentro una risposta dice la sua chat, e la chat la usa ogni azi
   const file = testo('src/main/services/handlers/file.js');
   assert.match(file, /fileAperto\(\{ percorso: chiesto \}, r, dallaRisposta\(msg\)\)/);
   assert.match(file, /NomiFile\.rimetti\(coppie, dallaRisposta\(msg\)\)/);
+  assert.match(file, /azioneDalPunto\('RIMETTI_FILE',[\s\S]{0,300}dallaRisposta\(msg\)\)/);
   assert.match(file, /AiutoDoc\.apri\(wc, msg\.chiave, \{ chat: ctx\.chatAiutoDi\(sender\), conversazione: true \}\)/);
   assert.match(testo('src/main/services/handlers.js'), /chatId: daRisposta \? msg\.chat : ''/);
   // Ogni azione del turno della chat porta la sua chat nel filo (il turno, la proposta, i documenti nominati).

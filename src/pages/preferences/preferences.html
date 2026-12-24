@@ -36,6 +36,7 @@
   <script src="filo://shared/doppioCtrl.js"></script>
   <script src="filo://shared/tastieraSchermo.js"></script>
   <script src="filo://shared/vociImpostazioni.js"></script>
+  <script src="filo://shared/prove.js"></script>
   <script src="filo://shared/pagineDelicate.js"></script>
   <script src="filo://shared/livelliPrivacy.js"></script>
   <script src="filo://shared/cambi.js"></script>
@@ -44,134 +45,19 @@
   <script src="filo://shared/lunghezzaRisposte.js"></script>
   <script src="filo://shared/corsiaVeloce.js"></script>
   <script src="filo://shared/creditiAvviso.js"></script>
-  <style>
-    /* Le scorciatoie di Filo (#842): i tasti hanno la forma di tasti veri, e la riga in ascolto si accende. */
-    /* Colonne comuni alle righe (#1265): i ↺ stanno in fila, e il rifiuto va a capo invece di allargare i tasti. */
-    .sc-lista { display: grid; grid-template-columns: 150px minmax(140px, max-content) 28px minmax(0, 1fr); column-gap: 10px; row-gap: 2px; max-width: 620px; }
-    .sc-riga {
-      display: grid;
-      grid-column: 1 / -1;
-      grid-template-columns: subgrid;
-      align-items: center;
-      padding: 4px 0;
-    }
-    .sc-nome { color: var(--sn-fg); }
-    .sc-riga.sc-cambiata .sc-nome { color: var(--sn-accent); font-weight: 600; }
-    .sc-tasti {
-      justify-self: start;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      min-height: 30px;
-      padding: 3px 8px;
-      border: 1px solid var(--sn-border);
-      border-radius: var(--sn-radius);
-      background: var(--sn-bg);
-      color: var(--sn-fg);
-      font: inherit;
-      cursor: pointer;
-      transition: border-color calc(120ms * var(--sn-motion, 1)), background calc(120ms * var(--sn-motion, 1)), box-shadow calc(120ms * var(--sn-motion, 1));
-    }
-    .sc-tasti:hover, .sc-tasti:focus-visible { border-color: var(--sn-accent); background: var(--sn-hover); outline: none; }
-    .sc-kbd {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-      font-size: 12px;
-      padding: 1px 7px;
-      border: 1px solid var(--sn-border);
-      border-bottom-width: 2px;
-      border-radius: 5px;
-      background: var(--sn-hover);
-    }
-    .sc-piu { color: var(--sn-muted); font-size: 11px; }
-    .sc-riga.sc-registra .sc-tasti {
-      border-color: var(--sn-accent);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--sn-accent) 22%, transparent);
-    }
-    .sc-attesa { color: var(--sn-muted); }
-    .sc-misura { grid-column: 2; flex-direction: column; align-items: start; visibility: hidden; pointer-events: none; min-height: 0; height: 0; padding-block: 0; border-block-width: 0; overflow: hidden; }
-    .sc-misura > span { display: inline-flex; align-items: center; gap: 4px; }
-    .sc-ripristina {
-      background: transparent;
-      border: none;
-      color: var(--sn-muted);
-      cursor: pointer;
-      font-size: 15px;
-      line-height: 1;
-      padding: 3px 5px;
-      border-radius: 4px;
-    }
-    .sc-ripristina:hover { color: var(--sn-fg); background: var(--sn-hover); }
-    .sc-errore { grid-column: 2 / -1; color: var(--sn-error); font-size: 12px; margin-top: 2px; }
-    .sc-ripristina { justify-self: start; }
-    /* Rifare un'intervista di benvenuto non cancella quella di prima: restano qui, rileggibili. */
-    .onb-archive { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
-    .onb-conv > summary {
-      cursor: pointer;
-      padding: 8px 10px;
-      border-radius: 8px;
-      list-style: none;
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-    }
-    .onb-conv > summary::-webkit-details-marker { display: none; }
-    .onb-conv > summary::before { content: '▸'; opacity: 0.6; transition: transform calc(0.15s * var(--sn-motion, 1)) ease; }
-    .onb-conv[open] > summary::before { content: '▾'; }
-    .onb-conv > summary:hover { background: var(--sn-hover, rgba(127, 127, 127, 0.12)); }
-    .onb-conv-when { font-weight: 600; }
-    .onb-conv-turns { opacity: 0.65; font-size: 0.9em; }
-    .onb-via { margin-left: auto; align-self: center; }
-    .onb-conv > summary:hover .onb-via { opacity: 0.85; }
-    .onb-lines { padding: 6px 10px 12px 26px; display: flex; flex-direction: column; gap: 8px; }
-    .onb-line { display: flex; gap: 8px; line-height: 1.45; }
-    .onb-who { flex: 0 0 auto; font-weight: 600; opacity: 0.75; }
-    .onb-what { white-space: pre-wrap; }
-    /* Lo stile ha un tetto: vicino si vede il conto, oltre il testo non si salva e lo si dice (#592). */
-    .agent-style-note { margin: 6px 0 0; font-size: 12px; color: var(--sn-muted); text-align: right; }
-    .agent-style-note.agent-style-over { color: var(--sn-error); text-align: left; }
-    #agentStyleText.agent-style-over { border-color: var(--sn-error); }
-    /* Il componente delle altre applicazioni (#779): frase e numeri, un filo d'accento che avanza, i permessi che mancano. */
-    #sec-altre-app[hidden] { display: none; }
-    .aa-stato { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
-    .aa-stato[hidden] { display: none; }
-    .aa-riga { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
-    .aa-frase { line-height: 1.45; }
-    .aa-errore .aa-frase { color: var(--sn-error); }
-    .aa-numeri { margin-left: auto; color: var(--sn-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-    .aa-barra { position: relative; height: 3px; border-radius: 2px; overflow: hidden; background: var(--sn-border); }
-    .aa-barra[hidden] { display: none; }
-    .aa-barra > span { display: block; height: 100%; width: 0; background: var(--sn-accent); transition: width calc(.18s * var(--sn-motion, 1)) ease; }
-    /* Senza numeri (impronta, estrazione, prova) il filo scorre invece di riempirsi. */
-    .aa-barra.aa-senza-numeri > span { position: absolute; width: 30%; animation: aa-scorre calc(1.2s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite; }
-    @keyframes aa-scorre { from { left: -30%; } to { left: 100%; } }
-    .aa-permessi { display: flex; flex-direction: column; gap: 6px; }
-    .aa-permessi:empty { display: none; }
-    .aa-permesso { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; line-height: 1.45; }
-    .aa-azioni { display: flex; gap: 8px; }
-    .aa-azioni button[hidden] { display: none; }
-    .aa-azioni:not(:has(button:not([hidden]))) { display: none; }
-    /* Righe che si tolgono una alla volta (cartelle dei documenti): la × si accende al passaggio. */
-    .mem-box { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
-    .mem-riga { display: flex; align-items: flex-start; gap: 10px; padding: 6px 8px; border-radius: 8px; transition: background calc(0.15s * var(--sn-motion, 1)) ease; }
-    .mem-riga:hover { background: var(--sn-hover, rgba(127, 127, 127, 0.12)); }
-    .mem-testo { flex: 1 1 auto; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .mem-via { flex: 0 0 auto; border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 16px; line-height: 1; padding: 2px 6px; border-radius: 6px; opacity: 0.35; transition: opacity calc(0.15s * var(--sn-motion, 1)) ease, background calc(0.15s * var(--sn-motion, 1)) ease; }
-    .mem-riga:hover .mem-via, .mem-via:focus-visible { opacity: 0.85; }
-    .mem-via:hover { background: var(--sn-hover, rgba(127, 127, 127, 0.18)); color: var(--sn-error); }
-    .mem-via:disabled { cursor: default; opacity: 0.2; }
-    /* Ricerca nei documenti (#947): cartelle come righe della memoria; quelle di serie tolte restano sbiadite. */
-    .doc-dove { display: block; font-size: 12px; color: var(--sn-muted); overflow-wrap: anywhere; }
-    .doc-tolta .mem-testo { opacity: 0.55; }
-    .doc-dove.doc-negata { color: var(--sn-error); }
-    .doc-rimetti { flex: 0 0 auto; border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 13px; padding: 2px 8px; border-radius: 6px; opacity: 0.6; transition: opacity calc(0.15s * var(--sn-motion, 1)) ease, background calc(0.15s * var(--sn-motion, 1)) ease; }
-    .doc-rimetti:hover, .doc-rimetti:focus-visible { opacity: 1; background: var(--sn-hover, rgba(127, 127, 127, 0.18)); }
-    .doc-cercate { margin-top: 2px; }
-    .doc-piede { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
-  </style>
+  <script src="filo://shared/appPermesse.js"></script>
+  <script src="filo://shared/precarico.js"></script>
+  <script src="filo://shared/immaginiChat.js"></script>
+  <link rel="stylesheet" href="preferences.css" />
 </head>
 <body>
   <main class="sn-page" id="page">
     <h1>Preferenze</h1>
+
+    <section id="sec-in-prova" hidden>
+      <h2>In prova</h2>
+      <div id="proveAperte"></div>
+    </section>
 
     <section>
       <h2>Tema</h2>
@@ -181,6 +67,18 @@
         <option value="light">Chiaro</option>
         <option value="dark">Scuro</option>
       </select>
+    </section>
+
+    <section id="sec-sfondo-home">
+      <h2>Sfondo della home</h2>
+      <div class="sn-row sfondo-home-riga">
+        <button type="button" id="sfondoHomeAnteprima" class="sfondo-home-anteprima" title="Cambia immagine" aria-label="Cambia immagine" hidden></button>
+        <button class="sn-btn sn-btn-secondary" id="sfondoHomeScegli" type="button">Scegli un'immagine</button>
+        <button class="sn-btn sn-btn-secondary" id="sfondoHomeTogli" type="button" hidden>Togli</button>
+        <span id="sfondoHomeHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
+      </div>
+      <input type="file" id="sfondoHomeFile" accept="image/*" hidden />
+      <p id="sfondoHomeErrore" class="sfondo-home-errore" role="alert" hidden></p>
     </section>
 
     <section>
@@ -328,8 +226,10 @@
       <select id="testoCampiGiorni"></select>
       <div class="doc-piede">
         <button type="button" class="sn-btn sn-btn-secondary" id="testoCampiCancella">Cancella i testi conservati</button>
-        <span id="testoCampiStato" class="sn-muted" aria-live="polite"></span>
+        <button type="button" id="testoCampiStato" class="tc-conto" aria-live="polite" aria-expanded="false" aria-controls="testoCampiElenco" title="Vedi i testi" disabled></button>
       </div>
+      <p id="testoCampiAvviso" class="sn-muted" role="status" hidden></p>
+      <div id="testoCampiElenco" class="mem-box tc-elenco" hidden></div>
     </section>
 
     <section>
@@ -476,6 +376,11 @@
         <option value="cmd">Prompt dei comandi (cmd)</option>
         <option value="bash">Bash (WSL)</option>
       </select>
+      <div id="terminaleFidatiBlocco" hidden>
+        <p class="sn-muted" style="margin-top:12px;">Autori a cui hai dato fiducia: il loro codice ti chiede come il tuo.</p>
+        <div id="terminaleFidati" class="mem-box"></div>
+        <span id="terminaleFidatiHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
+      </div>
     </section>
 
     <section id="sec-schermo">
@@ -485,6 +390,14 @@
         <label>
           <input type="checkbox" id="schermoGuarda" />
           <span>Filo può guardare lo schermo</span>
+        </label>
+      </div>
+      <!-- #2363.1 — stima: 30 sguardi al mese, ~1.500 token a foto, 2 passi l'uno, a 0,65 $ per milione (Kimi K2.6 su
+           OpenRouter): 0,06 $. L'attesa in più non è misurata con un modello vero. -->
+      <div class="sn-toggle-row">
+        <label title="Quando guarda una pagina di Filo, come la home, l'assistente vede anche la foto, solo per quella risposta. Spento, legge la descrizione che ne fa un altro modello, come con i modelli che non accettano immagini e con i siti e le altre app.">
+          <input type="checkbox" id="schermoFotoAssistente" />
+          <span>L'assistente vede la foto delle pagine di Filo (stima: 0,10 $ al mese, mezzo secondo in più)</span>
         </label>
       </div>
     </section>
@@ -510,6 +423,7 @@
           <button type="button" class="sn-btn sn-btn-secondary" id="altreAppRiprova" hidden>Riprova</button>
         </div>
       </div>
+      <div id="altreAppElenco" class="mem-box aa-app" aria-label="Cosa può fare Filo in ogni applicazione" hidden></div>
     </section>
 
     <section id="sec-nomi-file">
@@ -596,6 +510,20 @@
             <span>L'Aiuto legge i commenti della pagina (circa 0,30 $ al mese, al più mezzo secondo in più)</span>
           </label>
         </div>
+        <div class="sn-toggle-row">
+          <label title="Quando il modello della chat rifiuta una cosa per una regola sua, sotto la risposta compaiono una riga che dice che il limite è del modello e non di Filo e un bottone per cercare su Google quello che hai scritto, o aprire l'indirizzo che hai dato.">
+            <input type="checkbox" id="rifiutoModello" />
+            <span>Sotto un rifiuto del modello, il bottone per cercare da te</span>
+          </label>
+        </div>
+        <!-- #1985 (D-284) — stima: 100 pagine al giorno, 1,5 giudizi a pagina da ~1.400 token in e ~600 out, Haiku 5.5 a
+             ragionamento medio (0,10/0,50 $ per milione). Il perché del medio: tests/banco/precarico.mjs. -->
+        <div class="sn-toggle-row">
+          <label title="A pagina ferma un modello legge indirizzo e testo dei link dello stesso sito che hai sullo schermo e dice quali fanno un'azione, come uscire dall'account o disdire: quelli non partono mai da soli. Gli altri Filo li scarica in anticipo, fino a venti link per pagina, più quelli su cui fermi il mouse: al clic la pagina è già arrivata. Costa circa 2 $ al mese con cento pagine al giorno, e circa mezzo mega di rete in più per pagina; i link a schermo aspettano durante uno scaricamento, con la rete a consumo e col portatile senza la spina. Spento, al modello non va niente e un link si scarica quando premi il tasto.">
+            <input type="checkbox" id="precaricoVisibili" />
+            <span>Prepara i link prima del clic (circa 2 $ al mese, le pagine arrivano subito)</span>
+          </label>
+        </div>
         <!-- #981 — il title coi nomi dei tasti lo scrive preferences.js (SN_TASTI). -->
         <div class="sn-toggle-row">
           <label id="strumentiSviluppoRiga">
@@ -664,6 +592,7 @@
         <input type="number" id="correttoreAnnulli" min="1" max="100" step="1" style="width:120px;" />
         <label for="correttoreRiscritte" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Una parola che il correttore non conosce smette di essere segnata dopo che la scrivi uguale (volte, da 1 a 100)</label>
         <input type="number" id="correttoreRiscritte" min="1" max="100" step="1" style="width:120px;" />
+        <div class="sn-toggle-row">
           <label title="Scrivi delle x al posto di un dato che non ricordi («nel 14xx», «un p/e di xx») e Filo lo trova: il valore compare sopra le x, un clic lo mette.">
             <input type="checkbox" id="correttoreSegnaposti" />
             <span>Segnaposto</span>
@@ -998,16 +927,17 @@
         </label>
       </section>
 
-      <!-- #818 — quando Filo avvisa che i crediti stanno per finire, e il pre-calcolo che li consuma senza che si veda. -->
+      <!-- #3148 — senza crediti l'avviso del saldo non può scattare: i suoi campi restano nascosti (lo script li legge
+           ancora); resta il pre-calcolo, che consuma la settimana senza che si veda. -->
       <section id="sec-crediti">
-        <h2>Crediti</h2>
-        <div class="sn-toggle-row">
+        <h2>Uso di Filo</h2>
+        <div class="sn-toggle-row" hidden style="display:none">
           <label>
             <input type="checkbox" id="avvisoCreditiAttivo" />
             <span>Avvisami prima che i crediti finiscano</span>
           </label>
         </div>
-        <div class="sn-row" style="gap:16px;flex-wrap:wrap;align-items:flex-end;margin-top:8px;">
+        <div class="sn-row" hidden style="display:none;gap:16px;flex-wrap:wrap;align-items:flex-end;margin-top:8px;">
           <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Avvisa quando, al ritmo di questi giorni e contando la quota che arriva ogni notte, i crediti durano al più questi giorni. 0 spegne questa condizione.">
             <span>Quando durano al più (giorni)</span>
             <input type="number" id="avvisoCreditiGiorni" min="0" max="30" step="0.5" style="width:120px;" />
@@ -1017,8 +947,8 @@
             <input type="number" id="avvisoCreditiPercento" min="0" max="100" step="1" style="width:120px;" />
           </label>
         </div>
-        <div class="sn-toggle-row" style="margin-top:12px">
-          <label title="Al tasto destro la spiegazione è già pronta, ma la paghi anche le volte che non la apri.">
+        <div class="sn-toggle-row">
+          <label title="Al tasto destro la spiegazione è già pronta, ma consuma la tua settimana anche le volte che non la apri.">
             <input type="checkbox" id="spiegaAnticipata" />
             <span>Prepara la spiegazione appena selezioni un testo</span>
           </label>
@@ -1039,7 +969,7 @@
 
       <section id="sec-proposta-email">
         <h2>La tua email nei siti</h2>
-        <p class="sn-muted">Quando entri in un campo che chiede l'email o il nome utente, Filo ti propone quella del tuo account. Il sito la riceve solo quando la scegli.</p>
+        <p class="sn-muted">Quando clicchi in un campo che chiede l'email o il nome utente, Filo ti propone quella del tuo account. Il sito la riceve solo quando la scegli.</p>
         <div class="sn-toggle-row">
           <label>
             <input type="checkbox" id="propostaEmailAttiva" />
@@ -1104,6 +1034,9 @@
 
   <script src="preferences-dispositivi.js"></script>
   <script src="preferences-altreApp.js"></script>
+  <script src="preferences-in-prova.js"></script>
+  <script src="preferences-sfondo.js"></script>
+  <script src="preferences-testoCampi.js"></script>
   <script src="preferences.js"></script>
 </body>
 </html>

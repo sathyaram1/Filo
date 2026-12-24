@@ -983,7 +983,8 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
 
   // Quello che porta testo fuori dal computer: aprire un indirizzo, cercare, lanciare un
   // comando, spedire. Un caso dello switch che ne usa uno è un'uscita.
-  const PRIMITIVE = [/\.openTab\(/, /\.search\(\{/, /runCommand\(/, /\.submit\(\{/, /openExternal\(/, /\bfetch\(/, /net\.request\(/, /loadURL\(/];
+  // `.act(` è il gesto in un'altra applicazione (#783): quello che ci si scrive lo riceve lei.
+  const PRIMITIVE = [/\.openTab\(/, /\.search\(\{/, /runCommand\(/, /\.submit\(\{/, /openExternal\(/, /\bfetch\(/, /net\.request\(/, /loadURL\(/, /\.act\(/];
   test('ogni caso dello switch che porta fuori testo è nell\'elenco delle uscite', () => {
     const casi = casiDelleAzioni();
     assert.ok(casi.length > 50, `trovati solo ${casi.length} casi: le azioni non si leggono più come prima`);
@@ -993,6 +994,45 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
     }
     assert.deepEqual(mancanti, [], `uscite che saltano la porta: ${mancanti.join(', ')}`);
     for (const t of Object.keys(X.USCITE)) assert.ok(L.costoFor({ type: t }) != null, `${t} non è nel registro delle azioni`);
+  });
+
+  // #783 — il driver delle altre applicazioni riceve gesti da un posto solo, che è un'azione dell'elenco: una scrittura
+  // in un'altra applicazione da un'altra strada salterebbe la porta.
+  test('la scrittura in un\'altra applicazione passa dalla porta: il driver riceve gesti solo da USA_COMPUTER', () => {
+    const chiamanti = [];
+    for (const f of readdirSync(join(ROOT, 'src', 'main'), { recursive: true }).filter((x) => String(x).endsWith('.js'))) {
+      const src = readFileSync(join(ROOT, 'src', 'main', f), 'utf8');
+      if (/\.act\(/.test(src)) chiamanti.push(String(f).replace(/\\/g, '/'));
+    }
+    assert.deepEqual(chiamanti, ['services/azioni/altreApp.js'], `gesti al driver da fuori dall'azione: ${chiamanti.join(', ')}`);
+    // Il gesto può stare in una funzione a parte del modulo, purché ogni strada che ci arriva parta da USA_COMPUTER.
+    const src = readFileSync(join(ROOT, 'src', 'main', 'services', 'azioni', 'altreApp.js'), 'utf8');
+    const funzioni = new Map();
+    for (const m of src.matchAll(/^(?:async )?function (\w+)\(/gm)) funzioni.set(m[1], src.slice(m.index, src.indexOf('\n}\n', m.index) + 2));
+    const ingresso = /^\s+USA_COMPUTER: (\w+),$/m.exec(src.slice(src.indexOf('\nmodule.exports')))?.[1];
+    assert.ok(ingresso && funzioni.has(ingresso), 'USA_COMPUTER non punta più a una funzione del modulo');
+    // Il modulo senza le sue funzioni, tolta la riga d'ingresso: qui un nome è un'altra strada (export, alias).
+    const fuori = src.replace(/^(?:async )?function \w+\([\s\S]*?\n\}\n/gm, '').replace(/^\s+USA_COMPUTER: \w+,$/m, '');
+    const chiama = (corpo, nome) => new RegExp(`\\b${nome}\\b`).test(corpo);
+    const conGesto = [...funzioni].filter(([, corpo]) => /\.act\(/.test(corpo)).map(([n]) => n);
+    assert.ok(conGesto.length > 0, 'il gesto al driver non sta più in una funzione del modulo');
+    assert.ok(!/\.act\(/.test(fuori), 'gesto al driver fuori da una funzione');
+    const viste = new Set();
+    const coda = [...conGesto];
+    while (coda.length) {
+      const n = coda.shift();
+      if (viste.has(n)) continue;
+      viste.add(n);
+      if (n === ingresso) continue;
+      assert.ok(!chiama(fuori, n), `${n} manda gesti al driver e ci si arriva da fuori USA_COMPUTER`);
+      const chi = [...funzioni].filter(([m, corpo]) => m !== n && chiama(corpo, n)).map(([m]) => m);
+      assert.ok(chi.length > 0, `${n} manda gesti al driver ma non la chiama USA_COMPUTER`);
+      coda.push(...chi);
+    }
+    assert.ok(viste.has(ingresso), 'il gesto non parte più da USA_COMPUTER');
+    assert.ok(X.USCITE.USA_COMPUTER, 'USA_COMPUTER non è nell\'elenco delle uscite');
+    const v = X.valutaUscita({ type: 'USA_COMPUTER', gesto: 'scrivi', nome: 'Messaggio', testo: `ecco ${CHIAVE}` }, { segreti: SEGRETI });
+    assert.equal(v.blocca, true);
   });
 
   // Un bottone della chat che apre un indirizzo scelto dal modello è un'uscita come NAVIGA: l'azione che lo
@@ -1139,6 +1179,17 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
     const h = corpo(ai, 'on(MSG.WEB_SEARCH');
     const porta = h.indexOf('controllaUscita(');
     assert.ok(porta > 0 && porta < h.indexOf('WebSearch.search('), 'MSG.WEB_SEARCH deve passare dalla porta prima della ricerca');
+  });
+
+  // #810.5 — il percorso condiviso dell'Aiuto va al server e ad altri utenti: entra in coda solo dopo la porta.
+  test('il raccoglitore dei percorsi accoda solo dopo la porta delle uscite', () => {
+    const pc = readFileSync(join(ROOT, 'src', 'main', 'services', 'pathsCollector.js'), 'utf8');
+    const raccogli = corpo(pc, 'async function collectAndSave(');
+    const porta = raccogli.lastIndexOf('await fermatoDallaPorta(porta, percorso)');
+    assert.ok(porta > 0 && porta < raccogli.indexOf('await accoda('), 'il percorso entra in coda senza passare dalla porta');
+    assert.equal((pc.match(/await accoda\(/g) || []).length, 1, 'un\'altra strada mette i percorsi in coda');
+    assert.match(corpo(pc, 'async function fermatoDallaPorta('), /type: 'PERCORSO_CONDIVISO'/);
+    assert.ok(X.USCITE_PAGINA.PERCORSO_CONDIVISO);
   });
 
   test('le azioni di pagina dell\'assistente che cercano sul web passano dal main', () => {

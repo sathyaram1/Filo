@@ -52,6 +52,22 @@ test('nessun ramo non-admin può scrivere senderProof, e ognuno ha la sua hasOnl
   }
 });
 
+// #1075: il server conta il tetto per mittente su authUid; un uid altrui farebbe pagare un altro, uno cambiato dopo
+// sposterebbe il conto.
+test('la create anonima ammette authUid solo se è l’uid di chi scrive, e nessun update lo tocca', () => {
+  const tutte = scritture();
+  const [anonima] = tutte.filter((s) => s.verbi.includes('create') && !/^isAdmin\(\)/.test(s.cond));
+  assert.ok(liste(anonima.cond)[0].includes('authUid'), 'authUid non ammesso: il mittente torna il clientId scelto da chi scrive');
+  assert.ok(
+    anonima.cond.includes("(!('authUid' in request.resource.data) || (request.auth != null && request.resource.data.authUid == request.auth.uid))"),
+    'authUid senza il vincolo «uguale a request.auth.uid»: chiunque si attribuirebbe l’uid di un altro',
+  );
+  for (const s of tutte) {
+    if (s === anonima || /^isAdmin\(\)/.test(s.cond) && s.verbi.includes('create')) continue;
+    assert.ok(!liste(s.cond).flat().includes('authUid'), `ramo che riscrive authUid: ${s.cond.slice(0, 120)}`);
+  }
+});
+
 // #1037: la prova nasce col documento. Un update che la aggiunge o la cambia, anche dell'admin (che è ogni
 // sessione locale), sarebbe una prova data dopo, da chi non ha visto nascere il feedback.
 test('nessun ramo update, nemmeno quello admin, ammette senderProof', () => {

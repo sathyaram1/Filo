@@ -132,6 +132,7 @@ class AttivazioneSchede {
     this.schermoPieno.posa();
     this.propostaEmail.posa();
     this.strato.posa();
+    if (this.chatAccanto) this.chatAccanto.posa();
   }
 
   // Solo la scheda davanti si vede; una aperta dietro resta «visibile» a 0×0 finché non ha l'anteprima (#430).
@@ -173,7 +174,9 @@ class AttivazioneSchede {
     const [w, h] = this.win.getContentSize();
     const top = this._altezzaCornice();
     const x = Math.min(Math.max(0, w - 1), this.barra ? this.barra.spazio() : 0);
-    return { x, y: top, width: Math.max(0, w - x), height: Math.max(0, h - top) };
+    // La chat accanto (#2259) stringe la pagina da destra: niente di Filo le sta sopra.
+    const destra = this.chatAccanto ? this.chatAccanto.spazio(w - x) : 0;
+    return { x, y: top, width: Math.max(0, w - x - destra), height: Math.max(0, h - top) };
   }
 
   layout() {
@@ -182,7 +185,7 @@ class AttivazioneSchede {
       if (tab.id === this.activeId) {
         const b = this._areaPagina();
         tab.view.setBounds(b);
-        if (process.env.FILO_SMOKE) {
+        if (require('../variabiliDiProva').variabileDiProva('FILO_SMOKE')) {
           console.log(`[layout] tab ${tab.id.slice(0, 6)} active bounds`, JSON.stringify(b), 'win', w, 'x', h);
         }
       } else if (this.anteprime.inCattura(tab) || tab.id === this._editorSotto) {
@@ -201,6 +204,7 @@ class AttivazioneSchede {
     this.conferme.posa();
     this.barra.posa();
     this.strato.posa();
+    if (this.chatAccanto) this.chatAccanto.posa();
   }
 
   // ─── zoom da tastiera quando il focus è sulla barra di Filo ────────────
@@ -281,10 +285,10 @@ class AttivazioneSchede {
   }
   // Ogni documento di un sito si apre al livello che Filo ricorda per lui, anche in una scheda nuova (#2767): lo zoom
   // del webFrame vale per la sola scheda, e la memoria per sito di Chromium non si accende. Ritorna il livello di adesso.
-  _zoomDelSito(wc, ospite) {
+  _zoomDelSito(wc, ospite, { seIgnoto = null } = {}) {
     let ora = 0;
     try { ora = wc.getZoomLevel() || 0; } catch (_) { ora = 0; }
-    const ricordato = ospite ? this._zoomPerSito.livello(ospite) : null;
+    const ricordato = (ospite ? this._zoomPerSito.livello(ospite) : null) ?? seIgnoto;
     if (ricordato == null || Math.abs(ricordato - ora) < 1e-6) return ora;
     try { wc.send('filo:zoom-ricordato', ricordato); } catch (_) {}
     return ricordato;
@@ -300,17 +304,22 @@ class AttivazioneSchede {
     if (!ospite || !Number.isFinite(n)) return;
     const Z = globalThis.SN_ZOOM;
     this._zoomPerSito.ricorda(ospite, Z ? Z.limita(n) : n);
+    this._schedeAlLivelloDelSito([ospite], { tranne: origine });
+  }
+  // Un sito che la memoria ha appena dimenticato (cronologia cancellata) torna al 100% anche nelle schede aperte.
+  _schedeAlLivelloDelSito(ospiti, { tranne = null } = {}) {
     for (const w of BrowserWindow.getAllWindows()) {
       const tm = w._filoTabs;
       if (!tm || tm._zoomPerSito !== this._zoomPerSito || !Array.isArray(tm.tabs)) continue;
       for (const t of tm.tabs) {
         const wc = t && t.view && t.view.webContents;
-        if (!wc || wc === origine || wc.isDestroyed()) continue;
+        if (!wc || wc === tranne || wc.isDestroyed()) continue;
         let qui = '';
         try { qui = wc.getURL(); } catch (_) {}
-        if (ospiteDelSito(qui) !== ospite) continue;
+        const ospite = ospiteDelSito(qui);
+        if (!ospiti.includes(ospite)) continue;
         t._zoomRicordato = false;
-        tm._zoomDelSito(wc, ospite);
+        tm._zoomDelSito(wc, ospite, { seIgnoto: 0 });
       }
     }
   }
@@ -323,8 +332,8 @@ class AttivazioneSchede {
     const ricordato = this._zoomPerSito.livello(host);
     const ora = Z.percentuale(ricordato || 0);
     if (ora === voluta) return true;
-    // Solo un host che la memoria conosce: ci arriva soltanto da ospiteDelSito, quindi è un sito.
-    if (ricordato == null) return false;
+    // Dopo una riapertura la memoria non conosce i siti rimasti al 100%: il loro cambio si annulla lo stesso.
+    if (ricordato == null && !ZoomPerSito.eUnSito(host)) return false;
     this._zoomPerSito.ricorda(host, Z.limita(Z.livello(voluta)));
     try {
       require('../services/registroCambi').registraZoom({ host, prima: ora, dopo: voluta }, { incognito: !!this.incognito });

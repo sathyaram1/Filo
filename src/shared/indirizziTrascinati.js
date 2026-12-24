@@ -21,6 +21,8 @@
       const pulito = s.replace(/\s+/g, '');
       return DATA_IMMAGINE.test(pulito) ? pulito : '';
     }
+    // Una copia di Filo (una foto di una risposta, #2272.1): i byte li dà il main, che controlla il nome.
+    if (/^filo:\/\/icone\//i.test(s)) return s;
     try {
       const u = base ? new URL(s, base) : new URL(s);
       return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : '';

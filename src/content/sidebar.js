@@ -1274,6 +1274,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       testo: (el) => (el.classList.contains('sn-sidebar-msg-assistant') && Md && Md.testo ? Md.testo(el._scritto || '') : el._scritto || ''),
       ruolo: (el) => (el.classList.contains('sn-sidebar-msg-user') ? 'user' : 'filo'),
       rispondi: (_el, testo) => A.citaNelCampo(root && root.querySelector('.sn-sidebar-input textarea'), testo),
+      riprova: (el) => (el._riprovaPronto && el._riprovaPronto() ? el._riprova : null),
     }));
   }
   // Le stesse azioni dal tasto destro, sulle pagine di Filo (sui siti il menu non legge le voci della pagina).
@@ -1330,25 +1331,50 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
 
   // Il tasto che porta dove si toglie l'ostacolo, sotto il messaggio d'errore.
   // Dove si rimedia lo dice SN_CHAT_ERRORS, non un elenco di casi scritto qui.
-  function mostraRimedio(afterEl, err) {
+  // `riprova`: il tasto che rifà il turno, dopo quello del rimedio, come nella chat della home (#2750).
+  function mostraRimedio(afterEl, err, riprova = null) {
     const CE = globalThis.SN_CHAT_ERRORS;
     const pagina = CE && CE.rimedioPagina ? CE.rimedioPagina(err) : null;
-    if (!afterEl || !pagina) return;
+    if (!afterEl || (!pagina && typeof riprova !== 'function')) return;
     const wrap = document.createElement('div');
     wrap.className = 'sn-sidebar-choices';
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'sn-sidebar-choice';
-    btn.textContent = pagina.label;
-    if (pagina.title) btn.title = pagina.title;
-    btn.addEventListener('click', (e) => {
-      if (!gestoVero(e)) return;
-      try { chrome.runtime.sendMessage({ type: MSG.OPEN_URL, url: pagina.url }); } catch (_) {}
-    });
-    wrap.appendChild(btn);
+    if (pagina) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sn-sidebar-choice';
+      btn.textContent = pagina.label;
+      if (pagina.title) btn.title = pagina.title;
+      btn.addEventListener('click', (e) => {
+        if (!gestoVero(e)) return;
+        try { chrome.runtime.sendMessage({ type: MSG.OPEN_URL, url: pagina.url }); } catch (_) {}
+      });
+      wrap.appendChild(btn);
+    }
+    if (typeof riprova === 'function') {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sn-sidebar-choice sn-sidebar-riprova';
+      b.textContent = I18n.t('msg_riprova');
+      b.title = I18n.t('msg_riprova_hint');
+      // Riprovare spende: un clic finto del sito non lo rifà.
+      b.addEventListener('click', (e) => { if (gestoVero(e)) riprova(); });
+      wrap.appendChild(b);
+    }
     afterEl.insertAdjacentElement('afterend', wrap);
     const conv = convEl();
     if (conv) conv.scrollTop = conv.scrollHeight;
+  }
+
+  // Un turno nuovo spegne i «Riprova» di prima: rifatto dopo, quel turno arriverebbe fuori posto.
+  function togliRiprova() {
+    const conv = convEl();
+    if (!conv) return;
+    for (const el of conv.querySelectorAll('.sn-sidebar-msg-error')) { delete el._riprova; delete el._riprovaPronto; }
+    for (const b of conv.querySelectorAll('.sn-sidebar-riprova')) {
+      const riga = b.parentElement;
+      b.remove();
+      if (riga && !riga.children.length) riga.remove();
+    }
   }
 
   // Render dei bottoni "choices" sotto un messaggio dell'assistente.
@@ -2090,6 +2116,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       ? `ricerca fra i documenti ${r && r.annullata ? 'annullata' : 'non riuscita'}`
       : (r.cartellaMancante ? `cartella non trovata: ${breve(r.cartellaMancante, 80)}`
         : r.cartellaDiRete ? `cartella su un altro computer, non ci cerco: ${breve(r.cartellaDiRete, 80)}`
+        : r.cartellaDatiFilo ? 'è la cartella dei file interni di Filo, dove stanno le tue chiavi: non ci cerco'
         : `${esitoDocumenti(r)} fra i tuoi documenti «${breve(p.cosa, 60)}»${r.fermata ? ', fermata da te' : ''}`);
     const fatta = riga || appendActionLog('');
     if (fatta) {
@@ -2398,8 +2425,11 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     }
   }
 
-  async function turno({ userMessage: scritto = '', immagini = [], riferimenti = [], schede = [], userAction = '', esterno = null, preActionUrl = '', daScelta = false, dopoDocumenti = false, daGesto = false, valuta = '' } = {}, mia = epoca, vivo = {}) {
+  // `ripeti`: il «Riprova» di un turno fallito, il cui messaggio è già a schermo e in cronologia.
+  async function turno({ userMessage: scritto = '', immagini = [], riferimenti = [], schede = [], userAction = '', esterno = null, preActionUrl = '', daScelta = false, dopoDocumenti = false, daGesto = false, valuta = '', ripeti = false } = {}, mia = epoca, vivo = {}) {
     if (!root) return;
+    const opTurno = { userMessage: scritto, immagini, riferimenti, schede, userAction, esterno, preActionUrl, daScelta, dopoDocumenti, valuta };
+    togliRiprova();
     const passo = (op, ms) => prossimoPasso(op, ms, mia);
     // Le sole immagini, senza testo, sono un messaggio dell'utente come un altro. Un riferimento trascinato arriva
     // al modello col suo contenuto; nella bolla resta il titolo.
@@ -2423,7 +2453,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     if (userMessage || valuta) expand({ ai: false });
 
     // «Valuta» (#1449): il testo del campo, o quello cambiato da allora che una domanda dopo porta con sé.
-    const testoCampo = valuta || (userMessage ? await testoCambiato() : null);
+    const testoCampo = ripeti ? null : valuta || (userMessage ? await testoCambiato() : null);
     if (finito(mia)) return;
     // Nell'Editor il documento viaggia intero fino al tetto (#1475), e il main lo accetta solo da una pagina di Filo.
     // Aperto un altro documento a metà conversazione, il modello lo sa prima della domanda nuova.
@@ -2436,7 +2466,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       }
       docConversazione = letto.id;
     }
-    if (userMessage || valuta) {
+    if ((userMessage || valuta) && !ripeti) {
       fermataDetta = false;
       const bolla = valuta ? I18n.t('help_valuta_richiesta', estratto(valuta)) : scritto;
       // «Continua» chiede il seguito con parole di Filo, non dell'utente: niente bolla sua (#1302).
@@ -2923,8 +2953,21 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       // La bolla d'errore la legge chi ha chiesto: si conta il tipo, mai la frase (#1461).
       try { global.SN_POPUP?.conta?.({ misura: 'errore-modello', code: String((err && (err.code || err.errorCode)) || ''), status: Number(err && err.status) || 0 }); } catch (_) {}
       // La frase nomina la pagina dove si rimedia; da un sito qualunque
-      // l'utente non sa come arrivarci, quindi la strada sta qui sotto (#663).
-      mostraRimedio(assistantEl, err);
+      // l'utente non sa come arrivarci, quindi la strada sta qui sotto (#663). Accanto, «Riprova» (#2750): rifà lo
+      // stesso turno, finché dopo l'errore non è successo altro. Dopo un'estensione ricaricata rifarlo non serve.
+      const lunghezza = history.length;
+      const errEl = assistantEl;
+      if (!/context invalidated/i.test(raw)) {
+        errEl._riprovaPronto = () => errEl.isConnected && !inVolo && history.length === lunghezza;
+        errEl._riprova = () => {
+          if (!errEl._riprovaPronto()) return;
+          const riga = errEl.nextElementSibling && errEl.nextElementSibling.classList.contains('sn-sidebar-choices') ? errEl.nextElementSibling : null;
+          errEl.remove();
+          if (riga) riga.remove();
+          submit({ ...opTurno, daGesto: true, ripeti: true });
+        };
+      }
+      mostraRimedio(assistantEl, err, errEl._riprova);
       // Rifiutata una richiesta con immagini in cronologia: restando, ogni domanda dopo fallirebbe uguale.
       if (RIFIUTO.has(Number(err && err.status))) {
         const tolte = togliImmaginiDallaStoria();

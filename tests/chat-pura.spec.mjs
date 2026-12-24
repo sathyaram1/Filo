@@ -183,6 +183,13 @@ test('Ferma tiene la conversazione, Riprova la completa; eliminata si ritrova e 
   await expect(page.locator('.cp-risposta')).toHaveAttribute('data-stato', 'fermata', { timeout: 10_000 });
   await expect(page.locator('#ferma')).toBeHidden();
   await app.evaluate(() => { globalThis.__cp_attesa = null; globalThis.__cp_sblocca(); });
+  // #2750 — dal tasto destro sulla risposta fermata la voce è lo stesso «Riprova» del tasto a schermo.
+  await page.locator('.cp-risposta .cp-nota').click({ button: 'right' });
+  const menu = menuDi(page);
+  await expect(menu.voce('Riprova').first()).toBeAttached();
+  await expect(menu.voce('Rifai la risposta')).toHaveCount(0);
+  await menu.tastiera.press('Escape');
+  await expect(menu.pannelli).toHaveCount(0);
   await page.locator('.cp-risposta .cp-testo-tasto', { hasText: 'Riprova' }).click();
   await expect(page.locator('.cp-risposta')).toHaveAttribute('data-stato', 'ok', { timeout: 10_000 });
   await expect(page.locator('.cp-risposta')).toContainText('Risposta di');
@@ -387,7 +394,8 @@ test('coi crediti di Filo un indirizzo scritto fuori dalla politica non si scegl
   await page.locator('#aggiungi').click();
   await page.locator('#cerca').fill('openai/gpt-chiuso');
   await expect(page.locator('.cp-scelte h3', { hasText: 'Indirizzo scritto' })).toBeVisible();
-  await expect(page.locator('.cp-scelte-motivo')).toContainText('crediti di Filo', { timeout: 10_000 });
+  // Dice quale modello non parte e come usarlo lo stesso: le parole esatte possono cambiare.
+  await expect(page.locator('.cp-scelte-motivo')).toContainText(/openai\/gpt-chiuso[\s\S]*tua chiave/, { timeout: 10_000 });
   await expect(page.locator('.cp-opzione', { hasText: 'openai/gpt-chiuso' })).toHaveCount(0);
   await page.screenshot({ path: 'tests/.shots/chat-pura-indirizzo-escluso.png' });
   // Nemmeno per un'altra strada: il main rifiuta il modello in una conversazione nuova e in una che c'è.

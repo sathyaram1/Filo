@@ -3,11 +3,12 @@
 
 const siteBlock = require('../siteBlock');
 require('../../../shared/linkSospetto.js'); // SN_LINK_SOSPETTO su globalThis: l'avviso sui link, lo stesso del menu
-const { perContoDellaScheda, perUnSitoDopoIlMenu } = require('../perContoDellaScheda');
+const { perContoDellaScheda, perUnSitoDopoIlMenu, perConto, contestoDi, opzioniPerByte } = require('../perContoDellaScheda');
 const { avvisoNellaFinestra, avvisoQuandoPronta } = require('../avvisoFinestra');
 const { luogoDownload } = require('../contatoriFinestra');
 const Rimessa = require('../segnalazioneRimessa');
 const Foto = require('../fotoDellaPagina');
+const Contagocce = require('../../contagocce');
 const Mittente = require('../feedbackMittente');
 const Diagnosi = require('../diagnosiFeedback');
 // L'identità da allegare a un invio che il server limita per identità: la
@@ -25,12 +26,12 @@ require('../../../shared/feedbackThread.js');
 // Risolve { partPath, filename, totalBytes, receivedBytes } o rigetta con un errore leggibile.
 const INATTIVITA_MS = 30000;
 
-// `perUnSito`: le regole più strette che valgono quando a chiedere è un sito (vedi IMAGE_BYTES qui sotto).
-async function fetchToFile({ sender, url, politiche, kind = 'image', onHeaders, onProgress, shouldStop, perUnSito = null }) {
+// `perUnSito`: le regole più strette che valgono quando a chiedere è un sito (vedi IMAGE_BYTES qui sotto). `contesto`:
+// quello della scheda già letto (contestoDi), che «Riprova» riusa.
+async function fetchToFile({ sender, contesto = null, url, politiche, kind = 'image', onHeaders, onProgress, shouldStop, perUnSito = null }) {
   const fs = require('node:fs');
   const { Readable, Transform } = require('node:stream');
   const { pipeline } = require('node:stream/promises');
-  const isMedia = kind === 'video' || kind === 'audio';
   // Un file da un'ora è legittimo, mezzo minuto di silenzio assoluto no.
   const ac = new AbortController();
   let fermo = null;
@@ -39,11 +40,7 @@ async function fetchToFile({ sender, url, politiche, kind = 'image', onHeaders, 
   try {
     let res;
     try {
-      res = await perContoDellaScheda(sender, url, {
-        credenziali: 'include', conReferer: true, politiche, lanSeLaPaginaCiSta: true, signal: ac.signal, ...(perUnSito || {}),
-        // Un Accept che dichiara solo immagini fa rispondere 406 ad alcuni server quando l'URL è un filmato.
-        accetta: isMedia ? `${kind}/*,*/*;q=0.8` : 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
-      });
+      res = await perConto(contesto || contestoDi(sender), url, { ...opzioniPerByte({ kind, politiche, perUnSito }), signal: ac.signal });
     } catch (e) {
       throw new Error(ac.signal.aborted ? 'timeout' : (e && e.message) || 'richiesta fallita');
     }
@@ -200,7 +197,7 @@ async function scegliDestinazione(wc, sender, winOf, filename) {
   const path = require('node:path');
   const fs = require('node:fs');
   const { dialog, app, BrowserWindow } = require('electron');
-  const testDir = process.env.FILO_DOWNLOAD_DIR;
+  const testDir = require('../../variabiliDiProva').variabileDiProva('FILO_DOWNLOAD_DIR');
   if (testDir) {
     try { fs.mkdirSync(testDir, { recursive: true }); } catch (_) {}
     return { filePath: path.join(testDir, filename) };
@@ -258,6 +255,8 @@ module.exports = function register(on, ctx) {
       return fallback;
     }
   }
+
+  on(MSG.CONTAGOCCE, async (_msg, sender) => Contagocce.scegli(sender));
 
   on(MSG.CAPTURE_VISIBLE_TAB, async (msg, sender) => {
     const wc = Foto.paginaDaFotografare(sender);
@@ -322,11 +321,18 @@ module.exports = function register(on, ctx) {
 
     let result = null;
     let downloadError = null;
+    const politiche = politicheDi(msg);
+    let contesto;
+    try { contesto = contestoDi(sender); } catch (_) { return { ok: false, error: 'no sender' }; }
+    // «Riprova» rifà la richiesta con lo stesso contesto (#1886.1); la sessione la sceglie lui.
+    const daRifare = { ...contesto };
+    delete daRifare.ses;
     try {
       result = await fetchToFile({
         sender,
+        contesto,
         url,
-        politiche: politicheDi(msg),
+        politiche,
         kind,
         // Arrivati gli header sappiamo nome e peso: da qui in poi il
         // salvataggio non è più cieco.
@@ -336,7 +342,10 @@ module.exports = function register(on, ctx) {
           const name = downloads.safeName(filename || filenameFromUrl(url) || fallbackName, fallbackName);
           // La voce nella barra in alto: percentuale, peso e "Annulla", gli
           // stessi di un download partito da un link.
-          entry = downloads.beginManual({ url, filename: name, totalBytes, scope: downloads.scopeOfWindow(sender.win), servedFrom: servito, webContents: wc });
+          entry = downloads.beginManual({
+            url, filename: name, totalBytes, scope: downloads.scopeOfWindow(sender.win), servedFrom: servito, webContents: wc,
+            perConto: { ...daRifare, politiche, kind },
+          });
           // #1311 — un programma passa dalla domanda di Filo PRIMA del dialogo di sistema, che non dice né cos'è né da dove arriva.
           const via = entry.permesso(name);
           // Il nome da proporre lo sa solo il server (Content-Disposition):

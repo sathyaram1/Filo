@@ -14,8 +14,15 @@
   // Una voce chiude il menu e subito dopo dice cosa fare: le due cose arrivano al main come una sola.
   let chiusoOra = false;
   let zitto = false;
+  // I riquadri delle spiegazioni stanno fuori dal menu: si chiudono con lui.
+  const spiegazioni = new Set();
+  function staccaSpiegazioni() {
+    for (const fn of spiegazioni) { try { fn(); } catch (_) {} }
+    spiegazioni.clear();
+  }
 
   Menu.allaChiusura(() => {
+    staccaSpiegazioni();
     if (zitto || !m) return;
     chiusoOra = true;
     const s = seq;
@@ -82,23 +89,36 @@
 
   const TAG = new Set(['div', 'span', 'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'small', 'mark', 'code', 'pre', 'kbd',
     'sub', 'sup', 'ul', 'ol', 'li', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'table', 'thead', 'tbody',
-    'tfoot', 'tr', 'th', 'td', 'caption', 'del', 'ins', 'abbr', 'button', 'a']);
-  const ATTR = new Set(['class', 'title', 'aria-label', 'aria-hidden', 'role', 'hidden', 'data-subject', 'dir', 'lang', 'colspan', 'rowspan']);
+    'tfoot', 'tr', 'th', 'td', 'caption', 'del', 'ins', 'abbr', 'button', 'a', 'img', 'template']);
+  // Le parole spiegate (#2388) portano il loro numero e la spiegazione sta in un <template>, ripulito come il resto.
+  // data-tono: il giallo di un avviso dubbio sul link, che senza diventa rosso come un pericolo sicuro (#725.3).
+  const ATTR = new Set(['class', 'title', 'aria-label', 'aria-hidden', 'role', 'hidden', 'data-subject', 'data-tono', 'dir', 'lang',
+    'colspan', 'rowspan', 'tabindex', 'data-spiega', 'data-spiega-def', 'data-termine', 'data-tipo']);
+  // Un disegno del modello entra solo come immagine data:, che non esegue niente e non carica indirizzi.
+  const IMG_SRC = /^data:image\/(?:png|jpeg|gif|webp|svg\+xml)[;,]/i;
   // Un elemento che non passa diventa uno span vuoto, non sparisce: i cammini dei bottoni restano quelli del content script.
-  function pulisciHtml(html) {
-    const t = document.createElement('template');
-    t.innerHTML = String(html || '');
-    for (const el of [...t.content.querySelectorAll('*')]) {
-      if (!el.isConnected && !t.content.contains(el)) continue;
+  function pulisciIn(radice) {
+    for (const el of [...radice.querySelectorAll('*')]) {
+      if (!radice.contains(el)) continue;
       const tag = el.localName;
       if (!TAG.has(tag) || el.namespaceURI !== 'http://www.w3.org/1999/xhtml') {
         const vuoto = document.createElement('span');
         el.replaceWith(vuoto);
         continue;
       }
-      for (const a of [...el.attributes]) if (!ATTR.has(a.name.toLowerCase())) el.removeAttribute(a.name);
+      for (const a of [...el.attributes]) {
+        const nome = a.name.toLowerCase();
+        if (tag === 'img' && (nome === 'alt' || (nome === 'src' && IMG_SRC.test(a.value)))) continue;
+        if (!ATTR.has(nome)) el.removeAttribute(a.name);
+      }
       if (tag === 'button') el.type = 'button';
+      if (tag === 'template') pulisciIn(el.content);
     }
+  }
+  function pulisciHtml(html) {
+    const t = document.createElement('template');
+    t.innerHTML = String(html || '');
+    pulisciIn(t.content);
     return t.content;
   }
 
@@ -187,6 +207,13 @@
           type: 'inline', subject: it.subject || '', content: it.content || '',
           onMount: (el) => {
             m.inline.set(n, el);
+            // Le parole spiegate della sezione (#2388): «Spiegami di più» lo fa il content script, che ha la selezione;
+            // la copia la scrive il main, appunti e cronologia come il Copia del menu.
+            const stacca = globalThis.SN_SPIEGAZIONI?.attacca(el, {
+              chiedi: (_testo, _parola, termine) => chiedi('esegui', { inline: n, piu: String(termine || '') }),
+              copia: (testo) => chiedi('copia', { testo: String(testo || '') }),
+            });
+            if (typeof stacca === 'function') spiegazioni.add(stacca);
             // La rotella e Ctrl (Cmd) su un collegamento della spiegazione lo aprono dietro, come nella pagina.
             const premuto = (e) => {
               if (e.type === 'auxclick' && e.button !== 1) return;
@@ -313,6 +340,15 @@
     ancora.hidden = true;
   });
 
+  // Con una spiegazione aperta Esc chiude lei e non il menu (#2388): il main, che vede il tasto per primo, lo passa qui.
+  let spiegazioneAperta = false;
+  new MutationObserver(() => {
+    const ora = !!(m && document.querySelector('.filo-spiega-riquadro, .filo-spiega-menu'));
+    if (ora === spiegazioneAperta) return;
+    spiegazioneAperta = ora;
+    api.chiedi('spiegazione', { seq, aperta: ora });
+  }).observe(document.body, { childList: true });
+
   // La cronologia degli appunti si cerca scrivendo, e l'indirizzo di un collegamento si scrive (#1434): aperte, lo strato
   // prende la tastiera.
   let cerca = null;
@@ -321,6 +357,30 @@
     if (c && c !== cerca) chiedi('tastiera');
     cerca = c;
   }).observe(document.documentElement, { childList: true });
+
+  // La pila degli avvisi della barra sta sotto lo strato: il main sa così dove sono i pannelli, per nasconderla lì e
+  // fermarne i tempi (#1288, #1719). Pannelli e sottomenu si posano per qualche frame: si seguono per mezzo secondo.
+  // Un timer e non requestAnimationFrame: a strato nascosto il frame non arriva, e il giro resterebbe preso.
+  let ultimeZone = '';
+  let zoneFino = 0;
+  let giroZone = 0;
+  function segnalaZone() {
+    zoneFino = Date.now() + 500;
+    if (giroZone) return;
+    const giro = () => {
+      giroZone = 0;
+      if (!m || !seq) { ultimeZone = ''; return; }
+      const zone = [...document.querySelectorAll('.sn-menu')].map((el) => el.getBoundingClientRect())
+        .filter((r) => r.width >= 1 && r.height >= 1)
+        .map((r) => ({ x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }));
+      const firma = `${seq}:${JSON.stringify(zone)}`;
+      if (firma !== ultimeZone) { ultimeZone = firma; api.zone(seq, zone); }
+      if (Date.now() < zoneFino) giroZone = setTimeout(giro, 16);
+    };
+    giroZone = setTimeout(giro, 0);
+  }
+  new MutationObserver(segnalaZone).observe(document.documentElement, { childList: true });
+  window.addEventListener('resize', segnalaZone);
 
   // Le icone trascinate dalla fila verso la barra laterale: i px dello strato sono quelli della scheda (#871, #1434). Il
   // gesto e quale icona può andare nella barra li decide menu.js, lo stesso della pagina.

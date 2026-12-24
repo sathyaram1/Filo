@@ -118,7 +118,7 @@ test('un modello che non risponde più ferma la prova al tetto dei minuti, e l\'
 // fallisce per questo, non per il lavoro provato.
 for (const modo of ['utente', 'chat']) {
   test(`modo ${modo}: la prova parte da Filo acceso, la home coi moduli e senza l'invito da riscattare`, async () => {
-    const conInvito = await prova([{ azione: 'fine', seBadge: ':Apri Crediti$' }], ['--compito', 'guarda', '--modo', modo], { home: true });
+    const conInvito = await prova([{ azione: 'fine', seBadge: ':Apri Uso di Filo$' }], ['--compito', 'guarda', '--modo', modo], { home: true });
     expect(conInvito.esito.esito, `${conInvito.esito.riga}\n${conInvito.uscita}`).toBe('non riuscito');
     togliCartella(conInvito.cartella);
     const coiModuli = await prova([{ azione: 'fine', seBadge: ':(Scrivi|Preferenze)$' }], ['--compito', 'guarda', '--modo', modo], { home: true });

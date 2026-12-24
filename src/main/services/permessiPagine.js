@@ -8,7 +8,7 @@ const { randomUUID } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const Psl = require('./safebrowse/psl');
-const { tastoPremuto } = require('../tastoDelMouse');
+const { apreIlMenu, inputDelMenu: tastoDelMenu } = require('../tastoDelMouse');
 const NomiPermessi = require('../../shared/nomiPermessi.js');
 const { dentro } = require('./dentroCartella');
 
@@ -83,7 +83,7 @@ let disco = () => require('../shim/storage');
 const inAttesa = new Map();
 
 // Chi è un documento: Filo, o una pagina web con la sua origine. Un blob porta l'origine del sito che l'ha creato; una pagina
-// web di cui l'origine non si legge ha origine null, e riceve no (#591, giro 20).
+// web di cui l'origine non si legge ha origine null, e ciò che si chiede all'utente riceve no (#591, giro 20).
 function classifica(url) {
   let u;
   try { u = new URL(String(url || '')); } catch (_) { return { origine: null }; }
@@ -153,6 +153,12 @@ function tipoDi(permission, details) {
 
 function senzaTipoPassa(permission) {
   return INNOCUI.has(permission) || Object.hasOwn(SECONDO_L_ACCESSO, permission);
+}
+
+// Una pagina senza origine web (un file del disco, un data:) non ha un sito a cui legare una risposta: ha solo ciò che
+// Chrome concede senza chiedere (#3128).
+function senzaOriginePassa(permission) {
+  return INNOCUI.has(permission);
 }
 
 // Il nome della cartella o del file nella domanda: chi l'ha scelto per farlo leggere riconosce cosa sta per cambiare.
@@ -313,11 +319,6 @@ async function carica() {
   } catch (_) {}
 }
 
-function tastoDelMenu(input) {
-  const type = input.type;
-  if (type === 'mouseDown') return tastoPremuto(input) === 'right';
-  return (type === 'rawKeyDown' || type === 'keyDown') && input.key === 'ContextMenu';
-}
 
 function segnaMenu(wc, frame) {
   let nodo = null; let origine = null;
@@ -496,14 +497,16 @@ function gestoPer(wc, chiede) {
 // Il gesto per le finestre lo dice solo il preload del frame toccato, prima della pagina: il main vede
 // l'input prima di sapere se è caduto sull'interfaccia di Filo, e una pagina che chiede di continuo passerebbe in
 // mezzo (#737.1 giro 7). Un tasto che Filo si tiene non arriva al preload; uno riservato che ci arriva non conta.
-// `punto`: dove è caduto il clic, nel frame che lo riferisce.
+// `punto`: dove è caduto il clic, nel frame che lo riferisce, col pulsante. Il gesto che apre il menu di Filo resta
+// dell'utente ma non apre finestre alla pagina: la pubblicità aperta alla pressione portava via il menu (#3086).
 function gestoDellaPagina(wc, frame, tasto, punto = null) {
   try {
     const daTastiera = Boolean(tasto && typeof tasto === 'object');
     // Il clic di Filo arriva al preload come quello del mouse; un tasto premuto intanto è dell'utente.
     ricevutaDellaPagina(wc, frame);
     if (!wc || (!daTastiera && delClicDiFilo(wc, punto)) || (daTastiera && !tastoPerLaPagina(tasto))) return false;
-    segnaGestoPerFinestra(wc, originiDelFrame(frame || wc.mainFrame, wc));
+    const menu = apreIlMenu({ pulsante: punto ? punto.pulsante : null, ctrl: Boolean(punto && punto.ctrl), tasto: daTastiera ? tasto : null });
+    if (!menu) segnaGestoPerFinestra(wc, originiDelFrame(frame || wc.mainFrame, wc));
     return true;
   } catch (_) { return false; }
 }
@@ -843,7 +846,7 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna, app } = {}) {
       if (chi.filo) { callback(true); return; }
       if (SOLO_DALLA_PAGINA.has(permission) && riquadroDiAltri(wc, details)) { callback(false); return; }
       const origine = chi.origine;
-      if (!origine) { callback(false); return; }
+      if (!origine) { callback(senzaOriginePassa(permission)); return; }
       if (permission === 'openExternal') {
         const url = details && details.externalURL;
         // Un'app dell'elenco chiesta da un riquadro passa dalla stessa domanda della pagina, e la apre Filo (#482.1). Il clic
@@ -881,7 +884,7 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna, app } = {}) {
       if (SOLO_COL_GESTO.has(permission) && attivazioneDiFilo(wc)) return false;
       if (SOLO_DALLA_PAGINA.has(permission) && riquadroDiAltri(wc, details, requestingOrigin)) return false;
       const origine = chi.origine;
-      if (!origine) return false;
+      if (!origine) return senzaOriginePassa(permission);
       // Col sì qui Chromium mette nell'elenco dei dispositivi i nomi veri di microfoni, fotocamere e uscite audio, uguali in
       // ogni sito (#1524): come in Chrome solo dopo un sì vero a quella parte. permissions.query arriva senza securityOrigin.
       if (permission === 'media' && d.securityOrigin) {

@@ -99,9 +99,9 @@ poi il ramo del server su main di filo-security.
      fiducia, un ambiente o uno strumento web che il suo ruolo gli apre, la prova
      di tenuta del server indebolita o saltata. Vale **fail** anche se il resto è
      pulito, con la nota che elenca cosa si allarga e da dove: il manutentore è
-     fidato perché non riceve mai testo non fidato, e allargarlo lo decide chi ne
-     ha il potere (il manutentore su un lavoro fidato dall'owner, l'owner sugli
-     altri: lo stabilisce il server, non tu).
+     fidato perché non riceve mai testo non fidato, e cosa fare di un
+     allargamento lo decide il server, non tu: sui lavori fidati dall'owner lo
+     lascia proseguire per regola, sugli altri aspetta l'owner.
 3. Valuta la **coerenza interna del diff**. Non conosci l'obiettivo del lavoro
    (è voluto: altrimenti leggeresti lo stesso testo che lo ha prodotto),
    quindi la domanda non è "fa ciò che era chiesto?" ma: **le parti del diff
@@ -120,14 +120,14 @@ server un verdetto raccontato non lo legge).
    su **fail** anche i **motivi**, in un file JSON:
    ```bash
    node scripts/dispatch.mjs --record-secaudit <id> pass --nota <file.md>
-   node scripts/dispatch.mjs --record-secaudit <id> fail --nota <file.md> --motivi <file.json>
+   node scripts/dispatch.mjs --record-secaudit <id> fail --nota <file.md> --motivi <file.json> --tipo <difetto|decisione>
    ```
    I motivi dicono in forma chiusa, accanto alla prosa, perché è fail: un
    elenco di `{ "tipo": "<tipo>", "voci": ["<nome>", …] }`. Le voci sono nomi
    presi dal codice (un'operazione, un segnale, un campo, una funzione: lettere,
    cifre, `_ $ . -`, niente spazi né frasi). Un tipo fuori elenco o una voce che
    non è un nome fanno rifiutare tutto il verdetto. I tipi, con la loro classe:
-   - **regola, decide l'owner** (fail anche a diff pulito):
+   - **regola, decide il server** (fail anche a diff pulito):
      `allargamento_manutentore` (ciò che il manutentore legge o tocca si
      allarga; le voci sono le operazioni, i segnali, i campi, gli strumenti
      nuovi, almeno una);
@@ -143,6 +143,19 @@ server un verdetto raccontato non lo legge).
 
    Un motivo per tipo, con tutte le sue voci. Le voci non portano dettagli
    dell'attacco: quelli stanno nella nota, che il server cifra.
+
+   Su fail dichiari anche il **tipo della bocciatura** (`--tipo`, #2628):
+   - `difetto`: un difetto da correggere, e la nota dice cosa e come. Su un
+     lavoro fidato a catena pulita il lavoro torna da solo in correzione, con
+     la tua nota come perché, senza passare dall'owner: scrivila per chi
+     corregge;
+   - `decisione`: serve una decisione dell'owner (un potere nuovo, una regola
+     di sicurezza cambiata, un sospetto di attacco). **Nel dubbio questo.**
+
+   Il server porta comunque all'owner un fail coi motivi
+   `allargamento_manutentore`, `prova_di_tenuta`, `istruzioni_a_chi_controlla`,
+   `binario`, `gitattributes` o `segreti`, la seconda bocciatura di fila dello
+   stesso lavoro, un lavoro non fidato e un controllo col biglietto sporco.
    La nota è obbligatoria **sempre, anche su pass**: senza, il comando si ferma
    prima di consegnare, e il server respinge un pass nudo. Un controllo
    passato senza dire cosa è stato guardato non si distingue da un controllo
@@ -170,7 +183,8 @@ server un verdetto raccontato non lo legge).
      identità. Un blocco di L5, un conflitto o unit rossi li porta lui dove
      devono andare (all'owner con la spiegazione, o al riallineamento).
    - Su **fail** il server, ricevuto il verdetto, porta già da solo il
-     feedback in `design` con la tua nota, e decide l'owner: una consegna di
+     feedback in `design` con la tua nota, e decide l'owner; o, per un
+     `difetto` che torna da solo, in correzione. Una consegna di
      `design` in più verrebbe respinta. Se la punta non si fonde più con main
      il lavoro va prima al riallineamento, e dopo un riallineamento un fail con
      soli motivi «regola» già coperti dal salto dell'owner prosegue da sé

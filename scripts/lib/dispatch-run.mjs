@@ -9,15 +9,17 @@ import { proveAltruiDelRamo, proveRiparateNelGiro, riferimentoPrincipale, testoP
 import { contestazioniNelGiro, testoContestatePerChiVerifica } from './dichiarazioni-del-giro.mjs';
 import { numeroFeedback } from './su-main.mjs';
 import { preparaIntestazione } from './worker-nel-clone.mjs';
-import { unaRiga, verifierScope } from './verifier-scope.mjs';
+import { AMBITI_CON_LETTURA, unaRiga, verifierScope } from './verifier-scope.mjs';
 import { rigaPerGuasto } from './riga-del-guasto.mjs';
 import { annotaTetto, leggiBigliettoAMano, leggiMarcatoreBiglietto, looksLikeTicket, readTicket as readRoutineTicket } from './routine-ticket.mjs';
 import { TOOLS_ROOT } from './tools-pin.mjs';
 import { strumentiIndietro } from './strumenti-vecchi.mjs';
-import { fileRuolo, immaginiSenzaByte, rimandoAlRuolo, scaricaPayload, scriviRuolo, STAMPA_MAX, STAMPA_TETTO } from './consegna-file.mjs';
+import { conservaConsegna, fileRuolo, immaginiSenzaByte, rimandoAlRuolo, scaricaPayload, scriviRuolo, STAMPA_MAX, STAMPA_TETTO } from './consegna-file.mjs';
 import { dentroLaBusta } from './busta.mjs';
 import { cartellaCloneServer, cloneDentroIlRepo } from './git-server.mjs';
+import { reteDalCanale, serverPerIlRuolo, testoServerPronto } from './server-pronto.mjs';
 import { ramoCorrente, richiestaDalPayload, scriviRichiesta } from './lettura-diff.mjs';
+import { preparaLettura, testoLetturaPronta } from '../lettura-diff.mjs';
 import { fetchRoutineConfig, MAIN_BRANCH, resolveRoutinesEnabled, ROOT } from './dispatch-config.mjs';
 import { clearState, defaultState, mainAllaPresa, puntaDellaCartella, readState, segnaRamoVuoto, writeState } from './dispatch-stato.mjs';
 import { buildPayload, conBusta, conCommitProvato, esaminaShaVerificato, HALT_RAMO_PERSO, perimetroNote, puntaSuBaseVecchia, readRoleInstructions, riallineamentoMancante, serialAwarenessNote, suMainDi, testoDelCompito, testoLavoroServer } from './dispatch-payload.mjs';
@@ -230,13 +232,15 @@ export function usageText() {
     '                         l\'esito lo calcola il server e lo stampa qui: LEGGILO',
     '  --risposta-critica [<id>] [--ticket <b>]   ristampa la risposta del server all\'ultima critica',
     '                         registrata su questo ramo (sola lettura: niente server, niente stato)',
+    '  --record-lettura  <id> [--ticket <b>]   la verifica d\'ambito «lettura»: manda il verdetto che la',
+    '                         lettura del diff ha scritto (--verdetto), e il server riprende il lavoro',
     '  --record-pulizia  <id> [--ticket <b>]   dopo una critica che manda a correggere e mette rilievi',
     '                         da parte: registra il commit che toglie SOLO le loro prove del giro, dopo aver',
     '                         rilanciato quelle a cui ha tolto un caso o un aiuto (un caso rosso resta rosso);',
     '                         più tardi, per una prova dimenticata, il commit è l\'ultimo e da solo',
     '  --record-fixed    <id> "<report>" [--frase "…"] [--domanda <file.json>] [--prova <cartella>] [--consegna <file.json>] [--ticket <b>]',
     '                         il report non è facoltativo: da qui esce un esito, e l’owner legge questo',
-    '  --record-secaudit <id> <pass|fail> --nota <file.md> [--motivi <file.json>] [--ticket <b>]',
+    '  --record-secaudit <id> <pass|fail> --nota <file.md> [--motivi <file.json> --tipo <difetto|decisione>] [--ticket <b>]',
     '                         su fail --motivi è dovuto: i motivi in forma chiusa (ruolo secaudit);',
     '                         la nota dice cosa hai controllato e cosa hai trovato;',
     '                         su pass è obbligatoria (senza, il verdetto non parte)',
@@ -749,6 +753,14 @@ async function finalizeBucket(bucket, fromServer) {
     }
   }
 
+  // Il clone del server, già sul ramo, lo fa dispatch: il git di rete lanciato dal ruolo il classificatore lo può negare (#3279).
+  const server = serverPerIlRuolo(bucket, fromServer && fromServer.payload, {
+    clone: cartellaCloneServer(),
+    rete: reteDalCanale({ canale: resolve(TOOLS_ROOT, 'scripts', 'routine-channel.mjs'), root: ROOT, ticket: readRoutineTicket(ROOT) }),
+  });
+  if (server && server.guasto) return emitHalt('transient', server.guasto);
+  if (server) bucket.serverPronto = server.esito;
+
   // Il semaforo è del SERVER: l'ha preso lui rilasciando il biglietto, e vale
   // per un feedback solo. Il lucchetto su git non esiste più — era il modo che
   // avevano macchine senza credenziali di mettersi d'accordo fra loro.
@@ -857,7 +869,10 @@ export function emit(bucket, ctx) {
     ? perimetroNote(ambito.scope, ctx && ctx.perimetro, { scartato, mancante, baseVecchia })
     : serialAwarenessNote(bucket.role, ctx && ctx.history, ctx && ctx.historyDropped);
   const base = readRoleInstructions(bucket.role, { scope: ambito.scope, caso: bucket.role === 'halt' ? bucket.kind : pieno && pieno.case });
-  const server = ctx && ctx.lavoroServer ? testoLavoroServer({ clone: cartellaCloneServer(), seServe: ctx.lavoroServer.seServe === true }).trim() : '';
+  const server = ctx && ctx.lavoroServer
+    ? [testoLavoroServer({ clone: cartellaCloneServer(), seServe: ctx.lavoroServer.seServe === true }).trim(),
+      testoServerPronto(bucket.serverPronto, { canale: resolve(TOOLS_ROOT, 'scripts', 'routine-channel.mjs') })].filter(Boolean).join('\n\n')
+    : '';
   const compito = bucket.role === 'compito' ? testoDelCompito(ctx && ctx.compito) : '';
   // Un'istruzione, non un dato del payload: chi verifica deve giudicare il cambio prima di fidarsi del verde (#2838).
   const numGiro = bucket.num || ctx?.feedback?.num;
@@ -866,9 +881,11 @@ export function emit(bucket, ctx) {
   const altrui = bucket.role === 'verifier' ? testoProveAltrui(proveAltruiDelRamo(numGiro, ROOT), { chi: 'verifica' }) : '';
   // Il report di chi ha corretto non arriva a chi verifica: le contestazioni sì, dal commit che le porta (#1553).
   const contese = bucket.role === 'verifier' ? testoContestatePerChiVerifica(contestazioniNelGiro(numGiro, ROOT, riferimentoPrincipale(ROOT))) : '';
-  const corpo = server || serial || compito || riparate || altrui || contese
-    ? [base.replace(/\s+$/, ''), server, serial, compito, riparate, altrui, contese].filter(Boolean).join('\n\n') : base;
-  const cartella = preparaIntestazione(ROOT, { strumenti: TOOLS_ROOT });
+  const conLettura = bucket.role === 'verifier' && AMBITI_CON_LETTURA.includes(ambito.scope);
+  const lettura = conLettura ? testoLetturaPronta(ROOT, { tools: TOOLS_ROOT }) : '';
+  const corpo = server || serial || compito || riparate || altrui || contese || lettura
+    ? [base.replace(/\s+$/, ''), server, serial, compito, riparate, altrui, contese, lettura].filter(Boolean).join('\n\n') : base;
+  const cartella = preparaIntestazione(ROOT, { strumenti: TOOLS_ROOT, ruolo: bucket.role });
   const instructions = cartella ? `${cartella}\n\n${corpo}` : corpo;
   const stampaCon = (payload, istr = instructions, file = '') => ({
     role: bucket.role, payload, claim: bucket.id || null, instructions: istr, ...(file ? { istruzioniFile: file } : {}),
@@ -896,12 +913,20 @@ export function emit(bucket, ctx) {
     process.stderr.write(`[dispatch] non riesco a scrivere i pezzi grossi del payload in file (${e.message}): restano nella stampa\n`);
     payload = immaginiSenzaByte(pieno, e.message);
   }
+  try { conservaConsegna({ root: ROOT, istruzioni: instructions, payload, giaScritto: fileIstr }); } catch (e) {
+    process.stderr.write(`[dispatch] ruolo e fascicolo non restano in file per dopo una compattazione (${e.message})\n`);
+  }
   // La verifica piena lascia la sua richiesta al lettore del diff (#1363): la sua presenza rende la lettura dovuta.
-  // Un lavoro server gli dice anche dove sta il clone, perché legga il server insieme all'app (#2049).
-  if (bucket.role === 'verifier' && ambito.scope === 'pieno') {
+  // Un lavoro server gli dice anche dove sta il clone, perché legga il server insieme all'app (#2049). Il fascicolo lo
+  // prepara qui, non un comando del lettore dopo il verdetto: quel comando il classificatore lo negava (#3416).
+  if (conLettura) {
     const radiceServer = ctx && ctx.lavoroServer ? cartellaCloneServer() : '';
-    try { scriviRichiesta(ROOT, { ramo: ramoCorrente(ROOT), richiesta: richiestaDalPayload(payload), radiceServer }); } catch (e) {
-      process.stderr.write(`[dispatch] la richiesta per la lettura del diff non si scrive (${e.message}): la lettura non si potrà fare\n`);
+    try {
+      scriviRichiesta(ROOT, { ramo: ramoCorrente(ROOT), richiesta: richiestaDalPayload(payload), radiceServer });
+      const pronta = preparaLettura(ROOT, { tools: TOOLS_ROOT });
+      if (!pronta.ok) process.stderr.write(`[dispatch] il fascicolo della lettura del diff non si prepara: ${pronta.errore}\n`);
+    } catch (e) {
+      process.stderr.write(`[dispatch] la lettura del diff non si prepara (${e.message}): la lettura non si potrà fare\n`);
     }
   }
   const out = stampaCon(payload, istr, fileIstr);

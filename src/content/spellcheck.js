@@ -127,8 +127,11 @@
           suggestions: Array.isArray(m.suggestions) ? m.suggestions : [],
           ts: Date.now(),
         };
-        // Per i test: la parola di cui sono arrivati i suggerimenti nativi, invece di un'attesa fissa.
-        try { document.documentElement.dataset.filoNativeWord = lastNative.word; } catch (_) {}
+        // Il segno che gli spec aspettano, solo quando il main lo chiede (in prova): sull'html del sito è la parola
+        // sbagliata scritta dall'utente, e da un riquadro di Filo il sito non la deve leggere (#1509).
+        if (m.segnoPerLeProve === true && !global.SN_FILO_UI?.inside?.(document.activeElement)) {
+          try { document.documentElement.dataset.filoNativeWord = lastNative.word; } catch (_) {}
+        }
         for (const fn of [...nativeWaiters]) { try { fn(lastNative); } catch (_) {} }
       });
     } catch (_) {}
@@ -239,15 +242,45 @@
 
   // La lingua di ogni frase di un testo, calcolata qui sola per il dizionario, il menu, il modello e ciò che Filo impara
   // (#2756): le righe che le parole grammaticali non decidono le decide il dizionario, poi la lingua della pagina.
+  function linguaDellaPagina() {
+    try { return document.documentElement.lang || ''; } catch (_) { return ''; }
+  }
   let ultimeLingue = { testo: null, tratti: [] };
   function lingueDelCampo(testo) {
     const s = String(testo ?? '');
     if (ultimeLingue.testo === s) return ultimeLingue.tratti;
-    let pagina = '';
-    try { pagina = document.documentElement.lang || ''; } catch (_) {}
-    const tratti = R().lingueDelTesto(s, { sbagliate: sbagliateNelDizionario, pagina });
+    const tratti = R().lingueDelTesto(s, { sbagliate: sbagliateNelDizionario, pagina: linguaDellaPagina() });
     ultimeLingue = { testo: s, tratti };
     return tratti;
+  }
+
+  // Dove cominciano le parole attaccate dal punto che non sono un indirizzo: «sono stnaco.no grazie» (#1690.1). La lingua si
+  // chiede al testo senza di loro: «it» in «guarda pincopallo.it» farebbe inglese la frase. `null` finché il main non sa.
+  const pareriAttaccati = new Map();
+  function puntiAttaccati(testo) {
+    const D = global.SN_DIZIONARIO;
+    const punti = R().puntiStretti(testo);
+    if (!punti.length || !D || typeof D.nonIndirizzi !== 'function') return null;
+    let resto = '';
+    let da = 0;
+    for (const p of punti) { resto += testo.slice(da, p.start) + ' '.repeat(p.end - p.start); da = p.end; }
+    const tratti = R().lingueDelTesto(resto + testo.slice(da), { sbagliate: sbagliateNelDizionario, pagina: linguaDellaPagina() });
+    const nuovi = new Map();
+    for (const p of punti) {
+      const lingua = R().linguaIn(tratti, p.start) || 'it';
+      p.chiave = chiaveParere(p.nome, lingua);
+      if (pareriAttaccati.has(p.chiave)) continue;
+      if (!nuovi.has(lingua)) nuovi.set(lingua, new Set());
+      nuovi.get(lingua).add(p.nome);
+    }
+    for (const [lingua, nomi] of nuovi) {
+      const lista = [...nomi];
+      const v = D.nonIndirizzi(lista, lingua);
+      if (!Array.isArray(v)) continue;
+      if (pareriAttaccati.size >= DIZIONARIO_MAX) pareriAttaccati.clear();
+      lista.forEach((n, i) => pareriAttaccati.set(chiaveParere(n, lingua), v[i] === true));
+    }
+    return new Set(punti.filter((p) => pareriAttaccati.get(p.chiave)).map((p) => p.start));
   }
 
   // Una parola che il dizionario dice giusta, solo a dizionario carico: prima ogni parola risulta giusta.
@@ -264,9 +297,20 @@
   // La lingua del campo nel punto `pos` (coordinate del testo del campo), per il menu e per ciò che Filo impara.
   function linguaNelCampo(el, pos) {
     try {
-      const testo = getEditableText(el);
-      return R().linguaIn(lingueDelCampo(testo), Number(pos) || 0) || '';
+      return R().linguaIn(lingueInCampo(el), Number(pos) || 0) || '';
     } catch (_) { return ''; }
+  }
+  // Le lingue sulle posizioni del testo del campo, decise sul testo coi suoi a capo: senza, i paragrafi di un campo
+  // modificabile diventano una riga sola, e una frase sola dove il punto tocca la parola dopo.
+  function lingueInCampo(el) {
+    if (campoDiTesto(el)) return lingueDelCampo(getEditableText(el));
+    const d = testoDaControllare(el);
+    const tratti = lingueDelCampo(d.testo);
+    if (d.tratti !== tratti) {
+      d.tratti = tratti;
+      d.trattiNelCampo = tratti.map((x) => ({ ...x, start: d.aCampo(x.start), end: d.aCampo(x.end) }));
+    }
+    return d.trattiNelCampo;
   }
 
   // Autocorrect
@@ -658,7 +702,7 @@
     const parola = w.parola;
     if (parola.replace(/['’-]/g, '').length < 2 || isInDictionary(parola) || nomeNoto(parola)) return;
     if (state.contate.some((x) => x.start === w.start && x.end === w.end)) return;
-    if (!parolaImparabile(parola, R().linguaIn(lingueDelCampo(testo), w.start))) return;
+    if (!parolaImparabile(parola, R().linguaIn(lingueInCampo(state.el), w.start))) return;
     state.contate = [...state.contate, { id: ++progressivo, start: w.start, end: w.end, segment: parola }].slice(-AUTOMATICHE_MAX);
     const inizioFrase = A().inizioDiFrase(testo, w.start);
     impara({ passo: 'riscritta', parola, inizioFrase }, (r) => {
@@ -789,14 +833,13 @@
   }
 
   // Dove il sito chiede di non correggere: spellcheck="false" (anche da un antenato), il segno per Grammarly e simili,
-  // e gli editor di codice. Niente elenchi di siti.
+  // e gli editor di codice (elenco in editorDelSito.js). Niente elenchi di siti.
   const NON_CORREGGERE = '[data-gramm="false"], [data-gramm_editor="false"], [data-enable-grammarly="false"]';
-  const EDITOR_DI_CODICE = '.CodeMirror, .cm-editor, .monaco-editor, .ace_editor, .ace_text-input, pre, code';
   function campoEscluso(el) {
     try {
-      if (el.spellcheck === false) return true;
+      if (el.spellcheck === false || global.SN_EDITOR_SITO.diCodice(el)) return true;
       for (let e = el; e && e.nodeType === 1;) {
-        if (e.closest(NON_CORREGGERE) || e.closest(EDITOR_DI_CODICE)) return true;
+        if (e.closest(NON_CORREGGERE)) return true;
         const r = e.getRootNode();
         e = r && r.host ? r.host : null;
       }
@@ -1444,36 +1487,46 @@
   // su cui si disegna e si corregge, e `verso` porta una posizione del campo in quel testo.
   function testoDaControllare(el) {
     if (campoDiTesto(el)) return { testo: getEditableText(el), riporta: (lista) => lista, verso: (p) => p, aCampo: (p) => p };
-    let testo = '';
+    const campo = getEditableText(el);
+    const giaLetto = lettureDelCampo.get(el);
+    if (giaLetto && giaLetto.campo === campo && !giaLetto.osserva.takeRecords().length && !giaLetto.sporco) return giaLetto.d;
+    // Pezzi in fila e l'ultimo carattere a parte: chiedere a un testo cresciuto col + come finisce lo ricopia ogni volta,
+    // e su un documento di migliaia di paragrafi ogni tasto costava secondi (#810.26).
+    const pezzi = [];
+    let lungo = 0;
+    let ultimo = '';
     let pos = 0;
     let serveACapo = false;
     const bordi = [0];
     const aCapi = new Map();
-    const aCapo = () => { testo += '\n'; bordi.push(pos); serveACapo = false; };
+    const aCapo = () => { pezzi.push('\n'); lungo++; ultimo = '\n'; bordi.push(pos); serveACapo = false; };
+    const vista = el.ownerDocument.defaultView || window;
     const visita = (n) => {
       if (n.nodeType === 3) {
         const v = n.nodeValue;
         if (!v) return;
-        if (serveACapo && testo && !testo.endsWith('\n')) aCapo();
+        if (serveACapo && lungo && ultimo !== '\n') aCapo();
         serveACapo = false;
         for (let i = 0; i < v.length; i++) { pos++; bordi.push(pos); }
-        testo += v;
+        pezzi.push(v);
+        lungo += v.length;
+        ultimo = v[v.length - 1];
         return;
       }
       if (n.nodeType !== 1) return;
       if (n.tagName === 'BR') {
-        if (serveACapo && testo && !testo.endsWith('\n')) aCapo();
-        aCapi.set(testo.length, n);
+        if (serveACapo && lungo && ultimo !== '\n') aCapo();
+        aCapi.set(lungo, n);
         aCapo();
         return;
       }
-      const blocco = !/^inline/.test((n.ownerDocument.defaultView || window).getComputedStyle(n).display);
+      const blocco = !/^inline/.test(vista.getComputedStyle(n).display);
       if (blocco) serveACapo = true;
       for (const c of n.childNodes) visita(c);
       if (blocco) serveACapo = true;
     };
     for (const c of el.childNodes) visita(c);
-    const campo = getEditableText(el);
+    const testo = pezzi.join('');
     const riporta = (lista) => lista.map((it) => {
       const start = bordi[it.start];
       const end = bordi[it.end];
@@ -1497,7 +1550,28 @@
       return !testo && p === 0 ? { node: el, offset: 0 } : null;
     };
     const aCampo = (p) => bordi[Math.max(0, Math.min(p, bordi.length - 1))];
-    return { testo, riporta, verso, punto, aCampo };
+    const d = { testo, riporta, verso, punto, aCampo };
+    ricordaLettura(el, campo, d);
+    return d;
+  }
+  // La lettura vale finché il campo non cambia: a ogni tasto la chiedono in tanti (codice, controlli, lingua), e
+  // un a capo che sposta solo i paragrafi lascia uguale il testo, per questo si guarda anche l'albero.
+  const lettureDelCampo = new WeakMap();
+  function ricordaLettura(el, campo, d) {
+    let l = lettureDelCampo.get(el);
+    if (!l) {
+      try {
+        const nuova = { sporco: true };
+        nuova.osserva = new MutationObserver(() => { nuova.sporco = true; });
+        nuova.osserva.observe(el, { subtree: true, childList: true, characterData: true, attributes: true });
+        l = nuova;
+        lettureDelCampo.set(el, l);
+      } catch (_) { return; }
+    }
+    l.osserva.takeRecords();
+    l.campo = campo;
+    l.d = d;
+    l.sporco = false;
   }
 
   function renderOverlayContent(state) {
@@ -1926,14 +2000,15 @@
   function aggiornaCodice(state, { senzaDisegno = false } = {}) {
     const el = state.el;
     if (!senzaDisegno && getEditableText(el).length > LUNGO) {
-      if (!state.timerCodice) {
-        state.timerCodice = setTimeout(() => {
-          state.timerCodice = null;
-          if (!state.attivo) return;
-          if (calcolaCodice(state) && state.timerRapido) programmaRapido(state, { subito: true });
-          renderOverlayContent(state);
-        }, RICALCOLO_LUNGO_MS);
-      }
+      // Su un testo lungo il ricalcolo intero aspetta la pausa: rifatto ogni tanto mentre si scrive, fermava la pagina
+      // a metà parola (#810.26).
+      if (state.timerCodice) clearTimeout(state.timerCodice);
+      state.timerCodice = setTimeout(() => {
+        state.timerCodice = null;
+        if (!state.attivo) return;
+        if (calcolaCodice(state) && state.timerRapido) programmaRapido(state, { subito: true });
+        renderOverlayContent(state);
+      }, RICALCOLO_LUNGO_MS);
       renderOverlayContent(state);
       return false;
     }
@@ -2188,7 +2263,7 @@
   // nel costo qualunque cosa dica il dizionario. Per il dizionario (`ripetute` falso), fra le parole trovate entrando
   // una ripetuta conta una volta: mille copie della stessa non moltiplicano la differenza.
   function soloDellUtente(state, d, { ripetute = true } = {}) {
-    if (PAGINA_DI_FILO || radiceDi(state.el) || (!state.diSito.length && !state.visti.length)) return d.testo;
+    if (PAGINA_DI_FILO || radiceDi(state.el) || (!state.diSito.length && (ripetute || !state.visti.length))) return d.testo;
     const n = d.testo.length;
     const sito = new Uint8Array(n);
     const visto = new Uint8Array(n);
@@ -2233,11 +2308,13 @@
     const libero = (c) => !segnaposti.some((s) => c.start < s.end && c.end > s.start);
     const perDizionario = soloDellUtente(state, d, { ripetute: false });
     const sbagliata = erroriAttivi() ? pareriDelTesto(perDizionario) : null;
+    const attaccati = sbagliata ? puntiAttaccati(testo) : null;
     const errori = sbagliata ? Rg.senzaSovrapposti([
-      ...Rg.erroriFissi(testo),
+      ...Rg.erroriFissi(testo, { attaccati }),
       ...(ripetizioniAttive() ? Rg.ripetizioni(testo) : []),
       ...Rg.candidatiDizionario(perDizionario, {
         sbagliata,
+        attaccati,
         nota: (p) => isInDictionary(p) || nomeNoto(p) || verdetto(state, { fonte: 'dizionario', segment: p })?.stato === 'scartato',
       }),
     ]).filter(libero) : [];
@@ -2328,7 +2405,7 @@
       ...codice.filter((c) => c.segno === k && (c.dubbio || c.svanisce)),
     ].filter(tieni);
     return [
-      ...(erroriAttivi() ? Rg.senzaSovrapposti(ordina('errore')).map(nellaSuaLingua(testo)) : []),
+      ...(erroriAttivi() ? Rg.senzaSovrapposti(ordina('errore')).map(nellaSuaLingua(el)) : []),
       ...Rg.senzaSovrapposti(ordina('suggerimento').filter((x) => (x.tipo === 'segnaposto' ? segnapostiAttivi() : suggerimentiAttivi()))),
     ];
   }
@@ -2340,10 +2417,11 @@
     const n = [...String(scritta || '')].length;
     return !!A() && A().distanza(String(scritta || '').toLowerCase(), c.toLowerCase()) <= (n > 4 ? 2 : 1);
   };
-  function nellaSuaLingua(testo) {
-    const tratti = lingueDelCampo(testo);
+  function nellaSuaLingua(el) {
+    let tratti = null;
     return (x) => {
       if (!Array.isArray(x.correzioni) || !x.correzioni.length) return x;
+      if (!tratti) tratti = lingueInCampo(el);
       const lingua = R().linguaIn(tratti, x.start);
       const altre = R().LINGUE.filter((l) => l !== lingua);
       if (!R().LINGUE.includes(lingua)) return x;
@@ -3219,7 +3297,7 @@
     if (!res || !res.ok || typeof res.text !== 'string') return null;
     const { segni } = R().segniDaRisposta(res.text, testo, { fonte: 'rapido', nuovo: { start: wordCtx.start, end: wordCtx.end } });
     const trovato = segni.find((s) => s.start < wordCtx.end && s.end > wordCtx.start);
-    const e = trovato && nellaSuaLingua(testo)(trovato);
+    const e = trovato && nellaSuaLingua(el)(trovato);
     if (!e) return { errore: false };
     // Il modello va ai contatori del correttore, con la proposta che ne esce (#1461).
     return { errore: true, start: e.start, end: e.end, segment: e.segment, correzione: e.correzioni[0] ?? '', motivo: e.motivo, modello: String(res.model || '') };

@@ -137,7 +137,10 @@
     routine_proven: 'Aperto da un lavoro fidato: i giudici non servono.',
     // Documenti nati prima della fiducia: nessuno lo scrive più.
     session_proven: 'Aperto da una sessione con la prova del mittente: i giudici non servono.',
+    // #3225: un tuo processo nato non fidato salta i giudici anche senza fiducia; decide il tuo «Segna fidato».
+    chiede_fiducia: 'Aperto da un tuo processo che aveva letto testo non tuo: niente giudici, aspetta il tuo «Segna fidato».',
   });
+  const GIUDICI_SALTATI_POI_FIDATO = 'Aperto da un tuo processo che aveva letto testo non tuo: niente giudici, l’hai segnato fidato tu.';
   // Il feedback da cui nasce un lavoro di routine (#914): il numero lo scrive il server nel pipeline alla decisione.
   function origineText(fb) {
     const o = fb && fb.pipeline && fb.pipeline.origine;
@@ -150,7 +153,9 @@
     const p = fb && fb.pipeline;
     const k = p && typeof p === 'object' ? String(p.skipped || '') : '';
     if (!Object.prototype.hasOwnProperty.call(GIUDICI_SALTATI, k)) return '';
-    if (!isFidato(fb)) return '';
+    // Chi chiedeva il «Segna fidato» e l'ha avuto non aspetta più niente: resta solo perché i giudici non ci sono.
+    if (k === 'chiede_fiducia' && isFidato(fb)) return GIUDICI_SALTATI_POI_FIDATO;
+    if (!isFidato(fb) && k !== 'chiede_fiducia') return '';
     if (k === 'routine_proven' && effectiveClientId(fb).toLowerCase() === ALLARME_COSTRUZIONE) {
       return 'Allarme aperto dal server: i giudici non servono.';
     }
@@ -251,26 +256,41 @@
     return null;
   }
 
+  // Memo, indice delle richieste e ordini (#3413).
+  function MEMO() {
+    if (!global.SN_MEMO_GESTIONE && typeof require === 'function') require('./memoGestione.js');
+    const m = global.SN_MEMO_GESTIONE;
+    if (!m) throw new Error('SN_MEMO_GESTIONE mancante: carica shared/memoGestione.js prima di manageReview.js');
+    return m;
+  }
+
   // Ordina per la colonna Revisione: severità DESC (attack > spam > design), poi createdAt
   // DESC. I feedback senza blocco non dovrebbero arrivare qui e valgono severità 0.
   function sortReview(feedbacks) {
-    return feedbacks.slice().sort((a, b) => {
-      const ca = classifyBlock(a);
-      const cb = classifyBlock(b);
-      const sa = ca ? ca.severity : 0;
-      const sb = cb ? cb.severity : 0;
-      if (sb !== sa) return sb - sa;
-      const ta = new Date(a.createdAt || 0).getTime();
-      const tb = new Date(b.createdAt || 0).getTime();
-      return tb - ta;
-    });
+    const chiave = (fb) => {
+      const c = classifyBlock(fb);
+      return { grave: c ? c.severity : 0, ms: MEMO().quandoCreato(fb) };
+    };
+    return MEMO().ordinaPer(feedbacks, chiave, (a, b) => (b.grave - a.grave) || (b.ms - a.ms));
   }
 
   // DB3: «In produzione» = fix uscito in una versione RILASCIATA. Confronto semver leggero,
   // self-contained così i test non devono caricare patchNotes.
+  // Le versioni distinte sono poche decine, i confronti migliaia a ogni disegno.
+  const VERSIONI_LETTE = new Map();
+  function pezziDi(versione) {
+    const v = String(versione || '0');
+    let p = VERSIONI_LETTE.get(v);
+    if (!p) {
+      if (VERSIONI_LETTE.size > 2000) VERSIONI_LETTE.clear();
+      p = v.split('.').map((n) => parseInt(n, 10) || 0);
+      VERSIONI_LETTE.set(v, p);
+    }
+    return p;
+  }
   function cmpVersion(a, b) {
-    const pa = String(a || '0').split('.').map((n) => parseInt(n, 10) || 0);
-    const pb = String(b || '0').split('.').map((n) => parseInt(n, 10) || 0);
+    const pa = pezziDi(a);
+    const pb = pezziDi(b);
     const len = Math.max(pa.length, pb.length);
     for (let i = 0; i < len; i++) {
       const d = (pa[i] || 0) - (pb[i] || 0);
@@ -357,11 +377,16 @@
     return looksEncrypted(value);
   }
 
-  // Sezioni disegnabili solo se la pagina non legge NESSUNO stato: o hai la chiave e li leggi
-  // tutti, o nessuno. Un documento storto fra mille leggibili lascia la barra al suo posto.
+  // Sezioni disegnabili finché gli stati illeggibili restano una parte trascurabile: senza chiave i pochi documenti
+  // vecchi in chiaro mescolerebbero tutto nei Ricevuti (#1042), mentre un documento storto fra mille leggibili lascia
+  // la barra al suo posto. Oltre questa quota la lista non è attendibile.
+  const QUOTA_ILLEGGIBILI = 0.1;
   function sectionsReliable(feedbacks) {
     const list = feedbacks || [];
-    return !list.length || !list.every(statusUnreadable);
+    if (!list.length) return true;
+    let illeggibili = 0;
+    for (const fb of list) if (statusUnreadable(fb)) illeggibili++;
+    return illeggibili <= list.length * QUOTA_ILLEGGIBILI;
   }
 
   // Senza chiave l'unica cosa vera è l'enum grossolano in chiaro (`statusPublic`), e va
@@ -557,6 +582,7 @@
     decisione: 'fermo: aspetta una tua scelta',
     locale: 'richiede lavoro locale',
     fidato: 'chiede di renderlo fidato: il lavoro tocca il server',
+    chiede_fiducia: 'chiede di renderlo fidato: l’ha aperto un tuo processo che aveva letto testo non tuo',
     permesso: 'chiede un permesso',
     worker: 'segnalato da chi ci lavorava',
     attesa_chiusa: 'un feedback che aspettava si è chiuso senza fusione',
@@ -603,7 +629,8 @@
   // altrimenti resta visibile "In coda"; e `opts.fusioni` (vedi sotto).
   // La scheda dello STATO: «inbox» vuol dire che aspetta una decisione dell'owner, «queue» che è nel lavoro. Ne
   // derivano le azioni (ownerActions); dove la riga si elenca lo dice manageTabFor.
-  function schedaDiStato(fb, opts) {
+  function schedaDiStato(fb, opts) { return MEMO().daMemo('schedaDiStato', fb, opts, calcolaSchedaDiStato); }
+  function calcolaSchedaDiStato(fb, opts) {
     const { status } = normalizeStatus(fb);
     const shipped = status === 'done' ? isShipped(fb, opts && opts.releasedVersion) : false;
     const tab = FS().tabFor(status, { shipped });
@@ -622,7 +649,8 @@
    * una richiesta di fusione), o un lavoro già iniziato (ha un ramo) fermo su una sua decisione. Le attese fra
    * feedback (#903) no: restano in fila al loro posto. → '' | 'domanda' | 'L4' | 'L5' | 'decisione'. PURA.
    */
-  function fermoSullOwner(fb, opts) {
+  function fermoSullOwner(fb, opts) { return MEMO().daMemo('fermoSullOwner', fb, opts, calcolaFermoSullOwner); }
+  function calcolaFermoSullOwner(fb, opts) {
     const base = schedaDiStato(fb, opts);
     // Un L4 o L5 dato al manutentore (#3139) lo decide lui: non è fermo sull'owner.
     if (!base || base === 'archived' || attesaDelManutentore(fb, opts)) return '';
@@ -917,8 +945,7 @@
   // Una richiesta che è una decisione dell'owner: da approvare, o approvata e finita in conflitto senza che nessuno la
   // riallinei (#1425). Quella che la routine sta riallineando resta dov'è.
   function richiestaInAttesa(fb, opts) {
-    const f = opts && opts.fusioni;
-    const di = (k) => (f && Array.isArray(f[k]) ? f[k] : []).some((r) => richiestaDiQuesto(r, fb));
+    const di = (k) => richiesteDi(opts, k, fb).length > 0;
     if (di('pending')) return !attesaDelManutentore(fb, opts);
     return di('failed') && statoFusione(fb, opts) === 'riallineamento_fallito';
   }
@@ -930,10 +957,9 @@
     if (!a || typeof a !== 'object' || statusUnreadable(fb)) return null;
     const livello = String(a.livello || '');
     const { status, statusReason } = normalizeStatus(fb);
-    const f = opts && opts.fusioni;
     const vale = livello === 'L4'
       ? status === 'design' && statusReason === 'secaudit'
-      : livello === 'L5' && (f && Array.isArray(f.pending) ? f.pending : []).some((r) => richiestaDiQuesto(r, fb));
+      : livello === 'L5' && richiesteDi(opts, 'pending', fb).length > 0;
     if (!vale) return null;
     const dalMs = Number(a.dalMs);
     return { livello, dalMs: Number.isFinite(dalMs) && dalMs > 0 ? dalMs : null };
@@ -1092,6 +1118,12 @@
     return p >= 1 && p <= 3 ? p : 0;
   }
 
+  // Nessuno ha mai scritto una priorità (#2970): non è lo 0 scelto. Gemello di senzaPriorita.maiScritta del server.
+  function prioritaMaiScritta(fb) {
+    const v = fb && fb.priority;
+    return !!fb && (v === undefined || v === null || v === '');
+  }
+
   // L'iter ha tre passaggi in ordine: implementazione, controllo funzionalità, controllo
   // sicurezza. Lo status dice quale; claim*/workingSince dicono se qualcuno ci lavora ORA.
   const WORK_STAGES = ['working', 'revision_capability', 'revision_security'];
@@ -1145,7 +1177,7 @@
     // Aspettano (#3114): dal fermo più vecchio; senza istante in fondo.
     if (tab === 'waiting') {
       const dal = (f) => { const ms = fermoDalMs(f); return ms === null ? Infinity : ms; };
-      return sortReview(items).sort((a, b) => (dal(a) === dal(b) ? 0 : (dal(a) < dal(b) ? -1 : 1)));
+      return MEMO().ordinaPer(sortReview(items), dal, (a, b) => (a === b ? 0 : (a < b ? -1 : 1)));
     }
     // Fila (prima «In coda»): priorità DESC come criterio primario tra i non-in-lavorazione.
     // `sort` è stabile, quindi a parità di priorità si conserva l'ordine di
@@ -1160,15 +1192,10 @@
         if (!p) return -1;
         return (p.active ? 10 : 0) + WORK_STAGES.indexOf(p.status);
       };
-      return sortReview(items)
-        .sort((a, b) => priorityOf(b) - priorityOf(a))
-        .sort((a, b) => rank(b) - rank(a));
+      return MEMO().ordinaPer(sortReview(items), (f) => ({ rank: rank(f), priorita: priorityOf(f) }),
+        (a, b) => (b.rank - a.rank) || (b.priorita - a.priorita));
     }
-    return items.slice().sort((a, b) => {
-      const ta = new Date(a.createdAt || 0).getTime();
-      const tb = new Date(b.createdAt || 0).getTime();
-      return tb - ta;
-    });
+    return MEMO().piuRecentiPrima(items);
   }
 
   // `starred` è un parcheggio, si mette su un feedback qualsiasi a prescindere dallo status:
@@ -1183,15 +1210,11 @@
     const starredOnly = !!(opts && opts.starredOnly);
     const confirmedOnly = !!(opts && opts.confirmedOnly);
     let items = filtraFiducia((feedbacks || []).filter((f) =>
-      starredOnly ? isStarred(f) : schedaInElenco(f) === 'archived'), opts && opts.soloNonFidate);
+      starredOnly ? isStarred(f) : schedaInElenco(f, opts) === 'archived'), opts && opts.soloNonFidate);
     if (confirmedOnly) {
       items = items.filter((f) => String(normalizeStatus(f).status).endsWith('_confirmed'));
     }
-    return items.slice().sort((a, b) => {
-      const ta = new Date(a.createdAt || 0).getTime();
-      const tb = new Date(b.createdAt || 0).getTime();
-      return tb - ta;
-    });
+    return MEMO().piuRecentiPrima(items);
   }
 
   // ── Quanti feedback ci sono in ogni scheda-lista (#495) ───────────────────
@@ -1556,12 +1579,16 @@
 
   const L3_LOCALE = 'Richiede lavoro locale';
   const L3_FIDATO = 'Chiede di renderlo fidato: il lavoro tocca il server';
+  const L3_CHIEDE_FIDUCIA = 'Chiede di renderlo fidato: l’ha aperto un tuo processo che aveva letto testo non tuo';
 
-  /** Un worker chiede di renderlo fidato perché il lavoro tocca il server (#1358, SPEC-DOMANDE §2.2). PURA. */
+  /**
+   * Chiede il «Segna fidato»: un worker perché il lavoro tocca il server (#1358, SPEC-DOMANDE §2.2), o il server alla
+   * nascita di un tuo processo non fidato (#3225). PURA.
+   */
   function chiedeFiducia(fb) {
     if (!fb || statusUnreadable(fb)) return false;
     const norm = normalizeStatus(fb);
-    return norm.status === 'design' && String(norm.statusReason || '') === 'fidato';
+    return norm.status === 'design' && ['fidato', 'chiede_fiducia'].includes(String(norm.statusReason || ''));
   }
 
   // Il titolo del rombo lo dice già: in testa a «In breve» e al perché la stessa frase si toglie, e l'occhio va al
@@ -1624,7 +1651,10 @@
       });
     }
     if (chiedeLavoroLocale(fb)) return livelloL3Locale(fb, segnalato ? l : null, letto);
-    if (chiedeFiducia(fb)) return livelloL3Locale(fb, segnalato ? l : null, letto, L3_FIDATO);
+    if (chiedeFiducia(fb)) {
+      const titolo = normalizeStatus(fb).statusReason === 'chiede_fiducia' ? L3_CHIEDE_FIDUCIA : L3_FIDATO;
+      return livelloL3Locale(fb, segnalato ? l : null, letto, titolo);
+    }
     // Fermo al livello 3 senza una scelta da fare qui (guasto, arenato, loop): il rombo dice quello che dice il segno in
     // lista, con l'ultima nota; verde solo se una domanda aperta aspetta l'owner (il guasto), grigio per gli altri.
     const fermo = !attesa && !segnalato ? fermoAlLivello3(fb) : null;
@@ -1713,6 +1743,16 @@
     saltato: { classe: 'spam',   etichetta: 'Saltato dall’owner' },
   };
 
+  // «Salta il controllo» si offre dove il server lo accetta e la pagina da browser lo mostra: un audit bocciato, o una
+  // pratica ancora ferma sul controllo di sicurezza. Anche quella già «saltata» il cui rinvio al cancello non è riuscito
+  // (GitHub giù): il messaggio le dice di ripremere, e senza il tasto resterebbe ferma (#1329.1). PURA.
+  function saltoAuditOfferto(fb) {
+    const l = livelliOf(fb).l4;
+    if (String((l && l.esito) || '').trim() === 'fail') return true;
+    const n = normalizeStatus(fb);
+    return n.status === 'design' && (n.statusReason || (fb && fb.blockReason)) === 'secaudit';
+  }
+
   /** Livello 4: l'audit di sicurezza sul lavoro fatto. PURA. */
   function livelloL4(fb, opts) {
     const titolo = 'Audit di sicurezza';
@@ -1720,15 +1760,18 @@
     const l = livelliOf(fb).l4;
     const esito = String((l && l.esito) || '').trim();
     const info = L4_ESITI[esito];
+    const azioni = saltoAuditOfferto(fb) ? ['salta_l4'] : [];
     if (!info) {
       return forma('l4', 'pentagono', titolo, null, 'nonfatto', {
         titolo,
         righe: [],
         testo: 'Audit non ancora fatto: si controlla il lavoro, non la segnalazione, quindi arriva quando c’è un fix da guardare.',
-        azioni: [],
+        azioni,
       });
     }
-    const righe = [riga('Esito', info.etichetta)];
+    // Un difetto da correggere su un lavoro fidato torna da solo in correzione (#2628): niente da decidere, niente salto.
+    const daSolo = esito === 'fail' && l.rimandoDaSolo === true;
+    const righe = [riga('Esito', daSolo ? 'Bocciato, tornato in correzione da solo' : info.etichetta)];
     // Il commit che l'audit ha letto: il salto lo rimanda al server, che salta solo quello (#1502).
     const sha = /^[0-9a-f]{40}$/.test(String(l.sha || '')) ? String(l.sha) : '';
     if (sha) righe.push(riga('Commit esaminato', sha.slice(0, 8)));
@@ -1745,10 +1788,10 @@
       illeggibile: valueUnreadable(l.testo),
       // Bocciato: l'owner legge e può andare avanti lo stesso. Il cancello di fusione (L5) resta,
       // quindi non è un via libera cieco.
-      azioni: esito === 'fail' ? ['salta_l4'] : [],
+      azioni: daSolo ? [] : azioni,
       sha,
       // #3173: il server ha già calcolato i file che vorrebbero il sì alla fusione (sono nel testo): un tasto vale tutti e due.
-      conSi: esito === 'fail' && l.conSi === true,
+      conSi: esito === 'fail' && !daSolo && l.conSi === true,
     });
   }
 
@@ -1769,11 +1812,16 @@
   // Con l'id della pratica il numero non conta: può essere anche di un documento estraneo (#1517), che porterebbe la
   // richiesta e il suo via libera nel dettaglio sbagliato. Il numero vale solo per le richieste che l'id non l'hanno.
   function richiestaDiQuesto(req, fb) {
-    if (!req || !fb) return false;
-    const id = String(req.feedbackId || '').trim();
-    if (id) return id === String(fb._id || '');
-    const num = String(req.num || '').trim().replace(/^#+/, '');
-    return !!num && num === numeroOf(fb);
+    return !!fb && chiaviDi(fb).includes(MEMO().chiaveRichiesta(req));
+  }
+  function chiaviDi(fb) {
+    const num = numeroOf(fb);
+    return num ? [`id:${fb._id || ''}`, `num:${num}`] : [`id:${fb._id || ''}`];
+  }
+  // Le richieste di questa pratica in un elenco di `opts.fusioni` ('pending', 'failed', 'recent', 'preapproved').
+  function richiesteDi(opts, elenco, fb) {
+    const f = opts && opts.fusioni;
+    return f && fb ? MEMO().richiesteCon(f[elenco], chiaviDi(fb)) : [];
   }
 
   // La classe del mittente detta accanto a un numero: al singolare, corta.
@@ -1962,10 +2010,10 @@
    * (`MERGE_APPROVALS_GET`) e si legano alla segnalazione per id o per numero.
    * `opts.fusioni` = { pending, failed, preapproved, recent }; `opts.fusioniLette` = l'ultima lettura è riuscita. PURA.
    */
-  function livelloL5(fb, opts) {
+  function livelloL5(fb, opts) { return MEMO().daMemo('livelloL5', fb, opts, calcolaL5); }
+  function calcolaL5(fb, opts) {
     const titolo = 'Fusione';
-    const f = (opts && opts.fusioni && typeof opts.fusioni === 'object') ? opts.fusioni : {};
-    const lista = (k) => (Array.isArray(f[k]) ? f[k] : []).filter((r) => richiestaDiQuesto(r, fb));
+    const lista = (k) => richiesteDi(opts, k, fb);
     const pending = lista('pending');
     const nonAvvenute = lista('failed');
     const failed = nonAvvenute.length && lavoroInMain(fb, lista('recent')) ? [] : nonAvvenute;
@@ -2094,7 +2142,7 @@
   /** Le pratiche con una fusione ferma davanti, le altre nell'ordine che avevano (`sort` è stabile). PURA. */
   function fusioniFermeInCima(lista, opts) {
     const ferma = (fb) => (fusioneInAttesa(fb, opts) ? 1 : 0);
-    return (Array.isArray(lista) ? lista : []).slice().sort((a, b) => ferma(b) - ferma(a));
+    return MEMO().ordinaPer(Array.isArray(lista) ? lista : [], ferma, (a, b) => b - a);
   }
 
   // Le forme dei livelli in una griglia di 16. Nel dettaglio i giudici restano `.mg-dot`: il cerchio serve al segno in lista.
@@ -2119,6 +2167,7 @@
     guasto:   { forma: 'rombo', livello: 'l3', classe: 'design', testo: 'Fermo per un guasto: la domanda dice cosa fare', domanda: true },
     locale:   { forma: 'rombo', livello: 'l3', classe: 'locale', testo: L3_LOCALE },
     fidato:   { forma: 'rombo', livello: 'l3', classe: 'locale', testo: L3_FIDATO },
+    chiede_fiducia: { forma: 'rombo', livello: 'l3', classe: 'locale', testo: L3_CHIEDE_FIDUCIA },
     // Lo scrive l'attesa delle routine (functions/src/routine/waits.js), non i giudici (#1425); `origine_bloccata`,
     // che nomina l'origine, sta in segnoFermata.
     attesa_chiusa: { forma: 'rombo', livello: 'l3', classe: 'design', testo: 'Aspettava un feedback che si è chiuso senza fusione: decidi tu se rifarlo o archiviarlo' },
@@ -2139,7 +2188,8 @@
    * illeggibile, e fuori dai Ricevuti salvo una fusione che aspetta l'owner (la porta lui nei Ricevuti, manageTabFor).
    * PURA. Regola: patterns/il-colore-di-una-card-dice-che-decisione-serve-non-lo-stato.md
    */
-  function segnoFermata(fb, opts) {
+  function segnoFermata(fb, opts) { return MEMO().daMemo('segnoFermata', fb, opts, calcolaSegno); }
+  function calcolaSegno(fb, opts) {
     if (!fb || statusUnreadable(fb)) return null;
     const out = (forma, livello, classe, testo) => ({ forma, livello, classe: classe || null, testo });
     const m = attesaDelManutentore(fb, opts);
@@ -2196,10 +2246,11 @@
    * Senza questo, una fusione locale (un ramo senza numero) sparirebbe. PURA.
    */
   function fusioniSenzaFeedback(richieste, feedbacks) {
-    const list = Array.isArray(feedbacks) ? feedbacks : [];
+    const inLista = new Set();
+    for (const fb of Array.isArray(feedbacks) ? feedbacks : []) if (fb) for (const k of chiaviDi(fb)) inLista.add(k);
     // Quelle che decide il manutentore su un lavoro fidato dall'owner (#3139) non aspettano l'owner: niente riquadro.
     return (Array.isArray(richieste) ? richieste : [])
-      .filter((r) => !(r && r.delManutentore) && !list.some((fb) => richiestaDiQuesto(r, fb)));
+      .filter((r) => !(r && r.delManutentore) && !inLista.has(MEMO().chiaveRichiesta(r)));
   }
 
   // ── Registro dei rifiuti delle routine (#773.2) ────────────────────────────
@@ -2489,7 +2540,7 @@
     // stessa domanda, quindi la stessa funzione — una seconda copia sarebbe la
     // copia che un giorno dice di sì dove questa dice di no.
     classifyLegacyBlock,
-    classifyBlock, sortReview, REASONS, NOMI_SCHEDE, manageTabFor, doveStaAtteso, schedaDiStato, fermoSullOwner, fermoDalMs, assorbito, assorbitiDi, listForManageTab, priorityOf,
+    classifyBlock, sortReview, REASONS, NOMI_SCHEDE, manageTabFor, doveStaAtteso, schedaDiStato, fermoSullOwner, fermoDalMs, assorbito, assorbitiDi, listForManageTab, priorityOf, prioritaMaiScritta,
     workProgress, WORK_STAGES,
     isStarred, listArchiveTab, manageTabCounts, isShipped, cmpVersion, listBoardTab,
     hasReopenRequest, canReopen, isApproved, isAligned, ALIGNED, ALIGNED_COLOR: ALIGNED.color,
@@ -2498,7 +2549,7 @@
     isRicevutiStatus, chiedeFiduciaPerLaCoda, localApprovalCheck, localSignCheck, localSenderCheck, praticaChiusa,
     segnaliDeiGiudici, segnalatoComeAttacco, giudizioPerLettura,
     panelComplete, judgesNote, reasonText, isRitirato,
-    statusUnreadable, valueUnreadable, sectionsReliable, publicStateLabel, PUBLIC_STATE_HINT,
+    statusUnreadable, valueUnreadable, sectionsReliable, QUOTA_ILLEGGIBILI, saltoAuditOfferto, publicStateLabel, PUBLIC_STATE_HINT,
     ownerActions, ownerActionFor, fidatoEInCoda, ownerActionAllowsStatus, stateBadge,
     classifyReevalResult, reevalErrorHint, REEVAL_WASTE_LIMIT,
     livelli, livelloPer, livelloL1, livelloL2, livelloL3, livelloL4, livelloL5, righeStato,

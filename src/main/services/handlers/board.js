@@ -1,25 +1,24 @@
-// Bacheca utente: voto funziona/non-funziona e riapertura a pagamento.
-// Il voto premia una sola volta per feedback per utente; ritirarlo non toglie il premio.
-// Passa dal main perché il voto vuole l'uid Firebase reale, che il renderer non conosce.
+// Handler di dominio: bacheca utente — voto funziona/non-funziona (DC2) e «Ancora rotto?» (DC4).
+// Vota e riapre chi ha il posto, con l'identità dell'installazione; la riapertura la fa il server (#1076).
+// Il token non arriva mai al renderer. Regole della scheda: firestore.rules (feedback-public).
 
 const auth = require('../../auth/google-auth');
+const identita = require('../../auth/anon-auth');
 const Mittente = require('../feedbackMittente');
-// #583 — queste tre porte non sono del proprietario: valgono per chiunque
+// #583 — queste porte non sono del proprietario: valgono per chiunque
 // abbia fatto l'accesso, e su una macchina con una sessione aperta «hai una
 // sessione?» è sempre sì. Senza guardare da dove arriva la richiesta, una
 // pagina di un sito visitato votava al posto dell'utente, gli cancellava il
-// voto e gli spendeva i crediti per riaprire un fix, aprendo a suo nome una
-// segnalazione col testo che voleva. Il voto e la riapertura sono gesti che si
-// fanno in bacheca, che è una pagina di Filo.
+// voto e riapriva un fix, aprendo a suo nome una segnalazione col testo che
+// voleva. Il voto e la riapertura sono gesti che si fanno in bacheca, che è
+// una pagina di Filo.
 const { soloFilo } = require('./origine');
 const InPausa = require('../inPausa');
 const { randomUUID } = require('node:crypto');
 
 module.exports = function register(on, ctx) {
   const { MSG } = ctx;
-  const Credits = globalThis.SN_CREDITS;
   const FB = globalThis.SN_FEEDBACK;
-  const { SN_CONST } = globalThis;
 
   // #678.1 — un gesto non riuscito si DICE, con la frase giusta: chi vota o
   // riapre deve sapere se manca la rete, la sessione o il fix stesso. Il
@@ -29,9 +28,26 @@ module.exports = function register(on, ctx) {
   // #678.3 — un ritiro fallito lascia il voto com'era: «non registrato» farebbe credere di averlo perso.
   const VOTO_NON_RITIRATO = 'Il voto non è stato ritirato: riprova.';
   const RIAPERTURA_NON_PARTITA = 'La segnalazione non è partita: riprova.';
+  // Il testo del feedback nelle regole (text.size() <= 10000), meno il prefisso «[Riapertura #N] » che gli si mette davanti.
+  const TESTO_OWNER_MAX = 9950;
   const TORNATO_IN_LAVORAZIONE = {
     ok: false, code: 'gone',
     error: 'Questo miglioramento è tornato in lavorazione: per ora non si può più votare né segnalare.',
+  };
+  const GIA_SEGNALATO = {
+    ok: false, code: 'gone',
+    error: 'Qualcuno ha già segnalato che questo miglioramento non funziona ancora: è tornato in lavorazione.',
+  };
+  // #1076 — un account anonimo non costa niente: voto e riapertura chiedono il posto, che il server dà con un tetto
+  // per rete. Chi è in lista o aspetta ancora la chiave il posto non ce l'ha.
+  const SENZA_POSTO = {
+    voto: { ok: false, code: 'portafoglio', error: 'Per votare serve il tuo posto in Filo, e non è ancora pronto.' },
+    riapertura: { ok: false, code: 'portafoglio', error: 'Per segnalare serve il tuo posto in Filo, e non è ancora pronto.' },
+  };
+  const SENZA_POSTO_BACHECA = 'Per votare e segnalare serve il tuo posto in Filo, e non è ancora pronto.';
+  const POSTO_NON_ATTIVO = {
+    ok: false, code: 'portafoglio',
+    error: 'Il tuo posto in Filo non risulta attivo: per ora non si può votare né segnalare.',
   };
 
   function statoHttp(e) {
@@ -41,19 +57,35 @@ module.exports = function register(on, ctx) {
     return m ? Number(m[1]) : 0;
   }
 
-  // Il token si chiede fuori da getUid(), che inghiotte ogni errore: senza
-  // rete il rinnovo fallisce e «sessione scaduta» manderebbe a rifare un
-  // accesso che non serve.
-  async function credenziali() {
-    let idToken = null;
-    try { idToken = await auth.getIdToken(); } catch (e) { return { fallito: e }; }
-    if (!idToken) return { esito: SESSIONE_SCADUTA };
-    const uid = await auth.getUid();
-    if (!uid) return { esito: SESSIONE_SCADUTA };
-    return { uid, idToken };
+  const WM = () => globalThis.SN_WALLET_MAIN;
+  function haPosto() {
+    try { return Boolean(WM()?.haPortafoglio?.()); } catch (_) { return false; }
   }
 
-  async function esitoFallito(e, id, generico) {
+  // Chi fa il gesto. L'owner con la sua credenziale: le regole lo lasciano scrivere da admin e la riapertura parte
+  // col suo nome (#953). Gli altri con l'identità dell'installazione, dove sta il posto che regole e server
+  // pretendono (#1076): l'account Google è un altro uid.
+  // Il token si chiede fuori da getUid(), che inghiotte ogni errore: senza rete il rinnovo fallisce e «sessione
+  // scaduta» manderebbe a rifare un accesso che non serve.
+  async function credenziali(gesto) {
+    if (Mittente.dallOwner()) {
+      let idToken = null;
+      try { idToken = await auth.getIdToken(); } catch (e) { return { fallito: e }; }
+      if (!idToken) return { esito: SESSIONE_SCADUTA };
+      const uid = await auth.getUid();
+      if (!uid) return { esito: SESSIONE_SCADUTA };
+      return { uid, idToken, owner: true };
+    }
+    if (!haPosto()) return { esito: SENZA_POSTO[gesto] };
+    let idToken = null;
+    try { idToken = await identita.getIdToken(); } catch (e) { return { fallito: e, installazione: true }; }
+    const uid = await identita.getUid().catch(() => null);
+    if (!idToken || !uid) return { fallito: new Error('identità dell\'installazione non disponibile'), installazione: true };
+    return { uid, idToken, owner: false, installazione: true };
+  }
+
+  // `installazione`: il token rifiutato non è l'accesso Google, e «rifai l'accesso» non servirebbe.
+  async function esitoFallito(e, id, generico, { installazione = false } = {}) {
     console.warn('[board] gesto non riuscito:', e?.message || e);
     const CE = globalThis.SN_CHAT_ERRORS;
     if (CE?.isTransientNetwork?.(e)) {
@@ -61,13 +93,15 @@ module.exports = function register(on, ctx) {
     }
     // Un rinnovo rifiutato chiude la sessione (signOut in google-auth).
     const st = statoHttp(e);
-    if (!auth.isSignedIn() || st === 401) return SESSIONE_SCADUTA;
+    if (!auth.isSignedIn() || (!installazione && st === 401)) return SESSIONE_SCADUTA;
     // Una scheda che non c'è più non si può scrivere: le regole rifiutano la
     // creazione, e la risposta è un 403 che da solo non dice perché.
     if (id && (st === 403 || st === 404)) {
       try {
         const card = await FB.getPublic(id);
         if (!inBacheca(card)) return TORNATO_IN_LAVORAZIONE;
+        // La scheda c'è: le regole hanno rifiutato chi vota, cioè il posto (sospeso, o non più sul server).
+        if (installazione && st === 403) return POSTO_NON_ATTIVO;
       } catch (_) { /* la verifica non è riuscita: resta la frase generica */ }
     }
     return { ok: false, error: generico };
@@ -90,10 +124,39 @@ module.exports = function register(on, ctx) {
     return { ok: false, code: 'paused', error: InPausa.FRASI_PAUSA.bacheca };
   };
 
+  // Con quale identità vota questa installazione (la bacheca ci riconosce il proprio voto) e se può farlo. Senza
+  // posto non si crea un'identità per chiederlo; senza accesso non si decide niente (il gesto chiede l'accesso).
+  on(MSG.BOARD_IDENTITA, soloFilo(async () => {
+    if (!auth.isSignedIn()) return { ok: true, uid: null };
+    if (Mittente.dallOwner()) return { ok: true, uid: await auth.getUid(), portafoglio: true };
+    if (!haPosto()) return { ok: true, uid: null, portafoglio: false, motivo: SENZA_POSTO_BACHECA };
+    // `uidAccount`: un voto dato con l'account Google prima di #1076 è ancora di chi guarda (ritiraVotoVecchio).
+    const uidAccount = await auth.getUid().catch(() => null);
+    return { ok: true, uid: await identita.getUid().catch(() => null), uidAccount, portafoglio: true };
+  }));
+
+  // Prima di #1076 si votava con l'account Google: quel voto, finché resta, conta accanto a quello dell'installazione.
+  // Lo si toglie al primo voto o ritiro (le regole lasciano ritirare il proprio voto senza posto). Non riuscito, resta.
+  async function ritiraVotoVecchio(id, votes, uidNuovo) {
+    if (!votes || Mittente.dallOwner()) return votes;
+    const vecchio = await auth.getUid().catch(() => null);
+    if (!vecchio || vecchio === uidNuovo || !votes[vecchio]) return votes;
+    try {
+      const idToken = await auth.getIdToken();
+      if (!idToken) return votes;
+      await FB.clearVote(id, vecchio, { idToken });
+    } catch (e) {
+      console.warn('[board] voto dell\'account non ritirato:', e?.message || e);
+      return votes;
+    }
+    return (await fetchVotes(id)) || votes;
+  }
+
   on(MSG.BOARD_CAST_VOTE, soloFilo(async (msg) => {
     const chiusa = await bachecaChiusa();
     if (chiusa) return chiusa;
     const id = String(msg?.id || '').trim();
+    let installazione = false;
     try {
       if (!auth.isSignedIn()) {
         return { ok: false, code: 'auth', error: 'Accedi per votare i miglioramenti.' };
@@ -103,36 +166,27 @@ module.exports = function register(on, ctx) {
       if (vote !== 'works' && vote !== 'broken') {
         return { ok: false, error: "Voto non valido: usa 'works' o 'broken'." };
       }
-      const cr = await credenziali();
+      const cr = await credenziali('voto');
       if (cr.esito) return cr.esito;
-      if (cr.fallito) return esitoFallito(cr.fallito, id, VOTO_NON_REGISTRATO);
+      installazione = Boolean(cr.installazione);
+      if (cr.fallito) return esitoFallito(cr.fallito, id, VOTO_NON_REGISTRATO, { installazione });
       const { uid, idToken } = cr;
       if (!FB?.castVote) throw new Error('SN_FEEDBACK non caricato nel main process');
 
       await FB.castVote(id, { uid, vote, credibilitySnapshot: 1 }, { idToken });
 
-      // Una sola volta per feedback per utente: cambiare voto o rivotare lo stesso NON ripaga.
-      const amount = SN_CONST.CREDIT.BOARD_VOTE;
-      const reward = await Credits.awardVoteOnce(id, amount);
-
       // Rilegge il documento per il conteggio vero, non solo l'aggiornamento ottimistico.
-      const votes = await fetchVotes(id);
+      const votes = await ritiraVotoVecchio(id, await fetchVotes(id), uid);
 
-      return {
-        ok: true,
-        uid,
-        votes,
-        awarded: reward.awarded,
-        credits: reward.credits,
-        balance: reward.balance,
-      };
+      return { ok: true, uid, votes };
     } catch (e) {
-      return esitoFallito(e, id, VOTO_NON_REGISTRATO);
+      return esitoFallito(e, id, VOTO_NON_REGISTRATO, { installazione });
     }
   }));
 
-  // L'id d'invio della riapertura (#1517): casuale, nato al primo tentativo della voce (fix, persona) e riusato finché
-  // uno riesce. Ricavato da dati pubblici, un create anonimo lo occupava prima. Senza storage resta in memoria.
+  // L'id d'invio della riapertura dell'owner (#1517): casuale, nato al primo tentativo della voce (fix, persona) e
+  // riusato finché uno riesce. Ricavato da dati pubblici, un create anonimo lo occupava prima. Senza storage resta in
+  // memoria.
   const INVII_RIAPERTURA_KEY = 'boardReopenInvii';
   const INVIO_RIAPERTURA_MAX_MS = 30 * 24 * 60 * 60 * 1000;
   const inviiInMemoria = new Map();
@@ -170,106 +224,115 @@ module.exports = function register(on, ctx) {
     if (voci && voci[chiave]) { delete voci[chiave]; await scriviInvii(voci); }
   }
 
-  // ORDINE DELIBERATO, guard PRIMA del feedback: le due scritture non sono atomiche, e col
-  // feedback per primo una caduta di rete lasciava duplicati gratis. Crediti resi se fallisce.
+  // «Ancora rotto?» (DC4): chi è in bacheca segnala che un fix "Risolti" è ancora rotto. Il gesto lo fa il server
+  // (callable `bachecaRiapri`, #1076): crea il feedback collegato e segna la scheda in una transazione sola, quindi
+  // qui niente compensazioni. Il controllo d'idoneità qui sotto serve solo a rispondere subito: decide il server.
   on(MSG.BOARD_REOPEN, soloFilo(async (msg) => {
     const chiusa = await bachecaChiusa();
     if (chiusa) return chiusa;
     const id = String(msg?.id || '').trim();
+    let installazione = false;
     try {
       if (!auth.isSignedIn()) {
         return { ok: false, code: 'auth', error: 'Accedi per segnalare che un fix è ancora rotto.' };
       }
       const text = String(msg?.text || '').trim();
       if (!id) return { ok: false, error: 'Feedback non valido.' };
+      const owner = Mittente.dallOwner();
+      if (!owner && !haPosto()) return SENZA_POSTO.riapertura;
       if (!text) return { ok: false, error: 'Descrivi cosa non funziona ancora.' };
-      if (text.length > 10000) return { ok: false, error: 'Testo troppo lungo.' };
-
-      const cr = await credenziali();
-      if (cr.esito) return cr.esito;
-      if (cr.fallito) return esitoFallito(cr.fallito, id, RIAPERTURA_NON_PARTITA);
-      const { uid, idToken } = cr;
-      if (!FB?.castReopenRequest || !FB?.submit || !FB?.getPublic) throw new Error('SN_FEEDBACK non caricato nel main process');
-
+      // Il tetto lo dice chi scrive: il server per tutti (text_too_long, col numero), le regole per l'owner.
+      if (owner && text.length > TESTO_OWNER_MAX) {
+        return { ok: false, error: `Testo troppo lungo (al massimo ${TESTO_OWNER_MAX} caratteri).` };
+      }
+      if (!FB?.getPublic) throw new Error('SN_FEEDBACK non caricato nel main process');
       const MR = globalThis.SN_MANAGE_REVIEW;
       if (!MR?.canReopen) throw new Error('SN_MANAGE_REVIEW non caricato nel main process');
 
-      // Idoneità: rilegge il documento originale (non fidarsi dello stato che
-      // il renderer aveva in cache) e applica lo stesso gate "Risolti, niente
-      // red-team" della board + il guard anti-doppia-riapertura.
       // Un guasto di rete qui non è «fix non trovato»: sale a esitoFallito.
       const original = await FB.getPublic(id);
       if (!original) return TORNATO_IN_LAVORAZIONE;
       if (!MR.canReopen(original, { releasedVersion: versioneRilasciata() })) {
-        return MR.hasReopenRequest(original)
-          ? { ok: false, code: 'gone', error: 'Qualcuno ha già segnalato che questo miglioramento non funziona ancora: è tornato in lavorazione.' }
-          : TORNATO_IN_LAVORAZIONE;
+        return MR.hasReopenRequest(original) ? GIA_SEGNALATO : TORNATO_IN_LAVORAZIONE;
       }
+      if (owner) return await riapriDaOwner(id, text, original);
 
-      // Anti-spam: si scala solo se il saldo basta, niente saldo negativo né tentativi gratis.
-      const amount = SN_CONST.CREDIT.BOARD_REOPEN;
-      const spend = await Credits.spendIfAffordable(amount, { kind: 'board_reopen', ref: id });
-      if (!spend.ok) {
-        return { ok: false, error: `Servono ${amount} crediti per riaprire un fix (saldo: ${spend.balance}).` };
-      }
-
-      let created;
-      try {
-        // Guard prima (vedi sopra): chiude ai duplicati anche se la creazione qui sotto fallisce.
-        await FB.castReopenRequest(id, uid, { idToken });
-        const submissionId = await idInvioRiapertura(id, uid);
-        // Dall'owner parte con la sua prova come dal riquadro (#953), mai col ripiego anonimo.
-        const firmato = Mittente.firma(`uid:${uid}`);
-        created = await FB.submit({
-          // Lo stesso id a ogni ritentativo di questa voce: se la risposta si
-          // perde per strada ma il documento è nato lo stesso, un secondo
-          // tentativo non crea un doppione — il server lo riconosce e torna
-          // quello di prima. È ciò che rende sicuro rimettere a posto il
-          // segnale qui sotto quando la creazione fallisce.
-          submissionId,
-          text: `[Riapertura #${original.seq || id}] ${text}`,
-          // URL e titolo dell'originale sono di chi l'ha mandato e non arrivano qui (#583):
-          // al triage bastano `parentId` e il numero nel testo.
-          url: '',
-          title: '',
-          userAgent: '',
-          clientId: firmato.clientId,
-          parentId: id,
-          name: '',
-        }, firmato.dallOwner ? { idToken, soloAdmin: true } : undefined);
-        // Riuscita: una riapertura futura dello stesso fix è un'altra voce, con un id suo.
-        await dimenticaInvioRiapertura(id, uid);
-        // #678 — la riapertura è una segnalazione di questa installazione:
-        // entra nel registro, e la prossima apertura della home va a vedere
-        // subito se c'è una ricompensa da dare (l'attesa si azzera).
-        try { await globalThis.SN_FEEDBACK_MINE?.ricordaId?.(created?.id); } catch (_) {}
-        try {
-          await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({
-            id: created?.id, feedbackId: created?.id, testo: text, stato: 'inviata',
-            num: FB.formatNum ? FB.formatNum(created?.seq, 0) : '',
-            titolo: original.name ? `Ancora rotto: ${original.name}` : 'Ancora rotto',
-          });
-        } catch (_) {}
-      } catch (e) {
-        // Best-effort: i crediti tornano invece di lasciare l'utente scalato senza nulla in cambio.
-        try { await Credits.award({ kind: 'board_reopen_refund', credits: amount, ref: id }); } catch (_) {}
-        // E torna indietro anche il SEGNALE di riapertura. Lo scriviamo per
-        // primo apposta, perché chiude la porta ai duplicati (#269); ma se la
-        // segnalazione collegata non è nata, di duplicati non ce n'è nessuno —
-        // c'è solo chi ha scritto cosa non funziona ancora e, con quel segnale
-        // rimasto lì, si sentiva rispondere che il fix era «già stato
-        // segnalato»: i crediti tornavano, la spiegazione no, e non poteva più
-        // mandarla. Adesso può riprovare, e l'id d'invio riusato qui sopra
-        // impedisce che da un ritentativo nasca un doppione.
-        try { await FB.clearReopenRequest(id, uid, { idToken }); } catch (_) {}
-        throw e;
-      }
-
-      return { ok: true, feedbackId: created.id, balance: spend.balance };
+      installazione = true;
+      const chiama = WM()?.chiama;
+      if (typeof chiama !== 'function') throw new Error('SN_WALLET_MAIN non caricato nel main process');
+      const r = await chiama('bachecaRiapri', { id, text });
+      if (!r || r.ok !== true) return rifiutoRiapertura(r);
+      await ricordaSegnalazione(r.feedbackId, String(r.num || '').replace(/^#/, ''), text, original);
+      return { ok: true, feedbackId: r.feedbackId };
     } catch (e) {
-      return esitoFallito(e, id, RIAPERTURA_NON_PARTITA);
+      return esitoFallito(e, id, RIAPERTURA_NON_PARTITA, { installazione });
     }
   }));
+
+  // Il server ha detto no: la frase giusta per la scheda.
+  function rifiutoRiapertura(r) {
+    const motivo = r && r.reason;
+    if (motivo === 'no_wallet') return SENZA_POSTO.riapertura;
+    if (motivo === 'disabled') return POSTO_NON_ATTIVO;
+    if (motivo === 'already_reopened') return GIA_SEGNALATO;
+    if (motivo === 'not_on_board') return TORNATO_IN_LAVORAZIONE;
+    if (motivo === 'empty_text') return { ok: false, error: 'Descrivi cosa non funziona ancora.' };
+    if (motivo === 'text_too_long') return { ok: false, error: `Testo troppo lungo (al massimo ${r.max} caratteri).` };
+    if (motivo === 'rate_limited') return { ok: false, error: 'Troppi tentativi di fila: riprova fra un minuto.' };
+    if (motivo === 'daily_limit') {
+      return { ok: false, error: `Hai già segnalato ${r.max} fix ancora rotti nelle ultime 24 ore: riprova domani.` };
+    }
+    return { ok: false, error: RIAPERTURA_NON_PARTITA };
+  }
+
+  // L'owner riapre con la sua credenziale (admin nelle regole): è il gesto di chi i fix li chiude.
+  // Il segnale per primo: le due scritture non sono atomiche, e col feedback per primo una caduta di rete lasciava
+  // duplicati (#269). Se la creazione non va il segnale torna indietro, e l'id d'invio riusato evita il doppione.
+  async function riapriDaOwner(id, text, original) {
+    const cr = await credenziali('riapertura');
+    if (cr.esito) return cr.esito;
+    if (cr.fallito) return esitoFallito(cr.fallito, id, RIAPERTURA_NON_PARTITA);
+    const { uid, idToken } = cr;
+    if (!FB?.castReopenRequest || !FB?.submit) throw new Error('SN_FEEDBACK non caricato nel main process');
+    let created;
+    try {
+      await FB.castReopenRequest(id, uid, { idToken });
+      const submissionId = await idInvioRiapertura(id, uid);
+      // Dall'owner parte con la sua prova come dal riquadro (#953), mai col ripiego anonimo.
+      const firmato = Mittente.firma(`uid:${uid}`);
+      created = await FB.submit({
+        submissionId,
+        text: `[Riapertura #${original.seq || id}] ${text}`,
+        // #583: URL e titolo della pagina originale non arrivano fin qui: il collegamento è `parentId`.
+        url: '',
+        title: '',
+        userAgent: '',
+        clientId: firmato.clientId,
+        parentId: id,
+        name: '',
+      }, firmato.dallOwner ? { idToken, soloAdmin: true } : undefined);
+      // Riuscita: una riapertura futura dello stesso fix è un'altra voce, con un id suo.
+      await dimenticaInvioRiapertura(id, uid);
+    } catch (e) {
+      try { await FB.clearReopenRequest(id, uid, { idToken }); } catch (_) {}
+      throw e;
+    }
+    await ricordaSegnalazione(created?.id, FB.formatNum ? FB.formatNum(created?.seq, 0) : '', text, original);
+    return { ok: true, feedbackId: created.id };
+  }
+
+  // #678 — la riapertura è una segnalazione di questa installazione: entra nel
+  // registro, e la prossima apertura della home va a vedere subito se c'è una
+  // risposta da mostrare.
+  async function ricordaSegnalazione(feedbackId, num, text, original) {
+    try { await globalThis.SN_FEEDBACK_MINE?.ricordaId?.(feedbackId); } catch (_) {}
+    try {
+      await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({
+        id: feedbackId, feedbackId, testo: text, stato: 'inviata', num,
+        titolo: original.name ? `Ancora rotto: ${original.name}` : 'Ancora rotto',
+      });
+    } catch (_) {}
+  }
 
   // #986 — le segnalazioni mandate da qui: le legge e le toglie solo una pagina di Filo.
   const Mie = () => globalThis.SN_SEGNALAZIONI_MIE;
@@ -283,23 +346,24 @@ module.exports = function register(on, ctx) {
     const chiusa = await bachecaChiusa();
     if (chiusa) return chiusa;
     const id = String(msg?.id || '').trim();
+    let installazione = false;
     try {
       if (!auth.isSignedIn()) {
         return { ok: false, code: 'auth', error: 'Accedi per votare i miglioramenti.' };
       }
       if (!id) return { ok: false, error: 'Feedback non valido.' };
-      const cr = await credenziali();
+      const cr = await credenziali('voto');
       if (cr.esito) return cr.esito;
-      if (cr.fallito) return esitoFallito(cr.fallito, id, VOTO_NON_RITIRATO);
+      installazione = Boolean(cr.installazione);
+      if (cr.fallito) return esitoFallito(cr.fallito, id, VOTO_NON_RITIRATO, { installazione });
       const { uid, idToken } = cr;
       if (!FB?.clearVote) throw new Error('SN_FEEDBACK non caricato nel main process');
 
       await FB.clearVote(id, uid, { idToken });
-      // Il ritiro del voto non è una penalità: il premio resta, e un voto successivo non ripaga.
-      const votes = await fetchVotes(id);
+      const votes = await ritiraVotoVecchio(id, await fetchVotes(id), uid);
       return { ok: true, uid, votes };
     } catch (e) {
-      return esitoFallito(e, id, VOTO_NON_RITIRATO);
+      return esitoFallito(e, id, VOTO_NON_RITIRATO, { installazione });
     }
   }));
 

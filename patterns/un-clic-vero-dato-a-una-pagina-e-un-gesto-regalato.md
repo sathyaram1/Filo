@@ -60,6 +60,9 @@ voleva.
   (`gestoPerUnaFinestra` in `src/main/services/permessiPagine.js`). Il gesto lo apre il suo inizio (pressione,
   tasto, fine del tocco): il rilascio dello stesso clic non è una seconda finestra. Il clic vero che Filo dà da sé
   (`clicDiFilo`, il «Salta») non è un gesto di nessuno, nemmeno quando il riquadro lo riferisce (#737.1 giro 2).
+  Il gesto che apre il menu di Filo (tasto destro, Ctrl+clic su Mac, tasto Menu, Maiusc+F10: `apreIlMenu` in
+  `src/main/tastoDelMouse.js`) resta dell'utente ma non apre finestre: la pubblicità aperta alla pressione del
+  destro prendeva la scheda davanti e il menu spariva (#3086).
 - **Il gesto è di chi l'ha ricevuto**, come in Chromium: del frame toccato e dei suoi antenati, non dei riquadri di
   altri siti che contiene. Il main non sa quale frame chiede la finestra (Electron non lo dice, e la finestra aperta
   da un riquadro senza gesto consuma lo stesso l'attivazione di tutta la scheda): lo riconosce dall'origine del

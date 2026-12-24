@@ -41,6 +41,7 @@
     CANCELLA_TUTTI_I_DATI: 'cancella_tutti_i_dati',             // { parola: 'conferma', ancheIdentita } → { ok } | { ok:false, error }
     CANCELLA_TUTTI_I_DATI_STATO: 'cancella_tutti_i_dati_stato', // → { ok, identita, inCorso }
     GET_HISTORY: 'get_history',
+    GET_HISTORY_ENTRY: 'get_history_entry',       // { id } → { ok, voce: { id, conversazione, turni } }
     APPEND_HISTORY: 'append_history',             // { entry }
     REMOVE_HISTORY_ENTRY: 'remove_history_entry', // { id }
     CLEAR_HISTORY: 'clear_history',
@@ -177,15 +178,20 @@
     // la cifra è il movimento del server (0 = chiusa senza premio) e il conteggio
     // locale non si muove. La home mostra un popup e anima i crediti ricevuti.
     GET_FEEDBACK_REWARDS: 'get_feedback_rewards',
-    // Bacheca — voto funziona/non-funziona. Il main allega il SUO ID token (mai esposto al
-    // renderer). Premia UNA SOLA VOLTA per feedback per utente, anche se l'utente cambia idea.
+    // Bacheca — voto funziona/non-funziona. Vota chi ha il posto, con l'identità dell'installazione (l'owner con la
+    // sua, #1076); il token non arriva al renderer. { id, vote } → { ok, uid, votes } | { ok:false, code?, error }
+    // (`code:'portafoglio'`: manca il posto).
     BOARD_CAST_VOTE: 'board_cast_vote',
-    // Ritiro del voto. NON revoca il premio già dato (è un ritiro, non una penalità) ma
-    // rewardedVotes resta marcato, quindi un voto successivo non ripaga. { id } → { ok, votes }
+    // Ritiro del voto, con la stessa identità. { id } → { ok, votes }
     BOARD_CLEAR_VOTE: 'board_clear_vote',
-    // Riapertura a pagamento: crea un NUOVO feedback collegato (`parentId`) e scala crediti come
-    // anti-spam. `reopenRequests` sull'originale: portarlo fuori da «Risolti» resta al triage.
+    // «Ancora rotto?»: lo fa il server (callable `bachecaRiapri`, #1076), che crea il feedback collegato (`parentId`)
+    // e segna `reopenRequests.<uid>` sulla scheda insieme. L'owner riapre con la sua credenziale, firmando come lui
+    // (#953). { id, text } → { ok, feedbackId } | { ok:false, code?, error }.
     BOARD_REOPEN: 'board_reopen',
+    // BOARD_IDENTITA: con quale identità questa installazione vota e riapre, e
+    // se può farlo (#1076). La bacheca ci riconosce il proprio voto. Solo da Filo.
+    // { } → { ok, uid|null, portafoglio?, motivo? } (senza accesso Google niente `portafoglio`).
+    BOARD_IDENTITA: 'board_identita',
     // #986 — la copia locale delle segnalazioni mandate da questo computer. Testi scritti dall'utente: solo dalle
     // superfici di Filo (soloFilo), mai da un sito. {} → { ok, voci } (in incognito { ok, voci: [], incognito: true })
     SEGNALAZIONI_MIE_LIST: 'segnalazioni_mie_list',
@@ -214,6 +220,14 @@
     // WALLET_SALDO_PREPARA (#1353): chi scrive nella chat della home manderà presto un turno: il main rilegge il
     //   saldo in sottofondo se l'ultima lettura ha più di un minuto. Non aspetta la lettura. { } → { ok }
     WALLET_SALDO_PREPARA: 'wallet_saldo_prepara',
+    // LIMITE_SETTIMANALE_STATO (#3148): la settimana della chiave personale, letta da OpenRouter (GET /api/v1/key) con
+    //   una cache di mezzo minuto; `forza` la rilegge adesso. Solo pagine filo:// e shell.
+    //   { forza? } → { ok, percentuale|null, testoPercentuale, azzeraIl, giorno, stato:'normale'|'leggera'|'limite'|
+    //   'attesa'|'sconosciuto', sogliaLeggera, limite, chiavePropria, leggera:{ accesa, perche:'soglia'|'freno'|null,
+    //   fino }, lettoIl, errore, personale, posto:{ stato:'ok'|'attesa'|'prepara', posizione?, motivo?, riapreIl? } }
+    LIMITE_SETTIMANALE_STATO: 'limite_settimanale_stato',
+    // Broadcast main→pagine filo:// quando stato, percentuale o modalità leggera cambiano: { stato: <come sopra, senza posto> }.
+    LIMITE_SETTIMANALE_CAMBIATO: 'limite_settimanale_cambiato',
     // WALLET_REDEEM: riscatta un codice d'invito. Il server crea la chiave
     //   personale e la consegna UNA volta: il main la salva cifrata.
     //   { code } → { ok, status, message, credits?, inviteCodes?, invitesLocked?, state? }
@@ -271,21 +285,22 @@
     //   { link } → { ok }
     WALLET_INVITE_OPEN: 'wallet_invite_open',
     // Riservati all'owner (auth.isAdmin()), col token dell'account Google.
-    // WALLET_OWNER_OVERVIEW: { } → { ok, overview } (per utente: pseudonimo,
-    //   saldo, consumo per giorno/azione, chi l'ha invitato; totale vs tetto).
-    //   `overview.account` (#820) è il conto OpenRouter di Filo, che il server legge con la sua chiave di gestione
-    //   (GET /api/v1/credits): { totalCreditsUsd, totalUsageUsd, readAt } (caricato e speso), o { error } se
-    //   OpenRouter non ha risposto. Senza il campo la pagina dice che il conto non è letto.
-    //   `users[].reconcile` (#1520): { flagged, driftUsd, reasons, offPolicy }, forma e motivi accanto a motiviScarto
-    //   in src/shared/wallet.js.
+    // WALLET_OWNER_OVERVIEW: { } → { ok, overview } (#3148): { config, limiteProposto, budgetSettimanaUsd,
+    //   posti:{attivi,totali,massimi,inAttesa}, giro:{at,errori}, credito, freno, guardrail, users, ownerInvites }.
+    //   Una riga di users: { pseudonym, createdAt, entrata, limiteUsd, limitePersonaleUsd, usoSettimanaUsd,
+    //   ultimoUsoAt, attivo, chiaveDaRitirare, disabled } (userView nel server).
     WALLET_OWNER_OVERVIEW: 'wallet_owner_overview',
     // WALLET_OWNER_ALARM_PENDING (#820): gli allarmi del conto OpenRouter da dire all'owner all'avvio, una volta
     //   finché la situazione resta quella. Chi non è owner non fa partire nessuna lettura. La risposta arriva quando
     //   gli avvisi della home nati dalla stessa lettura (#855) sono già fra le notifiche.
     //   { } → { ok, alarm: { title, text } | null }
     WALLET_OWNER_ALARM_PENDING: 'wallet_owner_alarm_pending',
-    // WALLET_OWNER_GRANT: alza il tetto di un utente. { pseudonym, credits, why } → { ok, result }
-    WALLET_OWNER_GRANT: 'wallet_owner_grant',
+    // WALLET_OWNER_LIMITE_PERSONALE (#3148): { pseudonym, usd: numero | null (torna al limite di tutti) }
+    //   → { ok, result: { ok, limiteUsd, applicato } | { ok:false, reason } }
+    WALLET_OWNER_LIMITE_PERSONALE: 'wallet_owner_limite_personale',
+    // WALLET_OWNER_APPLICA_MANOPOLE (#3148): porta le manopole scritte alle chiavi adesso.
+    //   { } → { ok, applicate: { ok, at, somma, errori } | { ok:false } }
+    WALLET_OWNER_APPLICA_MANOPOLE: 'wallet_owner_applica_manopole',
     // ACCOUNT_ANONIMI (#2067, solo owner): il censimento degli account anonimi e la loro pulizia, dal server.
     //   { op: 'stato' } | { op: 'cancella', attesi } | { op: 'ferma' } → { ok, censimento, pulizia } | { ok:false, error }
     ACCOUNT_ANONIMI: 'account_anonimi',
@@ -323,25 +338,23 @@
     TRASCINO_INTERNO_ARRIVA: 'trascino_interno_arriva',
     // WALLET_OWNER_INVITES: genera codici d'invito dell'owner. { count } → { ok, codes }
     WALLET_OWNER_INVITES: 'wallet_owner_invites',
-    // WALLET_OWNER_KNOBS_SET (#652): cambia le manopole dei crediti in
-    //   config/credits (crediti a chi entra, quota del giorno, inviti, tetto,
-    //   premi). Tocca SOLO i campi ricevuti, rifiuta i numeri storti PRIMA di
-    //   scrivere e rilegge dal server. { patch } → { ok, knobs } | { ok:false, error }
+    // WALLET_OWNER_KNOBS_SET (#3148 § 8): scrive le manopole in config/credits (nomi e limiti in
+    //   src/shared/manopoleLimite.js; un valore fuori regola si rifiuta col motivo PRIMA di scrivere), poi le applica.
+    //   { patch } → { ok, knobs, applicate: { ok, at, somma, errori } | { ok:false } } | { ok:false, error }
     WALLET_OWNER_KNOBS_SET: 'wallet_owner_knobs_set',
-    // WALLET_OWNER_USER_DETAIL (#652): la scheda di UNA persona — movimenti,
-    //   suoi inviti con chi è entrato, ultime chiamate con modello, chi ha
-    //   servito e costo. { pseudonym } → { ok, detail } (detail.found false se
-    //   lo pseudonimo non esiste). `detail.router` (#1520): il consumo della sua chiave secondo il router,
-    //   { rows: [{ model, provider, usd, requests, violation }] } o { error }; lo legge consumoRouter in wallet.js.
+    // WALLET_OWNER_USER_DETAIL: la riga di UNA persona, come in WALLET_OWNER_OVERVIEW.
+    //   { pseudonym } → { ok, detail } (detail.found false se lo pseudonimo non ha più un posto).
     WALLET_OWNER_USER_DETAIL: 'wallet_owner_user_detail',
-    // WALLET_OWNER_OFF_POLICY_SEEN (#1520): l'owner ha visto gli usi fuori politica di una persona; restano nella
-    //   scheda, e la persona torna segnata solo per un uso nuovo. { pseudonym, shown } → { ok, result: { ok, reconcile } };
-    //   `shown` è `reconcile.offPolicy` come la scheda lo mostrava: un uso arrivato dopo resta segnato.
-    WALLET_OWNER_OFF_POLICY_SEEN: 'wallet_owner_off_policy_seen',
+    // WALLET_OWNER_SERVED_BY (#542): chi ha servito le ultime richieste pagate coi crediti, dal registro d'uso.
+    //   { } → { ok, servito: { limite, letti, dal, al, conti: [{ host, modello, n }] } }; lo raggruppa chiHaServito in wallet.js.
+    WALLET_OWNER_SERVED_BY: 'wallet_owner_served_by',
     // Le due foto (pagina e barra) vanno solo alla pagina in vista, che inquadra sé stessa: services/fotoDellaPagina.js.
     // { leggera? } → { ok, dataUrl? } (leggera: JPEG ai pixel che si vedono); { perModello } → JPEG leggero coperto, o
     // { code: 'coperture', motivo }; { copiaPerModello } → { dataUrl, perModello: PNG coperta o null }.
     CAPTURE_VISIBLE_TAB: 'capture_visible_tab',
+    // Il contagocce su tutto lo schermo, o sulla pagina che chiede quando lo schermo non si fotografa (src/main/contagocce.js).
+    // → { ok, hex ('' = rinuncia), nota? } | { ok: false, code }.
+    CONTAGOCCE: 'contagocce',
     // "Salva immagine come…" dal menu contestuale. Instradato dal main
     // (session download + will-download) perché l'attributo `download` di un
     // <a> lato pagina è onorato da Chromium SOLO per URL same-origin/blob:/
@@ -439,6 +452,8 @@
     FILE_RINOMINA: 'file_rinomina',
     // { coppie: [{ attuale, prima }] } → { ok, esiti }
     FILE_RIMETTI_NOMI: 'file_rimetti_nomi',
+    // #1909.2 — dal cestino al posto di prima: { file: [{ percorso, ino, quando }], chat } → { ok, esiti }
+    FILE_RIMETTI_DAL_CESTINO: 'file_rimetti_dal_cestino',
     // #947 — il bottone di un file in chat: aprirlo col programma del sistema (solo documenti e immagini: un programma
     // aperto è un programma eseguito) e mostrarlo nella sua cartella. Toccano il sistema: solo da Filo (soloFilo).
     // { percorso } → { ok } | { ok:false, errore, frase }
@@ -448,6 +463,11 @@
     // finestra del sistema per scegliere una cartella da aggiungere. Percorsi assoluti: solo da Filo (soloFilo).
     // {} → { ok, documenti, conTesto, scansioni, senzaTesto, cartelle: [{ nome, percorso, esiste }], aggiornato, inCorso }
     DOCUMENTI_STATO: 'documenti_stato',
+    // #1313 — gli autori del cui codice l'utente si è fidato nel terminale, per Preferenze: vederli e toglierli.
+    // Togliere abbassa soltanto la fiducia; aggiungerla si fa solo confermando un comando. Solo da Filo (soloFilo).
+    // {} → { ok, fidati: [{ autore, file? }] } · { autore } → { ok, tolto }
+    TERMINALE_FIDATI: 'terminale_fidati',
+    TERMINALE_TOGLI_FIDATO: 'terminale_togli_fidato',
     // {} → { ok, percorso } | { ok:false } (annullata)
     DOCUMENTI_SCEGLI_CARTELLA: 'documenti_scegli_cartella',
     // #779 — il componente delle altre applicazioni per la pagina Preferenze. Installano un programma e aprono pannelli del
@@ -459,8 +479,15 @@
     ALTRE_APP_REINSTALLA: 'altre_app_reinstalla',
     // { permesso: 'accessibilita'|'schermo' } → { ok } | { ok:false, motivo }: su Mac apre il pannello del permesso.
     ALTRE_APP_PERMESSO: 'altre_app_permesso',
+    // #1007 — {} → { ok, aperte: [nome] }: le applicazioni con una finestra aperta adesso, per sceglierne il confine in
+    // Preferenze prima che Filo le tocchi. Senza componente pronto, elenco vuoto. Solo da Filo.
+    ALTRE_APP_APERTE: 'altre_app_aperte',
     // main → pagine di Filo: { stato } a ogni passo dell'installazione (l'avanzamento al più ogni 120 ms).
     ALTRE_APP_CAMBIATO: 'altre_app_cambiato',
+    // #782 — la risposta alla domanda dopo 40 passi nelle altre applicazioni, per la chat `chatId`. Solo da Filo.
+    // { chatId } → { ok, tetto }: altri 40 passi; { chatId } → { ok }: il compito finisce.
+    FUORI_CONTINUA: 'fuori_continua',
+    FUORI_BASTA: 'fuori_basta',
     // #947.3 — toglie dall'indice una cartella cercata per l'occasione (Preferenze). Solo da Filo.
     // { percorso } → { ok, tolta, documenti }
     DOCUMENTI_DIMENTICA: 'documenti_dimentica',
@@ -561,6 +588,10 @@
     PANNELLO_APP_STATO: 'pannello_app_stato',       // { app, aperto, dentro } → { ok }: la scheda ha il pannello, e com'è
     PANNELLO_APP_CAMBIATO: 'pannello_app_cambiato', // spinta → { app, stato }: gli elementi o la loro configurazione
     PANNELLO_APP_COMANDO: 'pannello_app_comando',   // spinta alla scheda → { azione: apri|chiudi|commuta|bordo, motivo, acceso }
+    // Una foto da ritoccare (#2347): dal tasto destro di un'immagine, dopo la scelta nel menu, si apre nella pagina delle foto.
+    FOTO_APRI: 'foto_apri',                         // { dataUrl, nome } → { ok, gettone } | { ok: false, frase }
+    FOTO_LEGGI: 'foto_leggi',                       // solo pagine di Filo: { gettone } → { ok, dataUrl, nome }
+    SFONDO_HOME_IMPOSTA: 'sfondo_home_imposta',     // solo pagine di Filo (#2649): { dataUrl } → { ok } | { ok: false, frase }
     TOGGLE_FULLSCREEN: 'toggle_fullscreen',
     EXIT_FULLSCREEN: 'exit_fullscreen',             // idempotente (Esc)
     FULLSCREEN_CHANGED: 'fullscreen_changed',       // broadcast → { fullscreen: bool }
@@ -615,7 +646,14 @@
     // I riquadri di Filo su un sito nello strato sopra la scheda (#1509.1). Aperto ai siti: chi apre è il content script
     // della scheda, e il riquadro nasce dove il sito non lo vede.
     RIQUADRO_APRI: 'riquadro_apri',                  // { tipo: feedback|modifica|redteam|risposta|aiuto, dati } → { ok, id }
+    // Un tasto destro o una selezione dell'utente su un sito (#1509.2): lo strato nasce prima del riquadro. {} → { ok }
+    RIQUADRI_PREPARA: 'riquadri_prepara',
     RIQUADRO_SOSTITUISCI: 'riquadro_sostituisci',    // main → content script { id, testo }: Sostituisci della Modifica
+    // Spiegazione e Aiuto sono la chat della home accanto alla pagina (#2259). Aperto ai siti, con un gesto vero.
+    CHAT_ACCANTO: 'chat_accanto',                    // { op: apri|alterna|chiudi, riferimento?: { titolo, testo }, spiega? } → { ok, aperta }
+    CHAT_ACCANTO_PREPARA: 'chat_accanto_prepara',    // main → chat accanto { riferimento?, invia? }
+    CHAT_ACCANTO_FUOCO: 'chat_accanto_fuoco',        // main → chat accanto: il cursore nella casella
+    CHAT_ACCANTO_CHIUDI: 'chat_accanto_chiudi',      // chat accanto → main: la sua X
     // L'Aiuto di un sito sta nello strato (#1509.3) e lavora sulla pagina sotto: lo strato chiede, il frame principale
     // della pagina fa e risponde; la pagina gli manda i gesti dell'utente sui passi indicati.
     AIUTO_ALLA_PAGINA: 'aiuto_alla_pagina',          // solo dallo strato: { op, args } → { ok, esito }
@@ -670,9 +708,9 @@
     // Broadcast main→content per un toast di sistema (es. esito differito di un invio).
     // Lo mostra solo la scheda in primo piano. { text, duration? }
     SHOW_TOAST: 'show_toast',                      // { text, duration?, rimedio?, segnala? (testo già scritto per «Invia feedback»), avviso? (id in coda) }
-    // Un avviso in coda nel main (#1478.1, `avviso` di SHOW_TOAST) lo prende la pagina che lo mostra adesso; senza `id`
-    // tutti quelli in coda. Solo il frame principale della scheda attiva. { id? } → { ok, avvisi: [SHOW_TOAST…] }
-    AVVISI_IN_CODA: 'avvisi_in_coda',
+    // «Segnala» su un avviso di Filo nella barra (#1478, #1509): la segnalazione già scritta si apre in una home nuova.
+    // Solo dalle superfici di Filo. { testo } → { ok }
+    AVVISO_SEGNALA: 'avviso_segnala',
     // F4 — l'avviso della segnalazione automatica (#784.6): la segnalazione aspetta che si chiuda. «Annulla» la ferma
     // (partita, la ritira solo l'owner; `frase` dice perché no); chiuso senza Annulla, parte. Solo dalle superfici di
     // Filo e solo per un `id` che questo Filo ha messo nell'avviso (#784.3). { id } → { ok, frase? }
@@ -774,13 +812,13 @@
     AUTOMATION_CLASSI_SET: 'automation_classi_set', // { classe, campo, valore }
     // Come partono le sessioni delle routine (doc config/routines):
     //   maxSessions      il freno d'emergenza: il massimo di sessioni insieme
-    //                    (intero 1–20; campo assente = 20), sopra la N del manutentore;
+    //                    (intero 1–40; campo assente = 20), sopra la N del manutentore;
     //   priorityAccount  da quale account si parte sempre finché regge:
     //                    'A', 'B', oppure '' = si alternano (campo assente);
     //   accountAOff / accountBOff  account escluso: da lì non parte nessuna
     //                    sessione nuova (campo assente = in uso);
     //   riservatiOff / riservatiTetto  la routine riservati di ogni account (#2069):
-    //                    spenta, e quante sessioni sue insieme (1–20; assente = 20).
+    //                    spenta, e quante sessioni sue insieme (1–40; assente = 20).
     // Le legge il SERVER quando accende le sessioni. Owner-only.
     //   manutentoreAcceso il pacemaker accende il manutentore (campo assente = spento).
     AUTOMATION_SESSIONS_GET: 'automation_sessions_get', // → { ok, maxSessions, priorityAccount, accountAOff, accountBOff, manutentoreAcceso, riservatiOff, riservatiTetto, unitWindows } | { ok:false, error }
@@ -791,9 +829,25 @@
     // `freni`: 'attivi', o 'numeri_assenti' (senza riserva di A né tetto di B i crediti non frenano niente).
     // Il recap del manutentore, un foglio al giorno dal più nuovo, e la sua N sotto il freno (ownerManutentore,
     // SPEC-MANUTENTORE § 9). Sola lettura, owner-only. `stato: null` = N non letta (il recap resta).
-    MANUTENTORE_RECAP_GET: 'manutentore_recap_get', // → { ok, recap: [{ giorno, testo, at }], stato: { parallelismo, parallelismoEffettivo, freno } | null } | { ok:false, error }
+    MANUTENTORE_RECAP_GET: 'manutentore_recap_get', // → { ok, recap: [{ giorno, testo, at }], stato: { parallelismo, parallelismoEffettivo, freno, ordine } | null } | { ok:false, error }
+    // Gli strumenti dell'owner che vivevano solo da terminale (#1926), owner-only, regole in src/shared: l'ordine del
+    // manutentore (ownerManutentore), le parole d'ordine (routineKeys), la domanda di fine sessione
+    // (routineClosingAdmin), lo storico dei giri, «segna fidati» in blocco (ownerFiducia, uno per feedback).
+    MANUTENTORE_ORDINE_SET: 'manutentore_ordine_set', // { ordine:['812','815.2'] } ([] lo svuota) → { ok, ordine } | { ok:false, error }
+    ROUTINE_CHIAVI_ELENCO: 'routine_chiavi_elenco', // → { ok, keys:[{ slug, scope, label, revoked, lastUsedAt, account, rete, lavori, ambiente }] } | { ok:false, error }
+    ROUTINE_CHIAVE_CREA: 'routine_chiave_crea',     // { slug, scope, label? } → { ok, slug, scope, passphrase } (la parola si vede solo qui) | { ok:false, error }
+    ROUTINE_CHIAVE_REVOCA: 'routine_chiave_revoca', // { slug } → { ok } | { ok:false, error }
+    ROUTINE_CHIAVE_IMPOSTA: 'routine_chiave_imposta', // { op:'account'|'rete'|'lavori'|'ambiente', slug, valore } → { ok } | { ok:false, error }
+    ROUTINE_CHIUSURA_GET: 'routine_chiusura_get',   // → { ok, slots:[{ slot, testo }], ripiego, risposte:[{ t, chi, durata, domanda, answered, risposta }] } | { ok:false, error }
+    ROUTINE_CHIUSURA_SET: 'routine_chiusura_set',   // { slot, testo } (testo vuoto toglie lo slot) → { ok } | { ok:false, error }
+    STORICO_GIRI_GET: 'storico_giri_get',           // { da, a } (ms) → { ok, lavori:[…], troncato } | { ok:false, error }
+    FIDUCIA_SEGNA_BLOCCO: 'fiducia_segna_blocco',   // { feedbackIds:[…] } → { ok, esiti:[{ feedbackId, ok, error?, rimessoInCoda? }] } | { ok:false, error }
     // Quanto manca a ogni aperto nella fila (SPEC-FILA § 2.10, `quanto` di ownerManutentore). Sola lettura, owner-only.
     FILA_QUANTO_GET: 'fila_quanto_get', // → { ok, accesa, voci: { [id]: { numero, posto, davanti?, giorni?, lettiPrima?, motivo?, su? } } } | { ok:false, error }
+    // I cambi ai modelli predefiniti, del manutentore e dell'owner (#3180, `modelli.*` di ownerManutentore), e «Torna a
+    // prima» su una funzione. Owner-only. `campo`: models.<funzione> | profiloLeggero.<funzione>.
+    MODELLI_CAMBI_GET: 'modelli_cambi_get', // → { ok, righe: [{ id, campo, tipo, chi, atMs, prima, dopo, motivo, misura }] } | { ok:false, error }
+    MODELLI_CAMBI_ANNULLA: 'modelli_cambi_annulla', // { campo } → { ok, campo, prima, dopo } | { ok:false, error }
     // Il taccuino che il manutentore fidato non legge (#3016): il testo di adesso se non è fidato, quello messo da
     // parte, le indicazioni mandate con una chiave. L'owner lo rimette dal suo canale (fidato) o scarta le indicazioni.
     MANUTENTORE_TACCUINO_GET: 'manutentore_taccuino_get', // → { ok, attuale: { testo, at, vuotoArrivatoAt?, versione } | null, messoDaParte: { testo, il, fiducia, segno } | null, indicazioniNonFidate: [{ id, giorno, testo }] } | { ok:false, error }
@@ -801,7 +855,8 @@
     MANUTENTORE_TACCUINO_RIMETTI: 'manutentore_taccuino_rimetti', // { quale: 'attuale', versione } | { quale: 'messoDaParte', segno } | { quale: 'indicazioni', ids } → come GET | { ok:false, error, taccuino? }
     MANUTENTORE_INDICAZIONI_SCARTA: 'manutentore_indicazioni_scarta', // { ids: ['I-3'] } → come GET | { ok:false, error }
     ROUTINE_CREDITI_GET: 'routine_crediti_get', // → { ok, numeri, accounts: { A, B }, freni } | { ok:false, error }
-    ROUTINE_CREDITI_SET: 'routine_crediti_set', // { riservaA?, tettoB?, usdPer100?, rinnovoA?, rinnovoB? } → { ok, numeri, accounts?, freni? } | { ok:false, error }
+    ROUTINE_CREDITI_SET: 'routine_crediti_set', // { riservaA?, tettoB?, usdPer100?, rinnovoA?, rinnovoB?, provaFino? } → { ok, numeri, accounts?, freni? } | { ok:false, error }
+    ROUTINE_CREDITI_RESET: 'routine_crediti_reset', // { account: 'A'|'B', annulla? } → { ok, numeri, accounts, freni } | { ok:false, error } (#2884)
     // Le pause in corso di A, B, delle routine server e di quelle riservati, col motivo del rifiuto (#996), e
     // l'ultima decisione del pacemaker sulla riservati (#2069): sola lettura, dal server (routineLog op:'pause').
     // Owner-only, solo pagine di Filo.
@@ -856,6 +911,11 @@
     // `clear` toglie il segno solo con la frase della conferma, che la pagina manda dopo il sì dell'owner.
     // Solo pagine `filo://`, solo il proprietario.
     FEEDBACK_SENDER_FLAG: 'feedback_sender_flag', // { feedbackId, action:'read'|'clear', conferma? } → { ok, flagged, reason, flaggedAt, clearedAt } | { ok:false, error }
+    // La chiave privata dei feedback (#1042): la finestra di scelta la apre il main, che legge il file e lo conserva
+    // cifrato. Alla pagina arriva solo se c'è e da dove viene, mai la chiave. Solo la Gestione, solo il proprietario.
+    FEEDBACK_CHIAVE_STATO: 'feedback_chiave_stato', // {} → { ok, presente, fonte:'ambiente'|'sviluppo'|'file'|null, salvabile }
+    FEEDBACK_CHIAVE_CARICA: 'feedback_chiave_carica', // {} → { ok, fonte } | { ok:false, annullato:true } | { ok:false, error }
+    FEEDBACK_CHIAVE_CAMBIATA: 'feedback_chiave_cambiata', // broadcast {} alle pagine di Filo dopo un carico riuscito
     // Le domande all'owner (#1149, SPEC-DOMANDE.md §3), dalla callable ownerDomande: le azioni le applica il server,
     // che decide anche chi ha scritto ogni turno. Solo pagine `filo://`, solo il proprietario.
     DOMANDE_ELENCO: 'domande_elenco',       // { dopo?:<ms>, tutte?:bool } → { ok, domande:[…], riferimenti:{}, adesso } | { ok:false, error }
@@ -864,6 +924,7 @@
     DOMANDE_CONSIGLIO: 'domande_consiglio', // { ids:['D-n'…] } → { ok, esiti:[{ id, ok, etichetta?, esito?, nota?, errore? }] } (esito come DOMANDA_RISPONDI) | { ok:false, error }
     DOMANDA_ARCHIVIA: 'domanda_archivia',   // { id } → { ok, domanda } (chiusa senza azioni) | { ok:false, error }
     DOMANDA_RIAPRI: 'domanda_riapri',       // { id } → { ok, domanda } (un'archiviata senza azioni o una risposta automatica) | { ok:false, error }
+    DOMANDA_ANNULLA: 'domanda_annulla',     // { id } → { ok, domanda } (una risposta registrata da una sessione: riaperta, feedback com'erano prima) | { ok:false, error }
     DOMANDA_FIDUCIA: 'domanda_fiducia',     // { id, fidata?: false per toglierla } → { ok, fiducia, domanda } (aperta o chiusa, #2078, #2982) | { ok:false, error }
     // Il rimedio di #2982: le domande abbassate solo dal guasto della fiducia, e il gesto che le segna fidate.
     DOMANDE_RIMEDIO: 'domande_rimedio',     // {} → { ok, voci: [{ id, titolo, stato, cause, principi, nonConfermati, lavori }] } | { ok:false, error }
@@ -974,11 +1035,19 @@
     // Solo pagine filo:// (Sicurezza): «Apri da un altro paese» ha un fornitore? E con quale host.
     PROXY_STATUS: 'proxy_status',                   // {} → { ok, configured, providerHost }
 
+    // === Precarico dei link (#1985, src/content/precarico.js) ===
+    // Aperti alle pagine web di proposito: il content script chiede se i link a schermo possono partire adesso
+    // (interruttore, scaricamenti in corso, spina staccata) e quali link a schermo fanno un'azione. Il giudizio spende:
+    // il main lo nega in incognito, sulle pagine che i livelli di privacy tengono a casa e oltre il tetto per scheda.
+    PRECARICO_STATO: 'precarico_stato',             // {} → { ok, visibili, giudizio, motivo }
+    PRECARICO_GIUDICA: 'precarico_giudica',         // { links: [{ url, testo }] } → { ok, giudizi: ['pagina'|'azione'|null], motivo }
+
     // === Pubblicità dei video da saltare (#737, src/content/adSkip.js) ===
     // Aperti alle pagine web di proposito: li chiede il content script di ogni frame, e non portano dati dell'utente.
     // `clicVero` dice se questo frame può chiedere il clic vero: il frame principale di una scheda su YouTube, o il
     // lettore di YouTube incorporato (lì il clic parte quando ogni frame sopra di lui ha confermato il punto).
-    AD_SKIP_CONFIG: 'ad_skip_config',               // {} → { ok, enabled, clicVero }
+    // `veloce` è il selettore del lettore in pubblicità, da mandare avanti veloce: solo su YouTube, altrove vuoto.
+    AD_SKIP_CONFIG: 'ad_skip_config',               // {} → { ok, enabled, clicVero, veloce }
     // Il «Salta» premuto dal main con un clic vero nel punto dato (px CSS del frame); il main ricontrolla
     // interruttore, frame e sito, e ne dà uno ogni 800 ms per scheda. Dal lettore incorporato porta anche il suo tag.
     AD_SKIP_CLICK: 'ad_skip_click',                 // { x, y, tag? } → { ok, code? }
@@ -1004,8 +1073,11 @@
     // parla, mai dal messaggio. `segui:false` = qui non si conserva niente. `valore` vuoto toglie il campo.
     // 'sospeso': testo scritto e non ancora spedito, la chiusura della scheda lo aspetta; 'ce': c'è testo per questo frame?
     TESTO_CAMPI: 'testo_campi',                     // { fase:'leggi' } → { ok, segui, campi:[{ firma, valore }] } | { fase:'scrivi', campi:[{ firma, valore }] } → { ok, segui, troppo } | { fase:'sospeso' } → { ok, segui } | { fase:'ce' } → { ok, ce }
-    // Dalle Preferenze (solo Filo): quanti testi ci sono, e via tutti.
+    // Dalle Preferenze (solo Filo): quanti testi ci sono, quali, via uno (e il suo annullo) o tutti.
     TESTO_CAMPI_STATO: 'testo_campi_stato',         // {} → { ok, pagine, campi }
+    TESTO_CAMPI_ELENCO: 'testo_campi_elenco',       // {} → { ok, pagine, campi, testi: [{ pagina, firma, valore, t }] }
+    TESTO_CAMPI_TOGLI: 'testo_campi_togli',         // { pagina, firma } → { ok, tolto, pagine, campi }
+    TESTO_CAMPI_RIMETTI: 'testo_campi_rimetti',     // { pagina, firma, valore } → { ok, rimesso, pagine, campi }
     TESTO_CAMPI_CANCELLA: 'testo_campi_cancella',   // {} → { ok, pagine, campi }
 
     // === Il menu che un sito si disegna da sé (#975, src/preload/menu-del-sito.js) ===
@@ -1230,8 +1302,11 @@
     // Quanto costa e quanto fa aspettare una soglia di compattazione: { soglia }. Risposta: { ok, testo } (la frase
     // accanto al campo). Solo pagine filo://.
     FILO_STIMA_SOGLIA: 'filo_stima_soglia',
-    // Dov'è un evento del filo, per saltarci dalla home (#872): { id }. Risposta: { ok, dove: { tipo, chat, i, ts, app } | null }.
+    // Dov'è un evento del filo o una conversazione, per saltarci dalla home (#872, #3031): { id }. Risposta:
+    // { ok, dove: { tipo: 'messaggio' | 'chat' | 'pagina', chat, i, ts, app } | null }.
     FILO_DOVE: 'filo_dove',
+    // Main → la sola home che ha chiesto filo(vai) (#3031): { chat, i, app, ts }, come FILO_DOVE. La home ci va e apre.
+    FILO_VAI_A: 'filo_vai_a',
     // Main → sole pagine filo://: la memoria è cambiata. Porta { moduli, lezioni }
     // come FILO_MEMORY_VIEW, così chi la mostra non la richiede.
     FILO_MEMORY_CHANGED: 'filo_memory_changed',

@@ -16,37 +16,9 @@
 'use strict';
 
 const { BRANDS, nominaMarchio, legitBrandOf, restoDaTruffa, refusoDiMarchio } = require('./brands');
-const { skeleton, skeletonCoppie, coppie } = require('./confusables');
+// Distanza e soglia dei refusi stanno in confusables.js, le stesse per i domini e per i pacchetti del terminale.
+const { skeleton, skeletonCoppie, coppie, osaDistance, typoThreshold } = require('./confusables');
 const { esente } = require('./piuVisitati');
-
-// Damerau-Levenshtein: la trasposizione di due adiacenti conta 1, così «amzaon» dista 1 da
-// «amazon».
-function osaDistance(a, b) {
-  const al = a.length, bl = b.length;
-  if (al === 0) return bl;
-  if (bl === 0) return al;
-  const d = [];
-  for (let i = 0; i <= al; i++) { d[i] = new Array(bl + 1).fill(0); d[i][0] = i; }
-  for (let j = 0; j <= bl; j++) d[0][j] = j;
-  for (let i = 1; i <= al; i++) {
-    for (let j = 1; j <= bl; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
-        d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
-      }
-    }
-  }
-  return d[al][bl];
-}
-
-// Brand corti: distanza 1 e solo da 5 lettere in su (evita «wise»↔«wine»); brand lunghi fino
-// a 2.
-function typoThreshold(tokenLen) {
-  if (tokenLen < 5) return 0;     // troppo corto: il typo è indistinguibile dal caso
-  if (tokenLen >= 8) return 2;
-  return 1;
-}
 
 // Un indirizzo ufficiale intero davanti a un dominio altrui: posteitaliane.it.accesso.net, login-office-com.x.net.
 function ufficialeNelSottodominio(subLabels, brand) {

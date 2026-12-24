@@ -455,7 +455,8 @@
   // Conta solo lo scorrimento che l'utente fa a menu aperto: quello che Filo o la pagina finiscono da soli (la colonna
   // che sale dopo il «+», la chat che segue la risposta) non ha un gesto davanti, e il menu resta; premere una voce non
   // è un gesto di scorrimento (#2798.1). Quale gesto conta lo dice src/content/gestoDiScorrimento.js.
-  function fotoDelloScorrimento(x, y) {
+  // `suo`: il riquadro di chi chiede. L'elenco o il campo che scorre lì dentro non lo chiude (#2586.2).
+  function fotoDelloScorrimento(x, y, suo = null) {
     const gesti = global.SN_SCORRIMENTO_DA_GESTO;
     const posa = (n) => (n && n.nodeType === 1 ? `${n.scrollLeft},${n.scrollTop}` : `${global.scrollX},${global.scrollY}`);
     const foto = new Map([[document, posa(document)]]);
@@ -465,6 +466,7 @@
     } catch (_) {}
     return function scorsoDopo(e) {
       const t = e && e.target;
+      if (suo && t && t.nodeType && suo.contains(t)) return false;
       const chi = t && t.nodeType === 1 && t !== document.documentElement && t !== document.scrollingElement ? t : document;
       if (gesti && !gesti.daGesto(chi, scattata)) return false;
       return !foto.has(chi) || foto.get(chi) !== posa(chi);
@@ -709,12 +711,19 @@
       cleanups.push(() => { try { mo.disconnect(); } catch (_) {} });
     }
 
+    // La conferma che il menu apre (lo svuotamento della cronologia) sta nello stesso documento dello strato: i gesti
+    // fatti per risponderle non chiudono il menu, o la risposta non trova più a chi andare (#3094).
+    const inConferma = () => !!(activeMenu && activeMenu.root === root && activeMenu.inConferma);
     const onDocClick = (e) => {
+      if (inConferma()) return;
       if (root.contains(e.target)) return;
       if (nelSub(e.target)) return;
+      // La spiegazione di una parola del menu (#2388) si apre fuori dal suo riquadro, ma è sua.
+      if (e.target && e.target.closest && e.target.closest('.filo-spiega-riquadro, .filo-spiega-menu')) return;
       close();
     };
     const onKey = (e) => {
+      if (inConferma()) return;
       if (e.key !== 'Escape') {
         if (activeMenu && activeMenu.root === root && tastoNelMenu(e, activeMenu)) { e.preventDefault(); e.stopPropagation(); }
         return;
@@ -1212,6 +1221,8 @@
         });
         clearBtn.addEventListener('click', async () => {
           const Ui = global.SN_CONFIRM_UI;
+          const menu = activeMenu;
+          if (menu) menu.inConferma = true;
           let ok = true;
           try {
             // La conferma dice QUANTE voci spariscono, e se la ricerca ne sta
@@ -1225,6 +1236,7 @@
               ? await Ui.confirm({ title: I18n.t('menu_paste_clear'), text: testo })
               : true;
           } catch (_) { ok = false; }
+          if (menu) menu.inConferma = false;
           if (activeMenu) activeMenu.subLocked = false;
           if (!ok) return;
           try { onClear(); } catch (e) { console.error(e); }
@@ -1711,6 +1723,7 @@
 
   // Ogni nome nudo (senza oggetto né tasto, con la combinazione di tasti), invisibile e sovrapposto: con poche icone il
   // menu è largo quanto il più lungo, così nome e combinazione si leggono, e passare da un'icona all'altra non lo cambia.
+  // I nomi li disegna il CSS da `data-t`: come testo ogni voce si troverebbe due volte (#3127).
   function misuraDeiNomi(g, voci) {
     const misura = g.querySelector(':scope > .sn-menu-nome-misura');
     if (!misura) return;
@@ -1719,11 +1732,11 @@
     for (const x of nomi) {
       if (!x.t) continue;
       const r = document.createElement('div');
-      r.textContent = x.t;
+      r.dataset.t = String(x.t);
       if (x.nota) {
         const s = document.createElement('span');
         s.className = 'sn-menu-nome-nota';
-        s.textContent = String(x.nota);
+        s.dataset.t = String(x.nota);
         r.appendChild(s);
       }
       misura.appendChild(r);

@@ -951,7 +951,7 @@ const safebrowseMethods = {
       if (tab._sbSoloAvviso) { this._dropTab(tab); return; }
       this.safebrowseIndietro(tab.id);
     } else if (scelta === 'copia') {
-      this._sbCondividi(a.url);
+      this._sbCopia(a.url);
     } else if (scelta === 'chiedi' || scelta === 'segnala') {
       this._sbApriCasa(tab, scelta);
     }
@@ -959,12 +959,12 @@ const safebrowseMethods = {
     if (tab._sbSoloAvviso && !tab.sbAvviso) this._dropTab(tab);
   },
 
-  // Condividi con la regola delle pagine (services/condividi.js); l'esito si dice nella finestra, sopra l'avviso.
-  async _sbCondividi(url) {
+  // L'esito si dice nella finestra, sopra l'avviso.
+  async _sbCopia(url) {
     const { clipboard } = require('electron');
     const win = this.win && !this.win.isDestroyed() ? this.win : null;
     const scrivi = (u) => { clipboard.writeText(u); return true; };
-    const { avviso } = await require('../services/condividi').condividi(url, { win, scrivi });
+    const { avviso } = await require('../services/condividi').copia(url, { scrivi });
     const I18n = globalThis.SN_I18N;
     const testo = avviso && I18n ? I18n.t(avviso) : '';
     try { if (testo && win) win.webContents.send('shell:toast', { text: testo, opts: { unica: 'avviso-sito-copia', tipo: 'indirizzo_copiato' } }); } catch (_) {}
@@ -1005,9 +1005,16 @@ const safebrowseMethods = {
         + 'È davvero da evitare? Cosa mi consigli di fare?'
       : `Falso allarme: Filo ha segnalato come ${cosa} ${a.url}${titolo ? `\nAvviso: ${titolo}` : ''}`
         + `${corpo ? `\n${corpo}` : ''}\nPerché non lo è: `;
+    this.apriCasaCon(tipo, testo);
+  },
+
+  // Una home nuova che apre da sé la domanda ('chiedi') o la segnalazione già scritta ('segnala'): dall'avviso del sito
+  // pericoloso e dal «Segnala» di un avviso di Filo nella barra (#1509).
+  apriCasaCon(tipo, testo) {
     const id = this.openTab('filo://newtab/', { allowDuplicate: true });
     const nuova = this.tabs.find((t) => t.id === id);
     if (nuova) nuova._richiestaCasa = { tipo, testo };
+    return !!nuova;
   },
 
   richiestaCasa(tabId) {

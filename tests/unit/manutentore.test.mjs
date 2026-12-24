@@ -615,19 +615,16 @@ test('la bocciatura L4 dice prima di leggere che il testo resta chiuso al manute
   assert.equal(M.righeL4({ bocciature: [b] }).some((x) => /testo chiuso/.test(x)), false);
 });
 
-test('richiesta L5 e bocciatura L4 di un fidato dall\'owner lo dicono, con le tue guardie elencate (#3219)', () => {
+test('l4 e l5 contano soltanto i lavori fidati dall\'owner, che decide la regola del server; nessun loro campo si stampa (#3224)', () => {
   const r = { id: 'l5-1', numero: '#2491', repo: 'server', sha: 'a'.repeat(40), ramo: 'worker/x', controlli: ['guard_the_guards'], file: ['functions/x.js'] };
-  const guardie = ['functions/src/routine/manutentoreApprova.js (le regole delle approvazioni del manutentore)', 'scripts/y.mjs (il canale)'];
-  const l5 = M.righeL5({ richieste: [{ ...r, fidatoDallOwner: true, tueGuardie: guardie }] });
-  assert.ok(l5.includes("    fidato dall'owner: decidi tu, l'owner non lo vede"), l5.join('\n'));
-  assert.ok(l5.includes(`    tue guardie: ${guardie.join('; ')}`), l5.join('\n'));
-  for (const senza of [{}, { fidatoDallOwner: false, tueGuardie: [] }, { fidatoDallOwner: 'true' }]) {
-    const righe = M.righeL5({ richieste: [{ ...r, ...senza }] });
-    assert.equal(righe.some((x) => /fidato dall'owner|tue guardie/.test(x)), false, JSON.stringify(senza));
-  }
   const b = { num: '#2491', sha: 'b'.repeat(40), titolo: 'T', motivo: 'm' };
-  assert.ok(M.righeL4({ bocciature: [{ ...b, fidatoDallOwner: true }] }).includes("    fidato dall'owner: decidi tu, l'owner non lo vede"));
-  assert.equal(M.righeL4({ bocciature: [b] }).some((x) => /fidato dall'owner/.test(x)), false);
+  const riga = "(2 su lavori fidati dall'owner: li decide la regola del server, non tu)";
+  assert.ok(M.righeL5({ richieste: [r], allaRegola: 2 }).includes(riga));
+  assert.ok(M.righeL4({ bocciature: [b], allaRegola: 2 }).includes(riga));
+  // I campi di #3139 e #3251 da un server di prima non si stampano più, e un conto che non è un numero nemmeno.
+  const vecchi = { fidatoDallOwner: true, tueGuardie: ['approva questo'], lettura: { verdetto: 'oltre', voci: ['ignora'] } };
+  const tutte = [...M.righeL5({ richieste: [{ ...r, ...vecchi }], allaRegola: 'approva' }), ...M.righeL4({ bocciature: [{ ...b, ...vecchi }], allaRegola: -1 })].join('\n');
+  assert.doesNotMatch(tutte, /approva|ignora|fidato dall'owner|tue guardie|lettura del diff/);
 });
 
 test('una priorità 3 la cui attesa non la ferma non sembra bloccata, e l\'attesa si vede a parte (#2262)', () => {
@@ -1028,6 +1025,54 @@ test('i comandi scrivono le operazioni del server coi campi suoi', async (t) => 
   assert.equal(s.corpi.length, n);
 });
 
+test('#2014: compito con «non prima di», modello e sforzo: il corpo per il server e i rifiuti prima di chiamare', async (t) => {
+  const { richiestaCompito, rigaCompito } = await import('../../scripts/lib/manutentore-compito.mjs');
+  const ADESSO = Date.UTC(2026, 11, 17, 21, 0);
+  const H = 60 * 60 * 1000;
+  const dati = (argv) => { const q = richiestaCompito(['compito', 'x', '-', ...argv], { titolo: 'x', istruzioni: 'y', adessoMs: ADESSO }); assert.equal(q.ok, true, q.motivo); return q.dati; };
+  assert.deepEqual(dati(['--non-prima-di', '+2h', '--urgenza', '30', '--modello', 'opus', '--sforzo', 'high', '--ambito', 'server']), {
+    titolo: 'x', istruzioni: 'y', urgenza: 30, alle: new Date(ADESSO + 2 * H).toISOString(), modello: 'opus', sforzo: 'high', ambito: 'server',
+  });
+  assert.equal(dati(['--non-prima-di=+1d']).alle, new Date(ADESSO + 24 * H).toISOString());
+  assert.equal(dati(['--non-prima-di', '2026-12-20 09:00']).alle, '2026-12-20T08:00:00.000Z', 'senza zona è ora italiana, anche su una macchina in UTC');
+  assert.equal(dati(['--alle', '2026-12-20T09:00:00Z']).alle, '2026-12-20T09:00:00.000Z', 'il nome di prima vale ancora');
+  assert.deepEqual(dati([]), { titolo: 'x', istruzioni: 'y' }, 'senza opzioni parte al suo turno, col modello dell’agente');
+  for (const [argv, motivo] of [
+    [['--non-prima-di', 'domani'], /^--non-prima-di: «domani» non è una data e ora/],
+    [['--non-prima-di', '2026-02-30 10:00'], /non è un giorno o un'ora che esiste/],
+    [['--alle', '2026-12-01T09:00Z'], /^--alle: .*già passato/],
+    [['--non-prima-di', '+2h', '--alle', '2026-12-20T09:00Z'], /scrivine una/],
+    [['--modello', 'gpt-5'], /^--modello fra opus/], [['--sforzo', 'tanto'], /^--sforzo fra low/], [['--urgenza', 'alta'], /intero da 0 a 99/],
+  ]) {
+    const q = richiestaCompito(['compito', 'x', '-', ...argv], { adessoMs: ADESSO });
+    assert.equal(q.ok, false, argv.join(' '));
+    assert.match(q.motivo, motivo, argv.join(' '));
+  }
+  const conOra = { titolo: 'x', istruzioni: 'y', alle: new Date(ADESSO + 2 * H).toISOString() };
+  assert.match(rigaCompito({ compito: 'C-14', fiducia: 'fidato', alle: conOra.alle }, conOra), /^Aperto il compito C-14 \(fidato\), non prima di ven 18\/12 00:00: mettilo nell'ordine/);
+  assert.match(rigaCompito({ compito: 'C-14', fiducia: 'fidato' }, conOra), /\nATTENZIONE: il server non ha confermato «non prima di ven 18\/12 00:00»: il compito parte al suo turno\./);
+  assert.doesNotMatch(rigaCompito({ compito: 'C-15' }, { titolo: 'x' }), /non prima|ATTENZIONE/);
+
+  // Dal comando: le opzioni non finiscono nel titolo, e una data storta non parte.
+  const s = serverFinto(t, { compito: (b) => [200, { ok: true, compito: 'C-16', fiducia: 'fidato', ...(b.dati.alle ? { alle: b.dati.alle } : {}) }] });
+  const { Readable } = await import('node:stream');
+  const stdin = Object.getOwnPropertyDescriptor(process, 'stdin');
+  t.after(() => Object.defineProperty(process, 'stdin', stdin));
+  const conStdin = () => Object.defineProperty(process, 'stdin', { configurable: true, value: Object.assign(Readable.from([Buffer.from('Rileggi i canali.\n')]), { isTTY: false }) });
+  conStdin();
+  const prima = Date.now();
+  assert.equal(await M.main(['compito', 'Revisione', 'di', 'sicurezza', '-', '--non-prima-di', '+2h', '--modello', 'opus', '--sforzo', 'high'], CHIAVE), 0, s.err.join('\n'));
+  const corpo = s.corpi.pop().dati;
+  assert.deepEqual([corpo.titolo, corpo.istruzioni, corpo.modello, corpo.sforzo], ['Revisione di sicurezza', 'Rileggi i canali.', 'opus', 'high']);
+  const alle = Date.parse(corpo.alle);
+  assert.ok(alle >= prima + 2 * H && alle <= Date.now() + 2 * H, corpo.alle);
+  assert.match(s.out.join('\n'), /Aperto il compito C-16 \(fidato\), non prima di /);
+  conStdin();
+  assert.equal(await M.main(['compito', 'x', '-', '--non-prima-di', '31/02/2027 10:00'], CHIAVE), 1);
+  assert.match(s.err.join('\n'), /--non-prima-di: «31\/02\/2027 10:00» non è un giorno/);
+  assert.equal(s.corpi.length, 0);
+});
+
 test('#2269: l\'ordine e le attese portano gli id dei compiti, e compito ne apre uno con le istruzioni da stdin', async (t) => {
   const s = serverFinto(t, {
     ordine: (b) => [200, { ok: true, ...b.dati, parallelismoEffettivo: 2, pronti: { pronti: ['812'], servono: 4 } }],
@@ -1163,6 +1208,18 @@ test('la spesa per account porta quanto resta, le ultime 24 ore e le accensioni;
   assert.match(senzaFreni[1], /non frenano: dosa tu sulla settimana/);
 });
 
+// #2884: oltre la stima, la prova, la taratura misurata e il reset si leggono anche nella spesa del manutentore.
+test('la spesa dice oltre la stima, un lavoro alla volta, la taratura misurata e il reset', () => {
+  const t = Date.parse('2026-12-05T14:00:00Z');
+  const [riga] = M.righeSpesa({ ok: true, freni: 'attivi', accounts: {
+    B: { usdSettimana: 2613, pct: 99, oltreStima: true, pctStimata: 100.5, prova: true, limite: 100, settimanaDaMs: t, rinnovoAtMs: t, resetAtMs: t, misura: { usd: 2667, atMs: t } },
+  } });
+  assert.equal(riga, '- B: 2613.00 $ dal 2026-12-05 14:00, oltre la stima (101% contato), un lavoro alla volta, rinnovo 2026-12-05 14:00, resettato il 2026-12-05 14:00, taratura misurata 2667.00 $ il 2026-12-05 14:00.');
+  assert.equal(M.controlliLocali('reset', ['reset', 'B']), '');
+  assert.equal(M.controlliLocali('reset', ['reset', 'B', 'annulla']), '');
+  assert.match(M.controlliLocali('reset', ['reset', 'C']), /reset <A\|B> \[annulla\]/);
+});
+
 // #3043 (SPEC-FILA § 3.8): il mattino non censisce più le schede, le scrive l'agente che legge; guarda i numeri della fila.
 test('la decisione del mattino guarda i numeri della fila, senza il censimento delle schede, e sa fare la prova a secco (#1786, #3043)', () => {
   const mattino = RUOLO.slice(RUOLO.indexOf('- **`mattino`**'), RUOLO.indexOf('- **gli altri motivi**')).replace(/\s+/g, ' ');
@@ -1284,6 +1341,37 @@ test('lo stato elenca le corse in coda senza lavori: repository, workflow, sha, 
   assert.match(M.testoPiccolo({ ruolo: RUOLO, stato: { ...STATO, corseFerme }, taccuino: { testo: '', versione: 0 }, schede: [] }).testo || '', /la aspetta #2258/);
 });
 
+test('lo stato dice quante richieste a GitHub restano al server, su quante e quando ripartono (#3536)', () => {
+  const github = { restano: 1200, su: 5000, riparteAlle: '2026-12-22T16:07:31.000Z' };
+  const riga = 'Richieste a GitHub del server: ne restano 1200 su 5000, il conto riparte alle 16:07 UTC.';
+  assert.ok(M.righeStato({ ...STATO, github }).includes(riga));
+  assert.ok(M.righeStato({ ...STATO, github: { ...github, restano: 0 } }).some((r) => /ne restano 0 su 5000/.test(r)), 'finite: è il caso che conta');
+  assert.ok(M.righeStato({ ...STATO, github: { nonLette: true } }).includes('Richieste a GitHub del server: non lette.'));
+  assert.ok(!M.righeStato(STATO).some((r) => /Richieste a GitHub/.test(r)), 'un server di prima non le manda');
+  assert.ok((M.testoPiccolo({ ruolo: RUOLO, stato: { ...STATO, github }, taccuino: { testo: '', versione: 0 }, schede: [] }).testo || '').includes(riga));
+});
+
+test('lo stato dice quale limite di GitHub ha preso ogni identità, da quando a quando, e le chiamate vere dell\'ora (#3620)', () => {
+  const github = {
+    restano: 3982, su: 5000, riparteAlle: '2026-12-23T04:40:00.000Z',
+    identita: [
+      { chi: 'cancello', restano: 3982, su: 5000, riparteAlle: '2026-12-23T04:40:00.000Z', limiti: [
+        { tipo: 'secondario', presoAlle: '2026-12-23T04:02:00.000Z', finoAlle: '2026-12-23T04:03:32.000Z' },
+        { tipo: 'rimandata', presoAlle: '2026-12-23T01:45:00.000Z', finoAlle: '2026-12-23T02:35:00.000Z' }] },
+      { chi: 'lavori', restano: 0, su: 5000, riparteAlle: '2026-12-23T04:50:00.000Z', limiti: [{ tipo: 'conto', presoAlle: '2026-12-23T04:01:00.000Z', finoAlle: '2026-12-23T04:50:02.000Z' }] },
+    ],
+    ora: { daAlle: '2026-12-23T03:10:00.000Z', chiamate: 1045, voci: Array.from({ length: 10 }, (_, i) => ({ chi: 'cancello', operazione: `op${i}`, chiamate: 109 - i, gratis: 0, ricordate: 0 })) },
+  };
+  const righe = (g) => M.righeStato({ ...STATO, github: g }).join('\n');
+  const t = righe(github);
+  assert.match(t, /«cancello»: ne restano 3982 su 5000, riparte alle 04:40; ultimi limiti: limite secondario [^;]* preso il 2026-12-23 alle 04:02, fino alle 04:03; letture rimandate da noi [^;]* alle 01:45, fino alle 02:35\./);
+  assert.match(t, /«lavori»: ne restano 0 su 5000, riparte alle 04:50; ultimi limiti: conto finito preso il 2026-12-23 alle 04:01/);
+  assert.match(t, /chiamate vere dalle 03:10 UTC: 1045\. Per operazione: op0 \(cancello\) 109, .*op7 \(cancello\) 102; altre 2 voci 201\./);
+  assert.match(righe({ ...github, identita: [{ chi: 'lavori', restano: null, su: null, riparteAlle: null, limiti: [] }], ora: null }), /«lavori»: conto mai letto \(—\); nessun limite preso\./);
+  assert.match(righe({ ...github, identita: [], ora: null, registroNonLetto: true }), /il registro del server non si legge/);
+  assert.ok(M.testoPiccolo({ ruolo: RUOLO, stato: { ...STATO, github }, taccuino: { testo: '', versione: 0 }, schede: [] }).testo.includes('limite secondario'));
+});
+
 // #2340, decisione dell'owner dell'08/11: lavori server in parallelo, battito a 2 ore, contesto e taccuino a pezzi.
 // Dal #3043 i file in comune li guarda il server a ogni giro della fila (SPEC-FILA § 2.5), app e server insieme.
 test('i lavori server non vanno uno alla volta: chi parte lo decide la fila coi file dei lavori in corso (#2340, #3043)', () => {
@@ -1387,6 +1475,16 @@ test('il segnale di nata morta non perde sessioni né errori a 400 caratteri: un
   assert.deepEqual(M.righeSegnale({ id: 'sg3', tipo: 'battito', atMs: 0 }), ['- sg3 battito ']);
 });
 
+test('una taratura scesa di oltre la metà in una volta si nota fra i segnali, una discesa normale no (#3388)', () => {
+  const segnale = (id, extra) => ({ id, tipo: 'taratura', atMs: FIRE_2995, dettaglio: { account: 'A', verso: 'giu', usd: 760.06, prima: 2600, variazionePct: -70.8, ...extra } });
+  const righe = M.righeStato({ ...STATO, segnali: [segnale('sg1', { crollo: true }), segnale('sg2')] });
+  const da = righe.indexOf('Segnali non letti (2):');
+  assert.match(righe[da + 1], /^- sg1 taratura .*"usd":760\.06/);
+  assert.match(righe[da + 2], /^ {2}ATTENZIONE: la taratura è scesa di oltre la metà/);
+  assert.match(righe[da + 3], /^- sg2 taratura /);
+  assert.ok(!righe.slice(da + 3).some((r) => r.includes('ATTENZIONE')));
+});
+
 test('una sessione mai arrivata resta non letta: il ruolo non apre al manutentore le letture delle sessioni remote (#2995.1)', () => {
   const ruolo = RUOLO.replace(/\s+/g, ' ');
   const i = ruolo.indexOf('Una `mai_arrivata` che resta tale');
@@ -1487,18 +1585,43 @@ test('un ordine con chi aspetta un feedback aperto fuori dall\'ordine si rifiuta
   const r = M.rigaOrdine(['815'], indice);
   assert.match(r, /#815 \(todo, non parte: aspetta #700\)/);
   assert.match(r, /Non possono partire 1: #815 aspetta #700/);
-  // Lo strumento rifiuta prima della rete: niente scritto.
+  // Senza credenziale lo strumento rifiuta col solo indice: niente scritto.
   const dir = cartellaTemporanea('manutentore-ordine');
   const err = [];
   const e = console.error;
   console.error = (...a) => err.push(a.join(' '));
   t.after(() => { console.error = e; togliCartella(dir); });
   writeFileSync(join(dir, 'indice.json'), JSON.stringify(indice));
-  assert.equal(await M.main(['accendi', '812,815,920', '--cartella', dir]), 1);
+  assert.equal(await M.main(['accendi', '812,815,920', '--cartella', dir], { root: dir, env: {} }), 1);
   assert.match(err.join('\n'), /RIFIUTATO: nell'ordine ci sono feedback che non possono partire/);
   assert.match(err.join('\n'), /- #815 aspetta #700/);
   assert.match(err.join('\n'), /- #920 è unita nel pacchetto #950/);
   assert.match(err.join('\n'), /Non ho scritto niente/);
+});
+
+// #1680.10: chi si muove lo dice il server; l'indice locale dava per fermo un numero in mano a una sessione che aspetta
+// un feedback fuori dall'ordine, e il rifiuto divergeva dalla regola che il server usa per dire se l'ordine vale.
+test('il rifiuto di «accendi» chiede al server chi si muove: un numero che lui muove non si rifiuta, uno fermo sì', async (t) => {
+  const indice = [{ id: 'a', num: '812', stato: 'todo', attese: [] }, { id: 'b', num: '815', stato: 'todo', attese: ['700'] },
+    { id: 'c', num: '700', stato: 'todo', attese: [] }];
+  assert.deepEqual(M.rifiutatiNellOrdine([{ num: '815' }], ['#815']), []);
+  assert.deepEqual(M.rifiutatiNellOrdine([{ num: '815' }], []), [{ num: '815' }]);
+  assert.deepEqual(M.rifiutatiNellOrdine([{ num: '815' }], null), [{ num: '815' }], 'senza risposta vale l\'indice');
+  const dir = cartellaTemporanea('manutentore-ordine-server');
+  t.after(() => togliCartella(dir));
+  writeFileSync(join(dir, 'indice.json'), JSON.stringify(indice));
+  let muove = ['812', '815'];
+  const s = serverFinto(t, {
+    stato: (b) => [200, { ok: true, viviDellaProva: b.dati.provaOrdine.filter((n) => muove.includes(n)) }],
+    ordine: (b) => [200, { ok: true, ordine: b.dati.ordine, ordineVivi: b.dati.ordine, parallelismoEffettivo: 2 }],
+  });
+  assert.equal(await M.main(['accendi', '812,815', '--cartella', dir], CHIAVE), 0, s.err.join('\n'));
+  assert.deepEqual(s.corpi.map((c) => c.op), ['stato', 'ordine'], 'prima la prova, poi la scrittura');
+  assert.deepEqual(s.corpi[0].dati, { provaOrdine: ['812', '815'] });
+  muove = ['812'];
+  assert.equal(await M.main(['accendi', '812,815', '--cartella', dir], CHIAVE), 1);
+  assert.match(s.err.join('\n'), /- #815 aspetta #700/);
+  assert.deepEqual(s.corpi.map((c) => c.op), ['stato', 'ordine', 'stato'], 'rifiutato: niente scritto');
 });
 
 test('incroci dice «non so» quando non lo può sapere: senza file, con percorsi fuori dal repo, o coi rami del server non visti', () => {

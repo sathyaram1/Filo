@@ -106,6 +106,16 @@ const FB_BOCCIATO = {
   },
 };
 
+// #2628: un difetto da correggere su un lavoro fidato, tornato da solo in correzione: in coda, non nei Ricevuti.
+const FB_TORNATO = Object.assign({}, FB_BOCCIATO, {
+  _id: 'fb-livelli-tornato',
+  seq: 703,
+  status: 'todo',
+  livelli: {
+    l4: { esito: 'fail', at: '2026-09-12T12:00:00Z', sha: 'beef'.repeat(10), testo: 'Il titolo della scheda va scritto come testo, non come HTML.', rimandoDaSolo: true },
+  },
+});
+
 // Una pratica che il filtro d'ingresso ha fermato: triangolo rosso.
 const FB_ATTACCO = {
   _id: 'fb-livelli-attacco',
@@ -802,6 +812,20 @@ test('pentagono rosso: il problema trovato e il tasto «Salta il controllo»', a
   await expect(page.locator('#mgToast')).toContainText(/entrato in main/i);
 });
 
+test('pentagono rosso tornato da solo in correzione: lo dice, col perché, e non offre il salto', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  await apri(page, [FB_TORNATO]);
+  await page.evaluate((id) => window.__mgTest.openDetail(id), FB_TORNATO._id);
+  const pen = page.locator('#mgLivelliRow .mg-forma[data-livello="l4"]');
+  await expect(pen).toHaveClass(/mg-forma--attack/);
+  await pen.click();
+  const side = page.locator('#mgSideBody');
+  await expect(side).toContainText('Bocciato, tornato in correzione da solo');
+  await expect(side).toContainText('va scritto come testo, non come HTML');
+  await expect(page.locator('#mgSaltaL4Btn')).toHaveCount(0);
+  await page.locator('#mgSide').screenshot({ path: 'tests/.shots/livelli-pentagono-tornato-da-solo.png' });
+});
+
 test('l’esito del salto non diventa mai un «fatto» generico', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page, [FB_BOCCIATO], { saltaReply: { ok: true, esito: 'conflitto' } });
@@ -871,6 +895,34 @@ test('GitHub giù: il salto è registrato e lo si può ripremere', async ({ open
 
   await expect(page.locator('#mgSideBody .mg-liv-esito')).toContainText(/ripremi/i, { timeout: 8_000 });
   await expect(page.locator('#mgSaltaL4Btn')).toBeEnabled();
+});
+
+// #1329.1: alla rilettura il salto è già segnato («Saltato dall'owner») ma il rinvio al cancello non è riuscito: la
+// pratica è ancora ferma sul controllo. Come nella pagina da browser il tasto c'è, e ripremuto rimanda il commit saltato.
+test('GitHub giù, dopo la rilettura: il salto segnato col rinvio fallito offre ancora il tasto, e lo rimanda', async ({ openTab }) => {
+  const sha = 'f00d'.repeat(10);
+  const saltato = {
+    ...FB_BOCCIATO,
+    livelli: { l4: { esito: 'saltato', by: 'owner', at: '2026-09-12T13:00:00Z', sha, testo: 'Il fix scrive nelle regole del database.' } },
+  };
+  const page = await openTab(MANAGE);
+  await apri(page, [saltato], { saltaReply: { ok: true, esito: 'fuso' } });
+  await page.evaluate((id) => window.__mgTest.openDetail(id), saltato._id);
+  await page.locator('#mgLivelliRow .mg-forma[data-livello="l4"]').click();
+  await expect(page.locator('#mgSideBody')).toContainText('Saltato dall');
+  const salta = page.locator('#mgSaltaL4Btn');
+  await expect(salta).toBeVisible();
+  await salta.click();
+  await salta.click();
+  await expect.poll(() => page.evaluate(() => window.__chiamate.filter((m) => m.type === 'livello4_salta')))
+    .toEqual([{ type: 'livello4_salta', feedbackId: saltato._id, sha }]);
+
+  // Rinviato davvero: la pratica non è più ferma sul controllo, e il tasto non torna.
+  await page.evaluate((fb) => window.__mgTest.setData([{ ...fb, status: 'revision_capability', statusReason: null }]), saltato);
+  await page.evaluate((id) => window.__mgTest.openDetail(id), saltato._id);
+  await page.locator('#mgLivelliRow .mg-forma[data-livello="l4"]').click();
+  await expect(page.locator('#mgSideBody')).toContainText('Saltato dall');
+  await expect(page.locator('#mgSaltaL4Btn')).toHaveCount(0);
 });
 
 // #1040.1: dopo verifica e audit il ramo ha preso un commit. Il server non salta e non fonde; la scheda lo dice, la

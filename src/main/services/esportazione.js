@@ -1,28 +1,41 @@
 // Esportare e importare i dati chiesto dal pulsante della pagina Sicurezza o dalla chat: una strada sola (#1268).
 // Il file lo sceglie l'utente nella finestra del sistema, mai Filo. Le chiavi solo con `chiavi: true` (#905).
 
+// Le liste che vivono in file propri tornano sotto la loro chiave di sempre (backup vecchi e nuovi si leggono uguali):
+// l'esportazione e la fusione dell'importazione partono dallo stesso insieme. Una lista vuota non c'è.
+async function conIDepositi(dati) {
+  const K = globalThis.SN_CONST.STORAGE_KEYS;
+  const Mie = globalThis.SN_SEGNALAZIONI_MIE;
+  const liste = [
+    [K.ARCHIVED_TABS, () => globalThis.SN_ARCHIVED_TABS.list()],
+    [K.HISTORY, () => globalThis.SN_HISTORY.list()],
+    [K.CLIPBOARD_HISTORY, () => require('./cronologiaAppunti').leggi()],
+    [K.AI_CACHE, () => globalThis.SN_AI_CACHE.esporta()],
+    ...(Mie ? [[Mie.CHIAVE_BACKUP, () => Mie.elenco()]] : []),
+  ];
+  for (const [chiave, leggi] of liste) {
+    const v = await leggi();
+    if (v && (Array.isArray(v) ? v.length : Object.keys(v).length)) dati[chiave] = v;
+    else delete dati[chiave];
+  }
+  return dati;
+}
+
 async function esportaInUnFile({ win, chiavi = false } = {}) {
   const { dialog } = require('electron');
   const DiskStorage = require('../shim/storage');
   const { buildExportZip } = require('./exportData');
   const K = globalThis.SN_CONST.STORAGE_KEYS;
 
-  const allData = await DiskStorage.get(null);
+  const allData = await conIDepositi(await DiskStorage.get(null));
   // Le copie delle icone stanno in file loro (#1273): nel backup tornano immagini, e l'importazione ne rifà la copia.
   const Copie = require('./copieIcone');
   const conIcone = (voci) => Promise.all(voci.map(async (v) => (
     v && Copie.eCopia(v.favicon) ? { ...v, favicon: await Copie.comeDato(v.favicon) } : v)));
-  for (const k of [K.SAVED_PAGES, K.SAVED_PAGES_TOLTE]) {
+  for (const k of [K.SAVED_PAGES, K.SAVED_PAGES_TOLTE, K.ARCHIVED_TABS]) {
     if (Array.isArray(allData[k])) allData[k] = await conIcone(allData[k]);
   }
-  // L'archivio delle schede ha file suoi: nel backup torna sotto la chiave di sempre.
-  const archivio = await conIcone(await globalThis.SN_ARCHIVED_TABS.list());
-  if (archivio.length) allData[K.ARCHIVED_TABS] = archivio;
-  const cronologia = await globalThis.SN_HISTORY.list();
-  if (cronologia.length) allData[K.HISTORY] = cronologia;
-  const Mie = globalThis.SN_SEGNALAZIONI_MIE;
-  const mie = Mie ? await Mie.elenco() : null;
-  if (mie && mie.length) allData[Mie.CHIAVE_BACKUP] = mie;
+  if (allData[K.SETTINGS]) allData[K.SETTINGS] = await require('./sfondoHome').perEsportare(allData[K.SETTINGS]);
   const filo = await require('./ilFilo').esporta();
   const zip = buildExportZip(allData, { filo, chiavi: chiavi === true });
 
@@ -46,4 +59,4 @@ function apriSceltaImportazione(win) {
   return true;
 }
 
-module.exports = { esportaInUnFile, apriSceltaImportazione };
+module.exports = { esportaInUnFile, apriSceltaImportazione, conIDepositi };

@@ -102,7 +102,10 @@ html, body {
 .ed-doc ul, .ed-doc ol { margin: 0 0 0.7em; padding-left: 1.4em; }
 /* Immagini incollate nel foglio: non sforare la larghezza del testo e mantenere
    le proporzioni. Il round-trip salva/ricostruisce le tiene identiche. */
-.ed-doc img { max-width: 100%; height: auto; border-radius: 6px; margin: 0.2em 0; }
+.ed-doc img { max-width: 100%; height: auto; border-radius: 6px; margin: 0.2em 0; cursor: pointer; transition: outline-color calc(150ms * var(--sn-motion, 1)); outline: 2px solid transparent; outline-offset: 2px; }
+/* Una foto si sceglie con un clic e porta i suoi strumenti nel pannello di destra (#2347): l'hover lo annuncia. */
+.ed-doc img:hover { outline-color: rgba(var(--sn-accent-rgb), 0.35); }
+.ed-doc img.ed-foto-scelta { outline-color: var(--sn-accent); cursor: default; }
 .ed-doc :is(h1,h2,h3).collapsed-heading { opacity: 0.7; }
 .ed-doc [data-collapsed="true"] { /* il contenuto nascosto è gestito via classe sui fratelli */ }
 .ed-hidden-by-collapse { display: none !important; }
@@ -221,7 +224,7 @@ html, body {
   font-family: var(--sn-font); font-size: 13px;
 }
 .ed-font-search:focus { outline: none; border-color: var(--sn-accent); }
-.ed-font-list { overflow-y: auto; padding: 4px 0; }
+.ed-font-list { overflow-y: auto; overscroll-behavior: contain; padding: 4px 0; }
 .ed-font-list:empty::after,
 .ed-font-list .sn-select-option { font-size: 14px; }
 .ed-comment-mod { flex-direction: row; align-items: center; gap: 8px; }

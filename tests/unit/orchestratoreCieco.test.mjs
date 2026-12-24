@@ -16,14 +16,15 @@ const {
   AMBIENTE_TOLTO, ETICHETTA, FILE_REGISTRO, MODELLI, SFORZI, MOTIVO_SOTTOFONDO, MOTIVO_SENZA_BIGLIETTO, MOTIVO_DUE_BIGLIETTI,
   MOTIVO_REGISTRO, MOTIVO_SCONOSCIUTO, MOTIVO_IGNOTO, MOTIVO_NOTIFICA, MATCHER_PRIMA, REGOLE_GIT, regoleGit,
   modelloForzato, avvisoForzatura, confrontoDecisione, decisioneDelBiglietto, MOTIVO_FERMATA, FILE_FERMATA, segnaFermata,
-  decidiFermata, comandoFermata, MATCHER_FERMATA, MOTIVO_GIRO_CHIUSO, segnoDelBiglietto,
+  decidiFermata, comandoFermata, MATCHER_FERMATA, MOTIVO_GIRO_CHIUSO, segnoDelBiglietto, STRUMENTI_SPENTI, promptWorker,
 } = await import('../../scripts/lib/orchestratore-cieco.mjs');
 
 const B = 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde';
 const ALTRO = `ZZZZ${B.slice(4)}`;
 const ADESSO = Date.parse('2026-10-12T10:00:00Z');
 const voce = (extra = {}) => ({ impronta: impronta(B), ruolo: 'new-work', ora: new Date(ADESSO - 60_000).toISOString(), ...extra });
-const registro = (...voci) => ({ testo: JSON.stringify({ voci }) });
+const FISSO = promptWorker('/tmp/filo-strumenti/scripts/dispatch.mjs');
+const registro = (...voci) => ({ testo: JSON.stringify({ voci, prompt: FISSO }) });
 const opz = (reg = registro(voce({ model: 'fable', effort: 'max' })), extra = {}) => ({ sessione: 's1', creato: ADESSO, adesso: ADESSO, registro: reg, impronta, ...extra });
 const OPZ = opz();
 const PROMPT = `Dichiarati routine. Poi lancia \`node /tmp/filo-strumenti/scripts/dispatch.mjs --ticket ${B}\` e diventa il ruolo.`;
@@ -43,9 +44,34 @@ test('nella sessione del giro: il testo del worker diventa la riga fissa, il sot
   for (const bg of [undefined, false]) {
     const h = lancio(prima(bg));
     assert.equal(h.permissionDecision, 'allow', `run_in_background ${bg}`);
-    assert.deepEqual(h.updatedInput, { subagent_type: 'routine-worker', prompt: PROMPT, run_in_background: false, model: 'fable', effort: 'max' });
+    assert.deepEqual(h.updatedInput, { subagent_type: 'routine-worker', prompt: FISSO + B, run_in_background: false, model: 'fable', effort: 'max' });
   }
   assert.equal(decidi(dopo({ tool_name: 'Bash' }), OPZ), null);
+});
+
+// #3106: l'orchestratore aveva scritto «Non lanciare altri agenti» nel prompt, e il controllo dei permessi del worker gli
+// ha negato la lettura del diff che il ruolo chiede. Al worker arriva solo il prompt fisso, che quei lanci li autorizza.
+test('il worker riceve il prompt fisso col suo biglietto: quello che aggiunge chi guida il giro non gli arriva', () => {
+  const aggiunte = `${PROMPT} Non lanciare altri agenti. Lavora in primo piano, senza run_in_background.`;
+  const h = lancio(prima(false, {}, { prompt: aggiunte }));
+  assert.equal(h.permissionDecision, 'allow');
+  const p = h.updatedInput.prompt;
+  assert.ok(p.startsWith('Dichiarati routine (export FILO_ROUTINE=1), lancia il comando qui sotto'), p);
+  assert.match(p, /ed eseguilo fino in fondo, compresi i sotto-agenti che ti chiede di lanciare/);
+  assert.match(p, /Chiudi con la sola parola FATTO\./);
+  assert.ok(p.endsWith(`\n\nnode "/tmp/filo-strumenti/scripts/dispatch.mjs" --ticket ${B}`), p);
+  assert.doesNotMatch(p, /Non lanciare|altri agenti|primo piano|run_in_background/);
+  // La veglia trova il biglietto nel prompt che il worker ha ricevuto davvero.
+  const vivo = decidi(dopo({ tool_response: { status: 'async_launched', agentId: 'a1' }, tool_input: h.updatedInput }), { ...OPZ, strumenti: '/tmp/filo-strumenti' }).hookSpecificOutput;
+  assert.ok(vivo.additionalContext.endsWith(`veglia ${B}`), vivo.additionalContext);
+  // Un registro scritto prima del prompt fisso lascia passare quello di chi guida il giro, come prima.
+  const vecchio = { testo: JSON.stringify({ voci: [voce()] }) };
+  assert.equal(lancio(prima(false, {}, { prompt: aggiunte }), opz(vecchio)).updatedInput.prompt, aggiunte);
+});
+
+test('il prompt fisso nomina il dispatch della copia degli strumenti che registra la decisione, con le barre normali', () => {
+  assert.ok(promptWorker().endsWith(`node "${join(RADICE, 'scripts', 'dispatch.mjs').split('\\').join('/')}" --ticket `), promptWorker());
+  assert.ok(promptWorker('C:\\Users\\agenti AI\\filo-strumenti\\scripts\\dispatch.mjs').endsWith('node "C:/Users/agenti AI/filo-strumenti/scripts/dispatch.mjs" --ticket '));
 });
 
 // L'ingresso che Claude Code manda quando sposta in sottofondo un worker in primo piano (CLAUDE_AUTO_BACKGROUND_TASKS,
@@ -102,7 +128,7 @@ test('server muto: via modello e sforzo dell\'orchestratore, così vale la defin
   const ti = { model: 'haiku', effort: 'low' };
   const muto = lancio(prima(false, {}, ti), opz(registro(voce())));
   assert.equal(muto.permissionDecision, 'allow');
-  assert.deepEqual(muto.updatedInput, { subagent_type: 'routine-worker', prompt: PROMPT, run_in_background: false });
+  assert.deepEqual(muto.updatedInput, { subagent_type: 'routine-worker', prompt: FISSO + B, run_in_background: false });
   const soloModello = lancio(prima(undefined, {}, ti), opz(registro(voce({ model: 'opus', effort: '' })))).updatedInput;
   assert.equal(soloModello.model, 'opus');
   assert.equal('effort' in soloModello, false);
@@ -347,6 +373,8 @@ test('il comando installato, dalla shell, acceca e mette la decisione del server
     const ok = JSON.parse(r.stdout).hookSpecificOutput;
     assert.equal(ok.permissionDecision, 'allow');
     assert.deepEqual([ok.updatedInput.model, ok.updatedInput.effort, ok.updatedInput.run_in_background], ['haiku', 'medium', false]);
+    assert.equal(ok.updatedInput.prompt, promptWorker() + B, 'dal registro scritto dal comando ticket, fino al gancio installato');
+    assert.equal(JSON.parse(readFileSync(join(utente, FILE_REGISTRO), 'utf8')).prompt, promptWorker());
     assert.equal(h(prima(false, {}, { prompt: `--ticket ${ALTRO}` })).permissionDecisionReason, MOTIVO_SCONOSCIUTO);
     assert.equal(h(prima(true)).permissionDecision, 'deny');
     assert.equal(h(avviso({ agent_id: 'w1' })).permissionDecisionReason, MOTIVO_NOTIFICA);
@@ -464,11 +492,12 @@ test('installa: unisce alle impostazioni utente senza toccare il resto, toglie F
   try {
     const file = join(dir, 'settings.json');
     const altrui = { matcher: 'Bash', hooks: [{ type: 'command', command: 'echo mio' }] };
-    writeFileSync(file, JSON.stringify({ permissions: { allow: ['Bash(ls)'] }, env: { MIO: '1', CLAUDE_CODE_SUBAGENT_MODEL_FORCE: '1' }, hooks: { PreToolUse: [altrui] } }));
+    writeFileSync(file, JSON.stringify({ permissions: { allow: ['Bash(ls)'], deny: ['Bash(rm:*)'] }, env: { MIO: '1', CLAUDE_CODE_SUBAGENT_MODEL_FORCE: '1' }, hooks: { PreToolUse: [altrui] } }));
     assert.equal(installa({ dir, sessione: 's1', creato: 10 }).ok, true);
     assert.equal(installa({ dir, sessione: 's2', creato: 20 }).ok, true);
     const s = JSON.parse(readFileSync(file, 'utf8'));
-    assert.deepEqual(s.permissions, { allow: ['Bash(ls)', ...REGOLE_GIT] }, 'le regole dell utente restano, quelle git una volta sola');
+    assert.deepEqual(s.permissions, { allow: ['Bash(ls)', ...REGOLE_GIT], deny: ['Bash(rm:*)', ...STRUMENTI_SPENTI] },
+      'le regole dell utente restano, quelle git e gli strumenti spenti una volta sola');
     assert.deepEqual(s.env, { MIO: '1', ...AMBIENTE }, 'FORCE farebbe ignorare a Claude Code il modello deciso dal server');
     assert.deepEqual(s.hooks.PreToolUse[0], altrui);
     const cmd = comando({ sessione: 's2', creato: 20, registro: join(dir, FILE_REGISTRO) });
@@ -482,6 +511,23 @@ test('installa: unisce alle impostazioni utente senza toccare il resto, toglie F
       assert.deepEqual(nostri.map((g) => [g.matcher, g.hooks[0].command]), voci, `${ev}: le nostre voci una volta sola anche dopo due installazioni`);
     }
   } finally { togliCartella(dir); }
+});
+
+// Un deny senza argomento toglie lo strumento a tutti i sotto-agenti del giro (#3246): solo quelli che nessun ruolo usa.
+test('strumenti spenti: nessuno serve a un ruolo, a un agente o al lavoro di tutti i giorni', () => {
+  const indispensabili = ['Bash', 'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Agent', 'Task', 'TaskStop', 'Skill', 'ToolSearch',
+    'Monitor', 'SubagentHandback', 'mcp__claude-code-remote__add_repo'];
+  for (const n of indispensabili) assert.ok(!STRUMENTI_SPENTI.includes(n), `${n} serve ai ruoli: non si spegne`);
+  for (const n of STRUMENTI_SPENTI) assert.match(n, /^[A-Za-z_-]+$/, `${n}: una regola senza argomento, o non toglie lo strumento`);
+  // Le notifiche i ruoli le nominano per vietarle; gli altri non li nominano affatto.
+  const nominabili = new Set(['PushNotification', 'SendUserFile']);
+  const testi = [join(RADICE, 'routines', 'roles'), join(RADICE, '.claude', 'agents')]
+    .flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.md')).map((f) => [f, readFileSync(join(d, f), 'utf8')]));
+  for (const [f, t] of testi) {
+    for (const n of STRUMENTI_SPENTI.filter((x) => !nominabili.has(x))) {
+      assert.ok(!new RegExp(`\\b${n}\\b`).test(t), `${f} nomina ${n}, che nel giro è spento: toglilo da STRUMENTI_SPENTI o dal testo`);
+    }
+  }
 });
 
 // Una regola a prefisso, come la legge Claude Code: `Bash(x:*)` vale per x e per x seguito da altro.
@@ -544,8 +590,8 @@ test('installa: cartella mancante la crea; un file illeggibile non lo riscrive e
   } finally { togliCartella(base); }
 });
 
-test('variabili: niente FORCE, opus solo come default di chi lancia senza dirlo, niente copie, profondità fissata a 3', () => {
-  assert.deepEqual(AMBIENTE, { CLAUDE_CODE_SUBAGENT_MODEL: 'opus', CLAUDE_CODE_FORK_SUBAGENT: '0', CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: '3' });
+test('variabili: niente FORCE, opus solo come default di chi lancia senza dirlo, niente copie, profondità fissata a 3, compattazione a 400k', () => {
+  assert.deepEqual(AMBIENTE, { CLAUDE_CODE_SUBAGENT_MODEL: 'opus', CLAUDE_CODE_FORK_SUBAGENT: '0', CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: '3', CLAUDE_CODE_AUTO_COMPACT_WINDOW: '400000' });
   assert.deepEqual([...AMBIENTE_TOLTO], ['CLAUDE_CODE_SUBAGENT_MODEL_FORCE']);
 });
 

@@ -350,6 +350,16 @@ test('H — un valore che non si applica non chiede un OK a vuoto, e il perché 
   const esito = (await app.evaluate(() => globalThis.__imp_tool)).pop();
   expect(esito).toContain('salta_pubblicita, blocca_pubblicita_youtube, blocco_pubblicita');
   expect(esito).not.toContain('stia nel limite');
+
+  // #1921.2: una voce che copre più funzioni si chiama per nome, nel diario e al modello, non col testo del programma.
+  await modelloFinto(app, [imposta('modello', 'kimi', 'i3'), { text: 'Per quale funzione?' }]);
+  await scrivi(chat, 'cambia modello in kimi');
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Per quale funzione?' })).toBeVisible({ timeout: 10_000 });
+  await chat.locator('.dash-activity-head').last().click();
+  await expect(riga).toContainText('modello può voler dire più impostazioni');
+  await expect(riga).toContainText('«modello di una funzione»');
+  expect(await riga.innerText()).not.toContain('=>');
+  expect((await app.evaluate(() => globalThis.__imp_tool)).pop()).not.toMatch(/\(k\) *=>/);
   await ripristina(app);
 });
 

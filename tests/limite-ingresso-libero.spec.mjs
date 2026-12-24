@@ -1,0 +1,291 @@
+// #3148 — entrare senza invito e il limite della settimana, visti da chi usa Filo.
+//   (1) profilo nuovo e server che dà il posto: la chat risponde senza che l'utente inserisca niente;
+//   (2) server al completo: la frase della lista con la posizione; al posto arrivato l'avviso, e la chat risponde;
+//   (3) dalla lista d'attesa un codice dell'owner accende Filo;
+//   (4) un 402 della chiave personale: la frase del limite col giorno vero in chat e nella spiegazione del tasto destro,
+//       e dopo l'azzeramento (orologio spostato) la richiesta riparte da sola;
+//   (5) al 92% l'avviso della modalità leggera, una volta.
+// Un HTTP locale finge identità, funzioni wallet* (FILO_FUNCTIONS_BASE) e OpenRouter (fetch del main ridiretto, come in
+// ripiego-crediti.spec.mjs). FILO_TEST_INGRESSO_LIBERO accende l'ingresso libero, spento nelle prove senza server finto.
+
+import { createServer } from 'node:http';
+import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
+import { confirmText, clickConfirm } from './helpers/confirm.mjs';
+import { spiaAvvisiDellaBarra, finestraDavanti } from './helpers/avvisiDellaBarra.mjs';
+
+const PERSONAL_KEY = 'sk-or-v1-test-personal';
+const PSEUDONYM = 'abcdef0123456789';
+const CODICE = 'ABCDEFGH';
+
+let server;
+let base = '';
+const seen = { redeems: [], states: 0, completions: [], keyReads: [] };
+let postoLibero = true;   // walletRedeem {} dà il posto
+let promosso = false;      // in lista, il posto è arrivato (chiaveDaRitirare)
+let dentro = false;        // la chiave è stata consegnata
+let limite402 = false;     // OpenRouter rifiuta la chiave personale col limite della settimana
+let restoSettimana = 8;    // limit_remaining su 11 $
+
+function json(res, status, body) {
+  res.writeHead(status, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify(body));
+}
+const base0 = { configured: true, sogliaLeggera: 90, frenoComune: { acceso: false, fino: null } };
+
+test.use({ envInPiu: { FILO_TEST_INGRESSO_LIBERO: '1', FILO_TEST_RICONTROLLO_MS: '2000' } });
+
+test.beforeAll(async () => {
+  server = createServer((req, res) => {
+    let raw = '';
+    req.on('data', (c) => { raw += c; });
+    req.on('end', async () => {
+      const url = req.url.split('?')[0];
+      const bearer = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+      let body = {};
+      try { body = raw ? JSON.parse(raw) : {}; } catch (_) { body = {}; }
+      if (url === '/accounts:signUp') return json(res, 200, { idToken: 'anon-id-token', refreshToken: 'anon-refresh', expiresIn: '3600', localId: 'anon-uid-1' });
+      if (url === '/token') return json(res, 200, { id_token: 'anon-id-token', refresh_token: 'anon-refresh', expires_in: '3600', user_id: 'anon-uid-1' });
+      if (url === '/walletPendingInvite') return json(res, 200, { result: { status: 'none' } });
+      if (url === '/walletState') {
+        seen.states += 1;
+        if (dentro) return json(res, 200, { result: { ...base0, posto: 'si', hasWallet: true, pseudonym: PSEUDONYM } });
+        if (promosso) return json(res, 200, { result: { ...base0, posto: 'si', hasWallet: false, chiaveDaRitirare: true } });
+        if (!postoLibero) return json(res, 200, { result: { ...base0, posto: 'attesa', hasWallet: false, posizione: 3, motivo: 'pieno' } });
+        return json(res, 200, { result: { ...base0, posto: 'no', hasWallet: false } });
+      }
+      if (url === '/walletRedeem') {
+        const code = String((body.data && body.data.code) || '');
+        seen.redeems.push(code);
+        const consegna = () => { dentro = true; return json(res, 200, { result: { status: 'ok', key: PERSONAL_KEY, pseudonym: PSEUDONYM } }); };
+        if (code) return code === CODICE ? consegna() : json(res, 200, { result: { status: 'invalid_code' } });
+        if (dentro) return json(res, 200, { result: { status: 'already_in' } });
+        if (postoLibero || promosso) return consegna();
+        return json(res, 200, { result: { status: 'attesa', posizione: 3, motivo: 'pieno' } });
+      }
+      if (url === '/api/v1/key') {
+        seen.keyReads.push(bearer);
+        if (bearer !== PERSONAL_KEY) return json(res, 401, { error: { message: 'User not found.' } });
+        return json(res, 200, { data: { label: 'filo', limit: 11, limit_remaining: limite402 ? 0 : restoSettimana, limit_reset: 'weekly', usage: 3 } });
+      }
+      if (url === '/api/v1/chat/completions') {
+        const msgs = Array.isArray(body.messages) ? body.messages : [];
+        // Il saluto della home non è una chiamata di queste prove.
+        if (JSON.stringify(msgs).includes('preparare la dashboard')) { req.socket.destroy(); return; }
+        seen.completions.push({ key: bearer, stream: body.stream === true });
+        if (bearer !== PERSONAL_KEY) return json(res, 401, { error: { message: 'User not found.', code: 401 } });
+        if (limite402) return json(res, 402, { error: { message: 'Key limit exceeded', code: 402 } });
+        if (body.stream !== true) {
+          return json(res, 200, { id: 'gen-1', provider: 'Fake', choices: [{ message: { content: 'RISPOSTA-OK spiegata.' }, finish_reason: 'stop' }], usage: { prompt_tokens: 12, completion_tokens: 5, cost: 0.0002 } });
+        }
+        res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+        res.write(`data: ${JSON.stringify({ id: 'gen-1', provider: 'Fake', choices: [{ delta: { content: 'RISPOSTA-OK dalla chat.' } }] })}\n\n`);
+        res.write(`data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 12, completion_tokens: 5, cost: 0.0002 } })}\n\n`);
+        res.write('data: [DONE]\n\n');
+        return res.end();
+      }
+      if (url === '/api/v1/generation') return json(res, 404, { error: { message: 'not yet' } });
+      json(res, 404, { error: { message: 'not found ' + url } });
+    });
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${server.address().port}`;
+  process.env.FILO_FUNCTIONS_BASE = base;
+  process.env.FILO_IDENTITY_ENDPOINT = `${base}/accounts:signUp`;
+  process.env.FILO_SECURE_TOKEN_ENDPOINT = `${base}/token`;
+});
+
+test.afterAll(async () => {
+  delete process.env.FILO_FUNCTIONS_BASE;
+  delete process.env.FILO_IDENTITY_ENDPOINT;
+  delete process.env.FILO_SECURE_TOKEN_ENDPOINT;
+  await new Promise((r) => server.close(r));
+});
+
+test.beforeEach(() => {
+  Object.assign(seen, { redeems: [], states: 0, completions: [], keyReads: [] });
+  postoLibero = true;
+  promosso = false;
+  dentro = false;
+  limite402 = false;
+  restoSettimana = 8;
+});
+
+// OpenRouter ha l'indirizzo scritto nel codice: nel main il `fetch` lo ridirige qui. Nessuna chiave di fabbrica: risponde
+// solo la chiave personale, e solo se Filo l'ha avuta.
+async function prepara(app) {
+  await app.evaluate((_, b) => {
+    if (!globalThis.__filoFetchVero) {
+      const vero = globalThis.fetch;
+      globalThis.__filoFetchVero = vero;
+      globalThis.fetch = (url, init) => vero(String(url).replace(/^https:\/\/openrouter\.ai/, b), init);
+    }
+    const D = globalThis.__filoDefaults;
+    const orig = globalThis.__filoDefaultsOrigGet || D.get;
+    globalThis.__filoDefaultsOrigGet = orig;
+    D.get = () => ({ ...orig(), apiKeys: {} });
+  }, base);
+}
+
+async function home(app) {
+  const scadenza = Date.now() + 15_000;
+  while (Date.now() < scadenza) {
+    const w = app.windows().find((x) => x.url().startsWith('filo://newtab'));
+    if (w) { await w.waitForLoadState('domcontentloaded'); return w; }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error('home non trovata');
+}
+
+async function chiedi(pagina, testo) {
+  await pagina.locator('#input').fill(testo);
+  await pagina.locator('#sendBtn').click();
+  return pagina.locator('.dash-bubble-filo').last();
+}
+
+const posto = (app) => app.evaluate(() => globalThis.SN_INGRESSO_MAIN.posto());
+
+test('(1) profilo nuovo e posto libero: la chat risponde senza che l’utente inserisca niente', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await prepara(app);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const h = await home(app);
+  await expect.poll(() => posto(app).then((p) => p.stato), { timeout: 20_000 }).toBe('ok');
+  expect(seen.redeems, 'il posto si chiede senza codice').toEqual(['']);
+  const t0 = Date.now();
+  const bolla = await chiedi(h, 'ciao');
+  await expect(bolla).toContainText('RISPOSTA-OK', { timeout: 30_000 });
+  console.log(`[misura] risposta della chat dopo l'ingresso: ${Date.now() - t0} ms`);
+  expect(seen.completions.some((c) => c.key === PERSONAL_KEY)).toBe(true);
+  // Nessuna schermata: la home non ha mostrato riquadri d'ingresso.
+  expect(await confirmText(h)).toBe('');
+});
+
+test('(2) al completo: la frase con la posizione, poi il posto arriva da solo con l’avviso e la chat risponde', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  postoLibero = false;
+  await prepara(app);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const h = await home(app);
+  // La frase, una volta, in chiaro, con la posizione e la strada della chiave propria: è il messaggio della home, e
+  // nessun riquadro sopra la ripete.
+  const FRASE = 'Filo è al completo in questo periodo: sei in lista (posizione 3), ti avviso appena c\'è posto. Intanto puoi usare una tua chiave.';
+  await expect(h.getByText(FRASE)).toHaveCount(1, { timeout: 30_000 });
+  await expect(h.getByText(FRASE)).toBeVisible();
+  await expect.poll(() => app.evaluate(() => globalThis.SN_INGRESSO_MAIN.posto().detta)).toBe(true);
+  expect(await confirmText(h)).toBe('');
+  await h.screenshot({ path: 'tests/.shots/3148-lista-attesa.png' }).catch(() => {});
+  expect(await posto(app)).toMatchObject({ stato: 'attesa', posizione: 3 });
+
+  // Chi scrive alla chat intanto sa perché Filo non risponde, e dove sta la sua chiave.
+  const bolla = await chiedi(h, 'ci sei?');
+  await expect(bolla).toContainText('sei in lista (posizione 3)', { timeout: 15_000 });
+
+  // Si libera un posto: il ricontrollo (accorciato a 2 s nelle prove) lo ritira e avvisa.
+  const statiPrima = seen.states;
+  promosso = true;
+  await expect.poll(() => confirmText(h), { timeout: 30_000 }).toContain('C’è posto: Filo è pronto.');
+  expect(seen.states).toBeGreaterThan(statiPrima);
+  expect(seen.redeems.filter((c) => c === '').length, 'la chiave si ritira con un riscatto senza codice').toBeGreaterThanOrEqual(2);
+  await h.screenshot({ path: 'tests/.shots/3148-posto-arrivato.png' }).catch(() => {});
+  await clickConfirm(h, 'ok');
+  const risposta = await chiedi(h, 'adesso?');
+  await expect(risposta).toContainText('RISPOSTA-OK', { timeout: 30_000 });
+});
+
+test('(3) dalla lista d’attesa, il codice dell’owner accende Filo', async ({ app, shell, openTab }) => {
+  test.setTimeout(120_000);
+  postoLibero = false;
+  await prepara(app);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await expect.poll(() => posto(app).then((p) => p.stato), { timeout: 20_000 }).toBe('attesa');
+  const crediti = await openTab('filo://credits/credits.html');
+  await expect(crediti.locator('#redeemForm')).toBeVisible({ timeout: 15_000 });
+  await crediti.fill('#inviteCode', 'https://filo.red/i/abcdefgh');
+  await crediti.click('#redeemBtn');
+  await expect(crediti.locator('#redeemMsg')).toContainText('Filo è pronto', { timeout: 15_000 });
+  await expect(crediti.locator('#redeemMsg')).not.toContainText('crediti');
+  expect(seen.redeems).toContain(CODICE);
+  expect((await posto(app)).stato).toBe('ok');
+  const h = await home(app);
+  await h.bringToFront();
+  // Il riquadro della lista, se la home l'ha mostrato mentre si aspettava, lo chiude l'utente.
+  if (await confirmText(h)) await clickConfirm(h, 'cancel');
+  const risposta = await chiedi(h, 'eccomi');
+  await expect(risposta).toContainText('RISPOSTA-OK', { timeout: 30_000 });
+});
+
+test('(4) limite raggiunto: la frase col giorno vero in chat e nella spiegazione; dopo lunedì la richiesta riparte', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(150_000);
+  await prepara(app);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const h = await home(app);
+  await expect.poll(() => posto(app).then((p) => p.stato), { timeout: 20_000 }).toBe('ok');
+  limite402 = true;
+  const giorno = await app.evaluate(() => {
+    const L = globalThis.SN_LIMITE_SETTIMANALE;
+    const ora = globalThis.SN_LIMITE_MAIN.ora();
+    return L.quando(L.prossimoAzzeramento(ora), ora).testo;
+  });
+  const frase = `Hai raggiunto il limite di questa settimana. Si riparte ${giorno}.`;
+
+  const bolla = await chiedi(h, 'ciao');
+  await expect(bolla).toContainText(frase, { timeout: 30_000 });
+  await expect(bolla).toContainText('tua chiave OpenRouter');
+  await expect(bolla).not.toContainText('crediti');
+  await expect.poll(() => app.evaluate(() => globalThis.SN_LIMITE_MAIN.stato().stato), { timeout: 10_000 }).toBe('limite');
+
+  // La stessa frase nella spiegazione del tasto destro su una parola.
+  const pagina = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Parola</title>'
+    + '<p id="t" style="font:18px sans-serif;margin:120px 40px">La fotosintesi trasforma la luce.</p>');
+  await pagina.evaluate(() => {
+    const n = document.querySelector('#t').firstChild;
+    const r = document.createRange();
+    r.setStart(n, 3); r.setEnd(n, 14);
+    const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+  });
+  await pagina.locator('#t').click({ button: 'right', position: { x: 60, y: 8 } });
+  const sezione = menuDi(pagina).locator('.sn-menu-inline-explain');
+  // Oltre il 90% la modalità leggera è accesa: la spiegazione non si prepara da sola e parte al clic.
+  await sezione.locator('.sn-menu-inline-chiedi-tasto').click({ timeout: 15_000 });
+  await expect(sezione).toContainText(`limite di questa settimana. Si riparte ${giorno}.`, { timeout: 30_000 });
+  await pagina.keyboard.press('Escape');
+
+  // Lunedì: OpenRouter ha azzerato, e l'app non tiene nessun blocco suo.
+  limite402 = false;
+  await app.evaluate(() => {
+    const M = globalThis.SN_LIMITE_MAIN;
+    const L = globalThis.SN_LIMITE_SETTIMANALE;
+    M.spostaOrologioPerTest(L.prossimoAzzeramento(M.ora()) + 60_000 - Date.now());
+  });
+  expect(await app.evaluate(() => globalThis.SN_LIMITE_MAIN.stato().stato)).not.toBe('limite');
+  await h.bringToFront();
+  const dopo = await chiedi(h, 'e adesso?');
+  await expect(dopo).toContainText('RISPOSTA-OK', { timeout: 30_000 });
+});
+
+test('(5) al 92% della settimana l’avviso della modalità leggera arriva una volta, col giorno', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await prepara(app);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await expect.poll(() => posto(app).then((p) => p.stato), { timeout: 20_000 }).toBe('ok');
+  await expect.poll(() => app.evaluate(() => globalThis.SN_LIMITE_MAIN.stato().stato), { timeout: 15_000 }).toBe('normale');
+  const pagina = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Qui</title><p>qui</p>');
+  // L'avviso è di Filo: sta nella barra della finestra davanti, non nella pagina (#1509).
+  await finestraDavanti(app, true);
+  const barra = await spiaAvvisiDellaBarra(app);
+  const leggere = async () => (await barra.testi()).filter((t) => t.includes('modello più leggero'));
+  restoSettimana = 0.88; // 92% di 11 $
+  await app.evaluate(() => globalThis.SN_LIMITE_MAIN.leggi({ forza: true }));
+  expect(await app.evaluate(() => globalThis.SN_LIMITE_MAIN.leggeraAdesso())).toBe(true);
+  const giorno = await app.evaluate(() => globalThis.SN_LIMITE_MAIN.stato().giorno);
+  await expect.poll(async () => (await leggere()).length, { timeout: 15_000 }).toBe(1);
+  expect((await leggere())[0]).toContain(`Fino a ${giorno} rispondo con un modello più leggero.`);
+  // Una lettura dopo, sempre al 92%: nessun secondo avviso.
+  await app.evaluate(() => globalThis.SN_LIMITE_MAIN.leggi({ forza: true }));
+  await pagina.waitForTimeout(1500);
+  expect(await leggere()).toHaveLength(1);
+  await expect(pagina.locator('.sn-toast', { hasText: 'modello più leggero' })).toHaveCount(0);
+  const stato = await app.evaluate(() => globalThis.SN_LIMITE_MAIN.perLePagine());
+  expect(stato).toMatchObject({ stato: 'leggera', testoPercentuale: '92%', leggera: { accesa: true, perche: 'soglia' } });
+});

@@ -118,7 +118,7 @@ test('la foto della barra a un sito solo mentre l\'utente ci ha disegnato sopra'
 
 test('le domande di un gesto dell\'utente: quali lo vogliono, e quali lo spendono', () => {
   for (const t of [MSG.SAVE_PAGE, MSG.SAVE_LINK, MSG.SET_SAVED_PAGE_THUMB, MSG.UPDATE_SETTINGS, MSG.SUBMIT_FEEDBACK,
-    MSG.CREDITS_AWARD_FEEDBACK, MSG.REDTEAM_SUBMIT, MSG.DOWNLOAD_IMAGE, MSG.DOWNLOAD_MEDIA, MSG.DOWNLOAD_LINK,
+    MSG.REDTEAM_SUBMIT, MSG.DOWNLOAD_IMAGE, MSG.DOWNLOAD_MEDIA, MSG.DOWNLOAD_LINK,
     MSG.GEO_PROPOSE_ACCEPT, MSG.SAVE_PATH, MSG.SAVE_STREAMING_VIDEO]) {
     assert.equal(W.vuoleUnGesto(t, { type: t }), true, t);
   }

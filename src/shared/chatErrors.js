@@ -43,7 +43,7 @@
 //     l'indirizzo e l'etichetta non vengono riscritti uno per riquadro.
 //   SN_CHAT_ERRORS.fraseNessunHost({ modello, funzione, motivo, rimedio })
 //     → la frase di un modello che nessun host ammesso serve (#828), la stessa ovunque; anche quella di un modello
-//       che coi crediti di Filo non si usa (#830: motivoCrediti, rimedioCrediti).
+//       che con la chiave di Filo non si usa (#830: motivoCrediti, rimedioCrediti).
 //
 // Logica PURA: niente I/O, niente Electron → unit-testabile.
 
@@ -102,6 +102,41 @@
   // Dove chi usa Filo cambia il modello di una funzione. «Modelli predefiniti» è una scheda della Gestione: chi non
   // gestisce Filo non ce l'ha (#1344.1).
   const DOVE_ALTRO_MODELLO = 'in Opzioni → Modelli per azione';
+
+  // Un rifiuto del servizio che nessun codice del router nomina (#3444): il credito finito detto con un 400 (Anthropic
+  // dietro una chiave collegata), un parametro che il modello non accetta, o un altro 4xx. 401, 402, 403, 408 e 429
+  // hanno già la loro frase. Prove: tests/unit/rifiutoDelFornitore.test.mjs.
+  const CREDITO_FORNITORE_RE = /credit balance|insufficient[_ ](?:credits?|funds|balance|quota)|out of credits?|purchase (?:more )?credits|plans (?:&|and) billing|billing details|payment required/i;
+  const PARAMETRO_RIFIUTATO_RE = new RegExp([
+    '\\b(?:unsupported|unknown|unrecognized|invalid|unexpected) (?:request )?(?:parameter|param|argument|field|value)',
+    'extra inputs are not permitted', '\\bis not supported (?:with|by|for) this model', '\\bcannot be disabled',
+    '\\bis mandatory\\b', '\\bmay only be set\\b',
+    '(?:^|[\\s"\'`(])(?:reasoning|thinking|temperature|top_[pk]|tool_choice|response_format|effort|verbosity|stop|seed|'
+      + '(?:frequency|presence)_penalty|logit_bias|logprobs|parallel_tool_calls|max_completion_tokens)(?:\\.[\\w.]+)?:\\s',
+  ].join('|'), 'i');
+  const RIFIUTI_DEL_FORNITORE = Object.freeze(['CREDITO_FORNITORE', 'PARAMETRO_RIFIUTATO', 'RICHIESTA_RIFIUTATA']);
+  const STATI_CON_FRASE = new Set([401, 402, 403, 408, 429]);
+  function rifiutoDelFornitore(status, testo) {
+    const st = Number(status) || 0;
+    const t = String(testo || '');
+    if (STATI_CON_FRASE.has(st) || st >= 500 || (st && st < 400)) return '';
+    if (CREDITO_FORNITORE_RE.test(t)) return 'CREDITO_FORNITORE';
+    if (!st) return '';
+    return PARAMETRO_RIFIUTATO_RE.test(t) ? 'PARAMETRO_RIFIUTATO' : 'RICHIESTA_RIFIUTATA';
+  }
+  const FRASE_CREDITO_FORNITORE = 'l\'azienda che fa girare questo modello dice che il credito con cui Filo lo paga è finito, '
+    + `e finché non viene ricaricato non risponde. Riprova più tardi, o scegli un altro modello ${DOVE_ALTRO_MODELLO}.`;
+  const FRASE_PARAMETRO_RIFIUTATO = 'Filo ha mandato una richiesta che il servizio non accetta. Non dipende da te: riprova più tardi.';
+  // Un modello che non lascia spegnere il ragionamento (#3445: Claude Opus 5.5 risponde 400 a `thinking` disabled).
+  // Lo dice il testo del rifiuto, non un elenco di modelli. Prove: tests/unit/ragionamentoSempre.test.mjs.
+  const NOMINA_RAGIONAMENTO_RE = /\b(?:reasoning|thinking)\b/i;
+  const RIFIUTA_RE = /disabl|mandatory|required|not (?:be )?(?:supported|allowed|permitted)|unsupported|cannot|can't|always on|does not match|invalid|expected|only/i;
+  function spegnimentoRifiutato(status, testo) {
+    if (![400, 404, 422].includes(Number(status))) return false;
+    const t = String(testo || '');
+    return NOMINA_RAGIONAMENTO_RE.test(t) && RIFIUTA_RE.test(t);
+  }
+  const FRASE_NON_RIUSCITO = 'Filo non è riuscito a rispondere. Riprova tra poco.';
   const FRASE_CONTESTO_PIENO = 'c\'è più testo di quanto il modello riesca a leggere insieme: chiedimi meno pagine alla volta, '
     + 'accorcia il messaggio o ricomincia in una chat nuova.';
   // #1596.1 — la frase nomina quello che il turno ha letto davvero: `letture` è { pagine, documenti } (i file dell'Editor
@@ -119,22 +154,68 @@
   // that support image input») o un host che dice di non accettarlo. '' per ogni altro rifiuto, «troppe immagini» compreso.
   const INGRESSI = [['immagini', /imag|vision/i], ['audio', /audio/i], ['video', /video/i], ['pdf', /pdf|file|document/i]];
   const ROUTER_INGRESSO = /no endpoints? found that supports? ([^.,;]+)/i;
-  // «Unable to process input image» è una foto che quel modello, che le legge, non è riuscito ad aprire: non è un rifiuto.
-  const HOST_INGRESSO = new RegExp([
-    /(?:does ?n[o']t|do not|can ?not) (?:support|accept|process|handle|read)s? (?:the |an? )?(?:input )?(image_url|input_audio|input_file|images?|vision|audio|video|pdfs?|files?|documents?)/,
-    /unable to (?:support|accept) (?:the |an? )?(?:input )?(image_url|input_audio|input_file|images?|vision|audio|video|pdfs?|files?|documents?)/,
-    /(image_url|input_audio|input_file|images?|audio|video|pdfs?|files?|documents?)(?: inputs?| content)? (?:is|are) (?:not|only) supported/,
-    /unsupported (?:content type|input|modality)[^.]{0,30}?(image|audio|video|pdf|file)/,
-  ].map((r) => r.source).join('|'), 'i');
-  function ingressoRifiutato(testo) {
-    const t = String(testo || '');
-    const router = ROUTER_INGRESSO.exec(t);
-    const parola = router
-      ? (/tool|parameter/i.test(router[1]) ? '' : router[1])
-      : ((HOST_INGRESSO.exec(t) || []).slice(1).find(Boolean) || '');
+  // Un host che rifiuta il TIPO lo nomina nudo («does not support images», «image input is not supported by this model»).
+  // Appena la frase lo precisa (un formato, una misura, «this image», «: decoding failed») parla di QUEL file: il modello
+  // il tipo lo legge, e cambiarlo non serve. Per questo si elenca cosa può stare accanto al tipo, non cosa non può.
+  const TIPO = '(image_url|input_image|input_audio|input_file|images?|vision|audio|videos?|pdfs?|files?|documents?)';
+  const NOMI = '(?:[ _-](?:inputs?|contents?|modalit(?:y|ies)|parts?|blocks?|messages?|attachments?|uploads?|understanding|analysis|files?|documents?)\\b)*';
+  const AL_MODELLO = '\\s+(?:by|for|with|on|in|from|via)\\s+(?:(?:[\\w/.:-]+\\s+){0,5}?["\'`\\\\]*(?:models?|endpoints?|providers?|deployments?|hosts?|apis?|servers?|backends?)\\b'
+    + '|["\'`\\\\]*(?!(?:image|audio|video|application)/)[\\w.-]+/[\\w.:-]+|["\'`\\\\]*[a-z][\\w.]*-[\\w.-]*\\d)';
+  const FINE = `(?=\\s*(?:$|[.,;)\\]}"'\`\\\\!?]|[/&]\\s*[a-z]|(?:and|or|but|so|because|since|yet|currently|at)\\b)|${AL_MODELLO})`;
+  const NON = '(?:does ?n[o\'’]t|do ?n[o\'’]t|can ?not|can[\'’]t|(?:un|not )able to)(?: currently)?';
+  const ANNUNCIO = '(?:any |an? |the (?=input))?(?:input )?';
+  const HOST_INGRESSO = [
+    `${NON} (?:support|accept)s? ${ANNUNCIO}${TIPO}\\b${NOMI}(?:${FINE}|(?=:(?!\\s*["'\\\\]*(?:image|audio|video|application)/)))`,
+    // «Leggere» lo dice anche chi non apre un file («Cannot read image file»): vale col modello per soggetto, o al plurale.
+    `\\b(?:model|endpoint|provider|deployment|host)\\b[^.:;]{0,60}?${NON} (?:process|handle|read|see|view|understand) ${ANNUNCIO}${TIPO}\\b${NOMI}${FINE}`,
+    `can ?not (?:process|handle|read) ((?:image|audio|video|pdf) files|images|videos|pdfs|files|documents)${FINE}`,
+    `(?:^|[.:;,!?("'\`\\\\n{\\[/]\\s*|\\b(?:input|any|and|or|that|but|because|since|as|sorry|currently|with|model)\\s+)(?:input )?${TIPO}\\b${NOMI} (?:is|are)(?: currently| yet)? (?:not (?:currently |yet )?(?:supported|accepted)${FINE}|only supported${AL_MODELLO})`,
+    `unsupported (?:content[ _]type|content|input(?:[ _]type)?|modality|media[ _]type|file[ _]type)\\b[:\\s='"\`\\\\(]*[^."{}/,:;]{0,30}?(?:\\b(image_url|input_image|input_audio|input_file)\\b|\\b${TIPO}\\b(?![/-])${NOMI}${FINE}`
+      // Il formato che ogni modello capace legge vale per il tipo intero.
+      + '|\\b(image)/(?:png|jpe?g|\\*)|application/(pdf)\\b|\\b(audio)/(?:wav|mpeg|mp3)\\b|\\b(video)/mp4\\b)',
+  ].map((r) => new RegExp(r, 'i'));
+  // Come sta quel file: detto nella stessa frase del rifiuto, il rifiuto è del file.
+  const STATO_DEL_FILE = 'decod|corrupt|damaged|malformed|truncated|unreadable|encrypt|password|too (?:large|big|small|long)|(?:larg|bigg|small|long)er than|exceed';
+  const STATO_RE = new RegExp(STATO_DEL_FILE, 'i');
+  function tipoNominato(parola) {
     const hit = parola ? INGRESSI.find(([, re]) => re.test(parola)) : null;
     return hit ? hit[0] : '';
   }
+  function ingressoRifiutato(testo) {
+    const t = String(testo || '');
+    const router = ROUTER_INGRESSO.exec(t);
+    if (router) return /tool|parameter/i.test(router[1]) ? '' : tipoNominato(router[1]);
+    for (const re of HOST_INGRESSO) {
+      const m = re.exec(t);
+      if (m && !STATO_RE.test(t.slice(m.index + m[0].length).split(/[.;"]/)[0])) return tipoNominato(m.slice(1).find(Boolean));
+    }
+    return '';
+  }
+
+  // Il file che il servizio non ha voluto o saputo aprire: il tipo nominato vicino a un segno del suo stato, del suo
+  // formato o della lettura fallita. Una frase che parla di parametri o di strumenti non è di un file.
+  const FILE = '\\b(?:images?|image_url|input_image|pictures?|photos?|input_file|input_audio|audio|videos?|pdfs?|files?|documents?)\\b';
+  const GUASTO_DEL_FILE = `(?:${STATO_DEL_FILE}|dimensions?\\b|resolution|pixels?\\b|\\d\\s?mb\\b|\\bformats?\\b|image/\\w|media[ _]type|\\bmime|\\b(?:jpe?g|png|webp|bmp|heic|tiff)\\b|animated|base64|\\binvalid\\b|not (?:a )?valid\\b`
+    + '|(?:can ?not|can[\'’]t|could ?n[o\'’]t|unable to|failed to|error) (?:be )?(?:process|handl|read|open|load|pars|download|fetch|identif|recogni[sz])|failed)';
+  const FILE_RIFIUTATO_RE = new RegExp(`${FILE}[^{}]{0,80}?${GUASTO_DEL_FILE}|${GUASTO_DEL_FILE}[^{}]{0,80}?${FILE}`, 'i');
+  const NON_UN_FILE_RE = /\bparam(?:eter)?s?\b|\btools?\b|\bfunctions?\b|\bschema\b/i;
+  // Il rifiuto del contenuto con la sua classe, per chi compone l'errore e per chi lo racconta: { code, ingresso } o null.
+  function rifiutoDelContenuto(status, testo) {
+    const st = Number(status) || 0;
+    const t = String(testo || '');
+    const tipo = [400, 404, 415, 422].includes(st) ? ingressoRifiutato(t) : '';
+    if (tipo) return { code: 'INGRESSO_NON_LETTO', ingresso: tipo };
+    if (![400, 413, 415, 422].includes(st) || CREDITO_FORNITORE_RE.test(t) || NON_UN_FILE_RE.test(t)) return null;
+    const m = FILE_RIFIUTATO_RE.exec(t);
+    return m ? { code: 'FILE_NON_LETTO', ingresso: tipoNominato(m[0]) || 'immagini' } : null;
+  }
+  const FRASI_FILE = {
+    immagini: 'il servizio AI non è riuscito a leggere un\'immagine di questa richiesta: rimandala come PNG o JPEG, o più piccola.',
+    audio: 'il servizio AI non è riuscito a leggere l\'audio di questa richiesta: rimandalo come MP3 o WAV, o più corto.',
+    pdf: 'il servizio AI non è riuscito a leggere un documento di questa richiesta: se ha una password toglila, o rimandalo più piccolo.',
+    video: 'il servizio AI non è riuscito a leggere un video di questa richiesta: rimandalo come MP4, o più corto.',
+  };
+  const FRASE_FILE_IGNOTO = 'il servizio AI non è riuscito a leggere un file di questa richiesta: rimandalo in un altro formato, o più piccolo.';
   const FRASI_INGRESSO = {
     immagini: `il modello scelto non legge le immagini, e questa richiesta ne porta: scegline uno che le legga ${DOVE_ALTRO_MODELLO}.`,
     audio: `il modello scelto non ascolta l'audio, e questa richiesta ne porta: scegline uno che lo ascolti ${DOVE_ALTRO_MODELLO}.`,
@@ -173,6 +254,8 @@
   function rimedio(x) {
     if (x && typeof x === 'object') {
       if (x.keyRefused) return 'crediti';
+      // La configurazione dei modelli non è arrivata (#3305): in Opzioni non c'è niente da scegliere, rimedia «Riprova».
+      if (x.configAssente) return '';
       if (x.code === 'NO_TOOL_HOST' && Number(x.maxTokens) > 0) return 'preferenze';
       // Un modello che i crediti di Filo non pagano (#830): la frase propone prima la chiave propria.
       if (x.code === 'NO_ALLOWED_HOST' && x.reason === 'crediti') return 'crediti';
@@ -187,7 +270,7 @@
   // muta per chi la legge da un sito qualunque (#663).
   const RIMEDIO_PAGINE = {
     // Vero con e senza chiave propria (#830.3): chi non ce l'ha qui la mette.
-    crediti: { url: 'filo://credits/credits.html', label: 'Apri Crediti', title: 'Metti o controlla la chiave OpenRouter' },
+    crediti: { url: 'filo://credits/credits.html', label: 'Apri Uso di Filo', title: 'Metti o controlla la chiave OpenRouter' },
     opzioni: { url: 'filo://options/options.html', label: 'Apri Opzioni', title: 'Scegli il modello per questa funzione' },
     preferenze: { url: 'filo://preferences/preferences.html#sec-lunghezza', label: 'Apri Preferenze', title: 'Cambia quanto può essere lunga una risposta' },
     voce: { url: 'filo://preferences/preferences.html#sec-lettura', label: 'Apri Preferenze', title: 'Scegli o scrivi la voce di lettura' },
@@ -229,8 +312,8 @@
     if (!quanti) return NESSUN_HOST_MOTIVO;
     return `${NESSUN_HOST_MOTIVO}. ${quanti > 1 ? 'Lo servono' : 'Lo serve'} solo ${testo}, che Filo esclude`;
   }
-  // Coi crediti di Filo si chiedono solo host a ritenzione zero (#831): quando sono loro a mancare il motivo è questo.
-  const NESSUN_HOST_ZDR = 'nessun fornitore ammesso lo ospita senza conservare i dati, e coi crediti di Filo è una condizione';
+  // Con la chiave di Filo si chiedono solo host a ritenzione zero (#831): quando sono loro a mancare il motivo è questo.
+  const NESSUN_HOST_ZDR = 'nessun fornitore ammesso lo ospita senza conservare i dati, e con la chiave di Filo è una condizione';
   // Voce e dettatura sanno anche quali host conservano, e se il router potrebbe sceglierne uno fra altri che no.
   function motivoNessunHost(err) {
     const reason = err && err.reason;
@@ -239,9 +322,9 @@
     const loro = quanti > 1 ? ['Lo servono', 'si impegnano', 'loro'] : ['Lo serve', 'si impegna', 'lui'];
     if (reason === 'zdr') return quanti ? `${NESSUN_HOST_ZDR}. ${loro[0]} solo ${testo}, che non ${loro[1]} a non conservarli` : NESSUN_HOST_ZDR;
     if (reason === 'zdrmixed') {
-      return quanti ? `${loro[0].toLowerCase()} anche ${testo}, che non ${loro[1]} a non conservare i dati, e con l'audio non posso impedire che tocchi a ${loro[2]}. Coi crediti di Filo è una condizione` : NESSUN_HOST_ZDR;
+      return quanti ? `${loro[0].toLowerCase()} anche ${testo}, che non ${loro[1]} a non conservare i dati, e con l'audio non posso impedire che tocchi a ${loro[2]}. Con la chiave di Filo è una condizione` : NESSUN_HOST_ZDR;
     }
-    if (reason === 'zdrunknown') return 'non so quali dei suoi fornitori si impegnano a non conservare i dati, e coi crediti di Filo è una condizione';
+    if (reason === 'zdrunknown') return 'non so quali dei suoi fornitori si impegnano a non conservare i dati, e con la chiave di Filo è una condizione';
     return motivoHostEsclusi(err && err.hosts);
   }
   // Un modello da comprare solo dal produttore (#904) che il produttore adesso non serve (#829): nessun altro host lo può.
@@ -249,9 +332,9 @@
     const n = breve(nome, 60);
     return `questo modello lo serve solo ${n || 'il suo produttore'}, e adesso non risponde`;
   }
-  // Coi crediti di Filo girano solo i modelli della politica (#830): `ripiego` quando la chiave propria è stata
+  // Con la chiave di Filo girano solo i modelli della politica (#830): `ripiego` quando la chiave propria è stata
   // rifiutata e i crediti non possono subentrare. Il rimedio offre prima la chiave, poi un altro modello.
-  const MOTIVO_CREDITI = 'coi crediti di Filo questo modello non si usa';
+  const MOTIVO_CREDITI = 'con la chiave di Filo questo modello non si usa';
   function motivoCrediti(ripiego) {
     return ripiego ? `OpenRouter ha rifiutato la tua chiave, e ${MOTIVO_CREDITI}` : MOTIVO_CREDITI;
   }
@@ -261,7 +344,7 @@
     gestione: ', o scegline un altro in Gestione → Automazioni, fra i Modelli di supporto.',
   };
   function rimedioCrediti(dove, ripiego) {
-    const chiave = ripiego ? 'Controlla la tua chiave nella pagina Crediti' : 'Per usarlo metti una tua chiave OpenRouter nella pagina Crediti';
+    const chiave = ripiego ? 'Controlla la tua chiave nella pagina Uso di Filo' : 'Per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo';
     return chiave + (ALTRO_MODELLO_CREDITI[dove] || ALTRO_MODELLO_CREDITI.opzioni);
   }
   // Il rimedio per dove si sceglie il modello ('opzioni' | 'predefiniti' | 'gestione'); se l'ha pagata la chiave
@@ -300,6 +383,11 @@
       ...(err.code === 'RISPOSTA_TAGLIATA' ? { finishReason: err.finishReason || null, vuota: !!err.vuota } : {}),
       ...(err.reason === 'crediti' ? { reason: 'crediti' } : {}),
       ...(err.code === 'CONTESTO_PIENO' && err.letture ? { letture: { pagine: Number(err.letture.pagine) || 0, documenti: Number(err.letture.documenti) || 0 } } : {}),
+      // Lo status di un rifiuto del servizio: la frase e il contatore distinguono i 4xx (#3444).
+      ...(err.provider && Number(err.status) > 0 ? { status: Number(err.status), provider: String(err.provider) } : {}),
+      // Il messaggio viaggia accorciato: il tipo letto dal testo intero va con lui.
+      ...(err.ingresso ? { ingresso: String(err.ingresso) } : {}),
+      ...(err.modelloScelto ? { modelloScelto: true } : {}),
     };
   }
 
@@ -319,6 +407,8 @@
     if (res && typeof res.finishReason === 'string' && res.finishReason) e.finishReason = res.finishReason;
     if (res && res.vuota) e.vuota = true;
     if (res && res.letture && typeof res.letture === 'object') e.letture = res.letture;
+    if (res && typeof res.ingresso === 'string' && res.ingresso) e.ingresso = res.ingresso;
+    if (res && res.modelloScelto) e.modelloScelto = true;
     return e;
   }
 
@@ -352,9 +442,11 @@
           : `nessun fornitore di questo modello rispetta le regole sulla privacy dei dati: scegli un altro modello ${DOVE_ALTRO_MODELLO}.`;
       }
       // #1345: non è la politica sui fornitori, è il modello che non legge quel contenuto.
-      const ingresso = e && (e.code === 'INGRESSO_NON_LETTO' || (!e.code && [400, 404, 415, 422].includes(st)))
-        ? (e.ingresso || ingressoRifiutato(raw)) : '';
-      if (ingresso || (e && e.code === 'INGRESSO_NON_LETTO')) return FRASI_INGRESSO[ingresso] || FRASE_INGRESSO_IGNOTO;
+      const contenuto = !e || !e.code || e.code === 'RICHIESTA_RIFIUTATA' ? rifiutoDelContenuto(st, raw)
+        : ['INGRESSO_NON_LETTO', 'FILE_NON_LETTO'].includes(e.code)
+          ? { code: e.code, ingresso: e.ingresso || (rifiutoDelContenuto(st, raw) || {}).ingresso } : null;
+      if (contenuto && contenuto.code === 'FILE_NON_LETTO') return FRASI_FILE[contenuto.ingresso] || FRASE_FILE_IGNOTO;
+      if (contenuto) return FRASI_INGRESSO[contenuto.ingresso] || FRASE_INGRESSO_IGNOTO;
       // #700: gli altri «nessun host» del router hanno ciascuno il suo rimedio, e nessuno riguarda gli strumenti.
       if (e && e.code === 'NO_PROVIDER_ALLOWED') {
         return e.keySource === 'own'
@@ -406,35 +498,27 @@
         return `OpenRouter ha bloccato questa richiesta per la moderazione dei contenuti (la tua chiave è a posto): cambia il testo, o scegli un modello senza moderazione ${DOVE_ALTRO_MODELLO}.`;
       }
       if (st === 401 || st === 403) {
-        return 'il servizio AI ha rifiutato la tua chiave API: controlla che sia giusta (e ancora valida) nella pagina Crediti.';
+        return 'il servizio AI ha rifiutato la tua chiave API: controlla che sia giusta (e ancora valida) nella pagina Uso di Filo.';
       }
-      // 402 (#598): il tetto della chiave è esaurito. Con la chiave personale
-      // di Filo sono i crediti finiti; con una chiave propria è il conto
-      // OpenRouter dell'utente. Non si ritenta: OpenRouter rifiuta finché il
-      // tetto non sale (i crediti del giorno dopo, o una ricarica).
-      // Chi tiene le chiavi (nel main) sa quale chiave è stata rifiutata, se
-      // c'era un portafoglio e quanti crediti arrivano domani, e lascia la
-      // frase già scritta sull'errore (userMessage). Senza, si ragiona con
-      // quello che l'errore porta: la chiave con cui si era partiti e se il
-      // ripiego sulla personale c'è stato e ha fallito (#629).
+      // 402: con la chiave personale è il limite della settimana (#3148), con una chiave propria il conto OpenRouter
+      // dell'utente. Non si ritenta: OpenRouter rifiuta fino all'azzeramento o a una ricarica. Chi tiene le chiavi
+      // (nel main) lascia la frase già scritta sull'errore (userMessage); senza, si ragiona con quello che l'errore porta.
       if (st === 402) {
         if (e && typeof e.userMessage === 'string' && e.userMessage) return e.userMessage;
-        const src = e && e.keySource;
         const fb = e && e.keyFallback;
-        if (fb && fb.failed) {
-          return 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito) e anche i crediti di Filo sono finiti: ricarica il tuo conto OpenRouter, oppure aspetta i crediti di domani.';
+        if (W && typeof W.outOfCreditsMessage === 'function') {
+          return W.outOfCreditsMessage({ usingOwnKey: (e && e.keySource) === 'own', fallbackFailed: Boolean(fb && fb.failed) });
         }
-        if (src === 'own') {
-          return 'la tua chiave OpenRouter non ha più credito: ricarica il tuo conto OpenRouter, oppure riscatta un invito nella pagina Crediti per usare i crediti di Filo.';
-        }
-        if (src === 'personal') {
-          return 'i crediti di Filo sono finiti: puoi aspettare quelli di domani, oppure mettere una tua chiave OpenRouter nella pagina Crediti.';
-        }
-        return 'i crediti sono finiti: puoi aspettare quelli di domani, oppure mettere una tua chiave OpenRouter nella pagina Crediti. Se usi già una chiave tua, è il suo credito a essere esaurito.';
+        return 'hai raggiunto il limite di questa settimana. Si riparte lunedì. Intanto puoi usare una tua chiave OpenRouter.';
       }
-      if (st === 429 || st >= 500) {
+      if (st === 429 || st === 408 || st >= 500) {
         return 'il servizio AI è momentaneamente sovraccarico o non disponibile. Riprova tra qualche minuto.';
       }
+      const rifiuto = e && RIFIUTI_DEL_FORNITORE.includes(e.code) ? e.code : rifiutoDelFornitore(st, raw);
+      if (rifiuto === 'CREDITO_FORNITORE') return FRASE_CREDITO_FORNITORE;
+      if (rifiuto === 'PARAMETRO_RIFIUTATO') return FRASE_PARAMETRO_RIFIUTATO;
+      // Il modello lo nomina solo chi l'ha scelto: col predefinito in uso non c'è niente da cambiare (#3444).
+      if (!(e && e.modelloScelto)) return FRASE_NON_RIUSCITO;
       return 'il servizio AI non è riuscito a rispondere: potrebbe esserci un problema con il modello scelto nelle Impostazioni. Riprova, o prova con un altro modello.';
     }
 
@@ -687,7 +771,8 @@
     perIlRimedio, rimedioDellErrore, sintesiNonRiuscita,
     friendly, sentence, fromResponse, dettagliDelTetto, isTransientNetwork, rimedio, rimedioPagina, rispostaInterrotta, troncata, motivoFine, eFraseInterrotta, fraseTagliata, erroreTagliata, erroreDelTaglio, campoDaJsonTagliato, testoDaInvolucro, involucroIntero, chiudiRecinto, recintoDaRiaprire, seguitoNelRecinto, FRASE_AZIONE_TAGLIATA, FERMATO_QUI, FERMATO_PRIMA, CHIEDI_SEGUITO, CHIEDI_SEGUITO_HOME, chiedeIlSeguito, CODICI_GIA_SCRITTI,
     fraseNessunHost, motivoHostEsclusi, motivoNessunHost, motivoProduttoreGiu, NESSUN_HOST_MOTIVO, NESSUN_HOST_ZDR, RIMEDI_NESSUN_HOST, rimedioNessunHost,
-    MOTIVO_CREDITI, motivoCrediti, rimedioCrediti, DOVE_ALTRO_MODELLO, ingressoRifiutato,
+    MOTIVO_CREDITI, motivoCrediti, rimedioCrediti, DOVE_ALTRO_MODELLO, ingressoRifiutato, rifiutoDelContenuto,
+    rifiutoDelFornitore, RIFIUTI_DEL_FORNITORE, spegnimentoRifiutato,
   };
 
 })(typeof globalThis !== 'undefined' ? globalThis : self);

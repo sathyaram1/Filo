@@ -28,6 +28,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..', '..');
 
 process.env.FILO_FUNCTIONS_BASE = 'https://funzioni.esempio';
+// L'indirizzo delle prove arriva ai moduli condivisi dal main, come in Filo (#1540).
+require(join(ROOT, 'src', 'main', 'variabiliDiProva.js'));
 
 require(join(ROOT, 'src', 'shared', 'pathsSafety.js'));
 require(join(ROOT, 'src', 'shared', 'paths.js'));

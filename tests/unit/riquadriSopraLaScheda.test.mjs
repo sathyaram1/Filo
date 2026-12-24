@@ -72,21 +72,38 @@ test('mentre lo strato nasce si trattengono i tasti che scrivono, mai le scorcia
   assert.equal(scrive(k('h', { alt: true }), 'win32'), false);
 });
 
-// L'incolla è l'unica scorciatoia trattenuta per lo strato che nasce (#1623.3): lasciata alla pagina le darebbe gli appunti.
-test('mentre lo strato nasce l\'incolla si trattiene, col tasto di ogni sistema, e torna come comando', () => {
-  const { incolla } = require(join(ROOT, 'src', 'main', 'stratoDeiRiquadri.js'));
+// Le scorciatoie di modifica battute mentre lo strato nasce sono del riquadro (#1623.3, #1509.5): incolla, seleziona tutto,
+// copia, taglia, annulla e rifai tornano come comandi; le altre (schede, zoom) restano a chi le prende.
+test('mentre lo strato nasce le scorciatoie di modifica si trattengono, col tasto di ogni sistema, e tornano come comandi', () => {
+  const { modifica } = require(join(ROOT, 'src', 'main', 'stratoDeiRiquadri.js'));
   const k = (key, m = {}) => ({ type: 'keyDown', key, ...m });
   for (const p of ['win32', 'linux']) {
-    assert.equal(incolla(k('v', { control: true }), p), 'paste');
-    assert.equal(incolla(k('V', { control: true, shift: true }), p), 'pasteAndMatchStyle');
-    assert.equal(incolla(k('v', { meta: true }), p), null);
+    const c = (key, m = {}) => modifica(k(key, { control: true, ...m }), p);
+    assert.equal(c('v'), 'paste');
+    assert.equal(c('V', { shift: true }), 'pasteAndMatchStyle');
+    assert.equal(c('a'), 'selectAll');
+    assert.equal(c('c'), 'copy');
+    assert.equal(c('x'), 'cut');
+    assert.equal(c('z'), 'undo');
+    assert.equal(c('Z', { shift: true }), 'redo');
+    assert.equal(c('y'), 'redo');
+    // Una tastiera cirillica: conta il tasto.
+    assert.equal(c('м', { code: 'KeyV' }), 'paste');
+    assert.equal(modifica(k('v', { meta: true }), p), null);
   }
-  assert.equal(incolla(k('v', { meta: true }), 'darwin'), 'paste');
-  assert.equal(incolla(k('v', { control: true }), 'darwin'), null);
+  const m = (key, x = {}) => modifica(k(key, { meta: true, ...x }), 'darwin');
+  assert.equal(m('v'), 'paste');
+  assert.equal(m('a'), 'selectAll');
+  assert.equal(m('Z', { shift: true }), 'redo');
+  assert.equal(m('y'), null);
+  assert.equal(modifica(k('v', { control: true }), 'darwin'), null);
+  assert.equal(modifica(k('a', { control: true }), 'darwin'), null);
   for (const p of ['win32', 'linux', 'darwin']) {
-    assert.equal(incolla(k('Insert', { shift: true }), p), 'paste');
-    for (const t of [k('v'), k('c', { control: true }), k('v', { control: true, alt: true }), { type: 'keyUp', key: 'v', control: true, meta: true }, k('v', { control: true, meta: true, isComposing: true })]) {
-      assert.equal(incolla(t, p), null, `${p}: ${JSON.stringify(t)}`);
+    assert.equal(modifica(k('Insert', { shift: true }), p), 'paste');
+    const mod = p === 'darwin' ? 'meta' : 'control';
+    for (const t of [k('v'), k('t', { [mod]: true }), k('w', { [mod]: true }), k('A', { [mod]: true, shift: true }), k('v', { control: true, alt: true }),
+      { type: 'keyUp', key: 'v', [mod]: true }, k('v', { control: true, meta: true }), k('v', { [mod]: true, isComposing: true })]) {
+      assert.equal(modifica(t, p), null, `${p}: ${JSON.stringify(t)}`);
     }
   }
 });

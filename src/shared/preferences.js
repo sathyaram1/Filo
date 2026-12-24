@@ -10,6 +10,10 @@
     if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
     return global.SN_SISTEMA.CATALOGO;
   }
+  function appPermesse() {
+    if (!global.SN_APP_PERMESSE && typeof require === 'function') require('./appPermesse.js');
+    return global.SN_APP_PERMESSE;
+  }
 
   // Interpreta un "sì/no" scritto in linguaggio naturale. true/false o null.
   function parsePrefBool(v) {
@@ -1750,6 +1754,18 @@
       },
     },
     {
+      scrive: ['schermo.fotoAllAssistente'],
+      aiuto: 'true | false (quando guardi una pagina di Filo ricevi anche la foto, non solo la descrizione di un altro modello; spenta, resta la descrizione e ogni sguardo costa un po\' meno)',
+      costo: 1,
+      keys: ['foto_assistente', 'foto all\'assistente', 'foto delle pagine di filo', 'l\'assistente vede la foto', 'assistente vede la foto',
+        'schermo.fotoallassistente'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { schermo: { fotoAllAssistente: b } }, label: `L'assistente vede la foto delle pagine di Filo → ${b ? 'sì' : 'no'}` };
+      },
+    },
+    {
       scrive: ['altreApp.enabled'],
       aiuto: 'true | false (accesa scarica e installa il componente con cui Filo legge e usa le altre applicazioni; spenta lo toglie)',
       keys: ['altre_applicazioni', 'filo può usare le altre applicazioni', 'filo puo usare le altre applicazioni', 'altre applicazioni',
@@ -1771,6 +1787,33 @@
           partial: { altreApp: { enabled: b } },
           label: `Filo può usare le altre applicazioni → ${b ? 'attiva (scarico il componente: l\'avanzamento è in Preferenze)' : 'spenta (il componente si toglie)'}`,
         };
+      },
+    },
+    // #1007 — il confine per applicazione: stringere 1, allargare una segnata «mai» 4 con la parola scritta, il resto un OK.
+    {
+      scrive: ['altreApp.applicazioni.*'],
+      aiuto: '"<applicazione>: usa | guarda | mai | chiede", più d\'una separate da ; (usa = può guardarla e usarla, guarda = '
+        + 'solo guardarla, mai = non la tocca né la vede, chiede = torna a chiedere la prima volta). Il nome come lo dice '
+        + 'l\'elenco delle finestre di computer(usa)',
+      keys: ['applicazioni_permesse', 'applicazioni permesse', 'permessi delle applicazioni', 'accesso alle applicazioni',
+        'quali applicazioni', 'applicazioni che filo può usare', 'applicazioni che filo puo usare', 'app permesse',
+        'applicazioni vietate', 'altreapp.applicazioni'],
+      costo: 2,
+      costoDi: (r, at) => appPermesse().costoDelPezzo(r.partial.altreApp.applicazioni, at),
+      // Per l'annullo e il ripristino, che giudicano il pezzo senza passare da qui: allargare una «mai» toglie un freno.
+      allenta: (r, at) => appPermesse().costoDelPezzo(r.partial.altreApp.applicazioni, at) === 4,
+      nascosta: () => !(global.SN_CONST && global.SN_CONST.altreAppOfferta && global.SN_CONST.altreAppOfferta()),
+      risk: 'Decide quali applicazioni del computer Filo può guardare e usare. «Può usarla»: legge le finestre e ci fa i gesti '
+        + 'che chiedi, e quelli che cambiano qualcosa te li chiede prima. «Solo guardarla»: le legge e basta. «Mai»: non le legge, '
+        + 'non le tocca e non le vede nell\'elenco delle finestre. Le applicazioni mai viste chiedono la prima volta.',
+      build(v, attuali) {
+        const P = appPermesse();
+        const r = P.leggiValore(v);
+        if (r.rifiuto) return { rifiuto: r.rifiuto, perModello: 'Valore: "<applicazione>: usa | guarda | mai | chiede".' };
+        // L'etichetta dice le voci che si scrivono davvero: «Banca Sella» detto cambia la «Banca» già scelta.
+        const partial = P.partialDi(r.voci, attuali);
+        const righe = Object.entries(partial.altreApp.applicazioni).map(([n, s]) => `${n} → ${P.ETICHETTE[s].toLowerCase()}`).join(', ');
+        return { partial, label: `Applicazioni che Filo può usare: ${righe}` };
       },
     },
     {
@@ -2156,7 +2199,7 @@
     // #737 — sta nella pagina Sicurezza accanto all'ad-block, ma non apre né chiude niente: si applica subito.
     {
       scrive: ['security.adSkip.enabled'],
-      aiuto: 'true | false (preme da solo il «Salta» delle pubblicità dei video, per esempio su YouTube)',
+      aiuto: 'true | false (preme da solo il «Salta» delle pubblicità dei video, per esempio su YouTube, dove manda avanti veloci anche quelle senza «Salta»)',
       costo: 1,
       keys: ['salta_pubblicita', 'salta pubblicità', 'salta pubblicita', 'salta le pubblicità', 'salta le pubblicita',
         'salta annunci', 'salta gli annunci', 'pubblicità dei video', 'pubblicita dei video', 'skip ads', 'salta ads'],
@@ -2385,7 +2428,7 @@
       allenta: (r) => r.partial.ownKeyAllProviders === true,
       risk: 'Le richieste pagate con la tua chiave OpenRouter potranno andare anche ai fornitori che Filo esclude '
         + 'perché producono modelli (come Google, OpenAI o xAI), che riceveranno i testi che mandi. Quelli che servono male '
-        + 'restano esclusi, e con «Solo modelli a pesi aperti» acceso anche chi produce i modelli. Coi crediti di Filo restano esclusi tutti.',
+        + 'restano esclusi, e con «Solo modelli a pesi aperti» acceso anche chi produce i modelli. Con la chiave di Filo restano esclusi tutti.',
       build(v) {
         const b = parsePrefBool(v);
         if (b === null) return null;
@@ -2462,7 +2505,7 @@
     },
     {
       scrive: ['monthlyLimitEur'],
-      aiuto: 'numero in euro (limite di spesa mensile di quello che paghi con le tue chiavi, non coi crediti di Filo; 0 = nessun limite)',
+      aiuto: 'numero in euro (limite di spesa mensile di quello che paghi con le tue chiavi, non con la chiave di Filo; 0 = nessun limite)',
       keys: ['limite_spesa', 'limite di spesa', 'limite spesa', 'limite di spesa mensile', 'limite mensile', 'budget mensile', 'spesa massima', 'limite costi', 'budget', 'tetto di spesa', 'tetto spesa'],
       costo: 2,
       allenta: (r, at) => {
@@ -2470,7 +2513,7 @@
         const prima = at && at.monthlyLimitEur;
         return prima == null || tetto(r.partial.monthlyLimitEur) > tetto(prima);
       },
-      risk: 'Imposta il tetto di spesa mensile per le richieste AI pagate con le tue chiavi (i crediti di Filo non contano; '
+      risk: 'Imposta il tetto di spesa mensile per le richieste AI pagate con le tue chiavi (la chiave di Filo non conta; '
         + '0 lo spegne). Alzarlo può far aumentare i costi; abbassarlo può bloccare le richieste una volta raggiunto il limite.',
       build(v) {
         let n = parseItalianNumber(v);
@@ -2495,9 +2538,10 @@
       risk: 'Decide quanto può costare al massimo un acquisto che Filo fa per te dentro un sito (0 lo toglie). Alzarlo lascia passare '
         + 'acquisti più cari; ogni acquisto chiede comunque la tua conferma con lo scontrino.',
       build(v) {
-        let n = parseItalianNumber(v);
-        if (!Number.isFinite(n) || n < 0) return null;
-        n = Math.min(100000, n);
+        // La regola del tetto sta con quelle degli acquisti: nel main la carica il loader, caricato da solo la chiede qui.
+        const A = global.SN_AGIRE_PAGINA || (require('./agirePagina.js'), global.SN_AGIRE_PAGINA);
+        const n = A.tettoValido(parseItalianNumber(v));
+        if (n == null) return null;
         const eur = n.toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
         return { partial: { acquistiPagina: { tettoPerAcquisto: n } }, label: n > 0 ? `Tetto per acquisto → ${eur} €` : 'Tetto per acquisto → nessuno' };
       },
@@ -2508,7 +2552,7 @@
       keys: ['avviso_modelli_costosi', 'avviso modelli costosi', 'avviso sui modelli costosi', 'soglia avviso costo modelli',
         'avviso costo modello', 'avviso costo modelli', 'modelli costosi', 'soglia modelli costosi'],
       costo: 1,
-      risk: 'Decide quando Filo ti avvisa che il modello scelto per una funzione consuma molti più crediti del predefinito.',
+      risk: 'Decide quando Filo ti avvisa che il modello scelto per una funzione costa molto più del predefinito.',
       build(v) {
         const s = String(v == null ? '' : v).trim().toLowerCase();
         let n = ['mai', 'spento', 'spenta', 'off', 'no', 'nessuno', 'disattiva', 'disattivato'].includes(s) ? 0 : parseItalianNumber(s);
@@ -2791,9 +2835,9 @@
       spentoAllenta: false,
       nome: 'Segnalazione automatica dei problemi',
       stati: ['attiva', 'disattivata'],
-      aiuto: 'true | false (segnala in forma anonima a chi sviluppa Filo quando non riesce a fare una cosa; tenerla attiva vale 10 crediti al giorno)',
+      aiuto: 'true | false (segnala in forma anonima a chi sviluppa Filo quando non riesce a fare una cosa)',
       risk: 'Decide se Filo manda da solo una segnalazione anonima e generica a chi lo sviluppa quando non riesce a fare '
-        + 'una cosa: mai indirizzi né testi delle conversazioni. Spegnerla toglie anche i 10 crediti extra al giorno.',
+        + 'una cosa: mai indirizzi né testi delle conversazioni.',
     }),
     interruttore({
       keys: ['contatori', 'contatori anonimi', 'contatori d\'uso', 'contatori giornalieri', 'statistiche d\'uso',
@@ -3187,6 +3231,19 @@
         return { partial: { spiegaAnticipata: { enabled: b } }, label: `Spiegazione preparata alla selezione → ${b ? 'attiva' : 'spenta'}` };
       },
     },
+    // ── #1985: i link preparati prima del clic (la pressione del tasto resta sempre) ──
+    {
+      scrive: ['precarico.visibili'],
+      aiuto: 'true | false (un modello dice quali link a schermo fanno un\'azione, e gli altri Filo li scarica in anticipo, a schermo e al passaggio del mouse: circa 2 $ al mese; spento, al modello non va niente e un link si scarica solo quando si preme il tasto)',
+      costo: 1,
+      keys: ['precarico_link_visibili', 'precarico dei link', 'precarica i link', 'precaricamento dei link', 'precarico delle pagine',
+        'precarica le pagine', 'link precaricati', 'prefetch', 'precarico.visibili'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { precarico: { visibili: b } }, label: `Link preparati prima del clic → ${b ? 'attivo' : 'spento'}` };
+      },
+    },
     {
       scrive: ['feedbackRilettura.enabled'],
       aiuto: 'true | false (prima che un feedback parta, Filo lo rilegge in cerca di dati sensibili e cose mandate per sbaglio e, se trova qualcosa, lo mostra prima di mandarlo; spenta, il feedback parte com\'è)',
@@ -3351,6 +3408,18 @@
         const b = parsePrefBool(v);
         if (b === null) return null;
         return { partial: { descriviImmagini: { enabled: b } }, label: `Descrizione di screenshot e immagini copiate → ${b ? 'attiva' : 'spenta'}` };
+      },
+    },
+    {
+      scrive: ['rifiutoModello.enabled'],
+      aiuto: 'true | false (quando il modello della chat rifiuta una cosa per un limite suo, sotto la risposta compaiono la riga che dice che il limite è del modello e non di Filo e il bottone per cercare su Google le parole dell\'utente o aprire l\'indirizzo che ha scritto)',
+      costo: 1,
+      keys: ['rifiuto_modello', 'bottone sotto i rifiuti', 'uscita dai rifiuti', 'rifiuti del modello', 'cerca su google sotto i rifiuti',
+        'rifiutomodello', 'rifiutomodello.enabled'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { rifiutoModello: { enabled: b } }, label: `Bottone sotto i rifiuti del modello → ${b ? 'attivo' : 'spento'}` };
       },
     },
     {
@@ -3527,7 +3596,13 @@
     const freno = typeof setter.allenta === 'function';
     let stringe = false;
     try { stringe = !freno && typeof setter.stringe === 'function' && !!setter.stringe(b, attuali); } catch (_) { stringe = false; }
-    const finale = freno ? (allenta ? 4 : 1) : (stringe ? 1 : setter.costo);
+    let finale = freno ? (allenta ? 4 : 1) : (stringe ? 1 : setter.costo);
+    // `costoDi(r, attuali)`: una voce con più di due versi (#1007) dà il costo da sé; il 4 è un freno tolto.
+    if (typeof setter.costoDi === 'function') {
+      try { finale = setter.costoDi(b, attuali); } catch (_) { finale = 4; }
+      if (![1, 2, 3, 4].includes(finale)) finale = 4;
+      allenta = finale === 4;
+    }
     return {
       ...b,
       costo: finale,
@@ -3591,7 +3666,8 @@
   function setterDi(percorso) {
     const p = String(percorso || '');
     const sotto = (x) => x.endsWith('.*') && p.length > x.length - 1 && p.startsWith(x.slice(0, -1));
-    return PREF_SETTERS.find((s) => Array.isArray(s.scrive) && (s.scrive.includes(p) || s.scrive.some(sotto))) || null;
+    // Chi scrive ogni voce di una mappa (`x.*`) è anche il setter della mappa intera, che una pagina mostra come elenco.
+    return PREF_SETTERS.find((s) => Array.isArray(s.scrive) && (s.scrive.includes(p) || s.scrive.includes(`${p}.*`) || s.scrive.some(sotto))) || null;
   }
 
   // Il setter che una chiave detta in chat sceglie, o null (anche quando è ambigua).
@@ -3601,8 +3677,8 @@
   }
 
   // Il rifiuto dell'interruttore dei fornitori esclusi chiesto senza una chiave propria (#962): lo legge l'utente.
-  const SENZA_CHIAVE_PROPRIA = 'serve una tua chiave OpenRouter, da mettere nella pagina Crediti. Senza, le richieste '
-    + 'le pagano i crediti di Filo, e lì i fornitori esclusi restano esclusi';
+  const SENZA_CHIAVE_PROPRIA = 'serve una tua chiave OpenRouter, da mettere nella pagina Uso di Filo. Senza, le richieste '
+    + 'passano dalla chiave di Filo, e lì i fornitori esclusi restano esclusi';
 
   // Un pezzo di impostazioni scritto per intero, come l'annullo di un cambio (#1840): abbassa una difesa se uno dei freni
   // che tocca, giudicato dal suo setter come una richiesta in chat, la allenta. Un freno che non si sa giudicare la abbassa.

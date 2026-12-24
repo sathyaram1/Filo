@@ -115,6 +115,19 @@ aggiunge lì.
   collegamento si rompe, senza gli altri Filo non compare nel menu di sistema e la
   finestra non si aggancia alla propria icona.
 
+## Le protezioni dell'eseguibile valgono su tutti e tre
+
+I fusibili di Electron (cookie cifrati, niente Node da riga di comando, archivio verificato:
+la fila sta in `src/shared/fusibiliDelPacchetto.js`) li scrive `scripts/after-pack.js` per
+PRIMI, su ogni sistema (#1540): la firma del Mac deve coprire il binario già cambiato, e il
+lanciatore di Linux sposta l'eseguibile. Del Mac universale si tocca solo l'app fusa, che
+porta i fili delle due architetture: le copie intermedie restano identiche. L'archivio
+verificato su Mac e Windows ferma Filo all'avvio se l'impronta dichiarata manca o non
+torna: after-pack la confronta prima di accendere il fusibile, e la pubblicazione rilegge
+fila e impronta sui pacchetti finiti (`scripts/controlla-fusibili.mjs`). Su Linux Electron
+l'impronta non la guarda. Il motore delle prove resta senza: Playwright passa `--inspect` e
+il debug remoto.
+
 ## Come si verifica senza la macchina
 
 - **«Verifica build Mac»** (`.github/workflows/verifica-mac.yml`) costruisce davvero il
@@ -156,6 +169,18 @@ costruisce il codice di QUEL tag e gli riattacca i suoi file, senza far girare l
 senza pubblicare una versione nuova. Il feedback dell'allarme manda proprio lì, e il nome
 della casella vive in `casella()` dello script, così i due non divergono.
 
+**Una versione ha una pagina sola.** electron-builder, da 26, carica installer e blockmap
+con due pubblicatori, e ognuno, se non trova la bozza, ne apre una sua. La v0.3.36 è nata
+doppia: una bozza è diventata pubblica, l'altra è rimasta nascosta, e Mac e Linux ci hanno
+attaccato i loro file, perché electron-builder prende la prima pagina col numero giusto,
+bozze comprese (#3623). `scripts/release-pagina.mjs` apre la bozza prima della costruzione
+per Windows (`--bozza`) e, prima di quelle per Mac e Linux, toglie le bozze doppie di una
+versione già pubblicata (`--pubblicata`): così anche l'avvio a mano ripara una versione
+nata doppia. Se la mappa dell'installer per Windows sta solo nella bozza, prima la porta
+sulla pagina pubblicata: Mac e Linux non la rifanno, e senza ogni aggiornamento da quella
+versione scarica tutto. Qual è la pagina di una versione lo dice `pagineDellaVersione()`,
+sempre lì: la usa anche l'avviso, che fra una bozza e una pagina pubblicata legge la seconda.
+
 Un guasto lo si racconta **per quello che è**, e lo dice solo la pagina della versione:
 l'avviso la legge da sé (`GH_TOKEN` nel suo passo), e vale anche l'elenco del controllo
 finale. Dare per perso tutto manda chi lo prende a cercare un guasto più grosso di quello
@@ -181,7 +206,7 @@ verifica). Senza release lette, o senza quello strumento, la chiave è della ver
 feedback vive nel repo, e la copia di lavoro del lavoro di piattaforma diventa quella del
 tag a cui ci si attacca: un tag vecchio non ce l'ha, e se il prelievo fallisce non c'è
 niente. Quindi il primo passo preleva il codice di QUESTA corsa e il secondo ne copia
-`release-platform-alarm.mjs` e `build-alarm.mjs` sotto `runner.temp`; da lì in poi
+`release-platform-alarm.mjs` con gli script che importa sotto `runner.temp`; da lì in poi
 l'allarme e il controllo finale usano quella copia, non `scripts/`.
 
 **E se l'allarme non parte, la corsa non resta verde.** Il passo riprova tre volte, poi

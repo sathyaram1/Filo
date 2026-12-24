@@ -133,6 +133,8 @@
     // true dopo il primo comando che Filo propone o esegue in chat: la frase che
     // spiega il terminale si dice una volta sola, anche dopo un riavvio (#892).
     FILO_TERMINALE_SPIEGATO: 'filo_terminale_spiegato',
+    // Gli autori di cui l'utente si è fidato e ciò che è arrivato da fuori col terminale (cloni, scaricati) (#1313).
+    FILO_TERMINALE_FIDUCIA: 'filo_terminale_fiducia',
     // I siti (dominio registrabile) dove Filo ha visto un campo password o carta: restano delicati anche dopo un
     // riavvio, quando la scheda riaperta è già dentro l'area riservata e il campo non c'è più (#1004).
     SITI_CON_CAMPI: 'filo_siti_con_campi',
@@ -154,6 +156,9 @@
     FILO_PROXY_RULES: 'filo_proxy_rules',
     // Siti che l'utente vuole sempre aperti (#823): { <host>: { ts } }. La pulizia delle schede non li archivia.
     FILO_KEEP_OPEN: 'filo_keep_open',
+    // Lo zoom dato ai siti (#2815.1): { <host>: livello }, solo quelli lontani dal 100% e mai dall'incognito. La scrive
+    // solo src/main/tabs/zoomPerSito.js; cancellare la cronologia di un sito toglie la sua voce.
+    ZOOM_SITI: 'filo_zoom_siti',
     // Quante volte ogni voce di un menu a comparsa è stata scelta (#1129): { <menu>: { <url>: n } }. La più usata
     // si prepara nascosta all'apertura del menu (src/main/services/vociMenuUsate.js).
     VOCI_MENU_USATE: 'filo_voci_menu_usate',
@@ -198,7 +203,8 @@
     // campo `maxSessions`). Intervallo SUO, non quello dei bilanci qui sopra:
     // uno zero sarebbe un interruttore master di nascosto, e quello esiste già.
     MAX_SESSIONS_MIN: 1,
-    MAX_SESSIONS_MAX: 20,
+    // Il massimo è lo stesso del server (policy.MAX_SESSIONS_LIMIT): una prova del server li confronta.
+    MAX_SESSIONS_MAX: 40,
     // Il freno d'emergenza dell'owner (SPEC-MANUTENTORE § 2): il server, senza il campo, ne lascia 20; quante ne
     // lavorano davvero lo sceglie il manutentore sotto questo numero.
     MAX_SESSIONS_DEFAULT: 20,
@@ -326,6 +332,8 @@
     EMBED_COOKIE_CHECK: 'embed_cookie_check',
     // Un'immagine creata su richiesta in chat (#2272): un modello che restituisce immagini.
     IMAGE_GEN: 'image_gen',
+    // Quali link a schermo fanno un'azione invece di aprire una pagina (#1985): una chiamata per lotto, prima del precarico.
+    PRECARICO_LINK: 'prefetch_link_judge',
   };
 
   const MODELLI = global.SN_MODELLI.crea({ ACTIONS, POLITICA });
@@ -438,6 +446,13 @@
     }
     return out;
   }
+
+  // Chiavi di storage.json che restano al main: nessuna pagina filo:// le legge o le scrive, l'esportazione non le
+  // porta nemmeno con le chiavi (#1042: la privata dei feedback, se un vecchio Filo l'ha lasciata lì).
+  const CHIAVI_STORAGE_SOLO_MAIN = Object.freeze(['feedbackPrivateKey']);
+
+  // L'accesso non riuscito senza un perché dal main (il canale è caduto): bacheca e Gestione dicono la stessa cosa.
+  const FRASE_ACCESSO_FALLITO = 'Accesso non riuscito: riprova.';
 
   // I posti dei segreti dell'utente nelle impostazioni, come percorsi: l'esportazione li porta solo se chiesto (#905),
   // i segreti custoditi li tengono fuori da uscite e prompt (#2134), e sul disco vanno cifrati col portachiavi
@@ -1001,12 +1016,15 @@
     },
     // Filo guarda una finestra o lo schermo quando glielo chiedi in chat (#778). Spenta all'installazione: guardare
     // fuori da Filo si accende per scelta, e anche accesa la prima occhiata a ogni finestra di un'altra app chiede.
+    // `fotoAllAssistente`: la foto di una pagina di Filo va anche al modello della chat, non solo la descrizione (#2363.1).
     schermo: {
       guarda: false,
+      fotoAllAssistente: true,
     },
     // #779 — Filo può usare le altre applicazioni: accesa scarica il driver esterno (src/main/services/altreApp), spenta
-    // lo toglie. Spenta di serie: chi non la accende non scarica niente.
-    altreApp: { enabled: false },
+    // lo toglie. Spenta di serie: chi non la accende non scarica niente. `applicazioni` (#1007): { nome: usa|guarda|mai|chiede },
+    // vuoto di serie = ogni applicazione chiede la prima volta (src/shared/appPermesse.js).
+    altreApp: { enabled: false, applicazioni: {} },
     // Proxy per-tab — "Apri da un altro paese" (vedi docs/proxy-per-tab-spec.md).
     // Endpoint del provider come template URL con {country} sostituito dal
     // codice paese (es. 'socks5://user-{country}:pass@gate.provider.com:7000').
@@ -1046,6 +1064,8 @@
     // #818 — la spiegazione che parte appena selezioni un testo, così al tasto destro è già pronta. Spenta, parte
     // solo dal tasto destro: si aspetta un po' e si spende meno.
     spiegaAnticipata: { enabled: true },
+    // #1985 — a rete ferma Filo precarica i link a schermo della pagina. Il precarico al passaggio del mouse non si spegne.
+    precarico: { visibili: true },
     // #1403 — L0: prima che un feedback parta, un modello lo rilegge in cerca di dati sensibili e invii per sbaglio.
     feedbackRilettura: { enabled: true },
     // D73 (#981) — F12 e «Ispeziona» sui siti, mai sulle pagine di Filo: spento di serie, accenderlo allenta una difesa.
@@ -1063,6 +1083,8 @@
     // #1274 — la descrizione che un modello scrive da sé per ogni screenshot e immagine copiata: dà il nome del file e la
     // riga della cronologia appunti. Spenta, l'immagine resta qui e il file prende data e ora.
     descriviImmagini: { enabled: true },
+    // #2923 — sotto un rifiuto del modello, la riga che lo attribuisce al modello e il bottone per cercare o aprire da sé.
+    rifiutoModello: { enabled: true },
     // #969 — i contatori giornalieri anonimi (decisione dell'owner D52: accesi di serie). Spenti, non si conta niente
     // e non parte niente: src/main/services/contatori.js.
     contatori: { attivi: true },
@@ -1657,6 +1679,9 @@
   const FILO_CHAT_TRIAGE_CHARS = 4000;
   // Risposte tenute in cache per OGNI funzione (#1097.4), non per tutte insieme.
   const AI_CACHE_MAX_PER_FUNZIONE = 200;
+  // Tetto del file della cache delle risposte (#1258): il caso peggiore realistico (circa 45 funzioni × 200 risposte
+  // × 2 KB, 18 MB) sta nelle voci vive, tre quarti del tetto; il resto è il margine per le righe da compattare.
+  const AI_CACHE_MAX_BYTES = 32 * 1024 * 1024;
   const CLIPBOARD_HISTORY_MAX = 50;
 
   const PAGES_WITHOUT_MENU_PREFIXES = [
@@ -1690,7 +1715,8 @@
   const ALTRE_APP_IN_USO = true;
   function altreAppOfferta(env = typeof process !== 'undefined' && process ? process.env : null) {
     if (ALTRE_APP_IN_USO) return true;
-    return !!(env && env.FILO_USER_DATA && env.FILO_ALTRE_APP_PACCHETTI);
+    const prova = typeof global.SN_VARIABILE_DI_PROVA === 'function' && global.SN_VARIABILE_DI_PROVA('FILO_USER_DATA');
+    return !!(env && prova && env.FILO_ALTRE_APP_PACCHETTI);
   }
 
   global.SN_CONST = {
@@ -1731,6 +1757,8 @@
     credenzialiProxy,
     segretiDelProxy,
     percorsiSegreti,
+    CHIAVI_STORAGE_SOLO_MAIN,
+    FRASE_ACCESSO_FALLITO,
     CAMPO_SEGRETI_CIFRATI,
     campiSegreti,
     haSegreti,
@@ -1800,6 +1828,7 @@
     SAVED_PAGES_TOLTE_MINIATURE,
     EMBED_DIM,
     AI_CACHE_MAX_PER_FUNZIONE,
+    AI_CACHE_MAX_BYTES,
     CLIPBOARD_HISTORY_MAX,
     PAGES_WITHOUT_MENU_PREFIXES,
   };

@@ -8,7 +8,8 @@
   if (!/^https?:$/.test(location.protocol)) return;
   const C = global.SN_CAMPO_ACCESSO;
   const chrome = global.chrome;
-  if (!C || !chrome || !chrome.runtime) return;
+  const V = global.SN_CAMPO_COPERTO;
+  if (!C || !V || !chrome || !chrome.runtime) return;
 
   const MSG = (global.SN_MSG && global.SN_MSG.MSG) || {};
   const T = MSG.PROPOSTA_EMAIL || 'proposta_email';
@@ -20,7 +21,7 @@
   const OPACITA_MIN = 0.25;
   const LARGO_MIN = 20;
   const ALTO_MIN = 10;
-  // Un fuoco nato da un clic dell'utente sul campo (o sulla sua etichetta) poco prima non l'ha deciso la pagina.
+  // Un fuoco nato da un clic dell'utente sul campo poco prima non l'ha deciso la pagina.
   const GESTO_MS = 1500;
 
   // Per campo: la sua chiave (stabile finché il nodo vive) e l'ultimo valore scritto dall'utente stesso.
@@ -59,32 +60,37 @@
 
   function idoneo(el) {
     if (!el || el.nodeType !== 1 || String(el.tagName).toLowerCase() !== 'input') return false;
-    let label = '';
-    try { const l = el.labels && el.labels[0]; if (l) label = l.textContent || ''; } catch (_) {}
-    const attr = (n) => el.getAttribute(n) || '';
-    let labelledBy = '';
-    try {
-      const radice = el.getRootNode();
-      const cerca = radice && typeof radice.getElementById === 'function' ? radice : document;
-      labelledBy = attr('aria-labelledby').split(/\s+/).filter(Boolean).slice(0, 8)
-        .map((id) => { const n = cerca.getElementById(id); return n ? n.textContent || '' : ''; }).join(' ');
-    } catch (_) {}
-    return C.chiedeAccesso({
-      tag: 'input', type: el.type, autocomplete: attr('autocomplete'), name: attr('name'), id: el.id || '',
-      placeholder: attr('placeholder'), ariaLabel: attr('aria-label'), labelledBy, title: attr('title'), label,
-      disabled: el.disabled, readOnly: el.readOnly,
-    }, location.hostname);
+    return C.chiedeAccesso(C.trattiDi(el), location.hostname);
   }
 
-  // L'ultimo clic vero in questo documento, col percorso: dice se il fuoco a un campo l'ha dato l'utente.
-  let gesto = null;
+  // L'ultimo clic e l'ultimo tasto veri in questo documento, col percorso: dicono se il fuoco a un campo l'ha dato
+  // l'utente e se ci sta scrivendo lui (un `input` è isTrusted anche quando lo causa la pagina con execCommand). Quelli
+  // dati prima che questo script partisse li ha tenuti il preload (gestoDiAvvio.js).
+  const GESTO_DI_AVVIO = Symbol.for('filo:proposta-email-gesto-di-avvio');
+  const avvio = global[GESTO_DI_AVVIO] || null;
+  if (avvio) { avvio.smetti(); delete global[GESTO_DI_AVVIO]; }
+  let gesto = avvio && avvio.visti.pointerdown;
+  let battuta = avvio && avvio.visti.keydown;
+  const percorso = (e) => { try { return e.composedPath(); } catch (_) { return []; } };
+  const recente = (g) => !!g && performance.now() - g.t < GESTO_MS;
+  const nelCampo = (g, el) => !!g && (g.p.includes(el) || V.clicSullEtichetta(g, el));
+
+  // Il campo cliccato resta tale quando è la pagina intera a perdere il fuoco (l'utente preme la proposta, o cambia
+  // scheda) e tornando lo riprende lui. Se è la pagina a toglierglielo e ridarglielo no: sceglierebbe lei il momento.
+  // Si distinguono dal nodo attivo: tolto dalla pagina, anche da quella sopra un riquadro, il campo non lo è più.
+  let sospeso = null;
+
+  // La proposta compare solo nel campo che l'utente ha cliccato (D-366, D-389): né il fuoco dato dalla pagina, anche
+  // cliccando un'etichetta che lei disegna dove vuole, né le battute dicono che il campo si vede.
   function premuto(e) {
     if (!e.isTrusted) return;
-    let p = [];
-    try { p = e.composedPath(); } catch (_) { p = []; }
-    gesto = { t: performance.now(), p };
+    gesto = { t: performance.now(), p: percorso(e), x: e.clientX, y: e.clientY };
     const c = corrente;
-    if (c && attivo() === c.el && suCampo(p, c.el)) { c.dalUtente = true; c.muto = false; invia('clic'); }
+    if (c && attivo() === c.el && nelCampo(gesto, c.el)) { c.cliccato = true; c.muto = false; invia('clic'); }
+  }
+
+  function battuto(e) {
+    if (e.isTrusted) battuta = { t: performance.now(), p: percorso(e) };
   }
 
   function suCampo(percorso, el) {
@@ -93,136 +99,8 @@
     return percorso.some((n) => n === el || labels.includes(n));
   }
 
-  function dalUtente(el) {
-    return !!gesto && performance.now() - gesto.t < GESTO_MS && suCampo(gesto.p, el);
-  }
-
-  // Opacità vista dall'utente: quella di tutti gli antenati, anche attraverso gli shadow root, filtri compresi.
-  function opacita(el) {
-    let o = 1;
-    for (let n = el, i = 0; n && i < 256; i++) {
-      if (n.nodeType === 1) {
-        let cs = null;
-        try { cs = n.ownerDocument.defaultView.getComputedStyle(n); } catch (_) { cs = null; }
-        if (cs) {
-          if (n === el && (cs.visibility === 'hidden' || cs.visibility === 'collapse')) return 0;
-          const v = parseFloat(cs.opacity);
-          if (Number.isFinite(v)) o *= v;
-          for (const m of String(cs.filter || '').matchAll(/opacity\(\s*([\d.]+)\s*(%?)\s*\)/g)) {
-            const f = parseFloat(m[1]);
-            if (Number.isFinite(f)) o *= m[2] ? f / 100 : f;
-          }
-        }
-      }
-      n = n.assignedSlot || n.parentElement || (n.parentNode && n.parentNode.host) || null;
-    }
-    return o;
-  }
-
   function tenue(el, r) {
-    return r.width < LARGO_MIN || r.height < ALTO_MIN || opacita(el) < OPACITA_MIN;
-  }
-
-  // L'alfa di un colore calcolato (rgb(), rgba(), color(… / a), transparent); una forma ignota vale opaca.
-  function alfa(c) {
-    const s = String(c || '').trim();
-    if (!s || s === 'transparent') return 0;
-    const m = s.match(/^rgba?\(([^)]*)\)$/);
-    if (m) {
-      const p = m[1].split(/[\s,/]+/).filter(Boolean);
-      return p.length >= 4 ? parsePct(p[3]) : 1;
-    }
-    const b = s.match(/\/\s*([\d.]+%?)\s*\)$/);
-    return b ? parsePct(b[1]) : 1;
-  }
-  function parsePct(v) {
-    const f = parseFloat(v);
-    if (!Number.isFinite(f)) return 1;
-    return /%$/.test(v) ? f / 100 : f;
-  }
-  const visto = (c) => alfa(c) > 0.1;
-
-  // Un campo che non disegna niente di suo (fondo, bordo, contorno, ombra, testo, segnaposto, cursore) non si vede,
-  // qualunque cosa ci stia sotto: la pagina lo posa sopra il suo «Accetta».
-  function spoglio(el) {
-    let cs = null;
-    try { cs = el.ownerDocument.defaultView.getComputedStyle(el); } catch (_) { return false; }
-    if (!cs) return false;
-    if (visto(cs.backgroundColor) || (cs.backgroundImage && cs.backgroundImage !== 'none')) return false;
-    for (const lato of ['Top', 'Right', 'Bottom', 'Left']) {
-      const st = cs[`border${lato}Style`];
-      if (st !== 'none' && st !== 'hidden' && parseFloat(cs[`border${lato}Width`]) > 0 && visto(cs[`border${lato}Color`])) return false;
-    }
-    if (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 && visto(cs.outlineColor)) return false;
-    if (cs.boxShadow && cs.boxShadow !== 'none' && (cs.boxShadow.match(/[a-z-]+\([^)]*\)/g) || ['rgb(0,0,0)']).some(visto)) return false;
-    const testo = visto(cs.color) && visto(cs.webkitTextFillColor || cs.color);
-    if (el.value && testo) return false;
-    if (!el.value && el.placeholder) {
-      let ph = null;
-      try { ph = el.ownerDocument.defaultView.getComputedStyle(el, '::placeholder'); } catch (_) { ph = null; }
-      if (!ph || visto(ph.color)) return false;
-    }
-    const cursore = !cs.caretColor || cs.caretColor === 'auto' ? cs.color : cs.caretColor;
-    return !visto(cursore);
-  }
-
-  // Un velo che lascia passare i clic (pointer-events: none) non risponde ai punti: la ricerca per punti non lo vede,
-  // eppure copre il campo. Si cercano, fra i nodi del documento, quelli opachi sopra ogni punto del campo.
-  const NODI_MAX = 20000;
-  const VELO_MS = 1000;
-  const veli = new WeakMap();
-  function velato(el, r, win, xs, ys, { dubbio = true } = {}) {
-    const ora = performance.now();
-    const prima = veli.get(el);
-    if (prima && ora - prima.t < VELO_MS && prima.k === `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`) return prima.v;
-    const v = cercaVelo(el, r, win, xs, ys, dubbio);
-    veli.set(el, { t: ora, v, k: `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}` });
-    return v;
-  }
-
-  function cercaVelo(el, r, win, xs, ys, dubbio) {
-    const punti = [];
-    for (const fy of ys) for (const fx of xs) {
-      const x = r.left + r.width * fx; const y = r.top + r.height * fy;
-      if (x >= 0 && y >= 0 && x < win.innerWidth && y < win.innerHeight) punti.push({ x, y, coperto: false });
-    }
-    if (!punti.length) return false;
-    const doc = el.ownerDocument;
-    // Il campo dentro uno shadow root sta, per il documento, al posto del suo host.
-    let cima = el;
-    for (let i = 0; i < 32; i++) { const h = cima.getRootNode && cima.getRootNode().host; if (!h) break; cima = h; }
-    let csCima = null;
-    try { csCima = win.getComputedStyle(cima); } catch (_) { csCima = null; }
-    const posCima = !!csCima && csCima.position !== 'static';
-    const zCima = csCima ? (parseInt(csCima.zIndex, 10) || 0) : 0;
-    let walker;
-    try { walker = doc.createTreeWalker(doc.documentElement, 1); } catch (_) { return false; }
-    let n = walker.currentNode; let contati = 0; let liberi = punti.length;
-    for (; n; n = walker.nextNode()) {
-      if (++contati > NODI_MAX) return dubbio;
-      if (n === cima || n.contains(cima) || cima.contains(n)) continue;
-      let b;
-      try { b = n.getBoundingClientRect(); } catch (_) { continue; }
-      if (b.width <= 0 || b.height <= 0) continue;
-      const sotto = punti.filter((p) => !p.coperto && p.x >= b.left && p.x < b.right && p.y >= b.top && p.y < b.bottom);
-      if (!sotto.length) continue;
-      let cs;
-      try { cs = win.getComputedStyle(n); } catch (_) { continue; }
-      if (cs.pointerEvents !== 'none' || cs.visibility !== 'visible') continue;
-      const pieno = visto(cs.backgroundColor) && alfa(cs.backgroundColor) >= 0.5
-        || (cs.backgroundImage && cs.backgroundImage !== 'none')
-        || /^(img|canvas|video|svg|picture|iframe|object|embed)$/i.test(n.tagName || '');
-      if (!pieno || opacita(n) < 0.5) continue;
-      const pos = cs.position !== 'static';
-      const z = parseInt(cs.zIndex, 10) || 0;
-      if (pos && z < 0) continue;
-      const dopo = !!(cima.compareDocumentPosition(n) & 4);
-      const sopra = dopo ? !(posCima && zCima > z) : (pos && (!posCima || z > zCima));
-      if (!sopra) continue;
-      for (const p of sotto) { p.coperto = true; liberi--; }
-      if (!liberi) return true;
-    }
-    return false;
+    return r.width < LARGO_MIN || r.height < ALTO_MIN || V.opacita(el) < OPACITA_MIN;
   }
 
   // Un nodo coperto da un altro (o tagliato via) non risponde ai punti dove sta: basta un punto che risponda.
@@ -254,7 +132,7 @@
 
   // Un riquadro (iframe) che l'utente non vede, o che la pagina copre per intero, nasconde il campo che contiene.
   function riquadroVisto(fe, fr, win) {
-    return !tenue(fe, fr) && scoperto(fe, fr, win, ...PUNTI_RIQUADRO) && !velato(fe, fr, win, ...PUNTI_RIQUADRO);
+    return !tenue(fe, fr) && scoperto(fe, fr, win, ...PUNTI_RIQUADRO) && !V.velato(fe, fr, win, ...PUNTI_RIQUADRO);
   }
 
   function fuoriVista(r, win) {
@@ -286,13 +164,13 @@
   }
 
   // Il campo in px CSS della scheda (o del suo riquadro di un'altra origine, `ancora`); { w: 0 } se non si vede.
-  // Coperto da un nodo che prende i clic conta solo se il fuoco l'ha dato la pagina: un clic vero arrivato al campo
-  // dice che l'utente lo vede. Un velo che lascia passare i clic conta sempre: il clic l'ha attraversato.
-  function rettangolo(el, { utente = false } = {}) {
+  // Si misura solo un campo che l'utente ha cliccato: un nodo sopra che prende i clic non serve cercarlo, un velo che li
+  // lascia passare sì, perché il clic l'ha attraversato.
+  function rettangolo(el) {
     let r;
     try { r = el.getBoundingClientRect(); } catch (_) { return null; }
-    if (tenue(el, r) || spoglio(el) || (!utente && !scoperto(el, r, window, ...PUNTI_CAMPO))
-      || velato(el, r, window, ...PUNTI_CAMPO, { dubbio: !utente })) return { x: 0, y: 0, w: 0, h: 0, ancora: null };
+    if (tenue(el, r) || V.spoglio(el)
+      || V.velato(el, r, window, ...PUNTI_CAMPO, { dubbio: false })) return { x: 0, y: 0, w: 0, h: 0, ancora: null };
     const p = risali(r, window);
     if (!p) return null;
     if (p.fuori) return { x: 0, y: 0, w: 0, h: 0, ancora: null };
@@ -308,7 +186,7 @@
   function invia(motivo) {
     const c = corrente;
     if (!c || c.muto) return;
-    const r = rettangolo(c.el, { utente: c.dalUtente });
+    const r = c.cliccato ? rettangolo(c.el) : { x: 0, y: 0, w: 0, h: 0, ancora: null };
     if (!r) { c.muto = true; return; }
     const valore = String(c.el.value || '');
     const digitato = valore === c.dati.digitato;
@@ -327,8 +205,9 @@
   function suInput(e) {
     const c = corrente;
     if (!c || bersaglio(e) !== c.el) return;
-    if (e.isTrusted) c.dati.digitato = String(c.el.value || '');
-    invia(e.isTrusted ? 'scrive' : 'input');
+    const suo = e.isTrusted && recente(battuta) && battuta.p.includes(c.el);
+    if (suo) c.dati.digitato = String(c.el.value || '');
+    invia(suo ? 'scrive' : 'input');
   }
 
   function passo() {
@@ -341,7 +220,10 @@
   function inizia(el) {
     let dati = perCampo.get(el);
     if (!dati) { dati = { campo: chiave(), digitato: '' }; perCampo.set(el, dati); }
-    corrente = { el, dati, firma: '', muto: false, dalUtente: dalUtente(el), ancora: chiave(), timer: setInterval(passo, PASSO_MS) };
+    const ripreso = sospeso && sospeso.el === el ? sospeso : null;
+    const cliccato = !!ripreso || (recente(gesto) && nelCampo(gesto, el));
+    // Col segno di prima il main sa già dov'è il riquadro: con uno nuovo la proposta sparirebbe un attimo sotto il dito.
+    corrente = { el, dati, firma: '', muto: false, cliccato, ancora: ripreso ? ripreso.ancora : chiave(), timer: setInterval(passo, PASSO_MS) };
     el.addEventListener('input', suInput, true);
   }
 
@@ -352,6 +234,7 @@
     clearInterval(c.timer);
     c.el.removeEventListener('input', suInput, true);
     ultimo = c;
+    if (c.cliccato && attivo() === c.el) sospeso = c;
     if (!c.muto) send({ type: T, fase: 'via', campo: c.dati.campo });
   }
 
@@ -360,9 +243,8 @@
     if (attivo() !== el) return;
     if (corrente && corrente.el === el) { corrente.muto = false; invia(motivo); return; }
     if (corrente) chiudi();
-    if (!idoneo(el)) return;
-    inizia(el);
-    invia(motivo);
+    if (idoneo(el)) { inizia(el); invia(motivo); }
+    sospeso = null;
   }
 
   // Valore, `input` vero (execCommand: lo vedono i framework come una battitura) e `change`.
@@ -381,10 +263,13 @@
   }
 
   window.addEventListener('pointerdown', premuto, true);
+  window.addEventListener('keydown', battuto, true);
   document.addEventListener('focusin', (e) => entra(bersaglio(e), 'focus'), true);
   document.addEventListener('focusout', (e) => {
     if (corrente && bersaglio(e) === corrente.el) chiudi();
   }, true);
+  // Tornando alla pagina il campo riprende il fuoco subito, nello stesso giro: dopo, a darglielo è la pagina.
+  window.addEventListener('focus', (e) => { if (e.target === window) setTimeout(() => { sospeso = null; }, 0); }, true);
 
   // I riquadri di un'altra origine con dentro un campo seguito, per segno: si rimisurano finché hanno il fuoco.
   const riquadri = new Map();
@@ -466,6 +351,8 @@
   // Nei riquadri il content script arriva al primo gesto, a campo già preso; nella pagina, dopo un autofocus.
   try {
     const a = attivo();
+    // Un clic dato mentre la pagina caricava vale quanto ci ha messo: il campo l'ha tenuto a fuoco fin qui.
+    if (a && nelCampo(gesto, a)) sospeso = { el: a, ancora: chiave() };
     if (document.hasFocus() && a) entra(a, 'focus');
   } catch (_) {}
 

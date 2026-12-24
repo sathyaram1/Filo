@@ -506,6 +506,19 @@ test('una password scritta in chat come risposta a chi la chiede non parte, anch
   for (const t of await partiti()) expect(t).not.toContain('Gatto2024');
 });
 
+// #3353 — col dizionario di Filo la frase che spiega la password parte intera; la password scritta prima del nome no.
+test('la frase che spiega la password parte intera al modello, la password scritta prima del suo nome no', async ({ app, openTab, testServer }) => {
+  const page = await apri(app, openTab, testServer, {});
+  await expect.poll(() => app.evaluate(() => globalThis.__filoDizionarioDiFilo.stato().fase), { timeout: 20_000 }).toBe('pronto');
+  const partiti = await spiaPartiti(app);
+  await page.locator('#ta').click();
+  await batti(page, 'la password è memorizzata nel browser ');
+  await expect.poll(async () => (await partiti()).some((t) => t.includes('la password è memorizzata nel browser')), { timeout: 5000 }).toBe(true);
+  await batti(page, 'e Gatto2024 is my wifi password ');
+  await expect.poll(async () => (await partiti()).some((t) => t.includes('[dato riservato] is my wifi password')), { timeout: 5000 }).toBe(true);
+  for (const t of await partiti()) expect(t).not.toContain('Gatto2024');
+});
+
 test('nella casella di una riga il controllo chiesto col tasto destro non porta la password data in risposta', async ({ app, openTab, testServer }) => {
   const page = await apri(app, openTab, testServer, {});
   const partiti = await spiaPartiti(app);
@@ -529,6 +542,35 @@ test('il controllo ragionato, a fine frase, non porta la password data in rispos
   const tutti = await partiti();
   expect(tutti.some((t) => t.includes('proponi SUGGERIMENTI') && t.includes('certo, [dato riservato].'))).toBe(true);
   for (const t of tutti) expect(t).not.toContain('Gatto2024');
+});
+
+// #1690.1 — «stnaco.no» ha la forma di un sito, ma è uno spazio dimenticato: il segno non aspetta il modello.
+test('una parola sbagliata col punto attaccato alla parola dopo ha il segno subito, anche col modello spento; un sito no', async ({ app, openTab, testServer }) => {
+  const page = await apri(app, openTab, testServer, { correttore: { modelloErrori: false } });
+  for (const campo of ['#ta', '#ce']) {
+    await page.locator(campo).click();
+    await batti(page, 'sono stnaco.no grazie, preso su amazon.it e letto su claude.ai');
+    const prima = Date.now();
+    await expect(errore(page, 'stnaco')).toHaveCount(1, { timeout: 4000 });
+    console.log(`segno dopo ${Date.now() - prima} ms (${campo})`);
+    await batti(page, '. ho fnito.ma poi torno, ecco perchè.ma dopo ');
+    await expect(errore(page, 'fnito')).toHaveCount(1, { timeout: 4000 });
+    await expect(errore(page, 'perchè')).toHaveCount(1, { timeout: 4000 });
+    expect(await segniDi(page, '.sn-spell-overlay .sn-errore').allTextContents()).toEqual(['stnaco', 'fnito', 'perchè']);
+    if (campo === '#ta') await page.screenshot({ path: 'tests/.shots/punto-attaccato.png' });
+    const menu = await tastoDestroSu(page, errore(page, 'stnaco'));
+    await menu.locator('.sn-menu-correction-main', { hasText: 'stanco' }).first().click();
+    await expect.poll(() => page.locator(campo).evaluate((el) => el.value ?? el.textContent)).toContain('sono stanco.no grazie, preso su amazon.it');
+  }
+});
+
+test('col modello acceso la parola attaccata dal punto parte fra i candidati del controllo rapido', async ({ app, openTab, testServer }) => {
+  const page = await apri(app, openTab, testServer, { errori: { stnaco: ['stanco', 'Refuso: «stanco».'] } });
+  await page.locator('#ta').click();
+  await batti(page, 'sono stnaco.no grazie ');
+  await expect(errore(page, 'stnaco')).toHaveCount(1, { timeout: 4000 });
+  await expect(errore(page, 'stnaco')).not.toHaveClass(/sn-dubbio/, { timeout: 6000 });
+  expect((await rapide(app)).map((r) => String(r.candidati)).join('\n')).toContain('[stnaco]');
 });
 
 // #1447 — una chat che all'invio svuota la casella da script non manda input: i segni del testo partito non restano

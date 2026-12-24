@@ -364,6 +364,7 @@
   const SENZA_TITOLO = {
     TOGLI_CHAT: ['Togliere una conversazione dal filo', 'Conversazione tolta dal filo'],
     RIMETTI_CHAT: ['Rimettere una conversazione nel filo', 'Conversazione rimessa nel filo'],
+    VAI_ALLA_CHAT: ['Aprire una conversazione nel filo', 'Conversazione aperta nel filo'],
   };
   // L'evento proposto col bottone (#1685): riaperta, la chat ridisegna «Aggiungi al calendario» con questi campi. Quelli
   // dell'evento già sistemato (SN_CALENDAR.verifica) e quelli del modello, che tengono gli archivi di prima (#1685.3):
@@ -415,16 +416,31 @@
     if (v.autore === 'segnalazione') out.autore = 'segnalazione';
     if (typeof v.segnalazione === 'string' && v.segnalazione.trim()) out.segnalazione = v.segnalazione.slice(0, MAX_AZIONE);
     if (typeof v.titoloSegnalazione === 'string' && v.titoloSegnalazione.trim()) out.titoloSegnalazione = v.titoloSegnalazione.slice(0, MAX_AZIONE);
+    if (v.esito !== FALLITO && v.esito !== CHIESTO && v.esito !== PROPOSTO && Number.isInteger(v.allegati) && v.allegati >= 0) {
+      out.allegati = v.allegati;
+      const persi = (Array.isArray(v.allegatiNonSaliti) ? v.allegatiNonSaliti : []).filter((n) => typeof n === 'string' && n.trim());
+      if (persi.length) out.allegatiNonSaliti = persi.map((n) => breve(n, MAX_RIGA));
+    }
     return out;
+  }
+  // Quanti allegati sono partiti con una segnalazione, per il modello (#1830.1): senza, dice «con la tua immagine» anche
+  // quando l'utente l'ha tolta dal riquadro. `campo` ripulisce i nomi, che sono di file.
+  function allegatiPartiti(v, campo) {
+    if (v.type !== 'INVIA_FEEDBACK' || !Number.isInteger(v.allegati)) return '';
+    const persi = v.allegatiNonSaliti || [];
+    const n = Math.max(0, v.allegati - persi.length);
+    const partiti = n === 0 ? 'partita senza allegati' : n === 1 ? 'partita con 1 allegato' : `partita con ${n} allegati`;
+    return ` (${partiti}${persi.length ? `; non caricati: ${persi.map((x) => campo(x)).join(', ')}` : ''})`;
   }
   // Titolo e testo di una segnalazione restano con la sua voce, confermata, rifiutata o in attesa (#2371): l'assistente
   // deve poterla spiegare anche dopo un no, e la chat riaperta mostrarla nel fumetto della riga (#1704.1).
   function segnalazioneDi(type, x, giaFatta) {
     if (type !== 'INVIA_FEEDBACK' || !x) return {};
-    if (giaFatta) return { segnalazione: x.segnalazione, titoloSegnalazione: x.titoloSegnalazione };
+    const conto = ({ allegati, allegatiNonSaliti }) => ({ allegati, allegatiNonSaliti });
+    if (giaFatta) return { segnalazione: x.segnalazione, titoloSegnalazione: x.titoloSegnalazione, ...conto(x) };
     const S = moduloSegnalazione();
     const c = S ? S.campi(x) : { titolo: '', testo: '' };
-    return { segnalazione: c.testo, titoloSegnalazione: c.titolo };
+    return { segnalazione: c.testo, titoloSegnalazione: c.titolo, ...conto(x._output || {}) };
   }
   // Le parole del diario (righeAttivita.js), caricate accanto a questo modulo nel main e nella home. Niente require: il
   // preload delle pagine web impacchetta questo modulo, e quelle non gli servono (tests/unit/preloadPacchetto.test.mjs).
@@ -512,7 +528,23 @@
       falliti: (Array.isArray(o.falliti) ? o.falliti : []).slice(0, 200).map((f) => ({ nome: breve(f && f.nome, 300), perche: breve(f && f.perche, MAX_MOTIVO) })),
       ...(o.rimessi === true ? { rimessi: true } : {}),
     }),
+    // «Rimetti» riprende dal cestino (#1909.2): dov'era il file e il suo numero sul disco, non solo il nome.
+    ELIMINA_FILE: (o) => ({
+      eliminati: (Array.isArray(o.eliminati) ? o.eliminati : []).slice(0, 200).map((n) => breve(n, 300)),
+      falliti: (Array.isArray(o.falliti) ? o.falliti : []).slice(0, 200).map((f) => ({ nome: breve(f && f.nome, 300), perche: breve(f && f.perche, MAX_MOTIVO) })),
+      cestinati: (Array.isArray(o.cestinati) ? o.cestinati : []).filter((r) => r && percorsoNelComputer(r.percorso)).slice(0, 200)
+        .map((r) => ({ percorso: r.percorso, ino: /^\d{1,20}$/.test(String(r.ino)) ? String(r.ino) : '', quando: Number(r.quando) || 0 })),
+      ...(o.perSempre === true ? { perSempre: true } : {}), ...(o.rimessi === true ? { rimessi: true } : {}),
+      ...(typeof o.rimessoCome === 'string' && nomeSemplice(o.rimessoCome) ? { rimessoCome: o.rimessoCome } : {}),
+    }),
   };
+  // Nel cestino ci va qualunque file, anche uno che Filo non apre, e una cartella.
+  const percorsoNelComputer = (p) => typeof p === 'string' && p.length <= MAX_PERCORSO && !/[\u0000-\u001f\u007f]/.test(p)
+    && /^(\/(?!\/)|[a-z]:[\\/])/i.test(p);
+  // Duecento percorsi non stanno in MAX_AZIONE, e senza di loro la chat riaperta perderebbe il tasto. Gli argomenti
+  // ripeterebbero gli stessi percorsi: il bottone usa solo l'esito.
+  const SOLO_ESITO = ['ELIMINA_FILE'];
+  const MAX_ELENCO_FILE = 200000;
   // I bottoni che aprono qualcosa coi loro argomenti: solo quello che il bottone della diretta avrebbe aperto.
   const AMMESSA = {
     NAVIGA: (a) => !!linkDi(a) || !!(righe() && righe().apribileComunque(a)),
@@ -522,7 +554,7 @@
     const type = String((x && x.type) || '').toUpperCase();
     if (!TIPO.test(type) || SENZA_BOTTONE_RIAPERTA.includes(type)) return null;
     if (AMMESSA[type] && !AMMESSA[type]({ ...x, type })) return null;
-    const azione = azioneDi(x);
+    const azione = SOLO_ESITO.includes(type) ? {} : azioneDi(x);
     if (!azione) return null;
     const grezzo = x._output && typeof x._output === 'object' && !Array.isArray(x._output) ? x._output : null;
     const output = grezzo && RIDUCI[type] ? RIDUCI[type](grezzo) : grezzo;
@@ -536,7 +568,7 @@
     };
     let json = '';
     try { json = JSON.stringify(r); } catch (_) { return null; }
-    return json.length <= MAX_AZIONE ? JSON.parse(json) : null;
+    return json.length <= (SOLO_ESITO.includes(type) ? MAX_ELENCO_FILE : MAX_AZIONE) ? JSON.parse(json) : null;
   }
   function daRidisegno(type, r) {
     if (!r || typeof r !== 'object' || !r.azione || typeof r.azione !== 'object' || Array.isArray(r.azione)) return null;
@@ -876,7 +908,7 @@
       if (soloNo(v)) return `${rigaDelNo(cosa)}${segnalazione(v)}`;
       if (v.esito === FALLITO) return `- NON riuscita: ${cosa}${v.motivo ? ` (perché: ${campo(v.motivo)})` : ''}${segnalazione(v)}`;
       if (v.esito === PROPOSTO) return `- proposta col bottone sotto la risposta: ${cosa}${segnalazione(v)}`;
-      return `- fatta: ${cosa}${segnalazione(v)}`;
+      return `- fatta: ${cosa}${allegatiPartiti(v, campo)}${segnalazione(v)}`;
     }).filter(Boolean);
   }
   function perModello(voci) {

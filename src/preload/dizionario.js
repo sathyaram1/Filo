@@ -30,6 +30,12 @@ module.exports = function dizionario(ipcRenderer, webFrame) {
       if (Array.isArray(r)) return r.filter((x) => typeof x === 'string');
       try { return (webFrame && webFrame.getWordSuggestions(p)) || []; } catch (_) { return []; }
     },
+    // Quali «nome.parola» sono uno spazio dimenticato e non un indirizzo (puntoAttaccato.js); `null` finché non si sa.
+    nonIndirizzi(nomi, lingua) {
+      let r = null;
+      try { r = ipcRenderer.sendSync('filo:dizionario-non-indirizzi', nomi, lingua); } catch (_) {}
+      return Array.isArray(r) ? r : null;
+    },
     diFilo: () => diFilo,
   });
 };

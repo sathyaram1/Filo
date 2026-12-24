@@ -21,6 +21,8 @@ const DIFFERENZE = {
   soloPagineWeb: {
     'src/content/safebrowse.js': 'avviso di sito pericoloso: le pagine interne sono di Filo',
     'src/content/geoProposal.js': 'proposta per i siti bloccati nel tuo Paese: riguarda solo siti esterni',
+    'src/shared/youtubeNocookie.js': 'video di YouTube incorporati nei siti: le pagine interne non ne incorporano',
+    'src/content/youtubeRipiego.js': 'video di YouTube incorporati nei siti: le pagine interne non ne incorporano',
     'src/content/cookies.js': 'banner dei cookie: le pagine interne non ne hanno',
     'src/content/cookieRules.js': 'regole dei banner dei cookie: le pagine interne non ne hanno',
     'src/content/cookieBanners.js': 'banner dei cookie da nascondere: le pagine interne non ne hanno',
@@ -28,10 +30,13 @@ const DIFFERENZE = {
     'src/content/riquadroRotto.js': 'riquadri di altri siti rotti dai cookie: le pagine interne non ne hanno',
     'src/content/riquadroDaNascondere.js': '«Nascondi questo riquadro» toglie un annuncio di un sito: le pagine interne non ne hanno',
     'src/shared/campoAccesso.js': 'campi di accesso dei siti a cui proporre l\'email: le pagine interne sono di Filo',
+    'src/content/campoCoperto.js': 'quali campi l\'utente non vede, per la proposta dell\'email: niente proposte sulle pagine di Filo',
     'src/content/propostaEmail.js': 'l\'email dell\'account proposta nei campi di accesso: niente proposte sulle pagine di Filo',
     'src/shared/testoDeiCampi.js': 'il testo scritto nei campi dei siti che non si perde: si conserva solo su http e https',
     'src/content/testoDeiCampi.js': 'il testo scritto nei campi dei siti che non si perde: si conserva solo su http e https',
     'src/content/riquadriSopraLaScheda.js': 'i riquadri nello strato sopra la scheda: sulle pagine di Filo restano nella pagina',
+    'src/shared/precarico.js': 'il precarico dei link (#1985): solo le pagine dei siti, quelle di Filo sono già sul computer',
+    'src/content/precarico.js': 'il precarico dei link (#1985): solo le pagine dei siti, quelle di Filo sono già sul computer',
   },
   soloPagineInterne: {
     'tests/fixtures/testModels.js': 'modelli di prova, caricati solo con NODE_ENV=test',

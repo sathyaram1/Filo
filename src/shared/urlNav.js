@@ -359,6 +359,15 @@
     return !NON_ADDRESS_SCHEMES.has(proto);
   }
 
+  // Perché una pagina non si salva per dopo: '' se si salva, 'interna' per quelle di Filo, 'non_web' per il resto (un file
+  // del computer, una pagina vuota), che la lista non saprebbe riaprire. Una regola sola per menu, barra, Alt+S, Aiuto
+  // e chat (#2371.1); sulla pagina «sito non raggiungibile» chi chiede passa l'indirizzo del sito.
+  function nonSiSalvaPerDopo(url) {
+    const s = String(url || '').trim();
+    if (/^https?:\/\//i.test(s)) return '';
+    return /^filo:/i.test(s) ? 'interna' : 'non_web';
+  }
+
   // #252 — indirizzo canonico di una pagina interna: la forma lunga e quella corta sono
   // servite entrambe, e la stessa pagina si apriva con due URL. Query e hash restano.
   function canonicalizeFiloUrl(input) {
@@ -371,6 +380,18 @@
       if (m) return `filo://${m[1]}/${m[2]}${u.search}${u.hash}`;
     }
     return raw;
+  }
+
+  // Lo stesso indirizzo web scritto in due modi (http o https, www, barra in fondo, lettere codificate) ha la stessa
+  // chiave; '' fuori dal web. Il frammento conta solo con `frammento`: una pagina salvata con #/posta non è #/agenda.
+  function chiaveIndirizzo(url, { frammento = false } = {}) {
+    try {
+      const u = new URL(String(url == null ? '' : url).trim());
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+      let p = u.pathname;
+      try { p = decodeURIComponent(p); } catch (_) {}
+      return `${u.host.toLowerCase().replace(/^www\./, '')}${p.replace(/\/+$/, '')}${u.search}${frammento ? u.hash : ''}`;
+    } catch (_) { return ''; }
   }
 
   // Le ricerche che apre il menu di Filo, costruite solo qui: chi le riconosce (eRicercaDi) usa lo stesso taglio (#1840).
@@ -425,7 +446,7 @@
     isLocalHost, questoComputer, restaSulComputer, isHomeNetworkUrl, isHomeNetworkHost, isLanAddress, noteHostAddress, forgetHostAddress,
     noteHostPending, homeNetworkPending, isLocalNetworkName, isIpv4,
     normalizeUrl, indirizzoDaCaricare, indirizzoChiesto, schemaVero, hostEPorta, percorsoChiesto, sembraPercorso, pulisciPercorso, looksLikeAddress, canonicalizeFiloUrl,
-    fileDiQuestoComputer, isShareableAddress, collegamentoScritto, ricercaDi, eRicercaDi,
+    fileDiQuestoComputer, isShareableAddress, nonSiSalvaPerDopo, collegamentoScritto, chiaveIndirizzo, ricercaDi, eRicercaDi,
     indirizzoRicerca, indirizzoRicercaImmagine, invioRicercaImmagine, LENS_CARICA,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -62,6 +62,7 @@
       [A.WIFI_RETE, 'options_action_wifi_network'],
       [A.EMBED_COOKIE_CHECK, 'options_action_embed_cookie_check'],
       [A.IMAGE_GEN, 'options_action_image_gen'],
+      [A.PRECARICO_LINK, 'options_action_prefetch_link_judge'],
     ];
   }
 
@@ -447,6 +448,9 @@
       cell.appendChild(chain.rifiuto);
       cell.appendChild(chain.avviso);
       cell.appendChild(chain.costoAvviso);
+      // Gestione mette sotto la catena il modello della modalità leggera (#3148).
+      const inPiu = typeof o.cellaInPiu === 'function' ? o.cellaInPiu(action, chain) : null;
+      if (inPiu) cell.appendChild(inPiu);
       host.appendChild(cell);
       chains[action] = chain;
     }

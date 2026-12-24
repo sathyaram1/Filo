@@ -69,8 +69,22 @@ prova a secco e chiede il sì dell'owner. Una settimana dopo l'accensione senza
 ritorni apre il lavoro che toglie l'ordine scritto a mano da server e
 strumenti.
 
+Finché il server legge l'ordine scritto valgono le regole di #2970. Una 3
+sveglia subito il manutentore (`priorita_tre`), che la mette in cima
+all'ordine dove non incrocia i lavori in corso, se serve con un'attesa;
+dall'ordine parte oltre N. Fuori dall'ordine parte da sola solo dopo l'attesa
+di Automazioni (`treAttesaMinuti`, 30 di partenza), con un allarme in
+Gestione; fra due 3 vale l'incrocio sui file (FEEDBACK-STATES.md, la scala;
+#2680). Una priorità **mai assegnata** non è uno 0 ma una dimenticanza: il
+manutentore la assegna a ogni giro (`stato` → `senzaPriorita`, deposito
+compreso); nella scheda è `null` con `prioritaMaiScritta`, in Gestione un
+trattino, nella coda per urgenza vale 1. Il manutentore cambia anche una
+priorità da 0 a 2 messa dall'owner (confermato dall'owner il 07/12/2026): la
+scelta dell'owner protegge dal giudice automatico, non da lui. Una 3 resta
+intoccabile.
+
 **Tetti.** I tetti per priorità di oggi (6 lavori a priorità 3 insieme, 4 a
-priorità 2) spariscono: li sostituiscono le priorità 3 che partono sempre e il
+priorità 2) spariscono: li sostituiscono le priorità 3 che passano N e il
 **parallelismo N** scritto dal manutentore per il resto. Resta un solo freno
 d'emergenza dell'owner in Gestione → Automazioni: il massimo di sessioni
 insieme (default 20), che il manutentore non può alzare. Restano la pausa
@@ -91,11 +105,21 @@ Può, da solo e senza passare dall'owner:
   abbassare una 3);
 - comporre **pacchetti** (SPEC-RIDISEGNO-LAVORO § 3.1) e mettere **attese**
   fra feedback, o di un feedback su un compito;
+- **dividere** prima che parta un lavoro fidato che dalla spec supera il tetto
+  del pacchetto (circa 1.000 righe o 15 file): un feedback per pezzo, ognuno
+  che si consegna e si prova da solo sotto il tetto, legati con le attese dove
+  uno ha bisogno dell'altro, e l'originale archiviato sull'ultimo pezzo (#2792:
+  #2555, tre volte il tetto, costò 271 $ contro 19 $ di media). Uno non fidato
+  parte intero; uno già partito lo porta avanti il suo piano. Le stime
+  sbagliano, e per questo le sessioni compattano anche a circa 400 mila token;
 - aprire feedback, compiti e domande; archiviare doppioni e mettere note; **sbloccare
   un lavoro fermo per guasto** (§ 7);
 - **spegnere e riaccendere** un account o le routine, e scegliere quale account
   usare prima (di norma B, poi A: non c'è più la riserva del 10% su A, perché
-  anche a quote finite Filo resta usabile con i crediti API dell'account);
+  a quota finita l'owner usa l'app Filo coi crediti API dell'account; le
+  routine invece a quota finita si fermano, su A come su B);
+- dire al server che l'owner ha **resettato** la settimana di un account
+  (`reset <A|B>`, lo stesso gesto di Gestione → Crediti, #2884);
 - fare **esperimenti** dal vivo entro i paletti del § 6;
 - chiedere ai worker **dati nuovi** (registrazioni al rilascio), via feedback;
 - riscrivere le **novità** prima di un rilascio (§ 8);
@@ -333,8 +357,10 @@ guasto si chiude con un lavoro che lo cura, e questo lo curerebbe il
 manutentore stesso. Lo decide il server, non le istruzioni di un agente.
 
 **Account.** Il manutentore spegne e riaccende; usa prima B; niente riserva
-su A. La spesa si dosa sulla settimana, più piena all'inizio; il limite delle
-5 ore non esiste più.
+su A. La spesa si dosa sulla settimana, più piena all'inizio; sugli account
+dell'owner il limite delle 5 ore non c'è, e una sessione che non parte non si
+spiega mai così. Sopra il 100% stimato un account fa un lavoro alla volta
+finché la quota non si misura (#2884).
 
 ## 8. Le novità (patch notes)
 
@@ -366,7 +392,7 @@ con `npm run manutentore -- contesto` più il taccuino.
 **Il recap del mattino.** Breve, in Gestione → Automazioni, un foglio al
 giorno: la lunghezza della fila in lavori e in giorni, quanti feedback a 1 per
 motivo (da giudicare, fermi), i fermi sull'owner con l'età, i lavori
-incagliati; poi fusioni e spesa di ieri, N e i giri lanciati, esperimenti e
+incagliati, i lavori divisi con in quanti pezzi; poi fusioni e spesa di ieri, N e i giri lanciati, esperimenti e
 cosa hanno portato, efficientamenti con la misura, segnali che sta seguendo,
 come ha applicato le indicazioni dell'owner. **Mai cose da fare per l'owner né
 domande**: quelle vanno nelle domande. Il recap è per ciò che si può perdere

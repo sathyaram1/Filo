@@ -78,7 +78,7 @@
   'use strict';
   // Le parti del classificatore, nell'ordine in cui si caricano (#2493): senza il loader (test, moduli che lo chiedono
   // da soli) le carica l'entrata. Sentinella: tests/unit/cmdClassifyParti.test.mjs.
-  const PARTI = ['cmdBase', 'cmdGit', 'cmdPerimetro', 'cmdSovrascritture', 'cmdGruppi', 'cmdUscita'];
+  const PARTI = ['cmdBase', 'cmdGit', 'cmdPerimetro', 'cmdSovrascritture', 'cmdPacchetti', 'cmdCosto', 'cmdGruppi', 'cmdUscita', 'cmdDatiFilo'];
   if (typeof require === 'function') for (const parte of PARTI) require(`./${parte}.js`);
   const P = global.SN_CMD_PARTI;
   const {
@@ -87,7 +87,7 @@
     CURL_ACCESSORY_WRITE_RE, CURL_WRITE_OUT_FILE_RE, CURL_CONFIG_RE, curlCambiaIlServer, ROBOCOPY_DESTRUCTIVE_RE,
     DANGEROUS_FLAG_RE, lungaPericolosa, LUNGHE_PERICOLOSE, PS_READ, classifyDetail, fuoriDa, contesto, dove, MOTIVI,
     dentroCasa, PROFILO_APERTE, nomeNorm, CANCELLANO, GIT_READ, segniInterni, PROGRAMMI_RETE, subcommandOf, comeCmd,
-    gitChiaveInerte, gitProgrammaScritto, LEVEL1_ESEGUE, qualeFind, opzioneLunga, mascheraSeparatori, famigliaDi,
+    gitChiaveInerte, gitProgrammaScritto, gitIndiceSottoComando, LEVEL1_ESEGUE, qualeFind, opzioneLunga, mascheraSeparatori, famigliaDi,
   } = P;
 
   const UNO_ = { level: 1, motivo: '' };
@@ -95,6 +95,7 @@
   const due = (motivo) => ({ level: 2, motivo });
   // Le shell e chi lancia ciò che riceve; ssh e scp si collegano a un altro computer.
   const LANCIANO = new Set(['sh', 'bash', 'zsh', 'fish', 'powershell', 'pwsh', 'cmd', 'eval', 'exec', 'sudo', 'su', 'doas']);
+  const SOLO_POSIX = new Set(['test', '[']);
   function motivoSempreTre(prog) {
     if (CANCELLANO.has(prog)) return MOTIVI.cancella;
     if (LANCIANO.has(prog)) return MOTIVI.shell;
@@ -133,6 +134,8 @@
     if (ARBITRARY_CODE.has(prog)) return isVersionQuery(trimmed) ? UNO_ : tre(MOTIVI.codice);
 
     if (LEVEL1.has(prog)) {
+      // `test` e `[` sono letture solo in sh, bash e zsh; altrove sono un programma qualsiasi (#2392.2).
+      if (SOLO_POSIX.has(prog) && !(c && P.shellPosix(c))) return { ...tre(MOTIVI.programma), pezzo: String(raw).trim() };
       // `where` legge solo come where.exe di cmd: in PowerShell è Where-Object, che esegue il suo blocco (#2292).
       if (PS_PIPE_ONLY.has(prog) && qualeWhere(trimmed, shell) !== 'cmd') return blocco();
       // Sul Mac `arch <opzioni> programma` lancia il programma: legge solo da nudo.
@@ -149,7 +152,9 @@
     }
     // Anche un comando LEVEL2 ridotto a `--version`/`--help` è sola lettura → 1.
     if (LEVEL2.has(prog)) {
-      if (isVersionQuery(trimmed)) return UNO_;
+      // wget e curl leggono una parola nuda come un indirizzo (`wget help` scarica, #539): solo le opzioni chiedono la versione.
+      const rete = prog === 'wget' || prog === 'curl';
+      if (isVersionQuery(trimmed) && !(rete && tokens(trimmed).slice(1).some((t) => !t.startsWith('-')))) return UNO_;
       // wget SCARICA SEMPRE SU FILE: anche senza flag crea un file nella cwd, che l'assistente
       // sposta da sé con `cd`. Nessuna eccezione, `--spider` compreso: si deciderebbe dal testo.
       if (prog === 'wget') return tre(MOTIVI.salva);
@@ -168,7 +173,8 @@
     // Si passa `raw`, con le virgolette: i letterali quotati vanno riconosciuti inerti.
     if (PS_READ.has(prog)) return blocco();
 
-    return tre(MOTIVI.programma); // comando non riconosciuto → livello 3 di default
+    // Il pezzo non riconosciuto va nel riquadro, citato come il comando (#2873): da solo il perché non dice quale.
+    return { ...tre(MOTIVI.programma), pezzo: String(raw).trim() };
   }
   const classifyOne = (raw, shell, c) => classifyOneDettaglio(raw, shell, c).level;
   Object.assign(P, { classifyOne, classifyOneDettaglio });
@@ -184,6 +190,60 @@
   // Livello di sicurezza del comando: 1 | 2 | 3. Mai null: l'ignoto è 3.
   function classify(cmd, ctx) {
     return classifyDetail(cmd, ctx).level;
+  }
+
+  // Il costo 0–4 del comando nella tabella dell'autonomia (#1313), col perché e con quello che il riquadro deve dire:
+  // i file che escono, quelli che vanno nel cestino prima di partire, gli autori di cui fidarsi, cosa arriva da fuori.
+  // Il livello resta quello di `classify`, per perimetro e uscita. Mai il modello: tutto dal testo e dalle sonde del main.
+  // Una riga data intera a un'altra shell (`sh -c "…"`, `cmd /c "…"`, `pwsh -Command "…"`): si misura anche quella.
+  const DENTRO_UNA_SHELL = /^\s*(?:sudo\s+)?(?:(?:\/\S*\/)?(?:sh|bash|zsh|dash|ksh)\s+(?:-[a-z]*\s+)*-[a-z]*c[a-z]*|cmd(?:\.exe)?\s+\/[ck]|(?:pwsh|powershell)(?:\.exe)?\s+(?:-\w+\s+)*-c(?:ommand)?)\s+(["'])([\s\S]*)\1\s*$/i;
+  function costoDettaglio(cmd, ctx, profondita = 0) {
+    const note = P.noteVuote();
+    // `${HOME}` è `$HOME` per la shell: scritto così si legge dove porta.
+    const testo = typeof cmd === 'string' ? cmd.replace(/\$\{(HOME|USERPROFILE)\}/g, '$$$1') : '';
+    const c = { ...contesto(ctx), note };
+    try { note.arrivati.push(...P.scaricatiNelTubo(testo, c)); } catch (_) { /* senza, il lancio resta al costo del suo livello */ }
+    const det = classifyDetail(testo, ctx, note);
+    let costo = P.costoDi(det);
+    let motivo = costo === 0 ? '' : det.motivoCosto || det.motivo;
+    let pezzo = (det.motivoCosto ? det.pezzoCosto : det.pezzo) || '';
+    const sale = (r) => { if (r.costo > costo) { costo = r.costo; motivo = r.motivo; pezzo = r.pezzo || ''; } };
+    sale(P.redirezioni(testo, c, note));
+    sale(P.scrittureNet(testo, c, note));
+    sale(P.costoScaricaELancia(testo, c));
+    sale(P.costoSpedizioniDalTesto(testo, c));
+    // Chi scrive e nomina una porta d'ingresso in un pezzo che il livello non separa (`cd ~/.ssh && echo x > k`).
+    if (costo < 4 && (note.scrive || P.scriveIlDet(det))) {
+      const parole = testo.split(/[\s;&|<>()]+/).filter(Boolean);
+      // Le chiavi che un pezzo ha solo letto (archiviate, copiate altrove) non sono una scrittura fra le chiavi.
+      if (parole.some((t) => { const p = P.postoDelComando(t, c); return p && p.ingresso && !note.soloLetti.has(p.assoluto); })) { costo = 4; motivo = P.MOTIVI_COSTO.ingresso; }
+    }
+    const dentro = profondita < 3 ? DENTRO_UNA_SHELL.exec(testo) : null;
+    // La riga interna si legge con la shell che la esegue: `powershell -c "Set-Content …"` lanciato da cmd è PowerShell.
+    const shellInterna = !dentro ? '' : /^\s*(?:sudo\s+)?(?:pwsh|powershell)/i.test(testo) ? 'powershell' : /^\s*cmd/i.test(testo) ? 'cmd' : 'bash';
+    const interno = dentro ? costoDettaglio(dentro[2], ctx && typeof ctx === 'object' ? { ...ctx, shell: shellInterna, segretoIn: ctx.segretoIn } : ctx, profondita + 1) : null;
+    if (interno) {
+      sale(interno);
+      for (const f of interno.esce) note.esce.add(f);
+      for (const f of interno.cestino) note.cestino.add(f);
+      for (const [f, s] of Object.entries(interno.servono)) note.servono.set(f, s);
+      for (const { autore, cosa } of interno.fiducia) note.fiducia.set(autore, cosa);
+      note.arrivati.push(...interno.arrivati);
+    }
+    const visti = new Set();
+    const arrivati = note.arrivati.filter((a) => !visti.has(a.percorso) && visti.add(a.percorso));
+    // Un gruppo smontato torna `(…)`; un altro segno interno nel pezzo non si mostra: meglio nessun pezzo che uno falso.
+    pezzo = String(pezzo).split(P.SEGNAPOSTO).join('(…)');
+    if ([...segniInterni()].some((s) => pezzo.includes(s))) pezzo = '';
+    return {
+      costo, motivo, livello: det.level,
+      // Il pezzo che Filo non riconosce, quando il perché è quello: il riquadro lo cita (#2873).
+      ...(pezzo && motivo === MOTIVI.programma ? { pezzo } : {}),
+      esce: [...note.esce], cestino: [...note.cestino], arrivati,
+      // Per ogni file del cestino, le sorgenti senza le quali il comando fallisce e non lo sostituisce.
+      servono: Object.fromEntries([...note.servono].filter(([f]) => note.cestino.has(f))),
+      fiducia: [...note.fiducia].map(([autore, cosa]) => ({ autore, cosa })),
+    };
   }
 
   // La pulizia dei percorsi è una sola, quella della barra (urlNav.js, #1318): chi misura il perimetro e chi tocca il
@@ -234,8 +294,19 @@
   const RCLONE_CANCELLA = new Set(['sync', 'bisync', 'delete', 'deletefile', 'purge', 'rmdir', 'rmdirs', 'cleanup']);
   // Perl e ruby chiamano senza parentesi (`unlink "x"`, `File.delete "x"`): si cercano solo dopo chi lancia altro.
   const CANCELLA_SENZA_PARENTESI = /(?:\.|::)(?:delete|unlink|rm_rf|rm_r|rm|rmdir|remove_entry(?:_secure)?)\b|\b(?:unlink|rmtree|remove_tree)\b/;
-  // `pwsh -EncodedCommand …` nasconde il comando: non si legge, quindi vale come uno che cancella.
-  const PS_NASCOSTO = /^-e(?:c|n|nc|ncodedcommand|ncodedc\w*)?$/;
+  // `pwsh -EncodedCommand …` nasconde il comando: non si legge, quindi vale come uno che cancella. PowerShell accetta
+  // ogni prefisso del nome (`-enco`, `-encoded`, #1909.4), `-ec`, e anche `--` o `/` davanti.
+  const PS_NASCOSTO = /^(?:--?|\/)e(?:c|n(?:c(?:o(?:d(?:e(?:d(?:c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?)?)?)?)?)?)?)?$/;
+  // Programmi noti che lanciano un comando scritto nelle parole solo con questi sotto-comandi: altrimenti `npm run
+  // format`, `docker rm x`, `brew unlink node` non cancellano file (#1909.4). pnpm no: un nome che non conosce lo lancia.
+  // npm accetta i comandi accorciati (`exe`, `explo`) e sceglie con --script-shell il programma che lancia gli script.
+  const LANCIANO_SOLO_CON = {
+    npm: /^(?:x|exe|exec|explo|explor|explore|--script-shell(?:=.*)?)$/,
+    yarn: /^(?:exec|dlx|node)$/,
+    dotnet: /^(?:exec|tool|dnx)$/,
+    docker: /^(?:run|exec)$/,
+    brew: /^(?:sh|ruby|irb|exec)$/,
+  };
   const nomeProgramma = (tok) => String(tok || '').split(/[\\/]/).pop().replace(/\.(exe|cmd|bat|ps1|com)$/, '');
   // Il comando che parte dalla parola `i` cancella senza cestino?
   function cancellaDa(tok, i) {
@@ -244,7 +315,7 @@
     if (!/^(find|git|robocopy|rsync|rclone|foreach-object|foreach|%|powershell|pwsh)$/.test(prog)) return false;
     const resto = tok.slice(i + 1);
     if (prog === 'find' && resto.includes('-delete')) return true;
-    if (prog === 'git' && resto.find((x) => !x.startsWith('-')) === 'clean') return true;
+    if (prog === 'git' && resto[gitIndiceSottoComando(resto)] === 'clean') return true;
     if (prog === 'robocopy' && resto.some((x) => x === '/mir' || x === '/purge')) return true;
     // Gli allineamenti di cartelle del Mac e di Linux, come robocopy /MIR: tolgono dalla destinazione quello che
     // manca nella sorgente (#1909.5). rclone si guarda su ogni parola: un'opzione col valore sposta il sotto-comando.
@@ -259,12 +330,19 @@
     // Un separatore fra virgolette chiuse è un dato (#2986): resta uno spazio, perché dopo chi lancia altro ogni parola
     // può ancora essere il comando (`bash -c "ls|rm x"`), mentre dopo una lettura è testo (`Select-String "rm|del"`).
     const senzaSeparatori = mascheraSeparatori(cmd, famigliaDi(contesto(ctx))).replace(/[-]/g, ' ');
-    const t = senzaSeparatori.replace(/[‘-‟'"`^]/g, '').toLowerCase();
+    // Le virgolette di PowerShell sono queste (#2986.1); ‟ per lui è una lettera.
+    const scritto = senzaSeparatori.replace(/[‘-„'"`^]/g, '');
+    const t = scritto.toLowerCase();
     if (CANCELLA_IN_UNO_SCRIPT.test(t)) return true;
-    for (const pezzo of t.split(/[;&|(){}\r\n]|\s-(?:exec|execdir|ok|okdir)\s/)) {
+    const PEZZI = /[;&|(){}\r\n]|\s-(?:exec|execdir|ok|okdir)\s/i;
+    // Le opzioni di tar distinguono le maiuscole (`-I` lancia, `-i` no): i pezzi si guardano anche come scritti.
+    const pezziScritti = scritto.split(PEZZI);
+    const parole = (pezzo) => pezzo.replace(/^\s*(?:\[[\w.]+\]\s*)?\$[\w:]+\s*=\s*/, '').trim().split(/\s+/).filter(Boolean);
+    for (const [n, pezzo] of t.split(PEZZI).entries()) {
       // `$x = Remove-Item …`: l'assegnazione davanti non cambia il comando.
       let testo = pezzo.replace(/^\s*(?:\[[\w.]+\]\s*)?\$[\w:]+\s*=\s*/, '').trim();
       let tok = testo.split(/\s+/).filter(Boolean);
+      const tokScritti = parole(pezziScritti[n] || '');
       // `git rebase -x "rm …"`, `git submodule foreach rm …`: il programma che git lancia da sé si guarda al posto di git.
       while (nomeProgramma(tok[0]) === 'git') {
         const p = gitProgrammaScritto(tok.slice(1));
@@ -276,10 +354,18 @@
       if (cancellaDa(tok, 0)) return true;
       const prog = nomeProgramma(tok[0]);
       // rg e find senza le opzioni che lanciano o cancellano cercano un testo: `rg "prezzo del"` non cancella (#2986).
-      const inerte = INERTI.has(prog) || (LEVEL1_ESEGUE[prog] && !LEVEL1_ESEGUE[prog](testo));
+      // Così tar e zip: `zip -r foto.zip "Foto del mare"` non cancella (#2986.1). Dopo un comando che git lancia da sé
+      // le parole scritte non sono più quelle del pezzo: lì tar e zip restano da guardare parola per parola.
+      const comeScritto = tokScritti.length === tok.length && tokScritti.every((x, i) => x.toLowerCase() === tok[i]);
+      const archivio = ARCHIVI_ESEGUONO[prog] && comeScritto && !ARCHIVI_ESEGUONO[prog](tokScritti.slice(1));
+      const lanciaSolo = LANCIANO_SOLO_CON[prog];
+      const inerte = INERTI.has(prog) || (LEVEL1_ESEGUE[prog] && !LEVEL1_ESEGUE[prog](testo)) || archivio
+        || (lanciaSolo && !tok.slice(1).some((x) => lanciaSolo.test(x)));
       if (inerte && prog === tok[0]) continue;
       if (CANCELLA_SENZA_PARENTESI.test(testo.slice(tok[0].length))) return true;
-      for (let i = 1; i < tok.length; i++) if (cancellaDa(tok, i)) return true;
+      // Il programma può stare nel valore di un'opzione: `--script-shell=rm`, `--to-command=rm`.
+      const conValori = tok.flatMap((x, i) => (i && /^-[^=]*=./.test(x) ? [x, x.slice(x.indexOf('=') + 1)] : [x]));
+      for (let i = 1; i < conValori.length; i++) if (cancellaDa(conValori, i)) return true;
     }
     return false;
   }
@@ -317,9 +403,9 @@
     sh: ['ls', 'cat', 'head', 'grep', 'rg', 'find', 'wc', 'git status', 'git log'],
   };
   const PER_SHELL = {
-    powershell: { leggi: 'Get-Content', cerca: 'Select-String', fuori: '..\\x.txt', nascosto: '.ssh\\config' },
-    cmd: { leggi: 'type', cerca: 'findstr', fuori: '..\\x.txt', nascosto: '.ssh\\config' },
-    sh: { leggi: 'cat', cerca: 'grep', fuori: '../x.txt', nascosto: '.ssh/config' },
+    powershell: { leggi: 'Get-Content', cerca: 'Select-String', fuori: '..\\x.txt', nascosto: '.gitconfig' },
+    cmd: { leggi: 'type', cerca: 'findstr', fuori: '..\\x.txt', nascosto: '.gitconfig' },
+    sh: { leggi: 'cat', cerca: 'grep', fuori: '../x.txt', nascosto: '.gitconfig' },
   };
   // [frase, esempi] con `{…}` riempiti da PER_SHELL e dalla cartella personale.
   const REGOLE_CLIC = [
@@ -328,6 +414,8 @@
     ['creare, copiare o spostare file', ['mkdir nuova', 'cp a.txt nuovo', 'mv a.txt nuovo']],
     ['git che cambia qualcosa', ['git commit -m x', 'git checkout main']],
     ['curl', ['curl x']],
+    ['scaricare (wget)', ['wget x', 'curl -o y x']],
+    ['un pacchetto molto usato', ['npm install express', 'pip install requests']],
   ];
   const REGOLE_CONFERMA = [
     ['programmi che Filo non conosce', ['frobnicate']],
@@ -337,7 +425,8 @@
     ['&', ['{leggi} a.txt &']],
     ['più righe', ['{leggi} a.txt\n{leggi} b.txt']],
     ['blocchi che chiamano altri comandi', ['gci | Where-Object { Remove-Item x }']],
-    ['wget', ['wget x']],
+    ['pacchetti poco usati', ['npm install reqeusts']],
+    ['codice scaricato o appena clonato', ['npm install tizio/progetto']],
   ];
   function regoleInBreve(shell) {
     const s = shell === 'powershell' || shell === 'cmd' ? shell : 'sh';
@@ -347,9 +436,11 @@
     const ctx = { shell: s, win, cwd: casa, home: casa };
     const v = { ...PER_SHELL[s], casa, sep: win ? '\\' : '/' };
     const riempi = (cmd) => cmd.replace(/\{(\w+)\}/g, (_, k) => v[k]);
-    const vale = (esempi, prova) => esempi.every((e) => prova(classify(riempi(e), ctx)));
+    // Le frasi seguono il costo (#1313): fino a 1 parte da solo, 2 chiede un clic, da 3 la parola dopo una lettura.
+    const gradino = (cmd) => { const k = costoDettaglio(cmd, ctx).costo; return k <= 1 ? 1 : k === 2 ? 2 : 3; };
+    const vale = (esempi, prova) => esempi.every((e) => prova(gradino(riempi(e))));
     const frasi = (regole, prova) => regole.filter(([, esempi]) => vale(esempi, prova)).map(([f]) => f);
-    const esempi = ESEMPI_LETTURE[s].filter((n) => classify(n, ctx) === 1).join(', ');
+    const esempi = ESEMPI_LETTURE[s].filter((n) => gradino(n) === 1).join(', ');
     const tubo = vale([`{leggi} a.txt | {cerca} x`], (l) => l === 1) ? ', anche in un tubo dove ogni pezzo è una lettura' : '';
     const virgolette = !vale(['{cerca} "a|b;c&d<e>f" a.txt'], (l) => l === 1) ? ''
       : s === 'cmd' ? ' | ; & < > fra virgolette doppie chiuse sono testo.' : ' | ; & < > fra virgolette chiuse sono testo.';
@@ -376,8 +467,15 @@
     // Per la sentinella che prova ogni segno interno scritto a mano.
     segniInterni,
     cancellaPerSempre, PROGRAMMI_RETE,
-    classify, classifyDetail, fuoriPerimetro, pulisciPercorso, diRete, privato, aperteDentro, programOf, subcommandOf, comeCmd,
+    // Fuori si vede solo il livello col suo perché: il costo e le sue note li dà costoDettaglio.
+    classify, classifyDetail: (cmd, ctx) => {
+      const d = classifyDetail(cmd, ctx);
+      return { level: d.level, motivo: d.motivo, ...(d.pezzo && d.motivo === MOTIVI.programma ? { pezzo: d.pezzo } : {}) };
+    }, costoDettaglio, usaPacchettiNoti: P.usaPacchettiNoti, fuoriPerimetro, pulisciPercorso, diRete, privato, aperteDentro, programOf, subcommandOf, comeCmd,
     uscitaDi: P.uscitaDi,
+    // Il confine della cartella dati di Filo (#810.14): il comando, o il percorso pulito come lo legge il disco.
+    toccaDatiFilo: P.toccaDatiFilo,
+    datiFiloNel: (percorso, ctx) => P.percorsoEDatiFilo(pulisciPercorso(percorso), ctx),
     // Per la sentinella che tiene gli elenchi dell'uscita allineati a quelli del perimetro (#2987).
     elenchiDellUscita: () => ({ soloNomi: [...P.SOLO_NOMI], lettori: [...P.LETTORI], elenchi: [...P.ELENCHI], cartella: [...P.STAMPANO_CARTELLA] }),
   };

@@ -85,10 +85,10 @@
     user('filo-compattazione', 'Compattazione della chat', 'Home', A.FILO_COMPATTAZIONE,
       'Quando la chat ha davanti troppo (70.000 token di serie), riassume il pezzo più vecchio in righe con l\'ora, così le richieste restano sotto la soglia oltre la quale il modello costa cinque volte tanto. Riordina anche la memoria quando chi sei e le preferenze passano il loro tetto. Vuoto: il modello della chat.'),
     user('filo-chat-triage', 'Titolo e tipo di una chat finita', 'Home', A.FILO_CHAT_TRIAGE,
-      'Alla chiusura di una chat le dà un titolo breve e decide se era una conversazione da rileggere o solo un comando. Senza, le chat restano in archivio col primo messaggio come titolo, tutte fra le conversazioni.'),
+      'Alla chiusura di una chat le dà un titolo breve e decide se era una conversazione da rileggere o solo un comando. Senza, le chat restano in archivio col primo messaggio come titolo, tutte fra le conversazioni. Quando la corsia veloce manca o non risponde, dice anche quali azioni hai chiesto in un messaggio, leggendo solo quello: lo fa solo quando Filo ha letto il web e sta per chiederti conferma (con un modello piccolo circa 0,10 $ ogni mille volte, in mezzo secondo). Senza, chiede conferma anche per quello che gli hai chiesto tu.'),
     // `facoltativa`: senza modello la funzione è spenta e non ferma niente; il registro di prova non gliene dà uno.
     { ...user('filo-chat-corsia', 'Corsia veloce della chat', 'Home', A.FILO_CHAT_CORSIA,
-      'Un classificatore a domande chiuse legge il messaggio mentre il modello della chat pensa: con un comando semplice riconosciuto con sicurezza (tema, zoom, volume, timer, sveglia, un sito scritto per intero) Filo lo esegue subito; con un saluto o una domanda da una frase fa rispondere il modello senza ragionamento. Riceve solo il testo del messaggio. Vuoto: la corsia è spenta e risponde sempre il modello della chat.'),
+      'Un classificatore a domande chiuse legge il messaggio mentre il modello della chat pensa: con un comando semplice riconosciuto con sicurezza (tema, zoom, volume, timer, sveglia, un sito scritto per intero) Filo lo esegue subito; con un saluto o una domanda da una frase fa rispondere il modello senza ragionamento. Dice anche se serve una conversazione passata e quali azioni hai chiesto, così quelle partono senza conferma. Riceve solo il testo del messaggio. Vuoto: la corsia è spenta e risponde sempre il modello della chat.'),
     facoltativa: true },
 
     user('tab-triage', 'Riordino automatico delle schede', 'Schede', A.FILO_TAB_TRIAGE),
@@ -109,6 +109,9 @@
       'Una volta per ogni dispositivo abbinato nuovo: dal nome del prodotto e dalla classe dichiarata sceglie l\'icona e un nome che si capisce. Senza modello restano l\'icona della classe e il nome vero.'),
     user('wifi-network', 'Icona e nome delle reti Wi-Fi', 'Home', A.WIFI_RETE,
       'Una volta per ogni rete che l\'app Wi-Fi mostra (le conosciute e le nuove più forti in vista), e una seconda quando l\'hai usata qualche volta: dal nome della rete e da quando la usi sceglie l\'icona (casa, ufficio, hotspot, locale, viaggio) e un nome che si capisce («Casa» per TIM-12345678). Senza modello resta il nome vero.'),
+
+    user('prefetch-link-judge', 'Pagine pronte prima del clic: link che fanno un\'azione', 'Pagine web', A.PRECARICO_LINK,
+      'A pagina ferma e dopo uno scorrimento legge testo e indirizzo dei link dello stesso sito che hai sullo schermo e dice quali fanno un\'azione (uscire, disdire, aggiungere al carrello): quelli non si scaricano in anticipo. Un giudizio per link, ricordato sul computer. Senza modello i link partono solo quando premi il tasto.'),
 
     user('image-gen', 'Immagini create in chat', 'Home', A.IMAGE_GEN,
       'Disegna l\'immagine che chiedi a Filo in chat. Serve un modello che restituisca immagini; senza, Filo dice che non può crearle.'),
@@ -154,6 +157,7 @@
     owner('judge-dynamic', 'Giudice dinamico dei feedback', 'Feedback (server)', 'judgeDynamic'),
     owner('judge-redteam', 'Giudice degli attacchi (red-team)', 'Feedback (server)', 'judgeRedTeam'),
     owner('judge-priority', 'Giudice della priorità dei feedback', 'Feedback (server)', 'judgePriority'),
+    owner('judge-summary', 'Riassunto dei feedback fermati dai giudici', 'Feedback (server)', 'summary'),
 
     // Stanno nell'elenco apposta: senza, si continuerebbe a cercare dove si imposta un modello
     // che non c'è.

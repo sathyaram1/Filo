@@ -30,6 +30,35 @@ test('le scritte dei pulsanti d\'acquisto costano 3, in italiano e in inglese, a
   }
 });
 
+test('un pulsante che nomina l\'acquisto, l\'ordine o il pagamento in qualunque forma e lingua compra; «concludi» compra se c\'è un prezzo', () => {
+  for (const s of ['Concludi l\'acquisto', 'Order now', 'Effettua l\'acquisto', 'Effettua l\'ordine', 'Concludi ordine', 'Finalizza l\'ordine',
+    'Procedi con l\'ordine', 'Termina acquisto', 'Jetzt kaufen', 'Zahlungspflichtig bestellen', 'Acheter', 'Comprar ahora', 'Valider la commande',
+    'Realizar pedido', 'Pagamento sicuro']) {
+    assert.equal(A.classifica(bottone(s)).genere, 'acquisto', s);
+  }
+  assert.equal(A.classifica(bottone('Concludi', { prezzi: ['55,80 €'] })).genere, 'acquisto', 'concludere con un prezzo');
+  assert.equal(A.classifica(bottone('Concludi')).genere, 'naviga', 'senza prezzo «Concludi» non compra');
+  for (const s of ['Ordina per prezzo', 'I miei ordini', 'Traccia l\'ordine', 'Metodi di pagamento', 'Annulla ordine', 'Termina sessione']) {
+    assert.notEqual(A.classifica(bottone(s, { prezzi: ['10 €'] })).genere, 'acquisto', s);
+  }
+  assert.equal(A.classifica(link('I miei ordini', 'https://negozio.example/ordini')).genere, 'naviga', 'un link verso gli ordini naviga');
+  assert.equal(A.classifica({ ...bottone('Ordine n. 12'), tag: 'input', tipo: 'checkbox', campo: campo('checkbox') }).genere, 'naviga',
+    'una casella che nomina l\'ordine non è un pulsante d\'acquisto');
+  for (const url of ['https://negozio.example/it/checkout', 'https://negozio.example/shop/it/pagamento/riepilogo']) {
+    assert.equal(A.paginaDiPagamento(url), true, url);
+    assert.equal(A.classifica(bottone('Continua', { url })).genere, 'acquisto', url);
+  }
+  assert.equal(A.paginaDiPagamento('https://negozio.example/blog/checkout-veloce'), false);
+});
+
+test('il prezzo da pagare nella sua riga: il totale sì; subtotale, spedizione, risparmio, tasse, prezzo di prima no', () => {
+  for (const [riga, genere] of [['Totale 55,80 €', 'totale'], ['Totale (IVA inclusa) 55,80 €', 'totale'], ['Total 55.80 €', 'totale'],
+    ['Da pagare: 12 €', 'totale'], ['Subtotale 49,90 €', 'escluso'], [', Spedizione 5,90 €', 'escluso'], ['Risparmi 30,00 €', 'escluso'],
+    ['Sub-total $10', 'escluso'], ['di cui IVA 2,20 €', 'escluso'], ['Prima 79,90 €', 'escluso'], [' 49,90 €', 'altro']]) {
+    assert.equal(A.generePrezzo(riga), genere, riga);
+  }
+});
+
 test('mettere nel carrello costa 1; leggere e navigare costano 0', () => {
   for (const s of ['Aggiungi al carrello', 'Add to cart', 'Vai alla cassa', 'Proceed to checkout']) {
     assert.deepEqual([A.classifica(bottone(s)).genere, A.classifica(bottone(s)).costo], ['carrello', 1], s);
@@ -44,22 +73,58 @@ test('un modulo che si invia costa 3, come «un modulo inviato» della scala dei
   assert.deepEqual(A.classifica(bottone('Crea', { inviaModulo: true, modulo })), { genere: 'invio', costo: 3, perche: 'modulo' });
   assert.deepEqual(A.classifica(bottone('Crea partita')), { genere: 'invio', costo: 3, perche: 'scritta' }, 'un pulsante senza modulo che crea');
   assert.equal(A.classifica(bottone('Vai', { inviaModulo: true, modulo })).genere, 'invio');
-  const ricerca = { metodo: 'get', azione: 'https://x.example/', ruolo: '', campi: [campo('text', { nome: 'q' })] };
+  const ricerca = { metodo: 'get', azione: 'https://x.example/', ruolo: '', campi: [campo('text', { nome: 'q', ricerca: true })] };
   assert.equal(A.classifica(bottone('Vai', { inviaModulo: true, modulo: ricerca })).costo, 0);
-  assert.equal(A.classifica(bottone('Cerca', { inviaModulo: true, modulo: { ...ricerca, campi: [campo('search')] } })).costo, 0);
+  assert.equal(A.classifica(bottone('Cerca', { inviaModulo: true, modulo: { ...ricerca, campi: [campo('search', { ricerca: true })] } })).costo, 0);
 });
 
-test('quello che Filo ha scritto fa di ogni pulsante accanto un invio, anche «Avanti»; una tendina che parte da sé pure', () => {
+test('«è una ricerca» lo dice la regola comune dei campi (`ricerca`), e un modulo che manda i dati col POST non lo è mai', () => {
+  // Un'area di risposta chiamata «text» con «Rispondi», «OK» o un pulsante muto: per la regola comune non è una ricerca.
+  const risposta = { metodo: 'get', azione: 'https://forum.example/', ruolo: '', campi: [campo('textarea', { nome: 'text', ricerca: false })] };
+  for (const s of ['Rispondi', 'OK', 'Vai', 'Commenta', '']) {
+    assert.equal(A.classifica(bottone(s, { inviaModulo: true, modulo: risposta })).genere, 'invio', s || 'pulsante con la sola icona');
+  }
+  const post = { metodo: 'post', azione: 'https://x.example/', ruolo: '', campi: [campo('text', { nome: 'q', ricerca: true })] };
+  assert.equal(A.moduloDiRicerca(post), false, 'un POST manda i dati al sito');
+  assert.equal(A.moduloDiRicerca({ ...post, metodo: 'get' }), true);
+  assert.equal(A.moduloDiRicerca({ ...post, metodo: 'post', ruolo: 'search' }), true, 'dichiarato ricerca');
+  const sorgente = readFileSync(join(SHARED, 'agirePagina.js'), 'utf8');
+  assert.doesNotMatch(sorgente, /search_query|\bkw\b/, 'i nomi da ricerca stanno solo in ricercaCampo.js');
+});
+
+test('quello che Filo ha scritto nella pagina fa di ogni clic un invio, link «#» e pulsante fuori dal modulo compresi', () => {
   const scritti = [campo('text', { nome: 'nome partita' })];
   assert.deepEqual(A.classifica(bottone('Avanti', { scritti })), { genere: 'invio', costo: 3, perche: 'dati scritti da Filo' });
   assert.equal(A.classifica(bottone('Avanti')).costo, 0, 'senza dati scritti da Filo «Avanti» naviga');
-  assert.equal(A.classifica(bottone('Vai', { scritti: [campo('search')] })).costo, 0, 'una ricerca resta una ricerca');
-  assert.equal(A.classifica(link('Episodio 2', undefined, { scritti })).costo, 0, 'un link vero naviga');
-  const tendina = { campo: campo('select', { nome: 'turno' }), modulo: { metodo: 'post', azione: 'https://x.example/prenota', ruolo: '', campi: [campo('select')], senzaInvio: false } };
-  assert.equal(A.sceltaCheInvia(tendina), null, 'una tendina qualunque si sceglie libera');
+  assert.equal(A.classifica(bottone('Vai', { scritti: [campo('search', { ricerca: true })] })).costo, 0, 'una ricerca resta una ricerca');
+  const aCancelletto = link('Avanti', 'https://negozio.example/#', { scritti });
+  assert.equal(A.classifica(aCancelletto).genere, 'invio', 'un link che resta sulla pagina lo manda uno script');
+  assert.equal(A.classifica(link('Avanti', 'javascript:void(0)', { scritti })).genere, 'invio');
+  assert.equal(A.classifica(link('Avanti', 'https://negozio.example/passo2', { scritti, gestore: true })).genere, 'invio', 'link con un gestore scritto');
+  assert.deepEqual(A.classifica(link('Episodio 2', undefined, { scritti })), { genere: 'naviga', costo: 0, perche: 'link diretto' },
+    'un link vero naviga, e il motore lo segue senza dare il clic alla pagina');
+  assert.equal(A.classifica(link('Episodio 2', undefined, {})).perche, '', 'senza dati in sospeso il link si clicca come sempre');
+  for (const t of [bottone('Ordina per prezzo', { scritti, espande: true }), { tag: 'video', testo: '', url: 'https://x.example/', scritti },
+    bottone('', { scritti, campo: campo('text') })]) {
+    assert.equal(A.classifica(t).costo, 0, 'aprire un riquadro, avviare un video, entrare in un campo non mandano niente');
+  }
+  const opzione = bottone('Venerdì 21:00', { tag: 'input', tipo: 'radio', campo: campo('radio'), scritti });
+  assert.equal(A.classifica(opzione).genere, 'invio', 'una scelta con dati in sospeso');
+});
+
+test('una scelta chiede come un invio quando può far partire dati: legata al cambio, in un modulo che non è una ricerca, o con altro scritto', () => {
+  const tendina = { campo: campo('select', { nome: 'turno' }), modulo: { metodo: 'get', azione: 'https://x.example/', ruolo: '', campi: [campo('select')], senzaInvio: false } };
+  assert.equal(A.sceltaCheInvia(tendina).genere, 'invio', 'uno script può mandarla appena cambia');
+  assert.equal(A.sceltaCheInvia({ ...tendina, campo: campo('select', { nome: 'orderby Ordina per' }) }), null, 'un ordinamento in un modulo che chiede solo una pagina si sceglie libero');
+  assert.equal(A.sceltaCheInvia({ ...tendina, campo: campo('select', { nome: 'sort' }), modulo: { ...tendina.modulo, metodo: 'post' } }).genere, 'invio');
   assert.equal(A.sceltaCheInvia({ ...tendina, alCambio: true }).costo, 3, 'legata al cambio dal sito');
   assert.equal(A.sceltaCheInvia({ ...tendina, modulo: { ...tendina.modulo, senzaInvio: true } }).genere, 'invio', 'il modulo non ha un pulsante d\'invio');
+  assert.equal(A.sceltaCheInvia({ ...tendina, modulo: { ...tendina.modulo, metodo: 'post' } }).genere, 'invio', 'legata da uno script in un modulo POST');
+  assert.equal(A.sceltaCheInvia({ ...tendina, scritti: [campo('text', { nome: 'nome' })] }).genere, 'invio', 'con altro scritto da Filo');
+  assert.equal(A.sceltaCheInvia({ campo: campo('select'), scritti: [campo('text')] }).genere, 'invio', 'anche fuori da un modulo');
   assert.equal(A.sceltaCheInvia({ ...tendina, alCambio: true, modulo: { ...tendina.modulo, ruolo: 'search' } }), null);
+  const radio = { tag: 'input', tipo: 'radio', testo: 'Venerdì 21:00', campo: campo('radio'), alCambio: true, modulo: tendina.modulo, url: 'https://x.example/' };
+  assert.equal(A.classifica(radio).genere, 'invio', 'un clic sull\'opzione che invia da sé chiede come un invio');
 });
 
 test('accedere costa 3: la scritta, il modulo con la password, il link di Google', () => {
@@ -83,17 +148,30 @@ test('basta un segnale per l\'acquisto: campi della carta, riquadro di pagamento
   assert.equal(A.classifica(link('Torna al negozio', 'https://negozio.example/', { url: 'https://negozio.example/checkout' })).costo, 0);
 });
 
-test('le credenziali non si scrivono mai: password, codici, carta, l\'utente di un accesso', () => {
+test('le credenziali non si scrivono mai: le decidono le regole comuni dei campi segreti e dei campi d\'accesso', () => {
   assert.equal(A.credenziale({ campo: campo('password') }), true);
-  assert.equal(A.credenziale({ campo: campo('text', { auto: 'one-time-code' }) }), true);
-  assert.equal(A.credenziale({ campo: campo('text', { auto: 'cc-number' }) }), true);
-  assert.equal(A.credenziale({ campo: campo('tel', { nome: 'cvv' }) }), true);
-  assert.equal(A.credenziale({ campo: campo('email'), modulo: { campi: [campo('email'), campo('password')] } }), true);
-  assert.equal(A.credenziale({ campo: campo('text', { nome: 'nome partita' }), modulo: { campi: [campo('text')] } }), false);
-  assert.equal(A.credenziale({ campo: campo('email', { nome: 'newsletter' }) }), false);
-  assert.equal(A.credenziale({ campo: campo('email', { auto: 'username webauthn' }) }), true, 'l\'utente di un accesso in due passi');
-  assert.equal(A.credenziale({ campo: campo('text', { auto: 'section-pagamento cc-number' }) }), true);
   assert.equal(A.credenziale({ campo: campo('text', { segreto: true }) }), true, 'il giudizio della regola comune dei campi segreti');
+  assert.equal(A.credenziale({ campo: campo('text', { auto: 'one-time-code' }) }), false, 'il codice lo riconosce la regola comune, non una copia qui');
+  assert.equal(A.credenziale({ campo: campo('text', { accesso: 'utente' }) }), true, 'l\'utente di un accesso, anche in due passi');
+  assert.equal(A.credenziale({ campo: campo('email', { accesso: 'email' }), modulo: { campi: [campo('email'), campo('password')] } }), true);
+  assert.equal(A.credenziale({ campo: campo('email', { accesso: 'email' }), url: 'https://x.example/it/login' }), true, 'in una pagina d\'accesso');
+  assert.equal(A.credenziale({ campo: campo('email', { accesso: 'email' }), modulo: { campi: [campo('email')], pulsanti: ['Accedi'] } }), true);
+  assert.equal(A.credenziale({ campo: campo('email', { accesso: 'email' }), url: 'https://x.example/newsletter' }), false, 'una newsletter no');
+  assert.equal(A.credenziale({ campo: campo('text', { nome: 'nome partita' }), modulo: { campi: [campo('text')] } }), false);
+  const sorgente = readFileSync(join(SHARED, 'agirePagina.js'), 'utf8');
+  assert.doesNotMatch(sorgente, /one-time-code|SEGRETO_NOME|loginfmt/, 'password, codici e utenti stanno nelle regole comuni');
+});
+
+test('l\'utente di un accesso in due passi lo riconosce la regola comune anche senza dichiararlo: login, identifier, loginfmt, user', () => {
+  require(join(SHARED, 'campoAccesso.js'));
+  const C = globalThis.SN_CAMPO_ACCESSO;
+  for (const name of ['login', 'identifier', 'loginfmt', 'user', 'username']) {
+    assert.equal(C.tipoDiAccesso({ tag: 'input', type: 'email', name }), 'utente', name);
+    assert.equal(A.credenziale({ campo: campo('email', { accesso: C.tipoDiAccesso({ tag: 'input', type: 'email', name }) }) }), true, name);
+  }
+  assert.equal(C.tipoDiAccesso({ tag: 'input', type: 'email', name: 'email' }), 'email');
+  assert.equal(C.tipoDiAccesso({ tag: 'input', type: 'text', name: 'q' }), '');
+  assert.equal(C.chiedeAccesso({ tag: 'input', type: 'email', name: 'newsletter' }), true, 'la proposta dell\'email resta uguale');
 });
 
 test('lo scontrino ha cinque campi fissi: importo solo numero, valuta, sito dall\'indirizzo, venditore già usato, articolo corto', () => {
@@ -172,7 +250,68 @@ test('il modello non può scrivere `_bersaglio`: gli strumenti tolgono i campi c
 
 test('le regole girano anche nella pagina: il motore le ricopia nel mondo isolato e le chiama di lì', () => {
   const motore = readFileSync(join(__dirname, '..', '..', 'src', 'main', 'services', 'motorePagina.js'), 'utf8');
-  assert.match(motore, /shared', 'agirePagina\.js'/);
+  assert.match(motore, /\['agirePagina\.js'/);
   assert.match(motore, /R\.classifica\(tr\)/);
   assert.match(motore, /g\.costo > Number\(cmd\.costoMax/);
+  assert.match(motore, /'ricercaCampo\.js', 'campoAccesso\.js'/, 'le regole comuni sui campi viaggiano col motore');
+});
+
+test('cosa lo stile spegne lo dice una regola sola: lettura e motore la chiamano, nessuno la ricopia', () => {
+  const servizi = join(__dirname, '..', '..', 'src', 'main', 'services');
+  const motore = readFileSync(join(servizi, 'motorePagina.js'), 'utf8');
+  const visibile = readFileSync(join(servizi, 'visibilePagina.js'), 'utf8');
+  assert.doesNotMatch(motore, /display === 'none'|contentVisibility/);
+  assert.equal((visibile.match(/display === 'none'/g) || []).length, 1, visibile);
+  assert.equal((visibile.match(/getComputedStyle\(el\)/g) || []).length, 1, 'lo stile si chiede in un modo solo');
+  assert.match(motore, /V\.spento\(cs\)/);
+});
+
+test('un link che resta sulla pagina è un pulsante: compra, invia e accede come lui; un link verso un\'altra pagina naviga', () => {
+  const qui = 'https://negozio.example/riepilogo';
+  const sulPosto = (testo, extra = {}) => link(testo, `${qui}#`, { url: qui, prezzi: ['55,80 €'], ...extra });
+  for (const s of ['Concludi l\'acquisto', 'Order now', 'Jetzt kaufen', 'Finalizza l\'ordine']) {
+    assert.equal(A.classifica(sulPosto(s)).genere, 'acquisto', s);
+  }
+  assert.equal(A.classifica(link('Order now', 'https://negozio.example/fine', { url: qui, gestore: true })).genere, 'acquisto', 'col gestore scritto');
+  assert.equal(A.classifica(sulPosto('Invia', { prezzi: [] })).genere, 'invio');
+  assert.equal(A.classifica(link('Order now', 'https://negozio.example/negozio', { url: qui })).genere, 'naviga', 'porta a un\'altra pagina');
+});
+
+test('il possessivo scarta lo storico, non l\'acquisto: «Payer mes billets» compra, «Mes commandes» no', () => {
+  for (const s of ['Payer mes billets', 'Comprar mis entradas', 'Bezahle meine Bestellung', 'Valider ma commande']) {
+    assert.equal(A.classifica(bottone(s)).genere, 'acquisto', s);
+  }
+  for (const s of ['Mes commandes', 'Mis pedidos', 'Meine Bestellungen', 'My orders', 'I miei ordini']) {
+    assert.notEqual(A.classifica(bottone(s)).genere, 'acquisto', s);
+  }
+});
+
+test('una scelta in un modulo che non è una ricerca chiede come un invio, qualunque metodo dichiari; una ricerca no', () => {
+  const tendina = (modulo) => ({ tag: 'select', url: 'https://cinema.example/', campo: campo('select'), modulo });
+  const prenota = { metodo: 'get', azione: 'https://cinema.example/', campi: [campo('select')], senzaInvio: false };
+  assert.equal(A.sceltaCheInvia(tendina(prenota)).genere, 'invio', 'uno script la manda appena cambia');
+  assert.equal(A.sceltaCheInvia(tendina({ ...prenota, ruolo: 'search' })), null);
+  assert.equal(A.sceltaCheInvia(tendina({ ...prenota, azione: 'https://cinema.example/cerca?x=1' })), null, 'verso i risultati');
+});
+
+test('un modulo GET verso una pagina di risultati è una ricerca anche con campi che non si chiamano da ricerca', () => {
+  const campi = [campo('text', { nome: 'cosa', ricerca: true }), campo('text', { nome: 'dove' })];
+  assert.equal(A.moduloDiRicerca({ metodo: 'get', azione: 'https://annunci.example/risultati', campi }), true);
+  assert.equal(A.moduloDiRicerca({ metodo: 'get', azione: 'https://annunci.example/search', campi }), true);
+  assert.equal(A.moduloDiRicerca({ metodo: 'post', azione: 'https://annunci.example/search', campi }), false, 'POST manda dati');
+  assert.equal(A.moduloDiRicerca({ metodo: 'get', azione: 'https://forum.example/rispondi', campi }), false);
+});
+
+test('il tetto per acquisto si sceglie con una regola sola: cifra storta o negativa no, oltre il massimo il massimo', () => {
+  assert.equal(A.tettoValido('50'), 50);
+  assert.equal(A.tettoValido(''), 0);
+  assert.equal(A.tettoValido('-3'), null);
+  assert.equal(A.tettoValido('abc'), null);
+  assert.equal(A.tettoValido(1e9), A.TETTO_MAX);
+  const pagina = readFileSync(join(__dirname, '..', '..', 'src', 'pages', 'security', 'security-acquisti.js'), 'utf8');
+  const prefs = readFileSync(join(SHARED, 'preferences.js'), 'utf8');
+  for (const [nome, src] of [['Sicurezza', pagina], ['chat', prefs]]) {
+    assert.match(src, /tettoValido/, nome);
+    assert.doesNotMatch(src, /Math\.min\(100000|TETTO_MAX = /, nome);
+  }
 });

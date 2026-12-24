@@ -15,13 +15,13 @@ ruolo che ti viene consegnato.
 
 ## Letture obbligatorie prima di codice o revisioni
 
-- **`filo_filosofia.txt`** e **`filo_design.txt`** sono già qui sotto, importati
-  per intero: NON rileggerli con uno strumento (stanno nel prefisso in cache,
-  identico per ogni agente).
-- **`PATTERNS.md`** prima di toccare la UI o prendere decisioni di design. È un
-  **indice**, una riga per pattern; il racconto sta in `patterns/<slug>.md` e si
-  apre solo per il pattern che stai per toccare. Un pattern nuovo: file più riga
-  nell'indice.
+- **`filo_filosofia.txt`** e **`filo_design.txt`** sono già qui sotto, interi:
+  NON rileggerli con uno strumento.
+- **`PATTERNS.md`** prima di toccare la UI o decidere di design. È un
+  **indice**: in testa dice come aggiungerne uno; il racconto sta in
+  `patterns/<slug>.md` e si apre solo per il pattern che tocchi.
+- **`.claude/skills/frontend-design/SKILL.md`** per creare o ridisegnare pagine
+  e componenti; vincono i file sopra.
 
 @filo_filosofia.txt
 @filo_design.txt
@@ -53,6 +53,9 @@ Le riletture della cache sono la voce più grossa del costo di una sessione.
   (`sleep`, cicli `until`, `tail --pid`), che in cloud chiedono un permesso.
   Il timeout si dimensiona sulla durata vera del comando, mai sotto.
 - **A un cambio di argomento si riparte** con una sessione nuova.
+- **Questo file e i suoi import hanno un tetto**
+  (`tests/unit/primaRichiestaComune.test.mjs`): ciò che non serve a ogni turno
+  va in un file di pattern, e qui resta il rimando.
 
 ## Regole del repo
 
@@ -68,9 +71,8 @@ Le riletture della cache sono la voce più grossa del costo di una sessione.
 - **Mai committare artefatti dei test** (`tests/.shots/`, `tests/.smoke/`,
   `tests/agent/.out/`…). Se un PNG risulta tracciato: `git rm --cached <file>`.
 - **Fine riga: LF ovunque.** `.gitattributes` (`* text=auto eol=lf`) vince su
-  `core.autocrlf` e non si toglie: su CRLF gli hook escono 0 senza fare niente e
-  le regex ancorate a fine riga smettono di riconoscere i file. Un NUL in un
-  sorgente si scrive `\u0000`. Racconto e rimedi:
+  `core.autocrlf` e non si toglie; un NUL in un sorgente si scrive `\u0000`.
+  Perché e rimedi:
   `patterns/la-fine-riga-la-decide-il-repo-non-la-macchina-che-clona.md`.
 - **Dimensione dei file**: un file di codice non supera le 1.000 righe; chi ne
   tocca uno più grande e può spostarne fuori un pezzo coeso, lo fa.
@@ -109,9 +111,7 @@ regole valgono mentre scrivi.
 - **Il nome di una scorciatoia si chiede** a `SN_TASTI.etichetta()`
   (`src/shared/tasti.js`), mai scritto a mano; nell'HTML non ci va. Un tasto
   nuovo si controlla con `SN_TASTI.riservato()`: su Mac la barra dei menu
-  (`src/main/menu.js`) vede i tasti per prima. Su Mac Alt scrive: una
-  scorciatoia Alt+lettera lì prende un Ctrl davanti
-  (`src/main/shortcuts.js`), Alt+cifra diventa Cmd+cifra.
+  (`src/main/menu.js`) vede i tasti per prima.
 - **Niente percorsi di Windows scritti a mano**, nemmeno nei prompt: `app.getPath`,
   `os.homedir()`, `path.join`.
 - **Un ramo di piattaforma si scrive intero**: `if (process.platform ===
@@ -129,10 +129,9 @@ Mac o un Linux vero: nel report si dichiara.
 
 ## Limiti: abbondanti, e mai un taglio silenzioso
 
-Un tetto troppo stretto è già costato due volte. Prima di scriverne uno:
-**qual è il problema di un tetto ampio?** e **quanto spesso ci si
-avvicinerebbe?** Se serve una volta su cento e costa qualche credito, vince il
-tetto ampio: dimensiona sul caso peggiore realistico, con margine. Un
+Prima di scrivere un tetto: **qual è il problema di uno ampio?** e **quanto
+spesso ci si avvicinerebbe?** Se serve una volta su cento e costa qualche
+credito, vince l'ampio, dimensionato sul caso peggiore realistico con margine. Un
 troncamento silenzioso e irreversibile è quasi sempre sbagliato: chi manda deve
 saperlo (rifiuto col numero, o un avviso) e scegliere lui cosa tenere.
 
@@ -147,24 +146,23 @@ sospetto.
 
 ## Iniziativa: nel dubbio, completa
 
-I feedback arrivano spesso poco specificati. Il tuo lavoro è ricostruire
-**l'intento** e completare ciò che implica.
+I feedback arrivano spesso poco specificati: ricostruisci **l'intento** e
+completa ciò che implica.
 
-- **Invarianti UX ovvie**: si fanno, sempre. Se si può aggiungere X si deve
+- **Invarianti UX ovvie**: sempre. Se si può aggiungere X si deve
   poter rimuovere X; se l'app salva N cose l'utente deve poterle vedere tutte;
   cammini equivalenti (scorciatoia e menu) fanno la stessa cosa.
 - **Miglioramenti SENZA trade-off** (non costano servizi a pagamento, non
   complicano l'uso, non chiudono strade future): nel dubbio si fanno.
-- **Trade-off di costo** (costo contro velocità, costo contro qualità): lo
-  decidi tu, coi numeri, senza chiedere. Il metodo sta in `filo_design.txt`
-  § GESTIONE DEI MODELLI: prezzi letti da OpenRouter al momento del lavoro, le
-  alternative confrontate diventano un'impostazione con la loro stima accanto,
-  tu scegli quella di partenza. Nel report all'owner una riga: la scelta di
-  partenza e dove stanno le alternative.
+- **Trade-off di costo** (contro velocità o qualità, o fra risorse tecniche come
+  memoria e tempi, a pari risultato): lo decidi tu, coi numeri, senza chiedere;
+  sui modelli col metodo di `filo_design.txt` § GESTIONE DEI MODELLI. Nel report
+  una riga: la scelta e le alternative.
 - **Trade-off VERO**, quello che non si misura (dati dell'utente, gusto,
   direzione di prodotto come semplicità contro potenza, un costo che non si
   stima perché manca il dato: uso previsto ignoto, prezzo non disponibile):
   NON decidere tu, segnala all'owner.
+- **Gusto che si prova**: `patterns/il-gusto-che-costa-poco-si-mette-in-prova.md`.
 
 Nel report: **elenca cosa hai aggiunto oltre il chiesto**, e **se hai fatto una
 cosa DIVERSA da quella chiesta dillo per primo, col perché** (anche per le
@@ -184,29 +182,23 @@ osservato. Minimi per tipo di modifica:
   screenshot (`tests/agent/.out/`);
 - **le prove importanti** (`npm run test:importanti`: i cammini principali su
   un avvio solo, rosse sopra i 4 minuti) le lancia ogni lavoro prima di
-  consegnare, dentro `npm run finish:check`, e decidono la pubblicazione: ogni
-  sei ore esce il commit più nuovo di main con prove importanti, catena degli
-  aggiornamenti e unit verdi (`importanti.yml`). L'elenco lo cambiano solo
-  l'owner e il manutentore: chi lavora non ci aggiunge prove;
+  consegnare, dentro `npm run finish:check`, e decidono la pubblicazione.
+  L'elenco lo cambiano solo l'owner e il manutentore: chi lavora non ci
+  aggiunge prove;
 - **la suite completa non la lancia nessuno**, da nessuna parte: gira in GitHub
-  a ogni fusione su main (`suite.yml`) e registra quale fusione ha reso rossa
-  quale prova, senza aprire feedback; una volta a settimana un compito solo la
-  riporta verde (`node scripts/rossi-della-suite.mjs` dà l'elenco) e la
-  versione di un commit con la suite verde si segna «stabile». Al suo posto chi
-  verifica lancia `npm run finish:check` (unit, prove importanti e gli spec
-  delle aree toccate). Le regressioni restano di chi le introduce: se ne temi
-  una precisa, lancia quello spec.
+  a ogni fusione su main (`suite.yml`), e una volta a settimana un compito solo
+  la riporta verde. Al suo posto chi verifica lancia `npm run finish:check`
+  (unit, prove importanti e gli spec delle aree toccate). Le regressioni restano
+  di chi le introduce: se ne temi una precisa, lancia quello spec.
 
 **Prima di consegnare, la verifica te la fai tu**, con gli stessi criteri che
 userà chi ti verifica: **`routines/roles/_criteri-verifica.md`** (nelle routine
 li hai già nel ruolo). Quello che trovi lo correggi adesso.
 
-Le prove di un **giro di verifica** stanno in `tests/verifica/<numero>/` e si
-corrono una volta per giro, da chi verifica:
-`npx playwright test tests/verifica/<numero>`, col percorso relativo alla
-radice del repo e le barre normali (con le barre di Windows risponde «No tests
-found» anche a cartella piena). Quando si cancellano, cosa si può aggiungere
-dopo un verdetto e perché stanno fuori dalla suite:
+Le prove di un **giro di verifica** (`tests/verifica/<numero>/`) le corre chi
+verifica, una volta per giro: `npx playwright test tests/verifica/<numero>`,
+percorso relativo alla radice e barre normali (con quelle di Windows: «No tests
+found» a cartella piena). Il resto:
 `patterns/le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md`.
 
 Un test che vale asserisce il **successo dal punto di vista dell'utente**, non
@@ -247,12 +239,8 @@ anche di tre righe, applica **`.claude/skills/unslop/SKILL.md`**.
   suo `prossimaVersione` se lo dichiara); se
   quel numero è già uscito se ne apre uno nuovo, perché una riga sotto una
   versione uscita non la vede chi aggiorna. Se esce su main mentre il ramo
-  aspetta, le righe le sposta da sé la fusione con main, e un conflitto sul
-  solo registro lo risolve lei tenendo le righe dei due lati
-  (`src/shared/novitaFusione.js`; nel rebase il driver di git
-  `scripts/novita-driver.mjs`, dopo un rebase `scripts/novita-in-cima.mjs`):
-  non si rincorre. Sentinella:
-  `tests/unit/patchNotes.test.mjs`.
+  aspetta, le righe le sposta da sé la fusione (`src/shared/novitaFusione.js`):
+  non si rincorre. Sentinella: `tests/unit/patchNotes.test.mjs`.
 - **`src/shared/capabilities.js`**: manifesto di cosa sa fare Filo. Capacità
   nuova, cambiata o rimossa = voce aggiornata; una sentinella la confronta col
   codice.
@@ -271,9 +259,9 @@ npm install                # se manca il binario Electron: node node_modules/ele
 npm start
 npm run test:unit          # logica pura, ms, senza Electron (sul PC dell'owner solo i file che il ramo cambia: il resto lo prova GitHub al finish)
 npm run test:smoke         # smoke headless con screenshot
-npm test                   # SUITE COMPLETA (~950 spec, ~7.200 casi): NON si lancia a mano (vedi § Verifica)
-npm run test:importanti    # i cammini principali, un avvio solo, tetto 4 minuti
-npm run finish:check       # in locale: unit + prove importanti + spec delle aree toccate dal ramo (sul PC dell'owner quelli arrivati da main li prova GitHub)
+npm test                   # SUITE COMPLETA (tests/suite-misura.json): NON si lancia a mano (vedi § Verifica)
+npm run test:importanti    # vedi § Verifica
+npm run finish:check       # vedi § Verifica (sul PC dell'owner gli spec arrivati da main li prova GitHub)
 npm run test:shoot         # cattura visiva della finestra reale
 ```
 
@@ -284,7 +272,7 @@ npm run test:shoot         # cattura visiva della finestra reale
   in `patterns/un-test-chiede-al-sistema-non-presume-quello-su-cui-e-nato.md`.
 - **I rossi d'ambiente noti** stanno in `tests/rossi-noti.json`: un rosso che
   non è lì dentro è una regressione.
-- **Nel contenitore delle routine** (Linux senza schermo) `npx playwright test` si accende da solo uno schermo virtuale con la sandbox spenta (uno per lavoratore con `--workers` > 1), o si ferma subito dicendo cosa manca (`scripts/lib/schermo-virtuale.mjs`, dal globalSetup); i comandi che aprono Electron fuori da Playwright (`test:shoot`, `test:smoke`) si lanciano con `node scripts/lancia-electron.mjs <comando>`.
+- **Nel contenitore delle routine** (Linux senza schermo) spec e script che aprono Filo si accendono da soli lo schermo virtuale, o dicono cosa manca (`scripts/lib/schermo-virtuale.mjs`).
 - Modelli per `test:explore`: open via OpenRouter, chiave in
   `tests/agent/.env`, MAI chiavi del produttore dei pesi (politica modelli).
 
@@ -301,9 +289,9 @@ src/shared/     moduli IIFE su globalThis (constants, messages, feedback, …)
 src/content/    content scripts
 ```
 
-- **Dove sta una cosa**: `node scripts/mappa-moduli.mjs <cartella>` (per esempio
-  `src/main/services`) dà percorso, KB e prima frase dell'intestazione di ogni
-  .js; passagli una cartella: senza dà una riga per cartella, `--tutto` tutto.
+- **Dove sta una cosa**: `node scripts/mappa-moduli.mjs <cartella>` dà
+  percorso, KB e prima frase dell'intestazione di ogni .js; senza cartella una
+  riga per cartella, `--tutto` tutto.
 - Storage: `storage.json` nella cartella dati dell'app (`app.getPath('userData')`),
   `$FILO_USER_DATA` nei test.
 - **Convenzione IIFE**: i moduli condivisi si auto-registrano su `globalThis`

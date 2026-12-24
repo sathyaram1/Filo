@@ -221,13 +221,14 @@ function chiamaToString() { try { Function.prototype.toString.call(1); } catch (
 function chiamaFiglio() { var w = document.body.appendChild(document.createElement('iframe')).contentWindow; try { w.Function.prototype.toString.call(1); } catch (e) { return e.stack; } }
 function chiamaConnect() { try { chrome.runtime.connect(); } catch (e) { return e.stack; } }
 function chiamaAppend() { try { document.body.appendChild(null); } catch (e) { return e.stack; } }
+function chiamaGemello() { try { document.createTreeWalker(null); } catch (e) { return e.stack; } }
 function profondo(n) { return n ? profondo(n - 1) : chiamaToString(); }
 function preparato(chiama) {
   Error.prepareStackTrace = function (e, s) { return s.map(function (x) { return String(x.getFunctionName()) + '@' + String(x.getScriptNameOrSourceURL() || ''); }); };
   try { return chiama(); } finally { Error.prepareStackTrace = undefined; }
 }
 function esiti() {
-  return { rif: chiamaRif(), toString: chiamaToString(), figlio: chiamaFiglio(), connect: chiamaConnect(), append: chiamaAppend(), profondo: profondo(30),
+  return { rif: chiamaRif(), toString: chiamaToString(), figlio: chiamaFiglio(), connect: chiamaConnect(), append: chiamaAppend(), gemello: chiamaGemello(), profondo: profondo(30),
     preparato: preparato(chiamaToString), preparatoRif: preparato(chiamaRif) };
 }
 </script>`;
@@ -262,7 +263,9 @@ test('gli errori delle funzioni mascherate hanno lo stack di Chrome: il nativo e
   expect(cn.length, s.connect).toBe(rif.length - 1);
 
   const ap = righe(s.append);
-  expect(ap[0]).toMatch(/^TypeError: Failed to execute 'appendChild' on 'Node'/);
+  // La prima riga come quella di un nativo che nessuno avvolge, con lo stesso errore dei binding (#1883).
+  expect(ap[0], s.append).toBe(righe(s.gemello)[0]);
+  expect(ap[0]).toMatch(/^TypeError: .*parameter 1 is not of type 'Node'/);
   const qui = ap.findIndex((l) => PAGINA('chiamaAppend').test(l));
   expect(qui, s.append).toBeGreaterThan(0);
   expect(ap.slice(1, qui).every((l) => NATIVO.test(l)), s.append).toBe(true);

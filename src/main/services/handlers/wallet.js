@@ -1,25 +1,6 @@
-// Handler di dominio: crediti sul server e chiave OpenRouter personale
-// (feedback #598).
-//
-// COSA FA
-//   - parla con le funzioni `wallet*` di filo-security con l'identità
-//     dell'INSTALLAZIONE (anon-auth.js), non con l'account Google: i crediti
-//     seguono la copia di Filo, e Filo funziona senza login;
-//   - al riscatto di un invito riceve la chiave personale e la mette al sicuro
-//     (wallet-store.js, cifrata); da lì in poi withDefaults la usa per tutte
-//     le chiamate ai modelli quando l'utente non ha una chiave sua;
-//   - scrive il REGISTRO D'USO: una riga per chiamata fatta con la chiave
-//     personale (pseudonimo, azione, modello, chi ha servito, token, costo).
-//     Il server confronta ogni ora la somma delle righe col consumo che
-//     OpenRouter dichiara per la chiave: chi non le scrive si vede;
-//   - avvisa quando OpenRouter rifiuta per crediti finiti (402), una volta,
-//     senza ritentare;
-//   - dà al provider la chiave di RISERVA (#629): se una chiamata partita con
-//     la chiave scritta dall'utente viene rifiutata (401/402/403), si rifà
-//     con la personale, e il rifiuto resta registrato per la pagina Crediti.
-//
-// Il saldo NON lo calcola nessuno qui: lo dice il server, che lo legge da
-// OpenRouter (tetto della chiave meno consumo).
+// Handler di dominio della chiave OpenRouter personale (#598, #3148): parla con le funzioni `wallet*` con l'identità
+// dell'INSTALLAZIONE, dà al provider la chiave di riserva (#629), avvisa al 402 e tiene le funzioni dell'owner.
+// Come si entra sta in ../walletIngresso.js, il limite della settimana in ../limiteSettimanaleMain.js.
 
 const { AsyncLocalStorage } = require('node:async_hooks');
 const auth = require('../../auth/google-auth');
@@ -28,9 +9,10 @@ const walletStore = require('../../auth/wallet-store');
 const Defaults = require('../defaultsStore');
 const Disco = require('../../shim/storage');
 const { creaCallable } = require('../callableConRinnovo');
+const { avvisoDiFilo } = require('../avvisoFinestra');
 
-const FUNCTIONS_BASE = process.env.FILO_FUNCTIONS_BASE
-  || 'https://europe-west1-filo-8b9cb.cloudfunctions.net';
+const FUNCTIONS_BASE = require('../../variabiliDiProva').variabileDiProva('FILO_FUNCTIONS_BASE')
+  ||'https://europe-west1-filo-8b9cb.cloudfunctions.net';
 
 module.exports = function register(on, ctx) {
   const { MSG, broadcastToTabs, broadcastToFiloPages } = ctx;
@@ -49,7 +31,7 @@ module.exports = function register(on, ctx) {
     try {
       const r = await ctx.handleFiloGenerateDashboard({ openTabsCount: 0 });
       if (!r || !r.message || r.cached) return;
-      broadcastToTabs({ type: MSG.FILO_DASHBOARD_UPDATED, message: r.message, suggestions: r.suggestions, ts: r.ts });
+      broadcastToTabs({ type: MSG.FILO_DASHBOARD_UPDATED, message: r.message, spiega: r.spiega || null, configAssente: r.configAssente === true, suggestions: r.suggestions, ts: r.ts });
     } catch (_) { /* la home resta com'è: non è un motivo per fallire un riscatto */ }
   }
 
@@ -144,7 +126,7 @@ module.exports = function register(on, ctx) {
     const { status } = avvisoSospeso;
     avvisoSospeso = null;
     if (!CODA || Date.now() - ultimoAvvisoRipiego < FINESTRA_RIPIEGO_MS) return;
-    const messaggio = { type: MSG.SHOW_TOAST, text: W.ownKeyFallbackLine(status), duration: 8000 };
+    const messaggio = { type: MSG.SHOW_TOAST, text: W.ownKeyFallbackLine(status), duration: 8000, tipo: 'ripiego_chiave' };
     CODA.avvisa(AVVISO_RIPIEGO, () => ({ messaggio, alMostrare: ripiegoMostrato, dettoAltrove: rigaDavanti }));
   }
   function ripiegoMostrato() {
@@ -260,6 +242,7 @@ module.exports = function register(on, ctx) {
     if (mia <= letturaValida) return state;
     letturaValida = mia;
     ultimaLettura = { at: Date.now(), state };
+    if (state && state.server) { try { Limite.dalServer(state.server); } catch (_) {} }
     try { globalThis.SN_AVVISO_CREDITI_MAIN?.dopoLettura(state); } catch (_) {}
     return state;
   }
@@ -277,6 +260,8 @@ module.exports = function register(on, ctx) {
       // L'avviso di un invito arrivato da fuori (#651), finché le superfici
       // che lo raccontano non l'hanno mostrato.
       notice: await readNotice(),
+      // Il posto (in lista d'attesa, accesso in preparazione) e la settimana, per la pagina dell'uso (#3148).
+      posto: Ingresso.posto(), limite: Limite.perLePagine(),
     };
     try {
       await identity.getIdToken();
@@ -440,254 +425,25 @@ module.exports = function register(on, ctx) {
     }
   }
 
-  // Riscatto: { code } → { ok, status, message, state? }.
-  // `code` è quello che l'utente ha incollato: il codice nudo, la riga intera
-  // del messaggio in cui è arrivato, o il link di filo.red. Niente tetto di
-  // caratteri sul campo, niente taglio: o dentro c'è un codice, o si dice.
-  // La lettura è lineare (#664): qui gira nel main, e un conto lento ferma
-  // tutte le schede.
-  // L'esito di ogni riscatto, da qualunque strada, lo contano i contatori del servizio (#1472): lo status, mai il codice.
-  async function doRedeem(rawCode) {
-    const out = await riscatta(rawCode);
-    require('../contatoriServizio').misura('invito', (out && out.status) || 'internal');
-    return out;
-  }
-  async function riscatta(rawCode) {
-    const codes = W.codesFromInput(rawCode || '');
-    if (!codes.length) return { ok: false, status: 'bad_code', message: W.redeemMessage('bad_code') };
-    const idErr = await identityProblem();
-    if (idErr) return { ok: false, status: 'no_identity', message: idErr };
-    // Il conteggio locale non passa al portafoglio (#1138): il server non si fida
-    // di crediti dichiarati dal PC, e al riscatto si entra coi soli crediti d'ingresso.
-    const localCredits = 0;
-    // Chi lo vedeva come saldo deve sentire dove va (#1353): si guarda prima che la chiave personale arrivi.
-    const conteggioLocale = W.conteggioLocaleInVista({ hasWallet: Boolean(lastServer && lastServer.hasWallet), keySource: await keySource() });
-    // Un saluto di otto lettere buone («Cara Sara») può stare davanti al
-    // codice vero (#664): a «non esiste» si prova il blocco dopo. Ogni altra
-    // risposta è del codice giusto (pieno, tuo, già dentro) e ferma la fila.
-    const daProvare = codes.slice(0, W.CODE_TRIES);
-    let r = null;
-    for (const code of daProvare) {
-      try {
-        r = await callable('walletRedeem', { code, localCredits });
-      } catch (e) {
-        return erroreChiamata(e);
-      }
-      if (!r || r.status !== 'invalid_code') break;
-    }
-    const status = (r && r.status) || 'internal';
-    if (status === 'invalid_code' && codes.length > daProvare.length) {
-      return { ok: false, status, message: W.tooManyCodesMessage(codes.length, daProvare.length) };
-    }
-    if (status !== 'ok') return { ok: false, status, message: W.redeemMessage(status, r) };
-    walletStore.save({ key: r.key, pseudonym: r.pseudonym, redeemedAt: new Date().toISOString() });
-    try { await globalThis.SN_AVVISO_CREDITI_MAIN?.ricordaIngresso(r.entryCredits != null ? r.entryCredits : r.credits); } catch (_) {}
-    // La config dei modelli effettivi legge la chiave a ogni chiamata: non c'è
-    // niente da ricaricare. Si avvisano le pagine che il saldo è cambiato, e
-    // la home si rifà: da adesso Filo risponde.
-    try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED }); } catch (_) {}
-    rinfrescaHome();
-    const state = await readState();
-    return {
-      ok: true, status, message: W.redeemOkMessage({ ...r, conteggioLocale }), conteggioLocale,
-      credits: r.credits, inviteCodes: r.inviteCodes, invitesLocked: r.invitesLocked || null, state,
-    };
-  }
-
-  on(MSG.WALLET_REDEEM, filoOnly(async (msg) => doRedeem((msg && msg.code) || '')));
-
-  // ── L'invito che arriva da fuori (#651) ───────────────────────────────────
-  // Due strade portano un invito dentro Filo senza far ricopiare niente a
-  // nessuno:
-  //   - il PRIMO AVVIO dopo aver scaricato Filo dalla pagina del link: il
-  //     server ha segnato l'apertura (l'impronta dell'indirizzo, un'ora di
-  //     tempo) e `walletPendingInvite` la ridà a chi arriva da lì;
-  //   - il collegamento `filo://invito/<codice>`, per chi Filo ce l'ha già:
-  //     apre Filo, o lo porta davanti, e riscatta.
-  // In tutti e due i casi l'utente non ha chiesto niente e non sta guardando
-  // la pagina Crediti: l'esito si scrive qui e lo raccontano la home e la
-  // pagina Crediti. Un riscatto silenzioso è indistinguibile da un invito
-  // perso.
-  const NOTICE_KEY = 'walletNotice';
-  const NOTICE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-
-  // Ogni lettura e scrittura dell'avviso passa da qui, una alla volta: la
-  // spinta arriva a tutte le home insieme, e il benvenuto lo deve prendere una
-  // sola (#664).
-  let filaAvviso = Promise.resolve();
-  function inFilaAvviso(fn) {
-    const turno = filaAvviso.then(fn);
-    filaAvviso = turno.catch(() => {});
-    return turno;
-  }
-
-  // L'avviso si SPINGE appena il riscatto è andato. Non basta: al PRIMO
-  // avvio il riscatto si chiude in pochi secondi, mentre la home si sta
-  // ancora aprendo, e la spinta non trova nessuno in ascolto — l'invitato si
-  // ritrova i crediti senza che niente glielo dica, che è indistinguibile da
-  // un invito perso (quarto giro di verifica del #651: col server rallentato
-  // apposta l'avviso arrivava, con un server svelto mai). Quindi chi apre lo
-  // CHIEDE anche, con WALLET_NOTICE_PENDING: l'avviso è scritto in locale e
-  // chiederlo non costa un giro dal server, a differenza dello stato del
-  // portafoglio.
-  // `invitesLocked`: entrato senza Google collegato, quindi senza inviti da dare (#1120): la home non li promette.
-  async function setNotice(kind, text, { invitesLocked = null } = {}) {
-    const rec = { kind, text: String(text || ''), invitesLocked: invitesLocked || null, at: new Date().toISOString(), seenHome: false, seenCredits: false };
-    await inFilaAvviso(async () => { try { await globalThis.SN_STORAGE.setRaw(NOTICE_KEY, rec); } catch (_) {} });
-    try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED, walletNotice: { kind: rec.kind, text: rec.text, invitesLocked: rec.invitesLocked } }); } catch (_) {}
-    return rec;
-  }
-
-  // L'avviso ancora da mostrare, o null. Sparisce quando l'hanno visto tutte
-  // e due le superfici, e comunque dopo una settimana: un benvenuto che
-  // ricompare a ogni avvio per sempre diventa rumore.
-  async function readNotice() {
-    let r = null;
-    try { r = await globalThis.SN_STORAGE.getRaw(NOTICE_KEY, null); } catch (_) { return null; }
-    if (!r || !r.text) return null;
-    const at = Date.parse(String(r.at || ''));
-    const scaduto = !Number.isFinite(at) || Date.now() - at > NOTICE_TTL_MS;
-    if (scaduto || (r.seenHome && r.seenCredits)) {
-      try { await globalThis.SN_STORAGE.setRaw(NOTICE_KEY, null); } catch (_) {}
-      return null;
-    }
-    return r;
-  }
-
-  async function segnaVisto(where) {
-    let r = null;
-    try { r = await globalThis.SN_STORAGE.getRaw(NOTICE_KEY, null); } catch (_) {}
-    if (!r) return;
-    if (where === 'home') r.seenHome = true;
-    else r.seenCredits = true;
-    try {
-      await globalThis.SN_STORAGE.setRaw(NOTICE_KEY, r.seenHome && r.seenCredits ? null : r);
-    } catch (_) {}
-  }
-
-  // Quale superficie non l'ha ancora visto. `where` è la stessa parola di
-  // WALLET_NOTICE_SEEN: chi l'ha già mostrato non se lo ritrova addosso alla
-  // prossima apertura. Con `claim` chi chiede lo prende: alla prossima
-  // domanda, anche da un'altra home, non c'è più.
-  on(MSG.WALLET_NOTICE_PENDING, filoOnly(async (msg) => {
-    const where = String((msg && msg.where) || '');
-    if (where !== 'home' && where !== 'credits') return { ok: false, error: 'bad_where' };
-    const notice = await inFilaAvviso(async () => {
-      const r = await readNotice();
-      const visto = where === 'home' ? r && r.seenHome : r && r.seenCredits;
-      if (!r || visto) return null;
-      if (msg && msg.claim) await segnaVisto(where);
-      return { kind: r.kind, text: r.text, invitesLocked: r.invitesLocked || null };
-    });
-    return { ok: true, notice };
-  }));
-
-  on(MSG.WALLET_NOTICE_SEEN, filoOnly(async (msg) => {
-    const where = String((msg && msg.where) || '');
-    if (where !== 'home' && where !== 'credits') return { ok: false, error: 'bad_where' };
-    await inFilaAvviso(() => segnaVisto(where));
-    return { ok: true };
-  }));
-
-  // Il segno del «ci ho già provato»: { since, done }. Senza `done`, l'invito
-  // in attesa si richiede a ogni avvio per un giorno — un server muto al
-  // primo avvio non deve costare l'invito.
-  const PENDING_KEY = 'walletPendingInvite';
-  const PENDING_WINDOW_MS = 24 * 60 * 60 * 1000;
-
-  async function markPending(patch) {
-    let cur = null;
-    try { cur = await globalThis.SN_STORAGE.getRaw(PENDING_KEY, null); } catch (_) {}
-    const rec = { since: (cur && cur.since) || new Date().toISOString(), done: false, ...(cur || {}), ...patch };
-    try { await globalThis.SN_STORAGE.setRaw(PENDING_KEY, rec); } catch (_) {}
-    return rec;
-  }
-
-  // Primo avvio: c'è un invito che aspetta questa installazione? Non blocca
-  // niente e non dice niente se non c'è.
-  async function tryPendingInvite() {
-    if (walletStore.personalKey()) return null;
-    let mark = null;
-    try { mark = await globalThis.SN_STORAGE.getRaw(PENDING_KEY, null); } catch (_) {}
-    if (mark && mark.done) return null;
-    const since = mark && mark.since ? Date.parse(String(mark.since)) : NaN;
-    if (Number.isFinite(since) && Date.now() - since > PENDING_WINDOW_MS) {
-      await markPending({ done: true });
-      return null;
-    }
-    await markPending({});
-    let r = null;
-    try {
-      r = await callable('walletPendingInvite');
-    } catch (e) {
-      // Server muto, o identità non ancora pronta: non è un errore
-      // dell'utente, non ferma l'avvio, e si riprova domani.
-      console.info('[wallet] invito in attesa: il server non risponde, riprovo al prossimo avvio');
-      return null;
-    }
-    if (!r || r.status !== 'ok' || !r.code) return null;
-    const out = await doRedeem(r.code);
-    if (out && out.ok) {
-      await markPending({ done: true });
-      await setNotice('entry', W.entryNoticeText({ credits: out.credits, conteggioLocale: out.conteggioLocale }), { invitesLocked: out.invitesLocked });
-    } else if (out && out.status === 'network_cap') {
-      // L'invito resta in attesa e si riprova al prossimo avvio, ma chi l'ha scaricato apposta deve sapere perché non è entrato.
-      await setNotice('failed', out.message);
-    }
-    return out;
-  }
-
-  // Il codice arrivato da `filo://invito/<codice>`. Chi ha già un portafoglio
-  // non ha niente da riscattare, e sentirselo dire è meglio di un silenzio.
-  // Un doppio clic sul pulsante dell'invito porta qui due volte (#664): il
-  // secondo riscatto direbbe «hai già i crediti» sopra il benvenuto, quindi
-  // finché il primo è in corso chi arriva aspetta quello.
-  let invitoInCorso = null;
-  function redeemFromInvite(code) {
-    if (!invitoInCorso) invitoInCorso = riscattaInvito(code).finally(() => { invitoInCorso = null; });
-    return invitoInCorso;
-  }
-  async function riscattaInvito(code) {
-    if (walletStore.personalKey()) {
-      const rec = await setNotice('already_in', 'Hai già i crediti di Filo su questo computer. Questo invito puoi darlo a qualcun altro.');
-      require('../contatoriServizio').misura('invito', 'already_in');
-      return { ok: false, status: 'already_in', message: rec.text };
-    }
-    const out = await doRedeem(code);
-    if (out && out.ok) {
-      await markPending({ done: true });
-      await setNotice('entry', W.entryNoticeText({ credits: out.credits, conteggioLocale: out.conteggioLocale }), { invitesLocked: out.invitesLocked });
-    } else {
-      await setNotice('failed', (out && out.message) || W.redeemMessage('internal'));
-    }
-    return out;
-  }
-
-  // L'invito portato dentro Filo: si riscatta e si apre la pagina Crediti, dove
-  // l'esito si legge. Stessa strada per il collegamento arrivato da fuori
-  // (main.js) e per quello cliccato dentro Filo (#664).
-  function portaDentroInvito(code, win) {
-    // Il portafoglio è dell'installazione: da una finestra incognito si scrive sul disco lo stesso.
-    Disco.runNormale(() => redeemFromInvite(code)).catch(() => {});
-    // Una finestra appena nata (avvio, o rinata da fuori) riapre ancora le sue schede: Crediti dopo, o finisce dietro (#2191).
-    let pronta;
-    try { pronta = require('../../window').quandoPronta(win); } catch (_) { pronta = Promise.resolve(win ? {} : null); }
-    Promise.resolve(pronta).then((ok) => {
-      if (!ok || !win || win.isDestroyed()) return;
-      try { win._filoTabs?.openTab('filo://credits/credits.html', { activate: true }); } catch (_) {}
-    }).catch(() => {});
-  }
-
-  // Un collegamento d'invito cliccato davvero in una pagina, o «Riscatta
-  // l'invito» dal tasto destro. Arriva anche dalle pagine web: lo manda il
-  // mondo isolato del preload, e solo su un gesto vero dell'utente.
-  on(MSG.WALLET_INVITE_OPEN, async (msg, sender) => {
-    const link = String((msg && msg.link) || '');
-    const code = W.inviteCodeFromLink(link);
-    if (!code && !W.isInviteDeepLink(link)) return { ok: false, error: 'not_invite' };
-    portaDentroInvito(code, ctx.winOf(sender));
-    return { ok: true };
+  // Come si entra: il posto chiesto da solo, la lista d'attesa, il codice dell'owner, l'avviso dell'esito (#3148).
+  const Ingresso = require('../walletIngresso')({
+    on, ctx, callable, filoOnly, readState: () => readState(), rinfrescaHome, erroreChiamata, identityProblem,
   });
+  const { tryPendingInvite, redeemFromInvite, portaDentroInvito, readNotice } = Ingresso;
+
+  // Il limite della settimana (#3148): percentuale e modalità leggera, per le pagine e per lo strato dei modelli.
+  const Limite = require('../limiteSettimanaleMain').crea({
+    MSG, broadcastToFiloPages, coda: CODA, mandaAvviso: (m) => avvisoDiFilo(m),
+    chiavePropria: ownKeySet,
+    inAttesa: () => Ingresso.posto().stato === 'attesa',
+    rileggiServer: () => readState(),
+  });
+  globalThis.SN_LIMITE_MAIN = Limite;
+  // `forza`: la pagina dell'uso appena aperta vuole il numero di adesso, non quello di mezzo minuto fa.
+  on(MSG.LIMITE_SETTIMANALE_STATO, filoOnly(async (msg) => {
+    await Limite.leggi({ forza: Boolean(msg && msg.forza) });
+    return { ok: true, ...Limite.perLePagine(), posto: Ingresso.posto() };
+  }));
 
   // ── Owner ─────────────────────────────────────────────────────────────────
   const ownerOnly = (fn) => filoOnly(async (msg) => {
@@ -795,48 +551,45 @@ module.exports = function register(on, ctx) {
     await filaAvvisi;
     return { ok: true, alarm };
   }));
-  on(MSG.WALLET_OWNER_GRANT, ownerOnly(async (msg) => {
-    const result = await callable('walletGrant', { pseudonym: msg.pseudonym, credits: msg.credits, why: msg.why || 'owner' }, { asOwner: true });
-    // Se il regalo è alla propria installazione, la pagina Crediti aperta
-    // accanto deve muoversi: si avvisano le pagine, come a ogni cambio di saldo.
-    if (result && result.ok) {
-      ultimaLettura = null;
-      vistaLetta = null;
-      try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED }); } catch (_) {}
-    }
-    return { result };
-  }));
   on(MSG.WALLET_OWNER_INVITES, ownerOnly(async (msg) => ({
     codes: (await callable('walletCreateInvites', { count: msg.count || 1 }, { asOwner: true }))?.codes || [],
   })));
 
-  // La scheda di una persona (#652). Il server la dà già pronta: qui si passa
-  // solo lo pseudonimo, che è l'unico nome con cui una persona esiste da questa
-  // parte (gli uid non escono mai dal server).
+  // La riga di una persona (gli uid non escono mai dal server: qui passa solo lo pseudonimo).
   on(MSG.WALLET_OWNER_USER_DETAIL, ownerOnly(async (msg) => ({
     detail: await callable('walletUserDetail', { pseudonym: String((msg && msg.pseudonym) || '') }, { asOwner: true }),
   })));
-  on(MSG.WALLET_OWNER_OFF_POLICY_SEEN, ownerOnly(async (msg) => {
-    const shown = Array.isArray(msg && msg.shown) ? msg.shown : [];
-    const result = await callable('walletAckOffPolicy', { pseudonym: String((msg && msg.pseudonym) || ''), shown }, { asOwner: true });
+  on(MSG.WALLET_OWNER_LIMITE_PERSONALE, ownerOnly(async (msg) => {
+    const usd = msg && msg.usd === null ? null : Number(msg && msg.usd);
+    const result = await callable('walletLimitePersonale', { pseudonym: String((msg && msg.pseudonym) || ''), usd }, { asOwner: true });
     vistaLetta = null;
     return { result };
   }));
+  const chiHaServito = require('../chiHaServito').crea();
+  on(MSG.WALLET_OWNER_SERVED_BY, ownerOnly(async () => ({ servito: await chiHaServito.leggi({ idToken: await auth.getIdToken() }) })));
 
-  // Le manopole dei crediti (#652). Non passano da una callable: `config/credits`
-  // è un documento che l'account admin scrive direttamente, come già fa per i
-  // modelli predefiniti e per i bilanci delle routine. Il token è quello
-  // dell'account Google, non quello dell'installazione.
+  // Il giro dei posti subito: senza, una manopola scritta arriva alle chiavi solo al giro dell'ora dopo.
+  async function applicaManopole() {
+    try {
+      const r = await callable('walletApplicaManopole', {}, { asOwner: true });
+      return { ok: true, at: (r && r.at) || null, somma: (r && r.somma) || null, errori: Array.isArray(r && r.errori) ? r.errori : [] };
+    } catch (e) {
+      console.warn('[wallet] manopole scritte ma non applicate', String(e?.message || e));
+      return { ok: false };
+    }
+  }
+
+  // `config/credits` lo scrive direttamente l'account admin (come i modelli predefiniti), col token di Google.
   on(MSG.WALLET_OWNER_KNOBS_SET, ownerOnly(async (msg) => {
     const idToken = await auth.getIdToken();
     if (!idToken) throw new Error('Sessione scaduta: rifai l’accesso.');
     const knobs = await Defaults.setCreditsKnobs((msg && msg.patch) || {}, idToken);
-    // Le manopole cambiano quota e premi: chi guarda i crediti in un'altra
-    // pagina deve rileggere, e la chat anche.
-    ultimaLettura = null;
     vistaLetta = null;
-    try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED }); } catch (_) {}
-    return { knobs };
+    return { knobs, applicate: await applicaManopole() };
+  }));
+  on(MSG.WALLET_OWNER_APPLICA_MANOPOLE, ownerOnly(async () => {
+    vistaLetta = null;
+    return { applicate: await applicaManopole() };
   }));
 
   // ── Registro d'uso ────────────────────────────────────────────────────────
@@ -1087,29 +840,27 @@ module.exports = function register(on, ctx) {
     }
   }));
 
-  // ── Crediti finiti ────────────────────────────────────────────────────────
-  // Un avviso ogni 10 minuti al massimo: il 402 arriva a ogni chiamata finché
-  // il tetto non sale, e un toast per chiamata sarebbe un martello.
-  // La frase si scrive qui, dove si sa tutto: quale chiave OpenRouter ha
-  // rifiutato (l'errore lo porta, #629), se il ripiego sulla personale c'è
-  // stato e ha fallito, se c'è un portafoglio, quanti crediti arrivano domani.
-  // Resta sull'errore (userMessage) per la chat, che altrimenti dovrebbe
-  // tirare a indovinare.
+  // ── Limite della settimana raggiunto (402) ────────────────────────────────
+  // Un avviso ogni 10 minuti al massimo: il 402 arriva a ogni chiamata fino all'azzeramento, e un toast per chiamata
+  // sarebbe un martello. La frase si scrive qui, dove si sa quale chiave ha rifiutato (#629) e quando si riparte, e
+  // resta sull'errore (userMessage) per la chat e per ogni altra funzione che lo racconta.
+  // Senza attese prima di userMessage: chi lancia l'errore non aspetta, e una frase scritta dopo non arriva a nessuno.
   let lastNoticeAt = 0;
   async function outOfCreditsNotice(err) {
     const src = err && err.keySource;
-    const usingOwnKey = src ? src === 'own' : await ownKeySet();
+    const usingOwnKey = src ? src === 'own' : Limite.chiavePropria();
     const fallbackFailed = Boolean(err && err.keyFallback && err.keyFallback.failed);
+    if (src === 'personal' || fallbackFailed || (!src && !usingOwnKey && walletStore.personalKey())) Limite.dopo402();
     const text = W.outOfCreditsMessage({
-      usingOwnKey, fallbackFailed, hasWallet: Boolean(walletStore.personalKey()),
-      dailyCredits: lastServer && lastServer.dailyCredits,
+      usingOwnKey, fallbackFailed, hasWallet: Boolean(walletStore.personalKey()), ora: Limite.ora(),
     });
     if (err && typeof err === 'object') { try { err.userMessage = text; } catch (_) {} }
     const now = Date.now();
     if (now - lastNoticeAt < 10 * 60 * 1000) return;
     lastNoticeAt = now;
-    // L'avviso nomina la pagina Crediti: porta il tasto per andarci, come ogni frase sui crediti (#663).
-    try { broadcastToTabs({ type: MSG.SHOW_TOAST, text: text.charAt(0).toUpperCase() + text.slice(1), duration: 8000, rimedio: { keyRefused: true } }); } catch (_) {}
+    // La strada della chiave propria: l'avviso porta il tasto per la pagina dove si mette (#663). Nella barra, non nella
+    // pagina davanti (#1509).
+    try { avvisoDiFilo({ text: text.charAt(0).toUpperCase() + text.slice(1), duration: 8000, rimedio: { keyRefused: true }, tipo: 'crediti_finiti' }); } catch (_) {}
     try { globalThis.SN_CONTATORI_MAIN?.erroreVisto('avviso:crediti_finiti'); } catch (_) {}
     require('../contatoriServizio').misura('avviso', 'finiti', 'mostrato');
     try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED }); } catch (_) {}
@@ -1130,6 +881,8 @@ module.exports = function register(on, ctx) {
     haPortafoglio, saldoPerChat, notaInvio,
     // L'avviso prima che i crediti finiscano (#818) legge l'ultimo stato senza chiederne uno nuovo.
     ultimaLettura: () => ultimaLettura,
+    // Le funzioni del server che vogliono il posto, con l'identità dell'installazione: la riapertura (#1076).
+    chiama: (name, data) => callable(name, data),
     redeemedAt: () => { try { return (walletStore.load() || {}).redeemedAt || null; } catch (_) { return null; } },
     // Lo pseudonimo di questa installazione, letto dal deposito locale (niente
     // rete): lo scrive chi manda un feedback, così il server sa a chi
@@ -1138,6 +891,8 @@ module.exports = function register(on, ctx) {
     // L'invito che arriva da fuori (#651): main.js porta dentro il
     // collegamento filo://invito/<codice>, l'avvio l'invito in attesa.
     redeemFromInvite, tryPendingInvite, portaDentroInvito,
+    // Il limite della settimana (#3148): lo stesso oggetto è SN_LIMITE_MAIN.
+    limite: Limite,
     // Il controllo che all'avvio e ogni sei ore scrive gli avvisi all'owner (#855): lo chiamano anche gli spec.
     controllaAvvisiOwner,
     // Ripiego dalla chiave propria (#629): li chiama il provider OpenRouter.
@@ -1157,17 +912,15 @@ module.exports = function register(on, ctx) {
     },
   };
 
-  // All'avvio: identità pronta e stato del server letto una volta, così la
-  // prima riga del registro ha già i parametri di conversione; e le righe
-  // rimaste da scrivere alla chiusura precedente ripartono. In background.
-  // Poi, senza portafoglio, si chiede se c'è un invito che aspetta questa
-  // installazione (#651): dopo la lettura dello stato, così l'identità è già
-  // pronta, e comunque senza bloccare niente.
+  // All'avvio, in background: identità pronta e stato del server letto una volta; le righe rimaste da scrivere alla
+  // chiusura precedente ripartono. Poi, senza chiave personale, l'ingresso: l'invito che aspetta questa installazione
+  // (#651) ha la precedenza, altrimenti il posto si chiede da solo (#3148). Infine la settimana si legge da OpenRouter.
   setTimeout(() => {
     readState()
       .catch(() => {})
-      .then(() => tryPendingInvite())
-      .catch(() => {});
+      .then(() => Ingresso.avvio())
+      .catch(() => {})
+      .then(() => Limite.avvia());
     loadQueue().catch(() => {});
   }, 4000);
 };

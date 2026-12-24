@@ -13,6 +13,7 @@ const NOMI_TIPO = Object.freeze({ domanda: 'domanda', sicurezza: 'controllo di s
 const NOMI_SOTTO = Object.freeze({
   da_fare: 'da fare', fiducia: 'da rendere fidato', conflitto: 'fusione approvata e non riuscita',
   senza_richiesta: 'fermo dal cancello senza richiesta viva', permesso: 'chiede un permesso', origine_bloccata: 'aspetta un\'origine bloccata',
+  processo_non_fidato: 'fermo di processo con note non fidate',
 });
 const NOMI_GESTO = Object.freeze({ stato: 'cambio di stato', archivia: 'archiviato', ripristina: 'ripristinato', fiducia: 'reso fidato' });
 // Cosa dice ogni motivo di un numero mancante: il motivo vero, e cosa serve.
@@ -110,10 +111,53 @@ function righeGiorni(giorni) {
   return righe;
 }
 
+// Le scelte chiuse di una risposta (#3213): un valore fuori elenco diventa «altro» o il trattino, mai una parola d'altri.
+const NOMI_ORIGINE = Object.freeze({
+  fermata: 'fermata di chi lavora', rilievo: 'rilievo con domanda della verifica', giri_finiti: 'giri finiti',
+  guasto: 'terzo guasto uguale', processo: 'processo passato all\'owner', da_fare: 'da fare', altro: 'altro',
+});
+const RUOLI = Object.freeze(['new-work', 'fixer', 'verifier', 'secaudit', 'risposta', 'smistamento', 'compito', 'perizia', 'manutentore', 'server', 'sessione']);
+const AZIONI = Object.freeze(['riprendi', 'priorita', 'archivia', 'attendi', 'automazione', 'manopola', 'ambito', 'esperimento', 'compito', 'nessuna', 'altro']);
+const DA = Object.freeze(['owner', 'chiave', 'sessione']);
+const daElenco = (elenco, v, altrimenti = '') => (typeof v === 'string' && elenco.includes(v) ? v : altrimenti);
+
+/**
+ * Una risposta di `interventi` ridotta a valori da elenco e numeri: `origine`, `ruolo` (null se non si sa), `consigliata`
+ * (true, false o null), `principi` (intero o null). Un server vecchio senza i campi dà null, che si stampa col trattino. PURA.
+ */
+export function formaRisposta(d) {
+  const x = d && typeof d === 'object' ? d : {};
+  const intero = (v) => (Number.isInteger(v) && v >= 0 ? v : null);
+  return {
+    id: /^D-\d{1,7}$/.test(String(x.id)) ? String(x.id) : null,
+    tipo: x.tipo === 'da_fare' ? 'da_fare' : 'domanda',
+    numero: /^\d{1,7}(\.\d{1,4})?$/.test(String(x.numero)) ? String(x.numero) : null,
+    azione: daElenco(AZIONI, x.azione, x.azione ? 'altro' : '') || null,
+    da: daElenco(DA, x.da) || null,
+    il: Number(x.il) > 0 ? Number(x.il) : null,
+    origine: x.origine === undefined ? null : daElenco(Object.keys(NOMI_ORIGINE), x.origine, 'altro'),
+    ruolo: daElenco(RUOLI, x.ruolo) || null,
+    consigliata: typeof x.consigliata === 'boolean' ? x.consigliata : null,
+    principi: intero(x.principi),
+  };
+}
+
+/** Il conto per origine, delle consigliate e di quelle con un principio già nel registro. PURA. */
+function contoRisposte(rs) {
+  const perOrigine = {};
+  for (const d of rs) if (d.origine) perOrigine[d.origine] = (perOrigine[d.origine] || 0) + 1;
+  const note = (f) => rs.filter((d) => f(d) !== null);
+  const origini = Object.entries(perOrigine).map(([o, n]) => `${NOMI_ORIGINE[o]} ${n}`).join(', ');
+  const cons = note((d) => d.consigliata);
+  const pri = note((d) => d.principi);
+  return `Per origine: ${origini || TRATTINO}. Consigliata scelta: ${cons.length ? `${cons.filter((d) => d.consigliata).length} su ${cons.length}` : TRATTINO}. `
+    + `Con un principio già nel registro sul tema: ${pri.length ? `${pri.filter((d) => d.principi > 0).length} su ${pri.length}` : TRATTINO}.`;
+}
+
 /** `interventi`: cosa ha chiesto, sbloccato o fatto notare l'owner nella finestra. PURA. */
 export function righeInterventi(r) {
   const x = r || {};
-  const risposte = Array.isArray(x.risposte) ? x.risposte : [];
+  const risposte = (Array.isArray(x.risposte) ? x.risposte : []).map(formaRisposta);
   const appr = Array.isArray(x.approvazioni) ? x.approvazioni : [];
   const fb = Array.isArray(x.feedback) ? x.feedback : [];
   const gesti = Array.isArray(x.gesti) ? x.gesti : [];
@@ -127,8 +171,12 @@ export function righeInterventi(r) {
     }
   }
   if (risposte.length) {
-    righe.push('Risposte a domande e «da fare» (per ognuna: potevo farlo io? cosa mi mancava?):');
-    for (const d of risposte) righe.push(`- ${pulito(d.id)} ${d.tipo === 'da_fare' ? 'da fare' : 'domanda'} su ${d.numero ? `#${pulito(d.numero)}` : TRATTINO}, azione ${pulito(d.azione) || TRATTINO}, da ${pulito(d.da)}, il ${giorno(d.il)}`);
+    righe.push('Risposte a domande e «da fare» (per ognuna: potevo farlo io? cosa mi mancava?):', contoRisposte(risposte));
+    const si = (v) => (v === null ? TRATTINO : v ? 'sì' : 'no');
+    for (const d of risposte) {
+      righe.push(`- ${d.id || TRATTINO} ${d.tipo === 'da_fare' ? 'da fare' : 'domanda'} su ${d.numero ? `#${d.numero}` : TRATTINO}, azione ${d.azione || TRATTINO}, da ${d.da || TRATTINO}, il ${giorno(d.il)}`
+        + `; origine ${d.origine ? NOMI_ORIGINE[d.origine] : TRATTINO}, aperta da ${d.ruolo || TRATTINO}, consigliata ${si(d.consigliata)}, principi già nel registro ${d.principi ?? TRATTINO}`);
+    }
   }
   if (appr.length) righe.push(`Approvazioni di fusione date da lui: ${appr.map((a) => `#${pulito(a.numero)} (${giorno(a.il)})`).join(', ')}`);
   if (fb.length) righe.push(`Feedback scritti da lui: ${fb.map((n) => `#${pulito(n)}`).join(', ')} (leggi <N> per il testo)`);

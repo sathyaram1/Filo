@@ -190,6 +190,7 @@
     [A.WIFI_RETE]: 'deepseek-flash, gemma-lite',
     [A.EMBED_COOKIE_CHECK]: 'gemma, glm',
     [A.IMAGE_GEN]: 'pittore',
+    [A.PRECARICO_LINK]: 'claude, deepseek-flash',
   };
 
   global.SN_TEST_MODELS = { registry, models };

@@ -26,6 +26,9 @@
      sinistro perché la griglia sta verso l'angolo. */
   --dash-app-icona: 24px;
   --dash-lato-destra: 14px;
+  /* L'immagine di sfondo (#2649), token home.sfondo e home.sfondo.opacita: senza immagine resta la carta. */
+  --dash-sfondo: none;
+  --dash-sfondo-opacita: 0.6;
 }
 
 [data-sn-theme="dark"] {
@@ -53,6 +56,15 @@ html, body {
      con `zoom > 1` rubava altezza e innescava anche uno scroll verticale. */
   overflow-x: hidden;
 }
+/* La carta resta sopra l'immagine, velata quanto basta perché il testo si legga; ferma mentre la home scorre. */
+html {
+  background:
+    linear-gradient(var(--dash-sfondo-velo), var(--dash-sfondo-velo)) fixed,
+    var(--dash-sfondo) center / cover no-repeat fixed,
+    var(--dash-paper);
+  --dash-sfondo-velo: color-mix(in srgb, var(--dash-paper) calc((1 - var(--dash-sfondo-opacita)) * 100%), transparent);
+}
+body { background: transparent; }
 /* Le soglie delle colonne si misurano qui e non sulla finestra: col testo ingrandito (`zoom`) la home dispone come in
    una finestra più stretta, invece di tenere le colonne larghe e lasciare al campo una fessura (#1551.1). */
 body { container: dash-pagina / inline-size; }
@@ -1067,6 +1079,11 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   flex-wrap: wrap;
   gap: 8px;
 }
+/* #2923 — sotto un rifiuto del modello: la riga piana come le note, il bottone come gli altri della bolla. */
+.dash-rifiuto { margin-top: 10px; }
+.dash-rifiuto-riga { font-size: 12px; color: var(--dash-ink-mute); }
+.dash-rifiuto .dash-bubble-actions { margin-top: 6px; }
+.dash-rifiuto-btn { max-width: 100%; text-align: left; overflow-wrap: anywhere; }
 .dash-action-btn {
   display: inline-flex;
   align-items: center;
@@ -1331,12 +1348,16 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   padding: 0 6px;
   overflow-wrap: anywhere;
 }
-/* In una riga a una linea tagliata coi puntini il riquadro si accorcia lui: un pezzo unico che non ci sta, la riga
-   lo nasconderebbe intero e del valore non resterebbe niente (#2662). */
-:is(.dash-cambio-testo, .dash-activity-seg-label):has(> .dash-altrui) { display: flex; align-items: baseline; white-space: pre; }
-:is(.dash-cambio-testo, .dash-activity-seg-label) > .dash-altrui {
-  flex: 0 1 auto; min-width: 2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+/* Riga a una linea a pezzi (SN_FILO_ATTESA.scriviInRiga): chi ha base 0 prende solo lo spazio avanzato, così si
+   accorcia prima ciò che segue il primo riquadro, poi il riquadro, poi le parole prima; ognuno coi puntini (#2662.3). */
+:is(.dash-cambio-testo, .dash-activity-seg-label):has(> .dash-riga-resto) { display: flex; align-items: baseline; white-space: pre; }
+:is(.dash-riga-prima, .dash-riga-resto, .dash-riga-dopo, .dash-riga-resto > .dash-altrui) {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis;
 }
+.dash-riga-resto .dash-altrui { white-space: nowrap; }
+.dash-riga-prima, .dash-riga-resto > .dash-altrui { flex: 0 1 auto; }
+.dash-riga-resto, .dash-riga-dopo { flex: 1 1 0; max-width: max-content; }
+.dash-riga-resto { display: flex; align-items: baseline; min-width: 4em; }
 /* Il modello sta giudicando le schede: niente avanzamento da stimare, una rotella. */
 .dash-delete-note[data-cerco="1"]::before {
   content: '';
@@ -1838,7 +1859,11 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 }
 /* #870.1 — una carta della home trascinata in chat: il titolo in grassetto, il contenuto al passaggio. */
 .dash-rif { position: relative; }
-.dash-rif b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Due righe: i conti del gomitolo (#1394) stanno in coda al titolo e devono vedersi. */
+.dash-rif b {
+  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  line-height: 1.25; overflow-wrap: anywhere;
+}
 .dash-rif-anteprima {
   display: none; position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 20;
   width: min(340px, 80vw); max-height: 280px; overflow: auto; padding: 8px 10px; box-sizing: border-box;
@@ -1863,7 +1888,9 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   cursor: zoom-out; z-index: 1000;
 }
 .dash-lightbox.open { display: flex; }
-.dash-lightbox img { max-width: 95vw; max-height: 95vh; border-radius: 8px; }
+/* Con gli strumenti della foto bloccati aperti (#2347) la foto si fa da parte: nessun pezzo resta sotto il pannello. */
+.dash-lightbox { padding-right: var(--pd-spinta, 0px); box-sizing: border-box; }
+.dash-lightbox img { max-width: calc(95vw - var(--pd-spinta, 0px)); max-height: 95vh; border-radius: 8px; }
 
 /* Le scelte a livelli nell'intervista, autonomia (#1188) e privacy (#1589): i livelli come pillole con le tacche di
    una carica; sotto, la frase del livello su cui si passa (o di quello scelto). */
@@ -2177,21 +2204,6 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   justify-content: space-between;
   gap: 12px;
 }
-.dash-thanks-total {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border-radius: var(--dash-radius-pill);
-  font-size: 13px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: #8a5a12;
-  background: rgba(224, 169, 63, 0.16);
-  border: 1px solid rgba(224, 169, 63, 0.4);
-}
-.dash-thanks-total svg { display: block; color: #e0a93f; }
 .dash-thanks-item {
   padding: 12px 0;
   border-bottom: 1px solid var(--dash-line);
@@ -2210,17 +2222,6 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   letter-spacing: -0.01em;
   color: var(--dash-ink);
 }
-.dash-thanks-item-credits {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: #b07b1e;
-}
-.dash-thanks-item-credits svg { display: block; color: #e0a93f; }
 .dash-thanks-item-body {
   font-size: 13px;
   line-height: 1.5;
@@ -2362,3 +2363,19 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-velo-testo { position: absolute; white-space: pre-wrap; overflow-wrap: break-word; }
 .dash-velo-testo p { margin: 0 0 var(--velo-spazio, 0); }
 .dash-velo-colonna { position: absolute; box-sizing: border-box; display: none; }
+
+/* La home come chat accanto a una pagina (#2259): solo il filo e la casella, una riga sottile la separa dalla pagina. */
+.dash-accanto body { border-left: 1px solid var(--sn-border); box-sizing: border-box; }
+.dash-accanto .dash { grid-template-columns: minmax(0, 1fr); column-gap: 0; padding: 8px 12px 12px; }
+.dash-accanto .dash-left,
+.dash-accanto .dash-right { display: none; }
+.dash-accanto .dash-center,
+.dash-accanto .dash-input-wrap { grid-column: 1; }
+.dash-accanto-chiudi {
+  position: absolute; top: 0; right: 0; z-index: 2;
+  width: 28px; height: 28px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--dash-ink-soft); font: inherit; font-size: 20px; line-height: 1; cursor: pointer;
+  transition: background calc(0.15s * var(--sn-motion, 1)) ease, color calc(0.15s * var(--sn-motion, 1)) ease;
+}
+.dash-accanto-chiudi:hover,
+.dash-accanto-chiudi:focus-visible { background: rgba(var(--sn-accent-rgb), 0.12); color: var(--dash-ink); }

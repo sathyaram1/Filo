@@ -4,11 +4,11 @@
 
 const path = require('node:path');
 
-// Nelle prove la finestra non si mostra e non ha mai il fuoco: lì Filo è davanti finché una prova non dice altro, e
-// la notifica si scrive in `registroProva` invece di arrivare al sistema (sul contenitore non c'è chi la mostra).
+// Nelle prove la finestra non si mostra e non ha mai il fuoco: lì Filo è davanti finché una prova non dice altro. La
+// notifica non arriva al sistema per tutta l'app (test-window-mode, #453): `registroProva` è quel registro.
 const IN_PROVA = process.env.NODE_ENV === 'test';
 let perProva = IN_PROVA ? true : null;
-const registroProva = [];
+const registroProva = require('../test-window-mode').notificheDiProva;
 let annunciato = null;
 let programmato = false;
 let avviato = false;
@@ -73,7 +73,7 @@ function mostra(win, { uid = '', testo = '', titolo = '', chiave = '' } = {}) {
   const body = String(testo || '').slice(0, 2000);
   if (!body || davanti()) return false;
   if (win && win._filoIncognito) return false;
-  const Notification = IN_PROVA ? NotificaDiProva : electron().Notification;
+  const { Notification } = electron();
   try { if (!Notification.isSupported()) return false; } catch (_) { return false; }
   const adesso = Date.now();
   vecchie(adesso);
@@ -125,17 +125,6 @@ function ritira(chiave) {
 function impostaPerProva(v) {
   perProva = v === null ? null : !!v;
   annuncia();
-}
-
-class NotificaDiProva {
-  static isSupported() { return true; }
-  constructor(o) { this.o = o; this.ascolta = {}; }
-  on(ev, fn) { this.ascolta[ev] = fn; }
-  show() { registroProva.push({ titolo: this.o.title, testo: this.o.body, icona: this.o.icon, chiusa: false, clic: () => this.ascolta.click?.(), n: this }); }
-  close() {
-    for (const r of registroProva) if (r.n === this) r.chiusa = true;
-    this.ascolta.close?.();
-  }
 }
 
 module.exports = { avvia, davanti, mostra, ritira, impostaPerProva, registroProva };

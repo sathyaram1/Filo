@@ -41,6 +41,14 @@ le lingue, non si ricordano. Prove:
 Il correttore chiede le parole nuove di un testo in un viaggio solo (`pareriDelTesto` in `src/content/spellcheck.js`):
 con una domanda sincrona per parola, il primo ingresso in un campo lungo fermerebbe la pagina per centinaia di viaggi.
 
+Una parola col punto attaccato (`stnaco.no`, `amazon.it`) è un indirizzo o uno spazio dimenticato (#1690.1). Lo dice
+`src/main/services/puntoAttaccato.js`, nel main perché servono dizionario, siti più visitati e Public Suffix List: è uno
+spazio dimenticato se la fine è una parola della lingua della frase (fra i domini veri solo quelle grammaticali: «no»,
+«ma», «la») e l'inizio è giusto o a un tasto da una parola vera. «it» conta solo in inglese. Un campione dell'elenco dei
+siti, letto come se non fosse in elenco, sbaglia l'1% delle volte; coi siti in elenco mai. Il segno sbagliato su un sito
+sconosciuto è sbiadito, e il modello lo toglie. Ogni parola nuova costa circa 20 ms, una volta per pagina.
+Prove: `tests/unit/puntoAttaccato.test.mjs`.
+
 Prove: `tests/unit/dizionarioDiFilo.test.mjs` (gira anche nel lavoro Windows della suite) e, con il browser lasciato
 senza lingue come su Windows, `tests/correttore-dizionari.spec.mjs`. Per Mac nessuna prova lo dice senza una macchina
 vera.

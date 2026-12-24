@@ -44,9 +44,12 @@
   <script src="filo://shared/domande.js"></script>
   <script src="filo://shared/mittenti.js"></script>
   <script src="filo://shared/consegna.js"></script>
+  <script src="filo://shared/memoGestione.js"></script>
+  <script src="filo://shared/righeRidotte.js"></script>
   <script src="filo://shared/manageReview.js"></script>
   <script src="filo://shared/filoMarkdown.js"></script>
   <script src="filo://shared/spiegazioni.js"></script>
+  <script src="filo://shared/ragionaSempre.js"></script>
   <!-- #496 — va DOPO feedbackThread e manageReview: da lì prende la categoria d'autore e lo stato
        normalizzato, e se mancano si ferma dicendolo. -->
   <script src="filo://shared/feedbackStats.js"></script>
@@ -57,10 +60,15 @@
   <script src="filo://shared/confermaSulPosto.js"></script>
   <script src="filo://shared/routineSessioni.js"></script>
   <script src="filo://shared/routineCrediti.js"></script>
+  <script src="filo://shared/routineChiavi.js"></script>
+  <script src="filo://shared/storicoGiri.js"></script>
+  <script src="filo://shared/routineChiusura.js"></script>
+  <script src="filo://shared/manutentoreOrdine.js"></script>
   <script src="filo://shared/routineModelli.js"></script>
   <!-- Per Utenti e Impostazioni predefinite (#1414): gli stessi moduli e lo stesso foglio delle pagine da cui vengono. -->
   <script src="filo://shared/storage.js"></script>
   <script src="filo://shared/stimaCosto.js"></script>
+  <script src="filo://shared/profiloLeggero.js"></script>
   <script src="filo://shared/corsiaVeloce.js"></script>
   <script src="filo://shared/wallet.js"></script>
   <script src="filo://shared/campoNumero.js"></script>
@@ -512,6 +520,11 @@
       margin: -6px 0 12px; font-size: 12px; color: var(--sn-muted);
     }
     .mg-no-sections[hidden] { display: none; }
+    /* Il tasto della chiave segue la frase sulla stessa riga: è la sua risposta, non un'altra cosa. */
+    .mg-no-sections .mg-chiave-btn { margin-left: 8px; padding: 2px 10px; font-size: 12px; }
+    .mg-chiave-esito { margin-left: 8px; }
+    .mg-chiave-esito[data-kind="err"] { color: var(--sn-error); }
+    .mg-chiave-esito[data-kind="ok"] { color: var(--sn-fg); }
     .mg-panel { display: none; }
     /* `flex: 0 0 auto`: dentro la colonna della pagina un pannello vale la sua altezza naturale e non si lascia
        stringere. L'unico che cresce è quello della lista, qui sotto. */
@@ -594,6 +607,7 @@
       background: var(--sn-overlay-bg); font-size: 13px; color: var(--sn-muted);
     }
     .mg-banner[hidden] { display: none; }
+    .mg-banner-ko > span { color: var(--sn-error); }
     .mg-banner button { margin-left: auto; }
     /* Chi non gestisce i feedback e arriva qui (anche dall'indirizzo della vecchia posta) trova i suoi. */
     .mg-banner-mie { margin-left: auto; white-space: nowrap; }
@@ -854,36 +868,6 @@
     .mg-fs-esito { font-size: 12.5px; color: var(--sn-muted); }
     .mg-fs-esito b { display: block; font-size: 20px; color: var(--sn-fg); font-variant-numeric: tabular-nums; }
 
-    /* Una colonna per giorno/settimana/mese, con un TETTO di larghezza: con un periodo solo, una colonna
-       elastica diventava un blocco a tutta pagina — che non è un grafico, è una macchia. */
-    .mg-fs-trend {
-      display: flex; align-items: flex-end; justify-content: flex-start; gap: 2px;
-      height: 96px; padding-top: 4px;
-      border-bottom: 1px solid var(--sn-border);
-      /* Le colonne hanno una larghezza minima, quindi una finestra lunga tre secoli ne chiede più di quante
-         ce ne stiano: il troppo scorre qui dentro, non sulla pagina di gestione. */
-      overflow-x: auto;
-    }
-    /* Allineate a sinistra, non centrate: la prima colonna sta sotto la data d'inizio scritta nella riga
-       qui sotto, e le due cose si leggono insieme. */
-    .mg-fs-trend-col {
-      flex: 1 1 0; min-width: 2px;
-      background: var(--sn-accent); border-radius: 3px 3px 0 0; opacity: 0.82;
-      appearance: none; border: 0; padding: 0; cursor: pointer;
-    }
-    .mg-fs-trend-col:hover { opacity: 1; }
-    /* Tetto per quando le colonne sono UNA o DUE; da tre in su si allargano. Col tetto acceso il JS stringe
-       alla stessa misura la riga delle date, se no la data di fine finisce lontana dalla colonna che nomina. */
-    .mg-fs-trend--poche .mg-fs-trend-col { max-width: 48px; }
-    /* Un periodo senza arrivi: una tacca sulla linea di base, che tiene il suo
-       posto nella scala del tempo senza sembrare un uno. */
-    .mg-fs-trend-col--zero {
-      height: 2px; opacity: 0.3; cursor: default; align-self: flex-end;
-      border-radius: 1px;
-    }
-    .mg-fs-trend-col:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; }
-    .mg-fs-trend-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--sn-muted); margin-top: 5px; }
-
     /* Giorno per giorno (#3115): quattro grafici a barre impilate, a tutta larghezza e senza riquadro. I colori
        vengono dai token del tema; una priorità ha lo stesso colore qui e nei pallini delle liste. */
     body {
@@ -909,8 +893,12 @@
     .mg-and-pila { display: flex; flex-direction: column; border-radius: 3px 3px 0 0; overflow: hidden; }
     .mg-and-seg { display: block; min-height: 1px; opacity: 0.88; transition: opacity calc(0.12s * var(--sn-motion, 1)); }
     .mg-and-seg:hover { opacity: 1; filter: brightness(1.08); }
-    /* Un giorno con la fotografia ma a zero: la tacca alla base, come nel grafico degli arrivi. */
+    /* Un giorno a zero: una tacca alla base, che tiene il suo posto nella scala del tempo senza sembrare un uno. */
     .mg-and-zero { height: 2px; background: var(--sn-muted); opacity: 0.3; border-radius: 1px; }
+    /* Un giorno degli arrivi si apre sulle segnalazioni che conta; a zero non finge di farlo. */
+    .mg-and-col[data-and-arrivo][role="button"] { cursor: pointer; }
+    .mg-and-col[data-and-arrivo][role="button"]:hover .mg-and-seg { opacity: 1; }
+    .mg-and-col[data-and-arrivo]:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; border-radius: 3px; }
     .mg-and-eta { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
     .mg-and-eta polyline { fill: none; stroke: var(--sn-fg); stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: 0.75; }
     .mg-and-asse { display: flex; justify-content: space-between; font-size: 11px; color: var(--sn-muted); margin-top: 5px; }
@@ -987,6 +975,7 @@
     .mg-sort-btn--active { color: var(--sn-accent); }
     /* Menu contestuale di ordinamento (sn-select-pop appeso al body). */
     .mg-ctxmenu { position: fixed; right: auto; top: auto; min-width: 180px; }
+    .mg-ctxmenu-nota { max-width: 320px; padding: 6px 10px 4px; font-size: 12px; color: var(--sn-muted); border-top: 1px solid var(--sn-border); }
     .mg-col-body {
       flex: 1 1 0; overflow-y: auto; padding: 8px;
     }
@@ -1001,6 +990,9 @@
       background: transparent;
       transition: background calc(0.1s * var(--sn-motion, 1));
     }
+    /* Niente `content-visibility: auto` sulle righe: con migliaia, ogni fotogramma di scorrimento le controlla tutte e
+       costa dieci volte tanto (#3413). Quella che manageRighe.js non ha ancora riempito tiene il suo posto. */
+    .mg-item:empty { box-sizing: border-box; min-height:var(--mg-riga-attesa, 0); }
     /* Le etichette vanno a capo invece di uscire dalla scheda: «fusione ferma» e «locale»
        insieme non ci stanno, e tagliate a metà parola non dicono più niente. */
     .mg-item:not(.mg-item--staged) { flex-wrap: wrap; }
@@ -1131,6 +1123,15 @@
     .mg-priority[data-prio="3"] .mg-dot--on { background: var(--mg-prio-3); border-color: var(--mg-prio-3); }
     .mg-priority[data-prio="2"] .mg-dot--on { background: var(--mg-prio-2); border-color: var(--mg-prio-2); }
     .mg-priority[data-prio="1"] .mg-dot--on { background: var(--mg-prio-1); border-color: var(--mg-prio-1); }
+    /* Mai assegnata (#2970): un trattino al posto dei pallini, nello stesso spazio; sotto il puntatore tornano per sceglierla. */
+    .mg-priority--mai { position: relative; }
+    .mg-prio-trattino {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      color: var(--sn-muted); pointer-events: none;
+    }
+    .mg-priority--mai .mg-dot { opacity: 0; }
+    .mg-priority--mai:is(:hover, :focus-within) .mg-dot { opacity: 1; }
+    .mg-priority--mai:is(:hover, :focus-within) .mg-prio-trattino { opacity: 0; }
     /* A fila accesa il posto prende il posto dei pallini (#3114): parole piccole nel grigio di servizio, l'emergenza
        nel colore della priorità alta. In Aspettano lo stesso posto dice da quanto il lavoro è fermo. */
     .mg-posto {
@@ -1198,6 +1199,11 @@
     }
     .mg-reeval-bar[hidden] { display: none; }
     .mg-reeval-msg { font-size: 12px; color: var(--sn-muted); }
+    /* «Segna fidati tutti»: l'avviso va sotto, così fra il primo e il secondo clic il tasto non si stringe. */
+    #mgFidatiBar { flex-wrap: wrap; }
+    #mgFidatiBtn { flex: 0 0 auto; }
+    #mgFidatiMsg { flex: 1 0 100%; }
+    #mgFidatiMsg:empty { display: none; }
     .mg-star-filter {
       display: inline-flex; align-items: center; gap: 6px;
       font-size: 12.5px; color: var(--sn-muted); cursor: pointer; user-select: none;
@@ -1783,7 +1789,13 @@
     }
     .mg-crediti > .mg-cr-avviso { grid-column: 1 / -1; margin: 0; }
     .mg-cr-riga { font-size: 12px; color: var(--sn-muted); margin: 0 0 14px; min-height: 1.4em; }
-    .mg-cr-campo + .mg-cr-campo { margin-top: 16px; }
+    .mg-cr-campo + .mg-cr-campo, .mg-auto-field-row + .mg-cr-campo { margin-top: 16px; }
+    /* «Ho resettato» accanto al nome dell'account: la riga sotto cambia lunghezza, il tasto non si sposta. */
+    .mg-crediti .mg-cr-testa { margin: 0 0 6px; padding-bottom: 6px; border-bottom: 1px solid var(--sn-border); align-items: center; }
+    .mg-crediti .mg-cr-testa h2 { margin: 0; padding: 0; border: 0; }
+    .sn-page .mg-cr-testa button.sn-btn { margin-left: auto; padding: 2px 10px; font-size: 11.5px; }
+    .mg-cr-reset-msg { display: block; margin: 0 0 6px; }
+    .mg-cr-reset-msg:empty { display: none; }
     .mg-cr-account .mg-auto-field-label { font-size: 13px; }
     .mg-crediti .mg-auto-field-row { flex-wrap: wrap; }
     .mg-cr-account .mg-cr-campo .mg-auto-field-row { margin-top: 6px; }
@@ -1816,6 +1828,7 @@
       font-size: 12px; font-weight: 400; color: var(--sn-muted);
     }
     .sn-page .mg-cp-scelta input.mg-auto-number { width: 64px; }
+    .sn-page .mg-cp-scelta input.mg-cp-quando { width: 140px; }
     .mg-cp-parti { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 8px 28px; align-items: start; }
     .mg-cp-parti[hidden] { display: none; }
     .mg-cp-parte h2 { font-size: 15px; font-weight: 700; margin: 0 0 6px; color: var(--sn-fg); }
@@ -1924,6 +1937,48 @@
     .mg-rc-nonpuo b, .mg-rc-usato b { font-weight: 600; }
     .sn-page .mg-rc-ambito-testa button.sn-btn { margin-left: auto; padding: 2px 10px; font-size: 11.5px; }
     .mg-rc-ambito-esito { margin: 4px 0 0; }
+    /* Gli strumenti dell'owner (#1926): parole d'ordine, domanda di fine sessione, ordine, giri. Una riga per voce. */
+    .mg-ac[hidden], .mg-gi[hidden] { display: none; }
+    .mg-ac { margin-top: 8px; }
+    .mg-ac-lista { list-style: none; margin: 0; padding: 0; }
+    .mg-ac-riga {
+      display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 7px 8px; border-radius: 6px;
+      font-size: 13px; transition: background calc(0.1s * var(--sn-motion, 1));
+    }
+    .mg-ac-riga:hover { background: var(--sn-hover); }
+    .mg-ac-nome { font-weight: 600; color: var(--sn-fg); overflow-wrap: anywhere; }
+    .mg-ac-info { font-size: 12px; color: var(--sn-muted); overflow-wrap: anywhere; }
+    .mg-ac-riga[data-revocata="true"] .mg-ac-nome { color: var(--sn-muted); text-decoration: line-through; }
+    .mg-ac-azioni { margin-left: auto; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .sn-page .mg-ac-azioni button.sn-btn { padding: 4px 11px; font-size: 12px; }
+    .mg-ac-azioni .sn-select-wrap { display: inline-block; width: auto; }
+    .mg-ac-azioni .sn-select-button { padding: 4px 8px; font-size: 12px; }
+    .mg-ac-nuova { margin-top: 14px; }
+    .mg-ac-largo { flex: 1 1 260px; }
+    .sn-page .mg-ac-largo .mg-cp-campo { width: 100%; box-sizing: border-box; }
+    .mg-ac-testo { min-height: 44px; resize: vertical; }
+    /* La parola appena nata: in evidenza finché non si copia, selezionabile con un clic. */
+    .mg-ac-nata { margin-top: 14px; padding: 10px 12px; border-radius: 8px; border-left: 3px solid var(--sn-accent); background: var(--sn-hover); }
+    .mg-ac-nata[hidden] { display: none; }
+    .mg-ac-parola {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; padding: 5px 9px;
+      border-radius: 6px; background: var(--sn-bg); border: 1px solid var(--sn-border); color: var(--sn-fg);
+      user-select: all; overflow-wrap: anywhere;
+    }
+    .mg-ac-domanda, .mg-ac-risposta, .mg-gi-giro {
+      flex: 1 0 100%; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; color: var(--sn-fg);
+    }
+    .mg-ac-risposta { padding-left: 8px; border-left: 2px solid color-mix(in srgb, var(--sn-accent) 45%, transparent); }
+    .mg-gi-giro { color: var(--sn-muted); font-variant-numeric: tabular-nums; }
+    .mg-ac-sotto { font-size: 13px; font-weight: 600; margin: 18px 0 4px; color: var(--sn-fg); }
+    .mg-ac-risposte { max-height: 480px; overflow: auto; }
+    .mg-gi .mg-cp-scelte { margin: 0 0 12px; }
+    .mg-gi-testa { margin: 0 0 6px; font-size: 13px; color: var(--sn-fg); }
+    .mg-gi-avviso { margin: 0 0 6px; font-size: 12px; color: var(--sn-accent); }
+    .mg-gi-tabella { border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; margin: 4px 0 6px; }
+    .mg-gi-tabella th, .mg-gi-tabella td { padding: 2px 12px 2px 0; text-align: left; }
+    .mg-gi-tabella th { font-weight: 600; color: var(--sn-muted); }
+    .mg-gi-esiti { margin: 0 0 12px; font-size: 12px; color: var(--sn-muted); }
     .mg-automation h2 {
       font-size: 15px; font-weight: 700; margin: 0 0 12px; color: var(--sn-fg);
     }
@@ -2121,7 +2176,7 @@
     .mg-ct-totale b { font-size: 26px; font-weight: 650; color: var(--sn-fg); font-variant-numeric: tabular-nums; margin-right: 6px; }
     .mg-ct-sotto { color: var(--sn-muted); white-space: nowrap; }
 
-    /* Le colonne dei grafici: come «Quando sono arrivati», con il tetto di larghezza quando sono poche. */
+    /* Le colonne dei grafici, con un tetto di larghezza quando sono poche: una colonna elastica sola diventa una macchia. */
     .mg-ct-grafico {
       display: flex; align-items: flex-end; gap: 2px; height: 96px; padding-top: 4px;
       border-bottom: 1px solid var(--sn-border); overflow-x: auto;
@@ -2329,6 +2384,11 @@
           <div class="mg-reeval-bar" id="mgAlignedBar" hidden>
             <button type="button" class="sn-btn" id="mgAlignedBtn">Approva tutti gli allineati</button>
             <span class="mg-reeval-msg" id="mgAlignedMsg"></span>
+          </div>
+          <!-- «Segna fidati» in blocco (#1926) sulla lista filtrata con «Solo non fidate»: il secondo clic conferma. -->
+          <div class="mg-reeval-bar" id="mgFidatiBar" hidden>
+            <button type="button" class="sn-btn sn-btn-secondary" id="mgFidatiBtn">Segna fidati tutti</button>
+            <span class="mg-reeval-msg" id="mgFidatiMsg" role="status"></span>
           </div>
           <div class="mg-col-body" id="mgListBody">
             <div class="mg-loading" id="mgListLoading">Caricamento…</div>
@@ -2569,14 +2629,6 @@
             <div class="mg-fs-esiti" id="mgFsEsiti"></div>
           </section>
 
-          <!-- Andamento nel tempo -->
-          <section class="mg-fs-sec">
-            <h3>Quando sono arrivati</h3>
-            <p class="mg-fs-sec-hint" id="mgFsTrendHint"></p>
-            <div class="mg-fs-trend" id="mgFsTrend"></div>
-            <div class="mg-fs-trend-axis" id="mgFsTrendAxis"></div>
-          </section>
-
           <!-- Giorno per giorno (#3115): aperti, arrivi, fusioni e fermi sull'owner. Li disegna manageAndamento.js. -->
           <section class="mg-fs-sec" id="mgAndRoot">
             <h3>Giorno per giorno</h3>
@@ -2657,7 +2709,12 @@
     <section class="mg-panel" id="panel-crediti" data-panel="crediti">
       <div class="mg-crediti" id="mgCrRoot">
         <section class="mg-auto-block mg-cr-account" data-account="A">
-          <h2>Account A</h2>
+          <div class="mg-auto-field-row mg-cr-testa">
+            <h2>Account A</h2>
+            <button type="button" class="sn-btn" id="mgCrResetA" data-account="A"
+              title="Hai resettato su claude.ai la settimana di A: i dollari ripartono da zero da adesso">Ho resettato</button>
+          </div>
+          <p class="mg-action-msg mg-cr-reset-msg" id="mgCrResetAMsg" role="status"></p>
           <p class="mg-cr-riga" id="mgCrRigaA" role="status"></p>
           <div class="mg-cr-campo" data-campo="riservaA">
             <label class="mg-auto-field-label" for="mgCrRiservaA"
@@ -2681,7 +2738,12 @@
           </div>
         </section>
         <section class="mg-auto-block mg-cr-account" data-account="B">
-          <h2>Account B</h2>
+          <div class="mg-auto-field-row mg-cr-testa">
+            <h2>Account B</h2>
+            <button type="button" class="sn-btn" id="mgCrResetB" data-account="B"
+              title="Hai resettato su claude.ai la settimana di B: i dollari ripartono da zero da adesso">Ho resettato</button>
+          </div>
+          <p class="mg-action-msg mg-cr-reset-msg" id="mgCrResetBMsg" role="status"></p>
           <p class="mg-cr-riga" id="mgCrRigaB" role="status"></p>
           <div class="mg-cr-campo" data-campo="tettoB">
             <label class="mg-auto-field-label" for="mgCrTettoB"
@@ -2706,14 +2768,25 @@
         </section>
         <section class="mg-auto-block mg-cr-campo" data-campo="usdPer100">
           <h2 id="mgCrTaraturaTitolo"
-            title="Quanti dollari di listino valgono una settimana intera di un account: senza una lettura della barra di stato la percentuale si stima così. Vuoto: 2.150 $.">Taratura</h2>
-          <p class="mg-cr-riga">Dollari per una settimana intera, su A e su B.</p>
+            title="Quanti dollari di listino valgono una settimana intera di un account: senza una lettura della barra di stato la percentuale si stima così. Una quota finita o superata la misura da sé; il tuo numero vince finché non arriva una misura nuova. Vuoto: 2.150 $.">Taratura</h2>
+          <p class="mg-cr-riga" id="mgCrTaraturaRiga">Dollari per una settimana intera, su A e su B.</p>
           <div class="mg-auto-field-row">
             <input type="text" id="mgCrTaratura" class="mg-auto-number" inputmode="decimal" autocomplete="off"
               placeholder="2150" aria-labelledby="mgCrTaraturaTitolo" aria-describedby="mgCrTaraturaMsg" />
             <span class="mg-cr-unita">$</span>
             <button type="button" class="sn-btn" id="mgCrTaraturaSave">Salva</button>
             <span class="mg-action-msg" id="mgCrTaraturaMsg" role="status"></span>
+          </div>
+          <div class="mg-cr-campo" data-campo="provaFino">
+            <label class="mg-auto-field-label" for="mgCrProvaFino"
+              title="Sopra il 100% stimato un account fa un lavoro alla volta, finché un lavoro che non parte dice che la quota è finita. Oltre questa percentuale la stima è sbagliata e l'account torna all'uso normale. Vuoto: 170%.">Prova fino a</label>
+            <div class="mg-auto-field-row">
+              <input type="text" id="mgCrProvaFino" class="mg-auto-number" inputmode="decimal" autocomplete="off"
+                placeholder="170" aria-describedby="mgCrProvaFinoMsg" />
+              <span class="mg-cr-unita">%</span>
+              <button type="button" class="sn-btn" id="mgCrProvaFinoSave">Salva</button>
+              <span class="mg-action-msg" id="mgCrProvaFinoMsg" role="status"></span>
+            </div>
           </div>
         </section>
         <p class="mg-action-msg mg-cr-avviso" id="mgCrAvviso" role="status" hidden></p>
@@ -2734,6 +2807,9 @@
           <div class="mg-cp-scelte">
             <label class="mg-cp-scelta" title="Più alta passa prima">Urgenza
               <input type="number" id="mgCpUrgenza" class="mg-auto-number" min="0" max="99" step="1" value="45" />
+            </label>
+            <label class="mg-cp-scelta" title="Quando può partire: +2h, +1d, 20/12/2026 09:00 (ora italiana). Vuoto: al suo turno">Non prima di
+              <input type="text" id="mgCpQuando" class="mg-auto-number mg-cp-quando" placeholder="al suo turno" spellcheck="false" />
             </label>
             <label class="mg-cp-scelta">Modello <select id="mgCpModello"></select></label>
             <label class="mg-cp-scelta">Sforzo <select id="mgCpSforzo"></select></label>
@@ -2892,6 +2968,14 @@
                   <button type="button" class="sn-btn" id="mgCostiTettoSave">Salva</button>
                   <span class="mg-action-msg" id="mgCostiTettoMsg" role="status"></span>
                 </div>
+                <!-- #2970: una 3 aspetta che il manutentore la metta nell'ordine; oltre, parte da sola e nasce un allarme. -->
+                <div class="mg-auto-field-row">
+                  <label class="mg-auto-sub-label" for="mgTreAttesa">Attesa di una 3, minuti</label>
+                  <input type="number" id="mgTreAttesa" class="mg-auto-number" step="1" inputmode="numeric"
+                    title="Una priorità 3 aspetta che il manutentore la metta nell'ordine, dove non incrocia i lavori in corso. Se dopo questi minuti non c'è, parte da sola e in Gestione compare un allarme. Vuoto: il valore di partenza." />
+                  <button type="button" class="sn-btn" id="mgTreAttesaSave">Salva</button>
+                  <span class="mg-action-msg" id="mgTreAttesaMsg" role="status"></span>
+                </div>
               </section>
 
               <!-- La fila (SPEC-FILA § 2, #3114): l'interruttore, quanto è lunga, quanti per posto, i numeri dell'owner e i
@@ -2936,7 +3020,7 @@
                 <div class="mg-auto-field-row">
                   <label class="mg-auto-sub-label" for="mgRiservatiTetto">Sessioni sue insieme</label>
                   <input type="number" id="mgRiservatiTetto" class="mg-auto-number"
-                    min="1" max="20" step="1" inputmode="numeric" title="Per i compiti; contano anche fra le sessioni in parallelo" />
+                    step="1" inputmode="numeric" title="Per i compiti; contano anche fra le sessioni in parallelo" />
                   <button type="button" class="sn-btn" id="mgRiservatiTettoSave">Salva</button>
                   <span class="mg-action-msg" id="mgRiservatiTettoMsg" role="status"></span>
                 </div>
@@ -2955,7 +3039,7 @@
                 </p>
                 <div class="mg-auto-field-row">
                   <input type="number" id="mgMaxSessions" class="mg-auto-number"
-                    min="1" max="20" step="1" inputmode="numeric" />
+                    step="1" inputmode="numeric" />
                   <button type="button" class="sn-btn" id="mgMaxSessionsSave">Salva</button>
                   <span class="mg-action-msg" id="mgMaxSessionsMsg" role="status"></span>
                 </div>
@@ -3215,6 +3299,63 @@
               </section>
             </div>
           </div>
+
+        <!-- Gli strumenti dell'owner che vivevano solo da terminale (#1926): manageStrumenti.js. Le risposte di fine
+           sessione sono testo di sessioni che leggono testo di chiunque: entrano solo come testo. -->
+        <div class="mg-ac" id="mgAccessi" hidden>
+          <h2 id="mgChiaviTitolo">Parole d’ordine</h2>
+          <section class="mg-auto-block" id="mgChiavi" aria-labelledby="mgChiaviTitolo">
+            <ul class="mg-ac-lista" id="mgChiaviLista"></ul>
+            <p class="mg-auto-block-desc" id="mgChiaviStato" role="status"></p>
+            <form class="mg-cp-scelte mg-ac-nuova" id="mgChiaveNuova" autocomplete="off" novalidate>
+              <label class="mg-cp-scelta">Nome
+                <input type="text" id="mgChiaveNome" class="mg-cp-campo" spellcheck="false" placeholder="pc-di-casa" /></label>
+              <label class="mg-cp-scelta">A cosa serve <select id="mgChiavePotere"></select></label>
+              <label class="mg-cp-scelta mg-ac-largo">Descrizione
+                <input type="text" id="mgChiaveDescr" class="mg-cp-campo" placeholder="facoltativa" /></label>
+              <button type="submit" class="sn-btn" id="mgChiaveCrea">Crea</button>
+              <span class="mg-action-msg" id="mgChiaveMsg" role="status"></span>
+            </form>
+            <div class="mg-ac-nata" id="mgChiaveNata" hidden>
+              <p class="mg-auto-field-label" id="mgChiaveNataTitolo"></p>
+              <div class="mg-auto-field-row">
+                <code class="mg-ac-parola" id="mgChiaveParola"></code>
+                <button type="button" class="sn-btn" id="mgChiaveCopia">Copia</button>
+                <button type="button" class="sn-btn sn-btn-secondary" id="mgChiaveFatto" title="Nascondila: non si potrà più rileggere">Fatto</button>
+              </div>
+              <p class="mg-auto-block-desc mg-ac-dove" id="mgChiaveDove"></p>
+            </div>
+          </section>
+
+          <h2 id="mgChiusuraTitolo">Domanda di fine sessione</h2>
+          <section class="mg-auto-block" id="mgChiusura" aria-labelledby="mgChiusuraTitolo">
+            <ul class="mg-ac-lista" id="mgChiusuraSlot"></ul>
+            <p class="mg-auto-block-desc mg-ac-ripiego" id="mgChiusuraRipiego"></p>
+            <form class="mg-cp-scelte mg-ac-nuova" id="mgChiusuraNuova" autocomplete="off" novalidate>
+              <label class="mg-cp-scelta">Per chi
+                <input type="text" id="mgChiusuraSlotNuovo" class="mg-cp-campo" list="mgChiusuraSlotNomi" spellcheck="false" placeholder="worker" /></label>
+              <datalist id="mgChiusuraSlotNomi"></datalist>
+              <label class="mg-cp-scelta mg-ac-largo">Domanda
+                <textarea id="mgChiusuraTesto" class="mg-cp-campo mg-ac-testo" rows="2"></textarea></label>
+              <button type="submit" class="sn-btn" id="mgChiusuraSalva">Imposta</button>
+              <span class="mg-action-msg" id="mgChiusuraMsg" role="status"></span>
+            </form>
+            <h3 class="mg-ac-sotto">Risposte</h3>
+            <ul class="mg-ac-lista mg-ac-risposte" id="mgChiusuraRisposte"></ul>
+            <p class="mg-auto-block-desc" id="mgChiusuraStato" role="status"></p>
+          </section>
+
+          <h2 id="mgOrdineTitolo">Ordine del manutentore</h2>
+          <section class="mg-auto-block" id="mgOrdine" aria-labelledby="mgOrdineTitolo">
+            <form class="mg-cp-scelte" id="mgOrdineForm" autocomplete="off" novalidate>
+              <label class="mg-cp-scelta mg-ac-largo"
+                title="I feedback che il pacemaker accende per primi, in quest’ordine. Vuoto: per priorità.">Numeri, in ordine
+                <input type="text" id="mgOrdineNumeri" class="mg-cp-campo" spellcheck="false" placeholder="812, 815, 815.2" /></label>
+              <button type="submit" class="sn-btn" id="mgOrdineSalva">Salva</button>
+              <span class="mg-action-msg" id="mgOrdineMsg" role="status"></span>
+            </form>
+          </section>
+        </div>
         </div>
 
         <!-- Un selettore a catena per ciascuno slot di supporto. La scelta va nel doc Firestore config/supportModels,
@@ -3322,6 +3463,14 @@
                       Assegna la priorità ai feedback (F5).
                     </span>
                   </div>
+
+                  <div class="mg-sm-slot" data-slot="summary">
+                    <label>Riassunto</label>
+                    <div class="mg-sm-chain-host" id="mgSmChain-summary"></div>
+                    <span class="mg-sm-slot-desc">
+                      Scrive il commento di Filo su un feedback fermato dai giudici.
+                    </span>
+                  </div>
                 </div>
 
                 <!-- Funzioni che solo l'owner usa, nella sua app: fuori da Opzioni e Modelli predefiniti (#465). -->
@@ -3405,6 +3554,19 @@
              posteriori, con l'elenco intero. -->
           <div class="mg-merge-approvals-recent" id="mgMergeApprovalsPreapproved" hidden></div>
         </div>
+
+        <!-- Lo storico dei giri di verifica dei lavori chiusi (#795, #1926): solo numeri, mai il testo dei rilievi. -->
+        <div class="mg-log-col mg-gi" id="mgGiri" hidden>
+          <h2>Giri di verifica</h2>
+          <form class="mg-cp-scelte" id="mgGiriForm" autocomplete="off" novalidate>
+            <label class="mg-cp-scelta">Dal <input type="date" id="mgGiriDa" class="mg-cr-data" /></label>
+            <label class="mg-cp-scelta">Al <input type="date" id="mgGiriA" class="mg-cr-data" /></label>
+            <button type="submit" class="sn-btn sn-btn-secondary" id="mgGiriLeggi">Leggi</button>
+            <span class="mg-action-msg" id="mgGiriMsg" role="status"></span>
+          </form>
+          <div class="mg-gi-totali" id="mgGiriTotali"></div>
+          <ul class="mg-ac-lista" id="mgGiriLavori"></ul>
+        </div>
       </div>
     </section>
 
@@ -3412,20 +3574,15 @@
     <section class="mg-panel mg-pagina" id="panel-utenti" data-panel="utenti">
       <p class="sn-muted" id="ownerDenied" hidden>Questa pagina è del proprietario di Filo.</p>
       <section id="ownerSection" class="sn-wallet-owner" hidden>
-        <!-- Il conto OpenRouter che non regge (#820): in cima, prima di ogni numero. -->
-        <p class="sn-wallet-allarme" id="ownerAllarme" role="alert" hidden></p>
-        <!-- I numeri che il server calcola: non si toccano, si guardano. -->
+        <!-- Posti, lista d'attesa, freno comune (#3148): li calcola il giro del server, qui si guardano. -->
         <ul class="sn-wallet-numeri" id="ownerNumeri"></ul>
-        <!-- Le copie di Filo che hanno spedito i contatori giornalieri (#969): non dal server dei crediti, da Firestore. -->
+        <!-- Le copie di Filo che hanno spedito i contatori giornalieri (#969): da Firestore, non dal giro dei posti. -->
         <ul class="sn-wallet-numeri sn-wallet-installazioni" id="ownerInstallazioni" aria-label="Installazioni attive"></ul>
-        <h3 class="sn-wallet-sub" id="ownerContoTitle" hidden>Conto OpenRouter</h3>
-        <ul class="sn-wallet-numeri" id="ownerConto" hidden></ul>
-        <p class="sn-muted sn-wallet-conto-nota" id="ownerContoNota" hidden></p>
+        <ul class="sn-wallet-numeri sn-wallet-installazioni" id="ownerCredito" aria-label="Credito Anthropic stimato" hidden></ul>
         <p class="sn-muted" id="ownerTotals"></p>
 
-        <!-- Le manopole (#652): i campi li disegna il JS dalla tabella in
-             src/shared/wallet.js, così nome e limiti stanno in un posto solo. -->
-        <h3 class="sn-wallet-sub" id="ownerKnobsTitle">Quanto vale cosa</h3>
+        <!-- Le manopole (#3148 § 8): i campi li disegna manageUtentiManopole.js da src/shared/manopoleLimite.js. -->
+        <h3 class="sn-wallet-sub" id="ownerKnobsTitle">Limite e posti</h3>
         <div class="sn-manopole" id="ownerKnobs"></div>
 
         <div class="sn-wallet-owner-row">
@@ -3435,12 +3592,6 @@
             <input type="number" id="ownerInviteCount" min="1" max="200" value="5" />
             <button type="submit" class="sn-btn" id="ownerInvitesBtn">Genera</button>
           </form>
-          <form id="ownerGrantForm" class="sn-wallet-inline" autocomplete="off" novalidate>
-            <label for="ownerGrantPseudonym">Regala crediti a</label>
-            <input type="text" id="ownerGrantPseudonym" placeholder="pseudonimo" maxlength="16" spellcheck="false" />
-            <input type="number" id="ownerGrantCredits" min="1" placeholder="crediti" />
-            <button type="submit" class="sn-btn" id="ownerGrantBtn">Regala</button>
-          </form>
         </div>
         <p class="sn-wallet-msg" id="ownerMsg" role="status" hidden></p>
         <h3 class="sn-wallet-sub" id="ownerCodesTitle" hidden>I tuoi codici</h3>
@@ -3448,7 +3599,7 @@
         <p class="sn-muted sn-wallet-filtro" id="ownerFiltro" role="status" hidden></p>
         <div class="sn-wallet-table-wrap">
           <table class="sn-wallet-table" id="ownerUsers" hidden>
-            <thead><tr><th>Pseudonimo</th><th>Saldo</th><th>Ricevuti</th><th>Speso ($)</th><th>Registro</th><th>Invitato da</th><th>Dal</th><th>Ultimo uso</th></tr></thead>
+            <thead><tr><th>Pseudonimo</th><th>Settimana</th><th>Limite</th><th>Attivo</th><th>Entrata</th><th>Dal</th><th>Ultimo uso</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -3506,7 +3657,7 @@
     </section>
 
     <!-- Impostazioni predefinite → Modelli predefiniti (#1414): la pagina che stava in admin-defaults/, spostata intera.
-       Script: managePredefiniti.js e, per i fornitori esclusi, managePredefinitiEsclusi.js. -->
+       Script: managePredefiniti.js e, per i fornitori esclusi, managePredefinitiEsclusi.js e managePredefinitiServito.js. -->
     <section class="mg-panel mg-pagina" id="panel-predefiniti" data-panel="predefiniti">
       <!-- Mostrato se l'utente non è admin (DEFAULTS_GET ritorna !ok). -->
       <section id="sec-denied" hidden>
@@ -3571,6 +3722,10 @@
             <p id="excludedDriftText" style="margin: 0 0 8px;"></p>
             <button class="sn-btn sn-btn-secondary" id="excludedDriftFix" type="button"></button>
           </div>
+          <!-- Chi ha servito le ultime richieste dei crediti (#542): la riga è anche il titolo dell'elenco. -->
+          <p class="sn-muted" id="servitoStato" style="margin: 16px 0 4px;"></p>
+          <!-- Stretto come nella scheda di una persona: a tutta larghezza nome e quota si perdono di vista. -->
+          <div id="servitoList" style="max-width: 520px;"></div>
         </section>
 
         <section id="sec-delicate">
@@ -3647,12 +3802,25 @@
   <script src="manageNumeri.js"></script>
   <script src="manageDomande.js"></script>
   <script src="manageFila.js"></script>
+  <script src="manageChiave.js"></script>
+  <script src="manageStatisticheDisegni.js"></script>
+  <script src="manageStatistiche.js"></script>
+  <script src="manageModelli.js"></script>
+  <script src="manageLivelli.js"></script>
+  <script src="manageAutomazioni.js"></script>
+  <script src="manageFasi.js"></script>
+  <script src="manageFusioni.js"></script>
+  <script src="manageRighe.js"></script>
   <script src="manage.js"></script>
   <script src="manageRedteam.js"></script>
   <script src="manageInPausa.js"></script>
   <script src="manageCrediti.js"></script>
   <script src="manageManutentore.js"></script>
+  <script src="manageStrumenti.js"></script>
   <script src="manageFilaAuto.js"></script>
+  <script src="filo://shared/limiteSettimanale.js"></script>
+  <script src="filo://shared/manopoleLimite.js"></script>
+  <script src="manageUtentiManopole.js"></script>
   <script src="manageUtenti.js"></script>
   <script src="manageContatori.js"></script>
   <script src="filo://shared/contatoriTempi.js"></script>
@@ -3662,6 +3830,9 @@
   <script src="filo://shared/prompts.js"></script>
   <script src="filo://shared/filoCompattazione.js"></script>
   <script src="managePredefinitiEsclusi.js"></script>
+  <script src="managePredefinitiServito.js"></script>
+  <script src="managePredefinitiLeggero.js"></script>
+  <script src="managePredefinitiCambi.js"></script>
   <script src="managePredefiniti.js"></script>
   <script src="manageCompiti.js"></script>
   <script src="manageRicorrenti.js"></script>

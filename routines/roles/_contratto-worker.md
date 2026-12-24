@@ -63,6 +63,18 @@ progetto, intero: al suo posto c'è `[nel file <percorso>, N caratteri: …]`, e
 `fileEsterni` elenca quali campi sono usciti e dove. Leggi quel file per intero
 come leggeresti il campo: non è un riassunto, è il contenuto.
 
+## Dopo una compattazione
+
+Le sessioni delle routine compattano il contesto a circa 400 mila token (#2792):
+oltre, ogni turno rilegge il doppio. Il riassunto può perdere il testo di questo
+ruolo o del payload. Se dopo una compattazione non li hai più interi, non andare
+avanti a memoria: `node scripts/fascicolo.mjs --ticket <biglietto>` (accanto a
+`dispatch.mjs`) dice cartella e ramo del lavoro e dove stanno
+ruolo e fascicolo, scritti interi a ogni consegna. Rileggili tutti e due per
+intero. Le tue decisioni stanno nel piano che hai consegnato e nei commit del
+ramo: in un lavoro grosso il piano si aggiorna a ogni parte chiusa anche per
+questo. I file da modificare si rileggono prima di Edit.
+
 ## Gli strumenti che ti vengono nominati
 
 I comandi di queste istruzioni hanno un percorso INTERO, fuori dal progetto:
@@ -122,7 +134,8 @@ decidere, scrivere o lanciarne altri.
 chiamata: senza, lo strumento li manda in sottofondo. Quando sono indipendenti
 ne lanci più d'uno nello stesso messaggio: girano insieme, e la tua chiamata
 resta aperta finché finiscono tutti, un'attesa che non costa turni e che la
-veglia riconosce. In sottofondo solo se nel frattempo hai davvero altro da
+veglia riconosce. Non vale per `aspetta`: quello sta da solo nel suo messaggio
+(§ Comandi lunghi). In sottofondo solo se nel frattempo hai davvero altro da
 fare; un comando lungo da far girare intanto non è un motivo, lo lanci in
 sottofondo nello stesso messaggio dei sotto-agenti in primo piano.
 
@@ -179,8 +192,13 @@ l'avviso non arriva più. Quando resta solo da aspettare, l'attesa in primo
 piano è `node scripts/routine-channel.mjs aspetta <biglietto>`: sta sotto il
 timeout predefinito della chiamata, esce 0 quando nessun tuo processo lavora
 più nella cartella e nessun tuo sotto-agente è al lavoro, 5 quando lavorano
-ancora (rilancialo, subito). Ogni rilancio è un turno che rilegge la cache
-invece di riscriverla: è il turno di controllo che la tiene viva.
+ancora (rilancialo, subito, in un messaggio nuovo). Ogni rilancio è un turno
+che rilegge la cache invece di riscriverla: è il turno di controllo che la
+tiene viva. **Un `aspetta` per messaggio**, da solo, mai insieme ad altre
+chiamate `aspetta`: le chiamate di un messaggio girano una dopo l'altra e
+sommano le attese oltre il tetto qui sotto, come due `aspetta` nella stessa
+chiamata (`||`, `;`, un ciclo). Il gancio rifiuta l'uno e l'altro (#3247,
+#3262).
 
 Le prove si lanciano **sempre in sottofondo**, poi `aspetta`:
 `npm run finish:check`, `npm run test:unit` (da quattro a otto minuti),
@@ -195,6 +213,10 @@ sulla **durata vera**, mai sotto, perché uno fermato a metà va rifatto da capo
 `finish:check` stampa la durata prevista prima di partire (mezzo minuto per ogni
 spec delle aree toccate, più gli unit: un ramo largo passa l'ora), e gli dai il
 tetto più largo. Lunga di sicuro anche l'installazione di Electron.
+
+Un file solo di `tests/unit/` si lancia con `npm run test:unit -- --solo <file>`:
+gira col Node di GitHub, mentre `node --test` a mano usa quello del contenitore,
+più vecchio, e può dare un verde che là è rosso (#2601).
 
 Un ramo largo non sta in un lancio solo: `finish:check` si ferma da sé prima
 del tetto di due ore, fra un lotto di spec e l'altro, ed esce con 40 e «Controlli
@@ -230,11 +252,14 @@ stesso comando.
   fermati. Non insistere e non aggirare.
 - **exit 3 — canale non raggiungibile**: lo script ha GIÀ ritentato e
   aspettato da solo. Non ritentare a mano in loop: fermati, il lavoro riprende
-  quando il canale torna. Due casi hanno la loro ultima riga, e vale quella:
+  quando il canale torna. Tre casi hanno la loro ultima riga, e vale quella:
   «ESITO IGNOTO» (rilancia lo stesso comando identico, una volta: il server ridà
   la risposta di una consegna già registrata; se al rilancio torna, l'ultima
-  riga dice di fermarti) e «GITHUB NON RISPONDE AL SERVER»
-  (dichiara il guasto `guasto: github` nel rilascio).
+  riga dice di fermarti), «GITHUB NON RISPONDE AL SERVER»
+  (dichiara il guasto `guasto: github` nel rilascio) e «GITHUB HA FINITO LE
+  RICHIESTE DEL SERVER» (non è un guasto: rilascia senza `--guasto`, il lavoro
+  torna in coda da solo quando ripartono; se mancano pochi minuti lo strumento
+  le aspetta da sé).
 - **exit 1 con "NESSUN BIGLIETTO"**: il server non è stato nemmeno chiamato, si
   è perso il promemoria del biglietto: non è un guasto né un rifiuto. Ripeti lo
   stesso comando con `--ticket <codice>` (il codice è nelle istruzioni con cui

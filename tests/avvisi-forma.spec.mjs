@@ -134,6 +134,8 @@ test('nella home un avviso senza carta: angolo, poi volo in cima alla colonna; a
   // Chiudere la carta chiude l'avviso.
   await shell.evaluate(() => window.filoNotify('Secondo avviso', { durationSec: 1 }));
   await expect(carta).toHaveCount(1, { timeout: 6_000 });
+  // La × prende il puntatore solo con la carta sotto il puntatore, come per l'utente: senza, il clic cade sul titolo.
+  await carta.hover();
   await carta.locator('.dash-carta-togli').click();
   await expect(carta).toHaveCount(0, { timeout: 5_000 });
   await expect(shell.locator('.shell-notif:not([data-closing="1"])')).toHaveCount(0);
@@ -213,31 +215,6 @@ test('testo 150%: l\'avviso vola dall\'angolo dentro la finestra e atterra esatt
 // Lo stesso volo col testo normale, che già andava: la traduzione non deve spostarlo.
 test('testo 100%: l\'avviso vola dall\'angolo dentro la finestra e atterra esatto sulla sua carta', async ({ app, shell }) => {
   await provaVolo(app, shell, 1);
-});
-
-test('testo 150%: i crediti volano sul tasto del profilo, non oltre', async ({ app }) => {
-  const home = await homeConTesto(app, 1.5);
-  const r = await home.evaluate(() => {
-    const vis = (n) => (n && n.isConnected && n.getBoundingClientRect().width ? n : null);
-    const bersaglio = (vis(accountCtrlBtn) || vis(document.getElementById('altroPiu'))).getBoundingClientRect();
-    flyCreditsToAccount(100);
-    const monete = [...document.querySelectorAll('.dash-credit-fly > div')];
-    return {
-      bersaglio: { x: bersaglio.left + bersaglio.width / 2, y: bersaglio.top + bersaglio.height / 2 },
-      arrivi: monete.map((c) => {
-        const a = c.getAnimations()[0];
-        a.finish();
-        const q = c.getBoundingClientRect();
-        return { x: q.left + q.width / 2, y: q.top + q.height / 2 };
-      }),
-    };
-  });
-  expect(r.arrivi.length).toBeGreaterThan(0);
-  // La moneta (22 punti, ingranditi) parte col suo angolo sul centro del tasto: il suo centro resta a mezza moneta.
-  for (const p of r.arrivi) {
-    expect(Math.abs(p.x - r.bersaglio.x)).toBeLessThanOrEqual(11 * 1.5 + 2);
-    expect(Math.abs(p.y - r.bersaglio.y)).toBeLessThanOrEqual(11 * 1.5 + 2);
-  }
 });
 
 test('con la riduzione del movimento la carta compare subito nella colonna, senza passare dall\'angolo', async ({ app, shell }) => {

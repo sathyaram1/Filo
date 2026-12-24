@@ -29,6 +29,15 @@ test('si registra su globalThis con la sua API', () => {
   assert.ok(Array.isArray(CAP.CAPABILITIES) && CAP.CAPABILITIES.length > 0);
 });
 
+// #2372.2 — la ricerca nel filo è un tasto della colonna destra: chi la descrive a Filo non manda a un campo in cima.
+test('quello che Filo sa della ricerca nel filo la indica dal suo tasto, non da un campo in cima alla home', () => {
+  const VECCHIO = /campo «Cerca nel filo»|(?:dal|nel) campo in cima/;
+  for (const f of ['src/shared/capabilities.js', 'src/shared/actionLevels.js', 'src/shared/prompts.js', 'src/main/services/osservazioniPerModello.js']) {
+    assert.doesNotMatch(readFileSync(join(ROOT, f), 'utf8'), VECCHIO, f);
+  }
+  for (const id of ['archive', 'chat-archive', 'home-filo']) assert.match(CAP.get(id).invoke, /tasto «Cerca nel filo» fra le app della colonna destra/, id);
+});
+
 test('ogni voce ha i campi obbligatori e una categoria valida', () => {
   for (const c of CAP.CAPABILITIES) {
     for (const field of ['id', 'title', 'category', 'desc', 'invoke']) {
@@ -694,7 +703,7 @@ test('la descrizione della home nomina ogni carta di sinistra del catalogo della
   assert.ok(H, 'il manifesto carica il catalogo della home');
   const desc = CAP.get('home-page').desc;
   const nomi = [...new Set(Object.values(H.ACCADE))];
-  assert.ok(nomi.includes('crediti') && nomi.includes('lavori'), 'il catalogo ha i crediti e i lavori in corso');
+  assert.ok(nomi.includes('uso di Filo') && nomi.includes('lavori'), 'il catalogo ha l’uso di Filo e i lavori in corso');
   for (const n of nomi) assert.match(desc, new RegExp(`A sinistra quello che sta accadendo \\([^)]*\\b${n}\\b`), `«${n}» manca fra le carte di sinistra`);
   for (const c of CAP.all()) for (const k of ['desc', 'invoke', 'doesNot']) assert.doesNotMatch(c[k] || '', /\{carteSinistra\}/);
 });

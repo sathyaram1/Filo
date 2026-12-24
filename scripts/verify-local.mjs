@@ -71,7 +71,7 @@
 //   con il server hanno una copia nel checkout principale (fileVerdettiServer).
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -97,6 +97,7 @@ import {
 import { registraRamo } from './lib/biglietto-locale.mjs';
 import { refspecMain } from './lib/unit-sulla-fusione.mjs';
 import { letturaMancante, scriviRichiesta, togliRichiesta } from './lib/lettura-diff.mjs';
+import { preparaLettura, testoLetturaPronta } from './lettura-diff.mjs';
 import { repoDelLavoro } from './lib/tools-pin.mjs';
 import { bilanciDaCampi, bilanciText, leggiBilanciDalServer, numeroFirestore, SENZA_TOKEN_MSG } from './lib/bilanci-del-giro.mjs';
 
@@ -124,6 +125,18 @@ export { bilanciDaCampi, bilanciText, leggiBilanciDalServer, numeroFirestore, SE
 
 export function stateFile(root = ROOT) {
   return resolve(root, '.claude', 'verify-local.json');
+}
+
+// Il compito di start anche in un file dentro il repo: il verificatore lo legge con Read senza sporcare il biglietto,
+// cosa che fuori dal repo (gli appunti della sessione) non si può garantire (#3293).
+export function compitoFile(root = ROOT) {
+  return resolve(root, '.claude', 'verify-local-compito.md');
+}
+
+export function scriviCompito(testo, root = ROOT) {
+  mkdirSync(resolve(root, '.claude'), { recursive: true });
+  writeFileSync(compitoFile(root), `${String(testo).replace(/\n+$/, '')}\n`, 'utf8');
+  return compitoFile(root);
 }
 
 export { MAX_CRITIQUE_BYTES };
@@ -1350,14 +1363,27 @@ if (isMain) {
     const scope = ambitoLocale(capsStart, state[b]);
     // Come in cloud (#1363): la verifica piena lascia la richiesta al lettore del diff, la chiusura la toglie. Col ramo
     // omonimo nel server anche il checkout del server, che la lettura legge insieme all'app (#2049).
+    const conLettura = verifierScope(scope).scope === 'pieno';
     try {
-      if (verifierScope(scope).scope === 'pieno') scriviRichiesta(ROOT, { ramo: b, richiesta: request, radiceServer: srvStart && srvStart.sha ? srvStart.radice : '' });
-      else togliRichiesta(ROOT);
-    } catch (e) { console.error(`La richiesta per la lettura del diff non si scrive (${e.message}): la lettura non si potrà fare.`); }
-    console.log(compitoDelGiro(state[b], { branch: b, recipe: readRecipe(ROOT, scope), scope, server: srvStart }));
+      if (conLettura) {
+        scriviRichiesta(ROOT, { ramo: b, richiesta: request, radiceServer: srvStart && srvStart.sha ? srvStart.radice : '' });
+        const pronta = preparaLettura(ROOT);
+        if (!pronta.ok) console.error(`Il fascicolo della lettura del diff non si prepara: ${pronta.errore}`);
+      } else togliRichiesta(ROOT);
+    } catch (e) { console.error(`La lettura del diff non si prepara (${e.message}): la lettura non si potrà fare.`); }
+    const giro = compitoDelGiro(state[b], { branch: b, recipe: readRecipe(ROOT, scope), scope, server: srvStart });
+    const compito = conLettura ? `${giro.replace(/\s+$/, '')}\n\n${testoLetturaPronta(ROOT)}` : giro;
+    console.log(compito);
     // Come in cloud: le prove contestate da chi ha corretto le decide questa verifica (#1553).
     const contese = testoContestatePerChiVerifica(contestazioniNelGiro(cartellaProveGiro(b).slice(PROVE_GIRO.length), ROOT, riferimentoPrincipale(ROOT)));
     if (contese) console.log(`\n${contese}`);
+    try {
+      const f = scriviCompito(contese ? `${compito}\n\n${contese}` : compito);
+      console.error(`Il compito qui sopra sta anche in ${f}: dallo a chi verifica come percorso da leggere, senza copiarlo altrove (dentro il repo la lettura non sporca il biglietto).`);
+    } catch (e) {
+      try { rmSync(compitoFile(), { force: true }); } catch (_) { /* quello di un giro vecchio resterebbe: lo dice la riga sotto */ }
+      console.error(`Il compito non si scrive nel file (${e.message}): a chi verifica va dato il testo qui sopra, non ${compitoFile()}.`);
+    }
     // I bilanci servono a chi guida, non a chi verifica: sapere prima quanti
     // giri restano per livello orienta il livello che si scrive. Vanno
     // sull'altro canale, fuori dal compito che si consegna.

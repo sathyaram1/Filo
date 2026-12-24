@@ -150,7 +150,8 @@ async function contaChiamate(app) {
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
       apiKeys: { openrouter: 'k-test' },
-      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash', [C.ACTIONS.EDIT_TEXT]: 'deepseek-flash', [C.ACTIONS.FOLLOWUP || 'followup']: 'deepseek-flash' },
+      // Il riquadro in streaming col tasto di Traduci: quello della spiegazione su un sito apre la chat della home (#2259).
+      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash', [C.ACTIONS.TRANSLATE_SELECTION]: 'deepseek-flash', [C.ACTIONS.EDIT_TEXT]: 'deepseek-flash', [C.ACTIONS.FOLLOWUP || 'followup']: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
     globalThis.__chiamate1071 = 0;
@@ -186,7 +187,7 @@ test('spiegazione su un sito: lo script del sito non manda domande, la domanda d
   await page.locator('#parola').dblclick();
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
+    globalThis.__filoShortcuts.dispatch('translate-selection', win);
   });
   await expect.poll(async () => (await statoDi(app, page, '.sn-popup-body'))?.testo || '', { timeout: 15_000 }).toContain('Risposta del modello');
   await expect.poll(() => domande(app)).toBe(1);
@@ -295,7 +296,7 @@ test('nei riquadri su un sito la correzione automatica lavora, e il testo ripetu
   await page.locator('#parola').dblclick();
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
+    globalThis.__filoShortcuts.dispatch('translate-selection', win);
   });
   await expect.poll(async () => (await statoDi(app, page, '.sn-popup-body'))?.testo || '', { timeout: 15_000 }).toContain('Risposta del modello');
   await clicca(app, page, '.sn-popup-input');
@@ -367,7 +368,7 @@ test('nei riquadri su un sito con scorciatoie da tastiera quello che l\'utente s
   await page.locator('#parola').dblclick();
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
+    globalThis.__filoShortcuts.dispatch('translate-selection', win);
   });
   await expect.poll(async () => (await statoDi(app, page, '.sn-popup-body'))?.testo || '', { timeout: 15_000 }).toContain('Risposta del modello');
   await clicca(app, page, '.sn-popup-input');
@@ -406,7 +407,7 @@ test('spiegazione su un sito: il clic finto del sito non apre i collegamenti del
   await page.locator('#parola').dblclick();
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
+    globalThis.__filoShortcuts.dispatch('translate-selection', win);
   });
   await expect.poll(async () => (await statoDi(app, page, '.sn-popup-body'))?.testo || '', { timeout: 15_000 }).toContain('straordinario');
   await neiRiquadri(app, page, () => {
@@ -466,7 +467,7 @@ test('la pagina che scrive e preme di continuo nei riquadri aperti dall\'utente 
   await page.locator('#parola').dblclick();
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
+    globalThis.__filoShortcuts.dispatch('translate-selection', win);
   });
   await expect.poll(async () => (await statoDi(app, page, '.sn-popup-body'))?.testo || '', { timeout: 15_000 }).toContain('Risposta del modello');
   await expect.poll(() => domande(app)).toBe(1);
@@ -508,4 +509,95 @@ test('la pagina che scrive e preme di continuo nei riquadri aperti dall\'utente 
   await clicca(app, page, '.sn-fb-send');
   await expect.poll(async () => (await inviati(app, page)).length).toBe(1);
   expect((await inviati(app, page))[0]).toContain('Il tasto indietro non va');
+});
+
+// #1509 — Dove lo strato non c'è (un riquadro incorporato, una finestra senza schede) i riquadri restano nel documento, in
+// uno shadow chiuso: inserimenti, composizione, incolla e rilascio nati nella casella ne uscivano verso la finestra del
+// sito col testo e i file, e uno script che ascolta lì ricostruiva quello che l'utente scrive.
+const LETTORE = `<script>
+  window.__letti = [];
+  const tipi = ['beforeinput', 'input', 'textInput', 'compositionstart', 'compositionupdate', 'compositionend', 'paste', 'drop'];
+  for (const t of tipi) for (const dove of [window, document]) for (const cattura of [true, false]) {
+    dove.addEventListener(t, (e) => {
+      let porta = e.data || '';
+      try { if (e.clipboardData) porta += e.clipboardData.getData('text/plain'); } catch (_) {}
+      try { if (e.dataTransfer) porta += e.dataTransfer.getData('text/plain') + [...e.dataTransfer.files].map((f) => f.name).join(); } catch (_) {}
+      window.__letti.push(t + ':' + porta);
+    }, cattura);
+  }
+</script>`;
+
+test('nei riquadri rimasti nel documento del sito quello che l\'utente scrive, compone, incolla e trascina arriva alla casella, non al sito', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await contaChiamate(app);
+  const page = await testServer.openReady(openTab, pagina(`<p id="testo">Una pagina qualsiasi.</p>${LETTORE}`));
+  const letti = () => page.evaluate(() => window.__letti);
+  const nelDocumento = async (sel) => {
+    const s = await statoDi(app, page, sel);
+    return s && !s.nelloStrato ? s : null;
+  };
+
+  // La Modifica, nel documento.
+  await nelMondoDiFilo(app, page, () => {
+    globalThis.SN_RIQUADRI_SOPRA.apri = () => false;
+    globalThis.SN_EDITBOX.openEditBox('Un testo.', { sostituisci: () => {} });
+  });
+  await expect.poll(() => nelDocumento('.sn-editbox-instruction')).not.toBeNull();
+  await clicca(app, page, '.sn-editbox-instruction');
+  await page.evaluate(() => { window.__letti = []; });
+  await page.keyboard.type('rendilo formale', { delay: 15 });
+  expect((await statoDi(app, page, '.sn-editbox-instruction')).valore).toBe('rendilo formale');
+  expect(await letti(), 'il sito non ha letto l\'istruzione').toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect.poll(() => conta(app, page, '.sn-editbox')).toBe(0);
+
+  // Il feedback, nel documento.
+  await nelMondoDiFilo(app, page, () => {
+    window.__inviati = [];
+    const orig = chrome.runtime.sendMessage.bind(chrome.runtime);
+    chrome.runtime.sendMessage = (m, ...r) => {
+      if (m && m.type === 'submit_feedback') { window.__inviati.push(m.payload && m.payload.text); return Promise.resolve({ ok: true, id: 'prova-1509' }); }
+      return orig(m, ...r);
+    };
+    globalThis.SN_FEEDBACK_UI.open();
+  });
+  await expect.poll(() => nelDocumento('.sn-fb-text')).not.toBeNull();
+  await clicca(app, page, '.sn-fb-text');
+  await page.evaluate(() => { window.__letti = []; });
+
+  await page.keyboard.type('Il conto ', { delay: 15 });
+  await page.keyboard.insertText('è 1234 ');
+  // Una tastiera con composizione (giapponese, cinese, accenti morti): la riga si compone e poi entra.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.imeSetComposition', { text: 'ka', selectionStart: 2, selectionEnd: 2 });
+  await cdp.send('Input.imeSetComposition', { text: 'かん', selectionStart: 2, selectionEnd: 2 });
+  await cdp.send('Input.insertText', { text: '漢 ' });
+  await app.evaluate(({ clipboard }) => clipboard.writeText('IBAN IT60X0542811101000000123456'));
+  await page.keyboard.press('Control+V');
+  const scritto = 'Il conto è 1234 漢 IBAN IT60X0542811101000000123456';
+  await expect.poll(async () => (await statoDi(app, page, '.sn-fb-text')).valore).toBe(scritto);
+  // Un'immagine incollata diventa un allegato.
+  await app.evaluate(async ({ clipboard, ClipboardItem }, png) => {
+    await clipboard.write([new ClipboardItem({ 'image/png': new Blob([Buffer.from(png, 'base64')], { type: 'image/png' }) })]);
+  }, PNG_1X1);
+  await page.keyboard.press('Control+V');
+  await expect.poll(() => conta(app, page, '.sn-fb-thumb')).toBe(1);
+
+  // Un file trascinato da fuori sul riquadro diventa un allegato.
+  const cartella = cartellaTemporanea('filo-1509-');
+  const file = join(cartella, 'estratto-conto.txt');
+  writeFileSync(file, 'saldo segreto');
+  const box = await statoDi(app, page, '.sn-fb-modal');
+  const punto = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const data = { items: [], files: [file], dragOperationsMask: 1 };
+  for (const type of ['dragEnter', 'dragOver', 'drop']) await cdp.send('Input.dispatchDragEvent', { type, ...punto, data });
+  await expect.poll(() => conta(app, page, '.sn-fb-file-chip')).toBe(1);
+  togliCartella(cartella);
+
+  expect(await letti(), 'il sito non ha visto niente di quello che entrava nella casella').toEqual([]);
+  await expect.poll(() => bozzaSalvata(app, chiaveBozza(testServer.origin))).toBe(scritto);
+  expect((await statoDi(app, page, '.sn-fb-text')).valore, 'il file non è finito come testo nella casella').toBe(scritto);
+  await clicca(app, page, '.sn-fb-send');
+  await expect.poll(() => nelMondoDiFilo(app, page, () => window.__inviati.slice())).toEqual([scritto]);
+  expect(await letti()).toEqual([]);
 });

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -96,7 +96,8 @@ test('il modulo non parla di permessi: nessuna fiducia, nessun gruppo dell\'auto
 });
 
 test('l\'app non ha più un «mittente fidato» dal prefisso', () => {
-  for (const rel of ['src/shared/manageReview.js', 'src/shared/feedbackThread.js', 'src/pages/manage/manage.js', 'src/shared/feedbackStats.js']) {
+  const gestione = readdirSync(join(ROOT, 'src', 'pages', 'manage')).filter((f) => f.endsWith('.js')).map((f) => `src/pages/manage/${f}`);
+  for (const rel of ['src/shared/manageReview.js', 'src/shared/feedbackThread.js', 'src/shared/feedbackStats.js', ...gestione]) {
     const src = readFileSync(join(ROOT, rel), 'utf8');
     assert.doesNotMatch(src, /isTrustedClient|isTrustedIdentity/, `${rel} decide ancora la fiducia dal mittente`);
   }

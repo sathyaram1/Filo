@@ -15,7 +15,7 @@ const {
 } = require('../porteUscita');
 const { dallaChat } = require('../autonomiaFonti');
 
-async function azioneEseguiComando(action, { sender }) {
+async function azioneEseguiComando(action, { sender, confirmed, daChiedere }) {
   // Si esegue il comando ESATTO classificato: mai una divergenza fra valutato e lanciato.
   const cmd = String(action.comando ?? action.command ?? action.cmd ?? '').trim();
   if (!cmd) return { executed: false, kept: true, output: { command: '', blocked: 'empty' } };
@@ -24,25 +24,39 @@ async function azioneEseguiComando(action, { sender }) {
   // cwd PERSISTENTE: si parte dalla cartella corrente e si cattura quella risultante, così
   // un `cd` resta valido per il comando dopo e il client aggiorna la barra.
   const cwd = getAssistantCwd(sender);
+  // Un file che il comando sostituirebbe va prima nel cestino (#1313): se non ci va, il comando non parte.
+  const Fiducia = require('../terminaleFiducia');
+  const prima = await Fiducia.primaDiLanciare(cmd, action._perimetro);
+  if (!prima.ok) return { executed: false, kept: true, output: { command: cmd, stdout: '', stderr: prima.errore, code: 1 } };
+  const AL = globalThis.SN_ACTION_LEVELS;
+  // `confirmed` da solo lo scrive chi manda: vale se il main avrebbe chiesto. Una lettura (costo 0) non ha compagni da
+  // trovare nella cartella, nemmeno dopo un sì (#2312.1).
+  const confermato = confirmed === true && daChiedere === true && AL.costoFor(action) > 0;
   // Le lettere di rete che il comando collega sono di Filo e continueranno a chiedere un OK (#1072.3).
-  const out = await require('../unitaDiRete').comando(() => runCommand(cmd, { shell, cwd, trackCwd: true }));
+  const out = await require('../unitaDiRete').comando(() => runCommand(cmd, { shell, cwd, trackCwd: true, confermato }));
+  try { await Fiducia.dopoIlLancio(prima.dettaglio, { riuscito: out.code === 0 }); } catch (_) {}
+  // Il modello lo dice all'utente: quel file si ritrova nel cestino del sistema.
+  if (prima.cestinati.length) out.cestinati = prima.cestinati;
   if (out.cwd) setAssistantCwd(sender, out.cwd);
   PageRead.ricordaLetturaRiservata(`${out.stdout || ''}\n${out.stderr || ''}`);
   // La classe di ciò che ha letto si misura qui, col perimetro in mano: l'azione che torna dalla pagina non lo porta (#2987).
-  const AL = globalThis.SN_ACTION_LEVELS;
-  try { out.letto = AL.REGISTRY.ESEGUI_COMANDO.fonte(action, out); } catch (_) {}  return { executed: out.code === 0, kept: true, output: out };
+  try { out.letto = AL.REGISTRY.ESEGUI_COMANDO.fonte(action, out); } catch (_) {}
+  return { executed: out.code === 0, kept: true, output: out };
 }
 
-async function azioneVediSchermo(action, { sender, chatId, segnale, domanda }) {
-  // L'immagine va solo al modello di «Descrivi immagine», senza cronologia né cache: al giro torna testo (#778).
+async function azioneVediSchermo(action, { sender, chatId, segnale, domanda, mostraFoto }) {
+  // L'immagine va al modello di «Descrivi immagine», senza cronologia né cache, e nell'esito torna testo (#778). Quella
+  // di una pagina di Filo va anche a chi l'ha chiesta, per `mostraFoto`: nell'esito arriverebbe alla scheda (#2363.1).
   // In memoria resta l'ultima della chat, che l'utente può allegare a una segnalazione (#1668).
   const CE = globalThis.SN_CHAT_ERRORS;
   let foto = null;
+  let ancheAllAssistente = false;
   const visto = await Schermo.guarda(action, {
     chiave: chiaveSchermo(sender),
     domanda,
-    leggi: ({ dataUrl, finestra, domanda: chiesta, cosa }) => {
+    leggi: ({ dataUrl, finestra, domanda: chiesta, cosa, diFilo }) => {
       foto = { dataUrl, nome: finestra };
+      ancheAllAssistente = diFilo === true;
       return Gate.text({
         action: ACTIONS.DESCRIBE_IMAGE,
         messages: PROMPTS.leggiSchermo({ dataUrl, finestra, domanda: chiesta, cosa }),
@@ -53,6 +67,7 @@ async function azioneVediSchermo(action, { sender, chatId, segnale, domanda }) {
   });
   const chatDellaFoto = chatId || (Registro.corrente() && Registro.corrente().chat) || '';
   if (visto && visto.executed && foto && chatDellaFoto) ContestoFilo.ricordaSchermata(chatDellaFoto, foto);
+  if (visto && visto.executed && ancheAllAssistente && typeof mostraFoto === 'function') mostraFoto(foto);
   return visto;
 }
 
@@ -93,6 +108,12 @@ async function azioneBloccaPc(action) {
   const B = require('../bloccaComputer');
   const r = await B.blocca();
   return { executed: !!r.ok, kept: false, output: r.ok ? { bloccato: true } : { error: B.frase(r.errore) } };
+}
+
+// #2871 — «apri gli html con Filo»: Windows sceglie il predefinito solo per mano dell'utente, la chat lo porta lì.
+async function azioneProgrammaPredefinito(action) {
+  const r = await require('../../aperturaDalSistema').portaAllaScelta();
+  return { executed: !!r.ok, kept: false, output: r.ok ? { aperta: 'app_predefinite', frase: r.frase } : { motivo: r.motivo, frase: r.frase, error: r.frase } };
 }
 
 // #2373 — la stessa porta dell'icona della barra e della lettera R del doppio Ctrl.
@@ -160,9 +181,10 @@ async function azioneComandoFinestra(action, { sender }) {
     const r = await require('../../tastieraSchermo').comanda(win, { aperta: cmd === 'tastiera', via: 'chat' });
     return { executed: !!r.ok, kept: false, output: { window: cmd, ...(r.giaCosi ? { gia: true } : {}) } };
   }
-  // #1433 — l'Aiuto chiesto in chat si apre sulla scheda davanti come col suo tasto: nell'Editor è la chat del documento.
+  // #1433 — la guida passo passo chiesta in chat si apre sulla scheda davanti: nell'Editor è la chat del documento. Il
+  // tasto dell'Aiuto apre invece la chat stessa accanto alla pagina (#2259), quindi la chat chiede la guida per nome.
   if (cmd === 'aiuto') {
-    require('../../shortcuts').dispatch('open-help-sidebar', win, dallaChat() ? 'chat' : '');
+    require('../../shortcuts').dispatch('guida-sulla-pagina', win, dallaChat() ? 'chat' : '');
     return { executed: true, kept: false, output: { window: 'aiuto' } };
   }
   // home / minimize / settings / apps / account: clicca il bottone REALE
@@ -200,6 +222,11 @@ async function preparaEseguiComando(action, { sender, confirmed, assistente }) {
   action._perimetro.shell = await shellDeiComandi();
   // I nomi e i file della cartella Download li ha scelti chi li ha fatti: la classe dell'uscita lo sa (#2987).
   try { action._perimetro.scaricati = require('../downloads').downloadsDir() || ''; } catch (_) {}
+  // #810.14 — la cartella dati di Filo è un confine fisso: qui, prima del gate, a ogni livello e anche alla conferma.
+  const DatiFilo = require('../datiFilo');
+  if (DatiFilo.comandoLaTocca(cmd, action._perimetro)) return DatiFilo.fermo('ESEGUI_COMANDO', { command: cmd });
+  // Chi è fidato e cosa è arrivato da fuori: il costo del codice altrui (#1313).
+  await require('../terminaleFiducia').nelPerimetro(action._perimetro);
   return null;
 }
 
@@ -298,6 +325,7 @@ module.exports = {
   WIFI: azioneVolumeBluetoothWifi,
   ORDINA_DESKTOP: azioneOrdinaDesktop,
   BLOCCA_PC: azioneBloccaPc,
+  PROGRAMMA_PREDEFINITO: azioneProgrammaPredefinito,
   REGISTRA_SCHERMO: azioneRegistraSchermo,
   COMANDO_FINESTRA: azioneComandoFinestra,
   prepara: PREPARA,

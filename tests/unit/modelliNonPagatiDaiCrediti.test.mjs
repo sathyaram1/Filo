@@ -37,13 +37,13 @@ const ctx = (extra = {}) => ({
 test('Opzioni: coi crediti e senza chiave, accanto a gpt-5 niente «≈ N crediti» ma «non coi crediti»', () => {
   const v = S.valuta(A.FILO_CHAT, 'gpt5', REG, ctx());
   assert.equal(v.ok, false);
-  assert.equal(v.breve, 'non coi crediti');
-  assert.match(v.testo, /Coi crediti di Filo questo modello non si usa/);
+  assert.equal(v.breve, 'solo con la tua chiave');
+  assert.match(v.testo, /Con la chiave di Filo questo modello non si usa/);
   assert.match(v.testo, /chiave OpenRouter/);
   assert.ok(!/crediti per messaggio/.test(v.testo));
   // Un modello che i crediti pagano tiene la sua cifra.
   assert.match(S.valuta(A.FILO_CHAT, 'deepseek', REG, ctx()).breve, /credit/);
-  assert.ok(!/non coi crediti/.test(S.valuta(A.FILO_CHAT, 'deepseek', REG, ctx()).breve));
+  assert.ok(!/solo con la tua chiave/.test(S.valuta(A.FILO_CHAT, 'deepseek', REG, ctx()).breve));
 });
 
 test('con la chiave propria (dollari) gpt-5 ha il suo costo', () => {
@@ -55,16 +55,16 @@ test('con la chiave propria (dollari) gpt-5 ha il suo costo', () => {
 test('conferma in chat: «usa openai/gpt-5 per la chat» non promette crediti per messaggio, dice che serve una chiave', () => {
   const frase = fraseCosto(A.FILO_CHAT, ['openai/gpt-5'], REG, ctx());
   assert.ok(!/crediti per messaggio/i.test(frase), frase);
-  assert.match(frase, /Coi crediti di Filo questo modello non si usa: per usarlo metti una tua chiave OpenRouter/);
+  assert.match(frase, /Con la chiave di Filo questo modello non si usa: per usarlo metti una tua chiave OpenRouter/);
   const catena = fraseCosto(A.FILO_CHAT, ['openai/gpt-5', 'deepseek'], REG, ctx());
-  assert.match(catena, /^Il primo modello: non coi crediti; il secondo modello: circa [\d.,]+ crediti per messaggio/);
+  assert.match(catena, /^Il primo modello: solo con la tua chiave; il secondo modello: circa [\d.,]+ crediti per messaggio/);
 });
 
 // I pesi dichiarati da una riga contano solo se il registro condiviso li conferma, come per la chiamata.
 test('il catalogo del router e i pesi confermati dal registro condiviso decidono come per la chiamata', () => {
-  assert.equal(S.valuta(A.FILO_CHAT, 'zefiroAperto', REG, ctx()).breve, 'non coi crediti');
+  assert.equal(S.valuta(A.FILO_CHAT, 'zefiroAperto', REG, ctx()).breve, 'solo con la tua chiave');
   assert.equal(S.valuta(A.FILO_CHAT, 'zefiroAperto', REG, ctx({ pesiCondivisi: { 'acme/zefiro-9b': 'open' } })).ok, true);
-  assert.equal(S.valuta(A.FILO_CHAT, 'zefiro', REG, ctx()).breve, 'non coi crediti');
+  assert.equal(S.valuta(A.FILO_CHAT, 'zefiro', REG, ctx()).breve, 'solo con la tua chiave');
   const conCatalogo = ctx({ catalogoPesi: [{ id: 'acme/zefiro-9b', hugging_face_id: 'acme/zefiro-9b' }] });
   assert.equal(S.valuta(A.FILO_CHAT, 'zefiro', REG, conCatalogo).ok, true);
 });
@@ -131,10 +131,10 @@ test('#1694.1 — la cifra accanto al modello e l\'avviso sotto la catena giudic
   }
 });
 
-test('«Apri Crediti» al passaggio del mouse non dice «togli la chiave» a chi non ce l\'ha', () => {
+test('«Apri Uso di Filo» al passaggio del mouse non dice «togli la chiave» a chi non ce l\'ha', () => {
   for (const x of [{ code: 'NO_ALLOWED_HOST', reason: 'crediti' }, { keyRefused: true }]) {
     const p = CE.rimedioPagina(x);
-    assert.equal(p.label, 'Apri Crediti');
+    assert.equal(p.label, 'Apri Uso di Filo');
     assert.ok(!/togli/i.test(p.title), p.title);
     assert.match(p.title, /Metti/);
   }

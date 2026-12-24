@@ -17,6 +17,7 @@
   const tabsEl = document.getElementById('tabs');
   const newBtn = document.getElementById('tab-new');
   window.SN_LINK_SU_SCHEDA?.ascolta(document, { fila: tabsEl.closest('.tab-row'), schede: tabsEl, nuova: newBtn, manda: api.linkSuScheda });
+  window.SN_SCHEDA_SOTTO?.ascolta(document, { schede: tabsEl, apri: (id) => api.tabs.activate(id) });
   if (newBtn) newBtn.dataset.tip = `Nuova scheda (${tasto('Ctrl+T')})`;
   // #871 — la maniglia apre e chiude la barra laterale; un clic altrove nella fila la chiude.
   const manigliaBarra = document.getElementById('barra-maniglia');
@@ -301,7 +302,7 @@
   function buildSettings() {
     return [
       { label: 'Modelli', icon: 'models', url: 'filo://options/options.html' },
-      { label: 'Altro', icon: 'options', url: 'filo://options/altro.html' },
+      { label: 'Altro', icon: 'sliders', url: 'filo://options/altro.html' },
       { label: 'Sicurezza', icon: 'lock', url: 'filo://security/security.html' },
       // Con "Modelli" e "Sicurezza": stesse domande, dal lato del perché.
       { label: 'Trasparenza', icon: 'transparency', url: 'filo://transparency/transparency.html' },
@@ -486,7 +487,7 @@
           { label: 'Torna all\'accesso', icon: 'user', action: 'auth-signin' },
           { label: 'Lascia stare', icon: 'close', action: 'auth-lascia' },
           { type: 'separator' },
-          { label: 'Crediti', icon: 'credits', url: 'filo://credits/credits.html' },
+          { label: 'Uso di Filo', icon: 'hourglass', url: 'filo://credits/credits.html' },
           { label: 'Nuova finestra incognito', icon: 'incognito', action: 'open-incognito' },
         ]);
         return;
@@ -503,7 +504,7 @@
           ...(authRemembered ? [] : [{ label: 'Accesso valido fino alla chiusura di Filo', disabled: true }]),
           { type: 'separator' },
           ...(googleNelleSchede ? [] : [{ label: 'Collega anche i prodotti Google', icon: 'user', action: 'collega-google' }]),
-          { label: 'Crediti', icon: 'credits', url: 'filo://credits/credits.html' },
+          { label: 'Uso di Filo', icon: 'hourglass', url: 'filo://credits/credits.html' },
           { label: 'Nuova finestra incognito', icon: 'incognito', action: 'open-incognito' },
           { label: googleNelleSchede ? 'Esci da Filo (Google resta collegato)' : 'Esci da Filo', icon: 'close', action: 'auth-signout' },
         ]);
@@ -511,7 +512,7 @@
         showNativeMenu(accountBtn, [
           { label: 'Accedi con Google', icon: 'user', action: 'auth-signin' },
           { type: 'separator' },
-          { label: 'Crediti', icon: 'credits', url: 'filo://credits/credits.html' },
+          { label: 'Uso di Filo', icon: 'hourglass', url: 'filo://credits/credits.html' },
           { label: 'Nuova finestra incognito', icon: 'incognito', action: 'open-incognito' },
         ]);
       }
@@ -1388,8 +1389,11 @@
   const titoliStretti = typeof ResizeObserver === 'function' ? new ResizeObserver((voci) => {
     for (const v of voci) {
       const largo = v.contentRect.width;
-      const em = parseFloat(getComputedStyle(v.target).fontSize) || 13;
+      const cs = getComputedStyle(v.target);
+      const em = parseFloat(cs.fontSize) || 13;
       v.target.classList.toggle('illeggibile', largo > 0 && largo < 2 * em);
+      // Dietro la X sta sopra la fine del nome: dove il nome è più stretto di lei coprirebbe chi le sta accanto (#1688.1).
+      v.target.classList.toggle('senza-croce', largo < parseFloat(cs.getPropertyValue('--croce')) - 0.5);
     }
   }) : null;
   // Colori veri del tema: leggerli forza un ricalcolo degli stili, quindi si rileggono solo al cambio di tema.
@@ -1518,7 +1522,10 @@
 
   function applicaScheda(el, d) {
     const id = el.dataset.id;
-    const classi = ['tab', ...(d.attiva ? ['active'] : []), ...d.classi].join(' ');
+    // I segni ridotti li decide la misura della fila, e un ridisegno senza misura (l'audio) li tiene: tornando tutti
+    // toglievano il nome alla scheda dietro, e con lui la X che ci sta sopra (#1688.1).
+    const stretti = el.classList.contains('segni-stretti') ? ['segni-stretti'] : [];
+    const classi = ['tab', ...(d.attiva ? ['active'] : []), ...d.classi, ...stretti].join(' ');
     if (el.className !== classi) el.className = classi;
     if (d.anteprima) {
       el.dataset.anteprima = id;
@@ -2437,6 +2444,15 @@
           if (a && typeof a.apriFilo === 'string' && !a.onClick && /^filo:\/\/[a-z0-9-]+\/\S*$/i.test(a.apriFilo)) {
             const url = a.apriFilo;
             return { label: a.label, onClick: () => api.tabs.open(url) };
+          }
+          // #1509 — «Segnala» su un avviso di Filo: la segnalazione già scritta si apre in una home nuova.
+          if (a && typeof a.segnala === 'string' && a.segnala && !a.onClick && MSG_FILO.AVVISO_SEGNALA) {
+            const testo = a.segnala;
+            const fallito = (r) => NOTIFS.show((r && r.error) || 'Non sono riuscito ad aprire la segnalazione', { tipo: 'segnalazione_non_aperta' });
+            return {
+              label: a.label,
+              onClick: () => api.message({ type: MSG_FILO.AVVISO_SEGNALA, testo }).then((r) => { if (!r || r.ok === false) fallito(r); }, () => fallito(null)),
+            };
           }
           // #1357.2 — il nome che Filo non ha saputo dare: la casella per scriverlo, nella pagina Download.
           if (a && a.rinominaDownloadId && !a.onClick) {

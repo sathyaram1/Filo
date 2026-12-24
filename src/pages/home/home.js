@@ -468,8 +468,8 @@
   // `items`: [{ label, run }]. Il ripiego quando il menu a icone non c'è.
   function openMenuAt(x, y, items) {
     closeCtxMenu();
-    scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(x, y) || (() => true);
     const menu = document.createElement('div');
+    scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(x, y, menu) || (() => true);
     menu.className = 'sn-select-pop home-ctxmenu';
     menu.setAttribute('role', 'menu');
 

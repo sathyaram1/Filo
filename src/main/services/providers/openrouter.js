@@ -136,7 +136,7 @@
   }
 
   // Il tetto che il credito rimasto paga, dal 402 del router («can only afford 20000»); null se non lo dice, se non è
-  // sotto il tetto chiesto o se è sotto il minimo utile: lì i crediti sono finiti davvero.
+  // sotto il tetto chiesto o se è sotto il minimo utile: lì il limite della settimana è raggiunto davvero (#3148).
   const PUO_PAGARE = /can only afford\s+([\d.,]+)/i;
   function tettoDelCredito(errText, chiesto) {
     const n = numeroIn(String(errText || ''), PUO_PAGARE);
@@ -252,7 +252,7 @@
   function zdrApplies(model, ownKey) {
     if (ownKey) return false;
     const C = global.SN_CONST;
-    return !(C && typeof C.producerOnlyRule === 'function' && C.producerOnlyRule(model));
+    return !(C && typeof C.ritenzioneZeroRichiesta === 'function') || C.ritenzioneZeroRichiesta(model);
   }
 
   // Il corpo serializzato per la chiave con cui parte, col suo blocco `provider`.
@@ -298,10 +298,35 @@
   // Scade perché gli host di un modello cambiano, e uno nuovo che regge il ragionamento va ritrovato.
   const REASONING_REFUSED_MS = 60 * 60 * 1000;
   const reasoningRefused = new Map();
-  function forgetReasoningRefusals() { reasoningRefused.clear(); }
+  function forgetReasoningRefusals() { reasoningRefused.clear(); ragionaSempre.clear(); }
+
+  // Un modello che non lascia spegnere il ragionamento (#3445): «spento» diventa lo sforzo più basso, senza errore.
+  // Si ricorda fino al riavvio, senza scadenza: lo sforzo basso al posto dello spento costa poco, e le pagine lo mostrano.
+  const SFORZO_MINIMO = Object.freeze({ effort: 'low' });
+  const ragionaSempre = new Set();
+  function modelliCheRagionanoSempre() { return [...ragionaSempre]; }
+  const chiedeSpento = (body) => !!(body.reasoning && body.reasoning.enabled === false);
 
   // `body` arriva senza `provider`: il blocco dipende dalla chiave con cui ogni invio parte (#962).
   async function postChat(body, apiKey, signal, routing) {
+    if (chiedeSpento(body) && ragionaSempre.has(body.model)) return postChatConRagionamento({ ...body, reasoning: SFORZO_MINIMO }, apiKey, signal, routing);
+    const first = await postChatConRagionamento(body, apiKey, signal, routing);
+    if (first.res.ok || !chiedeSpento(body) || (signal && signal.aborted)) return first;
+    const detail = await first.res.clone().text().catch(() => '');
+    const CE = global.SN_CHAT_ERRORS;
+    if (!(CE && typeof CE.spegnimentoRifiutato === 'function' && CE.spegnimentoRifiutato(first.res.status, detail))) return first;
+    const second = await postChatConRagionamento({ ...body, reasoning: SFORZO_MINIMO }, first.keyUsed || apiKey, signal, routing);
+    // Il contatore del ragionamento cambiato (#1464): una richiesta in più.
+    second.ragionamentoTolto = true;
+    if (second.res.ok) ragionaSempre.add(body.model);
+    if (!second.keyFallback && first.keyFallback) {
+      second.keyFallback = first.keyFallback;
+      try { second.res.keyFallback = first.keyFallback; } catch (_) {}
+    }
+    return second;
+  }
+
+  async function postChatConRagionamento(body, apiKey, signal, routing) {
     const tools = !!body.tools;
     const send = (b, key) => fetchWithKey(ENDPOINT, key, (k, { own, tetto } = {}) => ({
       method: 'POST', headers: buildHeaders(k), body: payloadFor(tetto ? { ...b, max_tokens: tetto } : b, routing, b.model, own, { tools }), signal,
@@ -910,10 +935,20 @@
         if (n != null) err.tettoRetto = n;
       }
     } else if (refusal) err.code = refusal;
-    // Un host che dice di non leggere quel contenuto è lo stesso rifiuto del router (#1345).
-    if (!err.code && [400, 415, 422].includes(res.status) && ingressoDi(errText)) err.code = 'INGRESSO_NON_LETTO';
+    const CE = global.SN_CHAT_ERRORS;
     if (err.code === 'INGRESSO_NON_LETTO') err.ingresso = ingressoDi(errText);
+    // Un host che dice di non leggere quel contenuto è lo stesso rifiuto del router (#1345); quello di un file preciso no.
+    const contenuto = !err.code && CE && typeof CE.rifiutoDelContenuto === 'function' ? CE.rifiutoDelContenuto(res.status, errText) : null;
+    if (contenuto) Object.assign(err, contenuto);
     produttoreNonRisponde(err, model, errText);
+    // Credito finito detto con un 400, parametro rifiutato, altro 4xx (#3444): sul testo intero, non sui 300 caratteri.
+    const rifiuto = !err.code && CE && typeof CE.rifiutoDelFornitore === 'function' ? CE.rifiutoDelFornitore(res.status, errText) : '';
+    if (rifiuto) err.code = rifiuto;
+    // La riga del servizio va nella diagnosi dei feedback anche quando chi la riceve non la scrive nei log.
+    try {
+      const D = global.SN_FEEDBACK_DIAGNOSI;
+      if (D && typeof D.erroreDelPrincipale === 'function') { D.erroreDelPrincipale(err.message); err.inDiagnosi = true; }
+    } catch (_) {}
     return err;
   }
 
@@ -1087,13 +1122,6 @@
     return map.get(String(model == null ? '' : model).trim().toLowerCase().replace(/^~/, '')) || [];
   }
 
-  // Lo stesso endpoint di un host: per etichetta quando ce l'hanno tutti e due (un fornitore può averne uno a
-  // ritenzione zero e uno no), altrimenti per nome.
-  function isZdrHost(h, zdr) {
-    const low = (s) => String(s || '').trim().toLowerCase();
-    return zdr.some((z) => (h.tag && z.tag ? low(h.tag) === low(z.tag) : !!low(h.name) && low(h.name) === low(z.name)));
-  }
-
   function forgetModelHosts() { hostsCache.clear(); zdrCache = { until: 0, map: null, pending: null }; }
 
   function joinNames(names) {
@@ -1131,7 +1159,7 @@
     if (!zdr) return { ok: true };
     const dichiarati = await zdrHostsOf({ apiKey, model });
     if (!Array.isArray(dichiarati)) return { ok: false, reason: 'zdrunknown', excluded: [] };
-    const senza = hosts.filter((h) => !isZdrHost(h, dichiarati));
+    const senza = C.hostSenzaRitenzione({ hosts, model, excluded, zdr: dichiarati });
     if (!senza.length) return { ok: true };
     return { ok: false, reason: senza.length === hosts.length ? 'zdr' : 'zdrmixed', excluded: uniqueNames(senza) };
   }
@@ -1355,7 +1383,7 @@
   global.SN_PROVIDER_OPENROUTER = {
     listModels, complete, streamComplete, reasoningField, providerBlock, extractServedBy,
     cachedPromptTokens, cacheDetta, reasoningTokensOf, cacheWriteTokens, conPuntiDiCache, vuoleCacheEsplicita, synthesizeSpeech, transcribe, embed, decisions, lookupServedBy, keyInfo, fetchWithKey,
-    modelHosts, forgetModelHosts, hostVerdict, forgetReasoningRefusals, zdrApplies, zdrHostsOf,
+    modelHosts, forgetModelHosts, hostVerdict, forgetReasoningRefusals, modelliCheRagionanoSempre, zdrApplies, zdrHostsOf,
     createToolCallAccumulator, createReasoningDetailsAccumulator, toolsFields, maxTokensField, attesaChiesta, httpError,
     ENDPOINT, MODELS_ENDPOINT, SPEECH_ENDPOINT, TRANSCRIPTIONS_ENDPOINT, EMBEDDINGS_ENDPOINT, DECISIONS_ENDPOINT,
     GENERATION_ENDPOINT, AUTH_KEY_ENDPOINT, CREDITS_ENDPOINT, ZDR_ENDPOINT,

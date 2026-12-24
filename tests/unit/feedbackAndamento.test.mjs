@@ -59,6 +59,34 @@ test('arrivi per giorno e origine: le sei classi chieste, il resto in «altro»,
   assert.deepEqual({ ...soloPersone['2026-12-09'] }, { owner: 1 });
 });
 
+test('gli arrivi portano gli id di chi è arrivato, quelli che il clic sulla barra apre: stesso conto, stesso filtro', () => {
+  const g = '2026-12-09T10:00:00';
+  const fbs = [
+    { _id: 'u1', createdAt: g, mittenteClasse: 'utente' },
+    { _id: 'u2', createdAt: g, mittenteClasse: 'utente' },
+    { _id: 'o1', createdAt: g, mittenteClasse: 'owner' },
+    { _id: 'vecchio', createdAt: '2026-12-01T10:00:00', mittenteClasse: 'utente' },
+  ];
+  const ids = A.arriviIds(fbs, ['2026-12-09'], []);
+  assert.deepEqual({ ...ids['2026-12-09'] }, { utenti: ['u1', 'u2'], owner: ['o1'] });
+  assert.equal('2026-12-01' in ids, false, 'un giorno fuori finestra non c\'è');
+  assert.deepEqual({ ...A.arriviIds(fbs, ['2026-12-09'], ['owner'])['2026-12-09'] }, { owner: ['o1'] });
+  // Il conto delle barre è la lunghezza di questi elenchi, non un conto a parte.
+  const conti = A.arrivi(fbs, ['2026-12-09'], []);
+  assert.deepEqual({ ...conti['2026-12-09'] }, { utenti: 2, owner: 1 });
+});
+
+test('un anno sotto il cento resta quello scritto: giorni, etichette e arrivi', () => {
+  assert.deepEqual(A.giorniFra('0042-03-01', '0042-03-03'), ['0042-03-01', '0042-03-02', '0042-03-03']);
+  assert.equal(A.etichettaGiorno('0042-03-02'), '2/3/42');
+  assert.equal(A.etichettaGiorno('2026-12-09'), '9/12/2026');
+  const t = new Date(0);
+  t.setFullYear(42, 2, 2);
+  t.setHours(10, 0, 0, 0);
+  const a = A.arrivi([{ _id: 'x', createdAt: t.getTime(), mittenteClasse: 'utente' }], A.giorniFra('0042-03-01', '0042-03-03'), []);
+  assert.equal(a['0042-03-02'].utenti, 1);
+});
+
 test('le fusioni si contano una per commit, nel giorno della prima chiusura; prima della prima niente dato', () => {
   const fbs = [
     { _id: 'p', fusoIl: ora('2026-12-09T09:00:00'), fusioneSha: 'aaa' },

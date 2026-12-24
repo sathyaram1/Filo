@@ -189,7 +189,9 @@ test('il lucchetto d\'istanza singola sta in cima: dopo userData, prima di shim,
     const dove = MAIN.indexOf(modulo);
     assert.ok(dove > lucchetto, `${modulo} si carica anche nella seconda copia, che deve solo uscire`);
   }
-  assert.deepEqual([...MAIN.slice(0, lucchetto).matchAll(/require\('([^']+)'\)/g)].map((m) => m[1]), ['electron', 'node:path']);
+  // Prima del lucchetto solo l'uscita sul debug remoto e la cartella dei dati delle prove (#1540): due moduli senza dipendenze.
+  assert.deepEqual([...MAIN.slice(0, lucchetto).matchAll(/require\('([^']+)'\)/g)].map((m) => m[1]),
+    ['electron', 'node:path', './debugRemoto', './variabiliDiProva']);
   assert.match(MAIN, /if \(!app\.requestSingleInstanceLock\(\)\) \{\s*app\.quit\(\);\s*return;\s*\}/,
     'senza lucchetto la seconda copia deve uscire lì, senza proseguire nel file');
 });

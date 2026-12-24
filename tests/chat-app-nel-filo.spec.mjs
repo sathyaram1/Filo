@@ -38,7 +38,8 @@ async function prepara(app) {
       if (sistema.includes('# Protocollo di risposta')) {
         // Il documento dell'Editor arriva nel passo, in testa all'ultimo messaggio, non nel sistema (#1098).
         const nellEditor = tutto.includes('Il documento aperto nell\'Editor');
-        return fatto(JSON.stringify({ text: nellEditor ? 'Il capitolo sui licheni va accorciato di metà.' : 'Il pulsante Iscriviti è in alto a destra.', status: 'done' }));
+        // Con una parola spiegata (#2388.1): fuori dalla bolla si legge, e si copia, il solo termine.
+        return fatto(JSON.stringify({ text: nellEditor ? 'Il capitolo sui {{licheni|Funghi e alghe che vivono insieme.}} va accorciato di metà.' : 'Il pulsante Iscriviti è in alto a destra.', status: 'done' }));
       }
       // La chat dei Mazzi lavora con gli strumenti (#976): una conversazione è testo, senza modulo.
       if (sistema.includes('deck builder per Magic')) return fatto('Per questo mazzo servono più pescate.');
@@ -215,7 +216,8 @@ test('con modello finto la chat della home ha davanti la riga, non lo scambio, e
   expect(trovati).toContain('licheni crostosi');
   const riletta = testo(chiamate[2].filter((m) => m.role === 'tool'));
   expect(riletta).toContain('Utente: Il capitolo sui licheni crostosi è troppo lungo?');
-  expect(riletta).toContain('Filo: Il capitolo sui licheni va accorciato di metà.');
+  // Al modello la risposta arriva com'è stata scritta, con la sua spiegazione.
+  expect(riletta).toContain('Filo: Il capitolo sui {{licheni|Funghi e alghe che vivono insieme.}} va accorciato di metà.');
 
   await casa.mouse.move(5, 790);
   mkdirSync(SHOTS, { recursive: true });
@@ -247,6 +249,9 @@ test('la riga si toglie dal filo col tasto destro, e la ricerca del filo la trov
   await menu.getByText('Copia lo scambio', { exact: true }).click();
   await expect(riga.locator('.dash-riga-app-ora')).toHaveText('copiato');
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toContain('Tu: Mi riassumi i licheni?');
+  const copiato = await app.evaluate(({ clipboard }) => clipboard.readText());
+  expect(copiato).toContain('Filo: Il capitolo sui licheni va accorciato di metà.');
+  expect(copiato).not.toContain('{{');
   await riga.locator('.dash-riga-app-testa').click({ button: 'right' });
   await menu.getByText('Cancella dal filo per sempre', { exact: true }).click();
   await clickConfirm(casa, 'ok');

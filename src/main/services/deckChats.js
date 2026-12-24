@@ -73,12 +73,15 @@
     const lista = n ? `${r.title || 'Carte trovate'}: ${n} ${n === 1 ? 'carta' : 'carte'}` : '';
     return [r.reply || '', lista].filter(Boolean).join('\n');
   }
-  async function nelFilo(deck, c) {
+  // `lista`: la chat dopo la modifica. Un seguito si riconosce dalla risposta che ha sopra.
+  async function nelFilo(deck, c, lista) {
     const F = global.SN_CONVERSAZIONI_APP;
     if (!F || !deck) return;
     let messaggi = [];
     if (c.op === 'append') {
-      messaggi = Chat.cleanChat(c.messages).filter((m) => m.who === 'user' && m.text).map((m) => ({ role: 'user', text: m.text }));
+      const primo = lista.length - Chat.cleanChat(c.messages).length;
+      messaggi = lista.filter((m, i) => i >= primo && m.who === 'user' && m.text && !Chat.eSeguito(lista, i))
+        .map((m) => ({ role: 'user', text: m.text }));
     } else if (c.op === 'fill') {
       const t = testoRisposta(c.message);
       if (t) messaggi = [{ role: 'filo', text: t }];
@@ -111,7 +114,7 @@
         else return { ok: true };
         await chrome.storage.local.set({ [STORAGE_KEYS.DECK_CHATS]: all });
         // Dentro la fila: uno svuotamento che arriva dopo trova la conversazione già nel filo, e la toglie.
-        await nelFilo(deck, c);
+        await nelFilo(deck, c, r.list);
         return { ok: true };
       } finally {
         // Completato o ritirato, il turno non è più atteso: DOPO la scrittura, così nessuno lo legge interrotto.

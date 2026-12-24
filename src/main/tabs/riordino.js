@@ -16,6 +16,7 @@ const ContatoriSicurezza = require('../services/contatoriSicurezza');
 require('../../shared/tabColor');
 const { compareRainbow } = globalThis.SN_TAB_COLOR;
 const { riquadroArrivato } = require('../services/riquadroArrivato');
+const { suRichiesta } = require('../services/suRichiesta');
 // Una pagina bloccata non risponde mai alla lettura del testo: la pulizia va avanti senza il suo estratto (#1618).
 const ESTRATTO_TETTO_MS = 1500;
 // Lettura delle pagine più giudizio del modello: oltre, il giro finisce come giudizio mancato e la pulizia si sblocca.
@@ -357,7 +358,8 @@ class RiordinoSchede {
         try {
           const giudizio = (async () => {
             const input = await this._gatherTriageInput(cands);
-            const r = await decide({ tabs: input, trigger });
+            // Chiesto a mano, il giudizio parte anche in modalità leggera.
+            const r = trigger === 'manual' ? await suRichiesta(() => decide({ tabs: input, trigger })) : await decide({ tabs: input, trigger });
             if (!Array.isArray(r && r.decisions)) throw erroreDiPulizia('Il modello ha risposto senza dire quali schede tenere. Riprova, o scegli un altro modello per «Gestione schede» in Opzioni → Modelli per azione.', 'ALTRO_MODELLO');
             return r.decisions;
           })();
@@ -422,6 +424,8 @@ class RiordinoSchede {
     if (!mancato) { this._giudizioMancatoDetto = null; return; }
     console.warn(`[Filo] pulizia delle schede (${trigger}) senza giudizio del modello:`, errore ? (errore.message || errore) : 'nessuna funzione di giudizio');
     if (trigger === 'manual') return;
+    // In modalità leggera il giro da solo resta fermo di proposito: non è un guasto da segnalare.
+    if (errore && errore.code === 'SPENTA_IN_LEGGERA') return;
     const { perche, pagina } = percheGiudizioMancato(errore);
     if (this._giudizioMancatoDetto === perche) return;
     this._giudizioMancatoDetto = perche;

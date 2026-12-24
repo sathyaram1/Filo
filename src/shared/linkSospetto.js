@@ -268,5 +268,33 @@
     return f.length ? '⚠️ ' + f.join(' ') : '';
   }
 
-  global.SN_LINK_SOSPETTO = { analizza, esame, frasi, avviso };
+  // Le parole di un link che fa un'azione invece di mostrare una pagina, senza trattini: le usa il precarico (#1985),
+  // che le cerca anche dentro le parole composte e nel testo del link. L'avviso qui sopra vuole un comando vero
+  // (#725.3): un precarico sbagliato costa solo velocità, un'azione eseguita senza clic no.
+  // L'uscita dall'account a parte: è l'unica che il precarico cerca anche nella classe e nell'id del link (un'uscita
+  // fatta di sola icona), dove le altre parole incontrerebbero le classi d'impaginazione («d-block»).
+  const PAROLE_USCITA = Object.freeze([
+    'logout', 'logoff', 'signout', 'signoff', 'disconnect',
+    'esci', 'disconnetti',
+    'abmelden', 'abmeldung', 'ausloggen', 'deconnexion', 'deconnecter', 'cerrarsesion', 'desconectar', 'salir', 'sair',
+    'uitloggen', 'afmelden', 'wyloguj',
+    'exit', 'quit', 'loginout', 'terminasessione', 'terminarsessao', 'loggaut', 'loggut', 'logud', 'kirjauduulos',
+    'odhlasit', 'odhlaseni', 'odhlasenie', 'odjava', 'cikis', 'kijelentkezes', 'deconectare',
+    'выйти', 'выход', 'вийти', 'вихід', 'αποσύνδεση', 'ログアウト', '로그아웃', '退出', '注销', '登出', 'الخروج', 'התנתק',
+  ]);
+  const PAROLE_AZIONE = Object.freeze([
+    ...PAROLE_USCITA,
+    'optout', 'unsubscribe', 'unsub', 'delete', 'remove', 'confirm', 'verify', 'reset', 'cancel', 'deactivate', 'destroy',
+    'elimina', 'cancella', 'rimuovi', 'disiscriviti', 'disiscrizione',
+    // Le azioni oltre l'uscita: disattivare, annullare, disdire, iscriversi, seguire, votare, aggiungere, archiviare, bloccare.
+    'subscribe', 'follow', 'like', 'upvote', 'downvote', 'vote', 'add', 'addtocart', 'trash', 'block', 'mute', 'leave',
+    'approve', 'reject', 'accept', 'decline', 'revoke', 'disable', 'unlink',
+    'disattiva', 'annulla', 'disdici', 'disdetta', 'iscriviti', 'segui', 'vota', 'aggiungi', 'archivia', 'cestina',
+    'blocca', 'abbandona', 'approva', 'rifiuta', 'accetta', 'revoca',
+    'abbestellen', 'kundigen', 'loschen', 'entfernen', 'deaktivieren', 'stornieren',
+    'uitschrijven', 'opzeggen', 'verwijderen', 'annuleren',
+    'desabonner', 'desinscrire', 'desactiver', 'supprimer', 'annuler', 'resilier',
+    'debaja', 'eliminar', 'borrar', 'cancelar', 'desactivar', 'desuscribir', 'excluir', 'descadastrar',
+  ]);
+  global.SN_LINK_SOSPETTO = { analizza, esame, frasi, avviso, PAROLE_AZIONE, PAROLE_USCITA };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

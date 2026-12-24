@@ -1,11 +1,5 @@
-// Unit test per src/shared/filoState.js — la sezione CREDITI del "Filo State"
-// che finisce nel prompt della chat.
-//
-// Feedback #359: l'utente vuole poter chiedere a Filo in chat quanti crediti gli
-// restano, senza aprire la pagina Crediti. Perché Filo possa rispondere, il saldo
-// deve essere presente nel contesto che l'agente riceve (il Filo State). Questi
-// test asseriscono che renderForPrompt (funzione pura, no Electron) includa il
-// saldo quando c'è, e che ometta la sezione quando il saldo non è disponibile.
+// Unit test per src/shared/filoState.js, il contesto che Filo riceve su di sé. #3148: a «quanto mi resta questa
+// settimana?» Filo risponde con la percentuale e il giorno dell'azzeramento, mai con un saldo di crediti.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,102 +32,51 @@ test('filoState si registra su globalThis con la sua API', () => {
   assert.equal(typeof FS.assemble, 'function');
 });
 
-test('renderForPrompt include il saldo crediti quando presente', () => {
-  const text = FS.renderForPrompt(baseState({ credits: { balance: 842 } }));
-  assert.match(text, /CREDITI/, 'manca la sezione CREDITI');
-  assert.match(text, /842/, 'manca il saldo nel testo del prompt');
+const settimana = (extra = {}) => ({
+  personale: true, percentuale: 27.3, testoPercentuale: '27%', giorno: 'lunedì', stato: 'normale', sogliaLeggera: 90,
+  chiavePropria: false, leggera: { accesa: false }, posto: { stato: 'ok' }, ...extra,
 });
 
-test('renderForPrompt omette la sezione CREDITI quando il saldo non è disponibile', () => {
-  const text = FS.renderForPrompt(baseState({ credits: null }));
-  assert.doesNotMatch(text, /CREDITI/, 'la sezione CREDITI non deve comparire senza saldo');
+test('la settimana nel contesto: quanto è usato, quanto resta e quando si azzera, mai crediti', () => {
+  const text = FS.renderForPrompt(baseState({ settimana: settimana() }));
+  assert.match(text, /USO DELLA SETTIMANA/);
+  assert.match(text, /27% del limite, resta il 73%/);
+  assert.match(text, /Si azzera lunedì/);
+  assert.doesNotMatch(text, /\bcrediti\b.*(saldo|ricaric)|Saldo:|mezzanotte/i);
 });
 
-test('renderForPrompt mostra anche un saldo pari a zero (non lo tratta come assente)', () => {
-  const text = FS.renderForPrompt(baseState({ credits: { balance: 0 } }));
-  assert.match(text, /CREDITI/);
-  assert.match(text, /Saldo: 0 crediti/);
+test('senza lettura di OpenRouter nessuna cifra inventata; senza modulo nessuna sezione', () => {
+  const text = FS.renderForPrompt(baseState({ settimana: settimana({ percentuale: null, testoPercentuale: '–', stato: 'sconosciuto' }) }));
+  assert.match(text, /non lo so adesso/);
+  assert.doesNotMatch(text, /\d+%/);
+  assert.doesNotMatch(FS.renderForPrompt(baseState({ settimana: null })), /USO DELLA SETTIMANA/);
 });
 
-// #816 — con un portafoglio la chat dice il saldo del SERVER (quello della
-// pagina Crediti) e la quota vera, non il vecchio conteggio locale con la sua
-// ricarica «di 100 a mezzanotte».
-require(join(__dirname, '..', '..', 'src', 'shared', 'wallet.js'));
+test('limite raggiunto, modalità leggera e lista d’attesa si dicono come nella pagina Uso di Filo', () => {
+  assert.match(FS.renderForPrompt(baseState({ settimana: settimana({ percentuale: 100, testoPercentuale: '100%', stato: 'limite' }) })), /si riparte lunedì/);
+  assert.match(FS.renderForPrompt(baseState({ settimana: settimana({ percentuale: 92, testoPercentuale: '92%', stato: 'leggera', leggera: { accesa: true, perche: 'soglia' } }) })), /modello più leggero/);
+  const attesa = FS.renderForPrompt(baseState({ settimana: settimana({ personale: false, posto: { stato: 'attesa', posizione: 3 } }) }));
+  assert.match(attesa, /lista d'attesa \(posizione 3\)/);
+  assert.doesNotMatch(attesa, /crediti|mezzanotte/);
+});
 
-async function assembleCon({ wallet, locale }) {
-  const prima = { WM: globalThis.SN_WALLET_MAIN, C: globalThis.SN_CREDITS, M: globalThis.SN_FILO_MEMORY };
-  const chiamate = [];
-  globalThis.SN_WALLET_MAIN = wallet === undefined ? undefined : {
-    saldoPerChat: async (opts) => { chiamate.push(opts); return wallet; },
-  };
-  globalThis.SN_CREDITS = { getPublic: async () => ({ balance: locale }) };
+test('un turno di chat legge la settimana da SN_LIMITE_MAIN, senza aspettare oltre un secondo e mezzo', async () => {
+  const prima = { L: globalThis.SN_LIMITE_MAIN, I: globalThis.SN_INGRESSO_MAIN, M: globalThis.SN_FILO_MEMORY };
+  globalThis.SN_LIMITE_MAIN = { leggi: () => new Promise(() => {}), perLePagine: () => settimana({ posto: undefined }) };
+  globalThis.SN_INGRESSO_MAIN = { posto: () => ({ stato: 'ok' }) };
   globalThis.SN_FILO_MEMORY = {
-    getSession: async () => ({}), listTimers: async () => [], listNotifications: async () => [],
-    getDashboardCache: async () => null,
+    getSession: async () => ({}), listTimers: async () => [], listNotifications: async () => [], getDashboardCache: async () => null,
   };
   try {
-    const { state, stateText } = await FS.assemble({ creditiFreschi: true });
-    return { state, stateText, chiamate };
+    const t0 = Date.now();
+    const { stateText } = await FS.assemble({ creditiFreschi: true, sistema: false });
+    assert.ok(Date.now() - t0 < 4000);
+    assert.match(stateText, /resta il 73%/);
   } finally {
-    globalThis.SN_WALLET_MAIN = prima.WM;
-    globalThis.SN_CREDITS = prima.C;
+    globalThis.SN_LIMITE_MAIN = prima.L;
+    globalThis.SN_INGRESSO_MAIN = prima.I;
     globalThis.SN_FILO_MEMORY = prima.M;
   }
-}
-
-test('portafoglio a 4.321,5 con quota 100: la chat dice quelli, non il conteggio locale', async () => {
-  const { stateText, chiamate } = await assembleCon({
-    wallet: { balance: 4321.5, dailyCredits: 100, lastKnown: '', readAt: null, usingOwnKey: false, keyMissing: false },
-    locale: 777,
-  });
-  assert.match(stateText, /Saldo: 4\.?321,5 crediti/, "la cifra della pagina Crediti (Intl it-IT non raggruppa le quattro cifre)");
-  assert.match(stateText, /ne arrivano altri 100/);
-  assert.doesNotMatch(stateText, /777/, 'il conteggio locale non deve entrare');
-  assert.doesNotMatch(stateText, /mezzanotte/, 'la ricarica locale non vale per il portafoglio');
-  assert.deepEqual(chiamate, [{ fresco: true }], 'un turno di chat chiede il saldo di adesso');
-});
-
-test('la quota detta è quella del server: cambiata la manopola, cambia la riga', async () => {
-  const { stateText } = await assembleCon({
-    wallet: { balance: 4321.5, dailyCredits: 250, lastKnown: '' },
-    locale: 777,
-  });
-  assert.match(stateText, /ne arrivano altri 250/);
-});
-
-test('server muto: la chat ha l\'ultimo saldo noto e sa che deve dirlo', async () => {
-  const { stateText } = await assembleCon({
-    wallet: { balance: 4000, dailyCredits: 100, lastKnown: 'server', readAt: '2026-09-28T08:12:00.000Z' },
-    locale: 777,
-  });
-  assert.match(stateText, /Saldo: 4\.?000 crediti/);
-  assert.match(stateText, /ultimo saldo noto, letto il 28 set/);
-  assert.match(stateText, /non risponde/);
-});
-
-test('portafoglio senza nessuna lettura: niente cifra inventata, né quella locale', async () => {
-  const { stateText } = await assembleCon({ wallet: { balance: null, dailyCredits: null, nonRisponde: true }, locale: 777 });
-  assert.match(stateText, /CREDITI/);
-  assert.match(stateText, /non riesco a leggerlo/);
-  assert.doesNotMatch(stateText, /777/);
-  // #1353 — nessuna lettura ancora finita non è un server muto.
-  const attesa = await assembleCon({ wallet: { balance: null, dailyCredits: null, nonRisponde: false }, locale: 777 });
-  assert.match(attesa.stateText, /Non dare una cifra/);
-  assert.doesNotMatch(attesa.stateText, /non risponde|777/);
-});
-
-test('senza portafoglio resta il conteggio locale, com\'era', async () => {
-  const { stateText } = await assembleCon({ wallet: null, locale: 842 });
-  assert.match(stateText, /Saldo: 842 crediti \(si ricaricano di \d+ ogni giorno a mezzanotte\)/);
-});
-
-test('una lettura solo vecchia (la home non ne chiede un\'altra) si data, senza dire che il server tace', async () => {
-  const { stateText } = await assembleCon({
-    wallet: { balance: 4000, dailyCredits: 100, lastKnown: 'old', readAt: '2026-09-28T08:12:00.000Z' },
-    locale: 777,
-  });
-  assert.match(stateText, /Saldo: 4\.?000 crediti \(lo tiene il server; letto il 28 set alle \d\d:\d\d\)/);
-  assert.doesNotMatch(stateText, /non risponde/);
 });
 
 // #868 — la home e il creatore di lezioni non hanno il filo davanti: ricevono gli ultimi messaggi, e il taglio si dichiara.

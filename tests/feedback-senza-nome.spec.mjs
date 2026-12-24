@@ -135,6 +135,52 @@ test('la segnalazione che Filo propone da sé toglie il nome che la memoria rico
   expect(`${inviato.text}\n${inviato.name}`).not.toMatch(/luca|moretti/i);
 });
 
+// #1669.1 — nome e cognome attaccati, e la cartella personale che si chiama in un altro modo.
+test('in chat i percorsi e i nomi di file della segnalazione non portano il nome, nemmeno attaccato', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await configureModel(app);
+  await livelloAutonomia(app, 'conservativo');
+  await registraInvii(app);
+  await app.evaluate(() => {
+    const M = process.getBuiltinModule('module');
+    const k = Object.keys(M._cache).find((x) => /auth[\\/]google-auth\.js$/.test(x));
+    M._cache[k].exports.getProfile = () => ({ email: 'giulia.ferraris@example.com', name: 'Giulia Ferraris', picture: '' });
+    process.getBuiltinModule('os').homedir = () => '/Users/gferra82';
+    let n = 0;
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, onDelta, onToolCall }) => {
+      n += 1;
+      const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {} };
+      if (n === 1) {
+        try { onToolCall && onToolCall({ id: 'f1', name: 'INVIA_FEEDBACK' }); } catch (_) {}
+        const args = {
+          testo: 'Filo non trova /Users/giuliaferraris/Desktop/foto.png né /Users/gferra82/Documents/nota.txt.',
+          titolo: 'cv-giulia-ferraris.pdf non si apre',
+        };
+        return { ...base, text: '', toolCalls: [{ id: 'f1', name: 'INVIA_FEEDBACK', arguments: JSON.stringify(args) }], reasoningDetails: [], finishReason: 'tool_calls' };
+      }
+      const finale = 'Ti ho preparato la segnalazione: conferma e parte.';
+      try { onDelta && onDelta(finale); } catch (_) {}
+      return { ...base, text: finale, toolCalls: [], reasoningDetails: [], finishReason: 'stop' };
+    };
+  });
+  await catturaConferme(page);
+  await page.locator('#input').fill('manda un feedback su questo problema');
+  await page.locator('#sendBtn').click();
+
+  const atteso = 'Filo non trova /Users/utente/Desktop/foto.png né /Users/utente/Documents/nota.txt.';
+  await expect.poll(() => page.evaluate(() => (window.__confirmSeen || []).join('\n')), { timeout: 20_000 }).toContain(atteso);
+  const visto = await page.evaluate(() => window.__confirmSeen.join('\n'));
+  expect(visto).toContain('cv-utente.pdf non si apre');
+  expect(visto).not.toMatch(/giulia|ferra/i);
+  await expect.poll(() => app.evaluate(() => globalThis.__submitted.length), { timeout: 10_000 }).toBe(1);
+  const inviato = await app.evaluate(() => globalThis.__submitted[0]);
+  expect(inviato.text).toBe(atteso);
+  expect(inviato.name).toBe('cv-utente.pdf non si apre');
+});
+
 // Dall'Aiuto su un sito la conferma rimanda il testo del modello: la riscrittura deve combaciare, o l'OK sarebbe respinto.
 test('dall\'Aiuto su un sito il riquadro mostra il testo senza il nome, e l\'OK lo spedisce così', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);

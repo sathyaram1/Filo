@@ -31,6 +31,13 @@
   // «Discussione sulla coscienza e…» dove ci sarebbe stato tutto.
   const TITLE_MAX = 80;
 
+  // Un messaggio come si legge fuori dalla bolla: senza i marcatori delle spiegazioni (SN_MARKDOWN, #2388).
+  function leggibile(text) {
+    if (!global.SN_MARKDOWN && typeof require === 'function') { try { require('./filoMarkdown.js'); } catch (_) {} }
+    const M = global.SN_MARKDOWN;
+    return M && typeof M.senzaSpiegazioni === 'function' ? M.senzaSpiegazioni(text) : String(text == null ? '' : text);
+  }
+
   // ── Titolo di ripiego ────────────────────────────────────────────────────
   // Quando il modello non c'è (nessuna chiave, limite di spesa raggiunto, rete
   // assente) la chat NON resta senza nome: prende il primo messaggio
@@ -45,7 +52,7 @@
     // che c'è. «Chat senza testo» su una chat piena di testo è una bugia in
     // elenco.
     const first = list.find((m) => m.role === 'user') || list[0];
-    const raw = first ? String(first.text) : '';
+    const raw = first ? leggibile(first.text) : '';
     const oneLine = raw.replace(/\s+/g, ' ').trim();
     if (!oneLine) return 'Chat senza testo';
     return clampTitle(oneLine);
@@ -188,7 +195,7 @@
     const candidati = list.slice(da);
     const base = String(title == null ? '' : title).replace(/…$/, '').trim();
     for (const m of candidati) {
-      const oneLine = String(m.text).replace(/\s+/g, ' ').trim();
+      const oneLine = leggibile(m.text).replace(/\s+/g, ' ').trim();
       // «Già detto nel titolo» si riconosce dall'inizio, non dall'uguaglianza:
       // un titolo di ripiego è il messaggio accorciato, non il messaggio.
       if (base.length >= 8 && oneLine.startsWith(base)) continue;
@@ -609,6 +616,9 @@
       const immagini = IR ? IR.perIlDisco(turn.immagini, text) : [];
       if (immagini.length) out.immagini = immagini;
       if (fonti.length) out.fonti = fonti;
+      // Sotto un rifiuto del modello (#2923): le parole dell'utente, da cui chi disegna rifà riga e bottone.
+      const uscita = global.SN_RIFIUTO_MODELLO ? global.SN_RIFIUTO_MODELLO.perIlDisco(turn.uscitaRifiuto) : null;
+      if (uscita) out.uscitaRifiuto = uscita;
       // Com'è andata ogni azione del turno, comprese le fallite e quelle ferme sulla conferma (#1294, #1130.2): `actions`
       // resta il nome di quelle successe, per chi lo legge già così.
       const E = global.SN_ESITO;
@@ -661,26 +671,51 @@
     return [...forme].sort((a, b) => b.length - a.length);
   }
 
-  // Il testo a spazi singoli e, per ogni suo carattere, dove sta nell'originale.
-  function pianaConPosizioni(s) {
-    let t = '';
+  // Per ogni carattere del testo a spazi singoli, dove sta nell'originale. Lineare e solo a chi trova qualcosa: su un
+  // documento di centinaia di KB il conto carattere per carattere fermava l'app per secondi (#1259).
+  function posizioniDi(s) {
     const pos = [];
-    for (let i = 0; i < s.length; i++) {
-      if (/\s/.test(s[i])) {
-        if (t.endsWith(' ')) continue;
-        t += ' ';
-      } else t += s[i];
-      pos.push(i);
+    const re = /\s+/g;
+    let i = 0;
+    for (let m = re.exec(s); m; m = re.exec(s)) {
+      for (; i < m.index; i++) pos.push(i);
+      pos.push(m.index);
+      i = m.index + m[0].length;
     }
-    return { t, pos };
+    for (; i < s.length; i++) pos.push(i);
+    return pos;
+  }
+
+  // Ogni pezzo forte contiene il seme o la coda della sua forma, e quindi il loro tratto più lungo senza spazi: un testo
+  // che non ne ha nessuno si scarta senza appianarlo. Null quando una forma non ha un tratto su cui contare.
+  const tracceDi = new WeakMap();
+  function tracce(forme) {
+    let k = tracceDi.get(forme);
+    if (k === undefined) {
+      k = [];
+      for (const f of forme) {
+        for (const pezzo of f.length > SEME ? [f.slice(0, SEME), f.slice(-SEME)] : [f]) {
+          const run = pezzo.split(/\s/).reduce((a, b) => (b.length > a.length ? b : a), '');
+          if (!run) { k = null; break; }
+          k.push(run);
+        }
+        if (!k) break;
+      }
+      tracceDi.set(forme, k);
+    }
+    return k;
   }
 
   // Un pezzo tagliato in coda vale se la copia finisce lì o prosegue coi puntini; tagliato in testa, se la copia
   // comincia lì o dopo i puntini. Oltre LUNGO caratteri uguali vale comunque.
   function pezzi(s, forme) {
-    const { t, pos } = pianaConPosizioni(s);
+    const k0 = Array.isArray(forme) ? tracce(forme) : null;
+    if (k0 && !k0.some((x) => s.includes(x))) return [];
+    const t = s.replace(/\s+/g, ' ');
+    let pos = null;
     const trovati = [];
     const aggiungi = (i, k) => {
+      if (!pos) pos = posizioniDi(s);
       const solo = t.slice(0, i).trim() === '' && t.slice(i + k).trim() === '';
       trovati.push({ i: pos[i], k: pos[i + k - 1] + 1 - pos[i], forte: k >= FORTE || solo });
     };
@@ -710,6 +745,32 @@
       }
     }
     return trovati;
+  }
+
+  // Vero per una copia grezza (riga JSON, anche annidata) in cui `riguardaChat` potrebbe riconoscere la chat (#1259);
+  // falso vuol dire che la riga non serve nemmeno leggerla. Ogni pezzo forte parte dal seme o finisce con la coda, e i
+  // caratteri fra uno spazio e l'altro l'escape JSON non li tocca. Un messaggio corto è forte solo da solo in una
+  // stringa: fra virgolette, con al più degli spazi (anche scritti `\n`). Null quando non si può scartare niente.
+  const SPEZZA_GREZZA = /[\s"\\\u0000-\u001f]|\p{Cs}/u;
+  const lungaGrezza = (s) => s.split(SPEZZA_GREZZA).reduce((a, b) => (b.length > a.length ? b : a), '');
+  function filtroGrezzo(forme) {
+    const chiavi = new Set();
+    const soli = [];
+    for (const f of Array.isArray(forme) ? forme : []) {
+      if (f.length < FORTE && lungaGrezza(f) === f) {
+        soli.push(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+        continue;
+      }
+      for (const pezzo of f.length > SEME ? [f.slice(0, SEME), f.slice(-SEME)] : [f]) {
+        const k = lungaGrezza(pezzo);
+        if (!k) return null;
+        chiavi.add(k);
+      }
+    }
+    const spazi = String.raw`(?:\s|\\+(?:[ntrf]|u000[bB]))*`;
+    const solo = soli.length ? new RegExp(`"${spazi}(?:${soli.join('|')})${spazi}\\\\*"`, 'u') : null;
+    const elenco = [...chiavi];
+    return (riga) => elenco.some((k) => riga.includes(k)) || (!!solo && solo.test(riga));
   }
 
   function stringhe(valore, fn) {
@@ -749,8 +810,8 @@
   // Una riga di memoria è spesso corta («Vive a Roma»): vale a ogni lunghezza, ma solo intera, come riga di un elenco o
   // stringa JSON (a capo vero o scritto «\n», «- », «LEZIONE:», «[R3]», le virgolette). La soglia delle chat non cambia.
   const RICORDO_CANCELLATO = '[ricordo cancellato]';
-  const PRIMA_RIGA = String.raw`(^|\n|\\n|")([ \t]*(?:(?:[-•*]|\[R\d+\]|LEZIONE:)[ \t]+)?)`;
-  const DOPO_RIGA = String.raw`(?=[ \t]*(?:$|\r?\n|\\n|"))`;
+  const PRIMA_RIGA = String.raw`(^|\n|\\n|["«])([ \t]*(?:(?:[-•*]|\[R\d+\]|LEZIONE:)[ \t]+)?)`;
+  const DOPO_RIGA = String.raw`(?=[ \t]*(?:$|\r?\n|\\n|["»]))`;
   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
   function regoleRighe(righe) {
@@ -776,14 +837,42 @@
     return stringhe(valore, (s) => regole.reduce((acc, re) => acc.replace(re, `$1$2${RICORDO_CANCELLATO}`), s));
   }
 
+  // Vero se un testo nomina la riga ovunque, anche dentro una frase o accorciata (il ragionamento, la riga del diario):
+  // più largo di `riguardaMemoria`, vale solo dove il testo che la porta si può togliere intero.
+  const INIZIO_CHE_BASTA = 30;
+  function nominaMemoria(valore, righe) {
+    const regole = (Array.isArray(righe) ? righe : [righe])
+      .map((r) => String(r == null ? '' : r).replace(/^\s*[-•*]\s+/, '').replace(/\s+/g, ' ').trim()).filter(Boolean)
+      .map((s) => new RegExp(`(?<![\\p{L}\\p{N}])${escRe(s.slice(0, INIZIO_CHE_BASTA))}${s.length > INIZIO_CHE_BASTA ? '' : '(?![\\p{L}\\p{N}])'}`, 'iu'));
+    let si = false;
+    if (regole.length) stringhe(valore, (s) => { if (!si) { const t = s.replace(/\s+/g, ' '); si = regole.some((re) => re.test(t)); } return s; });
+    return si;
+  }
+
+  // Un'azione sulla memoria (`type`), il suo evento nel filo (`nome`) o la sua riga d'archivio (`riga`) senza le righe
+  // cancellate per sempre (#3267). Torna lo stesso oggetto se non ne porta: chi chiama riconosce così cosa è cambiato.
+  function senzaRicordi(a, righe) {
+    const T = global.SN_ACTION_TOOLS;
+    if (!a || !T || !Array.isArray(righe) || !righe.length || !T.chiamata(a.type || a.nome).startsWith('memoria(')) return a;
+    if (typeof a.riga === 'string' && typeof a.esito === 'string') {
+      if (!nominaMemoria([a.riga, a.motivo], righe)) return a;
+      const { parti: _p, motivo: _m, motivoParti: _mp, ...resto } = a;
+      return { ...resto, riga: RICORDO_CANCELLATO };
+    }
+    return riguardaMemoria(a, righe) ? redigiMemoria(a, righe) : a;
+  }
+
   global.SN_CHAT_ARCHIVE = {
     CHAT_CANCELLATA,
     formeDaDimenticare,
+    filtroGrezzo,
     riguardaChat,
     redigiChat,
     RICORDO_CANCELLATO,
     riguardaMemoria,
     redigiMemoria,
+    nominaMemoria,
+    senzaRicordi,
     KIND_TALK,
     KIND_COMMAND,
     KINDS,
@@ -792,6 +881,7 @@
     clampTitle,
     clampOutput,
     fallbackTitle,
+    leggibile,
     normalizeKind,
     normalizeKindOrNull,
     parseTriage,

@@ -23,7 +23,7 @@
   const OGNI_MS = 60 * 1000;
   const el = {
     stato: $('mgCpStato'), apri: $('mgCpNuovoApri'), form: $('mgCpNuovo'), titolo: $('mgCpTitolo'),
-    istruzioni: $('mgCpIstruzioni'), urgenza: $('mgCpUrgenza'), modello: $('mgCpModello'), sforzo: $('mgCpSforzo'),
+    istruzioni: $('mgCpIstruzioni'), urgenza: $('mgCpUrgenza'), quando: $('mgCpQuando'), modello: $('mgCpModello'), sforzo: $('mgCpSforzo'),
     ambito: $('mgCpAmbito'), crea: $('mgCpCrea'), chiudi: $('mgCpChiudi'), msg: $('mgCpMsg'), carica: $('mgCpCarica'),
     negato: $('mgCpNegato'), parti: $('mgCpParti'), altri: $('mgCpAltri'),
   };
@@ -404,7 +404,7 @@
   async function creaCompito() {
     if (stato.creando) return;
     const v = K.validaNuovo({
-      titolo: el.titolo.value, istruzioni: el.istruzioni.value, urgenza: el.urgenza.value,
+      titolo: el.titolo.value, istruzioni: el.istruzioni.value, urgenza: el.urgenza.value, nonPrimaDi: el.quando.value,
       modello: el.modello.value, sforzo: el.sforzo.value, ambito: el.ambito.value,
     }, K.ambitiAttivi({ ambiti: stato.ambiti }));
     if (!v.ok) { el.msg.textContent = v.testo; return; }
@@ -423,13 +423,15 @@
     if (!r || r.ok === false) { el.msg.textContent = (r && r.error) || 'Il server non ha risposto.'; return; }
     el.titolo.value = '';
     el.istruzioni.value = '';
+    el.quando.value = '';
     el.msg.textContent = '';
     if (r.id) stato.aperte.add(r.id);
     apriForm(false);
     await carica();
     const nuova = root.querySelector(`.mg-cp-riga[data-id="${CSS.escape(String(r.id || ''))}"]`);
     if (nuova) nuova.focus();
-    else avvisa(`Creato ${r.id || 'il compito'}: non lo vedo ancora nell'elenco.`);
+    if (r.avviso) avvisa(`${r.id || 'Il compito'}: ${r.avviso}`);
+    else if (!nuova) avvisa(`Creato ${r.id || 'il compito'}: non lo vedo ancora nell'elenco.`);
   }
 
   function trovaCompito(id) {

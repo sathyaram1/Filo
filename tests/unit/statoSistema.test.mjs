@@ -31,6 +31,39 @@ function albero(file, sistema) {
   return radice;
 }
 
+test('#1985 la spina per chi risparmia: su Linux si legge dai file, perché lì Electron non la sa', () => {
+  const r = albero({
+    'sys/class/power_supply/BAT0/type': 'Battery\n', 'sys/class/power_supply/BAT0/capacity': '70\n',
+    'sys/class/power_supply/BAT0/status': 'Discharging\n',
+    'sys/class/power_supply/AC/type': 'Mains\n', 'sys/class/power_supply/AC/online': '0\n',
+  });
+  try {
+    assert.equal(L.sullaBatteria({ piattaforma: 'linux', radice: r }), true);
+    writeFileSync(join(r, 'sys/class/power_supply/AC/online'), '1\n');
+    assert.equal(L.sullaBatteria({ piattaforma: 'linux', radice: r }), false);
+    // Un fisso senza batteria non è mai «senza la spina».
+    assert.equal(L.sullaBatteria({ piattaforma: 'linux', radice: join(r, 'non-esiste') }), false);
+  } finally { togliCartella(r); }
+});
+
+for (const piattaforma of ['win32', 'darwin']) {
+  test(`#1985 la spina per chi risparmia su ${piattaforma}: Electron prima di ogni avviso, poi l'avviso del caricatore`, () => {
+    const storia = simula(`
+Object.defineProperty(process, 'platform', { value: ${JSON.stringify(piattaforma)} });
+let sulla = true;
+pm.isOnBattery = () => sulla;
+const S = require(MODULO);
+const leggi = () => { try { return S.sullaBatteria(); } catch (e) { return 'errore: ' + e.message; } };
+(async () => {
+  const out = [leggi()];
+  sulla = false; pm.emit('on-ac'); await attesa(50); out.push(leggi());
+  sulla = true; pm.emit('on-battery'); await attesa(50); out.push(leggi());
+  console.log(JSON.stringify(out)); process.exit(0);
+})();`);
+    assert.deepEqual(storia, [true, false, true]);
+  });
+}
+
 const ROUTE = 'Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT\n';
 
 test('Linux, portatile: due batterie pesate sulla capacità, il mouse non conta, il caricatore dice «collegata»', () => {

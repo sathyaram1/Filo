@@ -732,6 +732,27 @@
   // Il testo di versione ed errori ne fa al massimo una ventina di migliaia; cifrato sta sotto il tetto delle regole
   // (firestore.rules, `diagnosi`) anche tutto in caratteri da tre byte.
   const DIAGNOSI_MAX = 30000;
+  // L'identità anonima dell'installazione (#1075), dal main (SN_FEEDBACK_IDENTITA): `{ idToken, uid }` o null. Mai un
+  // motivo per non far partire il feedback: senza rete, persa o lenta, si parte senza.
+  const IDENTITA_ATTESA_MS = 15000;
+  async function identitaAnonima() {
+    const fonte = global.SN_FEEDBACK_IDENTITA;
+    if (!fonte || typeof fonte.ottieni !== 'function') return null;
+    let timer = null;
+    try {
+      const r = await Promise.race([
+        fonte.ottieni(),
+        new Promise((ok) => { timer = setTimeout(() => ok(null), IDENTITA_ATTESA_MS); }),
+      ]);
+      const idToken = typeof (r && r.idToken) === 'string' ? r.idToken : '';
+      const uid = typeof (r && r.uid) === 'string' ? r.uid : '';
+      return idToken && uid && uid.length <= 128 ? { idToken, uid } : null;
+    } catch (_) {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   async function submit({ text, url, title, userAgent, clientId, clientIdHash, images, files, name, parentId, capabilityGapId, submissionId, diagnosi }, opts = {}) {
     const idToken = (opts && typeof opts.idToken === 'string') ? opts.idToken : '';
     // #908: un lavoro locale nasce solo con la prova; da anonimo diventerebbe un feedback d'utente.
@@ -828,11 +849,8 @@
     // Il `clientId` si può cifrare perché il match passa dall'hash.
     const encClientId = await maybeEncrypt(clientId || '');
 
-    // #652 — lo pseudonimo del portafoglio, se questa copia di Filo ne ha uno:
-    // è l'unico modo che ha il server di sapere a chi accreditare il premio per
-    // la segnalazione (all'invio e alla risoluzione). Non dice CHI è: lo
-    // pseudonimo è già il nome con cui questa installazione esiste sul server
-    // dei crediti. Senza portafoglio il campo non si scrive e non si premia.
+    // #652 — lo pseudonimo del portafoglio, se c'è: lega la segnalazione al posto di questa installazione senza dire
+    // chi è. Nessun premio ne dipende più (#3148). Senza portafoglio il campo non si scrive.
     let walletPseudonym = '';
     try {
       const raw = String((global.SN_WALLET_MAIN && global.SN_WALLET_MAIN.pseudonym && global.SN_WALLET_MAIN.pseudonym()) || '');
@@ -940,7 +958,19 @@
       if (NOME_RISERVATO_RE.test(String(clientId || ''))) {
         doc.fields.clientId = toFsValue(await maybeEncrypt('non-provato:' + String(clientId)));
       }
-      res = await scrivi();
+      // #1075: l'uid dell'installazione è il mittente su cui il server conta il tetto (le regole lo vogliono uguale al
+      // token). Senza, il feedback finisce nel secchio di chi non dice chi è, che una raffica altrui riempie.
+      const identita = await identitaAnonima();
+      if (identita) {
+        doc.fields.authUid = toFsValue(identita.uid);
+        res = await scrivi({ Authorization: `Bearer ${identita.idToken}` });
+        // Token scaduto o regole pubblicate dopo l'app: parte come prima, senza uid.
+        if (res.status === 401 || res.status === 403) {
+          delete doc.fields.authUid;
+          res = null;
+        }
+      }
+      if (!res) res = await scrivi();
     }
     // Regole pubblicate dopo l'app (#2117): il feedback parte senza versione ed errori piuttosto che non partire.
     if (!senderProof && res.status === 403 && doc.fields.diagnosi) {
@@ -1016,7 +1046,7 @@
   // `tests/unit/feedbackCampiLista.test.mjs` confronta questi due elenchi con
   // `firestore.rules` e diventa rossa se divergono.
   const CAMPI_LISTA = [
-    'archiveOverride', 'attesa', 'beatAt', 'blockReason', 'branch', 'capabilityGapId',
+    'archiveOverride', 'attesa', 'authUid', 'beatAt', 'blockReason', 'branch', 'capabilityGapId',
     'claimExpiresAt', 'claimNum', 'claimedAt', 'claimedBy', 'clientId',
     'clientIdHash', 'createdAt', 'domandaId', 'domandeBloccanti', 'fiducia', 'fiduciaDa', 'genitori', 'localApproval', 'localMerges', 'localOnly',
     'mittenteClasse', 'mittenteRuolo', 'name', 'parentId', 'pipeline',
@@ -1442,6 +1472,19 @@
     const bridge = pageBridge();
     if (bridge) return marcaProiezione(await readViaMain(bridge, { op: 'getMany', ids: wanted, timeoutMs, fields }), fields);
     return batchGetDirect(COLLECTION, wanted, { timeoutMs, idToken, fields });
+  }
+
+  // Le righe leggere della Gestione (SN_RIGHE_RIDOTTE) lasciano il testo e il giudizio interi nel main: qui si
+  // richiedono a lui, senza letture. Fuori da una pagina non c'è a chi chiederli.
+  async function interiDalMain(ids) {
+    const bridge = pageBridge();
+    return bridge ? readViaMain(bridge, { op: 'interi', ids: ids.map(String) }) : [];
+  }
+  /** Per chi cerca: { id: { testo, parole } } (SN_MANAGE_SEARCH.nelTesto). */
+  async function cercaNelMain(ids, query) {
+    const bridge = pageBridge();
+    if (!bridge || !ids.length) return {};
+    return (await replyViaMain(bridge, { op: 'cerca', ids: ids.map(String), query: String(query || '') })).testi || {};
   }
 
   // Le SCHEDE pubbliche indicate, in una richiesta sola. È la domanda «mi
@@ -1951,8 +1994,8 @@
     return fsDocToObject(await res.json());
   }
 
-  // La maschera elenca SOLO i campi della scheda: `votes` e `reopenRequests` li scrivono
-  // gli utenti, e una ripubblicazione non deve cancellarli.
+  // La maschera elenca SOLO i campi della scheda: `votes` (di chi vota) e `reopenRequests` (del server, #1076) una
+  // ripubblicazione non li scrive mai, né per cancellarli né portandoceli dal documento.
   async function publishPublicCard(id, card, opts = {}) {
     const key = String(id || '');
     if (!key) throw new Error('id mancante');
@@ -1968,15 +2011,6 @@
     }
     fields.publishedAt = toFsValue(new Date().toISOString());
     mask.push('publishedAt');
-    // Entrano nella maschera solo per il travaso dal documento alla scheda (carryUserFields),
-    // e lì il valore che arriva contiene già quello che c'era sulla scheda.
-    const userFields = (V && V.USER_FIELDS) ? V.USER_FIELDS : ['votes', 'reopenRequests'];
-    for (const f of userFields) {
-      const v = (card || {})[f];
-      if (!v || typeof v !== 'object') continue;
-      fields[f] = toFsValue(v);
-      mask.push(f);
-    }
     const qs = mask.map((m) => `updateMask.fieldPaths=${encodeURIComponent(m)}`).join('&');
     const url = `${FIRESTORE_BASE}/${VIEW_COLLECTION}/${encodeURIComponent(key)}?${qs}&key=${API_KEY}`;
     const headers = { 'Content-Type': 'application/json' };
@@ -2212,10 +2246,12 @@
   const VOTE_BROKEN = 'broken';
   const VOTE_VALUES = [VOTE_WORKS, VOTE_BROKEN];
 
-  // Credibilità di default 1: finché non c'è il substrato per-utente ogni voto pesa uguale.
+  // Credibilità di default 1: finché non c'è il substrato per-utente ogni voto pesa uguale. Il peso lo scrive chi
+  // vota: oltre il tetto delle regole (#1076) non conta, nemmeno nei voti scritti prima che il tetto ci fosse.
+  const CREDIBILITY_MAX = 1;
   function normalizeCredibility(v) {
     const c = Number(v);
-    return Number.isFinite(c) && c >= 0 ? c : 1;
+    return Number.isFinite(c) && c >= 0 ? Math.min(c, CREDIBILITY_MAX) : 1;
   }
 
   // Tiene solo le entry ben formate: i voti non validi si scartano.
@@ -2299,8 +2335,8 @@
     return true;
   }
 
-  // Si marca sul feedback ORIGINALE che l'uid ha chiesto la riapertura, come castVote.
-  // Un utente non può toccare `status` di un documento che non ha creato.
+  // Si marca sulla scheda che l'uid ha chiesto la riapertura. La scrive solo l'owner, col ramo admin delle regole:
+  // per tutti gli altri lo fa il server (callable `bachecaRiapri`, #1076).
   async function castReopenRequest(id, uid, opts = {}) {
     if (!id) throw new Error('id mancante');
     if (!uid) throw new Error('uid mancante');
@@ -2360,6 +2396,7 @@
     listChangedSince,
     listChangedDirect,
     getMany,
+    interiDalMain, cercaNelMain,
     versionsOf,
     idDelNumero, unicoDelNumero,
     submissionCount,
@@ -2409,6 +2446,7 @@
     tallyVotes,
     userVote,
     VOTE_VALUES,
+    CREDIBILITY_MAX,
     // Riapertura a pagamento (DC4).
     castReopenRequest,
     clearReopenRequest,

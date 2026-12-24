@@ -1484,7 +1484,7 @@ segreti `CC_ROUTINE_FIRE_TOKEN_RISERVATI` e `_B`. Con un id (voce non spenta da
 `riservatiOff`, account non escluso) i compiti senza feedback sono suoi: A/B non
 li contano e i biglietti delle chiavi normali non li danno; li accende lei,
 alternando gli account, con pausa, spenti e crediti come le voci server e il
-tetto `riservatiTetto` (assente = quello comune), anche per le sessioni partite
+tetto `riservatiTetto` (assente = 20), anche per le sessioni partite
 a mano. La voce del manutentore accende la sua routine invece della normale, e
 la sessione prende l'ambiente dei riservati dal legame, qualunque chiave abbia
 nel prompt. Senza id, o spenta, tutto va come sopra. Gestione → Automazioni la
@@ -1688,6 +1688,13 @@ Cosa garantisce la scala:
   e di A/B, e passa il parallelismo N come una 3. Senza la voce riservati i
   compiti li prendono A/B, e la sessione che passa al biglietto dopo prende
   lo smistamento per urgenza.
+- **Un compito sopra il 2** (un giro di lettura nasce a 45, #3272) prende il
+  primo posto libero sotto N prima dei lavori a 2, della sequenza e della voce
+  server: la voce riservati decide per lui subito dopo il giro urgente, senza
+  i posti che la voce server promette alla sequenza, e ne accende quanti N e il
+  freno lasciano. La sua sessione non cede il posto ai lavori a 2, e una
+  sessione su un lavoro a 2 che passa al biglietto dopo lascia il suo posto
+  sotto N quando N non ne ha altri. Non passa N: davanti ha solo le 3.
 - **Sotto il 3, un feedback iniziato** passa davanti a uno nuovo con un gradino
   di priorità in più, non con due.
 - **Fiducia e figli** non scavalcano mai una casella: fra una casella e l'altra

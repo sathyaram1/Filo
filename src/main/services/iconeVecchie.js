@@ -224,12 +224,8 @@ function crea({
     const perPagina = new Map();
     const dallaPagina = (g) => {
       if (!perPagina.has(g.pagina)) {
-        perPagina.set(g.pagina, (async () => {
-          const d = await dichiarate(ses, g.pagina);
-          const nuove = (d.candidati || []).filter((u) => u !== `${g.pagina}favicon.ico`);
-          const r = nuove.length ? await chiedi(nuove) : {};
-          return { dato: r.dato || '', passeggero: !!d.passeggero || !!r.passeggero };
-        })().catch(() => ({ dato: '', passeggero: true })));
+        perPagina.set(g.pagina, IconaScheda.iconaDallaHome(ses, g.pagina, { dichiarate, chiedi })
+          .catch(() => ({ dato: '', passeggero: true })));
       }
       return perPagina.get(g.pagina);
     };

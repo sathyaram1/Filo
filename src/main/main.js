@@ -10,9 +10,18 @@ const inizioModuli = Date.now();
 const { app, BrowserWindow, nativeTheme, session } = require('electron');
 const path = require('node:path');
 
+// Prima di ogni altra cosa: nel pacchetto il debug remoto comanderebbe le pagine collegate dell'utente (#1540).
+if (require('./debugRemoto').debugRemotoDaFermare({
+  argv: process.argv, haSwitch: (o) => app.commandLine.hasSwitch(o), impacchettato: app.isPackaged,
+})) {
+  app.exit(1);
+  return;
+}
+
+const { variabileDiProva } = require('./variabiliDiProva');
 // Anche userData (cookie, cache) va nella temp, o l'isolamento non è completo.
-if (process.env.FILO_USER_DATA) {
-  try { app.setPath('userData', process.env.FILO_USER_DATA); } catch (_) {}
+if (variabileDiProva('FILO_USER_DATA')) {
+  try { app.setPath('userData', variabileDiProva('FILO_USER_DATA')); } catch (_) {}
 }
 
 // Il lucchetto vale per la cartella dei dati, quindi dopo userData e prima di ogni require pesante: la seconda copia
@@ -67,6 +76,13 @@ try {
   });
   if (scelto) app.commandLine.appendSwitch('password-store', scelto);
 } catch (_) {}
+// Un link a schermo precaricato e cliccato a metà: Chromium aspetta il precarico «immediate» solo 1 s, poi lo butta e
+// riscarica, e su un sito lento la pagina si paga due volte. Si aspetta come per il passaggio del mouse (#1985).
+try {
+  const prima = app.commandLine.getSwitchValue('enable-features');
+  const nostra = 'PrefetchUseContentRefactor:block_until_head_timeout_immediate_prefetch/0';
+  app.commandLine.appendSwitch('enable-features', prima ? `${prima},${nostra}` : nostra);
+} catch (_) {}
 require('./test-window-mode').disegnaAncheFuoriSchermo(app);
 require('./test-window-mode').webglAncheSenzaScheda(app);
 
@@ -82,6 +98,8 @@ if (process.env.NODE_ENV === 'test') {
   // Niente browser né gestore file aperti dal sistema durante i test: su un contenitore
   // senza desktop l'apertura non torna mai e l'app non si chiude più.
   try { require('./test-window-mode').silenziaApertureDiSistema(require('electron').shell); } catch (_) {}
+  // Né notifiche del sistema sullo schermo di chi lavora (#453): vanno nel registro dei test.
+  try { require('./test-window-mode').silenziaNotificheDiSistema(require('electron').Notification); } catch (_) {}
   try {
     globalThis.__filoHandlers = require('./services/handlers');
     globalThis.__filoDefaults = require('./services/defaultsStore');
@@ -102,6 +120,7 @@ if (process.env.NODE_ENV === 'test') {
     globalThis.__filoUpdater = require('./updater');
     globalThis.__filoAlarmWatcher = require('./services/alarmWatcher');
     globalThis.__filoAvvisoSistema = require('./services/avvisoSistema');
+    globalThis.__filoNotificheDiProva = require('./test-window-mode').notificheDiProva;
     globalThis.__filoCancellaTutto = require('./cancellaTutto');
   } catch (_) {}
 }
@@ -187,8 +206,9 @@ app.on('open-url', (event, url) => {
   apriLinkFilo(url);
 });
 
-// I file che il sistema dà a Filo («Apri con», programma predefinito, #1435) vanno nella vista codice dell'Editor. Su
-// Mac arrivano con `open-file`, anche prima che la finestra ci sia; su Windows e Linux fra gli argomenti.
+// I file che il sistema dà a Filo («Apri con», programma predefinito): pagine e immagini in una scheda come dalla chat
+// (#2871), testo e codice nell'Editor (#1435). Su Mac arrivano con `open-file`, anche prima che la finestra ci sia; su
+// Windows e Linux fra gli argomenti.
 let fileInAttesa = [];
 let fileSiAprono = false;
 function apriFileDelSistema(percorsi) {
@@ -197,7 +217,10 @@ function apriFileDelSistema(percorsi) {
   if (!fileSiAprono) { fileInAttesa.push(...lista); return; }
   const win = ridaiFinestraNormale();
   if (!win) { fileInAttesa.push(...lista); return; }
-  require('./services/fileCodice').apriInSchede(lista, win).catch(() => {});
+  // Dopo le schede riaperte (o la home) della finestra appena nata: il file chiesto resta quello davanti.
+  Promise.resolve(win._filoPronta)
+    .then(() => (win.isDestroyed() ? null : require('./services/fileDelComputer').apriDalSistema(lista, win)))
+    .catch(() => {});
 }
 app.on('open-file', (event, percorso) => {
   event.preventDefault();
@@ -210,7 +233,7 @@ app.on('open-file', (event, percorso) => {
 // registrazione cambia il sistema di chi lancia la prova, e non è una cosa
 // che una prova ha il diritto di fare.
 function dichiaraProtocolloInvito() {
-  if (process.env.NODE_ENV === 'test' || process.env.FILO_SMOKE) return;
+  if (process.env.NODE_ENV === 'test' || variabileDiProva('FILO_SMOKE')) return;
   try {
     if (process.defaultApp && process.argv.length >= 2) {
       app.setAsDefaultProtocolClient('filo', process.execPath, [path.resolve(process.argv[1])]);
@@ -308,12 +331,19 @@ app.whenReady().then(async () => {
     try { require('./services/iconeVecchie').avvio(); } catch (_) {}
     // La cronologia AI di storage.json passa ai suoi file subito, non alla prima richiesta: fino ad allora ogni scrittura la ripaga.
     setTimeout(() => { globalThis.SN_HISTORY?.prepara().catch(() => {}); }, 2000);
+    // Così anche appunti e cache delle risposte (#1258).
     setTimeout(() => { globalThis.SN_AI_CACHE?.prepara(); }, 2000);
+    setTimeout(() => { require('./services/cronologiaAppunti').prepara().catch(() => {}); }, 2000);
+    // Il thread che toglie i dati privati prima di ogni chiamata a un modello si scalda subito, fuori dal processo
+    // principale: la prima chiamata, anche nei primi secondi, non aspetta che compili le regole (#3078).
+    try { require('./services/pavimentoIsolato').prepara().catch(() => {}); } catch (_) {}
   } catch (_) {}
 
   // Le due identità: entrambe leggono solo file, niente rete all'avvio.
   try { require('./auth/google-auth').restore(); } catch (_) {}
   try { require('./auth/anon-auth').restore(); } catch (_) {}
+  // Il mittente dei feedback (#1075): si chiede solo spedendone uno.
+  globalThis.SN_FEEDBACK_IDENTITA = { ottieni: () => require('./auth/anon-auth').perFeedback() };
   // Prima della lettura di rete qui sotto, che può cambiarla davvero (#663).
   try { require('./services/impostazioniEffettive').seminaProntezza().catch(() => {}); } catch (_) {}
 
@@ -337,6 +367,8 @@ app.whenReady().then(async () => {
     init(null, () => require('./services/bloccoYouTube').init(s)),
     // Le risposte date ai siti: il controllo dei permessi è sincrono e una pagina riaperta chiede subito.
     init('permessi', () => require('./services/permessiPagine').carica()),
+    // Lo zoom dato ai siti (#2815.1): una pagina riaperta si apre già alla sua dimensione.
+    init(null, () => require('./tabs/zoomPerSito').carica()),
     // Cosa Filo ha fatto coi banner dei singoli siti: il menu della scheda lo mostra anche alla visita dopo.
     init(null, () => require('./tabs/tabCookies').loadRemembered()),
     // Lo storico e l'aggancio di will-download: uno scaricamento della prima scheda passa da Filo.
@@ -383,6 +415,8 @@ app.whenReady().then(async () => {
   // dell'avvio a freddo (Windows e Linux lo mettono fra gli argomenti) e
   // quello arrivato da `open-url` mentre la finestra non c'era ancora.
   dichiaraProtocolloInvito();
+  // #2871 — Filo fra i programmi che aprono pagine, PDF e immagini; come il protocollo, non nelle prove.
+  if (process.env.NODE_ENV !== 'test' && !variabileDiProva('FILO_SMOKE')) require('./aperturaDalSistema').avvia();
   if (invitoInAttesa) { const a = invitoInAttesa; invitoInAttesa = null; apriInvito(a.code); }
   else apriInvitoDaArgv(process.argv);
   fileSiAprono = true;
@@ -407,120 +441,8 @@ app.whenReady().then(async () => {
   // Controlla le GitHub Releases e scarica in sottofondo; quando installare lo dice updater.js (no-op in dev/test).
   initAutoUpdater(impostazioniAvvio);
 
-  // Smoke: l'ORDINE è la regola. Il sentinel è l'unica cosa che lo script fuori aspetta e va
-  // scritto PRIMA delle catture: dopo, una cattura lenta sembra un'app che non parte.
-  if (process.env.FILO_SMOKE) {
-    const fs = require('node:fs');
-    const path = require('node:path');
-    // Nessuna attesa dello smoke può durare per sempre: l'app resterebbe
-    // appesa senza dire niente.
-    const entro = (promessa, ms, cosa) => Promise.race([
-      promessa,
-      new Promise((r) => setTimeout(() => { console.log(`[smoke] ${cosa}: scaduti ${ms}ms, proseguo`); r(null); }, ms)),
-    ]);
-    const checkReady = async () => {
-      const tabs = mainWindow?._filoTabs;
-      const ready = tabs && tabs.tabs.length > 0 && tabs.tabs.some((t) => !t.loading);
-      if (!ready) { setTimeout(checkReady, 250); return; }
-      // did-stop-loading non vuol dire dipinto: un attimo al renderer.
-      await new Promise((r) => setTimeout(r, 800));
-      const outDir = path.dirname(process.env.FILO_SMOKE);
-      // Il verdetto, subito: da qui in poi è tutta diagnostica.
-      try {
-        fs.writeFileSync(process.env.FILO_SMOKE, JSON.stringify({
-          ts: new Date().toISOString(),
-          tabs: tabs.snapshot(),
-        }));
-        console.log('[smoke] sentinel scritto:', process.env.FILO_SMOKE);
-      } catch (e) { console.log('[smoke] sentinel non scritto:', e?.message || String(e)); }
-      // Senza una composizione visibile capturePage fallisce con "display
-      // surface not available", e da Node Windows non la mostra da sé.
-      try {
-        mainWindow.show();
-        mainWindow.moveTop();
-        mainWindow.focus();
-        mainWindow.setAlwaysOnTop(true);
-        console.log('[smoke] window state', JSON.stringify({
-          visible: mainWindow.isVisible(),
-          minimized: mainWindow.isMinimized(),
-          focused: mainWindow.isFocused(),
-          bounds: mainWindow.getBounds(),
-        }));
-      } catch (e) { console.log('[smoke] show/focus error', e.message); }
-      await new Promise((r) => setTimeout(r, 800));
-      const dump = async (label, wc) => {
-        console.log(`[smoke] dump:${label} start`);
-        try {
-          const img = await entro(wc.capturePage(), 15_000, `cattura ${label}`);
-          console.log(`[smoke] dump:${label} capturePage resolved, img=`, !!img, 'empty=', img?.isEmpty?.());
-          if (!img) { console.log(`[smoke] dump:${label} no img`); return; }
-          const png = img.toPNG();
-          const sz = img.getSize();
-          const file = path.join(outDir, `screenshot-${label}.png`);
-          fs.writeFileSync(file, png);
-          console.log(`[smoke] capture ${label}: ${sz.width}x${sz.height}, ${png.length} bytes → ${file}`);
-        } catch (e) {
-          console.log(`[smoke] capture ${label} threw:`, e?.stack || e?.message || String(e));
-        }
-      };
-      await dump('shell', mainWindow.webContents);
-      // Aggiro electron#24694: capturePage su una WebContentsView torna
-      // un'immagine vuota, quindi l'URL si riapre in una finestra dedicata.
-      const captureUrl = async (label, url, preloadName) => {
-        try {
-          const captureWin = new BrowserWindow({
-            width: 1280, height: 800, show: true,
-            webPreferences: {
-              // Come le schede: la pagina web col preload impacchettato, in sandbox; quella interna col suo.
-              preload: preloadName === 'page-preload.js' ? require('./preloadPacchetto').percorsoDelPreload() : path.join(__dirname, '..', 'preload', preloadName),
-              contextIsolation: preloadName !== 'internal-preload.js',
-              sandbox: preloadName !== 'internal-preload.js', nodeIntegration: false,
-            },
-          });
-          // Non è una scheda: senza il segno la pagina interna parlerebbe ai servizi come un sito (#1506).
-          captureWin.webContents._filoVistaInterna = preloadName === 'internal-preload.js';
-          captureWin.loadURL(url);
-          await entro(
-            new Promise((res) => captureWin.webContents.once('did-stop-loading', res)),
-            15_000, `attesa caricamento ${label}`,
-          );
-          captureWin.show(); captureWin.moveTop(); captureWin.focus();
-          captureWin.setAlwaysOnTop(true);
-          await new Promise((r) => setTimeout(r, 900));
-          await dump(label, captureWin.webContents);
-          return captureWin;
-        } catch (e) { console.log(`[smoke] capture ${label} failed`, e.message); return null; }
-      };
-
-      const active = tabs.tabs.find((t) => t.id === tabs.activeId);
-      if (active) {
-        const tabCaptureWin = await captureUrl('tab', active.url, 'internal-preload.js');
-        if (tabCaptureWin) tabCaptureWin.close();
-      }
-
-      // Una pagina che NON è filo://: è l'unico modo di provare i content script.
-      const testPageUrl = 'file:///' + path.join(__dirname, '..', '..', 'tests', 'fixtures', 'test-page.html').replace(/\\/g, '/');
-      const csWin = await captureUrl('test-page', testPageUrl, 'page-preload.js');
-      if (csWin) {
-        try {
-          const csDiag = await entro(csWin.webContents.executeJavaScript(
-            "({ href: location.href," +
-            " filoReady: document.documentElement.dataset.filoReady," +
-            " filoModules: document.documentElement.dataset.filoModules," +
-            " filoTheme: document.documentElement.dataset.snTheme," +
-            " filoStyleInjected: !!document.querySelector('link[href*=\"filo://style/\"]')," +
-            " linkCount: document.querySelectorAll('link[rel=stylesheet]').length })"
-          ), 10_000, 'diagnostica content-script');
-          console.log('[smoke] content-script diag:', JSON.stringify(csDiag, null, 2));
-          // Il menu del tasto destro non sta nel documento della pagina ma nello strato di una finestra di Filo (#1056):
-          // questa finestra di cattura non ce l'ha, e lo prova tests/menu-fuori-dalla-pagina.spec.mjs.
-        } catch (e) { console.log('[smoke] content-script diag failed', e.message); }
-        csWin.close();
-      }
-      setTimeout(() => app.quit(), 200);
-    };
-    setTimeout(checkReady, 500);
-  }
+  // La prova a fumo (tests/smoke.mjs): fuori da FILO_SMOKE non fa niente.
+  require('./provaAFumo').avvia({ app, BrowserWindow, finestra: () => mainWindow });
 
   // Su Mac la riapertura di Filo acceso arriva qui, non come seconda copia: stessa regola (#1606.1).
   app.on('activate', (_e, visibili) => { riaperturaDaSistema(visibili !== false); });
@@ -532,6 +454,8 @@ app.on('before-quit', () => {
   try { contatori()?.inizioChiusura(); } catch (_) {}
   // Il driver delle altre applicazioni è un figlio di Filo: esce con lui, e uno scaricamento a metà si ferma.
   try { require('./services/altreApp').allUscita(); } catch (_) {}
+  // La scorciatoia dello stop è del sistema finché la striscia è a schermo: si restituisce uscendo.
+  try { require('./strisciaLavoro').allUscita(); } catch (_) {}
   try {
     // Chi scrive e cosa (la finestra ancora da riaprire, quella già chiusa) lo decide tabs.js.
     const stato = mainWindow?._filoTabs?.statoPerLUscita?.() || null;

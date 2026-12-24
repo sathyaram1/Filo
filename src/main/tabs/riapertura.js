@@ -231,13 +231,7 @@ class RiaperturaSchede {
 
   // Come `riapriChiusa`, con tutte quelle tornate: un gruppo chiuso da un gesto solo torna intero (#2376). { id, ids }.
   async riapriChiuse({ tasto = '' } = {}) {
-    const pila = this._pilaChiuse();
-    const dallaPila = pila.prendiGruppo();
-    let voci = dallaPila;
-    if (!voci.length) {
-      const e = await this._chiusaDallArchivio();
-      voci = e ? await this._gruppoDallArchivio(e) : [];
-    }
+    const { voci, daPila } = await this._prossimeChiuse({ prendi: true });
     if (!voci.length) {
       try {
         this.win.webContents.send('shell:toast', { text: 'Nessuna scheda chiusa da riaprire', opts: { unica: 'nessuna-chiusa', tipo: 'nessuna_chiusa' } });
@@ -250,7 +244,7 @@ class RiaperturaSchede {
     // Dalla chiusa per ultima: ognuna rientra al posto che aveva fra quelle rimaste, e la fila torna com'era.
     for (const v of voci) {
       const opts = v === davanti ? {} : { activate: false, rinvia: true };
-      const id = dallaPila.length ? await this._riapriDallaPila(v, opts) : await this.riapriDallArchivio(v, opts);
+      const id = daPila ? await this._riapriDallaPila(v, opts) : await this.riapriDallArchivio(v, opts);
       if (!id) continue;
       ids.push(id);
       if (v === davanti) idDavanti = id;
@@ -269,9 +263,26 @@ class RiaperturaSchede {
     try { return this._pilaChiuse().gruppoDallArchivio(await A.listMeta(), e); } catch (_) { return [e]; }
   }
 
+  // Quali schede chiuse tornano adesso: l'unica scelta, per chi le riapre e per chi le nomina prima (#2371.1). `prendi`
+  // le toglie dalla pila prima di ogni attesa, o due tasti di fila riaprirebbero le stesse.
+  async _prossimeChiuse({ prendi = false } = {}) {
+    const pila = this._pilaChiuse();
+    const voci = prendi ? pila.prendiGruppo() : pila.guardaGruppo();
+    if (voci.length) return { voci, daPila: true };
+    const e = await this._chiusaDallArchivio();
+    return { voci: e ? await this._gruppoDallArchivio(e) : [], daPila: false };
+  }
+
+  // Quella che `riapriChiuse` porterebbe davanti adesso, senza riaprirla: { chiave, url, titolo, quante }, o null.
+  async prossimaChiusa() {
+    const { voci } = await this._prossimeChiuse();
+    const v = SchedeChiuse.davantiFra(voci);
+    return v ? { chiave: v.chiave || v.id, url: v.url || '', titolo: v.titolo || v.title || '', quante: voci.length } : null;
+  }
+
   // Se `riapriChiusa` ridarebbe qualcosa adesso: la voce «Riapri scheda chiusa» è spenta senza (#1695).
   async ciSonoChiuse() {
-    return this._pilaChiuse().quante > 0 || !!(await this._chiusaDallArchivio());
+    return (await this._prossimeChiuse()).voci.length > 0;
   }
 
   async _chiusaDallArchivio() {

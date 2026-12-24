@@ -55,11 +55,30 @@
 
   // Un errore dell'AI mostrato in un riquadro: la frase e, sotto, la strada per togliere l'ostacolo. Viaggiano
   // insieme da qui perché ogni superficie che scriveva solo la frase lasciava l'utente senza strada (#663).
+  // `riprova`: chi l'ha chiesta la rifà da qui (#3444).
   function scriviErrore(host, res, opts) {
     if (!host) return null;
     conta({ misura: 'errore-modello', code: String((res && (res.code || res.errorCode)) || ''), status: Number(res && res.status) || 0 });
     host.textContent = frasePerLUtente(res);
-    return mostraRimedio(host, res, opts);
+    const rimedio = mostraRimedio(host, res, opts);
+    tastoRiprova(host, opts && opts.riprova);
+    return rimedio;
+  }
+  function tastoRiprova(host, riprova) {
+    if (!host || typeof riprova !== 'function') return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sn-msg-riprova';
+    btn.textContent = I18n ? I18n.t('msg_riprova') : 'Riprova';
+    btn.title = I18n ? I18n.t('msg_riprova_hint') : '';
+    btn.addEventListener('click', (e) => {
+      // Riprovare spende: un clic finto del sito non la rifà.
+      const vero = global.SN_FILO_UI?.veroONostro ? global.SN_FILO_UI.veroONostro(e) : e.isTrusted;
+      if (!vero) return;
+      e.stopPropagation();
+      riprova();
+    });
+    host.appendChild(btn);
   }
 
   // z-index iniziale e step per stacking deterministico
@@ -184,7 +203,7 @@
       strato = { host, radice: host.attachShadow({ mode: 'closed' }) };
     }
     const { host, radice } = strato;
-    // I tasti scritti qui dentro il sito non li vede: SN_FILO_UI.tastoNelRiquadro.
+    // Tasti, inserimenti, incolla e rilasci fatti qui dentro il sito non li vede: SN_FILO_UI.eventoNelRiquadro.
     UI?.soloGestiVeri(contenuto);
     radice.appendChild(contenuto);
     return host;
@@ -790,6 +809,9 @@
       apertoIl: Date.now(),
       primaRisposta: false,
       domande: 0,
+      // Lega in Cronologia AI i turni di questo riquadro (#847): un codice, nessun testo.
+      conversazione: (globalThis.crypto && typeof crypto.randomUUID === 'function' && window.isSecureContext)
+        ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2),
     };
 
     root.querySelector('.sn-popup-close').addEventListener('click', () => closePopup(popup));
@@ -1027,8 +1049,17 @@
     try { popup.activePort?.disconnect(); } catch (_) {}
     // «Continua» vale solo sotto l'ultima risposta: un turno nuovo spegne quelli sotto le vecchie (#1302).
     popup.root.querySelectorAll('.sn-risposta-interrotta .sn-msg-rimedio').forEach((b) => b.remove());
+    // Lo stesso per «Riprova» sotto un errore (#2750): rifatto dopo un turno nuovo, arriverebbe fuori posto.
+    popup.root.querySelectorAll('.sn-msg-riprova').forEach((b) => b.remove());
+    popup.root.querySelectorAll('.sn-msg-error').forEach((w) => { delete w._riprova; });
 
     const bubble = appendBubble(popup, 'assistant');
+    // Il turno fallito si rifà uguale: la domanda è già in conversazione, e il turno non ci ha lasciato niente.
+    const riprova = () => {
+      if (popup.activePort || !bubble.wrap.isConnected) return;
+      bubble.wrap.remove();
+      startTurn(popup, popup.conversation, onAssistantDone, opts);
+    };
     const loading = document.createElement('span');
     loading.className = 'sn-msg-loading';
     // Trascrizione (#1660): le domande sul testo, anche fermato a metà, vanno a un modello che risponde.
@@ -1044,7 +1075,9 @@
     } catch (_) {
       popup.primaRisposta = true;
       bubble.text.textContent = I18n.t('err_provider_failed');
+      tastoRiprova(bubble.text, riprova);
       bubble.wrap.classList.add('sn-msg-error');
+      bubble.wrap._riprova = riprova;
       return;
     }
     popup.activePort = port;
@@ -1143,8 +1176,9 @@
         const resta = trascrizione && buf.trim();
         scrollaConservando(popup, () => {
           if (resta) { bubble.text.innerHTML = renderMarkdown(buf); tastoCopia(bubble.wrap, buf); }
-          scriviErrore(resta ? bubble.wrap.appendChild(Object.assign(document.createElement('div'), { className: 'sn-key-fallback sn-msg-error' })) : bubble.text, m);
-          if (!resta) bubble.wrap.classList.add('sn-msg-error');
+          // Una trascrizione a metà tiene il suo testo, e le domande dopo partono da lì: niente «Riprova».
+          scriviErrore(resta ? bubble.wrap.appendChild(Object.assign(document.createElement('div'), { className: 'sn-key-fallback sn-msg-error' })) : bubble.text, m, resta ? undefined : { riprova });
+          if (!resta) { bubble.wrap.classList.add('sn-msg-error'); bubble.wrap._riprova = riprova; }
         }, true);
         if (resta) { domandeSulTesto(); try { onAssistantDone && onAssistantDone(buf); } catch (_) {} }
         popup.activePort = null;
@@ -1154,7 +1188,7 @@
     port.postMessage({
       type: 'start',
       action: popup.action,
-      payload: (opts && opts.payload) || payloadDelSeguito(popup, messages),
+      payload: { ...((opts && opts.payload) || payloadDelSeguito(popup, messages)), conversazione: popup.conversazione },
       origin: location.href,
     });
   }
@@ -1618,6 +1652,17 @@
 
   // close API legacy: chiude il topmost (compatibilità con codice che chiamava SN_POPUP.close())
   function close() { closeTopmost(); }
+
+  // «Riprova» anche dal tasto destro sulla risposta fallita (#2750), sulle pagine di Filo: sui siti il menu non legge
+  // le voci della pagina, e resta il tasto a schermo.
+  function vociRiprova(target) {
+    const el = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
+    const w = el && el.closest ? el.closest('.sn-msg-error') : null;
+    const A = global.SN_AZIONI_MESSAGGIO;
+    return w && A && typeof w._riprova === 'function' ?[A.voceRiprova(w, w._riprova)] : [];
+  }
+  global.SN_VOCI_PAGINA = Array.isArray(global.SN_VOCI_PAGINA) ? global.SN_VOCI_PAGINA : [];
+  if (!global.SN_VOCI_PAGINA.includes(vociRiprova)) global.SN_VOCI_PAGINA.push(vociRiprova);
 
   global.SN_POPUP = {
     toastErrore,

@@ -50,9 +50,11 @@ test('le istruzioni del lavoro server: git verso GitHub solo da git-server, perc
   assert.ok(!t.includes('<CLONE>') && !t.includes('<CANALE>'), 'segnaposti sostituiti');
   assert.ok(!/<!--\s*includi:/.test(t));
   const canale = 'node "C:/x/scripts/routine-channel.mjs"';
-  for (const azione of ['clone', 'ls-remote', 'fetch', 'push']) {
+  for (const azione of ['ls-remote', 'fetch', 'push']) {
     assert.ok(t.includes(`${canale} git-server ${azione} "/home/user/filo-security"`), `git-server ${azione}, barre in avanti e percorso assoluto`);
   }
+  // #3279: il clone lo fa dispatch; il ruolo non ha un comando di clone da lanciare.
+  assert.ok(!t.includes(`${canale} git-server clone`), 'il ruolo non riceve il comando di clone');
   assert.ok(t.includes(`${canale} ramo-server`));
   // #1233: l'aiutante di credenziali lo blocca il controllo dei permessi della sessione, e git fuori da git-server non ha il token.
   assert.ok(!/credential\.|git-credenziali|--global/.test(t), 'niente aiutanti né configurazione di credenziali');
@@ -115,8 +117,8 @@ test('ripartenza di un lavoro server: la ricetta del testo dà un ramo da main c
     const sezione = t.slice(t.indexOf('payload.ripartenza'));
     const ricetta = sezione.slice(0, sezione.indexOf('```', sezione.indexOf('```') + 3));
     const avanti = clone.split('\\').join('/');
-    assert.ok(t.includes(`git -C "${avanti}" checkout -b <ramo> origin/main`), 'il ramo nuovo nasce da main');
-    assert.match(ricetta, /git-server fetch "[^"]+" <ripartenza\.ramo>/, 'il tentativo di prima si prende da git-server');
+    assert.match(t, /Lavoro nuovo: il ramo nasce da `origin\/main`/, 'il ramo nuovo nasce da main');
+    assert.doesNotMatch(ricetta, /git-server/, 'il tentativo di prima è già nel clone: lo ha scaricato dispatch (#3279)');
     const passi = ricetta.split('\n').filter((l) => l.startsWith(`git -C "${avanti}" `));
     assert.ok(passi.length >= 2, `i passi di git nella ricetta: ${passi.join(' | ')}`);
     git(clone, 'checkout', '-q', '-b', 'worker/X-2', 'origin/main');
@@ -147,7 +149,9 @@ test('token negato: ogni ruolo trova la sua strada nel testo che riceve, e chi v
   const stati = [...verifica.matchAll(/deliver status --status (\S+)/g)].map((m) => m[1]);
   assert.ok(stati.length > 0 && stati.every((s) => s === 'attack' || s === 'spam'), `al verificatore solo attacco o spam: ${stati.join(', ')}`);
   // Un no al token è un guasto per tutti (#1226.1): chi verifica non passa senza il server, e nessuno lo rimanda al PC.
-  assert.match(server, /per qualunque ruolo è un guasto da dichiarare[^]*Chi verifica non passa il lavoro guardando solo l'app/);
+  assert.match(server, /per qualunque ruolo è un\s+guasto da dichiarare[^]*Chi verifica non passa il lavoro guardando\s+solo l'app/);
+  // Tranne il no per la fiducia (#1969): niente guasto, rilascio semplice, e il server rimette il lavoro in coda.
+  assert.match(server, /`biglietto_sporco` o `feedback_non_fidato`[^]*rilascia il biglietto senza `--guasto`[^]*rimette il\s+lavoro in coda/);
   assert.doesNotMatch(server, /rimanda la pratica in locale|lavorarlo in locale/);
   const sezioni = [...server.matchAll(/sezione «([^»]+)»/g)].map((m) => m[1]);
   assert.ok(sezioni.length > 0);
@@ -174,7 +178,7 @@ test('#2500: il primo lavoro di un fidato riceve il server «se serve»: niente 
   assert.doesNotMatch(certo, /solo se il lavoro lo tocca/i, 'un lavoro server certo non riceve il paragrafo');
   assert.ok(seServe.endsWith(certo.trim()) || seServe.includes(certo.trim()), 'le istruzioni intere del lavoro server restano');
   const prima = seServe.slice(0, seServe.indexOf(certo.trim()));
-  assert.match(prima, /Se resta tutto nell'app[^]*niente clone/, 'se il lavoro resta nell’app non si clona');
+  assert.match(prima, /Se resta tutto nell'app[^]*il clone che dispatch\s+ti ha preparato resta com'è/, 'se il lavoro resta nell’app il clone non si tocca');
   assert.match(prima, /«Serve il codice del server»[^]*non è\s+la tua/, 'il ripiego della ripresa non è la sua strada');
   assert.match(prima, /ramo-server[^]*diventa lavoro\s+server/, 'la spinta registrata segna il feedback');
   // La busta arriva da dispatch con il campo del server: il paragrafo entra nelle istruzioni stampate.

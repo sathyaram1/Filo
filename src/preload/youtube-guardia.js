@@ -20,7 +20,7 @@ const GESTO_MS = 1500;
 const PUBBLICITA_MS = 2000;
 
 const inPubblicita = (v) => {
-  try { return !!(v.closest && v.closest('.ad-showing, .ad-interrupting')); } catch (_) { return false; }
+  try { return !!(v.closest && v.closest(R.IN_PUBBLICITA)); } catch (_) { return false; }
 };
 
 /** I sintomi, su una finestra qualunque: `segnala(motivo)` parte al più una volta. */

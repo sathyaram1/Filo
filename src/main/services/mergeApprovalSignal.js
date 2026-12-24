@@ -70,7 +70,7 @@ const FOCUS_MIN_MS = 5 * 60 * 1000;
 // `FILO_USER_DATA` prima di tutto: nei test ogni run ha il suo campanello. Fuori, la
 // cartella temporanea è la sola che main ed script calcolano uguale: se diverge, è muto.
 function baseDir(base) {
-  return String(base || process.env.FILO_USER_DATA || os.tmpdir());
+  return String(base || require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') || os.tmpdir());
 }
 function signalDir(base) {
   return path.join(baseDir(base), DIR_NAME);

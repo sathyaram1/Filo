@@ -79,11 +79,13 @@ export async function apriImpostazioni(page, id, { via } = {}) {
   await expect(page.locator('#cfgSave')).toBeVisible();
 }
 
-// L'Aiuto della scheda davanti, come l'icona della barra a sinistra: nell'Editor è la chat del documento.
+// L'assistente della scheda davanti: nell'Editor è la chat del documento (l'icona della barra), altrove la guida sulla
+// pagina che la chat della home apre (#2259: l'icona lì apre la chat stessa).
 export async function apriAiuto(app, page) {
   await page.waitForFunction(() => document.documentElement.dataset.filoContentScripts === '1' && typeof window.SN_SIDEBAR?.open === 'function');
   await app.evaluate(({ BrowserWindow }) => {
-    BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.barra.esegui('help');
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    globalThis.__filoShortcuts.dispatch('guida-sulla-pagina', w, 'chat');
   });
   await expect(page.locator('.sn-sidebar-input textarea')).toBeVisible();
 }

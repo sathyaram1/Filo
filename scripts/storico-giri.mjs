@@ -6,29 +6,18 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './lib/freno-letture.mjs';
 import '../src/shared/feedback.js';
+import '../src/shared/storicoGiri.js';
 
 const INDIRIZZO = 'https://europe-west1-filo-8b9cb.cloudfunctions.net/routineStateAdmin';
-const GIORNO = 24 * 60 * 60 * 1000;
-const FINESTRA_PREDEFINITA = 30 * GIORNO;
-const SENZA_LIVELLO = 'e';
-const LIVELLI = [3, 2, 1, 0, SENZA_LIVELLO];
-const ESITI = ['passa', 'corregge', 'corretto', 'fermato'];
+// Livelli, esiti e totali sono gli stessi che mostra Gestione → Routine → Log.
+const { ESITI, FINESTRA_PREDEFINITA, totali: totaliGiri, elenco, bilancio, livelliDaMostrare, nomeLivello } = globalThis.SN_STORICO_GIRI;
 const USO = 'Uso: node scripts/storico-giri.mjs [--da <data>] [--a <data>] [--json]\n'
   + '  <data>: AAAA-MM-GG, GG/MM/AAAA o GG/MM (anno in corso). --a comprende tutto quel giorno.\n'
   + '  Senza date: gli ultimi 30 giorni. --json stampa i dati per chi li rielabora.';
 
-/** Mezzanotte locale del giorno scritto, o NaN. PURA. */
-export function giornoLocale(testo, ora = Date.now()) {
-  const t = String(testo ?? '').trim();
-  let a; let m; let g;
-  let r = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t);
-  if (r) [, a, m, g] = r.map(Number);
-  else if ((r = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/.exec(t))) {
-    g = Number(r[1]); m = Number(r[2]); a = r[3] ? Number(r[3]) : new Date(ora).getFullYear();
-  } else return NaN;
-  const d = new Date(a, m - 1, g);
-  return d.getFullYear() === a && d.getMonth() === m - 1 && d.getDate() === g ? d.getTime() : NaN;
-}
+// La data, la fine del giorno e il numero sono quelli di Gestione → Routine → Log (SN_STORICO_GIRI).
+export const { giornoLocale, numeroDi } = globalThis.SN_STORICO_GIRI;
+const { fineDelGiorno } = globalThis.SN_STORICO_GIRI;
 
 /** Le parole della riga di comando. PURA. @returns {{ da, a, json } | { errore } | { aiuto: true }} */
 export function leggiArgomenti(argv, ora = Date.now()) {
@@ -44,8 +33,7 @@ export function leggiArgomenti(argv, ora = Date.now()) {
     const ms = giornoLocale(v, ora);
     if (!Number.isFinite(ms)) return { errore: `--${m[1]} vuole una data (AAAA-MM-GG, GG/MM/AAAA o GG/MM), non "${v ?? ''}".` };
     if (m[1] === 'da') da = ms;
-    // La fine comprende il giorno scritto: si ferma alla mezzanotte dopo, anche col cambio d'ora.
-    else { const d = new Date(ms); a = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(); }
+    else a = fineDelGiorno(ms);
   }
   if (a === undefined) a = ora;
   if (da === undefined) da = a - FINESTRA_PREDEFINITA;
@@ -53,46 +41,13 @@ export function leggiArgomenti(argv, ora = Date.now()) {
   return { da, a, json };
 }
 
-// Dalla scala a tre (#2339) un esterno non ha livello e il server lo registra `null`: ha la sua riga, mai quella dello 0,
-// che resta per i giri della scala a quattro.
-function livelli(v) {
-  return (Array.isArray(v) ? v : []).filter((x) => x === null || (x !== '' && Number.isInteger(Number(x)) && Number(x) >= 0 && Number(x) <= 3))
-    .map((x) => (x === null ? SENZA_LIVELLO : Number(x)));
-}
-
-/** «#795», «#22.1» o l'id quando il feedback non ha numero. PURA. */
-export function numeroDi(lavoro) {
-  const n = globalThis.SN_FEEDBACK.formatNum(lavoro && lavoro.seq, lavoro && lavoro.subSeq);
-  return n ? `#${n}` : String((lavoro && lavoro.feedbackId) || '?');
-}
-
-/** I totali per livello (trovati, esterni, corretti, giri pagati da quel bilancio) e per esito. PURA. */
-export function totali(lavori) {
-  const perLivello = Object.fromEntries(LIVELLI.map((l) => [l, { trovati: 0, esterni: 0, corretti: 0, pagati: 0 }]));
-  const perEsito = Object.fromEntries(ESITI.map((e) => [e, 0]));
-  let giri = 0; let nonRegistrati = 0; let senzaEsito = 0;
-  for (const l of Array.isArray(lavori) ? lavori : []) {
-    nonRegistrati += Math.max(0, Number(l && l.roundsDropped) || 0);
-    for (const g of Array.isArray(l && l.rounds) ? l.rounds : []) {
-      giri += 1;
-      for (const n of livelli(g.found)) perLivello[n].trovati += 1;
-      for (const n of livelli(g.external)) perLivello[n].esterni += 1;
-      for (const n of livelli(g.fixed)) perLivello[n].corretti += 1;
-      const pagato = /^cap([0-3])$/.exec(String(g.consumed || ''));
-      if (pagato) perLivello[Number(pagato[1])].pagati += 1;
-      if (ESITI.includes(g.outcome)) perEsito[g.outcome] += 1; else senzaEsito += 1;
-    }
-  }
-  return { lavori: (Array.isArray(lavori) ? lavori : []).length, giri, nonRegistrati, senzaEsito, perLivello, perEsito };
-}
+/** I totali per livello e per esito (SN_STORICO_GIRI). PURA. */
+export const totali = totaliGiri;
 
 function dataOra(ms) {
   if (!Number.isFinite(ms)) return '?';
   return new Date(ms).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });
 }
-
-const elenco = (v) => (livelli(v).length ? livelli(v).join(' ') : '—');
-const bilancio = (c) => (/^cap[0-3]$/.test(String(c || '')) ? `dei ${String(c).slice(3)}` : '—');
 
 function tabella(righe) {
   const larghe = righe[0].map((_, i) => Math.max(...righe.map((r) => String(r[i]).length)));
@@ -122,8 +77,8 @@ export function formatta(result, { da, a, quando = dataOra } = {}) {
   out.push('', `Totali: ${t.lavori} ${t.lavori === 1 ? 'lavoro' : 'lavori'}, ${t.giri} giri`
     + (t.nonRegistrati ? ` (più ${t.nonRegistrati} non registrati)` : ''));
   out.push(...tabella([['livello', 'trovati', 'esterni', 'corretti', 'giri pagati'],
-    ...LIVELLI.filter((n) => (n !== 0 && n !== SENZA_LIVELLO) || Object.values(t.perLivello[n]).some(Boolean))
-      .map((n) => [n === SENZA_LIVELLO ? 'senza livello' : String(n), t.perLivello[n].trovati, t.perLivello[n].esterni, t.perLivello[n].corretti, t.perLivello[n].pagati])]));
+    ...livelliDaMostrare(t.perLivello)
+      .map((n) => [nomeLivello(n), t.perLivello[n].trovati, t.perLivello[n].esterni, t.perLivello[n].corretti, t.perLivello[n].pagati])]));
   out.push(`  esiti: ${ESITI.map((e) => `${e} ${t.perEsito[e]}`).join(' · ')}${t.senzaEsito ? ` · senza esito ${t.senzaEsito}` : ''}`);
   return out.join('\n');
 }

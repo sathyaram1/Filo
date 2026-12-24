@@ -47,10 +47,9 @@ function prendiComposizione(text) {
   const daModello = testoDelModello;
   testoDaFuori = false;
   testoDelModello = false;
-  const righeFile = [...file.map((f) => f.percorso), ...immagini.map((d) => percorsi.get(d))]
-    .filter(Boolean).map((p) => `File: ${p}`);
+  const daScrivere = [...file.map((f) => f.percorso), ...immagini.map((d) => percorsi.get(d))].filter(Boolean);
   clearImagePreviews();
-  if (righeFile.length) text = [text || (immagini.length ? DOMANDA_SOLO_IMMAGINI : ''), ...righeFile].filter(Boolean).join('\n');
+  if (daScrivere.length) text = self.SN_RIFERIMENTI_CHAT.conFile(text || (immagini.length ? DOMANDA_SOLO_IMMAGINI : ''), daScrivere);
   // #870.1 — i riferimenti in coda al messaggio: il modello li legge interi anche nei turni dopo, la bolla li disegna.
   if (rif.length) text = self.SN_RIFERIMENTI_CHAT.inCoda(text, rif);
   // Svuota subito la textarea: la bolla utente è già visibile, niente attesa.
@@ -84,20 +83,14 @@ function bollaUtente(c) {
   composizioni.set(userBubble, c);
   return userBubble;
 }
-// Un messaggio riletto dal filo: i file stanno nel testo come righe «File: …» in coda, le foto ancora in memoria a parte.
+// Un messaggio riletto dal filo: i file stanno in coda al testo (SN_RIFERIMENTI_CHAT.separaFile), le foto ancora in memoria a parte.
 function composizioneDalFilo(m, foto) {
-  const conRif = self.SN_RIFERIMENTI_CHAT.separa(String(m.text || ''));
-  const righe = conRif.testo.split('\n');
-  const file = [];
-  while (righe.length && /^File: \S/.test(righe[righe.length - 1])) {
-    const p = righe.pop().slice(6).trim();
-    // Il percorso di una foto che torna già come immagine non diventa anche un documento.
-    if (!(foto.length && self.SN_TIPI_IMMAGINE?.mimeDi(p))) file.unshift({ percorso: p, nome: nomeDaPercorso(p) });
-  }
-  let scritto = righe.join('\n');
+  const letto = self.SN_RIFERIMENTI_CHAT.separaFile(m.text, foto.length);
+  const file = letto.file.map((p) => ({ percorso: p, nome: nomeDaPercorso(p) }));
+  let scritto = letto.testo;
   if (foto.length && scritto.trim() === DOMANDA_SOLO_IMMAGINI) scritto = '';
   const citate = Rispondi.dalFilo(m.rispostaA).filter((c) => !c.manca);
-  return { scritto, incollato: false, immagini: foto.slice(), percorsi: new Map(), file, citata: citate.length ? citate : null, riferimenti: conRif.riferimenti };
+  return { scritto, incollato: false, immagini: foto.slice(), percorsi: new Map(), file, citata: citate.length ? citate : null, riferimenti: letto.riferimenti };
 }
 // Il messaggio già nel campo (un secondo clic, un doppio clic) non si rimette una seconda volta: ci si torna sopra.
 let rimesso = null;
@@ -165,8 +158,13 @@ async function runTurnAndContinue(args) {
   // Riprendere ha senso solo nella conversazione che è ancora a schermo.
   if (r?.ok && r.stopped && activity.el.isConnected) ripresa = { nota: r._notaFermato || null, blocco: activity.el };
   else if (r?.ok && r.senzaRisposta && r._bubble && r._bubble.isConnected) {
-    offriContinua(r._bubble, activity.el, { interrotta: r.senzaRisposta.interrotta === true, motivo: String(r.senzaRisposta.motivo || '') });
+    offriContinua(r._bubble, activity.el, {
+      interrotta: r.senzaRisposta.interrotta === true, motivo: String(r.senzaRisposta.motivo || ''), tettoPassi: r.senzaRisposta.tettoPassi === true,
+    });
   }
+  // #782 — i passi nelle altre applicazioni sotto il blocco; da un turno fermato arrivano quando il main ha finito.
+  if (r && r.fuori) mostraPassiFuori(activity.el, r.fuori, { interrotto: !r.ok, dopo: r._bubble });
+  else if (r && r._chiusura) r._chiusura.then((rr) => mostraPassiFuori(activity.el, rr && rr.fuori, { interrotto: true, dopo: r._bubble })).catch(() => {});
   aggiornaTasto();
   inputEl.focus();
 
@@ -195,12 +193,15 @@ async function runTurnAndContinue(args) {
 
 // #360 — «Riprova»: rimanda lo stesso messaggio senza farlo riscrivere. La bolla d'errore
 // sparisce e lo storico è già a posto: un turno fallito non ci ha lasciato niente.
-async function retryTurn(errBubble, args) {
+async function retryTurn(errBubble, args, rileggiConfig = false) {
   if (sending) return;
   sending = true;
   contaReazione('riprova');
   chiudiRipresa();
   aggiornaTasto();
+  // Mancava la configurazione dei modelli: chiesta a mano si rilegge subito, senza il freno delle riletture automatiche
+  // che terrebbe fermo un clic appena dopo il fallimento (#3305).
+  if (rileggiConfig) await send({ type: MSG.DEFAULT_MODELS_PUBLIC }).catch(() => {});
   try { errBubble.remove(); } catch (_) {}
   await runTurnAndContinue(args);
 }
@@ -273,19 +274,21 @@ function contaCopia(...nodi) {
 // Riprendere non riesegue niente: le azioni già fatte stanno nello storico come tali, e il modello le vede.
 async function riprendi() {
   if (sending || !ripresa) return;
-  const { nota } = ripresa;
+  const { nota, continuaFuori } = ripresa;
   const testo = ripresa.messaggio || RIPRENDI;
   contaReazione(ripresa.reazione || 'riprendi');
   chiudiRipresa();
   sending = true;
   aggiornaTasto();
+  // Dopo i 40 passi (#782) riprendere, da qualunque tasto, vuol dire altri 40: il main li concede prima del turno.
+  if (continuaFuori) await send({ type: MSG.FUORI_CONTINUA, chatId: continuaFuori }).catch(() => {});
   if (nota && nota.isConnected) nota.remove();
   threadHistory.push({ role: 'user', text: testo, interno: true });
   await runTurnAndContinue({ userMessage: testo, internal: true });
 }
 // Un turno finito senza risposta (#557): la frase la scrive il main, qui il «Continua» sotto e lo stesso «riprendi»
 // di un turno fermato sul tasto d'invio e nel tasto destro del blocco.
-function offriContinua(bolla, blocco, { interrotta = false, motivo = '' } = {}) {
+function offriContinua(bolla, blocco, { interrotta = false, motivo = '', tettoPassi = false } = {}) {
   let riga = bolla.querySelector('.dash-bubble-actions');
   if (!riga) {
     riga = document.createElement('div');
@@ -302,6 +305,7 @@ function offriContinua(bolla, blocco, { interrotta = false, motivo = '' } = {}) 
   ripresa = {
     nota: null, blocco, tasto, messaggio: interrotta ? CONTINUA_RISPOSTA : CONTINUA,
     reazione: `continua_${motivo || (interrotta ? 'tagliato' : 'tetto_giri')}`,
+    ...(tettoPassi ? { continuaFuori: chatId, basta: offriBastaCosi(bolla, tasto, chatId) } : {}),
   };
 }
 // Fermare, riprendere, riprovare e scrivere mentre Filo lavora dicono che la risposta non andava (#1463): solo il nome.
@@ -491,11 +495,13 @@ function apriTurnoFermato({ pending, streamBubble, streamedText, grezzo = '', az
   return { entry, host, nota, parziale };
 }
 // La parte già scritta di un turno finito prima del tempo (#2272): le foto trovate o create nel turno al posto dei loro
-// marcatori, con le regole della risposta finita (src/shared/immaginiRisposta.js). null se il turno non ne ha.
+// marcatori, con le regole della risposta finita (src/shared/immaginiRisposta.js); anche quelle dei turni prima che la
+// scheda ha ancora, se citate. null se non ce n'è.
 function giaScrittaConFoto(grezzo, azioni) {
   const I = self.SN_IMMAGINI_RISPOSTA;
-  if (!I || !Array.isArray(azioni) || !azioni.length) return null;
-  const c = I.controllaConFonti(String(grezzo || ''), azioni);
+  if (!I) return null;
+  const prima = threadHistory.flatMap((m) => (m && Array.isArray(m.actions) ? m.actions : []));
+  const c = I.controllaConFonti(String(grezzo || ''), Array.isArray(azioni) ? azioni : [], prima);
   return c.immagini.length ? c : null;
 }
 // Il main ha finito il turno fermato: le azioni fatte restano (righe e bottoni) e lo storico le sa.
@@ -513,6 +519,7 @@ function chiudiTurnoFermato(r, { entry, host, nota, parziale }, { pending, shown
     if (Array.isArray(r.immagini) && r.immagini.length) entry.immagini = r.immagini;
     host.hidden = false;
     setBubbleText(host, r.text, true, r.fonti, r.immagini);
+    if (r.uscitaRifiuto) uscitaDelRifiuto(host, r.uscitaRifiuto);
     nota.remove();
     if (ripresa && ripresa.nota === nota) { ripresa = null; aggiornaTasto(); }
   }

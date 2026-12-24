@@ -37,10 +37,10 @@ test('Profilo con l\'accesso che aspetta il browser: il menu si apre, dice che a
   await expect.poll(() => aperture(app).then((a) => a.length)).toBe(1);
   const apertoAlle = Date.now();
 
-  // Il browser è stato chiuso senza entrare: il Profilo si apre lo stesso, con Crediti e incognito.
+  // Il browser è stato chiuso senza entrare: il Profilo si apre lo stesso, con Uso di Filo e incognito.
   let p = await menuProfilo(app, shell);
   expect(await voci(p)).toEqual([
-    'Completa l\'accesso nella pagina di Google', 'Torna all\'accesso', 'Lascia stare', 'Crediti', 'Nuova finestra incognito',
+    'Completa l\'accesso nella pagina di Google', 'Torna all\'accesso', 'Lascia stare', 'Uso di Filo', 'Nuova finestra incognito',
   ]);
   await expect(p.locator('.item.disabled')).toHaveText('Completa l\'accesso nella pagina di Google');
   for (const tema of ['light', 'dark']) {
@@ -61,7 +61,7 @@ test('Profilo con l\'accesso che aspetta il browser: il menu si apre, dice che a
   // «Lascia stare»: il menu torna quello di chi non è dentro, e l'esito tardivo non diventa un avviso d'errore.
   await (await menuProfilo(app, shell)).locator('.item', { hasText: 'Lascia stare' }).click();
   p = await menuProfilo(app, shell);
-  expect(await voci(p)).toEqual(['Accedi con Google', 'Crediti', 'Nuova finestra incognito']);
+  expect(await voci(p)).toEqual(['Accedi con Google', 'Uso di Filo', 'Nuova finestra incognito']);
   await chiudiPopup(app);
   expect(await rispondiAlLoopback(prima, 'error=access_denied')).toBe(200);
   await shell.waitForTimeout(800);

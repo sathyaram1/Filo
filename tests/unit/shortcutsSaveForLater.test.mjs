@@ -146,6 +146,19 @@ test('Alt+S su pagina interna mostra l\'avviso breve nella finestra', async () =
   assert.equal(avvisi[0].dati.opts.tipo, 'salva_pagina_interna');
 });
 
+// #2371.1: la lista riapre solo pagine web, quindi un file salvato e chiuso si perderebbe.
+test('Alt+S su un file del computer non salva e non chiude: avvisa', async () => {
+  saved = null; closed = null;
+  const win = makeWin(makeTab({ url: 'file:///home/mario/report.html', isInternal: false }));
+  const avvisi = [];
+  win.webContents = { send: (canale, dati) => avvisi.push({ canale, dati }) };
+  dispatch('save-for-later', win);
+  await scorri(10);
+  assert.equal(saved, null);
+  assert.equal(closed, null, 'la scheda del file resta aperta');
+  assert.deepEqual(avvisi.map((a) => a.dati.text), [globalThis.SN_I18N.t('toast_save_not_web')]);
+});
+
 // #1283: Alt+S a raffica. La scheda in conferma risponde «avanti», si chiude da sé, e il tasto passa a quella dopo.
 test('Alt+S su una scheda in conferma: si chiude e il main salva quella che resta davanti', async () => {
   saved = null; closed = null;

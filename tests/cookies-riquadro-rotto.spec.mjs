@@ -9,7 +9,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { confermaSopraPagina, aspettaConfermaPronta, mouseClickConfirm, confirmState } from './helpers/confirm.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { davanti, menuDi } from './helpers/menuContestuale.mjs';
 
 const LARGO = 420;
 const ALTO = 300;
@@ -272,7 +272,9 @@ test('«No» chiude la proposta e non la ripropone; il tasto destro sul riquadro
     await expect.poll(() => impostazioni(app), { timeout: 5_000 }).toEqual([]);
     await expect(sec.locator('#sec-cookies-riquadri')).toBeHidden();
 
-    // Riattivato di nuovo dal tasto destro, si toglie anche da lì.
+    // Riattivato di nuovo dal tasto destro, si toglie anche da lì: sulla scheda dell'articolo, tornata davanti alla
+    // Sicurezza, perché il menu si apre solo sulla scheda in vista.
+    await davanti(app, page);
     await ri.locator('html').click({ button: 'right', position: { x: 60, y: 60 } });
     await menuDi(ri).locator('.sn-menu').getByText('Attiva i cookie di Fotogrammi qui', { exact: true }).click();
     await expect.poll(() => impostazioni(app), { timeout: 5_000 }).toEqual(['b.localhost']);

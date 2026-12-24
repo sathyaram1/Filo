@@ -163,8 +163,11 @@
   async function copia(r) {
     const res = await d.send({ type: MSG.FILO_CHAT_GET, id: r.vista.id });
     const msgs = (res && res.ok && res.chat && res.chat.messages) || [];
+    // Le risposte come le copia il loro Copia: il testo che si legge, senza segni né marcatori delle spiegazioni.
+    const Md = global.SN_MARKDOWN;
+    const letto = (m) => (m.role !== 'user' && Md && Md.testo ? Md.testo(m.text) : m.text);
     const testo = [r.vista.testo, ...msgs.filter((m) => m && String(m.text || '').trim())
-      .map((m) => `${m.role === 'user' ? 'Tu' : 'Filo'}: ${m.text}`)].join('\n\n');
+      .map((m) => `${m.role === 'user' ? 'Tu' : 'Filo'}: ${letto(m)}`)].join('\n\n');
     let ok = true;
     try { await navigator.clipboard.writeText(testo); } catch (_) { ok = false; }
     // La conferma sta sulla riga stessa, al posto dell'ora, per un attimo.

@@ -40,7 +40,8 @@
     ask: v('Chiedi', 'sparkles', 'k', 'chiedere a Filo', ['chiedi', 'spiega', 'spiegami']),
     transcribe: v('Trascrivi', 'transcribe', 't', 'trascrivere', ['trascrivi']),
     saveForLater: v('Per dopo', 'saveForLater', 'd', 'tenere per dopo'),
-    // Prendere l'indirizzo di qualcosa è Condividi, anche detto «Copia link» (#3069.5): Copia è solo la cosa stessa.
+    // Prendere l'indirizzo di qualcosa ha l'aeroplanino, anche detto «Copia link» (#3069.5): i due fogli sono la cosa
+    // stessa. Il clic segue il nome della voce: «Copia…» copia, Condividi apre il riquadro dove c'è (#3069.2).
     share: v('Condividi', 'share', 'p', 'condividere', ['condividi', 'invia', 'copia l\'indirizzo', 'copia link', 'copia il link',
       'copia url', 'copia l\'url', 'copia il collegamento']),
     redeemInvite: v('Invito', 'ticket', 'u', 'usare l\'invito', ['usa']),
@@ -187,9 +188,10 @@
       { copy: SEL, translate: SEL, search: SEL, readAloud: SEL }),
     // Copia solo quando la cosa stessa va negli appunti; prenderne l'indirizzo è Condividi (#3069.5). «Chiedi a Filo»
     // su un'immagine è l'Aiuto con l'immagine allegata: un'icona sola, l'Aiuto senza immagine fra le sue varianti.
-    immagine: contesto('su un\'immagine', ['redeemInvite', 'save', 'copy', 'openTab', 'search'], ['transcribe', 'saveForLater', 'share'],
+    // Modifica apre gli strumenti della foto (#2347).
+    immagine: contesto('su un\'immagine', ['redeemInvite', 'save', 'copy', 'edit', 'openTab', 'search'], ['transcribe', 'saveForLater', 'share'],
       { ...DEL_LINK, save: ['immagine', 'file'], copy: ['immagine'], share: ['link', 'indirizzoImmagine'], openTab: ['link'],
-        help: ['immagine', 'elemento'], search: ['immagine'], transcribe: ['immagine'] }),
+        help: ['immagine', 'elemento'], search: ['immagine'], transcribe: ['immagine'], edit: ['immagine'] }),
     link: contesto('su un collegamento', ['redeemInvite', 'openTab', 'save', 'saveForLater', 'share'], [],
       { ...DEL_LINK, openTab: ['link'], save: ['file'] }),
     media: contesto('su un filmato o un audio', ['playPause', 'mute', 'speed', 'transcribe', 'save', 'openTab', 'share'],

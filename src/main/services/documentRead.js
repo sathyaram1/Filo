@@ -110,6 +110,23 @@ function percorsoDiRete(percorso, { win = process.platform === 'win32', reti = n
   return C.diRete(p, { win, reti: lettere });
 }
 
+// LEGGI_DOCUMENTO punta a un altro computer in uno dei campi dove la lettura trova il percorso (#810.13): la porta delle
+// uscite lo guarda prima di ogni accesso al disco. Qui niente disco: lettere d'unità di rete comprese, è solo la regola.
+function reteDelDocumento(action, opzioni = {}) {
+  return campiDelDocumento().some((k) => typeof action?.[k] === 'string' && percorsoDiRete(action[k], opzioni));
+}
+
+// I campi dove LEGGI_DOCUMENTO trova il percorso, nell'ordine in cui la lettura li prende: li guarda anche la porta.
+function campiDelDocumento() {
+  if (!globalThis.SN_URL_EXFIL) require('../../shared/urlExfil.js');
+  return globalThis.SN_URL_EXFIL.CAMPI_DEL_DOCUMENTO;
+}
+
+function percorsoDelDocumento(action) {
+  for (const k of campiDelDocumento()) if (action && action[k] != null) return action[k];
+  return undefined;
+}
+
 /**
  * Il file di un bottone dei documenti o di un'azione sul file: assoluto o con ~, risolto. '' se non è un percorso di
  * questo tipo, null se porta a un altro computer fuori da `elenco` (nessun accesso al disco).
@@ -174,14 +191,14 @@ function parteRiconosciuta(chiave) {
  * porta dietro le marche che dicono da che parte si legge la riga: la busta le
  * toglie (servono anche a nascondere le marcature del prompt dentro una
  * parola), quindi al modello quel nome arriva senza, e riscrivendolo com'è
- * scritto non riapriva più niente (#551, quarto giro). La lista la tiene la
- * busta: qui la si chiede, non la si ricopia.
+ * scritto non riapriva più niente (#551, quarto giro). Lo stesso per i ═, che la
+ * busta spegne (#1562.5). La lista la tiene la busta: qui la si chiede.
  */
-function senzaInvisibili(s) {
+function comeLetto(s) {
   try {
     if (!globalThis.SN_ESTERNO) require('../../shared/contenutoEsterno.js');
     const E = globalThis.SN_ESTERNO;
-    if (E && typeof E.invisibiliTolti === 'function') return E.invisibiliTolti(s);
+    if (E && typeof E.nomeComeLetto === 'function') return E.nomeComeLetto(s);
   } catch (_) {}
   return s;
 }
@@ -192,7 +209,7 @@ function senzaInvisibili(s) {
  * invisibili di formattazione tolti.
  */
 function chiaveTollerante(nome) {
-  let s = senzaInvisibili(String(nome == null ? '' : nome));
+  let s = comeLetto(String(nome == null ? '' : nome));
   s = s.replace(TRATTINI, '-');
   // I puntini di sospensione, che la console di Windows scrive come tre punti: la stessa svista del trattino (#1317).
   s = s.replace(/…/g, '...');
@@ -454,6 +471,10 @@ async function readDocument(input, { cwd, da = 0 } = {}) {
   if (!full) return { ...base, error: 'no_path', detail: 'nessun percorso indicato' };
   base.path = full;
   base.name = path.basename(full);
+  // #810.14 — i file interni di Filo non sono documenti dell'utente: né col nome scritto né con quello ritrovato.
+  const DatiFilo = require('./datiFilo');
+  const interno = (p) => ({ ...base, path: p, error: 'dati_filo', detail: DatiFilo.FRASE });
+  if (DatiFilo.dentro(full) || DatiFilo.dentro(String(input == null ? '' : input))) return interno(full);
 
   let st;
   try {
@@ -470,6 +491,7 @@ async function readDocument(input, { cwd, da = 0 } = {}) {
     full = alt.path;
     base.path = full;
     base.name = path.basename(full);
+    if (DatiFilo.dentro(full)) return interno(full);
   }
   if (st.isDirectory()) {
     return { ...base, error: 'is_directory', detail: 'quello è il percorso di una cartella, non di un file' };
@@ -559,6 +581,8 @@ module.exports = {
   // esportati per gli unit test e per chi formatta l'osservazione
   normalizePath,
   percorsoDiRete,
+  reteDelDocumento,
+  percorsoDelDocumento,
   percorsoDelFile,
   chiaveTollerante,
   nomiCombaciano,

@@ -4,6 +4,7 @@
 'use strict';
 
 const Foto = require('./fotoDellaPagina');
+const { paginaDiFilo } = require('./fotoPerAssistente');
 const { interseca } = require('./campiNeiRiquadri');
 const Fonti = require('./fontiSchermo');
 
@@ -465,9 +466,13 @@ function crea({ sistema = null } = {}) {
     const tutto = acceso(settings);
     const richiesta = String(action.finestra ?? action.nome ?? '').trim();
     const scegliIn = (elencate) => {
+      // #1007 — la finestra di un'applicazione segnata «mai» non si elenca e non si guarda: qui il sistema dà solo il
+      // titolo, e il nome dell'applicazione si cerca lì dentro.
+      const P = globalThis.SN_APP_PERMESSE;
+      const ammesse = P ? elencate.voci.filter((v) => v.filo || v.tipo !== 'finestra' || P.statoDi(settings, v.nome) !== 'mai') : elencate.voci;
       // «Quella che l'utente ha davanti», nell'elenco che legge il modello, è la pagina della richiesta, non il fuoco.
-      const sua = scegliFilo(elencate.voci, 'filo', da || {});
-      const voci = sua ? elencate.voci.map((v) => (v.filo ? { ...v, attiva: v === sua.voce } : v)) : elencate.voci;
+      const sua = scegliFilo(ammesse, 'filo', da || {});
+      const voci = sua ? ammesse.map((v) => (v.filo ? { ...v, attiva: v === sua.voce } : v)) : ammesse;
       if (mostrata && mostrata.id) {
         const v = voci.find((x) => x.id === String(mostrata.id));
         return { voci, scelta: v ? { voce: v } : { persa: true } };
@@ -551,7 +556,9 @@ function crea({ sistema = null } = {}) {
       const scatta = () => Foto.fotoPerModello(w.wc);
       const r = w.dietro && typeof s.fotografa === 'function' ? await s.fotografa(w, scatta) : await scatta();
       if (!r.ok && r.code !== 'vuota') return { errore: `la foto non è partita: ${Foto.perche(r.code)}` };
-      return immagineDa(r.ok ? r.img : null);
+      // `diFilo`: la foto è di una pagina di Filo prima e dopo lo scatto, non di un sito aperto intanto nella stessa scheda.
+      const dopo = s.finestreFilo().find((x) => x.id === f.id);
+      return { ...immagineDa(r.ok ? r.img : null), diFilo: paginaDiFilo(w.url) && !!dopo && paginaDiFilo(dopo.url) };
     }
     if (f.tipo === SELETTORE || f.tipo === 'schermo') return catturaConFilo(f);
     const trovata = (await fontiVere('window', latoCattura())).find((x) => x.id === f.id);
@@ -652,7 +659,7 @@ function crea({ sistema = null } = {}) {
     const cosa = String(action.domanda || '').trim();
     let testo = '';
     try {
-      testo = String(await leggi({ dataUrl: img.dataUrl, finestra: nome, domanda: String(domanda || '').trim(), cosa }) || '').trim();
+      testo = String(await leggi({ dataUrl: img.dataUrl, finestra: nome, domanda: String(domanda || '').trim(), cosa, diFilo: img.diFilo === true }) || '').trim();
     } catch (e) {
       const frase = (fraseErrore && fraseErrore(e)) || 'il modello che legge le immagini non ha risposto';
       return { executed: false, kept: false, output: { finestra: nome, tipo: f.tipo, filo: !!f.filo, errore: frase } };

@@ -12,7 +12,7 @@
     scheda: 'aprire, chiudere o usare schede e pagine',
     home: 'cambiare la home e la barra laterale',
     promemoria: 'mettere, spostare o togliere timer, sveglie ed eventi in calendario',
-    file: 'mostrare, rinominare o eliminare file e scrivere appunti',
+    file: 'mostrare, rinominare, eliminare o rimettere file e scrivere appunti',
     computer: 'usare il computer: comandi, volume, rete, schermo',
     web: 'disegnare immagini',
     memoria: 'scrivere o correggere quello che Filo ricorda di te',
@@ -72,6 +72,7 @@
       richiesta: rigaRichiesta(richiesta).slice(0, 4000),
       perimetro: null,
       sempre: (Array.isArray(sempre) ? sempre : []).filter((f) => DICHIARABILI.includes(f)),
+      dalMessaggio: [],
       contaminato: false,
       letto: [],
       siti: [],
@@ -87,6 +88,13 @@
   // Se lo è davvero lo dicono le fonti della chat (contamina, da #530): un tratto compattato le ha già tolte.
   function erede(prec, opzioni = {}) {
     const c = nuovo({ ...opzioni, chatId: opzioni.chatId || (prec && prec.chatId) || '' });
+    // «Metti una sveglia», «A che ora?», «alle 7»: quello che il messaggio prima chiedeva e non è ancora stato fatto vale
+    // per un messaggio in più. Quello già fatto no: una pagina letta dopo lo userebbe al posto dell'utente.
+    if (prec && !prec.ereditaChiesto) {
+      const fatte = (Array.isArray(prec.registro) ? prec.registro : []).filter((r) => r.tipo === 'azione').map((r) => r.uscita);
+      const aperte = (prec.registro && Array.isArray(prec.dalMessaggio) ? prec.dalMessaggio : []).filter((f) => DICHIARABILI.includes(f) && !fatte.includes(f));
+      if (aperte.length) { c.dalMessaggio = aperte; c.ereditaChiesto = true; }
+    }
     if (!prec || !prec.contaminato) return c;
     c.perimetro = Array.isArray(prec.perimetro) ? prec.perimetro.filter((f) => DICHIARABILI.includes(f)) : [];
     // Quello che la superficie concede per nascita (una scheda osservata) resta della conversazione, come il testo letto.
@@ -110,6 +118,21 @@
     c.perimetro = buone;
     scrivi(c, { tipo: 'dichiarazione', uscite: buone, ignorate });
     return { ok: true, perimetro: buone.slice(), ignorate };
+  }
+
+  // Le famiglie chieste dalle sole parole dell'utente (#3269): le ha lette chi non ha davanti testo di altri, quindi valgono
+  // anche dopo la prima lettura. Stanno a parte dal dichiarato: il modello che dichiara altro non le toglie. Chi chiama
+  // garantisce che il messaggio non porti testo incollato (Corsia.parte).
+  function daMessaggio(c, famiglie) {
+    if (!c) return;
+    if (!Array.isArray(c.dalMessaggio)) c.dalMessaggio = [];
+    const buone = [...new Set((Array.isArray(famiglie) ? famiglie : []).filter((f) => DICHIARABILI.includes(f)))];
+    // Chiesta di nuovo adesso: è di questo messaggio, e se resta da fare vale anche per il prossimo.
+    if (buone.length) c.ereditaChiesto = false;
+    const nuove = buone.filter((f) => !c.dalMessaggio.includes(f));
+    if (!nuove.length) return;
+    c.dalMessaggio.push(...nuove);
+    scrivi(c, { tipo: 'dal-messaggio', uscite: nuove });
   }
 
   // La prima lettura di testo di altri fissa il perimetro: chi non ha dichiarato resta con la sola chat.
@@ -146,7 +169,7 @@
 
   function usciteVive(c) {
     if (!c) return [];
-    return [...new Set([...(c.perimetro || []), ...(c.sempre || []), ...(c.allargamenti || [])])];
+    return [...new Set([...(c.perimetro || []), ...(c.sempre || []), ...(c.dalMessaggio || []), ...(c.allargamenti || [])])];
   }
 
   // Il verdetto del perimetro su un'azione. Finché il compito non ha letto testo di altri l'unica autorità è l'utente:
@@ -184,6 +207,7 @@
       dichiarato: Array.isArray(c.perimetro) && reg.some((r) => r.tipo === 'dichiarazione'),
       perimetro: Array.isArray(c.perimetro) ? c.perimetro.slice() : null,
       sempre: (c.sempre || []).slice(),
+      dalMessaggio: (c.dalMessaggio || []).slice(),
       contaminato: !!c.contaminato,
       ereditato: !!c.ereditato,
       letto: (c.letto || []).slice(),
@@ -199,7 +223,7 @@
 
   global.SN_PERIMETRO = Object.freeze({
     FAMIGLIE, DICHIARABILI, DICHIARA, MAX_RICHIESTA, MAX_RIGHE,
-    classeDi, etichetta, rigaRichiesta, nuovo, erede, dichiara, contamina, lettura, allarga, usciteVive, verdetto,
+    classeDi, etichetta, rigaRichiesta, nuovo, erede, dichiara, daMessaggio, contamina, lettura, allarga, usciteVive, verdetto,
     frasePerche, azione, riassunto,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

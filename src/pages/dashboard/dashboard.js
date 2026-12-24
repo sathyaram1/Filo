@@ -5,6 +5,10 @@
 'use strict';
 
 const { MSG } = self.SN_MSG;
+// La home aperta come chat accanto a una pagina (#2259): niente colonne, popup dell'avvio né accoglienza (dashboard.accanto.js).
+const ACCANTO = new URLSearchParams(location.search).get('accanto') === '1';
+let fineAvvio = () => {};
+const avvioFinito = new Promise((ok) => { fineAvvio = ok; });
 
 const $ = (id) => document.getElementById(id);
 const body = document.body;
@@ -61,6 +65,8 @@ const chiudiRipresa = () => {
   if (ripresa && ripresa.tasto) {
     const riga = ripresa.tasto.parentElement;
     ripresa.tasto.remove();
+    // «Basta così» accanto al «Continua» dei 40 passi (#782): l'offerta finisce per tutti e due.
+    if (ripresa.basta) ripresa.basta.remove();
     if (riga && !riga.childElementCount) riga.remove();
   }
   ripresa = null;
@@ -182,6 +188,8 @@ let ripresaInAttesa = null;
 // #867 — il segno sulla bolla dell'utente per i cambi di stato che il suo messaggio ha chiesto.
 const Cambi = self.SN_DASH_CAMBI;
 Cambi.init({ send });
+const Gomitolo = self.SN_DASH_GOMITOLO; // #1394: il gomitolo di fine risposta porta la sua conversazione, intera.
+Gomitolo.init({ storia: () => threadHistory, chatAttuale: () => chatId || '', send });
 // Le conversazioni delle altre app, righe ripiegate del filo a schermo (#974).
 const Righe = self.SN_DASH_RIGHE;
 Righe.init({
@@ -371,6 +379,16 @@ Accoglienza.init({
     const bolle = [...bubblesEl.querySelectorAll('.dash-bubble')];
     return bolle.some((b) => b.dataset.senzaCrediti === '1')
       && bolle.every((b) => b.dataset.senzaCrediti === '1' || b.classList.contains('dash-bubble-user'));
+  },
+  // Arrivato il modello, l'ultima domanda rimasta senza risposta parte come col suo «Riprova» (#1692.1): quello che
+  // l'utente ha scritto non si perde. Le altre risposte «senza crediti» non sono più vere e se ne vanno.
+  riprovaSenzaCrediti: () => {
+    const bolle = [...bubblesEl.querySelectorAll('.dash-bubble[data-senza-crediti="1"]')];
+    const ultima = bolle.filter((b) => typeof b._riprovaConICrediti === 'function').at(-1);
+    if (!ultima) return false;
+    for (const b of bolle) if (b !== ultima) b.remove();
+    ultima._riprovaConICrediti();
+    return true;
   },
   // Arrivano col messaggio appena scritto: la loro età parte da adesso.
   setSuggestions: (list) => { suggestions = list; suggerimentiDel = new Date().toISOString(); suggerimentiDelModello = true; renderSuggestions(); },
@@ -562,8 +580,12 @@ const portaFile = (dt) => Array.from(dt?.types || []).includes('Files') || daCha
 // per un collegamento il campo non si accende.
 const forseDaPagina = (dt) => !!self.SN_INDIRIZZI_TRASCINATI?.forseImmagine(dt);
 const spegniBersaglio = () => inputForm.classList.remove('dash-input-bersaglio');
+// Un riferimento lasciato sulla conversazione (il gomitolo di un'altra chat, #1394) va nel campo come lasciato lì; quello
+// partito da questa chat no: porterebbe la chat dentro sé stessa.
+const rifSullaChat = (e) => !!self.SN_TRASCINO_INTERNO?.porta(e.dataTransfer, 'riferimento') && !Gomitolo.inMano()
+  && !!(e.target && e.target.closest && e.target.closest('.dash-bubbles'));
 document.addEventListener('dragover', (e) => {
-  const file = portaFile(e.dataTransfer);
+  const file = portaFile(e.dataTransfer) || rifSullaChat(e);
   if (!file && !forseDaPagina(e.dataTransfer)) return;
   if (file) inputForm.classList.add('dash-input-bersaglio');
   if (e.defaultPrevented) return;
@@ -575,6 +597,7 @@ document.addEventListener('dragend', spegniBersaglio);
 document.addEventListener('drop', (e) => {
   spegniBersaglio();
   if (e.defaultPrevented) return;
+  if (rifSullaChat(e)) { e.preventDefault(); contaNellaChat(e.dataTransfer, riferimentoNelCampo(e.dataTransfer)); return; }
   if (!portaFile(e.dataTransfer)) {
     if (forseDaPagina(e.dataTransfer) && immagineDaPagina(e.dataTransfer)) { e.preventDefault(); contaNellaChat(e.dataTransfer, true); }
     return;
@@ -600,16 +623,30 @@ let lightboxEl = null;
 let filaLightbox = [];
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && lightboxEl?.classList.contains('open')) {
+    // Esc chiude prima gli strumenti della foto aperti sopra di lei, poi la foto.
+    const p = fotoLightbox && fotoLightbox.pannello();
+    if (p && p.aperto() && !p.bloccato()) return;
     e.preventDefault();
     closeLightbox();
     return;
   }
+  // Le frecce su un cursore degli strumenti lo muovono, non cambiano foto.
+  if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return;
   if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && filaLightbox.length && lightboxEl?.classList.contains('open')) {
     e.preventDefault();
     const n = filaLightbox.length;
-    const i = filaLightbox.indexOf(lightboxEl.querySelector('img').getAttribute('src'));
+    const i = filaLightbox.indexOf(srcLightbox());
     openLightbox(filaLightbox[(Math.max(0, i) + (e.key === 'ArrowRight' ? 1 : n - 1)) % n], filaLightbox);
   }
+});
+// «Modifica la foto» dal tasto destro su una foto della chat o su quella ingrandita (#2347): ingrandita qui, con gli strumenti.
+document.addEventListener('filo-ritocca', (e) => {
+  const img = e.target;
+  if (!img || img.tagName !== 'IMG' || !img.closest('.dash-bubble, #lightbox')) return;
+  e.preventDefault();
+  if (!img.closest('#lightbox')) openLightbox(img.currentSrc || img.src);
+  const p = fotoLightbox && fotoLightbox.pannello();
+  if (p) p.apri('tasto');
 });
 
 // Il tasto che aspetta le immagini (#1623.4): un clic annulla l'invio chiesto, e il messaggio resta nel campo.
@@ -744,6 +781,8 @@ chrome.runtime.onMessage.addListener((msg) => {
     filoParla(msg);
   } else if (msg?.type === MSG.FILO_LEZIONI_IMPARATE && msg.chat) {
     lezioniImparate(msg);
+  } else if (msg?.type === MSG.FILO_VAI_A && typeof msg.chat === 'string' && msg.chat) {
+    vaiAlPunto(msg).catch(() => {});
   } else if (msg?.type === MSG.FILO_CHATS_UPDATED && msg.rimessa) {
     Coda.rimettiChat(msg.rimessa).catch(() => {});
   } else if (msg?.type === MSG.FILO_CHATS_UPDATED && msg.nascosta) {
@@ -805,7 +844,7 @@ chrome.runtime.onMessage.addListener((msg) => {
     giroDashboard++;
     spinteDashboard++;
     // La frase arriva solo senza un modello (handlers/wallet.js): con un modello se ne va.
-    mostraSenzaModello(msg.message || '');
+    mostraSenzaModello(msg.message || '', msg.spiega, msg.configAssente);
     suggestions = Array.isArray(msg.suggestions) ? msg.suggestions : [];
     suggerimentiDel = msg.ts || null;
     suggerimentiDelModello = !(msg.senzaChiave || msg.message);
@@ -872,7 +911,7 @@ chrome.runtime.onMessage.addListener((msg) => {
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg?.type === MSG.TAB_IN_VISTA && msg.inVista) segnaHomeVista();
 });
-send({ type: MSG.TAB_IN_VISTA_GET }).then((r) => { if (!r || (r.inVista && !r.riserva)) segnaHomeVista(); }, () => segnaHomeVista());
+if (!ACCANTO) send({ type: MSG.TAB_IN_VISTA_GET }).then((r) => { if (!r || (r.inVista && !r.riserva)) segnaHomeVista(); }, () => segnaHomeVista());
 // Si scioglie quando questa home ha avuto risposta sull'allarme del conto: gli spec la aspettano prima di cambiare chi è owner.
 let fineAllarmeOwner = () => {};
 const allarmeOwnerChiesto = new Promise((ok) => { fineAllarmeOwner = ok; });
@@ -904,6 +943,8 @@ self.addEventListener('pagehide', () => {
   } catch (_) {}
 });
 
+if (ACCANTO) avviaAccanto();
+
 (async function init() {
   refreshAccountControl();
   await applySavedTheme();
@@ -921,13 +962,14 @@ self.addEventListener('pagehide', () => {
   // l'utente deve vedere è la conversazione, dal punto in cui era rimasta. Il
   // segno "già accolto" NON si scrive qui — si scrive quando l'intervista
   // finisce, altrimenti chi chiude la finestra adesso non la rivede più.
-  const onbState = await Accoglienza.fetchOnboarding();
+  // Accanto a una pagina l'accoglienza non si apre: è la prima conversazione, e sta nella home.
+  const onbState = ACCANTO ? null : await Accoglienza.fetchOnboarding();
   // #525 — una chat archiviata da riaprire (?chat=<id>). L'intervista di
   // benvenuto ha comunque la precedenza: è la PRIMA conversazione e va
   // finita, e durante l'intervista in archivio non c'è ancora niente.
   const reopenId = onbState ? null : chatIdFromUrl();
   const eventoId = onbState ? null : eventoFromUrl();
-  if (!onbState) contaQuandoVista();
+  if (!onbState && !ACCANTO) contaQuandoVista();
   // Suggerimenti, stato vivo e coda del filo insieme: niente di questo chiama il modello (#869).
   await Promise.all([
     onbState ? Promise.resolve() : loadDashboard().catch((e) => console.warn('[Filo] dashboard load', e)),
@@ -940,7 +982,9 @@ self.addEventListener('pagehide', () => {
   if (onbState) await Accoglienza.openOnboarding(onbState);
   // Nessuna intervista aperta: se l'ultima si era chiusa a metà, la home lo
   // dice — finché l'utente non risponde a quella riga.
-  else Accoglienza.refreshOnboardingNotice().catch(() => {});
+  else if (!ACCANTO) Accoglienza.refreshOnboardingNotice().catch(() => {});
+  fineAvvio();
+  if (ACCANTO) { fineRicompenseAvvio(); return; }
   richiestaDellAvviso(!!onbState).catch((e) => console.warn('[Filo] richiesta dall\'avviso', e));
   riprendiSeguitiOrfani().catch((e) => console.warn('[Filo] seguiti della pagina di prima', e));
   // Popup all'avvio, in sequenza per non sovrapporsi: prima il recap

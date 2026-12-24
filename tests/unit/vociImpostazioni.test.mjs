@@ -49,7 +49,7 @@ function foglie(o, base = '', out = []) {
 }
 const CAMPIONI = ['scuro', 'grande', 'sì', 'no', '12', '0,5', '1', 'privacy', 'automatico', 'off', 'openrouter',
   'sk-or-v1-abcdefgh1234', '20 euro', 'più vivaci', 'delicata', 'media', 'powershell', 'Rispondi breve.', 'automatica',
-  'aggiungi esempio.it', 'nessuno', 'Chat con Filo: deepseek', 'Chat con Filo: predefinito', 'tutto', 'sanità', 'y youtube.com', 'e editor'];
+  'aggiungi esempio.it', 'nessuno', 'Excel: usa', 'Chat con Filo: deepseek', 'Chat con Filo: predefinito', 'tutto', 'sanità', 'y youtube.com', 'e editor'];
 // Anche con le impostazioni di adesso: il modello di una funzione va altrove coi Modelli predefiniti accesi (#1602).
 function percorsiScrittiDa(setter) {
   const out = new Set();
@@ -95,7 +95,8 @@ const JS = {
   // #2400 — i preferiti Bluetooth e i nomi dati stanno in un file loro, caricato dalla stessa pagina; così il
   // componente delle altre applicazioni (#779).
   preferences: ['src/pages/preferences/preferences.js', 'src/pages/preferences/preferences-dispositivi.js',
-    'src/pages/preferences/preferences-altreApp.js'],
+    'src/pages/preferences/preferences-altreApp.js', 'src/pages/preferences/preferences-sfondo.js',
+    'src/pages/preferences/preferences-testoCampi.js'],
   security: 'src/pages/security/security.js',
   options: 'src/pages/options/options.js',
   altro: 'src/pages/options/altro.js',
@@ -174,7 +175,9 @@ test('sentinella: ogni voce delle pagine si cambia dalla chat, e la chiave la sc
       }
       const s = P.setterDi(percorso);
       assert.ok(s, `${percorso}: nessuna chiave di IMPOSTA_PREFERENZA dichiara di scriverlo (campo \`scrive\` in src/shared/preferences.js)`);
-      assert.ok(percorsiScrittiDa(s).has(percorso), `${percorso}: la chiave ${s.keys[0]} dice di scriverlo ma non lo scrive`);
+      // Una mappa mostrata come elenco (le applicazioni, #1007) vale scritta se ne è scritta una voce.
+      const scritti = percorsiScrittiDa(s);
+      assert.ok(scritti.has(percorso) || [...scritti].some((x) => x.startsWith(`${percorso}.`)), `${percorso}: la chiave ${s.keys[0]} dice di scriverlo ma non lo scrive`);
     }
   }
   assert.ok(contate > 60, `troppe poche voci (${contate}): la sentinella non sta guardando`);
@@ -316,7 +319,9 @@ test('elenchi di siti: aggiungi, togli, solo, svuota; un nome senza estensione �
   assert.equal(b('togli tiktok.com').elenco.op, 'togli');
   assert.equal(b('solo a.it, b.it').elenco.op, 'sostituisci');
   assert.deepEqual(b('svuota').elenco, { percorso: 'security.siteBlock.blacklist', op: 'sostituisci', voci: [], nome: 'Siti bloccati' });
-  assert.match(b('blocca facebook').rifiuto, /«facebook» non è un dominio/);
+  assert.match(b('blocca faceb').rifiuto, /«faceb» non è un dominio/);
+  // Un nome noto senza estensione è il sito che vuol dire (#590.7).
+  assert.deepEqual(b('blocca facebook').elenco.voci, ['facebook.com']);
   // Un nome accentato entra come dalla pagina Sicurezza, nella forma ASCII con cui il sito si confronta.
   assert.deepEqual(b('aggiungi münchen.de').elenco.voci, ['xn--mnchen-3ya.de']);
   assert.deepEqual(P.buildPreferencePartial('siti_fidati_cookie', 'https://www.Bücher.de/x').elenco.voci, ['xn--bcher-kva.de']);
@@ -413,6 +418,36 @@ test('una chiave detta a metà che indica più voci è un rifiuto con le chiavi,
     const r2 = P.buildPreferencePartial(s.keys[0], 'x');
     assert.ok(!(r2 && r2.rifiuto && /più impostazioni/.test(r2.rifiuto)), `${s.keys[0]} risulta ambigua`);
   }
+});
+
+const CODICE = /=>|\$\{|function|undefined|\[object/;
+
+test('#1921.2 ogni voce del catalogo ha un nome da leggere, anche quando si parla di tutte insieme («base.*»)', () => {
+  const nomi = Object.keys(K.VOCI).map((k) => {
+    const { nome } = K.voce(k);
+    assert.equal(typeof nome, 'string', `${k}: il nome non è un testo`);
+    assert.ok(nome.trim() && !CODICE.test(nome), `${k}: «${nome}»`);
+    return nome;
+  });
+  assert.equal(new Set(nomi).size, nomi.length, 'due voci con lo stesso nome');
+  // La singola resta col suo.
+  assert.match(K.voce('models.filo_chat').nome, /^modello per «.+»$/);
+});
+
+test('#1921.2 il rifiuto di una chiave a metà e di un valore dice i nomi, mai il codice', () => {
+  const nomi = (chiave) => P.buildPreferencePartial(chiave, 'x').rifiuto;
+  assert.match(nomi('modello'), /«modello di una funzione»/);
+  assert.match(nomi('applicazioni'), /«cosa può fare Filo in ogni applicazione del computer»/);
+  for (const s of P.PREF_SETTERS) {
+    for (const parola of s.keys.flatMap((k) => k.split(/[ _]/))) {
+      const r = P.buildPreferencePartial(parola, 'x');
+      if (r && r.rifiuto) assert.doesNotMatch(r.rifiuto, CODICE, parola);
+    }
+    assert.doesNotMatch(P.spiegaNonValida(s.keys[0], 'x').rifiuto, CODICE, s.keys[0]);
+  }
+  assert.match(P.spiegaNonValida('modello_funzione', '').rifiuto, /che «modello di una funzione» accetta/);
+  // Il nome mostrato vale come la chiave.
+  assert.ok(P.buildPreferencePartial('cosa può fare Filo in ogni applicazione del computer', 'Excel: usa').partial.altreApp);
 });
 
 test('le voci di lettura tornano automatiche con «predefinita», «di serie» o un no, invece di salvarle come nome', () => {

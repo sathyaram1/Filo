@@ -282,7 +282,7 @@
 
     return {
       ensureProviderCatalog, renderExcluded, collectExcluded, aggiungiAlSalvataggio, avvisaProduttore,
-      makeExcludedRow, addMissingExcluded,
+      makeExcludedRow, addMissingExcluded, renderExcludedDrift,
     };
   }
 

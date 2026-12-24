@@ -5,10 +5,11 @@ import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
+import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 import * as A from '../../scripts/lib/attesa-in-primo-piano.mjs';
 import { ganciDelProgetto } from '../../scripts/lib/ganci-del-progetto.mjs';
 
@@ -166,6 +167,126 @@ test('#3165: rifiuta il sotto-agente lanciato in primo piano per aspettare, lasc
   assert.equal(vero.status, 0, vero.stderr);
   assert.equal(JSON.parse(vero.stdout).hookSpecificOutput.permissionDecision, 'deny');
   assert.equal(lanciaGancio(chiamata('Agent', { description: 'Trova la fila', prompt: 'leggi' })).stdout, '');
+});
+
+// #3247: i 401 s dei verificatori di #1857 e #1716 erano quattro aspetta di fila in una chiamata senza timeout, che il
+// gancio non guardava nemmeno (niente «timeout», niente sleep).
+test('#3247: rifiuta l\'aspetta ripetuto in una chiamata in primo piano, anche senza timeout, e lascia quello da solo', () => {
+  const ASP = 'node "/tmp/filo-strumenti-1/scripts/routine-channel.mjs" aspetta abc';
+  const nega = (command, tool_name = 'Bash', extra = {}) => {
+    const e = A.decidiAttesa(chiamata(tool_name, { command, description: 'Wait for finish:check', ...extra }));
+    return e ? e.hookSpecificOutput.permissionDecision : null;
+  };
+  for (const c of [
+    `${ASP} 2>&1 | tail -5 || ${ASP} 2>&1 | tail -5 || ${ASP} 2>&1 | tail -5 || ${ASP} 2>&1 | tail -5`,
+    `${ASP} >/dev/null; ${ASP} >/dev/null; ${ASP}`,
+    `cd /tmp/filo-lavori/1 && ${ASP}\n${ASP}`,
+    `until ${ASP}; do :; done`,
+    `while ! ${ASP} >/dev/null; do echo ancora; done`,
+    `for i in 1 2 3; do ${ASP} || true; done`,
+  ]) assert.equal(nega(c), 'deny', c);
+  assert.equal(nega(`${ASP}; if ($LASTEXITCODE -eq 5) { ${ASP} }`, 'PowerShell'), 'deny');
+  assert.equal(A.aspettaNelComando(`${ASP} || ${ASP} || ${ASP} || ${ASP}`), 4);
+  const motivo = A.decidiAttesa(chiamata('Bash', { command: `${ASP} || ${ASP}` })).hookSpecificOutput.permissionDecisionReason;
+  assert.match(motivo, /2 comandi aspetta/);
+  assert.ok(motivo.includes(String(A.ATTESA_BLOCCANTE_MAX_S)), 'il rifiuto dice il tetto');
+  assert.match(motivo, /una volta per chiamata/, 'e la strada giusta');
+  assert.match(A.decidiAttesa(chiamata('Bash', { command: `until ${ASP}; do :; done` })).hookSpecificOutput.permissionDecisionReason, /in un ciclo/);
+
+  for (const c of [
+    ASP,
+    `cd /tmp/filo-lavori/1 && ${ASP} 2>&1 | tail -20`,
+    `${ASP}; echo "uscita $?"`,
+    'grep -n "aspetta" scripts/routine-channel.mjs | head',
+    'while IFS= read -r l; do echo "$l"; done < elenco',
+  ]) assert.equal(nega(c), null, c);
+  assert.equal(nega(`${ASP} || ${ASP}`, 'Bash', { run_in_background: true }), null, 'in sottofondo non ferma il turno');
+
+  const vero = lanciaGancio(chiamata('Bash', { command: `${ASP} 2>&1 | tail -5 || ${ASP} 2>&1 | tail -5`, description: 'Wait for finish:check' }));
+  assert.equal(vero.status, 0, vero.stderr);
+  assert.equal(JSON.parse(vero.stdout).hookSpecificOutput.permissionDecision, 'deny', 'il gancio vero lo vede anche senza timeout');
+  assert.equal(lanciaGancio(chiamata('Bash', { command: ASP })).stdout, '');
+});
+
+test('#3247: un aspetta da solo sta sotto il tetto, quindi il rilancio in una chiamata nuova è la strada giusta', async () => {
+  const { FETTA_MS } = await import('../../scripts/lib/aspetta-cartella.mjs');
+  assert.ok(FETTA_MS <= TETTO_MS, `la fetta (${FETTA_MS}) sta sotto il tetto (${TETTO_MS})`);
+});
+
+// #3262: i 400 s dei verificatori di #1857 e #1716 erano più chiamate aspetta nello stesso messaggio, ognuna da sola
+// nella sua chiamata: Claude Code le esegue una dopo l'altra e il turno resta fermo per la somma.
+const ASP_MSG = 'node "/tmp/filo-strumenti-1/scripts/routine-channel.mjs" aspetta abc';
+// Un blocco per riga, come scrive Claude Code: le righe di un messaggio condividono message.id.
+const rigaUso = (msgId, id, input, name = 'Bash') => JSON.stringify({
+  type: 'assistant', timestamp: '2026-12-14T10:00:00.000Z',
+  message: { id: msgId, role: 'assistant', content: [{ type: 'tool_use', id, name, input }] },
+});
+function transcriptFinto(righe, dir = cartellaTemporanea('attesa-msg-')) {
+  const f = join(dir, 'sessione.jsonl');
+  writeFileSync(f, `${righe.join('\n')}\n`);
+  return f;
+}
+const chiamataAspetta = (transcript_path, tool_use_id, extra = {}) => ({
+  ...chiamata('Bash', { command: `cd /tmp/filo-lavori/1 && ${ASP_MSG}`, description: 'Wait for finish:check' }),
+  session_id: 's', transcript_path, tool_use_id, ...extra,
+});
+
+test('#3262: due aspetta nello stesso messaggio, il gancio vero rifiuta il secondo e lascia il primo', () => {
+  const f = transcriptFinto([
+    rigaUso('msg_prima', 'toolu_0', { command: ASP_MSG }),
+    JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_0', content: 'uscita 5' }] } }),
+    rigaUso('msg_due', 'toolu_1', { command: `cd /tmp/filo-lavori/1 && ${ASP_MSG}`, description: 'Wait 1' }),
+    rigaUso('msg_due', 'toolu_2', { command: `cd /tmp/filo-lavori/1 && ${ASP_MSG}`, description: 'Wait 2' }),
+  ]);
+  const secondo = lanciaGancio(chiamataAspetta(f, 'toolu_2'));
+  assert.equal(secondo.status, 0, secondo.stderr);
+  const esito = JSON.parse(secondo.stdout).hookSpecificOutput;
+  assert.equal(esito.permissionDecision, 'deny');
+  assert.match(esito.permissionDecisionReason, /numero 2 dei 2 dello stesso messaggio/);
+  assert.match(esito.permissionDecisionReason, /Un aspetta per messaggio/);
+  assert.match(esito.permissionDecisionReason, /turno dopo/);
+  assert.equal(lanciaGancio(chiamataAspetta(f, 'toolu_1')).stdout, '', 'il primo aspetta del messaggio passa');
+  assert.equal(lanciaGancio(chiamataAspetta(f, 'toolu_0')).stdout, '', 'quello del messaggio prima è da solo');
+});
+
+test('#3262: un aspetta solo nel suo messaggio passa, anche accanto ad altre chiamate o a un aspetta in sottofondo', () => {
+  const f = transcriptFinto([
+    rigaUso('msg_a', 'toolu_r', { file_path: '/x' }, 'Read'),
+    rigaUso('msg_a', 'toolu_b', { command: `${ASP_MSG} || true`, run_in_background: true }),
+    rigaUso('msg_a', 'toolu_g', { command: 'grep -n aspetta scripts/routine-channel.mjs' }),
+    rigaUso('msg_a', 'toolu_a', { command: `cd /tmp/filo-lavori/1 && ${ASP_MSG}` }),
+  ]);
+  assert.equal(lanciaGancio(chiamataAspetta(f, 'toolu_a')).stdout, '');
+  assert.equal(A.decidiAttesa(chiamataAspetta(f, 'toolu_a')), null);
+  // Senza transcript, o senza la chiamata dentro, il gancio non indovina: decide la regola della chiamata sola.
+  assert.equal(A.decidiAttesa(chiamataAspetta('/non/esiste.jsonl', 'toolu_a')), null);
+  assert.equal(A.decidiAttesa(chiamataAspetta(f, 'toolu_altro')), null);
+  assert.equal(A.decidiAttesa(chiamataAspetta(f, '')), null);
+});
+
+test('#3262: in un sotto-agente cerca la chiamata nel suo transcript, sotto quello della sessione', () => {
+  const dir = cartellaTemporanea('attesa-sub-');
+  const sessione = transcriptFinto([rigaUso('msg_s', 'toolu_s', { command: 'ls' })], dir);
+  mkdirSync(join(dir, 'sessione', 'subagents'), { recursive: true });
+  writeFileSync(join(dir, 'sessione', 'subagents', 'agent-a05bb7e6.jsonl'), `${[
+    rigaUso('msg_sub', 'toolu_x', { command: ASP_MSG }),
+    rigaUso('msg_sub', 'toolu_y', { command: ASP_MSG }),
+    rigaUso('msg_sub', 'toolu_z', { command: ASP_MSG }),
+  ].join('\n')}\n`);
+  const terzo = lanciaGancio(chiamataAspetta(sessione, 'toolu_z', { agent_id: 'a05bb7e6' }));
+  assert.match(JSON.parse(terzo.stdout).hookSpecificOutput.permissionDecisionReason, /numero 3 dei 3/);
+  assert.equal(lanciaGancio(chiamataAspetta(sessione, 'toolu_x', { agent_id: 'a05bb7e6' })).stdout, '');
+  const senzaId = lanciaGancio(chiamataAspetta(sessione, 'toolu_y'));
+  assert.match(JSON.parse(senzaId.stdout).hookSpecificOutput.permissionDecisionReason, /numero 2 dei 3/, 'senza agent_id lo trova fra i transcript recenti');
+  assert.deepEqual(A.transcriptDaLeggere({ transcript_path: '/p/s.jsonl', agent_id: '../x' }), ['/p/s.jsonl'], 'un id storto non apre percorsi');
+});
+
+test('#3262: legge solo la coda del transcript, dall\'inizio di una riga', () => {
+  const f = transcriptFinto(['x'.repeat(5000), rigaUso('msg_c', 'toolu_c', { command: ASP_MSG })]);
+  const coda = A.codaDelFile(f, 1000);
+  assert.ok(coda.startsWith('{"type":"assistant"'), coda.slice(0, 40));
+  assert.deepEqual(A.aspettaDelMessaggio(coda, 'toolu_c'), ['toolu_c']);
+  assert.equal(A.codaDelFile(join(dirname(f), 'manca.jsonl')), '');
 });
 
 test('cablaggio: il gancio parte prima di Bash e PowerShell, anche nelle routine che riportano i ganci nelle impostazioni utente', () => {

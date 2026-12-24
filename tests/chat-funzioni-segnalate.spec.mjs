@@ -4,6 +4,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, chiamateAlModello } from './helpers/chatFinta.mjs';
 import { clickConfirm, confirmText, CONFIRM_HOST } from './helpers/confirm.mjs';
+import { DOPO_UNA_RICERCA } from './helpers/autonomia.mjs';
 
 const schede = (app) => app.evaluate(({ BrowserWindow }) => {
   const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w.isDestroyed())._filoTabs;
@@ -241,6 +242,181 @@ test('la proposta confermata: l\'assistente legge che l\'ha mandata l\'utente co
   await expect(chat.locator('.dash-bubble-filo', { hasText: 'L\'hai mandata tu.' }).last()).toBeVisible({ timeout: 15_000 });
   const visto = JSON.stringify((await chiamateAlModello(app)).at(-1));
   expect(visto).toContain('l\'utente, col pulsante di conferma: INVIA_FEEDBACK');
+});
+
+// #2371.1 — le strade dei comandi nuovi che non avevano una prova.
+test('«passa alla scheda prima» dalla chat porta davvero alla scheda prima', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const chat = await home(app);
+  const homeId = (await attiva(app)).id;
+  await openTab(testServer.html('<title>Pagina A</title><h1>A</h1>'));
+  await openTab(testServer.html('<title>Pagina B</title><h1>B</h1>'));
+  await portaDavanti(shell, homeId);
+  // Con tre schede «prima» e «dopo» sono due schede diverse.
+  const elenco = await schede(app);
+  const i = elenco.findIndex((t) => t.id === homeId);
+  const prima = elenco[(i - 1 + elenco.length) % elenco.length];
+  expect(elenco.length).toBeGreaterThanOrEqual(3);
+  await modelloFinto(app, [chiama('m1', 'MOSTRA_SCHEDA', { verso: 'prima' })]);
+  await chiedi(chat, 'passa alla scheda prima');
+  await expect.poll(async () => (await attiva(app)).id, { timeout: 10_000, message: 'la chat non è passata alla scheda prima' }).toBe(prima.id);
+});
+
+test('«riapri l\'ultima scheda chiusa» senza niente da riaprire: il modello lo sa, e non si apre niente', async ({ app }) => {
+  test.setTimeout(60_000);
+  const chat = await home(app);
+  const quante = (await schede(app)).length;
+  await modelloFinto(app, [chiama('r1', 'RIAPRI_SCHEDA', {}), { text: 'Non hai schede chiuse da riaprire.' }]);
+  await chiedi(chat, 'riapri l\'ultima scheda chiusa');
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Non hai schede chiuse da riaprire.' })).toBeVisible({ timeout: 15_000 });
+  expect(JSON.stringify((await chiamateAlModello(app)).at(-1))).toContain('nessuna scheda chiusa da riaprire');
+  expect(await schede(app)).toHaveLength(quante);
+});
+
+test('salva per dopo e cerca immagine sulla scheda indicata col numero, non su quella davanti', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const chat = await home(app);
+  const homeId = (await attiva(app)).id;
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  const foto = { a: testServer.asset(png, 'image/png'), b: testServer.asset(png, 'image/png') };
+  const pagina = (nome, img) => testServer.html(`<title>${nome}</title><img src="${img}" style="width:400px;height:300px">`);
+  const a = pagina('Pagina indicata', foto.a);
+  const b = pagina('Pagina guardata per ultima', foto.b);
+  await openTab(a);
+  await openTab(b);
+  await portaDavanti(shell, homeId);
+  const numero = (await schede(app)).findIndex((t) => t.url === a) + 1;
+  await app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    globalThis.__aperte = [];
+    const vera = tm.openTab.bind(tm);
+    tm.openTab = (url, opts) => {
+      if (!/^https:\/\/lens\.google\.com\//.test(String(url))) return vera(url, opts);
+      globalThis.__aperte.push(String(url));
+      return 'scheda-lens';
+    };
+  });
+
+  await modelloFinto(app, [chiama('l1', 'CERCA_IMMAGINE', { scheda: numero }), { text: 'Ecco la ricerca.' }]);
+  await chiedi(chat, `cerca l'immagine della scheda ${numero}`);
+  const bottone = chat.locator('button.dash-action-btn', { hasText: 'Google Lens' });
+  await expect(chat.locator(CONFIRM_HOST).or(bottone)).toBeVisible({ timeout: 15_000 });
+  if (await bottone.isVisible()) await bottone.click();
+  await expect.poll(() => confirmText(chat), { timeout: 8_000 }).toContain('Google Lens');
+  await clickConfirm(chat, 'ok');
+  await expect.poll(() => app.evaluate(() => globalThis.__aperte), { timeout: 10_000 })
+    .toEqual([`https://lens.google.com/uploadbyurl?url=${encodeURIComponent(foto.a)}`]);
+  await expect(chat.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+
+  await modelloFinto(app, [chiama('s1', 'SALVA_PER_DOPO', { scheda: numero }), { text: 'Salvata.' }]);
+  await chiedi(chat, `salva per dopo la scheda ${numero}`);
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_SAVED_PAGES.list()).map((p) => p.url)), { timeout: 10_000 }).toEqual([a]);
+  await expect.poll(async () => (await schede(app)).map((t) => t.url).filter((u) => u === a || u === b)).toEqual([b]);
+});
+
+// La pagina nominata nella conferma è quella salvata e chiusa, anche se intanto davanti ce n'è un'altra.
+test('«salvala per dopo» con la conferma: si salva la pagina nominata, e se è stata chiusa non se ne tocca un\'altra', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await home(app);
+  const homeId = (await attiva(app)).id;
+  const a = testServer.html('<title>Pagina nominata</title><h1>A</h1>');
+  const b = testServer.html('<title>Arrivata dopo</title><h1>B</h1>');
+  await openTab(a);
+  const esegui = (azione, opz) => app.evaluate(({ BrowserWindow }, { azione, opz, homeId }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    const t = tm.tabs.find((x) => x.id === homeId);
+    const sender = { url: t.view.webContents.getURL(), tab: { id: t.id }, wc: t.view.webContents };
+    return globalThis.SN_EXECUTE_FILO_ACTION(azione, { ...opz, sender }).then((r) => ({ r: JSON.parse(JSON.stringify(r)), azione }));
+  }, { azione, opz, homeId });
+  const chiesta = await esegui({ type: 'SALVA_PER_DOPO' }, { ...DOPO_UNA_RICERCA, soloConferma: true, parole: 'salvala per dopo' });
+  expect(chiesta.azione._titolo).toBe('Pagina nominata');
+  expect(chiesta.azione._targetIds).toHaveLength(1);
+  // Intanto l'utente ne apre un'altra, che ora è quella davanti.
+  await openTab(b);
+  const url = (r) => r.map((p) => p.url);
+  const fatta = await esegui(chiesta.azione, { confirmed: true, parole: 'salvala per dopo' });
+  expect(fatta.r.executed, JSON.stringify(fatta.r)).toBe(true);
+  expect(url(await app.evaluate(() => globalThis.SN_SAVED_PAGES.list()))).toEqual([a]);
+  await expect.poll(async () => (await schede(app)).some((t) => t.url === a)).toBe(false);
+  const ancora = await esegui(chiesta.azione, { confirmed: true, parole: 'salvala per dopo' });
+  expect(ancora.r.executed).toBeFalsy();
+  expect((await schede(app)).some((t) => t.url === b), 'chiusa un\'altra pagina').toBe(true);
+  expect(url(await app.evaluate(() => globalThis.SN_SAVED_PAGES.list()))).toEqual([a]);
+});
+
+test('«riapri l\'ultima» con la conferma: nomina quella che riapre, e se intanto l\'ultima è un\'altra non ne apre nessuna', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await home(app);
+  const homeId = (await attiva(app)).id;
+  const a = testServer.html('<title>Chiusa per prima</title><h1>A</h1>');
+  const b = testServer.html('<title>Chiusa dopo</title><h1>B</h1>');
+  await openTab(a);
+  await openTab(b);
+  const chiudi = async (u) => {
+    const id = (await schede(app)).find((t) => t.url === u).id;
+    await shell.evaluate((i) => window.filoShell.tabs.close(i), id);
+    await expect.poll(async () => (await schede(app)).some((t) => t.url === u)).toBe(false);
+  };
+  const esegui = (azione, opz) => app.evaluate(({ BrowserWindow }, { azione, opz, homeId }) => {
+    const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((x) => x.id === homeId);
+    const sender = { url: t.view.webContents.getURL(), tab: { id: t.id }, wc: t.view.webContents };
+    return globalThis.SN_EXECUTE_FILO_ACTION(azione, { ...opz, sender }).then((r) => ({ r: JSON.parse(JSON.stringify(r)), azione }));
+  }, { azione, opz, homeId });
+  await chiudi(a);
+  const chiesta = await esegui({ type: 'RIAPRI_SCHEDA' }, { ...DOPO_UNA_RICERCA, soloConferma: true, parole: 'riapri l\'ultima' });
+  expect(chiesta.azione._titolo).toBe('Chiusa per prima');
+  await chiudi(b);
+  const cambiata = await esegui({ ...chiesta.azione }, { confirmed: true, parole: 'riapri l\'ultima' });
+  expect(cambiata.r.executed).toBeFalsy();
+  expect(cambiata.r.output.error).toContain('è diventata un\'altra');
+  expect((await schede(app)).filter((t) => t.url === a || t.url === b)).toEqual([]);
+  const nuova = await esegui({ type: 'RIAPRI_SCHEDA' }, { ...DOPO_UNA_RICERCA, soloConferma: true, parole: 'riapri l\'ultima' });
+  expect(nuova.azione._titolo).toBe('Chiusa dopo');
+  expect((await esegui(nuova.azione, { confirmed: true, parole: 'riapri l\'ultima' })).r.executed).toBe(true);
+  expect((await schede(app)).map((t) => t.url).filter((u) => u === a || u === b)).toEqual([b]);
+});
+
+test('una domanda di discussione non fa nascere la proposta; il segno del modello decide e non si vede mai', async ({ app }) => {
+  test.setTimeout(90_000);
+  const chat = await home(app);
+  await spiaSegnalazioni(app);
+  const NON_SI_PUO = 'È una convenzione dei primi browser. Al momento non è possibile spostarle in Filo, ma è un\'idea interessante.';
+  await modelloFinto(app, [{ text: NON_SI_PUO }, { text: `${NON_SI_PUO} [[discusso]]` }, { text: `${NON_SI_PUO} [[chiesto]]` }]);
+  await chiedi(chat, 'perché tutti i browser hanno ancora le schede in alto?');
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'idea interessante' })).toHaveCount(1, { timeout: 15_000 });
+  await nessunaSegnalazione(app, chat);
+  // Le parole sembrano un comando, ma il modello che ha letto la conversazione dice che si ragionava.
+  await chiedi(chat, 'metti le schede in basso in un browser nuovo, per dire');
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'idea interessante' })).toHaveCount(2, { timeout: 15_000 });
+  await nessunaSegnalazione(app, chat);
+  // E al contrario: senza un verbo di comando, ma lo voleva.
+  await chiedi(chat, 'le schede starebbero bene in basso');
+  await expect.poll(() => confirmText(chat), { timeout: 15_000, message: 'il modello ha detto che era una richiesta, e la proposta non nasce' }).toContain('le schede starebbero bene in basso');
+  await clickConfirm(chat, 'cancel');
+  expect(await chat.locator('body').innerText()).not.toMatch(/\[\[/);
+});
+
+test('«una finestra in incognito per favore», spiegata a parole, fa nascere la proposta', async ({ app }) => {
+  test.setTimeout(60_000);
+  const chat = await home(app);
+  await spiaSegnalazioni(app);
+  await modelloFinto(app, [{ text: 'Per aprire una finestra in incognito premi Ctrl+Shift+N oppure clicca l\'icona Nuova finestra '
+    + 'incognito nella barra laterale: lì quello che visiti non resta.' }]);
+  await chiedi(chat, 'una finestra in incognito per favore');
+  await expect.poll(() => confirmText(chat), { timeout: 15_000 }).toContain('«Finestra in incognito»');
+  await clickConfirm(chat, 'cancel');
+});
+
+test('«metti il tema scuro. ho letto più volte quel feedback senza capirlo»: il tema cambia e la risposta arriva', async ({ app }) => {
+  test.setTimeout(60_000);
+  const chat = await home(app);
+  await modelloFinto(app, [
+    chiama('t1', 'IMPOSTA_PREFERENZA', { chiave: 'tema', valore: 'scuro' }),
+    { text: 'Quel feedback diceva che manca una funzione.' },
+  ]);
+  await chiedi(chat, 'metti il tema scuro. ho letto più volte quel feedback senza capirlo');
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'manca una funzione' })).toBeVisible({ timeout: 15_000 });
+  expect((await app.evaluate(() => globalThis.SN_STORAGE.getSettings())).theme).toBe('dark');
 });
 
 test('una riflessione senza richieste non fa nascere nessuna segnalazione (#2348)', async ({ app }) => {

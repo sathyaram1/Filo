@@ -66,6 +66,50 @@ test('le immagini trovate tornano come copie locali, nell\'ordine del motore, e 
   assert.notEqual(r.immagini[0].id, r.immagini[1].id);
 });
 
+test('i formati che si scaricano sono quelli che la risposta disegna: uno scaricato è sempre mostrabile, gli altri restano fuori', async () => {
+  require(join(ROOT, 'src', 'shared', 'immaginiRisposta.js'));
+  const I = globalThis.SN_IMMAGINI_RISPOSTA;
+  const FIRME = {
+    'image/png': PNG(41),
+    'image/jpeg': Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('jpeg-41')]),
+    'image/gif': Buffer.from('GIF89a-41'),
+    'image/webp': Buffer.concat([Buffer.from('RIFF'), Buffer.from([0, 0, 0, 0]), Buffer.from('WEBPVP8 41')]),
+    'image/avif': Buffer.concat([Buffer.from([0, 0, 0, 0x1c]), Buffer.from('ftypavif-41')]),
+    'image/svg+xml': Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>x</script></svg>'),
+    'image/bmp': Buffer.concat([Buffer.from('BM'), Buffer.from('bmp-41')]),
+  };
+  Chat._dip.tavily = async () => [];
+  Chat._dip.commons = async () => Object.keys(FIRME).map((t) => ({ immagine: `https://upload.wikimedia.org/f.${t.slice(6)}`, titolo: t, sito: 'commons.wikimedia.org' }));
+  reteFinta(Object.fromEntries(Object.entries(FIRME).map(([t, b]) => [`https://upload.wikimedia.org/f.${t.slice(6)}`, b])));
+  const r = await Chat.cerca('formati', {});
+  assert.deepEqual(r.immagini.map((i) => i.titolo).sort(), Object.keys(I.FORMATI).sort());
+  for (const i of r.immagini) assert.ok(I.srcSicuro(i.src), `${i.titolo} scaricata ma non disegnabile: ${i.src}`);
+});
+
+test('le foto già date al modello restano citabili ai turni dopo, finché la loro copia c\'è (#2272.1)', async () => {
+  require(join(ROOT, 'src', 'shared', 'immaginiRisposta.js'));
+  const I = globalThis.SN_IMMAGINI_RISPOSTA;
+  Chat._dip.tavily = async () => [];
+  Chat._dip.commons = async () => [
+    { immagine: 'https://upload.wikimedia.org/c1.png', titolo: 'Gnu', sito: 'commons.wikimedia.org' },
+    { immagine: 'https://upload.wikimedia.org/c2.png', titolo: 'Kudu', sito: 'commons.wikimedia.org' },
+  ];
+  reteFinta({ 'https://upload.wikimedia.org/c1.png': PNG(31), 'https://upload.wikimedia.org/c2.png': PNG(32) });
+  const r = await Chat.cerca('gnu', {});
+  const [, seconda] = r.immagini;
+  // Il turno dopo non cerca niente: il modello cita la seconda foto di prima.
+  const c = I.controllaConFonti(`Eccola di nuovo.\n\n[[immagine: ${seconda.id}]]`, [], Chat.giaViste());
+  assert.equal(c.text, 'Eccola di nuovo.');
+  assert.equal(c.immagini.length, 1);
+  assert.equal(c.immagini[0].voci[0].src, seconda.src);
+  assert.equal(c.immagini[0].voci[0].titolo, 'Kudu');
+  // Tolta la copia (la sua chat cancellata), il codice non vale più.
+  const { rmSync } = await import('node:fs');
+  rmSync(join(Copie.cartella(), Copie.nomeDa(seconda.src)));
+  assert.equal(Chat.giaViste().has(seconda.id), false);
+  assert.equal(I.controllaConFonti(`Eccola.\n\n[[immagine: ${seconda.id}]]`, [], Chat.giaViste()).immagini.length, 0);
+});
+
 test('senza chiave di ricerca resta Wikimedia Commons; senza risultati lo dice', async () => {
   let tavilyChiesto = false;
   Chat._dip.tavily = async () => { tavilyChiesto = true; return []; };

@@ -369,58 +369,6 @@ test('un numero che il registro cita e la lista non ha resta fuori dalla torta, 
   assert.equal(r.giri.ignoti, 1);
 });
 
-test('le colonne del grafico portano la data come si legge, non come si raggruppa', () => {
-  const r = S.compute({
-    range: S.rangeOf('7g', ORA),
-    feedbacks: [fb({ seq: 1, createdAt: g(1) })],
-    workerLog: [],
-  });
-  const p = r.ricevuti.serie.punti.find((x) => x.n > 0);
-  assert.match(p.label, /^\d{1,2}\/\d{1,2}\/\d{4}$/, `etichetta: ${p.label}`);
-  assert.equal(p.ids.length, 1);
-});
-
-// ── L'asse del tempo del grafico degli arrivi ───────────────────────────────
-// Senza le colonne vuote, due punte distanti tre mesi uscivano appiccicate e
-// larghe uguali: l'asse smetteva di essere il tempo e diventava l'elenco dei
-// periodi in cui era arrivato qualcosa.
-
-test('il grafico disegna una colonna per ogni periodo della finestra, vuoti compresi', () => {
-  const r = S.compute({
-    range: S.rangeOf('30g', ORA),
-    feedbacks: [fb({ seq: 1, createdAt: g(29) }), fb({ seq: 2, createdAt: g(0) })],
-    workerLog: [],
-  });
-  const punti = r.ricevuti.serie.punti;
-  assert.equal(r.ricevuti.serie.passo, 'giorno');
-  assert.equal(punti.length, 30, 'trenta giorni di finestra, trenta colonne');
-  assert.equal(punti[0].n, 1);
-  assert.equal(punti[punti.length - 1].n, 1);
-  // In mezzo ci sono i ventotto giorni in cui non è arrivato niente.
-  assert.equal(punti.filter((p) => p.n === 0).length, 28);
-  // Le colonne sono in ordine di tempo e ognuna dista un giorno dalla prima.
-  for (let i = 1; i < punti.length; i++) assert.ok(punti[i].t > punti[i - 1].t);
-});
-
-test('il passo si allarga con la finestra, e le colonne restano un numero leggibile', () => {
-  const conta = (giorni, arrivi) => S.compute({
-    range: { da: ORA - giorni * 24 * 3600 * 1000, a: ORA },
-    feedbacks: arrivi.map((n, i) => fb({ seq: i + 1, createdAt: g(n) })),
-    workerLog: [],
-  }).ricevuti.serie;
-  const settimane = conta(90, [89, 0]);
-  assert.equal(settimane.passo, 'settimana');
-  assert.ok(settimane.punti.length >= 13, `colonne: ${settimane.punti.length}`);
-  const mesi = conta(1000, [999, 0]);
-  assert.equal(mesi.passo, 'mese');
-  assert.ok(mesi.punti.length >= 32 && mesi.punti.length <= 40, `colonne: ${mesi.punti.length}`);
-  // Oltre i dieci anni si passa agli anni: a mesi, un secolo darebbe
-  // milleduecento colonne.
-  const anni = conta(36500, [36000, 0]);
-  assert.equal(anni.passo, 'anno');
-  assert.ok(anni.punti.length <= 120, `colonne: ${anni.punti.length}`);
-});
-
 // ── Un lavoro fermo aspetta l'owner, qualunque sia il motivo ────────────────
 // I motivi sono sei (FEEDBACK-STATES.md §5) e possono crescere. Tenerne un
 // elenco a mano voleva dire, per quelli non elencati, dare per «ancora in
@@ -587,15 +535,6 @@ test('regge liste vuote, voci storte e chiavi ostili', () => {
   });
   assert.ok(sporco.ricevuti.totale >= 0);
   assert.equal(sporco.lavorati.totale, 0);
-});
-
-test('la serie temporale raggruppa quando la finestra è lunga', () => {
-  const tanti = [];
-  for (let i = 0; i < 120; i += 1) tanti.push(fb({ seq: i + 1, createdAt: g(i) }));
-  const breve = S.compute({ range: S.rangeOf('30g', ORA), feedbacks: tanti, workerLog: [] });
-  assert.equal(breve.ricevuti.serie.passo, 'giorno');
-  const lunga = S.compute({ range: S.rangeOf('90g', ORA), feedbacks: tanti, workerLog: [] });
-  assert.equal(lunga.ricevuti.serie.passo, 'settimana');
 });
 
 test('senza i moduli condivisi il conto si ferma dicendo cosa manca', () => {
@@ -905,35 +844,6 @@ test('segnalazioni non lette: anche i loro numeri sono null, non zero', () => {
   // Il registro invece ha risposto: quei numeri si sanno.
   assert.equal(r.prober.lanciati, 1);
   assert.equal(r.lanci.totale, 1);
-});
-
-// ── Un anno di una o due cifre non è il Novecento ───────────────────────────
-// `new Date(1, 0, 1)` non è il 1° gennaio dell'anno 1: il costruttore mappa gli
-// anni da 0 a 99 sul Novecento e dà il 1901. Con una finestra scritta a mano
-// che parte dall'anno 0001, la riga sopra il grafico scriveva «dal 1/1/1» e la
-// prima colonna si chiamava «1901»: due date diverse per la stessa cosa, sulla
-// stessa schermata.
-
-test('la serie degli arrivi chiama gli anni col loro nome, anche sotto il cento', () => {
-  const r = S.rangeOf('custom', ORA, { da: '0001-01-01', a: '2026-12-31' });
-  const serie = S.serieTemporale([{ t: new Date('2026-06-15T10:00:00Z').getTime(), id: 'x' }], r);
-  assert.equal(serie.passo, 'anno', 'con una finestra di duemila anni il passo è l\'anno');
-  assert.equal(serie.punti[0].label, '1', `la prima colonna si chiama «${serie.punti[0].label}»`);
-  assert.equal(serie.punti[serie.punti.length - 1].label, '2026');
-  // E la colonna che contiene la segnalazione è quella giusta.
-  const piena = serie.punti.filter((p) => p.n > 0);
-  assert.equal(piena.length, 1);
-  assert.equal(piena[0].label, '2026');
-});
-
-test('anche col passo al giorno un anno sotto il cento resta quello scritto', () => {
-  const r = S.rangeOf('custom', ORA, { da: '0042-03-01', a: '0042-03-05' });
-  const serie = S.serieTemporale([{ t: new Date('0042-03-02T10:00:00Z').getTime(), id: 'y' }], r);
-  assert.equal(serie.passo, 'giorno');
-  assert.ok(
-    serie.punti.every((p) => /\/42$/.test(p.label)),
-    `le colonne non sono dell'anno 42: ${serie.punti.map((p) => p.label).join(', ')}`,
-  );
 });
 
 // ── #997: ogni conto porta i suoi id, e un esito non letto non è zero ───────

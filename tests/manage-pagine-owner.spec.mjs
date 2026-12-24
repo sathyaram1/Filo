@@ -10,7 +10,7 @@ import { GESTIONE, apriScheda, ricaricaSu } from './helpers/gestione.mjs';
 
 const SHOTS = 'tests/.shots';
 const IMPOSTAZIONI_DI_TUTTI = ['Modelli', 'Altro', 'Sicurezza', 'Trasparenza', 'Novità', 'Preferenze'];
-const APP_DI_TUTTI = ['Editor', 'Deck builder MTG', 'Aperti per dopo', 'Download', 'Memorie', 'Bacheca'];
+const SOLO_OWNER = ['Gestione', 'Modelli predefiniti', 'Inviti e utenti', 'Feedback'];
 
 const popupAperti = (app) => app.windows().filter((w) => { try { return !w.isClosed() && w.url().startsWith('data:text/html'); } catch (_) { return false; } });
 
@@ -49,20 +49,20 @@ async function apriIndirizzo(app, shell, url) {
 
 test('da owner il menu Impostazioni non ha più Modelli predefiniti e il menu App porta a Gestione; per gli altri i menu sono quelli di prima', async ({ app, shell }) => {
   expect(await vociDelMenu(app, shell, 'nav-settings')).toEqual(IMPOSTAZIONI_DI_TUTTI);
-  expect(await vociDelMenu(app, shell, 'nav-apps')).toEqual(APP_DI_TUTTI);
+  // Le app di tutti le decide la shell (ne arrivano di nuove): qui si prova che l'owner ha in più solo Gestione.
+  const appDiTutti = await vociDelMenu(app, shell, 'nav-apps');
+  expect(appDiTutti).toContain('Editor');
+  for (const fuori of SOLO_OWNER) expect(appDiTutti).not.toContain(fuori);
 
   await shellDaOwner(app, true);
   expect(await vociDelMenu(app, shell, 'nav-settings')).toEqual(IMPOSTAZIONI_DI_TUTTI);
-  const appOwner = await vociDelMenu(app, shell, 'nav-apps');
-  expect(appOwner.slice(0, APP_DI_TUTTI.length)).toEqual(APP_DI_TUTTI);
-  expect(appOwner).toContain('Gestione');
   // «Feedback» era la vecchia posta, tolta (#1051): Gestione la sostituisce.
-  for (const fuori of ['Modelli predefiniti', 'Inviti e utenti', 'Feedback']) expect(appOwner).not.toContain(fuori);
+  expect(await vociDelMenu(app, shell, 'nav-apps')).toEqual([...appDiTutti, 'Gestione']);
 
   // Tornato utente comune, tutto come prima.
   await shellDaOwner(app, false);
   expect(await vociDelMenu(app, shell, 'nav-settings')).toEqual(IMPOSTAZIONI_DI_TUTTI);
-  expect(await vociDelMenu(app, shell, 'nav-apps')).toEqual(APP_DI_TUTTI);
+  expect(await vociDelMenu(app, shell, 'nav-apps')).toEqual(appDiTutti);
 });
 
 test('i vecchi indirizzi di Modelli predefiniti e di Inviti e utenti aprono Gestione sulla sezione giusta', async ({ app, shell }) => {
@@ -117,28 +117,20 @@ test('il vecchio indirizzo della posta dei feedback e /feedback dell\'owner apro
   expect(await schedeSu('filo://feedback/')).toBe(0);
 });
 
-test('il rimando della pagina Crediti porta a Utenti, in Gestione', async ({ openTab }) => {
-  const crediti = await openTab('filo://credits/credits.html');
-  const link = crediti.locator('#ownerLink a');
-  await expect(link).toHaveAttribute('href', `${GESTIONE}#utenti`);
-  // Il rimando lo vede solo l'owner: qui lo si scopre a mano, quello che conta è dove porta.
-  await crediti.evaluate(() => { document.getElementById('ownerLink').hidden = false; });
-  await link.click();
-  await crediti.waitForURL(GESTIONE);
-  await expect(crediti.locator('.mg-tab--active[data-tab="utenti"]')).toBeVisible();
-  await expect(crediti.locator('#ownerDenied')).toBeVisible({ timeout: 10_000 });
-});
-
 // Le risposte del main per un owner, finte: la scheda si prova come la vede lui, e si registra cosa chiede.
 function mainDaOwner({ config }) {
   window.__sent = [];
   const overview = {
-    config: { invitesRemaining: 9, entryCredits: 5000, dailyCredits: 100, eurUsd: 1.2, eurUsdAt: '2026-10-10', maxGrantUsd: 50 },
-    totals: { users: 2, totalLimitUsd: 4.2, maxGrantUsd: 50 },
+    // La forma della vista del server dei posti (#3148).
+    config: { limiteSettimanaleUsd: 11, sogliaLeggeraPct: 90, postiMassimi: 25, giorniPostoAttivo: 14, postiNuoviPerRete: 3,
+      sogliaFrenoComunePct: 10, invitesMaxUses: 3, moltiplicatore: 3, margineFinitoUsd: 5,
+      chiaviAnthropic: [{ rinnovoGiorno: 13, importoUsd: 200 }], ripiegoPagamento: true },
+    limiteProposto: 11.08,
+    posti: { attivi: 2, totali: 2, massimi: 25, inAttesa: 0 },
     ownerInvites: [],
     users: [
-      { pseudonym: 'abcdef0123456789', balance: { credits: 4000, creditsGranted: 5000, usageUsd: 0.3 }, invitedBy: 'owner', createdAt: '2026-10-01T08:00:00.000Z', usage: { rows: 3 } },
-      { pseudonym: '0123456789abcdef', balance: { credits: 5000, creditsGranted: 5000, usageUsd: 0 }, invitedBy: 'owner', createdAt: '2026-10-02T08:00:00.000Z', usage: { rows: 0 } },
+      { pseudonym: 'abcdef0123456789', limiteUsd: 11, usoUsd: 3, attivo: true, entrata: 'libero', createdAt: '2026-10-01T08:00:00.000Z' },
+      { pseudonym: '0123456789abcdef', limiteUsd: 11, usoUsd: 0, attivo: true, entrata: 'libero', createdAt: '2026-10-02T08:00:00.000Z' },
     ],
   };
   const stub = async (msg) => {
@@ -171,7 +163,7 @@ test('in Gestione le due schede funzionano come le pagine di prima: i numeri si 
   const utenti = page.locator('#ownerNumeri .sn-wallet-numero').first();
   await expect(page.locator('#ownerSection')).toBeVisible({ timeout: 10_000 });
   await expect(utenti).toContainText('2');
-  await expect(utenti).toContainText('utenti');
+  await expect(utenti).toContainText('posti attivi su 25');
   await expect(page.locator('#ownerUsers tbody tr.sn-wallet-user')).toHaveCount(2);
 
   await apriScheda(page, 'predefiniti');

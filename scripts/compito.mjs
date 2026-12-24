@@ -17,8 +17,9 @@ const K = globalThis.SN_COMPITI;
 const INDIRIZZO = 'https://europe-west1-filo-8b9cb.cloudfunctions.net/ownerCompiti';
 const USO = [
   'Uso: node scripts/compito.mjs <comando>',
-  `  crea --titolo "…" [--urgenza N] [--modello m] [--sforzo s] [--ambito a] [--istruzioni "…" | --istruzioni -]`,
+  `  crea --titolo "…" [--non-prima-di Q] [--urgenza N] [--modello m] [--sforzo s] [--ambito a] [--istruzioni "…" | --istruzioni -]`,
   `                         urgenza da ${K.URGENZA.min} a ${K.URGENZA.max} (senza: ${K.URGENZA.nuovo}); modello fra ${K.MODELLI.join(', ')}; sforzo fra ${K.SFORZI.join(', ')}; ambito fra ${K.AMBITI.join(', ')} (server solo da un biglietto fidato)`,
+  '                         Q: +2h, +1d, "2026-12-20 09:00" o "20/12/2026 09:00" in ora italiana, o ISO con la zona; senza, parte al suo turno',
   '  elenco                 gli aperti e in corso, nell\'ordine in cui il server li darebbe, e gli ultimi chiusi',
   '  annulla C-n            un compito scritto a mano ancora in attesa',
 ].join('\n');
@@ -34,11 +35,11 @@ export function leggiArgomenti(argv) {
   if (cmd === 'crea') {
     const out = { cmd, compito: { urgenza: K.URGENZA.nuovo } };
     for (let i = 1; i < a.length; i++) {
-      const m = /^--(titolo|urgenza|modello|sforzo|ambito|istruzioni)(?:=(.*))?$/s.exec(a[i]);
+      const m = /^--(titolo|urgenza|modello|sforzo|ambito|istruzioni|non-prima-di)(?:=(.*))?$/s.exec(a[i]);
       if (!m) return { errore: `"${a[i].slice(0, 40)}" non vale qui.\n${USO}` };
       const v = m[2] !== undefined ? m[2] : a[++i];
       if (v === undefined) return { errore: `--${m[1]} vuole un valore.` };
-      out.compito[m[1]] = v;
+      out.compito[m[1] === 'non-prima-di' ? 'nonPrimaDi' : m[1]] = v;
     }
     if (out.compito.titolo === undefined) return { errore: `crea vuole --titolo "…".\n${USO}` };
     return out;
@@ -52,11 +53,12 @@ export function nonFidati(compiti) {
 }
 
 /** L'elenco per il terminale, coi caratteri di controllo resi visibili. PURA. */
-export function formattaElenco(r) {
+export function formattaElenco(r, adessoMs = Date.now()) {
   const d = K.dividi(r);
   const riga = (c) => {
     const costo = K.costoTesto(K.costoTotale(c), K.costoParziale(c));
-    const pezzi = [`u ${c.urgenza}`, K.modelloTesto(c.modello, c.sforzo), K.nomeStato(c)];
+    const attesa = K.attesaTesto(c, adessoMs);
+    const pezzi = [`u ${c.urgenza}`, K.modelloTesto(c.modello, c.sforzo), attesa ? `${K.nomeStato(c)}, ${attesa}` : K.nomeStato(c)];
     if (c.esito) pezzi.push(c.esito);
     if (costo) pezzi.push(costo);
     return `  ${visibile(K.etichetta(c))}  [${pezzi.map((p) => visibile(String(p))).join(' · ')}]`;
@@ -121,7 +123,7 @@ async function leggiStdin() {
 export async function esegui(argv, io = {}) {
   const {
     chiama = chiamaOwner, bigliettoLocale = segretoLocale, bigliettoLettura = segretoLettura, sporca = sporcaSessione, stdin = leggiStdin,
-    scrivi = (s) => console.log(s), errore = (s) => console.error(s),
+    scrivi = (s) => console.log(s), errore = (s) => console.error(s), adesso = () => Date.now(),
   } = io;
   if (argv.some((x) => x === '--help' || x === '-h')) { scrivi(USO); return 0; }
   const a = leggiArgomenti(argv);
@@ -141,10 +143,12 @@ export async function esegui(argv, io = {}) {
   try {
     if (a.cmd === 'crea') {
       if (a.compito.istruzioni === '-') a.compito.istruzioni = await stdin();
-      const v = K.validaNuovo(a.compito);
+      const v = K.validaNuovo(a.compito, undefined, adesso());
       if (!v.ok) { errore(`RIFIUTATO: ${v.testo} Non ho mandato niente.`); return 1; }
       const r = await chiama(Object.assign({ op: 'crea', compito: v.compito }, await daSessione()));
-      scrivi(`OK: compito ${visibile(r.id || '')} creato (${r.fiducia === 'fidato' ? 'fidato' : 'non fidato'}${r.riservato ? ', riservato' : ''}).`);
+      const q = K.confermaNonPrimaDi(v.compito.nonPrimaDi, r.nonPrimaDi);
+      scrivi(`OK: compito ${visibile(r.id || '')} creato (${r.fiducia === 'fidato' ? 'fidato' : 'non fidato'}${r.riservato ? ', riservato' : ''})${q.ok && q.testo ? `, ${q.testo}` : ''}.`);
+      if (!q.ok) errore(`ATTENZIONE: ${q.testo} Se non deve partire adesso: node scripts/compito.mjs annulla ${visibile(r.id || 'C-n')}.`);
       return 0;
     }
     if (a.cmd === 'elenco') {
@@ -153,7 +157,7 @@ export async function esegui(argv, io = {}) {
       const nf = nonFidati([].concat(r.aperti || [], r.storico || []));
       // Il server legge le radici di ogni compito non fidato (#1918): il timbro su quelle ripulisce la sessione.
       if (nf.length) errore(await sporca('elenco dei compiti', [`titoli di compiti non fidati (${nf.slice(0, 10).join(', ')}${nf.length > 10 ? ', …' : ''})`], { letti: nf.map((id) => ({ tipo: 'compito', id: String(id) })) }));
-      scrivi(formattaElenco(r));
+      scrivi(formattaElenco(r, adesso()));
       return 0;
     }
     if (a.cmd === 'annulla') {

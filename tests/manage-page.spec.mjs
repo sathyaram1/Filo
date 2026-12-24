@@ -502,13 +502,14 @@ test('le sessioni in parallelo si leggono dalla config e il salvataggio manda il
   await expect(campo).toBeEnabled();
   await expect(campo).toHaveValue('6');
   // I limiti vengono dal registro, non dall'HTML.
-  await expect(campo).toHaveAttribute('max', '20');
+  await expect(campo).toHaveAttribute('max', '40');
 
-  await campo.fill('12');
+  await campo.fill('40');
   await page.locator('#mgMaxSessionsSave').click();
   await expect(page.locator('#mgMaxSessionsMsg')).toHaveText('Salvato.');
-  await expect.poll(() => page.evaluate(() => window.__sessionsSets)).toEqual([{ maxSessions: 12 }]);
-  await expect.poll(() => page.evaluate(() => window.__sessions.maxSessions)).toBe(12);
+  await expect.poll(() => page.evaluate(() => window.__sessionsSets)).toEqual([{ maxSessions: 40 }]);
+  await expect.poll(() => page.evaluate(() => window.__sessions.maxSessions)).toBe(40);
+  await expect(campo).toHaveValue('40');
 
   // Invio salva come il pulsante: due strade, una cosa sola.
   await campo.fill('3');
@@ -522,17 +523,17 @@ test('un numero di sessioni fuori intervallo non parte, e il rifiuto dice l\'int
   await page.evaluate(() => window.__mgTest.setAdmin(true));
   await page.evaluate(() => window.__mgTest.loadSessions());
 
-  for (const storto of ['0', '21', '']) {
+  for (const storto of ['0', '41', '']) {
     await page.locator('#mgMaxSessions').fill(storto);
     await page.locator('#mgMaxSessionsSave').click();
-    await expect(page.locator('#mgMaxSessionsMsg')).toContainText('da 1 a 20');
+    await expect(page.locator('#mgMaxSessionsMsg')).toContainText('da 1 a 40');
   }
   // Un campo numerico con dentro delle lettere risponde `value === ''`: se lo
   // si leggesse così, a chi ha scritto «tre» si direbbe che il campo è vuoto.
   await page.locator('#mgMaxSessions').fill('');
   await page.locator('#mgMaxSessions').pressSequentially('tre');
   await page.locator('#mgMaxSessionsSave').click();
-  await expect(page.locator('#mgMaxSessionsMsg')).toContainText('da 1 a 20');
+  await expect(page.locator('#mgMaxSessionsMsg')).toContainText('da 1 a 40');
   // Niente è partito: sul server è rimasto il valore di prima.
   expect(await page.evaluate(() => window.__sessionsSets)).toEqual([]);
   expect(await page.evaluate(() => window.__sessions.maxSessions)).toBe(4);
@@ -1020,13 +1021,22 @@ test('ri-valuta i non filtrati uno alla volta (una chiamata per feedback) con an
         // Misura le card animate nell'istante della chiamata (valutazione in corso).
         const n = document.querySelectorAll('.mg-item--evaluating').length;
         if (n > window.__maxEvaluatingDuringCall) window.__maxEvaluatingDuringCall = n;
+        // La lista si ridisegna a metà valutazione, con la riga di turno cambiata: il segno animato resta suo.
+        window.__mgTest.setData(window.__whites.map((f) => ({ ...f, name: `${f.name} riletto` })));
+        window.__dopoRidisegno.push(Array.from(document.querySelectorAll('.mg-item--evaluating'), (el) => (
+          `${el.dataset.id} ${el.querySelectorAll('.mg-eval-dots').length} ${/riletto/.test(el.textContent)}`)));
         return { ok: true, reevaluated: 1, results: [{ ok: true, changed: true, recovered: 1, attempted: 1 }] };
       }
       return orig(msg);
     };
   });
 
-  await page.evaluate((fbs) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(fbs); }, whites);
+  await page.evaluate((fbs) => {
+    window.__whites = fbs;
+    window.__dopoRidisegno = [];
+    window.__mgTest.setAdmin(true);
+    window.__mgTest.setData(fbs);
+  }, whites);
   await expect(page.locator('.mg-item--unfiltered')).toHaveCount(3);
   await expect(page.locator('#mgReevalBtn')).toContainText('3');
 
@@ -1042,6 +1052,7 @@ test('ri-valuta i non filtrati uno alla volta (una chiamata per feedback) con an
   // Durante le chiamate al massimo una card era in valutazione (uno alla volta).
   const maxDuring = await page.evaluate(() => window.__maxEvaluatingDuringCall);
   expect(maxDuring).toBe(1);
+  expect(await page.evaluate(() => window.__dopoRidisegno)).toEqual(calls.map(([id]) => [`${id} 1 true`]));
 });
 
 // Il bug riportato: l'owner clicca "Ri-valuta", i giudici continuano a NON
@@ -2213,7 +2224,9 @@ async function stubSupportModels(page, initialModels, isAdmin = true) {
       }
       if (msg && msg.type === 'support_models_update') {
         window.__smUpdates.push(msg.models);
-        return { ok: true, models: msg.models };
+        // Come il main: risponde col documento intero dopo il salvataggio, non coi soli campi mandati.
+        models = Object.assign({}, models, msg.models);
+        return { ok: true, models };
       }
       return orig(msg);
     };
@@ -2233,9 +2246,10 @@ test('DD1: i Modelli di supporto (in Automazioni) renderizzano tutti gli slot co
   // Attendi che l'editor sia visibile (caricamento IPC completato).
   await expect(page.locator('#mgSmEditor')).toBeVisible({ timeout: 5000 });
 
-  // 9 slot presenti nel DOM (sanitizer + 3 giudici fissi + dinamico + red-team +
-  // priorità, la ricerca fra i feedback spostata qui dalle Opzioni, #465, e il suo classificatore, #1118).
-  await expect(page.locator('.mg-sm-slot')).toHaveCount(9);
+  // 10 slot presenti nel DOM (sanitizer + 3 giudici fissi + dinamico + red-team + priorità + riassunto, #3226,
+  // la ricerca fra i feedback spostata qui dalle Opzioni, #465, e il suo classificatore, #1118).
+  await expect(page.locator('.mg-sm-slot')).toHaveCount(10);
+  await expect(page.locator('[data-slot="summary"] label')).toHaveText('Riassunto');
   await expect(page.locator('[data-slot="manageSearch"] label')).toHaveText('Ricerca fra i feedback');
   await expect(page.locator('[data-slot="manageSearchClassifier"] label')).toHaveText('Classificatore della ricerca');
   await expect(page.locator('[data-slot="sanitizer"]')).toBeVisible();
@@ -2298,31 +2312,20 @@ test('DD1: il bottone Salva invia support_models_update con i valori corretti', 
   await apriScheda(page, 'automation');
   await expect(page.locator('#mgSmEditor')).toBeVisible({ timeout: 5000 });
 
-  // Salva senza modifiche.
+  // Salva senza modifiche: nessuno slot parte, così un modello cambiato altrove a pagina aperta resta (#3226).
   await page.locator('#mgSmSaveBtn').click();
-
-  // La IPC support_models_update è stata chiamata una volta.
   await expect.poll(() => page.evaluate(() => window.__smUpdates.length)).toBe(1);
-  const sent = await page.evaluate(() => window.__smUpdates[0]);
+  expect(await page.evaluate(() => window.__smUpdates[0])).toEqual({});
+  await expect(page.locator('#mgSmStatus')).toHaveText('Salvato.');
 
-  // Tutti gli slot sono presenti nel payload, con uno slot per giudice del panel.
-  expect(sent).toHaveProperty('sanitizer');
-  expect(sent).toHaveProperty('judge1');
-  expect(sent).toHaveProperty('judge2');
-  expect(sent).toHaveProperty('judge3');
-  expect(sent).toHaveProperty('judgeDynamic');
-  expect(sent).toHaveProperty('judgeRedTeam');
-  expect(sent).toHaveProperty('judgePriority');
-  expect(sent).toHaveProperty('manageSearch');
-  // Il vecchio slot unico non viene più inviato.
+  // Cambiato un giudice, parte solo lui, nel suo slot; il vecchio slot unico non viene mai inviato.
+  await page.locator('#mgSmChain-judge2 .sn-chain-input').first().fill('flash-or');
+  await page.keyboard.press('Tab');
+  await page.locator('#mgSmSaveBtn').click();
+  await expect.poll(() => page.evaluate(() => window.__smUpdates.length)).toBe(2);
+  const sent = await page.evaluate(() => window.__smUpdates[1]);
+  expect(sent).toEqual({ judge2: 'flash-or' });
   expect(sent).not.toHaveProperty('judgeL2');
-
-  // I 4 giudici persistono in modo indipendente: i valori distinti del mock
-  // arrivano ognuno nel proprio slot (judge1 catena, gli altri "flash").
-  expect(sent.judge1).toBe('flash, flash-or');
-  expect(sent.judge2).toBe('flash');
-  expect(sent.judge3).toBe('flash');
-  expect(sent.judgeDynamic).toBe('flash');
 
   // I valori tornati dal mock vengono confermati (status "Salvato.").
   await expect(page.locator('#mgSmStatus')).toHaveText('Salvato.');

@@ -7,8 +7,11 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { valutaCondizione, scriptDelPasso, usciteDelLavoro, eseguiPasso, haBash } from '../helpers/azioniGithub.mjs';
+import {
+  valutaCondizione, scriptDelPasso, usciteDelLavoro, eseguiPasso, haBash, senzaCommenti, passi, ALLARME_FINTO,
+} from '../helpers/azioniGithub.mjs';
 import { nodeDeiWorkflow } from '../helpers/nodeDeiWorkflow.mjs';
+import { sorgenteManutentore } from '../helpers/sorgenteManutentore.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..', '..');
@@ -21,9 +24,6 @@ const { CHIAVE_FERMO, SOGLIA_ORE, LAVORO_UNIT_WINDOWS, WORKFLOW_VERDE } = await 
 const { nomeEsitoParte, rossiDellePartiMancanti } = await import('../../scripts/suite-verdict.mjs');
 const { chiaviDelRegistroUnit } = await import('../../scripts/build-alarm.mjs');
 
-// I commenti raccontano: si guardano solo le righe di comando/configurazione.
-const senzaCommenti = (s) => s.split(/\r?\n/).filter((r) => !/^\s*#/.test(r)).join('\n');
-
 /** Il testo di un job (dalla sua riga `  nome:` alla successiva). */
 function job(nome, testo = YML) {
   const inizio = testo.search(new RegExp(`^\\s{2}${nome}:\\s*$`, 'm'));
@@ -32,13 +32,6 @@ function job(nome, testo = YML) {
   const fine = resto.search(/^\s{2}[a-z][\w-]*:\s*$/m);
   return fine >= 0 ? testo.slice(inizio, inizio + 1 + fine) : testo.slice(inizio);
 }
-
-/** I passi di un job: nome, corpo e id. */
-const passi = (testoJob) => testoJob.split(/^ {6}- name: /m).slice(1).map((corpo) => ({
-  nome: corpo.split('\n')[0].trim(),
-  corpo,
-  id: (corpo.match(/^ {8}id: (\S+)$/m) || [])[1] || '',
-}));
 
 const intestazione = (testo) => senzaCommenti(testo.slice(0, testo.search(/^jobs:/m)));
 
@@ -344,26 +337,14 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
 
     test('il testo: il link alla corsa, i commit entrati dopo l\'ultimo verde, la coda delle prove', () => {
       assert.match(allarme.corpo, /actions\/runs\/\$\{\{ github\.run_id \}\}/, 'chi prende il feedback deve arrivare alla corsa');
-      assert.match(allarme.corpo, /node scripts\/ultima-suite-verde\.mjs --stampa/);
-      assert.match(allarme.corpo, /git log --first-parent --format='%h %s' "\$\{VERDE\}\.\.HEAD"/);
-      assert.match(allarme.corpo, /Nessun commit verde su main/, 'senza un verde lo si dice, invece di un elenco vuoto');
+      // Cosa dice con e senza un verde: ultimaSuiteVerde.test.mjs; il passo con un elenco lungo: avvisiElencoLungo.test.mjs.
+      assert.match(allarme.corpo, /node scripts\/ultima-suite-verde\.mjs --commit-dopo/);
       assert.match(allarme.corpo, /GH_TOKEN:\s*\$\{\{\s*github\.token\s*\}\}/);
       assert.match(allarme.corpo, /il tetto non si alza/);
     });
 
     // I passi si fanno girare con lo strumento dell'allarme finto: gli allegati ci sono o mancano, l'invio va o no.
     describe('i passi dell\'avviso, fatti girare', { skip: !haBash && 'serve bash' }, () => {
-      // Lanciato, scrive cosa avrebbe spedito; importato (da rossi-unit) dà quello che dà il vero.
-      const ALLARME_FINTO = [
-        "import { writeFileSync } from 'node:fs';",
-        "import { resolve } from 'node:path';",
-        "import { fileURLToPath } from 'node:url';",
-        "export * from './build-alarm-vero.mjs';",
-        'if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {',
-        "  writeFileSync(new URL('../allarme.json', import.meta.url), JSON.stringify(process.argv.slice(2)));",
-        '  process.exit(Number(process.env.INVIO_ESITO || 0));',
-        '}',
-      ].join('\n');
       const SHA_PROVATO = '1090323ab'.padEnd(40, '0');
       // Lo script vero: dice i rossi del registro col loro errore (#1429.2), e usa solo moduli di Node come l'avviso.
       const ROSSI_UNIT = readFileSync(resolve(ROOT, 'scripts', 'rossi-unit.mjs'), 'utf8');
@@ -570,7 +551,7 @@ describe('importanti.yml: gli unit test su Windows, gli stessi del cancello di p
     assert.match(allarme.corpo, /--chiave unit-windows:non-partiti/);
     assert.match(allarme.corpo, /secrets\.FILO_BUILD_PASSPHRASE/);
     assert.match(allarme.corpo, /GH_TOKEN:\s*\$\{\{\s*github\.token\s*\}\}/);
-    assert.match(allarme.corpo, /node scripts\/ultima-suite-verde\.mjs --stampa/);
+    assert.match(allarme.corpo, /node scripts\/ultima-suite-verde\.mjs --commit-dopo/);
     // Il tetto dell'elenco e il taglio detto stanno nello script (tests/unit/rossiUnit.test.mjs).
     assert.match(allarme.corpo, /node scripts\/rossi-unit\.mjs esiti-unit\/unit\.log --max-caratteri \d+/);
     assert.match(allarme.corpo, /node scripts\/rossi-unit\.mjs esiti-unit\/unit\.log --conta/);
@@ -698,7 +679,7 @@ describe('release.yml: si pubblica il commit più nuovo di main con le prove imp
     assert.doesNotMatch(senzaCommenti(SCEGLI_JS.split('\n').filter((r) => !/^\s*(\/\/|\*)/.test(r)).join('\n')), /workflows\/suite\.yml/);
     assert.match(SCEGLI_JS, /status=success/);
     assert.match(SCEGLI_JS, /--first-parent/);
-    assert.match(readFileSync(resolve(ROOT, 'scripts', 'manutentore.mjs'), 'utf8'), /workflows\/\$\{WORKFLOW_VERDE\}\/runs/,
+    assert.match(sorgenteManutentore(ROOT), /workflows\/\$\{WORKFLOW_VERDE\}\/runs/,
       'il redattore delle novità legge lo stesso verde che la pubblicazione costruisce');
   });
 
@@ -1097,6 +1078,54 @@ describe('rimettere i file di una piattaforma su una versione già uscita', () =
       assert.equal(occorrenze, 1,
         'la versione del lavoro Windows va letta una volta sola, nel passo che la sceglie: negli altri passi sarebbe vuota sulla strada a mano');
     });
+  }
+});
+
+// ─── #3623: una versione ha una pagina sola ───
+// Cosa fa lo strumento sta in tests/unit/releasePagina.test.mjs; qui il suo posto: subito prima di chi carica.
+test('prima di ogni caricamento, su ogni piattaforma, la versione ha una pagina sola', () => {
+  for (const [nomeJob, modo, versione, build] of [
+    ['release', 'bozza', 'steps.bump.outputs.version', /run: npm run release\s*$/m],
+    ['release-mac', 'pubblicata', 'steps.bersaglio.outputs.versione', /run: npm run release:mac\s*$/m],
+    ['release-linux', 'pubblicata', 'steps.bersaglio.outputs.versione', /run: npm run release:linux\s*$/m],
+  ]) {
+    const elenco = passi(senzaCommenti(job(nomeJob)));
+    const iPagina = elenco.findIndex((p) => p.corpo.includes(`release-pagina.mjs" --${modo} --versione "$VERSIONE" --repo "$GITHUB_REPOSITORY"`));
+    const iBuild = elenco.findIndex((p) => build.test(p.corpo));
+    assert.ok(iPagina >= 0, `${nomeJob}: manca il passo, i file possono dividersi fra due pagine, una nascosta`);
+    assert.equal(iBuild, iPagina + 1, `${nomeJob}: il passo sta subito prima di chi carica`);
+    const p = elenco[iPagina].corpo;
+    const token = (c) => (c.match(/GH_TOKEN:\s*(.*)$/m) || [])[1];
+    assert.equal(token(p), token(elenco[iBuild].corpo), `${nomeJob}: una bozza si vede solo col token di chi la usa`);
+    assert.ok(p.includes(`VERSIONE: \${{ ${versione} }}`), nomeJob);
+    assert.doesNotMatch(p, /node scripts\//, `${nomeJob}: il codice della versione può essere più vecchio dello strumento`);
+    if (nomeJob === 'release') {
+      assert.match(p, /if:\s*steps\.check\.outputs\.should_release == 'true'/);
+      assert.match(p, /git show "\$\{GITHUB_SHA\}:scripts\/release-pagina\.mjs" > "\$\{RUNNER_TEMP\}\/release-pagina\.mjs"/);
+    } else {
+      assert.match(elenco.find((x) => x.id === 'riparo').corpo, /cp scripts\/release-pagina\.mjs "\$\{\{ runner\.temp \}\}\/strumenti\/"/, nomeJob);
+    }
+  }
+});
+
+// Uno strumento copiato senza un modulo che importa muore all'avvio: su Windows ferma la pubblicazione, altrove fa tacere l'avviso.
+test('ogni strumento copiato fuori dalla copia di lavoro ha accanto gli script che importa', () => {
+  const insieme = new Map();
+  const metti = (dove, file) => insieme.set(dove, (insieme.get(dove) || new Set()).add(file));
+  for (const nomeJob of ['release', ...LAVORI_PIATTAFORMA]) {
+    for (const p of passi(senzaCommenti(job(nomeJob)))) {
+      for (const m of p.corpo.matchAll(/^\s*cp ((?:scripts\/\S+\.mjs )+)"([^"]+)"/gm)) {
+        for (const f of m[1].trim().split(' ')) metti(`${nomeJob}, ${m[2]}`, f.replace('scripts/', ''));
+      }
+      for (const m of p.corpo.matchAll(/git show "\$\{GITHUB_SHA\}:scripts\/(\S+\.mjs)" > "\$\{RUNNER_TEMP\}\/\1"/g)) metti(`${nomeJob}, ${p.nome}`, m[1]);
+    }
+  }
+  assert.ok(insieme.size >= 6, 'le copie non si riconoscono più: la prova non guarda niente');
+  for (const [dove, file] of insieme) {
+    for (const f of file) {
+      const src = readFileSync(resolve(ROOT, 'scripts', f), 'utf8');
+      for (const [, altro] of src.matchAll(/(?:\bfrom |\bimport\()'\.\/([^']+)'/g)) assert.ok(file.has(altro), `${dove}: ${f} importa ${altro}, che lì non c'è`);
+    }
   }
 });
 

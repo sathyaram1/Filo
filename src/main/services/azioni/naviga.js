@@ -259,11 +259,9 @@ async function azioneMostraScheda(action, { sender, schedeViste }) {
   return { executed: true, kept: true, output: { titolo: (await nomeDellaScheda())(b.tab) } };
 }
 
-// «Riapri l'ultima scheda chiusa» (#2371): la stessa pila di Ctrl+Shift+T, in un passo.
+// «Riapri l'ultima scheda chiusa» (#2371): la stessa pila di Ctrl+Shift+T, in un passo. Quale sia l'ultima, e che ce ne
+// sia una, lo ha già visto preparaRiapriScheda con la stessa scelta di `riapriChiuse`.
 async function riapriUltima(tm) {
-  if (typeof tm.ciSonoChiuse === 'function' && !(await tm.ciSonoChiuse())) {
-    return { executed: false, kept: true, output: { riaperta: false, nessuna: true, error: 'nessuna scheda chiusa da riaprire' } };
-  }
   // Chiuse insieme con un gesto solo tornano insieme (#2376): `insieme` dice quante, la davanti è nel titolo.
   const { id, ids } = await tm.riapriChiuse();
   const tab = id ? tm.tabs.find((t) => t.id === id) : null;
@@ -272,30 +270,40 @@ async function riapriUltima(tm) {
   return { executed: true, kept: true, output: { riaperta: true, ultima: true, titolo: (await nomeDellaScheda())(tab), url: tab.url || '', ...insieme } };
 }
 
-// «Salvala per dopo» (#2371): la stessa strada di Alt+S, sulla scheda col numero o su quella web davanti.
+// La scheda che «salva per dopo» salva e chiude, scelta una volta sola (#2371.1): quella col numero, o la web davanti;
+// `mostrata` è quella che il popup ha nominato. { tab } o { errore }.
+async function schedaDaSalvare(action, { sender, schedeViste, mostrata = null }) {
+  const tm = winOf(sender)?._filoTabs;
+  if (!tm) return { errore: 'nessuna finestra con schede' };
+  let tab = null;
+  if (mostrata != null) {
+    tab = tm.tabs.find((t) => t.id === mostrata);
+    if (!tab) return { errore: 'la scheda da salvare intanto è stata chiusa' };
+  } else if (action.scheda != null) {
+    const b = await schedaPerNumero(tm, action, schedeViste);
+    if (!b || b.errore) return { errore: (b && b.errore) || 'numero di scheda non valido' };
+    tab = b.tab;
+  } else tab = targetWebTab(sender).tab;
+  const perche = tab ? require('../../shortcuts').nonSalvabile(tab) : 'interna';
+  if (!perche) return { tab };
+  if (schedaDiFile(tab)) return { errore: 'è un file del computer: «salva per dopo» vale per le pagine web, il file resta dov\'è' };
+  return { errore: `nessuna pagina web da salvare: ${perche === 'interna' ? 'le schermate di Filo non si salvano per dopo' : 'per dopo si salvano solo le pagine web'}` };
+}
+
+// «Salvala per dopo» (#2371): la stessa strada di Alt+S, sulla scheda scelta da preparaSalvaPerDopo.
 async function azioneSalvaPerDopo(action, { sender, schedeViste }) {
   // Un link scritto in chat (#845.1): come «Salva link per dopo» del menu del link, senza chiudere niente. L'indirizzo
   // l'ha già completato preparaSalvaPerDopo, e giudicato la porta delle uscite.
   const url = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   if (url) {
-    if (!/^https?:\/\//i.test(url)) return { executed: false, kept: true, output: { error: 'si salvano per dopo solo le pagine web (http o https)' } };
+    if (globalThis.SN_URL_NAV.nonSiSalvaPerDopo(url)) return { executed: false, kept: true, output: { error: 'si salvano per dopo solo le pagine web (http o https)' } };
     const titolo = String(action.titolo || '').replace(/\s+/g, ' ').trim().slice(0, 300);
     const voce = await globalThis.SN_SAVED_PAGES.save({ url, title: titolo || url });
     return { executed: true, kept: true, output: { salvata: true, link: true, id: voce.id, titolo: voce.title || url, url: voce.url } };
   }
+  const { tab, errore } = await schedaDaSalvare(action, { sender, schedeViste, mostrata: (action._targetIds || [])[0] ?? null });
+  if (errore) return { executed: false, kept: true, output: { error: errore } };
   const win = winOf(sender);
-  const tm = win && win._filoTabs;
-  if (!tm) return { executed: false, kept: true, output: { error: 'nessuna finestra con schede' } };
-  let tab = null;
-  if (action.scheda != null) {
-    const b = await schedaPerNumero(tm, action, schedeViste);
-    if (!b || b.errore) return { executed: false, kept: true, output: { error: (b && b.errore) || 'numero di scheda non valido' } };
-    tab = b.tab;
-  } else tab = targetWebTab(sender).tab;
-  if (!tab || tab.isInternal || !/^https?:\/\//i.test(tab.url || '')) {
-    if (schedaDiFile(tab)) return { executed: false, kept: true, output: { error: 'è un file del computer: «salva per dopo» vale per le pagine web, il file resta dov\'è' } };
-    return { executed: false, kept: true, output: { error: 'nessuna pagina web da salvare: le schermate di Filo non si salvano per dopo' } };
-  }
   const titolo = (await nomeDellaScheda())(tab);
   const r = await require('../../shortcuts').saveForLater(win, tab, { attendiConferma: false });
   if (!r) return { executed: false, kept: true, output: { error: 'salvataggio già in corso per questa scheda' } };
@@ -632,18 +640,48 @@ async function preparaTogliSalvata(action) {
 }
 
 // Un link salvato per dopo dalla chat (#845.1): «example.com» si completa come per NAVIGA, prima che la porta delle
-// uscite giudichi l'indirizzo che resterà in elenco. Senza link si salva una scheda, e il popup la nomina.
-async function preparaSalvaPerDopo(action, opzioni) {
+// uscite giudichi l'indirizzo che resterà in elenco. Senza link si salva una scheda: la sceglie qui, il popup e il diario
+// la nominano, e l'esecuzione salva quella (`_targetIds`).
+async function preparaSalvaPerDopo(action, { sender, schedeViste, confirmed }) {
+  const mostrata = primaMostrata(action, { sender, confirmed });
+  delete action._targetIds;
   const linkDaSalvare = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
-  if (!linkDaSalvare) return preparaTitoloDelleSchede(action, opzioni);
+  if (!linkDaSalvare) {
+    const { tab, errore } = await schedaDaSalvare(action, { sender, schedeViste, mostrata });
+    if (errore) return { executed: false, kept: true, output: { error: errore } };
+    action._targetIds = [tab.id];
+    action._titolo = (await nomeDellaScheda())(tab);
+    return null;
+  }
   action.url = /^[a-z][a-z0-9+.-]*:/i.test(linkDaSalvare) ? linkDaSalvare : (globalThis.SN_URL_NAV?.normalizeUrl?.(linkDaSalvare) || linkDaSalvare);
   action._titolo = String(action.titolo || '').trim() || action.url;
 }
 
+// Dopo l'OK, la prima cosa che il popup nominava: su quella si agisce, non su ciò che la stessa richiesta trova adesso.
+function primaMostrata(action, { sender, confirmed }) {
+  if (!confirmed) return null;
+  const visti = bersagliMostrati(sender, action);
+  return visti && Array.isArray(visti.targetIds) && visti.targetIds.length ? visti.targetIds[0] : null;
+}
+
 // #884 — una scheda chiusa si riapre con l'indirizzo dell'archivio, mai con uno scritto dal modello: il popup la nomina.
-// Senza id è l'ultima chiusa, la stessa di Ctrl+Shift+T (#2371).
-async function preparaRiapriScheda(action) {
-  if (!String(action.id ?? '').trim()) return;
+// Senza id è l'ultima chiusa, la stessa di Ctrl+Shift+T (#2371); se dopo l'OK l'ultima è un'altra non se ne apre nessuna.
+async function preparaRiapriScheda(action, { sender, confirmed }) {
+  const mostrata = primaMostrata(action, { sender, confirmed });
+  delete action._targetIds;
+  if (!String(action.id ?? '').trim()) {
+    const tm = winOf(sender)?._filoTabs;
+    if (!tm) return null;
+    const non = (campi) => ({ executed: false, kept: true, output: { riaperta: false, ...campi } });
+    const u = await tm.prossimaChiusa();
+    if (!u) return non({ nessuna: true, error: 'nessuna scheda chiusa da riaprire' });
+    if (mostrata != null && mostrata !== u.chiave) return non({ error: 'intanto l\'ultima scheda chiusa è diventata un\'altra: chiedi all\'utente quale vuole' });
+    action._targetIds = [u.chiave];
+    const altre = u.quante > 1 ? (u.quante === 2 ? ' e un\'altra chiusa insieme' : ` e altre ${u.quante - 1} chiuse insieme`) : '';
+    const nome = (await nomeDellaScheda())({ url: u.url, title: u.titolo });
+    action._titolo = altre && nome.length > 50 ? `${nome.slice(0, 49).trimEnd()}…${altre}` : `${nome}${altre}`;
+    return null;
+  }
   const v = await voceChiusa(action.id);
   if (!v.voce) return { executed: false, kept: true, output: { riaperta: false, trovata: false } };
   action._titolo = v.perModello.titolo;
@@ -661,8 +699,7 @@ async function preparaTitoloDelleSchede(action, { sender, schedeViste, type }) {
   const tm = winOf(sender)?._filoTabs;
   const b = !tm ? null : type === 'PAUSA_AUDIO' ? await bersaglioPausa(tm, action, schedeViste)
     : type === 'MOSTRA_SCHEDA' ? await schedaDaMostrare(tm, action, schedeViste, sender)
-    : type === 'BLOCCA_SCHEDA' || type === 'SBLOCCA_SCHEDA' || type === 'OSSERVA_SCHEDA' ? await schedaDaBloccare(tm, action, schedeViste, sender)
-      : action.scheda != null ? await schedaPerNumero(tm, action, schedeViste) : { tab: targetWebTab(sender).tab };
+      : await schedaDaBloccare(tm, action, schedeViste, sender);
   const tabs = b ? (b.tabs || (b.tab ? [b.tab] : [])) : [];
   if (tabs.length) { const nome = await nomeDellaScheda(); action._titolo = tabs.map(nome).join(', '); }
 }
@@ -694,6 +731,8 @@ async function preparaNaviga(action, opzioni) {
   const FileDelComputer = require('../fileDelComputer');
   if (opzioni.assistente) return fermoDellAssistente(indirizzo);
   const g = await FileDelComputer.giudica(indirizzo);
+  // #810.14 — un file interno di Filo: fermo fisso, a ogni livello.
+  if (g.motivo === 'datiFilo') return require('../datiFilo').fermo('NAVIGA', { url: indirizzo });
   // Un file di codice, che la scheda non mostra, si apre nella vista codice dell'Editor (#1435), con lo stesso gate.
   if (!g.ok && FileDelComputer.diCodice(g)) {
     g.ok = true;

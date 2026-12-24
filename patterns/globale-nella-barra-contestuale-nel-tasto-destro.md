@@ -266,6 +266,13 @@ porta fuori dal foglio e li riporta con un gesto; la chat è diventata l'Aiuto, 
 - **Le scorciatoie restano agli strumenti**, dentro o fuori dal pannello: una scorciatoia mostrata nelle regolazioni
   funziona sempre. Chi controlla che una combinazione sia libera legge i pannelli salvati
   (`SN_TASTI.usaScorciatoiePannelli`).
+- **Un pannello per pagina, l'app cambia con quello che si ha in mano** (#2347): `cambiaApp` passa il pannello agli
+  strumenti di un'altra app (una foto scelta nell'Editor porta quelli di `foto`, lasciarla riporta quelli dell'Editor)
+  o lo spegne con l'app '' (la home senza una foto ingrandita: niente striscia, niente bordo). Aperto e lucchetto
+  restano. Due pannelli sulla stessa pagina si contenderebbero le classi su `<html>`, il bordo e Ctrl+\.
+- **Le foto** (`src/shared/fotoRitocco.js`, `fotoVista.js`): la home ingrandita, l'Editor e la pagina delle foto
+  (filo://foto, aperta da «Modifica la foto» del tasto destro, coi byte dietro un gettone del main). Una pagina di Filo
+  che ha già gli strumenti per quella foto annulla l'evento `filo-ritocca` e la apre lì.
 
 Prove: `tests/pannello-destro-bordo.spec.mjs` (puntatore vero, XTest), `tests/pannello-destro.spec.mjs`,
-`tests/unit/pannelliApp.test.mjs`.
+`tests/unit/pannelliApp.test.mjs`, `tests/foto-ritocco.spec.mjs`.

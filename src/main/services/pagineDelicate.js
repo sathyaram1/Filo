@@ -102,6 +102,17 @@ function mostraCampi(wc, url) {
 }
 const campiOra = (wc) => (url) => Boolean(wc && campiInVista.get(wc) === String(url || ''));
 
+// Le fonti della classe di una pagina: i siti dell'utente, l'elenco arrivato dal server, quelli tolti; `campi` è la
+// domanda sui siti che hanno mostrato un campo password (null: non contano).
+function opzioniDi(settings, campi) {
+  return { sitiUtente: PD.sitiUtente(settings), elenco: PD.elenco(elencoRemoto()), campi, nonDelicati: PD.nonDelicati(settings) };
+}
+
+// La classe delicata di una pagina, senza i livelli di privacy: per chi tiene qualcosa sul computer invece di mandarlo.
+function classe(url, settings, { campi = null } = {}) {
+  return PD.classifica(url, opzioniDi(settings, campi));
+}
+
 // Un predicato sincrono (url → motivo | null) con le impostazioni di adesso: il motivo per cui da quella pagina non parte
 // niente da solo, secondo i livelli di privacy (#1589). `incognito` e `tipo` ('testo' | 'immagine') dicono chi chiede;
 // per le immagini `wc` è la scheda, e senza vale il ricordo del sito che ha mostrato il campo. Chi controlla molte
@@ -113,12 +124,7 @@ async function filtro(settingsIn, { incognito = false, tipo = 'testo', wc = null
     try { settings = await globalThis.SN_STORAGE.getSettings(); } catch (_) { settings = null; }
   }
   const regola = LP.regola(settings);
-  const opzioni = {
-    sitiUtente: PD.sitiUtente(settings),
-    elenco: PD.elenco(elencoRemoto()),
-    campi: haCampi,
-    nonDelicati: PD.nonDelicati(settings),
-  };
+  const opzioni = opzioniDi(settings, haCampi);
   const tolto = (h) => Boolean(h) && opzioni.nonDelicati.some((d) => h === d || h.endsWith(`.${d}`));
   const inVista = wc ? campiOra(wc) : null;
   const decidi = (url, motivo) => {
@@ -202,7 +208,7 @@ function rileggi() {
 }
 
 globalThis.SN_DELICATE = {
-  segnaCampi, haCampi, mostraCampi, filtro, filtroSicuro, chiede, carica, rileggi, dimentica, elencoCampi, diCasa, versoIlModello,
+  segnaCampi, haCampi, mostraCampi, classe, filtro, filtroSicuro, chiede, carica, rileggi, dimentica, elencoCampi, diCasa, versoIlModello,
 };
 
 module.exports = globalThis.SN_DELICATE;

@@ -43,6 +43,7 @@
   <script src="filo://shared/cambi.js"></script>
   <script src="filo://shared/menuImpostazioni.js"></script>
   <script src="filo://shared/perimetroUscite.js"></script>
+  <script src="filo://shared/agirePagina.js"></script>
 </head>
 <body>
   <main class="sn-page" id="page">
@@ -374,6 +375,18 @@
         <ul id="sec-perm-list" style="list-style:none;padding:0;margin:0"></ul>
       </section>
 
+      <!-- #1817.1 — tetto e venditori degli acquisti che Filo fa nei siti: lo scrive security-acquisti.js. -->
+      <section id="sec-acquisti" style="margin-top:28px">
+        <h2 id="sec-acquisti-title" style="font-size:1.05rem;margin-bottom:8px"></h2>
+        <label id="sec-tetto-acquisto-label" for="sec-tetto-acquisto" style="display:block;margin-bottom:4px"></label>
+        <input type="number" id="sec-tetto-acquisto" min="0" max="100000" step="1" style="max-width:140px" />
+        <p class="sn-muted" id="sec-tetto-acquisto-desc" style="margin:6px 0 0"></p>
+        <div id="sec-venditori" style="margin-top:14px" hidden>
+          <div class="sn-info-box-title" id="sec-venditori-title"></div>
+          <ul id="sec-venditori-list" class="sn-sec-eccezioni-list"></ul>
+        </div>
+      </section>
+
       <!-- #533 — cosa ogni richiesta che ha letto testo di altri poteva fare: lo scrive security-compiti.js. -->
       <section id="sec-compiti" style="margin-top:28px">
         <h2 id="sec-compiti-title" style="font-size:1.05rem;margin-bottom:4px"></h2>
@@ -473,7 +486,9 @@
     <span id="savedHint" class="sn-saved-indicator"></span>
   </main>
 
+  <script src="security-eccezioni.js"></script>
   <script src="security.js"></script>
   <script src="security-compiti.js"></script>
+  <script src="security-acquisti.js"></script>
 </body>
 </html>

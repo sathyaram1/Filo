@@ -304,7 +304,8 @@ test('una conferma chiesta per un comando tiene il suo motivo, e il modello lo l
   const azione = { type: 'ESEGUI_COMANDO', comando: 'frobnicate --all', spiegazione: 'provo', _perimetro: { cwd: '/home/u', home: '/home/u', shell: 'bash' } };
   const motivo = L.motivoFor(azione);
   assert.equal(motivo, 'non conosco questo programma');
-  assert.match(L.describe(azione), /Perché te lo chiedo: non conosco questo programma/);
+  // Il riquadro cita il pezzo che non riconosce (#2873); il motivo per il modello resta la frase.
+  assert.match(L.describe(azione), /Perché te lo chiedo: non riconosco frobnicate --all/);
   const { _perimetro, ...senza } = azione;
   const voce = E.voceArchivio({ ...senza, _executed: false, _confirm: { level: 3, text: L.describe(azione), motivo } });
   assert.equal(voce.motivo, motivo);

@@ -39,8 +39,7 @@
     try { Promise.resolve(send({ type: MSG.CONTATORI_EVENTO, misura: 'comando-home', cosa, ...(scelta ? { scelta } : {}) })).catch(() => {}); } catch (_) {}
   }
 
-  // Vero se l'account loggato è l'owner (admin): abilita i comandi /users e
-  // /gift in /help. Il gate forte resta nel main (auth.isAdmin) e sul server.
+  // Vero se l'account loggato è l'owner (admin): mostra /users in /help. Il gate forte resta nel main e sul server.
   let isOwner = false;
 
   const SLASH_COMMANDS = {
@@ -73,10 +72,9 @@
     '/pulizia': (text, chat) => { runTabCleanup(chat); },
     '/riordina': (text, chat) => { runTabReorder(chat); },
     '/set': (text, chat) => { handleSetCommand(text, chat); },
-    // #664 — l'invito anche dalla chat: col codice (o il link, o la riga del messaggio) lo riscatta, da solo apre Crediti.
+    // #664 — l'invito anche dalla chat: col codice (o il link, o la riga del messaggio) lo riscatta, da solo apre Uso di Filo.
     '/invito': (text, chat) => { handleInviteCommand(text, chat); },
     '/users': (text, chat) => { handleUsersCommand(text, chat); },
-    '/gift': (text, chat) => { handleGiftCommand(text, chat); },
     '/help': (text, chat) => {
       if (document.body.dataset.state !== 'thread') goThread();
       const lines = [
@@ -93,30 +91,24 @@
         '/pulisci, /pulizia — riordina e archivia le schede non più utili',
         '/riordina — riordina le schede per colore (nessuna viene chiusa)',
         '/set timer 5:00 — avvia un timer (anche /set timer 8 = 8 minuti)',
-        '/invito CODICE — riscatta un invito (va bene anche il link); da solo apre i Crediti',
+        '/invito CODICE — riscatta un invito (va bene anche il link); da solo apre Uso di Filo',
         '/help — lista comandi',
         '/google.com — apri un sito',
       ];
       if (isOwner) {
         lines.push(
           '/feedback — apri la Gestione (proprietario)',
-          '/users — elenca chi ha un portafoglio: pseudonimo, saldo, chi l\'ha invitato (proprietario)',
+          '/users — elenca chi ha un posto: pseudonimo, settimana in percentuale, limite (proprietario)',
           '/users INIZIO — cerca una persona dall\'inizio dello pseudonimo (proprietario)',
-          '/gift NUMERO PSEUDONIMO — regala crediti a una persona, basta l\'inizio dello pseudonimo (proprietario)',
         );
       }
       showFiloLine(lines.join('\n'), chat);
     },
   };
 
-  // /users e /gift parlano col portafoglio (#895): una persona esiste per
-  // pseudonimo e l'email non arriva all'owner. Vista e regalo sono quelli della
-  // pagina «Inviti e utenti»: un regalo scritto altrove non arriva a nessuno.
+  // /users legge la vista della pagina «Inviti e utenti» (#895): una persona esiste per pseudonimo, l'email non
+  // arriva all'owner.
   const USERS_PAGINA = 50;
-  const USO_GIFT = 'Uso: /gift NUMERO PSEUDONIMO. Basta l’inizio dello pseudonimo, se è di una persona sola. '
-    + 'Gli pseudonimi li elenca /users.';
-
-  function crediti(n) { return global.SN_WALLET.formatCredits(n); }
 
   // Uno pseudonimo si incolla come capita: fra virgolette, con la virgola in coda.
   function pezziScritti(testo) {
@@ -129,14 +121,6 @@
   // Quello che l'owner ha scritto torna in chat per intero solo se ci sta in una riga.
   function citato(t) { return t.length > 40 ? `${t.slice(0, 40)}…` : t; }
 
-  // «2.000» scritto all'italiana sono duemila crediti, non due.
-  function numeroCrediti(raw) {
-    const t = String(raw || '').trim();
-    if (/^\d+$/.test(t)) return Number(t);
-    const m = global.SN_NUMERI.migliaia(t);
-    return m >= 0 ? m : NaN;
-  }
-
   // Lo pseudonimo intero vince; poi chi comincia così, e le maiuscole contano
   // solo se senza di loro non si trova nessuno.
   function chiComincia(utenti, inizio) {
@@ -148,14 +132,12 @@
     return utenti.filter((u) => u.pseudonym.toLowerCase().startsWith(basso));
   }
 
-  // `certo`: la richiesta non è partita, o il server l'ha respinta. Altrimenti
-  // un regalo può essere arrivato anche senza risposta.
   function fraseGuasto(raw) {
     const t = String(raw || '');
     if (/not_admin|riservat/i.test(t)) return { certo: true, frase: 'comando riservato al proprietario' };
     if (/not_signed_in|sessione scaduta/i.test(t)) return { certo: true, frase: 'la sessione è scaduta, rifai l’accesso col tuo account' };
     if (/PERMISSION_DENIED|\b40[13]\b/i.test(t)) return { certo: true, frase: 'il server non ha accettato la richiesta, rientra col tuo account e riprova' };
-    return { certo: false, frase: 'il server dei crediti non risponde adesso' };
+    return { certo: false, frase: 'il server dei posti non risponde adesso' };
   }
   function maiuscola(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
@@ -170,11 +152,15 @@
     return { utenti };
   }
 
+  // La settimana ignota è un trattino, mai uno zero.
   function rigaPersona(u) {
-    const b = u.balance || {};
-    const saldo = b.credits == null ? 'saldo non letto' : `${crediti(b.credits)} crediti`;
-    const chi = u.invitedBy === 'owner' ? 'te' : String(u.invitedBy || '');
-    return `• ${u.pseudonym} — ${saldo}${chi ? `, invitata da ${chi}` : ''}`;
+    const noto = (n) => typeof n === 'number' && Number.isFinite(n);
+    // La regola della pagina dell'uso e di Gestione → Utenti.
+    const pct = globalThis.SN_MANOPOLE_LIMITE ? globalThis.SN_MANOPOLE_LIMITE.percentualeSettimana(u) : null;
+    const lim = noto(u.limiteUsd)
+      ? `limite ${new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2, useGrouping: true }).format(Number(u.limiteUsd))} $${u.limitePersonaleUsd != null ? ' personale' : ''}`
+      : 'limite —';
+    return `• ${u.pseudonym} — settimana ${pct == null ? '—' : `${pct}%`}, ${lim}`;
   }
 
   // «/users altri» sfoglia la vista letta all'ultimo «/users», senza rileggerla:
@@ -190,7 +176,7 @@
     usersMostrati += pagina.length;
     const totale = usersElenco.length;
     const testa = usersCerca && totale === 1 ? 'Trovata:'
-      : `${usersCerca ? `Persone con uno pseudonimo che comincia per «${citato(usersCerca)}»` : 'Persone con un portafoglio'} ${primo}-${usersMostrati} di ${totale}:`;
+      : `${usersCerca ? `Persone con uno pseudonimo che comincia per «${citato(usersCerca)}»` : 'Persone con un posto'} ${primo}-${usersMostrati} di ${totale}:`;
     const coda = usersMostrati < totale
       ? `\n\nScrivi /users altri per le prossime${usersCerca ? '' : ', o /users e l’inizio di uno pseudonimo per cercare una persona'}.`
       : '';
@@ -221,7 +207,7 @@
     usersMostrati = 0;
     usersCerca = cerca;
     const giro = ++usersGiro;
-    showFiloLine(cerca ? `Cerco chi ha uno pseudonimo che comincia per «${citato(cerca)}»…` : 'Recupero le persone con un portafoglio…', chat);
+    showFiloLine(cerca ? `Cerco chi ha uno pseudonimo che comincia per «${citato(cerca)}»…` : 'Recupero le persone con un posto…', chat);
     const vista = await leggiVista();
     // Un «/users» dato mentre questa risposta viaggiava vale al suo posto.
     if (giro !== usersGiro) return;
@@ -230,78 +216,10 @@
     if (!usersElenco.length) {
       showFiloLine(cerca
         ? `Non trovo uno pseudonimo che comincia per «${citato(cerca)}». Con /users le vedi tutte.`
-        : 'Nessuna persona ha ancora un portafoglio.', chat);
+        : 'Nessuna persona ha ancora un posto.', chat);
       return;
     }
     mostraPaginaUtenti(chat);
-  }
-
-  // "/gift NUMERO PSEUDONIMO": regala crediti a una persona. Riservato al proprietario.
-  async function handleGiftCommand(text, chat) {
-    const m = /^\/gift\s+(\S+)\s+(.+)$/i.exec(String(text || '').trim());
-    if (!m) { showFiloLine(USO_GIFT, chat); return; }
-    let [, quanti, chi] = m;
-    // L'ordine rovesciato («/gift abcd 500») si capisce lo stesso.
-    if (Number.isNaN(numeroCrediti(quanti)) && pezziScritti(chi).length === 1 && !Number.isNaN(numeroCrediti(chi.trim()))) {
-      [quanti, chi] = [chi.trim(), quanti];
-    }
-    const amount = numeroCrediti(quanti);
-    if (!Number.isSafeInteger(amount) || amount <= 0) {
-      showFiloLine(`"${quanti}" non è un numero di crediti valido. Usa un intero positivo.`, chat);
-      return;
-    }
-    if (chi.includes('@')) {
-      showFiloLine(`I regali ora vanno per pseudonimo, non per email, quindi non ho regalato niente. La persona trova il suo nella pagina Crediti, alla voce «Il tuo pseudonimo». Con quello scrivi /gift ${amount} PSEUDONIMO.`, chat);
-      return;
-    }
-    const pezzi = pezziScritti(chi);
-    if (pezzi.length !== 1) {
-      showFiloLine(pezzi.length > 1
-        ? `Hai scritto ${pezzi.length} pseudonimi (${pezzi.join(', ')}), quindi non ho regalato niente. Scrivi /gift una volta per ciascuno.`
-        : USO_GIFT, chat);
-      return;
-    }
-    const inizio = pezzi[0];
-    showFiloLine(`Regalo ${crediti(amount)} crediti a «${citato(inizio)}»…`, chat);
-    const vista = await leggiVista();
-    if (vista.errore) { showFiloLine(vista.errore, chat); return; }
-    const trovati = chiComincia(vista.utenti, inizio);
-    if (!trovati.length) {
-      showFiloLine(`Non trovo uno pseudonimo che comincia per «${citato(inizio)}», quindi non ho regalato niente. Con /users le vedi tutte.`, chat);
-      return;
-    }
-    if (trovati.length > 1) {
-      const nomi = trovati.slice(0, 10).map((u) => u.pseudonym).join(', ');
-      const resto = trovati.length > 10 ? ` e altri ${trovati.length - 10}` : '';
-      showFiloLine(`«${citato(inizio)}» è l’inizio di ${trovati.length} pseudonimi (${nomi}${resto}), quindi non ho regalato niente. Scrivi qualche carattere in più.`, chat);
-      return;
-    }
-    const pseudonym = trovati[0].pseudonym;
-    let r = null;
-    try { r = await send({ type: MSG.WALLET_OWNER_GRANT, pseudonym, credits: amount, why: 'owner' }); } catch (_) { r = null; }
-    const res = r && r.ok !== false ? r.result : null;
-    if (!res || !res.ok) {
-      const rifiuto = {
-        no_wallet: 'nessuna persona con questo pseudonimo',
-        global_cap: 'si supererebbe il tetto di tutti i regali, alzalo in Gestione, sezione Utenti, o carica OpenRouter',
-        missing_exchange_rate: 'manca il cambio del giorno',
-        provider_error: 'OpenRouter non ha accettato il tetto nuovo, niente è cambiato',
-      }[res && res.reason];
-      const guasto = fraseGuasto(r && r.error);
-      if (rifiuto || (res && res.reason) || guasto.certo) {
-        showFiloLine(`Regalo non fatto: ${rifiuto || (res && res.reason) || guasto.frase}.`, chat);
-      } else {
-        showFiloLine(`Non so se il regalo è arrivato, ${guasto.frase}. Prima di riprovare controlla il saldo con /users ${pseudonym}.`, chat);
-      }
-      return;
-    }
-    const dati = Number(res.credits) > 0 ? Number(res.credits) : amount;
-    const dopo = await leggiVista();
-    const lei = (dopo.utenti || []).find((u) => u.pseudonym === pseudonym);
-    const saldo = lei && lei.balance && lei.balance.credits != null
-      ? `Nuovo saldo: ${crediti(lei.balance.credits)} crediti.`
-      : `Il saldo nuovo non sono riuscito a leggerlo, lo vedi con /users ${pseudonym}.`;
-    showFiloLine(`✓ Regalati ${crediti(dati)} crediti a ${pseudonym}. ${saldo}`, chat);
   }
 
   // Mostra una riga di risposta da Filo nel thread (usata dai comandi che

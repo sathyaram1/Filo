@@ -68,6 +68,12 @@
 
   function hasProvider(name) { return Boolean(providerOf(name)); }
 
+  // I modelli che hanno rifiutato il ragionamento spento (#3445), per la nota delle pagine dei modelli.
+  function modelliCheRagionanoSempre(name = 'openrouter') {
+    const P = providerOf(name);
+    try { return P && typeof P.modelliCheRagionanoSempre === 'function' ? P.modelliCheRagionanoSempre() : []; } catch (_) { return []; }
+  }
+
   function supports(name, method) {
     const P = providerOf(name);
     return Boolean(P && typeof P[method] === 'function');
@@ -263,10 +269,11 @@
       if (await costs.isOverLimit(settings && settings.monthlyLimitEur)) throw limitError();
     }
 
-    async function recordCost(settings, action, provider, model, usage) {
+    // `servedBy` a parte: solo testo e streaming lo mettono dentro usage, e la riga del registro d'uso senza resta «non detto» (#542).
+    async function recordCost(settings, action, provider, model, usage, servedBy) {
       try {
         const eur = await costs.record({
-          action, provider, model, usage: usage || {},
+          action, provider, model, usage: usage || {}, servedBy: servedBy || (usage && usage.servedBy) || '',
           pricing: (settings.pricing && settings.pricing[model]) || null,
           usdToEur: settings.usdToEur,
         });
@@ -298,7 +305,7 @@
       const provider = res.provider || (chain[0] && chain[0].provider);
       const model = res.model || (chain[0] && chain[0].model);
       const { servedBy, violation } = noteServed(s, action, { ...res, model });
-      const costEur = await recordCost(s, action, provider, model, res.usage);
+      const costEur = await recordCost(s, action, provider, model, res.usage, servedBy);
       // Una risposta tornata senza conto (interrotta dopo aver scritto, #1302) si è pagata: il costo lo dice il router dopo.
       if (res.generationId && !carriesCost(res.usage)) {
         const keySource = (res.usage && res.usage.keySource) || '';
@@ -401,7 +408,7 @@
         try { r = await P.lookupServedBy({ apiKey, generationId }); } catch (_) { r = null; }
         if (r && !costDone && Number.isFinite(r.costUsd) && r.costUsd > 0) {
           costDone = true;
-          const eur = await recordCost(s, action, provider, model, { costUsd: r.costUsd, keySource: keySource || '' });
+          const eur = await recordCost(s, action, provider, model, { costUsd: r.costUsd, keySource: keySource || '' }, r.servedBy);
           m.tardiva(model, r.costUsd);
           if (typeof onCosto === 'function' && eur > 0) { try { onCosto(eur); } catch (_) {} }
         }
@@ -461,7 +468,7 @@
       const costNow = carriesCost(usage) || (!later && Boolean(usage));
       const keySourceUsata = r.keySource || (usage && usage.keySource) || '';
       // Chi ha pagato decide se il costo conta per il limite di spesa (#591.4): la voce lo dice fuori da `usage`.
-      const costEur = costNow ? await recordCost(s, action, a.provider, a.model, { ...usage, keySource: keySourceUsata }) : 0;
+      const costEur = costNow ? await recordCost(s, action, a.provider, a.model, { ...usage, keySource: keySourceUsata }, servedBy) : 0;
       m.chiamata(chiamataDi(r, r.model || a.model, { spesa: costNow ? spesaDi(s, a.model, usage) : null }));
       contaServizio('servita', action, { modello: r.model || a.model, provider: a.provider, keySource: keySourceUsata, ignota: !servedBy && !later });
       if (later) {
@@ -562,7 +569,7 @@
         let costEur = 0;
         if (risposte) {
           seen = noteServed(s, action, { servedBy, model: a.model, keySource: somma.keySource });
-          costEur = await recordCost(s, action, a.provider, a.model, somma);
+          costEur = await recordCost(s, action, a.provider, a.model, somma, seen.servedBy);
         }
         if (esito.fermo) conLaFrase(esito.fermo, s, action, 'decisions');
         if (esito.fermo && fineCrediti(esito.fermo) && !risposte) throw esito.fermo;
@@ -582,5 +589,5 @@
     return { complete, stream, text, call, decideAll, ensureUnderLimit, supports, hasProvider, keyInfo, hostVerdict };
   }
 
-  global.SN_MODEL_GATE = { create, filtro, hasProvider, supports, keyInfo, hostVerdict, limitError, tipoErrore, PAID, CAMPI_TESTO };
+  global.SN_MODEL_GATE = { create, filtro, hasProvider, supports, keyInfo, hostVerdict, limitError, tipoErrore, modelliCheRagionanoSempre, PAID, CAMPI_TESTO };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

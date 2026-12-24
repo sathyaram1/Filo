@@ -150,7 +150,20 @@
       wrap.dataset.phase = p;
       if (p === 'done') { wrap.removeAttribute('aria-busy'); wrap.removeAttribute('aria-label'); }
     };
-    const filo = Filo.crea({ wrap, body, apri: (el) => { const s = segs.find((x) => x.el === el); if (s) apri(s); } });
+    const segDi = (el) => segs.find((x) => x.el === el || x.el.contains(el)) || null;
+    const cambiDi = (seg) => [...seg.esiti.querySelectorAll('[data-cambi]')].flatMap((r) => r.dataset.cambi.split(' ')).filter(Boolean);
+    // Il fiocco tirato fa quello che fa «annulla» sulla pastiglia dei cambi: la stessa strada, per i cambi del suo nodo.
+    const tira = (el, verso) => {
+      const s = segDi(el);
+      const C = global.SN_DASH_CAMBI;
+      return s && C && C.tiraCambi ? C.tiraCambi(wrap, cambiDi(s), verso) : Promise.resolve({ ok: false });
+    };
+    const filo = Filo.crea({ wrap, body, tira, apri: (el) => { const s = segs.find((x) => x.el === el); if (s) apri(s); } });
+    // Lo stato dei cambi del nodo arriva dal main dopo: il fiocco si scioglie, si riannoda, o torna puntino se non si annulla.
+    wrap.addEventListener('dash-cambi-stato', (e) => {
+      const s = segDi(e.target);
+      if (s && s.nodo) segnoDelNodo(s);
+    });
 
     function apri(seg, forza = null) {
       if (seg.stato === 'coda') return;
@@ -200,8 +213,7 @@
       testa.addEventListener('click', () => apri(seg));
       // Un titolo tagliato coi puntini si legge intero all'hover; un clic apre il nodo, dove sta per esteso (#2935).
       testa.addEventListener('mouseenter', () => {
-        const tagliato = [eti, ...eti.querySelectorAll('.dash-altrui')].some((x) => x.scrollWidth > x.clientWidth + 1);
-        if (tagliato) testa.title = eti.textContent.replace(/\s+/g, ' ').trim(); else testa.removeAttribute('title');
+        if (global.SN_FILO_ATTESA.tagliata(eti)) testa.title = eti.textContent.replace(/\s+/g, ' ').trim(); else testa.removeAttribute('title');
       });
       trama.addEventListener('click', () => apri(seg));
       trama.addEventListener('keydown', (e) => {
@@ -231,7 +243,7 @@
       if (seg.chiave === chiave || (!Array.isArray(t) && seg.chiave == null && seg.eti.textContent === t)) return;
       seg.chiave = chiave;
       seg.titolo = t;
-      if (Array.isArray(t)) conRiquadri(seg.eti, t); else seg.eti.textContent = t;
+      if (Array.isArray(t)) global.SN_FILO_ATTESA.scriviInRiga(seg.eti, t); else seg.eti.textContent = t;
       if (seg.nodo) seg.nodo.titolo(t);
     }
     const completa = (seg) => seg.voci.length > 0 && seg.voci.length >= seg.attese.size;
@@ -243,9 +255,22 @@
     function chiudiNodo(seg) {
       if (!seg.voci.length) return;
       scrivi(seg, Filo.titoloNodo(seg.voci.map((x) => x.voce)));
+      if (seg.nodo) segnoDelNodo(seg);
       if (seg.esito || !seg.nodo) return;
       seg.esito = seg.voci.every((x) => x.voce.esito === 'fallita') ? 'cede' : 'tiene';
       if (seg.esito === 'cede') seg.nodo.cede(); else seg.nodo.tiene();
+    }
+    // #1374 — il segno dice il tipo: fiocco finché almeno un cambio del nodo si annulla o è annullato, sciolto quando
+    // lo sono tutti; un cambio che non si annulla (il valore di prima è un segreto) non fa fiocco.
+    function segnoDelNodo(seg) {
+      const righe = [...seg.esiti.querySelectorAll('[data-cambi]')];
+      const stati = righe.map((r) => r.dataset.cambiStato || 'annullabile');
+      const conFiocco = !stati.length || stati.some((x) => x !== 'fisso');
+      const voci = seg.voci.map((x) => ({ ...x.voce, cambi: conFiocco && !!x.voce.cambi }));
+      const tipo = Filo.tipoNodo(voci);
+      seg.nodo.tipo(tipo);
+      seg.nodo.cambi(tipo === 'fiocco' ? cambiDi(seg) : []);
+      if (tipo === 'fiocco') seg.nodo.sciolto(stati.length > 0 && stati.every((x) => x === 'annullato' || x === 'fisso') && stati.includes('annullato'));
     }
     function togliSeg(seg) {
       const i = segs.indexOf(seg);
@@ -323,7 +348,7 @@
       mostraTesta();
       wrap.dataset.filo = 'gomitolo';
       head.setAttribute('aria-expanded', 'false');
-      head.title = 'Mostra cosa ha fatto Filo';
+      head.title = 'Mostra cosa ha fatto Filo, o trascinalo in un\'altra chat';
       const dur = filo.avvolgi(1);
       tendi(false, dur);
     }
@@ -366,6 +391,8 @@
     // Un esito registrato nel nodo. `a` è l'azione, quando c'è: la stessa azione confermata dopo aggiorna la sua voce.
     function registra(voce, a = null) {
       if (inDiretta && !fermato) torna();
+      const L = global.SN_ACTION_LEVELS;
+      if (L && L.natura) voce.natura = L.natura(a || { type: voce.tipo });
       const gia = trova(a);
       let seg;
       if (gia) {
@@ -465,7 +492,9 @@
       addRow(type, rowIcon, text, failed = false, cambi = null, a = null, title = '', parti = null) {
         closeTurnReasoning();
         const gia = contaAzione(type, a, failed);
-        const seg = registra({ tipo: type, testo: text, esito: esitoDi(a, failed, type), ...(parti ? { parti } : {}) }, a);
+        const seg = registra({
+          tipo: type, testo: text, esito: esitoDi(a, failed, type), cambi: Array.isArray(cambi) && cambi.some(Boolean), ...(parti ? { parti } : {}),
+        }, a);
         const riga = makeActivityRow(rowIcon, parti || text, cambi, title);
         segnaSistema(riga, a);
         // Un'azione, una riga: la domanda o la proposta diventa la sua risposta (OK, no, guasto) nello stesso posto, come
@@ -473,6 +502,7 @@
         if (gia && gia.voce.riga && gia.voce.riga.isConnected) gia.voce.riga.replaceWith(riga);
         else aggiungiEsito(seg, riga);
         if (a) (gia ? gia.voce : doneTypes[doneTypes.length - 1]).riga = riga;
+        if (seg.nodo && seg.esito) segnoDelNodo(seg);
         if (phase === 'done') rifaiTesta();
       },
       // Esito di un comando eseguito subito (livello 1): riga di comando e output, nel suo nodo.
@@ -662,6 +692,7 @@
     CERCA_IMMAGINE: (n) => (n > 1 ? `cercato ${n} immagini` : 'cercato un\'immagine'),
     RINOMINA_FILE: () => 'dato un nome ai file',
     ELIMINA_FILE: () => 'tolto dei file',
+    RIMETTI_FILE: () => 'rimesso dei file al loro posto',
     LEGGI_FILE: (n) => (n > 1 ? `letto ${n} file` : 'letto un file'),
     LEGGI_TRASPARENZA: () => 'riletto la trasparenza',
     CAPACITA_DETTAGLIO: () => 'verificato cosa sa fare',
@@ -681,6 +712,7 @@
     DIMENTICA: (n) => (n > 1 ? `dimenticato ${n} cose` : 'dimenticato una cosa'),
     TOGLI_CHAT: (n) => (n > 1 ? `tolto ${n} conversazioni` : 'tolto una conversazione'),
     RIMETTI_CHAT: (n) => (n > 1 ? `rimesso ${n} conversazioni nel filo` : 'rimesso una conversazione nel filo'),
+    VAI_ALLA_CHAT: (n) => (n > 1 ? `aperto ${n} conversazioni nel filo` : 'aperto una conversazione nel filo'),
     CORREGGI_MEMORIA: (n) => (n > 1 ? `corretto ${n} cose` : 'corretto una cosa'),
     LEGGI_MEMORIA: () => 'riletto la memoria',
     CANCELLA_MEMORIA: () => 'cancellato la memoria',
@@ -714,6 +746,7 @@
     WIFI: () => 'comandato il Wi-Fi',
     ORDINA_DESKTOP: (n) => (n > 1 ? `sistemato le icone del desktop ${n} volte` : 'sistemato le icone del desktop'),
     BLOCCA_PC: () => 'bloccato il computer',
+    PROGRAMMA_PREDEFINITO: () => 'aperto le App predefinite',
     REGISTRA_SCHERMO: (n) => (n > 1 ? `registrato lo schermo ${n} volte` : 'registrato lo schermo'),
     INVIA_FEEDBACK: () => 'preparato una segnalazione',
     PULISCI_TAB: () => 'riordinato le schede',
@@ -1524,7 +1557,7 @@
       R.menu(x, y, [
         ['Apri', () => apriSalvataDaChat(btn, p)],
         ['Apri e tienila in lista', () => apriSalvataDaChat(btn, p, { tieni: true })],
-        ['Copia link', () => { window.SN_ACTIONS.condividiIndirizzo(p.url); }],
+        ['Copia link', () => { window.SN_ACTIONS.copyUrlToClipboard(p.url); }],
         ['Apri «Aperti per dopo»', () => send({ type: MSG.OPEN_HOME, highlight: p.id }).catch(() => {})],
       ], { ancora: btn });
     };
@@ -1543,14 +1576,12 @@
     return box;
   }
 
-  function motivoNessunaEliminazione(o) {
-    const f = o && Array.isArray(o.falliti) && o.falliti[0];
-    return f && f.perche ? `Non cancellato: ${pulito(f.perche)}` : 'Non cancellato';
-  }
-  function motivoNessunaRinomina(o) {
-    const f = o && Array.isArray(o.falliti) && o.falliti[0];
-    return f && f.perche ? `Non rinominati: ${f.perche}` : 'Non rinominati';
-  }
+  // filo-tasti-file.js: `send` arriva solo con init(), quindi i tasti si creano al primo uso.
+  let tasti = null;
+  const tastiFile = () => {
+    if (!tasti) tasti = global.SN_TASTI_FILE.crea({ send: (m) => send(m), chatDelTasto, firmaDelBottone, ricordaIlBottone });
+    return tasti;
+  };
   // «Annulla» dopo una pagina tolta a parole (#845.1): la rimette da dove la rimette la lista, le tolte di recente.
   function bottoneRimettiSalvata(a, chat = '') {
     const o = a && a._output;
@@ -1586,44 +1617,6 @@
       }
       btn.disabled = false;
       btn.textContent = '↺ Annulla non riuscito: riprova';
-    });
-    return btn;
-  }
-
-  // «Annulla» dopo una rinomina dalla chat: rimette i nomi di prima di TUTTI i file del lotto.
-  function bottoneRimettiNomi(a, chat = '') {
-    const o = a && a._output;
-    let fatti = o && Array.isArray(o.rinominati) ? o.rinominati : [];
-    if (!fatti.length) return null;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'dash-action-btn';
-    btn.textContent = o.rimessi ? '↺ Nomi di prima rimessi' : '↺ Annulla';
-    btn.title = fatti.length === 1 ? `Rimetti «${fatti[0].prima}»` : `Rimetti i nomi di prima ai ${fatti.length} file`;
-    btn.disabled = !!o.rimessi;
-    btn.addEventListener('click', async () => {
-      if (btn.disabled) return;
-      btn.disabled = true;
-      const prima = firmaDelBottone(a);
-      let r = null;
-      try { r = await send({ type: MSG.FILE_RIMETTI_NOMI, coppie: fatti.map((x) => ({ attuale: x.a, prima: x.prima })), chat: chatDelTasto(chat) }); } catch (_) { r = null; }
-      const esiti = r && Array.isArray(r.esiti) ? r.esiti : [];
-      const ok = esiti.filter((e) => e && e.ok).length;
-      if (ok && ok === fatti.length) {
-        o.rimessi = true;
-        btn.textContent = '↺ Nomi di prima rimessi';
-        ricordaIlBottone(a, chat, prima);
-        return;
-      }
-      btn.disabled = false;
-      const primo = esiti.find((e) => e && !e.ok);
-      btn.textContent = ok ? `↺ Rimessi ${ok} su ${fatti.length}: riprova` : '↺ Annulla non riuscito: riprova';
-      if (primo && primo.frase) btn.title = primo.frase;
-      // Quelli già rimessi non si rimettono due volte: alla prossima pressione restano solo gli altri.
-      const rimasti = fatti.filter((x, i) => !(esiti[i] && esiti[i].ok));
-      o.rinominati = rimasti;
-      fatti = rimasti;
-      if (ok) ricordaIlBottone(a, chat, prima);
     });
     return btn;
   }
@@ -1869,13 +1862,15 @@
         }
         // #950 — i file rinominati: il bottone dice quanti, e accanto c'è la strada per rimetterli com'erano.
         if (type === 'RINOMINA_FILE') {
-          btn.textContent = (r && r.executed) ? `✓ ${testoRinominati(r.output)}` : `✗ ${motivoNessunaRinomina(r && r.output)}`;
-          if (r && r.executed) btn.after(bottoneRimettiNomi(a, c));
+          btn.textContent = (r && r.executed) ? `✓ ${testoRinominati(r.output)}` : `✗ ${global.SN_TASTI_FILE.motivoNessunaRinomina(r && r.output)}`;
+          if (r && r.executed) btn.after(tastiFile().rimettiNomi(a, c));
         }
         if (type === 'ELIMINA_FILE') {
-          btn.textContent = (r && r.executed) ? `✓ ${testoEliminati(r.output)}` : `✗ ${motivoNessunaEliminazione(r && r.output)}`;
+          btn.textContent = (r && r.executed) ? `✓ ${testoEliminati(r.output)}` : `✗ ${global.SN_TASTI_FILE.motivoNessunaEliminazione(r && r.output)}`;
           // Il nome del file viene dal disco: nel suo riquadro, come nella riga del diario.
           if (r && r.executed && row && row.parti) conRiquadri(btn, ['✓ ', ...row.parti]);
+          const rimetti = r && r.executed ? tastiFile().rimettiFile(a, c) : null;
+          if (rimetti) btn.after(rimetti);
         }
         // #146.4 — modifica estetica illeggibile (livello 2): confermata ed
         // applicata, offriamo subito il box per correggere il valore.
@@ -1960,7 +1955,8 @@
       btn.appendChild(document.createTextNode(bgTabId ? `▸ ${label}` : `↗ ${label}`));
       return btn;
     }
-    if (type === 'RINOMINA_FILE') return bottoneRimettiNomi(a, chat);
+    if (type === 'RINOMINA_FILE') return tastiFile().rimettiNomi(a, chat);
+    if (type === 'ELIMINA_FILE') return tastiFile().rimettiFile(a, chat);
     if (type === 'TOGLI_SALVATA') return bottoneRimettiSalvata(a, chat);
     if (type === 'CERCA_SALVATE') return bottoniSalvate(a);
     if (stileAccoglienza(a)) return rigaStileAccoglienza(a, chat);
@@ -2059,7 +2055,7 @@
     }
     if (type === 'CERCA_DOCUMENTI') return stepTrace(`🔎 ${testoRicercaDocumenti(a)}`);
     // #2272 — le immagini stanno nella risposta: qui resta solo la traccia del passo.
-    if (type === 'IMMAGINI_WEB') return stepTrace(`🖼 Cerco immagini: ${a.query || ''}`.trim());
+    if (type === 'IMMAGINI_WEB') return stepTrace(`🖼 Cerco immagini: ${global.SN_ACTION_LEVELS.ricercaImmaginiDi(a)}`.trim());
     if (type === 'GENERA_IMMAGINE') return stepTrace('🖌 Disegno un\'immagine');
     if (type === 'LEGGI_TRASPARENZA') {
       // Traccia del passo intermedio: Filo rilegge le scelte dell'owner messe

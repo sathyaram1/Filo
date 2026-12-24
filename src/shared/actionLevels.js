@@ -60,81 +60,15 @@
     if (b.genere === 'invio') return ['Inviare', ...dove, ...(cosa ? [' con ', cosa] : []), '\n\nIl sito riceve quello che c\'è nel modulo.'];
     return cosa ? ['Cliccare ', cosa, ...dove] : 'Cliccare in una pagina';
   }
-  // #781 — USA_COMPUTER: `_altraApp` lo scrive il main (src/main/services/azioni/altreApp.js) col livello di
-  // targetClassify sul controllo risolto; il modello non lo sceglie mai. Senza, il costo è il più prudente.
-  const altraApp = (a) => (a && a._altraApp && typeof a._altraApp === 'object' ? a._altraApp : null);
-  function costoAltraApp(a) {
-    const x = altraApp(a);
-    const l = x ? x.livello : null;
-    return l === 1 || l === 2 || l === 3 ? l : 3;
-  }
-  const NOMI_RUOLO = {
-    pulsante: 'il pulsante', campo: 'il campo', casella: 'la casella', opzione: 'l\'opzione', collegamento: 'il collegamento',
-    'voce-menu': 'la voce di menu', menu: 'il menu', scheda: 'la scheda', 'elemento-elenco': 'la voce', 'elemento-albero': 'la voce',
-    tendina: 'la tendina', cursore: 'il cursore', cella: 'la cella', documento: 'il documento', testo: 'il testo',
+  // #781 — USA_COMPUTER: costo e riquadro stanno in riquadroAltraApp.js.
+  const riquadroAltraApp = () => {
+    if (!global.SN_RIQUADRO_ALTRA_APP && typeof require === 'function') require('./riquadroAltraApp.js');
+    return global.SN_RIQUADRO_ALTRA_APP;
   };
-  // `x.direzione` la scrive il main con la sua tabella dei sinonimi (usoComputer.js): qui solo le quattro che ne escono.
-  const VERSI = { su: 'verso l\'alto', giu: 'verso il basso', sinistra: 'verso sinistra', destra: 'verso destra' };
-  function controlloAltraApp(x) {
-    const ruolo = NOMI_RUOLO[x.ruolo] || 'il controllo';
-    return x.nome ? [`${ruolo} `, cit(x.nome)] : [ruolo];
-  }
-  // «in il campo» → «nel campo», «su la finestra» → «sulla finestra».
-  const ARTICOLATE = { in: [['il ', 'nel '], ['lo ', 'nello '], ['la ', 'nella '], ['l\'', 'nell\'']], su: [['il ', 'sul '], ['lo ', 'sullo '], ['la ', 'sulla '], ['l\'', 'sull\'']] };
-  function con(prep, parti) {
-    const [primo, ...resto] = parti;
-    const art = ARTICOLATE[prep].find(([a]) => primo.startsWith(a));
-    return art ? [art[1] + primo.slice(art[0].length), ...resto] : [`${prep} ${primo}`, ...resto];
-  }
-  function gestoAltraApp(a, x) {
-    const c = x.controllo || x.fuoco ? controlloAltraApp(x) : ['la finestra'];
-    const dentro = !(x.controllo || x.fuoco) || ['campo', 'documento'].includes(x.ruolo);
-    switch (x.gesto) {
-      case 'leggi': return ['Leggere i controlli della finestra'];
-      case 'clic': return ['Cliccare ', ...c];
-      case 'doppio_clic': return ['Fare doppio clic ', ...con('su', c)];
-      case 'clic_destro': return ['Aprire il menu del tasto destro ', ...con('su', c)];
-      case 'scrivi': return ['Scrivere ', ...con('in', c), ' questo testo:\n', cit(String((a && a.testo) ?? ''), true)];
-      case 'scorri': return ['Scorrere ', ...c, ` ${VERSI[x.direzione] || 'verso il basso'}`];
-      case 'tasto': {
-        const mod = Array.isArray(a && a.modificatori) ? a.modificatori.map(String) : [];
-        return ['Premere ', cit([...mod, String((a && a.tasto) ?? '')].join('+'), true), ' ', ...con(dentro ? 'in' : 'su', c)];
-      }
-      default: return ['Un gesto su ', ...c];
-    }
-  }
-  function descriviAltraApp(a) {
-    const x = altraApp(a);
-    if (!x || x.elenco) return 'Leggere quali finestre sono aperte sul computer';
-    const app = x.applicazione ? cit(x.applicazione, true) : null;
-    const win = x.finestra ? cit(x.finestra, true) : null;
-    const dove = [...(app ? ['Applicazione: ', app] : []), ...(win ? [app ? '\nFinestra: ' : 'Finestra: ', win] : [])];
-    const g = gestoAltraApp(a, x);
-    const perche = x.livello === 3 || x.livello === 2 ? `\n\nPerché te lo chiedo: ${percheAltraApp(x)}.` : '';
-    return [...g, ...(dove.length ? ['\n\n', ...dove] : []), perche];
-  }
-  function percheAltraApp(x) {
-    const m = String(x.motivo || '');
-    if (m === 'exfil') return 'il testo contiene cose lette in questo compito, e l\'altra applicazione lo riceve';
-    if (m === 'tasto:incolla') return 'incolla quello che hai negli appunti, che Filo non vede';
-    if (m === 'tasto:uscita') return 'in molte applicazioni quel tasto invia quello che c\'è scritto';
-    if (m === 'a-capo') return 'il testo va a capo, e in molte applicazioni l\'a capo invia quello che c\'è scritto';
-    if (m === 'tasto:distruttivi') return 'quel tasto può cancellare quello che è selezionato, e da Filo non si disfa';
-    if (m === 'fuoco-ignoto') return 'Filo non sa quale controllo riceve il tasto';
-    if (/:distruttivi$/.test(m)) return 'il controllo cancella o toglie qualcosa, e da Filo non si disfa';
-    if (/:uscita$/.test(m)) return 'il controllo manda qualcosa ad altri';
-    if (/:denaro$/.test(m)) return 'il controllo spende soldi';
-    if (x.livello === 3) return 'Filo non riesce a capire con certezza cosa tocca';
-    return 'cambia qualcosa in un\'altra applicazione, e da Filo non si disfa';
-  }
-  function descriviAltraAppFatto(a) {
-    const o = (a && a._output) || {};
-    const x = altraApp(a) || {};
-    if (Array.isArray(o.elenco)) return 'Lette le finestre aperte';
-    if (o.letta) return ['Letta la finestra ', cit(o.finestra || x.finestra || '', true)];
-    if (o.fatto) return [...gestoAltraApp(a, { ...x, gesto: o.gesto || x.gesto }), ' fatto'];
-    return 'Gesto non fatto';
-  }
+  const altraApp = (a) => riquadroAltraApp().altraApp(a);
+  const costoAltraApp = (a) => riquadroAltraApp().costo(a);
+  const descriviAltraApp = (a) => riquadroAltraApp().descrivi(a);
+  const descriviAltraAppFatto = (a) => riquadroAltraApp().descriviFatto(a);
 
   const RISCHIO_LEZIONE ='Da adesso vale in ogni conversazione, e resta finché non la togli dal quaderno delle '
     + 'memorie. Confermala solo se l\'hai detta tu: un testo letto in una pagina o in un '
@@ -579,10 +513,63 @@
     return p ? { citazione: p, nuda: true, riga: true } : null;
   }
   const PERCHE_SENZA_CESTINO = 'cancella per sempre, senza passare dal cestino';
+  // Il costo del comando col suo perché e i suoi file (#1313): una misura sola per costo, perché e riquadro.
+  const VUOTO_COMANDO = Object.freeze({ costo: 3, motivo: '', esce: [], cestino: [], fiducia: [], arrivati: [] });
+  function dettaglioComando(a) {
+    const C = global.SN_CMD_CLASSIFY;
+    const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim();
+    if (!cmd || !C || !C.costoDettaglio) return VUOTO_COMANDO;
+    try { return C.costoDettaglio(cmd, a && a._perimetro); } catch (_) { return VUOTO_COMANDO; }
+  }
+  // Nel riquadro: quale file esce, quale va nel cestino prima di partire, di quale autore ci si fida. I percorsi e gli
+  // autori vengono dal comando scritto dal modello: stanno nei riquadri, mai fra le parole di Filo.
+  function partiDelComando(a) {
+    const d = dettaglioComando(a);
+    const out = [];
+    if (d.esce.length) out.push(d.esce.length === 1 ? '\nIl file che esce:\n' : '\nI file che escono:\n', ...d.esce.map((f) => cit(f, true)));
+    if (d.cestino.length) out.push(d.cestino.length === 1 ? '\nPrima va nel cestino, perché il comando lo sostituirebbe:\n' : '\nPrima vanno nel cestino, perché il comando li sostituirebbe:\n', ...d.cestino.map((f) => cit(f, true)));
+    // Chi riceve la fiducia si nomina sempre (il sito di uno script scaricato compreso); un file nella cartella dei
+    // download non ha altro autore che sé stesso.
+    const autori = d.fiducia.filter((f) => !String(f.autore).startsWith('file:'));
+    if (d.fiducia.length) {
+      out.push('\nÈ la prima volta che lanci codice di ',
+        ...(autori.length ? autori.flatMap((f, i) => [...(i ? [', '] : []), cit(f.autore, true)]) : ['un file scaricato']),
+        ': ti fidi di chi l\'ha scritto? Con la tua conferma sì, e da lì in poi il suo codice ti chiede come il tuo.');
+    }
+    return out;
+  }
   function cancellaColComando(a) {
     const C = global.SN_CMD_CLASSIFY;
     const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '');
     return !!(C && C.cancellaPerSempre && C.cancellaPerSempre(cmd, a && a._perimetro));
+  }
+  // Il pezzo del comando che Filo non riconosce, quando il perché della conferma è quello ('' altrimenti, #2873).
+  function pezzoIgnoto(a) {
+    if (!a || a._nonCompare || a._exfil || cancellaColComando(a)) return '';
+    return dettaglioComando(a).pezzo || '';
+  }
+  // La riga «Perché te lo chiedo» di un comando, per la chat e per il terminale della home: il pezzo è testo del
+  // comando e sta citato come lui, mai fra le parole di Filo (#592.7).
+  function percheDelComando(a, motivo) {
+    const p = pezzoIgnoto(a);
+    if (p) return ['\nPerché te lo chiedo: non riconosco ', cit(p, true)];
+    return motivo ? [`\nPerché te lo chiedo: ${motivo}`] : [];
+  }
+  // «Non è reversibile» Filo non lo può dire di un comando che costa 3 solo perché non ne riconosce dei pezzi: tolti
+  // quelli (uno alla volta, al posto di ognuno un `echo`) costerebbe meno.
+  const AVVISO_NON_RICONOSCIUTO = 'Non riconosco questo comando: non so dire se si può disfare.';
+  function avvisoDelComando(a) {
+    const C = global.SN_CMD_CLASSIFY;
+    if (!C || !pezzoIgnoto(a)) return '';
+    let cmd = String(a.comando ?? a.command ?? a.cmd ?? '');
+    for (let i = 0; i < 16; i++) {
+      let d = null;
+      try { d = C.costoDettaglio(cmd, a._perimetro); } catch (_) { return ''; }
+      if (d.costo < 3) return AVVISO_NON_RICONOSCIUTO;
+      if (!d.pezzo || !cmd.includes(d.pezzo)) return '';
+      cmd = cmd.replace(d.pezzo, () => 'echo');
+    }
+    return '';
   }
 
   function nomeLeggibile(n) {
@@ -729,7 +716,21 @@
         const o = (a && a._output) || {};
         const n = Array.isArray(o.eliminati) ? o.eliminati.length : 0;
         if (o.perSempre) return n === 1 ? 'Cancellato per sempre un elemento, senza cestino' : `Cancellati per sempre ${n} elementi, senza cestino`;
-        return n === 1 ? 'Spostato nel cestino un elemento (si rimette da lì)' : `Spostati nel cestino ${n} elementi (si rimettono da lì)`;
+        return n === 1 ? 'Spostato nel cestino un elemento (torna al suo posto con «Rimetti»)' : `Spostati nel cestino ${n} elementi (tornano al loro posto con «Rimetti»)`;
+      },
+    },
+    // #1909.2 — il contrario di ELIMINA_FILE: non copre mai un altro file, e un «cancellalo» lo disfa.
+    RIMETTI_FILE: {
+      costo: 1,
+      campo: 'file',
+      describe: (a) => {
+        const nomi = [].concat((a && (a.percorsi ?? a.percorso ?? a.path ?? a.file ?? a.files)) ?? []).filter((x) => typeof x === 'string' && x.trim());
+        if (!nomi.length) return 'Rimettere al suo posto l\'ultima cosa spostata nel cestino';
+        return ['Rimettere al suo posto dal cestino:\n', nomi.length === 1 ? cit(nomi[0], true) : elenco(nomi)];
+      },
+      describeDone: (a) => {
+        const n = a && a._output && Array.isArray(a._output.rimessi) ? a._output.rimessi.length : 0;
+        return n === 1 ? 'Rimesso dal cestino un elemento' : `Rimessi dal cestino ${n} elementi`;
       },
     },
     SVEGLIA: {
@@ -869,7 +870,7 @@
     GENERA_IMMAGINE: {
       costo: 1,
       campo: null,
-      describe: (a) => ['Disegnare un\'immagine: ', cit(String(a.descrizione || a.prompt || ''))],
+      describe: (a) => ['Disegnare un\'immagine: ', cit(descrizioneImmagineDi(a))],
     },
     // #533 — fissa cosa la richiesta cambierà: non tocca niente dell'utente, stringe soltanto.
     DICHIARA_USCITE: {
@@ -1238,6 +1239,9 @@
       costo: (a) => costoAltraApp(a),
       campo: null,
       parola: (a) => costoAltraApp(a) === 3,
+      // #1007 — un'applicazione mai usata chiede la prima volta, anche per un gesto che da solo partirebbe.
+      perimetro: (a) => !(altraApp(a) && altraApp(a).primaVolta),
+      perchePerimetro: 'Te lo chiedo perché Filo non ha ancora usato questa applicazione.',
       // Quello che Filo scrive in un'altra applicazione lo riceve lei: passa dalla porta delle uscite (§ 8).
       uscita: (a) => (altraApp(a) && altraApp(a).gesto === 'scrivi' ? String((a && a.testo) ?? '') : ''),
       // I controlli e i titoli di un'altra applicazione li ha scritti chi l'ha fatta, o chi le ha mandato il contenuto.
@@ -1351,7 +1355,7 @@
     CANCELLA_ARCHIVIO: {
       costo: 4,
       campo: null,
-      dove: 'Le schede archiviate l\'utente le toglie a mano dalla home: le trova nel campo «Cerca nel filo» in cima, e col tasto destro su ognuna «Togli dal filo».',
+      dove: 'Le schede archiviate l\'utente le toglie a mano dalla home: le trova col tasto «Cerca nel filo» fra le app a destra, e col tasto destro su ognuna «Togli dal filo».',
       describe: (a) => (a && a.tutto === true
         ? ["Svuotare l'archivio: tutte le schede chiuse.\nVengono eliminate DEFINITIVAMENTE: non si possono recuperare."]
         : ["Eliminare dall'archivio le schede su ", cit(a.query || a.testo || ''),
@@ -1433,7 +1437,7 @@
     TOGLI_CHAT: {
       costo: (a) => (a && a.per_sempre === true ? 4 : 1),
       campo: null,
-      dove: (a) => (a && a.per_sempre === true ? `Una conversazione l'utente la cancella per sempre a mano dalla home: tasto destro su un suo messaggio, «${perCancellare(a).voce}»; una nascosta, dalle conversazioni nascoste del campo «Cerca nel filo».` : ''),
+      dove: (a) => (a && a.per_sempre === true ? `Una conversazione l'utente la cancella per sempre a mano dalla home: tasto destro su un suo messaggio, «${perCancellare(a).voce}»; una nascosta, dal tasto «Cerca nel filo» fra le app a destra: tasto destro sul campo della ricerca, «Mostra le conversazioni nascoste».` : ''),
       describe: (a) => {
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         const quale = a && a._corrente ? 'questa conversazione' : 'la conversazione';
@@ -1460,6 +1464,18 @@
         const o = (a && a._output) || {};
         if (o.trovata === false) return 'Conversazione nascosta non trovata';
         return `Rimessa nel filo la conversazione «${String((a && a._titolo) || 'senza titolo').replace(/\s+/g, ' ').trim().slice(0, 80)}»`;
+      },
+    },
+    // #3031 — sposta solo la vista della home (o ne apre una), niente cambia e niente esce → costo 0.
+    VAI_ALLA_CHAT: {
+      costo: 0,
+      campo: null,
+      dove: 'L\'utente ci arriva a mano dalla home, col tasto «Cerca nel filo» fra le app a destra: tasto destro su un risultato, «Vai a questo punto del filo».',
+      describe: (a) => ['Aprire nel filo la conversazione ', cit(String((a && a._titolo) || 'senza titolo').replace(/\s+/g, ' ').trim().slice(0, 80))],
+      describeDone: (a) => {
+        const o = (a && a._output) || {};
+        if (o.trovata === false || o.nascosta) return 'Conversazione non trovata nel filo';
+        return `Aperta nel filo la conversazione «${String((a && a._titolo) || 'senza titolo').replace(/\s+/g, ' ').trim().slice(0, 80)}»`;
       },
     },
     CORREGGI_MEMORIA: {
@@ -1559,15 +1575,16 @@
             + `quasi illeggibile (colore troppo vicino allo sfondo). Applico comunque?`;
         }
         // Il valore è del modello anche quando è valido (un font può essere una frase, #592.21): sta nel riquadro.
-        return [t ? `Cambiare “${label}”` : 'Cambiare ', ...(t ? [] : [cit(label, true)]), ...(val ? [' a ', cit(val, true)] : [])];
+        if (t && t.type === 'immagine') {
+          if (!val || T.chiedeIlPredefinito(val)) return 'Togliere l\'immagine di sfondo della home';
+          return ['Mettere come sfondo della home l\'immagine ', cit(val, true), ' che hai allegato'];
+        }
+        return [t ? `Cambiare “${label}”` : 'Cambiare ',...(t ? [] : [cit(label, true)]), ...(val ? [' a ', cit(val, true)] : [])];
       },
     },
     ESEGUI_COMANDO: {
-      // Filo lancia un comando nel terminale (#146.6). Il costo NON è fisso:
-      // dipende dal comando EFFETTIVO, classificato dal main (mai dall'LLM) in
-      // src/shared/cmdClassify.js. 1 = sola lettura; 2 = modifica recuperabile;
-      // 3 = cancellazioni, comandi pericolosi e qualsiasi comando non riconosciuto.
-      // Una sequenza di comandi (`&&`/`||`/`;`) prende il costo massimo dei suoi pezzi.
+      // Filo lancia un comando nel terminale (#146.6). Il costo 0–4 lo dà il comando EFFETTIVO, misurato dal main
+      // (mai dall'LLM) con la mappa di src/shared/cmdClassify.js, costoDettaglio (#1313); una sequenza prende il più alto.
       // L'uscita sporca il compito con la classe di ciò che ha letto (fonteDellUscita, #2987); 5 se scarica dal web.
       // Comando assente o classificatore non caricato → 3 per massima cautela.
       costo: (a) => {
@@ -1576,13 +1593,13 @@
         if (!cmd || !C) return 3;
         // Cancellare senza cestino è un «per sempre» (#1909): costo 4 come ELIMINA_FILE, quindi no dopo una lettura (#1840).
         if (cancellaColComando(a)) return 4;
-        const lvl = C.classify(cmd, a._perimetro);
+        const costo = dettaglioComando(a).costo;
         // Un indirizzo che il comando contatta segue la regola di NAVIGA (#2293): `_nonCompare`/`_exfil` li scrive il main.
-        return costoIndirizzo(a, lvl === 1 || lvl === 2 || lvl === 3 ? lvl : 3);
+        return Math.max(costo, costoIndirizzo(a, costo));
       },
       campo: 'terminale',
       parola: (a) => cancellaColComando(a),
-      dove: (a) => (cancellaColComando(a) ? 'Il comando lo puoi scrivere tu nel terminale della home' : ''),
+      dove: (a) => (cancellaColComando(a) || dettaglioComando(a).costo >= 4 ? 'Il comando lo puoi scrivere tu nel terminale della home' : ''),
       // Il comando che si collega fuori dal computer porta fuori il suo testo, come link e ricerca (#530.3): una chiave
       // in un curl o in un git clone passa dagli stessi controlli dei segreti. Uno che resta sul computer (sola lettura,
       // un docker, un .env, un database su localhost) non porta fuori niente e chiede come gli altri (#1312).
@@ -1608,7 +1625,7 @@
         const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim();
         const C = global.SN_CMD_CLASSIFY;
         let perche = '';
-        try { perche = (cmd && C && C.classifyDetail) ? C.classifyDetail(cmd, a._perimetro).motivo : ''; } catch (_) {}
+        try { perche = (cmd && C && C.costoDettaglio) ? dettaglioComando(a).motivo : ''; } catch (_) {}
         if (a && a._nonCompare) {
           perche = `si collega a un indirizzo scritto a memoria da Filo, che non compare da nessuna parte${a._exfilReason ? ` e ${a._exfilReason}` : ''}. Può portare fuori tuoi dati: conferma solo se l'hai chiesto tu.`;
         } else if (a && a._exfil) {
@@ -1629,7 +1646,7 @@
         // La spiegazione la scrive il modello: sta in un riquadro come il comando, mai fra le parole di Filo (#592.7).
         const sp = spiegazioneComando(a);
         return [sp === SPIEGAZIONE_DI_FILO ? sp : cit(sp, true), '\n\nIl comando, nel terminale:\n', cmd ? cit(cmd, true) : '(comando vuoto)',
-          ...(cwd ? ['\nCartella di lavoro:\n', cwd] : []), perche ? `\nPerché te lo chiedo: ${perche}` : ''];
+          ...(cwd ? ['\nCartella di lavoro:\n', cwd] : []), ...partiDelComando(a), ...percheDelComando(a, perche)];
       },
     },
     // ── proxy per-tab via linguaggio naturale (#152) ──────────────────────────
@@ -2035,6 +2052,12 @@
       campo: null,
       describe: () => 'Bloccare il computer',
     },
+    // Costo 1 (#2871): apre una pagina delle impostazioni del sistema, dove sceglie l'utente; niente cambia da solo.
+    PROGRAMMA_PREDEFINITO: {
+      costo: 1,
+      campo: null,
+      describe: () => 'Aprire la scelta del programma per le pagine HTML',
+    },
     // Costo 1 (#2373): la conferma è la scelta dello schermo, che fa sempre l'utente prima che parta qualunque traccia;
     // poi l'indicatore si vede, i file restano sul computer e «Scarta» li toglie. Fermarla non costa: si decide dopo.
     REGISTRA_SCHERMO: {
@@ -2302,6 +2325,15 @@
     'LEGGI_MEMORIA', 'VEDI_SCHERMO', 'CERCA_SALVATE', 'SCHEDE_CHIUSE', 'ESPANDI_FILO', 'LEGGI_ESITO', 'IMMAGINI_WEB',
   ]);
   const diSolaLettura = (type) => LETTURE.includes(String(type || '').toUpperCase());
+  // Il segno del nodo nel filo dell'attesa (#1374): una lettura, un'azione che porta fuori qualcosa (la sua `uscita`
+  // con questi argomenti), o nessuna delle due. Un'uscita che non si sa leggere si tiene per esterna.
+  function natura(a) {
+    const t = String((a && a.type) || '').toUpperCase();
+    if (diSolaLettura(t)) return 'lettura';
+    const u = REGISTRY[t] && REGISTRY[t].uscita;
+    if (typeof u !== 'function') return '';
+    try { return String(u(a) || '').trim() ? 'esterno' : ''; } catch (_) { return 'esterno'; }
+  }
 
   // Azioni secche che, riuscite, parlano da sé (#1130): un giro fatto solo di loro chiude il turno senza richiamare il
   // modello. Per ognuna, quando l'esito è riuscito e non lascia niente da dire: un tetto toccato, un costo o un avviso li
@@ -2351,6 +2383,8 @@
     SALVA_APPUNTO: fatta,
     ANNULLA_CAMBIO: (r) => fatta(r) && !(r.output && Array.isArray(r.output.saltati) && r.output.saltati.length),
     APRI_FILE: fatta,
+    // Un altro nome, un file rimasto nel cestino o un nome che ne indicava più d'uno li dice il modello.
+    RIMETTI_FILE: (r) => senza('altri')(r) && !(r.output.falliti || []).length && !(r.output.rimessi || []).some((x) => x.cambiato),
     // Il bottone dell'evento lo aziona l'utente: riuscita vuol dire proposto.
     EVENTO_CALENDARIO: (r) => r.kept === true && !!(r.output && r.output.proposta),
   });
@@ -2478,15 +2512,19 @@
   }
 
   // Il testo di una ricerca di immagini (#2272): chi la esegue, il freno sulle uscite e quello sui segreti leggono questo.
+  // Lo stesso per il testo di un'immagine da creare: chi la crea e chi racconta il passo leggono questo (#2272.2).
   const CAMPI_RICERCA_IMMAGINI = ['query', 'cerca', 'testo', 'q', 'text'];
-  function ricercaImmaginiDi(action) {
+  const CAMPI_DESCRIZIONE_IMMAGINE = ['descrizione', 'prompt', 'testo', 'query'];
+  function primoTesto(action, campi) {
     if (!action || typeof action !== 'object') return '';
-    for (const k of CAMPI_RICERCA_IMMAGINI) {
+    for (const k of campi) {
       const v = action[k];
       if (v != null && String(v).trim()) return String(v).trim();
     }
     return '';
   }
+  const ricercaImmaginiDi = (action) => primoTesto(action, CAMPI_RICERCA_IMMAGINI);
+  const descrizioneImmagineDi = (action) => primoTesto(action, CAMPI_DESCRIZIONE_IMMAGINE);
 
   // TRADUCI_PAGINA: le regole stanno in src/shared/traduzioneDellaPagina.js, lette anche dall'Aiuto della pagina.
   const traduzione = () => {
@@ -2508,5 +2546,5 @@
   const LOTTO_ELIMINA = 200;
   const LOTTO_RINOMINA = 40;
 
-  global.SN_ACTION_LEVELS = { REGISTRY, LETTURE, diSolaLettura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, ingressi, describe, describeParts, motivoFor, cartellaInFrase, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
+  global.SN_ACTION_LEVELS = { citazione: cit, REGISTRY, LETTURE, diSolaLettura, natura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, ingressi, describe, describeParts, motivoFor, cartellaInFrase, partiDelComando, percheDelComando, avvisoDelComando, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, descrizioneImmagineDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
