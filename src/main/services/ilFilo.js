@@ -6,7 +6,7 @@
 
 const fsp = require('node:fs/promises');
 const path = require('node:path');
-const { perRiga } = require('./leggiARighe');
+const { perRiga, blocchi } = require('./leggiARighe');
 const { MISURA, taglia } = require('./misurePagine');
 const Atomica = require('./scritturaAtomica');
 
