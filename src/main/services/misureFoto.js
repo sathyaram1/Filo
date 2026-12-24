@@ -37,7 +37,7 @@ function puoEssereIlRidisegno(ridisegnata, file) {
   const f = byteDi(file);
   return [...bmp(f), ...ico(f), ...avif(f)].some(([w, h]) => {
     const k = Math.min(1, LATO() / Math.max(w, h));
-    return Math.abs(w * k - chat[0]) <= 1 && Math.abs(h * k - chat[1]) <= 1;
+    return Math.abs(w * k - chat.w) <= 1 && Math.abs(h * k - chat.h) <= 1;
   });
 }
 
