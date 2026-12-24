@@ -1,0 +1,219 @@
+// Volume, uscite, microfono e chi suona (#874, #2406): la richiesta di chat e home in una forma sola, e cosa ne segue.
+// Il computer e le regole comuni li riceve da comandiSistema.js, che è la porta. Prove: tests/unit/audioComandi.test.mjs.
+'use strict';
+
+const Schede = require('./audioSchede');
+const { costruisci, trovaDispositivo, trovaProgramma } = require('./audioElenco');
+
+const PREDEFINITA = /^(predefinit[ao]|(quella |l'uscita )?del (computer|pc))$/i;
+const eScheda = (id) => String(id || '').startsWith('scheda:');
+
+const testo = (v) => (typeof v === 'string' ? v.trim() : v == null ? '' : String(v).trim());
+
+function normalizza(q, { booleano, vero, nomeValido, passoVolume }) {
+  const out = { cosa: 'volume' };
+  if (vero(q.elenca)) return { ...out, elenca: true };
+  for (const [nome, id] of [['programma', 'idProgramma'], ['uscita', 'idUscita'], ['microfono', 'idMicrofono']]) {
+    for (const k of [nome, id]) {
+      const v = testo(q[k]);
+      if (!v) continue;
+      const errore = nomeValido(v);
+      if (errore) return { errore: `${nome} ${errore}` };
+      out[k] = v;
+    }
+  }
+  if (out.uscita && PREDEFINITA.test(out.uscita) && !out.idUscita) {
+    if (!out.programma && !out.idProgramma) return { errore: 'uscita: scrivi il nome di quella su cui portare l\'audio del computer' };
+    out.predefinita = true;
+    delete out.uscita;
+  }
+  const livello = q.livello ?? q.percentuale ?? q.valore;
+  if (livello != null && livello !== '') {
+    const n = Number(String(livello).replace('%', '').trim());
+    if (!Number.isFinite(n)) return { errore: 'livello del volume non capito: un numero da 0 a 100' };
+    out.livello = Math.round(Math.max(0, Math.min(100, n)));
+    out.limitato = n < 0 || n > 100;
+  }
+  const verso = testo(q.verso ?? q.direzione).toLowerCase();
+  if (verso) {
+    if (!['su', 'giu', 'giù', 'alza', 'abbassa'].includes(verso)) return { errore: 'verso del volume non capito: su o giu' };
+    out.passo = /^(su|alza)$/.test(verso) ? passoVolume : -passoVolume;
+  }
+  if (q.passo != null && out.passo == null) {
+    const n = Number(q.passo);
+    if (Number.isInteger(n) && n !== 0 && Math.abs(n) <= 100) out.passo = n;
+  }
+  if (q.muto != null && q.muto !== '') {
+    const b = booleano(q.muto);
+    if (b === null) return { errore: 'muto non capito: true o false' };
+    out.muto = b;
+  }
+  if (out.livello != null) delete out.passo;
+  if (!regola(out) && !sposta(out) && !out.microfono && !out.idMicrofono) {
+    return { errore: 'niente da cambiare: passa livello, verso, muto, uscita, microfono o elenca' };
+  }
+  return out;
+}
+const regola = (q) => q.livello != null || q.passo != null || q.muto != null;
+const sposta = (q) => !!(q.uscita || q.idUscita || q.predefinita);
+
+const arrivi = new Map();
+let ultimo = null;
+
+function pidDiFilo() {
+  const pid = new Set([process.pid]);
+  try { for (const m of require('electron').app.getAppMetrics()) pid.add(m.pid); } catch (_) {}
+  return pid;
+}
+function vicini() {
+  try { return require('./dispositiviVicini').statoPerAccesi().dispositivi || []; } catch (_) { return []; }
+}
+
+// Senza la lettura del sistema (manca pactl, tempo scaduto) le schede di Filo si regolano lo stesso.
+async function leggi(a) {
+  const letto = await a.computer.audioElenco();
+  ultimo = { letto, audio: costruisci({ lettura: letto.ok ? letto : {}, schede: Schede.elenco(), propri: pidDiFilo(), vicini: vicini(), arrivi }) };
+  return ultimo;
+}
+
+async function elenca(q, a) {
+  const { letto, audio } = await leggi(a);
+  const { errore, frase, dove, apri } = letto.ok ? {} : a.fallito(letto.errore, { ...q, elenca: true });
+  return { ok: true, cosa: 'volume', audio, ...(letto.ok ? {} : { guasto: { errore, frase, ...(dove ? { dove } : {}), ...(apri ? { apri } : {}) } }) };
+}
+
+// Il bersaglio di un tasto (per id, dall'ultimo elenco se c'è ancora) o di una frase (per nome, da uno nuovo).
+async function cerca(q, a, { id, nome, lista, trova, errore }) {
+  if (id && ultimo) {
+    const d = lista(ultimo.audio).find((x) => x.id === id);
+    if (d && !eScheda(id)) return { d };
+  }
+  const { letto, audio } = await leggi(a);
+  const righe = lista(audio);
+  const s = id ? { d: righe.find((x) => x.id === id) } : trova(nome, righe);
+  if (s.d) return s;
+  if (!letto.ok) return { esito: a.fallito(letto.errore, q) };
+  const nomi = righe.map((x) => x.nome);
+  return { esito: { ...a.fallito(s.candidati ? 'ambiguo' : errore, { ...q, nome, nomi }), candidati: s.candidati || nomi, chiesto: nome || '' } };
+}
+const cercaUscita = (q, a) => cerca(q, a, { id: q.idUscita, nome: q.uscita, lista: (x) => x.uscite, trova: trovaDispositivo, errore: 'nessuna-uscita-cosi' });
+
+async function programma(q, a) {
+  const c = await cerca(q, a, { id: q.idProgramma, nome: q.programma, lista: (x) => x.programmi, trova: trovaProgramma, errore: 'nessun-programma' });
+  if (c.esito) return c.esito;
+  const p = c.d;
+  const male = (codice) => ({ ...a.fallito(codice, { ...q, nome: p.nome }), programma: p.nome });
+  const chi = { programma: p.nome, idProgramma: p.id };
+  const fuori = { ok: true, cosa: 'volume', ...chi };
+  const annulla = {};
+  if (sposta(q)) {
+    if (!p.portabile) return male('programma-non-portabile');
+    const u = q.predefinita ? { d: ultimo.audio.uscite.find((x) => x.attuale) || null } : await cercaUscita(q, a);
+    if (u.esito) return u.esito;
+    const prima = ultimo.audio.uscite.find((x) => x.id === p.uscita) || null;
+    const torna = !u.d || u.d.attuale;
+    const r = eScheda(p.id) ? await Schede.porta(p.id, torna ? null : { id: u.d.id, nome: u.d.completo })
+      : await a.computer.audioUscita({ programma: p.id, flussi: p.flussi, flusso: 'uscita', uscita: torna && a.piattaforma === 'win32' ? '' : (u.d || {}).id });
+    if (!r.ok) return male(r.errore);
+    Object.assign(fuori, { uscita: u.d ? u.d.nome : '', idUscita: u.d ? u.d.id : '' });
+    p.uscita = torna && eScheda(p.id) ? null : (u.d || {}).id || null;
+    Object.assign(annulla, prima && !prima.attuale ? { uscita: prima.nome, idUscita: prima.id } : { uscita: 'predefinita' });
+  }
+  if (regola(q)) {
+    const r = eScheda(p.id) ? await Schede.regola(p.id, q) : await regolaProgramma(p, q, a);
+    if (!r.ok) return { ...male(r.errore), ...(sposta(q) ? { spostato: fuori.uscita } : {}) };
+    const prima = r.prima ?? p.volume;
+    if (q.muto != null) annulla.muto = !q.muto;
+    if ((q.livello != null || q.passo != null) && prima != null && prima !== r.volume) annulla.livello = prima;
+    Object.assign(p, { volume: r.volume, muto: r.muto });
+    Object.assign(fuori, { volume: r.volume, muto: r.muto, prima, limitato: !!q.limitato });
+  }
+  return { ...fuori, annulla: { ...chi, ...annulla } };
+}
+
+// PulseAudio non sposta di un passo un suono solo, e un cursore alzato toglie il muto come fa Windows.
+function regolaProgramma(p, q, a) {
+  if (a.piattaforma === 'win32') return a.computer.audioProgramma({ programma: p.id, livello: q.livello, passo: q.passo, muto: q.muto });
+  const livello = q.livello ?? (q.passo != null && p.volume != null ? Math.max(0, Math.min(100, p.volume + q.passo)) : undefined);
+  const muto = q.muto ?? (p.muto && livello > 0 && !(q.passo < 0) ? false : undefined);
+  return a.computer.audioProgramma({ programma: p.id, flussi: p.flussi, livello, muto });
+}
+
+async function dispositivo(q, a, ingresso) {
+  const c = ingresso
+    ? await cerca(q, a, { id: q.idMicrofono, nome: q.microfono, lista: (x) => x.ingressi, trova: trovaDispositivo, errore: 'nessun-microfono' })
+    : await cercaUscita(q, a);
+  if (c.esito) return c.esito;
+  const lista = ingresso ? ultimo.audio.ingressi : ultimo.audio.uscite;
+  const [nome, id] = ingresso ? ['microfono', 'idMicrofono'] : ['uscita', 'idUscita'];
+  const prima = lista.find((x) => x.attuale) || null;
+  const r = await a.computer.audioUscita({ uscita: c.d.id, flusso: ingresso ? 'ingresso' : 'uscita' });
+  if (!r.ok) return { ...a.fallito(r.errore, { ...q, nome: c.d.nome }), [nome]: c.d.nome };
+  for (const x of lista) x.attuale = x.id === c.d.id;
+  // Un'altra uscita ha il suo volume: si rilegge subito.
+  if (!ingresso) a.annunciaCambio({});
+  return {
+    ok: true, cosa: 'volume', [nome]: c.d.nome, [id]: c.d.id,
+    ...(prima && prima.id === c.d.id ? { gia: true } : prima ? { annulla: { [nome]: prima.nome, [id]: prima.id } } : {}),
+  };
+}
+
+async function computerIntero(q, a) {
+  const r = await a.computer.volume({ livello: q.livello, passo: q.passo, muto: q.muto });
+  if (!r.ok) return a.fallito(r.errore, q);
+  a.annunciaCambio({ volume: { livello: r.volume, muto: r.muto } });
+  return { ok: true, cosa: 'volume', volume: r.volume, muto: r.muto, prima: r.prima, limitato: !!q.limitato };
+}
+
+async function esegui(q, a) {
+  if (q.elenca) return elenca(q, a);
+  if (q.programma || q.idProgramma) return programma(q, a);
+  let r = null;
+  for (const ingresso of [false, true]) {
+    if (!(ingresso ? q.microfono || q.idMicrofono : sposta(q))) continue;
+    const s = await dispositivo(q, a, ingresso);
+    if (!s.ok) return s;
+    r = { ...(r || {}), ...s, ...(r && r.annulla ? { annulla: { ...r.annulla, ...s.annulla } } : {}) };
+  }
+  if (!regola(q)) return r;
+  const v = await computerIntero(q, a);
+  return v.ok && r ? { ...r, ...v } : v;
+}
+
+// Nel registro delle azioni va il nome, non l'identificativo di un tasto.
+function perIlFilo(q, r) {
+  const { idProgramma, idUscita, idMicrofono, ...resto } = q;
+  for (const k of ['programma', 'uscita', 'microfono']) if (r && r[k]) resto[k] = r[k];
+  return resto;
+}
+
+// L'esito per il modello; `busta` chiude i nomi, che li ha scelti chi ha fatto la pagina o il dispositivo. null: è il
+// volume del computer, e lo dice chi chiama.
+function perModello(o, busta, al) {
+  if (o.audio) {
+    const { uscite, ingressi, programmi } = o.audio;
+    const uscitaDi = (p) => { const u = uscite.find((x) => x.id === p.uscita); return u && !u.attuale ? `, su ${u.nome}` : ''; };
+    const blocco = (titolo, righe) => (righe.length ? `${titolo}:\n${busta(righe)}` : `${titolo}: niente.`);
+    return [
+      blocco('Uscite audio', uscite.map((x) => `${x.nome}${x.attuale ? ' (in uso)' : ''}`)),
+      blocco('Microfoni', ingressi.map((x) => `${x.nome}${x.attuale ? ' (in uso)' : ''}`)),
+      blocco('Chi suona (programmi e schede di Filo)', programmi.map((p) => `${p.nome}${p.volume == null ? '' : `, volume ${p.volume}%`}${p.muto ? ', muto' : ''}${p.attivo ? '' : ', in pausa'}${uscitaDi(p)}`)),
+      ...(o.guasto ? [`Il resto non si legge: ${o.guasto.frase}${o.guasto.dove ? ` ${o.guasto.dove}` : ''}`] : []),
+    ].join('\n');
+  }
+  const limite = o.limitato ? ' Il numero chiesto era fuori da 0-100: si è fermato al limite, dillo all\'utente.' : '';
+  const volume = typeof o.volume === 'number' ? `volume ${al(o.volume)}${o.muto ? ', in muto' : ''}${typeof o.prima === 'number' ? ` (prima era ${al(o.prima)})` : ''}`
+    : typeof o.muto === 'boolean' ? (o.muto ? 'in muto' : 'muto tolto') : '';
+  if (o.programma) {
+    const dove = o.uscita != null ? (o.uscita ? 'ora esce dalla seconda voce' : 'segue di nuovo l\'uscita del computer') : '';
+    return `Fatto solo per questo programma o scheda: ${[volume, dove].filter(Boolean).join('; ')}.${limite}\n${busta([o.programma, ...(o.uscita ? [o.uscita] : [])])}`;
+  }
+  if (!o.uscita && !o.microfono) return null;
+  const righe = [];
+  if (o.uscita) righe.push(`${o.gia ? 'Era già lì: l' : 'L'}'audio del computer esce da:\n${busta([o.uscita])}`);
+  if (o.microfono) righe.push(`${o.gia ? 'Era già quello: i' : 'I'}l microfono del computer è:\n${busta([o.microfono])}`);
+  if (volume) righe.push(`Computer: ${volume}.${limite}`);
+  return righe.join('\n');
+}
+
+module.exports = { normalizza, esegui, perIlFilo, perModello };
