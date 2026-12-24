@@ -396,10 +396,18 @@ async function vociDiPagine(visite, acc, { chiuse = false } = {}) {
   const N = globalThis.SN_URL_NAV;
   const diCasa = (u) => (N && typeof N.isHomeNetworkUrl === 'function' ? N.isHomeNetworkUrl(u) : true);
   const cercato = new Map(acc.filter((ev) => ev && ev.tipo === 'ricerca' && ev.visita).map((ev) => [ev.visita, ev.testo]));
+  const senzaAncora = (u) => String(u || '').replace(/#.*$/, '');
+  const chiusaCasa = new Set();
+  const chiusaDelicata = new Set();
+  for (const it of (chiuse && await globalThis.SN_ARCHIVED_TABS.list()) || []) {
+    if (!it || !it.url) continue;
+    if (it.casa) chiusaCasa.add(senzaAncora(it.url));
+    else if (typeof fuori.voce === 'function' && fuori.voce(it)) chiusaDelicata.add(senzaAncora(it.url));
+  }
   return visite.filter((p) => p && p.id && p.url && p.ts).map((p) => {
     const url = String(p.url);
     const base = { tipo: 'navigazione', id: p.id, ts: p.ts };
-    if (diCasa(url)) return { ...base, casa: true };
+    if (diCasa(url) || chiusaCasa.has(senzaAncora(url))) return { ...base, casa: true };
     let sito = '';
     let file = false;
     try { const u = new URL(url); sito = u.hostname.replace(/^www\./, ''); file = u.protocol === 'file:'; } catch (_) {}
