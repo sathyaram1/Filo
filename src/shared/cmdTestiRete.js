@@ -64,11 +64,14 @@
     const FRA_VIRGOLETTE = new RegExp(`${doppie}${singole}`, 'g');
     const apre = fam === 'cmd' ? /[|&\r\n()]/ : /[;|&\r\n({]/;
     const senza = (p) => p.replace(fam === 'cmd' ? /"/g : /["']/g, '');
-    const testo = (nome, parola) => {
+    // Il valore di un'opzione come si misura: quello che nomina un file, o che non è di certo suo, resta; un testo no.
+    const valoreMisurato = (nome, parola) => {
       const v = senza(parola);
-      const { file } = valoreDiRete(prog, nome, v);
+      const regola = valoreDiRete(prog, nome, v);
+      if (!regola) return grezza(parola);
       // Il file nominato dentro il valore (`a=b;headers=@x`) si scrive anche da solo: chi misura non sa leggere le opzioni.
-      if (file.length || NON_TESTO.test(v)) return [parola, ...file.map((f) => `"${f.replace(/\\+$/, '')}"`)].join(' ');
+      const { file } = regola;
+      if (dubbio || file.length || NON_TESTO.test(v)) return [parola, ...file.map((f) => `"${f.replace(/\\+$/, '')}"`)].join(' ');
       if (calma) return '0';
       // `` `n `` in una stringa di PowerShell è un a capo.
       const espande = parola[0] !== '\'' && /[$`]/.test(fam === 'ps' ? parola.replace(/`[nrt0]/g, '') : parola);
