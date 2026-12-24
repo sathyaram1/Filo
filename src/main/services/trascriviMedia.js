@@ -79,10 +79,13 @@ async function byteDallaScheda({ sender, url, politiche }, signal) {
       sender, url, politiche, kind: 'audio',
       onHeaders: ({ totalBytes }) => { if (totalBytes > T.MAX_BYTE) troppo = totalBytes; return tmp; },
       onProgress: (ricevuti) => { if (ricevuti > T.MAX_BYTE) troppo = ricevuti; },
-      shouldStop: () => troppo > 0 || !!(signal && signal.aborted),
+      shouldStop: () => troppo > 0,
+      signal,
+      totaleMs: SCARICO_MS,
     });
     return await fs.promises.readFile(tmp);
   } catch (e) {
+    seFermata(signal);
     if (troppo) throw T.troppoGrande(troppo);
     throw errore('MEDIA_ILLEGGIBILE', `L'audio non si scarica (${(e && e.message) || 'errore'}): forse è protetto o la pagina non è più aperta.`);
   } finally {
