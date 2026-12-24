@@ -32,6 +32,6 @@ export function rinvioInSospeso(state, scritta) {
 
 /** La critica com'è da registrare: gli a capo di chi scrive si leggono prima di metterle davanti la riga. PURA. */
 export function conGiriPassati(riga, scritta) {
-  const t = ROUND.normalizeCritique(scritta);
+  const t = aCapoVeri(scritta);
   return riga ? `${riga}\n${t}` : t;
 }
