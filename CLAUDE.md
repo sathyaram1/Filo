@@ -109,9 +109,7 @@ regole valgono mentre scrivi.
   `os.homedir()`, `path.join`.
 - **Un ramo di piattaforma si scrive intero**: `if (process.platform ===
   'win32')` senza l'altro lato è un buco.
-- **La shell** fuori da Windows si decide solo in `resolveShell`
-  (`src/main/services/terminal.js`).
-- **Le ricette dei pacchetti** (`build.mac`, `build.linux`, gli script
+- **La shell e le ricette dei pacchetti** (`build.mac`, `build.linux`, gli script
   `after-pack-*`, i lavori `release-mac`/`release-linux`) si toccano solo dopo
   aver letto `patterns/mac-e-linux-si-rompono-in-silenzio.md`, che racconta
   anche tutto il resto.
