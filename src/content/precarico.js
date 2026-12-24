@@ -218,6 +218,7 @@
     if (verso && sopra.contains(verso)) return;
     sopra = null;
     clearTimeout(timerFermo);
+    timerFermo = null;
   }
 
   // ── livello 3 (#1986): la pagina intera del link su cui il mouse è fermo ───
