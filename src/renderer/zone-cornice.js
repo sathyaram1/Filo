@@ -30,25 +30,31 @@
     setTimeout(fine, 250);
   }
 
-  // Solo la parte visibile di una scheda: con la fila che scorre, quella fuori vista non è sotto il puntatore.
+  const nonTrascina = (el) => {
+    const cs = getComputedStyle(el);
+    return (cs.getPropertyValue('app-region') || cs.getPropertyValue('-webkit-app-region')) === 'no-drag';
+  };
+
+  // Le zone sono quelle che il CSS dichiara non trascinabili, così un pulsante nuovo della fila c'è da sé. Delle schede
+  // basta la striscia: quelle scorse fuori vista non sono sotto il puntatore.
   let mandati = '';
   function manda() {
-    const box = schede.getBoundingClientRect();
+    const box = fila.getBoundingClientRect();
     const r = [];
-    for (const el of schede.children) {
-      if (!el.classList || !el.classList.contains('tab') || !el.dataset.id) continue;
+    for (const el of fila.querySelectorAll('*')) {
+      if ((el !== schede && schede.contains(el)) || !nonTrascina(el)) continue;
       const q = el.getBoundingClientRect();
       const x0 = Math.max(q.left, box.left);
       const x1 = Math.min(q.right, box.right);
       const y0 = Math.max(q.top, box.top);
       const y1 = Math.min(q.bottom, box.bottom);
       if (x1 <= x0 || y1 <= y0) continue;
-      r.push({ id: el.dataset.id, x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+      r.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
     }
     const firma = JSON.stringify(r);
     if (firma === mandati) return;
     mandati = firma;
-    api.rettangoliSchede(r);
+    api.zoneCliccabili(r);
   }
   let mandaPronto = false;
   function programmaManda() {
