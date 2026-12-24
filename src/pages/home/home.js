@@ -410,7 +410,7 @@
     // dove continua la tastiera, come prima.
     const I = window.SN_MENU_ICONS;
     if (!(I && I.apriVoci && I.apriVoci({
-      x, y, voci: voci.map((v) => ({ label: v.label, onClick: () => v.run({ daTastiera: Date.now() - ultimoTasto < 500 }) })),
+      x, y, elemento, voci: voci.map((v) => ({ label: v.label, onClick: () => v.run({ daTastiera: Date.now() - ultimoTasto < 500 }) })),
     }))) openMenuAt(x, y, voci);
     menuDi = page.id;
   }
