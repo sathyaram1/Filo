@@ -75,13 +75,9 @@
   }
 
   function copiaCmd(prog, testi, c) {
-    const ops = testi.filter((t) => !/^\/[-A-Za-z0-9:]+$/.test(t));
-    if (!ops.length) return '';
-    // Con un operando solo la copia arriva nella cartella di lavoro, col suo nome.
-    if (ops.length === 1) return prog === 'move' ? '' : copiaSovrascrive(ops, '.', c, { inCartella: true });
-    const sorgenti = ops.slice(0, -1).flatMap((s) => s.split('+')).filter(Boolean);
-    // xcopy legge un `*` in coda alla meta come «è un file», senza chiedere: il file è quello senza l'asterisco.
-    const dest = prog === 'xcopy' ? ops[ops.length - 1].replace(/\*$/, '') : ops[ops.length - 1];
+    const { sorgenti, dest } = leggiCmd(prog, testi);
+    if (!sorgenti.length) return '';
+    if (dest == null) return prog === 'move' ? '' : copiaSovrascrive(sorgenti, '.', c, { inCartella: true });
     // cmd copia il CONTENUTO di una cartella dentro l'altra: quali nomi, non si sa.
     if (sorgenti.some((s) => statoDi(s, c) === 'cartella') && statoDi(dest, c) === 'cartella') return PUO_SOVRASCRIVERE;
     return copiaSovrascrive(sorgenti, dest, c);
