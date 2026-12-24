@@ -190,12 +190,10 @@ function paeseDaRicordare(ses, origine = null) {
 function apertaDa(webContents) {
   try {
     if (!webContents || webContents.isDestroyed?.()) return '';
-    for (const w of electron().BrowserWindow.getAllWindows()) {
-      const t = ((w && w._filoTabs && w._filoTabs.tabs) || []).find((x) => x && x.view && x.view.webContents === webContents);
-      if (!t) continue;
-      const o = t._sbOrigine;
-      return o && o.tipo === 'link' && typeof o.da === 'string' ? o.da : String(t._sbApertaDa || '');
-    }
+    const sua = schedaDellaPagina.trova(webContents, electron().BrowserWindow.getAllWindows());
+    if (!sua) return '';
+    const o = sua.tab._sbOrigine;
+    return o && o.tipo === 'link' && typeof o.da === 'string' ? o.da : String(sua.tab._sbApertaDa || '');
   } catch (_) {}
   return '';
 }
