@@ -49,6 +49,7 @@
     const n = /^#x/i.test(nome) ? parseInt(nome.slice(2), 16) : parseInt(nome.slice(1), 10);
     try { return n ? String.fromCodePoint(n) : ''; } catch (_) { return ''; }
   }) : s);
+  const FINE_STILE = /<\/style/gi;
   const scrivi = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\u00a0/g, '&nbsp;');
 
   // Dove finisce il tag aperto in `da`, saltando i «>» dentro le virgolette. -1: non finisce.
