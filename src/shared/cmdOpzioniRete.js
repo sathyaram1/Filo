@@ -38,7 +38,7 @@
   const LUNGHE = {
     '--user-agent': '-A', '--referer': '-e', '--user': '-u', '--request': '-X', '--max-time': '-m', '--header': '-H', '--proxy-header': '-H',
     '--data': '-d', '--data-ascii': '-d', '--data-binary': '-d', '--json': '-d', '--form': '-F', '--upload-file': '-T',
-    '--write-out': '-w', '--cookie': '-b',
+    '--write-out': '-w', '--cookie': '-b', '--range': '-r', '--proxy': '-x',
   };
 
   // null se il valore dell'opzione non è un testo; altrimenti i file che nomina, e se il loro contenuto esce dal computer.
