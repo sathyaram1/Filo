@@ -265,11 +265,10 @@ npm run finish:check       # vedi § Verifica (sul PC dell'owner gli spec arriva
 npm run test:shoot         # cattura visiva della finestra reale
 ```
 
-- **La macchina dell'owner** ha lo schermo al 125% e un nome utente con lo
-  spazio («agenti AI»): `FILO_TEST_SCALE=1.25` per rivedere i suoi rossi, e le
-  cartelle temporanee dei test si chiedono a `cartellaTemporanea()`
-  (`tests/helpers/percorsi.mjs`). Le sentinelle lo controllano; il racconto sta
-  in `patterns/un-test-chiede-al-sistema-non-presume-quello-su-cui-e-nato.md`.
+- **La macchina dell'owner** ha lo schermo al 125% (`FILO_TEST_SCALE=1.25` per
+  rivedere i suoi rossi) e lo spazio nel nome utente: le cartelle temporanee dei
+  test si chiedono a `cartellaTemporanea()` (`tests/helpers/percorsi.mjs`). Il resto:
+  `patterns/un-test-chiede-al-sistema-non-presume-quello-su-cui-e-nato.md`.
 - **I rossi d'ambiente noti** stanno in `tests/rossi-noti.json`: un rosso che
   non è lì dentro è una regressione.
 - **Nel contenitore delle routine** (Linux senza schermo) spec e script che aprono Filo si accendono da soli lo schermo virtuale, o dicono cosa manca (`scripts/lib/schermo-virtuale.mjs`).
