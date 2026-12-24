@@ -147,3 +147,39 @@ test('dopo un falso allarme si riscarica ogni ora solo finché la scheda spenta 
   assert.equal(chieste.length, 4, 'chiusa, non si scarica più');
   assert.equal(B.status().spente, 0, 'e la scheda chiusa esce dall\'elenco');
 });
+
+test('spento per tutte resta spento dopo un riavvio, e chi apre YouTube cerca le regole nuove subito e poi ogni ora', async (t) => {
+  mock.timers.enable({ apis: ['setInterval', 'setTimeout', 'Date'], now: ORA });
+  t.after(() => mock.timers.reset());
+  rete = { 'filters.txt': DISCO, 'quick-fixes.txt': NIENTE };
+  const B = await avvio({ copiaDi: H });
+  await B.init({});
+  const altra = { ...scheda, id: 8 };
+  for (const wc of [scheda, altra]) {
+    assert.equal(B.regolePer(principale.url, wc).length, 1);
+    B.rotto(wc, principale, 'fermo', { avvisa() {}, ricarica() {} });
+  }
+  assert.equal(B.status().perTutte, true);
+  await B.aggiorna();
+
+  // Riavvio con la stessa copia su disco: un main nuovo, e la scheda con un numero mai visto.
+  const copia = await finchéSuDisco();
+  delete require.cache[PERCORSO];
+  const C = require(PERCORSO);
+  ultimo = C;
+  chieste = [];
+  C.impostaSchedePerTest({ daId: () => null, tutte: () => [scheda] });
+  C.impostaPrendiPerTest(async (url) => { chieste.push(url); return rete[url.slice('https://liste.prova/'.length)] ?? null; });
+  await C.init({});
+  assert.equal(C.status().perTutte, true, copia);
+  assert.deepEqual(chieste, []);
+  assert.deepEqual(regole(C), []);
+  assert.ok(await finché(() => chieste.length === 2), `subito: ${JSON.stringify(chieste)}`);
+  await C.aggiorna();
+  assert.equal(C.status().perTutte, true, 'le stesse regole non riaccendono');
+  rete = { 'filters.txt': `${DISCO}\nwww.youtube.com##+js(set, nuove, undefined)`, 'quick-fixes.txt': NIENTE };
+  await scorri(H);
+  assert.ok(await finché(() => regole(C).length === 2), 'le regole nuove riaccendono tutte');
+  await C.aggiorna();
+  assert.equal(JSON.parse(readFileSync(CACHE, 'utf8')).versioneSpenta, '');
+});
