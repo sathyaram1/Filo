@@ -315,9 +315,7 @@
         if (/^-[sr]$|^--(?:size|reference)$/.test(testi[i])) i += 1;
         else if (!testi[i].startsWith('-')) files.push(testi[i]);
       }
-      let motivo = '';
-      for (const f of files) { const m = meta(f); if (m === PUO_SOVRASCRIVERE) return m; motivo = m || motivo; }
-      return motivo;
+      return metaDiTutti(files, meta);
     }
     // install e rsync fra due posti del disco copiano come cp; rsync verso un altro computer non tocca file di qui.
     if (prog === 'install' || prog === 'rsync') {
