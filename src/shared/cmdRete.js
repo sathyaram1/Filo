@@ -268,5 +268,5 @@
     return [...new Set(out)];
   }
 
-  Object.assign(P, { doveScarica, fileMandati, soloInnocue, curlSalva, hostDiLettura, hostNelleLetture, nomeDaIndirizzo, unisci });
+  Object.assign(P, { leggiOpzioni, doveScarica, fileMandati, soloInnocue, curlSalva, hostDiLettura, hostNelleLetture, nomeDaIndirizzo, unisci });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
