@@ -656,10 +656,14 @@ fileInConflitto, giro }`. Se tutti stanno fra i file di servizio (`FILE_DI_SERVI
 server sulla fusione, e il controllo di sicurezza resta. Un file di codice in conflitto o
 riscritto chiede la verifica intera, perché è logica che nessuno ha guardato (anche un
 conflitto risolto tenendo le due parti, che lascia la modifica del ramo uguale). Un
-motivo «prove rosse» chiede la verifica qualunque file tocchi: chi riallinea quei rossi
-non li corregge, e saltare la verifica li riporterebbe al cancello senza fine (#2590);
+motivo «prove rosse» chiede la verifica qualunque file tocchi, anche di servizio (#2590);
 lo stesso vale per il server quando la fusione si era fermata per prove rosse, anche per
-la suite del server rossa. La
+la suite del server rossa. Se però il riallineamento non cambia niente (nessun file
+riscritto né in conflitto, o la punta è rimasta la stessa) il giro non riparte nemmeno lì
+(#3443): il cancello rilancia le prove, e gli stessi rossi la seconda volta vanno al
+correttore (`rossiDelRamo` del server). Quando la suite del server è rossa e il confronto
+con main del server da solo non riesce, il lavoro non torna a riallinearsi: aspetta al
+cancello con una nota sola, e il confronto si rifà ogni mezz'ora. La
 regola è `giroDopoRiallineamento` in `verifierRound.js`; il server rifà il confronto da
 sé con l'API di GitHub e non si fida di quello del client: per i conflitti approssima
 `merge-tree` (zone sovrapposte o a contatto nei file toccati da tutte e due le parti;
