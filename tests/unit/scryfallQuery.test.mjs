@@ -33,6 +33,56 @@ test('isPureSyntax: solo un messaggio tutto in sintassi Scryfall salta il giudic
   }
 });
 
+// #1269: decide la ricerca che parte, non il messaggio scritto.
+const haste = [
+  { role: 'user', content: 'carte che danno haste' },
+  { role: 'assistant', content: 'Eccola.', query: '(o:"gains haste" or o:"have haste") id<=R', cardIds: ['h'] },
+];
+
+test('judgePlan: una ricerca uguale a quella scritta salta il giudice, anche se il modello scrive un criterio', () => {
+  for (const [testo, query] of [
+    ['t:dragon cmc<=3', 't:dragon cmc<=3'],
+    ['T:Dragon  cmc<=3', 'cmc<=3 t:dragon'],
+    ['o:haste', 'o:haste order:cmc'],
+    ['kw:flying and pow>=4', 'kw:flying pow>=4'],
+    ['(t:elf or t:goblin) cmc<=2', '( t:elf or t:goblin ) cmc<=2'],
+  ]) {
+    assert.equal(Q.judgePlan({ testo, query, criterio: 'sono veloci', storico: haste }).criterio, '', `${testo} → ${query}`);
+  }
+});
+
+test('judgePlan: una ricerca diversa da quella scritta si controlla con la richiesta a parole di prima', () => {
+  for (const testo of ['cmc<=3', 't:creature', 'pow>=3']) {
+    const p = Q.judgePlan({ testo, query: `(o:"gains haste" or o:"have haste") ${testo}`, criterio: 'costa poco', storico: haste });
+    assert.equal(p.criterio, `carte che danno haste, e in più: ${testo}`);
+    assert.equal(p.conPrecedenti, true);
+  }
+  // Una query tutta in sintassi che il modello allarga da sé: senza una richiesta di prima vale quella scritta.
+  assert.equal(Q.judgePlan({ testo: 'o:haste', query: 'o:haste or o:"first strike"' }).criterio, 'o:haste');
+});
+
+test('judgePlan: dopo due restringimenti in sintassi la richiesta resta quella a parole, coi vincoli in fila', () => {
+  const storico = [...haste,
+    { role: 'user', content: 'cmc<=3' },
+    { role: 'assistant', content: 'Ecco.', query: '(o:"gains haste" or o:"have haste") cmc<=3 id<=R' },
+    { role: 'user', content: 'grazie' }, { role: 'assistant', content: 'Prego.' }];
+  assert.equal(Q.judgePlan({ testo: 't:creature', query: 'o:haste cmc<=3 t:creature', storico }).criterio,
+    'carte che danno haste, e in più: cmc<=3 t:creature');
+  // Una ricerca di prima partita com'era scritta regge da sola: non si risale oltre.
+  const sola = [...haste, { role: 'user', content: 't:dragon' }, { role: 'assistant', content: 'Ecco.', query: 't:dragon id<=R' }];
+  assert.equal(Q.judgePlan({ testo: 'cmc<=3', query: 't:dragon cmc<=3', storico: sola }).criterio, 't:dragon, e in più: cmc<=3');
+});
+
+test('judgePlan: una richiesta a parole passa sempre dal giudice, col criterio del modello se c\'è', () => {
+  assert.deepEqual(Q.judgePlan({ testo: 'draghi', query: 't:dragon', criterio: 'sono draghi' }), { criterio: 'sono draghi', conPrecedenti: false });
+  assert.deepEqual(Q.judgePlan({ testo: 'draghi', query: 't:dragon' }), { criterio: 'draghi', conPrecedenti: true });
+});
+
+test('searchUrl: la pagina di Scryfall con la ricerca esatta e lo stesso ordine della lista', () => {
+  assert.equal(Q.searchUrl('t:dragon id<=UR', 'price'), 'https://scryfall.com/search?q=t%3Adragon%20id%3C%3DUR&order=eur&dir=asc');
+  assert.equal(Q.searchUrl('a&b', ''), 'https://scryfall.com/search?q=a%26b&order=cmc&dir=asc');
+});
+
 test('buildSearchQuery: aggiunge id<= con l\'identity del commander (§4)', () => {
   assert.equal(Q.buildSearchQuery('haste', ['U', 'R']), 'haste id<=UR');
   assert.equal(Q.buildSearchQuery('t:artifact cmc<3', []), 't:artifact cmc<3 id<=C');
