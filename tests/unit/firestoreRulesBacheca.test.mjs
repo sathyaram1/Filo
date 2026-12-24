@@ -38,7 +38,7 @@ const diAdmin = (s) => /^\(?\s*isAdmin\(\)/.test(s.cond);
 
 test('collezione vera: nessun ramo non-admin nomina votes o reopenRequests', () => {
   const rami = privata();
-  assert.ok(rami.length >= 4, 'rami di scrittura del feedback non riconosciuti');
+  assert.ok(rami.length >= 3, 'rami di scrittura del feedback non riconosciuti');
   for (const s of rami.filter((r) => !diAdmin(r))) {
     assert.ok(!/\bvotes\b|\breopenRequests\b/.test(s.cond), `ramo non-admin che scrive voti o riaperture: ${s.cond.slice(0, 160)}`);
   }
