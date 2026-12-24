@@ -40,11 +40,21 @@ Sei già sul ramo: non cambiarlo, e non fondere su `main`.
   (`revision_capability` o `revision_security`) e la presa in carico non lo
   sposta. Il lavoro è tuo lo stesso: finché c'è la ripresa nessuno lo verifica,
   e la consegna in revisione qui sotto il server la accetta come sempre.
+- `unisciMain`, se c'è: il ramo è molto indietro e il server non è riuscito a
+  fonderci main. Unirlo a mano è la prima cosa che fai, prima di toccare
+  altro: `git fetch origin main`, `git merge origin/main`, risolvi tenendo il
+  lavoro del ramo e quello che main ha aggiunto, e chiudi la fusione con un
+  commit. `conflittiConMain` elenca i file in conflitto che il server conosce;
+  vuoto vuol dire che non li ha potuti leggere, e il perché sta in
+  `unisciMain`. Se non ci riesci non lasciare il lavoro a metà: dichiaralo
+  nel rilascio, `--guasto "guasto: ramo vecchio: <quali file, e perché>"`,
+  e lo guarda il manutentore. Un ramo rilasciato senza main dentro il server
+  lo ferma al giro dopo.
 - `sblocco`, se c'è: dopo la domanda il lavoro si era fermato per un guasto
-  (`fermo`: `ramo vecchio` è il ramo che il server non riusciva a
-  riallineare con main) e l'hanno sbloccato: `da` chi, `at` quando, `testo`
+  (`fermo`: `ramo vecchio` è il ramo in cui una sessione non è riuscita a
+  unire main) e l'hanno sbloccato: `da` chi, `at` quando, `testo`
   cosa ha scritto, solo se fidato. Non è la risposta dell'owner: si riprende
-  così, sul ramo com'è, e rifare da capo o archiviare non sono strade tue.
+  da questo ramo, e rifare da capo o archiviare non sono strade tue.
 
 Se la `domanda` è la nota «Ripresa fermata prima del biglietto: …» (un server
 di prima), vale lo stesso: è il fermo del ramo vecchio, non la domanda
