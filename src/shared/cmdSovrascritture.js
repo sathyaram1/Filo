@@ -139,8 +139,8 @@
         return ops.length ? copiaSovrascrive([], /\.[^\\/]+$/.test(ops[0]) ? ops[0] : `${ops[0]}.zip`, c, { maiDentro: true }) : '';
       }
       case 'unzip': {
-        const d = testi.indexOf('-d');
-        return opzione(/^-[A-Za-z]*o/) ? estraeDove(d >= 0 ? testi[d + 1] : null, c) : '';
+        const e = leggiEstrazione(prog, testi);
+        return e && e.sostituisce ? estraeDove(e.dest, c) : '';
       }
       case 'file': {
         let magia = 'magic';
