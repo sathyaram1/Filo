@@ -217,7 +217,7 @@
         v.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); metti(e.id); } });
         v.addEventListener('contextmenu', (ev) => {
           ev.preventDefault();
-          apriMenu(ev.clientX, ev.clientY, [{ etichetta: 'Aggiungi al pannello', fa: () => metti(e.id) }]);
+          apriMenu(ev.clientX, ev.clientY, [{ etichetta: 'Aggiungi al pannello', fa: () => metti(e.id) }], v);
         });
         catalogoEl.appendChild(v);
       }
