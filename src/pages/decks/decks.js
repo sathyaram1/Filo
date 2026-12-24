@@ -1393,7 +1393,6 @@
   // Tasto destro sulla riga di sintesi di una lista (#788): la ricerca esatta, l'ordinamento, la stessa ricerca su
   // Scryfall. Una lista senza ricerca (import, carte da un altro mazzo) ha solo l'ordinamento.
   const LIST_SORT_LABELS = { cmc: 'Ordina per costo di mana', name: 'Ordina per nome', price: 'Ordina per prezzo' };
-  const SCRYFALL_ORDER = { cmc: 'cmc', name: 'name', price: 'eur' };
   function listMenuItems(m) {
     const cur = m.sort || Chat.SORTS[0];
     const items = [];
