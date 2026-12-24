@@ -802,8 +802,8 @@ rispondere.
      rifiuta anche una D-k che il lavoro non potrebbe aspettare: una già
      risposta (`in_lavorazione`) o una senza un'opzione che riprende il
      lavoro. Le note di D-k oltre il loro tetto non si tagliano: il server
-     rifiuta col numero. Davanti a ogni rifiuto lo smistamento pubblica
-     (passo 4) nominando D-k.
+     rifiuta col numero. Davanti a ogni rifiuto lo smistamento va avanti coi
+     passi dopo, e se la pubblica (passo 5) nomina D-k.
      D-k può stare anche su una sorella da decidere (#2814.2): ogni «?» di un
      giro nasce col suo figlio, perché due scelte diverse non viaggino su un
      lavoro solo, e la stessa scelta detta con altre parole da due critiche si
