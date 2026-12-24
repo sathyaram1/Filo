@@ -712,7 +712,7 @@ async function wifi(q, aiuti) {
   if (!rete) {
     const tutte = [...nomi, ...nuove.map((x) => x.mostrato || x.nome)];
     const f = fallito(s.candidati ? 'ambiguo' : letto.parziale ? 'elenco-parziale' : 'nessuna-rete', { ...q, nomi: tutte });
-    return { ...f, candidati: s.candidati || tutte, chiesto: q.nome || '' };
+    return { ...f, ...candidatiDi(s, elenco, nuove), chiesto: q.nome || '' };
   }
   if (q.rinomina != null) {
     await segnaNome(rete.nome, q.rinomina);
