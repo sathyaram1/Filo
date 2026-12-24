@@ -152,7 +152,12 @@ class Lettore {
       const c = s[this.i];
       const due = s.slice(this.i, this.i + 2);
       if (c === ' ' || c === '\t') { this.i += 1; continue; }
-      if (due === '\\\n') { this.i += 2; continue; }
+      if (due === '\\\n') {
+        // Attaccata a un operatore ricuce due segni (`$(`, `<<`): solo dopo uno spazio va a capo e basta.
+        if (this.i && !' \t\n'.includes(s[this.i - 1])) this.ignoto();
+        this.i += 2;
+        continue;
+      }
       if (c === '#') { this.commento(); continue; }
       if (c === '\n') { chiudi(); aCapo(); continue; }
       if (c === ';') {
