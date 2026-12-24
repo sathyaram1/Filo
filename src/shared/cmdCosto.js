@@ -622,5 +622,5 @@
 
   const base = P.classifyOneDet;
   P.classifyOneDet = (raw, c) => costoPezzo(raw, c, base(raw, c));
-  Object.assign(P, { costoDeiPezzi, scaricatiNelTubo, scrittureNet, postoDelComando: posto, MOTIVI_COSTO: M, noteVuote, redirezioni, scriveIlDet: scrive, costoScaricaELancia, costoSpedizioniDalTesto });
+  Object.assign(P, { PORTE: { inCasa: INGRESSO_IN_CASA, diSistema: INGRESSO_DI_SISTEMA }, LANCIATORI, SCARICANO_ALTRI, scaricatoDa, costoDeiPezzi, scaricatiNelTubo, scrittureNet, postoDelComando: posto, MOTIVI_COSTO: M, noteVuote, redirezioni, scriveIlDet: scrive, costoScaricaELancia, costoSpedizioniDalTesto });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
