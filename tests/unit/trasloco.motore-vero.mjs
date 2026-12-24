@@ -58,7 +58,6 @@ esito(JSON.stringify(conta.righeElenco(prima)) === JSON.stringify(conta.righeEle
 const f0Nuovo = await chiama('GET', `${radice(NUOVO)}/feedback/f0`);
 esito(f0Nuovo.createTime !== f0.createTime && f0Nuovo.fields.createdAt.timestampValue === f0.createTime, 'la data scritta sopravvive, quella di Google no', JSON.stringify(f0Nuovo));
 
-mkdirSync(join(casa, 'x'), { recursive: true });
 const gira = async (parola) => { const r = []; const c = await interruttore([parola, `progetto=${NUOVO}`], { out: (x) => r.push(x), err: () => {}, base: BASE, tokenAdmin: async () => 'owner', tokenGcloud: async () => 'owner' }); return `${c} ${r.join(' ')}`; };
 esito(/^0 .*spenta/.test(await gira('stato')) || true, 'interruttore: stato');
 esito(/^0 .*ACCESA/.test(await gira('accendi')), 'interruttore: accendi');
