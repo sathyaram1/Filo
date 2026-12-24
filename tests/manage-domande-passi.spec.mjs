@@ -1,6 +1,7 @@
 // #1972: i passi che toccano all'owner in una domanda. Un elenco numerato sotto le opzioni, che dice a quale scelta
 // serve, coi link che si aprono nel browser del computer e mai in Filo; in un «da fare» sta sopra i suoi pulsanti.
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
 const ora = Date.now();
