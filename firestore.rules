@@ -763,7 +763,7 @@ service cloud.firestore {
       // e non pubblicherebbe più niente. La toglie il server (onPublicCardWrite).
       // `publicText` (#987) lo scrive solo il server, con l'Admin SDK: è qui perché la regola guarda il documento
       // INTERO dopo la scrittura, e senza di lui ogni ripubblicazione dell'owner dopo la sua verrebbe respinta.
-      allow create, update: if (isAdmin() || isRoutine())
+      allow create, update: if (isAdmin() || isRoutine()) && aperto()
         && request.resource.data.keys().hasOnly(
              ['name', 'seq', 'subSeq', 'status', 'statusPublic', 'resolvedInVersion',
               'createdAt', 'resolvedAt', 'clientIdTag', 'userNote', 'reward',
