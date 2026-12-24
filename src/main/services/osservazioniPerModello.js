@@ -1029,12 +1029,14 @@ function trascrizioniForPrompt(actions) {
       blocks.push(`[Audio "${indirizzo}" NON trascritto: ${frase}${alternativa} Dillo all'utente; non inventare il contenuto.]`);
       continue;
     }
+    const quale = qualeVocale(out.vocale);
     if (!out.trascrizione) {
-      blocks.push(`[Audio "${indirizzo}" trascritto (durata ${out.durata || '?'}): nell'audio non si sente parlato. Dillo all'utente.]`);
+      blocks.push(`[Audio "${indirizzo}" trascritto (durata ${out.durata || '?'}): nell'audio non si sente parlato. Dillo all'utente.]${quale}`);
       continue;
     }
+    const chiesto = Number(out.vocale && out.vocale.chiesto) || 0;
     const seguito = Number.isFinite(out.seguito)
-      ? `\n[La trascrizione continua: il seguito con web(trascrivi), lo stesso url e da: ${out.seguito}.]` : '';
+      ? `\n[La trascrizione continua: il seguito con web(trascrivi), lo stesso url${chiesto ? `, vocale: ${chiesto}` : ''} e da: ${out.seguito}.]` : '';
     // I sottotitoli di YouTube (#1815) li ha scritti chi carica il video, o YouTube: non c'è una durata né dei pezzi.
     const come = out.fonte === 'sottotitoli'
       ? `presa dai sottotitoli della pagina: ${E.perCanaleSistema(String(out.sottotitoli || 'sottotitoli del video'))}, coi tempi fra quadre`
