@@ -97,9 +97,7 @@ async function rispostaPerConto(ses, indirizzo, perConto, signal) {
 async function riprova({ id, scope = '', ses, indirizzo, pagina, nome, paese = null, perConto = null, eraPagina: era = null }) {
   const D = require('./downloads');
   const entry = D.beginManual({ url: indirizzo, filename: nome, scope, riusa: id, pagina, sessione: ses, annuncia: true, paese, perConto });
-  const ac = new AbortController();
-  let fermo = null;
-  const riarma = () => { clearTimeout(fermo); fermo = setTimeout(() => ac.abort(), INATTIVITA_MS); };
+  const sorveglianza = sorveglia();
   let parte = '';
   const togliParte = async () => { if (parte) { try { await fs.promises.unlink(parte); } catch (_) {} } };
   riarma();
