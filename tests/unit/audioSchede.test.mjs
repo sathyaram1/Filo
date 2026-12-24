@@ -38,9 +38,9 @@ function scheda({ url = 'https://www.youtube.com/watch', uscite = [], win = {} }
   const mittente = { sender: wc, senderFrame: { origin: origine } };
   installa({
     window: pagina, evento: 'segreto', ora: () => orologio.t,
-    ipcRenderer: { invoke: async (c, d) => porte[c]({ sender: wc }, d), send: (c, d) => porte[c]({ sender: wc }, d), on: (_c, fn) => { ascolta = fn; } },
+    ipcRenderer: { invoke: async (c, d) => porte[c](mittente, d), send: (c, d) => porte[c](mittente, d), on: (_c, fn) => { ascolta = fn; } },
   });
-  return { tab, wc, pagina, orologio, porte, parte: async (el) => { pagina.dispatchEvent(evento('play', { target: el })); await new Promise((r) => setTimeout(r, 5)); } };
+  return { tab, wc, mittente, origine, cerca, pagina, orologio, porte, parte: async (el) => { pagina.dispatchEvent(evento('play', { target: el })); await new Promise((r) => setTimeout(r, 5)); } };
 }
 
 test('una scheda che suona ha una riga col suo volume, e il cursore cambia i lettori di quella pagina', async () => {
