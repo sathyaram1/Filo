@@ -1152,11 +1152,25 @@
     const t = document.createElement('template');
     t.innerHTML = html;
     const el = t.content.firstElementChild;
-    d.el.replaceWith(el);
+    lista.scambia(d.el, el);
     d.el = el;
     d.html = html;
     montaAttese();
     log.scrollTop = follow ? log.scrollHeight : prevTop;
+  }
+
+  // Le carte arrivate mentre la bolla aspetta (#1269): righe in fondo quando si può, altrimenti si rifà la bolla sola.
+  function mostraArrivate(m, dati) {
+    lista.accogli(m, dati);
+    if (!current || $('screenBuilder').hidden) return;
+    const msgs = chatMsgs();
+    const i = msgs.indexOf(m);
+    const d = chatDom[i];
+    if (i < 0 || !d) return;
+    if (lista.accoda(d.el, m)) d.html = chatBubbleHtml(m, i === msgs.length - 1);
+    else renderBubble(m);
+    syncCarouselHighlight();
+    preloadVisibleCards();
   }
 
   // Una bolla toccata a mano (un tasto spento in attesa) si rifà al prossimo ridisegno anche se l'HTML torna uguale.
