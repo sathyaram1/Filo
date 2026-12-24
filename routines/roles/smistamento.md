@@ -181,12 +181,20 @@ la trova fra quelle da rispondere.
 - contesto al più 5 righe, problema al più 3: cosa succede all'utente o a Filo
   se si sceglie male;
 - da 2 a 4 opzioni, ognuna con l'azione e con pro e contro di una riga;
-- consiglio con un motivo di una riga.
+- consiglio con un motivo di una riga;
+- `passi`, se un'opzione chiede qualcosa alla macchina o alle credenziali
+  dell'owner: la guida che legge sotto «Cosa deve fare lei», con le regole di
+  «Una domanda per l'owner si scrive per lui». Quelli di chi chiedeva si
+  conservano, riscritti con parole più chiare e uniti all'opzione giusta (se
+  l'ordine delle opzioni cambia, cambia `opzione`); una riscrittura che li
+  perde il server la rifiuta. Se ne mancano, o manca il link di una pagina da
+  aprire, li aggiungi tu ricavandoli da ramo, file e repository nominati nelle
+  note per gli agenti. I tetti di righe non li contano.
 
 Un «da fare» (`"tipo": "da_fare"`, un passo che solo l'owner può fare) resta un
 «da fare»: niente opzioni inventate, niente consiglio, niente pro e contro.
-Riscrivi i passi (problema) e il perché (contesto) nella stessa forma corta, e
-tieni il «Fatto» e, se c'era, il «Non lo faccio» con le loro azioni. Il tipo,
+Vuole sempre i `passi`: se chi chiedeva li aveva scritti nel problema, li sposti
+lì, uno per riga. Il perché (contesto) va nella stessa forma corta, e tieni il «Fatto» e, se c'era, il «Non lo faccio» con le loro azioni. Il tipo,
 come la priorità, resta quello di chi ha chiesto.
 
 Una riga sono 140 caratteri: lo strumento conta, e rifiuta col campo e il
