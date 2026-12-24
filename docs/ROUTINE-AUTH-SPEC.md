@@ -236,7 +236,7 @@ diventa un **muro**.
 | Ruolo | Riceve | NON riceve |
 |---|---|---|
 | `new-work` | il testo del suo feedback; il ramo, se il biglietto ne ha già uno (lavoro ripartito sullo stesso biglietto, #1632) | — |
-| `fixer` | il feedback e la critica di riallineamento che il server scrive a ogni fusione fermata (un conflitto, o gli unit rossi sul risultato della fusione con il loro elenco: chi riallinea li elenca nel report e non li corregge, #1204) | i rilievi di una verifica |
+| `fixer` | il feedback e la critica di riallineamento che il server scrive a ogni fusione fermata per un conflitto o per una base vecchia; con le prove rosse sul risultato della fusione, invece, il segnalibro di ripresa `rossi_del_ramo` coi rossi come rilievi: li corregge, non riallinea (#3304) | i rilievi di una verifica |
 | `verifier` | il **sintomo** (il feedback), il ramo, la serie delle critiche passate coi livelli; **dopo** aver scritto la critica, nella verifica piena, i rilievi del sotto-agente che legge il diff con la richiesta davanti (`lettura-diff.md`, #1363: la registrazione rifiuta la critica senza la sua ricevuta); **dopo** aver registrato la critica, la risposta del server (feedback #561) | il diff, il report di chi ha risolto, la risposta del server prima della critica |
 | `secaudit` | **solo ramo e diff** | qualunque campo del feedback |
 | `risposta` | la **sua domanda** (conversazione e note per gli agenti, allegati dell'owner aperti), numero, stato e priorità dei feedback che nomina; il registro delle decisioni solo nell'ambiente dei riservati (SPEC-DOMANDE § 3.5) | testi di feedback, diff, rami; nessun passaggio di stato, nessuna azione di consenso |
