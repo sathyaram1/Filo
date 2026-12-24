@@ -272,3 +272,5 @@ Menu dell'ordinamento di Gestione mentre arrivano cinquanta aggiornamenti, dal c
 Correzione: il picco all'avvio non dipende dal primo avvio. C'è a ogni avvio, finché ogni scheda riaperta non ha la sua anteprima; il banco lo vede solo se legge in quel momento.
 
 La prova «aperto da ore» appesa: la ricerca della pagina di una scheda nuova aspettava 3 s per ogni scheda a riposo (60 s con venti). Corretta in `tests/helpers/schede.mjs`, con una prova veloce rossa sul codice di prima.
+
+Passo 55, **tenuto** (51520467952 e 51520465154, Windows, 48 ripetizioni per lato, con la ricerca corretta): nessuna ripetizione appesa su 96. «Aperto da ore» 165→163 ms; memoria 1.746-1.857 → 1.744-1.757 MB. Tasto destro su una scheda: memoria 1.545-1.644 → 1.350-1.395 MB, tempo 35→41 ms [-3,+11], nel rumore. Nella corsa di prima (16 ripetizioni) lo stesso tempo faceva 37→42 [+1,+6]: se c'è un costo è di circa 5 ms, sotto il traguardo di 100.
