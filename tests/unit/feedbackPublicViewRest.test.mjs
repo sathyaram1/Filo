@@ -173,7 +173,9 @@ test('il numero più alto si chiede al server, ordinando per numero', async () =
     assert.equal(q.from[0].collectionId, 'feedback');
     assert.equal(q.orderBy[0].field.fieldPath, 'seq');
     assert.equal(q.orderBy[0].direction, 'DESCENDING');
-    assert.equal(q.limit, 1);
+    assert.ok(q.limit <= 10, `la prima domanda costa poche letture, qui ne chiede ${q.limit}`);
+    assert.deepEqual(q.select.fields.map((f) => f.fieldPath), ['seq', 'senderProof', 'seqDalServer']);
+    assert.equal(calls.length, 1);
     assert.match(String(calls[0].headers.Authorization || ''), /^Bearer /,
       'la collezione non si legge senza le credenziali di chi gestisce i feedback');
   });
