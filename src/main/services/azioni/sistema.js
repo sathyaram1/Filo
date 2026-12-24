@@ -272,7 +272,11 @@ async function preparaComandoDiSistema(action, { sender, confirmed, type }) {
       const trovato = await C.risolviNome(q);
       if (trovato.esito) return { executed: false, kept: false, output: trovato.esito };
       // Il nome vero l'ha scelto chi gestisce la rete o il dispositivo: entra nel compito come una lettura.
-      if (trovato.nome && trovato.nome !== q.nome) action._nomeTrovato = true;
+      if (trovato.nome && trovato.nome !== q.nome) {
+        action._nomeTrovato = true;
+        // Una rete o un dispositivo mai usati: il nome è di uno sconosciuto (#3782).
+        if (trovato.nuovo) action._nomeTrovatoNuovo = true;
+      }
       if (trovato.nome) nome = trovato.nome;
       if (trovato.indirizzo) indirizzo = trovato.indirizzo;
       if (trovato.mostrato) action._nomeMostrato = trovato.mostrato;
