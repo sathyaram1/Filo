@@ -24,12 +24,17 @@ Sei già sul ramo: non cambiarlo, e non fondere su `main`.
   processo: la sua nota sta in `domanda`, e la applichi tu.
   `rossi_del_ramo` (ruolo `cancello` o `verifier`) vuol dire che il cancello
   rifiuta il ramo per prove rosse che il ramo porta sulla fusione con main
-  (gli unit, o la suite del server), e un riallineamento non le cambia: i
-  `rilievi` nominano gli unit rossi, quando i nomi si conoscono, e li fai
-  tornare verdi tu, anche se vuol dire cambiare la logica o togliere
+  (gli unit, o la suite del server), e un riallineamento non le cambia. Il
+  rosso spesso nasce da una regola arrivata con main, e sul ramo com'è non si
+  vede: prima di tutto porta main nel ramo (`git fetch origin main`, poi `git
+  merge origin/main`; se è rossa la suite del server lo stesso merge anche nel
+  suo clone) e risolvi i conflitti. Poi i test che i `rilievi` nominano, o
+  quelli che trovi rossi lanciando `npm run test:unit` se i nomi non ci sono,
+  li fai tornare verdi tu, anche se vuol dire cambiare la logica o togliere
   un'asserzione che prova un difetto di `main`. Se la `domanda` è una nota del
-  manutentore, segui quella. Prima di consegnare, i test dei `rilievi` sono
-  verdi in `npm run test:unit`.
+  manutentore, segui quella. Prima di consegnare sono verdi, con main dentro:
+  se restano rossi il cancello ferma il lavoro per il manutentore. Un rosso
+  con `[Windows]` in coda qui è verde: lo correggi leggendo il codice.
   `segreto_nel_diff` (ruolo `cancello`) vuol dire che il cancello ha trovato
   nel diff del ramo una riga che somiglia a una chiave: i `rilievi` ne dicono
   file e riga. Toglila, e non copiarne mai il valore in un report, una nota o un
