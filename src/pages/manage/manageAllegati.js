@@ -113,6 +113,17 @@
       return TH && typeof TH.attachmentsBlock === 'function' ? TH.attachmentsBlock(di(k)) : '';
     }
 
+    /** Un testo mandato che torna nella casella: gli allegati tornano gettoni, e a chi chiama restano le parole. */
+    function rimetti(k, testo) {
+      const TH = window.SN_FEEDBACK_THREAD;
+      if (!TH || typeof TH.stripAttachments !== 'function') return testo;
+      const { text, attachments } = TH.stripAttachments(testo);
+      const gia = new Set(di(k).map((a) => a.url));
+      const nuovi = attachments.filter((a) => !gia.has(a.url));
+      if (nuovi.length) liste.set(k, di(k).concat(nuovi));
+      return text;
+    }
+
     /** La riga sotto la casella: un gettone per allegato, «+ Allega» e il selettore nascosto. */
     function riga(k, { disabilitata = false } = {}) {
       const box = el('div', 'mg-dq-allegati');
