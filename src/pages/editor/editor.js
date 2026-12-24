@@ -221,10 +221,13 @@
     }
     if (doc) syncActiveIntoCollection();
     const remoteCol = STORE.migrateToCollection({ collection: remoteRaw });
+    const cede = apertura && !dirty && doc ? doc.id : null;
+    if (cede && fogliDaSoli.has(cede) && STORE.foglioIntatto(STORE.findFile(collection, cede))) STORE.removeFile(collection, cede);
     collection = mergeCollections(collection, remoteCol, dirty ? (doc && doc.id) : null);
-    const activeStored = STORE.findFile(collection, doc && doc.id) || STORE.activeFile(collection);
+    const stesso = STORE.findFile(collection, doc && doc.id);
+    const activeStored = stesso || STORE.activeFile(collection);
     if (activeStored && !dirty && doc
-      && JSON.stringify(activeStored.content) !== JSON.stringify(doc.content)) {
+      && (!stesso || JSON.stringify(activeStored.content) !== JSON.stringify(doc.content))) {
       activateFile(activeStored);
     } else {
       renderDocSwitcher();
