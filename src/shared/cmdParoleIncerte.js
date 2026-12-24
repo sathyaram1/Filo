@@ -95,5 +95,5 @@
     };
   }
 
-  Object.assign(P, { paroleIncerte });
+  Object.assign(P, { paroleIncerte, espansioneIgnota, FRA_GRAFFE });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
