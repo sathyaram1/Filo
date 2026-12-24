@@ -490,8 +490,8 @@ test('il secondo clic sul collegamento, dato mentre la pagina d\'arrivo carica, 
 // #1822.3 — un sito che manda subito l'inizio del documento e trattiene quello che disegna: finché non disegna, a schermo
 // c'è la pagina di prima, e il clic dato lì non vale per lui. `ricevuti`: i clic che la sua pagina ha avuto davvero, che
 // Chromium comincia a darle qualche decimo di secondo dopo l'arrivo anche se è ancora vuota (#3423.1); `aperte`: le
-// finestre che ha aperto da quei clic. `intanto`: il pezzo di documento che arriva subito.
-async function sitoCheDisegnaTardi(dopo, { finestra = false, intanto = '' } = {}) {
+// finestre che ha aperto da quei clic. `intanto`: il pezzo di documento che arriva subito; `fine`: quello che disegna.
+async function sitoCheDisegnaTardi(dopo, { finestra = false, intanto = '', fine = '<body style="margin:0;background:#00f;color:#fff;font-size:60px">nuova</body>' } = {}) {
   const sito = { ricevuti: 0, aperte: 0 };
   const server = createServer((req, res) => {
     if (req.url.startsWith('/clic')) { sito.ricevuti++; res.end('ok'); return; }
