@@ -5,21 +5,20 @@ import { leggiTestoLivello } from './livelli.mjs';
 import { SECAUDIT_VERDICTS, secauditSenzaNota } from './dispatch-stato.mjs';
 
 /**
- * I campi della riga come li vuole il server: la nota, da `--nota <file.md>` o scritta in `--testo` o `--notes`, viaggia
- * in `testo`. → { dati } | { errore }. Legge solo il file della nota.
+ * I campi della riga come li vuole il server: la nota, da `--nota <file.md>` o scritta in `--notes`, viaggia in
+ * `testo`. → { dati } | { errore }. Legge solo il file della nota.
  */
 export function datiSecaudit(data) {
-  const { nota, notes, testo, ...resto } = data || {};
+  const { nota, notes, ...resto } = data || {};
   if (!SECAUDIT_VERDICTS.includes(resto.verdict)) return { errore: 'deliver secaudit vuole --verdict pass o fail: non ho consegnato niente.' };
-  const date = [['--nota', nota], ['--testo', testo], ['--notes', notes]].filter(([, v]) => v !== undefined);
-  if (date.length > 1) return { errore: `la nota del controllo si dà una volta sola (qui: ${date.map(([k]) => k).join(' e ')}): non ho consegnato niente.` };
-  let scritta = String(testo ?? notes ?? '').trim();
+  if (nota !== undefined && notes !== undefined) return { errore: 'la nota del controllo si dà una volta sola, con --nota o con --notes: non ho consegnato niente.' };
+  let testo = String(notes ?? '').trim();
   if (nota !== undefined) {
     const letta = leggiTestoLivello(nota, 'nota');
     if (!letta.ok) return { errore: letta.message };
-    scritta = letta.testo;
+    testo = letta.testo;
   }
-  const manca = secauditSenzaNota(resto.verdict, scritta, 'deliver secaudit --verdict pass --nota <file.md>');
+  const manca = secauditSenzaNota(resto.verdict, testo, 'deliver secaudit --verdict pass --nota <file.md>');
   if (manca) return { errore: manca };
-  return { dati: { ...resto, ...(scritta ? { testo: scritta } : {}) } };
+  return { dati: { ...resto, ...(testo ? { testo } : {}) } };
 }
