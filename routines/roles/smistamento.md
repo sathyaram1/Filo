@@ -8,7 +8,7 @@ sceglie il biglietto, non tu.
 Nel payload:
 
 - `domanda`: la domanda intera come l'ha scritta chi chiede, con contesto,
-  problema, opzioni, consiglio, `gruppo`, `notePerAgenti` (quello che aveva già
+  problema, opzioni, `passi`, consiglio, `gruppo`, `notePerAgenti` (quello che aveva già
   esplorato: leggile prima di cercare da capo), e `legata` e `blocca` se ferma
   un lavoro;
 - `feedback`: il feedback da cui viene, se c'è, con stato, testo, note e
