@@ -883,9 +883,11 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna, app } = {}) {
       if (chi.filo) return true;
       if (SOLO_COL_GESTO.has(permission) && attivazioneDiFilo(wc)) return false;
       if (SOLO_DALLA_PAGINA.has(permission) && riquadroDiAltri(wc, details, requestingOrigin)) return false;
+      // #2406 — mentre Filo porta l'audio di una scheda su un'uscita, e solo allora, i suoi nomi si leggono da lì.
+      if ((permission === 'speaker-selection' || (permission === 'media' && d.securityOrigin && partiNote(d).join() === 'audio'))
+        && require('./audioSchede').leggeUscite(wc)) return true;
       const origine = chi.origine;
       if (!origine) return senzaOriginePassa(permission);
-      if (nomiUsciteAperti(wc) && (permission === 'speaker-selection' || (permission === 'media' && partiNote(d).join() === 'microfono'))) return true;
       // Col sì qui Chromium mette nell'elenco dei dispositivi i nomi veri di microfoni, fotocamere e uscite audio, uguali in
       // ogni sito (#1524): come in Chrome solo dopo un sì vero a quella parte. permissions.query arriva senza securityOrigin.
       if (permission === 'media' && d.securityOrigin) {
