@@ -23,9 +23,9 @@ const SERVIZI = new Set([
   'peacock', 'tidal', 'pandora', 'audible', 'kindle', 'disney', 'prime', 'tre', 'very', 'iliad', 'fastweb', 'now', 'plenitude', 'verti', 'iren', 'hera',
   // Viaggi, casa, acquisti
   'uber', 'lime', 'grab', 'hopper', 'kayak', 'italo', 'booking', 'subito', 'generali', 'wish', 'shop', 'coop', 'penny', 'decathlon', 'nike',
-  'zara', 'mango', 'indeed', 'monster', 'nest', 'ring', 'blink', 'echo',
-  // Giochi
-  'epic', 'riot', 'blizzard', 'battle', 'nintendo', 'playstation', 'xbox', 'clash', 'rockstar',
+  'zara', 'mango', 'indeed', 'monster', 'nest', 'ring', 'blink', 'echo', 'eat', 'target', 'idealista', 'immobiliare', 'enjoy', 'bird', 'dott', 'free',
+  // Giochi e scommesse
+  'sisal', 'snai', 'bet', 'better', 'planet', 'origin', 'epic', 'riot', 'blizzard', 'battle', 'nintendo', 'playstation', 'xbox', 'clash', 'rockstar',
   // Account e lavoro
   'duo', 'authenticator', 'keeper', 'samsung', 'sony', 'adobe', 'notion', 'obsidian', 'azure', 'oracle', 'loom', 'miro', 'intercom',
   'superhuman', 'brave', 'opera', 'chrome', 'firefox', 'safari', 'perplexity', 'copilot', 'mistral',
