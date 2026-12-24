@@ -40,16 +40,27 @@ function vociAllegato(a, delRepo) {
   switch (a.type) {
     // Le misura chi le chiama a parte, o non arrivano al modello.
     case 'prompt_snapshot': case 'credential_org': case 'hook_success': return [];
-    case 'deferred_tools_delta': return [{ gruppo: 'differiti', nome: 'elenco dei nomi', testo: righe(a.addedLines) }];
-    case 'skill_listing': return vociSkill(a, delRepo);
-    case 'instructions': return (a.files || []).map((f) => ({ gruppo: 'istruzioni', nome: String(f.path || '').split(/[\\/]/).pop(), testo: `Contents of ${f.path} (project instructions, checked into the codebase):\n\n${f.content || ''}` }));
-    case 'agent_listing_delta': return [{ gruppo: 'agenti', nome: 'elenco degli agenti', testo: righe(a.addedLines) }];
-    case 'mcp_instructions_delta': return (a.addedBlocks || []).map((b, i) => ({ gruppo: 'mcp', nome: `istruzioni del server ${(a.addedNames || [])[i] || '?'}`, testo: b }));
-    case 'remote_session_change': return [{ gruppo: 'promemoria', nome: a.type, testo: `${a.commit || ''}\n${a.pr || ''}` }];
+    case 'deferred_tools_delta': return [{ gruppo: 'differiti', nome: 'elenco dei nomi', testo: CORNICI[a.type] + righe(a.addedLines) }];
+    case 'skill_listing': return [...vociSkill(a, delRepo), { gruppo: 'skill', nome: '(intestazione)', testo: PROMEMORIA(CORNICI[a.type]) }];
+    case 'instructions': return [
+      ...(a.files || []).map((f) => ({ gruppo: 'istruzioni', nome: String(f.path || '').split(/[\\/]/).pop(), testo: `Contents of ${f.path} (project instructions, checked into the codebase):\n\n${f.content || ''}` })),
+      { gruppo: 'istruzioni', nome: '(intestazione)', testo: PROMEMORIA(CORNICI[a.type]) },
+    ];
+    case 'agent_listing_delta': {
+      const diClaude = (r) => (a.builtInTypes || []).some((n) => r.startsWith(`- ${n}:`));
+      const xs = a.addedLines || [];
+      return [
+        { gruppo: 'agenti', nome: 'di Claude Code', testo: CORNICI[a.type] + xs.filter(diClaude).join('\n') + (a.showConcurrencyNote ? CORNICI.agent_listing_coda : '') },
+        { gruppo: 'agenti', nome: 'del repo', testo: xs.filter((r) => !diClaude(r)).join('\n') },
+      ].filter((v) => v.testo);
+    }
+    case 'mcp_instructions_delta': return (a.addedBlocks || []).map((b, i) => ({ gruppo: 'mcp', nome: `istruzioni del server ${(a.addedNames || [])[i] || '?'}`, testo: (i ? '' : CORNICI[a.type]) + b }));
+    case 'environment': return [{ gruppo: 'promemoria', nome: a.type, testo: ambiente(a.snapshot) }];
+    case 'remote_session_change': return [{ gruppo: 'promemoria', nome: a.type, testo: PROMEMORIA(firme(a)) }];
     default: {
       const { type, ...resto } = a;
       const testo = typeof a.text === 'string' ? a.text : typeof a.content === 'string' ? a.content : JSON.stringify(resto);
-      return testo && testo !== '{}' ? [{ gruppo: 'promemoria', nome: type, testo }] : [];
+      return testo && testo !== '{}' ? [{ gruppo: 'promemoria', nome: type, testo: PROMEMORIA((CORNICI[type] || '') + testo) }] : [];
     }
   }
 }
