@@ -292,7 +292,6 @@ class FinestreDellaPagina {
         return { action: 'deny' };
       }
       const accesso = isAuthPopup(url);
-      const consentito = require('../services/eccezioniSiti').popupConsentito(pwc.getURL());
       // Prima che la finestra la spenda, come nelle schede.
       const scelta = Permessi.sceltaDallUtente(pwc, url);
       const dichiarata = Permessi.aperturaDichiarata(pwc, url);
