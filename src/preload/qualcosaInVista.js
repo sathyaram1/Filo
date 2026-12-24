@@ -125,13 +125,15 @@ function qualcosaInVista(win) {
     // Per la lettura una dissolvenza in attesa è testo da leggere; a schermo non c'è ancora.
     if (spento(cs) || px(cs.opacity) <= 0.05) return SALTA_TUTTO;
     if (el.shadowRoot && cerca(el.shadowRoot)) return CONTA;
-    if (cs.visibility !== 'visible' || !el.checkVisibility({ opacityProperty: true })) return GUARDA_DENTRO;
+    if (cs.visibility !== 'visible' || (cs.display !== 'contents' && !el.checkVisibility({ opacityProperty: true }))) return GUARDA_DENTRO;
     const nome = el.localName;
     // Il fondo di <html> e di <body> riempie la finestra, qualunque sia la loro misura.
-    if (el === win.document.documentElement || el === win.document.body) {
-      const finestra = { left: 0, top: 0, right: win.innerWidth, bottom: win.innerHeight };
-      if (dipinge(el, cs, nome) && allaLuce(win.document.documentElement, cs, finestra)) return CONTA;
-    } else if (dipinge(el, cs, nome) && allaLuce(el, cs, el.getBoundingClientRect())) return CONTA;
+    const foglio = el === win.document.documentElement || el === win.document.body;
+    const luce = () => (foglio
+      ? allaLuce(win.document.documentElement, cs, { left: 0, top: 0, right: win.innerWidth, bottom: win.innerHeight })
+      : allaLuce(el, cs, el.getBoundingClientRect()));
+    if (dipinge(el, cs, nome) && luce()) return CONTA;
+    if (A_PUNTI.has(nome) && luce() && haPunti(el)) return CONTA;
     return testoInVista(el, cs) ? CONTA : GUARDA_DENTRO;
   };
 
