@@ -100,11 +100,10 @@ async function riprova({ id, scope = '', ses, indirizzo, pagina, nome, paese = n
   const sorveglianza = sorveglia();
   let parte = '';
   const togliParte = async () => { if (parte) { try { await fs.promises.unlink(parte); } catch (_) {} } };
-  riarma();
   try {
     const { risposta, servito } = perConto
-      ? await rispostaPerConto(ses, indirizzo, perConto, ac.signal)
-      : await rispostaConPagina(ses, indirizzo, pagina, ac.signal);
+      ? await rispostaPerConto(ses, indirizzo, perConto, sorveglianza.signal)
+      : await rispostaConPagina(ses, indirizzo, pagina, sorveglianza.signal);
     if (!risposta.ok || !risposta.body) {
       try { await risposta.body?.cancel?.(); } catch (_) {}
       throw new Error(`HTTP ${risposta.status}`);
