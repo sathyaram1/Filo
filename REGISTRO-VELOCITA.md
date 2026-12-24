@@ -360,3 +360,7 @@ Il processo principale tiene circa 560 MB, contro i 155 di un Electron vuoto con
 **Rosso solo di questo contenitore:** `dipendenzeDelPacchetto` (ricetta dei pacchetti), anche su main: qui è installato electron-builder 25.1.8, il ramo chiede 26.18.1; con quella versione la ricetta passa.
 
 **Memoria nell'uso e memoria del banco:** `memoriaKB` si legge dopo una raccolta completa. Prima della raccolta (`memoriaVivaKB`) la versione d49cf46ae7 ha 28-157 MB in più. I traguardi restano misurati su `memoriaKB`; la viva si riporta accanto.
+
+**Difetto dei passi 61 e 62, corretto (non è un passo misurato):** aprendo tre schede dello stesso sito entro 5 ms dalla rinascita di un riquadro della barra, finivano tutte in un processo solo: cadevano insieme e non andavano mai a riposo. Ora un sito che comincia ad arrivare spegne subito `process-per-site`, e il riquadro trasloca dopo. Prova in `processo-della-barra.spec.mjs`. In `velocita-unione` non riprodotto: lì solo la barra laterale e gli avvisi usano l'opzione. La corsa 51606120070 (cb28818063) è senza questa correzione.
+
+**«Aperto da ore», perché da 10 a 16 processi:** le schede in più sono state sfiorate dal puntatore: Filo le tiene pronte 60 s, poi riposano. Lo scenario fa passare le ore spostando le date ma non quella (`_sfiorataAlle`), e legge dopo 33 s. Quattro giri su quattro (Linux): 1625-1856 MB subito, 1478-1484 MB dopo un altro giro. Un taglio di memoria lì non c'è da fare.
