@@ -1,6 +1,6 @@
 // conta-documenti.mjs — quanti documenti ha ogni raccolta di un database Firestore, sottoraccolte comprese: il conto da
-// rifare prima dell'export e dopo l'import di un trasloco (#1763). Solo lettura, con l'account attivo di gcloud.
-// Uso: npm run db:conta -- --aiuto. Prove: tests/unit/contaDocumenti.test.mjs.
+// rifare prima dell'export e dopo l'import di un trasloco (#1763, docs/trasloco-database.md), col numero del prossimo
+// feedback. Solo lettura, con l'account attivo di gcloud. Uso: npm run db:conta -- --aiuto. Prove: tests/unit/contaDocumenti.test.mjs.
 
 import './lib/freno-letture.mjs';
 import { createRequire } from 'node:module';
