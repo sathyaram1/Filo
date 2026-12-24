@@ -104,14 +104,16 @@ test('il link si apre intero nel browser del computer: clic, clic centrale, Invi
   await page.keyboard.press('Enter');
   await expect.poll(() => esterni(app)).toEqual([FIREBASE, RAMO, RAMO]);
 
+  const menu = menuDi(page);
   await link.nth(0).click({ button: 'right' });
-  const voci = page.locator('.mg-ctxmenu .sn-select-option');
-  await expect(voci).toHaveText(['Apri nel browser', 'Copia l’indirizzo']);
-  await page.screenshot({ path: 'tests/.shots/domande-passi-menu.png' });
-  await voci.first().click();
+  await expect(menu.principale).toBeVisible();
+  expect(await menu.vociScritte()).toEqual(['Apri nel browser', 'Copia l’indirizzo']);
+  await menu.superficie.screenshot({ path: 'tests/.shots/domande-passi-menu.png' }).catch(() => {});
+  await menu.scegli('Apri nel browser');
   await expect.poll(() => esterni(app)).toEqual([FIREBASE, RAMO, RAMO, RAMO]);
   await link.nth(0).click({ button: 'right' });
-  await voci.nth(1).click();
+  await expect(menu.principale).toBeVisible();
+  await menu.scegli('Copia l’indirizzo');
   await expect(dq).toContainText('Indirizzo copiato.');
   expect(await app.evaluate(({ clipboard }) => clipboard.readText())).toBe(RAMO);
 
