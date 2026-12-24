@@ -123,4 +123,38 @@ test('1257.2 spenta: Ctrl+C, Copia, Incolla di cosa copiata fuori, e immagine; l
   await sec.mouse.move(3, 3);
   await sec.waitForTimeout(500);
   await sec.locator('#sec-clipboard').screenshot({ path: `${S}spenta-vuota.png` });
+  // Clic in fretta: vince l'ultimo.
+  for (let i = 0; i < 7; i++) await sec.locator('#sec-clip-tieni').click();
+  await sec.waitForTimeout(800);
+  expect(await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).security.cronologiaAppunti)).toBe(await sec.locator('#sec-clip-tieni').isChecked());
+});
+
+test('1257 nascoste in pagina: rimetti, togli dalle nascoste, l\'ultima da altrove; tastiera', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  for (const x of ['uno', 'due', 'tre', 'quattro']) await push(app, x);
+  await azione(app, { type: 'TOGLI_APPUNTI', quante: 3 }, { richiesta: 'togli le ultime tre' });
+  const sec = await openTab(SEC);
+  const righe = sec.locator('#sec-clip-list .sn-clip-item');
+  await expect(righe).toHaveCount(1);
+  await sec.locator('#sec-clip-hidden-btn').focus();
+  await sec.keyboard.press('Enter');
+  await expect(righe).toHaveCount(4);
+  const rimetti = sec.locator('.sn-clip-item button', { hasText: 'Rimetti' });
+  console.log('rimetti', await rimetti.count(), JSON.stringify(await righe.allInnerTexts()));
+  await rimetti.first().focus();
+  await sec.keyboard.press('Enter');
+  await expect.poll(() => disco(app)).toEqual(['quattro', 'tre*', 'due*', 'uno']);
+  console.log('fuoco', await sec.evaluate(() => document.activeElement.className + '|' + document.activeElement.textContent));
+  await sec.waitForTimeout(400);
+  await sec.locator('#sec-clipboard').screenshot({ path: `${S}rimessa.png` });
+  await azione(app, { type: 'RIMETTI_APPUNTI', tutto: true }, { richiesta: 'rimettile' });
+  await expect.poll(() => disco(app)).toEqual(['quattro', 'tre', 'due', 'uno']);
+  await sec.mouse.move(3, 3);
+  await sec.waitForTimeout(600);
+  await sec.locator('#sec-clipboard').screenshot({ path: `${S}tutte-rimesse.png` });
+  console.log(JSON.stringify(await righe.allInnerTexts()), await sec.locator('#sec-clip-hidden-btn').isVisible());
+  // La sola voce, tolta da Filo: cosa dice la pagina.
+  await azione(app, { type: 'TOGLI_APPUNTI', tutto: true }, { richiesta: 'togli tutto' });
+  await sec.waitForTimeout(600);
+  console.log(await sec.locator('#sec-clipboard').innerText());
 });
