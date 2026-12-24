@@ -152,8 +152,9 @@ export function raccogliCasi(json) {
           titolo,
           titoloCompleto: [...corniceQui, titolo].join(' › '),
           stato: statoFinale(t),
-          // `interrupted`: il caso in corso quando scade il tetto, che Playwright conta fra i saltati.
-          nonGirato: !Array.isArray(t?.results) || t.results.every((r) => r?.status === 'interrupted'),
+          // Il caso in corso quando scade il tetto Playwright lo conta fra i saltati: `interrupted`, e dopo l'unione delle
+          // parti `skipped` con durata -1 (un caso saltato apposta ce l'ha da 0 in su).
+          nonGirato: !Array.isArray(t?.results) || t.results.every((r) => r?.status === 'interrupted' || r?.duration < 0),
           errore: erroreDelTest(t),
         });
       }
