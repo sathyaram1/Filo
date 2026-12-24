@@ -1,6 +1,6 @@
 // Cosa hanno portato nel contesto del modello le azioni di un compito: testo di altri, dati del computer, indirizzi visti,
 // ognuno con la sua provenienza. Lo leggono le regole d'uscita (urlExfil.js), che ne riesportano i nomi.
-// Sentinella: tests/unit/contestoAzioni.test.mjs (ogni fonte di classe 3 o più del registro ha qui il suo ramo).
+// Sentinella: tests/unit/autonomia.test.mjs (ogni fonte di classe 3 o più del registro ha qui il suo ramo, e viceversa).
 
 (function (global) {
   'use strict';
