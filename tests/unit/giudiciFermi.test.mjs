@@ -1,5 +1,5 @@
-// #906: i giudici senza credito (o con la chiave rifiutata) si dicono all'owner una volta per episodio nella barra, e con
-// una carta nella home che resta finché il server non azzera lo stato. Il server lo scrive in config/automation.giudiciFermi.
+// #906: i giudici senza credito (o con la chiave rifiutata) si dicono all'owner nella barra (una volta per episodio, ogni
+// giorno se è per soldi: #3431), e con una carta nella home che resta finché il server non azzera lo stato. Il server lo scrive in config/automation.giudiciFermi.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
