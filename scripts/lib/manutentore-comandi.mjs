@@ -14,6 +14,7 @@ import { FASI as FASI_MIGRAZIONE, USO_FILA } from './fila-migrazione.mjs';
 import { leggiIndice, leggiSchede, leggiNonFidati, fileProbabiliDi } from '../schede.mjs';
 import { righeAttese } from './stato-attese.mjs';
 import { giorniInterventi, righeCosti, righeFermi, righeInterventi } from './manutentore-fermi-costi.mjs';
+import { rigaCorsia } from './manutentore-fusioni.mjs';
 import { righePosti } from './manutentore-posti.mjs';
 import { USO_MODELLI, comandoModelli } from './manutentoreModelli.mjs';
 import { USO_COMPITO, richiestaCompito, rigaCompito } from './manutentore-compito.mjs';
