@@ -138,6 +138,10 @@ test('smista pubblica: «stesseScelte» arriva al server fuori dalla domanda, e 
 test('smista manutentore, e «--tocca» su smista pubblica: controllati prima del canale, mandati al server', async () => {
   assert.deepEqual(leggiArgomenti(['smista', 'manutentore', '--testo', 'x']), { cmd: 'smista', op: 'manutentore', testo: 'x' });
   assert.match(leggiArgomenti(['smista', 'manutentore']).errore, /smista manutentore vuole --testo/);
+  assert.match(leggiArgomenti(['smista', 'manutentore', '--testo', 'x', '--principio', 'crediti']).errore, /--principio vuole la domanda chiusa.*D-12/);
+  const nominato = finto({ smistamento: { outcome: 'ok', reply: { fermo: '' } } });
+  assert.equal(await esegui(['smista', 'manutentore', '--testo', 'x', '--principio', ' D-339 '], nominato.io), 0);
+  assert.deepEqual(nominato.canale[0].data, { op: 'manutentore', principio: 'D-339', testo: 'x' });
   for (const forma of [['r.json', '--tocca', 'dati, gusto'], ['--tocca=dati,gusto,dati', 'r.json']]) {
     assert.deepEqual(leggiArgomenti(['smista', 'pubblica', ...forma]), { cmd: 'smista', op: 'pubblica', tocca: ['dati', 'gusto'], file: 'r.json' });
   }
