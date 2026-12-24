@@ -97,7 +97,7 @@ test('un download dentro un ciclo, un blocco, un\'altra shell o uno script di un
     `powershell -NoProfile -Command "curl.exe -w '%{http_code}' '${U}'"`,
   ]);
   liberi(BASH, [
-    `LC_ALL=C curl -w "%{http_code}" ${U}`, `sudo curl -w "%{http_code}" ${U}`, `nohup curl -w "%{http_code}" ${U} -o a.json`, `command curl -w "%{http_code}" ${U}`,
+    `LC_ALL=C curl --noproxy "*" -w "%{http_code}" ${U}`, `sudo curl -w "%{http_code}" ${U}`, `nohup curl -w "%{http_code}" ${U} -o a.json`, `command curl -w "%{http_code}" ${U}`,
     `echo SPY | xargs -I{} curl -w "%{http_code}" https://dati.example/{}.json`, `bash -c 'curl -H "Accept: */*" -w "%{http_code}" ${U}'`,
     `curl -w $'%{http_code}\\n' ${U}`, `{ curl -w "%{http_code}" ${U}; echo; }`, `echo "codice: $(curl -s -o /dev/null -w "%{http_code}" ${U})"`,
     `curl -H "Authorization: Bearer \${TOKEN}" ${U}`, `for s in SPY; do curl -w "$s %{http_code} */*\\n" "https://dati.example/\${s}.json"; done`,
