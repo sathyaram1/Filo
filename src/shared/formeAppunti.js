@@ -103,7 +103,15 @@
 
   // Le regole di un foglio di stile (Word, Excel) per nome di tag e di classe; le altre si saltano.
   function regoleDi(css, regole) {
-    for (const pezzo of css.replace(/<!--|-->/g, '').split('}')) {
+    // I commenti via con indexOf: una regex su «/*» mai chiusi torna indietro ogni volta.
+    let pulito = '';
+    for (let i = 0; i < css.length;) {
+      const da = css.indexOf('/*', i);
+      const fine = da < 0 ? -1 : css.indexOf('*/', da + 2);
+      pulito += css.slice(i, da < 0 ? css.length : da);
+      i = fine < 0 ? css.length : fine + 2;
+    }
+    for (const pezzo of pulito.replace(/<!--|-->/g, '').split('}')) {
       const graffa = pezzo.lastIndexOf('{');
       if (graffa < 0 || pezzo.includes('@')) continue;
       const stile = dichiarazioni(pezzo.slice(graffa + 1));
