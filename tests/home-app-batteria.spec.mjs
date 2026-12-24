@@ -7,6 +7,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { home, ripristina, modelloFinto, chiedi } from './helpers/chatFinta.mjs';
 import { menuDi, superficieDelMenu } from './helpers/menuContestuale.mjs';
 import { clickConfirm, confirmText } from './helpers/confirm.mjs';
+import { paginaDellaScheda } from './helpers/schede.mjs';
 
 const SHOTS = join('tests', '.shots');
 const RESTO = { rete: { online: true, tipo: 'wifi', nome: 'Casa' }, bluetooth: { acceso: true, dispositivi: [] }, volume: { livello: 25, muto: false }, wifi: { acceso: true } };
