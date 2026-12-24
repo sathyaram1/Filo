@@ -126,8 +126,14 @@ try {
   }
 } catch {}
 $finestre = @{}
+$percorsi = @{}
 foreach ($p in @(Get-Process)) {
-  try { if ($p.MainWindowHandle -ne [IntPtr]::Zero) { $finestre[[int]$p.Id] = [string]$p.Description } } catch {}
+  try {
+    if ($p.MainWindowHandle -ne [IntPtr]::Zero) {
+      $finestre[[int]$p.Id] = [string]$p.Description
+      $percorsi[[int]$p.Id] = [string]$p.Path
+    }
+  } catch {}
 }
 $voci = New-Object System.Collections.ArrayList
 $ora = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
