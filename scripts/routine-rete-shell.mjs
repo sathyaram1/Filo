@@ -413,10 +413,12 @@ class Lettore {
       } else if (c === '`') {
         letterale = false;
         this.accenti(qui());
-      } else { testo += c; this.i += 1; }
+      } else { graffa = graffa || c === '{'; testo += c; this.i += 1; }
     }
     if (this.i > s.length) this.i = s.length;
-    return { testo, letterale, regioni, grezzo: s.slice(da, this.i) };
+    const grezzo = s.slice(da, this.i);
+    // `{a,b}` diventa più parole, e una può essere un'opzione che qui non si vede.
+    return { testo, letterale, regioni, grezzo, piu: graffa && /,|\.\./.test(grezzo) };
   }
 
   doppie(apre, ctx) {
