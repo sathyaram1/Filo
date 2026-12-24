@@ -755,7 +755,7 @@ rispondere.
   (`in_smistamento`, `aperta`, `in_lavorazione`) sullo stesso feedback
   d'origine, provvisorie comprese (#1928): dalla più recente, al più 20, con
   `viveAltre` il numero di quelle rimaste fuori; ognuna con `id`, `stato`,
-  `titolo`, `contesto`, `problema`, `opzioni`, `consiglio`, `blocca`,
+  `titolo`, `contesto`, `problema`, `opzioni`, `passi`, `consiglio`, `blocca`,
   `provvisoria`, mai le note per gli agenti; senza feedback d'origine il campo
   non c'è. Se il feedback d'origine è un figlio da decidere, ci sono anche le
   vive delle sue sorelle: gli altri figli aperti dello stesso lavoro che
