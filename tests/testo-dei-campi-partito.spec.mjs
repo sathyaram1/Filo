@@ -85,7 +85,7 @@ for (const campo of ['editor', 'textarea']) {
       await resta(page, app, VUOTO);
     });
 
-    const inviatoE = (dopo) => async ({ app, openTab, testServer }) => {
+    const inviatoE = async (dopo, { app, openTab, testServer }) => {
       const page = await testServer.openReady(openTab, doc('<h2>Le torte di mele</h2><ul id="mandati"></ul><button id="apri">Apri i commenti</button><div id="v"></div><button id="p">Pubblica</button>')
         + `<script>const v = document.getElementById('v'); const monta = () => { v.innerHTML = ${JSON.stringify(CAMPI[campo])}; };
           document.getElementById('apri').onclick = monta; monta();
