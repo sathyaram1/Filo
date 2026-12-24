@@ -768,7 +768,7 @@
     }
 
     // ── Le pause in corso (#996) ───────────────────────────────────────────────
-    // Sola lettura dal server: A, B, le routine server o quelle riservati fermi dopo un'accensione rifiutata, col
+    // Dal server: A, B, le routine server o quelle riservati fermi dopo un'accensione rifiutata, col
     // motivo. Nessun tetto giornaliero: è la pausa a fermare un account, quindi si vede qui, accanto a chi la subisce.
     const PAUSE_GET = (window.SN_MSG?.MSG?.AUTOMATION_PAUSE_GET) || 'automation_pause_get';
     const mgAccountsPausa = document.getElementById('mgAccountsPausa');
