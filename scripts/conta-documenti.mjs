@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fetchRitentato } from './lib/rete.mjs';
+import { FIRESTORE_V1, attesaVera, clienteGoogle, messaggioGoogle } from './lib/google-api.mjs';
 import { contatoreLetture } from './lib/letture.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
