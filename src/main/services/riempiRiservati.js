@@ -134,7 +134,7 @@ async function esegui(action, opzioni, fai, deps = {}) {
   const indietro = (v) => (typeof v === 'string' ? v.split(r.testo).join(action[campo]) : v);
   return {
     ...res,
-    ...(res.describe ? { describe: indietro(res.describe) } : {}),
+    ...conFonte(indietro(res.describe)),
     ...(Array.isArray(res.parti) ? { parti: res.parti.map(indietro) } : {}),
   };
 }
