@@ -442,9 +442,10 @@ function schedeConTestoDi(d) {
     const schede = (w._filoTabs && w._filoTabs.tabs) || [];
     for (const t of schede) {
       try {
-        if (!d.webContentsId) { if (t.formDirty && Cookies.registrableOf(t.url) === sitoPagina) out.push({ tab: t, w }); continue; }
+        const conTesto = () => t.formDirty || TestoDeiCampi.tiene(t.view.webContents.id);
+        if (!d.webContentsId) { if (Cookies.registrableOf(t.url) === sitoPagina && conTesto()) out.push({ tab: t, w }); continue; }
         if (t.view.webContents.id !== d.webContentsId) continue;
-        if (t.formDirty) out.push({ tab: t, w });
+        if (conTesto()) out.push({ tab: t, w });
         // Il modulo che apre il risultato in una scheda nuova: la sua prima pagina risponde a quella di partenza (#824.6).
         const da = d.resourceType === 'mainFrame' && t._apertaDa;
         const partenza = da && !/^https?:/i.test(t.view.webContents.getURL() || '') ? schede.find((x) => x.id === da) : null;
