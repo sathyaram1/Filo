@@ -1,7 +1,7 @@
 'use strict';
-// I giudici fermi (#906): legge lo stato che il server scrive in config/automation.giudiciFermi e lo dice all'owner una
-// volta per episodio nella barra della finestra, più una carta nella home che resta finché il server non lo azzera.
-// Non decide niente sui feedback. Le regole: tests/unit/giudiciFermi.test.mjs.
+// I giudici fermi (#906, #3431): legge lo stato che il server scrive in config/automation.giudiciFermi e lo dice all'owner
+// nella barra della finestra (una volta per episodio, una al giorno se è per soldi), più una carta nella home che resta
+// finché il server non lo azzera. Non decide niente sui feedback. Le regole: tests/unit/giudiciFermi.test.mjs.
 
 const TIPO_CARTA = 'giudici-fermi';
 const CHIAVE_BARRA = 'giudici-fermi';
