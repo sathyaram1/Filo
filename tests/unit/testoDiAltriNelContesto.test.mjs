@@ -101,7 +101,6 @@ test('le righe dei blocchi davanti ai messaggi: dispositivi, reti, timer, avvisi
 
 test('gli esiti di BLUETOOTH e WIFI che elencano nomi scelti da altri: testo di sconosciuti, e la stessa regola per l\'autonomia', () => {
   const AL = globalThis.SN_ACTION_LEVELS;
-  const fonte = 'dai nomi di reti e dispositivi';
   const casi = [
     { type: 'BLUETOOTH', _output: { ok: true, cosa: 'bluetooth', elenco: [{ nome: `Cuffie ${CODICE}`, collegato: true }] } },
     { type: 'WIFI', _output: { ok: true, cosa: 'wifi', elenco: [{ nome: `Casa ${CODICE}`, attiva: true }] } },
