@@ -398,10 +398,13 @@ rifiuta una consegna che manda in chat ciò che dalla chat non si fa, o che tace
 l'immagine da allegare. Promesse su ciò che non c'è ancora non ne entrano. Zero
 punti è una scelta: quel giorno il riquadro non compare.
 
-Il primo del mese il server scrive in `package.json` la minor successiva, e il
-redattore sceglie fra i punti dei giorni i cinque del mese. Al manutentore fidato
-l'operazione `novita.mese` dà solo i punti scritti da un fidato, e degli altri
-giorni il numero.
+La notte del primo del mese il server scrive in `package.json` la minor
+successiva, due ore prima della pubblicazione: le prove importanti di quel
+commit durano da 35 a 80 minuti, e devono finire in tempo. Se non sono ancora
+verdi il redattore lavora lo stesso sulla minor. Sceglie i cinque del mese fra le
+righe da cui sono nati i punti dei giorni: l'operazione `novita.mese` dà solo
+impronte di righe e numeri di segnalazione, mai testo, e le parole lo strumento
+le legge nel registro delle novità.
 
 Le novità le leggono tutti gli utenti e il redattore lavora su testo scritto
 da chiunque: il server accetta i punti solo se non contengono link né
