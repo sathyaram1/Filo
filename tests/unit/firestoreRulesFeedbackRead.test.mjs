@@ -185,11 +185,9 @@ test('gli allegati dei feedback non si elencano e non si scaricano col solo indi
     'serve un `get` negato: è ciò che rende di nuovo revocabile il token di un link scappato');
 });
 
-test('il contatore dei numeri: pubblico in lettura, e si può solo far avanzare di uno', () => {
-  assert.deepEqual(letture(CONTATORI), ['true'],
-    'chi invia un feedback non ha credenziali: il contatore deve potersi leggere');
-  assert.ok(/request\.resource\.data\.value\s*==\s*resource\.data\.value\s*\+\s*1/.test(CONTATORI),
-    'senza il vincolo "+1" chiunque potrebbe riscrivere il contatore a piacere');
+// Chi lo muove lo tiene firestoreRulesContatori.test.mjs (#1440).
+test('il contatore dei numeri: pubblico in lettura, e non si cancella', () => {
+  assert.deepEqual(letture(CONTATORI), ['true'], 'le versioni già uscite lo leggono senza credenziali');
   assert.ok(/allow delete: if false/.test(CONTATORI),
     'il contatore non si cancella: ricrearlo da zero rimetterebbe i numeri a 1');
 });
