@@ -534,7 +534,7 @@
     RIMETTI_APPUNTI: {
       via: ['filo', 'rimetti_appunti'],
       description: 'rimette in vista le ultime nascoste.',
-      properties: { tipo: S(), parole: S(), quante: I(), tutte: B() }, required: [],
+      properties: { tutte: B() }, required: [],
     },
     // #3031 — lo stesso salto di «Vai a questo punto del filo» del campo di ricerca della home.
     VAI_ALLA_CHAT: {
