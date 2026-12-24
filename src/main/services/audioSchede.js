@@ -51,8 +51,9 @@ function riga({ tab, win }, ora, nomeAlModello) {
   };
 }
 
-function elenco({ ora = Date.now() } = {}) {
-  return tutte().map((x) => riga(x, ora)).filter(Boolean);
+async function elenco({ ora = Date.now() } = {}) {
+  const nomeAlModello = await nomeDellaScheda();
+  return tutte().map((x) => riga(x, ora, nomeAlModello)).filter(Boolean);
 }
 
 const trova = (id) => tutte().find((x) => `scheda:${x.tab.id}` === id) || null;
