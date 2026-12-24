@@ -205,7 +205,7 @@ class AvvisiSopraPagina {
       if (c.chiusa) continue;
       ora.set(c.id, c.testo);
       if (prima.get(c.id) === c.testo) continue;
-      try { require('./services/accaduti').avvisoInCornice(c.testo, { incognito: !!(this.win && this.win._filoIncognito), url: c.indirizzo }); } catch (_) {}
+      try { require('./services/accaduti').avvisoInCornice(c.testo, { incognito: !!(this.win && this.win._filoIncognito), url: c.indirizzo, tipo: c.tipo }); } catch (_) {}
     }
     this.viste = ora;
   }
