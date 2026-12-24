@@ -445,7 +445,8 @@
   // In un'etichetta di più parole nessuna deve parlare di una cosa che si apre o si fa: «Codice cambio banca».
   const etichettaLunga = MAIUSCOLE.lettoreLungo((w) => nomeCheNonApre(w) && !UN_VERBO.test(w) && !CHIUSO_COL_POSSESSIVO.test(w)
     && !SI_SBLOCCA_SOLO.test(w) && !(RESTA_ALTRE.test(w) && !/^identif/.test(w)));
-  const etichettaDiUnIdentificativo = (prima) => {
+  // `scelto`: un valore scelto da una persona («Mela77») non è il numero di niente: vale solo l'etichetta di una parola.
+  const etichettaDiUnIdentificativo = (prima, scelto) => {
     const m = ETICHETTA_IT.exec(prima) || ETICHETTA_EN.exec(prima) || etichettaMaiuscola(prima);
     const nome = m && String(m[1] || m[2]).toLowerCase();
     if (nome && !UN_VERBO.test(nome)) {
