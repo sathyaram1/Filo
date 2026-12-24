@@ -1341,6 +1341,16 @@ test('lo stato elenca le corse in coda senza lavori: repository, workflow, sha, 
   assert.match(M.testoPiccolo({ ruolo: RUOLO, stato: { ...STATO, corseFerme }, taccuino: { testo: '', versione: 0 }, schede: [] }).testo || '', /la aspetta #2258/);
 });
 
+test('lo stato dice quanto è lunga la fila delle fusioni e cosa ne esce (#3746)', () => {
+  const filaFusioni = { inAttesa: 37, avviate: 80, verdi: 9, conflitti: 4, rossi: 1, piuVecchiaOre: 9, piuVecchia: '#3718' };
+  const riga = 'Fila delle fusioni: 37 in attesa, il più vecchio (#3718) da 9 ore; nelle ultime 24 ore 80 prove avviate, 9 verdi, 4 in conflitto, 1 rosse.';
+  assert.ok(M.righeStato({ ...STATO, filaFusioni }).includes(riga));
+  assert.ok(M.righeStato({ ...STATO, filaFusioni: { inAttesa: 0, avviate: 0, verdi: 0, conflitti: 0 } }).includes('Fila delle fusioni: 0 in attesa; nelle ultime 24 ore 0 prove avviate, 0 verdi, 0 in conflitto, - rosse.'));
+  assert.ok(M.righeStato({ ...STATO, filaFusioni: { nonLetta: true } }).includes('Fila delle fusioni: non letta.'));
+  assert.ok(!M.righeStato({ ...STATO, filaFusioni: null }).some((r) => /Fila delle fusioni/.test(r)), 'prima del primo giro non c’è');
+  assert.ok((M.testoPiccolo({ ruolo: RUOLO, stato: { ...STATO, filaFusioni }, taccuino: { testo: '', versione: 0 }, schede: [] }).testo || '').includes(riga));
+});
+
 test('lo stato dice quante richieste a GitHub restano al server, su quante e quando ripartono (#3536)', () => {
   const github = { restano: 1200, su: 5000, riparteAlle: '2026-12-22T16:07:31.000Z' };
   const riga = 'Richieste a GitHub del server: ne restano 1200 su 5000, il conto riparte alle 16:07 UTC.';
