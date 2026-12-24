@@ -53,31 +53,33 @@ const STATI_PASSEGGERI = new Set([408, 425, 429]);
 // Le icone una pagina le dichiara in testa: della home basta l'inizio.
 const TETTO_PAGINA = 512 * 1024;
 
-// La fetch di Electron non dice dove l'ha portata un rimando (`redirected` e `url` restano quelli della richiesta): il primo
-// salto si chiede a parte, solo per una risposta che non è un'immagine. Senza Electron (unit) non c'è salto da vedere.
-function primoRimando(ses, url, cookie) {
-  return new Promise((risolvi) => {
-    let req;
-    try {
-      req = require('electron').net.request({ url, session: ses, redirect: 'manual', useSessionCookies: !!cookie });
-    } catch (_) { risolvi(''); return; }
-    let timer = null;
-    const fine = (dove) => { clearTimeout(timer); try { req.abort(); } catch (_) {} risolvi(dove); };
-    timer = setTimeout(() => fine(''), ATTESA_MS);
-    req.on('redirect', (_stato, _metodo, dove) => fine(String(dove || '')));
-    req.on('response', () => fine(''));
-    req.on('error', () => fine(''));
-    try { req.end(); } catch (_) { fine(''); }
-  });
+const MAX_RIMANDI = 20; // quanti ne segue una pagina
+const originePagina = (u) => { try { const x = new URL(String(u || '')); return /^https?:$/.test(x.protocol) ? x.origin : ''; } catch (_) { return ''; } };
+
+// La richiesta di un'icona, o della home che la dichiara, per conto di `pagina`: { res, primo }, dove `primo` è il primo
+// rimando, da cui si riconosce un portale. `{ diCasa: true }` se porta nella rete di casa e la pagina non ci sta: quel no
+// non cambia riprovando.
+async function chiediPer(ses, url, { pagina, cookie, signal }) {
+  let primo = '';
+  try {
+    const res = await perConto({ ses, pagina, origine: originePagina(pagina) }, url, {
+      credenziali: cookie ? 'include' : 'omit', cookieStessoSito: true, lanSeLaPaginaCiSta: true, accetta: '*/*',
+      maxRedirect: MAX_RIMANDI, signal, redirectAmmesso: (_da, verso) => { primo = primo || verso.href; return true; },
+    });
+    return { res, primo };
+  } catch (e) {
+    if (!e || e.message !== 'blocked-private-address') throw e;
+    return { diCasa: true, primo };
+  }
 }
 
 // Il passaggio da http a https, o alla home, dentro lo stesso sito non è un portale.
 const altroSito = (url, dove) => !!dove && !stessoSito(url, dove);
 
-// Un rifiuto è del sito, salvo quello di un portale che ci è arrivato con un rimando a un altro sito.
-async function rifiutoPasseggero(ses, url, res, cookie, sonda = true) {
-  if (res.status >= 500 || STATI_PASSEGGERI.has(res.status)) return true;
-  return sonda && altroSito(url, await primoRimando(ses, url, cookie));
+// Un rifiuto è del sito, salvo quello di un portale che ci è arrivato con un rimando a un altro sito (spesso un indirizzo di casa).
+function rifiutoPasseggero(url, { res, primo }, sonda = true) {
+  if (res && (res.status >= 500 || STATI_PASSEGGERI.has(res.status))) return true;
+  return sonda && altroSito(url, primo);
 }
 
 // I byte di una risposta 2xx fino a `tetto`; oltre, `troppo` (o il solo inizio, con `tronca`).
