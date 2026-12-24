@@ -68,6 +68,7 @@
     CANCELLA_PAGINE: 'eraser',
     SVUOTA_CACHE: 'eraser',
     IMPOSTA_PREFERENZA: 'options',
+    PARTENZA_PER_TUTTI: 'options',
     IMPOSTA_ESTETICA: 'palette',
     ESEGUI_COMANDO: 'run',
     PROXY_TAB: 'globe',
