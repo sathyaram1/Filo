@@ -548,7 +548,7 @@ function ripesa(voci) {
   return voci.map((v, i) => ({ ...v, percento: pc[i] }));
 }
 
-async function quadro(c, { conMisura = false, conConsiglio = false } = {}) {
+async function quadro(c, { conMisura = false, conConsiglio = false, icone = false } = {}) {
   await carica();
   const b = batteriaOra();
   if (!b) return no('nessuna-batteria');
