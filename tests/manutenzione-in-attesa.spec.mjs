@@ -1,5 +1,5 @@
 // #2825 — col server in sola lettura quello che l'utente ha scritto aspetta e parte da solo quando l'interruttore si
-// spegne: il feedback dal riquadro, quello confermato in chat, la risposta a una domanda in Gestione.
+// spegne: il feedback dal riquadro, quello confermato in chat, la risposta e il consiglio in Gestione, «Ancora rotto?».
 // Finti: la rete verso Firestore e le funzioni (dentro il main) e l'accesso Google. Code, riquadri e handler sono veri.
 
 import { test, expect } from './fixtures/electron.mjs';
