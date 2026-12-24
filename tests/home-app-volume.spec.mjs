@@ -270,7 +270,7 @@ test('#2406 un nome lungo lascia vedere dove suona, che si accorcia a sua volta 
   expect(giro.dove).toBeGreaterThan(50);
   expect(giro.valoreDentro).toBe(true);
   await riga(page, 'giro').locator('.dash-vol-nome').hover();
-  await expect(riga(page, 'giro').locator('.dash-vol-testa')).toHaveAttribute('title', `${lunghe[1].nome}\n${soggiorno.nome}`);
+  await expect(page.locator('[data-sn-fumetto] .tip')).toHaveText(`${lunghe[1].nome}\n${soggiorno.nome}`);
   await page.mouse.move(400, 300);
   await appVol(page).screenshot({ path: join(SHOTS, '2406-nomi-lunghi.png') });
 });
