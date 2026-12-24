@@ -337,11 +337,10 @@ async function ricordaLettoDallAiuto(sender, payload = null) {
 }
 
 
-// `compito`: le azioni fatte fin qui, `azioni` comprese: dicono se un file letto può averlo scritto un comando di Filo.
-function ricordaLettoInChat(azioni, storia = [], compito = azioni) {
+function ricordaLettoInChat(azioni, storia = []) {
   const Exfil = globalThis.SN_URL_EXFIL;
-  if (Exfil && globalThis.SN_LINK_DEL_MITTENTE) DopoUnCodice.ricordaCollegamenti(globalThis.SN_LINK_DEL_MITTENTE.messaggiLetti(compito, azioni));
-  if (Exfil)for (const e of Exfil.contestoDaAzioni(azioni).esterni) SegretiLetti.ricorda(e.testo, e.fonte);
+  DopoUnCodice.ricordaDalleAzioni(azioni);
+  if (Exfil) for (const e of Exfil.contestoDaAzioni(azioni).esterni) SegretiLetti.ricorda(e.testo, e.fonte);
   // Di una frase di Filo conta solo ciò che veniva da fuori quando l'ha scritta: una password che propone lui
   // resta sua. L'esito di un comando lanciato a mano invece è testo di fuori per intero.
   for (const m of Array.isArray(storia) ? storia : []) {
