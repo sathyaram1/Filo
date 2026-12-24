@@ -480,15 +480,16 @@ async function byteDellIndirizzo(url, schede, analizza, { quale = 0, sorgenteNot
       if (r2 && r2.ok) return { byte: await byteDellaRisposta(r2), da: 'pagina', media: dentro };
       await chiudi(r2);
     }
-    return { esito: NON_MEDIA(url) };
+    return niente(NON_MEDIA(url));
   }
   await chiudi(res);
-  return { esito: NON_MEDIA(url) };
+  return niente(NON_MEDIA(url));
 }
 
-async function trascriviIndirizzo(url, { origin, schede = [], analizza = null } = {}) {
-  const preso = await byteDellIndirizzo(url, schede, analizza);
+async function trascriviIndirizzo(url, { origin, schede = [], analizza = null, quale = 0, nota = null } = {}) {
+  const preso = await byteDellIndirizzo(url, schede, analizza, { quale, sorgenteNota: nota ? nota.sorgente : '' });
   if (preso.esito) return preso.esito;
+  if (preso.gia) return { ...nota, ...(preso.vocale ? { vocale: preso.vocale } : {}) };
   if (preso.sottotitoli) return { testo: preso.sottotitoli.testo, secondi: 0, pezzi: 0, da: 'sottotitoli', fonte: preso.sottotitoli.fonte };
   return conDecodificatore(preso.byte, async ({ secondi, pezzi, pezzo, inizi }) => {
     const r = await trascriviPezzi({ totale: pezzi, pezzo, origin, inizi });
