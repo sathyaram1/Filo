@@ -141,11 +141,11 @@
         text: chiave ? `La chiave «${nome}» viene tolta. Per riaverla dovrai incollarla di nuovo: Filo non ne tiene una copia.`
           : elenco ? `«${nome}» perde ${perse.length === 1 ? 'la voce che hai scritto' : `le ${perse.length} voci che hai scritto`}: ${perse.slice(0, 5).map(String).join(', ')}${perse.length > 5 ? '…' : ''}.`
             : `«${nome}» perde il testo che hai scritto.`,
-        okLabel: chiave ? 'Togli la chiave' : elenco ? 'Svuota' : 'Rimetti di serie',
+        okLabel: chiave ? 'Togli la chiave' : siSvuota ? 'Svuota' : 'Torna alla partenza',
       }) : false;
       if (ok !== true) return false;
     }
-    return R.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: nidifica(v.percorso, valore) }).then(() => true, () => false);
+    return R.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: nidifica(v.percorso, valore), partenza: [v.percorso] }).then(() => true, () => false);
   }
 
   function vociMenu(target) {
