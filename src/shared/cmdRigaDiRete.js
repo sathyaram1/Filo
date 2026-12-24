@@ -211,6 +211,7 @@
       const indirizzo = tipo === 'stringa' && /^["']https?:\/\//i.test(t);
       if (pezzo.come !== 'codice' && !indirizzo) return t;
       if (tipo !== 'stringa' && !(tipo === 'parola' && fam !== 'posix')) return t;
+      if (t === '/') return '0'; // la divisione di PowerShell
       return pulito(t, { codice: indirizzo || pezzo.parole.some((x) => interprete.test(x) || /^(?:=?\s*)awk$/.test(x)) });
     }).join('');
   }
