@@ -109,4 +109,25 @@ function ricordaCollegamenti(testi) {
   while (collegamenti.size > MAX_COLLEGAMENTI) collegamenti.delete(collegamenti.keys().next().value);
 }
 
-module.exports = { completaPerimetro, annotaScritto, allegatiDi, ricordaCollegamenti, collegamenti, reale };
+// Un comando o un gesto di Filo può aver preparato un file o una finestra: da lì quello che vi si legge non prova più chi
+// ha scritto un link. Le letture di prima sono già ricordate.
+let preparabile = false;
+function ricordaDalleAzioni(azioni) {
+  const M = globalThis.SN_LINK_DEL_MITTENTE;
+  if (!M) return;
+  ricordaCollegamenti(M.messaggiLetti(azioni, preparabile));
+  if ((Array.isArray(azioni) ? azioni : []).some((a) => a && (M.prepara(a) || (a._output && a._output.fatto)))) preparabile = true;
+}
+const delleLetture = () => ({ collegamenti, preparabile });
+
+// Per la porta: la cartella e la shell del comando, e cosa porterebbe fuori dai file e dagli appunti.
+async function delComando(action, base, shell, { appunti = async () => require('electron').clipboard.readText() } = {}) {
+  const L = globalThis.SN_COMANDI_LOCALI;
+  const perimetro = completaPerimetro(base, shell);
+  if (globalThis.SN_LINK_DEL_MITTENTE.prepara(action)) preparabile = true;
+  const locale = L.azioneLocale(action, perimetro);
+  if (locale && locale.file) annotaScritto(locale.file);
+  return { perimetro, allegati: locale ? [] : await allegatiDi(L.comandoDi(action), perimetro, { appunti }) };
+}
+
+module.exports = { delComando, delleLetture, ricordaDalleAzioni, ricordaCollegamenti };
