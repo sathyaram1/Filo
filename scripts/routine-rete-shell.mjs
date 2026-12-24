@@ -506,8 +506,6 @@ class Lettore {
   }
 }
 
-const IGNOTO = () => ({ parole: [{ testo: '((', letterale: true, regioni: [] }], stdin: [], file: false, pipe: false, composto: true, assegna: false });
-
 // ─── Chi tratta un testo come dato ──────────────────────────────────────────
 // Elenco chiuso: un programma che non c'è può eseguire quello che riceve, e il suo testo resta scoperto.
 
