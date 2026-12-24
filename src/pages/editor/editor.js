@@ -2186,12 +2186,23 @@
   // l'Annulla conosce (#2279, #2604).
   function apriElenco(cmd) {
     const tag = cmd === 'insertOrderedList' ? 'ol' : 'ul';
+    const eTipo = (n) => !!n && n.nodeName === tag.toUpperCase();
     let block = bloccoAlCursore();
+    const elenco = block && block.tagName === 'LI' ? block.parentNode : null;
     // In una voce dello stesso elenco il comando la butterebbe fuori: è già quello che si è chiesto.
-    if (block && block.tagName === 'LI' && block.parentNode.tagName === tag.toUpperCase()) return;
+    if (eTipo(elenco)) return;
+    // L'unica voce di un elenco dell'altro tipo, sotto un elenco del tipo chiesto: Chromium li unisce e lascia il cursore
+    // nella voce sbagliata (#2604.2). Tornata riga, prende la strada di ogni riga.
+    if (elenco && elenco.parentNode === docEl && elenco.children.length === 1 && eTipo(elenco.previousElementSibling)) {
+      document.execCommand(tag === 'ol' ? 'insertUnorderedList' : 'insertOrderedList');
+      document.execCommand('formatBlock', false, 'P');
+      block = bloccoAlCursore();
+    }
     // Solo un <p> si lascia sostituire: negli altri blocchi l'elenco incollato resterebbe dentro.
     if (block && block.parentNode === docEl && block.tagName !== 'P') { document.execCommand('formatBlock', false, 'P'); block = bloccoAlCursore(); }
-    if (!block || block.parentNode !== docEl) { exec(cmd); return; }
+    // Con un elenco dello stesso tipo subito sotto, l'HTML incollato ci finirebbe annidato e il salvataggio lo perderebbe:
+    // lì il comando di Chromium unisce la riga all'elenco, senza paragrafo intorno.
+    if (!block || block.parentNode !== docEl || eTipo(block.nextSibling)) { exec(cmd); return; }
     // Al solo cursore: selezionato il blocco, Chromium fonde quello dopo (un elenco si mangiava il nuovo al salvataggio).
     exec('insertHTML', `<${tag}><li><br></li></${tag}>`);
   }
