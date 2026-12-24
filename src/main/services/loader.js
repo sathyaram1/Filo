@@ -148,6 +148,8 @@ require(path.join(SHARED, 'urlNav.js'));  // #398 — testo→indirizzo (normali
 require(path.join(SHARED, 'guardianoStatico.js')); // #810 — forme dei segreti: prima della porta delle uscite
 require(path.join(SHARED, 'campiSegreti.js')); // #810.7 — campi che non vanno al modello: il main li cerca anche nei riquadri
 require(path.join(SHARED, 'indirizziDelComando.js')); // #2293 — gli indirizzi di un comando: prima della porta delle uscite
+require(path.join(SHARED, 'comandiLocali.js')); // #1842 — i comandi che tengono un codice letto su questo computer
+require(path.join(SHARED, 'linkDelMittente.js')); // #1842 — il link di verifica scritto da chi ha mandato il codice
 require(path.join(SHARED, 'urlExfil.js'));
 require(path.join(SHARED, 'scritturaAltraApp.js')); // #783 — da dove viene il testo che Filo scrive in un'altra applicazione
 require(path.join(SHARED, 'riservatiNelTesto.js')); // #1589.8 — le password scritte a mano: correttore e pavimento
