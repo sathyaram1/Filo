@@ -340,7 +340,7 @@ async function azioneApriSalvata(action, { sender }) {
   return { executed: true, kept: true, output: { aperta: true, tolta: r.tolta, id: r.id, titolo: r.titolo, url: r.url } };
 }
 
-async function azioneLeggiPagina(action, { sender, schedeViste, segnale, avanzamento }) {
+async function azioneLeggiPagina(action, { sender, schedeViste, segnale, avanzamento, domanda }) {
   // #553 — il testo di una pagina web torna al modello (dalla scheda se è aperta, se no scaricato):
   // prima poteva solo cercare e aprire, e ogni dato DENTRO una pagina restava da indovinare dagli snippet.
   let url = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
