@@ -317,6 +317,20 @@ test('un clic prima che la pagina sia arrivata la aspetta: una richiesta sola', 
   } finally { await s.chiudi(); }
 });
 
+test('se la pagina che il clic aspettava porta a un altro sito, il clic ci arriva lo stesso', async ({ app, openTab }) => {
+  const s = await sito({ lente: { '/rimbalza': 1500 } });
+  try {
+    await prepara(app);
+    const page = await parti(openTab, s);
+    await fermoSu(page, '#rimbalza');
+    await expect.poll(() => s.alBuio(), { timeout: 15_000 }).toEqual(['/rimbalza']);
+    await clic(page);
+    await expect((await davanti(app, '/arrivo')).locator('#arrivato')).toBeVisible();
+    await expect.poll(() => scheda(app)).toMatchObject({ carica: false, storia: ['/inizio', '/arrivo'] });
+    expect(s.volte('/arrivo')).toBe(1);
+  } finally { await s.chiudi(); }
+});
+
 // Un secondo di silenzio.
 const SUONO = (() => {
   const b = Buffer.alloc(44 + 8000, 128);
