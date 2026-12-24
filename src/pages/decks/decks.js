@@ -2457,7 +2457,7 @@
         { label: 'Esporta…', run: () => openExportDialog(id) },
         { label: 'Rinomina…', run: () => renameFromLibrary(id) },
         { label: 'Elimina…', run: () => deleteDeck(id) },
-      ]);
+      ], { elemento: card });
     });
 
     $('deckName').addEventListener('click', (e) => { e.stopPropagation(); openSwitcher(); });
