@@ -422,18 +422,27 @@
       return !!prima && (azioneIn(prima, titoli) || nominaSolo(prima, titoli));
     };
     const frasi = norm.split(/(?<=[.!?;])\s+|\n+/).map((f) => f.replace(/[.!?;\s]+$/, '').trim()).filter((f) => f && !SOLO_CORTESIA_RE.test(f));
-    const inParti = frasi.map((f) => f.split(/[,:]\s+|\s+(?:e|ma|poi|pero|anzi|invece)\s+/).map((p) => p.trim()).filter(Boolean));
-    if (!inParti.some((parti) => parti.some(eComando))) return false;
+    const inParti = frasi.map((f) => f.split(/[,:]\s+|\s+(?:e|ed|ma|poi|pero|anzi|invece|quindi|infine|inoltre|&|\+)\s+/).map((p) => p.trim()).filter(Boolean)
+      .map((p) => ({ p, comando: eComando(p), parole: VUOLE_PAROLE_RE.test(p) })));
+    const tutte = inParti.flat();
+    if (!tutte.some((x) => x.comando)) return false;
+    const unAzione = tutte.some((x) => x.comando && !x.parole);
     return inParti.some((parti) => {
-      const primo = parti.findIndex(eComando);
+      const primo = parti.findIndex((x) => x.comando);
       if (primo < 0) return true;
-      const contenuto = PORTA_CONTENUTO_RE.test(parti[primo]);
-      return parti.some((p, i) => {
+      const contenuto = PORTA_CONTENUTO_RE.test(parti[primo].p);
+      let dopoUnNome = false;
+      return parti.some(({ p, comando, parole }, i) => {
+        const nomePrima = dopoUnNome;
+        dopoUnNome = comando && finisceNudo(p);
         if (VUOLE_SAPERE_RE.test(p)) return true;
-        if (SOLO_CORTESIA_RE.test(p)) return false;
-        if (eComando(p)) return !contenuto && DICE_IN_FILA_RE.test(p);
-        if (contenuto && i > primo) return APRE_DOMANDA_RE.test(p);
-        return DICE_RE.test(p) || p.split(/\s+/).length > 6;
+        if (SOLO_CORTESIA_RE.test(p) || !senzaCortesia(p.replace(/ɛ/g, 'e')).trim()) return false;
+        if (contenuto && i > primo) return APRE_DOMANDA_RE.test(p) || (unAzione && ORDINA_PAROLE_RE.test(p));
+        if (parole && unAzione) return true;
+        if (comando) return !contenuto && (DICE_IN_FILA_RE.test(p) || PAROLE_IN_FILA_RE.test(p));
+        const seguito = seguitoDelComando(p, nomePrima);
+        dopoUnNome = seguito === 'nudo';
+        return !seguito;
       });
     });
   }
