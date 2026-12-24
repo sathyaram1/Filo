@@ -146,17 +146,19 @@ describe('una pagina guardata, cliccata o compilata è testo di sconosciuti', ()
           { type: 'SCRIVI_NELLA_PAGINA', elemento: 1, testo: valore },
         ]) {
           const v = X.valutaUscita(a, { azioni: letta });
-          assert.equal(v.blocca, true, `${a.type} ${valore}`);
-          assert.match(v.frase, /dalla pagina banca\.example$/);
+          assert.equal(v.blocca, true, `${nome}: ${a.type} ${valore}`);
+          assert.match(v.frase, /dalla pagina banca\.example$/, nome);
         }
       }
-    });
-    test(`${nome}: sporca il contesto e l’indirizzo della pagina è noto`, () => {
+    }
+  });
+  test('sporca il contesto, e l’indirizzo della pagina è noto', () => {
+    for (const [nome, letta] of lette) {
       const c = X.contestoDaAzioni(letta);
-      assert.equal(c.nonFidato, true);
-      assert.ok(c.linkNoti.has(url));
-    });
-  }
+      assert.equal(c.nonFidato, true, nome);
+      assert.ok(c.linkNoti.has(url), nome);
+    }
+  });
 
   test('quello che Filo ha scritto e il campo rilegge uguale non è testo del sito', () => {
     for (const [testo, valore] of [['Il codice è 482913', 'Il codice è 482913'], ['riga una\nriga due', 'riga una riga due'], ['a'.repeat(300), `${'a'.repeat(200)}…`], ['si', 'scelta']]) {
