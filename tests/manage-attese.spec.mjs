@@ -119,7 +119,7 @@ test('dal dettaglio: «aspetta #12, #13» si scrive, mostra lo stato di ciascuno
   await expect(page.locator('#mgManageMsg')).toContainText('aspetta #13. Il server non rimetterà quella tolta.');
   expect((await page.evaluate(() => window.__updates))[1]).toEqual({ type: 'feedback_update', id: 'f903', waitsTogli: ['f12'] });
   await chip(13).locator('.mg-attesa-togli').click();
-  await expect(page.locator('#mgManageMsg')).toContainText('non aspetta più niente');
+  await expect(page.locator('#mgManageMsg')).toContainText('non aspetta più niente. Il server non rimetterà quella tolta.');
   await expect(page.locator('#mgAttese')).toBeHidden();
   await expect(toggle).toHaveText('⏳ Aspetta');
   expect((await page.evaluate(() => window.__updates))[2]).toEqual({ type: 'feedback_update', id: 'f903', waitsTogli: ['f13'] });
