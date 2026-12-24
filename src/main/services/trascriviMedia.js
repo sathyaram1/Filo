@@ -485,7 +485,7 @@ async function dallaRete(url, fermo, sorveglianza) {
       const nascosto = fermo(dentro);
       if (nascosto) return nascosto;
       let r2;
-      try { r2 = await _dip.scarica(dentro, { headers: { accept: 'audio/*,video/*,*/*;q=0.8' } }); } catch (_) { r2 = null; }
+      try { r2 = await scarica(dentro); } catch (e) { if (sorveglianza.motivo()) throw e; r2 = null; }
       const altrove = r2 && r2.ok && r2.url && r2.url !== dentro ? fermo(r2.url) : null;
       if (altrove) { await chiudi(r2); return altrove; }
       if (r2 && r2.ok) return { byte: await byteDellaRisposta(r2), da: 'pagina', media: dentro };
