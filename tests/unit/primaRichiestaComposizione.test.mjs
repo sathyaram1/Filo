@@ -108,5 +108,5 @@ test('il server finto offre le definizioni del file, senza eseguirle', async () 
     assert.deepEqual(r.map((x) => x.id), [0, 2, 3]);
     assert.deepEqual(r[1].result.tools, tools);
     assert.ok(r[2].error);
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+  } finally { togliCartella(dir); }
 });
