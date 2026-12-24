@@ -834,6 +834,8 @@
     if (o.ok !== false && !o.gia && !Array.isArray(o.elenco) && !Array.isArray(o.nuovi)) {
       // #2396 — un abbinamento si disfa dimenticando il dispositivo.
       if (cosa === 'bluetooth' && o.abbinato && o.dispositivo) annulla = { cosa, dispositivo: o.dispositivo, ...(o.indirizzo ? { indirizzo: o.indirizzo } : {}), dimentica: true };
+      // #2406 — un programma, un'uscita o il microfono: il ritorno lo sa chi ha fatto il cambio (audioComandi.js).
+      else if (cosa === 'volume' && o.annulla) annulla = { cosa, ...o.annulla };
       else if (cosa === 'volume' && typeof o.prima === 'number' && o.prima !== o.volume) annulla = { cosa, livello: o.prima };
       else if (typeof o.acceso === 'boolean') annulla = { cosa, acceso: !o.acceso };
       else if (cosa === 'bluetooth' && o.dispositivo && typeof o.collegato === 'boolean') annulla = { cosa, dispositivo: o.dispositivo, collega: !o.collegato };
