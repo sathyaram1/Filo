@@ -45,7 +45,7 @@ test('profilo nuovo: una cancellazione scritta a mano chiede un OK, col no torna
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
   const st = await confirmState(page);
   expect(st.text, 'il popup mostra il comando che partirà').toContain(rmDi(bersaglio));
-  expect(st.hasInput, 'cancellare senza cestino è un «per sempre»: vuole la parola anche scritto a mano (#1909)').toBe(true);
+  expect(st.hasInput, 'l\'ha scritto l\'utente: basta un OK (#1909.7)').toBe(false);
   // Lo stesso perché del riquadro della chat (#2986).
   expect(st.fuori, 'fuori dal comando citato la domanda dice a parole cosa rischia chi preme OK').toMatch(/cancella per sempre/);
   await page.screenshot({ path: 'tests/.shots/892-1-conferma.png' }).catch(() => {});
