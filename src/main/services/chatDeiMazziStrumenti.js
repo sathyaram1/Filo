@@ -290,7 +290,12 @@ async function cercaCarte(st, a, callId) {
   } else {
     frasi.push(Op.searchCapNote({ seen: found, total: sr.total, judged: false, broken: !!sr.broken }));
   }
-  frasi.push(...mostraLista(st, { cardIds, cards, query: sr.query, title, sort, uncheckedIds: unchecked }));
+  frasi.push(...mostraLista(st, { cardIds, cards, query: sr.query, title, sort, uncheckedIds: unchecked, scartate }));
+  // La lista intera si vede adesso, senza aspettare la risposta del modello.
+  st.mostra(callId, {
+    intera: true, cards: st.lista.cardIds.map((id) => st.lista.cards[id]).filter(Boolean),
+    uncheckedIds: st.lista.uncheckedIds, query: sr.query, title: st.lista.title, sort,
+  });
   const pulite = frasi.filter(Boolean);
   for (const f of pulite) nota(st, f);
   const n = st.lista.cardIds.length;
