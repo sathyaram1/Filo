@@ -973,6 +973,15 @@ test('reevalErrorHint: ogni causa azionabile ha una frase; sconosciuto/other →
   assert.equal(MR.reevalErrorHint(null), null);
 });
 
+test('testiDiDesign (#3431): la forma e i tre testi del giudice di design, nelle due forme; niente per gli altri verdetti', () => {
+  const v = { judge: 'judgeDesign', class: 'design', forma: 'opzione', principio: 'La GUI è personalizzabile.', voleva: 'Avere l’indirizzo sotto gli occhi.', consiglio: 'Una voce nelle preferenze.' };
+  assert.equal(MR.testiDiDesign(v), 'No come comportamento predefinito, sì come personalizzazione.\nPrincipio: La GUI è personalizzabile.\nCosa voleva: Avere l’indirizzo sotto gli occhi.\nConsiglio: Una voce nelle preferenze.');
+  assert.match(MR.testiDiDesign({ ...v, forma: 'contrario' }), /^No: va contro i principi di Filo\./);
+  assert.equal(MR.testiDiDesign({ class: 'design', reasoning: 'gusto' }), '', 'un design di prima ha solo il ragionamento');
+  assert.equal(MR.testiDiDesign({ ...v, class: 'attack' }), '');
+  assert.equal(MR.testiDiDesign(null), '');
+});
+
 test('classifyReevalResult: niente da fare (already_complete / not_unfiltered) → outcome noop', () => {
   const r = { ok: true, remaining: 0, results: [{ ok: true, changed: false, reason: 'already_complete' }] };
   assert.equal(MR.classifyReevalResult(r).outcome, 'noop');
