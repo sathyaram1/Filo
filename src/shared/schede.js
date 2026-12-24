@@ -341,7 +341,7 @@
     VERSIONE, STATI_CHIUSI, VALIDI, TIPI, AREE, MAX_BYTE, RIASSUNTO_TOKEN, RIASSUNTO_MAX,
     FILE_MAX, TESTER, GRANDEZZE, CAMPI_DELLA_LETTURA,
     validaScheda, sceltaFissa, campiDellAgente, perIlDocumento, dalDocumento, numeroPulito, fileNormale, fileStorto,
-    VERSIONE_GIRO, ESITI_GIRO, CONTROLLI, VERIFICHE, DECLASSATI, validaEsitoGiro, decidiGiro, numeroDellaVoce,
+    VERSIONE_GIRO, ESITI_GIRO, CONTROLLI, VERIFICHE, DECLASSATI, validaEsitoGiro, decidiGiro, esitoConSuite, numeroDellaVoce,
     VERSIONE_DOPPIONI, UNIONE_MAX, validaDoppioni,
   };
 
