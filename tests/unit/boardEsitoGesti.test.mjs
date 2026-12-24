@@ -218,3 +218,98 @@ test('#1592 — Bacheca in pausa per chi non è owner: voto, ritiro e «Ancora r
   // Riaperta dall'owner: il voto riparte.
   assert.equal((await vota()).ok, true);
 });
+
+// ── Il server in sola lettura (#2825) ──
+const Riaperture = require(join(__dirname, '..', '..', 'src', 'main', 'services', 'codeManutenzione.js')).riaperture;
+const FRASE = globalThis.SN_MANUTENZIONE.FRASE;
+const inAttesa = (extra = {}) => handlers.get(MSG.BOARD_REOPEN_IN_ATTESA)(extra, null, BACHECA);
+
+// `stato.chiuso`: 'acceso' (l'interruttore), 'cancellato' (il database che non c'è fra i due), o null.
+async function inSolaLettura(prova) {
+  const { fetch } = globalThis;
+  const { chiama } = globalThis.SN_WALLET_MAIN;
+  const stato = { chiuso: 'acceso', no: null };
+  const righe = [];
+  globalThis.fetch = async (url, ...resto) => {
+    if (!/\/config\/manutenzione\?/.test(String(url)) || !stato.chiuso) return fetch(url, ...resto);
+    if (stato.chiuso === 'acceso') return { ok: true, status: 200, json: async () => ({ fields: { attivo: { booleanValue: true } } }) };
+    return { ok: false, status: 404, text: async () => 'The database (default) does not exist for project p' };
+  };
+  globalThis.SN_WALLET_MAIN.chiama = async (...a) => {
+    if (stato.chiuso) throw Object.assign(new Error(`callable bachecaRiapri 503: ${FRASE}`), { status: 503 });
+    if (stato.no) { riaperture += 1; return stato.no; }
+    return chiama(...a);
+  };
+  globalThis.SN_SEGNALAZIONI_MIE = {
+    registra: async (v) => { righe.push({ ...v }); },
+    inviata: async (id, campi) => { Object.assign(righe.find((r) => r.id === id), campi, { stato: 'inviata' }); },
+    nonPartita: async (id) => { righe.find((r) => r.id === id).stato = 'non_partita'; },
+    togli: async (id) => { righe.splice(righe.findIndex((r) => r.id === id), 1); },
+  };
+  detti.length = 0;
+  try { await prova(stato, righe); } finally {
+    globalThis.fetch = fetch;
+    globalThis.SN_WALLET_MAIN.chiama = chiama;
+    delete globalThis.SN_SEGNALAZIONI_MIE;
+    for (const v of await Riaperture.elenco()) await Riaperture.togli(v.id);
+  }
+}
+
+test('voto in manutenzione: lo dice, senza dare la colpa al posto o alla scheda', async () => {
+  await inSolaLettura(async (stato) => {
+    votoGuasto = new Error('firestore castVote fallito (403): PERMISSION_DENIED');
+    for (const r of [await vota(), await ritira()]) assert.deepEqual([r.ok, r.code, r.error], [false, 'manutenzione', FRASE]);
+    stato.chiuso = 'cancellato';
+    votoGuasto = new Error('firestore castVote fallito (404): The database (default) does not exist');
+    scheda = null;
+    assert.equal((await vota()).code, 'manutenzione');
+    stato.chiuso = null;
+    assert.equal((await vota()).code, 'gone');
+  });
+});
+
+test('«Ancora rotto?» in manutenzione: aspetta, parte da solo, e la riga fra le segnalazioni è una sola', async () => {
+  await inSolaLettura(async (stato, righe) => {
+    const r = await handlers.get(MSG.BOARD_REOPEN)({ id: 'fb-1', text: 'Ancora rotto.', nome: 'Il menu' }, null, BACHECA);
+    assert.deepEqual(r, { ok: true, inAttesa: true });
+    assert.deepEqual((await inAttesa()).voci, [{ id: 'fb-1', testo: 'Ancora rotto.' }]);
+    assert.equal(righe[0].titolo, 'Ancora rotto: Il menu');
+    // Una seconda non prende il posto della prima.
+    const due = await riapri();
+    assert.equal(due.ok, false);
+    assert.equal(due.code, 'attesa');
+    await Riaperture.riprova();
+    assert.equal((await inAttesa()).voci.length, 1);
+
+    // Il database cancellato a metà migrazione: nessuna scheda c'è, e non vuol dire «tornato in lavorazione».
+    stato.chiuso = 'cancellato';
+    scheda = null;
+    await Riaperture.riprova();
+    assert.equal((await inAttesa()).voci.length, 1);
+
+    stato.chiuso = null;
+    scheda = { _id: 'fb-1', seq: 7, status: 'done', votes: {}, name: 'Il menu' };
+    await Riaperture.riprova();
+    assert.equal(riaperture, 1);
+    assert.deepEqual((await inAttesa()).voci, []);
+    assert.equal(righe.length, 1);
+    assert.deepEqual([righe[0].stato, righe[0].feedbackId, righe[0].num], ['inviata', 'fb-figlio', '8']);
+    assert.ok(detti.some((m) => m.type === MSG.BOARD_REOPEN_FINITA && m.id === 'fb-1' && m.ok));
+  });
+});
+
+test('«Ancora rotto?» in attesa: ritirata non parte; rifiutata resta fra le segnalazioni come non partita', async () => {
+  await inSolaLettura(async (stato, righe) => {
+    await riapri();
+    const via = await inAttesa({ ritira: 'fb-1' });
+    assert.deepEqual([via.ritirata, via.voci, righe.length], [true, [], 0]);
+    await riapri();
+    stato.chiuso = null;
+    stato.no = { ok: false, reason: 'already_reopened' };
+    await Riaperture.riprova();
+    assert.equal(riaperture, 1);
+    assert.equal(righe[0].stato, 'non_partita');
+    assert.deepEqual((await inAttesa()).voci, []);
+    assert.ok(detti.some((m) => m.type === MSG.BOARD_REOPEN_FINITA && !m.ok && /già segnalato/.test(m.errore)));
+  });
+});
