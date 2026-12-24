@@ -118,10 +118,10 @@ test('il segno di un elenco vicino ad altri elenchi apre una voce sua, che la ri
       const q = document.getElementById('q'); q.removeAttribute('id');
       getSelection().collapse(q, 0);
     }, html);
-    await page.keyboard.type(`${segno}due`);
-    const ora = await righe(page);
+    await page.keyboard.type('1. due');
+    expect(await righe(page), html).toEqual(atteso);
     await salvaERicarica(page);
-    console.log('HTML', html, JSON.stringify({ ora, dopo: await righe(page) }));
+    expect(await righe(page), html).toEqual(atteso);
     await page.locator('#doc').click();
   }
 });
