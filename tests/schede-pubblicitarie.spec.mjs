@@ -423,7 +423,7 @@ for (const [nome, { vale, pagina }] of Object.entries(SCARICHI)) {
 // Una finestra che fa partire da sé i file `nomi` appena aperta; chi l'ha aperta la richiude a giudizio in corso.
 async function sitoCheScarica(nomi) {
   const s = createServer((req, res) => {
-    const nome = decodeURIComponent(req.url.slice(1));
+    const nome = nomi[Number(/^\/f(\d+)$/.exec(req.url)?.[1] ?? NaN)];
     if (nome) { res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${nome}"` }); res.end(`file ${nome}`); return; }
     res.writeHead(200, { 'Content-Type': 'text/html' });
     // Con un indirizzo, non con un link «scarica»: quello Filo lo giudica già nella pagina, prima che il file parta.
