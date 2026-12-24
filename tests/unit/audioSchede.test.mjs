@@ -47,7 +47,7 @@ test('una scheda che suona ha una riga col suo volume, e il cursore cambia i let
   const s = scheda();
   const el = lettore({ volume: 0.8 });
   await s.parte(el);
-  const [r] = Schede.elenco();
+  const [r] = await Schede.elenco();
   assert.deepEqual([r.id, r.nome, r.sito, r.volume, r.attivo, r.regolabile], ['scheda:t1', 'Lofi radio', 'youtube', 80, true, true]);
   assert.deepEqual(await Schede.regola('scheda:t1', { livello: 30 }), { ok: true, volume: 30, muto: false, prima: 80 });
   assert.equal(el.volume, 0.3);
@@ -174,7 +174,7 @@ test('zittita suona ancora; ferma da poco è in pausa; ferma da ore non c\'è; i
 
 test('senza un lettore da regolare la scheda si zittisce soltanto; in incognito il titolo non esce', async () => {
   const s = scheda({ win: { _filoIncognito: true } });
-  const [r] = Schede.elenco();
+  const [r] = await Schede.elenco();
   assert.deepEqual([r.nome, r.sito, r.volume, r.regolabile, r.portabile], ['Scheda in incognito', undefined, null, false, false]);
   assert.equal((await Schede.regola('scheda:t1', { livello: 20 })).errore, 'scheda-non-regolabile');
   assert.equal((await Schede.regola('scheda:t1', { muto: true })).ok, true);
