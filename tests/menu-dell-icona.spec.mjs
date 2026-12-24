@@ -2,7 +2,8 @@
 // che scambia e blocca, l'ordine dall'uso e l'anteprima al passaggio. Le combinazioni a menu chiuso: combinazioni.spec.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { menuDi, davanti } from './helpers/menuContestuale.mjs';
+import { nelMondoDiFilo } from './helpers/confirm.mjs';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
