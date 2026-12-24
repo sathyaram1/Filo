@@ -31,7 +31,7 @@
   // Le etichette della password e i nomi del CVV sono testo in un file loro: le pagine chiedono quelli, non il pavimento.
   if (!global.SN_ETICHETTE_SEGRETE && typeof require === 'function') require('./etichetteSegrete.js');
   const {
-    LETTERE, CVV_ALTRE_LINGUE, NOMI_CVV, ALTRE_LINGUE, NOMI, ETICHETTA, ETICHETTA_NUDA,
+    LETTERE, CVV_ALTRE_LINGUE, ALTRE_LINGUE, NOMI, ETICHETTA, ETICHETTA_NUDA,
   } = global.SN_ETICHETTE_SEGRETE;
   // Le parole che fanno polacca la frase, per il suo «to» dopo un nome che non è solo polacco come PIN e CVV («Mój PIN
   // to 4829», #1403.80): in inglese «send the PIN to …» è una destinazione. Senza \p{L}, perché vale anche senza flag u.
