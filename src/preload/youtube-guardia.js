@@ -23,7 +23,10 @@ const inPubblicita = (v) => {
   try { return !!(v.closest && v.closest(R.IN_PUBBLICITA)); } catch (_) { return false; }
 };
 
-/** I sintomi, su una finestra qualunque: `segnala(motivo)` parte al più una volta. */
+/**
+ * I sintomi, su una finestra qualunque: `segnala(motivo)` parte al più una volta. `spegni()`: il main ha spento il blocco
+ * per tutte le schede.
+ */
 function guarda({ window: w, segnala, partenzaMs = PARTENZA_MS, ora = () => Date.now() }) {
   const doc = w.document;
   let detto = false;
