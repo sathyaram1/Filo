@@ -357,30 +357,28 @@
     for (const el of seguiti.keys()) {
       const g = E.gestoDiInvio(e, el);
       if (!g) continue;
-      const prima = invii.get(el);
-      const mandato = !!prima && prima.livello === 'manda' && Date.now() - prima.quando < INVIO_MS;
-      if (g.livello === 'rinuncia') invii.delete(el);
-      else if (g.livello === 'altrove' || g.livello === 'lontano') {
-        if (!mandato) invii.delete(el);
-        else if (g.livello === 'lontano') prima.livello = 'prova';
-      } else if (g.livello === 'manda' || !mandato) invii.set(el, { ...g, quando: Date.now(), testo: valoreDi(el), blocchi: blocchi(el) });
+      const ora = Date.now();
+      let prima = invii.get(el);
+      if (prima && (ora - prima.da >= PROVA_MS || !intatto(el, prima))) prima = null;
+      const inCorso = !!prima && prima.livello === 'manda' && ora - prima.quando < INVIO_MS;
+      if (g.livello === 'manda' || (!inCorso && (g.livello === 'forse' || g.livello === 'prova'))) {
+        invii.set(el, { ...g, quando: ora, da: prima ? prima.da : ora, mandato: g.livello === 'manda' || !!prima?.mandato, prova: prima?.prova,
+          testo: valoreDi(el), blocchi: blocchi(el) });
+      } else if (!prima) invii.delete(el);
+      // La ✕ o un clic altrove mentre il messaggio sta partendo non lo richiamano: da qui decide la richiesta.
+      else if (inCorso && g.livello !== 'rinuncia' && g.livello !== 'lontano') prima.mosso = true;
+      else prima.livello = 'prova';
     }
   }
 
-  function arrivato(testo, respinto) {
+  function arrivato({ testo, partita, respinto }) {
     const adesso = Date.now();
     let novita = false;
     for (const el of seguiti.keys()) {
       const i = invii.get(el);
-      if (!i || adesso - i.quando >= INVIO_MS || !SCRITTO.porta(testo, i.testo)) continue;
-      if (respinto) invii.delete(el); else { i.prova = true; novita = true; }
+      if (!i || partita < i.da || adesso - i.da >= PROVA_MS || !SCRITTO.porta(testo, i.testo)) continue;
+      if (respinto === true) invii.delete(el); else { i.prova = adesso; novita = true; }
     }
-    andati = andati.filter((a) => {
-      if (adesso - a.i.quando >= INVIO_MS) return false;
-      if (!SCRITTO.porta(testo, a.i.testo)) return true;
-      if (!respinto) partitoDa(a.pagina, a.firma, a.valore);
-      return false;
-    });
     if (novita) manda();
   }
 
