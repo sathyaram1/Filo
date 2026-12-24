@@ -990,6 +990,7 @@
     security_export_btn: 'Esporta dati (.zip)',
     security_export_done: 'Dati esportati',
     security_export_fail: 'Esportazione non riuscita',
+    security_export_too_big: 'I tuoi dati non entrano in un file .zip (al massimo 4 GB): non è stato salvato niente. Cancella le pagine visitate di un periodo e riprova.',
     security_import_title: 'Importa dati Filo',
     security_import_btn: 'Importa dati (.zip)',
     // Non promette quello che la fusione non mantiene: il dettaglio lo dice la conferma, col file davanti (#1256).
