@@ -231,7 +231,8 @@ async function leggiTesto(res, maxByte, { sorveglianza = null } = {}) {
   let tagliato = false;
   try {
     for (;;) {
-      const { done, value } = await reader.read();
+      const { done, value } = await (sorveglianza ? sorveglianza.entro(reader.read()) : reader.read());
+      if (sorveglianza) sorveglianza.vivo();
       if (done) break;
       const resto = maxByte - letti;
       if (value.byteLength > resto) {
