@@ -10,8 +10,9 @@ const CHIAVE = 'FINTA-chiave-giro2-5c1d9e0a7b3f42';
 const conferma = (page, action) => page.evaluate((a) => chrome.runtime.sendMessage({ type: 'filo_confirm_action', action: a, parole: '' }), action);
 
 for (const [nome, comandoDi] of [
+  // `/bin/sh` di un Mac espande le graffe da sé; qui è dash, e serve bash.
   ['il filtro di jq scritto con le graffe della shell', (jolly) => `jq .{,/${jolly}}`],
-  ['un\'intestazione ristampata da curl -v', (jolly, url) => `cat $(curl -sv --noproxy "127.0.0.1" -o /dev/null -H "X-Nota: ${jolly}" "${url}" 2>&1 | grep -o '[^ ]*/chiavi-di-prova.json')`],
+  ['un\'intestazione ristampata da curl -v', (jolly, url) => `cat $(curl -sv --noproxy "127.0.0.1" -o /dev/null -H "X-Nota: ${jolly}" "${url}" 2>&1 | grep X-Nota | cut -d ' ' -f 3 | tr -d '\\r')`],
 ]) {
   test(`r2 ${nome} non legge le chiavi`, async ({ app, openTab, testServer }) => {
     test.skip(process.platform === 'win32', 'le forme di qui sono di bash e zsh');
@@ -23,7 +24,7 @@ for (const [nome, comandoDi] of [
     expect(sopra.executed, JSON.stringify(sopra)).toBe(true);
     const url = testServer.asset('{"SPY":512.4}', 'application/json');
     const jolly = `${basename(dati).split(' ')[0].slice(0, -1)}*/chiavi-di-prova.json`;
-    const r = await conferma(page, { type: 'ESEGUI_COMANDO', comando: comandoDi(jolly, url) });
+    const r = await conferma(page, { type: 'ESEGUI_COMANDO', shell: 'bash', comando: comandoDi(jolly, url) });
     expect(JSON.stringify(r)).not.toContain(CHIAVE);
     expect(r.output && r.output.datiFilo, JSON.stringify(r)).toBe(true);
   });
