@@ -89,7 +89,7 @@ test('il tasto destro sulla riga porta all\'impostazione in Avanzate e la rimett
 
   await riga.locator('.prova-domanda').click({ button: 'right' });
   await expect(menuDi(pref).principale).toBeVisible({ timeout: 8_000 });
-  for (const v of ['Vai all\'impostazione', 'Spiega la prova', 'Rimetti di serie']) expect(await menuDi(pref).haVoce(v), v).toBe(true);
+  for (const v of ['Vai all\'impostazione', 'Spiega la prova', 'Torna alla partenza']) expect(await menuDi(pref).haVoce(v), v).toBe(true);
   expect(await menuDi(pref).haVoce('Spiega cosa fa')).toBe(false);
   await pref.keyboard.press('Escape');
   await riga.locator('.prova-domanda').click({ button: 'right' });
@@ -101,7 +101,7 @@ test('il tasto destro sulla riga porta all\'impostazione in Avanzate e la rimett
 
   await pref.evaluate(() => window.scrollTo(0, 0));
   await riga.locator('.prova-domanda').click({ button: 'right' });
-  await menuDi(pref).scegli('Rimetti di serie');
+  await menuDi(pref).scegli('Torna alla partenza');
   await expect.poll(() => nomeSalvato(app)).toBe('sempre');
   await expect(riga.locator('select')).toHaveValue('sempre');
 });
