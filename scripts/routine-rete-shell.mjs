@@ -380,6 +380,7 @@ class Lettore {
     const regioni = [];
     let testo = '';
     let letterale = true;
+    let graffa = false;
     while (this.i < s.length && !' \t\n;&|<>()'.includes(s[this.i])) {
       const c = s[this.i];
       const qui = () => sotto({ ...ctx, assegna: ctx.assegna || ASSEGNA.test(s.slice(da, this.i)) });
