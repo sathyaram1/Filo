@@ -849,6 +849,7 @@
   // pieni, che vanno seguiti; ma di una casella piena si guarda solo se il testo non ha trovato posto in una vuota.
   function abbinati() {
     const presenti = [];
+    const pieni = [];
     const campi = [];
     // L'ordine si conta in un giro solo, per radice: un campo alla volta costerebbe un giro della pagina ciascuno.
     const contati = new Map();
