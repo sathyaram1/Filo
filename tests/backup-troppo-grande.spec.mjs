@@ -13,7 +13,7 @@ test('oltre i 4 GB esporta e importa dicono cosa è successo e cosa fare, senza 
   writeFileSync(finto, 'PK');
   await app.evaluate(({ dialog }, p) => {
     const X = process.mainModule.require(`${process.cwd()}/src/main/services/exportData.js`);
-    globalThis.SN_IL_FILO.esporta = async () => [{ length: 2 ** 32, toString: () => '' }];
+    process.mainModule.require(`${process.cwd()}/src/main/services/ilFilo.js`).esporta =async () => [{ length: 2 ** 32, toString: () => '' }];
     X.readExportZip = () => { throw new Error('zip64_unsupported'); };
     globalThis.__finestraSalva = 0;
     dialog.showSaveDialog = async () => { globalThis.__finestraSalva += 1; return { canceled: false, filePath: p.dove }; };
