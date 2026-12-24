@@ -205,9 +205,9 @@ describe('il file e gli appunti dove il codice è finito', () => {
     assert.equal((await porta(c, 'lista della spesa')).blocca, false);
   });
 
-  test('una cartella dal nome innocuo che porta altrove non è la cartella personale', { skip: win }, async () => {
+  test('una cartella dal nome innocuo che porta altrove non è la cartella personale', async () => {
     const fuori = realpathSync(cartellaTemporanea('altrove-'));
-    symlinkSync(fuori, join(home, 'ponte'));
-    assert.equal((await porta('echo 482913 > ponte/codice.txt')).blocca, true);
+    collegaCartella(fuori, join(home, 'ponte'));
+    assert.equal((await porta(win ? "Set-Content ponte/codice.txt '482913'" : 'echo 482913 > ponte/codice.txt')).blocca, true);
   });
 });
