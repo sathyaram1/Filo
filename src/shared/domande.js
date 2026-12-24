@@ -40,6 +40,10 @@
     opzioniMinime: 2,
     // Un «da fare» (#2229): «Fatto», e facoltativo «Non lo faccio».
     opzioniDaFare: 2,
+    // La guida «Cosa deve fare lei» (#1972).
+    passi: 40,
+    testoPasso: 1000,
+    linkPasso: 2000,
   });
 
   // I campi del compito che smista (§3.5), per lo strumento e per il server. Il `testo` del guasto apre un feedback,
