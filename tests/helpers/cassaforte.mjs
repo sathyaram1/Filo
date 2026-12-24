@@ -52,7 +52,13 @@ export function righe(app) {
   });
 }
 
-export const vistaProposta = (app) => aspettaFinestra(app, (w) => w.url() === 'filo://shell/proposta-email.html', 'la vista della proposta non è nata');
+/** Aspetta la pausa: prima di mezzo secondo da ferma la proposta lascia la freccia alla pagina e non prende il clic (#1536). */
+export async function ferma(app, { incognito = false } = {}) {
+  const armata = () => app.evaluate(({ BrowserWindow }, inc) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !!x._filoIncognito === inc)._filoTabs.propostaEmail._armata(), incognito);
+  await expect.poll(armata, { timeout: 8000, message: 'la proposta non è mai ferma' }).toBe(true);
+}
+
+export const vistaProposta =(app) => aspettaFinestra(app, (w) => w.url() === 'filo://shell/proposta-email.html', 'la vista della proposta non è nata');
 
 /** Un tasto come dalla tastiera vera, alla scheda davanti. */
 export async function tasto(app, keyCode) {
