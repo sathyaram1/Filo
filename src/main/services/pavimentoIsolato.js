@@ -16,9 +16,9 @@ const CORPO_THREAD = `
 const { parentPort, workerData } = require('node:worker_threads');
 const P = require(workerData.modulo);
 require(workerData.prove).scalda((s) => P.oscura(s));
-parentPort.on('message', ({ id, testi }) => {
+parentPort.on('message', ({ id, testi, comuni }) => {
   let fuori = null;
-  try { fuori = testi.map((s) => { const x = P.oscuraRicordata(s); return x === s ? null : x; }); } catch (_) { fuori = null; }
+  try { P.imparaNomiComuni(comuni); fuori = testi.map((s) => { const x = P.oscuraRicordata(s); return x === s ? null : x; }); } catch (_) { fuori = null; }
   parentPort.postMessage({ id, fuori });
 });
 `;
