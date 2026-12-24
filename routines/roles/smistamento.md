@@ -151,8 +151,9 @@ node scripts/domanda.mjs smista manutentore --testo "<perché il principio sul t
 ```
 
 Con `perche` vuoto il server la accetta solo se nomini con `--principio` il
-principio che la riguarda (scritto, non contestato): lui li cerca dalle parole
-del titolo e può non vederlo. Senza, è dell'owner: passo 5.
+principio che la riguarda (scritto, non contestato), anche la D-339 del passo 3:
+lui li cerca dalle parole del titolo e può non vederlo. Senza, è dell'owner:
+passo 5.
 
 Vale anche se fuori dai riservati il registro non ti arriva: i numeri dei
 principi il server te li dà lo stesso, e il manutentore li legge. Se la domanda
