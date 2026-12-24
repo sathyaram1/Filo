@@ -106,24 +106,83 @@ describe('il contesto del redattore', () => {
     assert.doesNotMatch(ctx, /Il mese:|Priorità 3|nell'ordine\n/);
   });
 
-  test('la minor racconta il mese: sceglie fra i punti dei giorni, contati dopo le sue righe', () => {
+  test('la minor racconta il mese: sceglie fra le righe dei punti dei giorni, che il server nomina solo per impronta', () => {
     assert.equal(minorPrima('0.4.0'), '0.3.0');
     assert.equal(minorPrima('1.0.0'), '0.0.0');
-    const giorni = [{ versione: '0.3.40', punti: [{ testo: 'Punto del 30.', segnalazione: 900 }, 'Altro del 30.'] }];
+    const scelta = { testo: 'Scelta del 30.', segnalazione: 900 };
     const note = [
+      { version: '0.4.0', features: ['Sua.'] },
       { version: '0.3.41', features: ['Riga del 31.'], fixes: ['Correzione.'] },
-      { version: '0.3.0', features: ['Del mese prima.'] }, { version: '0.4.0', features: ['Sua.'] },
+      { version: '0.3.40', features: ['Non scelta del 30.', scelta], fixes: ['Correzione scelta.', { testo: 'Ritoccata.', segnalazione: [812, 815] }] },
+      { version: '0.3.0', features: ['Del mese prima.'] },
     ];
+    const giorni = [{ versione: '0.3.40', punti: [
+      { righe: [impronta(scelta)], segnalazioni: [900] }, { righe: [impronta('Correzione scelta.')], segnalazioni: [] },
+      { righe: [impronta('Com’era prima del ritocco.')], segnalazioni: [815] }, { righe: ['00000000'], segnalazioni: [] },
+    ] }, { versione: '0.3.0', punti: [{ righe: [impronta('Del mese prima.')], segnalazioni: [] }] }];
     const mese = righeDelMese({ versione: '0.4.0', giorni, note });
-    assert.deepEqual(mese, [{ testo: 'Punto del 30.', segnalazione: 900 }, 'Altro del 30.', 'Riga del 31.'], 'pochi punti: anche le novità scritte dai worker');
-    const pieni = Array.from({ length: 5 }, (_, i) => `P${i}.`);
-    assert.deepEqual(righeDelMese({ versione: '0.4.0', giorni: [{ punti: pieni }], note }), pieni);
+    assert.deepEqual(mese.map((r) => r.testo || r), ['Scelta del 30.', 'Correzione scelta.', 'Ritoccata.', 'Riga del 31.', 'Non scelta del 30.'],
+      'prima le righe dei punti scelti; poche, quindi anche le altre novità del mese');
+    const cinque = ['A.', 'B.', 'C.', 'D.', 'E.'];
+    assert.deepEqual(righeDelMese({ versione: '0.4.0', giorni: [{ versione: '0.3.42', punti: [{ righe: cinque.map(impronta), segnalazioni: [] }] }],
+      note: [{ version: '0.3.42', features: [...cinque, 'F.'] }, ...note] }), cinque);
     const minor = { version: '0.4.0', features: [], fixes: [] };
-    const ctx = contestoRedattore({ blocco: minor, mese, nonFidati: 3 });
+    const ctx = contestoRedattore({ blocco: minor, mese });
     assert.match(ctx, /il riquadro racconta il mese finito/);
-    assert.match(ctx, /Il mese:\n1\. \[segnalazione 900\] Punto del 30\.\n2\. Altro del 30\.\n3\. Riga del 31\.\n\(3 giorni hanno punti che da qui non si leggono\)/);
+    assert.match(ctx, /Il mese:\n1\. \[segnalazione 900\] Scelta del 30\.\n2\. Correzione scelta\.\n3\. \[segnalazioni 812, 815\] Ritoccata\./);
     const r = controllaNovita({ versione: '0.4.0', punti: [punto(SFONDO)] }, { blocco: minor, mese });
-    assert.deepEqual(r.novita, { versione: '0.4.0', punti: [{ testo: SFONDO, segnalazione: 900 }], originali: [] });
+    assert.deepEqual(r.novita, { versione: '0.4.0', punti: [{ testo: SFONDO, segnalazione: 900 }], fonti: [{ righe: [impronta(scelta)] }], originali: [] });
+  });
+});
+
+describe('le righe della prossima pubblicazione, quando main ha appena cambiato numero (#3487)', () => {
+  const registro = (blocchi) => `const NOTES = [\n${blocchi.map(([v, f]) => `  { version: '${v}', date: '2027-01-01', features: ${JSON.stringify(f)}, fixes: [] },`).join('\n')}\n];`;
+  function repo(t) {
+    const radice = cartellaTemporanea('filo-numero-');
+    const g = (...a) => execFileSync('git', ['-C', radice, '-c', 'user.name=p', '-c', 'user.email=p@p', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' }).trim();
+    execFileSync('git', ['init', '-q', radice]);
+    mkdirSync(join(radice, 'src', 'shared'), { recursive: true });
+    g('remote', 'add', 'origin', join(radice, 'github.com', 'prova', 'filo')); // non esiste: vale il main già scaricato
+    const scrivi = (blocchi) => {
+      writeFileSync(join(radice, 'src', 'shared', 'patchNotes.js'), registro(blocchi));
+      g('add', 'src'); g('commit', '-qm', blocchi[0][0], '--no-verify');
+      g('update-ref', 'refs/remotes/origin/main', 'HEAD');
+      return g('rev-parse', 'HEAD');
+    };
+    // Le corse di GitHub: solo il commit `verde` ha le prove importanti finite.
+    const vero = globalThis.fetch; const PATH = process.env.PATH; const git = dirname(execFileSync('which', ['git'], { encoding: 'utf8' }).trim());
+    const finti = join(radice, 'bin'); mkdirSync(finti); process.env.PATH = `${finti}:${git}`;
+    writeFileSync(join(finti, 'gh'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+    t.after(() => { globalThis.fetch = vero; process.env.PATH = PATH; });
+    const verde = (sha) => {
+      globalThis.fetch = async (u) => ({ ok: true, json: async () => (/\/jobs/.test(u) ? { jobs: [{ name: 'unit-windows', conclusion: 'success' }] }
+        : { workflow_runs: [{ id: 1, head_sha: sha, conclusion: 'success', status: 'completed', event: 'push', head_branch: 'main' }] }) });
+    };
+    return { radice, scrivi, verde };
+  }
+
+  test('con la minor appena scritta e le prove in corsa, il redattore ha la minor e il mese; le righe fuse dopo no', async (t) => {
+    const { radice, scrivi, verde } = repo(t);
+    const prima = scrivi([['0.3.45', ['Del 31.']], ['0.3.44', ['Del 30.']]]);
+    const minor = scrivi([['0.4.0', ['Del 31.']], ['0.3.44', ['Del 30.']]]);
+    scrivi([['0.4.0', ['Del 31.', 'Fusa dopo.']], ['0.3.44', ['Del 30.']]]);
+    verde(prima);
+    const b = await bloccoDaRiscrivere(radice);
+    assert.deepEqual([b.motivo, b.blocco.version, b.blocco.features, b.commit, b.inCorsa], [undefined, '0.4.0', ['Del 31.'], minor, true]);
+    assert.deepEqual(righeDelMese({ versione: '0.4.0', note: b.note }), ['Del 30.']);
+    assert.match(contestoRedattore({ ...b, commit: b.commit }), /il primo di main con questo numero/);
+    verde(minor);
+    const poi = await bloccoDaRiscrivere(radice);
+    assert.deepEqual([poi.commit, poi.inCorsa], [minor, undefined], 'verdi le sue prove, è l’ultimo verde');
+  });
+
+  test('stesso numero su main: valgono le righe dell’ultimo verde, non quelle arrivate dopo', async (t) => {
+    const { radice, scrivi, verde } = repo(t);
+    const prima = scrivi([['0.3.45', ['Una.']]]);
+    scrivi([['0.3.45', ['Una.', 'Dopo.']]]);
+    verde(prima);
+    const b = await bloccoDaRiscrivere(radice);
+    assert.deepEqual([b.commit, b.blocco.features, b.inCorsa], [prima, ['Una.'], undefined]);
   });
 });
 
