@@ -151,14 +151,19 @@
         else if (lunga('extract', 3) || lunga('get', 1)) r.modo = r.modo || 'x';
         else if (nome === '--file') r.archivio = valore();
         else if (lunga('directory', 2)) spostata(valore());
-        else if (lunga('to-stdout', 4)) { r.tiene = true; r.stampa = true; } else if (lunga('absolute-names', 2)) r.ovunque = true;
+        else if (lunga('to-stdout', 4)) suSchermo();
+        else if (lunga('absolute-names', 2)) r.ovunque = true;
         else if (/^--(keep-old-files|skip-old-files|keep-newer-files)$/.test(nome)) r.tiene = true;
-        else if (/^--(files-from|exclude-from|blocking-factor|tape-length|use-compress-program)$/.test(nome) && !v.length) i += 1;
+        else if (!v.length && !TAR_SENZA_VALORE.test(nome) && TAR_CON_VALORE.some((n) => lunga(n, 2))) i += 1;
         continue;
       }
       if (t.startsWith('-') && t.length > 1) { lettere(t.slice(1), true); continue; }
-      if (i === 0 && /^[A-Za-z]+$/.test(t)) lettere(t, false);
+      if (i === 0 && /^[A-Za-z]+$/.test(t)) { lettere(t, false); continue; }
+      nomi = true;
+      if (calcolato(t)) incerto = true;
     }
+    // Senza `-C` un membro calcolato (`tar -xf a.tar "$f" -O`) resta quello che sembra: la forma di tutti i giorni.
+    if (r.cartella == null && incerto && r.tiene) r.stampa = r.stampa || testi.some((t) => /^-[A-Za-z]*O/.test(t) || opzioneLunga(t, 'to-stdout', 4) != null);
     return r;
   }
 
