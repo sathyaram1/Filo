@@ -62,7 +62,8 @@ export function testoGuasto(cosa, sent) {
 export function motivoRifiuto(r) {
   const reason = String((r && r.reason) || '');
   const detail = String((r && r.detail) || '').trim();
-  return detail ? `${reason}: ${detail}` : reason;
+  const azzerata = testoVerificaAzzerata(r);
+  return `${detail ? `${reason}: ${detail}` : reason}${azzerata ? `. ${azzerata}` : ''}`;
 }
 
 // I no che parlano del biglietto o dello stato vero, non della richiesta: un tetto o una forma no.
