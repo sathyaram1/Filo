@@ -13,7 +13,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 for (const f of ['contenutoEsterno.js', 'capabilities.js', 'constants.js', 'commentiPagina.js', 'commentiRaccolta.js']) require(join(ROOT, 'src', 'shared', f));
 const T = require(join(ROOT, 'src', 'main', 'services', 'commentiTutti.js'));
 
-const VIDEO = 'https://www.youtube.com/shorts/shortVideo1';
+globalThis.SN_SAFEBROWSE = globalThis.SN_SAFEBROWSE || { checkSync: () => null };
+
+const VIDEO ='https://www.youtube.com/shorts/shortVideo1';
 const BLOG = 'https://blog.esempio.test/ricetta';
 const LUNGO = (i) => `Commento numero ${i} ${'sul pane fatto in casa '.repeat(6)}`;
 let stato;
