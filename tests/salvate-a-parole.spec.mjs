@@ -201,6 +201,9 @@ const tolteDi = (app) => app.evaluate(async () => (await globalThis.SN_SAVED_PAG
 
 test('dalla chat: «togli quella del campeggio» la toglie, «Annulla» la rimette, e a parole si rimette dalle tolte', async ({ app, rete }) => {
   test.setTimeout(90_000);
+  const TOGLI = 'togli dalle pagine salvate quella del campeggio';
+  const TOGLI_ANCHE = 'togli dalle salvate anche la carbonara';
+  const RIMETTI = 'rimetti fra le pagine salvate quella che hai tolto';
   const { SALVATE } = pagineDi(rete);
   await semina(app, SALVATE);
   await app.evaluate(async () => globalThis.chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.SAVED_PAGES_TOLTE]: [] }));
