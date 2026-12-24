@@ -409,10 +409,11 @@ test('CERCA_CHAT con pagine: solo titoli classe 3, con un riassunto classe 5; a 
 });
 
 // Sentinella (#1508): un tipo che le uscite trattano come testo di altri porta una fonte anche nello stato del compito.
-test('ogni tipo che urlExfil.contestoDaAzioni tratta come non fidato ha una fonte nel registro', () => {
+// E viceversa (#3784): una fonte di classe 3 o più senza il suo ramo lascerebbe uscire i segreti che porta.
+test('ogni tipo che contestoDaAzioni tratta come non fidato ha una fonte nel registro, e ogni fonte ha il suo ramo', () => {
   require(join(ROOT, 'src', 'shared', 'urlExfil.js'));
   const X = globalThis.SN_URL_EXFIL;
-  const src = readFileSync(join(ROOT, 'src', 'shared', 'urlExfil.js'), 'utf8');
+  const src = readFileSync(join(ROOT, 'src', 'shared', 'contestoAzioni.js'), 'utf8');
   const corpo = src.slice(src.indexOf('function contestoDaAzioni('), src.indexOf('\n  }\n', src.indexOf('function contestoDaAzioni(')));
   // I rami del giro sui tipi: quelli che accendono `nonFidato`.
   const rami = corpo.split(/\bif \(type === /).slice(1);
