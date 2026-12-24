@@ -432,7 +432,7 @@ async function byteDellIndirizzo(url, schede, analizza, signal = null) {
     if (r && r.troppo) throw T.troppoGrande(r.troppo);
     if (r && (r.base64 || r.src)) await controlla();
     if (r && r.base64) return { byte: Buffer.from(r.base64, 'base64'), da: 'scheda' };
-    if (r && r.src) return { byte: await byteDallaScheda({ sender: { wc, url: wc.getURL(), win: aperta.win }, url: r.src, politiche: [] }), da: 'scheda' };
+    if (r && r.src) return { byte: await byteDallaScheda({ sender: { wc, url: wc.getURL(), win: aperta.win }, url: r.src, politiche: [] }, signal), da: 'scheda' };
     // Una scheda senza media si tratta come l'indirizzo: forse è un file servito da una pagina che lo mostra.
   }
   let host = '';
