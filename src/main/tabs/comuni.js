@@ -172,7 +172,8 @@ const ricevute = [];
 let leggendo = false;
 function accodaRicevuta(r) {
   if (ricevute.length >= 8) return;
-  ricevute.push(r);
+  // `partita`: quella di prima del gesto d'invio salvava la bozza. Un collegamento sempre aperto non la dice.
+  ricevute.push({ partita: Date.now(), ...r });
   if (!leggendo) { leggendo = true; setImmediate(leggiRicevuta); }
 }
 function leggiRicevuta() {
