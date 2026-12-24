@@ -176,10 +176,11 @@ così:
 node scripts/routine-channel.mjs release <biglietto> --role <il tuo ruolo> --ripresa "<dove sei arrivato>"
 ```
 
-Non è un guasto né un esito: il lavoro torna in coda, e chi lo prende riparte
-dal tuo ramo e dal tuo piano. Se `finish:check` si è fermato per la fine della
-sessione, la riga «Controlli già verdi su …» che stampa va nel piano così
-com'è: è l'unico modo in cui la sessione dopo non rifà i verdi.
+Non è un guasto né un esito: il server rimette subito il lavoro in coda, senza
+contarlo fra gli arenati, e chi lo prende riparte dal tuo ramo (e dal piano, se
+c'è). I controlli già verdi di `finish:check` partono da sé con questo
+rilascio: non c'è niente da copiare, e chi riprende sullo stesso contenuto non
+li rifà.
 
 ## Comandi lunghi
 
