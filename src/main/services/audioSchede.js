@@ -9,7 +9,6 @@ const nomiUscite = require('./nomiUscite');
 const IN_PAUSA_MS = 30 * 60 * 1000;
 const RISPOSTA_MS = 1500;
 const RISPOSTA_USCITA_MS = 5000;
-const NOMI_APERTI_MS = 3000;
 const INCOGNITO = 'Scheda in incognito';
 
 let finestre = () => { const { BrowserWindow } = require('electron'); return BrowserWindow ? BrowserWindow.getAllWindows() : []; };
