@@ -11,7 +11,7 @@
     {
       version: '0.3.41', date: '2026-12-24',
       fixes: [
-        { testo: 'Dopo che Filo ha letto un codice puoi fartelo copiare negli appunti, salvare in un file o cercare nei documenti, e fargli aprire il link di verifica della stessa mail. Il correttore corregge anche la risposta a chi ti chiede una password: restano fuori la password e le parole che non sono nel dizionario.', segnalazione: [1842, 810, 1589, 1508, 1446] },
+        { testo: 'Dopo che Filo ha letto un codice puoi fartelo copiare negli appunti, salvare in un file o cercare nei documenti, e fargli aprire il link di verifica della stessa mail. Il correttore corregge anche la risposta a chi ti chiede una password, dove legge solo le parole comuni.', segnalazione: [1842, 810, 1589, 1508, 1446] },
       ],
     },
     {
