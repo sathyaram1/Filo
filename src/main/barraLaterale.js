@@ -986,7 +986,7 @@ class BarraLaterale {
     if (!MENU_DELLA_SHELL.has(comando) || !this.vista) return;
     const b = this.vista.getBounds();
     const anchor = { x: b.x + PANNELLO + 6, y: b.y + numero(dati && dati.y, 0, 10000) };
-    try { this.win.webContents.send('shell:trigger-button', { command: comando, anchor }); } catch (_) {}
+    try { require('./processoDellaBarra').premi(this.win, { command: comando, anchor }); } catch (_) {}
   }
 
   // Tasto destro su un'icona della barra: la sua azione, e la strada fra la barra e il suo «Altro…».

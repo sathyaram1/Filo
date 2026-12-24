@@ -90,6 +90,25 @@ async function quandoNessunaArriva(tetto = TETTO_MS) {
   }
 }
 
+// Un pulsante premuto mentre la barra cade, o prima che torni, si preme di nuovo appena c'è.
+const PREMUTO_ORA_MS = 1_000;
+const MENU = new Set(['settings', 'apps', 'account']);
+const premuti = new WeakMap(); // finestra → { dati, alle }
+const inTerra = new WeakSet();
+
+/** Preme un pulsante della barra delle schede ({ command, anchor }). */
+function premi(win, dati) {
+  premuti.set(win, { dati, alle: Date.now() });
+  if (!inTerra.has(win)) win.webContents.send('shell:trigger-button', dati);
+}
+
+function ripremi(win) {
+  inTerra.delete(win);
+  const p = premuti.get(win);
+  premuti.delete(win);
+  if (p) win.webContents.send('shell:trigger-button', p.dati);
+}
+
 const RICARICHE_AL_MINUTO = 3;
 /** La barra delle schede caduta si ricarica da sola: ora cade anche con le altre due, che rinascono già. */
 function rinasce(win) {
@@ -97,10 +116,18 @@ function rinasce(win) {
   win.webContents.on('render-process-gone', (_e, d) => {
     if (d?.reason === 'clean-exit') return;
     const ora = Date.now();
+    // Quello premuto un attimo prima può essere già arrivato: solo un menu si può riaprire senza disfarlo.
+    const p = premuti.get(win);
+    if (p && (ora - p.alle > PREMUTO_ORA_MS || !MENU.has(p.dati.command))) premuti.delete(win);
     while (cadute.length && ora - cadute[0] > 60_000) cadute.shift();
     if (cadute.push(ora) > RICARICHE_AL_MINUTO) return;
-    setImmediate(() => { if (!win.isDestroyed() && !win.webContents.isDestroyed()) win.webContents.reload(); });
+    inTerra.add(win);
+    setImmediate(() => {
+      if (win.isDestroyed() || win.webContents.isDestroyed()) return;
+      win.webContents.once('did-finish-load', () => ripremi(win));
+      win.webContents.reload();
+    });
   });
 }
 
-module.exports = { insieme, dopoLaBarra, conLaBarra, quandoNessunaArriva, rinasce };
+module.exports = { insieme, dopoLaBarra, conLaBarra, quandoNessunaArriva, rinasce, premi };

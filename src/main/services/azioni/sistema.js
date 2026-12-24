@@ -191,7 +191,7 @@ async function azioneComandoFinestra(action, { sender }) {
   // della shell, riusando il canale dei comandi rapidi della barra (stessa
   // via dell'assistente di pagina, MSG.SHELL_ACTION) così si riusa tutto il
   // comportamento esistente (menu ancorati, toggle finestra…).
-  try { win.webContents.send('shell:trigger-button', { command: cmd }); }
+  try { require('../../processoDellaBarra').premi(win, { command: cmd }); }
   catch (_) { return { executed: false, kept: false }; }
   return { executed: true, kept: false, output: { window: cmd } };
 }

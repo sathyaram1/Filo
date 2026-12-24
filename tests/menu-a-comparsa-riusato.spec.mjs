@@ -221,7 +221,7 @@ test('se il processo del menu muore, il clic dopo e quello in corso lo fanno com
     const m = win.getChildWindows().find((c) => c.webContents.getURL().startsWith('filo://shell/menu.html'));
     process.kill(m.webContents.getOSProcessId(), 'SIGKILL');
     // Il clic arriva mentre il processo muore: l'apertura in corso non si perde.
-    if (s) win.webContents.send('shell:trigger-button', { command: 'apps' });
+    if (s) process.mainModule.require(`${process.cwd()}/src/main/processoDellaBarra.js`).premi(win, { command: 'apps' });
   }, subito);
 
   // Morto a menu chiuso: il clic successivo lo mostra, in una finestra nuova.
@@ -230,7 +230,7 @@ test('se il processo del menu muore, il clic dopo e quello in corso lo fanno com
   await crolla(false);
   await expect.poll(async () => (await infoMenu(app))?.id ?? null, { timeout: 5000 }).not.toBe(primo.id);
   await app.evaluate(({ BrowserWindow }) => {
-    BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito).webContents.send('shell:trigger-button', { command: 'settings' });
+    process.mainModule.require(`${process.cwd()}/src/main/processoDellaBarra.js`).premi(BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito), { command: 'settings' });
   });
   await expect.poll(async () => (await infoMenu(app))?.visibile, { timeout: 8000 }).toBe(true);
   await expect((await menuAperto(app)).locator('.menu')).toContainText('Preferenze');

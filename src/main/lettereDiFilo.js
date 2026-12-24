@@ -171,7 +171,7 @@ const AZIONI = {
   impostazioni(win) {
     // Il tasto Impostazioni della home: il menu Impostazioni, aperto sotto il punto dove stava il box.
     const cb = win.getContentBounds();
-    try { win.webContents.send('shell:trigger-button', { command: 'settings', anchor: { x: Math.round(cb.width / 2 - 120), y: Math.round(cb.height / 4) } }); } catch (_) {}
+    try { require('./processoDellaBarra').premi(win, { command: 'settings', anchor: { x: Math.round(cb.width / 2 - 120), y: Math.round(cb.height / 4) } }); } catch (_) {}
   },
   cattura: (win) => sullaPagina(win, 'screenshot'),
   registra: (win) => require('./registrazione').attiva(win, { via: 'scorciatoia' }),

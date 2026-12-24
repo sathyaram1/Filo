@@ -295,7 +295,7 @@ module.exports = function register(on, ctx) {
       return nelFilo({ ok: true });
     }
     const anchor = isFilo(origin) ? ancoraNellaFinestra(win, sender && sender.wc, msg.anchor) : null;
-    try { win.webContents.send('shell:trigger-button', anchor ? { command, anchor } : { command }); }
+    try { require('../../processoDellaBarra').premi(win, anchor ? { command, anchor } : { command }); }
     catch (_) { return nelFilo({ ok: false, error: 'invio alla shell fallito' }); }
     return nelFilo({ ok: true });
   });
