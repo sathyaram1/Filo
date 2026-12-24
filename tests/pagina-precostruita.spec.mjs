@@ -312,7 +312,7 @@ test('un clic prima che la pagina sia arrivata la aspetta: una richiesta sola', 
     await prepara(app);
     const page = await parti(openTab, s);
     await fermoSu(page, '#tre');
-    await expect.poll(() => s.volte('/tre'), { timeout: 15_000 }).toBe(1);
+    await expect.poll(() => s.alBuio(), { timeout: 15_000 }).toEqual(['/tre']);
     await clic(page);
     await expect.poll(async () => (await scheda(app)).carica).toBe(true);
     const nuova = await davanti(app, '/tre');
