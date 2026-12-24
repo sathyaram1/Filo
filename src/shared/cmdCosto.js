@@ -67,7 +67,17 @@
   const NOME_DELICATO = /^(?:\.env(?:\..+)?|id_(?:rsa|dsa|ecdsa|ed25519)|.+\.(?:pem|key|p12|pfx|kdbx|keychain-db)|credentials(?:\.json)?|\.htpasswd|\.netrc|_netrc|\.pgpass|\.git-credentials|\.npmrc|\.pypirc|key[34]\.db|logins\.json)$/;
   const inizia = (segs, pre) => pre.length <= segs.length && pre.every((s, i) => segs[i] === s);
 
-  // Il posto di un percorso: { assoluto, ingresso, delicato }, null se non si sa dove porta.
+  // I profili di PowerShell stanno nella cartella Documenti vera, che il sistema può tenere altrove (OneDrive, un nome
+  // tradotto): la dice il main. Il file si riconosce anche dal nome, ovunque stia.
+  function profiloPs(r, segs, c) {
+    if (PROFILO_PS.test(segs[segs.length - 1] || '')) return true;
+    const doc = c.documenti;
+    if (!doc || doc.radice !== r.radice) return false;
+    const base = doc.segs.map(nomeNorm);
+    return inizia(segs, base) && /^(?:windows)?powershell$/.test(segs[base.length] || '');
+  }
+
+  // Il posto di un percorso: { assoluto, ingresso, delicato, programmi }, null se non si sa dove porta.
   function posto(testo, c) {
     const t = String(testo || '').replace(/^@/, '').replace(/^[^=\s]*=@?/, (m) => (/^[\w.-]+=@?$/.test(m) ? '' : m));
     // Il profilo di PowerShell parte a ogni apertura della shell: dove stia lo sa solo PowerShell, che cosa sia sì.
