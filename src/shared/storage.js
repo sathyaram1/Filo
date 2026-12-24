@@ -129,6 +129,7 @@
     setSettings,
     updateSettings,
     conPezzo,
+    segnaToccate,
     getRaw,
     setRaw,
     deepMerge,
