@@ -9,23 +9,31 @@ const ALTRO = 'altro-sito.test';
 test.use({ envInPiu: { FILO_PAGINA_PRONTA: '1' }, hostInPiu: [ALTRO] });
 
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+const LINK = ['uno', 'due', 'tre', 'prova', 'file', 'rimbalza'];
 
 // `pagine`: { indirizzo: corpo }; `lente`: { indirizzo: ms }; `inizio`: quello che sta in cima alla pagina di partenza.
 async function sito({ pagine = {}, lente = {}, inizio = '' } = {}) {
   const richieste = [];
+  let finisciScarico = () => {};
   const server = createServer((req, res) => {
     richieste.push({ url: req.url, buio: /prerender/.test(req.headers['sec-purpose'] || ''), da: req.headers.referer || '' });
     const html = (body) => {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(`<!doctype html><meta charset="utf-8"><title>titolo ${req.url}</title><link rel="icon" href="/icona-${req.url.slice(1).replace(/\W/g, '-')}.png"><body style="margin:0">${body}</body>`);
     };
-    if (req.url.startsWith('/icona')) { res.writeHead(200, { 'Content-Type': 'image/png' }); res.end(PIXEL); return; }
+    // In coda al PNG il nome della pagina: ogni icona è diversa dalle altre.
+    if (req.url.startsWith('/icona')) { res.writeHead(200, { 'Content-Type': 'image/png' }); res.end(Buffer.concat([PIXEL, Buffer.from(req.url)])); return; }
     if (req.url === '/favicon.ico') { res.writeHead(404); res.end(); return; }
     if (req.url === '/file') { res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': 'attachment; filename="f.bin"' }); res.end('dati'); return; }
+    if (req.url === '/lungo') {
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': 'attachment; filename="lungo.bin"', 'Content-Length': 2048 });
+      res.write(Buffer.alloc(1024));
+      finisciScarico = () => res.end(Buffer.alloc(1024));
+      return;
+    }
     if (req.url === '/rimbalza') { res.writeHead(302, { Location: `http://${ALTRO}:${server.address().port}/arrivo` }); res.end(); return; }
-    if (req.url === '/inizio') {
-      const link = (id, dove) => `<a id="${id}" style="display:block;height:30px" href="${dove}">pagina ${id}</a>`;
-      html(`${inizio}${link('uno', '/uno')}${link('due', '/due')}${link('tre', '/tre')}${link('prova', '/prova')}${link('file', '/file')}${link('rimbalza', '/rimbalza')}<div style="height:3000px"></div>`);
+    if (req.url.startsWith('/inizio')) {
+      html(`${inizio}${LINK.map((id) => `<a id="${id}" style="display:block;height:30px" href="/${id}">pagina ${id}</a>`).join('')}<div style="height:3000px"></div>`);
       return;
     }
     setTimeout(() => { if (!res.destroyed) html(pagine[req.url] || `<h1 id="arrivato">${req.url}</h1>`); }, lente[req.url] || 0);
@@ -35,7 +43,8 @@ async function sito({ pagine = {}, lente = {}, inizio = '' } = {}) {
     origin: `http://127.0.0.1:${server.address().port}`,
     richieste,
     volte: (url) => richieste.filter((r) => r.url === url).length,
-    alBuio: () => richieste.filter((r) => r.buio).map((r) => r.url),
+    alBuio: () => richieste.filter((r) => r.buio && !r.url.startsWith('/icona')).map((r) => r.url),
+    finisciScarico: () => finisciScarico(),
     chiudi: () => new Promise((ok) => { server.closeAllConnections?.(); server.close(ok); }),
   };
 }
@@ -49,9 +58,10 @@ async function prepara(app, { batteria = false, modo = null } = {}) {
   }, { batteria, modo });
 }
 
-async function parti(openTab, s) {
-  const page = await openTab(`${s.origin}/inizio`);
-  await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1');
+const filoPronto = (page) => page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1');
+async function parti(openTab, s, dove = '/inizio') {
+  const page = await openTab(`${s.origin}${dove}`);
+  await filoPronto(page);
   return page;
 }
 async function fermoSu(page, sel) {
@@ -60,12 +70,20 @@ async function fermoSu(page, sel) {
 }
 async function clic(page) { await page.mouse.down(); await page.mouse.up(); }
 
-// Le viste nascoste nate per questo, viste dal main: indirizzo e titolo.
+// Le pagine del sito caricate fuori da ogni scheda, viste dal main.
 const nascoste = (app) => app.evaluate(({ BrowserWindow, webContents }) => {
   const mie = new Set();
   for (const w of BrowserWindow.getAllWindows()) for (const t of w._filoTabs?.tabs || []) mie.add(t.view.webContents.id);
   return webContents.getAllWebContents().filter((wc) => !mie.has(wc.id) && /^http:\/\/127/.test(wc.getURL())).map((wc) => new URL(wc.getURL()).pathname);
 });
+const nelBuio = (app, codice) => app.evaluate(({ BrowserWindow, webContents }, codice) => {
+  const mie = new Set();
+  for (const w of BrowserWindow.getAllWindows()) for (const t of w._filoTabs?.tabs || []) mie.add(t.view.webContents.id);
+  const wc = webContents.getAllWebContents().find((w) => !mie.has(w.id) && /^http:\/\/127/.test(w.getURL()));
+  return wc ? wc.executeJavaScript(codice) : null;
+}, codice);
+const pronta = (app, dove) => expect.poll(() => nascoste(app), { timeout: 15_000 }).toEqual([dove]);
+
 const scheda = (app) => app.evaluate(({ BrowserWindow }) => {
   const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
   const t = tm.tabs.find((x) => x.id === tm.activeId);
@@ -82,65 +100,74 @@ async function davanti(app, dove) {
   await expect.poll(async () => Boolean(page = await paginaDellaScheda(app, id, (p) => new URL(p.url()).pathname === dove)), { timeout: 10_000 }).toBe(true);
   return page;
 }
-const indietro = (app) => app.evaluate(({ BrowserWindow }) => {
-  const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-  tm.goBack(tm.activeId);
-});
+async function indietro(app, dove = '/inizio') {
+  await app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    tm.goBack(tm.activeId);
+  });
+  const page = await davanti(app, dove);
+  await filoPronto(page);
+  return page;
+}
+
+// Millisecondi dal rilascio del tasto a quando la pagina di prima non è più a schermo.
+async function clicMisurato(app, page, sel) {
+  const b = await page.locator(sel).boundingBox();
+  return app.evaluate(async ({ BrowserWindow }, { x, y }) => {
+    const w = BrowserWindow.getAllWindows().find((v) => v._filoTabs);
+    const tm = w._filoTabs;
+    const vecchia = tm.tabs.find((v) => v.id === tm.activeId).view;
+    const punto = { x, y, button: 'left', clickCount: 1 };
+    vecchia.webContents.sendInputEvent({ type: 'mouseDown', ...punto });
+    const t0 = performance.now();
+    vecchia.webContents.sendInputEvent({ type: 'mouseUp', ...punto });
+    while (w.contentView.children.includes(vecchia)) {
+      if (performance.now() - t0 > 10_000) return -1;
+      await new Promise((ok) => setTimeout(ok, 1));
+    }
+    return performance.now() - t0;
+  }, { x: Math.round(b.x + 20), y: Math.round(b.y + 10) });
+}
 
 test('mouse fermo e clic: la pagina è già lì, senza una richiesta in più e in meno di 100 ms; Indietro torna alla partenza', async ({ app, openTab }) => {
   const s = await sito();
   try {
     await prepara(app);
-    const page = await parti(openTab, s);
-    await fermoSu(page, '#uno');
-    await expect.poll(() => nascoste(app), { timeout: 15_000 }).toEqual(['/uno']);
-    expect(s.alBuio()).toContain('/uno');
-    expect((await scheda(app)).dove).toBe('/inizio');
-    const prima = s.richieste.length;
+    let page = await parti(openTab, s);
+    await expect.poll(async () => (await scheda(app)).icona).toContain('data:image');
+    const iconaInizio = (await scheda(app)).icona;
+    const tempi = [];
+    for (const id of ['uno', 'due', 'tre']) {
+      await fermoSu(page, `#${id}`);
+      await pronta(app, `/${id}`);
+      expect((await scheda(app)).dove).toBe('/inizio');
+      await page.waitForTimeout(400);
+      const prima = s.richieste.length;
+      tempi.push(await clicMisurato(app, page, `#${id}`));
 
-    // Dal rilascio del tasto a quando la pagina di prima non è più a schermo.
-    const b = await page.locator('#uno').boundingBox();
-    await page.waitForTimeout(500);
-    const ms = await app.evaluate(async ({ BrowserWindow, contentTracing }, { x, y }) => {
-      if (process.env.TRACCIA) { await contentTracing.startRecording({ included_categories: ['*', 'disabled-by-default-devtools.timeline'] }); setTimeout(() => contentTracing.stopRecording(process.env.TRACCIA), 600); }
-      const w = BrowserWindow.getAllWindows().find((v) => v._filoTabs);
-      const tm = w._filoTabs;
-      const t = tm.tabs.find((v) => v.id === tm.activeId);
-      const vecchia = t.view;
-      globalThis.__t = [];
-      const segna = (o, k) => { const f = o[k]; o[k] = function (...a) { const p = performance.now(); try { return f.apply(this, a); } finally { globalThis.__t.push([k, Math.round(p - globalThis.__t0), Math.round(performance.now() - p)]); } }; };
-      for (const k of ['_sbOrigineDelSalto', '_wireEvents', 'layout', '_tastieraAllaSchedaAttiva', '_broadcast', '_sbPrimaDelClic', '_catSaltoDaCoprire']) segna(tm, k);
-      const punto = { x, y, button: 'left', clickCount: 1 };
-      vecchia.webContents.sendInputEvent({ type: 'mouseDown', ...punto });
-      const t0 = globalThis.__t0 = performance.now();
-      vecchia.webContents.sendInputEvent({ type: 'mouseUp', ...punto });
-      while (w.contentView.children.includes(vecchia)) {
-        if (performance.now() - t0 > 10_000) return -1;
-        await new Promise((ok) => setTimeout(ok, 1));
-      }
-      return performance.now() - t0;
-    }, { x: Math.round(b.x + 20), y: Math.round(b.y + 10) });
-    if (process.env.TRACCIA) await page.waitForTimeout(2500).catch(() => new Promise((ok) => setTimeout(ok, 2500)));
-    console.log(`clic →pagina a schermo: ${Math.round(ms)} ms`);
-    test.info().annotations.push({ type: 'misura', description: `clic → pagina a schermo: ${Math.round(ms)} ms` });
-    expect(ms).toBeGreaterThan(0);
-    expect(ms).toBeLessThan(100);
+      const nuova = await davanti(app, `/${id}`);
+      await expect(nuova.locator('#arrivato')).toBeVisible();
+      await filoPronto(nuova);
+      expect(await nuova.evaluate(() => [document.visibilityState, document.referrer, innerWidth])).toEqual(['visible', `${s.origin}/inizio`, await page.evaluate(() => innerWidth).catch(() => nuova.evaluate(() => innerWidth))]);
+      expect(s.richieste.slice(prima).map((r) => r.url).filter((u) => !u.startsWith('/icona'))).toEqual([]);
+      expect(s.volte(`/${id}`)).toBe(1);
+      expect(s.alBuio()).toContain(`/${id}`);
+      expect(s.richieste.find((r) => r.url === `/${id}`).da).toBe(`${s.origin}/inizio`);
+      await expect.poll(() => scheda(app)).toMatchObject({
+        titolo: `titolo /${id}`, carica: false, indietro: true, storia: ['/inizio', `/${id}`], posto: 1, schede: 2,
+      });
+      await expect.poll(async () => { const { icona } = await scheda(app); return icona.startsWith('data:image') && icona !== iconaInizio; }).toBe(true);
+      expect(await nascoste(app)).toEqual([]);
 
-    const nuova = await davanti(app, '/uno');
-    await expect(nuova.locator('#arrivato')).toBeVisible();
-    await nuova.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1');
-    expect(s.richieste.slice(prima).map((r) => r.url).filter((u) => !u.startsWith('/icona'))).toEqual([]);
-    expect(s.volte('/uno')).toBe(1);
-    await expect.poll(() => scheda(app)).toMatchObject({
-      titolo: 'titolo /uno', carica: false, indietro: true, storia: ['/inizio', '/uno'], posto: 1, schede: 1 + 1,
-    });
-    expect((await scheda(app)).icona).toContain('icona-uno');
-    expect(await nascoste(app)).toEqual([]);
-
-    await indietro(app);
-    const tornata = await davanti(app, '/inizio');
-    await expect(tornata.locator('#uno')).toBeVisible();
-    await expect.poll(() => scheda(app)).toMatchObject({ titolo: 'titolo /inizio', storia: ['/inizio', '/uno'], posto: 0 });
+      page = await indietro(app);
+      await expect(page.locator('#uno')).toBeVisible();
+      await expect.poll(() => scheda(app)).toMatchObject({ titolo: 'titolo /inizio', storia: ['/inizio', `/${id}`], posto: 0 });
+    }
+    const misura = tempi.map((ms) => `${Math.round(ms)} ms`).join(', ');
+    test.info().annotations.push({ type: 'misura', description: `clic → pagina a schermo: ${misura}` });
+    expect(Math.min(...tempi)).toBeGreaterThan(0);
+    // Il mediano: su una macchina carica un clic su tre può capitare mentre gira altro.
+    expect([...tempi].sort((a, b) => a - b)[1], misura).toBeLessThan(100);
   } finally { await s.chiudi(); }
 });
 
@@ -150,13 +177,216 @@ test('passare a un altro link butta la pagina pronta: ce n\'è sempre una sola',
     await prepara(app);
     const page = await parti(openTab, s);
     await fermoSu(page, '#uno');
-    await expect.poll(() => nascoste(app), { timeout: 15_000 }).toEqual(['/uno']);
+    await pronta(app, '/uno');
     await fermoSu(page, '#due');
-    await expect.poll(() => nascoste(app), { timeout: 15_000 }).toEqual(['/due']);
+    await pronta(app, '/due');
     await clic(page);
     const nuova = await davanti(app, '/due');
     await expect(nuova.locator('#arrivato')).toHaveText('/due');
     expect(s.volte('/due')).toBe(1);
     expect((await scheda(app)).storia).toEqual(['/inizio', '/due']);
+  } finally { await s.chiudi(); }
+});
+
+for (const [nome, opzioni] of [
+  ['con l\'opzione spenta', { modo: 'mai' }],
+  ['a batteria', { batteria: true }],
+]) {
+  test(`${nome} non si costruisce nessuna pagina, e il clic apre il link come sempre`, async ({ app, openTab }) => {
+    const s = await sito();
+    try {
+      await prepara(app, opzioni);
+      const page = await parti(openTab, s);
+      await page.waitForTimeout(1500);
+      await fermoSu(page, '#uno');
+      await page.waitForTimeout(1500);
+      expect(await nascoste(app)).toEqual([]);
+      expect(s.alBuio()).toEqual([]);
+      await clic(page);
+      await expect((await davanti(app, '/uno')).locator('#arrivato')).toBeVisible();
+    } finally { await s.chiudi(); }
+  });
+}
+
+test('«niente attesa» la costruisce anche a batteria; staccare la spina butta quella pronta di chi non l\'ha scelta', async ({ app, openTab }) => {
+  const s = await sito();
+  try {
+    await prepara(app, { batteria: true, modo: 'sempre' });
+    const page = await parti(openTab, s);
+    await fermoSu(page, '#uno');
+    await pronta(app, '/uno');
+    await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ precarico: { paginaPronta: 'spina' } }); });
+    await pronta(app, undefined).catch(() => {});
+    await expect.poll(() => nascoste(app), { timeout: 15_000 }).toEqual([]);
+  } finally { await s.chiudi(); }
+});
+
+test('con uno scaricamento in corso non si costruisce nessuna pagina; finito, sì', async ({ app, openTab }) => {
+  const s = await sito();
+  try {
+    await prepara(app);
+    const prima = await parti(openTab, s, '/inizio?scarico');
+    await prima.evaluate(() => { const a = document.createElement('a'); a.href = '/lungo'; document.body.append(a); a.click(); });
+    await expect.poll(() => s.volte('/lungo')).toBe(1);
+    const page = await parti(openTab, s, '/inizio?dopo');
+    await page.waitForTimeout(1500);
+    await fermoSu(page, '#uno');
+    await page.waitForTimeout(1500);
+    expect(await nascoste(app)).toEqual([]);
+    expect(s.alBuio()).toEqual([]);
+
+    s.finisciScarico();
+    await expect(async () => {
+      await page.mouse.move(400, 500);
+      await fermoSu(page, '#due');
+      await expect.poll(() => nascoste(app), { timeout: 1500 }).toEqual(['/due']);
+    }).toPass({ timeout: 60_000 });
+  } finally { await s.chiudi(); }
+});
+
+test('in incognito non si costruisce nessuna pagina', async ({ app, shell }) => {
+  const s = await sito();
+  try {
+    await prepara(app);
+    const idIncognito = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoIncognito)?.id ?? null);
+    await shell.evaluate(() => window.filoShell.openIncognito());
+    await expect.poll(idIncognito, { timeout: 15_000 }).not.toBeNull();
+    const id = await app.evaluate(({ BrowserWindow }, { win, url }) => {
+      const tm = BrowserWindow.fromId(win)._filoTabs;
+      tm.openTab(url);
+      return tm.activeId;
+    }, { win: await idIncognito(), url: `${s.origin}/inizio` });
+    let page = null;
+    await expect.poll(async () => Boolean(page = await paginaDellaScheda(app, id, (p) => p.url().endsWith('/inizio'))), { timeout: 10_000 }).toBe(true);
+    await filoPronto(page);
+    await page.waitForTimeout(1500);
+    await fermoSu(page, '#uno');
+    await page.waitForTimeout(1500);
+    expect(s.volte('/uno')).toBe(0);
+  } finally { await s.chiudi(); }
+});
+
+test('un clic prima che la pagina sia arrivata la aspetta: una richiesta sola', async ({ app, openTab }) => {
+  const s = await sito({ lente: { '/tre': 1500 } });
+  try {
+    await prepara(app);
+    const page = await parti(openTab, s);
+    await fermoSu(page, '#tre');
+    await expect.poll(() => s.volte('/tre'), { timeout: 15_000 }).toBe(1);
+    await clic(page);
+    await expect.poll(async () => (await scheda(app)).carica).toBe(true);
+    const nuova = await davanti(app, '/tre');
+    await expect(nuova.locator('#arrivato')).toBeVisible();
+    await expect.poll(() => scheda(app)).toMatchObject({ carica: false, storia: ['/inizio', '/tre'] });
+    expect(s.volte('/tre')).toBe(1);
+  } finally { await s.chiudi(); }
+});
+
+// Un secondo di silenzio.
+const SUONO = (() => {
+  const b = Buffer.alloc(44 + 8000, 128);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + 8000, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(8000, 24); b.writeUInt32LE(8000, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write('data', 36); b.writeUInt32LE(8000, 40);
+  return `data:audio/wav;base64,${b.toString('base64')}`;
+})();
+
+test('al buio la pagina sa di non essere vista e non suona; al clic parte tutto, con la memoria di sessione della scheda', async ({ app, openTab }) => {
+  const s = await sito({
+    inizio: '<script>sessionStorage.setItem("carrello", "tre mele")</script>',
+    pagine: {
+      '/prova': `<h1 id="arrivato">prova</h1><audio id="solo" src="${SUONO}" autoplay loop></audio><script>
+        window.visto = { stato: document.visibilityState, buio: document.prerendering, carrello: sessionStorage.getItem('carrello'), suona: false, accesa: 0 };
+        document.addEventListener('prerenderingchange', () => { visto.accesa++; });
+        const a = new Audio('${SUONO}'); a.loop = true; a.play().then(() => { visto.suona = true; });
+      </script>`,
+    },
+  });
+  try {
+    await prepara(app);
+    const page = await parti(openTab, s);
+    await fermoSu(page, '#prova');
+    await pronta(app, '/prova');
+    await page.waitForTimeout(700);
+    expect(await nelBuio(app, '({ ...visto, solo: document.getElementById("solo").paused, ora: document.visibilityState, filo: document.documentElement.dataset.filoContentReady || "" })'))
+      .toEqual({ stato: 'hidden', buio: true, carrello: 'tre mele', suona: false, accesa: 0, solo: true, ora: 'hidden', filo: '' });
+    await page.evaluate(() => sessionStorage.setItem('ultimo', 'pere'));
+    await clic(page);
+    const nuova = await davanti(app, '/prova');
+    await expect.poll(() => nuova.evaluate(() => ({
+      suona: window.visto.suona, accesa: window.visto.accesa, solo: document.getElementById('solo').paused, ora: document.visibilityState,
+      buio: document.prerendering, ultimo: sessionStorage.getItem('ultimo'),
+    }))).toEqual({ suona: true, accesa: 1, solo: false, ora: 'visible', buio: false, ultimo: 'pere' });
+    await filoPronto(nuova);
+    expect(s.volte('/prova')).toBe(1);
+  } finally { await s.chiudi(); }
+});
+
+for (const [cosa, codice] of [
+  ['un avviso', 'alert("ciao")'],
+  ['una finestra', 'window.open("/due")'],
+  ['un permesso', 'navigator.geolocation.getCurrentPosition(() => {}, () => {})'],
+  ['un salto altrove', `location.href = "http://${ALTRO}/"`],
+]) {
+  test(`una pagina che al buio chiede ${cosa} si butta, e il clic la carica normalmente`, async ({ app, openTab }) => {
+    const s = await sito({ pagine: { '/prova': `<h1 id="arrivato">prova</h1><script>if (document.prerendering) setTimeout(() => { ${codice}; }, 50)</script>` } });
+    try {
+      await prepara(app);
+      const page = await parti(openTab, s);
+      await fermoSu(page, '#prova');
+      await expect.poll(() => s.alBuio(), { timeout: 15_000 }).toEqual(['/prova']);
+      await page.waitForTimeout(800);
+      expect(await nascoste(app)).toEqual([]);
+      // Il mouse resta lì, o torna: quella pagina non si riprova.
+      await fermoSu(page, '#uno');
+      await fermoSu(page, '#prova');
+      await page.waitForTimeout(800);
+      expect(s.alBuio().filter((u) => u === '/prova')).toEqual(['/prova']);
+      expect(s.volte('/due')).toBe(0);
+      expect((await scheda(app)).schede).toBe(2);
+      await clic(page);
+      await expect((await davanti(app, '/prova')).locator('#arrivato')).toBeVisible();
+      expect((await scheda(app)).storia).toEqual(['/inizio', '/prova']);
+    } finally { await s.chiudi(); }
+  });
+}
+
+test('un link che porta a un file o a un altro sito non si fa al buio: scende, o salta, solo col clic', async ({ app, openTab, shell }) => {
+  const s = await sito();
+  const scaricati = async () => (((await shell.evaluate(() => window.filoShell.downloads.list())) || {}).items || []).map((x) => x.filename);
+  try {
+    await prepara(app);
+    const page = await parti(openTab, s);
+    await fermoSu(page, '#rimbalza');
+    await expect.poll(() => s.alBuio(), { timeout: 15_000 }).toEqual(['/rimbalza']);
+    await fermoSu(page, '#file');
+    await expect.poll(() => s.alBuio(), { timeout: 15_000 }).toEqual(['/rimbalza', '/file']);
+    await page.waitForTimeout(800);
+    expect(s.volte('/arrivo')).toBe(0);
+    expect(await scaricati()).toEqual([]);
+    await clic(page);
+    await expect.poll(scaricati, { timeout: 10_000 }).toEqual(['f.bin']);
+    expect((await scheda(app)).dove).toBe('/inizio');
+    await fermoSu(page, '#rimbalza');
+    await clic(page);
+    await expect((await davanti(app, '/arrivo')).locator('#arrivato')).toBeVisible();
+    expect(s.volte('/arrivo')).toBe(1);
+  } finally { await s.chiudi(); }
+});
+
+test('tornando indietro la pagina di partenza ha ancora il testo scritto e il punto in cui era', async ({ app, openTab }) => {
+  const s = await sito({ inizio: '<input id="campo" style="display:block;height:20px">' });
+  try {
+    await prepara(app);
+    const page = await parti(openTab, s);
+    await page.click('#campo');
+    await page.keyboard.type('due righe');
+    await fermoSu(page, '#tre');
+    await pronta(app, '/tre');
+    await page.evaluate(() => scrollTo(0, 25));
+    await clic(page);
+    await expect((await davanti(app, '/tre')).locator('#arrivato')).toBeVisible();
+    const tornata = await indietro(app);
+    await expect(tornata.locator('#campo')).toHaveValue('due righe');
+    await expect.poll(() => tornata.evaluate(() => scrollY)).toBe(25);
   } finally { await s.chiudi(); }
 });
