@@ -74,8 +74,9 @@ test('le azioni della scheda valgono per la scheda, quelle del filmato per il fi
   await expect(menu.pannelli).toHaveCount(0);
   await suona(page);
   await page.mouse.click(150, 100, { button: 'right' });
-  await menu.icona('playPause').first().click();
-  await expect.poll(() => page.evaluate(() => document.getElementById('esca')?.paused)).toBe(true);
+  // Il mouse che va sul menu fa togliere il filmatino alla pagina: si guarda l'elemento, anche se è già staccato.
+  await menu.icona('mute').first().click();
+  await expect.poll(() => page.evaluate(() => window.ultima.muted)).toBe(false);
 });
 
 test('il video vero tiene in cima i suoi comandi, anche dentro un collegamento', async ({ openTab, testServer }) => {
