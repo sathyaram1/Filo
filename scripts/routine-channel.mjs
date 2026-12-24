@@ -2689,6 +2689,9 @@ if (isMain) {
     }
     // Il piano di un lavoro grosso (SPEC-RIDISEGNO-LAVORO.md § 2): da file, intero, e da solo.
     if (intento === 'piano') {
+      const { readRole } = await import('./lib/routine-role.mjs');
+      const nonTuo = pianoNonTuo(readRole(ROOT));
+      if (nonTuo) { console.error(nonTuo); process.exit(1); }
       const altri = Object.keys(data).filter((k) => k !== 'piano');
       if (typeof data.piano !== 'string' || altri.length) {
         console.error(`deliver piano vuole solo --piano <file.md>${altri.length ? ` (non ${altri.map((k) => `--${k}`).join(', ')})` : ''}: non ho consegnato niente.`);
