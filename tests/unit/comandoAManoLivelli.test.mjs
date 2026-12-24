@@ -78,7 +78,7 @@ test('#1840: la chiave in un comando battuto a mano l\'ha scritta l\'utente (la 
   assert.equal(risposta(cmd), 'conferma', 'battuto a mano: come il link con la stessa chiave scritta dall\'utente');
   assert.equal(risposta(''), 'no', 'incollato: la chiave non l\'ha scritta lui');
   const corpo = corpoDa(sorgenteHandlers(), 'async function decisioneComandoAMano(', '\n}\n');
-  assert.match(corpo, /contesto = \{ impostazioni, richiesta: daFuori === true \? '' : cmd, aMano: daFuori !== true \}/, 'solo una riga battuta, mai una incollata, chiede un OK per cancellare (#1909.7)');
+  assert.match(corpo, /contesto = \{ impostazioni, richiesta: daFuori === true \? '' : cmd, aMano: daFuori === false \}/, 'solo una riga dichiarata battuta, mai una incollata o senza dichiarazione, chiede un OK per cancellare (#1909.7)');
   assert.match(corpo, /Levels\.ingressi\(action, contesto\)/);
 });
 
