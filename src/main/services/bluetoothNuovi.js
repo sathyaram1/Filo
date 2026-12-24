@@ -398,12 +398,21 @@ function dialogo(piattaforma, chiedi) {
         const c = r === aMeta && !DOMANDA_FINITA.test(r) ? null : richiestaAgente(r);
         if (c && r === aMeta) testo = '';
         if (c && c.tipo === 'ConfirmOnly') ingresso.scrivi('yes');
-        else if (c && c.tipo === 'DisplayPin') chiedi(c);
-        else if (c) rispondi(c, ingresso, (x, i) => i.scrivi(x && x.si ? (c.tipo === 'ProvidePin' ? x.pin : 'yes') : 'no'));
+        else if (c && c.tipo === CODICE_BT.MOSTRA) chiedi(c);
+        else if (c) rispondi(c, ingresso, (x, i) => i.scrivi(x && x.si ? (c.tipo === CODICE_BT.SCRIVI ? x.pin : 'yes') : 'no'));
         if (FINE_LINUX.test(r)) { finito = true; ingresso.chiudi(); break; }
       }
     },
-  });
+  };
+}
+
+// Il computer vero. `chiedi({ tipo, pin })` → Promise<{ si, pin? }>: lo passa chi abbina (la domanda va alla home).
+async function abbinaSulComputer(p, { chiedi }) {
+  const C = require('./comandiSistema');
+  const piattaforma = process.platform;
+  if (piattaforma === 'darwin') return interpretaAbbina(await C.eseguiScript('bt-abbina', { indirizzo: p.indirizzo }), piattaforma);
+  const { stato, suVoce, suTesto } = dialogo(piattaforma, chiedi);
+  const u = await eseguiInterattivo('bt-abbina', { indirizzo: p.indirizzo, ...(piattaforma === 'win32' ? { le: p.le === true } : {}) }, { scadenzaMs: 120 * 1000, suVoce, suTesto });
   return interpretaAbbina(u, piattaforma, stato);
 }
 
