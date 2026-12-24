@@ -71,10 +71,9 @@ test('in chat la ricerca fermata dice che la parola è la password del proxy, an
   const page = await pagina(app, 'filo://newtab');
   await chiedi(page, 'cercami quel brano', 1);
   expect(await ricerche(app)).toEqual([]);
-  const riga = page.locator('.dash-activity-row', { hasText: CAUSA });
-  await expect(riga).toHaveCount(1);
-  if (!(await riga.isVisible())) await page.locator('.dash-activity-head').first().click();
-  await expect(riga).toBeVisible();
+  await expect(page.locator('.dash-activity-row', { hasText: CAUSA })).toHaveCount(1);
+  await page.locator('.dash-activity-head').first().click();
+  await expect(page.getByRole('button', { name: CAUSA })).toBeVisible();
   await page.screenshot({ path: 'tests/.shots/uscita-password-proxy-chat.png' });
 
   let id = null;
