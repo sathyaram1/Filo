@@ -128,7 +128,7 @@ function installa({ ipcRenderer, window: w, evento = null, ora = Date.now }) {
   function finito(el) {
     const c = cambi.get(el) || {};
     cambi.delete(el);
-    if (diverso(el) && c.utente && (c.tirato || !el.paused)) {
+    if (diverso(el) && c.utente && (c.inPausa || !el.paused)) {
       scelta.volume = el.volume;
       racconta({ scelto: true });
       return;
