@@ -1232,7 +1232,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         }
         results.push({ action: a, res, rendered });
         azioniViste.push(rendered);
-        ricordaLettoInChat([rendered]);
+        ricordaLettoInChat([rendered], [], azioniViste);
         await segnaFonteLetta(chatId, fontiLette, rendered);
         registraNelCompito(rendered);
       };
