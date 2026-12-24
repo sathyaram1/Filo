@@ -50,7 +50,8 @@
     if (!stored.models && global.SN_TEST_MODELS && global.SN_TEST_MODELS.models) {
       stored.models = { ...global.SN_TEST_MODELS.models };
     }
-    return regole(deepMerge(DEFAULT_SETTINGS, stored));
+    const fuse = deepMerge(DEFAULT_SETTINGS, stored);
+    return regole(P ? P.sovrapponi(fuse, salvato) : fuse);
   }
 
   function regole(settings) { return attesaAnteprima(siti(settings)); }
