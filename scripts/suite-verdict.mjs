@@ -48,6 +48,7 @@
 //
 //   --chiavi scrive le chiavi dell'allarme (scripts/build-alarm.mjs), una per
 //   riga: cosa è rotto, perché il server non apra un doppione per lo stesso guasto.
+//   --prove la cartella dei file di prova (di serie tests/), per dire quali una corsa incompleta non ha raggiunto.
 //   --errori scrive l'errore di ogni rosso nuovo, per il testo del feedback.
 //
 //   Come si produce il JSON (Playwright ≥ 1.49):
