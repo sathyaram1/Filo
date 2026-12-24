@@ -277,11 +277,12 @@
       const forte = (p) => !DI_TUTTI.has(p) && voci.some((v) => v.testa.some((w) => parente(p, w)));
       const sue = certe.length ? certe : voci.filter((v) => cosa.some((p) => forte(p) && v.testa.some((w) => parente(p, w))));
       if (!sue.length) return null;
-      // Ogni altra parola dev'essere di Filo: un complemento che la funzione non ha («di amazon») dice che è di altri.
+      // Ogni altra parola dev'essere di Filo: un complemento che la funzione non ha («di amazon») dice che è di altri. Le
+      // descrizioni non contano: spiegano con parole di tutti («la banca», «il router»).
       const deiSiti = cosa.some((p) => ANCHE_DEI_SITI.has(p));
       const sullaPagina = sue.some((v) => v.titolo.some((w) => stessa(w, 'pagina')));
-      const nota = (p) => forte(p) || DI_FILO.has(p) || sue.some((v) => v.tutte.some((w) => stessa(p, w))
-        || (!DI_TUTTI.has(p) && parole(normalizzaDomanda(v.cap.desc || '')).includes(p)));
+      const nota = (p) => forte(p) || DI_FILO.has(p) || QUALITA.has(p) || (SU_COSA_LAVORA.has(p) && (complementi.has(p) || !cosa.includes(p)))
+        || (DI_TUTTI.has(p) ? sue : voci).some((v) => v.tutte.some((w) => stessa(p, w)));
       const suaPagina = (p) => UNA_PAGINA.has(p) && (sullaPagina || !deiSiti);
       if (!certe.length && !cosa.every((p) => nota(p) || suaPagina(p))) return null;
       // Chi lavora sulle pagine lo fa in ogni sito: «lo zoom su amazon» è di Filo, «la ricerca su amazon» no.
