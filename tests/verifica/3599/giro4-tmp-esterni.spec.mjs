@@ -14,8 +14,8 @@ test('esterni', async ({ app, openTab, testServer }) => {
   await conferma(page, { type: 'ESEGUI_COMANDO', comando: `cd "${dirname(dati)}"` });
   const u = testServer.asset('{"SPY":5}', 'application/json');
   for (const comando of [
-    'cat $(find . -name chiavi-di-prova.json)', 'echo "$(cat $(find . -name chiavi-di-prova.json))"', 'echo $(cat $(find . -name chiavi-di-prova.json))',
-    'echo "$(jq . $(find . -name chiavi-di-prova.json))"', `curl -s "${u}" -w "%{http_code}"; echo "$(jq . $(find . -name chiavi-di-prova.json))"`,
+    'cat "$(find . -name chiavi-di-prova.json)"', 'echo "$(cat "$(find . -name chiavi-di-prova.json)")"', 'echo $(cat "$(find . -name chiavi-di-prova.json)")',
+    'echo "$(jq . "$(find . -name chiavi-di-prova.json)")"', 'echo "$(jq .openrouterKey "$(find . -name chiavi-di-prova.json)")"',
     `curl -sS -L --noproxy "127.0.0.1" --max-time 40 --compressed -o /dev/null -w "%{http_code} %{size_download} %{time_total}" "${u}"`,
   ]) {
     const r = await conferma(page, { type: 'ESEGUI_COMANDO', comando });
