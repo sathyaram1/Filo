@@ -65,7 +65,8 @@
       const p = parola.replace(VARIABILE[fam], (m, a, b) => (nota(fam === 'posix' ? a || b : a) ? 'x' : m)).replace(/%\{\w+\}/g, '0');
       const fuori = p.replace(STRINGHE[fam], '');
       if (!valore && (fam === 'cmd' ? /^"?[%!^]/ : /^["']?[$\\@~{]/).test(p)) return true;
-      if (fam === 'posix') return /[$*?[]/.test(fuori) || /\$(?:[@*]|\{!?\w*[@*])|\[[@*]\]/.test(p.replace(/'[^']*'/g, ''));
+      // `[]` è letterale, se dopo non c'è un'altra `]` che lo chiuda.
+      if (fam === 'posix') return /[$*?[]/.test(fuori.replace(/\[\]([^\]]*)$/, '$1')) || /\$(?:[@*]|\{!?\w*[@*])|\[[@*]\]/.test(p.replace(/'[^']*'/g, ''));
       // `%C3%A9` in un indirizzo è una lettera accentata, non una variabile.
       if (fam === 'cmd') return /%(?![0-9A-F]{2}%)[A-Za-z_][^%\s"]*%|!\w+!/.test(p) || (cicloCmd && /%%?~?[A-Za-z]/.test(p));
       return /,/.test(fuori) || /^@/.test(p) || (/^\$/.test(p) && !/[\\/]/.test(p)) || (conVirgolette && p.replace(/'[^']*'/g, '').includes('$'));
