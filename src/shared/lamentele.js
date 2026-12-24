@@ -77,7 +77,7 @@
   const parente = (a, b) => {
     if (stessa(a, b)) return true;
     const n = inizioComune(a, b);
-    if (soloLaVocale(a, b) || n < Math.max(5, Math.min(a.length, b.length) - 2)) return false;
+    if (soloLUltima(a, b) || n < Math.max(5, Math.min(a.length, b.length) - 2)) return false;
     return NOME_DI_AZIONE_RE.test(a.slice(n)) || (n >= 7 && a.length - n <= 2);
   };
 
