@@ -153,6 +153,14 @@
       if (!m) continue;
       const tag = m[2].toLowerCase();
       if (muto) { if (m[1] && tag === muto) muto = ''; continue; }
+      if (tag === 'style' && !m[1]) {
+        FINE_STILE.lastIndex = i;
+        const chiusa = FINE_STILE.exec(h);
+        if (!chiusa) break;
+        out.push({ t: 'stile', css: h.slice(i, chiusa.index) });
+        i = chiusa.index;
+        continue;
+      }
       if (MUTI.has(tag)) { if (!m[1] && h[fine - 1] !== '/') muto = tag; continue; }
       if (m[1]) out.push({ t: 'chiudi', tag });
       else out.push({ t: 'apri', tag, attr: tag === 'a' || tag === 'img' ? attributi(h.slice(da + 1 + m[0].length, fine)) : {} });
