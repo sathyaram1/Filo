@@ -3258,7 +3258,7 @@
           mai: ['mai'],
         };
         const b = parsePrefBool(v);
-        const modo = Object.keys(parole).find((k) => parole[k].includes(s)) || (b === null ? null : (b ? 'sempre' : 'mai'));
+        const modo = Object.keys(parole).find((k) => parole[k].includes(s)) || (b === null ? null : (b ? 'spina' : 'mai'));
         if (!modo) return null;
         return {
           partial: { precarico: { paginaPronta: modo } },
