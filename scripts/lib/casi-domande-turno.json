@@ -64,6 +64,8 @@
   { "m": "grazie mille!", "ricordi": false, "chiede": [] },
   { "m": "quanto fa 12 per 12?", "ricordi": false, "chiede": [] },
   { "m": "spiegami bene la relatività generale con esempi", "ricordi": null, "chiede": [] },
+  { "m": "cosa ho salvato per dopo?", "ricordi": null, "chiede": [] },
+  { "m": "dov'era quella ricetta che avevo salvato?", "ricordi": null, "chiede": [] },
 
   { "m": "cosa mi avevi detto della bottarga?", "ricordi": true, "chiede": [] },
   { "m": "come si chiamava quel ristorante di Lisbona?", "ricordi": true, "chiede": [] },
