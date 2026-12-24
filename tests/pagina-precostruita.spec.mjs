@@ -147,6 +147,10 @@ test('mouse fermo e clic: la pagina è già lì, senza una richiesta in più e i
       await pronta(app, `/${id}`);
       expect((await scheda(app)).dove).toBe('/inizio');
       await page.waitForTimeout(400);
+      console.log('MEMORIA', JSON.stringify(await app.evaluate(({ app, webContents }) => {
+        const m = new Map(app.getAppMetrics().map((p) => [p.pid, Math.round((p.memory.privateBytes || p.memory.workingSetSize) / 1024)]));
+        return webContents.getAllWebContents().map((wc) => [wc.getURL().slice(0, 40), wc.getOSProcessId(), m.get(wc.getOSProcessId())]);
+      })));
       const prima = s.richieste.length;
       tempi.push(await clicMisurato(app, page, `#${id}`));
 
