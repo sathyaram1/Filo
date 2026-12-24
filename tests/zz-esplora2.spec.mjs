@@ -36,6 +36,7 @@ test('clic veri su pagine appena disegnate', async ({ app, openTab, testServer }
       return wc._filoGestoAlle ? 'conta' : 'NO';
     });
     console.log(`${nome}: gesto ${s}, finestre ${aperte.length}`);
+    if (nome === 'riquadroAltro') expect(aperte.length, nome).toBe(1);
   }
   await new Promise((r) => { server.closeAllConnections?.(); server.close(r); });
   expect(1).toBe(1);
