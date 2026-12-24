@@ -2234,7 +2234,7 @@ test('sezioni: ogni scheda di Gestione sta in una sezione sola, e nessuna resta 
     inbox: 'feedback', queue: 'feedback', waiting: 'feedback', resolved: 'feedback', archived: 'feedback',
     fbstats: 'feedback', stats: 'feedback',
     automation: 'routine', compiti: 'routine', ricorrenti: 'routine', crediti: 'routine', log: 'routine',
-    utenti: 'utenti', contatori: 'utenti', predefiniti: 'predefinite',
+    utenti: 'utenti', contatori: 'utenti', predefiniti: 'predefinite', partenze: 'predefinite',
   };
   for (const [tab, sez] of Object.entries(attese)) assert.equal(MR.sezioneDiScheda(tab), sez, tab);
   const tutte = MR.SEZIONI.flatMap((s) => s.schede);
