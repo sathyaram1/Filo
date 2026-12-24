@@ -374,6 +374,10 @@ o lasciarlo riprovare (azione `automazione`, che lo accende subito anche se è
 fermo). Contano le chiusure, non le
 scritture nel taccuino: una sessione che scrive all'inizio e poi cade
 (contesto esaurito, processo ucciso, limite di sessione) non è chiusa bene.
+Un **fermo lungo** non aspetta quel tempo: se è fermo su un guasto suo da
+quattro ore, contate dal primo guasto della fila, e ci sono segnali non letti,
+la stessa domanda si apre subito e dice da quando è fermo e quanti segnali
+aspettano. Non si apre mentre un suo tentativo è in corso.
 Una domanda alla volta, e la prima sessione chiusa bene la rende superata. Va
 diretta all'owner, senza passare dal compito che smista le domande: lì un
 guasto si chiude con un lavoro che lo cura, e questo lo curerebbe il
