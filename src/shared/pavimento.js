@@ -186,7 +186,7 @@
   const ETICHETTA_IT = new RegExp(`\\b[Cc]odic[ei]\\s+(?:(?:d(?:i|el|ella|ello|ei|egli|elle)\\s+|dell['’]\\s*|per\\s+(?:(?:il|lo|la|i|gli|le)\\s+|l['’]\\s*))(?:${POSSESSIVO_IT_EN}\\s+)?)?`
     + `([a-zà-ÿ]{3,})(?:${CAMBIO}|\\s*(?:[:=#]|è|\\bn\\.?|\\bnr\\.?)?)\\s*$`);
   const DETERMINANTE_EN = `(?:the|a|an|this|that|${POSSESSIVO_IT_EN})`;
-  // Senza un punto attaccato davanti: «Booking.com code» è il codice di un servizio.
+  // Senza un punto attaccato davanti: «Crypto.com code» è il codice di un servizio.
   const ETICHETTA_EN = new RegExp(`(?<![.@/])\\b(?:([a-z][a-z-]{2,})\\s+codes?|[Cc]odes?\\s+(?:of\\s+(?:${DETERMINANTE_EN}\\s+)?|for\\s+${DETERMINANTE_EN}\\s+)([a-z][a-z-]{2,}))`
     + `(?:${CAMBIO}|\\s*(?:[:=#]|\\bis\\b|\\bno\\.?)?)\\s*$`);
   // Quello che si chiude senza essere una porta: il suo codice resta un segreto, come «compte» e «app» in RESTA_ALTRE.
