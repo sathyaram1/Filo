@@ -117,7 +117,7 @@
     // Sul Mac Scrivania e Documenti possono stare su iCloud senza che il percorso lo dica.
     const prima = P.nomeNorm(r.segs[c.home.segs.length] || '');
     if (!c.win && (prima === 'documents' || prima === 'desktop')
-      && c_e([...c.home.segs, 'Library', 'Mobile Documents', 'com~apple~CloudDocs', r.segs[c.home.segs.length]])) return true;
+      && trovato([...c.home.segs, 'Library', 'Mobile Documents', 'com~apple~CloudDocs', r.segs[c.home.segs.length]])) return true;
     for (let n = r.segs.length; n >= c.home.segs.length; n--) {
       if (SEGNI_DI_SINCRONIA.some((s) => c_e([...r.segs.slice(0, n), s]))) return true;
     }
