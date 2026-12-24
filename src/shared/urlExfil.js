@@ -1094,7 +1094,7 @@
   // sono i file e gli appunti che spedirebbe. `collegamenti` = Map indirizzo → valori, i link dei mittenti già letti.
   function valutaUscita(action, {
     segreti = [], azioni = [], pagina = null, letti = [], parole = '', memoria = '', daPagina = false, domanda = '',
-    perimetro = null, allegati = [], collegamenti = null,
+    perimetro = null, allegati = [], collegamenti = null, preparabile = false,
   } = {}) {
     const tipo = String((action && action.type) || '').toUpperCase();
     const verbo = verboUscita(tipo);
