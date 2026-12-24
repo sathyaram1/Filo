@@ -269,9 +269,9 @@ test('#2407 una scheda con del testo non inviato non si sospende: dalla riga e i
   await pagina.keyboard.type('Una risposta lunga che non ho ancora mandato');
   await expect.poll(async () => (await schedaDi(app, url))?.sporca, { timeout: 8_000 }).toBe(true);
   const { id } = await schedaDi(app, url);
-  await tornaAllaHome(app);
   // Misurata prima che ci scrivesse: il controllo che conta è quello del momento del clic.
   await computerFinto(app, { scheda: id, url });
+  await tornaAllaHome(app);
   const page = await home(app);
   await apri(page);
   const scheda = riga(page, 'Il gioco del serpente');
