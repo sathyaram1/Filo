@@ -219,6 +219,16 @@ function perimetroLettura(sender, cartella = null) {
     if (!gitVisti.has(dir)) gitVisti.set(dir, require('./terminal').gitLanciaIn(dir));
     return gitVisti.get(dir);
   } });
+  // #3782 — lo stesso per una scrittura di git, che fa partire anche gli hook di commit, checkout e push.
+  const gitScritti = new Map();
+  Object.defineProperty(perimetro, 'gitLanciaScrivendo', { value: (dir) => {
+    if (!gitScritti.has(dir)) gitScritti.set(dir, require('./terminal').gitLanciaScrivendoIn(dir));
+    return gitScritti.get(dir);
+  } });
+  // #3782 — i profili di PowerShell stanno nella cartella Documenti vera, che Windows può tenere in OneDrive.
+  let documenti = '';
+  try { documenti = require('electron').app.getPath('documents') || ''; } catch (_) {}
+  Object.defineProperty(perimetro, 'documenti', { value: documenti });
   return perimetro;
 }
 
