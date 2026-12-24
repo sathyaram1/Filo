@@ -481,9 +481,9 @@ class Lettore {
           return true;
         }
         if (aperte === 1) return false;
-      } else if (c === '"' || c === "'" || c === '`' || c === '\\' || c === '\n') return false;
+      } else if ('"\'`\\\n'.includes(c)) break;
     }
-    return false;
+    return dubbio('un conto con delle virgolette');
   }
 }
 
