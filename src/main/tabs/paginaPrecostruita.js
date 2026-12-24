@@ -154,6 +154,7 @@ function segui(v) {
         v.partita = true;
         v.eventi = [{ nome: 'did-start-loading', args: [args[0]] }];
       }
+      if (nome === 'did-fail-load' && args[4] && args[3] !== url) return;
       if (v.partita && !(nome === 'did-start-loading' && v.eventi.length === 1)) v.eventi.push({ nome, args });
     });
   }
