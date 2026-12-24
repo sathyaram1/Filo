@@ -40,7 +40,7 @@ function conLeParole(v, parole) {
 }
 
 /**
- * PURA. `voci` dalla più recente, `azione` coi campi del modello e i sì già normalizzati. Senza `tutte` né `quante` è una
+ * PURA. `voci` dalla più recente, `azione` coi campi del modello e i sì già normalizzati. Senza `tutto` né `quante` è una
  * voce sola, l'ultima che corrisponde: chi dice «la password che ho copiato» ne intende una. Torna { voci, altre, incerta }.
  */
 function scegli(voci, azione, { rimette = false } = {}) {
