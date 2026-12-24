@@ -177,15 +177,19 @@ class Lettore {
         return;
       }
       if (c === '(') {
-        if (cmd.parole.length && /^\(\s*\)/.test(s.slice(this.i, this.i + 40))) {
+        const prima = cmd.parole[cmd.parole.length - 1];
+        // `a=(…)`: un elenco di parole, che più avanti può diventare un comando.
+        const elenco = !!prima && s[this.i - 1] === '=' && ASSEGNA.test(prima.grezzo || '');
+        if (prima && !elenco && /^\(\s*\)/.test(s.slice(this.i, this.i + 40))) {
           this.funzioni = true;
           this.i = s.indexOf(')', this.i) + 1;
           chiudi();
           continue;
         }
-        if (due === '((' && this.aritmetica(this.i)) { cmd.parole.push({ testo: '((', letterale: false, regioni: [] }); continue; }
+        if (due === '((' && this.aritmetica(this.i)) { cmd.parole.push({ testo: '((', letterale: true, regioni: [] }); continue; }
         this.i += 1;
-        dentro(() => this.lista(')', { composto: true, assegna: ctx.assegna }));
+        dentro(() => this.lista(')', elenco ? { composto: true, assegna: true, elenco } : sotto(ctx)));
+        if (elenco) continue;
         cmd.parole.push({ testo: '(', letterale: cmd.parole.length === 0, regioni: [] });
         continue;
       }
