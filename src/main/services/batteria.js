@@ -296,7 +296,7 @@ async function leggiSalute(c) {
 
 // ── Il consiglio: il codice prepara le mosse possibili coi loro minuti, il modello sceglie se e quale dire ──
 
-const chiaveMossa = (m) => m.chiave || `${m.tipo}:${m.modalita}`;
+const chiaveMossa = (m) => m.chiave || `${m.tipo}:${m.modalita || ''}`;
 function mosse(d, mod) {
   if (!d || d.tipo !== 'scarica' || !d.minuti || !consumi) return [];
   const out = [];
