@@ -21,7 +21,6 @@ let MSG;
 let FRASE;
 let acceso;
 const handlers = new Map();
-const fetchVero = globalThis.fetch;
 const chiama = (msg) => handlers.get(msg.type)(msg, { isShell: true }, 'filo://manage/manage.html');
 const risposta = (status, body) => ({ ok: status < 400, status, json: async () => body, text: async () => JSON.stringify(body) });
 
