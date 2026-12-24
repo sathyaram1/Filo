@@ -77,8 +77,12 @@ const tornaEParte = async (pulsanteDentro, { app, openTab, testServer }) => {
   await page.waitForTimeout(4500);
   expect(await nelComponente(page)).toBe('');
 };
-test('in un editor dentro un componente della pagina il commento torna dopo la ricarica, e inviato dal pulsante lì dentro non ricompare', tornaEParte(true));
-test('in un editor dentro un componente della pagina il commento torna dopo la ricarica, e inviato dal pulsante fuori non ricompare', tornaEParte(false));
+test('in un editor dentro un componente della pagina il commento torna dopo la ricarica, e inviato dal pulsante lì dentro non ricompare', async ({ app, openTab, testServer }) => {
+  await tornaEParte(true, { app, openTab, testServer });
+});
+test('in un editor dentro un componente della pagina il commento torna dopo la ricarica, e inviato dal pulsante fuori non ricompare', async ({ app, openTab, testServer }) => {
+  await tornaEParte(false, { app, openTab, testServer });
+});
 
 test('un editor che sembra vuoto ma ha dentro caratteri che non si vedono ritrova il testo', async ({ app, openTab, testServer }) => {
   // Ognuno dei cinque, da solo, in un editor suo.
