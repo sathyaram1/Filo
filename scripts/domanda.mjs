@@ -202,7 +202,9 @@ function argomentiDelloSmistamento(resto) {
     if (v === undefined) return { errore: `--${m[1]} vuole un valore.` };
     out[m[1]] = v;
   }
-  const mancano = spec.servono.filter((k) => out[k] === undefined || (out[k] !== '-' && !String(out[k]).trim()));
+  // Col feedback già scelto (#3737) non se ne apre uno: chiave, titolo e testo non servono.
+  const sceltoGia = op === 'guasto' && out.di !== undefined;
+  const mancano = (sceltoGia ? ['resoconto'] : spec.servono).filter((k) => out[k] === undefined || (out[k] !== '-' && !String(out[k]).trim()));
   if (mancano.length) return { errore: `smista ${op} vuole ${mancano.map((k) => `--${k}`).join(', ')}.\n${USO}` };
   const daStdin = Object.keys(out).filter((k) => out[k] === '-');
   if (daStdin.some((k) => k !== 'testo')) return { errore: 'da stdin arriva solo --testo: gli altri campi si scrivono sulla riga.' };
