@@ -104,10 +104,11 @@
     if (m.pending && turn) { out.pending = true; return out; }
     if (m.pending || m.interrupted) { out.interrupted = true; return out; }
     // Fermata dall'utente (#792): resta detta così, col suo Riprova, anche riaprendo la chat.
-    if (m.stopped === true) { out.stopped = true; return out; }
+    // Le carte arrivate prima di fermarsi o di cadere l'utente le ha già viste: restano (#1269).
+    if (m.stopped === true) return { ...out, stopped: true, ...listaDi(m) };
     const rimedio = rimedioDi(m.rimedio);
     if (rimedio) out.rimedio = rimedio;
-    if (m.error) { out.error = str(m.error) || 'nessuna risposta'; return out; }
+    if (m.error) return { ...out, error: str(m.error) || 'nessuna risposta', ...listaDi(m) };
     const reply = str(m.reply);
     if (reply) out.reply = reply;
     // «Svuota la chat» chiesto a parole: la bolla tiene il suo tasto, così la richiesta sopravvive ad Annulla e ai cambi di mazzo.
