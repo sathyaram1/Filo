@@ -148,6 +148,24 @@ test('Linux: cambiare uscita porta con sé solo i suoni che stavano su quella di
   assert.deepEqual(uno.chiamate('pactl'), ['move-sink-input 812 bluez_output.AC_BF_71_00_11_22.1'], 'l\'uscita del computer resta la sua');
 });
 
+test('Linux: l\'uscita sulle cuffie appena collegate sposta gli stessi suoni di un clic nell\'app Volume', { skip: SENZA_SH }, () => {
+  const pc = computerFinto({ pactl: PACTL });
+  const u = pc.esegui('bt-uscita', { indirizzo: 'AC:BF:71:00:11:22', nome: 'WH-1000XM4' }, 'linux');
+  assert.equal(u.primo('uscita'), 'spostata');
+  assert.deepEqual(pc.chiamate('pactl').filter((c) => /^(set|move)/.test(c)),
+    ['set-default-sink bluez_output.AC_BF_71_00_11_22.1', 'move-sink-input 812 bluez_output.AC_BF_71_00_11_22.1'], 'chi stava altrove resta lì');
+  assert.equal(pc.esegui('bt-uscita', { indirizzo: 'AC:BF:71:00:11:22', nome: 'WH-1000XM4' }, 'linux').primo('uscita'), 'gia');
+});
+
+test('Linux: cambiare microfono cambia quello del computer, porta con sé chi stava su quello di prima e non tocca l\'uscita', { skip: SENZA_SH }, () => {
+  const pc = computerFinto({ pactl: PACTL });
+  const yeti = 'alsa_input.usb-Blue_Yeti.analog-stereo';
+  assert.deepEqual(A.interpretaSpostamento(pc.esegui('audio-uscita', { uscita: yeti, flusso: 'ingresso' }, 'linux')), { ok: true });
+  assert.deepEqual(pc.chiamate('pactl').filter((c) => /^(set|move)/.test(c)), [`set-default-source ${yeti}`, `move-source-output 77 ${yeti}`]);
+  const sordo = computerFinto({ pactl: PACTL.replace('"set-default-source "*) echo "$2" > "$D/mic" ;;', '"set-default-source "*) ;;') });
+  assert.equal(A.interpretaSpostamento(sordo.esegui('audio-uscita', { uscita: yeti, flusso: 'ingresso' }, 'linux')).errore, 'uscita-non-cambiata');
+});
+
 test('Linux senza pactl: si dice cosa manca', { skip: SENZA_SH }, () => {
   const dove = cartellaTemporanea('filo-audio-vuoto-');
   const b = C.costruisci('audio-elenco', {}, 'linux');
