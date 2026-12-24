@@ -307,11 +307,15 @@ test('Sicurezza col puntatore fermo sulla lista: uno svuotamento fatto altrove n
       return {
         hover: document.getElementById('sec-clip-list').matches(':hover'),
         n: righe.length,
+        barrate: righe.filter((r) => getComputedStyle(r.querySelector('.sn-clip-text')).textDecorationLine === 'line-through').length,
+        altezza: document.getElementById('sec-clip-list').getBoundingClientRect().height,
         top1: righe[1] ? righe[1].getBoundingClientRect().top : null,
       };
     });
-        test.skip(!stato.hover, 'il puntatore non risulta sulla lista: la prova non dice niente');
+    test.skip(!stato.hover, 'il puntatore non risulta sulla lista: la prova non dice niente');
     expect(stato.n, 'le righe sono sparite sotto il puntatore').toBe(4);
+    expect(stato.barrate, 'le righe tolte altrove restano, barrate').toBe(4);
+    expect(stato.altezza).toBe(altezza0);
     expect(stato.top1).toBe(top0);
   } finally { await c.chiudi(); }
 });
