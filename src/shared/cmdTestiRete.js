@@ -74,12 +74,19 @@
       const espande = parola[0] !== '\'' && /[$`]/.test(fam === 'ps' ? parola.replace(/`[nrt0]/g, '') : parola);
       const jolly = !CHIUSA.test(parola) && /[*?[\]~{}\\]/.test(parola.replace(FRA_VIRGOLETTE, '').replace(/%\{\w+\}/g, ''));
       if (espande || jolly) return parola;
-      return nome === '-w' || nome === '--write-out' ? `"${stampato(v)}"` : '0';
+      return nome === '-w' || nome === '--write-out' || RISTAMPA[prog].test(riga) ? `"${stampato(v)}"` : '0';
     };
     // Ciò che `-w` stampa, che un altro comando può aprire o eseguire (`cat $(curl -w '…')`, `curl -w '…' | sh`): si misura,
-    // senza i segnaposto e la punteggiatura che non fanno un percorso.
+    // senza i segnaposto, i tipi MIME e la punteggiatura che non fanno un percorso.
     const stampato = (v) => v.replace(/%\{\w+\}|\\[nrt]|`[nrt0]/g, ' ').split(/(\s+)/)
-      .map((p) => (/^[\\/|,:;.-]+$/.test(p) ? '0' : /[\\/]/.test(p) ? p : p.replace(/[{}]/g, '0'))).join('').replace(/\\$/, '0');
+      .map((p) => (/^[\\/|,:;.-]+$/.test(p) || (/\*\//.test(p) && p.split(',').every((x) => !x || TIPO_DI_RETE.test(x))) ? '0' : /[\\/]/.test(p) ? p : p.replace(/[{}]/g, '0')))
+      .join('').replace(/\\$/, '0');
+    const incerta = paroleIncerte(riga, fam);
+    // curl mette al posto di `#1` in `-o` un pezzo dell'indirizzo, che fra graffe può essere un percorso.
+    const PEZZO = /\{[^{}\s]*[\\/][^{}\s]*\}/.test(riga) ? '**' : '*';
+    const grezza = (parola) => (prog === 'curl' ? parola.replace(/#\d/g, PEZZO) : parola);
+    // Da una parola che non si sa a chi tocchi in poi, le parole del comando si misurano tutte.
+    let dubbio = false;
     let out = '';
     let prog = null; // null: qui comincia un comando; '' un altro programma
     let attesa = ''; // l'opzione di cui la prossima parola è il valore
