@@ -1346,26 +1346,16 @@ function attachSession(ses, { scope = '' } = {}) {
   attached.add(ses);
   try {
     ses.on('will-download', (e, item, webContents) => {
-      // Una scheda ancora nascosta (#3254) non scarica: il file riparte da capo se la scheda compare.
+      // Una scheda ancora nascosta (#3254) non scarica: il file si tiene fermo in quarantena finché non si sa se è voluta.
       if (webContents && webContents._filoInGiudizio) {
-        e.preventDefault();
-        const url = item.getURL();
-        let da = '';
-        try { da = webContents.getURL(); } catch (_) {}
-        webContents._filoInGiudizio.aspetta(() => webContents.downloadURL(url, /^https?:/i.test(da) ? { headers: { Referer: da } } : {}), null, { senzaPagina: true });
+        const fermo = require('./scaricoTrattenuto').trattieni(item, uniquePath(quarantineDir(), safeName(item.getFilename())));
+        webContents._filoInGiudizio.aspetta(() => {
+          if (webContents.isDestroyed() || !decidi(item, webContents, fermo)) fermo.butta();
+          else fermo.riprendi();
+        }, () => fermo.butta(), { senzaPagina: true });
         return;
       }
-      // #965 — un file da avviso chiesto da una pagina (link con «download», nome dato dal sito) si ferma all'avviso
-      // della sua scheda prima di scendere, come il clic sul link: confermato, riparte da capo.
-      let fermo = false;
-      try { fermo = typeof globalThis.SN_SB_SCARICAMENTO === 'function' && globalThis.SN_SB_SCARICAMENTO(item, webContents) === true; } catch (_) {}
-      if (fermo) { e.preventDefault(); return; }
-      if (riprovaRitirata(scope, item)) { e.preventDefault(); return; }
-      let piu = { esito: 'via', origine: null };
-      try { piu = require('./permessiPagine').scaricamentoSenzaGesto(webContents, gestoDi(item, webContents)); } catch (_) {}
-      if (piu.esito === 'no') { e.preventDefault(); return; }
-      if (piu.esito === 'chiedi' && !postoPerPiuFile(scope)) { e.preventDefault(); return; }
-      onWillDownload(item, webContents, scope, ses, piu.esito === 'chiedi' ? piu.origine : '');
+      if (!decidi(item, webContents)) e.preventDefault();
     });
   } catch (_) {}
 }
