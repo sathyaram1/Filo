@@ -26,7 +26,7 @@ const salta = !WINDOWS && !POWERSHELL && 'niente PowerShell su questa macchina: 
 
 // I file con del PowerShell dentro. I nomi interi servono anche alla prova veloce su Windows della fusione, che sceglie
 // gli unit da lanciare cercandoci i nomi dei file cambiati.
-const FILE = ['bluetoothNuovi.js', 'comandiSistema.js', 'iconeDesktop.js', 'statoSistema.js', 'uscitaAudio.js', 'wifiSistema.js'];
+const FILE = ['audioSistema.js', 'bluetoothNuovi.js', 'comandiSistema.js', 'iconeDesktop.js', 'statoSistema.js', 'uscitaAudio.js', 'wifiSistema.js'];
 
 const SCRIPT = {
   ...Object.fromEntries(Object.entries(Sistema.SCRIPT.win32).map(([n, s]) => [`comando ${n}`, s])),
