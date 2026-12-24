@@ -299,8 +299,8 @@ test('tetto: ogni gruppo toccato avvisa una volta per pausa dalla stessa strada,
   const avvisi = [];
   const t = Tetto.crea({ ora: orologio().ora, avvisa: (wc, fermo, frase) => avvisi.push({ id: wc.id, gruppo: fermo.gruppo, frase }) });
   const A = SN_CONST.ACTIONS;
-  for (const [action, gruppo] of [[A.EXPLAIN, 'spiegazioni'], [A.PRECARICO_LINK, 'precarico']]) {
-    const wc = wcFinto(gruppo === 'precarico' ? 21 : 20);
+  for (const [action, gruppo] of [[A.EXPLAIN, 'spiegazioni'], [A.PRECARICO_LINK, 'precarico'], [A.SCHEDA_PAGINA, 'schede']]) {
+    const wc = wcFinto(gruppo.length + 20);
     for (let i = 0; i < Tetto.TETTI[gruppo]; i += 1) assert.equal(t.ferma({ action }, wc), null);
     const r = t.ferma({ action }, wc);
     assert.equal(r.ok, false);
