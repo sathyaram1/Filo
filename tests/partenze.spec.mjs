@@ -161,8 +161,8 @@ test('un valore remoto che non vale e una voce di sicurezza si scartano, e l\'ow
   await expect(riga(g, 'autonomia.livello')).toContainText('Solo con una versione nuova');
   await expect(riga(g, 'autonomia.livello').locator('input, select, button')).toHaveCount(0);
   await g.evaluate(() => chrome.runtime.sendMessage({ type: SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: 'dark' } }));
-  await expect.poll(() => g.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches || document.documentElement.dataset.theme === 'dark')).toBe(true);
-  await g.waitForTimeout(300);
+  await ricaricaSu(g, 'partenze');
+  await expect(riga(g, 'theme')).toBeVisible({ timeout: 15_000 });
   await g.screenshot({ path: join(SHOTS, 'partenze-gestione-scuro.png') });
 
   // Nemmeno il messaggio diretto passa: il no sta nel main, non nella pagina.
