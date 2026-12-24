@@ -35,9 +35,10 @@ nascondere, costo normale) e un segreto in un'uscita: se l'ha scritto l'utente
 vuole «conferma», se no non esce. `parola` resta per un'azione che vuole
 «conferma» a ogni livello senza essere un costo 4. Il comando del terminale che
 cancella senza cestino invece è un costo 4, come eliminare un file per sempre
-(#1909): dopo una lettura è un no. Battuto a mano nella home (`ctx.aMano`, che
-passa solo il main) vale 3, quindi un OK a Normale (scelta dell'owner, #1909.7);
-incollato resta 4, e così un comando che cancella e insieme fa altro da costo 4
+(#1909): dopo una lettura è un no. Battuto a mano nella home o nell'Esegui
+dell'Editor (`ctx.aMano`, che passa solo il main) vale 3, quindi un OK a Normale
+(scelta dell'owner, #1909.7). Vale solo se la pagina lo dichiara (`daFuori:
+false`): incollato, o senza dichiarazione, resta 4, e così un comando che cancella e insieme fa altro da costo 4
 (`sudo`, le chiavi, la storia di git). Il resto dei comandi prende il costo dalla mappa del terminale (#1313,
 `costoDettaglio` in `src/shared/cmdClassify.js`, parti `cmdCosto.js` e `cmdPacchetti.js`): il livello 1–3 resta per
 perimetro e uscita, il costo 0–4 decide; scrivere sopra un file lo sposta prima nel cestino (2), la prima volta del
