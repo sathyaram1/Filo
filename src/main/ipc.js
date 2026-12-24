@@ -1118,7 +1118,7 @@ function registerIpcHandlers() {
   });
 
   // #3059 — le zone della fila che si cliccano, per riconoscere un clic che il sistema ha dato alla cornice.
-  ipcMain.on('shell:zone-cliccabili', (event, dati) => {
+  ipcMain.on('shell:rettangoli-schede', (event, dati) => {
     const win = finestraDellaBarra(event.sender);
     if (win) require('./clicNellaCornice').zone(win, dati);
   });
