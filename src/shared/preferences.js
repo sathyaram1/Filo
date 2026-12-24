@@ -886,7 +886,7 @@
         if (n && n.rifiuto) return n;
         // Una quantità decide sempre; le parole contano solo senza.
         if (n == null) {
-          if (/(proporzion|automatic|predefinit|di serie|default|come gli altri|normale|null)/.test(s) || s === '') {
+          if (/(proporzion|automatic|come gli altri|null)/.test(s) || s === '') {
             return { partial: { notifications: { [k]: null } }, label: `${etichetta} → in proporzione agli avvisi` };
           }
           if (/\bnon\s+rest/.test(s) || !/(sempre|infinit|finch[eé]|resta|non spar)/.test(s)) return null;
