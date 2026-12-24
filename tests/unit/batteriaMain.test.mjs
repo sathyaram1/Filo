@@ -28,11 +28,14 @@ function computer() {
   let giro = 0;
   const f = {
     attuale: 'bilanciata', aperti: true, chiusi: [], sospese: [], nuclei: 4, adesso: () => ora,
+    luce: 80, finestre: ['editor', 'teams'],
+    davanti: async () => f.finestre,
+    luminosita: async (n) => { f.luce = n; return { ok: true, luminosita: n }; },
     // Teams usa il 25% della macchina, la scheda del gioco il 20%: fra due letture passano dieci secondi.
     misura: async () => {
       giro += 1;
-      const p = (pid, nome, cpuS, a) => ({ pid, padre: 0, nome, cpuS, gpuS: 0, memoriaMB: 300, nato: T - 200 * MIN, app: a });
-      return { ora: 1000 + giro * 10_000, gpu: false, luminosita: 80, processi: [p(1, 'ms-teams', giro * 10, app('ms-teams', 'Microsoft Teams')), p(2, 'antivirus', giro * 1, null), p(3, 'filo', 0, null), p(4, 'scheda', giro * 8, null)] };
+      const p = (pid, nome, cpuS, a, altro) => ({ pid, padre: 0, nome, cpuS, gpuS: 0, memoriaMB: 300, nato: T - 200 * MIN, app: a, finestre: [], ...altro });
+      return { ora: 1000 + giro * 10_000, gpu: false, luminosita: f.luce, processi: [p(1, 'ms-teams', giro * 10, app('ms-teams', 'Microsoft Teams'), { finestre: ['teams'] }), p(2, 'antivirus', giro * 1, null), p(3, 'filo', 0, null), p(4, 'scheda', giro * 8, null), p(6, 'node', giro * 2, null, { padre: 3 })] };
     },
     filo: () => ({
       ora: 1000 + giro * 10_000,
