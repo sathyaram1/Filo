@@ -45,8 +45,8 @@ function custoditi({ impostazioni = [], chiaveFeedback = null, env = process.env
   for (const s of [...impostazioni, dalAmbiente]) {
     for (const [o, k] of C.campiSegreti(s)) {
       // Del proxy solo utente e password, non l'host: le finestre del confronto fermerebbero una visita al fornitore.
-      const valori = o === s.proxy ? C.segretiDelProxy(o[k]) : [o[k]];
-      for (const x of valori) metti(x, 'chiave');
+      const delProxy = o === s.proxy;
+      for (const x of delProxy ? C.segretiDelProxy(o[k]) : [o[k]]) metti(x, 'chiave', delProxy ? { origine: 'proxy' } : {});
     }
   }
   return out;
