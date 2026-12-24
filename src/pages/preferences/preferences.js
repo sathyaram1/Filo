@@ -290,8 +290,7 @@
     tokenDaSalvare.clear();
     tokenInCorso.clear();
     tokenAzzeraTutti = false;
-    tabColDaSalvare.clear();
-    tabColInCorso.clear();
+    ColoreSchede.scarta();
   }
 
   // Un solo bottone riporta TUTTE le impostazioni ai predefiniti: una personalizzazione
