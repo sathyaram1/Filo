@@ -21,11 +21,18 @@ scritta**, e il popup di conferma si apre **da solo** con il testo per intero
   richiesta. «Lo zoom non funziona mai» è una lamentela, e la proposta nasce
   anche se la funzione ha il suo strumento. «È possibile che … non …?» può
   essere un desiderio («che la barra non si veda?»): decidono il verbo, il
-  «mai» e una risposta che comincia con «Sì». La funzione si nomina solo dalle
+  «mai» e una risposta che comincia con «Sì». A «non funziona sui PDF?» una
+  risposta che dice «funziona» toglie il guasto. La funzione si nomina solo dalle
   parole dell'utente, mai dalla risposta; incerta, parte la sua frase e basta.
+- **Di Filo o di altri** (#1830.4, `src/shared/lamentele.js`): ogni parola del
+  soggetto e dei posti nominati dev'essere di Filo. «La ricerca su amazon» e «il
+  timer del forno» sono di altri; una parola che esiste ovunque («schermo»,
+  «finestra») da sola non nomina niente. Chi lavora sulle pagine lo fa in ogni
+  sito: «lo zoom su amazon» è di Filo. Nel dubbio nessuna proposta.
 - **Una foto indicata due volte** parte una volta solo se è di certo la stessa:
-  stessi byte, o un formato ridisegnato con le misure che tornano. Nel dubbio
-  partono tutte e due.
+  stessi byte, o un formato ridisegnato con le misure che tornano su una sola
+  delle immagini che per ordine possono venire da quel file. Nel dubbio partono
+  tutte e due.
 - **Se era una richiesta lo dice il modello** (#2371.1): davanti a una mancanza
   chiude con `[[chiesto]]` o `[[discusso]]` (nascosti come `[[rifiuto]]`,
   `src/shared/rifiutoModello.js`), e il segno vince. Le regole sulle parole
