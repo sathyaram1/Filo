@@ -68,10 +68,13 @@
   let quante = schede.children.length;
   new MutationObserver(() => {
     if (schede.children.length !== quante) { quante = schede.children.length; rigenera(); }
-    programmaManda();
-  }).observe(schede, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
-  try { new ResizeObserver(programmaManda).observe(schede); } catch (_) {}
-  schede.addEventListener('scroll', programmaManda, { passive: true });
+  }).observe(schede, { childList: true });
+  // Ogni zona cambia posto solo se cambia la misura di un pezzo della fila, o se la fila va sul bordo dello schermo.
+  try {
+    const misure = new ResizeObserver(programmaManda);
+    for (const el of fila.children) misure.observe(el);
+  } catch (_) {}
+  new MutationObserver(programmaManda).observe(document.documentElement, { attributes: true, attributeFilter: ['data-schede-al-bordo'] });
   window.addEventListener('resize', programmaManda);
 
   if (typeof api.onRigeneraZone === 'function') api.onRigeneraZone(() => { rigenera(); programmaManda(); });
