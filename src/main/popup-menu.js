@@ -149,8 +149,19 @@ const ICON_PATHS = {
     '<path d="M14.5 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-1.5 5A3 3 0 0 1 14.5 20c-1.3 0-2.5-.8-2.5-2V6a2.5 2.5 0 0 1 2.5-2z"/>',
 };
 
+function dallaLibreria(nome, px) {
+  try {
+    if (!globalThis.SN_ICONS) require('../shared/icons.js');
+    const f = globalThis.SN_ICONS && Object.prototype.hasOwnProperty.call(globalThis.SN_ICONS, nome) ? globalThis.SN_ICONS[nome] : null;
+    const svg = typeof f === 'function' ? f(px) : '';
+    if (typeof svg === 'string' && svg.startsWith('<svg')) return svg;
+  } catch (_) {}
+  return '';
+}
+
+// Un'icona che la copia qui sopra non ha si prende dalla libreria: una voce rinominata restava senza («Uso di Filo», #3420).
 function iconSvg(name, size) {
-  const inner = ICON_PATHS[name];
+  const inner = ICON_PATHS[name] || dallaLibreria(name, size).replace(/^<svg[^>]*>|<\/svg>$/g, '');
   if (!inner) return '';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" ` +
     `viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ` +
