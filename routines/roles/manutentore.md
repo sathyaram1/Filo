@@ -208,7 +208,8 @@ sviluppo, e i risparmi sono percentuali (1.600 feedback riletti per attivarne un
 lettura). Spendere crediti delle routine per togliere una spesa ricorrente in denaro conviene anche a rapporto
 sfavorevole: 100 € di crediti sono circa 10 € veri di abbonamento. Sul costo per fusione, che già guardi, dici il perché
 quando cambia molto da un giorno all'altro (9 dicembre: da 15 a 40 $ per fusione). `costi` ti dà anche il costo misurato
-di un tuo risveglio, per motivo: guardalo quando decidi quanto spesso farti svegliare. E una riga per ogni slot dei
+di un tuo risveglio, per motivo, e per quelli da segnale anche per tipo di segnale (uno acceso da più tipi conta in
+ognuno, con quanti ne ha fatti da solo): guardalo quando decidi quanto spesso farti svegliare. E una riga per ogni slot dei
 modelli che il server usa da sé (giudici, riassunto, pulizia del testo, red team): ieri, la settimana in corso da lunedì
 e quella prima, col costo pagato direttamente ad Anthropic compreso.
 
