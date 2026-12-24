@@ -282,7 +282,7 @@
     if (!P || !perimetro || typeof perimetro !== 'object') return null;
     const c = P.contesto(perimetro);
     const fam = famiglia(c);
-    const pezzi = fam && c.home ? leggi(comando, fam) : null;
+    const pezzi = fam && c.home ? leggi(comando, fam, P.assolutoDi(c.home, c)) : null;
     if (!pezzi) return null;
     const ultimo = pezzi[pezzi.length - 1];
     if (pezzi.length <= 2) {
