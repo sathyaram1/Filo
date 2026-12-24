@@ -35,7 +35,10 @@ test('il possessivo e «per» non fanno di un codice innocuo un segreto; quelli 
     ['Il codice per entrare è 4829', '4829'], ['Il codice per il cancello è 4829', '4829'], ['Il codice per la porta è 4829', '4829'],
     ['Il codice del tuo conto è 4829', '4829'], ['Il codice del tuo account è 482913', '482913'],
     ['Il codice per il pagamento è 482913', '482913'], ["Il codice per l'app è 482913", '482913'],
-    ['Il codice della tua verifica è 482913', '482913'], ['Il codice per il tuo PIN è 4829', '4829']]) {
+    ['Il codice della tua verifica è 482913', '482913'], ['Il codice per il tuo PIN è 4829', '4829'],
+    ['Il codice per continuare è 482913', '482913'], ['Il codice per la stanza è 4829', '4829'], ['my room code: 4829', '4829'],
+    ['pass code: 4829', '4829'], ['the master code is 4829', '4829'], ['approval code: 482913', '482913'], ['il codice token è 482913', '482913'],
+    ['your 6-digit code: 482913', '482913'], ['your Booking.com code: 482913', '482913']]) {
     const fuori = P.oscura(t);
     assert.ok(!fuori.includes(s) && fuori.includes(S), t);
   }
