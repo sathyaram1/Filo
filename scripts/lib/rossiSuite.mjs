@@ -136,7 +136,8 @@ export function rossiDaCorse(corse) {
     }
   }
   return {
-    ultima: ultima ? { sha: ultima.sha, url: ultima.url || '', completa: ultima.registro.completo } : null,
+    ultima: ultima ? { sha: ultima.sha, url: ultima.url || '', completa: ultima.registro.completo,
+      ...(ultima.registro.nonRaggiunti ? { nonRaggiunti: [...ultima.registro.nonRaggiunti] } : {}) } : null,
     rossi,
     instabili: [...instabili.values()].filter((x) => !rossi.some((r) => r.prova === x.prova)),
     lette: lette.length,
