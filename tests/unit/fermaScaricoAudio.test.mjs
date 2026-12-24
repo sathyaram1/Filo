@@ -100,16 +100,16 @@ test('il sito non risponde: lo Stop chiude l\'azione e la richiesta', { timeout:
   assert.equal(segnale.aborted, true, 'anche la richiesta di rete si ferma');
 });
 
-for (const [come, opzioni] of [['tace dopo l\'inizio', { quanti: 1 }], ['gocciola', { ogni: 15 }]]) {
-  test(`il sito ${come}: lo Stop chiude l'azione e il corpo`, { timeout: 8000 }, async () => {
+test('il sito tace dopo l\'inizio, o gocciola: lo Stop chiude l\'azione e il corpo', { timeout: 8000 }, async () => {
+  for (const opzioni of [{ quanti: 1 }, { ogni: 15 }]) {
     const s = corpo(opzioni);
     M._dip.scarica = async () => audio(s);
     const r = await fermaDopo(80, chiedi);
     assert.equal(r.output.errore, 'ABORTED');
     await new Promise((ok) => setImmediate(ok));
     assert.equal(s.annullato, true, 'il sito non resta collegato');
-  });
-}
+  }
+});
 
 test('una pagina che tace mentre se ne cerca l\'audio si ferma', { timeout: 8000 }, async () => {
   M._dip.scarica = async () => new Response(corpo({ quanti: 1 }).corpo, { status: 200, headers: { 'content-type': 'text/html' } });
