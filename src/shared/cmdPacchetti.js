@@ -355,8 +355,18 @@
       if (elenco.includes(due)) i += 2;
       else if (elenco.includes(sub)) i += 1;
       else if (!(prog === 'yarn' && !sub)) return null;
+      lancio = (LANCIA[prog] || []).some((l) => l === sub || l === due);
     }
-    const out = { catalogo, nomi: [], indirizzi: [], registro: '', progetto: false, locali: [], lanciaSubito, opzioniIgnote: prima, cartella };
+    // `lancio`: scarica e lancia subito. `argomenti` sono le parole del comando lanciato, lui compreso; `comandi` i testi
+    // che una shell esegue (`npx -c "…"`).
+    const out = { catalogo, nomi: [], indirizzi: [], registro: registro && (autoreDi(registro) || registro), progetto: false, locali: [], lancio, argomenti: [], comandi: [], opzioniIgnote: prima, cartella };
+    const aggiungi = (p) => {
+      if (INDIRIZZO.test(p)) out.indirizzi.push(autoreDi(p));
+      else if (LOCALE.test(p) || p === '.') { out.progetto = true; out.locali.push(p); }
+      else if (catalogo === 'npm' && /^[\w.-]+\/[\w.-]+(?:#.*)?$/.test(p)) out.indirizzi.push(`github.com/${p.split('/')[0].toLowerCase()}`);
+      else out.nomi.push(nomeDi(catalogo, p));
+    };
+    let daOpzione = false;
     const subVisto = String(resto[i - 1] || '').toLowerCase();
     const condaLike = /^(?:conda|mamba|micromamba)$/.test(prog);
     let remotoVisto = false;
