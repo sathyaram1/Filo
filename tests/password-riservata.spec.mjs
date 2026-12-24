@@ -132,6 +132,7 @@ test('in incognito le voci salvate si propongono e si scrivono, e non resta trac
   }, k);
   await privata.click('#p');
   await expect.poll(async () => (await proposta())?.testi, { timeout: 8000 }).toEqual(['anna']);
+  await ferma(app, { incognito: true });
   await premi('Down');
   await expect.poll(async () => (await proposta())?.evidenziata).toBe(0);
   await premi('Return');
