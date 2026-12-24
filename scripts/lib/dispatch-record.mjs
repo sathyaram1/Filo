@@ -354,11 +354,8 @@ export async function recordVerifier(id, testoScritto, domande = []) {
   return next;
 }
 
-/** La punta del ramo gemello nel clone del server, '' se non c'è: una correzione può stare solo lì. */
-function puntaDelServer(ramo) {
-  const s = statoRamoServer(ramo, { cartellaServer: cartellaDelServer(ROOT) });
-  return (s && s.sha) || '';
-}
+/** Il ramo gemello nel clone del server (statoRamoServer), null se non c'è: una correzione può stare solo lì. */
+const ramoGemello = (ramo) => statoRamoServer(ramo, { cartellaServer: cartellaDelServer(ROOT) });
 
 /**
  * La fase 2 persa per strada: si rimanda la critica com'era registrata, col suo commit, senza i controlli sulla cartella,
