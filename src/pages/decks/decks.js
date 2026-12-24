@@ -491,7 +491,9 @@
   function preloadVisibleCards() {
     const rows = [
       ...document.querySelectorAll('#deckList .dk-row[data-card-id]'),
-      ...document.querySelectorAll('.dk-cardlist:not([hidden]) .dk-row[data-card-id]'),
+      ...document.querySelectorAll('.dk-cardlist:not([hidden]):not(.dk-discarded) .dk-row[data-card-id]'),
+      // Le scartate possono essere mille e se ne guardano poche: si scaldano le prime, il resto al passaggio.
+      ...document.querySelectorAll('.dk-discarded .dk-row[data-card-id]:nth-child(-n+60)'),
     ];
     preloadCardImages(rows.map((r) => r.dataset.cardId));
   }
