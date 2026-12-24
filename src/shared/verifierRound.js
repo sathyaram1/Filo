@@ -929,10 +929,7 @@
     return { giro: codice.length ? 'pieno' : 'nessuno', codice };
   }
 
-  /**
-   * Chi riallinea per prove rosse non le corregge (le trova la verifica, le corregge il correttore del giro dopo): a
-   * modifiche identiche saltare la verifica rimanderebbe il ramo al cancello, che le ritroverebbe rosse, senza fine (#2590).
-   */
+  /** Chi riallinea per prove rosse non le corregge (#2590): cosa viene dopo lo dice `giroDopoRiallineamento`. */
   function riallineamentoPerProveRosse(motivo) {
     return !!(motivo && motivo.tipo === 'prove-rosse');
   }
