@@ -699,13 +699,7 @@
 
   // Il volume e gli interruttori del riquadro: valori pronti, muto, e il pannello del sistema.
   function vociComandi(q, el) {
-    if (q.voce === 'volume') {
-      const muto = !!(q.ultimo && q.ultimo.muto);
-      const out = [0, 25, 50, 100].map((n) => voceMenu(`Volume ${Sis().alPercento(n)}`, n ? 'volume' : 'volumeMute', () => chiediVolume(n)));
-      out.push(voceMenu(muto ? 'Togli il muto' : 'Metti muto', muto ? 'volume' : 'volumeMute', () => esegui(q.muto, { cosa: 'volume', muto: !muto })));
-      if (pannelli.includes('audio')) out.push(voceMenu('Impostazioni audio del sistema', 'options', () => apriPannello('audio')));
-      return out;
-    }
+    if (q.voce === 'volume') return global.SN_DASH_VOLUME.vociRiquadro(q);
     if (!q.radio || !q.radio.contains(el)) return [];
     const wifi = q.voce === 'rete';
     const out = [];
