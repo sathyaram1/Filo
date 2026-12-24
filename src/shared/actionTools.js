@@ -528,7 +528,7 @@
     // #1257 — «gli appunti» qui sono le cose copiate, non i documenti dell'Editor.
     TOGLI_APPUNTI: {
       via: ['filo', 'togli_appunti'],
-      description: 'nasconde dalla cronologia delle cose copiate l\'ultima che corrisponde, o quante, o tutte; per_sempre la cancella, solo se l\'utente dice «per sempre».',
+      description: 'nasconde dalla cronologia delle cose copiate l\'ultima, o quante, o tutte; per_sempre come togli_chat.',
       properties: { tipo: S({ enum: ['password', 'immagine', 'indirizzo', 'testo'] }), parole: S(), quante: I(), tutte: B(), nascoste: B(), per_sempre: B() }, required: [],
     },
     RIMETTI_APPUNTI: {
