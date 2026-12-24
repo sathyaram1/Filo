@@ -1770,6 +1770,7 @@
     const riga = document.createElement('div');
     riga.className = 'sc-riga';
     riga.dataset.azione = s.id;
+    window.SN_MENU_IMPOSTAZIONI.segna(riga, `scorciatoie.${s.id}`, () => salvaScorciatoia(s.id, s.serie), `Scorciatoia di ${s.nome}`);
 
     const nome = document.createElement('span');
     nome.className = 'sc-nome';
