@@ -261,3 +261,5 @@ Prima apertura 1588 → 1374 [-235,-164]; ogni giorno 1042 → 1012 [-65,-2]; me
 | 55 | Memoria | Il fumetto e l'anteprima delle schede nel processo della barra (`claude/velocita-riquadri`) | Windows (51505873655, 16 ripetizioni): cambio scheda 1672 MB, tasto destro su una scheda 1651, download seconda volta 1825, impostazioni 1587 | 1480, 1450, 1557, 1494 | in prova. Tempi pari (tasto destro su una scheda 37→42 [+1,+6]). Una ripetizione di «aperto da ore» su quattro appesa: si ripete da sola prima di decidere |
 
 La memoria all'avvio ha due valori: circa 1.400 MB se le schede ripristinate riposano già, circa 3.200 se si legge prima. Succede su tutti e due i lati (5 volte su 16 e 8 su 16): la mediana di quello scenario salta dall'uno all'altro.
+
+Menu dell'ordinamento di Gestione mentre arrivano cinquanta aggiornamenti, dal clic al menu (51508168891, Windows, 24 ripetizioni per lato): main 146, `velocita-gestione` 46 [-115,-94]. Traguardo 100, raggiunto.
