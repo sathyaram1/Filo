@@ -10,8 +10,9 @@ const SEC = 'filo://security/security.html';
 const PAGINA = '<!doctype html><body style="padding:40px"><p id="uno">primocopiato</p><p id="due">secondocopiato</p>'
   + '<textarea id="ta" rows="4" cols="40"></textarea></body>';
 
-const suDisco = (app) => app.evaluate(async () => (await process.mainModule.require('./services/cronologiaAppunti').leggi())
-  .map((v) => ({ text: v.text, nascosta: !!v.nascosta })));
+const suDisco = (app) => app.evaluate(async () => (
+  await process.mainModule.require(`${process.cwd()}/src/main/services/cronologiaAppunti.js`).leggi()
+).map((v) => ({ text: v.text, nascosta: !!v.nascosta })));
 const testi = async (app) => (await suDisco(app)).map((v) => v.text);
 const semina = (app, voci) => app.evaluate(async (_e, l) => {
   for (const text of l) {
