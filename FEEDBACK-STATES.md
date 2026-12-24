@@ -379,6 +379,10 @@ all'owner, il freno.
   Prenotati: i file del **primo** lavoro della fila fermo solo per i file. I file di un lavoro: la stima (testo,
   perizia, scheda) per chi non è partito, la stima più i file del ramo per chi è partito. I file esclusi dal confronto
   stanno in `config/routines.filaEsclusi`. Le 3 partono come in §3b (fra loro con le attese di #2680).
+- **Senza file probabili, uno alla volta per mittente** (#3737, `senzaFile.js` del server). Un lavoro senza file aspetta
+  il primo senza file dello stesso mittente, finché quello non ha file nel suo ramo o nella scheda. Una 3 aspetta solo
+  un'altra 3, anche a fila spenta. Il mittente: il ruolo di una routine, l'owner, la sessione locale, il server, o
+  l'impronta di un utente; se non si sa, non c'è vincolo. Non trattiene chi è fermo o ha il ramo che non si legge.
 - **Chi tiene i file** (#3529). Un lavoro partito li occupa solo se può andare avanti da sé: un agente al lavoro, la
   verifica, il controllo o la fusione in coda, un posto al prossimo giro. Non li occupa, e non prenota nemmeno se è una
   3, chi è fermo per guasto, processo o permesso, in design, con una domanda bloccante aperta, in attesa di un lavoro
