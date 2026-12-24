@@ -1207,6 +1207,29 @@ module.exports = function register(on, ctx) {
     }
   });
 
+  // #3063 — l'indirizzo è quello della scheda, mai uno scritto dalla pagina: da qui non si legge un altro sito.
+  on(MSG.AIUTO_COMMENTI, async (msg, sender) => {
+    const diretta = direttaAiuto(msg, sender);
+    if (!diretta) return { ok: false, dettaglio: 'richiesta non valida' };
+    try {
+      if (diretta.signal.aborted) return { ok: false, code: 'FERMATO' };
+      let url = '';
+      try { url = sender.wc.getURL(); } catch (_) {}
+      const s = await getEffectiveSettings();
+      if (s && s.aiutoCommenti && s.aiutoCommenti.enabled === false) return { ok: false, dettaglio: 'la lettura dei commenti è spenta nelle Preferenze' };
+      const r = await tuttiICommenti(url, {
+        sender, wc: sender.wc, domanda: String((msg && msg.domanda) || ''), segnale: diretta.signal, origin: url,
+        avanzamento: (raccolti, dichiarati, fase) => diretta.manda({ type: MSG.AIUTO_COMMENTI_AVANZAMENTO, raccolti, dichiarati, riassunto: !!fase }),
+      });
+      if (diretta.signal.aborted) return { ok: false, code: 'FERMATO' };
+      const azione = { type: 'LEGGI_PAGINA', url, commenti: true };
+      ctx.azioneDellAiuto(azione, { executed: !!r.ok, output: r }, sender);
+      if (!r.ok) return { ok: false, dettaglio: r.dettaglio || 'commenti non raccolti' };
+      segnaLetturaAiuto(sender, { ...azione, _output: r });
+      return { ok: true, raccolti: r.commenti.raccolti, nota: r.commenti.nota, commenti: { titolo: r.titolo, testo: r.testo } };
+    } finally { diretta.fine(); }
+  });
+
   // Non ha potere: dice solo, su un indirizzo che chi chiede ha già davanti, se una risposta
   // servirebbe a qualcosa. Risponde la stessa porta della raccolta (#584).
   on(MSG.PATH_COLLECTABLE, async (msg) => {
