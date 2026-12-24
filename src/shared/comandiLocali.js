@@ -30,8 +30,13 @@
     return c.shell === 'cmd' || c.shell === 'powershell' ? c.shell : '';
   }
 
+  // La cartella personale scritta con la sua variabile è l'unica espansione che si riconosce, solo in testa a un percorso.
+  const CASA = {
+    posix: /^\$(?:HOME|\{HOME\})(?=[\\/])/, cmd: /^%USERPROFILE%(?=[\\/])/i, powershell: /^\$(?:HOME|env:USERPROFILE)(?=[\\/])/i,
+  };
+
   // I pezzi fra un tubo e l'altro: `{ parole: [{ t, nudo }], su: '>'|'>>'|'<<<'|'', dove }`. `nudo`: scritta senza virgolette.
-  function leggi(comando, fam) {
+  function leggi(comando, fam, casa) {
     const s = String(comando).trim().replace(ERRORI_NEL_NULLA[fam], '');
     if (!s || CONTROLLO.test(s) || (fam === 'cmd' && /\n/.test(s))) return null;
     const pezzi = [];
