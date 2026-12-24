@@ -225,6 +225,7 @@
     }
     return null;
   }
+  const SCARICANO_ALTRI = /^(?:invoke-webrequest|iwr|invoke-restmethod|irm|start-bitstransfer|certutil|bitsadmin)$/;
   function scaricatoDa(prog, parole, c) {
     const arrivo = (file, url) => {
       const p = file && url ? posto(file, c) : null;
