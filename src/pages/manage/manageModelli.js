@@ -400,6 +400,7 @@
     document.addEventListener('mg-scheda', (e) => {
       if (e.detail.tab !== 'automation') return;
       if (!smLoaded && !smLoading) loadSupportModels();
+      else SPESA.carica(); // la spesa cambia da sola: si rilegge a ogni apertura
     });
 
     window.__mgTest.loadSupportModels = loadSupportModels;
