@@ -964,6 +964,7 @@ test('classifyReevalResult: propaga errorKind (es. credito esaurito) per il mess
 
 test('reevalErrorHint: ogni causa azionabile ha una frase; sconosciuto/other → null', () => {
   assert.match(MR.reevalErrorHint('credit'), /credito/i);
+  assert.match(MR.reevalErrorHint('key_limit'), /tetto di spesa/i);
   assert.match(MR.reevalErrorHint('auth'), /chiave/i);
   assert.match(MR.reevalErrorHint('rate_limit'), /sovraccarico|riprova/i);
   assert.match(MR.reevalErrorHint('bad_request'), /modell/i);
