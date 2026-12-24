@@ -202,7 +202,7 @@
   const AUTORIZZA = new RegExp('^(?:firm[ae]|signatures?|signing|pagament[oi]|payments?|registrazion[ei]|registrations?|sign-?ups?|girocont[oi]|bonific[oi]'
     + '|trasferiment[oi]|transfers?|ricaric(?:a|he)|top-?ups?|cancellazion[ei]|cancellations?|eliminazion[ei]|deletion|dispositiv[ae]|entrance|keys?'
     + '|connession[ei]|connect(?:ion|ing)?|collegament[oi]|link(?:ing)?|sync|sincronizzazion[ei]|setup|protezion[ei]|protection|safety|encryption'
-    + '|emergency|voicemail|parental[ei]?)$');
+    + '|emergency|voicemail|parental[ei]?|genitor[ei]|bluetooth)$');
   // Con «per» e «for» il codice della stanza, dell'account o del pagamento serve a entrarci o a farlo: un nome d'azione
   // («per l'iscrizione», «for your purchase») resta coperto, salvo le cose che hanno la stessa desinenza.
   const PER_IL = /^(?:codic[ei]\s+per|codes?\s+for)\s/i;
