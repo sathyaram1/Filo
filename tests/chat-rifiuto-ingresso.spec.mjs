@@ -52,10 +52,15 @@ async function apriHome(openTab) {
   return home;
 }
 
-// Una foto vera, fatta da un canvas e incollata come dagli appunti.
-async function incollaFoto(home) {
-  await home.evaluate(async () => {
+// Una foto vera, fatta da un canvas e incollata come dagli appunti; `gif` è una GIF di un pixel.
+async function incollaFoto(home, { gif = '' } = {}) {
+  await home.evaluate(async (gif) => {
     const dt = new DataTransfer();
+    if (gif) {
+      dt.items.add(new File([Uint8Array.from(atob(gif), (c) => c.charCodeAt(0))], 'foto.gif', { type: 'image/gif' }));
+      document.getElementById('inputForm').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+      return;
+    }
     const cv = new OffscreenCanvas(16, 16);
     const ctx = cv.getContext('2d');
     ctx.fillStyle = '#c0392b';
