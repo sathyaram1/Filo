@@ -198,7 +198,7 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     } catch (e) { if (e.code !== 'ENOENT') throw e; }
     if (scartate) console.warn(`[Filo] filo: ${scartate} righe illeggibili saltate`);
     // Una riga lasciata a metà da un guasto non deve incollarsi all'evento che arriva dopo.
-    if (!aCapo) await scriviInCoda('\n');
+    if (!aCapo) await scriviInCoda(['\n']);
     // Una cancellazione scritta ma non ancora tolta dal file (l'app è morta in mezzo) si finisce adesso.
     if (daCompattare) await compattaFile();
     return stato;
