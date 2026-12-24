@@ -210,10 +210,8 @@ test('una riga fitta di cd e sostituzioni si giudica in fretta: finito il lavoro
   const casi = [[8, 2, 'echo x'], [8, 3, 'echo x'], [6, 3, 'echo x'], [8, 4, 'echo x'], [8, 6, 'echo x'], [8, 3, `cp ${'aa '.repeat(2000)}d`], [8, 3, `cp ${'{a,b}'.repeat(11)} d`]];
   for (const ctx of [porteLin(), porteWin('powershell')]) {
     for (const [livelli, cd, dentro] of casi) {
-      const inizio = performance.now();
-      costo(nido(livelli, cd, dentro), ctx);
-      const ms = performance.now() - inizio;
-      assert.ok(ms < 3000, `${livelli} livelli con ${cd} cd (${dentro.slice(0, 12)}): ${Math.round(ms)} ms`);
+      const c = costoInUnita(() => costo(nido(livelli, cd, dentro), ctx), { tetto: 40, giri: 2 });
+      assert.ok(c.entro, `${livelli} livelli con ${cd} cd (${dentro.slice(0, 12)}): ${c.come}`);
     }
   }
   const troppo = C.costoDettaglio(nido(8, 3, 'echo x'), porteLin());
