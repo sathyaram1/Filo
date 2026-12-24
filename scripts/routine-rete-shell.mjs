@@ -265,7 +265,7 @@ class Lettore {
       if (c === ')') { this.i += 1; return; }
       if (c === ' ' || c === '\t' || c === '|') { this.i += 1; continue; }
       if (c === undefined || '\n;&<>('.includes(c)) dubbio('motivo di case');
-      this.parola({ composto: true });
+      this.parola({});
     }
   }
 
