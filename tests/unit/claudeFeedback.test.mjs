@@ -490,8 +490,9 @@ test('#914 la priorità scelta parte col documento, e senza scelta non se ne inv
   }
 });
 
-test('#914 la create admin porta priorità cifrata e priorityManual; la create anonima no', async () => {
+test('#914 la create admin porta priorità cifrata e priorityManual; un invio senza account no', async () => {
   const corpi = [];
+  const ing = ingressoFinto();
   const origFetch = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
     // La create passa da `:commit` (#1517): il documento è la scrittura.
