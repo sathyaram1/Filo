@@ -227,9 +227,10 @@ function timerScattato(t, { incognito } = {}) {
 }
 
 // Un avviso di Filo nella home (aggiornamento pronto, crediti finiti…). `url`: l'indirizzo da cui nasce (lo
-// scaricamento, il sito bloccato), che lo fa andare via con le pagine di quel sito.
+// scaricamento, il sito bloccato), che lo fa andare via con le pagine di quel sito. `tipo`: quello dell'avviso di finestra.
 function notifica(n, { incognito } = {}) {
   if (!n || !stringa(n.text)) return Promise.resolve(null);
+  const nomiDi = A().nomiNellAvviso(n.tipo);
   return annota(T().NOTIFICA, {
     testo: n.text, genere: stringa(n.kind) ? n.kind : undefined, notifica: stringa(n.id) ? n.id : undefined,
     url: stringa(n.url) && /^https?:\/\//i.test(n.url) ? n.url : undefined,
