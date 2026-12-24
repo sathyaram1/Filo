@@ -114,7 +114,7 @@ function osserva(changes, { incognito }) {
   // Una scrittura che toglie le impostazioni intere è la cancellazione dei dati (ESCLUSIONI.azzeramento).
   if (s && s.newValue && typeof s.newValue === 'object') {
     const cambi = K().cambiImpostazioni(s.oldValue, s.newValue, globalThis.SN_STORAGE.normalizza);
-    registra({ tipo: 'impostazioni', cambi }, { incognito });
+    registra({ tipo: 'impostazioni', cambi: globalThis.SN_PARTENZE.segnaCambi(cambi, s.oldValue, s.newValue) }, { incognito });
   }
   const t = changes[C.FILO_TIMERS];
   if (t && Array.isArray(t.newValue)) registra({ tipo: 'timer', cambi: K().cambiTimer(t.oldValue, t.newValue, adesso) }, { incognito });
