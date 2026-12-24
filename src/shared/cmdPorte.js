@@ -120,7 +120,14 @@
     return k < 0 ? i : k;
   }
 
-  function cosaApre(comando, c) {
+  // Il giudizio gira prima di chiedere all'utente e tiene fermo Filo (#3461): il lavoro ha un tetto, uno per tutta la riga
+  // con le sue sostituzioni, e finito quello la meta vale come non saputa. Si conta in caratteri letti; leggere un comando,
+  // o un suo argomento, da una cartella costa come PASSO caratteri. In più c'è la riga stessa: una lunga ma piana ci sta.
+  const LAVORO_MAX = 400000;
+  const PASSO = 40;
+  const nuovoLavoro = (cmd) => ({ passi: LAVORO_MAX + 10 * String(cmd).length, letti: new Map() });
+
+  function cosaApre(comando, c, lavoro) {
     const testi = argomenti(comando.replace(RIMANDI, ' '), c).map((a) => (a.ignoto ? '$ignoto' : a.testo));
     const i = doveComincia(testi);
     const prog = programma(testi[i]);
