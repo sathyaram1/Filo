@@ -169,7 +169,6 @@ test('mouse fermo e clic: la pagina è già lì, senza una richiesta in più e i
       await expect.poll(() => scheda(app)).toMatchObject({ titolo: 'titolo /inizio', storia: ['/inizio', `/${id}`], posto: 0 });
     }
     const misura = tempi.map((ms) => `${Math.round(ms)} ms`).join(', ');
-    for (const r of await app.evaluate(() => globalThis.__tutte)) console.log('MISURA', r);
     test.info().annotations.push({ type: 'misura', description: `clic → pagina a schermo: ${misura}` });
     expect(Math.min(...tempi)).toBeGreaterThan(0);
     // Il mediano: su una macchina carica un clic su tre può capitare mentre gira altro.
