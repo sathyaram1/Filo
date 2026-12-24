@@ -18,7 +18,7 @@ test('ogni verbo e ogni icona hanno la loro frase, e nessuna frase è di un\'azi
 });
 
 test('le frasi sono frasi: una maiuscola, un punto, e non troppo lunghe per un menu', () => {
-  for (const [k, t] of [...Object.entries(S.VERBI), ...Object.entries(S.ICONE)]) {
+  for (const [k, t] of [...Object.entries(S.VERBI), ...Object.entries(S.ICONE), ...S.PER_VOCE]) {
     assert.match(t, /^[A-ZÈ].*\.$/, k);
     assert.ok(t.length <= 110, `${k}: ${t.length}`);
   }
