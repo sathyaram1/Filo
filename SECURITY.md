@@ -303,7 +303,7 @@ repo (`storage.rules`) e valgono da quando si pubblicano col comando qui sotto.*
 
 Le regole (Firebase Security Rules) dicono:
 
-- **Chiunque** può **inviare** un nuovo feedback (in forma anonima). Non serve
+- **Chiunque** può **inviare** un nuovo feedback, anche senza account. Non serve
   loggarsi: vogliamo abbassare al massimo l'attrito per ricevere segnalazioni.
 - **Nessuno può LEGGERE i feedback**, a parte chi li gestisce: gli
   amministratori, il server che li lavora e gli agenti autorizzati che
