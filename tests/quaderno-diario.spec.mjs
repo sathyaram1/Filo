@@ -259,7 +259,8 @@ test('in chat: di un giorno se ne va solo il pezzo; cancellato per sempre, da qu
 
     await chiedi(casa, 'dimentica per sempre di Pepe');
     await casa.locator('.dash-action-btn', { hasText: 'cancellare per sempre' }).click({ timeout: 15_000 });
-    await fillConfirmInput(casa, 'conferma');
+    await expect.poll(() => confirmText(casa), { timeout: 15_000 }).toContain('Pepe');
+    await fillConfirmWords(casa);
     await scrollConfirmToEnd(casa);
     await clickConfirm(casa, 'danger');
     await expect.poll(() => sezione(app), { timeout: 10_000 }).not.toContain('Pepe');
