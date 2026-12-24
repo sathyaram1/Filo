@@ -236,11 +236,21 @@ test('un modello che non risponde non ferma la frase: dopo otto secondi entra co
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await preparaFinti(app);
   await imposta(app, 'Ehm, ci vediamo domani.', 'Ci vediamo domani.');
-  await app.evaluate(() => { globalThis.__lento = true; });
+  // Anche i passi prima del modello sono lenti: il tetto è l'attesa di chi detta, dalla trascrizione, e li comprende.
+  // Contato dalla chiamata al modello usciva corto su una macchina lenta (#3242).
+  await app.evaluate(() => {
+    globalThis.__lento = true;
+    const vero = globalThis.SN_COSTS.isOverLimit;
+    globalThis.SN_COSTS.isOverLimit = async (...a) => { await new Promise((r) => setTimeout(r, 1500)); return vero(...a); };
+  });
   const page = await pagina(app);
   expect(await detta(page, '#campoTesto', { attesa: 20_000 })).toBe('Ci vediamo domani. ');
-  const attesa = await app.evaluate(() => Date.now() - globalThis.__ripulite[0].t);
-  console.log(`[misura] frase entrata ${attesa} ms dopo la chiamata al modello che non risponde`);
+  const { attesa, preparazione } = await app.evaluate(() => {
+    const [r] = globalThis.__ripulite;
+    return { attesa: performance.now() - r.trascrittaAlle, preparazione: r.t - r.trascrittaAlle };
+  });
+  console.log(`[misura] frase entrata ${Math.round(attesa)} ms dopo la trascrizione, col modello che non risponde chiamato dopo ${Math.round(preparazione)} ms`);
+  expect(preparazione, 'i passi prima del modello sono stati lenti davvero').toBeGreaterThanOrEqual(1_400);
   expect(attesa).toBeGreaterThanOrEqual(7_500);
   expect(attesa).toBeLessThan(14_000);
 });
