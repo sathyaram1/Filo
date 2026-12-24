@@ -2240,7 +2240,7 @@
       if (!dataUrl) { Popup.showToast(I18n.t('menu_image_unreadable')); return; }
       const r = imgEl.getBoundingClientRect();
       const rect = soloNelFramePrincipale({ x: r.left, y: r.top, w: r.width, h: r.height });
-      await global.SN_TRASCRIZIONE.apri({ dataUrl, rect, fondo: coloreSotto(imgEl) });
+      await global.SN_TRASCRIZIONE.apri({ dataUrl, rect, fondo: global.SN_PAGE_COLOR.coloreSotto(imgEl) });
     } catch (_) {
       Popup.toastErrore('err_provider_failed');
     }
