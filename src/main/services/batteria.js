@@ -101,6 +101,19 @@ async function livelloLetto(b, quando = Date.now()) {
   salva();
 }
 
+// Quali finestre stanno davanti: da qui si sa da quanto un programma è fermo. Resta in memoria e non esce da qui.
+async function guardaDavanti(c, ogni) {
+  if (!c || typeof c.davanti !== 'function') return;
+  const quando = adesso();
+  if (Math.abs(quando - davantiLetto) < ogni) return;
+  davantiLetto = quando;
+  const suo = uso;
+  let finestre = null;
+  try { finestre = await c.davanti(); } catch (_) {}
+  suo.segna(finestre, quando);
+}
+const fermoMin = (v) => { const ms = uso.fermoDa(v.chiave, adesso()); return ms === null ? null : Math.floor(ms / MINUTO); };
+
 // ── Chi consuma ──
 
 function finestreFilo() {
