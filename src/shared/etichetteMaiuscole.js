@@ -124,7 +124,13 @@
     };
     return (prima) => {
       const t = prima.replace(/[()]/g, ' ');
-      return LUNGHE.some((re) => { const m = re.exec(t); return !!m && !DI_QUALCUNO.test(m[0]) && diUnaCosa(m[1]); });
+      return LUNGHE.some((re) => {
+        const m = re.exec(t);
+        if (!m || DI_QUALCUNO.test(m[0])) return false;
+        // «Il tuo codice Banco Desio»: il nome è proprio, come nell'etichetta di una parola.
+        if (/^\p{Lu}/u.test(m[1]) && /^c/.test(NOME_DEL_CODICE.exec(m[0])[0])) return false;
+        return diUnaCosa(m[1]);
+      });
     };
   }
 
