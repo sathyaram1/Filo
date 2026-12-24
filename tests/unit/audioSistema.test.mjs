@@ -37,8 +37,9 @@ function computerFinto(programmi) {
 }
 
 const PACTL = String.raw`[ -f "$D/pred" ] || echo alsa_output.pci.analog-stereo > "$D/pred"
+[ -f "$D/mic" ] || echo alsa_input.pci.analog-stereo > "$D/mic"
 case "$*" in
-  info) printf 'Server Name: PulseAudio (on PipeWire 1.0.5)\nDefault Sink: %s\nDefault Source: alsa_input.pci.analog-stereo\n' "$(cat "$D/pred")" ;;
+  info) printf 'Server Name: PulseAudio (on PipeWire 1.0.5)\nDefault Sink: %s\nDefault Source: %s\n' "$(cat "$D/pred")" "$(cat "$D/mic")" ;;
   "list sinks") cat <<'FINE'
 Sink #51
 	State: RUNNING
