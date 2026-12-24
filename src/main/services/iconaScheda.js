@@ -216,7 +216,7 @@ async function iconaPer(ses, candidati, { interna = false, vivo = () => true, co
   let passeggero = false;
   for (const url of lista) {
     if (!vivo()) break;
-    const { buf, passeggero: guasto } = await bytesDi(ses, url, { interna, cookie: cookie && stessoSitoWeb(pagina, url), sonda });
+    const { buf, passeggero: guasto } = await bytesDi(ses, url, { interna, cookie, sonda, pagina });
     const tipo = buf && buf.length <= TETTO_BYTE ? tipoImmagine(buf) : '';
     if (tipo && /^https?:/i.test(url)) reteArrivata();
     if (tipo) return { url, dato: `data:${tipo};base64,${buf.toString('base64')}` };
