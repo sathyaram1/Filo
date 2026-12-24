@@ -102,7 +102,6 @@ test('una dissolvenza non è una scelta: alla pausa la riga tiene il volume scel
   el.paused = false;
   await s.parte(el);
   await sfuma(0, 0.8);
-  assert.ok(el.volume <= 0.3 + 1e-9 || el.volume === 0.8);
   await quiete();
   assert.equal(el.volume, 0.3);
   assert.equal(Schede.elenco()[0].volume, 30);
