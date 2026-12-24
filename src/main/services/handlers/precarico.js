@@ -3,6 +3,7 @@
 // livelli di privacy tengono la pagina a casa e oltre il tetto per scheda. Regole: src/shared/precarico.js.
 
 const Giudizio = require('../precaricoGiudizio');
+const PaginaPrecostruita = require('../../tabs/paginaPrecostruita');
 
 // La spina la sa il lettore dello stato del sistema, che su Linux la legge dai file.
 function sullaBatteria() {
