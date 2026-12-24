@@ -143,7 +143,7 @@ export async function main(argv = process.argv.slice(2), {
       return;
     }
     const era = prima.conto.prossimoFeedback;
-    esito(Number.isInteger(adesso) && adesso === era, `contatore: il prossimo feedback è #${adesso ?? '–'}, era #${era ?? '–'} (${prima.file})`);
+    esito(Number.isInteger(adesso) && adesso === era, `contatore: il prossimo feedback è ${numero(adesso)}, era ${numero(era)} (${prima.file})`);
   });
 
   out(rossi ? `${rossi} ${rossi === 1 ? 'controllo non torna' : 'controlli non tornano'}: la sola lettura resta accesa finché non sono a posto.` : 'Tutto torna.');
