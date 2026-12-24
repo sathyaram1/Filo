@@ -408,7 +408,7 @@
         const nate = [altra && altra.nata, m && m.nata].filter(Boolean).sort();
         riga = { testo: righe[doppia].trim(), fonti: Q().unisci(altra ? altra.fonti : [], m ? m.fonti : []), nata: nate[0] || null, corretta: ora };
         righe.splice(i, 1);
-        meta.righe[via.modulo] = [...lista.filter((x) => x !== altra), riga];
+        meta.righe[modulo] = [...lista.filter((x) => x !== altra), riga];
       } else {
         righe[i] = nuovo;
         riga = { testo: nuovo, fonti: m ? m.fonti : [], nata: m ? m.nata : null, corretta: ora };
