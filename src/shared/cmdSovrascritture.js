@@ -496,7 +496,7 @@
     const visti = new Map();
     for (const x of cands) {
       const nuovo = spostati(raw, x);
-      const riesce = soloE || (nuovo.cwd && nuovo.cwd.segs && c0(nuovo));
+      const riesce = soloE || (nuovo.cwd && nuovo.cwd.segs && cartellaVera(nuovo));
       const metti = (k) => { const id = chiaveCwd(k); const gia = visti.get(id); if (!gia || gia.cdFallito) visti.set(id, k); };
       metti(riesce ? { ...x, cdFallito: true } : x);
       metti(nuovo);
