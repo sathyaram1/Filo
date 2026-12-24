@@ -57,14 +57,7 @@
     host.tabIndex = -1;
     global.SN_VOCI_PAGINA = Array.isArray(global.SN_VOCI_PAGINA) ? global.SN_VOCI_PAGINA : [];
     if (!global.SN_VOCI_PAGINA.includes(vociMenu)) global.SN_VOCI_PAGINA.push(vociMenu);
-    host.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-      const opzioni = [...host.querySelectorAll('.sn-select-option:not([aria-disabled="true"])')].filter((o) => o.offsetParent);
-      if (!opzioni.length) return;
-      e.preventDefault();
-      const i = opzioni.indexOf(document.activeElement.closest ? document.activeElement.closest('.sn-select-option') : null);
-      opzioni[(i + (e.key === 'ArrowDown' ? 1 : -1) + opzioni.length) % opzioni.length].focus();
-    });
+    host.addEventListener('keydown', (e) => P().frecce(e, host));
     document.addEventListener('visibilitychange', () => { if (aperta && document.visibilityState === 'visible') misura(); });
   }
 
