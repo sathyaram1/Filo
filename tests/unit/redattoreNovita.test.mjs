@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import '../helpers/senzaSessione.mjs';
 import '../../src/shared/capabilities.js';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
-import { contestoRedattore, controllaNovita, linkDi, minorPrima, righeDelMese, PUNTO_MAX, PRIMO_MAX } from '../../scripts/lib/manutentore-novita.mjs';
+import { bloccoDaRiscrivere, contestoRedattore, controllaNovita, linkDi, minorPrima, righeDelMese, PUNTO_MAX, PRIMO_MAX } from '../../scripts/lib/manutentore-novita.mjs';
 import { applicaNovita, impronta } from '../../scripts/release-novita.mjs';
 import * as M from '../../scripts/manutentore.mjs';
 
