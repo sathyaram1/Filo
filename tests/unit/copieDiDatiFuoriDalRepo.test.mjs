@@ -115,8 +115,7 @@ describe('copie di dati del server fuori dal repo', () => {
   test('il salvataggio automatico non spedisce una copia, qualunque nome abbia, e spedisce il resto', () => {
     const { origin, work } = scene();
     gitScena(work, ['checkout', '-q', '-b', 'claude/prova']);
-    mkdirSync(join(work, 'scripts', 'lib'), { recursive: true });
-    for (const f of ['scripts/copie-in-scena.mjs', 'scripts/lib/copie-di-dati.mjs']) copyFileSync(join(ROOT, f), join(work, f));
+    mettiControlli(work);
     writeFileSync(join(work, 'scripts', 'feedback.json'), JSON.stringify(RISPOSTA_FIRESTORE, null, 2));
     writeFileSync(join(work, 'export.txt'), FEEDBACK_IN_CHIARO.map((f) => JSON.stringify(f)).join('\n'));
     writeFileSync(join(work, 'README.md'), 'lavoro\n');
@@ -430,8 +429,7 @@ describe('una copia dei feedback si ferma in qualunque forma, intera o tagliata'
   test('il salvataggio non spedisce la stampa di node né i soli campi nel formato del server; il resto parte', () => {
     const { origin, work } = scene();
     gitScena(work, ['checkout', '-q', '-b', 'claude/prova']);
-    mkdirSync(join(work, 'scripts', 'lib'), { recursive: true });
-    for (const f of ['scripts/copie-in-scena.mjs', 'scripts/lib/copie-di-dati.mjs']) copyFileSync(join(ROOT, f), join(work, f));
+    mettiControlli(work);
     writeFileSync(join(work, 'scripts', 'fb-console.txt'), `${inspect(FB)}\n`);
     writeFileSync(join(work, 'scripts', 'fb-campi.json'), FORME['i campi dei documenti nel formato del server']);
     writeFileSync(join(work, 'note.md'), `# appunti\n\n${FORME['un CSV con testo, identificativo e user agent']}\n`);
