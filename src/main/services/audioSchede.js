@@ -10,7 +10,7 @@ const RISPOSTA_USCITA_MS = 5000;
 const NOMI_APERTI_MS = 3000;
 const INCOGNITO = 'Scheda in incognito';
 
-let finestre = () => [];
+let finestre = () => { const { BrowserWindow } = require('electron'); return BrowserWindow ? BrowserWindow.getAllWindows() : []; };
 const attese = new Map();
 let giro = 0;
 
