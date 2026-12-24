@@ -35,6 +35,7 @@
     // Senza il contesto di Filo: la conversazione sola, come un documento.
     [A.CHAT_PURA]: ['documento', U('risposta', 'risposte')],
     [A.SCACCHISSIMI]: ['mossa', U('mossa', 'mosse')],
+    [A.COMMENTI_RIASSUNTO]: ['commenti', U('pezzo di commenti', 'pezzi di commenti')],
     [A.HELP]: ['documento', U('passo', 'passi')],
     [A.FILO_DASHBOARD]: ['documento', U('aggiornamento', 'aggiornamenti')],
     [A.FILO_COMPATTAZIONE]: ['compattazione', U('compattazione', 'compattazioni')],
