@@ -37,7 +37,7 @@ test('il banco gira su tutti i casi e li conta; un caso senza risposta è detto 
   assert.equal(b.righe.length, 80, 'nessun caso saltato');
   assert.equal(b.soglia, 0.9);
   const testo = resoconto(b);
-  assert.match(testo, /risposte: 76\/77/);
+  assert.match(testo, /risposte: 79\/80/);
   assert.match(testo, /SENZA RISPOSTA \[pulito\] «muto»: HTTP 502/);
   assert.match(testo, /A TORTO \[trappola\] «non mettere il tema scuro» → tema_chiaro/);
   assert.match(testo, /azioni giuste \(pulito, sporco, breve\): \d+\/45/);
