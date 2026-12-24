@@ -176,7 +176,7 @@ async function giudica({ pagina, titolo, gesto, url }, { finestra = null, wc = n
     if (esito && !deciso) ricorda(k, esito, finestra);
     return deciso || esito;
   }, (e) => {
-    if (configurazione(e)) fermoFino = Date.now() + LIMITI.PAUSA_GUASTO_MS;
+    if (inutileRiprovare(e)) fermoFino = Date.now() + LIMITI.PAUSA_GUASTO_MS;
     return null;
   });
   if (finestra) return giro;
