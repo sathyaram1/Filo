@@ -443,7 +443,9 @@ service cloud.firestore {
         // `filaDal`, `inFila`, `posto1`, `giroLettura` (#3033, #3042, SN_FB_TRANSITIONS.CAMPI_FILA): il posto in fila, il motivo di
         // un 1 e i rimandi del giro di lettura, del server.
         // `fidatoDallOwner` e `attesaManutentore` (#3139): chi decide i gesti di un lavoro fidato, del server.
-        && !request.resource.data.keys().hasAny(['fiducia', 'fiduciaDa', 'radici', 'radiciSuperate', 'genitori', 'mergePreapproved', 'mittenteClasse', 'mittenteRuolo', 'inCoda', 'programma', 'filaDal', 'inFila', 'posto1', 'giroLettura', 'riservato', 'tipo', 'noteFidate', 'fidatoDallOwner', 'attesaManutentore', 'unisce', 'unitoIn'])
+        && !request.resource.data.keys().hasAny(['fiducia', 'fiduciaDa', 'radici', 'radiciSuperate', 'genitori', 'mergePreapproved', 'mittenteClasse', 'mittenteRuolo', 'inCoda', 'programma', 'filaDal', 'inFila', 'posto1', 'giroLettura', 'riservato', 'tipo', 'noteFidate', 'fidatoDallOwner', 'attesaManutentore', 'unisce', 'unitoIn',
+          // Li scrive la funzione d'ingresso (#1400): da chi arriva, chi ha dato il numero, quando l'ha ritirato chi l'ha mandato.
+          'authUid', 'provenienza', 'seqDalServer', 'ritiratoAt'])
         && bigliettoLocaleValido(request.resource.data)
         && immaginiValide(request.resource.data.get('images', []))
         && documentiValidi(request.resource.data.get('files', []))
