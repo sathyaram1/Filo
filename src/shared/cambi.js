@@ -215,6 +215,7 @@
     'menuIcone.nome': { nome: 'riga del nome nel tasto destro', valore: (v) => (v === 'passaggio' ? 'solo al passaggio' : 'sempre'), livello: 1 },
     'menuIcone.chiusura': { nome: 'chiusura del menu del tasto destro', valore: (v) => (v === 'conferma' ? 'dopo la conferma' : 'subito'), livello: 1 },
     'menuIcone.ordineUso': { nome: 'ordine dall\'uso delle icone del tasto destro', valore: ATTIVO, livello: 1 },
+    'menuIcone.anteprima': { nome: 'anteprima sulle icone del tasto destro', valore: ATTIVO, livello: 1 },
     'menuIcone.anteprimaMs': { nome: 'attesa prima dell\'anteprima sulle icone del tasto destro', valore: millisecondi, livello: 1 },
     'tastieraSchermo.disposizione': { nome: 'disposizione della tastiera su schermo', valore: (v) => ({ it: 'italiana', en: 'inglese' })[v] || 'nella lingua di Filo', livello: 1 },
     'tastieraSchermo.tasto': { nome: 'dimensione dei tasti della tastiera su schermo', valore: (v) => `${intero(Math.round(Number(v)))} px`, livello: 1 },
