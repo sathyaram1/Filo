@@ -204,8 +204,10 @@
     const a = linkDi(e.composedPath ? e.composedPath()[0] : e.target);
     if (a === sopra) return;
     sopra = a;
+    arrivato = e.isTrusted ? { alle: performance.now(), mosso: performance.now(), x: e.clientX, y: e.clientY } : null;
+    clearTimeout(timerFermo);
     if (!a) return;
-    precarica(a, 'passaggio');
+    if (!aspettaFermo(a)) precarica(a, 'passaggio');
     if (e.isTrusted && /^https?:/i.test(a.href) && !giudizioDi(a) && adatto(a)) giudicaPresto();
   }
 
