@@ -127,6 +127,12 @@
       "gesto": [{ "passo": "cambiaScheda", "indice": 3 }]
     },
     {
+      "nome": "cambio-scheda-mirata-ancora",
+      "descrizione": "Il puntatore si ferma su una linguetta e clicca, dopo essere già passato su un'altra: la carta dell'anteprima è già nata",
+      "prima": [{ "passo": "avvio" }, { "passo": "passaSopra", "indice": 6 }, { "passo": "sopraScheda", "indice": 3 }],
+      "gesto": [{ "passo": "cambiaScheda", "indice": 3 }]
+    },
+    {
       "nome": "chiusura-scheda",
       "descrizione": "La croce di una scheda aperta, fino alla scheda accanto",
       "prima": [{ "passo": "avvio" }, { "passo": "cambiaScheda", "indice": 4 }],

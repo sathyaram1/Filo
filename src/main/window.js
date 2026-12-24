@@ -187,7 +187,8 @@ function wireWindowCommon(win, tabs) {
       if (win.isDestroyed()) return;
       try { require('./popup-menu').preparaMenu(win); } catch (_) {}
       // Il fumetto, uno per l'app, nasce con la prima barra pronta: il primo suggerimento è come i successivi (#871.4).
-      try { require('./popup-tooltip').preparaSuggerimento(win); } catch (_) {}
+      // Poi la carta delle schede: nata al primo passaggio sulla barra, rubava 5 ms al clic che lo seguiva.
+      try { require('./popup-tooltip').preparaSuggerimento(win).then(() => require('./popup-anteprima').preparaPrima(win)).catch(() => {}); } catch (_) {}
     });
   });
 
