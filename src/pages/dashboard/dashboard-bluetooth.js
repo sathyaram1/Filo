@@ -168,7 +168,9 @@
       : nuovi.length ? 'Nuovi in vista'
         : cercando || !cercata ? 'Cerco dispositivi nuovi…' : 'Nessun dispositivo nuovo in vista';
     titolo.replaceChildren(document.createTextNode(testo));
-    if (cercando) {
+    // Spento, la voce non troverebbe niente (#2396.1): resta «Accendi il Bluetooth» lì accanto, che poi cerca da sé.
+    if (cercaOpt) cercaOpt.hidden = spento && radio() !== true;
+    if (cercando && !spento) {
       const r = el('span', 'dash-sis-rotella dash-sis-aggiorno');
       r.setAttribute('aria-hidden', 'true');
       r.title = 'Cerco';
