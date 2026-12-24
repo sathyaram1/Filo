@@ -129,6 +129,7 @@
     while (/^[;+\\]$/.test(resto[resto.length - 1] || '')) resto = resto.slice(0, -1);
     if (stileDi(c) === 'posix') resto = graffe(resto);
     if (!resto) return 'ignoto';
+    lavoro.passi -= resto.length * PASSO;
     const luoghi = scaricano(prog) ? P.doveScarica(prog, resto).posti
       : POSANO.has(prog) ? atterraggi(prog, resto, c) : P.scaricatoDa(prog, [prog, ...resto], c).map((a) => a.percorso);
     const esiti = luoghi.map((l) => puoAprire(l, c));
