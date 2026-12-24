@@ -9,6 +9,7 @@ import { righeCorseFerme, rigaRichiesteGithub } from './corse-ferme.mjs';
 import { righePause, righeSegnale, righeAvvii } from './stato-pause.mjs';
 import { righeAttese, righeCompitiAttese } from './stato-attese.mjs';
 import { rigaFermiStato } from './manutentore-fermi-costi.mjs';
+import { righeFusioni } from './manutentore-fusioni.mjs';
 import { eCompito, unaRiga } from './manutentore-argomenti.mjs';
 import { chiama, rifiuto } from './manutentore-canale.mjs';
 import '../../src/shared/feedbackAttese.js';
