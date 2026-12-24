@@ -301,7 +301,7 @@
     if (!r) return;
     const e = el('div', 'dash-sis-errore');
     S().mostraErrore(e, r);
-    const di = P().creaOpzione('Rileggi', async (o) => { P().inAttesa(o, true); a.dataset.firma = ''; await leggi(); P().inAttesa(o, false); });
+    const di = P().creaOpzione('Rileggi', async (o) => { P().inAttesa(o, true); delete a.dataset.firma; await leggi(); P().inAttesa(o, false); });
     a.append(e, di);
   }
 
