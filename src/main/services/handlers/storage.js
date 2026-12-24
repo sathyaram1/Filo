@@ -231,7 +231,8 @@ module.exports = function register(on, ctx) {
       if (code === 'zip_damaged') return { ok: false, error: 'damaged_file' };
       if (code === 'zip_method') return { ok: false, error: 'compressed_file' };
       if (code === 'zip_encrypted') return { ok: false, error: 'encrypted_file' };
-      const invalid = ['not_a_zip', 'no_data_json', 'bad_data_json', 'zip64_unsupported'].includes(code);
+      if (require('../esportazione').troppoGrande(e)) return { ok: false, error: 'too_big' };
+      const invalid = ['not_a_zip', 'no_data_json', 'bad_data_json'].includes(code);
       if (!invalid) console.error('[Filo import] lettura fallita:', e);
       return { ok: false, error: invalid ? 'invalid_file' : code };
     }
