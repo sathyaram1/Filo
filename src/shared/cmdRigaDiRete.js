@@ -221,7 +221,8 @@
   const POWERSHELL = /^\s*(?:powershell|pwsh)(?:\.exe)?\s+(?:-(?:noprofile|nop|noninteractive|noni|nologo|(?:executionpolicy|ep|ex)\s+\w+)\s+)*-c(?:ommand)?\s+(?:"([^"`]*)"|'([^']*)')\s*$/i;
   const CMD = /^\s*cmd(?:\.exe)?\s+\/c\s+(?:"([^"`]*)"|'([^']*)')\s*$/i;
   function altraShell(cmd, fam, ctx) {
-    if (!DI_RETE.test(cmd)) return null;
+    // Una virgoletta tipografica per PowerShell chiude la stringa, e un `$(…)` lo esegue lui prima dell'altra shell.
+    if (!DI_RETE.test(cmd) || /[\u2018-\u201F]/.test(cmd) || (fam === 'ps' && cmd.includes('$('))) return null;
     const m = (fam === 'posix' && SH.exec(cmd)) || (fam !== 'tutte' && (POWERSHELL.exec(cmd) || (ctx.win && CMD.exec(cmd))));
     if (!m) return null;
     if (SH.test(cmd)) return { cmd: m[2] ?? m[3], ctx: { ...ctx, shell: m[1] } };
