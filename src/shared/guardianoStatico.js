@@ -1186,8 +1186,7 @@
 
   // `segno(tolto)` dà quello che prende il posto del tratto tolto: OSCURATO verso un modello, un segno lungo quanto il
   // tratto per chi deve sapere dove stava (trattiSegreti).
-  const SEGNO_OSCURATO = () => OSCURATO;
-  function oscuraTesto(s, chiavi, finestre, segno = SEGNO_OSCURATO) {
+  function oscuraTesto(s, chiavi, finestre, segno) {
     // Una foto mandata al modello è pixel, non testo: decodificarla costerebbe e non troverebbe niente.
     if (/^data:image\//i.test(s.slice(0, 16))) return s;
     let t = s;
