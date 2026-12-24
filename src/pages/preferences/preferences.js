@@ -33,7 +33,7 @@
   });
   caselle.registra('pref', () => persist());
   caselle.registra('token', () => persistTokens());
-  caselle.registra('tabColor', () => persistTabColor());
+  caselle.registra('tabColor', () => ColoreSchede.salva());
 
   // L'indicatore «Salvato» lampeggia sull'ancora più vicina al controllo toccato.
   function flashSaved(id = 'savedHint') {
