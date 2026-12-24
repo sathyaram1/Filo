@@ -154,4 +154,4 @@ function riportaOrfane(uscite) {
   }
 }
 
-module.exports = { lettore, apreUscite, fatto, elenco, regola, porta, riportaOrfane, leggeUscite, _perProve: { usaFinestre(fn) { finestre = fn; } } };
+module.exports = { lettore, apreUscite, leggePagina, fatto, elenco, regola, porta, riportaOrfane, _perProve: { usaFinestre(fn) { finestre = fn; } } };
