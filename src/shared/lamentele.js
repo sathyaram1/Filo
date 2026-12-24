@@ -109,13 +109,21 @@
     const NON_RIESCO_RE = /\bnon (?:riesco|posso|si puo|e possibile|sai)\b/;
     const CLAUSOLE_RE = /[,:]|\s(?:ma|pero|perche)(?=\s)/g;
 
+    // «Funziona con Ctrl e +» spiega l'uso: senza un «No» davanti non smentisce niente.
+    const SPIEGA_USO_RE = /^\s*(?:con|cosi|premendo|usando|tenendo|tramite|attraverso|quando|se)(?![a-z])/;
+    const SOLO_LI_RE = /^\s*(?:solo|soltanto|solamente)(?![a-z])/;
+    // «…, vero?» chiede ancora del guasto; «…, che faccio?» lo dà per detto e chiede altro.
+    const CONFERMA_RE = /^\s*(?:vero|giusto|no|o no|o si|o sbaglio|sbaglio|per caso)\s*$/;
+
     // A «lo zoom non funziona sui PDF?» risponde che funziona: come il «sì» a un desiderio, toglie il guasto.
     function diceCheFunziona(reply) {
-      const r = normalizzaDomanda(String(reply || '').slice(0, 600))
-        .replace(/^[\s*_]*(?:(?:no|si|certo|certamente|esatto|in realta)(?![a-z])[\s,.:;!*_]*(?:che )?)*/, '');
+      const intera = normalizzaDomanda(String(reply || '').slice(0, 600)).replace(/^[\s*_]+/, '');
+      const r = intera.replace(/^(?:(?:no|si|certo|certamente|esatto|in realta)(?![a-z])[\s,.:;!*_]*(?:che )?)*/, '');
       const inizio = /^[^.:;!?\n,]*/.exec(r)[0];
       const m = FUNZIONA_RE.exec(inizio);
-      return !!m && !/\b(?:non|dovrebbe|purtroppo|se|quando|perche|come)\b/.test(inizio.slice(0, m.index));
+      if (!m || /\b(?:non|dovrebbe|purtroppo|se|quando|perche|come)\b/.test(inizio.slice(0, m.index))) return false;
+      const poi = inizio.slice(m.index + m[0].length);
+      return !SOLO_LI_RE.test(poi) && (r !== intera || !SPIEGA_USO_RE.test(poi));
     }
 
     const senzaRiparare = (c) => (UNO_SCRITTO_RE.test(c) ? c : c.replace(RIPARA_RE, ''));
