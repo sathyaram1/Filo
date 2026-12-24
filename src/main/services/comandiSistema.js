@@ -981,7 +981,7 @@ const AVVIO_POWERSHELL_MS = 60 * 1000;
 
 // I comandi che su Windows esegue il PowerShell del lettore della home. Fuori: gli elenchi (hanno la loro strada), la
 // ricerca dei dispositivi nuovi, che per un minuto terrebbe fermi gli altri, e l'abbinamento, che parla mentre gira.
-const NEL_LETTORE = new Set(['volume', 'radio', 'bt-collega', 'bt-dimentica', 'bt-uscita', 'wifi-collega', 'wifi-nuova', 'wifi-dimentica']);
+const NEL_LETTORE = new Set(['volume', 'radio', 'bt-collega', 'bt-dimentica', 'bt-uscita', 'wifi-collega', 'wifi-nuova', 'wifi-dimentica', ...Object.keys(Audio.AMBIENTE)]);
 
 let computerFinto = null;
 let coda = Promise.resolve();
