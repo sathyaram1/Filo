@@ -27,7 +27,7 @@
       PULISCI_TAB: () => riq().riordino(),
       CANCELLA_PAGINE: (a) => riq().pagine({ conto: dip.contoCancellazione(a._n, a._schede), periodo: dip.periodoDetto(a), sito: String(a._sito || a.sito || '').trim() }),
       CANCELLA_MEMORIA: () => riq().memoria(),
-      DIMENTICA: (a) => (dip.perSempre(a) ? riq().righeMemoria({ righe: Array.isArray(a._righe) ? a._righe : [] }) : null),
+      DIMENTICA: (a) => (dip.perSempre(a) ? riq().righeMemoria({ righe: Array.isArray(a._righe) ? a._righe : [], altro: a._larga === 'altro' }) : null),
       TOGLI_CHAT: (a) => (dip.perSempre(a) ? riq().conversazione({
         titolo: a._titolo, messaggi: Number.isInteger(a._messaggi) ? a._messaggi : null, dal: a._dal, al: a._al, resta: dip.perCancellare(a).resta,
       }) : null),
