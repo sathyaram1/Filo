@@ -1005,30 +1005,6 @@
     return `Rimettila fra quelle da rispondere: ${da ? `il principio di ${da}` : 'il principio usato'} resta da rivedere finché non rispondi`;
   }
 
-  // Il turno dell'owner porta gli allegati come righe-marcatore: a schermo diventano i loro nomi.
-  function testoConAllegati(testo) {
-    const TH = window.SN_FEEDBACK_THREAD;
-    const box = el('div', 'mg-dq-turno-tuo');
-    const parole = [];
-    const trovati = [];
-    for (const riga of String(testo || '').split('\n')) {
-      const a = TH && typeof TH.parseAttachmentLine === 'function' ? TH.parseAttachmentLine(riga) : null;
-      if (a) trovati.push(a); else parole.push(riga);
-    }
-    const t = parole.join('\n').trim();
-    if (t) box.appendChild(el('div', '', t));
-    if (trovati.length) {
-      const riga = el('div', 'mg-dq-allegati');
-      let immagini = 0;
-      for (const a of trovati) {
-        if (a.kind === 'img') immagini += 1;
-        riga.appendChild(el('span', 'mg-dq-allegato', a.kind === 'img' ? `Immagine ${immagini}` : (a.name || 'allegato')));
-      }
-      box.appendChild(riga);
-    }
-    return box;
-  }
-
   function blocco(d) {
     const art = el('article', 'mg-dq');
     art.dataset.id = idDi(d);
