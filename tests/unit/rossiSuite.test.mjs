@@ -3,9 +3,9 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { leggiRegistro, rossiDaCorse, testoElenco } from '../../scripts/lib/rossiSuite.mjs';
+import { casoDelRosso, leggiRegistro, rossiDaCorse, testoElenco } from '../../scripts/lib/rossiSuite.mjs';
 import { righeRegistro, verdetto } from '../../scripts/suite-verdict.mjs';
-import { leggiArgomenti, ordinaCorse, repoDaRemoto } from '../../scripts/rossi-della-suite.mjs';
+import { leggiArgomenti, leggiCorse, ordinaCorse, repoDaRemoto } from '../../scripts/rossi-della-suite.mjs';
 
 const P = (n) => `tests/p${n}.spec.mjs › caso ${n}`;
 const reg = (completo, rossi = [], instabili = []) => ({ completo, rossi: new Set(rossi), instabili: new Set(instabili) });
