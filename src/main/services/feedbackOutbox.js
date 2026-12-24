@@ -293,7 +293,8 @@
     try {
       await load();
       for (const it of queue.slice()) {
-        if (it.trattenuta) continue;
+        // Annullata mentre il giro era sulle altre.
+        if (it.trattenuta || !queue.includes(it)) continue;
         // Voce già rinunciata: non si tenta più di spedirla e non scade, si
         // prova solo a dirlo. Detto, esce dalla coda.
         if (it.rinuncia) {
