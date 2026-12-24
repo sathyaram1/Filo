@@ -124,7 +124,7 @@ test('Preferenze: title, testo su più righe, tasto disabilitato e fuoco da tast
 function fumettoDellaBarra(app) {
   return app.evaluate(async ({ BrowserWindow }) => {
     for (const w of BrowserWindow.getAllWindows()) {
-      if (w.isDestroyed() || !w.isVisible() || w.webContents.getURL() !== 'filo://src/renderer/fumetto.html') continue;
+      if (w.isDestroyed() || !w.isVisible() || w.webContents.getURL() !== 'filo://shell/fumetto.html') continue;
       return w.webContents.executeJavaScript(
         "(() => { const t = document.getElementById('tip'); return t && t.textContent ? { testo: t.textContent, sfondo: getComputedStyle(t).backgroundColor } : null; })()",
       ).catch(() => null);

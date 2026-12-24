@@ -49,8 +49,8 @@ documento.
   chiuso) o quello visibile: che esista una finestra `data:` non vuol dire niente.
   Prova: `tests/menu-a-comparsa-riusato.spec.mjs`.
 - **Una finestra nata presto ha un indirizzo suo.** Il fumetto, da `data:`, era
-  preso per il menu; da `filo://shell/`, per la finestra principale (#1722): ora
-  sta in `filo://src/renderer/fumetto.html`. Negli spec una finestra si riconosce
+  preso per il menu; da `filo://shell/`, per la finestra principale (#1722).
+  Sta in `filo://shell/fumetto.html` per dividere il processo con la barra. Negli spec una finestra si riconosce
   dall'indirizzo esatto o da `_filoTabs`, mai da un inizio condiviso. Sentinella:
   `tests/unit/proveRiconosconoFinestre.test.mjs`.
 - **Le finestrelle le conosce `src/main/finestrelle.js`.** Al cambio di schermo

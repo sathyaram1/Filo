@@ -41,9 +41,9 @@ function ensureWin(parentWin) {
   // puntatore l'ha lasciata (resterebbero aperti il fumetto e le larghezze ferme dopo una chiusura, #428).
   tipWin.setIgnoreMouseEvents(true);
   tipReady = false;
-  // Un indirizzo che non condivide l'inizio con nessun'altra finestra: da data: era preso per il menu, da filo://shell/
-  // per la finestra principale (#1722). La regola per le prove: tests/unit/proveRiconosconoFinestre.test.mjs.
-  tipWin.loadURL('filo://src/renderer/fumetto.html');
+  // Da filo://shell per stare nel processo della barra. Le prove lo riconoscono dall'indirizzo intero, non dall'inizio
+  // (#1722): tests/unit/proveRiconosconoFinestre.test.mjs.
+  require('./processoDellaBarra').conLaBarra(parentWin, tipWin.webContents, 'filo://shell/fumetto.html');
   tipWin.webContents.once('did-finish-load', () => {
     tipReady = true;
     if (pendingShow) {
@@ -110,7 +110,10 @@ function hideTooltip() {
 // La finestra madre è pronta: il fumetto nasce adesso, così il primo passaggio dopo l'avvio non aspetta un processo
 // nuovo e compare come i successivi (#871.4, la regola del menu: #1090).
 function preparaSuggerimento(parentWin) {
-  if (parentWin && !parentWin.isDestroyed()) ensureWin(parentWin);
+  // Un suggerimento chiesto prima lo fa nascere subito.
+  require('./processoDellaBarra').quandoNessunaArriva().then(() => {
+    if (parentWin && !parentWin.isDestroyed()) ensureWin(parentWin);
+  });
 }
 
 module.exports = { showTooltip, hideTooltip, preparaSuggerimento };

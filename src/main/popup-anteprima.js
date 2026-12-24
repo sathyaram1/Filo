@@ -106,7 +106,7 @@ function finestra(parent) {
     if (s.win === win) { s.win = null; s.pronta = false; }
     if (!win.isDestroyed()) win.destroy();
   });
-  win.loadURL('filo://shell/anteprima.html');
+  require('./processoDellaBarra').conLaBarra(parent, wc, 'filo://shell/anteprima.html');
   return s;
 }
 

@@ -1,7 +1,7 @@
-// La barra delle schede, quella laterale e gli avvisi in un processo solo: stesso indirizzo (filo://shell), circa 100 MB
-// contati per ognuno in meno. Chromium lo decide mentre una pagina prende il suo processo, quindi l'opzione resta accesa
-// solo finché queste pagine nascono: i siti tengono ognuno il suo.
-const { app } = require('electron');
+// La barra delle schede, quella laterale, gli avvisi, il fumetto e l'anteprima in un processo solo: stesso indirizzo
+// (filo://shell), circa 100 MB contati per ognuno in meno. Chromium lo decide mentre una pagina prende il suo processo:
+// l'opzione resta accesa solo finché queste nascono, e i siti tengono ognuno il suo.
+const { app, webContents } = require('electron');
 
 const OPZIONE = 'process-per-site';
 const TETTO_MS = 15_000;
@@ -35,6 +35,26 @@ function dopoLaBarra(win, wc, url) {
   else carica();
 }
 
+const chiArriva = () => webContents.getAllWebContents().filter((w) => !w.isDestroyed() && w.isLoading() && !/^filo:/.test(w.getURL()));
+
+/** Per i riquadri che nascono a finestra aperta: se una scheda sta caricando prendono un processo loro, perché con
+ * l'opzione accesa due schede dello stesso sito finirebbero insieme. */
+function conLaBarra(win, wc, url) {
+  if (chiArriva().some((w) => w !== wc)) wc.loadURL(url);
+  else dopoLaBarra(win, wc, url);
+}
+
+/** Quando nessuna scheda sta caricando, o dopo `tetto` ms. */
+async function quandoNessunaArriva(tetto = TETTO_MS) {
+  const fine = Date.now() + tetto;
+  for (let l = chiArriva(); l.length && Date.now() < fine; l = chiArriva()) {
+    await new Promise((ok) => {
+      const t = setTimeout(ok, fine - Date.now());
+      for (const ev of ['did-stop-loading', 'destroyed']) l[0].once(ev, () => { clearTimeout(t); setImmediate(ok); });
+    });
+  }
+}
+
 const RICARICHE_AL_MINUTO = 3;
 /** La barra delle schede caduta si ricarica da sola: ora cade anche con le altre due, che rinascono già. */
 function rinasce(win) {
@@ -48,4 +68,4 @@ function rinasce(win) {
   });
 }
 
-module.exports = { insieme, dopoLaBarra, rinasce };
+module.exports = { insieme, dopoLaBarra, conLaBarra, quandoNessunaArriva, rinasce };

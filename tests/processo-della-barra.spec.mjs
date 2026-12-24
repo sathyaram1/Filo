@@ -22,6 +22,35 @@ test('le tre parti della barra dividono un processo, due pagine dello stesso sit
   } finally { s.close(); }
 });
 
+test('il fumetto e l\'anteprima si uniscono alla barra; con un sito che sta arrivando no, e due schede sue restano divise', async ({ app, openTab }) => {
+  const ferme = [];
+  const s = createServer((q, r) => {
+    r.setHeader('content-type', 'text/html');
+    if (q.url === '/lenta') { ferme.push(r); return; }
+    r.end('<title>pagina</title><p>testo');
+  });
+  await new Promise((r) => s.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${s.address().port}`;
+  const barra = async () => pidDi(await processi(app), 'filo://shell/shell.html')[0];
+  const carta = () => app.evaluate(({ app: a, BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    process.getBuiltinModule('node:module').createRequire(`${a.getAppPath()}/`)('./src/main/popup-anteprima.js').prepara(w);
+    return a.commandLine.hasSwitch('process-per-site');
+  });
+  try {
+    await expect.poll(async () => pidDi(await processi(app), 'filo://shell/fumetto.html'), { timeout: 30_000 }).toEqual([await barra()]);
+    await openTab(`${base}/a`);
+    await app.evaluate(({ BrowserWindow }, u) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.openTab(u); }, `${base}/lenta`);
+    await expect.poll(() => ferme.length, { timeout: 20_000 }).toBeGreaterThan(0);
+    // Accesa adesso, la scheda che arriva finirebbe nel processo dell'altra dello stesso sito.
+    expect(await carta(), 'l\'opzione resta spenta mentre un sito arriva').toBe(false);
+    await expect.poll(async () => pidDi(await processi(app), 'filo://shell/anteprima.html').length, { timeout: 20_000 }).toBe(1);
+    ferme.forEach((r) => r.end('<title>lenta</title><p>testo'));
+    await expect.poll(async () => pidDi(await processi(app), `${base}/`).length, { timeout: 20_000 }).toBe(2);
+    expect(new Set(pidDi(await processi(app), `${base}/`)).size, 'una scheda, un processo').toBe(2);
+  } finally { s.close(); }
+});
+
 test('se quel processo cade, la barra torna con le sue schede', async ({ app, shell }) => {
   await expect(shell.locator('.tab[data-id]')).toHaveCount(1);
   const [pid] = pidDi(await processi(app), 'filo://shell/shell.html');
