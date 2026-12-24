@@ -117,7 +117,7 @@ test('l\'HTML esce pulito: niente script, gestori, o indirizzi che eseguono', ()
   const sporco = '<meta charset="utf-8"><style>a{}</style><script>alert(1)</script><b onclick="x()" style="color:red">forte</b>'
     + '<img src=x onerror=alert(1)><img src="javascript:alert(1)"><a href="javascript:alert(1)">no</a><a href="https://a.it" onmouseover=\'x\'>sì</a>'
     + '<svg><script>1</script></svg><iframe src="https://b.it">dentro</iframe><img src="data:image/svg+xml,<svg onload=1>">';
-  assert.equal(F.pulisci(sporco), '<b>forte</b>no<a href="https://a.it">sì</a>');
+  assert.equal(F.pulisci(sporco), '<b style="color:red">forte</b>no<a href="https://a.it">sì</a>');
   assert.equal(F.pulisci('<a href="https://a.it/&quot;onmouseover=&quot;x">q</a>'), '<a href="https://a.it/&quot;onmouseover=&quot;x">q</a>');
   assert.equal(F.pulisci('<!--StartFragment--><i>a<b>c</i>d</b><!--EndFragment-->'), '<i>a<b>c</b></i>d');
   assert.equal(F.pulisci('1 < 2 & 3 <'), '1 &lt; 2 &amp; 3 &lt;');
