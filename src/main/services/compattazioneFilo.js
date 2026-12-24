@@ -126,6 +126,7 @@ async function giudice() {
       return !!f && sopra([f]);
     },
     classeSospetta: (c) => sopra([{ classe: c, campo: 'web', chiave: 'filo:tratto', motivo: '' }]),
+    fontiSospette: sopra,
   };
 }
 
