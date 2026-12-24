@@ -169,22 +169,9 @@
   // Chi scrive sopra un file senza essere una copia (#1313): scaricare con un nome, tee, dd, sort -o, le cmdlet di
   // PowerShell che scrivono o estraggono. Il livello resta 3; il costo manda nel cestino il file che c'è già.
   const nomeDaIndirizzo = (u) => String(u || '').replace(/[?#].*$/, '').split('/').slice(3).filter(Boolean).pop() || '';
-  function valoriPs(testi, conValore) {
-    const posizionali = [];
-    const opz = {};
-    for (let i = 0; i < testi.length; i++) {
-      const t = testi[i];
-      if (!/^-[A-Za-z]/.test(t)) { posizionali.push(t); continue; }
-      const nome = t.slice(1).replace(/:.*$/, '').toLowerCase();
-      const legato = valoreDuePunti(t);
-      const chiave = conValore.find((n) => n === nome || (nome.length >= 2 && n.startsWith(nome))) || nome;
-      if (conValore.includes(chiave)) opz[chiave] = legato != null ? legato : testi[++i];
-      else opz[chiave] = true;
-    }
-    return { posizionali, opz };
-  }
   // Dove scrivono curl e wget, letto in un posto solo per il cestino e per ciò che arriva da fuori (#1313):
-  // { url, file (null se nessuno: curl stampa a schermo), sostituisce (scrive sopra un file che c'è col suo nome) }.
+  // { url, file (null se nessuno: curl stampa a schermo), sostituisce (scrive sopra un file che c'è col suo nome),
+  // posti (tutto ciò che può nascere, con più indirizzi o col nome scelto dal server: come `atterraggi`, #3461) }.
   // Le opzioni le divide argomentiDiRete (cmdOpzioniRete.js), l'elenco unico di curl e wget.
   function doveScarica(prog, testi) {
     const curl = prog === 'curl';
@@ -192,23 +179,37 @@
     let cartella = '';
     let remoto = false;
     let dalServer = false;
-    let url = '';
+    // wget: i nomi li sceglie il server, un elenco o il sito percorso. argomentiDiRete non riporta `-nH` e `-nd`.
+    let nomiAltrui = !curl && testi.some((t) => /^-n[Hd]$/.test(t));
+    const urls = [];
+    const scelti = [];
     for (const { arg: t, nome, valore } of argomentiDiRete(prog, testi)) {
-      if (t != null) { if (!url) url = /^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `http://${t}`; continue; }
-      if (nome === (curl ? 'output' : 'output-document')) file = valore;
+      if (t != null) { urls.push(/^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `http://${t}`); continue; }
+      if (nome === (curl ? 'output' : 'output-document')) { file = valore; scelti.push(valore); }
       else if (nome === (curl ? 'output-dir' : 'directory-prefix')) cartella = valore;
-      else if (nome === 'url') url = url || valore;
+      else if (nome === 'url') urls.push(valore);
       else if (nome === 'remote-name' || nome === 'remote-name-all' || nome === 'timestamping') remoto = true;
       else if (nome === 'remote-header-name') dalServer = true;
+      else if (!curl && /^(?:content-disposition|trust-server-names|no-host-directories|no-directories|input-file)$/.test(nome)) nomiAltrui = true;
     }
-    if (!url) return { url: '', file: null, sostituisce: false };
-    // `-J` sceglie il nome dalla risposta: non si sa quale, e curl non scrive sopra un file che c'è.
-    if (curl && dalServer && file == null) return { url, file: null, sostituisce: false };
+    const url = urls[0] || '';
+    const inCartella = (f, scritto) => (cartella && !(scritto && /^[\\/~]|^[A-Za-z]:/.test(f)) ? unisci(cartella, f) : f);
+    const posti = scelti.filter((f) => f && f !== '-').map((f) => inCartella(f, true));
+    if (curl ? remoto : file == null) {
+      // wget decodifica il nome (`%2ezshenv` è `.zshenv`), curl lo tiene com'è scritto.
+      const vero = (n) => { try { return curl ? n : decodeURIComponent(n); } catch (_) { return n; } };
+      const nomi = urls.map((u) => vero(nomeDaIndirizzo(u)) || 'index.html');
+      // `-J` sceglie il nome dalla risposta, `{a,b}` e `[1-3]` li apre curl: qualunque nome nella cartella.
+      if (dalServer || nomiAltrui || (curl && nomi.some((n) => /[{[]/.test(n)))) posti.push(cartella || '.');
+      posti.push(...nomi.map((n) => inCartella(n, false)));
+    }
+    if (!url) return { url: '', file: null, sostituisce: false, posti };
+    // Con `-J` curl non scrive sopra un file che c'è.
+    if (curl && dalServer && file == null) return { url, file: null, sostituisce: false, posti };
     const nome = file != null ? file : (remoto || !curl) ? (nomeDaIndirizzo(url) || 'index.html') : '';
-    if (!nome || nome === '-') return { url, file: null, sostituisce: false };
-    const dentroCartella = cartella && (file == null || !/^[\\/~]|^[A-Za-z]:/.test(nome));
+    if (!nome || nome === '-') return { url, file: null, sostituisce: false, posti };
     // wget senza -O, -N non sostituisce: un nome che c'è diventa `nome.1`.
-    return { url, file: dentroCartella ? unisci(cartella, nome) : nome, sostituisce: file != null || remoto };
+    return { url, file: inCartella(nome, file != null), sostituisce: file != null || remoto, posti };
   }
   P.doveScarica = (prog, testi) => doveScarica(prog, testi);
 
