@@ -189,9 +189,9 @@ test('di una pagina delicata il modello e il registro vedono solo il sito, la ho
   const eventi = registro(t);
   const [a, b, lunga] = schede(
     { url: 'https://www.salute.example/video/1', title: 'La mia diagnosi' }, { url: 'https://www.salute.example/video/2', title: 'La mia terapia' },
-    { url: 'https://radio.example/', title: `Radio ${'notte '.repeat(40)}FINE` },
+    { url: 'https://radio.example/', title: `Radio ${'notte '.repeat(40)}in coda` },
   );
-  const segreto = /diagnosi|terapia|FINE/i;
+  const segreto = /diagnosi|terapia|in coda/i;
   const pulito = (r, dove) => {
     assert.doesNotMatch(C.perModello(r), segreto, dove);
     assert.doesNotMatch(JSON.stringify([globalThis.SN_SISTEMA.nomiLetti(r), r.frase || '', r.candidati || [], r.programma || '', r.annulla || {}]), segreto, dove);
