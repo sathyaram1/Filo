@@ -123,6 +123,12 @@ anche un lavoro dell'iter (`manageTabFor` con `opts.fusioni`), e lì «→ In co
 - `archived` → `todo` (ripristino); `attack_confirmed`/`spam_confirmed` → `todo` («era
   legittimo»).
 
+**Mittente** (chi l'ha mandato, dalle sue segnalazioni; lo scrive il server, #1742): da
+`unlabeled`, `aligned`, `design`, `todo`, `working`, `revision_*` → `archived` con
+`statusReason: ritirato_utente`, e il lavoro in corso si ferma. Un lavoro già fuso non si
+ritira. Da `suspicious_file`, `attack` e `spam` lo stato non cambia: decide l'owner, e resta
+solo il segno (`ritiratoAt` e la nota).
+
 **Routine** (canale autenticato: il server valida ogni mossa con la tabella incorporata):
 - `todo` —claim (§6)→ `working`; —riordino o pacchetto→ `archived` (#1153: un biglietto con
   l'ambito `coda`, su un lavoro non ancora iniziato; #2270: il pacchetto del manutentore, che
