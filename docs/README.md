@@ -6,6 +6,7 @@ qualcuno legge per percorso: `FEEDBACK-STATES.md`, `SPEC-DOMANDE.md`,
 `SPEC-RIDISEGNO-LAVORO.md` e `filo-model-policy-v1.6.md`.
 
 - [`sviluppo.md`](sviluppo.md): cosa fa `npm start` prima di aprire la finestra, e come girano prove importanti e suite completa.
+- [`trasloco-database.md`](trasloco-database.md): portare il database in Europa, l'ordine dei passi e gli strumenti (#2825).
 - [`ROUTINE-AUTH-SPEC.md`](ROUTINE-AUTH-SPEC.md): il canale autenticato delle routine, biglietti e autorità del server.
 - [`ROUTINE-BRANCH-INTEGRITY.md`](ROUTINE-BRANCH-INTEGRITY.md): l'integrità del ramo nelle routine, chi può scrivere dove.
 - [`SPEC-MANUTENTORE.md`](SPEC-MANUTENTORE.md): il manutentore delle routine, regia, guasti e tetti.
