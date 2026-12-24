@@ -322,7 +322,7 @@ export async function recordVerifier(id, testoScritto, domande = [], rossiServer
     branch: base.branch || '',
     sha: shaProvato,
     ...(lettura ? { lettura } : {}),
-    ...(unitRossi ? { unitRossi } : {}),
+    ...(rossiDelRamo ? { unitRossi: rossiDelRamo } : {}),
   });
   if (sent.outcome === 'refused') {
     return { rejected: true, fromChannel: true, message: `critica non accettata (${motivoRifiuto(sent)})` };
