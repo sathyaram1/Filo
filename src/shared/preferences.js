@@ -2569,14 +2569,13 @@
       build(v) {
         const s = String(v == null ? '' : v).trim().toLowerCase();
         let n = ['mai', 'spento', 'spenta', 'off', 'no', 'nessuno', 'disattiva', 'disattivato'].includes(s) ? 0 : parseItalianNumber(s);
-        if (predefinito(v)) n = partenzaDi('costoModelli.soglia');
+        const torna = predefinito(v);
+        if (torna) n = partenzaDi('costoModelli.soglia');
         if (!Number.isFinite(n) || n < 0) return null;
         n = Math.min(1000, n);
         const volte = n.toLocaleString('it-IT', { useGrouping: true, maximumFractionDigits: 1 });
-        return {
-          partial: { costoModelli: { soglia: n } },
-          label: n > 0 ? `Avviso sui modelli costosi → oltre ${volte} volte il predefinito` : 'Avviso sui modelli costosi → mai',
-        };
+        const label = n > 0 ? `Avviso sui modelli costosi → oltre ${volte} volte il predefinito` : 'Avviso sui modelli costosi → mai';
+        return torna ? ritorno(['costoModelli.soglia'], label) : { partial: { costoModelli: { soglia: n } }, label };
       },
     },
 
