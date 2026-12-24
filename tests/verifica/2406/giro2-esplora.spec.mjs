@@ -51,7 +51,10 @@ test('aspetto e gesti', async ({ app }) => {
   void shot;
   const strato = page.context().pages().find((p) => p.url().startsWith('filo://menu'));
   console.log('menu:', strato ? await strato.evaluate(() => { const f = (r) => [...r.querySelectorAll('*')].map((x) => (x.shadowRoot ? f(x.shadowRoot) : '')).join('') + (r.innerText || ''); return document.body.innerText; }) : 'niente strato');
-  if (strato) await foto(strato, 'menu');
+  if (strato) {
+    console.log(JSON.stringify(await strato.locator('.sn-menu-griglia .sn-menu-row-btn, .sn-menu-item').evaluateAll((l) => l.map((x) => [x.getAttribute('aria-label') || x.title || x.textContent, !!x.offsetParent, x.className]))));
+    await foto(strato, 'menu');
+  }
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
   console.log('dopo Esc del menu, app aperta:', await page.locator('#volumeApp').isVisible());
