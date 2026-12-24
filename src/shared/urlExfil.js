@@ -1175,6 +1175,36 @@
     return valutaAvvisi(tipo, action, avvisi, niente);
   }
 
+  const contiene = (x, dove) => esce(x.valore, x.regola, formeDi(dove), true);
+  const APRONO = new Set(['NAVIGA', 'LEGGI_PAGINA', 'SALVA_PER_DOPO']);
+
+  // Quali valori l'indirizzo da aprire riporta solo a chi li ha mandati (D-24, linkDelMittente.js): funzione x → sì o no.
+  // Un valore scritto anche fuori dall'indirizzo, in un altro campo dell'azione, resta un'uscita.
+  function linkDelMittente(tipo, action, uscente, { azioni, pagina, collegamenti }) {
+    const M = global.SN_LINK_DEL_MITTENTE;
+    const url = APRONO.has(tipo) && M ? (global.SN_ACTION_LEVELS ? global.SN_ACTION_LEVELS.indirizzoDi(action) : String(action.url || '')) : '';
+    if (!/^https?:\/\//i.test(url)) return () => false;
+    let suoi = null;
+    const calcola = () => {
+      const G = global.SN_GUARDIANO_STATICO;
+      const testi = M.messaggiLetti(azioni);
+      if (pagina && pagina.host && typeof pagina.testo === 'string') testi.push(pagina.testo);
+      const ricordati = collegamenti && typeof collegamenti.get === 'function' ? collegamenti.get(url) || [] : [];
+      const altrove = formeDi(uscente.split(url).join('\n'));
+      const valori = testi.filter((t) => t.includes(url)).flatMap((t) => M.portaSolo(url, t, { trovati: G.segretiNelTesto(t), contiene }).map((x) => x.valore));
+      return new Set([...valori, ...ricordati].filter((v) => !esce(v, 'codice', altrove, true)).map((v) => v.toLowerCase()));
+    };
+    return (x) => { if (!suoi) suoi = calcola(); return suoi.has(String(x.valore).toLowerCase()); };
+  }
+
+  // I collegamenti di un messaggio da ricordare fra una conversazione e l'altra: `[{ url, valori }]`.
+  function collegamentiDaRicordare(testo) {
+    const G = global.SN_GUARDIANO_STATICO;
+    const M = global.SN_LINK_DEL_MITTENTE;
+    if (!G || !M || typeof testo !== 'string' || !/https?:\/\//i.test(testo)) return [];
+    return M.daRicordare(testo, { trovati: G.segretiNelTesto(testo), contiene });
+  }
+
   // Un testo con più segreti di quanti se ne tengano è costruito apposta per nascondere quello vero (#810): lì ferma
   // ogni pezzo dell'uscita con una cifra che nel testo c'è, salvo quelli scritti dall'utente.
   function pezzoPresente(u, testoLetto, parole) {
