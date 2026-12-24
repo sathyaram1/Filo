@@ -94,6 +94,54 @@ test('una correzione senza un commit nuovo non parte, come in verify-local; con 
   assert.equal(arrivate.at(-1).intent, 'fixed');
 }));
 
+/** Il clone del server come lo prepara dispatch: `worker/1733` con un commit suo, e la casa marcata da worker. */
+function cloneDelServer(casa) {
+  const dir = resolve(casa, 'nessun-clone');
+  mkdirSync(resolve(dir, 'functions', 'tools'), { recursive: true });
+  mkdirSync(resolve(casa, dirname(MARCATORE_WORKER)), { recursive: true });
+  writeFileSync(resolve(casa, MARCATORE_WORKER), '{}', 'utf8');
+  writeFileSync(resolve(casa, '.git', 'info', 'exclude'), 'nessun-clone/\n', 'utf8');
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: dir, encoding: 'utf8' }).trim();
+  const scrivi = (nome) => writeFileSync(resolve(dir, 'functions', nome), nome, 'utf8');
+  const committa = (nome) => { scrivi(nome); git('add', '-A'); git('commit', '-qm', nome); return git('rev-parse', 'HEAD'); };
+  git('init', '-q', '-b', 'main');
+  committa('tools/server-fondi.js');
+  git('checkout', '-q', '-b', RAMO);
+  committa('lavoro.js');
+  return { scrivi, committa };
+}
+
+test('una correzione solo nel server vale come un commit nuovo; una senza niente da nessuna parte no', () => banco(async ({ casa, lancia, arrivate }) => {
+  const server = cloneDelServer(casa);
+  assert.equal((await lancia('--record-verifier', ID, CRITICA)).code, 0);
+  const niente = await lancia('--record-fixed', ID, REPORT);
+  assert.notEqual(niente.code, 0);
+  assert.match(niente.se, /nessun commit nuovo dopo la critica/);
+
+  server.committa('correzione.js');
+  const corretta = await lancia('--record-fixed', ID, REPORT);
+  assert.equal(corretta.code, 0, corretta.se);
+  assert.equal(arrivate.at(-1).intent, 'fixed');
+}));
+
+test('file non salvati nel clone del server: la critica e la consegna si respingono, come in verify-local', () => banco(async ({ casa, lancia, committa, arrivate }) => {
+  const server = cloneDelServer(casa);
+  server.scrivi('a-meta.js');
+  const critica = await lancia('--record-verifier', ID, CRITICA);
+  assert.notEqual(critica.code, 0);
+  assert.match(critica.se, /critica non registrata: nel checkout del server[\s\S]*a-meta\.js/);
+  assert.equal(arrivate.length, 0);
+
+  server.committa('a-meta.js');
+  assert.equal((await lancia('--record-verifier', ID, CRITICA)).code, 0);
+  committa('correzione.txt');
+  server.scrivi('altro-a-meta.js');
+  const consegna = await lancia('--record-fixed', ID, REPORT);
+  assert.notEqual(consegna.code, 0);
+  assert.match(consegna.se, /consegna non registrata: nel checkout del server[\s\S]*altro-a-meta\.js/);
+  assert.equal(arrivate.length, 1);
+}));
+
 test('un report della correzione oltre il tetto si rifiuta col numero; una critica in due pezzi pure', () => banco(async ({ lancia, committa, arrivate }) => {
   assert.equal((await lancia('--record-verifier', ID, CRITICA)).code, 0);
   committa('correzione.txt');
