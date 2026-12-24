@@ -985,6 +985,7 @@
       if (t.testo) li.appendChild(tipoAutore === 'owner' ? window.SN_MG_ALLEGATI.testoConAllegati(t.testo) : md(t.testo));
       ol.appendChild(li);
     }
+    if (attesa) ol.appendChild(attesa);
     return sezione('mg-dq-conv', 'Conversazione', ol);
   }
 
