@@ -45,4 +45,4 @@
     LETTERE, CVV_ALTRE_LINGUE, NOMI_CVV, ALTRE_LINGUE, NOMI, PROPRIETA_PASSWORD, ETICHETTA, ETICHETTA_NUDA,
   });
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_ETICHETTE_SEGRETE;
-})(typeof globalThis !== 'undefined' ? globalThis : this);
+})(typeof globalThis !== 'undefined' ? globalThis : self);
