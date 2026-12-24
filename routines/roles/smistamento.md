@@ -117,8 +117,8 @@ da cui viene.
 node scripts/domanda.mjs smista automatica --scelta N --principio D-<k> --testo "<perché il principio di D-k copre questo caso>"
 ```
 
-Solo se lo copre davvero: un principio vicino non basta, e nel dubbio decide
-l'owner. Un principio segnato come contestato non si usa: l'owner ha riaperto
+Solo se lo copre davvero: un principio vicino non basta, e nel dubbio decide il
+manutentore (passo 4), non l'owner. Un principio segnato come contestato non si usa: l'owner ha riaperto
 una risposta che lo usava, e finché non risponde vale come assente. La
 risposta finisce fra le risposte automatiche, e l'owner può riaprirla. Le
 opzioni che vogliono un suo gesto il server le rifiuta. Un «da fare» non lo
