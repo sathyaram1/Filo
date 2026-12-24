@@ -1451,7 +1451,7 @@ test('ogni provenienza di pagina dei segreti letti è riconosciuta come tale', (
   for (const f of [X.fonteDallaPagina('banca.example'), X.fonteDallaPagina(''), X.fonteDallaPagina('', F.letta), ...Object.values(F)]) {
     assert.ok(X.fonteDiPagina(f), `«${f}» non è riconosciuta come pagina`);
   }
-  for (const k of ['ELEMENTO_PAGINA', 'DATI_PAGINA', 'TESTO_IN_PAGINA', 'OUTLINE_PAGINA']) {
+  for (const k of ['ELEMENTO_PAGINA', 'DATI_PAGINA', 'TESTO_IN_PAGINA', 'OUTLINE_PAGINA', 'PAGINA_WEB', 'COMMENTI_PAGINA']) {
     assert.ok(X.fonteDiPagina(SL.FONTI_BUSTA[k]), `la busta ${k} non è riconosciuta come pagina`);
   }
   for (const f of ["dall'output di un comando", 'dai risultati di una ricerca', 'da un sito', 'da un documento', 'dal filo riletto']) {
