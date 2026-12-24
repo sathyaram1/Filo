@@ -487,19 +487,24 @@ module.exports = function register(on, ctx) {
     if (!e) return { ok: true };
     const target = chiaveAppunto(e);
     if (target) await Tolti().voceTolta(e);
-    const scritta = await Appunti().cambia((voci) => {
-      const resto = voci.filter((x) => chiaveAppunto(x) !== target);
-      return resto.length !== voci.length ? resto : null;
-    });
-    if (scritta) clipboardChanged();
+    if (await Appunti().togli([target])) clipboardChanged();
     return { ok: true };
   });
 
-  // Svuotare sta nello stesso menu Incolla che mostra la cronologia, su qualunque pagina (#256).
+  // Una voce nascosta torna in vista, al suo posto nel tempo (#1257).
+  on(MSG.RESTORE_CLIPBOARD_ENTRY, soloFilo(async (msg) => {
+    if (msg.entry && await Appunti().nascondi([chiaveAppunto(msg.entry)], 0)) clipboardChanged();
+    return { ok: true };
+  }));
+
+  // Svuotare sta nello stesso menu Incolla che mostra la cronologia, su qualunque pagina (#256). Le nascoste se ne vanno
+  // solo con `ancheNascoste`: il menu non le mostra e non le conta, quindi non le tocca (#1257).
   on(MSG.CLEAR_CLIPBOARD_HISTORY, async (msg, sender, origin) => {
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin)) return vietato;
-    await Tolti().cronologiaSvuotata(await Appunti().leggi());
-    await Appunti().svuota();
+    const tutte = await Appunti().leggi();
+    const via = msg.ancheNascoste === true && isFilo(origin) ? tutte : Appunti().inVista(tutte);
+    await Tolti().cronologiaSvuotata(via);
+    await Appunti().togli(via.map(chiaveAppunto));
     clipboardChanged();
     return { ok: true };
   });
