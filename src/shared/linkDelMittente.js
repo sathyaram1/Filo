@@ -100,5 +100,5 @@
     return out;
   }
 
-  global.SN_LINK_DEL_MITTENTE = { portaSolo, daRicordare, messaggiLetti };
+  global.SN_LINK_DEL_MITTENTE = { portaSolo, daRicordare, messaggiLetti, prepara };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
