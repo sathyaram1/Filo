@@ -332,8 +332,8 @@
 
   function disegnoDi(x, ingresso = false) {
     if (ingresso && !x.bluetooth) return 'mic';
-    const k = x.icona ? `disp${x.icona[0].toUpperCase()}${x.icona.slice(1)}` : '';
-    return typeof ICONS()[k] === 'function' ? k : ingresso ? 'mic' : 'volume';
+    const k = x.icona ? `${x.icona[0].toUpperCase()}${x.icona.slice(1)}` : '';
+    return [`disp${k}`, `uscita${k}`].find((n) => typeof ICONS()[n] === 'function') || (ingresso ? 'mic' : 'volume');
   }
 
   // Un'uscita o un microfono: il clic lo rende quello del computer.
