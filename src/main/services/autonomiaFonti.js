@@ -288,7 +288,7 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori = 
   // Chi incolla una riga da un sito non legge il comando: la domanda dice a parole cosa rischia, con lo stesso perché
   // del riquadro della chat (#2986). Senza un perché, la frase generica.
   let motivo = '';
-  try { motivo = Levels.motivoFor(action); } catch (_) {}
+  try { motivo = Levels.motivoFor(action, contesto); } catch (_) {}
   const C = globalThis.SN_CMD_CLASSIFY;
   if (!motivo && (!C || C.classify(cmd, action._perimetro) >= 3)) motivo = 'questo comando può cancellare o cambiare dei file, oppure Filo non sa dire cosa fa.';
   const dove = Levels.cartellaInFrase(displayCwd(cartellaDelComando(cwd)));
