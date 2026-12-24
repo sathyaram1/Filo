@@ -439,15 +439,19 @@
     return { apre: NOME_CHE_APRE.test(coda), solo: NOME_CHE_APRE_SOLO.test(coda) };
   };
   // Un verbo al posto dell'etichetta («Il codice sarà 4829», «El código era 4829») annuncia il valore, non lo nomina.
+  const nomeCheNonApre = (nome) => !RESTA_UN_CODICE.test(nome) && !SEGNO_FORTE.test(nome) && !APRE.test(nome) && !/^port[ae]$/.test(nome)
+    && !APPARECCHIO_SOLO.test(nome) && !CHIUSO_IT_EN.test(nome) && !POSSESSIVO_IT_EN_SOLO.test(nome) && !AUTORIZZA.test(nome);
+  const servePer = (nome) => CHIUSO_COL_POSSESSIVO.test(nome) || (SERVE_PER.test(nome) && !NON_SERVE_PER.test(nome));
+  // In un'etichetta di più parole nessuna deve parlare di una cosa che si apre o si fa: «Codice cambio banca».
+  const etichettaLunga = MAIUSCOLE.lettoreLungo((w) => nomeCheNonApre(w) && !UN_VERBO.test(w) && !CHIUSO_COL_POSSESSIVO.test(w)
+    && !POSSESSIVO_SOLO.test(w) && !SI_SBLOCCA_SOLO.test(w) && !(RESTA_ALTRE.test(w) && !/^(?:identif|utente)/.test(w)));
   const etichettaDiUnIdentificativo = (prima) => {
     const m = ETICHETTA_IT.exec(prima) || ETICHETTA_EN.exec(prima) || etichettaMaiuscola(prima);
     const nome = m && String(m[1] || m[2]).toLowerCase();
     if (nome && !UN_VERBO.test(nome)) {
-      return !RESTA_UN_CODICE.test(nome) && !SEGNO_FORTE.test(nome) && !APRE.test(nome) && !/^port[ae]$/.test(nome)
-        && !APPARECCHIO_SOLO.test(nome) && !CHIUSO_IT_EN.test(nome) && !POSSESSIVO_IT_EN_SOLO.test(nome)
-        && !chiusoColPossessivo(prima.slice(0, m.index) + m[0], nome)
-        && !(PER_IL.test(m[0]) && (SERVE_PER.test(nome) || CHIUSO_COL_POSSESSIVO.test(nome)));
+      return nomeCheNonApre(nome) && !chiusoColPossessivo(prima.slice(0, m.index) + m[0], nome) && !(PER_IL.test(m[0]) && servePer(nome));
     }
+    if (etichettaLunga(prima)) return true;
     const a = ETICHETTA_ALTRE.exec(prima) || ETICHETTA_DE.exec(prima);
     return !!a && !UN_VERBO.test(a[1]) && !RESTA_ALTRE.test(a[1]) && !APRE_ALTRE_SOLO.test(a[1]) && !SEGNO_FORTE.test(a[1])
       && !APPARECCHIO_SOLO.test(a[1]);
