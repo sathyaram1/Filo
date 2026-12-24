@@ -73,11 +73,20 @@ test('la spesa per slot arriva alla pagina; un costo non detto resta sconosciuto
   assert.equal(r.righe[1].settimana.spesa, null, 'un periodo che il server non manda non è una spesa di zero');
 });
 
-test('un server che non la conta, uno che fallisce e chi non è l’owner: una frase, mai righe vuote', async () => {
-  rispondi = () => ({ status: 200, body: { result: { ok: false, reason: 'malformed', detail: 'op: taccuino' } } });
+// ownerManutentore non restituisce un esito negativo: lo lancia, e arriva un errore del protocollo delle callable.
+const errore = (http, status, message, reason) => () => ({ status: http, body: { error: { status, message, ...(reason ? { details: { reason } } : {}) } } });
+
+test('un server che non la conta, uno che fallisce e chi non è l’owner: una frase sulla spesa, mai il testo del guasto', async () => {
+  rispondi = errore(400, 'INVALID_ARGUMENT', 'op: taccuino, taccuino.scrivi, recap, stato', 'malformed');
   assert.deepEqual(await chiama(), { ok: false, error: 'Il server non conta ancora la spesa dei modelli.' });
-  rispondi = () => ({ status: 200, body: { result: { ok: false, reason: 'costi_non_letti', detail: 'ECONNRESET' } } });
+  rispondi = errore(400, 'INVALID_ARGUMENT', '14 UNAVAILABLE: connect ECONNREFUSED', 'costi_non_letti');
   assert.deepEqual(await chiama(), { ok: false, error: 'Il server non ha dato la spesa dei modelli.' });
+  rispondi = errore(500, 'INTERNAL', 'INTERNAL');
+  assert.deepEqual(await chiama(), { ok: false, error: 'Il server non ha dato la spesa dei modelli.' });
+  rispondi = () => ({ status: 404, body: {} });
+  assert.match((await chiama()).error, /la spesa dei modelli/);
+  rispondi = errore(403, 'PERMISSION_DENIED', 'not owner');
+  assert.match((await chiama()).error, /quello del proprietario/);
   admin = false;
   const r = await chiama();
   admin = true;
