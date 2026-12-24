@@ -35,7 +35,7 @@ test('ogni voce delle Preferenze ha «Torna alla partenza» nel tasto destro, un
   await metti(app, {
     menuDelSito: { siti: ['uno.it'] }, bluetoothPreferiti: ['00:11:22:33:44:55'], bluetoothNomi: { '00:11:22:33:44:55': 'Cuffie' },
     wifiNomi: { 'TIM-1234': 'Casa' }, bluetoothAccesiPer: { '00:11:22:33:44:55': 'niente' },
-    doppioTocco: { lettere: [{ lettera: 'y', url: 'https://uno.it/' }] }, altreApp: { enabled: true, applicazioni: { excel: { nome: 'Excel', stato: 'usa' } } },
+    doppioTocco: { lettere: [{ lettera: 'y', url: 'https://uno.it/' }] }, altreApp: { enabled: true, applicazioni: { Excel: 'usa' } },
   });
   const page = await preferenze(openTab);
   const esito = await page.evaluate((senza) => {
