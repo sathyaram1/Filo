@@ -23,6 +23,7 @@ const { StratoDeiRiquadri } = require('../stratoDeiRiquadri');
 const { StratoDelMenu } = require('../stratoDelMenu');
 
 const { percorsoDelPreload } = require('../preloadPacchetto');
+const { schedaIn } = require('../schedaDellaPagina');
 
 const RIAPERTURA_ACCESSO_MS = 5000;
 const MONDO_RIAPERTURA = 1003;
