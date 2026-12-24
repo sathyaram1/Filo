@@ -309,7 +309,9 @@
 
   // ── Cosa porta con sé un comando che può spedire ─────────────────────────
   const APPUNTI_LETTI = /(?:^|[^\w-])(?:pbpaste|get-clipboard|gcb|xclip|xsel|wl-paste)(?![\w-])/i;
-  const INTERPRETI = /(?:^|[\s;|&({"'\\/])(?:bash|sh|zsh|dash|ksh|fish|source|\.|eval|python[\d.]*|py|node|deno|bun|ruby|perl|php|awk|make|osascript|powershell|pwsh|cmd|wscript|cscript|mshta|iex|invoke-expression|certutil|bitsadmin)(?:\.exe)?(?=$|[\s"'])/i;
+  // Oltre ai programmi di rete del classificatore, quelli che spediscono un file nominandolo.
+  const SPEDISCONO = /(?:^|[\s;|&({"'\\/])(?:rclone|gh|aws|gsutil|gcloud|az|s3cmd|mail|mailx|mutt|sendmail|msmtp|swaks|send-mailmessage|croc|wormhole|kdeconnect-cli|net\s+use|start-process|xdg-email)(?:\.exe)?(?=$|[\s"'])/i;
+  const INTERPRETI = /(?:^|[;|&(]\s*)\.\s|(?:^|[\s;|&({"'\\/])(?:bash|sh|zsh|dash|ksh|fish|source|eval|python[\d.]*|py|node|deno|bun|ruby|perl|php|awk|make|osascript|powershell|pwsh|cmd|wscript|cscript|mshta|iex|invoke-expression|certutil|bitsadmin)(?:\.exe)?(?=$|[\s"'])/i;
   const PER_LA_CODA = /(?:^|[\s;|&(])git\s[^;|&]*\bpush\b/i;
 
   // `{ rete, sospetto, percorsi: [assoluti], cartelle, jolly, appunti }`: ciò che il comando nomina. `sospetto` vale per i file
