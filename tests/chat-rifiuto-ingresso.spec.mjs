@@ -67,7 +67,7 @@ async function incollaFoto(home, { gif = '' } = {}) {
     ctx.fillRect(0, 0, 16, 16);
     dt.items.add(new File([await cv.convertToBlob({ type: 'image/png' })], 'foto.png', { type: 'image/png' }));
     document.getElementById('inputForm').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
-  });
+  }, gif);
   await expect(home.locator('#imgPreviews .dash-img-preview img')).toHaveCount(1, { timeout: 5000 });
 }
 
