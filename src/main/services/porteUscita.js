@@ -912,6 +912,7 @@ module.exports = {
   cleanLabel,
   perimetroLettura,
   shellDeiComandi,
+  testoDellaPagina,
   segretiCustoditi,
   ricordaLettoDallAiuto,
   ricordaLettoInChat,
