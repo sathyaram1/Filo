@@ -290,7 +290,9 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
 `taccuino`). Porta tutto alla prima accensione del giorno e dopo un'accensione nata morta; lo dice in testa. Ti accendi:
 
 - al **battito**, ogni 2 ore al più: biglietti, guasti, deploy, suite, domande di processo;
-- a una **sveglia del server**, al segnale: fusioni ferme (`fusioni_ferme`), guasto dichiarato, deploy del server rosso, suite rossa su main,
+- a una **sveglia del server**, al segnale: fusioni ferme (`fusioni_ferme`), guasto dichiarato, deploy del server rosso, suite rossa su main
+  (il suo allarme nasce senza priorità fissata: la classe gliela dai tu, anche bassa, e solo se quel rosso ferma
+  davvero la coda o i rilasci lo metti in cima all'ordine o lo alzi a 3, #2513),
   accensione nata morta di qualunque voce (la voce nel dettaglio: A, B, serverA, reteAperta, riservatiB…; `causa`
   `quota` se all'accensione l'account era oltre il 100% della settimana, `non_quota` se no, con `pct` e `rinnovoMs`:
   una `quota` si riprova da sola ogni 2 ore fino al rinnovo e non chiede niente; `sessioni` dà ogni sessione accesa in quel
