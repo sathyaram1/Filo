@@ -162,16 +162,9 @@ test('spento per tutte resta spento dopo un riavvio, e chi apre YouTube cerca le
   assert.equal(B.status().perTutte, true);
   await B.aggiorna();
 
-  // Riavvio con la stessa copia su disco: un main nuovo, e la scheda con un numero mai visto.
-  const copia = await finchéSuDisco();
-  delete require.cache[PERCORSO];
-  const C = require(PERCORSO);
-  ultimo = C;
-  chieste = [];
-  C.impostaSchedePerTest({ daId: () => null, tutte: () => [scheda] });
-  C.impostaPrendiPerTest(async (url) => { chieste.push(url); return rete[url.slice('https://liste.prova/'.length)] ?? null; });
+  const C = await avvio({ riavvio: true });
   await C.init({});
-  assert.equal(C.status().perTutte, true, copia);
+  assert.equal(C.status().perTutte, true);
   assert.deepEqual(chieste, []);
   assert.deepEqual(regole(C), []);
   assert.ok(await finché(() => chieste.length === 2), `subito: ${JSON.stringify(chieste)}`);
