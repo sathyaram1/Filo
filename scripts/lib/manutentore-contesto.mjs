@@ -483,6 +483,7 @@ export function righeStato(st) {
     ...righePause(s.pause, s.voci),
     ...righeAvvii(s.avvii),
     ...righeBiglietti(s.biglietti),
+    ...rigaRipartite(s.ripartiteColConflitto),
     `Segnali non letti (${segnali.length}):`,
     ...segnali.flatMap(righeSegnale),
     ...rigaRichiesteGithub(s.github),
