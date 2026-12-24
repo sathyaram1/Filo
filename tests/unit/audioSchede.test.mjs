@@ -175,7 +175,7 @@ test('zittita suona ancora; ferma da poco è in pausa; ferma da ore non c\'è; i
 test('senza un lettore da regolare la scheda si zittisce soltanto; in incognito il titolo non esce', async () => {
   const s = scheda({ win: { _filoIncognito: true } });
   const [r] = await Schede.elenco();
-  assert.deepEqual([r.nome, r.sito, r.volume, r.regolabile, r.portabile], ['Scheda in incognito', undefined, null, false, false]);
+  assert.deepEqual([r.nome, r.alModello, r.sito, r.volume, r.regolabile, r.portabile], ['Scheda in incognito', 'Scheda in incognito', undefined, null, false, false]);
   assert.equal((await Schede.regola('scheda:t1', { livello: 20 })).errore, 'scheda-non-regolabile');
   assert.equal((await Schede.regola('scheda:t1', { muto: true })).ok, true);
   assert.equal(s.tab.muted, true);
