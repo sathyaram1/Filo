@@ -271,6 +271,11 @@ test('#2148.1: il primo lavoro di un allarme riceve dal server il commit su cui 
   assert.equal(p.commitProvato, C.toLowerCase(), 'le fusioni arrivate dopo di lui sono le candidate del «già risolto»');
   for (const storto of [undefined, 'abc', 'c'.repeat(41)]) assert.equal('commitProvato' in dal(bucket, { commitProvato: storto }), false);
   assert.equal('commitProvato' in dal({ role: 'fixer', id: 'x', num: '#50' }, { commitProvato: C }), false);
+  // #3411: la stessa strada per la corsa della suite che ha messo in fila un «rosso su main».
+  const corsa = 'https://github.com/o/Filo/actions/runs/502';
+  assert.equal(dal(bucket, { rossoDaCorsa: corsa }).rossoDaCorsa, corsa);
+  for (const storto of [undefined, 502, `${corsa} e poi altro`]) assert.equal('rossoDaCorsa' in dal(bucket, { rossoDaCorsa: storto }), false);
+  assert.equal('rossoDaCorsa' in dal({ role: 'fixer', id: 'x', num: '#50' }, { rossoDaCorsa: corsa }), false);
 });
 
 test('la fusione approvata dall\'owner del ramo del feedback è la sua, non una prova che è già risolto', async () => {
