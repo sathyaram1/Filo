@@ -920,7 +920,9 @@
 
     // A ogni apertura di Automazioni: una pausa nasce e scade mentre la pagina resta aperta.
     document.addEventListener('mg-scheda', (e) => {
-      if (e.detail.tab === 'automation') loadPause();
+      if (e.detail.tab !== 'automation') return;
+      for (const [voce, t] of pauseTolte) if (!t.inCorso) pauseTolte.delete(voce);
+      loadPause();
     });
 
     return {
