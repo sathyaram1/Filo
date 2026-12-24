@@ -51,3 +51,33 @@ test('r3 «metti muto VLC» quando era già in muto, annullato, non gli ridà la
   if (r.annulla) await comanda({ ...r.annulla });
   expect(s.muto).toBe(true);
 });
+
+// Il computer con due uscite: `ora` è quella in uso, `livello` il suo volume.
+function dueUscite() {
+  const pc = { ora: 'u1', livello: 80, muto: false };
+  C._perProve.usaComputer({
+    audioElenco: async () => ({ ok: true, porta: true, ingressi: [], sessioni: [], uscite: [{ id: 'u1', nome: 'Casse' }, { id: 'u2', nome: 'Televisore' }].map((u) => ({ ...u, attuale: u.id === pc.ora })) }),
+    audioUscita: async (p) => { pc.ora = p.uscita; return { ok: true }; },
+    volume: async (p) => {
+      const prima = pc.livello;
+      if (p.livello != null) pc.livello = p.livello;
+      return { ok: true, volume: pc.livello, muto: pc.muto, prima };
+    },
+  });
+  return pc;
+}
+
+test('r3 «audio sul televisore al 30%», annullato, rimette l\'uscita e anche il volume', async () => {
+  const pc = dueUscite();
+  const r = await comanda({ uscita: 'televisore', livello: 30 });
+  expect([r.ok, pc.ora, pc.livello]).toEqual([true, 'u2', 30]);
+  await comanda({ ...r.annulla });
+  expect([pc.ora, pc.livello]).toEqual(['u1', 80]);
+});
+
+test('r3 «audio sulle casse al 30%» quando esce già da lì cambia il volume: non risulta «già così», che toglie «Annulla» dalla riga', async () => {
+  const pc = dueUscite();
+  const r = await comanda({ uscita: 'casse', livello: 30 });
+  expect([r.ok, pc.livello]).toEqual([true, 30]);
+  expect(!!r.gia).toBe(false);
+});
