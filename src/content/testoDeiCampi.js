@@ -30,6 +30,7 @@
   // Un cambio dell'editor entro tanto da un gesto dell'utente che può averlo causato è opera sua; dopo un invio di più,
   // perché il sito svuota quando il server risponde.
   const MANO_MS = 1500;
+  const MANO_VALE_MS = 3000;
   const INVIO_MS = 15000;
   // Un testo cambiato dal sito si guarda solo quando è fermo da tanto: chi apre un'altra conversazione nello stesso editor
   // mette la bozza prima dei messaggi.
