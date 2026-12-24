@@ -1189,7 +1189,7 @@
     // Le azioni a icone come il tasto destro di Filo (#2555); un elenco di valori da scegliere (l'ordine) resta testo.
     const I = window.SN_MENU_ICONS;
     if (!spiegazione && !voci.some((v) => v.radio) && I && I.apriVoci
-      && I.apriVoci({ x, y, voci: voci.map((v) => ({ label: v.testo, onClick: v.azione, nota: v.titolo || '', ...(v.verbo ? { verbo: v.verbo } : {}) })) })) return;
+      && I.apriVoci({ x, y, elemento, voci: voci.map((v) => ({ label: v.testo, onClick: v.azione, nota: v.titolo || '', ...(v.verbo ? { verbo: v.verbo } : {}) })) })) return;
     const menu = document.createElement('div');
     sortMenuScorso = window.SN_MENU?.fotoDelloScorrimento?.(x, y, menu) || (() => true);
     menu.className = 'sn-select-pop mg-ctxmenu';
