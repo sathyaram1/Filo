@@ -256,16 +256,10 @@
     if (attivo() !== el) return;
     if (corrente && corrente.el === el) { corrente.muto = false; invia(motivo); return; }
     if (corrente) chiudi();
-<<<<<<< 97c68b9ee45959a13bf9c1215605f22a9ff1492f
     const tipo = tipoDi(el);
     if (passaggio !== el) passaggio = null;
-    if (!tipo) return;
-    inizia(el, tipo);
-    invia(motivo);
-=======
-    if (idoneo(el)) { inizia(el); invia(motivo); }
+    if (tipo) { inizia(el, tipo); invia(motivo); }
     sospeso = null;
->>>>>>> origin/main
   }
 
   // Nel solo campo scelto; poi il fuoco va al prossimo che la stessa voce sa riempire, dove l'utente sceglie di nuovo.
