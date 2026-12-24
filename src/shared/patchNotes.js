@@ -10,6 +10,9 @@
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
       version: '0.3.39', date: '2026-12-23',
+      features: [
+        { testo: 'Un file che Filo ha spostato nel cestino torna al suo posto con «Rimetti», accanto alla risposta, o chiedendo in chat «rimettilo dov\'era».', segnalazione: 1909 },
+      ],
       fixes: [
         { testo: 'Le segnalazioni che Filo scrive per te in chat non riportano più il tuo nome nemmeno quando sta attaccato in un percorso o in un nome di file, come «giuliaferraris» o «cv-giulia-ferraris.pdf». Il nome della tua cartella personale diventa «utente».', segnalazione: 1669 },
       ],

@@ -31,7 +31,8 @@ const TETTO_PARTE_FISSA = 9000;
 // +255 per agire sulle altre applicazioni (#781): una riga e sei parametri nuovi, nella parte in cache.
 // +30 per portare la home a una conversazione (#3031): un valore e otto parole, nella parte in cache.
 // +70 per portare l'utente alla scelta di Filo come programma delle pagine HTML (#2871): una riga, nella parte in cache.
-const TETTO_STRUMENTI = 10100;
+// +60 per rimettere al suo posto un file dal cestino (#1909.2): una riga senza parametri nuovi, nella parte in cache.
+const TETTO_STRUMENTI = 10160;
 const token = (s) => FC.stimaToken(s);
 
 // Misure del 07/10 col contatore di Anthropic su claude-haiku-5-5 (circa 2,1 caratteri per token). Una stima più bassa

@@ -390,7 +390,7 @@ const SEGNO_DAI_TASTI = {
   gesto: ['INVIA_FEEDBACK', 'TOGLI_PERMESSO_SITO', 'EVENTO_CALENDARIO', 'DIMENTICA', 'CORREGGI_MEMORIA',
     'NON_TENERE_APERTA', 'CARTA_HOME', 'BARRA_SITI', 'INSTALLA_AGGIORNAMENTO', 'CANCELLA_ARCHIVIO', 'SVUOTA_CACHE'],
   // Chat e tasti passano dallo stesso punto, che scrive l'azione: aprire un file, dargli un nome, instradare una scheda.
-  punto: ['VOLUME', 'BLUETOOTH', 'WIFI', 'SPOSTA_ICONA', 'APRI_FILE', 'RINOMINA_FILE', 'PROXY_TAB', 'RIMUOVI_PROXY', 'BLOCCA_PC', 'REGISTRA_SCHERMO',
+  punto: ['VOLUME', 'BLUETOOTH', 'WIFI', 'SPOSTA_ICONA', 'APRI_FILE', 'RINOMINA_FILE', 'RIMETTI_FILE', 'PROXY_TAB', 'RIMUOVI_PROXY', 'BLOCCA_PC', 'REGISTRA_SCHERMO',
     'DIMENTICA_SITO'],
   // Dai tasti passa dalla porta delle azioni, come la chat.
   porta: ['PULISCI_TAB'],
@@ -560,8 +560,8 @@ test('togliendo una conversazione se ne vanno le voci di ogni strada: segnalazio
 test('ogni tasto dentro una risposta dice la sua chat, e la chat la usa ogni azione che il suo turno manda', () => {
   const tutti = sorgenti();
   const testo = (p) => tutti.find((s) => s.p === p).testo;
-  const dash = testo('src/pages/dashboard/dashboard-attivita.js');
-  for (const tipo of ['FILE_APRI', 'FILE_RIMETTI_NOMI', 'CALENDAR_ADD']) {
+  const dash = `${testo('src/pages/dashboard/dashboard-attivita.js')}\n${testo('src/pages/dashboard/filo-tasti-file.js')}`;
+  for (const tipo of ['FILE_APRI', 'FILE_RIMETTI_NOMI', 'FILE_RIMETTI_DAL_CESTINO', 'CALENDAR_ADD']) {
     const invii = dash.split('\n').filter((r) => new RegExp(`type: MSG\\.${tipo}\\b`).test(r));
     assert.ok(invii.length > 0, `${tipo}: la pagina non lo manda più`);
     for (const i of invii) assert.match(i, /chat: chatDelTasto\(/, `${tipo} parte senza la chat della risposta`);
@@ -569,6 +569,7 @@ test('ogni tasto dentro una risposta dice la sua chat, e la chat la usa ogni azi
   const file = testo('src/main/services/handlers/file.js');
   assert.match(file, /fileAperto\(\{ percorso: chiesto \}, r, dallaRisposta\(msg\)\)/);
   assert.match(file, /NomiFile\.rimetti\(coppie, dallaRisposta\(msg\)\)/);
+  assert.match(file, /azioneDalPunto\('RIMETTI_FILE',[\s\S]{0,300}dallaRisposta\(msg\)\)/);
   assert.match(file, /AiutoDoc\.apri\(wc, msg\.chiave, \{ chat: ctx\.chatAiutoDi\(sender\), conversazione: true \}\)/);
   assert.match(testo('src/main/services/handlers.js'), /chatId: daRisposta \? msg\.chat : ''/);
   // Ogni azione del turno della chat porta la sua chat nel filo (il turno, la proposta, i documenti nominati).

@@ -1640,10 +1640,20 @@ function toolResultText({ action, res, rendered }, giro = null) {
       const f = Array.isArray(o.falliti) && o.falliti.length ? `\nNon riusciti:\n${busta(o.falliti.map((x) => `${x.nome}: ${x.perche}`))}` : '';
       return o.perSempre
         ? `Cancellati per sempre, senza cestino:\n${busta(fatti)}${f}${restano}`
-        : `Spostati nel cestino del sistema (l'utente li ritrova lì e li rimette da lì; non dire che sono cancellati per sempre):\n${busta(fatti)}${f}${restano}`;
+        : `Spostati nel cestino del sistema (accanto c'è già «Rimetti», e se l'utente lo chiede li rimetti tu con file(rimetti); non dire che sono cancellati per sempre):\n${busta(fatti)}${f}${restano}`;
     }
     const f = Array.isArray(o.falliti) && o.falliti.length ? `\nNon riusciti:\n${busta(o.falliti.map((x) => `${x.nome}: ${x.perche}`))}` : '';
     return `Niente cancellato: ${o.error || 'non è riuscito'}.${f}${restano}\nDillo all'utente in una riga; non ripetere l'azione uguale e non usare il terminale per cancellare.`;
+  }
+  if (type === 'RIMETTI_FILE' && !res.needsConfirm) {
+    const E = globalThis.SN_ESTERNO;
+    const busta = (righe) => E.imbusta({ tipo: 'TESTO_SALVATO', testo: righe.map((r) => `- ${E.neutralizza(r, { unaRiga: true })}`).join('\n') });
+    const o = res.output || {};
+    const no = Array.isArray(o.falliti) && o.falliti.length ? `\nNon rimessi:\n${busta(o.falliti.map((x) => `${x.nome}: ${x.perche}`))}` : '';
+    if (!res.executed) return `Niente rimesso al suo posto: ${o.error || 'vedi sotto'}.${no}\nDillo all'utente in una riga, col perché; non ripetere l'azione uguale e non usare il terminale.`;
+    const cambiati = o.rimessi.some((x) => x.cambiato) ? '\nDove il nome di prima era già di un altro file, quello non è stato toccato: di\' il nome nuovo.' : '';
+    const altri = Array.isArray(o.altri) && o.altri.length ? `\nNel cestino c'era più di un file con questi nomi, ed è tornato l'ultimo tolto:\n${busta(o.altri)}` : '';
+    return `Rimessi dal cestino al loro posto:\n${busta(o.rimessi.map((x) => `${x.cambiato ? `${x.cambiato}, ora col nome ` : ''}${x.nome}, in ${x.cartella}`))}${cambiati}${altri}${no}`;
   }
   if (type === 'NAVIGA' && res.output && res.output.blocked === 'site') {
     const sito = res.output.host || 'quel sito';

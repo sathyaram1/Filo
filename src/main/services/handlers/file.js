@@ -64,6 +64,32 @@ module.exports = function register(on, ctx) {
     const esiti = await NomiFile.rimetti(coppie, dallaRisposta(msg));
     return { ok: esiti.length > 0 && esiti.every((e) => e.ok), esiti };
   }));
+  on(MSG.FILE_RIMETTI_DAL_CESTINO, soloFilo(async (msg, sender) => {
+    const { perimetroLettura, motivoEliminazione } = require('../porteUscita');
+    const perimetro = perimetroLettura(sender);
+    const file = (Array.isArray(msg.file) ? msg.file : [])
+      .filter((f) => f && typeof f.percorso === 'string' && path.isAbsolute(f.percorso))
+      .map((f) => ({
+        percorso: f.percorso, nome: path.basename(f.percorso),
+        ino: /^\d{1,20}$/.test(String(f.ino)) ? String(f.ino) : '', quando: Number(f.quando) || 0,
+      }));
+    const esiti = [];
+    for (const f of file) {
+      const m = motivoEliminazione(f.percorso, perimetro);
+      esiti.push(m ? { ok: false, nome: f.nome, perche: m } : null);
+    }
+    const fatti = await require('../cestino').rimetti(file.filter((f, i) => !esiti[i]));
+    for (let i = 0; i < esiti.length; i++) if (!esiti[i]) esiti[i] = fatti.shift();
+    const rimessi = esiti.filter((e) => e.ok);
+    const no = esiti.find((e) => !e.ok);
+    if (file.length) {
+      try {
+        require('../accaduti').azioneDalPunto('RIMETTI_FILE', { percorsi: file.map((f) => f.nome) },
+          rimessi.length ? { eseguita: true, fatto: `Rimessi dal cestino ${rimessi.length} su ${file.length}` } : { eseguita: false, errore: no.perche }, dallaRisposta(msg));
+      } catch (_) {}
+    }
+    return { ok: !!esiti.length && !no, esiti };
+  }));
   on(MSG.DOWNLOAD_RIMETTI_NOME, soloFilo(async (msg, sender) => {
     // Il nome proposto da Filo rifiutato (#1470): si conta col luogo, mai il nome.
     const F = require('../contatoriFinestra');

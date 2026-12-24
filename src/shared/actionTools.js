@@ -362,6 +362,11 @@
       description: 'sposta file o cartelle nel cestino; per_sempre solo se l\'utente lo dice.',
       properties: { percorsi: LISTA(), per_sempre: B() }, required: ['percorsi'],
     },
+    RIMETTI_FILE: {
+      via: ['file', 'rimetti'], risultato: true,
+      description: 'riporta dal cestino al suo posto: percorsi o nomi; vuoto, l\'ultima cosa tolta.',
+      properties: { percorsi: LISTA() }, required: [],
+    },
     SALVA_APPUNTO: {
       via: ['file', 'appunto'],
       description: 'un appunto nell\'Editor: accoda finché l\'argomento è quello; nuovo: file a parte.',

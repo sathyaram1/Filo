@@ -452,6 +452,8 @@
     FILE_RINOMINA: 'file_rinomina',
     // { coppie: [{ attuale, prima }] } → { ok, esiti }
     FILE_RIMETTI_NOMI: 'file_rimetti_nomi',
+    // #1909.2 — dal cestino al posto di prima: { file: [{ percorso, ino, quando }], chat } → { ok, esiti }
+    FILE_RIMETTI_DAL_CESTINO: 'file_rimetti_dal_cestino',
     // #947 — il bottone di un file in chat: aprirlo col programma del sistema (solo documenti e immagini: un programma
     // aperto è un programma eseguito) e mostrarlo nella sua cartella. Toccano il sistema: solo da Filo (soloFilo).
     // { percorso } → { ok } | { ok:false, errore, frase }
