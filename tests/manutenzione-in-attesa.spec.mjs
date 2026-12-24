@@ -107,7 +107,7 @@ async function gestione(app, openTab, domande) {
     ga.getIdToken = async () => 'tok';
     const finto = ipcMain._invokeHandlers.get('filo:message');
     ipcMain.removeHandler('filo:message');
-    ipcMain.handle('filo:message', (ev, m) => (/^domanda_rispondi$|^domande_in_attesa$/.test(m && m.type) ? globalThis.__mgFintoOrig : finto)(ev, m));
+    ipcMain.handle('filo:message', (ev, m) => (/^domanda_rispondi$|^domande_in_attesa$|^domande_consiglio$/.test(m && m.type) ? globalThis.__mgFintoOrig : finto)(ev, m));
   });
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
