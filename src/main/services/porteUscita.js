@@ -943,6 +943,8 @@ module.exports = {
   ricordaVerdettiArchiviati,
   linkCheChiedonoOk,
   apriDaFilo,
+  causaFuoriDallaPagina,
+  perLAiuto,
   primaVoltaDelTerminale,
   richiestaDiSistema,
   richiestaDaEseguire,
