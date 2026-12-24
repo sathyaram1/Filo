@@ -19,7 +19,6 @@ const semina = (app, voci) => app.evaluate(async (_e, l) => {
     await new Promise((r) => setTimeout(r, 3));
   }
 }, voci);
-const dallaSicurezza = (app, tipo) => app.evaluate((_e, t) => globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG[t] }, { url: 'filo://security/security.html' }), tipo);
 const scrittaDagliAppunti = (app) => app.evaluate(({ clipboard }) => clipboard.readText());
 
 async function copiaDalMenu(page, id) {
