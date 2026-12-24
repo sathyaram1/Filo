@@ -21,34 +21,11 @@ import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const INDICE = join(ROOT, 'PATTERNS.md');
 const CARTELLA = join(ROOT, 'patterns');
 
-// I racconti tornati nell'indice sono testo fuori dalle voci, o una voce lunga quanto un racconto: i tetti stanno lì.
-// Un tetto sul file intero fermava il pattern nuovo a 146 voci da ~420 byte (#1623), che è un indice sano.
-const TETTO_FUORI_DALLE_VOCI = 6 * 1024;
-const TETTO_VOCE = 1500;
-
-const testo = readFileSync(INDICE, 'utf8');
-
-// Le righe si spezzano togliendo anche il ritorno a capo di Windows. Con un
-// checkout a CRLF ogni riga finiva per `\r`, che per una regex è un fine riga
-// e quindi `$` non ci arrivava: la sentinella non riconosceva NESSUNA voce e
-// diventava rossa dicendo «l'indice è vuoto». Rossa per l'ambiente, non per i
-// pattern — e la pubblicazione si ferma lì (feedback #565).
-// Una riga dell'indice: - **[Titolo](patterns/<slug>.md)** — regola
-const RIGA = /^- \*\*\[(.+)\]\(patterns\/([a-z0-9-]+)\.md\)\*\*\s+—\s+(.*)$/;
-
-const voci = testo
-  .split(/\r?\n/)
-  .map((riga, i) => ({ riga, n: i + 1, m: riga.match(RIGA) }))
-  .filter((v) => v.m)
-  .map((v) => ({ n: v.n, titolo: v.m[1], slug: v.m[2], regola: v.m[3].trim() }));
-
-const fileDellaCartella = readdirSync(CARTELLA)
-  .filter((f) => f.endsWith('.md'))
-  .map((f) => f.replace(/\.md$/, ''))
-  .sort();
+const indici = INDICI.map((i) => ({ ...i, testo: readFileSync(join(ROOT, i.file), 'utf8') }));
+const voci = indici.flatMap((i) => vociDi(i.testo).map((v) => ({ file: i.file, ...v })));
+const fileDellaCartella = racconti(ROOT);
 
 function titoloDelFile(slug) {
   const contenuto = readFileSync(join(CARTELLA, `${slug}.md`), 'utf8');
