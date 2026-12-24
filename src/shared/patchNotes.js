@@ -13,6 +13,9 @@
       features: [
         { testo: 'Le icone si muovono quando serve: Ricarica gira finché la pagina carica, la freccia di un download scende finché scarica, Copia diventa una spunta. Le spegni o ne cambi la velocità in Preferenze, Impostazioni avanzate, «Movimento delle icone», oppure chiedendolo a Filo.', segnalazione: 3136 },
       ],
+      fixes: [
+        { testo: 'Se chiedi a Filo di trascrivere un audio da un indirizzo e il sito non lo manda, o lo manda pianissimo, Ferma chiude subito la richiesta. Se non premi niente, dopo mezzo minuto di silenzio Filo smette da solo e ti dice perché.', segnalazione: [1528, 3784] },
+      ],
     },
     {
       version: '0.3.40', date: '2026-12-24',
