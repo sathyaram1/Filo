@@ -338,7 +338,7 @@ sopra: basta per una sveglia.
 `contesto` in testa dice `tutto` (col perché) o `differenze`; per differenze `schedeUscite` sono i numeri
 usciti dalla lista (chiusi, o non più fra le 3, nell'ordine o fermi), `taccuino.sezioni` le sezioni cambiate e `taccuino.invariate` le altre.
 
-- **`mattino`**: la decisione del giorno. I numeri della fila e degli esiti consegnati (`stato --fila`, `giro`), i
+- **`mattino`**: la decisione del giorno, dopo aver visto che le fusioni scorrono. I numeri della fila e degli esiti consegnati (`stato --fila`, `giro`), i
   fermi (`fermi`), `rapporti --giorni 1 --sessioni` (una causa di errore che torna in tante sessioni, una chiamata
   lentissima, un contesto iniziale che cresce diventano un feedback), poi N e i giri; il recap; il taccuino. In una
   giornata a secco (qui sotto) N e i giri li scrivi nel recap come proposta, senza lanciarne nessuno. **Una volta
