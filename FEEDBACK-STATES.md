@@ -706,7 +706,13 @@ new/draft/todo/review/blocked/clarify/done/verified) e faceva cadere in
     non toccarla. Con la nota «priorità 3: la eredita da #B, che lo aspetta»; l'alzato entra in coda con la
     priorità nuova. L'owner resta libero di abbassare a mano un aspettato sotto chi lo aspetta; un aspettato fuso
     e poi riaperto eredita alla prossima salita di priorità o cambio d'attesa di chi lo aspetta.
-    Logica pura: `ereditaPriorita`, `scattaEredita`, `notaEredita` in `src/shared/feedbackAttese.js`,
+  - **L'eredità sospesa** (#3587): l'attesa si scrive sempre, ma la priorità non passa in due casi. (1) L'aspettato è a 1
+    `fermo` (§3c), a mano o su una domanda o un'approvazione: sale quando il fermo cade, da chi lo aspetta in quel
+    momento; mandarlo a 0 non è un fermo caduto. Un fermo della fila con causa `attesa` non tiene: se restasse giù
+    resterebbe giù anche il suo aspettato, e per i suoi aspettati vale il 2 a cui rientra. (2) Chi aspetta non è fidato:
+    la passa quando lo diventa, anche a metà di una catena. L'aspettato lo dice nelle note, solo con numeri e motivo
+    fisso: «priorità 3 da #B, che lo aspetta: sospesa finché resta fermo» (o «finché #B non è fidato»).
+    Logica pura: `ereditaPriorita`, `scattaEredita`, `notaEredita`, `notaSospesa` in `src/shared/feedbackAttese.js`,
     sentinella in `tests/unit/feedbackAttese.test.mjs`.
 - Risolti: `done(rilasciato)` — Archiviati: `archived` (+ filtro ⭐; + filtro "Bloccati
   confermati" per `*_confirmed`, decisione presa: restano ispezionabili come log lì).
