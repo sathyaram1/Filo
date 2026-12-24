@@ -82,7 +82,7 @@
     };
     return (prima) => {
       const t = prima.replace(/[()]/g, ' ');
-      return LUNGHE.some((re) => { const m = re.exec(t); return !!m && diUnaCosa(m[1]); });
+      return LUNGHE.some((re) => { const m = re.exec(t); return !!m && !DI_QUALCUNO.test(m[0]) && diUnaCosa(m[1]); });
     };
   }
 
