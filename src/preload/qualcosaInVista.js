@@ -9,6 +9,7 @@ const LATI = ['Top', 'Right', 'Bottom', 'Left'];
 const PUNTI = [0.5, 0.02, 0.98];
 const COLORI = /(?:rgba?|color|(?:ok)?lab|(?:ok)?lch)\([^()]*\)/g;
 const FORME = new Set(['path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'text', 'tspan']);
+const A_PUNTI = new Set(['img', 'canvas', 'video']);
 // Li disegna il sistema, senza dirlo nello stile.
 const DEL_SISTEMA = new Set(['object', 'embed', 'progress', 'meter']);
 const CAMPI_DEL_SISTEMA = new Set(['checkbox', 'radio', 'range', 'color', 'file']);
