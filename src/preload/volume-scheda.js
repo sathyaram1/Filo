@@ -36,7 +36,8 @@ function installa({ ipcRenderer, window: w, evento = null, ora = Date.now }) {
     for (const r of lettori) { const el = r.deref(); if (el) out.push(el); else lettori.delete(r); }
     return out;
   };
-  const daUtente = () => premuto || ora() - gesto < GESTO_MS;
+  // Il clic che fa partire il lettore viene prima della partenza: lì il volume lo rimette il sito, non l'utente.
+  const daUtente = (el) => premuto || (ora() - gesto < GESTO_MS && gesto > (partito.get(el) || 0));
 
   function applica(el) {
     if (scelta.volume === null || Math.abs(el.volume - scelta.volume) < UGUALI) return;
