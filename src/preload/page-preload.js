@@ -747,6 +747,8 @@ try {
       return false;
     });
   };
+  // Letta tutta, si disegna al fotogramma dopo; il primo disegno Chromium lo annota in ritardo, e un clic buono si perderebbe.
+  const haDisegnato = () => { try { return document.readyState !== 'loading' || performance.getEntriesByType('paint').length > 0; } catch (_) { return true; } };
   // `proprio`: il gesto è caduto nel documento di questo frame, non in uno che la pagina si è scritto da sé. Lo stesso
   // segnale dice al main dove l'utente lavora (scorciatoie sulla selezione, Esc) e che è al computer (#592.20, #1618.1).
   const gesto = (e, proprio) => {
@@ -769,7 +771,7 @@ try {
     // Mac Ctrl+clic è il tasto destro, Cmd+clic apre il collegamento in una scheda.
     const punto = /^(pointer|mouse)down$/.test(e.type)
       ? { x: e.clientX, y: e.clientY, pulsante: e.button, ctrl: e.getModifierState('Control') } : null;
-    try { ipcRenderer.sendSync('filo:gesto-pagina', tasto, proprio === true, punto); } catch (_) {}
+    try { ipcRenderer.sendSync('filo:gesto-pagina', tasto, proprio === true, punto, haDisegnato()); } catch (_) {}
   };
   const gestoProprio = (e) => gesto(e, true);
   const gestoSeguito = (e) => gesto(e, false);

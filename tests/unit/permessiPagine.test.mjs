@@ -1425,3 +1425,24 @@ test('#1824.1 Zoom chiesto dal riquadro di un altro sito: la domanda nomina il r
   assert.equal(Permessi.dimentica(wc).tolte, 1, 'senza parte toglie le scelte della pagina, non del riquadro');
   assert.ok(Permessi.righeRicordate().includes('prenota-1824.example · Apertura di Zoom: negata'));
 });
+
+test('un sito arrivato che non ha ancora disegnato non rivendica il clic; passata l\'attesa sì', () => {
+  let ora = 1_000_000;
+  const orologio = mock.method(Date, 'now', () => ora);
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    const wc = wcFinto('https://notizie.example/');
+    wc.mainFrame = { parent: null };
+    Permessi.seguiGesti(wc);
+    wc.emetti('did-navigate');
+    wc.emetti('input-event', {}, { type: 'mouseDown' });
+    assert.equal(Permessi.gestoDellaPagina(wc, wc.mainFrame, null, null, false), false);
+    assert.equal(Permessi.gestoPerUnaFinestra(wc), false, 'la pagina di prima era ancora a schermo');
+    assert.equal(Permessi.gestoRecente(wc), false);
+    mock.timers.tick(5000);
+    ora += 5000;
+    wc.emetti('input-event', {}, { type: 'mouseDown' });
+    assert.equal(Permessi.gestoDellaPagina(wc, wc.mainFrame, null, null, false), true);
+    assert.equal(Permessi.gestoPerUnaFinestra(wc), true, 'una pagina che non disegna mai non perde i suoi clic');
+  } finally { mock.timers.reset(); orologio.mock.restore(); }
+});

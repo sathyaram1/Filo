@@ -42,6 +42,7 @@ test('azione fuori registro chiesta dalla sidebar è rifiutata (nessun canale pr
 
 test('il modulo di conferma di Filo (SN_CONFIRM_UI) è disponibile nel contesto della pagina', async ({ openTab }) => {
   const page = await openTab(NEWTAB);
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1');
   expect(await page.evaluate(() => typeof window.SN_CONFIRM_UI?.confirm === 'function')).toBe(true);
   // E la sidebar espone l'hook del ponte azioni-Filo.
   expect(await page.evaluate(() => typeof window.__filoSidebarTest?.runFiloAction === 'function')).toBe(true);

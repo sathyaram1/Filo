@@ -459,6 +459,8 @@
     for (const tipo of ['timeupdate', 'pause', 'seeked', 'ended']) {
       window.addEventListener(tipo, onMedia, { passive: true, capture: true });
     }
+    // Un salto fatto prima che questo script arrivasse non si ripete, se poi il video resta fermo.
+    onMedia({ type: 'seeked' });
   }
 
   // Testo scritto dall'utente e non ancora inviato: finché ce n'è la pulizia non chiude la scheda
