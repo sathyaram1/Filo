@@ -371,25 +371,26 @@ module.exports = function register(on, ctx) {
       try { await FB.clearReopenRequest(id, uid, { idToken }); } catch (_) {}
       throw e;
     }
-    await ricordaSegnalazione(created?.id, FB.formatNum ? FB.formatNum(created?.seq, 0) : '', text, original);
+    await ricordaSegnalazione(created?.id, FB.formatNum ? FB.formatNum(created?.seq, 0) : '', text, original, voce);
     return { ok: true, feedbackId: created.id };
   }
 
-  // #678 — la riapertura è una segnalazione di questa installazione: entra nel
-  // registro, e la prossima apertura della home va a vedere subito se c'è una
-  // risposta da mostrare.
-  async function ricordaSegnalazione(feedbackId, num, text, original) {
+  // #678 — la riapertura è una segnalazione di questa installazione: entra nel registro, e la prossima apertura della
+  // home va a vedere subito se c'è una risposta da mostrare. `voce`: la riga che aspettava la fine della manutenzione.
+  async function ricordaSegnalazione(feedbackId, num, text, original, voce) {
     try { await globalThis.SN_FEEDBACK_MINE?.ricordaId?.(feedbackId); } catch (_) {}
+    const titolo = titoloRiapertura(original.name);
     try {
-      await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({
-        id: feedbackId, feedbackId, testo: text, stato: 'inviata', num,
-        titolo: original.name ? `Ancora rotto: ${original.name}` : 'Ancora rotto',
-      });
+      if (voce) await Mie()?.inviata?.(voce, { feedbackId, num, titolo });
+      else await Mie()?.registra?.({ id: feedbackId, feedbackId, testo: text, stato: 'inviata', num, titolo });
     } catch (_) {}
+  }
+  function titoloRiapertura(nome) {
+    return nome ? `Ancora rotto: ${nome}` : 'Ancora rotto';
   }
 
   // #986 — le segnalazioni mandate da qui: le legge e le toglie solo una pagina di Filo.
-  const Mie = () => globalThis.SN_SEGNALAZIONI_MIE;
+  function Mie() { return globalThis.SN_SEGNALAZIONI_MIE; }
   on(MSG.SEGNALAZIONI_MIE_LIST, soloFilo(async () => {
     const voci = await Mie().elenco();
     return voci ? { ok: true, voci, precedenti: await Mie().haPrecedenti() } : { ok: true, voci: [], incognito: true };
