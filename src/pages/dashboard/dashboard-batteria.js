@@ -61,7 +61,7 @@
     document.addEventListener('visibilitychange', () => { if (aperta && document.visibilityState === 'visible') misura(); });
   }
 
-  const chiedi = (richiesta) => S().comanda({ cosa: 'batteria', ...richiesta });
+  const chiedi = (richiesta) => S().comanda({ cosa: 'batteria', icone: true, ...richiesta });
 
   // Passando sulla voce: la prima delle due letture dei processi parte adesso, e al clic i consumi arrivano prima.
   let precaricata = 0;
