@@ -387,7 +387,7 @@ const contenuti = async (shell) => ((await shell.evaluate(() => window.filoShell
 const inQuarantena = (app) => app.evaluate(({ app: a }) => {
   const { readdirSync } = process.mainModule.require('node:fs');
   const { join } = process.mainModule.require('node:path');
-  try { return readdirSync(join(a.getPath('userData'), 'quarantena-download')); } catch (_) { return []; }
+  try { return readdirSync(join(a.getPath('userData'), 'quarantena')); } catch (_) { return []; }
 });
 
 const SCARICHI = {
