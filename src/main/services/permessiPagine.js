@@ -511,7 +511,7 @@ function gestoPer(wc, chiede) {
 function gestoDellaPagina(wc, frame, tasto, punto = null, disegnato = true) {
   try {
     const daTastiera = Boolean(tasto && typeof tasto === 'object');
-    if (!disegnato && wc && wc._filoSenzaRicevuta) { wc._filoClicSulVuotoAlle = Date.now(); return false; }
+    if (!disegnato && wc && wc._filoSenzaRicevuta) { wc._filoClicSulVuoto = true; return false; }
     // Il clic di Filo arriva al preload come quello del mouse; un tasto premuto intanto è dell'utente.
     ricevutaDellaPagina(wc, frame);
     if (!wc || (!daTastiera && delClicDiFilo(wc, punto)) || (daTastiera && !tastoPerLaPagina(tasto))) return false;
