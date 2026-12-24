@@ -126,10 +126,10 @@
   const METODO_CHE_APRE = new RegExp(String.raw`\.${METODI}\s*\u0001|^(?:%|foreach-object)\s+(?:-m\w*\s+)?["']?${METODI}`, 'i');
 
   function scaricaSoloDaRete(prog, parole, fam) {
-    for (const { nome, valore } of opzioniDiRete(prog, parole)) {
+    for (const { nome, valore, certo } of opzioniDiRete(prog, parole)) {
       const grezzo = String(valore == null ? '' : valore);
       if (!cambia(grezzo, fam)) continue;
-      if (grezzo.includes('\u0001')) return false;
+      if (!certo || grezzo.includes('\u0001')) return false;
       const v = senza(grezzo, fam);
       // Un indirizzo, anche tenuto da solo in una variabile.
       if (!nome || nome === '--url') { if (/^https?:\/\//i.test(v) || /^\$\{?\w+\}?$|^%%?[A-Za-z]$|^\{\}$/.test(v)) continue; return false; }
