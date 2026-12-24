@@ -143,7 +143,7 @@ test('allegato che non arriva: la chat aspetta al più mezzo secondo, e il conte
     assert.equal(await Main.perLaRisposta({ testo: 'Non posso ancora.', richiesta: CHIEDE, mancanza: true }), null);
     assert.ok(Date.now() - da < 800, `${Date.now() - da} ms`);
     da = Date.now();
-    assert.deepEqual(await Main.perIlContesto(), { inUso: '0.3.30', uscita: '', righe: '' });
+    assert.deepEqual(await Main.perIlContesto(), { inUso: '0.3.30', uscita: '', righe: '', frase: N.FRASE });
     assert.ok(Date.now() - da < 200);
   });
   await conServer((_q, r) => { r.statusCode = 404; r.end('no'); }, async (url) => {
