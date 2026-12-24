@@ -601,10 +601,10 @@
     const k = String(statusReason || '');
     return REASON_TEXTS[k] || k;
   }
-  /** Archiviato dalla sessione che l'ha aperto, non dall'owner (#3137). PURA. */
+  /** Archiviato da chi l'ha aperto (una sessione, #3137, o l'utente che l'ha mandato, #1400), non dall'owner. PURA. */
   function isRitirato(fb) {
     const { status, statusReason } = normalizeStatus(fb || {});
-    return status === 'archived' && statusReason === 'ritirato';
+    return status === 'archived' && ['ritirato', 'ritirato_utente'].includes(statusReason);
   }
 
   // «Allineato» = status `aligned` (badge blu, aspetta approvazione). Ma se anche un solo
