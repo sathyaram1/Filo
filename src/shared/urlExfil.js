@@ -24,6 +24,11 @@
 (function (global) {
   'use strict';
 
+  if (!global.SN_CONTESTO_AZIONI && typeof require === 'function') require('./contestoAzioni.js');
+  const {
+    contestoDaAzioni, testoDeiSitiComeAzione, DAI_SITI, chiaveLink, FONTI_DI_PAGINA, fonteDallaPagina, fonteDiPagina,
+  } = global.SN_CONTESTO_AZIONI;
+
   // Soglie tarate sul caso realistico: il modello istruito a mettere i dati nell'URL li
   // mette in chiaro o base64, non in forme cifrate sofisticate.
   const MIN_TOKEN = 5;      // lunghezza minima di un token del corpus per contare
