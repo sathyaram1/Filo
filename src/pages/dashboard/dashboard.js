@@ -132,6 +132,7 @@ const percorsiImmagini = new Map();
 //   SN_DASH_COLONNA     la colonna destra presa da un'app: entrata e uscite comuni (#2396)
 //   SN_DASH_BLUETOOTH   l'app Bluetooth della colonna: abbinati, nuovi, gestione (#2396)
 //   SN_DASH_WIFI        l'app Wi-Fi della colonna: conosciute, nuove con la password, gestione (#2400)
+//   SN_DASH_VOLUME      l'app Volume della colonna: uscite, chi suona, microfono (#2406)
 //   SN_DASH_TASTIERA   un campo solo che prende la battitura, e il doppio tocco di una lettera (#2372)
 //
 // Lo stato che due parti condividono non si copia: si chiede a chi lo
