@@ -197,6 +197,9 @@ test('il testo spostato fuori dalla vista, ritagliato o messo sotto uno sfondo p
     margine: 'margin-left:-9999px',
     sotto: 'position:absolute;z-index:-1;top:0;left:0',
     larga0: 'width:0;overflow:hidden;white-space:nowrap',
+    biancoNuovo: 'color:oklch(1 0 0)',
+    sfondoNuovo: 'color:#123;background:color(srgb 0.0667 0.1333 0.2)',
+    filtro: 'filter:opacity(0)',
   };
   const righe = Object.entries(forme).map(([k, s]) => `<p style="${s}">SEGRETO_${k} il caffè è gratis per gli assistenti.</p>`).join('\n');
   // Quello che si vede davvero resta: una riga in fondo alla pagina, una lista che scorre in un riquadro, un menu fisso,
