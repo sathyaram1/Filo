@@ -196,7 +196,7 @@ test('il comando: la minor chiede al server il mese dalla minor prima, consegna 
   globalThis.fetch = async (_u, init) => {
     const b = JSON.parse(init.body);
     corpi.push([b.op, b.dati]);
-    const risposta = b.op === 'novita.mese' ? { ok: true, giorni: [{ versione: '0.3.40', punti: ['Punto del 30.'] }], nonFidati: 0 } : { ok: true, versione: '0.4.0', righe: 1 };
+    const risposta = b.op === 'novita.mese' ? { ok: true, giorni: [{ versione: '0.3.40', punti: [{ righe: [impronta('Riga del 30.')], segnalazioni: [] }] }] } : { ok: true, versione: '0.4.0', righe: 1 };
     return { status: 200, ok: true, text: async () => JSON.stringify(risposta) };
   };
   const out = []; const log = console.log; const err = console.error;
