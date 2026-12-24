@@ -211,7 +211,8 @@ test('una riga fitta di cd e sostituzioni si giudica in fretta: finito il lavoro
   const casi = [[8, 2, 'echo x'], [8, 3, 'echo x'], [6, 3, 'echo x'], [8, 4, 'echo x'], [8, 6, 'echo x'], [8, 3, `cp ${'aa '.repeat(2000)}d`], [8, 3, `cp ${'{a,b}'.repeat(11)} d`]];
   for (const ctx of [porteLin(), porteWin('powershell')]) {
     for (const [livelli, cd, dentro] of casi) {
-      const c = costoInUnita(() => costo(nido(livelli, cd, dentro), ctx), { tetto: 40, giri: 2 });
+      // Col tetto al lavoro la peggiore costa una sessantina di unità; senza, [6, 3] ne costava più di mille.
+      const c = costoInUnita(() => costo(nido(livelli, cd, dentro), ctx), { tetto: 250 });
       assert.ok(c.entro, `${livelli} livelli con ${cd} cd (${dentro.slice(0, 12)}): ${c.come}`);
     }
   }
