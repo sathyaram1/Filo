@@ -795,7 +795,8 @@
       if (Array.isArray(domanda.opzioni)) {
         out.opzioni = domanda.opzioni.map((o) => (isOggetto(o) ? Object.assign({}, o, { testo: v(o.testo), pro: v(o.pro), contro: v(o.contro) }) : o));
       }
-      if (isOggetto(domanda.consiglio)) out.consiglio = Object.assign({}, domanda.consiglio, { perche: v(domanda.consiglio.perche) });
+      if (Array.isArray(domanda.passi)) out.passi = domanda.passi.map((p) => (isOggetto(p) ? Object.assign({}, p, { testo: v(p.testo) }) : p));
+      if (isOggetto(domanda.consiglio)) out.consiglio =Object.assign({}, domanda.consiglio, { perche: v(domanda.consiglio.perche) });
     }
     if (Array.isArray(domanda.conversazione)) {
       out.conversazione = domanda.conversazione.map((t) => {
