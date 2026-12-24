@@ -94,6 +94,7 @@ function commandOutputsForPrompt(actions) {
         + 'il comando è girato nella cartella personale, dillo all\'utente');
     }
     if (out.timedOut) meta.push('interrotto per timeout');
+    if (out.riempitoDa) meta.push(`al posto di [dato riservato] è andato il valore vero, letto ${E.percorsoInFrase(out.riempitoDa) || 'prima'}: di' all'utente da dove viene, senza scriverlo`);
     // #593 (terzo giro di verifica) — IL COMANDO È DI FILO, QUELLO CHE STAMPA
     // NO. Un `curl`, un `cat` di un file appena scaricato, la risposta di un
     // servizio: dentro l'output ci finisce testo scritto da chi sta dall'altra
