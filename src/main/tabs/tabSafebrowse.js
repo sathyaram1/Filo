@@ -1125,6 +1125,10 @@ function installSafebrowse(TabManager) {
     }
     return false;
   };
+  globalThis.SN_SB_SCARICAMENTO.daAvviso = (item, wc) => {
+    const sua = trova(wc);
+    return !!sua && sua.tm._sbScaricamentoDaAvviso(sua.tab, item);
+  };
 }
 
 module.exports = { installSafebrowse, avviataDa };
