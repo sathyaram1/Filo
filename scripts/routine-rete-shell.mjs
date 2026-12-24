@@ -500,7 +500,7 @@ const FILE_DI_SCRIPT = /\.(?:mjs|cjs|js|ts|py|pl|rb|php)["']?$/;
 const OPZIONE_INNOCUA = /^(?:--(?:test|no-warnings|trace-warnings|enable-source-maps|max-old-space-size=\d+|test-(?:name-pattern|concurrency|timeout)=.*)|-[uBIOs])$/;
 const SHELL = /^(?:.*\/)?(?:bash|sh|zsh|dash|ksh|fish)$/;
 // Cambiano cosa vuol dire un comando, o rieseguono quello che hanno davanti: con uno di questi non si copre niente.
-const CAMBIANO_LE_REGOLE = new Set(['alias', 'unalias', 'shopt', 'trap', 'enable', 'hash', 'source', '.', 'eval', 'exec', 'coproc', 'function', 'fc', 'history']);
+const CAMBIANO_LE_REGOLE = new Set(['alias', 'unalias', 'shopt', 'trap', 'enable', 'hash', 'source', '.', 'eval', 'exec', 'builtin', 'coproc', 'function', 'fc', 'history']);
 const RIPRENDE_IL_TESTO = /\$_(?![A-Za-z0-9_])|\$\{_|BASH_COMMAND|BASH_EXECUTION_STRING|BASH_ENV|PROMPT_COMMAND|\/proc\/|\/dev\/fd\//;
 // Gli script di sed che non eseguono e non scrivono: la stampa di righe o di un motivo, la sostituzione senza e né w.
 const SED_INNOCUO = /^(?:[\d,$~+]*[pdq]?|\/(?:[^/\\\n]|\\[^\n])*\/I?[pd]|s([/|#,])(?:(?!\1)[^\\\n]|\\[^\n])*\1(?:(?!\1)[^\\\n]|\\[^\n])*\1[gpIi\d]*)$/;
