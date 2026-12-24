@@ -210,7 +210,12 @@
   const FILE = '\\b(?:images?|image_url|input_image|pictures?|photos?|input_file|input_audio|audio|videos?|pdfs?|files?|documents?)\\b';
   const GUASTO_DEL_FILE = `(?:${STATO_DEL_FILE}|dimensions?\\b|resolution|pixels?\\b|\\d\\s?mb\\b|\\bformats?\\b|image/\\w|media[ _]type|\\bmime|\\b(?:${FORMATI_IMMAGINE})\\b|animated|base64`
     + '|(?:can ?not|can[\'’]t|could ?n[o\'’]t|unable to|failed to|error) (?:be )?(?:process|handl|read|open|load|pars|download|fetch|identif|recogni[sz])|failed)';
-  const FILE_RIFIUTATO_RE = new RegExp(`${FILE}[^{}]{0,80}?${GUASTO_DEL_FILE}|${GUASTO_DEL_FILE}[^{}]{0,80}?${FILE}`, 'i');
+  // «Non valido» prima del file vale solo se parla di lui: oltre una pausa («Invalid request: …») è di un'altra cosa.
+  const NON_VALIDO = '(?:\\binvalid\\b|not (?:a )?valid\\b)';
+  // Il formato per esteso nomina da sé il file e la causa.
+  const FORMATO_NOMINATO = `(?<![\\w/.-])(?:image|audio|video)/(?!(?:${TIPO.slice(1, -1)}|text)\\b)[a-z]|unsupported (?:input )?(?:image|audio|video)(?: file)?[ _]types?\\b`;
+  const FILE_RIFIUTATO_RE = new RegExp(`${FILE}[^{}]{0,80}?(?:${GUASTO_DEL_FILE}|${NON_VALIDO})|${GUASTO_DEL_FILE}[^{}]{0,80}?${FILE}`
+    + `|${NON_VALIDO}(?:(?![:;,.]\\s)[^{}]){0,80}?${FILE}|${FORMATO_NOMINATO}`, 'i');
   const NON_UN_FILE_RE = /\bparam(?:eter)?s?\b|\btools?\b|\bfunctions?\b|\bschema\b/i;
   // Il rifiuto del contenuto con la sua classe, per chi compone l'errore e per chi lo racconta: { code, ingresso } o null.
   function rifiutoDelContenuto(status, testo) {
