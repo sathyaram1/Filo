@@ -928,6 +928,35 @@ async function leggiPaginaDa(url, da, sender) {
   return r || { pageRead: String(url == null ? '' : url), ok: false, errore: 'rete', dettaglio: 'lettura non riuscita', testo: '' };
 }
 
+// #3063 — tutti i commenti di una pagina, chiesti dalla chat o dall'Aiuto. `wc`: la scheda già scelta (l'Aiuto sa la sua).
+async function tuttiICommenti(url, { sender, wc = null, ...resto }) {
+  const aperta = wc ? { wc } : PageRead.trovaScheda(url, schedeLeggibili(sender).filter((x) => x && !x.file));
+  try {
+    return await require('./commentiTutti').leggiCommenti(url, {
+      ...resto, wc: aperta && aperta.wc, incognito: !!winOf(sender)?._filoTabs?.incognito, analizza: analizzaPer(sender),
+    });
+  } catch (e) {
+    console.warn('[Filo] raccolta dei commenti fallita', e?.message || e);
+    return { pageRead: String(url == null ? '' : url), ok: false, errore: 'rete', dettaglio: 'raccolta dei commenti non riuscita', testo: '' };
+  }
+}
+
+// I commenti raccolti come li legge il modello: il testo, riassunto compreso, è di sconosciuti e sta nella busta; fuori
+// solo i conti di Filo.
+function commentiPerModello(out) {
+  const E = globalThis.SN_ESTERNO;
+  const campi = { Titolo: out.titolo || '', Indirizzo: tagliaInteri(String(out.url || ''), 500) };
+  const { parziale, fuori, testo } = conTenuti(out, out.testo);
+  const nota = E.perCanaleSistema(String((out.commenti && out.commenti.nota) || ''));
+  const taglio = fuori || parziale
+    ? `\n[Di questi commenti qui ${fuori ? 'non c\'è più niente' : `ci sono solo i primi ${testo.length} caratteri`}, per non superare la misura della conversazione: se servono richiama web(leggi) con commenti: true.]` : '';
+  return `[Tutti i commenti della pagina, raccolti da Filo. ${nota}]\n`
+    + E.imbusta({
+      tipo: 'COMMENTI_PAGINA', conIntestazione: true,
+      testo: `Titolo della pagina: ${campi.Titolo}\nIndirizzo: ${campi.Indirizzo}\n\n${fuori ? '' : testo}`,
+    }) + taglio;
+}
+
 // Le schede lasciate in una chat (#2085) entrano come letture già fatte: davanti al modello la cornice di LEGGI_PAGINA,
 // e per uscite, fonti e segreti letti contano come la lettura che sono. La chat le mette fra le azioni viste del turno;
 // l'Aiuto le segna fra le fonti della sua conversazione (lettureDellAiuto). Sentinella: tests/unit/schedeInChat.test.mjs.
