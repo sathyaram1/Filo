@@ -344,9 +344,33 @@ export async function recordVerifier(id, testoScritto, domande = []) {
     ? { sha: shaProvato, n: daParte.reduce((k, d) => k + d.rilievi.length, 0), numeri: daParte.flatMap((d) => d.rilievi.map((f) => f.n)).filter(Number.isInteger), avvio: avvio || '' }
     : null;
   next.criticaNelGiro = true;
+  next.verifierShaServer = puntaDelServer(base.branch);
   sealTransition(next, `verifier:${outcome}`);
   next.reply = reply;
   return next;
+}
+
+/** La punta del ramo gemello nel clone del server, '' se non c'è: una correzione può stare solo lì. */
+function puntaDelServer(ramo) {
+  const s = statoRamoServer(ramo, { cartellaServer: cartellaDelServer(ROOT) });
+  return (s && s.sha) || '';
+}
+
+/**
+ * La fase 2 persa per strada: si rimanda la critica com'era registrata, col suo commit, senza i controlli sulla cartella,
+ * che intanto porta la correzione. Lo stato locale non si riscrive: rifarlo sposterebbe la base della consegna.
+ */
+async function rimandaCritica(state, { critica, sha }, domande) {
+  const parsed = VERIFIER_ROUND.parseFindings(critica);
+  const conDomande = rilieviConDomanda(parsed.findings, domande);
+  if (!conDomande.ok) return { rejected: true, formatRejected: true, message: `critica non registrata: ${conDomande.errore}` };
+  const sent = await deliverToChannel('verdict', {
+    findings: conDomande.findings, summary: parsed.summary, critique: critica, branch: state.branch || '', sha,
+  });
+  if (sent.outcome === 'refused') return { rejected: true, fromChannel: true, message: `critica non accettata (${motivoRifiuto(sent)})` };
+  if (sent.outcome === 'absent') return { rejected: true, ticketMissing: true, message: 'critica non registrata: nessun biglietto trovato' };
+  if (sent.outcome !== 'ok') return consegnaNonRegistrata('critica non registrata', sent);
+  return { ...state, reply: numeraRisposta(sent.reply && typeof sent.reply === 'object' ? sent.reply : {}, parsed.findings) };
 }
 
 /**
