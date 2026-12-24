@@ -23,7 +23,7 @@
         { testo: 'Nell\'editor, un solo Annulla dopo «# », «- », «1. » o «> » ti ridà i caratteri scritti, col cursore subito dopo. E queste scorciatoie funzionano anche dopo aver cancellato l\'ultima riga del foglio, e sotto una tabella.', segnalazione: 2279 },
         { testo: 'Una pagina HTML del tuo computer che salva quello che ci scrivi, come un blocco di note o una lista, lo ritrova quando la riapri, anche dopo aver chiuso Filo. Prima ripartiva vuota a ogni scheda.', segnalazione: 1905 },
         'Se in un messaggio o in una pagina il numero di una carta ha accanto la scadenza («… 1111 12/27»), Filo lo copre prima di mandare il testo a un modello, come quando il numero è scritto da solo.',
-        { testo: 'Togliere una pagina dal filo o una voce dalla Cronologia AI ora chiede conferma. Un testo tolto dagli appunti si rimette dalla stessa riga, e un timer tolto dall\'avviso che compare.', segnalazione: 2556 },
+        { testo: 'Togliere una pagina dal filo o una voce dalla Cronologia AI ora chiede conferma, come togliere una segnalazione dal tuo elenco o dimenticare un sito. Un testo tolto dagli appunti si rimette dalla stessa riga; un timer, uno scaricamento, una riga della memoria o una carta di un mazzo dall\'avviso che compare.', segnalazione: 2556 },
       ],
     },
     {
