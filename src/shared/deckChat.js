@@ -250,16 +250,17 @@
   }
 
   // Lo storico per il modello: domande e risposte scritte, niente bolle d'errore o interrotte. Una risposta porta la
-  // lista che ha mostrato, col suo ordine: il main la scrive al modello come la vede l'utente (#976).
+  // lista che ha mostrato, col suo ordine e la ricerca esatta: il main la scrive al modello come la vede l'utente (#976).
   function historyFor(msgs) {
     return (msgs || [])
-      .filter((m) => m && ((m.who === 'user' && m.text) || (m.who === 'bot' && (m.reply || idList(m.cardIds).length))))
+      .filter((m) => m && ((m.who === 'user' && m.text) || (m.who === 'bot' && !m.pending && (m.reply || idList(m.cardIds).length))))
       .map((m) => {
         if (m.who === 'user') return { role: 'user', content: m.text };
         const ids = idList(m.cardIds);
-        if (!ids.length) return { role: 'assistant', content: m.reply };
+        const ricerca = str(m.query) ? { query: m.query } : {};
+        if (!ids.length) return { role: 'assistant', content: m.reply, ...ricerca };
         return {
-          role: 'assistant', content: str(m.reply), cardIds: ids,
+          role: 'assistant', content: str(m.reply), cardIds: ids, ...ricerca,
           ...(SORTS.includes(m.sort) && m.sort !== SORTS[0] ? { sort: m.sort } : {}),
           ...(str(m.title) ? { title: str(m.title) } : {}),
         };
