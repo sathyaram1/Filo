@@ -92,6 +92,27 @@ test('un cambio che non cambia niente non scrive nel registro', async () => {
   assert.equal(commit.length, 0);
 });
 
+test('due cambi insieme vanno uno alla volta: il secondo parte da dove è arrivato il primo', async () => {
+  const vera = globalThis.fetch;
+  globalThis.fetch = async (url, o) => {
+    const r = await vera(url, o);
+    if (String(url).includes(':commit')) doc.partenze = { 'tts.rate': commit.at(-1)[0].update.fields.partenze.mapValue.fields['tts.rate'].doubleValue };
+    return r;
+  };
+  await Promise.all([1.5, 1.2].map((valore) => Canale.cambia({ voce: 'tts.rate', valore }, 'tok')));
+  assert.equal(commit.length, 2);
+  assert.equal(commit[1][1].update.fields.da.mapValue.fields.valore.doubleValue, 1.5);
+});
+
+test('un elenco di siti si scrive pulito, e un valore che non vale su una voce chiusa si può togliere', async () => {
+  await Canale.cambia({ voce: 'blocklist', valore: ['https://Uno.it/pagina', 'uno.it', '  ', 'due.it'] }, 'tok');
+  const scritti = commit[0][0].update.fields.partenze.mapValue.fields.blocklist.arrayValue.values.map((x) => x.stringValue);
+  assert.deepEqual(scritti, ['uno.it', 'due.it']);
+  doc.partenze = { 'security.blockPopups': false };
+  assert.equal((await Canale.cambia({ voce: 'security.blockPopups' }, 'tok')).ok, true);
+  assert.deepEqual(commit[1][0].update.fields.partenze.mapValue.fields || {}, {});
+});
+
 test('l\'annullo rimette il valore di prima ed entra nel registro', async () => {
   doc.partenze = { 'tts.rate': 1.5, theme: 'dark' };
   righe = { a1: { voce: 'tts.rate', da: { valore: 1.2 }, a: { valore: 1.5 } }, b2: { voce: 'theme', da: { valore: 'system', codice: true }, a: { valore: 'dark' } } };
