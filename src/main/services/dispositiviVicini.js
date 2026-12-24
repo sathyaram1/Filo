@@ -536,6 +536,7 @@ function audioCollegato() {
 async function sondaUno(d) {
   let esito = null;
   try { esito = await sonda(d.indirizzo, { le: d.le === true }); } catch (_) { esito = null; }
+  tentativi.set(d.indirizzo, Date.now());
   if (!esito || typeof esito.presente !== 'boolean') return;
   const v = voceBt(d.indirizzo);
   const prima = v.sonda && v.sonda.presente;
