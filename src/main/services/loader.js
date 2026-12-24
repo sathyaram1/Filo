@@ -237,6 +237,7 @@ require(path.join(SHARED, 'serviziEsterni.js'));  // #849 — i servizi esterni 
 // transparencyUi.js NON si carica qui: è codice di pagina, tocca il DOM.
 require(path.join(SHARED, 'transparency.js'));
 require(path.join(SHARED, 'segnalazioneAnonima.js'));  // #1669 — chi è l'utente non entra nelle segnalazioni scritte da Filo
+require(path.join(SHARED, 'lamentele.js'));  // chi dice che una funzione non gli va, e quale: gli attrezzi glieli dà autoFeedback
 require(path.join(SHARED, 'autoFeedback.js'));  // F4 — dipende da capabilities e da segnalazioneAnonima
 require(path.join(SHARED, 'feedbackPublicKey.js'));
 require(path.join(SHARED, 'feedbackCrypto.js'));
