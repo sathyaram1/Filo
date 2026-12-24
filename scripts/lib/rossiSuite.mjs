@@ -6,13 +6,33 @@ import { SEGNO_REGISTRO } from '../suite-verdict.mjs';
 /** Le righe di una corsa che non arriva in fondo: dicono la corsa, non una prova. */
 const RIGA_DI_CORSA = /^parte \d+ di \d+ della suite senza esito|^la suite ha passato il suo tetto di tempo/;
 
+/** Il file di prova di una riga del registro (`tests/x.spec.mjs › caso`); '' per una riga che non è di un caso. PURA. */
+export function fileDellaProva(prova) {
+  return (String(prova || '').match(/^(tests\/\S+\.spec\.mjs)(?: › |$)/) || [])[1] || '';
+}
+
+/**
+ * La corsa ha girato tutto il file della prova: una completa sempre, una incompleta solo se il suo registro nomina i file
+ * non raggiunti e questo non c'è (#3411). Delle incomplete di prima, che non li nominano, non si sa. PURA.
+ */
+export function haRaggiunto(registro, prova) {
+  if (registro.completo) return true;
+  const file = fileDellaProva(prova);
+  return !!file && !!registro.nonRaggiunti && !registro.nonRaggiunti.has(file);
+}
+
+/** La prova ha girato nella corsa e non è rossa. PURA. */
+const verdeIn = (registro, prova) => !registro.rossi.has(prova) && haRaggiunto(registro, prova);
+
 /**
  * Il registro di una corsa letto dal suo log, o null se il log non ne ha (corsa di prima, o verdetto mai partito);
- * `commit` è il commit provato, se il registro lo scrive. PURA.
+ * `commit` è il commit provato, se il registro lo scrive; `nonRaggiunti` i file che una corsa incompleta non ha girato
+ * per intero, se li nomina. PURA.
  */
 export function leggiRegistro(log) {
   let esito = '';
   let commit = '';
+  const nonRaggiunti = new Set();
   const rossi = new Set();
   const instabili = new Set();
   for (const riga of String(log || '').split(/\r?\n/)) {
