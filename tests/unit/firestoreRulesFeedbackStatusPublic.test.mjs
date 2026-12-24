@@ -1,4 +1,4 @@
-// Sentinella sulle regole Firestore (#1516): chi non è admin crea solo feedback aperti.
+// Sentinella su statusPublic (#1516): un feedback nasce aperto, e chiuderlo resta all'owner e al server.
 // Uno nato 'closed' faceva partire subito la redazione del server, una chiamata al modello senza tetto.
 // Sentinella sul testo e non sulle regole vere: vedi firestoreRulesPaths.test.mjs.
 
