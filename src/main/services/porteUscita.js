@@ -7,6 +7,7 @@ const { spingiAllaScheda } = require('./impostazioniPerOrigine');
 const { daFilo, origineDi, paginaNonDiFilo, daPaginaNonDiFilo } = require('./handlers/origine');
 const SegretiLetti = require('./segretiLetti');
 const VerdettiUscite = require('./verdettiUscite');
+const DopoUnCodice = require('./usciteDopoUnCodice');
 const ContatoriSicurezza = require('./contatoriSicurezza');
 const { SN_CONST, SN_MSG } = globalThis;
 const { MSG } = SN_MSG;
