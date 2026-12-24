@@ -311,11 +311,11 @@ togli_segreti() {
   [ -f "$controllo" ] || controllo="$HOOK_SCRIPTS/segreti-in-scena.mjs"
   [ -f "$controllo" ] && command -v node >/dev/null 2>&1 || return 0
   git diff --cached -U0 --text --no-color --no-ext-diff 2>/dev/null | forse_segreti || return 0
-  while IFS= read -r -d '' f && IFS= read -r -d '' cosa; do
+  while IFS= read -r -d '' f; do
+    [ -n "$avviso" ] || { avviso=$f; continue; }
     git reset -q -- "$f" >/dev/null 2>&1 || git rm -q --cached -- "$f" >/dev/null 2>&1
-    elenco="$elenco${elenco:+, }$f ($cosa)"
   done < <(node "$controllo" "$wt" 2>/dev/null)
-  [ -n "$elenco" ] && segnala_avviso "$wt" "NON committo e NON spedisco $elenco: il repo e' pubblico, e un segreto spedito resta nella storia anche se lo togli subito dopo. Nel file metti al suo posto un valore finto (una chiave finta si riconosce da una parola come «finta» o «prova», o da una fila come 0123456789), o sposta il file fuori dal repo: al salvataggio dopo parte. Il resto del lavoro e' salvato."
+  [ -n "$avviso" ] && segnala_avviso "$wt" "$avviso"
   return 0
 }
 # Il controllo che conta e' sulla spedizione: un commit fatto a mano, o dal rilascio, non passa da quelli sopra.
