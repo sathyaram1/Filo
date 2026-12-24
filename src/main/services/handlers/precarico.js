@@ -47,7 +47,7 @@ module.exports = function register(on, ctx) {
   on(MSG.PRECARICO_STATO, async (msg, sender) => {
     const c = await condizioni(sender);
     const motivo = P().motivoFermoVisibili(c);
-    const pagina = PaginaPrecostruita.accesa() && !P().motivoFermoPagina(c);
+    const pagina = PaginaPrecostruita.accesa() && !P().motivoFermoPagina(c) ? P().modoPagina(c.impostazioni) : '';
     if (pagina) PaginaPrecostruita.segnaInUso();
     const out = { ok: true, visibili: !motivo, giudizio: P().giudizioPermesso(c), motivo, pagina };
     if (msg && msg.azioni === true) {
