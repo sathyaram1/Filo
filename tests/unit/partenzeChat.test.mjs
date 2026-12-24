@@ -62,7 +62,7 @@ test('«predefinito» riporta al codice, e un valore già in vigore non chiede n
 
 test('un elenco di siti si cambia a voci sulla partenza di adesso, non sulle impostazioni dell\'owner', async () => {
   partenze = { blocklist: ['uno.it'] };
-  const chiave = Pref.PREF_SETTERS.find((s) => s.scrive.includes('blocklist')).keys[0];
+  const chiave = Pref.PREF_SETTERS.find((s) => (s.scrive || []).includes('blocklist')).keys[0];
   const { action, no } = await chiedi(chiave, 'aggiungi due.it');
   assert.equal(no, null);
   assert.deepEqual(action._partenze[0].valore, ['uno.it', 'due.it']);
