@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { ferma, riempi, righe, tasto } from './helpers/cassaforte.mjs';
 
-const NOMI = '<p><label>Nome <input id="n" name="nome"></label></p><p><label>Cognome <input id="g" name="cognome"></label></p>';
+const NOMI = '<p><label>Nome <input id="n" name="nome"></label></p><p><label>Cognome <input id="g" name="cognome"></label></p><p><label>Indirizzo <input id="v" name="indirizzo"></label></p><p><label>CAP <input id="z" name="cap"></label></p>';
 test('traccia', async ({ app, openTab, testServer }) => {
   await riempi(app, { indirizzi: [{ nome: 'Anna', cognome: 'Rossi', via: 'Via Roma 1', citta: 'Forlì', cap: '47121', provincia: 'FC', paese: 'Italia' }] });
   const page = await testServer.openReady(openTab, `<!doctype html><title>Cassa</title><body style="padding:20px"><form>${NOMI}</form>`);
