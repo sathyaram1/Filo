@@ -1286,7 +1286,7 @@ function testoDaRimettere() {
       .then((r) => { if (r && r.ce) ensureContentScripts(); }, () => {});
   };
   try {
-    window.addEventListener('load', () => { for (const ms of [0, 1000, 3000, 8000]) setTimeout(guarda, ms); }, { once: true });
+    aPaginaCaricata(() => { for (const ms of [0, 1000, 3000, 8000]) setTimeout(guarda, ms); });
   } catch (_) {}
 }
 
