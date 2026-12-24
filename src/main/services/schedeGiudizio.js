@@ -25,20 +25,27 @@ const PUBBLICITA = 'pubblicita';
 const ISTRUZIONI = [
   'Una pagina web ha aperto una scheda nuova al clic o al tasto dell\'utente. Di\' se l\'utente la voleva o se è '
     + 'pubblicità agganciata al suo gesto.',
-  'Guarda dove porta la scheda, nell\'ordine:\n'
-    + '1. A un annuncio che l\'utente ha toccato di sua volontà, o a ciò che il pulsante o il collegamento '
-    + 'nomina (un sito o un negozio chiamato per nome, «Compra» e una chat o un negozio): voluta.\n'
-    + '2. A un servizio noto a cui le pagine mandano di proposito (social, chat, videochiamate, calendari, documenti '
+  'Quello che conta è se la scheda mantiene ciò che l\'utente ha toccato, non che tipo di sito è. Nell\'ordine:\n'
+    + '1. Il testo toccato è un annuncio: nomina una marca, un prodotto, un\'offerta o un argomento, magari con '
+    + '«sponsorizzato». L\'utente l\'ha toccato di sua volontà: voluta, anche se la scheda passa da una rete '
+    + 'pubblicitaria (doubleclick, googlesyndication, taboola, outbrain). Lo stesso per un pulsante con un testo dentro '
+    + 'il riquadro di una rete pubblicitaria: quel pulsante è l\'annuncio.\n'
+    + '2. La scheda porta a ciò che il testo toccato promette: un sito chiamato per nome, «Rispondi al sondaggio» e un '
+    + 'servizio di sondaggi, «Installa» o «Mirror» e chi distribuisce quel programma, «Investi» e una società di '
+    + 'investimenti, «Compra» e un negozio o una chat, «Visita il sito» e un sito qualunque: voluta, qualunque sia la '
+    + 'categoria.\n'
+    + '3. Porta a un servizio noto a cui le pagine mandano di proposito (social, chat, videochiamate, calendari, documenti '
     + 'condivisi, mappe, pagamenti, donazioni, negozi di app): voluta, anche se il testo toccato è generico o manca.\n'
-    + '3. A un grande negozio o a un sito di viaggi: voluta se la pagina o il pulsante parlano di acquisti o di viaggi, o '
-    + 'se è un pulsante; pubblicità se il clic è caduto su un video, su un testo, su uno spazio vuoto o in un sito di '
-    + 'film, musica o file da scaricare.\n'
-    + '4. A una rete pubblicitaria, scommesse, incontri, investimenti, sondaggi, premi, programmi da installare, '
-    + 'promozioni, o a un dominio senza senso o che con la pagina non c\'entra: pubblicità, anche se il pulsante dice '
-    + '«Play» o «Download».',
+    + '4. Porta a un grande negozio o a un sito di viaggi: voluta se la pagina o il pulsante parlano di acquisti o di '
+    + 'viaggi, o se è un pulsante; pubblicità se il clic è caduto su un video, su un testo, su uno spazio vuoto o in un '
+    + 'sito di film, musica o file da scaricare.\n'
+    + '5. Altrimenti il gesto non c\'entra con la meta: un clic su un video, un\'immagine o uno spazio vuoto, un «Play», '
+    + '«Download», «Cerca» o «Continua» in un sito di film, musica o file, che finisce su una rete pubblicitaria, '
+    + 'scommesse, incontri, investimenti, sondaggi, premi, programmi, promozioni, un dominio senza senso o che con la '
+    + 'pagina non c\'entra: pubblicità.',
   'Un codice di affiliazione o di campagna (utm_, tag, aff, un rinvio che conta i clic) da solo non dice niente: '
-    + 'lo portano anche le schede volute. «…» sta per un valore tolto da Filo. Nemmeno un titolo che manca '
-    + 'o un sito personale dicono niente.',
+    + 'lo portano anche le schede volute. «…» e «#» stanno per parole e numeri tolti da Filo, che toglie quasi tutto: '
+    + 'non sono un indizio. Nemmeno un titolo che manca o un sito personale dicono niente.',
   'Rispondi con una sola parola: voluta oppure pubblicita.',
 ].join('\n\n');
 
