@@ -492,7 +492,7 @@
     },
     LEGGI_PAGINA: {
       via: ['web', 'leggi'], risultato: true,
-      description: 'il testo di una pagina (url, o scheda aperta per numero), anche le parti chiuse; da: il seguito. commenti: tutti i suoi commenti, se te ne chiede.',
+      description: 'il testo di una pagina (url, o numero di scheda), anche le parti chiuse; da: il seguito. commenti: tutti i suoi commenti, se te ne chiede.',
       properties: { url: S(), scheda: I(), da: I(), cerca_nel_sito: S(), commenti: B() }, required: [],
     },
     TRASCRIVI_MEDIA: {
