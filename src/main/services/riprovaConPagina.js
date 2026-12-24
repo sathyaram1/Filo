@@ -3,9 +3,8 @@
 // dal main (nome dalle intestazioni, spostamento fra dischi), che usa pure handlers/misc.js.
 
 const fs = require('node:fs');
+const { sorveglia } = require('./scaricoSorvegliato');
 
-// Un file da un'ora è legittimo, mezzo minuto di silenzio assoluto no.
-const INATTIVITA_MS = 30000;
 const MAX_RIMANDI = 10;
 
 // Stesso volume: rinomina istantanea. Altro disco: copia a blocchi, mai passando dalla memoria.
