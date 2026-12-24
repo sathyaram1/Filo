@@ -395,6 +395,7 @@ test('#2407 lo schermo si abbassa dalla sua riga e dal tasto destro si rimette c
   expect(await peso()).toBeLessThan(prima);
   await schermo.click({ button: 'right' });
   await menuDi(page).voce('Rimetti al 70%').first().click();
+  await viaIlMouse(page);
   await expect(schermo).toHaveAttribute('title', /Luminosità al 70%/);
   expect((await fatti(app)).luce).toBe(70);
 });
