@@ -46,11 +46,12 @@ async function prepara(app) {
   }, PROXY);
 }
 const ricerche = (app) => app.evaluate(() => globalThis.__ricerche);
-// Quello che i modelli hanno letto: la frase generica c'è, la causa vera e la password no.
-async function modelliSenzaCausa(app) {
+// Quello che i modelli hanno letto: che l'uscita è stata fermata (`saputo`), non la causa vera. Il confronto dà un sì o un
+// no: i messaggi interi riempirebbero l'uscita della prova.
+async function modelliSenzaCausa(app, saputo) {
   const visti = (await app.evaluate(() => globalThis.__visti)).join('\n');
-  expect(visti).toContain(GENERICA);
-  expect(visti).not.toMatch(/password del tuo proxy|Cambiando quella password/);
+  expect(visti.includes(saputo), 'il modello non sa della ricerca fermata').toBe(true);
+  expect(/password del tuo proxy|Cambiando quella password/.test(visti), 'la causa vera è arrivata a un modello').toBe(false);
 }
 async function pagina(app, prefisso) {
   await expect.poll(() => app.windows().some((w) => w.url().startsWith(prefisso)), { timeout: 10_000 }).toBe(true);
