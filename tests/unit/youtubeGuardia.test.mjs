@@ -143,12 +143,13 @@ test('blocco spento per tutte: un video che va non si interrompe, il prossimo la
   const v = video();
   m.emetti('play', v);
   m.emetti('playing', v);
-  v.currentTime = 1;
-  m.emetti('timeupdate', v);
+  for (const s of [1, 3, 5]) { m.scorri(2000); v.currentTime = s; m.emetti('timeupdate', v); }
   m.spegni();
   m.emetti('play', v);
   assert.deepEqual(m.detti, [], 'pausa e play sullo stesso video non lo fanno ricaricare');
   m.vai('/watch?v=y');
+  // Il video di prima suona ancora un attimo sotto l'indirizzo nuovo: non vale come partenza di quello nuovo.
+  for (const s of [5.2, 6]) { v.currentTime = s; m.emetti('timeupdate', v); }
   m.emetti('play', v);
   assert.deepEqual(m.detti, ['spento']);
 });
