@@ -18,6 +18,18 @@ const LATO_PROVA = 128;
 
 const caratteri = new WeakMap();
 
+// L'immagine di uno sfondo non ha un elemento a cui chiedere se è arrivata: la stessa richiesta, già fatta dalla pagina,
+// la dà la memoria di Chromium.
+const immagini = new Map();
+function immagineDi(indirizzo) {
+  if (!immagini.has(indirizzo)) {
+    const i = new Image();
+    i.src = indirizzo;
+    immagini.set(indirizzo, i);
+  }
+  return immagini.get(indirizzo);
+}
+
 // Un fondo bianco è uguale al foglio vuoto: chi guarda non vede ancora la pagina.
 const siDistingue = (c) => Boolean(c) && 255 - (255 - Math.min(c.r, c.g, c.b)) * c.a < 250;
 
