@@ -103,6 +103,9 @@ test('un elenco di file o di righe si legge intero, con le cartelle', () => {
   const righe = Array.from({ length: 30 }, (_, i) => `riga ${i}`);
   const m = R.pulito({ ...AL.riquadroFor({ type: 'DIMENTICA', per_sempre: true, _righe: righe }), forte: true });
   assert.equal(m.fatti.length, 30);
+  const giorno = (a) => AL.riquadroFor({ type: 'DIMENTICA', per_sempre: true, _righe: ['ieri: mail alla segreteria, volo per Porto'], ...a }).fatti;
+  assert.deepEqual(giorno({ _larga: 'altro' }), ['Dice anche altro, che se ne va insieme'], 'un giorno del diario porta via anche il resto');
+  assert.deepEqual(giorno({}), []);
   const emoji = AL.riquadroFor({ type: 'ELIMINA_FILE', per_sempre: true, _file: [{ percorso: '/home/u/🎉.txt', nome: '🎉.txt', cartella: '/home/u', tipo: 'file' }] });
   assert.equal(emoji.parole, 'elimina questo file');
   assert.match(titolo(emoji), /🎉\.txt/);
