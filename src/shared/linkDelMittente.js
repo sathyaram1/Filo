@@ -18,7 +18,7 @@
     for (const m of testo.matchAll(LINK)) {
       const forme = new Set([m[0]]);
       // La punteggiatura della frase attaccata in fondo, e la parentesi di un collegamento in markdown.
-      for (let v = m[0]; /[).,;:!?\]»*_]$/.test(v);) { v = v.slice(0, -1); forme.add(v); }
+      for (let v = m[0], n = 0; n < 6 && /[).,;:!?\]»*_]$/.test(v); n++) { v = v.slice(0, -1); forme.add(v); }
       if (testo.slice(m.index - 2, m.index) === '](') forme.add(m[0].split(')')[0]);
       out.push({ da: m.index, a: m.index + m[0].length, forme });
     }
