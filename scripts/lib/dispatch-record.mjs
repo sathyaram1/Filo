@@ -273,6 +273,9 @@ export async function recordVerifier(id, testoScritto, domande = []) {
   if (stato.lines.length) {
     return { rejected: true, formatRejected: true, message: dirtyTreeText(stato.lines) };
   }
+  const gemello = ramoGemello(guard.state?.branch);
+  const sporcoServer = testoServerSporco(gemello, 'la critica vale per i commit');
+  if (sporcoServer) return { rejected: true, formatRejected: true, message: `critica non registrata: ${sporcoServer}` };
   const senzaLettura = letturaMancante(ROOT, headSha(ROOT));
   if (senzaLettura) return { rejected: true, nonSpedito: true, message: senzaLettura };
   // Il verdetto della lettura sul manutentore, in forma chiusa: il server lo tiene per l4 e l5 (#3251).
