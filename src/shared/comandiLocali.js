@@ -274,7 +274,7 @@
     if (p.su) return false;
     const [w, ...altre] = p.parole;
     const nome = nomeDi(w);
-    if (/^(?:head|tail|sort|uniq|wc)$/.test(nome) && fam === 'posix') return altre.every((x) => /^(?:-[a-z]?\d*|\d+)$/.test(x.t));
+    if (/^(?:head|tail|sort|uniq|wc)$/.test(nome) && fam === 'posix') return altre.every((x) => /^(?:-[nrucl]?\d*|\d+)$/.test(x.t));
     return fam === 'powershell' && /^(?:select-object|select|sort-object|sort|measure-object|format-table|ft|format-list|fl)$/.test(nome)
       && altre.every((x) => x.nudo && /^(?:-(?:First|Last|Skip|Property|ExpandProperty|Unique|Descending|AutoSize)|[A-Za-z]+|\d+)$/i.test(x.t));
   }
