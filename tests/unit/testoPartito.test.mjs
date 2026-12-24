@@ -18,7 +18,7 @@ function caso(passi) {
   const fatto = [];
   passi({
     attesa: (x) => attende(id, { da, testo: T, mandato: true, tolto: false, togli: () => fatto.push('togli'), rimetti: () => fatto.push('rimetti'), ...x }),
-    arriva: (x) => richiesta(id, { partita: da + 1, testo: `{"corpo":"${T}"}`, ...x }),
+    arriva: (x) => richiesta(id, { partita: da + 1, testo: ridotto(`{"corpo":"${T}"}`), ...x }),
     da,
   });
   return fatto;
