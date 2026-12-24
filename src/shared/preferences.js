@@ -373,6 +373,10 @@
     return ['predefinito', 'predefiniti', 'di serie', 'default', 'come i predefiniti', 'automatico', 'azzera', 'reset'].includes(s);
   }
 
+  // La partenza che vale adesso: quella dell'owner, o quella del codice (#3072).
+  const partenzaDi = (percorso) => (global.SN_PARTENZE ? global.SN_PARTENZE.valore(percorso)
+    : percorso.split('.').reduce((o, k) => (o ? o[k] : undefined), global.SN_CONST.DEFAULT_SETTINGS));
+
   function nidifica(percorso, valore) {
     const seg = String(percorso).split('.');
     const out = {};
