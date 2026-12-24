@@ -187,8 +187,8 @@ const UN_MILIONE = (speed) => ({
   cache_read_input_tokens: 1e6, output_tokens: 1e6, ...(speed === undefined ? {} : { speed }),
 });
 
-test('un turno in modalità veloce costa la sua tariffa: il doppio su Opus 5.5, Opus 5 e Opus 4.8, senza nota', async () => {
-  for (const [model, normale] of [['claude-opus-5-5', 37.2], ['claude-opus-5-5[1m]', 37.2], ['claude-opus-5', 46.75], ['claude-opus-4-8', 46.75]]) {
+test('un turno in modalità veloce costa la sua tariffa: il doppio su Opus 5.5, Opus 5, Opus 4.8 e Fable 5.2, senza nota', async () => {
+  for (const [model, normale] of [['claude-fable-5-2', 74.2], ['claude-mythos-5-2', 74.2], ['claude-opus-5-5', 37.2], ['claude-opus-5-5[1m]', 37.2], ['claude-opus-5', 46.75], ['claude-opus-4-8', 46.75]]) {
     const veloce = await analizzaRighe([assistant('v', model, UN_MILIONE('fast'), [], T('00:00'))]);
     assert.equal(veloce.costUsd, normale * 2, model);
     assert.deepEqual(veloce.notes, [], model);
