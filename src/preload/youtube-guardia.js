@@ -66,6 +66,7 @@ function guarda({ window: w, segnala, partenzaMs = PARTENZA_MS, ora = () => Date
   doc.addEventListener('play', (e) => {
     const v = video(e);
     if (!v || inPubblicita(v)) { if (v) ultimaPub = ora(); return; }
+    lascia();
     attendi(v);
   }, true);
 
