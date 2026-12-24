@@ -56,7 +56,8 @@ test('#1840: la chiave in un comando battuto a mano l\'ha scritta l\'utente (la 
   assert.equal(risposta(cmd), 'conferma', 'battuto a mano: come il link con la stessa chiave scritta dall\'utente');
   assert.equal(risposta(''), 'no', 'incollato: la chiave non l\'ha scritta lui');
   const corpo = corpoDa(sorgenteHandlers(), 'async function decisioneComandoAMano(', '\n}\n');
-  assert.match(corpo, /Levels\.ingressi\(action, \{ impostazioni, richiesta: daFuori === true \? '' : cmd \}\)/);
+  assert.match(corpo, /contesto = \{ impostazioni, richiesta: daFuori === true \? '' : cmd, aMano: daFuori !== true \}/);
+  assert.match(corpo, /Levels\.ingressi\(action, contesto\)/);
 });
 
 test('la home chiede prima di mostrare il comando, e il no non lancia niente', () => {
