@@ -32,7 +32,6 @@
   // Il testo come testo semplice: un a capo fra i blocchi, la formattazione no. `pezzi` raccoglie dove sta ogni nodo di
   // testo, per ritrovare un tratto nella pagina.
   const BLOCCO = /^(ADDRESS|ARTICLE|ASIDE|BLOCKQUOTE|DD|DIV|DL|DT|FIGCAPTION|FIGURE|FOOTER|H[1-6]|HEADER|HR|LI|MAIN|NAV|OL|P|PRE|SECTION|TABLE|TR|UL)$/;
-  const INVISIBILE = /[\u200b\ufeff]/g;
   function testo(el, pezzi = null) {
     let out = '';
     const aCapo = () => { if (out && !out.endsWith('\n')) out += '\n'; };
