@@ -19,7 +19,10 @@
   const fuori = chiusa('fuori');
   const seguito = chiusa('seguito');
 
-  const TONI = ['default', 'gentle', 'urgent', 'chime', 'bell'];
+  const TONI = Object.keys(global.SN_PREF.TONI_ETICHETTE);
+  const TASTIERA = global.SN_TASTIERA_SCHERMO;
+  const SUONERIA = global.SN_SUONERIA_TEMPI.LIMITI;
+  const fra = ({ min, max }) => ({ min, max });
   const MS = 50;
   const DIFESA = 'Fa parte delle difese di chi usa Filo.';
   const PERMESSO = 'È un permesso: decide cosa Filo può fare sul computer.';
