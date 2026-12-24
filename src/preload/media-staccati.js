@@ -18,6 +18,7 @@ function sorgenteSonda(nome) {
   if (!MP || typeof MP.play !== 'function') return;
   var NOME = ${n}, oPlay = MP.play, oPause = MP.pause, oDispatch = EventTarget.prototype.dispatchEvent, CE = CustomEvent;
   var oAdd = EventTarget.prototype.addEventListener, ora = Date.now;
+  var ME = MouseEvent, oRadice = Node.prototype.getRootNode;
   var armata = 0;
   ${SEMBRA_NATIVA}
 
