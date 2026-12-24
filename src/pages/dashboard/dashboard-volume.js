@@ -309,7 +309,8 @@
     a.append(e, di);
   }
 
-  function disegna(r, t) {
+  function disegna(r) {
+    const { t } = r;
     const { uscite, ingressi, programmi, microfono } = r.audio;
     mostraAvviso(r.guasto || null);
     allinea(vista.uscite, uscite, (x) => rigaDispositivo(x, false), t);
