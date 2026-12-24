@@ -122,7 +122,7 @@ function ricorda(k, esito, finestra = null) {
     inIncognito.get(finestra).set(k, esito);
     return;
   }
-  carica().then((m) => { m.delete(k); m.set(k, esito); salva(); }).catch(() => {});
+  ricordo.carica().then(() => { ricordo.metti(k, esito); ricordo.salva(); }).catch(() => {});
 }
 
 // Il giudizio già dato per questa coppia di siti, o null. Sincrono: lo chiede il gestore delle finestre.
