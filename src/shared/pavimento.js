@@ -222,7 +222,7 @@
     if (!nomiComuni.size) return null;
     const m = ETICHETTA_IT_MAIUSCOLA.exec(prima) || ETICHETTA_EN_MAIUSCOLA.exec(prima);
     const nome = m && (m[1] || m[2]);
-    if (!nome || DI_UNA_PERSONA.test(m[0])) return null;
+    if (!nome || DI_UNA_PERSONA.test(m[0]) || PEZZO_DI_PAROLA.test(prima.slice(0, m.index))) return null;
     const basso = nome.toLowerCase();
     if (NON_E_UN_NOME.test(basso) || POSSESSIVO_SOLO.test(basso) || RESTA_ALTRE.test(basso)) return null;
     const davanti = m[1] && /^codic/i.test(m[0]) ? null : MAIUSCOLE_PRIMA.exec(prima.slice(0, m.index));
