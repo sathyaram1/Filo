@@ -326,7 +326,7 @@ test('tasto destro su una riga: copia il testo, rimanda quella non partita già 
 
   await righe(bacheca).first().locator('.bd-mia-titolo').click({ button: 'right' });
   await expect(menu).toBeVisible();
-  await expect.poll(azioni).toEqual(['Copia il testo', 'Togli dall’elenco']);
+  await expect.poll(azioni).toEqual(['Copia il testo', 'Ritira', 'Togli dall’elenco']);
   await m.scegli('Copia il testo');
   await expect(menu).toHaveCount(0);
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Il tasto Salva non salva');
