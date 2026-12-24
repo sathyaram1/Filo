@@ -863,6 +863,20 @@ module.exports = function register(on, ctx) {
     }
   }));
 
+  on(MSG.COSTI_MODELLI_GET, ownerOnly(async () => {
+    let r;
+    try {
+      r = await callSecurityFunction('ownerManutentore', { op: 'costi.modelli' });
+    } catch (e) {
+      return { ok: false, error: erroreDomande(e) };
+    }
+    if (!r || r.ok === false) {
+      // Un server di prima di #3431 non conosce la richiesta.
+      return { ok: false, error: r?.reason === 'malformed' ? 'Il server non conta ancora la spesa dei modelli.' : 'Il server non ha dato la spesa dei modelli.' };
+    }
+    return { ok: true, righe: righeSpesa(r.righe) };
+  }));
+
   // Il taccuino che il manutentore fidato non legge (#3016): l'owner lo legge e lo rimette dal suo canale. Ogni
   // scrittura torna con la rilettura, così la pagina mostra quello che c'è davvero.
   const testoO = (v) => (typeof v === 'string' ? v : '');
