@@ -106,7 +106,10 @@ function finestra(parent) {
     if (s.win === win) { s.win = null; s.pronta = false; }
     if (!win.isDestroyed()) win.destroy();
   });
-  require('./processoDellaBarra').conLaBarra(parent, wc, 'filo://shell/anteprima.html');
+  require('./processoDellaBarra').conLaBarra(parent, wc, 'filo://shell/anteprima.html', {
+    libero: () => s.win === win && !s.voluta && !win.isVisible(),
+    rifai: () => { win.destroy(); finestra(parent); },
+  });
   return s;
 }
 

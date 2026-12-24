@@ -38,10 +38,23 @@ function dopoLaBarra(win, wc, url) {
 const chiArriva = () => webContents.getAllWebContents().filter((w) => !w.isDestroyed() && w.isLoading() && !/^filo:/.test(w.getURL()));
 
 /** Per i riquadri che nascono a finestra aperta: se una scheda sta caricando prendono un processo loro, perché con
- * l'opzione accesa due schede dello stesso sito finirebbero insieme. */
-function conLaBarra(win, wc, url) {
-  if (chiArriva().some((w) => w !== wc)) wc.loadURL(url);
-  else dopoLaBarra(win, wc, url);
+ * l'opzione accesa due schede dello stesso sito finirebbero insieme. `rifai`: li fa rinascere nel processo della barra
+ * a schede ferme, quando `libero()` dice che nessuno li sta usando. */
+function conLaBarra(win, wc, url, { libero, rifai } = {}) {
+  if (!chiArriva().some((w) => w !== wc)) { dopoLaBarra(win, wc, url); return; }
+  wc.loadURL(url);
+  if (rifai && !win?._filoIncognito) trasloca(wc, libero, rifai);
+}
+
+const RIPROVA_MS = 5_000;
+async function trasloca(wc, libero, rifai) {
+  for (;;) {
+    await quandoNessunaArriva();
+    if (wc.isDestroyed()) return;
+    if (!chiArriva().some((w) => w !== wc) && !wc.isLoading() && libero()) { rifai(); return; }
+    await new Promise((ok) => { setTimeout(ok, RIPROVA_MS).unref?.(); });
+    if (wc.isDestroyed()) return;
+  }
 }
 
 /** Quando nessuna scheda sta caricando, o dopo `tetto` ms. */

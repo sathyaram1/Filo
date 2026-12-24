@@ -51,6 +51,44 @@ test('il fumetto e l\'anteprima si uniscono alla barra; con un sito che sta arri
   } finally { s.close(); }
 });
 
+test('nati mentre un sito arriva, fumetto e anteprima passano nel processo della barra appena c\'è calma, ma non mentre servono', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const ferme = [];
+  const s = createServer((q, r) => {
+    r.setHeader('content-type', 'text/html');
+    if (q.url === '/lenta') { ferme.push(r); return; }
+    r.end('<title>pagina</title><p>testo');
+  });
+  await new Promise((r) => s.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${s.address().port}`;
+  const pid = async (n) => pidDi(await processi(app), `filo://shell/${n}.html`);
+  const chiama = (modulo, cosa, ...a) => app.evaluate(({ app: x, BrowserWindow }, [m, c, args]) => {
+    const w = BrowserWindow.getAllWindows().find((k) => k._filoTabs);
+    process.getBuiltinModule('node:module').createRequire(`${x.getAppPath()}/`)(`./src/main/${m}.js`)[c](w, ...args);
+  }, [modulo, cosa, a]);
+  try {
+    await expect.poll(async () => (await pid('fumetto')).length, { timeout: 30_000 }).toBe(1);
+    await openTab(`${base}/a`);
+    await app.evaluate(({ BrowserWindow }, u) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.openTab(u); }, `${base}/lenta`);
+    await expect.poll(() => ferme.length, { timeout: 20_000 }).toBeGreaterThan(0);
+    await app.evaluate(({ BrowserWindow }) => {
+      for (const w of BrowserWindow.getAllWindows()) if (/shell\/(fumetto|anteprima)\.html/.test(w.webContents.getURL())) w.destroy();
+    });
+    await chiama('popup-anteprima', 'prepara');
+    await chiama('popup-tooltip', 'showTooltip', 'Indietro', 40, 40);
+    const [barra] = await pid('shell');
+    await expect.poll(async () => (await pid('anteprima')).length + (await pid('fumetto')).length, { timeout: 20_000 }).toBe(2);
+    expect(await pid('anteprima')).not.toEqual([barra]);
+    const [fumetto] = await pid('fumetto');
+    expect(fumetto).not.toBe(barra);
+    ferme.forEach((r) => r.end('<title>lenta</title><p>testo'));
+    await expect.poll(() => pid('anteprima'), { timeout: 30_000 }).toEqual([barra]);
+    expect(await pid('fumetto'), 'chiesto e non ancora tolto: resta dov\'è').toEqual([fumetto]);
+    await chiama('popup-tooltip', 'hideTooltip');
+    await expect.poll(() => pid('fumetto'), { timeout: 30_000 }).toEqual([barra]);
+  } finally { s.close(); }
+});
+
 test('se quel processo cade, la barra torna con le sue schede', async ({ app, shell }) => {
   await expect(shell.locator('.tab[data-id]')).toHaveCount(1);
   const [pid] = pidDi(await processi(app), 'filo://shell/shell.html');
