@@ -102,14 +102,14 @@
         const x = pin || (t.password && password(grezzo));
         if (x) out.push({ valore: x, inizio: inizio + grezzo.indexOf(x), tipo: pin ? 'codice' : 'password' });
       };
-      // «netflix: mario / Gattonero77»: il primo è chi entra.
+      // «netflix: mario / Gattonero77»: il primo è chi entra. Dopo una virgola non si sa, e si tolgono tutti e due.
       const pezzi = v.valore.split(PEZZI).filter(Boolean);
       if (pezzi.length < 2) prendi(v.valore, v.da);
       else {
         let k = 0;
         pezzi.forEach((p, i) => {
           k = v.valore.indexOf(p, k);
-          if (i || forte(p)) prendi(p, v.da + k);
+          if (i || forte(p) || v.valore[k + p.length] === ',') prendi(p, v.da + k);
           k += p.length;
         });
       }
