@@ -373,7 +373,18 @@ export function rigaRosso(c) {
   return `tests/${c.spec}.spec.mjs › ${c.titoloCompleto || c.titolo}`;
 }
 
-/** I file di prova della suite su disco (`tests/<…>.spec.mjs`), con le regole di playwright.config.js. */
+/**
+ * Il file `tests/<…>` è una prova della suite completa, con le regole di playwright.config.js: unit, prove del server e
+ * dei giri di verifica no. L'unica copia: la prova che la confronta con Playwright passa da specSuDisco. PURA.
+ */
+export function dellaSuite(file) {
+  const m = String(file || '').match(/^tests\/((?:[^/]+\/)*)[^/]+\.spec\.(?:js|mjs)$/);
+  if (!m) return false;
+  const cartelle = m[1].split('/').filter(Boolean);
+  return cartelle[0] !== 'verifica' && !cartelle.some((d) => d.startsWith('.') || d === 'node_modules');
+}
+
+/** I file di prova della suite su disco (`tests/<…>.spec.mjs`). */
 export function specSuDisco(cartella = resolve(ROOT, 'tests')) {
   if (!existsSync(cartella)) return [];
   const out = [];
