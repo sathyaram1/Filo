@@ -156,7 +156,7 @@ test('una scheda va sulle cuffie col nome del sistema; il sito quei nomi non li 
   Schede.riportaOrfane([{ id: 'u1' }]);
   await new Promise((r) => setTimeout(r, 5));
   assert.equal(el.sinkId, '', 'staccate le cuffie, la scheda torna a sentirsi dal computer');
-  assert.equal(await s.porte['filo:volume-uscite']({ sender: s.wc }, { apri: true }), false, 'un sito da solo non può farseli mostrare');
+  assert.equal(await s.porte['filo:volume-uscite'](s.mittente, { apri: true }), false, 'un sito da solo non può farseli mostrare');
 });
 
 test('zittita suona ancora; ferma da poco è in pausa; ferma da ore non c\'è; il muto si toglie alzando', async () => {
