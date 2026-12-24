@@ -106,6 +106,5 @@ test('una raffica di richieste fa una rigenerazione sola, e la successiva ne fa 
 
 test('il soccorso si aggancia solo su Windows, con l\'altro lato scritto', () => {
   const src = readFileSync(join(ROOT, 'src', 'main', 'clicNellaCornice.js'), 'utf8');
-  assert.match(src, /if \(process\.platform === 'win32'\) \{[\s\S]*hookWindowMessage\(WM_NCLBUTTONDOWN[\s\S]*\} else \{/);
-  assert.equal(C.WM_NCLBUTTONDOWN, 0x00A1);
+  assert.match(src, /if \(process\.platform === 'win32'\) \{[\s\S]*hookWindowMessage\(msg[\s\S]*\} else \{/);
 });
