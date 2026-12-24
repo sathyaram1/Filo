@@ -347,7 +347,7 @@ export function sessioneCloud(env = process.env) {
 export async function ticket(passphrase, opts) {
   const feedback = opts && opts.feedback ? { feedback: String(opts.feedback) } : {};
   const sessione = sessioneCloud(opts && opts.env ? opts.env : process.env);
-  const { status, body } = await call('routineTicket', { passphrase, ...feedback, ...(sessione ? { sessione } : {}), ...creditiDi(opts) }, opts);
+  const { status, body } = await oltreIlTetto(() => call('routineTicket', { passphrase, ...feedback, ...(sessione ? { sessione } : {}), ...creditiDi(opts) }, opts), opts);
   return readTicketReply(status, body);
 }
 
