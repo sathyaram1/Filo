@@ -18,7 +18,7 @@ const SCARICA = 'curl -s --noproxy "127.0.0.1"';
 const CASI = [
   ['due campi per riga con jq', (u) => `${SCARICA} "${u}" | jq -r '.data.options[] | "\\(.option) \\(.bid)"'`, /SPY1 2/],
   ['una media con jq', (u) => `${SCARICA} "${u}" | jq '.data.options | map(.bid) | add / length'`, /^3/],
-  ['una divisione con awk', (u) => `${SCARICA} "${u}" | awk '{s+=length($1)} END {print s/NR}'`, /^\d+/],
+  ['una divisione con awk', (u) => `${SCARICA} "${u}" | awk 'NR>0 {s+=length($1)} END {print s/NR}'`, /^\d+/],
   ['una riga per voce con sed', (u) => `${SCARICA} "${u}" | sed 's/},{/},\\n{/g'`, /SPY2/],
   ['un gettone facoltativo in un\'intestazione', (u) => `${SCARICA} -H "Authorization: Bearer \${GETTONE_PROVA:-}" -H "Accept: */*" "${u}"`, /SPY1/],
 ];
