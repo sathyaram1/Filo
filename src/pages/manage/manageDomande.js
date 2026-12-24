@@ -896,7 +896,8 @@
 
   function conversazione(d) {
     const turni = Array.isArray(d.conversazione) ? d.conversazione : [];
-    if (!turni.length) return null;
+    const attesa = inAttesa.turno(d.id, testoConAllegati);
+    if (!turni.length && !attesa) return null;
     const ol = el('ol', 'mg-dq-turni');
     for (const t of turni) {
       const li = el('li', 'mg-dq-turno');
