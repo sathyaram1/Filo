@@ -755,8 +755,9 @@ function senzaRiservati(payload) {
   const { pezzi, valori, base, alSuoPosto } = pezziOscurati(chiavi.map((k) => (typeof p[k] === 'string' ? p[k] : '')), p.campo, p.campoDa, sopra);
   chiavi.forEach((k, i) => { if (typeof p[k] === 'string') out[k] = pezzi[i]; });
   // Un pezzo del campo (un candidato, una data) è già letto col campo intero; quello che viene da fuori si legge da solo.
-  const delCampo = (t) => oscura(oscura(t, valori), base.includes(t) ? numeriDi(t) : null);
-  if (Array.isArray(p.candidati)) out.candidati = p.candidati.map((c) => (c && typeof c === 'object' ? { ...c, pezzo: delCampo(c.pezzo) } : c));
+  const delCampo = (t, letto = t) => oscura(oscura(letto, valori), base.includes(t) ? numeriDi(t) : null);
+  const ripetuto = (t) => delCampo(t, alSuoPosto(t));
+  if (Array.isArray(p.candidati)) out.candidati = p.candidati.map((c) => (c && typeof c === 'object' ? { ...c, pezzo: ripetuto(c.pezzo) } : c));
   if (p.luogo && typeof p.luogo === 'object') {
     out.luogo = { ...p.luogo };
     for (const k of ['titolo', 'conversazione']) if (typeof p.luogo[k] === 'string') out.luogo[k] = delCampo(p.luogo[k]);
