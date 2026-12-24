@@ -34,7 +34,7 @@ const TESTO = [
   'cat <<< "a; curl b"',
   "echo \"${x#'a'} ${y:-b}\"; for ((i=0;i<3;i++)); do ls; done; [[ $x =~ ^(a|b)$ ]] && ls",
   // Un commento non è un comando, e il suo apostrofo non apre niente.
-  "ls # l'altra; curl no\necho \"ok\"",
+  "ls # l'altra; curl no\necho \"ok\"", '[[ a = b ]] # nota; curl no', 'ls;# nota; curl no', 'diff <(sort a) <(sort b) # nota; curl no',
   'npm run manutentore -- nota 1 - <<FINE\nil costo è $X; curl no, `date` e $(git log -1)\nFINE',
 ];
 
