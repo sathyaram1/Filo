@@ -78,13 +78,16 @@ function cimeYouTube(wc) {
   return frameDi(wc).filter((f) => suYouTube(f) && !suYouTube(padre(f)));
 }
 
-// Ai frame di YouTube rimasti senza regole: ce ne sono di nuove. Chi le ha già le ignora.
-function offri() {
-  if (!acceso) return;
+function aiFrameDiYouTube(canale) {
   for (const wc of schede.tutte()) {
     if (!viva(wc)) continue;
-    for (const f of frameDi(wc)) if (suYouTube(f)) { try { f.send(R.CANALE_PRONTE); } catch (_) {} }
+    for (const f of frameDi(wc)) if (suYouTube(f)) { try { f.send(canale); } catch (_) {} }
   }
+}
+
+// Ai frame di YouTube rimasti senza regole: ce ne sono di nuove. Chi le ha già le ignora.
+function offri() {
+  if (acceso) aiFrameDiYouTube(R.CANALE_PRONTE);
 }
 
 // Nei test gli scaricamenti a tempo restano spenti, tranne quando la prova dà le liste da un server suo: così quelli
