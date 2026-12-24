@@ -582,7 +582,7 @@ function scriviErrori(opt, nuovi) {
 const COMMIT_PROVATO = process.env.SUITE_COMMIT || process.env.GITHUB_SHA || '';
 
 async function main() {
-  const USO = 'Uso: node scripts/suite-verdict.mjs <risultato.json> [--out <file>] [--rossi <file>] [--chiavi <file>] [--errori <file>] [--parti <N> --esiti <cartella>]';
+  const USO = 'Uso: node scripts/suite-verdict.mjs <risultato.json> [--out <file>] [--rossi <file>] [--chiavi <file>] [--errori <file>] [--parti <N> --esiti <cartella>] [--prove <cartella>]';
   let opt;
   try {
     opt = leggiArgomenti(process.argv.slice(2));
