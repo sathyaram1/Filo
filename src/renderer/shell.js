@@ -654,7 +654,7 @@
     tabsEl.addEventListener('contextmenu', nascondi, true);
     window.addEventListener('blur', nascondi);
     window.addEventListener('resize', nascondi);
-    return { nascondi, ridisegnata, aperta: () => aperta };
+    return { nascondi, ridisegnata, tema, aperta: () => aperta };
   })();
 
   function activeTab() {
