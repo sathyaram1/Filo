@@ -36,8 +36,8 @@ const {
   pendingConfirmKey, recordPendingConfirm, consumePendingConfirm, daPaginaDiFilo,
   segretiCustoditi, ricordaLettoDallAiuto, ricordaLettoInChat, controllaUscita,
   rifiutoNonCompare, SCHEMI_USCITA, sitoDaConfermare, contattabilePrimaDelClic,
-  ricordaVerdettiArchiviati, apriDaFilo,
-} = require('./porteUscita');
+  ricordaVerdettiArchiviati, apriDaFilo, causaFuoriDallaPagina, perLAiuto,
+} =require('./porteUscita');
 const {
   compitoSenzaTestoDiAltri, ricordaSegnalazione, nuovaConversazioneAiuto, segnaLetturaAiuto, segnaTestoNellAiuto,
   segnaPaginaDiFiloNellAiuto, fileScaricato, decisioneAutonomia, decisioneAzionePagina, decisioneComandoAMano, fraseNo,
