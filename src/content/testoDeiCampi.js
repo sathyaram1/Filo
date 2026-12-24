@@ -598,7 +598,7 @@
     prestatoA = null;
     // Prima che il sito veda il gesto: un clic può mettere nello stesso editor la bozza di un'altra conversazione, e
     // quello che c'è adesso è ancora di questa.
-    if (sospeso && ((e.type === 'keydown' && (e.key === 'Enter' || e.ctrlKey || e.metaKey || e.altKey)))) manda();
+    if (sospeso && (e.type === 'pointerdown' ||(e.type === 'keydown' && (e.key === 'Enter' || e.ctrlKey || e.metaKey || e.altKey)))) manda();
     segnaAzione(e);
   };
   for (const t of ['keydown', 'pointerdown', 'paste', 'drop', 'compositionstart']) window.addEventListener(t, mano, true);
