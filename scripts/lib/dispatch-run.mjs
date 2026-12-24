@@ -249,7 +249,7 @@ export function usageText() {
     '  --domanda <file.json>  un trade-off vero o una scelta di design trovati lavorando: NON',
     '                         deciderlo, chiedilo (SPEC-DOMANDE §3.1: titolo fino a 10 parole,',
     '                         contesto, problema, almeno due opzioni con pro e contro, consiglio,',
-    '                         notePerAgenti). Una domanda che blocca FERMA il lavoro: aspetta',
+    '                         passi se l\'owner deve fare qualcosa di persona, notePerAgenti). Una domanda che blocca FERMA il lavoro: aspetta',
     '                         l\'owner, e riprende da lì quando ha risposto. Un difetto non è una domanda',
     '  --ferma                accettato per chi lo scrive ancora: non serve, è la domanda',
     '                         che ferma il lavoro; da solo non consegna niente',
