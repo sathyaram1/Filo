@@ -87,7 +87,14 @@ class SchedeInGiudizio {
     const g = tab._giudizio;
     const wc = tab.view.webContents;
     g.wc = wc;
-    wc._filoInGiudizio = { aspetta: (rifai, butta = null, opz = {}) => { g.coda.push({ rifai, butta, ...opz }); } };
+    wc._filoInGiudizio = {
+      aspetta: (rifai, butta = null, opz = {}) => { g.coda.push({ rifai, butta, ...opz }); },
+      // Dove si chiede qualcosa se questa vista non c'è più: la scheda comparsa, o quella che l'aveva aperta.
+      altraPagina: () => {
+        const sua = this.tabs.includes(tab) ? tab : this.tabs.find((t) => t.id === g.scheda);
+        try { const altra = sua && sua.view.webContents; return altra && !altra.isDestroyed() ? altra : null; } catch (_) { return null; }
+      },
+    };
     this.visite.sospendi(wc);
     try { wc.setAudioMuted(true); } catch (_) {}
     // alert() e confirm() sono finestre del sistema: da una scheda che nessuno vede comparirebbero dal nulla.
