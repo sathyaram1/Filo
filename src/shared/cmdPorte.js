@@ -149,7 +149,7 @@
     let esito = '';
     const conta = (e) => { if (e === 'ingresso' || (e && !esito)) esito = e; };
     let sepPrima = '';
-    for (const { testo: grezzo, sep } of comandi) {
+    for (const [k, { testo: grezzo, sep }] of comandi.entries()) {
       let t = grezzo.trim();
       while (DAVANTI.test(t)) t = t.replace(DAVANTI, '');
       if (t) {
