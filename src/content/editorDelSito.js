@@ -155,9 +155,9 @@
   }
 
   // Le caselle di testo che si vedono dentro `n`, tolta `el`.
-  const CAMPI = 'textarea, [contenteditable], input:not([type]), input:is([type="text"], [type="email"], [type="url"], [type="tel"], [type="number"])';
-  const altreCaselle = (n, el) => [...n.querySelectorAll(CAMPI)]
-    .some((x) => x !== el && !x.contains(el) && !el.contains(x) && x.getAttribute('contenteditable') !== 'false' && x.getClientRects().length > 0);
+  const altreCaselle = (n, el) => [...n.querySelectorAll('textarea, input, [contenteditable]')]
+    .some((x) => x !== el && !x.contains(el) && !el.contains(x) && x.getAttribute('contenteditable') !== 'false'
+      && (x.tagName !== 'INPUT' || global.SN_TESTO_CAMPI.TIPI.test(x.type)) && x.getClientRects().length > 0);
 
   // `c` viene dopo `el`, con in mezzo nient'altro che comandi: è il pulsante di quel riquadro.
   function subitoDopo(comune, el, c) {
