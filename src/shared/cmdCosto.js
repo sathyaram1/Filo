@@ -37,14 +37,20 @@
   // ── posti delicati e porte d'ingresso, dalla cartella personale o dalla radice ─────────────────────────────
   const INGRESSO_IN_CASA = [
     ['.ssh'], ['.bashrc'], ['.bash_profile'], ['.bash_login'], ['.bash_logout'], ['.profile'], ['.zshrc'], ['.zprofile'],
-    ['.zshenv'], ['.zlogin'], ['.xprofile'], ['.xinitrc'], ['.pam_environment'], ['.config', 'fish'],
-    ['.config', 'autostart'], ['.config', 'systemd', 'user'], ['.config', 'environment.d'], ['library', 'launchagents'],
+    ['.zshenv'], ['.zlogin'], ['.zlogout'], ['.bash_aliases'], ['.xprofile'], ['.xinitrc'], ['.pam_environment'], ['.config', 'fish'],
+    ['.config', 'autostart'], ['.config', 'autostart-scripts'], ['.config', 'plasma-workspace', 'env'], ['.config', 'plasma-workspace', 'shutdown'],
+    ['.config', 'systemd', 'user'], ['.config', 'environment.d'], ['library', 'launchagents'],
     ['documents', 'powershell'], ['documents', 'windowspowershell'],
     ['appdata', 'roaming', 'microsoft', 'windows', 'start menu', 'programs', 'startup'],
   ];
+  // Le cartelle personali dei programmi: chi ci scrive sceglie cosa parte al prossimo comando con quel nome.
+  const PROGRAMMI_IN_CASA = [['.local', 'bin'], ['bin']];
+  const PROFILO_PS = /^(?:microsoft\.[\w.]+_)?profile\.ps1$/;
   const INGRESSO_DI_SISTEMA = [
     ['etc', 'profile'], ['etc', 'profile.d'], ['etc', 'ssh'], ['etc', 'sudoers'], ['etc', 'sudoers.d'], ['etc', 'crontab'],
-    ['etc', 'cron.d'], ['etc', 'systemd'], ['etc', 'init.d'], ['etc', 'xdg', 'autostart'], ['etc', 'bash.bashrc'],
+    ['etc', 'cron.d'], ['etc', 'cron.hourly'], ['etc', 'cron.daily'], ['etc', 'cron.weekly'], ['etc', 'cron.monthly'],
+    ['etc', 'cron.yearly'], ['etc', 'anacrontab'], ['var', 'spool', 'cron'], ['var', 'cron'], ['var', 'at'], ['usr', 'lib', 'cron'],
+    ['etc', 'systemd'], ['etc', 'init.d'], ['etc', 'xdg', 'autostart'], ['etc', 'bash.bashrc'],
     ['etc', 'zshrc'], ['etc', 'environment'], ['library', 'launchagents'], ['library', 'launchdaemons'],
     ['library', 'startupitems'], ['programdata', 'microsoft', 'windows', 'start menu', 'programs', 'startup'],
   ];
