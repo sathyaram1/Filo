@@ -720,7 +720,7 @@
       const t = corrente.turni.find((x) => x.id === cella.dataset.turno);
       const r = t && t.risposte[cella.dataset.ref];
       const voci = [];
-      if (r && r.testo) voci.push({ type: 'item', icon: icona('copy', 16), label: 'Copia la risposta', onClick: () => { navigator.clipboard.writeText(r.testo).catch(() => {}); } });
+      if (r && r.testo) voci.push({ type: 'item', icon: icona('copy', 16), label: 'Copia la risposta', onClick: () => { copiaTesto(Md.testo(r.testo), { scritto: r.testo }); } });
       // Sotto un errore (o una risposta fermata) la voce è il «Riprova» della cella, e viene per prima (#2750).
       const fallita = r && ['errore', 'fermata', 'interrotta'].includes(r.stato);
       if (r && r.stato === 'attesa') voci.push({ type: 'item', icon: icona('stop', 16), label: 'Ferma', onClick: () => ferma(t.id, cella.dataset.ref) });
