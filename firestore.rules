@@ -287,6 +287,19 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+    // Il registro delle partenze che l'owner cambia per tutti (#3072; il valore sta in config/models, `partenze`).
+    // Una riga si aggiunge e basta: riscriverla o toglierla nasconderebbe chi ha cambiato cosa, con un account rubato.
+    match /partenzeRegistro/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['voce', 'da', 'a', 'annulla', 'quando'])
+        && request.resource.data.keys().hasAll(['voce', 'da', 'a', 'quando'])
+        && request.resource.data.voce is string && request.resource.data.voce.size() <= 120
+        && request.resource.data.da is map && request.resource.data.a is map
+        && request.resource.data.get('annulla', '') is string
+        && request.resource.data.quando == request.time;
+      allow update, delete: if false;
+    }
     // L'àncora delle release (#1501): l'impronta di ogni file, scritta una volta dal server dopo averlo riscaricato.
     // Ogni Filo la legge prima di scaricare un aggiornamento (anche l'elenco: una raccolta vuota vuol dire controllo
     // non ancora acceso). Nessun client la scrive, nemmeno l'owner: riscrivibile da una sessione, non ancorerebbe niente.
