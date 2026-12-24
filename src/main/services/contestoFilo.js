@@ -801,7 +801,7 @@ function caratteriPreambolo(m) {
 const diIncognito = (chatId) => chatIncognito.has(chatId);
 function ultimaFotografia(incognito = false) {
   const f = fotografie[incognito ? 'incognito' : 'normale'];
-  return f ? { testo: f.testo, usata: f.usata, epoca: f.epoca } : null;
+  return f ? { testo: f.testo, perCompattare: f.perCompattare, usata: f.usata, epoca: f.epoca } : null;
 }
 // Dopo una compattazione il tratto riparte dal punto compattato e la parte dell'utente si rifotografa.
 function riparti(incognito = false) {
