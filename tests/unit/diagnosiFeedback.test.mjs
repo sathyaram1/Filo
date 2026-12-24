@@ -1,6 +1,5 @@
 // #2117 — ogni feedback porta versione di Filo, di Electron e del sistema e gli ultimi errori dell'app (processo
-// principale e pagina da cui parte), limitati e ripuliti dai segreti, cifrati come il testo; con le regole vecchie parte
-// senza, invece di non partire.
+// principale e pagina da cui parte), limitati e ripuliti dai segreti, cifrati come il testo.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
