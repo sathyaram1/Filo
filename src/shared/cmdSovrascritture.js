@@ -490,5 +490,20 @@
     return c.cwd.rete ? 'R' : `${c.cwd.radice}/${c.cwd.segs.join('/')}`;
   }
 
-  Object.assign(P, { classifyOneLetto, classifyOneDet, spostati, chiaveCwd, SOVRASCRIVE, PUO_SOVRASCRIVERE });
+  // Dove può stare la riga dopo un `cd`: nella cartella nuova, o nella vecchia se il `cd` fallisce. `cdFallito` segna la
+  // vecchia dove il pezzo dopo non può partire: con `&&`, o se la cartella nuova c'è (#3461). Vale per il solo costo.
+  function dopoIlCd(raw, cands, soloE) {
+    const visti = new Map();
+    for (const x of cands) {
+      const nuovo = spostati(raw, x);
+      const riesce = soloE || (nuovo.cwd && nuovo.cwd.segs && c0(nuovo));
+      const metti = (k) => { const id = chiaveCwd(k); const gia = visti.get(id); if (!gia || gia.cdFallito) visti.set(id, k); };
+      metti(riesce ? { ...x, cdFallito: true } : x);
+      metti(nuovo);
+    }
+    return [...visti.values()];
+  }
+  const c0 = (c) => { try { return !!c.esiste && c.esiste(assolutoDi(c.cwd, c)) === 'cartella'; } catch (_) { return false; } };
+
+  Object.assign(P, { classifyOneLetto, classifyOneDet, spostati, dopoIlCd, chiaveCwd, puoEssere, SOVRASCRIVE, PUO_SOVRASCRIVERE });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
