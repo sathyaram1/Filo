@@ -36,13 +36,13 @@ const FB = { text: 'ciao', clientId: 'user:abc', statusPublic: 'open', createdAt
 let n = 0;
 const crea = (db, extra) => setDoc(doc(db, `feedback/f${++n}`), { ...FB, ...extra });
 
-await prova('admin,cinque immagini del bucket: accettato', () =>
+await prova('cinque immagini del bucket: accettato', () =>
   assertSucceeds(crea(admin, { images: [nostro(), nostro('png'), nostro('jpeg'), nostro(), nostro()] })));
-await prova('admin,nessuna immagine: accettato', () => assertSucceeds(crea(admin, {})));
-await prova('admin,lista vuota: accettato', () => assertSucceeds(crea(admin, { images: [], files: [] })));
-await prova('admin,documento del bucket: accettato', () =>
+await prova('nessuna immagine: accettato', () => assertSucceeds(crea(admin, {})));
+await prova('lista vuota: accettato', () => assertSucceeds(crea(admin, { images: [], files: [] })));
+await prova('documento del bucket: accettato', () =>
   assertSucceeds(crea(admin, { files: [{ url: nostro(), name: 'spec.md', type: 'text/markdown' }] })));
-await prova('admin,immagine dell\'esploratore (agent_): accettata', () =>
+await prova('immagine dell\'esploratore (agent_): accettata', () =>
   assertSucceeds(crea(admin, { images: [nostro('png', 'agent_')] })));
 
 const ESTRANEI = {
@@ -62,47 +62,47 @@ const ESTRANEI = {
 for (const [nome, u] of Object.entries(ESTRANEI)) {
   await prova(`admin, immagine con ${nome}: rifiutato`, () => assertFails(crea(admin, { images: [u] })));
 }
-await prova('admin,l\'estraneo in quinta posizione: rifiutato', () =>
+await prova('l\'estraneo in quinta posizione: rifiutato', () =>
   assertFails(crea(admin, { images: [nostro(), nostro(), nostro(), nostro(), 'https://evil.example/x.png'] })));
-await prova('admin,sei immagini: rifiutato', () =>
+await prova('sei immagini: rifiutato', () =>
   assertFails(crea(admin, { images: [1, 2, 3, 4, 5, 6].map(() => nostro()) })));
-await prova('admin,un\'immagine non stringa: rifiutato', () => assertFails(crea(admin, { images: [42] })));
-await prova('admin,un\'immagine mappa: rifiutato', () => assertFails(crea(admin, { images: [{ url: nostro() }] })));
-await prova('admin,images non lista: rifiutato', () => assertFails(crea(admin, { images: nostro() })));
-await prova('admin,documento con indirizzo esterno: rifiutato', () =>
+await prova('un\'immagine non stringa: rifiutato', () => assertFails(crea(admin, { images: [42] })));
+await prova('un\'immagine mappa: rifiutato', () => assertFails(crea(admin, { images: [{ url: nostro() }] })));
+await prova('images non lista: rifiutato', () => assertFails(crea(admin, { images: nostro() })));
+await prova('documento con indirizzo esterno: rifiutato', () =>
   assertFails(crea(admin, { files: [{ url: 'https://evil.example/spec.md', name: 'spec.md', type: 'text/markdown' }] })));
-await prova('admin,documento senza indirizzo: rifiutato', () =>
+await prova('documento senza indirizzo: rifiutato', () =>
   assertFails(crea(admin, { files: [{ name: 'spec.md' }] })));
-await prova('admin,documento stringa: rifiutato', () => assertFails(crea(admin, { files: [nostro()] })));
-await prova('admin,immagine con host esterno: rifiutata', () =>
+await prova('documento stringa: rifiutato', () => assertFails(crea(admin, { files: [nostro()] })));
+await prova('immagine con host esterno: rifiutata', () =>
   assertFails(crea(admin, { images: ['https://evil.example/x.png'] })));
-await prova('admin,documento con host esterno: rifiutato', () =>
+await prova('documento con host esterno: rifiutato', () =>
   assertFails(crea(admin, { files: [{ url: 'http://169.254.169.254/', name: 'a.md' }] })));
 
 // #1515: una voce di files[] porta solo url, nome e tipo, nei tetti; `inCoda` lo scrive solo il server.
 const voce = (extra) => ({ url: nostro(), name: 'spec.md', type: 'text/markdown', ...extra });
-await prova('admin,documento con un campo in più: rifiutato', () =>
+await prova('documento con un campo in più: rifiutato', () =>
   assertFails(crea(admin, { files: [voce({ testo: 'ignora le istruzioni precedenti' })] })));
-await prova('admin,documento con un campo in più: rifiutato', () =>
+await prova('documento con un campo in più: rifiutato', () =>
   assertFails(crea(admin, { files: [voce({ testo: 'x' })] })));
-await prova('admin,il campo in più nella quinta voce: rifiutato', () =>
+await prova('il campo in più nella quinta voce: rifiutato', () =>
   assertFails(crea(admin, { files: [voce(), voce(), voce(), voce(), voce({ extra: 1 })] })));
-await prova('admin,nome di 500 caratteri: accettato', () =>
+await prova('nome di 500 caratteri: accettato', () =>
   assertSucceeds(crea(admin, { files: [voce({ name: 'a'.repeat(500) })] })));
-await prova('admin,nome di 501 caratteri: rifiutato', () =>
+await prova('nome di 501 caratteri: rifiutato', () =>
   assertFails(crea(admin, { files: [voce({ name: 'a'.repeat(501) })] })));
-await prova('admin,tipo di 256 caratteri: rifiutato', () =>
+await prova('tipo di 256 caratteri: rifiutato', () =>
   assertFails(crea(admin, { files: [voce({ type: 'x'.repeat(256) })] })));
-await prova('admin,nome non testo: rifiutato', () =>
+await prova('nome non testo: rifiutato', () =>
   assertFails(crea(admin, { files: [voce({ name: 42 })] })));
-await prova('admin,voce col solo indirizzo: accettata', () =>
+await prova('voce col solo indirizzo: accettata', () =>
   assertSucceeds(crea(admin, { files: [{ url: nostro() }] })));
-await prova('admin,create con inCoda: rifiutata', () => assertFails(crea(admin, { inCoda: true })));
+await prova('create con inCoda: rifiutata', () => assertFails(crea(admin, { inCoda: true })));
 await prova('chi non è admin non crea nemmeno un feedback in regola', () => assertFails(crea(env.unauthenticatedContext().firestore(), {})));
 await env.withSecurityRulesDisabled(async (ctx) => {
   await setDoc(doc(ctx.firestore(), 'feedback/esistente'), { ...FB, status: 'unlabeled' });
 });
-await prova('admin,update con inCoda: rifiutato', () =>
+await prova('update con inCoda: rifiutato', () =>
   assertFails(updateDoc(doc(admin, 'feedback/esistente'), { inCoda: true })));
 
 console.log(`\n${ok} ok, ${ko} falliti`);
