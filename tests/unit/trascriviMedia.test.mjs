@@ -67,6 +67,18 @@ test('in chat, di una pagina si trascrive il media diretto che dichiara, mai una
   assert.equal(M.mediaNellaPagina('<p>solo testo</p><img src="/a.png">', base), '');
 });
 
+test('di una scheda con più vocali il modello sa quale ha letto, e il seguito resta sullo stesso', () => {
+  require(join(ROOT, 'src', 'main', 'services', 'loader.js'));
+  const O = require(join(ROOT, 'src', 'main', 'services', 'osservazioniPerModello.js'));
+  const esito = (_output) => O.observationsForPrompt([{ type: 'TRASCRIVI_MEDIA', _output: { trascritto: 'https://web.whatsapp.com/', durata: '0:12', pezzi: 1, fonte: 'scheda', trascrizione: 'ciao', ..._output } }]);
+  const lungo = esito({ vocale: { come: 'numero', numero: 2, totale: 4, avviato: true }, chiesto: 2, seguito: 30000 });
+  assert.match(lungo, /4 vocali: questo è il numero 2 dal basso/);
+  assert.match(lungo, /può segnarlo come ascoltato/);
+  assert.match(lungo, /lo stesso url, vocale: 2 e da: 30000/);
+  assert.match(esito({ seguito: 30000 }), /lo stesso url e da: 30000/);
+  assert.doesNotMatch(esito({ vocale: { come: 'ascoltato', numero: 1, totale: 1, avviato: false } }), /vocali/, 'con uno solo non c\'è niente da scegliere');
+});
+
 test('i tetti dicono il numero', () => {
   assert.match(T.troppoGrande(400 * 1024 * 1024).message, /400 MB.*150 MB/);
   assert.match(T.troppoLungo(5 * 3600).message, /5 ore.*3 ore/);
