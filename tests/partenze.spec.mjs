@@ -1,7 +1,8 @@
 // La partenza di ogni impostazione la cambia l'owner da Filo (#3072): dalla Gestione e a parole, per chi non ha scelto.
 // Firestore è un server finto (FILO_FIRESTORE_BASE) che applica le scritture vere dell'app e tiene il registro.
 import { createServer } from 'node:http';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
 import { home, chiedi, modelloFinto, chiamateAlModello } from './helpers/chatFinta.mjs';
