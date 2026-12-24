@@ -120,9 +120,9 @@ test('le schede già aperte mostrano subito le voci del backup, e i download imp
   }
 });
 
-test('50 appunti più 20 del backup: la conferma dice quanti escono, e dopo una copia non sparisce altro', async () => {
+test('200 appunti più 20 del backup: la conferma dice quanti escono, e dopo una copia non sparisce altro', async () => {
   const userData = cartellaTemporanea('filo-imp-appunti-');
-  const mie = Array.from({ length: 50 }, (_, i) => ({ type: 'text', text: `mio ${i}`, ts: Date.UTC(2026, 0, 1) - i * 1000 }));
+  const mie = Array.from({ length: 200 },(_, i) => ({ type: 'text', text: `mio ${i}`, ts: Date.UTC(2026, 0, 1) - i * 1000 }));
   writeFileSync(join(userData, 'storage.json'), JSON.stringify({ clipboardHistory: mie }), 'utf8');
   const delBackup = Array.from({ length: 20 }, (_, i) => ({ type: 'text', text: `backup ${i}`, ts: Date.UTC(2026, 5, 1) - i * 1000 }));
   const zipPath = join(userData, 'appunti.zip');
