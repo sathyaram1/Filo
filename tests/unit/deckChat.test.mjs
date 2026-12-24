@@ -57,7 +57,7 @@ test('riletta, la chat dà al modello lo stesso storico di prima', () => {
   // Ogni risposta porta la lista che ha mostrato, anche senza parole: il modello la rilegge (#976).
   assert.deepEqual(C.historyFor(dopo), [
     { role: 'user', content: 'draghi rossi' },
-    { role: 'assistant', content: 'Eccone due, guarda [[Shivan Dragon]].', cardIds: ['a', 'b'] },
+    { role: 'assistant', content: 'Eccone due, guarda [[Shivan Dragon]].', cardIds: ['a', 'b'], query: 't:dragon c:r' },
     { role: 'user', content: 'importa 37 Forest' },
     { role: 'assistant', content: '', cardIds: ['f'] },
     { role: 'user', content: 'e adesso?' },
