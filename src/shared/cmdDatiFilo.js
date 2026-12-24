@@ -325,9 +325,11 @@
     const { testo, ripristina } = conVariabili(cmd, ctx.variabili);
     if (scrittaNelTesto(ripristina(testo), ctx, c0, dati)) return 'percorso';
     // Un comando dentro l'altro è più corto di chi lo contiene: la ricorsione finisce.
-    const altra = altraShell(cmd, famigliaDi(c0), ctx);
+    // Con un'espansione che può leggere un file (`"${C:…}"`) nessun testo è solo un testo: la riga si misura com'è scritta.
+    c0.espansioneIgnota = espansioneIgnota(cmd, famigliaDi(c0));
+    const altra = c0.espansioneIgnota ? null : altraShell(cmd, famigliaDi(c0), ctx);
     if (altra) return comeToccaDatiFilo(altra.cmd, altra.ctx);
-    const righe = (comeLaShell(testo, c0) || [testo]).map((riga) => senzaTestiDiRete(riga, c0));
+    const righe = (comeLaShell(testo, c0) || [testo]).map((riga) => (c0.espansioneIgnota ? riga : senzaTestiDiRete(riga, c0)));
     for (const riga of righe) {
       const r = rigaTocca(riga, c0, dati, sonda, ripristina, true) || rigaTocca(riga, c0, dati, sonda, ripristina, false);
       if (r) return r;
