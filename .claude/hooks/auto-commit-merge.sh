@@ -307,7 +307,7 @@ togli_copie_di_dati() {
 FORSE_SEGRETI='[A-Za-z0-9_-]{32,}|(sk-|sk_|pk_|rk_|gh[pousr]_|github_pat_|xox[baprs]-|AIza|AKIA|glpat-|tvly-)[A-Za-z0-9_-]{10}|PRIVATE KEY'
 forse_segreti() { tr -d '\000' | LC_ALL=C grep -qE "$FORSE_SEGRETI"; }
 togli_segreti() {
-  local wt="$1" f cosa elenco="" controllo="$1/scripts/segreti-in-scena.mjs"
+  local wt="$1" f avviso="" controllo="$1/scripts/segreti-in-scena.mjs"
   [ -f "$controllo" ] || controllo="$HOOK_SCRIPTS/segreti-in-scena.mjs"
   [ -f "$controllo" ] && command -v node >/dev/null 2>&1 || return 0
   git diff --cached -U0 --text --no-color --no-ext-diff 2>/dev/null | forse_segreti || return 0
