@@ -1305,7 +1305,7 @@
         azione: () => { navigator.clipboard.writeText(`#${num}`).then(() => setManageMsg(`#${num} copiato.`, 'ok'), () => {}); },
       });
     }
-    apriMenu(e.clientX, e.clientY, voci);
+    apriMenu(e.clientX, e.clientY, voci, { elemento: item });
   });
 
   // Tasto destro ovunque sull'intestazione della lista → menu di ordinamento.
