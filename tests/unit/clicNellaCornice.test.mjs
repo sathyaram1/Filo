@@ -11,6 +11,7 @@ import { dirname, join } from 'node:path';
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const C = require('../../src/main/clicNellaCornice.js');
+const { nellaBarra } = require('../../src/main/puntoNellaBarra.js');
 
 function lParam(x, y) {
   const b = Buffer.alloc(8);
