@@ -61,7 +61,7 @@ test('home: passando su «Togli il timer» sbiadisce la sua carta', async ({ ope
   await menu.superficie.screenshot({ path: resolve(SHOTS, 'home-togli-timer-anteprima.png') });
 });
 
-test('Scaricamenti: «Rimuovi» mostra quale voce, e dall\'avviso torna; una fermata a metà riparte', async ({ shell, openTab, testServer }) => {
+test('Scaricamenti: «Rimuovi» mostra quale voce, e dall\'avviso torna; una fermata a metà riparte', async ({ shell, openTab, testServer, avvisi }) => {
   test.setTimeout(90_000);
   const server = createServer((_req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Length': 50_000_000, 'Content-Disposition': 'attachment; filename="grande.zip"' });
