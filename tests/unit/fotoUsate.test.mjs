@@ -20,7 +20,8 @@ test('dopo una foto usata la memoria fuori da V8 torna libera da sola', async ()
   const fuori = () => process.memoryUsage().arrayBuffers;
   const prima = fuori();
   (() => { for (let i = 0; i < 4; i += 1) new Uint8Array(5 * 1024 * 1024).fill(1); })();
-  assert.ok(fuori() - prima >= 20 * 1024 * 1024);
+  // Non 20 esatti: qualche byte delle prove di prima può liberarsi nel frattempo.
+  assert.ok(fuori() - prima > 19 * 1024 * 1024);
   fotoUsata();
   await new Promise((ok) => setTimeout(ok, 1200));
   assert.ok(fuori() - prima < 5 * 1024 * 1024, `restano ${fuori() - prima} byte`);
