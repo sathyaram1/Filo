@@ -253,6 +253,7 @@
     };
     const nellaBarra = () => {
       inputEl.value = `/${p.comando}`;
+      segnaDaFuori(daFuori !== false);
       inputEl.dispatchEvent(new Event('input', { bubbles: true }));
       inputEl.focus();
       inputEl.setSelectionRange(inputEl.value.length, inputEl.value.length);
