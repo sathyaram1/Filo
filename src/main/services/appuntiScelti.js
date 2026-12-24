@@ -99,8 +99,12 @@ function nomina(voci, adesso = Date.now()) {
   }
   const conti = new Map();
   for (const v of voci) conti.set(cose(v), (conti.get(cose(v)) || 0) + 1);
+  if (conti.size === 1) {
+    const [, plurale, copiata] = NOMI[[...conti.keys()][0]];
+    return `${voci.length} voci (${copiata === 'copiato' ? 'tutti' : 'tutte'} ${plurale})`;
+  }
   const pezzi = [...conti].map(([k, n]) => (n === 1 ? NOMI[k][0] : `${n} ${NOMI[k][1]}`));
-  return `${voci.length} voci (${pezzi.length === 1 ? pezzi[0].replace(/^\d+ /, 'tutte ') : `${pezzi.slice(0, -1).join(', ')} e ${pezzi[pezzi.length - 1]}`})`;
+  return `${voci.length} voci (${pezzi.slice(0, -1).join(', ')} e ${pezzi[pezzi.length - 1]})`;
 }
 
 module.exports = { scegli, nomina, ePassword };
