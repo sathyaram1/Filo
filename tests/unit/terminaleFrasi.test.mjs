@@ -122,6 +122,9 @@ test('Preferenze, manifesto e riquadro dell\'impostazione mostrano le stesse fra
   assert.doesNotMatch(terminale, /qualunque comando che il codice non riconosce chiedono la parola/, 'trasparenza: la regola vecchia');
   assert.match(terminale, /A Normale quelli che cambiano qualcosa chiedono un OK\. Dopo aver letto cose scritte da altri, o se il comando l'hai incollato nella home, quelli rischiosi/);
   assert.match(terminale, /dopo una lettura Filo non lo lancia/);
+  // #1909.7 — la frase sul comando a mano sta accanto a quello che la tabella fa: se cambia, qui si riscrive anche lei.
+  assert.deepEqual([esito('rm -rf nuova', 'pulito', { aMano: true }), esito('rm -rf nuova', 'pulito')], ['ok', 'parola']);
+  assert.match(terminale, /Lì, a Normale, se scrivi a mano un comando che cancella senza cestino basta un OK; se lo incolli vuole la parola\./);
 
   for (const testo of [term.desc, globalThis.SN_CAPABILITIES.get('delete-files').doesNot, risk, terminale, ...Object.values(F)]) {
     assert.doesNotMatch(testo, /\{terminale:/, 'nessun segnaposto rimasto');
