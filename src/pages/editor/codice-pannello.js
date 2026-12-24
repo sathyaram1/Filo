@@ -157,6 +157,7 @@
       const command = cmd.value.trim();
       if (!command) { esito.textContent = 'Scrivi il comando che esegue il file.'; esito.className = 'cd-esito cd-male'; cmd.focus(); return; }
       if (!global.filo || typeof global.filo.shellExec !== 'function') { esito.textContent = 'Qui il terminale di Filo non c\'è.'; esito.className = 'cd-esito cd-male'; return; }
+      const daFuori = incollato ? undefined : false;
       const f = d.file();
       // Il file si esegue com'è sullo schermo: prima si salva quello che manca.
       const salvo = await d.salvaSubito();
