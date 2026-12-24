@@ -93,6 +93,7 @@ function haDisegnato(win) {
     // Il documento in un riquadro scritto dalla pagina vale anche col disegno di chi lo contiene.
     clic(e) {
       const dato = win.performance.timeOrigin + e.timeStamp;
+      console.log(`ZZ ${e.type} ts ${e.timeStamp} ora ${win.performance.now()} win ${disegnatoAlle(win) - win.performance.timeOrigin} suo ${disegnatoAlle(e.currentTarget) - win.performance.timeOrigin} stessa ${e.currentTarget === win} visto ${visti.has(e.currentTarget)} origine ${e.currentTarget.performance.timeOrigin - win.performance.timeOrigin} ${e.currentTarget.innerWidth}x${e.currentTarget.innerHeight} vede ${qualcosaInVista(e.currentTarget.document.documentElement, e.currentTarget)}`);
       return { disegnato: dato >= Math.min(disegnatoAlle(win), disegnatoAlle(e.currentTarget)), da: Math.max(0, adesso() - dato) };
     },
   };
