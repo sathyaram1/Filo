@@ -117,8 +117,9 @@
     const r = { modo: '', archivio: null, cartella: null, tiene: false, stampa: false, ovunque: false };
     const conValore = bsd ? 'bCfITsXW' : 'bCfFgHIKLNTVX';
     let incerto = false;
+    let stampaIncerta = false;
     let nomi = false;
-    const suSchermo = () => { r.tiene = true; r.stampa = !incerto; };
+    const suSchermo = () => { r.tiene = true; r.stampa = true; stampaIncerta = incerto; };
     const assoluta = (p) => /^(?:[\\/~$%]|[A-Za-z]:)/.test(p);
     const spostata = (p) => { r.cartella = r.cartella == null || assoluta(String(p)) ? p : unisci(r.cartella, p); };
     const daLeggere = [];
