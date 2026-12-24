@@ -619,7 +619,7 @@ export function copriIlTesto(s) {
     // Il testo che esce dal comando può arrivare a chi lo esegue: da solo in cima non ci arriva, altrimenti devono
     // essere tutti programmi noti e nessuno deve scriverlo in un file. In una variabile può sempre.
     const fermo = !c.assegna && !eseguePoi && (tuttiNoti || (!c.composto && !c.pipe && !c.file));
-    if (modo.mai || fermo) for (const a of modo.args) for (const r of a.regioni) copri(r, !modo.senzaIndirizzi);
+    if ((modo.mai && !c.elenco) || fermo) for (const a of modo.args) for (const r of a.regioni) copri(r, !modo.senzaIndirizzi);
     if (modo.stdin && fermo) for (const r of c.stdin) copri(r, false);
   }
   return via.join('');
