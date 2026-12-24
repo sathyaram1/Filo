@@ -213,7 +213,10 @@ function scarta(motivo, v = viva) {
   viva = null;
   stacca(v);
   if (vivo(v.da) && DELLA_PAGINA.has(motivo)) ricordaRifiuto(v.da, v.url);
-  setImmediate(() => { try { if (vivo(v.wc)) v.wc.close(); } catch (_) {} });
+  setImmediate(() => {
+    try { v.tm.win.contentView.removeChildView(v.vista); } catch (_) {}
+    try { if (vivo(v.wc)) v.wc.close(); } catch (_) {}
+  });
   if (!v.attesa) return;
   // Il clic c'è già stato: la pagina si carica nella scheda come sempre, a meno che l'utente sia andato altrove.
   if (motivo !== 'via' && vivo(v.da) && v.tab.view.webContents === v.da) {
