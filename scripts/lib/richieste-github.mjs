@@ -5,7 +5,7 @@ const unaRiga = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
 
 /**
  * Le richieste a GitHub del server (#3536, #3620): quante ne restano, il conto e i limiti presi di ogni identità, le
- * chiamate vere dell'ultima ora per operazione. Un server di prima manda meno, e quelle righe non ci sono. PURA.
+ * chiamate vere dell'ultima ora per operazione, le punte di ramo non lette e perché (#3883). Un server di prima manda meno, e quelle righe non ci sono. PURA.
  */
 export function rigaRichiesteGithub(g) {
   if (!g || typeof g !== 'object') return [];
@@ -13,7 +13,7 @@ export function rigaRichiesteGithub(g) {
   const prima = g.nonLette || !Number.isFinite(Number(g.restano)) || !Number.isFinite(alle) ? 'Richieste a GitHub del server: non lette.'
     : `Richieste a GitHub del server: ne restano ${Number(g.restano)} su ${Number(g.su) || '?'}, il conto riparte alle ${oraUtc(alle)} UTC.`;
   if (g.registroNonLetto) return [prima, '- limiti presi e chiamate dell\'ultima ora: il registro del server non si legge.'];
-  return [prima, ...(Array.isArray(g.identita) ? g.identita : []).map(rigaIdentita), ...rigaDellOra(g.ora)];
+  return [prima, ...(Array.isArray(g.identita) ? g.identita : []).map(rigaIdentita), ...rigaDellOra(g.ora), ...rigaDellePunte(g.letturePunta)];
 }
 
 const oraUtc = (v) => { const ms = typeof v === 'number' ? v : Date.parse(String(v || '')); return Number.isFinite(ms) ? new Date(ms).toISOString().slice(11, 16) : '?'; };
@@ -33,4 +33,20 @@ function rigaDellOra(o) {
   const altre = o.voci.slice(VOCI_DELL_ORA);
   const resto = altre.length ? `; altre ${altre.length} voci ${altre.reduce((n, v) => n + (Number(v && v.chiamate) || 0), 0)}` : '';
   return [`- chiamate vere dalle ${oraUtc(o.daAlle)} UTC: ${Number(o.chiamate) || 0}${mostrate.length ? `. Per operazione: ${mostrate.join(', ')}${resto}` : ''}.`];
+}
+
+const MOTIVI_PUNTA = {
+  tempo_scaduto: 'tempo scaduto', limite_secondario: 'limite secondario', limite_conto: 'conto finito', github_unreachable: 'GitHub non raggiunto',
+  github_malformed: 'risposta senza la punta', github_app_auth_failed: 'accesso a GitHub non dato', github_no_installation: 'accesso a GitHub non dato',
+};
+const motivoDellaPunta = (m) => {
+  const codice = /^github_(\d{3})$/.exec(String(m || ''));
+  return codice ? `risposta ${codice[1]}` : MOTIVI_PUNTA[m] || 'altro motivo';
+};
+
+function rigaDellePunte(l) {
+  if (!l || !Array.isArray(l.motivi)) return [];
+  if (!l.motivi.length) return ['- punte di ramo non lette nell\'ultima ora: 0.'];
+  const per = l.motivi.map((m) => `${motivoDellaPunta(m && m.motivo)} ${Number(m && m.fallite) || 0} (l'ultima alle ${oraUtc(m && m.ultimaAlle)} UTC)`);
+  return [`- punte di ramo non lette nell'ultima ora: ${Number(l.fallite) || 0} tentativi, ${Number(l.senzaBiglietto) || 0} lavori rimasti senza biglietto per questo. Per motivo: ${per.join(', ')}.`];
 }
