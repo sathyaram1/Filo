@@ -229,11 +229,7 @@ test('#2407 «Sospendi» ferma davvero una scheda pesante in sottofondo: resta a
   }, url);
   await expect.poll(async () => (await pid())?.titolo).toBe('Il gioco del serpente');
   const { id } = await pid();
-  await app.evaluate(({ BrowserWindow }) => {
-    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-    const h = tm.tabs.find((t) => String(t.url).startsWith('filo://newtab'));
-    if (h) tm.activate(h.id); else tm.open('filo://newtab/');
-  });
+  await tornaAllaHome(app);
   await computerFinto(app, { scheda: id, url });
   const page = await home(app);
   await apri(page);
