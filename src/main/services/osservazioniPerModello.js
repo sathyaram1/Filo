@@ -2114,7 +2114,7 @@ async function maybeAutoFeedback({ textReply, rawActions, userMessage, segnale =
       try { require('./accaduti').azioneDalPunto('INVIA_FEEDBACK', { titolo: voce.name, testo: voce.text }, esito, { daSola: 'automazione', via: 'segnalazione', chat: chatId }); } catch (_) {}
       return r;
     };
-    const spedisci = () => Promise.resolve(Mittente.dallOwner() ? Mittente.spedisciDallOwner(voce) : FB.submit(voce))
+    const spedisci = () => Promise.resolve(Mittente.spedisci(voce))
       .then(nelFilo, (e) => { nelFilo({ ok: false, error: e?.message || String(e) }); throw e; });
     const Attesa = require('./autoFeedbackAttesa');
     const win = winOf(sender);
