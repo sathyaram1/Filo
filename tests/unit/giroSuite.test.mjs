@@ -87,6 +87,11 @@ describe('cosa ne segue', () => {
     assert.deepEqual([f.fermi, f.catalogo], [['1'], ['2']]);
   });
 
+  test('l\'agente che ha letto il testo dice che chiede altro: vale il suo esito, verde o rossa che sia la prova citata', () => {
+    const d = decidi([voce('1', 'rimandato', { suite: 'altro' }), voce('2', 'fila', { ordine: 1, suite: 'altro' })]);
+    assert.deepEqual([d.fila, d.rimandati, d.catalogo, d.rosse, d.verdi], [['2'], ['1'], [], [], []]);
+  });
+
   test('`suite` e `corsa` li scrive il comando: quelle dell\'agente si tolgono, e altrove si rifiutano', () => {
     const e = conSuite({ versione: 1, voci: [voce('3', 'rimandato', { suite: 'rossa', corsa: 9 }), voce('#1', 'rimandato', { suite: 'verde' })] }, casi);
     assert.deepEqual(e.voci, [voce('3', 'rimandato'), voce('#1', 'rimandato', { suite: 'rossa', corsa: 502 })]);
