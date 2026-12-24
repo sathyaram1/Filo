@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { htmlNegliAppunti } from './helpers/cronologiaAppunti.mjs';
 
 const CHAT_PURA = 'filo://chatpura/chatpura.html';
 const CATALOGO = [
@@ -555,4 +556,22 @@ test('aperta un\'altra conversazione mentre la pagina rilegge quella di prima, l
   await expect(page.locator('.cp-voce[data-id]')).toHaveCount(2, { timeout: 10_000 });
   const vecchia = await app.evaluate(async (_e, cid) => (await globalThis.SN_CHAT_PURA_SVC.elenco()).find((x) => x.id === cid).turni, id);
   expect(vecchia).toBe(1);
+});
+
+test('«Copia la risposta» copia il testo come si legge, senza i segni della formattazione, e accanto quello coi collegamenti', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await configura(app);
+  await app.evaluate(() => { globalThis.__cp_testo = () => 'Vedi **bene** [la guida](https://guida.test/).'; });
+  const page = await openTab(CHAT_PURA);
+  await expect(page.locator('body')).toHaveAttribute('data-pronto', '1', { timeout: 10_000 });
+  await chiedi(page, 'Da dove comincio?');
+  const cella = page.locator('.cp-risposta').last();
+  await expect(cella).toContainText('la guida', { timeout: 10_000 });
+  await cella.click({ button: 'right' });
+  await menuDi(page).voce('Copia la risposta').click();
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Vedi bene la guida.');
+  expect(await htmlNegliAppunti(app)).toMatch(/<strong>bene<\/strong> <a href="https:\/\/guida\.test\/">la guida<\/a>/);
+  await page.locator('.cp-domanda').last().click({ button: 'right' });
+  await menuDi(page).voce('Copia la domanda').click();
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Da dove comincio?');
 });

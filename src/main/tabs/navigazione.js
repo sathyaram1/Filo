@@ -6,6 +6,7 @@ const Cookies = require('../services/cookies');
 const Permessi = require('../services/permessiPagine');
 const FileDelComputer = require('../services/fileDelComputer');
 const { fileDellErrore } = FileDelComputer;
+const GuardiaAppunti = require('../services/guardiaAppunti');
 const ChiusuraConCaselle = require('./chiusuraConCaselle');
 const AzioniContate = require('../services/azioniContate');
 const Strade = require('../services/contatoriStrade');
@@ -105,6 +106,7 @@ class NavigazioneSchede {
   // configurata (preload/partition/isInternal) per `url`. Usato dal recupero
   // crash per mostrare la pagina d'errore in una view pronta a ritentare il sito.
   _recreateView(tab, url, opts = {}) {
+    GuardiaAppunti.lasciata(this.win, tab);
     this._rinviataPresa(tab);
     tab._passaggioRinviato = null;
     const wasActive = tab.id === this.activeId;

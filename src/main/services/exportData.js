@@ -10,37 +10,42 @@
 //                   "images/img-1.png"), così il JSON resta leggero e l'utente
 //                   può sfogliare le immagini come file veri.
 //
-// Modulo puro (niente Electron): riceve i dati e ritorna lo ZIP, intero o a pezzi, così è
+// Modulo puro (niente Electron): riceve i dati e ritorna un Buffer ZIP, così è
 // testabile in isolamento. Lo ZIP usa il metodo STORE (nessuna compressione):
 // non servono dipendenze esterne ed è perfettamente standard.
 
 'use strict';
 
-const zlib = require('node:zlib');
-const { tagliaBlocchi } = require('./leggiARighe');
+// CRC32, tabella standard (polinomio 0xEDB88320).
+let CRC_TABLE = null;
+function crcTable() {
+  if (CRC_TABLE) return CRC_TABLE;
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  CRC_TABLE = t;
+  return t;
+}
+function crc32(buf) {
+  const t = crcTable();
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < buf.length; i++) c = t[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
 
-const { crc32 } = zlib;
-
-// Lo zip senza le estensioni a 64 bit: oltre, le misure girerebbero e l'archivio nascerebbe rovinato in silenzio.
-const ZIP_BYTE_MAX = 0xFFFFFFFE;
-const ZIP_VOCI_MAX = 0xFFFE;
-const comeBlocchi = (dato) => (Array.isArray(dato) ? dato : [...tagliaBlocchi(Buffer.isBuffer(dato) ? dato : Buffer.from(String(dato ?? ''), 'utf8'))]);
-const pesoDi = (blocchi) => blocchi.reduce((n, b) => n + b.length, 0);
-
-// entries: [{ name, buffer: Buffer } | { name, blocchi: [Buffer] }]. Ritorna i pezzi dell'archivio in ordine: il filo può
-// superare quello che sta in un pezzo solo, e chi scrive il file li manda uno alla volta (#1525).
-function pezziZip(entries) {
+// entries: [{ name: string, buffer: Buffer }].
+function zipStore(entries) {
   const chunks = [];
   const central = [];
   let offset = 0;
-  if (entries.length > ZIP_VOCI_MAX) throw new Error('zip_too_big');
 
   for (const e of entries) {
     const nameBuf = Buffer.from(e.name, 'utf8');
-    const blocchi = e.blocchi || [e.buffer];
-    const peso = pesoDi(blocchi);
-    if (offset + 30 + nameBuf.length + peso > ZIP_BYTE_MAX) throw new Error('zip_too_big');
-    const crc = blocchi.reduce((c, b) => crc32(b, c), 0);
+    const data = e.buffer;
+    const crc = crc32(data);
 
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);   // local file header signature
@@ -50,13 +55,12 @@ function pezziZip(entries) {
     local.writeUInt16LE(0, 10);           // mod time
     local.writeUInt16LE(0, 12);           // mod date
     local.writeUInt32LE(crc, 14);         // crc32
-    local.writeUInt32LE(peso, 18);        // compressed size
-    local.writeUInt32LE(peso, 22);        // uncompressed size
+    local.writeUInt32LE(data.length, 18); // compressed size
+    local.writeUInt32LE(data.length, 22); // uncompressed size
     local.writeUInt16LE(nameBuf.length, 26);
     local.writeUInt16LE(0, 28);           // extra len
 
-    chunks.push(local, nameBuf);
-    for (const b of blocchi) chunks.push(b);
+    chunks.push(local, nameBuf, data);
 
     const cd = Buffer.alloc(46);
     cd.writeUInt32LE(0x02014b50, 0);      // central dir signature
@@ -67,8 +71,8 @@ function pezziZip(entries) {
     cd.writeUInt16LE(0, 12);              // mod time
     cd.writeUInt16LE(0, 14);              // mod date
     cd.writeUInt32LE(crc, 16);
-    cd.writeUInt32LE(peso, 20);
-    cd.writeUInt32LE(peso, 24);
+    cd.writeUInt32LE(data.length, 20);
+    cd.writeUInt32LE(data.length, 24);
     cd.writeUInt16LE(nameBuf.length, 28);
     cd.writeUInt16LE(0, 30);              // extra len
     cd.writeUInt16LE(0, 32);              // comment len
@@ -78,7 +82,7 @@ function pezziZip(entries) {
     cd.writeUInt32LE(offset, 42);         // offset of local header
     central.push(Buffer.concat([cd, nameBuf]));
 
-    offset += local.length + nameBuf.length + peso;
+    offset += local.length + nameBuf.length + data.length;
   }
 
   const centralBuf = Buffer.concat(central);
@@ -92,10 +96,8 @@ function pezziZip(entries) {
   end.writeUInt32LE(offset, 16);          // offset of central dir
   end.writeUInt16LE(0, 20);               // comment len
 
-  chunks.push(centralBuf, end);
-  return chunks;
+  return Buffer.concat([...chunks, centralBuf, end]);
 }
-const zipStore = (entries) => Buffer.concat(pezziZip(entries));
 
 const DATA_URL_RE = /^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i;
 
@@ -146,17 +148,25 @@ function guardiano() {
 const campiSegreti = (settings) => costanti().campiSegreti(settings);
 const haSegreti = (storageData) => costanti().haSegreti(storageData && storageData.settings);
 
-function sostituisci(testo, segreti) {
+// Lo stesso carattere scritto in una forma formattata (la copia di un testo, #2557) o dentro una riga del filo in JSON.
+const SCRITTI_ALTRIMENTI = {
+  '&': '(?:&amp;|&#38;|&#x26;|&)', '<': '(?:&lt;|&#60;|&#x3[cC];|<)', '>': '(?:&gt;|&#62;|&#x3[eE];|>)',
+  '"': '(?:&quot;|&#34;|&#x22;|\\\\?")', "'": "(?:&#0?39;|&#x27;|&apos;|')", '\\': '\\\\{1,2}', '\u00a0': '(?:&nbsp;|&#160;|&#x[aA]0;|\u00a0)',
+};
+const cercatori = (segreti) => segreti.map((s) => new RegExp(
+  Array.from(s, (c) => SCRITTI_ALTRIMENTI[c] || c.replace(/[.*+?^${}()|[\]/]/g, '\\$&')).join(''), 'g'));
+
+function sostituisci(testo, trova) {
   let t = testo;
-  for (const s of segreti) if (t.includes(s)) t = t.split(s).join(SEGRETO_TOLTO);
+  for (const re of trova) t = t.replace(re, SEGRETO_TOLTO);
   return t;
 }
 
-function oscura(nodo, segreti) {
+function oscura(nodo, trova) {
   if (Array.isArray(nodo) || isPlainObject(nodo)) {
     for (const k of Object.keys(nodo)) {
-      if (typeof nodo[k] === 'string') nodo[k] = sostituisci(nodo[k], segreti);
-      else oscura(nodo[k], segreti);
+      if (typeof nodo[k] === 'string') nodo[k] = sostituisci(nodo[k], trova);
+      else oscura(nodo[k], trova);
     }
   }
 }
@@ -166,8 +176,7 @@ const credenzialiProxy = (v) => costanti().credenzialiProxy(v);
 const haCredenziali = (v) => !!credenzialiProxy(v);
 
 // Toglie i segreti da una copia dei dati, e dal filo. Il campo va via, non diventa vuoto: all'importazione un campo
-// assente lascia quello di chi importa. `proxy`: i campi del proxy rimasti col solo indirizzo. `filo` e il suo ritorno
-// sono blocchi che finiscono a fine riga, quindi un segreto non è mai a cavallo di due.
+// assente lascia quello di chi importa. `proxy`: i campi del proxy rimasti col solo indirizzo.
 function togliSegreti(dati, filo) {
   const s = dati && dati.settings;
   const campi = campiSegreti(s);
@@ -192,20 +201,14 @@ function togliSegreti(dati, filo) {
   const G = guardiano();
   const daTogliere = [...segreti.values()].map((x) => G.segretoDi(x)).filter((x) => x.v.length >= x.min)
     .map((x) => x.v).sort((a, b) => b.length - a.length);
-  if (daTogliere.length) oscura(dati, daTogliere);
-  if (!daTogliere.length) return { filo, proxy };
-  const pulito = (blocco) => {
-    const testo = blocco.toString('utf8');
-    const senza = sostituisci(testo, daTogliere);
-    return senza === testo ? blocco : Buffer.from(senza, 'utf8');
-  };
-  return { filo: filo.map(pulito), proxy };
+  const trova = cercatori(daTogliere);
+  if (daTogliere.length) oscura(dati, trova);
+  if (!daTogliere.length || !filo || !filo.length) return { filo, proxy };
+  return { filo: Buffer.from(sostituisci(Buffer.isBuffer(filo) ? filo.toString('utf8') : String(filo), trova), 'utf8'), proxy };
 }
 
-// I pezzi dello ZIP a partire dallo storage Filo e, se c'è, dal filo (Buffer, testo o i blocchi di ilFilo.esporta).
-// `chiavi`: anche i segreti.
-function pezziExportZip(storageData, { filo: filoIntero = null, chiavi = false } = {}) {
-  const filoDato = comeBlocchi(filoIntero);
+// Costruisce il Buffer ZIP a partire dallo storage Filo e, se c'è, dal filo. `chiavi`: anche i segreti.
+function buildExportZip(storageData, { filo: filoDato = null, chiavi = false } = {}) {
   const clone = JSON.parse(JSON.stringify(storageData ?? {}));
   // Le chiavi del main non escono nemmeno con «chiavi» (#1042).
   for (const k of costanti().CHIAVI_STORAGE_SOLO_MAIN) delete clone[k];
@@ -217,7 +220,7 @@ function pezziExportZip(storageData, { filo: filoIntero = null, chiavi = false }
     app: 'Filo',
     exportedAt: new Date().toISOString(),
     imageCount: images.length,
-    filo: pesoDi(filo) > 0,
+    filo: !!(filo && filo.length),
     chiavi: haSegreti(clone),
     ...(proxy.length ? { proxySenzaCredenziali: proxy } : {}),
     note: 'Esportazione dati Filo. data.json contiene le impostazioni e i '
@@ -228,15 +231,16 @@ function pezziExportZip(storageData, { filo: filoIntero = null, chiavi = false }
   const entries = [
     { name: 'data.json', buffer: Buffer.from(JSON.stringify(clone, null, 2), 'utf8') },
     { name: 'manifest.json', buffer: Buffer.from(JSON.stringify(manifest, null, 2), 'utf8') },
-    ...(pesoDi(filo) ? [{ name: VOCE_FILO, blocchi: filo }] : []),
+    ...(filo && filo.length ? [{ name: VOCE_FILO, buffer: Buffer.isBuffer(filo) ? filo : Buffer.from(String(filo), 'utf8') }] : []),
     ...images,
   ];
-  return pezziZip(entries);
+  return zipStore(entries);
 }
-const buildExportZip = (storageData, opts) => Buffer.concat(pezziExportZip(storageData, opts));
 
 // IMPORTAZIONE, l'inverso esatto dell'export: un backup che non si può ripristinare non è
 // un backup. Si accetta anche DEFLATE e data.json in una cartella: l'utente ricomprime.
+
+const zlib = require('node:zlib');
 
 // --- ZIP reader (STORE + DEFLATE) -------------------------------------------
 const FIRMA_FINE = 0x06054b50;
@@ -514,8 +518,10 @@ function unisciAppunti(local, imported, tetto) {
   const quando = (x) => istante(x && x.ts);
   // Il tetto è anche di peso (#2557): diventa un numero di voci, così chi resta fuori si conta allo stesso modo.
   const inOrdine = tutte.slice().sort((a, b) => quando(b) - quando(a));
-  const ciStanno = globalThis.SN_CLIPBOARD.entroITetti(inOrdine, { max: tetto > 0 ? tetto : Infinity, byte: costanti().CLIPBOARD_HISTORY_MAX_BYTE }).length;
-  return entroIlTetto(tutte, qui, { quando, chiave: chiaveAppunto, tetto: ciStanno });
+  const max = tetto > 0 ? tetto : Infinity;
+  const ciStanno = globalThis.SN_CLIPBOARD.entroITetti(inOrdine, { max, byte: costanti().CLIPBOARD_HISTORY_MAX_BYTE }).length;
+  // `perPeso`: la conferma non può dire «ne tiene 200» se le ha fermate il peso.
+  return { ...entroIlTetto(tutte, qui, { quando, chiave: chiaveAppunto, tetto: ciStanno }), perPeso: ciStanno < Math.min(max, inOrdine.length) };
 }
 
 function unisciDownload(local, imported, tetto) {
@@ -538,8 +544,8 @@ function mergeValue(local, imported) {
 }
 
 // Un backup vecchio non riavvolge i conti né lo stato di questa installazione (#1088): una regola per nome di
-// STORAGE_KEYS, e una chiave che qui non c'è è contenuto.
-// Sentinella su ogni STORAGE_KEYS: tests/unit/importRegole.test.mjs.
+// STORAGE_KEYS, e una chiave che qui non c'è è contenuto. Perché: patterns/se-un-dato-esce-da-filo-deve-poter-rientrare-e-limport.md;
+// sentinella su ogni STORAGE_KEYS: tests/unit/importRegole.test.mjs.
 const REGOLE_IMPORT = {
   SETTINGS: 'contenuto',
   SAVED_PAGES: 'pagine',
@@ -751,7 +757,7 @@ function mergeImportedData(current, imported, opzioni = {}) {
   const merged = { ...cur };
   const stats = {
     added: 0, updated: 0, unchanged: 0, restano: 0,
-    pagineFuori: 0, pagineMieFuori: 0, appuntiFuori: 0, appuntiMieFuori: 0, downloadFuori: 0, downloadMieFuori: 0,
+    pagineFuori: 0, pagineMieFuori: 0, appuntiFuori: 0, appuntiMieFuori: 0, appuntiPerPeso: false, downloadFuori: 0, downloadMieFuori: 0,
     tettoSpesa: null, tettoSceso: null,
   };
   const tetti = {
@@ -774,6 +780,7 @@ function mergeImportedData(current, imported, opzioni = {}) {
       next = r.lista;
       stats[`${regola}Fuori`] = r.fuori;
       stats[`${regola}MieFuori`] = r.mieFuori;
+      if (r.perPeso) stats[`${regola}PerPeso`] = true;
     } else next = k in cur ? mergeValue(cur[k], imp[k]) : imp[k];
     if (k === IMPOSTAZIONI && isPlainObject(next) && isPlainObject(imp[k]) && 'monthlyLimitEur' in imp[k]) {
       const t = tettoSpesa(isPlainObject(cur[k]) ? cur[k].monthlyLimitEur : undefined, imp[k].monthlyLimitEur);
@@ -804,8 +811,6 @@ function proxyDaCompletare(merged, campi) {
 
 module.exports = {
   buildExportZip,
-  pezziExportZip,
-  ZIP_BYTE_MAX,
   proxyDaCompletare,
   zipStore,
   crc32,

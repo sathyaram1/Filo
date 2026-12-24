@@ -76,8 +76,8 @@ test('ogni campo riceve la sua forma, e le altre alla pagina non arrivano', asyn
 test('la parola dell\'owner porta il segno riservato: né la guardia né un incolla la mettono in cronologia', async () => {
   await U.scrivi({ testo: 'parola segreta', riservata: true });
   assert.equal(await scritto('text/plain'), 'parola segreta');
-  assert.ok(U.segnoRiservato() in dentro);
-  const { riservati, fotoDiSistema } = require('../../src/main/services/guardiaAppunti.js');
+  const { riservati, fotoDiSistema, segnoRiservato } = require('../../src/main/services/guardiaAppunti.js');
+  assert.ok(segnoRiservato() in dentro);
   assert.equal(await riservati(await fotoDiSistema()), true);
   assert.equal((await U.perIncollare({ campo: CAMPO.SEMPLICE })).testo, 'parola segreta');
   // Un incolla dopo, che in cronologia ci entra, dice che quello di prima ha finito: niente attese a tempo.

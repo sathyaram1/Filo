@@ -6,6 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { home } from './helpers/chatFinta.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { seleziona } from './helpers/selezione.mjs';
+import { htmlNegliAppunti } from './helpers/cronologiaAppunti.mjs';
 import { apriAiuto, chiediAllAiuto } from './helpers/strumentiEditor.mjs';
 import { paginaDellAiuto, statoDi, conta, clicca, tastieraDi, scrivi } from './helpers/riquadri.mjs';
 
@@ -26,9 +27,9 @@ async function prepara(app) {
       const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
       const ultimo = messages[messages.length - 1] || {};
       if (tutto.includes('preparare la dashboard')) return fatto('{"message":"","suggestions":[]}');
-      if (sistema.includes('# Protocollo di risposta')) return fatto(JSON.stringify({ text: 'Il capitolo sui licheni va accorciato.\n\nIl resto regge.', status: 'done' }));
+      if (sistema.includes('# Protocollo di risposta')) return fatto(JSON.stringify({ text: '[Il](https://guida.test/licheni) capitolo sui licheni **va accorciato**.\n\nIl resto regge.', status: 'done' }));
       // La chat dei Mazzi lavora con gli strumenti (#976): una conversazione è testo, senza modulo.
-      if (sistema.includes('deck builder per Magic')) return fatto('Per questo mazzo servono più pescate.');
+      if (sistema.includes('deck builder per Magic')) return fatto('Per questo mazzo servono [più pescate](https://guida.test/pescate).');
       if (sistema.startsWith(globalThis.SN_CONST.PROMPTS.filoChatStatic())) {
         globalThis.__domande.push(messages.filter((m) => m.role === 'user')
           .map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n'));
@@ -57,7 +58,7 @@ const geometria = (pagina, contenitore, messaggi) => pagina.evaluate(([c, m]) =>
 }, [contenitore, messaggi]);
 
 // Hover su ogni messaggio: la barra compare e niente si muove. Poi Copia e Rispondi sull'ultimo `filo`.
-async function provaChat(app, pagina, { contenitore, messaggi, risposta, campo, testoCopiato, citato }) {
+async function provaChat(app, pagina, { contenitore, messaggi, risposta, campo, testoCopiato, citato, collegamento }) {
   await pagina.mouse.move(1, 1);
   const ferma = await geometria(pagina, contenitore, messaggi);
   const tutti = pagina.locator(`${contenitore} :is(${messaggi})`);
@@ -74,6 +75,8 @@ async function provaChat(app, pagina, { contenitore, messaggi, risposta, campo, 
   await r.getByRole('button', { name: 'Copia' }).click();
   await expect(r.getByRole('button', { name: 'Copiato' })).toBeVisible();
   await expect.poll(() => appunti(app)).toBe(testoCopiato);
+  // E accanto la forma formattata, per dove si formatta (#2557).
+  expect(await htmlNegliAppunti(app)).toContain(collegamento);
   await r.hover();
   await r.getByRole('button', { name: 'Rispondi' }).click();
   // In un campo di una riga la citazione sta fra virgolette basse, in una casella su una riga sua.
@@ -94,6 +97,7 @@ test('l’Aiuto dell’Editor: Copia e Rispondi sotto domanda e risposta, anche 
     contenitore: '.sn-sidebar-conv', messaggi: '.sn-sidebar-msg-user, .sn-sidebar-msg-assistant',
     risposta: '.sn-sidebar-msg-assistant', campo: '.sn-sidebar-input textarea',
     testoCopiato: 'Il capitolo sui licheni va accorciato.\n\nIl resto regge.', citato: 'Il capitolo sui licheni va accorciato. Il resto regge.',
+    collegamento: '<a href="https://guida.test/licheni">Il</a> capitolo sui licheni <strong>va accorciato</strong>',
   });
   await editor.screenshot({ path: 'tests/.shots/2096-aiuto-editor.png' });
 
@@ -158,6 +162,7 @@ test('l’Aiuto sopra un sito: la barra compare sotto la risposta senza spostarl
     contenitore: '.sn-sidebar-conv', messaggi: '.sn-sidebar-msg-user, .sn-sidebar-msg-assistant',
     risposta: '.sn-sidebar-msg-assistant', campo: '.sn-sidebar-input textarea',
     testoCopiato: 'Il capitolo sui licheni va accorciato.\n\nIl resto regge.', citato: 'Il capitolo sui licheni va accorciato. Il resto regge.',
+    collegamento: '<a href="https://guida.test/licheni">Il</a> capitolo sui licheni <strong>va accorciato</strong>',
   });
 });
 
@@ -176,6 +181,7 @@ test('i Mazzi: Copia e Rispondi sotto domanda e risposta, senza spostare la chat
     contenitore: '#chatLog', messaggi: '.dk-msg-user, .dk-msg-bot.sn-con-azioni-msg',
     risposta: '.dk-msg-bot.sn-con-azioni-msg', campo: '#chatInput',
     testoCopiato: 'Per questo mazzo servono più pescate.', citato: 'Per questo mazzo servono più pescate.',
+    collegamento: '<a href="https://guida.test/pescate">più pescate</a>',
   });
   await mazzi.screenshot({ path: 'tests/.shots/2096-mazzi.png' });
   // Il tasto destro sul messaggio ha le stesse azioni dei tasti.
@@ -226,6 +232,7 @@ test('uno scambio di un’app nella home: Copia e Rispondi, e la risposta parte 
   await risposta.hover();
   await risposta.getByRole('button', { name: 'Copia' }).click();
   await expect.poll(() => appunti(app)).toBe('Per questo mazzo servono più pescate.');
+  expect(await htmlNegliAppunti(app)).toContain('<a href="https://guida.test/pescate">più pescate</a>');
   await risposta.hover();
   await risposta.getByRole('button', { name: 'Rispondi' }).click();
   await expect(casa.locator('#citazione')).toContainText('servono più pescate');

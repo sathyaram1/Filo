@@ -386,7 +386,7 @@
         prev.pagine ? conta(prev.pagine, 'pagina visitata', 'pagine visitate') : '',
       ].filter(Boolean).join(' e ');
       // Quello che del file non entra si dice prima del sì, col numero (#1088), lista per lista col suo tetto (#1256).
-      const fuori = (n, tetto, mie, chiave) => (n ? I18n.t(`security_import_${chiave}_out`)
+      const fuori = (n, tetto, mie, chiave, frase = chiave) => (n ? I18n.t(`security_import_${frase}_out`)
         .replace('%1', String(n))
         .replace('%2', String(tetto || ''))
         + (mie ? ' ' + I18n.t(`security_import_${chiave}_out_mine`).replace('%1', String(mie)) : '') : '');
@@ -401,7 +401,8 @@
         prev.immaginiPerse ? I18n.t('security_import_images_lost').replace('%1', String(prev.immaginiPerse)) : '',
         prev.filoPerso ? I18n.t('security_import_filo_lost') : '',
         fuori(prev.pagineFuori, prev.tettoPagine, prev.pagineMieFuori, 'pages'),
-        fuori(prev.appuntiFuori, prev.tettoAppunti, prev.appuntiMieFuori, 'appunti'),
+        prev.pesoAppunti ? fuori(prev.appuntiFuori, window.SN_NUMERI.byte(prev.pesoAppunti), prev.appuntiMieFuori, 'appunti', 'appunti_peso')
+          : fuori(prev.appuntiFuori, prev.tettoAppunti, prev.appuntiMieFuori, 'appunti'),
         fuori(prev.downloadFuori, prev.tettoDownload, prev.downloadMieFuori, 'download'),
         tetto ? I18n.t(tetto.backup > 0 ? 'security_import_tetto_backup' : 'security_import_tetto_senza')
           .replace('%1', () => euro(tetto.tenuto))
@@ -835,22 +836,10 @@
   // Rimette una voce negli appunti di sistema, con tutte le forme che aveva.
   async function copiaVoce(entry, row) {
     if (row && row.classList.contains('sn-clip-gone')) return;
-    try {
-      const F = window.SN_FORME;
-      const parti = {};
-      let testo = entry.text || '';
-      if (entry.type === 'image' && entry.dataUrl) {
-        const blob = await (await fetch(entry.dataUrl)).blob();
-        parti[blob.type] = blob;
-        testo = F.indirizzoDi(F.leggi({ html: entry.html || '', immagine: true }));
-      }
-      if (testo) parti['text/plain'] = new Blob([testo], { type: 'text/plain' });
-      if (entry.html) parti['text/html'] = new Blob([entry.html], { type: 'text/html' });
-      await navigator.clipboard.write([new ClipboardItem(parti)]);
-      showClipHint(I18n.t('security_clipboard_copied'), false);
-    } catch (_) {
-      showClipHint(I18n.t('security_clipboard_fail'), true);
-    }
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({ type: MSG.RIMETTI_APPUNTO, entry }); } catch (_) {}
+    const ok = !!(r && r.ok);
+    showClipHint(I18n.t(ok ? 'security_clipboard_copied' : 'security_clipboard_fail'), !ok);
   }
 
   async function loadClipboard() {

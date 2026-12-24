@@ -158,6 +158,49 @@ test('le forme che gli appunti non hanno non compaiono: due collegamenti non dan
   expect(s.forme).toEqual([]);
 });
 
+// Le forme di un altro programma, come le mette negli appunti.
+const daFuori = (app, testo, html) => app.evaluate(({ clipboard, ClipboardItem }, d) => clipboard.write([new ClipboardItem({
+  'text/plain': new Blob([d.testo], { type: 'text/plain' }), 'text/html': new Blob([d.html], { type: 'text/html' }),
+})]), { testo, html });
+const spessore = (page, parola) => page.locator('#ricco').evaluate((el, p) => {
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) if (n.nodeValue.includes(p)) return Number(getComputedStyle(n.parentElement).fontWeight);
+  return 0;
+}, parola);
+
+test('ciò che viene da un altro programma tiene il suo aspetto: il grassetto di Google Documenti, i rientri di un editor di codice', async ({ app, openTab, testServer }) => {
+  const { page } = await apri(app, openTab, testServer);
+  // Google Documenti avvolge tutto in un <b> che non è grassetto: senza gli stili diventava grassetta la frase intera.
+  await daFuori(app, 'Testo normale con grassetto', '<meta charset="utf-8"><b style="font-weight:normal;" id="docs-internal-guid-1"><p dir="ltr"><span style="font-weight:400">Testo normale con </span><span style="font-weight:700">grassetto</span></p></b>');
+  await incolla(page, '#ricco');
+  await expect(page.locator('#ricco')).toContainText('Testo normale con grassetto');
+  expect([await spessore(page, 'normale'), await spessore(page, 'grassetto')]).toEqual([400, 700]);
+
+  await page.locator('#ricco').evaluate((el) => { el.innerHTML = ''; });
+  const codice = 'function x() {\n    return 1;\n}';
+  await daFuori(app, codice, '<meta charset="utf-8"><div style="font-family:monospace;white-space:pre;"><div><span>function x() {</span></div><div><span>    return 1;</span></div><div><span>}</span></div></div>');
+  await incolla(page, '#ricco');
+  await expect(page.locator('#ricco')).toContainText('return 1;');
+  expect(await page.locator('#ricco').evaluate((el) => el.innerText.replace(/\u00a0/g, ' ').trim())).toBe(codice);
+});
+
+test('un collegamento che non è un sito (magnet) si incolla con le sue parole, nella pagina e nell\'Editor', async ({ app, openTab, testServer }) => {
+  const MAGNET = 'magnet:?xt=urn:btih:abcdef0123456789&dn=archivio';
+  const { page } = await apri(app, openTab, testServer);
+  await page.locator('#link').evaluate((a, u) => { a.href = u; }, MAGNET);
+  await page.locator('#link').click({ button: 'right' });
+  await menuDi(page).scegli('Condividi');
+  await expect.poll(() => negliAppunti(app)).toBe(MAGNET);
+  await incolla(page, '#ricco');
+  await expect(page.locator('#ricco a')).toHaveAttribute('href', MAGNET);
+  await expect(page.locator('#ricco a')).toHaveText('leggi di più');
+  const editor = await openTab('filo://editor/editor.html');
+  await editor.waitForSelector('#doc');
+  await ctrlV(app, editor, '#doc');
+  await expect(editor.locator('#doc a')).toHaveAttribute('href', MAGNET);
+  await expect(editor.locator('#doc a')).toHaveText('leggi di più');
+});
+
 test('nel documento dell\'editor entrano il testo coi suoi collegamenti e l\'immagine, e restano dopo il salvataggio', async ({ app, openTab, testServer }) => {
   const { page } = await apri(app, openTab, testServer);
   await copiaSelezione(page, '#testo');

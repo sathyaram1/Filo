@@ -59,6 +59,24 @@ test('di serie l\'archivio non contiene nessuna chiave, da nessuna parte', () =>
   assert.deepEqual(JSON.parse(voce(zip, 'manifest.json')).proxySenzaCredenziali, ['datacenter']);
 });
 
+test('la password coi segni che la formattazione riscrive esce anche dalla forma formattata di una copia e dal filo', () => {
+  const password = 'a&b<c>d"e\'f\\g&h';
+  const dati = sorgente();
+  dati.settings.proxy.datacenter = `socks5://utente:${encodeURIComponent(password)}@gate.example.com:7000`;
+  const html = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const scritta = `la <b>password</b> è ${html(password)} e poi &amp; basta`;
+  dati.clipboardHistory = [
+    { type: 'text', text: `la password è ${password}`, html: scritta },
+    { type: 'text', text: 'altro', html: scritta.replace("'", '&#39;') },
+  ];
+  const filo = Buffer.from(`${JSON.stringify({ tipo: 'messaggio', testo: `usa ${password}` })}\n`, 'utf8');
+  const letto = readExportZip(buildExportZip(dati, { filo }));
+  const [uno, due] = letto.data.clipboardHistory;
+  assert.match(uno.text, /^la password è \[chiave tolta[^\]]*\]$/);
+  for (const v of [uno, due]) assert.match(v.html, /^la <b>password<\/b> è \[chiave tolta[^\]]*\] e poi &amp; basta$/);
+  assert.match(JSON.parse(letto.filo.toString('utf8').trim()).testo, /^usa \[chiave tolta/);
+});
+
 test('il proxy senza utente e password torna dove non c\'era, e non cancella quello di qui che li ha (#905.1)', () => {
   const parsed = readExportZip(buildExportZip(sorgente()));
   assert.deepEqual(parsed.proxySenzaCredenziali, ['datacenter']);
