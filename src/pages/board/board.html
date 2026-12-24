@@ -233,6 +233,14 @@
     .bd-mia-testo { white-space: pre-wrap; color: var(--sn-fg); }
     .bd-mia-allegati { color: var(--sn-muted); }
     .bd-mia-risposta { color: var(--sn-fg); padding-left: 10px; border-left: 2px solid var(--sn-success); }
+    .bd-mia-ritira {
+      margin-top: 8px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+      border: 1px solid var(--sn-border); border-radius: 8px; padding: 6px 12px;
+      background: var(--sn-card); color: var(--sn-fg);
+    }
+    .bd-mia-ritira:hover { border-color: var(--sn-accent); }
+    .bd-mia-ritira[disabled] { opacity: .6; cursor: default; }
+    .bd-mia-corpo .bd-mia-esito { color: var(--sn-error); }
     .bd-mia-menu { position: fixed; right: auto; top: auto; min-width: 160px; z-index: 50; }
     .bd-mia-menu:focus { outline: none; }
     .bd-mia-menu .sn-select-option:hover, .bd-mia-menu .sn-select-option:focus {
