@@ -53,7 +53,7 @@ async function computerFinto(app, { livello = 62, inCarica = false, scheda = nul
       },
       filo: a.filoVero ? undefined : () => ({
         ora: 1000 + giro * 10_000,
-        processi: [{ pid: 3, cpuS: giro * 0.5, memoriaMB: 260 }, { pid: 4, cpuS: giro * 7, memoriaMB: 610 }],
+        processi: [{ pid: 3, cpuS: giro * 0.5, memoriaMB: 260 }, { pid: 4, cpuS: cpu.scheda || 0, memoriaMB: 610 }],
         schede: a.scheda == null || globalThis.__bat.senzaScheda ? [] : [{ id: a.scheda, nome: 'Il gioco del serpente', url: a.url, pid: [4], usata: ora - 90 * MIN, motivo: null, davanti: false }],
       }),
       async modalita(m = null) { if (m) { modo = m; globalThis.__bat.modalita.push(m); } return { ok: true, attuale: modo, disponibili: ['risparmio', 'bilanciata', 'prestazioni'], comandabile: a.comandabile }; },
