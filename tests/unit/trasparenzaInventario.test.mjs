@@ -111,6 +111,7 @@ const COLLEZIONI = {
   '/redteam-handles/{h}': { frase: 'il nome in classifica, che scegli tu' },
   '/redteam-codes/{code}': { frase: 'Servono il login e un codice' },
   '/config/models': { frase: 'tiene la configurazione condivisa' },
+  '/partenzeRegistro/{id}': { perche: 'i cambi dell\'owner alle partenze delle impostazioni (voce, valore prima e dopo, ora): niente di chi usa l\'app' },
   '/ancoreRilascio/{tag}': { frase: 'tiene l\'impronta dei file di ogni versione di Filo' },
   '/config/secrets': CONFIGURAZIONE,
   '/config/judgeSecrets': CONFIGURAZIONE,
