@@ -123,8 +123,10 @@
       cmd.title = `Parte dalla cartella del file: ${cartellaDi(f.percorso) || '-'}`;
     };
     host._aggiorna = () => { if (document.activeElement !== cmd) riempi(); };
-    cmd.addEventListener('change', () => d.cambiaComando(cmd.value));
-    cmd.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); d.cambiaComando(cmd.value); parti(); } });
+    cmd.addEventListener('input', (e) => { incollato = testiDiAltri.dopoInput(e.inputType, cmd.value, incollato); });
+    const salvaComando = () => d.cambiaComando(cmd.value, { aMano: !incollato });
+    cmd.addEventListener('change', salvaComando);
+    cmd.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); salvaComando(); parti(); } });
     const mostraVia = (inCorsa) => {
       via.innerHTML = inCorsa ? `${icona('close', 14)}<span>Ferma</span>` : `${icona('play', 14)}<span>Esegui</span>`;
     };
