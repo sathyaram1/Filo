@@ -12,10 +12,10 @@ function aCapoVeri(testo) {
 
 // La riga sulle prove dei giri passati la scrive lo strumento dal diff: dopo un commit della correzione può cambiare.
 function scrittaDaChiVerifica(testo) {
-  const t = ROUND.normalizeCritique(testo).trim();
+  const t = aCapoVeri(testo).trim();
   if (!t.startsWith(INIZIO_GIRI_PASSATI)) return t;
   const a = t.indexOf('\n');
-  return a < 0 ? '' : ROUND.normalizeCritique(t.slice(a + 1)).trim();
+  return a < 0 ? '' : aCapoVeri(t.slice(a + 1)).trim();
 }
 
 /** `scritta` è la critica già registrata (`registrata`)? PURA. */
