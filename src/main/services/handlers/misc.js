@@ -541,7 +541,7 @@ module.exports = function register(on, ctx) {
       if (r.aperto) return esito;
       // Un collegamento che al clic chiede l'OK lo chiede anche per scaricarlo: la pagina lo mostra e riprova.
       if (r.conferma) return { ok: false, conferma: r.conferma, parti: r.parti, avvisato };
-      return { ok: false, error: 'segreto', frase: r.frase, avvisato };
+      return { ok: false, error: 'segreto', frase: r.frase, ...(r.fraseUtente ? { fraseUtente: r.fraseUtente } : {}), avvisato };
     }
     return scarica();
   });
