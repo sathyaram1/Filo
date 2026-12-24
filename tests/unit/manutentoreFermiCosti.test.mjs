@@ -94,6 +94,19 @@ test('costi (#3431): una riga per slot con ieri e le due settimane; un costo non
   assert.match(testo({ ok: true, righe: [] }), /per slot: nessuna nelle ultime due settimane/);
 });
 
+test('costi (#3501): i risvegli per segnale divisi per tipo, con quanti ne ha fatti da solo', () => {
+  const costi = {
+    ok: true, fonti: {}, tetto: null,
+    risveglio: [{
+      motivo: 'segnale', n: 4, usdMedio: 1.5, usdMediana: 1.5,
+      perTipo: [{ tipo: 'nata_morta', n: 2, usdMedio: 1, usdMediana: 1, soli: 1 }, { tipo: 'guasto', n: 1, usdMedio: 2, usdMediana: 2, soli: 0 }, { tipo: null, n: 2, usdMedio: 2, usdMediana: 2, soli: 2 }],
+    }, { motivo: 'battito', n: 3, usdMedio: 1, usdMediana: 1 }],
+  };
+  const r = lancia(['costi'], { costi });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /- segnale: 4 accensioni, [^\n]+\n {4}nata_morta: 2 \(1 da solo\), media 1\.00 \$, mediana 1\.00 \$\n {4}guasto: 1 \(0 da solo\), media 2\.00 \$, mediana 2\.00 \$\n {4}tipo non registrato \(prima del conto per tipo\): 2, media 2\.00 \$, mediana 2\.00 \$\n- battito: 3 accensioni/);
+});
+
 test('costi (#3162): una riga per giorno con fonte, modelli e chiavi; il trattino col motivo dove manca, mai lo zero', () => {
   const giorno = (g, or, gcp) => ({ giorno: g, openrouter: or, gcp: gcp || { totale: null, valuta: '', perServizio: [] } });
   const costi = {
