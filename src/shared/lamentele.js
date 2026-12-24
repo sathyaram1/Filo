@@ -198,6 +198,8 @@
     const QUI_RE = /\bquest(?:[oaie] |')(?=(?:pagin|sched|sit[oi]|finestr|chat|computer|pc|pdf|articol|document|video|foto|immagin|version|test[oi]|link)[a-z]*)|\bmio (?=(?:computer|pc|mac|portatile)(?![a-z]))/g;
     // «Ho comprato la stampante, non funziona» non parla di una cosa aperta in Filo.
     const HA_FATTO_RE = /\b(?:ho|abbiamo|avevo|hai|ha)\s+(?!provat|usat|apert|attivat|acces|premut|cliccat|cercat|messo|impostat|guardat|gia|anche|appena|sempre|mai)[a-z]+(?:t[oaie]|s[oaie])(?![a-z])/;
+    // «Il timer che ho messo ieri»: precisa quale, non di chi è. «Che ho comprato» sì, e resta.
+    const CHE_HO_MESSO_RE = /\bche\s+(?:(?:mi|ti|ci)\s+)?(?:ho|avevo|abbiamo|avevamo|hai|avevi)\s+(?:(?:appena|gia)\s+)?(?:mess|impostat|apert|salvat|creat|fatt|chiest|attivat|avviat|scaricat|programmat|scritt|usat)[oaie](?![a-z])/g;
     const TIPO_DI = (w) => {
       if (/^(?:su|sul|sull|sullo|sulla|sui|sugli|sulle|in|nel|nell|nello|nella|nei|negli|nelle|dentro)$/.test(w)) return 'dove';
       if (/^(?:di|del|dell|dello|della|dei|degli|delle|d|a|al|all|allo|alla|ai|agli|alle)$/.test(w)) return 'di';
