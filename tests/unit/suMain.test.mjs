@@ -327,11 +327,15 @@ test('i file di servizio sono quelli della regola 3 della spec', () => {
   assert.deepEqual(R.giroDopoRiallineamento([]).giro, 'nessuno', 'un riallineamento pulito non chiede un giro');
 });
 
-test('#2590: un riallineamento per prove rosse chiede la verifica anche pulito, gli altri motivi no', () => {
+test('#2590, #3443: un riallineamento per prove rosse chiede la verifica anche per un file di servizio, e non la chiede se non cambia niente', () => {
   const rosse = R.leggiMotivoCorrettore('prove rosse: tests/unit/x.test.mjs').motivo;
-  assert.deepEqual(R.giroDopoRiallineamento([], { conflitti: [], motivo: rosse }), { giro: 'pieno', codice: [], proveRosse: true });
-  assert.deepEqual(R.giroDopoRiallineamento(['src/shared/patchNotes.js'], { motivo: rosse }).giro, 'pieno');
-  assert.equal(R.giroDopoRiallineamento(undefined, { motivo: rosse }).proveRosse, true, 'anche senza elenco si dice il perché');
+  for (const opz of [{ motivo: rosse }, { rosse: true }]) {
+    assert.deepEqual(R.giroDopoRiallineamento([], { conflitti: [], ...opz }), { giro: 'nessuno', codice: [], proveRosse: true });
+    assert.equal(R.giroDopoRiallineamento(['src/shared/patchNotes.js'], opz).giro, 'pieno');
+    assert.equal(R.giroDopoRiallineamento([], { conflitti: ['PATTERNS.md'], ...opz }).giro, 'pieno');
+    const senza = R.giroDopoRiallineamento(undefined, opz);
+    assert.deepEqual([senza.giro, senza.proveRosse], ['pieno', true], 'senza elenco si verifica, e si dice il perché');
+  }
   assert.equal(R.riallineamentoPerProveRosse(rosse), true);
   for (const testo of ['conflitto: nessuno', 'ripresa', 'altro: main era già dentro']) {
     const m = R.leggiMotivoCorrettore(testo).motivo;
