@@ -254,6 +254,7 @@ async function leggiCommenti(input, { domanda = '', wc = null, incognito = false
   const esito = {
     ...vuoto, ok: true, url, titolo: String(racc.titolo || '').replace(/\s+/g, ' ').trim().slice(0, 300), testo: c.testo,
     fonte: racc.fonte === 'scheda' ? 'scheda' : 'resa', fino: c.testo.length, totale: c.testo.length,
+    sospetto: PageRead.sospettoDi(url, analizza),
     commenti: { raccolti: racc.commenti.length, dichiarati: racc.dichiarati || 0, completo: !racc.motivo, modo: c.modo, nota: c.nota },
   };
   // La citazione di una risposta si controlla sui commenti veri, non sul riassunto (come per una pagina letta).
