@@ -155,8 +155,8 @@
     owner('judge2', 'Giudice 2 dei feedback', 'Feedback (server)', 'judge2'),
     owner('judge3', 'Giudice 3 dei feedback', 'Feedback (server)', 'judge3'),
     owner('judge-dynamic', 'Giudice dinamico dei feedback', 'Feedback (server)', 'judgeDynamic'),
+    owner('judge-design', 'Giudice di design e di emergenze dei feedback', 'Feedback (server)', 'judgeDesign'),
     owner('judge-redteam', 'Giudice degli attacchi (red-team)', 'Feedback (server)', 'judgeRedTeam'),
-    owner('judge-priority', 'Giudice della priorità dei feedback', 'Feedback (server)', 'judgePriority'),
     owner('judge-summary', 'Riassunto dei feedback fermati dai giudici', 'Feedback (server)', 'summary'),
 
     // Stanno nell'elenco apposta: senza, si continuerebbe a cercare dove si imposta un modello
