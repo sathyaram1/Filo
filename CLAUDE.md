@@ -214,8 +214,9 @@ riscrive. Sono TRE testi distinti:
    segnalazione, si scrive `{ testo, segnalazione: <num> }` (il numero senza la
    parte dopo il punto).
 
-Prima di mandare un testo destinato a un umano, compresa ogni risposta in chat
-anche di tre righe, applica **`.claude/skills/unslop/SKILL.md`**.
+Prima di mandare un testo destinato a un umano applica
+**`.claude/skills/chiaro/SKILL.md`**; per un testo pubblico anche
+`tic-testi-pubblici.md`, nella stessa cartella.
 
 ## Fonti di verità singole (aggiornale nello stesso commit)
 
