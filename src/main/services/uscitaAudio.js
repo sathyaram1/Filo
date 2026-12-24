@@ -1,7 +1,32 @@
 // L'uscita audio del computer su un dispositivo Bluetooth appena collegato (#2398), quando il sistema non ce la porta da
 // sé. Script fissi per piattaforma, montati da comandiSistema.js come quelli di bluetoothNuovi.js
-// (patterns/il-computer-si-comanda-con-script-fissi.md). Prove: tests/unit/uscitaAudio.test.mjs.
+// (patterns/il-computer-si-comanda-con-script-fissi.md). Prove: tests/unit/audioSistema.test.mjs, bluetoothAccesi.test.mjs.
 'use strict';
+
+// Il programma di Homebrew che cambia uscita e ingresso: macOS non ha un comando suo. Anche per audioSistema.js.
+const MAC_TROVA = String.raw`A=
+for c in "$(command -v SwitchAudioSource 2>/dev/null)" /opt/homebrew/bin/SwitchAudioSource /usr/local/bin/SwitchAudioSource; do
+  if [ -n "$c" ] && [ -x "$c" ]; then A=$c; break; fi
+done
+`;
+
+// Su PulseAudio i suoni in corso non seguono l'uscita nuova: si portano dietro solo quelli che stavano su quella di prima,
+// e chi l'utente ha messo altrove resta lì. Vale per ogni strada che la cambia (audioSistema.js compreso).
+// `cambia_predefinito sink|source <nome>`: 1 se il sistema rifiuta.
+const LINUX_CAMBIA = String.raw`predefinito() {
+  if [ "$1" = source ]; then V='Default Source'; else V='Default Sink'; fi
+  pactl info 2>/dev/null | sed -n "s/^$V: //p" | head -n 1
+}
+cambia_predefinito() {
+  if [ "$1" = source ]; then F=source-output; else F=sink-input; fi
+  P=$(predefinito "$1")
+  X=$(pactl list short "$1"s 2>/dev/null | awk -v p="$P" '$2 == p { print $1; exit }')
+  pactl "set-default-$1" "$2" >/dev/null 2>&1 || return 1
+  [ -n "$X" ] || return 0
+  pactl list short "$F"s 2>/dev/null | awk -v i="$X" '$2 == i { print $1 }' | while read -r k; do pactl "move-$F" "$k" "$2" >/dev/null 2>&1; done
+  return 0
+}
+`;
 
 // Windows: l'uscita del dispositivo è quella il cui filtro audio porta «bth» e l'indirizzo (come in CS_CUFFIE);
 // la predefinita si cambia con IPolicyConfig, la stessa interfaccia del pannello Audio. Fra stereo e vivavoce delle
