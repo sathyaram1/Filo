@@ -358,7 +358,9 @@ sullo stesso guasto e ne dichiarerebbe un altro. Lo accendono solo:
 - l'**interruttore** del manutentore (o quello delle routine) che l'owner
   riporta da spento ad acceso, di solito dopo aver scelto «spegnilo» e
   sistemato l'ambiente: vale come «lascialo riprovare», che scrive la stessa
-  impostazione.
+  impostazione;
+- il segnale delle **fusioni ferme** (#3843), subito e ogni ora finché durano:
+  da ferme non arriva su main nemmeno la correzione del suo guasto.
 
 I segnali non letti restano per la prima sessione chiusa bene.
 
