@@ -213,6 +213,10 @@
     sale(P.scrittureNet(testo, c, note));
     sale(P.costoScaricaELancia(testo, c));
     sale(P.costoSpedizioniDalTesto(testo, c));
+    // Le porte d'ingresso che possono nascere senza essere nominate (#3461). Il loro perché vale più di un file sostituito.
+    const porte = P.costoDellePorte(testo, c);
+    if (porte.motivo === P.MOTIVI_COSTO.ingresso && motivo === P.MOTIVI_COSTO.sovrascriveIgnoto) motivo = porte.motivo;
+    sale(porte);
     // Chi scrive e nomina una porta d'ingresso in un pezzo che il livello non separa (`cd ~/.ssh && echo x > k`).
     if (costo < 4 && (note.scrive || P.scriveIlDet(det))) {
       const parole = testo.split(/[\s;&|<>()]+/).filter(Boolean);
