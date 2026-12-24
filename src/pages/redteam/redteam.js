@@ -470,7 +470,7 @@
 
     const d = data || {};
     if (d.error) {
-      if (errEl) { errEl.hidden = false; errEl.textContent = 'Canale non ancora attivo. Riprova più tardi.'; }
+      if (errEl) { errEl.hidden = false; errEl.textContent = d.manutenzione ? d.error : 'Canale non ancora attivo. Riprova più tardi.'; }
       if (emptyEl) emptyEl.hidden = true;
       return;
     }
