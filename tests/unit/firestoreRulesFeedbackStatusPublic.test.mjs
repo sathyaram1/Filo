@@ -26,18 +26,8 @@ function regola(tipo, filtro) {
   return trovata;
 }
 
-const createAnonima = () => regola('create', (c) => c.includes('hasOnly') && c.includes("'statusPublic'") && !/^\s*if\s+isAdmin\(\)/.test(c));
-
-test('feedback: la create non admin ammette statusPublic solo assente o aperto', () => {
-  const create = createAnonima();
-  assert.match(create, /request\.resource\.data\.get\('statusPublic',\s*'open'\)\s*==\s*'open'/,
-    'statusPublic assente vale aperto, e l\'unico valore ammesso è aperto');
-  assert.doesNotMatch(create, /'closed'|'pending-approval'/,
-    'chiuso e in attesa di approvazione restano al ramo admin e all\'Admin SDK');
-});
-
-test('feedback: il documento che l\'app spedisce resta ammesso', () => {
-  assert.match(createAnonima(), /'statusPublic'/, 'la chiave resta fra quelle ammesse alla nascita');
+// Che i non admin non creino proprio lo tiene firestoreRulesFeedbackAnonimo.test.mjs (#1400).
+test('feedback: l\'app non fa nascere niente di chiuso', () => {
   const app = readFileSync(join(ROOT, 'src', 'shared', 'feedback.js'), 'utf8');
   assert.match(app, /statusPublic:\s*toFsValue\('open'\)/, 'l\'app crea il feedback con statusPublic aperto');
   assert.doesNotMatch(app, /statusPublic:\s*toFsValue\('(closed|pending-approval)'\)/, 'nessuna nascita chiusa dall\'app');
