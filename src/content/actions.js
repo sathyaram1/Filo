@@ -2570,6 +2570,7 @@
     indirizzoDellImmagine,
     // video / audio
     azioniDelMedia,
+    vocaleDellaScheda,
     downloadMedia,
     copyMediaUrl,
     mediaSrc,
