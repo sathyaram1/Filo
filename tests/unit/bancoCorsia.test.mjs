@@ -34,7 +34,7 @@ test('i casi etichettati: 80, coi gruppi della segnalazione', () => {
 
 test('il banco gira su tutti i casi e li conta; un caso senza risposta è detto per nome', async () => {
   const b = await bancoDi('finto/modello', finto({ cade: 'muto', aTorto: 'non mettere il tema scuro' }));
-  assert.equal(b.righe.length, 77, 'nessun caso saltato');
+  assert.equal(b.righe.length, 80, 'nessun caso saltato');
   assert.equal(b.soglia, 0.9);
   const testo = resoconto(b);
   assert.match(testo, /risposte: 76\/77/);
