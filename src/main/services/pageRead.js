@@ -545,7 +545,6 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {})
   if (!esito.ok) return { ...vuoto, ...esito, pageRead: richiesto, url: esito.url || url, schedaNonRisponde };
   const dopo = pericolo(esito.url);
   if (dopo) return dopo;
-  const v = verdetto(esito.url, analizza);
   return letturaCompiuta(vuoto, esito, da, {
     fonte,
     tipo: esito.tipo || '',
