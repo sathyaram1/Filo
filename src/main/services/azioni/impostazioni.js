@@ -669,7 +669,17 @@ async function preparaPulsantePreferenze(action) {
   if (P && P.pulsanteDi(action) === 'ripristina_tutto') action._ripristino = await anteprimaRipristino();
 }
 
+// L'indirizzo di un sito da mettere nella home sta di solito in `elemento`: qui prende il nome che la porta delle uscite,
+// il riquadro e il rifiuto leggono, già completo di «https://».
+async function indirizzoPerLaBarra(action) {
+  const sito = globalThis.SN_BARRA_SITI ? globalThis.SN_BARRA_SITI.sitoDaMettere(action) : '';
+  if (!sito) return;
+  action.url = sito;
+  action.indirizzo = sito;
+}
+
 const PRIMA_DELL_USCITA = {
+  BARRA_SITI: indirizzoPerLaBarra,
   // #1669 — prima della porta e del riquadro: l'utente approva il testo già ripulito.
   INVIA_FEEDBACK: async (action) => { await segnalazioneSenzaPersona(action); },
   IMPOSTA_ESTETICA: preparaImpostaEstetica,
