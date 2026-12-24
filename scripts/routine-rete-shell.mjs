@@ -393,7 +393,7 @@ class Lettore {
         this.i += 2 + m[0].length;
       } else if (c === '$') {
         letterale = false;
-        this.dollaro(sotto());
+        this.dollaro(qui());
       } else if (c === '`') {
         letterale = false;
         this.accenti(sotto());
