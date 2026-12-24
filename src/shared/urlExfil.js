@@ -926,12 +926,11 @@
     const verbo = verboUscita(tipo);
     const niente = { blocca: false, exfil: false, frase: '', reason: '' };
     if (!verbo || (tipo === 'APRI_FILE' && !puntaFuori(action))) return niente;
-    // Una scheda salvata per dopo non porta fuori niente; un link sì, solo il suo indirizzo (il titolo resta qui).
-    if (tipo === 'SALVA_PER_DOPO') {
-      const L = global.SN_ACTION_LEVELS;
-      const link = L && L.indirizzoDi ? L.indirizzoDi(action) : String(action.url || '').trim();
+    // Una scheda salvata per dopo, o un programma fra le app, non porta fuori niente; un link sì.
+    if (TIENE_L_INDIRIZZO.has(tipo)) {
+      const link = indirizzoInUscita(action);
       if (!link) return niente;
-      action = { type: tipo, url: link };
+      action = { type: tipo, url: link, ...(tipo === 'BARRA_SITI' ? { operazione: 'aggiungi' } : {}) };
     }
     // Aprire un file di questo computer, leggerne la scheda o tagliarne le clip non manda niente a nessuno (#1905,
     // #3076.1): il percorso non esce.
