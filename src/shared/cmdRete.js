@@ -246,9 +246,9 @@
       if (!(parametro(t, 'computername', suoi ? 1 : 4) || parametro(t, 'cimsession', suoi ? 1 : 4) || parametro(t, 'pssession', 3) || parametro(t, 'cn', 2))) return;
       const v = valoreDuePunti(t);
       // `srv1, srv2`: la virgola con lo spazio tiene insieme le parole dell'elenco.
-      let k = i + 1;
-      let elenco = v != null ? v : testi[k] || '';
-      while (/,$/.test(elenco) && testi[k + (v != null ? 0 : 1)]) { k += 1; elenco += testi[v != null ? k - 1 : k]; }
+      let k = i;
+      let elenco = v != null ? v : testi[(k += 1)] || '';
+      while (/,$/.test(elenco) && testi[k + 1]) elenco += testi[(k += 1)];
       out.push(...elenco.split(',').map((x) => x.trim()));
     });
     // `.` è questo computer.
