@@ -365,11 +365,9 @@ function eseguiInterattivo(comando, p, { suVoce, suTesto, scadenzaMs }) {
   });
 }
 
-// Il computer vero. `chiedi({ tipo, pin })` → Promise<{ si, pin? }>: lo passa chi abbina (la domanda va alla home).
-async function abbinaSulComputer(p, { chiedi }) {
-  const C = require('./comandiSistema');
-  const piattaforma = process.platform;
-  if (piattaforma === 'darwin') return interpretaAbbina(await C.eseguiScript('bt-abbina', { indirizzo: p.indirizzo }), piattaforma);
+// La conversazione col sistema durante l'abbinamento: le sue domande vanno a `chiedi`, le risposte su `ingresso`. La
+// piattaforma è un argomento perché le prove girano su un sistema solo.
+function dialogo(piattaforma, chiedi) {
   const stato = { annullato: false, scaduto: false };
   const rispondi = async (c, ingresso, risposta) => {
     const r = await chiedi(c);
@@ -380,14 +378,14 @@ async function abbinaSulComputer(p, { chiedi }) {
   let tipo = '';
   let testo = '';
   let finito = false;
-  const u = await eseguiInterattivo('bt-abbina', { indirizzo: p.indirizzo, ...(piattaforma === 'win32' ? { le: p.le === true } : {}) }, {
-    scadenzaMs: 120 * 1000,
+  return {
+    stato,
     suVoce: (k, v, ingresso) => {
       if (k === 'chiede') tipo = v;
-      if (k !== 'pin' || piattaforma !== 'win32' || !TIPI_CODICE.includes(tipo)) return;
+      if (k !== 'pin' || piattaforma !== 'win32' || !codiceDaMostrare(tipo)) return;
       const c = { tipo, pin: v };
-      if (tipo === 'DisplayPin') { chiedi(c); return; }
-      rispondi(c, ingresso, (r, i) => i.scrivi(r && r.si ? (tipo === 'ProvidePin' ? `pin:${r.pin}` : 'si') : 'no'));
+      if (c.tipo === CODICE_BT.MOSTRA) { chiedi(c); return; }
+      rispondi(c, ingresso, (r, i) => i.scrivi(r && r.si ? (c.tipo === CODICE_BT.SCRIVI ? `pin:${r.pin}` : 'si') : 'no'));
     },
     suTesto: (pezzo, ingresso) => {
       if (piattaforma !== 'linux' || finito) return;
