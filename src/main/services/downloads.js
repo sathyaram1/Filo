@@ -1363,8 +1363,8 @@ function attachSession(ses, { scope = '' } = {}) {
       if (webContents && webContents._filoInGiudizio) {
         const fermo = require('./scaricoTrattenuto').trattieni(item, uniquePath(quarantineDir(), safeName(item.getFilename())));
         webContents._filoInGiudizio.aspetta(() => {
-          if (webContents.isDestroyed() || !decidi(item, webContents, fermo)) fermo.butta();
-          else fermo.riprendi();
+          if (decidi(item, webContents.isDestroyed() ? null : webContents, fermo)) fermo.riprendi();
+          else fermo.butta();
         }, () => fermo.butta(), { senzaPagina: true });
         return;
       }
