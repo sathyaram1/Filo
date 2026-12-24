@@ -3,7 +3,7 @@ rules_version = '2';
 // Regole per l'alpha test di Filo.
 //
 // Modello di sicurezza (vedi Filo/SECURITY.md):
-// - Chiunque può CREARE un feedback (anonimo, nessun login).
+// - Un feedback si manda alla funzione `feedbackSubmit` del server (#1400): qui lo crea solo l'owner.
 // - La LETTURA dei documenti feedback NON è pubblica (audit pre-alpha, #583).
 //   Fino ad agosto 2026 era `allow read: if true`: testo e URL erano cifrati
 //   per l'owner, ma tutto il resto no — titolo, user agent, link agli
