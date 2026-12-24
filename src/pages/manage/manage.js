@@ -1804,7 +1804,7 @@
   // Fra gli archiviati, quello che ha tolto chi l'ha aperto non sembra una tua scelta (#3137).
   function ritiratoBadgeHtml(fb) {
     if (!MR.isRitirato(fb)) return '';
-    return `<span class="mg-local-badge mg-ritirato-badge" title="${esc(`${MR.reasonText('ritirato').replace(/^./, (c) => c.toUpperCase())}, non da te`)}">ritirato</span>`;
+    return `<span class="mg-local-badge mg-ritirato-badge" title="${esc(`${MR.reasonText(MR.normalizeStatus(fb).statusReason).replace(/^./, (c) => c.toUpperCase())}, non da te`)}">ritirato</span>`;
   }
   // Lo scudo della fiducia (#1575): pieno se fidata, vuoto e tratteggiato se no; il colore lo ripete il bordo destro.
   function fiduciaSegnoHtml(x, segno) {
