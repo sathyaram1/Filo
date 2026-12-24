@@ -306,7 +306,7 @@ class Lettore {
     this.i = da;
     while (this.i < fino) {
       const c = s[this.i];
-      if (c === '\\') { this.i += 2; continue; }
+      if (c === '\\') { this.protetto(); continue; }
       if (c !== '$' && c !== '`') { this.i += 1; continue; }
       const a = this.i;
       if (c === '`') this.accenti(ctx); else this.dollaro({ ...ctx, doppie: true });
