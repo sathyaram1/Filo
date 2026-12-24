@@ -80,7 +80,7 @@ export function registroDellaProva(sha, prova) {
   const c = campoPerIlServer(prova);
   if (!SHA.test(String(sha || '')) || !c || c.esito !== 'rosso_sulla_fusione') return null;
   const rossi = Array.isArray(c.rossi) && c.rossi.length ? c.rossi : [ROSSI_SENZA_NOMI];
-  return { sha: String(sha), mainSha: c.mainSha || '', rossi };
+  return { sha: String(sha), mainSha: c.mainSha || '', rossi, ...(c.altriRossi ? { altriRossi: c.altriRossi } : {}) };
 }
 
 /**
