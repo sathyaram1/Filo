@@ -35,7 +35,7 @@ const pagina = (prende) => `<!doctype html><html><head><meta charset="utf-8"></h
   if (b) setTimeout(() => { modello.push(b); disegna(); }, 6000);
 </script></body></html>`;
 
-const bozzaAccanto = (prende, atteso) => async ({ app, openTab, testServer }) => {
+const bozzaAccanto = async (prende, atteso, { app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, pagina(prende));
   await scrive(page, app, 'testo di Filo');
   await page.evaluate(() => localStorage.setItem('bozza', 'bozza del sito'));
