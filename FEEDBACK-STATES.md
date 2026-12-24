@@ -826,8 +826,10 @@ chiesta dall'owner passano dai giudici come prima. Per il fidato il mittente dec
     (decisione dell'owner del 05/10, #1035): le routine lo prendono quando l'automatica è accesa,
     come ogni altro lavoro in coda. Il NON fidato (un'esplorazione col biglietto sporco) dal #3225
     non passa dai giudici e non entra in coda da solo: chiede la fiducia nei Ricevuti. La prova è `senderProof: 'server'` col prefisso, mai il solo nome:
-    un anonimo che si firma `agent:costruzione` è un utente. L'allarme porta la sua priorità
-    (`priorityManual`, 3).
+    un anonimo che si firma `agent:costruzione` è un utente. Un allarme di prova rossa nasce senza
+    priorità (#2513): vale 1 «da giudicare», e la classe la dà il manutentore, che il segnale sveglia.
+    Nasce a 3 fissata (`priorityManual`) solo quello che dice che qualcosa è fermo per gli utenti o riguarda la
+    sicurezza: l'elenco è `A_TRE` in functions/src/routine/buildAlarm.js.
   - un derivato col `?` fa eccezione: dove gli altri andrebbero in coda o ad aspettare, lui va nei
     fermo sulla sua domanda (`design`, `decisione`, `domandaId`: §3, Pipeline; In coda col segno).
   - salvo il derivato di un `[2i?]` che il lavoro corregge intanto con la consigliata (`inCorrezione`, #1202.2):
