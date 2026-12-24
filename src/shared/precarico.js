@@ -208,6 +208,19 @@
     return '';
   }
 
+  function modoPagina(impostazioni) {
+    const p = impostazioni && impostazioni.precarico;
+    return p && MODI_PAGINA.includes(p.paginaPronta) ? p.paginaPronta : MODI_PAGINA[0];
+  }
+
+  // Perché il main non costruisce la pagina intera adesso, '' se può. Spento il precarico manca il giudizio del modello,
+  // e una pagina non si costruisce senza sapere che il link non fa un'azione.
+  function motivoFermoPagina({ impostazioni, aBatteria = false, ...altro } = {}) {
+    const modo = modoPagina(impostazioni);
+    if (modo === 'mai') return 'spento';
+    return motivoFermoVisibili({ impostazioni, aBatteria: aBatteria && modo !== 'sempre', ...altro });
+  }
+
   // Il passo fra due link a schermo: un precarico dura circa quanto è durata la pagina stessa, e ogni durata/2 ne
   // tiene in corso al più due. `durataPagina`: ms dalla richiesta della pagina all'ultimo byte.
   function passoVisibili(durataPagina) {
