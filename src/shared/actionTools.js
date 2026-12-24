@@ -376,7 +376,7 @@
     // ── computer ──
     ESEGUI_COMANDO: {
       via: ['computer', 'comando'], risultato: true,
-      description: 'un comando shell per chiamata (la cartella resta); spiegazione: cosa fa, in prima persona, per chi non conosce il terminale. Per cancellare file c\'è file(elimina).',
+      description: 'un comando shell per chiamata (la cartella resta); spiegazione: cosa fa, in prima persona, per chi non conosce il terminale. Per cancellare file c\'è file(elimina). «[dato riservato]» letto: per copiarlo, salvarlo in un file di testo o cercarlo scrivilo così, fra apici: il valore lo mette Filo.',
       properties: { comando: S(), spiegazione: S() }, required: ['comando', 'spiegazione'],
     },
     VEDI_SCHERMO: {
