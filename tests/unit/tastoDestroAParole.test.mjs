@@ -47,6 +47,16 @@ test('ordine dall\'uso e attesa dell\'anteprima: acceso, fisso, millisecondi den
   assert.match(P.buildPreferencePartial('menu_icone_anteprima', String(max + 1)).rifiuto, /è fuori dai limiti: da 0 a/);
 });
 
+test('l\'anteprima si spegne e si riaccende con la stessa chiave, e zero resta un\'attesa', () => {
+  const chiedi = (v) => P.buildPreferencePartial('menu_icone_anteprima', v).partial;
+  assert.deepEqual(chiedi('spenta'), { menuIcone: { anteprima: false } });
+  assert.deepEqual(chiedi('accesa'), { menuIcone: { anteprima: true } });
+  assert.deepEqual(chiedi('0'), { menuIcone: { anteprimaMs: 0 } });
+  const { opzioniMenuIcone } = globalThis.SN_CONST;
+  assert.equal(opzioniMenuIcone({ anteprima: false }).anteprima, false);
+  assert.equal(opzioniMenuIcone({}).anteprima, true);
+});
+
 test('blocca e sblocca un\'icona: le frasi lo dicono, e non passano per uno spostamento', () => {
   const a = (dove) => ({ type: 'SPOSTA_ICONA', icona: 'copy', dove });
   assert.equal(D.bloccoDellAzione(a('Blocca')), true);
