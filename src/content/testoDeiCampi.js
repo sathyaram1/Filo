@@ -325,23 +325,26 @@
   // un gesto che può mandarlo. La prova migliore è una richiesta riuscita che ha portato quel testo al sito, la stessa
   // che spegne la protezione della scheda (FORM_SENT); il gesto da solo è il ripiego per le chat che mandano senza.
   // Un campo ancora pieno non è partito: ricevuto non vuol dire tenuto, e un sito può rispondere «riprova».
-  // Campo → { quando, livello, testo, prova, … }: il gesto (editorDelSito.js) e il testo che c'era.
+  // Campo → { quando, da, livello, testo, mandato, mosso, prova, … }: l'ultimo gesto (editorDelSito.js) e il testo che
+  // c'era; `da` il primo gesto con quel testo, `mandato` se uno diceva «manda», `mosso` se poi l'utente ha fatto altro.
   const invii = new WeakMap();
-  // Campi chiusi dopo un gesto che da solo non bastava: la richiesta può riuscire dopo.
-  let andati = [];
   const blocchi = (el) => (eEditor(el) ? el.querySelectorAll('p, div, br, li').length : 0);
 
-  // `certo`: il campo è già di un'altra pagina, e un gesto che non dice cosa fa non basta più.
+  // Cambiato dopo il gesto (una faccina, un a capo): non è partito quello che c'è adesso.
+  function intatto(el, i) {
+    const v = valoreDi(el);
+    return !/\S/.test(v) || (v.trim() === i.testo.trim() && !(i.invio && blocchi(el) > i.blocchi));
+  }
+
+  // `certo`: il campo è già di un'altra pagina.
   function inviato(el, certo = false) {
     const i = invii.get(el);
-    if (!i || Date.now() - i.quando >= INVIO_MS) return false;
-    // Cambiato dopo il gesto (una faccina, un a capo): non è partito quello che c'è adesso.
-    const v = valoreDi(el);
-    if (/\S/.test(v) && (v.trim() !== i.testo.trim() || (i.invio && blocchi(el) > i.blocchi))) return false;
+    if (!i || Date.now() - (i.prova || i.quando) >= INVIO_MS || !intatto(el, i)) return false;
     if (i.prova) return true;
-    if (i.livello === 'manda') return !(i.riapre && apertaDopo(el, i.tasto));
-    // Una casella che si chiude dopo un pulsante che non dice cosa fa può essere un riquadro lasciato lì.
-    return i.livello === 'forse' && !certo && (!el.isConnected ? eEditor(el) : alSuoPosto(el, seguiti.get(el)?.firma));
+    // Un riquadro che si chiude, o un'altra pagina, possono essere l'accesso che manca o l'utente che lascia lì: dopo un
+    // altro gesto, o uno che non dice cosa fa, vale solo un campo svuotato al suo posto.
+    if (i.livello === 'manda' && !i.mosso) return (el.isConnected || !certo) && !(i.riapre && apertaDopo(el, i.tasto));
+    return (i.livello === 'manda' || i.livello === 'forse') && !certo && el.isConnected && alSuoPosto(el, seguiti.get(el)?.firma);
   }
   // «Rispondi» sotto un altro commento: la casella vuota è comparsa, o si è spostata, dopo il pulsante premuto.
   function apertaDopo(el, tasto) {
