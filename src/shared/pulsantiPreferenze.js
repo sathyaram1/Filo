@@ -74,7 +74,7 @@
   // proxy: il registro dei cambi non tiene i segreti, e l'annullo non li rimetterebbe (#1619.1).
   function impostazioniDiSerie(correnti) {
     const C = global.SN_CONST;
-    const out = JSON.parse(JSON.stringify(C.DEFAULT_SETTINGS));
+    const out = JSON.parse(JSON.stringify(global.SN_PARTENZE ? global.SN_PARTENZE.diPartenza() : C.DEFAULT_SETTINGS));
     if (correnti && correnti.apiKeys) out.apiKeys = correnti.apiKeys;
     const percorsi = C.percorsiSegreti(correnti).concat(C.CAMPI_PROXY.map((k) => ['proxy', k]));
     for (const p of percorsi) tieni(correnti, out, p);
