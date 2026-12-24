@@ -58,7 +58,7 @@ test('ogni slot del server dice la sua spesa; un costo non detto è un trattino;
   await expect(design.locator('label')).toHaveText('Giudice di design');
   await expect(design.locator('.sn-chain-input').first()).toHaveValue('opusAlto');
   // Il suo tempo ha un minimo che il numero di «Timeout dei giudici» non abbassa: chi lo cambia deve saperlo.
-  await expect(page.locator('.mg-auto-block', { has: page.locator('#mgJudgeTimeout') }).locator('.mg-auto-block-desc')).toContainText(/giudice di design [^.]*almeno 180 secondi|giudice di design[^.]*: ha sempre\s+almeno 180 secondi/);
+  await expect(page.locator('.mg-auto-block', { has: page.locator('#mgJudgeTimeout') }).locator('.mg-auto-block-desc')).toContainText(/giudice di design[^.]*almeno 180 secondi/);
   await expect(page.locator('#mgSmSlots label')).toHaveText(['Sanitizer feedback', 'Giudice 1', 'Giudice 2', 'Giudice 3', 'Giudice dinamico', 'Giudice di design', 'Giudice red-team', 'Riassunto']);
 
   await expect(spesa(page, 'judgeDesign')).toHaveText('Spesa: ieri 0,27 $, questa settimana 0,81 $, la scorsa 1.234,50 $');
