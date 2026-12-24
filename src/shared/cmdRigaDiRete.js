@@ -55,7 +55,7 @@
       if (segno.tipo === 'spazio') { unita = false; continue; }
       if (segno.tipo === 'freccia') { rivolto = true; unita = false; continue; }
       if (segno.tipo === 'stringa' || segno.tipo === 'parola') {
-        if (segno.t.startsWith('#') && !unita) return null;
+        if ((segno.t.startsWith('#') && !unita) || (segno.t[0] === '"' && comandoDentro(segno.t, fam))) return null;
         if (rivolto) { if (cambia(segno.t, fam)) return null; rivolto = false; unita = false; continue; }
         if (unita) p.parole[p.parole.length - 1] += segno.t;
         else p.parole.push(segno.t);
