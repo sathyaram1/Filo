@@ -66,7 +66,8 @@ const DELLO_SMISTAMENTO = Object.freeze({
   doppione: { ammesse: ['di', 'testo'], servono: ['di', 'testo'] },
   ricevuti: { ammesse: ['richiesta', 'testo'], servono: ['richiesta', 'testo'] },
   automatica: { ammesse: ['scelta', 'principio', 'testo'], servono: ['scelta', 'principio', 'testo'] },
-  pubblica: { ammesse: [], servono: [] },
+  manutentore: { ammesse: ['testo'], servono: ['testo'] },
+  pubblica: { ammesse: ['tocca'], servono: [] },
 });
 const RICHIESTE = Object.freeze(['fiducia', 'permesso']);
 // I tetti dei campi del compito sono quelli del server (D.TETTI_SMISTAMENTO): oltre si rifiuta col numero; il testo lungo va da stdin.
