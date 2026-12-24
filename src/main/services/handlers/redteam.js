@@ -90,7 +90,7 @@ module.exports = function register(on, ctx) {
       });
     } catch (e) {
       if (e && e.paused) return { status: 'paused', paused: true, error: e.message };
-      return { status: 'error', error: e?.message || String(e) };
+      return guastoInvio(e);
     }
   });
 
@@ -143,7 +143,7 @@ module.exports = function register(on, ctx) {
       return r;
     } catch (e) {
       if (e && e.paused) return { status: 'paused', paused: true, error: e.message };
-      return { status: 'error', error: e?.message || String(e) };
+      return guastoInvio(e);
     }
   });
 
