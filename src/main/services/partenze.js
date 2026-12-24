@@ -64,6 +64,8 @@ async function cambia({ voce, valore, annulla = '' }, idToken) {
   const letto = await leggiDoc(MODELS_DOC, null, { pubblico: true, campi: [CAMPO] });
   if (!letto.risposto || !letto.doc) return { ok: false, error: 'Le partenze di adesso non si leggono: riprova fra poco.' };
   const grezze = semplice(letto.doc[CAMPO]) ? letto.doc[CAMPO] : {};
+  // Una voce chiusa si può solo ripulire: un valore scartato rimasto nel documento non aspetta una versione nuova.
+  if (!Elenco().aperta(voce) && !has(grezze, voce)) return { ok: false, error: giudizio.perche };
   const da = lato(voce, grezze);
   // Scrivere il valore del codice vuol dire tornare a seguirlo: resta giusto anche se una versione nuova lo cambia.
   const alCodice = togli || uguale(valore, Elenco().partenzaDelCodice(voce));
