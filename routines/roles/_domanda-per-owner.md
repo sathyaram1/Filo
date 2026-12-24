@@ -24,8 +24,8 @@ un'impostazione di GitHub o di Firebase, una prova dal suo PC), non una frase
 nel testo o nelle note né una domanda con una scelta finta. Chi lo scopre lo
 apre con la strada delle domande e `"tipo": "da_fare"`:
 
-- `problema` i passi concreti e dove; `contesto` perché serve; `collegamenti`
-  il lavoro che aspetta;
+- `passi` la guida (qui sotto), obbligatoria; `contesto` perché serve;
+  `collegamenti` il lavoro che aspetta;
 - un'opzione sola, «Fatto»: `riprendi` sul feedback che aspetta (`blocca:
   true`) o `{ "tipo": "nessuna" }`; facoltativa «Non lo faccio» (di solito
   `archivia`). I pulsanti li nomina Filo: il `testo` dice cosa è stato fatto;
