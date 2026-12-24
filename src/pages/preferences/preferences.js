@@ -2386,6 +2386,7 @@
     }
     $('traduzioneNascoste').addEventListener('change', persist);
     $('letturaPagineAccessi').addEventListener('change', persist);
+    $('commentiTutti').addEventListener('change', persist);
     $('bluetoothSondaggio').addEventListener('change', persist);
     $('bluetoothSondaggioFuori').addEventListener('change', persist);
     $('bluetoothAccesi').addEventListener('change', persist);
