@@ -74,6 +74,7 @@ async function allegatiDi(comandi, perimetro, { appunti = async () => '' } = {})
     const testo = leggiFile(file);
     if (testo) out.push({ testo, scritto });
   };
+  const chiave = (s) => (perimetro.maiuscole ? s.toLowerCase() : s);
   for (const comando of comandi) {
     const n = L.nominati(comando, perimetro, { scritti: scritti.size > 0 });
     const parla = n.rete || n.sospetto;
