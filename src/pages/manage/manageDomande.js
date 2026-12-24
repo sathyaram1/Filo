@@ -1817,6 +1817,7 @@
       if (fai === 'testo') rispondi(id);
       else if (fai === 'proposta') rispondi(id, undefined, ACCETTO);
       else if (fai === 'consiglio') consiglioUna(id);
+      else if (fai === 'ritira') inAttesa.ritira(id);
       else if (fai === 'discuti') discuti(id);
       else if (fai === 'chiudi') archivia(id, false);
       else if (fai === 'riapri') archivia(id, true);
