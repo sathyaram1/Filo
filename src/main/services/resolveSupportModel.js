@@ -14,8 +14,8 @@ const SLOT_DEFAULTS = {
   judge2:        'flash, flash-or',
   judge3:        'flash, flash-or',
   judgeDynamic:  'flash, flash-or',
+  judgeDesign:   'opusAlto',
   judgeRedTeam:  'flash',
-  judgePriority: 'flash',
 };
 
 // La scelta iniziale delle funzioni dell'owner nate dopo lo spostamento (#465): non hanno una scelta di prima da
