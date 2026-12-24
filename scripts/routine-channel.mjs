@@ -485,8 +485,8 @@ export function rssProcessi(leggi = leggiFileDiSistema, elenca = elencaCartella)
  * Lo stato del contenitore, da allegare a ogni battito (giro del 14/09: un
  * worker morto di memoria non lasciava nessuna traccia, il semaforo cadeva e
  * basta). Quattro numeri, gli stessi che il server salva:
- *   uptimeS  da quanto vive il contenitore (l'età del suo processo 1; fuori
- *            da un contenitore, l'uptime del sistema);
+ *   uptimeS  da quanto vive il contenitore (lib/limite-sessione.mjs, lo
+ *            stesso conto degli avvisi di fine sessione);
  *   freeMb   la memoria che resta ai comandi (lib/memoria-contenitore.mjs);
  *            dove non si legge, quanto manca al tetto del cgroup o MemFree;
  *   rssMb    la memoria usata dal contenitore (cgroup), o la somma di tutti i
