@@ -135,9 +135,9 @@ function perGestione() {
       const codice = E.partenzaDelCodice(p);
       const chiusa = v.protetta || v.fuori || v.seguito || '';
       return {
-        percorso: p, nome: E.nome(p), spiega: v.spiega,
+        percorso: p, nome: E.nome(p), spiega: v.spiega, codiceDetto: E.leggibile(p, codice),
         ...(chiusa ? { chiusa, protetta: !!v.protetta } : {
-          tipo: v.tipo, codice, valore: has(valide, p) ? valide[p] : codice, cambiata: has(valide, p), codiceDetto: E.leggibile(p, codice),
+          tipo: v.tipo, codice, valore: has(valide, p) ? valide[p] : codice, cambiata: has(valide, p),
           ...(v.tipo === 'scelta' ? { valori: v.valori.map((x) => ({ valore: x, nome: E.leggibile(p, x) })) } : {}),
           ...(v.tipo === 'numero' ? { min: v.min, max: v.max, passo: v.passo, vuoto: !!v.vuoto } : {}),
           ...(v.tipo === 'voce' ? { valori: vociNaturali(p) } : {}),
