@@ -2769,7 +2769,7 @@
       // oppure a occuparne la superficie. Un video di sfondo che si ritrova per
       // caso un link sopra non deve intrufolarsi nel menu di quel link.
       const mediaInLink = belongsTo(mediaUnder, linkEl, layers) ? mediaUnder : null;
-      if (mediaInLink) di('media', { media: mediaInLink, link: linkEl });
+      if (mediaInLink) diMedia(mediaInLink, linkEl);
       // Stessa storia con la copertina ferma: le schede la coprono con un velo che regge il
       // titolo, e il clic arriva lì invece che sull'<img> (#444).
       const imgInLink = (!mediaInLink && belongsTo(imgUnder, linkEl, layers)) ? imgUnder : null;
