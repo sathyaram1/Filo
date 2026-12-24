@@ -65,4 +65,4 @@ function apriSceltaImportazione(win) {
   return true;
 }
 
-module.exports = { esportaInUnFile, apriSceltaImportazione, conIDepositi };
+module.exports = { esportaInUnFile, troppoGrande, apriSceltaImportazione, conIDepositi };
