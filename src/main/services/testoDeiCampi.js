@@ -165,8 +165,9 @@ async function scrivi(sender, settings, campi) {
 }
 
 // Un messaggio inviato mentre il sito passava a un altro indirizzo (da «nuova conversazione» alla sua): il testo se ne va
-// dalla pagina di partenza. Si toglie soltanto, e solo una pagina dello stesso sito di chi parla.
-async function partito(sender, settings, da, firme) {
+// dalla pagina di partenza. Si toglie soltanto, e solo una pagina dello stesso sito di chi parla. Con `valore` (la prova
+// dell'invio è arrivata tardi) solo se è ancora quel testo: intanto l'utente può averne scritto un altro.
+async function partito(sender, settings, { pagina: da, firme: tutte, valore }) {
   const pagina = R.chiavePagina(da);
   if (!paginaAmmessa(sender, settings) || !pagina || new URL(pagina).origin !== new URL(urlDel(sender)).origin) return { ok: false };
   await carica();
