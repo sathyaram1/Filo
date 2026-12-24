@@ -24,6 +24,9 @@ export function haRaggiunto(registro, prova) {
 /** La prova ha girato nella corsa e non è rossa. PURA. */
 const verdeIn = (registro, prova) => !registro.rossi.has(prova) && haRaggiunto(registro, prova);
 
+/** La prova, rossa nella corsa `c`, è verde in un'altra sullo stesso commit: è instabile, non rossa. PURA. */
+const verdeAltrove = (corse, c, prova) => corse.some((d) => d !== c && d.sha === c.sha && verdeIn(d.registro, prova));
+
 /**
  * Il registro di una corsa letto dal suo log, o null se il log non ne ha (corsa di prima, o verdetto mai partito);
  * `commit` è il commit provato, se il registro lo scrive; `nonRaggiunti` i file che una corsa incompleta non ha girato
