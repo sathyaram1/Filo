@@ -1382,7 +1382,7 @@
     else if (e.key === 'ArrowDown') { e.preventDefault(); (voci[at + 1] || voci[0]).focus(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); (voci[at - 1] || voci[voci.length - 1]).focus(); }
   }
-  function apriMenu(x, y, voci) {
+  function apriMenu(x, y, voci, elemento) {
     chiudiMenu();
     if (!voci.length) return;
     // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
