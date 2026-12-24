@@ -32,6 +32,13 @@ test('r4 un riquadro che finge il mouse non si prende la combinazione premuta su
   await app.evaluate(({ clipboard }) => clipboard.writeText('x'));
   await page.evaluate(() => document.getElementById('dentro').contentWindow.postMessage('muovi', '*'));
   await page.waitForTimeout(400);
+  console.log('finti visti', await dentro.locator('html').evaluate((h) => h.dataset.finti), await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
+    const rq = process.getBuiltinModule('node:module').createRequire(`${process.cwd()}/x.js`);
+    const s = rq(`${process.cwd()}/src/main/combinazioni.js`)._perProve.stato(wc);
+    return JSON.stringify({ dentro: s.dentro, main: s.frame === wc.mainFrame, url: s.frame && s.frame.url });
+  }));
   // Anche muovendo ancora il puntatore vero sulla pagina.
   const b = await page.locator('#vai').boundingBox();
   await page.mouse.move(b.x + 12, b.y + 8, { steps: 4 });
