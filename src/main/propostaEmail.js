@@ -317,12 +317,12 @@ class PropostaEmail {
   _finestraSpostata() {
     if (!this.mostrata || !this.c) return;
     this._arma(this.c.armata);
-    this._evidenzia(false);
+    if (this.c.scia) this.c.scia = 'mossa';
+    else this._evidenzia(-1);
   }
 
   _armata() {
     return !!this.c && this.mostrata && Date.now() - this.c.armataDa >= ARMA_MS;
->>>>>>> origin/main
   }
 
   _nascondi() {
