@@ -669,8 +669,8 @@ for (const tasto of [false, true]) test(`un sito ancora vuoto non apre una fines
     const sito = await sitoCheDisegnaTardi(quando === 'dopo il disegno' ? 200 : 5000, { finestra: true });
     try {
       await testServer.openReady(openTab, `<a href="${sito.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
-      await dueClic(app, quando);
-      expect(sito.ricevuti, `${quando}: i clic arrivati alla pagina`).toBeGreaterThan(0);
+      await dueClic(app, quando, { tasto });
+      expect(sito.ricevuti, `${quando}: i gesti arrivati alla pagina`).toBeGreaterThan(0);
       if (quando === 'dopo il disegno') await expect.poll(() => sito.aperte, { message: 'la finestra chiesta col clic vero' }).toBe(1);
       else expect(sito.aperte, 'finestre aperte dal sito ancora vuoto').toBe(0);
     } finally { await sito.chiudi(); }
