@@ -71,7 +71,7 @@
       if (PEZZO_DI_PAROLA.test(testa) || NON_E_UN_NOME.test(basso) || esclusa(basso)) return null;
       // «Your Delta code is», «Il tuo codice Compass è»: «codice» minuscolo e il nome no, il nome è proprio qualunque cosa
       // dica il dizionario. Resta la maiuscola di inizio frase («Event code: …»).
-      const primaDelNome = /^codic|^code/i.test(m[0]);
+      const primaDelNome = /^(?:codic[ei]|codes?)\s/i.test(m[0]);
       const proprio = /^\p{Lu}/u.test(nome) && /^\p{Ll}/u.test(NOME_DEL_CODICE.exec(m[0])[0]);
       if (proprio && (primaDelNome || !IN_TESTA.test(testa))) return null;
       const davanti = primaDelNome ? null : MAIUSCOLE_PRIMA.exec(testa);
