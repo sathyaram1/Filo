@@ -951,8 +951,19 @@
     security_clipboard_title: 'Cronologia appunti',
     security_clipboard_desc:
       'Quello che hai copiato di recente: Filo lo tiene da parte per riproportelo ' +
-      'quando incolli. Se ci è finita una password o un testo privato, toglilo da qui.',
+      'quando incolli. Se ci è finita una password o un testo privato, toglilo da qui ' +
+      'o chiedilo a Filo. Spenta, quello che copi da quel momento non ci entra più.',
+    security_clipboard_tieni: 'Tieni la cronologia degli appunti',
     security_clipboard_empty: 'Non c\'è niente: nessun testo o immagine copiato di recente.',
+    security_clipboard_empty_off: 'La cronologia è spenta: quello che copi non resta qui.',
+    security_clipboard_hidden: 'Nascosta',
+    security_clipboard_hidden_show: 'Mostra le nascoste (%d)',
+    security_clipboard_hidden_hide: 'Non mostrare le nascoste',
+    security_clipboard_hidden_confirm_one: 'Una è nascosta: sparisce anche quella.',
+    security_clipboard_hidden_confirm_n: '%d sono nascoste: spariscono anche quelle.',
+    security_clipboard_restore: 'Rimetti',
+    security_clipboard_restore_title: 'Rimetti questa voce nella cronologia',
+    security_clipboard_restored: 'Voce rimessa',
     security_clipboard_image: 'Immagine',
     security_clipboard_search: 'Cerca fra le voci copiate…',
     security_clipboard_no_results: 'Nessuna voce copiata corrisponde.',
