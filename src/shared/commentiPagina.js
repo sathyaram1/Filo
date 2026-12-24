@@ -183,7 +183,8 @@
     return s ? { testo: s.slice(0, TETTO_CARATTERI), lunghezza: s.length } : null;
   }
 
-  function leggi(doc) {
+  // `tetto` e `massimo` li alza chi raccoglie tutti i commenti (#3063); `suNodo` riceve l'elemento di ognuno.
+  function leggi(doc, { tetto = TETTO_CARATTERI, massimo = MAX_COMMENTI, suNodo = null } = {}) {
     const d = doc || (typeof document !== 'undefined' ? document : null);
     if (!d || !d.querySelectorAll) return null;
     const commenti = [];
