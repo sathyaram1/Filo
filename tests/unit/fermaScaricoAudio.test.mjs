@@ -47,8 +47,9 @@ const { inattivitaMs, totaleMs } = M._dip;
 const URL_AUDIO = 'https://radio.example/puntata.mp3';
 const pezzoDiAudio = new Uint8Array(1000);
 
-// Un sito che manda un pezzo ogni `ogni` ms, `quanti` volte; dopo l'ultimo tace, o chiude se `chiude`.
-function corpo({ ogni = 10, quanti = Infinity, chiude = false } = {}) {
+// Un sito che manda un pezzo ogni `ogni` ms, `quanti` volte; dopo l'ultimo tace, o chiude se `chiude`. Mai senza fine: chi
+// non sa fermarsi darebbe un processo appeso al posto di un rosso.
+function corpo({ ogni = 10, quanti = 700, chiude = false } = {}) {
   let timer;
   let mandati = 0;
   const stato = { annullato: false };
