@@ -243,6 +243,9 @@ function registerIpcHandlers() {
   // #3179 — il tema delle pagine interne prima del loro primo disegno.
   require('./sfondoDelTema').ascolta(ipcMain);
 
+  // #1986 — la pagina costruita prima del clic sa se è ancora al buio, prima dei suoi script.
+  require('./tabs/paginaPrecostruita').ascolta(ipcMain, indirizzoDelFrame);
+
   // #1974 — le regole che tolgono le pubblicità di YouTube: SINCRONO, devono girare prima degli script del sito.
   ipcMain.on('filo:youtube-regole', (event, href) => {
     try {
