@@ -217,6 +217,13 @@
   const FILE_RIFIUTATO_RE = new RegExp(`${FILE}[^{}]{0,80}?(?:${GUASTO_DEL_FILE}|${NON_VALIDO})|${GUASTO_DEL_FILE}[^{}]{0,80}?${FILE}`
     + `|${NON_VALIDO}(?:(?![:;,.]\\s)[^{}]){0,80}?${FILE}|${FORMATO_NOMINATO}`, 'i');
   const NON_UN_FILE_RE = /\bparam(?:eter)?s?\b|\btools?\b|\bfunctions?\b|\bschema\b/i;
+  // «File» da solo non dice di che tipo: lo dice il formato nella stessa frase. Oltre il punto stanno quelli consigliati.
+  const FORMATO_IMMAGINE_RE = new RegExp(`image/|\\b(?:${FORMATI_IMMAGINE})\\b`, 'i');
+  function tipoDelFile(t, m) {
+    if (!/\bfiles?\b/i.test(m[0]) || /pdf|document/i.test(m[0])) return tipoNominato(m[0]) || 'immagini';
+    const frase = t.slice(m.index, m.index + 200).split(/[;"{}]|\.(?!\w)/)[0];
+    return FORMATO_IMMAGINE_RE.test(frase) ? 'immagini' : tipoNominato(m[0]);
+  }
   // Il rifiuto del contenuto con la sua classe, per chi compone l'errore e per chi lo racconta: { code, ingresso } o null.
   function rifiutoDelContenuto(status, testo) {
     const st = Number(status) || 0;
