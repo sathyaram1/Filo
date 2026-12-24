@@ -147,8 +147,12 @@ Quando `primaIlManutentore.perche` è pieno e `vietata` è vuoto, la domanda non
 va all'owner: la risponde il manutentore con una nota sul lavoro.
 
 ```bash
-node scripts/domanda.mjs smista manutentore --testo "<perché il principio sul tema non basta a chiuderla, o cosa chiede il rilievo>"
+node scripts/domanda.mjs smista manutentore --testo "<perché il principio sul tema non basta a chiuderla, o cosa chiede il rilievo>" [--principio D-<k>]
 ```
+
+Con `perche` vuoto il server la accetta solo se nomini con `--principio` il
+principio che la riguarda (scritto, non contestato): lui li cerca dalle parole
+del titolo e può non vederlo. Senza, è dell'owner: passo 5.
 
 Vale anche se fuori dai riservati il registro non ti arriva: i numeri dei
 principi il server te li dà lo stesso, e il manutentore li legge. Se la domanda
