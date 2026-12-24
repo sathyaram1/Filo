@@ -78,6 +78,11 @@ git -C "<CLONE>" commit -m "<ripartenza.ramo> portato sul ramo nuovo"
 - Le prove del server: `npm ci` la prima volta, poi `npm test` in `<CLONE>/functions`, con `FILO_PUBLIC_REPO` uguale
   al checkout di Filo. Se il lavoro tocca anche l'app, le prove dell'app come sempre. Se il ramo dell'app è uguale a
   main, `finish:check` le salta da sé e lo dice (#3920): quelle del server restano obbligatorie.
+- Chi verifica dichiara i rossi del server che il ramo ha portato: un caso rosso qui che su `origin/main` del server
+  passa (rilancia quel file in un worktree temporaneo di `origin/main`) è un rilievo interno di livello 2, e va anche
+  nella registrazione con `--rosso-server "functions/test/<nome>.test.js › <caso>"`, una volta per caso.
+  `finish:check` le prove del server non le corre: senza l'opzione, a bilanci finiti, il rilievo resterebbe da parte e
+  il cancello rifiuterebbe il lavoro. Le prove del giro rosse per un tuo rilievo non si dichiarano così.
 - Le prove del giro che riguardano il server vanno in `functions/test/` del clone, sul ramo, col nome e i titoli dei
   casi delle prove del giro dell'app, preceduti da `verifica-<numero>-` e con `.test.js` in fondo: è così che il
   cancello le riconosce come prove del giro.
