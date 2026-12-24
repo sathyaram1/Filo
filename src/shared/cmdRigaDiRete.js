@@ -151,6 +151,7 @@
       while (/^(?:return|\[[\w.]+\]|,|!)$/i.test(w[0] || '')) w = w.slice(1);
       if (/^\[[\w.]+\]\$/.test(w[0] || '')) return comeAgisce({ ...p, parole: [w[0].replace(/^\[[\w.]+\]/, ''), ...w.slice(1)] }, fam);
     } else {
+      if (fam === 'posix' && w.some((x) => /\$\(|`/.test(x.replace(/'[^']*'/g, '')))) return ''; // un comando dentro una stringa
       let k = 0;
       while (k < w.length && PRIMA[fam].test(senza(w[k], fam))) k += 1;
       if (k && k < w.length && !lanciatoDa(`${w[k - 1]} `)) return '';
