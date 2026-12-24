@@ -447,7 +447,7 @@
     const m = ETICHETTA_IT.exec(prima) || ETICHETTA_EN.exec(prima) || etichettaMaiuscola(prima);
     const nome = m && String(m[1] || m[2]).toLowerCase();
     if (nome && !UN_VERBO.test(nome)) {
-      return nomeCheNonApre(nome) && !chiusoColPossessivo(prima.slice(0, m.index) + m[0], nome) && !(PER_IL.test(m[0]) && servePer(nome));
+      return nomeCheNonApre(nome) && !chiusoColPossessivo(prima.slice(0, m.index) + m[0], nome) && (!PER_IL.test(m[0]) || SI_NOMINA_SOLO.test(nome));
     }
     if (!scelto && etichettaLunga(prima)) return true;
     const a = ETICHETTA_ALTRE.exec(prima) || ETICHETTA_DE.exec(prima);
