@@ -67,14 +67,28 @@ test('un indirizzo di tutti i giorni non si prende l’avviso', async ({ openTab
   await expect(menuDi(page).locator('.sn-menu .sn-menu-link-warn')).toHaveCount(0);
 });
 
-test('la spiegazione arriva da sola: nel menu non c’è niente da cliccare', async ({ openTab, testServer }) => {
+test('la spiegazione arriva da sola: nel menu non c’è niente da cliccare', async ({ app, openTab, testServer }) => {
   // Il manifesto prometteva «Spiega link» e «Spiegazione», voci che non
   // esistono: la sezione si riempie da sola all'apertura del menu (#725).
+  // Il modello risponde: «Spiega» compare solo quando la spiegazione non arriva (#3444).
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false, apiKeys: { openrouter: 'k-test' },
+      models: { ...globalThis.SN_TEST_MODELS.models, [C.ACTIONS.EXPLAIN]: 'deepseek-flash' }, modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    const t = 'Una risposta del modello.';
+    globalThis.SN_PROVIDER_OPENROUTER = {
+      ...globalThis.SN_PROVIDER_OPENROUTER,
+      complete: async () => ({ text: t, usage: {} }),
+      streamComplete: async ({ onDelta }) => { try { onDelta && onDelta(t); } catch (_) {} return { text: t, usage: {} }; },
+    };
+  });
   const page = await testServer.openReady(openTab, HTML);
   const menu = menuDi(page).locator('.sn-menu');
 
   await page.locator('#falso').click({ button: 'right' });
-  await expect(menu.locator('.sn-menu-inline[data-subject="link"]')).toBeVisible();
+  await expect(menu.locator('.sn-menu-inline[data-subject="link"]')).toContainText('Una risposta del modello.', { timeout: 15_000 });
   await expect(menu.getByText(/^Spieg/)).toHaveCount(0);
   await page.keyboard.press('Escape');
 
