@@ -25,24 +25,33 @@ async function computerFinto(app, { livello = 62, inCarica = false, scheda = nul
     tratto(0, 117, 52, 31, 'b');
     if (a.inCarica) tratto(120, 480, 31, a.livello, 'c');
     else { tratto(120, 237, 31, 96, 'c'); tratto(240, 480, 96, a.livello, 'b'); }
-    globalThis.SN_BATTERIA_MAIN._perProve.storia(punti);
     let giro = 0;
     let modo = 'bilanciata';
     const vivi = new Set(['ms-teams', 'spotify']);
-    globalThis.SN_BATTERIA_MAIN._perProve.usaComputer({
+    // Secondi di processore a ogni lettura: una prova li cambia per cambiare l'ordine delle righe.
+    const pesi = globalThis.__bat.pesi = a.pesi;
+    const cpu = {};
+    const pc = {
       nuclei: 4,
       pannello: a.pannello,
+      adesso: () => Date.now() + (globalThis.__bat.sposta || 0),
+      // Spotify sta davanti, Teams dietro da quando si guarda.
+      davanti: async () => ['f-spotify', 'f-teams'],
+      async luminosita(n) { globalThis.__bat.luce = n; return { ok: true, luminosita: n }; },
       async misura() {
         giro += 1;
         globalThis.__bat.misure += 1;
+        for (const [k, v] of Object.entries(pesi)) cpu[k] = (cpu[k] || 0) + v;
+        const letta = { ...cpu };
+        const ora1 = a.filoVero ? Date.now() : 1000 + giro * 10_000;
         if (a.misuraMs) await new Promise((r) => setTimeout(r, a.misuraMs));
         // Un sistema che non risponde, non un computer senza programmi.
         if (a.parziale) return null;
-        const p = (pid, nome, cpuS, titolo) => ({ pid, padre: 0, nome, cpuS, gpuS: 0, memoriaMB: 420, nato: ora - 200 * MIN, app: titolo ? { chiave: nome, nome: titolo, chiudi: nome } : null });
-        const tutti = [p(1, 'ms-teams', giro * 9, 'Microsoft Teams'), p(2, 'spotify', giro * 2.2, 'Spotify'), p(3, 'filo', 0, null), p(4, 'scheda', giro * 7, null), p(6, 'indicizza', giro * 1.5, null)];
-        return { ora: 1000 + giro * 10_000, gpu: false, luminosita: 70, processi: tutti.filter((x) => !x.app || vivi.has(x.nome)) };
+        const p = (pid, nome, titolo, altro) => ({ pid, padre: 0, nome, cpuS: letta[nome] || 0, gpuS: 0, memoriaMB: 420, nato: ora - 200 * MIN, app: titolo ? { chiave: nome, nome: titolo, chiudi: nome } : null, icona: null, finestre: [], ...altro });
+        const tutti = [p(1, 'ms-teams', 'Microsoft Teams', { finestre: ['f-teams'], icona: a.icona }), p(2, 'spotify', 'Spotify', { finestre: ['f-spotify'] }), p(3, 'filo'), p(4, 'scheda'), p(6, 'indicizza')];
+        return { ora: ora1, gpu: false, luminosita: globalThis.__bat.luce ?? 70, processi: tutti.filter((x) => !x.app || vivi.has(x.nome)) };
       },
-      filo: () => ({
+      filo: a.filoVero ? undefined : () => ({
         ora: 1000 + giro * 10_000,
         processi: [{ pid: 3, cpuS: giro * 0.5, memoriaMB: 260 }, { pid: 4, cpuS: giro * 7, memoriaMB: 610 }],
         schede: a.scheda == null || globalThis.__bat.senzaScheda ? [] : [{ id: a.scheda, nome: 'Il gioco del serpente', url: a.url, pid: [4], usata: ora - 90 * MIN, motivo: null, davanti: false }],
