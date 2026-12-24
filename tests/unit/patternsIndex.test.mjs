@@ -221,7 +221,6 @@ describe('gli indici ↔ patterns/', () => {
 });
 
 describe('il controllo degli indici sa diventare rosso', () => {
-  const riga = (slug, titolo, frase) => `- **[${titolo}](patterns/${slug}.md)**${frase ? ` — ${frase}` : ''}`;
   const parole = (n) => Array.from({ length: n }, (_, i) => `p${i}`).join(' ');
   const lungo = (righe, tetto = 2500) => troppoLungo({ file: 'X.md', testo: `# Indice\n\n${righe.join('\n')}\n`, tetto });
 
