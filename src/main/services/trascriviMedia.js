@@ -466,7 +466,8 @@ async function dallaRete(url, fermo, sorveglianza) {
     if (sorveglianza.motivo()) throw e;
     return { esito: { errore: 'scaricamento', frase: `${url} non si scarica (${(e && e.message) || 'errore di rete'}).` } };
   }
-  const chiudi = async (r) => { try { await r?.body?.cancel?.(); } catch (_) {} };
+  sorveglianza.vivo();
+  const chiudi = async (r) => { try { await sorveglianza.entro(Promise.resolve(r?.body?.cancel?.())); } catch (_) {} };
   if (!res.ok) {
     await chiudi(res);
     return { esito: { errore: 'scaricamento', frase: `${url} risponde ${res.status}: il file non si scarica.` } };
