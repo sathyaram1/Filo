@@ -915,11 +915,13 @@
    * Dopo un riallineamento, dai file in cui la modifica del ramo è cambiata e da quelli che erano in conflitto con main:
    * tutti di servizio (o nessuno) → niente giro nuovo, bastano le prove del server; uno di codice → verifica intera,
    * c'è logica che nessuno ha guardato. Un elenco che manca vale come codice: nel dubbio si verifica. Un riallineamento
-   * per prove rosse (`opz.motivo`) vuole sempre la verifica, qualunque file tocchi (`riallineamentoPerProveRosse`).
+   * per prove rosse (`opz.motivo`, o `opz.rosse` se lo sa il server) vuole la verifica qualunque file tocchi, anche di
+   * servizio; se non ne tocca nessuno no: una verifica sullo stesso contenuto non le cura, e il cancello le ritrova, le
+   * conta e le manda al correttore (#3443).
    */
   function giroDopoRiallineamento(fileRiscritti, opz) {
     const conflitti = opz && opz.conflitti !== undefined ? opz.conflitti : [];
-    const rosse = riallineamentoPerProveRosse(opz && opz.motivo);
+    const rosse = !!(opz && opz.rosse === true) || riallineamentoPerProveRosse(opz && opz.motivo);
     if (!Array.isArray(fileRiscritti) || !Array.isArray(conflitti)) return Object.assign({ giro: 'pieno', codice: null }, rosse ? { proveRosse: true } : {});
     const codice = [...new Set([...fileRiscritti, ...conflitti].map(percorsoGit))]
       .filter((f) => f && !FILE_DI_SERVIZIO.includes(f)).sort();
