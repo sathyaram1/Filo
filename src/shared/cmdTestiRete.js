@@ -129,18 +129,12 @@
       const indirizzo = !attesa && /^["']?https?:\/\/[^\s"'`$]*["']?$/i.test(parola);
       const o = attesa || indirizzo ? null : opzioneDiRete(prog, parola);
       dubbio = dubbio || (o ? !o.certa : false) || (indirizzo ? fam !== 'posix' && incerta(parola, true) : incerta(parola, !!attesa || !!o));
-      // Col valore attaccato l'opzione si legge lo stesso: `-sT.config/x`, staccato, si misura come un percorso.
-      if (dubbio && !(o && o.da > 0)) { out += grezza(parola); attesa = ''; continue; }
-      if (attesa) {
-        out += valoreDiRete(prog, attesa, '') ? testo(attesa, parola) : grezza(parola);
-        attesa = '';
-        continue;
-      }
-      if (indirizzo) { out += '0'; continue; }
+      if (attesa) { out += valoreMisurato(attesa, parola); attesa = ''; continue; }
+      if (indirizzo && !dubbio) { out += '0'; continue; }
       if (o && o.attende) attesa = o.nome;
       if (!o || o.da < 0) { out += grezza(parola); continue; }
-      const valore = parola.slice(o.da);
-      out += `${parola.slice(0, o.da)}${/^--/.test(parola) ? '' : ' '}${!dubbio && valoreDiRete(prog, o.nome, '') ? testo(o.nome, valore) : grezza(valore)}`;
+      // `-sT.config/x`: staccato, il valore si legge come un percorso.
+      out += `${parola.slice(0, o.da)}${/^--/.test(parola) ? '' : ' '}${valoreMisurato(o.nome, parola.slice(o.da))}`;
     }
     return out;
   }
