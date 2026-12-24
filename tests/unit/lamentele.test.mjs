@@ -87,7 +87,7 @@ test('una parola che somiglia a una funzione, o che sta solo nella sua descrizio
   tutte(['il cancello non si apre', 'l\'assistenza non risponde', 'la cartella condivisa non si apre', 'la cartella non si apre',
     'il conto non si apre', 'il contatto non risponde', 'il contratto non si apre', 'il passaporto non si apre', 'la lettura del contatore non funziona',
     'la chat della banca non funziona', 'la home del router non si apre', 'la sveglia del lavoro non suona', 'il fornitore non ha risposto',
-    'il colore non va', 'marco non ha risposto', 'il treno non è partito'], null);
+    'il modem non funziona', 'l\'appuntamento non si apre', 'il colore non va', 'marco non ha risposto', 'il treno non è partito'], null);
 });
 
 test('il guasto detto al passato, con «nn» o con una precisazione resta una lamentela', () => {
