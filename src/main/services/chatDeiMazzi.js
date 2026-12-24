@@ -267,7 +267,8 @@ module.exports = function creaChatDeiMazzi(ctx) {
         if (!testo) st.note.push(`Ho provato a cercare su Scryfall ma la ricerca non è andata a buon fine (la query «${st.ricercaFallita.query}» non è stata accettata). Prova a riformulare la richiesta con parole diverse, o riprova tra poco.`);
       }
       const hadList = st.lastResults.length > 0;
-      let reply = [testo, ...st.note].filter(Boolean).join('\n');
+      const scartate = st.lista && st.lista.scartate;
+      let reply = [testo, ...st.note, scartate && scartate.nota].filter(Boolean).join('\n');
       // Un ordine senza carte nuove è per la lista appena mostrata, che riordina la pagina (#788).
       if (st.ordine && !st.lista && !reply) {
         reply = hadList ? `Ho riordinato la lista per ${S.SORT_WORDS[st.ordine]}.` : 'Non ho una lista di carte da riordinare.';
