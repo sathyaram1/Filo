@@ -274,6 +274,14 @@
     return (calcolo / tot) * QUOTA_RISPARMIO * 100;
   }
 
+  // La parte di consumo che sparisce portando lo schermo a quella luminosità.
+  function percentoLuce(voci, luminosita) {
+    const lista = Array.isArray(voci) ? voci : [];
+    const tot = lista.reduce((a, v) => a + n0(v.watt), 0);
+    const s = lista.find((v) => v.tipo === 'schermo');
+    return s && s.luminosita != null && tot > 0 ? Math.max(0, ((s.watt - wattSchermo(luminosita)) / tot) * 100) : 0;
+  }
+
   // ── Salute ──
 
   function salute(s) {
