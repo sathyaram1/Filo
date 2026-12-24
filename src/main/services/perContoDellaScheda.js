@@ -308,7 +308,8 @@ async function perConto(contesto, url, {
     const headers = { 'User-Agent': ua, Accept: accetta, Referer: referer };
     // La politica dichiarata deve dare lo stesso Referer che mandiamo: il servizio di rete di Chromium annulla le
     // richieste che non tornano.
-    const conCookie = credenziali === 'include' && (!cookieSoloSu || u.hostname === cookieSoloSu) ? 'include' : 'omit';
+    const conCookie = credenziali === 'include' && (!cookieSoloSu || u.hostname === cookieSoloSu)
+      && (!cookieStessoSito || stessoSitoWeb(pagina, u.href)) ? 'include' : 'omit';
     const iniziatore = conCookie === 'include' ? iniziatorePer(origine, u.href) : '';
     const passo = await dip.richiesta(ses, u.href, { headers, credenziali: conCookie, iniziatore, referrerPolicy: referer ? 'strict-origin' : 'no-referrer', signal });
     if (passo.rimando) {
