@@ -9,7 +9,7 @@ import { join } from 'node:path';
 const pref = (id, chiave, valore) => ({ id, name: 'IMPOSTA_PREFERENZA', arguments: JSON.stringify({ chiave, valore }) });
 const COPPIE = [
   ['siteBlock', 'blocco_siti', 'siti_bloccati', 'aggiungi example.org'],
-  ['safeBrowse', 'avviso_siti_pericolosi', 'controlli_rete_siti', 'true'],
+  ['safeBrowse', 'navigazione_sicura', 'controlli_rete_siti', 'true'],
 ];
 
 for (const [ramo, freno, dipende, valore] of COPPIE) {
