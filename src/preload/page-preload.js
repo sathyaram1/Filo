@@ -315,11 +315,9 @@ try {
 // In ogni frame http(s).
 try {
   const loc = (typeof window !== 'undefined' && window.location && window.location.href) || '';
-  if (/^https?:/i.test(loc)) {
-    const sonda = require('./media-staccati.js').installa({ webFrame, ipcRenderer });
-    // #2406 — il volume e l'uscita di questa scheda sola, dall'app Volume della home e dalla chat.
-    require('./volume-scheda.js').installa({ ipcRenderer, window, evento: sonda && `${sonda}-lettore` });
-  }
+  const sonda = /^https?:/i.test(loc) ? require('./media-staccati.js').installa({ webFrame, ipcRenderer }) : null;
+  // #2406 — il volume e l'uscita di questa scheda sola, dall'app Volume della home e dalla chat; anche un file aperto.
+  if (/^(https?|file):/i.test(loc)) require('./volume-scheda.js').installa({ ipcRenderer, window, evento: sonda && `${sonda}-lettore` });
 } catch (_) { /* mai bloccare il caricamento */ }
 
 // #1974 — le pubblicità di YouTube tolte prima che partano, in ogni frame di YouTube (anche i video incorporati), prima
