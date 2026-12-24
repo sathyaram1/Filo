@@ -56,7 +56,7 @@
     design: {
       // 'pipeline': solo un derivato fermo con la sua origine (origine_bloccata), che la segue quando l'owner la libera.
       todo:      ['owner', 'pipeline'],  // l'owner risponde in chat e rimette in coda
-      archived:  ['owner'],  // oppure decide che non si fa
+      archived:  ['owner', 'mittente'],  // oppure decide che non si fa
       unlabeled: ['pipeline'],
       aligned:   ['pipeline'],
     },
