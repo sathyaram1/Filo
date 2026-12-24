@@ -149,11 +149,14 @@ function wireWindowCommon(win, tabs) {
   win.on('enter-full-screen', () => tabs.finestraCambiata(true));
   win.on('leave-full-screen', () => tabs.finestraCambiata(false));
   // Massimizzata o a schermo intero la fila tocca il bordo alto dello schermo: lì la fascia sopra le schede non
-  // sposta la finestra, è delle schede (#2382.1).
+  // sposta la finestra, è delle schede (#2382.1). `massimizzata` da sola: il quadrato dei controlli dice «Ripristina».
   const diBordo = () => {
     if (win.isDestroyed() || win.webContents.isDestroyed()) return;
     const type = globalThis.SN_MSG?.MSG?.WINDOW_AT_SCREEN_EDGE || 'window_at_screen_edge';
-    try { win.webContents.send('filo:broadcast', { type, alBordo: win.isMaximized() || win.isFullScreen() }); } catch (_) {}
+    try {
+      const massimizzata = win.isMaximized();
+      win.webContents.send('filo:broadcast', { type, alBordo: massimizzata || win.isFullScreen(), massimizzata });
+    } catch (_) {}
   };
   for (const ev of ['maximize', 'unmaximize', 'restore', 'enter-full-screen', 'leave-full-screen']) win.on(ev, diBordo);
   win.webContents.on('did-finish-load', diBordo);
