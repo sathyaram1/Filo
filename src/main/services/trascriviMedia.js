@@ -388,13 +388,35 @@ const CODICE_SCHEDA = `(async () => {
     if (b.length > ${T.MAX_BYTE}) return { troppo: b.length };
     let s = '';
     for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
-    return { base64: btoa(s) };
+    return { base64: btoa(s), sorgente: src };
   } catch (_) { return { streaming: true }; }
 })()`;
 
-// → { byte, da, media? } | { sottotitoli, da } | { esito } (il perché per il modello). `analizza`: il rilevatore della
-// finestra di chi chiede, che ferma i siti pericolosi come la lettura delle pagine.
-async function byteDellIndirizzo(url, schede, analizza) {
+// Il vocale di un lettore disegnato dal sito (WhatsApp Web) non sta nel documento: lo conosce solo il mondo dei content
+// script, con la regola su quale e su quando cedere al documento (perLaChat di trascriviMediaPagina.js).
+async function vocaleDellaScheda(wc, quale) {
+  const codice = `globalThis.SN_ACTIONS ? SN_ACTIONS.vocaleDellaScheda(${JSON.stringify({ quale, max: T.MAX_BYTE })}) : null`;
+  try {
+    return await require('./pageRead').conMisuraVera(wc, () => entro(
+      wc.executeJavaScriptInIsolatedWorld(MONDO_CONTENT_SCRIPT, [{ code: codice }]), 120000, 'La pagina non ha dato il vocale in tempo.'));
+  } catch (_) { return null; }
+}
+
+const VOCALE_PERSO = (url) => ({
+  errore: 'vocale',
+  frase: `Nella scheda ${url} c'è un vocale, ma il sito non ne ha dato il file.`,
+  alternativa: 'L\'utente può farlo partire lui una volta e richiederlo.',
+});
+
+const VOCALE_MANCANTE = (quale, totale) => ({
+  errore: 'vocale',
+  frase: `Nella scheda si vedono ${totale} vocali: il numero ${quale} dal basso non c'è. Quelli più vecchi compaiono scorrendo la conversazione.`,
+});
+
+// → { byte, da, media?, sorgente?, vocale? } | { sottotitoli, da } | { esito } (il perché per il modello) | { gia: true }.
+// `analizza`: il rilevatore della finestra di chi chiede, che ferma i siti pericolosi come la lettura delle pagine.
+// `sorgenteNota`: il media già trascritto di questa scheda; se è ancora lui, non si riscarica.
+async function byteDellIndirizzo(url, schede, analizza, { quale = 0, sorgenteNota = '' } = {}) {
   const PageRead = require('./pageRead');
   const fermo = (u) => { const p = PageRead.pericoloso(u, analizza); return p ? { esito: PERICOLOSO(u, p) } : null; };
   const subito = fermo(url);
