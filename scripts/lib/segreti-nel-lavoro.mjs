@@ -48,7 +48,7 @@ const FILE_CHIARE = ['0123456789abcdefghijklmnopqrstuvwxyz', '1234567890'];
 /** Una chiave scritta per una prova: lo dice con una parola, o con sei caratteri in fila. Una vera ci cade 1 volta su migliaia. PURA. */
 export function chiaveFinta(valore) {
   const v = String(valore);
-  if ((LUNGA.test(v) ? PAROLE_NELLA_LUNGA : PAROLE_FINTE).test(v) || /^[a-z]+(-[a-z]+)+$/.test(v)) return true;
+  if ((LUNGA.test(v) ? PAROLE_NELLA_LUNGA : PAROLE_FINTE).test(v) || TROPPO_CORTA.test(v) || /^[a-z]+(-[a-z]+)+$/.test(v)) return true;
   const min = v.toLowerCase();
   for (const fila of FILE_CHIARE) for (let i = 0; i + 6 <= fila.length; i++) if (min.includes(fila.slice(i, i + 6))) return true;
   return false;
