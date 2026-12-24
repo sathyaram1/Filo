@@ -58,8 +58,9 @@ test('home', async ({ app }) => {
 
   await input.fill('');
   await appunti(app, cmd);
+  await input.click();
   await input.click({ button: 'right' });
-  await menuDi(page).locator('.sn-menu-paste-main', { hasText: 'Incolla' }).click();
+  await menuDi(page).scegli('Incolla');
   await expect(input).toHaveValue(cmd);
   log('incolla dal menu', await chiede(page, input));
   await annulla(page);
