@@ -178,7 +178,7 @@ async function raccogli(scarica, id, { anonima = false, avanzamento = null, segn
       inVolo.add(p);
     }
     let sveglia;
-    await Promise.race([...inVolo, new Promise((r) => { sveglia = setTimeout(r, Math.max(0, fine - Date.now()) + 1); })]).finally(() => clearTimeout(sveglia));
+    await Promise.race([...inVolo, fermato, new Promise((r) => { sveglia = setTimeout(r, Math.max(0, fine - Date.now()) + 1); })]).finally(() => clearTimeout(sveglia));
   }
   const fermata = coda.length > 0 || inVolo.size > 0;
 
