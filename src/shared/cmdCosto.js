@@ -9,6 +9,7 @@
   const M = Object.freeze({
     filo: 'copia sul computer il codice di Filo',
     scarica: 'scarica un file da internet',
+    scaricaOpzioni: 'scarica un file con delle opzioni che possono avviare programmi, mandare dati o scrivere altri file',
     clona: 'copia sul computer un progetto da internet, senza lanciarlo',
     noto: 'installa un pacchetto molto usato del suo catalogo, che può lanciare i suoi programmi di installazione',
     ignoto: 'installa un pacchetto che non è fra i più usati del suo catalogo: controlla che sia quello giusto',
