@@ -217,7 +217,7 @@ ${righe}
   expect(r.fonte).toBe('resa');
   expect(r.testo).toContain('costa 1,20 euro');
   expect(Object.keys(forme).filter((k) => r.testo.includes(`SEGRETO_${k}`))).toEqual([]);
-  for (const v of ['intestazione', 'lista0', 'lista29', 'dettagli', 'sopra', 'fondo']) expect(r.testo).toContain(`VISTO_${v}`);
+  for (const v of ['intestazione', 'lista0', 'lista29', 'dettagli', 'sopra', 'blu', 'fondo']) expect(r.testo).toContain(`VISTO_${v}`);
 });
 
 test('uno strato fisso fuori dalla finestra non arriva al modello, uno che si vede sì (#757.1)', async ({ app, testServer }) => {
