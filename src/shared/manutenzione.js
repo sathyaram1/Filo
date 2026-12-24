@@ -1,5 +1,5 @@
 // La sola lettura vista dai client (#2825): dice se `config/manutenzione` è acceso e dà a tutti lo stesso errore.
-// Non scrive e non decide cosa fare di ciò che l'utente ha scritto: lo tengono feedbackOutbox.js e rispostePendenti.js.
+// Non scrive e non decide cosa fare di ciò che l'utente ha scritto: lo tengono feedbackOutbox.js e codeManutenzione.js.
 // Le regole pure (documento, frase, cosa vuol dire acceso) stanno in manutenzioneRegole.js, che ha anche il server.
 
 (function (global) {
