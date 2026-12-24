@@ -226,6 +226,23 @@ test('due disegni non riusciti: «Riprova» sotto il primo rifà il primo, con l
   expect([ultima.prompt, ultima.aspect_ratio]).toEqual(['un gatto', '16:9']);
 });
 
+test('la descrizione ripetuta da «Riprova» non è una frase dell\'utente: un IBAN che sta solo lì non esce', async ({ app }) => {
+  test.setTimeout(120_000);
+  await coiCrediti(app);
+  const h = await home(app);
+  stato.porta = 'IT60X0542811101000000123456';
+  stato.esito = 'rotto';
+  await chiedi(h, 'disegnami un cartello');
+  await h.locator('.dash-riprova-immagine').click({ timeout: 30_000 });
+  await expect(h.locator('.dash-bubble-filo').last()).toContainText('Fatto il giro 1.', { timeout: 30_000 });
+  // Il turno normale che segue ha ancora il messaggio del tasto davanti.
+  await chiedi(h, 'vai avanti');
+  await expect(h.locator('.dash-bubble-filo').last()).toContainText('Fatto il giro 2.', { timeout: 30_000 });
+  expect(stato.esiti).toHaveLength(2);
+  for (const esito of stato.esiti) expect(esito).toMatch(/coordinate bancarie/);
+  expect(await h.evaluate(() => paroleUtente())).toEqual(['disegnami un cartello', 'vai avanti']);
+});
+
 test('due immagini in una richiesta, una sola riuscita: «Riprova» c\'è e rifà solo quella mancata', async ({ app }) => {
   test.setTimeout(120_000);
   await coiCrediti(app);
