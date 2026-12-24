@@ -454,7 +454,7 @@ async function byteDellIndirizzo(url, schede, analizza, { quale = 0, sorgenteNot
   await controlla();
   let res;
   try { res = await _dip.scarica(url, { headers: { accept: 'audio/*,video/*,*/*;q=0.8' } }); } catch (e) {
-    return { esito: { errore: 'scaricamento', frase: `${url} non si scarica (${(e && e.message) || 'errore di rete'}).` } };
+    return niente({ errore: 'scaricamento', frase: `${url} non si scarica (${(e && e.message) || 'errore di rete'}).` });
   }
   const chiudi = async (r) => { try { await r?.body?.cancel?.(); } catch (_) {} };
   if (!res.ok) {
