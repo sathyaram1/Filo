@@ -28,6 +28,7 @@ const TESTO = [
   'case $x in a|b) grep "x|curl" a;; (c) ls;; esac; grep "y|curl" b',
   'X=$(grep -c "x|curl" f); echo $((1<<3)) "$X"',
   'cat <<< "a; curl b"',
+  "echo \"${x#'a'} ${y:-b}\"; for ((i=0;i<3;i++)); do ls; done; [[ $x =~ ^(a|b)$ ]] && ls",
   // Un commento non è un comando, e il suo apostrofo non apre niente.
   "ls # l'altra; curl no\necho \"ok\"",
   'npm run manutentore -- nota 1 - <<FINE\nil costo è $X; curl no, `date` e $(git log -1)\nFINE',
