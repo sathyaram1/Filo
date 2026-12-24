@@ -107,7 +107,6 @@
         menuRigheSelezione: 'menuNelloStrato.righeSelezione',
         traduzioneNascoste: 'traduzionePagina.nascoste',
         letturaPagineAccessi: 'letturaPagineAccessi',
-        commentiTutti: 'commentiTutti.modo',
         bluetoothSondaggio: 'bluetoothSondaggio',
         bluetoothSondaggioFuori: 'bluetoothSondaggioFuori',
         bluetoothAccesi: 'bluetoothAccesi',
@@ -138,11 +137,6 @@
         doppioCtrlAcceso: 'doppioCtrl.acceso',
         doppioCtrlSoglia: 'doppioCtrl.sogliaMs',
         ricercaFiloPausa: 'ricercaFilo.pausaMs',
-        riflessioneAccesa: 'riflessione.acceso',
-        riflessioneOra: 'riflessione.ora',
-        riflessionePausa: 'riflessione.pausaMin',
-        riflessioneBatteria: 'riflessione.batteriaMin',
-        riflessioneSpesa: 'riflessione.spesaMax',
         tabPreviewRitardo: 'tabPreview.ritardoMs',
         ctrlTabElenco: 'ctrlTab.elencoMs',
       },
@@ -151,8 +145,6 @@
         bluetoothPreferiti: 'bluetoothPreferiti',
         scorciatoieFilo: 'scorciatoie.*',
         doppioToccoLettere: 'doppioTocco.lettere',
-        riflessioneArgomenti: 'riflessione.argomenti.*',
-        paroleBarra: 'paroleBarra.*',
         autonomia: 'autonomia.livello',
         altreAppElenco: 'altreApp.applicazioni',
       },
@@ -179,8 +171,6 @@
         TERMINALE_FIDATI: 'legge gli autori a cui hai dato fiducia nel terminale per mostrarli: non salva niente',
         TERMINALE_TOGLI_FIDATO: 'toglie la fiducia a un autore del terminale: la fiducia nasce e si toglie fuori dalla chat, che apre la pagina lì',
         OPEN_URL: 'apre una pagina collegata: non salva niente',
-        FILO_RIFLESSIONE: 'legge i titoli degli argomenti della riflessione per disegnarne gli interruttori: non salva niente',
-        STIMA_COSTO_FUNZIONE: 'legge la stima del costo della riflessione col modello scelto, da mostrare accanto al tetto: non è un valore da cambiare',
         SISTEMA_COMANDA: 'legge i dispositivi Bluetooth abbinati per scrivere il nome accanto all’indirizzo dei preferiti: non cambia niente',
         REGISTRA_TASTI: 'lascia arrivare alla pagina i tasti premuti mentre si registra una scorciatoia: dalla chat la combinazione si scrive (scorciatoia)',
         CONTATORI_EVENTO: 'conta per i contatori anonimi cosa si rimette di serie (#1471): non salva niente e non legge impostazioni',
@@ -231,7 +221,6 @@
         'fp-mode-default': 'security.fingerprint.mode',
         'fp-mode-privacy': 'security.fingerprint.mode',
         'sec-tetto-acquisto': 'acquistiPagina.tettoPerAcquisto',
-        'sec-clip-tieni': 'security.cronologiaAppunti',
       },
       gruppi: { 'sec-cookies-banners': 'security.cookies.bannerSites', 'sec-delicate-campi': 'security.pagineDelicate.nonDelicati', 'privacy-chiedi': 'security.privacy.chiedi', 'sec-cookies-accessi': 'security.cookies.loggedSites', 'sec-cookies-riquadri': 'security.cookies.embedSites', 'sec-safebrowse-fidati': 'security.safeBrowse.trustedSites', 'sec-cat-list': 'security.siteBlock.categorie', 'sec-popup-consentiti': 'security.popupConsentiti', 'sec-adblock-eccezioni': 'security.adblock.eccezioni', 'sec-riquadri-nascosti': 'security.riquadriNascosti', 'sec-venditori': 'acquistiPagina.venditori' },
       altrove: { 'sec-perm-list': 'permessiSiti' },
@@ -261,9 +250,9 @@
         CANCELLA_TUTTI_I_DATI: 'pulsante che fa un’azione (cancella tutti i dati di Filo con la parola scritta): resta nella pagina, la chat ci porta con scheda(apri) e non cancella',
         CANCELLA_TUTTI_I_DATI_STATO: 'dice alla conferma di «Cancella tutti i dati di Filo» se c’è un’identità dei crediti da tenere: non è un valore da cambiare',
         GET_CLIPBOARD_HISTORY: 'la cronologia appunti è un dato dell’utente (anche password copiate), non un’impostazione: si legge nella pagina',
-        REMOVE_CLIPBOARD_ENTRY: 'TOGLI_APPUNTI',
-        RESTORE_CLIPBOARD_ENTRY: 'RIMETTI_APPUNTI',
-        CLEAR_CLIPBOARD_HISTORY: 'TOGLI_APPUNTI',
+        REMOVE_CLIPBOARD_ENTRY: 'pulsante che fa un’azione (toglie una voce della cronologia appunti): resta nella pagina',
+        CLEAR_CLIPBOARD_HISTORY: 'pulsante che fa un’azione (svuota la cronologia appunti): resta nella pagina',
+        RIMETTI_APPUNTO: 'pulsante che fa un’azione (rimette negli appunti una voce della cronologia): resta nella pagina',
       },
     },
     options: {
@@ -360,11 +349,6 @@
       const TC = global.SN_TAB_COLOR;
       return TC && Array.isArray(TC.IDENTITY_PARAM_META) ? TC.IDENTITY_PARAM_META.map((m) => `tabColor.${m.key}`) : [];
     }
-    // Gli argomenti della riflessione, ognuno col suo interruttore; le parole imparate sono una riga sola, l'elenco.
-    if (base === 'riflessione.argomenti') {
-      return Object.keys((global.SN_CAMBI && global.SN_CAMBI.VOCI) || {}).filter((k) => k.startsWith(`${base}.`) && !jolly(k));
-    }
-    if (base === 'paroleBarra') return ['paroleBarra'];
     return [];
   }
 
@@ -404,7 +388,6 @@
     if (has(ALTROVE, percorso)) return ALTROVE[percorso].nome;
     // SN_CAMBI non ha il livello (autonomia.* sta fra le sue escluse): il nome è quello della sezione di Preferenze (#1117).
     if (percorso === 'autonomia.livello') return 'livello di autonomia (Autonomia di Filo)';
-    if (percorso === 'paroleBarra') return 'parole imparate per la ricerca e i comandi della home';
     if (percorso.startsWith('themeTokens.')) {
       const T = global.SN_THEME_TOKENS;
       const t = T && T.get ? T.get(percorso.slice(12)) : null;
@@ -574,10 +557,6 @@
       const AP = global.SN_APP_PERMESSE;
       const l = AP.scelte(settings).map((x) => `${x.nome} → ${AP.ETICHETTE[x.stato].toLowerCase()}`);
       return l.length ? `${l.join(', ')}; le altre chiedono la prima volta` : 'nessuna scelta: ogni applicazione chiede la prima volta';
-    }
-    if (percorso === 'paroleBarra') {
-      const l = Object.keys(v && typeof v === 'object' ? v : {});
-      return l.length ? `${l.slice(0, MAX_ELENCO).join(', ')}${l.length > MAX_ELENCO ? ` e altre ${l.length - MAX_ELENCO}` : ''}` : 'nessuna';
     }
     const K = global.SN_CAMBI;
     const voce = K && K.voce ? K.voce(percorso) : null;
