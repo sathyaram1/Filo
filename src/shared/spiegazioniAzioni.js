@@ -124,7 +124,7 @@
     ['copia link', 'Mette negli appunti l\'indirizzo, da incollare dove vuoi.'],
     ['copia il link', 'Mette negli appunti l\'indirizzo, da incollare dove vuoi.'],
     ['copia url', 'Mette negli appunti l\'indirizzo, da incollare dove vuoi.'],
-    ['gioca', 'Apre una partita di prova col mazzo.'],
+    ['gioca', 'Apre il gioco.'],
     ['interrompi lettura', 'Ferma la lettura ad alta voce.'],
     ['metti nel «+»', 'Porta l\'icona fra quelle che servono di rado, dietro il «+».'],
     ['mostra originale', 'Rimette la pagina nella sua lingua.'],
