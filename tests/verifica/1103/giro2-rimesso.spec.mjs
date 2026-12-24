@@ -48,7 +48,13 @@ test('la riga «Rimesso al suo posto» ha il disegno, dal vivo e nella chat riap
     await app.evaluate((_e, c) => globalThis.SN_CLOSE_FILO_CHAT(c), id);
     await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(id)}`);
     await expect(page.locator('.dash-bubble').last()).toContainText('Rimesso tutto.', { timeout: 15_000 });
-    await guarda('riaperta');
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: 'tests/.shots/1103-g2-riaperta.png' });
+    const viste = await page.locator('.dash-activity-row').evaluateAll((els) => els.map((e) => [e.innerText, e.querySelector('.dash-activity-row-icon')?.dataset.icona, !!e.querySelector('svg')]));
+    console.log('riaperta', JSON.stringify(viste));
+    expect(viste.length).toBeGreaterThan(0);
+    expect(viste.every((v) => v[2])).toBe(true);
+    expect(JSON.stringify(viste)).toContain('Rimesso al suo posto');
   } finally {
     await ripristina(app);
     togliCartella(dir);
