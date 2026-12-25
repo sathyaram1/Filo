@@ -1457,6 +1457,8 @@
       if (vuole(`lunghezzaRisposte.${f}`)) $(id).value = lr[f] == null ? '' : String(lr[f]);
     }
     if (vuole('corsiaVeloce.soglia')) $('corsiaSoglia').value = percentoCorsia(settings.corsiaVeloce && settings.corsiaVeloce.soglia);
+    if (vuole('corsiaVeloce.bozza')) $('corsiaBozza').checked = !(settings.corsiaVeloce && settings.corsiaVeloce.bozza === false);
+    scriviRicordi(settings.ricordi, vuole);
     const ac = settings.avvisoCrediti || {};
     if (vuole('avvisoCrediti.attivo')) $('avvisoCreditiAttivo').checked = ac.attivo !== false;
     for (const [k, id] of CAMPI_CREDITI) {
