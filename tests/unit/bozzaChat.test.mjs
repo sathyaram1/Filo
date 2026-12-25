@@ -111,22 +111,19 @@ test('una lettura caduta sulla bozza si rifà all\'invio; un invio fermato no', 
 });
 
 test('il livello di privacy decide: «Chiedi sempre» non prepara, in incognito vale il suo livello', async () => {
-  const L = globalThis.SN_LIVELLI_PRIVACY;
+  const con = (privacy) => ({ security: { privacy } });
   const casi = [
     [{}, false, true], [{}, true, false],
-    [{ privacy: { livello: 'anticipo' } }, false, true],
-    [{ privacy: { livello: 'delicate' } }, false, true],
-    [{ privacy: { livello: 'sempre' } }, false, false],
-    [{ privacy: { livello: 'sempre', incognito: 'delicate' } }, true, true],
+    [con({ livello: 'anticipo' }), false, true],
+    [con({ livello: 'delicate' }), false, true],
+    [con({ livello: 'sempre' }), false, false],
+    [con({ livello: 'anticipo', incognito: 'sempre' }), true, false],
+    [con({ livello: 'sempre', incognito: 'delicate' }), true, true],
   ];
   for (const [settings, incognito, atteso] of casi) {
-    const r = L.regola(settings);
-    const vale = (incognito ? r.incognito : r.livello);
-    assert.equal(Bozza.livelloConsente(settings, incognito), vale !== 'sempre');
-    if (!settings.privacy) assert.equal(Bozza.livelloConsente(settings, incognito), atteso, `di serie, incognito ${incognito}`);
     const b = banco({ settings, incognito });
-    assert.equal(await b.bozze.prepara(b.scheda, 'tema scuro'), vale !== 'sempre');
-    assert.equal(b.letture.length, vale !== 'sempre' ? 1 : 0);
+    assert.equal(await b.bozze.prepara(b.scheda, 'tema scuro'), atteso, JSON.stringify([settings, incognito]));
+    assert.equal(b.letture.length, atteso ? 1 : 0);
   }
 });
 
