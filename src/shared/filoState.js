@@ -350,9 +350,9 @@
       aggiungi('TEMPO', righe);
     }
     if (state.sistema !== undefined) {
-      // Torna alla chat a ogni cambio, batteria compresa: la sezione dice di rispondere da qui a «quanta batteria ho?».
-      const { righe, nomi } = righeSistema(state.sistema);
-      aggiungi('SISTEMA', righe, null, daFuori(nomi, 'dai nomi di reti e dispositivi'));
+      // Torna alla chat a ogni cambio di un valore, non dell'ora della lettura.
+      const { righe, nomi } = righeSistema(state.sistema, { perChat });
+      aggiungi('SISTEMA', righe, perChat ? righe.slice(1).join('\n') : null, daFuori(nomi, 'dai nomi di reti e dispositivi'));
     }
     // USO DELLA SETTIMANA — a «quanto mi resta?» si risponde da qui. Torna alla chat quando cambia la cifra o lo stato.
     if (state.settimana) {
