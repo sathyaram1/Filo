@@ -780,6 +780,7 @@ test('l\'esito di un comando ripescato da solo dal filo fa chiedere conferma a u
   await primaScheda(app);
   await seminaComando(app, { chat: 'appunti-vecchi', oreFa: 6 * 24 });
   await preparaModello(app, [{ text: '', tools: [{ name: 'NAVIGA', args: { url: LINK } }] }, { text: 'Fatto.' }]);
+  await accendiRicordi(app);
   const r = await app.evaluate(() => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'cosa c\'era negli appunti di Lisbona?', threadHistory: [], chatId: 'scheda-nuova' }));
   const [primo] = await chiamate(app);
   const k = posDomanda(primo);
