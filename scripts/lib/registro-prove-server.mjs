@@ -14,6 +14,12 @@ import { dentroProveGiro } from './solo-tolte.mjs';
 export const FILE_PROVE_SERVER = 'filo-prove-server.json';
 const SHA = /^[0-9a-f]{40}$/;
 
+// Non all'import: dispatch parte anche da una copia degli strumenti senza src/shared (come in dispatch-config).
+const delGiroSulServer = (f) => {
+  createRequire(import.meta.url)('../../src/shared/verifierRound.js');
+  return globalThis.SN_VERIFIER_ROUND.dentroProveServer(f);
+};
+
 /** Il lavoro server di questo clone di worker: { clone, server, main }, o null se il lavoro sta tutto nell'app. */
 export function lavoroServer(root, { cartella = cartellaDelServer, marcatore = marcatoreWorker } = {}) {
   if (!marcatore(root)) return null;
