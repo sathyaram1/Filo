@@ -125,8 +125,8 @@ export function righeBiglietti(b) {
   const n = (x) => (x === null || x === undefined || !Number.isFinite(Number(x)) ? '-' : String(Number(x)));
   const voci = Object.entries(b.voci || {});
   return ['Biglietti dell\'ultima ora, per voce:',
-    ...(voci.length ? voci.map(([k, v]) => `- ${unaRiga(k)}: nati ${n(v && v.nati)}, mai aperti ${n(v && v.maiAperti)}, `
-      + `emissione più lenta ${n(v && v.emissioneMaxS)} s`) : ['- nessun biglietto'])];
+    ...(voci.length ? voci.map(([k, v]) => `- ${unaRiga(k)}: nati ${n(v && v.nati)}, mai aperti ${n(v && v.maiAperti)}`)
+      : ['- nessun biglietto'])];
 }
 
 function numeriDelConto(c) {
