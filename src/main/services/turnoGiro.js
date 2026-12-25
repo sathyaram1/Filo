@@ -16,9 +16,10 @@ const {
 } = require('./osservazioniPerModello');
 const { handleAIRequest } = require('./chiamateModello');
 const { appendToChatArchive } = require('./archivioChat');
-const { releaseOnboardingResume, togliTurno, seguitoPreso, NOTA_SEGUITO } = require('./turniInCorso');
+const SeguitiInAttesa = require('./seguitiInAttesa');
+const { releaseOnboardingResume, togliTurno, NOTA_SEGUITO } = require('./turniInCorso');
 const { finestreDeiModelli, letturaRipartita } = require('./turnoFinestra');
-const { archiviaGiaFatto, confermaDaEsito } = require('./turnoChiusura');
+const { archiviaGiaFatto, confermaDaEsito, senzaNote } = require('./turnoChiusura');
 
 async function eseguiGiri(T) {
   const {
