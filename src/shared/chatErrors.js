@@ -161,7 +161,14 @@
   const NOMI = '(?:[ _-](?:inputs?|contents?|modalit(?:y|ies)|parts?|blocks?|messages?|attachments?|uploads?|understanding|analysis|files?|documents?)\\b)*';
   const AL_MODELLO = '\\s+(?:by|for|with|on|in|from|via)\\s+(?:(?:[\\w/.:-]+\\s+){0,5}?["\'`\\\\]*(?:models?|endpoints?|providers?|deployments?|hosts?|apis?|servers?|backends?)\\b'
     + '|["\'`\\\\]*(?!(?:image|audio|video|application)/)[\\w.-]+/[\\w.:-]+|["\'`\\\\]*[a-z][\\w.]*-[\\w.-]*\\d)';
-  const FINE = `(?=\\s*(?:$|[.,;)\\]}"'\`\\\\!?]|[/&]\\s*[a-z]|(?:and|or|but|so|because|since|yet|currently|at)\\b)|${AL_MODELLO})`;
+  // Dopo una barra ci va un altro tipo («image/video»): un formato («image/gif») parla di quel file.
+  const FINE = `(?=\\s*(?:$|[.,;)\\]}"'\`\\\\!?]|&\\s*[a-z]|/\\s*(?:input[ _-]|${TIPO.replace('(', '(?:')}\\b|pictures?\\b|photos?\\b|text\\b)|(?:and|or|but|so|because|since|yet|currently|at)\\b)|${AL_MODELLO})`;
+  // Il formato che ogni modello capace legge vale per il tipo intero.
+  const FORMATO_DI_TUTTI = '(?:\\b(image)/(?:png|jpe?g|\\*)|application/(pdf)\\b|\\b(audio)/(?:wav|mpeg|mp3)\\b|\\b(video)/mp4\\b)';
+  const APICI = '["\'`\\\\]*';
+  const PARTE = '(?:(?:user|message|input|content|part|block|chunk|media|mime|file)[ _])*';
+  // Il tipo detto come valore di un campo («type: image_url»): chi lo rifiuta non accetta quel tipo, qualunque sia il file.
+  const CAMPO_TIPO = `(?:(?:unsupported|invalid|unknown|unexpected|unrecogni[sz]ed) ${PARTE}(?:types?|value|variant|modality)|input tag)\\b(?: for ${APICI}[\\w.[\\]]+${APICI}(?=[:\\s]))?`;
   const NON = '(?:does ?n[o\'’]t|do ?n[o\'’]t|can ?not|can[\'’]t|(?:un|not )able to)(?: currently)?';
   const ANNUNCIO = '(?:any |an? |the (?=input))?(?:input )?';
   const HOST_INGRESSO = [
@@ -170,9 +177,13 @@
     `\\b(?:model|endpoint|provider|deployment|host)\\b[^.:;]{0,60}?${NON} (?:process|handle|read|see|view|understand) ${ANNUNCIO}${TIPO}\\b${NOMI}${FINE}`,
     `can ?not (?:process|handle|read) ((?:image|audio|video|pdf) files|images|videos|pdfs|files|documents)${FINE}`,
     `(?:^|[.:;,!?("'\`\\\\n{\\[/]\\s*|\\b(?:input|any|and|or|that|but|because|since|as|sorry|currently|with|model)\\s+)(?:input )?${TIPO}\\b${NOMI} (?:is|are)(?: currently| yet)? (?:not (?:currently |yet )?(?:supported|accepted)${FINE}|only supported${AL_MODELLO})`,
-    `unsupported (?:content[ _]type|content|input(?:[ _]type)?|modality|media[ _]type|file[ _]type)\\b[:\\s='"\`\\\\(]*[^."{}/,:;]{0,30}?(?:\\b(image_url|input_image|input_audio|input_file)\\b|\\b${TIPO}\\b(?![/-])${NOMI}${FINE}`
-      // Il formato che ogni modello capace legge vale per il tipo intero.
-      + '|\\b(image)/(?:png|jpe?g|\\*)|application/(pdf)\\b|\\b(audio)/(?:wav|mpeg|mp3)\\b|\\b(video)/mp4\\b)',
+    `unsupported (?:content[ _]type|content|input(?:[ _]type)?|modality|media[ _]type|file[ _]type)\\b[:\\s='"\`\\\\(]*[^."{}/,:;]{0,30}?(?:\\b(image_url|input_image|input_audio|input_file)\\b|\\b${TIPO}\\b(?![/-])${NOMI}${FINE}|${FORMATO_DI_TUTTI})`,
+    `${CAMPO_TIPO}[:\\s='"\`\\\\(]*(?:${TIPO}\\b(?![/-])${NOMI}${FINE}|${FORMATO_DI_TUTTI})`,
+    `(?:expected|only) (?:one of )?${APICI}(?:input_)?text\\b[^{}]{0,40}?\\b(?:got|received|found) ${APICI}${TIPO}\\b(?![/-])`,
+    `(?:${NON} (?:support|accept)s? ${APICI}${FORMATO_DI_TUTTI}|${FORMATO_DI_TUTTI}${APICI} (?:is|are) not (?:supported|accepted))`,
+    `\\b${TIPO}${APICI} (?:(?:is|are) not (?:an? )?(?:valid|supported|accepted|recogni[sz]ed)|(?:is|are) (?:an? )?(?:invalid|unsupported|unknown)) ${PARTE}(?:types?|value|variant|modality)\\b`,
+    // Fra apici è il nome del campo, non la foto di chi scrive.
+    `["'\`]${TIPO}["'\`\\\\]+(?: ${PARTE}(?:types?|parts?|blocks?))? (?:is|are) not (?:supported|accepted)${FINE}`,
   ].map((r) => new RegExp(r, 'i'));
   // Come sta quel file: detto nella stessa frase del rifiuto, il rifiuto è del file.
   const STATO_DEL_FILE = 'decod|corrupt|damaged|malformed|truncated|unreadable|encrypt|password|too (?:large|big|small|long)|(?:larg|bigg|small|long)er than|exceed';
@@ -194,11 +205,25 @@
 
   // Il file che il servizio non ha voluto o saputo aprire: il tipo nominato vicino a un segno del suo stato, del suo
   // formato o della lettura fallita. Una frase che parla di parametri o di strumenti non è di un file.
+  const FORMATI_IMMAGINE = 'gif|svg|jpe?g|png|webp|bmp|hei[cf]|avif|tiff?';
   const FILE = '\\b(?:images?|image_url|input_image|pictures?|photos?|input_file|input_audio|audio|videos?|pdfs?|files?|documents?)\\b';
-  const GUASTO_DEL_FILE = `(?:${STATO_DEL_FILE}|dimensions?\\b|resolution|pixels?\\b|\\d\\s?mb\\b|\\bformats?\\b|image/\\w|media[ _]type|\\bmime|\\b(?:jpe?g|png|webp|bmp|heic|tiff)\\b|animated|base64|\\binvalid\\b|not (?:a )?valid\\b`
+  const GUASTO_DEL_FILE = `(?:${STATO_DEL_FILE}|dimensions?\\b|resolution|pixels?\\b|\\d\\s?mb\\b|\\bformats?\\b|image/\\w|media[ _]type|\\bmime|\\b(?:${FORMATI_IMMAGINE})\\b|animated|base64`
     + '|(?:can ?not|can[\'’]t|could ?n[o\'’]t|unable to|failed to|error) (?:be )?(?:process|handl|read|open|load|pars|download|fetch|identif|recogni[sz])|failed)';
-  const FILE_RIFIUTATO_RE = new RegExp(`${FILE}[^{}]{0,80}?${GUASTO_DEL_FILE}|${GUASTO_DEL_FILE}[^{}]{0,80}?${FILE}`, 'i');
+  // «Non valido» prima del file vale solo se parla di lui: oltre una pausa («Invalid request: …») è di un'altra cosa.
+  const NON_VALIDO = '(?:\\binvalid\\b|not (?:represent )?(?:a )?valid\\b)';
+  // Il formato per esteso nomina da sé il file e la causa.
+  const FORMATO_NOMINATO = `(?<![\\w/.-])(?:image|audio|video)/(?!(?:${TIPO.slice(1, -1)}|text)\\b)[a-z]|unsupported (?:input )?(?:image|audio|video)(?: file)?[ _]types?\\b`
+    + `|\\b(?:${FORMATI_IMMAGINE})s?(?: files?)? (?:is|are) not (?:supported|accepted)`;
+  const FILE_RIFIUTATO_RE = new RegExp(`${FILE}[^{}]{0,80}?(?:${GUASTO_DEL_FILE}|${NON_VALIDO})|${GUASTO_DEL_FILE}[^{}]{0,80}?${FILE}`
+    + `|${NON_VALIDO}(?:(?![:;,.]\\s)[^{}]){0,80}?${FILE}|${FORMATO_NOMINATO}`, 'i');
   const NON_UN_FILE_RE = /\bparam(?:eter)?s?\b|\btools?\b|\bfunctions?\b|\bschema\b/i;
+  // «File» da solo non dice di che tipo: lo dice il formato nella stessa frase. Oltre il punto stanno quelli consigliati.
+  const FORMATO_IMMAGINE_RE = new RegExp(`image/|\\b(?:${FORMATI_IMMAGINE})\\b`, 'i');
+  function tipoDelFile(t, m) {
+    if (!/\bfiles?\b/i.test(m[0]) || /pdf|document/i.test(m[0])) return tipoNominato(m[0]) || 'immagini';
+    const frase = t.slice(m.index, m.index + 200).split(/[;"{}]|\.(?!\w)/)[0];
+    return FORMATO_IMMAGINE_RE.test(frase) ? 'immagini' : tipoNominato(m[0]);
+  }
   // Il rifiuto del contenuto con la sua classe, per chi compone l'errore e per chi lo racconta: { code, ingresso } o null.
   function rifiutoDelContenuto(status, testo) {
     const st = Number(status) || 0;
@@ -207,7 +232,7 @@
     if (tipo) return { code: 'INGRESSO_NON_LETTO', ingresso: tipo };
     if (![400, 413, 415, 422].includes(st) || CREDITO_FORNITORE_RE.test(t) || NON_UN_FILE_RE.test(t)) return null;
     const m = FILE_RIFIUTATO_RE.exec(t);
-    return m ? { code: 'FILE_NON_LETTO', ingresso: tipoNominato(m[0]) || 'immagini' } : null;
+    return m ? { code: 'FILE_NON_LETTO', ingresso: tipoDelFile(t, m) } : null;
   }
   const FRASI_FILE = {
     immagini: 'il servizio AI non è riuscito a leggere un\'immagine di questa richiesta: rimandala come PNG o JPEG, o più piccola.',
