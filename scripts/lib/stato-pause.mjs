@@ -115,6 +115,20 @@ export function righeAvvii(avvii) {
   ];
 }
 
+/**
+ * I biglietti dell'ultima ora nati e mai aperti, per voce (#3894): un numero sopra zero è una risposta persa per strada o
+ * una sessione morta appena nata. L'emissione vicina al minuto è quella che si perde. PURA.
+ */
+export function righeBiglietti(b) {
+  if (b === undefined) return ['Biglietti dell\'ultima ora: il server non li conta ancora.'];
+  if (!b || typeof b !== 'object' || b.nonLetti) return ['Biglietti dell\'ultima ora: non letti.'];
+  const n = (x) => (x === null || x === undefined || !Number.isFinite(Number(x)) ? '-' : String(Number(x)));
+  const voci = Object.entries(b.voci || {});
+  return ['Biglietti dell\'ultima ora, per voce:',
+    ...(voci.length ? voci.map(([k, v]) => `- ${unaRiga(k)}: nati ${n(v && v.nati)}, mai aperti ${n(v && v.maiAperti)}, `
+      + `emissione più lenta ${n(v && v.emissioneMaxS)} s`) : ['- nessun biglietto'])];
+}
+
 function numeriDelConto(c) {
   const n = (x) => (Number.isFinite(Number(x)) && x !== null && x !== '' ? String(Number(x)) : '-');
   // Nella storia chi tiene un posto è già una riga senza battito (pacemaker.contoDellaStoria).
