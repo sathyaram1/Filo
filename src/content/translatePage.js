@@ -725,14 +725,20 @@
     if (g === 'shown' || g === 'background') nuovo = true;
     else if (g === 'folded') { if (hiddenFrames.indexOf(f) < 0) hiddenFrames.push(f); revealedDirty = true; }
     else if (g === 'inline') {
+      // Scritto dalla pagina: lo legge il giro, che al passaggio dopo prende il testo ancora in lingua originale. Quello
+      // già tradotto non è nuovo perché è arrivata l'ultima immagine (#1290.5).
       const body = Extract.inlineFrameBody(f);
-      nuovo = !!(body && testoDaTradurre(body.textContent));
+      const dentro = body && Extract.testoEntrato(body, modoUltimo);
+      if (!dentro) return;
+      if (tieniChiuse(dentro.nascosti)) revealedDirty = true;
+      if (dentro.testo) segnaNuovo();
+      return;
     }
     if (!nuovo) return;
     if (caricoAtteso.riquadri.has(f)) {
       const n = caricoAtteso.riquadri.get(f);
       caricoAtteso.riquadri.delete(f);
-      if (haRisposto(n)) return;
+      if (haRisposto(n) && !(caricoAtteso.ignoti.has(n) && caricoAtteso.giaCarichi.has(n))) return;
       if (!caricoAtteso.finito) { caricoAtteso.sospesi.push(n); return; }
     }
     if (pageTranslating) riquadroNelGiro = true;
