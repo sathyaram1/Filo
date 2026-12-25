@@ -977,7 +977,10 @@ decisa e la richiesta non si riapre) lo danno anche `ownerMerge` e il cancello
 (`approvalState`), e ogni strada lo racconta (#486). Un lavoro server non si fonde
 da lì (#1230): la pratica torna in revisione e passa dal cancello del server,
 prima l'app e poi il server (esiti in più: `attesa_server`, `server_al_pc`,
-`rimandato`, `all_owner`); allo stesso modo il sì a un suo blocco L5 la chiude
+`rimandato`, `all_owner`). Se un'altra domanda aperta ferma il lavoro, il salto
+resta registrato e risponde `attesa_domanda` (#3735): data quella risposta, il
+lavoro ripassa dalla verifica. Se il ramo, dell'app o del server, non è più
+quello dei controlli, risponde `mosso` e non scrive niente. Allo stesso modo il sì a un suo blocco L5 la chiude
 solo col server su main. Le regole Firestore ammettono
 `livelli` nei due rami di triage con vincolo di forma (mappa con al più
 `l3`/`l4`, testo cifrato ≤ 20.000).

@@ -563,6 +563,18 @@ test('il cancello non fonde (suite non verde): la pratica resta in lavorazione, 
   assert.equal(senza.alCancello.length, 1, 'senza registro vale la punta letta su origin');
 });
 
+test('un rifiuto del cancello del server arriva intero, ogni file e riga compresi, e un controllo non letto si dice a parole (#3735)', () => {
+  const punti = Array.from({ length: 12 }, (_, i) => `server: functions/src/routine/modulo${i}.js, riga ${i + 1}`).join('; ');
+  const detail = `nelle modifiche c’è qualcosa che sembra una chiave o un segreto (${punti}). Toglila dal codice.`;
+  const guasto = messageForServerMerge(classifyServerMerge(200, { result: { ok: false, reason: 'segreto', detail } }), 'worker/x');
+  assert.ok(guasto.includes(punti), guasto);
+  const rifiuto = messageForServerMerge(classifyServerMerge(400, { error: { message: detail } }), 'worker/x');
+  assert.ok(rifiuto.includes(detail), rifiuto);
+  const nonLetto = messageForServerMerge(classifyServerMerge(200, { result: { ok: false, reason: 'l5_illeggibile', detail: 'si rifà da solo' } }), 'worker/x');
+  assert.match(nonLetto, /controllo automatico sulle modifiche non ha dato un esito leggibile\. Rilancia lo stesso comando/);
+  assert.doesNotMatch(nonLetto, /l5_|da solo/);
+});
+
 test('classifyServerMerge e messageForServerMerge: gli esiti del cancello per il ramo del server', () => {
   const ok = (result, extra = {}) => classifyServerMerge(200, { result: { ok: true, result, ...extra } });
   assert.deepEqual(ok('merged', { sha: 'a'.repeat(40) }), { outcome: 'merged', sha: 'a'.repeat(40) });
