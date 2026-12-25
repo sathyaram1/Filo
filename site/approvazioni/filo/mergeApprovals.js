@@ -353,6 +353,7 @@
     bad_sha: 'il commit approvato non ha la forma di uno sha',
     github_unreachable: 'GitHub non rispondeva',
     github_limite: 'GitHub aveva finito le richieste concesse al server',
+    github_pausa: 'GitHub aveva chiesto al server una pausa per troppe richieste ravvicinate',
     github_no_token: 'il server non aveva la credenziale con cui scrive',
     github_404: 'GitHub non ha trovato il commit',
   };
@@ -361,12 +362,19 @@
     if (!r || String(r.reason || '') !== 'github_limite') return '';
     var d = new Date(Date.parse(String(r.riparteAlle || '')) + 59999); // al minuto dopo: ripremere prima darebbe lo stesso no
     var quando = isNaN(d) ? 'fra qualche minuto' : 'dopo le ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
-    return 'GitHub ha finito le richieste concesse al server: riprova ' + quando + '.';
+    // Il no per richieste troppo ravvicinate arriva anche a conto pieno (#3850): la causa la dice il server in `limiteTipo`.
+    var causa = r.limiteTipo === 'secondario'
+      ? 'GitHub ha chiesto al server una pausa per troppe richieste ravvicinate'
+      : 'GitHub ha finito le richieste concesse al server';
+    return causa + ': riprova ' + quando + '.';
   }
 
   function realignReasonText(reason) {
     // Il dettaglio del limite ripete la frase con l'ora in formato tecnico, e qui l'ora non serve: il lavoro riparte da sé.
-    var s = String(reason == null ? '' : reason).trim().replace(/\bgithub_limite \([^)]*\)/g, 'github_limite');
+    // Solo il dettaglio dice se era una pausa: questo motivo è una riga di testo, non porta `limiteTipo`.
+    var s = String(reason == null ? '' : reason).trim().replace(/\bgithub_limite \(([^)]*)\)/g, function (_, d) {
+      return /\bpausa\b/.test(d) ? 'github_pausa' : 'github_limite';
+    });
     if (!s) return '';
     return s.replace(/[a-z][a-z0-9_]*/g, function (tok) {
       return Object.prototype.hasOwnProperty.call(REALIGN_REASONS, tok) ? REALIGN_REASONS[tok] : tok;
@@ -439,7 +447,7 @@
   function rispostaPerCard(r, ripiego) {
     if (!r) return { ok: false, error: 'Il server non ha risposto.' };
     var limite = r.ok === false ? fraseDelLimite(r) : '';
-    if (limite) return { ok: false, error: limite, reason: String(r.reason), riparteAlle: String(r.riparteAlle || '') };
+    if (limite) return { ok: false, error: limite, reason: String(r.reason), riparteAlle: String(r.riparteAlle || ''), limiteTipo: String(r.limiteTipo || '') };
     if (r.ok === false) return { ok: false, error: String(r.detail || r.reason || ripiego || 'Non è riuscita.') };
     var out = { ok: true };
     // `detail` a esito riuscito è il seguito del sì (il comando da lanciare sul PC, #2199.10).
