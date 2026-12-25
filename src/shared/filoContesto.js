@@ -693,7 +693,7 @@
     const ordinati = validi.map((p) => Number(p.score)).sort((a, b) => a - b);
     const meta = ordinati.length >> 1;
     const fondo = ordinati.length % 2 ? ordinati[meta] : (ordinati[meta - 1] + ordinati[meta]) / 2;
-    return scegliRicordi(validi, { soglia: Math.max(SOGLIA_RICORDO, fondo + MARGINE_RICORDO) });
+    return scegliRicordi(validi, { soglia: Math.max(SOGLIA_RICORDO, fondo + MARGINE_RICORDO), max });
   }
 
   // Quanto, non di che cosa (#3269): «timer 10 minuti» ripescava la bottarga perché «la pasta cuoce 10 minuti».
