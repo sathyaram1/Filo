@@ -436,23 +436,42 @@
     if (!el) return '';
     const id = `c${++campiSeq}`;
     campiValutati.set(id, el);
-    while (campiValutati.size > CAMPI_MAX) campiValutati.delete(campiValutati.keys().next().value);
+    while (campiValutati.size > CAMPI_MAX) {
+      const vecchio = campiValutati.keys().next().value;
+      campiValutati.delete(vecchio);
+      lasciaCampo(vecchio);
+    }
     return id;
+  }
+  // I campi con delle correzioni a schermo: lo strato sa che sono cambiati, e le loro spunte lo seguono (#1449.1).
+  const campiSeguiti = new Map();
+  function lasciaCampo(id) {
+    campiSeguiti.get(id)?.();
+    campiSeguiti.delete(id);
   }
   // Un editor che scrive dal suo modello dà l'esito di una sostituzione al giro dopo: si aspetta.
   async function campo(a) {
-    const el = campiValutati.get(String(a.id || ''));
-    const SC = global.SN_SPELLCHECK;
-    if (!el || !el.isConnected || !SC) return { sparito: true };
-    if (a.cosa === 'testo') return { testo: String(SC.testoDelCampo?.(el) || '') };
-    const testo = (v) => (typeof v === 'string' ? v : undefined);
+    const id = String(a.id || '');
+    const el = campiValutati.get(id);
+    const Campo = global.SN_CAMPO_VALUTATO;
+    if (a.cosa === 'lascia') { lasciaCampo(id); return { ok: true }; }
+    if (!el || !el.isConnected || !Campo) return { sparito: true };
+    if (a.cosa === 'testo') return { testo: Campo.testo(el), aBlocchi: Campo.aBlocchi(el) };
+    if (a.cosa === 'segui') {
+      if (!campiSeguiti.has(id)) campiSeguiti.set(id, Campo.segui(el, () => manda({ type: MSG.AIUTO_ALLO_STRATO, comando: 'campo', id })));
+      return { ok: true };
+    }
+    const vicinoA = Number(a.vicinoA) || 0;
     if (a.cosa === 'sostituisci') {
-      const r = (await SC.sostituisciNelCampo(el, String(a.prima || ''), String(a.dopo == null ? '' : a.dopo), Number(a.vicinoA) || 0)) || {};
-      return { dove: Number.isInteger(r.dove) ? r.dove : undefined, manca: !!r.manca, tolto: testo(r.tolto), sx: testo(r.sx), dx: testo(r.dx) };
+      const r = (await Campo.sostituisci(el, String(a.prima || ''), String(a.dopo == null ? '' : a.dopo), vicinoA)) || {};
+      return {
+        dove: Number.isInteger(r.dove) ? r.dove : undefined, manca: !!r.manca, fraBlocchi: !!r.fraBlocchi, sparito: !!r.sparito,
+        tolto: typeof r.tolto === 'string' ? r.tolto : undefined,
+      };
     }
     if (a.cosa === 'rimetti') {
-      const r = (await SC.rimettiNelCampo?.(el, String(a.pezzo || ''), String(a.sx || ''), String(a.dx || ''), Number(a.vicinoA) || 0)) || {};
-      return { dove: Number.isInteger(r.dove) ? r.dove : undefined, manca: !!r.manca };
+      const r = (await Campo.rimetti(el, String(a.pezzo || ''), String(a.sx || ''), String(a.dx || ''), vicinoA)) || {};
+      return { dove: Number.isInteger(r.dove) ? r.dove : undefined, manca: !!r.manca, sparito: !!r.sparito };
     }
     return null;
   }

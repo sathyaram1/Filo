@@ -2557,8 +2557,14 @@
     } else {
       for (let el = target.nodeType === 1 ? target : target.parentElement; el && el.isContentEditable; el = el.parentElement) campo = el;
     }
+    if (campo) campo = self.SN_CAMPO_VALUTATO.da(campo);
     // Il testo vero si legge al clic: qui basta sapere che non è vuoto, senza misurare ogni riga del campo.
     return campo && String(campo.value ?? campo.textContent ?? '').trim() ? campo : null;
+  }
+
+  function valutaCampo(campo) {
+    const Campo = self.SN_CAMPO_VALUTATO;
+    Sidebar.valuta({ campo, testo: Campo.testo(campo), blocchi: Campo.aBlocchi(campo) });
   }
 
   function buildValutaItem(campo) {
@@ -2567,7 +2573,7 @@
       label: I18n.t('menu_valuta'),
       onClick: () => {
         if (!aiutoAcceso()) { Popup.showToast(I18n.t('help_disabled')); return; }
-        if (!IS_SUBFRAME) { Sidebar.valuta({ campo, testo: SpellCheck.testoDelCampo(campo) }); return; }
+        if (!IS_SUBFRAME) { valutaCampo(campo); return; }
         // Il campo lo ritrova la pagina dal fuoco: il ponte fra i riquadri non porta elementi.
         try { campo.focus({ preventScroll: true }); } catch (_) {}
         openSurface('valuta', () => {});
@@ -2590,7 +2596,7 @@
       while (el && /^(IFRAME|FRAME)$/.test(el.tagName)) el = self.SN_RIQUADRI_IN_ARRIVO?.documento(el)?.activeElement || null;
     } catch (_) { el = null; }
     const campo = el && el.ownerDocument !== document ? campoDaValutare(el) : null;
-    if (campo) Sidebar.valuta({ campo, testo: SpellCheck.testoDelCampo(campo) });
+    if (campo) valutaCampo(campo);
   }
 
   // Un'azione della griglia su un oggetto (#2555): lo stesso verbo su più oggetti è un'icona sola, e l'ordine degli

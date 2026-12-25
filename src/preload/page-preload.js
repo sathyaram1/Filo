@@ -1130,6 +1130,10 @@ function loadScripts() {
   try { require(path.join(SHARED_DIR, 'immaginePrincipale.js')); } catch (e) { console.error('[Filo CS] immaginePrincipale', e); } // #2371 — l'immagine che cercano Aiuto e chat: PRIMA di aiutoPagina.js
   try { require(path.join(SHARED_DIR, 'traduzioneDellaPagina.js')); } catch (e) { console.error('[Filo CS] traduzioneDellaPagina', e); } // #504 — le risposte sulla traduzione chiesta a parole: PRIMA di aiutoPagina.js
   try { require(path.join(SHARED_DIR, 'commentiPagina.js')); } catch (e) { console.error('[Filo CS] commentiPagina', e); } // #3018 — i commenti caricati per l'Aiuto: PRIMA di aiutoPagina.js
+  try { require(path.join(SHARED_DIR, 'pezzoNelTesto.js')); } catch (e) { console.error('[Filo CS] pezzoNelTesto', e); } // #1449.1 — PRIMA di campoValutato.js, correzioniValuta.js e spellcheck.js
+  try { require(path.join(SHARED_DIR, 'domandeInsieme.js')); } catch (e) { console.error('[Filo CS] domandeInsieme', e); } // #1449.1 — PRIMA di sidebar.js
+  try { require(path.join(CONTENT_DIR, 'campoValutato.js')); } catch (e) { console.error('[Filo CS] campoValutato', e); } // #1449.1 — PRIMA di aiutoPagina.js e sidebar.js
+  try { require(path.join(CONTENT_DIR, 'correzioniValuta.js')); } catch (e) { console.error('[Filo CS] correzioniValuta', e); } // #1449.1 — PRIMA di sidebar.js
   try { require(path.join(CONTENT_DIR, 'aiutoPagina.js')); } catch (e) { console.error('[Filo CS] aiutoPagina', e); } // #1509.3 — quello che l'Aiuto fa sulla pagina, anche dallo strato: DOPO highlight.js
   try { require(path.join(CONTENT_DIR, 'sidebar.js')); } catch (e) { console.error('[Filo CS] sidebar', e); }
   try { require(path.join(CONTENT_DIR, 'coerenza.js')); } catch (e) { console.error('[Filo CS] coerenza', e); } // #1115 — date e citazioni del segno ocra: PRIMA di spellcheck.js
