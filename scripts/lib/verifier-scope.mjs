@@ -48,6 +48,28 @@ function lineaServer(ramo, sha) {
     : `Il ramo del server ${ramo} è nato con la correzione: nel checkout di filo-security il diff è \`git diff origin/main...${ramo}\`.`];
 }
 
+/**
+ * La riga che la consegna di un riallineamento mette in testa al report quando la punta non si è mossa (`dal` = il
+ * commit verificato ricevuto alla presa). La scrive lo strumento, così chi verifica non deve interpretare il testo
+ * libero del report per sapere che non c'è niente da confrontare (#3723). '' se la punta è un'altra. PURA.
+ */
+export function rigaRiallineamentoInvariato({ dal, punta }) {
+  const [a, b] = [soloSha(dal).toLowerCase(), soloSha(punta).toLowerCase()];
+  return a.length === 40 && a === b ? `Riallineamento senza modifiche: la punta è ancora il commit verificato ${b}.` : '';
+}
+
+/** Il report, con quella riga in testa se il riallineamento non ha cambiato niente. PURA. */
+export function reportDelRiallineamento(report, { dal, punta }) {
+  const riga = rigaRiallineamentoInvariato({ dal, punta });
+  return riga ? [riga, String(report || '').trim()].filter(Boolean).join('\n\n') : report;
+}
+
+/** Il report dichiara che il riallineamento ha lasciato la punta su `sha`? Solo la prima riga: più sotto è testo libero. PURA. */
+export function riallineamentoInvariato(report, sha) {
+  const attesa = rigaRiallineamentoInvariato({ dal: sha, punta: sha });
+  return !!attesa && String(report || '').split('\n')[0].trim() === attesa;
+}
+
 // Il commit «verificato» di un riallineamento che non fa da confronto (#1968): lo decide chi ha git sotto mano.
 function rigaVerificato(sha, scartato) {
   if (!sha) return 'Commit che aveva passato la verifica: non comunicato.';
