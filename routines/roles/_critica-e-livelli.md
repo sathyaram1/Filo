@@ -35,7 +35,12 @@ non la lancia nessuno: gira in GitHub a ogni fusione su main.
   server anche l'elenco che `finish:check` ha visto su questo commit: con unit
   rossi del ramo il lavoro non passa e i rilievi non restano da parte, perché il
   cancello lo rifiuterebbe; va al correttore. Per questo `finish:check` finisce
-  prima che registri.
+  prima che registri. In un lavoro server vale lo stesso per le prove del
+  server: `finish:check` le corre dopo gli unit e le confronta con main del
+  server. Una rossa per il ramo è un rilievo interno di livello 2 col titolo
+  del caso, una rossa anche su main no. Senza un esito per i commit di adesso
+  la critica non si registra, e il rifiuto stampa il comando che le corre da
+  sole.
 - Un rosso d'ambiente che nel file non c'è non lo aggiungi tu: è un rilievo,
   col caso e il motivo.
 - Nel contenitore delle routine `npx playwright test` si accende da solo lo
