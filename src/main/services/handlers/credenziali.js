@@ -122,7 +122,7 @@ const OPERAZIONI = {
   },
   cestinaCsv: async ({ gettone }) => {
     if (!inArrivo || inArrivo.gettone !== gettone) return { ok: false, error: 'Quel file non lo trovo più.' };
-    try { await require('electron').shell.trashItem(inArrivo.file); } catch (_) { return { ok: false, error: 'Non sono riuscito a spostarlo nel cestino: cancellalo tu, dentro ci sono le password in chiaro.' }; }
+    try { await require('../cestino').cestina(inArrivo.file); } catch (_) { return { ok: false, error: 'Non sono riuscito a spostarlo nel cestino: cancellalo tu, dentro ci sono le password in chiaro.' }; }
     inArrivo = null;
     return { ok: true };
   },
