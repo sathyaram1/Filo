@@ -166,7 +166,6 @@ test('scritto e mandato appena la pagina riappare, prima che il turno sia ripres
     await expect(page.locator('.dash-bubble-filo', { hasText: 'Prima risposta.' })).toHaveCount(1, { timeout: 15_000 });
     await page.waitForTimeout(1000);
     await page.screenshot({ path: 'tests/.shots/altre-subito.png' });
-    console.log(await bolle(page), await archivio(app));
     expect(await bolle(page)).toHaveLength(4);
   } finally { await ripristina(app); }
 });
