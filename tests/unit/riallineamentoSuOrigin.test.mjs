@@ -243,7 +243,7 @@ test('#3723: una punta che il riallineamento non ha mosso lo dice in testa al re
     FILO_ROUTINE_API: `http://127.0.0.1:${port}`, FILO_REPO_ROOT: s.work, FILO_DISPATCH_STATE_DIR: stato,
     FILO_ROUTINES_ENABLED: '1', FILO_ROUTINE_TICKET: 'b'.repeat(43), FILO_ROUTINE: '',
   };
-  const REPORT = 'Nessun conflitto: la base era già quella di main, e il lavoro non è cambiato.';
+  const REPORT = 'Nessun conflitto: la base era già quella di main, e nessuna riga del lavoro è cambiata in questo giro.';
   const strade = [
     ['dispatch.mjs', ['--record-fixed', 'fid-77', REPORT, '--motivo', 'conflitto: nessuno']],
     ['routine-channel.mjs', ['deliver', 'b'.repeat(43), 'fixed', '--notes', REPORT, '--motivo', 'conflitto: nessuno']],
