@@ -1,22 +1,18 @@
-// Le prove del server di un lavoro server, corse da finish:check sui commit puliti dei due rami, e il registro dei rossi
-// per la critica (#3970): il server manda al correttore quelli del ramo. Del server qui restano solo sha e nomi di prove,
-// nella cartella git, mai nel ramo. Regole: tests/unit/proveDelServer.test.mjs.
+// Le prove del server di un lavoro server, corse da finish:check sui commit puliti dei due rami (#3970). L'esito che la
+// critica porta al server lo legge registro-prove-server.mjs, che dice anche cosa del server può stare qui.
+// Regole: tests/unit/proveDelServer.test.mjs.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { gitIn } from './git-main.mjs';
 import { concorrenzaUnit, marcatoreWorker } from './dati-worker.mjs';
-import { ramoCorrente } from './lettura-diff.mjs';
-import { cartellaDelServer, MAIN_SERVER, punteDelRamo } from './ramo-server.mjs';
 import { ambienteColNode, nodeDelProgetto } from './node-del-progetto.cjs';
 import { apriCopia } from './prova-test-nuovi.mjs';
-import { dentroProveGiro } from './solo-tolte.mjs';
+import { fileProveServer, lavoroServer, leggiRegistro } from './registro-prove-server.mjs';
 import '../../src/shared/verifierRound.js';
 
-export const FILE_PROVE_SERVER = 'filo-prove-server.json';
-const SHA = /^[0-9a-f]{40}$/;
 const MODULI = 'functions/node_modules';
 // Una corsa intera sta sotto i due minuti; oltre questo tetto è ferma, e un'uscita a metà non dice chi è rosso.
 const TETTO_CORSA_MS = 20 * 60 * 1000;
