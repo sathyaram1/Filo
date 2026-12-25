@@ -658,7 +658,7 @@
     TRASCRIVI_MEDIA: 'Audio non trascritto',
     RITAGLIA_VIDEO: 'Clip non tagliate',
     VEDI_SCHERMO: 'Finestra non guardata',
-    USA_COMPUTER: 'Gesto non fatto',
+    USA_COMPUTER: 'Gesto non fatto', LEGGI_COMPUTER: 'Computer non letto',
     CERCA_DOCUMENTI: 'Ricerca nei documenti non riuscita', APRI_FILE: 'File non mostrato',
     CERCA_SALVATE: 'Ricerca fra le pagine salvate non riuscita',
     APRI_SALVATA: 'Pagina salvata non aperta',
