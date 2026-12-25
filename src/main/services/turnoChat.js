@@ -250,7 +250,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
 
   // I cambi partono subito, in parallelo al resto del contesto: una volta al
   // giorno vanno presi in rete, e non devono sommarsi all'attesa (#724.1).
-  const cambiP = Fx.get().then((fx) => Fx.formatForPrompt(fx)).catch(() => '');
+  const cambiP = Fx.subito().then((fx) => Fx.formatForPrompt(fx)).catch(() => '');
   const cleanHistory = Array.isArray(threadHistory) ? threadHistory.slice(-20) : [];
   // #868 — il modello ha davanti il filo, non la sola scheda: gli ultimi giorni di conversazioni di ogni scheda, con
   // le ore, entro i due tetti. Quello che la scheda ha e il filo no (un turno interrotto, una ripresa) viene dopo.
