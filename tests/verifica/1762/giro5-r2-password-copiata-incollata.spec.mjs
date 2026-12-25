@@ -12,7 +12,7 @@ const D = driverFinto(test, 'filo-verifica-1762-');
 const TITOLO = 'Accesso - Gioco';
 const el = (i, role, label, extra = {}) => ({ element_index: i, element_token: `tok:${i}`, role, depth: i ? 1 : 0, ...(i ? { parent_index: 0 } : {}), label, ...extra });
 
-test('r1 la password copiata e poi incollata da Filo in un altro programma non arriva al modello', async ({ app, openTab }) => {
+test('r2 la password copiata e poi incollata da Filo in un altro programma non arriva al modello', async ({ app, openTab }) => {
   test.setTimeout(120_000);
   const DEBOLE = 'gattonero';
   D.scena([{ id: 4242, app: 'Gioco', titolo: TITOLO }], [el(0, 'Window', TITOLO), el(1, 'Edit', 'Chiave', { value: '', focused: true })]);
