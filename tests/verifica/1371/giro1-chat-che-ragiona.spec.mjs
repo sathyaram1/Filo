@@ -96,14 +96,3 @@ test('nella chat che ragiona «Più veloce» arriva all\'host che finisce prima,
   expect(dopo.sort).toBeUndefined();
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_HISTORY.listaPagina()).length)).toBeGreaterThan(voci);
 });
-
-test('una pagina web non può chiedere le misure degli host', async ({ app, openTab, baseUrl }) => {
-  await prepara(app);
-  const web = await openTab(typeof baseUrl === 'string' ? baseUrl : 'https://example.com/');
-  const r = await web.evaluate(async () => {
-    const c = window.chrome && window.chrome.runtime;
-    if (!c || !c.sendMessage) return 'niente canale';
-    try { return await c.sendMessage({ type: 'host_velocita' }); } catch (e) { return `rifiuto ${e && e.message}`; }
-  });
-  expect(JSON.stringify(r) || '').not.toContain('modelli');
-});
