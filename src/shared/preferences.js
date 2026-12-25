@@ -371,6 +371,11 @@
     };
   }
 
+  function domandeTurno() {
+    if (!global.SN_DOMANDE_TURNO && typeof require === 'function') { require('./corsiaVeloce.js'); require('./domandeTurno.js'); }
+    return global.SN_DOMANDE_TURNO;
+  }
+
   // «predefinito», «di serie», «come prima»: torna al valore dei Modelli predefiniti.
   function predefinito(v) {
     if (v === null) return true;
