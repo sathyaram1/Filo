@@ -143,7 +143,7 @@ async function handleFiloChat(richiesta) {
 // La conferma che il client disegna e la voce d'archivio salva: una forma sola per i tre cammini che sospendono.
 function confermaDaEsito(res) {
   return {
-    level: res.needsConfirm, text: res.describe || '', parti: res.parti,
+    id: require('./confermeDate').nuovoId(), level: res.needsConfirm, text: res.describe || '', parti: res.parti,
     ...(res.avviso ? { avviso: res.avviso } : {}), ...(res.motivo ? { motivo: res.motivo } : {}),
   };
 }

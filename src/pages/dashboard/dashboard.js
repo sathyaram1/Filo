@@ -143,7 +143,9 @@ const Comandi = self.SN_DASH_COMANDI;
 const Term = self.SN_DASH_TERMINALE;
 const Carte = self.SN_DASH_CARTE;
 const Sistema = self.SN_DASH_SISTEMA;
+const Conferme = self.SN_DASH_CONFERME;
 
+Conferme.init(Att.perLeConferme);
 Att.init({
   send,
   iconaDelSito: (url) => iconaDelSito(url),
@@ -157,6 +159,7 @@ Att.init({
   allegaFile: (percorso) => { addPendingFile(percorso); inputEl.focus(); },
   // L'azione confermata dopo il turno entra nel filo con la sua chat, e se ne va con lei (#1561).
   chatAttuale: () => chatId || '',
+  pagina: () => PAGINA,
   // `chat`: la conversazione dove è nato il bottone (#1294); `voce`: com'è andata, per la chat riaperta.
   archiviaAzione: (type, cambi, a, { chat = '', voce = null } = {}) => {
     const id = chat || chatDellaRiga();
@@ -168,7 +171,7 @@ Att.init({
     // La promessa dice quando la nota è scritta: la ripresa dopo i bottoni la aspetta (#1685.4).
     try {
       return send({
-        type: MSG.FILO_CHAT_NOTE, id, text: '', role: 'filo', actions: riuscita ? [type] : [],
+        type: MSG.FILO_CHAT_NOTE, id, text: '', role: 'filo', pagina: PAGINA, actions: riuscita ? [type] : [],
         ...(voce ? { esiti: [voce] } : {}), ...(ids.length ? { cambi: ids } : {}), ...(guardata ? { guardate: [guardata] } : {}),
       }).then(() => Coda.allinea()).catch(() => {});
     } catch (_) { return null; }
@@ -213,6 +216,7 @@ Rispondi.init({
 // La coda del filo al centro (#869) e il campo per cercarci dentro.
 const Coda = self.SN_DASH_CODA;
 const lasciateConRighe = new Set();
+const cancellate = new Set();
 Coda.init({
   send,
   bubblesEl,
@@ -765,6 +769,8 @@ chrome.runtime.onMessage.addListener((msg) => {
   } else if (msg?.type === MSG.USCITA_FERMATA && msg.frase) {
     const vicino = ultimoTastoDestro && ultimoTastoDestro.isConnected ? ultimoTastoDestro : null;
     notaFermata(String(msg.frase), vicino);
+  } else if (msg?.type === MSG.FILO_CONFERMA_RISPOSTA) {
+    Conferme.annuncio(msg, PAGINA);
   } else if (msg?.type === MSG.FILO_LIVE_UPDATED) {
     refreshLive().catch(() => {});
   } else if (msg?.type === MSG.ICONA_SCHEDA) {
@@ -812,6 +818,7 @@ chrome.runtime.onMessage.addListener((msg) => {
       }
     }
   } else if (msg?.type === MSG.FILO_CHATS_UPDATED && msg.cancellata) {
+    cancellate.add(msg.cancellata);
     Coda.cancellata(msg.cancellata);
     // #525 — qualcuno ha tolto dal filo (un'altra scheda, la chat) la conversazione che
     // sta ancora qui a schermo. Continuare a scriverci dentro la farebbe
@@ -824,6 +831,7 @@ chrome.runtime.onMessage.addListener((msg) => {
       if (body.dataset.state === 'thread') {
         const nota = document.createElement('div');
         nota.className = 'dash-bubble-note';
+        nota.dataset.turno = ''; // resta quando se ne va il turno ancora in corso
         nota.textContent = 'Questa conversazione è stata tolta dal filo. Quello che scrivi da adesso apre una chat nuova.';
         bubblesEl.appendChild(nota);
         bubblesEl.scrollTop = bubblesEl.scrollHeight;

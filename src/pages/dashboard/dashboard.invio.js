@@ -142,14 +142,22 @@ async function runTurnAndContinue(args) {
   // Un blocco di attività per tutta la sequenza (#521): i turni automatici
   // sono passi dello stesso lavoro, non risposte diverse.
   const activity = Att.create(bubblesEl);
+  const chat = ensureChatId();
+  const diPrima = new Set(bubblesEl.children);
+  diPrima.delete(activity.el);
+  // La bolla della domanda, se c'è, è del turno: una ripresa comincia dal suo blocco.
+  const domanda = activity.el.previousElementSibling;
+  if (domanda && domanda.classList.contains('dash-bubble-user')) diPrima.delete(domanda);
+  const segna = () => segnaIlTurno(chat, diPrima);
+  segna();
   // Un turno solo: la sequenza «azione → esito → modello» la guida il main,
   // e la scheda la racconta in diretta dentro il blocco (runFiloTurn).
   const r = await runFiloTurn({ ...args, activity });
   if (r && r._chiusura) {
     const propria = r._chiusura.catch(() => {}).then(() => { activity.finish(); refreshLive().catch(() => {}); });
-    const chat = r._chat;
-    const fine = Promise.all([chiusuraDi(chat), propria]).then(() => { if (chiusure.get(chat) === fine) chiusure.delete(chat); });
-    chiusure.set(chat, fine);
+    const sua = r._chat;
+    const fine = Promise.all([chiusuraDi(sua), propria]).then(() => { if (chiusure.get(sua) === fine) chiusure.delete(sua); });
+    chiusure.set(sua, fine);
   } else {
     activity.finish({ failed: !r?.ok });
   }
@@ -165,6 +173,8 @@ async function runTurnAndContinue(args) {
   // #782 — i passi nelle altre applicazioni sotto il blocco; da un turno fermato arrivano quando il main ha finito.
   if (r && r.fuori) mostraPassiFuori(activity.el, r.fuori, { interrotto: !r.ok, dopo: r._bubble });
   else if (r && r._chiusura) r._chiusura.then((rr) => mostraPassiFuori(activity.el, rr && rr.fuori, { interrotto: true, dopo: r._bubble })).catch(() => {});
+  segna();
+  if (r && r._chiusura) r._chiusura.then(segna).catch(() => {});
   aggiornaTasto();
   inputEl.focus();
 

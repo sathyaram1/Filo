@@ -32,6 +32,9 @@
   let sceltaAutonomiaEl = () => null;
   let sceltaContatoriEl = () => null;
   let prosegui = () => {};
+  let paginaMia = () => '';
+  // I bottoni a schermo e le risposte date in un'altra home (dashboard-conferme.js); i mazzi usano questo modulo senza.
+  const Conferme = () => global.SN_DASH_CONFERME;
   // #778 — mentre i popup di una risposta si aprono in fila, la ripresa aspetta l'ultimo: un turno partito a metà
   // fila troverebbe le altre richieste ancora senza risposta, e le rifarebbe.
   // `chat`: la conversazione in cui è nato il bottone; la pagina riprende solo se è ancora quella a schermo (#1373).
@@ -47,12 +50,7 @@
   function proseguiQuandoLibero(chat = '', voce = null, gruppo = null, a = null) {
     const E = global.SN_ESITO;
     if (gruppo) {
-      if (a) {
-        gruppo.pendenti.delete(a);
-        // Lo stesso bottone ripremuto (un no, poi un OK): conta l'ultima risposta.
-        gruppo.voci = gruppo.voci.filter((v) => azioneDellaVoce.get(v) !== a);
-      }
-      if (voce) { gruppo.voci.push(voce); if (a) azioneDellaVoce.set(voce, a); }
+      nelGruppo(gruppo, a, voce);
       if (gruppo.pendenti.size || !gruppo.voci.some((v) => !E.soloNo(v))) return;
       vociDopoOk.push(...gruppo.voci);
       gruppo.voci = [];
@@ -61,6 +59,27 @@
     if (filaPopup > 0) riprendiDopoFila = { chat };
     else riprendiOra(chat);
   }
+  function nelGruppo(gruppo, a, voce) {
+    if (a) {
+      gruppo.pendenti.delete(a);
+      // Lo stesso bottone ripremuto (un no, poi un OK): conta l'ultima risposta.
+      gruppo.voci = gruppo.voci.filter((v) => azioneDellaVoce.get(v) !== a);
+    }
+    if (voce) { gruppo.voci.push(voce); if (a) azioneDellaVoce.set(voce, a); }
+  }
+  // Le conferme di una risposta date in home diverse (#1685.2): riprende una home sola, quella che ha dato l'ultima.
+  // Quale sia lo dice l'ordine in cui il main le annuncia, uguale per tutte: due risposte insieme non fanno due riprese,
+  // né nessuna. `daSentire`: le risposte date qui e non ancora annunciate.
+  function rispostaAltrove(gruppo, a, voce) {
+    if (!gruppo) return;
+    nelGruppo(gruppo, a, voce);
+    if (!gruppo.pendenti.size && !gruppo.daSentire.size && gruppo.voci.some((v) => !global.SN_ESITO.soloNo(v))) gruppo.voci = [];
+  }
+  function rispostaSentita(gruppo, a, chat) {
+    if (!gruppo || !gruppo.daSentire.delete(a)) return;
+    if (!gruppo.pendenti.size && gruppo.voci.length) proseguiQuandoLibero(chat, null, gruppo);
+  }
+  const nuovoGruppo = () => ({ pendenti: new Set(), voci: [], daSentire: new Set() });
   // Le scritture nell'archivio delle risposte ai bottoni ancora in volo: la ripresa le aspetta, o il modello rilegge la
   // domanda «non ancora data» accanto all'esito che la chiude (#1685.4).
   const inScrittura = new Set();
@@ -1137,7 +1156,7 @@
     }
     const wrap = document.createElement('div');
     wrap.className = 'dash-bubble-actions';
-    const gruppo = { pendenti: new Set(), voci: [] };
+    const gruppo = nuovoGruppo();
     if (actions.some((a) => isType(a, 'ESEGUI_COMANDO') && a._primaVolta)) wrap.appendChild(notaPrimaVolta());
     let hasAck = false;
     for (const a of actions) {
@@ -1162,6 +1181,7 @@
       }
       if (RA.nienteDaCliccare(a)) continue;
       const btn = renderActionButton(a, { onAck, activity, chat, gruppo });
+      Conferme()?.mostrato(a, btn, { activity, chat, gruppo });
       if (btn) wrap.appendChild(btn);
       if (String(a.type || '').toUpperCase() === 'SALVA_APPUNTO') hasAck = true;
     }
@@ -1655,7 +1675,9 @@
     // bottone del riordino, il pannello con l'elenco da eliminare.
     if (permessoDaConcedere(a)) return bottonePermesso(a);
     // I pannelli sono conferme della stessa risposta come i bottoni: la ripresa aspetta anche loro (#1685).
-    if ((type === 'PULISCI_TAB' || type === 'CANCELLA_ARCHIVIO') && gruppo) gruppo.pendenti.add(a);
+    // Un no già dato (la chat riaperta) ha avuto la sua risposta: non tiene ferma quella delle altre.
+    const aspetta = !!gruppo && !a._rifiutata;
+    if ((type === 'PULISCI_TAB' || type === 'CANCELLA_ARCHIVIO') && aspetta) gruppo.pendenti.add(a);
     if (type === 'PULISCI_TAB') return renderBottoneRiordino(a, activity, chat, gruppo);
     if (type === 'CANCELLA_ARCHIVIO') return renderDeleteArchivePanel(a, activity, chat, gruppo);
     if (type === 'RIAPRI_SCHEDA' && a._output && (a._output.nonRaggiungibile || a._output.tagliato)) return cartaRiassunto(a._output);
@@ -1664,7 +1686,7 @@
     // popup OK/Annulla (2) o il box "digita conferma" (3); solo dopo il sì
     // dell'utente l'azione parte davvero via MSG.FILO_CONFIRM_ACTION.
     if (a._confirm && a._confirm.level >= 2) {
-      if (gruppo) gruppo.pendenti.add(a);
+      if (aspetta) gruppo.pendenti.add(a);
       const domanda = global.SN_ESITO.rigaDellaDomanda(a._confirm);
       if (!a._rigaChiesta) { a._rigaChiesta = domanda.riga; a._rigaChiestaParti = domanda.parti; }
       const btn = document.createElement('button');
@@ -1769,6 +1791,8 @@
         const ok = Ui
           ? await (a._confirm.level >= 3 ? Ui.confirmTyped(opts) : Ui.confirm(opts))
           : window.confirm(opts.text); // fallback se il modulo non è caricato
+        // Col popup aperto qui, la risposta è arrivata da un'altra home.
+        if (btn.disabled) return;
         if (!ok) {
           // Il no non fa partire niente e non richiama il modello (come negli harness di Anthropic): lo leggerà al
           // messaggio dopo, per non riproporla (#1373). I contatori lo contano (#1461).
@@ -1785,7 +1809,7 @@
         const chiesta = primaRigaConferma(a);
         const scelti = opts.allegati ? opts.allegati.filter((v) => v.tieni).map((v) => v.id) : [];
         const conferma = {
-          type: MSG.FILO_CONFIRM_ACTION, action: a, parole: qui ? paroleUtente() : [], chatId: chat || chatAttuale() || '',
+          type: MSG.FILO_CONFIRM_ACTION, action: a, pagina: paginaMia(), parole: qui ? paroleUtente() : [], chatId: chat || chatAttuale() || '',
           ...(type === 'INVIA_FEEDBACK' ? { allegatiScelti: scelti, allegatiPreparati: Object.fromEntries(scelti.filter((id) => preparati[id]).map((id) => [id, preparati[id]])) } : {}),
         };
         let r = await send(conferma);
@@ -1793,6 +1817,8 @@
         if (type === 'INVIA_FEEDBACK' && Ui && typeof Ui.dopoRilettura === 'function' && r && !r.executed && r.output && r.output.rilettura) {
           if (await Ui.dopoRilettura(r.output.rilettura)) r = await send({ ...conferma, senzaRilettura: true });
         }
+        // Partita da un'altra home (#1685.2): l'esito lo porta il suo annuncio, e il lavoro riprende là.
+        if (r && r.giaRisposta) return;
         // #1373 — la conferma è una pausa del lavoro, non la sua fine: com'è andata (fatta o no) torna al modello, che
         // continua o chiude. Un segreto fermato non torna: il modello cercherebbe un'altra strada per farlo uscire.
         const riprende = !!(r && !r.rejected && !(r.output && r.output.blocked === 'segreto'));
@@ -2161,7 +2187,13 @@
     // Quale domanda chiude, fra quelle aperte della risposta che l'aveva proposta.
     if (a) a._voce = { ...voce };
     if (a && a._rigaChiesta) voce.proposta = a._rigaChiesta;
-    try { archiviaAzione(type, cambi, a, { chat, voce }); } catch (_) {}
+    Conferme()?.rigaAccanto(a, null);
+    try { archiviaAzione(type, cambi, a, { chat, voce: conNome(a, voce) }); } catch (_) {}
+  }
+  // La risposta porta il nome della conferma che chiude: le altre home che ne mostrano il bottone la riconoscono.
+  function conNome(a, voce) {
+    const alla = (a && Conferme()?.rispondo(a)) || '';
+    return alla ? { ...voce, alla } : voce;
   }
 
   // Un bottone che ha fatto il suo lavoro (un «Annulla» premuto) torna così anche nella chat riaperta: la voce che lo
@@ -2180,6 +2212,7 @@
 
   // Un no o un guasto dopo la domanda: nel diario la riga che la chat riaperta dà alla stessa voce (#2789).
   function rigaDellaRisposta(activity, a, voce) {
+    if (!activity) { Conferme()?.rigaAccanto(a, voce); return; }
     let r = null;
     try { r = activity && voce ? global.SN_ESITO.rigaDellaVoce(voce) : null; } catch (_) { r = null; }
     if (r) activity.addRow(a.type, r.icona, r.testo, true, null, a, r.title || r.fumetto || '', r.parti || null);
@@ -2262,13 +2295,16 @@
     btn.textContent = '🧹 Riordina e archivia le schede';
     btn.addEventListener('click', async () => {
       if (btn.disabled) return;
-      if (!(await chiediSecondoRegola(a._domanda, { title: 'Riordino delle schede', text: TESTO_RIORDINO, okLabel: 'Procedi' }, a._perche, 'PULISCI_TAB'))) {
+      const si = await chiediSecondoRegola(a._domanda, { title: 'Riordino delle schede', text: TESTO_RIORDINO, okLabel: 'Procedi' }, a._perche, 'PULISCI_TAB');
+      if (btn.disabled) return;
+      if (!si) {
         pannelloSenzaEsito(a, chat, { no: true, gruppo, activity });
         return;
       }
       btn.disabled = true;
       btn.textContent = '🧹 Riordino in corso…';
-      const r = await send({ type: MSG.RUN_TAB_TRIAGE, da: 'chat' });
+      const r = await send({ type: MSG.RUN_TAB_TRIAGE, da: 'chat', alla: Conferme()?.nome(a) || '', pagina: paginaMia() });
+      if (r && r.giaRisposta) return;
       const e = esitoRiordino(r);
       let nota = btn.nextElementSibling && btn.nextElementSibling.classList.contains('dash-riordino-motivo') ? btn.nextElementSibling : null;
       if (!e.ok) {
@@ -2305,7 +2341,8 @@
     let d = { riga: '', parti: null };
     try { d = E.domandaDi(a); } catch (_) { d = { riga: '', parti: null }; }
     const type = String((a && a.type) || '').toUpperCase();
-    chiudiLaDomanda(a, chat, { type, esito: E.FALLITO, riga: d.riga, ...(d.parti ? { parti: d.parti } : {}), motivo: String(motivo || '').slice(0, 200), riprova: true }, { gruppo, activity });
+    const voce = { type, esito: E.FALLITO, riga: d.riga, ...(d.parti ? { parti: d.parti } : {}), motivo: String(motivo || '').slice(0, 200), riprova: true };
+    chiudiLaDomanda(a, chat, E.conBottone(voce, a), { gruppo, activity });
   }
 
   // Il no a una conferma, al bottone o al pannello: una strada sola, perché chat riaperta, diario e modello leggano lo
@@ -2322,7 +2359,7 @@
   function chiudiLaDomanda(a, chat, voce, { gruppo = null, activity = null } = {}) {
     if (voce) {
       a._voce = { ...voce };
-      try { archiviaAzione(String(a.type || '').toUpperCase(), [], a, { chat, voce: { ...voce, proposta: primaRigaConferma(a) } }); } catch (_) {}
+      try { archiviaAzione(String(a.type || '').toUpperCase(), [], a, { chat, voce: conNome(a, { ...voce, proposta: primaRigaConferma(a) }) }); } catch (_) {}
       rigaDellaRisposta(activity, a, voce);
     }
     proseguiQuandoLibero(chat, voce ? { ...voce } : null, gruppo, a);
@@ -2541,6 +2578,7 @@
     if (deps.sceltaAutonomia) sceltaAutonomiaEl = deps.sceltaAutonomia;
     if (deps.sceltaContatori) sceltaContatoriEl = deps.sceltaContatori;
     if (deps.prosegui) prosegui = deps.prosegui;
+    if (deps.pagina) paginaMia = deps.pagina;
   }
 
   // #1294 — una risposta riletta dall'archivio racconta ogni azione con la sua riga, e i file col loro bottone. Oltre
@@ -2555,7 +2593,7 @@
     wrap.className = 'dash-bubble-actions dash-esiti-archiviati';
     const riuscite = [];
     // Le conferme ridate di una stessa risposta restano un passo solo, come in diretta.
-    const gruppo = { pendenti: new Set(), voci: [] };
+    const gruppo = nuovoGruppo();
     for (const v of lista) {
       // Ogni bottone che la risposta lasciava da cliccare torna con la stessa scelta della diretta (#1294, #1685.5): la
       // conferma ancora da dare richiede il sì come allora, il popup però non si riapre da solo.
@@ -2565,8 +2603,10 @@
       const fumetto = riga ? riga.fumetto || riga.title || '' : '';
       if (btn) {
         // Riga e bottone come nel diario, tranne la domanda ancora aperta: il bottone la dice già.
-        if (riga && v.esito !== E.CHIESTO && RA.rigaEBottoneInsieme(a)) wrap.appendChild(makeActivityRow(riga.icona, riga.parti || riga.testo, null, fumetto));
+        const sopra = riga && v.esito !== E.CHIESTO && RA.rigaEBottoneInsieme(a) ? makeActivityRow(riga.icona, riga.parti || riga.testo, null, fumetto) : null;
+        if (sopra) wrap.appendChild(sopra);
         wrap.appendChild(btn);
+        Conferme()?.mostrato(a, btn, { chat, gruppo, riga: sopra });
         continue;
       }
       if (riga && (tutte || riga.fallita)) wrap.appendChild(makeActivityRow(riga.icona, riga.parti || riga.testo, null, fumetto));
@@ -2603,5 +2643,7 @@
     activityRowFor,
     // Main → la prima icona di una scheda (ICONA_SCHEDA): la prendono le righe di quel sito rimaste senza.
     iconaDellaScheda,
+    // Le forme che dashboard-conferme.js usa per aggiornare un bottone a cui ha risposto un'altra home.
+    perLeConferme: { riga: makeActivityRow, conRiquadri, bottone: renderActionButton, rispostaAltrove, rispostaSentita },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
