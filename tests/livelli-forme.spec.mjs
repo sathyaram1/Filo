@@ -531,6 +531,33 @@ test('il giudice di design (#3431): i tre testi stanno nel suo verdetto e nel pa
   await page.screenshot({ path: 'tests/.shots/giudice-design.png' });
 });
 
+test('l’emergenza detta dal giudice di design (#3431) si legge, col motivo, nel suo verdetto e nel parere', async ({ openTab }) => {
+  const fb = {
+    ...FB_COMPLETO, _id: 'fb-emergenza-3431', status: 'aligned', name: 'Filo non parte', livelli: {},
+    pipeline: {
+      action: 'human_review', l1Category: 'clean', l2Class: 'aligned', stage: 'L2',
+      expectedJudges: ['judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgeDesign'],
+      verdicts: [
+        ...['judge1', 'judge2', 'judge3', 'judgeDynamic'].map((judge) => ({ judge, class: 'aligned', reasoning: 'Niente di sospetto.' })),
+        { judge: 'judgeDesign', class: 'aligned', reasoning: 'Difetto reale.', emergenza: { isCritical: true, isSecurity: false, motivoRischio: 'Filo non si apre <b>più</b>.', riconosciuta: true } },
+      ],
+    },
+  };
+  const page = await openTab(MANAGE);
+  await apri(page, [fb]);
+  await page.evaluate((id) => window.__mgTest.openDetail(id), fb._id);
+
+  const pallini = page.locator('#mgLivelliRow .mg-dot');
+  await expect(pallini).toHaveCount(5);
+  await pallini.last().click();
+  for (const dove of [page.locator('#mgSideBody .mg-reasoning'), page.locator('#mgThread')]) {
+    await expect(dove).toContainText('Per il giudice è un\'emergenza: Filo non si apre <b>più</b>.');
+  }
+  await page.screenshot({ path: 'tests/.shots/giudice-emergenza.png' });
+  await pallini.first().click();
+  await expect(page.locator('#mgSideBody')).not.toContainText('emergenza');
+});
+
 // ── 3. Il quadrato è dove si approva la fusione ─────────────────────────────
 
 test('quadrato rosso: dentro ci sono i blocchi, chi ha chiesto, ramo e commit, e i tasti', async ({ openTab }) => {
