@@ -370,7 +370,10 @@
 
   function realignReasonText(reason) {
     // Il dettaglio del limite ripete la frase con l'ora in formato tecnico, e qui l'ora non serve: il lavoro riparte da sé.
-    var s = String(reason == null ? '' : reason).trim().replace(/\bgithub_limite \([^)]*\)/g, 'github_limite');
+    // Solo il dettaglio dice se era una pausa: questo motivo è una riga di testo, non porta `limiteTipo`.
+    var s = String(reason == null ? '' : reason).trim().replace(/\bgithub_limite \(([^)]*)\)/g, function (_, d) {
+      return /\bpausa\b/.test(d) ? 'github_pausa' : 'github_limite';
+    });
     if (!s) return '';
     return s.replace(/[a-z][a-z0-9_]*/g, function (tok) {
       return Object.prototype.hasOwnProperty.call(REALIGN_REASONS, tok) ? REALIGN_REASONS[tok] : tok;
