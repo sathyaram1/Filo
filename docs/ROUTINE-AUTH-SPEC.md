@@ -868,7 +868,8 @@ e la prova la dichiarava lui al server. Adesso:
 - **il recupero delle fusioni mai chieste (#715)** si riduce al rilancio
   dell'azione: un'ora senza fusione, o un'attesa che nessuno muove da tre ore,
   e la prova riparte; al terzo rilancio sullo stesso verdetto la pratica va
-  all'owner;
+  all'owner. Una prova mai accesa non conta (#3699): la pratica resta in
+  attesa, e dopo tre rilanci così di fila lo dice un allarme in Gestione;
 - **`npm run finish` non cambia**: la prova la fa il PC dell'owner, che la
   dichiara con le sue credenziali (`ownerMerge`).
 
