@@ -370,7 +370,7 @@ export function formattaDomanda(d, riferimenti = {}, { quando = dataOra, assorbi
     righe.push(`collegamenti: ${x.collegamenti.map((c) => `${visibile(c.tipo)} ${visibile(c.id)}`).join(', ')}`);
   }
   // L'assorbimento della revisione (§3.6) lega le domande nei due sensi.
-  if (Array.isArray(x.assorbite) && x.assorbite.length) righe.push(`assorbe: ${x.assorbite.map(visibile).join(', ')}`);
+  if (Array.isArray(x.assorbite) && x.assorbite.length) righe.push(...righeAssorbite(x.assorbite, assorbite));
   const dentro = D.assorbitaIn(x);
   if (dentro) righe.push(`assorbita in ${visibile(dentro)}`);
   else if (x.stato === 'superata' && x.esito && x.esito.superataDa) righe.push(`superata da ${visibile(x.esito.superataDa)}`);
