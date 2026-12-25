@@ -162,7 +162,8 @@
   // `sistema: false`: il messaggio della home resta in cache per ore, e una batteria citata lì invecchierebbe.
   // `conversazioni`: i messaggi del filo, per chi non li ha già davanti (vedi conversazioniRecenti).
   // `soloSiti`: delle schede aperte arriva il nome del sito, non il titolo che scrive la pagina (#1297, benvenuto).
-  // `creditiFreschi`: la chiede un turno di chat, che non aspetta il saldo ma ne fa rileggere uno vecchio (#1353).
+  // `subito`: lo chiede un turno di chat (#3271). Settimana e computer sono l'ultima lettura, con la sua ora, e la nuova
+  // parte in sottofondo; il valore di adesso lo chiede il modello con computer(stato).
   // `finestra` e `schedaChat` (#413): le schede elencate sono quelle della finestra della chat, e la sua è segnata;
   // alla chat arrivano nell'ordine della barra, il solo in cui «la seconda» vuol dire quello che intende l'utente.
   async function assemble({ creditiFreschi = false, sistema: conSistema = true, conversazioni = null, soloSiti = false, finestra = null, schedaChat = null } = {}) {
