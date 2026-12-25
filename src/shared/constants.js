@@ -1079,7 +1079,7 @@
     // #3018 — l'Aiuto legge i commenti già caricati nella pagina: spento, non partono verso il modello.
     aiutoCommenti: { enabled: true },
     // D61 (#1290) — le sezioni chiuse e nascoste di una pagina: 'subito' le traduce in sottofondo dopo quel che si
-    // vede, così aprendole sono già tradotte; 'apertura' le lascia com'erano e le offre quando si aprono.
+    // vede, così aprendole sono già tradotte; 'apertura' le lascia com'erano e le traduce da sole quando l'utente le apre.
     traduzionePagina: { nascoste: 'subito' },
     // #1274 — la descrizione che un modello scrive da sé per ogni screenshot e immagine copiata: dà il nome del file e la
     // riga della cronologia appunti. Spenta, l'immagine resta qui e il file prende data e ora.

@@ -19,6 +19,7 @@
         { testo: 'Quando Filo riassume una conversazione durante la quale hai aperto pagine o scaricato file, le memorie che ne ricava aspettano il tuo sì nel quaderno delle memorie.', segnalazione: 3462 },
         { testo: '«Valuta», nel tasto destro di un campo, negli editor a blocchi come WordPress e Notion legge tutto il testo e non solo il paragrafo sotto il mouse. Se lo chiedi su due campi di seguito, ogni correzione va nel suo. La spunta di una correzione segue il testo: se la annulli con la tastiera o correggi a mano si aggiorna, e puoi riapplicarla.', segnalazione: 1449 },
         { testo: 'Con un video a schermo pieno e il menu del tasto destro aperto, Esc chiude solo il menu e il video resta a schermo pieno.', segnalazione: 3421 },
+        { testo: 'Traducendo una pagina, la sezione che apri dentro un post o un altro riquadro incorporato si traduce da sola come le altre. L\'icona Traduci non offre più testo nuovo quando è tutto già tradotto.', segnalazione: [1290, 3463] },
       ],
     },
     {

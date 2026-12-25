@@ -366,6 +366,7 @@ module.exports = function register(on, ctx) {
       type: MSG.FRAME_TRANSLATE,
       mode: String(msg?.mode || 'translate'),
       runId: String(msg?.runId || ''),
+      ...(msg?.daSola === true ? { daSola: true } : {}),
     };
     // #2656 — il riquadro di un sito dove l'utente ha spento Filo non si traduce: lo decide il main dall'indirizzo vero
     // del riquadro, che il riquadro non sceglie. Riceve lo stesso la parola, per rispondere al conto e dire perché.
@@ -396,6 +397,7 @@ module.exports = function register(on, ctx) {
     phase: String(msg?.phase || 'end'),
     frames: Number(msg?.frames) || 0,
     n: Number(msg?.n) || 0,
+    caricato: msg?.caricato ? 1 : 0,
     applied: Number(msg?.applied) || 0,
     left: Number(msg?.left) || 0,
     fuoriConto: msg?.fuoriConto ? 1 : 0,

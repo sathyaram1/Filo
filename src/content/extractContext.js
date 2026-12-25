@@ -766,7 +766,7 @@
 
   // `fuoriConto`: un riquadro che chi lo ospita non vede non conta i suoi componenti chiusi, come lui non conta (#1290).
   // `sezione`: la cima della sezione nascosta che il giro sta traducendo in sottofondo e che contiene `el`, o null.
-  // 'sezione': conta solo se la sezione ha anche testo che il giro traduce, e lo decide chi cammina.
+  // 'sezione': conta solo se la sezione ha anche testo che il giro traduce e un comando che la apre, e lo decide chi cammina.
   function isClosedComponent(el, fuoriConto, sezione) {
     if (fuoriConto) return false;
     const tag = (el.tagName || '').toLowerCase();
@@ -783,8 +783,8 @@
       const dentro = ombraChiusa(el);
       if (dentro === 'vuoto') return false;
       // Testo chiuso in una sezione che il giro traduce: aprendola, il resto sarebbe in italiano e lui no, comunque il
-      // sito l'abbia chiusa (#1290.2). Una sezione senza altro testo è lo spazio pubblicitario nascosto di #503, che
-      // non conta; la fisarmonica del browser sì, perché la pagina la dichiara da aprire.
+      // sito l'abbia chiusa (#1290.2). Senza altro testo, o senza niente con cui aprirla, è lo spazio pubblicitario spento
+      // con la sua scritta o il banner già chiuso, che non contano (#503, #1290.5); la fisarmonica del browser si apre da sé.
       if (dentro === 'testo' && sezione) {
         const attorno = parentOrHost(sezione);
         if (!attorno || isInvisibleToUser(attorno) || !isReachableByUser(attorno, attorno.getBoundingClientRect())) return false;
@@ -976,7 +976,9 @@
       else if (chiuso && !el.shadowRoot) unreachable++;
       pushKids(el, stack, shadowRoots, nascosto ? dentroNascosto : null, sezione);
     }
-    for (const s of chiusiInSezione) if (sezioniConTesto.has(s)) unreachable++;
+    for (const s of chiusiInSezione) {
+      if (sezioniConTesto.has(s) && global.SN_COMANDO_SEZIONE.siApre(s, (el) => !isInvisibleToUser(el))) unreachable++;
+    }
     let posto = maxBlocks;
     const prendi = (da, a) => {
       for (const x of da) {

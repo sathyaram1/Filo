@@ -103,6 +103,14 @@ di 1,5 s. Il movimento del mouse non conta: passarci sopra non è chiedere.
    caratteri non si prepara in anticipo e al tasto destro parte intera; la frase
    di contesto è al massimo 600 caratteri per lato, perché senza un punto vicino
    (codice, tabelle) diventava il blocco intero.
+12. **La sezione aperta di una pagina tradotta si traduce da sola** solo dopo un
+   clic o un tasto vero (`SN_FILO_UI.gestoVero`), anche dentro un riquadro
+   incorporato (#3463: uno script rivelava testo, chiamava
+   `document.body.click()` e ripeteva finché finiva il limite settimanale). Il
+   gesto vale tre secondi e può pagare più di un giro, perché i siti scrivono
+   prima «Caricamento…» e poi il testo: la difesa è il tetto del main. Le
+   richieste partite così dichiarano `daSola`, e contano solo quelle; la pagina
+   chiesta dall'utente non ha tetto.
 
 Cosa si perde: sui siti che selezionano o scrivono da script (editor ricchi,
 autocompletamento) senza un tasto premuto, l'anticipo. Il calcolo al tasto
@@ -110,4 +118,5 @@ destro resta.
 
 Prove: `tests/chiamate-automatiche-solo-da-gesto.spec.mjs` (la pagina vera),
 `tests/aiuto-passi-da-solo.spec.mjs` (il giro dell'Aiuto),
+`tests/translate-page-aperture.spec.mjs` (la traduzione di una sezione aperta),
 `tests/unit/chiamateAutomatiche.test.mjs` (cosa conta come gesto, il tetto).

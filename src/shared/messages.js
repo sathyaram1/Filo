@@ -1468,7 +1468,8 @@
     // conoscere l'albero dei frame — una postMessage la saprebbe scrivere anche il sito.
     TRANSLATE_FRAMES: 'translate_frames',
     // Il riquadro riferisce a chi lo ospita: `ack` che si è fatto vivo, `end` quanto è rimasto
-    // in lingua originale. Senza, l'avviso finale non saprebbe se una parte è rimasta fuori.
+    // in lingua originale. Senza, l'avviso finale non saprebbe se una parte è rimasta fuori. `aperta`: lì dentro l'utente
+    // ha aperto una sezione, e la pagina indice un altro giro (#1290.5).
     FRAME_TRANSLATE_DONE: 'frame_translate_done',
 
     // Da background -> content (broadcast)
@@ -1483,10 +1484,10 @@
     // mouse non attraversano il confine di un iframe, e i due resterebbero aperti insieme.
     CLOSE_OTHER_MENUS: 'close_other_menus',
     // Contropartita di TRANSLATE_FRAMES: arriva a ogni riquadro della scheda e
-    // gli fa tradurre (o riportare all'originale) se stesso. { mode, runId }
+    // gli fa tradurre (o riportare all'originale) se stesso. { mode, runId, daSola }
     FRAME_TRANSLATE: 'frame_translate',
     // Contropartita di FRAME_TRANSLATE_DONE: arriva al SOLO frame principale e
-    // gli porta il resoconto di un riquadro. { runId, phase, frames, applied, left }
+    // gli porta il resoconto di un riquadro. { runId, phase, frames, n, caricato, applied, left }
     FRAME_TRANSLATE_REPORT: 'frame_translate_report',
     // Broadcast da background -> dashboard: lo stato live è cambiato
     // (nuovo timer, notifica, ecc.) e va re-renderizzato.
