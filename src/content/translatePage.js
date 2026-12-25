@@ -94,6 +94,8 @@
   // appena riportato indietro (#407).
   let runSeq = 0;
   let usoContato = false;
+  // Il giro in corso è partito da sé (una sezione aperta): le sue richieste lo dicono al main, che ne tiene il tetto.
+  let giroDaSolo = false;
   // L'avviso "sto traducendo" del giro in corso. Serve a chi lo FERMA: le
   // richieste già spedite tornano quando vogliono, e finché non tornano il
   // riquadro "Traduzione pagina in corso…" resterebbe sullo schermo accanto a
