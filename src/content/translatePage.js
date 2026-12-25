@@ -262,6 +262,7 @@
           revealedDirty = true;
           revealedAnswer = false;
         }
+        if (apertaInUnRiquadro) sezioneDiUnRiquadro();
       }
     }
   }
