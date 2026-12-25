@@ -186,6 +186,8 @@
     },
     CAPACITA_DETTAGLIO: () => ({ icon: '📖', text: 'Verifico cosa so fare' }),
     LEGGI_MEMORIA: () => ({ icon: '🧠', text: 'Rileggo la memoria' }),
+    LEGGI_COMPUTER: (a) => (String(a.cosa || '').toLowerCase() === 'settimana'
+      ? { icon: '📊', text: 'Leggo l’uso della settimana' } : { icon: '💻', text: 'Leggo lo stato del computer' }),
     LEGGI_IMPOSTAZIONI: (a) => {
       const c = String(a.cerca || '').trim();
       return c ? aPezzi('⚙', ['Leggo come è impostato: ', suo(c)]) : { icon: '⚙', text: 'Leggo le impostazioni' };
