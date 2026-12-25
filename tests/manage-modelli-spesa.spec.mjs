@@ -78,6 +78,22 @@ test('ogni slot del server dice la sua spesa; un costo non detto è un trattino;
   }
 });
 
+test('il dollaro non va mai a capo da solo, a nessuna larghezza, nella spesa né nella stima del giudice di design', async ({ app, openTab }) => {
+  const righe = ['judge1', 'judge2', 'judgeDesign', 'summary'].map((slot) => ({ slot, nome: slot, ieri: cella(3, 0.02), settimana: cella(9, 1.08), prima: cella(40, 4.8), modelli: [] }));
+  const page = await apri(app, openTab, [{ ok: true, righe }]);
+  await expect(spesa(page, 'judge1')).toContainText('4,80');
+  for (const w of [900, 1000, 1100, 1200, 1300, 1366, 1440, 1520, 1528, 1536, 1600, 1680]) {
+    await app.evaluate(({ BrowserWindow }, x) => { BrowserWindow.getAllWindows().find((b) => b._filoTabs).setSize(x, 864); }, w);
+    await page.waitForFunction((x) => Math.abs(window.innerWidth - x) < 8, w);
+    const staccati = await page.evaluate(() => [...document.querySelectorAll('.mg-sm-slot-desc')].flatMap((el) => {
+      const testo = el.firstChild;
+      const alto = (i) => { const r = document.createRange(); r.setStart(testo, i); r.setEnd(testo, i + 1); return r.getBoundingClientRect().top; };
+      return [...testo.data].flatMap((c, i) => (c === '$' && Math.abs(alto(i) - alto(i - 2)) > 4 ? [testo.data.trim()] : []));
+    }));
+    expect(staccati, `finestra a ${w}`).toEqual([]);
+  }
+});
+
 test('la spesa non arriva: una frase e «Riprova», gli slot restano usabili; riuscita, la frase sparisce', async ({ app, openTab }) => {
   const page = await apri(app, openTab, [{ ok: false, error: 'Il server non ha dato la spesa dei modelli.' }, { ok: true, righe: RIGHE.slice(0, 3) }]);
   const sotto = page.locator('.mg-sm-spesa-altro');
