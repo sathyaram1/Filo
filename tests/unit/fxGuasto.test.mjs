@@ -41,12 +41,17 @@ test('un messaggio che non parla di soldi non aspetta un servizio dei cambi lent
   for (const k of Object.keys(archivio)) delete archivio[k];
   let sblocca;
   const lento = new Promise((ok) => { sblocca = ok; });
-  globalThis.fetch = async () => { await lento; throw new Error('rete giù'); };
+  globalThis.fetch = async () => { await lento; return { ok: true, json: async () => ({ base: 'EUR', date: '2026-12-25', rates: { INR: 100, USD: 1.1 } }) }; };
   require(file);
   const t0 = Date.now();
-  const cambi = await globalThis.SN_FX.subito(60);
+  const cambi = await globalThis.SN_FX.perMessaggio('metti il tema scuro', 60);
   assert.ok(Date.now() - t0 < 1000);
   assert.ok(cambi.stale && cambi.rates.INR, 'le stime, dichiarate tali');
+  const chiesti = ['quanto fanno 3000 rupie?', 'e in dollari?', '20€ in sterline', 'cento usd'].map((t) => globalThis.SN_FX.perMessaggio(t, 1));
+  await new Promise((r) => setTimeout(r, 30));
   sblocca();
-  await globalThis.SN_FX.get();
+  for (const c of await Promise.all(chiesti)) {
+    assert.ok(!c.stale);
+    assert.equal(c.rates.INR, 100, 'il cambio di oggi, aspettato');
+  }
 });
