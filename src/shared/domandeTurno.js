@@ -52,14 +52,23 @@
   }
 
   // La richiesta della corsia con le domande del turno accanto: una chiamata sola, letta da due lettori.
+  // Un messaggio lungo non è mai un comando secco, ma un ricordo può servirgli: gli si fa solo quella domanda.
   function richiesta(messaggio) {
     const C = global.SN_CORSIA_VELOCE;
-    const req = C && C.richiesta(messaggio);
-    return req ? { ...req, questions: { ...req.questions, ...domande() } } : null;
+    if (!C) return null;
+    const req = C.richiesta(messaggio);
+    if (req) return { ...req, questions: { ...req.questions, ...domande() } };
+    const m = String(messaggio == null ? '' : messaggio).trim();
+    if (!m || m.length > MAX_MESSAGGIO) return null;
+    return { state: { contesto: C.CONTESTO, messaggio: m }, questions: { r_ricordi: noul(RICORDI.domanda, RICORDI.criteri) }, voci: [] };
   }
 
   const probabilita = (r) => (global.SN_MANAGE_SEARCH ? global.SN_MANAGE_SEARCH.probabilityOf(r) : null);
-  function leggi(answers, { no = NO_RICORDI, si = SI_FAMIGLIA } = {}) {
+  function sogliaRicordi(v) {
+    const n = global.SN_CORSIA_VELOCE.sogliaIn(v, LIMITI_RICORDI);
+    return n != null ? n : SI_RICORDI;
+  }
+  function leggi(answers, { ricordi = null, si = SI_FAMIGLIA } = {}) {
     const a = answers && typeof answers === 'object' ? answers : {};
     const pr = probabilita(a.r_ricordi);
     const lette = Object.keys(FAMIGLIE).map((f) => ({ f, p: probabilita(a[`f_${f}`]) }));
