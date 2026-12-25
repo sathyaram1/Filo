@@ -1222,6 +1222,19 @@
   const percentoCorsia = (v) => { const n = sogliaCorsia(v); return n == null ? '' : String(Math.round(n * 100)); };
   const canonCorsia = () => { $('corsiaSoglia').value = percentoCorsia($('corsiaSoglia').value); };
 
+  // I ricordi che entrano da soli (#3271): nel campo la soglia è in percento, e «5» vuol dire 5%, non 500%.
+  const sogliaRicordi = (v) => (String(v).trim() === '' ? null : window.SN_DOMANDE_TURNO.sogliaIn(Number(v) / 100));
+  function scriviRicordi(r, vuole = () => true) {
+    const D = window.SN_DOMANDE_TURNO;
+    const soglia = D.sogliaIn(r && r.soglia);
+    const massimo = D.massimoIn(r && r.massimo);
+    if (vuole('ricordi.soglia')) $('ricordiSoglia').value = soglia == null ? '' : String(Math.round(soglia * 100));
+    if (vuole('ricordi.massimo')) $('ricordiMassimo').value = massimo == null ? '' : String(massimo);
+  }
+  const canonRicordi = () => scriviRicordi({ soglia: sogliaRicordi($('ricordiSoglia').value), massimo: $('ricordiMassimo').value });
+  $('ricordiSoglia').placeholder = String(Math.round(window.SN_DOMANDE_TURNO.SI_RICORDI * 100));
+  $('ricordiMassimo').placeholder = String(window.SN_FILO_CONTESTO.MAX_RICORDI);
+
   // Accanto alla soglia di compattazione, la sua stima: costo al mese e attesa, coi prezzi di adesso (filo_design.txt).
   const stimaSoglia = window.SN_FILO_CONTESTO.stimatoreSoglia({
     campo: () => $('contestoSoglia'), uscita: () => $('contestoSogliaStima'),
