@@ -375,7 +375,7 @@ test('chat della home: sugli errori che si rimediano nelle Opzioni o in Crediti 
   await expect(passeggero.locator('.dash-action-btn-primary')).toHaveText(/Riprova/);
 });
 
-test('chat della home senza invito: «Apri Uso di Filo» è il tasto in evidenza', async ({ app, shell }) => {
+test('chat della home senza chiave: «Apri Uso di Filo» è il tasto in evidenza e non parla di inviti', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await senzaChiave(app);
@@ -386,6 +386,8 @@ test('chat della home senza invito: «Apri Uso di Filo» è il tasto in evidenza
   const principale = page.locator('.dash-bubble-actions .dash-action-btn-primary');
   await expect(principale).toHaveText('Apri Uso di Filo', { timeout: 20_000 });
   await expect(page.locator('.dash-bubble-actions .dash-action-btn', { hasText: 'Riprova' })).not.toHaveClass(/dash-action-btn-primary/);
+  // Il nome all'hover dice la stessa strada della frase: la chiave propria, non un codice da avere (#3148).
+  await expect(principale).toHaveAttribute('title', 'Metti o controlla la chiave OpenRouter');
   await principale.click();
   await siApre(app, 'filo://credits');
 });
