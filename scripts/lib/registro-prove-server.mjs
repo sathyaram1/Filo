@@ -9,7 +9,6 @@ import { marcatoreWorker } from './dati-worker.mjs';
 import { ramoCorrente } from './lettura-diff.mjs';
 import { cartellaDelServer, MAIN_SERVER, punteDelRamo } from './ramo-server.mjs';
 import { dentroProveGiro } from './solo-tolte.mjs';
-import '../../src/shared/verifierRound.js';
 
 export const FILE_PROVE_SERVER = 'filo-prove-server.json';
 const SHA = /^[0-9a-f]{40}$/;
