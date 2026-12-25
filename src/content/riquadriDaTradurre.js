@@ -45,7 +45,9 @@
     // l'estrazione da qui. Rimandato con la sua sezione, nessun altro segna che lì c'è del testo da aprire (#1290.5).
     const dentro = Extract.inlineFrameBody(f);
     if (dentro) {
-      return modo === Extract.NASCOSTE.RIMANDA && frameHidden(f) === true && testoDaTradurre(dentro.textContent) ? 'folded' : 'inline';
+      const rimandato = modo === Extract.NASCOSTE.RIMANDA && frameHidden(f) === true
+        && Extract.testoEntrato(dentro, Extract.NASCOSTE.TRADUCI);
+      return rimandato ? 'folded' : 'inline';
     }
     if (global.SN_FILO_UI?.inside(f)) return 'skip';
     const nascosto = frameHidden(f);
