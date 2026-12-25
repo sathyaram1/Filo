@@ -142,8 +142,10 @@ test('la regola vale su modelli con scale diverse: conta lo stacco dalla mediana
   assert.deepEqual(piccolo.map((p) => p.tratto.titolo), ['t4']);
   // Tutti alti e vicini fra loro: nessuno si stacca.
   assert.deepEqual(FC.ricordiPerVicinanza(con([0.6, 0.62, 0.58, 0.66, 0.61, 0.59, 0.63, 0.6])), []);
-  // Al più tre, in ordine di tempo.
-  const tanti = FC.ricordiPerVicinanza(con([0.9, 0.3, 0.88, 0.3, 0.86, 0.3, 0.84, 0.3, 0.3]));
+  // Di partenza il più vicino soltanto; con un massimo più alto, in ordine di tempo.
+  const vicini = con([0.9, 0.3, 0.88, 0.3, 0.86, 0.3, 0.84, 0.3, 0.3]);
+  assert.deepEqual(FC.ricordiPerVicinanza(vicini).map((p) => p.tratto.titolo), ['t0']);
+  const tanti = FC.ricordiPerVicinanza(vicini, { max: 3 });
   assert.deepEqual(tanti.map((p) => p.tratto.titolo), ['t0', 't2', 't4']);
   assert.equal(FC.ricordiPerVicinanza(con([0.9, 0.3, 0.3])), null);
 });
