@@ -1,6 +1,7 @@
 // #1290.6 — a pagina tradotta: la sezione che il sito scrive nel momento in cui la si apre si traduce da sola, e i
 // riquadri che si caricano tardi si giudicano uno per uno. Il resto della traduzione sta in translate-page.spec.mjs.
 
+import { readFileSync } from 'node:fs';
 import { test, expect } from './fixtures/electron.mjs';
 import { riquadriInRitardo } from './helpers/riquadriInRitardo.mjs';
 import {
