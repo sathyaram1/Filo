@@ -63,8 +63,8 @@ sulle famiglie d'azione insieme, con la regola di allora (si cercava se non c'er
 | jev-1.14 | 0 su 18 | 35 su 37 | 106 → 113 ms | 0,089 → 0,161 |
 | pplx-decider-v1.2 | 0 su 18 | 37 su 37 | 232 → 295 ms | 0,034 → 0,062 |
 
-Domanda e soglia: `src/shared/domandeTurno.js`. Prove: `tests/unit/domandeTurno.test.mjs` e
-`tests/chat-comando-subito.spec.mjs`.
+Domanda e soglia: `src/shared/domandeTurno.js`. Prove: `tests/unit/domandeTurno.test.mjs`,
+`tests/chat-comando-subito.spec.mjs` e `tests/chat-non-aspetta.spec.mjs`.
 
 ## Dove sta
 
