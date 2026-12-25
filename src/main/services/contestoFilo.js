@@ -448,6 +448,15 @@ function domandaNelFilo(lista, chatId, userMessage) {
   return null;
 }
 
+// I messaggi fuori dalla finestra di adesso, senza comporre una richiesta: chi prepara i loro vettori (ricordiFilo.js).
+async function vecchiDelFilo(tetti) {
+  const Comp = globalThis.SN_COMPATTAZIONE;
+  if (Comp) { try { await Comp.carica(); } catch (_) {} }
+  return FC().finestra(messaggiDi(await F().chats({ incognito: false })), {
+    giorni: tetti.giorni, token: tetti.token, ancora: ancore.normale, dopo: Comp ? Comp.compattato(false) : null,
+  }).vecchi;
+}
+
 // `osserva(azioni)` scrive gli esiti per il modello (handlers.js). Ritorna il tratto da mandare e quello che serve alle
 // uscite: le azioni il cui esito arriva al modello, i messaggi che porta (letti, voce dell'utente), i più vecchi.
 // `immagini: false`: il modello ha rifiutato le immagini dei turni passati, al loro posto resta la nota.
