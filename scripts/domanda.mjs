@@ -445,7 +445,7 @@ export function formattaFascicolo(f) {
   if (x.affidata === false) {
     return `La risposta non è più affidata a te${x.motivo ? ` (${visibile(x.motivo)})` : ''}: non c'è niente da fare, rilascia il biglietto.`;
   }
-  return [formattaDomanda(x.domanda, x.riferimenti), '', formattaRegistro(x.registro)].join('\n');
+  return [formattaDomanda(x.domanda, x.riferimenti, { assorbite: x.assorbite }), '', formattaRegistro(x.registro)].join('\n');
 }
 
 /** Il feedback da cui viene la domanda, per il compito che la smista: testi d'agente e d'utente resi visibili. PURA. */
