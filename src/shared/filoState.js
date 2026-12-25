@@ -530,5 +530,5 @@
     return out.join('\n');
   }
 
-  global.SN_FILO_STATE = { assemble, renderForPrompt, sezioni, oraAssoluta, formatRelativeTime, formatDate, conversazioniRecenti, testoConversazioni, listTabs, SCHEDE_ELENCATE, SCHEDE_NUMERATE_CHAT };
+  global.SN_FILO_STATE = { assemble, readSettimana, righeSettimana, renderForPrompt, sezioni, oraAssoluta, formatRelativeTime, formatDate, conversazioniRecenti, testoConversazioni, listTabs, SCHEDE_ELENCATE, SCHEDE_NUMERATE_CHAT };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
