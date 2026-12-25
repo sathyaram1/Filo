@@ -149,7 +149,6 @@ test('fermato dopo la ricarica, «Riprendi» continua, e un\'altra ricarica non 
     await expect(page.locator('.dash-bubble-filo', { hasText: 'Ripresa.' })).toHaveCount(1, { timeout: 10_000 });
     await page.waitForTimeout(1000);
     await expect(page.locator('#stopBtn')).toBeHidden();
-    console.log(await bolle(page));
   } finally { await ripristina(app); }
 });
 
