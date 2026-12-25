@@ -142,10 +142,10 @@ async function chiudiTurno(T) {
     // prima di saperlo. Toglierla perdeva le risposte ad altro che conteneva (#771).
     const prima = notes.length > noteAllaRisposta ? notes.pop() : '';
     if (prima) notaRisposta = prima;
-    textReply = unisciTesti([...risposta, prima
+    textReply = unisciTesti([APezzi.unisci(risposta), prima
       ? `${RISPOSTA_PROXY_NON_DISPONIBILE}\n\nPrima di saperlo avevo scritto: «${prima}»`
       : RISPOSTA_PROXY_NON_DISPONIBILE]);
-  } else if (!String(textReply || '').trim() && notes.length > noteAllaRisposta) {
+  } else if (!sepolta && !String(textReply || '').trim() && notes.length > noteAllaRisposta) {
     // Ultimo giro muto dopo un giro con azioni: la frase scritta insieme alle
     // azioni («Ti metto la sveglia alle 7, buonanotte!») era la risposta, non
     // una nota di lavoro. Lasciarla nel blocco chiuso voleva dire un turno
