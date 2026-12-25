@@ -940,6 +940,10 @@ export async function esegui(argv, io = {}) {
       const stato = (r.domanda && r.domanda.stato) || '?';
       scrivi(`OK: ${a.id} è ${visibile(stato)}; ${detto.riga}.`);
       if (stato === 'aperta' && a.scelta === undefined) scrivi(`Le opzioni restano da scegliere: node scripts/domanda.mjs rispondi ${a.id} --scelta N (queste parole arrivano a chi riprende il lavoro).`);
+      const dentro = r.domanda && Array.isArray(r.domanda.assorbite) ? r.domanda.assorbite : [];
+      if (stato === 'chiusa' && a.scelta !== undefined && dentro.length) {
+        scrivi(`La scelta vale solo per questa domanda: ${dentro.map(visibile).join(', ')}, che assorbe, ${dentro.length === 1 ? 'resta chiusa' : 'restano chiuse'} senza una risposta (node scripts/domanda.mjs riapri D-n).`);
+      }
       if (detto.avviso) errore(detto.avviso);
       return 0;
     }
