@@ -117,7 +117,7 @@ export function righeAvvii(avvii) {
 
 /**
  * I biglietti dell'ultima ora nati e mai aperti, per voce (#3894): un numero sopra zero è una risposta persa per strada o
- * una sessione morta appena nata. L'emissione vicina al minuto è quella che si perde. PURA.
+ * una sessione morta appena nata. PURA.
  */
 export function righeBiglietti(b) {
   if (b === undefined) return ['Biglietti dell\'ultima ora: il server non li conta ancora.'];
