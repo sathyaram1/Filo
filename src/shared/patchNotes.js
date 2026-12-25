@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.42', date: '2026-12-24',
+      fixes: [
+        { testo: 'Quando il blocco delle pubblicità di YouTube smette di funzionare, dalla terza scheda in poi i video partono subito col solo «Salta», senza restare fermi, ricaricarsi e ripetere l\'avviso. Il blocco torna da solo appena arrivano le regole nuove.', segnalazione: 1974 },
+      ],
+    },
+    {
       version: '0.3.41', date: '2026-12-24',
       features: [
         { testo: 'Le icone si muovono quando serve: Ricarica gira finché la pagina carica, la freccia di un download scende finché scarica, Copia diventa una spunta. Le spegni o ne cambi la velocità in Preferenze, Impostazioni avanzate, «Movimento delle icone», oppure chiedendolo a Filo.', segnalazione: 3136 },
