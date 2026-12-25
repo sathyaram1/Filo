@@ -72,7 +72,7 @@ async function eseguiGiri(T) {
   const leggiSeguiti = async () => {
     for (const s of turno.seguiti.splice(0)) {
       turno.letti.add(s.id);
-      seguitoPreso(s.id);
+      SeguitiInAttesa.letto(s.id);
       famiglie.seguito(s.testo);
       seguitiLetti.push(s.id);
       threadMessages.push({ role: 'user', content: `${s.testo}\n\n${NOTA_SEGUITO}` });
