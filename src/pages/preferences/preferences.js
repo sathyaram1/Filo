@@ -2387,6 +2387,12 @@
     $('corsiaSoglia').addEventListener('change', persist);
     $('corsiaSoglia').addEventListener('input', (e) => caselle.cambiato('pref', e));
     $('corsiaSoglia').addEventListener('blur', canonCorsia);
+    $('corsiaBozza').addEventListener('change', persist);
+    for (const id of ['ricordiSoglia', 'ricordiMassimo']) {
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('input', (e) => caselle.cambiato('pref', e));
+      $(id).addEventListener('blur', canonRicordi);
+    }
     $('avvisoCreditiAttivo').addEventListener('change', persist);
     $('spiegaAnticipata').addEventListener('change', persist);
     $('precaricoVisibili').addEventListener('change', persist);
