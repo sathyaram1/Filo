@@ -308,14 +308,14 @@ test('nelle Preferenze costo e attesa sono quelli del modello che disegna adesso
   const h = await home(app);
   const pref = await openTab('filo://preferences/preferences.html');
   const stima = pref.locator('#creaImmaginiStima');
-  const crediti = async () => Number(((/([\d.]+) crediti al mese con una al giorno, ognuna in 5-8 s/.exec(await stima.textContent()) || [])[1] || '').replace(/\./g, ''));
   const cambia = (settings) => h.evaluate((s) => window.filo.message({ type: 'update_settings', settings: s }), settings);
-  await expect.poll(crediti, { timeout: 15_000 }).toBeGreaterThan(0);
-  const veloce = await crediti();
+  await expect(stima).toHaveText(/^\(circa 0,34 \$ al mese con una al giorno, ognuna in 5-8 s\)$/, { timeout: 15_000 });
   await cambia({ modelliScelti: { image_gen: 'flux-alta' } });
-  await expect.poll(async () => (await crediti()) / veloce, { timeout: 10_000 }).toBeCloseTo(2, 1);
-  // Con la chiave propria paga l'utente, in dollari.
-  await cambia({ apiKeys: { openrouter: 'sk-or-v1-mia' } });
+  await expect(stima).toHaveText(/^\(circa 0,6[78] \$ al mese con una al giorno, ognuna in 5-8 s\)$/, { timeout: 10_000 });
+  // Chi paga decide se il modello si può usare: uno che Filo non paga lo dice, con la chiave propria il prezzo torna.
+  await cambia({ modelliScelti: { image_gen: 'openai/gpt-image-2' } });
+  await expect(stima).toHaveText('(costo al mese —: solo con la tua chiave)', { timeout: 10_000 });
+  await cambia({ apiKeys: { openrouter: 'sk-or-v1-mia' }, modelliScelti: { image_gen: 'flux-alta' } });
   await expect(stima).toHaveText(/^\(circa 0,6[78] \$ al mese con una al giorno, ognuna in 5-8 s\)$/, { timeout: 10_000 });
   await pref.locator('#creaImmagini').scrollIntoViewIfNeeded();
   await pref.screenshot({ path: join(SHOTS, '3497-preferenze-stima.png') });
