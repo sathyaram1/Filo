@@ -7,8 +7,8 @@ const M = await import('../../scripts/manutentore.mjs');
 
 const BIGLIETTI = {
   voci: {
-    riservati: { nati: 18, maiAperti: 16, emissioneMaxS: 61 },
-    server: { nati: 9, maiAperti: 0, emissioneMaxS: null },
+    riservati: { nati: 18, maiAperti: 16 },
+    server: { nati: 9, maiAperti: 0 },
   },
 };
 
