@@ -131,7 +131,9 @@ test('col tasto destro su una proposta «Modifica» apre quella voce, e «Non pr
     await aspettaGriglia(app, ['Inserisci', 'Modifica', spegni]);
     await scegliNelMenu(await menuAperto(app), 'Modifica');
     await expect.poll(() => schedaDavanti(app), { timeout: 10000 }).toBe(`filo://password/password.html#voce=${voce}`);
-    const mia = app.windows().find((w) => w.url().endsWith(`#voce=${voce}`));
+    // Playwright può vedere la scheda un attimo dopo il main.
+    let mia = null;
+    await expect.poll(() => !!(mia = app.windows().find((w) => w.url().endsWith(`#voce=${voce}`))), { timeout: 15000 }).toBe(true);
     await mia.waitForSelector('body[data-pronto="1"]');
     const campo = { cap: 'cap', k: 'nome', u: 'utente' }[id];
     await expect(mia.locator(`input[name="${campo}"]`)).toHaveValue({ cap: '47121', k: 'Anna Rossi', u: 'bruno' }[id]);
