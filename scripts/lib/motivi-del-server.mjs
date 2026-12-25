@@ -59,11 +59,11 @@ export function testoVerificaAzzerata(r) {
   return 'La verifica è stata azzerata perché il contenuto è cambiato dopo il pass, e il lavoro è già tornato in verifica: rilascia il biglietto senza --guasto, non è un guasto.';
 }
 
-/** L'istruzione di chi si è fermato sul limite; '' se il motivo è un altro. `r`: { reason, riparteAlle }. PURA. */
+/** L'istruzione di chi si è fermato sul limite; '' se il motivo è un altro. `r`: { reason, riparteAlle, limiteTipo }. PURA. */
 export function testoDelLimite(r) {
   if (!limiteDiGithub(r && r.reason)) return '';
   return [
-    `GITHUB HA FINITO LE RICHIESTE DEL SERVER: il tuo lavoro non c'entra, e niente è stato registrato.${oraDi(r.riparteAlle)}`,
+    `${inPausa(r) ? 'GITHUB HA CHIESTO UNA PAUSA AL SERVER, troppe richieste ravvicinate' : 'GITHUB HA FINITO LE RICHIESTE DEL SERVER'}: il tuo lavoro non c'entra, e niente è stato registrato.${oraDi(r.riparteAlle)}`,
     'Rilascia il biglietto senza --guasto: il ramo resta com\'è, e il lavoro torna in coda da solo dopo quell\'ora.',
   ].join('\n');
 }
