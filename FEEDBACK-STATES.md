@@ -1088,7 +1088,10 @@ cadevano, il lavoro restava fermo per sempre (#256, #567, #663, #667). Adesso
   del server ancora fuori no: lo porta il cancello del server);
 - gli altri: il recupero **riaccende la prova degli unit**, col posto in fila di quando
   la pratica era arrivata al cancello; è la prova a portarla al cancello. Ogni rilancio
-  conta come un tentativo sullo stesso verdetto (`mergeFaults`);
+  conta come un tentativo sullo stesso verdetto (`mergeFaults`), salvo una prova mai
+  accesa e senza un guasto scritto (#3699): il giro non l'ha guardata, quindi il lavoro
+  resta in attesa e non va all'owner. Dopo tre rilanci così di fila si apre un allarme in
+  Gestione, uno solo finché resta aperto;
 - gli esiti del cancello, quando la fusione la chiede il server: fuso → `done` con nota;
   L5 → richiesta d'approvazione e `design` (`statusReason: l5`); conflitto, unit rossi o
   parte server da fare → giro della routine, non il riallineamento del server, che
