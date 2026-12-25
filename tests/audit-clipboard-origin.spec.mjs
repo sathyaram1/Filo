@@ -3,6 +3,7 @@
 // Le regole del canale di Filo dentro le pagine: tests/appunti-dai-siti.spec.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { apriCronologia } from './helpers/cronologiaAppunti.mjs';
 
 const SEGRETO = 'AUDIT_CLIP_SENTINELLA_UNIVOCA_XK7Q';
 const MONDO_CONTENT_SCRIPT = 999;
@@ -49,9 +50,9 @@ test('una pagina web non può leggere la cronologia appunti di Filo dal suo mond
   expect(seme).toEqual({ ok: true });
 
   const page = await testServer.openReady(openTab, PAGINA);
-  await page.locator('#ta').click({ button: 'right' });
-  const daFilo = await dalCanaleDiFilo(app, { type: 'get_clipboard_history' });
-  expect(JSON.stringify(daFilo), 'col menu aperto il canale di Filo nella pagina legge la cronologia').toContain(SEGRETO);
+  // Il segreto è a schermo mentre il sito bussa, nello strato del menu: gli script di Filo dentro il sito non lo leggono più.
+  const { voci } = await apriCronologia(app, page, '#ta');
+  expect(voci.map((v) => v.testo), 'il menu Incolla mostra all’utente ciò che ha copiato').toContain(SEGRETO);
 
   const tornato = await bussaDalMondoDellaPagina(page, { type: 'get_clipboard_history' });
   expect(tornato.join('\n'), 'ciò che l’utente ha copiato non arriva agli script del sito').not.toContain(SEGRETO);

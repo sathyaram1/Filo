@@ -216,8 +216,8 @@ const SVG = {
   'xlink:href dei disegni vecchi': '<a xlink:href="https://paypa1.com/login">',
 };
 
-for (const [forma, apertura] of Object.entries(SVG)) {
-  test(`un link dentro un disegno SVG (${forma}) verso un sosia: avviso d'imitazione e indirizzo vero`, async ({ app, openTab, testServer }) => {
+test('un link dentro un disegno SVG verso un sosia, con href e con xlink:href: avviso d\'imitazione e indirizzo vero', async ({ app, openTab, testServer }) => {
+  for (const [forma, apertura] of Object.entries(SVG)) await test.step(forma, async () => {
     const page = await testServer.openReady(openTab, `<!doctype html><html><body style="margin:0;padding:24px">
       <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="320" height="120">
         ${apertura}<rect id="disegno" width="320" height="120" fill="#e07b39"/><text x="20" y="64">PayPal</text></a>
@@ -236,4 +236,4 @@ for (const [forma, apertura] of Object.entries(SVG)) {
     await menu.scegli(menu.icona('share').first());
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://paypa1.com/login');
   });
-}
+});
