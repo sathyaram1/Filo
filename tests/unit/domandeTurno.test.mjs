@@ -85,7 +85,8 @@ test('il banco misura le domande sul turno: sì persi e inutili sui ricordi, e s
     return { answers: risposte(c.ricordi === false || c.m === serve ? 0.01 : 0.9, fam), ms: 100 };
   };
   const t = resocontoTurno(await turnoDi('finto', perfetto));
-  assert.match(t, /no sbagliati 1\/\d+/);
+  const quanti = CASI_TURNO.filter((c) => c.ricordi === true).length;
+  assert.ok(t.includes(`ricordi: sì giusti ${quanti - 1}/${quanti}, sì inutili 0/`));
   assert.ok(t.includes(`RICORDO PERSO «${serve}»`));
   assert.ok(t.includes(`SÌ SBAGLIATO «${serve}» → computer`));
   const p = resocontoTurno(await paroleDi('finto', async () => ({ testo: '{"chiede": []}', ms: 10 })));
