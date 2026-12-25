@@ -17,8 +17,8 @@ test('il quadro del manutentore porta i biglietti mai aperti, per voce', () => {
   const da = righe.indexOf('Biglietti dell\'ultima ora, per voce:');
   assert.ok(da > 0, righe.join('\n'));
   assert.deepEqual(righe.slice(da + 1, da + 3), [
-    '- riservati: nati 18, mai aperti 16, emissione più lenta 61 s',
-    '- server: nati 9, mai aperti 0, emissione più lenta - s',
+    '- riservati: nati 18, mai aperti 16',
+    '- server: nati 9, mai aperti 0',
   ]);
 });
 
