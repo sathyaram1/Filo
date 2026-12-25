@@ -17,9 +17,11 @@ const {
   archiviaDomanda, citazioneDelMessaggio, affidaChat, archiviaAperturaAccoglienza, archiviaCongedoAccoglienza,
 } = require('./archivioChat');
 const { saveOnboarding, finishOnboarding } = require('./intervista');
+const SeguitiInAttesa = require('./seguitiInAttesa');
+const TurniVivi = require('./turniVivi');
 const {
   turnoAccoglienzaInVolo, claimOnboardingResume, releaseOnboardingResume, registraTurno, togliTurno, fermaFiloChat,
-  seguitoFiloChat, idScheda, turnoDellaScheda,
+  seguitoFiloChat,
 } = require('./turniInCorso');
 const FamiglieChieste = require('./famiglieChieste');
 const ComandoSubito = require('./comandoSubito');
