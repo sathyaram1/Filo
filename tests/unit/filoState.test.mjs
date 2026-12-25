@@ -60,9 +60,11 @@ test('limite raggiunto, modalità leggera e lista d’attesa si dicono come nell
   assert.doesNotMatch(attesa, /crediti|mezzanotte/);
 });
 
-test('un turno di chat legge la settimana da SN_LIMITE_MAIN, senza aspettare oltre un secondo e mezzo', async () => {
+test('un turno di chat riceve subito l\'ultima settimana letta con la sua ora, e la lettura nuova parte dietro (#3271)', async () => {
   const prima = { L: globalThis.SN_LIMITE_MAIN, I: globalThis.SN_INGRESSO_MAIN, M: globalThis.SN_FILO_MEMORY };
-  globalThis.SN_LIMITE_MAIN = { leggi: () => new Promise(() => {}), perLePagine: () => settimana({ posto: undefined }) };
+  let lettoIl = new Date(2026, 11, 20, 9, 5).getTime();
+  let letture = 0;
+  globalThis.SN_LIMITE_MAIN = { leggi: () => { letture += 1; return new Promise(() => {}); }, perLePagine: () => settimana({ posto: undefined, lettoIl }) };
   globalThis.SN_INGRESSO_MAIN = { posto: () => ({ stato: 'ok' }) };
   globalThis.SN_FILO_MEMORY = {
     getSession: async () => ({}), listTimers: async () => [], listNotifications: async () => [], getDashboardCache: async () => null,
