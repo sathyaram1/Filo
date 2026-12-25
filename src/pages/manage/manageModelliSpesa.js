@@ -12,8 +12,9 @@
   function soldi(v) {
     if (v === null || v === undefined || !Number.isFinite(Number(v))) return '–';
     const n = Number(v);
-    if (n > 0 && n < 0.01) return 'meno di 0,01 $';
-    return `${n.toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: n ? 2 : 0, maximumFractionDigits: 2 })} $`;
+    // Lo spazio che non va a capo: nella colonna stretta il dollaro finiva da solo sulla riga dopo.
+    if (n > 0 && n < 0.01) return 'meno di 0,01\u00a0$';
+    return `${n.toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: n ? 2 : 0, maximumFractionDigits: 2 })}\u00a0$`;
   }
 
   const frase = (r) => PERIODI.map(([k, nome]) => `${nome} ${soldi(r ? r[k].spesa : null)}`).join(', ');
