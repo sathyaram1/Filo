@@ -352,6 +352,7 @@
     bad_sha: 'il commit approvato non ha la forma di uno sha',
     github_unreachable: 'GitHub non rispondeva',
     github_limite: 'GitHub aveva finito le richieste concesse al server',
+    github_pausa: 'GitHub aveva chiesto al server una pausa per troppe richieste ravvicinate',
     github_no_token: 'il server non aveva la credenziale con cui scrive',
     github_404: 'GitHub non ha trovato il commit',
   };
