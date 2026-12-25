@@ -687,7 +687,7 @@
   // dice il rumore: null, e decide il ricordo per parole. Misure: patterns/il-ricordo-si-stacca-dal-rumore.md.
   const MARGINE_RICORDO = 0.25;
   const MIN_CONFRONTI_RICORDO = 8;
-  function ricordiPerVicinanza(punteggi) {
+  function ricordiPerVicinanza(punteggi, { max = MAX_RICORDI } = {}) {
     const validi = (Array.isArray(punteggi) ? punteggi : []).filter((p) => p && p.tratto && Number.isFinite(Number(p.score)));
     if (validi.length < MIN_CONFRONTI_RICORDO) return null;
     const ordinati = validi.map((p) => Number(p.score)).sort((a, b) => a - b);
