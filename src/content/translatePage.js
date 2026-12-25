@@ -579,6 +579,7 @@
   }
 
   function onFrameReport(msg) {
+    if (msg.phase === 'aperta') { if (isTopFrame()) sezioneDiUnRiquadro(); return; }
     const runId = String((msg && msg.runId) || '');
     // Anche a giro chiuso: chi risponde tardi sta traducendo il suo documento lo stesso.
     if (runId && runId === caricoAtteso.runId && msg.phase === 'ack') {
