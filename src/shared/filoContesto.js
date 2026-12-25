@@ -762,7 +762,7 @@
     const migliore = punti.reduce((m, n) => Math.max(m, n), 0);
     if (!migliore) return [];
     const presi = lista.filter((_t, i) => punti[i] >= migliore - 1e-9);
-    return scegliRicordi(presi.slice(-MAX_RICORDI).map((t) => ({ tratto: t, score: 1 })));
+    return scegliRicordi(presi.slice(-max).map((t) => ({ tratto: t, score: 1 })), { max });
   }
 
   // ── La finestra del modello ───────────────────────────────────────────────
