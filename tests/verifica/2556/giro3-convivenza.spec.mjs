@@ -58,10 +58,3 @@ for (const [nome, url] of [['home', 'filo://home/home.html'], ['chat', 'filo://c
   });
 }
 
-test('chieste a parole, le voci dei due lati hanno il loro nome nel filo e si annullano una per una', async ({ app }) => {
-  const r = await app.evaluate(async () => {
-    const C = globalThis.SN_CAMBI;
-    return { chiavi: Object.keys(C), ser: ['menuIcone.chiusura', 'menuIcone.ordineUso', 'menuIcone.anteprima', 'menuIcone.anteprimaMs'].map((k) => !!globalThis.SN_CONST?.DEFAULT_SETTINGS && k.split('.').reduce((o, x) => o?.[x], globalThis.SN_CONST.DEFAULT_SETTINGS)) };
-  });
-  console.log(JSON.stringify(r));
-});
