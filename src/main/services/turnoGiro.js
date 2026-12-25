@@ -40,6 +40,8 @@ async function eseguiGiri(T) {
   // restano sotto la risposta come bottone da confermare, senza popup.
   const lasciati = new Map();
   const notes = [];
+  // Le note scritte aspettando un esito, per indice: non diventano risposta per quanto lunghe (giroAzioni.notaDiLavoro).
+  const noteDiLavoro = new Set();
   // I testi dei giri di soli bottoni, in ordine: aprono la risposta (#1167). Una nota scritta prima dell'ultimo di
   // loro non diventa risposta a giro finale muto.
   const risposta = [];
