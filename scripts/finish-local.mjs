@@ -930,6 +930,15 @@ async function main() {
     if (nota) console.log(`\n${nota}`);
   }
 
+  const puntoUguale = checkOnly ? mainUgualeAlRamo({ base, sha: shaProvato, fetchOk, remoteRefOk, git }) : '';
+  if (puntoUguale) {
+    console.log(`\n${testoRamoUgualeAMain(puntoUguale)}`);
+    // Un registro rimasto da un lancio prima fermerebbe la critica.
+    segnaUnitDelRamo(ROOT, shaProvato, null);
+    console.log(testoCheckPassato(branch, shaProvato, cartellaMossa(shaProvato)));
+    return;
+  }
+
   // L'esito della verifica si legge PRIMA dei controlli: è lui a dire se gli
   // spec delle aree sono già stati corsi su questo contenuto (il cancello vero
   // resta più sotto, dopo i controlli, dov'è sempre stato).
