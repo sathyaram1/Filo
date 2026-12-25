@@ -610,7 +610,10 @@ del confronto (`dal`: lo sha verificato se il server lo manda come `shaVerificat
 la punta che il correttore riceve). A chi verifica il riallineamento il perimetro arriva
 con lo sha verificato del server: se in copia manca dispatch lo scarica da origin (un rebase
 lo toglie dai rami), e se è la punta stessa del ramo non va nel marcatore e il compito dice
-che il confronto manca, invece di dare un diff vuoto (#1968). Se il report di chi ha rifatto
+che il confronto manca, invece di dare un diff vuoto (#1968). Fa eccezione la punta che il
+riallineamento non ha mosso: la consegna lo vede da sé e lo scrive nella prima riga del report,
+dispatch riconosce quella riga e tiene il commit nel marcatore, così i file risolti sono zero e
+restano gli unit (#3723). Se il report di chi ha rifatto
 la base nomina un commit di `main` che la punta non contiene, il rebase non è arrivato su
 origin (#2101); lo stesso se la punta verificata è nata quando sulla catena delle fusioni di
 `main` era già arrivato, da oltre mezza giornata, qualcosa che non contiene (il report può non
