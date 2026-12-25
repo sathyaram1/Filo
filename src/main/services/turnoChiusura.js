@@ -371,4 +371,4 @@ async function chiudiTurno(T) {
   };
 }
 
-module.exports = { chiudiTurno, archiviaGiaFatto, confermaDaEsito };
+module.exports = { chiudiTurno, archiviaGiaFatto, confermaDaEsito, senzaNote };
