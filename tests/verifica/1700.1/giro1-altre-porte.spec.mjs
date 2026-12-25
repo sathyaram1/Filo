@@ -118,19 +118,22 @@ test('sei ricariche a raffica, poi la risposta: compare una volta', async ({ app
   } finally { await ripristina(app); }
 });
 
-test('un\'altra home aperta mentre Filo lavora mostra la risposta quando arriva', async ({ app, shell, openTab }) => {
-  test.setTimeout(60_000);
-  try {
-    const page = await pronta(app, shell, [PENSA]);
-    await chiedi(page);
-    const altra = await openTab('filo://newtab/');
-    await expect(altra.locator('.dash-bubble-user', { hasText: 'prima domanda' })).toHaveCount(1, { timeout: 10_000 });
-    await lascia(app, 'pensa');
-    await expect(altra.locator('.dash-bubble-filo', { hasText: 'Prima risposta.' })).toHaveCount(1, { timeout: 15_000 });
-    expect(await bolle(altra)).toEqual(['tu: prima domanda', 'filo: Prima risposta.']);
-    await expect.poll(() => bolle(page)).toEqual(['tu: prima domanda', 'filo: Prima risposta.']);
-  } finally { await ripristina(app); }
-});
+for (const ms of [0, 60, 200]) {
+  test(`ricaricata ${ms} ms dopo Invio: la domanda e la risposta stanno a schermo, nell'ordine`, async ({ app, shell }) => {
+    test.setTimeout(60_000);
+    try {
+      const page = await pronta(app, shell, [PENSA]);
+      await manda(page, 'prima domanda');
+      if (ms) await page.waitForTimeout(ms);
+      await page.reload({ waitUntil: 'commit' });
+      await page.waitForTimeout(2500);
+      await lascia(app, 'pensa');
+      await page.waitForTimeout(2500);
+      console.log(ms, await bolle(page), await archivio(app), (await chiamate(app)).length, await page.locator('#input').inputValue());
+      await expect.poll(() => bolle(page)).toEqual(['tu: prima domanda', 'filo: Prima risposta.']);
+    } finally { await ripristina(app); }
+  });
+}
 
 test('fermato dopo la ricarica, «Riprendi» continua, e un\'altra ricarica non riaccende il turno fermato', async ({ app, shell }) => {
   test.setTimeout(60_000);
