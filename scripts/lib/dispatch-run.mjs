@@ -860,7 +860,7 @@ export function emit(bucket, ctx) {
   if (bucket.role === 'halt') { if (!bucket.lavoroVivo) clearRole(ROOT); }
   else {
     writeRole(ROOT, bucket.role, {
-      dal: ambito.scope === 'riallineamento' ? (scartato === 'punta' ? '' : verificato) : riallinea ? (ctx?.shaVerificato || puntaDellaCartella()) : '',
+      dal: ambito.scope === 'riallineamento' ? (scartato === 'punta' && !invariato ? '' : verificato) : riallinea ? (ctx?.shaVerificato || puntaDellaCartella()) : '',
       main: riallinea ? mainAllaPresa(ROOT, MAIN_BRANCH, ctx?.mainAllaPresa) : '',
     });
   }
