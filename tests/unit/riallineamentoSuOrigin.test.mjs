@@ -223,6 +223,38 @@ test('dispatch --record-fixed e deliver fixed non registrano un riallineamento c
   assert.equal(canaleSi.code, 0, canaleSi.se);
   assert.equal(consegne().length, 2);
   assert.equal(consegne()[1].body.data.sha, punta);
+  assert.equal(consegne()[0].body.data.report, REPORT, 'un rebase vero non porta la riga «senza modifiche»');
+  assert.equal(consegne()[1].body.data.report, undefined);
+});
+
+test('#3723: una punta che il riallineamento non ha mosso lo dice in testa al report, dalle due strade di consegna', async (t) => {
+  const { srv, ricevuti, port } = await fintoServer();
+  t.after(() => srv.close());
+  const s = scena();
+  git(s.work, ['rebase', '-q', 'origin/main']);
+  const punta = git(s.work, ['rev-parse', 'HEAD']);
+  const stato = join(s.work, 'stato');
+  mkdirSync(stato, { recursive: true });
+  writeFileSync(join(stato, 'fid-77.json'), JSON.stringify({ id: 'fid-77', branch: 'worker/77', loopCount: 1, verifierVerdict: 'pass' }));
+  mkdirSync(join(s.work, '.claude'), { recursive: true });
+  writeFileSync(join(s.work, '.claude', 'routine-role.json'), JSON.stringify({ role: 'fixer', since: new Date().toISOString(), dal: punta }));
+  const env = {
+    FILO_ROUTINE_API: `http://127.0.0.1:${port}`, FILO_REPO_ROOT: s.work, FILO_DISPATCH_STATE_DIR: stato,
+    FILO_ROUTINES_ENABLED: '1', FILO_ROUTINE_TICKET: 'b'.repeat(43), FILO_ROUTINE: '',
+  };
+  const REPORT = 'Nessun conflitto: la base era già quella di main, e il lavoro non è cambiato.';
+  const strade = [
+    ['dispatch.mjs', ['--record-fixed', 'fid-77', REPORT, '--motivo', 'conflitto: nessuno']],
+    ['routine-channel.mjs', ['deliver', 'b'.repeat(43), 'fixed', '--notes', REPORT, '--motivo', 'conflitto: nessuno']],
+    ['routine-channel.mjs', ['deliver', 'b'.repeat(43), 'fixed', '--report', REPORT, '--motivo', 'conflitto: nessuno']],
+  ];
+  for (const [script, argv] of strade) {
+    const r = await esegui(script, argv, env, s.work);
+    assert.equal(r.code, 0, r.se);
+    const { data } = ricevuti.filter((x) => x.url.includes('routineDeliver')).at(-1).body;
+    assert.ok(riallineamentoInvariato(data.report, punta), `${argv.join(' ')}: ${data.report}`);
+    assert.ok(data.report.endsWith(REPORT), 'il testo di chi ha riallineato resta intero');
+  }
 });
 
 test('chi riallinea e si ferma con una domanda che blocca consegna anche senza rebase: non registra un riallineamento', async (t) => {
