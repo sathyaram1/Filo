@@ -96,7 +96,10 @@ a chiederlo, e vale per i feedback e le domande che scrivi tu.
 
 Un comando che il controllo dei permessi nega non si riprova in un'altra
 forma: o prendi una strada che non ne ha bisogno, come il test qui sopra, o è
-un guasto (`guasto: permessi <programma>`, col messaggio del rifiuto).
+un guasto (`guasto: permessi <programma>`, col messaggio del rifiuto). Il
+messaggio va intero, col motivo fra parentesi quadre, anche quando il no è del
+classificatore della modalità automatica: è dal motivo che il server decide chi
+lo guarda, e senza motivo va all'owner (#3331).
 
 ## I file si scrivono con Edit e Write
 

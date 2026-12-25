@@ -320,6 +320,15 @@ testo resta nello stato del feedback, e chi riprende nasce pulito (#2215; ogni
 altra nota invece arriva a chi riprende, e su un lavoro server lo tiene locale
 finché l'owner non la copre).
 
+**Il no del controllo automatico dei comandi** (#3331). Quello della modalità
+automatica delle sessioni cloud va nei Ricevuti dell'owner, e `sblocca` non lo
+tocca: i no per sicurezza li guarda lui (D-511). Fa eccezione, e ferma il lavoro come un guasto, il no col motivo in un
+elenco chiuso sul server (cancellazioni che restano nel contenitore) o senza un
+giudizio (servizio giù, azione non valutata). Un motivo assente o sconosciuto, o
+una regola nominata accanto, vanno all'owner. Ognuno che passa di qui lascia una
+riga del server nel recap; al terzo di fila sullo stesso lavoro la domanda va
+dritta all'owner, senza smistamento.
+
 **Un guasto suo** (#1249.3, #1249.4). La regola intera sta qui: gli altri testi
 rimandano a questo paragrafo e non la riscrivono. Una sessione del manutentore
 che si chiude con un guasto (`--guasto` nel rilascio) lo lascia fermo fino alla
