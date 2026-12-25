@@ -12,9 +12,11 @@ const T = globalThis.SN_ACTION_TOOLS;
 
 const PIENO = {
   letto: Date.now(),
-  batteria: { presente: true, percentuale: 42, inCarica: false, collegata: false },
-  rete: { connessa: true, tipo: 'wifi', nome: 'Casa' },
-  bluetooth: { acceso: true, dispositivi: [{ nome: 'Cuffie' }] },
+  batteria: { livello: 42, inCarica: false, collegata: false },
+  rete: { online: true, tipo: 'wifi', nome: 'Casa' },
+  bluetooth: { acceso: true, dispositivi: ['Cuffie'] },
+  volume: { livello: 40, muto: false },
+  wifi: { acceso: true },
 };
 afterEach(() => { delete globalThis.SN_SISTEMA_MAIN; delete globalThis.SN_LIMITE_MAIN; });
 
