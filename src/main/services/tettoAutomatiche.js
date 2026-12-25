@@ -34,6 +34,7 @@ function crea({ ora = () => Date.now(), avvisa = avvisoDelTetto } = {}) {
   function passa(msg, wc) {
     const gruppo = msg && GRUPPI[msg.action];
     if (!gruppo || msg.suRichiesta === true || !wc || typeof wc.id !== 'number') return null;
+    if (SOLO_DICHIARATE.has(gruppo) && msg.daSola !== true) return null;
     let conti = perScheda.get(wc.id);
     if (!conti) {
       conti = {};
