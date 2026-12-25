@@ -241,7 +241,7 @@
         showResultToast(result, newContentSeen && !(scrittoAlTocco && stessaRotta()), frames);
         contaEsito(result, newContentSeen, frames);
       } else if (daDire(result, frames)) showResultToast(result, false, frames);
-      if (result && result.kind === 'done') rimastiPrima = { chiusi: Number(result.unreachable || 0), riquadri: frames.left || 0 };
+      if (result && (result.kind === 'done' || result.kind === 'none')) rimastiPrima = { chiusi: Number(result.unreachable || 0), riquadri: frames.left || 0 };
     } finally {
       progress.close();
       if (framesRunId) frameRuns.delete(framesRunId);
