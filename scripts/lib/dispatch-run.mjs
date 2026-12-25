@@ -845,6 +845,12 @@ export function emit(bucket, ctx) {
   const mancante = ambito.scope === 'riallineamento' ? riallineamentoMancante(ctx?.perimetro?.reportRebase) : [];
   if (mancante.length) process.stderr.write(`[dispatch] il report del riallineamento nomina ${mancante.map((s) => s.slice(0, 10)).join(', ')} di main, che la punta del ramo non contiene: il rebase non è arrivato su origin\n`);
   const baseVecchia = scartato === 'punta' && !mancante.length && puntaSuBaseVecchia();
+  // La punta verificata è un confronto vero, vuoto, solo se la consegna ha visto che il rebase non l'ha mossa (#3723).
+  const invariato = scartato === 'punta' && !mancante.length && !baseVecchia && riallineamentoInvariato(ctx?.perimetro?.reportRebase, verificato);
+  if (scartato) {
+    const perche = scartato === 'punta' ? 'è la punta del ramo' : 'qui non c\'è';
+    process.stderr.write(`[dispatch] il commit verificato del perimetro (${unaRiga(verificato).slice(0, 12)}) ${perche}: ${invariato ? 'il riallineamento non ha cambiato niente, restano gli unit' : 'chi verifica il riallineamento non ha il confronto'}\n`);
+  }
   if (baseVecchia) process.stderr.write('[dispatch] la punta verificata poggia su un main già superato quando è stata scritta: il rebase non è arrivato su origin\n');
   // Dopo un salto il server rimanda a chi riallinea il commit approvato, che un rebase ha già tolto dai rami: si scarica
   // come per chi verifica, o il confronto alla consegna fallisce.
