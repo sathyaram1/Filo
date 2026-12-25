@@ -151,15 +151,13 @@ async function chiudiTurno(T) {
     // una nota di lavoro. Lasciarla nel blocco chiuso voleva dire un turno
     // senza nessuna bolla. Torna alla scheda come testo, e non più come nota.
     notaRisposta = notes.pop();
-    textReply = unisciTesti([...risposta, notaRisposta]);
+    textReply = APezzi.unisci([...risposta, notaRisposta]);
   } else {
-    // L'avviso chiede al modello di riscrivere la risposta finita fra le note, ma non lo garantisce (#1921.1).
-    const sepolta = interrotta ? '' : GiroAzioni.rispostaFraLeNote(notes.slice(noteAllaRisposta), textReply);
     if (sepolta) {
       notaRisposta = sepolta;
       notes.splice(notes.lastIndexOf(sepolta), 1);
     }
-    textReply = unisciTesti([...risposta, sepolta, textReply]);
+    textReply = APezzi.unisci([...risposta, sepolta, textReply]);
   }
   if (tettoPassi) {
     // Per i contatori è un tetto come quello dei giri (elenco chiuso anche sul server); la scheda ci mette «Basta così».
