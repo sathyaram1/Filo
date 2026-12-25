@@ -149,8 +149,9 @@ test('un nome di rete con dentro HTML resta testo, e uno lunghissimo non allarga
 
 test('la chat sa batteria, rete e Bluetooth dallo STATO, coi nomi recintati, e offline lo dice', async ({ app }) => {
   await finto(app, PIENO);
-  const testo = await app.evaluate(async () => (await globalThis.SN_FILO_STATE.assemble({ creditiFreschi: true })).stateText);
-  expect(testo).toContain('SISTEMA');
+  await app.evaluate(() => globalThis.SN_SISTEMA_MAIN._perProve.leggiOra());
+  const testo = await perLaChat(app);
+  expect(testo).toMatch(/SISTEMA \(letto dal computer \d\d\/\d\d \d\d:\d\d;/);
   expect(testo).toContain('Batteria: 42%, non collegata alla corrente.');
   expect(testo).toContain('Rete: collegato via Wi-Fi');
   expect(testo).toContain('Bluetooth: acceso, 1 dispositivo collegato');
