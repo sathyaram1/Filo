@@ -9,9 +9,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
-import {
-  esitoProveServer, fileProveServer, lavoroServer, provaDelServer, proveServerPerIlVerdetto, testoProveMancanti, trovaRossi,
-} from '../../scripts/lib/prove-del-server.mjs';
+import { esitoProveServer, provaDelServer, trovaRossi } from '../../scripts/lib/prove-del-server.mjs';
+import { fileProveServer, lavoroServer, proveServerPerIlVerdetto, testoProveMancanti } from '../../scripts/lib/registro-prove-server.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RAMO = 'worker/w1';
