@@ -21,6 +21,7 @@
         'Un avviso che arriva appena aperto Filo resta a schermo il suo tempo: prima poteva sparire senza farsi vedere.',
         'La ricerca nella home mostra i risultati mentre scrivi, senza aspettare che ti fermi.',
         'Nell\'editor il pannello degli strumenti resta aperto mentre leggi il menu del tasto destro di uno strumento: prima spariva dopo mezzo secondo.',
+        { testo: 'Quando il blocco delle pubblicità di YouTube smette di funzionare, dalla terza scheda in poi i video partono subito col solo «Salta», senza restare fermi, ricaricarsi e ripetere l\'avviso. Il blocco torna da solo appena arrivano le regole nuove.', segnalazione: 1974 },
       ],
     },
     {
