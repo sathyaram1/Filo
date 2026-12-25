@@ -1483,7 +1483,7 @@
     // gli fa tradurre (o riportare all'originale) se stesso. { mode, runId, daSola }
     FRAME_TRANSLATE: 'frame_translate',
     // Contropartita di FRAME_TRANSLATE_DONE: arriva al SOLO frame principale e
-    // gli porta il resoconto di un riquadro. { runId, phase, frames, applied, left }
+    // gli porta il resoconto di un riquadro. { runId, phase, frames, n, caricato, applied, left }
     FRAME_TRANSLATE_REPORT: 'frame_translate_report',
     // Broadcast da background -> dashboard: lo stato live è cambiato
     // (nuovo timer, notifica, ecc.) e va re-renderizzato.
