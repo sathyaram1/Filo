@@ -163,7 +163,8 @@ export function esitoProveServer({ reg, nuovi = [], instabili = [], ripreso = fa
 export function provaDelServer({ root, app, dire = () => {}, lavoro = lavoroServer(root), corri = corriNpm } = {}) {
   if (!lavoro) return null;
   const { clone, server, main } = lavoro;
-  const mainApp = gitIn(root)(['rev-parse', '--verify', '--quiet', 'refs/remotes/origin/main^{commit}']).out || app;
+  const om = gitIn(root)(['rev-parse', '--verify', '--quiet', 'refs/remotes/origin/main^{commit}']);
+  const mainApp = om.ok ? om.out : app;
   const chiave = { app, server, main, mainApp };
   const aperte = new Map();
   const copia = (nome, repo, sha, moduli, unisci = '') => {
