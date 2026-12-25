@@ -12,6 +12,7 @@
       version: '0.3.44', date: '2026-12-25',
       fixes: [
         { testo: 'Con la finestra massimizzata il quadrato in alto a destra si chiama «Ripristina» e ha i due quadrati sovrapposti: prima diceva «Massimizza» anche se il clic la rimpiccioliva.', segnalazione: 2608 },
+        { testo: 'Traducendo una pagina, la sezione che apri dentro un post o un altro riquadro incorporato si traduce da sola come le altre. L\'icona Traduci non offre più testo nuovo quando è tutto già tradotto.', segnalazione: [1290, 3463] },
       ],
     },
     {
