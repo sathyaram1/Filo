@@ -12,11 +12,9 @@ const FC = () => globalThis.SN_FILO_CONTESTO;
 const FILE = 'ricordi.jsonl';
 const BLOCCO = 32;
 const IN_PARALLELO = 3;
-// Quanto la domanda aspetta l'indice degli scambi appena usciti dalla finestra; il resto continua dietro.
-const ATTESA_INDICE_MS = 1500;
-
-// Quello che serve dal resto dell'app (handlers.js): i vettori passano dal router come per la Cronologia.
-const app = { vettori: null, quantizza: null, coseno: null };
+// Quello che serve dal resto dell'app (archivioChat.js): i vettori passano dal router come per la Cronologia.
+// `modello()`: quello in uso, '' se i ricordi automatici sono spenti; `vecchi()`: i messaggi fuori dalla finestra.
+const app = { vettori: null, quantizza: null, coseno: null, modello: null, vecchi: null };
 function collega(f) { Object.assign(app, f || {}); }
 
 function file() {
