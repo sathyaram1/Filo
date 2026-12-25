@@ -342,8 +342,22 @@ const inSmistamento = (r) => (r && (r.stato === 'in_smistamento' || r.domanda?.s
 const rientro = (s, pre = '  ') => pre + visibile(s).replace(/\n/g, `\n${pre}`);
 const fiduciaDetta = (f) => (f === 'fidato' ? 'fidata' : 'non fidata');
 
+/** Le assorbite (§3.6), ognuna col titolo; quella che non arriva dice perché, e un server senza titoli dà i soli numeri. */
+function righeAssorbite(ids, voci) {
+  const mute = [['nonFidata', 'non fidata: chi legge pulito non ne riceve il titolo'], ['riservata', 'riservata: il titolo arriva solo a chi gira nei riservati'],
+    ['illeggibile', 'illeggibile: il server non l\'ha potuta aprire']];
+  const di = new Map((Array.isArray(voci) ? voci : []).filter((v) => v && v.id).map((v) => [String(v.id), v]));
+  if (!di.size) return [`assorbe: ${ids.map(visibile).join(', ')}`];
+  return ['assorbe:', ...ids.map((id) => {
+    const v = di.get(String(id)) || {};
+    const muta = mute.find(([k]) => v[k]);
+    if (muta) return `  ${visibile(id)} [${muta[1]}]`;
+    return v.titolo ? `  ${visibile(id)} ${visibile(v.titolo)} [${fiduciaDetta(v.fiducia)}]` : `  ${visibile(id)}`;
+  })];
+}
+
 /** La domanda intera per il terminale: ogni testo d'agente coi caratteri di controllo resi visibili. PURA. */
-export function formattaDomanda(d, riferimenti = {}, { quando = dataOra } = {}) {
+export function formattaDomanda(d, riferimenti = {}, { quando = dataOra, assorbite = null } = {}) {
   const x = d || {};
   const righe = [`${visibile(x.id || '?')} · ${D.daFare(x) ? 'da fare · ' : ''}${visibile(x.priorita || '?')} · ${visibile(x.stato || '?')} · ${fiduciaDetta(x.fiducia)}`];
   righe.push(visibile(x.titolo || '(senza titolo)'));
