@@ -289,6 +289,7 @@
   function nomiDiSistema(a, out, cosa) {
     if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
     if (!global.SN_SISTEMA.nomiLetti(out).length && !(a && a._nomeTrovato === true)) return null;
+    if (cosa === 'computer') return { classe: 3, campo: null, chiave: 'sistema:computer', motivo: 'ho letto i nomi di reti e dispositivi, che non hai scritto tu' };
     return { ...(cosa === 'wifi' ? NOMI_WIFI : NOMI_BLUETOOTH) };
   }
   const NOMI_WIFI = Object.freeze({ classe: 3, campo: null, chiave: 'sistema:wifi', motivo: 'ho letto i nomi delle reti Wi-Fi, che non hai scritto tu' });
@@ -2060,6 +2061,15 @@
         return 'Cambiare il volume del computer';
       },
     },
+    // Sola lettura (#3271): sulla batteria e sulla settimana nessun nome scelto da altri.
+    LEGGI_COMPUTER: {
+      costo: 0,
+      campo: null,
+      fonte: (a, out) => nomiDiSistema(a, out, 'computer'),
+      describe: (a) => ({
+        batteria: 'Leggere la batteria', rete: 'Leggere la rete del computer', bluetooth: 'Leggere il Bluetooth del computer', settimana: 'Leggere l’uso della settimana',
+      }[String((a && a.cosa) || '').toLowerCase()] || 'Leggere lo stato del computer'),
+    },
     BLUETOOTH: {
       campo: null,
       costo: (a) => {
@@ -2438,7 +2448,7 @@
   // (#1097.2); un turno muto dopo sole letture non ha detto niente all'utente (#557).
   const LETTURE = Object.freeze([
     'CERCA_WEB', 'LEGGI_PAGINA', 'TRASCRIVI_MEDIA', 'CERCA_CHAT', 'CERCA_DOCUMENTI', 'LEGGI_FILE', 'LEGGI_DOCUMENTO', 'LEGGI_IMPOSTAZIONI', 'LEGGI_GESTIONE', 'LEGGI_TRASPARENZA', 'CAPACITA_DETTAGLIO',
-    'LEGGI_MEMORIA', 'VEDI_SCHERMO', 'CERCA_SALVATE', 'SCHEDE_CHIUSE', 'ESPANDI_FILO', 'LEGGI_ESITO', 'IMMAGINI_WEB',
+    'LEGGI_MEMORIA', 'VEDI_SCHERMO', 'CERCA_SALVATE', 'SCHEDE_CHIUSE', 'ESPANDI_FILO', 'LEGGI_ESITO', 'IMMAGINI_WEB', 'LEGGI_COMPUTER',
   ]);
   const diSolaLettura = (type) => LETTURE.includes(String(type || '').toUpperCase());
   // Il segno del nodo nel filo dell'attesa (#1374): una lettura, un'azione che porta fuori qualcosa (la sua `uscita`
