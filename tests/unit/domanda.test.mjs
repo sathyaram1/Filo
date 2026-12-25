@@ -313,7 +313,7 @@ test('#2542.1: una scelta su una domanda che ne assorbe altre dice che decide un
   const q = { id: 'D-40', opzioni, consiglio: { opzione: 0, perche: 'x' }, assorbite: ['D-41', 'D-42'] };
   const f = finto({
     mostra: { ok: true, domanda: q },
-    rispondi: { ok: true, domanda: { ...q, stato: 'chiusa' }, esito: { ok: true, azione: { tipo: 'nessuna' } } },
+    rispondi: { ok: true, domanda: { ...q, stato: 'chiusa' }, esito: { ok: true, azione: opzioni[0].azione } },
     consiglio: { ok: true, esiti: [{ id: 'D-40', ok: false, errore: 'con_proposta', dettaglio: 'porta una proposta per più casi: leggila e rispondi da sola' }] },
   });
   assert.equal(await esegui(['rispondi', 'D-40', '--scelta', '1'], f.io), 0);
