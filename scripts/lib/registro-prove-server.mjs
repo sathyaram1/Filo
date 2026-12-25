@@ -3,6 +3,7 @@
 // prove, nella cartella git, mai nel ramo. Regole: tests/unit/proveDelServer.test.mjs.
 
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { gitIn } from './git-main.mjs';
 import { marcatoreWorker } from './dati-worker.mjs';
