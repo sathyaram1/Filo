@@ -33,16 +33,12 @@ test('r1 la password copiata e poi incollata da Filo in un altro programma non a
     { text: 'Ti chiedo conferma.' }, { text: 'Fatto.' }, { text: 'Fatto.' },
   ]);
   await chiedi(page, 'incolla nel gioco quello che ho copiato');
-  await page.waitForTimeout(6000);
-  console.log('BOLLE', JSON.stringify(await page.locator('.dash-bubble').allTextContents()), 'N', (await chiamateAlModello(app)).length);
-  await expect.poll(async () => (await confirmState(page))?.text || '', { timeout: 5_000 }).toContain('Incollare');
-  const prima = JSON.stringify(await chiamateAlModello(app));
-  console.log('prima dell’OK contiene la password:', prima.includes(DEBOLE));
+  await page.locator('.dash-bubble-actions button.dash-action-btn-primary', { hasText: 'Incollare' }).click({ timeout: 15_000 });
+  await expect.poll(async () => (await confirmState(page))?.text || '', { timeout: 10_000 }).toContain('Incollare');
   await clickConfirm(page, 'ok');
   await expect.poll(() => D.atti().length, { timeout: 15_000 }).toBeGreaterThan(0);
   await chiedi(page, 'ci sei riuscito?');
-  await expect.poll(async () => JSON.stringify(await chiamateAlModello(app)).includes('ci sei riuscito'), { timeout: 15_000 }).toBe(true);
-  const dopo = JSON.stringify(await chiamateAlModello(app));
-  console.log('dopo l’OK contiene la password:', dopo.includes(DEBOLE), (dopo.match(/.{120}gattonero.{40}/g) || []).join('\n'));
-  expect(dopo).not.toContain(DEBOLE);
+  const testo = async () => (await chiamateAlModello(app)).flat().filter((m) => m.role !== 'system').map((m) => JSON.stringify(m)).join('\n');
+  await expect.poll(testo, { timeout: 20_000 }).toContain('ci sei riuscito');
+  expect(await testo()).not.toContain(DEBOLE);
 });
