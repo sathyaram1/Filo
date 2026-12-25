@@ -3397,7 +3397,7 @@
     },
     {
       scrive: ['creaImmagini.enabled'],
-      aiuto: 'true | false (Filo disegna in chat le immagini che l\'utente chiede di creare: la descrizione va a un produttore di modelli di immagini, e ognuna costa crediti. Spenta, non ne crea; le foto dal web restano)',
+      aiuto: 'true | false (Filo disegna in chat le immagini che l\'utente chiede di creare: la descrizione va a un produttore di modelli di immagini, e ognuna consuma un po\' del limite della settimana, o costa qualche centesimo di dollaro con una chiave OpenRouter dell\'utente. Spenta, non ne crea; le foto dal web restano)',
       costo: 1,
       keys: ['creazione_immagini', 'creazione di immagini', 'crea immagini', 'creare immagini', 'crea immagini in chat', 'disegna immagini',
         'disegnare immagini', 'genera immagini', 'generazione di immagini', 'immagini create', 'creaimmagini', 'creaimmagini.enabled'],
