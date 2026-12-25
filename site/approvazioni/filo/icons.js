@@ -1,3 +1,4 @@
+/* Copia di src/shared/icons.js, scritta da scripts/build-approvazioni.mjs: si cambia la sorgente, non questa. */
 // Libreria di icone SVG (guida: src/styles/ICONS.md): viewBox 24×24, disegno entro ~20×20,
 // tratto 1.75 round, outline puro su `currentColor`. Ritorna una stringa <svg> che i
 // consumer iniettano via innerHTML: non contiene input utente, quindi è sicuro.
