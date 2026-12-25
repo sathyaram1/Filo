@@ -29,7 +29,7 @@ const S = process.env.FILO_PROVA_SEGNALI;
 test('il commit provato resta quello di partenza', async () => {
   writeFileSync(join(S, 'partito'), process.cwd());
   while (!existsSync(join(S, 'vai'))) await new Promise((r) => setTimeout(r, 100));
-  assert.equal(readFileSync(new URL('../../segno.txt', import.meta.url), 'utf8').trim(), 'ramo');
+  assert.equal(readFileSync(new URL('../../segno.txt', import.meta.url), 'utf8').trim(), process.env.FILO_PROVA_SEGNO || 'ramo');
 });
 `;
 
