@@ -174,29 +174,14 @@ async function cerca(domanda, { vecchi = [], davanti = [], esiti = [], max, vett
   if (!tratti.length) return [];
   // Con meno confronti di quanti ne vuole la vicinanza i vettori non decidono: aspettarli faceva scadere l'attesa del
   // turno su una macchina lenta, e il ricordo che le parole trovano subito non arrivava (#3005).
-  if (tratti.length < FC().MIN_CONFRONTI_RICORDO) return perParole(q, tratti);
-  let emb = null;
-  try { emb = app.vettori ? await app.vettori([q]) : null; } catch (_) { emb = null; }
-  const qv = emb && emb.vectors && emb.vectors[0];
-  if (!Array.isArray(qv) || !qv.length) return perParole(q, tratti);
+  if (tratti.length < FC().MIN_CONFRONTI_RICORDO) return perParole(tratti);
+  const emb = await (vettore || vettoreDi(q));
+  if (!emb) return perParole(tratti);
   await carica();
-  const modello = emb.model;
-  const mancano = tratti.filter((t) => { const v = indice.get(t.chiave); return !v || v.m !== modello; });
-  if (mancano.length) {
-    let timer = null;
-    await Promise.race([
-      indicizza(mancano, modello, e0).catch(() => {}),
-      new Promise((ok) => { timer = setTimeout(ok, ATTESA_INDICE_MS); }),
-    ]);
-    clearTimeout(timer);
-  }
-  const vq = app.quantizza(qv);
-  const punteggi = [];
-  for (const t of tratti) {
-    const v = indice.get(t.chiave);
-    if (v && v.m === modello) punteggi.push({ tratto: t, score: app.coseno(vq, v.v) });
-  }
-  return FC().ricordiPerVicinanza(punteggi) || perParole(q, tratti);
+  const vq = app.quantizza(emb.v);
+  const senza = mancaIl(emb.modello);
+  const punteggi = tratti.filter((t) => !senza(t)).map((t) => ({ tratto: t, score: app.coseno(vq, indice.get(t.chiave).v) }));
+  return FC().ricordiPerVicinanza(punteggi, { max }) || perParole(tratti);
 }
 
 // Per le prove: il file e la memoria ripartono da zero.
