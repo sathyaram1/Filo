@@ -63,19 +63,17 @@ function crea({ gate, impostazioni, modelloPer, catena, storia = null, ora = Dat
     const letto = D.leggi(answers, { ricordi: s.ricordi && s.ricordi.soglia });
     const esito = answers ? { ...C.leggi(req, answers, { soglia }), ...letto, soglia, modello, provider: (r && r.provider) || attempts[0].provider } : null;
     // La Cronologia AI la mostra accanto al turno della chat, coi suoi tempi: è lì che si misura il guadagno.
-    if (storia) {
-      Promise.resolve(storia.append({
-        action, provider: (r && r.provider) || attempts[0].provider, model: (r && r.model) || attempts[0].model,
-        servedBy: r && r.servedBy, policyViolation: !!(r && r.violation),
-        input: { messaggio: req.state.messaggio }, origin: 'filo:chat', costEur: (r && r.costEur) || 0,
-        output: esito ? `${esito.intenzione}${esito.chiamata || esito.soloTesto ? ' (agisce)' : ''}` : `[${(errore && errore.message) || 'nessuna risposta'}]`,
-        timing: { totalMs: ora() - t0 },
-      })).catch(() => {});
-    }
+    archivia({
+      action, provider: (r && r.provider) || attempts[0].provider, model: (r && r.model) || attempts[0].model,
+      servedBy: r && r.servedBy, policyViolation: !!(r && r.violation),
+      input: { messaggio: req.state.messaggio }, origin: 'filo:chat', costEur: (r && r.costEur) || 0,
+      output: esito ? `${esito.intenzione}${esito.chiamata || esito.soloTesto ? ' (agisce)' : ''}` : `[${(errore && errore.message) || 'nessuna risposta'}]`,
+      timing: { totalMs: ora() - t0 },
+    });
     return esito;
   }
 
-  return { avvia, classifica, gareggia };
+  return { avvia, prepara, accesa, classifica, gareggia };
 }
 
 // Al classificatore vanno solo le parole scritte dall'utente, da sole: un testo da fuori (incollato, un'immagine, un
