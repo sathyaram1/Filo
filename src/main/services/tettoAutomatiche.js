@@ -5,7 +5,8 @@
 const FINESTRA_MS = 60 * 1000;
 // Dimensionati sul caso peggiore di chi usa Filo davvero, col doppio di margine: una selezione al secondo per un
 // minuto intero; chi scrive a 100 parole al minuto, con un controllo per parola e quelli dopo ogni pausa; chi scorre
-// un elenco fermandosi ogni due secondi, con un giudizio dei link a ogni fermata (#1985).
+// un elenco fermandosi ogni due secondi, con un giudizio dei link a ogni fermata (#1985); chi apre venti sezioni di una
+// pagina tradotta, due richieste l'una, più una lunga da venti (#3463).
 const GRUPPI = Object.freeze({
   explain: 'spiegazioni',
   spellcheck_semantic: 'correttore',
