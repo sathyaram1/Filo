@@ -40,8 +40,10 @@ test('le fusioni ferme aprono lo stato, prima dei fermi sull’owner: da quando,
   assert.equal(righe[0], 'Le fusioni scorrono: NO. app FERMA da 3 h, ultima fusione 3 h fa (#3425), pronti 80; server scorre, ultima fusione –, pronti 0.');
   assert.match(testo, /causa probabile \(app\): 14 lavori arrivati in testa[^\n]+; allarme #3850/);
   assert.match(testo, /in testa: #3700 \(con parte server\), pronto da 90 min, aspetta suite; verdi non ancora fusi 3/);
-  assert.match(testo, /- #3701: tornato per conflitto con main, era verde, 12 min fa; cambiati anche su main: src\/shared\/patchNotes\.js/);
+  assert.match(testo, /- #3701: tornato per conflitto con main, era verde, 12 min fa; in conflitto: src\/shared\/patchNotes\.js$/m);
   assert.match(testo, /- #3702 \(server\): tornato per prove rosse, 2 h fa; prove: test\/a\.test\.js/);
+  assert.match(testo, /- #3703: tornato per conflitto con main, 3 min fa; cambiati anche su main: a\.js, b\.js e altri 4$/m);
+  assert.match(testo, /- #3704 \(server\): tornato perché la copia dei file di Filo che sta nel server era indietro, 4 min fa$/m);
   assert.match(testo, /corsia di sblocco: #3754, da 20 min/);
   assert.ok(righe.indexOf('Fermi sull’owner: 3.') > righe.findIndex((r) => r.includes('#3702')), 'i fermi vengono dopo');
 });
