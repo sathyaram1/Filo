@@ -1,5 +1,5 @@
 // #1700.1 — altre porte della ricarica a metà: conferma in coda alla risposta, seguito scritto dopo la ricarica,
-// citazione in un seguito, ricariche a raffica, un'altra home aperta, scheda chiusa e riaperta, «Riprendi» dopo lo stop.
+// citazione in un seguito, ricariche a raffica o subito dopo Invio, «Riprendi» dopo lo stop.
 
 import { test, expect } from '../../fixtures/electron.mjs';
 import { newtabPage, configureModel, copione, lascia, quadratoPronto, ripristina } from '../../helpers/copione.mjs';
