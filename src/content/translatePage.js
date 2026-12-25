@@ -632,7 +632,7 @@
     reportToHost(runId, { phase: 'ack', frames: fuori ? 0 : shown.length, n, caricato }, fuori);
     // Nascosto, un riquadro non ha misura: il francobollo si riconosce solo da uno che si vede.
     if (!fuori && !worthTranslatingHere()) { reportToHost(runId, { phase: 'end', applied: 0, left: 0 }); return; }
-    translatePage({ quiet: true, runId, fuoriConto: fuori });
+    translatePage({ quiet: true, runId, fuoriConto: fuori, daSola: msg.daSola === true });
   }
 
   try {
