@@ -9,9 +9,76 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
-      version: '0.3.38', date: '2026-12-23',
+      version: '0.3.44', date: '2026-12-25',
       fixes: [
         { testo: 'Se ricarichi la home mentre Filo sta rispondendo, la risposta continua da dov\'era: la vedi arrivare e puoi ancora fermarla. Un messaggio in attesa che torna nella casella riporta anche le schede e i riferimenti che ci avevi trascinato.', segnalazione: 1700 },
+      ],
+    },
+    {
+      version: '0.3.43', date: '2026-12-25',
+      fixes: [
+        { testo: 'Se dopo una password dimentichi lo spazio, come in «la password è gattonero.ma non dirlo», il correttore non ne manda più nemmeno un pezzo ai suoi modelli.', segnalazione: 1690 },
+      ],
+    },
+    {
+      version: '0.3.42', date: '2026-12-24',
+      features: [
+        { testo: 'Filo disegna le immagini che gli chiedi in chat («disegnami un gatto astronauta»), senza una tua chiave: arrivano in pochi secondi e contano nel limite settimanale come una risposta. Il modello si cambia in Opzioni, e si spegne dalle Preferenze o chiedendolo a Filo.', segnalazione: 3497 },
+      ],
+      fixes: [
+        { testo: 'Quando il blocco delle pubblicità di YouTube smette di funzionare, dalla terza scheda in poi i video partono subito col solo «Salta», senza restare fermi, ricaricarsi e ripetere l\'avviso. Il blocco torna da solo appena arrivano le regole nuove.', segnalazione: 1974 },
+        { testo: 'Se scrivi in chat quando Filo non è ancora pronto, il nome del tasto «Apri Uso di Filo» dice che lì metti la tua chiave OpenRouter, e non parla più di un codice d\'invito che non serve.', segnalazione: 3332 },
+        { testo: 'Se il servizio AI rifiuta una GIF per il suo formato, la chat ti dice di rimandarla come PNG o JPEG. Se il modello scelto accetta solo testo ti dice di cambiarlo, invece di farti rimandare la foto.', segnalazione: 1682 },
+        { testo: 'Con la stessa conversazione aperta in due schede della home, un\'azione che confermi in una non parte più una seconda volta dall\'altra, dove il bottone dice com\'è andata. Se rispondi no e ci ripensi, il bottone c\'è ancora anche riaprendo la conversazione.', segnalazione: 1685 },
+      ],
+    },
+    {
+      version: '0.3.41', date: '2026-12-24',
+      features: [
+        { testo: 'Le icone si muovono quando serve: Ricarica gira finché la pagina carica, la freccia di un download scende finché scarica, Copia diventa una spunta. Le spegni o ne cambi la velocità in Preferenze, Impostazioni avanzate, «Movimento delle icone», oppure chiedendolo a Filo.', segnalazione: 3136 },
+      ],
+      fixes: [
+        { testo: 'Filo può di nuovo provare dal terminale un indirizzo pubblico prima di usarlo: ti chiede l\'OK e scarica, invece di fermarsi dicendo che il comando tocca i suoi file interni.', segnalazione: 3599 },
+      ],
+    },
+    {
+      version: '0.3.40', date: '2026-12-24',
+      features: [
+        { testo: 'Nel quaderno delle memorie c\'è il diario: le righe che Filo si scrive quando riassume le vostre conversazioni, ora per ora e giorno per giorno. Se una è sbagliata la correggi o la togli, anche chiedendolo in chat, e dal messaggio dopo Filo ne tiene conto.', segnalazione: 1563 },
+      ],
+      fixes: [
+        { testo: 'Se OpenRouter rifiuta la tua chiave e Filo risponde con la sua, dopo «Spiega» e nel menu del tasto destro lo leggi una volta sola, sotto la risposta: prima arrivava anche un avviso con la stessa frase.', segnalazione: 3423 },
+        { testo: 'Nell\'editor, «- » e «1. » scritti in un titolo o in una citazione vuoti aprono un elenco che resta tale quando salvi, e «# » o «> » in una voce di elenco vuota la trasformano in titolo o citazione.', segnalazione: 2604 },
+        { testo: 'In una pagina tradotta, il testo che compare quando premi «Mostra altro», apri i commenti o un pannello si traduce da solo in un paio di secondi, senza premere di nuovo Traduci.', segnalazione: 1290 },
+        { testo: 'Quando lasci una scheda in un campo o in una chat puoi continuare a scrivere e premere Invio, senza cliccare prima il campo. Passando il mouse sulla scheda lasciata in chat, l\'anteprima si vede intera anche in fondo alla finestra.', segnalazione: 2697 },
+        { testo: '«Rimettimi la musica» fa ripartire la musica anche se intanto è suonato un avviso della posta o di una chat, e funziona anche coi siti in cui prima non ripartiva.', segnalazione: 1686 },
+        { testo: 'Filo rifiuta da solo anche i banner dei cookie che un sito si è costruito da sé, come quello di edhplay.com: prima restavano in fondo alla pagina.', segnalazione: 2800 },
+      ],
+    },
+    {
+      version: '0.3.39', date: '2026-12-23',
+      features: [
+        { testo: 'Un file che Filo ha spostato nel cestino torna al suo posto con «Rimetti», accanto alla risposta, o chiedendo in chat «rimettilo dov\'era».', segnalazione: 1909 },
+      ],
+      fixes: [
+        { testo: 'Le segnalazioni che Filo scrive per te in chat non riportano più il tuo nome nemmeno quando sta attaccato in un percorso o in un nome di file, come «giuliaferraris» o «cv-giulia-ferraris.pdf». Il nome della tua cartella personale diventa «utente».', segnalazione: 1669 },
+        { testo: 'Sulle schede dietro la X compare sopra la fine del nome, non più sopra i segni di microfono, fotocamera e notifiche: un clic su un segno apre la scheda invece di chiuderla.', segnalazione: 1688 },
+        { testo: 'Col tasto destro su un\'immagine fatta con ChatGPT prima del 2026, o chiedendolo in chat, Filo dice che la dichiara OpenAI, senza più aggiungere che le sue credenziali sono incomplete.', segnalazione: 946 },
+        { testo: 'Se il servizio AI non riesce a leggere proprio la foto che hai mandato (formato, dimensioni, file rovinato), la chat te lo dice e ti consiglia come rimandarla, invece di farti cambiare modello.', segnalazione: 1682 },
+        { testo: 'Se dimentichi lo spazio dopo il punto, come in «sono stnaco.no grazie» o «ho fnito.ma poi», il correttore segna subito la parola sbagliata: prima prendeva «stnaco.no» per l\'indirizzo di un sito.', segnalazione: 1690 },
+      ],
+    },
+    {
+      version: '0.3.38', date: '2026-12-23',
+      fixes: [
+        { testo: 'Se torni a scrivere a Filo dopo qualche giorno, cancellare dalla Cronologia una pagina che lui non aveva visto non toglie più una riga dal suo diario.', segnalazione: 1563 },
+        { testo: 'Nella pagina Download un file che finisce di scaricarsi subito dopo «Scarica» o «Riprova» non resta più «In corso»: la riga dice «Completato» e offre «Apri file».', segnalazione: 2307 },
+        { testo: 'Nella chat di un mazzo, «Continua» sotto una risposta interrotta la riprende e basta: non compare più un messaggio tuo che non hai scritto, nemmeno nelle chat già salvate.', segnalazione: 1302 },
+        { testo: 'In chat, se dopo un comando aggiungi una frase («metti il tema scuro. Quel messaggio non si capisce»), Filo esegue il comando e risponde anche al resto. Se chiedi una cosa che non sa fare propone la segnalazione anche quando la nomini soltanto («una finestra in incognito»), e non la propone più se ne stai solo parlando.', segnalazione: 2371 },
+        { testo: '«Salva per dopo» su un file del computer aperto in una scheda ti avvisa e lascia la scheda aperta. Prima la chiudeva, e dalla lista il file non si riapriva.', segnalazione: 2371 },
+        { testo: 'Se in chat nomini un\'impostazione in modo generico, come «modello» o «applicazioni», l\'elenco di quelle possibili le mostra tutte col loro nome. Prima al posto di alcune c\'era un pezzo di codice.', segnalazione: 1921 },
+        { testo: 'Se la password del tuo proxy è corta e somiglia a parole comuni, Filo non nasconde più all\'assistente le stesse lettere separate da spazi, come «sun shine» con la password «sunshine». Scritta attaccata resta protetta.', segnalazione: 2134 },
+        { testo: 'Su Windows gli script di un progetto lanciati da Filo trovano gli altri script della loro cartella, e in un Prompt dei comandi aperto da Filo i programmi della cartella partono col solo nome.', segnalazione: 2312 },
       ],
     },
     {

@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { inviaAllarme } from './build-alarm.mjs';
+import { pagineDellaVersione } from './release-pagina.mjs';
 
 /** Il nome della casella dell'avvio a mano, uguale a `release.yml`: il feedback
  *  manda li' chi deve rimettere i file, e un nome diverso lo manderebbe a vuoto. */
@@ -40,6 +41,7 @@ export const PASSI = {
   versione: 'il controllo che il codice qui sia davvero quello di questa versione',
   novita: 'le novità riscritte dal redattore al posto delle righe dei worker (non ferma mai: senza, escono le righe dei worker)',
   bake: "l'incastonatura delle chiavi di default nel pacchetto",
+  pagina: 'il controllo che la versione abbia una pagina sola, senza bozze doppie dove i file finirebbero nascosti',
   build: 'la costruzione del pacchetto e il suo caricamento sulla release',
   fusibili: "la rilettura delle protezioni dell'eseguibile (fusibili di Electron e impronta dell'archivio) sul pacchetto finito",
   istruzioni: 'il caricamento del foglietto del primo avvio',
@@ -130,12 +132,13 @@ export async function leggiRilasci({
 
 /**
  * La pagina della versione: `null` se le release non si sono lette, `{ esiste: false }`
- * se fra le release non c'è, altrimenti i nomi dei suoi allegati. PURA.
+ * se fra le release non c'è, altrimenti i nomi dei suoi allegati. Con una bozza doppia conta quella pubblicata,
+ * che è quella che si scarica: dalla bozza l'avviso nominava i file sbagliati (#3623). PURA.
  */
 export function paginaDellaVersione(rilasci, versione) {
   if (!Array.isArray(rilasci)) return null;
-  const v = String(versione || '').trim();
-  const r = v ? rilasci.find((x) => x && x.tag === v) : null;
+  const { pubbliche, bozze } = pagineDellaVersione(rilasci, versione);
+  const r = pubbliche[0] || bozze[0];
   return r ? { esiste: true, allegati: [...r.allegati] } : { esiste: false };
 }
 

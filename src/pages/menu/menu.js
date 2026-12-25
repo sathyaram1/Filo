@@ -42,7 +42,7 @@
     if (!m) return;
     const chiude = chiusoOra;
     chiusoOra = false;
-    api.chiedi(canale, { seq, id: m.id, ...dati, chiude });
+    api.chiedi(canale, { seq, id: m.id, ...dati, chiude, resta: chiude && Menu.inConferma() });
   }
 
   function segno(el) {

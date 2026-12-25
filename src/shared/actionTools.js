@@ -362,6 +362,11 @@
       description: 'sposta file o cartelle nel cestino; per_sempre solo se l\'utente lo dice.',
       properties: { percorsi: LISTA(), per_sempre: B() }, required: ['percorsi'],
     },
+    RIMETTI_FILE: {
+      via: ['file', 'rimetti'], risultato: true,
+      description: 'riporta dal cestino al suo posto: percorsi o nomi; vuoto, l\'ultima cosa tolta.',
+      properties: { percorsi: LISTA() }, required: [],
+    },
     SALVA_APPUNTO: {
       via: ['file', 'appunto'],
       description: 'un appunto nell\'Editor: accoda finché l\'argomento è quello; nuovo: file a parte.',
@@ -436,8 +441,8 @@
     },
     GENERA_IMMAGINE: {
       via: ['web', 'disegna'], risultato: true,
-      description: 'un\'immagine nuova, solo se l\'utente chiede di crearla.',
-      properties: { descrizione: S() }, required: ['descrizione'],
+      description: 'un\'immagine nuova, solo se l\'utente chiede di crearla: descrizione con le sue parole, nella sua lingua; proporzioni (16:9, 3:4) se servono.',
+      properties: { descrizione: S(), proporzioni: S() }, required: ['descrizione'],
     },
     LEGGI_PAGINA: {
       via: ['web', 'leggi'], risultato: true,
@@ -469,12 +474,12 @@
     },
     CORREGGI_MEMORIA: {
       via: ['memoria', 'correggi'],
-      description: 'corregge una riga (testo: un suo pezzo; nuovo: quella giusta); per toglierla, dimentica.',
+      description: 'corregge una riga, anche del diario (testo: un pezzo; nuovo: quella giusta); non per toglierla.',
       properties: { testo: S(), nuovo: S() }, required: ['testo', 'nuovo'],
     },
     DIMENTICA: {
       via: ['memoria', 'dimentica'],
-      description: 'nasconde una riga; per_sempre la cancella, solo se l\'utente dice «per sempre».',
+      description: 'nasconde una riga, anche del diario; per_sempre solo se l\'utente lo dice.',
       properties: { testo: S(), per_sempre: B() }, required: ['testo'],
     },
     CANCELLA_MEMORIA: {

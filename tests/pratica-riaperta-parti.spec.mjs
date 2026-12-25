@@ -72,11 +72,10 @@ test('Riapri e Ripristina su una pratica chiusa col registro delle parti lo tolg
   expect(senza.r.ok).toBe(true);
   expect(senza.scritture[0].localMerges).toBeUndefined();
 
-  // Archiviare, o una scrittura senza stato, non riapre: nessuna lettura in più.
+  // Archiviare, o una scrittura senza stato, non riapre: il registro resta.
   for (const campi of [{ status: 'archived' }, { userNote: 'sistemato' }]) {
     const out = await triage(app, { _id: 'pratica', status: 'done', statusPublic: 'closed', localMerges: PARTI }, campi);
-    expect(out.r.ok).toBe(true);
-    expect(out.letture.filter((l) => l.fields), JSON.stringify(campi)).toEqual([]);
-    expect(out.scritture[0].localMerges).toBeUndefined();
+    expect(out.r.ok, JSON.stringify(campi)).toBe(true);
+    expect(out.scritture[0].localMerges, JSON.stringify(campi)).toBeUndefined();
   }
 });

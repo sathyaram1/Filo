@@ -9,7 +9,7 @@
 // Si vedeva in due modi, tutti e due dal lato dell'utente:
 //   · chiudere oggi una segnalazione vecchia non le scriveva nessuna scheda,
 //     quindi il fix non compariva in bacheca e chi l'aveva mandata non riceveva
-//     né l'annuncio né i crediti;
+//     l'annuncio;
 //   · rimettere in lavorazione un fix vecchio non gli toglieva la scheda,
 //     quindi restava in bacheca come risolto, votabile e riapribile a pagamento.
 //
@@ -84,7 +84,7 @@ const BASE = {
   createdAt: '2025-09-01T00:00:00Z',
 };
 
-test('chiudere una segnalazione vecchia le scrive la scheda: entra in bacheca e premia chi l\'aveva mandata', async ({ app, shell }) => {
+test('chiudere una segnalazione vecchia le scrive la scheda: entra in bacheca', async ({ app, shell }) => {
   void shell; // attende il boot
   await bancoDiProva(app);
   await metti(app, { ...BASE, status: 'done', resolvedAt: '2026-09-11T10:00:00Z', resolvedInVersion: '0.2.229', userNote: 'sistemato' });
@@ -98,9 +98,6 @@ test('chiudere una segnalazione vecchia le scrive la scheda: entra in bacheca e 
   expect(mia.card.name).toBe('Un fix di un anno fa');
   expect(mia.card.status).toBe('done');
   expect(mia.card.userNote).toBe('sistemato');
-  // La cifra della ricompensa segue quanto contava la segnalazione: senza la
-  // scheda, chi l'aveva mandata non prenderebbe niente.
-  expect(mia.card.reward).toBe(200);
   expect(out.tolte).not.toContain(VECCHIO);
 });
 
@@ -142,7 +139,7 @@ test('un feedback fermato dalla sicurezza non entra in bacheca nemmeno per quest
 // che può scrivere la scheda è il giro generale dell'app di chi gestisce i
 // feedback, che guarda i più recenti PER DATA D'INVIO: una segnalazione vecchia
 // chiusa oggi sta fuori da quella pagina e la sua scheda non veniva scritta mai
-// (niente bacheca, niente annuncio e niente crediti per chi l'aveva mandata).
+// (niente bacheca, niente annuncio per chi l'aveva mandata).
 // Adesso il giro chiede anche i CHIUSI più di recente, ed è lì che sta.
 //
 // Speculare: un fix vecchio che torna in lavorazione. La sua scheda c'è già, e
@@ -218,10 +215,9 @@ test('una segnalazione vecchia chiusa fuori dall\'app entra comunque in bacheca'
 
   const out = await giroGenerale(app);
   const mia = out.pubblicate.find((p) => p.docId === 'fb-chiuso-dal-server');
-  expect(mia, 'la scheda non è stata scritta: in bacheca non comparirà mai e chi l\'aveva mandata non riceve niente').toBeTruthy();
+  expect(mia, 'la scheda non è stata scritta: in bacheca non comparirà mai').toBeTruthy();
   expect(mia.card.name).toBe('Un fix di un anno fa');
   expect(mia.card.status).toBe('done');
-  expect(mia.card.reward).toBe(300);
 });
 
 test('un fix vecchio che torna in lavorazione esce dalla bacheca anche senza triage dall\'app', async ({ app, shell }) => {

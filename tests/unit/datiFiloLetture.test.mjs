@@ -79,16 +79,16 @@ test('un comando che arriva alla cartella dati per un collegamento si ferma con 
   // giunzione non si segue.
   const win = process.platform === 'win32';
   const perimetro = { cwd: CASA, home: CASA, win, maiuscole: win || process.platform === 'darwin', shell: win ? 'powershell' : 'bash', esiste: () => 'ignoto' };
-  assert.equal(DatiFilo.comandoLaTocca(`cat ${join('scorciatoia', 'storage.json')}`, perimetro), true);
-  assert.equal(DatiFilo.comandoLaTocca(`base64 .${sep}${join('scorciatoia', 'storage.json')}`, perimetro), true);
-  assert.equal(DatiFilo.comandoLaTocca(`cat '${join(DATI, 'storage.json')}'`, perimetro), true);
-  assert.equal(DatiFilo.comandoLaTocca(`cat ${join('Documenti', 'storage.json')}`, perimetro), false);
+  assert.equal(DatiFilo.comeComandoLaTocca(`cat ${join('scorciatoia', 'storage.json')}`, perimetro), 'percorso');
+  assert.equal(DatiFilo.comeComandoLaTocca(`base64 .${sep}${join('scorciatoia', 'storage.json')}`, perimetro), 'percorso');
+  assert.equal(DatiFilo.comeComandoLaTocca(`cat '${join(DATI, 'storage.json')}'`, perimetro), 'percorso');
+  assert.equal(DatiFilo.comeComandoLaTocca(`cat ${join('Documenti', 'storage.json')}`, perimetro), '');
   assert.equal(DatiFilo.dentro(join(CASA, 'scorciatoia', 'x.json')), true);
   assert.equal(DatiFilo.dentro(join(CASA, 'Documenti', 'storage.json')), false);
   // Senza la regola il comando non parte.
-  const vero = globalThis.SN_CMD_CLASSIFY.toccaDatiFilo;
-  globalThis.SN_CMD_CLASSIFY.toccaDatiFilo = () => { throw new Error('guasto'); };
-  try { assert.equal(DatiFilo.comandoLaTocca('ls', perimetro), true); } finally { globalThis.SN_CMD_CLASSIFY.toccaDatiFilo = vero; }
+  const vero = globalThis.SN_CMD_CLASSIFY.comeToccaDatiFilo;
+  globalThis.SN_CMD_CLASSIFY.comeToccaDatiFilo = () => { throw new Error('guasto'); };
+  try { assert.equal(DatiFilo.comeComandoLaTocca('ls', perimetro), 'percorso'); } finally { globalThis.SN_CMD_CLASSIFY.comeToccaDatiFilo = vero; }
 });
 
 test('il fermo è il blocco fisso delle uscite, con una frase che l\'utente capisce', () => {
@@ -143,7 +143,7 @@ test('comandi, documenti, ricerca e file aperti in una scheda chiedono al confin
   const leggi = (...p) => readFileSync(join(ROOT, 'src', 'main', 'services', ...p), 'utf8');
   const sistema = leggi('azioni', 'sistema.js');
   const prepara = sistema.slice(sistema.indexOf('async function preparaEseguiComando('), sistema.indexOf('async function preparaVediSchermo('));
-  assert.match(prepara, /if \(DatiFilo\.comandoLaTocca\(cmd, action\._perimetro\)\) return DatiFilo\.fermo\('ESEGUI_COMANDO'/);
+  assert.match(prepara, /const come = DatiFilo\.comeComandoLaTocca\(cmd, action\._perimetro\);\s*if \(come\) return DatiFilo\.fermo\('ESEGUI_COMANDO', \{ command: cmd \}, come\)/);
   const file = leggi('azioni', 'file.js');
   assert.match(file.slice(file.indexOf('async function preparaLeggiDocumento(')), /DatiFilo\.dentro\(scritto\)[\s\S]*?DatiFilo\.fermo\('LEGGI_DOCUMENTO'/);
   assert.match(file, /if \(r\.error === 'dati_filo'\) return require\('\.\.\/datiFilo'\)\.fermo\('LEGGI_DOCUMENTO'/);

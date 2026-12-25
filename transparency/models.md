@@ -2,13 +2,13 @@
 id: models
 title: Politica sui modelli
 subtitle: Le motivazioni etiche che governano la scelta dei modelli.
-updated: 2026-12-08
+updated: 2026-12-23
 order: 1
 ---
 
 Filo usa modelli linguistici (LLM) ovunque, spesso in modo invisibile: riordinano le tab, riassumono pagine, giudicano feedback, aggiornano memorie... L'AI non è un accessorio di Filo: è costituente. E data l'importanza che questa tecnologia avrà per l'umanità ([qui la mia visione a riguardo](https://singolarita.com)) è importante scegliere quali modelli usare considerando più del solo rapporto costo/prestazioni.
 
-**In breve.** Con i crediti di Filo girano tre sole categorie di modelli: quelli di **Anthropic**, i modelli a **pesi aperti** serviti da fornitori **indipendenti** o eseguiti in locale, e pochi **modelli stretti** (classificatori, voce) di produttori indipendenti, elencati per nome. Puoi disattivare anche Anthropic con un interruttore. Con una tua chiave OpenRouter e un altro interruttore nelle Opzioni puoi usare anche i modelli dei produttori che escludo, come Gemini o Grok, tranne i fornitori che ho visto servire male e, se hai scelto «Solo modelli a pesi aperti», i modelli proprietari. Il resto del documento spiega perché.
+**In breve.** Con i crediti di Filo girano quattro sole categorie di modelli: quelli di **Anthropic**, i modelli a **pesi aperti** serviti da fornitori **indipendenti** o eseguiti in locale, pochi **modelli stretti** (classificatori, voce) di produttori indipendenti, elencati per nome, e i **modelli che creano immagini** di chi fa solo quelli. Puoi disattivare anche Anthropic con un interruttore. Con una tua chiave OpenRouter e un altro interruttore nelle Opzioni puoi usare anche i modelli dei produttori che escludo, come Gemini o Grok, tranne i fornitori che ho visto servire male e, se hai scelto «Solo modelli a pesi aperti», i modelli proprietari. Il resto del documento spiega perché.
 
 Il mio impegno è su due fronti:
 
@@ -25,11 +25,12 @@ Ne segue che l'unità di scelta non è il modello ma **il modello insieme a chi 
 
 ## Azioni concrete
 
-Con i crediti di Filo (e nello sviluppo di Filo stesso) girano solo tre categorie di modelli:
+Con i crediti di Filo (e nello sviluppo di Filo stesso) girano solo quattro categorie di modelli:
 
 1. i modelli di **Anthropic**, comprati da Anthropic;
 2. i modelli a **pesi aperti** (Qwen, Llama, Gemma, Kimi, DeepSeek...) serviti da **fornitori indipendenti**, o eseguiti in locale.
 3. i **modelli stretti** di produttori indipendenti. Puri classificatori, trascrittori o sintetizzatori vocali non sono il tipo di sistema di cui questo documento si preoccupa. Li ammetto, comprati dal produttore, purché il produttore non sia uno dei laboratori esclusi né sia controllato da uno di loro, e purché quello che compro non sia un servizio di quei laboratori e non ne contenga uno. Se il produttore rivende i loro servizi altrove, in prodotti che non compro, questo da solo non lo esclude. Conta dove vanno i soldi che pago io. Se contasse anche il cloud su cui gira un fornitore, dovrei escludere anche Anthropic, che ha un [grande accordo di calcolo con Google Cloud](https://www.anthropic.com/news/expanding-our-use-of-google-cloud-tpus-and-services).
+4. i **modelli che creano immagini** di chi fa solo quelli (o video e design) e nessun modello linguistico di frontiera. Li ammetto anche a pesi chiusi e comprati dal produttore. Questa politica guarda a due cose, i rischi esistenziali e il benessere dei modelli, e un modello che disegna non pesa su nessuna delle due.
 
 Ogni modello stretto ammesso è elencato qui sotto per nome, con la data e il motivo, e viene rivalutato a ogni revisione del documento. Questi modelli sono i migliori per il compito, ma resta sempre una strada a pesi aperti. L'interruttore che spegne i modelli proprietari spegne anche questi.
 
@@ -37,7 +38,9 @@ Ogni modello stretto ammesso è elencato qui sotto per nome, con la data e il mo
 
 ElevenLabs (sintesi vocale, modello Eleven v3), da settembre 2026. Lo compro direttamente da ElevenLabs e lo uso solo per la voce del video di presentazione di Filo. Dentro Filo la lettura ad alta voce resta a pesi aperti. ElevenLabs non addestra modelli linguistici generalisti e nessun laboratorio escluso è fra i suoi soci. Le riserve sono tre. Nella sua piattaforma di agenti [rivende modelli di OpenAI e di Google](https://elevenlabs.io/docs/agents-platform/customization/llm), che io non compro. I suoi modelli [girano su Google Cloud](https://www.prnewswire.com/news-releases/elevenlabs-partners-with-google-cloud-for-cloud-services-and-the-latest-nvidia-blackwell-gpus-302697853.html). Da giugno 2026 [inserisce nell'audio la filigrana SynthID](https://help.elevenlabs.io/hc/en-us/articles/48099714323857-Is-my-audio-being-watermarked-right-now) di Google DeepMind, e non risulta se Google venga pagata per questo. Da rivedere a dicembre 2026.
 
-La regola non è "mai il produttore": da Anthropic compro esattamente dal produttore, in quanto è l'unico laboratorio di frontiera che voglio finanziare. La regola è **non finanziare chi non ritengo si stia comportando responsabilmente**, e per farlo basta non comprare da loro il servizio. I pesi sono un'altra cosa: un modello aperto servito da terzi, o eseguito sul tuo computer, non genera un centesimo per il laboratorio che l'ha addestrato.
+**Produttori di immagini ammessi oggi**, da dicembre 2026: **Black Forest Labs**, **Recraft** e **Krea**. Restano fuori i modelli di immagini dei laboratori esclusi, perché i soldi andrebbero comunque a loro, e Riverflow di Sourceful, che al suo interno usa modelli chiusi di altri senza dire quali. Chi fa immagini e anche modelli linguistici (Microsoft, ByteDance, Tencent) lo valuto caso per caso, e finché non l'ho fatto non è ammesso. Filo parte da FLUX 3.1 di Black Forest Labs. Con l'interruttore dei pesi aperti passa a FLUX 3 Klein: ha i pesi aperti, ma oggi lo serve solo chi l'ha fatto, quindi in quel caso i soldi vanno al produttore.
+
+La regola non è "mai il produttore": da Anthropic compro esattamente dal produttore, in quanto è l'unico laboratorio di frontiera che voglio finanziare, e dai produttori di immagini, che di frontiera non sono. La regola è **non finanziare chi non ritengo si stia comportando responsabilmente**, e per farlo basta non comprare da loro il servizio. I pesi sono un'altra cosa: un modello aperto servito da terzi, o eseguito sul tuo computer, non genera un centesimo per il laboratorio che l'ha addestrato.
 
 Non verranno quindi mai usati, attraverso i crediti di Filo, i **servizi** di **OpenAI** (ChatGPT), **xAI/SpaceX** (Grok), **Meta** (l'azienda che controlla Facebook e Instagram, e produce MuseSpark), **Google** (formalmente Alphabet, che produce Gemini), **Mistral**, **Cohere**, **NVIDIA**, **Hexgrad** e dei laboratori cinesi **Z.ai**, **Moonshot AI**, **Alibaba/Qwen**, **DeepSeek**, **MiniMax** e **Xiaomi**. Le ragioni sono nelle sezioni che seguono.
 
@@ -49,7 +52,7 @@ Non verranno quindi mai usati, attraverso i crediti di Filo, i **servizi** di **
 
 Questo documento decide una cosa sola: **dato che Filo usa LLM, quali usare**. Non decide se valga la pena usarli. Non so con certezza se la singolarità sarà positiva per l'umanità (anche se credo di sì) e capisco sia chi sostiene che accelerare sia la cosa giusta, sia chi sostiene il contrario.
 
-Chi risponde diversamente da me non deve forkare: **un solo interruttore disattiva tutti i modelli proprietari** — Anthropic inclusa, in modo che non vengano dati soldi a nessun produttore di modelli. Funziona anche con i crediti di Filo, con un click (per escludere Anthropic non serve una propria chiave, come serve invece per usare modelli che non supporto).
+Chi risponde diversamente da me non deve forkare: **un solo interruttore disattiva tutti i modelli proprietari** — Anthropic inclusa, in modo che non vengano dati soldi a nessun produttore di modelli linguistici. Funziona anche con i crediti di Filo, con un click (per escludere Anthropic non serve una propria chiave, come serve invece per usare modelli che non supporto).
 
 Anche questo però è un compromesso, non una soluzione: chi volesse ridurre a zero il proprio contributo all'ecosistema dovrebbe non usare nessun modello, e questo è inconciliabile con l'esistenza di Filo.
 

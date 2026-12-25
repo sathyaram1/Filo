@@ -927,6 +927,7 @@ module.exports = {
   perSempreDetto,
   idDelCambio,
   LOTTO_ELIMINA,
+  percorsiDellAzione,
   motivoEliminazione,
   preparaEliminazione,
   motivoNonEliminato,

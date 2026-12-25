@@ -394,7 +394,8 @@ test('coi crediti di Filo un indirizzo scritto fuori dalla politica non si scegl
   await page.locator('#aggiungi').click();
   await page.locator('#cerca').fill('openai/gpt-chiuso');
   await expect(page.locator('.cp-scelte h3', { hasText: 'Indirizzo scritto' })).toBeVisible();
-  await expect(page.locator('.cp-scelte-motivo')).toContainText('crediti di Filo', { timeout: 10_000 });
+  // Dice quale modello non parte e come usarlo lo stesso: le parole esatte possono cambiare.
+  await expect(page.locator('.cp-scelte-motivo')).toContainText(/openai\/gpt-chiuso[\s\S]*tua chiave/, { timeout: 10_000 });
   await expect(page.locator('.cp-opzione', { hasText: 'openai/gpt-chiuso' })).toHaveCount(0);
   await page.screenshot({ path: 'tests/.shots/chat-pura-indirizzo-escluso.png' });
   // Nemmeno per un'altra strada: il main rifiuta il modello in una conversazione nuova e in una che c'è.

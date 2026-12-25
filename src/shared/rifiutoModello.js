@@ -6,7 +6,10 @@
   'use strict';
 
   // Il segno che il prompt chiede al modello in fondo a un rifiuto (prompts.js, filoChatStatic): non si mostra mai.
-  const SEGNO = /[ \t]*\[\[\s*rifiuto\s*\]\][ \t]*/gi;
+  // Con lui [[chiesto]] e [[discusso]] (#2371.1): se davanti a una mancanza l'utente voleva la cosa o ne ragionava.
+  const SEGNO = /[ \t]*\[\[\s*(?:rifiuto|chiesto|discusso)\s*\]\][ \t]*/gi;
+  const UN_SEGNO = /\[\[\s*(?:rifiuto|chiesto|discusso)\s*\]\]/i;
+  const RICHIESTA = /\[\[\s*(chiesto|discusso)\s*\]\]/gi;
   const RIGA = 'Questo limite viene dal modello in uso, non da una regola di Filo.';
 
   // Senza il segno, un rifiuto si riconosce da un «non posso» insieme al suo motivo di regola: un «non posso» da solo è
@@ -31,11 +34,24 @@
 
   const HA_SEGNO = /\[\[\s*rifiuto\s*\]\]/i;
 
+  // Mentre la risposta scorre il segno arriva a pezzi: «[[chies» in coda si vedrebbe per un attimo.
+  function senzaSegnoAMeta(t) {
+    const m = /[ \t]*\[\[\s*([a-z]+)\s*\]?$/i.exec(t.slice(-40));
+    if (!m || !['rifiuto', 'chiesto', 'discusso'].some((s) => s.startsWith(m[1].toLowerCase()))) return t;
+    return t.slice(0, t.length - m[0].length);
+  }
+
   // Un testo senza il segno resta identico: le posizioni di fonti e immagini contano i caratteri.
   function nascondi(testo) {
-    const t = String(testo == null ? '' : testo);
-    if (!HA_SEGNO.test(t)) return t;
+    const t = senzaSegnoAMeta(String(testo == null ? '' : testo));
+    if (!UN_SEGNO.test(t)) return t;
     return t.replace(SEGNO, ' ').replace(/[ \t]+(\n|$)/g, '$1').replace(/^[ \t]+/, '').replace(/\s+$/, '');
+  }
+
+  // 'chiesto', 'discusso' o '' se il modello non l'ha scritto o si contraddice: decidono le regole di autoFeedback.js.
+  function richiesta(testo) {
+    const visti = new Set([...String(testo == null ? '' : testo).matchAll(RICHIESTA)].map((m) => m[1].toLowerCase()));
+    return visti.size === 1 ? [...visti][0] : '';
   }
 
   function eRifiuto(testo) {
@@ -102,5 +118,5 @@
     return p ? { parole: p } : null;
   }
 
-  global.SN_RIFIUTO_MODELLO = { RIGA, nascondi, eRifiuto, uscita, leggi, perIlDisco, indirizzoScritto };
+  global.SN_RIFIUTO_MODELLO = { RIGA, nascondi, eRifiuto, richiesta, uscita, leggi, perIlDisco, indirizzoScritto };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

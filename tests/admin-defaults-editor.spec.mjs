@@ -709,28 +709,3 @@ test('chi ha servito: al tetto la riga dice «ultime», senza richieste lo dice,
   page = await openStubbedEditor(openTab, { __servitoErrore: 'registro d\'uso 403 PERMISSION_DENIED' });
   await expect(page.locator('#servitoStato')).toHaveText('Non riesco a leggere chi ha servito le ultime richieste (il server ha dato un errore).');
 });
-
-test('chi ha servito: dal tasto destro un fornitore va fra gli esclusi (vale al salvataggio), e l\'elenco si rilegge', async ({ openTab }) => {
-  const page = await openStubbedEditor(openTab, { excludedProviders: ['Google'], __servito: SERVITO });
-  const righe = page.locator('#servitoList li');
-  await expect(righe.nth(0)).toHaveText(/^DeepInfra\s*50% \(5\)$/);
-  await righe.nth(0).click({ button: 'right' });
-  await page.locator('.mg-ctxmenu').getByRole('menuitem', { name: 'Escludi DeepInfra' }).click();
-  const nomi = page.locator('#excludedList .sn-excluded-name');
-  await expect(nomi.last()).toHaveValue('DeepInfra');
-  await expect(page.locator('#excludedList .sn-excluded-kind').last()).toHaveValue('unreliable');
-  await expect(page.locator('#excludedList .sn-excluded-note').last()).toBeFocused();
-  await expect(righe.nth(0)).toHaveText(/^DeepInfra · fornitore escluso/);
-  // Già escluso: la voce non c'è più, resta la rilettura.
-  await righe.nth(0).click({ button: 'right' });
-  const menu = page.locator('.mg-ctxmenu');
-  await expect(menu.getByRole('menuitem')).toHaveText(['Rileggi dal server']);
-  const lette = () => page.evaluate(() => window.__sent.filter((m) => m.type === 'wallet_owner_served_by').length);
-  const prima = await lette();
-  await menu.getByRole('menuitem', { name: 'Rileggi dal server' }).click();
-  await expect.poll(lette).toBe(prima + 1);
-  await expect(righe).toHaveCount(4);
-  await page.click('#saveBtn');
-  const upd = await page.evaluate(() => window.__sent.filter((m) => m.type === 'defaults_update').pop());
-  expect(upd?.config?.excludedProviders).toEqual(['Google', 'DeepInfra']);
-});

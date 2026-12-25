@@ -84,6 +84,9 @@
     if (it.subject) el.dataset.subject = String(it.subject);
     if (it.content) el.textContent = String(it.content);
     radice.appendChild(el);
+    // Attaccata finché il menu è aperto: chi scrive la riga del ripiego guarda `isConnected` per dirla a schermo (#662).
+    doc.body.appendChild(radice);
+    m.pulizie.push(() => radice.remove());
     m.inline.set(n, el);
     let inAttesa = false;
     const spedisci = () => {

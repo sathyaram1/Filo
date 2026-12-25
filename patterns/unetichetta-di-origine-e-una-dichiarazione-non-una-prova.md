@@ -43,7 +43,10 @@ La regola, in tre pezzi:
   l'elenco ufficiale non riconosce il firmatario, solo per le firme di prima del
   congelamento (lo dice una marca che regge; senza, il certificato deve essere
   nato prima), e la frase lo dice: «Il firmatario è riconosciuto dall'elenco
-  provvisorio del C2PA» (#946.1, scelta dell'owner).
+  provvisorio del C2PA» (#946.1, scelta dell'owner). Quei certificati sono quasi
+  tutti già scaduti e ChatGPT non mette la marca: qui la scadenza non si segnala,
+  salvo che una marca riconosciuta provi una firma fatta fuori dalla validità
+  (#946.5, scelta dell'owner).
 - **«Non so verificarla» non è «non è valida».** «La firma non è valida» si
   dice solo quando la verifica è stata fatta e ha fallito. Una forma che Filo non
   sa leggere (un algoritmo che non conosce, una chiave che il motore crittografico

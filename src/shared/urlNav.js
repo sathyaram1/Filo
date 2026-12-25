@@ -359,6 +359,15 @@
     return !NON_ADDRESS_SCHEMES.has(proto);
   }
 
+  // Perché una pagina non si salva per dopo: '' se si salva, 'interna' per quelle di Filo, 'non_web' per il resto (un file
+  // del computer, una pagina vuota), che la lista non saprebbe riaprire. Una regola sola per menu, barra, Alt+S, Aiuto
+  // e chat (#2371.1); sulla pagina «sito non raggiungibile» chi chiede passa l'indirizzo del sito.
+  function nonSiSalvaPerDopo(url) {
+    const s = String(url || '').trim();
+    if (/^https?:\/\//i.test(s)) return '';
+    return /^filo:/i.test(s) ? 'interna' : 'non_web';
+  }
+
   // #252 — indirizzo canonico di una pagina interna: la forma lunga e quella corta sono
   // servite entrambe, e la stessa pagina si apriva con due URL. Query e hash restano.
   function canonicalizeFiloUrl(input) {
@@ -437,7 +446,7 @@
     isLocalHost, questoComputer, restaSulComputer, isHomeNetworkUrl, isHomeNetworkHost, isLanAddress, noteHostAddress, forgetHostAddress,
     noteHostPending, homeNetworkPending, isLocalNetworkName, isIpv4,
     normalizeUrl, indirizzoDaCaricare, indirizzoChiesto, schemaVero, hostEPorta, percorsoChiesto, sembraPercorso, pulisciPercorso, looksLikeAddress, canonicalizeFiloUrl,
-    fileDiQuestoComputer, isShareableAddress, collegamentoScritto, chiaveIndirizzo, ricercaDi, eRicercaDi,
+    fileDiQuestoComputer, isShareableAddress, nonSiSalvaPerDopo, collegamentoScritto, chiaveIndirizzo, ricercaDi, eRicercaDi,
     indirizzoRicerca, indirizzoRicercaImmagine, invioRicercaImmagine, LENS_CARICA,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -14,6 +14,8 @@ const IN_PUBBLICITA = '.ad-showing, .ad-interrupting';
 
 // Dal main ai frame di YouTube rimasti senza regole: ce ne sono di nuove, chiedetele.
 const CANALE_PRONTE = 'filo:youtube-regole-pronte';
+// Dal main ai frame che le regole le hanno già: altrove si sono rotte, il blocco è spento per tutte le schede.
+const CANALE_SPENTE = 'filo:youtube-regole-spente';
 
 const sotto = (h, basi) => basi.some((b) => h === b || h.endsWith('.' + b));
 
@@ -231,4 +233,4 @@ function perHost(insieme, host) {
   return out;
 }
 
-module.exports = { BASI, SOLO_INCORPORATI, IN_PUBBLICITA,CANALE_PRONTE, hostYouTube, hostYouTubeInScheda, hostDi, nomeNoto, valuta, righeAttive, inclusi, argomenti, domini, valeSu, leggi, perHost };
+module.exports = { BASI, SOLO_INCORPORATI, IN_PUBBLICITA, CANALE_PRONTE, CANALE_SPENTE, hostYouTube, hostYouTubeInScheda, hostDi, nomeNoto, valuta, righeAttive, inclusi, argomenti, domini, valeSu, leggi, perHost };

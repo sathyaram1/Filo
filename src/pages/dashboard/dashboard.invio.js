@@ -144,14 +144,22 @@ async function runTurnAndContinue(args) {
   // Un blocco di attività per tutta la sequenza (#521): i turni automatici
   // sono passi dello stesso lavoro, non risposte diverse.
   const activity = Att.create(bubblesEl);
+  const chat = ensureChatId();
+  const diPrima = new Set(bubblesEl.children);
+  diPrima.delete(activity.el);
+  // La bolla della domanda, se c'è, è del turno: una ripresa comincia dal suo blocco.
+  const domanda = activity.el.previousElementSibling;
+  if (domanda && domanda.classList.contains('dash-bubble-user')) diPrima.delete(domanda);
+  const segna = () => segnaIlTurno(chat, diPrima);
+  segna();
   // Un turno solo: la sequenza «azione → esito → modello» la guida il main,
   // e la scheda la racconta in diretta dentro il blocco (runFiloTurn).
   const r = await runFiloTurn({ ...args, activity });
   if (r && r._chiusura) {
     const propria = r._chiusura.catch(() => {}).then(() => { activity.finish(); refreshLive().catch(() => {}); });
-    const chat = r._chat;
-    const fine = Promise.all([chiusuraDi(chat), propria]).then(() => { if (chiusure.get(chat) === fine) chiusure.delete(chat); });
-    chiusure.set(chat, fine);
+    const sua = r._chat;
+    const fine = Promise.all([chiusuraDi(sua), propria]).then(() => { if (chiusure.get(sua) === fine) chiusure.delete(sua); });
+    chiusure.set(sua, fine);
   } else {
     activity.finish({ failed: !r?.ok });
   }
@@ -167,6 +175,8 @@ async function runTurnAndContinue(args) {
   // #782 — i passi nelle altre applicazioni sotto il blocco; da un turno fermato arrivano quando il main ha finito.
   if (r && r.fuori) mostraPassiFuori(activity.el, r.fuori, { interrotto: !r.ok, dopo: r._bubble });
   else if (r && r._chiusura) r._chiusura.then((rr) => mostraPassiFuori(activity.el, rr && rr.fuori, { interrotto: true, dopo: r._bubble })).catch(() => {});
+  segna();
+  if (r && r._chiusura) r._chiusura.then(segna).catch(() => {});
   aggiornaTasto();
   inputEl.focus();
 
@@ -289,15 +299,44 @@ async function riprendi() {
   threadHistory.push({ role: 'user', text: testo, interno: true });
   await runTurnAndContinue({ userMessage: testo, internal: true });
 }
-// Un turno finito senza risposta (#557): la frase la scrive il main, qui il «Continua» sotto e lo stesso «riprendi»
-// di un turno fermato sul tasto d'invio e nel tasto destro del blocco.
-function offriContinua(bolla, blocco, { interrotta = false, motivo = '', tettoPassi = false } = {}) {
+function rigaDeiTasti(bolla) {
   let riga = bolla.querySelector('.dash-bubble-actions');
   if (!riga) {
     riga = document.createElement('div');
     riga.className = 'dash-bubble-actions';
     bolla.appendChild(riga);
   }
+  return riga;
+}
+// I disegni del turno non riusciti per una causa che può passare (#3497): il motivo lo dice la risposta, il tasto porta
+// con sé quali rifare, perché sotto ce ne possono essere altri.
+function offriRiprovaImmagine(bolla, azioni) {
+  const testo = window.SN_IMMAGINI_RISPOSTA.chiediDiRifare(window.SN_IMMAGINI_RISPOSTA.daRifare(azioni));
+  if (!testo) return;
+  const riga = rigaDeiTasti(bolla);
+  const tasto = document.createElement('button');
+  tasto.type = 'button';
+  tasto.className = 'dash-action-btn dash-action-btn-primary dash-riprova-immagine';
+  tasto.textContent = '↻ Riprova';
+  tasto.title = 'Prova di nuovo a disegnarla';
+  tasto.addEventListener('click', async () => {
+    if (sending) return;
+    sending = true;
+    contaReazione('riprova');
+    chiudiRipresa();
+    aggiornaTasto();
+    tasto.remove();
+    if (!riga.childElementCount) riga.remove();
+    // La descrizione l'ha scritta il modello: ripeterla non la fa diventare una frase dell'utente.
+    threadHistory.push({ role: 'user', text: testo, interno: true, daModello: true });
+    await runTurnAndContinue({ userMessage: testo, internal: true, daModello: true });
+  });
+  riga.appendChild(tasto);
+}
+// Un turno finito senza risposta (#557): la frase la scrive il main, qui il «Continua» sotto e lo stesso «riprendi»
+// di un turno fermato sul tasto d'invio e nel tasto destro del blocco.
+function offriContinua(bolla, blocco, { interrotta = false, motivo = '', tettoPassi = false } = {}) {
+  const riga = rigaDeiTasti(bolla);
   const tasto = document.createElement('button');
   tasto.type = 'button';
   tasto.className = 'dash-action-btn dash-action-btn-primary dash-continua';

@@ -87,6 +87,23 @@ test('Anthropic solo servito da Anthropic; un modello stretto solo per nome', ()
   assert.deepEqual(P.giudizioCambioModello(stretto), { ok: true });
 });
 
+// #3497: senza ritenzione zero dichiarata, un produttore di immagini su una funzione di testo riceverebbe il testo dell'utente.
+test('un produttore di sole immagini entra nel registro e nella funzione che disegna, da nessun\'altra parte', () => {
+  require(join(ROOT, 'src', 'shared', 'immaginiModelli.js'));
+  const giudizio = (model, campo) => P.giudizioCambioModello({ provider: 'openrouter', model, campo, hosts: [{ name: 'Black Forest Labs' }] });
+  const flux = 'black-forest-labs/flux-3-1-image';
+  const klein = 'black-forest-labs/flux-3-image-klein';
+  const disegna = globalThis.SN_IMMAGINI_MODELLI.FUNZIONE;
+  for (const campo of ['modelRegistry.flux', `models.${disegna}`, `profiloLeggero.${disegna}`]) {
+    assert.deepEqual(giudizio(flux, campo), { ok: true }, campo);
+    assert.deepEqual(giudizio(klein, campo), { ok: true, weights: 'open' }, campo);
+  }
+  for (const campo of ['models.filo_chat', 'models.explain', 'profiloLeggero.translate_page', 'supportModels.judge1', `supportModels.${disegna}`, '', undefined]) {
+    assert.equal(giudizio(flux, campo).regola, 'soloImmagini', String(campo));
+    assert.equal(giudizio(klein, campo).regola, 'soloImmagini', String(campo));
+  }
+});
+
 test('un id che non è un modello del router si rifiuta prima di leggere qualunque cosa', () => {
   for (const model of ['', '  ', 'senza-barra', '../x/y', 'a/b c', '<script>/x']) {
     assert.equal(P.giudizioCambioModello({ provider: 'openrouter', model, catalogo: CATALOGO, hosts: [] }).regola, 'modello');

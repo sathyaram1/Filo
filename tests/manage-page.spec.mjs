@@ -1956,29 +1956,29 @@ test('#1034 — In coda: «Segna fidato» al clic resta premuto sulla stessa rig
   expect(Math.round(stellaDopo.x)).toBe(Math.round(stella.x));
 });
 
-// La riga non va mai a capo: con tanti tasti (spam, file sospetto, «Segna fidato») o con la colonna stretta i tasti
-// si stringono e restano dentro la riga.
+// Coi tanti tasti (spam, file sospetto, «Segna fidato») o con la colonna stretta la fila va a capo (D-31): ogni tasto è
+// in vista senza scorrere, col nome su una riga.
 const RIGA_BASE = { text: 'Testo.', name: 'Prova', seq: 12, subSeq: 0, createdAt: '2026-06-22T10:00:00Z', images: [] };
 // [nome, sezione, feedback, tasti visibili almeno].
 const RIGA_CASI = [
   ['spam', 'inbox', { ...RIGA_BASE, _id: 'riga-spam', status: 'spam', clientId: 'tester@example.com' }, 5],
   ['proprio non fidato', 'inbox', { ...RIGA_BASE, _id: 'riga-mio', status: 'new', clientId: 'owner:abc' }, 5],
-  ['file sospetto, non fidato', 'inbox', { ...RIGA_BASE, _id: 'riga-file', status: 'suspicious_file', clientId: 'owner:abc' }, 5],
+  ['file sospetto, non fidato', 'inbox', { ...RIGA_BASE, _id: 'riga-file', status: 'suspicious_file', clientId: 'owner:abc' }, 8],
   ['in coda, da segnare fidato', 'queue', { ...RIGA_BASE, _id: 'riga-coda', status: 'todo', reviewDecision: 'accepted', clientId: 'tester@example.com' }, 4],
   ['in coda, segnato fidato da te', 'queue', { ...RIGA_BASE, _id: 'riga-fidato', status: 'todo', reviewDecision: 'accepted', clientId: 'tester@example.com',
     fiducia: 'fidato', fiduciaDa: { by: 'owner', at: Date.parse('2026-09-13T07:30:00.000Z') } }, 4],
 ];
-for (const larghezza of [1280, 960]) {
-  for (const [nome, tab, fb, minimo] of RIGA_CASI) {
-    test(`#1034 — finestra ${larghezza}, ${nome}: i tasti restano su una riga e dentro la colonna`, async ({ openTab, app }) => {
-      const page = await openTab(URL);
-      await page.waitForLoadState('domcontentloaded');
-      await page.waitForFunction(() => window.__mgTest && window.SN_FEEDBACK && window.filo);
-      await app.evaluate(({ BrowserWindow }, w) => {
-        const win = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
-        win.setSize(w, win.getSize()[1]);
-      }, larghezza);
-      await page.waitForFunction((w) => Math.abs(window.outerWidth - w) < 40, larghezza);
+test('#1034.1 — finestra a 1280, 1000 e 800: i tasti di ogni pratica sono tutti in vista, senza scorrere', async ({ openTab, app }) => {
+  const page = await openTab(URL);
+  await page.waitForLoadState('domcontentloaded');
+  await page.waitForFunction(() => window.__mgTest && window.SN_FEEDBACK && window.filo);
+  for (const larghezza of [1280, 1000, 800]) {
+    await app.evaluate(({ BrowserWindow }, w) => {
+      const win = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+      win.setSize(w, win.getSize()[1]);
+    }, larghezza);
+    await page.waitForFunction((w) => Math.abs(window.outerWidth - w) < 40, larghezza);
+    for (const [nome, tab, fb, minimo] of RIGA_CASI) await test.step(`${larghezza}, ${nome}`, async () => {
       await page.evaluate(([f, t]) => {
         window.__mgTest.setAdmin(true);
         window.__mgTest.setData([f]);
@@ -1989,29 +1989,34 @@ for (const larghezza of [1280, 960]) {
       const m = await page.evaluate(() => {
         const vis = (el) => el && !el.hidden && el.getClientRects().length > 0;
         const riga = document.querySelector('#mgOwnerBar .mg-owner-row').getBoundingClientRect();
-        const scatola = document.querySelector('#mgOwnerBar .mg-owner-tasti');
         const tasti = [...document.querySelectorAll('#mgOwnerBar .mg-owner-row button')].filter(vis).map((b) => {
           const r = b.getBoundingClientRect();
-          // Raggiungibile = portato in vista (la riga stretta scorre), sta dentro la colonna.
-          b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-          const v = b.getBoundingClientRect();
-          return { id: b.id || b.dataset.actionKey, centro: r.top + r.height / 2, destra: v.right, sinistra: v.left, largo: r.width };
+          // Sotto gli angoli c'è il tasto stesso: né tagliato né coperto da un altro.
+          const inVista = [[r.left + 6, r.top + 6], [r.right - 6, r.bottom - 6]]
+            .every(([x, y]) => b.contains(document.elementFromPoint(x, y)));
+          return { id: b.id || b.dataset.actionKey, inVista, alto: r.height, su: r.top, sinistra: r.left, destra: r.right };
         });
-        return { sinistraRiga: riga.left, destraRiga: riga.right, destraScatola: scatola.getBoundingClientRect().right, tasti };
+        return { sinistraRiga: riga.left, destraRiga: riga.right, tasti };
       });
       expect(m.tasti.length).toBeGreaterThanOrEqual(minimo);
-      expect(m.destraScatola).toBeLessThanOrEqual(m.destraRiga + 1);
+      const righe = [];
       for (const t of m.tasti) {
-        expect(Math.abs(t.centro - m.tasti[0].centro), t.id).toBeLessThan(6);
-        expect(t.destra, t.id).toBeLessThanOrEqual(m.destraRiga + 2);
-        expect(t.sinistra, t.id).toBeGreaterThanOrEqual(m.sinistraRiga - 2);
-        expect(t.largo, t.id).toBeGreaterThan(24);
+        expect(t.inVista, t.id).toBe(true);
+        expect(t.destra, t.id).toBeLessThanOrEqual(m.destraRiga + 1);
+        expect(t.sinistra, t.id).toBeGreaterThanOrEqual(m.sinistraRiga - 1);
+        expect(t.alto, t.id).toBeLessThan(45);
+        const r = righe.at(-1);
+        if (r && t.su < r.fondo) { r.destra = t.destra; } else {
+          // Va a capo solo chi non entra: un gruppo intero spostato lascerebbe un buco nella riga prima.
+          if (r) expect(r.destra + (t.destra - t.sinistra), `${t.id} a capo`).toBeGreaterThan(m.destraRiga - 12);
+          righe.push({ fondo: t.su + t.alto, destra: t.destra });
+        }
       }
     });
   }
-}
+});
 
-test('#1034 — riga stretta: la rotella la fa scorrere fino all’ultimo tasto', async ({ openTab, app }) => {
+test('#1034.1 — fila a capo: «Segna fidato» premuto resta sotto il puntatore', async ({ openTab, app }) => {
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.SN_FEEDBACK && window.filo);
@@ -2033,17 +2038,24 @@ test('#1034 — riga stretta: la rotella la fa scorrere fino all’ultimo tasto'
   }, fb);
   const ultimo = page.locator('#mgFiduciaBtn');
   await expect(ultimo).toBeVisible();
-  const dentro = () => page.evaluate(() => {
-    const s = document.querySelector('#mgOwnerBar .mg-owner-tasti').getBoundingClientRect();
-    const b = document.getElementById('mgFiduciaBtn').getBoundingClientRect();
-    return b.right <= s.right + 2;
+  // La fila larga quanto basta a «🤝 Fidato» nella riga sopra, ma non a «🤝 Segna fidato».
+  await page.evaluate(() => {
+    const fila =document.querySelector('#mgOwnerBar .mg-owner-tasti');
+    const b = document.getElementById('mgFiduciaBtn');
+    fila.style.width = '2000px';
+    fila.style.flex = 'none';
+    fila.style.width = `${Math.ceil(b.getBoundingClientRect().right - fila.getBoundingClientRect().left) - 4}px`;
   });
-  expect(await dentro()).toBe(false);
-  await page.locator('#mgOwnerBar .mg-owner-tasti').hover();
-  await page.mouse.wheel(0, 600);
-  await expect.poll(dentro).toBe(true);
+  const posto = () => page.evaluate(() => {
+    const fila = document.querySelector('#mgOwnerBar .mg-owner-tasti').getBoundingClientRect();
+    const b = document.getElementById('mgFiduciaBtn').getBoundingClientRect();
+    return { x: Math.round(b.left - fila.left), y: Math.round(b.top - fila.top), w: Math.round(b.width) };
+  });
+  const prima = await posto();
+  expect(prima.y).toBeGreaterThan(20);
   await ultimo.click();
-  await expect(ultimo).toHaveAttribute('aria-pressed', 'true');
+  await expect(ultimo).toHaveText('🤝 Fidato');
+  expect(await posto()).toEqual(prima);
 });
 
 // ── Priorità visibile + modificabile dalla coda ─────────────────────────────

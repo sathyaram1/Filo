@@ -12,6 +12,9 @@
   'use strict';
 
   const Ragionamento = require('./ragionamentoRimandato');
+  const {
+    costoDichiarato, costoDaUsage, costUsdOf, cachedPromptTokens, cacheDetta, reasoningTokensOf, cacheWriteTokens, extractServedBy,
+  } = require('./usoOpenRouter');
   require('../../../shared/filoContesto.js');
 
   const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
@@ -490,77 +493,6 @@
     return out;
   }
 
-  // Il costo in dollari che il router dichiara, null se non lo dice. Con una chiave del fornitore data a OpenRouter
-  // (BYOK, #1582) `cost` è solo la sua commissione: il resto, `upstream_inference_cost`, conta lo stesso nel tetto.
-  const numeroDetto = (v) => (v == null || v === '' ? NaN : Number(v));
-  function costoDichiarato(cost, byok, upstream, parti) {
-    const c = Number(cost);
-    const base = Number.isFinite(c) ? c : null;
-    if (byok !== true) return base;
-    let up = numeroDetto(upstream);
-    if (!Number.isFinite(up)) up = (parti || []).map(numeroDetto).filter(Number.isFinite).reduce((a, b) => a + b, 0);
-    return up > 0 ? (base || 0) + up : base;
-  }
-
-  function costoDaUsage(usage) {
-    const u = usage && typeof usage === 'object' ? usage : {};
-    const d = u.cost_details && typeof u.cost_details === 'object' ? u.cost_details : {};
-    return costoDichiarato(u.cost, u.is_byok, d.upstream_inference_cost, [d.upstream_inference_prompt_cost, d.upstream_inference_completions_cost]);
-  }
-
-  // 0 se assente: chi lo legge sa che deve stimare.
-  function costUsdOf(usage) {
-    const c = costoDaUsage(usage);
-    return Number.isFinite(c) && c > 0 ? c : 0;
-  }
-
-  // Quanta parte del testo in ingresso è stata RIUSATA invece che ricalcolata
-  // (#422). OpenRouter riporta i token letti dalla cache del fornitore in
-  // `usage.prompt_tokens_details.cached_tokens` (0 o campo assente = nessun
-  // riuso). È la sola prova che il prefisso immutabile dei prompt sta davvero
-  // funzionando: senza questo numero "riuso a zero" e "riuso pieno" sono
-  // indistinguibili.
-  function cachedPromptTokens(usage) {
-    if (!usage || typeof usage !== 'object') return 0;
-    const d = usage.prompt_tokens_details || usage.promptTokensDetails || null;
-    const v = (d && (d.cached_tokens != null ? d.cached_tokens : d.cachedTokens))
-      != null ? (d.cached_tokens != null ? d.cached_tokens : d.cachedTokens)
-      : usage.cached_tokens;
-    const n = Number(v);
-    return Number.isFinite(n) && n > 0 ? n : 0;
-  }
-
-  // L'host dice quanta parte del contesto ha letto dalla cache? Uno zero detto e un campo assente sono due cose (#1464).
-  function cacheDetta(usage) {
-    if (!usage || typeof usage !== 'object') return false;
-    const d = usage.prompt_tokens_details || usage.promptTokensDetails || null;
-    return Boolean(d && (d.cached_tokens != null || d.cachedTokens != null)) || usage.cached_tokens != null;
-  }
-
-  // I token di ragionamento della risposta; null se l'host non li dice (#1464).
-  function reasoningTokensOf(usage) {
-    const d = usage && typeof usage === 'object' ? (usage.completion_tokens_details || usage.completionTokensDetails || null) : null;
-    const v = d ? (d.reasoning_tokens != null ? d.reasoning_tokens : d.reasoningTokens) : null;
-    const n = v == null ? NaN : Number(v);
-    return Number.isFinite(n) && n >= 0 ? n : null;
-  }
-
-  // I token SCRITTI in cache (i modelli coi punti espliciti): con le letture dicono se la cache scatta davvero.
-  function cacheWriteTokens(usage) {
-    if (!usage || typeof usage !== 'object') return 0;
-    const d = usage.prompt_tokens_details || usage.promptTokensDetails || {};
-    const n = Number(d.cache_write_tokens != null ? d.cache_write_tokens : d.cacheWriteTokens);
-    return Number.isFinite(n) && n > 0 ? n : 0;
-  }
-
-  // Chi ha DAVVERO servito la risposta (#421). OpenRouter lo riporta a livello di
-  // risposta come `provider`; per robustezza guardiamo anche dentro la choice.
-  function extractServedBy(obj) {
-    if (!obj || typeof obj !== 'object') return null;
-    const v = obj.provider || obj.choices?.[0]?.provider || null;
-    return (typeof v === 'string' && v.trim()) ? v.trim() : null;
-  }
-
   async function listModels(apiKey) {
     const res = await fetch(MODELS_ENDPOINT, {
       headers: { Authorization: `Bearer ${apiKey}` },
@@ -608,8 +540,15 @@
     throw await httpError(second.res, { ...opts, maxTokens: b2.max_tokens, tettoProvato: tettoChiesto });
   }
 
+  // I modelli che fanno solo immagini rispondono a un indirizzo loro (#3497).
+  const Immagini = require('./openrouterImmagini')({ fetchWithKey, buildHeaders, payloadFor, httpError });
+
   // `modalities`: ['image', 'text'] per un modello che disegna (#2272); le immagini tornano in `images` come data: URL.
-  async function complete({ apiKey, model, messages, cache, reasoning, maxTokens, providerRouting, tools, toolChoice, signal, modalities }) {
+  // `quality` e `proporzioni` valgono solo per chi fa solo immagini.
+  async function complete({ apiKey, model, messages, cache, reasoning, maxTokens, providerRouting, tools, toolChoice, signal, modalities, quality, proporzioni }) {
+    if (Array.isArray(modalities) && modalities.includes('image') && await Immagini.soloImmagini(model)) {
+      return Immagini.disegna({ apiKey, model, messages, providerRouting, signal, quality, proporzioni });
+    }
     // usage.include: OpenRouter aggiunge alla risposta il costo in dollari
     // della chiamata (`usage.cost`), quello che conta sul tetto della chiave
     // personale (#598). Senza, il costo si stima dal listino.
@@ -935,12 +874,13 @@
         if (n != null) err.tettoRetto = n;
       }
     } else if (refusal) err.code = refusal;
-    // Un host che dice di non leggere quel contenuto è lo stesso rifiuto del router (#1345).
-    if (!err.code && [400, 415, 422].includes(res.status) && ingressoDi(errText)) err.code = 'INGRESSO_NON_LETTO';
+    const CE = global.SN_CHAT_ERRORS;
     if (err.code === 'INGRESSO_NON_LETTO') err.ingresso = ingressoDi(errText);
+    // Un host che dice di non leggere quel contenuto è lo stesso rifiuto del router (#1345); quello di un file preciso no.
+    const contenuto = !err.code && CE && typeof CE.rifiutoDelContenuto === 'function' ? CE.rifiutoDelContenuto(res.status, errText) : null;
+    if (contenuto) Object.assign(err, contenuto);
     produttoreNonRisponde(err, model, errText);
     // Credito finito detto con un 400, parametro rifiutato, altro 4xx (#3444): sul testo intero, non sui 300 caratteri.
-    const CE = global.SN_CHAT_ERRORS;
     const rifiuto = !err.code && CE && typeof CE.rifiutoDelFornitore === 'function' ? CE.rifiutoDelFornitore(res.status, errText) : '';
     if (rifiuto) err.code = rifiuto;
     // La riga del servizio va nella diagnosi dei feedback anche quando chi la riceve non la scrive nei log.

@@ -30,17 +30,23 @@ async function preparaFinti(app) {
     });
     await globalThis.chrome.storage.local.set({ sn_personal_dict: ['Sathyaram'] });
     globalThis.__trascritta = '';
-    globalThis.SN_PROVIDER_OPENROUTER.transcribe = async () => ({ text: globalThis.__trascritta, usage: { seconds: 1, costUsd: 0.00001 }, generationId: null });
+    globalThis.SN_PROVIDER_OPENROUTER.transcribe = async () => {
+      globalThis.__trascrittaAlle = performance.now();
+      return { text: globalThis.__trascritta, usage: { seconds: 1, costUsd: 0.00001 }, generationId: null };
+    };
     globalThis.__ripulite = [];
     globalThis.__risposta = '';
     globalThis.__lento = false;
     // Le altre funzioni che girano intanto (la chat della home) ricevono una risposta vuota e non si contano.
     const sistema = globalThis.SN_CONST.PROMPTS.dettaturaPulitaSistema();
-    globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
+    globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages, signal }) => {
       const nostra = messages[0] && messages[0].content === sistema;
-      if (nostra) globalThis.__ripulite.push({ modello: attempts[0].model, messaggi: JSON.parse(JSON.stringify(messages)), t: Date.now() });
+      if (nostra) globalThis.__ripulite.push({ modello: attempts[0].model, messaggi: JSON.parse(JSON.stringify(messages)), trascrittaAlle: globalThis.__trascrittaAlle, t: performance.now() });
       // Un fornitore lento che non ascolta nemmeno l'interruzione: non risponde mai.
-      if (nostra && globalThis.__lento) return new Promise(() => {});
+      if (nostra && globalThis.__lento) {
+        signal.addEventListener('abort', () => { globalThis.__ripulite[0].scadutaAlle = performance.now(); }, { once: true });
+        return new Promise(() => {});
+      }
       return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, text: nostra ? globalThis.__risposta : '', finishReason: 'stop' };
     };
   });
@@ -233,12 +239,23 @@ test('un modello che non risponde non ferma la frase: dopo otto secondi entra co
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await preparaFinti(app);
   await imposta(app, 'Ehm, ci vediamo domani.', 'Ci vediamo domani.');
-  await app.evaluate(() => { globalThis.__lento = true; });
+  // Anche i passi prima del modello sono lenti: il tetto è l'attesa di chi detta, dalla trascrizione, e li comprende.
+  // Contato dalla chiamata al modello usciva corto su una macchina lenta (#3242).
+  await app.evaluate(() => {
+    globalThis.__lento = true;
+    const vero = globalThis.SN_COSTS.isOverLimit;
+    globalThis.SN_COSTS.isOverLimit = async (...a) => { await new Promise((r) => setTimeout(r, 1500)); return vero(...a); };
+  });
   const page = await pagina(app);
   expect(await detta(page, '#campoTesto', { attesa: 20_000 })).toBe('Ci vediamo domani. ');
-  const attesa = await app.evaluate(() => Date.now() - globalThis.__ripulite[0].t);
-  console.log(`[misura] frase entrata ${attesa} ms dopo la chiamata al modello che non risponde`);
-  expect(attesa).toBeGreaterThanOrEqual(7_500);
+  const { attesa, preparazione, tetto } = await app.evaluate(() => {
+    const [r] = globalThis.__ripulite;
+    return { attesa: performance.now() - r.trascrittaAlle, preparazione: r.t - r.trascrittaAlle, tetto: r.scadutaAlle - r.trascrittaAlle };
+  });
+  console.log(`[misura] frase entrata ${Math.round(attesa)} ms dopo la trascrizione: modello chiamato a ${Math.round(preparazione)} ms, lasciato a ${Math.round(tetto)} ms`);
+  expect(preparazione, 'i passi prima del modello sono stati lenti davvero').toBeGreaterThanOrEqual(1_400);
+  expect(tetto, 'il modello non si lascia prima').toBeGreaterThanOrEqual(7_500);
+  expect(tetto, 'i passi prima del modello stanno dentro il tetto').toBeLessThan(9_300);
   expect(attesa).toBeLessThan(14_000);
 });
 

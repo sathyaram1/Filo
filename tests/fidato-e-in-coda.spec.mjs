@@ -53,7 +53,7 @@ test('un clic: fidato e in coda, coi due gesti di sempre nell’ordine', async (
   // «→ In coda» resta; «Segna fidato» no: dai Ricevuti fa lo stesso gesto di questo tasto (#3225).
   await expect(page.locator('#mgAcceptBtn')).toBeVisible();
   await expect(page.locator('#mgFiduciaBtn')).toBeHidden();
-  await page.locator('#mgActions').screenshot({ path: 'tests/.shots/fidato-e-in-coda-tasti.png' });
+  await page.locator('#mgOwnerBar').screenshot({ path: 'tests/.shots/fidato-e-in-coda-tasti.png' });
   const t0 = Date.now();
   await btn.click();
   await expect(page.locator('#mgToast')).toContainText('Da ora (#3140) è fidato, ed è nella Fila.');
@@ -79,7 +79,7 @@ test('se «In coda» fallisce resta fidato, e il messaggio dice che non è in co
   // Ormai fidato, il gesto doppio non serve più: resta «→ In coda» per riprovare.
   await expect(page.locator('#mgFidatoInCodaBtn')).toHaveCount(0);
   await expect(page.locator('#mgAcceptBtn')).toBeEnabled();
-  await page.locator('#mgActions').screenshot({ path: 'tests/.shots/fidato-e-in-coda-fallito.png' });
+  await page.locator('#mgOwnerBar').screenshot({ path: 'tests/.shots/fidato-e-in-coda-fallito.png' });
   await expect(page.locator(`.mg-item[data-id="${fb._id}"]`)).toBeVisible();
 });
 

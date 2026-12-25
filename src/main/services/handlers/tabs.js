@@ -81,8 +81,12 @@ module.exports = function register(on, ctx) {
   on(MSG.RUN_TAB_TRIAGE, soloFilo(async (msg, sender) => {
     const win = winOf(sender);
     if (win && win._filoTabs) {
-      // Il bottone del riordino in chat dice `da: 'chat'`, come la stessa azione partita senza chiedere.
-      const res = await win._filoTabs.runAutoTriage({ trigger: 'manual', da: msg && msg.da === 'chat' ? 'chat' : '' });
+      // Il bottone del riordino in chat dice `da: 'chat'`, come la stessa azione partita senza chiedere. Lo stesso
+      // bottone in due home fa un riordino solo (#1685.2); non riuscito, si può riprovare.
+      const res = await require('../confermeDate').unaVolta(sender, { id: msg && msg.alla, pagina: msg && msg.pagina },
+        () => win._filoTabs.runAutoTriage({ trigger: 'manual', da: msg && msg.da === 'chat' ? 'chat' : '' }),
+        (r) => !(r.giudizioMancato || r.giaInCorso || r.incognito));
+      if (res && res.giaRisposta) return res;
       return {
         ok: true,
         archived: (res && res.archived) || 0,
@@ -129,7 +133,7 @@ module.exports = function register(on, ctx) {
   });
 
   // #2085 — il gettone di una scheda in una chat (home, Aiuto anche nello strato sopra un sito): la carta dell'anteprima
-  // sotto il gettone, e il clic che porta davanti la scheda se è ancora aperta, o ne riapre l'indirizzo.
+  // sotto il gettone (sopra, dove sotto non c'è posto), e il clic che porta davanti la scheda se è ancora aperta, o ne riapre l'indirizzo.
   on(MSG.GETTONE_SCHEDA, async (msg, sender) => {
     const win = winOf(sender);
     const tm = win && win._filoTabs;
@@ -154,7 +158,8 @@ module.exports = function register(on, ctx) {
     const x = vista.b.x + Number(r.x) * vista.zoom;
     const y = vista.b.y + (Number(r.y) + Number(r.h)) * vista.zoom + 4;
     if (!Number.isFinite(x) || !Number.isFinite(y)) return { ok: false };
-    const dati = { x, y, misura: 'media', titolo: s.titolo };
+    const sopra = vista.b.y + Number(r.y) * vista.zoom - 4;
+    const dati = { x, y, sopra, misura: 'media', titolo: s.titolo };
     Carta.mostra(win, viva ? { ...dati, id: viva.id } : { ...dati, id: s.id, chiusa: { titolo: s.titolo, url: s.url } });
     return { ok: true };
   });
