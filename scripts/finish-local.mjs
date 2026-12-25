@@ -1120,6 +1120,7 @@ async function main() {
     console.error('\n✗ Controlli di logica rossi, più sopra: sistema e rilancia.');
     process.exit(1);
   }
+  if (serverRosso) { console.error('\n✗ Prove del server rosse per il ramo, più sopra: sistema e rilancia.'); process.exit(1); }
   const mossa = cartellaMossa(shaProvato);
   if (checkOnly) {
     console.log(testoCheckPassato(branch, shaProvato, mossa));
