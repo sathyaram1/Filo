@@ -1570,7 +1570,7 @@
         if (o.contro) righe.push(`   Contro: ${o.contro}`);
       });
     }
-    if (d.consiglio && d.consiglio.perche) righe.push('', `Consiglio: opzione ${d.consiglio.opzione + 1}, ${d.consiglio.perche}`);
+    if (d.consiglio && d.consiglio.perche) righe.push('', `${nomi.consiglio}: opzione ${d.consiglio.opzione + 1}, ${d.consiglio.perche}`);
     const e = esito(d);
     if (e) righe.push('', `Esito: ${e.textContent}`);
     const da = principioUsato(d);
