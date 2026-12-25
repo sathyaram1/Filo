@@ -94,7 +94,7 @@ test('il catalogo vale per gli altri: solo immagini va a /images, immagini e tes
   }
 });
 
-test('crediti finiti: il limite della chiave (403) o del conto (402) ferma la catena senza provare il modello dopo', async () => {
+test('tetto raggiunto: il limite della chiave (403) o del conto (402) ferma la catena senza provare il modello dopo', async () => {
   const W = globalThis.SN_WALLET;
   for (const [status, corpo] of [
     [403, { error: { code: 403, message: 'Limit reached', metadata: { limit_source: 'openrouter_key_limit' } } }],
