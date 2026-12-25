@@ -10,6 +10,10 @@ const TV = () => {
   if (!globalThis.SN_TRATTO_VIVO) require('../../shared/filoTrattoVivo.js');
   return globalThis.SN_TRATTO_VIVO;
 };
+const AM = () => {
+  if (!globalThis.SN_AZIONI_PER_MODELLO) require('../../shared/azioniPerModello.js');
+  return globalThis.SN_AZIONI_PER_MODELLO;
+};
 
 // Gli esiti delle azioni (pagine e documenti letti, comandi, ricerche) restano in memoria, mai su disco: quanto
 // entrano nel contesto lo decide la finestra (src/shared/filoContesto.js, #553.2, #587). Le copie se ne vanno quando il
@@ -347,8 +351,8 @@ function esitiDellaScheda(storia, chatMsgs) {
     while (k >= 0 && !stesso(m, chatMsgs[k])) k--;
     if (k < 0) continue;
     // Un sì dato nel popup è un esito anche senza `_output` (una lezione fissata non ne ha): senza, il modello non sapeva
-    // che l'utente aveva confermato (#1396). Un no anche (#1373).
-    const conEsiti = Array.isArray(m.actions) && m.actions.some((a) => a && (a._output || a._confirmed || a._rifiutata));
+    // che l'utente aveva confermato (#1396). Un no anche (#1373), e un sì finito male (#1783.1).
+    const conEsiti = Array.isArray(m.actions) && m.actions.some((a) => a && (a._output || a._confirmed || a._rifiutata || a._rispostaDopo));
     const rd = Array.isArray(m.reasoningDetails) && m.reasoningDetails.length ? m.reasoningDetails : null;
     if (conEsiti || rd) out.set(FC().chiave(chatMsgs[k]), { azioni: conEsiti ? m.actions : [], ...(rd ? { reasoningDetails: rd } : {}) });
     j = k - 1;
@@ -653,8 +657,8 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   );
   potaFoto(f.vecchi);
   pota(f.vecchi, f.visti, incognito);
-  // Quello che la scheda ha visto cambiare dopo una risposta già mandata (un sì o un no nel popup, #1396, #1373; la
-  // pagina aperta che si sposta da sé su un sito bloccato, #590): entra una volta, nella domanda dopo (#1562.1).
+  // Quello che la scheda ha visto cambiare dopo una risposta già mandata (un sì, anche finito male, o un no nel popup,
+  // #1396, #1373; la pagina aperta che si sposta da sé, #590): entra una volta, nella domanda dopo (#1562.1).
   const segnoDopo = (a) => (a ? `${a._confirmed ? 's' : ''}${a._rifiutata ? 'n' : ''}${a._rispostaDopo ? 'r' : ''}${a._output && a._output.dopo ? 'd' : ''}` : '');
   const tardive = [];
   for (const m of f.visti) {
@@ -674,7 +678,9 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     });
   }
   function tardiva(m, azioni) {
-    const o = String(osserva(azioni) || '').trim();
+    // Un OK finito male si dice solo qui, dove il giro lo dà ancora in attesa: in una risposta senza giro lo dicono le
+    // voci salvate, che un testo in più fra le osservazioni nasconderebbe (SN_ESITO.daRaccontare).
+    const o = [osserva(azioni), AM().fallite(azioni, { ricordi })].map((x) => String(x || '').trim()).filter(Boolean).join('\n\n');
     return { m, azioni, testo: o ? `Dopo la tua risposta ${FC().intestazione(m.ts, m.chat)}:\n${o}` : '' };
   }
   function rendiTardive(lista) {

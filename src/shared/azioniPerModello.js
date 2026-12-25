@@ -113,9 +113,10 @@
   // ha emesso l'azione era «in attesa di conferma», e il sì è arrivato dopo. Se
   // al turno dopo l'utente chiede «l'hai attivato?», senza questa riga può solo
   // tirare a indovinare. Il popup chiuso col sì è detto perché il modello non ne inventi uno doppio (#1396).
+  // Un sì dato a una cosa che poi non è successa non sta qui: «è già fatto» sarebbe falso. Lo dice `fallite`.
   function confermate(actions) {
     if (!Array.isArray(actions)) return '';
-    const righe = righeFatte(actions, (a) => !a._confirmed);
+    const righe = righeFatte(actions, (a) => !a._confirmed || !!voceFallita(a));
     return righe.length
       ? `[L'utente ha CONFERMATO e il sistema ha eseguito, dopo la tua risposta:\n${righe.join('\n')}\n`
         + 'È già fatto e il popup di conferma si è chiuso con quel sì: non riproporlo, non dire che è ancora da fare '
@@ -145,5 +146,25 @@
     return righe.length ? `[Dopo la tua risposta:\n${righe.join('\n')}]` : '';
   }
 
-  global.SN_AZIONI_PER_MODELLO = { CAMPI_SALVATI, descrivi, interrotte, confermate, rifiutate };
+  // La voce di un'azione che ha avuto l'OK e non è riuscita, un segreto fermato compreso, o null. Un pannello che si può
+  // riprovare tiene la sua domanda aperta: com'è andata lo dice solo la voce che la scheda ha scritto.
+  function voceFallita(a) {
+    if (!a || a._rifiutata || !(a._confirmed || a._rispostaDopo)) return null;
+    const E = esito();
+    const voce = a._confirm || a._domanda ? a._voce : E.voceArchivio(a);
+    return voce && typeof voce === 'object' && voce.esito === E.FALLITO ? voce : null;
+  }
+  // L'OK dato dopo il turno a cui è seguito un fallimento (#1783.1): il giro dice ancora «in attesa della conferma», e il
+  // modello deve sapere che l'OK c'è stato. Le righe sono quelle della conversazione salvata.
+  // `ricordi`: la voce senza le righe di memoria cancellate, che la domanda del popup può ripetere dentro una frase (#3267).
+  function fallite(actions, { ricordi = null } = {}) {
+    const voci = (Array.isArray(actions) ? actions : []).map(voceFallita).filter(Boolean)
+      .map((v) => (typeof ricordi === 'function' ? ricordi(v) : v));
+    return voci.length
+      ? `[L'utente ha dato l'OK dopo la tua risposta, ma non è successo quello che chiedevi:\n${esito().perModello(voci)}\n`
+        + 'La conferma non è più in attesa: non dire che aspetti ancora l\'OK, e non darlo per fatto.]'
+      : '';
+  }
+
+  global.SN_AZIONI_PER_MODELLO = { CAMPI_SALVATI, descrivi, interrotte, confermate, rifiutate, fallite };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
