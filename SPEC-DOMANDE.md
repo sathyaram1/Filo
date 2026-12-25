@@ -673,7 +673,8 @@ server ci va da sé, uno non fidato aspetta in Ricevuti che l'owner lo segni
    col loro segno di fiducia: per qualunque strada riparta, chi riprende le
    legge.
 3. **Applicare il consiglio**, su una domanda sola o su tutte quelle
-   selezionate.
+   selezionate. In blocco una con una `proposta` resta fuori, e lo si dice: il
+   consiglio vale solo per il suo caso.
 
 «Riprendi #N con questa scelta», scelto o applicato col consiglio, rimette in
 coda #N solo se è fermo ad aspettare l'owner (`design`), e scrive la ripresa
