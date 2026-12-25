@@ -160,7 +160,8 @@ test('scritto e mandato appena la pagina riappare, prima che il turno sia ripres
     await chiedi(page);
     await page.reload({ waitUntil: 'commit' });
     await page.waitForFunction(() => typeof submitMessage === 'function' && !!document.querySelector('.dash-bubble-user'), null, { polling: 5 });
-    await page.evaluate(() => { submitMessage('subito altro'); });
+    // Dalla casella: se il turno è già ripreso, Invio lo mette in attesa invece di mandarlo subito.
+    await manda(page, 'subito altro');
     await page.waitForTimeout(1500);
     await lascia(app, 'pensa');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'Seconda risposta.' })).toHaveCount(1, { timeout: 15_000 });
