@@ -189,7 +189,7 @@ test('#3536 col comando vero: la correzione fermata dal limite esce con 3 e dice
     const r = await fixed(casa, port);
     assert.equal(r.code, 3, r.se);
     assert.match(ultimaRiga(r.se), /GITHUB HA FINITO LE RICHIESTE DEL SERVER[^\n]*\n[^\n]*senza --guasto/);
-    assert.match(r.se, /\[dispatch\] GitHub ha finito le richieste del server \(/);
+    assert.match(r.se, /\[dispatch\] GitHub ha finito le richieste concesse al server \(/);
     assert.doesNotMatch(r.se, /CANALE NON RAGGIUNGIBILE|guasto: github/i);
   } finally { srv.close(); togliCartella(casa); }
 });
