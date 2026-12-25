@@ -1134,7 +1134,7 @@
   // Una sezione rimandata adesso si vede: la domanda dell'icona e della traduzione da sola all'apertura è una.
   function scoperto() {
     return !!(Extract && typeof Extract.hasRevealedText === 'function' && Extract.hasRevealedText(hiddenSkipped))
-      || framesRevealed();
+      || framesRevealed(hiddenFrames);
   }
   // C'è dell'altro da tradurre, per un motivo o per l'altro: nei due casi
   // l'icona del menu serve a CONTINUARE, non a tornare all'originale.
