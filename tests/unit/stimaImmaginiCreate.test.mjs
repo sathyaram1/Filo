@@ -43,7 +43,7 @@ const REGISTRO = globalThis.SN_IMMAGINI_MODELLI.REGISTRO;
 const conPrezzi = () => ({ [FLUX]: { prompt: 0, completion: 0, immagineUscita: 0.0000027, immagini: { low_1k: 0.01125, low_2k: 0.03, high_1k: 0.0225 } } });
 
 test('un modello che si paga a immagine: costo della sua qualità a 1K, attesa e conto al mese accanto all\'opzione (#3497)', () => {
-  const ctx = { modo: 'dollari', listino: conPrezzi() };
+  const ctx = { listino: conPrezzi() };
   const veloce = S.valuta(A.IMAGE_GEN, 'flux-veloce', REGISTRO, ctx);
   assert.equal(veloce.usd, 0.01125);
   assert.equal(veloce.breve, '≈ 0,011 $ · 5-8 s');
