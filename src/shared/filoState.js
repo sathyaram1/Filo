@@ -180,7 +180,7 @@
       Mem.getDashboardCache(),
       cronometra('saldoMs', readSettimana({ subito })),
       readCambi(),
-      conSistema ? cronometra('sistemaMs', readSistema()) : Promise.resolve(undefined),
+      conSistema ? cronometra('sistemaMs', readSistema({ subito })) : Promise.resolve(undefined),
       readAutonomia(),
       readSempreAperte(Mem),
     ]);
