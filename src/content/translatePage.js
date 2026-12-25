@@ -668,15 +668,21 @@
         let e = null;
         try { e = Extract.testoEntrato(n, modoUltimo); } catch (_) {}
         if (!e) continue;
-        const prima = hiddenSkipped.length;
-        for (const s of e.nascosti) {
-          if (hiddenSkipped.length < Extract.MAX_HIDDEN && hiddenSkipped.indexOf(s) < 0) hiddenSkipped.push(s);
-        }
+        const chiuse = tieniChiuse(e.nascosti);
         if (e.testo) segnaNuovo();
         // Montata chiusa e aperta da un'animazione: si riguarda come una sezione che c'era già.
-        else if (hiddenSkipped.length > prima && dopoUnTocco()) forseAperta();
+        else if (chiuse && dopoUnTocco()) forseAperta();
       }
     }
+  }
+
+  // Vero se fra le sezioni trovate chiuse ce n'è una che non si teneva ancora.
+  function tieniChiuse(nascosti) {
+    const prima = hiddenSkipped.length;
+    for (const s of nascosti) {
+      if (hiddenSkipped.length < Extract.MAX_HIDDEN && hiddenSkipped.indexOf(s) < 0) hiddenSkipped.push(s);
+    }
+    return hiddenSkipped.length > prima;
   }
 
   // Un blocco tradotto che il sito riscrive intero (il paragrafo allungato da «Leggi tutto») non ha più niente di nostro:
