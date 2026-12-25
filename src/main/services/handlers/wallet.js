@@ -363,8 +363,13 @@ module.exports = function register(on, ctx) {
     return readState();
   }));
 
-  // Chi scrive nella chat manderà presto un turno: il saldo si rilegge adesso, così all'invio è pronto (#1353).
-  on(MSG.WALLET_SALDO_PREPARA, filoOnly(async () => { rileggiSaldo(); return { ok: true }; }));
+  // Chi scrive nella chat manderà presto un turno: il saldo si rilegge adesso, così all'invio è pronto (#1353). Lo stesso
+  // per i cambi del giorno, che il turno non aspetta (#3271).
+  on(MSG.WALLET_SALDO_PREPARA, filoOnly(async () => {
+    rileggiSaldo();
+    globalThis.SN_FX.get().catch(() => {});
+    return { ok: true };
+  }));
 
   // Anche dai siti: la riga sta nei riquadri sulle pagine web. Il peggio che un mittente può fare è
   // zittire per dieci minuti un avviso che ripete una frase, e solo dalla scheda davanti.
