@@ -1035,6 +1035,10 @@ async function main() {
         unitRossi = esito.rosso;
       }
     }
+    // 1b. In un lavoro server di una routine anche le prove del server, per la stessa ragione degli unit (#3970).
+    const server = provaDelServer({ root: ROOT, app: shaProvato, dire: (t) => { corsa.fase('prove del server'); console.log(`\n▸ ${t}`); } });
+    if (server) (server.rosso ? console.error : console.log)(`\n${server.testo}`);
+    serverRosso = !!server && server.rosso;
     if (senzaSchermo) {
       console.error(`\n✗ ${senzaSchermo}${unitRossi ? '\n  Rossi anche i controlli di logica, più sopra.' : ''}`);
       process.exit(1);
