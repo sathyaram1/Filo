@@ -1090,11 +1090,13 @@ cadevano, il lavoro restava fermo per sempre (#256, #567, #663, #667). Adesso
 - già fuso ma mai chiuso → `done` senza chiedere niente (un lavoro server con la parte
   del server ancora fuori no: lo porta il cancello del server);
 - gli altri: il recupero **riaccende la prova degli unit**, col posto in fila di quando
-  la pratica era arrivata al cancello; è la prova a portarla al cancello. Ogni rilancio
-  conta come un tentativo sullo stesso verdetto (`mergeFaults`), salvo una prova mai
-  accesa e senza un guasto scritto (#3699): il giro non l'ha guardata, quindi il lavoro
-  resta in attesa e non va all'owner. Dopo tre rilanci così di fila si apre un allarme in
-  Gestione, uno solo finché resta aperto;
+  la pratica era arrivata al cancello; è la prova a portarla al cancello. Conta come
+  tentativo sullo stesso verdetto (`mergeFaults`) un'attesa che ha acceso una prova, che
+  ha lasciato un guasto scritto o che si è chiusa con una fusione fallita. Non conta la
+  prima richiesta, né una che il cancello ha già contato rifiutandola (#3836), né una
+  prova mai accesa e senza un guasto scritto (#3699): il giro non l'ha guardata, quindi
+  il lavoro resta in attesa e non va all'owner. Dopo tre rilanci così di fila si apre un
+  allarme in Gestione, uno solo finché resta aperto;
 - gli esiti del cancello, quando la fusione la chiede il server: fuso → `done` con nota;
   L5 → richiesta d'approvazione e `design` (`statusReason: l5`); conflitto, unit rossi o
   parte server da fare → giro della routine, non il riallineamento del server, che
@@ -1106,6 +1108,11 @@ cadevano, il lavoro restava fermo per sempre (#256, #567, #663, #667). Adesso
   stesso verdetto (rilanci della prova, guasti tecnici) → `design`
   (`statusReason: arenato`) con nota per l'owner. Un guasto non tocca il verdetto: si
   riprova un'ora dopo. I contatori ripartono da zero a ogni uscita in `design`;
+- chi è andato all'owner per soli guasti della fusione tiene da parte il via libera
+  (`viaLiberaSospesa`). Rimesso in coda con le stesse punte (dall'owner, o da chi smista
+  la domanda chiudendola come guasto), senza un testo dell'owner che chieda altro e senza
+  un guasto dichiarato nel frattempo da chi lo lavorava, la presa del lavoro lo riporta in
+  fila per la fusione senza un lavoratore, una volta sola per punta (#3836);
 - ogni richiesta lascia una riga nel registro delle prove in Gestione, con la via
   (`azione` o `recupero`) e la prova con cui è partita, o che è partita senza.
 

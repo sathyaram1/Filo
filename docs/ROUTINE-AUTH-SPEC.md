@@ -830,7 +830,10 @@ e la prova la dichiarava lui al server. Adesso:
   la stessa cosa della conclusione. Una corsa accesa da una spinta, o con
   un'altra coppia, non decide niente;
 - **la fila** (#2953): le pratiche in attesa stanno in fila per verdetto di
-  sicurezza (chi rientra dal recupero non perde il posto, #2953.1). La
+  sicurezza (chi rientra dal recupero non perde il posto, #2953.1). Il giro le
+  legge tutte, fino a 500 (oltre dichiara un guasto): un limite stretto le
+  taglierebbe per id, e quelle con l'id alto non si fonderebbero mai (#3699,
+  #3836). La
   prima prova su main; ognuna dopo prova sulla fusione di prova della
   precedente (un commit su un ramo usa-e-getta `prova-fusione/fila-…`, coi
   genitori controllati, che il giro toglie quando nessuna prova lo usa più),
@@ -871,7 +874,9 @@ e la prova la dichiarava lui al server. Adesso:
   stesso al suo cancello, il lavoro rifà la prova senza contare un tentativo,
   come nella fila: un'attesa lunga la segnala il conto del cancello al
   manutentore. Il rilancio dal recupero riparte col posto del verdetto di
-  sicurezza, non in fondo;
+  sicurezza, non in fondo; ma chi ha già il verde sul main di adesso si fonde
+  prima che lui accenda la sua prova, salvo un lavoro server che tiene il posto
+  (#3836);
 - **gli esiti**: verde (o rosso anche su main da solo, o main già dentro il
   ramo, che non costa una corsa) → cancello e fusione sul main provato, come
   sempre; rossi solo sulla fusione o conflitto → riallineamento. Una base che
