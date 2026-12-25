@@ -347,7 +347,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     vecchi: f.vecchi,
     davanti: f.visti,
     esiti: [...f.azioni, ...codaScheda.flatMap((m) => (m && Array.isArray(m.actions) ? m.actions : []))],
-    max: globalThis.SN_FILO_CONTESTO.massimoRicordi(settingsChat && settingsChat.ricordi && settingsChat.ricordi.massimo),
+    max: globalThis.SN_DOMANDE_TURNO.massimoRicordi(settingsChat && settingsChat.ricordi && settingsChat.ricordi.massimo),
     vettore,
   });
   const ricordiP = filo && !internal && !onbActive && !ripresa && !comando.preso()
