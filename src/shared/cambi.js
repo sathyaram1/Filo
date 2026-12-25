@@ -187,6 +187,17 @@
       valore: (v) => (v == null || v === '' ? 'come i predefiniti' : `${Math.round(Number(v) * 100)}%`),
       livello: 2,
     },
+    'corsiaVeloce.bozza': { nome: 'preparazione della chat mentre scrivi nella home', valore: ATTIVA, livello: 1 },
+    'ricordi.soglia': {
+      nome: 'sicurezza che serve perché una vecchia conversazione entri da sola in un messaggio',
+      valore: (v) => (v == null || v === '' ? 'quella di partenza' : `${Math.round(Number(v) * 100)}%`),
+      livello: 2,
+    },
+    'ricordi.massimo': {
+      nome: 'vecchie conversazioni che entrano da sole in un messaggio',
+      valore: (v) => (v == null || v === '' ? 'come di partenza' : (Number(v) === 0 ? 'nessuna' : `al massimo ${numero(v)}`)),
+      livello: 2,
+    },
     'autoArchive.enabled': { nome: 'riordino automatico delle schede', valore: ATTIVO, livello: 1 },
     'autoArchive.onIdle': { nome: 'archiviazione quando Filo è inattivo', valore: ATTIVA, livello: 1 },
     'autoArchive.idleHours': { nome: 'ore di inattività prima di archiviare', valore: numero, livello: 1 },
