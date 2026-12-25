@@ -35,27 +35,33 @@ test('corsia spenta, incerta, caduta o lenta: la preparazione è quella di sempr
   }
 });
 
-test('i ricordi: un no sicuro li ferma, anche se sono già arrivati; il dubbio e il silenzio li lasciano', async () => {
+test('i ricordi entrano solo con un sì della corsia: un no, un guasto o il silenzio li lasciano fuori senza aspettarli', async () => {
   const trovati = ['bottarga'];
-  assert.deepEqual(await crea(fra(20, { senzaRicordi: true })).ricordi(fra(2000, trovati), 2500), []);
-  assert.deepEqual(await crea(fra(60, { senzaRicordi: true })).ricordi(Promise.resolve(trovati), 2500), []);
-  assert.deepEqual(await crea(fra(10, { senzaRicordi: false })).ricordi(fra(30, trovati), 2500), trovati);
-  assert.deepEqual(await crea(Promise.resolve(null)).ricordi(Promise.resolve(trovati), 2500), trovati);
-  assert.deepEqual(await crea(null).ricordi(Promise.resolve(trovati), 2500), trovati);
-  assert.deepEqual(await crea(null).ricordi(fra(500, trovati), 20), []);
-  // Una corsia appesa non tiene fermo il turno.
-  const t0 = Date.now();
-  assert.deepEqual(await crea(new Promise(() => {})).ricordi(Promise.resolve(trovati), 2500), trovati);
+  assert.deepEqual(await crea(fra(10, { ricordi: true })).ricordi(fra(30, trovati), 2500), trovati);
+  assert.deepEqual(await crea(fra(60, { ricordi: true })).ricordi(Promise.resolve(trovati), 2500), trovati);
+  assert.deepEqual(await crea(fra(60, { ricordi: false })).ricordi(Promise.resolve(trovati), 2500), []);
+  assert.deepEqual(await crea(Promise.resolve(null)).ricordi(Promise.resolve(trovati), 2500), []);
+  assert.deepEqual(await crea(null).ricordi(Promise.resolve(trovati), 2500), []);
+  let t0 = Date.now();
+  assert.deepEqual(await crea(fra(20, { ricordi: false })).ricordi(fra(3000, trovati), 2500), []);
+  assert.ok(Date.now() - t0 < 1000, 'il no non aspetta la ricerca');
+  // Una corsia appesa non tiene fermo il turno, e una ricerca a vuoto non aspetta la corsia.
+  t0 = Date.now();
+  assert.deepEqual(await crea(new Promise(() => {})).ricordi(Promise.resolve(trovati), 2500), []);
   assert.ok(Date.now() - t0 < 1500);
+  t0 = Date.now();
+  assert.deepEqual(await crea(fra(350, { ricordi: true })).ricordi(Promise.resolve([]), 2500), []);
+  assert.ok(Date.now() - t0 < 250);
 });
 
-test('la ricerca non parte se la corsia ha già detto che non serve', async () => {
+test('la ricerca parte insieme alla corsia, e non parte senza di lei o dopo un no', async () => {
   let cercate = 0;
   const cerca = async () => { cercate += 1; return ['x']; };
-  assert.deepEqual(await crea(Promise.resolve({ senzaRicordi: true })).cerca(cerca), []);
+  assert.deepEqual(await crea(Promise.resolve({ ricordi: false })).cerca(cerca), []);
+  assert.deepEqual(await crea(null).cerca(cerca), []);
   assert.equal(cercate, 0);
-  assert.deepEqual(await crea(fra(50, { senzaRicordi: true })).cerca(cerca), ['x']);
-  assert.deepEqual(await crea(null).cerca(cerca), ['x']);
+  assert.deepEqual(await crea(fra(50, { ricordi: false })).cerca(cerca), ['x']);
+  assert.deepEqual(await crea(Promise.resolve({ ricordi: true })).cerca(cerca), ['x']);
 });
 
 test('prima di una compattazione si sa se il messaggio è un comando', async () => {
