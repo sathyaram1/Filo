@@ -44,11 +44,10 @@ test('le scelte dei due lati si salvano dalle Preferenze senza cancellarsi, e co
   await expect(menu.locator('.sn-menu-velo[data-sn-effetto="cut"]')).toHaveCount(1);
   await taglia.click();
   await expect(menu.locator('.sn-menu-velo')).toHaveCount(0);
-  await expect(page.locator('#campo')).toHaveValue('Una  campo, da tagliare.'.replace('Una  campo', 'Una po'), { timeout: 5000 }).catch(() => {});
-  expect((await page.locator('#campo').inputValue()).length).toBe('Una frase scritta nel campo, da tagliare.'.length - 21);
+  const frase = 'Una frase scritta nel campo, da tagliare.';
+  await expect(page.locator('#campo')).toHaveValue(frase.slice(0, 4) + frase.slice(25));
   await expect(menu.principale).toHaveCount(0);
-  const u = JSON.stringify(await usi(app));
-  expect(u).toMatch(/:cut"?:1|"cut":1/);
+  await expect.poll(async () => JSON.stringify(await usi(app))).toMatch(/:cut":1/);
 });
 
 for (const [nome, url] of [['home', 'filo://home/home.html'], ['chat', 'filo://chatpura/chatpura.html']]) {
