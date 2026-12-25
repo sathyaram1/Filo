@@ -47,8 +47,8 @@ async function conRitento(fn) {
   return { r: null, errore };
 }
 
-// Le domande sul turno, caso per caso. `leggiCaso(caso)` → { senzaRicordi, famiglie, ms, probabilita }: il classificatore,
-// o il modello linguistico (che dei ricordi non sa niente: `senzaRicordi` null).
+// Le domande sul turno, caso per caso. `leggiCaso(caso)` → { cercaRicordi, famiglie, ms, probabilita }: il classificatore,
+// o il modello linguistico (che dei ricordi non sa niente: `cercaRicordi` null).
 async function bancoTurno(modello, leggiCaso, casi = CASI_TURNO) {
   const righe = [];
   for (const caso of casi) {
