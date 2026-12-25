@@ -929,7 +929,9 @@ Come funziona oggi (#1152):
   che il testo esca.
 - **Fascicolo.** La domanda intera (conversazione coi turni dell'owner, i suoi
   allegati aperti dal server, `notePerAgenti`), numero, stato e priorità dei
-  feedback che nomina. Il registro (§ 3.6) è testo di altre domande, cioè
+  feedback che nomina, e in `assorbite` il titolo di ogni domanda che assorbe
+  (§ 3.6) con la sua fiducia: a chi legge una domanda fidata il titolo di una
+  non fidata non arriva, col segno che manca. Il registro (§ 3.6) è testo di altre domande, cioè
   riservato (§ 5.1): arriva solo a un biglietto della chiave con `ambiente:
   'riservati'`, e da pulito con i soli principi fidati.
 - **Operazioni** (intento `risposta` del canale, `domanda.mjs` col biglietto):
