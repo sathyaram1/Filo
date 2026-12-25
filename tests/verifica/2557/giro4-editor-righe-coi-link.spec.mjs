@@ -1,5 +1,6 @@
 // Dopo il riallineamento: le righe coi collegamenti seguono le regole nuove dell'incolla nell'Editor (#1697.4, #1697.5).
 import { test, expect } from '../../fixtures/electron.mjs';
+import { menuDi } from '../../helpers/menuContestuale.mjs';
 
 const U = 'https://esempio.it/a?b=1&c=2';
 const prepara = (page, html, imposta) => page.evaluate(({ html, imposta }) => {
