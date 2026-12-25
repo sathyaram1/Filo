@@ -30,7 +30,7 @@ test('ogni cosa che lo schema offre si legge, e quella non riconosciuta legge tu
 });
 
 test('la batteria chiesta è quella letta adesso, e arriva solo lei', async () => {
-  globalThis.SN_SISTEMA_MAIN = { stato: () => ({ ...PIENO, batteria: { ...PIENO.batteria, percentuale: 90 } }), statoFresco: async () => PIENO };
+  globalThis.SN_SISTEMA_MAIN = { stato: () => ({ ...PIENO, batteria: { ...PIENO.batteria, livello: 90 } }), statoFresco: async () => PIENO };
   const o = await Lettura.leggi({ cosa: 'batteria' });
   assert.equal(o.fresco, true);
   const testo = Lettura.perModello(o);
