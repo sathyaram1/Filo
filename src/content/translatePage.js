@@ -75,9 +75,11 @@
   // I riquadri a cui l'ultimo giro ha passato parola prima che finissero di caricarsi (immagini e script arrivano dopo
   // il testo): il load di uno che ha risposto non è un riquadro nuovo, e degli altri non dice niente (#1290.2, #1290.6).
   // `riquadri` dà a ognuno il suo numero, che torna nella risposta; 0 a chi non lo ha potuto sentire, e di quelli si sa
-  // solo quanti hanno risposto. `sospesi`: i load venuti mentre il giro aspetta ancora le risposte.
+  // solo quanti hanno risposto. `sospesi`: i load venuti mentre il giro aspetta ancora le risposte. `ignoti`: quelli di
+  // cui da qui non si sa se avevano finito (dentro un riquadro riempito dalla pagina): lo dice la risposta (#1290.5).
   const nessunCarico = () => ({
     runId: '', riquadri: new WeakMap(), risposti: new Set(), senzaNumero: 0, rispostiSenza: 0, sospesi: [], finito: false,
+    ignoti: new Set(), giaCarichi: new Set(),
   });
   let caricoAtteso = nessunCarico();
   const haRisposto = (n) => (n > 0 ? caricoAtteso.risposti.has(n) : caricoAtteso.rispostiSenza >= caricoAtteso.senzaNumero);
