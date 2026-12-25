@@ -343,6 +343,7 @@ module.exports = {
   VOLUME: azioneVolumeBluetoothWifi,
   BLUETOOTH: azioneVolumeBluetoothWifi,
   WIFI: azioneVolumeBluetoothWifi,
+  LEGGI_COMPUTER: azioneLeggiComputer,
   ORDINA_DESKTOP: azioneOrdinaDesktop,
   BLOCCA_PC: azioneBloccaPc,
   PROGRAMMA_PREDEFINITO: azioneProgrammaPredefinito,
