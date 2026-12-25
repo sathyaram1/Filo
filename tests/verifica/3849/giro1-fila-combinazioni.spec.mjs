@@ -59,9 +59,19 @@ test('massimizzata: il clic dato alla cornice sul primo pixel sopra il «+» apr
 
 test('con la barra ingrandita la X chiude la sua scheda e la rotellina la sua', async ({ app, shell, testServer }) => {
   const ids = await apri(shell, testServer, 3);
+  const largo = await shell.evaluate(() => window.innerWidth);
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs).webContents.setZoomFactor(1.25));
-  await expect.poll(() => shell.evaluate(() => window.innerWidth), { timeout: 5_000 }).toBeGreaterThan(0);
-  const x = await centro(shell, `#tabs .tab[data-id="${ids.at(-1)}"] .close`);
+  await expect.poll(() => shell.evaluate(() => window.innerWidth), { timeout: 5_000 }).toBeLessThan(largo * 0.9);
+  // Si mira quando la fila è ferma, come fa una mano: la larghezza segue il titolo che arriva.
+  const suaX = `#tabs .tab[data-id="${ids.at(-1)}"] .close`;
+  let ultimo = '';
+  await expect.poll(async () => {
+    const ora = JSON.stringify(await centro(shell, suaX));
+    const ferma = ora === ultimo;
+    ultimo = ora;
+    return ferma;
+  }, { timeout: 10_000, intervals: [400] }).toBe(true);
+  const x = await centro(shell, suaX);
   await nota(app, x);
   await messaggio(app, MSG.sinistro, x);
   await expect.poll(() => aperte(shell), { timeout: 5_000 }).toEqual(ids.slice(0, -1));
