@@ -11,27 +11,6 @@ const chiusa = (app) => expect.poll(() => stato(app).then((s) => [s.aperta, s.vi
 const PAGINA = '<title>SITO</title><style>body{margin:0;font:20px sans-serif;background:#fff}</style><h1 id="ok">Il titolo in cima alla pagina</h1><p>Testo di un articolo qualunque.</p><textarea id="t"></textarea>';
 const V = { k: 'V', m: ['control'] };
 
-function foto(info, nome) {
-  if (process.platform !== 'linux') return;
-  try { execFileSync('import', ['-window', 'root', info.outputPath(nome)], { timeout: 15_000 }); } catch (_) {}
-}
-
-test('sullo schermo: prima, con la barra e dopo Esc', async ({ app, openTab, testServer }, info) => {
-  const page = await openTab(testServer.html(PAGINA));
-  await page.waitForSelector('#ok');
-  await tastieraAllaPagina(app);
-  await page.waitForTimeout(500);
-  foto(info, '1-prima.png');
-  await batti(app, [CTRL_L]);
-  await aperta(app);
-  await page.waitForTimeout(500);
-  foto(info, '2-barra.png');
-  await batti(app, ['Escape']);
-  await chiusa(app);
-  await page.waitForTimeout(300);
-  foto(info, '3-dopo.png');
-});
-
 test('copiare con Ctrl+L, tornare nella pagina con Esc e incollare: il testo già scritto resta', async ({ app, openTab, testServer }) => {
   const page = await openTab(testServer.html(PAGINA));
   await page.locator('#t').click();
