@@ -287,11 +287,6 @@
       const resto = n > DISPOSITIVI_MAX ? ` e altri ${n - DISPOSITIVI_MAX}` : '';
       nomi.push(`Dispositivi Bluetooth collegati: ${elenco}${resto}`);
     }
-    if (s.wifi) righe.push(`Wi-Fi: ${s.wifi.acceso ? 'acceso' : 'spento'}.`);
-    const v = s.volume;
-    if (!v) righe.push('Volume: il sistema non lo dice.');
-    else righe.push(`Volume: ${v.livello}%${v.muto ? ', in muto' : ''}.`);
-    return { righe, nomi };
   }
 
   // Le voci che l'utente tiene nella home (Preferenze, chat, tasto destro): senza scelta, tutte.
