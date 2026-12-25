@@ -175,7 +175,7 @@ test('limite della settimana raggiunto: la frase e «Riprova», che ridisegna qu
   await chiedi(h, 'disegnami un gatto');
   const bolla = h.locator('.dash-bubble-filo').last();
   await expect(bolla).toContainText('hai raggiunto il limite di questa settimana', { timeout: 30_000, ignoreCase: true });
-  await expect(bolla).not.toContainText(/403|Key limit/);
+  await expect(bolla).not.toContainText(/403|Key limit|crediti/);
   const riprova = h.getByRole('button', { name: 'Riprova' });
   await expect(riprova).toHaveCount(1);
   expect(stato.immagini, 'al limite non si prova il modello di riserva').toHaveLength(1);
