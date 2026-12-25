@@ -871,7 +871,8 @@ rispondere.
   rifiuterebbe (rilasciati, mai ritirati nella finestra, semaforo caduto o
   d'altri, legati senza la loro riga) e rimettono il compito in attesa, senza
   aspettare il controllo orario dei compiti. Ogni biglietto chiuso così è un
-  tentativo.
+  tentativo, salvo quello che nessuno ha mai aperto: la sessione non è
+  partita, e i primi sei di un compito non contano, dal settimo sì (#3894).
 - **Migrazione.** Un'operazione del server idempotente (`smista_aperte`),
   lanciata una volta dal pacemaker dopo il deploy, apre il compito per ogni
   domanda oggi `aperta`, destinata all'owner e senza turni dell'owner in
