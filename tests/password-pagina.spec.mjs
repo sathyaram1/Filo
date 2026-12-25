@@ -1,9 +1,10 @@
 // La pagina filo://password (#1762): vedere, mostrare a richiesta, modificare, cancellare e rimettere, importare il CSV.
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
 import { riempi, salvate } from './helpers/cassaforte.mjs';
-import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { cartellaInCasa, cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
 
 const SEGRETO = 'Gatto-Blu-47!';
 const VOCI = {
