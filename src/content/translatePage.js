@@ -23,10 +23,8 @@
 
   const { testoDaTradurre } = global.SN_CONST;
 
-  // Sotto queste misure non c'è un post incorporato ma un pixel di tracciamento: non si
-  // traduce e non entra nel conto, o l'avviso manderebbe a cercare testo che non c'è (#407).
-  const FRAME_MIN_W = 120;
-  const FRAME_MIN_H = 40;
+  const { embeddedFrames, frameVerdict, framesOf, framesRevealed, worthTranslatingHere } = global.SN_RIQUADRI_DA_TRADURRE;
+
   // Tempo dato a un riquadro per farsi vivo. Chi non risponde entro questo
   // momento non ha un Filo che lavori lì dentro: è esattamente il caso in cui
   // l'avviso deve dire che una parte è rimasta fuori.
