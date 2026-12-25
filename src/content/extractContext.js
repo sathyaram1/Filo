@@ -976,7 +976,9 @@
       else if (chiuso && !el.shadowRoot) unreachable++;
       pushKids(el, stack, shadowRoots, nascosto ? dentroNascosto : null, sezione);
     }
-    for (const s of chiusiInSezione) if (sezioniConTesto.has(s)) unreachable++;
+    for (const s of chiusiInSezione) {
+      if (sezioniConTesto.has(s) && global.SN_COMANDO_SEZIONE.siApre(s, (el) => !isInvisibleToUser(el))) unreachable++;
+    }
     let posto = maxBlocks;
     const prendi = (da, a) => {
       for (const x of da) {
