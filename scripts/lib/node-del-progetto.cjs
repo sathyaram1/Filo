@@ -31,7 +31,7 @@ function nodeDelProgetto(root, { env = process.env, attuale = process.versions.n
     // La versione si chiede al binario: una cartella col nome sbagliato farebbe rilanciare all'infinito.
     if (existsSync(bin) && versioneDi(bin).split('.')[0] === voluto) return { bin, cambia: true, nota: '' };
   }
-  return { ...resta, nota: `[node] queste prove girano col Node ${attuale}, GitHub usa il ${voluto} (.node-version): un esito può essere diverso là.` };
+  return { ...resta, nota: `[node] queste prove girano col Node ${attuale}, GitHub usa il ${voluto}${chiesto ? '' : ' (.node-version)'}: un esito può essere diverso là.` };
 }
 
 /** `env` con la cartella di `bin` davanti nel PATH: anche `node`, `npm` e `npx` dei figli sono quelli. PURA. */
