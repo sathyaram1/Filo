@@ -510,13 +510,11 @@ test.describe(() => {
     await copione(app, [{ pensa: ['Rispondo. '], ogni: 100, testo: 'Piacere Luca, non dovevi leggermi.' }]);
     await page.reload();
     await expect(page.locator('body')).toHaveAttribute('data-state', 'thread', { timeout: 15_000 });
-    // Prima del modello si leggono saldo, batteria e rete: qui tre secondi.
+    // Prima del modello si raccoglie lo STATO: qui ci mette tre secondi.
     await app.evaluate(() => {
-      const S = globalThis.SN_SISTEMA_MAIN;
-      const orig = S && S.statoPerChat;
-      globalThis.__statoOrig = orig;
-      const lento = async (...a) => { await new Promise((ok) => setTimeout(ok, 3_000)); return orig ? orig.apply(S, a) : null; };
-      if (S) S.statoPerChat = lento; else globalThis.SN_SISTEMA_MAIN = { statoPerChat: lento };
+      const S = globalThis.SN_FILO_STATE;
+      const orig = globalThis.__assembleOrig = S.assemble;
+      S.assemble = async (...a) => { await new Promise((ok) => setTimeout(ok, 3_000)); return orig.apply(S, a); };
     });
     await page.locator('#input').fill('mi chiamo Luca');
     await page.locator('#input').press('Enter');
