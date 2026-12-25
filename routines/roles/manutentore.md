@@ -166,7 +166,7 @@ Ferme vuol dire lavori pronti e nessuna fusione sull'app da un'ora, o sul server
 server). I verdi tornati indietro senza fondersi non fanno ripartire il conto. Il segnale `fusioni_ferme` ti accende
 subito, senza raccolta, e torna ogni ora finché dura; dopo due ore il server apre l'allarme in Gestione, che si chiude
 alla prima fusione: non è un lavoro da mettere in fila. Porta l'ultima fusione, quanti aspettano, chi è in testa e da
-quando, e gli ultimi esiti coi file cambiati anche su main o le prove rosse.
+quando, e gli ultimi esiti coi file in conflitto (dell'app o del server) o le prove rosse.
 
 1. **La causa, provata sui registri**, non dedotta: `stato` (causa probabile, testa, esiti), `leggi <N> --breve` sui
    lavori tornati indietro, i commit di main. La causa probabile è un'ipotesi del server. Lo stesso file in tanti conflitti,
