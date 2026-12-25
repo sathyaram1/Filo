@@ -665,13 +665,7 @@
   const SOGLIA_RICORDO = 0.45;
   // Un ricordo sbagliato in coda costa più di uno mancato: di partenza ne entra uno (`ricordi.massimo`, 0 = nessuno).
   const MAX_RICORDI = 1;
-  const LIMITI_MAX_RICORDI = Object.freeze([0, 10]);
   const CARATTERI_RICORDO = 3000;
-  function massimoRicordi(v) {
-    if (v == null || String(v).trim() === '') return MAX_RICORDI;
-    const n = Number(v);
-    return Number.isInteger(n) && n >= LIMITI_MAX_RICORDI[0] && n <= LIMITI_MAX_RICORDI[1] ? n : MAX_RICORDI;
-  }
 
   // Tiene i più vicini alla domanda sopra la soglia.
   function scegliRicordi(punteggi, { soglia = SOGLIA_RICORDO, max = MAX_RICORDI } = {}) {
