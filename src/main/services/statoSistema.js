@@ -1377,6 +1377,8 @@ const api = {
   schedaDavanti,
   stato: statoDaDare,
   statoPerChat,
+  statoSubito,
+  statoFresco,
   radioLetta,
   elencoDalLettore,
   comandoDalLettore,
