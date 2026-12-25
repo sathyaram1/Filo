@@ -242,17 +242,29 @@
   }
 
   // Le righe del prompt: `righe` sono parole di Filo, `nomi` li sceglie chi gestisce la rete o il dispositivo e
-  // vanno recintati da chi compone il prompt.
-  function righePrompt(stato) {
+  // vanno recintati da chi compone il prompt. `solo`: la sola 'batteria', 'rete' o 'bluetooth', così una domanda sulla
+  // batteria non fa entrare nomi scelti da altri.
+  function righePrompt(stato, { solo = '' } = {}) {
     const s = normalizza(stato);
     const righe = [];
     const nomi = [];
-    const b = s.batteria;
-    if (!b) righe.push('Batteria: nessuna (computer fisso, o il sistema non la dice).');
-    else if (b.inCarica) righe.push(`Batteria: ${b.livello}%, in carica.`);
-    else if (b.collegata) righe.push(`Batteria: ${b.livello}%, collegata alla corrente (non in carica).`);
-    else righe.push(`Batteria: ${b.livello}%, non collegata alla corrente.`);
-    const r = s.rete;
+    const con = (voce) => !solo || solo === voce;
+    if (con('batteria')) righe.push(rigaBatteria(s.batteria));
+    if (con('rete')) righeRete(s, righe, nomi);
+    if (con('bluetooth')) righeBluetooth(s.bluetooth, righe, nomi);
+    if (s.wifi && con('rete')) righe.push(`Wi-Fi: ${s.wifi.acceso ? 'acceso' : 'spento'}.`);
+    if (!solo) righe.push(s.volume ? `Volume: ${s.volume.livello}%${s.volume.muto ? ', in muto' : ''}.` : 'Volume: il sistema non lo dice.');
+    return { righe, nomi };
+  }
+
+  function rigaBatteria(b) {
+    if (!b) return 'Batteria: nessuna (computer fisso, o il sistema non la dice).';
+    if (b.inCarica) return `Batteria: ${b.livello}%, in carica.`;
+    if (b.collegata) return `Batteria: ${b.livello}%, collegata alla corrente (non in carica).`;
+    return `Batteria: ${b.livello}%, non collegata alla corrente.`;
+  }
+
+  function righeRete({ rete: r }, righe, nomi) {
     if (!r) righe.push('Rete: il sistema non lo dice.');
     else if (!r.online) righe.push('Rete: OFFLINE, il computer non è collegato a nessuna rete.');
     else if (r.tipo === 'wifi') {
