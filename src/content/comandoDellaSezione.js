@@ -1,5 +1,5 @@
 // «L'utente può aprire questa sezione nascosta?»: serve la prova di un comando che la apra. La chiede extractContext.js
-// per i componenti chiusi (#1290.5); quale elemento si vede lo dice chi chiama. Regole: tests/unit/comandoDellaSezione.test.mjs.
+// per i componenti chiusi (#1290.5); quale elemento si vede lo dice chi chiama. I casi: tests/translate-page-aperture.spec.mjs.
 
 (function (global) {
   'use strict';
