@@ -4452,7 +4452,7 @@
   function filoOpinionFromVerdicts(fb) {
     const p = (fb && fb.pipeline) || {};
     const verdicts = Array.isArray(p.verdicts) ? p.verdicts : [];
-    const detto = (v) => [MR.testiDiDesign(v), String(v.reasoning || '').trim()].filter(Boolean).join('\n');
+    const detto = (v) => MR.dettoDelGiudice(v, '\n');
     const withReason = verdicts.filter((v) => v && detto(v));
     if (!withReason.length) return '';
     const letters = ['A', 'B', 'C', 'D', 'E'];
