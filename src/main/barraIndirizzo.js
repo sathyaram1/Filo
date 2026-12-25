@@ -238,7 +238,7 @@ class BarraIndirizzo {
     const a = this.aperta;
     const tab = this._scheda();
     if (!a || !tab || tab.id !== a.scheda) return;
-    const t = String(testo || '').trim();
+    const t = senzaBarraDellaHome(String(testo || '').trim());
     a.usata = true;
     if (t) {
       // Il testo scritto e non inviato vive solo in quella pagina, e Indietro non lo rimette: si apre accanto.
