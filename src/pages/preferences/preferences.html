@@ -874,7 +874,8 @@
 
       <section id="sec-corsia">
         <h2>Corsia veloce della chat</h2>
-        <!-- #3271 — stima: 30 messaggi al giorno, 5 controlli a messaggio, ~1.720 token l'uno. -->
+        <!-- #3271 — stima: 30 messaggi al giorno, 5 controlli a messaggio, 0,062 $ ogni mille
+             (misura di scripts/banco-corsia.mjs su pplx-decider-v1.2). -->
         <div class="sn-toggle-row">
           <label title="A ogni pausa mentre scrivi nella home, il testo che hai scritto fin lì va al modello della corsia veloce, anche se poi lo cancelli. Se mandi proprio quel testo, il comando parte subito e il ricordo che serve è già cercato; se cambi anche una parola, Filo ricontrolla. Costa circa 0,16 $ al mese con 30 messaggi al giorno e fa risparmiare circa 0,3 secondi a messaggio. Non parte col livello di privacy «Chiedi sempre», in incognito (se non cambi il suo livello), con testo incollato o trascinato, né se quello che scrivi somiglia a una password, un codice o una chiave. Spento, il testo parte solo quando lo mandi.">
             <input type="checkbox" id="corsiaBozza" />
