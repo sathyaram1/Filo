@@ -696,6 +696,7 @@ export async function recordFixed(id, scritto = '', frase = '', ferma = false, d
     if (!sped.ok) return { rejected: true, nonSpedito: true, message: ch.testoRiallineamentoNonSpedito(sped) };
     if (sped.avviso) process.stderr.write(`${sped.avviso}\n`);
     process.stderr.write(`Ramo '${sped.branch}' su origin a ${sped.punta.slice(0, 9)}, sopra origin/main ${sped.main.slice(0, 9)}.\n`);
+    report = reportDelRiallineamento(report, { dal: marcatore.dal, punta: sped.punta });
   } else if (ferma || domanda) {
     // Una consegna che si ferma lascia il ramo a chi riprende: prima su origin (#2516).
     const canale = ch || await import('../routine-channel.mjs');
