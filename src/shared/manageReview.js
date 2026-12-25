@@ -665,8 +665,7 @@
   function fermoSullOwner(fb, opts) { return MEMO().daMemo('fermoSullOwner', fb, opts, calcolaFermoSullOwner); }
   function calcolaFermoSullOwner(fb, opts) {
     const base = schedaDiStato(fb, opts);
-    // Un L4 o L5 dato al manutentore (#3139) lo decide lui: non è fermo sull'owner.
-    if (!base || base === 'archived' || attesaDelManutentore(fb, opts)) return '';
+    if (!base || base === 'archived') return '';
     if (aspettaDomanda(fb)) return 'domanda';
     if (richiestaInAttesa(fb, opts)) return 'L5';
     const { status, statusReason } = normalizeStatus(fb);
