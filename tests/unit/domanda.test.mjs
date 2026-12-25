@@ -309,7 +309,7 @@ test('#2542.1: mostra stampa i titoli delle assorbite, e la sessione si sporca p
 });
 
 test('#2542.1: una scelta su una domanda che ne assorbe altre dice che decide un caso solo; il consiglio lasciato fuori dice perché', async () => {
-  const opzioni = [{ testo: 'Riprendi', azione: { tipo: 'nessuna' } }];
+  const opzioni = [{ testo: 'Archivia', azione: { tipo: 'archivia', feedbackId: 'f1' } }];
   const q = { id: 'D-40', opzioni, consiglio: { opzione: 0, perche: 'x' }, assorbite: ['D-41', 'D-42'] };
   const f = finto({
     mostra: { ok: true, domanda: q },
