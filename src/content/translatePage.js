@@ -803,7 +803,7 @@
   // Un tocco a giro in corso si riguarda a giro finito: la sezione aperta mentre si traduce non resta in inglese.
   let aperturaInSospeso = false;
   function forseAperta() {
-    if (pageTranslating && isTopFrame()) { aperturaInSospeso = true; return; }
+    if (pageTranslating) { aperturaInSospeso = true; return; }
     const scritta = () => scrittoAlTocco && stessaRotta();
     const rimandata = () => modoUltimo === Extract.NASCOSTE.RIMANDA && (hiddenSkipped.length > 0 || hiddenFrames.length > 0);
     const vale = () => isTopFrame() && pageHasTranslation && pageComplete && !pageTranslating && (scritta() || rimandata());
