@@ -268,10 +268,11 @@ describe('la base del confronto è la linea principale REMOTA (feedback #508)', 
   test('il diff degli spec usa la base scelta, non il ref locale di main', () => {
     // Senza il fix questa sentinella è rossa: la funzione può essere giusta e
     // il diff continuare a partire dal ref locale.
-    assert.ok(!SORGENTE.includes('${MAIN}...HEAD'),
-      'il confronto non deve partire dal ref locale di main');
-    assert.match(SORGENTE, /\$\{base\}\.\.\.HEAD/,
+    const scelta = readFileSync(resolve(ROOT, 'scripts', 'lib', 'confronto-con-main.mjs'), 'utf8');
+    for (const src of [SORGENTE, scelta]) assert.ok(!/(\$\{MAIN\}|\bmain)\.\.\.HEAD/.test(src), 'il confronto non deve partire dal ref locale di main');
+    assert.match(scelta, /\$\{base\}\.\.\.HEAD/,
       'il confronto parte dalla base scelta (origin/main quando c\'è)');
+    assert.match(SORGENTE, /cambiatiPerLaScelta\(\{ base,/, 'e la base scelta gli arriva');
   });
 });
 
