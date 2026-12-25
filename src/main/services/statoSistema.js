@@ -1271,6 +1271,20 @@ async function statoPerChat() {
   return frescoPer(chiesto) ? stato : null;
 }
 
+// #3271 — un turno di chat non aspetta il computer: l'ultima lettura (null se non ce n'è mai stata una), e una nuova dietro.
+function statoSubito() {
+  richiedi({ unaVolta: true });
+  return statoDaDare();
+}
+
+// La domanda è proprio su questi dati (LEGGI_COMPUTER): una lettura chiesta adesso, che si aspetta. Null se non arriva.
+async function statoFresco() {
+  const chiesto = Date.now();
+  richiedi({ unaVolta: true });
+  await Promise.race([leggiAdesso(), new Promise((r) => setTimeout(r, ATTESA_PRIMA_LETTURA_MS + 500))]);
+  return frescoPer(chiesto) ? stato : null;
+}
+
 // #2394 — su Windows gli elenchi di comandiSistema.js li legge il PowerShell di questo lettore, già acceso: si tiene
 // sveglio come per un turno di chat (il giro lo rispegne). null: il lettore non può, si passa allo script.
 async function elencoDalLettore(cosa) {
