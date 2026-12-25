@@ -1004,6 +1004,7 @@ test('una conversazione ripescata e poi cancellata non arriva più al modello, n
     chat: [{ id: 'hotel-porto', oreFa: 6 * 24, titolo: 'Hotel a Porto', scambi: [['segnati la prenotazione del ristorante a Lisbona: codice PNR-7Q4XK', 'Segnato il codice PNR-7Q4XK per il ristorante di Lisbona.']] }],
   });
   await preparaModello(app, [{ text: 'Eccolo, lo vedi nel blocco.' }, { text: 'Non lo ho più.' }, { text: 'Niente codice.' }]);
+  await accendiRicordi(app);
   await a.reload();
   await expect(a.locator('#input')).toBeVisible();
   await scrivi(a, 'il codice del ristorante di Lisbona?');
