@@ -972,6 +972,7 @@ test('tre domande di fila sullo stesso argomento vecchio: lo scambio arriva una 
     }],
   });
   await preparaModello(app, [{ text: 'Si chiamava Taberna da Rua.' }, { text: 'Non era caro.' }, { text: 'Lì vicino trovi il castello.' }]);
+  await accendiRicordi(app, { massimo: 3 });
   await page.reload();
   await expect(page.locator('#input')).toBeVisible();
   await scrivi(page, 'come si chiamava il ristorante di Lisbona?');
