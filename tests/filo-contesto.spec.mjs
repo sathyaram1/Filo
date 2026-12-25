@@ -219,6 +219,7 @@ test('una domanda che non c\'entra con le conversazioni vecchie non ne ripesca n
     ],
   });
   await preparaModello(app, [{ text: 'Apro la segnalazione.' }, { text: 'Si chiamava Taberna da Rua.' }]);
+  await accendiRicordi(app);
   await scrivi(page, 'ok apri il feedback e scrivi tutto su ctrl');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Apro la segnalazione.' })).toBeVisible({ timeout: 15_000 });
   await scrivi(page, 'come si chiamava il ristorante di Lisbona?');
