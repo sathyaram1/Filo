@@ -3,7 +3,7 @@
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, modelloFinto, chiamateAlModello, chiedi } from '../../helpers/chatFinta.mjs';
 import { driverFinto } from '../../helpers/cuaDriverFinto.mjs';
-import { clickConfirm, confirmState, scrollConfirmToEnd, typeConfirm } from '../../helpers/confirm.mjs';
+import { clickConfirm, confirmState, fillConfirmInput, scrollConfirmToEnd } from '../../helpers/confirm.mjs';
 import { riempi } from '../../helpers/cassaforte.mjs';
 
 test.skip(process.platform === 'win32', 'il driver finto è uno script sh');
