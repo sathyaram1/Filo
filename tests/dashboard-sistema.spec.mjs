@@ -451,19 +451,21 @@ test('dopo una pausa del lettore, se la lettura nuova tarda, la chat non riceve 
   await app.evaluate(() => globalThis.SN_SISTEMA_MAIN.ferma());
   const giro = await app.evaluate(() => globalThis.SN_SISTEMA_MAIN._perProve.GIRO_MS);
   await new Promise((r) => setTimeout(r, giro * 2 + 1_000));
-  const testo = await app.evaluate(async () => {
+  await app.evaluate(() => {
     globalThis.__sistemaFinto = { batteria: { livello: 30, inCarica: false, collegata: false }, rete: null, bluetooth: null };
     globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => {
       await new Promise((r) => setTimeout(r, 5_000));
       return globalThis.__sistemaFinto;
     });
-    return (await globalThis.SN_FILO_STATE.assemble({ creditiFreschi: true })).stateText;
   });
-  expect(testo).not.toContain('Batteria: 80%');
-  expect(testo).toContain('il computer non ha risposto');
+  const t0 = Date.now();
+  const testo = await perLaChat(app);
+  expect(Date.now() - t0, 'il turno non aspetta la lettura').toBeLessThan(1_500);
+  expect(testo).not.toMatch(/letto dal computer adesso/);
+  if (testo.includes('Batteria: 80%')) expect(testo).toMatch(/letto dal computer \d\d\/\d\d \d\d:\d\d/);
+  else expect(testo).toMatch(/mai letto finora/);
   // Quando la lettura arriva, il turno dopo la sa.
-  await expect.poll(async () => app.evaluate(async () => (await globalThis.SN_FILO_STATE.assemble({ creditiFreschi: true })).stateText),
-    { timeout: 10_000 }).toContain('Batteria: 30%');
+  await expect.poll(() => perLaChat(app), { timeout: 10_000 }).toContain('Batteria: 30%');
 });
 
 test('con batteria, rete, Bluetooth e volume nascoste la home non sveglia il lettore, neanche tornando davanti; rimettendone una riparte', async ({ app, openTab, testServer }) => {
