@@ -33,7 +33,9 @@ test('r1 la password copiata e poi incollata da Filo in un altro programma non a
     { text: 'Ti chiedo conferma.' }, { text: 'Fatto.' }, { text: 'Fatto.' },
   ]);
   await chiedi(page, 'incolla nel gioco quello che ho copiato');
-  await expect.poll(async () => (await confirmState(page))?.text || '', { timeout: 20_000 }).toContain('Incollare');
+  await page.waitForTimeout(6000);
+  console.log('STATO', JSON.stringify(await confirmState(page)), JSON.stringify((await chiamateAlModello(app)).map((c) => (c.messages || c).slice(-2))).slice(0, 3000));
+  await expect.poll(async () => (await confirmState(page))?.text || '', { timeout: 5_000 }).toContain('Incollare');
   const prima = JSON.stringify(await chiamateAlModello(app));
   console.log('prima dell’OK contiene la password:', prima.includes(DEBOLE));
   await clickConfirm(page, 'ok');
