@@ -98,6 +98,7 @@ const quantile = (xs, q) => {
   return o[Math.min(o.length - 1, Math.max(0, Math.ceil(q * o.length) - 1))];
 };
 const sec = (ms) => (ms == null ? '-' : `${(ms / 1000).toFixed(2).replace('.', ',')} s`);
+const corto = (m) => (m.length > 120 ? `${m.slice(0, 120)}…` : m);
 const AGIRE = new Set(['pulito', 'sporco', 'breve']);
 
 // Il resoconto di un modello: ogni caso senza risposta è detto per nome, mai saltato.
