@@ -178,7 +178,7 @@ test('limite della settimana raggiunto: la frase e «Riprova», che ridisegna qu
   await expect(bolla).not.toContainText(/403|Key limit/);
   const riprova = h.getByRole('button', { name: 'Riprova' });
   await expect(riprova).toHaveCount(1);
-  expect(stato.immagini, 'coi crediti finiti non si prova il modello di riserva').toHaveLength(1);
+  expect(stato.immagini, 'al limite non si prova il modello di riserva').toHaveLength(1);
   await h.screenshot({ path: join(SHOTS, '3497-crediti-finiti.png') });
   await h.emulateMedia({ colorScheme: 'dark' });
   await h.screenshot({ path: join(SHOTS, '3497-crediti-finiti-scuro.png') });
