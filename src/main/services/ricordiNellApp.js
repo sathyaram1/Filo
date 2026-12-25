@@ -16,7 +16,7 @@ function collega({ vettori, quantizza, coseno, tentativo }) {
     // Senza il classificatore della corsia nessun ricordo entra da sé (#3271): i vettori non servirebbero a niente.
     modello: async () => {
       const s = await getEffectiveSettings();
-      const massimo = globalThis.SN_FILO_CONTESTO.massimoRicordi(s.ricordi && s.ricordi.massimo);
+      const massimo = globalThis.SN_DOMANDE_TURNO.massimoRicordi(s.ricordi && s.ricordi.massimo);
       if (!massimo || !require('./corsiaVeloce').accesa(s)) return '';
       const a = tentativo(s);
       return a ? a.model : '';
