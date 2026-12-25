@@ -272,7 +272,7 @@
 
   // La soglia di chi la decide, in quest'ordine: l'utente (Preferenze), l'owner (Modelli predefiniti), il valore di
   // partenza del modello che ha risposto, SOGLIA. Un valore fuori dai limiti non conta.
-  function sogliaIn(v) {
+  function sogliaIn(v, limiti = LIMITI_SOGLIA) {
     if (v == null || v === '' || typeof v === 'boolean') return null;
     let n = typeof v === 'number' ? v : Number(String(v).trim().replace('%', '').replace(',', '.'));
     if (!Number.isFinite(n)) return null;
