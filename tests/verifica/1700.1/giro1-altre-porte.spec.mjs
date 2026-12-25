@@ -110,7 +110,7 @@ test('sei ricariche a raffica, poi la risposta: compare una volta', async ({ app
     const t0 = Date.now();
     await lascia(app, 'pensa');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'Prima risposta.' })).toHaveCount(1, { timeout: 10_000 });
-    console.log('ms dalla risposta allo schermo', Date.now() - t0);
+    expect(Date.now() - t0, 'ms fra la risposta e lo schermo').toBeLessThan(5_000);
     await page.waitForTimeout(1000);
     expect(await bolle(page)).toEqual(['tu: prima domanda', 'filo: Prima risposta.']);
     expect(await chiamate(app)).toHaveLength(1);
