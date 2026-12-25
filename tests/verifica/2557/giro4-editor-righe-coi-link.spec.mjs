@@ -129,7 +129,6 @@ test('una riga sola col collegamento in un blocco di codice', async ({ app, open
   await prepara(page, '<pre>codice uno</pre><p>sotto</p>', 'r.setStart(t("pre"), 6);');
   await incolla(app, page, '  vedi  la guida', `<pre>  vedi  <a href="${U}">la guida</a></pre>`);
   const s = await stato(page);
-  console.log('una riga', JSON.stringify(s.html));
   expect(s.link).toEqual([`la guida|${U}`]);
   expect(s.blocchi.map((b) => b.replace(/\u00a0/g, ' '))).toEqual(['pre:codice  vedi  la guida uno', 'p:sotto']);
 });
