@@ -5,20 +5,22 @@
 (function (global) {
   'use strict';
 
-  // Un no sbagliato perde un ricordo che serviva, un sì sbagliato apre un'uscita che nessuno ha chiesto: tutti e due
-  // valgono solo da sicuri, e nel dubbio il turno resta quello di sempre.
-  const NO_RICORDI = 0.2;
+  // Un ricordo a vuoto costa a ogni messaggio e distrae, uno mancato il modello lo cerca da sé (CERCA_CHAT): entra solo
+  // con un sì. Il valore di partenza; l'utente lo cambia in Preferenze (`ricordi.soglia`).
+  const SI_RICORDI = 0.7;
+  const LIMITI_RICORDI = Object.freeze([0.05, 1]);
+  // Un sì sbagliato apre un'uscita che nessuno ha chiesto.
   const SI_FAMIGLIA = 0.9;
-  // Oltre, il messaggio è un testo più che una richiesta: le famiglie non si chiedono al modello linguistico.
+  // Oltre, il messaggio è un testo più che una richiesta: non si chiede niente a nessuno.
   const MAX_MESSAGGIO = 8000;
 
   const RICORDI = Object.freeze({
-    domanda: 'Per rispondere bene può servire qualcosa che questa persona e l\'assistente si sono detti in una conversazione passata?',
+    domanda: 'Per rispondere serve ricordare una conversazione passata fra questa persona e l\'assistente?',
     criteri: Object.freeze({
-      true: 'Rimanda a qualcosa già detto («quella ricetta», «come l\'altra volta», «cosa mi avevi detto di…»), chiede un consiglio '
-        + 'o un aiuto su un progetto, un problema o un gusto suo, o su un argomento di cui potrebbero aver già parlato.',
+      true: 'Rimanda a qualcosa già detto o deciso insieme («quella ricetta», «come l\'altra volta», «cosa mi avevi detto di…», '
+        + '«la solita ora»), riprende un discorso o un lavoro lasciato, o chiede un consiglio che dipende dai suoi gusti o dalla sua storia.',
       false: 'È un comando che si esegue da solo (un timer, una sveglia, il volume, il tema, aprire un sito), un saluto, '
-        + 'un calcolo, o una richiesta che ha già dentro tutto quello che serve.',
+        + 'un calcolo, una domanda sul mondo, su una pagina o sul computer, o una richiesta che ha già dentro tutto quello che serve.',
     }),
   });
 
