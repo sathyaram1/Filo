@@ -554,23 +554,38 @@
   try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rispecchiaBarra); } catch (_) {}
 
   setIcon(winMinBtn, 'minimize', 16);
-  setIcon(winMaxBtn, 'maximize', 14);
   setIcon(winCloseBtn, 'close', 16);
-  // A schermo intero il quadrato si vede solo con le schede scese dal bordo alto, e lì fa uscire (#1343). Il nome
-  // dell'uscita arriva dal main, che ha quello dell'azione: qui non se ne tiene una copia (#2817.3).
-  function quadratoPerSchermoIntero(on, nomeUscita) {
+  // Il quadrato dice cosa fa il clic (window:toggle-maximize): lo schermo intero vince sulla finestra massimizzata.
+  // A schermo intero si vede solo con le schede scese dal bordo alto, e lì fa uscire (#1343). Il nome dell'uscita
+  // arriva dal main, che ha quello dell'azione: qui non se ne tiene una copia (#2817.3).
+  const finestra = { schermoIntero: false, nomeUscita: '', massimizzata: false };
+  let iconaQuadrato = '';
+  function disegnaQuadrato() {
     if (!winMaxBtn) return;
-    const testo = on ? nomeUscita : 'Massimizza';
-    setIcon(winMaxBtn, on ? 'restore' : 'maximize', 14);
+    const { schermoIntero, nomeUscita, massimizzata } = finestra;
+    const testo = schermoIntero ? nomeUscita : massimizzata ? 'Ripristina' : 'Massimizza';
+    const icona = schermoIntero || massimizzata ? 'restore' : 'maximize';
+    // Un cambio di finestra porta più avvisi di seguito: ridisegnare la stessa icona ne spezzerebbe il movimento.
+    if (icona !== iconaQuadrato) setIcon(winMaxBtn, icona, 14);
+    iconaQuadrato = icona;
     winMaxBtn.dataset.tip = testo;
     winMaxBtn.setAttribute('aria-label', testo);
   }
+  disegnaQuadrato();
   if (typeof api.onBroadcast === 'function') {
     api.onBroadcast((m) => {
       const tipo = globalThis.SN_MSG?.MSG?.FULLSCREEN_CHANGED || 'fullscreen_changed';
-      if (m && m.type === tipo) quadratoPerSchermoIntero(!!m.fullscreen, typeof m.nomeUscita === 'string' ? m.nomeUscita : '');
+      if (m && m.type === tipo) {
+        finestra.schermoIntero = !!m.fullscreen;
+        finestra.nomeUscita = typeof m.nomeUscita === 'string' ? m.nomeUscita : '';
+        disegnaQuadrato();
+      }
       const alBordo = globalThis.SN_MSG?.MSG?.WINDOW_AT_SCREEN_EDGE || 'window_at_screen_edge';
-      if (m && m.type === alBordo) document.documentElement.toggleAttribute('data-schede-al-bordo', !!m.alBordo);
+      if (m && m.type === alBordo) {
+        document.documentElement.toggleAttribute('data-schede-al-bordo', !!m.alBordo);
+        finestra.massimizzata = !!m.massimizzata;
+        disegnaQuadrato();
+      }
     });
   }
 
