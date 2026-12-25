@@ -854,9 +854,12 @@ e la prova la dichiarava lui al server. Adesso:
   prova si rifà. Le pratiche oltre gli otto posti del giro restano segnate come
   seguite, e il recupero non le prende. Prima ogni fusione rendeva
   vecchie le prove delle altre: una fusione ogni due giri. La fila si legge
-  tutta, fino a 500 lavori: al tetto il giro lo segna come guasto. Le urgenze (priorità 3) partono per prime; una arrivata con
-  la catena in corsa va dietro a chi sta provando, e le passa davanti solo
-  quando la prima della catena deve ripartire comunque;
+  tutta, fino a 500 lavori: al tetto il manutentore riceve un segnale, uno al
+  giorno finché dura (#3711). Il tempo del giro (150 secondi) comprende la
+  preparazione, cioè la lettura e la decifratura di tutta la fila: se se lo
+  mangia lei, una pratica si apre lo stesso. Le urgenze (priorità 3) partono
+  per prime; una arrivata con la catena in corsa va dietro a chi sta provando,
+  e le passa davanti solo quando la prima della catena deve ripartire comunque;
 - **nella catena sta solo chi può arrivare su main da solo** (#3746): chi le
   prova dietro perderebbe la prova quando esce. Un lavoro server passa prima
   dal suo cancello (riallineamento, suite, turno), e la prova dell'app si
