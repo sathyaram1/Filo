@@ -383,7 +383,7 @@ async function eseguiGiri(T) {
 
   Object.assign(T, {
     riparti, fermato,textReply, reasoningDetails, costEur, keyFallback, exhausted, passi, rawActions, lasciati, notes, noteAllaRisposta,
-    noteAlRifiuto, interrotta, azioneTagliata, tettoPassi, giroChiusura, giroReplicabile, seguitiLetti, seguitiNelFilo,
+    noteDiLavoro, sollecitato, noteAlRifiuto, interrotta, azioneTagliata, tettoPassi, giroChiusura, giroReplicabile, seguitiLetti, seguitiNelFilo,
   });
 }
 
