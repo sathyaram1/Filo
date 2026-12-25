@@ -819,6 +819,18 @@
     aperturaTimer = setTimeout(guarda, APERTURA_MS[0]);
   }
 
+  // Dentro un riquadro il giro non si indice: lo dice alla pagina, che ripassa parola a tutti. Così i riquadri dentro il
+  // riquadro si traducono anche loro, e avvisi e annullamento restano uno solo. Il già tradotto non costa.
+  let apertaInUnRiquadro = false;
+  function traduciAperta() {
+    if (isTopFrame()) { translatePage({ daSola: true }); return; }
+    try { chrome.runtime.sendMessage({ type: MSG.FRAME_TRANSLATE_DONE, runId: '', phase: 'aperta' }); } catch (_) {}
+  }
+  function sezioneDiUnRiquadro() {
+    apertaInUnRiquadro = pageTranslating;
+    if (!pageTranslating && pageHasTranslation && pageComplete) translatePage({ daSola: true });
+  }
+
   // I componenti aperti del sito sono alberi a parte: vanno sorvegliati uno per
   // uno, o il testo che cambia lì dentro resterebbe invisibile.
   function addWatchRoots(roots) {
