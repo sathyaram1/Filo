@@ -347,8 +347,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     vecchi: f.vecchi,
     davanti: f.visti,
     esiti: [...f.azioni, ...codaScheda.flatMap((m) => (m && Array.isArray(m.actions) ? m.actions : []))],
+    max: globalThis.SN_FILO_CONTESTO.massimoRicordi(settingsChat && settingsChat.ricordi && settingsChat.ricordi.massimo),
+    vettore,
   });
-  const ricordiP = filo && !internal && !onbActive && !ripresa && !comando.preso() && RicordiFilo
+  const ricordiP = filo && !internal && !onbActive && !ripresa && !comando.preso()
     ? comando.cerca(() => cercaRicordi(filo)).catch(() => [])
     : Promise.resolve([]);
   // #592.2 — nell'intervista di benvenuto lo stile proposto si imposta senza riquadro finché nella conversazione non
