@@ -1,6 +1,5 @@
-// #1476.1, verifica giro 1 (chi verifica) — la barra vista sullo schermo vero, e i casi in cui si potrebbe perdere qualcosa.
+// #1476.1, verifica giro 1 (chi verifica) — i casi in cui con la barra si potrebbe perdere o far uscire qualcosa.
 
-import { execFileSync } from 'node:child_process';
 import { test, expect } from '../../fixtures/electron.mjs';
 import { batti, CTRL_C, CTRL_L, paginaBarraIndirizzo, statoBarraIndirizzo as stato, tastieraAllaPagina } from '../../helpers/barraIndirizzo.mjs';
 
