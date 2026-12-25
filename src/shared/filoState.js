@@ -166,7 +166,7 @@
   // parte in sottofondo; il valore di adesso lo chiede il modello con computer(stato).
   // `finestra` e `schedaChat` (#413): le schede elencate sono quelle della finestra della chat, e la sua è segnata;
   // alla chat arrivano nell'ordine della barra, il solo in cui «la seconda» vuol dire quello che intende l'utente.
-  async function assemble({ creditiFreschi = false, sistema: conSistema = true, conversazioni = null, soloSiti = false, finestra = null, schedaChat = null } = {}) {
+  async function assemble({ subito = false, sistema: conSistema = true, conversazioni = null, soloSiti = false, finestra = null, schedaChat = null } = {}) {
     const Mem = global.SN_FILO_MEMORY;
     const now = new Date();
     // Le due letture che possono far aspettare un turno (computer e saldo): i loro tempi vanno nella cronologia (#1097.1).
