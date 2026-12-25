@@ -103,12 +103,17 @@ test('Invio a campo vuoto o di soli spazi chiude e basta; un testo libero è una
     tm.__naviga = tm.navigate; globalThis.__dove = [];
     tm.navigate = (id, u) => { globalThis.__dove.push(globalThis.SN_URL_NAV.normalizeUrl(u)); };
   });
-  for (const t of ['gatti & <b>cani</b> 🐈', 'x'.repeat(5000)]) {
+  const cerca = (t) => `https://www.google.com/search?q=${encodeURIComponent(t)}`;
+  for (const [t, dove] of [
+    ...['gatti & <b>cani</b> 🐈', 'x'.repeat(5000), '/un gatto'].map((x) => [x, cerca(x)]),
+    // Scritto come nella home, con la barra davanti; un percorso resta il file.
+    ['/example.com', 'https://example.com'], ['/localhost:3000', 'http://localhost:3000'], ['/home/u/a.txt', 'file:///home/u/a.txt'],
+  ]) {
     await apri(app);
     await campo.fill(t);
     await batti(app, ['Return']);
     await chiusa(app);
-    expect((await app.evaluate(() => globalThis.__dove)).at(-1)).toBe(`https://www.google.com/search?q=${encodeURIComponent(t)}`);
+    expect((await app.evaluate(() => globalThis.__dove)).at(-1)).toBe(dove);
   }
 });
 
