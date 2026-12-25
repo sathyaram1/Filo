@@ -328,7 +328,7 @@ test('in Opzioni ogni modello che disegna porta costo e attesa', async ({ app, o
   await expect(o.locator('#aggiungiScelta')).toBeVisible({ timeout: 20_000 });
   await o.locator('#aggiungiScelta').selectOption('image_gen');
   const riga = o.locator('.sn-scelta-row[data-action="image_gen"]');
-  await expect(riga).toContainText(/crediti · 5-8 s/, { timeout: 15_000 });
+  await expect(riga).toContainText('≈ 0,011 $ · 5-8 s', { timeout: 15_000 });
   await riga.scrollIntoViewIfNeeded();
   await o.screenshot({ path: join(SHOTS, '3497-opzioni.png') });
   await riga.locator('.sn-chain-input').first().fill('flux-klein');
