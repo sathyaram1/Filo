@@ -61,6 +61,14 @@
   setIcon(appsBtn, 'apps', 16);
   setIcon(accountBtn, 'user', 16);
   setIcon(newBtn, 'plus', 16);
+  // La fascia fra il pulsante e il bordo dello schermo è del pulsante, come per le schede (#2382.4).
+  function nuovaCima() {
+    const cima = document.createElement('span');
+    cima.className = 'tab-cima';
+    cima.setAttribute('aria-hidden', 'true');
+    return cima;
+  }
+  for (const b of document.querySelectorAll('.tab-row > button')) b.append(nuovaCima());
 
   // #146.1 — i token estetici dell'utente valgono anche qui, e si riapplicano
   // dal vivo a ogni cambio: la barra non può restare indietro sulle pagine.
@@ -1528,10 +1536,7 @@
     close.className = 'close';
     if (typeof ICONS.close === 'function') close.innerHTML = ICONS.close(12);
     else close.textContent = '×';
-    const cima = document.createElement('span');
-    cima.className = 'tab-cima';
-    cima.setAttribute('aria-hidden', 'true');
-    el.append(ico, title, close, cima);
+    el.append(ico, title, close, nuovaCima());
     el._parti = { ico, title, close, paese: null, audio: null, osserva: null, permessi: null };
     return el;
   }

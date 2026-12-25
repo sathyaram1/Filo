@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.45', date: '2026-12-25',
+      fixes: [
+        { testo: 'Con la finestra massimizzata o a schermo intero apri una scheda nuova anche cliccando sul bordo alto dello schermo sopra il «+». Su Windows la X di una scheda, il «+», il tasto destro e la rotellina rispondono anche quando prima il clic andava alla finestra.', segnalazione: [3059, 2382] },
+      ],
+    },
+    {
       version: '0.3.44', date: '2026-12-25',
       fixes: [
         { testo: 'Con la finestra massimizzata il quadrato in alto a destra si chiama «Ripristina» e ha i due quadrati sovrapposti: prima diceva «Massimizza» anche se il clic la rimpiccioliva.', segnalazione: 2608 },

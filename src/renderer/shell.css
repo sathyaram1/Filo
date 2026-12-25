@@ -298,6 +298,16 @@ html[data-schede-al-bordo] .tab-cima {
   bottom: 100%;
   height: 8px;
 }
+/* Lo stesso per i pulsanti della fila (#2382.4). Fuori dal loro riquadro la fascia deve dirsi da sé non trascinabile;
+   l'altezza basta per ognuno, il resto lo taglia la fila. */
+html[data-schede-al-bordo] .tab-row > button { position: relative; }
+html[data-schede-al-bordo] .tab-row > button > .tab-cima {
+  left: -1px;
+  right: -1px;
+  height: 24px;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
 .tab .title {
   flex: 1;
   overflow: hidden;
