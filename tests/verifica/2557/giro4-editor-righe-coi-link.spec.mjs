@@ -93,7 +93,6 @@ test('r1 nel codice le righe coi collegamenti entrano come le altre: tab, spazi 
       await prepara(page, '<pre>codice uno</pre><p>sotto</p>', imposta);
       await incolla(app, page, righe.join('\n'), ricco);
       const link = await visto();
-      if (off === 10 && righe.length > 1) await page.screenshot({ path: 'tests/.shots/2557-codice.png' });
       expect.soft(link.testo, `${nome} da ${off}`).toBe(nudo.testo);
       expect.soft(link.tipi, `${nome} da ${off}: carattere (fuori dal codice è ${nudo.altrove})`).toEqual(nudo.tipi);
     }
