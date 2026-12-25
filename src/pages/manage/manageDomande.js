@@ -1632,6 +1632,7 @@
           if (nome) voci.push({ testo: nome, azione: () => { apri([d.id]); disegna(); rispondi(d.id, i); } });
         });
       }
+      if (d.proposta && daRispondere(d)) voci.push({ testo: ACCETTA, titolo: TITOLO_ACCETTA, azione: () => { apri([d.id]); disegna(); rispondi(d.id, undefined, ACCETTO); } });
       const et = daRispondere(d) ? etichettaDi(consigliata(d)) : null;
       if (et) voci.push({ testo: `Applica il consiglio: ${et}`, azione: () => { apri([d.id]); disegna(); consiglioUna(d.id); } });
       if (d.stato !== 'in_smistamento') voci.push({ testo: voceDiscuti(d.id), titolo: titoloDiscuti(d.id), azione: () => { apri([d.id]); disegna(); discuti(d.id); } });
