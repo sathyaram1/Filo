@@ -593,7 +593,7 @@
         ? `<div class="mg-judge-model"><em>Modello non registrato</em></div>`
         : '';
 
-      const detto = [MR.testiDiDesign(v), v.reasoning].filter(Boolean).join('\n\n');
+      const detto = MR.dettoDelGiudice(v);
       const html = `
       <div class="mg-judge-detail">
         <span class="mg-class-badge ${badgeClass}">${esc(cls || '—')}</span>
