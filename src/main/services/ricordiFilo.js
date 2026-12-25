@@ -1,6 +1,6 @@
-// I pezzi vecchi del filo (#868): ogni scambio più vecchio della finestra ha un vettore, fatto una volta sola dal
-// modello d'indicizzazione della Cronologia (ARCHIVE_EMBED, stessa politica sui modelli). Una domanda ripesca i più
-// vicini. I vettori stanno in un file accanto al filo e se ne vanno con la loro chat; l'incognito non ne fa.
+// I pezzi vecchi del filo (#868): ogni scambio più vecchio della finestra ha un vettore, fatto una volta sola e in
+// sottofondo dal modello d'indicizzazione della Cronologia (ARCHIVE_EMBED). Una domanda ripesca i più vicini e non aspetta
+// quelli che mancano. I vettori stanno in un file accanto al filo e se ne vanno con la loro chat; l'incognito non ne fa.
 
 'use strict';
 
