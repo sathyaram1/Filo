@@ -495,6 +495,7 @@ export function formattaVive(vive, { altre = 0, conFeedback = true } = {}) {
       continue;
     }
     righe.push(`  ${visibile(d.id || '?')} ${visibile(d.titolo || '(senza titolo)')}  [${segni.join(' · ')}]`);
+    if (d.proposta) righe.push(rientro(`Proposta per tutti i casi: ${d.proposta}`, '    '));
     if (d.contesto) righe.push(rientro(`Contesto: ${d.contesto}`, '    '));
     if (d.problema) righe.push(rientro(`Problema: ${d.problema}`, '    '));
     (Array.isArray(d.opzioni) ? d.opzioni : []).forEach((o, i) => {
