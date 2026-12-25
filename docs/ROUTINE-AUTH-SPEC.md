@@ -831,8 +831,9 @@ e la prova la dichiarava lui al server. Adesso:
   un'altra coppia, non decide niente;
 - **la fila** (#2953): le pratiche in attesa stanno in fila per verdetto di
   sicurezza (chi rientra dal recupero non perde il posto, #2953.1). Il giro le
-  legge tutte: un limite sulla lettura le taglierebbe per id, e quelle con
-  l'id alto non si fonderebbero mai (#3836). La
+  legge tutte, fino a 500 (oltre dichiara un guasto): un limite stretto le
+  taglierebbe per id, e quelle con l'id alto non si fonderebbero mai (#3699,
+  #3836). La
   prima prova su main; ognuna dopo prova sulla fusione di prova della
   precedente (un commit su un ramo usa-e-getta `prova-fusione/fila-…`, coi
   genitori controllati, che il giro toglie quando nessuna prova lo usa più),
