@@ -3194,6 +3194,47 @@
         return { partial: { corsiaVeloce: { soglia } }, label: `${nome} → ${Math.round(soglia * 100)}%` };
       },
     },
+    // ── #3271: la bozza letta prima dell'invio, e i ricordi che entrano da soli ──
+    {
+      scrive: ['corsiaVeloce.bozza'],
+      aiuto: 'true | false (mentre l\'utente scrive nella home, a ogni pausa il testo va al modello della corsia veloce, anche se poi lo cancella: all\'invio la risposta parte circa 0,3 secondi prima, per circa 0,16 $ al mese; spento, il testo parte solo quando lo manda)',
+      costo: 1,
+      keys: ['prepara_mentre_scrivo', 'preparati mentre scrivo', 'prepararsi mentre scrivo', 'prepara la risposta mentre scrivo', 'leggi mentre scrivo',
+        'leggere mentre scrivo', 'bozza della chat', 'bozza mentre scrivo', 'corsiaveloce.bozza'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { corsiaVeloce: { bozza: b } }, label: `Preparazione mentre scrivi nella home → ${b ? 'attiva' : 'spenta'}` };
+      },
+    },
+    {
+      scrive: ['ricordi.soglia'],
+      aiuto: 'fra 5% e 100%, o "predefinito" (sopra questa sicurezza che serva, Filo cerca da solo una vecchia conversazione per un messaggio)',
+      keys: ['soglia_ricordi', 'soglia dei ricordi', 'sicurezza dei ricordi', 'ricordi.soglia'],
+      costo: 2,
+      risk: 'Una soglia più alta fa entrare meno vecchie conversazioni e a volte ne manca una che serviva; una più bassa ne fa entrare di più, anche inutili, e ognuna aggiunge circa 800 token al messaggio.',
+      build(v) {
+        const nome = 'Sicurezza per cercare un ricordo';
+        if (predefinito(v)) return { partial: { ricordi: { soglia: null } }, label: `${nome} → quella di partenza` };
+        const soglia = domandeTurno().sogliaIn(v);
+        if (soglia == null) return null;
+        return { partial: { ricordi: { soglia } }, label: `${nome} → ${Math.round(soglia * 100)}%` };
+      },
+    },
+    {
+      scrive: ['ricordi.massimo'],
+      aiuto: 'numero 0-10, o "predefinito" (quante vecchie conversazioni entrano da sole in un messaggio quando serve ricordarle; 0 nessuna, e il modello le cerca solo se decide lui)',
+      keys: ['massimo_ricordi', 'numero massimo di ricordi', 'ricordi in un messaggio', 'ricordi automatici', 'ricordi.massimo'],
+      costo: 2,
+      risk: 'Ogni ricordo in più aggiunge circa 800 token al messaggio che lo riceve, e i secondi e i terzi quasi sempre non c\'entrano con la domanda.',
+      build(v) {
+        const nome = 'Ricordi in un messaggio';
+        if (predefinito(v)) return { partial: { ricordi: { massimo: null } }, label: `${nome} → come di partenza` };
+        const massimo = parsePrefBool(v) === false && !/\d/.test(String(v)) ? 0 : domandeTurno().massimoIn(v);
+        if (massimo == null) return null;
+        return { partial: { ricordi: { massimo } }, label: `${nome} → ${massimo === 0 ? 'nessuno' : `al massimo ${massimo}`}` };
+      },
+    },
     // ── #1004: cosa delle pagine va ai modelli senza che l'utente lo chieda ──
     {
       scrive: ['riassuntoSchede.enabled'],
