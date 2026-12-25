@@ -12,6 +12,7 @@
       version: '0.3.44', date: '2026-12-25',
       fixes: [
         { testo: 'Con la finestra massimizzata il quadrato in alto a destra si chiama «Ripristina» e ha i due quadrati sovrapposti: prima diceva «Massimizza» anche se il clic la rimpiccioliva.', segnalazione: 2608 },
+        { testo: 'Nell\'Editor un testo lungo incollato in un titolo o in una citazione prende il loro stile dalla prima riga, e non lascia più una riga vuota in più quando finisce con un a capo.', segnalazione: 1697 },
       ],
     },
     {
