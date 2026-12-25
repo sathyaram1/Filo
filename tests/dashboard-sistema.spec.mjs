@@ -165,7 +165,7 @@ test('la chat sa batteria, rete e Bluetooth dallo STATO, coi nomi recintati, e o
 
   await cambia(app, { ...PIENO, rete: { online: false } });
   await app.evaluate(() => globalThis.SN_SISTEMA_MAIN._perProve.leggiOra());
-  const offline = await app.evaluate(async () => (await globalThis.SN_FILO_STATE.assemble({ creditiFreschi: true })).stateText);
+  const offline = await perLaChat(app);
   expect(offline).toContain('Rete: OFFLINE');
   // Un turno che fallisce perché la rete non c'è dice che il computer è offline, non «problema di rete».
   const frase = await app.evaluate(() => globalThis.SN_CHAT_ERRORS.sentence(new Error('fetch failed')));
