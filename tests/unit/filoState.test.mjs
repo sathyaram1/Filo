@@ -71,9 +71,16 @@ test('un turno di chat riceve subito l\'ultima settimana letta con la sua ora, e
   };
   try {
     const t0 = Date.now();
-    const { stateText } = await FS.assemble({ creditiFreschi: true, sistema: false });
-    assert.ok(Date.now() - t0 < 4000);
+    const { stateText, sezioniChat } = await FS.assemble({ subito: true, sistema: false });
+    assert.ok(Date.now() - t0 < 500);
+    assert.equal(letture, 1);
     assert.match(stateText, /resta il 73%/);
+    const sezione = () => sezioniChat.find((s) => s.chiave === 'USO DELLA SETTIMANA');
+    assert.match(sezione().testo, /letto 20\/12\/2026 09:05|letto 20\/12.*09:05/);
+    // Mai letto: si dice, e non diventa uno zero.
+    lettoIl = null;
+    const mai = (await FS.assemble({ subito: true, sistema: false })).sezioniChat.find((s) => s.chiave === 'USO DELLA SETTIMANA');
+    assert.match(mai.testo, /mai letto finora/);
   } finally {
     globalThis.SN_LIMITE_MAIN = prima.L;
     globalThis.SN_INGRESSO_MAIN = prima.I;
