@@ -84,8 +84,11 @@ module.exports = function register(on, ctx) {
     const no = esiti.find((e) => !e.ok);
     if (file.length) {
       try {
-        require('../accaduti').azioneDalPunto('RIMETTI_FILE', { percorsi: file.map((f) => f.nome) },
-          rimessi.length ? { eseguita: true, fatto: `Rimessi dal cestino ${rimessi.length} su ${file.length}` } : { eseguita: false, errore: no.perche }, dallaRisposta(msg));
+        const Accaduti = require('../accaduti');
+        // La riga porta i soli nomi: da dove vengono i file lo dice il percorso intero.
+        const delFile = Accaduti.provenienzaDelFile({ percorsi: file.map((f) => f.percorso) });
+        Accaduti.azioneDalPunto('RIMETTI_FILE', { percorsi: file.map((f) => f.nome) },
+          rimessi.length ? { eseguita: true, fatto: `Rimessi dal cestino ${rimessi.length} su ${file.length}` } : { eseguita: false, errore: no.perche }, { ...dallaRisposta(msg), delFile });
       } catch (_) {}
     }
     return { ok: !!esiti.length && !no, esiti };

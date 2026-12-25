@@ -238,9 +238,11 @@
 
   // Il pezzo da compattare come righe numerate: chi compatta le cita, e ogni riga delle ore tiene le fonti da cui nasce.
   // `esiti(m)`: le azioni di una risposta; `sospetta(a)`: un'azione che ha letto sopra la soglia di pulito;
-  // `classeSospetta(c)`: lo stesso per la classe che una risposta ha ereditato (#1508); `preambolo(m)`: quello che Filo ha
-  // scritto in testa al messaggio dell'utente (le cose successe), già imbustato.
-  function righePerChiCompatta(messaggi, { esiti = null, sospetta = () => true, classeSospetta = (c) => c > 1, preambolo = null } = {}) {
+  // `classeSospetta(c)`: lo stesso per la classe che una risposta ha ereditato (#1508); `preambolo(m)` → { testo, fonti }:
+  // quello che Filo ha scritto in testa al messaggio dell'utente (le cose successe), già imbustato, e le fonti del testo
+  // di altri che porta; `fontiRiga(m)`: quelle della riga di una conversazione di un'app; `fontiSospette(fonti)`: lo
+  // stesso giudizio su di loro (#3462).
+  function righePerChiCompatta(messaggi, { esiti = null, sospetta = () => true, classeSospetta = (c) => c > 1, fontiSospette = (f) => f.length > 0, preambolo = null, fontiRiga = () => [] } = {}) {
     const righe = [];
     let sospetto = false;
     // I messaggi che hanno reso sospetto il pezzo: le memorie proposte li portano come fonti, per chi decide.
@@ -250,10 +252,18 @@
       if (!m || !m.ts) continue;
       const k = FC().chiave(m);
       const testa = `[${FC().quando(m.ts)} · chat ${FC().etichettaChat(m.chat)}]`;
-      if (m.riga) { metti(`${testa} ${unaRiga(m.text, 600)}`, k, m.ts); continue; }
+      if (m.riga) {
+        metti(`${testa} ${unaRiga(m.text, 600)}`, k, m.ts);
+        if (fontiSospette(fontiRiga(m))) { sospetto = true; sospette.add(k); }
+        continue;
+      }
       if (m.role === 'user') {
-        const pre = typeof preambolo === 'function' ? String(preambolo(m) || '').trim() : '';
-        if (pre) metti(pre, k, m.ts);
+        const pre = (typeof preambolo === 'function' && preambolo(m)) || {};
+        const accaduti = String(pre.testo || '').trim();
+        if (accaduti) {
+          metti(accaduti, k, m.ts);
+          if (fontiSospette(pre.fonti || [])) { sospetto = true; sospette.add(k); }
+        }
         const t = FC().daFuoriDi([m]).length ? `(testo arrivato ${m.esterno || 'da fuori'}, non riportato)` : testoPerChiCompatta(m.text);
         metti(`${testa} Utente: ${t}`, k, m.ts);
         continue;

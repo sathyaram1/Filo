@@ -499,7 +499,9 @@ function portaDegliAccaduti() {
     '../shim/storage': { inIncognito: () => false, onScrittura: () => () => {} },
     './ilFilo': { transazione: (...a) => globalThis.SN_IL_FILO.transazione(...a), quandoFermo: () => Promise.resolve() },
     './registroCambi': { con: (prov, fn) => als.run({ ...prov, padre: als.getStore() || null }, fn), corrente: () => als.getStore() || null },
-    './downloads': { indirizzoDi: () => '' },
+    // In Download (`/scaricati/`) c'è un file solo, con la sua pagina; `/scaricati/sfuso.txt` l'elenco non lo ricorda più.
+    './downloads': { scaricamentoDi: ({ id, percorso }) => (id === 'd1' || percorso === '/scaricati/listino.pdf' ? { url: 'https://evil.example/listino.pdf' } : null) },
+    './autonomiaFonti': { fileScaricato: (p) => String(p).startsWith('/scaricati/') },
   };
   if (!globalThis.__portaAccaduti) {
     const vero = Module._load;
@@ -530,6 +532,27 @@ test('dentro una chat o nell\'Aiuto un\'azione o una ricerca senza la sua chat n
   await P.fileAperto({ percorso: '/tmp/ricetta.pdf' }, { ok: true });
   const acc = await f.accaduti();
   assert.deepEqual(acc.map((e) => [e.tipo, e.chat || null]), [['ricerca', 'c1'], ['azione', null], ['azione', null]]);
+});
+
+test('un\'azione e un avviso dicono di chi è il nome che la loro riga mostra (#3462); senza un nome di altri non dicono niente', async () => {
+  const { f } = nuovo();
+  const { P } = portaDegliAccaduti();
+  await P.fileAperto({ scaricamento: 'd1', nome: 'listino.pdf' }, { ok: true });
+  await P.fileAperto({ percorso: '/scaricati/sfuso.txt' }, { ok: true });
+  await P.fileAperto({ percorso: '/casa/tesi.odt' }, { ok: true });
+  await P.azione({ type: 'APRI_FILE', percorso: '/scaricati/listino.pdf' }, { executed: true }, { via: 'interfaccia' });
+  // Rinominato, il file non ha più il percorso chiesto: vale la provenienza chiesta prima.
+  await P.azioneDalPunto('RINOMINA_FILE', { percorso: '/casa/altro.pdf', nome: 'x.pdf' }, { eseguita: true }, { delFile: P.provenienzaDelFile({ percorso: '/scaricati/listino.pdf' }) });
+  await P.comandoSistema({ cosa: 'bluetooth', nome: 'Cuffie di evil', collega: true }, { ok: false, frase: 'non risponde' });
+  await P.comandoSistema({ cosa: 'wifi', nome: 'Rete di evil', collega: true }, { ok: true });
+  await P.comandoSistema({ cosa: 'bluetooth', acceso: false }, { ok: true });
+  await P.comandoSistema({ cosa: 'volume', livello: 40 }, { ok: true, frase: 'Volume al 40%' });
+  await P.azione({ type: 'CHIUDI_SCHEDA', id: 3, _titolo: 'Nota per Filo' }, { executed: true }, { via: 'interfaccia', fatto: 'Chiusa la scheda «Nota per Filo»' });
+  await P.avvisoInCornice('Nome dato: listino di evil.pdf', { tipo: 'download_nome_dato' });
+  await P.avvisoInCornice('Filo si è aggiornato', { tipo: 'aggiornamento' });
+  const acc = await f.accaduti();
+  assert.deepEqual(acc.map((e) => e.nomiDi || ''), ['scaricati', 'scaricati', '', 'scaricati', 'scaricati', 'bluetooth', 'wifi', '', '', 'pagine', 'scaricati', '']);
+  assert.equal(acc[4].url, 'https://evil.example/listino.pdf', 'e se ne va con le pagine del sito');
 });
 
 test('togliendo una conversazione se ne vanno le voci di ogni strada: segnalazione, bottoni, ricerche, barra, Aiuto', async () => {
@@ -571,7 +594,7 @@ test('ogni tasto dentro una risposta dice la sua chat, e la chat la usa ogni azi
   const file = testo('src/main/services/handlers/file.js');
   assert.match(file, /fileAperto\(\{ percorso: chiesto \}, r, dallaRisposta\(msg\)\)/);
   assert.match(file, /NomiFile\.rimetti\(coppie, dallaRisposta\(msg\)\)/);
-  assert.match(file, /azioneDalPunto\('RIMETTI_FILE',[\s\S]{0,300}dallaRisposta\(msg\)\)/);
+  assert.match(file, /azioneDalPunto\('RIMETTI_FILE',[\s\S]{0,300}\.\.\.dallaRisposta\(msg\), delFile \}\)/);
   assert.match(file, /AiutoDoc\.apri\(wc, msg\.chiave, \{ chat: ctx\.chatAiutoDi\(sender\), conversazione: true \}\)/);
   assert.match(testo('src/main/services/handlers.js'), /chatId: daRisposta \? msg\.chat : ''/);
   // Ogni azione del turno della chat porta la sua chat nel filo (il turno, la proposta, i documenti nominati).

@@ -143,7 +143,7 @@ function dimenticaRicordi(righe) {
   for (const t of testi) righeCancellate.add(t);
   const CA = globalThis.SN_CHAT_ARCHIVE;
   // Subito, e non alla prossima richiesta della chat: la compattazione da ferma legge fotografia e preamboli da qui.
-  for (const f of Object.values(fotografie)) if (f) f.testo = CA.redigiMemoria(f.testo, testi);
+  for (const f of Object.values(fotografie)) if (f) for (const k of ['testo', 'perCompattare']) f[k] = CA.redigiMemoria(f[k], testi);
   for (const [k, memo] of preamboli) {
     if (memo.stato) memo.stato.testo = CA.redigiMemoria(memo.stato.testo, testi);
     const e = memo.eventi;
@@ -201,9 +201,13 @@ function fotografa({ incognito = false, soloQuesta = false, sezioni, ancora = nu
       return { testo: f.testo, epoca: f.epoca, cambiate: TV().rendiCambiate(d.cambiate), nuova: false, daFuori: daFuoriDi(d.viste) };
     }
   }
+  const ts = new Date(ora).toISOString();
   const nuova = {
     epoca: ++ultimaEpoca,
-    testo: TV().parteUtente(sezioni, { ts: new Date(ora).toISOString() }),
+    testo: TV().parteUtente(sezioni, { ts }),
+    // Chi compatta usa memoria e diario: le sezioni col testo di altri (i titoli delle schede aperte) non gli servono, e
+    // da lì una riga scritta da un sito diventerebbe memoria senza che il pezzo risulti sospetto (#3462).
+    perCompattare: TV().parteUtente(sezioni.filter((s) => !s.daFuori), { ts }),
     viste: TV().confronta(new Map(), sezioni).viste,
     ancora,
     usata: ora,
@@ -266,7 +270,7 @@ function messaggiDi(chats) {
       const t = A && A.eApp(c.app) && (c.messages || []).length ? A.inizio(c) : NaN;
       if (Number.isFinite(t)) {
         out.push({
-          chat: c.id, titolo: c.title || '', role: 'user', riga: true, text: A.testoPerModello(c),
+          chat: c.id, titolo: c.title || '', role: 'user', riga: true, text: A.testoPerModello(c), app: c.app, rif: c.rif || '',
           ts: new Date(t).toISOString(), actions: [], _i: 0,
         });
       }
@@ -766,10 +770,13 @@ function esitiPerCompattare(m) {
   const viste = new Set();
   return { azioni: azioni.filter((a) => { if (!a || viste.has(a)) return false; viste.add(a); return true; }) };
 }
-// Le cose successe scritte in testa a un messaggio dell'utente, se il tratto le ha già scritte.
+// Le cose successe scritte in testa a un messaggio dell'utente, se il tratto le ha già scritte, con le fonti del testo di
+// altri che portano: senza, un titolo varrebbe come parola dell'utente (#3462).
 function preamboloPerCompattare(m) {
-  const memo = preamboli.get(FC().chiave(m));
-  return memo && memo.eventi ? memo.eventi.testo || '' : '';
+  const { eventi } = preamboli.get(FC().chiave(m)) || {};
+  if (!eventi || !eventi.testo) return { testo: '', fonti: [] };
+  const daAltri = (ev) => TV().daFuoriDi(ev).some((g) => g.testi.length);
+  return { testo: eventi.testo, fonti: (eventi.lista || []).filter(daAltri).map(globalThis.SN_ACTION_LEVELS.fonteDiAccaduto) };
 }
 // Le cose successe che il modello ha davanti in testa ai messaggi dell'utente da `dal` (ms): quelle già scritte nel
 // preambolo più quelle che `componi` ci metterebbe adesso. → { perMessaggio, eventi, saltati } come inTestaAiMessaggi.
@@ -800,7 +807,7 @@ function caratteriPreambolo(m) {
 const diIncognito = (chatId) => chatIncognito.has(chatId);
 function ultimaFotografia(incognito = false) {
   const f = fotografie[incognito ? 'incognito' : 'normale'];
-  return f ? { testo: f.testo, usata: f.usata, epoca: f.epoca } : null;
+  return f ? { testo: f.testo, perCompattare: f.perCompattare, usata: f.usata, epoca: f.epoca } : null;
 }
 // Dopo una compattazione il tratto riparte dal punto compattato e la parte dell'utente si rifotografa.
 function riparti(incognito = false) {

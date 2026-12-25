@@ -882,15 +882,15 @@ function percorsoDi(id, scope = '') {
   return rec && rec.state === 'completed' ? (rec.savePath || '') : '';
 }
 
-// Il sito da cui è arrivato un file scaricato (per id o per percorso), '' se non è uno scaricamento: le azioni sul file
-// se ne vanno con le pagine di quel sito (#1561).
-function indirizzoDi({ id, percorso } = {}) {
+// Lo scaricamento di un file, per id o per percorso: `{ url }` col sito da cui è arrivato ('' se non è una pagina: un
+// blob), null se non è uno scaricamento. Le azioni sul file se ne vanno con le pagine di quel sito (#1561).
+function scaricamentoDi({ id, percorso } = {}) {
   let rec = id != null ? records.get(String(id)) : null;
   if (!rec && typeof percorso === 'string' && percorso) {
     const p = path.resolve(percorso);
     for (const r of records.values()) if (r.savePath && stessoPercorso(r.savePath, p)) { rec = r; break; }
   }
-  return rec && /^https?:\/\//i.test(String(rec.url || '')) ? rec.url : '';
+  return rec ? { url: /^https?:\/\//i.test(String(rec.url || '')) ? rec.url : '' } : null;
 }
 
 async function rimettiNome(id, scope = '') {
@@ -1901,7 +1901,7 @@ module.exports = {
   HISTORY_LIMIT,
   rinominato,
   percorsoDi,
-  indirizzoDi,
+  scaricamentoDi,
   rimettiNome,
   attachSession,
   forgetScope,

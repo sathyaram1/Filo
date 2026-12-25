@@ -38,7 +38,8 @@
   const elenco = (voci) => ({ elenco: voci.map(String) });
   // #575 — quello che il motore riporta da una pagina l'ha scritto il sito: fonte d'autore ignoto, come una pagina letta.
   const fonteAgita = (a, out) => (out && out.paginaAgita && out.testo
-    ? { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho letto una pagina aperta in una tua scheda' } : null);
+    ? { ...PAGINA_AGITA } : null);
+  const PAGINA_AGITA = Object.freeze({ classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho letto una pagina aperta in una tua scheda' });
   // Lo scontrino ha cinque campi fissi, riempiti dal motore (src/shared/agirePagina.js): un numero ignoto è un trattino.
   function righeScontrino(s) {
     const x = s || {};
@@ -100,6 +101,45 @@
   const MOTIVI_CHIUSE = { riassunti: 'ho letto il riassunto di una scheda chiusa, fatto col testo del sito', titoli: 'ho letto i titoli delle schede chiuse, scritti dai siti' };
   const fonteSchedeChiuse = (schede) => fonteDiPagine(schede, 'schedeChiuse', MOTIVI_CHIUSE);
 
+  // Un documento dell'editor, letto intero o solo nominato: un peso solo.
+  const fonteDocumento = (id) => ({ classe: 2, campo: 'file', chiave: `editor:${id ?? ''}`, motivo: 'ho letto un file dell\'editor' });
+
+  // Una cosa successa che porta testo di altri (SN_TRATTO_VIVO.daFuoriDi), con la classe e la chiave che ha quando la
+  // riporta uno strumento: soglia e spostamenti valgono uguale (#3462). Un tipo che qui manca vale autore ignoto.
+  function fonteDiAccaduto(ev) {
+    const ignota = (k) => ({ classe: 5, campo: null, chiave: `accaduti:${k}`, motivo: 'ho letto una cosa successa con un testo che non hai scritto tu' });
+    switch (ev && ev.tipo) {
+      case 'navigazione': return fonteDiPagine([ev], 'visitate', MOTIVI_VISITATE);
+      case 'download': return { ...NOMI_SCARICATI };
+      case 'file': return fonteDocumento(ev.file);
+      case 'sistema': return { ...(ev.cosa === 'bluetooth' ? NOMI_BLUETOOTH : NOMI_WIFI) };
+      // Un'azione o un avviso pesano come il nome che mostrano (`nomiDi`, SN_FILO_ACCADUTI.NOMI_DI).
+      case 'azione':
+      case 'notifica':
+        switch (ev.nomiDi) {
+          case 'scaricati': return { ...NOMI_SCARICATI };
+          case 'bluetooth': return { ...NOMI_BLUETOOTH };
+          case 'wifi': return { ...NOMI_WIFI };
+          case 'pagine': return fonteDiPagine([{}], 'visitate', MOTIVI_VISITATE);
+          case 'etichette': return { ...PAGINA_AGITA };
+          case 'timer': return ignota('timer.scattato');
+          default: return ignota(ev.tipo);
+        }
+      // Il nome di un timer lo può aver scritto un modello che leggeva una pagina (#592.4).
+      default: return ignota((ev && ev.tipo) || '');
+    }
+  }
+
+  // La riga di una conversazione dell'Editor o dei Mazzi porta il nome del file, del documento o del mazzo, che può averlo
+  // scelto un altro; quella dell'Aiuto solo il sito. `scaricato(id)`: se il file del codice con quell'id è scaricato.
+  function fonteDellaConversazione({ app, rif } = {}, { scaricato = () => true } = {}) {
+    const [primo, id = ''] = String(rif || '').split(':');
+    if (app === 'mazzi') return { classe: 2, campo: null, chiave: `mazzi:${rif || ''}`, motivo: 'ho letto il nome di un mazzo' };
+    if (app !== 'editor') return null;
+    if (primo === 'codice') return scaricato(id) ? { ...NOMI_SCARICATI } : null;
+    return fonteDocumento(primo);
+  }
+
   // Le voci del menu dell'account (#1615), coi nomi che un modello usa anche fuori dall'enum: '' se non è nessuna.
   const ALIAS_ACCOUNT = { accedi: 'accedi', entra: 'accedi', login: 'accedi', collega_google: 'collega_google', collega: 'collega_google', esci: 'esci', logout: 'esci' };
   function cosaAccount(a) {
@@ -133,6 +173,7 @@
   // L'uscita di un comando prende la classe di ciò che ha letto (#2987), dall'analisi del classificatore, mai dal modello.
   // Nel dubbio la regola di sempre, classe 4; «nessuna fonte» solo per una lettura nota nel perimetro (livello 1).
   const USCITA_DI_UN_COMANDO = Object.freeze({ classe: 4, campo: 'terminale', chiave: 'terminale:uscita', motivo: 'ho letto l\'uscita di un comando' });
+  const NOMI_SCARICATI = Object.freeze({ classe: 5, campo: 'terminale', chiave: 'nomi:scaricati', motivo: 'ho letto i nomi dei file scaricati' });
   const NOMI_NEL_MOTIVO = 3;
   const nomeDi = (p) => String(p).split(/[\\/]/).filter(Boolean).pop() || String(p);
   // La chiave di un file letto, uguale per il comando e per LEGGI_DOCUMENTO (uno spostamento vale per le due strade):
@@ -175,7 +216,7 @@
       });
     }
     const nomi = u.filter((x) => x.tipo === 'nomi');
-    if (nomi.some((x) => x.scaricato)) fonti.push({ classe: 5, campo: 'terminale', chiave: 'nomi:scaricati', motivo: 'ho letto i nomi dei file scaricati' });
+    if (nomi.some((x) => x.scaricato)) fonti.push({ ...NOMI_SCARICATI });
     else if (nomi.some((x) => !x.dentro)) fonti.push({ ...USCITA_DI_UN_COMANDO });
     if (fonti.length) return fonti.reduce((a, b) => (b.classe > a.classe ? b : a));
     let livello = 3;
@@ -241,10 +282,10 @@
   function nomiDiSistema(a, out, cosa) {
     if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
     if (!global.SN_SISTEMA.nomiLetti(out).length && !(a && a._nomeTrovato === true)) return null;
-    return cosa === 'wifi'
-      ? { classe: 3, campo: null, chiave: 'sistema:wifi', motivo: 'ho letto i nomi delle reti Wi-Fi, che non hai scritto tu' }
-      : { classe: 3, campo: null, chiave: 'sistema:bluetooth', motivo: 'ho letto i nomi dei dispositivi Bluetooth, che non hai scritto tu' };
+    return { ...(cosa === 'wifi' ? NOMI_WIFI : NOMI_BLUETOOTH) };
   }
+  const NOMI_WIFI = Object.freeze({ classe: 3, campo: null, chiave: 'sistema:wifi', motivo: 'ho letto i nomi delle reti Wi-Fi, che non hai scritto tu' });
+  const NOMI_BLUETOOTH = Object.freeze({ classe: 3, campo: null, chiave: 'sistema:bluetooth', motivo: 'ho letto i nomi dei dispositivi Bluetooth, che non hai scritto tu' });
 
   function prefBuilt(action, attuali) {
     const P = global.SN_PREF;
@@ -1107,7 +1148,7 @@
       // quindi la lettura on-demand dei documenti dell'editor non partiva mai.
       costo: 0,
       campo: 'file',
-      fonte: (a, out) => (out.text ? { classe: 2, campo: 'file', chiave: `editor:${a.fileId ?? a.id ?? ''}`, motivo: 'ho letto un file dell\'editor' } : null),
+      fonte: (a, out) => (out.text ? fonteDocumento(a.fileId ?? a.id) : null),
       describe: (a) => {
         const id = a && (a.fileId ?? a.id ?? a.file);
         return id ? ['Leggere per intero un documento dell\'editor ', cit(String(id), true)] : 'Leggere per intero un documento dell\'editor';
@@ -2581,5 +2622,5 @@
   const LOTTO_ELIMINA = 200;
   const LOTTO_RINOMINA = 40;
 
-  global.SN_ACTION_LEVELS = { citazione: cit, REGISTRY, LETTURE, diSolaLettura, natura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, ingressi, describe, describeParts, motivoFor, cartellaInFrase, partiDelComando, percheDelComando, avvisoDelComando, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, descrizioneImmagineDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
+  global.SN_ACTION_LEVELS = { citazione: cit, REGISTRY, LETTURE, diSolaLettura, natura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, fonteDiAccaduto, fonteDellaConversazione, ingressi, describe, describeParts, motivoFor, cartellaInFrase, partiDelComando, percheDelComando, avvisoDelComando, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, descrizioneImmagineDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

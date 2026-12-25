@@ -125,9 +125,9 @@ test('tolta e poi cancellata dal quaderno: né le cose successe né la fotografi
   await rispondi('aa11', t0 + 4 * MIN);
   await cancella();
   const m = { chat: 'aa11', ts: iso(t0 + 3 * MIN), role: 'user' };
-  assert.ok(Contesto.preamboloPerCompattare(m).includes('DIMENTICA'), 'la cosa successa resta');
-  assert.ok(!Contesto.preamboloPerCompattare(m).includes(RIGA), 'chi compatta da fermo la rilegge');
-  assert.ok(!Contesto.ultimaFotografia(false).testo.includes(RIGA), 'la fotografia tenuta la riporta');
+  assert.ok(Contesto.preamboloPerCompattare(m).testo.includes('DIMENTICA'), 'la cosa successa resta');
+  assert.ok(!Contesto.preamboloPerCompattare(m).testo.includes(RIGA), 'chi compatta da fermo la rilegge');
+  for (const k of ['testo', 'perCompattare']) assert.ok(!Contesto.ultimaFotografia(false)[k].includes(RIGA), `la fotografia tenuta la riporta (${k})`);
   assert.ok(!(await chiedi('aa11', 'altro', t0 + 5 * MIN)).includes(RIGA));
 });
 

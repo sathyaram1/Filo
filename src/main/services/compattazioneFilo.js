@@ -46,6 +46,8 @@ const _dip = {
     try { aut = (await globalThis.SN_STORAGE.getSettings()).autonomia || {}; } catch (_) {}
     return aut;
   },
+  fileDelCodice: () => require('./fileCodice').elenco(),
+  fileScaricato: (percorso) => !!require('./downloads').scaricamentoDi({ percorso }) || require('./autonomiaFonti').fileScaricato(percorso),
   cartella: () => path.join(require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') ||require('electron').app.getPath('userData'), 'filo'),
 };
 
@@ -126,6 +128,22 @@ async function giudice() {
       return !!f && sopra([f]);
     },
     classeSospetta: (c) => sopra([{ classe: c, campo: 'web', chiave: 'filo:tratto', motivo: '' }]),
+    fontiSospette: sopra,
+  };
+}
+
+// Le fonti del nome nella riga di una conversazione dell'Editor o dei Mazzi. Un file del codice uscito dall'elenco vale
+// scaricato: da dove veniva non lo dice più nessuno.
+async function fontiDelleRighe(pezzo) {
+  if (!pezzo.some((m) => m && m.riga)) return () => [];
+  let file = [];
+  try { file = await _dip.fileDelCodice(); } catch (_) {}
+  const perId = new Map(file.map((f) => [f.id, f.percorso]));
+  return (m) => {
+    const f = globalThis.SN_ACTION_LEVELS.fonteDellaConversazione(m, {
+      scaricato: (id) => !perId.has(id) || _dip.fileScaricato(perId.get(id)),
+    });
+    return f ? [f] : [];
   };
 }
 
@@ -188,7 +206,7 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
   // Un pezzo enorme (il primo giro su giorni di filo mai compattati) va a pezzi: il resto lo prende la prossima. Con la
   // parte dell'utente davanti, chi compatta resta sotto il listino.
   const foto = CF().ultimaFotografia(incognito);
-  const parteUtente = foto ? foto.testo : '';
+  const parteUtente = foto ? foto.perCompattare : '';
   const budget = Math.max(L().MAX_MESSAGGIO, Math.min(L().MAX_INGRESSO, L().LISTINO - L().MARGINE - FC().stimaToken(L().ISTRUZIONI + parteUtente)));
   let fine = 0;
   let peso = 0;
@@ -210,7 +228,7 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
   if (!pezzo.length) return { fatto: false, motivo: 'niente' };
   const g = await giudice();
   const { righe, sospetto, sospette } = L().righePerChiCompatta(pezzo, {
-    esiti: CF().esitiPerCompattare, preambolo: CF().preamboloPerCompattare, sospetta: g.sospetta, classeSospetta: g.classeSospetta,
+    esiti: CF().esitiPerCompattare, preambolo: CF().preamboloPerCompattare, fontiRiga: await fontiDelleRighe(pezzo), ...g,
   });
   const messages = L().richiesta({ parteUtente, righe });
   let testo = '';

@@ -82,7 +82,7 @@ function pulisci(stato) {
   }
   const viste = (Array.isArray(stato && stato.viste) ? stato.viste : carte)
     .filter((c) => c && typeof c === 'object' && c.id && !c.chiusa)
-    .map((c) => ({ id: testo(c.id), testo: testo(c.testo), indirizzo: sito(c.indirizzo) }));
+    .map((c) => ({ id: testo(c.id), testo: testo(c.testo), indirizzo: sito(c.indirizzo), tipo: testo(c.tipo) }));
   return { carte, altre, aperta, tema: { vars }, colonna, viste };
 }
 
@@ -205,7 +205,7 @@ class AvvisiSopraPagina {
       if (c.chiusa) continue;
       ora.set(c.id, c.testo);
       if (prima.get(c.id) === c.testo) continue;
-      try { require('./services/accaduti').avvisoInCornice(c.testo, { incognito: !!(this.win && this.win._filoIncognito), url: c.indirizzo }); } catch (_) {}
+      try { require('./services/accaduti').avvisoInCornice(c.testo, { incognito: !!(this.win && this.win._filoIncognito), url: c.indirizzo, tipo: c.tipo }); } catch (_) {}
     }
     this.viste = ora;
   }
