@@ -176,4 +176,6 @@ async function nomeInUso() {
 module.exports = {
   crea, gareggia, parte, giaPronta, NON_ANCORA, nomeInUso,
   avvia: (messaggio, opts) => app().avvia(messaggio, opts),
+  prepara: (messaggio, opts) => app().prepara(messaggio, opts),
+  accesa: (settings) => app().accesa(settings),
 };
