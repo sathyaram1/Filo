@@ -995,6 +995,9 @@
       case 'lunghezzaRisposte.testi': return tettoRisposte($('lunghezzaTesti').value);
       case 'lunghezzaRisposte.brevi': return tettoRisposte($('lunghezzaBrevi').value);
       case 'corsiaVeloce.soglia': return sogliaCorsia($('corsiaSoglia').value);
+      case 'corsiaVeloce.bozza': return $('corsiaBozza').checked;
+      case 'ricordi.soglia': return sogliaRicordi($('ricordiSoglia').value);
+      case 'ricordi.massimo': return window.SN_DOMANDE_TURNO.massimoIn($('ricordiMassimo').value);
       case 'avvisoCrediti.attivo': return $('avvisoCreditiAttivo').checked;
       case 'avvisoCrediti.giorni': return sogliaCrediti('giorni', $('avvisoCreditiGiorni').value);
       case 'avvisoCrediti.percento': return sogliaCrediti('percento', $('avvisoCreditiPercento').value);
