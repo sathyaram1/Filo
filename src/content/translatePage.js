@@ -938,7 +938,7 @@
       const tagliata = res?.ok && CE && CE.troncata(res.finishReason) ? CE.erroreTagliata(res.finishReason) : null;
       if (res?.ok && String(res.text || '').trim()) return { ok: true, text: res.text, ...(tagliata ? { tagliata } : {}) };
       answeredEmpty = !!(res && res.ok);
-      if (attempt) return { ok: false, error: answeredEmpty ? null : errFrom(res) };
+      if (attempt || res?.code === TROPPE) return { ok: false, error: answeredEmpty ? null : errFrom(res) };
     }
     return { ok: false, error: errFrom(null) };
   }
