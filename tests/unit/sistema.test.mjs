@@ -190,8 +190,15 @@ test('assemble chiede al lettore del main, e per la home no', async () => {
   let chieste = 0;
   globalThis.SN_SISTEMA_MAIN = { statoPerChat: async () => { chieste += 1; return PIENO; } };
   try {
-    const chat = await FS.assemble({ creditiFreschi: true });
+    const chat = await FS.assemble();
     assert.match(chat.stateText, /Batteria: 42%/);
+    assert.equal(chieste, 1);
+    // #3271 — un turno di chat prende l'ultima lettura con la sua ora, senza aspettarne una; mai letto è sconosciuto.
+    const sezione = async () => (await FS.assemble({ subito: true })).sezioniChat.find((s) => s.chiave === 'SISTEMA').testo;
+    globalThis.SN_SISTEMA_MAIN.statoSubito = () => ({ ...PIENO, letto: new Date(2026, 11, 20, 9, 5).getTime() });
+    assert.match(await sezione(), /letto dal computer 20\/12.*09:05[\s\S]*Batteria: 42%/);
+    globalThis.SN_SISTEMA_MAIN.statoSubito = () => null;
+    assert.match(await sezione(), /mai letto finora[\s\S]*sconosciuti/);
     assert.equal(chieste, 1);
     const home = await FS.assemble({ sistema: false });
     assert.ok(!home.stateText.includes('SISTEMA'), 'il messaggio della home resta in cache: niente batteria lì');
