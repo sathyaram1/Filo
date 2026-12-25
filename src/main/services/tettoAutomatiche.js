@@ -12,8 +12,11 @@ const GRUPPI = Object.freeze({
   spellcheck_semantic: 'correttore',
   spellcheck_context: 'correttore',
   prefetch_link_judge: 'precarico',
+  translate_page: 'traduzione',
 });
-const TETTI = Object.freeze({ spiegazioni: 120, correttore: 300, precarico: 60 });
+const TETTI = Object.freeze({ spiegazioni: 120, correttore: 300, precarico: 60, traduzione: 120 });
+// La pagina intera la chiede l'utente: conta solo la sezione aperta, che si traduce da sola e lo dichiara (`daSola`).
+const SOLO_DICHIARATE = new Set(['traduzione']);
 
 // Il tetto toccato si dice nella scheda e si conta qui, per ogni gruppo: due copie avevano già smesso di coincidere (#1985).
 function avvisoDelTetto(wc, fermo, frase) {
