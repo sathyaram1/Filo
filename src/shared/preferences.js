@@ -3202,7 +3202,7 @@
     // ── #3271: la bozza letta prima dell'invio, e i ricordi che entrano da soli ──
     {
       scrive: ['corsiaVeloce.bozza'],
-      aiuto: 'true | false (mentre l\'utente scrive nella home, a ogni pausa il testo va al modello della corsia veloce, anche se poi lo cancella: all\'invio la risposta parte circa 0,3 secondi prima, per circa 0,16 $ al mese; spento, il testo parte solo quando lo manda)',
+      aiuto: 'true | false (mentre l\'utente scrive nella home, a ogni pausa il testo va al modello della corsia veloce, anche se poi lo cancella: all\'invio la risposta parte circa 0,3 secondi prima, per circa 0,28 $ al mese; spento, il testo parte solo quando lo manda)',
       costo: 1,
       keys: ['prepara_mentre_scrivo', 'preparati mentre scrivo', 'prepararsi mentre scrivo', 'prepara la risposta mentre scrivo', 'leggi mentre scrivo',
         'leggere mentre scrivo', 'bozza della chat', 'bozza mentre scrivo', 'corsiaveloce.bozza'],
