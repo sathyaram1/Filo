@@ -260,9 +260,9 @@ stesso comando.
   la risposta di una consegna già registrata; se al rilancio torna, l'ultima
   riga dice di fermarti), «GITHUB NON RISPONDE AL SERVER»
   (dichiara il guasto `guasto: github` nel rilascio) e «GITHUB HA FINITO LE
-  RICHIESTE DEL SERVER» (non è un guasto: rilascia senza `--guasto`, il lavoro
-  torna in coda da solo quando ripartono; se mancano pochi minuti lo strumento
-  le aspetta da sé).
+  RICHIESTE DEL SERVER» o «GITHUB HA CHIESTO UNA PAUSA AL SERVER» (non è un
+  guasto: rilascia senza `--guasto`, il lavoro torna in coda da solo quando
+  ripartono; se mancano pochi minuti lo strumento le aspetta da sé).
 - **exit 1 con "NESSUN BIGLIETTO"**: il server non è stato nemmeno chiamato, si
   è perso il promemoria del biglietto: non è un guasto né un rifiuto. Ripeti lo
   stesso comando con `--ticket <codice>` (il codice è nelle istruzioni con cui
