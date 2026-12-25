@@ -107,7 +107,8 @@ test('#2806.1: GitHub che non risponde al server → lo strumento aspetta, poi U
 
 // ── #3536: il server ha finito le richieste a GitHub ─────────────────────────────────────────────────────────────────
 
-const limite = (fraMs) => ({ status: 503, body: { ok: false, reason: 'github_limite', detail: 'GitHub ha finito le richieste concesse al server', riparteAlle: new Date(Date.now() + fraMs).toISOString() } });
+const limite = (fraMs) => ({ status: 503, body: { ok: false, reason: 'github_limite', detail: 'GitHub ha finito le richieste concesse al server', riparteAlle: new Date(Date.now() + fraMs).toISOString(), limiteTipo: 'conto' } });
+const inPausa = (fraMs) => { const r = limite(fraMs); Object.assign(r.body, { detail: 'GitHub ha chiesto al server una pausa per troppe richieste ravvicinate', limiteTipo: 'secondario' }); return r; };
 
 test('#3536 ripartenza vicina: la consegna aspetta quell\'ora e passa da sola, senza insistere prima', async () => {
   pause.length = 0;
