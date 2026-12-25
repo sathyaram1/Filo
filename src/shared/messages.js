@@ -1149,6 +1149,9 @@
     // Risposta: { ok, text, actions: [...], model, costEur }
     // Solo dalle pagine di Filo: la risposta porta quello che Filo ha letto (pagine, documenti, comandi).
     FILO_CHAT: 'filo_chat',
+    // La bozza nel campo della home, a ogni pausa (#3271): { testo } si prepara la risposta della corsia veloce, vuoto la
+    // butta. Niente si esegue o si archivia prima di FILO_CHAT con lo stesso testo. Solo pagine di Filo. → { ok, pronta }
+    FILO_BOZZA: 'filo_bozza',
     // Ferma il turno di chat in corso (#578): { reqId } è il `reasoningReqId` del turno. Solo pagine di Filo, e solo
     // la scheda che l'ha avviato. Le azioni già partite finiscono, nessuna nuova parte. → { ok, fermato }
     FILO_CHAT_STOP: 'filo_chat_stop',
