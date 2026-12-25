@@ -289,14 +289,21 @@
   }
 
   // I nomi che un esito di BLUETOOTH o WIFI fa leggere al modello senza che li abbia chiesti (l'elenco, i candidati di
-  // un nome ambiguo, i nuovi in vista di #2396): una regola per le uscite e per l'autonomia (#2305). Il nome di un
+  // un nome ambiguo, i dispositivi nuovi e le reti nuove in vista): una regola per le uscite e per l'autonomia (#2305). Il nome di un
   // collegamento è quello chiesto.
   function nomiLetti(out) {
     const o = out && typeof out === 'object' ? out : {};
     const di = (l) => (Array.isArray(l) ? l.map((x) => x && x.nome) : []);
-    return [...di(o.elenco), ...di(o.nuovi), ...(Array.isArray(o.candidati) ? o.candidati : [])]
+    return [...di(o.elenco), ...di(o.nuovi), ...di(o.nuove), ...(Array.isArray(o.candidati) ? o.candidati : [])]
       .filter((n) => typeof n === 'string' && n.trim());
   }
 
-  global.SN_SISTEMA = { CATALOGO, VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti };
+  // #3234 — la lettura di un elenco, a parole: la stessa frase nella ricevuta della conferma, nel diario e per il modello.
+  const FRASI_LETTO =Object.freeze({
+    wifi: 'Lette le reti Wi-Fi conosciute e quelle in vista',
+    bluetooth: 'Letti i dispositivi Bluetooth abbinati',
+    cerca: 'Cercati i dispositivi Bluetooth nuovi',
+  });
+
+  global.SN_SISTEMA = { CATALOGO, VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti, FRASI_LETTO };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

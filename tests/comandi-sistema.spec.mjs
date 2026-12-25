@@ -17,7 +17,7 @@ const PARTENZA = {
 
 // L'esecutore finto cambia la stessa lettura che il lettore finto restituisce: come un computer vero.
 // `lettureFerme`: gli elenchi restano in volo finché la prova non chiama liberaLetture, a qualunque velocità della macchina.
-async function computerFinto(app, { stato = PARTENZA, dispositivi = [], reti = [], negato = null, lettureFerme = false } = {}) {
+async function computerFinto(app, { stato = PARTENZA, dispositivi = [], reti = [], scansione = null, negato = null, lettureFerme = false } = {}) {
   await app.evaluate(async (_, a) => {
     globalThis.__pc = JSON.parse(JSON.stringify(a.stato));
     globalThis.__pcChiamate = [];
@@ -61,7 +61,7 @@ async function computerFinto(app, { stato = PARTENZA, dispositivi = [], reti = [
         if (i >= 0) disp.splice(i, 1);
         return { ok: true };
       },
-      async wifiElenco() { traccia('wifiElenco'); await lettura(); return { ok: true, acceso: pc.wifi.acceso, reti: reti.map((r) => ({ nome: r, attiva: pc.rete.nome === r })), attuale: pc.rete.nome || null }; },
+      async wifiElenco() { traccia('wifiElenco'); await lettura(); return { ok: true, acceso: pc.wifi.acceso, reti: reti.map((r) => ({ nome: r, attiva: pc.rete.nome === r })), attuale: pc.rete.nome || null, ...(a.scansione ? { scansione: a.scansione } : {}) }; },
       async wifiCollega(p) {
         traccia('wifiCollega', p);
         pc.rete = { online: true, tipo: 'wifi', nome: p.rete };
@@ -71,7 +71,7 @@ async function computerFinto(app, { stato = PARTENZA, dispositivi = [], reti = [
     await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__pc);
     // #2400 — i nomi delle reti li dà un modello: qui niente, così le risposte finte restano tutte alla chat.
     globalThis.SN_RETI_WIFI._perProve.usaModelloFinto(null);
-  }, { stato, dispositivi, reti, negato, lettureFerme });
+  }, { stato, dispositivi, reti, scansione, negato, lettureFerme });
 }
 
 const liberaLetture = (app) => app.evaluate(() => { for (const libera of globalThis.__pcLetture.splice(0)) libera(); });
@@ -93,6 +93,10 @@ test.afterEach(async ({ app }) => {
     // Il modello dei nomi delle reti resta spento fino alla fine del file: ridato fra due prove, un giro rimasto in
     // volo dalla prima prendeva le risposte finte della seconda. Lo ridà home-app-wifi.spec.mjs, che lo usa.
   }).catch(() => {});
+  await app.evaluate(() => {
+    if (globalThis.__cercaVera) globalThis.SN_WEB_SEARCH.search = globalThis.__cercaVera;
+    delete globalThis.__cercaVera;
+  }).catch(() => {});
   await ripristina(app).catch(() => {});
 });
 
@@ -110,6 +114,42 @@ test('«alza il volume al 40%» in chat: il volume del computer è al 40% e la v
   await expect(page.locator('.dash-activity-row', { hasText: 'Volume al 40%' }).first()).toBeAttached();
   // Le letture degli elenchi (quella dei dispositivi parte all'apertura della home, #2394) non cambiano niente.
   expect((await chiamate(app)).filter((c) => !/Elenco$/.test(c[0]))).toEqual([['volume', { livello: 40 }]]);
+});
+
+// #3234 — dopo l'OK al modello arrivava solo «Wi-Fi cambiato», e l'utente aveva detto sì per niente.
+test('«controlla il Wi-Fi» con l\'OK chiesto: la risposta dopo la conferma parte con le reti, il segnale e la banda, e così il messaggio dopo', async ({ app }) => {
+  await livelloAutonomia(app, 'conservativo');
+  await computerFinto(app, { reti: ['Casa'], scansione: [
+    { ssid: 'Casa', segnale: 35, sicurezza: 'personale', bande: ['2,4'] },
+    { ssid: 'Casa', segnale: 20, sicurezza: 'personale', bande: ['5'] },
+    { ssid: 'Vicino', segnale: 60, sicurezza: 'personale', bande: ['5'] },
+  ] });
+  const page = await home(app);
+  // Una lettura chiede l'OK solo dopo aver letto cose scritte da altri, come nella conversazione segnalata.
+  await app.evaluate(() => {
+    globalThis.__cercaVera = globalThis.SN_WEB_SEARCH.search;
+    globalThis.SN_WEB_SEARCH.search = async () => ({ provider: 'finto', results: [{ title: 'Lag', url: 'https://esempio.test/', content: 'la banda conta' }] });
+  });
+  await modelloFinto(app, [
+    { toolCalls: [{ id: 'c1', name: 'CERCA_WEB', arguments: JSON.stringify({ query: 'lag wifi' }) }] },
+    { toolCalls: [{ id: 'w1', name: 'WIFI', arguments: JSON.stringify({ elenca: true }) }] },
+    { text: 'Ti chiedo conferma.' },
+    { text: 'La rete Casa trasmette anche a 5 GHz.' },
+  ]);
+  await chiedi(page, 'il Wi-Fi va a scatti, controlla se ho una rete a 5 GHz');
+  await expect.poll(() => confirmText(page), { timeout: 15_000 }).toContain('Leggere le reti Wi-Fi conosciute');
+  await expect.poll(async () => (await chiamateAlModello(app)).length).toBe(3);
+  const prima = 3;
+  await clickConfirm(page, 'ok');
+  await expect(page.locator('.dash-bubble', { hasText: 'trasmette anche a 5 GHz' }).first()).toBeVisible({ timeout: 15_000 });
+  const letteDa = async (n) => JSON.stringify((await chiamateAlModello(app))[n]);
+  const ripresa = await letteDa(prima);
+  expect(ripresa).toContain('Casa (collegato) (segnale 35%, trasmette a 2,4 e 5 GHz)');
+  expect(ripresa).toContain('Vicino (segnale 60%, trasmette a 5 GHz)');
+  expect(ripresa).not.toContain('Wi-Fi cambiato');
+  await chiedi(page, 'e quella del vicino?');
+  await expect.poll(async () => (await chiamateAlModello(app)).length).toBeGreaterThan(prima + 1);
+  expect(await letteDa(prima + 1)).toContain('Vicino (segnale 60%, trasmette a 5 GHz)');
 });
 
 test('«spegni il Bluetooth» in chat e il tasto nel riquadro della home fanno la stessa cosa allo stesso computer', async ({ app }) => {

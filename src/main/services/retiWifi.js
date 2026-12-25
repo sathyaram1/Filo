@@ -37,10 +37,21 @@ function segnaleDa(v) {
   if (n < 0) return Math.max(0, Math.min(100, Math.round(2 * (n + 100))));
   return Math.max(0, Math.min(100, Math.round(n)));
 }
+// #3234 — la banda dalla frequenza, uguale per i tre sistemi: due reti con lo stesso nome vanno a velocità diverse.
+const BANDE = ['2,4', '5', '6'];
+function bandaDaMhz(v) {
+  const n = Number.parseInt(v, 10);
+  if (n >= 2400 && n < 2500) return '2,4';
+  if (n >= 4900 && n < 5925) return '5';
+  return n >= 5925 && n <= 7125 ? '6' : null;
+}
+const bandeNote = (l) => BANDE.filter((b) => Array.isArray(l) && l.includes(b));
 // Le tacche dell'icona: 1 debole, 4 piena. null senza segnale.
 const tacche = (s) => (s == null ? null : s >= 75 ? 4 : s >= 50 ? 3 : s >= 25 ? 2 : 1);
 
-// La scansione come arriva dalle piattaforme: una voce per nome (la più forte), senza le reti nascoste (nessun nome).
+// La scansione come arriva dalle piattaforme: una voce per nome, senza le reti nascoste (nessun nome). Vale il punto
+// d'accesso in uso (`inUso`), se c'è, o il più forte: a chi sta sui 5 GHz lontano dal router il segnale dei 2,4 GHz
+// direbbe che va tutto bene (#3234).
 function pulisciScansione(lista) {
   if (!Array.isArray(lista)) return null;
   const visti = new Map();
@@ -51,8 +62,15 @@ function pulisciScansione(lista) {
     const segnale = segnaleDa(x.segnale);
     const sicurezza = sicurezzaDa(x.sicurezza);
     const prima = visti.get(ssid);
-    if (prima && (prima.segnale ?? -1) >= (segnale ?? -1)) continue;
-    visti.set(ssid, { ssid, segnale, sicurezza, ...(x.profilo ? { profilo: String(x.profilo) } : {}) });
+    // Le bande sono quelle di tutti i punti d'accesso con questo nome, non solo di quello che vale.
+    const bande = bandeNote([...((prima && prima.bande) || []), ...(Array.isArray(x.bande) ? x.bande : [])]);
+    const inUso = x.inUso === true;
+    const tiene = prima && (!!prima.inUso === inUso ? (prima.segnale ?? -1) >= (segnale ?? -1) : !!prima.inUso);
+    if (tiene) {
+      if (bande.length) prima.bande = bande;
+      continue;
+    }
+    visti.set(ssid, { ssid, segnale, sicurezza, ...(inUso ? { inUso } : {}), ...(x.profilo ? { profilo: String(x.profilo) } : {}), ...(bande.length ? { bande } : {}) });
   }
   return [...visti.values()];
 }
@@ -113,6 +131,7 @@ function componi(reti, scansione, { storia = {}, voci = {}, nomiUtente = {}, ora
     const m = modelli[r.nome];
     return {
       ...(s && s.segnale != null ? { segnale: s.segnale, tacche: tacche(s.segnale) } : {}),
+      ...(s && s.bande ? { bande: s.bande } : {}),
       ...(sic ? { sicurezza: sic, protetta: protetta(sic), ...(chiedePassword(sic) ? { chiedePassword: true } : {}) } : {}),
       icona: m && ICONE.includes(m.icona) ? m.icona : iconaDaNome(ssidDi(r)),
     };
@@ -345,6 +364,6 @@ globalThis.SN_RETI_WIFI = api;
 module.exports = {
   ...api,
   ICONE, PRIMI, NOME_MAX, NUOVE_DA_NOMINARE, RINOMINA_DOPO_VOLTE,
-  sicurezzaDa, segnaleDa, tacche, pulisciScansione, posto, probabilita, iconaDaNome, nomiMostrati, componi, messaggi,
+  sicurezzaDa, segnaleDa, bandaDaMhz, tacche, pulisciScansione, posto, probabilita, iconaDaNome, nomiMostrati, componi, messaggi,
   leggiScelta, nomiDi, protetta, chiedePassword,
 };

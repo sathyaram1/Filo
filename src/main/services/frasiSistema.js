@@ -200,6 +200,30 @@ function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenc
   return fuori;
 }
 
+// #3234 — quello che di un elenco non si è potuto leggere, e perché: senza, Filo risponde che una rete a 5 GHz non c'è.
+function nonLetto(o) {
+  const wifi = o.cosa === 'wifi';
+  const righe = [];
+  const s = o.senzaNome;
+  if (s) {
+    const come = [s.banda ? `a ${s.banda} GHz` : '', s.segnale != null ? `segnale ${s.segnale}%` : ''].filter(Boolean).join(', ');
+    righe.push(`Il computer è collegato a una rete di cui il sistema nasconde il nome${come ? `: adesso ${come}` : ''}.`);
+  }
+  const PERCHE = {
+    posizione: `Windows non le dà senza il permesso della posizione. ${spiega('posizione', { cosa: 'wifi' }).dove}`,
+    'posizione-mac': 'macOS nasconde i nomi delle reti in vista alle app senza il permesso della posizione.',
+    'radio-spenta': 'il Wi-Fi è spento.',
+    'non-date': 'il sistema non le ha date. Riprovando fra qualche secondo possono arrivare.',
+  };
+  if (o.nonViste) {
+    righe.push(`Le reti in vista adesso, col loro segnale e la loro banda, non si sono potute leggere: ${PERCHE[o.nonViste] || PERCHE['non-date']} Se ce n'è una a 5 GHz non si sa: dillo, non dire che non c'è.`);
+  } else if ([...o.elenco, ...(Array.isArray(o.nuove) ? o.nuove : [])].some((x) => x.segnale != null && !x.bande)) {
+    righe.push('Dove la banda manca, il sistema non l\'ha detta: non si sa quale sia.');
+  }
+  if (o.parziale) righe.push(`La lettura si è fermata prima della fine: ne può mancare qualcun${wifi ? 'a' : 'o'}.`);
+  return righe.map((r) => `\n${r}`).join('');
+}
+
 // L'esito col numero e i nomi VERI, per il modello. I nomi di reti e dispositivi li sceglie chi li gestisce: tornano in
 // busta, e la frase per un errore si compone senza di loro. Il nome CHIESTO (`chiesto`) sì: senza, la frase dice il falso (#874.2).
 function perModello(o) {
@@ -237,15 +261,20 @@ function perModello(o) {
   if (Array.isArray(o.elenco)) {
     const stato = o.acceso === true ? ` (${radio} acceso)` : o.acceso === false ? ` (${radio} spento)` : '';
     // Il nome mostrato nella home è quello con cui l'utente ne parla; il vero lo aiuta a riconoscerlo (#2395).
+    // #3234 — segnale e banda: senza, a «il Wi-Fi è lento» o «ho una rete a 5 GHz?» Filo non sa rispondere.
+    const bande = (x) => (Array.isArray(x.bande) && x.bande.length ? `trasmette a ${x.bande.join(' e ')} GHz` : '');
+    const radioDi = (x) => [x.segnale != null ? `segnale ${x.segnale}%` : '', bande(x)].filter(Boolean).join(', ');
     const riga = (x) => `${x.mostrato || x.nome}${x.mostrato && x.mostrato !== x.nome ? ` (nome vero: ${x.nome})` : ''}`
-      + `${x.collegato === true || x.attiva ? ' (collegato)' : ''}${x.gruppo === 'lontani' ? ' (non in vista)' : ''}`
+      + `${x.collegato === true || x.attiva ? ` (collegato${x.banda ? `, adesso a ${x.banda} GHz` : ''})` : ''}${x.gruppo === 'lontani' ? ' (non in vista)' : ''}`
+      + `${radioDi(x) ? ` (${radioDi(x)})` : ''}`
       + `${x.nuova ? (x.protetta ? ' (con password)' : x.sicurezza === 'aperta' ? ' (aperta)' : '') : ''}`;
     // #2400 — le reti nuove in vista: ci si collega col loro nome; quelle con la password la chiedono nell'app Wi-Fi.
     const nuove = Array.isArray(o.nuove) && o.nuove.length
       ? `\nReti nuove in vista, mai usate (ci si collega col loro nome; la password, se serve, l'utente la scrive nell'app Wi-Fi della home):\n${busta(o.nuove.map(riga))}`
       : '';
-    if (!o.elenco.length) return (o.cosa === 'wifi' ? `Il computer non conosce nessuna rete Wi-Fi${stato}.` : `Nessun dispositivo Bluetooth abbinato${stato}.`) + nuove;
-    return `${o.cosa === 'wifi' ? 'Reti Wi-Fi conosciute' : 'Dispositivi Bluetooth abbinati'}${stato}:\n${busta(o.elenco.map(riga))}${nuove}`;
+    const manca = nonLetto(o);
+    if (!o.elenco.length) return (o.cosa === 'wifi' ? `Il computer non conosce nessuna rete Wi-Fi${stato}.` : `Nessun dispositivo Bluetooth abbinato${stato}.`) + nuove + manca;
+    return `${o.cosa === 'wifi' ? 'Reti Wi-Fi conosciute' : 'Dispositivi Bluetooth abbinati'}${stato}:\n${busta(o.elenco.map(riga))}${nuove}${manca}`;
   }
   if (typeof o.acceso === 'boolean') return `${radio} ${o.acceso ? 'acceso' : 'spento'}.`;
   const nome = o.dispositivo || o.rete;
