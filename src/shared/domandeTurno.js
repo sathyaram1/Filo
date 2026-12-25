@@ -64,10 +64,17 @@
   }
 
   const probabilita = (r) => (global.SN_MANAGE_SEARCH ? global.SN_MANAGE_SEARCH.probabilityOf(r) : null);
-  function sogliaRicordi(v) {
-    const n = global.SN_CORSIA_VELOCE.sogliaIn(v, LIMITI_RICORDI);
-    return n != null ? n : SI_RICORDI;
+  // Le due impostazioni dei ricordi (`ricordi.soglia`, `ricordi.massimo`): null se vuote o fuori dai limiti, e vale il
+  // valore di partenza.
+  const LIMITI_MASSIMO = Object.freeze([0, 10]);
+  const sogliaIn = (v) => global.SN_CORSIA_VELOCE.sogliaIn(v, LIMITI_RICORDI);
+  function massimoIn(v) {
+    if (v == null || typeof v === 'boolean' || String(v).trim() === '') return null;
+    const n = Number(v);
+    return Number.isInteger(n) && n >= LIMITI_MASSIMO[0] && n <= LIMITI_MASSIMO[1] ? n : null;
   }
+  const sogliaRicordi = (v) => { const n = sogliaIn(v); return n != null ? n : SI_RICORDI; };
+  const massimoRicordi = (v) => { const n = massimoIn(v); return n != null ? n : global.SN_FILO_CONTESTO.MAX_RICORDI; };
   function leggi(answers, { ricordi = null, si = SI_FAMIGLIA } = {}) {
     const a = answers && typeof answers === 'object' ? answers : {};
     const pr = probabilita(a.r_ricordi);
