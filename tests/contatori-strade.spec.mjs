@@ -5,7 +5,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { batti, CTRL_C, CTRL_L, statoBarraIndirizzo, tastieraAllaPagina } from './helpers/barraIndirizzo.mjs';
-import { barraPage,comandaBarra, pannelloFermo, premiNellaBarra, menuAperto, scegliNelMenu } from './helpers/barra.mjs';
+import { barraPage, comandaBarra, pannelloFermo, premiNellaBarra, menuAperto, scegliNelMenu } from './helpers/barra.mjs';
 
 const SPENTO = 'spento-1468.test';
 test.use({ hostInPiu: [SPENTO] });
