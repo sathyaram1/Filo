@@ -110,20 +110,19 @@ test('il Prova di pplx-decider, dalla pagina e a mano, con l interruttore acceso
   await app.evaluate(() => globalThis.__rete.ripristina());
 });
 
-for (const t of ['light', 'dark']) {
-  test(`le pagine, tema ${t}`, async ({ app, openTab }) => {
-    await configura(app, { predefiniti: true, on: false });
-    await app.evaluate(async (_e, t) => { await globalThis.SN_STORAGE.updateSettings({ theme: t }); }, t);
-    const m = await openTab('filo://transparency/transparency.html?doc=models');
-    const voce = m.locator('#doc-body p', { hasText: 'Perplexity (pplx-decider)' });
-    await voce.scrollIntoViewIfNeeded();
-    await m.screenshot({ path: `tests/.shots/v3273-models-${t}.png` });
-    const refs = await voce.locator('.sn-ref a').evaluateAll((a) => a.map((x) => [x.textContent, x.getAttribute('href')]));
-    console.log(JSON.stringify(refs));
-    const p = await openTab('filo://transparency/transparency.html?doc=privacy-completa');
-    const nome = p.locator('[data-corsia-nome]');
-    await expect(nome).toHaveCount(1);
-    await nome.scrollIntoViewIfNeeded();
-    await p.screenshot({ path: `tests/.shots/v3273-privacy-${t}.png` });
-  });
-}
+// La politica dice che pplx-decider ha i pesi pubblici e si spegne perché si compra da chi lo fa: Filo non può dire il contrario.
+test('r1 il motivo del no su pplx-decider non dice che è proprietario o che i pesi non sono aperti', async ({ app, openTab }) => {
+  await reteFinta(app);
+  await configura(app, { predefiniti: true, on: true });
+  const page = await openTab('filo://options/options.html');
+  const frasi = await page.evaluate(async (m) => {
+    const { MSG } = window.SN_MSG;
+    const scelta = await chrome.runtime.sendMessage({ type: MSG.AUDIO_HOST_CHECK, action: 'filo_chat_corsia', nickname: 'decisore', provider: 'openrouter', model: m, completo: true });
+    const prova = await chrome.runtime.sendMessage({ type: MSG.TEST_PROVIDER, provider: 'openrouter', apiKey: 'k', model: m, nickname: 'decisore' });
+    return { scelta: JSON.stringify(scelta), prova: prova.error };
+  }, PPLX);
+  console.log(JSON.stringify(frasi));
+  await app.evaluate(() => globalThis.__rete.ripristina());
+  expect.soft(frasi.scelta).not.toMatch(/è un modello proprietario/);
+  expect.soft(frasi.prova).not.toMatch(/pesi aperti: «[^»]*» non lo è/);
+});
