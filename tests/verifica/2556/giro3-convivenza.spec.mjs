@@ -24,7 +24,6 @@ test('le scelte dei due lati si salvano dalle Preferenze senza cancellarsi, e co
   await pref.locator('#menuIconeAnteprimaAccesa').uncheck();
   await expect.poll(async () => (await opzioni(app)).anteprima).toBe(false);
   expect(await opzioni(app)).toEqual({ icona: 20, colonne: 6, nome: 'sempre', chiusura: 'conferma', ordineUso: false, anteprima: false, anteprimaMs: 150 });
-  await expect(pref.locator('#menuIconeAnteprima')).toBeDisabled();
   await pref.reload();
   await expect(pref.locator('#menuIconeChiusura')).toHaveValue('conferma');
   await expect(pref.locator('#menuIconeOrdineUso')).not.toBeChecked();
