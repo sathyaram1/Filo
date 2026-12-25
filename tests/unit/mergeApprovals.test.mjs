@@ -451,6 +451,21 @@ describe('il riallineamento fatto dal server', () => {
     assert.equal(UI.fraseDelLimite({ ok: false, reason: 'github_unreachable' }), '');
   });
 
+  test('#3850 una pausa per richieste ravvicinate non si racconta come conto finito', () => {
+    const riparte = new Date(2026, 11, 22, 17, 19, 30);
+    const detail = `GitHub ha chiesto al server una pausa per troppe richieste ravvicinate, il lavoro non c’entra: ripartono alle ${riparte.toISOString()}`;
+    const no = { ok: false, reason: 'github_limite', detail, riparteAlle: riparte.toISOString(), limiteTipo: 'secondario' };
+    for (const r of [no, UI.rispostaPerCard(no, 'Fusione non riuscita.')]) {
+      assert.deepEqual(UI.outcomeMessage(r, { origin: 'routine' }), { kind: 'warn', text: 'Nessuna fusione è avvenuta e la richiesta resta aperta. GitHub ha chiesto al server una pausa per troppe richieste ravvicinate: riprova dopo le 17:20.' });
+    }
+    assert.match(UI.fraseDelLimite({ ...no, limiteTipo: 'conto' }), /^GitHub ha finito le richieste concesse al server: /);
+    for (const motivo of ['riallineamento automatico non riuscito', 'fusione dopo il riallineamento non riuscita']) {
+      const c = UI.outcomeMessage({ ok: true, result: 'conflict', realignReason: `${motivo}: github_limite (${detail})` }, { origin: 'routine', feedbackId: 'f1' }).text;
+      assert.match(c, /GitHub aveva chiesto al server una pausa per troppe richieste ravvicinate\./);
+      assert.doesNotMatch(c, /finito le richieste|github_|\d{4}-\d\d-\d\dT/);
+    }
+  });
+
   test('«Decise di recente»: una stale consumata NON è «approvata»', () => {
     // Il caso che ha fatto nascere il test: used:true + outcome:stale cadeva
     // nel ramo "approvata" e mostrava come approvata una richiesta che non ha
