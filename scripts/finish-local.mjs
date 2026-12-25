@@ -202,44 +202,6 @@ function run(cmd, args, label, env = undefined, cwd = ROOT) {
   return r.status === 0;
 }
 
-/**
- * Il commit da cui prendere ANCHE i file cambiati, in un giro di riallineamento: quello che
- * aveva passato la verifica, scritto da dispatch nel marcatore del ruolo. '' altrimenti. PURA.
- * Il ramo contro main non vede un file in conflitto risolto col lato di main.
- */
-export function shaDelRiallineamento(marker) {
-  const m = marker && typeof marker === 'object' ? marker : {};
-  const sha = String(m.dal || '').trim();
-  return m.role === 'verifier' && /^[0-9a-f]{7,40}$/i.test(sha) ? sha : '';
-}
-
-/**
- * I file da cui scegliere gli spec: il ramo contro `base`; in un giro di riallineamento SOLO quelli che il
- * riallineamento ha dovuto risolvere, con la stessa definizione della consegna (fileRiscritti). Il lavoro l'ha già
- * provato la verifica e il lato di main la sua suite: senza file risolti restano gli unit (#1907, #2237).
- */
-export function cambiatiPerLaScelta({ base, marker, root = ROOT }) {
-  const g = (args) => git(args, { cwd: root });
-  const righe = (r) => r.out.split('\n').filter(Boolean);
-  const changed = righe(g(['diff', '--name-only', `${base}...HEAD`]));
-  const dal = shaDelRiallineamento(marker);
-  if (!dal) return { changed, nota: '' };
-  const c = g(['cat-file', '-e', `${dal}^{commit}`]).ok || g(['fetch', 'origin', dal]).ok;
-  const arrivati = c ? g(['diff', '--name-only', dal, 'HEAD']) : { ok: false };
-  const risolti = arrivati.ok ? fileRiscritti(root, { prima: dal, base }) : { ok: false };
-  if (!arrivati.ok || !risolti.ok) {
-    const perche = arrivati.ok ? `non riesco a confrontarlo con questa punta (${risolti.errore})` : 'qui non c\'è';
-    return { changed, nota: `Giro di riallineamento, ma il commit verificato ${dal.slice(0, 8)} ${perche}: scelgo gli spec solo dal ramo contro main, e i file del lavoro risolti col lato di main restano scoperti.` };
-  }
-  const daRiprovare = [...new Set([...risolti.file, ...risolti.conflitti])].sort();
-  const resto = righe(arrivati).filter((f) => !daRiprovare.includes(f)).length;
-  const lavoro = changed.filter((f) => !daRiprovare.includes(f)).length;
-  return {
-    changed: daRiprovare,
-    nota: `Giro di riallineamento: scelgo gli spec dai soli file che il riallineamento ha dovuto risolvere rispetto al lavoro verificato (${dal.slice(0, 8)}): ${daRiprovare.length}${daRiprovare.length ? '' : ', quindi corro solo gli unit'}. Il resto del lavoro (${lavoro} file) l'ha già provato la verifica, il resto del lato arrivato da main (${resto} file) la suite di main.`,
-  };
-}
-
 /** Scarica main su origin/main: i controlli fondevano e sceglievano gli spec su un main vecchio senza dirlo (#2237.3). */
 export function aggiornaMain(root = ROOT) {
   const fetchOk = git(['fetch', '--quiet', 'origin', refspecMain(MAIN)], { cwd: root }).ok;
