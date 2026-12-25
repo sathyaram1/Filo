@@ -22,12 +22,8 @@ async function dice(shell, testo) {
   await expect(q).toHaveAttribute('aria-label', testo);
   await expect(q).toHaveAttribute('data-tip', testo);
 }
-// Le due icone, prese dalla fonte che l'app usa.
-const icona = (shell) => shell.evaluate(() => {
-  const norma = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.innerHTML; };
-  const ora = document.getElementById('win-max').innerHTML;
-  return ['maximize', 'restore'].find((n) => norma(globalThis.SN_ICONS[n](14)) === ora) || ora;
-});
+// Dal nome che il disegno porta: il movimento gli aggiunge pezzi e stili, il contenuto non si confronta.
+const icona = (shell) => shell.locator('#win-max svg').getAttribute('data-ic');
 
 test('il clic massimizza e il quadrato diventa «Ripristina»; un altro clic la riporta com\'era', async ({ app, shell }) => {
   await conLaFinestra(app);
