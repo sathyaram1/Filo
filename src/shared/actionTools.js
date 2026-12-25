@@ -417,6 +417,12 @@
       description: 'abbinati; cerca e abbina i nuovi; accensione: collega|chiedi|niente|predefinita.',
       properties: { acceso: B(), dispositivo: S(), collega: B(), dimentica: B(), preferito: B(), rinomina: S(), accensione: S(), elenca: B(), cerca: B(), abbina: B() }, required: [],
     },
+    // #3271 — il CONTESTO porta l'ultima lettura: questa la rifà, solo quando la domanda è su quel dato.
+    LEGGI_COMPUTER: {
+      via: ['computer', 'stato'], risultato: true,
+      description: 'legge adesso batteria, rete, bluetooth o l\'uso della settimana, solo se è quello che l\'utente chiede.',
+      properties: { cosa: S({ enum: ['batteria', 'rete', 'bluetooth', 'settimana'] }) }, required: ['cosa'],
+    },
     ORDINA_DESKTOP: {
       via: ['computer', 'ordina_desktop'],
       description: 'mette in ordine le icone del desktop (ordine nome|tipo|data|dimensione, verso righe|colonne).',
