@@ -832,6 +832,14 @@
             <span>Indice delle memorie</span>
             <input type="number" id="contestoIndice" step="500" style="width:160px;" />
           </label>
+          <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Quante conversazioni più vecchie di quelle davanti a Filo entrano da sole in un tuo messaggio, quando per risponderti serve ricordarle. Ognuna aggiunge circa 800 token a quel messaggio. Con 0 non ne entra nessuna, e Filo le cerca solo se decide lui che gli servono. Vuoto: 1.">
+            <span>Ricordi in un messaggio</span>
+            <input type="number" id="ricordiMassimo" min="0" max="10" step="1" style="width:160px;" />
+          </label>
+          <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Quanto la corsia veloce deve essere sicura che per risponderti serva una vecchia conversazione, prima che Filo la cerchi da solo. Più alta: ne entrano meno, e a volte ne manca una che serviva. Più bassa: ne entrano di più, anche inutili. A 70 Filo cerca per circa un messaggio su sei, a 30 per più di uno su tre. Con la corsia veloce spenta Filo le cerca solo se decide lui che gli servono. Vuoto: 70.">
+            <span>Sicurezza per cercare un ricordo (%)</span>
+            <input type="number" id="ricordiSoglia" min="5" max="100" step="1" style="width:160px;" />
+          </label>
           <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Quanto il modello tiene da parte le istruzioni fisse della chat, per rileggerle a prezzo basso. Un'ora costa il doppio a metterle da parte e regge le pause lunghe. Vale coi modelli Anthropic.">
             <span>Durata della cache</span>
             <select id="contestoCache" style="width:240px;">
