@@ -446,7 +446,7 @@
   function rispostaPerCard(r, ripiego) {
     if (!r) return { ok: false, error: 'Il server non ha risposto.' };
     var limite = r.ok === false ? fraseDelLimite(r) : '';
-    if (limite) return { ok: false, error: limite, reason: String(r.reason), riparteAlle: String(r.riparteAlle || '') };
+    if (limite) return { ok: false, error: limite, reason: String(r.reason), riparteAlle: String(r.riparteAlle || ''), limiteTipo: String(r.limiteTipo || '') };
     if (r.ok === false) return { ok: false, error: String(r.detail || r.reason || ripiego || 'Non è riuscita.') };
     var out = { ok: true };
     // `detail` a esito riuscito è il seguito del sì (il comando da lanciare sul PC, #2199.10).
