@@ -397,6 +397,7 @@ module.exports = function register(on, ctx) {
     phase: String(msg?.phase || 'end'),
     frames: Number(msg?.frames) || 0,
     n: Number(msg?.n) || 0,
+    caricato: msg?.caricato ? 1 : 0,
     applied: Number(msg?.applied) || 0,
     left: Number(msg?.left) || 0,
     fuoriConto: msg?.fuoriConto ? 1 : 0,
