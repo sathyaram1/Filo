@@ -7,6 +7,7 @@
 
   function init(pagina) {
     const { sendToMain } = pagina;
+    const BOZZE = window.SN_MANAGE_BOZZE;
     // I campi e le file dei salvataggi sono quelli delle automazioni: un'impostazione, una fila.
     const {
       mgFixInstructions, mgFixInstructionsSave, classiCampi, roleSelects, mgJudgeTimeout, mgJudgeTimeoutSave,
@@ -89,8 +90,10 @@
       for (const classe of CN.CLASSI) {
         for (const k of CN.CAP_CLASSE) {
           const inp = classiCampi.get(`${classe}.${k}`);
-          const generale = CAP_FIELDS[k]?.input?.value;
-          if (inp) inp.placeholder = generale === undefined || generale === '' ? '–' : String(generale);
+          const campo = CAP_FIELDS[k]?.input;
+          // Il valore salvato, non una bozza.
+          const generale = campo ? BOZZE.mostrato(campo) : '';
+          if (inp) inp.placeholder = generale === '' ? '–' : String(generale);
         }
       }
     }
@@ -109,7 +112,7 @@
         if (sel) { if (r) sel.value = r.parte; else sel.selectedIndex = -1; }
         for (const k of CN.CAP_CLASSE) {
           const inp = classiCampi.get(`${classe}.${k}`);
-          if (inp) inp.value = r && r[k] !== null && r[k] !== undefined ? String(r[k]) : '';
+          if (inp) BOZZE.mostra(inp, r && r[k] !== null && r[k] !== undefined ? String(r[k]) : '');
         }
         const s = classiStime.get(classe);
         const stima = r && RM ? RM.stimaParte(classe, r.parte) : null;
@@ -162,6 +165,9 @@
     function saveClasse(classe, campo, valore) {
       const esito = CN.validaSceltaClasse({ classe, campo, valore });
       const casella = `${classe}.${campo}`;
+      // Uscire dalla casella la salva: da qui non è più una bozza, e un rifiuto rimette ciò che dice il server.
+      const numero = campo === 'parte' ? null : classiCampi.get(casella);
+      if (numero) BOZZE.segna(numero, numero.value);
       if (!esito.ok) {
         // Il rifiuto è la scelta più nuova della casella: un salvataggio di prima ancora per strada non lo copre.
         if (classiInAttesa.has(casella)) nuovaScelta(`classe:${casella}`);
@@ -408,7 +414,7 @@
         const ms = r && r.ok !== false && r.models ? r.models.judgeTimeoutMs : null;
         if (ms != null && Number.isFinite(Number(ms))) seconds = clampJudgeTimeoutS(Number(ms) / 1000);
       } catch (_) { /* offline → resta il default */ }
-      mgJudgeTimeout.value = String(seconds);
+      BOZZE.mostra(mgJudgeTimeout, String(seconds));
     }
     async function saveJudgeTimeout() {
       if (!mgJudgeTimeout) return;
@@ -418,9 +424,8 @@
         const r = await sendToMain({ type: 'support_models_update', judgeTimeoutMs: seconds * 1000 });
         if (!r || r.ok === false) { setJudgeTimeoutMsg('Salvataggio fallito.', 'err'); return; }
         const savedMs = r.models && r.models.judgeTimeoutMs;
-        if (savedMs != null && Number.isFinite(Number(savedMs))) {
-          mgJudgeTimeout.value = String(clampJudgeTimeoutS(Number(savedMs) / 1000));
-        }
+        const salvati = savedMs != null && Number.isFinite(Number(savedMs)) ? clampJudgeTimeoutS(Number(savedMs) / 1000) : seconds;
+        BOZZE.salvato(mgJudgeTimeout, String(seconds), String(salvati));
         setJudgeTimeoutMsg('Salvato.', 'ok');
       } catch (err) {
         setJudgeTimeoutMsg('Salvataggio fallito.', 'err');

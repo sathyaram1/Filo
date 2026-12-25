@@ -407,6 +407,7 @@
     }
     const j = jollyDi(k, VOCI);
     if (j) return { ...j.def, nome: typeof j.def.nome === 'function' ? j.def.nome(j.sotto) : j.def.nome };
+    if (k.startsWith('gestione:')) return { nome: 'un\'impostazione di Gestione', livello: 2 };
     return null;
   }
   function esclusa(chiave) {
@@ -642,6 +643,11 @@
       if (c.prima && !c.dopo) return [dom, `: tolta la regola su ${nomePaese(c.prima.country)}`];
       return [dom, `: da ${nomePaese(c.prima && c.prima.country)} → da ${nomePaese(c.dopo && c.dopo.country)}`];
     }
+    // #2249 — il nome e i valori in parole li ha scritti il main col cambio: le pagine non hanno il registro di Gestione.
+    if (k.startsWith('gestione:')) {
+      const p = (t) => { const b = breve(String(t == null ? '—' : t), 40); return c.libero ? suo(b) : b; };
+      return [`Gestione, ${c.nome || 'un\'impostazione'}: `, p(c.testoPrima), ' → ', p(c.testoDopo)];
+    }
     if (k.startsWith('zoom:')) {
       const p = (x) => (Number.isFinite(Number(x)) ? `${Math.round(Number(x))}%` : '?');
       return [`zoom ${diPagina(k.slice(5))}: ${p(c.prima)} → ${p(c.dopo)}`];
@@ -812,7 +818,7 @@
     const cambi = ultimo.cambi.map((c) => {
       const n = perChiave.get(c.chiave);
       if (c.segreto) return { ...c, vuotoDopo: n.vuotoDopo };
-      return { ...c, dopo: n.dopo };
+      return { ...c, dopo: n.dopo, ...('testoDopo' in n ? { testoDopo: n.testoDopo } : {}) };
     }).filter((c) => c.segreto || !uguale(c.prima, c.dopo));
     if (!cambi.length) return null;
     return { ...ultimo, cambi, agg: nuovo.ts };
@@ -831,7 +837,14 @@
     return out;
   }
   function annullabile(evento) {
-    return !!evento && Array.isArray(evento.cambi) && evento.cambi.some((c) => !c.segreto);
+    return !!evento && Array.isArray(evento.cambi) && evento.cambi.some((c) => !c.segreto && !c.senzaRitorno);
+  }
+  // Perché un cambio non si annulla: la stessa ragione nel segno accanto al messaggio, nella home e nella chat.
+  function percheNonSiAnnulla(evento) {
+    if (annullabile(evento)) return '';
+    return ((evento && evento.cambi) || []).some((c) => c.senzaRitorno)
+      ? 'Prima non c\'era nessun valore da rimettere: per cambiarlo scegline un altro'
+      : 'Il valore di prima è un segreto: Filo non lo conserva';
   }
   // Come CANCELLA_SVEGLIA: toccare più timer insieme chiede conferma.
   function livello(evento) {
@@ -963,7 +976,7 @@
     const righe = scelti.map((e) => {
       const stato = chiusi.has(e.id) ? ` (annullato da ${chiusi.get(e.id)})` : '';
       const di = e.annulla ? ` annulla ${e.annulla}:` : '';
-      const no = annullabile(e) ? '' : ' (non si annulla: il valore non è conservato)';
+      const no = annullabile(e) ? '' : ` (non si annulla: ${percheNonSiAnnulla(e)})`;
       const z = zoom.get(chiaveZoom(e));
       const altri = z && z.n > 1 ? ` (l'ultimo di ${z.n} cambi di zoom di questa pagina)` : '';
       return `- [${quando(e.agg || e.ts, adesso)} · ${provenienza(e)}] ${e.id}:${di} ${frase(e, 6)}${stato}${no}${altri}`;
@@ -1022,7 +1035,7 @@
     fondibile,
     fondi,
     annullati,
-    annullabile,
+    annullabile, percheNonSiAnnulla,
     livello,
     annulloImpostazioni,
     annulloTimer,

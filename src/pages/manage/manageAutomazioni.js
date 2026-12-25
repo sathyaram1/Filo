@@ -9,6 +9,7 @@
     const {
       mgLavoriServer, TH, sendToMain, renderList, alignedFeedbacks,
     } = pagina;
+    const BOZZE = window.SN_MANAGE_BOZZE;
 
     const mgAutoSwitch = document.getElementById('mgAutoSwitch');
     const mgAutoToggle = document.getElementById('mgAutoToggle');
@@ -429,12 +430,12 @@
         if (!ancoraVera(foto, field)) continue;
         // Sul server manca: si mostra vuoto e si dice. Senza questo numero la
         // verifica (server e locale) si ferma con un errore, non usa un default.
-        f.input.value = val === null ? '' : String(val);
+        if (!BOZZE.mostra(f.input, val === null ? '' : String(val))) continue;
         if (val === null && lettoDalServer && f.facoltativo) setCapMsg(field, '', null);
         else if (val === null && lettoDalServer) setCapMsg(field, `Non impostato sul server: scrivi un numero${f.min === 0 ? ' (0 compreso)' : ''} e salva.`, 'err');
         else if (val !== null) setCapMsg(field, '', null);
       }
-      if (mgFixInstructions && typeof remote.fixInstructions === 'string' && ancoraVera(foto, 'fixInstructions')) mgFixInstructions.value = remote.fixInstructions;
+      if (mgFixInstructions && typeof remote.fixInstructions === 'string' && ancoraVera(foto, 'fixInstructions')) BOZZE.mostra(mgFixInstructions, remote.fixInstructions);
       // I bilanci generali sono il valore di una casella vuota per classe: la sua scritta grigia li segue.
       pagina.FASI.aggiornaSegnaposto();
     }
@@ -452,6 +453,7 @@
           try { r = await sendToMain({ type: CAPS_SET, [field]: false }); } catch (err) { console.error(`[manage] salvataggio ${field} fallito:`, err); }
           if (r && r.ok) chrome.storage.local.remove(f.cacheKey).catch(() => {});
           if (!ultima()) return;
+          if (r && r.ok) BOZZE.salvato(f.input, '', '');
           if (r && r.ok) setCapMsg(field, f.tolto || 'Tolto: nessun tetto.', 'ok');
           else setCapMsg(field, 'Salvataggio fallito.', 'err');
         });
@@ -477,8 +479,7 @@
         const saved = confermato === null ? val : confermato;
         if (!ultima()) return;
         chrome.storage.local.set({ [f.cacheKey]: saved }).catch(() => {});
-        // Un numero riscritto dopo il clic resta di chi lo scrive.
-        if (f.input.value === String(val)) f.input.value = String(saved);
+        BOZZE.salvato(f.input, String(val), String(saved));
         setCapMsg(field, 'Salvato.', 'ok');
         pagina.FASI.aggiornaSegnaposto();
       });
@@ -504,8 +505,7 @@
           return;
         }
         if (!ultima()) return;
-        // Un testo ripreso dopo il clic resta di chi lo scrive.
-        if (typeof r.fixInstructions === 'string' && mgFixInstructions.value === text) mgFixInstructions.value = r.fixInstructions;
+        BOZZE.salvato(mgFixInstructions, text, typeof r.fixInstructions === 'string' ? r.fixInstructions : text);
         setCapMsg('fixInstructions', text.trim() ? 'Salvato.' : 'Salvato: vale il testo del server.', 'ok');
       });
     }
@@ -554,9 +554,6 @@
     const sessionsFermo = {};
     // Scelte partite e non ancora confermate: stanno sopra ogni risposta che le precede.
     const sessionsInAttesa = [];
-    // Numero scritto e non ancora salvato: una risposta su un altro campo non lo cancella.
-    let maxInScrittura = false;
-    let tettoInScrittura = false;
 
     // Righe che dicono di non aver riletto il resto, col testo che resta quando
     // un documento intero arriva: da lì in poi l'avviso sarebbe falso (#675).
@@ -618,14 +615,14 @@
       if (!RS) return;
       const vista = RS.leggiDoc(Object.assign({}, sessionsState, sceltePendenti()));
       const noto = notoSessions;
-      if (mgMaxSessions && !maxInScrittura) mgMaxSessions.value = noto('maxSessions') ? String(vista.maxSessions) : '';
+      if (mgMaxSessions) BOZZE.mostra(mgMaxSessions, noto('maxSessions') ? String(vista.maxSessions) : '');
       for (const r of mgPriorityRadios) r.checked = noto('priorityAccount') && r.value === vista.priorityAccount;
       for (const r of mgUnitWindowsRadios) r.checked = noto('unitWindows') && r.value === vista.unitWindows;
       if (mgAccountA) mgAccountA.checked = !vista.accountAOff;
       if (mgAccountB) mgAccountB.checked = !vista.accountBOff;
       if (mgManutentoreAcceso) mgManutentoreAcceso.checked = noto('manutentoreAcceso') && vista.manutentoreAcceso;
       if (mgRiservati) mgRiservati.checked = !vista.riservatiOff;
-      if (mgRiservatiTetto && !tettoInScrittura) mgRiservatiTetto.value = noto('riservatiTetto') ? String(vista.riservatiTetto) : '';
+      if (mgRiservatiTetto) BOZZE.mostra(mgRiservatiTetto, noto('riservatiTetto') ? String(vista.riservatiTetto) : '');
       // Esclusi tutti e due non parte niente; escluso il solo prioritario si
       // lavora sull'altro. Due stati che a guardare gli interruttori non si
       // capiscono, quindi si scrivono.
@@ -670,8 +667,9 @@
         setSessionsMsg(msgEl, esito.testo, 'err');
         return Promise.resolve(false);
       }
-      if ('maxSessions' in esito.valori) maxInScrittura = false;
-      if ('riservatiTetto' in esito.valori) tettoInScrittura = false;
+      // Partito, il numero non è più una bozza: un salvataggio fallito rimette quello del server.
+      if ('maxSessions' in esito.valori && mgMaxSessions) BOZZE.segna(mgMaxSessions, String(esito.valori.maxSessions));
+      if ('riservatiTetto' in esito.valori && mgRiservatiTetto) BOZZE.segna(mgRiservatiTetto, String(esito.valori.riservatiTetto));
       const scelta = { valori: esito.valori, msgEl };
       sessionsInAttesa.push(scelta);
       // In coda dietro un'altra richiesta può aspettare: si vede che è partita.
@@ -723,10 +721,7 @@
       const letto = () => (mgMaxSessions.validity && mgMaxSessions.validity.badInput ? 'NaN' : mgMaxSessions.value);
       const salva = () => saveSessions({ maxSessions: letto() }, mgMaxSessionsMsg);
       if (mgMaxSessionsSave) mgMaxSessionsSave.addEventListener('click', salva);
-      mgMaxSessions.addEventListener('input', () => {
-        maxInScrittura = true;
-        setSessionsMsg(mgMaxSessionsMsg, '', null);
-      });
+      mgMaxSessions.addEventListener('input', () => setSessionsMsg(mgMaxSessionsMsg, '', null));
       mgMaxSessions.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' || mgMaxSessions.disabled) return;
         e.preventDefault();
@@ -764,10 +759,7 @@
       const letto = () => (mgRiservatiTetto.validity && mgRiservatiTetto.validity.badInput ? 'NaN' : mgRiservatiTetto.value);
       const salva = () => saveSessions({ riservatiTetto: letto() }, mgRiservatiTettoMsg);
       if (mgRiservatiTettoSave) mgRiservatiTettoSave.addEventListener('click', salva);
-      mgRiservatiTetto.addEventListener('input', () => {
-        tettoInScrittura = true;
-        setSessionsMsg(mgRiservatiTettoMsg, '', null);
-      });
+      mgRiservatiTetto.addEventListener('input', () => setSessionsMsg(mgRiservatiTettoMsg, '', null));
       mgRiservatiTetto.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' || mgRiservatiTetto.disabled) return;
         e.preventDefault();

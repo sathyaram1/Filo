@@ -301,7 +301,7 @@
   }
 
   global.SN_ROUTINE_SESSIONI = {
-    CHIAVI, ACCOUNT, UNIT_WINDOWS, limiti, leggiDoc, valida, nessunAccount, prioritarioIgnorato, motivoPausa,
+    CHIAVI, ACCOUNT, UNIT_WINDOWS, GIRO_NUMERI, FILA_TETTO_MAX, FILA_SOGLIA_MAX_ORE, limiti, leggiDoc, valida, nessunAccount, prioritarioIgnorato, motivoPausa,
     pausaInParole, statoRiservati,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

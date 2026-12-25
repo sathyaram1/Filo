@@ -15,7 +15,7 @@
 
   const GIORNI = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
   const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
-  const ICONE_CAMBIO = { impostazioni: 'options', timer: 'timer', proxy: 'globe', zoom: 'zoom', icone: 'pin', desktop: 'desktopIcons' };
+  const ICONE_CAMBIO = { impostazioni: 'options', timer: 'timer', proxy: 'globe', zoom: 'zoom', icone: 'pin', desktop: 'desktopIcons', gestione: 'options' };
 
   function icona(nome, size = 14) {
     const I = global.SN_ICONS;
@@ -120,6 +120,7 @@
     const stato = r.querySelector('.dash-cambio-stato');
     r.classList.toggle('dash-cambi-annullato', !!v.annullatoDa);
     stato.textContent = v.annullatoDa ? 'annullato' : (!v.annullabile && !v.annulla ? 'non si annulla' : '');
+    stato.title = !v.annullatoDa && !v.annullabile && !v.annulla ? v.perche || '' : '';
     if (v.annullatoDa) { btn.textContent = 'rifai'; btn.title = 'Rimetti questo cambio'; btn.hidden = false; }
     else if (v.annullabile) { btn.textContent = 'annulla'; btn.title = 'Rimetti com’era prima'; btn.hidden = false; }
     else btn.hidden = true;
@@ -148,7 +149,7 @@
     let tolte = false;
     for (const r of righe) {
       const v = per.get(r.dataset.id);
-      if (v) statoCambio(r, { ...r._vista, frase: v.frase, parti: v.parti || null, annullabile: v.annullabile, annullatoDa: v.annullatoDa });
+      if (v) statoCambio(r, { ...r._vista, frase: v.frase, parti: v.parti || null, annullabile: v.annullabile, perche: v.perche, annullatoDa: v.annullatoDa });
       // Ritoccato fino al valore di partenza, il cambio non c'è più (cambi.js, fondi): nemmeno la sua riga.
       else if (r.isConnected) { r.remove(); tolte = true; }
     }

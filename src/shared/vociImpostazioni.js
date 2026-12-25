@@ -441,6 +441,17 @@
   function radice(w) {
     return w.length > 5 ? w.slice(0, w.length - 2) : w;
   }
+  // La stessa parola al singolare o al plurale: cambia solo la vocale finale («posto», «posti»). PURA.
+  function stessaParola(a, b) {
+    return a === b || (a.length > 3 && a.length === b.length && a.slice(0, -1) === b.slice(0, -1) && /[aeiou]$/.test(a) && /[aeiou]$/.test(b));
+  }
+  // Una parola cercata dentro un testo piano, la regola unica di Preferenze e Gestione. Corta o in cifre vale solo
+  // intera: «a» starebbe dentro tutto. PURA.
+  function combacia(testo, parola) {
+    const intere = () => testo.split(/\s+/);
+    if (parola.length < 3 || /^\d+$/.test(parola)) return intere().includes(parola);
+    return testo.includes(radice(parola)) || intere().some((x) => stessaParola(x, parola));
+  }
   function sinonimi(percorso) {
     const P = global.SN_PREF;
     // «deck builder», «correttore»: i nomi con cui le persone dicono una funzione trovano anche il suo modello (#1602).
@@ -467,13 +478,13 @@
   }
   // Una voce combacia per nome, o perché il suo elenco contiene il sito cercato («ho bloccato facebook.com?»).
   function cercaVoci(tutte, cerca, settings) {
-    const parole = piano(cerca).split(/\s+/).filter((w) => w.length >= 3 && !NON_CERCARE.has(w)).map(radice);
+    const parole = piano(cerca).split(/\s+/).filter((w) => w.length >= 3 && !NON_CERCARE.has(w));
     if (!parole.length) return tutte;
     const siti = paroleSito(cerca);
     const dominio = siti.some((w) => /[^.]\.[^.\d]{2,}$/.test(w));
     return tutte.filter((v) => {
       const testo = piano(`${v.nome} ${v.come} ${v.percorso} ${v.titolo} ${sinonimi(v.percorso)}`);
-      if (parole.some((w) => testo.includes(w))) return true;
+      if (parole.some((w) => combacia(testo, w))) return true;
       const lista = settings ? leggi(settings, v.percorso) : null;
       if (!Array.isArray(lista)) return false;
       // Cercato un sito con la sua estensione, ogni elenco di siti torna: anche per poter dire «non c'è».
@@ -639,6 +650,6 @@
   }
 
   global.SN_VOCI_IMPOSTAZIONI = {
-    PAGINE, ALTROVE, campi, leggi, espandi, voci, cercaVoci, valoreLeggibile, modelloAdesso, modelloLeggibile, modelliLeggibili, righePerModello, percorsiTrovati, riallineaPagina,
+    PAGINE, ALTROVE, campi, leggi, espandi, voci, cercaVoci, combacia, stessaParola, NON_CERCARE, valoreLeggibile, modelloAdesso, modelloLeggibile, modelliLeggibili, righePerModello, percorsiTrovati, riallineaPagina,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

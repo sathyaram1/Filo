@@ -42,6 +42,8 @@
     CERCA_IMMAGINE: ['Cercata un\'immagine', (k) => `Cercate ${n(k)} immagini`, 'immagine'],
     LEGGI_TRASPARENZA: ['Riletta la trasparenza', (k) => `Rilette ${n(k)} pagine di trasparenza`, 'trasparenza'],
     LEGGI_IMPOSTAZIONI: ['Lette le impostazioni', (k) => `Lette le impostazioni ${n(k)} volte`, 'impostazioni'],
+    LEGGI_GESTIONE: ['Lette le impostazioni di Gestione', (k) => `Lette le impostazioni di Gestione ${n(k)} volte`, 'Gestione'],
+    IMPOSTA_GESTIONE: ['Cambiata un\'impostazione di Gestione', (k) => `Cambiate ${n(k)} impostazioni di Gestione`, 'Gestione'],
     CAPACITA_DETTAGLIO: ['Verificato cosa so fare', (k) => `Verificato cosa so fare ${n(k)} volte`, 'capacità'],
     NAVIGA: ['Aperta una pagina', (k) => `Aperte ${n(k)} pagine`, 'pagina'],
     APRI_FILE: ['Mostrato un file', (k) => `Mostrati ${n(k)} file`, 'file'],

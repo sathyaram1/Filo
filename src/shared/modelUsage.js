@@ -198,6 +198,13 @@
     return ENTRIES.filter((e) => e.from === 'owner' && e.ref).map((e) => e.ref);
   }
 
+  // Gli slot come li chiama Gestione → Automazioni, nell'ordine della pagina: li usano la pagina e la chat dell'owner.
+  const NOMI_SLOT = Object.freeze({
+    sanitizer: 'Sanitizer feedback', judge1: 'Giudice 1', judge2: 'Giudice 2', judge3: 'Giudice 3', judgeDynamic: 'Giudice dinamico',
+    judgeRedTeam: 'Giudice red-team', judgePriority: 'Giudice priorità', summary: 'Riassunto',
+    manageSearch: 'Ricerca fra i feedback', manageSearchClassifier: 'Classificatore della ricerca',
+  });
+
   // Le funzioni dell'app che prendono il modello da uno slot di chi gestisce
   // Filo: [{ action, slot }].
   function ownerActions() {
@@ -243,6 +250,7 @@
     userActions,
     funzioniNascoste,
     ownerSlots,
+    NOMI_SLOT,
     ownerActions,
     ownerSlotForAction,
     hardcoded,

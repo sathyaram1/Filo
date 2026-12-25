@@ -41,6 +41,8 @@ const START_LABELS = {
   LEGGI_TRASPARENZA: 'Rileggo la pagina di trasparenza…',
   CAPACITA_DETTAGLIO: 'Verifico cosa so fare…',
   LEGGI_IMPOSTAZIONI: 'Leggo le tue impostazioni…',
+  LEGGI_GESTIONE: 'Leggo le impostazioni di Gestione…',
+  IMPOSTA_GESTIONE: 'Cambio un\'impostazione di Gestione…',
   LEGGI_MEMORIA: 'Rileggo la memoria…',
   TOGLI_PERMESSO_SITO: 'Tolgo un permesso…',
   ESEGUI_COMANDO: 'Eseguo un comando…',

@@ -188,6 +188,8 @@
       const c = String(a.cerca || '').trim();
       return c ? aPezzi('⚙', ['Leggo come è impostato: ', suo(c)]) : { icon: '⚙', text: 'Leggo le impostazioni' };
     },
+    LEGGI_GESTIONE: () => ({ icon: '⚙', text: 'Leggo le impostazioni di Gestione' }),
+    IMPOSTA_GESTIONE: (a) => aPezzi('⚙', ['Cambiato · ', ...(pezziCambi(a).length ? pezziCambi(a) : [`Gestione, ${pulito((a._output || {}).nome) || 'un’impostazione'}`])]),
     TOGLI_PERMESSO_SITO: (a) => {
       const tolte = (a._output && Array.isArray(a._output.tolte)) ? a._output.tolte.map(pulito).filter(Boolean) : [];
       return aPezzi('⚙', ['Permesso tolto · ', tolte.length ? tolte.join('; ') : suo(a.sito)]);
@@ -651,7 +653,7 @@
     OSSERVA_SCHEDA: 'Osservazione non cambiata',
     SALVA_PER_DOPO: 'Pagina non salvata', CERCA_IMMAGINE: 'Immagine non cercata',
     CAPACITA_DETTAGLIO: 'Verifica non riuscita', NAVIGA: 'Link non aperto', LEGGI_IMPOSTAZIONI: 'Impostazioni non lette',
-    LEGGI_MEMORIA: 'Memoria non letta', TOGLI_PERMESSO_SITO: 'Permesso non tolto',
+    LEGGI_MEMORIA: 'Memoria non letta', TOGLI_PERMESSO_SITO: 'Permesso non tolto', LEGGI_GESTIONE: 'Gestione non letta', IMPOSTA_GESTIONE: 'Gestione non cambiata',
     IMPOSTA_PREFERENZA: 'Impostazione non applicata', IMPOSTA_ESTETICA: 'Aspetto non cambiato',
     ANNULLA_CAMBIO: 'Niente annullato',
     STILE_PAGINA: 'Aspetto della pagina non cambiato', RIPRISTINA_STILE_PAGINA: 'Aspetto della pagina non ripristinato',

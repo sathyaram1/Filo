@@ -5306,6 +5306,8 @@
   if (window.filo?.onBroadcast) {
     window.filo.onBroadcast((m) => {
       if (m && m.type === MERGE_APPROVALS_CHANGED) FUSIONI.loadMergeApprovals(m);
+      // Cambiate dalla chat a pagina aperta: ciò che si sta scrivendo resta (manageBozze.js).
+      if (m && m.type === 'gestione_cambiata' && m.scheda === 'automation' && impostazioniAvviate) caricaImpostazioni();
     });
   }
 

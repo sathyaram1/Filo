@@ -125,13 +125,15 @@ function impostazioniLetteForPrompt(actions) {
   const E = globalThis.SN_ESTERNO;
   const blocchi = [];
   for (const a of actions) {
-    if (!a || String(a.type || '').toUpperCase() !== 'LEGGI_IMPOSTAZIONI') continue;
+    const tipo = String((a && a.type) || '').toUpperCase();
+    if (tipo !== 'LEGGI_IMPOSTAZIONI' && tipo !== 'LEGGI_GESTIONE') continue;
+    const quali = tipo === 'LEGGI_GESTIONE' ? 'Impostazioni di Gestione lette con impostazioni(gestione_leggi)' : 'Impostazioni di Filo lette con impostazioni(leggi)';
     const o = a._output;
     if (!o || !Array.isArray(o.righe)) continue;
     const cerca = o.cerca ? E.neutralizza(o.cerca, { unaRiga: true }) : '';
     const testa = !cerca ? 'tutte le voci'
       : (o.trovate ? `le voci che c'entrano con «${cerca}»` : `nessuna voce c'entra con «${cerca}», quindi tutte`);
-    blocchi.push(`[Impostazioni di Filo lette con impostazioni(leggi) (${testa}): sono i valori veri di quel momento, `
+    blocchi.push(`[${quali} (${testa}): sono i valori veri di quel momento, `
       + 'rispondi con questi; se nel frattempo ne hai cambiata una, rileggila. Per cambiarne una usa la chiave fra parentesi quadre.]\n'
       + E.imbusta({ tipo: 'TESTO_SALVATO', conIntestazione: true, testo: o.righe.map((r) => E.neutralizza(r, { unaRiga: true })).join('\n') }));
     // #1602 — i modelli usabili stanno già fra le righe, nel recinto: qui solo come usarli, senza ripeterli.
@@ -1943,6 +1945,11 @@ function toolResultText({ action, res, rendered }, giro = null) {
       return `Eseguita: ${done}. Nella risposta di' in una frase cosa hai cambiato e che si rimette com'era con «annulla» `
         + `sul segno accanto al messaggio dell'utente, o chiedendolo a te.${costo}${avviso}${modello}`;
     }
+    if (type === 'IMPOSTA_GESTIONE') {
+      const { avviso, nota } = res.output || {};
+      return `Eseguita: ${done}. Nella risposta di' in una frase cosa hai cambiato e che si rimette com'era chiedendoti di annullarlo.`
+        + `${avviso ? ` Digli anche questo: ${avviso}.` : ''}${nota ? ` Da sapere: ${nota}` : ''}`;
+    }
     if (type === 'PULSANTE_PREFERENZE') return `Eseguita: ${done}.${dopoPulsante(res.output || {})}`;
     return `Eseguita: ${done}.`;
   }
@@ -1956,6 +1963,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
     }
     const come = res.output.perModello || 'Dillo all\'utente e, se vuole, riprova con un valore ammesso.';
     if (type === 'IMPOSTA_PREFERENZA') return `Impostazione NON applicata: ${res.output.error}. Non è stato salvato niente, nemmeno in parte. ${come}`;
+    if (type === 'IMPOSTA_GESTIONE' && res.output.perModello) return `Impostazione di Gestione NON cambiata: ${res.output.error}. ${come}`;
     return `Azione ${nome} NON eseguita: ${res.output.error}. Non è cambiato niente: dillo all'utente in una riga.`;
   }
   // Tenuta ma non eseguita dal main: è un bottone in chat (evento, file,

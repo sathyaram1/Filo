@@ -22,7 +22,8 @@
   const CU = window.SN_ROUTINE_CHIUSURA;
   const OR = window.SN_MANUTENTORE_ORDINE;
   const SG = window.SN_STORICO_GIRI;
-  const $ = (id) => document.getElementById(id);
+  const BOZZE = window.SN_MANAGE_BOZZE;
+  const $= (id) => document.getElementById(id);
   const radice = $('mgAccessi');
   const giriRadice = $('mgGiri');
   if (!radice || !CH || !CU || !OR) return;
@@ -348,12 +349,13 @@
     const r = await chiedi({ type: T.recap });
     const o = r.ok && r.stato && Array.isArray(r.stato.ordine) ? r.stato.ordine : null;
     // Un ordine che il server non manda non si inventa: il campo resta com'è, vuoto è «per priorità» solo se letto.
-    if (o && document.activeElement !== ordNumeri) ordNumeri.value = o.join(', ');
+    if (o) BOZZE.mostra(ordNumeri, o.join(', '));
     ordNumeri.placeholder = o && !o.length ? 'nessun ordine: per priorità' : '812, 815, 815.2';
   }
   ordForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const testo = ordNumeri.value.trim();
+    const scritto = ordNumeri.value;
+    const testo = scritto.trim();
     let numeri = [];
     if (testo) {
       const v = OR.leggiOrdine(testo);
@@ -366,7 +368,7 @@
     ordSalva.disabled = false;
     if (!r.ok) { esito(ordMsg, `Non riuscito: ${r.error}`, 'err'); return; }
     const o = Array.isArray(r.ordine) ? r.ordine : numeri;
-    ordNumeri.value = o.join(', ');
+    BOZZE.salvato(ordNumeri, scritto, o.join(', '));
     esito(ordMsg, o.length ? `Salvato: ${o.length === 1 ? 'si accende prima' : `si accendono prima, in quest’ordine,`} ${o.map((n) => `#${n}`).join(', ')}.` : 'Svuotato: si accende per priorità.', 'ok');
   });
 
@@ -464,7 +466,8 @@
   });
   if (window.filo && window.filo.onBroadcast) {
     window.filo.onBroadcast((m) => {
-      if (!m || m.type !== (MSG.AUTH_CHANGED || 'auth_changed')) return;
+      if (m && m.type === MSG.GESTIONE_CAMBIATA && m.scheda === 'automation' && owner) { caricaOrdine(); caricaChiusura(); }
+      if (!m ||m.type !== (MSG.AUTH_CHANGED || 'auth_changed')) return;
       if (document.querySelector('.mg-tab[data-tab="automation"].mg-tab--active')) apriAutomazioni();
       else soloOwner();
     });

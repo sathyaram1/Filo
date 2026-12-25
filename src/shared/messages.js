@@ -1564,6 +1564,8 @@
     //   GET { nome } → { ok, openToAll, letto } · SET { nome, openToAll } → { ok, openToAll } | { ok:false, error }.
     IN_PAUSA_GET: 'in_pausa_get',
     IN_PAUSA_SET: 'in_pausa_set',
+    // Broadcast main → pagine di Filo: { scheda } dopo un'impostazione di Gestione cambiata dalla chat (#2249).
+    GESTIONE_CAMBIATA: 'gestione_cambiata',
   };
 
   // Port-based streaming

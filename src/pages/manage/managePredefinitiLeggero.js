@@ -9,8 +9,7 @@
   let profilo = {};
   const righe = new Map(); // action → { sel, stima, aggiorna }
 
-  const NOMI = { '': 'Come il normale', meno: 'Stesso modello, meno ragionamento', spenta: 'Spenta' };
-  const nomeDi = (v) => NOMI[v] || (v === (P() && P().HAIKU) ? 'Haiku 4.5' : v);
+  const nomeDi = (v) => P().nomeDi(v);
 
   // Il perché della scelta di partenza: lo dice il tasto destro e l'hover del select.
   function perche(action) {
@@ -93,6 +92,18 @@
     const n = P().normalizza({ [action]: v })[action];
     if (n) profilo[action] = n; else delete profilo[action];
     scritto = true;
+    mostraRiga(action);
+  }
+
+  /** Il profilo cambiato altrove: una riga toccata qui resta com'è. Torna le azioni toccate. */
+  function rileggi(p) {
+    const bozze = [...righe].filter(([a, r]) => r.sel.value !== P().sceltaDi(profilo, a)).map(([a]) => a);
+    profilo = P().profiloDa(p);
+    for (const a of righe.keys()) if (!bozze.includes(a)) mostraRiga(a);
+    return bozze;
+  }
+
+  function mostraRiga(action) {
     const r = righe.get(action);
     if (!r) return;
     const s = P().sceltaDi(profilo, action);
@@ -118,5 +129,5 @@
     return P().normalizza(out);
   }
 
-  window.SN_PREDEFINITI_LEGGERO = { carica, cella, collect, aggiornaStime, perche, imposta };
+  window.SN_PREDEFINITI_LEGGERO = { carica, cella, collect, aggiornaStime, perche, imposta, rileggi };
 })();
