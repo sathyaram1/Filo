@@ -1775,6 +1775,7 @@
       if (b.dataset.scelta !== undefined) { rispondi(id, Number(b.dataset.scelta)); return; }
       const fai = b.dataset.fai;
       if (fai === 'testo') rispondi(id);
+      else if (fai === 'proposta') rispondi(id, undefined, ACCETTO);
       else if (fai === 'consiglio') consiglioUna(id);
       else if (fai === 'discuti') discuti(id);
       else if (fai === 'chiudi') archivia(id, false);
