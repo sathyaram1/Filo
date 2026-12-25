@@ -147,3 +147,12 @@ test('mostra senza domanda rilegge dal canale e stampa domanda, note e registro'
   assert.match(senza, /Il registro arriva solo nell’ambiente dei riservati\./);
   assert.doesNotMatch(senza, /nessun principio ancora/);
 });
+
+test('#2542.1: chi gestisce la risposta legge di cosa parla ogni domanda assorbita, e quale non ha potuto leggere', () => {
+  const ids = ['D-41', 'D-42', 'D-43', 'D-44'];
+  const s = formattaFascicolo({ ...FASCICOLO, domanda: { ...DOMANDA, assorbite: ids }, assorbite: [
+    { id: 'D-41', titolo: 'Il bordo\u001b[2J delle schede', fiducia: 'fidato' }, { id: 'D-42', nonFidata: true },
+    { id: 'D-43', riservata: true }, { id: 'D-44', illeggibile: true },
+  ] });
+  assert.match(s, /assorbe:\n {2}D-41 Il bordo\\x1b\[2J delle schede \[fidata\]\n {2}D-42 \[non fidata: .*\]\n {2}D-43 \[riservata: .*\]\n {2}D-44 \[illeggibile: .*\]/);
+});
