@@ -118,7 +118,7 @@
 
   // Per il turno della chat (#3271): i cambi servono a pochi messaggi, e una fonte lenta li faceva aspettare tutti. Oltre
   // l'attesa vale il ripiego, che si dichiara stima; la lettura continua e serve al messaggio dopo.
-  const ATTESA_CHAT_MS = 200;
+  const ATTESA_CHAT_MS = 100;
   async function subito(ms = ATTESA_CHAT_MS) {
     let timer = null;
     const tardi = new Promise((ok) => { timer = setTimeout(() => ok(null), ms); });
