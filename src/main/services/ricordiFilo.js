@@ -121,18 +121,53 @@ function indicizza(tratti, modello, e0 = epoca) {
   return corsa;
 }
 
-// Senza un modello d'indicizzazione, o con troppo pochi scambi per misurare il rumore, vale per parole (regola in
-// src/shared/filoContesto.js).
-function perParole(domanda, tratti) {
-  return FC().ricordiPerParole(domanda, tratti);
+const mancaIl = (modello) => (t) => { const v = indice.get(t.chiave); return !v || v.m !== modello; };
+
+// I vettori mancanti, letti dal filo di adesso: dopo una risposta e all'avvio (#3271). Un guasto non si dice: la risposta
+// dopo riprova, e intanto il ricordo va per parole.
+async function completa() {
+  if (!app.modello || !app.vecchi) return;
+  const modello = await app.modello();
+  if (!modello) return;
+  while (corsa) await corsa.catch(() => {});
+  const e0 = epoca;
+  const vecchi = await app.vecchi();
+  await carica();
+  const mancano = FC().tratti(vecchi).filter(mancaIl(modello));
+  if (mancano.length) await indicizza(mancano, modello, e0);
+}
+let timer = null;
+function programma(ritardoMs = 0) {
+  if (Disco.inIncognito()) return;
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    timer = null;
+    completa().catch((e) => console.warn('[Filo] vettori degli scambi vecchi:', e?.message || e));
+  }, ritardoMs);
+  if (timer.unref) timer.unref();
+}
+
+// Il vettore della domanda, chiesto prima di sapere se serve: parte insieme alla corsia o alla bozza. Null se i vettori
+// non deciderebbero (pochi scambi indicizzati, nessun argomento) o se la chiamata fallisce.
+async function vettoreDi(domanda) {
+  const q = String(domanda || '').trim();
+  if (!q || Disco.inIncognito() || !app.vettori || !FC().domandaConArgomento(q)) return null;
+  try {
+    if ((await carica()).size < FC().MIN_CONFRONTI_RICORDO) return null;
+    if (app.modello && !(await app.modello())) return null;
+    const emb = await app.vettori([q]);
+    const v = emb && emb.vectors && emb.vectors[0];
+    return Array.isArray(v) && v.length ? { v, modello: emb.model } : null;
+  } catch (_) { return null; }
 }
 
 // `vecchi`: i messaggi del filo più vecchi della finestra. `davanti`: quelli che il modello ha già, che non si ripescano;
 // `esiti`: le azioni i cui esiti ha davanti, con i pezzi già ripescati e le conversazioni rilette intere (#868.1).
-async function cerca(domanda, { vecchi = [], davanti = [], esiti = [] } = {}) {
+// `vettore`: la promessa di `vettoreDi` già partita per questa domanda. Senza vettori il ricordo va per parole.
+async function cerca(domanda, { vecchi = [], davanti = [], esiti = [], max, vettore = null } = {}) {
   const q = String(domanda || '').trim();
-  const e0 = epoca;
-  if (!q || Disco.inIncognito() || !vecchi.length || !FC().domandaConArgomento(q)) return [];
+  if (!q || max === 0 || Disco.inIncognito() || !vecchi.length || !FC().domandaConArgomento(q)) return [];
+  const perParole = (lista) => FC().ricordiPerParole(q, lista, { max });
   const gia = new Set(davanti.map((m) => `${m.chat}|${m.ts}`));
   const giaRipescati = FC().giaDavanti(esiti);
   const tratti = FC().tratti(vecchi).filter((t) => !gia.has(t.chiave) && !giaRipescati.chiavi.has(t.chiave) && !giaRipescati.chat.has(t.chat));
