@@ -304,7 +304,7 @@ test('scambi vecchi senza vettore: la risposta non li aspetta, e al messaggio do
   console.log(`[vettori] modello chiamato ${prima.alle - t0} ms dopo l'invio, coi vettori vecchi a 3 s`);
   expect(prima.alle - t0).toBeLessThan(1_000);
   expect(prima.testo).not.toContain('Beppe');
-  await finito(page);
+  await risposto(page, 'Prima risposta.');
   await expect.poll(async () => (await prova(app)).vettori.some((v) => v.blocco && Date.now() - v.alle > 3_200), { timeout: 15_000 }).toBe(true);
 
   await manda(page, DOMANDA);
