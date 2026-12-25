@@ -144,6 +144,20 @@ export function perimetroNote(scope, perimetro, formatFindings = formatoMinimo, 
     const report = String(p.reportRebase ?? '').trim();
     const conDiff = !!sha && scartato !== 'punta';
     const rebaseMancante = righeRebaseMancante(mancante, scartato, baseVecchia);
+    if (invariato) {
+      return [
+        '## Perimetro di questo giro',
+        '',
+        `**Il riallineamento non ha cambiato niente.** La punta di questo ramo è ancora \`${sha}\`, il commit che aveva passato la`,
+        'verifica: i file risolti sono zero, e non ci sono un diff né zone da leggere. Le prove dei giri sono già passate su questo',
+        'commit: non rilanciarle. Restano gli unit, che lanci con `npm run finish:check`: un rosso lì si giudica come dice questo',
+        'testo. Se è verde registra la critica senza rilievi, e nel riassunto scrivi che il lavoro è ancora quello verificato.',
+        '',
+        'Cosa ha scritto chi ha rifatto la base:',
+        report.split('\n').map((l) => `> ${l}`).join('\n'),
+        ...righeFileDelServer(p),
+      ].join('\n');
+    }
     return [
       '## Perimetro di questo giro',
       '',
