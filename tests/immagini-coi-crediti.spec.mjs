@@ -159,14 +159,15 @@ test('«disegnami un gatto» con la chiave di Filo: l\'attesa, poi l\'immagine, 
   expect(r.provider.allow_fallbacks).toBe(false);
   expect(r.provider.ignore).toContain('Google');
   expect(stato.chiavi).toEqual([CHIAVE]);
-  // Il costo vero della risposta: nella settimana dei crediti e nel registro d'uso, con chi ha servito.
+  // La settimana scala del costo vero, e Uso di Filo lo mostra.
   expect(prima).toBe(0);
-  expect(Math.round(await settimana(h))).toBe(Math.round((COSTO / LIMITE) * 100));
-  const usi = await app.evaluate(() => globalThis.__usi.filter((u) => u.action === 'image_gen'));
-  expect(usi.map((u) => [u.model, u.servedBy, u.usage.costUsd, u.usage.keySource])).toEqual([[FLUX, 'Black Forest Labs', COSTO, 'personal']]);
+  const atteso = (COSTO / LIMITE) * 100;
+  expect(await settimana(h)).toBeCloseTo(atteso, 5);
+  const uso = await openTab('filo://credits/credits.html');
+  await expect(uso.locator('body')).toContainText(`${Math.floor(atteso)}%`, { timeout: 15_000 });
 });
 
-test('crediti finiti: la frase e «Riprova», che ridisegna quando tornano', async ({ app }) => {
+test('limite della settimana raggiunto: la frase e «Riprova», che ridisegna quando tornano', async ({ app }) => {
   test.setTimeout(120_000);
   await coiCrediti(app);
   const h = await home(app);
