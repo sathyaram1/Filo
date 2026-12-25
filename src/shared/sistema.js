@@ -272,7 +272,9 @@
       if (r.nome) nomi.push(`Rete Wi-Fi: ${r.nome}`);
     } else if (r.tipo === 'cavo') righe.push('Rete: collegato via cavo.');
     else righe.push('Rete: collegato.');
-    const bt = s.bluetooth;
+  }
+
+  function righeBluetooth(bt, righe, nomi) {
     if (!bt) righe.push('Bluetooth: nessun adattatore (o il sistema non lo dice).');
     else if (bt.acceso === null) righe.push('Bluetooth: c\'è, ma il sistema non dice se è acceso.');
     else if (!bt.acceso) righe.push('Bluetooth: spento.');
