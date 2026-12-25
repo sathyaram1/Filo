@@ -83,7 +83,7 @@ test('la richiesta di biglietto porta lo stesso id in ogni tentativo, e un altro
   assert.notEqual(id[3], id[0]);
 });
 
-test('rete giù per tutti i tentativi →guasto dichiarato, mai un finto "ok"', async () => {
+test('rete giù per tutti i tentativi → guasto dichiarato, mai un finto "ok"', async () => {
   let calls = 0;
   const fetchImpl = async () => { calls += 1; throw new Error('ENOTFOUND'); };
   const r = await call('routineTicket', {}, { fetchImpl, sleep: async () => {}, attempts: 2 });
