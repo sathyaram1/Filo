@@ -34,3 +34,19 @@ test('col servizio dei cambi giù, il turno dopo non riprova la rete e ha già l
   assert.equal(chiamate, 1, 'il secondo turno ha riprovato la rete dopo un guasto appena visto');
   assert.ok(secondo.rates.INR);
 });
+
+test('un turno di chat non aspetta un servizio dei cambi lento: prende le stime e la lettura continua (#3271)', async () => {
+  const file = join(ROOT, 'src', 'main', 'services', 'fxRates.js');
+  delete require.cache[require.resolve(file)];
+  for (const k of Object.keys(archivio)) delete archivio[k];
+  let sblocca;
+  const lento = new Promise((ok) => { sblocca = ok; });
+  globalThis.fetch = async () => { await lento; throw new Error('rete giù'); };
+  require(file);
+  const t0 = Date.now();
+  const cambi = await globalThis.SN_FX.subito(60);
+  assert.ok(Date.now() - t0 < 1000);
+  assert.ok(cambi.stale && cambi.rates.INR, 'le stime, dichiarate tali');
+  sblocca();
+  await globalThis.SN_FX.get();
+});
