@@ -56,6 +56,5 @@ test('r2 a schermo intero e ritorno: il movimento arriva in fondo', async ({ app
   await expect(shell.locator('#win-max svg')).toHaveAttribute('data-ic', 'maximize');
   await shell.waitForTimeout(800);
   const l = await letti(shell);
-  console.log(JSON.stringify(l));
-  expect(compiuto(l, 'maximize')).toBe(true);
+  expect(compiuto(l, 'maximize'), JSON.stringify(l)).toBe(true);
 });
