@@ -1,8 +1,7 @@
 // #1096 — aprire e chiudere «Invia feedback» (e il pannello red-team) non lascia tele né ascoltatori in memoria.
 // Ogni apertura agganciava window, documento, visualViewport e i messaggi senza staccarli: ognuno teneva viva la
 // tela a tutto schermo con immagini e allegati, e lo strato sopra un sito vive quanto la scheda.
-// Si misura dal motore (CDP): tele vive dopo il GC e ascoltatori registrati. Il motore tiene da sé l'ultimo nodo
-// sotto il puntatore o cliccato, e dopo i primi giri il conto si ferma: si confrontano due misure a regime.
+// Si misura dal motore (CDP): oggetti vivi dopo il GC e ascoltatori registrati, due misure a regime a confronto.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { nelMondoDiFilo, paginaDelloStrato } from './helpers/riquadri.mjs';
@@ -27,11 +26,19 @@ async function misuratore(page) {
   };
   const ascoltatori = async (expr) => (await cdp.send('DOMDebugger.getEventListeners', { objectId: await oggetto(expr) })).listeners.length;
   return async () => {
-    await cdp.send('HeapProfiler.collectGarbage');
-    await cdp.send('HeapProfiler.collectGarbage');
+    // Appena chiusi, gli ultimi riquadri li tiene ancora il motore, da due a cinque secondo il momento, e li lascia a
+    // pagina ferma: conta il minimo di qualche secondo di riposo. Una perdita vera non cala.
+    const conta = { tele: Infinity, mediaQuery: Infinity };
+    for (let i = 0; i < 6; i++) {
+      if (i) await page.waitForTimeout(600);
+      await cdp.send('HeapProfiler.collectGarbage');
+      await cdp.send('HeapProfiler.collectGarbage');
+      conta.tele = Math.min(conta.tele, await vivi('HTMLCanvasElement.prototype'));
+      conta.mediaQuery = Math.min(conta.mediaQuery, await vivi('MediaQueryList.prototype'));
+      await cdp.send('Runtime.releaseObjectGroup', { objectGroup });
+    }
     const m = {
-      tele: await vivi('HTMLCanvasElement.prototype'),
-      mediaQuery: await vivi('MediaQueryList.prototype'),
+      ...conta,
       window: await ascoltatori('window'),
       documento: await ascoltatori('document'),
       viewport: await ascoltatori('visualViewport'),
@@ -41,6 +48,14 @@ async function misuratore(page) {
     await cdp.send('Runtime.releaseObjectGroup', { objectGroup });
     return m;
   };
+}
+
+// Gli ascoltatori tornano quelli di prima; di vivo può restare l'ultimo riquadro (una tela, due media query), che il
+// motore tiene per sé. Una perdita ne lascerebbe altrettanti a ogni giro.
+function comePrima({ tele, mediaQuery, ...ascolto }, { tele: telePrima, mediaQuery: mediaPrima, ...ascoltoPrima }) {
+  expect(ascolto, 'altri giri non lasciano ascoltatori').toEqual(ascoltoPrima);
+  expect(tele - telePrima, 'le tele non crescono coi giri').toBeLessThanOrEqual(1);
+  expect(mediaQuery - mediaPrima, 'le media query non crescono coi giri').toBeLessThanOrEqual(2);
 }
 
 test('cinque aperture e chiusure del riquadro «Invia feedback» lasciano la memoria com’era', async ({ app, shell }) => {
@@ -77,11 +92,8 @@ test('cinque aperture e chiusure del riquadro «Invia feedback» lasciano la mem
   const prima = await misura();
   await cinqueGiri();
   await cinqueGiri();
-  const { tele, ...ascolto } = await misura();
-  const { tele: telePrima, ...ascoltoPrima } = prima;
-  expect(ascolto, 'altri dieci giri non lasciano ascoltatori').toEqual(ascoltoPrima);
   // Prima del fix ogni giro ne lasciava una: dieci giri, dieci tele in più.
-  expect(tele - telePrima, 'le tele non crescono coi giri (al più una, che il motore tiene per sé)').toBeLessThanOrEqual(1);
+  comePrima(await misura(), prima);
 });
 
 test('la bozza scritta subito prima di chiudere resta, anche senza aspettare il salvataggio', async ({ app, shell }) => {
@@ -112,7 +124,7 @@ test('cinque aperture e chiusure del pannello red-team lasciano gli ascoltatori 
   await cinqueGiri();
   const prima = await misura();
   await cinqueGiri();
-  expect(await misura()).toEqual(prima);
+  comePrima(await misura(), prima);
 });
 
 // Su un sito il riquadro sta nello strato sopra la scheda, che resta vivo fra un'apertura e l'altra: aperto dalla
@@ -140,9 +152,7 @@ test('aperto e chiuso dieci volte su un sito, lo strato non tiene tele né ascol
     await expect(strato.locator('.sn-fb-modal')).toHaveCount(0);
   } };
   await giri(4);
-  const { tele: telePrima, ...prima } = await misura();
+  const prima = await misura();
   await giri(10);
-  const { tele, ...dopo } = await misura();
-  expect(dopo).toEqual(prima);
-  expect(tele - telePrima).toBeLessThanOrEqual(1);
+  comePrima(await misura(), prima);
 });

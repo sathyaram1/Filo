@@ -258,6 +258,12 @@ class CorniceSchede {
     } catch (_) {}
   }
 
+  // Il menu nello strato non nasce nella pagina, che non lo sa aperto e non chiederebbe il tasto: il browser si
+  // prenderebbe l'Esc per uscire dallo schermo pieno del sito.
+  chiediEscSopraLoSchermoPieno(wc) {
+    if (this.schermoPienoDi(wc)) this.chiediEscAlFramePrincipale(this.pageFullscreenTabId);
+  }
+
   // Lo chiama chi vede l'input VERO, mai la pagina: è ciò che rende il tetto
   // inattaccabile da un evento fabbricato.
   azzeraRivendicazioniEsc() {

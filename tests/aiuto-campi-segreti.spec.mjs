@@ -85,6 +85,10 @@ async function superaAvviso(app, { obbligatorio = true } = {}) {
 const modulo = (campo) => `<!doctype html><html><head><title>Accesso</title></head><body><h1>Area clienti</h1>
   <form><div>${campo}</div><button type="button">Accedi</button></form></body></html>`;
 
+// Il campo qualunque sta in fondo, staccato: la foto è una JPEG, che fonde il colore a blocchi di 16 px, e dove i
+// caratteri hanno i bordi colorati il suo valore sporcava il campo coperto subito sopra.
+const staccoDelCampoQualunque = (i, tutti) => (i === tutti.length - 1 ? ' style="margin-top:32px"' : '');
+
 const SEGRETI = [
   { nome: 'la password sotto l’etichetta «Password»', campo: '<label for="c">Password</label> <input id="c" type="password">', valore: 'Gatto.Rosso.77', etichetta: 'Password', avviso: true },
   { nome: 'la password resa visibile dal sito', campo: '<label for="c">Password</label> <input id="c" type="text">', valore: 'Gatto.Rosso.77', etichetta: 'Password', avviso: true },
@@ -124,7 +128,7 @@ test('la chiave del wifi in chiaro con l’etichetta in russo, polacco, olandese
   const etichette = ['Пароль Wi-Fi', 'Ключ сети', 'Hasło', 'Potwierdzenie hasła', 'Wachtwoord', 'Netwerksleutel', '无线密码', '无线网络密钥',
     'パスワード', '暗号化キー', '비밀번호', '네트워크 보안 키', 'SSID'];
   const stile = 'width:260px;font-size:18px;outline:0;caret-color:transparent';
-  const righe = etichette.map((e, i) => `<div><label for="w${i}">${e}</label> <input id="w${i}" type="text" style="${stile}"></div>`);
+  const righe = etichette.map((e, i) => `<div${staccoDelCampoQualunque(i, etichette)}><label for="w${i}">${e}</label> <input id="w${i}" type="text" style="${stile}"></div>`);
   const page = await testServer.openReady(openTab, modulo(righe.join('')));
   await superaAvviso(app, { obbligatorio: false });
   await preparaModelli(app);
@@ -156,7 +160,7 @@ test('il CVV chiamato in francese, spagnolo, portoghese, tedesco, olandese o pol
   const etichette = ['Cryptogramme visuel', 'Code de sécurité', 'Código de seguridad', 'Código de segurança', 'Kartenprüfnummer',
     'Sicherheitscode', 'Beveiligingscode', 'Kod bezpieczeństwa', 'Code postal'];
   const stile = 'width:260px;font-size:18px;outline:0;caret-color:transparent';
-  const righe = etichette.map((e, i) => `<div><label for="v${i}">${e}</label> <input id="v${i}" inputmode="numeric" style="${stile}"></div>`);
+  const righe = etichette.map((e, i) => `<div${staccoDelCampoQualunque(i, etichette)}><label for="v${i}">${e}</label> <input id="v${i}" inputmode="numeric" style="${stile}"></div>`);
   const page = await testServer.openReady(openTab, modulo(righe.join('')));
   await superaAvviso(app, { obbligatorio: false });
   await preparaModelli(app);
