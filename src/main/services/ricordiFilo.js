@@ -189,5 +189,5 @@ function azzera() {
   caricando = null;
 }
 
-module.exports = { collega, cerca, dimentica, indicizza, carica, azzera, file };
+module.exports = { collega, cerca, vettoreDi, completa, programma, dimentica, indicizza, carica, azzera, file };
 globalThis.SN_RICORDI_FILO = module.exports;
