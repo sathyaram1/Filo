@@ -510,7 +510,8 @@ sempre, non fonde e passa la pratica all'azione (`result: 'server'`,
   mainSha}`). Un controllo nuovo, o un file nuovo sotto un controllo già
   scattato, non è coperto: la richiesta si chiude senza fondere (`stale`, con
   `realigned` e `newRequestId`) e se ne apre una per la punta riallineata,
-  con la sola differenza (`supersedes` = la richiesta chiusa). Se git non
+  con la sola differenza (`supersedes` = la richiesta chiusa). Se GitHub non
+  dà i file da unire, il sì resta da spendere (#3971). Se il server non
   fonde da solo, o un passo qualunque fallisce, compresa la registrazione
   della richiesta nuova, vale l'esito di prima: richiesta consumata
   (`conflict`), giro di riallineamento della routine, motivo registrato in
