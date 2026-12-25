@@ -524,7 +524,7 @@
 
   // Indice il giro: conta i riquadri da guardare e passa parola. Se non ce n'è
   // nessuno di visibile, non si spende nemmeno un messaggio.
-  async function beginFrames(myRun, modo) {
+  async function beginFrames(myRun, modo, daSola) {
     if (!isTopFrame()) return null;
     const { shown, skipped, folded, background } = embeddedFrames(modo);
     hiddenFrames = folded;
