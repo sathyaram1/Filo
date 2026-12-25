@@ -13,7 +13,9 @@ const prepara = (page, html, imposta) => page.evaluate(({ html, imposta }) => {
   getSelection().addRange(r);
 }, { html, imposta });
 async function incolla(app, page, text, html) {
-  await app.evaluate(({ clipboard }, x) => clipboard.write(x), { text, html });
+  await app.evaluate(({ clipboard, ClipboardItem }, x) => (x.html ? clipboard.write([new ClipboardItem({
+    'text/plain': new Blob([x.text], { type: 'text/plain' }), 'text/html': new Blob([x.html], { type: 'text/html' }),
+  })]) : clipboard.writeText(x.text)), { text, html });
   await page.keyboard.press('Control+V');
   await page.evaluate(() => new Promise((r) => setTimeout(r, 50)));
 }
