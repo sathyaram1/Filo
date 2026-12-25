@@ -12,6 +12,21 @@ const pag = (nomi, poi = '#') => `<!doctype html><title>Cassa</title><body style
   CAMPI.map(([id, e], i) => `<p><label>${e} <input id="${id}" name="${nomi[i]}"></label></p>`).join('')}<button>Continua</button></form></body>`;
 const ANNA = { nome: 'Anna', cognome: 'Rossi', telefono: '3331234567', via: 'Via Roma 1', citta: 'Forlì', cap: '47121', paese: 'Italia' };
 
+test('r1 con «Comune di nascita» nel modulo, l’indirizzo si salva col comune di residenza', async ({ app, shell, avvisi, openTab, testServer }) => {
+  await riempi(app);
+  const poi = testServer.html('<!doctype html><title>Dentro</title><body><h1>Grazie</h1></body>');
+  const campi = [['n', 'Nome', 'Maria'], ['g', 'Cognome', 'Bianchi'], ['cn', 'Comune di nascita', 'Napoli'], ['pn', 'Provincia di nascita', 'NA'],
+    ['v', 'Indirizzo di residenza', 'Via Roma 128'], ['z', 'CAP', '47121'], ['c', 'Comune di residenza', 'Forlì'], ['p', 'Provincia di residenza', 'FC']];
+  const page = await testServer.openReady(openTab, `<!doctype html><title>Iscriviti</title><body style="padding:20px"><form onsubmit="location.href='${poi}';return false">${
+    campi.map(([id, e]) => `<p><label>${e} <input id="${id}" name="campo_${id}"></label></p>`).join('')}<button>Continua</button></form></body>`);
+  for (const [id, , v] of campi) { await page.click(`#${id}`); await page.keyboard.type(v); }
+  await page.keyboard.press('Enter');
+  await page.waitForURL(poi);
+  await (await avvisi()).getByRole('button', { name: 'Salva', exact: true }).click({ timeout: 20000 });
+  await expect.poll(async () => (await salvate(app)).indirizzi.length).toBe(1);
+  expect((await salvate(app)).indirizzi[0]).toMatchObject({ via: 'Via Roma 128', cap: '47121', citta: 'Forlì', provincia: 'FC' });
+});
+
 for (const [forma, nomi] of Object.entries(FORME)) {
   test(`r1 con i campi ${forma} nel campo «Nome» entra il nome, non la via`, async ({ app, shell, openTab, testServer }) => {
     await riempi(app, { indirizzi: [ANNA] });
