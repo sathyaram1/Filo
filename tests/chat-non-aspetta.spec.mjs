@@ -281,7 +281,7 @@ test('modello di decisione spento: nessun ricordo da solo, e il modello della ch
   await semina(app, [...VECCHIE, ...RICETTE]);
   await prepara(app, {
     corsia: null,
-    giri: [{ toolCalls: [chiama('c1', 'filo', { azione: 'cerca', query: 'sito di ricette' })] }, { ripeti: 'Cucina di Nonna Pina' }],
+    giri: [{ toolCalls: [chiama('c1', 'filo', { azione: 'cerca', query: 'sito di ricette' })] }, { ripeti: 'mi consigli un sito di ricette' }],
   });
   await manda(page, 'che sito di ricette mi avevi consigliato?');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Risposta: Cucina di Nonna Pina' })).toBeVisible({ timeout: 15_000 });
