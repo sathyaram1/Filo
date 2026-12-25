@@ -149,6 +149,27 @@ test('#3536 il token di filo-security e il registro del ramo aspettano e parlano
   }
 });
 
+test('#3850 fermata da una pausa di GitHub, la consegna, il token e il registro dicono la pausa e non il conto finito', async () => {
+  const { gitToken, ramoServer } = await import('../../scripts/routine-channel.mjs');
+  const { testoDelLimite } = await import('../../scripts/lib/motivi-del-server.mjs');
+  const lontana = () => opts(fetchFinto([inPausa(40 * 60000)]));
+  const esiti = [testoConsegnaSospesa(await deliver('biglietto', 'fixed', { riassunto: 'x' }, lontana())),
+    testoDelLimite(await gitToken('b', lontana())), testoDelLimite(await ramoServer('b', 'worker/x', 'a'.repeat(40), lontana()))];
+  for (const t of esiti) assert.match(t, /^GITHUB HA CHIESTO UNA PAUSA AL SERVER, troppe richieste ravvicinate: .*Ripartono alle \d\d:\d\d UTC\.\nRilascia il biglietto senza --guasto: /);
+});
+
+test('#3850 col comando vero: la riga d\'esito e l\'istruzione dicono la pausa', async () => {
+  const casa = casaSulRamo();
+  const { srv, port } = await fintoServer(() => inPausa(40 * 60000));
+  try {
+    const r = await fixed(casa, port);
+    assert.equal(r.code, 3, r.se);
+    assert.match(r.se, /\[dispatch\] GitHub ha chiesto al server una pausa per troppe richieste ravvicinate \(/);
+    assert.match(ultimaRiga(r.se), /GITHUB HA CHIESTO UNA PAUSA AL SERVER[^\n]*\n[^\n]*senza --guasto/);
+    assert.doesNotMatch(r.se, /ha finito le richieste|HA FINITO LE RICHIESTE/);
+  } finally { srv.close(); togliCartella(casa); }
+});
+
 test('#3536 il ritiro del lavoro aspetta una ripartenza vicina: la sessione è già pagata', async () => {
   const { work } = await import('../../scripts/routine-channel.mjs');
   pause.length = 0;
