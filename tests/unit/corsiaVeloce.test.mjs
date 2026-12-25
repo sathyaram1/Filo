@@ -152,7 +152,7 @@ test('la preparazione mentre si scrive e i ricordi automatici si cambiano anche 
   assert.deepEqual(P.buildPreferencePartial('ricordi.massimo', '3').partial, { ricordi: { massimo: 3 } });
   assert.deepEqual(P.buildPreferencePartial('ricordi.massimo', '0').partial, { ricordi: { massimo: 0 } });
   assert.equal(P.buildPreferencePartial('ricordi.massimo', '50'), null);
-  assert.equal(P.buildPreferencePartial('ricordi.soglia', '1'), null);
+  assert.equal(P.buildPreferencePartial('ricordi.soglia', '2'), null);
   assert.deepEqual(K.DEFAULT_SETTINGS.ricordi, { soglia: null, massimo: null });
   for (const c of [{ chiave: 'corsiaVeloce.bozza', prima: true, dopo: false }, { chiave: 'ricordi.soglia', prima: null, dopo: 0.5 }, { chiave: 'ricordi.massimo', prima: null, dopo: 3 }]) {
     assert.ok(frase(c) && !frase(c).includes(c.chiave), `${c.chiave}: una frase, non il nome interno`);
