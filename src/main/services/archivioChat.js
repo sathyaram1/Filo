@@ -5,7 +5,6 @@ const { BrowserWindow } = require('electron');
 const Disco = require('../shim/storage');
 const ContatoriSicurezza = require('./contatoriSicurezza');
 const ContestoFilo = require('./contestoFilo');
-const RicordiFilo = require('./ricordiFilo');
 const { SN_CONST, SN_MSG } = globalThis;
 const { ACTIONS } = SN_CONST;
 const { MSG } = SN_MSG;
