@@ -394,11 +394,13 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // Quello che una conversazione nuova avrebbe davanti, compresa questa: decide se il «no» può consigliarla.
   const tuttoIlTratto = FCx.trattoComeAzione(vistiDalFilo, { chatCorrente: null });
   LETTURE_DI_UNA_NUOVA.set(azioniViste, [...(filo ? filo.perUnaNuova || [] : []), ...(tuttoIlTratto ? [tuttoIlTratto] : [])]);
-  // Le parole dell'utente che il modello ha davanti: un codice che ha scritto lui può uscire (#810). Un turno
-  // interno non è sua voce, nemmeno il testo di un suggerimento della home: lo scrive un modello. Né la riga di una
-  // conversazione di un'altra app, che scrive Filo, né quello che l'utente ha scritto nell'Aiuto sopra un sito (#1508).
-  let paroleUtente = [...vistiDalFilo, ...codaScheda].filter((m) => m && m.role !== 'filo' && !m.daModello && !m.riga && !m.daPagina).map((m) => String(m.text || ''))
-    .concat(internal || daModello ? [] : [String(userMessage || '')]).join('\n');
+  // Il compito è la conversazione di questa scheda come la vede il modello: nel filo, più la coda.
+  const conversazioneScheda = filo && chatId ? [...vistiDalFilo.filter((m) => m && m.chat === chatId), ...codaScheda] : codaScheda;
+  // Le parole dell'utente: un codice che ha scritto lui può uscire (#810), le coordinate bancarie del compito le ha
+  // chieste lui (#530), e un indirizzo porta fuori quelle di adesso, non quelle dette prima senza un OK (#868.6).
+  let { parole: paroleUtente, richiesta, domanda: domandaDiAdesso } = globalThis.SN_PAROLE_UTENTE.delTurno({
+    davanti: [...vistiDalFilo, ...codaScheda], scheda: conversazioneScheda, messaggio: userMessage, interno: internal, daModello,
+  });
   // Gli indirizzi che il modello ha davanti, per la regola dell'indirizzo scritto (#553, src/main/services/pageRead.js).
   const provenienza = PageRead.contestoChat();
   PageRead.annotaLink(provenienza, paroleUtente);
@@ -442,14 +444,6 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     try { sito = new URL(L.indirizzoDi(azione)).hostname; } catch (_) {}
     globalThis.SN_PERIMETRO.lettura(compito, f, { sito });
   };
-  // Cosa ha scritto l'utente nel compito: le coordinate bancarie che ci stanno dentro le ha chieste lui (#530).
-  // Il compito è la conversazione di questa scheda come la vede il modello: nel filo, più la coda.
-  const conversazioneScheda = filo && chatId ? [...vistiDalFilo.filter((m) => m && m.chat === chatId), ...codaScheda] : codaScheda;
-  let richiesta = [...conversazioneScheda.filter((m) => m && m.role !== 'filo').map((m) => String(m.text || '')), String(userMessage || '')].join('\n');
-  // Le parole di adesso: un indirizzo può portarle fuori, quelle dette prima no senza un OK (#868.6). Un turno che riprende
-  // rifà l'ultima richiesta della scheda; il testo di un suggerimento l'ha scritto un modello.
-  const ultimaDellaScheda = conversazioneScheda.filter((m) => m && m.role !== 'filo' && !m.daModello).pop();
-  let domandaDiAdesso = daModello ? '' : internal ? String((ultimaDellaScheda && ultimaDellaScheda.text) || '') : String(userMessage || '');
   // La coda partita in questo turno: a turno chiuso, anche fallito, il tratto la tiene al suo posto (#1562.1).
   const resiCoda = [];
   for (const m of codaScheda) {
@@ -1581,7 +1575,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // quella anonima non parte: una sola segnalazione per lo stesso buco. Nemmeno dopo
   // un'azione fermata perché portava fuori un segreto (#810): il «non ho potuto» è voluto.
   const fermata = renderedActions.some((x) => x && x._output && x._output.blocked === 'segreto');
-  if (!fermata && !sitoOsservato && !rifiuto.rifiuto) maybeAutoFeedback({ textReply, rawActions, userMessage, segnale, sender, proposed: !!proposal, chatId }).catch(() => {});
+  // Il testo di «Riprova» ripete parole del modello (#3497): non è una lamentela dell'utente.
+  if (!fermata && !sitoOsservato && !rifiuto.rifiuto) maybeAutoFeedback({ textReply, rawActions, userMessage: internal && daModello ? '' : userMessage, segnale, sender, proposed: !!proposal, chatId }).catch(() => {});
   volo.esito = esitoTurno;
   return {
     text: textReply, actions: renderedActions, model: r.model, provider: r.provider, costEur,

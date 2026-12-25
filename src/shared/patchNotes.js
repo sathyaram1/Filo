@@ -12,6 +12,7 @@
       version: '0.3.42', date: '2026-12-25',
       features: [
         'Le schede che non guardi da mezz\'ora liberano la memoria del computer e si ricaricano quando le apri, al punto in cui eri. Quelle che suonano, che ti mandano notifiche o dove hai scritto qualcosa restano com\'erano. Si cambia in Preferenze → avanzate → Schede ferme.',
+        { testo: 'Filo disegna le immagini che gli chiedi in chat («disegnami un gatto astronauta»), senza una tua chiave: arrivano in pochi secondi e contano nel limite settimanale come una risposta. Il modello si cambia in Opzioni, e si spegne dalle Preferenze o chiedendolo a Filo.', segnalazione: 3497 },
       ],
       fixes: [
         'Filo si apre prima e le sue pagine (scheda nuova, Impostazioni, Download, Cronologia) compaiono più in fretta, soprattutto con molte schede aperte.',
@@ -22,6 +23,8 @@
         'La ricerca nella home mostra i risultati mentre scrivi, senza aspettare che ti fermi.',
         'Nell\'editor il pannello degli strumenti resta aperto mentre leggi il menu del tasto destro di uno strumento: prima spariva dopo mezzo secondo.',
         { testo: 'Quando il blocco delle pubblicità di YouTube smette di funzionare, dalla terza scheda in poi i video partono subito col solo «Salta», senza restare fermi, ricaricarsi e ripetere l\'avviso. Il blocco torna da solo appena arrivano le regole nuove.', segnalazione: 1974 },
+        { testo: 'Se scrivi in chat quando Filo non è ancora pronto, il nome del tasto «Apri Uso di Filo» dice che lì metti la tua chiave OpenRouter, e non parla più di un codice d\'invito che non serve.', segnalazione: 3332 },
+        { testo: 'Se il servizio AI rifiuta una GIF per il suo formato, la chat ti dice di rimandarla come PNG o JPEG. Se il modello scelto accetta solo testo ti dice di cambiarlo, invece di farti rimandare la foto.', segnalazione: 1682 },
       ],
     },
     {

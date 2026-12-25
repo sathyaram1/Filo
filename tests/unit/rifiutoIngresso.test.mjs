@@ -92,6 +92,29 @@ const DI_UN_FILE = [
   ['image exceeds 5 MB maximum: 6 MB > 5 MB', 'immagini'],
   ['The audio file could not be decoded', 'audio'],
   ['Invalid image data', 'immagini'],
+  // #1682.2: la GIF Filo la manda com'è, e ogni formato che non è di tutti i modelli vale come lei.
+  ['Unsupported content type: image/gif', 'immagini'],
+  ['Unsupported content type: image/svg+xml', 'immagini'],
+  ['Unsupported media type: image/avif', 'immagini'],
+  ['Unsupported content type: image/x-icon', 'immagini'],
+  ['Unsupported content type: audio/ogg', 'audio'],
+  ['Unsupported content type: video/quicktime', 'video'],
+  ['Invalid content type: image/gif', 'immagini'],
+  ['The following MIME type is not supported: image/gif', 'immagini'],
+  ['image/gif is not supported by this model', 'immagini'],
+  ['This model does not support image/gif', 'immagini'],
+  ['Unsupported image type: gif', 'immagini'],
+  ['Unsupported image type', 'immagini'],
+  ['Unsupported file type: gif', 'immagini'],
+  ['Invalid file type: image/gif', 'immagini'],
+  ['Animated GIF is not supported', 'immagini'],
+  ['The image data you provided does not represent a valid image.', 'immagini'],
+  ['Unsupported file type: docx. Supported types: pdf, png', 'pdf'],
+  ['GIF images are not supported', 'immagini'],
+  ['Invalid image_url', 'immagini'],
+  ["Invalid 'messages[0].content[1].image_url.url'", 'immagini'],
+  ['The image is not valid', 'immagini'],
+  ['Invalid value: image too large', 'immagini'],
 ];
 const DEL_TIPO = [
   ['Image input is not supported for deepseek/deepseek-v4-flash', 'immagini'],
@@ -105,6 +128,27 @@ const DEL_TIPO = [
   ['Cannot process images', 'immagini'],
   ['Model does not support images: acme-1', 'immagini'],
   ['Video files are not supported by this endpoint', 'video'],
+  // #1682.2: il tipo rifiutato come valore di un campo. Rifare la foto non serve: il modello accetta solo testo.
+  ["Invalid value: 'image_url'. Supported values are: 'text'", 'immagini'],
+  ['Invalid value: "image_url". Supported values are: "text"', 'immagini'],
+  ["Invalid value for 'messages[0].content[1].type': 'image_url'", 'immagini'],
+  ["Unsupported value: 'input_image'", 'immagini'],
+  ['Invalid message content type: image_url', 'immagini'],
+  ['Invalid content type: image_url', 'immagini'],
+  ['Invalid user message content type: image_url', 'immagini'],
+  ['Invalid content: only text is supported, got image_url', 'immagini'],
+  ["Invalid content type 'image'", 'immagini'],
+  ['Invalid content part type: input_audio', 'audio'],
+  ["Invalid value: 'file'. Supported values are: 'text', 'image_url'", 'pdf'],
+  ['Invalid content type: image/png', 'immagini'],
+  ['Failed to deserialize the JSON body into the target type: messages[0]: unknown variant `image_url`, expected `text` at line 1 column 200', 'immagini'],
+  ["Input tag 'image_url' found using 'type' does not match any of the expected tags: 'text'", 'immagini'],
+  ["Invalid content: expected 'text', got 'image_url'", 'immagini'],
+  ["'image_url' is not a valid content type", 'immagini'],
+  ["Content type 'image_url' is not supported", 'immagini'],
+  ['image/png is not supported', 'immagini'],
+  ['This model does not support image/jpeg', 'immagini'],
+  ['This model does not support image/video input', 'immagini'],
 ];
 // Il corpo come arriva dal router: nudo, o col messaggio del produttore in una stringa JSON dentro il JSON.
 const corpi = (m) => [
@@ -150,6 +194,7 @@ test('un rifiuto che non parla di un file non prende la sua frase', async () => 
     'At most 1 image(s) may be provided in one request.', 'Input should be a valid list', 'Request payload too large',
     'Your credit balance is too low to process this document. Please purchase credits.',
     'Invalid schema for function leggi: file must be a string', 'Unsupported parameter: file format',
+    'Invalid request: remove the image and try again', 'Unsupported media type: application/json',
   ]) for (const corpo of corpi(msg)) assert.ok(!['FILE_NON_LETTO', 'INGRESSO_NON_LETTO'].includes((await errore(corpo)).code), msg);
 });
 

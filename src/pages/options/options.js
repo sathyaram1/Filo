@@ -756,10 +756,12 @@
   function configurazioneRiga(row) {
     const campo = row.querySelector('.sn-model-id');
     const e = row._entry || {};
+    const model = campo ? campo.value.trim() : (e.model || '');
     return {
-      model: campo ? campo.value.trim() : (e.model || ''),
+      model,
       reasoning: e.reasoning,
       sort: sortDellaRiga(row, e.sort),
+      quality: window.SN_CONST.dichiarazioniPerModello(e, model).quality,
     };
   }
 
@@ -1026,6 +1028,7 @@
         model: modelId,
         sort: conf.sort || '',
         reasoning: conf.reasoning || '',
+        quality: conf.quality || '',
       });
       if (!res?.ok && res?.code === 'NO_API_KEY') {
         statusEl.textContent = I18n.t('options_test_no_key');

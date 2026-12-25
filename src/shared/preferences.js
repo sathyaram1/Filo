@@ -3467,6 +3467,18 @@
       },
     },
     {
+      scrive: ['creaImmagini.enabled'],
+      aiuto: 'true | false (Filo disegna in chat le immagini che l\'utente chiede di creare: la descrizione va a un produttore di modelli di immagini, e ognuna costa crediti. Spenta, non ne crea; le foto dal web restano)',
+      costo: 1,
+      keys: ['creazione_immagini', 'creazione di immagini', 'crea immagini', 'creare immagini', 'crea immagini in chat', 'disegna immagini',
+        'disegnare immagini', 'genera immagini', 'generazione di immagini', 'immagini create', 'creaimmagini', 'creaimmagini.enabled'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { creaImmagini: { enabled: b } }, label: `Creazione di immagini in chat → ${b ? 'attiva' : 'spenta'}` };
+      },
+    },
+    {
       scrive: ['rifiutoModello.enabled'],
       aiuto: 'true | false (quando il modello della chat rifiuta una cosa per un limite suo, sotto la risposta compaiono la riga che dice che il limite è del modello e non di Filo e il bottone per cercare su Google le parole dell\'utente o aprire l\'indirizzo che ha scritto)',
       costo: 1,

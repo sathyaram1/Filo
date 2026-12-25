@@ -38,6 +38,11 @@ cui Filo usa — o volutamente NON usa — un modello, con `from`:
   prezzi. I test usano un registro di prova (`tests/fixtures/testModels.js`,
   caricato solo con `NODE_ENV=test`), che fa da registro "di build" per
   `defaultsStore` e da seme dello storage.
+  **Un'eccezione sola**, decisa dall'owner (#3497): i modelli di partenza per
+  creare immagini stanno in `src/shared/immaginiModelli.js`, come dato, perché
+  la configurazione condivisa non aveva ancora quella voce. Valgono finché
+  l'owner non ne sceglie altri in Modelli predefiniti, e non sono un ripiego:
+  se la configurazione non arriva non parte niente. Non se ne aggiungono altri.
 - **Mai prendere in prestito lo slot di un'altra funzione.** Se l'editor chiede
   il modello di «Spiega», chi cambia «Spiega» cambia l'editor senza saperlo, e
   chi vuole cambiare l'editor non trova dove: crea uno slot nuovo.

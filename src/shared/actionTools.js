@@ -441,8 +441,8 @@
     },
     GENERA_IMMAGINE: {
       via: ['web', 'disegna'], risultato: true,
-      description: 'un\'immagine nuova, solo se l\'utente chiede di crearla.',
-      properties: { descrizione: S() }, required: ['descrizione'],
+      description: 'un\'immagine nuova, solo se l\'utente chiede di crearla: descrizione con le sue parole, nella sua lingua; proporzioni (16:9, 3:4) se servono.',
+      properties: { descrizione: S(), proporzioni: S() }, required: ['descrizione'],
     },
     LEGGI_PAGINA: {
       via: ['web', 'leggi'], risultato: true,

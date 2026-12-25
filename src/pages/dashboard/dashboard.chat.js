@@ -386,10 +386,9 @@ function scriviNelCampo(testo) {
 }
 
 // ===== Suggerimenti =====
-// Quello che l'utente ha scritto in questa chat: un codice scritto da lui può uscire (#810). Il testo di un
-// suggerimento della home no, l'ha scritto un modello.
+// Quello che l'utente ha scritto in questa chat: un codice scritto da lui può uscire (#810).
 function paroleUtente() {
-  return threadHistory.filter((m) => m && m.role !== 'filo' && !m.daModello).map((m) => String(m.text || ''));
+  return window.SN_PAROLE_UTENTE.testi(threadHistory);
 }
 
 // Un indirizzo web che un modello ha proposto qui si apre solo dal main, dopo la porta delle uscite, con

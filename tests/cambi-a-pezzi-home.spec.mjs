@@ -44,8 +44,7 @@ test('la riga del cambio nella coda della home tiene il valore nel riquadro: nat
   const riga = () => (id ? page.locator(`.dash-cambio[data-id="${id}"]`) : page.locator('.dash-cambio', { hasText: 'stile dell' }).last());
   const guarda = async (quando) => {
     await expect(riga(), quando).toBeVisible({ timeout: 10_000 });
-    const t = riga().locator('.dash-cambio-testo');
-    await expect.poll(() => pezzi(t), { message: quando, timeout: 8_000 }).toMatchObject({
+    await expect.poll(() => pezzi(riga(), '.dash-cambio-testo'), { message: quando, timeout: 8_000 }).toMatchObject({
       dentro: [STILE],
       // La provenienza dipende da chi scriveva prima nella stessa app: conta che sia parola di Filo, fuori dal riquadro.
       fuori: expect.stringMatching(/^(?!.*(?:verificato|»))stile dell'agente: {2}· da\S* \S/),
