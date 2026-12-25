@@ -445,7 +445,12 @@ sempre, non fonde e passa la pratica all'azione (`result: 'server'`,
      cancellato subito; se non si fonde, l'esito è `conflict` (riallineamento),
      non una richiesta che verrebbe approvata e fallirebbe;
   5. fusione di **quello sha**, via API GitHub con l'identità del server.
-     Conflitto → `conflict`, niente fusione.
+     Conflitto → `conflict`, niente fusione. Non lo è (#3971) quello nei soli
+     file che una regola del progetto unisce (registro delle novità, elenchi
+     condivisi): ogni prova di fusione e ogni fusione li unisce da sé, anche
+     accanto a file che git fonde pulito e con main lontano. Se la regola
+     rifiuta, il perché arriva nella nota del riallineamento. Una lettura che
+     GitHub non dà non è un conflitto: si riprova.
 - **La fiducia decide L5** (dal #1148, SPEC-DOMANDE.md §1.5; al posto della
   pre-approvazione per pratica del 2026-09-13). Ogni biglietto nasce pulito o
   sporco e si sporca quando il server gli consegna qualcosa di non fidato
