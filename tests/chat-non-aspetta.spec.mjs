@@ -262,9 +262,8 @@ test('un timer non si porta dietro il vecchio timer; «che sito di ricette mi av
   await prepara(app, { giri: DUE, corsia: { ms: 50, regole: [{ se: 'timer', ricordi: 0.3 }, CHIEDE_RICORDO] } });
   await indicizza(app);
   await manda(page, 'timer 10 minuti per la pizza');
-  await finito(page);
+  await risposto(page, 'Prima risposta.');
   expect(conRicordi((await chiamataAlle(app)).testo)).toBe(false);
-  await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
 
   await manda(page, 'che sito di ricette mi avevi consigliato?');
   const { testo } = await chiamataAlle(app, 1);
