@@ -295,7 +295,7 @@ test('scambi vecchi senza vettore: la risposta non li aspetta, e al messaggio do
   test.setTimeout(90_000);
   const page = await home(app);
   await semina(app, [...VECCHIE, { id: 'beppe', titolo: 'La cena', oreFa: 9 * 24, scambi: [['prenotiamo la trattoria di Beppe', 'Va bene, sabato alle otto.']] }]);
-  await prepara(app, { corsia: { ms: 50, regole: [CHIEDE_RICORDO] } });
+  await prepara(app, { giri: DUE, corsia: { ms: 50, regole: [CHIEDE_RICORDO] } });
   await metti(app, { blocchiMs: 3_000 });
   // Le parole non bastano a trovarlo: solo il vettore sa che «mangiare» e la trattoria stanno vicini.
   const DOMANDA = 'dove avevamo detto di mangiare?';
