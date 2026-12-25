@@ -1389,7 +1389,7 @@
     cambia();
   }
 
-  async function rispondi(id, scelta) {
+  async function rispondi(id, scelta, premessa = '') {
     if (allegati.caricando(id)) {
       avvisi.set(id, { testo: 'Aspetta che gli allegati finiscano di caricarsi.', tipo: 'err' });
       disegnaDettaglio();
