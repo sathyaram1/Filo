@@ -837,6 +837,8 @@
     if (!contentObserver) return;
     for (const r of (roots || [])) {
       try { contentObserver.observe(r, { childList: true, subtree: true }); } catch (_) {}
+      // Un clic dentro un riquadro scritto dalla pagina non arriva al documento che lo ospita.
+      if (r && r.nodeType === 9 && !radiciAscoltate.has(r)) ascoltaTocchi(r);
       ascoltaRiquadri(r);
     }
   }
