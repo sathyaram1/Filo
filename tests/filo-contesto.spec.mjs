@@ -187,6 +187,7 @@ test('una domanda legata a un tratto vecchio lo porta nella domanda, e il blocco
     ],
   });
   await preparaModello(app, [{ text: 'Si chiamava Taberna da Rua.' }]);
+  await accendiRicordi(app);
   await scrivi(page, 'come si chiamava il ristorante di Lisbona?');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Si chiamava Taberna da Rua.' })).toBeVisible({ timeout: 15_000 });
 
