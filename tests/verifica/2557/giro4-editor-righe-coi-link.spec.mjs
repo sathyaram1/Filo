@@ -69,6 +69,62 @@ test('righe coi collegamenti in un blocco di codice: restano codice, coi rientri
   expect((await stato(page)).link).toEqual([`la guida|${U}`]);
 });
 
+// Il testo semplice e quello coi collegamenti, incollati nello stesso punto del codice: stessi caratteri, stesso tipo.
+test('r1 nel codice le righe coi collegamenti entrano come le altre: tab, spazi e carattere del codice', async ({ app, openTab }) => {
+  const page = await apri(openTab);
+  const visto = () => page.evaluate(() => {
+    const pre = document.querySelector('#doc pre');
+    const w = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
+    const tipi = new Set();
+    for (let n = w.nextNode(); n; n = w.nextNode()) if (n.data.trim()) tipi.add(getComputedStyle(n.parentElement).fontFamily);
+    return { testo: pre.textContent, tipi: [...tipi], altrove: getComputedStyle(document.querySelector('#doc p')).fontFamily };
+  });
+  for (const [nome, righe] of [
+    ['più righe', ['if (x) {', '\tvedi la guida', '}', '  fine']],
+    ['una riga', ['\tvedi  la guida']],
+  ]) {
+    const ricco = `<pre>${righe.join('\n').replace('la guida', `<a href="${U.replace('&', '&amp;')}">la guida</a>`)}</pre>`;
+    for (const off of [6, 10]) {
+      const imposta = `r.setStart(t("pre"), ${off});`;
+      await prepara(page, '<pre>codice uno</pre><p>sotto</p>', imposta);
+      await incolla(app, page, righe.join('\n'), '');
+      const nudo = await visto();
+      await prepara(page, '<pre>codice uno</pre><p>sotto</p>', imposta);
+      await incolla(app, page, righe.join('\n'), ricco);
+      const link = await visto();
+      if (off === 10 && righe.length > 1) await page.screenshot({ path: 'tests/.shots/2557-codice.png' });
+      expect.soft(link.testo, `${nome} da ${off}`).toBe(nudo.testo);
+      expect.soft(link.tipi, `${nome} da ${off}: carattere (fuori dal codice è ${nudo.altrove})`).toEqual(nudo.tipi);
+    }
+  }
+});
+
+test('Incolla dal menu che resta per la conferma: la forma del campo arriva, e una volta sola', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ menuIcone: { chiusura: 'conferma' } }));
+  const page = await testServer.openReady(openTab, '<!doctype html><title>Campi</title><div id="ricco" contenteditable="true" style="border:1px solid;min-height:40px;margin:40px"></div><p><input id="indirizzo" type="url"></p><p><input id="semplice"></p>');
+  await app.evaluate(({ BrowserWindow }) => {
+    const s = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.strato;
+    globalThis.__saluti = 0;
+    const vera = s._saluta;
+    s._saluta = function (...a) { globalThis.__saluti += 1; return vera.apply(this, a); };
+  });
+  await app.evaluate(({ clipboard, ClipboardItem }, u) => clipboard.write([new ClipboardItem({
+    'text/plain': new Blob([u], { type: 'text/plain' }), 'text/html': new Blob([`<a href="${u.replace('&', '&amp;')}">leggi</a>`], { type: 'text/html' }),
+  })]), U);
+  for (const sel of ['#ricco', '#indirizzo', '#semplice']) {
+    await page.locator(sel).click({ button: 'right' });
+    await menuDi(page).incolla.click();
+    await expect(menuDi(page).principale).toHaveCount(0);
+  }
+  await expect(page.locator('#ricco a')).toHaveText('leggi');
+  await expect(page.locator('#ricco a')).toHaveAttribute('href', U);
+  await expect(page.locator('#ricco a')).toHaveCount(1);
+  await expect(page.locator('#indirizzo')).toHaveValue(U);
+  await expect(page.locator('#semplice')).toHaveValue(U);
+  expect(await app.evaluate(() => globalThis.__saluti)).toBe(3);
+});
+
 test('una riga sola col collegamento in un blocco di codice', async ({ app, openTab }) => {
   const page = await apri(openTab);
   await prepara(page, '<pre>codice uno</pre><p>sotto</p>', 'r.setStart(t("pre"), 6);');
