@@ -17,7 +17,9 @@ Nel payload:
   chiede;
 - `vive`: le altre domande vive (in smistamento, aperte, in lavorazione) su
   quel feedback, provvisorie comprese, ognuna con stato, titolo, problema,
-  opzioni, consiglio, `blocca` e `provvisoria`, senza le note per gli agenti;
+  opzioni, consiglio, `blocca` e `provvisoria`, senza le note per gli agenti.
+  Con `proposta` una vale anche per i casi che ha assorbito: la stessa scelta
+  su uno di quelli è un suo doppione;
   se il feedback è un figlio da decidere, anche quelle dei fratelli che
   chiedono una decisione nello stesso giro, col loro numero in `sorella`;
   `viveAltre` quante ne restano fuori se sono troppe. Di una riservata, fuori
