@@ -118,4 +118,5 @@ destro resta.
 
 Prove: `tests/chiamate-automatiche-solo-da-gesto.spec.mjs` (la pagina vera),
 `tests/aiuto-passi-da-solo.spec.mjs` (il giro dell'Aiuto),
+`tests/translate-page-aperture.spec.mjs` (la traduzione di una sezione aperta),
 `tests/unit/chiamateAutomatiche.test.mjs` (cosa conta come gesto, il tetto).
