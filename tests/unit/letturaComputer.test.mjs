@@ -62,7 +62,7 @@ test('l\'uso della settimana si rilegge forzando la lettura, e si aspetta', asyn
   let pct = 73;
   globalThis.SN_LIMITE_MAIN = {
     leggi: async (o) => { await new Promise((ok) => setTimeout(ok, 30)); forzata = o; lettoIl = Date.now(); pct = 40; },
-    perLePagine: () => ({ personale: true, resta: pct, testoPercentuale: `${pct}%`, stato: 'attivo', lettoIl }),
+    perLePagine: () => ({ personale: true, percentuale: pct, giorno: 'lunedì', stato: 'attivo', lettoIl }),
   };
   const o = await Lettura.leggi({ cosa: 'settimana' });
   assert.deepEqual(forzata, { forza: true });
