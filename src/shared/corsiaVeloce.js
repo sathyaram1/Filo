@@ -278,7 +278,7 @@
     if (!Number.isFinite(n)) return null;
     if (n > 1 && n <= 100) n /= 100;
     n = Math.round(n * 1000) / 1000;
-    return n >= LIMITI_SOGLIA[0] && n <= LIMITI_SOGLIA[1] ? n : null;
+    return n >= limiti[0] && n <= limiti[1] ? n : null;
   }
   function sogliaDiPartenza(modello) {
     const id = String(modello || '').trim().toLowerCase();
