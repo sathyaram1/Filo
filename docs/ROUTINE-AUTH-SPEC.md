@@ -844,7 +844,7 @@ e la prova la dichiarava lui al server. Adesso:
   prova si rifà. Le pratiche oltre gli otto posti del giro restano segnate come
   seguite, e il recupero non le prende. Prima ogni fusione rendeva
   vecchie le prove delle altre: una fusione ogni due giri. La fila si legge
-  tutta, a pagine. Le urgenze (priorità 3) partono per prime; una arrivata con
+  tutta, fino a 500 lavori: al tetto il giro lo segna come guasto. Le urgenze (priorità 3) partono per prime; una arrivata con
   la catena in corsa va dietro a chi sta provando, e le passa davanti solo
   quando la prima della catena deve ripartire comunque;
 - **nella catena sta solo chi può arrivare su main da solo** (#3746): chi le
