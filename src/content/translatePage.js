@@ -1100,6 +1100,7 @@
     scrittoAlTocco = false;
     clearTimeout(aperturaTimer);
     aperturaInSospeso = false;
+    apertaInUnRiquadro = false;
     revealedDirty = true;
     revealedAnswer = false;
     // Il lavoro ancora in volo smette di essere quello buono: quando le
