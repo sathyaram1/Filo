@@ -400,6 +400,8 @@ test('#1685 comando confermato al bottone: riaperta dopo un riavvio, la riga dic
     await okAlBottone(page, page.locator('.dash-bubble-filo .dash-action-btn', { hasText: 'Creo la cartella nuova' }));
     await expect.poll(async () => (await chatCon(app, 'crea la cartella nuova'))?.messages.flatMap((m) => m.esiti || []).map((v) => v.esito), { timeout: 8_000 })
       .toEqual(['fatto']);
+    // Il sì fa ripartire Filo: un riavvio finto a turno aperto lascerebbe che il turno, chiudendosi, riscriva la memoria.
+    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
     const chat = await chatCon(app, 'crea la cartella nuova');
     expect(chat.messages.filter((m) => m.role === 'filo' && !String(m.text || '').trim()), 'nessuna risposta senza parole a parte').toEqual([]);
     await dimenticaLaMemoria(app, chat.id);

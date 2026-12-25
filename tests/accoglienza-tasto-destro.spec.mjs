@@ -44,6 +44,8 @@ test('«Riprendi dopo» torna alla home e lascia l’intervista a metà', async 
   test.setTimeout(90_000);
   const page = await apriIntervista(app, shell);
   await page.locator('#bubbles .dash-bubble-filo').first().click({ button: 'right' });
+  // Dato appena la bolla compare, il clic lo tiene Filo finché il menu non è montato: si aspetta come fa l'utente.
+  await expect(menuDi(page).voce('Riprendi dopo').first()).toBeVisible({ timeout: 5_000 });
   const voci = await etichette(page);
   expect(voci).toContain('Salta l’accoglienza');
   expect(voci).toContain('Riprendi dopo');
