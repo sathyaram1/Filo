@@ -69,7 +69,7 @@ export function paroleDi(modello, scrivi, { casi = CASI_TURNO } = {}) {
     const r = await scrivi(modello, D.prompt(caso.m));
     const famiglie = D.leggiTesto(r.testo);
     if (!famiglie) throw new Error(`risposta non leggibile: ${r.testo.slice(0, 100)}`);
-    return { senzaRicordi: null, famiglie, ms: r.ms, costoUsd: r.costoUsd };
+    return { cercaRicordi: null, famiglie, ms: r.ms, costoUsd: r.costoUsd };
   }, casi);
 }
 
