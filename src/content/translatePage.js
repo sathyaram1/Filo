@@ -629,7 +629,7 @@
     tellFrames(runId, skipped, false);
     tellFrames(runId, shown, true, fuori);
     tellFrames(runId, background, true, true);
-    reportToHost(runId, { phase: 'ack', frames: fuori ? 0 : shown.length, n }, fuori);
+    reportToHost(runId, { phase: 'ack', frames: fuori ? 0 : shown.length, n, caricato }, fuori);
     // Nascosto, un riquadro non ha misura: il francobollo si riconosce solo da uno che si vede.
     if (!fuori && !worthTranslatingHere()) { reportToHost(runId, { phase: 'end', applied: 0, left: 0 }); return; }
     translatePage({ quiet: true, runId, fuoriConto: fuori });
