@@ -29,7 +29,7 @@ test('r1 la password copiata e poi incollata da Filo in un altro programma non a
   await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { altreApp: { enabled: true, applicazioni: { Gioco: 'usa' } } } }));
   await expect.poll(async () => (await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.ALTRE_APP_STATO }))).stato.fase, { timeout: 20_000 }).toBe('pronto');
   await modelloFinto(app, [
-    { toolCalls: [{ id: 'i1', name: 'computer', arguments: JSON.stringify({ azione: 'usa', finestra: TITOLO, gesto: 'tasto', tasto: 'v', modificatori: ['ctrl'], ruolo: 'Edit', nome: 'Chiave' }) }] },
+    { toolCalls: [{ id: 'i1', name: 'computer', arguments: JSON.stringify({ azione: 'usa', finestra: TITOLO, gesto: 'tasto', tasto: 'ctrl+v', ruolo: 'Edit', nome: 'Chiave' }) }] },
     { text: 'Ti chiedo conferma.' }, { text: 'Fatto.' }, { text: 'Fatto.' },
   ]);
   await chiedi(page, 'incolla nel gioco quello che ho copiato');
