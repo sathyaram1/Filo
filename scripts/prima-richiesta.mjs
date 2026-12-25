@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { trovaTranscript } from './session-report.mjs';
+import { execFile } from './lib/lanci-nascosti.cjs';
 import { misuraVoci, tabella, vociDellaPrima } from './lib/prima-richiesta.mjs';
 
 const RADICE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
