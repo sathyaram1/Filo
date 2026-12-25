@@ -81,8 +81,12 @@ module.exports = function register(on, ctx) {
   on(MSG.RUN_TAB_TRIAGE, soloFilo(async (msg, sender) => {
     const win = winOf(sender);
     if (win && win._filoTabs) {
-      // Il bottone del riordino in chat dice `da: 'chat'`, come la stessa azione partita senza chiedere.
-      const res = await win._filoTabs.runAutoTriage({ trigger: 'manual', da: msg && msg.da === 'chat' ? 'chat' : '' });
+      // Il bottone del riordino in chat dice `da: 'chat'`, come la stessa azione partita senza chiedere. Lo stesso
+      // bottone in due home fa un riordino solo (#1685.2); non riuscito, si può riprovare.
+      const res = await require('../confermeDate').unaVolta(sender, { id: msg && msg.alla, pagina: msg && msg.pagina },
+        () => win._filoTabs.runAutoTriage({ trigger: 'manual', da: msg && msg.da === 'chat' ? 'chat' : '' }),
+        (r) => !(r.giudizioMancato || r.giaInCorso || r.incognito));
+      if (res && res.giaRisposta) return res;
       return {
         ok: true,
         archived: (res && res.archived) || 0,

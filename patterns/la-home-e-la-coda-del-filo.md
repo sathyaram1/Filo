@@ -61,6 +61,14 @@ chiude una chat. Filo scrive di sua iniziativa solo quando è successo qualcosa,
   passo solo: si riprende quando ognuna ha avuto la sua risposta, con gli esiti di tutte. Un OK dato mentre Filo
   risponde riparte a turno finito, se intanto l'utente non ha scritto né fermato.
   Chiusa altrove mentre qui si risponde, le bolle a schermo restano le sue: il filo non le ridisegna.
+- **Una conferma ha un nome, e vale una volta** (#1685.2): lo stesso bottone può stare in più home. Il nome
+  (`_confirm.id`) lo dà il main quando chiede, l'archivio lo tiene con la voce, e la risposta lo porta (`alla`). Il main
+  fa partire l'azione una volta sola (`src/main/services/confermeDate.js`) e annuncia la risposta alle altre home, che
+  aggiornano riga e bottone (`src/pages/dashboard/dashboard-conferme.js`). Riprende il modello solo la home che ha dato
+  l'ultima risposta del gruppo: l'ordine è quello degli annunci del main. Un no lascia il bottone da premere, in diretta,
+  nelle altre home e nella chat riaperta. Prova: `tests/chat-due-home.spec.mjs`.
+- **Una conversazione cancellata se ne va intera** (#1685.2): i nodi disegnati in diretta portano `data-turno` finché il
+  filo non li riconosce, e `togliChat` toglie anche il blocco di attività e le risposte di soli bottoni.
 - **All'apertura l'ultimo messaggio sta in cima** (#1487), col segno del suo giorno, e sotto è vuoto: chi apre una home
   non vuole rivedere ieri, che resta sopra a una rotella. Vale per la scheda nuova, la home ricaricata e la riserva alla
   consegna. Il vuoto è un margine in fondo al filo misurato apposta, così «in fondo» vuol dire proprio quel punto e

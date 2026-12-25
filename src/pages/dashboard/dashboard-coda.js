@@ -709,7 +709,10 @@
   }
 
   function togliChat(id) {
-    for (const n of [...d.bubblesEl.querySelectorAll('[data-chat]')]) if (n.dataset.chat === id && !n.classList.contains('dash-riga-app')) n.remove();
+    // `data-turno`: i nodi disegnati in diretta (segnaIlTurno), che il filo non ha ancora riconosciuto o non conosce.
+    for (const n of [...d.bubblesEl.querySelectorAll('[data-chat], [data-turno]')]) {
+      if ((n.dataset.chat || n.dataset.turno) === id && !n.classList.contains('dash-riga-app')) n.remove();
+    }
     segnaGiorni();
   }
 

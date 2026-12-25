@@ -104,6 +104,13 @@ module.exports = function register(on, ctx) {
   // Il livello si riclassifica qui dentro anche con `confirmed`: un client compromesso non può
   // far eseguire un'azione fuori registro.
   on(MSG.FILO_CONFIRM_ACTION, async (msg, sender, origin) => {
+    const a = msg && msg.action;
+    const id = isFilo(origin) && a && a._confirm ? a._confirm.id : '';
+    // Fermata dalla rilettura (#1403.1), la segnalazione aspetta un altro sì: non è ancora partita.
+    return require('../confermeDate').unaVolta(sender, { id, pagina: msg && msg.pagina },
+      () => eseguiConfermata(msg, sender, origin), (r) => !(r && !r.executed && r.output && r.output.rilettura));
+  });
+  async function eseguiConfermata(msg, sender, origin) {
     // La chat dice solo dove l'azione resta nel filo: da una pagina di Filo, mai da un sito.
     const chatId = isFilo(origin) && typeof msg.chatId === 'string' ? msg.chatId : '';
     // La segnalazione che Filo aveva proposto in chat (#360), confermata: la contano i contatori del servizio (#1472).
@@ -137,7 +144,7 @@ module.exports = function register(on, ctx) {
     const fattoParti = fatto ? Levels.describeDoneParts(azioneFatta) : [];
     const aPezzi = fattoParti.some((p) => p && typeof p === 'object');
     return { ok: true, ...r, ...(fatto ? { fatto } : {}), ...(aPezzi ? { fattoParti } : {}) };
-  });
+  }
 
   on(MSG.FILO_FEEDBACK_ALLEGATI, soloFilo(async (msg) => {
     const chatId = msg && typeof msg.chatId === 'string' ? msg.chatId : '';
@@ -665,6 +672,9 @@ module.exports = function register(on, ctx) {
       ...(guardate.length ? { guardate } : {}), ...(role === 'filo' && msg.tardiva === true ? { tardiva: true } : {}),
       ...(role === 'filo' ? { senzaVerdetto: true } : {}),
     });
+    // Le altre home che mostrano lo stesso bottone (#1685.2): scritta la risposta, così chi rilegge la trova.
+    const risposte = role === 'filo' && isFilo(origin) ? esiti.filter((v) => v.alla) : [];
+    if (risposte.length) require('../confermeDate').annuncia(sender, { chat: id, pagina: msg.pagina, voci: risposte });
     return { ok: true };
   });
 

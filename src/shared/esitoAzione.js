@@ -412,6 +412,7 @@
     if (v.azione && v.conferma) { out.azione = v.azione; out.conferma = v.conferma; }
     if (v.ridisegno) out.ridisegno = v.ridisegno;
     if (typeof v.alPostoDi === 'string' && /^[0-9a-f]{8}$/.test(v.alPostoDi)) out.alPostoDi = v.alPostoDi;
+    if (idConferma(v.alla)) out.alla = v.alla;
     if (v.turno) out.turno = v.turno;
     if (v.autore === 'segnalazione') out.autore = 'segnalazione';
     if (typeof v.segnalazione === 'string' && v.segnalazione.trim()) out.segnalazione = v.segnalazione.slice(0, MAX_AZIONE);
@@ -478,6 +479,8 @@
     try { json = JSON.stringify(out); } catch (_) { return null; }
     return json.length <= MAX_AZIONE ? JSON.parse(json) : null;
   }
+  // Il nome di una conferma, dato dal main quando chiede: lo stesso in ogni home che ne mostra il bottone (#1685.2).
+  const idConferma = (s) => (typeof s === 'string' && /^[\w-]{1,64}$/.test(s) ? s : '');
   // `domanda`: come chiede il pannello del riordino (#530), che il bottone ridisegnato deve chiedere uguale.
   function confermaDi(c, domanda) {
     const livello = c && Number(c.level ?? c.livello);
@@ -485,7 +488,8 @@
     if (!(livello === 2 || livello === 3) || !testo.trim() || testo.length > MAX_AZIONE) return null;
     const d = String(domanda ?? (c && c.domanda) ?? '');
     const parti = partiDellaConferma(c && c.parti, testo);
-    return { livello, testo, ...(parti ? { parti } : {}), ...(/^[a-z]{1,12}$/.test(d) ? { domanda: d } : {}) };
+    const id = idConferma(c.id);
+    return { livello, testo, ...(id ? { id } : {}), ...(parti ? { parti } : {}), ...(/^[a-z]{1,12}$/.test(d) ? { domanda: d } : {}) };
   }
   // Riaperta, la domanda torna coi suoi riquadri: solo le forme del popup, e solo se dicono il testo salvato accanto.
   function partiDellaConferma(parti, testo) {
@@ -502,11 +506,17 @@
   // Il pannello dell'eliminazione dall'archivio cerca appena è disegnato: riaperta la chat resta la riga, non si paga
   // un giudizio a ogni riapertura.
   const SENZA_BOTTONE_RIAPERTA = ['CANCELLA_ARCHIVIO'];
-  function bottoneDi(esito, type, azione, conferma, domanda) {
-    if (esito !== CHIESTO || SENZA_BOTTONE_RIAPERTA.includes(type)) return {};
+  function bottoneDi(voce, type, azione, conferma, domanda) {
+    if (!siRisponde(voce) || SENZA_BOTTONE_RIAPERTA.includes(type)) return {};
     const a = azioneDi(azione, { mostrati: true });
     const c = confermaDi(conferma, domanda);
     return a && c ? { azione: a, conferma: c } : {};
+  }
+  // La voce di un no o di un guasto da riprovare, col bottone che in diretta è rimasto da premere (#1685.2).
+  function conBottone(voce, x) {
+    if (!voce || SENZA_TITOLO[voce.type]) return voce;
+    if (!x._confirm) return conRidisegno(voce, x);
+    return { ...voce, ...bottoneDi(voce, voce.type, x, x._confirm, x._domanda) };
   }
 
   // ── Il bottone della chat riaperta (#1685.5) ───────────────────────────────
@@ -596,11 +606,16 @@
     if (!v || typeof v !== 'object' || !TIPO.test(String(v.type || ''))) return null;
     const type = v.type;
     const fatta = v.esito !== FALLITO && v.esito !== CHIESTO;
-    if (v.esito === CHIESTO && v.azione && v.conferma) {
+    // Dopo un no il bottone torna come in diretta: chi ci ripensa non deve richiederlo a Filo (#1685.2).
+    const rifiutata = soloNo(v) ? { _rifiutata: true } : {};
+    if (siRisponde(v) && v.azione && v.conferma) {
       if (SENZA_ELENCO_NON_AGISCE[type] && !Array.isArray(v.azione[SENZA_ELENCO_NON_AGISCE[type]])) return null;
       return {
-        ...v.azione, type, _executed: false,
-        _confirm: { level: v.conferma.livello, text: v.conferma.testo, ...(v.conferma.parti ? { parti: v.conferma.parti } : {}) },
+        ...v.azione, type, _executed: false, ...rifiutata,
+        _confirm: {
+          level: v.conferma.livello, text: v.conferma.testo,
+          ...(v.conferma.id ? { id: v.conferma.id } : {}), ...(v.conferma.parti ? { parti: v.conferma.parti } : {}),
+        },
         ...(v.conferma.domanda ? { _domanda: v.conferma.domanda } : {}),
       };
     }
@@ -615,7 +630,7 @@
     if (type === 'EVENTO_CALENDARIO' && v.esito === PROPOSTO && v.evento) return { type, _output: { proposta: true, evento: v.evento } };
     if (v.ridisegno) {
       const a = daRidisegno(type, v.ridisegno);
-      return a && (!AMMESSA[type] || AMMESSA[type](a)) ? a : null;
+      return a && (!AMMESSA[type] || AMMESSA[type](a)) ? { ...a, ...rifiutata } : null;
     }
     // Le chat salvate prima del ridisegno: l'appunto non ha bisogno d'altro per riaprire l'editor.
     if (type === 'SALVA_APPUNTO' && fatta) return { type, _executed: true };
@@ -650,8 +665,8 @@
         partita: x.esito === FALLITO && x.partita === true, riprova: x.esito === FALLITO && x.riprova === true,
         no: x.esito === FALLITO && x.no === true, senzaEffetto: x.senzaEffetto === true, icona: x.icona,
         autore: x.autore, ...segnalazioneDi(type, x, true),
-        ...(generica ? {} : bottoneDi(x.esito, type, x.azione, x.conferma)),
-        ridisegno: generica || !x.ridisegno ? null : ridisegnoRiletto(type, x.ridisegno), alPostoDi: x.alPostoDi,
+        ...(generica ? {} : bottoneDi(x, type, x.azione, x.conferma)),
+        ridisegno: generica || !x.ridisegno ? null : ridisegnoRiletto(type, x.ridisegno), alPostoDi: x.alPostoDi, alla: x.alla,
         turno: typeof x.turno === 'string' && x.turno.length <= 40 && !Number.isNaN(Date.parse(x.turno)) ? x.turno : '',
       });
     }
@@ -664,10 +679,10 @@
     // bottone o al pannello che chiede col suo `_domanda` (#1685.5).
     if ((x._confirm || x._domanda) && x._rifiutata) {
       const d = SENZA_TITOLO[type] ? { riga: SENZA_TITOLO[type][0], parti: null } : domandaDi(x, L);
-      return senzaVuoti({
+      return conBottone(senzaVuoti({
         type, esito: FALLITO, riga: breve(d.riga, MAX_RIGA), parti: d.parti, motivo: MOTIVO_NO, no: true,
         autore: x._proposta === true ? 'segnalazione' : '', ...segnalazioneDi(type, x),
-      });
+      }), x);
     }
     // Un pannello che aspetta il clic dell'utente (il riordino, l'elenco da eliminare) non è un'azione fallita.
     let esito = x._domanda && x._executed === false && !x._confirm ? CHIESTO : esitoAzione(x);
@@ -721,7 +736,7 @@
       no: esito === FALLITO && !!(o && o.no),
       // La proposta della segnalazione automatica (#360) non l'ha scritta l'assistente: il modello lo deve sapere (#2371).
       autore: x._proposta === true ? 'segnalazione' : '', ...segnalazioneDi(type, x),
-      ...(SENZA_TITOLO[type] || !x._confirm ? {} : bottoneDi(esito, type, x, x._confirm, x._domanda)),
+      ...(SENZA_TITOLO[type] || !x._confirm ? {} : bottoneDi({ esito }, type, x, x._confirm, x._domanda)),
     }), x);
   }
   // La domanda di un'azione in una riga, piatta e a pezzi: quella del popup, o la sua spiegazione se non c'è (il
@@ -769,8 +784,12 @@
   // La voce di un no dell'utente, riconosciuta solo qui (la ripresa, il testo per il modello, la riga riaperta): viaggia
   // con la ripresa accanto agli OK, ma da sola non la fa partire (#1685.4). Sentinella: tests/unit/bottoniRiaperti.test.mjs.
   const soloNo = (v) => !!v && v.esito === FALLITO && v.motivo === MOTIVO_NO;
-  const aperta = (w, type) => !!w && w.type === type
-    && (w.esito === CHIESTO || w.esito === PROPOSTO || soloNo(w) || (w.esito === FALLITO && w.riprova === true));
+  // Il suo bottone aspetta ancora una risposta, o ne accetta un'altra: mai chiesta, dopo un no, dopo un guasto da riprovare.
+  const siRisponde = (w) => !!w && (w.esito === CHIESTO || soloNo(w) || (w.esito === FALLITO && w.riprova === true));
+  const aperta = (w, type) => !!w && w.type === type && (w.esito === PROPOSTO || siRisponde(w));
+  // `v` risponde a `w`: per nome, se tutte e due lo portano; se no per la riga della domanda (le chat salvate prima).
+  const nomeDi = (w) => (w && w.conferma && w.conferma.id) || '';
+  const diUnAltra = (w, v) => !!(v.alla && nomeDi(w) && nomeDi(w) !== v.alla);
   // Fra le ore delle risposte di Filo, in ordine, quella del turno: la stessa ora, o l'ultima prima (una bolla in diretta
   // nasce prima che la risposta vada in archivio), o l'ultima. Una regola sola per la chat aperta e la riaperta (#1835.1).
   function rispostaDelTurno(ore, turno) {
@@ -815,16 +834,20 @@
         continue;
       }
       let dove = null;
-      for (const stessaRiga of v.proposta ? [true, false] : [false]) {
+      const prove = [
+        ...(v.alla ? [(w) => nomeDi(w) === v.alla] : []), ...(v.proposta ? [(w) => w.riga === v.proposta && !diUnAltra(w, v)] : []),
+        (w) => !diUnAltra(w, v),
+      ];
+      for (const prova of prove) {
         for (let i = messaggi.length - 1; i >= 0 && !dove; i--) {
           const m = messaggi[i];
           if (!m || m.role !== 'filo' || m.confermaDopo || !Array.isArray(m.esiti)) continue;
-          const j = m.esiti.findIndex((w) => aperta(w, v.type) && (!stessaRiga || w.riga === v.proposta));
+          const j = m.esiti.findIndex((w) => aperta(w, v.type) && prova(w));
           if (j >= 0) dove = { i, j };
         }
         if (dove) break;
       }
-      const { proposta: _p, ...voce } = v;
+      const { proposta: _p, alla: _a, ...voce } = v;
       if (!dove) { resto.push(voce); continue; }
       const m = messaggi[dove.i];
       // La pagina non sa sempre dire la domanda (un pannello): resta quella della risposta che l'aveva fatta.
@@ -936,7 +959,7 @@
   global.SN_ESITO = {
     daRaccontare,
     esitoAzione, senzaEffetto, nomiFatti, successa, partita, conta, valido, voci, motivo, motivoAPezzi, restanoAperte, bloccateChiuse, voceArchivio, vociArchivio, rigaDellaVoce, perModello,
-    perTrascrizione, testoSegnalazione, rigaDelNo, azioneRiaperta, firmaRidisegno, domandaDi, mostratiDi, soloNo,
+    perTrascrizione, testoSegnalazione, rigaDelNo, azioneRiaperta, conBottone, siRisponde, idConferma, firmaRidisegno, domandaDi, mostratiDi, soloNo,
     unisciDopo, rispostaDelTurno, primaRigaConferma: primaRiga, primaRigaParti, rigaDellaDomanda, rigaDiParti, partiDellaRiga, suo, fra, unisci, piatto, MAX_RIGA, MOTIVO_NO, CHIESTO, PROPOSTO, COMPIUTO, FALLITO, FATTO,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
