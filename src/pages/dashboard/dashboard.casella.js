@@ -395,6 +395,30 @@ function preparaSaldo() {
   send({ type: MSG.WALLET_SALDO_PREPARA });
 }
 
+// A ogni pausa la bozza va al main, che prepara la risposta della corsia veloce (#3271). Più lunga dello stacco fra due
+// tasti: più corta, ogni lettera sarebbe una richiesta.
+const PAUSA_BOZZA_MS = 400;
+let bozzaTimer = null;
+let bozzaMandata = false;
+// Solo parole scritte qui dall'utente e dirette al modello: un testo incollato o trascinato, un comando con la barra, un
+// allegato, una citazione o l'intervista aspettano l'invio.
+function bozzaDaPreparare() {
+  const t = inputEl.value.trim();
+  if (!t || t.startsWith('/') || self.SN_FILO_CODA.paroleDaCercare(t) != null) return '';
+  if (sending || testoDaFuori || testoDelModello || Accoglienza.isActive() || Rispondi.inCorso()) return '';
+  if (pendingImages.length || pendingFiles.length || riferimenti.length || inArrivo.length) return '';
+  return Gettoni && Gettoni.schede().length ? '' : t;
+}
+function preparaBozza() {
+  clearTimeout(bozzaTimer);
+  bozzaTimer = setTimeout(() => {
+    const testo = bozzaDaPreparare();
+    if (!testo && !bozzaMandata) return;
+    bozzaMandata = !!testo;
+    Promise.resolve(send({ type: MSG.FILO_BOZZA, testo })).catch(() => {});
+  }, PAUSA_BOZZA_MS);
+}
+
 // ===== Bridge cambio stato live dal background =====
 // #818 — l'avviso prima che i crediti finiscano lo prende la home con una conversazione aperta, e arriva in fondo
 // alla conversazione, dopo la risposta che sta arrivando. Senza conversazione lo lascia alla notifica della finestra.
