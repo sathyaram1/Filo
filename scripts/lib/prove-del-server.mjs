@@ -77,8 +77,10 @@ export const testoProveMancanti = (comando) => 'critica non registrata: è un la
 
 /** Il Node che il server dichiara in functions/package.json: in finish:check gira quello di Filo, un altro. */
 function nodeDelServer(funzioni) {
-  const voluto = (/\d+/.exec(String((JSON.parse(readFileSync(join(funzioni, 'package.json'), 'utf8')).engines || {}).node || '')) || [''])[0];
-  return nodeDelProgetto(funzioni, { voluto });
+  const chiesto = (/\d+/.exec(String((JSON.parse(readFileSync(join(funzioni, 'package.json'), 'utf8')).engines || {}).node || '')) || [''])[0];
+  const n = nodeDelProgetto(funzioni, { chiesto });
+  if (n.nota) console.error(n.nota);
+  return n;
 }
 
 function lancia(comando, args, { cwd, env }) {
