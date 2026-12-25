@@ -34,7 +34,7 @@ function perModello(o) {
   const righe = Array.isArray(o && o.righe) ? o.righe : [];
   if (!righe.length) return 'Il computer non ha risposto e non c\'è una lettura di prima: è sconosciuto, dillo così.';
   const testa = o.fresco ? 'Letto adesso:'
-    : `La lettura nuova non è arrivata. ${o.letto ? `Queste righe sono delle ${FS().oraAssoluta(o.letto)}: di' l'ora.` : 'È sconosciuto: dillo così.'}`;
+    : `La lettura nuova non è arrivata. ${o.letto ? `Questa è di prima, del ${FS().oraAssoluta(o.letto)}: di' l'ora.` : 'È sconosciuto: dillo così.'}`;
   const nomi = (Array.isArray(o.nomi) ? o.nomi : []).map((n) => E.neutralizza(n, { unaRiga: true }));
   return [testa, ...righe, ...(nomi.length ? [E.imbusta({ tipo: 'NOMI_DISPOSITIVI', conIntestazione: true, testo: nomi.join('\n') })] : [])].join('\n');
 }
