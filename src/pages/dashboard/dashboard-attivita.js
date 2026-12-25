@@ -697,6 +697,7 @@
     TRASCRIVI_MEDIA: (n) => (n > 1 ? `trascritto ${n} audio` : 'trascritto un audio'),
     RITAGLIA_VIDEO: (n) => (n > 1 ? `tagliato clip da ${n} video` : 'tagliato delle clip'),
     VEDI_SCHERMO: (n) => (n > 1 ? `guardato lo schermo ${n} volte` : 'guardato lo schermo'),
+    LEGGI_COMPUTER: () => 'letto lo stato di adesso',
     USA_COMPUTER: (n) => (n > 1 ? `fatto ${n} gesti in altre applicazioni` : 'usato un\'altra applicazione'),
     CERCA_DOCUMENTI: (n) => (n > 1 ? `cercato fra i tuoi documenti ${n} volte` : 'cercato fra i tuoi documenti'),
     CERCA_SALVATE: (n) => (n > 1 ? `cercato fra le pagine salvate ${n} volte` : 'cercato fra le pagine salvate'),
