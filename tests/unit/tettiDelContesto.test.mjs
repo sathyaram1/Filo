@@ -37,7 +37,8 @@ const TETTO_PARTE_FISSA = 9000;
 // +150 per leggere e cambiare le impostazioni di Gestione (#2249): due righe e tre parametri, nella parte in cache.
 // +100 per le voci del tasto destro su finestra e scaricamenti dette a parole (#2097): nove valori di un parametro che
 // c'era già e sei parole, nella parte in cache.
-const TETTO_STRUMENTI = 10540;
+// +70 per rileggere adesso batteria, rete, Bluetooth o settimana (#3271): mezza riga e un parametro, nella parte in cache.
+const TETTO_STRUMENTI = 10610;
 const token = (s) => FC.stimaToken(s);
 
 // Misure del 07/10 col contatore di Anthropic su claude-haiku-5-5 (circa 2,1 caratteri per token). Una stima più bassa
