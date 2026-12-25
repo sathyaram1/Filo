@@ -731,7 +731,7 @@
     const corpo = el('div', 'mg-dq-consiglio-corpo');
     corpo.appendChild(el('span', 'mg-dq-consiglio-n', `Opzione ${d.consiglio.opzione + 1}`));
     if (d.consiglio.perche) corpo.appendChild(md(d.consiglio.perche));
-    const s = sezione('mg-dq-consiglio', 'Consiglio', corpo);
+    const s = sezione('mg-dq-consiglio', nomiSezioni(d).consiglio, corpo);
     // Con un'opzione sola il pulsante dell'opzione è già il consiglio: due pulsanti uguali non servono (#1640).
     const doppio = (d.opzioni || []).length === 1;
     const etichetta = daRispondere(d) && !doppio ? etichettaDi(o) : null;
