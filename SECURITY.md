@@ -328,7 +328,7 @@ Le regole (Firebase Security Rules) dicono:
   cancellazioni. Chi ha il suo posto in Filo, su un feedback altrui, può solo
   aggiungere il proprio voto, con un peso uguale per tutti, o chiedere che un
   problema risolto venga riaperto: la richiesta la scrive il server, insieme
-  alla segnalazione collegata, al più dieci volte in 24 ore per posto. Un
+  alla segnalazione collegata, con un tetto al giorno per posto. Un
   account anonimo senza posto non scrive niente sulla bacheca (può solo
   ritirare un voto che porta il suo nome); lo stato lo cambia solo chi gestisce i feedback.
 - La lista degli amministratori è una raccolta dedicata sul server: per
