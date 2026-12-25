@@ -559,11 +559,15 @@
   // A schermo intero si vede solo con le schede scese dal bordo alto, e lì fa uscire (#1343). Il nome dell'uscita
   // arriva dal main, che ha quello dell'azione: qui non se ne tiene una copia (#2817.3).
   const finestra = { schermoIntero: false, nomeUscita: '', massimizzata: false };
+  let iconaQuadrato = '';
   function disegnaQuadrato() {
     if (!winMaxBtn) return;
     const { schermoIntero, nomeUscita, massimizzata } = finestra;
     const testo = schermoIntero ? nomeUscita : massimizzata ? 'Ripristina' : 'Massimizza';
-    setIcon(winMaxBtn, schermoIntero || massimizzata ? 'restore' : 'maximize', 14);
+    const icona = schermoIntero || massimizzata ? 'restore' : 'maximize';
+    // Un cambio di finestra porta più avvisi di seguito: ridisegnare la stessa icona ne spezzerebbe il movimento.
+    if (icona !== iconaQuadrato) setIcon(winMaxBtn, icona, 14);
+    iconaQuadrato = icona;
     winMaxBtn.dataset.tip = testo;
     winMaxBtn.setAttribute('aria-label', testo);
   }
