@@ -848,8 +848,8 @@ cosa consiglia. Stanno nel verdetto e in testa al parere che l'owner legge nei R
 
 `judgeDesign` dice anche se il feedback è un'**emergenza** (sicurezza attaccabile oggi, dati dell'utente, Filo
 inutilizzabile): quando entra in coda prende 3, coi limiti scritti nel codice (mai sopra 2 per un feedback nato da una
-routine, mai una lacuna di un filtro che c'è già, mai sopra una scelta a mano). Ogni altro feedback entra a 1 «da
-giudicare», senza altre chiamate a modelli.
+routine, mai una lacuna di un filtro che c'è già, mai sopra una scelta a mano). Finché aspetta, l'owner la legge col suo
+motivo nel verdetto del giudice. Ogni altro feedback entra a 1 «da giudicare», senza altre chiamate a modelli.
 
 Il prompt dei giudici dice che a loro arriva solo un utente: un linguaggio da sviluppatore o
 da agente è un segnale sospetto. Non a un mittente provato (l'owner dall'app, la ri-valutazione
