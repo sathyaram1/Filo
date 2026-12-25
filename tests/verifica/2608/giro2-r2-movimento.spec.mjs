@@ -27,7 +27,8 @@ const osserva = (shell) => shell.evaluate(() => {
     requestAnimationFrame(() => {
       const a = s.getAnimations({ subtree: true });
       r.moti = a.length;
-      for (const x of a) x.finished.then(() => { r.finiti += 1; }, () => {});
+      // Un disegno già sostituito finisce fuori dalla pagina: quel movimento non l'ha visto nessuno.
+      for (const x of a) x.finished.then(() => { if (s.isConnected) r.finiti += 1; }, () => {});
     });
   }).observe(q, { childList: true });
 });
