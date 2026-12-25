@@ -29,7 +29,8 @@ Sei già sul ramo: non cambiarlo, e non fondere su `main`.
   tornare verdi tu, anche se vuol dire cambiare la logica o togliere
   un'asserzione che prova un difetto di `main`. Se la `domanda` è una nota del
   manutentore, segui quella. Prima di consegnare, i test dei `rilievi` sono
-  verdi in `npm run test:unit`.
+  verdi in `npm run test:unit`, o in `npm test` del server per quelli che
+  cominciano con `functions/`.
   `segreto_nel_diff` (ruolo `cancello`) vuol dire che il cancello ha trovato
   nel diff del ramo una riga che somiglia a una chiave: i `rilievi` ne dicono
   file e riga. Toglila, e non copiarne mai il valore in un report, una nota o un
