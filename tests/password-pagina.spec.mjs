@@ -172,6 +172,7 @@ test('il CSV buttato torna con «rimettilo dov\'era», e se il cestino non lo pr
     expect(await conferma(page, true)).toContain('in chiaro');
   };
   try {
+    await riempi(app, VOCI);
     await app.evaluate(({ dialog, shell }, p) => {
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] });
       const vero = shell.trashItem;
