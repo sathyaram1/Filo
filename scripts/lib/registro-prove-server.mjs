@@ -60,7 +60,7 @@ export function proveServerPerIlVerdetto(root, app, { lavoro = lavoroServer(root
   if (!lavoro) return null;
   const r = leggiRegistro(root);
   const vale = r && !r.inCorso && stessoCodice(root, r.app, app, dentroProveGiro)
-    && stessoCodice(lavoro.clone, r.server, lavoro.server, globalThis.SN_VERIFIER_ROUND.dentroProveServer);
+    && stessoCodice(lavoro.clone, r.server, lavoro.server, delGiroSulServer);
   if (!vale) return { manca: true };
   if (r.nonRiuscita) return { nonRiuscita: String(r.nonRiuscita) };
   return { campo: r.rossi.length ? { server: r.server, main: r.main, rossi: r.rossi, rossiMain: r.rossiMain } : null };
