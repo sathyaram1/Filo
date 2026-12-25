@@ -25,6 +25,7 @@
     TRASCRIVI_MEDIA: ['Trascritto un audio', (k) => `Trascritti ${n(k)} audio`, 'audio'],
     RITAGLIA_VIDEO: ['Tagliate delle clip', (k) => `Tagliate clip da ${n(k)} video`, 'clip'],
     VEDI_SCHERMO: ['Guardato lo schermo', (k) => `Guardato lo schermo ${n(k)} volte`, 'schermo'],
+    LEGGI_COMPUTER: ['Letto lo stato di adesso', (k) => `Letto lo stato di adesso ${n(k)} volte`, 'stato'],
     USA_COMPUTER: ['Usata un\'altra applicazione', (k) => `Fatti ${n(k)} gesti in altre applicazioni`, 'gesto'],
     CERCA_DOCUMENTI: ['Cercato fra i documenti', (k) => `Fatte ${n(k)} ricerche fra i documenti`, 'documenti'],
     CERCA_SALVATE: ['Cercato fra le pagine salvate', (k) => `Fatte ${n(k)} ricerche fra le pagine salvate`, 'pagine salvate'],
