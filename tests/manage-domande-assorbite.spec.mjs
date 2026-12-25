@@ -104,6 +104,57 @@ test('la proposta della revisione sta in cima alla domanda che assorbe, e accant
   await expect(dentro.locator('.mg-dq-proposta')).toHaveCount(0);
 });
 
+// Accettare la proposta è un gesto della domanda: senza, la strada che la pagina indica (l'opzione) decide un caso solo.
+test('la proposta si accetta con un pulsante, che la affida a un agente con le parole scritte; anche dal tasto destro', async ({ app, openTab }) => {
+  const altra = Object.assign({}, RIPENSATA, { id: 'D-50', numero: 50, titolo: 'Un altro ripensamento', assorbite: [] });
+  await mainFinto(app, { feedbacks: PRATICHE, riferimenti: RIFERIMENTI, domande: [RIPENSATA, ASSORBITA, VECCHIA, altra].map((d) => Object.assign({}, d)) });
+  await app.evaluate(({ ipcMain }) => {
+    const sotto = ipcMain._invokeHandlers.get('filo:message');
+    globalThis.__mandati = [];
+    ipcMain.removeHandler('filo:message');
+    ipcMain.handle('filo:message', async (event, msg) => {
+      if (msg && msg.type === 'domanda_rispondi') globalThis.__mandati.push(msg);
+      return sotto(event, msg);
+    });
+  });
+  const page = await openTab(MANAGE);
+  await aspettaAvvio(page);
+  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  const riga = (id) => page.locator(`#mgDomandeLista .mg-domanda[data-id="${id}"]`);
+  await riga('D-40').click();
+  const k = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-40"]');
+  await expect(k.locator('.mg-dq-opz .mg-dq-h')).toHaveText('Opzioni, solo per questo caso');
+  await expect(k.locator('.mg-dq-consiglio .mg-dq-h')).toHaveText('Consiglio, solo per questo caso');
+  await expect(k.locator('.mg-dq-parole')).toHaveText('Le parole le legge un agente, per tutti i casi: un’opzione decide solo questo');
+  const accetta = k.locator('.mg-dq-proposta button');
+  await expect(accetta).toHaveText('Accetta la proposta');
+  await k.locator('.mg-dq-testo').fill('Ma i mesi diventano due.');
+  await accetta.click();
+  await expect(k.locator('.mg-dq-msg')).toHaveText('Mandata: la prende un agente.');
+  expect(await app.evaluate(() => globalThis.__mandati)).toEqual([
+    { type: 'domanda_rispondi', id: 'D-40', testo: 'Accetto la proposta per tutti i casi.\nMa i mesi diventano due.' },
+  ]);
+  await expect(accetta, 'già accettata: resta il testo, il pulsante no').toHaveCount(0);
+  await expect(k.locator('.mg-dq-testo'), 'le parole sono partite').toHaveValue('');
+
+  const menu = menuDi(page);
+  await riga('D-50').click({ button: 'right' });
+  await expect(menu.principale).toBeVisible();
+  expect(await menu.haVoce('Accetta la proposta')).toBe(true);
+});
+
+test('«Applica il consiglio» su più domande lascia fuori quella con una proposta, e dice perché', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  const altra = domanda(46, { opzioni: RIPENSATA.opzioni, consiglio: RIPENSATA.consiglio });
+  await apriDomande(page, [RIPENSATA, ASSORBITA, VECCHIA, altra]);
+  await page.locator('#mgDomandeTutte').check();
+  await page.locator('#mgDomandeConsiglioSel').click();
+  const box = page.locator('#mgDomandeConferma');
+  await expect(box.locator('li', { hasText: 'D-40' })).toHaveText('D-40porta una proposta per più casi: leggila e rispondi da sola');
+  await expect(box.locator('li', { hasText: 'D-46' })).not.toContainText('proposta');
+  await box.screenshot({ path: 'tests/.shots/manage-domande-proposta-blocco.png' });
+});
+
 test('proposta e titoli ostili o lunghissimi restano testo, e la scheda non esce dai suoi bordi', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   const html = '<img src=x onerror="window.__preso=1"><b>x</b>';
