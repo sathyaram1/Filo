@@ -36,6 +36,8 @@
   // Il modello ha risposto ma senza testo: non è un guasto. La frase giusta parla di blocchi
   // tornati vuoti, non di «qualcosa è andato storto», che contraddice l'invito a riprendere.
   const EMPTY_ANSWER = { emptyAnswer: true };
+  // Il rifiuto del tetto sulle partenze automatiche (src/main/services/tettoAutomatiche.js).
+  const TROPPE = 'TROPPE_AUTOMATICHE';
 
   let pageTranslating = false;
   // Chi mostra l'icona Traduci lo sa quando il giro comincia e quando finisce; nel microtask, a stato tutto aggiornato.
