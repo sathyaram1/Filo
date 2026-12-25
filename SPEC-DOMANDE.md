@@ -986,11 +986,16 @@ Come funziona oggi (#1152):
     l'owner (§ 3.1): lui la legge in cima alla domanda, sopra il contesto, che
     racconta solo il primo caso. È testo della revisione: da un biglietto
     sporco abbassa la fiducia della domanda come una riscrittura dello
-    smistamento, quindi non quella del lavoro, a cui non arriva. La legge il
-    compito «Gestisci la risposta», e l'owner la accetta a parole. L'owner riapre
+    smistamento, quindi non quella del lavoro, a cui non arriva (e il blocco nel
+    feedback dice che manca). La legge il compito «Gestisci la risposta»:
+    l'owner la accetta con «Accetta la proposta», che la affida a lui con le
+    parole scritte, o a parole, da sole o insieme a un'opzione. Un'opzione
+    decide solo il primo caso, e la conversazione dice quali assorbite restano
+    senza risposta. L'owner riapre
     un'assorbita come una risposta automatica: torna da rispondere, esce
     dall'elenco di quella che la assorbiva e la revisione non ce la riassorbe
-    (riaperta l'ultima, se ne va anche la proposta).
+    (riaperta l'ultima, se ne va anche la proposta, finché nessuno ha risposto:
+    dopo è ciò che l'owner ha letto rispondendo, e resta).
     Una domanda che ferma un lavoro non si assorbe, perché solo la sua
     risposta lo riprende: si raggruppa con le altre del suo caso;
   - rivede le priorità;
