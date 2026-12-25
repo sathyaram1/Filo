@@ -202,6 +202,16 @@ function run(cmd, args, label, env = undefined, cwd = ROOT) {
   return r.status === 0;
 }
 
+/** Dove sta adesso la cartella, se durante i controlli ha lasciato il commit provato; '' se è ancora lì (#1480). */
+function cartellaMossa(sha) {
+  const ora = git(['rev-parse', 'HEAD']).out;
+  return ora !== sha ? `la cartella si è mossa durante i controlli (adesso ${git(['rev-parse', '--abbrev-ref', 'HEAD']).out || 'staccata'} ${ora.slice(0, 8)})` : '';
+}
+
+function testoCheckPassato(branch, sha, mossa) {
+  return `\n✓ Controlli passati (--check: non chiedo la fusione) su ${branch} ${sha.slice(0, 8)}.${mossa ? ` Valgono per quel commit: ${mossa}.` : ''}`;
+}
+
 /** Scarica main su origin/main: i controlli fondevano e sceglievano gli spec su un main vecchio senza dirlo (#2237.3). */
 export function aggiornaMain(root = ROOT) {
   const fetchOk = git(['fetch', '--quiet', 'origin', refspecMain(MAIN)], { cwd: root }).ok;
