@@ -35,6 +35,9 @@ test('r1 la password copiata e poi incollata da Filo in un altro programma non a
   await chiedi(page, 'incolla nel gioco quello che ho copiato');
   await page.locator('.dash-bubble-actions button.dash-action-btn-primary', { hasText: 'Incollare' }).click({ timeout: 15_000 });
   await expect.poll(async () => (await confirmState(page))?.text || '', { timeout: 10_000 }).toContain('Incollare');
+  const s = await confirmState(page);
+  if (s.hasInput) await typeConfirm(page, 'conferma');
+  await scrollConfirmToEnd(page);
   await clickConfirm(page, 'ok');
   await expect.poll(() => D.atti().length, { timeout: 15_000 }).toBeGreaterThan(0);
   await chiedi(page, 'ci sei riuscito?');
