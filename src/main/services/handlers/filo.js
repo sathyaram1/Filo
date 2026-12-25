@@ -42,16 +42,13 @@ module.exports = function register(on, ctx) {
     try { ctx.broadcastToTabs({ type: MSG.FILO_CHATS_UPDATED }); } catch (_) {}
   };
 
-  // La risposta di un invoke può arrivare alla scheda prima degli ultimi eventi in diretta, che viaggiano su un'altra
-  // coda: il segno di fine li segue, e la scheda chiude la diretta solo quando lo vede (#1321).
-  const chiudiDiretta = (msg, sender) => {
+  // Il segno di fine della diretta (#1321) e il turno ripreso dalla pagina ricaricata (#1700.1) stanno in turniVivi.js.
+  const TurniVivi = require('../turniVivi');
+  on(MSG.FILO_CHAT, soloFilo((msg, sender) => TurniVivi.conduci(msg, sender && sender.wc, () => turnoDellaChat(msg, sender))));
+  on(MSG.FILO_CHAT_RIAGGANCIA, soloFilo(async (msg, sender) => {
     const wc = sender && sender.wc;
-    if (!msg || !msg.reasoningReqId || !wc || (wc.isDestroyed && wc.isDestroyed())) return false;
-    try { wc.send('filo:action', { reqId: msg.reasoningReqId, kind: 'fine' }); return true; } catch (_) { return false; }
-  };
-  on(MSG.FILO_CHAT, soloFilo(async (msg, sender) => {
-    const r = await turnoDellaChat(msg, sender);
-    return chiudiDiretta(msg, sender) ? { ...r, diretta: true } : r;
+    if (!(msg && msg.reqId)) return { ok: true, ...(await TurniVivi.trova(wc, msg && msg.chatId)) };
+    return (await TurniVivi.riprendi(msg.reqId, wc)) || { ok: false, code: 'UNKNOWN', error: 'Qualcosa è andato storto. Riprova.' };
   }));
   async function turnoDellaChat(msg, sender) {
     let fineLavoro = () => {};

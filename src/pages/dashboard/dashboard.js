@@ -991,6 +991,8 @@ if (ACCANTO) avviaAccanto();
   // Nessuna intervista aperta: se l'ultima si era chiusa a metà, la home lo
   // dice — finché l'utente non risponde a quella riga.
   else if (!ACCANTO) Accoglienza.refreshOnboardingNotice().catch(() => {});
+  // Prima dei seguiti e di chi aspetta l'avvio: da qui in poi la home sa se Filo sta ancora lavorando.
+  if (!onbState) await riagganciaTurno().catch((e) => console.warn('[Filo] turno della pagina di prima', e));
   fineAvvio();
   if (ACCANTO) { fineRicompenseAvvio(); return; }
   richiestaDellAvviso(!!onbState).catch((e) => console.warn('[Filo] richiesta dall\'avviso', e));

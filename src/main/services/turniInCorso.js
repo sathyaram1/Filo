@@ -1,12 +1,12 @@
-// I turni della chat in volo: lo stop, i seguiti scritti mentre Filo lavora, i seguiti serbati per una pagina che sparisce.
-// Il turno vero sta in src/main/services/turnoChat.js. Prove: tests/chat-seguito-ricarica.spec.mjs.
+// I turni della chat in volo: lo stop e i seguiti scritti mentre Filo lavora.
+// Il turno vero sta in src/main/services/turnoChat.js, i seguiti serbati in seguitiInAttesa.js, la diretta in turniVivi.js.
+// Prove: tests/chat-seguito-ricarica.spec.mjs.
 
-const { MSG } = globalThis.SN_MSG;
 const FiloMem = globalThis.SN_FILO_MEMORY;
 const Onboarding = globalThis.SN_ONBOARDING;
-const { broadcastToTabs } = require('./broadcast');
-const { archiviaDomanda, citazioneDelMessaggio } = require('./archivioChat');
 const { saveOnboarding } = require('./intervista');
+const SeguitiInAttesa = require('./seguitiInAttesa');
+const TurniVivi = require('./turniVivi');
 
 // I turni di chat in corso, per chi li vuole fermare o aggiungere un seguito (#578, #1296): reqId → turno. Solo in
 // memoria. Un turno si registra appena il messaggio arriva, prima di preparare la richiesta, e `chiuso` vuol dire che ha
@@ -49,6 +49,7 @@ async function fermaFiloChat(reqId, wc) {
   // Ferma solo la scheda che l'ha avviato: un'altra pagina di Filo non tocca il lavoro di questa.
   if (t.wcId !== (wc && wc.id)) return false;
   t.fermato = true;
+  TurniVivi.segnaFermato(reqId);
   try { t.ctrl.abort(); } catch (_) {}
   if (t.accoglienza && !t.chiuso) {
     try { await segnaStopAccoglienza(t); } catch (e) { console.warn('[Filo] stop dell\'accoglienza non scritto', e?.message || e); }
@@ -59,10 +60,10 @@ async function fermaFiloChat(reqId, wc) {
 // turno finito. Lo prende solo il turno della scheda che lo scrive, non fermato, non chiuso, non dell'accoglienza (lei
 // tiene la conversazione nel suo stato, e il seguito la aspetta). `togli`: ritirato prima che il modello lo legga.
 function seguitoFiloChat({ reqId, id, testo, togli = false, serba = null, orfani = false, pagina = '' } = {}, wc) {
-  if (orfani) return { seguiti: seguitiOrfani(wc, String(pagina || '')) };
+  if (orfani) return { seguiti: SeguitiInAttesa.orfani(wc, String(pagina || ''), togliDaiTurni) };
   const chiave = String(id || '');
-  if (serba) return { serbato: serbaSeguito(chiave, serba, wc) };
-  if (togli) ritiraSerbato(chiave, wc);
+  if (serba) return { serbato: SeguitiInAttesa.serba(chiave, serba, wc) };
+  if (togli) SeguitiInAttesa.ritira(chiave, wc);
   const t = reqId ? turniInCorso.get(String(reqId)) : null;
   if (!t || t.wcId !== (wc && wc.id) || !chiave) return { accolto: false, tolto: !!togli };
   if (togli) {
@@ -76,83 +77,12 @@ function seguitoFiloChat({ reqId, id, testo, togli = false, serba = null, orfani
   return { accolto: true };
 }
 
-// I seguiti in attesa, interi (#1296.1): sembrano già mandati, quindi non si perdono con la pagina. Una pagina
-// ricaricata nella stessa scheda riprende quelli della pagina di prima; a scheda chiusa, finiti i suoi turni, restano
-// nella conversazione come messaggi dell'utente. Solo in memoria: id → { wcId, pagina, chatId, composizione }.
-const seguitiSerbati = new Map();
-const turniDellaScheda = new Map();   // wcId → turni in volo
-const schedeSparite = new Set();      // wcId delle schede chiuse che aspettano la fine dei loro turni
-const schedeSeguite = new WeakSet();
-const idScheda = (wc) => { try { return wc && !wc.isDestroyed() ? wc.id : null; } catch (_) { return null; } };
-function serbaSeguito(id, serba, wc) {
-  const wcId = idScheda(wc);
-  const c = serba && serba.composizione;
-  if (!id || wcId == null || !c || typeof c !== 'object') return false;
-  const testi = (xs) => (Array.isArray(xs) ? xs.filter((x) => typeof x === 'string') : []);
-  const composizione = {
-    text: String(c.text || ''),
-    rispostaA: c.rispostaA && typeof c.rispostaA === 'object' ? c.rispostaA : null,
-    scritto: String(c.scritto || ''),
-    immagini: testi(c.immagini).filter((d) => d.startsWith('data:image/')),
-    file: (Array.isArray(c.file) ? c.file : []).filter((f) => f && typeof f.percorso === 'string' && f.percorso)
-      .map((f) => ({ percorso: f.percorso, nome: String(f.nome || '') })),
-    percorsi: (Array.isArray(c.percorsi) ? c.percorsi : []).filter((x) => Array.isArray(x) && x.length === 2 && x.every((v) => typeof v === 'string')),
-    incollato: c.incollato === true,
-    daFuori: c.daFuori === true,
-    citata: c.citata && typeof c.citata === 'object' ? c.citata : null,
-  };
-  seguitiSerbati.set(id, { wcId, pagina: String(serba.pagina || ''), chatId: serba.chatId ? String(serba.chatId) : null, composizione });
-  if (!schedeSeguite.has(wc)) {
-    schedeSeguite.add(wc);
-    try { wc.once('destroyed', () => schedaSparita(wcId)); } catch (_) {}
+function togliDaiTurni(id, wcId) {
+  for (const t of turniInCorso.values()) {
+    if (t.wcId !== wcId) continue;
+    const i = t.seguiti.findIndex((x) => x.id === id);
+    if (i >= 0) t.seguiti.splice(i, 1);
   }
-  return true;
-}
-function ritiraSerbato(id, wc) {
-  const s = id ? seguitiSerbati.get(id) : null;
-  if (s && s.wcId === idScheda(wc)) seguitiSerbati.delete(id);
-}
-// Il turno l'ha letto: da qui sta nella conversazione, e non è più da ridare a nessuno.
-function seguitoPreso(id) { seguitiSerbati.delete(id); }
-// Quelli lasciati da un'altra pagina della stessa scheda: tolti anche dai turni che li aspettano, o arriverebbero due volte.
-function seguitiOrfani(wc, pagina) {
-  const wcId = idScheda(wc);
-  if (wcId == null) return [];
-  const presi = [];
-  for (const [id, s] of seguitiSerbati) {
-    if (s.wcId !== wcId || s.pagina === pagina) continue;
-    seguitiSerbati.delete(id);
-    for (const t of turniInCorso.values()) {
-      if (t.wcId !== wcId) continue;
-      const i = t.seguiti.findIndex((x) => x.id === id);
-      if (i >= 0) t.seguiti.splice(i, 1);
-    }
-    presi.push(s.composizione);
-  }
-  return presi;
-}
-function schedaSparita(wcId) {
-  if (turniDellaScheda.get(wcId)) schedeSparite.add(wcId);
-  else lasciaNellaConversazione(wcId).catch((e) => console.warn('[Filo] seguiti della scheda chiusa:', e?.message || e));
-}
-async function lasciaNellaConversazione(wcId) {
-  let scritti = 0;
-  for (const [id, s] of [...seguitiSerbati]) {
-    if (s.wcId !== wcId) continue;
-    seguitiSerbati.delete(id);
-    const c = s.composizione;
-    if (!s.chatId || !c.text) continue;
-    const citazione = await citazioneDelMessaggio(c.rispostaA, s.chatId);
-    if ((await archiviaDomanda(s.chatId, { testo: c.text, immagini: c.immagini, ref: citazione.ref })).archiviata) scritti += 1;
-  }
-  if (scritti) { try { broadcastToTabs({ type: MSG.FILO_CHATS_UPDATED }); } catch (_) {} }
-}
-function turnoDellaScheda(wcId, delta) {
-  if (wcId == null) return;
-  const n = (turniDellaScheda.get(wcId) || 0) + delta;
-  if (n > 0) { turniDellaScheda.set(wcId, n); return; }
-  turniDellaScheda.delete(wcId);
-  if (schedeSparite.delete(wcId)) lasciaNellaConversazione(wcId).catch((e) => console.warn('[Filo] seguiti della scheda chiusa:', e?.message || e));
 }
 
-module.exports = { registraTurno, togliTurno, fermaFiloChat, seguitoFiloChat, seguitoPreso, idScheda, turnoDellaScheda };
+module.exports = { registraTurno, togliTurno, fermaFiloChat, seguitoFiloChat };

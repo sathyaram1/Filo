@@ -200,6 +200,8 @@ test('ogni handler MSG.FILO_* dell’assistente è coperto dal manifesto', () =>
     FILO_CHAT_STOP: 'filo-assistant',
     // #1296 — il seguito scritto mentre Filo lavora.
     FILO_CHAT_SEGUITO: 'filo-assistant',
+    // #1700.1 — la home ricaricata riprende la risposta in arrivo.
+    FILO_CHAT_RIAGGANCIA: 'filo-assistant',
     FILO_GENERATE_DASHBOARD: 'generate-dashboard',
     FILO_RUN_ACTION: 'agent-actions',
     // #530 — l'agente sulla pagina chiede se una sua azione parte, chiede o no.

@@ -60,10 +60,11 @@ function prendiComposizione(text) {
   if (Gettoni) Gettoni.svuota();
   return composizione(text, { immagini, daFuori, daModello, scritto, incollato, file, percorsi, citata, schede, riferimenti: rif });
 }
-// La forma di un messaggio, in un posto solo: la barra la riempie, «Spiegami di più» (#2388) la manda col solo testo.
+// La forma di un messaggio sta in src/shared/composizioneChat.js: la barra la riempie, «Spiegami di più» (#2388) la manda
+// col solo testo.
 function composizione(text, parti = {}) {
   const t = String(text || '');
-  return { text: t, immagini: [], daFuori: false, daModello: false, scritto: t, incollato: false, file: [], percorsi: new Map(), citata: null, schede: [], riferimenti: [], ...parti };
+  return self.SN_COMPOSIZIONE_CHAT.nuova({ text: t, scritto: t, ...parti });
 }
 function bollaUtente(c) {
   const userBubble = makeBubble({ role: 'user', text: c.text });
@@ -90,7 +91,8 @@ function composizioneDalFilo(m, foto) {
   let scritto = letto.testo;
   if (foto.length && scritto.trim() === DOMANDA_SOLO_IMMAGINI) scritto = '';
   const citate = Rispondi.dalFilo(m.rispostaA).filter((c) => !c.manca);
-  return { scritto, incollato: false, immagini: foto.slice(), percorsi: new Map(), file, citata: citate.length ? citate : null, riferimenti: letto.riferimenti };
+  const schede = Array.isArray(m.schede) ? m.schede : [];
+  return composizione(m.text, { scritto, immagini: foto.slice(), file, citata: citate.length ? citate : null, schede, riferimenti: letto.riferimenti });
 }
 // Il messaggio già nel campo (un secondo clic, un doppio clic) non si rimette una seconda volta: ci si torna sopra.
 let rimesso = null;
@@ -186,7 +188,8 @@ async function runTurnAndContinue(args) {
   // Aggiorna live (potrebbe esserci un timer/sveglia appena creato).
   refreshLive().catch(() => {});
   // Le pagine che il turno ha aperto e i cambi fatti altrove entrano nel filo a schermo; i messaggi del turno ci sono già.
-  Coda.allinea().catch(() => {});
+  Coda.allinea({ mancanti: !!args.riaggancia }).catch(() => {});
+  if (riaggancioSospeso && !seguiti.length) riagganciaTurno().catch(() => {});
   // Un turno fermato, fallito o che ha chiuso l'accoglienza non manda da solo i seguiti: tornano nella casella.
   if (seguiti.length) {
     if (r?.ok && !r.stopped && !r.onboardingClosed) partiSeguito().catch(() => {});
@@ -373,27 +376,47 @@ function accodaSeguito() {
 }
 function serbaSeguito(s) {
   const { c } = s;
-  let citata = null;
-  try { citata = c.citata ? JSON.parse(JSON.stringify(c.citata)) : null; } catch (_) { citata = null; }
-  // `text` è la domanda come partirebbe, `rispostaA` la citazione come la legge il main: a scheda chiusa la scrive lui.
-  const composizione = {
-    text: domandaDi(c), rispostaA: Rispondi.perIlMain(c.citata), scritto: c.scritto, immagini: c.immagini.slice(), file: c.file.map((f) => ({ percorso: f.percorso, nome: f.nome })),
-    // Il main non conosce il segno del modello: a scheda chiusa una richiesta di un suggerimento resta testo di altri.
-    percorsi: [...c.percorsi.entries()], incollato: !!(c.incollato || c.daModello), daFuori: !!(c.daFuori || c.daModello), citata,
+  // `domanda` è il testo come partirebbe, `rispostaA` la citazione come la legge il main: a scheda chiusa la scrive lui.
+  const serba = {
+    chatId, pagina: PAGINA, domanda: domandaDi(c), rispostaA: Rispondi.perIlMain(c.citata), composizione: self.SN_COMPOSIZIONE_CHAT.daSerbare(c),
   };
-  send({ type: MSG.FILO_CHAT_SEGUITO, id: s.id, serba: { chatId, pagina: PAGINA, composizione } }).catch(() => {});
+  send({ type: MSG.FILO_CHAT_SEGUITO, id: s.id, serba }).catch(() => {});
 }
 async function riprendiSeguitiOrfani() {
   const r = await send({ type: MSG.FILO_CHAT_SEGUITO, orfani: true, pagina: PAGINA });
   const lista = Array.isArray(r?.seguiti) ? r.seguiti : [];
-  rimettiNellaCasella(lista.filter((c) => c && typeof c === 'object').map((c) => ({
-    scritto: String(c.scritto || ''),
-    immagini: Array.isArray(c.immagini) ? c.immagini.filter((d) => typeof d === 'string') : [],
-    file: Array.isArray(c.file) ? c.file.filter((f) => f && typeof f.percorso === 'string') : [],
-    percorsi: new Map(Array.isArray(c.percorsi) ? c.percorsi.filter((x) => Array.isArray(x) && x.length === 2) : []),
-    incollato: !!c.incollato,
-    citata: c.citata || null,
-  })));
+  rimettiNellaCasella(lista.map((c) => self.SN_COMPOSIZIONE_CHAT.ripresa(c)));
+}
+// La home ricaricata mentre Filo lavora (#1700.1): il turno che la pagina di prima ha lasciato riprende qui dov'è, col suo
+// filo, il quadrato e la risposta che scorre. Racconto: patterns/il-filo-dell-attesa.md.
+let riaggancioSospeso = false;
+async function riagganciaTurno() {
+  if (!chatId || Accoglienza.isActive()) return;
+  // Chi ha già mandato altro da questa pagina ha la sua risposta davanti: quella di prima si riprende dopo.
+  riaggancioSospeso = sending;
+  if (sending) return;
+  const id = chatId;
+  const r = await send({ type: MSG.FILO_CHAT_RIAGGANCIA, chatId: id });
+  if (r?.arrivata) {
+    // Finita mentre la pagina si apriva: la coda e lo storico letti prima non ce l'hanno.
+    await Coda.allinea({ daAltrove: true });
+    if (!sending && chatId === id) await adotta(id);
+    return;
+  }
+  if (!r?.turno) return;
+  riaggancioSospeso = sending;
+  if (sending || chatId !== id) return;
+  sending = true;
+  aggiornaTasto();
+  goThread();
+  const { userMessage, images = [], internal, dopoOk, daModello, daFuori, rispostaA, schede } = r.turno.richiesta;
+  // Quello che c'era nella casella, per un errore che rimette il messaggio: dalla sua bolla, coi file e la citazione.
+  const bolla = [...bubblesEl.querySelectorAll('.dash-bubble-user')].reverse().find((b) => composizioni.get(b)?.text === userMessage);
+  const c = composizione(userMessage, { ...(bolla ? composizioni.get(bolla) : {}), immagini: images, daModello, daFuori, schede: Array.isArray(schede) ? schede : [] });
+  runTurnAndContinue({
+    userMessage, images, internal, daModello, daFuori, ...(dopoOk ? { dopoOk } : {}), ...(rispostaA ? { rispostaA } : {}),
+    composizione: c, riaggancia: r.turno.reqId,
+  }).catch((e) => console.warn('[Filo] turno ripreso', e));
 }
 // Mandare un seguito è un invio come il primo: la stessa pausa del quadrato, o il secondo Invio di un doppio colpo
 // trova la casella vuota e ferma il lavoro che il seguito doveva solo affiancare.
@@ -475,6 +498,7 @@ function rimettiNellaCasella(tornati) {
   const testi = tornati.map((c) => (c === conCitate ? Rispondi.rimetti(c.citata, c.scritto) : String(c.scritto || '').trim())).filter(Boolean);
   const bozza = inputEl.value.trim() ? [inputEl.value] : [];
   inputEl.value = [...testi, ...bozza].join('\n');
+  if (Gettoni) Gettoni.riporta(tornati.flatMap((c) => c.schede || []));
   if (tornati.some((c) => c.incollato)) { testoDaFuori = true; ricordaDaFuori(inputEl.value); }
   if (tornati.some((c) => c.daModello)) testoDelModello = true;
   // Gli allegati della bozza, come il suo testo, vanno dopo quelli che tornano.

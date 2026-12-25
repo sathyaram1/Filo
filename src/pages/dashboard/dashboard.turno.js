@@ -148,7 +148,8 @@ function historyWithout(userMessage) {
 }
 
 // `composizione`: quello che l'utente aveva nella casella, per rimetterlo com'era se il messaggio non può partire.
-async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk = null, daModello = false, daFuori = false, rispostaA = null, activity = null, composizione = null }) {
+// `riaggancia`: il reqId di un turno già in corso nel main (#1700.1): niente parte, la diretta e la risposta sono le sue.
+async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk = null, daModello = false, daFuori = false, rispostaA = null, activity = null, composizione = null, riaggancia = '' }) {
   // Blocco di attività della domanda (#521): lo crea e lo chiude chi guida
   // la sequenza dei turni (runTurnAndContinue); qui ci si scrive dentro.
   const pending = activity || Att.create(bubblesEl);
@@ -156,7 +157,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
   const inizioTurno = Date.now();
   // Reasoning VERO in diretta: sottoscrizione filtrata per reqId che il main usa per pushare i
   // thought summary. Se il modello non ragiona non arriva nulla.
-  const reasoningReqId = `r${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const reasoningReqId = riaggancia || `r${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   // `fase`: cosa la persona vede del turno quando lo ferma (#1463): niente ancora, le azioni, o la risposta che scorre.
   const turno = { reqId: reasoningReqId, fermato: false, attivita: pending, fase: 'prima_del_testo' };
   turno.fermata = new Promise((ok) => { turno.ferma = ok; });
@@ -329,7 +330,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
   }
   const inviato = turno.fermato
     ? Promise.resolve({ ok: true, stopped: true, actions: [] })
-    : send(msg).then((r) => (r && r.diretta && offAction ? direttaFinita.then(() => r) : r));
+    : send(riaggancia ? { type: MSG.FILO_CHAT_RIAGGANCIA, reqId: riaggancia } : msg).then((r) => (r && r.diretta && offAction ? direttaFinita.then(() => r) : r));
   if (!turno.fermato) for (const s of seguiti) if (s.turno !== turno) affidaAlTurno(s, turno);
   const fineDiretta = (r) => {
     if (turnoVivo === turno) turnoVivo = null;

@@ -49,9 +49,9 @@ const {
   archiviaCongedoAccoglienza, closeAndTriageChat,
 } = require('./archivioChat');
 const { saveOnboarding, contaScelteIntervista, finishOnboarding } = require('./intervista');
-const {
-  registraTurno, togliTurno, fermaFiloChat, seguitoFiloChat, seguitoPreso, idScheda, turnoDellaScheda,
-} = require('./turniInCorso');
+const SeguitiInAttesa = require('./seguitiInAttesa');
+const TurniVivi = require('./turniVivi');
+const { registraTurno, togliTurno, fermaFiloChat, seguitoFiloChat } = require('./turniInCorso');
 const FamiglieChieste = require('./famiglieChieste');
 const ComandoSubito = require('./comandoSubito');
 
@@ -114,8 +114,8 @@ async function handleFiloChat(richiesta) {
       try { if (wc && !wc.isDestroyed()) wc.send('filo:action', { reqId, kind: 'fermato' }); } catch (_) {}
     },
   });
-  const scheda = idScheda(wc);
-  turnoDellaScheda(scheda, 1);
+  const scheda = SeguitiInAttesa.idScheda(wc);
+  SeguitiInAttesa.turnoDellaScheda(scheda, 1);
   try {
     // Un messaggio è un uso solo per le stime di costo, anche con più giri di strumenti (#819).
     const Costi = global.SN_COSTS;
@@ -135,7 +135,7 @@ async function handleFiloChat(richiesta) {
     try { conto.fine(volo.esito); } catch (_) {}
     if (volo.accoglienza) onbTurniInVolo -= 1;
     togliTurno(reqId, volo.turno);
-    turnoDellaScheda(scheda, -1);
+    SeguitiInAttesa.turnoDellaScheda(scheda, -1);
   }
 }
 
@@ -541,7 +541,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const canPush = reasoningReqId && wc && !wc.isDestroyed?.();
   const push = (channel, payload) => {
     if (!canPush) return;
-    try { wc.send(channel, { reqId: reasoningReqId, ...payload }); } catch (_) {}
+    TurniVivi.manda(reasoningReqId, wc, channel, payload);
   };
   const onReasoning = canPush ? (text) => push('filo:reasoning', { text }) : null;
   // La risposta scorre in diretta: alla scheda arrivano i delta, o il reset dopo un ripiego.
@@ -773,7 +773,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const leggiSeguiti = async () => {
     for (const s of turno.seguiti.splice(0)) {
       turno.letti.add(s.id);
-      seguitoPreso(s.id);
+      SeguitiInAttesa.letto(s.id);
       famiglie.seguito(s.testo);
       seguitiLetti.push(s.id);
       threadMessages.push({ role: 'user', content: `${s.testo}\n\n${NOTA_SEGUITO}` });
@@ -1054,7 +1054,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       ...(citate.immagini.length ? { immagini: citate.immagini } : {}),
     }, { onboarding: onbActive });
     const ultimo = dopo && Array.isArray(dopo.messages) ? dopo.messages[dopo.messages.length - 1] : null;
-    if (ultimo && ultimo.role === 'filo') ContestoFilo.ricordaEsiti(chatId, ultimo.ts, { azioni: successe });
+    if (ultimo && ultimo.role === 'filo') {
+      TurniVivi.segnaArchiviata(reasoningReqId);
+      ContestoFilo.ricordaEsiti(chatId, ultimo.ts, { azioni: successe });
+    }
     return verdetti;
   };
   let fermato = false;
@@ -1547,7 +1550,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     );
     // Gli esiti di questo turno restano davanti al modello anche dalle altre schede, finché il messaggio è recente.
     const risposta = dopo && Array.isArray(dopo.messages) ? dopo.messages[dopo.messages.length - 1] : null;
-    if (risposta && risposta.role === 'filo') ContestoFilo.ricordaEsiti(chatId, risposta.ts, { azioni: renderedActions, reasoningDetails });
+    if (risposta && risposta.role === 'filo') {
+      TurniVivi.segnaArchiviata(reasoningReqId);
+      ContestoFilo.ricordaEsiti(chatId, risposta.ts, { azioni: renderedActions, reasoningDetails });
+    }
     if (risposta && risposta.role === 'filo' && typeof risposta.ts === 'string') rispostaTs = risposta.ts;
     // I turni passati non si riscrivono (SPEC-CONTESTO § La richiesta): il giro torna com'era, e con lui il ragionamento.
     if (risposta && risposta.role === 'filo' && !internal && giroReplicabile && filo && filo.haDomanda) {
