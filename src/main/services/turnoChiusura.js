@@ -77,7 +77,7 @@ async function archiviaGiaFatto(T, { conIlGiro = false } = {}) {
 async function chiudiTurno(T) {
   // Qui i giri sono finiti e niente cambia più lo stato del turno: si estrae anche ciò che durante i giri si legge da T.
   const {
-    userMessage, threadHistory, internal, dopoOk, daFuori, chatId, sender, sitoOsservato, turnoDellUtente, onbActive, volo, conto,
+    userMessage, threadHistory, internal, dopoOk, daModello, daFuori, chatId, sender, sitoOsservato, turnoDellUtente, onbActive, volo, conto,
     push, cleanHistory, settingsChat, tettiChat, filo, conFileNelTetto, threadMessages, azioniViste, provenienza, fontiLette,
     compito, indiceDomanda, incognitoTurno, renderedActions, pagineLasciate, fileOltreIlTetto, paroleUtente, richiesta,
     domandaDiAdesso, ultimaStima, r, risposta, fermato, reasoningDetails, costEur, keyFallback, exhausted, passi, rawActions,
