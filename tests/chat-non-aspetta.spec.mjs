@@ -75,6 +75,12 @@ const metti = (app, cambi) => app.evaluate((_e, c) => { Object.assign(globalThis
 const impostazioni = (app, partial) => app.evaluate((_e, p) => globalThis.SN_STORAGE.updateSettings(p), partial);
 const chiama = (id, name, args) => ({ id, name, arguments: JSON.stringify(args) });
 const finito = (page) => expect(page.locator('.dash-activity').last()).toHaveAttribute('data-phase', 'done', { timeout: 15_000 });
+// Un turno senza strumenti né ricordi non ha un blocco di attività: la fine è la sua risposta, e il tasto che torna invio.
+async function risposto(page, testo) {
+  await expect(page.locator('.dash-bubble-filo', { hasText: testo })).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+}
+const DUE = [{ text: 'Prima risposta.' }, { text: 'Seconda risposta.' }];
 const bozze = async (app) => (await prova(app)).corsia.map((c) => c.testo);
 const pronta = (app, testo) => expect.poll(async () => (await prova(app)).corsia.some((c) => c.testo === testo && c.fatta), { timeout: 8_000 }).toBe(true);
 // Più della pausa dopo cui la bozza parte: se doveva partire, è partita.
