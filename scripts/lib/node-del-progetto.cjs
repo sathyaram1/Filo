@@ -18,12 +18,13 @@ const versioneDi = (bin) => {
 
 /**
  * Il Node con cui provare l'albero `root`: `{ bin, cambia, nota }`. `cambia` vero = un altro eseguibile. Un albero senza
- * `.node-version` (il server, un main vecchio) tiene quello di chi chiama; se quello giusto manca, `nota` lo dice.
+ * `.node-version` (il server, un main vecchio) tiene quello di chi chiama, o prende `chiesto`; se quello giusto manca,
+ * `nota` lo dice.
  */
-function nodeDelProgetto(root, { env = process.env, attuale = process.versions.node } = {}) {
+function nodeDelProgetto(root, { env = process.env, attuale = process.versions.node, chiesto = '' } = {}) {
   const resta = { bin: process.execPath, cambia: false, nota: '' };
-  let voluto = '';
-  try { voluto = readFileSync(join(root, '.node-version'), 'utf8').trim(); } catch (_) { return resta; }
+  let voluto = chiesto;
+  if (!voluto) try { voluto = readFileSync(join(root, '.node-version'), 'utf8').trim(); } catch (_) { return resta; }
   if (!/^\d+$/.test(voluto) || attuale.split('.')[0] === voluto) return resta;
   for (const c of cartelleDiNode(env)) {
     const bin = join(c, `node${voluto}`, 'bin', 'node');
