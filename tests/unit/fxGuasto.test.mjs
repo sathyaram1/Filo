@@ -35,7 +35,7 @@ test('col servizio dei cambi giù, il turno dopo non riprova la rete e ha già l
   assert.ok(secondo.rates.INR);
 });
 
-test('un turno di chat non aspetta un servizio dei cambi lento: prende le stime e la lettura continua (#3271)', async () => {
+test('un messaggio che non parla di soldi non aspetta un servizio dei cambi lento; uno che nomina una valuta sì (#3271)', async () => {
   const file = join(ROOT, 'src', 'main', 'services', 'fxRates.js');
   delete require.cache[require.resolve(file)];
   for (const k of Object.keys(archivio)) delete archivio[k];
