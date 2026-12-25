@@ -149,7 +149,7 @@ test('la stima del gioco è per mossa, con le regole e lo stato della partita co
   const t = E.tokenTipici(A.SCACCHISSIMI, {});
   assert.ok(t.prompt >= 5000 && t.completion >= 1000, JSON.stringify(t));
   const s = E.stima(A.SCACCHISSIMI, { provider: 'openrouter', model: 'x/y' }, {
-    modo: 'dollari', listino: { 'x/y': { prompt: 0.04e-6, completion: 0.2e-6 } }, registro: {},
+    listino: { 'x/y': { prompt: 0.04e-6, completion: 0.2e-6 } }, registro: {},
   });
   assert.equal(s.ok, true);
   assert.match(s.perUso, /per mossa$/);
