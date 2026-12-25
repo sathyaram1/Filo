@@ -74,7 +74,7 @@
     const lette = Object.keys(FAMIGLIE).map((f) => ({ f, p: probabilita(a[`f_${f}`]) }));
     // Nessuna risposta sulle famiglie non è un no: `null`, e la domanda va a chi la sa leggere.
     const famiglie = lette.every((x) => x.p == null) ? null : lette.filter((x) => x.p != null && x.p >= si).map((x) => x.f);
-    return { senzaRicordi: pr != null && pr <= no, famiglie };
+    return { ricordi: pr != null && pr >= sogliaRicordi(ricordi), famiglie };
   }
 
   // La stessa domanda sulle famiglie per un modello linguistico, che risponde con l'elenco delle parole. Niente busta del
