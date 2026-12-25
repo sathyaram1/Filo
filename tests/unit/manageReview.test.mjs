@@ -986,6 +986,18 @@ test('testiDiDesign (#3431): la forma e i tre testi del giudice di design, nelle
   assert.doesNotMatch(readFileSync(join(__dirname, '..', '..', 'src', 'shared', 'manageReview.js'), 'utf8'), /va contro i principi di Filo|Cosa voleva/);
 });
 
+test('dettoDelGiudice (#3431): l’emergenza col suo motivo in testa, solo quando la regola del server la riconosce', () => {
+  const v = (emergenza) => ({ judge: 'judgeDesign', class: 'aligned', reasoning: 'Difetto reale.', emergenza });
+  const motivoRischio = 'Filo non si apre.';
+  assert.equal(MR.dettoDelGiudice(v({ isCritical: true, isSecurity: false, motivoRischio, riconosciuta: true })), 'Per il giudice è un\'emergenza: Filo non si apre.\n\nDifetto reale.');
+  assert.equal(MR.dettoDelGiudice(v({ isSecurity: true, motivoRischio: '', riconosciuta: true }), '\n'), 'Per il giudice è un\'emergenza.\nDifetto reale.');
+  // Una lacuna di copertura dichiarata critica non è un'emergenza: decide la regola, non il segno del modello.
+  assert.equal(MR.dettoDelGiudice(v({ isCritical: true, motivoRischio, riconosciuta: false })), 'Difetto reale.');
+  assert.equal(MR.dettoDelGiudice(v({ isCritical: false, isSecurity: false, motivoRischio: 'Solo un fastidio.' })), 'Difetto reale.');
+  assert.equal(MR.dettoDelGiudice({ class: 'aligned' }), '');
+  assert.equal(MR.dettoDelGiudice(null), '');
+});
+
 test('classifyReevalResult: niente da fare (already_complete / not_unfiltered) → outcome noop', () => {
   const r = { ok: true, remaining: 0, results: [{ ok: true, changed: false, reason: 'already_complete' }] };
   assert.equal(MR.classifyReevalResult(r).outcome, 'noop');
