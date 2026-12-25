@@ -60,7 +60,8 @@ function crea({ gate, impostazioni, modelloPer, catena, storia = null, ora = Dat
     let owner = null;
     try { owner = sogliaOwner(); } catch (_) {}
     const soglia = C.sogliaPer({ utente: s.corsiaVeloce && s.corsiaVeloce.soglia, owner, modello });
-    const esito = answers ? { ...C.leggi(req, answers, { soglia }), ...D.leggi(answers), soglia, modello, provider: (r && r.provider) || attempts[0].provider } : null;
+    const letto = D.leggi(answers, { ricordi: s.ricordi && s.ricordi.soglia });
+    const esito = answers ? { ...C.leggi(req, answers, { soglia }), ...letto, soglia, modello, provider: (r && r.provider) || attempts[0].provider } : null;
     // La Cronologia AI la mostra accanto al turno della chat, coi suoi tempi: è lì che si misura il guadagno.
     if (storia) {
       Promise.resolve(storia.append({
