@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { crea } = require('../../src/main/services/comandoSubito.js');
 const fra = (ms, v) => new Promise((ok) => { setTimeout(() => ok(v), ms); });
-const COMANDO = { chiamata: { id: 'corsia_timer' }, senzaRicordi: true };
+const COMANDO = { chiamata: { id: 'corsia_timer' }, ricordi: false };
 
 test('un comando riconosciuto abbandona il passo in corso e non fa partire i dopo', async () => {
   const c = crea(fra(20, COMANDO));
