@@ -10,7 +10,8 @@ const eNumero = (v) => v !== null && v !== undefined && v !== '' && Number.isFin
 const conta = (v) => (eNumero(v) ? Number(v) : TRATTINO);
 const durata = (min) => (!eNumero(min) ? TRATTINO : Number(min) < 120 ? `${Number(min)} min` : `${Math.floor(Number(min) / 60)} h`);
 const NOMI = Object.freeze({ app: 'app', server: 'server' });
-const CHE = Object.freeze({ conflitto: 'tornato per conflitto con main', prove_rosse: 'tornato per prove rosse', fuso: 'fuso', uscito: 'uscito dalla fila' });
+const CHE = Object.freeze({ conflitto: 'tornato per conflitto con main', prove_rosse: 'tornato per prove rosse',
+  fonti_indietro: 'tornato perché la copia dei file di Filo che sta nel server era indietro', fuso: 'fuso', uscito: 'uscito dalla fila' });
 
 function lato(nome, l) {
   const x = l || {};
