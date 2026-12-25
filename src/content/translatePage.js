@@ -929,6 +929,7 @@
           action: ACTIONS.TRANSLATE_PAGE,
           payload: { chunk },
           ...(parteDiUnUso ? { parteDiUnUso: true } : {}),
+          ...(giroDaSolo ? { daSola: true } : {}),
         });
       } catch (e) {
         res = { ok: false, error: (e && e.message) || '', code: (e && e.code) || '' };
