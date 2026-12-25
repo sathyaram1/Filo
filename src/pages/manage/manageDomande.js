@@ -655,11 +655,28 @@
   function etichettaDi(o) { return o ? D.etichettaAzione(o.azione, stato.riferimenti) : null; }
   // In un «da fare» il contesto dice perché serve e il problema i passi; le opzioni sono i pulsanti per chiuderlo.
   function nomiSezioni(d) {
-    return D.daFare(d)
-      ? { contesto: 'Perché serve', problema: 'Cosa fare', opzioni: 'Quando hai finito' }
-      : { contesto: 'Contesto', problema: 'Problema', opzioni: 'Opzioni' };
+    if (D.daFare(d)) return { contesto: 'Perché serve', problema: 'Cosa fare', opzioni: 'Quando hai finito', consiglio: 'Consiglio' };
+    // Opzioni e consiglio sono nati per il caso di questa: chi ne assorbe altre lo dice prima del clic (§3.6).
+    const solo = d.proposta || assorbiteDi(d).length ? ', solo per questo caso' : '';
+    return { contesto: 'Contesto', problema: 'Problema', opzioni: `Opzioni${solo}`, consiglio: `Consiglio${solo}` };
   }
   const NOME_PROPOSTA = 'Proposta per tutti i casi';
+  const ACCETTA = 'Accetta la proposta';
+  const ACCETTO = 'Accetto la proposta per tutti i casi.';
+  const TITOLO_ACCETTA = 'Affida tutti i casi a un agente, insieme a quello che hai scritto nella risposta';
+  function proposta(d) {
+    if (!d.proposta) return null;
+    const s = sezione('mg-dq-proposta', NOME_PROPOSTA, md(d.proposta));
+    if (daRispondere(d)) {
+      const b = el('button', 'sn-btn mg-dq-applica', ACCETTA);
+      b.type = 'button';
+      b.dataset.fai = 'proposta';
+      b.title = TITOLO_ACCETTA;
+      b.disabled = inCorso.has(d.id);
+      s.appendChild(b);
+    }
+    return s;
+  }
   function consigliata(d) {
     return d.consiglio && Number.isInteger(d.consiglio.opzione) ? (d.opzioni || [])[d.consiglio.opzione] || null : null;
   }
