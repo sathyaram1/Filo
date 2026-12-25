@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-for (const m of ['constants', 'actionLevels', 'actionTools', 'esterno', 'sistema', 'filoState']) require(`../../src/shared/${m}.js`);
+for (const m of ['constants', 'actionLevels', 'actionTools', 'contenutoEsterno', 'sistema', 'filoState']) require(`../../src/shared/${m}.js`);
 const Lettura = require('../../src/main/services/letturaComputer.js');
 const T = globalThis.SN_ACTION_TOOLS;
 
