@@ -185,5 +185,5 @@
     return /^[1-9]\d*\.\d{3}$/.test(s) ? `${s}0` : s;
   }
 
-  global.SN_FX = { get, subito, formatForPrompt, tassiStimatiIn };
+  global.SN_FX = { get, perMessaggio, formatForPrompt, tassiStimatiIn };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
