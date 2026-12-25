@@ -620,7 +620,7 @@
     // lui; risponde subito, così il conto non lo aspetta e l'avviso può nominare il sito.
     if (msg.spento === true) {
       tellFrames(runId, framesOf(document), false);
-      reportToHost(runId, { phase: 'ack', frames: 0, n }, fuori);
+      reportToHost(runId, { phase: 'ack', frames: 0, n, caricato }, fuori);
       reportToHost(runId, { phase: 'end', applied: 0, left: 0, spento: 1 }, fuori);
       return;
     }
