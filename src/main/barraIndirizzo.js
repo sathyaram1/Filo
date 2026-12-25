@@ -21,6 +21,12 @@ const coord = (v) => Math.max(-10000, Math.min(10000, Math.round(Number(v) || 0)
 const aFuoco = () => { try { return require('electron').webContents.getFocusedWebContents(); } catch (_) { return null; } };
 const temaDi = (s) => require('./confermeSopraPagina').temaDi(s);
 
+// Nella home un sito si scrive «/example.com»: chi ne ha l'abitudine qui non finisce in una ricerca. Un percorso resta un file.
+function senzaBarraDellaHome(t) {
+  const nav = globalThis.SN_URL_NAV;
+  return t.startsWith('/') && nav.looksLikeAddress(t.slice(1)) && !/^file:/i.test(nav.normalizeUrl(t)) ? t.slice(1) : t;
+}
+
 // Dove sta la barra nell'area della scheda, o null se non c'è posto.
 function posto(a) {
   if (!a || a.width < LARGHEZZA_MIN || a.height < ALTEZZA + MARGINE) return null;
