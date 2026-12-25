@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-for (const m of ['constants', 'actionLevels', 'actionTools', 'corsiaVeloce', 'filoContesto', 'domandeTurno', 'livelliPrivacy', 'guardianoStatico', 'walletContract']) {
+for (const m of ['constants', 'actionLevels', 'actionTools', 'corsiaVeloce', 'filoContesto', 'domandeTurno', 'livelliPrivacy', 'pavimento', 'guardianoStatico', 'wallet']) {
   require(`../../src/shared/${m}.js`);
 }
 const Bozza = require('../../src/main/services/bozzaChat.js');
