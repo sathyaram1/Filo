@@ -1,6 +1,6 @@
-// Le due porte che l'owner ha lasciato aperte e dichiarate (#589.1, riordino del 17/10, scelta A): restano rosso atteso
-// finché non le chiude il lavoro che le prende. Quando una passa («Expected to fail, but passed») la porta è chiusa:
-// si toglie il segno. Isolamento rotto: il codice del sito gira nel mondo del preload (999).
+// Le due porte dichiarate dall'owner (#589.1, scelta A). La 1 è chiusa (#1841) e deve restarlo; la 2 è ancora aperta,
+// rosso atteso: quando passa («Expected to fail, but passed») è chiusa e si toglie il segno.
+// Isolamento rotto: il codice del sito gira nel mondo del preload (999).
 
 import { test, expect } from './fixtures/electron.mjs';
 
@@ -36,7 +36,6 @@ async function modelloFinto(app) {
 }
 
 test('porta 1: un sito di sfondo, senza un gesto, non fa lavorare il modello dell\'utente su un testo scelto da lui', async ({ app, openTab, testServer }) => {
-  test.fail(true, 'porta dichiarata (owner 17/10/2026): modello, voce e ricerca usati da un sito senza gesto');
   await modelloFinto(app);
   await testServer.openReady(openTab, '<h1>sfondo</h1>', { pubblico: true });
   await testServer.openReady(openTab, '<h1>in vista</h1>');

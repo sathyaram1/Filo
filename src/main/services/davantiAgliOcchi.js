@@ -4,10 +4,15 @@
 
 // La scheda attiva della sua finestra (non la home pronta in riserva), con la finestra davanti. Il fuoco può stare
 // sulla barra delle schede, non sulla pagina: `fuoco` è quello che dice la pagina, e basta l'uno o l'altro.
+// La chat accanto (#2259) non è una scheda: è davanti finché è a vista, qualunque scheda ci sia di fianco.
 function mittenteDavanti(sender, fuoco) {
   const win = sender && sender.win;
   const tm = win && win._filoTabs;
-  if (!(tm && sender.tab && !sender.riserva && tm.activeId === sender.tab.id)) return false;
+  if (!tm) return false;
+  const inVista = sender.accanto
+    ? Boolean(tm.chatAccanto && tm.chatAccanto.visibile())
+    : Boolean(sender.tab && !sender.riserva && tm.activeId === sender.tab.id);
+  if (!inVista) return false;
   if (fuoco === true) return true;
   try { return Boolean(!win.isDestroyed() && win.isFocused()); } catch (_) { return false; }
 }

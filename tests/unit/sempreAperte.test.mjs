@@ -97,7 +97,9 @@ test('#823.1 — una macchina senza punto salvata («nas») si toglie dicendone 
 });
 
 test('#823.1 — un dominio di primo livello non diventa una regola, una macchina della rete di casa sì', () => {
-  for (const v of ['https://com', 'http://com/', 'https://com.', 'http://it/', 'https://museum', 'https://shop/', 'https://xn--p1ai/', 'http://casa/']) {
+  for (const v of ['https://com', 'http://com/', 'https://com.', 'http://it/', 'https://museum', 'https://shop/', 'https://xn--p1ai/', 'http://casa/',
+    // La porta dello schema è come non scriverla (#1686.2).
+    'https://com:443', 'com:443', 'http://com:80/', 'https://utente@com']) {
     assert.equal(SempreAperte.voceDa(v), '', v);
   }
   assert.equal(SempreAperte.voceDa('com'), '');

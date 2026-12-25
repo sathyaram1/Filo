@@ -55,6 +55,7 @@ const START_LABELS = {
   INVIA_FEEDBACK: 'Preparo una segnalazione…',
   RINOMINA_FILE: 'Leggo i file per dar loro un nome…',
   ELIMINA_FILE: 'Guardo i file da togliere…',
+  RIMETTI_FILE: 'Guardo nel cestino…',
   CARTA_HOME: 'Sistemo le carte della home…',
   BARRA_SITI: 'Sistemo i tuoi siti fra le app della home…',
   VOLUME: 'Cambio il volume…',
@@ -112,6 +113,16 @@ function lasciaLaChat() {
   if (chatId) lasciateConRighe.add(chatId);
   chatId = null;
   threadHistory = [];
+}
+// Ogni nodo di un turno porta la sua conversazione, anche quelli che il filo non riconosce (il blocco di attività, una
+// risposta di soli bottoni): cancellata o nascosta, se ne va intera (#1685.2). Cancellata durante il turno, se ne va
+// alla fine: si parte dai nodi che c'erano prima (`diPrima`), perché quelli del turno possono essere già tolti.
+function segnaIlTurno(chat, diPrima) {
+  for (const n of bubblesEl.children) {
+    if (diPrima.has(n) || n.dataset.key || n.dataset.chat || 'turno' in n.dataset || n.classList.contains('dash-bubble-attesa')) continue;
+    n.dataset.turno = chat;
+  }
+  if (cancellate.has(chat)) Coda.cancellata(chat);
 }
 
 // Il filo è uno fra le schede (#869.2): chi scrive continua la conversazione che la home continua adesso, anche se
@@ -352,7 +363,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     // Le azioni fatte PRIMA del guasto sono successe davvero: restano nello
     // storico, così un «Riprova» riparte sapendo che quel timer c'è già
     // invece di avviarne un secondo.
-    if (rispostaPrima || (Array.isArray(r?.actions) && r.actions.length)) {
+    if (!cancellate.has(msg.chatId) && (rispostaPrima || (Array.isArray(r?.actions) && r.actions.length))) {
       threadHistory.push({
         role: 'filo', text: rispostaPrima, actions: Array.isArray(r?.actions) ? r.actions : [], interrotto: true,
         ...(Array.isArray(r?.linkDaConfermare) && r.linkDaConfermare.length ? { linkDaConfermare: r.linkDaConfermare } : {}),
@@ -421,7 +432,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
       via.type = 'button';
       via.className = 'dash-action-btn dash-action-btn-primary';
       via.textContent = pagina.label;
-      via.title = r?.code === 'NO_API_KEY' ? 'Riscatta il codice d\'invito' : pagina.title;
+      via.title = pagina.title;
       via.addEventListener('click', () => chrome.tabs.create({ url: pagina.url }));
       row.appendChild(via);
     } else {
@@ -466,6 +477,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     // di conferma da sole (autoConfirm). Solo qui (nuova risposta), mai in
     // replay storico.
     Att.renderActions(filoBubble, r.actions || [], { onAck: chiudiConversazione, autoConfirm: true, activity: pending, shown, chat: msg.chatId });
+    offriRiprovaImmagine(filoBubble, r.actions || []);
     if (r.uscitaRifiuto) uscitaDelRifiuto(filoBubble, r.uscitaRifiuto);
     // L'ora della risposta nell'archivio: le righe nate dopo il turno la cercano, come nella chat riaperta (#1835.1).
     if (typeof r.ts === 'string' && r.ts) filoBubble.dataset.ts = r.ts;
@@ -499,7 +511,8 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     if (Array.isArray(r.linkDaConfermare) && r.linkDaConfermare.length) entry.linkDaConfermare = r.linkDaConfermare;
     if (Array.isArray(r.fonti) && r.fonti.length) entry.fonti = r.fonti;
     if (Array.isArray(r.immagini) && r.immagini.length) entry.immagini = r.immagini;
-    threadHistory.push(entry);
+    // Cancellata mentre Filo rispondeva: la risposta non entra nella conversazione che comincia dopo (#1685.2).
+    if (!cancellate.has(msg.chatId)) threadHistory.push(entry);
     Term.applyCommandCwd(r.actions);
     // Chi guida la sequenza deve poter assorbire questa bolla nel blocco se
     // il turno non era l'ultimo.

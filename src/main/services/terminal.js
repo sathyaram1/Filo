@@ -24,17 +24,11 @@ function ambienteComandi(base = process.env) {
   return out;
 }
 
-// cmd cerca un programma prima nella cartella di lavoro: dopo un `cd` in un archivio estratto, il `whoami` o il
-// `where git` del modello avvierebbero quelli dell'archivio (#2312). Questa variabile toglie la cartella dalla ricerca,
-// come in PowerShell: lì un programma della cartella si chiama con `.\`. Fuori da Windows la cartella non c'è già.
-const SENZA_CARTELLA_NELLA_RICERCA = 'NoDefaultCurrentDirectoryInExePath';
+// La cartella di lavoro fuori dalla ricerca dei programmi, per tutto l'albero dei processi (#2312): fuori da Windows
+// non c'è già. È il caso di partenza; la rimette solo un comando che l'utente ha confermato (runCommand).
 function ambienteDelModello(base) {
-  const out = ambienteComandi(base || undefined);
-  if (process.platform !== 'win32') return out;
-  // Su Windows i nomi delle variabili non distinguono le maiuscole: una seconda copia potrebbe vincere su questa.
-  for (const k of Object.keys(out)) if (k.toLowerCase() === SENZA_CARTELLA_NELLA_RICERCA.toLowerCase()) delete out[k];
-  out[SENZA_CARTELLA_NELLA_RICERCA] = '1';
-  return out;
+  const env = ambienteComandi(base || undefined);
+  return process.platform === 'win32' ? require('./programmiCmd').senzaCartella(env) : env;
 }
 
 // Oltre questi sottomoduli la sonda non li guarda uno per uno: risponde 'ignoto', e il comando chiede.
@@ -262,8 +256,9 @@ function truncate(text, max = MAX_OUTPUT_CHARS) {
 // perché va anteposto sia a una riga di comando sia a uno stdin.
 const PRELUDI_CODIFICA = {
   // 65001 = UTF-8. `>nul` perché `chcp` stampa una riga ("Tabella codici
-  // attiva: 65001") che finirebbe in testa all'output del comando.
-  cmd: 'chcp 65001>nul\r\n',
+  // attiva: 65001") che finirebbe in testa all'output del comando. Il percorso
+  // intero perché un `chcp.bat` nella cartella di lavoro partirebbe lui (#2312.1).
+  cmd: '%SystemRoot%\\System32\\chcp.com 65001>nul\r\n',
   // `chcp` PRIMA delle due righe .NET, e per due motivi distinti:
   //   • cambia la tabella della CONSOLE, quella che i programmi esterni usano
   //     sia per scrivere sia per LEGGERE. Senza, dire a PowerShell «i programmi
@@ -461,9 +456,11 @@ function extractCwdMark(rawStdout, mark) {
 
 // Non rigetta mai: gli errori di spawn finiscono in stderr/code, così il chiamante ha sempre un
 // esito da mostrare. `tettoUscita`: chi legge l'uscita col codice (un elenco intero) non ha il tetto del modello.
-function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env: chiesto, trackCwd = false, tettoUscita = MAX_OUTPUT_CHARS, preludio = true } = {}) {
+// `confermato`: l'utente ha detto sì a questo comando, e i suoi script trovano i compagni nella cartella (#2312.1). Chi
+// parte da solo no: il `tsc.cmd` del PATH chiama `node`, e prenderebbe quello di un archivio estratto.
+function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env: chiesto, trackCwd = false, tettoUscita = MAX_OUTPUT_CHARS, preludio = true, confermato = false } = {}) {
   const cmd = String(command || '').trim();
-  const env = ambienteDelModello(chiesto);
+  const env = confermato === true ? ambienteComandi(chiesto || undefined) : ambienteDelModello(chiesto);
   const startedAt = Date.now();
   const usedShell = shell || defaultShell();
   return new Promise((resolve) => {
@@ -489,7 +486,10 @@ function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env: 
       } catch (_) {}
     }
     if (viaSessione(usedShell)) {
-      eseguiInSessione(cmd, { shell: usedShell, cwd: cartella, env, timeoutMs, trackCwd }).then((r) => resolve({
+      // cmd cerca un programma prima nella cartella di lavoro: dopo un `cd` in un archivio estratto, il `whoami` del
+      // modello avvierebbe quello dell'archivio (#2312), anche confermato. PowerShell la cartella non la guarda.
+      const parte = confermato === true ? require('./programmiCmd').perCmd(cmd, env) : { comando: cmd, env };
+      eseguiInSessione(parte.comando, { shell: usedShell, cwd: cartella, env: parte.env, timeoutMs, trackCwd }).then((r) => resolve({
         command: cmd, ...r, cwdPersa: cartellaPersa || undefined, durationMs: Date.now() - startedAt,
       }));
       return;

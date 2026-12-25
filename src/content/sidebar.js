@@ -1506,6 +1506,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     const rigaTesto = document.createElement('span');
     riga.append(rigaTesto);
     testa.append(rotella, riga);
+    global.SN_MOTO.alPosto(rotella, 'reasoning', 14);
     const corpo = document.createElement('div');
     corpo.className = 'sn-sidebar-attesa-corpo';
     corpo.hidden = true;
@@ -1531,6 +1532,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     };
     const chiudi = (fase, testo) => {
       finita = true;
+      global.SN_MOTO.inCorso(testa, false);
       wrap.dataset.fase = fase;
       rigaTesto.textContent = testo;
       testa.title = ragionamento ? 'Il ragionamento' : '';

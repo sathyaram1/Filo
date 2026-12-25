@@ -66,6 +66,7 @@
         menuIconeIcona: 'menuIcone.icona',
         menuIconeColonne: 'menuIcone.colonne',
         menuIconeNome: 'menuIcone.nome',
+        menuIconeChiusura: 'menuIcone.chiusura',
         tastieraDisposizione: 'tastieraSchermo.disposizione',
         tastieraTasto: 'tastieraSchermo.tasto',
         tastieraOpacita: 'tastieraSchermo.opacita',
@@ -112,6 +113,7 @@
         filoParlaDownload: 'filoParla.downloadOgniMin',
         dimenticaSitoDopo: 'security.cookies.dimenticaDopoMin',
         descriviImmagini: 'descriviImmagini.enabled',
+        creaImmagini: 'creaImmagini.enabled',
         rifiutoModello: 'rifiutoModello.enabled',
         contatoriAttivi: 'contatori.attivi',
         aiutoAcceso: 'featureFlags.help',
@@ -139,7 +141,7 @@
         ctrlTabElenco: 'ctrlTab.elencoMs',
       },
       gruppi: {
-        tokenCode: 'themeTokens.*', tabColorCode: 'tabColor.*', documentiCartelle: 'documenti.cartelle', menuDelSitoSiti: 'menuDelSito.siti',
+        tokenCode: 'themeTokens.*', iconeMovimento: 'themeTokens.*', tabColorCode: 'tabColor.*', documentiCartelle: 'documenti.cartelle', menuDelSitoSiti: 'menuDelSito.siti',
         bluetoothPreferiti: 'bluetoothPreferiti',
         scorciatoieFilo: 'scorciatoie.*',
         doppioToccoLettere: 'doppioTocco.lettere',
@@ -160,6 +162,7 @@
         FILO_GET_ONBOARDING: 'rilegge le interviste di benvenuto passate per mostrarle: non è un valore da cambiare',
         DEFAULT_MODELS_PUBLIC: 'legge i valori predefiniti dei tetti della chat e delle risposte per mostrarli accanto ai campi: non salva niente',
         FILO_STIMA_SOGLIA: 'legge listino e modelli per stimare costo e attesa accanto alla soglia di compattazione, al budget di un messaggio e al tetto di un esito: non salva niente',
+        STIMA_COSTO_FUNZIONE: 'legge costo e attesa del modello che crea le immagini, da mostrare accanto alla casella: non salva niente',
         FILO_RESTART_ONBOARDING: 'PULSANTE_PREFERENZE',
         FILO_ONBOARDING_TOGLI: 'toglie per sempre un’intervista conservata: per una sola la chat non ha un’azione (tutte insieme vanno con memoria(cancella_tutto), che vuole «conferma»), e gli apre la pagina lì',
         RESET_SETTINGS: 'PULSANTE_PREFERENZE',
@@ -382,14 +385,13 @@
     if (has(ALTROVE, percorso)) return ALTROVE[percorso].nome;
     // SN_CAMBI non ha il livello (autonomia.* sta fra le sue escluse): il nome è quello della sezione di Preferenze (#1117).
     if (percorso === 'autonomia.livello') return 'livello di autonomia (Autonomia di Filo)';
-    if (percorso === 'altreApp.applicazioni') return 'cosa può fare Filo in ogni applicazione del computer';
     if (percorso.startsWith('themeTokens.')) {
       const T = global.SN_THEME_TOKENS;
       const t = T && T.get ? T.get(percorso.slice(12)) : null;
       return `aspetto, ${t && t.label ? minuscola(t.label) : percorso.slice(12)}`;
     }
     const K = global.SN_CAMBI;
-    const v = K && K.voce ? K.voce(percorso) : null;
+    const v = K && K.voce ? K.voce(percorso === 'altreApp.applicazioni' ? `${percorso}.*` : percorso) : null;
     return v && v.nome ? v.nome : percorso;
   }
 

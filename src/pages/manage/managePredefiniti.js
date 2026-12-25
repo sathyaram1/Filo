@@ -176,14 +176,16 @@
     } catch (_) {}
   }
 
-  // Con che modello, ragionamento e ordinamento la riga chiamerebbe adesso:
+  // Con che modello, ragionamento, ordinamento e qualità la riga chiamerebbe adesso:
   // «Automatico» rimanda alla scelta generale, che sta su questa stessa pagina.
   function configurazioneRiga(row) {
     const val = (sel) => { const el = row.querySelector(sel); return el ? el.value : ''; };
+    const model = val('.sn-model-id').trim();
     return {
-      model: val('.sn-model-id').trim(),
+      model,
       reasoning: normReasoning(val('.sn-model-reason')),
       sort: window.SN_CONST.ordinamentoEffettivo(val('.sn-model-sort'), $('providerSort').value),
+      quality: window.SN_CONST.dichiarazioniPerModello(row._entry, model).quality,
     };
   }
 
@@ -380,6 +382,7 @@
         model: modelId,
         reasoning: conf.reasoning || '',
         sort: conf.sort || '',
+        quality: conf.quality || '',
       });
       if (!res?.ok) {
         statusEl.textContent = `${provider} · ${modelId} — ${I18n.t('options_test_failed', res?.error || '—')}`;

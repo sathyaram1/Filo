@@ -52,7 +52,7 @@ const ICONE_DELLA_PAGINA = { translate: new Set(['translate', 'showOriginal']) }
 // Perché l'icona Aiuto è spenta, nel suggerimento: chiavi i18n per i motivi che la pagina riferisce.
 const MOTIVI_AIUTO_SPENTO = { aiuto: 'aiuto_spento_barra', sito: 'aiuto_spento_sito', pagina: 'aiuto_spento_pagina' };
 // Le azioni sulla pagina le esegue Filo dentro la pagina: dove non c'è si spengono dicendo perché (#1343 r1).
-const MOTIVI_AZIONI_SPENTE = { sito: 'aiuto_spento_sito', pagina: 'azioni_spente_pagina', interna: 'azioni_spente_interna' };
+const MOTIVI_AZIONI_SPENTE = { sito: 'aiuto_spento_sito', pagina: 'azioni_spente_pagina', interna: 'azioni_spente_interna', non_web: 'azioni_spente_non_web' };
 // Quelle che portano via l'indirizzo della pagina: una pagina di Filo (tranne l'errore, che sta per il sito) non ne ha uno.
 const AZIONI_CON_INDIRIZZO = new Set(['share', 'qrCode', 'saveForLater']);
 // Quanto un'azione premuta su una pagina in arrivo aspetta che Filo ci sia dentro: oltre, il clic è vecchio.
@@ -630,10 +630,12 @@ class BarraLaterale {
     const t = this._attiva();
     return {
       scheda: !!t,
+      carica: !!(t && t.loading),
       // Sotto l'avviso del sito pericoloso la pagina non si vede: le sue azioni aspettano la conferma (regola del vuoto).
       pagina: !!t && this.tabs.paginaScoperta(t),
       azioniFerme: this._azioniFerme(t),
       interna: !!t && /^filo:\/\//i.test(t.url || '') && !/^filo:\/\/error\//i.test(t.url || ''),
+      nonSalvabile: t && !/^filo:\/\/error\//i.test(t.url || '') ? globalThis.SN_URL_NAV.nonSiSalvaPerDopo(t.url) : '',
       indietro: !!(t && t.canBack),
       avanti: !!(t && t.canFwd),
       schermoIntero: !!this.tabs.contentFullscreen,
@@ -668,7 +670,8 @@ class BarraLaterale {
   // Perché l'azione `id` sulla pagina non può partire adesso ('' se può): la regola unica per l'icona e per il clic.
   _motivoAzione(id, nav) {
     if (nav.azioniFerme) return nav.azioniFerme;
-    return nav.interna && AZIONI_CON_INDIRIZZO.has(id) ? 'interna' : '';
+    if (nav.interna && AZIONI_CON_INDIRIZZO.has(id)) return 'interna';
+    return id === 'saveForLater' ? nav.nonSalvabile || '' : '';
   }
 
   _attiva() {
@@ -739,6 +742,7 @@ class BarraLaterale {
     return {
       id, icona, etichetta, tasto, spenta, motivo, pagina: d.tipo === 'pagina',
       accesa: (id === 'fullscreen' && nav.schermoIntero) || (!!d.inCorso && nav.registrando) || (id === 'tastiera' && nav.tastiera),
+      inCorso: (id === 'reload' && nav.carica) || (!!sp && sp.inCorso === true),
     };
   }
 
@@ -752,7 +756,7 @@ class BarraLaterale {
     for (const id of Object.keys(D.ICONE)) {
       if (D.ICONE[id].tipo !== 'finestra') continue;
       const it = this._descrivi(id, { nav, owner });
-      if (it) out[id] = { icona: it.icona, etichetta: it.etichetta, tasto: it.tasto, spenta: !!it.spenta, accesa: !!it.accesa };
+      if (it) out[id] = { icona: it.icona, etichetta: it.etichetta, tasto: it.tasto, spenta: !!it.spenta, accesa: !!it.accesa, inCorso: !!it.inCorso };
     }
     return out;
   }
@@ -768,7 +772,7 @@ class BarraLaterale {
     return {
       id, icona: aspetto.icona, etichetta: t(aspetto.etichetta), tasto, spenta,
       motivo: spenta ? t(MOTIVI_AIUTO_SPENTO[a.spenta] || MOTIVI_AIUTO_SPENTO.pagina) : '',
-      accesa: !spenta && aspetto.ascolta, ascolta: !spenta && aspetto.ascolta, risposta: !spenta && !!a.risposta, pagina: false,
+      accesa: !spenta && aspetto.ascolta, ascolta: !spenta && aspetto.ascolta, inCorso: !spenta && aspetto.ascolta, risposta: !spenta && !!a.risposta, pagina: false,
     };
   }
 
@@ -804,7 +808,7 @@ class BarraLaterale {
       if (!d || d.tipo !== 'pagina' || !this._inBarra().includes(id)) continue;
       const ammesse = ICONE_DELLA_PAGINA[id];
       const icona = ammesse && ammesse.has(testo(v.icona)) ? testo(v.icona) : d.icona;
-      mappa[id] = { etichetta: testo(v.etichetta).slice(0, 200), icona };
+      mappa[id] = { etichetta: testo(v.etichetta).slice(0, 200), icona, inCorso: v.inCorso === true };
     }
     this.etichettePagina = { tabId, url: t.url || '', voci: mappa };
     this._invia();
@@ -840,6 +844,12 @@ class BarraLaterale {
   _invia(extra = {}) {
     if (!this.pronta || !this.vista || this.vista.webContents.isDestroyed()) return;
     try { this.vista.webContents.send('barra:stato', { ...this._stato(), ...extra }); } catch (_) {}
+  }
+
+  // Un avviso d'errore in questa finestra: se l'ultima icona premuta è della barra, si scuote.
+  errore() {
+    if (!this.pronta || !this.vista || this.vista.webContents.isDestroyed()) return;
+    try { this.vista.webContents.send('barra:errore'); } catch (_) {}
   }
 
   // ── azioni ──────────────────────────────────────────────────────────────

@@ -10,7 +10,8 @@ import { espandiInclusioni } from './role-text.mjs';
 import { perimetroNote as perimetroNoteBase, VERIFIER_SCOPE_FILE, verifierScope } from './verifier-scope.mjs';
 import { absolutizeRecipe, TOOLS_ROOT } from './tools-pin.mjs';
 import { LOCKFILE, rimettiLockfile, sporcoSoloDalLockfile } from './lockfile-del-commit.mjs';
-import { cartellaCloneServer, cloneDentroIlRepo } from './git-server.mjs';
+import { sottoLaCartella } from './dentro-il-repo.mjs';
+import { cartellaCloneServer } from './git-server.mjs';
 import { MAIN_BRANCH, ROLES_DIR, ROOT, VERIFIER_ROUND } from './dispatch-config.mjs';
 import { RUOLI_LAVORABILI, testoRipartenzaPersa } from './dispatch-run.mjs';
 
@@ -222,14 +223,14 @@ const LAVORO_SERVER_FILE = '_lavoro-server.md';
 // Il primo lavoro di un fidato non segnato (#2500, busta `lavoroServer.seServe`): il server solo se il lavoro lo tocca.
 const LAVORO_SERVER_SE_SERVE_FILE = '_lavoro-server-se-serve.md';
 
-export { cloneDentroIlRepo, cartellaCloneServer };
+export { cartellaCloneServer };
 
 /**
  * Una routine con più repository parte dalla cartella sopra i cloni (#1761): lì i passi dell'orchestratore senza
  * percorso (git, setup) cadrebbero fuori da Filo. → la riga che lo manda nella radice, o '' se ci sta già. PURA.
  */
 export function rigaCartellaDiPartenza(cwd, root) {
-  if (!String(cwd || '').trim() || cloneDentroIlRepo(cwd, root)) return '';
+  if (!String(cwd || '').trim() || sottoLaCartella(cwd, root)) return '';
   const radice = String(resolve(root)).split('\\').join('/');
   return `La sessione è partita da ${cwd}, fuori dal checkout di Filo. Prima di ogni altro passo, in una chiamata da sola: cd "${radice}". I passi qui sotto partono da lì.`;
 }

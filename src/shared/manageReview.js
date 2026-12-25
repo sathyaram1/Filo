@@ -2284,6 +2284,7 @@
     azione_vietata: 'azione che una domanda non può chiedere',
     smistamento_non_valido: 'smistamento di una domanda scritto male',
     smistamento_chiuso: 'smistamento di una domanda che non è più sua',
+    smistamento_prima_il_manutentore: 'domanda per te che spettava al manutentore',
     fuori_ambito: 'operazione fuori da ciò che il biglietto permette',
     fuori_ambiente: 'testo riservato chiesto fuori dall’ambiente riservato',
     fuori_riservati: 'testi riservati chiesti fuori dall’ambiente dei riservati',

@@ -37,6 +37,15 @@ test('l\'elenco ha la prova della riga del nome (#3069)', () => {
   assert.equal(p.feedback, 3069);
 });
 
+test('l\'elenco ha la prova della chiusura del menu (#3136), e parte da «si chiude subito»', () => {
+  const p = PR.ELENCO.find((x) => x.impostazione === 'menuIcone.chiusura');
+  assert.ok(p, 'manca la prova della chiusura del menu');
+  assert.deepEqual(p.forme.map((f) => f.valore), ['subito', 'conferma']);
+  assert.equal(p.partenza, 'subito');
+  for (const f of p.forme) assert.equal(C.opzioniMenuIcone({ chiusura: f.valore }).chiusura, f.valore);
+  assert.equal(C.opzioniMenuIcone({ chiusura: 'boh' }).chiusura, 'subito');
+});
+
 test('ogni prova è completa: domanda in una riga, due o più forme coi loro nomi, data e feedback', () => {
   const ids = new Set();
   for (const p of PR.ELENCO) {

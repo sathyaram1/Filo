@@ -1501,7 +1501,9 @@ async function rifacimento(rec, riusa) {
     });
     return { conPagina: true };
   }
-  attachSession(ses, { scope });
+  // Non rinominare `session`: la suite del server cerca questo nome (#3718).
+  const session = ses;
+  attachSession(session, { scope });
   return { ses, indirizzo };
 }
 

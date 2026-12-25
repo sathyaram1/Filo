@@ -5,11 +5,13 @@
 (function (global) {
   'use strict';
 
-  function lezione(a) {
+  function lezione(a, opzioni) {
     const P = global.SN_PREF;
-    if (P && P.lezioneDaAzione) return P.lezioneDaAzione(a);
+    if (P && P.lezioneDaAzione) return P.lezioneDaAzione(a, opzioni);
     return { testo: String((a && (a.testo ?? a.text ?? a.lezione)) ?? '').trim() };
   }
+  // `_max` lo scrive il main quando la riga da correggere è del diario, che ne ammette di più lunghe.
+  const correzione = (a) => lezione({ testo: a && a.nuovo }, { cosa: 'la correzione', ...(a && Number.isFinite(a._max) ? { max: a._max } : {}) });
   // Un testo che non è di Filo (scritto dal modello, o salvato e ripetuto) va in
   // un pezzo suo: il popup lo chiude in un riquadro, e nessun carattere del testo
   // può chiuderlo prima (#592.7). Sentinella in tests/unit/actionLevels.test.mjs.
@@ -716,7 +718,21 @@
         const o = (a && a._output) || {};
         const n = Array.isArray(o.eliminati) ? o.eliminati.length : 0;
         if (o.perSempre) return n === 1 ? 'Cancellato per sempre un elemento, senza cestino' : `Cancellati per sempre ${n} elementi, senza cestino`;
-        return n === 1 ? 'Spostato nel cestino un elemento (si rimette da lì)' : `Spostati nel cestino ${n} elementi (si rimettono da lì)`;
+        return n === 1 ? 'Spostato nel cestino un elemento (torna al suo posto con «Rimetti»)' : `Spostati nel cestino ${n} elementi (tornano al loro posto con «Rimetti»)`;
+      },
+    },
+    // #1909.2 — il contrario di ELIMINA_FILE: non copre mai un altro file, e un «cancellalo» lo disfa.
+    RIMETTI_FILE: {
+      costo: 1,
+      campo: 'file',
+      describe: (a) => {
+        const nomi = [].concat((a && (a.percorsi ?? a.percorso ?? a.path ?? a.file ?? a.files)) ?? []).filter((x) => typeof x === 'string' && x.trim());
+        if (!nomi.length) return 'Rimettere al suo posto l\'ultima cosa spostata nel cestino';
+        return ['Rimettere al suo posto dal cestino:\n', nomi.length === 1 ? cit(nomi[0], true) : elenco(nomi)];
+      },
+      describeDone: (a) => {
+        const n = a && a._output && Array.isArray(a._output.rimessi) ? a._output.rimessi.length : 0;
+        return n === 1 ? 'Rimesso dal cestino un elemento' : `Rimessi dal cestino ${n} elementi`;
       },
     },
     SVEGLIA: {
@@ -1397,7 +1413,8 @@
     DIMENTICA: {
       // Le righe indicate a voce le risolve il main in `_righe` prima del gate, mai l'LLM. Toglierle le nasconde nel
       // quaderno, da dove si rimettono: costo 1 (decisione dell'owner, #872). Il «per sempre» butta il testo: costo 4.
-      costo: (a) => (a && a.per_sempre === true ? 4 : 1),
+      // `_larga`: dal diario se ne va più di quello che la frase nomina (un giorno che dice anche altro, più righe): si chiede.
+      costo: (a) => (a && a.per_sempre === true ? 4 : (a && a._larga ? 2 : 1)),
       campo: null,
       dove: (a) => (a && a.per_sempre === true ? 'Senza «per sempre» la riga si nasconde, e dal quaderno delle memorie (filo://quaderno/quaderno.html) si cancella per sempre a mano.' : ''),
       describe: (a) => {
@@ -1409,7 +1426,7 @@
           : (una ? '. La ritrovi nascosta nel quaderno delle memorie, se vuoi rimetterla.'
             : '. Le ritrovi nascoste nel quaderno delle memorie, se vuoi rimetterle.');
         return [`Filo sta per ${per ? 'cancellare per sempre' : 'dimenticare'} ${una ? 'questa riga' : `queste ${righe.length} righe`} della sua memoria:\n`,
-          elenco(righe), `\n\n${una ? 'Non entrerà' : 'Non entreranno'} più nelle conversazioni${dove}`];
+          elenco(righe), `\n\n${a._larga === 'altro' ? `${una ? 'Dice' : 'Dicono'} anche altro, che se ne va insieme. ` : ''}${una ? 'Non entrerà' : 'Non entreranno'} più nelle conversazioni${dove}`];
       },
       // Il testo cancellato per sempre non entra nel resoconto: da lì tornerebbe al modello e in Cronologia AI (#1872).
       describeDone: (a) => {
@@ -1469,17 +1486,17 @@
       // trova il main (`_righe`); nessuna, più d'una o una correzione che il tetto rifiuta → 1, il dispatch lo dice.
       costo: (a) => {
         const r = Array.isArray(a && a._righe) ? a._righe : [];
-        const l = lezione({ testo: a && a.nuovo });
+        const l = correzione(a);
         return r.length === 1 && l.testo && !l.rifiuto ? 2 : 1;
       },
       campo: null,
       describe: (a) => {
         const r = Array.isArray(a && a._righe) ? a._righe : [];
-        const l = lezione({ testo: a && a.nuovo });
+        const l = correzione(a);
         if (r.length !== 1 || !l.testo || l.rifiuto) return 'Correggere una cosa che Filo ricorda';
         return ['Filo vuole correggere una riga della sua memoria.\n\nPrima:\n', cit(r[0]), '\n\nDopo:\n', cit(l.testo), `\n\n${RISCHIO_LEZIONE}`];
       },
-      describeDone: (a) => `Corretto: «${lezione({ testo: a && a.nuovo }).testo}»`,
+      describeDone: (a) => `Corretto: «${correzione(a).testo}»`,
     },
     IMPOSTA_PREFERENZA: {
       // Costo e freno tolto li dichiara il setter in preferences.js, coi valori di adesso. Preferenza sconosciuta,
@@ -2369,6 +2386,8 @@
     SALVA_APPUNTO: fatta,
     ANNULLA_CAMBIO: (r) => fatta(r) && !(r.output && Array.isArray(r.output.saltati) && r.output.saltati.length),
     APRI_FILE: fatta,
+    // Un altro nome, un file rimasto nel cestino o un nome che ne indicava più d'uno li dice il modello.
+    RIMETTI_FILE: (r) => senza('altri')(r) && !(r.output.falliti || []).length && !(r.output.rimessi || []).some((x) => x.cambiato),
     // Il bottone dell'evento lo aziona l'utente: riuscita vuol dire proposto.
     EVENTO_CALENDARIO: (r) => r.kept === true && !!(r.output && r.output.proposta),
   });

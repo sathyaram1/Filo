@@ -26,6 +26,10 @@ test('la scheda attiva con la finestra davanti, o col fuoco dichiarato dalla pag
   assert.equal(mittenteDavanti({ win, tab: { id: 2 } }, true), false, 'una scheda dietro, anche col fuoco che dice lei');
   assert.equal(mittenteDavanti({ win, tab: { id: 1 }, riserva: true }, true), false, 'la home pronta in riserva');
   assert.equal(mittenteDavanti({ win: null, tab: { id: 1 } }, true), false);
+  const accanto = (visibile) => ({ win: { ...win, _filoTabs: { ...win._filoTabs, chatAccanto: { visibile: () => visibile } } }, tab: null, accanto: true });
+  assert.equal(mittenteDavanti(accanto(true), true), true, 'la chat accanto a vista');
+  assert.equal(mittenteDavanti(accanto(true), false), false, 'la chat accanto con Filo dietro un’altra applicazione');
+  assert.equal(mittenteDavanti(accanto(false), true), false, 'la chat accanto chiusa o nascosta');
   assert.equal(mittenteDavanti(null, true), false);
 });
 

@@ -132,7 +132,7 @@ test('tasto destro su un\'immagine: «Trascrivi» apre lo stesso riquadro sopra 
 
   const strato = await paginaDelloStrato(app, page);
   await expect(strato.locator('.sn-tr-stato')).toContainText('Leggo il testo', { timeout: 5000 });
-  await expect(strato.locator('.sn-tr-stato .sn-rinomina-rotella')).toBeVisible();
+  await expect(strato.locator('.sn-tr-stato .sn-moto-segno [data-ic="transcribe"]'), 'al posto della rotella si muove l\'icona').toBeVisible();
   await strato.screenshot({ path: 'tests/.shots/trascrivi-attesa-scuro.png' }).catch(() => {});
   await expect(strato.locator('.sn-tr-overlay.sn-tr-pronto')).toBeVisible({ timeout: 10_000 });
   await strato.screenshot({ path: 'tests/.shots/trascrivi-pronto-scuro.png' }).catch(() => {});

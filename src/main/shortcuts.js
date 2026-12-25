@@ -4,6 +4,7 @@
 
 const { BrowserWindow } = require('electron');
 require('../shared/tasti');
+require('../shared/urlNav');
 const Strade = require('./services/contatoriStrade');
 const { origineDellaFinestrella } = require('./mittente');
 
@@ -124,6 +125,11 @@ function isInternalTab(tab) {
   return !!tab.isInternal || String(tab.url || '').startsWith('filo://');
 }
 
+// Perché la scheda non si salva per dopo, '' se si salva: SN_URL_NAV.nonSiSalvaPerDopo, per Alt+S e per la chat.
+function nonSalvabile(tab) {
+  return isInternalTab(tab) ? 'interna' : globalThis.SN_URL_NAV.nonSiSalvaPerDopo(tab && tab.url);
+}
+
 // La finestrella di accesso (#1806): una finestra senza schede nata da una di Filo. Un menu a comparsa non lo è.
 const eFinestrella = (w) => !!(w && !w._filoTabs && w._filoOrigine);
 
@@ -229,11 +235,13 @@ function dispatchOra(command, window) {
     }
     // Una pagina filo:// non va salvata né chiusa, come la sua voce del menu che lì non compare; il tasto non resta
     // muto (#1283). La pagina d'errore non è interna: salva il sito che non si è caricato.
-    if (isInternalTab(active)) {
+    // Un file del computer nemmeno: la lista non lo riaprirebbe (#2371.1).
+    const perche = nonSalvabile(active);
+    if (perche) {
       Strade.misura('aVuoto', command, 'pagina_interna', { incognito: !!win._filoIncognito });
       try {
         win.webContents.send('shell:toast', {
-          text: globalThis.SN_I18N.t('toast_save_internal'),
+          text: globalThis.SN_I18N.t(perche === 'interna' ? 'toast_save_internal' : 'toast_save_not_web'),
           opts: { durationSec: 4, unica: 'salva-pagina-interna', tipo: 'salva_pagina_interna' },
         });
       } catch (_) {}
@@ -428,6 +436,6 @@ async function confermaSullaSchedaDavanti(win, entry, { tentativoMs = 800, total
 
 module.exports = {
   collegaScorciatoie, comandoDaTasto, configura, seguiPannelli, registraTasti, staRegistrandoTasti, dispatch, saveForLater, daTastoDaPoco,
-  consegnaConRicevuta, riceviRicevuta, confermaSullaSchedaDavanti, isInternalTab, finestraDiFilo, finestraDelGesto, eFinestrella,
+  consegnaConRicevuta, riceviRicevuta, confermaSullaSchedaDavanti, isInternalTab, nonSalvabile, finestraDiFilo, finestraDelGesto, eFinestrella,
   finestraPerLaFinestrella, COMMANDS,
 };

@@ -139,6 +139,7 @@
 .tc-riga a:hover { color: var(--sn-accent, inherit); }
 /* In prova (#3073): la domanda e accanto lo stesso comando di Avanzate; «Vai all'impostazione» lo accende un attimo. */
 .prova-riga { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 0; }
+.prova-riga + .prova-riga { margin-top: 12px; }
 .prova-cercata { outline: 2px solid var(--sn-accent); outline-offset: 2px; transition: outline-color calc(0.3s * var(--sn-motion, 1)) ease; }
 /* Sfondo della home (#2649): la miniatura ha la forma della finestra; un'immagine tenuta sopra la sezione la accende. */
 .sfondo-home-riga { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

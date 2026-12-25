@@ -1,7 +1,9 @@
 // Lo stato delle schede verso la shell e il disco: la fotografia, il salvataggio e la riapertura della sessione.
 // Metodi nati da tabs.js: TabManager li aggancia al suo prototipo, `this` è il gestore delle schede.
 
-const { letturaNota, letturaValida, ultimoSuono, visioneNota } = require('./comuni');
+const { letturaNota, letturaValida, visioneNota } = require('./comuni');
+require('../../shared/audioState');
+const { ultimoSuono } = globalThis.SN_AUDIO_STATE;
 const Permessi = require('../services/permessiPagine');
 const FileDelComputer = require('../services/fileDelComputer');
 const ContatoriFinestra = require('../services/contatoriFinestra');

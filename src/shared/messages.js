@@ -452,6 +452,8 @@
     FILE_RINOMINA: 'file_rinomina',
     // { coppie: [{ attuale, prima }] } → { ok, esiti }
     FILE_RIMETTI_NOMI: 'file_rimetti_nomi',
+    // #1909.2 — dal cestino al posto di prima: { file: [{ percorso, ino, quando }], chat } → { ok, esiti }
+    FILE_RIMETTI_DAL_CESTINO: 'file_rimetti_dal_cestino',
     // #947 — il bottone di un file in chat: aprirlo col programma del sistema (solo documenti e immagini: un programma
     // aperto è un programma eseguito) e mostrarlo nella sua cartella. Toccano il sistema: solo da Filo (soloFilo).
     // { percorso } → { ok } | { ok:false, errore, frase }
@@ -563,7 +565,7 @@
     ICON_LAYOUT_CHANGED: 'icon_layout_changed',     // spinta alle schede → { layout }
     BARRA_TRASCINA: 'barra_trascina',               // dal menu della scheda davanti { fase: inizio|sopra|posa|fine, id, menuSinistra, y } → { ok, larghezza }
     BARRA_FUORI: 'barra_fuori',                     // spinta alla scheda davanti → { fase: muovi|rilascia|annulla, id, x, y }
-    FILA_FINESTRA: 'fila_finestra',                 // dalla scheda davanti → { ok, icone: { id: { icona, etichetta, tasto, spenta, accesa } } }
+    FILA_FINESTRA: 'fila_finestra',                 // dalla scheda davanti → { ok, icone: { id: { icona, etichetta, tasto, spenta, accesa, inCorso } } }
     FILA_FINESTRA_ESEGUI: 'fila_finestra_esegui',   // dalla scheda davanti { id }: un'icona della finestra premuta nella fila → { ok }
     // Aperti ai siti (#1432): ci scrive il content script dell'Aiuto, e toccano solo la scheda che li manda.
     AIUTO_STATO: 'aiuto_stato',                     // { pannello: chiuso|ridotto|aperto, voce, spento: ''|aiuto|sito|pagina } → { ok }
@@ -593,7 +595,7 @@
     TOGGLE_FULLSCREEN: 'toggle_fullscreen',
     EXIT_FULLSCREEN: 'exit_fullscreen',             // idempotente (Esc)
     FULLSCREEN_CHANGED: 'fullscreen_changed',       // broadcast → { fullscreen: bool }
-    WINDOW_AT_SCREEN_EDGE: 'window_at_screen_edge', // spinta alla shell della finestra → { alBordo }: massimizzata o a schermo intero
+    WINDOW_AT_SCREEN_EDGE: 'window_at_screen_edge', // spinta alla shell della finestra → { alBordo, massimizzata }: alBordo anche a schermo intero
     // Lo stato a tutto schermo CHIESTO dalla pagina appena si monta: chi nasce a modalità già
     // accesa non sentirebbe mai l'annuncio. Aperto anche alle pagine web. → { ok, fullscreen }
     FULLSCREEN_STATE: 'fullscreen_state',
@@ -1285,8 +1287,14 @@
     FILO_LEZIONI_IMPARATE: 'filo_lezioni_imparate',
     // Il quaderno delle memorie (#872): righe con data e fonti risolte nel filo, lezioni, siti tenuti aperti e
     // righe nascoste. Solo pagine filo://.
-    // Risposta: { ok, moduli: [{ nome, righe: [{ testo, via, nata, corretta, fonti: [{ id, ts, chat?, i? }] }] }], lezioni, sempreAperte, nascoste }
+    // Risposta: { ok, moduli: [{ nome, righe: [{ testo, via, nata, corretta, fonti: [{ id, ts, chat?, i? }] }] }], lezioni, sempreAperte, nascoste,
+    //   diario: { ore, giorni, nascoste } } (le righe della compattazione, con `id` e le stesse fonti risolte)
     FILO_QUADERNO: 'filo_quaderno',
+    // Una riga del diario (#1563): { id, cosa: 'correggi' | 'togli' | 'rimetti' | 'per_sempre', testo? }. Risponde come il
+    // gesto gemello sulla memoria. Solo pagine filo://.
+    FILO_DIARIO_RIGA: 'filo_diario_riga',
+    // Main → sole pagine filo://: il diario è cambiato, senza contenuto: chi lo mostra lo richiede.
+    FILO_DIARIO_CAMBIATO: 'filo_diario_cambiato',
     // La correzione di una riga: { via: { modulo, riga } | { lezione }, testo }. Risposta: { ok, corretta } o { ok:false, error }.
     FILO_MEMORY_EDIT: 'filo_memory_edit',
     // Una riga nascosta torna in memoria: { id, da?, lezione?, fonti? }. Risposta: { ok, rimessa, ricordata? } (con
@@ -1397,6 +1405,9 @@
     FILO_CONFIRM_ACTION: 'filo_confirm_action',
     // L'utente ha detto no alla stessa conferma: non parte niente, lo contano solo i contatori (#1461). { action }
     FILO_CONFIRM_RIFIUTATA: 'filo_confirm_rifiutata',
+    // ANNUNCIO (main → pagine di Filo): una conferma ha avuto risposta in una home, e le altre che ne mostrano il bottone
+    // si aggiornano (#1685.2). { chat, pagina, voci } con com'è andata, o { alla, pagina, inCorso } appena il sì è preso.
+    FILO_CONFERMA_RISPOSTA: 'filo_conferma_risposta',
     // Le miniature di quello che una segnalazione della chat allegherebbe (#1668), prese dalla conversazione. Solo
     // pagine filo://. { action, chatId } → { allegati: [{ id, tipo, nome, anteprima?, problema? }], scartati, limiti }
     FILO_FEEDBACK_ALLEGATI: 'filo_feedback_allegati',

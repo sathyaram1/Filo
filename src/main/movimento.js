@@ -21,7 +21,9 @@ function ms(n) {
 }
 
 function variabili() {
-  return { '--sn-motion': String(fattore), '--sn-shadow-opacity': ombra };
+  const T = globalThis.SN_THEME_TOKENS;
+  const icone = Object.fromEntries(T ? T.names().filter((n) => n.startsWith('icone.')).map((n) => [T.get(n).css, T.effectiveValue(n, override, 'light')]) : []);
+  return { '--sn-motion': String(fattore), '--sn-shadow-opacity': ombra, ...icone };
 }
 
 // I colori del fumetto della barra per il tema in vigore: gli stessi token del fumetto nelle pagine (#2095).

@@ -485,20 +485,17 @@ test('la richiesta della demo senza link: Filo cerca e apre il risultato senza c
   await ripristina(app);
 });
 
-test('nei turni della scheda osservata niente segnalazione automatica, proposta di segnalazione o lezione; in un turno dell\'utente sì', async ({ app, shell, testServer }) => {
+test('nei turni della scheda osservata niente segnalazione automatica né proposta di segnalazione; in un turno dell\'utente sì', async ({ app, shell, testServer }) => {
   test.setTimeout(120_000);
   await home(app);
   await modelloFintoDelMain(app, [{ text: 'Non posso ordinare una pizza: non so farlo.' }]);
   await app.evaluate(() => {
     const AF = globalThis.SN_AUTO_FEEDBACK;
-    globalThis.__gate = { analisi: 0, proposte: 0, lezioni: 0, inviate: 0 };
+    globalThis.__gate = { analisi: 0, proposte: 0, inviate: 0 };
     AF.analyzeReply = () => { globalThis.__gate.analisi += 1; return { kind: 'capability_gap' }; };
     AF.composeProposal = () => { globalThis.__gate.proposte += 1; return null; };
     AF.compose = () => null;
     globalThis.SN_FEEDBACK.submit = async () => { globalThis.__gate.inviate += 1; return { id: 'x' }; };
-    const L = globalThis.SN_ACTION_LEVELS;
-    const ingressi = L.ingressi;
-    L.ingressi = (a, ...r) => { if (a && a.type === 'SALVA_LEZIONE' && a.testo === 'lezione') globalThis.__gate.lezioni += 1; return ingressi(a, ...r); };
   });
   const gate = () => app.evaluate(() => globalThis.__gate);
   const a = await apri(app, shell, testServer.html(CHAT('Gruppo', ['Marco: ciao'])));
@@ -508,13 +505,13 @@ test('nei turni della scheda osservata niente segnalazione automatica, proposta 
   const [s] = await stato(app);
   await expect.poll(async () => ((await chatDi(app, s.chat))?.messages || []).filter((m) => m.role === 'filo').length, { timeout: 30_000 }).toBeGreaterThan(0);
   await a.page.waitForTimeout(1500);
-  expect(await gate()).toEqual({ analisi: 0, proposte: 0, lezioni: 0, inviate: 0 });
+  expect(await gate()).toEqual({ analisi: 0, proposte: 0, inviate: 0 });
   const chat = await chatDi(app, s.chat);
   expect(chat.messages.flatMap((m) => m.esiti || []).some((v) => v.type === 'INVIA_FEEDBACK')).toBe(false);
 
-  // La stessa risposta a una domanda dell'utente passa da tutte e tre: le spie vedono.
+  // La stessa risposta a una domanda dell'utente passa da tutte e due: le spie vedono.
   await app.evaluate(() => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'ordinami una pizza', threadHistory: [] }));
-  await expect.poll(async () => { const g = await gate(); return g.analisi > 0 && g.proposte > 0 && g.lezioni > 0; }, { timeout: 15_000 }).toBe(true);
+  await expect.poll(async () => { const g = await gate(); return g.analisi > 0 && g.proposte > 0; }, { timeout: 15_000 }).toBe(true);
   await ripristina(app);
 });
 

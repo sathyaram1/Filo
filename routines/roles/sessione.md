@@ -80,6 +80,8 @@ correzione), lo fa un'altra sessione.
 - Se il gancio ti ha detto «Worker finito» e il worker non ha rilasciato il suo
   biglietto, o il lancio è fallito, rilascialo tu:
   `node scripts/routine-channel.mjs release <biglietto> --role orchestrator`.
+  Se esce con 4 (rifiutato dal server) o 3 (canale giù) non è rilasciato:
+  chiudi lo stesso, senza insistere, il biglietto scade da solo.
 - Un session limit o un 429 chiude subito, senza riprendere anche se la
   finestra sembra fresca.
 - Niente notifiche all'owner (PushNotification, file mandati come proactive):

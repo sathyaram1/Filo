@@ -66,6 +66,8 @@ function riceve(win, dati, zoom = 1) {
   const scheda = descrivi(tab);
   // Il rilascio può dover scendere in un riquadro del sito: la scheda resta pronta ancora un momento.
   inCorso.set(win, { scheda, wc: sotto.wc, fino: Date.now() + (fase === 'lascia' ? 3000 : 60000) });
+  // La pressione sulla linguetta ha dato la tastiera alla barra, e il focus() dentro la pagina non la sposta di vista.
+  if (fase === 'lascia') { try { sotto.wc.focus(); } catch (_) {} }
   manda(sotto.wc, { fase, x: Math.round(sotto.x), y: Math.round(sotto.y), scheda: perFase(scheda, fase) });
   if (fase === 'sopra') ultima.set(win, sotto.wc);
 }

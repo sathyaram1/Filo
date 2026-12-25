@@ -34,6 +34,13 @@
 //     il riassunto. Nessun rilievo = verifica superata. Stampa l'esito.
 //     Le quadre col livello dentro sono SEMPRE un rilievo, dovunque stiano
 //     nella riga: nel riassunto il livello si cita a parole («il livello 2»).
+//     Ogni rilievo col «?» porta la sua domanda, con `--domanda <file.json>`.
+//
+//   node scripts/verify-local.mjs domande [<N> <codice>]
+//     A lavoro fuso apre all'owner le domande dei rilievi corretti con la
+//     consigliata, sulla pratica del lavoro (lo fa già npm run finish). Con un
+//     numero, quella di un rilievo lasciato fuori, sul feedback aperto per lui:
+//     il codice lo stampa la critica, e «domande» da solo lo ristampa.
 //
 //   node scripts/verify-local.mjs pulizia
 //     Lo lancia chi ha registrato una critica che manda a correggere e mette
@@ -99,6 +106,8 @@ import { refspecMain } from './lib/unit-sulla-fusione.mjs';
 import { letturaMancante, scriviRichiesta, togliRichiesta } from './lib/lettura-diff.mjs';
 import { preparaLettura, testoLetturaPronta } from './lettura-diff.mjs';
 import { repoDelLavoro } from './lib/tools-pin.mjs';
+import { aggancioDalFile, comandoAParte, comandoDomande, criticaDelFermo, estraiDomanda, LAVORO, scelteText, senzaNonCorretti } from './lib/domande-locali.mjs';
+import { partiServerInSospeso } from './lib/parti-lavoro.mjs';
 import { bilanciDaCampi, bilanciText, leggiBilanciDalServer, numeroFirestore, SENZA_TOKEN_MSG } from './lib/bilanci-del-giro.mjs';
 
 export { PROVE_GIRO, dentroProveGiro, soloRigheTolte, soloProveTolte, vociNameStatus };
@@ -273,6 +282,8 @@ export function withRequest(state, branch, { request, sha, at, feedbackId, feedb
     counts: prev.counts || {},
     derived: Array.isArray(prev.derived) ? prev.derived : [],
     rounds: Array.isArray(prev.rounds) ? prev.rounds : [],
+    ...(Array.isArray(prev.domandeAperte) ? { domandeAperte: prev.domandeAperte } : {}),
+    ...(prev.domandeTentate ? { domandeTentate: prev.domandeTentate } : {}),
   };
   // La pratica del lavoro (#908) la legge npm run finish: resta finché non se ne indica un'altra.
   const id = String(feedbackId || prev.feedbackId || '');
@@ -348,8 +359,9 @@ export function compitoDelGiro(entry, { branch, recipe, scope, server = null }) 
  *   outcome 'pass' → verdict 'pass' (i rilievi rimasti si accodano a `derived`)
  *   outcome 'fix'  → verdict 'fix-pending' (con `pending`: i rilievi da correggere)
  *   outcome 'stop' → verdict 'fail'
+ * `aggancia` dà ai rilievi col «?» la loro domanda (aggancioDalFile), o rifiuta la critica.
  */
-export function withCritique(state, branch, { critique, sha, at, caps, dirtyFiles = [], server = null }) {
+export function withCritique(state, branch, { critique, sha, at, caps, dirtyFiles = [], server = null, aggancia = null }) {
   // I bilanci arrivano dal server (leggiBilanciDalServer): qui non c'è un
   // default con cui rimpiazzarli, e mancarne uno è un errore di chi chiama.
   const mancanti = ROUND.missingCaps(caps);
@@ -418,6 +430,11 @@ export function withCritique(state, branch, { critique, sha, at, caps, dirtyFile
   const troppo = criticaTroppoLunga(testo);
   if (troppo) return { ok: false, state: s, reason: troppo };
   const parsed = ROUND.parseFindings(critique);
+  if (aggancia) {
+    const con = aggancia(parsed.findings);
+    if (!con.ok) return { ok: false, state: s, reason: con.errore };
+    parsed.findings = con.findings;
+  }
   const decision = ROUND.decideRound({ findings: parsed.findings, caps, counts: prev.counts || {} });
   for (const k of ['fix', 'derived', 'external']) decision[k] = numeraRilievi(parsed.findings, decision[k]);
   const outcome = decision.stop ? 'stop' : decision.fix.length ? 'fix' : 'pass';
@@ -448,7 +465,8 @@ export function withCritique(state, branch, { critique, sha, at, caps, dirtyFile
     entry.verdict = 'fail';
     // Con quello che ha fermato restano anche gli altri interni della critica:
     // chi riprende dopo la risposta dell'owner li chiude, il giro dopo non li riscopre.
-    entry.critique = ROUND.formatFindings(decision.blocking.concat(decision.sospesi || []));
+    const fermi = decision.blocking.concat(decision.sospesi || []);
+    entry.critique = criticaDelFermo(fermi);
     entry.pending = null;
     entry.derived = coda;
     // Il lavoro si ferma e decide l'owner: i bilanci si azzerano, come sul
@@ -564,12 +582,14 @@ export function withFixed(state, branch, { report, sha, at, dirty = false, dirty
     // Fermano solo gli interni.
     const gravi = pending.filter((f) => ROUND.sedeDi(f.sede) === 'i' && Number(f.level) >= 2);
     const lievi = pending.filter((f) => !gravi.includes(f));
+    // Un «?» che la critica dava per corretto con la consigliata qui non lo è: la sua domanda non si apre sul lavoro.
+    const derived = senzaNonCorretti(prev.derived, pending);
     if (gravi.length) {
-      // Anche qui il lavoro si ferma e decide l'owner: bilanci azzerati.
-      s[branch] = { ...base, verdict: 'fail', critique: ROUND.formatFindings(gravi), rounds, counts: {} };
-      return { ok: true, state: s, outcome: 'stop', blocking: gravi };
+      // Anche qui il lavoro si ferma e decide l'owner: bilanci azzerati, e gli altri interni restano come nello stop della critica.
+      s[branch] = { ...base, verdict: 'fail', critique: criticaDelFermo(gravi.concat(lievi)), derived, rounds, counts: {} };
+      return { ok: true, state: s, outcome: 'stop', blocking: gravi, sospesi: lievi };
     }
-    s[branch] = { ...base, verdict: 'pass', derived: (Array.isArray(prev.derived) ? prev.derived : []).concat(senzaNumero(lievi)), rounds };
+    s[branch] = { ...base, verdict: 'pass', derived: derived.concat(senzaNumero(lievi)), rounds };
     return { ok: true, state: s, outcome: 'pass', derived: lievi };
   }
   if (rounds.length) rounds[rounds.length - 1] = { ...rounds[rounds.length - 1], outcome: 'corretto' };
@@ -686,7 +706,7 @@ export function codaDalServer(testoServer) {
     '- non c\'è `--segnala`, quindi qui una segnalazione non ferma niente da sola: un trade-off vero si scrive',
     '  PER PRIMO nel report, col suo livello, le strade e i loro costi, e lo porta all\'owner chi guida il giro,',
     '  che è lui a fermare il lavoro (per un 3 o una scelta difficile da disfare; con le altre applichi la scelta',
-    '  che consigli). Un rilievo col «?» dell\'elenco si corregge con l\'opzione consigliata nel suo testo;',
+    '  che consigli). Un rilievo col «?» dell\'elenco si corregge con l\'opzione consigliata della sua domanda;',
     '- la consegna è `node scripts/verify-local.mjs corretto "<report della correzione>"`, e non c\'è un biglietto',
     '  da rilasciare. Dopo serve un\'altra verifica, di un\'altra istanza: la lancia chi guida.',
   ].join('\n');
@@ -701,11 +721,16 @@ export function derivatiText(list) {
   const gruppi = ROUND.derivedGroups(Array.isArray(list) ? list : []);
   if (!gruppi.length) return '  (nessuno)';
   return gruppi.map((g) => {
+    const righe = g.findings.map((f) => rigaNumerata(f, ROUND.formatFinding)).join('\n');
+    const conDomanda = g.tipo === 'rimasti' ? null : g.findings.find((f) => f.domanda);
+    // Già corretto: un feedback farebbe rifare a una routine una cosa fatta (#1202.4).
+    if (conDomanda && conDomanda.inCorrezione) return `${righe}\n  → nessun feedback: è corretto con la consigliata, e la sua domanda si apre sul lavoro quando è fuso`;
     const dove = g.tipo === 'rimasti'
       ? `un solo feedback per ${g.findings.length === 1 ? 'questo rilievo' : `questi ${g.findings.length} rilievi`}`
       : 'feedback a parte';
     const priorita = g.priority == null ? 'senza livello' : `priorità ${g.priority}`;
-    return `${g.findings.map((f) => rigaNumerata(f, ROUND.formatFinding)).join('\n')}\n  → ${dove}, ${priorita} (${ROUND.groupLabel(g)})`;
+    const poi = conDomanda ? `\n    poi la sua domanda: ${comandoAParte(conDomanda)}` : '';
+    return `${righe}\n  → ${dove}, ${priorita} (${ROUND.groupLabel(g)})${poi}`;
   }).join('\n');
 }
 
@@ -715,7 +740,17 @@ export function bilanciResiduiText(budgets) {
   return CAP_KEYS.map((k) => (budgets[k] ? `${k}: ${budgets[k].left} giri residui su ${budgets[k].cap}` : null)).filter(Boolean).join(' · ');
 }
 
-export const dueDaParteText = (list) => ROUND.dueDaParteRiga(list);
+/** I rilievi di un lavoro fermo come li stampano critica e corretto: chi ha fermato, gli altri interni, le scelte. PURA. */
+function testoDelFermo(blocking, sospesi) {
+  const altri = Array.isArray(sospesi) ? sospesi : [];
+  return [
+    ROUND.formatFindings(blocking),
+    altri.length ? `Altri rilievi interni della stessa critica, che restano davanti a chi riprende dopo la risposta dell'owner:\n${ROUND.formatFindings(altri)}` : '',
+    scelteText(blocking.concat(altri)),
+  ].filter(Boolean).join('\n');
+}
+
+export const dueDaParteText =(list) => ROUND.dueDaParteRiga(list);
 
 /** La coda della risposta, in locale: stampata SOLO dopo la critica. PURA. */
 export function codaText({ findings, derived, external, budgets, branch, instructions }) {
@@ -742,8 +777,9 @@ export function codaText({ findings, derived, external, budgets, branch, instruc
     fmt(findings),
     ...(conDomanda ? [
       'I rilievi col «?» qui sopra chiedono una decisione dell\'owner che non ferma il lavoro: applica l\'opzione che il',
-      'verificatore consiglia nel testo del rilievo. La domanda finisce nel report per l\'owner, come feedback a parte:',
-      'se sceglie diversamente, sarà quel feedback a cambiare il codice già fuso.',
+      'verificatore consiglia. La domanda arriva all\'owner quando il lavoro è fuso: se sceglie diversamente, la sua scelta',
+      'diventa un feedback che riparte da lì.',
+      ...[scelteText(findings)].filter(Boolean),
     ] : []),
     'Rilievi messi da parte (fuori da questo giro: finiscono nel report per l\'owner):',
     derivatiText(daParte),
@@ -1158,6 +1194,9 @@ export function buildVerifierBrief({ request, branch, recipe, history, scope, pe
     '  node scripts/verify-local.mjs critica "funziona X e Y.',
     '  [2i] il pulsante non salva se il titolo è vuoto: passi …',
     '  [e] con la finestra sotto i 300 pixel il menu esce dallo schermo: c’era già su main"',
+    'Con un rilievo `?` si aggiunge in coda `--domanda <file.json>`, scritto fuori dal repo: la domanda',
+    'della ricetta, un elenco se i `?` sono più d’uno, nell’ordine della critica. Il numero della pratica',
+    `qui non lo sai: nelle azioni si scrive "feedbackId": "${LAVORO}", e almeno un’opzione lo riprende.`,
     'Poi SEGUI la risposta stampata dal comando: dice cosa succede adesso.',
     'Boccia per ciò che non si ottiene, non per differenze di gusto: un trade-off vero',
     'si segna con `?` e lo decide l’owner.',
@@ -1166,8 +1205,8 @@ export function buildVerifierBrief({ request, branch, recipe, history, scope, pe
     'leggerai: la critica NON si registra con lo strumento delle routine (non c\'è un',
     'numero di pratica: si usa `verify-local.mjs critica`, qui sopra, e la pulizia che',
     'la ricetta registra con `--record-pulizia` qui è `verify-local.mjs pulizia`); non c\'è',
-    '`--segnala`, e nemmeno un\'altra opzione (un trade-off vero si segna col `?` e le',
-    'scelte coi loro costi si scrivono nella riga del rilievo); non c\'è nessun',
+    '`--segnala`, e nemmeno un\'altra opzione oltre a `--domanda` (un trade-off vero si',
+    'segna col `?` e le scelte coi loro costi stanno nella sua domanda); non c\'è nessun',
     'biglietto da rilasciare alla fine. Tutto il resto della ricetta vale.',
     '',
     '─── recipe della verifica (la stessa delle routine) ───',
@@ -1198,7 +1237,7 @@ const isMain = resolve(process.argv[1] || '') === resolve(fileURLToPath(import.m
 if (isMain) {
   const [cmd, ...rest] = process.argv.slice(2);
 
-  const USO = 'Comandi: start ["<richiesta>"] [--feedback <N>] | critica "<rilievi coi livelli>" | pulizia | corretto "<report>" [--contesta <prova> "<perché>"]… | status';
+  const USO = 'Comandi: start ["<richiesta>"] [--feedback <N>] | critica "<rilievi coi livelli>" [--domanda <file.json>] | pulizia | corretto "<report>" [--contesta <prova> "<perché>"]… | domande [<N> <codice>] | status';
   // L’aiuto si stampa e basta, DOVUNQUE stia nella riga. Chiedere aiuto a uno
   // strumento è il primo gesto di chi verifica, e qui era l’unico posto dove
   // al posto dell’aiuto partiva l’azione: `start --help` apriva il giro per
@@ -1212,7 +1251,7 @@ if (isMain) {
   };
   if ([cmd, ...rest].some(chiedeAiuto)) {
     console.log(USO);
-    console.log('Non ho toccato niente. Le opzioni sono --feedback <N> di start (la pratica del lavoro, per npm run finish) e --contesta <prova> "<perché>" di corretto (una prova del giro sbagliata); il testo va fra virgolette, tutto in un pezzo solo.');
+    console.log('Non ho toccato niente. Le opzioni sono --feedback <N> di start (la pratica del lavoro, per npm run finish), --domanda <file.json> di critica (le domande dei rilievi col «?») e --contesta <prova> "<perché>" di corretto (una prova del giro sbagliata); il testo va fra virgolette, tutto in un pezzo solo.');
     process.exit(0);
   }
 
@@ -1238,6 +1277,13 @@ if (isMain) {
     if (c.errore) { console.error(`${c.errore} — non ho toccato niente.`); process.exit(1); }
     contestateLocali = c.contestate;
     rest.splice(0, rest.length, ...c.resto);
+  }
+  let fileDomanda = '';
+  if (cmd === 'critica') {
+    const d = estraiDomanda(rest);
+    if (d.errore) { console.error(`${d.errore} — non ho toccato niente.`); process.exit(1); }
+    fileDomanda = d.file;
+    rest.splice(0, rest.length, ...d.resto);
   }
   if (['critica', 'corretto', 'start'].includes(cmd)) {
     const { sembraOpzione, sembraOpzioneNelReport } = await import('./lib/argomenti.mjs');
@@ -1450,9 +1496,10 @@ if (isMain) {
       const senzaLettura = letturaMancante(ROOT, sha, { ramo: branch });
       if (senzaLettura) { console.error(senzaLettura); process.exit(1); }
     }
+    const aggancia = await aggancioDalFile(fileDomanda);
     // I bilanci dal server, PRIMA di calcolare l'esito: nessun default.
     const caps = await bilanciOStop();
-    const r = withCritique(readState(), branch, { critique: text, sha, caps, dirtyFiles: stato.lines, server: srv });
+    const r = withCritique(readState(), branch, { critique: text, sha, caps, dirtyFiles: stato.lines, server: srv, aggancia });
     if (r.ok === false) { console.error(r.reason); process.exit(1); }
     if (!r.replayed) writeState(r.state);
     const e = r.state[branch];
@@ -1460,10 +1507,7 @@ if (isMain) {
       if (r.replayed) console.log('(critica già registrata su questo giro: ristampo la fase 2, il giro non si ripaga)');
       console.log(codaText({ findings: r.decision.fix, derived: r.decision.derived, external: r.decision.external, budgets: r.decision.budgets, branch, instructions: codaDalServer(caps.fixInstructions) || leggiCoda() }));
     } else if (r.outcome === 'stop') {
-      const sospesi = Array.isArray(r.decision.sospesi) && r.decision.sospesi.length
-        ? `\nAltri rilievi interni della stessa critica, che restano davanti a chi riprende dopo la risposta dell'owner:\n${ROUND.formatFindings(r.decision.sospesi)}`
-        : '';
-      console.log(`══ ESITO: il lavoro si ferma ══\n${ROUND.RILIEVI_CHE_FERMANO}\n${ROUND.formatFindings(r.decision.blocking)}${sospesi}`);
+      console.log(`══ ESITO: il lavoro si ferma ══\n${ROUND.RILIEVI_CHE_FERMANO}\n${testoDelFermo(r.decision.blocking, r.decision.sospesi)}`);
       if (r.decision.external && r.decision.external.length) {
         console.log(`Rilievi esterni (non toccano a questo lavoro): ciascuno diventa un feedback suo, lo apre chi guida dal report.\n${derivatiText(r.decision.external)}`);
       }
@@ -1488,6 +1532,17 @@ if (isMain) {
       }
     }
     process.exit(0);
+  }
+
+  if (cmd === 'domande') {
+    process.exit(comandoDomande({
+      args: rest, ramo: branch, root: ROOT, leggi: readState, scrivi: writeState,
+      fuori: () => {
+        git(['fetch', '--quiet', 'origin', refspecMain('main')]);
+        if (!sha || git(['merge-base', sha, 'refs/remotes/origin/main']) !== sha) return 'Il lavoro non è ancora su main';
+        return partiServerInSospeso(branch, { cartellaServer: cartellaDelServer(ROOT) }).length ? 'La parte del server non è ancora su main' : '';
+      },
+    }));
   }
 
   if (cmd === 'pulizia') {
@@ -1568,7 +1623,7 @@ if (isMain) {
     writeState(r.state);
     const nessuno = `Nessun commit nuovo dopo la critica${srvC && srvC.sha ? `, né su '${branch}' né sul ramo del server` : ''}`;
     if (r.outcome === 'stop') {
-      console.log(`${nessuno}: i rilievi di livello 3/2 restano aperti e non si correggono da soli. Il lavoro si ferma: decide l'owner.\n${ROUND.formatFindings(r.blocking)}`);
+      console.log(`${nessuno}: i rilievi di livello 3/2 restano aperti e non si correggono da soli. Il lavoro si ferma: decide l'owner.\n${testoDelFermo(r.blocking, r.sospesi)}`);
       process.exit(0);
     }
     if (r.outcome === 'pass') {

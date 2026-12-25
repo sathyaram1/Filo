@@ -76,7 +76,8 @@ async function primaDiLanciare(comando, perimetro, { trashItem = null } = {}) {
   let d = null;
   try { d = C.costoDettaglio(String(comando || ''), perimetro); } catch (_) { d = null; }
   if (!d) return { ok: true, dettaglio: null, cestinati: [] };
-  const cestina = trashItem || ((p) => require('electron').shell.trashItem(p));
+  const Cestino = require('./cestino');
+  const lotto = Cestino.nuovoLotto();
   const cestinati = [];
   for (const f of d.cestino) {
     try {
@@ -85,7 +86,7 @@ async function primaDiLanciare(comando, perimetro, { trashItem = null } = {}) {
       // Senza una delle sue sorgenti (un nome sbagliato) la copia fallisce: il file resta dov'è, non va nel cestino.
       const servono = (d.servono && d.servono[f]) || [];
       if (servono.some((s) => !fs.existsSync(s))) continue;
-      await cestina(f);
+      await Cestino.cestina(f, { lotto, trashItem });
       cestinati.push(f);
     } catch (_) {
       return { ok: false, dettaglio: d, cestinati, errore: `Non sono riuscito a spostare nel cestino «${path.basename(f)}», che il comando avrebbe sostituito: il comando non è partito. Puoi spostarlo tu e riprovare.` };

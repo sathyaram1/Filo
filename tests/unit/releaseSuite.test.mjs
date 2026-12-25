@@ -11,6 +11,7 @@ import {
   valutaCondizione, scriptDelPasso, usciteDelLavoro, eseguiPasso, haBash, senzaCommenti, passi, ALLARME_FINTO,
 } from '../helpers/azioniGithub.mjs';
 import { nodeDeiWorkflow } from '../helpers/nodeDeiWorkflow.mjs';
+import { sorgenteManutentore } from '../helpers/sorgenteManutentore.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..', '..');
@@ -678,7 +679,7 @@ describe('release.yml: si pubblica il commit più nuovo di main con le prove imp
     assert.doesNotMatch(senzaCommenti(SCEGLI_JS.split('\n').filter((r) => !/^\s*(\/\/|\*)/.test(r)).join('\n')), /workflows\/suite\.yml/);
     assert.match(SCEGLI_JS, /status=success/);
     assert.match(SCEGLI_JS, /--first-parent/);
-    assert.match(readFileSync(resolve(ROOT, 'scripts', 'manutentore.mjs'), 'utf8'), /workflows\/\$\{WORKFLOW_VERDE\}\/runs/,
+    assert.match(sorgenteManutentore(ROOT), /workflows\/\$\{WORKFLOW_VERDE\}\/runs/,
       'il redattore delle novità legge lo stesso verde che la pubblicazione costruisce');
   });
 
@@ -1077,6 +1078,54 @@ describe('rimettere i file di una piattaforma su una versione già uscita', () =
       assert.equal(occorrenze, 1,
         'la versione del lavoro Windows va letta una volta sola, nel passo che la sceglie: negli altri passi sarebbe vuota sulla strada a mano');
     });
+  }
+});
+
+// ─── #3623: una versione ha una pagina sola ───
+// Cosa fa lo strumento sta in tests/unit/releasePagina.test.mjs; qui il suo posto: subito prima di chi carica.
+test('prima di ogni caricamento, su ogni piattaforma, la versione ha una pagina sola', () => {
+  for (const [nomeJob, modo, versione, build] of [
+    ['release', 'bozza', 'steps.bump.outputs.version', /run: npm run release\s*$/m],
+    ['release-mac', 'pubblicata', 'steps.bersaglio.outputs.versione', /run: npm run release:mac\s*$/m],
+    ['release-linux', 'pubblicata', 'steps.bersaglio.outputs.versione', /run: npm run release:linux\s*$/m],
+  ]) {
+    const elenco = passi(senzaCommenti(job(nomeJob)));
+    const iPagina = elenco.findIndex((p) => p.corpo.includes(`release-pagina.mjs" --${modo} --versione "$VERSIONE" --repo "$GITHUB_REPOSITORY"`));
+    const iBuild = elenco.findIndex((p) => build.test(p.corpo));
+    assert.ok(iPagina >= 0, `${nomeJob}: manca il passo, i file possono dividersi fra due pagine, una nascosta`);
+    assert.equal(iBuild, iPagina + 1, `${nomeJob}: il passo sta subito prima di chi carica`);
+    const p = elenco[iPagina].corpo;
+    const token = (c) => (c.match(/GH_TOKEN:\s*(.*)$/m) || [])[1];
+    assert.equal(token(p), token(elenco[iBuild].corpo), `${nomeJob}: una bozza si vede solo col token di chi la usa`);
+    assert.ok(p.includes(`VERSIONE: \${{ ${versione} }}`), nomeJob);
+    assert.doesNotMatch(p, /node scripts\//, `${nomeJob}: il codice della versione può essere più vecchio dello strumento`);
+    if (nomeJob === 'release') {
+      assert.match(p, /if:\s*steps\.check\.outputs\.should_release == 'true'/);
+      assert.match(p, /git show "\$\{GITHUB_SHA\}:scripts\/release-pagina\.mjs" > "\$\{RUNNER_TEMP\}\/release-pagina\.mjs"/);
+    } else {
+      assert.match(elenco.find((x) => x.id === 'riparo').corpo, /cp scripts\/release-pagina\.mjs "\$\{\{ runner\.temp \}\}\/strumenti\/"/, nomeJob);
+    }
+  }
+});
+
+// Uno strumento copiato senza un modulo che importa muore all'avvio: su Windows ferma la pubblicazione, altrove fa tacere l'avviso.
+test('ogni strumento copiato fuori dalla copia di lavoro ha accanto gli script che importa', () => {
+  const insieme = new Map();
+  const metti = (dove, file) => insieme.set(dove, (insieme.get(dove) || new Set()).add(file));
+  for (const nomeJob of ['release', ...LAVORI_PIATTAFORMA]) {
+    for (const p of passi(senzaCommenti(job(nomeJob)))) {
+      for (const m of p.corpo.matchAll(/^\s*cp ((?:scripts\/\S+\.mjs )+)"([^"]+)"/gm)) {
+        for (const f of m[1].trim().split(' ')) metti(`${nomeJob}, ${m[2]}`, f.replace('scripts/', ''));
+      }
+      for (const m of p.corpo.matchAll(/git show "\$\{GITHUB_SHA\}:scripts\/(\S+\.mjs)" > "\$\{RUNNER_TEMP\}\/\1"/g)) metti(`${nomeJob}, ${p.nome}`, m[1]);
+    }
+  }
+  assert.ok(insieme.size >= 6, 'le copie non si riconoscono più: la prova non guarda niente');
+  for (const [dove, file] of insieme) {
+    for (const f of file) {
+      const src = readFileSync(resolve(ROOT, 'scripts', f), 'utf8');
+      for (const [, altro] of src.matchAll(/(?:\bfrom |\bimport\()'\.\/([^']+)'/g)) assert.ok(file.has(altro), `${dove}: ${f} importa ${altro}, che lì non c'è`);
+    }
   }
 });
 

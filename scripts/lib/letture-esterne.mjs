@@ -2,12 +2,13 @@
 // strumenti portano dentro testo che il server non vede, e il gancio PostToolUse che lo annota. Non decide la fiducia
 // (la tiene il server) e non blocca mai uno strumento. Prove: tests/unit/lettureEsterne.test.mjs.
 
-import { readFileSync, realpathSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { spawn as avviaProcesso } from 'node:child_process';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as B from './biglietto-locale.mjs';
+import { canonicoVero } from './dentro-il-repo.mjs';
 import { URL_SERVER } from './git-server.mjs';
 import { cartellaDelServer } from './ramo-server.mjs';
 
@@ -244,20 +245,6 @@ export function radiceLettura(input, ctx = {}) {
     return `file:${canonico(P.resolve(String(ctx.cwd || P.sep), grezzo))}`;
   }
   return '';
-}
-
-// Il percorso vero, collegamenti e nomi corti di Windows risolti, anche di un file che non c'è più: vale la cartella
-// esistente più vicina.
-function canonicoVero(p) {
-  const coda = [];
-  let d = p;
-  for (;;) {
-    try { return path.join(realpathSync.native(d), ...coda); } catch (_) { /* si sale */ }
-    const su = path.dirname(d);
-    if (su === d) return p;
-    coda.unshift(path.basename(d));
-    d = su;
-  }
 }
 
 /**

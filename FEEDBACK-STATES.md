@@ -647,7 +647,8 @@ server all'apertura del lavoro (`mainAllaPresa`: nel biglietto, nel payload e ne
 lo stesso valore dalle due parti, #2953.1): main andata avanti dopo il
 rebase la riallinea il cancello, e rifare rebase e unit costava un giro (#2236). Vale anche per
 `deliver fixed`; una consegna che si ferma con una domanda non riallinea e passa. Ogni
-guasto (GitHub giù, sha sconosciuto, main cambiato in troppi file) vale `pieno`. Un
+guasto (GitHub giù, sha sconosciuto) vale `pieno`. Un main cambiato in più file di quanti
+GitHub ne elenca non lo è: il server legge i contenuti dei file del lavoro (#3383). Un
 lavoro che tocca anche il server confronta allo stesso modo la sua parte del server,
 dalla punta verificata a quella registrata dell'ultima spinta (`realign.shaVerificatoServer`):
 lì nessun file è di servizio, quindi la parte del server deve restare identica o portare
@@ -822,6 +823,9 @@ chiesta dall'owner passano dai giudici come prima. Per il fidato il mittente dec
     pacchetto. La consigliata, data prima o dopo, lo lascia chiuso; un'altra scelta, o parole in più, prima
     della fusione gli toglie il segno e dopo la fusione parte con lei, e dopo la fusione lo rimette in coda.
     Il lavoro chiuso senza fusione lo manda all'owner come ogni attesa rotta (`attesa_chiusa`).
+    Nella verifica locale questo derivato non nasce (#1202.4): la domanda (`critica --domanda`) si apre sulla
+    pratica del lavoro quando è tutto su main, e non lo ferma. La consigliata non fa ripartire niente, un'altra
+    scelta continua in un figlio. Regole e strumenti: `scripts/lib/domande-locali.mjs`.
 
   Chi è fermo con l'origine (`design`, `origine_bloccata`) la segue anche quando l'owner la libera:
   torna ad aspettarla (`design → unlabeled`) se il lavoro riparte, entra in coda (`design → todo`) se
@@ -949,7 +953,9 @@ nuova: è `design` → `todo` con attore owner, e da lì il cancello. Il salto v
 solo per la versione letta da verifica e audit (#1040.1): se la punta del ramo
 non è più quella, o il giro non dice quale fosse, il server non salta, non fonde
 e non apre richieste (esiti `mosso`, `senza_controllo`), la pratica resta dov'è
-e il pentagono propone di rimandarla in lavorazione.
+e il pentagono propone di rimandarla in lavorazione. Vale anche come il sì di L5 ai file
+protetti (#3173): dopo un riallineamento il cancello non lo richiede finché le modifiche del
+lavoro sono identiche, senza i 7 giorni di un sì dato approvando la fusione (#3383).
 
 **La regola del server sui lavori fidati dall'owner (#3224, `functions/src/routine/regolaDelServer.js`).** Su un
 lavoro fidato dall'owner (`fidatoDallOwner`, #3139) a catena pulita i casi (4) e (4b) non aspettano nessuno. Un
@@ -1085,7 +1091,10 @@ cadevano, il lavoro restava fermo per sempre (#256, #567, #663, #667). Adesso
   del server ancora fuori no: lo porta il cancello del server);
 - gli altri: il recupero **riaccende la prova degli unit**, col posto in fila di quando
   la pratica era arrivata al cancello; è la prova a portarla al cancello. Ogni rilancio
-  conta come un tentativo sullo stesso verdetto (`mergeFaults`);
+  conta come un tentativo sullo stesso verdetto (`mergeFaults`), salvo una prova mai
+  accesa e senza un guasto scritto (#3699): il giro non l'ha guardata, quindi il lavoro
+  resta in attesa e non va all'owner. Dopo tre rilanci così di fila si apre un allarme in
+  Gestione, uno solo finché resta aperto;
 - gli esiti del cancello, quando la fusione la chiede il server: fuso → `done` con nota;
   L5 → richiesta d'approvazione e `design` (`statusReason: l5`); conflitto, unit rossi o
   parte server da fare → giro della routine, non il riallineamento del server, che

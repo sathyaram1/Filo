@@ -178,7 +178,7 @@ async function stubPerTesto(page) {
     window.__aiCalls = [];
     window.__inAttesa = [];
     window.__trattieni = false;
-    // 'tagliata' o 'senzaTitolo' guastano la risposta della chiamata unica, titolo e riassunto (#1697.2).
+    // 'tagliata', 'vuota' o 'senzaTitolo' guastano la risposta della chiamata unica, titolo e riassunto (#1697.2).
     window.__unica = '';
     window.__avvisi = 0;
     new MutationObserver((ms) => {
@@ -198,7 +198,8 @@ async function stubPerTesto(page) {
         if (tipo === 'entrambi' && window.__unica === 'tagliata') {
           return rispondi(msg, cb, { ok: false, code: 'RISPOSTA_TAGLIATA', finishReason: 'length', error: 'risposta tagliata' });
         }
-        const text = tipo === 'entrambi' && window.__unica === 'senzaTitolo' ? `Testo su ${tema}.`
+        const text = tipo === 'entrambi' && window.__unica === 'vuota' ? ''
+          : tipo === 'entrambi' && window.__unica === 'senzaTitolo' ? `Testo su ${tema}.`
           : tipo === 'entrambi' ? `TITOLO: ${tema}\nRIASSUNTO: Testo su ${tema}.`
           : tipo === 'titolo' ? tema : `Testo su ${tema}.`;
         return rispondi(msg, cb, { ok: true, text });
@@ -323,13 +324,13 @@ test('riscritto su un altro argomento a parità di parole, il titolo automatico 
   expect(await page.evaluate(() => window.__aiCalls.at(-1).tipo)).toBe('entrambi');
 });
 
-// #1697.2 — una risposta che non porta il titolo (tagliata dal tetto, o senza la sua riga) non fa richiamare il modello
+// #1697.2 — una risposta che non porta il titolo (tagliata dal tetto, vuota, o senza la sua riga) non fa richiamare il modello
 // a ogni pausa: sullo stesso testo il titolo da rifare aspetta un cambio vero. Quella senza la riga del titolo lo fa
 // chiedere da solo, una volta: il titolo segue il nuovo argomento.
 const giardino = (n) => Array.from({ length: n }, (_, i) => ['giardino', 'fiori', 'rose', 'prato', 'siepe', 'erba'][i % 6]).join(' ');
 const montagna = (n) => Array.from({ length: n }, (_, i) => ['montagna', 'neve', 'vetta', 'sentiero', 'rifugio', 'valle'][i % 6]).join(' ');
-for (const [caso, guasto] of [['arriva tagliata', 'tagliata'], ['non ha la riga del titolo', 'senzaTitolo']]) {
-  test(`titolo da rifare e la risposta ${caso}: un ritocco dopo non richiama il modello`, async ({ openTab }) => {
+function ritoccoSenzaChiamate(guasto) {
+  return async ({ openTab }) => {
     test.setTimeout(90_000);
     const page = await nuovaPagina(openTab);
     await scrivi(page, giardino(150));
@@ -339,7 +340,7 @@ for (const [caso, guasto] of [['arriva tagliata', 'tagliata'], ['non ha la riga 
     const unite = () => page.evaluate(() => window.__aiCalls.filter((c) => c.tipo === 'entrambi').length);
     const soloTitolo = () => page.evaluate(() => window.__aiCalls.filter((c) => c.tipo === 'titolo' && c.tema === 'La montagna').length);
     await expect.poll(unite, { timeout: 20_000 }).toBe(1);
-    const titolo = guasto === 'tagliata' ? 'Il giardino' : 'La montagna';
+    const titolo = guasto === 'senzaTitolo' ? 'La montagna' : 'Il giardino';
     await expect(page.locator('#docTitle')).toHaveText(titolo);
     await page.waitForTimeout(500);
     const avvisi = await page.evaluate(() => window.__avvisi);
@@ -347,11 +348,14 @@ for (const [caso, guasto] of [['arriva tagliata', 'tagliata'], ['non ha la riga 
     await scrivi(page, `${montagna(150)} neve`);
     await page.waitForTimeout(8_500);
     expect(await unite(), 'chiamate dopo il ritocco').toBe(1);
-    expect(await soloTitolo(), 'titoli chiesti da soli').toBe(guasto === 'tagliata' ? 0 : 1);
+    expect(await soloTitolo(), 'titoli chiesti da soli').toBe(guasto === 'senzaTitolo' ? 1 : 0);
     expect(await page.evaluate(() => window.__avvisi), 'avvisi dopo il ritocco').toBe(avvisi);
     await expect(page.locator('#docTitle')).toHaveText(titolo);
-  });
+  };
 }
+test('titolo da rifare e la risposta arriva tagliata: un ritocco dopo non richiama il modello', ritoccoSenzaChiamate('tagliata'));
+test('titolo da rifare e la risposta arriva vuota: un ritocco dopo non richiama il modello', ritoccoSenzaChiamate('vuota'));
+test('titolo da rifare e la risposta non ha la riga del titolo: un ritocco dopo non richiama il modello', ritoccoSenzaChiamate('senzaTitolo'));
 
 // #1697.2 — la copia eredita come è nato il titolo: automatico segue il contenuto della copia, scritto a mano resta; il
 // riassunto segue sempre.

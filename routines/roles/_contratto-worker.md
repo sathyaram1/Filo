@@ -96,7 +96,10 @@ a chiederlo, e vale per i feedback e le domande che scrivi tu.
 
 Un comando che il controllo dei permessi nega non si riprova in un'altra
 forma: o prendi una strada che non ne ha bisogno, come il test qui sopra, o è
-un guasto (`guasto: permessi <programma>`, col messaggio del rifiuto).
+un guasto (`guasto: permessi <programma>`, col messaggio del rifiuto). Il
+messaggio va intero, col motivo fra parentesi quadre, anche quando il no è del
+classificatore della modalità automatica: è dal motivo che il server decide chi
+lo guarda, e senza motivo va all'owner (#3331).
 
 ## I file si scrivono con Edit e Write
 
@@ -264,3 +267,8 @@ stesso comando.
   è perso il promemoria del biglietto: non è un guasto né un rifiuto. Ripeti lo
   stesso comando con `--ticket <codice>` (il codice è nelle istruzioni con cui
   sei partito); se non ce l'hai più, rilascia e fermati.
+
+**Il rilascio esce con gli stessi codici**: solo 0 vuol dire rilasciato. Con 4
+o 3 il biglietto non è rilasciato, e un `--guasto`, un `--processo` o una
+`--ripresa` non sono arrivati: segui l'ultima riga stampata. Con
+`dead_ticket` il lavoro è già tornato in coda o è di un altro: chiudi e basta.

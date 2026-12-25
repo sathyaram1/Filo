@@ -243,6 +243,9 @@
     return !C.creditsAllowModel(entry.model, C.pesiConfermati(entry, c.pesiCondivisi));
   }
 
+  // Una al giorno: nessuno le ha ancora contate, e il conto al mese serve a confrontare due modelli.
+  const IMMAGINI_AL_MESE = 30;
+
   // ── La stima ─────────────────────────────────────────────────────────────
   // ctx: { modo: 'crediti'|'dollari', creditiPerDollaro, listino: {id: prezzo}|null, registro }
   // entry: la voce del registro dei modelli ({ provider, model }).
@@ -271,10 +274,19 @@
     } else {
       if (!c.listino) return nonNota('listino', 'Listino di OpenRouter non disponibile adesso: Filo non stima il costo senza.');
       const prezzo = prezzoDi(c.listino, model);
-      if (!prezzo) return nonNota('modello', 'OpenRouter non elenca un prezzo per questo modello: Filo non stima il costo senza.');
-      const token = tokenTipici(action, c.registro);
-      usd = costoUsd(prezzo, token);
-      fonte = token.fonte;
+      const IM = global.SN_IMMAGINI_MODELLI;
+      const C = global.SN_CONST;
+      if (funzione(action).tipo === 'generazione' && IM && ((prezzo && prezzo.immagini) || (C && C.imageProducerRule && C.imageProducerRule(model)))) {
+        // Si paga a immagine: il prezzo a token del catalogo è quello della variante più economica, e mentirebbe.
+        usd = IM.prezzoImmagine(prezzo && prezzo.immagini, IM.qualitaPer(model, entry.quality));
+        if (usd == null) return nonNota('modello', 'Il prezzo per immagine di questo modello non è arrivato da OpenRouter: Filo non stima il costo senza.');
+        fonte = 'immagine';
+      } else {
+        if (!prezzo) return nonNota('modello', 'OpenRouter non elenca un prezzo per questo modello: Filo non stima il costo senza.');
+        const token = tokenTipici(action, c.registro);
+        usd = costoUsd(prezzo, token);
+        fonte = token.fonte;
+      }
     }
     const dollari = c.modo === 'dollari';
     const valore = dollari ? usd : usd * (Number(c.creditiPerDollaro) || 0);
@@ -282,12 +294,21 @@
     const perUso = `${cifra.circa ? 'circa ' : ''}${cifra.testo} per ${unita.s}`;
     const da = fonte === 'registro' ? `dal listino di OpenRouter e dai token medi dei tuoi ultimi ${unita.p}`
       : fonte === 'misura' ? 'da quanto ti è costato in media con questo modello'
-        : 'dal listino di OpenRouter e da una media prudente per questa funzione (non l\'hai ancora usata abbastanza)';
-    return {
+        : fonte === 'immagine' ? 'dal prezzo di oggi su OpenRouter'
+          : 'dal listino di OpenRouter e da una media prudente per questa funzione (non l\'hai ancora usata abbastanza)';
+    const s = {
       ok: true, usd, valore, modo: dollari ? 'dollari' : 'crediti', unita, fonte,
       breve: `${cifra.circa ? '≈ ' : ''}${cifra.testo}`,
       perUso,
       testo: `${perUso.charAt(0).toUpperCase()}${perUso.slice(1)}, ${da}.`,
+    };
+    if (fonte !== 'immagine') return s;
+    const attesa = global.SN_IMMAGINI_MODELLI.attesa(model);
+    return {
+      ...s,
+      attesa,
+      breve: `${s.breve}${attesa ? ` · ${attesa}` : ''}`,
+      testo: `${s.testo} Con ${IMMAGINI_AL_MESE} immagini, ${alMese(s, IMMAGINI_AL_MESE)}.${attesa ? ` Ognuna arriva in ${attesa}.` : ''}`,
     };
   }
 
@@ -328,7 +349,12 @@
     const nick = String(ref == null ? '' : ref).trim();
     if (!nick) return null;
     const e = registry && Object.prototype.hasOwnProperty.call(registry, nick) ? registry[nick] : null;
-    if (e && e.provider && e.model) return { provider: String(e.provider), model: String(e.model), ...(e.weights != null ? { weights: String(e.weights) } : {}) };
+    if (e && e.provider && e.model) {
+      return {
+        provider: String(e.provider), model: String(e.model),
+        ...(e.weights != null ? { weights: String(e.weights) } : {}), ...(e.quality ? { quality: String(e.quality) } : {}),
+      };
+    }
     if (e && e.openrouter) return { provider: 'openrouter', model: String(e.openrouter) };
     if (!e && /[/:]/.test(nick)) return { provider: 'openrouter', model: nick };
     return null;
@@ -351,7 +377,7 @@
     const voceN = nuovo ? voceDi(nuovo.ref, nuovo.registry) : null;
     const voceA = adesso ? voceDi(adesso.ref, adesso.registry) : null;
     if (!voceA) return 'Adesso questa funzione non ha un modello: non c\'è un costo con cui confrontarlo.';
-    if (voceN && voceN.model === voceA.model) return '';
+    if (voceN && voceN.model === voceA.model && (voceN.quality || '') === (voceA.quality || '')) return '';
     const sN = voceN ? stima(action, voceN, ctx) : null;
     const sA = stima(action, voceA, ctx);
     const chi = `quello che usa adesso («${String(adesso.ref).trim()}»)`;
@@ -364,7 +390,7 @@
   }
 
   global.SN_STIMA_COSTO = {
-    TIPI, CAMPIONI_MINIMI, FINESTRA, SOGLIA_PREDEFINITA, SOGLIA_MAX,
+    TIPI, CAMPIONI_MINIMI, FINESTRA, SOGLIA_PREDEFINITA, SOGLIA_MAX, IMMAGINI_AL_MESE,
     funzione, aConsumo, listinoDaCatalogo, prezzoDaCatalogo, prezzoDi, prezzoPer, aggiungiCampione, tokenTipici, costoUsd,
     stima, soglia, avviso, voceDi, valuta, confronto, alMese,
   };

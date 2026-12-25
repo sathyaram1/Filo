@@ -133,6 +133,48 @@
       shellCss: ['--sn-motion'],
       default: '1',
     },
+    // Le icone che si muovono (#3136): le legge il motore, src/shared/iconeMoto.js. `sistema` segue il «riduci il
+    // movimento» del computer; i tre moltiplicatori valgono 1 alle durate decise, e si moltiplicano per `motion`.
+    // In Preferenze `voce` è il nome sotto il titolo della sezione, che dice già «delle icone», e `aiuto` l'hover.
+    'icone.movimento': {
+      label: 'Movimento delle icone',
+      voce: 'Si muovono',
+      aiuto: 'Le icone si muovono mentre una cosa è in corso, quando le premi e quando cambiano stato. «Come il sistema» le tiene ferme se il computer è impostato per ridurre le animazioni. Da ferme cambiano disegno di colpo, e mentre aspetti torna la rotella.',
+      type: 'scelta',
+      scelte: Object.freeze([
+        { valore: 'sistema', nome: 'Come il sistema' }, { valore: 'acceso', nome: 'Acceso' }, { valore: 'spento', nome: 'Spento' },
+      ]),
+      css: '--sn-icone-movimento',
+      shellCss: ['--sn-icone-movimento'],
+      default: 'sistema',
+    },
+    'icone.corso.durata': {
+      label: 'Durata del movimento delle icone mentre una cosa è in corso',
+      voce: 'Durata mentre una cosa è in corso',
+      aiuto: 'Quanto dura un giro dell\'icona mentre una cosa è in corso: 1 è la durata di serie, 2 il doppio, con 0 resta ferma.',
+      type: 'factor',
+      css: '--sn-icone-corso',
+      shellCss: ['--sn-icone-corso'],
+      default: '1',
+    },
+    'icone.clic.durata': {
+      label: 'Durata del movimento delle icone al clic',
+      voce: 'Durata al clic',
+      aiuto: 'Quanto dura la conferma di un\'icona appena premuta: 1 è la durata di serie, 2 il doppio, con 0 resta ferma. L\'azione parte comunque subito.',
+      type: 'factor',
+      css: '--sn-icone-clic',
+      shellCss: ['--sn-icone-clic'],
+      default: '1',
+    },
+    'icone.stato.durata': {
+      label: 'Durata del passaggio delle icone fra due stati',
+      voce: 'Durata fra due stati',
+      aiuto: 'Quanto ci mette un\'icona a passare da uno stato all\'altro, come acceso e spento: 1 è la durata di serie, 2 il doppio, con 0 cambia di colpo.',
+      type: 'factor',
+      css: '--sn-icone-stato',
+      shellCss: ['--sn-icone-stato'],
+      default: '1',
+    },
     // Alfa dell'ombra di menu e popup; le altre ombre ne seguono la proporzione (--sn-ombra in theme.css).
     shadow: {
       label: 'Intensità delle ombre',
@@ -405,6 +447,7 @@
       if (typeof value === 'number') return Number.isFinite(value) ? String(value) : value;
       if (typeof value === 'string') return value.trim().replace(/^(\d*),(\d+)$/, '$1.$2');
     }
+    if (t && t.type === 'scelta' && typeof value === 'string') return value.trim().toLowerCase();
     return typeof value === 'string' ? value.trim() : value;
   }
 
@@ -423,6 +466,7 @@
       case 'size': return RE_SIZE.test(v);
       case 'font': return RE_FONT.test(v);
       case 'linea': return STILI_LINEA.includes(v);
+      case 'scelta': return t.scelte.some((s) => s.valore === v);
       case 'time': return durataMs(v) >= 0;
       case 'factor': return RE_FACTOR.test(v) && Number(v) <= FACTOR_MAX;
       case 'immagine': return RE_IMMAGINE.test(v);
@@ -453,6 +497,7 @@
       case 'time': return 'Durata non valida: millisecondi o secondi fino a 10 s, es. 450ms o 0.8s.';
       case 'font': return 'Font non valido: solo nomi di famiglie separati da virgola.';
       case 'linea': return 'Stile non valido: dotted, dashed, wavy, solid o double.';
+      case 'scelta': return `Valore non valido: ${t.scelte.map((s) => s.valore).join(', ')}.`;
       case 'factor': return `Valore non valido: un numero fra 0 e ${FACTOR_MAX}, es. 0 (nessuna animazione), 1 (normale) o 1,5.`;
       case 'pixel': return `Misura non valida: pixel interi fra ${t.min} e ${t.max}, es. ${t.default}.`;
       case 'immagine': return 'Immagine non valida: sceglila nelle Preferenze, alla voce «Sfondo della home», o allegala in chat.';
@@ -666,13 +711,19 @@
     try {
       const css = shell ? shellCss(overrides) : pageCss(overrides, { filo });
       let el = doc.getElementById(STYLE_ID);
-      if (!css) { if (el) el.remove(); return; }
-      if (!el) {
-        el = doc.createElement('style');
-        el.id = STYLE_ID;
-        (doc.head || doc.documentElement).appendChild(el);
+      if (!css && !el) return;
+      if (!css) el.remove();
+      else {
+        if (!el) {
+          el = doc.createElement('style');
+          el.id = STYLE_ID;
+          (doc.head || doc.documentElement).appendChild(el);
+        }
+        if (el.textContent === css) return;
+        el.textContent = css;
       }
-      if (el.textContent !== css) el.textContent = css;
+      // Dal descrittore: sui siti il motore si carica alla prima richiesta, e uno non ancora chiesto non ha niente da fermare.
+      Object.getOwnPropertyDescriptor(global, 'SN_MOTO')?.value?.aggiorna();
     } catch (_) {}
   }
 

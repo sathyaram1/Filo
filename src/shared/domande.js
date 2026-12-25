@@ -47,6 +47,25 @@
   const TETTI_SMISTAMENTO = Object.freeze({ chiave: 300, titolo: 200, resoconto: 1000, testo: 20000 });
   function tettoTestoSmistamento(op) { return op === 'guasto' ? TETTI_SMISTAMENTO.testo : TETTI.paroleNelTurno; }
 
+  // Cosa resta all'owner anche con un principio già scritto o su un rilievo (#3478, D-339): il resto passa dal
+  // manutentore. Lo dichiara chi smista, e il valore è da elenco perché lo legge anche il manutentore.
+  const TOCCA_OWNER = Object.freeze({
+    dati: 'dati degli utenti', sicurezza: 'sicurezza', gusto: 'gusto e aspetto', prodotto: 'direzione del prodotto', spesa: 'una spesa in denaro',
+  });
+  // Perché il manutentore non può ricevere una domanda, che allora resta all'owner (#3478). Le decide il server.
+  const NIENTE_MANUTENTORE = Object.freeze({
+    spento: 'il manutentore è spento',
+    da_fare: 'è un «da fare»',
+    senza_lavoro: 'non sta su un lavoro aperto',
+    del_server: 'l’ha scritta il server, e la risposta spetta all’owner',
+    del_manutentore: 'l’ha aperta il manutentore',
+    riservata: 'è riservata',
+    non_fidata: 'il testo o il lavoro non sono fidati',
+    consenso: 'un’opzione la applica solo l’owner',
+    ricevuti: 'il lavoro aspetta l’owner nei Ricevuti',
+    gia_fermo: 'il lavoro è già fermo per il manutentore',
+  });
+
   // `da_fare`: un passo che solo l'owner può fare, nella stessa lista delle domande (#2229). Assente = da decidere.
   const TIPI_DOMANDA = Object.freeze(['da_decidere', 'da_fare']);
   // Il nome del pulsante di un «da fare» lo dà la posizione dell'opzione, mai il testo di chi chiede (§3.3).
@@ -729,7 +748,7 @@
 
   global.SN_DOMANDE = {
     PRIORITA, STATI, SCHEDE, FIDUCIA, ORIGINI, COLLEGAMENTI, TETTI, TETTI_SMISTAMENTO, tettoTestoSmistamento, FORMA_OWNER, CHIAVI_AUTOMAZIONE, CHIAVI_MANOPOLA, TIPI, CAMPI_DOMANDA, CAMPI_DEL_SERVER, ID_RE,
-    TIPI_DOMANDA, PULSANTI_DA_FARE, daFare, etichettaOpzione, numeroScritto, numeriDaTradurre, traduciNumeri,
+    TOCCA_OWNER, NIENTE_MANUTENTORE, TIPI_DOMANDA, PULSANTI_DA_FARE, daFare, etichettaOpzione, numeroScritto, numeriDaTradurre, traduciNumeri,
     validaAzione, validaDomanda, controllaTestoOwner, controllaFormaOwner, paroleDi, etichettaAzione, ordina, raggruppa, schedaDi, senzaTestoNonFidato, assorbitaIn, idDi, numeroDi, riprende, controllaBlocca, testiVisibili,
     AZIONI_CHE_RIPRENDONO, riprendeIlLavoro, DEL_COMPITO, vietataAlCompito, mittenteRisposta, rigaDiscuti, testoDiscuti, ETICHETTA_PAROLA, ETICHETTA_PAROLA_RE,
     STATI_CHE_ASPETTANO, ATTESE_CON_DOMANDA, domandeBloccantiDi, domandaCheAspetta,

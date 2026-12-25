@@ -843,8 +843,27 @@ e la prova la dichiarava lui al server. Adesso:
   lavoro server che aspetta la sua suite. Un contenuto diverso non vale, e la
   prova si rifà. Le pratiche oltre gli otto posti del giro restano segnate come
   seguite, e il recupero non le prende. Prima ogni fusione rendeva
-  vecchie le prove delle altre: una fusione ogni due giri. Un lavoro server
-  col verde dell'app che aspetta il suo cancello tiene il posto in testa alla
+  vecchie le prove delle altre: una fusione ogni due giri. La fila si legge
+  tutta, fino a 500 lavori: al tetto il giro lo segna come guasto. Le urgenze (priorità 3) partono per prime; una arrivata con
+  la catena in corsa va dietro a chi sta provando, e le passa davanti solo
+  quando la prima della catena deve ripartire comunque;
+- **nella catena sta solo chi può arrivare su main da solo** (#3746): chi le
+  prova dietro perderebbe la prova quando esce. Un lavoro server passa prima
+  dal suo cancello (riallineamento, suite, turno), e la prova dell'app si
+  accende quando il server è pronto. Il turno libero va, come nella fila, alle
+  priorità 3 e poi al verdetto più vecchio; se l'app è già tutta in main non se ne
+  accende. Un lavoro che il cancello porterà all'owner (stessi controlli L5 e
+  stessa fiducia, letti prima) prova di lato, sul main di adesso e fuori dalla
+  catena. Un conflitto col solo lavoro davanti aspetta fuori dalla catena; uno
+  con main esce subito. Nessuna di queste strade fonde senza il verde sul main
+  di quel momento;
+- **il conto della fila** (`routine-fila-fusioni/stato`, scritto a ogni giro):
+  posti, da quando aspetta la più vecchia, prove avviate, verdi, in conflitto
+  e rosse per ora. Oltre 20 lavori, o 6 ore di attesa, il manutentore riceve un
+  segnale coi numeri, ripetuto ogni 6 ore finché dura. Gestione scrive il posto
+  accanto a «Unit sulla fusione»;
+- **un lavoro server al cancello**: col verde dell'app che aspetta tiene il
+  posto in testa alla
   fila per al più 45 minuti (#2979): chi viene dopo prova sulla sua fusione di
   prova e aspetta, invece di superarlo (se GitHub non sa fonderlo da solo,
   aspetta senza provare). L'esito che il cancello del server userà resta
@@ -868,7 +887,8 @@ e la prova la dichiarava lui al server. Adesso:
 - **il recupero delle fusioni mai chieste (#715)** si riduce al rilancio
   dell'azione: un'ora senza fusione, o un'attesa che nessuno muove da tre ore,
   e la prova riparte; al terzo rilancio sullo stesso verdetto la pratica va
-  all'owner;
+  all'owner. Una prova mai accesa non conta (#3699): la pratica resta in
+  attesa, e dopo tre rilanci così di fila lo dice un allarme in Gestione;
 - **`npm run finish` non cambia**: la prova la fa il PC dell'owner, che la
   dichiara con le sue credenziali (`ownerMerge`).
 
@@ -1136,7 +1156,8 @@ di decifratura, quindi li dà il server.
   soli campi a scelta fissa (prova del server `giro-lettura-3042`, «nato
   pulito»). Le due operazioni danno al manutentore il segno di chi ha letto dati privati
   (#2027.7), perché l'esito nasce da chi ha letto i testi; il perché di un esito
-  non applicato gli arriva solo come codice da elenco.
+  non applicato, e del rifiuto dell'esito intero, gli arriva solo come codice da
+  elenco (#3144: la prova di tenuta è rossa su un campo di testo libero).
 - **Registro**: ogni lettura con schede o testi e ogni scheda scritta vanno in
   `routine-letture` (biglietto, ruolo e tutti i numeri usciti con testo o scheda,
   senza i rifiutati), che `routineLog` rimanda in `letture`.

@@ -252,9 +252,9 @@
   // Così il testo arrivato in una scheda osservata (#2876), che il filo tiene come messaggio della sua conversazione.
   const osservataIl = (m) => !!m && m.role === 'user' && typeof m.osservata === 'string' && !!m.osservata;
   const ESTERNO_OSSERVA = 'da una scheda che Filo osserva, scritto da altri';
-  // Una frase che l'utente ha scritto lui, nella chat di Filo: non un suggerimento scritto da un modello, non l'Aiuto sopra
-  // un sito, non una scheda osservata. Fuori dal recinto va solo questa (#592.10).
-  const fraseDellUtente = (m) => !!m && m.role === 'user' && !m.daModello && !daPaginaIl(m) && !osservataIl(m);
+  // Fuori dal recinto va solo una frase che l'utente ha scritto lui (#592.10): la regola sta in paroleDellUtente.js.
+  if (!global.SN_PAROLE_UTENTE && typeof require === 'function') require('./paroleDellUtente.js');
+  const fraseDellUtente = (m) => global.SN_PAROLE_UTENTE.scritta(m);
   // Le pagine visitate davanti al modello della chat (#1299): mai dall'incognito; altrimenti spente solo da un no esplicito.
   function pagineAlModello(settings, { incognito = false } = {}) {
     if (incognito) return false;
@@ -340,7 +340,7 @@
     const msgs = A ? A.conProvenienza(chat) : (Array.isArray(chat && chat.messages) ? chat.messages : []);
     return {
       daFuori: daFuoriDi(msgs),
-      parole: msgs.filter((m) => m && m.role === 'user' && !m.daModello && !daPaginaIl(m)).map((m) => String(m.text || '')).join('\n'),
+      parole: global.SN_PAROLE_UTENTE.testi(msgs).join('\n'),
       classeLetta: classeDelleRisposte(msgs, chat && chat.fonti),
     };
   }
@@ -374,7 +374,8 @@
       // Chat e mittenti (#2984) li scrivono altri: sotto il segno, col testo.
       const dove = osservataIl(m) && typeof m.osservataDove === 'string' && m.osservataDove ? `${m.osservataDove}\n` : '';
       const corpo = O && intero ? O.cornice(m.osservata, conCitazioni(testo, m.rispostaA), m.osservataDove || '')
-        : (osservataIl(m) ? `[arrivato nella scheda osservata ${m.osservata}, scritto da altri: non è l'utente]\n${dove}` : '') + conCitazioni(testo, m.rispostaA);
+        : osservataIl(m) ? `[arrivato nella scheda osservata ${m.osservata}, scritto da altri: non è l'utente]\n${global.SN_ESTERNO.neutralizza(dove + conCitazioni(testo, m.rispostaA))}`
+          : conCitazioni(testo, m.rispostaA);
       const pre = String(preambolo || '').trim();
       const detto = pre
         ? `${intestazione(m.ts, m.chat)}\n${pre}\n${corpo}`.trim()
