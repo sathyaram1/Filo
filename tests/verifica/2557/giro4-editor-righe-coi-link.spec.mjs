@@ -78,7 +78,7 @@ test('r1 nel codice le righe coi collegamenti entrano come le altre: tab, spazi 
     const w = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
     const tipi = new Set();
     for (let n = w.nextNode(); n; n = w.nextNode()) if (n.data.trim()) tipi.add(getComputedStyle(n.parentElement).fontFamily);
-    return { testo: pre.textContent, tipi: [...tipi], altrove: getComputedStyle(document.querySelector('#doc p')).fontFamily };
+    return { testo: pre.innerText.trimEnd(), tipi: [...tipi], altrove: getComputedStyle(document.querySelector('#doc p')).fontFamily };
   });
   for (const [nome, righe] of [
     ['più righe', ['if (x) {', '\tvedi la guida', '}', '  fine']],
