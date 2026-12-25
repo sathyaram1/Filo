@@ -974,21 +974,9 @@ function casaPertinente(parole, it) {
 // Ogni destinatario riceve il messaggio ritagliato sul PROPRIO indirizzo (frame
 // per frame): a un sito arrivano solo i tipi che il codice di Filo lì ascolta.
 // Quello che serve al registro dei cambi per rimettere le cose com'erano, e per dirlo alle pagine.
-RicordiFilo.collega({
-  vettori: (texts) => embedTexts(texts), quantizza: quantizeEmbedding, coseno: cosineInt,
-  // Senza il classificatore della corsia nessun ricordo entra da sé (#3271): i vettori non servirebbero a niente.
-  modello: async () => {
-    const s = await getEffectiveSettings();
-    const FC = globalThis.SN_FILO_CONTESTO;
-    if (!FC.massimoRicordi(s.ricordi && s.ricordi.massimo) || !require('./corsiaVeloce').accesa(s)) return '';
-    const a = embedAttempt(s);
-    return a ? a.model : '';
-  },
-  vecchi: async () => ContestoFilo.vecchiDelFilo(globalThis.SN_FILO_CONTESTO.tetti(
-    (await getEffectiveSettings()).contestoFilo, require('./defaultsStore').get().contestoFilo,
-  )),
+require('./ricordiNellApp').collega({
+  vettori: (texts) => embedTexts(texts), quantizza: quantizeEmbedding, coseno: cosineInt, tentativo: (settings) => embedAttempt(settings),
 });
-if (process.env.NODE_ENV !== 'test' || process.env.FILO_VETTORI_ALL_AVVIO === '1') RicordiFilo.programma(10_000);
 
 module.exports = {
   filtroDelicate,
