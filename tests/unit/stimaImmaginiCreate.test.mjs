@@ -54,11 +54,13 @@ test('un modello che si paga a immagine: costo della sua qualità a 1K, attesa e
   assert.match(S.confronto(A.IMAGE_GEN, { ref: 'flux-alta', registry: REGISTRO }, { ref: 'flux-veloce', registry: REGISTRO }, ctx), /^Costa di più .*circa 2 volte/);
 });
 
-test('coi crediti la stessa stima è in crediti; senza il prezzo per immagine Filo lo dice, non usa quello a token (#3497)', () => {
-  const s = S.valuta(A.IMAGE_GEN, 'flux-veloce', REGISTRO, { modo: 'crediti', creditiPerDollaro: 1000, listino: conPrezzi() });
-  assert.equal(s.breve, '≈ 11 crediti · 5-8 s');
+test('con la chiave di Filo la stima è la stessa, in dollari, e un modello che Filo non paga lo dice; senza il prezzo per immagine non si usa quello a token (#3497)', () => {
+  const s = S.valuta(A.IMAGE_GEN, 'flux-veloce', REGISTRO, { pagaFilo: true, listino: conPrezzi() });
+  assert.equal(s.breve, '≈ 0,011 $ · 5-8 s');
+  assert.equal(S.alMese(s, S.IMMAGINI_AL_MESE), 'circa 0,34 $ al mese');
+  assert.equal(S.valuta(A.IMAGE_GEN, 'openai/gpt-image-2', REGISTRO, { pagaFilo: true, listino: conPrezzi() }).breve, 'solo con la tua chiave');
   const l = conPrezzi(); delete l[FLUX].immagini;
-  const senza = S.valuta(A.IMAGE_GEN, 'flux-veloce', REGISTRO, { modo: 'dollari', listino: l });
+  const senza = S.valuta(A.IMAGE_GEN, 'flux-veloce', REGISTRO, { listino: l });
   assert.equal(senza.ok, false);
   assert.match(senza.testo, /prezzo per immagine/);
 });
