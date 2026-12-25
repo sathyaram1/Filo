@@ -4,6 +4,7 @@
 import { test, expect } from '../../fixtures/electron.mjs';
 import { newtabPage, configureModel, copione, lascia, quadratoPronto, ripristina } from '../../helpers/copione.mjs';
 import { livelloAutonomia } from '../../helpers/autonomia.mjs';
+import { clickConfirm } from '../../helpers/confirm.mjs';
 
 const PENSA = { pensa: ['Ci penso. '], trattieni: ['pensa'], testo: 'Prima risposta.' };
 const LEGGI = [{ id: 'b2', name: 'LEGGI_IMPOSTAZIONI', arguments: '{}' }];
