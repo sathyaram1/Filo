@@ -291,12 +291,15 @@
   }
 
   // Le righe le scrive Filo; il nome del Wi-Fi e dei dispositivi li sceglie chi li gestisce, e vanno in busta (`nomi`,
-  // come li legge il modello).
-  function righeSistema(sistema) {
-    const out = ['SISTEMA (letto dal computer adesso, senza modello: «quanta batteria ho?», «sono online?», «il Bluetooth è acceso?» si rispondono da qui)'];
+  // come li legge il modello). Alla chat arriva l'ultima lettura, con la sua ora: la prima riga la dice.
+  function righeSistema(sistema, { perChat = false } = {}) {
+    const out = [perChat
+      ? `SISTEMA (${sistema && sistema.letto ? `letto dal computer ${oraAssoluta(sistema.letto)}` : 'mai letto finora'}; se la domanda riguarda uno di questi dati rileggilo con computer(stato), se no non serve)`
+      : 'SISTEMA (letto dal computer adesso, senza modello: «quanta batteria ho?», «sono online?», «il Bluetooth è acceso?» si rispondono da qui)'];
     const Sis = global.SN_SISTEMA;
     if (!sistema || !Sis) {
-      out.push('(il computer non ha risposto: batteria, rete e Bluetooth adesso non li sai, non tirare a indovinare)');
+      out.push(perChat ? '(batteria, rete e Bluetooth sono sconosciuti: non tirare a indovinare)'
+        : '(il computer non ha risposto: batteria, rete e Bluetooth adesso non li sai, non tirare a indovinare)');
       return { righe: out, nomi: [] };
     }
     const { righe, nomi } = Sis.righePrompt(sistema);
