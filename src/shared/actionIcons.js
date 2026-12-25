@@ -93,6 +93,7 @@
     VOLUME: 'volume',
     BLUETOOTH: 'bluetooth',
     WIFI: 'wifi',
+    LEGGI_COMPUTER: 'desktopIcons',
     ORDINA_DESKTOP: 'desktopIcons',
     BLOCCA_PC: 'lock',
     PROGRAMMA_PREDEFINITO: 'options',
