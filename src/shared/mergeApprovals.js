@@ -361,7 +361,11 @@
     if (!r || String(r.reason || '') !== 'github_limite') return '';
     var d = new Date(Date.parse(String(r.riparteAlle || '')) + 59999); // al minuto dopo: ripremere prima darebbe lo stesso no
     var quando = isNaN(d) ? 'fra qualche minuto' : 'dopo le ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
-    return 'GitHub ha finito le richieste concesse al server: riprova ' + quando + '.';
+    // Il no per richieste troppo ravvicinate arriva anche a conto pieno (#3850): la causa la dice il server in `limiteTipo`.
+    var causa = r.limiteTipo === 'secondario'
+      ? 'GitHub ha chiesto al server una pausa per troppe richieste ravvicinate'
+      : 'GitHub ha finito le richieste concesse al server';
+    return causa + ': riprova ' + quando + '.';
   }
 
   function realignReasonText(reason) {
