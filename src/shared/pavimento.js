@@ -6,7 +6,7 @@
   'use strict';
 
   // Le regole si costruiscono alla prima lettura: 40-70 ms che l'avvio di Filo e ogni pagina pagavano senza usarle.
-  const NOMI_PUBBLICI = ['SEGNAPOSTO', 'trova', 'oscura', 'oscuraRicordata', 'oscuraTutto', 'interiFraVirgolette', 'puoDireUnRiservato',
+  const NOMI_PUBBLICI = ['SEGNAPOSTO', 'trova', 'oscura', 'oscuraRicordata', 'interiFraVirgolette', 'puoDireUnRiservato',
     'SPIEGA', 'ETICHETTE', 'NOMI_CVV', 'CVV_ALTRE_LINGUE', 'NOMI_DEL_PIN', 'numeroDAltro', 'rispostaSotto',
     'NOME_DEL_TITOLO', 'titoloDeiPassi', 'requisitoDiTabella'];
   let regole = null;
@@ -20,6 +20,25 @@
       set: (value) => { Object.defineProperty(pavimento, nome, { value, writable: true, configurable: true, enumerable: true }); },
     });
   }
+  // Ogni stringa di un messaggio (anche annidata), tranne le foto: lo stesso oggetto se non c'è niente da togliere.
+  // `perTesto` al posto di oscura: il cancello raccoglie le stringhe e le fa oscurare nel suo thread (pavimentoIsolato.js),
+  // e per scorrere i messaggi non costruisce le regole nel processo principale.
+  function oscuraTutto(valore, perTesto = (s) => leggi().oscura(s)) {
+    const giro = (v, n) => {
+      if (typeof v === 'string') return perTesto(v);
+      if (n > 12 || !v || typeof v !== 'object') return v;
+      let cambiato = false;
+      const o = Array.isArray(v) ? [] : {};
+      for (const k of Object.keys(v)) {
+        const x = giro(v[k], n + 1);
+        if (x !== v[k]) cambiato = true;
+        o[k] = x;
+      }
+      return cambiato ? o : v;
+    };
+    return giro(valore, 0);
+  }
+  pavimento.oscuraTutto = oscuraTutto;
   // I moduli di cui è fatto arrivano invece subito: chi carica il pavimento conta di trovarli.
   if (typeof require === 'function') {
     if (!global.SN_GUARDIANO_STATICO) require('./guardianoStatico.js');
@@ -1928,24 +1947,6 @@
     return t;
   }
 
-  // Ogni stringa di un messaggio (anche annidata), tranne le foto: lo stesso oggetto se non c'è niente da togliere.
-  // `perTesto` al posto di oscura: il cancello raccoglie le stringhe e le fa oscurare nel suo thread (pavimentoIsolato.js).
-  function oscuraTutto(valore, perTesto = oscura) {
-    const giro = (v, n) => {
-      if (typeof v === 'string') return perTesto(v);
-      if (n > 12 || !v || typeof v !== 'object') return v;
-      let cambiato = false;
-      const o = Array.isArray(v) ? [] : {};
-      for (const k of Object.keys(v)) {
-        const x = giro(v[k], n + 1);
-        if (x !== v[k]) cambiato = true;
-        o[k] = x;
-      }
-      return cambiato ? o : v;
-    };
-    return giro(valore, 0);
-  }
-
   // rispostaSotto: il messaggio che risponde a chi chiede il codice, anche per il correttore (riservatiNelTesto.js).
   // ETICHETTE, NOMI_CVV e CVV_ALTRE_LINGUE: il testo delle regole dei nomi della password e del CVV, per i campi dei
   // moduli (campiSegreti.js); NOMI_DEL_PIN per i segreti detti dall'utente che non devono uscire in un indirizzo
@@ -1958,7 +1959,7 @@
     tipo: NOME_DI_TIPO, titoloDiRequisito: global.SN_SPIEGA_PASSWORD.titoloDiRequisito,
   };
   return {
-    SEGNAPOSTO, trova, oscura, oscuraRicordata, oscuraTutto, interiFraVirgolette, puoDireUnRiservato, SPIEGA, ETICHETTE: ETICHETTA_NUDA, NOMI_CVV, CVV_ALTRE_LINGUE, NOMI_DEL_PIN,
+    SEGNAPOSTO, trova, oscura, oscuraRicordata, interiFraVirgolette, puoDireUnRiservato, SPIEGA, ETICHETTE: ETICHETTA_NUDA, NOMI_CVV, CVV_ALTRE_LINGUE, NOMI_DEL_PIN,
     numeroDAltro: chiusoPrima, rispostaSotto, NOME_DEL_TITOLO, titoloDeiPassi, requisitoDiTabella,
   };
   }
