@@ -25,7 +25,8 @@ test('r2 nella spesa per slot il simbolo del dollaro resta accanto al suo numero
   await apriScheda(page, 'automation');
   await expect(page.locator('.mg-sm-slot-spesa').first()).toContainText('4,80');
   const staccati = [];
-  for (let w = 1300; w <= 1700; w += 40) {
+  await expect(page.locator('.mg-sm-slot-spesa').first()).toBeVisible();
+  for (const w of [1300, 1366, 1440, 1520, 1528, 1536, 1544, 1552, 1600, 1680]) {
     await app.evaluate(({ BrowserWindow }, x) => { BrowserWindow.getAllWindows().find((b) => b._filoTabs).setSize(x, 864); }, w);
     await page.waitForFunction((x) => Math.abs(window.innerWidth - x) < 40, w);
     staccati.push(...await page.evaluate((x) => {
