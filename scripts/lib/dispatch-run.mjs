@@ -9,7 +9,7 @@ import { proveAltruiDelRamo, proveRiparateNelGiro, riferimentoPrincipale, testoP
 import { contestazioniNelGiro, testoContestatePerChiVerifica } from './dichiarazioni-del-giro.mjs';
 import { numeroFeedback } from './su-main.mjs';
 import { preparaIntestazione } from './worker-nel-clone.mjs';
-import { AMBITI_CON_LETTURA, unaRiga, verifierScope } from './verifier-scope.mjs';
+import { AMBITI_CON_LETTURA, riallineamentoInvariato, unaRiga, verifierScope } from './verifier-scope.mjs';
 import { rigaPerGuasto } from './riga-del-guasto.mjs';
 import { annotaTetto, leggiBigliettoAMano, leggiMarcatoreBiglietto, looksLikeTicket, readTicket as readRoutineTicket } from './routine-ticket.mjs';
 import { TOOLS_ROOT } from './tools-pin.mjs';
