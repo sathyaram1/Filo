@@ -14,20 +14,36 @@ function crea({ gate, impostazioni, modelloPer, catena, storia = null, ora = Dat
     return classifica(messaggio, { signal }).catch(() => null);
   }
 
-  async function classifica(messaggio, { signal } = {}) {
+  // Su una bozza: la voce per la Cronologia AI aspetta `scrivi()`, perché una bozza mai inviata non si archivia.
+  function prepara(messaggio, { signal } = {}) {
+    let voce = null;
+    let inviata = false;
+    const esito = classifica(messaggio, { signal, archivia: (v) => { if (inviata) scriviVoce(v); else voce = v; } }).catch(() => null);
+    return { esito, scrivi() { inviata = true; if (voce) scriviVoce(voce); voce = null; } };
+  }
+
+  // Slot vuoto = corsia spenta. «Solo pesi aperti» toglie il classificatore dalla catena: la catena non si costruisce
+  // e nessuna chiamata parte.
+  function tentativi(s) {
+    const ref = modelloPer(s, ACTION());
+    if (!globalThis.SN_CONST.parseModelRefs(ref).length) return [];
+    try { return catena(s, ref, ACTION()) || []; } catch (_) { return []; }
+  }
+  const accesa = (s) => tentativi(s).length > 0;
+
+  function scriviVoce(voce) {
+    if (storia) Promise.resolve(storia.append(voce)).catch(() => {});
+  }
+
+  async function classifica(messaggio, { signal, archivia = scriviVoce } = {}) {
     const C = globalThis.SN_CORSIA_VELOCE;
     const D = globalThis.SN_DOMANDE_TURNO;
     const req = C && D && D.richiesta(messaggio);
     if (!req) return null;
     const s = await impostazioni();
     const action = ACTION();
-    const ref = modelloPer(s, action);
-    // Slot vuoto = corsia spenta. «Solo pesi aperti» toglie il classificatore dalla catena: la catena non si costruisce
-    // e nessuna chiamata parte.
-    if (!globalThis.SN_CONST.parseModelRefs(ref).length) return null;
-    let attempts;
-    try { attempts = catena(s, ref, action); } catch (_) { return null; }
-    if (!Array.isArray(attempts) || !attempts.length) return null;
+    const attempts = tentativi(s);
+    if (!attempts.length) return null;
     const t0 = ora();
     let answers = null;
     let r = null;
