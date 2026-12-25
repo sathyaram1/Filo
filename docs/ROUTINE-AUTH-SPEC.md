@@ -131,6 +131,12 @@ Punti non negoziabili del flusso:
 - **La durata sta nel semaforo, non nel biglietto.** Sessioni lunghe: il battito
   tiene vivo il semaforo. Sessione morta: il semaforo scade, il biglietto muore
   con lui. Nessun numero da indovinare sulla durata dei lavori.
+- **Una richiesta ripetuta non prende un secondo lavoro** (#3894). La richiesta
+  di biglietto porta un id a caso, uguale in tutti i suoi tentativi: se la prima
+  risposta si è persa, il server ridà il biglietto già scritto e mai aperto, solo
+  a chi ripresenta lo stesso id dalla stessa sessione con la stessa parola
+  d'ordine. Un biglietto che nessuno apre entro otto minuti è morto e libera
+  subito il suo lavoro; l'ora di silenzio vale da quando il lavoro è aperto.
 - **Il battito lo avvia lo strumento, non chi lavora** (dal 2026-08-22). Il
   comando c'era dal primo giorno e non lo lanciava nessuno, perché non stava in
   nessuna ricetta: il primo lavoro lungo davvero è morto alla consegna con
