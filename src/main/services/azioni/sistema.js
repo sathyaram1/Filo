@@ -323,6 +323,10 @@ async function preparaInstallaAggiornamento(action) {
   action._conBarra = action._riavvio && st.piattaforma === 'win32';
 }
 
+async function azioneLeggiComputer(action) {
+  return { executed: true, kept: true, output: await require('../letturaComputer').leggi(action) };
+}
+
 const PREPARA = {
   ESEGUI_COMANDO: preparaEseguiComando,
   VEDI_SCHERMO: preparaVediSchermo,
