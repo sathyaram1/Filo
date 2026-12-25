@@ -2029,33 +2029,22 @@ test('fusioniSenzaFeedback: restano solo quelle che non hanno una scheda dove vi
   // Senza la lista dei feedback non si può dire di nessuna che ha una scheda:
   // si mostrano tutte, invece di perderne una.
   assert.equal(MR.fusioniSenzaFeedback([RICHIESTA, locale], []).length, 2);
-  // #3139: quella che decide il manutentore non ha un riquadro dell'owner, anche senza scheda.
-  assert.deepEqual(MR.fusioniSenzaFeedback([Object.assign({}, locale, { delManutentore: true })], []), []);
 });
 
-test('#3139: il segno «aspetta il manutentore» vale solo finché c’è la decisione, e dice da quanto', () => {
+test('#3850: i segni che davano una decisione al manutentore non contano più: un L4 o L5 fermo aspetta l’owner', () => {
   const ora = Date.parse('2026-12-11T12:00:00Z');
-  const l4 = { _id: 'q4', status: 'design', statusReason: 'secaudit', attesaManutentore: { livello: 'L4', dalMs: ora - 3 * 3600e3 } };
-  assert.deepEqual(MR.attesaDelManutentore(l4, {}), { livello: 'L4', dalMs: ora - 3 * 3600e3 });
-  // Dato al manutentore non è fermo sull'owner: sta nella Fila, non in Aspettano (#3114).
-  assert.equal(MR.fermoSullOwner(l4, {}), '');
-  assert.equal(MR.manageTabFor(l4, {}), 'queue');
-  const l4Owner = Object.assign({}, l4, { attesaManutentore: undefined });
-  assert.equal(MR.fermoSullOwner(l4Owner, {}), 'L4');
-  assert.equal(MR.manageTabFor(l4Owner, {}), 'waiting');
-  // Rimandato in correzione: il segno resta scritto ma non vale più.
-  assert.equal(MR.attesaDelManutentore(Object.assign({}, l4, { status: 'todo', statusReason: '' }), {}), null);
-  const l5 = { _id: 'q5', status: 'design', statusReason: 'l5', attesaManutentore: { livello: 'L5' } };
-  const fusioni = { pending: [{ id: 'r', feedbackId: 'q5', used: false }] };
-  assert.deepEqual(MR.attesaDelManutentore(l5, { fusioni }), { livello: 'L5', dalMs: null });
-  assert.equal(MR.attesaDelManutentore(l5, { fusioni: { pending: [] } }), null);
-  assert.equal(MR.fusioneInAttesa(l5, { fusioni }), false, 'non è una decisione dell’owner');
-  assert.equal(MR.fermoSullOwner(l5, { fusioni }), '');
-  assert.equal(MR.manageTabFor(l5, { fusioni }), 'queue');
-  assert.equal(MR.attesaManutentoreText(null, ora), 'aspetta il manutentore da —');
-  assert.equal(MR.attesaManutentoreText(ora - 20 * 60e3, ora), 'aspetta il manutentore da 20 min');
-  assert.equal(MR.attesaManutentoreText(ora - 3 * 3600e3, ora), 'aspetta il manutentore da 3 h');
-  assert.equal(MR.attesaManutentoreText(ora - 72 * 3600e3, ora), 'aspetta il manutentore da 3 giorni');
+  const fusioni = { pending: [{ id: 'r', feedbackId: 'q5', used: false, delManutentore: true }] };
+  const l4 = { _id: 'q4', status: 'design', statusReason: 'secaudit', attesaManutentore: { livello: 'L4', dalMs: ora } };
+  const l5 = { _id: 'q5', status: 'design', statusReason: 'l5', attesaManutentore: { livello: 'L5', dalMs: ora } };
+  for (const [fb, opts, livello] of [[l4, {}, 'L4'], [l5, { fusioni }, 'L5']]) {
+    const senza = Object.assign({}, fb, { attesaManutentore: undefined });
+    assert.equal(MR.fermoSullOwner(fb, opts), livello);
+    assert.equal(MR.manageTabFor(fb, opts), 'waiting');
+    assert.deepEqual(MR.segnoFermata(fb, opts), MR.segnoFermata(senza, opts));
+    assert.deepEqual(MR.fusioneDi(fb, opts), MR.fusioneDi(senza, opts));
+  }
+  assert.equal(MR.fusioneInAttesa(l5, { fusioni }), true, 'il sì è dell’owner');
+  assert.equal(MR.fusioniSenzaFeedback(fusioni.pending, []).length, 1, 'senza scheda si vede fra le fusioni in Automazioni');
 });
 
 test('#3139: un fidato aperto dal manutentore si può segnare fidato dall’owner; uno già suo no', () => {
