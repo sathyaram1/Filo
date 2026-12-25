@@ -77,7 +77,10 @@ git -C "<CLONE>" commit -m "<ripartenza.ramo> portato sul ramo nuovo"
 
 - Le prove del server: `npm ci` la prima volta, poi `npm test` in `<CLONE>/functions`, con `FILO_PUBLIC_REPO` uguale
   al checkout di Filo. Se il lavoro tocca anche l'app, le prove dell'app come sempre. Se il ramo dell'app è uguale a
-  main, `finish:check` le salta da sé e lo dice (#3920): quelle del server restano obbligatorie.
+  main, `finish:check` le salta da sé e lo dice (#3920): quelle del server restano obbligatorie, da sole.
+- Altrimenti `finish:check` le rifà da sé sui commit dei due rami, dopo gli unit, e finisce rosso se una è rossa per il
+  ramo e non su main del server. Una rossa consegnata così torna al correttore dalla verifica: falla tornare verde prima
+  di consegnare. Da sole: `node scripts/prove-server.mjs`.
 - Le prove del giro che riguardano il server vanno in `functions/test/` del clone, sul ramo, col nome e i titoli dei
   casi delle prove del giro dell'app, preceduti da `verifica-<numero>-` e con `.test.js` in fondo: è così che il
   cancello le riconosce come prove del giro.
