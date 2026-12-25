@@ -113,8 +113,8 @@ test.afterAll(async () => {
   await new Promise((r) => server.close(r));
 });
 
-// Come un profilo vero: i modelli della configurazione condivisa, che per le immagini non dice niente, e la chiave dei
-// crediti. Il registro di prova si toglie, o deciderebbe lui il modello che disegna.
+// Come un profilo vero: i modelli della configurazione condivisa, che per le immagini non dice niente, e la chiave
+// di Filo. Il registro di prova si toglie, o deciderebbe lui il modello che disegna.
 async function coiCrediti(app, impostazioni = {}) {
   stato.doc = await app.evaluate(() => {
     const T = globalThis.SN_TEST_MODELS;
