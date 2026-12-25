@@ -259,7 +259,7 @@ test('un timer non si porta dietro il vecchio timer; «che sito di ricette mi av
   const page = await home(app);
   await semina(app, [...VECCHIE, ...RICETTE]);
   // 0,3: un dubbio, che prima bastava a far entrare i ricordi.
-  await prepara(app, { giri: [{ text: 'ok' }], corsia: { ms: 50, regole: [{ se: 'timer', ricordi: 0.3 }, CHIEDE_RICORDO] } });
+  await prepara(app, { giri: DUE, corsia: { ms: 50, regole: [{ se: 'timer', ricordi: 0.3 }, CHIEDE_RICORDO] } });
   await indicizza(app);
   await manda(page, 'timer 10 minuti per la pizza');
   await finito(page);
