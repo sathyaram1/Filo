@@ -116,6 +116,76 @@ test('un file nuovo fuori dai commit ferma finish:check col suo nome: la prova s
   }
 });
 
+// #3920: un lavoro tutto nel server ha il ramo dell'app uguale a main, e le prove dell'app proverebbero main.
+const SALTO = /non cambia niente rispetto a main \([0-9a-f]{8}, il punto da cui parte\): salto unit, prove importanti e spec dell'app/;
+const PASSATI = /✓ Controlli passati \(--check/;
+/** finish:check su un ramo appena nato da main; `prima` lo prepara. `partito`: gli unit sono girati. */
+function finishSulRamo(prima, segno = 'main') {
+  const { casa, lavoro } = deposito();
+  const segnali = join(casa, 'segnali');
+  mkdirSync(segnali);
+  writeFileSync(join(segnali, 'vai'), '');
+  try {
+    git(lavoro, 'checkout', '-q', '-b', 'claude/server', 'origin/main');
+    prima({ casa, lavoro });
+    const sha = git(lavoro, 'rev-parse', 'HEAD');
+    segnaUnitDelRamo(lavoro, sha);
+    const { NODE_TEST_CONTEXT: _figlio, ...env } = process.env;
+    const r = spawnSync(process.execPath, [join(lavoro, 'scripts', 'finish-local.mjs'), '--check'], {
+      cwd: lavoro, encoding: 'utf8', env: { ...env, FILO_PROVA_SEGNALI: segnali, FILO_PROVA_SEGNO: segno, FILO_ROUTINE: '', FILO_UNIT_LONTANE: '0' },
+    });
+    return { codice: r.status, out: `${r.stdout}${r.stderr}`, partito: existsSync(join(segnali, 'partito')), registro: unitRossiPerIlVerdetto(lavoro, sha) };
+  } finally {
+    togli(casa, lavoro);
+  }
+}
+
+test('#3920: ramo uguale al punto di main da cui parte: niente prove dell\'app, esito verde, e la critica può partire', () => {
+  const r = finishSulRamo(({ casa, lavoro }) => {
+    git(lavoro, 'commit', '-q', '--allow-empty', '-m', 'solo server');
+    // Main va avanti dopo la nascita del ramo: il confronto è col punto di partenza, non con la sua punta.
+    const semina = join(casa, 'semina');
+    git(semina, 'checkout', '-q', 'main');
+    writeFileSync(join(semina, 'altro.txt'), 'arrivato dopo\n');
+    git(semina, 'add', '-A');
+    git(semina, 'commit', '-qm', 'main avanti');
+    git(semina, 'push', '-q', join(casa, 'origine.git'), 'main');
+  });
+  assert.equal(r.codice, 0, r.out);
+  assert.match(r.out, SALTO);
+  assert.match(r.out, PASSATI);
+  assert.equal(r.partito, false, 'gli unit non girano');
+  assert.equal(r.registro, null, 'il registro «in corso» di un lancio prima non ferma la critica');
+});
+
+test('#3920: una riga cambiata in un file dell\'app: corre tutto come prima', () => {
+  const r = finishSulRamo(({ lavoro }) => {
+    writeFileSync(join(lavoro, 'segno.txt'), 'cambiato\n');
+    git(lavoro, 'commit', '-qam', 'una riga');
+  }, 'cambiato');
+  assert.equal(r.codice, 0, r.out);
+  assert.equal(r.partito, true, r.out);
+  assert.doesNotMatch(r.out, SALTO);
+});
+
+test('#3920: main che non si scarica: il confronto non è certo e corre tutto, anche col ramo uguale', () => {
+  const r = finishSulRamo(({ casa, lavoro }) => git(lavoro, 'remote', 'set-url', 'origin', join(casa, 'non-esiste.git')));
+  assert.equal(r.codice, 0, r.out);
+  assert.equal(r.partito, true, r.out);
+  assert.doesNotMatch(r.out, SALTO);
+});
+
+test('#3920: mainUgualeAlRamo tace a ogni passo di git che non risponde', () => {
+  const [punto, ramo, albero] = ['a', 'b', 'c'].map((c) => c.repeat(40));
+  const risponde = (rotto) => (args) => (args.join(' ').includes(rotto) ? { ok: false, out: 'fatal' } : { ok: true, out: args[0] === 'merge-base' ? punto : albero });
+  const chiedi = (git, extra = {}) => mainUgualeAlRamo({ base: 'origin/main', sha: ramo, fetchOk: true, remoteRefOk: true, git, ...extra });
+  assert.equal(chiedi(risponde('niente di rotto')), punto);
+  for (const rotto of ['merge-base', `${ramo}^{tree}`, `${punto}^{tree}`]) assert.equal(chiedi(risponde(rotto)), '', rotto);
+  assert.equal(chiedi((a) => ({ ok: true, out: a[0] === 'merge-base' ? `${punto}\n${ramo}` : albero })), '', 'due punti di partenza');
+  assert.equal(chiedi(risponde('niente'), { fetchOk: false }), '');
+  assert.equal(chiedi(risponde('niente'), { remoteRefOk: false }), '');
+});
+
 test('testoFuoriDaiCommit nomina i file e dice quanti altri ne restano', () => {
   const t = testoFuoriDaiCommit(Array.from({ length: 12 }, (_, i) => `f${i}.js`));
   assert.match(t, /f0\.js, f1\.js/);
