@@ -61,8 +61,50 @@ function prepara(scambi) {
   return vecchi;
 }
 
+// I vettori degli scambi nascono in sottofondo, prima della domanda (#3271).
+const MODELLO = 'qwen/qwen3-embedding-8b';
+async function indicizzati(scambi) {
+  const vecchi = prepara(scambi);
+  await Ricordi.carica();
+  await Ricordi.indicizza(FC.tratti(vecchi), MODELLO);
+  chiamate = 0;
+  return vecchi;
+}
+
+test('una domanda non aspetta gli scambi senza vettore: restano fuori, e dopo il giro in sottofondo ci sono', async () => {
+  const vecchi = prepara([...NESSUNO_CENTRA, CENTRA]);
+  const app = { vettori: null };
+  let giri = 0;
+  Ricordi.collega({
+    modello: async () => MODELLO, vecchi: async () => vecchi,
+    vettori: async (testi) => {
+      giri += testi.length;
+      const scambi = [...NESSUNO_CENTRA, CENTRA];
+      return { model: MODELLO, vectors: testi.map((t) => [scambi.findIndex(([titolo]) => t.startsWith(`${titolo}\n`)) + 1]) };
+    },
+  });
+  app.vettori = giri;
+  await Ricordi.cerca(DOMANDA, { vecchi });
+  assert.ok(giri <= 1, `alla domanda non si indicizza niente (${giri} testi mandati)`);
+  await Ricordi.completa();
+  assert.ok(giri >= vecchi.length / 2, 'il giro in sottofondo li fa tutti');
+  assert.deepEqual((await Ricordi.cerca(DOMANDA, { vecchi })).map((p) => p.tratto.titolo), ['Doppio Ctrl']);
+  const dopo = giri;
+  await Ricordi.completa();
+  assert.equal(giri, dopo, 'un giro senza scambi nuovi non manda niente');
+  Ricordi.collega({ modello: null, vecchi: null });
+});
+
+test('il vettore già partito con la bozza o con la corsia non si richiede; con zero ricordi non si cerca', async () => {
+  const vecchi = await indicizzati([...NESSUNO_CENTRA, CENTRA]);
+  const presi = await Ricordi.cerca(DOMANDA, { vecchi, vettore: Promise.resolve({ v: [0], modello: MODELLO }) });
+  assert.deepEqual(presi.map((p) => p.tratto.titolo), ['Doppio Ctrl']);
+  assert.deepEqual(await Ricordi.cerca(DOMANDA, { vecchi, max: 0 }), []);
+  assert.equal(chiamate, 0);
+});
+
 test('la domanda dello screenshot non ripesca niente quando nessuno scambio c\'entra', async () => {
-  const vecchi = prepara(NESSUNO_CENTRA);
+  const vecchi = await indicizzati(NESSUNO_CENTRA);
   const presi = await Ricordi.cerca(DOMANDA, { vecchi });
   assert.equal(chiamate > 0, true, 'la domanda è passata dai vettori');
   assert.deepEqual(presi.map((p) => p.tratto.titolo), [], 'tre scambi sopra 0,45 ma nessuno che si stacchi dal resto');
