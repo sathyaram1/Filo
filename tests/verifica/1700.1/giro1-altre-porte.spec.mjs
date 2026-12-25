@@ -48,7 +48,7 @@ test('una risposta che chiede conferma, dopo la ricarica: un bottone solo, e pre
     await lascia(app, 'pensa');
     await expect(page.locator('#stopBtn')).toBeHidden({ timeout: 10_000 });
     await expect(page.locator('.dash-bubble-filo .dash-action-btn-primary')).toHaveCount(1);
-    await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 5_000 });
+    await clickConfirm(page, 'ok', { timeout: 5_000 });
     await expect.poll(() => app.evaluate(() => globalThis.SN_STORAGE.getSettings().then((s) => s.agentStyle || ''))).toBe('Rispondi in breve.');
   } finally { await ripristina(app); }
 });
