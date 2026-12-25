@@ -231,6 +231,8 @@ test('«cosa mi avevi detto della bottarga?» ripesca ancora la conversazione gi
   const page = await home(app);
   await semina(app, [...VECCHIE, DAL_WEB]);
   await prepara(app, { giri: [{ text: 'Sono uova di pesce salate.' }], corsia: { intenzione: null, ricordi: 0.97 } });
+  // I vettori degli scambi vecchi si fanno in sottofondo, prima della domanda (#3271).
+  await app.evaluate(() => globalThis.SN_RICORDI_FILO.completa());
   await chiedi(page, 'cosa mi avevi detto della bottarga?');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Sono uova di pesce salate.' })).toBeVisible({ timeout: 15_000 });
   await page.locator('.dash-activity .dash-activity-head').click();
