@@ -1480,7 +1480,7 @@
     // mouse non attraversano il confine di un iframe, e i due resterebbero aperti insieme.
     CLOSE_OTHER_MENUS: 'close_other_menus',
     // Contropartita di TRANSLATE_FRAMES: arriva a ogni riquadro della scheda e
-    // gli fa tradurre (o riportare all'originale) se stesso. { mode, runId }
+    // gli fa tradurre (o riportare all'originale) se stesso. { mode, runId, daSola }
     FRAME_TRANSLATE: 'frame_translate',
     // Contropartita di FRAME_TRANSLATE_DONE: arriva al SOLO frame principale e
     // gli porta il resoconto di un riquadro. { runId, phase, frames, applied, left }
