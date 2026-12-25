@@ -73,7 +73,7 @@ import { lottiPerRigaDiComando } from './lib/riga-di-comando.mjs';
 import { readKnownRed, splitKnownRed } from './lib/rossi-noti.mjs';
 import { chiaveDelContenuto, leggiSpecVerdi, memoriaSpecVerdi, rigaVerdi as rigaDeiVerdi, segnaSpecVerdi, specDaRiprendere } from './lib/spec-verdi.mjs';
 import { readMarker } from './lib/routine-role.mjs';
-import { fileRiscritti } from './lib/su-main.mjs';
+import { cambiatiPerLaScelta, mainUgualeAlRamo, testoRamoUgualeAMain } from './lib/confronto-con-main.mjs';
 import { cambiatiSoloNeiCommenti } from './lib/solo-commenti.mjs';
 import { specCheUsano, leggiSorgenti, SOGLIA_SPEC_DI_UN_MODULO } from './lib/spec-che-usano.mjs';
 import { NOME_PARTE, dopoLaFusione, partiServerInSospeso, riaperturaConAltraInArrivo } from './lib/parti-lavoro.mjs';
