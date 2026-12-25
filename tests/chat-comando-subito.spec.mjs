@@ -12,26 +12,6 @@ const VECCHIE = ['la strada per Geber', 'una lista di dizionari', 'la bolletta d
   .map((s, i) => ({ id: `vecchia-${i}`, oreFa: (6 + i) * 24, scambi: [[`parliamo di ${s}`, 'Certo.']] }));
 const DAL_WEB = { id: 'bottarga', titolo: 'Cos\'è la bottarga e come si usa', oreFa: 5 * 24, scambi: [BOTTARGA], classe: 5 };
 
-// Conversazioni di ore fa nel filo, come le avrebbe scritte Filo: `classe` 5 è una risposta che aveva letto il web.
-async function semina(app, chat) {
-  await app.evaluate(async (_e, { chat, ora }) => {
-    const E = globalThis.SN_FILO_EVENTI;
-    const T = E.TIPI;
-    const ev = [];
-    for (const c of chat) {
-      const ts = (piu) => new Date(ora - c.oreFa * 3600000 + piu).toISOString();
-      ev.push(E.crea(T.CHAT_APERTA, { chat: c.id }, { ts: ts(0), dispositivo: 'prova', autore: 'utente' }));
-      c.scambi.forEach(([u, f], i) => {
-        ev.push(E.crea(T.MESSAGGIO, { chat: c.id, msg: { role: 'user', text: u } }, { ts: ts(i * 60000 + 1000), dispositivo: 'prova', autore: 'utente' }));
-        ev.push(E.crea(T.MESSAGGIO, { chat: c.id, msg: { role: 'filo', text: f, ...(c.classe ? { classeLetta: c.classe } : {}) } }, { ts: ts(i * 60000 + 5000), dispositivo: 'prova', autore: 'filo' }));
-      });
-      ev.push(E.crea(T.CHAT_CHIUSA, { chat: c.id }, { ts: ts(600000), dispositivo: 'prova', autore: 'utente' }));
-      if (c.titolo) ev.push(E.crea(T.CHAT_TITOLO, { chat: c.id, title: c.titolo, kind: 'conversazione' }, { ts: ts(600000), dispositivo: 'prova', autore: 'filo' }));
-    }
-    await globalThis.SN_IL_FILO.importa(ev.map(E.riga).join(''));
-  }, { chat, ora: Date.now() });
-}
-
 // `giri`: le risposte del modello della chat. `corsia`: { intenzione, famiglie, ritardoMs, ricordi }, o null per la corsia
 // spenta: allora le famiglie le dice il modello linguistico finto, che legge solo il messaggio che gli arriva.
 async function prepara(app, { giri = [], corsia = null, vettoriMs = 0 } = {}) {
