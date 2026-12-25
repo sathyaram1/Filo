@@ -25,7 +25,7 @@ Sei già sul ramo: non cambiarlo, e non fondere su `main`.
   `rossi_del_ramo` (ruolo `cancello` o `verifier`) vuol dire che il cancello
   rifiuta il ramo per prove rosse che il ramo porta sulla fusione con main
   (gli unit, o la suite del server), e un riallineamento non le cambia: i
-  `rilievi` nominano gli unit rossi, quando i nomi si conoscono, e li fai
+  `rilievi` nominano le prove rosse, quando i nomi si conoscono, e le fai
   tornare verdi tu, anche se vuol dire cambiare la logica o togliere
   un'asserzione che prova un difetto di `main`. Se la `domanda` è una nota del
   manutentore, segui quella. Prima di consegnare, i test dei `rilievi` sono
