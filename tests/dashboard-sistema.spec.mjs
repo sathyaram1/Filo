@@ -31,6 +31,9 @@ async function cambia(app, lettura) {
   await app.evaluate((_, l) => { globalThis.__sistemaFinto = l; }, lettura);
 }
 
+// Quello che arriva a un turno di chat: le sezioni dell'ultima lettura, senza aspettarne una (#3271).
+const perLaChat = (app) => app.evaluate(async () => (await globalThis.SN_FILO_STATE.assemble({ subito: true })).sezioniChat.map((s) => s.testo).join('\n'));
+
 const PIENO = {
   batteria: { livello: 42, inCarica: false, collegata: false },
   rete: { online: true, tipo: 'wifi', nome: 'Casa di Anna' },
