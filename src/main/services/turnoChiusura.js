@@ -70,7 +70,10 @@ async function archiviaGiaFatto(T, { conIlGiro = false } = {}) {
     ...(citate.immagini.length ? { immagini: citate.immagini } : {}),
   }, { onboarding: onbActive });
   const ultimo = dopo && Array.isArray(dopo.messages) ? dopo.messages[dopo.messages.length - 1] : null;
-  if (ultimo && ultimo.role === 'filo') ContestoFilo.ricordaEsiti(chatId, ultimo.ts, { azioni: successe });
+  if (ultimo && ultimo.role === 'filo') {
+    TurniVivi.segnaArchiviata(reasoningReqId);
+    ContestoFilo.ricordaEsiti(chatId, ultimo.ts, { azioni: successe });
+  }
   return verdetti;
 }
 
