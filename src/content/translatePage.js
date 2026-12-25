@@ -207,7 +207,7 @@
       modoUltimo = modo;
       // Parola ai riquadri incorporati PRIMA di cominciare: traducono in
       // parallelo alla pagina, non dopo di lei (l'attesa è attrito).
-      framesRunId = quiet ? null : await beginFrames(myRun, modo);
+      framesRunId = quiet ? null : await beginFrames(myRun, modo, daSola);
       for (let pass = 0; pass < MAX_PASSES; pass++) {
         newContentSeen = false;
         // Il testo lo prende questo passaggio; un riquadro no, gli si passa parola solo a inizio giro.
