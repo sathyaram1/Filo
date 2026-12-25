@@ -17,12 +17,20 @@ const settings = { models: { image_gen: I.CATENA }, modelRegistry: I.REGISTRO, a
 const conErrore = (e) => Chat.genera('un gatto', { settings, gate: { complete: async () => { throw e; } } });
 const errore = (messaggio, extra) => Object.assign(new Error(messaggio), extra);
 
-test('i crediti finiti si dicono con la frase del limite, e si può riprovare', async () => {
-  const r = await conErrore(errore('OpenRouter 402: limit', { status: 402, code: 'OUT_OF_CREDITS', userMessage: 'hai finito i crediti di questa settimana' }));
-  assert.equal(r.ok, false);
-  assert.equal(r.riprova, true);
-  assert.match(r.reason, /limite|crediti/);
-  assert.doesNotMatch(r.reason, /402|OpenRouter/);
+test('il limite della settimana raggiunto si dice con la sua frase, e si può riprovare', async () => {
+  const conFrase = await conErrore(errore('OpenRouter 402: limit', { status: 402, userMessage: 'hai raggiunto il limite di questa settimana. Si riparte lunedì.' }));
+  assert.equal(conFrase.reason, 'hai raggiunto il limite di questa settimana. Si riparte lunedì.');
+  // Senza la frase già scritta, anche il 403 della chiave al suo tetto è il limite, non una chiave sbagliata.
+  for (const e of [errore('OpenRouter 402: limit', { status: 402 }), errore('OpenRouter 403: openrouter_key_limit', { status: 403, provider: 'openrouter' })]) {
+    const r = await conErrore(e);
+    assert.equal(r.ok, false);
+    assert.equal(r.riprova, true, e.message);
+    assert.match(r.reason, /^hai raggiunto il limite di questa settimana\. Si riparte /, e.message);
+    assert.doesNotMatch(r.reason, /40[23]|non sono riuscito/);
+  }
+  const propria = await conErrore(errore('OpenRouter 402: limit', { status: 402, keySource: 'own' }));
+  assert.equal(propria.riprova, true);
+  assert.match(propria.reason, /^la tua chiave OpenRouter non ha più credito/);
 });
 
 test('un errore qualunque è «non sono riuscito a disegnarla», senza numeri né nomi tecnici', async () => {
