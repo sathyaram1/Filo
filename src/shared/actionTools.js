@@ -420,7 +420,7 @@
     // #3271 — il CONTESTO porta l'ultima lettura: questa la rifà, solo quando la domanda è su quel dato.
     LEGGI_COMPUTER: {
       via: ['computer', 'stato'], risultato: true,
-      description: 'legge adesso batteria, rete, bluetooth o l\'uso della settimana, solo se è quello che l\'utente chiede.',
+      description: 'rilegge adesso, solo se l\'utente chiede proprio quello (settimana: uso di Filo).',
       properties: { cosa: S({ enum: ['batteria', 'rete', 'bluetooth', 'settimana'] }) }, required: ['cosa'],
     },
     ORDINA_DESKTOP: {
