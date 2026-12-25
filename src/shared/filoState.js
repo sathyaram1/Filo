@@ -357,7 +357,8 @@
     // USO DELLA SETTIMANA — a «quanto mi resta?» si risponde da qui. Torna alla chat quando cambia la cifra o lo stato.
     if (state.settimana) {
       const s = state.settimana;
-      const letta = perChat && s.lettoIl ? ` (letto ${oraAssoluta(s.lettoIl)}; a una domanda proprio su questo rileggilo con computer(stato), cosa: settimana)` : '';
+      const letta = perChat && s.personale
+        ? ` (${s.lettoIl ? `letto ${oraAssoluta(s.lettoIl)}` : 'mai letto finora'}; se la domanda riguarda questo rileggilo con computer(stato), cosa: settimana)` : '';
       aggiungi('USO DELLA SETTIMANA', [`USO DELLA SETTIMANA${letta}`, ...righeSettimana(s)], JSON.stringify({
         pct: s.testoPercentuale || null, stato: s.stato || null, posto: (s.posto && s.posto.stato) || null, propria: !!s.chiavePropria,
       }));
