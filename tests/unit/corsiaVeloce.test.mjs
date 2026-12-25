@@ -140,7 +140,23 @@ test('la soglia si chiede anche a Filo, e il registro dei cambi la nomina', () =
   assert.deepEqual(P.buildPreferencePartial('corsiaveloce.soglia', 'predefinito').partial, { corsiaVeloce: { soglia: null } });
   assert.equal(P.buildPreferencePartial('soglia della corsia veloce', '20'), null, 'fuori dai limiti: rifiutato, non stretto di nascosto');
   assert.match(globalThis.SN_CAMBI.fraseCambio({ chiave: 'corsiaVeloce.soglia', prima: null, dopo: 0.95 }), /95%/);
-  assert.deepEqual(K.DEFAULT_SETTINGS.corsiaVeloce, { soglia: null });
+  assert.deepEqual(K.DEFAULT_SETTINGS.corsiaVeloce, { soglia: null, bozza: true });
+});
+
+test('la preparazione mentre si scrive e i ricordi automatici si cambiano anche a parole (#3271)', () => {
+  const P = globalThis.SN_PREF;
+  const frase = (partial) => globalThis.SN_CAMBI.fraseCambio(partial);
+  assert.deepEqual(P.buildPreferencePartial('corsiaVeloce.bozza', 'no').partial, { corsiaVeloce: { bozza: false } });
+  assert.deepEqual(P.buildPreferencePartial('ricordi.soglia', '50').partial, { ricordi: { soglia: 0.5 } });
+  assert.deepEqual(P.buildPreferencePartial('ricordi.soglia', 'predefinito').partial, { ricordi: { soglia: null } });
+  assert.deepEqual(P.buildPreferencePartial('ricordi.massimo', '3').partial, { ricordi: { massimo: 3 } });
+  assert.deepEqual(P.buildPreferencePartial('ricordi.massimo', '0').partial, { ricordi: { massimo: 0 } });
+  assert.equal(P.buildPreferencePartial('ricordi.massimo', '50'), null);
+  assert.equal(P.buildPreferencePartial('ricordi.soglia', '1'), null);
+  assert.deepEqual(K.DEFAULT_SETTINGS.ricordi, { soglia: null, massimo: null });
+  for (const c of [{ chiave: 'corsiaVeloce.bozza', prima: true, dopo: false }, { chiave: 'ricordi.soglia', prima: null, dopo: 0.5 }, { chiave: 'ricordi.massimo', prima: null, dopo: 3 }]) {
+    assert.ok(frase(c) && !frase(c).includes(c.chiave), `${c.chiave}: una frase, non il nome interno`);
+  }
 });
 
 test('durate e orari in inglese (#3178)', () => {
