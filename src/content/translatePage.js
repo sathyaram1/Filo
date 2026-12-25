@@ -584,7 +584,7 @@
     // Anche a giro chiuso: chi risponde tardi sta traducendo il suo documento lo stesso.
     if (runId && runId === caricoAtteso.runId && msg.phase === 'ack') {
       const n = Number(msg.n) || 0;
-      if (n > 0) caricoAtteso.risposti.add(n);
+      if (n > 0) { caricoAtteso.risposti.add(n); if (msg.caricato) caricoAtteso.giaCarichi.add(n); }
       else if (!n) caricoAtteso.rispostiSenza++;
     }
     const st = frameRuns.get(runId);
