@@ -326,6 +326,7 @@ export async function recordVerifier(id, testoScritto, domande = []) {
     branch: base.branch || '',
     sha: shaProvato,
     ...(lettura ? { lettura } : {}),
+    ...(proveServer && proveServer.campo ? { proveServer: proveServer.campo } : {}),
     ...(unitRossi ? { unitRossi } : {}),
   });
   if (sent.outcome === 'refused') {
