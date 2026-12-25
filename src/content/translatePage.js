@@ -485,26 +485,6 @@
     return numeri;
   }
 
-  // Un riquadro nascosto alla traduzione che adesso si vede: per il menu è testo scoperto come gli altri.
-  function framesRevealed() {
-    for (const f of hiddenFrames) {
-      try {
-        if (!f.isConnected) continue;
-        if (frameTooSmall(f)) continue;
-        if (!frameHidden(f)) return true;
-      } catch (_) {}
-    }
-    return false;
-  }
-
-  // Un rettangolo grande come un francobollo è un pixel di tracciamento: non ha testo che
-  // qualcuno legga, e una richiesta al modello per lui è denaro buttato.
-  function worthTranslatingHere() {
-    try {
-      return window.innerWidth >= FRAME_MIN_W && window.innerHeight >= FRAME_MIN_H;
-    } catch (_) { return true; }
-  }
-
   function reportToHost(runId, data, fuoriConto) {
     if (!runId) return;
     try {
