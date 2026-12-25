@@ -178,7 +178,12 @@ anche un lavoro dell'iter (`manageTabFor` con `opts.fusioni`), e lì «→ In co
   segnalibro di ripresa, e dopo il suo giro fermano il lavoro con una domanda
   di processo al manutentore (all'owner, `loop`, a manutentore spento). Coi
   bilanci finiti la verifica che segue quel rifiuto manda al correttore,
-  una volta, i rilievi che metterebbe da parte. Regola nel server,
+  una volta, i rilievi che metterebbe da parte. In un lavoro server le prove
+  del server rosse per il ramo (non anche su main del server) seguono la stessa
+  strada (#3970): viste dalla verifica mandano al correttore ogni volta, anche
+  coi bilanci finiti, fino al tetto totale delle verifiche; viste dal cancello,
+  una già rossa alla consegna prima va al correttore, una nuova al
+  riallineamento. Regola nel server,
   `functions/src/routine/rossiDelRamo.js`.
 - `design` —fusione bloccata da L5, approvata dall'owner e finita in conflitto→
   `revision_capability` in DUE passi: la riapertura `design → todo` a nome
