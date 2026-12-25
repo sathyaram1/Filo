@@ -27,8 +27,10 @@ export function rigaFusioni(f) {
   return `Le fusioni scorrono: ${f.ferme ? 'NO' : 'sì'}. ${Object.entries(NOMI).map(([k, nome]) => lato(nome, f[k])).join('; ')}.${vecchia}`;
 }
 
-const rigaEsito = (e) => `  - ${pulito(e.num, 20) || TRATTINO}${e.server ? ' (server)' : ''}: ${CHE[e.che] || 'altro'}${e.verde ? ', era verde' : ''}, ${durata(e.minuti)} fa`
-  + `${Array.isArray(e.file) && e.file.length ? `; cambiati anche su main: ${e.file.map((x) => pulito(x, 200)).join(', ')}` : ''}`
+/** I file in conflitto; `inComune`: il server non ha potuto dirlo e dà quelli cambiati da tutti e due i lati. */
+const rigaFile = (e) => (Array.isArray(e.file) && e.file.length
+  ? `; ${e.inComune ? 'cambiati anche su main' : 'in conflitto'}: ${e.file.map((x) => pulito(x, 200)).join(', ')}${eNumero(e.altri) && Number(e.altri) > 0 ? ` e altri ${Number(e.altri)}` : ''}` : '');
+const rigaEsito = (e) => `  - ${pulito(e.num, 20) || TRATTINO}${e.server ? ' (server)' : ''}: ${CHE[e.che] || 'altro'}${e.verde ? ', era verde' : ''}, ${durata(e.minuti)} fa${rigaFile(e)}`
   + `${Array.isArray(e.prove) && e.prove.length ? `; prove: ${e.prove.map((x) => pulito(x, 200)).join(', ')}` : ''}`;
 
 /** La testa dello stato: una riga se scorrono; da ferme anche causa, testa della fila ed esiti. PURA. */
