@@ -893,7 +893,8 @@ e la prova la dichiarava lui al server. Adesso:
   approvate. Chi la regola del server o la fiducia fa passare resta in fila, e
   si registra alla fusione. L'esame non sostituisce niente: la fusione riguarda
   L5 sul diff vero, e un blocco nuovo ferma come prima. Se GitHub non risponde
-  si riprova al giro dopo; al terzo guasto L5 lo guarda solo la fusione;
+  si riprova al giro dopo; al terzo guasto L5 lo guarda solo la fusione, e la
+  prova di lato qui sopra (#3746) serve a chi resta in fila senza l'esame;
 - **gli esiti**: verde (o rosso anche su main da solo, o main già dentro il
   ramo, che non costa una corsa) → cancello e fusione sul main provato, come
   sempre; rossi solo sulla fusione o conflitto → riallineamento. Una base che
