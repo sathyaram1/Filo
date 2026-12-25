@@ -295,7 +295,7 @@
   function riprovareServe(e) {
     if (!e || e.code === 'LIMIT_REACHED' || (e.code === 'NO_ALLOWED_HOST' && e.reason === 'produttore')) return true;
     const W = globalThis.SN_WALLET;
-    if (W && W.isOutOfCredits(e)) return true;
+    if (W && W.isTettoRaggiunto(e)) return true;
     return !(rimedio(e) || (W && W.keyRefusalOf(e)));
   }
   // `friendly` dice la causa o dove si rimedia: chi ha una frase propria per gli altri errori (il disegno di
