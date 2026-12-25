@@ -67,7 +67,23 @@ test('un RIFIUTO non viene ritentato (consumerebbe solo il tetto)', async () => 
   assert.equal(r.status, 401);
 });
 
-test('rete giù per tutti i tentativi → guasto dichiarato, mai un finto "ok"', async () => {
+test('la richiesta di biglietto porta lo stesso id in ogni tentativo, e un altro alla richiesta dopo (#3894)', async () => {
+  const id = [];
+  const fetchImpl = async (url, o) => {
+    id.push(JSON.parse(o.body).richiesta);
+    if (id.length === 1) throw new Error('ECONNRESET');
+    return id.length === 2 ? reply(503, { ok: false, reason: 'biglietto_in_corso' }) : reply(200, { ok: true, work: true, ticket: 't' });
+  };
+  const opts = { fetchImpl, sleep: async () => {}, attempts: 3, env: {} };
+  assert.deepEqual(await mod.ticket('parola', opts), { outcome: 'work', ticket: 't' });
+  await mod.ticket('parola', opts);
+  assert.equal(id.length, 4);
+  assert.match(id[0], /^[0-9a-f]{32}$/);
+  assert.deepEqual([id[1], id[2]], [id[0], id[0]]);
+  assert.notEqual(id[3], id[0]);
+});
+
+test('rete giù per tutti i tentativi →guasto dichiarato, mai un finto "ok"', async () => {
   let calls = 0;
   const fetchImpl = async () => { calls += 1; throw new Error('ENOTFOUND'); };
   const r = await call('routineTicket', {}, { fetchImpl, sleep: async () => {}, attempts: 2 });
