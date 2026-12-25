@@ -297,6 +297,31 @@ test('il motivo dello sporco: pochi id e mai oltre il tetto del server', () => {
   assert.ok(`elenco delle domande: ${m}`.length <= 300);
 });
 
+test('#2542.1: mostra stampa i titoli delle assorbite, e la sessione si sporca per quelle non fidate che legge', async () => {
+  const f = finto({ mostra: { ok: true, domanda: { id: 'D-40', ...DOMANDA, fiducia: 'non_fidato', assorbite: ['D-41', 'D-42', 'D-43'] }, assorbite: [
+    { id: 'D-41', titolo: 'Il bordo delle schede', fiducia: 'fidato' }, { id: 'D-42', titolo: 'Il bordo dei riquadri', fiducia: 'non_fidato' },
+    { id: 'D-43', senzaTesto: true, illeggibile: true },
+  ] } });
+  assert.equal(await esegui(['mostra', 'D-40'], f.io), 0);
+  assert.match(f.out.join('\n'), /assorbe:\n {2}D-41 Il bordo delle schede \[fidata\]\n {2}D-42 Il bordo dei riquadri \[non fidata\]\n {2}D-43 \[illeggibile/);
+  assert.match(f.sporcate[0].motivi[0], /2 domande non fidate \(D-40, D-42\)/, 'la D-43 non ha dato testo');
+  assert.deepEqual(f.ordine, ['sporca', 'scrivi']);
+});
+
+test('#2542.1: una scelta su una domanda che ne assorbe altre dice che decide un caso solo; il consiglio lasciato fuori dice perché', async () => {
+  const opzioni = [{ testo: 'Riprendi', azione: { tipo: 'nessuna' } }];
+  const q = { id: 'D-40', opzioni, consiglio: { opzione: 0, perche: 'x' }, assorbite: ['D-41', 'D-42'] };
+  const f = finto({
+    mostra: { ok: true, domanda: q },
+    rispondi: { ok: true, domanda: { ...q, stato: 'chiusa' }, esito: { ok: true, azione: { tipo: 'nessuna' } } },
+    consiglio: { ok: true, esiti: [{ id: 'D-40', ok: false, errore: 'con_proposta', dettaglio: 'porta una proposta per più casi: leggila e rispondi da sola' }] },
+  });
+  assert.equal(await esegui(['rispondi', 'D-40', '--scelta', '1'], f.io), 0);
+  assert.match(f.out.join('\n'), /solo per questa domanda: D-41, D-42, che assorbe, restano chiuse senza una risposta/);
+  assert.equal(await esegui(['consiglio', 'D-40', 'D-50'], f.io), 0);
+  assert.match(f.out.join('\n'), /D-40: non applicato \(con_proposta: porta una proposta per più casi/);
+});
+
 test('#2542: l’assorbimento si legge dal terminale nei due sensi', () => {
   const q = { quando: () => 'ora' };
   assert.match(formattaDomanda({ id: 'D-40', stato: 'aperta', titolo: 't', assorbite: ['D-41', 'D-42'] }, {}, q), /^assorbe: D-41, D-42$/m);
