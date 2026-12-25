@@ -659,6 +659,9 @@ server ci va da sé, uno non fidato aspetta in Ricevuti che l'owner lo segni
 
 1. **Scegliere un'opzione.** Il server applica l'azione, senza agenti, e le
    parole scritte partono con lei. Se è `compito`, nasce il compito della § 3.5.
+   Nasce anche quando la domanda porta una `proposta` (§ 3.6) e con la scelta ci
+   sono parole: l'azione si applica subito per il suo caso, e le parole, che
+   possono accettare la proposta per gli altri, le legge chi la vede.
 2. **Scrivere.** Le parole senza una scelta non applicano nessuna azione, da
    nessuna strada (script e Gestione, anche su una domanda di un'attesa):
    restano parole e nasce il compito della § 3.5 (decisione dell'owner del
