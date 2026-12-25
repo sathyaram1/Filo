@@ -5,7 +5,8 @@ richiesta e valgono come specifica. Una scelta che ha già fatto lui non si
 rimette in discussione, e non è un rilievo.
 `payload.provvisorie`, se c'è, sono le domande su questo feedback che non lo
 fermano e aspettano ancora l'owner: `domanda` è il numero, `testo` la riga con
-l'opzione che vale intanto, e `titolo`, `nataIl`, `stato`, `contesto`,
+l'opzione che vale intanto, e `titolo`, `nataIl`, `stato`, `proposta` (la
+regola per tutti i casi, se la domanda ne ha assorbite altre), `contesto`,
 `problema`, `opzioni` (ognuna col suo pro e contro) e `consiglio` sono il
 testo che legge l'owner. Il lavoro è andato
 avanti con la consigliata, che vale come decisione finché lui non risponde.
