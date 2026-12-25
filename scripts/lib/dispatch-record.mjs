@@ -2,6 +2,8 @@
 // Non sceglie il lavoro né compone la consegna: quello sta in dispatch-run e dispatch-payload.
 // Il contratto di dispatch sta nell'intestazione di scripts/dispatch.mjs, che riesporta ogni nome di qui.
 
+import { resolve } from 'node:path';
+import { TOOLS_ROOT } from './tools-pin.mjs';
 import { clearExpectation, clearRejects, escalationNote, guardTransition, headSha, withCheckpoint } from './branch-integrity.mjs';
 import { readMarker, readRole } from './routine-role.mjs';
 import { fileRiscritti } from './su-main.mjs';
