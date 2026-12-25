@@ -116,6 +116,18 @@
     return inflight;
   }
 
+  // Per il turno della chat (#3271): i cambi servono a pochi messaggi, e una fonte lenta li faceva aspettare tutti. Oltre
+  // l'attesa vale il ripiego, che si dichiara stima; la lettura continua e serve al messaggio dopo.
+  const ATTESA_CHAT_MS = 200;
+  async function subito(ms = ATTESA_CHAT_MS) {
+    let timer = null;
+    const tardi = new Promise((ok) => { timer = setTimeout(() => ok(null), ms); });
+    const pronti = await Promise.race([get(), tardi]).finally(() => clearTimeout(timer));
+    if (pronti) return pronti;
+    const cached = await readCache();
+    return dellaRichiestaDiAdesso(cached) ? { ...cached, stale: true } : FALLBACK;
+  }
+
   // Formatta i tassi come riga compatta per il prompt.
   // Esempio: "1 EUR = 1.08 USD, 0.85 GBP, ..."
   // #593 (quarto giro di verifica) — LA DATA LA SCRIVE IL SERVIZIO, NON FILO.
