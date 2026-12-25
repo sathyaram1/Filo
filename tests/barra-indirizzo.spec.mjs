@@ -89,7 +89,7 @@ test('Esc chiude senza muovere niente: la tastiera torna nel campo della pagina,
   await expect(campo).toHaveValue(page.url());
 });
 
-test('Invio a campo vuoto o di soli spazi chiude e basta; un testo libero è una ricerca', async ({ app, openTab, testServer }) => {
+test('Invio a campo vuoto o di soli spazi chiude e basta; un testo libero è una ricerca, un sito scritto come nella home si apre', async ({ app, openTab, testServer }) => {
   const page = await openTab(testServer.html(PAGINA));
   const campo = await apri(app);
   await campo.fill('   ');
