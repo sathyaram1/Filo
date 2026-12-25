@@ -221,7 +221,7 @@
     producerOnlyRule, servedPolicyViolation, NARROW_MODEL_PRODUCERS, PRODUCER_DIRECT_PROVIDERS, OPEN_WEIGHT_MODEL_FAMILIES,
     idDiCatalogo, registraCatalogoPesi, registraCaricatoreCatalogo, aggiornaCatalogoPesi, isOpenWeightsModelId,
     isOpenWeightsEntry, creditsAllowModel, creditsAllowModelLetto, hostPolicyViolation, zdrCatalogFrom, isZdrHost,
-    ritenzioneZeroRichiesta, hostSenzaRitenzione, giudizioCambioModello,
+    ritenzioneZeroRichiesta, hostSenzaRitenzione, giudizioCambioModello, imageProducerRule, QUALITA_IMMAGINI,
   } = POLITICA;
 
   // Perché ogni voce di serie è nella lista: la pagina «Modelli predefiniti» lo
@@ -435,7 +435,7 @@
 
   // Pesi, ingressi e uscite che una voce dichiara valgono per il modello con cui sono stati scritti: chi cambia il
   // modello di una riga non se li porta dietro (#830). PURA.
-  const DICHIARAZIONI_DEL_MODELLO = ['weights', 'inputs', 'outputs'];
+  const DICHIARAZIONI_DEL_MODELLO = ['weights', 'inputs', 'outputs', 'quality'];
   const stessoModello = (a, b) => idDiCatalogo(a) !== '' && idDiCatalogo(a) === idDiCatalogo(b);
   function dichiarazioniPerModello(voce, model) {
     const out = {};
@@ -815,6 +815,12 @@
     return REASONING_LEVELS.includes(s) ? s : null;
   }
 
+  // La qualità di una voce che disegna (#3497): null = la decide il produttore. PURA.
+  function normalizeQuality(v) {
+    const s = String(v == null ? '' : v).toLowerCase().trim();
+    return s && s !== 'auto' && QUALITA_IMMAGINI.includes(s) ? s : null;
+  }
+
   // Ordinamento degli host scelto per una voce del registry. 'auto' (o assente, o
   // un valore ignoto) = nessuna scelta propria: vale quello globale della config.
   const PROVIDER_SORTS = POLITICA.ORDINI_FORNITORI;
@@ -835,6 +841,7 @@
     const uguale = (a, b) => String(a == null ? '' : a) === String(b == null ? '' : b);
     return uguale(misura.model, v.model)
       && uguale(normalizeReasoning(misura.reasoning), normalizeReasoning(v.reasoning))
+      && uguale(normalizeQuality(misura.quality), normalizeQuality(v.quality))
       && uguale(normalizeProviderSort(misura.sort), normalizeProviderSort(v.sort));
   }
 
@@ -884,6 +891,8 @@
         const attempt = { provider, apiKey, model: concrete };
         if (reasoning) attempt.reasoning = reasoning;
         if (sort) attempt.sort = sort;
+        const quality = normalizeQuality(entry && entry.quality);
+        if (quality) attempt.quality = quality;
         if (entry && typeof entry.weights === 'string' && entry.weights.trim()) attempt.weights = entry.weights.trim().toLowerCase();
         out.push(attempt);
       }
@@ -962,7 +971,7 @@
     funzioneDelModello, whyCannotServe, DEFAULT_EXCLUDED_PROVIDERS, normalizeProviderName, isProviderExcluded, PRODUCER_ONLY_MODELS, producerOnlyRule,
     servedPolicyViolation, NARROW_MODEL_PRODUCERS, PRODUCER_DIRECT_PROVIDERS, OPEN_WEIGHT_MODEL_FAMILIES,
     registraCatalogoPesi, registraCaricatoreCatalogo, aggiornaCatalogoPesi, isOpenWeightsModelId, isOpenWeightsEntry,
-    creditsAllowModel, creditsAllowModelLetto,
+    creditsAllowModel, creditsAllowModelLetto, imageProducerRule, QUALITA_IMMAGINI, normalizeQuality,
   };
   }
 

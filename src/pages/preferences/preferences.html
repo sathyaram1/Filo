@@ -48,6 +48,7 @@
   <script src="filo://shared/appPermesse.js"></script>
   <script src="filo://shared/precarico.js"></script>
   <script src="filo://shared/immaginiChat.js"></script>
+  <script src="filo://shared/stimaCosto.js"></script>
   <link rel="stylesheet" href="preferences.css" />
 </head>
 <body>
@@ -514,6 +515,12 @@
           <label title="Quando il modello della chat rifiuta una cosa per una regola sua, sotto la risposta compaiono una riga che dice che il limite è del modello e non di Filo e un bottone per cercare su Google quello che hai scritto, o aprire l'indirizzo che hai dato.">
             <input type="checkbox" id="rifiutoModello" />
             <span>Sotto un rifiuto del modello, il bottone per cercare da te</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Se chiedi a Filo di disegnare qualcosa («disegnami un gatto»), la descrizione va a chi produce il modello, che può conservarla, e l'immagine torna nella risposta. Conta nel tuo limite settimanale come una risposta della chat. Il modello lo cambi in Opzioni, Modelli. Spento, Filo non crea immagini; le foto dal web restano.">
+            <input type="checkbox" id="creaImmagini" />
+            <span>Crea immagini in chat <span id="creaImmaginiStima">(costo al mese —)</span></span>
           </label>
         </div>
         <!-- #1985 (D-284) — stima: 100 pagine al giorno, 1,5 giudizi a pagina da ~1.400 token in e ~600 out, Haiku 5.5 a

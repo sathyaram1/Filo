@@ -265,6 +265,21 @@
     return RIMEDIO[String(x || '')] || '';
   }
 
+  // La stessa richiesta può andare al secondo tentativo? No, se rimedia una pagina; sì per ciò che passa da sé, come il
+  // limite della settimana o un produttore che adesso non risponde.
+  function riprovareServe(e) {
+    if (!e || e.code === 'LIMIT_REACHED' || (e.code === 'NO_ALLOWED_HOST' && e.reason === 'produttore')) return true;
+    const W = globalThis.SN_WALLET;
+    if (W && W.isOutOfCredits(e)) return true;
+    return !(rimedio(e) || (W && W.keyRefusalOf(e)));
+  }
+  // `friendly` dice la causa o dove si rimedia: chi ha una frase propria per gli altri errori (il disegno di
+  // un'immagine) lo chiede qui, invece di tenere un elenco suo.
+  function haFraseSua(e) {
+    const W = globalThis.SN_WALLET;
+    return Boolean(e && (CODICI_GIA_SCRITTI.includes(e.code) || rimedio(e) || e.code === 'CREDITO_FORNITORE' || (W && W.keyRefusalOf(e))));
+  }
+
   // La pagina che toglie l'ostacolo, già pronta da mostrare. Sta qui e non in
   // ogni superficie perché una frase che nomina una pagina e non ci porta è
   // muta per chi la legge da un sito qualunque (#663).
@@ -769,7 +784,7 @@
 
   global.SN_CHAT_ERRORS = {
     perIlRimedio, rimedioDellErrore, sintesiNonRiuscita,
-    friendly, sentence, fromResponse, dettagliDelTetto, isTransientNetwork, rimedio, rimedioPagina, rispostaInterrotta, troncata, motivoFine, eFraseInterrotta, fraseTagliata, erroreTagliata, erroreDelTaglio, campoDaJsonTagliato, testoDaInvolucro, involucroIntero, chiudiRecinto, recintoDaRiaprire, seguitoNelRecinto, FRASE_AZIONE_TAGLIATA, FERMATO_QUI, FERMATO_PRIMA, CHIEDI_SEGUITO, CHIEDI_SEGUITO_HOME, chiedeIlSeguito, CODICI_GIA_SCRITTI,
+    friendly, sentence, fromResponse, dettagliDelTetto, isTransientNetwork, rimedio, riprovareServe, haFraseSua, rimedioPagina, rispostaInterrotta, troncata, motivoFine, eFraseInterrotta, fraseTagliata, erroreTagliata, erroreDelTaglio, campoDaJsonTagliato, testoDaInvolucro, involucroIntero, chiudiRecinto, recintoDaRiaprire, seguitoNelRecinto, FRASE_AZIONE_TAGLIATA, FERMATO_QUI, FERMATO_PRIMA, CHIEDI_SEGUITO, CHIEDI_SEGUITO_HOME, chiedeIlSeguito, CODICI_GIA_SCRITTI,
     fraseNessunHost, motivoHostEsclusi, motivoNessunHost, motivoProduttoreGiu, NESSUN_HOST_MOTIVO, NESSUN_HOST_ZDR, RIMEDI_NESSUN_HOST, rimedioNessunHost,
     MOTIVO_CREDITI, motivoCrediti, rimedioCrediti, DOVE_ALTRO_MODELLO, ingressoRifiutato, rifiutoDelContenuto,
     rifiutoDelFornitore, RIFIUTI_DEL_FORNITORE, spegnimentoRifiutato,

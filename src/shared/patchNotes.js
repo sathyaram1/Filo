@@ -10,6 +10,9 @@
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
       version: '0.3.42', date: '2026-12-24',
+      features: [
+        { testo: 'Filo disegna le immagini che gli chiedi in chat («disegnami un gatto astronauta»), senza una tua chiave: arrivano in pochi secondi e contano nel limite settimanale come una risposta. Il modello si cambia in Opzioni, e si spegne dalle Preferenze o chiedendolo a Filo.', segnalazione: 3497 },
+      ],
       fixes: [
         { testo: 'Quando il blocco delle pubblicità di YouTube smette di funzionare, dalla terza scheda in poi i video partono subito col solo «Salta», senza restare fermi, ricaricarsi e ripetere l\'avviso. Il blocco torna da solo appena arrivano le regole nuove.', segnalazione: 1974 },
         { testo: 'Se scrivi in chat quando Filo non è ancora pronto, il nome del tasto «Apri Uso di Filo» dice che lì metti la tua chiave OpenRouter, e non parla più di un codice d\'invito che non serve.', segnalazione: 3332 },

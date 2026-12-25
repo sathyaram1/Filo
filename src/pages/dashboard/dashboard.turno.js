@@ -467,6 +467,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     // di conferma da sole (autoConfirm). Solo qui (nuova risposta), mai in
     // replay storico.
     Att.renderActions(filoBubble, r.actions || [], { onAck: chiudiConversazione, autoConfirm: true, activity: pending, shown, chat: msg.chatId });
+    offriRiprovaImmagine(filoBubble, r.actions || []);
     if (r.uscitaRifiuto) uscitaDelRifiuto(filoBubble, r.uscitaRifiuto);
     // L'ora della risposta nell'archivio: le righe nate dopo il turno la cercano, come nella chat riaperta (#1835.1).
     if (typeof r.ts === 'string' && r.ts) filoBubble.dataset.ts = r.ts;

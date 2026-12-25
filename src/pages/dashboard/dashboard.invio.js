@@ -286,15 +286,44 @@ async function riprendi() {
   threadHistory.push({ role: 'user', text: testo, interno: true });
   await runTurnAndContinue({ userMessage: testo, internal: true });
 }
-// Un turno finito senza risposta (#557): la frase la scrive il main, qui il «Continua» sotto e lo stesso «riprendi»
-// di un turno fermato sul tasto d'invio e nel tasto destro del blocco.
-function offriContinua(bolla, blocco, { interrotta = false, motivo = '', tettoPassi = false } = {}) {
+function rigaDeiTasti(bolla) {
   let riga = bolla.querySelector('.dash-bubble-actions');
   if (!riga) {
     riga = document.createElement('div');
     riga.className = 'dash-bubble-actions';
     bolla.appendChild(riga);
   }
+  return riga;
+}
+// I disegni del turno non riusciti per una causa che può passare (#3497): il motivo lo dice la risposta, il tasto porta
+// con sé quali rifare, perché sotto ce ne possono essere altri.
+function offriRiprovaImmagine(bolla, azioni) {
+  const testo = window.SN_IMMAGINI_RISPOSTA.chiediDiRifare(window.SN_IMMAGINI_RISPOSTA.daRifare(azioni));
+  if (!testo) return;
+  const riga = rigaDeiTasti(bolla);
+  const tasto = document.createElement('button');
+  tasto.type = 'button';
+  tasto.className = 'dash-action-btn dash-action-btn-primary dash-riprova-immagine';
+  tasto.textContent = '↻ Riprova';
+  tasto.title = 'Prova di nuovo a disegnarla';
+  tasto.addEventListener('click', async () => {
+    if (sending) return;
+    sending = true;
+    contaReazione('riprova');
+    chiudiRipresa();
+    aggiornaTasto();
+    tasto.remove();
+    if (!riga.childElementCount) riga.remove();
+    // La descrizione l'ha scritta il modello: ripeterla non la fa diventare una frase dell'utente.
+    threadHistory.push({ role: 'user', text: testo, interno: true, daModello: true });
+    await runTurnAndContinue({ userMessage: testo, internal: true, daModello: true });
+  });
+  riga.appendChild(tasto);
+}
+// Un turno finito senza risposta (#557): la frase la scrive il main, qui il «Continua» sotto e lo stesso «riprendi»
+// di un turno fermato sul tasto d'invio e nel tasto destro del blocco.
+function offriContinua(bolla, blocco, { interrotta = false, motivo = '', tettoPassi = false } = {}) {
+  const riga = rigaDeiTasti(bolla);
   const tasto = document.createElement('button');
   tasto.type = 'button';
   tasto.className = 'dash-action-btn dash-action-btn-primary dash-continua';

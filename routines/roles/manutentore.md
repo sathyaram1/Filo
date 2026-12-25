@@ -493,7 +493,8 @@ fretta.
   crediti, il modo di pagamento: sono dell'owner.
 - **Il server giudica, non tu:** Anthropic servito da Anthropic; pesi aperti secondo il catalogo del router letto in
   quel momento, con tutti gli host non esclusi a ritenzione zero; un modello stretto solo se è già nell'elenco per
-  nome. Un rifiuto dice la regola. Non cerchi un'altra strada: diventa una domanda all'owner con la scelta proposta e
+  nome; un modello di un produttore che fa solo immagini (quelli ammessi dalla politica), anche a pesi chiusi, servito
+  da chi lo fa e solo nella funzione che disegna (`image_gen`). Un rifiuto dice la regola. Non cerchi un'altra strada: diventa una domanda all'owner con la scelta proposta e
   i numeri.
 
 ### I modelli di servizio del server
