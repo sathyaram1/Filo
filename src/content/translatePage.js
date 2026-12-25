@@ -536,7 +536,10 @@
     tellFrames(runId, skipped, false);
     for (const [f, n] of [...tellFrames(runId, shown, true), ...tellFrames(runId, background, true, true)]) {
       if (!n) caricoAtteso.senzaNumero++;
-      if (global.SN_RIQUADRI_IN_ARRIVO?.caricato(f) === false) caricoAtteso.riquadri.set(f, n);
+      const caricato = global.SN_RIQUADRI_IN_ARRIVO?.caricato(f);
+      if (caricato === true) continue;
+      caricoAtteso.riquadri.set(f, n);
+      if (caricato !== false) caricoAtteso.ignoti.add(n);
     }
     // Chi non si farà vivo resta nel conto: `expected` sono i riquadri che si
     // VEDONO, e un rettangolo visibile che nessuno script raggiunge è
