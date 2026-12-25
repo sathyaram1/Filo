@@ -125,7 +125,7 @@ test('saldo, computer e vettori muti per cinque secondi: il modello della chat v
   const chiamata = await chiamataAlle(app, 1);
   console.log(`[non aspetta] modello chiamato ${chiamata.alle - t0} ms dopo l'invio`);
   expect(chiamata.alle - t0).toBeLessThan(300);
-  await finito(page);
+  await risposto(page, 'Seconda risposta.');
 });
 
 test('«quanta batteria ho?» riceve il valore di adesso, non quello di prima', async ({ app }) => {
