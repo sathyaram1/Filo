@@ -873,9 +873,10 @@ export async function esegui(argv, io = {}) {
     // Il testo di una domanda non fidata è testo esterno: la sessione si sporca PRIMA di stamparlo (#1148).
     if (a.cmd === 'mostra') {
       const r = await lettura({ op: 'mostra', id: a.id });
-      const riga = await sporcaPerLeDomande(sporca, `letta ${visibile(a.id)}`, [r.domanda]);
+      const dentro = (Array.isArray(r.assorbite) ? r.assorbite : []).filter((x) => x && x.senzaTesto !== true);
+      const riga = await sporcaPerLeDomande(sporca, `letta ${visibile(a.id)}`, [r.domanda, ...dentro]);
       if (riga) errore(riga);
-      scrivi(formattaDomanda(r.domanda, r.riferimenti));
+      scrivi(formattaDomanda(r.domanda, r.riferimenti, { assorbite: r.assorbite }));
       return 0;
     }
     if (a.cmd === 'elenco' && a.testata) {
