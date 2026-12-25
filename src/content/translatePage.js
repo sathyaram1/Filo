@@ -750,23 +750,27 @@
   function startWatchingReveal() {
     if (revealWatchOn) return;
     revealWatchOn = true;
-    // Il tasto di fuga chiude, non apre: è quello con cui si esce dal menu, e sporcare lì la risposta vorrebbe
-    // dire rifare la camminata a ogni apertura, cioè proprio dove il risparmio serve.
-    const tocco = (e) => {
-      if (e && e.type === 'keyup' && (e.key === 'Escape' || e.key === 'Esc')) return;
-      revealedDirty = true;
-      // Un clic fabbricato dal sito non apre niente per l'utente, e tradurre si paga.
-      if (!global.SN_FILO_UI?.gestoVero(e)) return;
-      if (!stessaRotta()) scrittoAlTocco = false;
-      toccoAlle = inUnCampo(e) ? 0 : Date.now();
-      rottaAlTocco = rotta();
-      forseAperta();
-    };
+    ascoltaTocchi(document);
+  }
+
+  // Il tasto di fuga chiude, non apre: è quello con cui si esce dal menu, e sporcare lì la risposta vorrebbe
+  // dire rifare la camminata a ogni apertura, cioè proprio dove il risparmio serve.
+  function tocco(e) {
+    if (e && e.type === 'keyup' && (e.key === 'Escape' || e.key === 'Esc')) return;
+    revealedDirty = true;
+    // Un clic fabbricato dal sito non apre niente per l'utente, e tradurre si paga.
+    if (!global.SN_FILO_UI?.gestoVero(e)) return;
+    if (!stessaRotta()) scrittoAlTocco = false;
+    toccoAlle = inUnCampo(e) ? 0 : Date.now();
+    rottaAlTocco = rotta();
+    forseAperta();
+  }
+  // Il tasto destro non entra: è lui ad aprire il menu, e segnarlo sporco a ogni apertura annullerebbe il
+  // risparmio proprio dove serve.
+  function ascoltaTocchi(doc) {
     try {
-      // Il tasto destro non entra: è lui ad aprire il menu, e segnarlo sporco a ogni apertura annullerebbe il
-      // risparmio proprio dove serve.
-      document.addEventListener('click', tocco, true);
-      document.addEventListener('keyup', tocco, true);
+      doc.addEventListener('click', tocco, true);
+      doc.addEventListener('keyup', tocco, true);
     } catch (_) {}
   }
 
