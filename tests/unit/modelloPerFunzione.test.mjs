@@ -140,7 +140,7 @@ test('una famiglia coi predefiniti: la conferma dice i ripieghi di ogni funzione
 });
 
 test('il confronto dei costi: pari, ignoto, e nessun confronto se è lo stesso modello', () => {
-  const ctx = { modo: 'dollari', listino: S.listinoDaCatalogo(CATALOGO), registro: {} };
+  const ctx = { listino: S.listinoDaCatalogo(CATALOGO), registro: {} };
   assert.equal(S.confronto(A.FILO_CHAT, { ref: 'deepseek', registry: REG }, { ref: 'deepseek', registry: REG }, ctx), '');
   const ignoto = S.confronto(A.FILO_CHAT, { ref: 'x/sconosciuto', registry: REG }, { ref: 'deepseek', registry: REG }, ctx);
   assert.match(ignoto, /Non so dire se costa più o meno/);
