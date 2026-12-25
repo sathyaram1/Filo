@@ -172,8 +172,7 @@ async function cerca(domanda, { vecchi = [], davanti = [], esiti = [], max, vett
   const giaRipescati = FC().giaDavanti(esiti);
   const tratti = FC().tratti(vecchi).filter((t) => !gia.has(t.chiave) && !giaRipescati.chiavi.has(t.chiave) && !giaRipescati.chat.has(t.chat));
   if (!tratti.length) return [];
-  // Con meno confronti di quanti ne vuole la vicinanza i vettori non decidono: aspettarli faceva scadere l'attesa del
-  // turno su una macchina lenta, e il ricordo che le parole trovano subito non arrivava (#3005).
+  // Con meno confronti di quanti ne vuole la vicinanza i vettori non decidono (#3005).
   if (tratti.length < FC().MIN_CONFRONTI_RICORDO) return perParole(tratti);
   const emb = await (vettore || vettoreDi(q));
   if (!emb) return perParole(tratti);
