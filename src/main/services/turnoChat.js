@@ -225,7 +225,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const scheda = sender && sender.wc;
   const { corsia, vettore } = turno.ctrl && soloParole && !ripresa
     ? Bozza.delTurno(scheda, userMessage, { signal: turno.ctrl.signal }) : { corsia: null, vettore: null };
-  if (!corsia && turnoDellUtente) Bozza.scarta(scheda);
+  if (!corsia && turnoDellUtente && !ripresa) Bozza.scarta(scheda);
   const comando = ComandoSubito.crea(corsia);
   const famiglie = ripresa ? ripresa.famiglie : FamiglieChieste.crea({
     messaggio: userMessage, corsia, soloParole, signal: turno.ctrl && turno.ctrl.signal, avvia: Corsia.avvia,
