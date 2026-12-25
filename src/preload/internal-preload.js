@@ -199,6 +199,7 @@ function loadContentScripts() {
   safe(path.join(CONTENT, 'redteamAttack.js'));
   safe(path.join(SHARED, 'tabColor.js'), 'SN_TAB_COLOR');
   safe(path.join(CONTENT, 'pageColor.js'));
+  safe(path.join(CONTENT, 'riquadriDaTradurre.js')); // #1290.5 — PRIMA di translatePage
   safe(path.join(CONTENT, 'translatePage.js'));
   safe(path.join(SHARED, 'ttsChunk.js'), 'SN_TTS_CHUNK');
   safe(path.join(SHARED, 'modelCaps.js'), 'SN_MODEL_CAPS');
