@@ -248,6 +248,7 @@ test('smista mostra: le altre domande vive sullo stesso feedback, provvisorie co
   assert.equal(await esegui(['smista', 'mostra'], f.io), 0);
   const testo = f.out.join('\n');
   assert.match(testo, /Contesto: Misurate cento chat: Kimi costa un terzo\./, 'chi smista legge il contesto della viva');
+  assert.match(testo, /Proposta per tutti i casi: Un modello solo per chat e riassunti\.\n\s+Contesto:/, 'la viva copre anche i casi che ha assorbito (#2542.1)');
   assert.match(testo, /D-243 \[aperta · illeggibile: il server non l'ha potuta aprire/, 'una illeggibile lo dice');
   assert.ok(!testo.includes('D-243 (senza titolo)'));
   assert.ok(!/[\u0000-\u0008\u000b-\u001f\u007f]/.test(testo));
