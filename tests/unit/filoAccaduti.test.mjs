@@ -409,7 +409,7 @@ const SEGNO_DAI_TASTI = {
     // #575 — dentro una pagina l'utente clicca e scrive da sé: è il sito, non un tasto di Filo.
     'ELEMENTI_PAGINA', 'CLICCA', 'SCRIVI_NELLA_PAGINA',
     // #781 — nelle altre applicazioni l'utente fa da sé con mouse e tastiera: un tasto di Filo non c'è.
-    'USA_COMPUTER',
+    'USA_COMPUTER', 'LEGGI_COMPUTER',
     'CANCELLA_MEMORIA', 'LEGGI_MEMORIA', 'ESEGUI_COMANDO', 'RIMUOVI_PROXY_TUTTE', 'TIENI_APERTA', 'STILE_PAGINA', 'RIPRISTINA_STILE_PAGINA',
     'ORDINA_DESKTOP', 'ELIMINA_FILE', 'SCHEDE_CHIUSE', 'RIPRENDI_AUDIO', 'PAUSA_AUDIO', 'MOSTRA_SCHEDA', 'IMMAGINI_WEB', 'GENERA_IMMAGINE',
     // #2249 — nella pagina Gestione l'owner salva coi suoi controlli, che non lasciano un segno nel filo.
