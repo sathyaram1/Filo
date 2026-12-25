@@ -93,8 +93,8 @@
     try { return { ...M.perLePagine(), posto }; } catch (_) { return null; }
   }
 
-  // Batteria, rete e Bluetooth di adesso (#873): li legge il main, senza modello. `undefined` dove il lettore
-  // non c'è (una pagina), `null` se c'è e non ha risposto.
+  // Batteria, rete e Bluetooth (#873): li legge il main, senza modello. `undefined` dove il lettore non c'è (una
+  // pagina), `null` se c'è e non ha risposto, o con `subito` non ha ancora letto niente.
   async function readSistema({ subito = false } = {}) {
     const M = global.SN_SISTEMA_MAIN;
     if (!M || typeof M.statoPerChat !== 'function') return undefined;
