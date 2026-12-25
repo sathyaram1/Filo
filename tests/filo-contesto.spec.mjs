@@ -882,7 +882,7 @@ test('una chat cancellata mentre si indicizzano le conversazioni vecchie non par
     return n;
   });
   await app.evaluate(() => globalThis.__turno);
-  await expect.poll(() => app.evaluate(() => globalThis.SN_RICORDI_FILO.indicizza([], '')), { timeout: 30_000 }).toBeUndefined();
+  await app.evaluate(() => globalThis.SN_RICORDI_FILO.completa());
   const info = await app.evaluate((_e, nCanc) => ({
     f: globalThis.SN_RICORDI_FILO.file(),
     mandatiDopo: globalThis.__embedTesti.slice(nCanc).filter((e) => e.testi.some((s) => /PAROLA-0(?!\d)/.test(s))).length,
