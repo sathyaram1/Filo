@@ -148,11 +148,19 @@
     } catch (_) { /* archivio non disponibile */ }
     return Promise.resolve(null);
   }
+  // Gli id dei fogli che l'editor ha aperto da sé, senza che nessuno li chiedesse: vivono solo qui (STORE.daSalvare).
+  const fogliDaSoli = new Set();
+  function foglioDaSolo() {
+    const f = blankFileSerialized();
+    fogliDaSoli.add(f.id);
+    return f;
+  }
   function writeCollection() {
-    localStorage.setItem(COLLECTION_KEY, JSON.stringify(collection));
+    const salvata = STORE.daSalvare(collection, fogliDaSoli);
+    localStorage.setItem(COLLECTION_KEY, JSON.stringify(salvata));
     try {
       if (window.chrome && chrome.storage && chrome.storage.local) {
-        Promise.resolve(chrome.storage.local.set({ [COLLECTION_KEY]: collection })).catch(() => {});
+        Promise.resolve(chrome.storage.local.set({ [COLLECTION_KEY]: salvata })).catch(() => {});
       }
     } catch (_) { /* mirror best-effort */ }
   }
@@ -188,18 +196,21 @@
   // Caricamento SINCRONO: il primo render è immediato e deterministico, i file scritti da Filo
   // si fondono dopo. NON rispecchia: scrivere il foglio bianco cancellerebbe i suoi appunti.
   function loadCollection() {
+    const raw = readCollectionRaw();
     collection = STORE.migrateToCollection({
-      collection: readCollectionRaw(),
-      legacyDoc: readLegacyDoc(),
+      collection: raw,
+      // Una collezione svuotata dall'utente è già migrata: il documento singolo di una volta non deve tornare.
+      legacyDoc: raw && Array.isArray(raw.files) ? null : readLegacyDoc(),
       idFactory: () => newId('file'),
-      blankFactory: blankFileSerialized,
+      blankFactory: foglioDaSolo,
     });
-    localStorage.setItem(COLLECTION_KEY, JSON.stringify(collection));
+    localStorage.setItem(COLLECTION_KEY, JSON.stringify(STORE.daSalvare(collection, fogliDaSoli)));
   }
 
   // Ricarica dall'archivio quando Filo ci ha scritto: fonde senza perdere le modifiche locali
   // in corso. Se l'utente stava modificando vince lui; l'appunto resta nello storico.
-  async function reloadFromArchive() {
+  // `apertura`: il foglio aperto da sé cede il posto ai documenti trovati. Dopo resta, o cambierebbe sotto gli occhi.
+  async function reloadFromArchive({ apertura = false } = {}) {
     const remoteRaw = await readArchivedCollection();
     const remoteFiles = (remoteRaw && Array.isArray(remoteRaw.files)) ? remoteRaw.files : null;
     if (!remoteFiles || !remoteFiles.length) {
@@ -210,10 +221,13 @@
     }
     if (doc) syncActiveIntoCollection();
     const remoteCol = STORE.migrateToCollection({ collection: remoteRaw });
+    const cede = apertura && !dirty && doc ? doc.id : null;
+    if (cede && fogliDaSoli.has(cede) && STORE.foglioIntatto(STORE.findFile(collection, cede))) STORE.removeFile(collection, cede);
     collection = mergeCollections(collection, remoteCol, dirty ? (doc && doc.id) : null);
-    const activeStored = STORE.findFile(collection, doc && doc.id) || STORE.activeFile(collection);
+    const stesso = STORE.findFile(collection, doc && doc.id);
+    const activeStored = stesso || STORE.activeFile(collection);
     if (activeStored && !dirty && doc
-      && JSON.stringify(activeStored.content) !== JSON.stringify(doc.content)) {
+      && (!stesso || JSON.stringify(activeStored.content) !== JSON.stringify(doc.content))) {
       activateFile(activeStored);
     } else {
       renderDocSwitcher();
@@ -578,6 +592,10 @@
   function activateFile(raw) {
     doc = parseStoredDoc(raw) || parseStoredDoc(blankFileSerialized());
     collection.activeId = doc.id;
+    // Lasciato intatto, il foglio aperto da sé non resta nell'elenco accanto ai documenti.
+    for (const id of [...fogliDaSoli]) {
+      if (id !== doc.id && STORE.foglioIntatto(STORE.findFile(collection, id))) { STORE.removeFile(collection, id); fogliDaSoli.delete(id); }
+    }
     // Stato di vista che non deve trascinarsi da un file all'altro.
     commenting = false;
     root.classList.remove('commenting');
@@ -820,7 +838,7 @@
     if (!res.removed) return;
     let createdBlankId = null;
     if (res.emptied) {
-      const file = STORE.addFile(collection, blankFileSerialized(), () => newId('file'));
+      const file = STORE.addFile(collection, foglioDaSolo(), () => newId('file'));
       createdBlankId = file.id; // il foglio vuoto va tolto se l'utente annulla
       activateFile(file);
     } else if (wasActive) {
@@ -4331,7 +4349,7 @@
   // nell'archivio (un appunto scritto da Filo a editor chiuso): lo si cerca di nuovo dopo la fusione.
   const fileChiesto = (() => { try { return new URLSearchParams(location.search).get('file') || ''; } catch (_) { return ''; } })();
   activateFile((fileChiesto && STORE.findFile(collection, fileChiesto)) || STORE.activeFile(collection));
-  const archivioLetto = reloadFromArchive().then(() => {
+  const archivioLetto = reloadFromArchive({ apertura: true }).then(() => {
     if (fileChiesto && STORE.findFile(collection, fileChiesto) && (!doc || doc.id !== fileChiesto)) switchToFile(fileChiesto);
     else if (doc && STORE.findFile(collection, doc.id)) segnaAperto();
   });

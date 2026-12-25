@@ -1411,32 +1411,33 @@
     return el === target || (el.contains && target && el.contains(target)) ? el : null;
   }
 
+  // Che cosa c'è sotto il tasto destro e dove incollerà «Incolla»: lo leggono da qui il menu normale e quello del
+  // correttore, prima di ogni attesa. `target`: l'elemento, quando il clic cade su un segno fuori dal suo campo.
+  function leggiIlPunto(mouse, target = realTarget(mouse)) {
+    // window.getSelection() non vede la selezione dentro <input>/<textarea>: la dà il nodo, per Taglia e Copia.
+    const selInfo = Extract.getSelectionWithSentence(target) || getInputSelectionInfo(target);
+    const contesto = detectContext(target, mouse.clientX, mouse.clientY);
+    const ospite = contesto.editable ? null : ospiteSigillato(target);
+    if (ospite) pasteContext = { kind: 'sigillato', el: ospite };
+    else if (contesto.editable) capturePasteContext(target);
+    else pasteContext = null;
+    return {
+      ...contesto, target, mouse,
+      editable: contesto.editable || !!ospite,
+      selInfo: selezioneSottoIlMouse(selInfo, mouse, contesto),
+    };
+  }
+
   async function openNormalMenuAt(e, sito = null) {
     // Timestamp del click destro: serve a onNextNativeSuggestion per decidere
     // se il broadcast `_spell:native` arrivato durante l'await sotto è già
     // pertinente a questa apertura del menu (altrimenti lo perdevamo).
     const openedAt = Date.now();
-    const target = realTarget(e);
-    let selInfo = Extract.getSelectionWithSentence(target);
-    // window.getSelection() non vede la selezione dentro <input>/<textarea>:
-    // recuperiamola dal nodo stesso così Taglia/Copia compaiono nel menu.
-    if (!selInfo) selInfo = getInputSelectionInfo(target);
-    const contesto = detectContext(target, e.clientX, e.clientY);
-    const {
-      linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers,
-    } = contesto;
-    let { editable } = contesto;
-    selInfo = selezioneSottoIlMouse(selInfo, e, { imgEl, linkEl, mediaEl });
-    const ospite = editable ? null : ospiteSigillato(target);
-    if (ospite) editable = true;
-    if (ospite) pasteContext = { kind: 'sigillato', el: ospite };
-    else if (editable) capturePasteContext(target);
-    else pasteContext = null;
+    const punto = leggiIlPunto(e);
+    const { selInfo, target } = punto;
     const clipboardHistory = await primaDelMenu(sito);
-    contaContesto(bandiereDelContesto({ selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, editable }));
-    const items = buildMenuItems({
-      selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target, sito, mouse: e,
-    });
+    contaContesto(bandiereDelContesto(punto));
+    const items = buildMenuItems({ ...punto, clipboardHistory, sito });
 
     // Slot riservato per la correzione ortografica nativa: nascosto finché
     // Electron non ci notifica via broadcast la parola misspelled e i
@@ -1962,23 +1963,12 @@
     }
   }
 
-  async function buildBaseItemsAt(mouseEvent, { senzaValuta = false, sito = null, minimoCorreggi = 1, scritte = [] } = {}) {
-    const target = realTarget(mouseEvent);
-    let selInfo = Extract.getSelectionWithSentence(target);
-    if (!selInfo) selInfo = getInputSelectionInfo(target);
-    const {
-      linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable,
-    } = detectContext(target, mouseEvent.clientX, mouseEvent.clientY);
-    selInfo = selezioneSottoIlMouse(selInfo, mouseEvent, { imgEl, linkEl, mediaEl });
-    // Il contesto d'incolla si cattura anche per i menu di correzione: senza, «Incolla»
-    // usava un contesto stantio e incollava all'inizio del campo.
-    if (editable) capturePasteContext(target);
-    else pasteContext = null;
+  // Le voci del menu normale per i menu del correttore. Il valore di un segnaposto sta sopra il campo, fuori da lui (#3436).
+  async function buildBaseItemsAt(editableEl, mouseEvent, { sito = null, ...opzioni } = {}) {
+    const cliccato = realTarget(mouseEvent);
+    const punto = leggiIlPunto(mouseEvent, editableEl.contains(cliccato) ? cliccato : editableEl);
     const clipboardHistory = await primaDelMenu(sito);
-    return buildMenuItems({
-      selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target, senzaValuta,
-      sito, mouse: mouseEvent, minimoCorreggi, scritte,
-    });
+    return buildMenuItems({ ...punto, clipboardHistory, sito, ...opzioni });
   }
 
   // Le voci del correttore (#2555): proposte e spiegazioni restano testo in cima, le azioni («Ignora», «Aggiungi al
@@ -2227,7 +2217,7 @@
     // «Correggi tutto» serve solo se c'è un altro errore oltre a questo, contato sul segno com'è quando la griglia si disegna.
     const correggibile = (s) => s && !s.dubbio && (s.segno === 'errore' || (s.tipo === 'segnaposto' && !s.cercando && s.correzioni?.length));
     const minimoCorreggi = () => 1 + [vivo.errore, vivo.suggerimento].filter(correggibile).length;
-    const items = await buildBaseItemsAt(mouseEvent, { senzaValuta: !!valutaQui, sito, minimoCorreggi, scritte: azioni });
+    const items = await buildBaseItemsAt(editableEl, mouseEvent, { senzaValuta: !!valutaQui, sito, minimoCorreggi, scritte: azioni });
     // La griglia in cima, poi le proposte e le spiegazioni del segno.
     const griglia = items.findIndex((it) => it && it.type === 'row');
     items.splice(griglia + 1, 0, ...testo);
@@ -2238,7 +2228,7 @@
   // chiesto adesso, che quando dice che è un errore mette la sua correzione in cima. Se non è un errore la riga resta
   // nascosta, o la proposta del dizionario se il dizionario non la conosce.
   async function openSpellWordMenu(editableEl, wordCtx, mouseEvent, sito = null) {
-    const items = await buildBaseItemsAt(mouseEvent, { sito });
+    const items = await buildBaseItemsAt(editableEl, mouseEvent, { sito });
     // Con la lingua del campo riconosciuta, le proposte del dizionario di Filo in quella lingua (#2756).
     const lingua = SpellCheck.linguaNelCampo ? SpellCheck.linguaNelCampo(editableEl, wordCtx.start) : '';
     let native = (!lingua && SpellCheck.getNativeSuggestions?.(wordCtx.word)) || [];
