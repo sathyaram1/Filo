@@ -76,12 +76,17 @@
   }
 
   // L'uso della settimana (#3148): Filo risponde a «quanto mi resta questa settimana?» con la percentuale e il giorno
-  // dell'azzeramento della pagina Uso di Filo. Un turno di chat aspetta una lettura al più un secondo e mezzo.
-  async function readSettimana({ fresco = false } = {}) {
+  // dell'azzeramento della pagina Uso di Filo. `subito`: l'ultimo valore, e la lettura nuova parte dietro (#3271).
+  // `fresco`: la lettura nuova, aspettata al più ATTESA_SETTIMANA_MS.
+  const ATTESA_SETTIMANA_MS = 5000;
+  async function readSettimana({ subito = false, fresco = false } = {}) {
     const M = global.SN_LIMITE_MAIN;
     if (!M || typeof M.perLePagine !== 'function') return null;
-    if (fresco && typeof M.leggi === 'function') {
-      try { await Promise.race([Promise.resolve(M.leggi()).catch(() => {}), new Promise((r) => setTimeout(r, 1500))]); } catch (_) {}
+    if ((subito || fresco) && typeof M.leggi === 'function') {
+      try {
+        const lettura = Promise.resolve(M.leggi(fresco ? { forza: true } : {})).catch(() => {});
+        if (fresco) await Promise.race([lettura, new Promise((r) => setTimeout(r, ATTESA_SETTIMANA_MS))]);
+      } catch (_) {}
     }
     let posto = null;
     try { posto = global.SN_INGRESSO_MAIN?.posto() || null; } catch (_) {}
