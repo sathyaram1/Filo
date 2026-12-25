@@ -34,6 +34,9 @@ function confermaDaEsito(res) {
   };
 }
 
+// Il modello risponde fra quadre all'avviso su dov'è finito il suo testo solo dopo averlo ricevuto (#1921.4).
+const senzaNote = ({ notes, risposta, sollecitato }, t, o) => (notes.length || risposta.length || sollecitato ? APezzi.senzaNotaAlSistema(t, o) : t);
+
 // Il punto per cui passa ogni testo di risposta che resta in chat o va in archivio: finita, fermata, fallita (#868.6,
 // #868.13). I collegamenti che il modello non avrebbe aperto senza un OK lo chiedono al clic; senza giudizio, tutti (#1505).
 async function giudicaCollegamenti(T, testo, fontiDelTesto = []) {
