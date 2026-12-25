@@ -7,7 +7,7 @@
 //  (B) senza conversazione è una notifica nella finestra che apre la pagina Uso di Filo; lo stesso calo non avvisa
 //      due volte, un saldo risalito sopra la soglia sì;
 //  (C) sopra le soglie, con la chiave propria o senza portafoglio: nessun avviso;
-//  (D) soglie, interruttore e spiegazione preparata si cambiano dalle Preferenze;
+//  (D) la spiegazione preparata si spegne dalle Preferenze (le soglie dell'avviso lì non si vedono più, #3148);
 //  (E) una home con la conversazione in una scheda dietro le altre non lo prende: arriva la notifica;
 //  (F) a parole, dopo l'avviso in chat, Filo vede i rimedi, li applica e li rimette come i pulsanti.
 
@@ -381,25 +381,13 @@ test('(C) sopra le soglie, con la chiave propria o senza portafoglio non c\'è a
   expect(crediti).toBe(null);
 });
 
-test('(D) le soglie e la spiegazione preparata si cambiano dalle Preferenze, e il valore fuori scala torna dentro', async ({ app, openTab }) => {
+test('(D) la spiegazione preparata alla selezione si spegne dalle Preferenze', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const pref = await openTab('filo://preferences/preferences.html');
-  await expect(pref.locator('#avvisoCreditiAttivo')).toBeChecked({ timeout: 15_000 });
-  await expect(pref.locator('#avvisoCreditiGiorni')).toHaveValue('2');
-  await expect(pref.locator('#avvisoCreditiPercento')).toHaveValue('10');
-  await expect(pref.locator('#spiegaAnticipata')).toBeChecked();
+  await expect(pref.locator('#spiegaAnticipata')).toBeChecked({ timeout: 15_000 });
   await pref.locator('#sec-crediti').scrollIntoViewIfNeeded();
   await pref.screenshot({ path: `${SHOTS}/preferenze.png` });
 
-  await pref.locator('#avvisoCreditiGiorni').fill('3.5');
-  await pref.locator('#avvisoCreditiGiorni').press('Tab');
-  await pref.locator('#avvisoCreditiPercento').fill('250');
-  await pref.locator('#avvisoCreditiPercento').press('Tab');
-  await expect(pref.locator('#avvisoCreditiPercento')).toHaveValue('100');
   await pref.locator('#spiegaAnticipata').uncheck();
-  await pref.locator('#avvisoCreditiAttivo').uncheck();
-  await expect.poll(() => app.evaluate(async () => {
-    const s = await globalThis.SN_STORAGE.getSettings();
-    return { ...s.avvisoCrediti, spiega: s.spiegaAnticipata.enabled };
-  }), { timeout: 10_000 }).toEqual({ attivo: false, giorni: 3.5, percento: 100, spiega: false });
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).spiegaAnticipata.enabled), { timeout: 10_000 }).toBe(false);
 });

@@ -9,7 +9,7 @@ import { performance } from 'node:perf_hooks';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawn, spawnSync } from './lib/lanci-nascosti.cjs';
 import { lottiPerRigaDiComando, costoArgomentoWindows } from './lib/riga-di-comando.mjs';
-import { senzaFirma } from './lib/git-senza-firma.cjs';
+import { conBashDiGit, senzaFirma } from './lib/git-senza-firma.cjs';
 import { passaAlNodeDelProgetto } from './lib/node-del-progetto.cjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -817,7 +817,7 @@ export const lanciaSorvegliato = (args, { env, avanzamento = null, finite = null
   c.on('close', (status, signal) => fine({ status, signal, fermo, appeso }));
 });
 
-const lancia = (args, temp, { avanzamento = null, finite = null } = {}, piu = {}) => lanciaSorvegliato(args, { env: { ...ambientePerITest(process.env, temp), ...piu }, avanzamento, finite });
+const lancia = (args, temp, { avanzamento = null, finite = null } = {}, piu = {}) => lanciaSorvegliato(args, { env: { ...conBashDiGit(ambientePerITest(process.env, temp)), ...piu }, avanzamento, finite });
 
 /** L'avviso di una corsa chiusa: un file fermo, o node --test appeso lui (`appeso`, il margine dopo cui si è visto). PURA. */
 export const testoDelFermo = (r) => (r.appeso ? testoRunnerAppeso(r.fermo, r.appeso)

@@ -58,12 +58,12 @@ async function vociDelMenu(app, id, marca) {
   }, id);
 }
 
-// Lo stato delle finestre con schede: Aiuto aperto sulla scheda davanti, barra laterale aperta.
+// Lo stato delle finestre con schede: Aiuto (la chat accanto alla pagina, #2259) a vista, barra laterale aperta.
 const finestre = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
   .filter((w) => w._filoTabs && !w.isDestroyed())
   .map((w) => {
-    const t = w._filoTabs.tabs.find((x) => x.id === w._filoTabs.activeId);
-    return { incognito: !!w._filoIncognito, visibile: w.isVisible(), aiuto: (t && t.aiuto && t.aiuto.pannello) || 'chiuso', barra: !!(w._filoTabs.barra && w._filoTabs.barra.aperta) };
+    const c = w._filoTabs.chatAccanto;
+    return { incognito: !!w._filoIncognito, visibile: w.isVisible(), aiuto: c.aperta && c.vista?.getVisible() ? 'aperto' : 'chiuso', barra: !!(w._filoTabs.barra && w._filoTabs.barra.aperta) };
   }));
 
 test('Alt+H col cursore nel campo della finestrella apre l\'Aiuto nella finestra da cui è nata, e il sito non riceve il tasto', async ({ app, openTab, testServer }) => {
@@ -72,6 +72,9 @@ test('Alt+H col cursore nel campo della finestrella apre l\'Aiuto nella finestra
   await apriFinestrella(app, sito, 'h2934a');
   await premiNellaFinestrella(app, 'h2934a', 'H', ['alt']);
   await expect.poll(async () => (await finestre(app)).map((f) => f.aiuto), { timeout: 10000, message: 'l\'Aiuto deve aprirsi nella finestra d\'origine' }).toEqual(['aperto']);
+  // La X dopo dice che i tasti arrivano al sito: Alt+H no.
+  await premiNellaFinestrella(app, 'h2934a', 'X', []);
+  await expect.poll(() => tastiArrivatiAlSito(app, 'h2934a'), { timeout: 5000 }).toContain('X');
   expect(await tastiArrivatiAlSito(app, 'h2934a')).not.toContain('Alt+H');
 });
 

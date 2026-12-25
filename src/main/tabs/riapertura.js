@@ -1,7 +1,10 @@
 // Le schede chiuse: l'archivio, la pila da riaprire, le schede che suonavano e l'audio.
 // Metodi nati da tabs.js: TabManager li aggancia al suo prototipo, `this` è il gestore delle schede.
 
-const { letturaNota, ultimoSuono } = require('./comuni');
+const { letturaNota } = require('./comuni');
+require('../../shared/audioState');
+const { ultimoSuono } = globalThis.SN_AUDIO_STATE;
+const Lettori = require('./lettoriDellaPagina');
 const { randomUUID } = require('node:crypto');
 const FileDelComputer = require('../services/fileDelComputer');
 const ChiusuraConCaselle = require('./chiusuraConCaselle');
@@ -10,7 +13,6 @@ const ContatoriFinestra = require('../services/contatoriFinestra');
 const Strade = require('../services/contatoriStrade');
 const Storia = require('./storia');
 const SchedeChiuse = require('./schedeChiuse');
-const { riquadroArrivato } = require('../services/riquadroArrivato');
 
 // Le finestre normali ne hanno una sola, come Chrome: una scheda chiusa in una finestra si riapre da un'altra.
 // L'incognito ne tiene una per finestra, che muore con lei; quella normale dimentica ciò che l'archivio cancella.
@@ -23,42 +25,6 @@ function pilaNormale() {
     A.suUscite((ids) => PILA_CHIUSE.dimentica(ids));
   }
   return PILA_CHIUSE;
-}
-
-// Una pulizia senza giudizio che Filo sa spiegare da sé: la frase va all'utente così com'è, il codice dice dove si rimedia.
-// Preme play nella pagina (#1397). Il clic finto sulla finestra libera il blocco dell'autoplay delle schede riaperte
-// (#145, page-preload.js): lì play() verrebbe rimesso in pausa subito.
-const PREMI_PLAY_JS = `(async () => {
-  try { window.dispatchEvent(new Event('pointerdown')); } catch (_) {}
-  const media = Array.from(document.querySelectorAll('video, audio')).filter((m) => m.currentSrc || m.src);
-  if (!media.length) return 'nessuno';
-  if (media.some((m) => !m.paused && !m.ended)) return 'suona';
-  const m = media.find((x) => x.currentTime > 0 && !x.ended) || media[0];
-  try { await m.play(); return m.paused ? 'bloccato' : 'suona'; } catch (_) { return 'bloccato'; }
-})()`;
-
-const PREMI_PAUSA_JS = `(() => {
-  let n = 0;
-  for (const m of document.querySelectorAll('video, audio')) {
-    if (!m.paused && !m.ended) { try { m.pause(); n += 1; } catch (_) {} }
-  }
-  return n;
-})()`;
-
-// Senza il gesto dell'utente (#737.1): play() non ne ha bisogno, l'autoplay delle schede è libero.
-async function premiPlay(wc) {
-  if (!wc || wc.isDestroyed()) return 'nessuno';
-  let riquadri = [];
-  try { riquadri = wc.mainFrame ? wc.mainFrame.framesInSubtree : []; } catch (_) {}
-  let esito = 'nessuno';
-  for (const f of riquadri) {
-    if (!riquadroArrivato(f)) continue;
-    let r = 'nessuno';
-    try { r = await f.executeJavaScript(PREMI_PLAY_JS, false); } catch (_) {}
-    if (r === 'suona') return r;
-    if (r === 'bloccato') esito = r;
-  }
-  return esito;
 }
 
 class RiaperturaSchede {
@@ -231,13 +197,7 @@ class RiaperturaSchede {
 
   // Come `riapriChiusa`, con tutte quelle tornate: un gruppo chiuso da un gesto solo torna intero (#2376). { id, ids }.
   async riapriChiuse({ tasto = '' } = {}) {
-    const pila = this._pilaChiuse();
-    const dallaPila = pila.prendiGruppo();
-    let voci = dallaPila;
-    if (!voci.length) {
-      const e = await this._chiusaDallArchivio();
-      voci = e ? await this._gruppoDallArchivio(e) : [];
-    }
+    const { voci, daPila } = await this._prossimeChiuse({ prendi: true });
     if (!voci.length) {
       try {
         this.win.webContents.send('shell:toast', { text: 'Nessuna scheda chiusa da riaprire', opts: { unica: 'nessuna-chiusa', tipo: 'nessuna_chiusa' } });
@@ -250,7 +210,7 @@ class RiaperturaSchede {
     // Dalla chiusa per ultima: ognuna rientra al posto che aveva fra quelle rimaste, e la fila torna com'era.
     for (const v of voci) {
       const opts = v === davanti ? {} : { activate: false, rinvia: true };
-      const id = dallaPila.length ? await this._riapriDallaPila(v, opts) : await this.riapriDallArchivio(v, opts);
+      const id = daPila ? await this._riapriDallaPila(v, opts) : await this.riapriDallArchivio(v, opts);
       if (!id) continue;
       ids.push(id);
       if (v === davanti) idDavanti = id;
@@ -269,9 +229,26 @@ class RiaperturaSchede {
     try { return this._pilaChiuse().gruppoDallArchivio(await A.listMeta(), e); } catch (_) { return [e]; }
   }
 
+  // Quali schede chiuse tornano adesso: l'unica scelta, per chi le riapre e per chi le nomina prima (#2371.1). `prendi`
+  // le toglie dalla pila prima di ogni attesa, o due tasti di fila riaprirebbero le stesse.
+  async _prossimeChiuse({ prendi = false } = {}) {
+    const pila = this._pilaChiuse();
+    const voci = prendi ? pila.prendiGruppo() : pila.guardaGruppo();
+    if (voci.length) return { voci, daPila: true };
+    const e = await this._chiusaDallArchivio();
+    return { voci: e ? await this._gruppoDallArchivio(e) : [], daPila: false };
+  }
+
+  // Quella che `riapriChiuse` porterebbe davanti adesso, senza riaprirla: { chiave, url, titolo, quante }, o null.
+  async prossimaChiusa() {
+    const { voci } = await this._prossimeChiuse();
+    const v = SchedeChiuse.davantiFra(voci);
+    return v ? { chiave: v.chiave || v.id, url: v.url || '', titolo: v.titolo || v.title || '', quante: voci.length } : null;
+  }
+
   // Se `riapriChiusa` ridarebbe qualcosa adesso: la voce «Riapri scheda chiusa» è spenta senza (#1695).
   async ciSonoChiuse() {
-    return this._pilaChiuse().quante > 0 || !!(await this._chiusaDallArchivio());
+    return (await this._prossimeChiuse()).voci.length > 0;
   }
 
   async _chiusaDallArchivio() {
@@ -314,8 +291,8 @@ class RiaperturaSchede {
     return p ? this.tabs.find((t) => pagina(t.url) === p) || null : null;
   }
 
-  // Fa ripartire l'audio della scheda: la carica se era rinviata e preme play sul lettore fermo, anche dentro un
-  // riquadro, finché la pagina non ne mostra uno o scade `tetto`. 'suona', 'nessuno' o 'bloccato' (rifiutato dalla pagina).
+  // Fa ripartire l'audio della scheda: la carica se era rinviata e preme play sul lettore fermo, ovunque la pagina lo
+  // tenga, finché la pagina non ne mostra uno o scade `tetto`. 'suona', 'nessuno' o 'bloccato' (rifiutato dalla pagina).
   async riprendiAudio(id, { tetto = 12_000 } = {}) {
     const tab = this.tabs.find((t) => t.id === id);
     if (!tab) return 'nessuno';
@@ -323,27 +300,19 @@ class RiaperturaSchede {
     const fine = Date.now() + tetto;
     let esito = 'nessuno';
     while (this.tabs.includes(tab)) {
-      esito = await premiPlay(tab.view.webContents);
+      esito = await Lettori.premiPlay(tab.view.webContents);
       if (esito !== 'nessuno' || Date.now() >= fine) break;
       await new Promise((r) => setTimeout(r, 600));
     }
     return esito;
   }
 
-  // Ferma ogni lettore che suona nella scheda, anche dentro un riquadro: quanti ne ha fermati.
+  // Ferma ogni lettore che suona nella scheda, ovunque la pagina lo tenga: quanti ne ha fermati.
   async pausaAudio(id) {
     const tab = this.tabs.find((t) => t.id === id);
     let wc = null;
     try { wc = tab && tab.view.webContents; } catch (_) {}
-    if (!wc || wc.isDestroyed()) return 0;
-    let riquadri = [];
-    try { riquadri = wc.mainFrame ? wc.mainFrame.framesInSubtree : []; } catch (_) {}
-    let n = 0;
-    for (const f of riquadri) {
-      if (!riquadroArrivato(f)) continue;
-      try { n += Number(await f.executeJavaScript(PREMI_PAUSA_JS, false)) || 0; } catch (_) {}
-    }
-    return n;
+    return Lettori.premiPausa(wc);
   }
 
   // #884 — riaperta una scheda chiusa, la sua pagina c'è ancora? 'ok', 'sparita' (404, 410, server in errore, rete)

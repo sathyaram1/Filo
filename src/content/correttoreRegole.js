@@ -56,22 +56,51 @@
   ];
   // Indirizzi, email, menzioni, etichette e codice fra apici inversi: lì una «parola» non è una parola da correggere.
   // Anche un dominio senza indirizzo intorno («amazon.it», #1655), col suffisso minuscolo e non di sole x: «andato.Poi»
-  // è uno spazio dimenticato, «x.xxx» un numero da cercare.
+  // è uno spazio dimenticato, «x.xxx» un numero da cercare. Così «fnito.dell'anno», ma non «amazon.com's».
+  const DOMINIO = /(?<![\p{L}\p{N}@._%+-])(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?\.)+(?!x+(?![\p{L}\p{N}]))\p{Ll}{2,}(?![\p{L}\p{N}_-]|\.[\p{L}\p{N}]|['’](?!s(?!\p{L}))\p{L})/gu;
   const ZONE = [
     /\b(?:https?:\/\/|www\.)[^\s<>"]+/giu,
     /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu,
     /(?<![\p{L}\p{N}])[@#][\p{L}\p{N}_]+/gu,
     /`[^`\n]+`/g,
     /(?<![\p{L}\p{N}@])[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+\/\S*/gu,
-    /(?<![\p{L}\p{N}@._%+-])(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?\.)+(?!x+(?![\p{L}\p{N}]))\p{Ll}{2,}(?![\p{L}\p{N}_-]|\.[\p{L}\p{N}])/gu,
+    DOMINIO,
     ...ZONE_DI_FILO,
   ];
-  function zoneDi(testo, lista) {
+  function zoneDi(testo, lista, attaccati = null) {
     const out = [];
-    for (const re of lista) for (const m of String(testo ?? '').matchAll(re)) out.push([m.index, m.index + m[0].length]);
+    for (const re of lista) {
+      for (const m of String(testo ?? '').matchAll(re)) {
+        if (re === DOMINIO && attaccati && attaccati.has(m.index)) continue;
+        out.push([m.index, m.index + m[0].length]);
+      }
+    }
     return out;
   }
-  const zoneEscluse = (testo) => zoneDi(testo, ZONE);
+  // `attaccati`: dove cominciano le forme di dominio che sono una frase senza lo spazio dopo il punto (#1690.1).
+  const zoneEscluse = (testo, attaccati = null) => zoneDi(testo, ZONE, attaccati);
+
+  // Le forme di dominio che potrebbero essere due parole: «sono stnaco.no grazie». Se lo sono lo dice il main
+  // (puntoAttaccato.js); qui si tolgono quelle che il testo intorno dà già per indirizzi: sole sulla riga, dopo «su» o
+  // «sito», dentro un percorso, con una porta.
+  const ANNUNCIA_SITO = /(?:^|[^\p{L}])(?:su|sul|sito|dominio|indirizzo|link|visita|apri|website|site|visit|open|on)[ :]+["'“«(]?$/iu;
+  function puntiStretti(testo) {
+    testo = String(testo ?? '');
+    const out = [];
+    for (const m of testo.matchAll(DOMINIO)) {
+      const nome = m[0];
+      const start = m.index;
+      const end = start + nome.length;
+      if (nome.indexOf('.') !== nome.lastIndexOf('.')) continue;
+      if (/[/\\]/.test(testo[start - 1] || '') || /^[:?#/\\=]\S/.test(testo.slice(end, end + 2))) continue;
+      const riga = testo.lastIndexOf('\n', start - 1) + 1;
+      const fine = testo.indexOf('\n', end);
+      if (!conContenuto(testo.slice(riga, start)) && !conContenuto(testo.slice(end, fine < 0 ? testo.length : fine))) continue;
+      if (ANNUNCIA_SITO.test(testo.slice(Math.max(riga, start - 20), start))) continue;
+      out.push({ start, end, nome });
+    }
+    return out;
+  }
 
   function parole(testo) {
     const out = [];
@@ -94,6 +123,9 @@
       'some any all more most other such only also because while think know get got like really much many well even ' +
       'my').split(' ')),
   };
+  // Le parole grammaticali che sono anche domini di paese e che SPIE lascia fuori perché stanno nelle due lingue.
+  const BREVI = { it: new Set('no me in su so li ne vi do'.split(' ')), en: new Set('no me in so am as do us one now'.split(' ')) };
+  const grammaticale = (parola, lingua) => !!SPIE[lingua] && (SPIE[lingua].has(parola) || BREVI[lingua].has(parola));
   // Le lingue che il correttore riconosce: l'elenco è questo, e i nomi per il modello lo seguono (sentinella in
   // tests/unit/correttoreLingua.test.mjs).
   const LINGUE = Object.freeze(Object.keys(SPIE));
@@ -214,9 +246,9 @@
   // `sbagliata(parola, start)`: il dizionario, nella lingua del punto; `nota(parola)`: le parole che Filo sa giuste
   // (dizionario personale, scarti del modello). Una parola attaccata a cifre («2m», «x86») non si chiede. `attende`: il
   // candidato parte verso il modello ma non si disegna finché il modello non lo conferma.
-  function candidatiDizionario(testo, { sbagliata, nota = () => false } = {}) {
+  function candidatiDizionario(testo, { sbagliata, nota = () => false, attaccati = null } = {}) {
     if (typeof sbagliata !== 'function') return [];
-    const fuori = zoneEscluse(testo);
+    const fuori = zoneEscluse(testo, attaccati);
     const out = [];
     for (const { start, end, parola } of parole(testo)) {
       if (parola.replace(/['’-]/g, '').length < 2) continue;
@@ -287,8 +319,8 @@
     return aperta;
   }
 
-  function erroriFissi(testo) {
-    const fuori = zoneEscluse(testo);
+  function erroriFissi(testo, { attaccati = null } = {}) {
+    const fuori = zoneEscluse(testo, attaccati);
     const out = [];
     for (const { start, end, parola } of parole(testo)) {
       if (/['’]$/.test(parola) && chiudeVirgolette(testo, start)) continue;
@@ -795,7 +827,7 @@
   const chiaveVerdetto = (it) => `${it.fonte}\u0001${String(it.segment || '').replace(/’/g, "'").toLowerCase()}`;
 
   global.SN_CORRETTORE = {
-    REGIONE_MAX, TESTO_INTERO_MAX, FISSI, chiudeVirgolette, ossatura, comeScritto, zoneEscluse, parole, LINGUE, linguaDi, lingueDelTesto, linguaIn, linguaFra,
+    REGIONE_MAX, TESTO_INTERO_MAX, FISSI, chiudeVirgolette, ossatura, comeScritto, zoneEscluse, puntiStretti, grammaticale, parole, LINGUE, linguaDi, lingueDelTesto, linguaIn, linguaFra,
     candidatiDizionario, ripetizioni, erroriFissi,
     senzaSovrapposti, parolaAlCursore, regioneNuova, conRiaperta, daGiudicare, aFrasiIntere, ultimaFineFrase, testoDaRileggere,
     leggiRighe, senzaRighe, trovaPezzo, restringi, segniDaRisposta, chiaveVerdetto, GRAMMATICALI, CERTO, segnaposti, xDelPezzo,

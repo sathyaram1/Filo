@@ -23,6 +23,7 @@
   <script src="filo://shared/comboBox.js"></script>
   <script src="filo://shared/modelChainEditor.js"></script>
   <script src="filo://shared/icons.js"></script>
+  <script src="filo://shared/iconeMoto.js"></script>
   <script src="filo://shared/paneLayout.js"></script>
   <!-- Prima di feedback.js: i campi della fila che la lista chiede sono un suo dato (CAMPI_FILA). -->
   <script src="filo://shared/feedbackTransitions.js"></script>
@@ -1538,20 +1539,25 @@
        barra. `[hidden]` va riaffermato o `display:flex` se lo mangia. */
     .mg-actions-group { display: flex; align-items: center; min-width: 0; }
     .mg-actions-group[hidden] { display: none; }
-    /* Tasti dell'owner su UNA riga a ogni larghezza (#1034): se non entrano cedono gli spazi, poi la riga scorre di lato
-       e nessun tasto sparisce o perde il nome. Chi ha messo il segno resta fuori e va sotto da solo. */
+    /* Tasti dell'owner tutti in vista a ogni larghezza (D-31): se non entrano cedono gli spazi, poi va a capo la fila, coi
+       nomi interi. I gruppi non fanno scatola, o andrebbero a capo interi lasciando un buco nella prima riga. */
     .mg-owner { container-type: inline-size; }
     .mg-owner-tasti {
       --mg-tasti-gap: 10px; --mg-tasti-pad: 12px;
-      display: flex; align-items: center; gap: var(--mg-tasti-gap);
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--mg-tasti-gap);
       flex: 0 1 auto; min-width: 0;
-      overflow-x: auto; scrollbar-width: thin;
     }
-    .mg-owner-tasti .mg-actions-group,
-    .mg-owner-tasti .mg-actions-row { flex: none; flex-wrap: nowrap; gap: var(--mg-tasti-gap); }
+    .mg-owner-tasti .mg-actions-group:not([hidden]),
+    .mg-owner-tasti .mg-actions-row { display: contents; }
     #mgOwnerBar .mg-owner-tasti button {
-      flex: none; white-space: nowrap;
-      padding-left: var(--mg-tasti-pad); padding-right: var(--mg-tasti-pad);
+      flex: none; padding-left: var(--mg-tasti-pad); padding-right: var(--mg-tasti-pad);
+    }
+    /* Le attese hanno il loro tetto, più stretto, coi puntini. */
+    #mgOwnerBar .mg-owner-tasti button:not(.mg-attese-toggle) { max-width: 100%; box-sizing: border-box; }
+    /* Largo quanto la sua scritta più lunga: stringendosi a «Fidato» risalirebbe di riga, via da sotto il puntatore. */
+    .mg-owner-tasti .mg-fiducia-btn { text-align: center; }
+    .mg-owner-tasti .mg-fiducia-btn::after {
+      content: attr(data-larga); display: block; height: 0; overflow: hidden; visibility: hidden;
     }
     @container (max-width: 860px) { .mg-owner-tasti { --mg-tasti-gap: 8px; --mg-tasti-pad: 10px; } }
     @container (max-width: 720px) { .mg-owner-tasti { --mg-tasti-gap: 6px; --mg-tasti-pad: 8px; } }
@@ -1665,7 +1671,7 @@
     .mg-attese-toggle[hidden] { display: none; }
     .mg-attese-toggle.mg-attese-piena { border-color: var(--sn-accent, #c8763c); color: var(--sn-accent, #c8763c); }
     /* Coi numeri il tasto non allunga la fila: il resto finisce nei puntini, e tutti col loro stato stanno nell'elenco sotto. */
-    .mg-attese-toggle { max-width: 9.5em; overflow: hidden; text-overflow: ellipsis; }
+    .mg-attese-toggle { max-width: 9.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .mg-attese { display: flex; flex-direction: column; gap: 8px; }
     .mg-assorbite {
       display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px;
@@ -2423,14 +2429,13 @@
             <div class="mg-thread" id="mgThread"></div>
             <!-- Alle domande di Claude si risponde solo dal pannello del rombo verde, che si apre da sé (#1061). -->
 
-            <!-- Tutti i tasti dell'owner su UNA riga: impilati in tre blocchi schiacciavano in alto la conversazione. -->
+            <!-- Tutti i tasti dell'owner in UNA fila: impilati in tre blocchi schiacciavano in alto la conversazione. -->
             <div class="mg-owner" id="mgOwnerBar" hidden>
               <!-- Il commento di revisione sta SOPRA la riga, perché è ciò che il tasto spedisce. Altrove è nascosto. -->
               <textarea id="mgAcceptComment" class="mg-accept-comment" rows="2"
                 placeholder="Commento (opzionale): perché lo sblocchi…" hidden></textarea>
 
               <div class="mg-owner-row">
-                <!-- I tasti non vanno mai a capo (#1034): quando non entrano si stringono, vedi `.mg-owner-tasti`. -->
                 <div class="mg-owner-tasti">
                 <!-- Quali siano le azioni di stato lo dice la tabella condivisa MR.ownerActions, non questa pagina. Il gruppo
                    sparisce quando lo stato non si legge: su una segnalazione cifrata la macchina se lo inventerebbe. -->
@@ -2454,14 +2459,14 @@
                       aria-expanded="false" aria-controls="mgAttese" hidden>⏳ Aspetta</button>
                     <!-- «Segna fidato» (#1148): al posto di «Fondi senza chiedermelo» e di «È mio». Lo scrive il server;
                        premuto = fidato, e un clic la toglie. Testi e visibilità dal JS. -->
-                    <button type="button" class="mg-star-btn mg-fiducia-btn" id="mgFiduciaBtn" aria-pressed="false" hidden>🤝 Segna fidato</button>
+                    <button type="button" class="mg-star-btn mg-fiducia-btn" id="mgFiduciaBtn" data-larga="🤝 Segna fidato" aria-pressed="false" hidden>🤝 Segna fidato</button>
                   </div>
                 </div>
                 </div>
               </div>
 
-              <!-- Le radici della fiducia (#1918): i testi esterni da cui discende, ognuna si timbra da sé. Fuori dalla fila
-                 dei tasti, che scorre di lato: lì le ultime finivano fuori vista. Dal JS. -->
+              <!-- Le radici della fiducia (#1918): i testi esterni da cui discende, ognuna si timbra da sé. Sotto la fila
+                 dei tasti, non dentro: quante sono dipende dai dati. Dal JS. -->
               <div class="mg-radici mg-radici--riga" id="mgRadici" hidden></div>
 
               <!-- «Il segno era un errore» (#922): la conferma dice cosa cambia, subito sotto il tasto. Testi dal JS. -->

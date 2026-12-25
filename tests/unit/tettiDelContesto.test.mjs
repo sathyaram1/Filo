@@ -20,7 +20,8 @@ for (const m of loader.matchAll(/require\(path\.join\(SHARED, '([^']+)'\)\)/g)) 
 const FC = globalThis.SN_FILO_CONTESTO;
 // +150 per la segnalazione scritta senza dati dell'utente (#1669): una frase, nella parte in cache.
 // +210 per il rifiuto del modello (#2923): tre frasi, nella parte in cache.
-const TETTO_PARTE_FISSA = 8860;
+// +140 per il segno «chiesto» o «discusso» sotto una mancanza (#2371.1): una frase, nella parte in cache.
+const TETTO_PARTE_FISSA = 9000;
 // +300 per guarda, clicca e scrivi nelle pagine (#575): tre righe già ridotte all'osso, nella parte in cache.
 // +100 per le chat di un'app di messaggi osservata (#2984): due parametri e mezza riga, nella parte in cache.
 // +200 per filo_su_di_se(dichiara) (#533): una riga e l'elenco delle famiglie, nella parte in cache.
@@ -30,7 +31,8 @@ const TETTO_PARTE_FISSA = 8860;
 // +255 per agire sulle altre applicazioni (#781): una riga e sei parametri nuovi, nella parte in cache.
 // +30 per portare la home a una conversazione (#3031): un valore e otto parole, nella parte in cache.
 // +70 per portare l'utente alla scelta di Filo come programma delle pagine HTML (#2871): una riga, nella parte in cache.
-const TETTO_STRUMENTI = 10100;
+// +60 per rimettere al suo posto un file dal cestino (#1909.2): una riga senza parametri nuovi, nella parte in cache.
+const TETTO_STRUMENTI = 10160;
 const token = (s) => FC.stimaToken(s);
 
 // Misure del 07/10 col contatore di Anthropic su claude-haiku-5-5 (circa 2,1 caratteri per token). Una stima più bassa

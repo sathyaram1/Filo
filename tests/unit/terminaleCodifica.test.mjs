@@ -74,7 +74,8 @@ test('il preludio di PowerShell mette in UTF-8 sia la console sia la pipeline', 
 
 test('il preludio di cmd passa alla tabella 65001 senza stampare niente', () => {
   const p = T.PRELUDI_CODIFICA.cmd;
-  assert.match(p, /chcp 65001/);
+  // Col percorso intero: per nome cmd avvierebbe prima un `chcp.bat` della cartella di lavoro (#2312.1).
+  assert.match(p, /^%SystemRoot%\\System32\\chcp\.com 65001/);
   // Senza redirezione, «Tabella codici attiva: 65001» finirebbe in testa
   // all'output di ogni comando.
   assert.match(p, />nul/);
@@ -169,7 +170,7 @@ test('la shell persistente antepone gli stessi preludi (nessuna copia a mano)', 
   assert.match(src, /PRELUDI_CODIFICA\.cmd\}prompt FILO_RDY_/);
   assert.match(src, /PRELUDI_CODIFICA\.powershell\}"FILO_RDY_/);
   // Nessuna seconda copia delle stringhe: devono venire da terminal.js.
-  assert.ok(!/chcp 65001/.test(src), 'il preludio di cmd va preso da terminal.js, non ricopiato');
+  assert.ok(!/chcp(?:\.com)? 65001/.test(src), 'il preludio di cmd va preso da terminal.js, non ricopiato');
   assert.ok(!/OutputEncoding/.test(src), 'il preludio di PowerShell va preso da terminal.js, non ricopiato');
 });
 

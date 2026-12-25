@@ -283,26 +283,13 @@
   // I file che un comando spedisce: curl, wget, scp, rsync, Invoke-WebRequest.
   function fileCheEscono(prog, parole) {
     const out = [];
-    const valore = (i, nome) => { const t = parole[i]; return t.length > nome.length && t.startsWith(`${nome}=`) ? t.slice(nome.length + 1) : parole[i + 1]; };
-    for (let i = 1; i < parole.length; i++) {
-      const t = parole[i];
-      if (prog === 'curl') {
-        if (/^(?:-T|--upload-file)(?:=|$)/.test(t) || /^-T./.test(t)) out.push(/^-T./.test(t) ? t.slice(2) : valore(i, t.split('=')[0]));
-        else if (/^(?:-d|--data|--data-binary|--data-ascii|--data-urlencode|--json)(?:=|$)/.test(t)) {
-          const v = String(valore(i, t.split('=')[0]) || '');
-          const m = /^(?:[^@=]*=)?@(.+)$|^[^=@]*@(.+)$/.exec(v);
-          if (m) out.push(m[1] || m[2]);
-        } else if (/^-d@/.test(t)) out.push(t.slice(3));
-        else if (/^(?:-F|--form|--form-string)(?:=|$)/.test(t)) {
-          const m = /^[^=]*=[@<]([^;]+)/.exec(String(valore(i, t.split('=')[0]) || ''));
-          if (m) out.push(m[1]);
-        }
-      } else if (prog === 'wget') {
-        const m = /^--(?:post-file|body-file)=(.+)$/.exec(t);
-        if (m) out.push(m[1]); else if (t === '--post-file' || t === '--body-file') out.push(parole[i + 1]);
-      } else if (/^(?:invoke-webrequest|iwr|invoke-restmethod|irm)$/.test(prog)) {
-        if (/^-infile$/i.test(t)) out.push(parole[i + 1]);
+    if (prog === 'curl' || prog === 'wget') {
+      for (const { nome, valore } of P.opzioniDiRete(prog, parole.slice(1))) {
+        const v = nome && P.valoreDiRete(prog, nome, valore);
+        if (v && v.esce) out.push(...v.file);
       }
+    } else if (/^(?:invoke-webrequest|iwr|invoke-restmethod|irm)$/.test(prog)) {
+      parole.forEach((t, i) => { if (/^-infile$/i.test(t)) out.push(parole[i + 1]); });
     }
     // Le copie verso un servizio di archiviazione: il file locale sta prima della destinazione remota.
     const servizio = (prog === 'aws' && /^s3$/i.test(parole[1] || '') && /^(?:cp|mv|sync)$/i.test(parole[2] || '')) ? parole.slice(3)
@@ -625,7 +612,7 @@
     let motivo = '';
     for (const m of String(cmd).matchAll(REDIREZIONE)) {
       const t = m[2].replace(/^["']|["']$/g, '');
-      if (!t || t.startsWith('&') || /^(?:\/dev\/null|nul|\$null)$/i.test(t)) continue;
+      if (!t || t.startsWith('&') || P.eDispositivo(t, c)) continue;
       const p = posto(t, c);
       if (!p) continue;
       if (p.ingresso) { costo = 4; motivo = M.ingresso; }

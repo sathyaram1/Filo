@@ -255,6 +255,25 @@
       });
   }
 
+  // Una risposta fermata a metà: il testo e, a parte, la riga che lo dice ('' se è intera). La riga può stare da sola:
+  // il tetto finito nel ragionamento prima di una parola (#1302).
+  function rispostaDivisa(reply) {
+    const righe = str(reply).split('\n');
+    const ultima = righe[righe.length - 1];
+    return global.SN_CHAT_ERRORS?.eFraseInterrotta?.(ultima)
+      ? { testo: righe.slice(0, -1).join('\n'), nota: ultima }
+      : { testo: str(reply), nota: '' };
+  }
+
+  // La domanda in `i` è la richiesta di «Continua»: la scrive Filo, quindi resta per il modello ma non si mostra come
+  // parole dell'utente. Si ricava dal testo e dalla risposta interrotta sopra, così vale anche per le chat già salvate.
+  function eSeguito(msgs, i) {
+    const m = msgs[i];
+    const prima = msgs[i - 1];
+    return !!m && m.who === 'user' && !!m.text && m.text === global.SN_CHAT_ERRORS?.CHIEDI_SEGUITO
+      && !!prima && prima.who === 'bot' && !!rispostaDivisa(prima.reply).nota;
+  }
+
   // Le carte che la chat mostra o cita, dalla bolla più recente: è l'ordine in cui servono a chi guarda.
   function cardIdsOf(msgs) {
     const seen = new Set();
@@ -272,5 +291,6 @@
 
   global.SN_DECK_CHAT = {
     MAX_MESSAGES, SORTS, cleanMessage, cleanChat, fits, forReading, applyEdit, historyFor, cardIdsOf, sortIds, listLabel,
+    rispostaDivisa, eSeguito,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

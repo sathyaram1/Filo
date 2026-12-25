@@ -18,11 +18,13 @@
     if (t.length >= PASSWORD_MIN && PASSWORD_NOTE.size < 1000) PASSWORD_NOTE.add(t);
   }
 
-  // Un segreto è una stringa o { valore, password }.
+  // Un segreto è una stringa o { valore, password }. `attaccata`: una password corta può essere una parola comune, e si
+  // cerca solo tutta di seguito, mai spezzata né al contrario: «sun shine» e «admin 123» sono testo normale (#2134.1).
   function segretoDi(x) {
     const oggetto = !!x && typeof x === 'object';
     const v = testo(oggetto ? x.valore : x).trim();
-    return { v, min: (oggetto && x.password) || PASSWORD_NOTE.has(v) ? PASSWORD_MIN : SEGRETO_MIN };
+    const password = (oggetto && !!x.password) || PASSWORD_NOTE.has(v);
+    return { v, min: password ? PASSWORD_MIN : SEGRETO_MIN, attaccata: password && v.length < SEGRETO_MIN };
   }
 
   // Qui NON si indovina se un codice è una credenziale: si riconoscono solo le
@@ -1198,8 +1200,10 @@
       if (/^data:image\//i.test(tok)) return tok;
       // Quanto del segreto porta: tutto (un segreto intero) o quante sue finestre.
       const quanto = (x) => {
-        const forme = decodifiche(x.replace(/\s+/g, '')).map(alnumMinuscolo);
-        if (chiavi.some((c) => forme.some((f) => f.includes(c.norm) || f.includes(c.rov) || c.nuclei.some((n) => f.includes(n))))) return Infinity;
+        const lette = decodifiche(x.replace(/\s+/g, ''));
+        const forme = lette.map(alnumMinuscolo);
+        if (chiavi.some((c) => (c.attaccata ? lette.some((f) => f.toLowerCase().includes(c.attaccata))
+          : forme.some((f) => c.piatte.some((n) => f.includes(n)))))) return Infinity;
         const viste = new Set();
         for (const f of forme) for (let i = 0; i + FINESTRA <= f.length; i++) if (finestre.has(f.slice(i, i + FINESTRA))) viste.add(f.slice(i, i + FINESTRA));
         return viste.size;
@@ -1215,7 +1219,7 @@
     // Separatori qualunque fra un carattere e l'altro: si confronta la sola forma alfanumerica e si toglie il tratto originale.
     let piatto = alnumMinuscolo(t);
     for (const c of chiavi) {
-      for (const cerca of [c.norm, c.rov, ...c.nuclei]) {
+      for (const cerca of c.piatte) {
         let guardia = 0;
         while (piatto.includes(cerca) && guardia++ < 1000) {
           const pos = [];
@@ -1231,14 +1235,20 @@
     return haFinestra(piatto, finestre) ? togliFinestre(t, finestre, segno) : t;
   }
 
+  // Tutta di seguito vale anche come la scrivono un indirizzo (lo spazio «+») e un JSON (virgolette e barre con «\»).
+  const comeDigitata = (v) => new RegExp([...v].map((c) => (/\s/.test(c) ? '[\\s+]' : `${/["\\]/.test(c) ? '\\\\?' : ''}${escRe(c)}`)).join(''), 'gi');
+
   function chiaviDi(segreti) {
     const chiavi = [];
     const finestre = new Set();
     for (const x of Array.isArray(segreti) ? segreti : []) {
-      const { v, min } = segretoDi(x);
+      const { v, min, attaccata } = segretoDi(x);
+      if (v.length < min) continue;
+      // `piatte`: le forme cercate senza badare ai separatori.
+      if (attaccata) { chiavi.push({ v, attaccata: v.toLowerCase(), piatte: [], re: comeDigitata(v) }); continue; }
       const p = partiSegreto(v);
-      if (v.length < min || p.norm.length < min) continue;
-      chiavi.push({ v, norm: p.norm, rov: rovescio(p.norm), nuclei: p.nuclei, re: new RegExp(`${escRe(v)}|${escRe(rovescio(v))}`, 'gi') });
+      if (p.norm.length < min) continue;
+      chiavi.push({ v, piatte: [p.norm, rovescio(p.norm), ...p.nuclei], re: new RegExp(`${escRe(v)}|${escRe(rovescio(v))}`, 'gi') });
       for (const f of finestreSegreto(p)) finestre.add(f);
     }
     return { chiavi, finestre };

@@ -5,10 +5,11 @@
 (function (global) {
   'use strict';
 
+  // `ic`, la chiave dell'icona, è tutto quello che il motore del movimento (iconeMoto.js) legge dal disegno.
   function wrap(inner, opts = {}) {
     const size = opts.size || 20;
     return (
-      `<svg viewBox="0 0 24 24" width="${size}" height="${size}" ` +
+      `<svg viewBox="0 0 24 24" width="${size}" height="${size}" ${opts.ic ? `data-ic="${opts.ic}" ` : ''}` +
       `fill="none" stroke="currentColor" stroke-width="1.75" ` +
       `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
       `${inner}` +
@@ -373,7 +374,7 @@
   // --- Sveglia: orologio con le due campanelle e i piedini.
   const alarm =
     `<circle cx="12" cy="13" r="7"/>` +
-    `<path d="M12 9v4l2.5 1.5"/>` +
+    `<path d="M12 13V9"/><path d="M12 13l2.5 1.5"/>` +
     `<path d="M4 7l3-3"/>` +
     `<path d="M20 7l-3-3"/>` +
     `<path d="M7.5 19l-1.5 2"/>` +
@@ -969,182 +970,169 @@
     `<path d="M7.5 5.5L4 9l3.5 3.5"/>` +
     `<path d="M3.5 21l2-1.5 2 1.5 2-1.5 2 1.5"/>`;
 
+  // ── Il movimento, dichiarato accanto al disegno (regole: ICONS.md § Movimento; lo esegue iconeMoto.js) ──
+  // `parti`: una parola per ogni elemento del disegno, nell'ordine, che dice quale parte del gesto fa («.» sta fermo,
+  // «a+b» ne fa due, «*» = tutti la parte p). Un'icona senza movimento sta in `ferme`: nessuna nasce senza dichiararsi.
+  const corso = (gesto, parti) => ({ corso: { gesto, parti } });
+  const clic = (gesto, parti) => ({ clic: { gesto, parti } });
+  const stato = (coppia) => ({ stato: coppia });
+  const FERMA = 'ferma';
+  const ferme = (disegni) => Object.fromEntries(Object.entries(disegni).map(([k, d]) => [k, [d, FERMA]]));
+  const serie = (nome, disegni, moto) => Object.fromEntries(Object.entries(disegni).map(([k, d]) => [`${nome}${k[0].toUpperCase()}${k.slice(1)}`, [d, moto(k)]]));
+
+  // Le coppie di stati: dal primo stato (`a`) al secondo (`b`). `centro` è il perno del cambio, dove non è il mezzo.
+  const COPPIE = {
+    bluetooth: { a: ['bluetooth'], b: ['bluetoothOff'], tipo: 'barra' },
+    wifi: { a: ['wifi'], b: ['wifiOff'], tipo: 'barra' },
+    sito: { a: ['globe'], b: ['globeOff'], tipo: 'barra' },
+    vista: { a: ['eye'], b: ['eyeOff'], tipo: 'barra' },
+    carica: { a: ['battery'], b: ['batteryCharging'], tipo: 'barra' },
+    acceso: { a: ['toggleOn'], b: ['toggleOff'], tipo: 'pomo' },
+    riproduci: { a: ['play'], b: ['pause'], tipo: 'scambio' },
+    audio: { a: ['volume'], b: ['volumeMute'], tipo: 'scambio', centro: '17.5px 12px' },
+    lucchetto: { a: ['lockOpen'], b: ['lock'], tipo: 'scambio', centro: '12px 8px' },
+    finestra: { a: ['maximize'], b: ['restore'], tipo: 'scambio' },
+    schermo: { a: ['zoom'], b: ['shrink'], tipo: 'scambio' },
+    sveglia: { a: ['alarm'], b: ['alarmOff'], tipo: 'scambio', centro: '12px 13px' },
+    lettura: { a: ['readAloud'], b: ['stopReading'], tipo: 'scambio', centro: '18px 12px' },
+    freccia: { a: ['expand', 'caretDown'], b: ['collapse'], tipo: 'volta' },
+    lingue: { a: ['translate'], b: ['showOriginal'], tipo: 'lingue' },
+    // La colonna non ha un secondo disegno: il movimento è deciso, ma oggi nessun posto la mostra aperta e chiusa.
+    colonna: { a: ['sidebar'], b: [], tipo: 'pannello' },
+  };
+
+  const TUTTE = {
+    ...ferme({
+      filoLogo, image, close, colorPicker, transparency, novita, incognito, user, dizionario, minimize, home, models,
+      openForLater, qrCode, feedback, credits, redteam, decks, scacchissimi, note, folder, alarmShift, calendar, archive,
+      terminal, boxOff, megaphone, globePinned, batteryPlugged, ethernet, windowFrame, desktopIcons, brush, mailOpen,
+      readPage, typeText, fileNew, attach, memory, bold, italic, link, question, help, tabs, list, sparkles, warning,
+      blocked, rename, quote, sliders, power, remove, cookie, gift, run, cancel, reopen, resume, discuss, ticket, closeAll, filter,
+      // L'editor usa l'SVG degli appunti: l'editor È anche il posto degli appunti.
+      // Copia dei path in `ICON_PATHS` (src/main/popup-menu.js): cambiando un'icona, aggiorna là.
+      editor: note,
+    }),
+
+    // In corso: finché la cosa dura, anche ore.
+    reload: [reload, corso('gira', '*')],
+    download: [download, corso('scende', 'p p .')],
+    install: [install, corso('scende', '. p p .')],
+    redownload: [redownload, corso('scende', 'p p . .')],
+    export: [exportIcon, corso('sale', 'p p .')],
+    retry: [retry, corso('giraInv', 'p p . .')],
+    mic: [mic, corso('pulsa', 'p . . .')],
+    transcribe: [transcribe, corso('barre', 'p1 p2 p3 r1 r2 r3')],
+    record: [record, corso('lampo', '. p . .')],
+    hourglass: [hourglass, corso('clessidra', '*')],
+    search: [search, corso('cerca', '*')],
+    searchWeb: [searchWeb, corso('cerca', '*')],
+    readDocument: [readDocument, corso('scorre', '. . . . p p')],
+    reasoning: [reasoning, corso('archi', 'p3 p2 p1')],
+    palette: [palette, corso('rullo', '*')],
+    // `dispInEar`, `dispCuffie`…: la serie dei dispositivi Bluetooth.
+    ...serie('disp', DISPOSITIVI, () => corso('respira', '*')),
+    // `reteCasa`, `reteUfficio`…: la serie delle reti Wi-Fi; «altro» sono gli archi, e si muovono come loro.
+    ...serie('rete', RETI, (k) => (k === 'altro' ? corso('archi', 'p3 p2 p1 .') : FERMA)),
+    // `reteSegnale(size, tacche)`: la forza, da 1 a 4.
+    reteSegnale: [(tacche) => segnale(Math.max(1, Math.min(4, Number(tacche) || 1))), corso('archi', '. p1 p2 p3')],
+
+    // Due stati, e i loro «in corso» e «al clic» dove ci sono.
+    bluetooth: [bluetooth, { ...stato('bluetooth'), ...corso('respira', '*') }],
+    bluetoothOff: [bluetoothOff, stato('bluetooth')],
+    wifi: [wifi, { ...stato('wifi'), ...corso('archi', 'p3 p2 p1 .') }],
+    wifiOff: [wifiOff, stato('wifi')],
+    globe: [globe, stato('sito')],
+    globeOff: [globeOff, stato('sito')],
+    eye: [eye, stato('vista')],
+    eyeOff: [eyeOff, stato('vista')],
+    // `livello` (0-100) disegna la carica dentro il corpo; senza, la batteria è vuota.
+    battery: [(livello) => batteryBody + batteryLevel(livello), stato('carica')],
+    batteryCharging: [batteryCharging, stato('carica')],
+    toggleOn: [toggleOn, stato('acceso')],
+    toggleOff: [toggleOff, stato('acceso')],
+    play: [play, stato('riproduci')],
+    pause: [pause, stato('riproduci')],
+    volume: [volume, stato('audio')],
+    volumeMute: [volumeMute, stato('audio')],
+    lockOpen: [lockOpen, stato('lucchetto')],
+    lock: [lock, stato('lucchetto')],
+    maximize: [maximize, stato('finestra')],
+    restore: [restore, stato('finestra')],
+    zoom: [zoom, stato('schermo')],
+    shrink: [shrink, stato('schermo')],
+    alarm: [alarm, { ...stato('sveglia'), ...clic('lancette', '. p . . . . .') }],
+    alarmOff: [alarmOff, stato('sveglia')],
+    readAloud: [readAloud, { ...stato('lettura'), ...corso('onde', '. . p1 p2') }],
+    stopReading: [stopReading, stato('lettura')],
+    expand: [expand, stato('freccia')],
+    caretDown: [caretDown, stato('freccia')],
+    collapse: [collapse, stato('freccia')],
+    // Mentre la pagina si traduce il clic la rimette com'era: l'icona è già «Originale», e i simboli girano da lì.
+    translate: [translate, { ...stato('lingue'), ...corso('posto', 'p1 p1 p1 p1 p2 p2') }],
+    showOriginal: [showOriginal, { ...stato('lingue'), ...corso('posto', 'p1 p1 p2 p2 p2 p2') }],
+    sidebar: [sidebar, stato('colonna')],
+
+    // Al clic: un movimento solo.
+    copy: [copy, clic('copia', 'p1 p1')],
+    share: [share, clic('vola', '*')],
+    saveForLater: [saveForLater, clic('cala', '*')],
+    location: [location, clic('cala', '*')],
+    trash: [trash, clic('coperchio', 'p p . . .')],
+    cut: [cut, clic('taglia', 'p1 p1 p2 p2')],
+    clipboard: [clipboard, clic('incolla', '. . p p')],
+    screenshot: [screenshot, clic('scatto', 'p2 p1 p1 p1 p1')],
+    screenshotCrop: [screenshotCrop, clic('scatto', 'p1 p1 p1 p1 p2')],
+    camera: [camera, clic('otturatore', '. . p')],
+    pin: [pin, clic('pianta', '*')],
+    bell: [bell, clic('suona', '*')],
+    back: [back, clic('spinta', '*')],
+    undo: [undo, clic('spinta', '*')],
+    undoCorrection: [undoCorrection, clic('spinta', '*')],
+    reply: [reply, clic('spinta', '*')],
+    putBack: [putBack, clic('spinta', '*')],
+    forward: [forward, clic('spintaD', '*')],
+    redo: [redo, clic('spintaD', '*')],
+    sidebarOpen: [sidebarOpen, clic('spintaD', '. . p p')],
+    mailSend: [mailSend, clic('spintaD', '. . p p')],
+    openTab: [openTab, clic('diag', '. p p')],
+    binOpen: [binOpen, clic('su', '. . . p p')],
+    plus: [plus, clic('espande', '*')],
+    move: [move, clic('espande', '*')],
+    options: [options, clic('sesto', '*')],
+    repeat: [repeat, clic('striscia', '')],
+    timer: [timer, clic('lancetteTimer', '. p . . .')],
+    history: [history, clic('lancetteInv', '. . p')],
+    pencil: [pencil, clic('scrittura', '*')],
+    stop: [stop, clic('preme', '*')],
+    target: [target, clic('centro', '. p')],
+    duplicate: [duplicate, clic('due', 'p2 p1 p2+p3 p2+p3')],
+    replace: [replace, clic('opposti', 'p1 p1 p2 p2')],
+    check: [check, clic('traccia', '*')],
+    allow: [allow, clic('traccia', '. p')],
+    highlight: [highlight, clic('traccia', '. . p')],
+    underline: [underline, clic('traccia', '. p')],
+    strike: [strike, clic('traccia', '. . p')],
+    checkAll: [checkAll, clic('traccia2', 'p1 p2')],
+    checklist: [checklist, clic('traccia3', 'p1 . p2 . p3 .')],
+    pip: [pip, clic('fuori', '. p')],
+    apps: [apps, clic('griglia', 'd0 d1 d2 d1 d2 d3 d2 d3 d4')],
+    puntini: [puntini, clic('punti', 'd0 d1 d2')],
+    zoomPagina: [zoomPagina, clic('piu', '. . p p')],
+    eraser: [eraser, clic('gomma', 'p p .')],
+    broom: [broom, clic('scopa', '*')],
+    key: [key, clic('chiave', '*')],
+    keycap: [keycap, clic('tasto', '*')],
+    click: [click, clic('tocco', '*')],
+    osserva: [osserva, clic('batte', 'p p .')],
+  };
+
   // Ogni icona è una FUNZIONE (size) => stringa SVG: i consumer chiedono taglie diverse
   // (16 per la riga, 20 per la griglia) senza rifare il wrapper a mano.
-  const ICONS = {
-    filoLogo:     (size) => wrap(filoLogo, { size }),
-    zoom:         (size) => wrap(zoom, { size }),
-    shrink:       (size) => wrap(shrink, { size }),
-    screenshot:   (size) => wrap(screenshot, { size }),
-    record:       (size) => wrap(record, { size }),
-    screenshotCrop: (size) => wrap(screenshotCrop, { size }),
-    transcribe:   (size) => wrap(transcribe, { size }),
-    image:        (size) => wrap(image, { size }),
-    saveForLater: (size) => wrap(saveForLater, { size }),
-    download:     (size) => wrap(download, { size }),
-    share:        (size) => wrap(share, { size }),
-    translate:    (size) => wrap(translate, { size }),
-    showOriginal: (size) => wrap(showOriginal, { size }),
-    back:         (size) => wrap(back, { size }),
-    forward:      (size) => wrap(forward, { size }),
-    reload:       (size) => wrap(reload, { size }),
-    close:        (size) => wrap(close, { size }),
-    options:      (size) => wrap(options, { size }),
-    colorPicker:  (size) => wrap(colorPicker, { size }),
-    lock:         (size) => wrap(lock, { size }),
-    lockOpen:     (size) => wrap(lockOpen, { size }),
-    transparency: (size) => wrap(transparency, { size }),
-    novita:       (size) => wrap(novita, { size }),
-    incognito:    (size) => wrap(incognito, { size }),
-    user:         (size) => wrap(user, { size }),
-    dizionario:   (size) => wrap(dizionario, { size }),
-    plus:         (size) => wrap(plus, { size }),
-    minimize:     (size) => wrap(minimize, { size }),
-    maximize:     (size) => wrap(maximize, { size }),
-    restore:      (size) => wrap(restore, { size }),
-    home:         (size) => wrap(home, { size }),
-    apps:         (size) => wrap(apps, { size }),
-    caretDown:    (size) => wrap(caretDown, { size }),
-    puntini:      (size) => wrap(puntini, { size }),
-    // L'editor usa l'SVG degli appunti: l'editor È anche il posto degli appunti.
-    // Copia dei path in `ICON_PATHS` (src/main/popup-menu.js): cambiando un'icona, aggiorna là.
-    editor:       (size) => wrap(note, { size }),
-    models:       (size) => wrap(models, { size }),
-    openForLater: (size) => wrap(openForLater, { size }),
-    qrCode:       (size) => wrap(qrCode, { size }),
-    feedback:     (size) => wrap(feedback, { size }),
-    readAloud:    (size) => wrap(readAloud, { size }),
-    stopReading:  (size) => wrap(stopReading, { size }),
-    history:      (size) => wrap(history, { size }),
-    credits:      (size) => wrap(credits, { size }),
-    redteam:      (size) => wrap(redteam, { size }),
-    decks:        (size) => wrap(decks, { size }),
-    scacchissimi: (size) => wrap(scacchissimi, { size }),
-    note:        (size) => wrap(note, { size }),
-    search:       (size) => wrap(search, { size }),
-    zoomPagina:   (size) => wrap(zoomPagina, { size }),
-    // --- Azioni dell'agente (la tabella azione → icona è in actionIcons.js)
-    openTab:      (size) => wrap(openTab, { size }),
-    folder:       (size) => wrap(folder, { size }),
-    timer:        (size) => wrap(timer, { size }),
-    alarm:        (size) => wrap(alarm, { size }),
-    alarmOff:     (size) => wrap(alarmOff, { size }),
-    alarmShift:   (size) => wrap(alarmShift, { size }),
-    pin:          (size) => wrap(pin, { size }),
-    searchWeb:    (size) => wrap(searchWeb, { size }),
-    checklist:    (size) => wrap(checklist, { size }),
-    clipboard:    (size) => wrap(clipboard, { size }),
-    readDocument: (size) => wrap(readDocument, { size }),
-    calendar:     (size) => wrap(calendar, { size }),
-    broom:        (size) => wrap(broom, { size }),
-    archive:      (size) => wrap(archive, { size }),
-    trash:        (size) => wrap(trash, { size }),
-    eraser:       (size) => wrap(eraser, { size }),
-    palette:      (size) => wrap(palette, { size }),
-    terminal:     (size) => wrap(terminal, { size }),
-    globe:        (size) => wrap(globe, { size }),
-    globeOff:     (size) => wrap(globeOff, { size }),
-    eyeOff:       (size) => wrap(eyeOff, { size }),
-    boxOff:       (size) => wrap(boxOff, { size }),
-    megaphone:    (size) => wrap(megaphone, { size }),
-    allow:        (size) => wrap(allow, { size }),
-    globePinned:  (size) => wrap(globePinned, { size }),
-    // `livello` (0-100) disegna la carica dentro il corpo; senza, la batteria è vuota.
-    battery:      (size, livello) => wrap(batteryBody + batteryLevel(livello), { size }),
-    batteryCharging: (size) => wrap(batteryCharging, { size }),
-    batteryPlugged: (size) => wrap(batteryPlugged, { size }),
-    wifi:         (size) => wrap(wifi, { size }),
-    wifiOff:      (size) => wrap(wifiOff, { size }),
-    ethernet:     (size) => wrap(ethernet, { size }),
-    bluetooth:    (size) => wrap(bluetooth, { size }),
-    bluetoothOff: (size) => wrap(bluetoothOff, { size }),
-    volume:       (size) => wrap(volume, { size }),
-    volumeMute:   (size) => wrap(volumeMute, { size }),
-    // `dispInEar`, `dispCuffie`…: la serie dei dispositivi Bluetooth.
-    ...Object.fromEntries(Object.entries(DISPOSITIVI).map(([k, svg]) => [`disp${k[0].toUpperCase()}${k.slice(1)}`, (size) => wrap(svg, { size })])),
-    // `reteCasa`, `reteUfficio`…: la serie delle reti Wi-Fi; `reteSegnale(size, tacche)` la forza, da 1 a 4.
-    ...Object.fromEntries(Object.entries(RETI).map(([k, svg]) => [`rete${k[0].toUpperCase()}${k.slice(1)}`, (size) => wrap(svg, { size })])),
-    reteSegnale:  (size, tacche) => wrap(segnale(Math.max(1, Math.min(4, Number(tacche) || 1))), { size }),
-    windowFrame:  (size) => wrap(windowFrame, { size }),
-    desktopIcons: (size) => wrap(desktopIcons, { size }),
-    brush:        (size) => wrap(brush, { size }),
-    undo:         (size) => wrap(undo, { size }),
-    mailOpen:     (size) => wrap(mailOpen, { size }),
-    mailSend:     (size) => wrap(mailSend, { size }),
-    readPage:     (size) => wrap(readPage, { size }),
-    click:        (size) => wrap(click, { size }),
-    typeText:     (size) => wrap(typeText, { size }),
-    pencil:       (size) => wrap(pencil, { size }),
-    fileNew:      (size) => wrap(fileNew, { size }),
-    attach:       (size) => wrap(attach, { size }),
-    camera:       (size) => wrap(camera, { size }),
-    mic:          (size) => wrap(mic, { size }),
-    memory:       (size) => wrap(memory, { size }),
-    copy:         (size) => wrap(copy, { size }),
-    bold:         (size) => wrap(bold, { size }),
-    italic:       (size) => wrap(italic, { size }),
-    underline:    (size) => wrap(underline, { size }),
-    strike:       (size) => wrap(strike, { size }),
-    link:         (size) => wrap(link, { size }),
-    highlight:    (size) => wrap(highlight, { size }),
-    cut:          (size) => wrap(cut, { size }),
-    play:         (size) => wrap(play, { size }),
-    pause:        (size) => wrap(pause, { size }),
-    pip:          (size) => wrap(pip, { size }),
-    reply:        (size) => wrap(reply, { size }),
-    bell:         (size) => wrap(bell, { size }),
-    repeat:       (size) => wrap(repeat, { size }),
-    question:     (size) => wrap(question, { size }),
-    help:         (size) => wrap(help, { size }),
-    tabs:         (size) => wrap(tabs, { size }),
-    location:     (size) => wrap(location, { size }),
-    list:         (size) => wrap(list, { size }),
-    sparkles:     (size) => wrap(sparkles, { size }),
-    reasoning:    (size) => wrap(reasoning, { size }),
-    check:        (size) => wrap(check, { size }),
-    warning:      (size) => wrap(warning, { size }),
-    blocked:      (size) => wrap(blocked, { size }),
-    eye:          (size) => wrap(eye, { size }),
-    osserva:      (size) => wrap(osserva, { size }),
-    redo:         (size) => wrap(redo, { size }),
-    duplicate:    (size) => wrap(duplicate, { size }),
-    move:         (size) => wrap(move, { size }),
-    export:       (size) => wrap(exportIcon, { size }),
-    rename:       (size) => wrap(rename, { size }),
-    quote:        (size) => wrap(quote, { size }),
-    stop:         (size) => wrap(stop, { size }),
-    sliders:      (size) => wrap(sliders, { size }),
-    power:        (size) => wrap(power, { size }),
-    remove:       (size) => wrap(remove, { size }),
-    putBack:      (size) => wrap(putBack, { size }),
-    cookie:       (size) => wrap(cookie, { size }),
-    gift:         (size) => wrap(gift, { size }),
-    run:          (size) => wrap(run, { size }),
-    expand:       (size) => wrap(expand, { size }),
-    collapse:     (size) => wrap(collapse, { size }),
-    target:       (size) => wrap(target, { size }),
-    cancel:       (size) => wrap(cancel, { size }),
-    reopen:       (size) => wrap(reopen, { size }),
-    toggleOn:     (size) => wrap(toggleOn, { size }),
-    toggleOff:    (size) => wrap(toggleOff, { size }),
-    install:      (size) => wrap(install, { size }),
-    keycap:       (size) => wrap(keycap, { size }),
-    key:          (size) => wrap(key, { size }),
-    resume:       (size) => wrap(resume, { size }),
-    retry:        (size) => wrap(retry, { size }),
-    redownload:   (size) => wrap(redownload, { size }),
-    hourglass:    (size) => wrap(hourglass, { size }),
-    discuss:      (size) => wrap(discuss, { size }),
-    ticket:       (size) => wrap(ticket, { size }),
-    binOpen:      (size) => wrap(binOpen, { size }),
-    checkAll:     (size) => wrap(checkAll, { size }),
-    undoCorrection: (size) => wrap(undoCorrection, { size }),
-    sidebar:      (size) => wrap(sidebar, { size }),
-    sidebarOpen:  (size) => wrap(sidebarOpen, { size }),
-    closeAll:     (size) => wrap(closeAll, { size }),
-    filter:       (size) => wrap(filter, { size }),
-    replace:      (size) => wrap(replace, { size }),
-  };
+  const ICONS = Object.fromEntries(Object.entries(TUTTE).map(([ic, [d]]) => [ic,
+    typeof d === 'function' ? (size, v) => wrap(d(v), { size, ic }) : (size) => wrap(d, { size, ic })]));
+
+  // Quello che un'icona dichiara: 'ferma', o i suoi { corso, clic, stato }; null per una chiave che non c'è.
+  const moto = (chiave) => (Object.prototype.hasOwnProperty.call(TUTTE, chiave) ? TUTTE[chiave][1] : null);
 
   // Un'«icona» può anche essere un glifo testuale (emoji): qui si distingue dall'SVG.
   function isSvgIcon(s) {
@@ -1152,5 +1140,5 @@
   }
 
   global.SN_ICONS = ICONS;
-  global.SN_ICONS_UTIL = { isSvgIcon, wrap };
+  global.SN_ICONS_UTIL = { isSvgIcon, wrap, moto, COPPIE };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

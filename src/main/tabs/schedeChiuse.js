@@ -81,13 +81,16 @@ function crea({ tetto = TETTO } = {}) {
   const pila = [];
   // Gli id d'archivio già riaperti, da qualunque porta: la discesa nell'archivio non li ripropone.
   const riaperte = new Set();
+  let contate = 0;
 
   function togliDove(prova) {
     for (let i = pila.length - 1; i >= 0; i--) if (prova(pila[i])) pila.splice(i, 1);
   }
 
+  // `chiave`: la voce per nome, senza aspettare l'id d'archivio (in incognito non arriva mai).
   function ricorda(voce) {
-    pila.push({ ...voce, archivio: null, voceArchivio: null, riaperta: false });
+    contate += 1;
+    pila.push({ ...voce, chiave: `pila-${contate}`, archivio: null, voceArchivio: null, riaperta: false });
     if (pila.length > tetto) pila.splice(0, pila.length - tetto);
     return pila[pila.length - 1];
   }
@@ -114,14 +117,20 @@ function crea({ tetto = TETTO } = {}) {
     return voce;
   }
 
-  // Come `prendi`, ma con le sorelle chiuse dallo stesso gesto che le stanno sotto in cima: dalla chiusa per ultima.
-  function prendiGruppo() {
-    const prima = prendi();
-    if (!prima) return [];
-    const g = gruppoDi(prima);
-    const voci = [prima];
-    while (g && pila.length && (gruppoDi(pila[pila.length - 1]) || {}).id === g.id) voci.push(prendi());
+  // Le voci che `prendiGruppo` darebbe adesso, lasciate dove sono: quella in cima e le sorelle chiuse dallo stesso
+  // gesto che le stanno sotto, dalla chiusa per ultima.
+  function guardaGruppo() {
+    const voci = [];
+    for (let i = pila.length - 1; i >= 0; i--) {
+      const g = voci.length ? gruppoDi(voci[0]) : null;
+      if (voci.length && (!g || (gruppoDi(pila[i]) || {}).id !== g.id)) break;
+      voci.push(pila[i]);
+    }
     return voci;
+  }
+
+  function prendiGruppo() {
+    return guardaGruppo().map(() => prendi());
   }
 
   // Come `prendi`, ma per una voce precisa (il «Riapri» dell'avviso della pulizia): esce dalla pila e conta fra le
@@ -185,7 +194,7 @@ function crea({ tetto = TETTO } = {}) {
   }
 
   return {
-    ricorda, archiviata, prendi, prendiGruppo, riprendi, segnaRiaperta, annullaRiaperta, dimentica, dallArchivio,
+    ricorda, archiviata, prendi, guardaGruppo, prendiGruppo, riprendi, segnaRiaperta, annullaRiaperta, dimentica, dallArchivio,
     gruppoDallArchivio, ultimaCheSuonava,
     eRiaperta: (id) => riaperte.has(id),
     get quante() { return pila.length; },

@@ -83,20 +83,21 @@
   const NOMI_TONI = { default: 'standard', gentle: 'delicata', urgent: 'urgente', chime: 'carillon', bell: 'campanello' };
   const inProporzione = (v) => (v == null || v === '' ? 'in proporzione agli avvisi' : Number(v) ? `${String(Number(v)).replace('.', ',')} s` : 'finché non la chiudi');
 
+  // Una voce «base.*» col nome calcolato ha anche `insieme`: come si chiama quando si parla di tutte (#1921.2).
   const VOCI = {
     theme: { nome: 'tema', valori: { light: 'chiaro', dark: 'scuro', system: 'come il sistema' }, livello: 1 },
     textScale: { nome: 'dimensione del testo', valore: percento, livello: 1 },
     showHomeMessage: { nome: 'Filo scrive per primo nella home', valore: sino('sì', 'no'), livello: 1 },
     'filoParla.downloadOgniMin': { nome: 'ritmo dei messaggi sui download', valore: (v) => global.SN_CONST.nomeRitmoDownload(v), livello: 1 },
-    'homeSistema.*': { nome: (k) => `voce «${k === 'bluetooth' ? 'Bluetooth' : k}» nella home`, valore: sino('mostrata', 'nascosta'), livello: 1 },
+    'homeSistema.*': { nome: (k) => `voce «${k === 'bluetooth' ? 'Bluetooth' : k}» nella home`, insieme: 'voci del sistema nella home', valore: sino('mostrata', 'nascosta'), livello: 1 },
     'tabPreview.enabled': { nome: 'anteprima delle schede', valore: ATTIVA, livello: 1 },
     'tabPreview.size': { nome: 'dimensione dell\'anteprima delle schede', livello: 1 },
     'tabPreview.ritardoMs': { nome: 'attesa dell\'anteprima delle schede', valore: millisecondi, livello: 1 },
     'ctrlTab.modo': { nome: 'il tasto che passa da una scheda all\'altra', valori: { recenti: 'la scheda usata prima', barra: 'la scheda dopo nella barra', spento: 'niente' }, livello: 1 },
     'ctrlTab.elencoMs': { nome: 'attesa dell\'elenco delle schede recenti', valore: millisecondi, livello: 1 },
-    'tabColor.*': { nome: (k) => `colore delle tab, ${etichettaColoreTab(k)}`, valore: numero, livello: 1 },
+    'tabColor.*': { nome: (k) => `colore delle tab, ${etichettaColoreTab(k)}`, insieme: 'colore delle tab', valore: numero, livello: 1 },
     // L'immagine della home (#2649) è un rimando a un file: a chi legge si dice che è un'immagine, non il suo nome.
-    'themeTokens.*': { nome: (k) => `aspetto, ${etichettaToken(k)}`, valore: (v) => (v == null || v === '' ? 'predefinito' : /^filo:\/\/icone\//.test(String(v)) ? 'un\'immagine scelta' : String(v)), livello: 1 },
+    'themeTokens.*': { nome: (k) => `aspetto, ${etichettaToken(k)}`, insieme: 'aspetto', valore: (v) => (v == null || v === '' ? 'predefinito' : /^filo:\/\/icone\//.test(String(v)) ? 'un\'immagine scelta' : String(v)), livello: 1 },
     agentStyle: { nome: 'stile dell\'agente', testo: true, livello: 2 },
     timerRingtone: { nome: 'suoneria del timer', valori: NOMI_TONI, livello: 1 },
     timerRingtoneVolume: { nome: 'volume della suoneria del timer', valore: (v) => `${numero(v)}%`, livello: 1 },
@@ -109,6 +110,7 @@
     'altreApp.enabled': { nome: 'uso delle altre applicazioni', valore: ATTIVO, livello: 2 },
     'altreApp.applicazioni.*': {
       nome: (app) => `cosa può fare Filo in «${app}»`,
+      insieme: 'cosa può fare Filo in ogni applicazione del computer',
       valore: (v) => ({ usa: 'usarla', guarda: 'solo guardarla', mai: 'niente, mai' }[v] || 'chiede la prima volta'),
       livello: 2,
     },
@@ -198,6 +200,7 @@
     'menuIcone.icona': { nome: 'grandezza delle icone del tasto destro', valore: (v) => `${intero(Math.round(Number(v)))} px`, livello: 1 },
     'menuIcone.colonne': { nome: 'icone per riga nel tasto destro', valore: numero, livello: 1 },
     'menuIcone.nome': { nome: 'riga del nome nel tasto destro', valore: (v) => (v === 'passaggio' ? 'solo al passaggio' : 'sempre'), livello: 1 },
+    'menuIcone.chiusura': { nome: 'chiusura del menu del tasto destro', valore: (v) => (v === 'conferma' ? 'dopo la conferma' : 'subito'), livello: 1 },
     'tastieraSchermo.disposizione': { nome: 'disposizione della tastiera su schermo', valore: (v) => ({ it: 'italiana', en: 'inglese' })[v] || 'nella lingua di Filo', livello: 1 },
     'tastieraSchermo.tasto': { nome: 'dimensione dei tasti della tastiera su schermo', valore: (v) => `${intero(Math.round(Number(v)))} px`, livello: 1 },
     'tastieraSchermo.opacita': { nome: 'opacità della tastiera su schermo', valore: (v) => `${intero(Math.round(Number(v)))}%`, livello: 1 },
@@ -297,11 +300,11 @@
     openWeightsOnly: { nome: 'solo modelli a pesi aperti', valore: sino('sì', 'no'), livello: 2 },
     ownKeyAllProviders: { nome: 'fornitori esclusi con la tua chiave', valore: sino('usati', 'esclusi'), livello: 2 },
     ordineHost: { nome: 'host dei modelli', valori: { '': 'scelti da Filo', throughput: 'più veloci', latency: 'risposta più pronta', price: 'più economici' }, livello: 2 },
-    'apiKeys.*': { nome: (k) => `chiave ${NOMI_CHIAVI[k] || 'di un servizio'}`, segreto: true },
-    'models.*': { nome: (k) => `modello per «${etichettaFunzione(k)}»`, valore: (v) => v || 'nessuno', livello: 2 },
-    'scorciatoie.*': { nome: (k) => `scorciatoia di «${nomeAzioneFilo(k)}»`, valore: scorciatoiaLeggibile, livello: 1 },
-    'modelliScelti.*': { nome: (k) => `modello scelto da te per «${etichettaFunzione(k)}»`, valore: (v) => v || 'quello predefinito', livello: 2 },
-    'modelRegistry.*': { nome: (k) => `modello «${k}»`, valore: (v) => (v && v.model ? v.model : 'non c\'è'), livello: 2 },
+    'apiKeys.*': { nome: (k) => `chiave ${NOMI_CHIAVI[k] || 'di un servizio'}`, insieme: 'chiave di un servizio', segreto: true },
+    'models.*': { nome: (k) => `modello per «${etichettaFunzione(k)}»`, insieme: 'modello di una funzione', valore: (v) => v || 'nessuno', livello: 2 },
+    'scorciatoie.*': { nome: (k) => `scorciatoia di «${nomeAzioneFilo(k)}»`, insieme: 'scorciatoia di un\'azione di Filo', valore: scorciatoiaLeggibile, livello: 1 },
+    'modelliScelti.*': { nome: (k) => `modello scelto da te per «${etichettaFunzione(k)}»`, insieme: 'modello scelto da te per una funzione', valore: (v) => v || 'quello predefinito', livello: 2 },
+    'modelRegistry.*': { nome: (k) => `modello «${k}»`, insieme: 'modello del registro', valore: (v) => (v && v.model ? v.model : 'non c\'è'), livello: 2 },
     monthlyLimitEur: {
       nome: 'limite di spesa mensile',
       valore: (v) => `${Number(v).toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: Number.isInteger(Number(v)) ? 0 : 2, maximumFractionDigits: 2 })} €`,
@@ -399,7 +402,7 @@
     const k = String(chiave || '');
     if (Object.prototype.hasOwnProperty.call(VOCI, k)) {
       const v = VOCI[k];
-      return { ...v, nome: v.nome };
+      return { ...v, nome: v.insieme || v.nome };
     }
     const j = jollyDi(k, VOCI);
     if (j) return { ...j.def, nome: typeof j.def.nome === 'function' ? j.def.nome(j.sotto) : j.def.nome };

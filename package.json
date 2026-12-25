@@ -1,6 +1,6 @@
 {
   "name": "filo",
-  "version": "0.3.37",
+  "version": "0.3.41",
   "private": true,
   "license": "Apache-2.0",
   "author": {
@@ -27,6 +27,7 @@
     "test:prova": "node tests/agent/prova.mjs",
     "test:daily": "node tests/agent/daily.mjs",
     "test:shoot": "node tests/agent/shoot.mjs",
+    "android:chiave": "node scripts/release-android-chiave.mjs",
     "finish": "node scripts/finish-local.mjs",
     "finish:check": "node scripts/finish-local.mjs --check",
     "feedback:backfill": "node scripts/backfill-feedback-numbers.mjs",
@@ -138,7 +139,7 @@
         "NSDocumentsFolderUsageDescription": "Filo legge i documenti di questa cartella per ritrovarli quando glieli chiedi a parole. Il loro testo resta sul tuo computer.",
         "NSDesktopFolderUsageDescription": "Filo legge i documenti della Scrivania per ritrovarli quando glieli chiedi a parole. Il loro testo resta sul tuo computer.",
         "NSDownloadsFolderUsageDescription": "Filo legge i documenti scaricati per ritrovarli quando glieli chiedi a parole. Il loro testo resta sul tuo computer.",
-        "NSAppleEventsUsageDescription": "Filo chiede al Finder di spostare le icone della Scrivania quando gli chiedi di metterle in ordine.",
+        "NSAppleEventsUsageDescription": "Filo chiede al Finder di spostare le icone della Scrivania quando gli chiedi di metterle in ordine, e di riportare al suo posto un file dal Cestino quando vuoi rimetterlo.",
         "NSMicrophoneUsageDescription": "Filo usa il microfono quando lo concedi a un sito, quando detti e quando registri lo schermo. La registrazione resta sul tuo computer.",
         "NSCameraUsageDescription": "Filo usa la telecamera quando la concedi a un sito e quando registri lo schermo. La registrazione resta sul tuo computer."
       },

@@ -1457,6 +1457,21 @@
       },
     },
     {
+      scrive: ['menuIcone.chiusura'],
+      costo: 1,
+      aiuto: '"subito" | "conferma" (dopo il clic su un\'icona il menu del tasto destro si chiude subito, o resta circa 200 ms per mostrare la conferma)',
+      keys: ['menu_icone_chiusura', 'chiusura del menu', 'chiusura del tasto destro', 'il menu resta aperto dopo il clic'],
+      build(v) {
+        const t = String(v == null ? '' : v).trim().toLowerCase();
+        // «il menu resta aperto dopo il clic: no» vale subito, «sì» la conferma.
+        const si = parsePrefBool(v);
+        const chiusura = /\b(?:non|senza)\b|subito|immediat/.test(t) ? 'subito' : /conferm|resta|attimo/.test(t) ? 'conferma'
+          : si === null ? '' : si ? 'conferma' : 'subito';
+        if (!chiusura) return null;
+        return { partial: { menuIcone: { chiusura } }, label: `Il menu del tasto destro dopo il clic → ${chiusura === 'subito' ? 'si chiude subito' : 'resta un attimo per la conferma'}` };
+      },
+    },
+    {
       scrive: ['barraLaterale.attesaMs'],
       costo: 1,
       aiuto: 'millisecondi 100-3000 (attesa sul bordo prima che la barra laterale si apra)',
@@ -3652,12 +3667,12 @@
   // Una lezione è la sorella dello stile (#592): il popup mostra il testo che si
   // salva, e oltre il tetto torna un rifiuto col perché, mai un taglio.
   // `cosa`: come il rifiuto chiama il testo, perché una correzione di una riga del profilo non è una lezione.
-  function lezioneDaAzione(a, { cosa = 'la lezione' } = {}) {
+  // `max`: una riga del diario può essere più lunga di una lezione.
+  function lezioneDaAzione(a, { cosa = 'la lezione', max = global.SN_CONST.LESSON_MAX } = {}) {
     const testo = testoVisibile(a && (a.testo ?? a.text ?? a.lezione));
     if (!testo) return { testo: '' };
-    const C = global.SN_CONST;
-    const n = C.agentStyleLength(testo);
-    if (n > C.LESSON_MAX) return { testo, rifiuto: `${cosa} è lunga ${cifre(n)} caratteri e il massimo è ${cifre(C.LESSON_MAX)}` };
+    const n = global.SN_CONST.agentStyleLength(testo);
+    if (n > max) return { testo, rifiuto: `${cosa} è lunga ${cifre(n)} caratteri e il massimo è ${cifre(max)}` };
     return { testo };
   }
 

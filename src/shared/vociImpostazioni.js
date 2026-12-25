@@ -66,6 +66,7 @@
         menuIconeIcona: 'menuIcone.icona',
         menuIconeColonne: 'menuIcone.colonne',
         menuIconeNome: 'menuIcone.nome',
+        menuIconeChiusura: 'menuIcone.chiusura',
         tastieraDisposizione: 'tastieraSchermo.disposizione',
         tastieraTasto: 'tastieraSchermo.tasto',
         tastieraOpacita: 'tastieraSchermo.opacita',
@@ -139,7 +140,7 @@
         ctrlTabElenco: 'ctrlTab.elencoMs',
       },
       gruppi: {
-        tokenCode: 'themeTokens.*', tabColorCode: 'tabColor.*', documentiCartelle: 'documenti.cartelle', menuDelSitoSiti: 'menuDelSito.siti',
+        tokenCode: 'themeTokens.*', iconeMovimento: 'themeTokens.*', tabColorCode: 'tabColor.*', documentiCartelle: 'documenti.cartelle', menuDelSitoSiti: 'menuDelSito.siti',
         bluetoothPreferiti: 'bluetoothPreferiti',
         scorciatoieFilo: 'scorciatoie.*',
         doppioToccoLettere: 'doppioTocco.lettere',
@@ -382,14 +383,13 @@
     if (has(ALTROVE, percorso)) return ALTROVE[percorso].nome;
     // SN_CAMBI non ha il livello (autonomia.* sta fra le sue escluse): il nome è quello della sezione di Preferenze (#1117).
     if (percorso === 'autonomia.livello') return 'livello di autonomia (Autonomia di Filo)';
-    if (percorso === 'altreApp.applicazioni') return 'cosa può fare Filo in ogni applicazione del computer';
     if (percorso.startsWith('themeTokens.')) {
       const T = global.SN_THEME_TOKENS;
       const t = T && T.get ? T.get(percorso.slice(12)) : null;
       return `aspetto, ${t && t.label ? minuscola(t.label) : percorso.slice(12)}`;
     }
     const K = global.SN_CAMBI;
-    const v = K && K.voce ? K.voce(percorso) : null;
+    const v = K && K.voce ? K.voce(percorso === 'altreApp.applicazioni' ? `${percorso}.*` : percorso) : null;
     return v && v.nome ? v.nome : percorso;
   }
 

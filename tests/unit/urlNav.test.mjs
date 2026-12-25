@@ -24,6 +24,14 @@ const {
   canonicalizeFiloUrl, isShareableAddress,
 } = globalThis.SN_URL_NAV;
 
+// #2371.1: una regola sola per menu, barra, Alt+S, Aiuto e chat; la lista riapre solo http e https.
+test('nonSiSalvaPerDopo: il web si salva, le pagine di Filo e tutto il resto no, ognuno col suo perché', () => {
+  const perche = globalThis.SN_URL_NAV.nonSiSalvaPerDopo;
+  for (const u of ['https://a.example/', 'http://127.0.0.1:3000/x', 'HTTPS://A.EXAMPLE/']) assert.equal(perche(u), '', u);
+  for (const u of ['filo://newtab/', 'filo://history/']) assert.equal(perche(u), 'interna', u);
+  for (const u of ['file:///home/x/a.html', 'about:blank', 'data:text/html,x', '', null]) assert.equal(perche(u), 'non_web', String(u));
+});
+
 // ─── il cuore del fix #398: gli indirizzi locali sono INDIRIZZI ──────────────
 
 test('#398 looksLikeAddress riconosce gli indirizzi locali che prima cadevano', () => {

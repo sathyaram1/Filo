@@ -684,10 +684,22 @@
           <option value="sempre">Sempre</option>
           <option value="passaggio">Solo al passaggio su un'icona</option>
         </select>
+        <label for="menuIconeChiusura" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;" title="«Dopo la conferma»: l'azione parte subito e il menu resta circa 200 ms, per far vedere l'icona che si muove. Le icone senza una conferma da mostrare chiudono subito comunque.">Dopo il clic su un'icona, il menu si chiude</label>
+        <select id="menuIconeChiusura">
+          <option value="subito">Subito</option>
+          <option value="conferma">Dopo la conferma</option>
+        </select>
         <div id="menuRigheSelezioneRiga">
           <label for="menuRigheSelezione" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;" title="Col tasto destro su un testo selezionato il menu si apre sotto la selezione, o sopra se sotto non c'è posto, per non coprirla. Se il bordo della selezione è più lontano di queste righe dal puntatore, il menu si apre al puntatore. Con 0 si apre sempre al puntatore.">Su un testo selezionato, distanza massima dal puntatore (righe, da <span data-limite="min">-</span> a <span data-limite="max">-</span>)</label>
           <input type="number" id="menuRigheSelezione" step="1" style="width:120px;" />
         </div>
+      </section>
+
+      <!-- #3136 — le righe sono i token `icone.*`, scritti da preferences.js. -->
+      <section id="sec-icone-movimento">
+        <h2>Movimento delle icone</h2>
+        <div class="sn-token-voci" id="iconeMovimento" role="group" aria-label="Movimento delle icone"></div>
+        <span id="iconeSavedHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
       </section>
 
       <!-- #1982 — la tastiera su schermo: le stesse scelte del suo tasto destro, con la misura esatta dei tasti. -->
@@ -854,7 +866,7 @@
            0,26 $ e 0,38 $ per milione di token (OpenRouter), un terzo di testo in più nelle sezioni chiuse. -->
       <section id="sec-traduzione">
         <h2>Traduzione della pagina</h2>
-        <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Menu, fisarmoniche, schede e pannelli che ancora non si vedono. Subito: quando li apri sono già tradotti, e paghi anche quelli che non apri. Solo quando li apri: si traducono da soli appena li apri, in un paio di secondi.">
+        <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Menu, fisarmoniche, schede e pannelli che ancora non si vedono. Subito: quando li apri sono già tradotti, e paghi anche quelli che non apri. Solo quando li apri: si traducono da soli appena li apri, in un paio di secondi. Il testo che il sito scrive solo quando apri si traduce in quel momento con tutte e due le scelte.">
           <span>Sezioni chiuse</span>
           <select id="traduzioneNascoste" style="width:460px;max-width:100%;">
             <option data-modo="TRADUCI">Subito, insieme al resto (circa 0,40 $ al mese, già pronte all'apertura)</option>
@@ -969,7 +981,7 @@
 
       <section id="sec-proposta-email">
         <h2>La tua email nei siti</h2>
-        <p class="sn-muted">Quando entri in un campo che chiede l'email o il nome utente, Filo ti propone quella del tuo account. Il sito la riceve solo quando la scegli.</p>
+        <p class="sn-muted">Quando clicchi in un campo che chiede l'email o il nome utente, Filo ti propone quella del tuo account. Il sito la riceve solo quando la scegli.</p>
         <div class="sn-toggle-row">
           <label>
             <input type="checkbox" id="propostaEmailAttiva" />

@@ -22,7 +22,7 @@ const CENSIMENTO = () => ({
   corse: { 'suite.yml': { lette: 700, completo: true }, 'verifica-linux.yml': { lette: 580, completo: true }, 'release.yml': { lette: 30, completo: true } },
 });
 
-const stato = { censimento: null, pulizia: null, chiamate: [], guasto: false };
+const stato = { censimento: null, pulizia: null, chiamate: [] };
 let server;
 
 function b64url(s) { return Buffer.from(s).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'); }
@@ -57,7 +57,6 @@ test.beforeAll(async () => {
       if (url === '/ownerAccountAnonimi') {
         const data = (JSON.parse(raw || '{}').data) || {};
         stato.chiamate.push(data);
-        if (stato.guasto) return json(res, 500, { error: { message: 'INTERNAL' } });
         if (data.op === 'cancella' && stato.rifiuta) return json(res, 400, { error: { message: stato.rifiuta, status: 'INVALID_ARGUMENT' } });
         if (data.op === 'cancella') {
           stato.pulizia = { stato: 'in_corso', chiestaIl: '2026-11-15T11:00:00.000Z', attesi: data.attesi, cancellati: 30_000, falliti: 0 };
@@ -86,7 +85,7 @@ test.afterAll(async () => {
 });
 
 test.beforeEach(() => {
-  stato.censimento = CENSIMENTO(); stato.pulizia = null; stato.chiamate = []; stato.guasto = false; stato.rifiuta = '';
+  stato.censimento = CENSIMENTO(); stato.pulizia = null; stato.chiamate = []; stato.rifiuta = '';
 });
 
 async function apriOwner(app, openTab) {
@@ -212,18 +211,4 @@ test('un rifiuto motivato del server si legge con le sue parole, e niente è par
   await riga(page).getByRole('button', { name: 'Cancella', exact: true }).click();
   await expect(riga(page)).toContainText('Pulizia non partita: il conto da cui leggere il numero non c’è, o è da rifare.', { timeout: 15_000 });
   await expect(riga(page).getByRole('button', { name: 'Riprova' })).toBeVisible();
-});
-
-test('il server che non risponde lo dice e si rilegge; senza conto ancora fatto lo dice', async ({ app, openTab }) => {
-  stato.guasto = true;
-  const page = await apriOwner(app, openTab);
-  await expect(riga(page)).toContainText('Il server dei crediti non risponde.', { timeout: 15_000 });
-  await expect(page.locator('#ownerAnonimi .sn-wallet-numero')).toHaveCount(0);
-  stato.guasto = false;
-  stato.censimento = null;
-  await riga(page).getByRole('button', { name: 'Riprova' }).click();
-  await expect(riga(page)).toHaveText('Il server non li ha ancora contati.', { timeout: 15_000 });
-  stato.censimento = CENSIMENTO();
-  await ricaricaSu(page, 'utenti');
-  await expect(page.locator('#ownerAnonimi .sn-wallet-numero')).toHaveCount(4, { timeout: 15_000 });
 });

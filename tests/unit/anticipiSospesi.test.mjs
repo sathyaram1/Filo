@@ -18,6 +18,7 @@ test('durevoli: credito, chiave, parametro, rifiuto generico; passeggeri: tempo,
   for (const e of [
     errore({ status: 408 }), errore({ status: 429 }), errore({ status: 500 }), errore({ status: 503 }), new TypeError('fetch failed'),
     errore({ name: 'AbortError' }), errore({ status: 400, code: 'INGRESSO_NON_LETTO' }), errore({ code: 'CHIEDI_PRIMA' }),
+    errore({ status: 400, code: 'FILE_NON_LETTO' }),
     errore({ status: 400, code: 'CONTESTO_PIENO' }), null,
   ]) assert.equal(S.durevole(e), false, String(e && (e.status || e.code || e.name)));
 });

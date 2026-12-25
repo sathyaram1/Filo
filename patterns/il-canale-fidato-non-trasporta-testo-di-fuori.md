@@ -217,3 +217,16 @@ una forma sola e la si pretende (una data è una data, o non si scrive).
 Sentinelle: `tests/unit/contenutoEsterno.test.mjs` (il testo di chi scrive
 arriva intatto, e ventimila combinazioni non forgiano una marcatura) e
 `tests/unit/fxPromptLine.test.mjs` (la riga dei cambi resta una frase di Filo).
+
+## Anche le righe che dividono la richiesta sono struttura
+
+La richiesta della chat si divide in parti con righe di ═ («═══ IL MESSAGGIO
+DELL'UTENTE ═══»). La busta spegneva le proprie marcature e non quelle righe:
+un titolo di pagina le copiava, e la richiesta ne aveva tre, una sola vera
+(#1562.5). `neutralizza` cambia ogni ═ del testo esterno in un uguale: quel
+carattere, nella chat, è solo di Filo.
+
+I tipi `comeScritto` (testo che torna all'utente, codice da ritrovare identico)
+li lasciano, e per questo non entrano mai nella chat. Una riga divisoria nuova
+si fa con lo stesso carattere; un nome che il modello ricopia si confronta con
+quello vero passando da `SN_ESTERNO.nomeComeLetto`.

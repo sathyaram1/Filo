@@ -1388,15 +1388,14 @@
   let salvataggioInCorso = null;
   const confermeMostrate = new Set();
 
-  // Le pagine di Filo non si mettono da parte, tranne quella d'errore, che salva il sito non caricato (#1283): una
-  // regola per menu, barra, tasto e Aiuto.
-  function paginaSalvabile() {
-    try { return location.protocol !== 'filo:' || paginaDErrore(); } catch (_) { return false; }
-  }
+  // La pagina d'errore salva il sito non caricato (#1283). La regola sta in SN_URL_NAV.nonSiSalvaPerDopo.
+  const nonSalvabilePerche = () => global.SN_URL_NAV.nonSiSalvaPerDopo(indirizzoDellaPagina());
+  const paginaSalvabile = () => !nonSalvabilePerche();
 
   function savePage() {
-    if (!paginaSalvabile()) {
-      Popup.showToast(I18n.t('toast_save_internal'));
+    const perche = nonSalvabilePerche();
+    if (perche) {
+      Popup.showToast(I18n.t(perche === 'interna' ? 'toast_save_internal' : 'toast_save_not_web'));
       return Promise.resolve(null);
     }
     if (!salvataggioInCorso) {
@@ -2549,6 +2548,7 @@
     buildSavePayload,
     savePage,
     paginaSalvabile,
+    nonSalvabilePerche,
     passaAvanti,
     showSaveConfirm,
     saveLink,

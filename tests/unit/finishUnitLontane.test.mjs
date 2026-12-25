@@ -188,6 +188,21 @@ test('finish sul PC dell\'owner, fino alla richiesta: la prova di GitHub vale an
   }
 });
 
+test('finish: la domanda di un rilievo corretto con la consigliata non resta muta; finché il lavoro non è fuso dice come aprirla (#1202.4)', async () => {
+  const r = repoFinto();
+  const corretto = { level: 2, sede: 'i', decision: true, inCorrezione: true, text: 'A o B?', domanda: { titolo: 'A o B?', opzioni: [] } };
+  r.scrivi('.claude/verify-local.json', JSON.stringify({ 'claude/owner': { verdict: 'pass', sha: r.punta, feedbackId: 'finto', feedbackNum: 1497, derived: [corretto] } }));
+  const gh = await githubFinto({ registro: (c) => riga({ ...c, esito: 'verde', mainSha: c.main }) });
+  try {
+    const f = await finish(r, gh);
+    assert.notEqual(f.status, 0, f.out);
+    assert.match(f.out, /Chiedo al server di fondere[\s\S]*Una domanda per l'owner aspetta: a lavoro tutto su main, da questa cartella, node scripts\/verify-local\.mjs domande/);
+  } finally {
+    await gh.chiudi();
+    togliCartella(r.casa);
+  }
+});
+
 // #1737 giro 1: gli spec scelti per area sono prove anche loro.
 const conSpec = (c, chiesta) => (chiesta && chiesta.spec ? { specChiesti: chiesta.spec.split(',').length, specProvati: chiesta.spec.split(',').length } : {});
 

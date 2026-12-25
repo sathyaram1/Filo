@@ -3,7 +3,11 @@
 // la ritrova con un bottone che la apre e la toglie dalla lista, «aprila» fa lo stesso, e se non c'è lo si dice.
 // Senza il lavoro di #845 ogni prova è rossa: gli strumenti e l'azione dell'Aiuto non esistevano.
 
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { test, expect } from './helpers/reteFinta.mjs';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { home, modelloFinto, chiamateAlModello, ripristina, chiedi } from './helpers/chatFinta.mjs';
 import { paginaDellAiuto } from './helpers/riquadri.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
@@ -586,6 +590,28 @@ test('dall\'Aiuto «salvala per dopo» fa la voce del menu, senza l\'Aiuto nella
   expect(scuri, `pixel scuri nella miniatura: ${scuri}`).toBeLessThan(50);
   // Il modello sa che quest'azione esiste e che chiude la scheda.
   expect(await app.evaluate(() => globalThis.__aiutoSistema)).toContain('"save_page"');
+});
+
+// #2371.1: la stessa regola di Alt+S e della chat, la lista non riaprirebbe un file.
+test('dall\'Aiuto su un file del computer «salvala» dice perché no, e la scheda resta aperta', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  const file = join(cartellaTemporanea('salva-'), 'appunti.html');
+  writeFileSync(file, '<!doctype html><title>Appunti</title><h1>Appunti</h1>');
+  const url = pathToFileURL(file).href;
+  await app.evaluate((_e, u) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'NAVIGA', url: u }, { parole: `aprimi ${u}` }), file);
+  let page = null;
+  await expect.poll(() => { page = app.windows().find((w) => w.url() === url) || null; return !!page; }, { timeout: 10_000 }).toBe(true);
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 10_000 });
+  await aiutoCheSalva(app);
+  const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
+  await shell.evaluate((t) => window.filoShell.tabs.help(t), id);
+  const aiuto = await paginaDellAiuto(app, page);
+  await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8_000 });
+  await aiuto.fill('.sn-sidebar-input textarea', 'salvala per dopo');
+  await aiuto.press('.sn-sidebar-input textarea', 'Enter');
+  await expect(aiuto.locator('.sn-sidebar-log').last()).toContainText('per dopo si salvano solo le pagine web', { timeout: 15_000 });
+  expect(await salvate(app)).toEqual([]);
+  expect(await schedaAperta(shell, url)).toBe(true);
 });
 
 test('dall\'Aiuto su una pagina di Filo «salvala» non salva e non chiude niente', async ({ app, openTab }) => {

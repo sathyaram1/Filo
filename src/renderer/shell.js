@@ -539,7 +539,8 @@
   }
   // La barra laterale si disegna in una vista sua: le arrivano da qui i colori già calcolati
   // (tema, token dell'utente, incognito) e il profilo da mostrare.
-  const VAR_BARRA = ['--bg', '--fg', '--fg-soft', '--border', '--tab-active', '--tab-bg', '--accent', '--accent-rgb', '--font', '--radius', '--sn-motion', '--sn-ombra'];
+  const VAR_BARRA = ['--bg', '--fg', '--fg-soft', '--border', '--tab-active', '--tab-bg', '--accent', '--accent-rgb', '--font', '--radius', '--sn-motion', '--sn-ombra',
+    '--sn-icone-movimento', '--sn-icone-corso', '--sn-icone-clic', '--sn-icone-stato'];
   function rispecchiaBarra() {
     if (!api.barra) return;
     const cs = getComputedStyle(document.documentElement);
@@ -1389,8 +1390,11 @@
   const titoliStretti = typeof ResizeObserver === 'function' ? new ResizeObserver((voci) => {
     for (const v of voci) {
       const largo = v.contentRect.width;
-      const em = parseFloat(getComputedStyle(v.target).fontSize) || 13;
+      const cs = getComputedStyle(v.target);
+      const em = parseFloat(cs.fontSize) || 13;
       v.target.classList.toggle('illeggibile', largo > 0 && largo < 2 * em);
+      // Dietro la X sta sopra la fine del nome: dove il nome è più stretto di lei coprirebbe chi le sta accanto (#1688.1).
+      v.target.classList.toggle('senza-croce', largo < parseFloat(cs.getPropertyValue('--croce')) - 0.5);
     }
   }) : null;
   // Colori veri del tema: leggerli forza un ricalcolo degli stili, quindi si rileggono solo al cambio di tema.
@@ -1519,7 +1523,10 @@
 
   function applicaScheda(el, d) {
     const id = el.dataset.id;
-    const classi = ['tab', ...(d.attiva ? ['active'] : []), ...d.classi].join(' ');
+    // I segni ridotti li decide la misura della fila, e un ridisegno senza misura (l'audio) li tiene: tornando tutti
+    // toglievano il nome alla scheda dietro, e con lui la X che ci sta sopra (#1688.1).
+    const stretti = el.classList.contains('segni-stretti') ? ['segni-stretti'] : [];
+    const classi = ['tab', ...(d.attiva ? ['active'] : []), ...d.classi, ...stretti].join(' ');
     if (el.className !== classi) el.className = classi;
     if (d.anteprima) {
       el.dataset.anteprima = id;
@@ -2224,6 +2231,7 @@
       if (typeof opts.titolo === 'string' && opts.titolo.trim()) card.dataset.titolo = opts.titolo.trim().slice(0, 80);
       else delete card.dataset.titolo;
       if (typeof opts.uid === 'string' && opts.uid) card.dataset.uid = opts.uid.slice(0, 80);
+      if (opts.errore) SN_MOTO.errore();
     }
     // Un avviso con chiave dice uno stato: quando lo stato cambia se ne va.
     function dismissKey(key, esito = 'ritirata') {

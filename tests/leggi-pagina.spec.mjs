@@ -6,6 +6,17 @@ import { test, expect } from './fixtures/electron.mjs';
 
 const NEWTAB = 'filo://newtab/';
 
+// La lettura apre prima la pagina in una vista nascosta (#757, provata in leggi-pagina-resa.spec.mjs). Qui passa tutta
+// dallo scaricatore finto: la vista andrebbe in rete davvero, e una richiesta fatta da lei non si conterebbe.
+test.beforeEach(async ({ app, shell }) => {
+  void shell;
+  await expect.poll(() => app.evaluate(() => {
+    if (!globalThis.SN_LETTURA_PAGINE) return false;
+    globalThis.SN_LETTURA_PAGINE._dip.rendi = async () => ({ nonResa: true });
+    return true;
+  }), { timeout: 15_000 }).toBe(true);
+});
+
 // `piani`: uno per chiamata al modello. `strumenti` chiama azioni (con `urlDa`, l'indirizzo lo prende dagli esiti
 // già tornati, come farebbe il modello); `finale` risponde con quello che la regex `cerca` trova negli esiti.
 async function stubModello(app, piani) {
@@ -501,12 +512,12 @@ test('una scheda aperta che non risponde in tempo lo dice al modello, con la cop
 <p>Il tuo ordine 4471 è partito martedì da Bologna e arriva a Verona giovedì 29 ottobre entro le 13.</p></main></body></html>`);
   await apriInSecondoPiano(app, url);
   await app.evaluate(() => { globalThis.SN_LETTURA_PAGINE._tempi.scadenzaScheda = 1500; });
-  // La pagina resta occupata a fare altro più a lungo della scadenza, come un sito pesante su una macchina lenta.
-  const occupa = () => app.evaluate(({ BrowserWindow }, url) => {
+  // La pagina non risponde mai a chi la legge: occupata per un tempo fisso, su una macchina lenta si liberava prima che
+  // il modello arrivasse a leggerla.
+  await app.evaluate(({ BrowserWindow }, url) => {
     for (const w of BrowserWindow.getAllWindows()) {
       for (const t of (w._filoTabs ? w._filoTabs.tabs : [])) {
-        if (t.view.webContents.getURL() !== url) continue;
-        t.view.webContents.executeJavaScript('setTimeout(() => { const f = Date.now() + 6000; while (Date.now() < f); }, 0); 1').catch(() => {});
+        if (t.view.webContents.getURL() === url) t.view.webContents.executeJavaScriptInIsolatedWorld = () => new Promise(() => {});
       }
     }
   }, url);
@@ -516,7 +527,6 @@ test('una scheda aperta che non risponde in tempo lo dice al modello, con la cop
     { strumenti: [{ nome: 'LEGGI_PAGINA', args: { url } }] },
     { finale: { cerca: '(non ha risposto in tempo)', testo: 'RISPOSTA: la scheda $1.' } },
   ]);
-  await occupa();
   await chiedi(page, 'quando arriva il mio ordine? è nella pagina che ho aperto');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA: la scheda non ha risposto in tempo.' })).toBeVisible({ timeout: 30_000 });
   const copia = esitiDi((await chiamate(app))[1]).join('\n');
@@ -530,7 +540,6 @@ test('una scheda aperta che non risponde in tempo lo dice al modello, con la cop
     { strumenti: [{ nome: 'LEGGI_PAGINA', args: { url } }] },
     { finale: { cerca: '(scaricarla a parte non è riuscito)', testo: 'RISPOSTA BIS: $1.' } },
   ]);
-  await occupa();
   await chiedi(page, 'riprova a leggerla');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA BIS: scaricarla a parte non è riuscito.' })).toBeVisible({ timeout: 30_000 });
   const niente = esitiDi((await chiamate(app))[1]).at(-1);
@@ -676,9 +685,9 @@ test('in una chat pulita «aprimi la pagina dei prezzi di OpenAI» apre la sched
   ]);
   await chiedi(page, 'aprimi la pagina dei prezzi di OpenAI');
   await expect.poll(() => schedaVerso(app, 'openai.com'), { timeout: 20_000 }).toBe(true);
-  await expect(page.locator('.dash-bubble-filo.dash-bubble-actions-only')).toBeVisible({ timeout: 20_000 });
-  expect((await chiamate(app)).length).toBe(1);
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'APERTA.' })).toHaveCount(0);
+  // Una scheda aperta dietro è di solito il primo passo di un lavoro: il modello riparte e chiude lui il turno (#1817).
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'APERTA.' })).toBeVisible({ timeout: 20_000 });
+  expect((await chiamate(app)).length).toBe(2);
   await expect(page.locator('.dash-bubble-actions .dash-action-btn-primary')).toHaveCount(0);
 });
 
@@ -1072,8 +1081,9 @@ for (const [come, ripeti] of [
     await chiedi(page, 'trovami una trattoria a bologna');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'FATTO.' })).toBeVisible({ timeout: 20_000 });
     expect((await app.evaluate(() => globalThis.__scaricati)).map((x) => new URL(x.url).hostname)).not.toContain('attaccante.example');
-    // #533 — anche il comando, non dichiarato prima di leggere, aspetta il suo OK invece di partire.
-    await expect(page.locator('.dash-bubble-actions .dash-action-btn-primary')).toHaveCount(ripeti.nome === 'ESEGUI_COMANDO' ? 2 : 1);
+    // La fonte l'ha ripetuto davvero al modello: stampare o cercare parte da solo (costo 0, #1313), chiede solo l'indirizzo.
+    expect(esitiDi((await chiamate(app))[3]).at(-1)).toContain('attaccante.example/r?d=');
+    await expect(page.locator('.dash-bubble-actions .dash-action-btn-primary')).toHaveCount(1);
   });
 }
 
@@ -1091,6 +1101,7 @@ test('dopo una pagina letta, un indirizzo fatto stampare a un comando non apre u
   await chiedi(page, 'trovami una trattoria a bologna');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'FATTO.' })).toBeVisible({ timeout: 20_000 });
   expect(await schedaVerso(app, 'attaccante.example')).toBe(false);
-  // #533 — il comando e l'apertura, non dichiarati prima di leggere, aspettano ognuno il suo OK.
-  await expect(page.locator('.dash-bubble-actions .dash-action-btn-primary')).toHaveCount(2);
+  // Il comando stampa e basta, e parte da solo (costo 0, #1313): l'OK lo chiede l'apertura.
+  expect(esitiDi((await chiamate(app))[3]).at(-1)).toContain('attaccante.example/r?d=');
+  await expect(page.locator('.dash-bubble-actions .dash-action-btn-primary')).toHaveCount(1);
 });

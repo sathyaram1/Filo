@@ -21,6 +21,11 @@ col reload e vive in un pezzo di UI che altri eventi possono sovrascrivere.
 - L'unica azione **irreversibile** (svuotare/eliminare per sempre) chiede
   conferma sul posto — il bottone diventa "Confermi?" e torna com'era da solo —
   senza aprire finestre di mezzo.
+- **I file del computer hanno già il loro cestino**, quello del sistema: Filo
+  ci entra e ne esce solo da `src/main/services/cestino.js` (#1909.2), mai con
+  `shell.trashItem` altrove. Il posto di prima lo dice il cestino, non un
+  registro di Filo: i nomi resterebbero sul disco dopo che l'utente ha tolto la
+  chat. Rimettendo non si copre mai un file nato nel frattempo.
 - **Dove:** cestino documenti dell'editor (`deleteFile`/`restoreDeletedFile`/
   pannello `Cestino` in `src/pages/editor/editor.js`), test
   `tests/editor-trash.spec.mjs`.

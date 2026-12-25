@@ -26,6 +26,12 @@ scritta**, e il popup di conferma si apre **da solo** con il testo per intero
 - **Una foto indicata due volte** parte una volta solo se è di certo la stessa:
   stessi byte, o un formato ridisegnato con le misure che tornano. Nel dubbio
   partono tutte e due.
+- **Se era una richiesta lo dice il modello** (#2371.1): davanti a una mancanza
+  chiude con `[[chiesto]]` o `[[discusso]]` (nascosti come `[[rifiuto]]`,
+  `src/shared/rifiutoModello.js`), e il segno vince. Le regole sulle parole
+  restano per quando non lo scrive o si contraddice: una domanda conta solo se
+  chiede un dato, una richiesta senza verbo solo se nomina una funzione del
+  manifesto. Costa circa 140 token nella parte in cache, nessuna chiamata in più.
 - **L'assistente la vede** (#2371): nel registro la proposta e l'invio
   automatico portano l'autore «segnalazione automatica», il clic di conferma
   l'autore «utente»; il testo arriva intero al turno dopo.

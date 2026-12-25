@@ -440,9 +440,11 @@ module.exports = function register(on, ctx) {
     const moduli = [];
     for (const m of q.moduli) moduli.push({ nome: m.nome, righe: await Promise.all(m.righe.map(conFonti)) });
     let inAttesa = [];
+    let diario = null;
     try { inAttesa = await require('../compattazioneFilo').inAttesa(); } catch (_) {}
+    try { diario = await require('../compattazioneFilo').diario(); } catch (e) { console.warn('[Filo] diario nel quaderno:', e?.message || e); }
     return {
-      ok: true, moduli,
+      ok: true, moduli, diario,
       sempreAperte: q.sempreAperte, nascoste: await Promise.all(q.nascoste.map(conFonti)),
       inAttesa: await Promise.all(inAttesa.map(async (p) => ({ id: p.id, testo: p.testo, nata: p.ts, fonti: (await fontiNelFilo(p.fonti)) }))),
     };
@@ -455,6 +457,32 @@ module.exports = function register(on, ctx) {
     const r = await require('../compattazioneFilo').decidi(msg.id, msg.tieni);
     if (r.ok) ctx.memoriaCambiata();
     return r;
+  });
+
+  // Una riga del diario delle conversazioni (#1563.2): gli stessi gesti di una riga di memoria, con le stesse risposte.
+  on(MSG.FILO_DIARIO_RIGA, async (msg, sender, origin) => {
+    if (!isFilo(origin) && !sender?.isShell) return { ok: false, code: 'forbidden', error: 'forbidden' };
+    if (!msg || typeof msg.id !== 'string' || !msg.id) return { ok: false, error: 'bad_request' };
+    const D = require('../compattazioneFilo');
+    const togli = async () => { const id = await D.togliRiga(msg.id); return { ok: true, tolta: !!id, id }; };
+    try {
+      if (msg.cosa === 'togli') return await togli();
+      if (msg.cosa === 'rimetti') return { ok: true, rimessa: !!await D.rimettiRiga(msg.id) };
+      if (msg.cosa === 'per_sempre') {
+        const testi = await D.cancellaRiga(msg.id);
+        if (testi) await FiloChats.dimenticaMemoria([], { diario: testi }).catch((e) => console.warn('[Filo] copie del diario cancellato:', e?.message || e));
+        return { ok: true, cancellata: !!testi };
+      }
+      if (msg.cosa !== 'correggi' || typeof msg.testo !== 'string') return { ok: false, error: 'bad_request' };
+      const l = correzioneDa(msg.testo, globalThis.SN_FILO_COMPATTAZIONE.RIGA_MAX);
+      if (l.error) return l;
+      if (!l.testo) return await togli();
+      const testo = await D.correggiRiga(msg.id, l.testo);
+      return { ok: true, corretta: !!testo, testo };
+    } catch (e) {
+      console.warn('[Filo] riga del diario:', e?.message || e);
+      return { ok: false, error: e?.message || String(e) };
+    }
   });
 
   on(MSG.FILO_STIMA_SOGLIA, async (msg, sender, origin) => {
@@ -475,13 +503,18 @@ module.exports = function register(on, ctx) {
     || (typeof via.modulo === 'string' && typeof via.riga === 'string'));
 
   // La correzione passa dagli stessi controlli di una lezione (tetto, caratteri che non si vedono): entra in ogni prompt.
+  function correzioneDa(testo, max) {
+    const l = globalThis.SN_PREF.lezioneDaAzione({ testo: testo.replace(/\s*[\r\n]+\s*/g, ' ') }, { cosa: 'la correzione', max });
+    return l.rifiuto ? { ok: false, error: `${l.rifiuto[0].toUpperCase()}${l.rifiuto.slice(1)}. Accorciala per salvarla.`, rifiuto: true } : { testo: l.testo };
+  }
+
   // Una riga corretta in niente è tolta, come col suo ×: resta fra le nascoste, e da lì si rimette.
   on(MSG.FILO_MEMORY_EDIT, async (msg, sender, origin) => {
     if (!isFilo(origin) && !sender?.isShell) return { ok: false, code: 'forbidden', error: 'forbidden' };
     if (!viaValida(msg && msg.via) || typeof msg.testo !== 'string') return { ok: false, error: 'bad_request' };
     const fonti = Array.isArray(msg.fonti) ? msg.fonti.filter((x) => typeof x === 'string') : [];
-    const l = globalThis.SN_PREF.lezioneDaAzione({ testo: msg.testo.replace(/\s*[\r\n]+\s*/g, ' ') }, { cosa: 'la correzione' });
-    if (l.rifiuto) return { ok: false, error: `${l.rifiuto[0].toUpperCase()}${l.rifiuto.slice(1)}. Accorciala per salvarla.`, rifiuto: true };
+    const l = correzioneDa(msg.testo);
+    if (l.error) return l;
     const com = await FiloMem.descriviRiga(msg.via);
     if (!l.testo) {
       const id = await FiloMem.hideLine(msg.via, { fonti });

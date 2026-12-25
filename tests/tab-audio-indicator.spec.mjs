@@ -31,7 +31,8 @@ function misura(shell) {
       .filter((c) => getComputedStyle(c).display !== 'none')
       .map((c) => {
         const q = c.getBoundingClientRect();
-        return { cls: c.className, left: q.left, right: q.right, width: q.width, fuori: getComputedStyle(c).position === 'absolute' };
+        return { cls: c.className, left: q.left, right: q.right, width: q.width,
+          fuori: getComputedStyle(c).position === 'absolute' || (c.classList.contains('close') && !tab.classList.contains('active')) };
       });
     return { id: tab.dataset.id, active: tab.classList.contains('active'), left: r.left, right: r.right, width: r.width, figli };
   }));

@@ -264,3 +264,8 @@ stesso comando.
   è perso il promemoria del biglietto: non è un guasto né un rifiuto. Ripeti lo
   stesso comando con `--ticket <codice>` (il codice è nelle istruzioni con cui
   sei partito); se non ce l'hai più, rilascia e fermati.
+
+**Il rilascio esce con gli stessi codici**: solo 0 vuol dire rilasciato. Con 4
+o 3 il biglietto non è rilasciato, e un `--guasto`, un `--processo` o una
+`--ripresa` non sono arrivati: segui l'ultima riga stampata. Con
+`dead_ticket` il lavoro è già tornato in coda o è di un altro: chiudi e basta.

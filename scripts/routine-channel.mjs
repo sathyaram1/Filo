@@ -77,7 +77,7 @@
 //         l'owner: il lavoro resta fermo finché lui non risponde con una nota (SPEC-MANUTENTORE § 4).
 //       → exit 5, e niente rilasciato, se nella cartella lavora ancora qualcuno (#1480): per l'orchestratore un
 //         battito, un salvataggio recente o un processo (`--forza` solo per il worker morto davvero), per un worker
-//         i suoi processi.
+//         i suoi processi. Exit 0 = rilasciato, 4 = RIFIUTATO dal server, 3 = canale giù, 1 = fermato qui.
 //       → fine lavoro: il biglietto muore e il semaforo si libera. Con
 //         `--guasto` DICHIARI un guasto al server (docs/SPEC-MANUTENTORE.md §7):
 //         ferma solo il lavoro di questo biglietto, finché il manutentore non
@@ -616,7 +616,24 @@ export async function release(t, fault = '', opts, report = null, spedito = null
   }
   Object.assign(payload, creditiDi(opts));
   const { status, body } = await call('routineRelease', payload, opts);
-  return { ok: status === 200 && !!(body && body.ok), reason: String((body && body.reason) || ''), status, body };
+  const ok = classifyReply(status, body) === 'ok';
+  return { ok, reason: String((body && body.reason) || (ok ? '' : `http_${status}`)), status, body };
+}
+
+/**
+ * Un rilascio non andato: l'uscita (4 rifiuto, 3 canale giù, come le consegne) e cosa fare. Senza, chi rilascia crede il
+ * semaforo libero e se ne va (#2017). PURA.
+ * @returns {{ uscita: 3|4, testo: string }}
+ */
+export function rilascioFallito(r) {
+  const { status, body, reason } = r || {};
+  if (classifyReply(status, body) !== 'refused') {
+    return { uscita: 3, testo: 'guasto: il canale non ha risposto, il rilascio non risulta registrato. Lo strumento ha già ritentato: non insistere, chiudi. Il biglietto scade da solo.' };
+  }
+  if (reason === 'dead_ticket') {
+    return { uscita: 4, testo: 'RIFIUTATO dal server: questo biglietto non ha più il semaforo, il lavoro è già tornato in coda o è di un altro. Non c\'è niente da rilanciare: chiudi.' };
+  }
+  return { uscita: 4, testo: 'RIFIUTATO dal server: il biglietto NON è rilasciato, e quello che dichiaravi nel rilascio non è registrato. Leggi il motivo: se lo puoi correggere rilancia il comando corretto, altrimenti chiudi. Il biglietto scade da solo.' };
 }
 
 /**
@@ -2499,9 +2516,15 @@ if (isMain) {
       stopBeat(ROOT, { ticket: args[0] });
       segnaBigliettoFinito(ROOT, args[0], r.reason);
     }
-    if (r.ok) console.log(guasto ? 'OK: biglietto rilasciato, guasto dichiarato.' : ripresa ? 'OK: biglietto rilasciato per la ripresa: il lavoro torna in coda dal ramo e dal piano.' : 'OK: biglietto rilasciato.');
-    else console.log(`rilascio non riuscito (${motivoDetto(r)})`);
-    const domandaDopo = r.ok ? testoDomandaAlRilascio(r.body, resolve(fileURLToPath(import.meta.url)).split('\\').join('/'), args[0]) : '';
+    if (!r.ok) {
+      // Su stdout e in questa forma: la veglia ne legge il motivo (rilascioForzato).
+      console.log(`rilascio non riuscito (${motivoDetto(r)})`);
+      const { uscita, testo } = rilascioFallito(r);
+      console.error(testo);
+      process.exit(uscita);
+    }
+    console.log(guasto ? 'OK: biglietto rilasciato, guasto dichiarato.' : ripresa ? 'OK: biglietto rilasciato per la ripresa: il lavoro torna in coda dal ramo e dal piano.' : 'OK: biglietto rilasciato.');
+    const domandaDopo = testoDomandaAlRilascio(r.body, resolve(fileURLToPath(import.meta.url)).split('\\').join('/'), args[0]);
     if (domandaDopo) console.log(`\n${domandaDopo}`);
   } else if (cmd === 'deliver') {
     // deliver [<biglietto>] <intento> [--campo valore …]

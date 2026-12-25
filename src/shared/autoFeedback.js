@@ -164,10 +164,15 @@
     'carica', 'allega', 'usa', 'tieni', 'lascia', 'avvisa', 'sveglia', 'programma', 'svuota', 'pulisci', 'nascondi',
     'fissa', 'sgancia', 'duplica', 'esporta', 'importa', 'installa', 'disinstalla', 'ascolta',
   ];
+  const ENCLITICHE = `(?:${PRONOMI})?`;
+  // Le parole d'apertura: l'elenco unico per comandi, domande e pareri, o «poi quanti…» e «ok quanti…» valgono diverso.
   // Niente «sì», «no» né «si»: un «si passa» impersonale non è un comando.
-  const RIEMPITIVI = '(?:(?:ok|okay|dai|allora|ora|adesso|poi|e|ma|ecco|filo|bene|perfetto|grazie|ciao|scusa|ehi|hey|per favore|perfavore|per piacere|ti prego|subito|anche|invece|pure|mi|ci|me lo|me la|ce lo|ce la)\\s+)*';
-  const VERBO_DI_COMANDO = `(?:${VERBI_DI_COMANDO.join('|')})(?:${PRONOMI})?(?![a-z])`;
-  const COMANDO_RE = new RegExp(`^${RIEMPITIVI}${VERBO_DI_COMANDO}`);
+  const APERTURE = 'ok|okay|dai|allora|ora|adesso|poi|e|ma|pero|ecco|filo|bene|va bene|perfetto|grazie|grazie mille|ciao|buongiorno|buonasera'
+    + '|scusa|scusami|senti|ehi|hey|per favore|perfavore|per piacere|per cortesia|ti prego|subito|anche|invece|pure|quindi|comunque|insomma';
+  const TESTA = `(?:(?:${APERTURE})\\s+)*`;
+  // «Metti che…», «fai conto…» aprono un'ipotesi, non un comando.
+  const COMANDO_RE = new RegExp(`^(?:(?:${APERTURE}|mi|ci|me lo|me la|ce lo|ce la)\\s+)*(?!(?:metti|fai) (?:che|caso|il caso|conto)(?![a-z]))`
+    + `(?:${VERBI_DI_COMANDO.join('|')})${ENCLITICHE}(?![a-z])`);
   // La cortesia attorno a una richiesta («…, se è possibile», «se puoi ingrandisci…», «…, sai farlo?») non è una domanda.
   // Lo è quella che dice cosa si può («se è possibile aprirne due», «se c'è un modo per vederlo»: un infinito, un «che»)
   // o che dipende da chi la chiede («controlla se è possibile»).
@@ -194,17 +199,64 @@
     + '|non (?:riesco a|riesco|e possibile|si puo|sai|posso))\\s+(?:[a-z\']+\\s+){0,2}?'
     + INFINITO_DI_FARE);
   const RICHIESTA_CHE_RE = /\b(?:vorrei|voglio|mi piacerebbe|ho bisogno|mi serve) che\b/;
-  // Senza punto di domanda valgono solo gli attacchi che non aprono mai una riflessione.
-  const INTERROGATIVI_RE = /^(?:(?:e|ma|ok|allora|filo|scusa)\s+)*(?:quant[aeio]|qual[ei]|mi dici|dimmi|elenca|elencami)(?![a-z])/;
 
   function frasiDi(text) {
     return normalizzaDomanda(text).split(/[\n.!;:,]+|\?+/).map((s) => s.trim()).filter(Boolean);
   }
 
-  function chiedeAzione(text) {
+  // Una richiesta senza verbo è tale solo se nomina una funzione del manifesto (#2371.1): «voglio una finestra anonima»
+  // (basta la parola che apre un titolo), «finestra in incognito» da sola (servono due parole dello stesso titolo).
+  const ARTICOLO = '(?:(?:un|uno|una|il|lo|la|i|gli|le|del|della|dei|delle)\\s+|un\'|l\')?';
+  const VOGLIO_RE = new RegExp(`^${TESTA}(?:voglio|vorrei|mi serv(?:e|ono|irebbe|irebbero)|ho bisogno (?:di|del|dello|della|dei)|(?:posso|potrei) avere)\\s+${ARTICOLO}(.+)$`);
+  // «Guarda» sta in un titolo del manifesto, ma da solo è un verbo: «guarda lo schermo» non è una cosa nominata.
+  const NUDA_RE = new RegExp(`^${TESTA}(?!guarda(?![a-z]))${ARTICOLO}(.+?)(?:\\s+(?:${APERTURE}))*$`);
+  const VERBO_FINITO_RE = /\b(?:e|sono|era|ha|ho|hai|hanno|non|mi|ti|si|che|perche|come)\b/;
+  const radice = (w) => w.slice(0, 6).replace(/[aeiou]+$/, '');
+  const paroleForti = (t) => normalizzaDomanda(t).replace(/[^a-z0-9]+/g, ' ').split(' ')
+    .filter((w) => w.length >= 4 && !TITLE_STOPWORDS.has(w)).map(radice);
+
+  function titoliDi(capabilities) {
+    const Caps = global.SN_CAPABILITIES;
+    const voci = Array.isArray(capabilities) ? capabilities : (Caps ? Caps.all() : []);
+    return voci.map((c) => paroleForti((c && c.title) || '')).filter((t) => t.length);
+  }
+
+  function nominaFunzione(parole, titoli, { nuda }) {
+    const p = paroleForti(parole);
+    if (!p.length || !normalizzaDomanda(parole).startsWith(p[0])) return false;
+    return titoli.some((t) => {
+      if (!nuda && t[0] === p[0]) return true;
+      return t.includes(p[0]) && new Set(p.filter((r) => t.includes(r))).size >= Math.min(2, t.length);
+    });
+  }
+
+  function vogliaUnaFunzione(frase, titoli) {
+    const m = VOGLIO_RE.exec(frase);
+    return !!m && nominaFunzione(m[1], titoli, { nuda: false });
+  }
+
+  function nominaSolo(frase, titoli) {
+    if (VERBO_FINITO_RE.test(frase) || frase.split(/\s+/).length > 8) return false;
+    const m = NUDA_RE.exec(frase);
+    return !!m && nominaFunzione(m[1], titoli, { nuda: true });
+  }
+
+  function chiedeAzione(text, capabilities) {
+    return azioneIn(text, titoliDi(capabilities));
+  }
+
+  function comanda(norm) {
+    return RICHIESTA_CORTESE_RE.test(norm) || RICHIESTA_CHE_RE.test(norm)
+      || frasiDi(senzaCortesia(norm)).some((f) => COMANDO_RE.test(f));
+  }
+
+  function azioneIn(text, titoli) {
     const norm = normalizzaDomanda(text);
-    if (RICHIESTA_CORTESE_RE.test(norm) || RICHIESTA_CHE_RE.test(norm)) return true;
-    return frasiDi(senzaCortesia(norm)).some((f) => COMANDO_RE.test(f));
+    if (comanda(norm)) return true;
+    const frasi = frasiDi(senzaCortesia(norm));
+    if (frasi.some((f) => vogliaUnaFunzione(f, titoli))) return true;
+    const sole = frasi.filter((f) => !SOLO_CORTESIA_RE.test(f));
+    return !/\?/.test(norm) && sole.length === 1 && nominaSolo(sole[0], titoli);
   }
 
   // Chi dice che una cosa non gli va vuole che si sistemi: vale una richiesta, salvo che chieda un parere o una spiegazione.
@@ -224,12 +276,14 @@
   const DA_SOLO_RE = /\bda sol[oaie]\b|\bin automatico\b|\bautomaticamente\b|\ball'avvio\b/;
   const IPOTESI_RE = /(?<!\bda )\b(?:se|quando|qualora)\b/;
   const DICE_DI_SI_RE = /^[\s*_]*(?:sì(?![a-zà-ÿ])|si\s*[,:.!]|certo|certamente|esatto|puoi(?! provare)|volendo|basta)/;
+  // «Mi sembra che lo zoom non funzioni» è un parere solo dove si cerca una richiesta: qui dice il guasto.
+  const DETTO_PIANO_RE = /\b(?:mi (?:chiedo|domando|sembra|pare)|hai (?:presente|notato))(?![a-z])/g;
   // Torna ciò che non va nelle parole dell'utente («lo zoom della pagina»), o null se non è una lamentela.
   function cosaNonVa(text, reply) {
     const diSi = DICE_DI_SI_RE.test(normalize(reply));
-    const azione = chiedeAzione(text);
+    const azione = comanda(normalizzaDomanda(text));
     for (const f of normalizzaDomanda(text).split(/[.!?;\n]+/)) {
-      if (diParere(f)) continue;
+      if (diParere(f.replace(DETTO_PIANO_RE, 'x'))) continue;
       const mai = MAI_RE.test(f);
       const possibile = /\bpossibile\s{1,9}che\b/.exec(f);
       let re = null;
@@ -245,43 +299,88 @@
     return null;
   }
 
-  // Una domanda di parere («non trovi strano…?», «secondo te…?», «…, no?») è discussione, non una richiesta (#2371).
-  const PARERE_RE = new RegExp('^(?:(?:e|ma|ok|allora|filo|scusa|pero)\\s+)*(?:secondo te|per te|tu che|che ne (?:pensi|dici)'
-    + '|cosa ne (?:pensi|dici)|che dici|pensi che|credi che|dici che|non (?:trovi|credi|pensi|ti sembra|ti pare|sei d\'accordo'
+  // Una domanda di parere («non trovi strano…?», «secondo te…?», «…, no?») o un'ipotesi («immagina…») è discussione, non
+  // una richiesta (#2371).
+  const PARERE_RE = new RegExp(`^${TESTA}(?:dimmi |mi dici )?(?:secondo te|per te|tu che|che (?:ne )?(?:pensi|dici)`
+    + '|cosa (?:ne )?(?:pensi|dici)|la tua|pensi che|credi che|dici che|non (?:trovi|credi|pensi|ti sembra|ti pare|sei d\'accordo'
     + '|e vero|e cosi|e strano)|trovi (?:che|anche|giusto|normale|strano)|ti sembra|ti pare|ti piace|sei d\'accordo|e normale'
-    + '|e strano|ha senso|avrebbe senso|giusto|vero|no|o no|dico bene|o sbaglio)(?![a-z])');
-  const PARERE_OVUNQUE_RE = /\b(?:secondo (?:te|me)|per te|che ne (?:pensi|dici)|cosa ne (?:pensi|dici))\b/;
+    + '|e strano|ha senso|avrebbe senso|giusto|vero|no|o no|dico bene|o sbaglio|hai (?:mai|presente|notato)|ti sei mai'
+    + '|mi (?:chiedo|domando|sembra|pare)|immagina(?:mo|ti|re)?|supponi(?:amo)?|mettiamo|metti (?:che|caso|il caso)|fai conto|facciamo (?:conto|finta)|e se)(?![a-z])');
+  const PARERE_OVUNQUE_RE = /\b(?:secondo (?:te|me)|per te|(?:che|cosa) ne (?:pensi|dici)|cosa pensi)\b/;
 
-  function domandeDi(text) {
-    return (normalizzaDomanda(text).match(/[^.!?\n;]*\?/g) || []).map((s) => s.replace(/\?+$/, '').trim()).filter(Boolean);
-  }
   const diParere = (q) => PARERE_OVUNQUE_RE.test(q) || q.split(/[,:]/).some((c) => PARERE_RE.test(c.trim()));
+
+  // Una domanda conta come richiesta solo se chiede un dato (#2371.1): una quantità, una scelta, un'ora, un luogo, o
+  // qualunque cosa sull'utente e sul suo computer adesso. «Perché» e «come mai» solo su un guasto o su di lui.
+  const DIMMI = '(?:(?:dimmi|mi dici|mi (?:sai|puoi) dire|sai dirmi|puoi dirmi)\\s+)?';
+  const DATO_RE = new RegExp(`^${TESTA}${DIMMI}(?:(?:a|di|da|in|per|con|su|entro|ogni)\\s+)?(?:quant[aeio]|qual[ei]?(?![a-z])(?!.*\\b(?:senso|motivo|ragione|miglior[ei])\\b)`
+    + '|dove|dov\'|quando|che (?:ora|ore|giorno|tempo|numero|data|versione|temperatura)(?![a-z]))');
+  const SU_DI_LUI_RE = /\b(?:ho|abbiamo|sto|mi|mi[oa]|miei|mie|nostr[oaie]|hai|c'e|quest[oaie]|quel(?:lo|la|li|le|l')?|oggi|domani|ieri|stasera|stanotte|adesso|acces[oaie]|spent[oaie]|aggiornat[oaie])(?![a-z])/;
+  const PERCHE_RE = new RegExp(`^${TESTA}${DIMMI}(?:perche|come mai)(?![a-z])`);
+  const PERCHE_SUO_RE = /\b(?:mi|mi[oa]|miei|mie|ho|non (?:riesco|funziona|funzionano|va|vanno|parte|carica|risponde))(?![a-z])/;
+  const IPOTETICA_RE = /[a-z]rebbe(?:ro)?(?![a-z])/;
+  // Senza punto di domanda valgono solo gli attacchi che non aprono mai una riflessione.
+  const INTERROGATIVI_RE = new RegExp(`^${TESTA}(?:quant[aeio]|qual[ei]|mi dici|dimmi|elenca|elencami)(?![a-z])`);
+
+  function chiedeUnDato(parte, { conPunto }) {
+    if (PERCHE_RE.test(parte)) return PERCHE_SUO_RE.test(parte) && (conPunto || INTERROGATIVI_RE.test(parte));
+    if (INTERROGATIVI_RE.test(parte)) return true;
+    if (!conPunto) return false;
+    return DATO_RE.test(parte) || (SU_DI_LUI_RE.test(parte) && !IPOTETICA_RE.test(parte));
+  }
 
   // Una domanda che chiede un dato («quanti crediti ho?»): una richiesta anche lei, ma di sapere, non di fare.
   function chiedeInformazione(text) {
-    if (domandeDi(text).some((q) => !diParere(q))) return true;
-    return frasiDi(text).some((f) => INTERROGATIVI_RE.test(f));
+    return (normalizzaDomanda(text).match(/[^.!?\n;]+\??/g) || []).some((f) => {
+      if (diParere(f.replace(/\?$/, ''))) return false;
+      const conPunto = f.endsWith('?');
+      return f.replace(/\?$/, '').split(/[,:]/).map((s) => s.trim()).filter(Boolean).some((p) => chiedeUnDato(p, { conPunto }));
+    });
   }
 
-  // Senza «?» una domanda si riconosce dalla parola che la apre; chiedere di spiegare, o dire di non aver capito, è una
-  // domanda anche quella (#2349: «ho letto quel feedback e non l'ho capito»).
-  const APRE_DOMANDA_RE = /^(?:(?:e|ma|ok|allora|filo|scusa|poi|invece|pero)\s+)*(?:perch|cos[aei']|che cos|come\b|dove\b|quando\b|chi\b|quant[aeio]|qual|mi dici|dimmi|elenca|spiega|mi spieg|raccontami)/;
-  const SPIEGAZIONE_RE = /\b(?:spiegami|spiegamel[aoie]|spiegaci|mi spieghi|me l[oa] spieghi|raccontami|mi racconti)\b|\bnon (?:l'|lo |la |li |le |ti |ci )?(?:ho (?:ben )?capit[oaie]|capisco)\b|\bnon (?:mi )?e chiar[oa]\b/;
+  // Chiedere di spiegare, o dire di non aver capito, è una domanda anche senza «?» (#2349: «ho letto quel feedback e non
+  // l'ho capito», anche scritto «non lho capito»).
+  const SPIEGAZIONE_RE = /\b(?:spiegami|spiegamel[aoie]|spiegaci|mi spieghi|me l[oa] spieghi|raccontami|mi racconti)\b|\bnon (?:l'\s?|l\s?|lo |la |li |le |ti |ci )?(?:ho (?:ben )?capit[oaie]|capisco)\b|\bnon (?:mi )?e chiar[oa]\b/;
+  const VUOLE_SAPERE_RE = /\b(?:vorrei|voglio|volevo|mi (?:interess|piacerebbe|serv)[a-z]*|ho bisogno di|puoi|potresti|fammi)\s+(?:sol[oa] |anche |di )?(?:saper|capir|conoscer|spiegar|dirmi|raccontar)/;
+  const SOLO_CORTESIA_RE = new RegExp(`^(?:(?:${APERTURE}|si|no|basta|tutto qui|e tutto|gentilmente|molto gentile|quando (?:puoi|vuoi|riesci|hai tempo)|appena (?:puoi|riesci)`
+    + '|se (?:puoi|riesci|vuoi|ti va|non ti dispiace)|a dopo|buon[ao] (?:giornata|serata|notte))(?:\\s+|$))+$');
+  // Dice o chiede qualcosa, invece di continuare il comando («… e la barra a sinistra»).
+  const DICE_RE = /ɛ|\b(?:non|ho|hai|ha|abbiamo|hanno|sono|sei|era|erano|sta|stai|mi|ti|si|vorrei|voglio|volevo|puoi|penso|credo|sembra|pare|interessa|serve|quel(?:lo|la|li|le)?|quest[oaie]|perche|cos'|cosa|che cos|come|chi|dove|dov'|quando|quant[aeio]|qual[ei]?|dimmi|elenca)(?![a-z])/;
+  // Attaccato al comando senza un segno in mezzo.
+  const DICE_IN_FILA_RE = /\b(?:cos'ɛ|chi ha|perche (?:mi )?hai|mi chiedo|ho letto|l'hai|(?:non si|quel(?:lo|la)? [a-z]+ (?:non|ɛ|era|l'|mi)) ?[a-z]*)/;
+  // Quello che segue questi comandi è il loro contenuto («scrivi a Marco: arrivo tardi»): lì conta solo una domanda aperta.
+  const PORTA_CONTENUTO_RE = new RegExp(`^(?:(?:${APERTURE}|mi)\\s+)*(?:cerca|scrivi|riscrivi|manda|invia|ricorda|segna|traduci|aggiungi|crea|programma|avvisa)${ENCLITICHE}(?![a-z])`);
+  const APRE_DOMANDA_RE = new RegExp(`^${TESTA}(?:perch|cos[aei']|che cos|come\\b|dove\\b|quando\\b|chi\\b|quant[aeio]|qual|mi dici|dimmi|elenca|spiega|mi spieg|raccontami)`);
 
-  // Una domanda che non è il comando stesso («metti il tema scuro. Cos'è quel feedback?», «apri youtube, quanti video ho
-  // visto?»): un'azione secca non le risponde (#2349). «Puoi mettere il tema scuro?» è un comando, non una domanda in più.
+  // Una parte del messaggio che non è il comando né una cortesia: un'azione secca non le risponde (#2349, #2371.1).
   // Sbagliare per eccesso costa una chiamata al modello in più; per difetto, una domanda senza risposta.
   // Senza un comando la domanda è la richiesta stessa, e l'azione scelta le risponde: «dov'è la ricevuta?» col file
   // mostrato chiude il turno (#1130).
   function domandaOltreAlComando(text) {
-    const norm = normalizzaDomanda(text);
-    if (SPIEGAZIONE_RE.test(norm)) return true;
-    if (!chiedeAzione(text)) return false;
-    return norm.split(/(?<=[.!?\n;])\s*/).map((s) => s.trim()).filter(Boolean).some((f) => {
-      const corpo = f.replace(/[.!?;\s]+$/, '');
-      const parti = corpo.split(/[,:]|\s+(?:e|ma|poi)\s+/).map((s) => s.trim()).filter(Boolean);
-      if (!chiedeAzione(corpo)) return /\?\s*$/.test(f) || parti.some((p) => APRE_DOMANDA_RE.test(p));
-      return parti.slice(1).some((p) => APRE_DOMANDA_RE.test(p));
+    if (SPIEGAZIONE_RE.test(normalizzaDomanda(text))) return true;
+    const titoli = titoliDi();
+    // «è» diventa «ɛ»: senza accento sarebbe la congiunzione che divide le parti.
+    const norm = normalizzaDomanda(normalize(text).replace(/(^|[^a-zà-ÿ])(?:è|é|e')(?![a-zà-ÿ0-9])/g, '$1ɛ'));
+    const eComando = (t) => {
+      const s = t.replace(/ɛ/g, 'e');
+      const sapere = s.search(VUOLE_SAPERE_RE);
+      const prima = sapere < 0 ? s : s.slice(0, sapere).trim();
+      return !!prima && (azioneIn(prima, titoli) || nominaSolo(prima, titoli));
+    };
+    const frasi = norm.split(/(?<=[.!?;])\s+|\n+/).map((f) => f.replace(/[.!?;\s]+$/, '').trim()).filter((f) => f && !SOLO_CORTESIA_RE.test(f));
+    const inParti = frasi.map((f) => f.split(/[,:]\s+|\s+(?:e|ma|poi|pero|anzi|invece)\s+/).map((p) => p.trim()).filter(Boolean));
+    if (!inParti.some((parti) => parti.some(eComando))) return false;
+    return inParti.some((parti) => {
+      const primo = parti.findIndex(eComando);
+      if (primo < 0) return true;
+      const contenuto = PORTA_CONTENUTO_RE.test(parti[primo]);
+      return parti.some((p, i) => {
+        if (VUOLE_SAPERE_RE.test(p)) return true;
+        if (SOLO_CORTESIA_RE.test(p)) return false;
+        if (eComando(p)) return !contenuto && DICE_IN_FILA_RE.test(p);
+        if (contenuto && i > primo) return APRE_DOMANDA_RE.test(p);
+        return DICE_RE.test(p) || p.split(/\s+/).length > 6;
+      });
     });
   }
 
@@ -472,16 +571,20 @@
 
   // Ritorna { kind, capabilityId?, capabilityTitle?, categoria?, genericDesc }, kind fra 'capability-gap', 'complaint' e
   // 'capability-uncommandable'. `userMessage` serve ai segnali, mai a finire nel feedback.
-  function analyzeReply(textReply, actions, userMessage, capabilities) {
+  // `segnale`: cosa ha capito il modello che ha letto la conversazione, 'chiesto' o 'discusso' (SN_RIFIUTO_MODELLO.
+  // richiesta). Vince sulle regole sulle parole, che restano per quando non l'ha scritto.
+  function analyzeReply(textReply, actions, userMessage, capabilities, { segnale = '' } = {}) {
     const reply = String(textReply || '');
     if (reply.length < MIN_REPLY_LENGTH) return { kind: null };
     const user = String(userMessage || '');
-    const azione = chiedeAzione(user);
+    // Niente richiesta, niente segnalazione: una discussione non ha una cosa mancata da riferire (#2348).
+    if (segnale === 'discusso' || !user.trim()) return { kind: null };
     const replyNorm = normalize(reply);
     const guasto = guastoDettoDallUtente(user, reply, replyNorm, actions, capabilities);
     if (guasto) return guasto;
-    // Niente richiesta, niente segnalazione: una discussione non ha una cosa mancata da riferire (#2348).
-    if (!azione && !chiedeInformazione(user)) return { kind: null };
+    const informazione = chiedeInformazione(user);
+    const azione = chiedeAzione(user, capabilities) || (segnale === 'chiesto' && !informazione);
+    if (!azione && !informazione) return { kind: null };
 
     const hasNotCapable = NOT_CAPABLE_PHRASES.some((p) => replyNorm.includes(p));
     if (hasNotCapable) {

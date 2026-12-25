@@ -55,6 +55,7 @@ const START_LABELS = {
   INVIA_FEEDBACK: 'Preparo una segnalazione…',
   RINOMINA_FILE: 'Leggo i file per dar loro un nome…',
   ELIMINA_FILE: 'Guardo i file da togliere…',
+  RIMETTI_FILE: 'Guardo nel cestino…',
   CARTA_HOME: 'Sistemo le carte della home…',
   BARRA_SITI: 'Sistemo i tuoi siti fra le app della home…',
   VOLUME: 'Cambio il volume…',
