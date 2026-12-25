@@ -850,7 +850,8 @@ e la prova la dichiarava lui al server. Adesso:
 - **nella catena sta solo chi può arrivare su main da solo** (#3746): chi le
   prova dietro perderebbe la prova quando esce. Un lavoro server passa prima
   dal suo cancello (riallineamento, suite, turno), e la prova dell'app si
-  accende quando il server è pronto; se l'app è già tutta in main non se ne
+  accende quando il server è pronto. Il turno libero va, come nella fila, alle
+  priorità 3 e poi al verdetto più vecchio; se l'app è già tutta in main non se ne
   accende. Un lavoro che il cancello porterà all'owner (stessi controlli L5 e
   stessa fiducia, letti prima) prova di lato, sul main di adesso e fuori dalla
   catena. Un conflitto col solo lavoro davanti aspetta fuori dalla catena; uno
