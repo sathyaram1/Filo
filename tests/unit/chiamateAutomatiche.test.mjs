@@ -276,6 +276,19 @@ test('tetto: i due controlli del correttore, rapido e ragionato, stanno nello st
   assert.equal(t.passa({ action: SN_CONST.ACTIONS.SPELLCHECK_SEMANTIC }, wcFinto(9)), null);
 });
 
+// #3463 — la pagina chiesta dall'utente può essere lunga quanto vuole; quella partita da sola ha un tetto.
+test('tetto: la traduzione che dichiara di essere partita da sola si ferma, quella chiesta mai', () => {
+  const t = Tetto.crea({ ora: orologio().ora, avvisa: () => {} });
+  const wc = wcFinto(11);
+  const chiesta = { action: SN_CONST.ACTIONS.TRANSLATE_PAGE };
+  const daSola = { ...chiesta, daSola: true };
+  const tetto = Tetto.TETTI.traduzione;
+  for (let i = 0; i <= tetto; i += 1) assert.equal(t.ferma(chiesta, wc), null);
+  for (let i = 0; i < tetto; i += 1) assert.equal(t.ferma(daSola, wc), null, 'la chiesta non consuma il conto');
+  assert.equal(t.ferma(daSola, wc).code, 'TROPPE_AUTOMATICHE');
+  assert.equal(t.ferma(chiesta, wc), null, 'e si può sempre finire a mano');
+});
+
 test('tetto: senza scheda (main, shell) non si conta', () => {
   const t = Tetto.crea();
   for (let i = 0; i < 500; i += 1) assert.equal(t.passa({ action: SN_CONST.ACTIONS.EXPLAIN }, null), null);
