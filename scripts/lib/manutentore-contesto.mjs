@@ -480,6 +480,7 @@ export function righeStato(st) {
     `Ultimo guasto: ${s.ultimoGuasto ? `${new Date(s.ultimoGuasto.ms).toISOString()}${s.ultimoGuasto.testo ? ` ${unaRiga(s.ultimoGuasto.testo).slice(0, 300)}` : ''}` : 'nessuno'}.`,
     ...righePause(s.pause, s.voci),
     ...righeAvvii(s.avvii),
+    ...righeBiglietti(s.biglietti),
     `Segnali non letti (${segnali.length}):`,
     ...segnali.flatMap(righeSegnale),
     ...rigaRichiesteGithub(s.github),
