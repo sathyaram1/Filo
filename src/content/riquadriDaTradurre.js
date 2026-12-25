@@ -5,7 +5,6 @@
   'use strict';
 
   const Extract = global.SN_EXTRACT;
-  const { testoDaTradurre } = global.SN_CONST;
 
   // Sotto queste misure non c'è un post incorporato ma un pixel di tracciamento: non si
   // traduce e non entra nel conto, o l'avviso manderebbe a cercare testo che non c'è (#407).
