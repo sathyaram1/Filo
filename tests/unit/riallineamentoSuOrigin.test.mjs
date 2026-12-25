@@ -11,6 +11,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { consegnaDiRiallineamento, spedisciRiallineamento, testoRiallineamentoNonSpedito } from '../../scripts/routine-channel.mjs';
+import { riallineamentoInvariato } from '../../scripts/lib/verifier-scope.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 process.env.CLAUDE_CONFIG_DIR = cartellaTemporanea('filo-claude-utente-');
