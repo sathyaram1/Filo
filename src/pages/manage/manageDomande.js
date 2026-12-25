@@ -1395,7 +1395,7 @@
       disegnaDettaglio();
       return;
     }
-    const testo = [(bozze.get(id) || '').trim(), allegati.righe(id)].filter(Boolean).join('\n');
+    const testo = [premessa, (bozze.get(id) || '').trim(), allegati.righe(id)].filter(Boolean).join('\n');
     const req = { type: T.rispondi, id };
     if (Number.isInteger(scelta)) req.scelta = scelta;
     if (testo) req.testo = testo;
