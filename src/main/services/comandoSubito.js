@@ -1,5 +1,5 @@
 // Cosa il turno della chat smette di aspettare quando la corsia veloce ha già risposto (#3269): la preparazione, se il
-// messaggio è un comando; i ricordi, se è sicura che non servono. Una corsia lenta costa al più ATTESA_CORSIA_MS.
+// messaggio è un comando; i ricordi, se non dice che servono. Una corsia lenta costa al più ATTESA_CORSIA_MS.
 // Prove: tests/unit/comandoSubito.test.mjs, tests/chat-comando-subito.spec.mjs.
 
 'use strict';
