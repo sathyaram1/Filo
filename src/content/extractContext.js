@@ -783,8 +783,8 @@
       const dentro = ombraChiusa(el);
       if (dentro === 'vuoto') return false;
       // Testo chiuso in una sezione che il giro traduce: aprendola, il resto sarebbe in italiano e lui no, comunque il
-      // sito l'abbia chiusa (#1290.2). Una sezione senza altro testo è lo spazio pubblicitario nascosto di #503, che
-      // non conta; la fisarmonica del browser sì, perché la pagina la dichiara da aprire.
+      // sito l'abbia chiusa (#1290.2). Senza altro testo, o senza niente con cui aprirla, è lo spazio pubblicitario spento
+      // con la sua scritta o il banner già chiuso, che non contano (#503, #1290.5); la fisarmonica del browser si apre da sé.
       if (dentro === 'testo' && sezione) {
         const attorno = parentOrHost(sezione);
         if (!attorno || isInvisibleToUser(attorno) || !isReachableByUser(attorno, attorno.getBoundingClientRect())) return false;
