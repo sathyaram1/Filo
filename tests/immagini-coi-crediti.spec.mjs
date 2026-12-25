@@ -135,7 +135,7 @@ async function coiCrediti(app, impostazioni = {}) {
 const settimana = (h) => h.evaluate(async () => (await window.filo.message({ type: 'limite_settimanale_stato', forza: true })).percentuale);
 const foto = (h) => h.locator('.dash-bubble-filo .filo-galleria-img[data-generata="1"]');
 
-test('«disegnami un gatto» coi crediti: l\'attesa, poi l\'immagine, e il costo scala dalla settimana', async ({ app }) => {
+test('«disegnami un gatto» con la chiave di Filo: l\'attesa, poi l\'immagine, e il costo scala dalla settimana', async ({ app }) => {
   test.setTimeout(120_000);
   await coiCrediti(app);
   const h = await home(app);
