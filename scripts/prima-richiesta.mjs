@@ -2,7 +2,6 @@
 // Uso: node scripts/prima-richiesta.mjs [--transcript <file.jsonl>] [--json]   (senza, il transcript di chi lo lancia)
 // Ogni voce si pesa con una sessione annidata su Haiku: una trentina, pochi centesimi. Non stampa testi, solo nomi e numeri.
 
-import { execFile } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
