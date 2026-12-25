@@ -1,3 +1,21 @@
+// Accende il modello di decisione, finto, che a ogni messaggio dice «serve un ricordo» (senza, nessun ricordo entra da
+// sé, #3271) e fa i vettori degli scambi vecchi, come dopo una risposta. Va dopo le impostazioni e i vettori finti.
+export async function accendiRicordi(app, { massimo = null, vettori = true } = {}) {
+  await app.evaluate(async (_e, { massimo, vettori }) => {
+    const s = await globalThis.SN_STORAGE.getSettings();
+    await globalThis.SN_STORAGE.updateSettings({
+      models: { ...s.models, [globalThis.SN_CONST.ACTIONS.FILO_CHAT_CORSIA]: 'jev' },
+      modelRegistry: { ...s.modelRegistry, jev: { label: 'Jev', provider: 'openrouter', model: 'typesafe/jev-1.14' } },
+      ricordi: { massimo },
+    });
+    globalThis.SN_PROVIDER_OPENROUTER.decisions = async ({ model, questions }) => ({
+      answers: Object.fromEntries(Object.keys(questions || {}).map((n) => [n, { type: 'noul', noul: n === 'r_ricordi' || n === 'i_nessuna' ? 0.95 : 0.02 }])),
+      model, servedBy: 'TypeSafe', usage: { promptTokens: 300, completionTokens: 0, costUsd: 0.00001 },
+    });
+    if (vettori) await globalThis.SN_RICORDI_FILO.completa();
+  }, { massimo, vettori });
+}
+
 // Conversazioni di ore fa nel filo, come le avrebbe scritte Filo.
 // `chat`: [{ id, oreFa, scambi: [[utente, filo]], titolo?, classe? }]; `classe` 5 è una risposta che aveva letto il web.
 export async function semina(app, chat) {
