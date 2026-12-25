@@ -1,5 +1,5 @@
-// #3497 — le immagini si creano coi crediti di Filo: «disegnami un gatto» mostra l'attesa e poi l'immagine, il costo
-// scala dai crediti; crediti finiti o disegno non riuscito danno una frase e «Riprova»; si spegne dalle Preferenze.
+// #3497 — le immagini si creano con la chiave di Filo: «disegnami un gatto» mostra l'attesa e poi l'immagine, il costo
+// scala dalla settimana; limite raggiunto o disegno non riuscito danno una frase e «Riprova»; si spegne dalle Preferenze.
 // OpenRouter e la configurazione condivisa sono un HTTP locale: nessuna chiamata vera, nessuna spesa.
 
 import { createServer } from 'node:http';
