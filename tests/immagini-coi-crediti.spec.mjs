@@ -257,7 +257,7 @@ test('due immagini in una richiesta, una sola riuscita: «Riprova» c\'è e rif�
   expect(stato.immagini.slice(prima).map((r) => r.prompt)).toEqual(['un gatto']);
 });
 
-test('una scelta che coi crediti non può disegnare: il motivo e dove si cambia, senza «Riprova»', async ({ app }) => {
+test('una scelta che con la chiave di Filo non può disegnare: il motivo e dove si cambia, senza «Riprova»', async ({ app }) => {
   test.setTimeout(120_000);
   await coiCrediti(app, { modelliScelti: { image_gen: 'openai/gpt-image-2' } });
   const h = await home(app);
