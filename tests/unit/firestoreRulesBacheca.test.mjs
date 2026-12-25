@@ -18,7 +18,7 @@ const FB = globalThis.SN_FEEDBACK;
 // Il tetto delle riaperture sta solo sul server, che lo dice nel rifiuto: un numero copiato qui resterebbe indietro.
 test('i testi che spiegano la bacheca non ripetono il tetto delle riaperture, e dicono che voto e segnalazione vogliono il posto', () => {
   createRequire(import.meta.url)(join(ROOT, 'src', 'shared', 'capabilities.js'));
-  const board = globalThis.SN_CAPABILITIES.list().find((c) => c.id === 'board');
+  const board = globalThis.SN_CAPABILITIES.get('board');
   assert.match(board.desc, /per votare e segnalare servono [^;.]*il tuo posto in Filo/);
   const frasi = {
     capabilities: board.desc.match(/"Ancora rotto\?"[^.]*/)[0],
