@@ -310,6 +310,10 @@ export async function recordVerifier(id, testoScritto, domande = []) {
   // #3357: gli unit rossi del ramo che finish:check ha visto su questo commit; il server non li lascia passare.
   const unitRossi = unitRossiPerIlVerdetto(ROOT, shaProvato);
   if (unitRossi && unitRossi.inCorso) return { rejected: true, formatRejected: true, message: UNIT_IN_CORSO };
+  // #3970: in un lavoro server anche i rossi delle prove del server. Un guasto che le ha fermate si dice e non ferma la critica.
+  const proveServer = proveServerPerIlVerdetto(ROOT, shaProvato);
+  if (proveServer && proveServer.manca) return { rejected: true, formatRejected: true, message: testoProveMancanti(resolve(TOOLS_ROOT, 'scripts', 'prove-server.mjs')) };
+  if (proveServer && proveServer.nonRiuscita) console.error(`Prove del server non corse (${proveServer.nonRiuscita}): la critica parte senza il loro esito.`);
   const sent = await deliverToChannel('verdict', {
     // Ogni rilievo col «?» porta la sua domanda (#1790): il server la adotta com'è, e non ne compone.
     findings: conDomande.findings,
