@@ -86,7 +86,11 @@ animazioni.
   Gli esiti dicono sempre al modello dove è finito il testo del giro: «non
   ripeterlo» solo se è rimasto nella bolla; finito fra le note, con qualunque
   azione nel giro, «riscrivilo per intero se era la risposta» (una volta per
-  giro, in coda all'ultimo esito).
+  giro, in coda all'ultimo esito). Il modello non sempre obbedisce: i pezzi
+  della risposta si uniscono solo con `SN_RISPOSTA_A_PEZZI`, nel main e nella
+  scheda, che toglie quello che è già scritto e la nota fra quadre con cui
+  risponde all'avviso. Una nota lunga torna risposta solo se non annuncia un
+  passo e il suo giro non aspettava un esito (`notaDiLavoro`, #1921.4).
 - **Il gomitolo si trascina (#1394, D-410: copia ferma, senza scadenza).** Preso
   dalla sua riga, porta la conversazione intera com'è in quel momento:
   `SN_GOMITOLO.carico` (messaggi, azioni con l'esito, «non rifarle») passa dal

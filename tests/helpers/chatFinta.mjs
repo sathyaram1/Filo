@@ -56,7 +56,11 @@ export async function modelloFinto(app, giri) {
       if (giro.ritardoMs) await new Promise((r) => setTimeout(r, giro.ritardoMs));
       const calls = giro.toolCalls || [];
       for (const c of calls) { try { onToolCall && onToolCall({ id: c.id, name: c.name }); } catch (_) {} }
-      if (giro.text) { try { onDelta && onDelta(giro.text); } catch (_) {} }
+      // `parolaMs`: il testo arriva una parola alla volta, come da un modello vero.
+      for (const pezzo of giro.parolaMs ? giro.text.match(/\S+\s*/g) : [giro.text].filter(Boolean)) {
+        try { onDelta && onDelta(pezzo); } catch (_) {}
+        if (giro.parolaMs) await new Promise((r) => setTimeout(r, giro.parolaMs));
+      }
       return {
         model: attempts[0].model, provider: attempts[0].provider, usage: {},
         text: giro.text || '', toolCalls: calls, reasoningDetails: [],

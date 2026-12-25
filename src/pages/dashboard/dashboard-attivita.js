@@ -557,31 +557,34 @@
         registra({ tipo, testo, dettaglio, esito: a._confirm ? 'chiesta' : (fallita ? 'fallita' : 'ok') }, a);
       },
       // La bolla di un giro che NON era l'ultimo («Provo subito tutti e tre…») diventa una nota del suo nodo.
-      absorbBubble(bubble) {
+      absorbBubble(bubble, grezzo = '') {
         if (!bubble || !bubble.isConnected) return;
         const text = (bubble.textContent || '').trim();
         bubble.remove();
-        this.aggiungiNota(text);
+        this.aggiungiNota(text, grezzo);
       },
       // Il testo di un giro venuto dopo una parte di risposta (#1167): la bolla resta, la nota entra qui.
-      aggiungiNota(testo) {
+      // `grezzo`: il testo com'era scritto, da cui dropNote la riconosce anche se era formattata.
+      aggiungiNota(testo, grezzo = '') {
         const text = String(testo || '').trim();
         if (!text) return;
         const note = document.createElement('div');
         note.className = 'dash-activity-note';
         note.textContent = text;
+        note._grezzo = String(grezzo || '').trim();
         const seg = viva && viva.stato === 'agisce' ? viva : bersaglio();
         seg.corpo.insertBefore(note, seg.esiti);
         filo.sveglia();
         followThread();
       },
-      // La nota che il main ha promosso a risposta non resta anche qui: una frase sola, nella bolla.
+      // La nota che il main ha promosso a risposta non resta anche qui: una frase sola, nella bolla. Il main può averne
+      // presa una qualunque del turno, non l'ultima (#1921.4).
       dropNote(text) {
         const t = String(text || '').trim();
         if (!t) return;
-        const notes = body.querySelectorAll('.dash-activity-note');
-        const last = notes[notes.length - 1];
-        if (last && (last.textContent || '').trim() === t) last.remove();
+        const nota = [...body.querySelectorAll('.dash-activity-note')].reverse()
+          .find((n) => n._grezzo === t || (n.textContent || '').trim() === t);
+        if (nota) nota.remove();
       },
       endTurn() {
         closeTurnReasoning();

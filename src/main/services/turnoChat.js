@@ -19,6 +19,7 @@ const FiloChats = globalThis.SN_FILO_CHATS;       // #525 — archivio delle cha
 const RispostaA = globalThis.SN_RISPOSTA_A;        // #1620 — la risposta di Filo che un messaggio cita
 const Fx = globalThis.SN_FX;
 const Calc = globalThis.SN_CALC;
+const APezzi = globalThis.SN_RISPOSTA_A_PEZZI;     // #1167.2 — la risposta scritta in più giri
 const FiloMem = globalThis.SN_FILO_MEMORY;
 const FiloState = globalThis.SN_FILO_STATE;
 const Onboarding = globalThis.SN_ONBOARDING;
@@ -736,6 +737,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // restano sotto la risposta come bottone da confermare, senza popup.
   const lasciati = new Map();
   const notes = [];
+  // Le note scritte aspettando un esito, per indice: non diventano risposta per quanto lunghe (giroAzioni.notaDiLavoro).
+  const noteDiLavoro = new Set();
   // I testi dei giri di soli bottoni, in ordine: aprono la risposta (#1167). Una nota scritta prima dell'ultimo di
   // loro non diventa risposta a giro finale muto.
   const risposta = [];
@@ -744,6 +747,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // davano per fatto, una nota successiva è scritta sapendolo (#771).
   let noteAlRifiuto = -1;
   let sollecitato = false;
+  // Il modello risponde fra quadre all'avviso su dov'è finito il suo testo solo dopo averlo ricevuto (#1921.4).
+  const senzaNote = (t, o) => (notes.length || risposta.length || sollecitato ? APezzi.senzaNotaAlSistema(t, o) : t);
   let r = null;
   let textReply = '';
   let reasoningDetails = [];
@@ -1036,7 +1041,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     const successe = renderedActions.filter(globalThis.SN_ESITO.successa);
     const aMeta = conIlGiro ? (Calc ? Calc.resolveCalcMarkers(scrittoNelGiro, { cambiStimati, numeriScritti }) : scrittoNelGiro).trim() : '';
     // Anche la parte già scritta porta le sue fonti e immagini controllate, mai i marcatori grezzi (#2383, #2272).
-    const citate = globalThis.SN_IMMAGINI_RISPOSTA.controllaConFonti(globalThis.SN_RIFIUTO_MODELLO.nascondi(unisciTesti(aMeta ? [...risposta, aMeta] : risposta)), renderedActions, require('./immaginiDelleRisposte').giaViste());
+    const scritta = aMeta ? APezzi.unisci([...risposta, senzaNote(aMeta, { diretta: true })], { diretta: true }) : APezzi.unisci(risposta);
+    const citate = globalThis.SN_IMMAGINI_RISPOSTA.controllaConFonti(globalThis.SN_RIFIUTO_MODELLO.nascondi(scritta), renderedActions, require('./immaginiDelleRisposte').giaViste());
     const giaScritta = citate.text;
     const verdetti = await giudicaCollegamenti(giaScritta, citate.fonti);
     if (!chatId || (!successe.length && !giaScritta && !citate.immagini.length)) return verdetti;
@@ -1136,6 +1142,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       // I conti li fa Filo: il marker diventa il numero QUI, prima di archivio,
       // cronologia del modello e voce, che altrimenti leggerebbero «[[calc: …]]».
       if (Calc) text = Calc.resolveCalcMarkers(text, { cambiStimati, numeriScritti });
+      text = senzaNote(text);
       if (!actions.length) {
         // Muto, e l'ultima frase scritta precede un «non disponibile»: la risposta la riscrive il
         // modello sapendolo, una volta, perché quella frase poteva rispondere anche ad altro (#771).
@@ -1268,7 +1275,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         noteAllaRisposta = notes.length;
         // Scritto dopo aver letto ogni esito: un «non disponibile» precedente non lo smentisce più.
         noteAlRifiuto = -1;
-      } else if (text.trim()) notes.push(text.trim());
+      } else if (text.trim()) {
+        if (GiroAzioni.notaDiLavoro(text, results, { daLeggere: (x) => !!observationsForPrompt([x.rendered]) })) noteDiLavoro.add(notes.length);
+        notes.push(text.trim());
+      }
       if (roundRendered.some(esitoNonDisponibile)) noteAlRifiuto = notes.length;
       push('filo:action', { kind: 'round', text, ...(diRisposta ? { risposta: true } : {}) });
       textReply = diRisposta ? '' : text;
@@ -1383,35 +1393,38 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // La scheda mette «Continua» sotto la frase: si riprende da qui, senza riscrivere la domanda.
   let senzaRisposta = null;
   // Muto dopo sole letture: una frase di lavoro che diventa la bolla («cerco ancora…») non è una risposta (#557).
-  const mutoDopoLetture = !exhausted && !interrotta && !String(textReply || '').trim() && rawActions.length > 0 && soloLetture(renderedActions);
+  // L'avviso chiede al modello di riscrivere la risposta finita fra le note, ma non lo garantisce (#1921.1). Vale anche
+  // muto: la nota più lunga può essere la risposta, e l'ultima una frase sul passo dopo (#1921.4).
+  const sepolta = exhausted || interrotta ? '' : GiroAzioni.rispostaFraLeNote(notes.slice(noteAllaRisposta), textReply, {
+    diLavoro: (i) => noteDiLavoro.has(noteAllaRisposta + i),
+  });
+  const mutoDopoLetture = !exhausted && !interrotta && !sepolta && !String(textReply || '').trim() && rawActions.length > 0 && soloLetture(renderedActions);
   let nonDisponibile = false;
   if (exhausted) {
     senzaRisposta = { passi, motivo: 'tetto_giri' };
-    textReply = unisciTesti([...risposta, textReply, fraseSenzaRisposta(passi)]);
+    textReply = unisciTesti([APezzi.unisci([...risposta, textReply]), fraseSenzaRisposta(passi)]);
   } else if (!String(textReply || '').trim() && noteAlRifiuto >= 0 && notes.length <= noteAlRifiuto) {
     nonDisponibile = true;
     // Muto anche sollecitato: prima cosa non si può, poi la frase com'era, dichiarata scritta
     // prima di saperlo. Toglierla perdeva le risposte ad altro che conteneva (#771).
     const prima = notes.length > noteAllaRisposta ? notes.pop() : '';
     if (prima) notaRisposta = prima;
-    textReply = unisciTesti([...risposta, prima
+    textReply = unisciTesti([APezzi.unisci(risposta), prima
       ? `${RISPOSTA_PROXY_NON_DISPONIBILE}\n\nPrima di saperlo avevo scritto: «${prima}»`
       : RISPOSTA_PROXY_NON_DISPONIBILE]);
-  } else if (!String(textReply || '').trim() && notes.length > noteAllaRisposta) {
+  } else if (!sepolta && !String(textReply || '').trim() && notes.length > noteAllaRisposta) {
     // Ultimo giro muto dopo un giro con azioni: la frase scritta insieme alle
     // azioni («Ti metto la sveglia alle 7, buonanotte!») era la risposta, non
     // una nota di lavoro. Lasciarla nel blocco chiuso voleva dire un turno
     // senza nessuna bolla. Torna alla scheda come testo, e non più come nota.
     notaRisposta = notes.pop();
-    textReply = unisciTesti([...risposta, notaRisposta]);
+    textReply = APezzi.unisci([...risposta, notaRisposta]);
   } else {
-    // L'avviso chiede al modello di riscrivere la risposta finita fra le note, ma non lo garantisce (#1921.1).
-    const sepolta = interrotta ? '' : GiroAzioni.rispostaFraLeNote(notes.slice(noteAllaRisposta), textReply);
     if (sepolta) {
       notaRisposta = sepolta;
       notes.splice(notes.lastIndexOf(sepolta), 1);
     }
-    textReply = unisciTesti([...risposta, sepolta, textReply]);
+    textReply = APezzi.unisci([...risposta, sepolta, textReply]);
   }
   if (tettoPassi) {
     // Per i contatori è un tetto come quello dei giri (elenco chiuso anche sul server); la scheda ci mette «Basta così».

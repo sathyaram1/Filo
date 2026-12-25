@@ -177,7 +177,12 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
   let rispostaPrimaGrezza = '';
   const azioniDelTurno = [];
   let giroIniziato = false;
-  const unisci = (...parti) => parti.map((t) => String(t || '').trim()).filter(Boolean).join('\n\n');
+  // Un giro prima ha già scritto: solo allora il modello ha ricevuto l'avviso a cui può rispondere con una nota al sistema.
+  let avvisato = false;
+  const unisci = (...parti) => self.SN_RISPOSTA_A_PEZZI.unisci(parti);
+  // Come il main (turnoChat.js), ma col giro ancora a metà: una ripetizione che sta arrivando non si mostra.
+  const inDiretta = (prima, giro) => self.SN_RISPOSTA_A_PEZZI.unisci(
+    [prima, avvisato ? self.SN_RISPOSTA_A_PEZZI.senzaNotaAlSistema(giro, { diretta: true }) : giro], { diretta: true });
   // I marcatori di fonti e immagini non si vedono mentre arrivano: li disegna la risposta finale, controllata (#2383, #2272).
   const senzaMarcatori = (t) => {
     const f = globalThis.SN_FONTI_CITATE ? globalThis.SN_FONTI_CITATE.nascondi(t) : String(t || '');
@@ -226,7 +231,8 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
       streamedText += data.delta;
       // Il marker del conto si vede già come numero mentre scorre: la
       // risposta finale lo avrà risolto nel main, e le due non devono differire.
-      scriviInDiretta(bollaDellaRisposta(), rispostaPrima ? `${rispostaPrima}\n\n${testoDelGiro()}` : testoDelGiro());
+      const scritto = inDiretta(rispostaPrima, testoDelGiro());
+      if (scritto || streamBubble) scriviInDiretta(bollaDellaRisposta(), scritto);
       followBottomIfNear();
     });
   }
@@ -239,13 +245,17 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
       rispostaPrimaGrezza = unisci(rispostaPrimaGrezza, data.text || testoGrezzoDelGiro());
       rispostaPrima = unisci(rispostaPrima, data.text ? senzaMarcatori(data.text) : testoDelGiro());
       scriviInDiretta(bollaDellaRisposta(), rispostaPrima);
-    } else if (streamBubble && rispostaPrima) {
-      pending.aggiungiNota(self.SN_MARKDOWN?.testo ? self.SN_MARKDOWN.testo(testoDelGiro()) : testoDelGiro());
-      scriviInDiretta(streamBubble, rispostaPrima);
-    } else if (streamBubble) {
-      if (!streamBubble.querySelector('.dash-bubble-actions')) pending.absorbBubble(streamBubble);
-      streamBubble = null;
+    } else {
+      const nota = data.text ? senzaMarcatori(data.text) : testoDelGiro();
+      if (streamBubble && rispostaPrima) {
+        pending.aggiungiNota(self.SN_MARKDOWN?.testo ? self.SN_MARKDOWN.testo(nota) : nota, nota);
+        scriviInDiretta(streamBubble, rispostaPrima);
+      } else if (streamBubble) {
+        if (!streamBubble.querySelector('.dash-bubble-actions')) pending.absorbBubble(streamBubble, nota);
+        streamBubble = null;
+      }
     }
+    if (String(data.text || '').trim()) avvisato = true;
   };
   // La risposta del main può arrivare prima degli ultimi eventi in diretta (viaggiano su code diverse): la diretta si
   // chiude sul segno di fine, che il main manda dietro all'ultimo evento (#1321).
@@ -337,8 +347,8 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
   const r = await Promise.race([inviato, turno.fermata]);
   if (turno.fermato) {
     const chiusa = apriTurnoFermato({
-      pending, streamBubble, streamedText: unisci(rispostaPrima, testoDelGiro()),
-      grezzo: unisci(rispostaPrimaGrezza, testoGrezzoDelGiro()), azioni: azioniDelTurno,
+      pending, streamBubble, streamedText: inDiretta(rispostaPrima, testoDelGiro()),
+      grezzo: inDiretta(rispostaPrimaGrezza, testoGrezzoDelGiro()), azioni: azioniDelTurno,
     });
     turno.voce = chiusa.entry;
     const chiusura = inviato.then((rr) => { fineDiretta(rr); chiudiTurnoFermato(rr, chiusa, { pending, shown, chat: msg.chatId }); return rr; });
