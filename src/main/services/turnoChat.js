@@ -1560,6 +1560,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     }
     if (!internal && filo) {
       compattaDaFermo(incognitoTurno, tettiChat);
+      RicordiFilo.programma();
       // L'anticipo si misura col turno appena finito dentro il tratto: la stessa regola della soglia e del taglio.
       if (tettiChat) {
         const stima = ultimaStima;
