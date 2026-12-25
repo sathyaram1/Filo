@@ -111,7 +111,7 @@ test('la domanda dello screenshot non ripesca niente quando nessuno scambio c\'e
 });
 
 test('lo scambio che c\'entra si ripesca, da solo', async () => {
-  const vecchi = prepara([...NESSUNO_CENTRA, CENTRA]);
+  const vecchi = await indicizzati([...NESSUNO_CENTRA, CENTRA]);
   const presi = await Ricordi.cerca(DOMANDA, { vecchi });
   assert.deepEqual(presi.map((p) => p.tratto.titolo), ['Doppio Ctrl']);
   assert.match(presi[0].tratto.testo, /doppio ctrl/);
