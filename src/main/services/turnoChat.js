@@ -173,7 +173,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // scrive lì resta di quelle chat, «stop» compreso (#1297).
   const onbActive = !!(Onboarding && !onbBefore.done && onbBefore.thread.length > 0)
     && (!chatId || chatId === Onboarding.chatId(onbBefore));
-  if (onbActive) { volo.accoglienza = true; onbTurniInVolo += 1; }
+  if (onbActive) { volo.accoglienza = true; turnoInVolo(1); }
   const imageList = (Array.isArray(images) && images.length) ? images : (image ? [image] : []);
 
   // #525 — la chat si scrive su disco ADESSO, non alla chiusura: se l'app
