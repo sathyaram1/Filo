@@ -746,10 +746,10 @@
     'ahahah', 'haha', 'hahaha', 'thanks', 'thank', 'great', 'cool', 'sure',
   ]);
   const diCortesia = (p) => PAROLE_DI_CORTESIA.has(String(p).replace(/^[^\p{L}\p{N}']+|[^\p{L}\p{N}']+$/gu, ''));
-  function ricordiPerParole(domanda, tratti) {
+  function ricordiPerParole(domanda, tratti, { max = MAX_RICORDI } = {}) {
     const CA = global.SN_CHAT_ARCHIVE;
     const lista = Array.isArray(tratti) ? tratti : [];
-    if (!CA || !lista.length) return [];
+    if (!CA || !lista.length || !(max > 0)) return [];
     const pagliai = lista.map((t) => CA.pagliaio(`${t.titolo || ''} ${t.testo || ''}`));
     const parole = CA.terminiCheDistinguono(CA.paroleDi(domanda), domanda).filter((p) => !diCortesia(p) && !quantita(p));
     const pesi = CA.pesiDelleParole(parole, pagliai, (i) => lista[i].chat);
