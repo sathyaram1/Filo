@@ -183,6 +183,7 @@
     // Una traduzione è un uso, non un uso per blocco: la conta la prima richiesta del giro, le altre (e quelle dei
     // riquadri incorporati) contano solo se si guastano (#969).
     usoContato = quiet || daSola;
+    giroDaSolo = !!(opts && opts.daSola);
     const myRun = ++runSeq;
     const aborted = () => myRun !== runSeq;
     // L'avviso "sto traducendo" dura quanto la traduzione e viene SOSTITUITO
