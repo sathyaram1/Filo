@@ -11,6 +11,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { ruoloConsegnato } from '../helpers/ruoloConsegnato.mjs';
 import {
   FILE_DIFF, FILE_DIFF_SERVER, FILE_FASCICOLO, letturaMancante, letturaPerIlServer, leggiRichiesta, leggiRicevuta, richiestaDalPayload, righeNumstat, scriviRichiesta,
   segnaVerdetto, VERDETTI_LETTURA, verdettoLettura, vociConPercorsoPrima,
