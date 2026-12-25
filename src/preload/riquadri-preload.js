@@ -205,6 +205,7 @@ function loadContentScripts() {
   try { require(path.join(SHARED_DIR, 'guardianoStatico.js')); } catch (e) { console.error('[Filo riquadri] guardianoStatico.js', e); }
   try { require(path.join(SHARED_DIR, 'campiSegreti.js')); } catch (e) { console.error('[Filo riquadri] campiSegreti.js', e); }
   try { require(path.join(CONTENT_DIR, 'testoDellaSelezione.js')); } catch (e) { console.error('[Filo riquadri] testoDellaSelezione.js', e); }
+  try { require(path.join(CONTENT_DIR, 'comandoDellaSezione.js')); } catch (e) { console.error('[Filo riquadri] comandoDellaSezione.js', e); }
   try { require(path.join(CONTENT_DIR, 'extractContext.js')); } catch (e) { console.error('[Filo riquadri] extractContext.js', e); }
   try { require(path.join(CONTENT_DIR, 'gesto.js')); } catch (e) { console.error('[Filo riquadri] gesto.js', e); }
   try { require(path.join(CONTENT_DIR, 'editorDelSito.js')); } catch (e) { console.error('[Filo riquadri] editorDelSito.js', e); }
