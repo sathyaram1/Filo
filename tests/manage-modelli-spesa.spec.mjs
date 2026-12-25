@@ -87,6 +87,7 @@ test('il dollaro non va mai a capo da solo, a nessuna larghezza, nella spesa né
     await page.waitForFunction((x) => Math.abs(window.innerWidth - x) < 8, w);
     const staccati = await page.evaluate(() => [...document.querySelectorAll('.mg-sm-slot-desc')].flatMap((el) => {
       const testo = el.firstChild;
+      if (!testo || testo.nodeType !== Node.TEXT_NODE) return [];
       const alto = (i) => { const r = document.createRange(); r.setStart(testo, i); r.setEnd(testo, i + 1); return r.getBoundingClientRect().top; };
       return [...testo.data].flatMap((c, i) => (c === '$' && Math.abs(alto(i) - alto(i - 2)) > 4 ? [testo.data.trim()] : []));
     }));
