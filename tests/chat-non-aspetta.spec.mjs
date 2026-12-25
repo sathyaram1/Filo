@@ -270,8 +270,7 @@ test('un timer non si porta dietro il vecchio timer; «che sito di ricette mi av
   expect(conRicordi(testo)).toBe(true);
   expect(tratti(testo)).toContain('Cucina di Nonna Pina');
   expect(testo).not.toMatch(/Farina, acqua, lievito|Riprova più tardi/);
-  await expect(page.locator('.dash-activity')).toHaveCount(2);
-  await finito(page);
+  await risposto(page, 'Seconda risposta.');
   await page.locator('.dash-activity .dash-activity-head').last().click();
   await expect(page.locator('.dash-activity-row', { hasText: 'Ricordato dal filo' })).toHaveCount(1);
 });
