@@ -965,7 +965,7 @@ export async function esegui(argv, io = {}) {
       // Ogni esito si dice come quello della risposta singola (#1790.1): una ripresa accodata non è «fatto».
       for (const e of Array.isArray(r.esiti) ? r.esiti : []) {
         const detto = e.ok && e.esito && typeof e.esito === 'object' ? esitoRisposta(e.esito, riferimentiDi[e.id] || {}, { conScelta: true }).riga : '';
-        scrivi(`${visibile(e.id)}: ${e.ok ? (detto || `fatto${e.etichetta ? `, ${visibile(e.etichetta)}` : ''}`) : `non applicato (${visibile(e.errore || '?')})`}`);
+        scrivi(`${visibile(e.id)}: ${e.ok ? (detto || `fatto${e.etichetta ? `, ${visibile(e.etichetta)}` : ''}`) : `non applicato (${visibile(e.errore || '?')}${e.dettaglio ? `: ${visibile(e.dettaglio)}` : ''})`}`);
       }
       return rifiutate ? 1 : 0;
     }
