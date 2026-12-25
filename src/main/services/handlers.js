@@ -557,6 +557,7 @@ globalThis.SN_HANDLE_MESSAGE = handleMessage;
 globalThis.SN_BROADCAST_FILO = broadcastToFiloPages;
 // Il quaderno mostra le memorie che una compattazione ha proposto: si rilegge quando ne arrivano.
 Compattazione.suCompattazione(({ inAttesa }) => { if (inAttesa) handlerCtx.memoriaCambiata(); });
+Compattazione.suDiario(() => broadcastToFiloPages({ type: MSG.FILO_DIARIO_CAMBIATO }));
 // Le Preferenze mostrano la memoria riga per riga (#592): a ogni scrittura il
 // main la rilegge una volta e la manda dentro l'avviso, alle sole pagine di Filo.
 try {

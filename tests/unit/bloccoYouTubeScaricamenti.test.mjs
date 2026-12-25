@@ -5,7 +5,7 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 import { svuota, scorri } from '../helpers/orologio.mjs';
@@ -26,13 +26,13 @@ const NIENTE = '! niente per YouTube';
 let rete = { 'filters.txt': '!#include filters-2026.txt\nwww.youtube.com##+js(set, dalla.rete, undefined)', 'filters-2026.txt': NIENTE, 'quick-fixes.txt': NIENTE };
 let chieste = [];
 
-// Un main appena acceso: il modulo da capo, con la sua copia su disco (o senza). Lo scaricamento del main di prima
+// Un main appena acceso: il modulo da capo, con la sua copia su disco (o senza, o quella lasciata da quello di prima). Lo scaricamento del main di prima
 // finisce prima: la sua copia scritta dopo prenderebbe il posto di questa.
 let ultimo = null;
-async function avvio({ copiaDi = null } = {}) {
+async function avvio({ copiaDi = null, riavvio = false } = {}) {
   if (ultimo) await ultimo.aggiorna();
   delete require.cache[PERCORSO];
-  rmSync(CACHE, { force: true });
+  if (!riavvio) rmSync(CACHE, { force: true });
   if (copiaDi !== null) {
     mkdirSync(join(process.env.FILO_USER_DATA, 'adblock'), { recursive: true });
     writeFileSync(CACHE, JSON.stringify({ formato: 1, aggiornateIl: ORA - copiaDi, insieme: R.leggi(DISCO) }));
@@ -146,4 +146,33 @@ test('dopo un falso allarme si riscarica ogni ora solo finché la scheda spenta 
   await svuota();
   assert.equal(chieste.length, 4, 'chiusa, non si scarica più');
   assert.equal(B.status().spente, 0, 'e la scheda chiusa esce dall\'elenco');
+});
+
+test('spento per tutte resta spento dopo un riavvio, e chi apre YouTube cerca le regole nuove subito e poi ogni ora', async (t) => {
+  mock.timers.enable({ apis: ['setInterval', 'setTimeout', 'Date'], now: ORA });
+  t.after(() => mock.timers.reset());
+  rete = { 'filters.txt': DISCO, 'quick-fixes.txt': NIENTE };
+  const B = await avvio({ copiaDi: H });
+  await B.init({});
+  const altra = { ...scheda, id: 8 };
+  for (const wc of [scheda, altra]) {
+    assert.equal(B.regolePer(principale.url, wc).length, 1);
+    B.rotto(wc, principale, 'fermo', { avvisa() {}, ricarica() {} });
+  }
+  assert.equal(B.status().perTutte, true);
+  await B.aggiorna();
+
+  const C = await avvio({ riavvio: true });
+  await C.init({});
+  assert.equal(C.status().perTutte, true);
+  assert.deepEqual(chieste, []);
+  assert.deepEqual(regole(C), []);
+  assert.ok(await finché(() => chieste.length === 2), `subito: ${JSON.stringify(chieste)}`);
+  await C.aggiorna();
+  assert.equal(C.status().perTutte, true, 'le stesse regole non riaccendono');
+  rete = { 'filters.txt': `${DISCO}\nwww.youtube.com##+js(set, nuove, undefined)`, 'quick-fixes.txt': NIENTE };
+  await scorri(H);
+  assert.ok(await finché(() => regole(C).length === 2), 'le regole nuove riaccendono tutte');
+  await C.aggiorna();
+  assert.equal(JSON.parse(readFileSync(CACHE, 'utf8')).versioneSpenta, '');
 });

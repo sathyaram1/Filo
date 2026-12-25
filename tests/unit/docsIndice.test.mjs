@@ -39,7 +39,7 @@ test('ogni documento di docs/ ha la sua riga nell\'indice', () => {
 test('in cima al repo restano solo i documenti che servono lì', () => {
   // Gli ultimi quattro li legge per percorso chi sta fuori dal repo: l'owner e i ruoli dei compiti del server.
   const ammessi = new Set(['README.md', 'SECURITY.md', 'CLAUDE.md', 'PATTERNS.md',
-    'FEEDBACK-STATES.md', 'SPEC-DOMANDE.md', 'SPEC-RIDISEGNO-LAVORO.md', 'filo-model-policy-v1.5.md']);
+    'FEEDBACK-STATES.md', 'SPEC-DOMANDE.md', 'SPEC-RIDISEGNO-LAVORO.md', 'filo-model-policy-v1.6.md']);
   const intrusi = readdirSync(ROOT).filter((f) => /\.md$/i.test(f) && !ammessi.has(f));
   assert.deepEqual(intrusi, [], 'un documento di lavoro va in docs/, con la sua riga in docs/README.md');
 });

@@ -111,14 +111,28 @@ test('ogni workflow dichiara i propri permessi: il predefinito del repo può sta
   }
 });
 
-describe('il tag v* lo crea l\'app di pubblicazione, quando c\'è', () => {
+// Il server ferma finché l'owner non dice sì una modifica a `scripts/release-*.mjs`, `scripts/build-alarm.mjs` e
+// `scripts/lib/` (gates.js di filo-security): un comando con un altro nome cambierebbe senza di lui.
+test('chi vede la chiave Android, o gira coi segreti della sua pubblicazione, ha un nome protetto', () => {
+  const PROTETTI = /^scripts\/(release-[^/]+\.mjs|build-alarm\.mjs|lib\/.+)$/;
+  const android = WORKFLOW.find((w) => w.nome === 'android.yml');
+  const comandi = jobs(android.testo).filter((j) => segreti(j.testo).length)
+    .flatMap((j) => [...senzaCommenti(j.testo).matchAll(/scripts\/[\w./-]+/g)].map((m) => m[0]));
+  assert.ok(comandi.length >= 2, 'nel workflow non trovo più i comandi');
+  assert.deepEqual([...comandi, pkg.scripts['android:chiave'].match(/scripts\/\S+/)[0]].filter((c) => !PROTETTI.test(c)), []);
+});
+
+describe('il tag lo crea l\'app di pubblicazione, quando c\'è', () => {
   const rel = WORKFLOW.find((w) => w.nome === 'release.yml');
   const win = jobs(rel.testo).find((j) => j.nome === 'release');
   const ps = passi(win.testo);
-  const iApp = ps.findIndex((p) => /uses:\s*actions\/create-github-app-token@/.test(p));
+  const conia = (p) => /uses:\s*actions\/create-github-app-token@/.test(p);
+  const iApp = ps.findIndex(conia);
   const iPubblica = ps.findIndex((p) => /gh release edit[^\n]*--draft=false/.test(p));
   const iBuild = ps.findIndex((p) => /run:\s*npm run release\s*$/m.test(p));
   const iNumero = ps.findIndex((p) => /scripts\/release-bump\.mjs/.test(p));
+  // Chi crea un tag, e il passo che lo crea: `v*` per il PC, `android` per il telefono.
+  const CREANO_IL_TAG = { 'release.yml: release': /gh release edit[^\n]*--draft=false/, 'android.yml: pubblica': /scripts\/release-android\.mjs pubblica/ };
   const COL_FALLBACK = /GH_TOKEN:\s*\$\{\{\s*steps\.app\.outputs\.token\s*\|\|\s*secrets\.GITHUB_TOKEN\s*\}\}/;
   // I nomi che la guida fa creare all'owner nell'ambiente: con un altro nome il passo si salta muto e il tag
   // lo crea il GITHUB_TOKEN (#1406). Si cambia il codice, non la sua configurazione.
@@ -126,14 +140,24 @@ describe('il tag v* lo crea l\'app di pubblicazione, quando c\'è', () => {
   const APP_KEY = 'FILO_PUBLISH_APP_KEY';
   const NOMI_GUIDA = `l'app si legge da vars.${APP_ID} e secrets.${APP_KEY}, i nomi configurati nell'ambiente`;
 
-  test('il token dell\'app si conia solo se la variabile c\'è, prima del numero di versione', () => {
-    assert.ok(iApp >= 0, 'manca il passo che conia il token dell\'app: con la regola sui tag accesa la versione non uscirebbe');
-    assert.match(ps[iApp], /^\s*id:\s*app\s*$/m);
-    assert.match(ps[iApp], new RegExp(`if:[^\\n]*vars\\.${APP_ID} != ''`),
-      'senza la condizione sulla variabile il passo fallisce finché l\'app non esiste, e non esce più niente');
-    assert.match(ps[iApp], new RegExp(`app-id:\\s*\\$\\{\\{\\s*vars\\.${APP_ID}\\s*\\}\\}`), NOMI_GUIDA);
-    assert.match(ps[iApp], new RegExp(`private-key:\\s*\\$\\{\\{\\s*secrets\\.${APP_KEY}\\s*\\}\\}`), NOMI_GUIDA);
-    assert.ok(iNumero > iApp && iBuild > iNumero,
+  test('ogni lavoro che crea un tag conia il token dell\'app coi nomi della guida, solo se la variabile c\'è, e poi lo usa', () => {
+    const tutti = WORKFLOW.flatMap((w) => jobs(w.testo).map((j) => ({ chi: `${w.nome}: ${j.nome}`, suoi: passi(j.testo) })));
+    assert.deepEqual(tutti.filter((j) => j.suoi.some(conia)).map((j) => j.chi).sort(), Object.keys(CREANO_IL_TAG).sort());
+    for (const { chi, suoi } of tutti.filter((j) => CREANO_IL_TAG[j.chi])) {
+      const i = suoi.findIndex(conia);
+      assert.match(suoi[i], /^\s*id:\s*app\s*$/m, chi);
+      assert.match(suoi[i], new RegExp(`^\\s*if:[^\\n]*vars\\.${APP_ID} != ''`, 'm'),
+        `${chi}: senza la condizione sulla variabile il passo fallisce finché l'app non esiste, e non esce più niente`);
+      assert.match(suoi[i], new RegExp(`app-id:\\s*\\$\\{\\{\\s*vars\\.${APP_ID}\\s*\\}\\}`), `${chi}: ${NOMI_GUIDA}`);
+      assert.match(suoi[i], new RegExp(`private-key:\\s*\\$\\{\\{\\s*secrets\\.${APP_KEY}\\s*\\}\\}`), `${chi}: ${NOMI_GUIDA}`);
+      const crea = suoi.findIndex((p) => CREANO_IL_TAG[chi].test(p));
+      assert.ok(crea > i, `${chi}: il passo che crea il tag deve venire dopo il token`);
+      assert.match(suoi[crea], COL_FALLBACK, `${chi}: il tag nasce senza il token dell'app`);
+    }
+  });
+
+  test('il token si conia prima del numero di versione', () => {
+    assert.ok(iApp >= 0 && iNumero > iApp && iBuild > iNumero,
       'il token va coniato prima del numero di versione: un\'app configurata male non deve consumarne uno');
   });
 

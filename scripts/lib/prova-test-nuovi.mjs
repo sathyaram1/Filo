@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { confrontaCasi, PROVE_APP, PROVE_SERVER } from './conta-prove.mjs';
 import { preparaLancioElectron } from './schermo-virtuale.mjs';
-import { senzaFirma } from './git-senza-firma.cjs';
+import { conBashDiGit, senzaFirma } from './git-senza-firma.cjs';
 import { ambienteColNode, nodeDelProgetto } from './node-del-progetto.cjs';
 import '../../src/shared/consegna.js';
 
@@ -114,7 +114,8 @@ export function corriFile(dir, voce, { lancia = spawnSync, prepara = preparaLanc
   const cwd = cwdRel ? join(dir, cwdRel) : dir;
   const rel = cwdRel ? voce.file.slice(cwdRel.length + 1) : voce.file;
   const { NODE_TEST_CONTEXT: _figlio, ...resto } = env;
-  const pulito = senzaFirma(resto);
+  // La bash di Git solo agli unit: agli spec cambierebbe il PATH dell'app, e con lui la shell che il suo terminale trova.
+  const pulito = voce.tipo === 'unit' ? conBashDiGit(senzaFirma(resto)) : senzaFirma(resto);
   if (voce.tipo === 'unit') {
     // Dall'albero e non da questo processo: app e server vogliono due Node diversi. Gli spec lo scelgono nella config.
     const n = nodeDelProgetto(dir, { env: pulito });

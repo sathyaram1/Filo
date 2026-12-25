@@ -1,6 +1,12 @@
 // Le righe dei comandi `fermi`, `costi` e `interventi` del manutentore (#3116): numeri del server, mai testi d'altri.
 // Funzioni pure; un numero che il server non sa (null) si scrive col trattino, mai come zero.
 
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+createRequire(import.meta.url)(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'shared', 'domande.js'));
+const D = globalThis.SN_DOMANDE;
 const TRATTINO = '–';
 const ore = (h) => (h === null || h === undefined || !Number.isFinite(Number(h)) ? TRATTINO : `${Math.round(Number(h))} h`);
 const soldi = (v, valuta = '$') => (v === null || v === undefined || !Number.isFinite(Number(v)) ? TRATTINO
@@ -118,12 +124,14 @@ const NOMI_ORIGINE = Object.freeze({
 });
 const RUOLI = Object.freeze(['new-work', 'fixer', 'verifier', 'secaudit', 'risposta', 'smistamento', 'compito', 'perizia', 'manutentore', 'server', 'sessione']);
 const AZIONI = Object.freeze(['riprendi', 'priorita', 'archivia', 'attendi', 'automazione', 'manopola', 'ambito', 'esperimento', 'compito', 'nessuna', 'altro']);
+const VERSO_OWNER = Object.freeze({ ...D.TOCCA_OWNER, ...D.NIENTE_MANUTENTORE });
 const DA = Object.freeze(['owner', 'chiave', 'sessione']);
 const daElenco = (elenco, v, altrimenti = '') => (typeof v === 'string' && elenco.includes(v) ? v : altrimenti);
 
 /**
  * Una risposta di `interventi` ridotta a valori da elenco e numeri: `origine`, `ruolo` (null se non si sa), `consigliata`
- * (true, false o null), `principi` (intero o null). Un server vecchio senza i campi dà null, che si stampa col trattino. PURA.
+ * (true, false o null), `principi` (intero o null), `versoOwner` (perché è arrivata a lui e non al manutentore, #3478).
+ * Un server vecchio senza i campi dà null, che si stampa col trattino. PURA.
  */
 export function formaRisposta(d) {
   const x = d && typeof d === 'object' ? d : {};
@@ -139,6 +147,7 @@ export function formaRisposta(d) {
     ruolo: daElenco(RUOLI, x.ruolo) || null,
     consigliata: typeof x.consigliata === 'boolean' ? x.consigliata : null,
     principi: intero(x.principi),
+    versoOwner: Array.isArray(x.versoOwner) ? x.versoOwner.filter((v) => typeof v === 'string' && Object.hasOwn(VERSO_OWNER, v)) : null,
   };
 }
 
@@ -150,8 +159,11 @@ function contoRisposte(rs) {
   const origini = Object.entries(perOrigine).map(([o, n]) => `${NOMI_ORIGINE[o]} ${n}`).join(', ');
   const cons = note((d) => d.consigliata);
   const pri = note((d) => d.principi);
+  // La misura di #3478, che deve restare a zero: l'owner ha solo confermato quello che un suo principio diceva già.
+  const tutte = rs.filter((d) => d.consigliata !== null && d.principi !== null);
   return `Per origine: ${origini || TRATTINO}. Consigliata scelta: ${cons.length ? `${cons.filter((d) => d.consigliata).length} su ${cons.length}` : TRATTINO}. `
-    + `Con un principio già nel registro sul tema: ${pri.length ? `${pri.filter((d) => d.principi > 0).length} su ${pri.length}` : TRATTINO}.`;
+    + `Con un principio già nel registro sul tema: ${pri.length ? `${pri.filter((d) => d.principi > 0).length} su ${pri.length}` : TRATTINO}. `
+    + `Consigliata scelta con un principio già scritto (attese che toccavano a me): ${tutte.length ? `${tutte.filter((d) => d.consigliata && d.principi > 0).length} su ${tutte.length}` : TRATTINO}.`;
 }
 
 /** `interventi`: cosa ha chiesto, sbloccato o fatto notare l'owner nella finestra. PURA. */
@@ -175,7 +187,8 @@ export function righeInterventi(r) {
     const si = (v) => (v === null ? TRATTINO : v ? 'sì' : 'no');
     for (const d of risposte) {
       righe.push(`- ${d.id || TRATTINO} ${d.tipo === 'da_fare' ? 'da fare' : 'domanda'} su ${d.numero ? `#${d.numero}` : TRATTINO}, azione ${d.azione || TRATTINO}, da ${d.da || TRATTINO}, il ${giorno(d.il)}`
-        + `; origine ${d.origine ? NOMI_ORIGINE[d.origine] : TRATTINO}, aperta da ${d.ruolo || TRATTINO}, consigliata ${si(d.consigliata)}, principi già nel registro ${d.principi ?? TRATTINO}`);
+        + `; origine ${d.origine ? NOMI_ORIGINE[d.origine] : TRATTINO}, aperta da ${d.ruolo || TRATTINO}, consigliata ${si(d.consigliata)}, principi già nel registro ${d.principi ?? TRATTINO}`
+        + `${d.versoOwner && d.versoOwner.length ? `, arrivata a lui perché: ${d.versoOwner.map((v) => VERSO_OWNER[v]).join(', ')}` : ''}`);
     }
   }
   if (appr.length) righe.push(`Approvazioni di fusione date da lui: ${appr.map((a) => `#${pulito(a.numero)} (${giorno(a.il)})`).join(', ')}`);

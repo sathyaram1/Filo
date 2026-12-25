@@ -249,7 +249,7 @@ test('(A) chiave propria rifiutata: la risposta arriva coi crediti di Filo, la c
   // La riga discreta sotto la risposta.
   const note = home.locator('.dash-bubble-note[data-key-fallback="401"]');
   await expect(note).toBeVisible();
-  await expect(note).toContainText('crediti di Filo');
+  await expect(note).toContainText('ho risposto con la chiave di Filo');
   // Nessuna bolla d'errore.
   await expect(home.locator('.dash-bubble-actions button', { hasText: 'Riprova' })).toHaveCount(0);
   // Una foto della riga, chiara e scura, da guardare (tests/agent/.out/629/,
@@ -419,7 +419,7 @@ test('(D) chiave senza tetto: resta il credito dell’account; senza portafoglio
   await home.locator('#sendBtn').click();
   const err1 = home.locator('.dash-bubble-filo').last();
   await expect(err1).toContainText('a tua chiave OpenRouter non ha più credito', { timeout: 30000 });
-  await expect(err1).not.toContainText('crediti di Filo');
+  await expect(err1).not.toContainText('con la chiave di Filo');
   await expect(err1).not.toContainText('domani');
   await expect(home.locator('.dash-bubble-actions button', { hasText: 'Apri Uso di Filo' })).toHaveCount(1);
 
@@ -847,7 +847,7 @@ test('(P) le strade che non scrivono la riga del ripiego lo dicono con un avviso
 });
 
 // La riga sotto la risposta e l'avviso sono la stessa frase: le chiamate che accompagnano la
-// richiesta (Filo che impara dalla chat, i lavori sulla pagina) non la ripetono in un avviso. L'avviso è di Filo e sta
+// richiesta (i lavori sulla pagina) non la ripetono in un avviso. L'avviso è di Filo e sta
 // nella barra della finestra (#1509): si guarda lì, con la finestra davanti come chi usa Filo.
 async function osservaAvvisi(app, { davanti = true } = {}) {
   await finestraDavanti(app, davanti);
@@ -858,21 +858,14 @@ async function osservaAvvisi(app, { davanti = true } = {}) {
 test('(Q) la chat della home con la chiave propria rifiutata: la riga sotto la risposta, e nessun avviso che la ripete', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   ownKeyStatus = 402;
-  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-  const home = await newtabPage(app);
-  await expect(home.locator('#input')).toBeVisible();
-  await redeemWallet(openTab);
-  await prepare(app);
-  await home.bringToFront().catch(() => {});
+  const { home } = await homeDavanti(app, shell, openTab);
   const avvisi = await osservaAvvisi(app);
   await home.locator('#input').fill('ciao ripiego');
   await home.locator('#sendBtn').click();
   await expect(home.locator('.dash-bubble-filo').last()).toContainText('RISPOSTA-DALLA-PERSONALE', { timeout: 30000 });
   await expect(home.locator('.dash-bubble-note')).toContainText('ho risposto con la chiave di Filo');
-  // Dopo la risposta Filo rilegge la conversazione per imparare: anche quella chiamata ripiega.
-  await expect.poll(() => seen.completions.filter((c) => !c.tools && c.key === PERSONAL_KEY).length, { timeout: 15000 }).toBeGreaterThan(0);
   await home.waitForTimeout(6000);
-  expect(await avvisi()).not.toContain('crediti di Filo');
+  expect(await avvisi()).not.toContain('con la chiave di Filo');
 });
 
 test('(R) l’Aiuto della pagina con la chiave propria rifiutata: la riga sta sotto la risposta, e nessun avviso la ripete', async ({ app, shell, openTab, testServer }) => {
@@ -899,7 +892,7 @@ test('(R) l’Aiuto della pagina con la chiave propria rifiutata: la riga sta so
   });
   expect(dopoLaRisposta).toBe(true);
   await page.waitForTimeout(6000);
-  expect(await avvisi()).not.toContain('crediti di Filo');
+  expect(await avvisi()).not.toContain('con la chiave di Filo');
 });
 
 // La spiegazione anticipata parte appena si seleziona un testo: pagata col ripiego, conta come detta
@@ -942,14 +935,14 @@ test('(T) selezionare un testo e aprire subito il menu: la riga del ripiego sta 
   await selezionaColMouse(page, '#t');
   const box = await page.locator('#t').boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button: 'right' });
-  await expect(page.locator('.sn-key-fallback')).toHaveText(RIGA, { timeout: 20_000 });
+  await expect(menuDi(page).locator('.sn-menu-inline-explain .sn-key-fallback')).toHaveText(RIGA, { timeout: 20_000 });
   await page.waitForTimeout(6000);
-  expect(await avvisi()).not.toContain('crediti di Filo');
+  expect(await avvisi()).not.toContain('con la chiave di Filo');
 });
 
 // Vale come detta solo la riga rimasta a schermo: un riquadro chiuso prima della risposta, o appena
 // arriva, la scrive dove nessuno la legge, e allora la frase la dice l'avviso.
-test('(U) «spiega» e il riquadro di modifica chiusi prima della risposta pagata coi crediti di Filo, o appena arriva: un avviso lo dice', async ({ app, shell, openTab, testServer }) => {
+test('(U) il riquadro della traduzione e quello di modifica chiusi prima della risposta pagata coi crediti di Filo, o appena arriva: un avviso lo dice', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(150_000);
   ownKeyStatus = 402;
   personalDelayMs = 3000;
@@ -965,19 +958,24 @@ test('(U) «spiega» e il riquadro di modifica chiusi prima della risposta pagat
     await expect.poll(() => seen.completions.slice(prima).map((c) => c.key).join(','), { timeout: 10_000 }).toContain(PERSONAL_KEY);
   };
 
-  // «spiega» chiuso mentre la risposta pagata arriva: OpenRouter ha già aperto lo stream con la chiave personale, il
-  // riquadro chiuso ferma la sua chiamata, e l'avviso deve venire da lei. Selezione da script, senza gesto: nessuna
-  // spiegazione anticipata (#1070) che lo dica al posto suo (#1071.4).
+  // Il tasto «Traduci» su un testo selezionato (quello di «Spiega» apre la chat accanto, #2259). Selezione da script,
+  // senza gesto: nessuna spiegazione anticipata (#1070) che dica la frase al posto suo (#1071.4).
+  const traduciDaTastiera = async () => {
+    await page.evaluate(() => {
+      const r = document.createRange();
+      r.selectNodeContents(document.querySelector('#t'));
+      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    });
+    await app.evaluate(({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
+      globalThis.__filoShortcuts.dispatch('translate-selection', win);
+    });
+  };
+
+  // Chiuso mentre la risposta pagata arriva: OpenRouter ha già aperto lo stream con la chiave personale, il riquadro
+  // chiuso ferma la sua chiamata, e l'avviso deve venire da lei.
   let prima = seen.completions.length;
-  await page.evaluate(() => {
-    const r = document.createRange();
-    r.selectNodeContents(document.querySelector('#t'));
-    const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
-  });
-  await app.evaluate(({ BrowserWindow }) => {
-    const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
-  });
+  await traduciDaTastiera();
   await expect.poll(async () => (await statoDi(app, page, '.sn-popup'))?.visibile, { timeout: 10000 }).toBe(true);
   await allaPersonale(prima);
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getRaw('walletOwnKeyRefusal', null))?.usedCredits === true),
@@ -1005,19 +1003,11 @@ test('(U) «spiega» e il riquadro di modifica chiusi prima della risposta pagat
   await expect.poll(() => conta(app, page, '.sn-editbox')).toBe(0);
   await expect.poll(avvisi, { timeout: 30_000 }).toContain(RIGA);
 
-  // «spiega» chiuso appena compare la risposta: la riga è stata a schermo un istante, non letta.
+  // La traduzione chiusa appena compare la risposta: la riga è stata a schermo un istante, non letta.
   await app.evaluate(async () => { await globalThis.SN_WALLET_MAIN.ownKeyChanged(); });
   avvisi = await osservaAvvisi(app);
   personalDelayMs = 0;
-  await page.evaluate(() => {
-    const r = document.createRange();
-    r.selectNodeContents(document.querySelector('#t'));
-    const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
-  });
-  await app.evaluate(({ BrowserWindow }) => {
-    const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
-  });
+  await traduciDaTastiera();
   await expect.poll(() => testoDi(app, page, '.sn-popup .sn-key-fallback'), { timeout: 30_000 }).toBe(RIGA);
   await clicca(app, page, '.sn-popup .sn-popup-close');
   await expect.poll(() => conta(app, page, '.sn-popup')).toBe(0);
@@ -1114,7 +1104,7 @@ const idScheda = (app, prefisso) => app.evaluate(({ BrowserWindow }, p) => {
 }, prefisso);
 const avvisiInAttesa = (app) => app.evaluate(() => globalThis.SN_AVVISI_FUORI_POLITICA.inAttesa().map((m) => m.text));
 const attiva = (shell, id) => shell.evaluate((i) => window.filoShell.tabs.activate(i), id);
-const toastAdesso = (page) => page.locator('.sn-toast', { hasText: 'crediti di Filo' }).count();
+const toastAdesso = (page) => page.locator('.sn-toast', { hasText: 'con la chiave di Filo' }).count();
 
 // `bringToFront` dà il fuoco alla finestra: chi finge Filo dietro un'altra applicazione non lo chiama.
 async function homeDavanti(app, shell, openTab, { finestraDavanti = true } = {}) {
@@ -1184,7 +1174,7 @@ test('(Z2) «spiega» con la risposta pagata coi crediti di Filo arrivata dopo a
   await page.bringToFront().catch(() => {});
   await page.waitForTimeout(6000);
   await expect(chat.locator('.dash-bubble-note').first()).toContainText(RIGA_402);
-  expect(await avvisiLasciata()).not.toContain('crediti di Filo');
+  expect(await avvisiLasciata()).not.toContain('con la chiave di Filo');
 });
 
 test('(Z3) fuori da Filo con la home davanti: l’avviso aspetta; tornati sulla home la riga lo dice, e su un sito l’avviso non ricompare', async ({ app, shell, openTab, testServer }) => {
@@ -1205,12 +1195,12 @@ test('(Z3) fuori da Filo con la home davanti: l’avviso aspetta; tornati sulla 
   await fuocoSullaPagina(app, home.url(), true);
   await expect.poll(() => avvisiInAttesa(app), { timeout: 8_000 }).toEqual([]);
   await home.waitForTimeout(1500);
-  expect(await avvisiHome(), 'la riga sotto la risposta l’ha già detto').not.toContain('crediti di Filo');
+  expect(await avvisiHome(), 'la riga sotto la risposta l’ha già detto').not.toContain('con la chiave di Filo');
 
   const page = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Dopo</title><p>Un sito qualunque.</p>');
   const avvisi = await osservaAvvisi(app);
   await page.waitForTimeout(6000);
-  expect(await avvisi()).not.toContain('crediti di Filo');
+  expect(await avvisi()).not.toContain('con la chiave di Filo');
   expect(await toastAdesso(page)).toBe(0);
 });
 
@@ -1242,7 +1232,7 @@ test('(Z4) l’avviso del ripiego aspetta e la chiave cambia nelle Impostazioni:
   await attiva(shell, idSito);
   await fuocoSullaPagina(app, page.url(), true);
   await page.waitForTimeout(6000);
-  expect(await avvisi()).not.toContain('crediti di Filo');
+  expect(await avvisi()).not.toContain('con la chiave di Filo');
   expect(await toastAdesso(page)).toBe(0);
 });
 

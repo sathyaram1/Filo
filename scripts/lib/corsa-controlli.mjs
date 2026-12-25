@@ -2,11 +2,11 @@
 // suo ramo (aspetta, la veglia, il lancio seguente) sa cosa si è fermato, in che fase, con quanta memoria e se la sessione
 // è ripartita. Il segno non sa con quale segnale: niente numeri d'uscita. Regole: tests/unit/processoUcciso.test.mjs.
 
-import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { readFileSync, unlinkSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { gitIn } from './branch-integrity.mjs';
 import {
-  accanto, avviaCampionatore, campioneDellaCorsa, FILE_CAMPIONE, OGNI_MS, passoDelCampione, QUOTA_VICINA,
+  accanto, avviaCampionatore, campioneDellaCorsa, FILE_CAMPIONE, OGNI_MS, passoDelCampione, QUOTA_VICINA, scriviJson,
 } from './campione-memoria.mjs';
 import { gb, leggiFile, letturaMemoria, ripartito, testoMemoria, uccisiPerMemoria } from './memoria-contenitore.mjs';
 import { rigaPerGuasto } from './riga-del-guasto.mjs';
@@ -43,7 +43,8 @@ export function apriCorsa(root, {
 } = {}) {
   const file = fileCorsa(root);
   const segno = { pid: proc.pid, sha, ramo, inizio: ora(), fase: 'avvio', faseDa: ora(), memoria: memoria() };
-  const scrivi = () => { if (file) { try { writeFileSync(file, `${JSON.stringify(segno)}\n`); } catch (_) { /* il segno è un aiuto, non un controllo */ } } };
+  // Intero o niente: un segno letto a metà di un cambio di fase varrebbe «corsa finita» per il campionatore.
+  const scrivi = () => { if (file) scriviJson(file, segno); };
   scrivi();
   const fileCampione = accanto(file, FILE_CAMPIONE);
   // Dove la memoria non si legge (Mac, Windows) il campione non direbbe niente; e campiona solo il padre della corsa.

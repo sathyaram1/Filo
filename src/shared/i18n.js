@@ -561,7 +561,7 @@
     options_action_bluetooth_device: 'Icona e nome dei dispositivi Bluetooth (una volta per dispositivo)',
     options_action_wifi_network: 'Icona e nome delle reti Wi-Fi (una volta per rete)',
     options_action_embed_cookie_check: 'Contenuti incorporati rotti dai cookie (guarda il riquadro)',
-    options_action_image_gen: 'Immagini create in chat (serve un modello che disegna)',
+    options_action_image_gen: 'Immagini create in chat (un modello che disegna)',
     options_action_prefetch_link_judge: 'Link che fanno un\'azione, da non precaricare (una volta per link)',
     // Elenco (di sola lettura) degli altri punti in cui Filo usa un modello:
     // quelli che girano sui server di Filo e quelli che un modello non lo usano.

@@ -65,6 +65,16 @@ test('DIMENTICA nasconde (costo 1, si rimette dal quaderno); il «per sempre» �
   assert.ok(d.split('\n')[0].length < 70, 'la prima riga fa da bottone: resta corta');
 });
 
+test('DIMENTICA nel diario: se se ne va più di quello che si è detto si chiede, e il riquadro lo dice (#1563.2)', () => {
+  const giorno = { type: 'DIMENTICA', testo: 'Porto', _righe: ['ieri: mail alla segreteria, volo per Porto'], _larga: 'altro' };
+  assert.equal(AL.costoFor(giorno), 2);
+  assert.match(AL.describe(giorno), /Dice anche altro, che se ne va insieme\. Non entrerà/);
+  const piu = { type: 'DIMENTICA', testo: 'mail', _righe: ['mail al notaio', 'mail al relatore'], _larga: 'piu' };
+  assert.equal(AL.costoFor(piu), 2);
+  assert.doesNotMatch(AL.describe(piu), /anche altro/);
+  assert.equal(AL.costoFor({ ...giorno, per_sempre: true }), 4, 'il «per sempre» resta il più alto');
+});
+
 test('DIMENTICA: una riga sola si dice al singolare fino in fondo, nascosta e per sempre (#592.23)', () => {
   const una = AL.describe({ type: 'DIMENTICA', _righe: ['Vive a Bologna.'] });
   assert.match(una, /questa riga/);

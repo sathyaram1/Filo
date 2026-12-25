@@ -129,10 +129,8 @@
   // «Traduci la pagina» vuol dire TUTTA la pagina: qualsiasi elemento con testo VISIBILE,
   // comunque il sito l'abbia scritto. Unità = elemento con un text node figlio DIRETTO.
 
-  // Sottoalberi mai traducibili: l'elenco sta in constants.js, perché lo legge anche la sonda dei componenti chiusi.
-  const TRANSLATE_SKIP_TAGS = new Set(global.SN_CONST.TAG_SENZA_PROSA);
-
-  const HAS_LETTER = /\p{L}/u;
+  // Cosa è testo da tradurre e dove ci si ferma lo dice constants.js, perché lo legge anche la sonda dei componenti chiusi.
+  const { testoDaTradurre, testoProprio, letturaTraduzione, etichetteDaTradurre } = global.SN_CONST;
 
   // Valori di overflow che TAGLIANO quel che esce dal riquadro: con uno di
   // questi, misura zero vuol dire che dentro non si vede niente.
@@ -149,37 +147,18 @@
   // La riga di confine è netta: si traduce ciò che l'utente LEGGE, mai ciò che
   // il sito RIMANDA INDIETRO. Perciò niente `value` (viene inviato col modulo),
   // niente `href`/`src`/`name`/`id`, niente voci di `datalist` (finiscono
-  // dentro al campo come testo digitato). Gli elenchi stanno in constants.js: li legge anche la sonda dei componenti chiusi.
-  const TRANSLATABLE_ATTRS_ANY = global.SN_CONST.ETICHETTE_TRADOTTE.ovunque;
-  const TRANSLATABLE_ATTRS_BY_TAG = global.SN_CONST.ETICHETTE_TRADOTTE.perTag;
-  const inputValueIsLabel = global.SN_CONST.valoreEtichetta;
-
-  // Valore di partenza di un attributo traducibile. Per l'etichetta di una
-  // <option> che non ce l'ha, il testo che si legge è il suo contenuto.
-  function attrSourceValue(el, attr, tag) {
-    const v = el.getAttribute(attr);
-    if (v !== null) return v;
-    if (attr === 'label' && tag === 'OPTION') return el.textContent || '';
-    return null;
-  }
+  // dentro al campo come testo digitato). Gli elenchi stanno in constants.js.
 
   // `canMirror`: l'elemento è uno di quelli in cui SCENDIAMO, quindi il suo testo verrà
   // tradotto — l'etichetta gemella si copia da lì invece di pagarla due volte.
   function attrTargetsOf(el, canMirror) {
-    if (!el.getAttribute) return null;
-    const tag = (el.tagName || '').toUpperCase();
-    const extra = TRANSLATABLE_ATTRS_BY_TAG[tag];
-    let names = extra ? TRANSLATABLE_ATTRS_ANY.concat(extra) : TRANSLATABLE_ATTRS_ANY;
-    if (tag === 'INPUT' && inputValueIsLabel(el)) names = names.concat('value');
+    const etichette = etichetteDaTradurre(el);
+    if (!etichette) return null;
     const done = (el.dataset && el.dataset.snTranslatedAttrs) || '';
     let out = null;
     let visible;
-    for (const attr of names) {
+    for (const { attr, text } of etichette) {
       if (done && done.split(',').indexOf(attr) >= 0) continue;
-      const raw = attrSourceValue(el, attr, tag);
-      if (raw === null) continue;
-      const text = raw.replace(/\s+/g, ' ').trim();
-      if (!global.SN_CONST.testoDaTradurre(text)) continue;
       // `textContent` si paga solo quando un'etichetta c'è davvero: sulla
       // stragrande maggioranza degli elementi non si arriva fin qui.
       if (canMirror && visible === undefined) visible = visibleTextOf(el);
@@ -195,10 +174,6 @@
     try { return String(el.textContent || '').replace(/\s+/g, ' ').trim(); } catch (_) { return ''; }
   }
 
-  // Solo il namespace HTML è «testo di pagina»: in SVG e MathML rimpiazzare i testi
-  // interni romperebbe l'illustrazione o la formula.
-  const HTML_NS = 'http://www.w3.org/1999/xhtml';
-
   // La UI che Filo inietta si riconosce dal MARCHIO (SN_FILO_UI.mark), mai dal nome: una
   // classe «sn-» la usa anche il sito, e lì restava un riquadro non tradotto (#407).
   function isFiloOwnUi(el) {
@@ -209,22 +184,15 @@
   // 'tag': niente prosa dentro, ma le etichette esposte si traducono lo stesso. 'hard': non
   // si tocca niente. 'hidden': nascosto adesso, non per sempre — si segna e basta.
   function skipSubtreeForTranslation(el) {
-    // Confronto INSENSIBILE al maiuscolo: dentro SVG o MathML inline tagName è minuscolo, e
-    // un confronto secco non farebbe mai presa.
-    if (TRANSLATE_SKIP_TAGS.has((el.tagName || '').toUpperCase())) return 'tag';
-    // Tutto ciò che sta fuori dal namespace HTML si ferma qui, anche un tag radice non
-    // previsto nella lista sopra.
-    if (el.namespaceURI && el.namespaceURI !== HTML_NS) return 'tag';
-    const hard = hardSkipForTranslation(el);
-    if (hard === 'hidden' || hard === 'visibility') return hard;
-    return hard ? 'hard' : false;
+    const lettura = letturaTraduzione(el);
+    if (lettura !== 'tutto') return lettura === 'etichette' ? 'tag' : 'hard';
+    if (isFiloOwnUi(el)) return 'hard';
+    const nascosto = isVisibilityHidden(el);
+    return nascosto ? (nascosto === 'visibility' ? 'visibility' : 'hidden') : false;
   }
 
   function hardSkipForTranslation(el) {
-    if (global.SN_CONST.nonDaTradurre(el)) return true;
-    if (isFiloOwnUi(el)) return true;
-    const nascosto = isVisibilityHidden(el);
-    return nascosto ? (nascosto === 'visibility' ? 'visibility' : 'hidden') : false;
+    return letturaTraduzione(el) === 'niente' || isFiloOwnUi(el) || !!isVisibilityHidden(el);
   }
 
   // Nascosto in questo momento: una fisarmonica chiusa, la scheda che non è in
@@ -422,22 +390,52 @@
         if (!el || !el.isConnected) continue;
         if (el.dataset && el.dataset.snTranslated) continue;
         if (own ? isOwnTextHidden(el) : isVisibilityHidden(el)) continue;
-        const txt = own ? ownTextOf(el) : (el.textContent || '');
-        if (!HAS_LETTER.test(txt)) continue;
-        return true;
+        if (testoDaTradurre(own ? testoProprio(el) : el.textContent)) return true;
       } catch (_) {}
     }
     return false;
   }
 
-  // Testo "proprio" dell'elemento: solo i text node figli DIRETTI (quelli più in
-  // profondità appartengono alle loro unità).
-  function ownTextOf(el) {
-    let out = '';
-    for (const c of el.childNodes) {
-      if (c.nodeType === Node.TEXT_NODE) out += c.nodeValue;
+  // Un nodo entrato adesso nella pagina, per chi la sorveglia dopo la traduzione: `testo` se porta qualcosa che la
+  // traduzione prenderebbe, `nascosti` le sezioni ancora chiuse che lo contengono (solo con RIMANDA, nella forma di
+  // hasRevealedText); null se niente. Un pezzo già tradotto non conta, quello nuovo dentro di lui sì (#1290.6).
+  function testoEntrato(node, nascoste) {
+    const el = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+    if (!el || !el.isConnected) return null;
+    // La domanda che costa poco per prima: quasi ogni nodo che un sito aggiunge non ha testo.
+    if (node.nodeType === Node.ELEMENT_NODE ? !(testoDaTradurre(el.textContent) || haOmbra(el))
+      : (node.nodeType !== Node.TEXT_NODE || !testoDaTradurre(node.nodeValue))) return null;
+    const rimanda = nascoste === NASCOSTE.RIMANDA;
+    const body = el.ownerDocument.body;
+    let cima = null;
+    for (let su = el; su !== body; su = parentOrHost(su)) {
+      if (!su || letturaTraduzione(su) !== 'tutto' || isFiloOwnUi(su)) return null;
+      if (rimanda && su !== el && isVisibilityHidden(su)) cima = su;
     }
-    return out.replace(/\s+/g, ' ').trim();
+    const nascosti = cima ? [cima] : [];
+    const pila = [el];
+    while (pila.length && !cima) {
+      const e = pila.pop();
+      if (e !== el && (letturaTraduzione(e) !== 'tutto' || isFiloOwnUi(e))) continue;
+      if (rimanda && e !== body && isVisibilityHidden(e)) {
+        if (testoDaTradurre(e.textContent)) nascosti.push(e);
+        continue;
+      }
+      if (!(e.dataset && e.dataset.snTranslated) && testoDaTradurre(testoProprio(e))) {
+        if (!rimanda || !isOwnTextHidden(e)) return { testo: true, nascosti };
+        nascosti.push({ el: e, own: true });
+      }
+      if (node.nodeType === Node.TEXT_NODE) break;
+      if (e.shadowRoot) pila.push(...e.shadowRoot.children);
+      pila.push(...e.children);
+    }
+    return nascosti.length ? { testo: false, nascosti } : null;
+  }
+
+  function haOmbra(el) {
+    if (el.shadowRoot) return true;
+    for (const e of el.querySelectorAll('*')) if (e.shadowRoot) return true;
+    return false;
   }
 
   // Un «componente chiuso» (#439) non si traduce, ma accorgersene tiene onesto l'avviso
@@ -926,7 +924,7 @@
       else if (skip === 'visibility') {
         const p = el.parentElement;
         if (!(p && sottoInvisibile.has(p)) && hidden.length < MAX_HIDDEN
-            && HAS_LETTER.test(el.textContent || '')) hidden.push(el);
+            && testoDaTradurre(el.textContent)) hidden.push(el);
         sottoInvisibile.add(el);
         pushKids(el, stack, shadowRoots);
         continue;
@@ -952,7 +950,7 @@
         // Ripiegato o chiuso: si segna e si va avanti. Tradurlo adesso vorrebbe dire pagarlo per
         // una sezione che l'utente magari non aprirà mai.
         else if (skip === 'hidden' && hidden.length < MAX_HIDDEN
-                 && HAS_LETTER.test(el.textContent || '')) hidden.push(el);
+                 && testoDaTradurre(el.textContent)) hidden.push(el);
         continue;
       }
       takeAttrs(el, false, nascosto);
@@ -960,8 +958,8 @@
       // annidati lasciati da una traduzione interrotta resterebbero irraggiungibili.
       if (!(el.dataset && el.dataset.snTranslated)) {
         // Serve almeno una lettera: numeri, bullet e simboli non si traducono.
-        const txt = ownTextOf(el);
-        if (global.SN_CONST.testoDaTradurre(txt)) {
+        const txt = testoProprio(el);
+        if (testoDaTradurre(txt)) {
           // L'elemento si vede, il suo testo no: la fisarmonica chiusa con la risposta scritta senza riquadro
           // attorno. Si rimanda come ogni altra sezione ripiegata, segnandola perché il menu se ne accorga (#505).
           const proprioNascosto = isOwnTextHidden(el);
@@ -1276,6 +1274,8 @@
     NASCOSTE,
     findTranslatedElements,
     hasRevealedText,
+    testoEntrato,
+    MAX_HIDDEN,
     inlineFrameBody,
     isHiddenFromUser,
     clippedExtent,

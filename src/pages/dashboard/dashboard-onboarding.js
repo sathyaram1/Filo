@@ -483,7 +483,7 @@
     await openOnboarding(state);
   }
 
-  // A intervista già fatta, quando arriva il modello «serve un codice d'invito» se ne va (#751) e la domanda scritta
+  // A intervista già fatta, quando arriva il modello la risposta senza crediti se ne va (#751) e la domanda scritta
   // prima riceve la sua risposta (#1692.1): sola sullo schermo, senza risposta, sembrerebbe ignorata.
   function tentativoSuperato() {
     if (!modelloPronto || onboardingActive || isSending() || !soloRisposteSenzaCrediti || !soloRisposteSenzaCrediti()) return;

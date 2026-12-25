@@ -34,7 +34,7 @@
   function controlTypeFor(name, Tokens) {
     const t = Tokens && Tokens.get && Tokens.get(name);
     const type = t && t.type;
-    if (type === 'color' || type === 'opacity' || type === 'size' || type === 'font' || type === 'time' || type === 'factor' || type === 'linea' || type === 'pixel') return type;
+    if (type === 'color' || type === 'opacity' || type === 'size' || type === 'font' || type === 'time' || type === 'factor' || type === 'linea' || type === 'pixel' || type === 'scelta') return type;
     return 'color';
   }
 
@@ -48,6 +48,7 @@
     factor: 'Regola col cursore',
     linea: 'Cambia lo stile della linea',
     pixel: 'Regola la larghezza',
+    scelta: 'Scegli fra i valori',
     color: 'Scegli il colore esatto',
   };
   const NOMI_LINEA = { dotted: 'Puntini', dashed: 'Trattini', wavy: 'Onda', solid: 'Linea', double: 'Doppia' };
@@ -235,6 +236,11 @@
         txt.style.textUnderlineOffset = '4px';
         txt.textContent = 'Testo di esempio';
         sample.appendChild(txt);
+      } else if (type === 'scelta') {
+        const txt = doc.createElement('span');
+        txt.className = 'sn-refine-sample-text';
+        txt.textContent = (t.scelte.find((s) => s.valore === eff) || t.scelte[0]).nome;
+        sample.appendChild(txt);
       } else if (type === 'font') {
         const txt = doc.createElement('span');
         txt.className = 'sn-refine-sample-text';
@@ -311,13 +317,14 @@
         const n = Math.min(max, Math.max(0, Math.round((parseFloat(control.value) || 0) * 4) / 4));
         setValue(String(n));
       });
-    } else if (type === 'linea') {
+    } else if (type === 'linea' || type === 'scelta') {
       control = doc.createElement('select');
       control.className = 'sn-refine-input sn-refine-select';
       control.setAttribute('aria-label', t.label || name);
-      for (const v of Tokens.STILI_LINEA || []) {
+      const nomi = type === 'scelta' ? Object.fromEntries(t.scelte.map((s) => [s.valore, s.nome])) : NOMI_LINEA;
+      for (const v of type === 'scelta' ? Object.keys(nomi) : Tokens.STILI_LINEA || []) {
         const o = doc.createElement('option');
-        o.value = v; o.textContent = NOMI_LINEA[v] || v;
+        o.value = v; o.textContent = nomi[v] || v;
         if (v === startEff) o.selected = true;
         control.appendChild(o);
       }

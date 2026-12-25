@@ -108,6 +108,7 @@
     const barra = el('div', 'sn-tr-barra');
     const stato = el('span', 'sn-tr-stato');
     stato.append(el('span', 'sn-rinomina-rotella'), el('span', '', t('trascrivi_leggo')));
+    global.SN_MOTO.alPosto(stato.firstChild, 'transcribe', 16);
     barra.append(stato);
     radice.append(scena, barra);
 

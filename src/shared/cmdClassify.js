@@ -78,7 +78,8 @@
   'use strict';
   // Le parti del classificatore, nell'ordine in cui si caricano (#2493): senza il loader (test, moduli che lo chiedono
   // da soli) le carica l'entrata. Sentinella: tests/unit/cmdClassifyParti.test.mjs.
-  const PARTI = ['cmdBase', 'cmdGit', 'cmdPerimetro', 'cmdSovrascritture', 'cmdPacchetti', 'cmdCosto', 'cmdGruppi', 'cmdUscita', 'cmdDatiFilo'];
+  const PARTI = ['cmdBase', 'cmdGit', 'cmdPerimetro', 'cmdSovrascritture', 'cmdPacchetti', 'cmdOpzioniRete', 'cmdCosto', 'cmdGruppi', 'cmdUscita',
+    'cmdParoleIncerte', 'cmdRigaDiRete', 'cmdTestiRete', 'cmdDatiFilo'];
   if (typeof require === 'function') for (const parte of PARTI) require(`./${parte}.js`);
   const P = global.SN_CMD_PARTI;
   const {
@@ -474,7 +475,7 @@
     }, costoDettaglio, usaPacchettiNoti: P.usaPacchettiNoti, fuoriPerimetro, pulisciPercorso, diRete, privato, aperteDentro, programOf, subcommandOf, comeCmd,
     uscitaDi: P.uscitaDi,
     // Il confine della cartella dati di Filo (#810.14): il comando, o il percorso pulito come lo legge il disco.
-    toccaDatiFilo: P.toccaDatiFilo,
+    toccaDatiFilo: P.toccaDatiFilo, comeToccaDatiFilo: P.comeToccaDatiFilo,
     datiFiloNel: (percorso, ctx) => P.percorsoEDatiFilo(pulisciPercorso(percorso), ctx),
     // Per la sentinella che tiene gli elenchi dell'uscita allineati a quelli del perimetro (#2987).
     elenchiDellUscita: () => ({ soloNomi: [...P.SOLO_NOMI], lettori: [...P.LETTORI], elenchi: [...P.ELENCHI], cartella: [...P.STAMPANO_CARTELLA] }),

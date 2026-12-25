@@ -250,6 +250,7 @@
 
   // Gli errori che si leggono nell'Editor si contano per tipo, mai col testo (#1461).
   function contaErroreVisto(ev) {
+    if (ev.misura === 'avviso' || ev.misura === 'errore-modello') globalThis.SN_MOTO.errore();
     try {
       const r = chrome.runtime.sendMessage({ type: globalThis.SN_MSG.MSG.CONTATORI_EVENTO, ...ev });
       if (r && typeof r.catch === 'function') r.catch(() => {});
@@ -2152,41 +2153,45 @@
     host.appendChild(pad);
   }
 
-  // insertUnorderedList di Chromium mette l'elenco DENTRO il paragrafo (<p><ul>…</ul></p>) e il salvataggio, che legge
-  // un paragrafo, lo perdeva: la riga già vuotata si sostituisce con l'elenco, in un passo che l'Annulla conosce (#2279).
+  function bloccoAlCursore() {
+    let b = window.getSelection().anchorNode;
+    while (b && b !== docEl && !/^(P|DIV|H1|H2|H3|LI|BLOCKQUOTE)$/.test(b.tagName || '')) b = b.parentNode;
+    return b && b !== docEl ? b : null;
+  }
+  // Il salvataggio legge un blocco solo per volta: un elenco DENTRO un paragrafo, un titolo o una citazione, dove lo
+  // mette insertUnorderedList di Chromium, tornava testo. La riga già vuotata si sostituisce con l'elenco, in passi che
+  // l'Annulla conosce (#2279, #2604).
   function apriElenco(cmd) {
-    const sel = window.getSelection();
-    const bloccoAlCursore = () => {
-      let b = sel.anchorNode;
-      while (b && b !== docEl && !/^(P|DIV)$/.test(b.tagName || '')) b = b.parentNode;
-      return b && b !== docEl && b.parentNode === docEl ? b : null;
-    };
-    let block = bloccoAlCursore();
-    if (!block) { exec(cmd); return; }
-    // Su un <div> (quello che apre Invio) l'elenco incollato resterebbe dentro il div.
-    if (block.tagName === 'DIV') { document.execCommand('formatBlock', false, 'P'); block = bloccoAlCursore(); }
-    if (!block) { exec(cmd); return; }
     const tag = cmd === 'insertOrderedList' ? 'ol' : 'ul';
-    const r = document.createRange();
-    r.selectNode(block);
-    sel.removeAllRanges();
-    sel.addRange(r);
+    let block = bloccoAlCursore();
+    // In una voce dello stesso elenco il comando la butterebbe fuori: è già quello che si è chiesto.
+    if (block && block.tagName === 'LI' && block.parentNode.tagName === tag.toUpperCase()) return;
+    // Solo un <p> si lascia sostituire: negli altri blocchi l'elenco incollato resterebbe dentro.
+    if (block && block.parentNode === docEl && block.tagName !== 'P') { document.execCommand('formatBlock', false, 'P'); block = bloccoAlCursore(); }
+    if (!block || block.parentNode !== docEl) { exec(cmd); return; }
+    // Al solo cursore: selezionato il blocco, Chromium fonde quello dopo (un elenco si mangiava il nuovo al salvataggio).
     exec('insertHTML', `<${tag}><li><br></li></${tag}>`);
+  }
+
+  // Una voce di elenco esce prima dall'elenco: formatBlock metterebbe l'elenco dentro il titolo (#2604).
+  function apriBlocco(tag) {
+    const block = bloccoAlCursore();
+    if (block && block.tagName === 'LI') document.execCommand('outdent');
+    exec('formatBlock', tag);
   }
 
   // Shortcut markdown a livello blocco
   function handleMarkdownBlock() {
     const sel = window.getSelection();
     if (!sel || !sel.isCollapsed || !sel.anchorNode) return false;
-    let block = sel.anchorNode;
-    while (block && block !== docEl && !/^(P|DIV|H1|H2|H3|LI|BLOCKQUOTE)$/.test(block.tagName || '')) block = block.parentNode;
-    if (!block || block === docEl) return false;
+    const block = bloccoAlCursore();
+    if (!block) return false;
     const text = block.textContent;
     const map = [
-      [/^#\s$/, () => exec('formatBlock', 'H1')],
-      [/^##\s$/, () => exec('formatBlock', 'H2')],
-      [/^###\s$/, () => exec('formatBlock', 'H3')],
-      [/^>\s$/, () => exec('formatBlock', 'BLOCKQUOTE')],
+      [/^#\s$/, () => apriBlocco('H1')],
+      [/^##\s$/, () => apriBlocco('H2')],
+      [/^###\s$/, () => apriBlocco('H3')],
+      [/^>\s$/, () => apriBlocco('BLOCKQUOTE')],
       [/^[-*]\s$/, () => apriElenco('insertUnorderedList')],
       [/^1\.\s$/, () => apriElenco('insertOrderedList')],
     ];
@@ -2199,6 +2204,8 @@
         sel.removeAllRanges();
         sel.addRange(r);
         document.execCommand('delete');
+        // Con la freccia dentro, formatBlock spezza il titolo e il cursore finisce nel blocco dopo: la rimette onDocInput.
+        bloccoAlCursore()?.querySelectorAll('.ed-collapse-toggle').forEach((b) => b.remove());
         fn();
         return true;
       }

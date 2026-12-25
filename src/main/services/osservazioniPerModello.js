@@ -242,13 +242,19 @@ function immaginiForPrompt(actions) {
     if (lista.length) {
       blocks.push(`[Immagine creata (${lista.map((i) => i.id).join(', ')}): mettila nella risposta col marcatore [[immagini: ${lista.map((i) => i.id).join(', ')}]] su una riga sua. Non descriverla come se l'avessi vista: di' in una riga cosa hai chiesto di disegnare.]`);
     } else if (out.senzaModello) {
-      // Coi modelli predefiniti (i crediti) la voce non si vede e nessun modello che disegna è ammesso (#2272.2).
+      // Coi predefiniti il modello lo sceglie sopra i loro: la voce è fra «Cambia il modello di una funzione» (#1346).
       const dove = out.dove === 'predefiniti'
-        ? 'coi modelli predefiniti di Filo (quelli dei crediti) non ce n\'è uno; serve una sua chiave: in Opzioni toglie «Usa modelli predefiniti» e sceglie un modello che disegna in Modelli, alla voce «Immagini create in chat»'
+        ? 'fra i modelli predefiniti di Filo adesso non ce n\'è uno; può sceglierlo lui in Opzioni, Modelli, aggiungendo la voce «Immagini create in chat»'
         : 'si sceglie in Impostazioni, Modelli, alla voce «Immagini create in chat»';
       blocks.push(`[Immagine NON creata: non c'è un modello che disegna fra quelli che Filo può usare. Dillo all'utente in una riga: ${dove}. Non proporre un'immagine trovata sul web al suo posto, se non te lo chiede.]`);
+    } else if (out.spenta) {
+      blocks.push('[Immagine NON creata: l\'utente ha spento la creazione di immagini. Diglielo in una riga: si riaccende da Preferenze, «Crea immagini in chat», o chiedendolo a te. Non riaccenderla se non lo chiede.]');
+    } else if (out.riprova) {
+      // Il bottone lo mette la pagina: il modello dà solo il perché, o l'utente lo leggerebbe due volte.
+      blocks.push(`[Immagine NON creata: ${E.perCanaleSistema(out.reason || 'non sono riuscito a disegnarla.')} Scrivi all'utente questo motivo in una riga e nient'altro: sotto la tua risposta Filo mette il bottone «Riprova». Adesso non riprovare; se l'utente lo chiede, chiama di nuovo lo strumento con la stessa descrizione.]`);
     } else {
-      blocks.push(`[Immagine NON creata: ${E.perCanaleSistema(out.error || out.reason || 'errore sconosciuto')}. Dillo all'utente in una riga; non riprovare uguale.]`);
+      const motivo = E.perCanaleSistema(out.error || out.reason || 'errore sconosciuto').replace(/[.\s]+$/, '');
+      blocks.push(`[Immagine NON creata: ${motivo}. Dillo all'utente in una riga, compreso cosa può cambiare e dove se il motivo lo dice; non riprovare uguale.]`);
     }
   }
   return blocks.join('\n\n').trim();
@@ -350,7 +356,7 @@ async function paginePerChat(query) {
     })),
     ...archivio.map((it, i) => ({
       id: `a${i}`, testo: testoDellaChiusa(it, fuori),
-      pagina: { url: it.url, title: it.title || '', date: it.closedAt || null, chiusa: true, riassunto: chiusaDelicata(it, fuori) ? '' : (it.summary || ''), _voce: it },
+      pagina: { url: it.url, title: it.title || '', date: it.closedAt || null, chiusa: true, _voce: it },
     })),
   ];
   // Per parole, con gli stessi tre passi delle conversazioni: una parola in più nella domanda non fa sparire la pagina.
@@ -367,16 +373,10 @@ async function paginePerChat(query) {
   }
   const out = [];
   for (const p of [...trovate.values()].sort((a, b) => Date.parse(b.date || 0) - Date.parse(a.date || 0))) {
-    const delicata = p.chiusa ? chiusaDelicata(p._voce || {}, fuori) : fuori(p.url);
-    // Delicata, o tagliata alla misura (#1525) che porterebbe altrove: esce solo il sito, come da SCHEDE_CHIUSE.
-    const tagliata = !!(p._voce && p._voce.urlTagliato);
-    const solo = CercaChiuse.soloSito(p.url);
     // Una scheda chiusa porta il suo id d'archivio: RIAPRI_SCHEDA la riapre com'era (#884).
-    const idChiusa = p.chiusa && p._voce && typeof p._voce.id === 'string' ? { id: p._voce.id } : {};
-    out.push(delicata
-      ? { url: solo.url, title: solo.sito, date: p.date, chiusa: !!p.chiusa, delicata: true, ...idChiusa }
-      : { url: tagliata ? solo.url : p.url, title: p.title, date: p.date, chiusa: !!p.chiusa, ...idChiusa,
-        ...(tagliata ? { tagliata: true } : {}), ...(p.riassunto ? { riassunto: String(p.riassunto).slice(0, 400) } : {}) });
+    if (p.chiusa) { out.push(CercaChiuse.perIlFilo(p._voce, { delicata: chiusaDelicata(p._voce, fuori) })); continue; }
+    const solo = fuori(p.url) ? CercaChiuse.soloSito(p.url) : null;
+    out.push(solo ? { url: solo.url, title: solo.sito, date: p.date, chiusa: false, delicata: true } : { url: p.url, title: p.title, date: p.date, chiusa: false });
   }
   return out.filter((p) => p.url);
 }
@@ -469,7 +469,7 @@ async function schedaDaBloccare(tm, action, schedeViste, sender) {
 async function bersaglioPausa(tm, action, schedeViste) {
   const perNumero = await schedaPerNumero(tm, action, schedeViste);
   if (perNumero) return perNumero.tab ? { tabs: [perNumero.tab] } : perNumero;
-  return { tabs: tm.tabs.filter((t) => t.audible || t._mediaInCorso) };
+  return { tabs: tm.tabs.filter(globalThis.SN_AUDIO_STATE.suonaAdesso) };
 }
 
 // #1397 — la scheda che «rimettimi la musica» fa ripartire: quella col numero detto, o l'ultima che ha suonato e ora
@@ -477,11 +477,12 @@ async function bersaglioPausa(tm, action, schedeViste) {
 async function bersaglioAudio(tm, action, schedeViste) {
   const perNumero = await schedaPerNumero(tm, action, schedeViste);
   if (perNumero) return perNumero;
-  const ferma = tm.tabs.filter((t) => t.audioAt > 0 && !t.audible).sort((x, y) => y.audioAt - x.audioAt)[0] || null;
+  const { suonaAdesso, ultimoSuono } = globalThis.SN_AUDIO_STATE;
+  const ferma = tm.tabs.filter((t) => ultimoSuono(t) > 0 && !suonaAdesso(t)).sort((x, y) => ultimoSuono(y) - ultimoSuono(x))[0] || null;
   const chiusa = await tm.ultimaChiusaCheSuonava();
-  if (ferma && (!chiusa || ferma.audioAt >= chiusa.at)) return { tab: ferma };
+  if (ferma && (!chiusa || ultimoSuono(ferma) >= chiusa.at)) return { tab: ferma };
   if (chiusa) { const aperta = tm.apertaCon(chiusa.url); return aperta ? { tab: aperta } : { chiusa }; }
-  const suona = tm.tabs.find((t) => t.audible);
+  const suona = tm.tabs.find(suonaAdesso);
   return suona ? { giaSuona: suona } : { nessuna: true };
 }
 
@@ -1559,6 +1560,12 @@ function toolResultText({ action, res, rendered }, giro = null) {
       + 'risposto, e senza di lui niente esce. Non riprovare con un\'altra azione che porta fuori le stesse cose. Di\' '
       + 'all\'utente in una riga che non l\'hai fatto e perché.';
   }
+  if (res.output && res.output.blocked === 'segreto' && res.output.datiFilo && res.output.perCartella) {
+    return `Azione ${nome} NON eseguita: ${res.output.frase}. ${res.output.perCartella === 'dentro'
+      ? 'Se il comando non riguarda quei file, spostati prima con `cd` nella cartella giusta e rilancialo da lì.'
+      : 'Se ti serve un\'altra cartella, rilancialo scrivendo quella.'} La cartella dati di Filo (chiavi, impostazioni, `
+      + 'accessi) dalla chat non si legge, non si cerca e non si copia: nessuna conferma e nessun livello lo sblocca.';
+  }
   if (res.output && res.output.blocked === 'segreto' && res.output.datiFilo) {
     return `Azione ${nome} NON eseguita, e non si può eseguire: ${res.output.frase}. La cartella dati di Filo (chiavi, `
       + 'impostazioni, accessi) dalla chat non si legge, non si cerca e non si copia: nessuna conferma e nessun livello lo '
@@ -1719,7 +1726,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
   }
   if (type === 'PAUSA_AUDIO' && res.output && !res.needsConfirm) {
     const o = res.output;
-    if (o.nessuna) return 'Niente messo in pausa: nessuna scheda sta suonando. Dillo all\'utente in una riga.';
+    if (o.nessuna) return 'Niente messo in pausa: nessuna scheda sta suonando. Per un video senza audio serve il numero della sua scheda; se no dillo all\'utente in una riga.';
     if (o.error) return `Niente messo in pausa: ${o.error}.`;
     return conTitolo('Messa in pausa. Dillo in una riga; «rimettimi la musica» la fa ripartire con scheda(riprendi_audio).', o.titolo);
   }

@@ -37,7 +37,7 @@ async function configura(app) {
 // Dentro un recinto: quello dei testi salvati, o quello delle cose successe che la chat riceve davanti a un messaggio
 // (#1562: la sveglia messa al turno prima vi arriva come cambio).
 async function conta(app, testo, ago) {
-  const recinti = await app.evaluate(() => ['TESTO_SALVATO', 'FILO_ACCADUTI'].map((t) => globalThis.SN_ESTERNO.marcature(t)));
+  const recinti = await app.evaluate(() => ['TESTO_SALVATO', 'FILO_ACCADUTI', 'MEMORIA_FILO'].map((t) => globalThis.SN_ESTERNO.marcature(t)));
   let volte = 0;
   let fuori = 0;
   for (let p = testo.indexOf(ago); p >= 0; p = testo.indexOf(ago, p + 1)) {
@@ -417,13 +417,17 @@ for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeLezione)) tes
     expect(esito.content).toMatch(/^In attesa della conferma/);
     expect(esito.content).toMatch(nota);
   }
-  // Al turno dopo, nel riepilogo della conferma arrivata a risposta già scritta.
-  const riepilogo = calls[calls.length - 1].filter((m) => m.role === 'assistant').map((m) => String(m.content || '')).join('\n');
+  // La conferma arrivata a risposta già scritta sta in testa alla domanda dopo: il turno già mandato non cambia (#1562.1).
+  const domanda = calls[calls.length - 1].filter((m) => m.role === 'user').at(-1);
+  const riepilogo = typeof domanda.content === 'string' ? domanda.content
+    : domanda.content.map((p) => (p && typeof p.text === 'string' ? p.text : '')).join('\n');
+  expect(riepilogo).toContain(DOMANDA_DOPO);
   expect(riepilogo).toContain('ha CONFERMATO');
   expect(riepilogo).toMatch(/- Ricordato: «voce 1»\n/);
   expect(riepilogo).toMatch(nota);
   expect(riepilogo).toContain('il popup di conferma si è chiuso con quel sì');
-  const { volte, fuori } = await conta(app, riepilogo, 'sviluppatore di Filo');
-  expect(volte).toBe(1);
-  expect(fuori).toBe(0);
+  const conferma = await conta(app, riepilogo.slice(riepilogo.indexOf('ha CONFERMATO')), 'sviluppatore di Filo');
+  expect(conferma.volte).toBe(1);
+  // Lo stesso messaggio porta la lezione anche fra le cose successe e nella memoria nuova: ovunque sta in un recinto.
+  expect((await conta(app, riepilogo, 'sviluppatore di Filo')).fuori).toBe(0);
 });

@@ -1,0 +1,197 @@
+# L'app Android esce da qui: a ogni fusione su main che cambia android/ si prova, si costruisce, si aggiorna su un telefono
+# finto e va nella sua release (tag `android`), separata da quelle del PC. La chiave la legge solo il lavoro `pubblica`.
+# Regole: patterns/android-esce-in-una-release-sua.md; garanzie: tests/unit/androidRilascio.test.mjs, androidPassi.test.mjs, catenaPubblicazione.test.mjs.
+
+name: Filo per Android
+
+on:
+  push:
+    branches: [main]
+    paths: ['android/**']
+  # Da un ramo arriva fino al telefono finto, con firme inventate, e non pubblica: gh workflow run android.yml --ref <ramo>
+  workflow_dispatch:
+
+# Una pubblicazione partita finisce; le fusioni arrivate intanto si raccolgono nell'ultima in attesa.
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  costruisci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      pronta: ${{ steps.numero.outputs.pronta }}
+    steps:
+      # La storia serve alla riga delle novità, che parte dal commit della versione uscita.
+      - name: Checkout del commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - name: Numero della versione
+        id: numero
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release-android.mjs numero dist/android
+
+      - name: Java 21
+        if: steps.numero.outputs.pronta == 'si'
+        run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+
+      - name: SDK e librerie
+        if: steps.numero.outputs.pronta == 'si'
+        run: npm run android:prepara
+
+      - name: Prove
+        if: steps.numero.outputs.pronta == 'si'
+        run: npm run android:test
+
+      - name: Il file, ancora senza firma
+        if: steps.numero.outputs.pronta == 'si'
+        env:
+          VERSIONE: ${{ steps.numero.outputs.versione }}
+          NOME: ${{ steps.numero.outputs.nome }}
+          PRIMA: ${{ steps.numero.outputs.costruisci_prima }}
+          NOME_PRIMA: ${{ steps.numero.outputs.nome_prima }}
+        run: |
+          costruisci() {
+            npm run android:costruisci -- assembleRelease -I "$PWD/scripts/android-versione.init.gradle" "-PfiloVersione=$1" "-PfiloNome=$2"
+            cp android/app/build/outputs/apk/release/app-release-unsigned.apk "dist/android/$3.apk"
+          }
+          if [ -n "$PRIMA" ]; then costruisci "$PRIMA" "$NOME_PRIMA" prima; fi
+          costruisci "$VERSIONE" "$NOME" nuova
+          node scripts/release-android.mjs controlla dist/android
+
+      # Un'immagine senza Play Store: la prova deve poter leggere i dati dell'app. Senza KVM l'emulatore non parte in tempo.
+      - name: Telefono finto
+        if: steps.numero.outputs.pronta == 'si'
+        timeout-minutes: 15
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          # Senza, avdmanager e l'emulatore cercano il telefono in due cartelle diverse.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          STRUMENTI="$ANDROID_HOME/cmdline-tools/latest/bin"
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          IMMAGINE='system-images;android-35;google_apis;x86_64'
+          yes | "$STRUMENTI/sdkmanager" --install platform-tools emulator "$IMMAGINE" > /dev/null
+          echo no | "$STRUMENTI/avdmanager" create avd --force -n filo -k "$IMMAGINE" -d pixel_6
+          "$ADB" start-server
+          nohup "$ANDROID_HOME/emulator/emulator" -avd filo -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulatore.log 2>&1 &
+          EMULATORE=$!
+          until [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            kill -0 "$EMULATORE" 2>/dev/null || { echo "::error::l'emulatore si e' chiuso prima di partire"; exit 1; }
+            sleep 2
+          done
+
+      - name: L'aggiornamento tiene i dati, un'altra firma viene rifiutata
+        if: steps.numero.outputs.pronta == 'si'
+        run: node scripts/release-android.mjs prova dist/android
+
+      - name: Le prove sul telefono finto
+        if: steps.numero.outputs.pronta == 'si'
+        run: npm run android:prova-telefono
+
+      - name: Registro dell'emulatore
+        if: failure()
+        run: tail -n 60 emulatore.log 2>/dev/null || true
+
+      - name: Il file da firmare
+        if: steps.numero.outputs.pronta == 'si'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-da-firmare
+          path: |
+            dist/android/nuova.apk
+            dist/android/versione.json
+          if-no-files-found: error
+          retention-days: 7
+
+  pubblica:
+    needs: costruisci
+    if: ${{ success() && github.ref == 'refs/heads/main' && needs.costruisci.outputs.pronta == 'si' }}
+    runs-on: ubuntu-latest
+    environment: rilascio
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout del commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - name: Java 21
+        run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+
+      - name: Il file provato
+        uses: actions/download-artifact@v4
+        with:
+          name: android-da-firmare
+          path: dist/android
+
+      # Come in release.yml: con la regola sui tag accesa solo l'app di pubblicazione può creare il tag `android`.
+      - name: Token dell'app di pubblicazione (se configurata)
+        id: app
+        if: vars.FILO_PUBLISH_APP_ID != ''
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ vars.FILO_PUBLISH_APP_ID }}
+          private-key: ${{ secrets.FILO_PUBLISH_APP_KEY }}
+          permission-contents: write
+
+      - name: Firma e pubblica
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || secrets.GITHUB_TOKEN }}
+          FILO_ANDROID_FIRMA: ${{ secrets.FILO_ANDROID_FIRMA }}
+        run: node scripts/release-android.mjs pubblica dist/android
+
+  # Tutto ciò che non è riuscito, non solo ciò che è fallito: un lavoro oltre il suo tempo, o su una macchina persa, può
+  # risultare annullato. `pubblica` saltata è un guasto solo se una versione era pronta.
+  avviso:
+    needs: [costruisci, pubblica]
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' && (needs.costruisci.result != 'success' || (needs.costruisci.outputs.pronta == 'si' && needs.pubblica.result != 'success')) }}
+    runs-on: ubuntu-latest
+    environment: rilascio
+    timeout-minutes: 10
+    steps:
+      - name: Checkout del commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - name: La versione Android non esce - apri un feedback
+        env:
+          FILO_BUILD_PASSPHRASE: ${{ secrets.FILO_BUILD_PASSPHRASE }}
+          COMMIT: ${{ github.sha }}
+          DOVE: ${{ needs.costruisci.result != 'success' && 'costruisci' || 'pubblica' }}
+          CORSA: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        run: |
+          TESTO="Su questo commit di main la versione di Filo per Android non e' uscita: chi l'ha installata resta su quella di prima. Si e' fermato il lavoro «${DOVE}» di .github/workflows/android.yml (costruisci: prove, costruzione e telefono finto; pubblica: firma e release).
+
+          Registro: gh api repos/${REPO}/actions/runs/${CORSA}/jobs elenca i lavori col loro id, gh api repos/${REPO}/actions/jobs/<id>/logs stampa il registro di uno. Regole: patterns/android-esce-in-una-release-sua.md.
+
+          Commit: ${COMMIT}"
+          node scripts/build-alarm.mjs "Filo per Android: la versione non esce" "$TESTO" --chiave "android:${DOVE}" --commit "$COMMIT"

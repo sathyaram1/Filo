@@ -310,11 +310,12 @@ try {
   if (/^https?:/i.test(loc)) require('./collegamento-aperto.js').installa({ webFrame });
 } catch (_) { /* mai bloccare il caricamento */ }
 
-// #1660 — l'audio che la pagina suona fuori dal documento (il vocale di WhatsApp Web), per «Trascrivi»: la sonda sta in
-// preload/media-staccati.js, il nome del suo evento lo legge actions.js. In ogni frame http(s).
+// #1660 — l'audio che la pagina suona fuori dal documento (il vocale di WhatsApp Web), per «Trascrivi» e per
+// «rimettimi la musica» (#1686.2): la sonda sta in preload/media-staccati.js, il nome del suo evento lo legge actions.js.
+// In ogni frame http(s).
 try {
   const loc = (typeof window !== 'undefined' && window.location && window.location.href) || '';
-  if (/^https?:/i.test(loc)) require('./media-staccati.js').installa({ webFrame });
+  if (/^https?:/i.test(loc)) require('./media-staccati.js').installa({ webFrame, ipcRenderer });
 } catch (_) { /* mai bloccare il caricamento */ }
 
 // #1974 — le pubblicità di YouTube tolte prima che partano, in ogni frame di YouTube (anche i video incorporati), prima
@@ -523,7 +524,8 @@ if (IS_SUBFRAME) try {
     const visto = d.visible === true;
     verdettiRiquadro.delete(runId);
     // Nascosto ma da tradurre in sottofondo (D61): si sveglia, e lo dice nel conto come fuori conto.
-    verdettiRiquadro.set(runId, { visto, fuoriConto: visto && d.fuoriConto === true });
+    // `n`: il numero con cui chi mi ospita mi riconoscerà nella risposta (#1290.6).
+    verdettiRiquadro.set(runId, { visto, fuoriConto: visto && d.fuoriConto === true, n: Number(d.n) || 0 });
     if (verdettiRiquadro.size > 20) verdettiRiquadro.delete(verdettiRiquadro.keys().next().value);
     // Nascosto io, nascosti quelli dentro di me: nessuno qui dentro può farsi vedere.
     if (!visto) {
@@ -554,7 +556,7 @@ function conVerdetto(runId, fn) {
 ipcRenderer.on('filo:broadcast', (_event, msg) => {
   if (IS_SUBFRAME && msg && msg.type === 'frame_translate' && msg.mode !== 'restore') {
     conVerdetto(String(msg.runId || ''), (v) => {
-      if (v.visto) consegnaBroadcast(v.fuoriConto ? Object.assign({}, msg, { fuoriConto: true }) : msg);
+      if (v.visto) consegnaBroadcast(Object.assign({}, msg, v.fuoriConto ? { fuoriConto: true } : {}, v.n ? { n: v.n } : {}));
     });
     return;
   }
@@ -1107,6 +1109,7 @@ function loadScripts() {
   try { require(path.join(SHARED_DIR, 'confirmUi.js')); } catch (e) { console.error('[Filo CS] confirmUi', e); }
   try { require(path.join(SHARED_DIR, 'chatErrors.js')); } catch (e) { console.error('[Filo CS] chatErrors', e); } // #360 — errori tecnici → frasi per l'utente
   try { require(path.join(SHARED_DIR, 'icons.js')); } catch (e) { console.error('[Filo CS] icons', e); }
+  suRichiesta(['SN_MOTO'], () => { try { require(path.join(SHARED_DIR, 'iconeMoto.js')); } catch (e) { console.error('[Filo CS] iconeMoto', e); } });
   suRichiesta(['SN_QR'], () => { try { require(path.join(SHARED_DIR, 'qr.js')); } catch (e) { console.error('[Filo CS] qr', e); } });
   try { require(path.join(SHARED_DIR, 'calcMarkers.js')); } catch (e) { console.error('[Filo CS] calcMarkers', e); } // #724 — calcolatrice e marker [[calc:]]: PRIMA di popup.js
   try { require(path.join(SHARED_DIR, 'overlayPlacement.js')); } catch (e) { console.error('[Filo CS] overlayPlacement', e); } // #500 — geometria di menu e riquadro risposta: PRIMA di popup.js e menu.js
@@ -1142,6 +1145,7 @@ function loadScripts() {
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'cookieBanners.js')); } catch (e) { console.error('[Filo CS] cookieBanners', e); }
   if (PAGE_ONLY) try { require(path.join(SHARED_DIR, 'youtubeNocookie.js')); } catch (e) { console.error('[Filo CS] youtubeNocookie', e); }
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'youtubeRipiego.js')); } catch (e) { console.error('[Filo CS] youtubeRipiego', e); } // #755 — PRIMA di cookies.js
+  if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'cookieRiconosci.js')); } catch (e) { console.error('[Filo CS] cookieRiconosci', e); } // #2800 — PRIMA di cookies.js
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'cookies.js')); } catch (e) { console.error('[Filo CS] cookies', e); }
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'riquadroRotto.js')); } catch (e) { console.error('[Filo CS] riquadroRotto', e); } // #760 — la proposta sopra il riquadro
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'riquadroDaNascondere.js')); } catch (e) { console.error('[Filo CS] riquadroDaNascondere', e); } // #576.2 — «Nascondi questo riquadro»
@@ -1211,6 +1215,7 @@ function startCookiesInFrame() {
     try { require(path.join(CONTENT_DIR, 'cookieRules.js')); } catch (e) { console.error('[Filo CS] cookieRules (riquadro)', e); }
     try { require(path.join(SHARED_DIR, 'youtubeNocookie.js')); } catch (e) { console.error('[Filo CS] youtubeNocookie (riquadro)', e); }
     try { require(path.join(CONTENT_DIR, 'youtubeRipiego.js')); } catch (e) { console.error('[Filo CS] youtubeRipiego (riquadro)', e); } // #755 — PRIMA di cookies.js
+    try { require(path.join(CONTENT_DIR, 'cookieRiconosci.js')); } catch (e) { console.error('[Filo CS] cookieRiconosci (riquadro)', e); } // #2800 — PRIMA di cookies.js
     try { require(path.join(CONTENT_DIR, 'cookies.js')); } catch (e) { console.error('[Filo CS] cookies (riquadro)', e); }
     try { require(path.join(CONTENT_DIR, 'riquadroRotto.js')); } catch (e) { console.error('[Filo CS] riquadroRotto (riquadro)', e); } // #760
     try { require(path.join(CONTENT_DIR, 'adSkip.js')); } catch (e) { console.error('[Filo CS] adSkip (riquadro)', e); }

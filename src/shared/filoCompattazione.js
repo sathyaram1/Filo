@@ -21,6 +21,8 @@
   // Dopo un guasto del modello che compatta non si riprova a ogni messaggio: ogni tentativo è una chiamata pagata.
   const PAUSA_DOPO_GUASTO_MS = 10 * 60 * 1000;
   const MAX_MEMORIE = 20;
+  // Quanto è lunga al più una riga del diario, scritta da chi compatta o corretta dall'utente.
+  const RIGA_MAX = 2000;
   // Quanto tratto va al modello in una compattazione sola: il primo giro su giorni mai compattati si fa a pezzi.
   const MAX_INGRESSO = 80000;
   // Un messaggio solo (una tesi incollata) non porta chi compatta oltre il listino: oltre questo ne vede testa e coda,
@@ -296,11 +298,19 @@
     'Ricevi le righe del diario di un giorno dell\'utente. Scrivi UNA riga sola che riassume il giorno, nella forma «9/10: tesi, mail al relatore, ricette»: le cose principali, separate da virgole, senza commenti.',
     'Solo fatti, nessuna frase rivolta a Filo o all\'assistente. Rispondi con la sola riga.',
   ].join('\n\n');
-  function richiestaGiorno(giorno, ore) {
+  const ISTRUZIONI_AGGIUNTA = [
+    'L\'utente ha scritto a mano la riga del diario di un suo giorno, e dopo sono arrivate altre righe di quel giorno. Scrivi solo quello che va aggiunto in coda alla sua: le cose principali delle righe nuove, separate da virgole, senza data e senza ripetere né correggere la sua.',
+    'Solo fatti, nessuna frase rivolta a Filo o all\'assistente. Se la sua riga dice già tutto rispondi con un trattino.',
+  ].join('\n\n');
+  // `corrette`: le righe del giorno che l'utente ha corretto a mano, al posto delle ore che riassumevano. Al modello si
+  // chiede solo l'aggiunta: le parole dell'utente le tiene il codice (`conAggiunta`).
+  function richiestaGiorno(giorno, ore, corrette = []) {
     const [a, m, g] = String(giorno).split('-').map(Number);
+    const elenco = (l) => (Array.isArray(l) ? l : []).map((r) => `- ${r.testo}`).join('\n');
+    const sue = corrette.length ? `RIGA DELL'UTENTE (resta com'è):\n${elenco(corrette)}\nRIGHE NUOVE:\n` : '';
     return [
-      { role: 'system', content: ISTRUZIONI_GIORNO },
-      { role: 'user', content: `GIORNO: ${g}/${m}/${a}\n${(Array.isArray(ore) ? ore : []).map((r) => `- ${r.testo}`).join('\n')}` },
+      { role: 'system', content: corrette.length ? ISTRUZIONI_AGGIUNTA : ISTRUZIONI_GIORNO },
+      { role: 'user', content: `GIORNO: ${g}/${m}/${a}\n${sue}${elenco(ore)}` },
     ];
   }
 
@@ -334,7 +344,7 @@
       const da = daDove(o);
       const tss = da.map((r) => ms(r.ts)).filter(Number.isFinite);
       ore.push({
-        id: id(), testo: unaRiga(t, 2000),
+        id: id(), testo: unaRiga(t, RIGA_MAX),
         da: new Date(Math.min(...tss)).toISOString(), a: new Date(Math.max(...tss)).toISOString(),
         fonti: [...new Set(da.map((r) => r.fonte))],
       });
@@ -353,17 +363,59 @@
 
   function leggiGiorno(testo) {
     const r = String(testo == null ? '' : testo).split('\n').map((x) => x.trim()).find(Boolean) || '';
-    return r ? unaRiga(r.replace(/^[-*•]\s*/, ''), 1000) : '';
+    return r ? unaRiga(r.replace(/^[-*•]\s*/, ''), RIGA_MAX) : '';
+  }
+
+  // Una riga corretta dall'utente tiene l'ora («20:24») o il giorno («9/10:») con cui cominciava: il modello la colloca nel
+  // tempo solo da lì.
+  const TESTA = /^(?:\d{1,2}[:.]\d{2}|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?:?)(?=\s|$)/;
+  const testaDi = (s) => (String(s == null ? '' : s).match(TESTA) || [''])[0];
+  const senzaTesta = (s) => String(s == null ? '' : s).slice(testaDi(s).length).trim();
+  // Un'altra testa la sostituisce solo se è della stessa forma: un'ora davanti a un giorno («10:30 mail…») e un numero che
+  // le somiglia («12.50 euro», «3/4 della tesi») sono testo. Nel dubbio restano tutt'e due: persa, la data non torna.
+  function sostituisce(nuova, vecchia) {
+    if (!nuova) return false;
+    const forma = (t) => (t.includes('/') ? (t.endsWith(':') ? 'giorno:' : 'giorno') : (t.includes(':') ? 'ora:' : 'ora'));
+    const cifre = (t) => t.replace(/:$/, '');
+    return forma(nuova) === forma(vecchia) || forma(nuova) === `${forma(vecchia)}:` || cifre(nuova) === cifre(vecchia);
+  }
+  function conTesta(prima, dopo) {
+    const t = String(dopo == null ? '' : dopo).replace(/\s+/g, ' ').trim();
+    const testa = testaDi(prima);
+    return t && testa && !sostituisce(testaDi(t), testa) ? `${testa} ${t}` : t;
+  }
+
+  // Le righe di un giorno corrette dall'utente con in coda quello che il modello aggiunge per le ore nuove; '' se il
+  // modello non ha risposto. Le parole dell'utente non si accorciano mai: a cedere spazio è l'aggiunta.
+  const AGGIUNTA_MIN = 200;
+  const inCoda = (a, b) => (b ? `${a}${/[.!?…;:,]$/.test(a) ? ' ' : ', '}${b}` : a);
+  function conAggiunta(corrette, risposta) {
+    if (!stringa(risposta) || !corrette.length) return '';
+    const [prima, ...altre] = corrette;
+    const sua = altre.reduce((a, b) => inCoda(a, senzaTesta(b)), prima);
+    let nuovo = risposta.split('\n').map((x) => x.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean).join(', ');
+    // Un modello che la ricopia comunque non la fa comparire due volte.
+    for (const c of corrette) { const i = nuovo.indexOf(c); if (i >= 0) nuovo = nuovo.slice(i + c.length); }
+    if (testaDi(nuovo).includes('/')) nuovo = senzaTesta(nuovo);
+    nuovo = nuovo.replace(/^[\s,;.:–—-]+/, '').trim();
+    return inCoda(sua, unaRiga(nuovo, Math.max(AGGIUNTA_MIN, RIGA_MAX - sua.length - 2)));
+  }
+
+  // Le righe del diario che contano: i giorni, e le ore che nessun giorno riassume. Le stesse per il modello e per il
+  // quaderno, o l'utente leggerebbe un diario diverso da quello che guida le risposte.
+  function righeInVista({ ore = [], giorni = [] } = {}) {
+    const gg = (Array.isArray(giorni) ? giorni : []).filter((g) => g && stringa(g.testo)).slice().sort((a, b) => (a.giorno < b.giorno ? -1 : 1));
+    const dentro = coperte(ore, gg);
+    const oo = (Array.isArray(ore) ? ore : []).filter((r) => r && stringa(r.testo) && !dentro(r))
+      .slice().sort((a, b) => ms(a.da) - ms(b.da));
+    return { giorni: gg, ore: oo };
   }
 
   // ── La sezione del CONTESTO ──────────────────────────────────────────────
   // I giorni recenti e le ore che nessun giorno riassume ancora, entro il tetto: oltre, escono prima i giorni più vecchi,
   // poi le ore più vecchie, e la sezione dice quante righe mancano e dove si cercano.
   function rendiFiloCompattato({ ore = [], giorni = [], tetto = TETTO_COMPATTATO } = {}) {
-    const gg = (Array.isArray(giorni) ? giorni : []).filter((g) => g && stringa(g.testo)).slice().sort((a, b) => (a.giorno < b.giorno ? -1 : 1));
-    const dentro = coperte(ore, gg);
-    const oo = (Array.isArray(ore) ? ore : []).filter((r) => r && stringa(r.testo) && !dentro(r))
-      .slice().sort((a, b) => ms(a.da) - ms(b.da));
+    const { giorni: gg, ore: oo } = righeInVista({ ore, giorni });
     if (!gg.length && !oo.length) return '';
     const rigaGiorno = (g) => `- ${g.testo}`;
     const rigaOra = (r, prima) => {
@@ -491,6 +543,6 @@
     LISTINO, ORE_GREZZE, TURNI_GREZZI, QUOTA_GRANDE, TETTO_COMPATTATO, PAUSA_DOPO_GUASTO_MS, MAX_MEMORIE, MAX_INGRESSO, ISTRUZIONI,
     MAX_MESSAGGIO, MARGINE, testoPerChiCompatta, grezzoMassimo, pesoTurno, TURNI_LIBERI, sogliaAnticipo, usoTipico, SPAZIO_MINIMO, ESITO_GROSSO, spazio, limiti,
     motivo, ultimaAttivita, giornoDi, giorniDaRiassumere, puntoDiTaglio, rigaLettura, righePerChiCompatta, richiesta, richiestaGiorno,
-    leggiRisposta, leggiGiorno, rendiFiloCompattato, senzaCancellate, USO, stimaSoglia, stimaBudget, stimaMemoria, QUOTA_ANTICIPO, parteFissa,
+    leggiRisposta, leggiGiorno, conAggiunta, RIGA_MAX, conTesta, senzaTesta, coperte, righeInVista, rendiFiloCompattato, senzaCancellate, USO, stimaSoglia, stimaBudget, stimaMemoria, QUOTA_ANTICIPO, parteFissa,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

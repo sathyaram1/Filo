@@ -239,11 +239,53 @@ async function azioneCancellaMemoria(action) {
   }
 }
 
+// Le righe del diario delle conversazioni (#1563.2), con la forma di quelle della memoria: a parole si toccano come nel
+// quaderno. Si guardano solo se nella memoria non ce n'è nessuna: la riga che dura vince.
+const Diario = () => require('../compattazioneFilo');
+// `pezzi`: anche le ore dei giorni già riassunti, per togliere solo quello che la frase nomina.
+async function righeDelDiario(pezzi) {
+  return (await Diario().aParole()).filter((r) => pezzi || !r.giorno)
+    .map((r) => ({ testo: r.testo, via: { diario: r.id }, giorno: r.giorno || null, ore: r.ore ?? null }));
+}
+const eDelDiario = (r) => !!(r && r.via && typeof r.via.diario === 'string');
+
+// Di un giorno trovato si tolgono le ore che la frase nomina, e il resto rimane. Intero se le nomina tutte, se è lui la
+// frase, o se nessuna la dice con quelle parole: lì `altro`, e si chiede (#1563.2).
+function pezziDeiGiorni(trovate, frase) {
+  const sue = (id) => trovate.filter((r) => r.giorno === id).length;
+  const intero = (g) => sue(g.via.diario) === 0 || sue(g.via.diario) === g.ore;
+  const giorni = new Map(trovate.filter((r) => r.ore != null && intero(r)).map((r) => [r.via.diario, r]));
+  const dice = (s) => global.SN_QUADERNO.norma(globalThis.SN_FILO_COMPATTAZIONE.senzaTesta(s));
+  return trovate.filter((r) => (r.ore != null ? giorni.has(r.via.diario) : !giorni.has(r.giorno)))
+    .map((r) => (r.ore != null && !sue(r.via.diario) && dice(r.testo) !== dice(frase) ? { ...r, altro: true } : r));
+}
+
+// Le righe che la richiesta indica; all'OK quelle che il popup ha mostrato e ci sono ancora.
+async function righeIndicate(action, { sender, confirmed, pezzi = false }, buona = () => true) {
+  if (confirmed) {
+    const visti = bersagliMostrati(sender, action);
+    const testi = visti && Array.isArray(visti.righe) ? visti.righe : [];
+    const trovate = (await FiloMem.linesWithText(testi)).filter(buona);
+    return trovate.length ? trovate : (await righeDelDiario(pezzi)).filter((r) => testi.includes(r.testo));
+  }
+  const frase = action.testo ?? action.text ?? action.riga ?? '';
+  const trovate = (await FiloMem.findLines(frase)).filter(buona);
+  if (trovate.length) return trovate;
+  const delDiario = FiloMem.cercaFra(await righeDelDiario(pezzi), frase);
+  return pezzi ? pezziDeiGiorni(delDiario, frase) : delDiario;
+}
+
 async function azioneCorreggiMemoria(action, { rigaDaCorreggere }) {
-  const l = global.SN_PREF.lezioneDaAzione({ testo: String(action.nuovo ?? '').replace(/\s*[\r\n]+\s*/g, ' ') }, { cosa: 'la correzione' });
+  const delDiario = eDelDiario(rigaDaCorreggere);
+  const l = global.SN_PREF.lezioneDaAzione({ testo: String(action.nuovo ?? '').replace(/\s*[\r\n]+\s*/g, ' ') },
+    { cosa: 'la correzione', ...(delDiario ? { max: action._max } : {}) });
   if (l.rifiuto) return { executed: false, kept: false, output: { error: l.rifiuto, rifiuto: true } };
   if (!rigaDaCorreggere || !l.testo) {
     return { executed: false, kept: false, output: { corrette: 0, trovate: (action._righe || []).length } };
+  }
+  if (delDiario) {
+    const testo = await Diario().correggiRiga(rigaDaCorreggere.via.diario, l.testo);
+    return { executed: !!testo, kept: false, output: testo ? { corretta: testo, prima: rigaDaCorreggere.testo } : { corrette: 0, trovate: 0 } };
   }
   const com = await FiloMem.descriviRiga(rigaDaCorreggere.via);
   const ok = await FiloMem.editLine(rigaDaCorreggere.via, l.testo);
@@ -307,20 +349,32 @@ async function azioneDimentica(action, { righeDaDimenticare }) {
     return { executed: false, kept: false, output: { dimenticate: [] } };
   }
   const tolte = [];
+  const dellaMemoria = [];
+  const delDiario = [];
+  // Quello che se n'è andato per sempre: il testo non si ripete nell'esito.
   const vanno = [];
+  const perSempre = (testo) => { dellaMemoria.push(testo); vanno.push(testo); };
   for (const r of righeDaDimenticare) {
+    if (eDelDiario(r)) {
+      if (!await Diario().togliRiga(r.via.diario)) continue;
+      const testi = action.per_sempre === true ? await Diario().cancellaRiga(r.via.diario) : null;
+      if (testi) { vanno.push(r.testo); delDiario.push(...testi); }
+      tolte.push(r.testo);
+      continue;
+    }
     if (r.via && typeof r.via.sempreAperta === 'string') {
-      if (await FiloMem.forgetLine(r.via)) { tolte.push(r.testo); vanno.push(r.testo); }
+      if (await FiloMem.forgetLine(r.via)) { tolte.push(r.testo); perSempre(r.testo); }
       continue;
     }
     const com = await FiloMem.descriviRiga(r.via);
     const id = await FiloMem.hideLine(r.via);
     if (!id) continue;
     try { globalThis.SN_CONTATORI_MAIN?.memoriaCorretta('chat', 'togli', com); } catch (_) {}
-    if (action.per_sempre === true && await FiloMem.forgetHiddenForever(id)) vanno.push(r.testo);
+    if (action.per_sempre === true && await FiloMem.forgetHiddenForever(id)) perSempre(r.testo);
     tolte.push(r.testo);
   }
-  await FiloChats.dimenticaMemoria(vanno).catch((e) => console.warn('[Filo] copie della memoria dimenticata:', e?.message || e));
+  await FiloChats.dimenticaMemoria(dellaMemoria, { diario: delDiario })
+    .catch((e) => console.warn('[Filo] copie della memoria dimenticata:', e?.message || e));
   // Il testo cancellato per sempre non entra nell'esito: da lì tornerebbe al modello e in Cronologia AI (#1872).
   const restano = tolte.filter((t) => !vanno.includes(t));
   return {
@@ -356,15 +410,12 @@ async function preparaDimentica(action, { sender, confirmed, perEsecuzione }) {
   const negata = memoriaNegataAlSito(sender);
   if (negata) return negata;
   let righeDaDimenticare = [];
-  try {
-    if (confirmed) {
-      const visti = bersagliMostrati(sender, action);
-      righeDaDimenticare = await FiloMem.linesWithText(visti && Array.isArray(visti.righe) ? visti.righe : []);
-    } else {
-      righeDaDimenticare = await FiloMem.findLines(action.testo ?? action.text ?? action.riga ?? '');
-    }
-  } catch (_) {}
+  try { righeDaDimenticare = await righeIndicate(action, { sender, confirmed, pezzi: true }); } catch (_) {}
   action._righe = righeDaDimenticare.map((r) => r.testo);
+  delete action._larga;
+  // Una parola comune prende più righe del diario, e un giorno dice anche altro: l'utente vede cosa se ne va, e decide.
+  if (righeDaDimenticare.some((r) => r.altro)) action._larga = 'altro';
+  else if (righeDaDimenticare.length > 1 && righeDaDimenticare.every(eDelDiario)) action._larga = 'piu';
   action.per_sempre = perSempreDetto(action.per_sempre);
   perEsecuzione.righeDaDimenticare = righeDaDimenticare;
   return null;
@@ -375,17 +426,12 @@ async function preparaCorreggiMemoria(action, { sender, confirmed, perEsecuzione
   const negata = memoriaNegataAlSito(sender);
   if (negata) return negata;
   let trovate = [];
-  try {
-    if (confirmed) {
-      const visti = bersagliMostrati(sender, action);
-      trovate = await FiloMem.linesWithText(visti && Array.isArray(visti.righe) ? visti.righe : []);
-    } else {
-      trovate = (await FiloMem.findLines(action.testo ?? action.text ?? action.riga ?? ''))
-        .filter((r) => r.via && typeof r.via.sempreAperta !== 'string');
-    }
-  } catch (_) {}
+  try { trovate = await righeIndicate(action, { sender, confirmed }, (r) => r.via && typeof r.via.sempreAperta !== 'string'); } catch (_) {}
   action._righe = trovate.map((r) => r.testo);
-  perEsecuzione.rigaDaCorreggere = trovate.length === 1 ? trovate[0] : null;
+  const una = trovate.length === 1 ? trovate[0] : null;
+  delete action._max;
+  if (eDelDiario(una)) action._max = globalThis.SN_FILO_COMPATTAZIONE.RIGA_MAX;
+  perEsecuzione.rigaDaCorreggere = una;
   return null;
 }
 

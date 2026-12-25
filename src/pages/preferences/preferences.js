@@ -27,8 +27,7 @@
       canonNotifDuration();
     },
     spegni(nome) {
-      const hint = $({ token: 'tokenSavedHint', tabColor: 'tabColorSavedHint' }[nome] || 'savedHint');
-      if (hint) hint.classList.remove('sn-show');
+      for (const id of { token: ['tokenSavedHint', 'iconeSavedHint'], tabColor: ['tabColorSavedHint'] }[nome] || ['savedHint']) $(id)?.classList.remove('sn-show');
     },
   });
   caselle.registra('pref', () => persist());
@@ -58,6 +57,11 @@
     return !!t && t.type === 'color';
   }
 
+  // I token del movimento delle icone hanno una sezione loro, coi nomi a parole.
+  function diIcona(name) {
+    return name.startsWith('icone.');
+  }
+
   function tokenErrorMsg(name) {
     return Tokens ? Tokens.errorMessage(name) : 'Valore non valido.';
   }
@@ -84,8 +88,11 @@
     const box = $('tokenCode');
     if (!box || !Tokens) return;
     box.textContent = '';
+    const icone = $('iconeMovimento');
+    if (icone) icone.textContent = '';
     for (const name of Tokens.names()) {
       const t = Tokens.get(name);
+      const inVoci = !!icone && diIcona(name);
       const row = document.createElement('div');
       row.className = 'sn-token-row';
       row.dataset.token = name;
@@ -93,21 +100,25 @@
       const swatch = document.createElement('span');
       swatch.className = 'sn-token-swatch';
       if (t.type !== 'color') swatch.style.visibility = 'hidden';
-      row.appendChild(swatch);
+      if (!inVoci) row.appendChild(swatch);
 
       const label = document.createElement('label');
       label.className = 'sn-token-name';
       label.setAttribute('for', `tok-${name}`);
-      label.title = t.label || name;
-      label.textContent = `${name}:`;
+      label.title = inVoci ? t.aiuto || t.label : t.label || name;
+      label.textContent = !inVoci ? `${name}:` : t.type === 'factor' ? `${t.voce} (da 0 a ${Tokens.FACTOR_MAX})` : t.voce;
       row.appendChild(label);
 
-      const input = document.createElement('input');
-      input.type = 'text';
+      const input = document.createElement(t.type === 'scelta' ? 'select' : 'input');
+      if (t.type === 'scelta') {
+        for (const s of t.scelte) input.add(new Option(s.nome, s.valore));
+      } else {
+        input.type = 'text';
+        input.spellcheck = false;
+        input.autocomplete = 'off';
+      }
       input.className = 'sn-token-input';
       input.id = `tok-${name}`;
-      input.spellcheck = false;
-      input.autocomplete = 'off';
       input.setAttribute('aria-label', t.label || name);
       input.addEventListener('input', (e) => onTokenInput(name, e));
       input.addEventListener('blur', () => {
@@ -131,7 +142,7 @@
       reset.className = 'sn-token-reset';
       reset.textContent = '↺';
       reset.title = 'Ripristina il predefinito';
-      reset.setAttribute('aria-label', `Ripristina ${name}`);
+      reset.setAttribute('aria-label', `Ripristina ${inVoci ? t.label : name}`);
       reset.addEventListener('click', () => resetToken(name));
       row.appendChild(reset);
 
@@ -141,7 +152,7 @@
       err.setAttribute('role', 'alert');
       row.appendChild(err);
 
-      box.appendChild(row);
+      (inVoci ? icone : box).appendChild(row);
       renderTokenRow(name);
     }
   }
@@ -164,6 +175,7 @@
     const biglietto = caselle.spedita('token');
     const tutti = tokenAzzeraTutti;
     const nomi = tutti && Tokens ? Tokens.names() : [...tokenDaSalvare];
+    const soloIcone = !tutti && nomi.every(diIcona);
     tokenDaSalvare.clear();
     tokenAzzeraTutti = false;
     if (!nomi.length) return;
@@ -184,7 +196,7 @@
     try { r = await chrome.runtime.sendMessage(msg); } catch (_) {}
     for (const name of nomi) if (tokenInViaggio.get(name) === giro) tokenInViaggio.delete(name);
     if (r && r.ok && r.settings) riallineaToken(r.settings.themeTokens);
-    if (caselle.aggiornata('token', biglietto)) flashSaved('tokenSavedHint');
+    if (caselle.aggiornata('token', biglietto)) flashSaved(soloIcone ? 'iconeSavedHint' : 'tokenSavedHint');
   }
 
   // Un aggiornamento arrivato da altrove: si ridisegnano i token che l'utente
@@ -949,6 +961,7 @@
       case 'menuIcone.icona': return opzioniMenuIcone({ icona: $('menuIconeIcona').value }).icona;
       case 'menuIcone.colonne': return opzioniMenuIcone({ colonne: $('menuIconeColonne').value }).colonne;
       case 'menuIcone.nome': return opzioniMenuIcone({ nome: $('menuIconeNome').value }).nome;
+      case 'menuIcone.chiusura': return opzioniMenuIcone({ chiusura: $('menuIconeChiusura').value }).chiusura;
       case 'tastieraSchermo.disposizione': return opzioniTastiera({ disposizione: $('tastieraDisposizione').value }).disposizione;
       case 'tastieraSchermo.tasto': return opzioniTastiera({ tasto: $('tastieraTasto').value }).tasto;
       case 'tastieraSchermo.opacita': return opzioniTastiera({ opacita: $('tastieraOpacita').value }).opacita;
@@ -991,6 +1004,7 @@
       case 'menuNelloStrato.righeSelezione': return window.SN_CONST.righeSelezione($('menuRigheSelezione').value);
       case 'aiutoCommenti.enabled': return $('aiutoCommenti').checked;
       case 'rifiutoModello.enabled': return $('rifiutoModello').checked;
+      case 'creaImmagini.enabled': return $('creaImmagini').checked;
       case 'traduzionePagina.nascoste': return modoNascoste($('traduzioneNascoste').value);
       case 'letturaPagineAccessi': return accessiLettura($('letturaPagineAccessi').value);
       case 'bluetoothSondaggio': return sondaggioBluetooth($('bluetoothSondaggio').value);
@@ -1093,6 +1107,7 @@
       case 'menuIcone.icona': return opzioniMenuIcone(s.menuIcone).icona;
       case 'menuIcone.colonne': return opzioniMenuIcone(s.menuIcone).colonne;
       case 'menuIcone.nome': return opzioniMenuIcone(s.menuIcone).nome;
+      case 'menuIcone.chiusura': return opzioniMenuIcone(s.menuIcone).chiusura;
       case 'tastieraSchermo.disposizione': return opzioniTastiera(s.tastieraSchermo).disposizione;
       case 'tastieraSchermo.tasto': return opzioniTastiera(s.tastieraSchermo).tasto;
       case 'tastieraSchermo.opacita': return opzioniTastiera(s.tastieraSchermo).opacita;
@@ -1135,6 +1150,7 @@
       case 'feedbackRilettura.enabled': return !(s.feedbackRilettura && s.feedbackRilettura.enabled === false);
       case 'aiutoCommenti.enabled': return !(s.aiutoCommenti && s.aiutoCommenti.enabled === false);
       case 'rifiutoModello.enabled': return !(s.rifiutoModello && s.rifiutoModello.enabled === false);
+      case 'creaImmagini.enabled': return !(s.creaImmagini && s.creaImmagini.enabled === false);
       case 'strumentiSviluppo.enabled': return !!(s.strumentiSviluppo && s.strumentiSviluppo.enabled === true);
       case 'editorCodice.predefinito': return !!(s.editorCodice && s.editorCodice.predefinito === true);
       case 'menuNelloStrato.righeSelezione': return window.SN_CONST.righeSelezione(s.menuNelloStrato && s.menuNelloStrato.righeSelezione);
@@ -1332,6 +1348,7 @@
     if (vuole('menuIcone.icona')) $('menuIconeIcona').value = String(menuIcone.icona);
     if (vuole('menuIcone.colonne')) $('menuIconeColonne').value = String(menuIcone.colonne);
     if (vuole('menuIcone.nome')) $('menuIconeNome').value = menuIcone.nome;
+    if (vuole('menuIcone.chiusura')) $('menuIconeChiusura').value = menuIcone.chiusura;
     const tastiera = opzioniTastiera(settings.tastieraSchermo);
     if (vuole('tastieraSchermo.disposizione')) $('tastieraDisposizione').value = tastiera.disposizione;
     if (vuole('tastieraSchermo.tasto')) $('tastieraTasto').value = String(tastiera.tasto);
@@ -1431,6 +1448,7 @@
     if (vuole('feedbackRilettura.enabled')) $('feedbackRilettura').checked = !(settings.feedbackRilettura && settings.feedbackRilettura.enabled === false);
     if (vuole('aiutoCommenti.enabled')) $('aiutoCommenti').checked = !(settings.aiutoCommenti && settings.aiutoCommenti.enabled === false);
     if (vuole('rifiutoModello.enabled')) $('rifiutoModello').checked = !(settings.rifiutoModello && settings.rifiutoModello.enabled === false);
+    if (vuole('creaImmagini.enabled')) $('creaImmagini').checked = !(settings.creaImmagini && settings.creaImmagini.enabled === false);
     if (vuole('strumentiSviluppo.enabled')) $('strumentiSviluppo').checked = !!(settings.strumentiSviluppo && settings.strumentiSviluppo.enabled === true);
     if (vuole('editorCodice.predefinito')) $('editorCodicePredefinito').checked = !!(settings.editorCodice && settings.editorCodice.predefinito === true);
     if (vuole('menuNelloStrato.righeSelezione')) $('menuRigheSelezione').value = String(window.SN_CONST.righeSelezione(settings.menuNelloStrato && settings.menuNelloStrato.righeSelezione));
@@ -2185,9 +2203,28 @@
     } catch (_) {}
   }
 
+  // La stima viene dal modello che disegna adesso e da chi paga: si rifà a ogni cambio delle impostazioni, e vince l'ultima chiesta.
+  let stimaImmaginiN = 0;
+  async function stimaImmagini() {
+    const n = ++stimaImmaginiN;
+    const S = window.SN_STIMA_COSTO;
+    let s = null;
+    try {
+      const r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_FUNZIONE, action: window.SN_CONST.ACTIONS.IMAGE_GEN });
+      s = r && r.ok ? r.stima : null;
+    } catch (_) {}
+    if (n !== stimaImmaginiN) return;
+    const mese = S.alMese(s, S.IMMAGINI_AL_MESE);
+    const testo = mese
+      ? `(${mese} con una al giorno${s.attesa ? `, ognuna in ${s.attesa}` : ''})`
+      : `(costo al mese —${s && s.breve ? `: ${s.breve}` : ''})`;
+    if ($('creaImmaginiStima').textContent !== testo) $('creaImmaginiStima').textContent = testo;
+  }
+
   // Un cambio arrivato da altrove: si riscrive solo quello che è davvero
   // cambiato e che l'utente non sta toccando qui, così il cursore non salta.
   function riallinea(settings) {
+    stimaImmagini();
     if (!caricato || !settings) return;
     if (!sceltaInCorso) mostraAutonomia(settings.autonomia && settings.autonomia.livello);
     riempi(settings, (k) => !toccati.has(k) && valoreDelCampo(k) !== valoreSalvato(settings, k));
@@ -2233,6 +2270,7 @@
       });
     } catch (_) {}
     load();
+    stimaImmagini();
     $('apriQuaderno').addEventListener('click', apriQuaderno);
     $('apriNovita').addEventListener('click', apriNovita);
     $('documentiAggiungi').addEventListener('click', aggiungiCartella);
@@ -2334,6 +2372,7 @@
     $('feedbackRilettura').addEventListener('change', persist);
     $('aiutoCommenti').addEventListener('change', persist);
     $('rifiutoModello').addEventListener('change', persist);
+    $('creaImmagini').addEventListener('change', persist);
     $('strumentiSviluppo').addEventListener('change', persist);
     $('editorCodicePredefinito').addEventListener('change', persist);
     {
@@ -2394,6 +2433,7 @@
       $(id).addEventListener('blur', () => { $(id).value = String(opzioniMenuIcone({ [campo]: $(id).value })[campo]); });
     }
     $('menuIconeNome').addEventListener('change', persist);
+    $('menuIconeChiusura').addEventListener('change', persist);
     limitiDelCampo('menuRigheSelezione', window.SN_CONST.RIGHE_SELEZIONE_LIMITI);
     $('menuRigheSelezione').addEventListener('change', persist);
     $('menuRigheSelezione').addEventListener('blur', () => { $('menuRigheSelezione').value = String(window.SN_CONST.righeSelezione($('menuRigheSelezione').value)); });

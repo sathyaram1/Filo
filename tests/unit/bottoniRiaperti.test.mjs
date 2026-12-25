@@ -261,6 +261,82 @@ test('sentinella: il no al bottone e il no al pannello si scrivono da una strada
   }
 });
 
+// #1685.2 — in diretta il no lascia il bottone da premere: riaperta, la chat lo ridà accanto alla riga del no.
+const comando = (id) => ({
+  type: 'ESEGUI_COMANDO', comando: 'mkdir otto', _executed: false,
+  _confirm: { ...(id ? { id } : {}), level: 2, text: 'Creo la cartella otto' },
+});
+test('dopo un no la chat riaperta ridà il bottone con la stessa conferma, e resta un no', () => {
+  const no = salvata({ ...comando('k-1'), _rifiutata: true });
+  assert.equal(E.soloNo(no), true);
+  const a = E.azioneRiaperta(no);
+  assert.ok(a && RA.bottoneSotto(a));
+  assert.equal(a.comando, 'mkdir otto');
+  assert.deepEqual(a._confirm, { level: 2, text: 'Creo la cartella otto', id: 'k-1' });
+  assert.equal(a._rifiutata, true, 'non tiene ferma la ripresa delle altre conferme');
+  assert.equal(E.soloNo(salvata(a)), true, 'un altro no resta un no');
+  // Il pannello del riordino chiede col suo `_domanda`, anche senza la domanda del popup.
+  const riordino = E.azioneRiaperta(salvata({ type: 'PULISCI_TAB', _executed: false, _domanda: 'chiede', _rifiutata: true }));
+  assert.ok(riordino && RA.bottoneSotto(riordino) && riordino._rifiutata);
+  assert.equal(E.azioneRiaperta(salvata({ type: 'CANCELLA_ARCHIVIO', _executed: false, _domanda: 'conferma', _rifiutata: true })), null);
+});
+
+test('una risposta chiude la conferma col suo nome, anche fra due con la stessa domanda e dopo un no', () => {
+  const filo = (...esiti) => ({ role: 'filo', text: 'Aspetto.', ts: '2026-12-23T10:00:00.000Z', esiti });
+  const messaggi = [filo(salvata(comando('k-1')), salvata(comando('k-2')))];
+  const fatta = (alla) => E.voceArchivio({ type: 'ESEGUI_COMANDO', esito: E.FATTO, riga: 'Comando eseguito', proposta: 'Creo la cartella otto', alla });
+  assert.equal(fatta('k-1').alla, 'k-1', 'il nome sopravvive alla riscrittura della voce');
+  assert.equal(E.voceArchivio({ ...fatta('k-1'), alla: 'non valido, con spazi' }).alla, undefined);
+  let r = E.unisciDopo(messaggi, [fatta('k-1')]);
+  assert.deepEqual(messaggi[0].esiti.map((v) => v.esito), [E.FATTO, E.CHIESTO]);
+  assert.deepEqual(r.resto, []);
+  assert.ok(!('alla' in messaggi[0].esiti[0]) && !('proposta' in messaggi[0].esiti[0]));
+  // Già chiusa: la stessa risposta non chiude la conferma dell'altro bottone.
+  r = E.unisciDopo(messaggi, [fatta('k-1')]);
+  assert.equal(messaggi[0].esiti[1].esito, E.CHIESTO);
+  assert.equal(r.resto.length, 1);
+  E.unisciDopo(messaggi, [{ ...salvata({ ...comando('k-2'), _rifiutata: true }), alla: 'k-2' }]);
+  assert.equal(E.soloNo(messaggi[0].esiti[1]), true);
+  E.unisciDopo(messaggi, [fatta('k-2')]);
+  assert.deepEqual(messaggi[0].esiti.map((v) => v.esito), [E.FATTO, E.FATTO], 'un sì dopo il no prende il suo posto');
+  // Le conversazioni salvate prima non hanno nomi: si chiude per la riga, come allora.
+  const vecchi = [filo(salvata(comando('')))];
+  E.unisciDopo(vecchi, [fatta('k-9')]);
+  assert.equal(vecchi[0].esiti[0].esito, E.FATTO);
+});
+
+test('la stessa conferma fa partire l\'azione una volta sola, e torna libera se non è cominciata', async () => {
+  const annunci = [];
+  const broadcast = require.resolve(join(ROOT, 'src', 'main', 'services', 'broadcast.js'));
+  require.cache[broadcast] = {
+    id: broadcast, filename: broadcast, loaded: true,
+    exports: { ambitoDellaFinestra: () => 'normale', broadcastToFiloPages: (fn) => annunci.push([fn('normale'), fn('incognito')]) },
+  };
+  require(join(ROOT, 'src', 'shared', 'messages.js'));
+  const C = require(join(ROOT, 'src', 'main', 'services', 'confermeDate.js'));
+  let volte = 0;
+  const una = (id, ...resto) => C.unaVolta({}, { id, pagina: 'pA' }, ...resto);
+  const parte = async () => { volte += 1; await new Promise((r) => setImmediate(r)); return { executed: true }; };
+  const id = C.nuovoId();
+  const esiti = await Promise.all([una(id, parte), una(id, parte)]);
+  assert.deepEqual(esiti, [{ executed: true }, { ok: true, giaRisposta: true }]);
+  assert.deepEqual(await una(id, parte), { ok: true, giaRisposta: true });
+  assert.equal(volte, 1);
+  assert.deepEqual(annunci[0], [{ type: globalThis.SN_MSG.MSG.FILO_CONFERMA_RISPOSTA, alla: id, pagina: 'pA', inCorso: true }, null],
+    'solo alle home dalla stessa parte, mai fra normale e incognito');
+  // Non cominciata, o andata in errore: il bottone torna da premere, e le altre home lo sanno.
+  const altra = C.nuovoId();
+  await una(altra, async () => ({ rilettura: true }), (r) => !r.rilettura);
+  await assert.rejects(una(altra, async () => { throw new Error('rete'); }), /rete/);
+  assert.equal(annunci.at(-1)[0].inCorso, false);
+  assert.deepEqual(await una(altra, parte), { executed: true });
+  // Senza nome (le conversazioni salvate prima) non c'è niente da confrontare.
+  volte = 0;
+  await una('', parte);
+  await una(undefined, parte);
+  assert.equal(volte, 2);
+});
+
 test('un no dell\'utente si riconosce in un posto solo: ripresa, testo per il modello e riga riaperta dicono lo stesso', () => {
   const no = salvata({ type: 'DIMENTICA', testo: 'caffè', _righe: ['Non beve caffè'], _confirm: { level: 2, text: 'Dimenticare: Non beve caffè' }, _rifiutata: true });
   assert.equal(E.soloNo(no), true);

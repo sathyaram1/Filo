@@ -175,6 +175,14 @@
         : { type: 'DIMENTICA', ...(oggetto(m.lezione) ? { lezione: m.lezione } : { modulo: m.modulo, riga: m.riga }) }),
       riuscita: (r) => riuscito(r) && r.tolta === true,
     },
+    filo_diario_riga: {
+      azione: (m) => {
+        if (m.cosa === 'per_sempre') return { type: 'DIMENTICA', per_sempre: true, id: m.id };
+        if (m.cosa === 'togli' || (m.cosa === 'correggi' && !testo(m.testo))) return { type: 'DIMENTICA', id: m.id };
+        return m.cosa === 'correggi' ? { type: 'CORREGGI_MEMORIA', nuovo: testo(m.testo) } : null;
+      },
+      riuscita: (r) => riuscito(r) && (r.corretta === true || r.tolta === true || r.cancellata === true),
+    },
     filo_memory_forever: { azione: (m) => ({ type: 'DIMENTICA', per_sempre: true, id: m.id }), riuscita: (r) => riuscito(r) && !!r.cancellata },
     permessi_siti_togli: {
       azione: (m) => ({ type: 'TOGLI_PERMESSO_SITO', sito: m.origine, permesso: m.parte }),

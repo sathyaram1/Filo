@@ -46,7 +46,7 @@
         lastAccessed: t.lastAccessed || null,
         zoomPercent: typeof t.zoomPercent === 'number' ? t.zoomPercent : null,
         delicata: fuori(t.url || '') || null,
-        suona: !!t.audible,
+        suona: !!t.suona,
         audioAt: t.audioAt || null,
         bloccata: !!t.bloccata,
       }));

@@ -1,5 +1,5 @@
-// Con un portafoglio la chat dice il saldo del server (#816); l'invio di una segnalazione e il riquadro della
-// risoluzione non hanno cifre (#3148), e il vecchio conteggio locale non riceve premi.
+// Con un portafoglio l'invio di una segnalazione e il riquadro della risoluzione non hanno cifre (#3148), e il vecchio
+// conteggio locale non riceve premi.
 //
 // Server dei crediti e identità sono un HTTP locale (come wallet-credits.spec):
 // le variabili vanno nell'ambiente prima che la fixture lanci Electron.
@@ -8,14 +8,7 @@ import { createServer } from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
 
 let server;
-let serverDown = false;
-let saldo = 4321.5;
-let quota = 100;
 let grants = [];
-let tetto = 5;
-// #1353 — un server dei crediti lento (avvio a freddo) e quante letture del saldo gli arrivano.
-let ritardoMs = 0;
-let lettureSaldo = 0;
 
 function json(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -24,8 +17,7 @@ function json(res, status, body) {
 
 test.beforeAll(async () => {
   server = createServer((req, res) => {
-    let raw = '';
-    req.on('data', (c) => { raw += c; });
+    req.resume();
     req.on('end', () => {
       const url = req.url.split('?')[0];
       if (url === '/accounts:signUp') {
@@ -34,20 +26,15 @@ test.beforeAll(async () => {
       if (url === '/token') {
         return json(res, 200, { id_token: 'anon-id-token', refresh_token: 'anon-refresh', expires_in: '3600', user_id: 'anon-uid-816' });
       }
-      if (serverDown) { res.destroy(); return; }
       if ((req.headers.authorization || '') !== 'Bearer anon-id-token') return json(res, 401, { error: { message: 'no auth' } });
       if (url === '/walletState') {
-        lettureSaldo += 1;
-        // Le cifre sono quelle di quando la domanda è arrivata, come sul server vero.
-        const risposta = {
+        return json(res, 200, {
           result: {
             hasWallet: true, pseudonym: 'abcdef0123456789',
-            balance: { credits: saldo, creditsGranted: 5000, eurUsd: 1.2, eurPerCredit: 0.0007 },
-            stale: false, dailyCredits: quota, sentRewardsPerDay: tetto, grants, invites: [],
+            balance: { credits: 4321.5, creditsGranted: 5000, eurUsd: 1.2, eurPerCredit: 0.0007 },
+            stale: false, dailyCredits: 100, sentRewardsPerDay: 5, grants, invites: [],
           },
-        };
-        setTimeout(() => json(res, 200, risposta), ritardoMs);
-        return;
+        });
       }
       if (url === '/walletRedeem') {
         return json(res, 200, {
@@ -65,12 +52,6 @@ test.beforeAll(async () => {
 });
 
 test.beforeEach(() => {
-  serverDown = false;
-  saldo = 4321.5;
-  quota = 100;
-  tetto = 5;
-  ritardoMs = 0;
-  lettureSaldo = 0;
   grants = [{ at: '2026-09-20T10:00:00.000Z', credits: 5000, why: 'entry' }];
 });
 
@@ -93,21 +74,6 @@ function saldoLocale(app) {
   return app.evaluate(async () => (await globalThis.SN_CREDITS.getPublic()).balanceExact);
 }
 
-// Il testo del «Filo State» che un turno di chat mette nel prompt.
-function statoChat(app) {
-  return app.evaluate(async () => (await globalThis.SN_FILO_STATE.assemble({ creditiFreschi: true })).stateText);
-}
-
-// Il tempo del main va avanti di un minuto: la chat torna a chiedere al server.
-function passaUnMinuto(app) {
-  return app.evaluate(() => {
-    const vero = globalThis.__dateNowVero || Date.now;
-    globalThis.__dateNowVero = vero;
-    globalThis.__spostamento = (globalThis.__spostamento || 0) + 61_000;
-    Date.now = () => vero() + globalThis.__spostamento;
-  });
-}
-
 async function homeDiAvvio(app) {
   let win = null;
   const deadline = Date.now() + 15_000;
@@ -121,92 +87,6 @@ async function homeDiAvvio(app) {
   await win.waitForFunction(() => document.documentElement.dataset.filoContentScripts === '1', null, { timeout: 8_000 });
   return win;
 }
-
-test('la chat dice il saldo e la quota del portafoglio, e a server muto l\'ultimo saldo noto', async ({ app }) => {
-  await homeDiAvvio(app);
-  // Prima del riscatto vale il conteggio locale, com'era.
-  const prima = await statoChat(app);
-  expect(prima).toMatch(/Saldo: \d+ crediti \(si ricaricano di \d+ ogni giorno a mezzanotte\)/);
-
-  await riscatta(app);
-  const locale = await saldoLocale(app);
-  let testo = await statoChat(app);
-  expect(testo).toMatch(/Saldo: 4\.?321,5 crediti/);
-  expect(testo).toContain('Ogni giorno ne arrivano altri 100');
-  expect(testo).not.toContain('mezzanotte');
-  expect(testo).not.toContain(`Saldo: ${Math.round(locale)} crediti`);
-
-  // La quota cambia sul server: dopo un minuto il turno dice subito l'ultimo saldo noto (#1353) e lo fa rileggere.
-  quota = 250;
-  saldo = 4300;
-  await passaUnMinuto(app);
-  testo = await statoChat(app);
-  expect(testo).toMatch(/Saldo: 4\.?321,5 crediti \(lo tiene il server; letto il .+\)\. È l'ultimo saldo noto/);
-  await expect.poll(() => statoChat(app)).toMatch(/Saldo: 4\.?300 crediti \(lo tiene il server: è il numero della pagina Crediti\)/);
-  expect(await statoChat(app)).toContain('Ogni giorno ne arrivano altri 250');
-
-  // Server muto: il turno dopo ha l'ultimo saldo noto, e quando la lettura fallisce davvero lo dice.
-  serverDown = true;
-  await passaUnMinuto(app);
-  testo = await statoChat(app);
-  expect(testo).toMatch(/Saldo: 4\.?300 crediti \(lo tiene il server; letto il .+\)\. È l'ultimo saldo noto/);
-  await expect.poll(() => statoChat(app)).toContain('il server dei crediti non risponde');
-  expect(await statoChat(app)).toMatch(/Saldo: 4\.?300 crediti\. È l'ultimo saldo noto/);
-});
-
-// #1353 — un server dei crediti lento (avvio a freddo) non fa aspettare il turno e non diventa «non risponde»;
-// chi scrive nella chat fa rileggere il saldo prima dell'invio.
-test('server dei crediti lento: il turno parte subito con l\'ultimo saldo, e scrivere nella chat lo fa rileggere', async ({ app }) => {
-  const home = await homeDiAvvio(app);
-  await riscatta(app);
-  ritardoMs = 4_000;
-  saldo = 4000;
-  await passaUnMinuto(app);
-
-  const t0 = Date.now();
-  const testo = await statoChat(app);
-  expect(Date.now() - t0, 'il turno non aspetta il server dei crediti').toBeLessThan(1_000);
-  expect(testo).toMatch(/Saldo: 4\.?321,5 crediti \(lo tiene il server; letto il .+\)\. È l'ultimo saldo noto/);
-  expect(testo).not.toContain('non risponde');
-  // Mentre il server ci pensa, un altro turno non chiede una seconda lettura e non accusa il server.
-  const letture = lettureSaldo;
-  expect(await statoChat(app)).not.toContain('non risponde');
-  expect(lettureSaldo).toBe(letture);
-  await expect.poll(() => statoChat(app), { timeout: 10_000 }).toMatch(/Saldo: 4\.?000 crediti \(lo tiene il server: è il numero/);
-
-  // Un minuto dopo l'utente torna nella chat e scrive: la lettura parte mentre scrive, e all'invio il saldo è fresco.
-  saldo = 3900;
-  ritardoMs = 1_500;
-  await passaUnMinuto(app);
-  const prima = lettureSaldo;
-  await home.reload();
-  await home.waitForLoadState('domcontentloaded');
-  await home.locator('#input').click();
-  await home.locator('#input').pressSequentially('quanti crediti ho?', { delay: 20 });
-  await expect.poll(() => lettureSaldo, { message: 'scrivere fa rileggere il saldo' }).toBeGreaterThan(prima);
-  await expect.poll(() => statoChat(app), { timeout: 10_000 }).toMatch(/Saldo: 3\.?900 crediti \(lo tiene il server: è il numero/);
-});
-
-// #1353 — vale la lettura del saldo partita per ultima: una lenta partita prima (avvio a freddo, la lettura
-// dell'avvio, la pagina Crediti) che finisce dopo non riporta in chat il saldo vecchio come appena letto.
-test('una lettura del saldo partita prima e finita dopo non prende il posto di quella nuova', async ({ app }) => {
-  await homeDiAvvio(app);
-  await riscatta(app);
-  // La lettura che Filo fa da solo quattro secondi dopo l'avvio è già passata.
-  await new Promise((r) => setTimeout(r, 5_000));
-  const prima = lettureSaldo;
-  saldo = 4000;
-  ritardoMs = 3_000;
-  await app.evaluate(() => { globalThis.SN_WALLET_MAIN.readState().catch(() => {}); });
-  await expect.poll(() => lettureSaldo).toBeGreaterThan(prima);
-  saldo = 3900;
-  ritardoMs = 200;
-  await app.evaluate(() => globalThis.SN_WALLET_MAIN.readState());
-  expect(await statoChat(app)).toMatch(/Saldo: 3\.?900 crediti \(lo tiene il server: è il numero/);
-  await new Promise((r) => setTimeout(r, 3_500));
-  expect(await statoChat(app), 'la lettura lenta, partita prima, non sostituisce quella nuova').toMatch(/Saldo: 3\.?900 crediti/);
-  expect(await app.evaluate(() => globalThis.SN_WALLET_MAIN.ultimaLettura().state.server.balance.credits)).toBe(3900);
-});
 
 test('invio di una segnalazione col portafoglio: niente cifre né premi, il conteggio locale fermo', async ({ app }) => {
   const page = await homeDiAvvio(app);

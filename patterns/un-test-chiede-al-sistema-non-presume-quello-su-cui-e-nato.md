@@ -110,7 +110,8 @@ nasceva rosso solo per l'owner, per settimane (undici spec così):
   scritto male (`125`, o una parola) ferma subito invece di girare al 100%. Chi apre Filo
   per conto suo passa la manopola a mano (`args: [...argomentiScala, '.']`, da
   `tests/helpers/scala.mjs` o dalla fixture); una sentinella guarda ogni
-  `electron.launch` sotto `tests/`.
+  `electron.launch` sotto `tests/`. Anche lo spessore di un bordo cambia: 3px si leggono
+  2.4px, e si confrontano con `TRE_PX` (`tests/helpers/bordi.mjs`), non con `'3px'` (#1326).
 - **L'utente si chiama «agenti AI»**, con lo spazio, e su Windows quel nome fa comparire
   anche la forma abbreviata `AGENTI~1` in `%TEMP%`, mentre l'app riporta sempre quella
   lunga. La cartella temporanea di un test si chiede a `cartellaTemporanea()`
@@ -123,6 +124,14 @@ nasceva rosso solo per l'owner, per settimane (undici spec così):
   conto loro) finisce nella temporanea della corsa: la crea chi carica quel modulo (i due
   lanciatori, ma anche un file di prova lanciato da solo), i figli la ereditano e se ne va
   con lui.
+
+Una terza (#1326): **`bash` può non essere quella di Git.** L'installazione di serie di Git per
+Windows mette nel PATH solo la sua cartella `cmd`, e lì `spawn('bash')` trova quella di WSL:
+senza una distribuzione dentro esce con 1 e non fa niente, e le prove dei ganci, che Claude
+Code lancia con la bash di Git, erano rosse. Sul runner di GitHub quella di Git è nel PATH e
+il rosso non si vede. La mette davanti `conBashDiGit` (`scripts/lib/git-senza-firma.cjs`),
+che chiede a git dove sta: la usano il lanciatore, la prova dei test nuovi e
+`senzaSessione.mjs`. Sentinella: `tests/unit/bashDiGit.test.mjs`.
 
 Gli ultimi quattro rossi di quella macchina (#650) presumevano altro:
 
@@ -289,6 +298,9 @@ doveva cliccarci due volte e fare una foto; la riga «Avvio un timer…» restav
 - Il modello finto si ferma dove la prova deve guardare (`await` di una promessa che la
   prova scioglie con `app.evaluate(() => globalThis.__…())`). Senza il comportamento
   provato la prova resta rossa: lo stato atteso non arriva mai.
+- Vale anche per un servizio finto che «risponde dopo un po'» (#1326): il verdetto su un sito in
+  ritardo di 2,5 s doveva arrivare dopo il clic, e su un Windows lento arrivava prima. Lo scioglie
+  la prova (`gsbInAttesa`, `tests/safebrowse.spec.mjs`), a finestrella già aperta.
 - La fine del turno si aspetta su un segno della pagina (il tasto d'invio che torna, il
   bottone dell'azione), con un tetto che copre le attese che l'app fa apposta: aperta una
   pagina, il turno aspetta fino a 5 s che arrivi (`esitoApertura`), e la prova ne dava 3.

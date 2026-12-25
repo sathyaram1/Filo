@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { codiceNuovo, inBusta } from './busta.mjs';
 import { USCITA_A_META } from './tetto-controlli.mjs';
+import { chiaveRilievo, comandoAParte, COMANDO_DOMANDE, daAprire, sulLavoro, unici } from './domande-locali.mjs';
 
 // Le regole del giro come le legge verify-local: moduli condivisi che si registrano su globalThis.
 const require = createRequire(import.meta.url);
@@ -230,11 +231,16 @@ export function toccaRegole(fileApp, firebaseJson = null) {
   return R.toccaIPubblicati(fileApp || [], R.vociPubblicate(fj));
 }
 
-const chiaveRilievo = (f) => `${ROUND.livelloMostrato(f) ?? ''}${ROUND.sedeDi(f.sede)}:${String(f.text).slice(0, 80)}`;
-// Una chiave registrata con la scala a quattro livelli («2e:», «1v:», «0i:») si rilegge con la regola condivisa.
-const chiaveDiOggi = (k) => {
+// Le pratiche di prima di #1202.4 hanno chiavi «2i:» coi primi 80 caratteri, anche con la scala a quattro livelli («2e:»,
+// «1v:», «0i:»): si rileggono con la regola condivisa, e valgono solo per un rilievo senza domanda, che allora non c'era.
+const chiaveDiPrima = (f) => `${ROUND.livelloMostrato(f) ?? ''}${ROUND.sedeDi(f.sede)}:${String(f.text).slice(0, 80)}`;
+const rilettaDiPrima = (k) => {
   const m = /^(\d*)([iev]):([\s\S]*)$/.exec(String(k));
-  return m ? chiaveRilievo({ level: m[1] === '' ? null : Number(m[1]), sede: m[2], text: m[3] }) : String(k);
+  return m ? chiaveDiPrima({ level: m[1] === '' ? null : Number(m[1]), sede: m[2], text: m[3] }) : String(k);
+};
+const giaAperto = (p) => {
+  const fatti = new Set((p.derivatiAperti || []).flatMap((d) => (Array.isArray(d.chiavi) ? d.chiavi : String(d.chiave || '').split('|'))).map(rilettaDiPrima));
+  return (f) => fatti.has(chiaveRilievo(f)) || (!f.domanda && fatti.has(chiaveDiPrima(f)));
 };
 
 /** Come togli apre i rilievi rimasti: come li apriva l'avvia che ha guidato il lavoro. PURA. */
@@ -245,8 +251,9 @@ export const modoDerivati = (p) => (p && p.derivati) || OPZIONI_BASE.derivati;
  * Il registro accumula i messi da parte giro dopo giro: si salta il singolo rilievo già aperto, non il gruppo, o ogni giro ripete i precedenti.
  */
 export function derivatiDaAprire(p, derived) {
-  const fatti = new Set((p.derivatiAperti || []).flatMap((d) => (Array.isArray(d.chiavi) ? d.chiavi : String(d.chiave || '').split('|'))).map(chiaveDiOggi));
-  const nuovi = ROUND.derivedGroups(Array.isArray(derived) ? derived : []).flatMap((g) => g.findings).filter((f) => !fatti.has(chiaveRilievo(f)));
+  const aperto = giaAperto(p);
+  // Un 2 corretto con la consigliata non lascia lavoro: la sua domanda si apre sul lavoro fuso (#1202.4).
+  const nuovi = ROUND.derivedGroups(unici(derived)).flatMap((g) => g.findings).filter((f) => !sulLavoro(f) && !aperto(f));
   return ROUND.derivedGroups(nuovi).map((g) => {
     const chiavi = g.findings.map(chiaveRilievo);
     const chiave = chiavi.join('|');
@@ -254,7 +261,8 @@ export function derivatiDaAprire(p, derived) {
     const titolo = g.tipo === 'rimasti' && g.findings.length > 1
       ? `Rilievi rimasti del lavoro locale #${p.num}`
       : (prima.length > 90 ? `${prima.slice(0, 89)}…` : prima);
-    // Un 2 col «?» si corregge con l'opzione consigliata: il feedback porta la domanda, non un rilievo lasciato lì (#1202).
+    const conDomanda = g.findings.find((f) => f.domanda);
+    // Un registro di prima di #1202.4 non ha la domanda: il 2 già corretto passa ancora da un feedback, che lo dice.
     const applicata = g.tipo === 'decisione' && g.findings[0].inCorrezione === true;
     const testo = [
       `${applicata ? 'Domanda su un rilievo corretto con l’opzione consigliata' : 'Rilievo messo da parte'} nella verifica del lavoro locale #${p.num} (ramo ${ramoDi(p)}): ${ROUND.groupLabel(g)}.${applicata ? ' Se scegli diversamente, questo feedback cambia il codice già fuso.' : ''}`,
@@ -262,7 +270,7 @@ export function derivatiDaAprire(p, derived) {
       ROUND.formatFindings(g.findings),
     ].join('\n');
     // Un interno verte sul codice del ramo: aspetta che il lavoro arrivi su main, come sul server (#2554).
-    return { chiave, chiavi, titolo, testo, priorita: g.priority, aspetta: g.tipo === 'esterno' ? null : p.num };
+    return { chiave, chiavi, titolo, testo, priorita: g.priority, aspetta: g.tipo === 'esterno' ? null : p.num, domanda: conDomanda ? chiaveRilievo(conDomanda) : '' };
   });
 }
 
@@ -394,27 +402,59 @@ export async function togliWorktree(dep, p) {
 
 const avvisaUnaVolta = (p, a) => { p.avvisi = p.avvisi || []; if (!p.avvisi.includes(a)) p.avvisi.push(a); };
 
+const registroDi = (dep, p) => (dep.verifica(dep.percorsi.wt(p.slug)) || {}).entry || {};
+
+/** `f` e `num`: la domanda di un rilievo sul suo feedback; senza, quelle dei corretti sul lavoro. */
+async function lanciaDomande(dep, p, f = null, num = '') {
+  const r = await dep.esegui('node', ['scripts/verify-local.mjs', 'domande', ...(f ? [String(num), chiaveRilievo(f)] : [])], { cwd: dep.percorsi.wt(p.slug) });
+  if (r.code === 0) return true;
+  avvisaUnaVolta(p, `domanda per l’owner non aperta${f ? ` («${f.domanda.titolo}», #${num})` : ''}: ${coda(r.out, 2)}; da ${dep.percorsi.wt(p.slug)}: ${f ? comandoAParte(f, num) : COMANDO_DOMANDE}`);
+  return false;
+}
+
+/** Le domande dei feedback a parte non ancora aperte: un tentativo fallito si rifà al passo dopo. */
+async function domandeAParte(dep, p, salva) {
+  for (const d of (p.derivatiAperti || []).filter((x) => x.domandaDaAprire)) {
+    // Aperta a mano nel frattempo: il registro lo sa.
+    const manca = daAprire(registroDi(dep, p)).aParte.find((f) => chiaveRilievo(f) === d.domandaDaAprire);
+    if (!manca || await lanciaDomande(dep, p, manca, d.num)) delete d.domandaDaAprire;
+    salva(p);
+  }
+}
+
+/** A lavoro fuso: i feedback e le domande a parte rimasti indietro, poi le domande dei corretti, sul lavoro. → quanti mancano. */
+export async function apriTuttoDi(dep, p, { derivati = OPZIONI_BASE.derivati, salva = () => {} } = {}) {
+  const mancati = await apriDerivatiDi(dep, p, { derivati, salva });
+  if (daAprire(registroDi(dep, p)).corretti.length) await lanciaDomande(dep, p);
+  return mancati + daAprire(registroDi(dep, p)).corretti.length;
+}
+
 /**
- * Apre come feedback i rilievi esterni e messi da parte che il registro della verifica ha e la pratica non ha ancora aperto.
- * La usano il motore dopo ogni passo e togli prima di rimuovere il worktree, che quel registro se lo porta via. → quanti non aperti.
+ * Apre come feedback i rilievi esterni e messi da parte che il registro della verifica ha e la pratica non ha ancora aperto,
+ * ognuno con la sua domanda se ne ha una.
+ * La usano il motore dopo ogni passo e togli prima di rimuovere il worktree, che quel registro se lo porta via. → quanti rilievi
+ * restano indietro, letti dal registro alla fine: col feedback da aprire, o con la domanda ancora da fare.
  */
 export async function apriDerivatiDi(dep, p, { derivati = OPZIONI_BASE.derivati, salva = () => {} } = {}) {
   if (derivati === 'nessuno') return 0;
   const wt = dep.percorsi.wt(p.slug);
-  const entry = (dep.verifica(wt) || {}).entry || {};
+  const entry = registroDi(dep, p);
   p.derivatiAperti = p.derivatiAperti || [];
-  let falliti = 0;
   for (const d of derivatiDaAprire(p, entry.derived)) {
     // Un esterno nasce senza priorità (#2339): la mette chi classifica ogni feedback nuovo.
     const priorita = d.priorita == null ? [] : ['--priorita', String(d.priorita)];
     const aspetta = d.aspetta == null ? [] : ['--aspetta', String(d.aspetta)];
     const r = await dep.esegui('node', ['scripts/claude-feedback.mjs', d.titolo, '-', `--${derivati}`, ...priorita, ...aspetta], { cwd: wt, input: d.testo });
     const m = /#(\d+)/.exec(String(r.out || ''));
-    if (r.code === 0) p.derivatiAperti.push({ chiave: d.chiave, chiavi: d.chiavi, titolo: d.titolo, num: m ? Number(m[1]) : null });
-    else { falliti += 1; avvisaUnaVolta(p, `feedback non aperto per «${d.titolo}»: ${coda(r.out, 2)}`); }
+    if (r.code === 0) {
+      p.derivatiAperti.push({ chiave: d.chiave, chiavi: d.chiavi, titolo: d.titolo, num: m ? Number(m[1]) : null, ...(d.domanda && m ? { domandaDaAprire: d.domanda } : {}) });
+      if (d.domanda && !m) avvisaUnaVolta(p, `domanda per l’owner non aperta: non leggo il numero del feedback di «${d.titolo}»; da ${wt}: ${COMANDO_DOMANDE} <numero del feedback> ${d.domanda}`);
+    } else avvisaUnaVolta(p, `feedback non aperto per «${d.titolo}»: ${coda(r.out, 2)}`);
     salva(p);
   }
-  return falliti;
+  await domandeAParte(dep, p, salva);
+  const dopo = registroDi(dep, p);
+  return derivatiDaAprire(p, dopo.derived).filter((d) => !d.domanda).length + daAprire(dopo).aParte.length;
 }
 
 /**
@@ -748,8 +788,10 @@ export function creaMotore(dep, opzioni = {}) {
         ? 'regole cambiate: le pubblica GitHub subito dopo la fusione (regole.yml su main di filo-security, acceso dal server); se la corsa è rossa, npm run regole:pubblica dal checkout principale su main, a Filo chiuso'
         : 'regole cambiate: npm run regole:pubblica dal checkout principale su main, a Filo chiuso');
     }
-    await apriDerivati(p);
-    if (!opz.tieniWorktree) await pulisci(p);
+    // Rilievi e domande non aperti stanno solo nel registro del worktree: resta finché non partono, e togli li riprova.
+    const mancati = await apriTuttoDi(dep, p, { derivati: opz.derivati, salva });
+    if (mancati) p.avvisi.push(`worktree ${wt} lasciato: ${mancati === 1 ? 'un rilievo o una domanda per l’owner non si è aperta' : `${mancati} fra rilievi e domande per l’owner non si sono aperti`}. Li riprova npm run orchestra -- togli ${p.num}`);
+    else if (!opz.tieniWorktree) await pulisci(p);
     p.fase = 'fuso';
     p.fermo = null;
     p.risposta = '';
