@@ -2676,6 +2676,10 @@ if (isMain) {
           if (!sped.ok) { console.error(testoRiallineamentoNonSpedito(sped)); process.exit(1); }
           if (sped.avviso) console.error(sped.avviso);
           data.sha = sped.punta;
+          const { reportDelRiallineamento, rigaRiallineamentoInvariato } = await import('./lib/verifier-scope.mjs');
+          const punte = { dal: marcatore.dal, punta: sped.punta };
+          // In una consegna `fixed` il server legge solo `report`.
+          if (rigaRiallineamentoInvariato(punte)) data.report = reportDelRiallineamento(data.report ?? data.notes, punte);
         }
       }
     }
