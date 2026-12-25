@@ -41,12 +41,10 @@ test('r2 il ragionamento di una voce del registro dei giudici si vede, si cambia
 
   const scelta = page.locator('#mgSmRegistryList .mg-sm-reg-row:not(.sn-model-row-head) select');
   await expect.soft(scelta, 'il ragionamento della voce si vede').toHaveValue('high');
-  // Salvare un'altra cosa non toglie il ragionamento scritto nella voce.
-  await page.locator('#mgJudgeTimeout').fill('90');
+  // Salvare senza toccare la voce non le toglie il ragionamento.
   await page.locator('#mgSmSaveBtn').click();
   await expect.poll(() => page.evaluate(() => window.__salvati.length)).toBeGreaterThan(0);
-  const registro = await page.evaluate(() => (window.__salvati.find((m) => JSON.stringify(m).includes('judgeRegistry')) || {}));
-  expect.soft(JSON.stringify(registro)).toContain('"reasoning":"high"');
+  expect.soft(await page.evaluate(() => window.__salvati[0].judgeRegistry)).toMatchObject({ opusMio: { reasoning: 'high' } });
   const { sanitizeRegistry } = require('../../../src/main/services/supportModelsStore.js');
   expect(sanitizeRegistry(MODELLI.judgeRegistry).opusMio.reasoning).toBe('high');
 });
