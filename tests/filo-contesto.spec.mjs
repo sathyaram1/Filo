@@ -850,7 +850,8 @@ test('una chat cancellata mentre si indicizzano le conversazioni vecchie non par
   test.setTimeout(90_000);
   await primaScheda(app);
   await preparaModello(app, []);
-  // Dodici conversazioni di dieci giorni fa mai indicizzate: il primo messaggio le manda tutte, a blocchi.
+  await accendiRicordi(app, { vettori: false });
+  // Dodici conversazioni di dieci giorni fa mai indicizzate: dopo la prima risposta partono tutte, a blocchi.
   const chat = [];
   for (let i = 0; i < 12; i++) {
     const scambi = [];
