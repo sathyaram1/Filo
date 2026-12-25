@@ -119,7 +119,7 @@ async function handleFiloChat(richiesta) {
   } finally {
     volo.fuori.fine();
     try { conto.fine(volo.esito); } catch (_) {}
-    if (volo.accoglienza) onbTurniInVolo -= 1;
+    if (volo.accoglienza) turnoInVolo(-1);
     togliTurno(reqId, volo.turno);
     SeguitiInAttesa.turnoDellaScheda(scheda, -1);
   }
