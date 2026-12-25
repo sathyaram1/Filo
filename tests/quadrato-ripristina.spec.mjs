@@ -64,3 +64,34 @@ test('da massimizzata a schermo intero dice l\'uscita, e uscendo torna «Riprist
   await dice(shell, 'Ripristina');
   expect(await icona(shell)).toBe('restore');
 });
+
+test('entrando e uscendo dallo schermo intero l\'icona cambia una volta sola, col suo movimento fino in fondo', async ({ app, shell }) => {
+  // Il sistema conferma con un evento suo: alla barra arrivano due avvisi per lo stesso cambio.
+  await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    let intero = false;
+    w.isFullScreen = () => intero;
+    w.setFullScreen = (v) => { intero = v; w.emit(v ? 'enter-full-screen' : 'leave-full-screen'); };
+  });
+  await shell.evaluate(() => {
+    document.documentElement.style.setProperty('--sn-icone-movimento', 'acceso');
+    const q = document.getElementById('win-max');
+    window.__disegni = [];
+    new MutationObserver(() => {
+      const svg = q.querySelector('svg');
+      const d = { icona: svg.dataset.ic, mosso: false };
+      window.__disegni.push(d);
+      requestAnimationFrame(() => {
+        const moti = svg.getAnimations({ subtree: true });
+        Promise.all(moti.map((m) => m.finished)).then(() => { d.mosso = moti.length > 0 && svg.isConnected; }, () => {});
+      });
+    }).observe(q, { childList: true });
+  });
+  const disegni = () => shell.evaluate(() => window.__disegni);
+  await schermoIntero(app, true);
+  await dice(shell, 'Esci da schermo intero');
+  await expect.poll(disegni).toEqual([{ icona: 'restore', mosso: true }]);
+  await schermoIntero(app, false);
+  await dice(shell, 'Massimizza');
+  await expect.poll(disegni).toEqual([{ icona: 'restore', mosso: true }, { icona: 'maximize', mosso: true }]);
+});
