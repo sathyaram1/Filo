@@ -806,7 +806,7 @@
     if (pageTranslating) { aperturaInSospeso = true; return; }
     const scritta = () => scrittoAlTocco && stessaRotta();
     const rimandata = () => modoUltimo === Extract.NASCOSTE.RIMANDA && (hiddenSkipped.length > 0 || hiddenFrames.length > 0);
-    const vale = () => isTopFrame() && pageHasTranslation && pageComplete && !pageTranslating && (scritta() || rimandata());
+    const vale = () => pageHasTranslation && pageComplete && !pageTranslating && (scritta() || rimandata());
     if (!vale()) return;
     clearTimeout(aperturaTimer);
     let i = 0;
