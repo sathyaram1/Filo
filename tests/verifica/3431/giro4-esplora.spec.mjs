@@ -75,7 +75,7 @@ test('scheda design', async ({ app, openTab }) => {
   await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs).setSize(1536, 864); });
   await stub(page);
   for (const fb of [FB, EMERG]) {
-    await page.evaluate((f) => { window.__mgTest.setFeedbacks([f]); }, fb);
+    await page.evaluate((f) => { window.__mgTest.setData([f]); }, fb);
     await page.evaluate((id) => window.__mgTest.openDetail(id), fb._id);
     await page.locator('#mgLivelliRow .mg-dot').last().click();
     for (const t of ['light', 'dark']) { await tema(page, t); await scatto(page, `scheda-${fb._id}-${t}`); }
