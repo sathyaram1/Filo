@@ -89,6 +89,32 @@ test('il commit «verificato» che è la punta riallineata non promette un diff,
   assert.match(r.err, /è la punta del ramo/);
 });
 
+test('#3723: la punta che il riallineamento non ha mosso è un confronto vero: niente da leggere, e finish:check corre solo gli unit', () => {
+  const reportRebase = reportDelRiallineamento('Nessuna modifica: la base era già aggiornata.', { dal: RIALLINEATO, punta: RIALLINEATO });
+  const r = consegna({ shaVerificato: RIALLINEATO, reportRebase });
+  assert.match(r.instructions, /Il riallineamento non ha cambiato niente/);
+  assert.match(r.instructions, /Restano gli unit/);
+  assert.doesNotMatch(r.instructions, /Il confronto manca/);
+  assert.match(r.instructions, /> Nessuna modifica: la base era già aggiornata\./);
+  assert.match(r.err, /non ha cambiato niente, restano gli unit/);
+  assert.equal(readMarker(copia).dal, RIALLINEATO);
+  const scelta = cambiatiPerLaScelta({ base: 'origin/main', marker: readMarker(copia), root: copia });
+  assert.deepEqual(scelta.changed, [], 'gli spec del ramo li ha già corsi la verifica su questo commit');
+  assert.match(scelta.nota, /quindi corro solo gli unit/);
+});
+
+test('#3723: vale solo la riga dello strumento, in testa e per quel commit; altrimenti il confronto manca come prima', () => {
+  const riga = reportDelRiallineamento('', { dal: RIALLINEATO, punta: RIALLINEATO });
+  const altra = reportDelRiallineamento('', { dal: VERIFICATO, punta: VERIFICATO });
+  for (const reportRebase of ['Nessuna modifica.', altra, `conflitto in b.js\n${riga}`]) {
+    const r = consegna({ shaVerificato: RIALLINEATO, reportRebase });
+    assert.match(r.instructions, /Il confronto manca: dichiaralo nella critica/, reportRebase);
+    assert.equal(readMarker(copia).dal, undefined, reportRebase);
+  }
+  assert.equal(reportDelRiallineamento('testo', { dal: VERIFICATO, punta: RIALLINEATO }), 'testo', 'un rebase vero non porta la riga');
+  assert.equal(reportDelRiallineamento('testo', { dal: '', punta: '' }), 'testo');
+});
+
 test('il commit verificato che un rebase ha tolto dai rami si scarica, e il confronto mostra cosa è cambiato', () => {
   assert.throws(() => git(copia, ['cat-file', '-e', `${VERIFICATO}^{commit}`]), 'la copia di chi verifica parte senza');
   const r = consegna({ shaVerificato: VERIFICATO });
