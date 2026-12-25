@@ -74,7 +74,7 @@ test('il modello linguistico riceve solo il messaggio, e una risposta che non si
   for (const rotta of ['', 'promemoria', '{"chiede": "promemoria"}', '{rotto}', null]) assert.equal(D.leggiTesto(rotta), null, String(rotta));
 });
 
-test('il banco misura le domande sul turno: no sbagliati sui ricordi e sì sbagliati sulle famiglie, per nome', async () => {
+test('il banco misura le domande sul turno: sì persi e inutili sui ricordi, e sì sbagliati sulle famiglie, per nome', async () => {
   const noti = new Set(Object.keys(D.FAMIGLIE));
   for (const c of CASI_TURNO) for (const f of [...c.chiede, ...(c.anche || [])]) assert.ok(noti.has(f), `${c.m}: ${f}`);
   const serve = CASI_TURNO.find((c) => c.ricordi === true).m;
