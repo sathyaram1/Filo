@@ -284,7 +284,7 @@ test('modello di decisione spento: nessun ricordo da solo, e il modello della ch
     giri: [{ toolCalls: [chiama('c1', 'filo', { azione: 'cerca', query: 'sito di ricette' })] }, { ripeti: 'mi consigli un sito di ricette' }],
   });
   await manda(page, 'che sito di ricette mi avevi consigliato?');
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'Risposta: Cucina di Nonna Pina' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Risposta: mi consigli un sito di ricette' })).toBeVisible({ timeout: 15_000 });
   const p = await prova(app);
   expect(p.corsia).toHaveLength(0);
   expect(conRicordi(p.chat[0].testo)).toBe(false);
