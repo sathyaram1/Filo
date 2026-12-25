@@ -1063,7 +1063,7 @@
     }
     const nomi = nomiSezioni(d);
     // In cima: contesto e problema raccontano solo il caso di questa, la proposta anche quelli assorbiti (§3.6).
-    if (d.proposta) art.appendChild(sezione('mg-dq-proposta', NOME_PROPOSTA, md(d.proposta)));
+    if (d.proposta) art.appendChild(proposta(d));
     if (d.contesto) art.appendChild(sezione('', nomi.contesto, md(d.contesto)));
     if (d.problema) art.appendChild(sezione('', nomi.problema, md(d.problema)));
     // Il principio (§3.6) lo scrive chi ha gestito la risposta: è la regola che entra nel registro, e l'owner la vede.
