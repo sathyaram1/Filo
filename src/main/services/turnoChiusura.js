@@ -54,7 +54,7 @@ async function giudicaCollegamenti(T, testo, fontiDelTesto = []) {
 // parte di risposta già scritta coi bottoni, come nella bolla. Riaperta, la chat racconta lo stesso. `conIlGiro`:
 // fermato, nella bolla resta anche il pezzo del giro interrotto; fallito, la scheda lo toglie.
 async function archiviaGiaFatto(T, { conIlGiro = false } = {}) {
-  const { chatId, sender, onbActive, azioniViste, fontiLette, renderedActions, risposta, scrittoNelGiro, cambiStimati, numeriScritti } = T;
+  const { chatId, sender, onbActive, azioniViste, fontiLette, renderedActions, risposta, scrittoNelGiro, cambiStimati, numeriScritti, reasoningReqId } = T;
   const successe = renderedActions.filter(globalThis.SN_ESITO.successa);
   const aMeta = conIlGiro ? (Calc ? Calc.resolveCalcMarkers(scrittoNelGiro, { cambiStimati, numeriScritti }) : scrittoNelGiro).trim() : '';
   // Anche la parte già scritta porta le sue fonti e immagini controllate, mai i marcatori grezzi (#2383, #2272).
