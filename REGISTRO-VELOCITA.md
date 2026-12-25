@@ -436,3 +436,9 @@ Macchine più lente della corsa precedente (main fa la scheda nuova in 553 contr
 | Aperto da ore, verso una ferma | 9 | 148 | [+135,+148] | 100 | manca, più lento di main |
 | Gestione, apertura e riordino | 1280, 123 | 970, 115 | [-348,-256], [-15,+1] | 500, 100 | manca |
 | Memoria | 3908-4299 | 1200-1600 | | 1500 | raggiunto, tranne Gestione (1562-1583), tasto destro in pagina (1558) e scheda di riserva (1600) |
+
+## Suite completa definitiva (51673526996, ba400ff118) e la pausa sul testo incollato
+
+48 rossi, 933 casi non girati (su main 9bc74b317f, 51649906347: 46 rossi e 1385 non girati). Fuori dai rossi noti ne restano due: `testo-dei-siti:86`, che fallisce anche su main da solo, e `segreti-dopo-testi-lunghi:42`.
+
+Quest'ultima dà 290-296 ms contro un tetto di 150 in tutti e tre i tentativi. In locale 14 volte su 120 circa sul ramo, mai su 90 su main. La causa sta già su main: il pavimento legge il testo con `matchAll`, che clona l'espressione e ne ricerca il codice compilato nella memoria di V8. Dopo due raccolte complete senza usarla quella memoria è vuota e si ricompila tutto, due volte (testo a due byte e a un byte): circa 0,17 s in più. Con due raccolte forzate prima della misura main dà 278-387 ms su 5 giri su 5, il ramo 287-338. Il ramo ha un heap più piccolo e ogni tanto una raccolta in più capita proprio in mezzo alla prova. Chi tiene Filo aperto e incolla un testo lungo trova la stessa pausa in tutte e due le versioni. La prova non è stata toccata. Rimedio possibile, non fatto: tenere le espressioni già compilate invece di clonarle (47 `matchAll` in `pavimento.js`).
