@@ -527,7 +527,7 @@ test.describe(() => {
     await page.waitForTimeout(4_000);
     expect(await chiamate(app)).toBe(0);
     await expect(page.locator('.dash-bubble-filo', { hasText: 'non dovevi leggermi' })).toHaveCount(0);
-    await app.evaluate(() => { if (globalThis.SN_SISTEMA_MAIN && globalThis.__statoOrig) globalThis.SN_SISTEMA_MAIN.statoPerChat = globalThis.__statoOrig; });
+    await app.evaluate(() => { globalThis.SN_FILO_STATE.assemble = globalThis.__assembleOrig; });
     await ripristina(app);
   });
 });
