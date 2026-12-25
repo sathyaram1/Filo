@@ -158,7 +158,46 @@ test('il CSV di Chrome: prima si vede cosa entra, poi si importa senza coprire, 
   expect(d.accessi.find((x) => x.utente === 'anna').password, 'la sua resta').toBe(SEGRETO);
 });
 
-test('solo la sua pagina chiede: un sito e un\'altra pagina di Filo non ricevono niente, e lì non girano i content script', async ({ app, openTab, testServer }) => {
+test('il CSV buttato torna con «rimettilo dov\'era», e se il cestino non lo prende la pagina dice di cancellarlo a mano', async ({ app, openTab }) => {
+  test.skip(process.platform !== 'linux', 'il cestino di Windows e del Mac di chi lancia le prove non si tocca');
+  const cartella = cartellaInCasa('filo-csv-password-');
+  const nome = `Password di Chrome ${Date.now()}.csv`;
+  const file = join(cartella, nome);
+  const testo = 'name,url,username,password,note\r\nnuova,https://nuova.example/a,ugo,Con-Un-Numero-7,\r\n';
+  writeFileSync(file, testo);
+  const butta = async (page) => {
+    await page.getByRole('button', { name: 'Importa da Chrome' }).click();
+    await conferma(page, true);
+    expect(await conferma(page, true)).toContain('in chiaro');
+  };
+  try {
+    await app.evaluate(({ dialog, shell }, p) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] });
+      const vero = shell.trashItem;
+      shell.trashItem = async () => { shell.trashItem = vero; throw new Error('niente cestino'); };
+    }, file);
+    const page = await apri(openTab);
+    await catturaConferme(page);
+    await butta(page);
+    await expect(page.locator('#flash')).toContainText('cancellalo tu, dentro ci sono le password in chiaro');
+    expect(existsSync(file)).toBe(true);
+
+    await butta(page);
+    await expect(page.locator('#flash')).toContainText('File nel cestino.');
+    expect(existsSync(file)).toBe(false);
+
+    const r = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'RIMETTI_FILE' }, {}));
+    expect(r.output.rimessi, JSON.stringify(r)).toEqual([{ nome, cartella }]);
+    expect(readFileSync(file, 'utf8')).toBe(testo);
+  } finally {
+    const cestino = join(process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), 'Trash');
+    rmSync(join(cestino, 'files', nome), { force: true });
+    rmSync(join(cestino, 'info', `${nome}.trashinfo`), { force: true });
+    togliCartella(cartella);
+  }
+});
+
+test('solo la sua pagina chiede:un sito e un\'altra pagina di Filo non ricevono niente, e lì non girano i content script', async ({ app, openTab, testServer }) => {
   const [id] = await riempi(app, VOCI);
   const page = await apri(openTab);
   expect(await page.evaluate(() => typeof window.SN_ACTIONS + typeof window.SN_SIDEBAR + typeof window.SN_EXTRACT)).toBe('undefinedundefinedundefined');
