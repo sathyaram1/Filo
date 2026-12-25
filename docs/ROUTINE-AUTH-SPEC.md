@@ -1137,7 +1137,8 @@ di decifratura, quindi li dà il server.
   soli campi a scelta fissa (prova del server `giro-lettura-3042`, «nato
   pulito»). Le due operazioni danno al manutentore il segno di chi ha letto dati privati
   (#2027.7), perché l'esito nasce da chi ha letto i testi; il perché di un esito
-  non applicato gli arriva solo come codice da elenco.
+  non applicato, e del rifiuto dell'esito intero, gli arriva solo come codice da
+  elenco (#3144: la prova di tenuta è rossa su un campo di testo libero).
 - **Registro**: ogni lettura con schede o testi e ogni scheda scritta vanno in
   `routine-letture` (biglietto, ruolo e tutti i numeri usciti con testo o scheda,
   senza i rifiutati), che `routineLog` rimanda in `letture`.
