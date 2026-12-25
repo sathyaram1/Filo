@@ -804,13 +804,6 @@
     contentObserver = null;
   }
 
-  // Il marchio sta sulla RADICE del pezzo di UI, quindi si cerca fra gli antenati con
-  // `closest`: fermandosi a otto, un popup più profondo passava per testo del sito.
-  function isInsideFiloUi(el) {
-    const UI = global.SN_FILO_UI;
-    return !!(UI && UI.inside(el));
-  }
-
   // «Pagina tradotta» solo se non è rimasto fuori niente: coi componenti chiusi (#439)
   // sarebbe una bugia. `framesLeft` viene prima: è un rettangolo intero, non un pezzetto.
   // Un riquadro di un sito dove l'utente ha spento Filo resta com'è per scelta sua: l'avviso nomina il sito (#2656).
