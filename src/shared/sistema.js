@@ -297,13 +297,14 @@
     return out;
   }
 
-  // I nomi che un esito di BLUETOOTH o WIFI fa leggere al modello senza che li abbia chiesti (l'elenco, i candidati di
-  // un nome ambiguo, i dispositivi nuovi e le reti nuove in vista): una regola per le uscite e per l'autonomia (#2305). Il nome di un
-  // collegamento è quello chiesto.
+  // I nomi che un esito di BLUETOOTH, WIFI o LEGGI_COMPUTER fa leggere al modello senza che li abbia chiesti (l'elenco, i
+  // candidati di un nome ambiguo, i dispositivi nuovi e le reti nuove in vista, chi è collegato): una regola per le uscite
+  // e per l'autonomia (#2305). Il nome di un collegamento è quello chiesto.
   function nomiLetti(out) {
     const o = out && typeof out === 'object' ? out : {};
     const di = (l) => (Array.isArray(l) ? l.map((x) => x && x.nome) : []);
-    return [...di(o.elenco), ...di(o.nuovi), ...di(o.nuove), ...(Array.isArray(o.candidati) ? o.candidati : [])]
+    const nudi = (l) => (Array.isArray(l) ? l : []);
+    return [...di(o.elenco), ...di(o.nuovi), ...di(o.nuove), ...nudi(o.candidati), ...nudi(o.nomi)]
       .filter((n) => typeof n === 'string' && n.trim());
   }
 
