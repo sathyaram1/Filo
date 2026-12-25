@@ -838,8 +838,12 @@
     // famiglie, valori del codice e limiti in src/shared/lunghezzaRisposte.js.
     lunghezzaRisposte: { conversazioni: null, testi: null, brevi: null },
     // #3178 — la confidenza sopra cui la corsia veloce della chat agisce. Vuoto vale come nei Modelli predefiniti, o
-    // quella di partenza del modello; limiti in src/shared/corsiaVeloce.js.
-    corsiaVeloce: { soglia: null },
+    // quella di partenza del modello; limiti in src/shared/corsiaVeloce.js. `bozza` (#3271): il classificatore legge
+    // quello che scrivi nella home già prima dell'invio, secondo il livello di privacy (src/main/services/bozzaChat.js).
+    corsiaVeloce: { soglia: null, bozza: true },
+    // #3271 — i pezzi di vecchie conversazioni che entrano da soli in un messaggio: da quale confidenza del «serve
+    // ricordare», e quanti al massimo (0 = nessuno). Vuoto = domandeTurno.js e filoContesto.js.
+    ricordi: { soglia: null, massimo: null },
     // Notifiche/toast in basso a destra della shell (spec #170.1). È la base
     // riusata dai blocchi (#170.2/#170.3) per segnalare gli eventi.
     // - durationSec: secondi prima dell'auto-dismiss. 0 = infinita: la notifica
