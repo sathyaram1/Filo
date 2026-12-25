@@ -859,9 +859,8 @@ e la prova la dichiarava lui al server. Adesso:
 - **il conto della fila** (`routine-fila-fusioni/stato`, scritto a ogni giro):
   posti, da quando aspetta la più vecchia, prove avviate, verdi, in conflitto
   e rosse per ora. Oltre 20 lavori, o 6 ore di attesa, il manutentore riceve un
-  segnale coi numeri, ripetuto ogni 6 ore finché dura; nel suo stato c'è la riga
-  «Fila delle fusioni», e Gestione scrive il posto accanto a «Unit sulla
-  fusione»;
+  segnale coi numeri, ripetuto ogni 6 ore finché dura. Gestione scrive il posto
+  accanto a «Unit sulla fusione»;
 - **un lavoro server al cancello**: col verde dell'app che aspetta tiene il
   posto in testa alla
   fila per al più 45 minuti (#2979): chi viene dopo prova sulla sua fusione di
