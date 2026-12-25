@@ -69,7 +69,8 @@ test('senza niente di salvato si aggiunge da lì, col sito già scritto; «Non s
   await apriCon(page, 'p', 'Aggiungi la password di questo sito');
   await menuDi(page).scegli('Aggiungi la password di questo sito');
   await expect.poll(() => schedaDavanti(app), { timeout: 10000 }).toMatch(/^filo:\/\/password\//);
-  const mia = app.windows().find((w) => w.url().startsWith('filo://password/'));
+  let mia = null;
+  await expect.poll(() => !!(mia = app.windows().find((w) => w.url().startsWith('filo://password/'))), { timeout: 15000 }).toBe(true);
   await expect(mia.locator('input[name="origine"]')).toHaveValue(testServer.origin);
 });
 
