@@ -966,7 +966,9 @@
       box.appendChild(ta);
       // D-186: l'azione parte solo dal pulsante di un'opzione, le parole le legge un agente.
       if (daRispondere(d) && (d.opzioni || []).length) {
-        box.appendChild(el('p', 'mg-dq-parole', 'Le parole non riprendono il lavoro: per riprenderlo scegli un’opzione'));
+        box.appendChild(el('p', 'mg-dq-parole', d.proposta
+          ? 'Le parole le legge un agente, per tutti i casi: un’opzione decide solo questo'
+          : 'Le parole non riprendono il lavoro: per riprenderlo scegli un’opzione'));
       }
       box.appendChild(allegati.riga(d.id, { disabilitata: occupata }));
     }
