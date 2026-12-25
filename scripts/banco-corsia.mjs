@@ -130,7 +130,7 @@ export function resocontoTurno({ modello, righe }) {
   const out = [`-- domande sul turno, ${modello}: risposte ${fatte.length}/${righe.length} --`];
   for (const x of righe.filter((y) => y.errore)) out.push(`  SENZA RISPOSTA «${x.m}»: ${x.errore.slice(0, 200)}`);
   const conP = (x, k) => (x.probabilita && x.probabilita[k] != null ? ` (${x.probabilita[k].toFixed(3)})` : '');
-  if (fatte.some((x) => x.senzaRicordi != null)) {
+  if (fatte.some((x) => x.cercaRicordi != null)) {
     const serve = fatte.filter((x) => x.ricordi === true);
     const nonServe = fatte.filter((x) => x.ricordi === false);
     const persi = serve.filter((x) => !x.cercaRicordi);
