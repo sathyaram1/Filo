@@ -334,7 +334,11 @@ test('la preparazione mentre si scrive e i ricordi automatici si cambiano nelle 
   await pref.locator('#ricordiSoglia').scrollIntoViewIfNeeded();
   await pref.screenshot({ path: 'tests/.shots/chat-non-aspetta-preferenze-ricordi.png' });
   await impostazioni(app, { theme: 'dark' });
+  await pref.reload();
   await expect(pref.locator('html')).toHaveAttribute('data-sn-theme', 'dark', { timeout: 5_000 });
+  await pref.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
+  await expect(bozza).not.toBeChecked();
+  await expect(pref.locator('#ricordiMassimo')).toHaveValue('3');
   await pref.locator('#sec-corsia').scrollIntoViewIfNeeded();
   await pref.screenshot({ path: 'tests/.shots/chat-non-aspetta-preferenze-scuro.png' });
 
