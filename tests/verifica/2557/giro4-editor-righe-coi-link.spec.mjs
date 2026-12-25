@@ -52,7 +52,6 @@ test('righe coi collegamenti in un blocco di codice: restano codice, coi rientri
       const r = righeCodice(n);
       await incolla(app, page, testoDi(r), preDi(r));
       const s = await stato(page);
-      console.log(n, dove, JSON.stringify(s.html.slice(0, 300)));
       expect.soft(s.blocchi.map((b) => b.replace(/\t| {4}(?=x\(\))/g, '\t')), `${n} ${dove}`).toEqual(attesi(testoDi(r)));
       expect.soft(s.link).toEqual([`la guida|${U}`]);
       await page.keyboard.press('Control+Z');
