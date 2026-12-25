@@ -407,8 +407,10 @@
   // solo se è cresciuto, cioè se proprio lei ha portato un pezzo che non si traduce.
   let rimastiPrima = { chiusi: 0, riquadri: 0 };
   function daDire(result, frames) {
-    if (!result) return false;
-    if (result.kind === 'done') {
+    // Fermata dal tetto delle partenze automatiche: l'avviso l'ha già dato il main, e l'icona dice «Riprendi».
+    if (!result || (result.errore && result.errore.code === TROPPE)) return false;
+    // 'none': la pagina che ospita non ha testo suo, la sezione sta in un riquadro.
+    if (result.kind === 'done' || result.kind === 'none') {
       return Number(result.unreachable || 0) > rimastiPrima.chiusi || ((frames && frames.left) || 0) > rimastiPrima.riquadri;
     }
     return result.kind === 'failed' || result.kind === 'stopped' || result.kind === 'batch';
