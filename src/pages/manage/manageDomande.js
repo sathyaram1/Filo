@@ -1126,6 +1126,7 @@
     for (const id of ids) {
       const d = trova(id);
       if (!d || !daRispondere(d)) { fuori.push({ id, perche: 'non aspetta più una risposta' }); continue; }
+      if (tante && d.proposta) { fuori.push({ id, perche: 'porta una proposta per più casi: leggila e rispondi da sola' }); continue; }
       const o = consigliata(d);
       const etichetta = etichettaDi(o);
       if (!etichetta) {
