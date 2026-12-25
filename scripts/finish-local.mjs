@@ -1106,10 +1106,9 @@ async function main() {
     console.error('\n✗ Controlli di logica rossi, più sopra: sistema e rilancia.');
     process.exit(1);
   }
-  const ora = git(['rev-parse', 'HEAD']).out;
-  const mossa = ora !== shaProvato ? `la cartella si è mossa durante i controlli (adesso ${git(['rev-parse', '--abbrev-ref', 'HEAD']).out || 'staccata'} ${ora.slice(0, 8)})` : '';
+  const mossa = cartellaMossa(shaProvato);
   if (checkOnly) {
-    console.log(`\n✓ Controlli passati (--check: non chiedo la fusione) su ${branch} ${shaProvato.slice(0, 8)}.${mossa ? ` Valgono per quel commit: ${mossa}.` : ''}`);
+    console.log(testoCheckPassato(branch, shaProvato, mossa));
     return;
   }
   // Si spedisce e si chiede di fondere solo il commit provato.
