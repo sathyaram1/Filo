@@ -127,9 +127,8 @@ for (const ms of [0, 60, 200]) {
       await page.reload({ waitUntil: 'commit' });
       await page.waitForTimeout(2500);
       await lascia(app, 'pensa');
-      await page.waitForTimeout(2500);
-      console.log(ms, await bolle(page), await archivio(app), (await chiamate(app)).length, await page.locator('#input').inputValue());
-      await expect.poll(() => bolle(page)).toEqual(['tu: prima domanda', 'filo: Prima risposta.']);
+      await expect.poll(() => bolle(page), { timeout: 10_000 }).toEqual(['tu: prima domanda', 'filo: Prima risposta.']);
+      expect(await chiamate(app)).toHaveLength(1);
     } finally { await ripristina(app); }
   });
 }
