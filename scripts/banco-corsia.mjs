@@ -61,7 +61,8 @@ export function turnoDi(modello, chiedi, { casi = CASI_TURNO } = {}) {
   return bancoTurno(modello, async (caso) => {
     const r = await chiedi(modello, D.richiesta(caso.m));
     const p = (k) => globalThis.SN_MANAGE_SEARCH.probabilityOf(r.answers[k]);
-    return { ...D.leggi(r.answers), ms: r.ms, probabilita: Object.fromEntries(['r_ricordi', ...Object.keys(D.FAMIGLIE).map((f) => `f_${f}`)].map((k) => [k, p(k)])) };
+    const { ricordi: cercaRicordi, famiglie } = D.leggi(r.answers);
+    return { cercaRicordi, famiglie: famiglie || [], ms: r.ms, costoUsd: r.costoUsd, probabilita: Object.fromEntries(['r_ricordi', ...Object.keys(D.FAMIGLIE).map((f) => `f_${f}`)].map((k) => [k, p(k)])) };
   }, casi);
 }
 export function paroleDi(modello, scrivi, { casi = CASI_TURNO } = {}) {
