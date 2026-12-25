@@ -442,3 +442,15 @@ Macchine più lente della corsa precedente (main fa la scheda nuova in 553 contr
 48 rossi, 933 casi non girati (su main 9bc74b317f, 51649906347: 46 rossi e 1385 non girati). Fuori dai rossi noti ne restano due: `testo-dei-siti:86`, che fallisce anche su main da solo, e `segreti-dopo-testi-lunghi:42`.
 
 Quest'ultima dà 290-296 ms contro un tetto di 150 in tutti e tre i tentativi. In locale 14 volte su 120 circa sul ramo, mai su 90 su main. La causa sta già su main: il pavimento legge il testo con `matchAll`, che clona l'espressione e ne ricerca il codice compilato nella memoria di V8. Dopo due raccolte complete senza usarla quella memoria è vuota e si ricompila tutto, due volte (testo a due byte e a un byte): circa 0,17 s in più. Con due raccolte forzate prima della misura main dà 278-387 ms su 5 giri su 5, il ramo 287-338. Il ramo ha un heap più piccolo e ogni tanto una raccolta in più capita proprio in mezzo alla prova. Chi tiene Filo aperto e incolla un testo lungo trova la stessa pausa in tutte e due le versioni. La prova non è stata toccata. Rimedio possibile, non fatto: tenere le espressioni già compilate invece di clonarle (47 `matchAll` in `pavimento.js`).
+
+## I 44 file che la suite di GitHub non raggiungeva, e la riunione con main 998adb2a75
+
+In locale, sulla riunione con main 998adb2a75: 468 passati, 9 rossi, 2 saltati. I nove sono rossi anche su main 998adb2a75 lanciati da soli: `trascina-in-chat:117`, `uscite-segreti:701`, `voce-chat:301`, `:335` e `:406`, `wallet-riconciliazione-politica:175`, `:213` e `:233`, `wallet-token-rifiutato:93`. La suite su main non arriva fin lì, per questo nessuno li aveva visti.
+
+Un giro lanciato per sbaglio su tutta la suite (2059 casi, da `a` a `cronologia-chat`) ha mostrato tre rossi non noti, confrontati con main 8 volte per lato:
+
+- `accoglienza-tasto-destro:43`: 7 su 8 sul ramo, 0 su main. La bolla compare prima e la prova leggeva le voci senza aspettare il menu. Dal ricaricamento al menu: ramo 0,8-2,0 s, main 1,7-2,4 s. Ora la prova lo aspetta.
+- `chat-esiti-e-conferme:390`: 4 su 8 sul ramo, 1 su main. Il riavvio finto arrivava a turno ancora aperto, e il turno riscriveva la memoria. Ora la prova aspetta la fine del turno. Con le due correzioni 24 su 24.
+- `aiuto-campi-segreti:551`: 0 su 8 da entrambe le parti a macchina scarica.
+
+`pavimentoIsolato:23` era un difetto del ramo: dopo il tentativo che rimanda le regole della privacy, la prima chiamata a un modello fatta prima della preparazione (2,5 s dopo l'avvio) le costruiva nel processo principale solo per scorrere i messaggi, 102-109 ms di fermo. Ora lo scorrimento non le costruisce: 7-14 ms, come main (7-9).

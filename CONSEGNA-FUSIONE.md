@@ -27,5 +27,6 @@ Tre cose da sapere:
 ## Per chi lancia la fusione
 
 Rossi d'ambiente già visti nel contenitore: `dipendenzeDelPacchetto:41`, `releasePagina:102` e `:149` (passano con electron-builder 26.18.1).
-Rosso anche su main: `menu-a-comparsa-riusato`, «dalla home Impostazioni e Profilo…».
+Rossi anche su main lanciati da soli: `menu-a-comparsa-riusato` («dalla home Impostazioni e Profilo…»), `testo-dei-siti:86`, `cookies-resta-connesso:964` e `:1211`, `trascina-in-chat:117`, `uscite-segreti:701`, `voce-chat:301`, `:335` e `:406`, `wallet-riconciliazione-politica:175`, `:213` e `:233`, `wallet-token-rifiutato:93`.
+Rosso ogni tanto, più spesso sul ramo: `segreti-dopo-testi-lunghi:42` (circa 290 ms contro 150). La pausa c'è già su main quando la memoria è appena stata ripulita; la causa è nel registro.
 Gli altri rossi della suite di GitHub, uno per uno, sono in fondo a `REGISTRO-VELOCITA.md`.
