@@ -549,7 +549,7 @@
       spenti: new Set(),
     });
     try {
-      await chrome.runtime.sendMessage({ type: MSG.TRANSLATE_FRAMES, mode: 'translate', runId });
+      await chrome.runtime.sendMessage({ type: MSG.TRANSLATE_FRAMES, mode: 'translate', runId, ...(daSola ? { daSola: true } : {}) });
     } catch (_) {}
     return runId;
   }
