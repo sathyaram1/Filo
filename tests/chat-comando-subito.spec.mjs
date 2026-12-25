@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { home, chiedi } from './helpers/chatFinta.mjs';
+import { semina } from './helpers/filoSeminato.mjs';
 
 const chiama = (id, name, args) => ({ id, name, arguments: JSON.stringify(args) });
 const BOTTARGA = ['cos\'è la bottarga e come si usa?', 'La bottarga sono uova di pesce salate. La pasta cuoce 10 minuti, poi si grattugia sopra.'];
