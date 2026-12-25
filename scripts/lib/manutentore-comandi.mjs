@@ -1,7 +1,7 @@
 // La tabella dei sottocomandi di scripts/manutentore.mjs: un sottocomando nuovo è una voce sola di COMANDI (più la sua riga
 // in USO), controllo ed esecuzione insieme. main() non ne nomina nessuno. Prove: tests/unit/manutentoreDiviso.test.mjs.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from './lanci-nascosti.cjs';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -262,7 +262,6 @@ async function contesti({ cmd, argv, cred, cartella, giorni, ...ctx }) {
   writeFileSync(file, testo, { encoding: 'utf8', mode: 0o600 });
   const messaggio = primoMessaggioChat(file, { classe: cred.classe || '' });
   if (argv.includes('--stampa')) { console.log(messaggio); return 0; }
-  const { spawnSync } = await import('node:child_process');
   // Su Windows `claude` è uno script .cmd: senza shell non parte; fuori da Windows si lancia diretto.
   const r2 = process.platform === 'win32'
     ? spawnSync('claude', [`"${messaggio.replace(/"/g, '')}"`], { stdio: 'inherit', shell: true })

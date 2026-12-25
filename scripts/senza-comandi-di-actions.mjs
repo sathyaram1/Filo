@@ -2,7 +2,7 @@
 // di Electron eseguono codice del ramo, che non deve cambiare ambiente, PATH o uscite dei passi che scrivono l'esito
 // (#2558). Gira dagli strumenti di main. Sentinella: tests/unit/comandiDiActions.test.mjs.
 
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from './lib/lanci-nascosti.cjs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { senzaComandiDiActions } from './lib/comandi-di-actions.mjs';

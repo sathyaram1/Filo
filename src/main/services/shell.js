@@ -212,7 +212,7 @@ function shellConfig(shell, sid, startCwd, { env, autoRun = true } = {}) {
     return {
       file: shell === 'bash' ? 'bash' : '/bin/sh',
       args: [],
-      options: { cwd: startCwd || undefined, windowsHide: true, ...ambiente },
+      options: { cwd: startCwd || undefined, ...ambiente },
       ready: `printf 'FILO_RDY_${sid}\\n'\n`,
       wrap: (command, n) => righePosix(command, sid, n),
       fineErr: true,
@@ -234,7 +234,7 @@ function shellConfig(shell, sid, startCwd, { env, autoRun = true } = {}) {
       file: process.env.ComSpec || 'cmd.exe',
       // /d salta l'AutoRun del registro: un suo `cd` porterebbe il comando dell'assistente fuori dalla sua cartella.
       args: autoRun ? ['/q', '/k'] : ['/d', '/q', '/k'],
-      options: { cwd: startCwd || undefined, windowsHide: true, env: { ...ambiente.env, [VALORI_CMD]: fileValori } },
+      options: { cwd: startCwd || undefined, env: { ...ambiente.env, [VALORI_CMD]: fileValori } },
       ready: `${PRELUDI_CODIFICA.cmd}prompt FILO_RDY_${sid}$_\r\necho FILO_RDY_${sid}\r\n`,
       wrap: (command) => {
         let { testo, file } = comandoPerCmd(command);
@@ -255,7 +255,7 @@ function shellConfig(shell, sid, startCwd, { env, autoRun = true } = {}) {
     return {
       file: 'wsl.exe',
       args,
-      options: { windowsHide: true, ...ambiente },
+      options: { ...ambiente },
       ready: `printf 'FILO_RDY_${sid}\\n'\n`,
       wrap: (command, n) => righePosix(command, sid, n),
       fineErr: true,
@@ -272,7 +272,7 @@ function shellConfig(shell, sid, startCwd, { env, autoRun = true } = {}) {
   return {
     file: 'powershell.exe',
     args: ['-NoLogo', '-NoProfile', '-Command', '-'],
-    options: { cwd: startCwd || undefined, windowsHide: true, ...ambiente },
+    options: { cwd: startCwd || undefined, ...ambiente },
     ready: `${PREPARA_STDIN_POWERSHELL}${PRELUDI_CODIFICA.powershell}"FILO_RDY_${sid}"\n`,
     wrap: (command) => righePowerShell(command, `FILO_META_${sid}`, comandoPerPowerShell),
   };
@@ -329,7 +329,7 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
   try {
     const programma = programmaIntero(cfg.file);
     if (!programma) throw new Error(`${cfg.file} non è nel PATH`);
-    proc = spawn(programma, cfg.args, cfg.options);
+    proc = spawn(programma, cfg.args, { ...cfg.options, windowsHide: true });
   } catch (err) {
     session.dead = true;
     session._spawnError = err.message || String(err);

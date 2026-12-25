@@ -39,6 +39,8 @@ on:
       - 'scripts/lib/fusibili-*.js'
       - 'scripts/controlla-fusibili.mjs'
       - 'src/shared/fusibiliDelPacchetto.js'
+      # Chi lancia codesign e gli altri programmi della ricetta (#3455).
+      - 'scripts/lib/lanci-nascosti.cjs'
       - 'assets/icons/icon-1024.png'
       # Il primo passo di questo lavoro E' la sentinella: se cambia lei, cambia
       # cosa questo lavoro controlla, e va rifatto girare.

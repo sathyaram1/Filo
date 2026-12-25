@@ -47,7 +47,7 @@ function marcaOrigine(file, { hostUrl, referrerUrl, incognito } = {}, sistema = 
     return new Promise((resolve) => {
       try {
         const esegui = sistema.execFile || require('node:child_process').execFile;
-        esegui('/usr/bin/xattr', ['-w', 'com.apple.quarantine', valoreQuarantena(), file], (err) => resolve(!err));
+        esegui('/usr/bin/xattr', ['-w', 'com.apple.quarantine', valoreQuarantena(), file], { windowsHide: true }, (err) => resolve(!err));
       } catch (_) { resolve(false); }
     });
   }

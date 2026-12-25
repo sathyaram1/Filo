@@ -1,7 +1,7 @@
 // La prova del test nuovo, senza modello (#2505): i casi nuovi o cambiati del ramo corsi senza il lavoro (rosso atteso) e
 // con (verde atteso). Non decide niente: scrive l'esito che la consegna porta. Prove: tests/unit/provaTestNuovi.test.mjs.
 
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from './lanci-nascosti.cjs';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync, copyFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';

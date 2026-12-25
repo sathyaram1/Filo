@@ -4,7 +4,7 @@
 
 import './lib/freno-letture.mjs';
 import { createRequire } from 'node:module';
-import { execFileSync, execSync } from 'node:child_process';
+import { execFileSync, execSync } from './lib/lanci-nascosti.cjs';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';

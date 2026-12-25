@@ -61,7 +61,7 @@
 //   richiesta che aspetta il sì dell'owner in Gestione. Qui si dice bene (messageForOwnerMerge) e si suona il
 //   campanello per la pagina già aperta (src/main/services/mergeApprovalSignal.js).
 
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from './lib/lanci-nascosti.cjs';
 import { existsSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';

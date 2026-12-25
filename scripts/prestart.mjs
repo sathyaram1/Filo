@@ -7,7 +7,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const run = (cmd, args) => spawnSync(cmd, args, { cwd: ROOT, stdio: 'inherit' });
+const run = (cmd, args) => spawnSync(cmd, args, { cwd: ROOT, stdio: 'inherit', windowsHide: true });
 
 const pull = run('git', [
   '-c', 'user.email=claude@local', '-c', 'user.name=claude-local',

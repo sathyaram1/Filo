@@ -2,12 +2,12 @@
 // Uso: node scripts/prima-richiesta.mjs [--transcript <file.jsonl>] [--json]   (senza, il transcript di chi lo lancia)
 // Ogni voce si pesa con una sessione annidata su Haiku: una trentina, pochi centesimi. Non stampa testi, solo nomi e numeri.
 
-import { execFile } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { trovaTranscript } from './session-report.mjs';
+import { execFile } from './lib/lanci-nascosti.cjs';
 import { misuraVoci, tabella, vociDellaPrima } from './lib/prima-richiesta.mjs';
 
 const RADICE = resolve(dirname(fileURLToPath(import.meta.url)), '..');

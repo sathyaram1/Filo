@@ -149,6 +149,7 @@ export const ghVero = (args, { su } = {}) => {
   try {
     return execFileSync('gh', args, {
       encoding: 'utf8', stdio: ['ignore', uscita, 'pipe'], timeout: 60_000, maxBuffer: 64 * 1024 * 1024,
+      windowsHide: true,
     });
   } finally {
     if (su) closeSync(uscita);

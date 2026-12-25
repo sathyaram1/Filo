@@ -92,7 +92,7 @@ const tmpZip = join(os.tmpdir(), ZIP_NAME);
 function curlTo(url, dest, label) {
   log(`scarico Electron v${version} da ${label} con curl…`);
   try {
-    execFileSync('curl', ['-sSL', '--fail', '--max-time', '300', '-o', dest, url], { stdio: ['ignore', 'ignore', 'inherit'] });
+    execFileSync('curl', ['-sSL', '--fail', '--max-time', '300', '-o', dest, url], { stdio: ['ignore', 'ignore', 'inherit'], windowsHide: true });
     return dest;
   } catch (e) {
     log(`  download da ${label} fallito: ${e && e.message ? e.message : e}`);
@@ -139,7 +139,7 @@ log('estraggo in node_modules/electron/dist…');
 try {
   rmSync(DIST, { recursive: true, force: true });
   mkdirSync(DIST, { recursive: true });
-  execFileSync('unzip', ['-q', '-o', zip, '-d', DIST], { stdio: ['ignore', 'ignore', 'inherit'] });
+  execFileSync('unzip', ['-q', '-o', zip, '-d', DIST], { stdio: ['ignore', 'ignore', 'inherit'], windowsHide: true });
   // niente newline: isInstalled() confronta path.txt in modo esatto con 'electron'
   writeFileSync(join(ELECTRON_DIR, 'path.txt'), PLATFORM_PATH);
   chmodSync(join(DIST, PLATFORM_PATH), 0o755);

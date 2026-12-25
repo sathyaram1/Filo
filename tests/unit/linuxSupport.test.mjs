@@ -21,7 +21,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { readFileSync, existsSync } from 'node:fs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 
@@ -447,6 +447,19 @@ test('il lavoro che apre davvero il pacchetto riparte se si tocca il pezzo che l
   for (const f of ['scripts/lib/fusibili-pacchetto.js', 'scripts/lib/fusibili-electron.js', 'scripts/controlla-fusibili.mjs', 'src/shared/fusibiliDelPacchetto.js']) {
     assert.ok(copre(linux, f), `«Verifica build Linux» non riparte quando cambia ${f}`);
     assert.ok(copre(osservati('verifica-mac.yml'), f), `«Verifica build Mac» non riparte quando cambia ${f}`);
+  }
+  // Un pezzo nuovo della ricetta entra negli elenchi da sé: si seguono i require dai ganci di package.json (#3455).
+  const { beforePack, afterPack } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).build;
+  const ricetta = new Set([beforePack, afterPack]);
+  for (const f of ricetta) {
+    for (const [, spec] of readFileSync(join(ROOT, f), 'utf8').matchAll(/require\(\s*'(\.[^']+)'\s*\)/g)) {
+      ricetta.add(relative(ROOT, require.resolve(join(ROOT, dirname(f), spec))).replace(/\\/g, '/'));
+    }
+  }
+  assert.ok(ricetta.has('scripts/lib/lanci-nascosti.cjs'), 'la ricetta si segue fino a chi lancia i programmi');
+  for (const [nome, altroSistema] of [['verifica-linux.yml', 'scripts/after-pack-mac.js'], ['verifica-mac.yml', 'scripts/after-pack-linux.js']]) {
+    const scoperti = [...ricetta].filter((f) => f !== altroSistema && !copre(osservati(nome), f));
+    assert.deepEqual(scoperti, [], `${nome} non riparte quando cambiano questi pezzi della ricetta`);
   }
 });
 
