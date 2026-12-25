@@ -739,7 +739,7 @@
           const t = testo(x && x.testo);
           if (t.trim()) { nonFidato = true; daFuori(t, testo(x.fonte) || 'dalle pagine visitate'); }
         }
-      } else if (type === 'BLUETOOTH' || type === 'WIFI') {
+      } else if (type === 'BLUETOOTH' || type === 'WIFI' || type === 'LEGGI_COMPUTER') {
         // I nomi di reti e dispositivi li sceglie chi li possiede, anche un vicino (#2305): come nella sezione SISTEMA.
         if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
         const nomi = global.SN_SISTEMA.nomiLetti(out);
