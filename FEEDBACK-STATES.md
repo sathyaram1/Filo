@@ -1125,7 +1125,9 @@ cadevano, il lavoro restava fermo per sempre (#256, #567, #663, #667). Adesso
   prima richiesta, né una che il cancello ha già contato rifiutandola (#3836), né una
   prova mai accesa e senza un guasto scritto (#3699): il giro non l'ha guardata, quindi
   il lavoro resta in attesa e non va all'owner. Dopo tre rilanci così di fila si apre un
-  allarme in Gestione, uno solo finché resta aperto;
+  allarme in Gestione, uno solo finché resta aperto. Un giro che si interrompe su un lavoro
+  per un errore lo scrive come guasto, e la nota dell'arenato riporta il guasto o, se non
+  ce n'è uno, a che punto l'ultimo tentativo si è fermato (#3840);
 - gli esiti del cancello, quando la fusione la chiede il server: fuso → `done` con nota;
   L5 → richiesta d'approvazione e `design` (`statusReason: l5`); conflitto, unit rossi o
   parte server da fare → giro della routine, non il riallineamento del server, che
