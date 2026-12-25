@@ -109,12 +109,11 @@ test('saldo, computer e vettori muti per cinque secondi: il modello della chat v
   test.setTimeout(90_000);
   const page = await home(app);
   await semina(app, VECCHIE);
-  await prepara(app, { corsia: { ms: 100, regole: [] } });
+  await prepara(app, { giri: DUE, corsia: { ms: 100, regole: [] } });
   await indicizza(app);
   // Un messaggio prima: il primo di una sessione apre anche i file, e non è il caso di questa prova.
   await manda(page, 'ciao');
-  await finito(page);
-  await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+  await risposto(page, 'Prima risposta.');
   await app.evaluate(() => {
     const muto = () => new Promise((r) => setTimeout(() => r(null), 5_000));
     globalThis.SN_LIMITE_MAIN.leggi = muto;
