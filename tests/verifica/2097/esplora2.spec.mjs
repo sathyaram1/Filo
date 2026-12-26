@@ -14,6 +14,10 @@ test('scuro', async ({ app, shell, openTab, testServer }) => {
   await app.evaluate(({ BrowserWindow }) => { const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs; tm.schedeInAlto.mostra(); });
   await page.waitForTimeout(800);
   const fila = app.windows().find((w) => w.url().startsWith('filo://shell/fila-schermo-intero.html'));
+  await fila.emulateMedia({ colorScheme: 'dark' }); await shell.emulateMedia({ colorScheme: 'dark' });
+  await page.waitForTimeout(500);
+  console.log('shell', await col(shell));
+  await shell.screenshot({ path: 'tests/.shots/shell-scura.png' });
   if (fila) { console.log('fila', await col(fila)); await fila.screenshot({ path: 'tests/.shots/fila-scura.png' }); }
   expect(1).toBe(1);
 });
