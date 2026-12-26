@@ -16,6 +16,7 @@
     SALVA_APPUNTO: 'note',
     SALVA_LEZIONE: 'pin',
     INVIA_FEEDBACK: 'feedback',
+    RITIRA_FEEDBACK: 'feedback',
     CERCA_WEB: 'searchWeb',
     IMMAGINI_WEB: 'image',
     GENERA_IMMAGINE: 'image',
