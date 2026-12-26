@@ -1,6 +1,5 @@
 // Giro 1 — la regola scritta che ha prodotto il blocco non deve più prescriverlo.
-// Il pattern è la casa della regola e la specifica del canale la racconta: se dicono ancora che il rifiuto della
-// fusione rimette il lavoro in verifica, il prossimo che tocca il cancello la rimette al suo posto.
+// La specifica del canale racconta la regola: se dice ancora che il rifiuto della fusione rimette il lavoro in verifica, il prossimo che tocca il cancello la rimette al suo posto.
 
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
