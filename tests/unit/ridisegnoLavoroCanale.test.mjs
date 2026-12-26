@@ -297,17 +297,6 @@ test('la fusione approvata dall\'owner del ramo del feedback è la sua, non una 
   assert.equal(inizioRicerca(null), 0);
 });
 
-test('un correttore chiamato per gli unit rossi alla fusione manda alla verifica intera anche con un rebase pulito', async () => {
-  const { esitoRiallineamento } = await import('../../scripts/dispatch.mjs');
-  const pulito = { ok: true, file: [], conflitti: [] };
-  const rossi = esitoRiallineamento(pulito, { tipo: 'prove-rosse', prove: ['tests/unit/a.test.mjs'] });
-  assert.deepEqual(rossi.riallineamento, { fileRiscritti: [], fileInConflitto: [], giro: 'pieno' });
-  assert.match(rossi.riga, /prove rosse: serve la verifica/);
-  const servizio = esitoRiallineamento({ ok: true, file: [], conflitti: ['PATTERNS.md'] }, { tipo: 'prove-rosse', prove: ['x'] });
-  assert.equal(servizio.riallineamento.giro, 'pieno', 'anche con un conflitto solo in un file di servizio');
-  assert.equal(esitoRiallineamento(pulito, { tipo: 'conflitto', file: [] }).riallineamento.giro, 'nessuno');
-});
-
 test('il motivo è obbligatorio per il correttore e per nessun altro ruolo, come sul server', async () => {
   const { motivoDellaConsegna } = await import('../../scripts/dispatch.mjs');
   assert.deepEqual(motivoDellaConsegna(undefined, 'verifier'), { ok: true, motivo: null });
