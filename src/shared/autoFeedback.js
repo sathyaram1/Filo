@@ -433,7 +433,32 @@
     + '|nuov[oaie]|ultim[oaie]|prim[oaie]|second[oaie]|prossim[oaie]|precedent[ei]|stess[oaie]|grand[ei]|piccol[oaie]|fort[ei]|pian[oaie]|alt[oaie]|bass[oaie]'
     + '|scur[oaie]|chiar[oaie]|acces[oaie]|spent[oaie]|chius[oaie]|apert[oaie]|massimo|minimo|centro|destra|sinistra|indietro|avanti|pausa|muto|intero|dopo'
     + '|domani|oggi|stasera|stanotte|domattina|mattina|mattino|sera|notte|mezzogiorno|mezzanotte|lunedi|martedi|mercoledi|giovedi|venerdi|sabato|domenica'
-    + '|second[oi]|minut[oi]|or[ae]|giorn[oi]|settiman[ae]|fa)$');
+    + '|second[oi]|minut[oi]|or[ae]|quart[oi]|giorn[oi]|settiman[ae]|fa)$');
+  // Il resto di un orario o di una durata, non un'altra cosa: «alle 7 e un quarto», «alle 6 e 30 per la palestra».
+  const ORA = '(?:\\d{1,2}|una|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici|mezzogiorno|mezzanotte|or[ae]|minut[oi])';
+  const RESTO_DELL_ORA_RE = new RegExp(`(?<=(?<![a-z0-9])${ORA}) (?:e|ed) (?=(?:(?:un|tre) quart[oi]|mezz[oa]|\\d{1,2}`
+    + '|cinque|dieci|quindici|venti|venticinque|trenta|trentacinque|quaranta|quarantacinque|cinquanta|cinquantacinque)'
+    + '(?=$|[,.;:!?\\n]| (?:minut|second|(?:di|del|della|da|dal|con|in|a|al|domani|domattina|oggi|stasera|stanotte|ogni|e|ed|che|poi|per(?! \\d))(?![a-z]))))', 'g');
+  // Due orari sono due sveglie: «alle 7 e alle 8», «una alle 7 e una alle 8».
+  const A_UN_ORA_RE = /(?<![a-z])all(?:e |')\s?[a-z0-9]/;
+  const UN_ALTRA_RE = /^(?:un|uno|una|un altro|un'altra) (?:all(?:e|'|a)|di|da|tra|fra|per)(?![a-z])/;
+  // Una qualità in più della cosa di prima: «sfondo blu e nero», «più piccola e trasparente».
+  const QUALITA_RE = new RegExp('^(?:(?:piu|meno|molto|poco|un po|tutt[oaie]|anche|quasi) )*(?:bianc|ner|ross|verd|blu|azzurr|celest|giall|arancion|viola?|rosa|marron|grigi|beige|turches'
+    + '|dorat|argentat|tond|cald|fredd|tenu|morbid|semplic|sottil|leggibil|spess|larg|strett|vivac|scur|chiar|grand|piccol|pulit|elegant|trasparent|brillant|opac)[a-z]{0,3}(?: (?:chiar|scur)[oaie])?$');
+  // Il motivo di un comando non aspetta risposta: «aumenta la luminosità, non vedo niente».
+  const MOTIVO_RE = new RegExp(`^(?:(?:${APERTURE}|che|perche|tanto) )*(?:`
+    + 'non (?:ci |si |lo |la |li |le )?(?:(?:vedo|sento|leggo|vede|sente|legge)|riesco a (?:veder|legger|sentir|dormir|concentrar)[a-z]*)(?: (?:niente|nulla|bene|piu|quasi|molto|tanto))*'
+    + '|mi (?:brucia|bruciano|fa male|fanno male|stanca|stancano|da fastidio|danno fastidio|distrae|distraggono|acceca)(?: [a-z\']+){0,3}'
+    + '|ho (?:sonno|freddo|fretta|(?:un po di )?mal di testa|gli occhi stanchi|una riunione|ospiti)'
+    + '|(?:devo|vado a|sto per) (?:dormire|uscire|andare|lavorare|studiare|leggere|riposare|concentrarmi|partire|telefonare|mangiare|cucinare|pagare)(?: [a-z\']+){0,3}'
+    + '|sto (?:telefonando|dormendo|lavorando|studiando|leggendo|registrando|parlando)(?: [a-z\']+){0,3}'
+    + '|(?:(?:e|c\'e|fa) )(?:troppo|troppa|molto) [a-z]+(?: [a-z\']+){0,2}|(?:e|sono) (?:tardi|buio|notte|stanc[oa]|di fretta|in riunione|al telefono|al buio|a letto))$');
+  const nonChiede = (p) => SOLO_CORTESIA_RE.test(p) || MOTIVO_RE.test(p.replace(/ɛ/g, 'e'));
+  // Verbi che fanno una cosa per ogni nome («apri youtube e gmail»), e verbi che un'azione sola fa su tutto l'elenco.
+  const UNO_PER_NOME_RE = new RegExp(`^(?:(?:${APERTURE}|mi) )*(?:apri|riapri|vai|passa|accendi|riaccendi|spegni|attiva|disattiva|avvia)${ENCLITICHE}(?! (?:l[aei] )?(?:tutt[ei] l[ei] )?sched[ae] d)(?![a-z])`);
+  const SU_TUTTO_L_ELENCO_RE = new RegExp(`^(?:(?:${APERTURE}|mi) )*(?:blocca|blocchi|sblocca|nascondi|mostra|togli|leva|disattiva|attiva|rimuovi|elimina|cancella|silenzia|chiudi|ferma)(?![a-z])`);
+  const NOME_COL_SUO_ARTICOLO_RE = new RegExp(`^(?:il |lo |la |l'|i |gli |le )(?!${NOMI_DI_PAROLE})[^\\s']+(?: [^\\s']+)?$`);
+  const VERSO_UN_POSTO_RE = /^(?:su|a|in) [^\s']+$/;
   const CHIEDE_CORTESE_RE = new RegExp(`^(?:${CORTESE}|mi serv[a-z]*|ho bisogno)\\s`);
   const VA_IN_UN_POSTO_RE = /^(?:apri|riapri|chiudi|richiudi|(?:vai|passa|torna|porta(?:mi)?) (?:su|a|in))\s+[^\s']+(?:\s+[^\s']+)?$/;
   const IMPERATIVO_IGNOTO_RE = /^[a-z]{3,}\s+/;
