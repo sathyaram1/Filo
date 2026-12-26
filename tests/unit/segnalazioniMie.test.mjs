@@ -98,7 +98,10 @@ test('mandata, inviata, risolta: la voce cambia stato e lo dice alle pagine aper
 
 test('#1400 ritirata: resta scritto che l’ha chiusa chi l’ha mandata, e non si va più a chiederne lo stato', async () => {
   await M.registra({ id: 'sub-rit', testo: 'ripensato' });
-  await M.inviata('sub-rit', { feedbackId: 'fbRit' });
+  await M.inviata('sub-rit', { feedbackId: 'fbRit', mittente: 'segno-1' });
+  // #1742: il segno di chi l'ha mandata regge un riavvio, o domani «Ritira» sparirebbe.
+  M = avvia();
+  assert.equal((await M.elenco()).find((x) => x.id === 'sub-rit').mittente, 'segno-1');
   assert.ok((await M.numeri()).aperti.includes('fbRit'));
   await M.ritirata('sub-rit');
   const stato = async () => (await M.elenco()).find((x) => x.id === 'sub-rit').stato;
