@@ -486,10 +486,14 @@ function emitModule({ docs, glossary }) {
   // lo dice in chiaro, nominandolo: prima tornava l'elenco e basta, che a valle
   // si legge come una risposta qualunque — l'agente chiedeva «privacy», riceveva
   // «disponibili: models» e rispondeva lo stesso, a memoria (#515).
-  function asText(id) {
+  // \`inUso\` ({ funzione: id }): i modelli di adesso, per le funzioni che il documento nomina (\`doc.modelli\`).
+  function asText(id, inUso = {}) {
     const key = String(id == null ? '' : id).replace(/\\s+/g, ' ').trim().toLowerCase().slice(0, 120);
     const doc = get(key);
-    if (doc) return doc.title + (doc.updated ? ' — aggiornato ' + doc.updated : '') + '\\n\\n' + doc.text;
+    if (doc) {
+      const testo = (doc.modelli || []).reduce((t, m) => t.split(m.nome).join(nomeModello(m, inUso[m.funzione])), doc.text);
+      return doc.title + (doc.updated ? ' — aggiornato ' + doc.updated : '') + '\\n\\n' + testo;
+    }
     // La nota è la risposta voluta dall'owner: va riferita com'è, perché sui
     // numeri non vuole impegni prima dei pagamenti (#888).
     const voce = NAV.find((n) => n.id === idDi(key) && n.nota);
