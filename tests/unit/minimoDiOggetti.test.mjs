@@ -1,6 +1,5 @@
 // Sentinella della regola «minimo di oggetti, e di tipi diversi» (#2384): la regola dell'owner sta nel file di design
 // con le sue parole, e il conto oggetto per oggetto arriva sia a chi scrive sia a chi verifica.
-// Il racconto: patterns/ogni-schermata-ha-il-minimo-di-oggetti-e-di-tipi-diversi.md.
 
 import '../helpers/senzaSessione.mjs';
 import test from 'node:test';
