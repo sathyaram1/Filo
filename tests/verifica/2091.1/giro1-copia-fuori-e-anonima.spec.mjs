@@ -40,10 +40,9 @@ async function porta(app, anonima, titolo, tappe, foto) {
   while (!finito) {
     const v = await vista(app, anonima);
     if (v) visti.push(v);
-    if (visti.length === 25) {
-      await app.evaluate(({ BrowserWindow }) => { for (const w of BrowserWindow.getAllWindows()) if (w.webContents.getURL().includes('anteprima.html')) w.setOpacity(1); });
-      Gesti.fotografaSchermo(path.join(SHOTS, `verifica-2091-1-${foto}.png`));
-    }
+    // Nelle prove le finestre figlie sono trasparenti: per la fotografia la copia si rende visibile.
+    if (visti.length === 5) await app.evaluate(({ BrowserWindow }) => { for (const w of BrowserWindow.getAllWindows()) if (w.webContents.getURL().includes('anteprima.html')) w.setOpacity(1); });
+    if (v && visti.length % 30 === 25) Gesti.fotografaSchermo(path.join(SHOTS, `verifica-2091-1-${foto}-${visti.length}.png`));
   }
   await gesto;
   await expect.poll(() => vista(app, anonima), { timeout: 3000 }).toBe(null);
