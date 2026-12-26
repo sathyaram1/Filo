@@ -122,6 +122,17 @@ test('una scelta e un ritorno fatti in incognito valgono anche fuori', async ({ 
   expect([s.theme, s.tabPreview.enabled]).toEqual(['system', true]);
 });
 
+test('una voce di sicurezza vera è rifiutata anche col messaggio diretto dell\'owner', async ({ app, openTab }) => {
+  await daOwner(app);
+  const page = await openTab('filo://preferences/preferences.html');
+  for (const [voce, valore] of [['security.blockPopups', false], ['autonomia.livello', 'automatico'], ['terminal.enabled', true]]) {
+    const no = await page.evaluate((m) => chrome.runtime.sendMessage({ type: SN_MSG.MSG.PARTENZE_CAMBIA, ...m }), { voce, valore });
+    expect(no.ok, voce).toBe(false);
+    expect(no.error, voce).toContain('solo con una versione nuova');
+  }
+  expect(stato.scritture).toBe(0);
+});
+
 test('la spiegazione di «In prova» dice la forma messa dall\'owner', async ({ app, openTab }) => {
   const prova = await app.evaluate(() => (globalThis.SN_PROVE ? globalThis.SN_PROVE.aperte().map((p) => ({ i: p.impostazione, part: p.partenza, forme: p.forme })) : []));
   console.log('prove', JSON.stringify(prova));
