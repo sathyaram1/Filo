@@ -189,8 +189,7 @@ Le prove di un **giro di verifica** (`tests/verifica/<numero>`) le corre chi
 verifica, una volta per giro, ed escono prima della fusione. Come si lanciano:
 `patterns/le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md`.
 
-Se la verifica non è possibile, dichiaralo: «implementato ma non verificato
-perché X».
+Se non si può verificare, dichiaralo: «implementato ma non verificato perché X».
 
 Prima di scrivere una prova o uno strumento: `docs/sviluppo.md` § Regole.
 
