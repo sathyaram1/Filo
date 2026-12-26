@@ -476,9 +476,8 @@ export function buildPayload(bucket, ctx = {}) {
           historyDropped: Number(ctx.historyDropped) || 0,
         };
       }
-      // Riallineamento del ramo: il lavoro era già verificato, quindi niente serie. Il perché lo scrive il server
-      // (conflitto, o unit rossi sulla fusione con l'elenco dei test, #929): senza, chi riallinea non sa perché la fusione
-      // si è fermata. Quei test non li corregge lui (#1204).
+      // Riallineamento del ramo: il lavoro era già verificato, quindi niente serie. Il perché (il conflitto) lo scrive il
+      // server: senza, chi riallinea non sa perché la fusione si è fermata.
       return {
         case: 'riallineamento',
         branch: bucket.branch,
