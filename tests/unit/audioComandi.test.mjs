@@ -172,14 +172,16 @@ function schede(...date) {
   return tabs;
 }
 // Gli eventi che ogni comando scrive nel filo, con la forma che accaduti.js gli dà.
+// La porta vera del registro (accaduti.js), col disco finto: gli eventi escono come li legge il blocco del messaggio dopo.
 function registro(t) {
-  const Accaduti = require('../../src/main/services/accaduti.js');
+  for (const f of ['filoEventi', 'filoAccaduti']) require(`../../src/shared/${f}.js`);
+  const EV = globalThis.SN_FILO_EVENTI;
   const eventi = [];
-  t.mock.method(Accaduti, 'comandoSistema', (q, r) => {
-    const { cosa, ...parametri } = q;
-    eventi.push({ tipo: 'azione', id: `e${eventi.length}`, ts: new Date().toISOString(), autore: 'utente', nome: cosa.toUpperCase(), parametri, esito: { eseguita: r.ok === true, ...(r.frase ? { errore: r.frase } : {}) } });
-  });
-  return eventi;
+  t.mock.method(require('../../src/main/services/ilFilo.js'), 'transazione', async (fn) => fn({
+    evento: (tipo, campi, opz) => EV.crea(tipo, campi, { ...opz, dispositivo: 'd' }),
+    scrivi: (lista) => { eventi.push(...lista); },
+  }));
+  return { eventi, scritti: () => new Promise((r) => { setImmediate(() => setImmediate(r)); }) };
 }
 
 test('di una pagina delicata il modello e il registro vedono solo il sito, la home il titolo; e quel nome la ritrova', async (t) => {
