@@ -37,7 +37,14 @@ const dip = {
   scarica: (u, o) => PageRead._dip.scarica(u, o),
   chiedi: (o) => require('./chiamateModello').handleAIRequest(o),
   impostazioni: () => require('./impostazioniEffettive').getEffectiveSettings(),
+  // Una scheda che tace (un avviso del sito aperto, una pagina occupata) non tiene ferma la raccolta.
+  tempoScheda: 10000,
+  // Quanto si aspettano, dopo «Ferma», i commenti già raccolti.
+  attesaStop: 1000,
 };
+const MODI = () => globalThis.SN_CONST.COMMENTI_TUTTI;
+const PERICOLO = 'sito segnalato come pericoloso';
+const INTERROTTA = 'la raccolta è stata interrotta';
 
 let sorgenti = '';
 function codiceDellaRaccolta() {
