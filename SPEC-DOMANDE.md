@@ -54,7 +54,7 @@ Una **domanda** è una scelta che spetta all'owner. Un **biglietto** è il perme
 
 **4.2 Suite e versione stabile.** È stabile solo una versione con la suite completa verde. L'audit di sicurezza apre feedback fino a priorità 2: alla 3 li porta solo l'owner.
 
-**4.3 Manutentore.** Regole in `docs/SPEC-MANUTENTORE.md`. Non riceve testo non fidato, non scrive codice, non risponde al posto dell'owner e non allenta le proprie guardie.
+**4.3 Manutentore.** Regole in `routines/roles/manutentore.md` e `FEEDBACK-STATES.md` § 3b. Non riceve testo non fidato, non scrive codice, non risponde al posto dell'owner e non allenta le proprie guardie.
 
 **4.4 Sprechi.** Contesto inutile, lavoro a vuoto e cache scaduta sono indizi, non obiettivi.
 
