@@ -44,7 +44,7 @@ In chiaro esce solo aperto o chiuso. Un attacco risulta aperto: chi l'ha mandato
 
 ### 3b. Il manutentore
 
-Decide le priorità e sblocca i guasti. Non scrive codice e non risponde al posto dell'owner. Poteri in `docs/SPEC-MANUTENTORE.md` § 3; il fermo su un guasto suo al § 7.
+Decide le priorità e sblocca i guasti. Non scrive codice e non risponde al posto dell'owner. Fermo su un guasto suo, lo accendono solo la decisione del mattino e l'owner. Il resto in `routines/roles/manutentore.md`.
 
 ### 3c. Priorità e fila
 
