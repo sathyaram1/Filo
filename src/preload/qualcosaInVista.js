@@ -71,6 +71,8 @@ function qualcosaInVista(win) {
     return false;
   };
 
+  const scaricato = () => false;
+
   // Un gradiente vale per i suoi colori, un'immagine quando è arrivata.
   const sfondoArrivato = (s) => {
     if (s === 'none') return false;
