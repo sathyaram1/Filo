@@ -2373,7 +2373,7 @@
 
   /**
    * L'ultima sezione ricordata, con la scheda di ogni sezione, validata: una parte storta butta tutto,
-   * perché una scelta ricordata a metà torna come un'altra (patterns/una-scelta-ricordata-si-ricorda-intera.md). PURA.
+   * perché una scelta ricordata a metà torna come un'altra. PURA.
    */
   function leggiSceltaSezione(raw) {
     let v = raw;
