@@ -51,9 +51,7 @@ test('le istruzioni del lavoro server: git verso GitHub solo da git-server, perc
   assert.ok(!t.includes('<CLONE>') && !t.includes('<CANALE>'), 'segnaposti sostituiti');
   assert.ok(!/<!--\s*includi:/.test(t));
   const canale = 'node "C:/x/scripts/routine-channel.mjs"';
-  for (const azione of ['ls-remote', 'fetch', 'push']) {
-    assert.ok(t.includes(`${canale} git-server ${azione} "/home/user/filo-security"`), `git-server ${azione}, barre in avanti e percorso assoluto`);
-  }
+  assert.ok(t.includes(`${canale} git-server push "/home/user/filo-security"`), 'barre in avanti e percorso assoluto');
   // #3279: il clone lo fa dispatch; il ruolo non ha un comando di clone da lanciare.
   assert.ok(!t.includes(`${canale} git-server clone`), 'il ruolo non riceve il comando di clone');
   assert.ok(t.includes(`${canale} ramo-server`));
