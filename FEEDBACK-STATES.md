@@ -1109,12 +1109,11 @@ dashboard scriveva "in attesa di ripresa". Adesso:
 ### 6c. I lavori approvati e mai fusi (#715, dal 2026-10-15)
 
 `revision_security` con verifica `pass` e sicurezza `pass` (o `saltato` dall'owner)
-non ha ruolo in `select`: dal #1207 la fusione la porta il server, che accende su GitHub
-gli unit sulla coppia (punta del ramo, main di adesso), ne legge l'esito e solo allora
-chiede al cancello (`channel.mergeFromState`: niente biglietto né modello, ramo e verdetti
-dallo stato registrato, stessa decisione del cancello). Se la prova o la richiesta
-cadevano, il lavoro restava fermo per sempre (#256, #567, #663, #667). Adesso
-(`recuperaFusioni` in `functions/src/routine/stall.js`):
+non ha ruolo in `select`: lo fonde il giro delle fusioni del server, ogni cinque minuti e
+senza prove (#4058, `docs/ROUTINE-AUTH-SPEC.md`), chiedendo al cancello
+(`channel.mergeFromState`: niente biglietto né modello, ramo e verdetti dallo stato
+registrato). Se la richiesta cade, il lavoro non resta fermo per sempre (#256, #567, #663,
+#667; `recuperaFusioni` in `functions/src/routine/stall.js`):
 
 - il **pacemaker**, nello stesso giro degli arenati (§6a), prende chi è così da più di
   un'ora senza semaforo vivo e senza domanda che blocca. L'ora parte dal più recente fra
