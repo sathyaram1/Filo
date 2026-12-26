@@ -513,8 +513,8 @@
   // Accanto al budget di un turno e al tetto di un esito: un turno che usa tutto il budget, con ogni richiesta alla soglia
   // (il caso peggiore: sotto, la compattazione la riporta giù), e un esito al tetto la prima volta e nei messaggi dopo.
   const cifraUsd = (usd) => usd.toLocaleString('it-IT', { useGrouping: true, maximumFractionDigits: usd < 0.1 ? 3 : 2 });
-  function stimaBudget({ budget, esito, soglia, base = USO.base, prezzoChat, prezzoPer = (p) => p, uso = USO } = {}) {
-    if (!prezzoChat || !(budget > 0)) return null;
+  function stimaBudget({ budget, esito, soglia, base = parteFissaDiOggi(), prezzoChat, prezzoPer = (p) => p, uso = USO } = {}) {
+    if (!prezzoChat || !(budget > 0) || !(base > 0)) return null;
     const u = { ...USO, ...(uso || {}) };
     const richiesta = Math.max(base + u.perMessaggio, limiti({ soglia, base, turno: u.perMessaggio }).soglia);
     const giri = Math.max(1, Math.floor(budget / richiesta));
