@@ -10,7 +10,7 @@ const { perimetroNote } = await import('../../scripts/lib/verifier-scope.mjs');
 const CRITICA = 'FAIL tecnico, non di qualità: gli unit test sono ROSSI sul risultato della fusione del ramo con main.\n'
   + '  - tests/unit/somma.test.mjs › somma due numeri';
 
-test('chi riallinea per unit rossi riceve l\'elenco, e il testo gli dice di elencarli senza correggerli', () => {
+test('chi riallinea per unit rossi riceve l\'elenco', () => {
   const bucket = { role: 'fixer', branch: 'worker/X', id: 'X', num: '#1204' };
   const payload = buildPayload(bucket, serverCtx(bucket, { payload: { feedback: { text: 't' }, critique: CRITICA } }));
   assert.equal(payload.case, 'riallineamento');
