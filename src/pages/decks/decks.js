@@ -658,7 +658,7 @@
     $('statBudget').innerHTML = rows.join('');
   }
 
-  // Il calcolatore di probabilità (§9.3) sta in probabilita.js: qui gli si passa il mazzo aperto.
+  // Il calcolatore di probabilità sta in probabilita.js: qui gli si passa il mazzo aperto.
   const Prob = window.SN_DECK_PROB.crea({
     $, esc, mazzo: () => current, carte: () => cardsById, visibile: () => detailState === 'stats',
   });
