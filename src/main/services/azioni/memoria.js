@@ -215,10 +215,12 @@ async function azioneSvuotaCache(action) {
   return { executed: ok, kept: false, output: ok ? { svuotata: true } : { errore: 'la cache non si è svuotata del tutto' } };
 }
 
-async function azioneCancellaMemoria(action) {
-  // Livello 3: l'utente ha già digitato «conferma». Azzera i moduli di memoria, memorie per argomento comprese.
-  // Irreversibile.
+async function azioneCancellaMemoria(action, { chatId, chatNelFilo } = {}) {
+  // Livello 3: l'utente ha già digitato «conferma». Azzera i moduli di memoria, memorie per argomento comprese, e il
+  // diario delle conversazioni. Irreversibile.
   try {
+    // Per primo: ferma anche la compattazione in corso, che riscriverebbe righe e memorie dopo lo svuotamento.
+    const diario = await Diario().svuota({ chat: chatId || chatNelFilo || null });
     // Lette prima di svuotare: servono a toglierle dalle copie dei turni passati (#3267).
     const cerano = [
       ...Object.values(await FiloMem.getMemory()).filter((v) => typeof v === 'string').flatMap((v) => v.split(/\r?\n/)),
