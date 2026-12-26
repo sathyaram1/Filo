@@ -179,7 +179,9 @@ anche un lavoro dell'iter (`manageTabFor` con `opts.fusioni`), e lì «→ In co
   che cambiano fermano il lavoro con una domanda di processo al manutentore
   (all'owner, `loop`, a manutentore spento). Anche la verifica manda al
   correttore, oltre il bilancio, gli unit rossi del ramo che metterebbe da
-  parte o che i suoi controlli hanno visto, e solo quelli (#2704.1). Regola
+  parte o che i suoi controlli hanno visto, e solo quelli (#2704.1). Le note
+  del rifiuto e la lettura del manutentore dicono quanti rossi e in quali file:
+  i titoli, che scrive il ramo, stanno nei rilievi del correttore. Regola
   nel server, `functions/src/routine/rossiDelRamo.js`.
 - `design` —fusione bloccata da L5, approvata dall'owner e finita in conflitto→
   `revision_capability` in DUE passi: la riapertura `design → todo` a nome
