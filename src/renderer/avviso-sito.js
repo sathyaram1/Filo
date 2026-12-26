@@ -6,7 +6,8 @@
   if (!api) return;
   const PAROLA = 'confermo';
   // Il «Continua» del sospetto chiude l'avviso con un tasto solo: comparso mentre l'utente scriveva o cliccava nella
-  // pagina, non deve prendersi l'Invio o il clic che erano per lei.  const ARMA_MS = 1000;
+  // pagina, non deve prendersi l'Invio o il clic che erano per lei.
+  const ARMA_MS = 1000;
   // Oltre all'attesa più lunga dell'età, che manda il main, il tempo per aprire il link quando arriva.
   const MARGINE_ATTESA_MS = 4000;
   const root = document.documentElement;
