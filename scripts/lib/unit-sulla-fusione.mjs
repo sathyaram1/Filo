@@ -65,11 +65,9 @@ export function rossiDa(righe, root) {
 
 /**
  * L'esito della prova. PURA. `fusione`/`main` sono { ok, rossi }; senza `main` e con la fusione rossa risponde
- * `{ serveMain: true }`. Rosso anche su main: si fonde lo stesso (un main rotto non deve fermare tutte le fusioni),
- * salvo che la fusione rompa test che su main passano.
+ * `{ serveMain: true }`. Rosso anche su main: non è del ramo, salvo che la fusione rompa test che su main passano.
  */
-export function decidiEsito({ contenuto = false, conflitto = null, fusione = null, main = null } = {}) {
-  if (contenuto) return { esito: 'main_contenuto' };
+export function decidiEsito({ conflitto = null, fusione = null, main = null } = {}) {
   if (conflitto) return { esito: 'conflitto', file: Array.isArray(conflitto) ? conflitto : [] };
   if (!fusione) return { serveFusione: true };
   if (fusione.ok) return { esito: 'verde' };
