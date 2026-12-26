@@ -100,7 +100,7 @@
     // «Ferma» sulla chat dei mazzi (#792): { reqId } (il reasoningReqId del turno) → { ok, fermato }. Solo dalle
     // superfici di Filo e solo dalla scheda che ha avviato il turno.
     DECKS_CHAT_STOP: 'decks_chat_stop',
-    // La chat salvata di un mazzo (§3.2), solo dalle pagine filo://. EDIT applica UNA modifica alla chat salvata
+    // La chat salvata di un mazzo, solo dalle pagine filo://. EDIT applica UNA modifica alla chat salvata
     // (SN_DECK_CHAT.applyEdit: op 'append' | 'fill' | 'drop' | 'names') e rifiuta un mazzo che non esiste più, una
     // chat oltre il tetto (error 'too_many', max) o un turno che non c'è più (error 'gone').
     DECKS_CHAT_GET: 'decks_chat_get',     // { deckId } → { ok, messages }
