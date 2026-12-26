@@ -348,7 +348,7 @@ async function conImmagini(qui, versioni, compiti) {
   await offline(qui, versioni, compiti);
   const png = fileSotto(dir).filter((f) => f.endsWith('.png'));
   if (!png.length) throw new Fermo(`Nessuna immagine in ${dir}: le viste di app/src/screenshotTest vogliono @PreviewTest.`);
-  console.log(`✓ ${png.length} immagini da guardare in ${dir}`);
+  console.log(`✓ ${png.length} ${png.length === 1 ? 'immagine' : 'immagini'} da guardare in ${dir}`);
 }
 
 const COMANDI = {
