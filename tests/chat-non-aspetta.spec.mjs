@@ -460,7 +460,8 @@ test('le pagine sulla privacy e sui modelli, e la chat che le legge, dicono a qu
     const pagina = await openTab(`filo://transparency/transparency.html?doc=${doc}`);
     const nomi = pagina.locator('#doc-body [data-modello="filo_chat_corsia"]');
     await expect(nomi.first()).toHaveText('typesafe/jev-1.14');
-    await expect(pagina.locator('#doc-body')).not.toContainText('pplx-decider');
+    // La politica sui modelli elenca pplx-decider fra gli ammessi, qualunque sia quello in uso (#3273).
+    await expect(pagina.locator('#doc-body')).not.toContainText(doc === 'models' ? 'pplx-decider di Perplexity' : 'pplx-decider');
     expect(await letto(doc)).toContain('typesafe/jev-1.14');
 
     await impostazioni(app, { models: { ...modelli, filo_chat_corsia: PPLX } });
