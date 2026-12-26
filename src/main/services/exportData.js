@@ -534,8 +534,8 @@ function mergeValue(local, imported) {
 }
 
 // Un backup vecchio non riavvolge i conti né lo stato di questa installazione (#1088): una regola per nome di
-// STORAGE_KEYS, e una chiave che qui non c'è è contenuto. Perché: patterns/se-un-dato-esce-da-filo-deve-poter-rientrare-e-limport.md;
-// sentinella su ogni STORAGE_KEYS: tests/unit/importRegole.test.mjs.
+// STORAGE_KEYS, e una chiave che qui non c'è è contenuto.
+// Sentinella su ogni STORAGE_KEYS: tests/unit/importRegole.test.mjs.
 const REGOLE_IMPORT = {
   SETTINGS: 'contenuto',
   SAVED_PAGES: 'pagine',
