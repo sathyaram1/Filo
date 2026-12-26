@@ -12,8 +12,8 @@ test('dalla riga della chat si rimettono la modalità e la luminosità di prima'
     globalThis.SN_BATTERIA_MAIN._perProve.usaComputer({
       nuclei: 4, pannello: null, adesso: () => Date.now(), davanti: async () => [],
       async luminosita(n) { const prima = pc.luminosita; if (n != null) pc.luminosita = n; return { ok: true, luminosita: pc.luminosita, prima }; },
-      async misura() { return { ora: Date.now(), gpu: false, luminosita: pc.luminosita, processi: [] }; },
-      filo: () => ({ ora: Date.now(), processi: [], schede: [] }),
+      async misura() { giro += 1; return { ora: 1000 + giro * 10_000, gpu: false, luminosita: pc.luminosita, processi: [] }; },
+      filo: () => ({ ora: 1000 + giro * 10_000, processi: [], schede: [] }),
       async modalita(m) { if (m) pc.modalita = m; return { ok: true, attuale: pc.modalita, disponibili: ['risparmio', 'bilanciata', 'prestazioni'], comandabile: true }; },
       async salute() { return null; },
       async chiudi() { return { ok: true, chiuso: true }; },
