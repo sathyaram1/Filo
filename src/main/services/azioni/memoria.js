@@ -429,7 +429,15 @@ async function preparaCorreggiMemoria(action, { sender, confirmed, perEsecuzione
   const negata = memoriaNegataAlSito(sender);
   if (negata) return negata;
   let trovate = [];
-  try { trovate = await righeIndicate(action, { sender, confirmed, uno: true }, (r) => r.via && typeof r.via.sempreAperta !== 'string'); } catch (_) {}
+  try {
+    trovate = await righeIndicate(action, { sender, confirmed, uno: true }, (r) => r.via && typeof r.via.sempreAperta !== 'string');
+    // Il testo nuovo comincia col giorno («24/12: …»): è la riga del giorno riscritta, e in un'ora sola direbbe tutto due volte.
+    if (trovate.length === 1 && trovate[0].giorno) {
+      const g = (await righeDelDiario()).find((r) => r.via.diario === trovate[0].giorno);
+      const testa = g.testo.slice(0, g.testo.length - globalThis.SN_FILO_COMPATTAZIONE.senzaTesta(g.testo).length).trim();
+      if (testa && String(action.nuovo ?? '').trim().startsWith(`${testa} `)) trovate = [g];
+    }
+  } catch (_) {}
   action._righe = trovate.map((r) => r.testo);
   const una = trovate.length === 1 ? trovate[0] : null;
   delete action._max;
