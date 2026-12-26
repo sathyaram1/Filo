@@ -1238,7 +1238,7 @@
     for (const m of msgs) m.expanded = false;
     // La cronologia per l'agente si costruisce PRIMA di accodare il nuovo turno.
     const history = Chat.historyFor(msgs);
-    // "Valuta questi risultati" (§6.1): l'insieme indicato è l'ultima CardList
+    // "Valuta questi risultati": l'insieme indicato è l'ultima CardList
     // mostrata — sono DATI della bolla, si passano come id al main.
     const lastList = [...msgs].reverse().find((m) => m.who === 'bot' && m.cardIds && m.cardIds.length);
     const lastResults = lastList ? [...lastList.cardIds] : [];
@@ -1469,7 +1469,7 @@
       if (cardId === d.commander) return d;
       return adding ? Decks.addCard(d, cardId, { qty }).deck : Decks.removeCard(d, cardId).deck;
     });
-    // Parere per la carta appena aggiunta (§6.1): in background, pronto al prossimo hover.
+    // Parere per la carta appena aggiunta: in background, pronto al prossimo hover.
     if (saved && adding) requestOpinions([cardId], { refresh: true }).catch(() => {});
   }
 
@@ -1924,7 +1924,7 @@
           body = `<p class="dk-mod-note dk-op-pending">${pending ? 'Filo sta pensando…' : 'Chiedo un parere a Filo…'}</p>`;
         }
         host.innerHTML = `<p class="dk-module-title">Parere di Filo</p>${body}`;
-        // L'hover con questo modulo attivo È il trigger (§6.1): cache-first, e uno stantio non si
+        // L'hover con questo modulo attivo È il trigger: cache-first, e uno stantio non si
         // ricalcola mai da solo (§6.2), come uno mancato.
         if (!op && !pending && !errore) requestOpinions([card.id]).catch(() => {});
       },
