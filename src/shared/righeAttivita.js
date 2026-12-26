@@ -24,6 +24,10 @@
   const fra = (v) => esito().fra(pulito(v));
   const corto = (v, max) => { const t = pulito(v); return t.length > max ? `${t.slice(0, max - 3)}…` : t; };
   const unisci = (pezzi, sep) => esito().unisci(pezzi, sep);
+  function cifra(n) {
+    if (!global.SN_NUMERI && typeof require === 'function') { try { require('./numeri.js'); } catch (_) {} }
+    return global.SN_NUMERI.cifra(n);
+  }
   // Il conto di una cancellazione per periodo (#866.1), uguale nel popup, nel diario e nella pagina Sicurezza: pagine
   // visitate e schede chiuse a parte. Prima del sì «le 3 pagine visitate e la scheda chiusa»; `fatto` «3 pagine visitate e 1 scheda chiusa».
   function contoCancellazione(pagine, schede, { fatto = false } = {}) {
