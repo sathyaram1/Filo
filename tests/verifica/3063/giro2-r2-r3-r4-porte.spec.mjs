@@ -42,7 +42,7 @@ test('r3 i commenti dell\'articolo prima non finiscono fra quelli di questo', as
   expect(r.testo).not.toContain('altro articolo');
 });
 
-test('r5 un blog di Blogger nella forma classica: arriva il testo dei commenti, non solo i nomi', async ({ app, testServer }) => {
+test('r4 un blog di Blogger nella forma classica: arriva il testo dei commenti, non solo i nomi', async ({ app, testServer }) => {
   test.setTimeout(90_000);
   const r = await tuttiICommenti(app, testServer.html(doc(`${ARTICOLO}<div class="comments" id="comments"><h4>3 commenti:</h4><div id="Blog1_comments-block-wrapper"><dl id="comments-block">${[1, 2, 3].map((i) => `<dt class="comment-author" id="c${i}">P${i} ha detto...</dt><dd class="comment-body" id="Blog1_cmt-${i}"><p>parere blogger ${i}</p></dd><dd class="comment-footer"><span class="comment-timestamp">oggi</span></dd>`).join('')}</dl></div></div>`)));
   expect(r.testo).toContain('parere blogger 3');
