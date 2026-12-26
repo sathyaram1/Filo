@@ -12,10 +12,10 @@ che l'owner ha già deciso. Sei già sul ramo: non cambiarlo, e non fondere su `
   - `processo`: in `domanda` c'è la nota del manutentore, e la applichi;
   - `rossi_del_ramo`: gli unit dei `rilievi` li fai tornare verdi tu, anche cambiando la logica;
   - `segreto_nel_diff`: togli la riga che i `rilievi` indicano e non copiarne mai il valore. Se può essere una chiave
-    vera, dillo nel report: va sostituita;
-  - `secaudit`: correggi ciò che dicono `risposta` e `bocciatura.perche`; se sono vuoti rileggi il diff con gli occhi del
-    controllo di sicurezza.
+    vera, dillo nel report: va sostituita.
 - `sblocco`: il lavoro era fermo per un guasto. Non è una risposta dell'owner.
+
+<!-- includi: _ripresa-bocciatura.md -->
 
 `payload.history` sono le critiche dei giri passati: quelle porte restano chiuse.
 
