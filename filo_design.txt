@@ -4,6 +4,10 @@ IDEALE, POI APPROSSIMAZIONE
 si progetta prima l'esperienza ideale, come se non esistessero limiti tecnici (hardware, sistema operativo, programmi fuori da filo). solo dopo si guarda cosa permettono, e si costruisce l'approssimazione più vicina all'ideale. un limite tecnico decide quanto ci si avvicina, non cosa si progetta. spesso il limite si aggira spostando il lavoro dove l'utente non aspetta: in sottofondo, prima che serva.
 esempio: il bluetooth ideale mostra solo i dispositivi nella stanza. il bluetooth classico non dice chi c'è senza chiamarlo, e chiamarlo costa secondi: filo li chiama in sottofondo mentre la home è aperta, e al clic la risposta è già pronta.
 
+TUTTO È UN'APP
+ogni strumento di filo (editor, cerca, bluetooth, wi-fi, volume…) è un'app, non un riquadro a sé. un'app ha tre misure: piccola, dove sta (una voce, un'icona, che si può trascinare altrove); una colonna, quando serve più spazio; la pagina intera. passa da una misura all'altra quando serve, e l'utente può spostarla. prima di costruire un riquadro a comparsa chiediti se non debba essere un'app che si allarga.
+la colonna: patterns/unapp-che-prende-la-colonna-esce-come-le-altre.md
+
 INTERATTIVITA
 per ogni nuovo elemento (un elemento può essere un titolo, una voce, un'icona, un elemento cliccabile...) che crei chiediti cosa l'utente ci potrebbe voler fare. pensa espressamente ad ogni tipo di azione, ovviamente non sempre serviranno tutte le azioni.
 per ogni lavoro si elencano gli elementi nuovi, e per ognuno si dice cosa fanno clic, tasto destro, trascinamento e hover, o perché non servono.
@@ -38,7 +42,13 @@ per stimare i costi: numero di utilizzi mensili della funzionalità * numero di 
 se il costo lo ritieni potenzialmente non giustificato puoi provare a ridurlo (ad esempio non facendo partire subito tutte le chiamate parallele) o decidere di renderlo una feature non di default. in impostazioni/preferenze fai in modo che sia possibile attivare tutte le feature che migliorano l'esperienza ma potenzialmente aumentando il costo (es in una feature il pre calcolo automatico potrebbe essere disattivato per evitare costi in chiamate mai lette come default ma attivabile per gli utenti che preferiscono pagare di più per eliminare l'attesa).
 costo contro velocità e costo contro qualità li decide chi crea la feature, con questa stima, senza chiedere all'owner. ogni alternativa confrontata (due modelli, il pre calcolo acceso o spento, più o meno chiamate parallele...) diventa un'impostazione, non un commento nel codice: l'utente la cambia nelle preferenze (in "avanzate" se è un'opzione tecnica), l'owner nei modelli predefiniti o nella sua schermata. chi crea la feature sceglie l'opzione di partenza.
 ogni opzione porta accanto a sé la sua stima, costo mensile all'uso stimato e tempo di risposta (es "circa 0,30 $ al mese, risposte in 2 s" contro "circa 1,20 $ al mese, in 0,5 s"): la legge chi la cambia, nel punto in cui decide, e il tasto destro sulla voce spiega la scelta. nessuna soglia di costo fa scattare una domanda all'owner.
- 
+
+
+CHI DECIDE: IL MODELLO, NON IL CODICE
+se una scelta la può fare il modello, la fa il modello. il modello ha davanti il contesto: cosa ha scritto l'utente, cosa è successo prima, cosa sa fare filo. una regola scritta nel codice (parole chiave, espressioni regolari, soglie sul testo, euristiche su cosa "voleva" l'utente) vede solo un pezzo e sbaglia proprio nei casi che non aveva previsto. è la bitter lesson, ed è il punto "abbiamo già l'AGI" di filo_filosofia.txt.
+il codice dà al modello le informazioni per scegliere invece di scegliere al suo posto (es. "questa funzione l'hai già segnalata ieri" nell'esito di uno strumento), e tiene solo i limiti larghi contro gli errori in serie (un tetto al giorno, un giro a vuoto).
+eccezioni, ognuna scritta nel codice col suo perché: una scelta banale dove la latenza conta (chiudere il turno dopo un'azione semplice invece di richiamare il modello); la sicurezza, dove un controllo deve reggere anche se il modello è stato ingannato da una pagina; un costo misurato che la scelta non ripaga.
+esempio: le segnalazioni automatiche decise da regole sul testo della risposta scattavano su messaggi di sola discussione e si ripetevano; ora le decide il modello (#2348, #2371).
 
 PERSONALIZZAZIONE
 ogni scelta che fai deve essere modificabile dall'utente: la tonalità, l'opacità, il colore del bordo, il font, i suoni, i tempi di animazione…
