@@ -1448,7 +1448,7 @@
     }
   }
 
-  // Domande e le sue schede: un numero solo con le domande lette davvero (patterns/una-barra-di-sezioni-dice-quante-cose-contiene-ogni-sezione.md).
+  // Domande e le sue schede: un numero solo con le domande lette davvero.
   const DOMANDE_LABELS = {
     domande: 'Da rispondere', 'domande-smistamento': 'In smistamento', 'domande-lavoro': 'In lavorazione',
     'domande-automatiche': 'Risposte automatiche', 'domande-archivio': 'Archivio',
@@ -1519,7 +1519,7 @@
       } else tabAuto.removeAttribute('title');
     }
 
-    // Dove porta il numero di ogni sezione (patterns/una-barra-di-sezioni-dice-quante-cose-contiene-ogni-sezione.md):
+    // Dove porta il numero di ogni sezione:
     // dove stanno le cose contate; la scheda ricordata se è già una di quelle, o se il numero è zero.
     const ricordata = (sez, tra) => (tra.includes(schedaPerSezione[sez]) ? schedaPerSezione[sez] : tra[0]);
     const contate = [ricevuti ? 'inbox' : '', aspettano ? 'waiting' : ''].filter(Boolean);
