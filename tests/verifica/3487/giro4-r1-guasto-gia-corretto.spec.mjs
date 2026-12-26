@@ -19,6 +19,8 @@ const riquadri = (page) => page.locator(CONFIRM_HOST);
 for (const [chiede, riga, dice] of [
   ['la traduzione dei pdf non funziona', 'La traduzione dei pdf ora funziona anche su quelli scansionati.', 'Mi dispiace. Prova così: apri le impostazioni e controlla che la traduzione sia accesa.'],
   ['il timer non funziona a schermo spento', 'Il timer ora funziona a schermo spento.', 'Mi dispiace, sembra che non funzioni: apri le impostazioni e controlla il volume.'],
+  // Non è un guasto: la copia installata la fa solo a mano, la versione uscita anche a parole.
+  ['riordina le schede per colore', 'Riordini le schede per colore anche chiedendolo a Filo.', 'Mi dispiace, qui lo fai a mano: clicca col tasto destro sulla barra delle schede, poi vai nella voce «Riordina per colore». La trovi in fondo al menu, e resta così finché non le sposti di nuovo.'],
 ]) {
   test(`r1 «${chiede}»: la versione uscita lo corregge, Filo lo dice e non prepara una segnalazione`, async ({ app, testServer }) => {
     await esceLa31(app, testServer, [{ testo: riga }]);
