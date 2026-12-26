@@ -132,6 +132,17 @@
     } catch (_) { /* resta quello scritto nel documento */ }
   }
 
+  // Il documento nomina il modello che una funzione usa di serie: qui si dice quello che usa davvero.
+  async function nominaModelli(doc, body) {
+    if (!(doc.modelli || []).length) return;
+    const r = await chrome.runtime.sendMessage({ type: MSG.TRASPARENZA_MODELLI, doc: doc.id }).catch(() => null);
+    if (!r || !r.ok) return;
+    for (const el of body.querySelectorAll('[data-modello]')) {
+      const voce = doc.modelli.find((m) => m.funzione === el.dataset.modello && m.nome === el.textContent);
+      if (voce) el.textContent = T.nomeModello(voce, r.inUso[voce.funzione]);
+    }
+  }
+
   // I link alle fonti sono verso l'esterno: aprono una scheda, non portano via
   // la pagina interna.
   document.addEventListener('click', (e) => {
