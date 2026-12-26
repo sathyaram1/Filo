@@ -336,7 +336,7 @@ export async function controllaRamoServer({ ramo, feedbackId, verdetto, cartella
   if (r && r.registro && r.lavoroFidato === true) return { ok: true, sha };
   if (r && r.registro) return { ok: false, codice: 3, motivo: `il ramo ${ramo} del server non è un lavoro fidato: ${r.motivo || 'motivo non detto'}. Decide l’owner` };
   if (r && r.attesa === 'fusione_server') return { ok: false, codice: 3, motivo: `il ramo ${ramo} è di un lavoro delle routine ma non ha registro: nessuno sa chi l’ha scritto. Decide l’owner` };
-  return { ok: true, sha: '', legacy: true };
+  return { ok: true, sha, legacy: true };
 }
 
 /**
