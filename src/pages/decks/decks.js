@@ -1008,7 +1008,7 @@
       </div>`;
   }
 
-  // Prosa con [[Nome Carta]] → span hoverable (§3.5). I nomi già risolti rinascono col loro
+  // Prosa con [[Nome Carta]] → span hoverable. I nomi già risolti rinascono col loro
   // data-card-id dopo un rerender: senza, click ed evidenziazione smettevano di funzionare.
   function cartaHtml(name) {
     const known = proseIdByName.get(String(name).toLowerCase());
@@ -1684,7 +1684,7 @@
     });
   }
 
-  // Risoluzione fuzzy una-tantum dei nomi in prosa (§3.5). Ritorna una Promise dell'id: il
+  // Risoluzione fuzzy una-tantum dei nomi in prosa. Ritorna una Promise dell'id: il
   // carosello dal testo libero (#343) la attende. La cache sopravvive ai rerender della chat.
   const proseIdByName = new Map();    // nome (lowercase) → scryfall id
   const proseResolving = new WeakMap(); // span → Promise in corso
