@@ -94,11 +94,9 @@ test('sito bloccato', async ({ app, shell }) => {
   const url = `${s.base}/f/bloccato.csv`;
   try {
     await app.evaluate(async () => {
-      const st = await globalThis.SN_STORAGE.getSettings();
-      const sec = st.security || {};
-      console.log(JSON.stringify(Object.keys(sec)));
-      await globalThis.SN_STORAGE.updateSettings({ security: { ...sec, blockedSites: ['sito-pubblico.test'], blocklist: { ...(sec.blocklist || {}), custom: ['sito-pubblico.test'] } } });
+      void 0;
     });
+    await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { security: { siteBlock: { enabled: true, useAdblockLists: false, blacklist: ['sito-pubblico.test'] } } } }));
     await modelloFinto(app, [
       { toolCalls: [dichiaraWeb, { id: 'd0', name: 'SCARICA_FILE', arguments: JSON.stringify({ url }) }, { id: 'n0', name: 'NAVIGA', arguments: JSON.stringify({ url: `${s.base}/pagina` }) }] },
       { text: 'Fatto tutto quanto.' },
