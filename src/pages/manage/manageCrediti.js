@@ -96,8 +96,7 @@
     for (const [a, r] of Object.entries(resets)) {
       if (!r.tasto) continue;
       const annullabile = owner && accounts && RC.resetAnnullabile(accounts[a], adesso);
-      // Lo stesso tasto, nella stessa scatola: finché il server lo concede, disfa il reset appena fatto
-      // (patterns/una-conferma-sul-posto-tiene-ferma-la-sua-scatola.md).
+      // Lo stesso tasto, nella stessa scatola: finché il server lo concede, disfa il reset appena fatto.
       const etichetta = annullabile ? 'Annulla' : 'Ho resettato';
       if (r.tasto.textContent !== etichetta) {
         const b = annullabile ? r.tasto.getBoundingClientRect() : null;
