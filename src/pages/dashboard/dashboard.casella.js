@@ -420,6 +420,11 @@ function preparaBozza() {
     Promise.resolve(send({ type: MSG.FILO_BOZZA, testo })).catch(() => {});
   }, PAUSA_BOZZA_MS);
 }
+// Il messaggio è partito: il campo vuoto non deve far buttare al main la bozza che il turno sta per prendere.
+function bozzaPartita() {
+  clearTimeout(bozzaTimer);
+  bozzaMandata = false;
+}
 
 // ===== Bridge cambio stato live dal background =====
 // #818 — l'avviso prima che i crediti finiscano lo prende la home con una conversazione aperta, e arriva in fondo
