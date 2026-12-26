@@ -447,8 +447,10 @@ async function scaricaERichiude({ app, openTab, testServer }, nomi, { senzaNessu
     for (const fine = Date.now() + 5000; Date.now() < fine && !globalThis.__wcNascosto?.isDestroyed();) await new Promise((ok) => setTimeout(ok, 20));
   });
   expect(await stato(app), 'richiusa, ma il giudizio non è finito').toMatchObject({ nascoste: 1 });
-  // Accanto al posto preso da Filo Chromium può tenere per un po' il suo «(1)».
-  expect([...new Set((await inQuarantena(app)).map((n) => n.replace(/ \(1\)/, '')))].sort(), 'tutti fermi').toEqual(nomi);
+  // Un file partito prima della chiusura può posarsi un attimo dopo; e accanto al posto preso da Filo Chromium può tenere
+  // per un po' il suo «(1)».
+  await expect.poll(async () => [...new Set((await inQuarantena(app)).map((n) => n.replace(/ \(1\)/, '')))].sort(),
+    { timeout: 2000, intervals: [20], message: 'tutti fermi' }).toEqual(nomi);
   if (senzaNessuno) {
     await app.evaluate(({ BrowserWindow }, u) => {
       const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
