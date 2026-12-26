@@ -348,7 +348,7 @@ test('chiedi: la domanda storta si ferma col campo; quella buona dice che prima 
   assert.match(formattaDomanda({ id: 'D-1', stato: 'aperta', smistamento: 'fallito' }, {}, { quando: () => 'ora' }), /non riscritta/);
 });
 
-test('il ruolo «smistamento»: testo intero, i cinque passi in ordine, i comandi del compito, il rilascio col suo nome', async () => {
+test('il ruolo «smistamento»: testo intero, e una busta senza compito o senza domanda non parte', async () => {
   const { readRoleInstructions, checkEnvelope, buildPayload } = await import('../../scripts/dispatch.mjs');
   const t = readRoleInstructions('smistamento');
   assert.ok(!/<!--\s*includi:/i.test(t), 'nessun richiamo rimasto dentro');
