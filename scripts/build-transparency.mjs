@@ -139,6 +139,7 @@ function renderInline(text, sources, docIds) {
   });
 
   out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  out = out.replace(MODELLO_IN_USO, '<span data-modello="$1" data-di-serie="$2">$3</span>');
   return out.replace(/(\d+)/g, (_all, i) => `<code>${codici[Number(i)]}</code>`);
 }
 
