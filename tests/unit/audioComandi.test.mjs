@@ -235,6 +235,7 @@ test('il titolo di una scheda toccata dalla home sta nel blocco del modello come
     assert.match(testo, /482913/);
     assert.deepEqual(daFuori.map((g) => g.fonte), ['dai nomi di chi suona e delle uscite audio']);
     assert.equal(daFuori[0].testi.filter((x) => x.includes('482913')).length, i + 1, 'anche la frase d\'errore che lo ripete');
+    assert.equal(fonteDiAccaduto(ev).chiave, 'sistema:volume', 'pesa come l\'elenco di chi suona');
     assert.equal(TV.rileggi({ da: new Date(Date.parse(ev.ts) - 1000).toISOString(), eventi: [ev] }).esterno, true, 'anche riletto dal filo');
   }
 });
