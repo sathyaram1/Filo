@@ -159,19 +159,23 @@ export function perimetroNote(scope, perimetro, formatFindings = formatoMinimo, 
     const sha = soloSha(p.shaVerificato);
     const report = String(p.reportRebase ?? '').trim();
     const conDiff = !!sha && scartato !== 'punta';
-    const rebaseMancante = righeRebaseMancante(mancante, scartato, baseVecchia);
+    const rebaseMancante = righeRebaseMancante(mancante, scartato, baseVecchia, server);
     if (invariato) {
+      const elencati = righeFileDelServer(p);
       return [
         '## Perimetro di questo giro',
         '',
-        `**Il riallineamento non ha cambiato niente.** La punta di questo ramo è ancora \`${sha}\`, il commit che aveva passato la`,
-        'verifica: i file risolti sono zero, e non ci sono un diff né zone da leggere. Le prove dei giri sono già passate su questo',
-        'commit: non rilanciarle. Restano gli unit, che lanci con `npm run finish:check`: un rosso lì si giudica come dice questo',
-        'testo. Se è verde registra la critica senza rilievi, e nel riassunto scrivi che il lavoro è ancora quello verificato.',
+        `**Il riallineamento non ha cambiato niente nell'app.** La punta di questo ramo è ancora \`${sha}\`, il commit che aveva`,
+        'passato la verifica: i file risolti sono zero e non c\'è un diff da leggere. Le prove dei giri dell\'app sono già passate su',
+        'questo commit: non rilanciarle. Restano gli unit, che lanci con `npm run finish:check`: un rosso lì si giudica come dice',
+        'questo testo.',
+        ...(server ? ['', ...righeParteServer(server)] : []),
+        ...(elencati.length ? ['', 'Restano anche i file che il server elenca qui sotto: per ognuno prova che la cosa chiesta e quella arrivata da `main` funzionino.'] : []),
+        ...(server || elencati.length ? [] : ['Se è verde registra la critica senza rilievi, e nel riassunto scrivi che il lavoro è ancora quello verificato.']),
         '',
         'Cosa ha scritto chi ha rifatto la base:',
         report.split('\n').map((l) => `> ${l}`).join('\n'),
-        ...righeFileDelServer(p),
+        ...elencati,
       ].join('\n');
     }
     return [
