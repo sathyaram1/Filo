@@ -524,9 +524,10 @@
   const voce = (icon, label, onClick) => ({ type: 'item', icon: icona(icon, 16), label, onClick });
   // Senza un disegno ciascuna, le voci «Metti …» sarebbero una sola icona nel menu.
   const ICONA_MODALITA = { risparmio: 'battery', bilanciata: 'sliders', prestazioni: 'batteryCharging' };
-  const domanda = (testo) => () => { d.chiedi(testo); };
+  const domanda = (testo, opz) => () => { d.chiedi(testo, opz); };
 
-  // Alla chat va il sito e non il titolo della scheda: il titolo lo scrive chi fa la pagina, e qui sembrerebbe detto dall'utente.
+  // Alla chat va il sito e non il titolo della scheda: il titolo lo scrive chi fa la pagina, e qui sembrerebbe detto
+  // dall'utente. Il nome di un programma invece serve, e la domanda parte segnata come testo di altri.
   function perche(v) {
     const chi = v.tipo === 'scheda' ? `la scheda di ${sitoDi(v.url) || 'un sito'}` : v.tipo === 'schermo' ? 'lo schermo' : v.nome.replace(/\s+/g, ' ').slice(0, 80);
     const fatti = dettagli(v).split('\n').filter((r) => r && r !== sitoDi(v.url)).map((r) => r.charAt(0).toLowerCase() + r.slice(1)).join(', ');
