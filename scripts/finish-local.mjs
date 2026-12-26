@@ -918,8 +918,6 @@ async function main() {
   const puntoUguale = checkOnly ? mainUgualeAlRamo({ base, sha: shaProvato, fetchOk, remoteRefOk, git }) : '';
   if (puntoUguale) {
     console.log(`\n${testoRamoUgualeAMain(puntoUguale)}`);
-    // Un registro rimasto da un lancio prima fermerebbe la critica.
-    segnaUnitDelRamo(ROOT, shaProvato, null);
     console.log(testoCheckPassato(branch, shaProvato, cartellaMossa(shaProvato)));
     return;
   }
