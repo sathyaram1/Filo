@@ -26,7 +26,7 @@ async function apri(page, feedbacks) {
       if (t === 'auth_status') return { ok: true, signedIn: true, isAdmin: true, profile: null };
       if (t === 'merge_approvals_get') return { ok: true, pending: [], failed: [], recent: [], preapproved: [], ttlMs: 7 * 24 * 60 * 60 * 1000 };
       if (t === 'merge_approval_approve') { window.__chiamate.push(msg); return { ok: true, result: 'merged' }; }
-      if (t === 'livello4_salta') { window.__chiamate.push(msg); return { ok: true, esito: 'attesa_unit', sha: 'f00df00df00d' }; }
+      if (t === 'livello4_salta') { window.__chiamate.push(msg); return { ok: true, esito: 'attesa_server', sha: 'f00df00df00d' }; }
       return orig(msg);
     };
   });

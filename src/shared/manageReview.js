@@ -69,10 +69,9 @@
     const m = fb && fb.localOnly;
     return !!m && typeof m === 'object' && String(m.by || '').trim() !== '';
   }
-  // Le attese che segue il server, non le routine: gli unit sulla fusione lanciati da GitHub (#1207) e, per un lavoro
-  // server (#1159), il PC dell'owner e la suite di filo-security. Gemello di select.ATTESA nel server; fuori dalla
-  // revisione il segno vecchio non conta.
-  const ATTESE_SERVER = Object.freeze({ fusione_server: 'pc', suite_server: 'suite', unit_fusione: 'unit' });
+  // Le attese che segue il server, non le routine: la fusione e, per un lavoro server, il PC dell'owner. Gemello di
+  // select.ATTESA nel server; fuori dalla revisione il segno vecchio non conta.
+  const ATTESE_SERVER = Object.freeze({ fusione_server: 'pc', fusione: 'fusione' });
   function attesaServer(fb) {
     if (!fb || normalizeStatus(fb).status !== 'revision_security') return '';
     return Object.prototype.hasOwnProperty.call(ATTESE_SERVER, fb.attesa) ? ATTESE_SERVER[fb.attesa] : '';
@@ -1888,7 +1887,7 @@
   const L5_SERVER = 'È un lavoro anche sul server. Qui non c’è una richiesta da approvare, e da qui non se ne riapre una. Il motivo dello stop è nella conversazione. Rimandala in lavorazione per farla rifare, o archiviala.';
   const L5_NOTA_CIFRATA = 'Il perché sta nella conversazione, che è cifrata e su questo computer non si legge.';
   // Come il server apre la nota con cui ferma una pratica al cancello (functions/src/routine: fusioneServer notaOwner e
-  // notaPc, skipSecaudit, stall notaBlocco, unitFusione notaBloccoL5). Si riconosce dalla forma e non dall'ora, che nel
+  // notaPc, skipSecaudit, stall notaBlocco). Si riconosce dalla forma e non dall'ora, che nel
   // marcatore non ha fuso: un report qualunque non diventa il motivo della fermata, in nessun fuso (#1556.2).
   const NOTE_DEL_CANCELLO = [
     /^Il cancello non fonde il ramo del server\b/,

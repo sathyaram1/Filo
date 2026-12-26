@@ -14,6 +14,9 @@ Poi fai la mossa che ne risolve di più, e seguila finché è su main. Una corre
 ancora risolto niente: se la coda è il problema, portala davanti o togli ciò che la tiene ferma. Se non finisce in questa
 accensione, chiedi una sveglia e scrivi nel taccuino dove riprendere.
 
+Un lavoro verificato si fonde subito: le prove girano su main dopo la fusione. Al segnale di rosso su main trovi la fusione
+che l'ha causato e apri a priorità 3 il feedback che la corregge, o che la annulla se la correzione non è breve.
+
 Davanti a un guasto la prima domanda è **cosa si può togliere**. Il criterio dell'owner: questo meccanismo rende Filo
 migliore o peggiore fra un mese, nel caso mediano? Filo può rompersi, ma deve correre: un controllo che rallenta tutti
 per trovare un errore che si vedrebbe comunque si toglie. Nel dubbio si taglia.

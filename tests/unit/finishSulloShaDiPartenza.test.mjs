@@ -15,7 +15,6 @@ import { aspettaChe } from '../helpers/attese.mjs';
 import { apriProvaSulCommit, pulisciResti, gitIn, togliCollegamento } from '../../scripts/lib/unit-sulla-fusione.mjs';
 import { testoFuoriDaiCommit } from '../../scripts/finish-local.mjs';
 import { mainUgualeAlRamo } from '../../scripts/lib/confronto-con-main.mjs';
-import { segnaUnitDelRamo, unitRossiPerIlVerdetto } from '../../scripts/lib/unit-del-ramo.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // node_modules vero, ovunque giri questo file: anche dalla cartella staccata di finish, che ce l'ha un livello sopra.
@@ -130,19 +129,17 @@ function finishSulRamo(prima, segno = 'main') {
   try {
     git(lavoro, 'checkout', '-q', '-b', 'claude/server', 'origin/main');
     prima({ casa, lavoro });
-    const sha = git(lavoro, 'rev-parse', 'HEAD');
-    segnaUnitDelRamo(lavoro, sha);
     const { NODE_TEST_CONTEXT: _figlio, ...env } = process.env;
     const r = spawnSync(process.execPath, [join(lavoro, 'scripts', 'finish-local.mjs'), '--check'], {
       cwd: lavoro, encoding: 'utf8', env: { ...env, FILO_PROVA_SEGNALI: segnali, FILO_PROVA_SEGNO: segno, FILO_ROUTINE: '', FILO_UNIT_LONTANE: '0' },
     });
-    return { codice: r.status, out: `${r.stdout}${r.stderr}`, partito: existsSync(join(segnali, 'partito')), registro: unitRossiPerIlVerdetto(lavoro, sha) };
+    return { codice: r.status, out: `${r.stdout}${r.stderr}`, partito: existsSync(join(segnali, 'partito')) };
   } finally {
     togli(casa, lavoro);
   }
 }
 
-test('#3920: ramo uguale al punto di main da cui parte: niente prove dell\'app, esito verde, e la critica può partire', () => {
+test('#3920: ramo uguale al punto di main da cui parte: niente prove dell\'app, esito verde', () => {
   const r = finishSulRamo(({ casa, lavoro }) => {
     git(lavoro, 'commit', '-q', '--allow-empty', '-m', 'solo server');
     // Main va avanti dopo la nascita del ramo: il confronto è col punto di partenza, non con la sua punta.
@@ -157,7 +154,6 @@ test('#3920: ramo uguale al punto di main da cui parte: niente prove dell\'app, 
   assert.match(r.out, SALTO);
   assert.match(r.out, PASSATI);
   assert.equal(r.partito, false, 'gli unit non girano');
-  assert.equal(r.registro, null, 'il registro «in corso» di un lancio prima non ferma la critica');
 });
 
 test('#3920: una riga cambiata in un file dell\'app: corre tutto come prima', () => {

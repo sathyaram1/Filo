@@ -1,12 +1,11 @@
 // Quali unit girano sul PC dell'owner (#1497.3, D-185): solo i file di tests/unit che il suo ramo cambia. Gli altri sono
-// arrivati da main anche senza il suo sì e girano su GitHub (prova-remota.mjs), lontano dalle sue credenziali.
+// arrivati da main anche senza il suo sì e girano su GitHub a ogni fusione (suite.yml), lontano dalle sue credenziali.
 // Sentinella: tests/unit/unitSulPc.test.mjs.
 
 import { spawnSync } from 'node:child_process';
 import { basename, dirname, relative, sep } from 'node:path';
 import { isRoutineInstance } from './routine-role.mjs';
 import { sessioneCloud } from './sessione-cloud.mjs';
-// Da git-main e non da unit-sulla-fusione: run-unit-tests gira coi segreti e non deve caricare chi maneggia le novità.
 import { gitIn, refspecMain } from './git-main.mjs';
 
 /**
@@ -71,7 +70,7 @@ export function unitDelRamo(root, tutti, { git = gitIn(root) } = {}) {
 
 /**
  * Gli spec scelti per area (`tests/<nome>`, senza estensione): sul PC solo quelli che il ramo cambia, gli altri li prova
- * GitHub nella corsa degli unit (#1737 giro 1). `cambiati` null = non si sa cosa cambia il ramo: niente qui. PURA.
+ * GitHub su main (#1737 giro 1). `cambiati` null = non si sa cosa cambia il ramo: niente qui. PURA.
  */
 export function specSulPc({ specs = [], cambiati = null }) {
   if (!Array.isArray(cambiati)) return { qui: [], lontani: [...specs] };
@@ -87,7 +86,7 @@ export function testoSulPc(scelta, totale) {
       + '[test:unit] Non ne lancio nessuno. Per lanciarne alcuni: npm run test:unit -- --solo <file>';
   }
   const quanti = scelta.file.length;
-  const resto = `gli altri ${totale - quanti}, arrivati da main, girano su GitHub quando chiudi il lavoro (npm run finish)`;
+  const resto = `gli altri ${totale - quanti}, arrivati da main, girano su GitHub dopo la fusione`;
   return quanti
     ? `[test:unit] Sul tuo PC giro solo gli unit che il ramo cambia (${quanti} di ${totale}): ${resto}.`
     : `[test:unit] Il ramo non cambia nessun file di unit: qui non ne giro, ${resto}.`;

@@ -6,7 +6,7 @@
 //   2. Automazioni: l'interruttore «Lavori server alle routine» nasce spento (campo assente), si accende e si spegne,
 //      e ogni gesto arriva al main come `lavoriServer` vero/falso; un salvataggio fallito torna indietro e lo dice.
 //   3. Una pratica passata in cloud che aspetta il PC lo dice sulla scheda («Pronto: aspetta il PC»); rimessa in coda no.
-//   4. Fase 2 (#1222): la scheda dice anche quando aspetta la suite del server o la pubblicazione da GitHub.
+//   4. La scheda di un lavoro passato dice che la fusione arriva al prossimo giro del server (#4058).
 //   5. #2258: un lavoro fermo «resta locale» ha nel dettaglio «Dichiara fidato com'è»: prima il server dice cosa, la
 //      conferma rimanda quello che l'owner ha visto, e il fermo sparisce; un rifiuto lo dice e lascia riprovare.
 
@@ -251,22 +251,24 @@ test('#2036.1: coi lavori server spenti il segno di fermo rimasto non copre la s
   await expect(scheda).toContainText('In verifica in una sessione locale');
 });
 
-test('#1222: la scheda dice quando il server aspetta la suite; un segno di attesa che non esiste non si mostra', async ({ openTab }) => {
+test('#4058: la scheda dice che la fusione è in arrivo; un segno di attesa che non esiste più non si mostra', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.filo);
   await page.evaluate(() => window.__mgTest.whenReady());
   await stubAutomazioni(page);
-  const suite = fb({ _id: 'srv-3', seq: 1202, status: 'revision_security', attesa: 'suite_server', branch: 'worker/srv-3-20261014T090000Z' });
-  const deploy = fb({ _id: 'srv-4', seq: 1203, status: 'revision_security', attesa: 'deploy_server', branch: 'worker/srv-4-20261014T090000Z' });
-  const altro = fb({ _id: 'srv-5', seq: 1204, status: 'revision_security', attesa: 'boh', branch: 'worker/srv-5-20261014T090000Z' });
-  await page.evaluate((l) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(l); }, [suite, deploy, altro]);
+  const fusione = fb({ _id: 'srv-3', seq: 1202, status: 'revision_security', attesa: 'fusione', branch: 'worker/srv-3-20261014T090000Z' });
+  const suite = fb({ _id: 'srv-4', seq: 1203, status: 'revision_security', attesa: 'suite_server', branch: 'worker/srv-4-20261014T090000Z' });
+  const rimessa = fb({ _id: 'srv-5', seq: 1204, status: 'revision_capability', attesa: 'fusione', branch: 'worker/srv-5-20261014T090000Z' });
+  await page.evaluate((l) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(l); }, [fusione, suite, rimessa]);
   await page.evaluate(() => window.__mgTest.setTab('queue'));
   const s = page.locator('.mg-item[data-id="srv-3"] .mg-attesa-server');
-  await expect(s).toHaveText('Aspetta le prove del server');
-  await expect(s).toHaveAttribute('title', /suite di GitHub è verde su quel commit/);
-  await expect(s).toHaveAttribute('title', /prima la parte dell’app|la parte dell’app e poi il ramo di filo-security/);
-  // L'app si fonde prima del server (#1222): l'attesa della pubblicazione non c'è più, e un segno rimasto non si mostra.
+  await expect(s).toHaveText('Fusione in arrivo');
+  await expect(s).toHaveAttribute('title', /lo porta su main al prossimo giro, entro cinque minuti/);
+  for (const tema of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: tema });
+    await page.screenshot({ path: `tests/.shots/4058-fusione-${tema}.png` });
+  }
   await expect(page.locator('.mg-item[data-id="srv-4"]')).toBeVisible();
   await expect(page.locator('.mg-item[data-id="srv-4"] .mg-attesa-server')).toHaveCount(0);
   await expect(page.locator('.mg-item[data-id="srv-5"]')).toBeVisible();

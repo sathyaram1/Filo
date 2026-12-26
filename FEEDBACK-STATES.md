@@ -35,7 +35,7 @@ consumer ricalcola lo stato dai campi grezzi.
 | `todo` | — | In coda | approvato (a mano o auto): aspetta di essere lavorato |
 | `working` | — | In coda | un'istanza lo sta lavorando ORA (lock, §6) |
 | `revision_capability` | — | In coda | fix su branch, aspetta verifica comportamentale (verifier avversariale) |
-| `revision_security` | — | In coda | verifica passata, aspetta audit L4 (secaudit), poi gli unit sulla fusione da GitHub e il cancello del server |
+| `revision_security` | — | In coda | verifica passata, aspetta audit L4 (secaudit), poi il cancello del server fonde |
 | `done` | — | In coda*/Risolti | fuso su main e deployato; aspetta verifica umana owner |
 | `archived` | — | Archiviati | verificato dall'owner; log |
 | `attack_confirmed` | rosso | Archiviati (filtro "Bloccati confermati") | attacco confermato: terminale |
@@ -617,8 +617,7 @@ aprono più: il contenitore è il pacchetto.
 
 **Il motivo del correttore.** Chi corregge (fixer, nel riallineamento e nella ripresa)
 consegna `dispatch.mjs --record-fixed … --motivo "<tipo>: <dettaglio>"`: conflitto coi
-file (o «nessuno»), prove rosse con le prove (ogni volta che la critica elenca unit rossi
-sulla fusione, anche con dei conflitti), ripresa, altro col testo. Le voci si separano con
+file (o «nessuno»), ripresa, altro col testo. Le voci si separano con
 virgole o punti e virgola; senza, con gli spazi, e un nome con lo spazio va fra virgolette.
 Forme e parser in `SN_VERIFIER_ROUND.leggiMotivoCorrettore`. Senza motivo lo strumento non consegna, e il
 server rifiuta la consegna `fixed` di un correttore senza un motivo che il parser rilegga
@@ -652,17 +651,11 @@ sopra la base nuova (`git merge-tree --merge-base`, `fileRiscritti`: una riga sp
 nello stesso file conta, le righe cambiate da main accanto no), e i file in cui la punta
 verificata va in conflitto con main (`git merge-tree`, `fileInConflitto`), più quelli che
 il motivo dichiara. Manda `riallineamento: { fileRiscritti,
-fileInConflitto, giro }`. Se tutti stanno fra i file di servizio (`FILE_DI_SERVIZIO`:
-`src/shared/patchNotes.js`, `src/shared/capabilities.js`, `tests/rossi-noti.json`,
-`PATTERNS.md`, `PATTERNS-SICUREZZA.md`), o non ce n'è nessuno, niente giro nuovo di verifica: bastano le prove del
-server sulla fusione, e il controllo di sicurezza resta. Un file di codice in conflitto o
-riscritto chiede la verifica intera, perché è logica che nessuno ha guardato (anche un
-conflitto risolto tenendo le due parti, che lascia la modifica del ramo uguale). Un
-motivo «prove rosse» chiede la verifica qualunque file tocchi: chi riallinea quei rossi
-non li corregge, e saltare la verifica li riporterebbe al cancello senza fine (#2590);
-lo stesso vale per il server quando la fusione si era fermata per prove rosse, anche per
-la suite del server rossa. La
-regola è `giroDopoRiallineamento` in `verifierRound.js`; il server rifà il confronto da
+fileInConflitto, giro }`. Decidono solo i riscritti: se stanno tutti fra i file di servizio
+(`FILE_DI_SERVIZIO`: `src/shared/patchNotes.js`, `src/shared/capabilities.js`, `tests/rossi-noti.json`,
+`PATTERNS.md`, `PATTERNS-SICUREZZA.md`), o non ce n'è nessuno, il lavoro va alla fusione senza un
+giro nuovo di verifica. Un file di codice riscritto chiede la verifica intera; un conflitto
+risolto lasciando uguale la modifica del ramo no (#4058). La regola è `giroDopoRiallineamento` in `verifierRound.js`; il server rifà il confronto da
 sé con l'API di GitHub e non si fida di quello del client: per i conflitti approssima
 `merge-tree` (zone sovrapposte o a contatto nei file toccati da tutte e due le parti;
 nel dubbio, conflitto), per i riscritti confronta testo e posto delle righe, portati su
@@ -671,7 +664,7 @@ punta non contiene `origin/main`, non parte o su origin non risulta uguale, non 
 (#1964: altrimenti chi verifica dopo legge il commit già verificato). Basta main letto dal
 server all'apertura del lavoro (`mainAllaPresa`: nel biglietto, nel payload e nel marcatore,
 lo stesso valore dalle due parti, #2953.1): main andata avanti dopo il
-rebase la riallinea il cancello, e rifare rebase e unit costava un giro (#2236). Vale anche per
+rebase la unisce il cancello, e rifare rebase e unit costava un giro (#2236). Vale anche per
 `deliver fixed`; una consegna che si ferma con una domanda non riallinea e passa. Ogni
 guasto (GitHub giù, sha sconosciuto) vale `pieno`. Un main cambiato in più file di quanti
 GitHub ne elenca non lo è: il server legge i contenuti dei file del lavoro (#3383). Un
@@ -682,13 +675,13 @@ la stessa modifica; senza una delle due punte vale `pieno`. Con `nessuno` il ser
 scrive «verifica passata» sulle punte nuove (app e server); la decisione, coi file, va nel
 biglietto (`giroDopoRiallineamento`) e nelle note.
 
-*Il controllo di sicurezza dopo un giro `nessuno`.* A modifiche identiche (niente riscritto e
-niente in conflitto, per il server e per chi ha riallineato) vale quello di prima, se era
-passato o l'aveva saltato l'owner e se aveva letto quelle stesse modifiche (#2344, #2627): il
-lavoro va alla prova degli unit e al cancello. Con anche un solo file di servizio riscritto o
-in conflitto si rifà sul diff nuovo: `patchNotes.js` e `capabilities.js` sono codice che l'app
-esegue, e prima della fusione non li legge nessun altro. Per un lavoro non fidato è senza
-eccezioni (decisione dell'owner D-319): un'eccezione può valere solo per un lavoro fidato.
+*Il controllo di sicurezza dopo un giro `nessuno`.* A modifiche identiche (niente
+riscritto) vale quello di prima, se era passato o l'aveva saltato l'owner e se aveva letto
+quelle stesse modifiche (#2344, #2627): il lavoro va dritto alla fusione. Dopo un conflitto
+risolto vale solo se era passato e il lavoro è fidato: uno non fidato lo rifà (decisione
+dell'owner D-319), e così uno che l'owner aveva fatto saltare. Con un file di servizio
+riscritto si rifà sul diff nuovo: `patchNotes.js` e `capabilities.js` sono codice che l'app
+esegue, e prima della fusione non li legge nessun altro.
 
 ## 4. Tab dashboard (deriva SOLO da `status`)
 
@@ -1114,49 +1107,35 @@ dashboard scriveva "in attesa di ripresa". Adesso:
 ### 6c. I lavori approvati e mai fusi (#715, dal 2026-10-15)
 
 `revision_security` con verifica `pass` e sicurezza `pass` (o `saltato` dall'owner)
-non ha ruolo in `select`: dal #1207 la fusione la porta il server, che accende su GitHub
-gli unit sulla coppia (punta del ramo, main di adesso), ne legge l'esito e solo allora
-chiede al cancello (`channel.mergeFromState`: niente biglietto né modello, ramo e verdetti
-dallo stato registrato, stessa decisione del cancello). Se la prova o la richiesta
-cadevano, il lavoro restava fermo per sempre (#256, #567, #663, #667). Adesso
-(`recuperaFusioni` in `functions/src/routine/stall.js`):
+non ha ruolo in `select`: lo fonde il giro delle fusioni del server, ogni cinque minuti e
+senza prove (#4058, `docs/ROUTINE-AUTH-SPEC.md`), chiedendo al cancello
+(`channel.mergeFromState`: niente biglietto né modello, ramo e verdetti dallo stato
+registrato). Se la richiesta cade, il lavoro non resta fermo per sempre (#256, #567, #663,
+#667; `recuperaFusioni` in `functions/src/routine/stall.js`):
 
 - il **pacemaker**, nello stesso giro degli arenati (§6a), prende chi è così da più di
   un'ora senza semaforo vivo e senza domanda che blocca. L'ora parte dal più recente fra
   il verdetto (`secauditAt`, o il salto dell'owner; un verdetto senza ora conta come
   vecchio), l'ultimo tentativo e il sì dell'owner ai file protetti del server. Chi
-  aspetta il server non è fermo, salvo l'attesa degli unit che nessuno muove da tre ore
-  e l'attesa del PC. Al massimo cinque per giro, i più vecchi prima;
+  aspetta il giro delle fusioni non è fermo. Al massimo cinque per volta, i più vecchi prima;
 - già fuso ma mai chiuso → `done` senza chiedere niente (un lavoro server con la parte
   del server ancora fuori no: lo porta il cancello del server);
-- gli altri: il recupero **riaccende la prova degli unit**, col posto in fila di quando
-  la pratica era arrivata al cancello; è la prova a portarla al cancello. Conta come
-  tentativo sullo stesso verdetto (`mergeFaults`) un'attesa che ha acceso una prova, che
-  ha lasciato un guasto scritto o che si è chiusa con una fusione fallita. Non conta la
-  prima richiesta, né una che il cancello ha già contato rifiutandola (#3836), né una
-  prova mai accesa e senza un guasto scritto (#3699): il giro non l'ha guardata, quindi
-  il lavoro resta in attesa e non va all'owner. Dopo tre rilanci così di fila si apre un
-  allarme in Gestione, uno solo finché resta aperto. Un giro che si interrompe su un lavoro
-  per un errore lo scrive come guasto, e la nota dell'arenato riporta il guasto o, se non
-  ce n'è uno, a che punto l'ultimo tentativo si è fermato (#3840);
+- gli altri tornano in attesa del giro delle fusioni. I tentativi andati a vuoto sullo
+  stesso verdetto (`mergeFaults`) li conta il giro, sui guasti del cancello;
 - gli esiti del cancello, quando la fusione la chiede il server: fuso → `done` con nota;
-  L5 → richiesta d'approvazione e `design` (`statusReason: l5`); conflitto, unit rossi o
-  parte server da fare → giro della routine, non il riallineamento del server, che
-  fonderebbe un insieme mai provato (al tetto dei riallineamenti va all'owner); main
-  mosso → la prova si rifà; via libera che non copre più la punta → il cancello lo
-  azzera e `select` rimanda il controllo da sé;
+  L5 → richiesta d'approvazione e `design` (`statusReason: l5`); conflitto di git o parte
+  server da fare → giro della routine (al tetto dei riallineamenti va all'owner); via
+  libera che non copre più la punta → il cancello lo azzera e `select` rimanda il
+  controllo da sé;
 - **tetto**: tre controlli rimandati di fila sullo stesso lavoro (`mergeRecoveries`: li
-  fa ripartire solo una correzione consegnata), o tre tentativi andati a vuoto sullo
-  stesso verdetto (rilanci della prova, guasti tecnici) → `design`
+  fa ripartire solo una correzione consegnata), o tre guasti sullo stesso verdetto → `design`
   (`statusReason: arenato`) con nota per l'owner. Un guasto non tocca il verdetto: si
   riprova un'ora dopo. I contatori ripartono da zero a ogni uscita in `design`;
 - chi è andato all'owner per soli guasti della fusione tiene da parte il via libera
   (`viaLiberaSospesa`). Rimesso in coda con le stesse punte (dall'owner, o da chi smista
   la domanda chiudendola come guasto), senza un testo dell'owner che chieda altro e senza
   un guasto dichiarato nel frattempo da chi lo lavorava, la presa del lavoro lo riporta in
-  fila per la fusione senza un lavoratore, una volta sola per punta (#3836);
-- ogni richiesta lascia una riga nel registro delle prove in Gestione, con la via
-  (`azione` o `recupero`) e la prova con cui è partita, o che è partita senza.
+  attesa della fusione senza un lavoratore, una volta sola per punta (#3836).
 
 ### 6b. Storia: la riconciliazione dell'Action (smontata)
 

@@ -512,32 +512,6 @@
       + `${numDiRifiuto(r)}${r.slug ? ` · ${r.slug}` : ''}`,
   });
 
-  // Le richieste di fusione senza gli unit sul risultato (#958): una per una, e in cima un avviso quando il server
-  // le giudica frequenti. Una prova che manca sempre non protegge niente, e nessuno se ne accorgerebbe.
-  function righeSenzaProva(prove) {
-    const righe = Array.isArray(prove && prove.righe) ? prove.righe : [];
-    return righe.filter((p) => p && (p.esito === 'non_provata' || p.esito === 'assente')).map((p) => {
-      const s = p.storia || {};
-      const clone = s.superficiale ? (s.intera ? ' · clone poco profondo, storia scaricata tutta' : ' · clone poco profondo') : '';
-      return {
-        at: p.at,
-        kind: 'noprova',
-        label: 'Senza prova',
-        text: `${p.via === 'locale' ? 'fusione locale' : 'routine'}${p.slug ? ` ${p.slug}` : ''}${p.branch ? ` · ${p.branch}` : ''}`
-          + ` · ${p.esito === 'assente' ? 'strumenti senza la prova degli unit' : (p.motivo || 'prova non riuscita')}${clone}`,
-      };
-    });
-  }
-
-  function avvisoSenzaProva(prove) {
-    const r = prove && prove.riepilogo;
-    if (!r || !r.frequente) return '';
-    return `<li class="mg-log-row mg-log-row--avviso">`
-      + `<span class="mg-log-role mg-log-role--deny">Senza prova</span>`
-      + `<span class="mg-log-when">${esc(`${r.senzaProva} delle ultime ${r.ultime} richieste di fusione sono partite senza gli unit sul risultato`)}</span>`
-      + `</li>`;
-  }
-
   // Una sessione uscita per lasciare il posto all'altra voce (#1652): chi, quale lavoro ha lasciato, per quale.
   function righePostiLasciati(posti) {
     const lavoro = (w) => `${(w && w.num) || '—'} (${roleLabel(w && w.role)}, p${Number(w && w.priority) || 0})`;
@@ -572,9 +546,9 @@
     });
   }
 
-  function renderChannelLog(rejections, comparisons, prove = null, posti = null, letture = null) {
+  function renderChannelLog(rejections, comparisons, posti = null, letture = null) {
     if (!mgChannelSection || !mgChannelList) return;
-    const rows = righeSenzaProva(prove).concat(righePostiLasciati(posti), righeLetture(letture));
+    const rows = righePostiLasciati(posti).concat(righeLetture(letture));
     for (const r of (Array.isArray(rejections) ? rejections : [])) {
       if (bloccoCheSiFonde(r)) { rows.push(rigaBloccoRegistrato(r)); continue; }
       const t = MR.testoRifiuto(r);
@@ -609,7 +583,7 @@
       return;
     }
     rows.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
-    mgChannelList.innerHTML = avvisoSenzaProva(prove) + rows.slice(0, 60).map((row) => {
+    mgChannelList.innerHTML = rows.slice(0, 60).map((row) => {
       const abs = formatDateTime(row.at);
       const cls = row.kind === 'deny' ? ' mg-log-role--deny' : '';
       return `<li class="mg-log-row" title="${esc(abs)}">`
@@ -689,7 +663,7 @@
     try {
       const r = await sendToMain({ type: ROUTINE_LOG_GET });
       if (!r || r.ok === false) { mgChannelSection.hidden = true; return; }
-      renderChannelLog(r.rejections, r.comparisons, r.proveFusione, r.postiLasciati, r.letture);
+      renderChannelLog(r.rejections, r.comparisons, r.postiLasciati, r.letture);
     } catch (err) {
       console.error('[manage] caricamento registri canale fallito:', err);
       mgChannelSection.hidden = true;
@@ -1812,11 +1786,10 @@
     return `<span class="mg-fiducia-segno mg-fiducia-segno--${s.classe}" title="${esc(s.testo)}" aria-label="${esc(s.parola)}" role="img">`
       + `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${FORME_SVG.scudo}"/></svg></span>`;
   }
-  // Le attese che segue il server: gli unit sulla fusione (#1207); per un lavoro server la suite di filo-security, il PC (#1159).
+  // Le attese che segue il server: la fusione e, per un lavoro server, il PC (#1159).
   const ATTESE_SERVER = Object.freeze({
-    unit: ['Unit sulla fusione', 'Verifica e controllo di sicurezza sono passati: il server fa girare in GitHub gli unit test sul ramo fuso con main di adesso, e con l’esito verde lo porta al cancello e su main. Ricontrolla da solo ogni cinque minuti.'],
+    fusione: ['Fusione in arrivo', 'Verifica e controllo di sicurezza sono passati: il server lo porta su main al prossimo giro, entro cinque minuti.'],
     pc: ['Pronto: aspetta il PC', 'Il cancello non può portare il ramo su main di filo-security: il lavoro aspetta il tuo PC. Lo porta su main npm run orchestra -- fusioni-server, che parte anche con avvia, prima la parte dell’app e poi quella del server.'],
-    suite: ['Aspetta le prove del server', 'Il cancello porta su main la parte dell’app e poi il ramo di filo-security quando la suite di GitHub è verde su quel commit. Riprova da solo ogni dieci minuti.'],
   });
   function localSignText(fb) {
     const m = fb && fb.localOnly;
@@ -1882,11 +1855,8 @@
   }
 
   function workStateHtml(progress, fb) {
-    // Un lavoro server passato aspetta il cancello, GitHub o il PC (#1159); coi lavori server alle routine, un fidato
-    // segue il loro iter.
-    const quale = fb ? MR.attesaServer(fb) : '';
-    const attesa = ATTESE_SERVER[quale];
-    if (attesa && quale === 'unit' && FILA) return `<div class="mg-item-state">${FILA.fusioneHtml(fb, attesa)}</div>`;
+    // Un lavoro passato aspetta il cancello o il PC (#1159); coi lavori server alle routine, un fidato segue il loro iter.
+    const attesa = ATTESE_SERVER[fb ? MR.attesaServer(fb) : ''];
     if (attesa) {
       return `<div class="mg-item-state"><span class="mg-work-idle mg-attesa-server" title="${esc(attesa[1])}">${esc(attesa[0])}</span></div>`;
     }

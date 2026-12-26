@@ -215,7 +215,7 @@ test('la correzione senza motivo non parte; col motivo e in un riallineamento po
   const d = ricevuti.find((x) => x.url.includes('routineDeliver')).body.data;
   assert.deepEqual(d.motivo, { tipo: 'conflitto', file: [] });
   assert.deepEqual(d.riallineamento, { fileRiscritti: [], fileInConflitto: [], giro: 'nessuno' });
-  assert.match(r.se, /Riallineamento pulito/);
+  assert.match(r.se, /rimaste uguali: niente giro nuovo/);
   assert.equal(git(origin, ['rev-parse', 'refs/heads/worker/77']), git(casa, ['rev-parse', 'HEAD']));
 });
 
@@ -295,17 +295,6 @@ test('la fusione approvata dall\'owner del ramo del feedback è la sua, non una 
   assert.equal(inizioRicerca({ createdAt: '2026-10-01T00:00:00Z', riapertoAt: Date.parse('2026-10-20T00:00:00Z') }), Date.parse('2026-10-20T00:00:00Z'));
   assert.equal(inizioRicerca({ createdAt: '2026-10-01T00:00:00Z', riapertoAt: '2026-10-21T00:00:00Z' }), Date.parse('2026-10-21T00:00:00Z'));
   assert.equal(inizioRicerca(null), 0);
-});
-
-test('un correttore chiamato per gli unit rossi alla fusione manda alla verifica intera anche con un rebase pulito', async () => {
-  const { esitoRiallineamento } = await import('../../scripts/dispatch.mjs');
-  const pulito = { ok: true, file: [], conflitti: [] };
-  const rossi = esitoRiallineamento(pulito, { tipo: 'prove-rosse', prove: ['tests/unit/a.test.mjs'] });
-  assert.deepEqual(rossi.riallineamento, { fileRiscritti: [], fileInConflitto: [], giro: 'pieno' });
-  assert.match(rossi.riga, /prove rosse: serve la verifica/);
-  const servizio = esitoRiallineamento({ ok: true, file: [], conflitti: ['PATTERNS.md'] }, { tipo: 'prove-rosse', prove: ['x'] });
-  assert.equal(servizio.riallineamento.giro, 'pieno', 'anche con un conflitto solo in un file di servizio');
-  assert.equal(esitoRiallineamento(pulito, { tipo: 'conflitto', file: [] }).riallineamento.giro, 'nessuno');
 });
 
 test('il motivo è obbligatorio per il correttore e per nessun altro ruolo, come sul server', async () => {

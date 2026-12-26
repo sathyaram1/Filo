@@ -1,5 +1,5 @@
 // Il registro delle novità letto dal sorgente, senza eseguirlo, e le righe di un ramo unite a quello di main (#2543):
-// la regola che la prova degli unit sulla fusione e il server applicano uguale. Niente dipendenze né globali dell'app:
+// la regola che finish:check e il server applicano uguale. Niente dipendenze né globali dell'app:
 // il server la incorpora (bake). Sentinelle: tests/unit/novitaFusione.test.mjs, tests/unit/novitaInCima.test.mjs.
 
 (function (global) {
@@ -342,8 +342,8 @@
   }
 
   /**
-   * Se la fusione di prova unisce il registro con uniscaNovita, e cosa resta se non la si fa o non riesce: la chiamano la
-   * prova degli unit dell'app e la fila del server, che così provano la base che main riceverà (#2959.1).
+   * Se la fusione di prova unisce il registro con uniscaNovita, e cosa resta se non la si fa o non riesce: la chiama la
+   * prova di finish:check, che così corre sulla base che main riceverà (#2959.1).
    * `conflitto`: i file in conflitto, `true` se chi fonde non sa quali (un conflitto anche altrove resta alla fusione
    * rifatta), falso o vuoto se la fusione è pulita; lì contano i registri `main` e `fuso` (null se mancano) e `uscita`,
    * la versione di main. → { unisci, altrimenti: 'git' | 'conflitto' }

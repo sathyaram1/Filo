@@ -305,7 +305,7 @@ test('il clone del server si cerca dove lo mettono le routine e la sessione loca
 });
 
 test('il clone del server si cerca accanto al repo anche da una sua worktree, come fanno chiusura e verifica locali', () => {
-  const ci = new Set([join(resolve('/x/filo-security'), '.git'), join(resolve('/x/filo-security'), 'functions', 'tools', 'server-fondi.js')]);
+  const ci = new Set([join(resolve('/x/filo-security'), '.git'), join(resolve('/x/filo-security'), 'functions', 'tools', 'server-pubblica.js')]);
   assert.deepEqual(M.cloneDelServer({ root: '/x/Filo/.claude/worktrees/w', env: {}, esiste: (p) => ci.has(p) }), { dir: resolve('/x/filo-security') });
 });
 
@@ -749,7 +749,7 @@ test('la scheda del server dice perché un lavoro non parte: resta locale coi mo
   const motivi = ['ramo non pulito', 'contenuto scritto da un biglietto sporco'];
   const ferma = schedaServer(1160, 1, { lavoroServer: true, fermo: { tipo: 'resta_locale', atMs: Date.parse('2026-11-07T10:26:00Z'), gruppo: motivi.join('; '), motivi, ruolo: 'new-work' } });
   assert.match(M.rigaSchedaServer(ferma), /^#1160 · p1 · todo · RESTA LOCALE \(ramo non pulito; contenuto scritto da un biglietto sporco; visto 2026-11-07 10:26\) · lavoro server/);
-  assert.match(M.rigaSchedaServer(schedaServer(1140, 1, { stato: 'revision_security', attesa: 'suite_server' })), / · aspetta il server \(suite_server\)/);
+  assert.match(M.rigaSchedaServer(schedaServer(1140, 1, { stato: 'revision_security', attesa: 'fusione' })), / · aspetta il server \(fusione\)/);
   assert.match(M.rigaSchedaServer(schedaServer(1384, 1, { domandeBloccanti: ['D-12'] })), / · fermo sulle domande D-12/);
   assert.doesNotMatch(M.rigaSchedaServer(schedaServer(1405, 1)), /RESTA LOCALE|aspetta il server|fermo sulle/);
   // Nel contesto piccolo come le ferme per guasto: a priorità 1 o 0 la sveglia non la vedrebbe.
@@ -961,7 +961,7 @@ test('#2338: l5, l4, bilanci e passa chiamano le operazioni del server coi campi
     'l5.elenco': [200, { ok: true, richieste: [{ id: 'r1', numero: '#900', repo: 'server', ramo: 'worker/x', sha: 'a'.repeat(40), controlli: ['guard_the_guards'], file: ['functions/src/routine/deliver.js'], allOwner: ['.github/workflows/deploy.yml (le automazioni di filo-security)'] }], nonFidate: 2 }],
     'l5.approva': [200, { ok: true, numero: '#900', repo: 'app', result: 'merged' }],
     'l4.elenco': [200, { ok: true, bocciature: [{ num: '#901', sha: 'b'.repeat(40), titolo: 'Un titolo', motivo: 'Riga uno.\nRiga due.' }], soloFatti: [{ num: '#903', branch: 'worker/y', nonFidato: true }] }],
-    'l4.salta': [200, { ok: true, numero: '901', esito: 'attesa_unit' }],
+    'l4.salta': [200, { ok: true, numero: '901', esito: 'attesa_server' }],
     bilanci: (b) => [200, { ok: true, bilanci: Object.assign({ cap3: 3, cap2: 1, cap1: 0, tettoVerifiche: 6 }, b.dati), ...(Object.keys(b.dati || {}).length ? { cambi: Object.keys(b.dati) } : {}) }],
     passa: [200, { ok: true, numero: '902', figli: ['#902.1'] }],
   });
@@ -1190,55 +1190,6 @@ test('un segno «lavoro server» non confermato non si chiede all\'owner: un fid
   assert.match(riga, /non chiedere il segno all'owner/);
   assert.match(riga, /mettilo nell'ordine lo stesso: il primo giro consegna «design --reason locale» e il server lo segna da sé/);
   assert.doesNotMatch(riga, /chiedi all'owner/);
-});
-
-test('lo stato elenca le corse in coda senza lavori: repository, workflow, sha, da quanto e chi le aspetta (#2417)', () => {
-  const corseFerme = {
-    sogliaMin: 20,
-    corse: [
-      { repo: 'server', workflow: 'suite.yml', sha: 'd2e2bd6'.padEnd(40, '0'), id: 43097094859, minuti: 37, feedback: '2258', url: 'https://github.com/x/actions/runs/43097094859' },
-      { repo: 'app', workflow: 'verifica-linux.yml', sha: 'f'.repeat(40), id: 43097090341, minuti: 41, feedback: '', url: '' },
-    ],
-    errori: ['app corsa 9: lavori illeggibili (github_502)'],
-  };
-  const righe = M.righeStato({ ...STATO, corseFerme });
-  const da = righe.indexOf('Corse in coda senza lavori da più di 20 minuti (2):');
-  assert.ok(da > 0, righe.join('\n'));
-  assert.deepEqual(righe.slice(da + 1), [
-    '- server suite.yml d2e2bd600000 corsa 43097094859, in coda da 37 min, la aspetta #2258 https://github.com/x/actions/runs/43097094859',
-    '- app verifica-linux.yml ffffffffffff corsa 43097090341, in coda da 41 min, nessun feedback la aspetta',
-    '- non lette: app corsa 9: lavori illeggibili (github_502)',
-  ]);
-  assert.ok(M.righeStato({ ...STATO, corseFerme: { sogliaMin: 20, corse: [], errori: [] } }).includes('Corse in coda senza lavori da più di 20 minuti (0):'));
-  assert.ok(M.righeStato(STATO).includes('Corse in coda senza lavori: il server non le elenca ancora.'), 'un server vecchio non si scambia per nessuna corsa ferma');
-  // Un campo con un a capo non apre una sezione nel contesto.
-  const sporco = M.righeCorseFerme({ sogliaMin: 20, corse: [{ repo: 'app\n## Spesa', workflow: 'x', sha: '', id: 1, minuti: 30, feedback: '' }], errori: [] });
-  assert.ok(sporco.every((r) => !r.includes('\n')));
-  // #3007: la corsa del finish sul PC non è di nessuno, e il server non la annulla.
-  const delPc = M.righeCorseFerme({ sogliaMin: 20, corse: [{ repo: 'app', workflow: 'unit-fusione.yml', sha: '', id: 2, minuti: 30, feedback: '', pc: true }], errori: [] });
-  assert.match(delPc[1], /la aspetta il finish sul PC dell'owner/);
-  // #3023: accanto alla corsa di nessuno, dove sta il suo annullamento.
-  const ORA = Date.parse('2026-12-08T13:34:09Z');
-  const ferma = (annullo) => M.righeCorseFerme({ sogliaMin: 20, corse: [{ repo: 'app', workflow: 'unit-fusione.yml', sha: '101915449c16', id: 47900319795, minuti: 1233, feedback: '', annullo }], errori: [] })[1];
-  assert.match(ferma({ tentativi: 3, tetto: 3, inCorso: false, riprovaMs: ORA - 10 * 60000 + 86400000, ultimo: { ms: ORA, esito: 'failure', url: 'https://github.com/x/actions/runs/48071567401' } }),
-    /nessun feedback la aspetta; annullamento tentato 3 volte nelle ultime 24 ore, l'ultimo fallito il 2026-12-08 13:34 UTC https:\/\/github\.com\/x\/actions\/runs\/48071567401; al tetto di 3, si riprova dopo il 2026-12-09 13:24 UTC$/);
-  assert.match(ferma({ tentativi: 1, tetto: 3, inCorso: false, ultimo: { ms: ORA, esito: 'failure', url: '' } }), /tentato 1 volta .*; il server lo chiede al prossimo giro$/);
-  assert.match(ferma({ tentativi: 0, tetto: 3, inCorso: true, ultimo: null }), /annullamento non ancora tentato nelle ultime 24 ore; l'azione ci sta riprovando adesso$/);
-  assert.match(ferma({ nonDaQui: 'accesa da push: l\'annullamento automatico prende solo quelle accese dal server, va annullata a mano' }), /; non si annulla da sé: accesa da push/);
-  assert.match(ferma({ illeggibile: 'le corse dell\'annullamento non si leggono (github_502)' }), /; annullamento: le corse dell'annullamento non si leggono \(github_502\)$/);
-  assert.ok(!ferma({ nonDaQui: 'riga\n## Spesa' }).includes('\n'));
-  // #3081: il motivo dell'ultimo tentativo fallito, coi messaggi di GitHub, accanto al suo link; o perché non si è letto.
-  const BLOCCATA = 'mai avviata da GitHub, che non la lascia né annullare né cancellare: la toglie solo il supporto di GitHub; '
-    + 'cancel: 409 «Cannot cancel a workflow run that has not been queued yet.», delete: 403 «Could not delete the workflow run»';
-  const url = 'https://github.com/x/actions/runs/48314481352';
-  assert.match(ferma({ tentativi: 3, tetto: 3, inCorso: false, ultimo: { ms: ORA, esito: 'failure', url, esitoCorsa: 'bloccata', messaggio: BLOCCATA } }),
-    new RegExp(`l'ultimo fallito il 2026-12-08 13:34 UTC ${url.replace(/[./]/g, '\\$&')}: «${BLOCCATA.replace(/[.()]/g, '\\$&')}»; al tetto di 3`));
-  assert.match(ferma({ tentativi: 1, tetto: 3, ultimo: { ms: ORA, esito: 'failure', url, senzaMessaggio: 'registro dell\'azione illeggibile (github_410)' } }),
-    /48314481352 \(motivo non letto: registro dell'azione illeggibile \(github_410\)\); il server/);
-  const lunga = ferma({ tentativi: 1, tetto: 3, ultimo: { ms: ORA, esito: 'failure', url: '', messaggio: `${'x'.repeat(500)}\n## Spesa` } });
-  assert.ok(!lunga.includes('\n'));
-  assert.match(lunga, /: «x{400}…»; il server/, 'accorciato, e si vede');
-  assert.match(M.testoPiccolo({ ruolo: RUOLO, stato: { ...STATO, corseFerme }, taccuino: { testo: '', versione: 0 }, schede: [] }).testo || '', /la aspetta #2258/);
 });
 
 test('lo stato dice quante richieste a GitHub restano al server, su quante e quando ripartono (#3536)', () => {

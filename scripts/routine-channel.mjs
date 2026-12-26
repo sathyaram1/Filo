@@ -144,8 +144,8 @@
 //       → registra la risposta. Exit come sopra; `answer_too_big` stampa i byte e il massimo.
 //
 //   La FUSIONE su main non ha un sottocomando qui: la porta il SERVER da sé
-//   dopo il pass del controllo di sicurezza (#1207): unit sulla fusione in
-//   un'azione di GitHub, L5 sul diff che scarica lui, fusione con la sua identità.
+//   dopo il pass del controllo di sicurezza (#4058): L5 sul diff che scarica
+//   lui, fusione con la sua identità.
 
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -1100,8 +1100,8 @@ export function righeCommitRestante(c) {
 }
 
 /**
- * Il ramo dell'app su origin prima di quello del server (#1914): la suite del server prova il ramo di Filo con lo stesso
- * nome com'è al momento della spinta, e un salvataggio mancato (gancio non partito, file nato da shell) la fa fallire.
+ * Il ramo dell'app su origin prima di quello del server (#1914): il cancello fonde le due parti insieme, e un salvataggio
+ * mancato (gancio non partito, file nato da shell) lascerebbe indietro quella dell'app.
  * Stessi passi del rilascio; la cartella di un altro biglietto, o di uno finito, non si tocca.
  * → { ok, skipped, branch, forced, reason, righe: [testo…] }: un `ok` falso ferma la spinta del server.
  */

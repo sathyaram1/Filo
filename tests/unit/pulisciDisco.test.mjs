@@ -46,7 +46,7 @@ function scena() {
   const ignora = 'node_modules\ntests/.shots/\ntests/agent/.env\n*.log\n.claude/worktrees/\n.claude/verify-local.json\n';
   const filo = repo(base, 'Filo', { '.gitignore': ignora, 'a.txt': 'a' });
   scrivi(join(filo, 'node_modules', 'segno.txt'));
-  const server = repo(base, 'filo-security', { '.gitignore': ignora, 'functions/tools/server-fondi.js': '' });
+  const server = repo(base, 'filo-security', { '.gitignore': ignora, 'functions/tools/server-pubblica.js': '' });
   scrivi(join(server, 'functions', 'node_modules', 'segno.txt'));
 
   const wt = Object.fromEntries(['fusa', 'avanti', 'nuova', 'modificata', 'chiave', 'recente', 'sessione', 'bloccata', 'orchestra', 'sparita',

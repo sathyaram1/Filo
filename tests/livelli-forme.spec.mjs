@@ -900,7 +900,7 @@ test('un lavoro anche sul server: ogni seguito del cancello del server detto in 
   await page.locator('#mgLivelliRow .mg-forma[data-livello="l4"]').click();
   const esito = page.locator('#mgSideBody .mg-liv-esito');
   const casi = [
-    ['attesa_server', /suite di filo-security è verde, prima l’app e poi il server/, 'ok'],
+    ['attesa_server', /il server lo porta su main al prossimo giro/, 'ok'],
     ['attesa_domanda', /aspetta anche l’altra domanda aperta su di lui: con quella risposta ripassa dalla verifica/, 'ok'],
     ['server_al_pc', /il tuo PC: npm run orchestra -- fusioni-server/, 'ok'],
     ['rimandato', /torna alle routine/, 'err'],
@@ -919,14 +919,13 @@ test('un lavoro anche sul server: ogni seguito del cancello del server detto in 
   }
 });
 
-test('il salto che passa dalla prova degli unit, o che torna alle routine, detto in italiano (#1502)', async ({ openTab }) => {
+test('il salto che torna alle routine, detto in italiano (#1502)', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page, [FB_BOCCIATO]);
   await page.evaluate((id) => window.__mgTest.openDetail(id), FB_BOCCIATO._id);
   await page.locator('#mgLivelliRow .mg-forma[data-livello="l4"]').click();
   const esito = page.locator('#mgSideBody .mg-liv-esito');
   const casi = [
-    ['attesa_unit', /GitHub prova gli unit sulla fusione/, 'ok'],
     ['riverifica', /torna alle routine per la verifica/, 'err'],
     ['ricontrollo', /torna al controllo di sicurezza sulla punta di adesso/, 'err'],
   ];

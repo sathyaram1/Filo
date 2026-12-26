@@ -331,8 +331,8 @@ export function readRoleInstructions(role, { scope, caso } = {}) {
  *   - secaudit: SOLO il diff, MAI il feedback (isolamento strutturale).
  *   - verifier: il feedback (sintomo), MAI il diff (isolamento comportamentale).
  *   - fixer    (caso `riallineamento`): il feedback, per capire le intenzioni
- *              in conflitto, e il perché scritto dal server (`critique`): un
- *              conflitto, o gli unit rossi sulla fusione con il loro elenco (#929).
+ *              in conflitto, e il perché scritto dal server (`critique`): i
+ *              file del conflitto.
  *   - new-work (resolver, caso `primo-passaggio`): il feedback decifrato.
  *
  * @param {object} bucket  bucket costruito dalla busta del server
@@ -476,9 +476,8 @@ export function buildPayload(bucket, ctx = {}) {
           historyDropped: Number(ctx.historyDropped) || 0,
         };
       }
-      // Riallineamento del ramo: il lavoro era già verificato, quindi niente serie. Il perché lo scrive il server
-      // (conflitto, o unit rossi sulla fusione con l'elenco dei test, #929): senza, chi riallinea non sa perché la fusione
-      // si è fermata. Quei test non li corregge lui (#1204).
+      // Riallineamento del ramo: il lavoro era già verificato, quindi niente serie. Il perché (il conflitto) lo scrive il
+      // server: senza, chi riallinea non sa perché la fusione si è fermata.
       return {
         case: 'riallineamento',
         branch: bucket.branch,

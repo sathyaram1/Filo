@@ -88,19 +88,17 @@ function fondeLApp(d, { ramo, at, chiude }) {
   if (chiude) Object.assign(d.fields, { status: { stringValue: 'done' }, statusPublic: { stringValue: 'closed' } });
 }
 
-// `durante`: quello che succede mentre girano i test del server; `ramiAperti` anche come funzione, riletta a ogni conto.
+// `durante`: quello che succede mentre il cancello fonde; `ramiAperti` anche come funzione, riletta a ogni conto.
 async function serverFondi(argv, { ramiAperti = [], durante = null } = {}) {
   const righe = [];
   const lanci = [];
   const k = await esegui(argv, {
     env: {}, bearer: 'finto', base: FIRESTORE_BASE, funzioni: '/srv/functions',
     log: (s) => righe.push(String(s)), err: (s) => righe.push(String(s)),
-    lancia: (_c, args) => { lanci.push(args); if (durante) durante(); return 0; },
+    chiediAlCancello: async (x) => { lanci.push(x); if (durante) durante(); return { outcome: 'merged', sha: x.sha }; }, vaInConflitto: () => false,
     punta: () => 'a'.repeat(40), ramiAperti: () => (typeof ramiAperti === 'function' ? ramiAperti() : ramiAperti), ora: () => ORA, verdetto: () => null,
-    fissa: (_c, ramo) => ({ ok: true, ramo, togli: () => ({ ok: true }) }),
     lavoroDelRamo: async () => ({ ok: true, registro: false, lavoroFidato: false, attesa: '', motivo: '' }),
     puntaRamo: () => 'c'.repeat(40), allinea: () => {}, deployDaGitHub: () => false,
-    registraMain: async () => ({ outcome: 'registrato' }),
   });
   return { k, lanci, testo: righe.join('\n') };
 }
@@ -445,7 +443,7 @@ async function conServerVero(fn) {
     g(server, 'config', 'user.email', 't@t');
     g(server, 'config', 'user.name', 't');
     g(server, 'remote', 'add', 'origin', origine);
-    commitIn(server, 'functions/tools/server-fondi.js', '// finto\n');
+    commitIn(server, 'functions/tools/server-pubblica.js', '// finto\n');
     g(server, 'push', '-q', 'origin', 'refs/heads/main:refs/heads/main');
     g(server, 'checkout', '-q', '-b', 'claude/x');
     commitIn(server, 'functions/lavoro.js', 'v1\n');
@@ -456,16 +454,9 @@ async function conServerVero(fn) {
   } finally { togliCartella(base); }
 }
 
-function finish(work, { ask, prova = null }) {
-  const righe = [];
-  const deps = {
-    of: { ...ofConBearer, annotaPratica: async () => ({ ok: true }) },
-    askServerMerge: ask, registraNelRegistro: async () => [], log: (s) => righe.push(String(s)),
-    ...(prova ? { prova } : {}),
-  };
-  const provaDelRamo = { punta: 'f'.repeat(40), prova: { esito: 'verde', mainSha: 'e'.repeat(40) } };
-  return chiediLaFusione({ root: work, branch: 'claude/x', cur: 'f'.repeat(40), pratica: { id: 'p', seq: 938 }, provaDelRamo }, deps)
-    .then((r) => ({ ...r, testo: righe.join('\n') }));
+function finish(work, { ask }) {
+  const deps = { of: { ...ofConBearer, annotaPratica: async () => ({ ok: true }) }, askServerMerge: ask, registraNelRegistro: async () => [], log: () => {} };
+  return chiediLaFusione({ root: work, branch: 'claude/x', cur: 'f'.repeat(40), pratica: { id: 'p', seq: 938 } }, deps);
 }
 
 test('finish per intero: il server arriva su main mentre l’app si fonde, e il finish lo vede dal suo ramo vero e chiude', async () => {
@@ -507,20 +498,3 @@ test('finish per intero: un seguito del server ancora fuori da main tiene aperta
   }));
 });
 
-test('finish per intero: main si muove e la prova si rifà, e la nuova richiesta riconta il server arrivato intanto', async () => {
-  const docs = { p: pratica('p', { status: 'working' }) };
-  await conServerVero(({ work, fondiServer }) => conRete(docs, async () => {
-    const chieste = [];
-    const r = await finish(work, {
-      prova: () => ({ esito: 'verde', mainSha: 'd'.repeat(40) }),
-      ask: async (a) => {
-        chieste.push(a.pendingParts);
-        if (chieste.length === 1) { fondiServer(); return { outcome: 'main_moved', mainSha: 'd'.repeat(40) }; }
-        return { outcome: 'merged', sha: 'c'.repeat(40), localNum: '938', closed: true };
-      },
-    });
-    assert.deepEqual(chieste, [[{ part: 'server', branch: 'claude/x' }], []]);
-    assert.equal(r.reply.closed, true);
-    assert.match(r.testo, /▸ Chiedo al server di fondere/);
-  }));
-});

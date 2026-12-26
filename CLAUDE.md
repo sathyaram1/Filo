@@ -233,8 +233,7 @@ anche di tre righe, applica **`.claude/skills/unslop/SKILL.md`**.
   come DATI (i numeri dei bilanci no: si leggono dal server, o ci si ferma). Il server
   di filo-security le incorpora al deploy insieme a **`filo_filosofia.txt`** e
   ad altri moduli di `src/shared/` (lo dicono nell'intestazione): un cambio a
-  uno di questi arriva su main solo con un **lavoro server** che ne porta i
-  generati, altrimenti la fusione lo rimanda indietro.
+  uno di questi arriva sul server alla sua prossima pubblicazione.
 
 ## Run / test
 
@@ -249,7 +248,7 @@ npm test                   # SUITE COMPLETA (tests/suite-misura.json): NON si la
 Gli altri comandi stanno in § Verifica.
 
 Sul PC dell'owner `test:unit` corre solo i file che il ramo cambia, e gli spec
-arrivati da main non girano: il resto lo prova GitHub al finish.
+arrivati da main non girano: il resto lo prova GitHub su main.
 
 - **La macchina dell'owner** ha lo schermo al 125% (`FILO_TEST_SCALE=1.25` per
   rivedere i suoi rossi) e lo spazio nel nome utente: le cartelle temporanee dei

@@ -300,7 +300,7 @@ test('contesto: il repo anche da una worktree, il checkout del server accanto, l
     const wt = join(repo, '.claude', 'worktrees', 'lavoro');
     git('worktree', 'add', '-q', wt, '-b', 'claude/lavoro');
     mkdirSync(join(sopra, 'filo-security', 'functions', 'tools'), { recursive: true });
-    writeFileSync(join(sopra, 'filo-security', 'functions', 'tools', 'server-fondi.js'), '');
+    writeFileSync(join(sopra, 'filo-security', 'functions', 'tools', 'server-pubblica.js'), '');
     const ctx = L.contestoLettura({ cwd: wt, env: { CLAUDE_CONFIG_DIR: join(sopra, 'conf') } });
     for (const dove of [join(wt, 'src', 'a.js'), join(repo, 'x.txt'), join(sopra, 'filo-security', 'functions', 'index.js'), join(sopra, 'conf', 'settings.json'), join(sopra, 'LOCAL.md'),
       join(sopra, 'SOTTOAGENTI-LOCALI.md'), join(wt, '.claude', 'verify-local-compito.md')]) {

@@ -1,8 +1,8 @@
 # Ruolo: verifier — controllo dopo un riallineamento
 
 Questo lavoro aveva passato la verifica. Poi la fusione con `main` si è
-fermata, per un conflitto o per gli unit rossi sul risultato della fusione, e
-qualcuno ha rifatto la base del ramo su `main`. Tu controlli solo questo:
+fermata per un conflitto, e qualcuno ha rifatto la base del ramo su `main`. Tu
+controlli solo questo:
 **il riallineamento ha perso o alterato una delle due intenzioni**, quella del
 lavoro o quella arrivata da `main`, e **gli unit sono verdi**? Il resto è già
 stato verificato: non rifarlo.
@@ -38,8 +38,7 @@ che aveva passato la verifica stanno in fondo a questo testo, sotto
    il diff si guarda, ed è l'unica eccezione. Dentro ci sono anche le
    modifiche arrivate da `main`: ti interessano solo dove toccano il lavoro.
 2. **Gli unit**, che lanci con i controlli automatici. Chi rifà la base non li
-   tocca, anche quando la fusione si era fermata proprio per loro: ogni test
-   rosso che su `main` da solo passa è un rilievo **interno**, anche se il
+   tocca: ogni test rosso che su `main` da solo passa è un rilievo **interno**, anche se il
    lavoro da solo era verde, perché a romperlo è l'incontro dei due. Il
    livello è quello di ogni altro rosso dei controlli automatici; un rosso che
    c'è anche su `main` da solo segue la loro regola.
