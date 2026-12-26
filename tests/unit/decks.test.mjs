@@ -438,7 +438,7 @@ test('groupDeck per cmc e per colore', () => {
   assert.deepEqual(byColor.map((g) => g.name), ['Rosso', 'Incolore']);
 });
 
-// ─── Task 4: legalità Commander (§8.4) ────────────────────────────────────────
+// ─── Task 4: legalità Commander ────────────────────────────────────────
 
 test('legalityChecks: singleton viola su duplicati ma NON sulle basic land', () => {
   const deck = deckWith([
