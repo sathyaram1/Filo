@@ -92,9 +92,45 @@ test('nella copia si premono solo i «mostra altri commenti», mai chi scrive, v
   }
   assert.equal(R.siPuoCliccare(el('Mostra altro', { dentro: GENERICO })), true, 'dentro i commenti «Mostra altro» sono i commenti');
   assert.equal(R.siPuoCliccare(el('Mostra altri commenti', { dentro: 'form' })), false, 'un modulo non si tocca');
-  assert.equal(R.siPuoCliccare(el('Altri commenti', { tag: 'A', attr: { href: '/pagina/2' } })), false, 'un collegamento porta altrove');
   assert.equal(R.siPuoCliccare(el('Altri commenti', { tag: 'A', attr: { href: '#' } })), true);
   assert.equal(R.siPuoCliccare(el('Mostra altri commenti', { attr: { 'aria-expanded': 'true' } })), false);
+});
+
+test('un tasto che ne porta altri si ripreme, uno che apre la sezione no: la seconda volta la richiude', () => {
+  for (const t of ['Altri commenti', 'Load more comments', 'Carica commenti', 'Commenti meno recenti', 'Commenti precedenti', 'Older comments', 'Previous replies']) {
+    assert.equal(R.tipoDiTasto(el(t)), 'altri', t);
+  }
+  for (const t of ['Mostra di più', 'Carica di più', 'Load more', 'Precedenti', 'Mostra altri 12']) {
+    assert.equal(R.tipoDiTasto(el(t)), '', `${t}: lontano dai commenti può essere qualunque cosa`);
+    assert.equal(R.tipoDiTasto(el(t), { accanto: true }), 'altri', t);
+  }
+  for (const t of ['Commenti (24)', 'Comments (1.2K)', 'Commenti', 'Apri i commenti', 'Mostra tutti i commenti', '5 risposte']) {
+    assert.equal(R.tipoDiTasto(el(t)), 'apre', t);
+  }
+  for (const t of ['Mostra tutti', 'Show all']) assert.equal(R.tipoDiTasto(el(t), { accanto: true }), 'apre', t);
+  for (const t of ['Commento', 'Comment', 'Commenta', 'Mostra meno', 'Commenti più recenti']) assert.equal(R.tipoDiTasto(el(t), { accanto: true }), '', t);
+});
+
+test('un link con un indirizzo suo: le altre pagine di commenti sì, gli altri articoli, i commenti singoli e gli altri siti no', () => {
+  const link = (t, href, dove) => R.tipoDiTasto(el(t, { tag: 'A', attr: { href } }), { accanto: true, ...dove });
+  assert.equal(link('Altri commenti', '/pagina/2'), 'altri');
+  assert.equal(link('Vedi tutti i commenti', '/articolo/commenti'), 'apre');
+  assert.equal(link('Mostra altri', '?p=2'), 'altri');
+  assert.equal(link('12 commenti', '/altro-articolo#commenti'), '');
+  assert.equal(link('Mostra altro', '/commento/7', { inUnCommento: true }), '');
+  assert.equal(link('Altri commenti', 'https://altro.esempio.test/commenti'), '');
+});
+
+test('un\'altra pagina di commenti va in fondo, e quelli in evidenza su tutte e due si contano una volta', () => {
+  const lista = R.accoda([c('a', 'in evidenza'), c('b', 'due')], [c('a', 'in evidenza'), c('d', 'tre')]);
+  assert.deepEqual(lista.map((x) => x.testo), ['in evidenza', 'due', 'tre']);
+  assert.equal(R.unisciRighe('Post\nuno\nuno', 'uno\n due\nPost'), 'Post\nuno\nuno\n due');
+});
+
+test('il tetto dei commenti è uno solo: YouTube, gli altri siti e quello che Filo dice di sé', () => {
+  assert.equal(require(join(ROOT, 'src', 'main', 'services', 'commentiYoutube.js')).MAX_COMMENTI, R.MAX_COMMENTI);
+  assert.equal(R.LETTURA.massimo, R.MAX_COMMENTI);
+  assert.match(globalThis.SN_CAPABILITIES.get('all-page-comments').doesNot, new RegExp(`Si ferma a ${R.MAX_COMMENTI.toLocaleString('it-IT')} commenti`));
 });
 
 test('l\'Aiuto sa di poterli chiedere tutti solo se la raccolta è accesa', () => {
