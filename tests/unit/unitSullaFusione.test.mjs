@@ -795,14 +795,6 @@ function repoConNovita() {
   return r;
 }
 
-/** Il registro che il server ricalcola dai tre lati: deve avere lo sha che la prova gli dichiara. */
-function registroDelServer(r, punta, data) {
-  const blob = (ref, f = NOVITA) => execFileSync('git', ['cat-file', 'blob', `${ref}:${f}`], { cwd: r.lavoro, encoding: 'utf8' });
-  const main = r.ok(['rev-parse', 'origin/main']);
-  const base = r.ok(['merge-base', main, punta]);
-  return globalThis.SN_NOVITA_FUSIONE.uniscaNovita({ base: blob(base), main: blob(main), ramo: blob(punta), manifesto: JSON.parse(blob(main, 'package.json')), oggi: data });
-}
-
 test('prova vera: main pubblica la versione su cui il ramo scriveva, e la fusione è verde con la riga nel blocco in cima', () => {
   const r = repoConNovita();
   try {
