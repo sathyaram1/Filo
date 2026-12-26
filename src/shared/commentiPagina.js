@@ -33,6 +33,38 @@
 
   const pulito = (s, max) => (typeof s === 'string' || typeof s === 'number' ? String(s) : '').replace(/\s+/g, ' ').trim().slice(0, max);
 
+  // ── I componenti del sito (shadow DOM aperto): i commenti di alcuni giornali stanno lì, e nessun selettore ci entra. ──
+  const diFilo = (el) => { try { return !!el.closest('.sn-sidebar, [data-sn-ui]'); } catch (_) { return false; } };
+
+  function radiciDi(d) {
+    const out = [];
+    const visita = (r) => {
+      out.push(r);
+      for (const el of r.querySelectorAll('*')) if (el.shadowRoot && !diFilo(el)) visita(el.shadowRoot);
+    };
+    visita(d);
+    return out;
+  }
+
+  const cercaIn = (radici, sel) => radici.flatMap((r) => Array.from(r.querySelectorAll(sel)));
+
+  function figliDi(n) {
+    if (n.shadowRoot && !diFilo(n)) return n.shadowRoot.childNodes;
+    if (n.tagName === 'SLOT' && n.assignedNodes) { const a = n.assignedNodes({ flatten: true }); if (a.length) return a; }
+    return n.childNodes;
+  }
+
+  function sopra(el) {
+    if (el.parentElement) return el.parentElement;
+    const r = el.getRootNode ? el.getRootNode() : null;
+    return (r && r.host) || null;
+  }
+
+  function vicinoSopra(el, prova) {
+    for (let p = el; p; p = sopra(p)) if (prova(p)) return p;
+    return null;
+  }
+
   function dentro(el, sel) {
     try {
       for (const x of el.querySelectorAll(sel)) if (x.closest(TUTTE) === el) return x;
