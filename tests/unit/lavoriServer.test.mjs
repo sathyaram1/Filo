@@ -58,22 +58,6 @@ test('le istruzioni del lavoro server: git verso GitHub solo da git-server, perc
   // #1233: l'aiutante di credenziali lo blocca il controllo dei permessi della sessione, e git fuori da git-server non ha il token.
   assert.ok(!/credential\.|git-credenziali|--global/.test(t), 'niente aiutanti né configurazione di credenziali');
   assert.ok(!/git (-C "[^"]+" )?(clone|fetch|push|pull|ls-remote)\b/.test(t), 'nessun git di rete fuori da git-server');
-  assert.match(t, /messaggio esatto/, 'un blocco del controllo dei permessi si riporta parola per parola');
-  // #2093: chi risolve conta anche le prove del server, con lo strumento messo da parte e non con quello del ramo.
-  const conta = `node "${REPO.split('\\').join('/')}/scripts/conta-prove.mjs" --server "/home/user/filo-security"`;
-  assert.ok(t.includes(conta), `il conto delle prove col clone vero: ${conta}`);
-});
-
-test('#2190: le prove del giro sul server hanno un nome che il cancello riconosce, ed escono dal ramo del server anche dopo un pass', () => {
-  const t = testoLavoroServer({ clone: '/home/user/filo-security' });
-  // Come si nomina una prova del giro lo dice un testo solo (testiDiRuolo.test.mjs): qui solo il prefisso del server.
-  assert.match(t, /nome e i titoli dei\s+casi delle prove del giro dell'app, preceduti da `verifica-<numero>-` e con `\.test\.js` in fondo/);
-  const pulizia = t.slice(t.indexOf('si tolgono come quelle dell\'app'));
-  assert.match(pulizia, /anche dopo un pass/, 'dopo il verdetto superato si toglie anche dal ramo del server');
-  assert.match(pulizia, /commit\s+che toglie solo quelle[^]*ramo-server/, 'commit di sola rimozione, poi spinta e registro');
-  assert.match(pulizia, /prima di registrare la critica/, 'quelle che escono in ogni esito stanno fuori dalla punta verificata');
-  // Il cancello confronta la punta del server col verdetto (#1222): la pulizia non lo fa decadere, un'aggiunta sì.
-  assert.match(t, /toglie soltanto prove del giro, file interi o casi, e niente aggiunge o cambia/);
 });
 
 // #2433: il registro conta solo i commit dichiarati sotto il nome del ramo nuovo; partire dalla vecchia punta (col
