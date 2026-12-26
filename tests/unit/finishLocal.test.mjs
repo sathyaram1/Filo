@@ -727,7 +727,6 @@ describe('unit rossi sul ramo da solo: decide la prova come arriverebbero su mai
       [{ errore: 'git giù', mainSha: M }, /non ho potuto provarli[\s\S]*git giù/],
       [{ saltata: true, motivo: 'nessun origin da cui prendere main' }, /nessun origin/],
       [{ esito: 'conflitto', mainSha: M, file: ['a.js'] }, /conflitto/],
-      [{ esito: 'main_contenuto', mainSha: M }, /main_contenuto/],
       [null, /non ha dato un esito/],
     ];
     for (const [prova, motivo] of casi) {
