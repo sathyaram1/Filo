@@ -209,7 +209,7 @@ async function conLeAltrePagine(esito, apri, segnale, viste) {
   let saltate = 0;
   let aperte = 0;
   while (coda.length && aperte < MAX_PAGINE && out.commenti.length < R().MAX_COMMENTI && !(segnale && segnale.aborted)) {
-    const gruppo = await Promise.all(coda.splice(0, PAGINE_INSIEME).map(apri));
+    const gruppo = await Promise.all(coda.splice(0, PAGINE_INSIEME).map((u) => apri(u)));
     aperte += gruppo.length;
     for (const r of gruppo) {
       if (!letta(r)) { saltate++; continue; }
