@@ -368,5 +368,5 @@
     ];
   }
 
-  global.SN_COMMENTI_RACCOLTA = { numeroVoti, unisci, passo, esito, piuVotati, righeDi, pezzi, richiesta, siPuoCliccare, MAX_COMMENTI };
+  global.SN_COMMENTI_RACCOLTA = { numeroVoti, unisci, accoda, passo, esito, piuVotati, righeDi, pezzi, richiesta, siPuoCliccare, tipoDiTasto, LETTURA, MAX_COMMENTI };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
