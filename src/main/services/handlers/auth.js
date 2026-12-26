@@ -1535,7 +1535,12 @@ module.exports = function register(on, ctx) {
       const row = rows && rows[0];
       if (!row) return; // cancellato nel frattempo: se ne occupa il giro generale
       const fb = await decryptFeedbackObject(row, priv);
-      const card = V.cardFor(fb);
+      // Un originale col rimando a un pacchetto è assorbito solo secondo il pacchetto (#3367): si legge anche lui.
+      const rimando = typeof fb.unitoIn === 'string' ? fb.unitoIn.trim() : '';
+      const pacchetti = rimando ? await FB.getMany([rimando], { idToken, fields: FB.CAMPI_LISTA }) : [];
+      const tutti = [fb];
+      for (const p of pacchetti || []) if (p) tutti.push(await decryptFeedbackObject(p, priv));
+      const card = V.cardFor(fb, tutti);
       // La scheda in mano si aggiorna qui: buttarle via tutte faceva rileggere la bacheca intera a ogni triage (#2470).
       if (!card) {
         await FB.unpublishPublicCard(key, { idToken });
