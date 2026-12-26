@@ -180,7 +180,7 @@ async function coiRiquadri(esito, apri) {
   const letti = aperti.filter(letta).map((r) => r.esito);
   const testi = letti.filter((q) => !q.commenti.length && String(q.testo || '').trim().length >= TESTO_MINIMO);
   const sua = letti.find((q) => q.commenti.length);
-  const out = { ...esito };
+  const out = { ...esito, altroveSenza: aperti.some((r) => letta(r) && r.anonima) };
   for (const q of letti) out.commenti = R().accoda(out.commenti, q.commenti);
   if (sua) { out.totale = out.totale || sua.totale; out.testo = ''; }
   // Se i commenti non si riconoscono nemmeno lì, il testo del riquadro vale più di quello dell'articolo che lo ospita.
