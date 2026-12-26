@@ -114,10 +114,10 @@ delle impronte, che le crea, si fida solo dei depositi originali e può ancora
 aspettare. La copia segue l'originale: ciò che le manca si riprova da Central.
 
 La libreria grafica nativa di Robolectric (`nativeruntime-dist-compat`, 165 MB) è
-esclusa in `app/build.gradle.kts`, perché alle prove di adesso non serve. Torna, togliendo l'esclusione e riscrivendo le impronte, quando una prova
-userà un database (Room, SQLite) o guarderà un'immagine disegnata
-(`captureToImage`). Prima di aggiungere un altro file grande si guarda se una prova
-lo usa davvero.
+esclusa in `app/build.gradle.kts`, e le prove fanno senza: il database usa lo SQLite
+che sta nell'app, le immagini le disegna layoutlib, che arriva da Google. Sotto
+Robolectric `captureToImage` e lo SQLite di Android non funzionano. Prima di
+aggiungere un altro file grande si guarda se una prova lo usa davvero.
 
 `repo1.maven.org` rispondeva sempre 429: è lì che Robolectric cercherebbe da sé
 gli archivi `android-all`. Per questo sono una dipendenza di Gradle, e
