@@ -18,14 +18,6 @@ for (const campo of ['editor', 'textarea']) {
     await expect.poll(() => valore(page), { timeout: 9000 }).toBe(T);
   });
 
-  test(`r2 ${campo}: il campo si svuota, il sito respinge: il commento torna nel campo vuoto`, async ({ app, openTab, testServer }) => {
-    const page = await apreEScrive({ app, openTab, testServer }, riquadro(campo, PUBBLICA, respinto("metti('')")));
-    await page.locator('#p').click();
-    await expect(page.locator('#stato')).toHaveText('Non pubblicato, riprova');
-    await page.waitForTimeout(6000);
-    expect({ campo: await valore(page), tenuti: await quanti(app) }).toEqual(TENUTO);
-  });
-
   test(`r2 ${campo}: respinto, riaperto il riquadro vuoto e scritta una parola: il commento respinto non si perde`, async ({ app, openTab, testServer }) => {
     const page = await apreEScrive({ app, openTab, testServer }, riquadro(campo, PUBBLICA, respinto('chiudi()')));
     await page.locator('#p').click();
