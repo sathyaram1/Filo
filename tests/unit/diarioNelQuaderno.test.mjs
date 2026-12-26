@@ -308,6 +308,161 @@ test('se il disco non tiene la modifica il diario resta com\'era, e chi l\'ha ch
   assert.deepEqual(d.nascoste, []);
 });
 
+const SUA = 'giorno: mail alla segreteria, volo per Porto';
+const correggiIlGiorno = async (testo = SUA) => Comp.correggiRiga((await Comp.diario()).giorni[0].id, testo);
+const inVista = async () => { const d = await Comp.diario(); return [...d.giorni, ...d.ore].map((r) => r.testo); };
+
+test('corretto un giorno, cancellata una sua conversazione resta il resto corretto, e l\'errore non torna', async () => {
+  const { correzioni, giorni } = await dueGiorni({ volo: 'vo01' });
+  await correggiIlGiorno();
+  await quiete();
+  assert.equal(correzioni.length, 1);
+  assert.match(correzioni[0], /RIGA DI PRIMA:\n- giorno: .*Lisbona[^]*RIGA DELL'UTENTE:\n- giorno: .*Porto[^]*\[1\] 10:00.*\n\[2\] 15:00/);
+  assert.deepEqual(await inVista(), [SUA, COSE.Pepe], 'la riga dell\'utente resta com\'è');
+  await Chats.remove('ab12');
+  assert.match(await Comp.sezione(false), /15:00 prenotato il volo per Porto/);
+  await quiete();
+  assert.deepEqual((await Comp.diario()).giorni.map((g) => g.testo), ['giorno: 15:00 prenotato il volo per Porto']);
+  assert.doesNotMatch(await Comp.sezione(false) + giorni.slice(1).join(), /Lisbona|relatore|segreteria/);
+  await quiete();
+  assert.equal(correzioni.length, 1, 'riscritte le ore, il modello non si richiama');
+});
+
+test('corretto un giorno e nascosta una sua conversazione: del resto si vede la versione corretta, e rimessa torna tutto', async () => {
+  await dueGiorni({ volo: 'vo01' });
+  await correggiIlGiorno();
+  await quiete();
+  await Chats.nascondi('ab12', true);
+  assert.deepEqual(await inVista(), ['15:00 prenotato il volo per Porto', COSE.Pepe]);
+  await Chats.nascondi('ab12', false);
+  assert.deepEqual(await inVista(), [SUA, COSE.Pepe]);
+});
+
+test('una cosa che l\'utente ha tolto da un giorno non torna quando il giorno cade', async () => {
+  const { giorni } = await dueGiorni({ volo: 'vo01' });
+  await correggiIlGiorno('giorno: solo la mail alla segreteria');
+  await quiete();
+  await Chats.nascondi('vo01', true);
+  assert.deepEqual(await inVista(), ['10:00 scritta la mail alla segreteria', COSE.Pepe]);
+  await Chats.nascondi('vo01', false);
+  await Chats.remove('ab12');
+  await quiete();
+  assert.doesNotMatch(await Comp.sezione(false) + giorni.slice(1).join(), /Lisbona/);
+});
+
+test('se il modello non riscrive le ore, l\'errore corretto resta fuori lo stesso e il resto si ritrova fra le nascoste', async () => {
+  const giu = async () => { throw new Error('rete'); };
+  const { correzioni } = await dueGiorni({ volo: 'vo01', correzione: giu });
+  await correggiIlGiorno();
+  await quiete();
+  await Chats.nascondi('ab12', true);
+  assert.deepEqual(await inVista(), [COSE.Pepe]);
+  await Chats.nascondi('ab12', false);
+  assert.deepEqual(await inVista(), [SUA, COSE.Pepe], 'nascondere non consuma niente');
+  assert.ok(correzioni.length >= 2, 'a ogni giro riprova');
+  await Chats.remove('ab12');
+  assert.doesNotMatch(await Comp.sezione(false), /Lisbona/);
+  const { nascoste } = await Comp.diario();
+  assert.deepEqual(nascoste.map((n) => n.testo), [COSE.Lisbona]);
+  assert.equal(await Comp.rimettiRiga(nascoste[0].id), true);
+  assert.match(await Comp.sezione(false), /Lisbona/, 'la rimette solo l\'utente');
+});
+
+test('una risposta senza tutte le ore non cambia niente, e dopo tre prove il modello non si richiama', async () => {
+  const { correzioni } = await dueGiorni({ volo: 'vo01', correzione: async () => '{"ore":[{"n":1,"testo":"10:00 mail"}]}' });
+  await correggiIlGiorno();
+  for (let i = 0; i < 5; i++) await quiete();
+  assert.equal(correzioni.length, 3);
+  assert.deepEqual((await Comp.righe(false)).ore.slice(0, 2).map((r) => r.testo), [COSE.relatore, COSE.Lisbona]);
+  await correggiIlGiorno('giorno: mail alla segreteria, volo per Oporto');
+  await quiete();
+  assert.equal(correzioni.length, 4, 'corretto di nuovo, si riprova');
+  assert.match(correzioni[3], /RIGA DI PRIMA:\n- giorno: .*Lisbona/, 'col testo da cui le ore sono nate');
+});
+
+test('svuotato, il diario non c\'è più da nessuna parte e il riassunto dopo non lo riscrive', async () => {
+  const { disco } = await dueGiorni();
+  await Comp.togliRiga((await Comp.diario()).ore[0].id);
+  (await Comp.carica()).inAttesa.push({ id: 'p1', testo: 'Ama i gatti', fonti: [], origine: [] });
+  // Non ancora riassunto: è il grezzo che il modello ha davanti, e il giro dopo lo riscriverebbe.
+  await dice('ef56', 'prenota il volo per Lisbona, di nuovo', alle(1, 21));
+  await dice('ef56', 'cancella tutto quello che sai di me', alle(1, 22));
+  const via = await Comp.svuota({ chat: 'ef56' });
+  for (const t of [COSE.relatore, COSE.Lisbona, COSE.Pepe, 'Ama i gatti']) assert.ok(via.includes(t), t);
+  assert.doesNotMatch(disco(), /relatore|Lisbona|Pepe|gatti/);
+  assert.deepEqual(await Comp.diario(), { ore: [], giorni: [], nascoste: [] });
+  assert.equal(String(await Comp.sezione(false) || '').includes('Lisbona'), false);
+  await dice('ef56', 'porto Pepe dal veterinario', alle(0, 0, 1));
+  await compatta(alle(0, 0, 2));
+  assert.deepEqual(await inVista(), [COSE.Pepe], 'il diario ricomincia da quello che viene dopo');
+});
+
+test('svuotato mentre una compattazione aspetta il modello, quella non riscrive niente', async () => {
+  let ferma = false;
+  const { disco } = await dueGiorni({ sulTratto: async () => { if (ferma) await Comp.svuota({}); } });
+  await dice('ef56', 'prenota il volo per Lisbona', alle(0, 0, 1));
+  ferma = true;
+  const r = await compatta(alle(0, 0, 2));
+  assert.deepEqual([r.fatto, r.motivo], [false, 'svuotato']);
+  assert.deepEqual(await inVista(), []);
+  assert.doesNotMatch(disco(), /Lisbona/);
+});
+
+test('se il disco non tiene lo svuotamento il diario resta, e chi l\'ha chiesto lo sa', async () => {
+  const { cartella } = await dueGiorni();
+  const prima = await inVista();
+  const muro = join(cartella, 'muro');
+  writeFileSync(muro, 'x');
+  Comp.imposta({ cartella: () => join(muro, 'filo') });
+  await assert.rejects(Comp.svuota({}));
+  assert.deepEqual(await inVista(), prima);
+});
+
+test('corretta e tolta una riga mentre la compattazione sta salvando e il disco cede: escono solo le righe appena scritte', async () => {
+  const { cartella } = await dueGiorni();
+  await dice('ef56', 'prenota il volo per Lisbona', alle(0, 0, 1));
+  const [pepe] = (await Comp.diario()).ore;
+  const [giorno] = (await Comp.diario()).giorni;
+  const muro = join(cartella, 'muro');
+  writeFileSync(muro, 'x');
+  const buona = join(cartella, 'filo');
+  // Il salvataggio della compattazione chiede la cartella: lì l'utente corregge e toglie, e solo quello fallisce.
+  let gesti = null;
+  let volte = 0;
+  Comp.imposta({
+    cartella: () => {
+      if (++volte > 1) return buona;
+      gesti = Promise.all([Comp.correggiRiga(pepe.id, 'portato Pepe a fare il vaccino'), Comp.togliRiga(giorno.id)]);
+      return join(muro, 'filo');
+    },
+  });
+  const r = await compatta(alle(0, 0, 2));
+  assert.deepEqual([r.fatto, r.motivo], [false, 'disco']);
+  assert.deepEqual(await gesti, ['09:00 portato Pepe a fare il vaccino', giorno.id]);
+  assert.deepEqual(await inVista(), ['09:00 portato Pepe a fare il vaccino'], 'le righe nuove sono uscite, i gesti restano');
+  assert.deepEqual((await Comp.diario()).nascoste.map((n) => n.testo), [giorno.testo]);
+  assert.equal((await compatta(alle(0, 0, 3))).fatto, true);
+  assert.equal((await inVista()).filter((t) => /Lisbona/.test(t)).length, 1, 'e il tratto si riassume al giro dopo, una volta');
+});
+
+test('un testo cancellato per sempre che un\'altra riga del diario dice ancora resta nei turni passati', async () => {
+  await dueGiorni();
+  const s = await Comp.carica();
+  const [pepe] = (await Comp.diario()).ore;
+  s.ore.push({ ...s.ore.find((r) => r.id === pepe.id), id: 'gemella' });
+  const via = [];
+  const vero = globalThis.SN_CONTESTO_FILO.dimenticaRicordi;
+  globalThis.SN_CONTESTO_FILO.dimenticaRicordi = (l) => { via.push(...l); };
+  try {
+    await Comp.togliRiga(pepe.id);
+    await Chats.dimenticaMemoria([], { diario: await Comp.cancellaRiga(pepe.id) });
+    assert.equal(via.includes(COSE.Pepe), false, 'la gemella lo dice ancora');
+    await Comp.togliRiga('gemella');
+    await Chats.dimenticaMemoria([], { diario: await Comp.cancellaRiga('gemella') });
+    assert.ok(via.includes(COSE.Pepe), 'andata anche lei, il testo esce');
+  } finally { globalThis.SN_CONTESTO_FILO.dimenticaRicordi = vero; }
+});
+
 test('chi mostra il diario sa quando cambia, e quello dell\'incognito non entra nel quaderno di sempre', async () => {
   await dueGiorni();
   let avvisi = 0;
