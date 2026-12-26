@@ -193,7 +193,7 @@
       return { prompt: Number(r.prompt) || 0, completion: Number(r.completion) || 0, cached: Number(r.cached) || 0, fonte: 'registro' };
     }
     const LC = global.SN_FILO_COMPATTAZIONE;
-    const t = tipo === 'compattazione' ? (LC && global.SN_FILO_CONTESTO ? LC.usoTipico() : null) : TIPI[tipo];
+    const t = tipo === 'compattazione' ? (LC && global.SN_FILO_CONTESTO ? LC.usoTipico(parteFissaChat) : null) : TIPI[tipo];
     return t ? { prompt: t.prompt, completion: t.completion, ...(t.immagini ? { immagini: t.immagini } : {}), cached: 0, fonte: 'prudente' } : null;
   }
 
