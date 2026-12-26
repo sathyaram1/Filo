@@ -374,7 +374,7 @@ function conImmagini(ctx) {
 function testoDiffVuoto({ commitPropri = null, soloMedia = 0 } = {}, diffServer = '') {
   if (soloMedia > 0) {
     const media = `Il diff di testo è vuoto: il ramo cambia solo ${soloMedia === 1 ? 'un file multimediale' : `${soloMedia} file multimediali`}, binari davvero, elencati in diffMedia.`;
-    return diffServer ? `${media} Il diff del server (diffServerFile) resta da giudicare intero, come dice il paragrafo «Lavoro server».` : media;
+    return diffServer ? `${media} Il diff del server (diffServerFile) resta da giudicare intero.` : media;
   }
   const perche = commitPropri === 0
     ? 'il ramo non ha commit propri rispetto a main'
