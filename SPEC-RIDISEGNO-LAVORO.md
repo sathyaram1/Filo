@@ -1,6 +1,6 @@
 # Pacchetti e una sessione per feedback
 
-Come si sceglie e si accende il lavoro. Il manutentore ha la sua specifica (`docs/SPEC-MANUTENTORE.md`), e dove le due dicono cose diverse vale quella. Stati in `FEEDBACK-STATES.md`, canale in `docs/ROUTINE-AUTH-SPEC.md`.
+Come si sceglie e si accende il lavoro. Sul manutentore, sulle priorità e sul fermo dopo un guasto vale `FEEDBACK-STATES.md`. Stati in `FEEDBACK-STATES.md`, canale in `docs/ROUTINE-AUTH-SPEC.md`.
 
 ## 1. Perché
 
