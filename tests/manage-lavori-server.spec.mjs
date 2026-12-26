@@ -6,7 +6,7 @@
 //   2. Automazioni: l'interruttore «Lavori server alle routine» nasce spento (campo assente), si accende e si spegne,
 //      e ogni gesto arriva al main come `lavoriServer` vero/falso; un salvataggio fallito torna indietro e lo dice.
 //   3. Una pratica passata in cloud che aspetta il PC lo dice sulla scheda («Pronto: aspetta il PC»); rimessa in coda no.
-//   4. Fase 2 (#1222): la scheda dice anche quando aspetta la suite del server o la pubblicazione da GitHub.
+//   4. La scheda di un lavoro passato dice che la fusione arriva al prossimo giro del server (#4058).
 //   5. #2258: un lavoro fermo «resta locale» ha nel dettaglio «Dichiara fidato com'è»: prima il server dice cosa, la
 //      conferma rimanda quello che l'owner ha visto, e il fermo sparisce; un rifiuto lo dice e lascia riprovare.
 
