@@ -151,7 +151,7 @@
     if (IMMAGINE_SCRITTA.test(s)) { copiaImmagineScritta(s); return true; }
     if (condividi) { condividiIndirizzo(s, datiDellImmagine(imgEl).alt); return isAddress(s); }
     const { alt, dentro } = datiDellImmagine(imgEl);
-    const html = imgEl && isAddress(s) ? Forme.diImmagine(s, alt, dentro) : '';
+    const html = imgEl && isAddress(s) ? forme().diImmagine(s, alt, dentro) : '';
     if (!html) return copyUrlToClipboard(s);
     copyToClipboard(s, html);
     return true;
