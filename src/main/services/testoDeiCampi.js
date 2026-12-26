@@ -188,11 +188,27 @@ async function partito(sender, settings, { pagina: da, firme: tutte, valore, att
   };
   if (!attesa) { togli(); return { ok: true }; }
   if (typeof attesa.testo !== 'string' || typeof valore !== 'string' || !sender.wc) return { ok: false };
+  const ospite = String(sender.url || '');
+  // Il no può arrivare minuti dopo: valgono le impostazioni di allora, e quello che l'utente ha cancellato resta cancellato.
+  const rimetti = async () => {
+    const adesso = await impostazioniAdesso();
+    await carica();
+    if (!siConserva(pagina, ospite, adesso)) return;
+    const suoi = firme.filter((f) => (f.tag !== R.EDITOR || R.editorAmmesso(pagina)) && !tenuto(f)
+      && tolti.some((x) => x.pagina === pagina && x.valore === valore && R.stessaFirma(x.firma, f)));
+    if (suoi.length) metti(pagina, suoi.map((firma) => ({ firma, valore })));
+  };
   TestoPartito.attende(sender.wc.id, {
     da: Number(attesa.da) || ora(), testo: attesa.testo, mandato: attesa.mandato === true, tolto: attesa.tolto === true, togli,
-    rimetti: () => metti(pagina, firme.filter((f) => !tenuto(f)).map((firma) => ({ firma, valore }))),
+    rimetti: () => { rimetti().catch(() => {}); },
   });
   return { ok: true };
+}
+
+// L'utente ha cancellato i testi o spento la funzione: niente di quello che aspettava una risposta può più tornare.
+function dimentica() {
+  tolti = [];
+  TestoPartito.annulla();
 }
 
 // La scheda ha in mano un testo tenuto, anche rimesso dal sito e mai ritoccato: le sue richieste si guardano (#3727).
