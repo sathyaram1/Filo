@@ -8,7 +8,7 @@ interface FonteDiRicerca {
     /** Il permesso senza il quale la fonte tace; la ricerca lo chiede quando serve, col suo motivo. */
     val permesso: Permesso? get() = null
 
-    /** Riscrive le righe della fonte. La chiama l'app quando si apre, e la fonte da sé quando qualcosa cambia. */
+    /** Riscrive le righe della fonte. La chiama l'area della ricerca per tenerle pronte, e la fonte da sé se qualcosa cambia. */
     suspend fun aggiorna(tabella: TabellaDiRicerca)
 }
 
