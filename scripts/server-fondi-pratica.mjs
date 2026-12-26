@@ -316,8 +316,7 @@ function allineaMainServer(cartella, log) {
 /**
  * Il ramo del server è un lavoro fidato secondo il registro dei rami (#1159, mappa §1.6)? Vale anche per un ramo con
  * voci sporche o un buco; un ramo senza registro passa solo se la pratica non è un lavoro delle routine in attesa del PC
- * (i lavori locali di prima del registro). → { ok:true, sha } (sha = da fondere esattamente, '' = la punta del momento)
- * | { ok:false, codice, motivo }
+ * (i lavori locali di prima del registro). → { ok:true, sha } (da fondere esattamente) | { ok:false, codice, motivo }
  */
 export async function controllaRamoServer({ ramo, feedbackId, verdetto, cartella }, { lavoroDelRamo, puntaRamo = puntaRamoServer } = {}) {
   const sha = verdetto && verdetto.server && verdetto.server.sha ? String(verdetto.server.sha) : puntaRamo(cartella, ramo);
