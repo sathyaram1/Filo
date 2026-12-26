@@ -688,6 +688,8 @@ export function serverCtx(bucket, fromServer, diff = '') {
       ...(role !== 'verifier' && typeof (payload && payload.piano) === 'string' ? { piano: payload.piano } : {}),
       ...(typeof (payload && payload.pagina) === 'string' ? { pagina: payload.pagina } : {}),
       ...(role === 'verifier' && Array.isArray(payload && payload.scostamenti) ? { scostamenti: payload.scostamenti } : {}),
+      // Il contenitore ripartito sotto chi lavorava prima (#4028): dov'era e i controlli già verdi.
+      ...(payload && payload.riavvio && typeof payload.riavvio === 'object' ? { riavvio: payload.riavvio } : {}),
       ...(role === 'new-work' && Array.isArray(payload && payload.suMain) ? { suMain: payload.suMain } : {}),
       ...(role === 'new-work' ? { ...conCommitProvato(payload), ...conRossoDaCorsa(payload) } : {}),
       ...(role !== 'verifier' ? conFusoRiaperto(payload) : {}),
