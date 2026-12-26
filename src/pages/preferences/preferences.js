@@ -2273,7 +2273,7 @@
       });
     } catch (_) {}
     load();
-    stime();
+    window.SN_PREF_STIME.aggiorna();
     $('apriQuaderno').addEventListener('click', apriQuaderno);
     $('apriNovita').addEventListener('click', apriNovita);
     $('documentiAggiungi').addEventListener('click', aggiungiCartella);
