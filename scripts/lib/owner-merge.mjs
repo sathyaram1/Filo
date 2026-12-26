@@ -105,9 +105,6 @@ export function classifyOwnerMerge(status, body) {
     }
     if (r.result === 'conflict') return { outcome: 'conflict', reason: String(r.reason || '') };
     if (r.result === 'stale') return { outcome: 'stale', headSha: String(r.headSha || '') };
-    // #929: main non è più quello su cui sono girati gli unit della fusione; chi chiede rifà la prova.
-    if (r.result === 'main_moved') return { outcome: 'main_moved', mainSha: String(r.mainSha || '') };
-    if (r.result === 'unit_rossi') return { outcome: 'unit_rossi', reason: String(r.reason || '') };
     return { outcome: 'fault', reason: `risposta inattesa: ${String(r.result || '')}` };
   }
   if (status === 200 && r.ok === false) {
