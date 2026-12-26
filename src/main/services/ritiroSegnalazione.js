@@ -75,4 +75,4 @@ async function ritiraSegnalazione(id, { mie, coda, ingresso, dallOwner = () => f
   }
 }
 
-module.exports = { ritiraSegnalazione, siRitira, perLaPagina };
+module.exports = { ritiraSegnalazione, siRitira, perLaPagina, nonSiRitira };
