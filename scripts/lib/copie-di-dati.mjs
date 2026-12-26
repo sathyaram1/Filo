@@ -525,8 +525,10 @@ export function avvisoSegreti(segreti) {
 export function motivoNonSpedibile(root, rif = 'HEAD', opzioni = {}) {
   const copie = copieDaSpedire(root, rif, opzioni);
   if (copie.length) return avvisoSpedizione(copie);
-  const segreti = segretiDaSpedire(root, rif, opzioni);
-  return segreti.length ? avvisoSegreti(segreti) : '';
+  try {
+    const segreti = segretiDaSpedire(root, rif, opzioni);
+    return segreti.length ? avvisoSegreti(segreti) : '';
+  } catch (e) { return fermoPerControlloRotto(e); }
 }
 
 const citaShell = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
