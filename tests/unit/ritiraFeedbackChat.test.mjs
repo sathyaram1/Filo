@@ -51,7 +51,7 @@ test('col numero, anche senza cancelletto, o con l’id: la trova, e l’OK la c
     const { action, r } = await prepara({ id, _titolo: 'finto', _num: '1' });
     assert.equal(r, null, `${id} va avanti all'OK`);
     assert.deepEqual([action.id, action._titolo, action._num], ['a', 'Salva fermo', '4321']);
-    assert.equal(Livelli.costOf(action), 2);
+    assert.equal(Livelli.costoFor(action), 2);
     assert.match(Livelli.describe(action), /#4321 «Salva fermo»/);
     assert.match(Livelli.describeDone(action), /Ritirata la segnalazione #4321 «Salva fermo»/);
   }
