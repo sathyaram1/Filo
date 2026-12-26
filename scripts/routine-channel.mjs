@@ -108,6 +108,7 @@
 //         Revisione, correzione, critica e verdetto partono solo dal ramo assegnato (uscita 1 altrimenti): il ramo
 //         lo legge lo strumento dalla cartella, e `--branch` può solo confermarlo. La correzione di un riallineamento
 //         parte solo col ramo spedito su origin, alla punta della cartella e sopra origin/main (#1964).
+//         `deliver secaudit --verdict pass|fail --nota <file.md>`: un pass senza nota si ferma qui.
 //         `deliver piano --piano <file.md>`: il piano di un lavoro grosso, che riceve chi riprende.
 //         `--prova <cartella>` su status, fixed e note: la prova da utente (esito e schermate) allegata al report (#2539).
 //         `deliver status --status done --reason gia_risolto --fusione <sha> --notes "…" --frase "…"`: già risolto
@@ -155,7 +156,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { repoDelLavoro, absolutizeOutput, segnaLavoroPreso } from './lib/tools-pin.mjs';
 import { sessioneDaChiudere } from './lib/strumenti-vecchi.mjs';
 import { rigaPerGuasto } from './lib/riga-del-guasto.mjs';
-import { ATTESA_LIMITE_MS, githubNonRisponde, limiteDiGithub, pausaDelLimite, rigaDelLimite, testoDelLimite } from './lib/motivi-del-server.mjs';
+import { ATTESA_LIMITE_MS, githubNonRisponde, limiteDiGithub, pausaDelLimite, rigaDelLimite, testoDelLimite, testoVerificaAzzerata } from './lib/motivi-del-server.mjs';
 import {
   isProtectedBranch, headSha, guardiaConsegna, azzeraRifiuti, escalationNote, IDENTITY_REJECT_LIMIT, lavoroVivo, testoLavoroVivo,
   USCITA_LAVORO_VIVO, SEGNI_RILASCIO_WORKER, cartelleDelLavoro, checkDelivery, readExpectation,
@@ -1940,7 +1941,7 @@ export const CAMPI_DELLA_RIGA = Object.freeze([
   'userNote', 'priority', 'guasto', 'loop', 'name', 'json',
   'segnala', 'senza-push', 'senza-rapporto', 'role', 'stop', 'biglietto', 'ticket', 'domanda', 'forza',
   'feedback', 'piano', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', 'ripresa', 'parziale',
-  ...CAMPI_PERIZIA,
+  'nota', ...CAMPI_PERIZIA,
 ]);
 
 // Le consegne che scrivono il report sul feedback, le sole a cui la prova da utente si allega (#2539; il server ha lo stesso elenco).
@@ -1984,7 +1985,7 @@ if (isMain) {
   const CAMPI_TESTO = new Set([
     'notes', 'frase', 'text', 'title', 'critique', 'summary', 'report',
     'userNote', 'guasto', 'reason', 'branch', 'sha', 'status', 'segnala', 'role', 'domanda',
-    'feedback', 'piano', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', 'ripresa', ...CAMPI_PERIZIA,
+    'feedback', 'piano', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', 'ripresa', 'nota', ...CAMPI_PERIZIA,
   ]);
   // E quelli che un valore non lo vogliono MAI: sono interruttori. Senza
   // questo elenco `--json` finiva fra i campi con valore, spariva dai
@@ -2040,8 +2041,8 @@ if (isMain) {
       // parte vuoto mentre la risposta dice OK (feedback #565).
       if (CAMPI_TESTO.has(key)) {
         // `--piano` vuole un FILE, non un testo: dirgli «un testo» lo mandava a passarlo sulla riga di comando.
-        console.error(key === 'segnala' ? SEGNALA_TOLTA : key === 'piano' || key === 'consegna'
-          ? `--${key} vuole il percorso di un file subito dopo di sé (un ${key === 'piano' ? '.md' : '.json'} scritto prima): non ho consegnato niente.`
+        console.error(key === 'segnala' ? SEGNALA_TOLTA : ['piano', 'consegna', 'nota'].includes(key)
+          ? `--${key} vuole il percorso di un file subito dopo di sé (un ${key === 'consegna' ? '.json' : '.md'} scritto prima): non ho consegnato niente.`
           : key === 'prova' ? '--prova vuole la cartella della prova da utente subito dopo di sé (tests/agent/.out/prova-…): non ho consegnato niente.'
             : `--${key} vuole un testo dopo di sé — non ho consegnato niente.`);
         process.exit(1);
@@ -2574,6 +2575,16 @@ if (isMain) {
       for (const k of Object.keys(data)) delete data[k];
       Object.assign(data, p.dati);
     }
+    if (intento === 'secaudit') {
+      const { datiSecaudit } = await import('./lib/secaudit-canale.mjs');
+      const s = datiSecaudit(data);
+      if (s.errore) { console.error(s.errore); process.exit(1); }
+      for (const k of Object.keys(data)) delete data[k];
+      Object.assign(data, s.dati);
+    } else if (data.nota !== undefined) {
+      console.error('--nota vale solo su secaudit: il report di questa consegna va in --notes. Non ho consegnato niente.');
+      process.exit(1);
+    }
     // La versione in cui il fix confluisce la sa solo questa macchina (è quella
     // in costruzione, nel manifesto del progetto). Va timbrata da sola: è ciò
     // che regge il "questo è arrivato agli utenti" nella bacheca e
@@ -2796,7 +2807,11 @@ if (isMain) {
       }
       process.exit(0);
     }
-    if (r.outcome === 'refused') { console.error(`RIFIUTATO dal server: ${r.reason}${r.detail ? `: ${r.detail}` : ''}`); process.exit(4); }
+    if (r.outcome === 'refused') {
+      const azzerata = testoVerificaAzzerata(r);
+      console.error(`RIFIUTATO dal server: ${r.reason}${r.detail ? `: ${r.detail}` : ''}${azzerata ? `\n${azzerata}` : ''}`);
+      process.exit(4);
+    }
     console.error(testoConsegnaSospesa(r) || `guasto ${r.reason}`); process.exit(3);
   } else if (cmd === 'operazione' || cmd === 'segnala' || cmd === 'rapporto') {
     // Il testo da stdin (heredoc): sulla riga gli apostrofi italiani romperebbero la shell. Da un terminale senza tubo

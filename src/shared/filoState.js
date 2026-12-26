@@ -255,7 +255,11 @@
   function righeSettimana(s) {
     const p = s.posto;
     if (p && p.stato === 'attesa') {
-      return [`L'utente è in lista d'attesa${p.posizione ? ` (posizione ${p.posizione})` : ''}: Filo è al completo e lo avvisa appena c'è posto. Intanto può usare una sua chiave OpenRouter.`];
+      const perche = p.ritorno ? 'non usava Filo da un po\' e il suo posto si è liberato; Filo' : 'Filo è al completo e';
+      return [`L'utente è in lista d'attesa${p.posizione ? ` (posizione ${p.posizione})` : ''}: ${perche} lo avvisa appena c'è posto. Intanto può usare una sua chiave OpenRouter.`];
+    }
+    if (p && p.stato === 'fermo') {
+      return ['L\'accesso di questa installazione ai modelli di Filo è stato sospeso da chi gestisce Filo: non c\'è una settimana da misurare. L\'utente può usare una sua chiave OpenRouter.'];
     }
     if (!s.personale) {
       return [s.chiavePropria

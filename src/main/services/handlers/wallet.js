@@ -176,6 +176,9 @@ module.exports = function register(on, ctx) {
     return { key: personal, source: 'personal' };
   }
 
+  // Un 401 sulla chiave personale (#3460): il posto si richiede da solo. La prova di una chiave resta su quella chiave.
+  const chiaveRifiutata = (k) => (provaDiChiave.getStore() ? null : Ingresso.chiaveRifiutata(String(k || '').trim()));
+
   // L'ultimo rifiuto della chiave propria: { at, status, detail, usedCredits }.
   // Lo legge la pagina Crediti (readState); si cancella quando la chiave
   // cambia. `usedCredits`: da quando la chiave è rifiutata, un ripiego ha
@@ -382,6 +385,10 @@ module.exports = function register(on, ctx) {
       return erroreChiamata(e);
     }
     const status = (r && r.status) || 'internal';
+    if (status === 'disabled') {
+      await Ingresso.segnaFermo();
+      return { ok: false, status, message: globalThis.SN_INGRESSO_LIBERO.FRASE_FERMO };
+    }
     if (status !== 'ok') return { ok: false, status, message: W.redeemMessage(status === 'no_wallet' ? 'internal' : status) };
     walletStore.save({ key: r.key, pseudonym: r.pseudonym, redeemedAt: new Date().toISOString() });
     try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED }); } catch (_) {}
@@ -437,6 +444,7 @@ module.exports = function register(on, ctx) {
     chiavePropria: ownKeySet,
     inAttesa: () => Ingresso.posto().stato === 'attesa',
     rileggiServer: () => readState(),
+    chiaveRifiutata: Ingresso.chiaveRifiutata, chiaveAccettata: Ingresso.chiaveAccettata,
   });
   globalThis.SN_LIMITE_MAIN = Limite;
   // `forza`: la pagina dell'uso appena aperta vuole il numero di adesso, non quello di mezzo minuto fa.
@@ -896,7 +904,7 @@ module.exports = function register(on, ctx) {
     // Il controllo che all'avvio e ogni sei ore scrive gli avvisi all'owner (#855): lo chiamano anche gli spec.
     controllaAvvisiOwner,
     // Ripiego dalla chiave propria (#629): li chiama il provider OpenRouter.
-    keySourceOf, alternativeKeyFor, noteOwnKeyRefusal, noteOwnKeySuccess, lastOwnKeyRefusal, ownKeyChanged, usageLogStatus,
+    keySourceOf, alternativeKeyFor, chiaveRifiutata, noteOwnKeyRefusal, noteOwnKeySuccess, lastOwnKeyRefusal, ownKeyChanged, usageLogStatus,
     // La prova di una chiave dalle Impostazioni (handlers/ai.js): niente riserva.
     senzaRipiego, conRipiegoDetto,
     // Solo per i test (NODE_ENV=test): simula il riavvio senza rete.

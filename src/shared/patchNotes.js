@@ -14,6 +14,7 @@
         { testo: 'A schermo intero le schede scendono sopra la pagina senza spostarla. Quando un timer suona, il tasto destro sul suo avviso lo pospone di 5 o 10 minuti o lo fa ripartire con la stessa durata, e il tasto destro funziona anche sul resto della fila delle schede. A Filo puoi chiedere anche di ingrandire o chiudere la finestra, di uscire, e di fermare uno scaricamento o copiarne il link.', segnalazione: 2097 },
         { testo: 'Nella chat dei Mazzi puoi parlare col microfono. Le carte trovate arrivano man mano, vedi quante ne sono state scartate e puoi aprirle, e Filo sa dirti e aprirti su Scryfall la ricerca che ha usato.', segnalazione: [1863, 948, 1269] },
         { testo: 'In Opzioni, «Host dei modelli» su «Più veloce» segue i tempi misurati sul tuo computer: Filo chiede prima l\'host che finisce prima la risposta, e sotto ogni modello leggi l\'ordine e i secondi.', segnalazione: 1371 },
+        { testo: 'Quando porti una scheda fuori dalla fila, una piccola copia con icona e titolo segue il puntatore finché non la lasci: vedi sempre cosa stai portando.', segnalazione: 2091 },
       ],
       fixes: [
         { testo: 'Nell\'Editor, se il titolo, il riassunto o una risposta sul documento non riescono, leggi il motivo vero e il tasto per rimediare; un documento troppo lungo per il modello scelto si rilegge più corto e la risposta arriva.', segnalazione: 3420 },
@@ -21,6 +22,10 @@
         { testo: 'Su Windows un dispositivo Bluetooth che il computer non riesce a raggiungere non ferma più la ricerca degli altri: cuffie e casse appena accese tornano fra quelle in vista.', segnalazione: [2395, 2396] },
         { testo: 'Nell\'app Bluetooth della home, a Bluetooth spento «Cerca altri dispositivi» non compare più a vuoto: quando lo riaccendi, la ricerca dei nuovi parte da sola.', segnalazione: [2395, 2396] },
         { testo: 'Se chiedi a Filo di estrarre un archivio direttamente nella tua cartella personale, ora ti chiede di scrivere «conferma» prima di farlo.', segnalazione: 3461 },
+        { testo: 'In chat, se nella stessa frase chiedi un comando e un\'altra cosa a parole, come «metti il tema scuro e consigliami un film», Filo fa tutte e due. Prima cambiava il tema e si fermava lì.', segnalazione: 2371 },
+        { testo: 'La nuova scheda, le Impostazioni, i Download e la Cronologia si aprono più in fretta, e ogni sito aperto occupa circa 8 MB di memoria in meno.', segnalazione: 3183 },
+        { testo: 'Nell\'Editor scrivere «# », «- » o «1. » davanti a un\'immagine non la cancella più. E se sotto un elenco cambi idea fra punti e numeri, il testo nuovo resta nella sua voce invece di attaccarsi a quella di sopra.', segnalazione: 2604 },
+        { testo: 'Se non usi Filo per due settimane il tuo posto passa a chi aspetta. Quando torni Filo lo richiede da solo e risponde subito, oppure ti dice che sei in lista e ti avvisa appena c\'è posto.', segnalazione: 3460 },
         { testo: 'Un messaggio o un commento già inviato non ricompare più nella casella del sito. Uno mai arrivato lo ritrovi, anche se il sito ti manda alla pagina di accesso o se chiudi il riquadro e lo riapri. Negli editor col testo formattato torna solo nella conversazione in cui l\'hai scritto.', segnalazione: 2378 },
       ],
     },

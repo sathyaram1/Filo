@@ -7,11 +7,9 @@ ruolo che ti viene consegnato.
 ## Switch di ruolo
 
 - **Sessione locale** (owner + Claude in chat) → leggi anche **`../LOCAL.md`**
-  (nella cartella SOPRA il repo: è voluto, non sono informazioni che devono
-  stare nel repo pubblico).
+  (nella cartella SOPRA il repo, che è pubblico).
 - **Routine cloud** → le istruzioni del tuo ruolo le ricevi automaticamente
-  (l'orchestratore dal preflight, i worker da dispatch). Non cercare file di
-  istruzioni da leggere per conto tuo.
+  (l'orchestratore dal preflight, i worker da dispatch): non cercarne altre.
 
 ## Letture obbligatorie prima di codice o revisioni
 
@@ -60,14 +58,11 @@ Le riletture della cache sono la voce più grossa del costo di una sessione.
 ## Regole del repo
 
 - **Salvataggio automatico**: a ogni modifica di file un hook committa e pusha
-  il TUO ramo. È il trasporto del lavoro verso verifica e server, oltre che il
-  paracadute.
-- **Su `main` scrive SOLO il server** (regola di protezione su GitHub: un push
-  su `main` viene respinto). Le due strade, il cancello di merge (routine) e
-  `npm run finish` (locale), CHIEDONO al server di fondere.
-- **Su `main` il tuo lavoro non viene salvato**: gli automatismi locali non
-  committano su un ramo protetto, lo scrivono nei log e proseguono. Spostati su
-  un ramo: `git worktree add .claude/worktrees/<nome> -b claude/<nome>`.
+  il TUO ramo: è così che il lavoro arriva a verifica e server.
+- **Su `main` scrive SOLO il server** (GitHub respinge ogni altro push). Il
+  cancello di merge (routine) e `npm run finish` (locale) gli CHIEDONO di fondere.
+- **Su `main` il tuo lavoro non viene salvato**, e lo dicono solo i log.
+  Spostati su un ramo: `git worktree add .claude/worktrees/<nome> -b claude/<nome>`.
 - **Mai committare artefatti dei test** (`tests/.shots/`, `tests/.smoke/`,
   `tests/agent/.out/`…). Se un PNG risulta tracciato: `git rm --cached <file>`.
 - **Fine riga: LF ovunque.** `.gitattributes` (`* text=auto eol=lf`) vince su
@@ -79,15 +74,13 @@ Le riletture della cache sono la voce più grossa del costo di una sessione.
 
 ## Commenti nel codice
 
-Nessun umano legge il codice di Filo: i commenti sono per gli agenti, e ogni
-riga si ripaga a ogni lettura del file. Quindi:
+I commenti li leggono solo gli agenti, e ogni riga si ripaga a ogni lettura:
 
 - **Un commento dice il PERCHÉ**: l'intento, l'invariante, il caso che ha fatto
   nascere la guardia. **Mai il COSA**: se rileggendo il codice sotto lo si
   ricostruisce, non si scrive; se lo trovi, lo togli.
-- **Una o due righe.** Il racconto sta nel feedback o nel file di pattern. Il
-  numero del feedback (`#nnn`) si può citare, ma la regola deve reggere da sola
-  nel commento.
+- **Una o due righe.** Il racconto sta nel feedback o nel file di pattern: il
+  numero (`#nnn`) si può citare, ma la regola deve reggere da sola.
 - **Una regola vive in un posto solo**, in quest'ordine di preferenza:
   sentinella in `tests/unit/` > file di pattern > CLAUDE.md > commento. Gli
   altri posti rimandano, non copiano. Un «NON cambiare» che si può verificare a
@@ -103,8 +96,7 @@ restano, compressi. La parte misurabile la tiene
 
 ## Filo gira anche su Mac e Linux
 
-Nessuno di noi ha un Mac o un Linux desktop: si rompono in silenzio, quindi le
-regole valgono mentre scrivi.
+Nessuno di noi ha un Mac o un Linux desktop: le regole valgono mentre scrivi.
 
 - **Cmd vale quanto Ctrl**: `e.ctrlKey || e.metaKey`, acceleratori
   `CommandOrControl+X`. Su Linux Ctrl resta Ctrl.
@@ -116,9 +108,7 @@ regole valgono mentre scrivi.
   `os.homedir()`, `path.join`.
 - **Un ramo di piattaforma si scrive intero**: `if (process.platform ===
   'win32')` senza l'altro lato è un buco.
-- **La shell** fuori da Windows si decide solo in `resolveShell`
-  (`src/main/services/terminal.js`).
-- **Le ricette dei pacchetti** (`build.mac`, `build.linux`, gli script
+- **La shell e le ricette dei pacchetti** (`build.mac`, `build.linux`, gli script
   `after-pack-*`, i lavori `release-mac`/`release-linux`) si toccano solo dopo
   aver letto `patterns/mac-e-linux-si-rompono-in-silenzio.md`, che racconta
   anche tutto il resto.
@@ -180,25 +170,21 @@ osservato. Minimi per tipo di modifica:
   (`npx playwright test tests/<feature>.spec.mjs`); se non esiste, scrivilo;
 - **modifica visiva** → in più `npm run test:shoot -- "<scenario>"` e GUARDA lo
   screenshot (`tests/agent/.out/`);
-- **le prove importanti** (`npm run test:importanti`: i cammini principali su
-  un avvio solo, rosse sopra i 4 minuti) le lancia ogni lavoro prima di
-  consegnare, dentro `npm run finish:check`, e decidono la pubblicazione.
-  L'elenco lo cambiano solo l'owner e il manutentore: chi lavora non ci
-  aggiunge prove;
-- **la suite completa non la lancia nessuno**, da nessuna parte: gira in GitHub
-  a ogni fusione su main (`suite.yml`), e una volta a settimana un compito solo
-  la riporta verde. Al suo posto chi verifica lancia `npm run finish:check`
-  (unit, prove importanti e gli spec delle aree toccate). Le regressioni restano
-  di chi le introduce: se ne temi una precisa, lancia quello spec.
+- **le prove importanti** (`npm run test:importanti`: i cammini principali,
+  rosse sopra i 4 minuti) le lancia ogni lavoro prima di consegnare, dentro
+  `npm run finish:check`. L'elenco lo cambiano solo l'owner e il manutentore;
+- **la suite completa non la lancia nessuno**: gira in GitHub a ogni fusione su
+  main. Al suo posto `npm run finish:check` (unit, prove importanti e gli spec
+  delle aree toccate). Le regressioni restano di chi le introduce: se ne temi
+  una precisa, lancia quello spec.
 
 **Prima di consegnare, la verifica te la fai tu**, con gli stessi criteri che
 userà chi ti verifica: **`routines/roles/_criteri-verifica.md`** (nelle routine
 li hai già nel ruolo). Quello che trovi lo correggi adesso.
 
-Le prove di un **giro di verifica** (`tests/verifica/<numero>/`) le corre chi
-verifica, una volta per giro: `npx playwright test tests/verifica/<numero>`,
-percorso relativo alla radice e barre normali (con quelle di Windows: «No tests
-found» a cartella piena). Il resto:
+Le prove di un **giro di verifica** le corre chi verifica, una volta per giro:
+`npx playwright test tests/verifica/<numero>`, percorso relativo alla radice e
+barre normali. Il resto:
 `patterns/le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md`.
 
 Un test che vale asserisce il **successo dal punto di vista dell'utente**, non
@@ -206,7 +192,7 @@ l'assenza di un errore, e **senza il fix è rosso**. Se la verifica non è
 possibile, dichiaralo: «implementato ma non verificato perché X».
 
 Gli spec Playwright non mostrano la finestra (`FILO_TEST_VISIBLE=1` per
-vederla; `test:shoot` e `test:smoke` sì, lì la finestra è il risultato). Fixture: `tests/fixtures/electron.mjs` (userData isolato, `openTab`,
+vederla). Fixture: `tests/fixtures/electron.mjs` (userData isolato, `openTab`,
 mini server; seleziona i WebContentsView per hostname, mai
 `waitForEvent('window')`).
 
@@ -224,29 +210,24 @@ riscrive. Sono TRE testi distinti:
    stanno solo nel report. Se non cambia niente di visibile, non si scrive.
 3. **Riga di changelog** in `src/shared/patchNotes.js`: solo se un utente
    qualunque può usare la cosa (superfici owner e parti interne no); una
-   riga, orientata al beneficio, nel blocco in cima (vedi § Fonti di verità
-   singole). Nata da una segnalazione, si scrive `{ testo, segnalazione: <num> }`
-   (il numero intero, senza la parte dopo il punto): la pagina Novità la apre
-   dal tasto destro.
+   riga, orientata al beneficio, nel blocco in cima. Nata da una
+   segnalazione, si scrive `{ testo, segnalazione: <num> }` (il numero senza la
+   parte dopo il punto).
 
 Prima di mandare un testo destinato a un umano, compresa ogni risposta in chat
 anche di tre righe, applica **`.claude/skills/unslop/SKILL.md`**.
 
 ## Fonti di verità singole (aggiornale nello stesso commit)
 
-- **`src/shared/patchNotes.js`**: changelog per l'utente comune. Il blocco in
-  cima porta il numero della prossima versione (`package.json` + 1 patch, o il
-  suo `prossimaVersione` se lo dichiara); se
-  quel numero è già uscito se ne apre uno nuovo, perché una riga sotto una
-  versione uscita non la vede chi aggiorna. Se esce su main mentre il ramo
-  aspetta, le righe le sposta da sé la fusione (`src/shared/novitaFusione.js`):
-  non si rincorre. Sentinella: `tests/unit/patchNotes.test.mjs`.
+- **`src/shared/patchNotes.js`**: changelog per l'utente comune. Una riga
+  va nel blocco in cima, quello della prossima versione (come si numera lo dice
+  il file); se è già uscita se ne apre uno nuovo. Se esce mentre il ramo
+  aspetta, le righe le sposta da sé la fusione: non si rincorre.
 - **`src/shared/capabilities.js`**: manifesto di cosa sa fare Filo. Capacità
   nuova, cambiata o rimossa = voce aggiornata; una sentinella la confronta col
   codice.
 - **`src/shared/feedbackTransitions.js`**: le tabelle della macchina a stati
-  come DATI (i numeri dei bilanci no: li scrive l'owner in Gestione →
-  Automazioni, e chi ne ha bisogno li legge dal server o si ferma). Il server
+  come DATI (i numeri dei bilanci no: si leggono dal server, o ci si ferma). Il server
   di filo-security le incorpora al deploy insieme a **`filo_filosofia.txt`** e
   ad altri moduli di `src/shared/` (lo dicono nell'intestazione): un cambio a
   uno di questi arriva su main solo con un **lavoro server** che ne porta i
@@ -257,38 +238,30 @@ anche di tre righe, applica **`.claude/skills/unslop/SKILL.md`**.
 ```bash
 npm install                # se manca il binario Electron: node node_modules/electron/install.js
 npm start
-npm run test:unit          # logica pura, ms, senza Electron (sul PC dell'owner solo i file che il ramo cambia: il resto lo prova GitHub al finish)
+npm run test:unit          # logica pura, senza Electron
 npm run test:smoke         # smoke headless con screenshot
-npm test                   # SUITE COMPLETA (tests/suite-misura.json): NON si lancia a mano (vedi § Verifica)
-npm run test:importanti    # vedi § Verifica
-npm run finish:check       # vedi § Verifica (sul PC dell'owner gli spec arrivati da main li prova GitHub)
-npm run test:shoot         # cattura visiva della finestra reale
+npm test                   # SUITE COMPLETA (tests/suite-misura.json): NON si lancia a mano
+npm run finish:check       # vedi § Verifica
+npm run test:shoot         # foto della finestra reale
 ```
 
-- **La macchina dell'owner** ha lo schermo al 125% e un nome utente con lo
-  spazio («agenti AI»): `FILO_TEST_SCALE=1.25` per rivedere i suoi rossi, e le
-  cartelle temporanee dei test si chiedono a `cartellaTemporanea()`
-  (`tests/helpers/percorsi.mjs`). Le sentinelle lo controllano; il racconto sta
-  in `patterns/un-test-chiede-al-sistema-non-presume-quello-su-cui-e-nato.md`.
+Sul PC dell'owner `test:unit` corre solo i file che il ramo cambia, e gli spec
+arrivati da main non girano: il resto lo prova GitHub al finish.
+
+- **La macchina dell'owner** ha lo schermo al 125% (`FILO_TEST_SCALE=1.25` per
+  rivedere i suoi rossi) e lo spazio nel nome utente: le cartelle temporanee dei
+  test si chiedono a `cartellaTemporanea()` (`tests/helpers/percorsi.mjs`). Il resto:
+  `patterns/un-test-chiede-al-sistema-non-presume-quello-su-cui-e-nato.md`.
 - **I rossi d'ambiente noti** stanno in `tests/rossi-noti.json`: un rosso che
   non è lì dentro è una regressione.
-- **Nel contenitore delle routine** (Linux senza schermo) spec e script che aprono Filo si accendono da soli lo schermo virtuale, o dicono cosa manca (`scripts/lib/schermo-virtuale.mjs`).
+- **Senza schermo** (routine) spec e script si accendono da soli quello virtuale.
 - Modelli per `test:explore`: open via OpenRouter, chiave in
   `tests/agent/.env`, MAI chiavi del produttore dei pesi (politica modelli).
 
 ## Architettura (riassunto)
 
-```
-src/main/       processo main Electron (window, tabs, protocol, ipc, shortcuts)
-  services/     loader (shared/* su globalThis), handlers per dominio, providers
-  shim/         chrome.* per i moduli portati
-src/preload/    shell / internal / page
-src/renderer/   shell della finestra
-src/pages/      dashboard, options, history, feedback, manage, board…
-src/shared/     moduli IIFE su globalThis (constants, messages, feedback, …)
-src/content/    content scripts
-```
-
+- Sotto `src/`: `main/` (servizi in `services/`), `preload/`, `renderer/` la
+  shell della finestra, `pages/`, `shared/`, `content/` i content script.
 - **Dove sta una cosa**: `node scripts/mappa-moduli.mjs <cartella>` dà
   percorso, KB e prima frase dell'intestazione di ogni .js; senza cartella una
   riga per cartella, `--tutto` tutto.

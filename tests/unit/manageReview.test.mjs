@@ -2533,7 +2533,7 @@ test('testoRifiuto: frase per ogni motivo del server, dettaglio, e mai il solo c
     'illegal_transition', 'no_critique', 'self_review', 'config_incomplete', 'fermata_senza_domanda', 'domanda_non_valida',
     'domanda_troppo_grande', 'troppe_domande', 'domanda_doppia', 'risposta_non_valida', 'risposta_chiusa', 'domanda_cambiata',
     'azione_vietata', 'smistamento_non_valido', 'smistamento_chiuso', 'fuori_ambito', 'fuori_ambiente', 'compito_inesistente',
-    'repo_non_ammesso', 'biglietto_non_vivo', 'biglietto_sporco', 'feedback_non_fidato', 'troppi_token', 'not_approved',
+    'repo_non_ammesso', 'biglietto_non_vivo', 'biglietto_sporco', 'feedback_non_fidato', 'troppi_token', 'not_approved', 'verifica_azzerata',
     'server_error', 'l5_blocked', 'stale', 'secaudit_stale'];
   for (const reason of delServer) {
     const t = MR.testoRifiuto({ reason, detail: 'verifica: fail' });

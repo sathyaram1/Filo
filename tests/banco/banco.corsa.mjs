@@ -148,8 +148,8 @@ function seminaIlFilo(app) {
   }, 60);
 }
 
-async function apriEChiudi(cartella) {
-  const app = await electron.launch({ args: [...argomentiScala, '.'], cwd: RADICE_APP, env: { ...process.env, FILO_USER_DATA: cartella, NODE_ENV: 'test' } });
+async function apriEChiudi(cartella, radiceApp) {
+  const app = await electron.launch({ args: [...argomentiScala, '.'], cwd: radiceApp, env: { ...process.env, FILO_USER_DATA: cartella, NODE_ENV: 'test' } });
   try {
     const shell = await primaFinestra(app);
     await shell.waitForLoadState('domcontentloaded');
@@ -162,7 +162,8 @@ async function apriEChiudi(cartella) {
       await pausa(200);
     }
     await seminaIlFilo(app);
-    await pausa(2000);
+    // Chi usa Filo da tempo ha già il codice compilato su disco: main e pagine lo scrivono entro 5 s dall'avvio (#3183).
+    await pausa(8000);
   } finally {
     await chiudiApp(app, { tetto: 15_000 });
   }
@@ -184,11 +185,11 @@ test('banco delle prestazioni', async () => {
   const alberi = [{ nome: 'base', cartella: RADICE_APP }, ...(process.env.BANCO_CONTRO ? [{ nome: 'contro', cartella: process.env.BANCO_CONTRO }] : [])];
   const grezzi = Object.fromEntries(alberi.map((a) => [a.nome, {}]));
   const guasti = {};
-  const prova = async (s, albero, passata, modello) => {
+  const prova = async (s, albero, passata, modelli) => {
     const g = grezzi[albero.nome][s.nome] || (grezzi[albero.nome][s.nome] = { A: [], B: [] });
     // Uno scenario rotto non ferma gli altri: resta senza numeri, col suo errore, e la corsa finisce rossa.
     try {
-      const r = await ripetizione(s, modello, albero.cartella);
+      const r = await ripetizione(s, modelli[albero.nome], albero.cartella);
       g[passata].push(r);
       console.log(`[banco] ${albero.nome} ${passata} ${s.nome} #${g[passata].length}: ${r.tempoMs} ms, ${r.richieste} richieste, ${r.messaggi} messaggi`);
       return true;
@@ -201,7 +202,9 @@ test('banco delle prestazioni', async () => {
   // Oltre il tetto della corsa si tiene il minimo: il numero c'è, con la sua fascia più larga.
   const fuoriTempo = (n, min) => tetto && Date.now() - inizio > tetto && n >= min;
   try {
-    const modello = await preparaModello(server.origine, apriEChiudi);
+    // Un modello per albero: la cache del codice vale solo per la cartella dell'app che l'ha scritta.
+    const modelli = {};
+    for (const a of alberi) modelli[a.nome] = await preparaModello(server.origine, (c) => apriEChiudi(c, a.cartella));
     if (alberi.length === 1) {
       // Un albero solo: due passate intere, una dopo l'altra, e la loro distanza entra nella fascia.
       for (const passata of ['A', 'B']) {
@@ -211,7 +214,7 @@ test('banco delle prestazioni', async () => {
             const g = grezzi.base[s.nome] || { A: [], B: [] };
             if (passata === 'B' ? g.B.length >= g.A.length : bastano(g.A.map((x) => x.tempoMs), quante)) break;
             if (passata === 'A' && fuoriTempo(g.A.length, quante.min)) break;
-            if (!(await prova(s, alberi[0], passata, modello))) break;
+            if (!(await prova(s, alberi[0], passata, modelli))) break;
           }
         }
       }
@@ -225,7 +228,7 @@ test('banco delle prestazioni', async () => {
           if (tempi.every((t) => bastano(t, doppie)) || fuoriTempo(tempi[0].length, doppie.min)) break;
           const ordine = k % 2 ? [...alberi].reverse() : alberi;
           let ok = true;
-          for (const a of ordine) ok = ok && (await prova(s, a, k % 2 ? 'B' : 'A', modello));
+          for (const a of ordine) ok = ok && (await prova(s, a, k % 2 ? 'B' : 'A', modelli));
           if (!ok) break;
         }
       }

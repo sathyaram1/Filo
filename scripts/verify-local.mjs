@@ -84,7 +84,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dirtyTreeText, statoDirectory, statoIllegibileText } from './lib/dirty-tree.mjs';
 import { codiceCambiatoDallAvvio, testoCodiceCambiato } from './lib/codice-fermo.mjs';
-import { MAX_CRITIQUE_BYTES, criticaTroppoLunga } from './lib/tetto-critica.mjs';
+import { MAX_CRITIQUE_BYTES, criticaTroppoLunga, reportTroppoLungo } from './lib/tetto-critica.mjs';
+import { conGiriPassati, criticaRimandata } from './lib/rinvio-critica.mjs';
 import { espandiInclusioni } from './lib/role-text.mjs';
 import { VERIFIER_SCOPE_FILE, verifierScope, perimetroNote } from './lib/verifier-scope.mjs';
 import {
@@ -101,12 +102,13 @@ import { installaControlloSpedizione } from './lib/copie-di-dati.mjs';
 import {
   cartellaDelServer, confrontaServer, statoRamoServer, testoServer, testoServerMossoDallAvvio, testoServerSporco,
 } from './lib/ramo-server.mjs';
+import { posizioneDelRamo, testoPosizione } from './lib/posizione-ramo.mjs';
 import { registraRamo } from './lib/biglietto-locale.mjs';
 import { refspecMain } from './lib/unit-sulla-fusione.mjs';
 import { letturaMancante, scriviRichiesta, togliRichiesta } from './lib/lettura-diff.mjs';
 import { preparaLettura, testoLetturaPronta } from './lettura-diff.mjs';
 import { repoDelLavoro } from './lib/tools-pin.mjs';
-import { aggancioDalFile, comandoAParte, comandoDomande, criticaDelFermo, estraiDomanda, LAVORO, scelteText, senzaNonCorretti } from './lib/domande-locali.mjs';
+import { aggancioDalFile, comandoAParte, comandoDomande, criticaDelFermo, estraiDomanda, LAVORO, scelteText, senzaCorretti } from './lib/domande-locali.mjs';
 import { partiServerInSospeso } from './lib/parti-lavoro.mjs';
 import { bilanciDaCampi, bilanciText, leggiBilanciDalServer, numeroFirestore, SENZA_TOKEN_MSG } from './lib/bilanci-del-giro.mjs';
 
@@ -368,6 +370,14 @@ export function withCritique(state, branch, { critique, sha, at, caps, dirtyFile
   if (mancanti.length) throw new Error(`withCritique senza i bilanci ${mancanti.join(', ')}: si leggono dal server prima di calcolare l'esito`);
   const s = (state && typeof state === 'object') ? { ...state } : {};
   const prev = s[branch] || {};
+  // Prima di ogni controllo sulla directory: chi ha perso la risposta sta già correggendo (#565).
+  if (prev.verdict === 'fix-pending' && prev.pending && criticaRimandata(prev.critique, critique)) {
+    const p = prev.pending;
+    return {
+      ok: true, state: s, replayed: true, outcome: 'fix',
+      decision: { fix: p.findings || [], derived: Array.isArray(p.derived) ? p.derived : [], external: Array.isArray(p.external) ? p.external : [], budgets: p.budgets || null, blocking: [] },
+    };
+  }
   // Una critica vuota non è un pass: un pass senza una riga di riassunto non
   // dice cosa è stato provato, ed è più spesso un comando lanciato male che
   // una verifica (una bocciatura senza motivo è già rifiutata).
@@ -390,20 +400,6 @@ export function withCritique(state, branch, { critique, sha, at, caps, dirtyFile
   // per un comando ripetuto: finché la correzione è in sospeso, prima si
   // consegna.
   if (prev.verdict === 'fix-pending' && prev.pending) {
-    // La STESSA critica (stesso testo, stesso commit) rimandata dalla stessa
-    // istanza: è la risposta persa (uscita troncata, terminale chiuso), e si
-    // ridà la stessa risposta senza scrivere niente e senza ripagare il giro,
-    // come già sul server (verifica del giro 10 su #561). Un testo diverso
-    // resta una seconda critica, e viene respinto.
-    // Dopo la pulizia la punta è il suo commit: la stessa critica si ristampa anche da lì.
-    const stessoCommit = [prev.sha, prev.pending.shaPulizia].some((x) => x && String(x) === String(sha || ''));
-    if (ROUND.normalizeCritique(critique) === String(prev.critique || '') && stessoCommit) {
-      const p = prev.pending;
-      return {
-        ok: true, state: s, replayed: true, outcome: 'fix',
-        decision: { fix: p.findings || [], derived: Array.isArray(p.derived) ? p.derived : [], external: Array.isArray(p.external) ? p.external : [], budgets: p.budgets || null, blocking: [] },
-      };
-    }
     return { ok: false, state: s, reason: 'critica già registrata su questo giro: non si modifica più, e un giro non si paga due volte. Prima chi corregge consegna (verify-local.mjs corretto "<report>"), poi si riparte con start. (Se ti serve rileggere la risposta, rimanda la stessa identica critica: viene ristampata senza pagare.)' };
   }
   // Consegnata la correzione, la verifica dopo la fa un'ALTRA istanza, e parte
@@ -529,15 +525,9 @@ export function historyFromRounds(rounds) {
 }
 
 /**
- * Chi ha corretto ha consegnato: il giro è chiuso. PURA. Ritorna
- * { ok, state, outcome }:
- *   outcome 'fixed' → c'è un commit nuovo: serve un'altra verifica;
- *   outcome 'pass'  → nessun commit nuovo e in sospeso solo rilievi 1/0: niente
- *                     da riverificare, i rilievi vanno nel report per l'owner;
- *   outcome 'stop'  → nessun commit nuovo e un 3/2 in sospeso: non correggibile,
- *                     decide l'owner (spec §4).
- * Rifiuta se non c'era niente in sospeso, o con modifiche non salvate: la
- * consegna vale per un commit, e la verifica dopo deve provare quello.
+ * Chi ha corretto ha consegnato: il giro è chiuso e serve un'altra verifica (outcome 'fixed'). PURA.
+ * Rifiuta se non c'era niente in sospeso, con modifiche non salvate, col report oltre il tetto o senza un commit nuovo:
+ * le stesse regole della consegna delle routine (dispatch e server), così un giro finisce uguale nei due posti (#565).
  */
 export function withFixed(state, branch, { report, sha, at, dirty = false, dirtyFiles = [], server = null }) {
   const s = (state && typeof state === 'object') ? { ...state } : {};
@@ -561,41 +551,32 @@ export function withFixed(state, branch, { report, sha, at, dirty = false, dirty
   }
   const sporcoServer = testoServerSporco(server, 'la consegna vale per i commit');
   if (sporcoServer) return { ok: false, reason: `consegna non registrata: ${sporcoServer}` };
+  const lungo = reportTroppoLungo(report);
+  if (lungo) return { ok: false, reason: `consegna non registrata: ${lungo}` };
+  const partenza = prev.pending.shaPulizia || prev.pending.sha || '';
+  const partenzaServer = String(prev.pending.serverSha || '');
+  const puntaServer = String((server && server.sha) || '');
+  const senzaCommit = ROUND.consegnaSenzaCommit({ partenza, punta: sha, partenzaServer, puntaServer });
+  if (senzaCommit) return { ok: false, reason: `consegna non registrata: ${senzaCommit}` };
+  const serverFermo = partenzaServer === puntaServer;
   const when = at || new Date().toISOString();
   const rounds = Array.isArray(prev.rounds) ? prev.rounds.slice() : [];
   const pending = Array.isArray(prev.pending.findings) ? prev.pending.findings : [];
-  const base = {
+  if (rounds.length) rounds[rounds.length - 1] = { ...rounds[rounds.length - 1], outcome: 'corretto' };
+  const chiusura = { rilievi: pending, shaPrima: partenza };
+  if (!serverFermo && puntaServer) Object.assign(chiusura, { ramoServer: server.ramo, shaPrimaServer: partenzaServer });
+  s[branch] = {
     ...prev,
     pending: null,
-    fixedReport: String(report || '').slice(0, MAX_CRITIQUE_BYTES),
+    fixedReport: String(report || ''),
     fixedSha: sha || '',
     fixedServer: coppiaServer(server),
     fixedAt: when,
+    verdict: 'fixed',
+    derived: senzaCorretti(prev.derived, pending),
+    rounds,
+    chiusura,
   };
-  // Nessun commit nuovo dopo la critica (o dopo la pulizia), né sull'app né sul ramo del server (#1062): niente è
-  // stato corretto, e non c'è niente da riverificare.
-  const partenza = prev.pending.shaPulizia || prev.pending.sha || '';
-  const partenzaServer = String(prev.pending.serverSha || '');
-  const serverFermo = partenzaServer === String((server && server.sha) || '');
-  if (sha && partenza && sha === partenza && serverFermo) {
-    if (rounds.length) rounds[rounds.length - 1] = { ...rounds[rounds.length - 1], outcome: 'non corretto' };
-    // Fermano solo gli interni.
-    const gravi = pending.filter((f) => ROUND.sedeDi(f.sede) === 'i' && Number(f.level) >= 2);
-    const lievi = pending.filter((f) => !gravi.includes(f));
-    // Un «?» che la critica dava per corretto con la consigliata qui non lo è: la sua domanda non si apre sul lavoro.
-    const derived = senzaNonCorretti(prev.derived, pending);
-    if (gravi.length) {
-      // Anche qui il lavoro si ferma e decide l'owner: bilanci azzerati, e gli altri interni restano come nello stop della critica.
-      s[branch] = { ...base, verdict: 'fail', critique: criticaDelFermo(gravi.concat(lievi)), derived, rounds, counts: {} };
-      return { ok: true, state: s, outcome: 'stop', blocking: gravi, sospesi: lievi };
-    }
-    s[branch] = { ...base, verdict: 'pass', derived: derived.concat(senzaNumero(lievi)), rounds };
-    return { ok: true, state: s, outcome: 'pass', derived: lievi };
-  }
-  if (rounds.length) rounds[rounds.length - 1] = { ...rounds[rounds.length - 1], outcome: 'corretto' };
-  const chiusura = { rilievi: pending, shaPrima: partenza };
-  if (!serverFermo && server && server.sha) Object.assign(chiusura, { ramoServer: server.ramo, shaPrimaServer: partenzaServer });
-  s[branch] = { ...base, verdict: 'fixed', rounds, chiusura };
   return { ok: true, state: s, outcome: 'fixed', serverMosso: !serverFermo };
 }
 
@@ -994,8 +975,8 @@ function realignBeforeStart(root = ROOT) {
   try { installaControlloSpedizione(root); } catch (_) { /* senza, il push parte come prima */ }
   const push = tryGit(['push', '--force-with-lease', 'origin', `refs/heads/${branch}:refs/heads/${branch}`], root);
   if (!push.ok) {
-    console.error(`Ramo riallineato qui, ma non riesco a rispedirlo su origin:\n${push.out.slice(0, 300)}`);
-    console.error('La verifica può proseguire; prima di chiudere serve che il ramo arrivi su origin (di solito basta riprovare con la rete).');
+    console.error(`Ramo riallineato qui, ma non è arrivato su origin. ${testoPosizione(branch, posizioneDelRamo((a) => tryGit(a, root), branch), push.out)}`);
+    console.error('La verifica può proseguire; prima di chiudere serve che il ramo arrivi su origin.');
   }
   return true;
 }
@@ -1470,7 +1451,7 @@ if (isMain) {
     }
     // Come --record-verifier: chi verifica e cambia prove dei giri passati lo dichiara in una riga sua (#1553).
     const giriPassati = scritto ? rigaGiriPassati(proveDeiGiriPassatiCambiate(prev.requestedSha, ROOT)) : '';
-    const text = giriPassati ? `${giriPassati}\n${scritto}` : scritto;
+    const text = conGiriPassati(giriPassati, scritto);
     if (!scritto) {
       console.error('Una verifica senza riassunto non dice cosa hai provato: scrivi cosa funziona, e i rilievi se ci sono.');
       process.exit(1);
@@ -1621,20 +1602,6 @@ if (isMain) {
     const r = withFixed(readState(), branch, { report, sha: shaConsegna, dirtyFiles: statoC.lines, server: srvC });
     if (!r.ok) { console.error(r.reason); process.exit(1); }
     writeState(r.state);
-    const nessuno = `Nessun commit nuovo dopo la critica${srvC && srvC.sha ? `, né su '${branch}' né sul ramo del server` : ''}`;
-    if (r.outcome === 'stop') {
-      console.log(`${nessuno}: i rilievi di livello 3/2 restano aperti e non si correggono da soli. Il lavoro si ferma: decide l'owner.\n${testoDelFermo(r.blocking, r.sospesi)}`);
-      process.exit(0);
-    }
-    if (r.outcome === 'pass') {
-      console.log(`${nessuno}: niente da riverificare. Verifica superata per '${branch}' su ${shaConsegna.slice(0, 8)}${testoServer(r.state[branch].server)}.`);
-      console.log(`Rilievi non corretti, da riportare nel report per l'owner (esterni e domande un feedback ciascuno, gli altri un feedback solo, come raggruppati qui):\n${derivatiText(r.derived)}`);
-      // Stessa uscita, stesso consiglio: di qui esce un pass con rilievi
-      // aperti esattamente come da «critica», e le loro prove del giro vanno
-      // tolte nello stesso modo.
-      console.log(testoProveDaCancellare(branch, r.derived));
-      process.exit(0);
-    }
     console.log(`Correzione consegnata su '${branch}' (${shaConsegna.slice(0, 8)}${testoServer(srvC)}). Serve un'altra verifica, di un'altra istanza:`);
     console.log('  node scripts/verify-local.mjs start');
     process.exit(0);

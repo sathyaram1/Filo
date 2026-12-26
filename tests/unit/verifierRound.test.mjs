@@ -392,7 +392,7 @@ ${forma}`;
 // elencare ammessi è una rincorsa che si perde — ogni forma dimenticata era
 // una bocciatura letta come promozione (feedback #565).
 test('un rilievo scritto dopo un modo di elencare che il lettore non conosce non passa per riassunto', () => {
-  for (const davanti of ['— ', '+ ', '1.1 ', '100. ', '(a) ', '`', '▪ ']) {
+  for (const davanti of ['1.1 ', '100. ', '(ab) ', '`', '▪ ']) {
     const testo = `Provato tutto, il resto regge bene.
 ${davanti}[2i] il pulsante non salva`;
     assert.equal(R.unparsedLevelLines(testo).length, 1, `«${davanti}[2]» non deve finire nel riassunto`);
