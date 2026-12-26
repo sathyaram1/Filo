@@ -48,7 +48,7 @@
     if (!giaInCima) chrome.runtime.sendMessage({ type: MSG.PUSH_CLIPBOARD_ENTRY, entry, via: 'cronologia' }).catch(() => {});
     deps.restorePasteContext();
     const immagine = entry.type === 'image' ? String(entry.dataUrl || '') : '';
-    const d = F.daIncollare(campo(), F.leggi({ testo: entry.text || '', html: entry.html || '', immagine: !!immagine }));
+    const d = forme().daIncollare(campo(), forme().leggi({ testo: entry.text || '', html: entry.html || '', immagine: !!immagine }));
     metti({ ...d, immagine: d.immagine ? immagine : '' }, deps.descriptionToFilename(entry.description));
   }
 
