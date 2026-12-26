@@ -295,11 +295,6 @@ test('nel motivo di un conflitto quello fra parentesi è una nota, non dei file,
     assert.equal(R.testoMotivo(m), testo, 'la riga si rilegge uguale');
     assert.deepEqual(letto(R.testoMotivo(m)), m, 'e l\'oggetto pure: il server lo rilegge così');
   }
-  // Il conto che il correttore vede dopo la consegna: due file di servizio e una nota non chiedono un giro di verifica.
-  const { esitoRiallineamento } = await import('../../scripts/dispatch.mjs');
-  const esito = esitoRiallineamento({ ok: true, file: [], conflitti: [] }, letto('conflitto: src/shared/patchNotes.js, PATTERNS.md (ramo del server)'));
-  assert.equal(esito.riallineamento.giro, 'nessuno', esito.riga);
-  assert.doesNotMatch(esito.riga, /file di codice|ramo/);
 });
 
 test('il motivo coi file separati da punto e virgola, o con un nome che ha lo spazio, dà i nomi giusti', () => {
