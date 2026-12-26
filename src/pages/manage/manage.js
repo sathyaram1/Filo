@@ -2075,7 +2075,7 @@
     if (!lista.length || fidatiInCorso) return;
     if (!fidatiConferma) {
       if (mgFidatiMsg) mgFidatiMsg.textContent = fuoriDalBlocco();
-      // La conferma cade dove è caduto il primo clic: il tasto non cambia misura (PATTERNS: conferma sul posto). La
+      // La conferma cade dove è caduto il primo clic: il tasto non cambia misura. La
       // misura è quella frazionaria: offsetWidth arrotonda, e con lo schermo al 125% il tasto si stringerebbe.
       mgFidatiBtn.style.minWidth = `${mgFidatiBtn.getBoundingClientRect().width}px`;
       fidatiConferma = setTimeout(() => { fidatiConferma = null; updateFidatiBar(); }, 6000);
