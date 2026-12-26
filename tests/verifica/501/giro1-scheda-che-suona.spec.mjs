@@ -2,15 +2,15 @@
 // davvero e sparisce quando il mouse esce: il menu ha in cima le azioni della scheda, e aprono, salvano e condividono lei.
 
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from '../../fixtures/electron.mjs';
 import { menuDi } from '../../helpers/menuContestuale.mjs';
+import { cartellaTemporanea, togliCartella } from '../../helpers/percorsi.mjs';
 
 let clip = null;
 test.beforeAll(() => {
-  const d = mkdtempSync(join(tmpdir(), 'filo-501-'));
+  const d = cartellaTemporanea('filo-501-');
   const f = join(d, 'clip.webm');
   try {
     execFileSync('ffmpeg', ['-y', '-f', 'lavfi', '-i', 'testsrc=duration=2:size=320x180:rate=15', '-f', 'lavfi', '-i',
