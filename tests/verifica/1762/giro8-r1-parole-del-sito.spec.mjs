@@ -10,7 +10,7 @@ test('r1 il testo di un campo compilato dal sito non passa per parole di Filo', 
   const poi = testServer.html('<!doctype html><title>Dentro</title><body><h1>Grazie</h1></body>');
   const page = await testServer.openReady(openTab, `<!doctype html><title>Cassa</title><body style="padding:20px"><form onsubmit="location.href='${poi}';return false">
     <p><label>Indirizzo <input id="v" name="indirizzo"></label></p><p><label>CAP <input id="z" name="cap"></label></p>
-    <p><label>Città <input id="c" name="citta" value="${DAL_SITO}" readonly></label></p><button>Continua</button></form></body>`);
+    <p><label>Città <input id="c" name="citta" value="${DAL_SITO}"></label></p><button>Continua</button></form></body>`);
   for (const [id, v] of [['z', '47121'], ['v', 'Via Roma 1']]) { await page.click(`#${id}`); await page.keyboard.type(v); }
   await page.keyboard.press('Enter');
   await page.waitForURL(poi);
