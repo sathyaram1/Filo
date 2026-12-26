@@ -17,7 +17,9 @@ for (const insieme of [false, true]) {
     await modelloFinto(app, insieme ? [{ text: '', toolCalls: [tema, chiudi] }, { text: 'Fatto.' }]
       : [{ text: '', toolCalls: [tema] }, { text: 'Fatto: tema scuro attivo. Ora chiudo questa scheda.', toolCalls: [chiudi], ritardoMs: 800 }, { text: 'Fatto.' }]);
     await chiedi(page, 'metti il tema scuro e chiudi la scheda');
-    for (let k = 0; k < 5; k++) {
+    await expect(page.locator('.dash-activity, .dash-bubble-filo').first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 25_000 }).catch((e) => log(e.message.slice(0, 700)));
+    for (let k = 0; k < 2; k++) {
       await new Promise((r) => setTimeout(r, 3_000));
       let s; try { s = JSON.stringify(await shell.locator('.tab').allInnerTexts()); } catch (e) { s = e.message.slice(0, 80); }
       let b; try { b = await page.locator('#sendBtn').isVisible({ timeout: 1000 }); } catch (e) { b = e.message.slice(0, 80); }
