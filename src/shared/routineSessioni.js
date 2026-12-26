@@ -282,6 +282,7 @@
     sessions_full: 'ferma: sessioni in parallelo al completo',
     parallelismo_pieno: 'ferma: il parallelismo del manutentore è al completo',
     posti_alla_sequenza: 'ferma: i posti liberi vanno ai lavori che vengono prima nell’ordine',
+    tetto_giro: 'ferma: il giro ha già acceso il massimo, riparte al prossimo',
     riservati_awaiting_probe: 'sta partendo',
     no_riservati_work: 'nessun compito per lei',
   });
