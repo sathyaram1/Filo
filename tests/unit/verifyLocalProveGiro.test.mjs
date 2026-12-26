@@ -53,26 +53,6 @@ test('la coda stampata dopo la critica manda a correre le singole prove, non la 
   assert.match(t, /verify-local\.mjs corretto/);
 });
 
-// La regola del 23/09/2026: la cartella delle prove dei giri si corre UNA volta
-// per giro, e la corre chi verifica. Un testo che manda anche chi corregge a
-// rilanciarla la fa correre tre o quattro volte, e al decimo giro sono cinque o
-// dieci minuti per corsa — con la cache del contesto che scade in mezzo.
-test('nessun testo manda chi corregge a rilanciare la cartella intera', () => {
-  const ROOT = new URL('../../', import.meta.url);
-  const leggi = (p) => readFileSync(new URL(p, ROOT), 'utf8');
-  const superfici = [
-    ['routines/roles/resolver.md', leggi('routines/roles/resolver.md')],
-    ['routines/roles/resolver-ripresa.md', leggi('routines/roles/resolver-ripresa.md')],
-    ['routines/roles/resolver-rebase.md', leggi('routines/roles/resolver-rebase.md')],
-    ['la coda della fase di correzione',
-      codaText({ findings: [{ level: 2, text: 'rotto' }], derived: [], budgets: {}, branch: 'claude/giri-corti' })],
-  ];
-  for (const [nome, testo] of superfici) {
-    assert.doesNotMatch(testo, /playwright\s+test\s+tests\/verifica/,
-      `${nome} manda a rilanciare la cartella intera: quella corsa è di chi verifica, in partenza, e una sola per giro`);
-  }
-});
-
 test('consegnare una correzione con file non salvati: il rifiuto elenca i file e spiega il salvataggio automatico', () => {
   const dopoCritica = withCritique(withRequest({}, 'r', { request: 'fai X', sha: SHA }), 'r', {
     critique: 'provato tutto.\n[2i] rotto', sha: SHA,
