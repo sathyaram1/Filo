@@ -334,7 +334,9 @@ test('cancellato per sempre un testo che un\'altra riga dice ancora, i turni pas
     });
     const page = await openTab(QUADERNO);
     await perSempre(page, 'Pepe');
-    expect(await riceve(app, casa, 'ciao', 'Uno.')).toMatch(passato);
+    const v0 = await riceve(app, casa, 'ciao', 'Uno.');
+    console.log('VISTO', v0.slice(v0.lastIndexOf('dimentica di Pepe') - 400));
+    expect(v0).toMatch(passato);
     await riga(page, 'Pepe').locator('.qd-tasto.qd-via').click({ force: true });
     await perSempre(page, 'Pepe');
     expect(await riceve(app, casa, 'buongiorno', 'Due.')).not.toContain('portato Pepe dal veterinario');
