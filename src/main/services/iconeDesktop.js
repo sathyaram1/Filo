@@ -1,6 +1,6 @@
 // Le icone del desktop del computer in ordine a comando (#1621, #1617): uno script fisso le legge e le sposta, l'ordine
 // e la griglia li decide JavaScript, «fatto» lo dice solo l'ordine riletto, e ogni disposizione si annulla. Windows e Mac.
-// Regole: patterns/il-computer-si-comanda-con-script-fissi.md (§ Le icone del desktop); prove: tests/unit/iconeDesktop.test.mjs.
+// Regole: patterns/il-computer-si-comanda-con-script-fissi.md; prove: tests/unit/iconeDesktop.test.mjs.
 
 'use strict';
 

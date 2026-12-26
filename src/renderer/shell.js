@@ -1121,7 +1121,7 @@
   const NOTIFS = (() => {
     let host = null;
     // Tetto alle carte a schermo: una raffica non spinge le più vecchie fuori dalla finestra. Quelle oltre il tetto
-    // non si buttano (#1477): aspettano dietro un «+N» che le mostra. Regole: patterns/stack-di-overlay-impilati-limita-il-numero-e-non-superare.md
+    // non si buttano (#1477): aspettano dietro un «+N» che le mostra.
     const MAX_STACK = 5;
     // «+N» aperto: tutte a schermo finché sono più del tetto.
     let aperta = false;
@@ -1743,8 +1743,7 @@
   });
   window.filoNotify = (text, opts) => NOTIFS.show(text, opts);
 
-  // Il sì di una domanda che la pagina fa comparire sotto il cursore si arma dopo ARMA_MS (scaricamenti, permessi):
-  // patterns/una-conferma-non-e-un-avviso-sopra-un-fatto-gia-compiuto.md.
+  // Il sì di una domanda che la pagina fa comparire sotto il cursore si arma dopo ARMA_MS (scaricamenti, permessi).
   const ARMA_MS = 1000;
 
   // Lo spazio sopra la pagina lo chiedono in più (scaricamenti, domande dei permessi): la pagina scende della somma.

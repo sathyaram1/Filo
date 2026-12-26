@@ -54,7 +54,7 @@
     ambiti: [],
     scala: null,
     modifica: new Set(),
-    // Per ricorrente (NUOVO per quello da creare) solo i campi toccati: il resto segue il server (patterns/una-pagina-di-impostazioni-manda-solo-quello-che-tocchi.md).
+    // Per ricorrente (NUOVO per quello da creare) solo i campi toccati: il resto segue il server.
     bozze: new Map(),
     msgModulo: new Map(),
     conferma: '',
@@ -781,7 +781,7 @@
 
   async function chiediTogli(id, e, b) {
     if (stato.occupato.has(id)) return;
-    // La coda di un doppio clic non conferma (patterns/una-conferma-sul-posto-tiene-ferma-la-sua-scatola.md).
+    // La coda di un doppio clic non conferma.
     if (e && e.detail > 1) return;
     if (stato.conferma !== id) {
       const box = b && b.getBoundingClientRect();

@@ -110,9 +110,3 @@ test('chi smista chiude la sola ottimizzazione con l\'opzione consigliata e la D
   assert.match(tre, /Si sceglie l'opzione consigliata/);
   assert.match(tre, /se manca, è contestata o dice altro, vai al passo 4/);
 });
-
-test('il banco delle prestazioni non manda all\'owner un passo più veloce ma con più memoria', () => {
-  for (const f of ['patterns/il-banco-misura-un-passo-senza-compromessi.md', 'PATTERNS.md']) {
-    assert.doesNotMatch(leggi(f), /stima accanto[^.]{0,80}, o una domanda all'owner|o una domanda all'owner\./, f);
-  }
-});

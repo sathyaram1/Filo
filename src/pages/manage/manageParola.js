@@ -72,7 +72,7 @@
     else dici('Salvata solo fino alla chiusura di Filo: questo computer non la sa cifrare, e in chiaro non la scrivo.', 'err');
   }
 
-  // Dal server non si rilegge: toglierla vuole un secondo clic, sullo stesso tasto (patterns/una-conferma-sul-posto-tiene-ferma-la-sua-scatola.md).
+  // Dal server non si rilegge: toglierla vuole un secondo clic, sullo stesso tasto.
   let armato = false;
   let timer = null;
   function disarma() {

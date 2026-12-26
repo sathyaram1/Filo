@@ -1,6 +1,5 @@
 // L'incolla lungo dell'Editor (dalle 50 righe) lascia il foglio come lo lascia quello corto: stile, righe vuote, codice
-// (#1697.4, #1697.5). Le altre strade e i loro tempi stanno in editor.spec.mjs; le regole in
-// patterns/incolla-lungo-un-inserthtml-al-bordo-di-un-blocco.md.
+// (#1697.4, #1697.5). Le altre strade e i loro tempi stanno in editor.spec.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
 
