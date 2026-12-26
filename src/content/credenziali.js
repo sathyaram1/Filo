@@ -178,7 +178,7 @@
   const PREMIBILI = 'button,[role="button"],a,input[type="submit"],input[type="button"],input[type="image"]';
   function scritta(b) {
     const img = b.querySelector && b.querySelector('img[alt]');
-    return semplice([b.textContent, b.tagName === 'INPUT' ? b.value || b.alt : '', b.getAttribute('aria-label'), b.title, img && img.alt].join(' ').slice(0, 300));
+    return K.parole([b.textContent, b.tagName === 'INPUT' ? b.value || b.alt : '', b.getAttribute('aria-label'), b.title, img && img.alt].join(' ').replace(/\s+/g, ' '));
   }
   const collegamento = (b) => b.tagName === 'A' && /^(https?|mailto|tel):/i.test(b.href || '') && !/^#/.test(b.getAttribute('href') || '');
 
