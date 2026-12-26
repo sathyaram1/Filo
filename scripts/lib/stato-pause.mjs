@@ -1,6 +1,8 @@
 // Le pause delle voci, i perché dei giri e i segnali nel quadro del manutentore, come li manda il server (#2488, #2770,
 // #2995.1). Solo testo, niente chiamate; un testo lungo si accorcia dicendolo. Prove in tests/unit/manutentore.test.mjs.
 
+import { rigaFusioni } from './manutentore-fusioni.mjs';
+
 const unaRiga = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
 const DETTAGLIO_PAUSA_MAX = 600;
 const ERRORE_CREAZIONE_MAX = 1000;
@@ -67,6 +69,10 @@ function rigaSessione(s) {
 /** Un segnale non letto: il dettaglio su una riga, e le sessioni di una nata morta una per riga sotto. PURA. */
 export function righeSegnale(x) {
   const d = x && x.dettaglio;
+  // Una riga: i dettagli, più freschi, sono in testa allo stato, e in JSON il tetto li taglierebbe.
+  if (x && x.tipo === 'fusioni_ferme' && d && typeof d === 'object') {
+    return [`- ${unaRiga(x.id)} fusioni_ferme ${x.atMs ? new Date(x.atMs).toISOString() : ''} ${rigaFusioni(d)}`];
+  }
   const sessioni = d && typeof d === 'object' && Array.isArray(d.sessioni) ? d.sessioni : null;
   let resto = d;
   if (sessioni) {
@@ -113,6 +119,20 @@ export function righeAvvii(avvii) {
     ...(voci.length ? voci.map(([k, v]) => `- ${unaRiga(k)}: accese ${Number(v && v.accese) || 0}, arrivate ${Number(v && v.arrivate) || 0}, `
       + `mediana ${min(v && v.mediana)}, massimo ${min(v && v.massimo)}, oltre la soglia ${Number(v && v.oltreSoglia) || 0}`) : ['- nessuna accensione registrata']),
   ];
+}
+
+/**
+ * I biglietti dell'ultima ora nati e mai aperti, per voce (#3894): un numero sopra zero è una risposta persa per strada o
+ * una sessione morta appena nata. PURA.
+ */
+export function righeBiglietti(b) {
+  if (b === undefined) return ['Biglietti dell\'ultima ora: il server non li conta ancora.'];
+  if (!b || typeof b !== 'object' || b.nonLetti) return ['Biglietti dell\'ultima ora: non letti.'];
+  const n = (x) => (x === null || x === undefined || !Number.isFinite(Number(x)) ? '-' : String(Number(x)));
+  const voci = Object.entries(b.voci || {});
+  return ['Biglietti dell\'ultima ora, per voce:',
+    ...(voci.length ? voci.map(([k, v]) => `- ${unaRiga(k)}: nati ${n(v && v.nati)}, mai aperti ${n(v && v.maiAperti)}`)
+      : ['- nessun biglietto'])];
 }
 
 function numeriDelConto(c) {

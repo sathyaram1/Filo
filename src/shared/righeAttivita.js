@@ -100,7 +100,9 @@
     },
     MODIFICA_SVEGLIA: (a) => {
       const list = (a._output && Array.isArray(a._output.updated)) ? a._output.updated : [];
-      return aPezzi('⏰', ['Spostata · ', ...nomiSveglie(list, a)]);
+      const r = esito().ripartenza(a);
+      const come = !r ? 'Spostata · ' : r.ripeti ? 'Ripartita · ' : 'Posposta · ';
+      return aPezzi('⏰', [come, ...nomiSveglie(list, a)]);
     },
     // Nel calendario l'evento ci entra col bottone: qui si racconta la
     // proposta, e chiamarla «creata» era una promessa che nessuno manteneva.
@@ -329,6 +331,9 @@
     // #1295 — una conversazione nascosta o cancellata a parole: la riga dice quale, e se si rimette.
     TOGLI_CHAT: (a) => aPezzi('💬', [`${a.per_sempre === true ? 'Cancellata per sempre' : 'Nascosta'} · `, suo(corto(a._titolo, 80)) || 'una conversazione']),
     RIMETTI_CHAT: (a) => aPezzi('💬', ['Rimessa nel filo · ', suo(corto(a._titolo, 80)) || 'una conversazione']),
+    // #1257 — mai il contenuto di una voce: dentro ci sono password, e la riga resta nel filo.
+    TOGLI_APPUNTI: (a) => ({ icon: '📋', text: `${a.per_sempre === true ? 'Cancellato per sempre' : 'Nascosto'} dagli appunti · ${a._quali || 'delle voci'}` }),
+    RIMETTI_APPUNTI: (a) => ({ icon: '📋', text: `Rimesso in vista negli appunti · ${a._quali || 'delle voci'}` }),
     VAI_ALLA_CHAT: (a) => aPezzi('💬', ['Aperta nel filo · ', suo(corto(a._titolo, 80)) || 'una conversazione']),
     CORREGGI_MEMORIA: (a) => aPezzi('🧠', ['Corretto · ', suo(corto((a._output && a._output.corretta) || a.nuovo, 80))]),
     // Le due azioni che l'utente conferma nel popup e poi non ritrova da
@@ -535,11 +540,16 @@
         sidebar: 'Barra laterale aperta', sidebar_close: 'Barra laterale chiusa',
         sidebar_lock: 'Barra laterale bloccata aperta', sidebar_unlock: 'Barra laterale sbloccata', aiuto: 'Aiuto aperto',
         tastiera: 'Tastiera su schermo aperta', tastiera_chiudi: 'Tastiera su schermo chiusa',
+        maximize: 'Finestra ingrandita', restore: 'Finestra alla misura di prima', normal_window: 'Finestra normale aperta',
+        close: 'Finestra chiusa', quit: 'Uscita da Filo',
+        download_pause: 'Scaricamento in pausa', download_resume: 'Scaricamento ripreso',
+        download_cancel: 'Scaricamento annullato', download_link: 'Collegamento dello scaricamento copiato',
       };
       const cmd = String(a.comando || a.command || a.cmd || '').toLowerCase();
       // La home chiesta dalla home non ricarica niente (butterebbe via lavoro e
       // risposta), e `failed` tiene fuori dal riassunto un comando che non ha agito.
       if (cmd === 'home' && a._output && a._output.already) return { icon: '🏠', text: 'Sei già nella home', failed: true };
+      if (a._output && a._output.gia && Object.hasOwn(GIA_FINESTRA, cmd)) return { icon: '🪟', text: GIA_FINESTRA[cmd], failed: true };
       return { icon: '🪟', text: labels[cmd] || 'Comando della finestra' };
     },
     ACCOUNT: (a) => {
@@ -586,10 +596,18 @@
     };
   }
   const GIA_ACCOUNT ={ dentro: 'Eri già dentro Filo', collegato: 'YouTube, Gmail e Drive erano già collegati', fuori: 'Non eri dentro nessun account' };
+  // I comandi che si accorgono di non aver cambiato niente (`gia`): la stessa frase la legge il modello (#2097).
+  const GIA_FINESTRA = {
+    maximize: 'La finestra era già ingrandita', restore: 'La finestra era già alla misura normale',
+    sidebar: 'La barra laterale era già aperta', sidebar_close: 'La barra laterale era già chiusa',
+    sidebar_lock: 'La barra laterale era già bloccata', sidebar_unlock: 'La barra laterale non era bloccata',
+    tastiera: 'La tastiera su schermo era già aperta', tastiera_chiudi: 'La tastiera su schermo era già chiusa',
+  };
   // Un esito per ogni riga di una mossa senza effetto: le chat salvate prima che la voce la marcasse ne tengono la
   // frase solo come perché, e riaperte la riconoscono da lì (#553.16). Sentinella: tests/unit/esitiInArchivio.test.mjs.
   const PROVE_SENZA_EFFETTO = {
-    COMANDO_FINESTRA: [{ comando: 'home', _output: { window: 'home', already: true } }],
+    COMANDO_FINESTRA: [{ comando: 'home', _output: { window: 'home', already: true } },
+      ...Object.keys(GIA_FINESTRA).map((comando) => ({ comando, _output: { window: comando, gia: true } }))],
     ACCOUNT: Object.keys(GIA_ACCOUNT).map((gia) => ({ _output: { gia } })),
     BARRA_SITI: [
       { operazione: 'aggiungi', _output: { gia: true, invariata: true } },
@@ -630,6 +648,7 @@
     SALVA_APPUNTO: 'Appunto non salvato', SALVA_LEZIONE: 'Non memorizzato',
     DIMENTICA: 'Niente da dimenticare',
     TOGLI_CHAT: 'Conversazione non trovata', RIMETTI_CHAT: 'Conversazione nascosta non trovata',
+    TOGLI_APPUNTI: 'Nessuna voce degli appunti da togliere', RIMETTI_APPUNTI: 'Nessuna voce nascosta degli appunti da rimettere',
     VAI_ALLA_CHAT: 'Conversazione non trovata nel filo',
     CORREGGI_MEMORIA: 'Niente da correggere',
     CERCA_WEB: 'Ricerca non riuscita', IMMAGINI_WEB: 'Nessuna immagine trovata', GENERA_IMMAGINE: 'Immagine non creata', LEGGI_FILE: 'File non letto', RINOMINA_FILE: 'Nessun file rinominato',
@@ -717,6 +736,7 @@
   const NO_LABELS = {
     ESEGUI_COMANDO: 'Comando non eseguito', DIMENTICA: 'Non dimenticato', CORREGGI_MEMORIA: 'Non corretto',
     TOGLI_CHAT: 'Conversazione non tolta', RIMETTI_CHAT: 'Conversazione non rimessa', ELIMINA_FILE: 'Non cancellato',
+    TOGLI_APPUNTI: 'Cronologia degli appunti non toccata', RIMETTI_APPUNTI: 'Appunti nascosti non rimessi',
     CANCELLA_SVEGLIA: 'Non cancellata', MODIFICA_SVEGLIA: 'Non spostata',
     CANCELLA_MEMORIA: 'Memoria non cancellata', CANCELLA_ARCHIVIO: 'Archivio non svuotato',
     INVIA_FEEDBACK: 'Segnalazione non inviata',

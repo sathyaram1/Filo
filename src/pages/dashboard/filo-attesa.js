@@ -60,6 +60,8 @@
     DIMENTICA: ['Dimenticata una cosa', (k) => `Dimenticate ${n(k)} cose`, 'memoria'],
     TOGLI_CHAT: ['Tolta una conversazione', (k) => `Tolte ${n(k)} conversazioni`, 'conversazione'],
     RIMETTI_CHAT: ['Rimessa una conversazione', (k) => `Rimesse ${n(k)} conversazioni`, 'conversazione'],
+    TOGLI_APPUNTI: ['Tolto qualcosa dagli appunti', (k) => `Tolto qualcosa dagli appunti ${n(k)} volte`, 'appunti copiati'],
+    RIMETTI_APPUNTI: ['Rimesso qualcosa negli appunti', (k) => `Rimesso qualcosa negli appunti ${n(k)} volte`, 'appunti copiati'],
     VAI_ALLA_CHAT: ['Aperta una conversazione nel filo', (k) => `Aperte ${n(k)} conversazioni nel filo`, 'conversazione'],
     CORREGGI_MEMORIA: ['Corretta una cosa', (k) => `Corrette ${n(k)} cose`, 'memoria'],
     LEGGI_MEMORIA: ['Riletta la memoria', (k) => `Riletta la memoria ${n(k)} volte`, 'memoria'],
@@ -119,6 +121,7 @@
     ORDINA_LISTA: ['Riordinata la lista', (k) => `Riordinata la lista ${n(k)} volte`, 'ordine'],
     SVUOTA_CHAT: ['Chiesto di svuotare la chat', (k) => `Chiesto ${n(k)} volte di svuotare la chat`, 'chat'],
     CARTE_MOSTRATE: ['Riletta una lista', (k) => `Rilette ${n(k)} liste`, 'liste'],
+    APRI_RICERCA: ['Aperta una ricerca su Scryfall', (k) => `Aperte ${n(k)} ricerche su Scryfall`, 'Scryfall'],
   };
   const MAX_DETTAGLI = 3;
 

@@ -122,7 +122,6 @@ Può, da solo e senza passare dall'owner:
   (`reset <A|B>`, lo stesso gesto di Gestione → Crediti, #2884);
 - fare **esperimenti** dal vivo entro i paletti del § 6;
 - chiedere ai worker **dati nuovi** (registrazioni al rilascio), via feedback;
-- riscrivere le **novità** prima di un rilascio (§ 8);
 - cambiare la domanda di fine turno dei ruoli;
 - approvare **L5** e saltare un **controllo di sicurezza bocciato** (L4) su un
   lavoro fidato a catena pulita, dal suo biglietto pulito (#2338);
@@ -168,8 +167,8 @@ giorno. Si accende:
 
 - a un **battito** ogni due ore al massimo, per guardare biglietti, guasti,
   deploy, suite, domande di processo;
-- a una **sveglia del server** al segnale, senza aspettare il battito: guasto
-  dichiarato, deploy del server rosso, suite rossa su main, accensione nata
+- a una **sveglia del server** al segnale, senza aspettare il battito: fusioni
+  ferme, guasto dichiarato, deploy del server rosso, suite rossa su main, accensione nata
   morta, domanda di processo di un worker, richiesta dell'owner dalla chat,
   richiesta L5 o controllo bocciato su un lavoro fidato a catena pulita;
 - **quando segue un problema**, più spesso: chiede lui al server la prossima
@@ -180,8 +179,18 @@ giorno. Si accende:
   segnale aspetta mezz'ora dal più vecchio non letto, così quelli vicini fanno
   un'accensione sola; una sessione viva li legge in `stato`.
 
+**Le fusioni scorrono è il primo numero** (24/12/2026, #3843). Lavori pronti e
+nessuna fusione sull'app da un'ora, o sul server da tre, e il server lo sveglia
+subito e ogni ora finché dura; dopo due ore apre un allarme in Gestione, che si
+chiude da solo alla prima fusione. Le quattro soglie sono in `config/routines`,
+`fusioniFerme` (`appMin`, `serverMin`, `allarmeMin`, `ripetiMin`, in minuti).
+Da ferme il manutentore fa solo quello: prova la causa e indica un lavoro alla
+volta per la **corsia di sblocco** (`corsia <N>`), solo fidato e già oltre
+verifica e controllo di sicurezza. La corsia cambia il posto in fila, mai i
+controlli; scade dopo un giorno, e il server la scrive nel recap.
+
 **I fermi sull'owner sono un problema suo** (#3116). Il server conta i lavori
-fermi sull'owner per tipo ed età (prima riga dello stato e del recap) e lo
+fermi sull'owner per tipo ed età (seconda riga dello stato, prima del recap) e lo
 sveglia per ogni cosa nuova; lui chiede per ognuno se serve davvero l'owner, e
 se no apre il feedback che toglie quel tipo di attesa. Ogni rinuncia (uno
 strumento negato, un dato mancante) è un guasto da dire e correggere, non un
@@ -347,7 +356,9 @@ sullo stesso guasto e ne dichiarerebbe un altro. Lo accendono solo:
 - l'**interruttore** del manutentore (o quello delle routine) che l'owner
   riporta da spento ad acceso, di solito dopo aver scelto «spegnilo» e
   sistemato l'ambiente: vale come «lascialo riprovare», che scrive la stessa
-  impostazione.
+  impostazione;
+- il segnale delle **fusioni ferme** (#3843), subito e ogni ora finché durano:
+  da ferme non arriva su main nemmeno la correzione del suo guasto.
 
 I segnali non letti restano per la prima sessione chiusa bene.
 
@@ -373,20 +384,31 @@ finché la quota non si misura (#2884).
 
 ## 8. Le novità (patch notes)
 
-Oggi ogni worker scrive la sua riga alla consegna e il rilascio le pubblica
-com'erano. Prima di ogni rilascio (ogni sei ore, se la suite è verde) passa un
-**redattore**: un sotto-agente del manutentore con un contesto piccolo e
-apposito, non quello intero. Riceve le righe dei worker dall'ultimo rilascio,
-il manifesto delle capacità e i titoli dei lavori nell'ordine e delle priorità
-3 in corso. Riordina per argomento, dà spazio a ciò che conta, condensa. Può
-aggiungere una promessa («il supporto per altri formati è in arrivo») **solo**
-su un lavoro già nell'ordine o a priorità 3: non ogni rilascio ne ha una.
+Ogni worker scrive la sua riga alla consegna. Prima di ogni rilascio (ogni sei
+ore, se le prove importanti sono verdi) passa il **redattore**: un compito
+ricorrente, `novita`, che riordina le righe per argomento, dà spazio a ciò che
+conta e condensa. Il suo strumento è `node scripts/redattore.mjs`; le istruzioni
+stanno nel repo del server, e cadenza, modello e interruttore in Routine →
+Compiti ricorrenti.
 
-Le novità le leggono tutti gli utenti e il redattore lavora su testo scritto
-da chiunque: il server accetta la riscrittura solo se non contiene link che
-non stavano nelle righe originali, e la riga di changelog resta del worker se
-il redattore non arriva in tempo. La pagina in Filo dove leggerle tutte è
-#1956.
+**Gira fuori dall'ambiente dei riservati** (#2184). Le novità arrivano a tutti
+gli utenti, e chi ha letto dati privati non scrive testo pubblico: prima il
+redattore era un sotto-agente del manutentore, acceso dai riservati, e il server
+rifiutava ogni sua consegna. Il server lo dà solo alle altre routine, anche a
+quelle che i compiti non li prendono, e la sua operazione
+(`novita.consegna`) vale solo lì.
+
+**Legge il repo e basta**: le righe dei worker del commit che la pubblicazione
+costruirà (l'ultimo di main con le prove importanti verdi) e il manifesto delle
+capacità. I titoli dei feedback sono dati riservati e non li riceve, quindi non
+fa promesse su lavori in corso: una riga che non nasce da righe dei worker non
+parte. Con una riga sola, o la versione già uscita, chiude senza scrivere.
+
+Il server accetta la riscrittura solo se non contiene link né segnalazioni che
+non stavano nelle righe originali. La pubblicazione la mette al posto delle
+righe lette, e una riga fusa dopo resta accanto; dalla sua prima lettura, o
+uscita la versione, non si cambia più. Se il redattore non arriva in tempo
+escono le righe dei worker. La pagina in Filo dove leggerle tutte è #1956.
 
 ## 9. Parlare col manutentore, e il recap
 
@@ -448,7 +470,7 @@ Il minimo di feedback; chi li prende usa sotto-agenti per area.
 
 **App e script (Filo), dopo il server:**
 - ruolo `manutentore.md` riscritto su §§ 1–9: decisione del mattino, sveglia,
-  taccuino, esperimenti, redattore; `npm run manutentore` che parla con la
+  taccuino, esperimenti; `npm run manutentore` che parla con la
   chiave manutentore e non più col token admin; il contesto piccolo e quello
   intero;
 - la chat con lo stesso contesto (§ 9) e l'invio delle indicazioni al taccuino;

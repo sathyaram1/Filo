@@ -189,6 +189,7 @@
   function mostraMisura(row) {
     const statusEl = row.querySelector('.sn-model-row-status');
     if (!statusEl) return;
+    hostMisurati.riga(row);
     const misura = row._misura;
     if (!window.SN_CONST.misuraValePer(misura, configurazioneRiga(row))) {
       statusEl.textContent = I18n.t('options_model_untested');
@@ -348,6 +349,13 @@
     mostraMisura(row);
     return row;
   }
+
+  // L'ordine degli host di «Più veloce» accanto a ogni modello (#1371).
+  const hostMisurati = window.SN_ORDINE_HOST.collega({
+    righe: () => $('modelRegistryList').querySelectorAll('.sn-model-row:not(.sn-model-row-head)'),
+    conf: configurazioneRiga,
+    chiedi: () => chrome.runtime.sendMessage({ type: MSG.HOST_VELOCITA }),
+  });
 
   // I modelli che hanno rifiutato il ragionamento spento (#3445): li dice il main insieme alle stime.
   let ragionaSempre = [];
@@ -539,6 +547,7 @@
   // che è proprio il metro dell'avviso. Chi paga lo decide il main come per l'avviso sotto la catena: i crediti.
   let stimaCtx = null;
   async function caricaStime() {
+    hostMisurati.rileggi();
     let ctx = null;
     try {
       const r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_MODELLI, perPredefiniti: true });

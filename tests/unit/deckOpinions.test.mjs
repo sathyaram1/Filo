@@ -261,6 +261,12 @@ test('searchFilterNote: scartate mai mostrate in silenzio, non controllate sempr
   assert.match(O.searchFilterNote({ found: 90, kept: 60, unverified: 40, criterion: 'x' }), /^40 delle carte qui sotto, segnate con \?/);
 });
 
+test('searchDiscardNote: dice quante carte sono state scartate, e tace se nessuna (#1269)', () => {
+  assert.equal(O.searchDiscardNote(0), '');
+  assert.equal(O.searchDiscardNote(1), 'Ho scartato 1 carta che non rispetta la richiesta.');
+  assert.equal(O.searchDiscardNote(1038), 'Ho scartato 1.038 carte che non rispettano la richiesta.');
+});
+
 test('searchFilterNote: le carte trovate oltre quelle arrivate al giudice si dichiarano col numero (#382)', () => {
   const some = O.searchFilterNote({ found: 1050, kept: 12, unverified: 0, criterion: 'x', total: 12340 });
   assert.match(some, /Scryfall ne ha trovate 12\.340 e ho controllato le prime 1\.050, in ordine di costo/);

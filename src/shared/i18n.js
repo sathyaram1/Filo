@@ -603,14 +603,14 @@
     reasoning_high: 'Alto',
     admin_defaults_sort: 'host',
     admin_defaults_sort_desc:
-      'Come OpenRouter sceglie l\'host di questo modello. «Automatico» segue la scelta generale qui sotto. I fornitori esclusi restano esclusi; Claude parte sempre da Anthropic.',
+      'Come si sceglie l\'host di questo modello. «Più veloce» segue i tempi misurati su ogni computer. «Automatico» segue la scelta generale qui sotto. I fornitori esclusi restano esclusi; Claude parte sempre da Anthropic.',
     admin_defaults_sort_general: 'Scelta generale degli host',
     admin_defaults_sort_general_desc:
       'Vale per i modelli lasciati su «Automatico». Di serie Filo non chiede nessun ordine e l\'host lo sceglie OpenRouter.',
     provider_sort_general_auto: 'Lo sceglie OpenRouter',
     options_host_order: 'Host dei modelli',
     options_host_order_desc:
-      'Lo stesso modello lo servono più host: i più veloci rispondono prima, i più economici costano meno. Vale per tutti i modelli, anche per quelli predefiniti, tranne Claude, che parte sempre da Anthropic. I fornitori esclusi restano esclusi.',
+      'Lo stesso modello lo servono più host: i più veloci finiscono prima la risposta, i più economici costano meno. Vale per tutti i modelli, anche per quelli predefiniti, tranne Claude, che parte sempre da Anthropic. I fornitori esclusi restano esclusi.',
     options_host_order_filo: 'Li sceglie Filo',
     provider_sort_auto: 'Automatico',
     provider_sort_throughput: 'Più veloce',
@@ -951,8 +951,19 @@
     security_clipboard_title: 'Cronologia appunti',
     security_clipboard_desc:
       'Quello che hai copiato di recente: Filo lo tiene da parte per riproportelo ' +
-      'quando incolli. Se ci è finita una password o un testo privato, toglilo da qui.',
+      'quando incolli. Se ci è finita una password o un testo privato, toglilo da qui ' +
+      'o chiedilo a Filo. Spenta, quello che copi da quel momento non ci entra più.',
+    security_clipboard_tieni: 'Tieni la cronologia degli appunti',
     security_clipboard_empty: 'Non c\'è niente: nessun testo o immagine copiato di recente.',
+    security_clipboard_empty_off: 'La cronologia è spenta: quello che copi non resta qui.',
+    security_clipboard_hidden: 'Nascosta',
+    security_clipboard_hidden_show: 'Mostra le nascoste (%d)',
+    security_clipboard_hidden_hide: 'Non mostrare le nascoste',
+    security_clipboard_hidden_confirm_one: 'Una è nascosta: sparisce anche quella.',
+    security_clipboard_hidden_confirm_n: '%d sono nascoste: spariscono anche quelle.',
+    security_clipboard_restore: 'Rimetti',
+    security_clipboard_restore_title: 'Rimetti questa voce nella cronologia',
+    security_clipboard_restored: 'Voce rimessa',
     security_clipboard_image: 'Immagine',
     security_clipboard_search: 'Cerca fra le voci copiate…',
     security_clipboard_no_results: 'Nessuna voce copiata corrisponde.',
@@ -979,6 +990,7 @@
     security_export_btn: 'Esporta dati (.zip)',
     security_export_done: 'Dati esportati',
     security_export_fail: 'Esportazione non riuscita',
+    security_export_too_big: 'I tuoi dati non entrano in un file .zip (al massimo 4 GB): non è stato salvato niente. Cancella le pagine visitate di un periodo e riprova.',
     security_import_title: 'Importa dati Filo',
     security_import_btn: 'Importa dati (.zip)',
     // Non promette quello che la fusione non mantiene: il dettaglio lo dice la conferma, col file davanti (#1256).
@@ -1014,8 +1026,6 @@
     security_visite_oggi: 'Cancella oggi',
     security_visite_tutto: 'Cancella tutto',
     security_visite_confirm_title: 'Cancellare le pagine visitate?',
-    // %1 = "le N pagine visitate e la scheda chiusa" (#866.1), %2 = "nell’ultima ora" / "oggi" / "da sempre"
-    security_visite_confirm_text: 'Filo dimentica %1 %2. Le chat restano.',
     security_visite_confirm_ok: 'Cancella',
     security_visite_nessuna: 'Nessuna pagina da cancellare',
     security_visite_fail: 'Cancellazione non riuscita',
@@ -1072,6 +1082,7 @@
     security_import_damaged: 'L’archivio è rovinato e Filo non ne legge i dati',
     security_import_compressed: 'L’archivio è compresso in un formato che Filo non legge (bzip2 o LZMA): ricomprimilo come zip normale e riprova',
     security_import_encrypted: 'L’archivio è protetto da una password: scompattalo, ricomprimilo senza password e riprova',
+    security_import_too_big: 'L’archivio è troppo grande: Filo legge file .zip fino a 4 GB. Non è stato importato niente.',
     security_import_fail: 'Importazione non riuscita',
     security_wipe_btn: 'Cancella tutti i dati di Filo',
     security_wipe_desc: 'Toglie da questo computer tutto quello che Filo sa di te. Dopo, Filo riparte come appena installato.',

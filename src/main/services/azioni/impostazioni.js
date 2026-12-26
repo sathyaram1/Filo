@@ -274,7 +274,9 @@ async function azioneLeggiTrasparenza(action) {
   // a capo saprebbe fingere l'inizio di un altro blocco di sistema.
   let doc = String(action.doc ?? action.documento ?? action.id ?? '').replace(/\s+/g, ' ').trim();
   if (doc.length > 120) doc = doc.slice(0, 120) + '…';
-  const text = T ? T.asText(doc) : '';
+  let text = T ? T.asText(doc) : '';
+  const scritto = globalThis.SN_CORSIA_VELOCE && globalThis.SN_CORSIA_VELOCE.NEL_DOCUMENTO;
+  if (scritto && text.includes(scritto)) text = text.split(scritto).join(await require('../corsiaVeloce').nomeInUso());
   // Un documento chiesto per nome che non esiste NON è una lettura
   // riuscita: il testo torna lo stesso (dice all'agente che non c'è, così
   // non lo ricostruisce a memoria), ma il diario non deve scrivere
@@ -502,7 +504,9 @@ async function azionePulsantePreferenze(action, { sender }) {
   // #1268 — i pulsanti della pagina Sicurezza: il file lo sceglie l'utente nella finestra del sistema, mai Filo.
   if (pulsante === 'esporta_dati') {
     let r;
-    try { r = await require('../esportazione').esportaInUnFile({ win: winOf(sender) }); } catch (e) {
+    const { esportaInUnFile, troppoGrande } = require('../esportazione');
+    try { r = await esportaInUnFile({ win: winOf(sender) }); } catch (e) {
+      if (troppoGrande(e)) return no(globalThis.SN_I18N.t('security_export_too_big'));
       return no(`l'esportazione non è riuscita: ${String((e && e.message) || e).slice(0, 120)}`);
     }
     if (r.canceled) return no('l\'utente ha chiuso la finestra senza scegliere dove salvare: non è stato esportato niente', { annullato: true });
@@ -577,6 +581,7 @@ async function preparaImpostaPreferenza(action, { sender, accoglienza, confirmed
   delete action._costoModello;
   delete action._modelloAttuale;
   delete action._cateneModello;
+  delete action._avviso;
   // Mai dal modello né da una conferma: lo scrive solo un turno dell'intervista di benvenuto (#592.2).
   delete action._accoglienza;
   try {
@@ -610,6 +615,13 @@ async function preparaImpostaPreferenza(action, { sender, accoglienza, confirmed
       action.chiave ?? action.key ?? action.nome ?? action.name ?? action.preferenza,
       action.valore ?? action.value ?? action.valoreNuovo ?? action.val,
     );
+    // Con l'OK il modello risponde prima dell'esito: che il blocco sia spento lo dice il riquadro (#835.2).
+    const conAttuali = built && !built.rifiuto ? global.SN_PREF.buildPreferencePartial(
+      action.chiave ?? action.key ?? action.nome ?? action.name ?? action.preferenza,
+      action.valore ?? action.value ?? action.valoreNuovo ?? action.val,
+      { attuali: await Storage.getSettings() },
+    ) : null;
+    if (conAttuali && conAttuali.avvisoUtente) action._avviso = conAttuali.avvisoUtente;
     // Senza una chiave propria l'interruttore dei fornitori esclusi non ha effetto (#962): si dice, senza chiedere un OK.
     if (built && built.partial && built.partial.ownKeyAllProviders === true
       && !SN_CONST.hasOwnOpenrouterKey(await Storage.getSettings())) {

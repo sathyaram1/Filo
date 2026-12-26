@@ -142,12 +142,14 @@
     // Client Scryfall (§13.2), tutto nel main (rate limit + cache condivisi).
     SCRYFALL_SEARCH: 'scryfall_search',   // { query, deckId? } → identity auto dal commander
     SCRYFALL_NAMED: 'scryfall_named',     // { name } (risoluzione fuzzy)
-    SCRYFALL_CARDS: 'scryfall_cards',     // { ids, freshPrices?, cacheOnly? } → mappa id → carta
+    SCRYFALL_CARDS: 'scryfall_cards',     // { ids, freshPrices?, cacheOnly?, query? } → mappa id → carta (`query`: la ricerca da cui vengono)
     SCRYFALL_SYMBOLS: 'scryfall_symbols', // {} → mappa '{U}' → svg_uri
     SCRYFALL_PRINTS: 'scryfall_prints',   // { name } → { ok, prints } (n. stampe, cache permanente)
     GET_COSTS: 'get_costs',
     // Le stime di costo dei modelli (#819): {} → { ok, contesto } (listino, saldo, tariffa, token medi, predefiniti).
     STIMA_COSTO_MODELLI: 'stima_costo_modelli',
+    // Gli host misurati (#1371): {} → { ok, modelli: { [modello]: { tipici, ordine, contati } } }.
+    HOST_VELOCITA: 'host_velocita',
     // La stima di una funzione col modello che usa adesso: { action } → { ok, stima } (quella di SN_STIMA_COSTO.stima).
     STIMA_COSTO_FUNZIONE: 'stima_costo_funzione',
     // Crediti (gamification): saldo + consumo aggregato per tipo d'uso, per la
@@ -224,7 +226,8 @@
     //   una cache di mezzo minuto; `forza` la rilegge adesso. Solo pagine filo:// e shell.
     //   { forza? } → { ok, percentuale|null, testoPercentuale, azzeraIl, giorno, stato:'normale'|'leggera'|'limite'|
     //   'attesa'|'sconosciuto', sogliaLeggera, limite, chiavePropria, leggera:{ accesa, perche:'soglia'|'freno'|null,
-    //   fino }, lettoIl, errore, personale, posto:{ stato:'ok'|'attesa'|'prepara', posizione?, motivo?, riapreIl? } }
+    //   fino }, lettoIl, errore, personale, rifiutata, posto:{ stato:'ok'|'attesa'|'prepara'|'fermo', posizione?, motivo?,
+    //   riapreIl?, ritorno? } }
     LIMITE_SETTIMANALE_STATO: 'limite_settimanale_stato',
     // Broadcast main→pagine filo:// quando stato, percentuale o modalità leggera cambiano: { stato: <come sopra, senza posto> }.
     LIMITE_SETTIMANALE_CAMBIATO: 'limite_settimanale_cambiato',
@@ -350,8 +353,12 @@
     WALLET_OWNER_SERVED_BY: 'wallet_owner_served_by',
     // Le due foto (pagina e barra) vanno solo alla pagina in vista, che inquadra sé stessa: services/fotoDellaPagina.js.
     // { leggera? } → { ok, dataUrl? } (leggera: JPEG ai pixel che si vedono); { perModello } → JPEG leggero coperto, o
-    // { code: 'coperture', motivo }; { copiaPerModello } → { dataUrl, perModello: PNG coperta o null }.
+    // { code: 'coperture', motivo }; { copiaPerModello } → { dataUrl, perModello: PNG coperta o null }; { perSegnalazione }
+    // (feedback, #2116.3) → PNG coi soli password e carta coperti, anche dentro i riquadri di altri siti, o lo stesso `code`.
     CAPTURE_VISIBLE_TAB: 'capture_visible_tab',
+    // Main→un solo riquadro: cosa copriresti qui dentro? Risponde extractContext.js, che ricorda le password rese visibili.
+    RIQUADRO_SEGRETI: 'riquadro_segreti',           // { id }
+    RIQUADRO_SEGRETI_QUI: 'riquadro_segreti_qui',   // { id, campi, ripetuti } (rettangoli nel riquadro, mai un valore) → { ok }
     // Il contagocce su tutto lo schermo, o sulla pagina che chiede quando lo schermo non si fotografa (src/main/contagocce.js).
     // → { ok, hex ('' = rinuncia), nota? } | { ok: false, code }.
     CONTAGOCCE: 'contagocce',
@@ -779,6 +786,8 @@
     DEFAULT_MODELS_PUBLIC: 'default_models_public',
     // Broadcast alle pagine filo:// quando la config condivisa letta in sottofondo è cambiata (#1094): si richiede la PUBLIC.
     DEFAULT_MODELS_CHANGED: 'default_models_changed',
+    // Il classificatore della corsia veloce in uso, come lo nomina la pagina sulla privacy. → { ok, nome }
+    CORSIA_NOME_IN_USO: 'corsia_nome_in_uso',
     // Config «modelli di supporto» (admin-only): un campo per slot, valore = stringa catena, più
     // `judgeRegistry`. La chiave OpenRouter dei giudici è separata: GET dice solo se c'è.
     SUPPORT_MODELS_GET: 'support_models_get',      // → { ok, models } | { ok:false, error }
@@ -1116,14 +1125,15 @@
 
     // Clipboard history (per il menu "Incolla"). Chi legge e chi scrive da un sito: services/appuntiDaiSiti.js. L'elenco
     // lo dà solo GET; le scritture rispondono { ok } e basta.
-    GET_CLIPBOARD_HISTORY: 'get_clipboard_history',
+    GET_CLIPBOARD_HISTORY: 'get_clipboard_history',   // → { ok, items, nascoste? }: le nascoste solo alla pagina Sicurezza
     PUSH_CLIPBOARD_ENTRY: 'push_clipboard_entry',     // { entry }
     COPY_TEXT_TO_CLIPBOARD: 'copy_text_to_clipboard', // { text } → { ok }: appunti di sistema e cronologia, dal «Copia» delle risposte (#846); cancello di PUSH
     SHARE_ADDRESS: 'share_address', // { url } → { ok, esito, avviso }: Condividi (services/condividi.js); cancello di PUSH
     COPY_IMAGE_TO_CLIPBOARD: 'copy_image_to_clipboard', // { dataUrl png } → { ok }: solo appunti di sistema, la pagina può non avere il fuoco (#1343); cancello di PUSH
     UPDATE_CLIPBOARD_DESCRIPTION: 'update_clipboard_description', // { dataUrl, description }
     REMOVE_CLIPBOARD_ENTRY: 'remove_clipboard_entry', // { entry }
-    CLEAR_CLIPBOARD_HISTORY: 'clear_clipboard_history',
+    RESTORE_CLIPBOARD_ENTRY: 'restore_clipboard_entry', // { entry }: una nascosta torna in vista; solo dalle pagine di Filo
+    CLEAR_CLIPBOARD_HISTORY: 'clear_clipboard_history', // { ancheNascoste? }
     // Broadcast alle sole pagine filo:// quando la cronologia appunti cambia
     // (copia nuova, voce tolta, svuotamento, descrizione di un'immagine
     // arrivata). Non porta le voci con sé: chi lo riceve rilegge la cronologia
@@ -1349,6 +1359,8 @@
     FILO_PAUSE_TIMER: 'filo_pause_timer',          // { id } — mette in pausa un timer (congela il conto alla rovescia)
     FILO_RESUME_TIMER: 'filo_resume_timer',        // { id } — riprende un timer in pausa
     FILO_STOP_TIMER_ALARM: 'filo_stop_timer_alarm', // { id } — silenzia/rimuove un timer che sta suonando
+    FILO_SNOOZE_TIMER: 'filo_snooze_timer',        // { id, minuti } — #2097: smette di suonare e risuona fra `minuti`
+    FILO_REPEAT_TIMER: 'filo_repeat_timer',        // { id } — #2097: il timer riparte con la sua durata
     FILO_GET_NOTIFICATIONS: 'filo_get_notifications',
     FILO_DISMISS_NOTIFICATION: 'filo_dismiss_notification', // { id }
     // #811 — «Non dirmelo più» sull'avviso che consiglia un livello di autonomia: lo spegne e chiude l'avviso. { id } → { ok }
@@ -1471,7 +1483,8 @@
     TRANSLATE_FRAMES: 'translate_frames',
     // Il riquadro riferisce a chi lo ospita: `ack` che si è fatto vivo, `end` quanto è rimasto
     // in lingua originale. Senza, l'avviso finale non saprebbe se una parte è rimasta fuori. `aperta`: lì dentro l'utente
-    // ha aperto una sezione, e la pagina indice un altro giro (#1290.5).
+    // ha aperto una sezione, e la pagina indice un altro giro (#1290.5). Fuori da un giro, `nuovo` e `fatto`: il sito ha
+    // scritto altro testo lì dentro, e non ce n'è più; lì `runId` è la chiave del riquadro.
     FRAME_TRANSLATE_DONE: 'frame_translate_done',
 
     // Da background -> content (broadcast)

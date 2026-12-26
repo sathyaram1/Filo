@@ -8,6 +8,7 @@ chiusura (`src/pages/dashboard/dashboard-colonna.js`). Da lì vengono, uguali pe
 nell'app, Indietro (il tasto del mouse, Alt+freccia, la barra), l'entrata animata, una sola app alla
 volta. La X la disegna l'app, con la stessa forma di quella di Cerca. Il clic fuori dalla colonna la
 chiude solo se l'app lo chiede: Cerca no, perché i suoi risultati si guardano e si cliccano al centro.
+La colonna è la misura di mezzo di un'app (`filo_design.txt` § TUTTO È UN'APP).
 
 ## Il caso (#2396)
 

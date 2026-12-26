@@ -38,3 +38,20 @@ test('preferenze: fuori da Windows le shell offerte sono quelle del sistema, non
   // salverebbe una preferenza vuota.
   expect(stato.valori).toContain(stato.scelta);
 });
+
+// #2395.1 — le voci che regolano come Filo chiama i dispositivi Bluetooth: solo Windows li sa chiamare.
+test('preferenze: le voci del controllo Bluetooth si vedono solo su Windows, il resto dei dispositivi ovunque', async ({ openTab }) => {
+  const page = await openTab('filo://preferences/preferences.html');
+  await expect(page.locator('#sec-altre-app, #sec-filo-parla').first()).toBeAttached({ timeout: 8_000 });
+  // I valori delle scelte li scrive l'avvio della pagina, sulla riga prima di quella che nasconde.
+  await expect(page.locator('#bluetoothSondaggio option').first()).toHaveAttribute('value', /./, { timeout: 8_000 });
+  const suWindows = await page.evaluate(() => window.filo.sistema === 'win32');
+  for (const voce of ['#sec-bluetooth', '#bluetoothSondaggio', '#bluetoothSondaggioFuori', '#bluetoothAccesi']) {
+    await expect(page.locator(voce), voce).toBeVisible({ visible: suWindows });
+  }
+  await expect(page.getByText('Chi è vicino', { exact: true })).toBeVisible({ visible: suWindows });
+  await expect(page.locator('#bluetoothPreferiti')).toBeAttached();
+  await expect(page.locator('#sec-filo-parla')).toBeVisible();
+  await page.locator('#sec-filo-parla').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'tests/.shots/3710-preferenze-bluetooth.png' });
+});

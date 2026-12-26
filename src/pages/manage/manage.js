@@ -677,7 +677,7 @@
     // Senza sezioni non c'è una sezione in cui saltare: la lista è una sola e
     // la segnalazione è già lì.
     // Un assorbito in un pacchetto (#2270) non sta in nessuna scheda: si apre dove si è.
-    if (sezioniAttendibili() && !MR.assorbito(fb)) selectTab(MR.manageTabFor(fb, opzSezioni()));
+    if (sezioniAttendibili() && !MR.assorbito(fb, allFeedbacks)) selectTab(MR.manageTabFor(fb, opzSezioni()));
     // Dal Log o da Automazioni il dettaglio sta in un pannello che non è a schermo.
     else if (!LIST_TABS.includes(schedaAttiva())) selectTab(currentTab);
     openDetail(fb._id);
@@ -3173,9 +3173,11 @@
       if (selectedId === id) reflectAttese(fb);
       // Nel lavoro (Fila) l'attesa trattiene le routine; nei Ricevuti aspetta comunque l'owner.
       const nelLavoro = MR.schedaDiStato(fb, opzSezioni()) === 'queue' && ATT.aspettaAncora(fb, trovaAtteso);
-      setManageMsg(fb.waitsFor
+      // Fra due priorità 3 sugli stessi file l'attesa la scrive il server: tolta a mano, la coppia resta sciolta (#3719).
+      const nonTorna = togli.length ? ` Il server non ${togli.length === 1 ? 'rimetterà l’attesa tolta' : 'rimetterà le attese tolte'}.` : '';
+      setManageMsg((fb.waitsFor
         ? `Da ora ${chi} aspetta ${ATT.testoAttese(fb.waitsFor)}${nelLavoro ? ': nessuna routine lo prende finché non sono tutti fusi.' : '.'}`
-        : `${chi} non aspetta più niente.`, 'ok');
+        : `${chi} non aspetta più niente.`) + nonTorna, 'ok');
       return true;
     } catch (e) {
       setManageMsg(`Attese non scritte: ${e.message || 'Errore'}`, 'err');
@@ -3266,7 +3268,8 @@
     const lista = document.getElementById('mgAssorbiteLista');
     const titolo = document.getElementById('mgAssorbiteTitolo');
     const voci = MR.assorbitiDi(fb, allFeedbacks);
-    const pacchetto = MR.assorbito(fb) ? allFeedbacks.find((f) => f._id === fb.unitoIn) : null;
+    const dentro = MR.assorbito(fb, allFeedbacks);
+    const pacchetto = dentro ? allFeedbacks.find((f) => f._id === fb.unitoIn) : null;
     const chip = (id, num, nome, presente) => `<li class="mg-attesa" data-id="${esc(id)}">`
       + `<button type="button" class="mg-attesa-num" data-azione="apri" ${presente ? `title="Apri ${esc(num)}"` : 'disabled title="Non è fra quelli letti"'}>${esc(num)}</button>`
       + (nome ? `<span class="mg-attesa-titolo" title="${esc(nome)}">${esc(nome)}</span>` : '')
@@ -3274,13 +3277,11 @@
     if (voci.length) {
       titolo.textContent = voci.length === 1 ? 'Unisce' : `Unisce ${voci.length} segnalazioni`;
       lista.innerHTML = voci.map((v) => chip(v.id, v.num, v.titolo, v.presente)).join('');
-    } else if (MR.assorbito(fb)) {
+    } else if (pacchetto) {
       titolo.textContent = 'Assorbita nel pacchetto';
-      lista.innerHTML = pacchetto
-        ? chip(pacchetto._id, `#${FB.formatNum(pacchetto.seq, pacchetto.subSeq)}`, pacchetto.name || '', true)
-        : chip(fb.unitoIn, 'pacchetto', '', false);
+      lista.innerHTML = chip(pacchetto._id, `#${FB.formatNum(pacchetto.seq, pacchetto.subSeq)}`, pacchetto.name || '', true);
     }
-    mgAssorbite.hidden = !voci.length && !MR.assorbito(fb);
+    mgAssorbite.hidden = !voci.length && !pacchetto;
   }
   if (mgAssorbite) {
     mgAssorbite.addEventListener('click', (e) => {
@@ -4942,7 +4943,7 @@
 
   // Un originale assorbito in un pacchetto non sta in nessuna scheda (#2270): si apre dove si è.
   function sezioneDi(fb) {
-    if (!sezioniAttendibili() || !statoLeggibile(fb) || MR.assorbito(fb)) return null;
+    if (!sezioniAttendibili() || !statoLeggibile(fb) || MR.assorbito(fb, allFeedbacks)) return null;
     return MR.manageTabFor(fb, opzSezioni());
   }
 

@@ -1117,6 +1117,8 @@ module.exports = function register(on, ctx) {
     }
   }));
 
+  on(MSG.CORSIA_NOME_IN_USO, soloFilo(async () => ({ ok: true, nome: await require('../corsiaVeloce').nomeInUso() })));
+
   // Le stime di costo accanto ai modelli (#819): la pagina le calcola col contesto che solo il main ha.
   // `ragionaSempre`: i modelli che hanno rifiutato il ragionamento spento (#3445), per la nota accanto alla voce.
   on(MSG.STIMA_COSTO_MODELLI, soloFilo(async (msg) => {
@@ -1129,6 +1131,16 @@ module.exports = function register(on, ctx) {
       return { ok: true, contesto, ragionaSempre };
     } catch (e) {
       return { ok: false, error: e?.message || String(e), ragionaSempre };
+    }
+  }));
+
+  // L'ordine misurato degli host accanto a ogni modello (#1371). Da sola: le stime aspettano il listino dalla rete.
+  on(MSG.HOST_VELOCITA, soloFilo(async () => {
+    try {
+      const s = await getEffectiveSettings();
+      return { ok: true, modelli: await globalThis.SN_VELOCITA_HOST.perPagina(SN_CONST.providerRoutingFor(s, 'throughput')) };
+    } catch (e) {
+      return { ok: false, error: e?.message || String(e) };
     }
   }));
 

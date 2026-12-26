@@ -1,6 +1,6 @@
 // La riga di comando del manutentore col server finto (SPEC-MANUTENTORE § 3, § 5): gli strumenti della sessione in
 // cloud, un taccuino vuoto che non cancella niente, il biglietto fuori dai testi scritti, la riga d'errore e gli elenchi
-// del rilascio, le promesse del redattore. Niente rete: fetch è finto nel processo figlio.
+// del rilascio. Niente rete: fetch è finto nel processo figlio.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -213,19 +213,6 @@ test('gli elenchi del rilascio tengono quanto il server accetta', () => {
   assert.equal(dentroBudget(voci).length, 200);
 });
 
-test('una promessa scritta con parole comuni senza il suo lavoro nell\'ordine si rifiuta', () => {
-  const blocco = { version: '0.2.255', features: [{ testo: 'Le schede si trascinano.' }], fixes: [] };
-  const schede = [{ num: '812', priorita: 1 }, { num: '900', priorita: 2 }];
-  const prova = (riga, promesse) => M.controllaNovita({ versione: '0.2.255', features: [riga], fixes: [], ...(promesse ? { promesse } : {}) }, { blocco, schede, ordine: ['812'] });
-  for (const riga of ['I formati audio arriveranno con il prossimo aggiornamento.', 'Nella prossima versione: i formati audio.',
-    'Stiamo preparando i formati audio.', 'In futuro anche i formati audio.', 'Coming soon: audio.', 'Sarà disponibile anche l\'audio.']) {
-    assert.equal(prova(riga).ok, false, riga);
-    assert.equal(prova(riga, [{ numero: '900', riga }]).ok, false, `${riga} (#900 non è nell'ordine)`);
-    assert.equal(prova(riga, [{ numero: '812', riga }]).ok, true, `${riga} (#812 è nell'ordine)`);
-  }
-  assert.equal(prova({ testo: 'Ora il prossimo video parte da solo.', da: [1] }).ok, true);
-});
-
 test('una domanda di processo da un ruolo senza feedback si rifiuta prima di rilasciare, invece di perdersi', () => {
   const r = spawnSync(process.execPath, [join(REPO, 'scripts', 'routine-channel.mjs'), 'release', 'BIGLIETTO', '--role', 'compito', '--processo', 'quale strumento?'],
     { encoding: 'utf8', cwd: cartellaTemporanea('filo-processo-') });
@@ -242,66 +229,3 @@ test('le domande che fermano arrivano dal server col numero del feedback, e bast
   assert.deepEqual(M.righeDomandeFerme(domande, { indice, ordine: ['812'] }), ['D-7 «Quale modello?» ferma #812 (aspetta l\'owner · nell\'ordine)']);
 });
 
-test('una promessa al futuro non dichiarata si riconosce anche fuori dall\'elenco di parole', () => {
-  const blocco = { version: '0.2.256', features: ['Le schede si trascinano fra le finestre.'], fixes: [] };
-  for (const riga of ['Verrà aggiunto il supporto ai PDF.', 'Lavoriamo per portare le schede sul telefono.', 'Domani arriva la chat condivisa.']) {
-    assert.equal(M.controllaNovita({ versione: '0.2.256', features: [riga] }, { blocco, schede: [] }).ok, false, riga);
-  }
-  assert.equal(M.controllaNovita({ versione: '0.2.256', features: [{ testo: 'Le schede ora si trascinano fra le finestre.', da: [1] }] }, { blocco, schede: [] }).ok, true);
-});
-
-test('una promessa si riconosce dal non avere fonte, non dalle parole: ogni riga dice da quali righe dei worker nasce', () => {
-  const blocco = { version: '0.2.256', features: ['Le schede si trascinano fra le finestre.', 'Il menu si apre più in fretta.'], fixes: ['Il download non si blocca.'] };
-  const schede = [{ num: '812', priorita: 2 }, { num: '900', priorita: 1 }];
-  const prova = (righe, promesse) => M.controllaNovita({ versione: '0.2.256', features: righe, ...(promesse ? { promesse } : {}) }, { blocco, schede, ordine: ['812'] });
-  for (const riga of ['Tra poco potrai allegare i PDF.', 'Stiamo per portare la chat sul telefono.', 'Il supporto ai PDF è quasi pronto.',
-    'I PDF sono il prossimo passo.', 'Tra qualche giorno anche i PDF.', 'Potremo leggere i PDF nel prossimo giro.']) {
-    const r = prova([riga]);
-    assert.equal(r.ok, false, riga);
-    assert.match(r.errori.join('\n'), /non dice da quali righe dei worker nasce/, riga);
-    assert.equal(prova([riga], [{ numero: '900', riga }]).ok, false, `${riga} (#900 non è nell'ordine)`);
-    assert.equal(prova([riga], [{ numero: '812', riga }]).ok, true, `${riga} (#812 è nell'ordine)`);
-  }
-  // Una riga copiata uguale ha già la sua fonte; una riscritta la cita, features e fixes contati di seguito.
-  assert.equal(prova(['Il menu si apre più in fretta.']).ok, true);
-  const buona = prova([{ testo: 'Schede trascinabili fra le finestre, e un download che non si blocca.', da: [1, 3] }]);
-  assert.equal(buona.ok, true, (buona.errori || []).join('\n'));
-  assert.deepEqual(buona.novita.features, ['Schede trascinabili fra le finestre, e un download che non si blocca.']);
-  for (const da of [[], [0], [4], ['1'], 1.5]) {
-    assert.match(prova([{ testo: 'Schede trascinabili.', da }]).errori.join('\n'), /da sono i numeri delle righe dei worker da cui nasce, da 1 a 3/, JSON.stringify(da));
-  }
-  // La rete delle parole resta sulle righe con la fonte.
-  assert.equal(prova([{ testo: 'Le schede si trascinano, e presto anche fra i dispositivi.', da: [1] }]).ok, false);
-  const ctx = M.contestoRedattore({ blocco, schede: [] });
-  assert.match(ctx, /Novità:\n1\. Le schede si trascinano fra le finestre\.\n2\. Il menu si apre più in fretta\.\n\nCorrezioni:\n3\. Il download non si blocca\./);
-});
-
-test('il redattore legge le righe del commit che la pubblicazione costruirà, non quelle di un main più avanti', async () => {
-  const dir = cartellaTemporanea('filo-redattore-verde-');
-  const g = (...a) => spawnSync('git', ['-C', dir, ...a], { encoding: 'utf8' }).stdout.trim();
-  g('init', '-q', '-b', 'main');
-  g('config', 'user.email', 't@t'); g('config', 'user.name', 't');
-  const { mkdirSync } = await import('node:fs');
-  mkdirSync(join(dir, 'src', 'shared'), { recursive: true });
-  const notes = (righe) => `(function (g) { const NOTES = [\n  { version: '0.2.256', date: '', features: ${JSON.stringify(righe)}, fixes: [] },\n]; g.SN_PATCH_NOTES = { NOTES }; })(globalThis);\n`;
-  writeFileSync(join(dir, 'src', 'shared', 'patchNotes.js'), notes(['Riga uno.']));
-  g('add', '-A'); g('commit', '-qm', 'verde');
-  const verde = g('rev-parse', 'HEAD');
-  writeFileSync(join(dir, 'src', 'shared', 'patchNotes.js'), notes(['Riga uno.', 'Riga fusa dopo, ancora in prova.']));
-  g('add', '-A'); g('commit', '-qm', 'in prova');
-  const testa = g('rev-parse', 'HEAD');
-
-  const git = (...a) => (a[0] === 'fetch' ? '' : a[0] === 'remote' ? 'https://github.com/esempio/Filo' : a[0] === 'rev-list' ? `${testa}\n${verde}` : '');
-  const gh = async (percorso) => (/\/jobs/.test(percorso)
-    ? { jobs: [{ name: 'unit-windows', conclusion: 'success' }] }
-    : { workflow_runs: [{ id: 7, head_sha: verde, conclusion: 'success', status: 'completed', event: 'push', head_branch: 'main' }] });
-  assert.deepEqual(await M.ultimoVerde({ root: dir, git, gh }), { sha: verde });
-  assert.deepEqual(M.bloccoAlCommit(dir, verde).features, ['Riga uno.']);
-  const ctx = M.contestoRedattore({ blocco: M.bloccoAlCommit(dir, verde), schede: [], commit: verde });
-  assert.match(ctx, new RegExp(`"commit": "${verde}"`));
-  assert.doesNotMatch(ctx, /ancora in prova/);
-  // Senza GitHub lo dice, invece di far credere che le righe siano quelle che usciranno.
-  const senza = await M.ultimoVerde({ root: dir, git, gh: async () => { throw new Error('GitHub 403'); } });
-  assert.match(senza.motivo, /GitHub 403/);
-  assert.match(M.contestoRedattore({ blocco: { version: '0.2.256', features: [], fixes: [] }, schede: [], motivo: senza.motivo }), /Non so quale commit costruirà la pubblicazione/);
-});

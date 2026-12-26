@@ -475,8 +475,9 @@ try {
 const broadcastListeners = new Set();
 // #407 — messaggi che devono SVEGLIARE un riquadro: senza, resterebbe in lingua originale
 // sotto un avviso che dice «fatto». Valore letterale: qui SN_MSG non è ancora caricato.
-// Una scheda trascinata sopra il riquadro (#2084) lo sveglia: il suo campo la deve poter ricevere.
-const WAKE_BROADCASTS = new Set(['frame_translate', 'scheda_trascinata']);
+// Una scheda trascinata sopra il riquadro (#2084) lo sveglia: il suo campo la deve poter ricevere. Lo screenshot del
+// feedback (#2116.3) pure: chi dorme non risponderebbe, e un campo non misurato lascia grigio ogni riquadro.
+const WAKE_BROADCASTS = new Set(['frame_translate', 'scheda_trascinata', 'riquadro_segreti']);
 
 // #503 — il giudizio di chi ospita il riquadro, arrivato per lettera dalla finestra madre (translatePage.js lo
 // scrive con la stessa chiave). Un riquadro che lei non vede non si sveglia, non risponde al conto e non si paga.
@@ -1170,6 +1171,8 @@ function loadScripts() {
   try { require(path.join(SHARED_DIR, 'tabColor.js')); } catch (e) { console.error('[Filo CS] tabColor', e); }
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'pageColor.js')); } catch (e) { console.error('[Filo CS] pageColor', e); }
   try { require(path.join(CONTENT_DIR, 'riquadriDaTradurre.js')); } catch (e) { console.error('[Filo CS] riquadriDaTradurre', e); } // #1290.5 — PRIMA di translatePage
+  try { require(path.join(CONTENT_DIR, 'blocchiTradotti.js')); } catch (e) { console.error('[Filo CS] blocchiTradotti', e); }
+  try { require(path.join(CONTENT_DIR, 'toccoSullaPagina.js')); } catch (e) { console.error('[Filo CS] toccoSullaPagina', e); }
   try { require(path.join(CONTENT_DIR, 'translatePage.js')); } catch (e) { console.error('[Filo CS] translatePage', e); }
   suRichiesta(['SN_TTS_CHUNK'], () => { try { require(path.join(SHARED_DIR, 'ttsChunk.js')); } catch (e) { console.error('[Filo CS] ttsChunk', e); } });
   suRichiesta(['SN_MODEL_CAPS'], () => { try { require(path.join(SHARED_DIR, 'modelCaps.js')); } catch (e) { console.error('[Filo CS] modelCaps', e); } });

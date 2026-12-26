@@ -458,7 +458,7 @@
   const MOSTRATI = {
     righe: '_righe', targetIds: '_targetIds', restano: '_restano', proposte: '_proposte',
     nome: '_nomeSistema', mostrato: '_nomeMostrato', indirizzo: '_indirizzoSistema', finestra: '_finestra', file: '_file',
-    altraApp: '_altraApp',
+    altraApp: '_altraApp', appunti: '_appunti',
   };
   const CAMPI_MOSTRATI = Object.values(MOSTRATI);
   function mostratiDi(action) {
@@ -466,7 +466,7 @@
     return Object.fromEntries(Object.entries(MOSTRATI).map(([k, campo]) => [k, a[campo]]));
   }
   // I tipi che all'OK agiscono solo sull'elenco mostrato: una conferma salvata senza (prima di #1685.8) non ridà il bottone.
-  const SENZA_ELENCO_NON_AGISCE = { RINOMINA_FILE: '_proposte', ELIMINA_FILE: '_file', CHIUDI_SCHEDE: '_targetIds', DIMENTICA: '_righe', CORREGGI_MEMORIA: '_righe' };
+  const SENZA_ELENCO_NON_AGISCE = { RINOMINA_FILE: '_proposte', ELIMINA_FILE: '_file', CHIUDI_SCHEDE: '_targetIds', DIMENTICA: '_righe', CORREGGI_MEMORIA: '_righe', TOGLI_APPUNTI: '_appunti', RIMETTI_APPUNTI: '_appunti' };
   function azioneDi(x, { mostrati = false } = {}) {
     const out = {};
     for (const [k, v] of Object.entries(x || {})) {
@@ -956,7 +956,16 @@
     return giaDette ? lista.filter((v) => v.esito === CHIESTO || v.esito === PROPOSTO) : lista;
   }
 
+  // Se una MODIFICA_SVEGLIA fa ripartire una scadenza, e come: null è uno spostamento, anche con «posponi» a zero (i modelli
+  // riempiono i campi vuoti). La leggono chi esegue, la domanda di conferma, la riga del diario e l'esito per il modello.
+  function ripartenza(a) {
+    if (a && a.riparti === true) return { ripeti: true };
+    const minuti = Math.round(Number(a && a.posponi) || 0);
+    return minuti > 0 ? { minuti } : null;
+  }
+
   global.SN_ESITO = {
+    ripartenza,
     daRaccontare,
     esitoAzione, senzaEffetto, nomiFatti, successa, partita, conta, valido, voci, motivo, motivoAPezzi, restanoAperte, bloccateChiuse, voceArchivio, vociArchivio, rigaDellaVoce, perModello,
     perTrascrizione, testoSegnalazione, rigaDelNo, azioneRiaperta, conBottone, siRisponde, idConferma, firmaRidisegno, domandaDi, mostratiDi, soloNo,

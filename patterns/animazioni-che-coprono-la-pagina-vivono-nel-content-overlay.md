@@ -1,6 +1,6 @@
 # Animazioni che coprono la pagina: vivono nel content overlay, non nella shell
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md), dove sta sotto [La shell non disegna sopra la pagina: ci vuole una vista in cima](la-shell-non-disegna-sopra-la-pagina.md)
 
 Le animazioni celebrative o gli overlay che devono coprire **l'area pagina**
 (es. le monete che "volano" dopo una ricompensa) si disegnano nel **content

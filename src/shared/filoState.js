@@ -212,8 +212,10 @@
           endsAt: t.endsAt,
           paused: !!t.paused,
           remainingSec: Math.max(0, Math.round((new Date(t.endsAt).getTime() - Date.now()) / 1000)),
+          // Chi suona adesso resta: «posponi», «fermalo», «rifallo partire» parlano di lui (#2097).
+          suona: !!t.ringing,
         }))
-        .filter((t) => t.paused || t.remainingSec > 0),
+        .filter((t) => t.paused || t.remainingSec > 0 || t.suona),
       notifications: notifications.map((n) => ({
         id: n.id,
         ts: n.ts,
@@ -253,7 +255,11 @@
   function righeSettimana(s) {
     const p = s.posto;
     if (p && p.stato === 'attesa') {
-      return [`L'utente è in lista d'attesa${p.posizione ? ` (posizione ${p.posizione})` : ''}: Filo è al completo e lo avvisa appena c'è posto. Intanto può usare una sua chiave OpenRouter.`];
+      const perche = p.ritorno ? 'non usava Filo da un po\' e il suo posto si è liberato; Filo' : 'Filo è al completo e';
+      return [`L'utente è in lista d'attesa${p.posizione ? ` (posizione ${p.posizione})` : ''}: ${perche} lo avvisa appena c'è posto. Intanto può usare una sua chiave OpenRouter.`];
+    }
+    if (p && p.stato === 'fermo') {
+      return ['L\'accesso di questa installazione ai modelli di Filo è stato sospeso da chi gestisce Filo: non c\'è una settimana da misurare. L\'utente può usare una sua chiave OpenRouter.'];
     }
     if (!s.personale) {
       return [s.chiavePropria
@@ -425,6 +431,7 @@
       if (!state.timers.length) righe.push('(nessuno)');
       else {
         voci = state.timers.map((t) => {
+          if (t.suona) return `- ${t.kind === 'alarm' ? 'Sveglia' : 'Timer'}${t.label ? ` "${t.label}"` : ''}: STA SUONANDO adesso`;
           if (t.kind === 'alarm') {
             // Le sveglie si descrivono con l'orario assoluto: a ore di distanza un countdown
             // confonde.
@@ -441,6 +448,7 @@
           return `- Timer "${t.label}": ${t.paused ? '(in pausa)' : `${resto} rimanenti`}`;
         });
         righe.push(salvati(voci));
+        if (state.timers.some((t) => t.suona)) righe.push('«Posponi» e «rifallo partire» detti senza un nome valgono per chi sta suonando: promemoria(modifica) con posponi (minuti) o riparti, senza etichetta.');
       }
       aggiungi('PROCESSI ATTIVI', righe, null, daFuori(pulite(voci), 'dai nomi di timer e sveglie'));
     }

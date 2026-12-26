@@ -490,13 +490,15 @@ section:has(#rifiutateList) .sn-spell-add-row {
   color: var(--sn-error);
 }
 .sn-model-row-warn[hidden] { display: none; }
-/* Un modello che non lascia spegnere il ragionamento (#3445): un'informazione, non un errore. */
-.sn-model-row-nota {
+/* Un modello che non lascia spegnere il ragionamento (#3445) e l'ordine degli host (#1371): informazioni, non errori. */
+.sn-model-row-nota,
+.sn-model-row-host {
   grid-column: 1 / -1;
   font-size: 11px;
   color: var(--sn-muted);
 }
-.sn-model-row-nota[hidden] { display: none; }
+.sn-model-row-nota[hidden],
+.sn-model-row-host[hidden] { display: none; }
 /* Quando una riga è stata scartata l'indicatore prende il colore d'allerta: un "Salvato" verde
    affermerebbe un salvataggio totale che non c'è stato. */
 .sn-page .sn-saved-indicator.sn-hint-warn { color: var(--sn-error); }
@@ -841,6 +843,8 @@ em, i, cite, dfn, var, address { font-style: normal; }
 .sn-page .sn-clip-gone .sn-clip-text { text-decoration: line-through; }
 .sn-page .sn-clip-gone .sn-clip-copy { cursor: default; }
 .sn-page .sn-clip-gone .sn-clip-copy:hover { background: transparent; }
+/* Una voce nascosta si riconosce fra le altre senza leggere i tasti; il corsivo no, in Filo promette una spiegazione. */
+.sn-page .sn-clip-hidden-item .sn-clip-text { color: var(--sn-muted); }
 .sn-page .sn-clip-pending { margin-top: 8px; font-size: 13px; }
 /* Il tasto per voce prende il tema come ogni altro controllo di Filo: lasciato
    al bottone di serie del browser restava bianco su una pagina scura. */

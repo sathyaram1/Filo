@@ -10,6 +10,8 @@ import { testoPuliziaFuoriNumero } from './prove-tolte.mjs';
 import { leggiTestoLivello, MAX_LIVELLO_BYTES, SEGNALA_TOLTA } from './livelli.mjs';
 import { MAX_CRITIQUE_BYTES } from './tetto-critica.mjs';
 import { sembraOpzioneNelReport } from './argomenti.mjs';
+import { puntoSenzaModifiche } from './confronto-con-main.mjs';
+import { gitIn } from './git-main.mjs';
 import { refspecMain } from './unit-sulla-fusione.mjs';
 import { MAIN_BRANCH, ROOT, STATE_DIR, VERIFIER_ROUND } from './dispatch-config.mjs';
 import { SEMBRA_OPZIONE } from './dispatch-run.mjs';
@@ -176,7 +178,7 @@ export function secauditPassato(verdict) {
 // La lettura del file (intera, mai tosata, col tetto del server) sta in lib/livelli.mjs. Ri-esportata da qui per chi
 // la importava da dispatch.
 export { MAX_LIVELLO_BYTES, leggiTestoLivello };
-export const SECAUDIT_VERDICTS = ['pass', 'fail'];
+export { SECAUDIT_VERDICTS, secauditSenzaNota } from './secaudit-canale.mjs';
 
 // Si tolgono tutte PRIMA di leggere comando, identificativo e testo, come il biglietto: rimasta fra i
 // posizionali, la frase finiva nel report e il suo nome faceva da identificativo (#879).
@@ -352,12 +354,7 @@ export function mainAllaPresa(root = ROOT, main = MAIN_BRANCH, dalServer = undef
 
 /** Il ramo non porta niente rispetto alla sua base con main (#1363): false anche se git non risponde. */
 export function ramoSenzaModifiche(root = ROOT, main = MAIN_BRANCH) {
-  try {
-    execFileSync('git', ['diff', '--quiet', `refs/remotes/origin/${main}...HEAD`], { cwd: root, stdio: 'ignore' });
-    return true;
-  } catch (_) {
-    return false;
-  }
+  return !!puntoSenzaModifiche({ base: `refs/remotes/origin/${main}`, sha: 'HEAD', git: gitIn(root) });
 }
 
 // Un lavoro server porta le sue modifiche nel diff del server: lì un'app senza modifiche non dice niente.
@@ -395,22 +392,6 @@ export function secauditPayload({ verdict, branch, testo, sha, motivi, tipo } = 
   if (Array.isArray(motivi) && motivi.length) p.motivi = motivi;
   if (tipo) p.bocciatura = String(tipo);
   return p;
-}
-
-/**
- * Un `pass` senza nota non si consegna: il server lo respingerebbe, e prima
- * ancora un «passato» senza cosa è stato guardato non si distingue da un
- * controllo mai fatto. Ritorna la frase che ferma, '' se si può consegnare.
- * Su `fail` la nota resta dovuta (è quello che l'owner legge per decidere),
- * ma senza il server mette una frase standard: non si ferma qui. PURA.
- */
-export function secauditSenzaNota(verdict, testo) {
-  if (verdict !== 'pass' || String(testo || '').trim()) return '';
-  return [
-    'Un «pass» senza nota non si registra: il server lo respinge, e un controllo passato senza dire cosa è stato guardato non si distingue da un controllo mai fatto.',
-    'Scrivi un file .md con cosa hai controllato (i pattern cercati, le parti del diff lette) e cosa hai trovato, in breve e senza nomi di file o funzioni: è quello che l\'owner legge cliccando il pentagono in dashboard.',
-    'Poi rilancia: node scripts/dispatch.mjs --record-secaudit <id> pass --nota <file.md>',
-  ].join('\n');
 }
 
 // ─── Stato su disco ───────────────────────────────────────────────────────────

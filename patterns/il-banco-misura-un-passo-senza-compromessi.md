@@ -31,7 +31,8 @@ Stanno in `tests/banco/scenari.json`: uno scenario è `prima` (non misurato) e `
 `tests/banco/passi.mjs`. Uno scenario nuovo è solo dati; un passo nuovo si scrive in `passi.mjs` e finisce quando
 l'utente vedrebbe il suo effetto. Ogni ripetizione parte da un Filo nuovo col profilo finto di `tests/banco/profilo.mjs`
 (venti schede, trecento scaricamenti, mille voci di cronologia, sessanta conversazioni; tremila feedback finti
-cifrati davvero per la Gestione). Gli scenari non entrano nelle prove importanti né nella suite.
+cifrati davvero per la Gestione). Il profilo lo prepara ogni albero per sé, con la cache del codice compilato già scritta
+(#3183): vale per la sola cartella dell'app che l'ha fatta, e senza si misurerebbe sempre il primo avvio. Gli scenari non entrano nelle prove importanti né nella suite.
 
 ## I numeri
 
@@ -71,6 +72,10 @@ deriva di ogni numero (la mediana dei suoi salti fra corse vicine, da quattro co
   `tests/bancoContatori.spec.mjs`.
 - Prima e dopo il gesto si aspetta la **quiete** (nessuna richiesta né messaggio per un tratto): con una finestra fissa
   di un secondo i messaggi dei timer dell'avvio cadevano dentro o fuori a caso, da 35 a 57 nello stesso scenario.
+- La **CPU del main di un gesto** comprende quello che ci cade dentro per caso: una raccolta di memoria intera (75-90 ms)
+  o una lettura dello stato del sistema (coi suoi processi). Un passo che alleggerisce l'avvio le sposta, e il gesto
+  dopo sembra peggiorare (#3183). Prima di crederci si misura la CPU del main dall'avvio a un'ora fissa, gesto
+  compreso: se il totale non cresce, il lavoro si è solo spostato, e il report lo dice coi due numeri.
 - I processi si contano quando il loro numero è fermo: Chromium chiude il processo di una pagina lasciata, o ne
   prepara uno di scorta, qualche istante dopo la quiete dei messaggi.
 - Il passo d'avvio aspetta la scheda attiva: alla nascita della finestra il gestore delle schede c'è ma la scheda

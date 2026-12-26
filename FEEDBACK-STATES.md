@@ -297,7 +297,10 @@ all'owner, il freno.
   non ancora partita i cui file probabili (nominati nel testo, perizia, scheda fidata, i rami nei due repo) toccano
   quelli di un'altra 3 aperta, già partita o più vecchia e pronta a partire, la aspetta con un'attesa che il server scrive col segno `incrocio`. La scioglie la fusione;
   se l'aspettata si chiude senza fondere, l'attesa cade senza fermare niente, e cade anche quando, a un giro dopo,
-  l'aspettata non la tratterrebbe più (ferma prima di partire, non più una 3: #2680.1). Quali file si incrociano lo dice
+  l'aspettata non la tratterrebbe più (ferma prima di partire, non più una 3: #2680.1). Tolta a mano dall'owner
+  o dal manutentore non torna: il server segna la coppia in `nonAspetta: [{ id, num }]` sul feedback da cui è stata
+  tolta, e fra quei due l'incrocio non vale più in nessuno dei due versi (#3719); rimettere l'attesa a mano toglie il
+  segno. Un'altra 3 sugli stessi file si aspetta come sempre. Quali file si incrociano lo dice
   la stessa regola del manutentore (`incroci`). Un fidato non aspetta un non fidato; 2 = importante; 1 = da
   fare; 0 = rimandato a lungo, una scelta. **Mai assegnata** (il campo assente) non è lo 0 (#2970): nella riga del
   manutentore è `null` con `prioritaMaiScritta`, in Gestione un trattino, nella coda per urgenza vale 1; `stato` la
@@ -346,7 +349,8 @@ all'owner, il freno.
   restano) e il controllo sulle sessioni chiuse bene, con la soglia e lo stato, stanno in docs/SPEC-MANUTENTORE.md § 7.
   Memoria nel **taccuino** (`manutentore/taccuino`,
   aggiornato a sezioni o riscritto, sempre con la versione letta); il **recap** del giorno (`manutentore-recap/<giorno>`) in Gestione →
-  Automazioni; le **novità** riscritte dal redattore (`manutentore-novita/<versione>`) solo senza link nuovi.
+  Automazioni. Le **novità** (`manutentore-novita/<versione>`) non le scrive lui: le riscrive un compito ricorrente fuori
+  dai riservati (`novita.consegna`), solo senza link nuovi.
 
 ### 3c. La priorità come posto, la fila (SPEC-FILA § 1, § 2.1-2.5, § 2.12; #3033)
 
@@ -385,7 +389,8 @@ all'owner, il freno.
   fila ne ha già `config/routines.filaTetto` (200 alla partenza): lo controlla la scrittura della priorità del server,
   per ogni strada (manutentore, riordino della coda, chiavi); l'owner sì.
 - **Stato.** `manutentore.mjs stato` dice per ogni lavoro in fila non partito perché: posti finiti, attesa di #N, file
-  occupati da #N, file prenotati per #N, fermo (`stato --fila` la mostra anche spenta). La soglia del lavoro incagliato
+  occupati da #N, file prenotati per #N, fermo (`stato --fila` la mostra anche spenta). La consegna all'accensione
+  conta soltanto chi aspetta un posto (#3506, `filaPerLaConsegna`). La soglia del lavoro incagliato
   (`filaSogliaIncagliatoOre`, 12 alla partenza) sta in configurazione per § 2.11.
 - **Attese** (§ 2.6, #3034). Chi aspetta resta al suo posto e non prenota file. Un aspettato entrato in fila dopo chi lo
   aspetta passa subito davanti a lui (nell'ordine del giro, senza scritture). Un 2 che aspetta un aperto a 1 o a 0 va a
@@ -537,7 +542,9 @@ manutentore), `coda.unione` e il biglietto d'unione del riordino.
 
 *I controlli, prima di scrivere niente.* Il server rifiuta col motivo, tutti insieme, gli
 originali che non può assorbire: non `todo`, con un ramo o un biglietto vivo, a priorità 3
-(o che non si legge), un lavoro locale, già assorbiti o già dentro un pacchetto aperto; e
+(o che non si legge), un lavoro locale, fermi su una domanda dell'owner o su un fermo del
+manutentore (la risposta cadrebbe sull'originale archiviato, #3367), già assorbiti o già
+dentro un pacchetto aperto; e
 meno di 2 o più di 20. Rifiuta anche un giro di attese: P aspetta quello che aspettavano gli
 originali, meno loro stessi, e se una di quelle attese porta, anche a catena, a un
 originale, P aspetterebbe sé stesso. Oltre le 20 attese di un feedback non nasce e lo dice
@@ -553,7 +560,16 @@ schede del manutentore; la scheda di P in Gestione li elenca (numero, titolo) e 
 scheda di un assorbito riporta a P. Nessun documento si cancella: l'app di chi ha segnalato
 riconosce la sua segnalazione dall'id. Chi aspettava un originale passa ad aspettare P;
 un'attesa scritta dopo su un assorbito la sposta su P la coda, invece di mandare all'owner
-chi aspetta (`attesa_chiusa`).
+chi aspetta (`attesa_chiusa`), tranne quando P aspetta già chi l'ha scritta, anche passando
+per altri lavori: lì sarebbe un giro, e va all'owner.
+
+*Assorbito* (una regola sola, `SN_FB_ATTESE.assorbito`, per Gestione, scheda pubblica e
+attese del server, #3367): un originale `archived` o `done` col rimando `unitoIn` a un P che
+lo elenca in `unisce` e non si è chiuso senza fondere (`archived` senza versione,
+`*_confirmed`: un P verificato dall'owner, `archived` con la versione, è fuso). Il
+rimando da solo non basta: lo portano anche i genitori delle unioni del riordino, il cui
+figlio non è un pacchetto, e gli originali di un P archiviato; questi stanno negli
+Archiviati come ogni archiviato, con la scheda pubblica «chiusa».
 
 *Chi lavora P* riceve nel fascicolo, per ogni originale, titolo, testo, conversazione con le
 decisioni dell'owner e allegati, con l'intestazione che dice che fanno parte della richiesta
@@ -578,9 +594,12 @@ unite (`merge-gate: #P via server (unisce #N, #M)`), così la ricerca «già ris
 le trova. P risolto senza la sua fusione (il «già risolto», il «Risolto» dell'owner) chiude
 lo stesso gli assorbiti, con la sua frase. Un assorbito archiviato non ha scheda
 pubblica: la prende quando si chiude risolto, così chi l'ha segnalato riceve «risolta» con la
-frase invece di un «chiusa» muto. P archiviato senza fusione: gli assorbiti restano
-archiviati; se il lavoro serve ancora li rimette in coda l'owner, da Gestione (`archived →
-todo`), e uno rimesso in coda può entrare in un pacchetto nuovo.
+frase invece di un «chiusa» muto. P archiviato senza fusione: i suoi originali non sono più
+assorbiti e tornano negli Archiviati con la scheda «chiusa»; se il lavoro serve ancora li
+rimette in coda l'owner, da Gestione (`archived → todo`), e uno rimesso in coda può entrare
+in un pacchetto nuovo. Le unite dei P fusi prima che la fusione le chiudesse, rimaste
+archiviate, le chiude una volta come risolte, con la frase di P, il pacemaker (#3367), anche
+sotto un P già verificato dall'owner.
 
 I pacchetti nati prima restano come sono: quelli con la spec nei turni «SPEC DEL PACCHETTO»
 (#2038) la consegnano fra i documenti, se P è fidato e nato dall'owner o da una sessione.
@@ -611,7 +630,11 @@ del confronto (`dal`: lo sha verificato se il server lo manda come `shaVerificat
 la punta che il correttore riceve). A chi verifica il riallineamento il perimetro arriva
 con lo sha verificato del server: se in copia manca dispatch lo scarica da origin (un rebase
 lo toglie dai rami), e se è la punta stessa del ramo non va nel marcatore e il compito dice
-che il confronto manca, invece di dare un diff vuoto (#1968). Se il report di chi ha rifatto
+che il confronto manca, invece di dare un diff vuoto (#1968). Fa eccezione la punta che il
+riallineamento non ha mosso: la consegna lo vede da sé e lo scrive nella prima riga del report,
+dispatch riconosce quella riga e tiene il commit nel marcatore, così i file risolti sono zero e
+restano gli unit (#3723). Vale per la sola app: con un ramo sul server, o un elenco di file mandato dal
+server, il compito dice cosa resta da verificare lì (#3928). Se il report di chi ha rifatto
 la base nomina un commit di `main` che la punta non contiene, il rebase non è arrivato su
 origin (#2101); lo stesso se la punta verificata è nata quando sulla catena delle fusioni di
 `main` era già arrivato, da oltre mezza giornata, qualcosa che non contiene (il report può non
@@ -629,7 +652,7 @@ verificata va in conflitto con main (`git merge-tree`, `fileInConflitto`), più 
 il motivo dichiara. Manda `riallineamento: { fileRiscritti,
 fileInConflitto, giro }`. Se tutti stanno fra i file di servizio (`FILE_DI_SERVIZIO`:
 `src/shared/patchNotes.js`, `src/shared/capabilities.js`, `tests/rossi-noti.json`,
-`PATTERNS.md`), o non ce n'è nessuno, niente giro nuovo di verifica: bastano le prove del
+`PATTERNS.md`, `PATTERNS-SICUREZZA.md`), o non ce n'è nessuno, niente giro nuovo di verifica: bastano le prove del
 server sulla fusione, e il controllo di sicurezza resta. Un file di codice in conflitto o
 riscritto chiede la verifica intera, perché è logica che nessuno ha guardato (anche un
 conflitto risolto tenendo le due parti, che lascia la modifica del ramo uguale). Un
@@ -1111,7 +1134,9 @@ cadevano, il lavoro restava fermo per sempre (#256, #567, #663, #667). Adesso
   prima richiesta, né una che il cancello ha già contato rifiutandola (#3836), né una
   prova mai accesa e senza un guasto scritto (#3699): il giro non l'ha guardata, quindi
   il lavoro resta in attesa e non va all'owner. Dopo tre rilanci così di fila si apre un
-  allarme in Gestione, uno solo finché resta aperto;
+  allarme in Gestione, uno solo finché resta aperto. Un giro che si interrompe su un lavoro
+  per un errore lo scrive come guasto, e la nota dell'arenato riporta il guasto o, se non
+  ce n'è uno, a che punto l'ultimo tentativo si è fermato (#3840);
 - gli esiti del cancello, quando la fusione la chiede il server: fuso → `done` con nota;
   L5 → richiesta d'approvazione e `design` (`statusReason: l5`); conflitto, unit rossi o
   parte server da fare → giro della routine, non il riallineamento del server, che
@@ -1225,6 +1250,18 @@ niente da cambiare. La storia di git li conserva.
 - `verified` → `archived` (era "verificato dall'owner").
 - `ignored` → `archived` + `statusReason: legacy-ignored`.
 - `done`, `todo`, `archived` → invariati.
+
+## 9. Regole del processo
+
+Quelle che valgono per ogni cancello, controllo e coda, una per riga; il racconto è nel file.
+
+- [Un cancello automatico che blocca deve avere una via d'uscita, e la via d'uscita è una PERSONA](patterns/un-cancello-automatico-che-blocca-deve-avere-una-via-duscita.md): apre una richiesta in attesa e il sì lo dà l'owner in Gestione; è una regola del server, non un muro; il lavoro fidato fonde senza aspettare.
+- [Un cancello non scatta sul gesto che impone lui](patterns/un-cancello-non-scatta-sul-gesto-che-impone-lui.md): perdona solo quel gesto, con la stessa regola in ogni cancello.
+- [Un controllo vale per il CONTENUTO esaminato, non per l'etichetta](patterns/un-controllo-vale-per-il-contenuto-esaminato-non-per-letichetta.md): l'esito porta l'impronta, e chi lo legge la confronta col contenuto che prenderà davvero.
+- [La via d'uscita non sta dentro la cosa da riparare](patterns/la-via-d-uscita-non-sta-dentro-la-cosa-da-riparare.md): una seconda strada, con la stessa identità e gli stessi controlli.
+- [Le cose che aspettano una decisione dell'owner stanno in UN posto: i Ricevuti](patterns/le-cose-che-aspettano-una-decisione-dellowner.md): o Automazioni, se la cosa non ha una pratica.
+- [Un mittente nuovo si classifica su DUE assi: da dove viene, e quanto ci si fida](patterns/un-mittente-nuovo-si-classifica-su-due-assi.md): il mittente non dà permessi, li dà solo `fiducia`.
+- [La priorità dice quanto una cosa conta oggi, non il posto in coda](patterns/la-priorita-dice-quanto-conta-oggi-non-il-posto-in-coda.md): a cominciare lo decide l'ordine del manutentore; solo una 3 lo sveglia.
 
 ---
 

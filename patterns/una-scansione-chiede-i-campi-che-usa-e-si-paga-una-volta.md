@@ -1,6 +1,6 @@
 # Una scansione chiede i campi che usa, e si paga una volta
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md), dove tiene anche [Una pagina dei più recenti non è «tutto»](una-pagina-dei-piu-recenti-non-e-tutto.md) e [Una lista chiede i campi che mostra, il dettaglio il documento intero](una-lista-chiede-i-campi-che-mostra-il-dettaglio.md)
 
 **La regola.** Chi legge una collezione intera dichiara i campi che gli servono,
 chiede al server di contare invece di scaricare per contare, dice a chi lo lancia

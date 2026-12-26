@@ -1,5 +1,5 @@
 // Il manutentore dal terminale (docs/SPEC-MANUTENTORE.md): contesto intero e piccolo, i rami coi loro file e gli incroci, i
-// corpi verso il suo endpoint, il redattore delle novità. Niente modello; la rete è finta (fetch sostituito).
+// corpi verso il suo endpoint. Niente modello; la rete è finta (fetch sostituito).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -727,7 +727,7 @@ test('sblocca anche un compito fermo per guasto (#2303), col suo C-n', () => {
   assert.match(M.controlliLocali('sblocca', ['sblocca', 'C-']), /sblocca 812 \[nota\], sblocca C-3915 \[nota\]/);
 });
 
-// ── SPEC-MANUTENTORE: il canale della chiave, il contesto piccolo e intero, le indicazioni, il redattore ──
+// ── SPEC-MANUTENTORE: il canale della chiave, il contesto piccolo e intero, le indicazioni ──
 
 import { readFileSync } from 'node:fs';
 import { dirname, resolve as risolvi } from 'node:path';
@@ -962,20 +962,16 @@ test('#2823.1: l\'attesa dice chi è entrato in programma con lei', async (t) =>
   assert.match(s.out.join('\n'), /^#10 aspetta #20\.\nEntrati in programma \(1\): #20 \(lo aspetta #10\)\.$/);
 });
 
-test('#2823.1: il contesto del mattino, la chat e le novità sfogliano il deposito; la sveglia e l\'ordine guardano il programma', async (t) => {
+test('#2823.1: il contesto del mattino e la chat sfogliano il deposito; la sveglia e l\'ordine guardano il programma', async (t) => {
   const s = serverFinto(t, {
     schede: schedeDelServer,
     stato: [200, { ok: true, segnali: [], ordine: ['10'], parallelismo: 1, parallelismoEffettivo: 1, freno: 1 }],
     taccuino: [200, { ok: true, testo: 'Il taccuino.', versione: 1 }],
     spesa: [200, { ok: true }],
   });
-  // Un repo piccolo coi soli file che le novità leggono: i rami del repo vero sono centinaia.
+  // Un repo piccolo: i rami del repo vero sono centinaia.
   const repo = repoConRami([], cartellaTemporanea('manutentore-2823-1'));
   t.after(() => togliCartella(repo));
-  for (const f of ['patchNotes.js', 'capabilities.js']) {
-    mkdirSync(join(repo, 'src', 'shared'), { recursive: true });
-    writeFileSync(join(repo, 'src', 'shared', f), readFileSync(join(RADICE, 'src', 'shared', f)));
-  }
   const opz = ['--senza-fetch', '--giorni', '0', '--clone-server', join(repo, 'nessun-clone')];
   const corsa = async (argv) => {
     const n = s.corpi.length;
@@ -986,7 +982,6 @@ test('#2823.1: il contesto del mattino, la chat e le novità sfogliano il deposi
   assert.deepEqual(contesto, { esito: 0, deposito: [true] });
   assert.match(s.out.join('\n'), /2900/, 'il mattino vede l\'aperto del deposito');
   assert.deepEqual(await corsa(['chat', '--stampa']), { esito: 0, deposito: [true] });
-  assert.deepEqual((await corsa(['novita'])).deposito, [true], 'le novità leggono le schede di tutti gli aperti');
   assert.deepEqual(await corsa(['sveglia']), { esito: 0, deposito: [false] });
   assert.deepEqual(await corsa(['ordine']), { esito: 0, deposito: [false] });
 });
@@ -1166,57 +1161,6 @@ test('indicazione con la sola chiave: la manda al server, senza riscrivere il ta
   assert.deepEqual(s.corpi.map((c) => [c.op, c.dati]), [['taccuino.indicazione', { testo: 'meno riallineamenti' }]]);
   assert.match(s.out.join('\n'), /Indicazione I-5 nell'elenco, con una chiave, NON fidata.*Il testo del taccuino è rimasto fidato\./);
   assert.equal('conIndicazione' in M, false, 'il formato dell\'indicazione non ha una copia nello strumento');
-});
-
-test('il redattore: una promessa su un lavoro che non è nell\'ordine né a 3 si rifiuta, come un link nuovo (#2269)', () => {
-  const blocco = { version: '0.2.255', features: ['Le schede si trascinano. Guida su https://filo.app/guida'], fixes: ['Il menu si apre.'] };
-  const schede = [schedaServer(812, 1), schedaServer(813, 0), schedaServer(900, 2), schedaServer(950, 3)];
-  const ordine = ['813', 'C-4', '812'];
-  const base = { versione: '0.2.255', features: [{ testo: 'Le schede si trascinano (guida su https://filo.app/guida).', da: [1] }], fixes: ['Il menu si apre.'] };
-  assert.equal(M.controllaNovita(base, { blocco, schede, ordine }).ok, true);
-  const fuori = M.controllaNovita({ ...base, features: [...base.features, 'Altri formati in arrivo.'], promesse: [{ numero: '900', riga: 'Altri formati in arrivo.' }] }, { blocco, schede, ordine });
-  assert.equal(fuori.ok, false);
-  assert.match(fuori.errori.join('\n'), /promessa su #900, che non è nell'ordine né a priorità 3/, 'una 2 fuori ordine non è più la rosa');
-  const taciuta = M.controllaNovita({ ...base, features: [...base.features, 'Il supporto per i PDF è in arrivo.'] }, { blocco, schede, ordine });
-  assert.match(taciuta.errori.join('\n'), /non dice da quali righe dei worker nasce/);
-  for (const n of ['812', '813', '950']) {
-    assert.equal(M.controllaNovita({ ...base, features: [...base.features, 'Altri formati in arrivo.'], promesse: [{ numero: n, riga: 'Altri formati in arrivo.' }] }, { blocco, schede, ordine }).ok, true, `#${n}`);
-  }
-  const link = M.controllaNovita({ ...base, fixes: ['Il menu si apre: vedi www.altro.example/x'] }, { blocco, schede, ordine });
-  assert.match(link.errori.join('\n'), /link che le righe dei worker non avevano: www\.altro\.example\/x/);
-  assert.match(M.controllaNovita({ ...base, versione: '0.2.254' }, { blocco, schede, ordine }).errori[0], /il blocco in cima è 0\.2\.255/);
-  const ctx = M.contestoRedattore({ blocco, capacita: '• Trascinare', schede, ordine });
-  assert.match(ctx, /## I lavori nell'ordine\n\n#813 .*\n#812 /, 'nella sequenza dell\'ordine');
-  assert.match(ctx, /## Priorità 3 in corso\n\n#950 /);
-  assert.doesNotMatch(ctx, /#900|rosa/);
-});
-
-test('il redattore: una riga tiene la segnalazione delle righe lette, e la consegna porta le impronte di quelle righe', async () => {
-  const { impronta } = await import('../../scripts/release-novita.mjs');
-  const blocco = { version: '0.2.255', features: [{ testo: 'Le novità in una pagina.', segnalazione: 1956 }, 'Il menu si apre.'], fixes: ['Download più veloci.'] };
-  const base = { versione: '0.2.255', features: [{ testo: 'Tutte le novità in una pagina, e il menu si apre.', segnalazione: 1956, da: [1, 2] }], fixes: ['Download più veloci.'] };
-  const buona = M.controllaNovita(base, { blocco, schede: [] });
-  assert.equal(buona.ok, true, (buona.errori || []).join('\n'));
-  assert.deepEqual(buona.novita.features, [{ testo: 'Tutte le novità in una pagina, e il menu si apre.', segnalazione: 1956 }]);
-  assert.deepEqual(buona.novita.originali, ['Le novità in una pagina.', 'Il menu si apre.', 'Download più veloci.'].map(impronta));
-  const estranea = M.controllaNovita({ ...base, features: [{ testo: 'Altro.', segnalazione: 42 }] }, { blocco, schede: [] });
-  assert.match(estranea.errori.join('\n'), /la segnalazione 42 non sta fra le righe dei worker/);
-  const senzaNumero = M.controllaNovita({ ...base, features: [{ testo: 'Altro.', segnalazione: 'tanti' }] }, { blocco, schede: [] });
-  assert.match(senzaNumero.errori.join('\n'), /segnalazione è il numero intero/);
-  assert.equal(M.controllaNovita({ ...base, features: [{ testo: '   ', segnalazione: 1956 }] }, { blocco, schede: [] }).ok, false);
-  assert.match(M.contestoRedattore({ blocco, schede: [] }), /1\. \[segnalazione 1956\] Le novità in una pagina\./);
-  // Dimenticata dal redattore, la segnalazione viene dalle righe d'origine (citate in da, o copiate uguali).
-  const dimenticata = M.controllaNovita({ ...base, features: [{ testo: 'Novità e menu.', da: [1, 2] }, 'Le novità in una pagina.'] }, { blocco, schede: [] });
-  assert.deepEqual(dimenticata.novita.features, [{ testo: 'Novità e menu.', segnalazione: 1956 }, { testo: 'Le novità in una pagina.', segnalazione: 1956 }]);
-  const due = { version: '0.2.255', features: [{ testo: 'A.', segnalazione: 1956 }, { testo: 'B.', segnalazione: 1960 }], fixes: [] };
-  // #2270: da righe con segnalazioni diverse la riga le tiene tutte, come la riga di un pacchetto.
-  assert.deepEqual(M.controllaNovita({ versione: '0.2.255', features: [{ testo: 'A e B.', da: [1, 2] }] }, { blocco: due, schede: [] }).novita.features, [{ testo: 'A e B.', segnalazione: [1956, 1960] }]);
-  assert.equal(M.controllaNovita({ versione: '0.2.255', features: [{ testo: 'A e B.', da: [1, 2], segnalazione: 1960 }] }, { blocco: due, schede: [] }).ok, true);
-  const elenco = M.controllaNovita({ versione: '0.2.255', features: [{ testo: 'A e B.', da: [1, 2], segnalazione: [1956, 1960] }] }, { blocco: due, schede: [] });
-  assert.deepEqual(elenco.novita.features, [{ testo: 'A e B.', segnalazione: [1956, 1960] }]);
-  assert.match(M.controllaNovita({ versione: '0.2.255', features: [{ testo: 'A.', segnalazione: [1956, 42] }] }, { blocco: due, schede: [] }).errori.join('\n'), /la segnalazione 42 non sta/);
-  assert.match(M.controllaNovita({ versione: '0.2.255', features: [{ testo: 'A.', segnalazione: [1956, 1956] }] }, { blocco: due, schede: [] }).errori.join('\n'), /l'elenco dei numeri/);
-  assert.match(M.contestoRedattore({ blocco: { version: '0.2.255', features: [{ testo: 'A e B.', segnalazione: [1956, 1960] }], fixes: [] }, schede: [] }), /1\. \[segnalazioni 1956, 1960\] A e B\./);
 });
 
 test('il ruolo nomina solo sottocomandi che lo script accetta, e lo script li elenca tutti nel ruolo', () => {

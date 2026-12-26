@@ -259,16 +259,21 @@
       return out;
     }
 
-    return { campoSegreto, editorSegreto, copertoAschermo, etichettaCollegata, etichettaVicina, campiInVista, valoriSegreti, NOMI_DEI_CAMPI, ETICHETTE_NON_LATINE,
+    // Una casella di testo compilata, segreta o no: solo allora serve sapere se un tempo era una password.
+    function caselleCompilate(radice = doc) {
+      return tuttiICampi(radice).some((el) => el.tagName === 'INPUT' && el.value && !INPUT_BOTTONE.test(String(el.getAttribute('type') || '')));
+    }
+
+    return { campoSegreto, editorSegreto, copertoAschermo, etichettaCollegata, etichettaVicina, campiInVista, valoriSegreti, caselleCompilate, NOMI_DEI_CAMPI, ETICHETTE_NON_LATINE,
       CODICI_ACCESSO, LETTERA, ANNUNCI_ATTACCATI, FINE_VALORE, APRE_VALORE };
   }
 
-  // Il testo delle regole delle etichette e dei nomi del CVV del pavimento, da passare a `crea`: una lista sola per
-  // campi e testo.
+  // Il testo delle regole delle etichette e dei nomi del CVV, da passare a `crea`: una lista sola per campi e testo. Mai
+  // dal pavimento intero: ogni pagina la chiede all'apertura, e il pavimento ferma la pagina mentre si carica (#3183).
   function etichette() {
-    if (!global.SN_PAVIMENTO && typeof require === 'function') { try { require('./pavimento.js'); } catch (_) {} }
-    const P = global.SN_PAVIMENTO || {};
-    return [P.ETICHETTE, P.NOMI_CVV, P.CVV_ALTRE_LINGUE].filter(Boolean).join('|');
+    if (!global.SN_ETICHETTE_SEGRETE && typeof require === 'function') { try { require('./etichetteSegrete.js'); } catch (_) {} }
+    const E = global.SN_ETICHETTE_SEGRETE || {};
+    return [E.ETICHETTA_NUDA, E.NOMI_CVV, E.CVV_ALTRE_LINGUE].filter(Boolean).join('|');
   }
 
   // Il testo a schermo che ripete il valore di un campo segreto (#810.16), come l'anteprima della carta che si compone
@@ -363,5 +368,13 @@
     return out;
   }
 
-  global.SN_CAMPI_SEGRETI = { crea, rettangoliRipetuti, etichette };
+  // Cosa coprire in un riquadro lasciato in vista (#2116.3): i campi e il testo che ripete il loro valore o quello degli
+  // `altri` (valori di documenti della stessa origine). `qui`: un `crea` di questo documento. Autosufficiente.
+  function misuraConRipetuti(win, qui, ripetutiIn, altri = []) {
+    const valori = [...qui.valoriSegreti(), ...altri];
+    const ripetuti = valori.length ? ripetutiIn(win, valori) : [];
+    return { campi: qui.campiInVista(), ripetuti, compilate: qui.caselleCompilate() };
+  }
+
+  global.SN_CAMPI_SEGRETI = { crea, rettangoliRipetuti, misuraConRipetuti, etichette };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -45,6 +45,7 @@ require(path.join(SHARED, 'timeFormat.js'));
 require(path.join(SHARED, 'numeri.js')); // #1261 — importi, dimensioni e durate in italiano: PRIMA di chi li scrive
 require(path.join(SHARED, 'suoneriaTempi.js')); // #1267 — fasi della suoneria che si calma: per il guardiano delle sveglie e le preferenze
 require(path.join(SHARED, 'modelCaps.js'));
+require(path.join(SHARED, 'ordineHost.js')); // #1371 — il tempo atteso per modello e host, e l'ordine che ne esce (logica pura)
 // Va PRIMA dell'editor delle catene, che da qui prende l'elenco delle funzioni impostabili.
 require(path.join(SHARED, 'modelUsage.js'));
 require(path.join(SHARED, 'profiloLeggero.js')); // #3148 — il profilo della modalità leggera, dopo le azioni
@@ -94,6 +95,7 @@ require(path.join(SHARED, 'filoMemory.js'));
 // Ora, batteria, rete e Bluetooth a parole: lo legge filoState per lo STATO, e la home per le sue voci.
 require(path.join(SHARED, 'sistema.js'));
 require(path.join(SHARED, 'filoState.js'));
+require(path.join(SHARED, 'azioniScaricamento.js')); // #2817 — azioni e stati di un file scaricato: li legge carteHome
 require(path.join(SHARED, 'carteHome.js')); // #870 — carte della home: catalogo e mosse (logica pura)
 require(path.join(SHARED, 'doppioTocco.js')); // #2372 — lettere col doppio tocco nella home (logica pura, dopo carteHome)
 require(path.join(SHARED, 'doppioCtrl.js')); // #2377 — il doppio Ctrl e le sue lettere (logica pura, dopo carteHome)
@@ -156,6 +158,7 @@ require(path.join(SHARED, 'riservatiNelTesto.js')); // #1589.8 — le password s
 require(path.join(SHARED, 'spiegaPassword.js')); // #2678.11 — quando le parole dopo il nome della password la spiegano
 require(path.join(SHARED, 'nomiDiChiave.js')); // #2695.15 — dal nome di un campo se il valore è una password o un segreto
 require(path.join(SHARED, 'etichetteMaiuscole.js')); // #1834 — «Codice Abbonamento» e «Event code»: li dice comuni il dizionario
+require(path.join(SHARED, 'etichetteSegrete.js')); // #3183 — i nomi della password e del CVV: prima del pavimento
 require(path.join(SHARED, 'pavimento.js')); // #1589 — cosa non esce mai verso un modello, a nessun livello (dopo guardianoStatico)
 require(path.join(SHARED, 'sitiComuni.js')); // #553 — gli indirizzi che il modello può scrivere a memoria
 require(path.join(SHARED, 'fontiCitate.js')); // #2383 — le fonti citate nelle risposte, controllate (dopo sitiComuni)
@@ -190,6 +193,7 @@ require(path.join(SHARED, 'calcMarkers.js'));  // #724.1 — calcolatrice dei ma
 // #711 — cosa dichiara un'immagine sulla propria origine, letto dai suoi byte.
 // Usa node:crypto per verificare le firme: vive solo dove Node c'è (main).
 require(path.join(SHARED, 'provenienzaImmagine.js'));
+require(path.join(SHARED, 'misureImmagine.js'));  // le misure di PNG e JPEG dai byte: impronta, marchi e foto doppie leggono da qui
 require(path.join(SHARED, 'marchiInvisibili.js'));  // #889 — i marchi aperti nei pixel: li legge il thread di provenienzaIsolata
 require(path.join(SHARED, 'streamingJson.js'));  // #420 — estrae il campo "text" mentre il JSON di risposta arriva in streaming
 // #530 — la regola «Filo può fare X?» come dati: prima del registro, che le passa gli ingressi.
@@ -234,6 +238,7 @@ require(path.join(SHARED, 'serviziEsterni.js'));  // #849 — i servizi esterni 
 // transparencyUi.js NON si carica qui: è codice di pagina, tocca il DOM.
 require(path.join(SHARED, 'transparency.js'));
 require(path.join(SHARED, 'segnalazioneAnonima.js'));  // #1669 — chi è l'utente non entra nelle segnalazioni scritte da Filo
+require(path.join(SHARED, 'lamentele.js'));  // chi dice che una funzione non gli va, e quale: gli attrezzi glieli dà autoFeedback
 require(path.join(SHARED, 'autoFeedback.js'));  // F4 — dipende da capabilities e da segnalazioneAnonima
 require(path.join(SHARED, 'feedbackPublicKey.js'));
 require(path.join(SHARED, 'feedbackCrypto.js'));
@@ -262,6 +267,7 @@ require(path.join(SVC, 'creditStore.js'));
 require(path.join(SVC, 'costTracker.js'));
 require(path.join(SVC, 'savedPages.js'));
 require(path.join(SVC, 'historyStore.js'));
+require(path.join(SVC, 'velocitaHost.js')); // #1371 — «Più veloce» coi tempi della cronologia, chiesto da modelGate a ogni chiamata
 require(path.join(SVC, 'cacheSiti.js'));  // #825.1 — la cache dei siti cancellati, per archivio e filo
 require(path.join(SVC, 'archivedTabs.js'));
 require(path.join(SVC, 'segnalazioniMie.js')); // #986 — la copia locale delle segnalazioni mandate da qui

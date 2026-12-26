@@ -97,7 +97,7 @@ const JS = {
   preferences: ['src/pages/preferences/preferences.js', 'src/pages/preferences/preferences-dispositivi.js',
     'src/pages/preferences/preferences-altreApp.js', 'src/pages/preferences/preferences-sfondo.js',
     'src/pages/preferences/preferences-testoCampi.js'],
-  security: 'src/pages/security/security.js',
+  security: ['src/pages/security/security.js', 'src/pages/security/security-appunti.js'],
   options: 'src/pages/options/options.js',
   altro: 'src/pages/options/altro.js',
 };

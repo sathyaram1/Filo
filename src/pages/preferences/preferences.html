@@ -41,6 +41,8 @@
   <script src="filo://shared/livelliPrivacy.js"></script>
   <script src="filo://shared/cambi.js"></script>
   <script src="filo://shared/menuImpostazioni.js"></script>
+  <script src="filo://shared/filoFinestraModello.js"></script>
+  <script src="filo://shared/paroleDellUtente.js"></script>
   <script src="filo://shared/filoContesto.js"></script>
   <script src="filo://shared/lunghezzaRisposte.js"></script>
   <script src="filo://shared/corsiaVeloce.js"></script>
@@ -895,7 +897,7 @@
       </section>
 
       <!-- #2395 — nessun modello: i tempi sono un giro su 8 dispositivi abbinati (pausa più una sonda, fino a 8 s). -->
-      <section id="sec-bluetooth">
+      <section id="sec-bluetooth" class="solo-windows">
         <h2>Dispositivi Bluetooth</h2>
         <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Con la home aperta Filo chiama a turno i dispositivi abbinati per sapere quali sono vicini, così il riquadro Bluetooth mostra solo quelli. Con cuffie, casse o l'auto collegate va sempre al passo lento: chiamare mentre l'audio suona può farlo saltare su certi computer. Un mouse o una tastiera collegati non lo rallentano.">
           <span>Chi è vicino</span>
@@ -906,8 +908,8 @@
           </select>
         </label>
         <!-- #2398 — un giro accende per pochi secondi il lettore del sistema e chiama ogni dispositivo non collegato
-             (fino a 8 s l'uno): nessun costo, un po' di lavoro per il computer. Solo Windows sa chiamarli. -->
-        <label class="sn-muted solo-windows" style="display:flex;flex-direction:column;gap:4px;" title="Con la home chiusa, finché usi il computer, Filo chiama ogni tanto i dispositivi abbinati non collegati: così si accorge di quelli che accendi e li collega o chiede se collegarli. Ogni giro tiene impegnato il Bluetooth qualche secondo per dispositivo.">
+             (fino a 8 s l'uno): nessun costo, un po' di lavoro per il computer. -->
+        <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Con la home chiusa, finché usi il computer, Filo chiama ogni tanto i dispositivi abbinati non collegati: così si accorge di quelli che accendi e li collega o chiede se collegarli. Ogni giro tiene impegnato il Bluetooth qualche secondo per dispositivo.">
           <span>Con la home chiusa</span>
           <select id="bluetoothSondaggioFuori" style="width:460px;max-width:100%;">
             <option data-modo="NORMALE">Controlla ogni 2 minuti (nessun costo, cuffie accese riconosciute entro circa 2 minuti)</option>

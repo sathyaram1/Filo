@@ -295,6 +295,13 @@
 
   const numero = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : formatInt(n));
 
+  // I limiti dati superano il tetto di tutti insieme (#3460): il server li ha abbassati, e i numeri della tabella non
+  // tornano con la manopola finché non lo si dice.
+  const fattoreLimiti = (l) => (l && Number(l.fattore) > 0 && Number(l.fattore) < 1 ? Number(l.fattore) : 1);
+  const abbassati = (l) => (fattoreLimiti(l) < 1
+    ? ` I limiti dati sommano ${soldi(l.sommaUsd)} e il tetto è ${soldi(l.tettoUsd)} (budget della settimana × moltiplicatore): il server li abbassa tutti in proporzione, anche i personali.`
+    : '');
+
   function renderNumeri(o) {
     const lista = $('ownerNumeri');
     lista.innerHTML = '';
@@ -302,7 +309,8 @@
     const massimi = Number(p.massimi);
     lista.appendChild(riquadroAttivi(p, massimi));
     lista.appendChild(riquadro(numero(p.totali), Number(p.totali) === 1 ? 'installazione con un posto' : 'installazioni con un posto',
-      'Chi ha un posto, attivo o fermo. I fermi non contano nei posti massimi.'));
+      `Chi ha un posto. Uno fermo oltre i giorni della manopola si libera e la sua chiave si spegne.${abbassati(o.limiti)}`,
+      { nota: fattoreLimiti(o.limiti) < 1 ? `limiti abbassati al ${Math.min(99, Math.round(fattoreLimiti(o.limiti) * 100))}%` : '' }));
     lista.appendChild(riquadro(numero(p.inAttesa), 'in lista d’attesa',
       'Installazioni che aspettano un posto. Entrano da sole, in ordine di arrivo, quando un posto si libera.'));
     const f = o.freno;
@@ -800,9 +808,11 @@
 
   function vociPersona(u) {
     const pct = ML.percentualeSettimana(u);
+    const abbassato = u.limitePersonaleUsd != null && Number(u.limiteUsd) < Number(u.limitePersonaleUsd);
     return [
       ['Questa settimana', pct == null ? '—' : `${pct}% (${soldi(u.usoSettimanaUsd)} di ${soldi(u.limiteUsd)})`],
-      ['Limite', u.limitePersonaleUsd != null ? `${soldi(u.limiteUsd)}, personale` : `${soldi(u.limiteUsd)}, quello di tutti`],
+      ['Limite', u.limitePersonaleUsd == null ? `${soldi(u.limiteUsd)}, quello di tutti`
+        : `${soldi(u.limiteUsd)}, personale${abbassato ? ` (abbassato da ${soldi(u.limitePersonaleUsd)})` : ''}`],
       ['Posto', `${u.attivo ? 'attivo' : 'fermo'}${u.disabled ? ', chiave spenta' : ''}${u.chiaveDaRitirare ? ', chiave da ritirare' : ''}`],
       ['Entrata', ML.entrataDi(u)],
       ['Con un posto dal', formatDate(u.createdAt) || '—'],

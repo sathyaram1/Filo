@@ -30,7 +30,22 @@ globalThis.SN_SCRYFALL = {
   remember: async () => {},
   isTimeout: () => false,
 };
-globalThis.SN_DECK_OPINIONS_SVC = { filterSearch: async ({ cardIds }) => ({ keepIds: cardIds, unverifiedIds: [], error: null }) };
+// `scarta`: gli id che il giudice finto toglie; `criteri`: le richieste con cui è stato chiamato.
+let scarta = [];
+const criteri = [];
+globalThis.SN_DECK_OPINIONS_SVC = {
+  filterStream: ({ criterion }) => {
+    criteri.push(criterion);
+    const ids = [];
+    return {
+      add: (l) => ids.push(...l.map((c) => c.id)),
+      end: async () => {
+        const tutte = [...new Set(ids)];
+        return { keepIds: tutte.filter((id) => !scarta.includes(id)), unverifiedIds: [], discardedIds: tutte.filter((id) => scarta.includes(id)), error: null };
+      },
+    };
+  },
+};
 
 const db = new Map();
 let scritture = 0;
@@ -49,9 +64,14 @@ const handleAIRequest = async (args) => {
   return typeof g === 'function' ? g(args) : g;
 };
 const handlers = new Map();
+const aperte = [];
 require(join(ROOT, 'src', 'main', 'services', 'handlers', 'scryfall.js'))(
   (type, fn) => handlers.set(type, fn),
-  { MSG, handleAIRequest, getEffectiveSettings: async () => ({}), buildAttemptChain: () => [], modelForAction: () => '' },
+  {
+    MSG, handleAIRequest, getEffectiveSettings: async () => ({}), buildAttemptChain: () => [], modelForAction: () => '',
+    winOf: () => ({ _filoTabs: { openTab: (url) => aperte.push(url) } }),
+    apriDaFilo: async (_url, { apri }) => { apri(); return { aperto: true }; },
+  },
 );
 const eventi = [];
 const scheda = () => Object.assign(new EventEmitter(), { id: 1, send: (canale, d) => eventi.push({ canale, ...d }), isDestroyed: () => false });
@@ -64,7 +84,7 @@ function mazzo() {
   return d;
 }
 
-beforeEach(() => { db.clear(); scritture = 0; giri = []; chiamate.length = 0; eventi.length = 0; });
+beforeEach(() => { db.clear(); scritture = 0; giri = []; chiamate.length = 0; eventi.length = 0; scarta = []; criteri.length = 0; aperte.length = 0; });
 
 test('due strumenti in fila: l\'esito del primo torna al modello e il secondo lo usa; il mazzo si scrive una volta', async () => {
   const d = mazzo();
@@ -91,7 +111,62 @@ test('due strumenti in fila: l\'esito del primo torna al modello e il secondo lo
   // Il lavoro giro per giro, per il filo dell'attesa: un nodo a giro con le sue azioni, e la coda senza azioni.
   assert.deepEqual(r.attivita.giri.map((g) => (g.voci || []).map((v) => v.tipo)), [['CERCA_CARTE'], ['AGGIUNGI_CARTE']]);
   assert.deepEqual(eventi.filter((e) => e.canale === 'filo:action').map((e) => e.kind),
-    ['progress', 'done', 'round', 'done', 'round', 'fine']);
+    ['progress', 'carte', 'done', 'round', 'done', 'round', 'fine']);
+});
+
+test('le scartate si contano nella risposta e arrivano alla bolla con le loro carte', async () => {
+  const d = mazzo();
+  scarta = ['c1', 'c3', 'g1'];
+  giri = [chiama('cerca_carte', { query: 'o:haste', titolo: 'carte veloci' }), { text: 'Eccola.' }];
+  const r = await chat({ deckId: d.id, text: 'carte veloci' });
+  assert.deepEqual(r.cardIds, ['c2']);
+  // La carta verde è fuori dai colori del commander: non è una scartata da rivedere.
+  assert.deepEqual([...r.discardedIds].sort(), ['c1', 'c3']);
+  assert.deepEqual(Object.keys(r.discardedCards).sort(), ['c1', 'c3']);
+  assert.match(r.reply, /Ho scartato 2 carte che non rispettano la richiesta\.$/);
+});
+
+// #1269: «cmc<=3» dopo una richiesta a parole. La ricerca che parte non è quella scritta: si controlla con la richiesta di prima.
+test('un seguito in sintassi si controlla con la richiesta di prima; una ricerca uguale a quella scritta no', async () => {
+  const d = mazzo();
+  const history = [
+    { role: 'user', content: 'carte che danno haste' },
+    { role: 'assistant', content: 'Eccole.', cardIds: ['c2'], query: 'o:haste id<=R' },
+  ];
+  giri = [chiama('cerca_carte', { query: 'o:haste cmc<=3' }), { text: 'ok' }];
+  await chat({ deckId: d.id, text: 'cmc<=3', history });
+  assert.equal(criteri.length, 1);
+  assert.match(criteri[0], /carte che danno haste.*cmc<=3/);
+  criteri.length = 0; chiamate.length = 0;
+  giri = [chiama('cerca_carte', { query: 'cmc<=3' }), { text: 'ok' }];
+  await chat({ deckId: d.id, text: 'cmc<=3', history });
+  assert.deepEqual(criteri, []);
+});
+
+test('la ricerca esatta di ogni lista arriva al modello, e apri_ricerca apre quella, non una scritta dal modello', async () => {
+  const d = mazzo();
+  const history = [
+    { role: 'user', content: 'rosse' },
+    { role: 'assistant', content: 'Eccole.', cardIds: ['c1'], query: 't:instant id<=R', sort: 'price' },
+    { role: 'user', content: 'draghi' },
+    { role: 'assistant', content: 'Nessuna.', query: 't:dragon id<=R' },
+  ];
+  giri = [chiama('apri_ricerca', { risposta: 1 }), chiama('apri_ricerca', {}), { text: 'Aperte.' }];
+  await chat({ deckId: d.id, text: 'aprimele su Scryfall', history });
+  const storico = chiamate[0].messages.filter((m) => m.role === 'assistant').map((m) => m.content);
+  assert.match(storico[0], /ricerca esatta su Scryfall: t:instant id<=R/);
+  assert.match(storico[1], /Ricerca esatta su Scryfall di questa risposta: t:dragon id<=R/);
+  const url = globalThis.SN_SCRYFALL_Q.searchUrl;
+  assert.deepEqual(aperte, [url('t:instant id<=R', 'price'), url('t:dragon id<=R')]);
+  assert.match(aperte[0], /^https:\/\/scryfall\.com\/search\?q=t%3Ainstant%20id%3C%3DR&order=eur&dir=asc$/);
+});
+
+test('senza una ricerca da aprire il modello lo sa, e non si apre niente', async () => {
+  const d = mazzo();
+  giri = [chiama('apri_ricerca', {}), { text: 'Non ho ancora cercato.' }];
+  await chat({ deckId: d.id, text: 'aprimela su Scryfall' });
+  assert.match(chiamate[1].messages.at(-1).content, /non c'è ancora una ricerca/);
+  assert.deepEqual(aperte, []);
 });
 
 test('al tetto dei giri il modello non può più chiamare strumenti e risponde con quello che ha', async () => {

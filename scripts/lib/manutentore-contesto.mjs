@@ -6,9 +6,10 @@ import { leggiTentativo } from './tentativi.mjs';
 import { righeFila } from './fila-stato.mjs';
 import { TIMBRATA, validaScheda } from '../schede.mjs';
 import { righeCorseFerme, rigaRichiesteGithub } from './corse-ferme.mjs';
-import { righePause, righeSegnale, righeAvvii } from './stato-pause.mjs';
+import { righePause, righeSegnale, righeAvvii, righeBiglietti } from './stato-pause.mjs';
 import { righeAttese, righeCompitiAttese } from './stato-attese.mjs';
 import { rigaFermiStato } from './manutentore-fermi-costi.mjs';
+import { righeFusioni } from './manutentore-fusioni.mjs';
 import { eCompito, unaRiga } from './manutentore-argomenti.mjs';
 import { chiama, rifiuto } from './manutentore-canale.mjs';
 import '../../src/shared/feedbackAttese.js';
@@ -464,7 +465,8 @@ export function righeStato(st) {
   const esclusi = Object.entries(acc.esclusiDallOwner || {}).filter(([, v]) => v).map(([k]) => k);
   const segnali = Array.isArray(s.segnali) ? s.segnali : [];
   return [
-    // Il primo numero (#3116): i lavori fermi sull'owner, per tipo ed età.
+    // Le fusioni prima di tutto (#3843): da ferme niente altro esce. Poi i fermi sull'owner (#3116).
+    ...righeFusioni(s.fusioni),
     rigaFermiStato(s.fermiOwner),
     ...rigaSenzaPriorita(s.senzaPriorita),
     `Accensione: ${s.accensione ? unaRiga(JSON.stringify(s.accensione)) : 'nessuna registrata'}.`,
@@ -480,6 +482,7 @@ export function righeStato(st) {
     `Ultimo guasto: ${s.ultimoGuasto ? `${new Date(s.ultimoGuasto.ms).toISOString()}${s.ultimoGuasto.testo ? ` ${unaRiga(s.ultimoGuasto.testo).slice(0, 300)}` : ''}` : 'nessuno'}.`,
     ...righePause(s.pause, s.voci),
     ...righeAvvii(s.avvii),
+    ...righeBiglietti(s.biglietti),
     `Segnali non letti (${segnali.length}):`,
     ...segnali.flatMap(righeSegnale),
     ...rigaRichiesteGithub(s.github),

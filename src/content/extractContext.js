@@ -1113,6 +1113,19 @@
   const Segreti = global.SN_CAMPI_SEGRETI.crea(window, (t) => !!global.SN_GUARDIANO_STATICO?.cartaValida?.(t),
     { ricorda: true, etichette: global.SN_CAMPI_SEGRETI.etichette?.() || '' });
   const { campoSegreto, etichettaCollegata, etichettaVicina } = Segreti;
+  // Il main chiede a un riquadro cosa coprire nello screenshot del feedback (#2116.3): solo da qui si sa quale campo era
+  // una password prima che il sito la mostrasse, e nei riquadri coi loro script vietati è l'unica misura.
+  const MSG = global.SN_MSG?.MSG;
+  if (MSG && window !== window.top) {
+    try {
+      global.chrome.runtime.onMessage.addListener((msg) => {
+        if (msg?.type !== MSG.RIQUADRO_SEGRETI) return;
+        const { misuraConRipetuti, rettangoliRipetuti } = global.SN_CAMPI_SEGRETI;
+        const { campi, ripetuti } = misuraConRipetuti(window, Segreti, rettangoliRipetuti);
+        global.chrome.runtime.sendMessage({ type: MSG.RIQUADRO_SEGRETI_QUI, id: msg.id, campi, ripetuti }).catch(() => {});
+      });
+    } catch (_) {}
+  }
   const CAMPO_CON_VALORE = /^(INPUT|TEXTAREA|SELECT)$/;
 
   // Come chiamare un elemento descrivendolo al modello o nel registro delle azioni. Il valore di un campo

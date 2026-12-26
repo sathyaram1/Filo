@@ -14,6 +14,11 @@
     if (!global.SN_APP_PERMESSE && typeof require === 'function') require('./appPermesse.js');
     return global.SN_APP_PERMESSE;
   }
+  // Le voci del sondaggio Bluetooth: solo Windows sa chiamare un dispositivo abbinato, altrove cambiarle non fa niente.
+  function fuoriDaWindows() {
+    if (!global.SN_TASTI && typeof require === 'function') require('./tasti.js');
+    return global.SN_TASTI.piattaforma() !== 'win32';
+  }
 
   // Interpreta un "sì/no" scritto in linguaggio naturale. true/false o null.
   function parsePrefBool(v) {
@@ -131,7 +136,7 @@
   function principaleSpento(sotto, attuali) {
     const m = sotto && PRINCIPALI[sotto];
     if (!m || !attuali || dentro(attuali, m.percorso) !== false) return '';
-    return `${m.nome} è spento: finché non si riaccende (chiave ${m.chiave}) questo cambio non ha effetto`;
+    return { frase: `${m.nome} è spento: finché non si riaccende questo cambio non ha effetto`, chiave: m.chiave };
   }
 
   // Un interruttore della pagina Sicurezza: a parole sì/no, costo 2 col rischio in chiaro (#949). Spegnerlo
@@ -2455,7 +2460,7 @@
     },
     {
       scrive: ['ordineHost'],
-      aiuto: '"velocità" | "latenza" | "prezzo" | "filo" (come OpenRouter sceglie chi serve ogni modello: "velocità"=più token al secondo, "latenza"=prima parola più rapida, "prezzo"=il più economico, "filo"=torna alla scelta di Filo; vale anche per i modelli predefiniti, e i fornitori esclusi restano esclusi)',
+      aiuto: '"velocità" | "latenza" | "prezzo" | "filo" (come si sceglie chi serve ogni modello: "velocità"=la risposta intera arriva prima, dai tempi misurati su questo computer e finché sono pochi dai token al secondo, "latenza"=prima parola più rapida, "prezzo"=il più economico, "filo"=torna alla scelta di Filo; vale anche per i modelli predefiniti, e i fornitori esclusi restano esclusi)',
       keys: ['ordine_host', 'ordine host', 'host dei modelli', 'host', 'ordinamento host', 'host più veloci',
         'velocità dei modelli', 'modelli più veloci', 'chat più veloce', 'host più economici', 'provider sort'],
       costo: 2,
@@ -2853,6 +2858,18 @@
       aiuto: 'true | false (segnala in forma anonima a chi sviluppa Filo quando non riesce a fare una cosa)',
       risk: 'Decide se Filo manda da solo una segnalazione anonima e generica a chi lo sviluppa quando non riesce a fare '
         + 'una cosa: mai indirizzi né testi delle conversazioni.',
+    }),
+    interruttore({
+      keys: ['cronologia_appunti', 'cronologia appunti', 'cronologia degli appunti', 'tieni la cronologia degli appunti',
+        'cronologia incolla', 'cronologia copiati', 'cronologia del copia e incolla'],
+      percorso: 'security.cronologiaAppunti',
+      spentoAllenta: false,
+      nome: 'Cronologia degli appunti',
+      stati: ['tenuta', 'spenta'],
+      aiuto: 'true | false (tiene le ultime cose copiate per riproporle in «Incolla»; spenta non ne aggiunge, e quelle già '
+        + 'tenute restano finché non si tolgono con filo(togli_appunti))',
+      risk: 'Decide se Filo tiene sul computer le ultime cose che copi, comprese le password, per riproportele quando '
+        + 'incolli. Spenta, le copie nuove non restano; quelle già tenute sì, finché non le togli.',
     }),
     interruttore({
       keys: ['contatori', 'contatori anonimi', 'contatori d\'uso', 'contatori giornalieri', 'statistiche d\'uso',
@@ -3351,6 +3368,7 @@
     },
     // #2395 — quanto spesso la home chiama i dispositivi Bluetooth abbinati per sapere chi è vicino.
     {
+      nascosta: fuoriDaWindows,
       scrive: ['bluetoothSondaggio'],
       aiuto: '"spesso" | "di rado" | "spento" (con la home aperta Filo chiama a turno i dispositivi Bluetooth abbinati per mostrare solo quelli vicini: spesso aggiorna l\'elenco in circa 2 minuti, di rado in circa 8, spento usa l\'ultima volta che il computer li ha visti; nessun costo)',
       costo: 1,
@@ -3373,6 +3391,7 @@
     },
     // #2398 — lo stesso controllo con la home chiusa: serve ad accorgersi dei dispositivi accesi.
     {
+      nascosta: fuoriDaWindows,
       scrive: ['bluetoothSondaggioFuori'],
       aiuto: '"ogni 2 minuti" | "ogni 10 minuti" | "spento" (a home chiusa, per accorgersi dei dispositivi accesi)',
       costo: 1,
@@ -3394,6 +3413,7 @@
     },
     // #2398 — cosa fa Filo quando l'utente accende cuffie o casse abbinate (per uno solo: computer(bluetooth), accensione).
     {
+      nascosta: fuoriDaWindows,
       scrive: ['bluetoothAccesi'],
       aiuto: '"collega" | "chiedi" | "niente" (cuffie o casse abbinate appena accese; per una sola: computer(bluetooth) con accensione)',
       costo: 1,
@@ -3597,7 +3617,7 @@
   }
 
   // Trova il setter giusto per una chiave e costruisce il partial. Ritorna { partial, label, costo, allenta, dove,
-  // risk, testo?, avviso? }; `attuali` = le impostazioni correnti, se note: senza, un cambio di rigore vale come abbassare.
+  // risk, testo?, avviso?, avvisoUtente? }; `attuali` = le impostazioni correnti, se note: senza, un cambio di rigore vale come abbassare.
   // Oppure { rifiuto, perModello? } se va rifiutato spiegando perché (`rifiuto` lo legge l'utente, `perModello` dice al
   // modello come rimediare), o null se chiave/valore non validi (il perché lo dà spiegaNonValida).
   function buildPreferencePartial(rawKey, rawVal, { attuali = null } = {}) {
@@ -3617,8 +3637,11 @@
     try { allenta = typeof setter.allenta === 'function' ? !!setter.allenta(b, attuali) : false; } catch (_) { allenta = true; }
     let chiede = false;
     try { chiede = typeof setter.chiede === 'function' ? !!setter.chiede(b, attuali) : false; } catch (_) { chiede = true; }
-    let avviso = '';
-    try { avviso = attuali && typeof setter.avviso === 'function' ? String(setter.avviso(b, attuali) || '') : ''; } catch (_) { avviso = ''; }
+    let avvisi = [];
+    try { avvisi = attuali && typeof setter.avviso === 'function' ? [].concat(setter.avviso(b, attuali)).filter(Boolean) : []; } catch (_) { avvisi = []; }
+    // Al modello con la chiave per rimediare; all'utente (il riquadro prima dell'OK) solo le frasi scritte per intero da Filo.
+    const avviso = avvisi.map((x) => (typeof x === 'string' ? x : `${x.frase} (chiave ${x.chiave})`)).join('. ');
+    const avvisoUtente = avvisi.filter((x) => typeof x !== 'string').map((x) => `${x.frase[0].toUpperCase()}${x.frase.slice(1)}.`).join(' ');
     // Un freno costa 4 tolto e 1 stretto, nei due versi di un elenco come di un interruttore (#1312, #967).
     const freno = typeof setter.allenta === 'function';
     let stringe = false;
@@ -3636,6 +3659,7 @@
       allenta,
       ...(chiede ? { chiede: true } : {}),
       ...(avviso ? { avviso } : {}),
+      ...(avvisoUtente ? { avvisoUtente } : {}),
       dove: setter.dove || (finale === 4 ? doveAMano(setter) : ''),
       risk: setter.risk || '',
     };

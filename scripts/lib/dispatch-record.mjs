@@ -9,12 +9,15 @@ import { baseDelConfronto, controllaCasiDellaPulizia, controllaProveTolte, contr
 import { registraContestazioni, testoContestate, USO_CONTESTA } from './dichiarazioni-del-giro.mjs';
 import { rigaPerGuasto } from './riga-del-guasto.mjs';
 import { readTicket as readRoutineTicket } from './routine-ticket.mjs';
-import { limiteDiGithub } from './motivi-del-server.mjs';
+import { limiteDiGithub, testoVerificaAzzerata } from './motivi-del-server.mjs';
 import { dirtyTreeLines, dirtyTreeText, statoDirectory, statoIllegibileText } from './dirty-tree.mjs';
 import { codiceCambiatoDallAvvio, testoCodiceCambiato } from './codice-fermo.mjs';
-import { criticaTroppoLunga } from './tetto-critica.mjs';
+import { criticaTroppoLunga, reportTroppoLungo } from './tetto-critica.mjs';
+import { conGiriPassati, rinvioInSospeso } from './rinvio-critica.mjs';
+import { cartellaDelServer, statoRamoServer, testoServerSporco } from './ramo-server.mjs';
 import { leggiRicevuta, leggiRichiesta, letturaMancante, letturaPerIlServer, ramoCorrente } from './lettura-diff.mjs';
 import { UNIT_IN_CORSO, unitRossiPerIlVerdetto } from './unit-del-ramo.mjs';
+import { reportDelRiallineamento } from './verifier-scope.mjs';
 import { ROOT, VERIFIER_ROUND } from './dispatch-config.mjs';
 import { applyFixed, applyPulizia, applySecaudit, applyVerifierVerdict, avvioDellaCritica, clearState, defaultState, esitoRiallineamento, fixedPayload, puntaDellaCartella, rilieviConDomanda, secauditPayload, secauditSenzaNota, VERIFIER_OUTCOMES, writeState } from './dispatch-stato.mjs';
 import { HALT_RAMO_PERSO } from './dispatch-payload.mjs';
@@ -60,7 +63,8 @@ export function testoGuasto(cosa, sent) {
 export function motivoRifiuto(r) {
   const reason = String((r && r.reason) || '');
   const detail = String((r && r.detail) || '').trim();
-  return detail ? `${reason}: ${detail}` : reason;
+  const azzerata = testoVerificaAzzerata(r);
+  return `${detail ? `${reason}: ${detail}` : reason}${azzerata ? `. ${azzerata}` : ''}`;
 }
 
 // I no che parlano del biglietto o dello stato vero, non della richiesta: un tetto o una forma no.
@@ -237,10 +241,12 @@ function sealTransition(state, by) {
 export async function recordVerifier(id, testoScritto, domande = []) {
   const guard = guardIdentity(id);
   if (!guard.ok) return { rejected: true, rebase: !!guard.rebase, altrove: !!guard.altrove && !guard.escalated, message: guard.message };
+  // Prima dei controlli sulla cartella: chi ha perso la risposta sta già correggendo.
+  const persa = rinvioInSospeso(guard.state, testoScritto);
+  if (persa) return rimandaCritica(guard.state, persa, domande);
   const avvio = avvioDellaCritica(guard.state);
   // Chi verifica e cambia prove dei giri passati lo dichiara in una riga sua: la consegna non lo controlla (#1553).
-  const giriPassati = rigaGiriPassati(proveDeiGiriPassatiCambiate(avvio, ROOT));
-  const critiqueText = giriPassati ? `${giriPassati}\n${testoScritto}` : testoScritto;
+  const critiqueText = conGiriPassati(rigaGiriPassati(proveDeiGiriPassatiCambiate(avvio, ROOT)), testoScritto);
   // Un livello fra parentesi quadre che non apre una riga («Rilievo [2]: …»)
   // non è un rilievo, e mandarlo così faceva passare un [2] in silenzio: si
   // ferma qui, prima del server, con la riga da sistemare.
@@ -268,6 +274,9 @@ export async function recordVerifier(id, testoScritto, domande = []) {
   if (stato.lines.length) {
     return { rejected: true, formatRejected: true, message: dirtyTreeText(stato.lines) };
   }
+  const gemello = ramoGemello(guard.state?.branch);
+  const sporcoServer = testoServerSporco(gemello, 'la critica vale per i commit');
+  if (sporcoServer) return { rejected: true, formatRejected: true, message: `critica non registrata: ${sporcoServer}` };
   const senzaLettura = letturaMancante(ROOT, headSha(ROOT));
   if (senzaLettura) return { rejected: true, nonSpedito: true, message: senzaLettura };
   // Il verdetto della lettura sul manutentore, in forma chiusa: il server lo tiene per l4 e l5 (#3251).
@@ -343,9 +352,30 @@ export async function recordVerifier(id, testoScritto, domande = []) {
     ? { sha: shaProvato, n: daParte.reduce((k, d) => k + d.rilievi.length, 0), numeri: daParte.flatMap((d) => d.rilievi.map((f) => f.n)).filter(Number.isInteger), avvio: avvio || '' }
     : null;
   next.criticaNelGiro = true;
+  next.verifierShaServer = (gemello && gemello.sha) || '';
   sealTransition(next, `verifier:${outcome}`);
   next.reply = reply;
   return next;
+}
+
+/** Il ramo gemello nel clone del server (statoRamoServer), null se non c'è: una correzione può stare solo lì. */
+const ramoGemello = (ramo) => statoRamoServer(ramo, { cartellaServer: cartellaDelServer(ROOT) });
+
+/**
+ * La fase 2 persa per strada: si rimanda la critica com'era registrata, col suo commit, senza i controlli sulla cartella,
+ * che intanto porta la correzione. Lo stato locale non si riscrive: rifarlo sposterebbe la base della consegna.
+ */
+async function rimandaCritica(state, { critica, sha }, domande) {
+  const parsed = VERIFIER_ROUND.parseFindings(critica);
+  const conDomande = rilieviConDomanda(parsed.findings, domande);
+  if (!conDomande.ok) return { rejected: true, formatRejected: true, message: `critica non registrata: ${conDomande.errore}` };
+  const sent = await deliverToChannel('verdict', {
+    findings: conDomande.findings, summary: parsed.summary, critique: critica, branch: state.branch || '', sha,
+  });
+  if (sent.outcome === 'refused') return { rejected: true, fromChannel: true, message: `critica non accettata (${motivoRifiuto(sent)})` };
+  if (sent.outcome === 'absent') return { rejected: true, ticketMissing: true, message: 'critica non registrata: nessun biglietto trovato' };
+  if (sent.outcome !== 'ok') return consegnaNonRegistrata('critica non registrata', sent);
+  return { ...state, reply: numeraRisposta(sent.reply && typeof sent.reply === 'object' ? sent.reply : {}, parsed.findings) };
 }
 
 /**
@@ -619,6 +649,8 @@ export async function recordFixed(id, scritto = '', frase = '', ferma = false, d
   let report = scritto;
   const guard = guardIdentity(id);
   if (!guard.ok) return { rejected: true, rebase: !!guard.rebase, altrove: !!guard.altrove && !guard.escalated, message: guard.message };
+  const lungo = reportTroppoLungo(report);
+  if (lungo) return { rejected: true, formatRejected: true, message: `consegna non registrata: ${lungo}` };
   // La consegna vale per un commit, come la critica (stessa regola, stessa
   // fonte: lib/dirty-tree.mjs). Con modifiche non salvate il server segnerebbe
   // «corretto» su una correzione che non sta in nessun commit, e la verifica
@@ -632,6 +664,9 @@ export async function recordFixed(id, scritto = '', frase = '', ferma = false, d
   if (stato.lines.length) {
     return { rejected: true, formatRejected: true, message: dirtyTreeText(stato.lines, 'consegna') };
   }
+  const gemello = ramoGemello(guard.state?.branch);
+  const sporcoServer = testoServerSporco(gemello, 'la consegna vale per i commit');
+  if (sporcoServer) return { rejected: true, formatRejected: true, message: `consegna non registrata: ${sporcoServer}` };
   // Stessa guardia di «verify-local.mjs corretto»: una prova del giro cancellata ancora rossa è
   // una porta aperta che la verifica dopo non rilancerebbe più (#679).
   const shaCritica = String(guard.state?.verifierSha || '');
@@ -672,6 +707,13 @@ export async function recordFixed(id, scritto = '', frase = '', ferma = false, d
       if (!scritte.sha) return { rejected: true, formatRejected: true, message: `consegna non registrata: il commit che porta le contestazioni a chi verifica dopo non si è scritto (${scritte.motivo}).` };
     }
   }
+  // Una consegna che si ferma con la sua domanda può non avere niente di corretto: la domanda è il lavoro.
+  if (guard.state?.verifierVerdict === 'fix-pending' && baseTolte && !ferma && !(domanda && domanda.blocca !== false)) {
+    const niente = VERIFIER_ROUND.consegnaSenzaCommit({
+      partenza: baseTolte, punta: headSha(ROOT), partenzaServer: guard.state.verifierShaServer, puntaServer: gemello && gemello.sha,
+    });
+    if (niente) return { rejected: true, formatRejected: true, message: `consegna non registrata: ${niente}` };
+  }
   const next = applyFixed({ ...(guard.state || defaultState(id, '')), id });
   next.id = id;
 
@@ -696,6 +738,7 @@ export async function recordFixed(id, scritto = '', frase = '', ferma = false, d
     if (!sped.ok) return { rejected: true, nonSpedito: true, message: ch.testoRiallineamentoNonSpedito(sped) };
     if (sped.avviso) process.stderr.write(`${sped.avviso}\n`);
     process.stderr.write(`Ramo '${sped.branch}' su origin a ${sped.punta.slice(0, 9)}, sopra origin/main ${sped.main.slice(0, 9)}.\n`);
+    report = reportDelRiallineamento(report, { dal: marcatore.dal, punta: sped.punta });
   } else if (ferma || domanda) {
     // Una consegna che si ferma lascia il ramo a chi riprende: prima su origin (#2516).
     const canale = ch || await import('../routine-channel.mjs');

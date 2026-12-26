@@ -4,6 +4,7 @@
 'use strict';
 
 const Permessi = require('./permessiPagine');
+const { chiediAlFrame, rispostaDalFrame } = require('./domandeAiFrame');
 
 // Fra due clic veri sulla stessa scheda: più fitto di così non serve nemmeno a una serie di pubblicità.
 const INTERVALLO_MS = 800;
@@ -88,29 +89,14 @@ function numero(v) { return typeof v === 'number' && Number.isFinite(v); }
 // Le domande ai frame sopra il lettore vanno dal main al content script e ritorno, mai per la pagina: un sito che
 // sapesse quando arriva il clic ci infilerebbe sopra un suo elemento fra il controllo e il clic.
 const DOMANDA_MS = 1500;
-const domande = new Map();
 const tipoDove = () => (globalThis.SN_MSG && globalThis.SN_MSG.MSG && globalThis.SN_MSG.MSG.AD_SKIP_WHERE) || 'ad_skip_where';
 
-function chiediAlFrame(wc, frame, domanda) {
-  return new Promise((risolvi) => {
-    const id = require('crypto').randomBytes(16).toString('hex');
-    let timer = null;
-    const fine = (r) => { clearTimeout(timer); domande.delete(id); risolvi(r); };
-    timer = setTimeout(() => fine(null), DOMANDA_MS);
-    domande.set(id, { wc, ftn: frame.frameTreeNodeId, fine });
-    try { frame.send('filo:broadcast', { type: tipoDove(), id, ...domanda }); } catch (_) { fine(null); }
-  });
-}
-
-/** La risposta di un frame a una domanda: vale solo dal frame a cui è stata fatta. true se era attesa. */
-function rispostaDalFrame(sender, msg) {
-  const d = msg && typeof msg.id === 'string' ? domande.get(msg.id) : null;
-  if (!d || !sender || sender.wc !== d.wc) return false;
-  try { if (sender.frame.frameTreeNodeId !== d.ftn) return false; } catch (_) { return false; }
+async function chiediDove(wc, frame, domanda) {
+  const msg = await chiediAlFrame(wc, frame, { type: tipoDove(), ...domanda }, DOMANDA_MS);
+  if (!msg) return null;
   const ok = numero(msg.x) && numero(msg.y) && msg.x >= 0 && msg.y >= 0
     && typeof msg.tag === 'string' && msg.tag.length > 0 && msg.tag.length <= 64;
-  d.fine(ok ? { x: msg.x, y: msg.y, tag: msg.tag } : { no: msg.code === 'ignoto' || msg.code === 'nascosta' ? msg.code : 'coperto' });
-  return true;
+  return ok ? { x: msg.x, y: msg.y, tag: msg.tag } : { no: msg.code === 'ignoto' || msg.code === 'nascosta' ? msg.code : 'coperto' };
 }
 
 /**
@@ -267,7 +253,7 @@ const inCorso = new WeakSet();
  * alla pagina della scheda, ritrova il riquadro figlio e vede che sopra non c'è altro e che nessuno ci sta scrivendo.
  * Una pagina nascosta nessuno la guarda né ci scrive: lì il clic va al lettore senza domande.
  */
-async function clicDalRiquadro(sender, msg, dove, { chiedi = chiediAlFrame, ora = Date.now() } = {}) {
+async function clicDalRiquadro(sender, msg, dove, { chiedi = chiediDove, ora = Date.now() } = {}) {
   const wc = sender.wc;
   if (inCorso.has(wc) || ora - (ultimoClic.get(wc) || 0) < INTERVALLO_MS) return { ok: false, code: 'presto' };
   const anelli = catena(sender);

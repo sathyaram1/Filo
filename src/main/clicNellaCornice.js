@@ -145,13 +145,17 @@ function collega(win) {
 
   for (const ev of ['show', 'restore', 'focus']) win.on(ev, () => rigenera());
 
-  // Sulla presa vera il menu di sistema resta: lì non c'è altro da aprire.
-  win.on('system-context-menu', (event) => {
+  // Il tasto destro che il sistema tiene per sé (Windows e Linux; su Mac arriva alla shell): su un comando della fila si
+  // ripete lì, sulla presa vera si apre il menu della fila al posto di quello della finestra (#2097).
+  win.on('system-context-menu', (event, punto) => {
+    event.preventDefault();
     try {
       const dip = require('electron').screen.getCursorScreenPoint();
-      if (!siClicca(nellaBarra(dip, win), stato.zone)) return;
-      event.preventDefault();
-      soccorri(dip, { button: 'right' });
+      if (siClicca(nellaBarra(dip, win), stato.zone)) { soccorri(dip, { button: 'right' }); return; }
+      if (win.webContents.isDestroyed()) return;
+      // Il punto arriva in pixel fisici: con lo schermo ingrandito non è nella misura della finestra.
+      const p = nellaBarra(daFisico({ x: Number(punto && punto.x), y: Number(punto && punto.y) }, win), win);
+      if (p) win.webContents.send('shell:menu-da-fuori', { cosa: 'fila', x: Math.round(p.x), y: Math.round(p.y) });
     } catch (_) {}
   });
 

@@ -131,6 +131,12 @@ Punti non negoziabili del flusso:
 - **La durata sta nel semaforo, non nel biglietto.** Sessioni lunghe: il battito
   tiene vivo il semaforo. Sessione morta: il semaforo scade, il biglietto muore
   con lui. Nessun numero da indovinare sulla durata dei lavori.
+- **Una richiesta ripetuta non prende un secondo lavoro** (#3894). La richiesta
+  di biglietto porta un id a caso, uguale in tutti i suoi tentativi: se la prima
+  risposta si è persa, il server ridà il biglietto già scritto e mai aperto, solo
+  a chi ripresenta lo stesso id dalla stessa sessione con la stessa parola
+  d'ordine. Un biglietto che nessuno apre entro otto minuti è morto e libera
+  subito il suo lavoro; l'ora di silenzio vale da quando il lavoro è aperto.
 - **Il battito lo avvia lo strumento, non chi lavora** (dal 2026-08-22). Il
   comando c'era dal primo giorno e non lo lanciava nessuno, perché non stava in
   nessuna ricetta: il primo lavoro lungo davvero è morto alla consegna con
@@ -662,8 +668,9 @@ La regola, uguale per tutti e due:
   discenderne) ci sono solo prove del giro tolte, quel via libera la copre
   ancora. Quando non la copre, o è registrato senza commit, il server lo
   azzera e rimette il lavoro in giro da sé: la verifica si porta dietro anche
-  il controllo di sicurezza e torna al verificatore (`not_approved`), il
-  controllo di sicurezza azzera solo sé stesso e la pratica aspetta un nuovo
+  il controllo di sicurezza e torna al verificatore (`verifica_azzerata`, lo
+  stesso motivo che riceve un verdetto L4 consegnato quando la verifica è già
+  decaduta: non si registra, #716), il controllo di sicurezza azzera solo sé stesso e la pratica aspetta un nuovo
   controllo (`secaudit_stale`, #773). Il salto del controllo deciso
   dall'owner resta com'è: lì il via libera è una sua scelta, e L5 gira sulla
   punta;

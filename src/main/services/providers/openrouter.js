@@ -69,7 +69,20 @@
     const startSource = await keySourceOf(apiKey);
     if (PAGA_FILO.has(startSource) && !(await ammessoCoiCrediti(model, providerRouting))) throw erroreCrediti(model);
     let tettoSceso = null;
+    let keyUsed = apiKey;
+    // Un 401 sulla chiave personale: è stata spenta mentre Filo stava fermo. Chi tiene le chiavi ne chiede una nuova e
+    // la stessa richiesta riparte; se per adesso non c'è, l'errore dice perché (#3460).
     const invia = async (key, own) => {
+      const r = await inviaCon(key, own);
+      const K401 = global.SN_WALLET_MAIN;
+      if (r.status !== 401 || own || typeof K401?.chiaveRifiutata !== 'function') return r;
+      let esito = null;
+      try { esito = await K401.chiaveRifiutata(key); } catch (_) {}
+      if (esito && esito.key) { keyUsed = esito.key; return inviaCon(esito.key, own); }
+      if (esito && esito.frase) throw Object.assign(new Error(esito.frase), { code: 'NO_API_KEY', provider: 'openrouter' });
+      return r;
+    };
+    const inviaCon = async (key, own) => {
       const r = await fetch(url, makeInit(key, { own }));
       if (r.ok || r.status !== 402 || !tettoPagabile) return r;
       const n = tettoDelCredito(await r.clone().text().catch(() => ''), tettoChiesto);
@@ -79,7 +92,6 @@
       return r2;
     };
     let res = await invia(apiKey, startSource === 'own');
-    let keyUsed = apiKey;
     let keyFallback = null;
     const W = global.SN_WALLET;
     const K = global.SN_WALLET_MAIN;
@@ -111,18 +123,24 @@
         const refused = { status: res.status, detail };
         // Il rifiuto si annota DOPO il ripiego: Crediti dice che Filo ha
         // usato i crediti solo se la personale ha risposto davvero.
+        let ripiego = null;
+        keyUsed = alt.key;
         try {
-          res = await invia(alt.key, false);
+          ripiego = await invia(alt.key, false);
         } catch (e) {
           try { await K.noteOwnKeyRefusal({ ...refused, served: false }); } catch (_) {}
           contaRipiego(refused.status, 'fallito');
-          throw e;
+          // Nessun posto su cui ripiegare: il guasto da dire è quello della chiave propria, che l'utente può curare.
+          if (!e || e.code !== 'NO_API_KEY') throw e;
+          keyUsed = apiKey;
         }
-        try { await K.noteOwnKeyRefusal({ ...refused, served: res.ok }); } catch (_) {}
-        contaRipiego(refused.status, res.ok ? 'riuscito' : 'fallito');
-        keyUsed = alt.key;
-        keyFallback = { status: refused.status, from: 'own', to: alt.source || 'personal' };
-        if (!res.ok) keyFallback.failed = res.status;
+        if (ripiego) {
+          res = ripiego;
+          try { await K.noteOwnKeyRefusal({ ...refused, served: res.ok }); } catch (_) {}
+          contaRipiego(refused.status, res.ok ? 'riuscito' : 'fallito');
+          keyFallback = { status: refused.status, from: 'own', to: alt.source || 'personal' };
+          if (!res.ok) keyFallback.failed = res.status;
+        }
       }
     }
     const keySource = keyUsed === apiKey ? startSource : await keySourceOf(keyUsed);
@@ -234,6 +252,11 @@
     if (r.sort === 'latency' || r.sort === 'throughput' || r.sort === 'price') {
       p.sort = r.sort;
     }
+    const order = ordineAmmesso(r, model, ignore);
+    if (order.length) {
+      p.order = order;
+      delete p.sort;
+    }
     if (r.allowFallbacks === false) p.allow_fallbacks = false;
     // Strumenti in richiesta → solo host che li supportano davvero (#700): un host che li ignora o
     // ne rompe il JSON fa fallire il turno senza che si capisca perché. Vale per OGNI chiamata con strumenti.
@@ -248,6 +271,17 @@
     }
     if (zdrApplies(model, ownKey)) p.zdr = true;
     return Object.keys(p).length ? p : null;
+  }
+
+  // L'ordine misurato (#1371) come slug, senza gli esclusi per la chiave che paga; sotto due host non è più un ordine
+  // e resta `sort`. Gli host che non ci sono li raggiunge il ripiego del router.
+  function ordineAmmesso(r, model, ignore) {
+    if (r.sort !== 'throughput' || !Array.isArray(r.order)) return [];
+    const C = global.SN_CONST;
+    if (!C || typeof C.hostPolicyViolation !== 'function') return [];
+    const slug = r.order.filter((h) => h && h.tag && !C.hostPolicyViolation(h, model, ignore)).map((h) => h.tag.split('/')[0]);
+    const unici = [...new Set(slug)];
+    return unici.length > 1 ? unici : [];
   }
 
   // Ritenzione zero (#831): quando paga Filo, cioè con ogni chiave che non è la propria, solo host che non conservano
@@ -335,8 +369,10 @@
       method: 'POST', headers: buildHeaders(k), body: payloadFor(tetto ? { ...b, max_tokens: tetto } : b, routing, b.model, own, { tools }), signal,
     }), { model: b.model, providerRouting: routing, tettoPagabile: true, tettoChiesto: b.max_tokens || null });
     const { reasoning: _omesso, ...senzaRagionamento } = body;
+    // L'ordine non cambia chi può servire: nella chiave farebbe ripagare lo stesso rifiuto a ogni sorpasso fra host.
+    const vincoli = routing && { ...routing, order: undefined };
     const refusalKey = tools && body.reasoning
-      ? JSON.stringify([body.model, providerBlock(routing, body.model, { tools }), providerBlock(routing, body.model, { tools, ownKey: true })])
+      ? JSON.stringify([body.model, providerBlock(vincoli, body.model, { tools }), providerBlock(vincoli, body.model, { tools, ownKey: true })])
       : null;
     if (refusalKey) {
       if ((reasoningRefused.get(refusalKey) || 0) > Date.now()) return send(senzaRagionamento, apiKey);
@@ -1025,6 +1061,13 @@
     return entry.hosts || entry.pending;
   }
 
+  // Lo stesso elenco senza aspettarlo: null se non è ancora letto, e intanto la lettura parte (non con `soloMemoria`).
+  function hostGiaLetti({ apiKey, model, soloMemoria = false } = {}) {
+    if (!soloMemoria) modelHosts({ apiKey, model }).catch(() => {});
+    const hit = hostsCache.get(String(model == null ? '' : model).trim());
+    return (hit && hit.hosts) || null;
+  }
+
   // Gli host che dichiarano la ritenzione zero, dal catalogo del router: Map(id → [{ name, tag }]) o null se non si sa.
   // Serve dove il corpo non basta: l'audio, che ignora il blocco `provider`, e il perché di un «nessun host».
   const ZDR_ENDPOINT = `${MODELS_ENDPOINT.replace(/\/models$/, '')}/endpoints/zdr`;
@@ -1322,7 +1365,7 @@
   global.SN_PROVIDER_OPENROUTER = {
     listModels, complete, streamComplete, reasoningField, providerBlock, extractServedBy,
     cachedPromptTokens, cacheDetta, reasoningTokensOf, cacheWriteTokens, conPuntiDiCache, vuoleCacheEsplicita, synthesizeSpeech, transcribe, embed, decisions, lookupServedBy, keyInfo, fetchWithKey,
-    modelHosts, forgetModelHosts, hostVerdict, forgetReasoningRefusals, modelliCheRagionanoSempre, zdrApplies, zdrHostsOf,
+    modelHosts, hostGiaLetti, forgetModelHosts, hostVerdict, forgetReasoningRefusals, modelliCheRagionanoSempre, zdrApplies, zdrHostsOf,
     createToolCallAccumulator, createReasoningDetailsAccumulator, toolsFields, maxTokensField, attesaChiesta, httpError,
     ENDPOINT, MODELS_ENDPOINT, SPEECH_ENDPOINT, TRANSCRIPTIONS_ENDPOINT, EMBEDDINGS_ENDPOINT, DECISIONS_ENDPOINT,
     GENERATION_ENDPOINT, AUTH_KEY_ENDPOINT, CREDITS_ENDPOINT, ZDR_ENDPOINT,

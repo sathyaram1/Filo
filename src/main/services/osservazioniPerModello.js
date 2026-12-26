@@ -2,6 +2,7 @@
 // Libreria nata da handlers.js: niente registrazioni di messaggi qui.
 
 const PageRead = require('./pageRead');
+const { consiglioPaginaNonLetta, avvisoLettaInParte, avvisoSeguito, avvisoCopiaScaricata } = require('./avvisiPagina');
 const { storiaAiuto } = require('./storiaAiuto');
 const ContatoriServizio = require('./contatoriServizio');
 const Registro = require('./registroCambi');
@@ -916,62 +917,6 @@ function documentReadsForPrompt(actions) {
   return blocks.join('\n\n').trim();
 }
 
-// Cosa fare di una pagina che non si è lasciata leggere: il motivo decide se riprovare, passare dalla scheda o cambiare fonte.
-function consiglioPaginaNonLetta(out) {
-  const stato = Number(out.stato) || 0;
-  switch (out.errore) {
-    case 'solo-avviso':
-      return `Filo ha aperto la pagina e ha provato a chiudere l'avviso, ma della pagina si vede solo quello: non rispondere su quel testo. Di' all'utente che hai visto solo ${out.avviso === 'cookie' ? 'l\'avviso sui cookie' : 'un avviso'}, non la pagina, e se il dato serve prova un'altra fonte.`;
-    case 'rete-locale':
-      return 'È un indirizzo della rete di casa o dell\'ufficio: Filo non lo scarica. Se l\'utente l\'ha aperto in una scheda, richiamando web(leggi) con lo stesso indirizzo lo leggi da lì.';
-    case 'pericoloso':
-      return 'Il rilevatore di siti pericolosi di Filo l\'ha segnalato: non leggerlo, non proporlo all\'utente come fonte e cercane un\'altra.';
-    case 'schema':
-    case 'indirizzo':
-      return 'Serve un indirizzo http o https preso dai risultati, dall\'utente o da una pagina letta, oppure il numero di una scheda web in TAB APERTE. Le pagine di Filo non si leggono così.';
-    case 'scheda':
-      return 'Controlla il numero nell\'elenco TAB APERTE dello STATO.';
-    case 'file':
-      return 'Un file del computer si legge così solo se è aperto in una scheda (il suo numero in TAB APERTE); altrimenti leggilo con file(leggi).';
-    case 'http':
-      if (stato === 404 || stato === 410) return 'Prova un altro risultato. Non inventare il contenuto.';
-      if (stato === 401 || stato === 403 || stato === 429 || stato === 503) {
-        return 'Il sito non si lascia leggere dai programmi: se il dato serve davvero, aprilo con scheda(apri) con background: true e poi rileggilo con web(leggi), che lo legge dalla scheda; altrimenti prova un\'altra fonte. Non inventare il contenuto.';
-      }
-      return 'Prova un\'altra fonte, o riprova una volta. Non inventare il contenuto.';
-    case 'tempo':
-    case 'rete':
-      return 'Riprova una volta o prova un\'altra fonte. Non inventare il contenuto.';
-    default:
-      return 'Prova un\'altra fonte. Non inventare il contenuto.';
-  }
-}
-
-// Una lettura fermata prima della fine della pagina lo dice in ogni pezzo, anche in quello vuoto oltre l'ultimo o in una
-// prima parte senza testo: se no il modello crede di avere la pagina intera e risponde che il dato non c'è (#1307.3).
-function avvisoLettaInParte(out, { indirizzo = '', oltre = false, vuota = false } = {}) {
-  const perche = out.lettaInParte ? 'la scheda aperta è troppo grande per leggerla tutta' : 'la pagina supera i 5 MB';
-  const fine = Number(out.totale) || 0;
-  const dove = oltre ? `finisce al carattere ${fine} e oltre non c'è altro da leggere, ma la pagina continua`
-    : vuota ? 'non contiene testo, ma la pagina continua'
-      : (out.troncata ? `finisce al carattere ${fine}` : 'finisce qui sopra');
-  return `[Della pagina${indirizzo ? ` "${indirizzo}"` : ''} Filo ha solo la prima parte, perché ${perche}: la parte letta ${dove}. `
-    + `Se il dato non c'è${out.troncata && !oltre ? ' nemmeno nei pezzi che seguono' : ''}, dillo all'utente invece di `
-    + 'concludere che la pagina non lo contiene.]';
-}
-
-// La copia scaricata al posto della scheda aperta (#1307.6) lo dice sempre, qualunque sia il motivo, e una scheda letta
-// solo in parte resta detta: se no il modello risponde sulla pagina di chi non ha fatto l'accesso come se fosse la sua.
-function avvisoCopiaScaricata(out) {
-  const copia = `[Il testo qui sopra non viene dalla scheda aperta dell'utente: ${out.fonte === 'resa' ? 'viene da una copia aperta a parte' : 'è stato scaricato a parte'}, `
-    + 'forse senza il suo accesso, e può non essere quello che vede l\'utente, per esempio una pagina di accesso al posto dei suoi dati.';
-  // La prima parte vuota della scheda la dice l'avviso di sempre (#1702.1), che chiude già con cosa fare se il dato manca.
-  if (out.schedaInParte && !out.schedaNonRisponde) return `${avvisoLettaInParte({ lettaInParte: true }, { vuota: true })}\n${copia}]`;
-  const scheda = out.schedaNonRisponde
-    ? '[La scheda aperta su questa pagina non ha risposto in tempo (forse è troppo grande, o è ancora occupata).]\n' : '';
-  return `${scheda}${copia} Se il dato non c'è, dillo all'utente invece di concludere che la pagina non lo contiene.]`;
-}
-
 // La lettura di LEGGI_PAGINA (#553): dalla scheda se è aperta, se no scaricata.
 async function leggiPaginaDa(url, da, sender) {
   let r = null;
@@ -1079,10 +1024,11 @@ function pageReadsForPrompt(actions) {
     const totale = Number(out.totale) || 0;
     const da = Number(out.da) || 0;
     const fino = Number(out.fino) || 0;
+    const conSeguito = Number.isFinite(out.seguitoDa);
     if (!out.testo) {
       const inParte = out.lettaInParte || out.scaricataInParte;
       if (totale > 0 && da >= totale) {
-        blocks.push(inParte
+        blocks.push(conSeguito ? avvisoSeguito(out, { indirizzo, dove: 'oltre' }) : inParte
           ? avvisoLettaInParte(out, { indirizzo, oltre: true })
           : `[La pagina "${indirizzo}" finisce al carattere ${totale}: non c'è altro da leggere.]`);
       } else if (inParte) {
@@ -1113,24 +1059,24 @@ function pageReadsForPrompt(actions) {
     }
     const { parziale, testo } = lettura;
     const finoQui = parziale ? da + testo.length : fino;
-    const meta = [{ scheda: 'letta dalla scheda aperta', resa: 'aperta a parte, il testo che si vede' }[out.fonte] || 'scaricata'];
+    // Quanto di questo pezzo viene dalla lettura vera: il resto è della copia scaricata, e sta in una busta sua.
+    const letti = conSeguito ? Math.max(0, Math.min(testo.length, out.seguitoDa - da)) : testo.length;
+    const meta = [(letti > 0 && { scheda: 'letta dalla scheda aperta', resa: 'aperta a parte, il testo che si vede' }[out.fonte]) || 'scaricata'];
     if (out.tipo === 'application/pdf') meta.push(out.pagine ? `un PDF di ${out.pagine} ${out.pagine === 1 ? 'pagina' : 'pagine'}` : 'un PDF');
     if (da > 0 || out.troncata || parziale) meta.push(`caratteri da ${da} a ${finoQui} su ${totale}`);
-    let blocco = `[Pagina web (${meta.join(', ')})]\n`
-      + E.imbustaCampi({
-        tipo: 'PAGINA_WEB',
-        campi,
-        corpo: testo,
-        conIntestazione: true,
-        max: PageRead.MAX_TEXT_CHARS + 4000,
-      });
+    const busta = (corpo) => E.imbustaCampi({ tipo: 'PAGINA_WEB', campi, corpo, conIntestazione: true, max: PageRead.MAX_TEXT_CHARS + 4000 });
+    let blocco = `[Pagina web (${meta.join(', ')})]`;
+    if (letti > 0) blocco += `\n${busta(testo.slice(0, letti))}`;
+    if (letti < testo.length) blocco += `\n${avvisoSeguito(out, { dove: 'qui' })}\n${busta(testo.slice(letti))}`;
     if (parziale) {
       blocco += `\n${ripartizione({ fino: finoQui })}`;
     } else if (out.troncata) {
       blocco += `\n[Letto fino al carattere ${fino} su ${totale}: la pagina continua. Se il dato che cerchi non è qui sopra, `
         + `richiama web(leggi) con lo stesso url e da: ${fino}.]`;
     }
-    if (out.lettaInParte || out.scaricataInParte) blocco += `\n${avvisoLettaInParte(out)}`;
+    if (conSeguito) {
+      if (letti === testo.length) blocco += `\n${avvisoSeguito(out, { dove: 'poi' })}`;
+    } else if (out.lettaInParte || out.scaricataInParte) blocco += `\n${avvisoLettaInParte(out)}`;
     if (out.video && out.video.nota) blocco += `\n${E.perCanaleSistema(out.video.nota)}`;
     if (out.copiaScaricata || out.schedaNonRisponde) blocco += `\n${avvisoCopiaScaricata(out)}`;
     if (out.soloJavaScript) {
@@ -1826,6 +1772,25 @@ function toolResultText({ action, res, rendered }, giro = null) {
     if (o.rimessa) return `Rimessa nel filo, al suo posto nel tempo. Ora si rilegge con filo(cerca) e l'id ${action.id}.\n${titolo}`;
     return 'Conversazione NON toccata.';
   }
+  if ((type === 'TOGLI_APPUNTI' || type === 'RIMETTI_APPUNTI') && res.output && !res.needsConfirm) {
+    const o = res.output;
+    if (o.trovate === 0) {
+      const inVista = `Nella cronologia ci sono ${o.inVista} voci in vista e ${o.nascoste} nascoste.`;
+      return type === 'RIMETTI_APPUNTI' ? `Nessuna voce nascosta corrisponde: niente da rimettere. ${inVista}`
+        : `Nessuna voce corrisponde: niente tolto. ${inVista} Non dire che è stata tolta: chiedi all'utente quale intende (tipo, una parola che contiene).`;
+    }
+    const quali = action._quali || 'delle voci';
+    if (o.rimesse) return `Rimesso in vista nella cronologia degli appunti: ${quali}.`;
+    const altre = action._altre > 0 ? ` Ne corrispondono altre ${action._altre}, rimaste in vista: dillo.` : '';
+    // Tolta dalla cronologia non vuol dire tolta dagli appunti del computer: chi toglie una password lo deve sapere.
+    const ancora = ' Se è l\'ultima cosa copiata, «Incolla» la incolla ancora finché l\'utente non copia altro: diglielo.';
+    if (o.cancellate) return `Cancellato per sempre dalla cronologia degli appunti: ${quali}.${altre}${ancora}`;
+    if (o.nascoste) {
+      return `Nascosto dalla cronologia degli appunti: ${quali}.${action._incerta ? ' Nessuna voce ha la forma di una password: è l\'ultima parola copiata, dillo e offri di rimetterla.' : ''}${altre}`
+        + ` Resta sul computer, nascosta: l'utente la rimette in vista o la rimuove da Impostazioni → Sicurezza, o chiedendotelo (filo(rimetti_appunti)).${ancora}`;
+    }
+    return 'Cronologia degli appunti NON toccata.';
+  }
   if (type === 'VAI_ALLA_CHAT' && res.output && !res.needsConfirm) {
     const o = res.output;
     if (o.trovata === false) return 'Nessuna conversazione con quell\'id nel filo. Se serve rifai filo(cerca) e usa un id preso da lì, mai inventato.';
@@ -1848,7 +1813,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
       + 'Nella risposta di\' in una frase cosa hai tolto e che per ridarlo basta rispondere «Consenti» quando il sito lo richiede.';
   }
   if (type === 'MODIFICA_SVEGLIA' && res.output && Array.isArray(res.output.updated)) {
-    return res.output.updated.length ? `Spostate:\n${nomiSalvati(res.output.updated)}` : 'Nessuna sveglia o timer corrispondeva: niente da spostare. Non ripetere uguale: chiedi all\'utente quale intende.';
+    return require('./esitoSveglie').esitoPerModello(action, res.output, nomiSalvati);
   }
   if ((type === 'VOLUME' || type === 'BLUETOOTH' || type === 'WIFI') && res.output) return esitoSistemaPerModello(res.output);
   if (type === 'ORDINA_DESKTOP' && res.output) return require('./iconeDesktop').esitoPerModello(res.output);
@@ -1904,6 +1869,10 @@ function toolResultText({ action, res, rendered }, giro = null) {
       + 'interromperebbe questa risposta. Diglielo in una riga. Sotto la tua risposta l\'utente ha il bottone «Chiudi la '
       + 'conversazione»: lo scambio resta nella home e il suo messaggio dopo ne comincia una nuova. Non promettergli che la '
       + 'home si svuota o si ricarica.';
+  }
+  if (type === 'COMANDO_FINESTRA' && res.executed && res.output && res.output.gia) {
+    const riga = globalThis.SN_RIGHE_ATTIVITA.riga({ ...action, type, _executed: true, _output: res.output });
+    return `${riga.text}: non è cambiato niente. Dillo in una riga, senza dire di averlo fatto tu.`;
   }
   if (type === 'ONBOARDING' && res.executed && res.output && res.output.sceltaContatori) {
     return `Sotto la tua risposta l'utente vede Sì e No dei contatori anonimi (adesso sono ${res.output.attivi ? 'accesi' : 'spenti'}) `

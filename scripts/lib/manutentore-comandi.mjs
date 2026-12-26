@@ -14,6 +14,7 @@ import { FASI as FASI_MIGRAZIONE, USO_FILA } from './fila-migrazione.mjs';
 import { leggiIndice, leggiSchede, leggiNonFidati, fileProbabiliDi } from '../schede.mjs';
 import { righeAttese } from './stato-attese.mjs';
 import { giorniInterventi, righeCosti, righeFermi, righeInterventi } from './manutentore-fermi-costi.mjs';
+import { rigaCorsia } from './manutentore-fusioni.mjs';
 import { righePosti } from './manutentore-posti.mjs';
 import { USO_MODELLI, comandoModelli } from './manutentoreModelli.mjs';
 import { USO_COMPITO, richiestaCompito, rigaCompito } from './manutentore-compito.mjs';
@@ -22,7 +23,6 @@ import { datiBilanci, datiDelPacchetto, datiSblocca, eCompito, filtroDaArgomenti
 import { canaleIndicazione, chiama, controlloPriorita, prioritaAttuali, rifiuto, SENZA_CREDENZIALE, tutteLeSchede } from './manutentore-canale.mjs';
 import { contoCache, contoRifiuti, contoSessioni, richiestaRapporti, righeCache, righeCosto, righeRifiuti, righeSessioni } from './manutentore-rapporti.mjs';
 import { bloccatiNellOrdine, conAtteseLocali, conNonFidati, conNumeri, domandeFerme, indiceDalServer, nomeCanale, numeriDellIndice, rifiutatiNellOrdine, rigaBloccato, rigaFuori, rigaLavoro, rigaOrdine, rigaRamo, rigaSchedaServer, righeProgramma, righeSpesa, righeStato, senzaChiusi, TESTO_CHIUSO, testoIncroci, testoIntero, testoPiccolo, testoTaccuino, titoloRami } from './manutentore-contesto.mjs';
-import { bloccoDaRiscrivere, contestoRedattore, controllaNovita, indiceCapacita } from './manutentore-novita.mjs';
 import '../../src/shared/feedbackAttese.js';
 import '../../src/shared/prioritaTre.js';
 
@@ -140,13 +140,14 @@ export const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <bigliet
   sveglia-tra <minuti> [--perche "…"] | sveglia-togli | segnali-letti
   account <A|B> spento|acceso | account primo <A|B|alterna> | routine spente|accese
   recap [giorno] | recap scrivi - [--giorno YYYY-MM-DD]
-  novita | novita consegna <file.json> | chat [--stampa]
+  chat [--stampa]
   feedback "<titolo>" - [--priorita P] [--server]   (testo da stdin; --server: il codice sta nel server) | domanda <file.json> | domanda-fine <ruolo> - | --togli
   registro [parole] | spesa | reset <A|B> [annulla]   (l'owner ha resettato la settimana dell'account su claude.ai)
   fermi | costi | interventi [--giorni G]   (fermi sull'owner per tipo ed età; spesa a consumo e costo di un risveglio; cosa ha fatto l'owner)
   posti                                    (posti, lista d'attesa, credito Anthropic, freno comune, soglie della settimana)
   l5 | l5 approva <id> | l4 | l4 salta <N> <sha> | l4 rimanda <N> <sha> -   (L5 e controllo bocciato: solo lavori fidati a catena pulita)
   bilanci [--cap3 N] [--cap2 N] [--cap1 N] [--tetto N] | passa <N> [perché]   (giri finiti: fallo passare con un figlio)
+  corsia <N> | corsia togli                (fusioni ferme: #N, fidato e coi controlli passati, davanti nella fila delle fusioni; uno alla volta)
   transizione [--applica]                  (solo l'owner: le priorità 2 scendono a 1; senza --applica conta e basta)
 ${USO_MODELLI}`;
 
@@ -604,29 +605,6 @@ export const COMANDI = Object.freeze({
       return esito(r, () => fogli.map((f) => `## ${f.giorno}\n\n${f.testo}`).join('\n\n') || 'Nessun recap.');
     },
   },
-  novita: {
-    valida: ([, a, b]) => (a === 'consegna' && !b ? 'novita consegna vuole il file JSON della riscrittura' : ''),
-    async esegui({ argv, arg, cred, root }) {
-      let consegna = null;
-      if (arg === 'consegna') {
-        try { consegna = JSON.parse(readFileSync(resolve(String(argv[2] || '')), 'utf8')); } catch (e) { console.error(`RIFIUTATO: il file della consegna non si legge come JSON (${e.message}).`); return 1; }
-      }
-      // Le righe del commit che la pubblicazione costruirà: con quelle di un main più avanti la riscrittura verrebbe scartata.
-      const sha = consegna && typeof consegna.commit === 'string' && /^[0-9a-f]{7,40}$/.test(consegna.commit) ? consegna.commit : '';
-      const [bl, sc, st] = [await bloccoDaRiscrivere(root, sha), await tutteLeSchede(cred, { deposito: true }), await chiama(cred, 'stato')];
-      if (sc.ok === false) return esito(sc);
-      if (st.ok === false) return esito(st);
-      const ordine = st.ordine || [];
-      if (bl.errore) { console.error(`RIFIUTATO: ${bl.errore}.`); return 1; }
-      const blocco = bl.blocco;
-      if (!blocco) { console.error('RIFIUTATO: non trovo il blocco in cima alle novità.'); return 1; }
-      if (arg !== 'consegna') { console.log(contestoRedattore({ blocco, capacita: await indiceCapacita(root), schede: sc.schede, ordine, commit: bl.commit, motivo: bl.motivo })); return 0; }
-      const c = controllaNovita(consegna, { blocco, schede: sc.schede, ordine });
-      if (!c.ok) { console.error(`RIFIUTATO, non consegnato:\n- ${c.errori.join('\n- ')}`); return 1; }
-      const r = await chiama(cred, 'novita', c.novita);
-      return esito(r, (x) => `Novità della ${x.versione} accettate dal server (${x.righe} righe): escono con la prossima pubblicazione, al posto delle righe che hai letto.`);
-    },
-  },
   chat: { valida: validaFiltro, esegui: contesti },
   transizione: {
     // La discesa delle 2 a 1 (SPEC-MANUTENTORE § 2) è dell'owner, una volta: a secco finché non dice --applica.
@@ -764,6 +742,14 @@ export const COMANDI = Object.freeze({
       const testo = senzaOpzioni(argv.slice(2)).join(' ').trim();
       const r = await chiama(cred, 'passa', { numero: numeroDi(arg), ...(testo ? { testo } : {}) });
       return esito(r, (x) => `#${x.numero} passa al controllo di sicurezza${x.figli && x.figli.length ? `; quello che resta va in ${x.figli.join(', ')}` : ''}.`);
+    },
+  },
+  corsia: {
+    valida: ([, a]) => (a === 'togli' ? '' : num(a, 'corsia')),
+    async esegui({ arg, cred }) {
+      const togli = arg === 'togli';
+      const r = await chiama(cred, togli ? 'corsia.togli' : 'corsia', togli ? {} : { numero: numeroDi(arg) });
+      return esito(r, (x) => rigaCorsia(x, togli));
     },
   },
   quanto: {

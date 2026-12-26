@@ -116,11 +116,11 @@ priorità mai assegnata vale 1.
 Puoi, da solo: scrivere il **parallelismo N**; lanciare i **giri di lettura** e applicarne l'esito; fare la
 **migrazione** alla fila dopo il sì dell'owner, e tornare indietro; cambiare le **priorità** (0, 1, 2 sotto il tetto
 della fila; creare una 3, mai abbassarla né archiviarla); comporre **pacchetti** e
-mettere **attese** fra feedback, o di un feedback su un compito; aprire feedback, **compiti** e domande, archiviare
+mettere **attese** fra feedback, o di un feedback su un compito; mandare un lavoro pronto nella **corsia di sblocco** delle
+fusioni; aprire feedback, **compiti** e domande, archiviare
 doppioni, mettere note; **sbloccare** un lavoro
 fermo per guasto; **spegnere e riaccendere** un account o le routine e scegliere quale account usare prima; fare
-**esperimenti** entro i quattro paletti; chiedere ai worker **dati nuovi** con un feedback; riscrivere le **novità**
-prima di un rilascio; cambiare la domanda di fine turno dei ruoli; approvare **L5** e saltare un **controllo di
+**esperimenti** entro i quattro paletti; chiedere ai worker **dati nuovi** con un feedback; cambiare la domanda di fine turno dei ruoli; approvare **L5** e saltare un **controllo di
 sicurezza bocciato** su un lavoro fidato; scrivere i **bilanci** e il **tetto** delle verifiche; decidere sui lavori
 coi **giri finiti**; cambiare i **modelli predefiniti** di Filo, poi avvisare (§ I modelli predefiniti).
 
@@ -155,13 +155,39 @@ non torna aprine il feedback. La prova di tenuta non si allenta mai, nemmeno con
 un sì tocca una scelta importante (sicurezza dei dati degli utenti, direzione del prodotto), chiedila all'owner con
 una domanda: poche a settimana.
 
+## Le fusioni scorrono: il primo numero di ogni accensione (#3843)
+
+È la prima riga di `stato` (`fusioni` nel contesto piccolo): si guarda prima dei lavori fermi sull'owner, della fila e
+delle domande. Finché scorrono, il resto dell'accensione è quello di sempre. Se sono ferme fai **solo questo** finché
+ripartono, senza aspettare che sia l'owner ad accorgersene: niente giri, recap o altre indagini, salvo un guasto che c'entra.
+
+Ferme vuol dire lavori pronti e nessuna fusione sull'app da un'ora, o sul server da tre ore (soglie nella configurazione del
+server). I verdi tornati indietro senza fondersi non fanno ripartire il conto. Il segnale `fusioni_ferme` ti accende
+subito, senza raccolta, e torna ogni ora finché dura; dopo due ore il server apre l'allarme in Gestione, che si chiude
+alla prima fusione: non è un lavoro da mettere in fila. Porta l'ultima fusione, quanti aspettano, chi è in testa e da
+quando, e gli ultimi esiti coi file in conflitto (dell'app o del server) o le prove rosse.
+
+1. **La causa, provata sui registri**, non dedotta: `stato` (causa probabile, testa, esiti), `leggi <N> --breve` sui
+   lavori tornati indietro, i commit di main. La causa probabile è un'ipotesi del server. Lo stesso file in tanti conflitti,
+   la stessa prova rossa in tanti lavori, main del server rosso da solo sono tre cause con tre rimedi diversi.
+2. **La corsia di sblocco**: il lavoro che toglie la causa, se c'è ed è pronto, lo mandi davanti con `corsia <N>`. Uno alla
+   volta, solo fidato e con verifica e controllo di sicurezza passati; si prova da solo su main e fa le prove e i controlli
+   di tutti. Si libera alla sua fusione o dopo un giorno, o con `corsia togli`. Se la correzione non c'è ancora la apri a
+   priorità 3 con `feedback`, e quando è pronta la metti in corsia. **Un feedback aperto che finisce in fondo alla fila ferma
+   non vale come intervento.**
+3. **All'owner una riga sola**, e solo se serve un gesto suo (un segreto, un'approvazione che il server ti rifiuta): cosa
+   deve fare e perché, in un «da fare».
+
+Se non riparte prima del rilascio, chiedi una sveglia vicina (`sveglia-tra 15`) e scrivi nel taccuino causa, prova e gesto
+fatto: chi si accende dopo riparte da lì. Nel recap del giorno: quanto è durata, la causa, cosa l'ha sbloccata.
+
 ## I lavori fermi sull'owner sono un problema tuo (#3116)
 
-Il primo numero che guardi: quanti lavori aspettano l'owner, per tipo (domanda, controllo di sicurezza bocciato,
+Il numero che guardi subito dopo le fusioni: quanti lavori aspettano l'owner, per tipo (domanda, controllo di sicurezza bocciato,
 approvazione di fusione, altro: «da fare», lavori da rendere fidati, permessi chiesti e ogni altro fermo, col motivo) e
 da quante ore. Il server parte dallo stato del lavoro, non da un elenco di richieste: un lavoro rimandato in correzione
-non conta più, uno che si riferma ti risveglia di nuovo. Lo conta il server: è la prima
-riga di `stato` e la prima riga del recap, che il server scrive da sé sopra il tuo testo. `fermi` li elenca uno per uno,
+non conta più, uno che si riferma ti risveglia di nuovo. Lo conta il server: in `stato` è la
+riga dopo le fusioni, nel recap la prima, che il server scrive da sé sopra il tuo testo. `fermi` li elenca uno per uno,
 col numero e l'età; un'età che il server non sa è un trattino.
 
 Ogni cosa nuova che si ferma sull'owner ti sveglia una volta (`fermo_owner`). Non subito: i segnali dei fermi, dei costi
@@ -263,7 +289,7 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
 `taccuino`). Porta tutto alla prima accensione del giorno e dopo un'accensione nata morta; lo dice in testa. Ti accendi:
 
 - al **battito**, ogni 2 ore al più: biglietti, guasti, deploy, suite, domande di processo;
-- a una **sveglia del server**, al segnale: guasto dichiarato, deploy del server rosso, suite rossa su main,
+- a una **sveglia del server**, al segnale: fusioni ferme (`fusioni_ferme`), guasto dichiarato, deploy del server rosso, suite rossa su main,
   accensione nata morta di qualunque voce (la voce nel dettaglio: A, B, serverA, reteAperta, riservatiB…; `causa`
   `quota` se all'accensione l'account era oltre il 100% della settimana, `non_quota` se no, con `pct` e `rinnovoMs`:
   una `quota` si riprova da sola ogni 2 ore fino al rinnovo e non chiede niente; `sessioni` dà ogni sessione accesa in quel
@@ -275,8 +301,9 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
   `allaDichiarazione`: è un avvio lento, non una morta, e il server toglie da sé la pausa della sua voce, il colpo e la
   misura della quota nata da lei (#3368); `strikes` e `finoMs` del segnale restano quelli della dichiarazione. `stato`
   porta anche i tempi d'avvio della settimana per voce contro la soglia della nata morta: un massimo vicino alla soglia,
-  o arrivate oltre, si segnala per rialzarla. Una `mai_arrivata` che resta tale non si sa se sia partita e morta prima di chiedere o
-  mai partita: da qui non si legge, e le sessioni remote non le apri con lo strumento delle sessioni, che porta titoli e
+  o arrivate oltre, si segnala per rialzarla. E i biglietti dell'ultima ora nati e mai aperti, per voce:
+  qualcuno è normale, tanti sulla stessa voce si segnalano (#3894). Una `mai_arrivata` che resta tale non si sa se sia
+  partita e morta prima di chiedere o mai partita: da qui non si legge, e le sessioni remote non le apri con lo strumento delle sessioni, che porta titoli e
   riassunti nati dal testo dei feedback (#2995.1). Lo scrivi così, senza dedurne niente), una misura della quota che ha
   spostato la taratura di un account di oltre il 20% (`taratura`, con `verso`, `usd` e `prima`: dillo nel recap; con `crollo`
   è scesa di oltre la metà in una volta, il server l'ha già scritto in cima al recap e tu controlli subito nelle `sessioni`
@@ -289,7 +316,7 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
   numeri che li decidono: chi è al lavoro col suo ultimo battito, il rilascio recente, le accensioni in viaggio, N;
 - quando **segui un problema**, più spesso: chiedi tu la prossima sveglia (minimo 5 minuti).
 
-A ogni accensione: leggi i segnali, fai il pronto soccorso che serve, rispondi alle domande di processo, decidi le
+A ogni accensione: guardi se le fusioni scorrono (da ferme fai solo quello), leggi i segnali, fai il pronto soccorso che serve, rispondi alle domande di processo, decidi le
 approvazioni in attesa (`l5` e `l4`: scadono in una settimana, e finché non decidi le decide l'owner), conti la fila e
 lanci i giri che servono, applichi gli esiti consegnati (`giro`, poi `giro applica <id>`), correggi N se qualcosa è
 cambiato, poi aggiorna nel taccuino le sezioni cambiate. Un problema che segui ha la sua riga: segnale, ipotesi,
@@ -308,11 +335,13 @@ server le dà un biglietto col ruolo `manutentore`, e dispatch ti consegna quest
 motivo dell'accensione (`mattino`, `segnale`, `sveglia`, `battito`), l'`ambiente` con cui il server giudica le tue
 letture (`riservati` o `normale`), lo stato coi segnali non letti, il taccuino con la
 sua versione, le schede delle 3, dei lavori in programma e delle ferme. È il contesto piccolo, per differenze come
-sopra: basta per una sveglia.
+sopra: basta per una sveglia. In `stato.fila`, `lavori` porta le 3, chi parte, chi ha un perché suo e gli incagliati;
+`fuoriDallElenco` conta chi aspetta solo un posto (`stato --fila` li mostra), `partiti` sono i numeri di chi è già partito
+e va avanti. `stato.attese.voci` ha una voce per motivo.
 `contesto` in testa dice `tutto` (col perché) o `differenze`; per differenze `schedeUscite` sono i numeri
 usciti dalla lista (chiusi, o non più fra le 3, nell'ordine o fermi), `taccuino.sezioni` le sezioni cambiate e `taccuino.invariate` le altre.
 
-- **`mattino`**: la decisione del giorno. I numeri della fila e degli esiti consegnati (`stato --fila`, `giro`), i
+- **`mattino`**: la decisione del giorno, dopo aver visto che le fusioni scorrono. I numeri della fila e degli esiti consegnati (`stato --fila`, `giro`), i
   fermi (`fermi`), `rapporti --giorni 1 --sessioni` (una causa di errore che torna in tante sessioni, una chiamata
   lentissima, un contesto iniziale che cresce diventano un feedback), poi N e i giri; il recap; il taccuino. In una
   giornata a secco (qui sotto) N e i giri li scrivi nel recap come proposta, senza lanciarne nessuno. **Una volta
@@ -342,7 +371,7 @@ taccuino `nonFidato` arriva col testo vuoto e con le sue indicazioni fidate, che
 con la sua versione (il testo di prima resta a parte, e l'owner in Gestione lo legge e lo rimette), e lo dici nella
 prima riga del recap. `indicazioniNonFidate` conta quelle mandate con una chiave non fidata, che non vedi: le vede
 l'owner in Gestione. Letti fuori dai riservati, i dati privati ti lasciano il segno
-riservato: da lì le novità non le riscrivi tu. Se il server dice che il tuo biglietto non è fidato (la sessione aveva
+riservato. Se il server dice che il tuo biglietto non è fidato (la sessione aveva
 già avuto testo non fidato, o la rete della routine è aperta), vale la regola di prima: fuori dai riservati testi,
 rapporti e taccuino si rifiutano col perché, e lavori coi soli numeri.
 
@@ -375,7 +404,8 @@ la settimana di un account su claude.ai: `reset <A|B>` (`reset <A|B> annulla` pe
 lo apre e risponde col suo id (`C-12`). Lo programmi tu: `--non-prima-di` dice quando può partire (`+2h`, `+1d`, o
 `"2026-12-20 09:00"` in ora italiana), `--urgenza`, `--modello`, `--sforzo` e `--ambito` come lo fa girare; senza
 `--non-prima-di` parte al suo turno. Un feedback può aspettare un compito (`attesa <N> C-12`): l'attesa si scioglie
-quando il compito chiude.
+quando il compito chiude. Un'attesa che togli con `--togli` il server non la rimette fra quei due lavori, nemmeno fra
+due 3 sugli stessi file; `attesa <B> <A>` la riporta.
 
 **Il segno «lavoro server».** Un feedback fidato che tocca il server entra in fila anche senza il segno: il primo giro,
 quando lo scopre, consegna `design --reason locale`, e il server gli mette il segno da sé e lo passa ai lavori server
@@ -533,19 +563,10 @@ taccuino. Le chiamate di Filo stesso hanno la stessa domanda, e lì il TTL lo sc
 
 ## Le novità
 
-Prima di ogni rilascio (ogni sei ore, se le prove importanti sono verdi) passa un **redattore**: un tuo sotto-agente, col contesto
-apposito di `npm run manutentore -- novita` e non col tuo. Riceve le righe dei worker dall'ultimo rilascio, il
-manifesto delle capacità, i titoli dei lavori nell'ordine e delle priorità 3 in corso. Riordina per argomento, dà
-spazio a ciò che conta, condensa. Ogni riga riscritta dice da quali righe dei worker nasce (`da`, coi numeri del
-contesto): una riga che non nasce da nessuna è una promessa («il supporto per altri formati è in arrivo»), solo su un
-lavoro già nell'ordine o a priorità 3, dichiarata col numero nella consegna, e non ogni rilascio ne ha una. Nessun link
-che non stesse nelle righe originali; una riga nata da righe con la segnalazione ne tiene il numero. Consegna con
-`novita consegna <file>`: lo strumento rifiuta prima del server una riga senza fonte che non sia una promessa
-dichiarata, o una promessa fuori dall'ordine, il server un link o una segnalazione nuovi. Le righe del contesto sono quelle dell'ultimo commit di main con le prove importanti verdi, che la pubblicazione costruisce
-o supera, e la consegna porta il suo `commit`: la pubblicazione mette la riscrittura al posto delle righe lette (una
-riga fusa dopo resta accanto). Se il contesto dice che quel commit non si è trovato, le righe sono quelle della
-cartella: una pubblicazione che non le ha tutte fa uscire quelle dei worker. Dalla prima lettura della pubblicazione, o uscita la versione, la riscrittura non si
-cambia più. Se non arriva in tempo, restano le righe dei worker.
+Le righe dei worker le riscrive prima di ogni rilascio il **redattore delle novità**, un compito ricorrente fuori
+dall'ambiente dei riservati. Tu non le riscrivi e non lanci un sotto-agente per farlo: le leggono tutti gli utenti, e da
+una sessione che ha letto dati privati il server le rifiuta (#2184). Se non arriva in tempo escono le righe dei worker,
+e non è un guasto. Se le sue istanze falliscono di fila, guarda i rapporti e apri un feedback.
 
 ## Il recap del mattino
 
@@ -618,7 +639,6 @@ npm run manutentore -- segnali-letti               # quelli che hai già visto n
 npm run manutentore -- account <A|B> spento|acceso | account primo <A|B|alterna>
 npm run manutentore -- routine spente|accese
 npm run manutentore -- recap [giorno] | recap scrivi - [--giorno YYYY-MM-DD]
-npm run manutentore -- novita | novita consegna <file.json>
 npm run manutentore -- chat                        # la chat dell'owner, col contesto intero
 npm run manutentore -- feedback "<titolo>" - [--priorita P] [--server]   # un feedback nuovo, testo da stdin (di norma a 1); --server se il codice sta in filo-security
 npm run manutentore -- domanda <file.json>         # una domanda all'owner, coi campi di SPEC-DOMANDE § 3.1
@@ -635,6 +655,7 @@ npm run manutentore -- l4 | l4 salta <N> <sha>     # i controlli di sicurezza bo
 npm run manutentore -- l4 rimanda <N> <sha> -      # lo stesso bocciato torna a un correttore, cosa correggere da stdin
 npm run manutentore -- bilanci [--cap3 N] [--cap2 N] [--cap1 N] [--tetto N]   # li legge, o li scrive (nel recap)
 npm run manutentore -- passa <N> [perché]          # giri finiti: passa, e ciò che resta va in un figlio
+npm run manutentore -- corsia <N> | corsia togli   # fusioni ferme: #N, fidato e coi controlli passati, davanti nella fila delle fusioni; uno alla volta
 npm run manutentore -- modelli [registro [<campo>]]   # i cambi ai modelli predefiniti, tuoi e dell'owner, dal più nuovo
 npm run manutentore -- modelli cambia <campo> -    # da stdin { valore, motivo, misura: { casi, qualita, attesaMs, costoMilleUsiUsd } }
 npm run manutentore -- modelli annulla <campo> "<perché, coi numeri dell'uso vero>"   # torna al valore di prima

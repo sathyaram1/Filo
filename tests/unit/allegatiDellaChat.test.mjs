@@ -125,6 +125,66 @@ test('un AVIF indicato in due modi parte una volta; una foto diversa accanto a u
   }
 });
 
+// #1830.4 — la stessa misura non basta: quale immagine viene da quale file lo dice l'ordine del messaggio.
+test('due foto ridisegnate con la stessa misura nello stesso messaggio partono tutte e due', async () => {
+  const storage = require('../../src/main/shim/storage');
+  const incognito = storage.inIncognito;
+  storage.inIncognito = () => false;
+  const rifatta = (segno) => {
+    const b = Buffer.concat([Buffer.from(PNG.split(',')[1], 'base64'), Buffer.from(segno)]);
+    b.writeUInt32BE(160, 16);
+    b.writeUInt32BE(160, 20);
+    return `data:image/png;base64,${b.toString('base64')}`;
+  };
+  const [prima, seconda] = ['prima.avif', 'seconda.avif'].map((n) => join(dir, n));
+  for (const f of [prima, seconda]) copyFileSync(new URL('../fixtures/provenienza/xmp-ai.avif', import.meta.url), f);
+  const conUna = `queste\nFile: ${prima}`;
+  const messages = [
+    { role: 'user', ts: 'b1', text: `${conUna}\nFile: ${seconda}`, images: 2 },
+    { role: 'user', ts: 'b2', text: conUna, images: 2 },
+  ];
+  globalThis.SN_FILO_CHATS = { get: async (id) => (id === 'c1' ? chat : { id, messages }) };
+  const id = async (chatId, allegati) => (await Allegati.voci({ allegati }, chatId)).voci.map((v) => v.id);
+  try {
+    CF.ricordaImmagini('c-pari', 'b1', [rifatta('a'), rifatta('b')]);
+    assert.deepEqual(await id('c-pari', ['1', seconda]), ['immagine:1', `file:${seconda}`]);
+    assert.deepEqual(await id('c-pari', ['2', prima]), ['immagine:2', `file:${prima}`]);
+    assert.deepEqual(await id('c-pari', ['1', prima]), ['immagine:1']);
+    assert.deepEqual(await id('c-pari', ['1', '2', prima, seconda]), ['immagine:1', 'immagine:2']);
+    // Una incollata accanto non ha un percorso: con la stessa misura non si sa quale delle due sia il file.
+    CF.ricordaImmagini('c-pari2', 'b2', [rifatta('c'), rifatta('d')]);
+    assert.deepEqual(await id('c-pari2', ['3', prima]), ['immagine:3', `file:${prima}`]);
+    // Di misura diversa sì, qualunque posto abbia.
+    CF.ricordaImmagini('c-pari3', 'b2', [PNG, rifatta('d')]);
+    assert.deepEqual(await id('c-pari3', ['4', prima]), ['immagine:4']);
+  } finally {
+    for (const c of ['c-pari', 'c-pari2', 'c-pari3']) CF.dimentica(c);
+    storage.inIncognito = incognito;
+  }
+});
+
+test('le misure di PNG e JPEG le legge un lettore solo, anche con byte di riempimento e marcatori senza lunghezza', () => {
+  const { puoEssereIlRidisegno: stessa } = require('../../src/main/services/misureFoto.js');
+  const { pixelDichiarati } = require('../../src/main/services/improntaPixel.js');
+  const M = globalThis.SN_MISURE_IMMAGINE;
+  const url = (b) => `data:image/x;base64,${b.toString('base64')}`;
+  const sof = [0xff, 0xc0, 0, 17, 8, 1, 0, 0, 32, 3]; // 32 x 256
+  const ico = Buffer.from([0, 0, 1, 0, 1, 0, 32, 0, ...Array(14).fill(0)]);
+  for (const mezzo of [[], [0xff, 0xff], [0xff, 0x01], [0xff, 0xd0, 0xff, 0xe0, 0, 4, 0, 0], [0, 0]]) {
+    const b = Buffer.from([0xff, 0xd8, ...mezzo, ...sof]);
+    assert.deepEqual(M.di(b), { w: 32, h: 256, componenti: 3 }, String(mezzo));
+    assert.equal(pixelDichiarati(b), 32 * 256, String(mezzo));
+    assert.equal(stessa(url(b), url(ico)), true, String(mezzo));
+  }
+  assert.deepEqual(M.di(Buffer.from(PNG.split(',')[1], 'base64')), { w: 1, h: 1 });
+  assert.equal(M.di(Buffer.alloc(0)), null);
+  assert.equal(pixelDichiarati(Buffer.from('ciao')), 0);
+  // Nessun altro file si rilegge l'intestazione di un JPEG da sé per le misure.
+  for (const f of ['main/services/misureFoto.js', 'main/services/improntaPixel.js', 'shared/marchiInvisibili.js']) {
+    assert.doesNotMatch(readFileSync(new URL(`../../src/${f}`, import.meta.url), 'utf8'), /0xc[048c]|IHDR' *\)/, f);
+  }
+});
+
 test('le misure di BMP, icone e JPEG si leggono dai byte, e una foto grande si confronta rimpicciolita', () => {
   const { puoEssereIlRidisegno: stessa } = require('../../src/main/services/misureFoto.js');
   const url = (b) => `data:image/x;base64,${b.toString('base64')}`;

@@ -267,8 +267,8 @@
     },
     COMANDO_FINESTRA: {
       via: ['scheda', 'finestra'],
-      description: 'un controllo della finestra di Filo (account apre solo il menu; tastiera: quella su schermo).',
-      properties: { comando: S({ enum: ['fullscreen', 'minimize', 'home', 'settings', 'apps', 'account', 'sidebar', 'sidebar_close', 'sidebar_lock', 'sidebar_unlock', 'aiuto', 'tastiera', 'tastiera_chiudi'] }) },
+      description: 'un controllo della finestra di Filo (account apre solo il menu; tastiera: quella su schermo) o di uno scaricamento (cerca: il suo nome).',
+      properties: { cerca: S(), comando: S({ enum: ['fullscreen', 'maximize', 'restore', 'minimize', 'normal_window', 'close', 'quit', 'download_pause', 'download_resume', 'download_cancel', 'download_link','home', 'settings', 'apps', 'account', 'sidebar', 'sidebar_close', 'sidebar_lock', 'sidebar_unlock', 'aiuto', 'tastiera', 'tastiera_chiudi'] }) },
       required: ['comando'],
     },
 
@@ -326,8 +326,9 @@
     },
     MODIFICA_SVEGLIA: {
       via: ['promemoria', 'modifica'],
-      description: 'sposta una sveglia (orario "HH:MM", ripeti) o cambia la durata di un timer (secondi).',
-      properties: { etichetta: S(), orario: S(), secondi: I(), ripeti: RIPETI }, required: [], unoDi: ['orario', 'secondi', 'ripeti'],
+      description: 'sposta una sveglia (orario "HH:MM", ripeti) o cambia la durata di un timer (secondi); posponi (minuti) o riparti.',
+      properties: { etichetta: S(), orario: S(), secondi: I(), ripeti: RIPETI, posponi: I(), riparti: B() }, required: [],
+      unoDi: ['orario', 'secondi', 'ripeti', 'posponi', 'riparti'],
     },
     CANCELLA_SVEGLIA: {
       via: ['promemoria', 'cancella'],
@@ -523,6 +524,17 @@
       via: ['filo', 'rimetti_chat'],
       description: 'rimette una conversazione nascosta.',
       properties: { id: S() }, required: ['id'],
+    },
+    // #1257 — «gli appunti» qui sono le cose copiate, non i documenti dell'Editor.
+    TOGLI_APPUNTI: {
+      via: ['filo', 'togli_appunti'],
+      description: 'nasconde dalla cronologia delle cose copiate l\'ultima, o quante, o tutto; per_sempre la cancella, solo se l\'utente dice «per sempre».',
+      properties: { tipo: S({ enum: ['password', 'immagine', 'indirizzo', 'testo'] }), query: S(), quante: I(), tutto: B(), nascoste: B(), per_sempre: B() }, required: [],
+    },
+    RIMETTI_APPUNTI: {
+      via: ['filo', 'rimetti_appunti'],
+      description: 'rimette in vista le ultime nascoste.',
+      properties: { tutto: B() }, required: [],
     },
     // #3031 — lo stesso salto di «Vai a questo punto del filo» del campo di ricerca della home.
     VAI_ALLA_CHAT: {

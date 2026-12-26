@@ -1,26 +1,6 @@
 // Il giro di verifica, la parte PURA (#561). Il server la incorpora al deploy (bake-shared di filo-security): un
 // cambio qui arriva su main solo insieme a un lavoro server che ne porta il generato.
-//
-// COSA C'È QUI
-//   Le regole con cui un giro di verifica decide cosa succede ai rilievi:
-//   quali si correggono subito (e da quale bilancio si paga il giro), quali
-//   finiscono nel feedback derivato, e quando il lavoro si ferma e passa
-//   all'owner. Più il formato con cui il verificatore scrive la critica
-//   (`[livello+sede] testo`: `[2i]`, `[1i?]`, `[2i?!]`, e `[e]` senza livello
-//   per un esterno, una riga per rilievo) e il suo parser. Decidono gli
-//   interni, gli esterni escono a parte.
-//   In fondo il motivo del correttore e il giro dopo un riallineamento.
-//
-// PERCHÉ È CONDIVISO
-//   Le stesse regole girano in TRE posti: sul server (filo-security, che le
-//   incorpora al deploy con bake-shared, come le transizioni), nello strumento
-//   delle routine (`scripts/dispatch.mjs`, che le usa per lo specchio locale
-//   dello stato) e nella verifica locale (`scripts/verify-local.mjs`). Una
-//   copia sola, o la dashboard mostra una regola e il server ne applica
-//   un'altra.
-//
-// PURO: niente Firestore, niente rete, niente I/O. Convenzione IIFE del repo:
-// si registra su globalThis come SN_VERIFIER_ROUND.
+// La stessa copia la usano server, dispatch.mjs e verify-local.mjs: formato e lettore della critica, bilanci, consegna.
 
 (function (global) {
   'use strict';
@@ -88,15 +68,10 @@
   // livello ha zero rilievi: è il pass.
   // Il livello può stare dopo un punto elenco («- [2]») o un numero («1. [2]»):
   // un elenco numerato è il modo più naturale di scrivere tre rilievi.
-  // Davanti al livello valgono anche un titolo Markdown («### [2]»), una
-  // citazione («> [2]») e un elenco con le lettere («a) [2]»): chi scrive in
-  // Markdown se le aspetta come «- [2]» e «1. [2]» (verifica del giro 11).
-  // I modi di elencare ammessi davanti al livello stanno in UN posto solo: il
-  // controllo che respinge un livello scritto male deve guardarne esattamente
-  // quanti ne accetta il lettore. Quando ne guardava meno, un «[4] gravissimo»
-  // scritto dopo un `>` o dei cancelletti finiva nel riassunto — cioè una
-  // bocciatura diventava una promozione, in silenzio (feedback #565).
-  const PREFISSO_ELENCO = '(?:#{1,6}\\s*|>\\s*|[-*•]\\s*|\\d{1,2}[.)]\\s*|[A-Za-z][.)]\\s*)?';
+  // Lo stesso per titolo, citazione, lettera, numero fra tonde e casella Markdown, anche uno dopo l'altro («> - [2i]»).
+  // L'elenco dei prefissi è questo solo: riconoscimento, rifiuto del formato e barra-n come a capo devono guardare gli
+  // stessi, o una bocciatura finisce nel riassunto e diventa una promozione in silenzio (#565).
+  const PREFISSO_ELENCO = '(?:(?:#{1,6}|>|[-+*•–—]|[\\d０-９]{1,2}[.)]|[A-Za-z][.)]|\\((?:[\\d０-９]{1,2}|[A-Za-z])\\)|\\[[ xX]\\])\\s*){0,4}';
   // Il grassetto si scrive con gli asterischi O con gli underscore: «__tre] …» deve valere
   // quanto «**tre] …».
   const GRASSETTO = '(?:\\*{1,3}|_{1,3})?';
@@ -111,8 +86,8 @@
   const FINDING_LINE_SENZA_SEDE = new RegExp(`^\\s*${PREFISSO_ELENCO}${GRASSETTO}\\[\\s*([0-3])\\s*(\\?)?\\s*\\]${GRASSETTO}\\s*(.*)$`);
   const SPIEGAZIONE_SEGNO = 'il segno «!» (scelta difficile da disfare) va con il «?» della decisione: [2i?!]';
   // Una sede nuda fra quadre in mezzo a una riga («… [e] …») è un secondo rilievo senza a capo, non testo; attaccata a un
-  // nome o a una chiusa («righe[i]», «f(x)[e]») è l'indice di una citazione di codice.
-  const QUADRA_SEDE = /(?<![\w\])À-ÿ])\[{1,2}\s*(?:\?\s*)?[ievIEV]\s*[?!]*\s*\]{1,2}/;
+  // nome o a una chiusa («righe[i]», «f(x)[e]») è l'indice di una citazione di codice. La n di una barra-n non è un nome.
+  const QUADRA_SEDE = /(?:(?<![\w\])À-ÿ])|(?<=\\n))\[{1,2}\s*(?:\?\s*)?[ievIEV]\s*[?!]*\s*\]{1,2}/;
 
   /** I gruppi di FINDING_LINE come rilievo: livello (null se non c'è), sede minuscola, segni «?» e «!», testo. PURA. */
   function rilievoDa(m) {
@@ -215,25 +190,31 @@
     return m ? m[0].trim() : '';
   }
   const PARENTESI_LIVELLO = new RegExp(`(?:\\[{1,2}|\\(|\\{)${SOLO_UN_LIVELLO}(?:\\]{1,2}|\\)|\\})`);
-  // Nella CONTINUAZIONE di un rilievo un livello citato in mezzo a una frase resta testo: lì
-  // il rilievo sopra è comunque registrato e la bocciatura non si perde.
-  const QUADRA_VICINA = new RegExp(`^.{0,14}?(${LEVEL_TOKEN_SRC})`);
-  // «Difetto: [2] …»: l'etichetta sta PRIMA del livello, col separatore o senza. Guardando
-  // solo la forma opposta («Rilievo [2]: …») passava per riassunto.
-  const ETICHETTA_PRIMA = new RegExp(`^\\s*${PREFISSO_ELENCO}[^\\[\\]]{1,20}?[:\\-–—]\\s*${LEVEL_TOKEN_SRC}`);
-  // L'etichetta breve col separatore vale solo nel riassunto: dentro la continuazione di un
-  // rilievo è testo, e respingerla mandava a riscrivere una riga giusta.
-  const LEVEL_LABEL = new RegExp(`^\\s*${PREFISSO_ELENCO}${GRASSETTO}[^\\[\\]]{1,30}?\\s*${LEVEL_TOKEN_SRC}\\s*[:\\-–—]`);
 
   // Un a capo scritto coi due caratteri barra e n: è così che esce un comando d'esempio
   // copiato fra virgolette. Davanti a una quadra vale come a capo; in mezzo a una frase no.
   const LIVELLO_DOPO_CONFINE = '(?:\\d|(?:zero|uno|due|tre)(?![A-Za-zÀ-ÿ])|[?!])';
   const DOPO_A_CAPO = `(?:[\\[({]|${LIVELLO_DOPO_CONFINE}[^\\[\\]\\n]{0,200}?[\\]})])`;
-  const ESCAPED_BREAK_BEFORE_BRACKET = new RegExp(`(?:\\\\r)?\\\\n\\s*${PREFISSO_ELENCO}${GRASSETTO}${DOPO_A_CAPO}`, 'i');
+  const BARRA_N_PRIMA_DI_QUADRA = `(?:\\\\r)?\\\\n\\s*${PREFISSO_ELENCO}${GRASSETTO}${DOPO_A_CAPO}`;
+  const ESCAPED_BREAK_BEFORE_BRACKET = new RegExp(BARRA_N_PRIMA_DI_QUADRA, 'i');
+  // Citata («la regex usa \n[2i]», «`\n[2i]`») e non usata come a capo: staccata da uno spazio o fra apici.
+  const BARRA_N_CITATA = new RegExp(`[\\s\`'"«/\\\\]${BARRA_N_PRIMA_DI_QUADRA}`, 'i');
 
-  // La critica con gli a capo veri: `\r\n` → `\n`, e la barra-n letterale usata come a capo.
+  // Una cifra o una quadra che non è ASCII («[２i]», «［2i］») vale la sua: la scala si legge su `\d`, e finiva nel riassunto.
+  const QUADRA_NON_ASCII = /[[［][^[\]［］\n]{0,20}[\]］]/g;
+  function quadreAscii(s) {
+    return s.replace(QUADRA_NON_ASCII, (q) => {
+      const n = q.normalize('NFKC');
+      return /\d|^\[[\sievIEV?!]+\]$/.test(n) ? n : q;
+    });
+  }
+
+  // La critica con gli a capo veri: `\r\n` → `\n`, e la barra-n letterale usata come a capo. Un testo che ha già degli a
+  // capo veri, o che la barra-n la cita, non si tocca: ne nasceva un rilievo fantasma, pagato (#565). Il livello che le
+  // sta dopo lo respinge la regola sulle quadre, col motivo.
   function normalizeCritique(text) {
-    const s = String(text == null ? '' : text).replace(/\r\n?/g, '\n');
+    const s = quadreAscii(String(text == null ? '' : text).replace(/\r\n?/g, '\n'));
+    if (s.trim().includes('\n') || BARRA_N_CITATA.test(s)) return s;
     return ESCAPED_BREAK_BEFORE_BRACKET.test(s) ? s.replace(/(?:\\r)?\\n/g, '\n') : s;
   }
 
@@ -287,9 +268,7 @@
         || (apertura && aperturaSembraLivello(apertura[1].trim()) ? apertura[1].trim() : '')
         || quadraColLivello(raw)
         || pezzo(APRE_LIVELLO_SENZA_APERTURA, raw)
-        || pezzo(PARENTESI_LIVELLO, raw)
-        || pezzo(ETICHETTA_PRIMA, raw)
-        || (!current ? pezzo(LEVEL_LABEL, raw) : '');
+        || pezzo(PARENTESI_LIVELLO, raw);
       if (letto) {
         flush();
         out.push({ riga: raw.trim(), pezzo: letto });
@@ -842,7 +821,7 @@
   // ── Il correttore e il riallineamento (SPEC-RIDISEGNO-LAVORO.md §3, regole 3 e 4) ──
   // Ogni lavoro aggiunge una riga a questi file: un conflitto lì è meccanico e
   // non chiede un giro nuovo di verifica, uno in un file di codice sì.
-  const FILE_DI_SERVIZIO = ['src/shared/patchNotes.js', 'src/shared/capabilities.js', 'tests/rossi-noti.json', 'PATTERNS.md'];
+  const FILE_DI_SERVIZIO = ['src/shared/patchNotes.js', 'src/shared/capabilities.js', 'tests/rossi-noti.json', 'PATTERNS.md', 'PATTERNS-SICUREZZA.md'];
 
   // Perché il correttore è stato chiamato, e cosa scrive dopo i due punti.
   const MOTIVI_CORRETTORE = { conflitto: 'file', 'prove-rosse': 'prove', ripresa: 'niente', altro: 'testo' };
@@ -956,6 +935,18 @@
     return !!(motivo && motivo.tipo === 'prove-rosse');
   }
 
+  /**
+   * La correzione consegnata sullo stesso commit della critica (o della pulizia), app e server: niente è cambiato, e la
+   * verifica dopo ritroverebbe gli stessi rilievi. '' se un commit c'è, o se manca il dato per dirlo. PURA.
+   */
+  function consegnaSenzaCommit({ partenza, punta, partenzaServer = '', puntaServer = '' } = {}) {
+    if (!partenza || !punta || String(partenza) !== String(punta)) return '';
+    if (String(partenzaServer || '') !== String(puntaServer || '')) return '';
+    return 'nessun commit nuovo dopo la critica: niente è stato corretto, e un\'altra verifica ritroverebbe gli stessi rilievi. '
+      + 'Correggi, poi riconsegna. Un rilievo che secondo te è sbagliato si spiega in un commit vuoto (git commit --allow-empty -m "<il rilievo>: <perché resta com\'è>"), '
+      + 'e lo giudica la verifica dopo. Una scelta che spetta all\'owner si porta a lui, non si consegna come corretta.';
+  }
+
   // ── Gli incroci fra una richiesta e un lavoro vivo (#2680.1) ──
   // Una regola sola per il server (le priorità 3 che si aspettano) e per il manutentore (`incroci`): due conti diversi
   // lasciavano partire insieme sugli stessi file due lavori che l'altro teneva separati.
@@ -1004,7 +995,6 @@
     livelloCheLoPaga, decideRound, RILIEVI_CHE_FERMANO, dueDaParteRiga, bilancioPagato, derivedGroups, groupLabel,
     findingTag, formatFinding, formatFindings, hasDecision, roundNote, domandeMancanti, titoloDelDerivato,
     FILE_DI_SERVIZIO, MOTIVI_CORRETTORE, FORMA_MOTIVO, leggiMotivoCorrettore, testoMotivo, giroDopoRiallineamento, riallineamentoPerProveRosse,
-    PROVE_GIRO, dentroProveGiro, dentroProveServer, contaPerIncrocio, toccaFile, fileComuni,
+    consegnaSenzaCommit, PROVE_GIRO, dentroProveGiro, dentroProveServer, contaPerIncrocio, toccaFile, fileComuni,
   };
-
 })(typeof globalThis !== 'undefined' ? globalThis : self);
