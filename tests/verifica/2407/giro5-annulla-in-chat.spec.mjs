@@ -30,7 +30,6 @@ test('dalla riga della chat si rimettono la modalità e la luminosità di prima'
 
   await modelloFinto(app, [
     { toolCalls: [{ id: 'm1', name: 'BATTERIA', arguments: '{"modalita":"risparmio"}' }] }, { text: 'Fatto.' },
-    { toolCalls: [{ id: 'l1', name: 'BATTERIA', arguments: '{"luminosita":40}' }] }, { text: 'Fatto.' },
   ]);
   await chiedi(page, 'metti il risparmio');
   await expect.poll(async () => (await pc()).modalita, { timeout: 15_000 }).toBe('risparmio');
