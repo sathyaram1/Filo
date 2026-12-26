@@ -1121,7 +1121,13 @@
     return A && A.FRASI_TERMINALE ? A.FRASI_TERMINALE[nome] : '';
   }
   // Quanti file per richiesta si cancellano o rinominano: il numero lo tiene il registro delle azioni, che usa il main.
+  // Quanti commenti si raccolgono da una pagina, chi li raccoglie.
   function tetto(nome) {
+    if (nome === 'commenti') {
+      if (!global.SN_COMMENTI_RACCOLTA && typeof require === 'function') require('./commentiRaccolta.js');
+      if (!global.SN_NUMERI && typeof require === 'function') require('./numeri.js');
+      return global.SN_COMMENTI_RACCOLTA ? global.SN_NUMERI.cifra(global.SN_COMMENTI_RACCOLTA.MAX_COMMENTI) : '';
+    }
     if (!global.SN_ACTION_LEVELS && typeof require === 'function') require('./actionLevels.js');
     const L = global.SN_ACTION_LEVELS;
     return String(L ? L[nome === 'elimina' ? 'LOTTO_ELIMINA' : 'LOTTO_RINOMINA'] : '');
