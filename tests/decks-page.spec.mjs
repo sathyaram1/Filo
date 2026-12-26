@@ -31,7 +31,7 @@ test('creare, rinominare, duplicare ed eliminare un mazzo dalla libreria', async
   await expect(page.locator('#deckNameText')).toHaveText('Nuovo mazzo');
   await expect(page.locator('#deckCount')).toHaveText('0/100 carte');
 
-  // Rinomina dallo switcher (identità del documento, §8.2).
+  // Rinomina dallo switcher (identità del documento).
   await renameViaSwitcher(page, 'Izzet Spellslinger');
 
   // Torna alla libreria: la card esiste col nome nuovo.
