@@ -256,4 +256,4 @@ function segreti() { return [session?.refreshToken, session?.idToken].filter(Boo
 // token resta valido e punta allo stesso uid: nulla da fare. Esposto per i test.
 function _reset() { session = null; inflight = null; fileIntoccabile = false; }
 
-module.exports = { restore, segreti, getIdToken, getUid, currentIdTokenSync, hasIdentity, isLost, isUnreadable, resetIdentity, _reset, _expireToken };
+module.exports = { restore, segreti, getIdToken, getUid, uidNoto, currentIdTokenSync, hasIdentity, isLost, isUnreadable, resetIdentity, _reset, _expireToken };
