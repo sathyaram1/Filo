@@ -1,6 +1,5 @@
 // Il lavoro locale sul server ha la sua pratica (#908): il comando del repo Filo la controlla, la prende in carico,
-// lancia server:fondi di filo-security con la pratica e a fusione riuscita la chiude, se la parte dell'app non manca
-// (#915). Rete e server finti.
+// chiede la fusione al cancello e a fusione riuscita la chiude, se la parte dell'app non manca (#915). Rete e server finti.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
