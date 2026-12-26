@@ -828,10 +828,56 @@ test('la soglia vale sopra la parte fissa: sotto di lei la chat non compatta a o
   assert.match(stima(40000).testo, /circa 43\.000 token fissi .* almeno 30\.000 token per la conversazione: la chat compatta da circa 73\.000\.$/);
 });
 
-test('la parte fissa tipica della stima segue gli strumenti e le istruzioni di oggi', () => {
+test('uno strumento in più di duemila token fa crescere la stima da sé: nessun numero da aggiornare a mano', () => {
   require('../../src/shared/actionTools.js');
-  const misura = FC.stimaToken(JSON.stringify(globalThis.SN_ACTION_TOOLS.definitions()) + globalThis.SN_CONST.PROMPTS.filoChatStatic()) + L.USO.parteUtente;
-  assert.ok(Math.abs(L.USO.base - misura) <= 0.1 * misura, `USO.base ${L.USO.base} contro ${misura} misurati: aggiornala`);
+  require('../../src/shared/stimaCosto.js');
+  const S = globalThis.SN_STIMA_COSTO;
+  const T = globalThis.SN_ACTION_TOOLS;
+  const COMP = globalThis.SN_CONST.ACTIONS.FILO_COMPATTAZIONE;
+  const haiku = S.prezzoDaCatalogo({ prompt: '0.000001', completion: '0.000005', input_cache_read: '0.0000001' });
+  const misure = () => ({
+    base: L.parteFissaDiOggi(),
+    soglia: L.stimaSoglia({ soglia: 70000, prezzoChat: haiku, prezzoCompattazione: haiku, prezzoPer: S.prezzoPer }),
+    budget: L.stimaBudget({ budget: 2000000, esito: 20000, soglia: 40000, prezzoChat: haiku }),
+    tipici: S.tokenTipici(COMP, null).prompt,
+  });
+  const prima = misure();
+  const statica = globalThis.SN_CONST.PROMPTS.filoChatStatic();
+  assert.ok(Math.abs(prima.base - FC.stimaToken(JSON.stringify(T.definitions()) + statica) - L.USO.parteUtente) <= 1, 'la stessa misura della chat');
+  const vere = T.definitions;
+  try {
+    const finto = { type: 'function', function: { name: 'finto', description: 'x'.repeat(2000 * FC.CARATTERI_PER_TOKEN) } };
+    T.definitions = (...a) => [...vere(...a), finto];
+    const dopo = misure();
+    assert.ok(dopo.base >= prima.base + 2000 && dopo.base < prima.base + 2050, `da ${prima.base} a ${dopo.base}`);
+    assert.ok(dopo.soglia.usd > prima.soglia.usd);
+    assert.notEqual(dopo.soglia.testo, prima.soglia.testo, 'la frase mostrata cambia');
+    assert.ok(dopo.budget.giri <= prima.budget.giri && dopo.budget.usd !== prima.budget.usd);
+    assert.ok(dopo.tipici < prima.tipici, 'sotto la stessa soglia resta meno conversazione da compattare ogni volta');
+  } finally { T.definitions = vere; }
+  assert.equal(L.parteFissaDiOggi(), prima.base);
+});
+
+test('una pagina senza gli strumenti stima la compattazione con la parte fissa avuta dal main, e senza non inventa', () => {
+  require('../../src/shared/actionTools.js');
+  require('../../src/shared/stimaCosto.js');
+  const S = globalThis.SN_STIMA_COSTO;
+  const T = globalThis.SN_ACTION_TOOLS;
+  const COMP = globalThis.SN_CONST.ACTIONS.FILO_COMPATTAZIONE;
+  const entry = { provider: 'openrouter', model: 'prova/uno' };
+  const ctx = (parteFissaChat) => ({ modo: 'dollari', registro: {}, listino: { 'prova/uno': { prompt: 1e-6, completion: 5e-6 } }, parteFissaChat });
+  const base = L.parteFissaDiOggi();
+  const nelMain = S.stima(COMP, entry, ctx(undefined));
+  assert.equal(nelMain.ok, true);
+  try {
+    delete globalThis.SN_ACTION_TOOLS;
+    assert.equal(S.stima(COMP, entry, ctx(base)).usd, nelMain.usd);
+    assert.notEqual(S.stima(COMP, entry, ctx(base + 5000)).usd, nelMain.usd);
+    const senza = S.stima(COMP, entry, ctx(null));
+    assert.equal(senza.ok, false);
+    assert.match(senza.testo, /non stima il costo/);
+    assert.equal(L.stimaSoglia({ soglia: 70000, prezzoChat: entry, prezzoCompattazione: entry }), null);
+  } finally { globalThis.SN_ACTION_TOOLS = T; }
 });
 
 test('le memorie della compattazione portano il punto del filo da cui nascono, anche quelle tenute dal quaderno', async () => {
