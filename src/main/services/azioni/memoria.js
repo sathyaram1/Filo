@@ -264,7 +264,7 @@ function pezziDeiGiorni(trovate, frase, uno = false) {
 }
 
 // Le righe che la richiesta indica; all'OK quelle che il popup ha mostrato e ci sono ancora.
-async function righeIndicate(action, { sender, confirmed, pezzi = false }, buona = () => true) {
+async function righeIndicate(action, { sender, confirmed, uno = false }, buona = () => true) {
   if (confirmed) {
     const visti = bersagliMostrati(sender, action);
     const testi = visti && Array.isArray(visti.righe) ? visti.righe : [];
