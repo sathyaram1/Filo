@@ -259,7 +259,8 @@
   }
 
   // ── La stima ─────────────────────────────────────────────────────────────
-  // ctx: { modo: 'crediti'|'dollari', creditiPerDollaro, listino: {id: prezzo}|null, registro }
+  // ctx: { modo: 'crediti'|'dollari', creditiPerDollaro, listino: {id: prezzo}|null, registro, chiamatePerUso }
+  // `chiamatePerUso`: { [action]: n } per una funzione che a ogni uso chiama il modello più volte.
   // entry: la voce del registro dei modelli ({ provider, model }).
   // → { ok: true, usd, valore, modo, unita, fonte, breve, testo } oppure { ok: false, motivo, breve, testo }.
   function stima(action, entry, ctx) {
