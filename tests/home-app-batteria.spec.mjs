@@ -558,12 +558,15 @@ test('#2407 «Perché consuma?» su un programma porta il suo nome segnato come 
     await teams.click({ button: 'right' });
     await menuDi(page).voce('Perché consuma?').first().click();
   };
-  const segnate = () => app.evaluate(async () => (await globalThis.SN_IL_FILO.chats()).flatMap((c) => c.messages || [])
-    .filter((m) => m.role === 'user').map((m) => [/Perché Microsoft Teams consuma/.test(m.text), m.daFuori === true]));
+  const fonti = () => app.evaluate(async () => (await globalThis.SN_IL_FILO.chats()).flatMap((c) => (c.fonti || []).map((f) => f.chiave)));
+  // Come il messaggio parte dalla pagina: di chi sono le parole di ogni domanda.
+  const segnate = () => page.evaluate(() => threadHistory.filter((m) => m.role === 'user')
+    .map((m) => [/Perché Microsoft Teams consuma/.test(m.text), m.daFuori === true]));
   await modelloFinto(app, [{ text: 'Teams tiene acceso il video.' }, { text: 'Come prima.' }]);
   await chiediPerche();
   await expect(page.getByText('Teams tiene acceso il video.')).toBeVisible({ timeout: 15_000 });
-  await expect.poll(segnate).toEqual([[true, true]]);
+  await expect.poll(fonti).toContain('chat:testo-di-altri');
+  expect(await segnate()).toEqual([[true, true]]);
 
   await page.evaluate(() => { sending = true; });
   if (!(await appBat(page).isVisible())) await apri(page);
