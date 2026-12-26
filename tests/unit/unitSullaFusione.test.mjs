@@ -604,7 +604,7 @@ test('storia: si scarica a passi, poi tutta; un clone intero non si tocca; senza
     { esito: 'non_provata', motivo: 'x', storia: { superficiale: true, approfondito: 50, intera: false } });
 });
 
-test('clone del solo ramo: il primo download di main ha il tetto della storia, e se fallisce la misura arriva lo stesso', () => {
+test('clone del solo ramo: il primo download di main ha il tetto della storia', () => {
   const r = repoFinto();
   const clone = join(r.casa, 'clone');
   try {
