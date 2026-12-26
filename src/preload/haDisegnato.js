@@ -48,10 +48,10 @@ function haDisegnato(win) {
           // Un documento grande e tutto nascosto non si ripercorre a ogni fotogramma.
           prossimo = adesso() + Math.max(FRA_DUE_SGUARDI_MS, 10 * (adesso() - ora));
         }
-        if (ora < fino) w.requestAnimationFrame(giro);
+        if (ora < fino) alFotogramma();
       } catch (_) {}
     };
-    try { w.requestAnimationFrame(giro); } catch (_) {}
+    try { alFotogramma(); } catch (_) {}
   };
   const disegnatoAlle = (w) => visti.get(w)?.alle ?? Infinity;
   guarda(win);
