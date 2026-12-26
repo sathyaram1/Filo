@@ -90,7 +90,7 @@ function rigaVerificato(sha, scartato) {
 // senza rilievi il lavoro torna alla fusione, che rifà il riallineamento se serve ancora.
 // Il report può non nominare lo sha di main: allora lo dice la base vecchia della punta (`baseVecchia`), non la punta
 // da sola, che è anche il commit riallineato mandato per errore come verificato (#1968).
-function righeRebaseMancante(mancante, scartato, baseVecchia) {
+function righeRebaseMancante(mancante, scartato, baseVecchia, server) {
   const shas = (Array.isArray(mancante) ? mancante : []).map(soloSha).filter(Boolean);
   if (!shas.length && !(scartato === 'punta' && baseVecchia)) return [];
   const nominati = shas.map((s) => `\`${s}\``).join(', ');
