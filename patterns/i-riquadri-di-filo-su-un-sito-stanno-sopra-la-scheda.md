@@ -1,0 +1,16 @@
+# I riquadri di Filo su un sito stanno sopra la scheda
+
+[← Tutti i pattern](../PATTERNS.md)
+
+**Regola.** Risposte, Modifica, feedback e Aiuto aperti su un sito si disegnano nello strato dei riquadri
+(`src/main/stratoDeiRiquadri.js`), una vista sopra la scheda, mai nel documento. Sulle pagine `filo://` restano nel
+documento.
+
+- Lo strato ha gli stessi poteri del content script della pagina sotto, non uno in più.
+- Fuori dai riquadri clic, rotella e trascinamenti tornano alla pagina, solo se veri.
+- Quello che tocca la pagina lo fa il suo frame principale (`src/content/aiutoPagina.js`).
+- Nasce al primo gesto vero, così il riquadro non fa aspettare, e se ne va con la pagina.
+
+**Perché.** Anche in uno shadow root chiuso il sito legge ciò che l'utente scrive o seleziona.
+
+**Quando.** Si aggiunge un riquadro che compare sui siti.
