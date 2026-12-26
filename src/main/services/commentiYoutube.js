@@ -5,9 +5,10 @@
 'use strict';
 
 const { estraiJson, chiamataInterna, ORIGINE } = require('./trascrizioneYoutube');
+require('../../shared/commentiRaccolta.js');
 
 // Uno Short da 1.731 commenti sono ~50 pagine più le risposte: il tetto lascia fuori solo i video con decine di migliaia.
-const MAX_COMMENTI = 10000;
+const { MAX_COMMENTI } = globalThis.SN_COMMENTI_RACCOLTA;
 const TEMPO_MS = 120000;
 const INSIEME = 6;
 const TENTATIVI = 4;
