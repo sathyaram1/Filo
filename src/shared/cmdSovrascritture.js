@@ -277,7 +277,7 @@
   }
   // Dove scrivono curl e wget, letto in un posto solo per il cestino e per ciò che arriva da fuori (#1313):
   // { url, file (null se nessuno: curl stampa a schermo), sostituisce (scrive sopra un file che c'è col suo nome) }.
-  // Le opzioni le divide opzioniDiRete (cmdOpzioniRete.js), l'elenco unico di curl e wget.
+  // Le opzioni le divide argomentiDiRete (cmdOpzioniRete.js), l'elenco unico di curl e wget.
   function doveScarica(prog, testi) {
     const curl = prog === 'curl';
     let file = null;
