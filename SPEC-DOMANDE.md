@@ -1912,7 +1912,7 @@ I numeri restano dell'owner, in Routine → Crediti.
   Non sono una difesa in sé: la difesa restano i permessi.
 - **Restano nel repo pubblico:**
   - `CLAUDE.md`, `filo_filosofia.txt`, `filo_design.txt`;
-  - `PATTERNS.md` con `patterns/`;
+  - `PATTERNS.md` e `PATTERNS-SICUREZZA.md` con `patterns/`;
   - le spec.
 
   Descrivono il codice e cambiano insieme al codice, nello stesso commit, e le

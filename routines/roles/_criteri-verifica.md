@@ -20,7 +20,8 @@
 6. **Completezza.** Nessuna invariante ovvia manca: ciò che si aggiunge si può
    togliere; se se ne salvano N si vedono tutte; una strada naturale per
    ottenere la stessa cosa non resta senza supporto senza una ragione.
-7. **Pattern.** La UI toccata rispetta `PATTERNS.md`.
+7. **Pattern.** La UI toccata rispetta `PATTERNS.md`; canali, server, prompt e
+   ciò che Filo mostra in un sito rispettano `PATTERNS-SICUREZZA.md`.
 8. **Miglioramenti.** Uno **senza trade-off** che manca fa parte del lavoro.
    Un **trade-off di costo** lo decide chi lavora (CLAUDE.md § Iniziativa).
    Sui modelli, con la stima e le opzioni esposte non è un rilievo. Lo è, senza

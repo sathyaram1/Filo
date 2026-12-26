@@ -322,7 +322,7 @@ test('il motivo coi file separati da punto e virgola, o con un nome che ha lo sp
 
 test('i file di servizio sono quelli della regola 3 della spec', () => {
   assert.deepEqual(R.FILE_DI_SERVIZIO.slice().sort(),
-    ['PATTERNS.md', 'src/shared/capabilities.js', 'src/shared/patchNotes.js', 'tests/rossi-noti.json']);
+    ['PATTERNS-SICUREZZA.md', 'PATTERNS.md', 'src/shared/capabilities.js', 'src/shared/patchNotes.js', 'tests/rossi-noti.json']);
   assert.deepEqual(R.giroDopoRiallineamento(['src/shared/patchNotes.js', './tests/rossi-noti.json']).giro, 'nessuno');
   assert.deepEqual(R.giroDopoRiallineamento([]).giro, 'nessuno', 'un riallineamento pulito non chiede un giro');
 });

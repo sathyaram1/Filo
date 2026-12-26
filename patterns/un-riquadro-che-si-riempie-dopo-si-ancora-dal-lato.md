@@ -1,6 +1,6 @@
 # Un riquadro che si riempie dopo si ancora dal lato che non si muove
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md), dove tiene anche [Un riquadro che si riempie dopo va rimisurato dopo: la posa non è un fatto solo](un-riquadro-che-si-riempie-dopo-va-rimisurato-dopo-la-posa.md)
 
 Un riquadro ancorato a un punto della pagina — la spiegazione su una selezione,
 un menu con una sezione che arriva da un modello, un'anteprima che carica

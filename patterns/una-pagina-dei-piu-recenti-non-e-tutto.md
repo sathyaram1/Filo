@@ -1,6 +1,6 @@
 # Una pagina dei più recenti non è «tutto»
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md), dove sta sotto [Una scansione chiede i campi che usa, e si paga una volta](una-scansione-chiede-i-campi-che-usa-e-si-paga-una-volta.md)
 
 Una lista che chiede «i primi N ordinati per data» risponde a una domanda sola:
 **cosa è arrivato per ultimo**. Ogni altra domanda che le si appoggia riceve una
