@@ -1810,8 +1810,20 @@ function toolResultText({ action, res, rendered }, giro = null) {
     return res.output.removed.length ? `Tolte:\n${nomiSalvati(res.output.removed)}` : 'Nessuna sveglia o timer corrispondeva: niente da togliere. Non ripetere uguale: chiedi all\'utente quale intende.';
   }
   if (type === 'CORREGGI_MEMORIA' && res.output) {
-    if (res.output.corretta) return `Corretta (vale dal prossimo messaggio; l'utente la rilegge nel quaderno delle memorie):\n${nomiSalvati([res.output.corretta])}`;
+    if (res.output.corretta) {
+      const com = `Corretta (vale dal prossimo messaggio; l'utente la rilegge nel quaderno delle memorie):\n${nomiSalvati([res.output.corretta])}`;
+      // Il modello aveva davanti la riga del giorno, non questa: qui vede cosa ha sostituito.
+      return res.output.pezzo
+        ? `${com}\nPrima diceva:\n${nomiSalvati([res.output.prima])}\nIl resto di quel giorno è rimasto. Se da questa riga è sparito altro che era giusto, correggila ancora scrivendola intera.`
+        : com;
+    }
     if (res.output.rifiuto) return `Non corretta: ${res.output.error}`;
+    if (res.output.righe && res.output.righe.length === 1) {
+      return `Non corretta: è la riga di un giorno intero, e «nuovo» la sostituirebbe tutta. Richiama subito memoria(correggi) con testo = questa riga e nuovo = la stessa riga intera, con solo l'errore corretto:\n${nomiSalvati(res.output.righe)}`;
+    }
+    if (res.output.righe) {
+      return `Più righe del diario corrispondono: non ne ho corretta nessuna. Richiama con testo = la riga giusta, copiata intera, o chiedi all'utente quale intende:\n${nomiSalvati(res.output.righe)}`;
+    }
     return res.output.trovate > 1
       ? 'Più righe della memoria corrispondono: non ne ho corretta nessuna. Copia la riga com\'è nella memoria, o chiedi all\'utente quale intende.'
       : 'Nella memoria nessuna riga corrispondeva: niente da correggere. Se è una cosa nuova, usa memoria(scrivi).';
