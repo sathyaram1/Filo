@@ -29,8 +29,11 @@ object Icone {
     @Composable
     fun immagine(icona: Icona?): Painter? {
         val contesto = LocalContext.current
-        val immagine by produceState(icona?.let(pronte::get), icona) {
-            value = icona?.let { pronte[it] ?: withContext(Dispatchers.IO) { leggi(contesto, it) }?.also { letta -> pronte.put(icona, letta) } }
+        // Senza `key`, una riga riusata mostrerebbe l'icona di prima finché la sua non arriva.
+        val immagine by key(icona) {
+            produceState(icona?.let(pronte::get), icona) {
+                value = icona?.let { pronte[it] ?: withContext(Dispatchers.IO) { leggi(contesto, it) }?.also { letta -> pronte.put(icona, letta) } }
+            }
         }
         return immagine?.let(::BitmapPainter)
     }
