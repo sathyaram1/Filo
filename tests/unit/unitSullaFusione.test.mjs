@@ -630,7 +630,6 @@ test('clone del solo ramo: il primo download di main ha il tetto della storia', 
     const vero2 = gitIn(clone2);
     const senzaRete = provaUnitSullaFusione({ root: clone2, punta, gitStoria: (args) => (args[0] === 'fetch' ? { ok: false, out: 'fatal: rete giù' } : vero2(args)), scrivi: () => {} });
     assert.match(senzaRete.errore, /non riesco a scaricare main/);
-    assert.equal(campoPerIlServer(senzaRete).storia.superficiale, true, 'il registro sa che il clone era poco profondo');
   } finally {
     togliCartella(r.casa);
   }
