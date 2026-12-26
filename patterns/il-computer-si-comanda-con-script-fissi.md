@@ -4,7 +4,7 @@
 
 **Regola.** Volume, Bluetooth, Wi-Fi e icone del desktop si cambiano con uno script scritto una volta per piattaforma
 (`src/main/services/comandiSistema.js`, per le icone `iconeDesktop.js`). Lo script legge i
- parametri da `FILO_SIS_*`, mai dal proprio testo.
+parametri da `FILO_SIS_*`, mai dal proprio testo.
 
 - I nomi si risolvono contro l'elenco vero dei dispositivi; chat e tasti passano dalla stessa porta.
 - Un comando partito e senza esito non si ripete: «alza il volume» varrebbe doppio.
