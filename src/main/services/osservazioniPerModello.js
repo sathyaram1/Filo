@@ -1797,7 +1797,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
     if (o.rimessa) return `Rimessa nel filo, al suo posto nel tempo. Ora si rilegge con filo(cerca) e l'id ${action.id}.\n${titolo}`;
     return 'Conversazione NON toccata.';
   }
-  if (type === 'RITIRA_FEEDBACK' && res.output && !res.needsConfirm) return segnalazioniPerModello(action, res.output, nomiSalvati);
+  if (type === 'RITIRA_FEEDBACK' && res.output && !res.needsConfirm) return require('./segnalazioniPerModello').esito(action, res.output, nomiSalvati);
   if (type === 'VAI_ALLA_CHAT' && res.output && !res.needsConfirm) {
     const o = res.output;
     if (o.trovata === false) return 'Nessuna conversazione con quell\'id nel filo. Se serve rifai filo(cerca) e usa un id preso da lì, mai inventato.';
