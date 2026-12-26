@@ -214,9 +214,130 @@ test('in chat: «dimentica» e «correggi» trovano la riga del diario quando la
     await chiedi(page, 'non era il relatore, era la segreteria');
     await expect.poll(() => confirmText(page), { timeout: 15_000 }).toContain('segreteria');
     expect(await confirmText(page)).toContain('scritta la mail al relatore');
+    expect(await confirmText(page), 'cambia solo quella cosa del giorno').not.toMatch(/Lisbona|giorno intero/);
     await clickConfirm(page, 'ok');
-    await expect.poll(() => sezione(app), { timeout: 15_000 }).toMatch(/\d+\/\d+: scritta la mail alla segreteria/);
+    await expect.poll(() => sezione(app), { timeout: 15_000 }).toMatch(/\d+\/\d+: scritta la mail alla segreteria, prenotato il volo per Lisbona/);
     expect(await sezione(app)).not.toContain('relatore');
+    await bolla(page, 'Corretta.');
+    expect(messaggio((await chiamateAlModello(app)).at(-1))).toContain('Il resto di quel giorno è rimasto');
+  } finally { await ripristina(app); }
+});
+
+test('in chat: un giorno che dice anche altro non si sostituisce con un pezzo; con la riga intera, il riquadro avverte', async ({ app }) => {
+  test.setTimeout(120_000);
+  const page = await home(app);
+  await semina(app, DIARIO);
+  const testa = await app.evaluate(async () => {
+    const C = globalThis.SN_COMPATTAZIONE;
+    const g = (await C.diario()).giorni[0];
+    return (await C.correggiRiga(g.id, 'mail alla segreteria, volo per Porto')).split(' ')[0];
+  });
+  try {
+    await modelloFinto(app, [
+      usa('correggi', { testo: 'Porto', nuovo: 'volo per Oporto' }),
+      usa('correggi', { testo: `${testa} mail alla segreteria, volo per Porto`, nuovo: 'mail alla segreteria, volo per Oporto' }),
+      { text: 'Corretta.' },
+    ]);
+    await chiedi(page, 'non Porto, Oporto');
+    await expect.poll(() => confirmText(page), { timeout: 15_000 }).toContain('È la riga di un giorno intero');
+    expect(await confirmText(page)).toContain('mail alla segreteria, volo per Oporto');
+    await page.screenshot({ path: 'tests/.shots/quaderno-diario-giorno-intero.png' });
+    await scrollConfirmToEnd(page);
+    await clickConfirm(page, 'ok');
+    await expect.poll(() => sezione(app), { timeout: 15_000 }).toContain('mail alla segreteria, volo per Oporto');
+    expect(messaggio((await chiamateAlModello(app))[1]), 'al modello torna la riga intera').toMatch(/riga di un giorno intero.*mail alla segreteria, volo per Porto/);
+  } finally { await ripristina(app); }
+});
+
+test('in chat: «cancella tutto quello che sai di me» svuota anche il diario, e niente lo riscrive', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  const casa = await home(app);
+  await semina(app, DIARIO);
+  const quaderno = await openTab(QUADERNO);
+  await riga(quaderno, 'Pepe').locator('.qd-tasto.qd-via').click({ force: true });
+  await expect(gruppo(quaderno, 'nascoste').locator('.qd-riga')).toHaveCount(1);
+  try {
+    await modelloFinto(app, [{ text: 'Buongiorno.' }, usa('cancella_tutto', {}), { text: 'Fatto.' }, { text: 'Eccomi.' }]);
+    expect(await riceve(app, casa, 'ciao, prenota il volo per Lisbona', 'Buongiorno.')).toContain('scritta la mail al relatore');
+    await chiedi(casa, 'cancella tutto quello che sai di me');
+    const bottone = casa.locator('.dash-action-btn', { hasText: 'Eliminare DEFINITIVAMENTE' });
+    await bottone.click({ timeout: 15_000 });
+    await expect.poll(() => confirmText(casa)).toMatch(/diario delle tue giornate[^]*Le conversazioni restano/);
+    await casa.screenshot({ path: 'tests/.shots/quaderno-diario-svuota.png' });
+    await fillConfirmInput(casa, 'conferma');
+    await scrollConfirmToEnd(casa);
+    await clickConfirm(casa, 'danger');
+    await expect(quaderno.locator('.qd-riga')).toHaveCount(0, { timeout: 15_000 });
+    await expect(quaderno.locator('#vuoto')).toBeVisible();
+
+    const visto = await riceve(app, casa, 'buongiorno', 'Eccomi.');
+    expect(visto).not.toMatch(/mail al relatore|volo per Lisbona|Pepe/);
+    const dopo = await app.evaluate(async () => {
+      const C = globalThis.SN_COMPATTAZIONE;
+      await C.compatta({ incognito: false, motivo: 'prova', ora: Date.now() + 26 * 60 * 60 * 1000, tetti: { giorni: 60, token: 100000, soglia: 70000, cache: '1h' }, forza: true });
+      return JSON.stringify(await C.carica());
+    });
+    expect(dopo, 'nemmeno il riassunto dopo').not.toMatch(/relatore|Lisbona|Pepe/);
+    expect(await copie(app)).not.toMatch(/scritta la mail al relatore|portato Pepe/);
+  } finally { await ripristina(app); }
+});
+
+test('un gesto non riuscito si dice com\'è, e la riga resta: sul diario e sulla memoria', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  await semina(app, DIARIO);
+  await app.evaluate(() => globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: '- Vive a Roma', PREFERENZE: '' }));
+  const page = await openTab(QUADERNO);
+  const esito = page.locator('#esito');
+  await expect(riga(page, 'Vive a Roma')).toHaveCount(1);
+  // Il disco che non tiene la modifica, per il diario e per la memoria.
+  await app.evaluate(() => {
+    const C = globalThis.SN_COMPATTAZIONE;
+    const S = chrome.storage.local;
+    const vere = { cartella: C._dip.cartella, set: S.set };
+    globalThis.__disco_torna = () => { C._dip.cartella = vere.cartella; S.set = vere.set; };
+    C._dip.cartella = () => { throw new Error('disco pieno'); };
+    S.set = async () => { throw new Error('disco pieno'); };
+  });
+  for (const t of ['Pepe', 'Vive a Roma']) {
+    await riga(page, t).locator('.qd-tasto.qd-via').click({ force: true });
+    await expect(esito, t).toHaveText('Non ci sono riuscito: riprova.');
+    await expect(riga(page, t)).toHaveCount(1);
+    await page.reload();
+  }
+  await app.evaluate(() => globalThis.__disco_torna());
+  await riga(page, 'Vive a Roma').locator('.qd-tasto.qd-via').click({ force: true });
+  await expect(esito).toContainText('Tolta');
+  // La riga non c'è più davvero: un'altra finestra l'ha tolta mentre questa la mostrava ancora.
+  await expect(riga(page, 'Pepe')).toHaveCount(1);
+  await page.evaluate(() => {
+    const vera = chrome.runtime.sendMessage.bind(chrome.runtime);
+    chrome.runtime.sendMessage = (m, ...r) => vera(m && m.type === 'filo_diario_riga' ? { ...m, id: 'non-c-e' } : m, ...r);
+  });
+  await riga(page, 'Pepe').locator('.qd-tasto.qd-via').click({ force: true });
+  await expect(esito).toContainText('Non c\'era più');
+});
+
+test('cancellato per sempre un testo che un\'altra riga dice ancora, i turni passati lo tengono finché c\'è lei', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  const casa = await home(app);
+  await semina(app, DIARIO);
+  const passato = /Dimenticato: [^"]*portato Pepe dal veterinario/;
+  try {
+    await modelloFinto(app, [usa('dimentica', { testo: 'Pepe' }), { text: 'Tolta.' }, { text: 'Uno.' }, { text: 'Due.' }]);
+    await chiedi(casa, 'dimentica di Pepe');
+    await bolla(casa, 'Tolta.');
+    // La stessa cosa detta in un'altra conversazione: una riga uguale, nata da lì.
+    await app.evaluate(async () => {
+      const C = globalThis.SN_COMPATTAZIONE;
+      const s = await C.carica();
+      s.ore.push({ ...s.nascoste[0].ora, id: 'gemella', fonti: [] });
+    });
+    const page = await openTab(QUADERNO);
+    await perSempre(page, 'Pepe');
+    expect(await riceve(app, casa, 'ciao', 'Uno.')).toMatch(passato);
+    await riga(page, 'Pepe').locator('.qd-tasto.qd-via').click({ force: true });
+    await perSempre(page, 'Pepe');
+    expect(await riceve(app, casa, 'buongiorno', 'Due.')).not.toContain('portato Pepe dal veterinario');
   } finally { await ripristina(app); }
 });
 
