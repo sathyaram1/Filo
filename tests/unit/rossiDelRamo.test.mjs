@@ -15,3 +15,14 @@ test('la risposta «rossi_del_ramo» dice che i rilievi vanno al correttore, non
   assert.match(testo, /rilascia il biglietto/);
   assert.doesNotMatch(testo, /decide l'owner/);
 });
+
+test('un fermo col suo perché lo stampa al posto della frase di sempre (#4008); senza, la frase resta', async () => {
+  const { verifierReplyText } = await import('../../scripts/dispatch.mjs');
+  const fermo = { outcome: 'stop', motivo: 'bilanci', blocking: [{ level: 2, sede: 'i', text: 'la sentinella del cestino è rossa' }], sospesi: [], derived: [] };
+  const testo = verifierReplyText({ ...fermo, testo: 'Unit rossi che il correttore ha già avuto.' });
+  assert.match(testo, /il lavoro si ferma/);
+  assert.match(testo, /Unit rossi che il correttore ha già avuto/);
+  assert.match(testo, /la sentinella del cestino è rossa/);
+  assert.doesNotMatch(testo, /decide l'owner/);
+  assert.match(verifierReplyText(fermo), /decide l'owner/);
+});
