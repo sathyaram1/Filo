@@ -313,7 +313,8 @@ export function readRoleInstructions(role, { scope, caso } = {}) {
   if (!name) return '';
   const f = resolve(ROLES_DIR, name);
   const base = existsSync(f) ? espandiInclusioni(readFileSync(f, 'utf8'), ROLES_DIR) : '';
-  if (!base || !RUOLI_LAVORABILI.includes(role)) return absolutizeRecipe(base, TOOLS_ROOT, ROOT);
+  // Il manutentore non lavora un feedback: il suo ruolo è una pagina e basta a sé (#4059).
+  if (!base || role === 'manutentore' || !RUOLI_LAVORABILI.includes(role)) return absolutizeRecipe(base, TOOLS_ROOT, ROOT);
   const c = resolve(ROLES_DIR, WORKER_CONTRACT_FILE);
   // Il contratto ha pezzi in comune con halt (la domanda di fine sessione): si espande come i ruoli.
   const contract = existsSync(c) ? espandiInclusioni(readFileSync(c, 'utf8'), ROLES_DIR) : '';
