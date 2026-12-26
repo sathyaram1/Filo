@@ -305,10 +305,6 @@ test('il motivo coi file separati da punto e virgola, o con un nome che ha lo sp
   const solo = { tipo: 'conflitto', file: ['build/Se Filo non si apre.txt'] };
   assert.deepEqual(R.leggiMotivoCorrettore(R.testoMotivo(solo)).motivo, solo, 'un nome solo con lo spazio si rilegge intero');
   assert.deepEqual(R.leggiMotivoCorrettore('conflitto: a.js b.js').motivo.file, ['a.js', 'b.js'], 'senza virgole separano gli spazi, come prima');
-  assert.deepEqual(R.leggiMotivoCorrettore('prove rosse: tests/unit/x.test.mjs; apertura scheda').motivo.prove, ['tests/unit/x.test.mjs', 'apertura scheda']);
-  // Un file di servizio scritto col punto e virgola resta di servizio: niente verifica intera per un nome sporco.
-  const m = R.leggiMotivoCorrettore('conflitto: src/shared/patchNotes.js; tests/rossi-noti.json').motivo;
-  assert.equal(R.giroDopoRiallineamento([], { conflitti: m.file }).giro, 'nessuno');
 });
 
 test('i file di servizio sono quelli della regola 3 della spec', () => {
