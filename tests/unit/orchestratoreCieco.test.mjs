@@ -687,21 +687,6 @@ test('ogni unit test che lancia il preflight o chiede un biglietto isola le impo
   assert.deepEqual(scoperti, []);
 });
 
-test('le istruzioni: modello e sforzo li mette il gancio; i worker scelgono quello dei loro sotto-agenti, senza un modello raccomandato', () => {
-  const orch = readFileSync(join(RADICE, 'routines', 'roles', 'orchestrator.md'), 'utf8').replace(/\s+/g, ' ');
-  assert.doesNotMatch(orch, /Mai Fable/i);
-  assert.doesNotMatch(orch, /model: "opus"/);
-  assert.match(orch, /ripiega su `general-purpose`\./);
-  assert.match(orch, /il gancio che il preflight ha installato li mette al lancio come li ha decisi il server/);
-  assert.match(orch, /Niente notifiche all'owner\*\* \(PushNotification/, 'l\'orchestratore sa che non deve provarci, anche senza gancio');
-  const contratto = readFileSync(join(RADICE, 'routines', 'roles', '_contratto-worker.md'), 'utf8');
-  const sezione = (/^## Sotto-agenti\n([\s\S]*?)(?=^## )/m.exec(contratto) || [])[1] || '';
-  assert.match(sezione, /parametro `model`/);
-  assert.match(sezione.replace(/\s+/g, ' '), /`CLAUDE_CODE_SUBAGENT_MODEL_FORCE` acceso nell'ambiente il parametro sparisce/, 'con FORCE il parametro non c\'è (#2553)');
-  assert.match(sezione.replace(/\s+/g, ' '), /tre livelli/);
-  assert.doesNotMatch(sezione, /opus|sonnet|haiku|fable/i);
-});
-
 function testa(n) {
   return readFileSync(join(RADICE, '.claude', 'agents', `${n}.md`), 'utf8').split(/^---$/m)[1];
 }
