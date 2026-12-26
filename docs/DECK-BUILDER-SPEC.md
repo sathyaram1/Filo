@@ -90,7 +90,7 @@ Mentre Filo prepara una risposta il campo di scrittura mostra da quanto si aspet
 ## 5. Pannello destro — il pannello dell'app
 
 Il pannello destro del Builder è il **pannello di destra delle app di Filo** (#1433), lo stesso dell'Editor: regole e
-trappole in `patterns/globale-nella-barra-contestuale-nel-tasto-destro.md` (sezione «A destra, il pannello dell'app»),
+trappole in `patterns/globale-nella-barra-contestuale-nel-tasto-destro.md`,
 codice in `src/shared/pannelloDestro.js` (pagina), `src/main/bordoDestro.js` (bordo) e `src/shared/pannelliApp.js`
 (catalogo). Cosa ne segue per il Builder:
 

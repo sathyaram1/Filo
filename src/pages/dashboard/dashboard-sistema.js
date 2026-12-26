@@ -139,7 +139,7 @@
     if (!msg || !['bluetooth', 'wifi'].includes(msg.cosa) || !msg.r || !msg.r.ok || !Array.isArray(msg.r.elenco)) return;
     ultimiElenchi[msg.cosa] = { r: msg.r, quando: Date.now() };
     // Le righe si rifanno solo se il dato è cambiato, e mai sotto un comando in corso: un clic non attraversa la
-    // sostituzione della sua riga (patterns/un-elenco-che-si-aggiorna-non-rifa-i-pulsanti.md).
+    // sostituzione della sua riga (patterns/una-lista-che-si-rilegge-da-sola-aggiorna-le-righe-al-loro-posto.md).
     for (const q of viste()) {
       if (cosaDi(q) !== msg.cosa || !q.elenco || !q.elencoMostrato) continue;
       if (q.firmaElenco === firmaDi(msg.r) || q.el.querySelector('.dash-sis-occupato')) continue;

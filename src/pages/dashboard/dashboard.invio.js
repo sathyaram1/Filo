@@ -221,7 +221,7 @@ async function retryTurn(errBubble, args, rileggiConfig = false) {
 
 // ===== Fermare e riprendere (#578) =====
 // Mentre Filo lavora il posto dell'invio lo prende un quadrato, e Invio da tastiera fa la stessa cosa. Fermato, lo
-// stesso posto offre di riprendere finché l'utente non scrive altro. Racconto: patterns/il-filo-dell-attesa.md.
+// stesso posto offre di riprendere finché l'utente non scrive altro.
 function aggiornaTasto() {
   const vuoto = !inputEl.value.trim() && !pendingImages.length && !pendingFiles.length && !inArrivo.length
     && !riferimenti.length && !Rispondi.commenti();
@@ -358,7 +358,7 @@ function contaReazione(voce) {
 // ===== Il seguito scritto mentre Filo lavora (#1296) =====
 // Con qualcosa nella casella Invio vuol dire «manda», anche mentre Filo lavora: il lavoro continua, il seguito compare
 // subito in attesa e il turno lo legge al suo passo dopo; se non ne ha, parte appena il turno finisce. A casella vuota
-// Invio resta lo stop. Racconto: patterns/il-filo-dell-attesa.md.
+// Invio resta lo stop.
 function accodaSeguito() {
   const c = prendiComposizione(inputEl.value.trim());
   const t = turnoVivo;
@@ -388,7 +388,7 @@ async function riprendiSeguitiOrfani() {
   rimettiNellaCasella(lista.map((c) => self.SN_COMPOSIZIONE_CHAT.ripresa(c)));
 }
 // La home ricaricata mentre Filo lavora (#1700.1): il turno che la pagina di prima ha lasciato riprende qui dov'è, col suo
-// filo, il quadrato e la risposta che scorre. Racconto: patterns/il-filo-dell-attesa.md.
+// filo, il quadrato e la risposta che scorre.
 let riaggancioSospeso = false;
 async function riagganciaTurno() {
   if (!chatId || Accoglienza.isActive()) return;

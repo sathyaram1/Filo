@@ -396,7 +396,7 @@
     if (!doc || !Tokens) return null;
     const name = action.token ?? action.nome ?? action.name ?? action.chiave ?? action.elemento;
     // Token sconosciuto: openOverlay non aprirebbe nulla e resterebbe un
-    // bottone che al click non fa niente (PATTERNS: in chat non deve esistere).
+    // bottone che al click non fa niente.
     if (!(Tokens.get && Tokens.get(name))) return null;
     // Un token senza cursore (l'immagine della home, #2649) si ritocca da quello che lo regola: quanto si vede.
     const ritocco = Tokens.get(name).ritocco;

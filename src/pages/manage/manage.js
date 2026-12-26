@@ -326,7 +326,7 @@
     // Le statistiche dicono «riservata all'owner» finché non lo sei. Se
     // l'accesso arriva mentre quella scheda è aperta, deve accorgersene da
     // aperta: senza, restava il rifiuto finché non si cambiava scheda e si
-    // tornava indietro (patterns/vai-a-guardare-in-quellaltro-posto-quel-posto.md).
+    // tornava indietro.
     const panFs = document.getElementById('panel-fbstats');
     if (nuovo && panFs && panFs.classList.contains('mg-panel--active')) STATISTICHE.loadFsData();
   }
@@ -1101,7 +1101,7 @@
   });
 
   // Tasto destro sull'intestazione, col glifo ⇅ come scorciatoia GUI allo stesso menu:
-  // l'azione resta scopribile senza indovinare il tasto destro. Classi in PATTERNS.md.
+  // l'azione resta scopribile senza indovinare il tasto destro.
   const mgSortBtn = document.getElementById('mgSortBtn');
   const mgListHeadRow = document.getElementById('mgListHeadRow');
   let sortMenu = null;
@@ -1422,7 +1422,7 @@
     }
   }
 
-  // Domande e le sue schede: un numero solo con le domande lette davvero (patterns/una-barra-di-sezioni-dice-quante-cose-contiene-ogni-sezione.md).
+  // Domande e le sue schede: un numero solo con le domande lette davvero.
   const DOMANDE_LABELS = {
     domande: 'Da rispondere', 'domande-smistamento': 'In smistamento', 'domande-lavoro': 'In lavorazione',
     'domande-automatiche': 'Risposte automatiche', 'domande-archivio': 'Archivio',
@@ -1493,7 +1493,7 @@
       } else tabAuto.removeAttribute('title');
     }
 
-    // Dove porta il numero di ogni sezione (patterns/una-barra-di-sezioni-dice-quante-cose-contiene-ogni-sezione.md):
+    // Dove porta il numero di ogni sezione:
     // dove stanno le cose contate; la scheda ricordata se è già una di quelle, o se il numero è zero.
     const ricordata = (sez, tra) => (tra.includes(schedaPerSezione[sez]) ? schedaPerSezione[sez] : tra[0]);
     const contate = [ricevuti ? 'inbox' : '', aspettano ? 'waiting' : ''].filter(Boolean);
@@ -2045,7 +2045,7 @@
     if (!lista.length || fidatiInCorso) return;
     if (!fidatiConferma) {
       if (mgFidatiMsg) mgFidatiMsg.textContent = fuoriDalBlocco();
-      // La conferma cade dove è caduto il primo clic: il tasto non cambia misura (PATTERNS: conferma sul posto). La
+      // La conferma cade dove è caduto il primo clic: il tasto non cambia misura. La
       // misura è quella frazionaria: offsetWidth arrotonda, e con lo schermo al 125% il tasto si stringerebbe.
       mgFidatiBtn.style.minWidth = `${mgFidatiBtn.getBoundingClientRect().width}px`;
       fidatiConferma = setTimeout(() => { fidatiConferma = null; updateFidatiBar(); }, 6000);
@@ -4848,7 +4848,7 @@
   }
 
   // ── Aggiornamento continuo ────────────────────────────────────────────────
-  // Solo mentre qualcuno guarda: patterns/dati-che-cambiano-altrove-cloud-si-chiede-la-versione.md. Il giro
+  // Solo mentre qualcuno guarda: patterns/chi-guarda-in-continuo-chiede-cosa-e-cambiato.md. Il giro
   // della pagina sta in SN_FEEDBACK_LIVE_PAGINA; qui solo gli agganci.
   const LIVE = window.SN_FEEDBACK_LIVE;
   // Sorgenti sostituibili dagli spec (che non hanno Firestore); `giro` lo mette il modulo (il main).

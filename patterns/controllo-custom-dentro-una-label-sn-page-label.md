@@ -2,26 +2,10 @@
 
 [← Tutti i pattern](../PATTERNS.md)
 
-`pages.css` ha `.sn-page label { display: block; margin: …; color: var(--sn-muted) }`
-per TUTTE le pagine `filo://`. Specificità **0-1-1**: una classe sola (`.mio-switch`,
-`.mia-scelta`) non basta a batterla, e non conta che il tuo `<style>` venga dopo.
+**Regola.** Un controllo costruito dentro una `<label>` si stila con `.sn-page label.<classe>`, e lì si rimettono
+`display`, `margin` e colore. Anche il pezzo interno ha un `display` esplicito.
 
-Il guasto è silenzioso e ingannevole: la label diventa `display: block`, i figli
-`<span>` tornano `inline`, e **`width`/`height` smettono di applicarsi**. Un pill di
-40×22 collassa a larghezza 0 — ma la pallina interna, che è `position: absolute`,
-resta al suo posto: sullo schermo vedi "mezzo controllo" e sembra un problema di
-colore, non di layout. È rimasto in produzione per settimane sullo switch della
-tab Automazioni (#446/#447: l'owner l'ha fotografato due volte senza che nessuno lo
-riconoscesse).
+**Perché.** `pages.css` dà a ogni `.sn-page label` un `display: block` che batte una classe sola: larghezza e altezza dei
+figli smettono di valere e resta a schermo mezzo controllo.
 
-- **Regola:** un controllo custom costruito dentro una `<label>` si stila con
-  `.sn-page label.<classe>` (0-2-1), e ci si rimette `margin: 0` e il colore, che
-  `.sn-page label` aveva già deciso per te.
-- Dai al pezzo interno un `display` **esplicito** (`inline-block`/`flex`): così non
-  dipende dal fatto che il genitore sia rimasto flex.
-- **Non** rilassare la regola in `pages.css`: serve a tutte le altre pagine.
-- **Un test che legge solo `getComputedStyle(...).backgroundColor` non se ne
-  accorge**: il colore è giusto anche su una scatola 0×0. Se asserisci su un
-  controllo custom, asserisci sulla **geometria** (`getBoundingClientRect()`, o
-  `toBeVisible()` sul pezzo visibile — mai sull'`<input>`, che è nascosto per
-  costruzione).
+**Quando.** Un interruttore o una scelta disegnata da noi sta in una `<label>` di una pagina `filo://`.

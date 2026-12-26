@@ -2419,7 +2419,6 @@
   // insertText paga ogni a capo e mille righe fermavano la pagina per minuti (#1475). L'incolla lungo è UN insertHTML,
   // così si annulla in un passo (#1475.2). Chrome lo paga al quadrato quando l'HTML finisce DENTRO un paragrafo (un
   // blocco vuoto, o una selezione a metà testo): ogni strada qui sotto lo fa entrare al bordo di un blocco con del testo.
-  // Racconto e misure: patterns/incolla-lungo-un-inserthtml-al-bordo-di-un-blocco.md
   const INCOLLA_A_RIGHE = 50;
   const BLOCCO = /^(P|DIV|H[1-6]|LI|BLOCKQUOTE|PRE|TD|TH)$/;
   function bloccoDi(nodo) {
@@ -4096,7 +4095,7 @@
   overlay.addEventListener('click', (e) => { if (e.target === overlay) closeOverlay(); });
 
   // Gli avvisi si IMPILANO, uno per evento col suo timer: con uno solo riusato il nuovo
-  // distruggeva l'«Annulla» del precedente. Due argini, numero e altezza (PATTERNS.md).
+  // distruggeva l'«Annulla» del precedente. Due argini, numero e altezza.
   const ED_TOAST_MAX = 4;
   let edToastHost = null;
   // Col puntatore su un avviso i tempi di tutta la pila aspettano (regola in avvisiTempo.js).

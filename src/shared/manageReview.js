@@ -2216,7 +2216,7 @@
    * Il simbolo in lista che dice cosa ha fermato una pratica dei Ricevuti: la stessa forma del dettaglio
    * (triangolo L1, cerchio giudici, rombo L3, pentagono L4, quadrato L5), il motivo in parole. null a stato
    * illeggibile, e fuori dai Ricevuti salvo una fusione che aspetta l'owner (la porta lui nei Ricevuti, manageTabFor).
-   * PURA. Regola: patterns/il-colore-di-una-card-dice-che-decisione-serve-non-lo-stato.md
+   * PURA.
    */
   function segnoFermata(fb, opts) { return MEMO().daMemo('segnoFermata', fb, opts, calcolaSegno); }
   function calcolaSegno(fb, opts) {
@@ -2372,7 +2372,7 @@
 
   /**
    * L'ultima sezione ricordata, con la scheda di ogni sezione, validata: una parte storta butta tutto,
-   * perché una scelta ricordata a metà torna come un'altra (patterns/una-scelta-ricordata-si-ricorda-intera.md). PURA.
+   * perché una scelta ricordata a metà torna come un'altra. PURA.
    */
   function leggiSceltaSezione(raw) {
     let v = raw;
@@ -2463,7 +2463,7 @@
 
   // ── La fiducia in lista (#1575) ───────────────────────────────────────────
   // Un filtro solo per pratiche e domande (le due portano `fiducia`), così lista e numeri non divergono: quello che
-  // nasconde non si conta (patterns/contenuto-nascosto-sezioni-chiuse-filtri-collassi-rivelalo.md).
+  // nasconde non si conta.
   /** Con `soloNonFidate` le sole non fidate, altrimenti tutte. PURA. */
   function filtraFiducia(lista, soloNonFidate) {
     const items = Array.isArray(lista) ? lista : [];
