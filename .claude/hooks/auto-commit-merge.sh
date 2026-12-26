@@ -315,7 +315,7 @@ togli_segreti() {
   while IFS= read -r -d '' f; do
     [ -n "$avviso" ] || { avviso=$f; continue; }
     git reset -q -- "$f" >/dev/null 2>&1 || git rm -q --cached -- "$f" >/dev/null 2>&1
-  done < <(node "$controllo" "$wt" 2>/dev/null)
+  done < <(node "$controllo" --segreti "$wt" 2>/dev/null)
   [ -n "$avviso" ] && segnala_avviso "$wt" "$avviso"
   return 0
 }
