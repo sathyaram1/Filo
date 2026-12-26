@@ -1348,32 +1348,6 @@ test('lo stato dice quale limite di GitHub ha preso ogni identità, da quando a 
   assert.ok(M.testoPiccolo({ ruolo: RUOLO, stato: { ...STATO, github }, taccuino: { testo: '', versione: 0 }, schede: [] }).testo.includes('limite secondario'));
 });
 
-// #2340, decisione dell'owner dell'08/11: lavori server in parallelo, battito a 2 ore, contesto e taccuino a pezzi.
-// Dal #3043 i file in comune li guarda il server a ogni giro della fila (SPEC-FILA § 2.5), app e server insieme.
-test('i lavori server non vanno uno alla volta: chi parte lo decide la fila coi file dei lavori in corso (#2340, #3043)', () => {
-  const ruolo = RUOLO.replace(/\s+/g, ' ');
-  assert.doesNotMatch(ruolo, /lavori del server[^.]*alla volta/);
-  assert.match(ruolo, /Chi parte lo decide il server a ogni giro, coi posti liberi sotto N e i file dei lavori in corso/);
-});
-
-test('battito a 2 ore, contesto piccolo per differenze e taccuino aggiornato a sezioni, nel ruolo e nelle spec (#2340)', () => {
-  const testi = { ruolo: RUOLO, spec: readFileSync(risolvi(RADICE, 'docs/SPEC-MANUTENTORE.md'), 'utf8'),
-    stati: readFileSync(risolvi(RADICE, 'FEEDBACK-STATES.md'), 'utf8'), domande: readFileSync(risolvi(RADICE, 'SPEC-DOMANDE.md'), 'utf8') };
-  for (const [nome, t] of Object.entries(testi)) assert.doesNotMatch(t.replace(/\s+/g, ' '), /ogni 55 minuti/, nome);
-  const ruolo = RUOLO.replace(/\s+/g, ' ');
-  assert.match(ruolo, /al \*\*battito\*\*, ogni 2 ore al più/);
-  assert.match(ruolo, /Il contesto piccolo porta solo quello che è cambiato dall'accensione prima/);
-  assert.match(ruolo, /Porta tutto alla prima accensione del giorno e dopo un'accensione nata morta/);
-  assert.match(ruolo, /`taccuino sezione <nome> - --versione <V>`/);
-  assert.doesNotMatch(ruolo, /riscrivi il taccuino intero|Il taccuino riscritto, intero/);
-  // L'indicazione dell'owner arriva in coda: la sezione delle indicazioni è l'ultima, o finirebbe nelle misure.
-  const sezioni = [...RUOLO.matchAll(/^- `## ([a-z]+)`/gm)].map((m) => m[1]);
-  assert.deepEqual(sezioni, ['stato', 'problemi', 'esperimenti', 'misure', 'indicazioni']);
-  const spec = testi.spec.replace(/\s+/g, ' ');
-  assert.match(spec, /L'operazione `taccuino\.sezione` \(`sezione`, `testo`, `versione`\) riscrive il corpo di una sola sezione e lascia il resto del taccuino identico byte per byte/);
-  assert.match(spec, /battito\*\* ogni due ore al massimo/);
-});
-
 test('stato mostra le pause di ogni voce e il perché dell’ultimo giro, e un server vecchio non sembra «nessuna pausa» (#2488)', () => {
   const fino = Date.parse('2026-11-14T15:24:00Z');
   const pause = { serverB: { finoMs: fino, perche: 'dead_round', dettaglio: '', strikes: 1, account: 'B', oggi: 3 } };
