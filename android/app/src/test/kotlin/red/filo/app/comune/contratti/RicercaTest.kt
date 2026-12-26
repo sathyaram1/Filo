@@ -39,7 +39,7 @@ abstract class RicercaTest {
         fonte.nomi = listOf("Bussola")
         fonte.aggiorna(tabella)
         assertEquals(listOf("Bussola", "Torcia"), nomi())
-        assertThrows(IllegalArgumentException::class.java) { runTest { tabella.scrivi("finta", listOf(voceFinta("Intrusa", "altra"))) } }
+        assertThrows(IllegalArgumentException::class.java) { runBlocking { tabella.scrivi("finta", listOf(voceFinta("Intrusa", "altra"))) } }
     }
 
     @Test
