@@ -1,6 +1,5 @@
 // Le immagini lasciate sulla fila delle schede o sulla barra laterale (#1623) vanno alla chat della scheda davanti: qui
 // si prendono, il main le legge e le consegna. Un rilascio che un pezzo della vista vuole per sé (defaultPrevented) resta suo.
-// Regole: patterns/un-file-lasciato-dove-la-pagina-non-lo-vuole-va-alla-chat.md
 
 (function (g) {
   'use strict';
