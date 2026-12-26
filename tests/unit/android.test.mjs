@@ -216,7 +216,8 @@ test('ciò che Gradle e Android Studio rifanno da sé resta fuori da git e si pu
   const rifatti = ['build/x', '.gradle/x', '.kotlin/x', '.idea/x', 'local.properties', 'filo.iml'].flatMap((f) => [`android/${f}`, `android/app/${f}`, `android/una/altra/${f}`]);
   const lanciatore = ['android/gradle/wrapper/gradle-wrapper.jar', 'android/gradlew', 'android/gradlew.bat'];
   for (const f of [...rifatti, ...lanciatore, 'android/app/build/outputs/a.apk']) assert.deepEqual([ignorato(f), siRifa(f)], [true, true], f);
-  for (const f of ['android/app/build.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/gradle/verification-metadata.xml']) {
+  assert.ok(ignorato('android/app/src/screenshotTestDebug/reference/red/Vista.png'), 'le immagini delle viste');
+  for (const f of ['android/app/build.gradle.kts', 'android/app/src/screenshotTest/kotlin/Vista.kt', 'android/app/schemi/Archivio/1.json', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/gradle/verification-metadata.xml']) {
     assert.deepEqual([ignorato(f), siRifa(f)], [false, false], f);
     assert.ok(existsSync(join(ROOT, f)), f);
   }
