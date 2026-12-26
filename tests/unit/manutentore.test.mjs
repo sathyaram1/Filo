@@ -1,4 +1,4 @@
-// Il manutentore dal terminale (docs/SPEC-MANUTENTORE.md): contesto intero e piccolo, i rami coi loro file e gli incroci, i
+// Il manutentore dal terminale: contesto intero e piccolo, i rami coi loro file e gli incroci, i
 // corpi verso il suo endpoint. Niente modello; la rete è finta (fetch sostituito).
 
 import { test } from 'node:test';
