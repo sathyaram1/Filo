@@ -57,7 +57,7 @@
   // `titolo` ed `etichetta`: il titolo della pagina e il testo del pulsante che il main ha trovato, con le loro parole
   // nella riga. Il titolo di una conversazione non è di un sito. `esitoSistema`: la risposta di una porta del sistema.
   function nomiNellAzione({ nome, parametri, esito, titolo, etichetta, esitoSistema } = {}) {
-    if (nome === 'BLUETOOTH' || nome === 'WIFI') {
+    if (nome === 'BLUETOOTH' || nome === 'WIFI' || nome === 'VOLUME') {
       const p = { ...(oggetto(parametri) ? parametri : {}) };
       const r = oggetto(esitoSistema) ? esitoSistema : {};
       return CAMPI_NOME.some((k) => stringa(p[k]) || stringa(r[k]) || (Array.isArray(r[k]) && r[k].length)) ? nome.toLowerCase() : '';
