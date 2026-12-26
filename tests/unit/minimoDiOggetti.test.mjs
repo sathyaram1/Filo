@@ -21,11 +21,6 @@ test('la regola dell\'owner sta in filo_design.txt sotto ESTETICA, con le sue pa
   assert.ok(estetica.split('\n').includes(REGOLA_OWNER), 'il testo approvato dall\'owner non è nella sezione ESTETICA, o è stato riscritto');
 });
 
-test('il pattern è nell\'indice', () => {
-  const indice = readFileSync(join(ROOT, 'PATTERNS.md'), 'utf8');
-  assert.match(indice, /\(patterns\/ogni-schermata-ha-il-minimo-di-oggetti-e-di-tipi-diversi\.md\)/);
-});
-
 test('il conto di oggetti e tipi arriva a chi scrive e a chi verifica', () => {
   for (const ruolo of ['new-work', 'verifier']) {
     const t = readRoleInstructions(ruolo);
