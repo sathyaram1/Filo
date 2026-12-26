@@ -34,7 +34,7 @@ ${nomi.map((n) => `<button class="c">${n}</button>`).join('')}</section>
   expect(r.raccolti, r.testo).toBe(2);
 });
 
-test('r4 i commenti dell\'articolo prima non finiscono fra quelli di questo', async ({ app, testServer }) => {
+test('r3 i commenti dell\'articolo prima non finiscono fra quelli di questo', async ({ app, testServer }) => {
   test.setTimeout(90_000);
   const altro = testServer.html(doc(`${ARTICOLO}<div id="comments" class="comments-area">${elenco(2, 'commento di un altro articolo')}</div>`));
   const r = await tuttiICommenti(app, testServer.html(doc(`<div class="post-wrap comments-open">${ARTICOLO}<div id="comments" class="comments-area">${elenco(2, 'parere mio')}</div><nav class="navigation post-navigation"><a href="${altro}" rel="prev">Articolo precedente</a></nav></div>`)));
