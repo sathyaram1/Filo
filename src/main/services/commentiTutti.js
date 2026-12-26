@@ -176,7 +176,7 @@ const letta = (r) => !!(r && r.ok && r.esito);
 // I commenti di molti articoli stanno in un riquadro di un altro sito (Disqus): è una pagina sua, e si apre lui.
 async function coiRiquadri(esito, apri) {
   if (!esito.riquadri.length) return esito;
-  const aperti = await Promise.all(esito.riquadri.map(apri));
+  const aperti = await Promise.all(esito.riquadri.map((u) => apri(u)));
   const letti = aperti.filter(letta).map((r) => r.esito);
   const testi = letti.filter((q) => !q.commenti.length && String(q.testo || '').trim().length >= TESTO_MINIMO);
   const sua = letti.find((q) => q.commenti.length);
