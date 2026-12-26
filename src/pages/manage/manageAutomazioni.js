@@ -345,7 +345,7 @@
       for (const el of [mgCap3, mgCap3Save, mgCap2, mgCap2Save, mgCap1, mgCap1Save, mgTettoVerifiche, mgTettoVerificheSave, mgCostiTetto, mgCostiTettoSave,
         mgGoogleSoglia, mgGoogleSogliaSave, mgTreAttesa, mgTreAttesaSave, mgFixInstructions, mgFixInstructionsSave, mgLavoriServer, mgMaxSessions, mgMaxSessionsSave,
         mgRiservati, mgRiservatiTetto, mgRiservatiTettoSave,
-        mgAccountA, mgAccountB, mgManutentoreAcceso, ...mgPriorityRadios, ...mgUnitWindowsRadios, ...roleSelects.values(), ...classiCampi.values(), mgJudgeTimeout, mgJudgeTimeoutSave, ...Object.values(mgAutoApprove),
+        mgAccountA, mgAccountB, mgManutentoreAcceso, ...mgPriorityRadios,...roleSelects.values(), ...classiCampi.values(), mgJudgeTimeout, mgJudgeTimeoutSave, ...Object.values(mgAutoApprove),
         ...Object.values(mgJudgeCampi).flatMap(([input, salva, rimetti]) => [input, salva, rimetti])]) {
         if (el) el.disabled = !pagina.isAdmin;
       }
