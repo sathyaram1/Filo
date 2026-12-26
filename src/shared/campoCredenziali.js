@@ -77,11 +77,13 @@
     ['indirizzo.citta', /\b(city|town|citt[aà]|comune|localit[aà]|ort|stadt|ville|ciudad|cidade)\b/],
     ['indirizzo.provincia', /\b(state|province|provincia|region|regione|county|bundesland|estado)\b/],
     ['indirizzo.paese', /\b(country|paese|nazione|land|pays|pa[ií]s)\b/],
-    ['indirizzo.via', VIA], ['indirizzo.telefono', /\b(phone|tel|telephone|telefono|cellulare|mobile|handy|t[eé]l[eé]phone|telefon)\b/],
-    ['indirizzo.azienda', /\b(company|organization|organisation|azienda|ragione sociale|firma|soci[eé]t[eé]|empresa)\b/],
+    ['indirizzo.telefono', /\b(phone|tel|telephone|telefono|cellulare|mobile|handy|t[eé]l[eé]phone|telefon)\b/],
     ['indirizzo.completo', INTERO], ['indirizzo.cognome', /\b(last ?name|surname|family ?name|cognome|nachname|nom de famille|apellidos?|sobrenome)\b/],
     ['indirizzo.nome', /\b(first ?name|given ?name|vorname|pr[eé]nom)\b/],
-    ['indirizzo.completo', /\b(name|nome|nom|nombre)\b/],
+    ['indirizzo.via2', VIA2],
+    ['indirizzo.via', /\b((address|addr|indirizzo) ?(line ?)?1|address ?line|street( address)?|via|stra(ss|ß)e|rue)\b/],
+    ['indirizzo.via2', /\b(apartment|apt|suite|interno|scala|adresszusatz|complemento)\b/],
+    ['indirizzo.azienda', /\b(company|organization|organisation|azienda|ragione sociale|firma|soci[eé]t[eéa]|ditta|impresa|empresa)\b/],
   ];
   const CIVICO = /\b((numero |n )?civico|(house|street|building) ?(number|num|no|nr)|haus ?(nummer|nr)|huisnummer|numero (de (la )?(rue|voie|calle|casa)|exterior))\b/;
   // Detto così poco, è il civico solo subito dopo la via.
