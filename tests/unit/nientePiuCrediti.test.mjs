@@ -79,6 +79,15 @@ test('il controllo vede una scritta coi crediti e lascia stare i nomi interni', 
   assert.equal(scritteHtml('<!-- i crediti --><p title="I tuoi crediti">Uso</p>').filter((t) => CREDITI.test(t)).length, 1);
 });
 
+test('le eccezioni valgono per la loro scritta e nel loro file, non per tutto il file', () => {
+  const gestione = 'src/shared/impostazioniGestione.js';
+  assert.equal(parlaDiCrediti('tetto dei crediti', gestione), false);
+  assert.equal(parlaDiCrediti('tetto dei crediti', 'src/shared/onboarding.js'), true);
+  assert.equal(parlaDiCrediti('Hai finito i crediti.', gestione), true);
+  assert.equal(parlaDiCrediti('i giudici, i crediti delle routine, le pause', 'src/shared/capabilities.js'), false);
+  assert.equal(parlaDiCrediti('i crediti delle routine e i tuoi crediti', 'src/shared/capabilities.js'), true);
+});
+
 test('nessuna scritta dell’app, dei giochi o dei testi allegati parla di crediti', () => {
   const trovate = [];
   for (const radice of ['src', 'giochi']) {
