@@ -69,14 +69,9 @@ test('la freccia di un colore delle schede e il pulsante che li rimette tutti se
   metti({ 'tabColor.opacita_tab': 0.4, 'tabColor.saturazione_tab': 0.8 });
   await rileggi(app);
   await expect(page.locator('#tabcol-opacita_tab')).toHaveValue('0.4');
-  const tutti = page.locator('#tabColorReset, #resetTabColor').first();
-  const id = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => /schede|predefinit|serie/i.test(b.textContent)).map((b) => `${b.id}|${b.textContent.trim()}`));
-  console.log('pulsanti', JSON.stringify(id));
-  if (await tutti.count()) {
-    await tutti.click();
-    await expect.poll(async () => (await impostazioni(app)).tabColor.saturazione_tab).toBe(0.8);
-    expect(await toccate(app)).toEqual([]);
-  }
+  await page.locator('#resetAllTabColor').click();
+  await expect.poll(async () => (await impostazioni(app)).tabColor.saturazione_tab).toBe(0.8);
+  expect(await toccate(app)).toEqual([]);
 });
 
 test('l\'annullo di una prima scelta torna a seguire la partenza', async ({ app, openTab }) => {
