@@ -757,7 +757,9 @@ test('ogni cosa successa col testo di altri pesa come quando la riporta uno stru
   assert.deepEqual(fonteDiAccaduto({ tipo: 'navigazione', titolo: OSTILE }), cerca);
   const elenco = fonteDi({ type: 'BLUETOOTH', _output: { ok: true, cosa: 'bluetooth', elenco: [{ nome: OSTILE }] } });
   assert.deepEqual(fonteDiAccaduto({ tipo: 'sistema', cosa: 'bluetooth', dispositivo: OSTILE }), elenco);
-  const letto = fonteDi({ type: 'LEGGI_FILE', fileId: 'f1', _output: { text: 'Capitolo 1' } });
+  const suona = fonteDi({ type: 'VOLUME', _output: { ok: true, cosa: 'volume', audio: { programmi: [{ nome: OSTILE }] } } });
+  assert.deepEqual(fonteDiAccaduto({ tipo: 'azione', nomiDi: 'volume' }), suona);
+  const letto = fonteDi({ type: 'LEGGI_FILE',fileId: 'f1', _output: { text: 'Capitolo 1' } });
   assert.deepEqual(fonteDiAccaduto({ tipo: 'file', file: 'f1', titolo: 'Tesi' }), letto);
   assert.deepEqual(fonteDellaConversazione({ app: 'editor', rif: 'f1:aiuto-x' }), letto);
   const agita = fonteDi({ type: 'ELEMENTI_PAGINA', _output: { paginaAgita: true, testo: 'x' } });
