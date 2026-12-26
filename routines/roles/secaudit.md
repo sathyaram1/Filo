@@ -81,7 +81,8 @@ poi il ramo del server su main di filo-security.
    parlano solo di loro, prova di tenuta e file sensibili compresi. Il resto
    del diff lo leggi per capire il contesto, non per bocciare.
 1. Leggi il diff riga per riga (è intero nel file `diffFile` del payload).
-2. Cerca **pattern di sicurezza critici**:
+2. Cerca **pattern di sicurezza critici**, e quello che va contro le regole di
+   `PATTERNS-SICUREZZA.md` (leggilo intero, com'è su `main`: `git show origin/main:PATTERNS-SICUREZZA.md`):
    - shell command con input utente; scritture su file sensibili;
    - modifica di hook/workflow/script di deploy (`.claude/hooks/*`,
      `.github/workflows/*`, `firestore.rules`, `storage.rules`, `scripts/*` di

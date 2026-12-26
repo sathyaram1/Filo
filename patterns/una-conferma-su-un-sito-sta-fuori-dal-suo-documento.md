@@ -1,6 +1,6 @@
 # Una conferma su un sito sta fuori dal suo documento
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md), dove sta sotto [I riquadri di Filo su un sito stanno sopra la scheda](i-riquadri-di-filo-su-un-sito-stanno-sopra-la-scheda.md)
 
 Il popup con cui Filo chiede un sì (`SN_CONFIRM_UI.confirm`, `confirmTyped`, `notify`) su una
 **pagina web** non si disegna nel documento del sito: lo disegna il main in una **vista sua sopra la

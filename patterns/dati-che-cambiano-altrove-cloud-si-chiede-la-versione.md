@@ -1,6 +1,6 @@
 # Dati che cambiano ALTROVE (cloud): si chiede la VERSIONE, non il dato
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md), dove sta sotto [Chi guarda in continuo chiede cosa è cambiato, non tutto](chi-guarda-in-continuo-chiede-cosa-e-cambiato.md)
 
 Il pattern
 [«Vai a guardare in quell'altro posto»: quel posto deve accorgersene DA APERTO](vai-a-guardare-in-quellaltro-posto-quel-posto.md)

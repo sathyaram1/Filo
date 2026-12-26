@@ -1,6 +1,6 @@
 # Sezioni con lo stesso nome, una regola sola (e la regola è codice condiviso)
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md), dove sta sotto [Stessa cosa, stesse AZIONI: la tabella dei pulsanti sta nel modulo](stessa-cosa-stesse-azioni-la-tabella-dei-pulsanti.md)
 
 Due pagine che elencano la stessa cosa possono avere due liste diverse, ma non
 due sezioni che si chiamano allo stesso modo e si riempiono in modo diverso. La

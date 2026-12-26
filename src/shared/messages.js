@@ -226,7 +226,8 @@
     //   una cache di mezzo minuto; `forza` la rilegge adesso. Solo pagine filo:// e shell.
     //   { forza? } → { ok, percentuale|null, testoPercentuale, azzeraIl, giorno, stato:'normale'|'leggera'|'limite'|
     //   'attesa'|'sconosciuto', sogliaLeggera, limite, chiavePropria, leggera:{ accesa, perche:'soglia'|'freno'|null,
-    //   fino }, lettoIl, errore, personale, posto:{ stato:'ok'|'attesa'|'prepara', posizione?, motivo?, riapreIl? } }
+    //   fino }, lettoIl, errore, personale, rifiutata, posto:{ stato:'ok'|'attesa'|'prepara'|'fermo', posizione?, motivo?,
+    //   riapreIl?, ritorno? } }
     LIMITE_SETTIMANALE_STATO: 'limite_settimanale_stato',
     // Broadcast main→pagine filo:// quando stato, percentuale o modalità leggera cambiano: { stato: <come sopra, senza posto> }.
     LIMITE_SETTIMANALE_CAMBIATO: 'limite_settimanale_cambiato',

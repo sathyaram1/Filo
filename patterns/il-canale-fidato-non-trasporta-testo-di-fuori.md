@@ -1,6 +1,6 @@
 # Il canale fidato non trasporta testo di fuori
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md); nell'indice di sicurezza tiene anche [Contenuto di un utente nel prompt di un altro](contenuto-di-un-utente-nel-prompt-di-un-altro.md) e [Un modello che fa da guardia legge testo di terzi: appiattiscilo e dichiaralo](un-modello-che-fa-da-guardia-legge-testo-di-terzi.md)
 
 Un prompt di Filo ha due voci, e il modello impara a distinguerle dalla forma:
 quello che dice Filo («l'utente ha cliccato», «ho eseguito la ricerca») e

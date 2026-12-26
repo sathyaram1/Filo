@@ -1,6 +1,6 @@
 # Una pagina di impostazioni aperta non è una fotografia
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md), dove tiene anche [Una pagina di impostazioni manda solo quello che l'utente ha toccato](una-pagina-di-impostazioni-manda-solo-quello-che-tocchi.md)
 
 Una pagina che salva più impostazioni insieme legge lo stato una volta, quando
 si apre, e da lì in poi i suoi controlli **sono** quello stato. Se nel

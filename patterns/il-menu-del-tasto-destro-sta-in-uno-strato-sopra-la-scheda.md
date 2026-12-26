@@ -1,6 +1,6 @@
 # Il menu del tasto destro sta in uno strato sopra la scheda
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md), dove sta sotto [I riquadri di Filo su un sito stanno sopra la scheda](i-riquadri-di-filo-su-un-sito-stanno-sopra-la-scheda.md)
 
 Il menu del tasto destro esce dal documento del sito e si disegna in uno **strato di Filo**: una
 WebContentsView trasparente per finestra, posata sopra la scheda attiva, con la sua pagina

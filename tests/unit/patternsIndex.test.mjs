@@ -1,54 +1,22 @@
-// Sentinella: PATTERNS.md è un INDICE, i racconti stanno in patterns/<slug>.md
-//
-// Dal 2026-09-06 (#562) PATTERNS.md non contiene più i racconti: per ogni
-// pattern tiene una riga sola — titolo, link al file, regola operativa — e il
-// racconto intero vive in un file suo dentro `patterns/`. Chi lavora legge
-// l'indice sempre e apre solo il racconto della regola che sta per toccare.
-//
-// Perché questi assert (CLAUDE.md § Verifica): l'indice e la cartella possono
-// divergere in silenzio, e una divergenza silenziosa è peggio dell'assenza —
-// un pattern senza riga nell'indice non lo legge più nessuno, una riga senza
-// file manda chi la segue contro un link morto. Diventa rossa se:
-// una riga punta a un file che non c'è; un file non è citato dall'indice; il
-// titolo dell'indice e l'`# H1` del file divergono; una riga resta senza
-// regola; l'indice ricomincia a ingrassare fino a tornare il file di prima; un
-// racconto non riporta all'indice; il nome di un file taglia la frase a metà.
+// Sentinella dei due indici dei pattern (PATTERNS.md, PATTERNS-SICUREZZA.md) e dei racconti in patterns/ (#562, #2504).
+// Un racconto a cui non arriva nessuna riga non lo legge più nessuno, e un indice lungo costa a ogni agente che lo apre.
+// La forma delle voci e i tetti stanno in scripts/lib/pattern-indici.mjs.
 
-import { test, describe } from 'node:test';
+import { test, describe, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { INDICI, RIMANDI, contaParole, doveStanno, racconti, righeSospette, troppoLungo, vociDi } from '../../scripts/lib/pattern-indici.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const INDICE = join(ROOT, 'PATTERNS.md');
 const CARTELLA = join(ROOT, 'patterns');
 
-// I racconti tornati nell'indice sono testo fuori dalle voci, o una voce lunga quanto un racconto: i tetti stanno lì.
-// Un tetto sul file intero fermava il pattern nuovo a 146 voci da ~420 byte (#1623), che è un indice sano.
-const TETTO_FUORI_DALLE_VOCI = 6 * 1024;
-const TETTO_VOCE = 1500;
-
-const testo = readFileSync(INDICE, 'utf8');
-
-// Le righe si spezzano togliendo anche il ritorno a capo di Windows. Con un
-// checkout a CRLF ogni riga finiva per `\r`, che per una regex è un fine riga
-// e quindi `$` non ci arrivava: la sentinella non riconosceva NESSUNA voce e
-// diventava rossa dicendo «l'indice è vuoto». Rossa per l'ambiente, non per i
-// pattern — e la pubblicazione si ferma lì (feedback #565).
-// Una riga dell'indice: - **[Titolo](patterns/<slug>.md)** — regola
-const RIGA = /^- \*\*\[(.+)\]\(patterns\/([a-z0-9-]+)\.md\)\*\*\s+—\s+(.*)$/;
-
-const voci = testo
-  .split(/\r?\n/)
-  .map((riga, i) => ({ riga, n: i + 1, m: riga.match(RIGA) }))
-  .filter((v) => v.m)
-  .map((v) => ({ n: v.n, titolo: v.m[1], slug: v.m[2], regola: v.m[3].trim() }));
-
-const fileDellaCartella = readdirSync(CARTELLA)
-  .filter((f) => f.endsWith('.md'))
-  .map((f) => f.replace(/\.md$/, ''))
-  .sort();
+const indici = INDICI.map((i) => ({ ...i, testo: readFileSync(join(ROOT, i.file), 'utf8') }));
+const voci = indici.flatMap((i) => vociDi(i.testo).map((v) => ({ file: i.file, ...v })));
+const fileDellaCartella = racconti(ROOT);
 
 function titoloDelFile(slug) {
   const contenuto = readFileSync(join(CARTELLA, `${slug}.md`), 'utf8');
@@ -56,46 +24,46 @@ function titoloDelFile(slug) {
   return prima.startsWith('# ') ? prima.slice(2).trim() : null;
 }
 
-describe('PATTERNS.md ↔ patterns/', () => {
-  test('l\'indice ha almeno una voce e nessuna riga sfugge al formato', () => {
-    assert.ok(voci.length > 0, 'PATTERNS.md non contiene nessuna voce riconoscibile');
-    // Una riga che COMINCIA come una voce ma non combacia col formato è un
-    // errore di scrittura che farebbe sparire il pattern dai controlli qui
-    // sotto senza che nessuno se ne accorga.
-    const sospette = testo
-      .split(/\r?\n/)
-      .map((riga, i) => ({ riga, n: i + 1 }))
-      .filter((v) => /^- \*\*\[/.test(v.riga) && !RIGA.test(v.riga));
+describe('gli indici ↔ patterns/', () => {
+  test('ogni indice ha le sue voci e nessuna riga sfugge al formato', () => {
+    for (const i of indici) assert.ok(vociDi(i.testo).length > 0, `${i.file} non contiene nessuna voce riconoscibile`);
     assert.deepEqual(
-      sospette.map((v) => `riga ${v.n}: ${v.riga.slice(0, 80)}`),
+      indici.flatMap((i) => righeSospette(i.testo).map((r) => `${i.file} ${r}`)),
       [],
       'righe che sembrano voci ma non rispettano il formato "- **[Titolo](patterns/<slug>.md)** — regola"'
     );
   });
 
-  test('ogni voce dell\'indice ha il suo file', () => {
+  test('ogni voce ha il suo file', () => {
     const mancanti = voci.filter((v) => !fileDellaCartella.includes(v.slug));
     assert.deepEqual(
-      mancanti.map((v) => `${v.slug} (riga ${v.n}: «${v.titolo}»)`),
+      mancanti.map((v) => `${v.slug} (${v.file} riga ${v.n}: «${v.titolo}»)`),
       [],
-      'voci dell\'indice senza file in patterns/'
+      'voci senza file in patterns/'
     );
   });
 
-  test('ogni file di patterns/ è citato dall\'indice', () => {
-    const citati = new Set(voci.map((v) => v.slug));
-    const orfani = fileDellaCartella.filter((slug) => !citati.has(slug));
-    assert.deepEqual(orfani, [], 'file in patterns/ che nessuna riga di PATTERNS.md nomina');
+  test('nessuna regola è persa: ogni racconto sta in un indice, in un rimando o sotto un altro', () => {
+    const perse = doveStanno(ROOT).filter((r) => !r.dove).map((r) => (r.sotto ? `${r.slug} (unito a ${r.sotto}, che non sta da nessuna parte)` : r.slug));
+    assert.deepEqual(perse, [], `racconti a cui non arriva nessuno: servono una voce in un indice, una riga in ${RIMANDI.join(', ')}, o «dove sta sotto [..](..)» nella riga di ritorno`);
   });
 
-  test('nessun pattern citato due volte', () => {
+  test('un racconto unito e quello che tiene la sua regola si rimandano a vicenda', () => {
+    const scollegati = doveStanno(ROOT)
+      .filter((r) => r.sotto)
+      .filter((r) => !new RegExp(`tiene anche .*\\(${r.slug}\\.md\\)`).test(readFileSync(join(CARTELLA, `${r.sotto}.md`), 'utf8').split(/\r?\n/).find((l) => l.includes('](../PATTERNS.md)')) || ''))
+      .map((r) => `${r.sotto} non dice che tiene anche ${r.slug}`);
+    assert.deepEqual(scollegati, []);
+  });
+
+  test('nessun pattern citato due volte, nemmeno fra i due indici', () => {
     const visti = new Set();
     const doppi = [];
     for (const v of voci) {
       if (visti.has(v.slug)) doppi.push(v.slug);
       visti.add(v.slug);
     }
-    assert.deepEqual(doppi, [], 'slug ripetuti nell\'indice');
+    assert.deepEqual(doppi, [], 'slug ripetuti negli indici');
   });
 
   test('il titolo dell\'indice e l\'H1 del file dicono la stessa cosa', () => {
@@ -108,13 +76,20 @@ describe('PATTERNS.md ↔ patterns/', () => {
     assert.deepEqual(divergenti, [], 'titoli divergenti fra indice e file');
   });
 
-  test('ogni voce porta una regola, non solo il titolo', () => {
-    const senzaRegola = voci.filter((v) => v.regola.length < 15);
-    assert.deepEqual(
-      senzaRegola.map((v) => `${v.slug} (riga ${v.n})`),
-      [],
-      'voci dell\'indice senza la riga di regola operativa'
-    );
+  test('ogni voce porta una regola; il solo titolo vale per quelle già in filo_design.txt', () => {
+    const righe = indici[0].testo.split(/\r?\n/);
+    const da = righe.findIndex((r) => r.startsWith('**Già in `filo_design.txt`**')) + 1;
+    const a = righe.findIndex((r) => r === '**Le altre:**') + 1;
+    assert.ok(da > 0 && a > da, 'mancano i due gruppi dell\'indice');
+    const giaInDesign = (v) => v.file === 'PATTERNS.md' && v.n > da && v.n < a;
+    assert.deepEqual(voci.filter((v) => !giaInDesign(v) && v.paroleFrase < 3 && !/^Controllo: `/.test(v.frase)).map((v) => `${v.slug} (${v.file} riga ${v.n})`), [], 'voci senza la frase con la regola');
+    assert.deepEqual(voci.filter((v) => giaInDesign(v) && v.frase).map((v) => v.slug), [], 'la regola sta già in filo_design.txt: qui solo il titolo');
+  });
+
+  test('un controllo nominato da una voce esiste', () => {
+    const nominati = voci.flatMap((v) => [...v.frase.matchAll(/`(tests\/[^`]+\.mjs)`/g)].map((m) => m[1]));
+    assert.ok(nominati.length > 0);
+    assert.deepEqual(nominati.filter((f) => !existsSync(join(ROOT, f))), []);
   });
 
   test('ogni racconto ha del contenuto sotto il titolo', () => {
@@ -238,20 +213,83 @@ describe('PATTERNS.md ↔ patterns/', () => {
     assert.deepEqual(male, [], 'nomi di file che lasciano la frase appesa');
   });
 
-  test('l\'indice resta un indice', () => {
-    const righe = testo.split(/\r?\n/);
-    const voce = (r) => /^- \*\*\[/.test(r);
-    const fuori = Buffer.byteLength(righe.filter((r) => !voce(r)).join('\n'));
-    assert.ok(
-      fuori <= TETTO_FUORI_DALLE_VOCI,
-      `PATTERNS.md ha ${Math.round(fuori / 1024)} KB fuori dalle voci (tetto ${TETTO_FUORI_DALLE_VOCI / 1024} KB): ` +
-        'i racconti sono tornati dentro l\'indice — spostali in patterns/<slug>.md'
-    );
-    const lunghe = righe.filter((r) => voce(r) && Buffer.byteLength(r) > TETTO_VOCE).map((r) => r.slice(0, 80));
-    assert.deepEqual(lunghe, [], `voci oltre ${TETTO_VOCE} byte: la regola sta in una frase, il racconto nel suo file`);
-    // I racconti stanno nei file: nell'indice non ci sono sezioni di secondo
-    // livello (le uniche intestazioni sono il titolo del documento).
-    const sezioni = testo.split(/\r?\n/).filter((riga) => /^#{2,6} /.test(riga));
-    assert.deepEqual(sezioni, [], 'PATTERNS.md contiene sezioni: i racconti vanno in patterns/<slug>.md');
+  test('gli indici restano corti, e il rosso dice quale voce accorciare', () => {
+    assert.deepEqual(indici.flatMap((i) => troppoLungo(i)), [], 'indice troppo lungo');
+    const sezioni = indici.flatMap((i) => i.testo.split(/\r?\n/).filter((riga) => /^#{2,6} /.test(riga)).map((r) => `${i.file}: ${r}`));
+    assert.deepEqual(sezioni, [], 'un indice contiene sezioni: i racconti vanno in patterns/<slug>.md');
+  });
+});
+
+// Il percorso si compone: scritto intero, il controllo dei rimandi lo prenderebbe per un racconto che manca.
+const via = (slug) => ['patterns', `${slug}.md`].join('/');
+const riga = (slug, titolo, frase) => `- **[${titolo}](${via(slug)})**${frase ? ` — ${frase}` : ''}`;
+
+describe('il controllo degli indici sa diventare rosso', () => {
+  const parole = (n) => Array.from({ length: n }, (_, i) => `p${i}`).join(' ');
+  const lungo = (righe, tetto = 2500) => troppoLungo({ file: 'X.md', testo: `# Indice\n\n${righe.join('\n')}\n`, tetto });
+
+  test('una voce oltre 25 parole, o con una frase oltre 20, esce col nome', () => {
+    assert.deepEqual(lungo([riga('a', 'Uno due tre quattro cinque', parole(20))]), []);
+    assert.match(lungo([riga('a', 'Uno due tre quattro cinque sei', parole(20))])[0], /«Uno due tre quattro cinque sei»: 26 parole .*patterns\/a\.md/);
+    assert.match(lungo([riga('b', 'Uno', parole(21))])[0], /«Uno»: 22 parole .*21 nella frase/);
+  });
+
+  test('sopra il tetto totale dice le voci più lunghe, e un\'introduzione da 120 parole non passa', () => {
+    const r = lungo([riga('a', 'Corta'), riga('b', 'Lunga', parole(18))], 10);
+    assert.match(r[0], /X\.md: 21 parole, tetto 10\..*«Lunga» \(19\), «Corta» \(1\)/);
+    assert.match(lungo([parole(119)])[0], /120 parole fuori dalle voci/);
+    assert.deepEqual(lungo([parole(118)]), []);
+  });
+
+  test('l\'indirizzo di un collegamento non conta, e un indice a CRLF ha le stesse voci', () => {
+    assert.equal(contaParole(riga('a-b-c', 'Due parole', '«ecco» = `x`')), 4);
+    const t = `# I\n${riga('a', 'Uno', 'Fai così.')}\n${riga('b', 'Due')}\n`;
+    assert.deepEqual(vociDi(t.replace(/\n/g, '\r\n')), vociDi(t));
+    assert.deepEqual(vociDi(t).map((v) => [v.slug, v.titolo, v.frase]), [['a', 'Uno', 'Fai così.'], ['b', 'Due', '']]);
+  });
+
+  test('una voce scritta male si vede invece di sparire', () => {
+    assert.equal(righeSospette(`- [Senza grassetto](${via('a')}) — x\n* **[Asterisco](${via('b')})** — x\n`).length, 2);
+  });
+});
+
+describe('scripts/pattern-dove.mjs', () => {
+  // Una radice finta con ogni posto in cui può stare una regola, e una regola persa.
+  const cartella = cartellaTemporanea('pattern-dove-');
+  after(() => togliCartella(cartella));
+  const scrivi = (f, t) => { mkdirSync(dirname(join(cartella, f)), { recursive: true }); writeFileSync(join(cartella, f), t); };
+  const racconto = (slug, titolo, ritorno = '') => scrivi(`patterns/${slug}.md`, `# ${titolo}\n\n[← Tutti i pattern](../PATTERNS.md)${ritorno}\n\nTesto.\n`);
+  scrivi('PATTERNS.md', `# I\n\n${riga('indice', 'Nell\'indice', 'Regola.')}\n`);
+  scrivi('PATTERNS-SICUREZZA.md', `# S\n\n${riga('sicura', 'Di sicurezza', 'Regola.')}\n`);
+  scrivi('docs/sviluppo.md', `- [Una prova](../${via('prova')}): regola.\n`);
+  racconto('indice', 'Nell\'indice', ', dove tiene anche [Unita](unita.md)');
+  racconto('sicura', 'Di sicurezza');
+  racconto('prova', 'Una prova');
+  racconto('unita', 'Unita', ', dove sta sotto [Nell\'indice](indice.md)');
+  racconto('unita-sicura', 'Unita sicura', '; nell\'indice di sicurezza sta sotto [Di sicurezza](sicura.md)');
+  racconto('persa', 'Persa');
+  racconto('unita-a-persa', 'Unita a persa', ', dove sta sotto [Persa](persa.md)');
+
+  test('dice dove sta ognuna, e una che nessuno nomina è persa anche se ne tiene un\'altra', () => {
+    const dove = Object.fromEntries(doveStanno(cartella).map((r) => [r.slug, r.sotto ? `${r.sotto}@${r.dove}` : r.dove]));
+    assert.deepEqual(dove, {
+      indice: 'PATTERNS.md', sicura: 'PATTERNS-SICUREZZA.md', prova: 'docs/sviluppo.md',
+      unita: 'indice@PATTERNS.md', 'unita-sicura': 'sicura@PATTERNS-SICUREZZA.md', persa: null, 'unita-a-persa': 'persa@null',
+    });
+  });
+
+  const lancia = (...args) => spawnSync(process.execPath, [join(ROOT, 'scripts', 'pattern-dove.mjs'), ...args], { encoding: 'utf8' });
+
+  test('dal comando: tutte quelle del repo, nessuna persa; con una parola solo quelle', () => {
+    const tutte = lancia();
+    assert.equal(tutte.status, 0, tutte.stdout.slice(-400) + tutte.stderr);
+    assert.match(tutte.stdout, new RegExp(`\\n${fileDellaCartella.length} regole: `));
+    const una = lancia('contenuto-di-un-utente-nel-prompt');
+    assert.match(una.stdout, /→ unita a «Il canale fidato non trasporta testo di fuori», PATTERNS-SICUREZZA\.md\n\n1 regole/);
+  });
+
+  test('un commit che non c\'è o che manca non passa per «nessuna persa»', () => {
+    assert.equal(lancia('--prima').status, 2);
+    assert.equal(lancia('--prima', 'commit-che-non-c-e').status, 2);
   });
 });

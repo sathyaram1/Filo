@@ -1,6 +1,6 @@
 # Il filo cresce solo in coda, e cancellare è un evento
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md), dove sta sotto [Un archivio che cresce sta in file suoi, a sole aggiunte](un-archivio-che-cresce-sta-in-file-suoi-a-sole-aggiunte.md)
 
 La linea del tempo di Filo (chat della home, pagine visitate, cambi di stato e accaduti) è un file suo, scritto
 **solo in coda** e **da un modulo solo** (`src/main/services/ilFilo.js`). Ogni riga è un evento intero con id,

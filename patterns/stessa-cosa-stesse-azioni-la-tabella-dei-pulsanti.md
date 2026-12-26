@@ -1,6 +1,6 @@
 # Stessa cosa, stesse AZIONI: la tabella dei pulsanti sta nel modulo
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md), dove tiene anche [Sezioni con lo stesso nome, una regola sola (e la regola è codice condiviso)](sezioni-con-lo-stesso-nome-una-regola-sola-e-la-regola.md)
 
 Mettere lo stesso elemento nella stessa sezione non basta. Sulla STESSA
 segnalazione le due pagine offrivano pulsanti diversi, perché ognuna se li

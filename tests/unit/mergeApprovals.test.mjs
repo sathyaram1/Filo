@@ -506,7 +506,7 @@ describe('i lavori locali (#908)', () => {
   test('il pattern del cancello dice regola, non muro, e che il lavoro fidato non aspetta (#908, #1148)', () => {
     const fs = require('node:fs');
     const pattern = fs.readFileSync(join(ROOT, 'patterns', 'un-cancello-automatico-che-blocca-deve-avere-una-via-duscita.md'), 'utf8');
-    const riga = fs.readFileSync(join(ROOT, 'PATTERNS.md'), 'utf8').split('\n').find((l) => l.includes('un-cancello-automatico-che-blocca'));
+    const riga = fs.readFileSync(join(ROOT, 'FEEDBACK-STATES.md'), 'utf8').split('\n').find((l) => l.includes('patterns/un-cancello-automatico-che-blocca'));
     for (const testo of [pattern, riga]) {
       assert.doesNotMatch(testo, /non lo può dare una sessione|persona su un'altra superficie|può chiedere quanto vuole/);
       assert.match(testo, /regola del server, non un muro/i);

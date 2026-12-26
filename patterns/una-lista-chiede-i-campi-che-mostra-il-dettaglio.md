@@ -1,6 +1,6 @@
 # Una lista chiede i campi che mostra, il dettaglio il documento intero
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md), dove sta sotto [Una scansione chiede i campi che usa, e si paga una volta](una-scansione-chiede-i-campi-che-usa-e-si-paga-una-volta.md)
 
 **La regola.** Chi ELENCA chiede una proiezione — i soli campi che la riga
 mostra, o su cui la pagina ordina e filtra — e chi APRE un elemento chiede il

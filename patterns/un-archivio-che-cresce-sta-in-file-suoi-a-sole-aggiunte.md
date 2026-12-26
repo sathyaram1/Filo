@@ -1,6 +1,6 @@
 # Un archivio che cresce sta in file suoi, a sole aggiunte
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md), dove tiene anche [Il filo cresce solo in coda, e cancellare è un evento](il-filo-cresce-solo-in-coda-e-cancellare-e-un-evento.md)
 
 `storage.json` è un file unico che si riscrive per intero a ogni modifica di
 qualunque chiave. Un archivio che cresce per anni lì dentro rende più lenta

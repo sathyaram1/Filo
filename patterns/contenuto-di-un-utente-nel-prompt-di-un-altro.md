@@ -1,6 +1,6 @@
 # Contenuto di un utente nel prompt di un altro
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md); nell'indice di sicurezza sta sotto [Il canale fidato non trasporta testo di fuori](il-canale-fidato-non-trasporta-testo-di-fuori.md)
 
 Quasi tutti i dati che Filo raccoglie tornano a chi li ha scritti. Quando invece
 un dato cambia proprietario, cioè uno lo scrive e un altro se lo ritrova nel

@@ -80,7 +80,8 @@ verificatore.
    sceglie il lavoro da sola. Un lavoro grosso ricomincia dal piano consegnato.
 3. **Verifica dopo un riallineamento.** Riallineamento pulito, o con conflitti
    solo nei file di servizio (`src/shared/patchNotes.js`,
-   `src/shared/capabilities.js`, `tests/rossi-noti.json`, `PATTERNS.md`):
+   `src/shared/capabilities.js`, `tests/rossi-noti.json`, `PATTERNS.md`,
+   `PATTERNS-SICUREZZA.md`):
    niente giro nuovo, bastano le prove del server. Conflitto risolto in un file
    di codice: verifica intera, perché il correttore ha scritto logica che
    nessuno ha guardato. Riallineamento per prove rosse: verifica anche se

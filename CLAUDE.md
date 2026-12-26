@@ -15,9 +15,10 @@ ruolo che ti viene consegnato.
 
 - **`filo_filosofia.txt`** e **`filo_design.txt`** sono già qui sotto, interi:
   NON rileggerli con uno strumento.
-- **`PATTERNS.md`** prima di toccare la UI o decidere di design. È un
-  **indice**: in testa dice come aggiungerne uno; il racconto sta in
-  `patterns/<slug>.md` e si apre solo per il pattern che tocchi.
+- **`PATTERNS.md`** prima di toccare la UI o decidere di design;
+  **`PATTERNS-SICUREZZA.md`** prima di toccare canali, server, prompt o ciò che
+  Filo mostra dentro un sito. Sono **indici**: il racconto (`patterns/<slug>.md`)
+  si apre solo per il pattern che tocchi.
 - **`.claude/skills/frontend-design/SKILL.md`** per creare o ridisegnare pagine
   e componenti; vincono i file sopra.
 
@@ -25,8 +26,6 @@ ruolo che ti viene consegnato.
 @filo_design.txt
 
 ## Il contesto si paga a ogni turno
-
-Le riletture della cache sono la voce più grossa del costo di una sessione.
 
 - **Chiamate indipendenti nello stesso turno**; una che dipende da un esito va
   DOPO l'esito, o nella stessa riga di shell legata al passo prima. Un test
@@ -189,7 +188,8 @@ barre normali. Il resto:
 
 Un test che vale asserisce il **successo dal punto di vista dell'utente**, non
 l'assenza di un errore, e **senza il fix è rosso**. Se la verifica non è
-possibile, dichiaralo: «implementato ma non verificato perché X».
+possibile, dichiaralo: «implementato ma non verificato perché X». Prima di
+scrivere una prova o uno strumento: `docs/sviluppo.md` § Regole.
 
 Gli spec Playwright non mostrano la finestra (`FILO_TEST_VISIBLE=1` per
 vederla). Fixture: `tests/fixtures/electron.mjs` (userData isolato, `openTab`,
@@ -250,7 +250,7 @@ arrivati da main non girano: il resto lo prova GitHub al finish.
 
 - **La macchina dell'owner** ha lo schermo al 125% (`FILO_TEST_SCALE=1.25` per
   rivedere i suoi rossi) e lo spazio nel nome utente: le cartelle temporanee dei
-  test si chiedono a `cartellaTemporanea()` (`tests/helpers/percorsi.mjs`). Il resto:
+  test si chiedono a `cartellaTemporanea()` (`tests/helpers/percorsi.mjs`):
   `patterns/un-test-chiede-al-sistema-non-presume-quello-su-cui-e-nato.md`.
 - **I rossi d'ambiente noti** stanno in `tests/rossi-noti.json`: un rosso che
   non è lì dentro è una regressione.
@@ -265,8 +265,7 @@ arrivati da main non girano: il resto lo prova GitHub al finish.
 - **Dove sta una cosa**: `node scripts/mappa-moduli.mjs <cartella>` dà
   percorso, KB e prima frase dell'intestazione di ogni .js; senza cartella una
   riga per cartella, `--tutto` tutto.
-- Storage: `storage.json` nella cartella dati dell'app (`app.getPath('userData')`),
-  `$FILO_USER_DATA` nei test.
+- Storage: `storage.json` in `app.getPath('userData')`, `$FILO_USER_DATA` nei test.
 - **Convenzione IIFE**: i moduli condivisi si auto-registrano su `globalThis`
   (`global.SN_MODULE = …`); un modulo nuovo va aggiunto all'ordine di
   `src/main/services/loader.js`.
@@ -276,6 +275,6 @@ arrivati da main non girano: il resto lo prova GitHub al finish.
   seconda del contesto (main / pagine filo:// / pagine web).
 
 Macchina a stati dei feedback: **`FEEDBACK-STATES.md`**; canale autenticato
-delle routine: **`docs/ROUTINE-AUTH-SPEC.md`**; decisioni del ridisegno per il piano
-Max, chiuso: **`docs/SPEC-RIDISEGNO-MAX.md`**; pacchetti, una sessione per feedback e
-manutentore: **`SPEC-RIDISEGNO-LAVORO.md`**.
+delle routine: **`docs/ROUTINE-AUTH-SPEC.md`**; pacchetti, una sessione per
+feedback e manutentore: **`SPEC-RIDISEGNO-LAVORO.md`**; ridisegno per il piano
+Max, chiuso: **`docs/SPEC-RIDISEGNO-MAX.md`**.
