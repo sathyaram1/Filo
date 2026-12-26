@@ -1887,7 +1887,7 @@
   const L5_SERVER = 'È un lavoro anche sul server. Qui non c’è una richiesta da approvare, e da qui non se ne riapre una. Il motivo dello stop è nella conversazione. Rimandala in lavorazione per farla rifare, o archiviala.';
   const L5_NOTA_CIFRATA = 'Il perché sta nella conversazione, che è cifrata e su questo computer non si legge.';
   // Come il server apre la nota con cui ferma una pratica al cancello (functions/src/routine: fusioneServer notaOwner e
-  // notaPc, skipSecaudit, stall notaBlocco, unitFusione notaBloccoL5). Si riconosce dalla forma e non dall'ora, che nel
+  // notaPc, skipSecaudit, stall notaBlocco e notaBloccoL5). Si riconosce dalla forma e non dall'ora, che nel
   // marcatore non ha fuso: un report qualunque non diventa il motivo della fermata, in nessun fuso (#1556.2).
   const NOTE_DEL_CANCELLO = [
     /^Il cancello non fonde il ramo del server\b/,
