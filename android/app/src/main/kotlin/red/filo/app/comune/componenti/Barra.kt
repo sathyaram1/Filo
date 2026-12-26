@@ -99,7 +99,8 @@ fun Barra(
                     }
                 }
                 if (!scrive && valore.text.isEmpty()) {
-                    Box(Modifier.matchParentSize().premibile(menu) { fuoco.requestFocus() }.semantics { contentDescription = SCRIVI_A_FILO })
+                    // Chi usa la lettura dello schermo trova il campo, non due cose con lo stesso nome.
+                    Box(Modifier.matchParentSize().clearAndSetSemantics {}.premibile(menu) { fuoco.requestFocus() })
                 }
             }
             if (piena) {
