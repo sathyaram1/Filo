@@ -3,6 +3,7 @@
 // Le regole della stima stanno in src/shared/stimaCosto.js.
 
 require('../../shared/immaginiModelli');
+require('../../shared/livelliPrivacy');
 
 const CATALOGO = 'https://openrouter.ai/api/v1/models';
 // Le liste del catalogo: le stesse da cui il server giudica i crediti di un cambio dei predefiniti (#3180).
