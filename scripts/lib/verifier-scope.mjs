@@ -86,6 +86,14 @@ function rigaVerificato(sha, scartato) {
   return `Commit che aveva passato la verifica: \`${sha}\` — il diff da leggere è \`git diff ${sha}..HEAD\`.`;
 }
 
+// La punta ferma dell'app non dice niente del ramo del server, che si riallinea con una fusione di main sua: un conflitto
+// risolto lì passerebbe senza che nessuno l'abbia guardato. `remerge-diff` mostra solo le righe scritte a mano.
+function righeParteServer({ clone }) {
+  return ['**Resta la parte del server**, che questo confronto non vede: chi ha rifatto la base può averci fuso `main` e risolto dei conflitti.',
+    `\`git -C "${clone}" log --merges --remerge-diff origin/main..HEAD\` mostra di ogni fusione solo ciò che è stato scritto a mano:`,
+    'quelle zone le verifichi, e le prove del server si lanciano come dice la sezione «Lavoro server». Ciò che non regge è un rilievo.'];
+}
+
 // Il rebase dichiarato nel report che sul ramo non c'è (#2101). Sulla punta verificata il giro non ha niente da provare:
 // senza rilievi il lavoro torna alla fusione, che rifà il riallineamento se serve ancora.
 // Il report può non nominare lo sha di main: allora lo dice la base vecchia della punta (`baseVecchia`), non la punta
