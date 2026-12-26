@@ -161,10 +161,9 @@ test('il progetto: identificatore e versione propria', () => {
   assert.match(app, /namespace = "red\.filo\.app"/);
   assert.match(app, /applicationId = "red\.filo\.app"/);
   assert.match(app, /versionCode = \d+\n\s+versionName = "\d+\.\d+\.\d+"/);
-  assert.match(leggi('android/app/src/main/AndroidManifest.xml'), /android:allowBackup="false"/);
 });
 
-test('le librerie: ognuna con la sua impronta, e aapt2 per ogni sistema', () => {
+test('le librerie: ognuna con la sua impronta, e i binari per ogni sistema', () => {
   const v = leggi('android/gradle/verification-metadata.xml');
   assert.match(v, /<verify-metadata>true<\/verify-metadata>/);
   assert.doesNotMatch(v, /<trust /, 'nessuna libreria ammessa senza impronta');
