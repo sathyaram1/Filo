@@ -48,7 +48,7 @@ test('la domanda di salvare un indirizzo può ripetere un campo compilato dal si
   assert.equal(fonteDiAccaduto(ev).campo, 'web');
 });
 
-test('ogni parola di `nomiDi` ha un peso suo e una fonte per le uscite,nell\'azione e nell\'avviso', () => {
+test('ogni parola di `nomiDi` ha un peso suo e una fonte per le uscite, nell\'azione e nell\'avviso', () => {
   for (const k of Object.values(A.AVVISI_COI_NOMI)) assert.ok(A.NOMI_DI.includes(k), `${k} non è fra i nomi di altri`);
   const ignota = fonteDiAccaduto({ tipo: 'azione', nomiDi: '?' }).chiave;
   for (const nomiDi of A.NOMI_DI) {
