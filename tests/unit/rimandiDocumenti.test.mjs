@@ -58,9 +58,10 @@ test('ogni rimando «documento § sezione» trova la sezione', () => {
       visti += 1;
       if (!noti.has(doc)) noti.set(doc, sezioni(doc));
       const numero = /^\d+[a-z]?(?:\.\d+)*/.exec(resto);
+      // Un titolo si cita anche accorciato («§ Mac»): basta che la prima parola piena stia in un titolo.
       const trovata = numero
         ? noti.get(doc).some((s) => new RegExp(`^${numero[0].replace(/\./g, '\\.')}(?![\\da-z])`).test(s))
-        : noti.get(doc).some((s) => parole(s).slice(0, 2).every((p, i) => p === parole(resto)[i]) || parole(s)[0] === parole(resto)[0] && parole(s)[0].length > 3);
+        : noti.get(doc).some((s) => parole(s).includes(parole(resto).find((p) => p.length > 2)));
       if (!trovata) rotti.push(`${f}: ${nome} § ${resto.slice(0, 40)}`);
     }
   }
