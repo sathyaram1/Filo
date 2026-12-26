@@ -166,8 +166,8 @@ test('un codice d\'invito aspetta l\'invio, una parola di otto lettere no', () =
   for (const t of ['ABCD-EFGH', 'abcdefgh', 'ho l\'invito abcd-efgh', 'riscatta ABCDEFGH', 'riscatta abcd efg7', 'apri filo.red/i/abcdefgh', 'cara Sara, ecco ABCD EFGH']) {
     assert.equal(Bozza.sembraSegreto(t), true, t);
   }
-  for (const t of ['devo prendere l\'ombrello?', 'ricordami di prendere il treno', 'cara Sara, come stai', 'devo fare la spesa']) {
-    assert.ok(globalThis.SN_WALLET.codesFromInput(t).length || !/prendere|Sara/.test(t), t);
+  for (const t of ['devo prendere l\'ombrello?', 'ricordami di prendere il treno', 'cara Sara, come stai']) {
+    assert.ok(globalThis.SN_WALLET.codesFromInput(t).length, `chi riscatta ci proverebbe: ${t}`);
     assert.equal(Bozza.sembraSegreto(t), false, t);
   }
 });
