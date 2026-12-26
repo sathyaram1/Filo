@@ -15,7 +15,7 @@ import { MARCATORE_WORKER } from './dati-worker.mjs';
  */
 export function cartellaDelServer(radice, esiste = existsSync, { clone = cartellaCloneServer() } = {}) {
   const daWorker = esiste(join(resolve(radice), MARCATORE_WORKER));
-  const valida = (f) => esiste(join(f, 'tools', 'server-fondi.js'));
+  const valida = (f) => esiste(join(f, 'tools', 'server-pubblica.js'));
   let d = resolve(radice);
   for (let i = 0; i < 8; i += 1) {
     const f = join(dirname(d), 'filo-security', 'functions');
