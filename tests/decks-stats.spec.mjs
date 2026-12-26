@@ -154,7 +154,7 @@ test('le card statistiche mostrano i numeri giusti: curva, colori, composizione,
     await expect(page.locator(`.dk-leg-row[data-check="${check}"]`)).toHaveAttribute('data-ok', '1');
   }
 
-  // Budget (§9.2) senza tetto: totale 1,50+0,90+0,10 = 2,50 €, niente residuo.
+  // Budget senza tetto: totale 1,50+0,90+0,10 = 2,50 €, niente residuo.
   await expect(page.locator('.dk-budget-row[data-b="total"] .dk-budget-n')).toHaveText('2,50 €');
   await expect(page.locator('.dk-budget-row[data-b="cap"]')).toHaveCount(0);
 });
@@ -330,7 +330,7 @@ test('budget e probabilità via chat: il sistema applica il tetto e risponde con
   await page.waitForLoadState('domcontentloaded');
   await seedDeck(page);
 
-  // "budget 40 euro" in chat (§9.2): il tetto lo applica IL SISTEMA — la
+  // "budget 40 euro" in chat: il tetto lo applica IL SISTEMA — la
   // conferma è nella bolla e header + card Budget si aggiornano davvero.
   await page.fill('#chatInput', 'budget 40 euro');
   await page.press('#chatInput', 'Enter');
