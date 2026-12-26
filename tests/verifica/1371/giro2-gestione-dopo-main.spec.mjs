@@ -38,9 +38,10 @@ test('in Gestione la riga degli host dà le misure, resta dopo un cambio dalla c
   const host = g.locator('#modelRegistryList .sn-model-row-host:visible');
   await expect(host).toHaveCount(0);
   await g.locator('#providerSort').selectOption('throughput');
-  await expect(host).toHaveCount(2, { timeout: 10_000 });
-  await expect(host.nth(0)).toHaveText('Host: Beta 2,4 s, Alfa 4,0 s, dalle tue misure');
-  await expect(host.nth(1)).toHaveText('Host: li ordina OpenRouter per velocità');
+  // Nell'elenco ci sono anche i modelli di serie: il misurato può averci più soprannomi.
+  const misurati = host.filter({ hasText: 'dalle tue misure' });
+  await expect(misurati.first()).toHaveText('Host: Beta 2,4 s, Alfa 4,0 s, dalle tue misure', { timeout: 10_000 });
+  await expect(host.filter({ hasText: 'li ordina OpenRouter per velocità' }).first()).toBeVisible();
 
   await shell.locator('.tab').first().click();
   await modelloFinto(app, [
