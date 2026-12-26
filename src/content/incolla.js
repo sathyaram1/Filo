@@ -69,7 +69,7 @@
     }
     if (blob && !testo) { Popup.toastErrore('toast_cannot_paste_image'); return ''; }
     if (!testo && !html) return '';
-    if (!html || !inserisciHtml(ctx, html, testo)) insertTextAtSelection(testo || F.testo(html));
+    if (!html || !inserisciHtml(ctx, html, testo)) insertTextAtSelection(testo || forme().testo(html));
     return 'testo';
   }
 
