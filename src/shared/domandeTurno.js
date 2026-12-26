@@ -1,5 +1,5 @@
-// Cosa serve a un turno della chat, chiesto sul solo messaggio dell'utente (#3269): se può servire un ricordo e quali
-// famiglie di azioni ha chiesto. Le stesse domande al classificatore della corsia e, senza di lui, a un modello
+// Cosa serve a un turno della chat, chiesto sul solo messaggio dell'utente (#3269): se può servire un ricordo, quali
+// famiglie di azioni ha chiesto e quante cose. Le stesse domande al classificatore della corsia e, senza di lui, a un modello
 // linguistico. Puro. Soglie misurate con scripts/banco-corsia.mjs; prove: tests/unit/domandeTurno.test.mjs.
 
 (function (global) {
