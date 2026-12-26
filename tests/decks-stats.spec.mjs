@@ -2,7 +2,7 @@
 // del pannello destro con le card verticali (curva CMC, colori richiesti/
 // prodotti, composizione per tipo, totale /100, legalità), modulo budget
 // (tetto dallo switcher E via chat, totale/residuo visibili) e
-// calcolatore di probabilità Monte Carlo (§9.3: sotto-pannello + via chat).
+// calcolatore di probabilità Monte Carlo (sotto-pannello + via chat).
 // Scryfall e provider LLM mockati nel main (niente rete), ma i messaggi
 // viaggiano sul cammino IPC reale. Si asserisce il SUCCESSO: i numeri delle
 // statistiche sono quelli GIUSTI per il mazzo seminato (non "compare qualcosa"),
