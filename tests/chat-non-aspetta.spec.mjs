@@ -60,6 +60,7 @@ async function prepara(app, { giri = [{ text: 'ok' }], corsia = { ms: 0, regole:
       P.chat.push({ alle: Date.now(), testo: messages.map(testoDi).join('\n') });
       const giro = giri[Math.min(n, giri.length - 1)];
       n += 1;
+      if (giro.ms) await attesa(giro.ms);
       // `ripeti`: il modello riporta la riga letta con lo strumento, come farebbe rispondendo.
       const letto = giro.ripeti ? (testoDi(messages[messages.length - 1]).match(new RegExp(giro.ripeti)) || ['niente'])[0] : '';
       const text = giro.ripeti ? `Risposta: ${letto}` : giro.text || '';
