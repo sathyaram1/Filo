@@ -46,6 +46,21 @@ test('il banco gira su tutti i casi e li conta; un caso senza risposta è detto 
   assert.match(testo, /servito da: TypeSafe ×76$/m);
 });
 
+test('il banco misura quante cose chiede il messaggio come lo decide la chat, e nomina quelle perse', async () => {
+  const casi = { manca: [['metti il tema scuro e chiudi la scheda', 1], ['apri youtube e gmail', 1]], basta: [['svegliami alle 7 e un quarto', 1]] };
+  const chiedi = async (_m, req) => {
+    const m = req.state.messaggio;
+    if (m.startsWith('svegliami')) throw Object.assign(new Error('HTTP 502: host giù'), { status: 502 });
+    const due = m.startsWith('metti') ? 0.99 : 0.01;
+    const p = { r_parole: 0.01, r_almeno_2: due, r_almeno_3: 0.01, r_almeno_4: 0.01 };
+    return { answers: Object.fromEntries(Object.entries(p).map(([k, v]) => [k, { type: 'noul', noul: v }])), ms: 100 };
+  };
+  const testo = resocontoCose(await coseDi('finto', chiedi, { casi }));
+  assert.match(testo, /giuste 2\/3, lasciate alla regola 1/);
+  assert.match(testo, /COSA PERSA «apri youtube e gmail» dopo 1 \(classificatore\)/);
+  assert.match(testo, /SENZA RISPOSTA «svegliami alle 7 e un quarto»: HTTP 502/);
+});
+
 test('il banco usa la soglia di partenza del modello, o quella chiesta', async () => {
   assert.equal((await bancoDi('perplexity/pplx-decider-v1.2', finto(), { casi: CASI.slice(0, 1) })).soglia, 0.95);
   assert.equal((await bancoDi('perplexity/pplx-decider-v1.2', finto(), { casi: CASI.slice(0, 1), soglia: '0,9' })).soglia, 0.9);
