@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { ROOT, git, mettiControlli, remoto, rigaJson, runHookRaw, scene, stdinEdit, togliScene } from '../helpers/scenaHook.mjs';
 import { FORSE_SEGRETI, bigliettiNoti, chiaveFinta, segretiInScena, segretiNelTesto } from '../../scripts/lib/segreti-nel-lavoro.mjs';
 import { installaControlloSpedizione } from '../../scripts/lib/copie-di-dati.mjs';
