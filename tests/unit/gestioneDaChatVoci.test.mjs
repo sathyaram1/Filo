@@ -210,6 +210,7 @@ const CANALI_FUORI = {
   PAROLA_OWNER_SALVA: SEGRETO, PAROLA_OWNER_TOGLI: SEGRETO, ROUTINE_CHIAVE_IMPOSTA: SEGRETO, ROUTINE_CHIAVE_CREA: OGGETTO, ROUTINE_CHIAVE_REVOCA: OGGETTO, WALLET_OWNER_INVITES: OGGETTO,
   WALLET_OWNER_LIMITE_PERSONALE: 'il limite di una persona sola, scelta nell\'elenco', WALLET_OWNER_APPLICA_MANOPOLE: 'riprova quello che il salvataggio non è riuscito ad applicare',
   ROUTINE_CREDITI_RESET: 'segna un azzeramento appena fatto su claude.ai, non un valore', MODELLI_CAMBI_ANNULLA: 'l\'annullo del registro della pagina: la chat ha il suo',
+  AUTOMATION_PAUSE_TOGLI: 'toglie una pausa in corso, che nasce e scade da sola: non un valore',
   UPDATE_SETTINGS: 'le misure del «Prova», una preferenza di questo computer',
   MANUTENTORE_INDICAZIONI_SCARTA: 'butta un\'indicazione del manutentore', MANUTENTORE_TACCUINO_RIMETTI: 'rimette una pagina del taccuino',
 };
