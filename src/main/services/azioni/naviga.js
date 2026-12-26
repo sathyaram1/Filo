@@ -358,7 +358,7 @@ async function azioneLeggiPagina(action, { sender, schedeViste, segnale, avanzam
     r = await tuttiICommenti(url, {
       sender, segnale, domanda, origin: 'chat',
       avanzamento: avanzamento && ((n, totale, fase) => avanzamento(n, fase ? 0 : totale,
-        fase ? `ne riassumo ${n}` : totale || !n ? '' : `${n} finora`)),
+        fase ? `ne riassumo ${globalThis.SN_NUMERI.cifra(n)}` : totale || !n ? '' : `${globalThis.SN_NUMERI.cifra(n)} finora`)),
     });
   }
   if (!r) r = await leggiPaginaDa(url, da, sender);
