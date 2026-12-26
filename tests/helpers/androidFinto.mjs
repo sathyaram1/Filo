@@ -13,7 +13,7 @@ import { CENTRAL, GOOGLE } from '../../scripts/lib/android-deposito.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PROGRAMMI = join(ROOT, 'tests', 'helpers', 'androidProgrammiFinti.mjs');
 const IMPRONTE = 'android/gradle/verification-metadata.xml';
-const COPIA = ['scripts/android.mjs', 'scripts/lib/android.mjs', 'scripts/lib/android-deposito.mjs', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties'];
+const COPIA = ['scripts/android.mjs', 'scripts/lib/android.mjs', 'scripts/lib/android-deposito.mjs', 'scripts/lib/dentro-il-repo.mjs', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties'];
 
 export const USCITA_429 = `* What went wrong:
 Execution failed for task ':app:compileDebugKotlin'.
