@@ -57,7 +57,7 @@ for (const [i, [frase, tronca, risposta]] of FRASI.entries()) {
           return r;
         } catch (e) { v.errore = String(e && e.message).slice(0, 200); throw e; }
       };
-    }, { chiave: process.env.OPENROUTER_API_KEY, corsia: CORSIA });
+    }, { chiave: process.env.OPENROUTER_API_KEY, corsia: CORSIA, tronca });
     const page = await home(app);
     await openTab(testServer.html('<title>Posta</title><h1>Posta</h1>'));
     const t0 = Date.now();
