@@ -1,5 +1,6 @@
 // Il giudice di priorità non c'è più (#3431): la 3 di un'emergenza la dice `judgeDesign`. Un nome rimasto qui sarebbe uno
 // slot che il server non chiama. La gemella del server è functions/test/giudice-priorita-tolto-3431.test.js.
+// Le prove dei giri (tests/verifica/) restano fuori: lo nominano per controllare che non compaia (#3982).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
