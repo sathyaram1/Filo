@@ -240,7 +240,7 @@ npm install                # se manca il binario Electron: node node_modules/ele
 npm start
 npm run test:unit          # logica pura, senza Electron
 npm run test:smoke         # smoke headless con screenshot
-npm test                   # SUITE COMPLETA (tests/suite-misura.json): NON si lancia a mano
+npm test                   # SUITE COMPLETA: NON si lancia a mano
 npm run finish:check       # vedi § Verifica
 npm run test:shoot         # foto della finestra reale
 ```
