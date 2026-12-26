@@ -578,7 +578,7 @@ test('un rifiuto del cancello del server arriva intero, ogni file e riga compres
 test('classifyServerMerge e messageForServerMerge: gli esiti del cancello per il ramo del server', () => {
   const ok = (result, extra = {}) => classifyServerMerge(200, { result: { ok: true, result, ...extra } });
   assert.deepEqual(ok('merged', { sha: 'a'.repeat(40) }), { outcome: 'merged', sha: 'a'.repeat(40) });
-  assert.deepEqual(ok('suite_rossa', { sha: 'b', url: 'u' }), { outcome: 'suite_rossa', sha: 'b', url: 'u' });
+  assert.deepEqual(ok('conflitto', { sha: 'b' }), { outcome: 'conflitto', sha: 'b' });
   for (const via of ['strano', 'aspetta_suite', 'non_rapido', 'main_moved']) assert.equal(ok(via).outcome, 'fault', via);
   assert.equal(classifyServerMerge(200, { result: { ok: false, reason: 'github_503' } }).outcome, 'unreachable');
   assert.equal(classifyServerMerge(404, {}).outcome, 'not_deployed');
