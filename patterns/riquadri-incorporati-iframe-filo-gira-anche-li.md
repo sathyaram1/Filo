@@ -6,7 +6,7 @@
 azioni globali) lo fa solo il frame principale, ma un'azione sul testo deve entrare nei riquadri.
 
 - I frame si coordinano passando dal main.
-- Nel riquadro non si carica niente prima di un'interazione vera.
+- Nel riquadro non si carica niente prima di un'interazione vera, tranne il modulo che rifiuta i cookie.
 - Un riquadro della stessa origine non si tocca prima del suo `load`: perderebbe il preload.
 - Nelle pagine `filo://` i preload non girano mai nei riquadri.
 
