@@ -6,6 +6,7 @@ import { home, modelloFinto, chiedi, chiamateAlModello, ripristina } from '../..
 const SECONDO = 'Ecco la risposta del secondo giro.';
 const timer = (id, secondi, etichetta) => ({ id, name: 'TIMER', arguments: JSON.stringify({ secondi, etichetta }) });
 
+let giro = 0;
 async function giri(app, frase, toolCalls) {
   const page = await home(app);
   await page.reload();
