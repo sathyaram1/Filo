@@ -553,6 +553,9 @@
           return APRE_DOMANDA_RE.test(p) || (unAzione && ORDINA_PAROLE_RE.test(p)) || (comando && conta(p, { soloVerbi: true }));
         }
         if (parole && unAzione) return true;
+        const s = p.replace(PRIMA_DEL_SEGUITO_RE, '');
+        const prima = i ? parti[i - 1].p : '';
+        if (i > primo && precisa(s, prima)) return false;
         if (comando) return (!contenuto && (DICE_IN_FILA_RE.test(p) || PAROLE_IN_FILA_RE.test(p))) || conta(p);
         const seguito = dopoUnVerbo(p, INFINITO_IN_TESTA_RE, titoli) ? 'si' : seguitoDelComando(p, nomePrima);
         dopoUnNome = seguito === 'nudo';
