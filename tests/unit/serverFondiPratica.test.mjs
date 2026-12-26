@@ -84,8 +84,6 @@ async function conRete(docs, fn) {
 const ORA = Date.parse('2026-10-03T10:00:00Z');
 const ORE = 3600 * 1000;
 
-const fissaFinta = (_c, ramo, sha) => ({ ok: true, ramo: `${ramo}-verificato-${sha.slice(0, 12)}`, togli: () => ({ ok: true }) });
-
 // Il registro dei rami (#1159): per difetto il ramo non ne ha uno, come i lavori locali di prima.
 const SENZA_REGISTRO = async () => ({ ok: true, registro: false, lavoroFidato: false, attesa: '', motivo: 'il ramo non ha un registro' });
 
