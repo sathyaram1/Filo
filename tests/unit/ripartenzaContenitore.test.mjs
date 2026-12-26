@@ -210,10 +210,10 @@ describe('il rilascio e chi riprende', () => {
   test('chi riprende riceve dov\'era il lavoro, il controllo di sicurezza no', () => {
     const riavvio = { volte: 1, alle: '2026-12-26T09:41:00.000Z', testo: 'dove' };
     const b = { id: 'x', num: '#1', branch: 'worker/x' };
-    for (const kind of ['new-work', 'verifier', 'fixer']) assert.deepEqual(buildPayload({ ...b, kind }, { riavvio }).riavvio, riavvio, kind);
-    assert.deepEqual(buildPayload({ ...b, kind: 'fixer' }, { riavvio, ripresa: { domanda: 'a', risposta: 'b' } }).riavvio, riavvio);
-    assert.equal(JSON.stringify(buildPayload({ ...b, kind: 'secaudit' }, { riavvio })).includes('dove'), false);
-    assert.equal('riavvio' in buildPayload({ ...b, kind: 'new-work' }, {}), false);
+    for (const role of ['new-work', 'verifier', 'fixer']) assert.deepEqual(buildPayload({ ...b, role }, { riavvio }).riavvio, riavvio, role);
+    assert.deepEqual(buildPayload({ ...b, role: 'fixer' }, { riavvio, ripresa: { domanda: 'a', risposta: 'b' } }).riavvio, riavvio);
+    assert.equal(JSON.stringify(buildPayload({ ...b, role: 'secaudit' }, { riavvio })).includes('dove'), false);
+    assert.equal('riavvio' in buildPayload({ ...b, role: 'new-work' }, {}), false);
   });
 });
 
