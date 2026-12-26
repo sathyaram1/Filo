@@ -29,9 +29,9 @@ test('ogni worker sa dalla sua definizione che i comandi lunghi vanno in sottofo
 // `timeout N <comando>` sì, «(timeout 90 s)» no: è il parametro della chiamata Bash, che va bene.
 const ATTESE = [/\bsleep\b/, /\btail\s+--pid/, /\buntil\b/, /\btimeout\s+\d+\s+(?:-|[a-z]{2,}\b)/];
 const SCRITTURE = [/\b(?:python3?|perl|ruby)\s+(?:-\s*<<|-[cei]\b)/, /\bnode\s+-e\b/, /\bsed\s+-i\b/, /\bcat\s*>/, /<<-?\s*['"]?\w+['"]?\s*>/];
-const REGOLA_ATTESE = /\*\*Mai un'attesa scritta da te nella shell\*\*[^]*?\n\n/;
-const REGOLA_FILE = /## I file si scrivono con Edit e Write\n[^]*?(?=\n## )/;
-const REGOLA_CLAUDE = /- \*\*Attese\.\*\*[^]*?(?=\n- )/;
+const REGOLA_ATTESE = /Mai `sleep`, cicli o `tail --pid`/;
+const REGOLA_FILE = /Mai dalla shell \(`sed -i`/;
+const REGOLA_CLAUDE = /attese nella shell \(`sleep`, cicli `until`\)/;
 
 function superfici() {
   const ruoli = join(RADICE, 'routines', 'roles');
