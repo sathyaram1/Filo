@@ -89,7 +89,7 @@ voleva.
   (`src/preload/haDisegnato.js`: l'istante del primo fotogramma con qualcosa in vista), e il main non conta quello dato
   prima, nei primi quattro secondi: né gesto, né menu, né collegamento scelto. **Si confronta l'istante del clic, non
   quello della consegna**: mentre un'app web esegue il suo codice il clic resta in fila, e quando arriva la pagina è già
-  scritta (o i quattro secondi sono già passati). **Le voci di `performance` non si credono**: l'elenco è lo stesso per
+  scritta (o i quattro secondi sono già passati). **Al primo disegno di `performance` non si crede**: l'elenco è lo stesso per
   la pagina e per il preload, e un `performance.mark('first-contentful-paint')` bastava a far valere ogni clic; quella
   vera scatta anche per un testo bianco su bianco. Cosa si vede lo guarda `src/preload/qualcosaInVista.js` con la regola
   della lettura (`visibilePagina.js`), più il foglio bianco, ciò che non è arrivato (immagini, caratteri) e un telo
