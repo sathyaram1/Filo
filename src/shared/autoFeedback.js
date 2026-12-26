@@ -459,6 +459,9 @@
   const SU_TUTTO_L_ELENCO_RE = new RegExp(`^(?:(?:${APERTURE}|mi) )*(?:blocca|blocchi|sblocca|nascondi|mostra|togli|leva|disattiva|attiva|rimuovi|elimina|cancella|silenzia|chiudi|ferma)(?![a-z])`);
   const NOME_COL_SUO_ARTICOLO_RE = new RegExp(`^(?:il |lo |la |l'|i |gli |le )(?!${NOMI_DI_PAROLE})[^\\s']+(?: [^\\s']+)?$`);
   const VERSO_UN_POSTO_RE = /^(?:su|a|in) [^\s']+$/;
+  // Dice meglio il comando di prima («alza il volume, mettilo al massimo»); «salva per dopo» chiude già la scheda.
+  const PRECISA_RE = /^(?:(?:metti|porta|tieni|lascia|fal)l[oaei](?![a-z])|chiudil[ao]$)/;
+  const precisa = (s, prima) => PRECISA_RE.test(s) && (!s.startsWith('chiudi') || /\bper dopo$/.test(prima));
   const CHIEDE_CORTESE_RE = new RegExp(`^(?:${CORTESE}|mi serv[a-z]*|ho bisogno)\\s`);
   const VA_IN_UN_POSTO_RE = /^(?:apri|riapri|chiudi|richiudi|(?:vai|passa|torna|porta(?:mi)?) (?:su|a|in))\s+[^\s']+(?:\s+[^\s']+)?$/;
   const IMPERATIVO_IGNOTO_RE = /^[a-z]{3,}\s+/;
