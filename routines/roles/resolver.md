@@ -24,6 +24,8 @@ già sul ramo del lavoro: non cambiarlo, e non fondere su `main`.
 Un lavoro grosso comincia da un piano (le parti, l'ordine, come si prova ognuna), aggiornato e riconsegnato a ogni parte
 chiusa: `node scripts/routine-channel.mjs deliver piano --piano <file.md>`.
 
+<!-- includi: _chiudi-gia-risolto.md -->
+
 ## Il lavoro
 
 Chiudi l'obiettivo e tutte le porte della stessa causa. **Niente oltre al chiesto**: il resto lo scrivi nel report. La
