@@ -270,7 +270,8 @@ function sistema(prima, dopo) {
 }
 
 // Una ricerca nel filo o un comando della barra della home, com'è andata (#3450): la riflessione impara da quelle a vuoto.
-function barra({ testo, dove, risultati }) {
+// `chat`: un comando sconosciuto parte anche come messaggio, e la sua copia qui se ne va con quella conversazione.
+function barra({ testo, dove, risultati, chat }) {
   const q = String(testo || '').replace(/\s+/g, ' ').trim();
   if (!q || !Number.isFinite(risultati)) return Promise.resolve(null);
   // Un testo lungo incollato nel campo non è una parola da imparare.
