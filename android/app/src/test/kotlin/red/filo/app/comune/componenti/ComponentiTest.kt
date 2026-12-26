@@ -189,7 +189,7 @@ class ComponentiTest {
     }
 
     @Test
-    fun `il menu della barra si apre da vuota, col dito e dalla lettura dello schermo, e con del testo no`() {
+    fun `il menu della barra vuota si apre col dito e dalla lettura dello schermo, e un tocco fa scrivere`() {
         val incolla = Menu(SCRIVI_A_FILO, voci = listOf(VoceDiMenu("Incolla e chiedi") { fatti += "incollata" }))
         mostra { Column(Modifier.padding(top = 300.dp)) { Barra(bozza, {}, menu = incolla) } }
         val campo = schermo.onNode(hasSetTextAction())
