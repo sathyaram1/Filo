@@ -2374,7 +2374,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       }
     });
   } catch (_) {}
-  const numero = (n) => (Number(n) || 0).toLocaleString('it-IT', { useGrouping: true });
+  const numero = (n) => globalThis.SN_NUMERI.cifra(Number(n) || 0);
   function rigaCommenti({ raccolti, dichiarati, riassunto }) {
     if (riassunto) return `Riassumo ${numero(raccolti)} commenti`;
     if (!raccolti) return 'Raccolgo i commenti';
