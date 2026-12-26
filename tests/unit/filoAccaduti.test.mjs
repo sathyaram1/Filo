@@ -581,7 +581,9 @@ test('togliendo una conversazione se ne vanno le voci di ogni strada: segnalazio
   await P.azione({ type: 'COMANDO_BARRA', comando: 'indietro' }, { executed: true }, { via: 'assistente', chatId: da });
   await R.con({ via: 'assistente', chat: da }, () => P.azione({ type: 'ZOOM_PAGINA', percentuale: 150 }, { executed: true }, { via: 'conferma', chatId: da }));
   await P.azione({ type: 'ZOOM_PAGINA' }, { executed: true }, { via: 'chat', chatId: 'altra' });
-  assert.equal((await f.accaduti()).filter((e) => e.chat === da).length, 8);
+  // Un comando sconosciuto della home parte anche come messaggio (#3450).
+  await P.barra({ testo: '/REFERTO-CERCATO', dove: 'comando', risultati: 0, chat: da });
+  assert.equal((await f.accaduti()).filter((e) => e.chat === da).length, 9);
   await Chats.remove(da);
   const restano = await f.accaduti();
   assert.deepEqual(restano.map((e) => e.chat), ['altra']);
