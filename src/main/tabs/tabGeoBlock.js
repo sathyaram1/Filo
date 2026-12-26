@@ -187,7 +187,7 @@ const geoBlockMethods = {
     } catch (_) {}
   },
 
-  // Livello 2 del rilevamento geo-block (docs/proxy-per-tab-spec.md §4): per i casi
+  // Livello 2 del rilevamento geo-block: per i casi
   // che i pattern deterministici non risolvono (403, pagina sostanzialmente
   // vuota, "non disponibile" generico) chiede al classificatore LLM cosa sia
   // il blocco. Il gate (shouldClassify) evita la chiamata sui casi non ambigui,
