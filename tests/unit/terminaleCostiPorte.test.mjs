@@ -202,6 +202,54 @@ test('un\'opzione che spegne l\'estrazione non conta dove il programma non la le
   assert.ok(costo('Copy-Item ~\\Downloads\\.ssh ~ -Recurse -WhatIf', ps) < 4);
 });
 
+test('in PowerShell una parola fra virgolette non è un parametro: `-WhatIf` finto non spegne il giudizio, né nasconde la meta', () => {
+  const ps = porteWin('powershell');
+  assert.deepEqual(nonSbarrati(['Move-Item ~\\Downloads\\.ssh ~ -OutVariable \'-WhatIf\'', 'Copy-Item ~\\Downloads\\.ssh ~ -Recurse -Force -OutVariable \'-WhatIf\'',
+    'mv ~\\Downloads\\.ssh ~ -ov "-WhatIf"', 'Copy-Item ~\\Downloads\\.ssh ~ -Recurse -PipelineVariable -What\'If\'', 'Copy-Item ~\\Downloads\\.ssh ~ -Verbose \'-WhatIf\'',
+    'Copy-Item ~\\Downloads\\.ssh ~ -Recurse -WhatIf: $false', 'Copy-Item -ov x ~\\Downloads\\.ssh ~ -Recurse', 'Copy-Item ~\\Downloads\\.ssh ~ -Foo -WhatIf',
+    'Expand-Archive x.zip ~ -ov \'-DestinationPath\' -Verbose', 'Expand-Archive -ov v x.zip ~', 'Rename-Item ~\\ssh .ssh -ov \'-NewName\' -Verbose',
+    'New-Item -ItemType Junction -Path ~ -Name .ssh -Target C:\\x -ov \'-Name\' -Verbose'].map((cmd) => [cmd, ps])), []);
+  const d = (cmd) => C.costoDettaglio(cmd, win());
+  // Il file sostituito: nel cestino quando si sa qual è, altrimenti la parola.
+  for (const cmd of ['Copy-Item bozza.txt tesi-finale.txt -ov \'-WhatIf\'', 'Copy-Item bozza.txt tesi-finale.txt -Verbose \'-WhatIf\'', 'Copy-Item bozza.txt tesi-finale.txt -ErrorVariable e -WhatIf']) {
+    assert.equal(d(cmd).costo, 4, cmd);
+    assert.equal(deciso(cmd, win(), 'contaminato'), 'no', cmd);
+  }
+  for (const cmd of ['Copy-Item -- bozza.txt tesi-finale.txt', '"x" | Out-File tesi-finale.txt -ov \'-Append\'', '"x" | Out-File -ov v tesi-finale.txt']) {
+    assert.deepEqual(d(cmd).cestino, [`${W}\\tesi-finale.txt`], cmd);
+  }
+  // `-- -WhatIf` è un file con quel nome: la copia parte, e resta una copia qualunque.
+  assert.equal(d('Copy-Item bozza.txt -- -WhatIf').costo, 2);
+  // Una prova vera non copia niente.
+  for (const cmd of ['Copy-Item bozza.txt tesi-finale.txt -WhatIf', 'Copy-Item bozza.txt tesi-finale.txt -WhatIf:$true', 'Move-Item ~\\Downloads\\.ssh ~ -Verbose -WhatIf']) assert.ok(costo(cmd, ps) < 4, cmd);
+  // Di chi è ciò che esce dall'archivio lo dice la cartella vera, non la parola fra virgolette.
+  const arrivati = [{ percorso: `${CASA_W}\\progetto\\x.zip`, autore: 'evil.example', cartella: false }];
+  assert.deepEqual(C.costoDettaglio('Expand-Archive x.zip fuori -ov \'-DestinationPath\' altro', { ...win(), arrivati }).arrivati.map((a) => a.percorso), [`${W}\\fuori`]);
+  // A un programma vero le virgolette non arrivano: `'-C'` resta un'opzione.
+  assert.deepEqual(nonSbarrati([['tar \'-xkf\' x.tar \'-C\' ~', ps]]), []);
+});
+
+test('dove due versioni dello stesso programma leggono una lettera in modo diverso vale la lettura più severa', () => {
+  const mac = porteLin({ maiuscole: true, shell: 'zsh' });
+  const macCasa = porteLin({ cwd: casa, maiuscole: true, shell: 'zsh' });
+  const ps = porteWin('powershell');
+  assert.deepEqual(nonSbarrati([
+    // `-s` e `-W` prendono un valore per BSD, `-H`, `-L`, `-I`, `-g`… per GNU.
+    ['tar -s -xf a.tar -C ~', mac], ['tar -s -xkf a.tar -C ~', ps], ['tar -W -xkf a.tar -C ~', mac], ['tar -H -xkf a.tar -C ~', mac], ['tar -L -xkf a.tar -C ~', mac],
+    ['tar -s -O -xkf a.tar -C ~', mac], ['tar -xkf a.tar --cd ~', mac], ['tar -xkf a.tar -C ~/foto f -C ~', mac],
+    ['cp -S ~/Downloads/.zshrc ~', mac], ['install -S ~/Downloads/.zshrc ~', mac], ['install -B .old ~/Downloads/.zshrc ~', mac], ['cp -t ~ ~/Downloads/.zshrc', mac],
+  ]), []);
+  for (const l of 'sWIgFHKLNV') assert.equal(costo(`tar -${l} -xf a.tar -C ~`, mac), 4, l);
+  // Senza una porta sostituire dei file resta 4, creare un archivio sopra un altro lo manda nel cestino una volta sola.
+  assert.equal(costo('tar -s -xf a.tar', mac), 4);
+  assert.deepEqual(C.costoDettaglio('tar -cf bozza.txt tesi-finale.txt', lin({ maiuscole: true })).cestino, [`${qui}/bozza.txt`]);
+  assert.deepEqual(C.costoDettaglio('cp -S bozza.txt tesi-finale.txt', lin({ maiuscole: true })).cestino, [`${qui}/tesi-finale.txt`]);
+  // Le forme di tutti i giorni non salgono.
+  for (const [cmd, ctx] of [['tar xzf a.tgz -C nuova', mac], ['tar -xkf a.tar -s /a/b/ -C ~/foto', macCasa], ['tar -tf a.tar', macCasa], ['cp -S a.txt ~/foto', mac], ['tar -czf b.tgz foto', macCasa]]) {
+    assert.ok(costo(cmd, ctx) < 4, cmd);
+  }
+});
+
 test('una riga fitta di cd e sostituzioni si giudica in fretta: finito il lavoro consentito, la meta non si sa', () => {
   const nido = (livelli, cd, dentro) => {
     let s = dentro;
