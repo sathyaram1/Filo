@@ -250,6 +250,11 @@ test('chi aggiorna da una versione coi crediti non si rivede annunciare le segna
     const chiavi = await app.evaluate(async () => Object.keys(await globalThis.chrome.storage.local.get(null)));
     expect(chiavi).not.toContain('credits');
     expect(chiavi).not.toContain('walletUsageQueue');
+    await expect.poll(() => app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.listNotifications()).map((n) => n.id)
+      .filter((id) => id.startsWith('n-'))), { timeout: 10_000 }).toEqual(['n-altro']);
+    await page.reload();
+    await expect(page.locator('body')).toContainText('Un avviso che non c’entra', { timeout: 10_000 });
+    await expect(page.locator('body')).not.toContainText('Il tetto dei crediti regalati');
   } finally {
     await chiudiApp(app);
     togliCartella(userData);
