@@ -107,19 +107,6 @@ function scaricamentiTrattengono(win) {
 }
 
 function wireWindowCommon(win, tabs) {
-  // #2097 — il tasto destro sulla zona di trascinamento della fila: su Windows e Linux il sistema la tiene per sé e
-  // aprirebbe il menu della finestra; si apre quello della fila. Su Mac l'evento non c'è e il tasto arriva alla shell.
-  try {
-    win.on('system-context-menu', (e, punto) => {
-      e.preventDefault();
-      try {
-        if (win.webContents.isDestroyed()) return;
-        // Il punto arriva in pixel fisici: con lo schermo ingrandito non è nella misura della finestra.
-        const p = require('./clicNellaCornice').daSchermoABarra(win, { x: Number(punto && punto.x), y: Number(punto && punto.y) });
-        if (p) win.webContents.send('shell:menu-da-fuori', { cosa: 'fila', x: Math.round(p.x), y: Math.round(p.y) });
-      } catch (_) {}
-    });
-  } catch (_) {}
   // Le impostazioni di sicurezza vanno applicate PRIMA del primo tab: policy
   // WebRTC e blocco dei popup devono valere già sul newtab.
   try {
