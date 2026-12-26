@@ -512,32 +512,6 @@
       + `${numDiRifiuto(r)}${r.slug ? ` · ${r.slug}` : ''}`,
   });
 
-  // Le richieste di fusione senza gli unit sul risultato (#958): una per una, e in cima un avviso quando il server
-  // le giudica frequenti. Una prova che manca sempre non protegge niente, e nessuno se ne accorgerebbe.
-  function righeSenzaProva(prove) {
-    const righe = Array.isArray(prove && prove.righe) ? prove.righe : [];
-    return righe.filter((p) => p && (p.esito === 'non_provata' || p.esito === 'assente')).map((p) => {
-      const s = p.storia || {};
-      const clone = s.superficiale ? (s.intera ? ' · clone poco profondo, storia scaricata tutta' : ' · clone poco profondo') : '';
-      return {
-        at: p.at,
-        kind: 'noprova',
-        label: 'Senza prova',
-        text: `${p.via === 'locale' ? 'fusione locale' : 'routine'}${p.slug ? ` ${p.slug}` : ''}${p.branch ? ` · ${p.branch}` : ''}`
-          + ` · ${p.esito === 'assente' ? 'strumenti senza la prova degli unit' : (p.motivo || 'prova non riuscita')}${clone}`,
-      };
-    });
-  }
-
-  function avvisoSenzaProva(prove) {
-    const r = prove && prove.riepilogo;
-    if (!r || !r.frequente) return '';
-    return `<li class="mg-log-row mg-log-row--avviso">`
-      + `<span class="mg-log-role mg-log-role--deny">Senza prova</span>`
-      + `<span class="mg-log-when">${esc(`${r.senzaProva} delle ultime ${r.ultime} richieste di fusione sono partite senza gli unit sul risultato`)}</span>`
-      + `</li>`;
-  }
-
   // Una sessione uscita per lasciare il posto all'altra voce (#1652): chi, quale lavoro ha lasciato, per quale.
   function righePostiLasciati(posti) {
     const lavoro = (w) => `${(w && w.num) || '—'} (${roleLabel(w && w.role)}, p${Number(w && w.priority) || 0})`;
