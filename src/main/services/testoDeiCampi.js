@@ -348,6 +348,7 @@ function impostazioni(merged) {
   const prima = giorniCorrenti;
   giorniCorrenti = o.giorni;
   if (!o.attivo) {
+    dimentica();
     carica().then((p) => (Object.keys(p).length ? cancellaTutto() : null)).catch(() => {});
     return;
   }
