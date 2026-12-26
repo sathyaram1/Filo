@@ -1,7 +1,7 @@
 // #3072, giro 2: con una partenza dell'owner diversa dal codice, ogni strada che «torna di serie» la segue davvero.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, chiedi, modelloFinto } from '../../helpers/chatFinta.mjs';
-import { accendi, spegni, azzera, metti, rileggi, impostazioni, grezze } from './finto.mjs';
+import { accendi, spegni, azzera, metti, daOwner, rileggi, impostazioni, grezze, stato } from './finto.mjs';
 
 test.beforeAll(accendi);
 test.beforeEach(() => azzera());
