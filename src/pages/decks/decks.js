@@ -2295,7 +2295,7 @@
     });
   }
 
-  // Switcher (§8.2): popup ancorato sotto l'header, stesse classi dei menu di Filo.
+  // Switcher: popup ancorato sotto l'header, stesse classi dei menu di Filo.
   let switcherEl = null;
   function closeSwitcher() {
     if (switcherEl) { switcherEl.remove(); switcherEl = null; }
