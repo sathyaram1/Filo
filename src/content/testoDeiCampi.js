@@ -245,7 +245,7 @@
       if (vuoto && inviato(el)) sulGesto.push(attesaDi(el, s, true));
       s.mano = 0;
       s.sito = null;
-      s.ultimo = v;
+      tieni(el, s, v);
       // Svuotato da un cambio di conversazione (l'indirizzo è un altro): il testo resta alla sua, e qui non si toglie
       // quello che la nuova ha già.
       const da = s.pagina;
