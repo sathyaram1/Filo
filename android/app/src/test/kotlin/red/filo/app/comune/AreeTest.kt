@@ -66,7 +66,7 @@ class AreeTest {
         assertEquals("prova", servizi.navigazione.pila.value.last().schermata)
 
         assertEquals(5, servizi.impostazioni.leggi(AreaDiProva.volume))
-        assertEquals("l'ordine è quello della pagina", listOf("Filo è la casa", "Sfondo"), servizi.aree.vociDiPagina.filter { it.testo in setOf("Sfondo", "Filo è la casa") }.map { it.testo })
+        assertEquals("l'ordine è quello della pagina", listOf("Filo è la casa", "Sfondo"), servizi.aree.vociDiPagina.map { it.testo })
     }
 
     @Test
