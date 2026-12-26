@@ -890,7 +890,7 @@
       const nota = note.join('; ');
       if (nota.length > MAX_TESTO_MOTIVO) return { ok: false, errore: `La nota del motivo è lunga ${nota.length} caratteri, il massimo è ${MAX_TESTO_MOTIVO}.` };
       const voci = vociMotivo(nomi, true).map(percorsoGit).filter(Boolean);
-      const r = voci.length === 1 && /^nessuno$/i.test(voci[0]) ? { ok: true, motivo: { tipo, file: [] } } : elenco('file', voci);
+      const r = voci.length === 1 && /^nessuno$/i.test(voci[0]) ? { ok: true, motivo: { tipo, file: [] } } : elenco(voci);
       if (r.ok && nota) r.motivo.testo = nota;
       return r;
     }
