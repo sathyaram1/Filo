@@ -636,13 +636,12 @@ module.exports = function register(on, ctx) {
         // per cercarsi dentro. Best-effort: un registro mancato costa una
         // ricompensa in ritardo, non un feedback perso.
         try { globalThis.SN_FEEDBACK_MINE?.ricordaId?.(result?.id); } catch (_) {}
-        try {
-          globalThis.SN_SEGNALAZIONI_MIE?.inviata?.(_item?.id, {
-            feedbackId: result?.id,
-            num: globalThis.SN_FEEDBACK?.formatNum?.(result?.seq, 0) || '',
-            titolo: _item?.name || '',
-          })?.catch?.(() => {});
-        } catch (_) {}
+        Mittente.segno(result).then((mittente) => globalThis.SN_SEGNALAZIONI_MIE?.inviata?.(_item?.id, {
+          feedbackId: result?.id,
+          num: globalThis.SN_FEEDBACK?.formatNum?.(result?.seq, 0) || '',
+          titolo: _item?.name || '',
+          mittente,
+        })).catch(() => {});
         const failed = Array.isArray(result?.failed) ? result.failed : [];
         if (!failed.length) return;
         const elenco = globalThis.SN_FEEDBACK?.fraseAllegatiSaltati?.(failed) || failed.map((f) => f?.name || 'allegato').join(', ');
