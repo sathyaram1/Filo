@@ -29,8 +29,10 @@
   const scrivi = {
     filaTetto: (d) => String(d.filaTetto),
     filaSogliaIncagliatoOre: (d) => String(d.filaSogliaIncagliatoOre),
+    gruppoCancello: (d) => String(d.gruppoCancello),
     filaEsclusi: (d) => d.filaEsclusi.join('\n'),
   };
+  const PARTENZA = { ...(window.SN_FB_TRANSITIONS && window.SN_FB_TRANSITIONS.FILA_CONFIG), gruppoCancello: RS.GRUPPO_CANCELLO.partenza };
 
   // La spiegazione al tasto destro di ogni riga: cosa vuol dire, cosa succede cambiandola.
   const SPIEGA = {
