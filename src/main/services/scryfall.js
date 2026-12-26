@@ -128,7 +128,7 @@
     }
   }
 
-  // ── Ricerca (§4): il vincolo di identity lo aggiunge il chiamante via
+  // ── Ricerca: il vincolo di identity lo aggiunge il chiamante via
   //    buildSearchQuery; qui si esegue e si semplifica. ─────────────────────
   //    `maxCards` oltre la pagina (175) segue le pagine successive; `hasMore` + `total` dicono a chi mostra quante
   //    ne restano fuori (mai un taglio muto, #382). Una pagina successiva che non risponde nemmeno riprovata chiude
