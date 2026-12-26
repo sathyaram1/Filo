@@ -131,7 +131,7 @@ test('le card statistiche mostrano i numeri giusti: curva, colori, composizione,
   await expect(page.locator('#stateStats')).toBeVisible();
   await expect(page.locator('#statsBody')).toBeVisible();
 
-  // Curva di mana (§9.1): Bolt a 1, Dragon a 6; la TERRA non entra in curva.
+  // Curva di mana: Bolt a 1, Dragon a 6; la TERRA non entra in curva.
   await expect(page.locator('.dk-curve-col[data-cmc="1"]')).toHaveAttribute('data-n', '1');
   await expect(page.locator('.dk-curve-col[data-cmc="6"]')).toHaveAttribute('data-n', '1');
   await expect(page.locator('.dk-curve-col[data-cmc="0"]')).toHaveAttribute('data-n', '0');
@@ -149,7 +149,7 @@ test('le card statistiche mostrano i numeri giusti: curva, colori, composizione,
   await expect(page.locator('.dk-type-row[data-type="Terre"] .dk-type-n')).toHaveText('1');
   await expect(page.locator('#statTotal')).toContainText('3/100');
 
-  // Legalità (§9.1): tutte e tre le righe in verde (singleton/identity/banned).
+  // Legalità: tutte e tre le righe in verde (singleton/identity/banned).
   for (const check of ['singleton', 'identity', 'banned']) {
     await expect(page.locator(`.dk-leg-row[data-check="${check}"]`)).toHaveAttribute('data-ok', '1');
   }
