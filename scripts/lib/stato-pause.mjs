@@ -114,10 +114,15 @@ export function righeAvvii(avvii) {
   if (avvii === undefined) return ['Tempi d\'avvio: il server non li misura ancora.'];
   if (!avvii || typeof avvii !== 'object' || avvii.nonLetti) return ['Tempi d\'avvio: non letti.'];
   const min = (x) => (x === null || x === undefined || !Number.isFinite(Number(x)) ? '-' : `${Number(x)} min`);
+  const conti = (v) => `accese ${Number(v && v.accese) || 0}, arrivate ${Number(v && v.arrivate) || 0}, `
+    + `mediana ${min(v && v.mediana)}, massimo ${min(v && v.massimo)}, oltre la soglia ${Number(v && v.oltreSoglia) || 0}`;
   const voci = Object.entries(avvii.voci || {});
+  const insieme = Array.isArray(avvii.insieme) ? avvii.insieme.filter((f) => f && typeof f === 'object') : [];
+  const quante = (f) => (f.a === null || f.a === undefined ? `da ${Number(f.da) || '-'} in su` : `da ${Number(f.da) || '-'} a ${Number(f.a) || '-'}`);
   return [`Tempi d'avvio negli ultimi ${Number(avvii.giorni) || '-'} giorni, dall'accensione alla prima richiesta del biglietto (soglia della nata morta ${min(avvii.sogliaMin)}):`,
-    ...(voci.length ? voci.map(([k, v]) => `- ${unaRiga(k)}: accese ${Number(v && v.accese) || 0}, arrivate ${Number(v && v.arrivate) || 0}, `
-      + `mediana ${min(v && v.mediana)}, massimo ${min(v && v.massimo)}, oltre la soglia ${Number(v && v.oltreSoglia) || 0}`) : ['- nessuna accensione registrata']),
+    ...(voci.length ? voci.map(([k, v]) => `- ${unaRiga(k)}: ${conti(v)}`) : ['- nessuna accensione registrata']),
+    ...(insieme.length ? ['Gli stessi, per quante sessioni ha acceso il giro (#4034):',
+      ...insieme.map((f) => `- ${quante(f)}, giri ${Number(f.giri) || 0}: ${conti(f)}, respinte per troppe richieste al minuto ${Number(f.respinte) || 0}`)] : []),
   ];
 }
 
