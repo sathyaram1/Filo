@@ -126,6 +126,7 @@
           case 'scaricati': return { ...NOMI_SCARICATI };
           case 'bluetooth': return { ...NOMI_BLUETOOTH };
           case 'wifi': return { ...NOMI_WIFI };
+          case 'volume': return { ...NOMI_VOLUME };
           case 'pagine': return fonteDiPagine([{}], 'visitate', MOTIVI_VISITATE);
           case 'etichette': return { ...PAGINA_AGITA };
           case 'timer': return ignota('timer.scattato');
