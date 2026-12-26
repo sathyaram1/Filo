@@ -1,6 +1,7 @@
 // Sentinella #663.5 e #663.6: una prova che mette un modello e scrive nella chat della home parte già accolta, o la
 // home apre l'intervista e il messaggio finisce lì. La fixture apre Filo già accolto; dichiara chi apre Filo da sé o
 // chiede il profilo nuovo.
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
