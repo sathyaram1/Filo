@@ -200,6 +200,22 @@ test('una conferma rimasta da dare porta con sé l\'elenco mostrato dal popup, e
   assert.doesNotMatch(porte, /action\._proposte/, 'l\'elenco dei campi vive in esitoAzione.js');
 });
 
+// #1762 — gli appunti mostrati prima dell'OK possono essere una password appena copiata: su disco non ci vanno.
+test('un incolla da confermare si salva senza il testo degli appunti, e riaperto non ridà il bottone', () => {
+  const incolla = (appunti) => ({
+    type: 'USA_COMPUTER', gesto: 'tasto', tasto: 'v', modificatori: ['ctrl'], _executed: false,
+    _altraApp: { gesto: 'tasto', controllo: 'e1', ruolo: 'campo', nome: 'Chiave', applicazione: 'Gioco', livello: 3, motivo: 'tasto:incolla', appunti },
+    _confirm: { level: 3, text: `Incollare nel campo Chiave questo testo:\n${appunti || ''}`, parts: ['Incollare nel campo Chiave questo testo:\n', { citazione: appunti || '', nuda: true }] },
+  });
+  for (const a of [incolla('gattonero'), { ...incolla('gattonero'), _rifiutata: true }]) {
+    const v = salvata(a);
+    assert.doesNotMatch(JSON.stringify(v), /gattonero/);
+    assert.equal(E.azioneRiaperta(v), null);
+    assert.match(E.rigaDellaVoce(v).testo, /Incollare nel campo Chiave/);
+  }
+  assert.ok(E.azioneRiaperta(salvata(incolla(null))), 'senza un testo da nascondere il bottone torna');
+});
+
 test('il pannello ancora da confermare ha la stessa riga in diretta e riaperta', () => {
   for (const a of [
     { type: 'CANCELLA_ARCHIVIO', query: 'vecchie ricette', _executed: false, _domanda: 'chiede' },
