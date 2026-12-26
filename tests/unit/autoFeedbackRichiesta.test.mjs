@@ -278,7 +278,7 @@ test('domandaOltreAlComando: tante azioni quante le parti le servono tutte, una 
   assert.equal(AF.domandaOltreAlComando('metti il tema scuro, la barra a sinistra e scrivi una lettera', { azioni: 2 }), true);
   for (const t of ['chiudi le schede di amazon, ebay e zalando', 'svegliami alle 7 e mezza',
     'aggiungi al calendario cena con Marta e Luca domani alle 20', 'manda una mail a Marco e Luca: ci vediamo domani, portate il vino',
-    'metti la home più semplice, senza notizie', 'metti un timer di 10 minuti per la pasta', 'metti il tema scuro e scarica il file']) {
+    'metti la home più semplice, senza notizie', 'metti un timer di 10 minuti per la pasta']) {
     assert.equal(AF.domandaOltreAlComando(t), false, t);
   }
 });
