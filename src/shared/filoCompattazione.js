@@ -453,21 +453,22 @@
 
   // ── La stima accanto alla soglia (filo_design.txt § GESTIONE DEI MODELLI) ───────────────────
   // Un uso attivo: 600 messaggi al mese, ognuno porta nel tratto ~3.000 token (domanda, risposta, esiti). `base`: strumenti,
-  // parte fissa e CONTESTO, la stessa misura della chat; `USO.base` vale per chi non la misura (la stima tipica nelle
-  // Opzioni) e la sentinella la tiene vicina agli strumenti di oggi. Fra una compattazione e l'altra il tratto cresce dal
-  // grezzo fino alla soglia dell'anticipo.
-  const USO = Object.freeze({ messaggiAlMese: 600, perMessaggio: 3000, uscitaChat: 900, uscitaCompattazione: 600, parteUtente: 4000, base: 23500 });
+  // parte fissa e CONTESTO, la stessa misura della chat; chi non la passa prende quella di oggi (parteFissaDiOggi), mai un
+  // numero scritto a mano. Fra una compattazione e l'altra il tratto cresce dal grezzo fino alla soglia dell'anticipo.
+  const USO = Object.freeze({ messaggiAlMese: 600, perMessaggio: 3000, uscitaChat: 900, uscitaCompattazione: 600, parteUtente: 4000 });
   // Fra una compattazione e l'altra: il grezzo che resta, quanto cresce il tratto prima della prossima, cosa riceve chi compatta.
-  function ciclo({ soglia, base = USO.base, uso = USO } = {}) {
+  function ciclo({ soglia, base, uso = USO }) {
     const u = { ...USO, ...(uso || {}) };
     const l = limiti({ soglia, base, turno: u.perMessaggio });
     const grezzo = Math.min(TURNI_GREZZI * u.perMessaggio, Math.max(u.perMessaggio, l.grezzo));
     const spazio = Math.max(u.perMessaggio, l.anticipo - base - grezzo);
     return { u, l, grezzo, spazio, ingresso: spazio + u.parteUtente };
   }
-  // I token di una compattazione tipica, per la stima di costo delle Opzioni.
-  function usoTipico() {
-    const { u, ingresso } = ciclo({ soglia: FC().TETTI_DI_SERIE.soglia, base: USO.base });
+  // I token di una compattazione tipica, per la stima di costo delle Opzioni, che passano la `base` avuta dal main. null
+  // se non la sa nessuno: niente numero inventato.
+  function usoTipico(base = parteFissaDiOggi()) {
+    if (!(base > 0)) return null;
+    const { u, ingresso } = ciclo({ soglia: FC().TETTI_DI_SERIE.soglia, base });
     return { prompt: Math.round(ingresso), completion: u.uscitaCompattazione };
   }
   // La parte fissa della richiesta della chat, in token: strumenti, istruzioni e CONTESTO (la parte dell'utente; senza,
@@ -479,19 +480,26 @@
     const utente = parteUtente == null ? USO.parteUtente * cpt : String(parteUtente).length;
     return Math.ceil((global.SN_CONST.PROMPTS.filoChatStatic().length + utente + s) / cpt);
   }
+  // Con gli strumenti di adesso. null dove non ci sono (le pagine): lì il valore arriva dal main.
+  function parteFissaDiOggi(parteUtente = null) {
+    const T = global.SN_ACTION_TOOLS;
+    return T ? parteFissa(T.definitions(), parteUtente) : null;
+  }
   // Una soglia che la regola dello spazio alza lo dice, con la parte fissa e da dove compatta davvero.
   const migliaia = (n) => numero(Math.round(n / 1000) * 1000);
-  function stimaSoglia({ soglia, base = USO.base, prezzoChat, prezzoCompattazione, prezzoPer = (p) => p, uso = USO } = {}) {
-    if (!prezzoChat || !prezzoCompattazione || !(soglia > 0)) return null;
+  function stimaSoglia({ soglia, base = parteFissaDiOggi(), prezzoChat, prezzoCompattazione, prezzoPer = (p) => p, uso = USO } = {}) {
+    if (!prezzoChat || !prezzoCompattazione || !(soglia > 0) || !(base > 0)) return null;
     const { u, l, grezzo, spazio, ingresso } = ciclo({ soglia, base, uso });
-    const ogni = Math.max(1, Math.round(spazio / u.perMessaggio));
+    // Il costo sul rapporto intero: arrotondato, uno strumento in più lo farebbe scendere a scatti. La frase dice il tondo.
+    const messaggi = Math.max(1, spazio / u.perMessaggio);
+    const ogni = Math.round(messaggi);
     const pc = prezzoPer(prezzoCompattazione, ingresso);
     const unaCompattazione = ingresso * pc.prompt + u.uscitaCompattazione * pc.completion;
     const medio = Math.max(base, Math.min(l.soglia, base + grezzo + spazio / 2));
     const p = prezzoPer(prezzoChat, medio);
     const lettura = p.cacheRead != null ? p.cacheRead : p.prompt;
     const unMessaggio = (medio - u.perMessaggio) * lettura + u.perMessaggio * p.prompt + u.uscitaChat * p.completion;
-    const usd = (u.messaggiAlMese / ogni) * unaCompattazione + u.messaggiAlMese * unMessaggio;
+    const usd = (u.messaggiAlMese / messaggi) * unaCompattazione + u.messaggiAlMese * unMessaggio;
     // Ingresso letto a ~15.000 token al secondo, uscita a ~120: le misure di Haiku attraverso OpenRouter del 4/11/2026.
     const secondi = Math.max(2, Math.round(1.5 + ingresso / 15000 + u.uscitaCompattazione / 120));
     const cifra = usd.toLocaleString('it-IT', { useGrouping: true, maximumFractionDigits: usd < 0.1 ? 3 : 2 });
@@ -507,8 +515,8 @@
   // Accanto al budget di un turno e al tetto di un esito: un turno che usa tutto il budget, con ogni richiesta alla soglia
   // (il caso peggiore: sotto, la compattazione la riporta giù), e un esito al tetto la prima volta e nei messaggi dopo.
   const cifraUsd = (usd) => usd.toLocaleString('it-IT', { useGrouping: true, maximumFractionDigits: usd < 0.1 ? 3 : 2 });
-  function stimaBudget({ budget, esito, soglia, base = USO.base, prezzoChat, prezzoPer = (p) => p, uso = USO } = {}) {
-    if (!prezzoChat || !(budget > 0)) return null;
+  function stimaBudget({ budget, esito, soglia, base = parteFissaDiOggi(), prezzoChat, prezzoPer = (p) => p, uso = USO } = {}) {
+    if (!prezzoChat || !(budget > 0) || !(base > 0)) return null;
     const u = { ...USO, ...(uso || {}) };
     const richiesta = Math.max(base + u.perMessaggio, limiti({ soglia, base, turno: u.perMessaggio }).soglia);
     const giri = Math.max(1, Math.floor(budget / richiesta));
@@ -529,11 +537,11 @@
 
   // Accanto ai tetti di chi sei e preferenze e dell'indice delle memorie (#1565): al tetto stanno in ogni richiesta, letti
   // dalla cache; a cache fredda si rileggono a ~15.000 token al secondo, come in stimaSoglia.
-  function stimaMemoria({ memoria, indice, prezzoChat, prezzoPer = (p) => p, uso = USO } = {}) {
+  function stimaMemoria({ memoria, indice, base = parteFissaDiOggi(), prezzoChat, prezzoPer = (p) => p, uso = USO } = {}) {
     const token = (Number(memoria) > 0 ? Number(memoria) : 0) + (Number(indice) > 0 ? Number(indice) : 0);
-    if (!prezzoChat || !(token > 0)) return null;
+    if (!prezzoChat || !(token > 0) || !(base > 0)) return null;
     const u = { ...USO, ...(uso || {}) };
-    const p = prezzoPer(prezzoChat, u.base + token);
+    const p = prezzoPer(prezzoChat, base + token);
     const lettura = p.cacheRead != null ? p.cacheRead : p.prompt;
     const usd = u.messaggiAlMese * token * lettura;
     const secondi = (token / 15000).toLocaleString('it-IT', { useGrouping: true, maximumFractionDigits: 1, minimumFractionDigits: 1 });
@@ -553,6 +561,6 @@
     LISTINO, ORE_GREZZE, TURNI_GREZZI, QUOTA_GRANDE, TETTO_COMPATTATO, PAUSA_DOPO_GUASTO_MS, MAX_MEMORIE, MAX_INGRESSO, ISTRUZIONI,
     MAX_MESSAGGIO, MARGINE, testoPerChiCompatta, grezzoMassimo, pesoTurno, TURNI_LIBERI, sogliaAnticipo, usoTipico, SPAZIO_MINIMO, ESITO_GROSSO, spazio, limiti,
     motivo, ultimaAttivita, giornoDi, giorniDaRiassumere, puntoDiTaglio, rigaLettura, righePerChiCompatta, richiesta, richiestaGiorno,
-    leggiRisposta, leggiGiorno, conAggiunta, RIGA_MAX, conTesta, senzaTesta, coperte, righeInVista, rendiFiloCompattato, senzaCancellate, USO, stimaSoglia, stimaBudget, stimaMemoria, QUOTA_ANTICIPO, parteFissa,
+    leggiRisposta, leggiGiorno, conAggiunta, RIGA_MAX, conTesta, senzaTesta, coperte, righeInVista, rendiFiloCompattato, senzaCancellate, USO, stimaSoglia, stimaBudget, stimaMemoria, QUOTA_ANTICIPO, parteFissa, parteFissaDiOggi,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

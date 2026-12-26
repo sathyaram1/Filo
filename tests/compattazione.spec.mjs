@@ -135,7 +135,53 @@ test('la soglia si cambia nelle Preferenze, con la stima accanto, e la chat la u
   expect(tetti.da.soglia).toBe('utente');
 });
 
-const STIMA_BUDGET = /^Un messaggio che usa tutto il budget fa circa [\d.]+ giri: al più circa [\d,]+ \$ e \d+ min di modello\. Un esito lungo quanto il tetto costa circa [\d,]+ \$ quando arriva e [\d,]+ \$ a ogni messaggio dopo/;
+// Chi aggiunge uno strumento alla chat non tocca numeri a mano (#4022): le Preferenze misurano nel main, le Opzioni, che gli
+// strumenti non li hanno, ricevono la misura da lui.
+test('uno strumento in più di duemila token cambia da sé la stima accanto alla soglia e quella della compattazione nelle Opzioni', async ({ app, openTab }) => {
+  await listinoFinto(app);
+  await app.evaluate(async () => {
+    const T = globalThis.SN_TEST_MODELS;
+    const nome = Object.keys(T.registry)[0];
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false, modelRegistry: T.registry, models: { ...T.models, [globalThis.SN_CONST.ACTIONS.FILO_COMPATTAZIONE]: nome },
+    });
+  });
+  // Coi prezzi di listinoFinto.
+  const nelMain = () => app.evaluate(() => {
+    const t = globalThis.SN_FILO_COMPATTAZIONE.usoTipico();
+    const usd = t.prompt * 0.000001 + t.completion * 0.000005;
+    return `≈ ${Number(usd.toPrecision(2)).toLocaleString('it-IT', { maximumFractionDigits: 6 })} $`;
+  });
+  const leggi = async () => {
+    // Ricaricate: una pagina già aperta si riusa, con la stima letta all'apertura.
+    const prefs = await openTab('filo://preferences/preferences.html');
+    await prefs.reload();
+    await expect(prefs.locator('#contestoSogliaStima')).toHaveText(STIMA, { timeout: 15000 });
+    const frase = await prefs.locator('#contestoSogliaStima').textContent();
+    const opzioni = await openTab('filo://options/options.html');
+    await opzioni.reload();
+    const costo = opzioni.locator('#modelsGrid > div').filter({ has: opzioni.locator('label', { hasText: 'Home — compattazione della chat' }) }).locator('.sn-chain-cost').first();
+    const cifra = await nelMain();
+    await expect(costo).toHaveText(cifra, { timeout: 15000 });
+    return { usd: Number(/^Circa ([\d.,]+) \$/.exec(frase)[1].replace(/\./g, '').replace(',', '.')), cifra };
+  };
+  const prima = await leggi();
+  try {
+    await app.evaluate(() => {
+      const T = globalThis.SN_ACTION_TOOLS;
+      globalThis.__definizioniVere = T.definitions;
+      const finto = { type: 'function', function: { name: 'finto', description: 'x'.repeat(2000 * globalThis.SN_FILO_CONTESTO.CARATTERI_PER_TOKEN) } };
+      T.definitions = (...a) => [...globalThis.__definizioniVere(...a), finto];
+    });
+    const dopo = await leggi();
+    expect(dopo.usd, 'il costo accanto alla soglia cresce').toBeGreaterThan(prima.usd);
+    expect(dopo.cifra).not.toBe(prima.cifra);
+  } finally {
+    await app.evaluate(() => { globalThis.SN_ACTION_TOOLS.definitions = globalThis.__definizioniVere || globalThis.SN_ACTION_TOOLS.definitions; });
+  }
+});
+
+const STIMA_BUDGET =/^Un messaggio che usa tutto il budget fa circa [\d.]+ giri: al più circa [\d,]+ \$ e \d+ min di modello\. Un esito lungo quanto il tetto costa circa [\d,]+ \$ quando arriva e [\d,]+ \$ a ogni messaggio dopo/;
 
 test('budget di un messaggio e tetto di un esito si cambiano nelle Preferenze, con la stima accanto, e la chat li usa', async ({ app, openTab }) => {
   await listinoFinto(app);
@@ -663,7 +709,7 @@ test('riaperto Filo dopo ore di pausa, col tratto grande il primo messaggio comp
     await globalThis.SN_STORAGE.updateSettings({ contestoFilo: { ...(s.contestoFilo || {}), soglia } });
     const t0 = Date.now() - 3 * 60 * 60 * 1000;
     for (let i = 0; i < 3; i++) {
-      await globalThis.SN_FILO_CHATS.append('vecchia9', { role: 'user', text: `Appunti ${i}: ${'il favo è fatto di cera. '.repeat(Math.ceil((T / 3) * 3.5 / 25))}`, ts: new Date(t0 + i * 60000).toISOString() });
+      await globalThis.SN_FILO_CHATS.append('vecchia9', { role: 'user', text: `Appunti ${i}: ${'il favo è fatto di cera. '.repeat(Math.ceil((T / 3) * FC.CARATTERI_PER_TOKEN / 25))}`, ts: new Date(t0 + i * 60000).toISOString() });
       await globalThis.SN_FILO_CHATS.append('vecchia9', { role: 'filo', text: 'Annotato.', ts: new Date(t0 + i * 60000 + 5000).toISOString() });
     }
     return { soglia };

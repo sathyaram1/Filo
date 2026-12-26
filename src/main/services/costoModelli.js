@@ -135,8 +135,8 @@ function predefiniti(d) {
 }
 
 // Tutto quello che serve a stimare, in una volta: { modo, creditiPerDollaro, saldo, soglia, registro, listino,
-// predefiniti, listinoAt }. `Defaults` è il deposito della configurazione condivisa; `perPredefiniti` la pagina dei
-// Modelli predefiniti, che sceglie per chi paga coi crediti.
+// predefiniti, listinoAt, parteFissaChat (gli strumenti della chat li ha solo il main) }. `Defaults` è il deposito della
+// configurazione condivisa; `perPredefiniti` la pagina dei Modelli predefiniti, che sceglie per chi paga coi crediti.
 async function contesto({ Defaults, forzaListino = false, perPredefiniti = false } = {}) {
   const S = globalThis.SN_STIMA_COSTO;
   let settings = {};
@@ -162,6 +162,7 @@ async function contesto({ Defaults, forzaListino = false, perPredefiniti = false
     catalogoPesi: ultimo ? ultimo.pesi : null,
     pesiCondivisi: globalThis.SN_CONST.pesiDelCondiviso(d.modelRegistry),
     predefiniti: predefiniti(d),
+    parteFissaChat: globalThis.SN_FILO_COMPATTAZIONE ? globalThis.SN_FILO_COMPATTAZIONE.parteFissaDiOggi() : null,
   };
 }
 
