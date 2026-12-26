@@ -231,16 +231,24 @@ async function raccogli(url, { wc, incognito, analizza, segnale, avanzamento }) 
   const [copia, qui] = await Promise.all([
     dallaCopia(url, { senzaAccessi: incognito, segnale, avanzamento, analizza }), giaNellaScheda(wc),
   ]);
+  // Un sito pericoloso non si legge nemmeno dalla scheda, come ogni altra pagina.
+  if (copia.errore === 'pericoloso') return copia;
   const caricati = qui && Array.isArray(qui.commenti) ? qui.commenti : [];
-  if (copia.errore && !caricati.length) return copia;
   const trovati = copia.commenti || [];
   // La scheda aperta fa da base: ha l'ordine e gli accessi dell'utente, la copia aggiunge quelli che non aveva caricato.
-  const commenti = caricati.length ? R().unisci(caricati, trovati).commenti : trovati;
+  const tutti = caricati.length ? R().unisci(caricati, trovati).commenti : trovati;
+  const massimo = R().MAX_COMMENTI;
+  const commenti = tutti.slice(0, massimo);
+  // Dove i commenti non si riconoscono (X, Facebook) vale la stessa regola col testo: la copia senza accessi trova l'invito a entrare.
+  const daScheda = commenti.length || copia.riquadro ? '' : String((qui && qui.pagina && qui.pagina.testo) || '').trim();
+  if (copia.errore && !caricati.length && !daScheda) return copia;
+  const scheda = caricati.length > 0 || !!daScheda;
   return {
-    commenti, testo: commenti.length ? '' : (copia.testo || ''), titolo: copia.titolo || (qui && qui.titolo) || '',
-    dichiarati: R().numeroVoti(copia.totale), fonte: caricati.length ? 'scheda' : 'copia', riservata: con || caricati.length > 0,
-    motivo: copia.errore ? `${copia.dettaglio}: ho solo quelli già caricati nella scheda` : copia.motivo,
-    senzaAccessi: !con && !copia.errore, ripiego: !!copia.errore,
+    commenti, testo: commenti.length ? '' : R().unisciRighe(daScheda, copia.testo), titolo: copia.titolo || (qui && qui.titolo) || '',
+    url: copia.url || url, dichiarati: R().numeroVoti(copia.totale) || R().numeroVoti(qui && qui.totale), fonte: scheda ? 'scheda' : 'copia', riservata: con || scheda,
+    motivo: copia.errore ? `${copia.dettaglio}: ho solo ${daScheda ? 'quello che era già caricato' : 'quelli già caricati'} nella scheda`
+      : copia.motivo || (tutti.length > massimo ? 'sono troppi per leggerli tutti' : ''),
+    senzaAccessi: !con && !copia.errore, ripiego: !!copia.errore, riquadro: !!copia.riquadro, schedaMuta: !!(qui && qui.muta),
   };
 }
 
