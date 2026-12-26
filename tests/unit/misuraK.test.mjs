@@ -9,9 +9,12 @@ import { fileURLToPath } from 'node:url';
 import { testoFermo, REPO_ROOT } from '../../scripts/run-unit-tests.mjs';
 import {
   calcolaK, cpuDelCgroup, erroriInfrastruttura, estraiRossi, pressione, rossiNotiDa, tabella, valutaCorsa, baseDa,
-  ambienteWorker, passiWorker, SPEC_MISURA, testFatti,
+  ambienteWorker, apriRamoDellaMisura, passiWorker, SEGNO_MISURA, SPEC_MISURA, testFatti,
 } from '../../scripts/misura-k.mjs';
 import { specsForChangedFiles } from '../../scripts/finish-local.mjs';
+import { mainUgualeAlRamo } from '../../scripts/lib/confronto-con-main.mjs';
+import { gitIn } from '../../scripts/lib/git-main.mjs';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SPEC_FILE = SPEC_MISURA.map((s) => `tests/${s}.spec.mjs`);
