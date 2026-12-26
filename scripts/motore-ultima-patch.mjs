@@ -79,7 +79,7 @@ export function allarme({ major, attuale, ultima }) {
       + `all'allarme era la ${ultima}): \`npm install --save-dev electron@${ultima}\`. In cloud il binario arriva con `
       + '`node scripts/ensure-electron.mjs`.',
     '2. Leggere i cambi fra le due versioni e lanciare gli spec delle aree che toccano, come dice '
-      + '`patterns/il-motore-si-tiene-fra-le-ultime-tre-major-di-electron.md` (sezione «Le patch della stessa major»).',
+      + '`patterns/il-motore-si-tiene-fra-le-ultime-tre-major-di-electron.md`.',
     '',
     `Lo apre \`scripts/motore-ultima-patch.mjs\`, ogni sei ore, dal lavoro «scegli» della pubblicazione. Finché questo `
       + `feedback è aperto, le altre patch della ${major} non ne aprono un secondo.`,
