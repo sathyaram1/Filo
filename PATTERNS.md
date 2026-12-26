@@ -60,7 +60,7 @@ poi il racconto; qui una riga in fondo, stesso titolo e una frase. Tetti, nomi e
 - **[Menu contestuale: se Filo sostituisce il menu nativo, deve coprire OGNI tipo di elemento](patterns/menu-contestuale-se-filo-sostituisce-il-menu-nativo.md)** — Un tipo scoperto è un'azione persa.
 - **[Il tasto destro è a icone, e ogni sua azione sta nell'elenco unico](patterns/il-tasto-destro-e-a-icone.md)** — Si aggiunge a `VERBI` in `src/shared/disposizioneIcone.js`.
 - **[Globale nella barra, contestuale nel tasto destro](patterns/globale-nella-barra-contestuale-nel-tasto-destro.md)** — Finestra e pagina intera nella barra, l'elemento nel tasto destro; ogni spostamento si annulla.
-- **[Un'app che prende la colonna destra della home esce come le altre](patterns/unapp-che-prende-la-colonna-esce-come-le-altre.md)** — Chiede la colonna a `SN_DASH_COLONNA`, che dà Esc e Indietro.
+- **[Un'app che prende la colonna destra della home esce come le altre](patterns/unapp-che-prende-la-colonna-esce-come-le-altre.md)** — La chiede a `SN_DASH_COLONNA`, con Esc e Indietro (`filo_design.txt` § TUTTO È UN'APP).
 - **[Esc chiude prima il riquadro aperto, poi la modalità](patterns/esc-chiude-prima-il-riquadro-aperto-poi-la-modalita.md)** — L'uscita parte solo se nessuno si è preso l'Esc.
 - **[Riquadri incorporati (iframe): Filo gira anche lì, ma un riquadro non è la pagina](patterns/riquadri-incorporati-iframe-filo-gira-anche-li.md)** — Ciò che riguarda la pagina deve entrare nei riquadri.
 - **[Lo zoom lo tiene Filo, non la pagina](patterns/lo-zoom-lo-tiene-filo-non-la-pagina.md)** — Tasti, percentuale e memoria per sito nel main; Ctrl+rotella va prima al sito.
