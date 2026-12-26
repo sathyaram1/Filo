@@ -1,6 +1,5 @@
 // Rilevamento geo-block (livello 1 deterministico + livello 2 LLM) e regole d'azione (#151):
-// retry via proxy, proposta inline, escalation. Spec: docs/proxy-per-tab-spec.md §4-§5.
-// Mixin sul prototype di TabManager: `this` è l'istanza, come quando stava in tabs.js.
+// retry via proxy, proposta inline, escalation.// Mixin sul prototype di TabManager: `this` è l'istanza, come quando stava in tabs.js.
 
 const ProxyTab = require('../services/proxyTab');
 const GeoBlock = require('../services/geoBlock');
