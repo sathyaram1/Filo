@@ -329,8 +329,8 @@ if (isMainModule) {
       // Electron ~102MB, scrot). Se il giro deve fermarsi, deve scoprirlo prima
       // di aver pagato il setup.
       //
-      // Su "si può lavorare" l'output CONSEGNA le istruzioni dell'orchestratore
-      // (docs/SPEC-RIDISEGNO-MAX.md §8): in cloud nessuno legge file di istruzioni
+      // Su "si può lavorare" l'output CONSEGNA le istruzioni dell'orchestratore:
+      // in cloud nessuno legge file di istruzioni
       // da sé — orchestratore ← preflight, worker ← dispatch. Il prompt salvato
       // della routine resta di due righe e non si tocca più quando si
       // ritoccano i ruoli.
