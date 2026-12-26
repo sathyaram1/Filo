@@ -90,7 +90,7 @@
     // Imposta il commander di un mazzo: il main risolve la carta via
     // Scryfall e scrive commander + commanderMeta (nome, identity, art crop).
     DECKS_SET_COMMANDER: 'decks_set_commander', // { id, scryfallId }
-    // Chat unificata del Builder (§3-§4) sul motore a strumenti (#976, src/main/services/chatDeiMazzi.js), solo dalle
+    // Chat unificata del Builder sul motore a strumenti (#976, src/main/services/chatDeiMazzi.js), solo dalle
     // pagine filo://. { deckId, text, history?, lastResults?, reasoningReqId? } → { ok, reply, cardIds, cards, query,
     // deck?, clearChat?, attivita } | { ok:false, stopped:true, attivita }. `history` porta con ogni risposta la lista
     // che ha mostrato (cardIds, sort, title); `lastResults` sono gli id dell'ultima CardList (§6.1); `clearChat`: l'utente
