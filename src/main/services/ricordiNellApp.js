@@ -27,7 +27,6 @@ function collega({ vettori, quantizza, coseno, tentativo }) {
     },
   });
   if (process.env.NODE_ENV !== 'test') RicordiFilo.programma(ALL_AVVIO_MS);
-  else if (process.env.FILO_VETTORI_ALL_AVVIO === '1') RicordiFilo.programma(0);
 }
 
 module.exports = { collega };
