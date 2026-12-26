@@ -27,10 +27,11 @@ async function scarica() {
     return Array.isArray(data && data.data) ? data.data : [];
   }));
   // Senza la lista principale (quella dei modelli di testo) il listino non c'è: le altre da sole sarebbero un buco.
-  if (liste[0].status !== 'fulfilled') throw liste[0].reason;
+  if (tutte[0].status !== 'fulfilled') throw tutte[0].reason;
+  const liste = tutte.slice(0, -1);
   const voci = liste.flatMap((l) => (l.status === 'fulfilled' ? l.value : []));
   try { globalThis.SN_CONST.registraCatalogoPesi(voci); } catch (_) {}
-  return { listino: S.listinoDaCatalogo(voci), finestre: finestreDaCatalogo(voci), pesi: pesiDaCatalogo(voci), testo: testoDaCatalogo(liste[0].value) };
+  return { listino: S.listinoDaCatalogo([...voci, ...(tutte.at(-1).value || [])]), finestre: finestreDaCatalogo(voci), pesi: pesiDaCatalogo(voci), testo: testoDaCatalogo(liste[0].value) };
 }
 
 // I modelli di testo come li elenca il catalogo, per chi li fa scegliere per nome (la Chat pura, #1381).
