@@ -170,8 +170,8 @@ osservato. Minimi per tipo di modifica:
 - **la suite completa non la lancia nessuno**: gira in GitHub a ogni fusione.
   Al suo posto, prima di consegnare, `npm run finish:check`: unit, spec delle
   aree toccate e prove importanti (`npm run test:importanti`, rosse sopra i 4
-  minuti; l'elenco lo cambiano solo owner e manutentore). Una regressione resta
-  di chi la introduce: se ne temi una, lancia quello spec.
+  minuti; l'elenco lo cambiano solo owner e manutentore). Una regressione è
+  di chi la introduce: se la temi, lancia quello spec.
 
 **Eseguire non vuol dire lasciare una prova.** Resta nel repo solo quella che
 risponde in una riga a: «quale guasto che un utente noterebbe, o che tocca
