@@ -74,8 +74,10 @@ gesti (decisione dell'owner, D-277). Le tiene `src/main/services/compattazioneFi
   cose successe, Cronologia AI, risposte salvate. Ci passa anche una riga che cade perché la sua conversazione è stata
   cancellata, con tutti i testi che ha avuto (`prima`).
 - **A parole** `memoria(dimentica)` e `memoria(correggi)` guardano il diario solo se nella memoria non trovano la riga.
-  `dimentica` cerca nei pezzi (le ore sotto un giorno, `aParole`): se ne va l'ora nominata e il giorno si riscrive senza.
-  Quando se ne va di più di quello che la frase nomina (un giorno corretto che dice anche altro, più righe) si chiede.
+  Tutti e due cercano nei pezzi (le ore sotto un giorno, `aParole`): si toglie o si corregge l'ora nominata e il giorno si
+  riscrive dalle altre. Quando se ne andrebbe di più di quello che la frase nomina (un giorno corretto che dice anche
+  altro, più righe) `dimentica` chiede all'utente, `correggi` ridà le righe al modello, che richiama con quella intera; il
+  riquadro di una riga di giorno sostituita intera lo dice.
 
 ## Cosa non fare
 
