@@ -173,6 +173,18 @@ class ComponentiTest {
     }
 
     @Test
+    fun `una risposta che cresce si vede crescere, e finita o interrotta dice com'è andata`() {
+        var cosa by mutableStateOf(CosaNelFilo.Risposta("", finita = false))
+        mostra { MessaggioDelFilo(cosa) }
+        schermo.onNodeWithText("…").assertIsDisplayed()
+        schermo.runOnUiThread { cosa = CosaNelFilo.Risposta("Sono 42", finita = false) }
+        schermo.onNodeWithText("Sono 42…").assertIsDisplayed()
+        schermo.runOnUiThread { cosa = CosaNelFilo.Risposta("Sono 42 euro", finita = true, errore = ErroreModello.CREDITI) }
+        schermo.onNodeWithText("Sono 42 euro").assertIsDisplayed()
+        schermo.onNodeWithText(ErroreModello.CREDITI.frase).assertIsDisplayed()
+    }
+
+    @Test
     fun `un gruppo si apre e si richiude, e dice quante righe non mostra`() {
         mostra { MessaggioDelFilo(CosaNelFilo.Gruppo("4 notifiche", 4, listOf("Posta: due nuove", "Meteo"))) }
         nonCE("Meteo")
