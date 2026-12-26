@@ -164,7 +164,7 @@
     // (#1097.1). `saldoMs` è il nome salvato nelle voci di prima di #3239: cambiarlo le lascerebbe senza quel tempo.
     const attese = {};
     const cronometra = (nome, p) => { const t = Date.now(); return p.finally(() => { attese[nome] = Date.now() - t; }); };
-    const [tabsLette, session, timers, notifications, dashboardCache, credits, cambi, sistema, autonomia, sempreAperte] = await Promise.all([
+    const [tabsLette, session, timers, notifications, dashboardCache, settimana, cambi, sistema, autonomia, sempreAperte] = await Promise.all([
       listTabs({ windowId: finestra, barra: schedaChat != null }),
       Mem.getSession(),
       Mem.listTimers(),
