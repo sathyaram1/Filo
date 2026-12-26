@@ -118,7 +118,7 @@
       `Esempi (assumendo 1 EUR = 1.08 USD): "$50" → "$50 ([[calc: 50/1.08 | eur da USD]] €)"; "3 miles" → "3 miglia ([[calc: 3*1.6093]] km)"; "70°F" → "70°F ([[calc: (70-32)*5/9]] °C)"; "5 lb" → "5 lb ([[calc: 5*0.4536]] kg)". ` +
       `Fattori da usare: ${FATTORI_UNITA}. ` +
       (fxLine ? fxLine + ' ' + CONVERTI_IN_EURO +
-        'Vale per OGNI sigla dell\'elenco, anche quando la selezione la chiama col nome comune in italiano o in un\'altra lingua (' + NOMI_VALUTE + '). ' +
+        'Vale per OGNI sigla dell\'elenco, anche quando la selezione la chiama col nome comune in italiano o in un\'altra lingua (' + nomiValute() +'). ' +
         'Se la valuta NON è nell\'elenco non convertire e non inventare il tasso a memoria.\n' : '') +
       `Se non ci sono valute o unità da convertire, NON aggiungere nulla. Una sola conversione per importo, accanto al valore originale, senza spiegare la formula.\n\n` +
       STILE_RISPOSTE.trimEnd() +
@@ -138,7 +138,7 @@
       `\n\nConversioni: se compaiono importi in valute non-EUR o unità non metriche/non italiane, aggiungi tra parentesi l'equivalente in EUR/unità italiane usando [[calc: ...]]. ` +
       `Fattori: ${FATTORI_UNITA}. ` +
       (fxLine ? fxLine + ' ' + CONVERTI_IN_EURO +
-        'Vale per OGNI sigla dell\'elenco, anche quando la selezione la chiama col nome comune in italiano o in un\'altra lingua (' + NOMI_VALUTE + '). ' +
+        'Vale per OGNI sigla dell\'elenco, anche quando la selezione la chiama col nome comune in italiano o in un\'altra lingua (' + nomiValute() +'). ' +
         'Se la valuta NON è nell\'elenco non convertire e non inventare il tasso a memoria.\n' : '') +
       `Una sola conversione per importo, accanto al valore originale, senza esibire la formula.\n\n` +
       STILE_RISPOSTE.trimEnd() +
