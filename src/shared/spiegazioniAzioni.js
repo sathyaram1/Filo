@@ -110,6 +110,10 @@
     ads: 'Consente o blocca la pubblicità soltanto su questo sito.',
     blockSite: 'Impedisce a questo sito di aprirsi.',
     allow: 'Dà il permesso chiesto.',
+    minimize: 'Riduce la finestra a icona: la riapri dalla barra del computer.',
+    maximize: 'Allarga la finestra a tutto lo schermo, o la riporta com\'era.',
+    newWindow: 'Apre una finestra normale, fuori dall\'incognito.',
+    quit: 'Chiude Filo con tutte le sue finestre.',
   });
 
   // Le voci scritte che il verbo da solo racconterebbe male (#2556): [inizio dell'etichetta, frase], la più lunga vince.
