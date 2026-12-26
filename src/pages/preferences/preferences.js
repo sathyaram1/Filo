@@ -2227,7 +2227,7 @@
   // Un cambio arrivato da altrove: si riscrive solo quello che è davvero
   // cambiato e che l'utente non sta toccando qui, così il cursore non salta.
   function riallinea(settings) {
-    stime();
+    window.SN_PREF_STIME.aggiorna();
     if (!caricato || !settings) return;
     if (!sceltaInCorso) mostraAutonomia(settings.autonomia && settings.autonomia.livello);
     riempi(settings, (k) => !toccati.has(k) && valoreDelCampo(k) !== valoreSalvato(settings, k));
