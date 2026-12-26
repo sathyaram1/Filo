@@ -98,8 +98,9 @@ passano dalla stessa `comanda()`, con `programma`, `uscita`, `microfono` ed `ele
   ne muoverebbe un altro.
 - **Il titolo di una scheda lo scrive il suo sito**: l'esito mette in `trovati` i nomi
   che la richiesta non diceva, e `nomiLetti` li conta fra le cose lette da fuori.
-  Un clic nella home scrive il nome nel registro, e il blocco del messaggio dopo lo
-  dichiara con `nomiDellAzione`: chi aggiunge un campo con un nome lo mette lì.
+  Un clic nella home scrive il nome nel registro con `nomiDi: 'volume'`
+  (`nomiNellAzione` in `filoAccaduti.js`), e il blocco del messaggio dopo lo dichiara
+  testo di altri: chi aggiunge un campo con un nome lo mette fra i `CAMPI_NOME`.
 - **Il titolo vero lo vede solo la home.** Ogni riga porta anche `alModello`, il nome
   di `nomeDellaScheda()` (di una pagina delicata solo il sito): esiti, frasi, candidati
   e registro usano quello.
