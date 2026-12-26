@@ -499,7 +499,7 @@
     const p = prezzoPer(prezzoChat, medio);
     const lettura = p.cacheRead != null ? p.cacheRead : p.prompt;
     const unMessaggio = (medio - u.perMessaggio) * lettura + u.perMessaggio * p.prompt + u.uscitaChat * p.completion;
-    const usd = (u.messaggiAlMese / ogni) * unaCompattazione + u.messaggiAlMese * unMessaggio;
+    const usd = (u.messaggiAlMese / messaggi) * unaCompattazione + u.messaggiAlMese * unMessaggio;
     // Ingresso letto a ~15.000 token al secondo, uscita a ~120: le misure di Haiku attraverso OpenRouter del 4/11/2026.
     const secondi = Math.max(2, Math.round(1.5 + ingresso / 15000 + u.uscitaCompattazione / 120));
     const cifra = usd.toLocaleString('it-IT', { useGrouping: true, maximumFractionDigits: usd < 0.1 ? 3 : 2 });
