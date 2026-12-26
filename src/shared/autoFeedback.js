@@ -534,11 +534,18 @@
       if (primo < 0) return true;
       const contenuto = PORTA_CONTENUTO_RE.test(parti[primo].p);
       let dopoUnNome = false;
+      let unoPerNome = false;
+      let elenco = false;
       return parti.some(({ p, comando, parole }, i) => {
         const nomePrima = dopoUnNome;
-        dopoUnNome = comando && finisceNudo(p);
+        // Un nome da solo può essere metà di una coppia: «romeo e giulietta».
+        dopoUnNome = comando && (finisceNudo(p) || !/\s/.test(p));
+        if (comando) {
+          unoPerNome = UNO_PER_NOME_RE.test(p);
+          elenco = SU_TUTTO_L_ELENCO_RE.test(p) && !cheParte(p, titoli);
+        }
         if (VUOLE_SAPERE_RE.test(p)) return true;
-        if (SOLO_CORTESIA_RE.test(p) || !senzaCortesia(p.replace(/ɛ/g, 'e')).trim()) return false;
+        if (nonChiede(p) || !senzaCortesia(p.replace(/ɛ/g, 'e')).trim()) return false;
         if (contenuto && i > primo) {
           return APRE_DOMANDA_RE.test(p) || (unAzione && ORDINA_PAROLE_RE.test(p)) || (comando && conta(p, { soloVerbi: true }));
         }
