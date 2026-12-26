@@ -86,7 +86,12 @@ fun Barra(
                     valore,
                     { valore = it; bozza.scrivi(it.text) },
                     Modifier.fillMaxWidth().focusRequester(fuoco).onFocusChanged { scrive = it.isFocused; alFuoco(it.isFocused) }
-                        .semantics { contentDescription = SCRIVI_A_FILO }.padding(start = 20.dp, top = 16.dp, bottom = 16.dp, end = 8.dp),
+                        .onGloballyPositioned { dove = it.boundsInRoot() }
+                        .semantics {
+                            contentDescription = SCRIVI_A_FILO
+                            menu?.let { customActions = listOf(CustomAccessibilityAction("Apri il menu") { ambiente.apri(it, dove); true }) }
+                        }
+                        .padding(start = 20.dp, top = 16.dp, bottom = 16.dp, end = 8.dp),
                     textStyle = Tema.testo,
                     cursorBrush = SolidColor(Tema.accento),
                     maxLines = 5,
