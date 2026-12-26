@@ -174,7 +174,7 @@
     return now - t < ttlMs;
   }
 
-  // La richiesta al calcolatore di probabilità (§9.3) dagli argomenti del modello: { turn: int ≥ 1, needs: [{ tag, n }],
+  // La richiesta al calcolatore di probabilità dagli argomenti del modello: { turn: int ≥ 1, needs: [{ tag, n }],
   // game, mulligans, keep: [{ tag, n }], extraDraws } oppure null. `game` resta grezzo: lo valida SN_DECK_STATS.gameOf.
   function normalizeNeeds(raw) {
     const needs = [];
