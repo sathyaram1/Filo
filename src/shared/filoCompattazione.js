@@ -480,6 +480,11 @@
     const utente = parteUtente == null ? USO.parteUtente * cpt : String(parteUtente).length;
     return Math.ceil((global.SN_CONST.PROMPTS.filoChatStatic().length + utente + s) / cpt);
   }
+  // Con gli strumenti di adesso. null dove non ci sono (le pagine): lì il valore arriva dal main.
+  function parteFissaDiOggi(parteUtente = null) {
+    const T = global.SN_ACTION_TOOLS;
+    return T ? parteFissa(T.definitions(), parteUtente) : null;
+  }
   // Una soglia che la regola dello spazio alza lo dice, con la parte fissa e da dove compatta davvero.
   const migliaia = (n) => numero(Math.round(n / 1000) * 1000);
   function stimaSoglia({ soglia, base = USO.base, prezzoChat, prezzoCompattazione, prezzoPer = (p) => p, uso = USO } = {}) {
