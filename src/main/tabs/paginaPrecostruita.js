@@ -241,15 +241,24 @@ function finestraChiusa(tm) {
   if (viva && viva.tm === tm) scarta('via');
 }
 
-// Il clic: vero se la scheda prende la pagina già costruita (o ne aspetta l'arrivo) invece di caricarla.
+// L'utente ha cliccato il link della pagina pronta (`si`), o quel clic sta mandando un modulo. Lo dice il content script,
+// che lo sa prima della navigazione.
+function cliccata(da, url, si) {
+  if (viva && viva.da === da && viva.url === url) viva.cliccata = si ? Date.now() : 0;
+}
+
+// Una navigazione della scheda: vero se nasce dal clic sul link, e la scheda prende la pagina già costruita (o ne
+// aspetta l'arrivo) invece di caricarla. Ogni altra verso lo stesso indirizzo può portare un modulo, e prosegue.
 function tentaScambio(tm, tab, da, url, event) {
   const v = viva;
   // Una costruzione appena chiesta, ancora alla foto, chiederebbe la pagina due volte.
   if (!v) turno++;
   if (!v || v.tm !== tm || v.tab !== tab || v.da !== da || v.url !== url) return false;
+  const colClic = Date.now() - v.cliccata < CLIC_MS;
+  v.cliccata = 0;
   const ora = postoDi(da);
-  if (!v.attesa && (tab.id !== tm.activeId || ora.n !== v.posto.n || ora.a !== v.posto.a || ora.url !== v.posto.url
-    || Date.now() - (tab._invioPagina || 0) < INVIO_RECENTE_MS || vietata(tm, tab, da, url))) {
+  if (!colClic || (!v.attesa && (tab.id !== tm.activeId || ora.n !== v.posto.n || ora.a !== v.posto.a || ora.url !== v.posto.url
+    || vietata(tm, tab, da, url)))) {
     scarta('via');
     return false;
   }
