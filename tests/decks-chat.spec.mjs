@@ -152,7 +152,7 @@ test('la ricerca in chat produce una CardList e il toggle aggiunge la carta al m
   await expect(bubble.locator('.dk-row-name').nth(0)).toHaveText('Lightning Bolt');
   await expect(bubble.locator('.dk-row-name').nth(1)).toHaveText('Embercleave Crasher');
 
-  // Filtro color identity AUTOMATICO (§4): la richiesta a Scryfall porta
+  // Filtro color identity AUTOMATICO: la richiesta a Scryfall porta
   // id<=UR anche se né l'utente né il mock LLM l'hanno scritto.
   const searchReq = await app.evaluate(() =>
     (globalThis.__scryRequests || []).find((u) => u.includes('/cards/search')));
