@@ -124,7 +124,36 @@ test('il clic centrale su una scheda della fila a schermo intero la chiude', asy
   await expect(fila.locator('.tab.active .title')).toHaveText('Davanti');
 });
 
-test('una scheda bloccata ha il lucchetto anche a schermo intero, e il clic la sblocca senza chiuderla', async ({ app, openTab, testServer }) => {
+// La fila scende col puntatore fermo contro il bordo: il clic dato lì, senza abbassarlo, vale per ciò che sta sotto
+// (#2382.1, #2382.4). La fila della finestra a schermo intero non si vede: provarla lì non dice niente.
+test('a schermo intero il clic sul bordo alto dello schermo prende la scheda, il «+» e l\'uscita che ha sotto', async ({ app, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  await testServer.openReady(openTab, pagina('Dietro'));
+  const page = await testServer.openReady(openTab, pagina('Davanti'));
+  const fila = await filaScesa(app, page);
+  const sulBordo = async (loc, opzioni) => {
+    const b = await loc.boundingBox();
+    await fila.mouse.click(b.x + b.width / 3, 0, opzioni);
+  };
+  await sulBordo(fila.locator('.tab', { hasText: 'Dietro' }));
+  await expect(fila.locator('.tab.active .title')).toHaveText('Dietro', { timeout: 4000 });
+
+  await sulBordo(fila.locator('.tab', { hasText: 'Davanti' }), { button: 'right' });
+  await aspettaGriglia(app, ['Chiudi']);
+  const n = await quante(app);
+  await scegli(app, 'Chiudi');
+  await expect.poll(() => titoli(app), { timeout: 4000 }).not.toContain('Davanti');
+  expect(await quante(app)).toBe(n - 1);
+
+  await sulBordo(fila.locator('#nuova'));
+  await expect.poll(() => quante(app), { timeout: 4000, message: 'il «+» preso dal bordo non ha aperto la scheda' }).toBe(n);
+
+  await sulBordo(fila.locator('#esci'));
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+    .find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.contentFullscreen), { timeout: 6000 }).toBe(false);
+});
+
+test('una scheda bloccata ha il lucchetto anche a schermo intero,e il clic la sblocca senza chiuderla', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
   const page = await testServer.openReady(openTab, pagina('Tenuta'));
   const bloccata = (metti) => app.evaluate(({ BrowserWindow }, metti) => {
