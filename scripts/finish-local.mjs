@@ -50,7 +50,7 @@
 //   obbligatori: sono quelli che dicono se il lavoro è finito. Il server non
 //   li rifà e non ci crede — controlla altro.
 //
-// SE IL SERVER BLOCCA (docs/SPEC-RIDISEGNO-MAX.md §10, #908)
+// SE IL SERVER BLOCCA (#908)
 //   I controlli deterministici del server fermano chi tocca le aree protette, e
 //   il lavoro locale ci cade quasi sempre. Con la pratica (`--feedback`, o il
 //   feedbackId che `verify-local.mjs start --feedback` scrive nel ramo) il server
