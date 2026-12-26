@@ -129,8 +129,6 @@ function finishSulRamo(prima, segno = 'main') {
   try {
     git(lavoro, 'checkout', '-q', '-b', 'claude/server', 'origin/main');
     prima({ casa, lavoro });
-    const sha = git(lavoro, 'rev-parse', 'HEAD');
-    segnaUnitDelRamo(lavoro, sha);
     const { NODE_TEST_CONTEXT: _figlio, ...env } = process.env;
     const r = spawnSync(process.execPath, [join(lavoro, 'scripts', 'finish-local.mjs'), '--check'], {
       cwd: lavoro, encoding: 'utf8', env: { ...env, FILO_PROVA_SEGNALI: segnali, FILO_PROVA_SEGNO: segno, FILO_ROUTINE: '', FILO_UNIT_LONTANE: '0' },
