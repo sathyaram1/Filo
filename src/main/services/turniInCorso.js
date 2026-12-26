@@ -1,4 +1,4 @@
-// I turni della chat in volo: lo stop e i seguiti scritti mentre Filo lavora.
+// I turni della chat in volo: lo stop, i seguiti scritti mentre Filo lavora, la prenotazione della ripresa dell'intervista (#3520).
 // Il turno vero sta in src/main/services/turnoChat.js, i seguiti serbati in seguitiInAttesa.js, la diretta in turniVivi.js.
 // Prove: tests/chat-seguito-ricarica.spec.mjs.
 
@@ -7,6 +7,23 @@ const Onboarding = globalThis.SN_ONBOARDING;
 const { saveOnboarding } = require('./intervista');
 const SeguitiInAttesa = require('./seguitiInAttesa');
 const TurniVivi = require('./turniVivi');
+
+// Un turno rimasto a metà riparte da solo, ma con due schede nuove ripartirebbe due volte:
+// chi arriva primo prende la ripresa. In memoria: se il processo muore, muore con lui.
+const ONB_RESUME_CLAIM_MS = 120000;
+let onbResumeClaimedAt = 0;
+// Un turno dell'intervista già in volo tiene la ripresa anche se nessuna scheda l'ha prenotata: una scheda nuova
+// aperta mentre Filo risponde rimandava lo stesso messaggio, e la risposta arrivava due volte (#1219).
+let onbTurniInVolo = 0;
+function turnoAccoglienzaInVolo(delta) { onbTurniInVolo += delta; }
+function claimOnboardingResume() {
+  if (onbTurniInVolo > 0) return false;
+  const now = Date.now();
+  if (onbResumeClaimedAt && now - onbResumeClaimedAt < ONB_RESUME_CLAIM_MS) return false;
+  onbResumeClaimedAt = now;
+  return true;
+}
+function releaseOnboardingResume() { onbResumeClaimedAt = 0; }
 
 // I turni di chat in corso, per chi li vuole fermare o aggiungere un seguito (#578, #1296): reqId → turno. Solo in
 // memoria. Un turno si registra appena il messaggio arriva, prima di preparare la richiesta, e `chiuso` vuol dire che ha
@@ -84,5 +101,15 @@ function togliDaiTurni(id, wcId) {
     if (i >= 0) t.seguiti.splice(i, 1);
   }
 }
+const NOTA_SEGUITO ='[L\'utente ha scritto questo mentre lavoravi alla sua richiesta di prima.]';
 
-module.exports = { registraTurno, togliTurno, fermaFiloChat, seguitoFiloChat };
+module.exports = {
+  turnoAccoglienzaInVolo,
+  claimOnboardingResume,
+  releaseOnboardingResume,
+  registraTurno,
+  togliTurno,
+  fermaFiloChat,
+  seguitoFiloChat,
+  NOTA_SEGUITO,
+};

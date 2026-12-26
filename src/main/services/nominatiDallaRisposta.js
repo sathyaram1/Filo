@@ -1,5 +1,5 @@
 // I documenti e le pagine salvate che la risposta della chat nomina, da mostrare come bottoni sotto di lei (#845).
-// Logica pura sugli esiti del turno: la chiama src/main/services/turnoChat.js a risposta finita.
+// Logica pura sugli esiti del turno: la chiama src/main/services/turnoChiusura.js a risposta finita.
 
 'use strict';
 

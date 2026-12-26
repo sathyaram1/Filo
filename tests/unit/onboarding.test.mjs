@@ -18,6 +18,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { pezzoDelTurno, sorgenteDelTurno } from '../helpers/sorgenteTurno.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -651,13 +652,17 @@ test('#2536.1 — memoria nascosta nell’intervista: c’è, si legge se la chi
   assert.ok(memoria.function.parameters.properties.azione.enum.includes('leggi'), 'memoria(leggi) è uno strumento vero');
 });
 
-test('#2536.1 — turnoChat: la frase sulla memoria nascosta viene dalla stessa decisione che la toglie', () => {
-  const src = readFileSync(join(ROOT, 'src', 'main', 'services', 'turnoChat.js'), 'utf8');
-  const decisioni = [...src.matchAll(/const memoriaNascosta = /g)];
-  assert.equal(decisioni.length, 1, 'una decisione sola');
-  assert.match(src, /memoriaNascosta \? \{\} : await comando\.passo\(\(\) => memoriaPerModello\(\), \{\}\)/, 'la decisione toglie la memoria');
-  assert.match(src, /^\s+memoriaNascosta,$/m, 'e passa così com’è al payload della chat');
-  const chiamate = [...src.matchAll(/PROMPTS\.filoChatOnboarding\(\{[^)]*\}\)/g)].map((m) => m[0]);
+test('#2536.1 — il turno della chat: la frase sulla memoria nascosta viene dalla stessa decisione che la toglie', () => {
+  const decisioni = [...sorgenteDelTurno().matchAll(/(?:const|let) memoriaNascosta = |memoriaNascosta: (?!payloadBase\.)/g)];
+  assert.equal(decisioni.length, 1, 'una decisione sola in tutto il turno');
+  const contesto = pezzoDelTurno('turnoContesto.js');
+  assert.match(contesto, /const memoriaNascosta = /);
+  assert.match(contesto, /memoriaNascosta \? \{\} : await comando\.passo\(\(\) => memoriaPerModello\(\), \{\}\)/, 'la decisione toglie la memoria');
+  assert.match(contesto, /Object\.assign\(T, \{[^}]*\bmemoriaNascosta,/, 'e la passa alla richiesta');
+  const src = pezzoDelTurno('turnoRichiesta.js');
+  assert.match(src, /const \{[^}]*\bmemoriaNascosta,[^}]*\} = T;/, 'che la prende così com’è');
+  assert.match(src, /^\s+memoriaNascosta,$/m, 'e la mette nel payload della chat');
+  const chiamate = [...sorgenteDelTurno().matchAll(/PROMPTS\.filoChatOnboarding\(\{[^)]*\}\)/g)].map((m) => m[0]);
   assert.ok(chiamate.length >= 1);
   for (const c of chiamate) assert.match(c, /memoriaNascosta: payloadBase\.memoriaNascosta/, c);
 });

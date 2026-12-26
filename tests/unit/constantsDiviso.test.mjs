@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, relative, resolve } from 'node:path';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
+import { fileDeiPrompt } from '../helpers/sorgentePrompt.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -44,7 +45,8 @@ test('constants.js non definisce più i prompt né le tabelle dei modelli', () =
     'function buildModelAttempts(', 'const STILE_RISPOSTE =']) {
     assert.ok(!testo.includes(definizione), `«${definizione}» è tornato in constants.js: sta in prompts.js o modelli.js`);
   }
-  assert.match(leggi('src', 'shared', 'prompts.js'), /const PROMPTS = \{/);
+  assert.match(leggi('src', 'shared', 'prompts.js'), /const PROMPTS = \{\};[\s\S]*Object\.assign\(PROMPTS, parteDi\(nome\)/);
+  assert.match(leggi('src', 'shared', 'promptsSelezione.js'), /^ {4}explain: /m);
   assert.match(leggi('src', 'shared', 'modelli.js'), /const DEFAULT_MODELS = \{/);
 });
 
@@ -77,8 +79,8 @@ test('ogni pagina che carica constants.js carica prima modelli.js', () => {
 test('una pagina che usa i prompt carica prompts.js', () => {
   let viste = 0;
   for (const p of conConstants()) {
-    const usano = scriptDi(p).filter((f) => !f.endsWith(join('shared', 'constants.js')) && !f.endsWith(join('shared', 'prompts.js'))
-      && /\bPROMPTS\b/.test(senzaCommenti(readFileSync(f, 'utf8'))));
+    const usano = scriptDi(p).filter((f) => !f.endsWith(join('shared', 'constants.js')) && !fileDeiPrompt().some((x) => f.endsWith(join('shared', x)))
+      &&/\bPROMPTS\b/.test(senzaCommenti(readFileSync(f, 'utf8'))));
     if (!usano.length) continue;
     viste++;
     assert.ok(readFileSync(p, 'utf8').includes('shared/prompts.js'),
@@ -122,6 +124,6 @@ test('in una pagina senza prompts.js i prompt si fermano con un errore che lo no
 });
 
 test('in una pagina con prompts.js dopo constants.js i prompt rispondono', () => {
-  const sb = paginaCon(['politicaModelli.js', 'modelli.js', 'constants.js', 'prompts.js', 'contenutoEsterno.js']);
+  const sb = paginaCon(['politicaModelli.js', 'modelli.js', 'constants.js', ...fileDeiPrompt(), 'contenutoEsterno.js']);
   assert.match(sb.SN_CONST.PROMPTS.explain({ selection: 'gattopardo', sentence: 'il gattopardo dorme' }), /gattopardo/);
 });

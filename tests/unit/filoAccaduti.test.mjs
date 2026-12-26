@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { percorsiDiHandlers } from '../helpers/sorgenteHandlers.mjs';
 import { percorsiDelleSchede, sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
+import { sorgenteDelTurno } from '../helpers/sorgenteTurno.mjs';
 import '../../src/shared/chatArchive.js';
 import '../../src/shared/filoEventi.js';
 import '../../src/shared/sitiComuni.js';
@@ -599,7 +600,7 @@ test('ogni tasto dentro una risposta dice la sua chat, e la chat la usa ogni azi
   assert.match(file, /AiutoDoc\.apri\(wc, msg\.chiave, \{ chat: ctx\.chatAiutoDi\(sender\), conversazione: true \}\)/);
   assert.match(testo('src/main/services/handlers.js'), /chatId: daRisposta \? msg\.chat : ''/);
   // Ogni azione del turno della chat porta la sua chat nel filo (il turno, la proposta, i documenti nominati).
-  const turno = testo('src/main/services/turnoChat.js');
+  const turno = sorgenteDelTurno();
   const chiamate = turno.split('executeFiloAction(').slice(1).map((s) => s.slice(0, 300));
   assert.ok(chiamate.length >= 4);
   for (const c of chiamate) assert.match(c, /chatId|chatNelFilo|conContesto/, `un'azione del turno parte senza la chat: ${c.slice(0, 80)}`);
