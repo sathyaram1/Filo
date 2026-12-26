@@ -32,11 +32,11 @@ after(() => {
   togliCartella(cartella);
 });
 
-function scambioVecchio(chat, domanda) {
+function scambioVecchio(id, domanda) {
   const ts = new Date(Date.now() - 40 * 24 * 3600 * 1000);
-  return { chat, titolo: domanda, messaggi: [
-    { chat, role: 'user', text: domanda, ts: ts.toISOString() },
-    { chat, role: 'filo', text: 'Fatto.', ts: new Date(ts.getTime() + 5000).toISOString() },
+  return { id, title: domanda, messages: [
+    { role: 'user', text: domanda, ts: ts.toISOString() },
+    { role: 'filo', text: 'Fatto.', ts: new Date(ts.getTime() + 5000).toISOString() },
   ] };
 }
 
