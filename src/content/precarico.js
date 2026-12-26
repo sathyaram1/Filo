@@ -288,7 +288,22 @@
     scrittoAlle = performance.now();
     if (!pronta) return;
     pronta = '';
-    try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.PRECARICO_PAGINA, url: '' })).catch(() => {}); } catch (_) {}
+    dilloAllaPagina({ url: '' });
+  }
+
+  function dilloAllaPagina(cosa) {
+    try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.PRECARICO_PAGINA, ...cosa })).catch(() => {}); } catch (_) {}
+  }
+
+  // La pagina pronta vale solo per il clic sul suo link: il main vede un indirizzo, e un modulo mandato allo stesso (un
+  // prodotto messo nel carrello) sparirebbe. Un link può mandare un modulo anche lui: i dati che partono annullano il clic.
+  function suCliccato(e) {
+    if (!pronta || !e.isTrusted) return;
+    const a = linkDi(e.composedPath ? e.composedPath()[0] : e.target);
+    if (a && a.href === pronta) dilloAllaPagina({ url: pronta, clic: true });
+  }
+  function suModuloMandato() {
+    if (pronta) dilloAllaPagina({ url: pronta, clic: false });
   }
 
   // Col dito l'appoggio è anche l'inizio di uno scorrimento o del menu: un link non giudicato parte quando il tocco
