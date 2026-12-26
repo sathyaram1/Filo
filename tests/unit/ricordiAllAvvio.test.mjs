@@ -53,7 +53,7 @@ async function avvia(t, { corsia }) {
     vettori: async (testi) => { mandati.push(...testi); return { model: 'm', vectors: testi.map(() => [1]) }; },
     quantizza: (v) => v, coseno: () => 0, tentativo: () => ({ model: 'm' }),
   });
-  const giri = async () => { for (let i = 0; i < 200; i += 1) await new Promise((r) => setImmediate(r)); };
+  const giri = async () => { for (let i = 0; i < 2_000; i += 1) await new Promise((r) => setImmediate(r)); };
   await giri();
   assert.equal(mandati.length, 0, 'mentre Filo si apre non parte niente');
   t.mock.timers.tick(10_000);
