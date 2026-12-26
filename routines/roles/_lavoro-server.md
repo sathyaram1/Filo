@@ -77,8 +77,8 @@ git -C "<CLONE>" commit -m "<ripartenza.ramo> portato sul ramo nuovo"
   casi delle prove del giro dell'app, preceduti da `verifica-<numero>-` e con `.test.js` in fondo: è così che il
   cancello le riconosce come prove del giro.
 - Le prove del giro sul server si tolgono come quelle dell'app, e nello stesso momento: quelle che escono in ogni esito
-  nel commit della critica, quelle che la risposta del server elenca (anche dopo un pass) appena la leggi. La
-  suite di GitHub del server le corre tutte, e una rossa lasciata lì la tiene rossa per sempre. Nel clone un commit
+  nel commit della critica, quelle che la risposta del server elenca (anche dopo un pass) appena la leggi:
+  una rossa lasciata lì arriva su main e ferma la pubblicazione. Nel clone un commit
   che toglie solo quelle (un file intero, o il caso di un rilievo da una prova che ne copre altri), poi spinta e riga
   `ramo-server` come sotto. Quelle della critica si spingono e si registrano prima di registrare la critica: il
   verdetto prende come punta verificata del server l'ultima registrata.
