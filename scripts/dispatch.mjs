@@ -276,7 +276,7 @@ if (isMainModule) {
       }
       const s = await recordLettura(id);
       if (s.rejected) esciRespinto(s);
-      const poi = s.reply && s.reply.poi === 'fusione' ? 'il lavoro va alla prova degli unit e alla fusione' : 'si apre la decisione sul controllo bocciato';
+      const poi = s.reply && s.reply.poi === 'fusione' ? 'il lavoro va alla fusione' : 'si apre la decisione sul controllo bocciato';
       console.log(`stato ${id}: lettura del diff registrata; ${poi}. Rilascia il biglietto.`);
       process.exit(0);
     } else if (flag === '--record-pulizia') {
