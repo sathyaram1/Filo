@@ -170,7 +170,8 @@ const FONTI = {
 // trova davvero, e se l'utente non l'ha già tolta: lo garantisce il codice, qualunque cosa abbia letto il modello.
 async function controllaParola(action, { fonti, parole }) {
   const r = P().daTesto(action.valore, parole);
-  if (!r || r.rifiuto) return {};
+  // Quello che il controllo non sa leggere si ferma qui: l'esecutore potrebbe leggerlo in un altro modo.
+  if (!r || r.rifiuto) return { errore: (r && r.rifiuto) || 'scrivi la parola e a cosa risponde: «bollette = enel energia»' };
   if (!r.parola) return { errore: 'qui si aggiungono parole, non si tolgono' };
   const chiave = P().chiaveDi(r.parola, r.a);
   if (parole[chiave]) return { errore: 'questa parola è già imparata' };
