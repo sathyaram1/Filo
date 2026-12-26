@@ -359,7 +359,7 @@ function spintoDaFuori(sc) {
   return sha;
 }
 
-/** server:fondi dal comando vero; lo strumento del server finto fa come quello vero: fetch, e main sulla punta su origin del ramo che riceve. */
+/** server:fondi dal comando vero; il cancello finto porta main, su origin, sullo sha che gli si chiede. */
 async function fondi(sc, radice, primaDelServer = () => {}, argv = [RAMO, '--feedback', 'p']) {
   const { esegui } = await import('../../scripts/server-fondi-pratica.mjs');
   const vero = globalThis.fetch;
