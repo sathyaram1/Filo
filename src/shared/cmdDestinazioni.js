@@ -389,10 +389,9 @@
       const senza = (t) => (g.suffisso && t.toLowerCase().endsWith(g.suffisso.toLowerCase()) ? t.slice(0, -g.suffisso.length) : t.replace(/\.(?:gz|z)$|[-_]z$/i, ''));
       return g.file.map((t) => (g.nomeDentro ? t.replace(/[^\\/]*$/, '') || '.' : senza(t)));
     }
-    const e = leggiEstrazione(prog, testi, c);
-    return !e ? [] : e.ovunque ? ['$ignoto'] : [e.dest == null ? '.' : e.dest];
+    return leggiEstrazioni(prog, testi, c).map((e) => (e.ovunque ? '$ignoto' : e.dest == null ? '.' : e.dest));
   }
 
-  Object.assign(P, { stileDi, leggiPosix, leggiCmd, leggiPowerShell, operandiConRete, RSYNC_CON_VALORE, remoto, tarDiBsd, leggiTar, leggiEstrazione,
+  Object.assign(P, { stileDi, testiDi, letturePosix, leggiCmd, leggiPowerShell, operandiConRete, RSYNC_CON_VALORE, remoto, lettureTar, leggiEstrazioni,
     valoriPs, nomeDi, unisci, atterraggi, POSANO });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
