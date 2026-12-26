@@ -39,7 +39,7 @@ export function bigliettiNoti(root, env = process.env) {
 
 const PAROLE_FINTE = /fint[aoe]|prova|esempio|segret|chiave|fake|example|dummy|test|token|(.)\1{5}/i;
 // Una chiave privata e un JWT sono lunghi: una parola corta, o una fila di A, ci capita per caso anche in uno vero.
-const LUNGA = /^(?:-----|M[IHC]|b3Bl|eyJ)/;
+const LUNGA = /^(?:-----|Private-Lines|M[CEHI]|b3Bl|eyJ)/;
 const PAROLE_NELLA_LUNGA = /finta|prova|example/;
 // Più corta di qualunque vera di quel tipo: le prove ne scrivono tante, e un segnaposto non è un segreto.
 const TROPPO_CORTA = /^(?:sk-(?:or-v1-|ant-api\d\d-|proj-)?.{0,31}|AIza.{0,34})$/;
