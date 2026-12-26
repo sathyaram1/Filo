@@ -4878,7 +4878,7 @@
   }
 
   // ── Aggiornamento continuo ────────────────────────────────────────────────
-  // Solo mentre qualcuno guarda: patterns/dati-che-cambiano-altrove-cloud-si-chiede-la-versione.md. Il giro
+  // Solo mentre qualcuno guarda: patterns/chi-guarda-in-continuo-chiede-cosa-e-cambiato.md. Il giro
   // della pagina sta in SN_FEEDBACK_LIVE_PAGINA; qui solo gli agganci.
   const LIVE = window.SN_FEEDBACK_LIVE;
   // Sorgenti sostituibili dagli spec (che non hanno Firestore); `giro` lo mette il modulo (il main).
