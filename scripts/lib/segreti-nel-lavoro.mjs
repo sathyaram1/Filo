@@ -132,7 +132,7 @@ export function segretiDaSpedire(root, rif = 'HEAD', { giaLa = ['--remotes=origi
 }
 
 /** Cosa fare di un segreto trovato in un file: le stesse parole da ogni strada. PURA. */
-export const RIMEDIO_SEGRETO = 'Nel file metti al suo posto un valore finto (una chiave finta si riconosce da una parola come «finta» o «prova», o da una fila come 0123456789), o sposta il file fuori dal repo';
+export const RIMEDIO_SEGRETO = 'Nel file metti al suo posto un valore finto (una chiave finta si riconosce da una parola come «finta» o «prova», o da una fila come 0123456789) composto a pezzi, perché scritta intera il cancello di fusione rifiuta anche una finta, o sposta il file fuori dal repo';
 
 /** «a.mjs (il biglietto di una sessione), b.md (…)», mai il valore. PURA. */
 export function elencoSegreti(trovati) {
