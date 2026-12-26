@@ -15,7 +15,8 @@
 #   Ogni meta' scrive nella pagina della versione la sezione «Verifica» (commit,
 #   corsa, SHA-256 dei suoi file): scripts/release-impronte.mjs.
 #
-# QUESTO LAVORO NON SCRIVE SU `main`#   Fino al 18/08/2026 alzava la patch version da sé e la pushava. Su `main`
+# QUESTO LAVORO NON SCRIVE SU `main`
+#   Fino al 18/08/2026 alzava la patch version da sé e la pushava. Su `main`
 #   adesso scrive UNA SOLA identità, quella del server di sicurezza: la ruleset
 #   non lascia passare nessun altro, e questo lavoro gira su una macchina
 #   qualunque con un token che eredita chiunque ci passi.
