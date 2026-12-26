@@ -165,7 +165,8 @@ avanti con l'opzione consigliata e lui la controlla. Al manutentore arriva il
 testo di chi chiedeva, non le tue parole: quelle restano nella domanda.
 
 Fa eccezione la domanda che tocca davvero una scelta dell'owner: `dati` (dati
-degli utenti), `sicurezza`, `gusto`, `prodotto` (direzione del prodotto),
+degli utenti), `sicurezza` (anche una libreria di altri da aggiungere: D-468),
+`gusto`, `prodotto` (direzione del prodotto),
 `spesa` (denaro suo, non crediti di un lavoro: D-339). Quella la pubblichi col
 passo 5 e dici cosa tocca con `--tocca`. «Tocca» vuol dire che la scelta cambia
 quella cosa, non che la nomina; e se un principio la decide già, l'ha già decisa
