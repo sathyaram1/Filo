@@ -87,24 +87,21 @@ const ORE = 3600 * 1000;
 // Il registro dei rami (#1159): per difetto il ramo non ne ha uno, come i lavori locali di prima.
 const SENZA_REGISTRO = async () => ({ ok: true, registro: false, lavoroFidato: false, attesa: '', motivo: 'il ramo non ha un registro' });
 
-function giro({ docs, argv, codiceServer = 0, ramiAperti = [], verdetto = null, fissa = fissaFinta, lavoroDelRamo = SENZA_REGISTRO, puntaRamo = () => 'c'.repeat(40), cancello = null, daGitHub = false, registro = () => ({ outcome: 'registrato' }), mainPrima = () => 'b'.repeat(40), stessoAlbero = () => false }) {
+/** `lanci`: le fusioni chieste al cancello. */
+function giro({ docs, argv, ramiAperti = [], verdetto = null, lavoroDelRamo = SENZA_REGISTRO, puntaRamo = () => 'c'.repeat(40), cancello = (x) => ({ outcome: 'merged', sha: x.sha }), daGitHub = false, vaInConflitto: urta = () => false }) {
   return conRete(docs, async (scritture) => {
     const lanci = [];
     const righe = [];
     const chiesti = [];
-    const alCancello = [];
-    const registrati = [];
     const k = await esegui(argv, {
       env: {}, bearer: 'finto', base: FIRESTORE_BASE, funzioni: '/srv/functions',
       log: (s) => righe.push(String(s)), err: (s) => righe.push(String(s)),
-      lancia: (cartella, args, env) => { lanci.push({ cartella, args, pratica: env[PRATICA_ENV] }); return codiceServer; },
-      punta: () => 'a'.repeat(40), ramiAperti: () => ramiAperti, ora: () => ORA, verdetto: () => verdetto, fissa,
+      punta: () => 'a'.repeat(40), ramiAperti: () => ramiAperti, ora: () => ORA, verdetto: () => verdetto,
       lavoroDelRamo: async (x) => { chiesti.push(x); return lavoroDelRamo(x); }, puntaRamo,
-      chiediAlCancello: async (x) => { alCancello.push(x); return cancello ? cancello(x) : { outcome: 'fault', reason: 'nessun cancello nella prova' }; },
-      allinea: () => {}, deployDaGitHub: () => daGitHub,
-      registraMain: async (x) => { registrati.push(x); return registro(x); }, mainPrima, stessoAlbero,
+      chiediAlCancello: async (x) => { lanci.push(x); return cancello(x); },
+      allinea: () => {}, deployDaGitHub: () => daGitHub, vaInConflitto: urta,
     });
-    return { k, lanci, scritture, chiesti, alCancello, registrati, testo: righe.join('\n') };
+    return { k, lanci, scritture, chiesti, testo: righe.join('\n') };
   });
 }
 
