@@ -433,7 +433,7 @@ function mtime(p) {
  * I segni di vita del worker che tiene `ticket` in `root`. Un processo nella sua cartella lo tiene vivo anche col
  * transcript fermo: chi aspetta un comando in sottofondo (una verifica lunga) non scrive niente finché quello non esce.
  */
-export function segniDiVita({ root, ticket, sessione = process.env.CLAUDE_CODE_SESSION_ID, configDir = '', leggiProcessi } = {}) {
+export function segniDiVita({ root, ticket, sessione = process.env.CLAUDE_CODE_SESSION_ID, configDir = '', leggiProcessi, contenitore = identitaContenitore } = {}) {
   const m = leggiMarcatoreBiglietto(root);
   const mio = !!(m && String(m.ticket || '') === String(ticket || ''));
   const dalRegistro = inizioDalRegistro(ticket, configDir ? { dir: configDir } : {});
