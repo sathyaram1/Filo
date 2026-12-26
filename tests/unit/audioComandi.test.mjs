@@ -186,7 +186,7 @@ test('di una pagina delicata il modello e il registro vedono solo il sito, la ho
   const vero = globalThis.SN_DELICATE;
   globalThis.SN_DELICATE = { filtro: async () => (url) => (/salute\.example/.test(url) ? 'utente' : null) };
   t.after(() => { globalThis.SN_DELICATE = vero; });
-  const eventi = registro(t);
+  const { eventi, scritti } = registro(t);
   const [a, b, lunga] = schede(
     { url: 'https://www.salute.example/video/1', title: 'La mia diagnosi' }, { url: 'https://www.salute.example/video/2', title: 'La mia terapia' },
     { url: 'https://radio.example/', title: `Radio ${'notte '.repeat(40)}in coda` },
