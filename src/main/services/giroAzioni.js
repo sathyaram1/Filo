@@ -176,4 +176,4 @@ function notaDiLavoro(testo, esiti, { daLeggere = () => false } = {}) {
     && (!!(e.res && e.res.rejected) || daLeggere(e)));
 }
 
-module.exports = { eseguiGiro, chiudeIlTurno, rispostaFraLeNote, notaDiLavoro, RIPETUTA, proposteInAttesa, idDelleChiamate, perIlModello };
+module.exports = { eseguiGiro, chiudeIlTurno, parlanoDaSe, rispostaFraLeNote, notaDiLavoro, RIPETUTA, proposteInAttesa, idDelleChiamate, perIlModello };
