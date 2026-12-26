@@ -7,6 +7,9 @@ require('../../shared/immaginiModelli');
 const CATALOGO = 'https://openrouter.ai/api/v1/models';
 // Le liste del catalogo: le stesse da cui il server giudica i crediti di un cambio dei predefiniti (#3180).
 const LISTE = () => globalThis.SN_POLITICA_MODELLI.CATALOGHI_DEI_CREDITI;
+// I modelli di decisione (la corsia veloce) il catalogo li elenca solo a chiederli. Servono al prezzo e basta: il giudizio
+// sui crediti resta sulle liste che ha anche il server.
+const DECISIONI = '?output_modalities=decisions';
 const FRESCO_MS = 6 * 60 * 60 * 1000;
 const RIPROVA_MS = 60 * 1000;
 const ATTESA_MS = 15 * 1000;
