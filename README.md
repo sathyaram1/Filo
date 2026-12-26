@@ -122,7 +122,7 @@ scripts/          strumenti di sviluppo, rilascio e routine
 docs/             le spec e i documenti di lavoro, con l'indice in docs/README.md
 transparency/     i documenti di trasparenza, sorgente unica
 site/             pagine web: la trasparenza generata da transparency/, le approvazioni
-patterns/         il racconto delle convenzioni indicizzate in PATTERNS.md
+patterns/         il racconto delle convenzioni; dove sta la regola di ognuna: scripts/pattern-dove.mjs
 routines/         i ruoli degli agenti che lavorano su Filo in cloud
 assets/           le icone dell'app
 build/            i file che accompagnano i pacchetti
@@ -136,7 +136,8 @@ elencati in [`docs/README.md`](docs/README.md).
 Le istruzioni per gli agenti che lavorano su Filo stanno in `CLAUDE.md`. Le
 routine in cloud ricevono il loro ruolo da `scripts/dispatch.mjs`, che lo
 prende da `routines/roles/`. Le convenzioni della UI stanno in `PATTERNS.md`,
-una riga per regola, col racconto di ognuna in `patterns/<slug>.md`.
+quelle di sicurezza e privacy in `PATTERNS-SICUREZZA.md`: una riga per regola,
+col racconto di ognuna in `patterns/<slug>.md`.
 
 ### Com'è fatto il codice
 

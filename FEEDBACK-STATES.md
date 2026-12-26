@@ -643,7 +643,7 @@ verificata va in conflitto con main (`git merge-tree`, `fileInConflitto`), più 
 il motivo dichiara. Manda `riallineamento: { fileRiscritti,
 fileInConflitto, giro }`. Se tutti stanno fra i file di servizio (`FILE_DI_SERVIZIO`:
 `src/shared/patchNotes.js`, `src/shared/capabilities.js`, `tests/rossi-noti.json`,
-`PATTERNS.md`), o non ce n'è nessuno, niente giro nuovo di verifica: bastano le prove del
+`PATTERNS.md`, `PATTERNS-SICUREZZA.md`), o non ce n'è nessuno, niente giro nuovo di verifica: bastano le prove del
 server sulla fusione, e il controllo di sicurezza resta. Un file di codice in conflitto o
 riscritto chiede la verifica intera, perché è logica che nessuno ha guardato (anche un
 conflitto risolto tenendo le due parti, che lascia la modifica del ramo uguale). Un
@@ -1241,6 +1241,18 @@ niente da cambiare. La storia di git li conserva.
 - `verified` → `archived` (era "verificato dall'owner").
 - `ignored` → `archived` + `statusReason: legacy-ignored`.
 - `done`, `todo`, `archived` → invariati.
+
+## 9. Regole del processo
+
+Quelle che valgono per ogni cancello, controllo e coda, una per riga; il racconto è nel file.
+
+- [Un cancello automatico che blocca deve avere una via d'uscita, e la via d'uscita è una PERSONA](patterns/un-cancello-automatico-che-blocca-deve-avere-una-via-duscita.md): apre una richiesta in attesa e il sì lo dà l'owner in Gestione; è una regola del server, non un muro; il lavoro fidato fonde senza aspettare.
+- [Un cancello non scatta sul gesto che impone lui](patterns/un-cancello-non-scatta-sul-gesto-che-impone-lui.md): perdona solo quel gesto, con la stessa regola in ogni cancello.
+- [Un controllo vale per il CONTENUTO esaminato, non per l'etichetta](patterns/un-controllo-vale-per-il-contenuto-esaminato-non-per-letichetta.md): l'esito porta l'impronta, e chi lo legge la confronta col contenuto che prenderà davvero.
+- [La via d'uscita non sta dentro la cosa da riparare](patterns/la-via-d-uscita-non-sta-dentro-la-cosa-da-riparare.md): una seconda strada, con la stessa identità e gli stessi controlli.
+- [Le cose che aspettano una decisione dell'owner stanno in UN posto: i Ricevuti](patterns/le-cose-che-aspettano-una-decisione-dellowner.md): o Automazioni, se la cosa non ha una pratica.
+- [Un mittente nuovo si classifica su DUE assi: da dove viene, e quanto ci si fida](patterns/un-mittente-nuovo-si-classifica-su-due-assi.md): il mittente non dà permessi, li dà solo `fiducia`.
+- [La priorità dice quanto una cosa conta oggi, non il posto in coda](patterns/la-priorita-dice-quanto-conta-oggi-non-il-posto-in-coda.md): a cominciare lo decide l'ordine del manutentore; solo una 3 lo sveglia.
 
 ---
 

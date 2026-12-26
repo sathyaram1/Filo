@@ -1,6 +1,6 @@
 # La shell non disegna sopra la pagina: ci vuole una vista in cima
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md), dove tiene anche [Animazioni che coprono la pagina: vivono nel content overlay, non nella shell](animazioni-che-coprono-la-pagina-vivono-nel-content-overlay.md)
 
 Quello che la **shell** deve mostrare nell'area della pagina e che deve restarci
 (una pila di avvisi, un riquadro che non spinge giù la pagina) si disegna in una

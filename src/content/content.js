@@ -2713,6 +2713,7 @@
     const di = (nome, campi = {}) => Object.assign(contesto, { nome, editable, valutaQui, clipboardHistory, ...campi });
     const valutaQui = editable && !senzaValuta ? campoDaValutare(target) : null;
     const spiega = (it) => { items.push(it); };
+    const diMedia = (media, link) => di(Actions.eUnFilmatino(media, link) ? 'filmatino' : 'media', { media, link });
 
     if (selInfo && editable) {
       di(contestoDelCampo(selInfo, target), { segreto: !!selInfo.segreto });
@@ -2731,7 +2732,7 @@
     // una sola, nessuna seconda chiamata AI.
     if (mediaEl) {
       const link = linkEl || linkUnder;
-      di('media', { media: mediaEl, link });
+      diMedia(mediaEl, link);
       if (link) spiega(Actions.buildInlineExplainLink(link));
       return items;
     }
@@ -2764,7 +2765,7 @@
       // oppure a occuparne la superficie. Un video di sfondo che si ritrova per
       // caso un link sopra non deve intrufolarsi nel menu di quel link.
       const mediaInLink = belongsTo(mediaUnder, linkEl, layers) ? mediaUnder : null;
-      if (mediaInLink) di('media', { media: mediaInLink, link: linkEl });
+      if (mediaInLink) diMedia(mediaInLink, linkEl);
       // Stessa storia con la copertina ferma: le schede la coprono con un velo che regge il
       // titolo, e il clic arriva lì invece che sull'<img> (#444).
       const imgInLink = (!mediaInLink && belongsTo(imgUnder, linkEl, layers)) ? imgUnder : null;
@@ -2784,7 +2785,7 @@
     // le sue azioni che l'utente cerca. Due cose prese entrambe da sotto devono stare insieme anche fra loro (#444).
     if (mediaUnder) {
       const linkDelMedia = belongsTo(mediaUnder, linkUnder, layers) ? linkUnder : null;
-      di('media', { media: mediaUnder, link: linkDelMedia });
+      diMedia(mediaUnder, linkDelMedia);
       if (linkDelMedia) spiega(Actions.buildInlineExplainLink(linkUnder));
       return items;
     }
@@ -2969,7 +2970,7 @@
       if (contesto.link) azioniPerLink(contesto.link, azioni);
     } else if (nome === 'link' && contesto.link) {
       azioniPerLink(contesto.link, azioni);
-    } else if (nome === 'media' && contesto.media) {
+    } else if (contesto.media) {
       const m = Actions.azioniDelMedia(contesto.media, contesto.link || null);
       // `azione`: quella del catalogo delle capacità, che il menu misura dal clic alla fine (#1461).
       const comandi = { azione: 'video-audio-controls' };

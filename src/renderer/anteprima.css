@@ -61,6 +61,40 @@ html, body {
 }
 #indirizzo:empty { display: none; }
 
+/* La copia della linguetta portata fuori dalla fila (#2091.1): colori suoi, dalla barra; tonda da tutti i lati perché
+   non poggia più sulla fila. */
+#linguetta {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  background: var(--linguetta-fondo, var(--tab-active));
+  color: var(--linguetta-inchiostro, var(--fg));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 14px -4px rgba(42, 34, 26, calc(0.28 * var(--sn-ombra, 1)));
+  font-size: 13px;
+}
+#linguetta[hidden] { display: none; }
+#icona {
+  flex: 0 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 16px;
+}
+#icona img { width: 16px; height: 16px; border-radius: 3px; object-fit: contain; }
+#icona svg { display: block; opacity: 0.75; }
+#nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 #foto {
   border-top: 1px solid var(--border);
   background: var(--bg);

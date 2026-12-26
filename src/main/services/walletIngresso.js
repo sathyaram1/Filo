@@ -17,7 +17,8 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
   // Nelle prove l'app non chiede posti al server vero: solo chi finge il server accende l'ingresso libero.
   const attivo = () => process.env.NODE_ENV !== 'test' || process.env.FILO_TEST_INGRESSO_LIBERO === '1';
 
-  // ── Il posto: { stato: 'ok'|'attesa'|'prepara', posizione?, motivo?, riapreIl?, detta?, errore? } ──
+  // ── Il posto: { stato: 'ok'|'attesa'|'prepara'|'fermo', posizione?, motivo?, riapreIl?, detta?, ritorno?, errore? } ──
+  // 'fermo' (la chiave l'ha spenta chi gestisce Filo) convive con la chiave: riaccesa, la stessa chiave risponde.
   const POSTO_KEY = 'walletPosto';
   let posto = null;
   const caricamento = getRaw(POSTO_KEY, null).then((p) => { if (!posto && p && p.stato) posto = p; });
@@ -27,6 +28,7 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
     try { globalThis.SN_LIMITE_MAIN?.aggiorna(); } catch (_) {}
   }
   function postoAdesso() {
+    if (posto && posto.stato === 'fermo') return posto;
     if (walletStore.personalKey()) return { stato: 'ok' };
     return posto && posto.stato !== 'ok' ? posto : { stato: 'prepara' };
   }
@@ -104,15 +106,73 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
 
   async function segnaAttesa(d) {
     const prima = posto && posto.stato === 'attesa' ? posto : null;
-    await salvaPosto({ stato: 'attesa', posizione: d.posizione, motivo: d.motivo, riapreIl: d.riapreIl, detta: true });
+    const ritorno = d.ritorno === true || Boolean(prima && prima.ritorno);
+    await salvaPosto({ stato: 'attesa', posizione: d.posizione, motivo: d.motivo, riapreIl: d.riapreIl, detta: true, ...(ritorno ? { ritorno } : {}) });
     // Una volta sola per tutta l'attesa: la posizione che scende non si ridice.
-    if (!(prima && prima.detta)) await setNotice('attesa', I.fraseAttesa(d.posizione));
+    if (!(prima && prima.detta)) await setNotice('attesa', I.fraseAttesa(d.posizione, { ritorno }));
     programma(d.ricontrollaTra);
     // La home si ridisegna solo se la frase cambia, non a ogni ricontrollo.
     if (!prima || prima.posizione !== d.posizione || prima.motivo !== d.motivo) {
       cambiato();
       rinfrescaHome();
     }
+  }
+
+  async function segnaFermo() {
+    fermaRicontrollo();
+    if (posto && posto.stato === 'fermo') return;
+    await salvaPosto({ stato: 'fermo' });
+    cambiato();
+    rinfrescaHome();
+  }
+
+  // ── La chiave personale rifiutata da OpenRouter (#3460) ────────────────────
+  // Chi torna dopo una pausa trova la chiave spenta e il posto liberato: lo si richiede subito, e la chiamata rifiutata
+  // riparte con la chiave nuova. → { key } | { frase } (perché Filo non può rispondere) | null (il rifiuto è altro).
+  // Le chiamate insieme fanno una richiesta sola, e il verdetto vale un minuto.
+  const RIFIUTO_VALE_MS = 60 * 1000;
+  let rifiuto = null; // { key, at, esito }
+  let rifiutoInVolo = null;
+  async function chiaveRifiutata(key) {
+    if (rifiutoInVolo) { try { await rifiutoInVolo; } catch (_) {} }
+    const adesso = walletStore.personalKey();
+    if (key !== adesso) {
+      // Una chiamata partita con la chiave di prima, mentre un'altra la cambiava.
+      if (!rifiuto || rifiuto.key !== key) return null;
+      return adesso ? { key: adesso } : { frase: fraseSenzaChiave() };
+    }
+    if (!key) return null;
+    if (rifiuto && rifiuto.key === key && Date.now() - rifiuto.at < RIFIUTO_VALE_MS) return rifiuto.esito;
+    if (!rifiutoInVolo) {
+      rifiutoInVolo = rinnova().then((esito) => { rifiuto = { key, at: Date.now(), esito }; return esito; })
+        .finally(() => { rifiutoInVolo = null; });
+    }
+    return rifiutoInVolo;
+  }
+  async function rinnova() {
+    await caricamento;
+    if (!attivo()) return null;
+    let s = null;
+    try { s = await callable('walletState'); } catch (_) { return null; }
+    try { globalThis.SN_LIMITE_MAIN?.dalServer(s); } catch (_) {}
+    let d = I.dopoRifiuto(s);
+    if (d.azione === 'riscatta') d = await chiediPosto();
+    if (d.azione === 'salva') { await entra(d.r); return { key: d.r.key }; }
+    if (d.azione === 'attesa') {
+      walletStore.metteDaParte();
+      await segnaAttesa({ ...d, ritorno: true });
+      return { frase: fraseSenzaChiave() };
+    }
+    if (d.azione === 'fermo') { await segnaFermo(); return { frase: I.FRASE_FERMO }; }
+    return null;
+  }
+  // OpenRouter accetta di nuovo la chiave: chi l'aveva spenta l'ha riaccesa.
+  async function chiaveAccettata() {
+    if (!posto || posto.stato !== 'fermo') return;
+    rifiuto = null;
+    await salvaPosto({ stato: 'ok' });
+    cambiato();
+    rinfrescaHome();
   }
 
   // ── Il codice (salta-fila): { code } → { ok, status, message, state? } ────
@@ -141,7 +201,11 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
     if (status === 'attesa') {
       const d = I.dopoRiscatto(r);
       await segnaAttesa(d);
-      return { ok: false, status, message: I.fraseAttesa(d.posizione) };
+      return { ok: false, status, message: fraseSenzaChiave() };
+    }
+    if (status === 'disabled') {
+      await segnaFermo();
+      return { ok: false, status, message: I.FRASE_FERMO };
     }
     if (status !== 'ok') return { ok: false, status, message: W.redeemMessage(status, r) };
     await entra(r);
@@ -258,7 +322,7 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
     if (!attivo()) return 'spento';
     if (walletStore.personalKey()) {
       fermaRicontrollo();
-      if (!posto || posto.stato !== 'ok') await salvaPosto({ stato: 'ok' });
+      if (!posto || !['ok', 'fermo'].includes(posto.stato)) await salvaPosto({ stato: 'ok' });
       return 'ok';
     }
     let d = { azione: 'riscatta' };
@@ -287,7 +351,7 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
     }
     if (d.azione === 'attesa') { tentativi = 0; await segnaAttesa(d); return 'attesa'; }
     if (d.azione === 'ritira') return ritira(eraInAttesa);
-    if (d.azione === 'fermo') { fermaRicontrollo(); return 'fermo'; }
+    if (d.azione === 'fermo') { await segnaFermo(); return 'fermo'; }
     return ritenta(d.errore, d.ricontrollaTra);
   }
   async function ritenta(errore, ms) {
@@ -306,6 +370,7 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
     await setRaw(RITIRO_KEY, Date.now());
     let r = null;
     try { r = await callable('walletReissue', {}); } catch (e) { return ritenta('rete'); }
+    if (r && r.status === 'disabled') { await segnaFermo(); return 'fermo'; }
     if (!r || r.status !== 'ok' || !r.key) return ritenta((r && r.status) || 'internal', I.RITIRA_OGNI_MS);
     await entra(r);
     if (eraInAttesa) await setNotice('posto', I.FRASE_POSTO);
@@ -323,5 +388,8 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
   }
 
   globalThis.SN_INGRESSO_MAIN = { posto: postoAdesso, fraseSenzaChiave, ricontrolla, avvio };
-  return { doRedeem, redeemFromInvite, tryPendingInvite, portaDentroInvito, readNotice, posto: postoAdesso, avvio };
+  return {
+    doRedeem, redeemFromInvite, tryPendingInvite, portaDentroInvito, readNotice, posto: postoAdesso, avvio,
+    chiaveRifiutata, chiaveAccettata, segnaFermo,
+  };
 };

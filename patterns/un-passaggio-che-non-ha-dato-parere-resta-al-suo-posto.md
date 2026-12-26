@@ -8,6 +8,9 @@ passaggio che non ha (ancora) dato un parere resta al suo posto, grigio, e
 cliccato dice PERCHÉ è grigio. Non si salta, non si accorcia la fila, non si
 nasconde la riga.
 
+È l'eccezione a [Feature opzionali nel menu: la voce compare solo se può funzionare](feature-opzionali-nel-menu-la-voce-compare.md),
+col suo motivo: qui il posto è l'informazione, dice a che punto è la cosa e chi non ha ancora parlato.
+
 **Il caso che l'ha fatto nascere.** Una segnalazione di Filo attraversa cinque
 controlli: il filtro d'ingresso, i giudici, quello che Claude segnala mentre
 lavora, l'audit di sicurezza sul fix e il cancello di fusione. La dashboard ne

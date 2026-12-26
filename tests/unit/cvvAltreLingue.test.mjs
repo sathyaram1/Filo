@@ -49,9 +49,9 @@ function documento(etichette) {
 
 test('la lista autonoma degli indizi di pagamento è la stessa del pavimento', () => {
   const riga = (p) => (readFileSync(new URL(`../../src/${p}`, import.meta.url), 'utf8').match(/const CVV_ALTRE_LINGUE = ('[^\n]*');/) || [])[1];
-  assert.ok(riga('shared/pavimento.js'), 'la lista nel pavimento');
-  assert.equal(riga('content/safebrowseHints.js'), riga('shared/pavimento.js'));
-  assert.ok(S.etichette().includes(P.CVV_ALTRE_LINGUE), 'i campi dei moduli la ricevono con le etichette');
+  assert.ok(riga('shared/etichetteSegrete.js'), 'la lista del pavimento');
+  assert.equal(riga('content/safebrowseHints.js'), riga('shared/etichetteSegrete.js'));
+  assert.ok(S.etichette().includes(globalThis.SN_ETICHETTE_SEGRETE.CVV_ALTRE_LINGUE), 'i campi dei moduli la ricevono con le etichette');
 });
 
 test('un campo col nome del CVV in un’altra lingua è segreto, da qualunque parte arrivi il nome', () => {
