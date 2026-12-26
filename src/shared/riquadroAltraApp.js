@@ -111,5 +111,5 @@
     return 'Gesto non fatto';
   }
 
-  global.SN_RIQUADRO_ALTRA_APP = { altraApp, costo, descrivi, descriviFatto, haAppunti, senzaAppunti };
+  global.SN_RIQUADRO_ALTRA_APP = { altraApp, costo, descrivi, descriviFatto, senzaAppunti };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
