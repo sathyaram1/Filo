@@ -321,8 +321,8 @@ export async function run() {
   // Niente controllo dell'interruttore master qui: lo guarda il preflight
   // (prima del setup) e lo applica il SERVER, che da spento non emette
   // biglietti nuovi. Un biglietto già in mano si porta a termine: il feedback
-  // in corso finisce e viene consegnato, mai troncato (docs/SPEC-RIDISEGNO-MAX.md
-  // §6) — e un worker con un lavoro valido non deve morire perché il
+  // in corso finisce e viene consegnato, mai troncato
+  // — e un worker con un lavoro valido non deve morire perché il
   // documento di config è momentaneamente illeggibile.
 
   // ── Il lavoro lo sceglie il SERVER, col biglietto ──────────────────────────
