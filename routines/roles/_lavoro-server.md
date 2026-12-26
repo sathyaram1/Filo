@@ -81,8 +81,8 @@ git -C "<CLONE>" commit -m "<ripartenza.ramo> portato sul ramo nuovo"
 - Chi verifica dichiara i rossi del server che il ramo ha portato, e solo quelli: un caso rosso qui può venire dalla
   base vecchia, e il cancello lo toglie da sé portando main nel ramo. Rilancia quel file con main dentro: in un worktree
   temporaneo del ramo del server con `origin/main` fuso, e `FILO_PUBLIC_REPO` su uno del ramo di Filo fatto allo stesso
-  modo. Se una fusione va in conflitto, di quel ramo prendi il commit da cui parte (`git merge-base origin/main HEAD`):
-  un rosso che c'è già lì non è del ramo. Se con main dentro è verde, o è rosso anche sui due `origin/main` da soli, non
+  modo. Se una fusione va in conflitto, di quel ramo prendi il commit in cui si stacca da main: un rosso che
+  c'è già lì non è del ramo. Se con main dentro è verde, o è rosso anche sui due `origin/main` da soli, non
   è un rilievo. Altrimenti è un rilievo interno di livello 2, e va anche nella registrazione con
   `--rosso-server "functions/test/<nome>.test.js › <caso>"`, una volta per caso. `finish:check` le prove del server non le corre: senza l'opzione, a bilanci finiti, il rilievo resterebbe da parte e
   il cancello rifiuterebbe il lavoro. Le prove del giro rosse per un tuo rilievo non si dichiarano così.
