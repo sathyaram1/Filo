@@ -201,7 +201,7 @@ test('i criteri della pulizia si dicono coi numeri del server; la fermata per i 
   const tasto = riga(page).getByRole('button', { name: 'Cancella 230.000 account' });
   await expect(tasto).toHaveAttribute('title', /mai tornati dopo le prime 6 ore e nati prima del/, { timeout: 15_000 });
   await expect(riquadro(page, 'mai tornati, senza posto')).toHaveAttribute('title', /Nessun accesso dopo le prime 6 ore/);
-  await expect(riga(page)).toContainText('Pulizia fermata dal server dopo 1.000: ha letto 0 portafogli invece di 5, e non sapeva più chi salvare.');
+  await expect(riga(page)).toContainText('Pulizia fermata dal server dopo 1.000: ha letto 0 posti invece di 5, e non sapeva più chi salvare.');
 });
 
 test('un rifiuto motivato del server si legge con le sue parole, e niente è partito', async ({ app, openTab }) => {
