@@ -2467,7 +2467,7 @@ if (isMain) {
         rapporto = { v: 3, role: ruolo, ticket: args[0], notes: [`rapporto non generato: ${String((e && e.message) || e)}`] };
       }
     }
-    if (ripresa) {
+    if (ripresa && !seRipetuta) {
       const nota = notaRipresa(ripresa);
       rapporto = rapporto
         ? { ...rapporto, notes: [...(Array.isArray(rapporto.notes) ? rapporto.notes : []), nota] }
