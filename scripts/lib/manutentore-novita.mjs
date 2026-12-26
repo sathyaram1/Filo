@@ -137,8 +137,9 @@ function controlloSulManifesto(testo, capacita, manifesto) {
   const c = manifesto.get(capacita);
   if (!c) return `la capacità «${unaRiga(capacita).slice(0, 60)}» non è nel manifesto, o non è di tutti: novita capacita <id> la stampa`;
   if (!CHIEDI_A_FILO_RE.test(testo)) return '';
-  const chatSa = /chat|chied/i.test(c.invoke || '') || (manifesto.STRUMENTO[c.id] && manifesto.STRUMENTO[c.id] !== manifesto.SOLO_A_MANO);
-  if (!chatSa) return `manda a chiederlo a Filo, ma «${c.title}» dalla chat non si comanda: scrivi il gesto (${unaRiga(c.invoke).slice(0, 160)})`;
+  // Lo dicono i segni del manifesto, mai le parole della descrizione: l'incognito nomina la chat solo per i tasti della finestra.
+  const strumento = manifesto.STRUMENTO[c.id];
+  if (!c.inChat && (!strumento || strumento === manifesto.SOLO_A_MANO)) return `manda a chiederlo a Filo, ma «${c.title}» dalla chat non si comanda: scrivi il gesto (${unaRiga(c.invoke).slice(0, 160)})`;
   if (CON_ALLEGATO_RE.test(c.invoke || '') && !PORTA_ALLEGATO_RE.test(testo)) return `dice di chiederlo a Filo ma non che serve allegare qualcosa in chat (${unaRiga(c.invoke).slice(0, 160)})`;
   return '';
 }
