@@ -1303,7 +1303,7 @@
       // Dopo la scrittura: il main legge gli appunti per riconoscere la copia quando torna incollata.
       chrome.runtime.sendMessage({ type: MSG.IMAGE_COPIED, originale, copia: dataUrl }).catch(() => {});
       Popup.showToast(I18n.t('toast_copied'));
-      pushClipboardEntry({ type: 'image', dataUrl, description: imagePlaceholderLabel(), html: Forme.diImmagine(dati.src, dati.alt, dati.dentro) });
+      pushClipboardEntry({ type: 'image', dataUrl, description: imagePlaceholderLabel(), html: forme().diImmagine(dati.src, dati.alt, dati.dentro) });
     } catch (_) {
       Popup.toastErrore('toast_image_copy_failed');
     }
