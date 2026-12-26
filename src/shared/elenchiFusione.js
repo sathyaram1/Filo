@@ -1,6 +1,6 @@
 // Gli elenchi dove ogni lavoro aggiunge una riga, uniti tenendo le righe dei due lati (#3036): la stessa regola per driver
-// del rebase, prova degli unit e server, che la incorpora (bake). Nessuna dipendenza; i testi uniti non si eseguono né si
-// compilano: le loro sentinelle le corre la prova sull'unione. Sentinella: tests/unit/elenchiFusione.test.mjs.
+// del rebase, finish:check e server, che la incorpora (bake). Nessuna dipendenza; i testi uniti non si eseguono né si
+// compilano. Sentinella: tests/unit/elenchiFusione.test.mjs.
 
 (function (global) {
   'use strict';
