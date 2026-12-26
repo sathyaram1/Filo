@@ -393,6 +393,12 @@ function conPiano(ctx) {
   return typeof ctx.piano === 'string' && ctx.piano.trim() ? { piano: ctx.piano } : {};
 }
 
+// Dov'era il worker di prima quando il suo contenitore è ripartito, coi controlli già verdi (#4028). Lo conserva il server
+// fino al primo esito; il ruolo lo spiega in _contratto-worker.md.
+function conRiavvio(ctx) {
+  return ctx.riavvio && typeof ctx.riavvio === 'object' ? { riavvio: ctx.riavvio } : {};
+}
+
 // Un allarme della suite: il commit su cui ha dato il rosso, scritto dal server (FEEDBACK-STATES.md, Già risolto su main).
 export function conCommitProvato(ctx) {
   const c = String((ctx && ctx.commitProvato) || '').toLowerCase();
