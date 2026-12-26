@@ -394,7 +394,7 @@ async function impostaCommander(st, a) {
 }
 
 // L'LLM interpreta la lista incollata, ma è il SISTEMA a risolvere ogni nome su Scryfall: mai un id inventato dal
-// modello, e l'aggiunta resta un'azione esplicita dell'utente (§11.2).
+// modello, e l'aggiunta resta un'azione esplicita dell'utente.
 async function importaLista(st, a) {
   const voci = (Array.isArray(a.carte) ? a.carte : [])
     .map((it) => ({ name: String((it && it.nome) || '').trim(), qty: Math.max(1, Math.floor(Number(it && it.quantita)) || 1) }))
