@@ -779,7 +779,7 @@ test('emit verifier: col testo vero del ruolo, una storia normale e le decisioni
 });
 
 test('emit: un ruolo che col payload già fuori passa ancora la soglia esce intero nel suo file, e la consegna dopo lo cancella', () => {
-  ruoliVeri(['verifier.md']);
+  ruoliVeri(['verifier.md'], { gonfia: true });
   const stampa = (bucket, ctx) => {
     let out = '';
     const real = process.stdout.write;
