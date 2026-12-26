@@ -117,13 +117,46 @@ test('i colori dell\'app sono quelli della finestra di Filo, col tema chiaro e c
   const scuro = css.slice(css.indexOf('@media (prefers-color-scheme: dark)'));
   const nelCss = (testo, nome) => testo.match(new RegExp(`--${nome}: (#[0-9a-f]{6});`, 'i'))[1].toUpperCase();
   const nellApp = (cartella, nome) => leggi(`android/app/src/main/res/${cartella}/colors.xml`).match(new RegExp(`name="${nome}">(#[0-9A-F]{6})<`, 'i'))[1].toUpperCase();
+  const nomi = { sfondo: 'bg', testo: 'fg', testo_tenue: 'fg-soft', pieno: 'tab-bg', bordo: 'border' };
   for (const [cartella, testo] of [['values', css], ['values-night', scuro]]) {
-    assert.equal(nellApp(cartella, 'sfondo'), nelCss(testo, 'bg'), `${cartella}: sfondo`);
-    assert.equal(nellApp(cartella, 'testo'), nelCss(testo, 'fg'), `${cartella}: testo`);
+    for (const [qui, li] of Object.entries(nomi)) assert.equal(nellApp(cartella, qui), nelCss(testo, li), `${cartella}: ${qui}`);
+  }
+  assert.equal(nellApp('values', 'accento'), nelCss(css, 'accent'));
+  assert.doesNotMatch(scuro.slice(0, scuro.indexOf('}')), /--accent:/, 'se il PC ne prende uno per lo scuro, serve anche nell\'app');
+});
+
+test('i dati restano sul telefono: né backup di Google né passaggio a un telefono nuovo', () => {
+  const manifesto = leggi('android/app/src/main/AndroidManifest.xml');
+  for (const a of ['android:allowBackup="false"', 'android:fullBackupContent="false"', 'android:dataExtractionRules="@xml/regole_dati"']) assert.ok(manifesto.includes(a), a);
+  const regole = leggi('android/app/src/main/res/xml/regole_dati.xml');
+  assert.doesNotMatch(regole, /<include/);
+  const posti = ['root', 'file', 'database', 'sharedpref', 'external'].flatMap((d) => (d === 'external' ? [d] : [d, `device_${d}`]));
+  for (const strada of ['cloud-backup', 'device-transfer']) {
+    const dentro = regole.split(`<${strada}>`)[1].split(`</${strada}>`)[0];
+    for (const d of posti) assert.ok(dentro.includes(`<exclude domain="${d}" path="." />`), `${strada}: ${d}`);
   }
 });
 
-test('il progetto: identificatore, versione propria e niente backup di Google', () => {
+test('il nome fra le voci di un testo selezionato è quello del menu di Filo', () => {
+  const [, nelManifesto] = leggi('android/app/src/main/res/values/strings.xml').match(/name="chiedi_a_filo"[^>]*>([^<]+)</);
+  const [, nelMenu] = leggi('android/app/src/main/kotlin/red/filo/app/comune/contratti/Menu.kt').match(/CHIEDI_A_FILO = "([^"]+)"/);
+  assert.equal(nelManifesto, nelMenu);
+});
+
+test('le aree: ogni cartella è nell\'elenco, e nessuna nomina un\'altra', () => {
+  const base = 'android/app/src/main/kotlin/red/filo/app/aree';
+  const cartelle = readdirSync(join(ROOT, base), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+  const elenco = [...leggi(`${base}/Elenco.kt`).matchAll(/^import red\.filo\.app\.aree\.(\w+)\.\w+$/gm)].map((m) => m[1]).sort();
+  assert.deepEqual(elenco, cartelle);
+  for (const area of cartelle) {
+    for (const f of readdirSync(join(ROOT, base, area), { recursive: true }).filter((n) => n.endsWith('.kt'))) {
+      const altre = [...leggi(join(base, area, f)).matchAll(/red\.filo\.app\.aree\.(\w+)/g)].map((m) => m[1]).filter((n) => n !== area && cartelle.includes(n));
+      assert.deepEqual(altre, [], `${area}/${f}: ciò che serve a due aree sta in comune/`);
+    }
+  }
+});
+
+test('il progetto: identificatore e versione propria', () => {
   const app = leggi('android/app/build.gradle.kts');
   assert.match(app, /namespace = "red\.filo\.app"/);
   assert.match(app, /applicationId = "red\.filo\.app"/);
