@@ -178,8 +178,11 @@ anche un lavoro dell'iter (`manageTabFor` con `opts.fusioni`), e lì «→ In co
   segnalibro di ripresa, e dopo il suo giro fermano il lavoro con una domanda
   di processo al manutentore (all'owner, `loop`, a manutentore spento). Coi
   bilanci finiti la verifica che segue quel rifiuto manda al correttore,
-  una volta, i rilievi che metterebbe da parte. Regola nel server,
-  `functions/src/routine/rossiDelRamo.js`.
+  una volta, i rilievi che metterebbe da parte. Una verifica i cui controlli
+  vedono unit rossi del ramo non passa mai, a bilanci finiti e dopo un
+  riallineamento compresi (#4008): i rossi vanno al correttore, e quelli che ha
+  già avuto fermano il lavoro come i bilanci finiti, senza controllo di
+  sicurezza. Regola nel server, `functions/src/routine/rossiDelRamo.js`.
 - `design` —fusione bloccata da L5, approvata dall'owner e finita in conflitto→
   `revision_capability` in DUE passi: la riapertura `design → todo` a nome
   dell'owner (il click di approvazione è la sua decisione) e il rientro
