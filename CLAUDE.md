@@ -136,8 +136,7 @@ La prima domanda non è «come faccio sparire questo errore» ma **«cosa stava
 cercando di fare l'utente, e perché non gli è riuscito»**. Stai fissando il
 sintomo se cambi solo una stringa per un bug funzionale, se fai passare il test
 sbagliando meno, o se non sai rispondere a «se l'utente riprova adesso, gli
-funziona?». Segnale di causa vera: due cammini simili che divergono in modo
-sospetto.
+funziona?». Segnale di causa vera: due cammini simili che divergono.
 
 ## Iniziativa: nel dubbio, completa
 
