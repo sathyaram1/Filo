@@ -30,6 +30,11 @@ function livelloConsente(settings, incognito) {
   const r = globalThis.SN_LIVELLI_PRIVACY.regola(settings);
   return (incognito ? r.incognito : r.livello) !== 'sempre';
 }
+// L'interruttore e il livello di privacy insieme: chi manda la bozza e chi ne conta il costo leggono da qui.
+function siPrepara(settings, incognito = false) {
+  const s = settings || {};
+  return !(s.corsiaVeloce && s.corsiaVeloce.bozza === false) && livelloConsente(s, incognito);
+}
 
 function crea({ corsia, vettoreDi, impostazioni, incognito, ora = Date.now } = {}) {
   const bozze = new WeakMap();
