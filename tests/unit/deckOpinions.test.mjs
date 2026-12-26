@@ -1,7 +1,7 @@
 // Unit test per src/shared/deckOpinions.js — pareri LLM e auto-tag del deck
 // builder. Invarianti sotto test:
 // - un parere è stantio quando `deck.versione` supera la versione su cui è
-//   stato calcolato (§6.2), e MAI prima;
+//   stato calcolato, e MAI prima;
 // - il parsing delle risposte batch è tollerante (fence, testo attorno) e
 //   scarta id/pareri vuoti;
 // - i tag context-free sono cacheabili cross-mazzo, i contestuali mai (§7);
@@ -31,7 +31,7 @@ test('deckOpinions si registra su globalThis con la sua API', () => {
   }
 });
 
-// ── Staleness per versione (§6.2) ───────────────────────────────────────────
+// ── Staleness per versione ───────────────────────────────────────────
 
 test('isStale: il parere resta fresco finché il mazzo non cambia, stantio dopo', () => {
   const entry = { text: 'ok', versione: 3 };
