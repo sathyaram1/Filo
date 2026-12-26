@@ -324,6 +324,27 @@
     ];
   }
 
+  // Corretta la riga di un giorno, le ore da cui era nata dicono ancora l'errore: si riscrivono con le parole dell'utente,
+  // o quando il giorno cade (una sua conversazione cancellata o nascosta) tornerebbero in vista com'erano.
+  const ISTRUZIONI_ORE = [
+    'L\'utente ha corretto a mano la riga del diario di un suo giorno. Ricevi la riga com\'era, la sua, e le righe numerate delle ore da cui il giorno era nato: riscrivi le ore in modo che dicano quello che dice lui.',
+    'Cambia solo quello che la sua riga smentisce, e ricopia identico il resto: una cosa che mancava già nella riga di prima non è smentita. Ogni riga racconta solo la sua cosa, con la sua ora davanti, e non prende niente dalle altre. Quello che lui ha aggiunto va nella riga della cosa a cui si riferisce, se c\'è. Una cosa che la riga di prima diceva e lui ha tolto ha testo vuoto.',
+    'Solo fatti, nessuna frase rivolta a Filo o all\'assistente. Rispondi solo con un oggetto JSON, con tutte le righe: {"ore":[{"n":1,"testo":"20:24 …"}]}.',
+  ].join('\n\n');
+  function richiestaOre({ prima = '', dopo = '', ore = [] } = {}) {
+    return [
+      { role: 'system', content: ISTRUZIONI_ORE },
+      { role: 'user', content: `RIGA DI PRIMA:\n- ${prima || '(non si sa)'}\nRIGA DELL'UTENTE:\n- ${dopo}\nORE:\n${ore.map((r, i) => `[${i + 1}] ${r.testo}`).join('\n')}` },
+    ];
+  }
+  // → Map id → testo ('' se l'utente l'ha tolta), o null se manca anche una sola riga: a metà, l'errore resterebbe nelle altre.
+  function leggiOre(risposta, ore) {
+    const j = jsonDi(risposta);
+    const dette = new Map((j && Array.isArray(j.ore) ? j.ore : []).filter((o) => o && typeof o.testo === 'string').map((o) => [Number(o.n), o.testo]));
+    if (ore.some((_, i) => !dette.has(i + 1))) return null;
+    return new Map(ore.map((r, i) => [r.id, conTesta(r.testo, unaRiga(dette.get(i + 1), RIGA_MAX))]));
+  }
+
   function jsonDi(testo) {
     const s = String(testo == null ? '' : testo).trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
     try { return JSON.parse(s); } catch (_) {}
