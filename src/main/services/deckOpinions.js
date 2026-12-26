@@ -120,7 +120,7 @@
     }).join('\n');
   }
 
-  // mode: 'missing' solo i pareri assenti (uno stantio resta com'è, §6.2: il refresh non è mai
+  // mode: 'missing' solo i pareri assenti (uno stantio resta com'è: il refresh non è mai
   // automatico); 'stale' assenti e stantii; 'force' tutti, refresh esplicito di una carta.
   async function computeOpinions({ deck, cards, cardIds, mode = 'missing', wantSintesi = false, handleAIRequest }) {
     const ids = [...new Set((cardIds || []).map(String).filter((id) => cards[id]))].slice(0, MAX_BATCH);
