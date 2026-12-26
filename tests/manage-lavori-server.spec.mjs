@@ -251,7 +251,7 @@ test('#2036.1: coi lavori server spenti il segno di fermo rimasto non copre la s
   await expect(scheda).toContainText('In verifica in una sessione locale');
 });
 
-test('#1222: la scheda dice quando il server aspetta la suite; un segno di attesa che non esiste non si mostra', async ({ openTab }) => {
+test('#4058: la scheda dice che la fusione è in arrivo; un segno di attesa che non esiste più non si mostra', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.filo);
