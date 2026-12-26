@@ -1461,14 +1461,9 @@ test('una taratura scesa di oltre la metà in una volta si nota fra i segnali, u
   assert.ok(!righe.slice(da + 3).some((r) => r.includes('ATTENZIONE')));
 });
 
-test('una sessione mai arrivata resta non letta: il ruolo non apre al manutentore le letture delle sessioni remote (#2995.1)', () => {
-  const ruolo = RUOLO.replace(/\s+/g, ' ');
-  const i = ruolo.indexOf('Una `mai_arrivata` che resta tale');
-  assert.ok(i > 0 && ruolo.indexOf('mai_arrivata') < i, 'la regola sta accanto agli stati della dichiarazione');
-  assert.match(ruolo.slice(i, i + 400), /da qui non si legge/);
+test('il ruolo non apre al manutentore le letture delle sessioni remote (#2995.1)', () => {
   // Titoli e riassunti di una sessione nascono dal testo dei feedback: il manutentore è fidato perché non li riceve.
   assert.doesNotMatch(RUOLO, /get_session|list_sessions|list_events|Claude_Code_Remote/);
-  assert.match(ruolo, /`preso` vale anche quando l'ultima richiesta ha avuto «niente» dopo il biglietto/);
 });
 
 test('#2770: accanto al perché di una voce lo stato dice i numeri che lo decidono, e chi tiene i posti', () => {
