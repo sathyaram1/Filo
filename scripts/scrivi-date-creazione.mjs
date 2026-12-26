@@ -175,7 +175,11 @@ export async function main(argv = process.argv.slice(2), {
     }
     const male = dateNonBuone(p);
     if (male) { out(`RIFIUTATO, non ho scritto niente: ${male}.`); return 1; }
-    if (!o.scrivi) { out('A secco: niente scritto. Rilancia con --scrivi per scrivere.'); return 0; }
+    if (!o.scrivi) {
+      for (const r of righePerRaccolta(p, perRaccolta(p.daScrivere), 'da toccare')) out(r);
+      out('A secco: niente scritto. Rilancia con --scrivi per scrivere.');
+      return 0;
+    }
     const rimaste = [];
     for (let i = 0; i < p.daScrivere.length; i += BLOCCO) {
       const blocco = p.daScrivere.slice(i, i + BLOCCO);
