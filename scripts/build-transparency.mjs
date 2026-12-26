@@ -436,7 +436,7 @@ function emitModule({ docs, glossary }) {
   const segna = (s) => `@@righe:${testi.push(String(s)) - 1}@@`;
   const payload = docs.map((d) => ({
     id: d.id, title: d.title, subtitle: d.subtitle, updated: d.updated,
-    sections: d.sections, sources: d.sources, html: segna(d.html), text: segna(d.text),
+    sections: d.sections, sources: d.sources, ...(d.modelli.length ? { modelli: d.modelli } : {}), html: segna(d.html), text: segna(d.text),
   }));
   return `// GENERATO da scripts/build-transparency.mjs — NON modificare a mano.
 // La sorgente sono i markdown in transparency/. Per rigenerare:
