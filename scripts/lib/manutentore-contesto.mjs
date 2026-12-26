@@ -1,4 +1,4 @@
-// Il testo che il manutentore legge (docs/SPEC-MANUTENTORE.md § 4): schede, rami, ordine, stato, taccuino, e i due contesti
+// Il testo che il manutentore legge: schede, rami, ordine, stato, taccuino, e i due contesti
 // che li mettono insieme, l'intero e il piccolo. Prove: tests/unit/manutentore.test.mjs e tests/unit/manutentoreStrumenti.test.mjs.
 
 import { fileConRepo, incroci, vociDiFile } from './su-main.mjs';
