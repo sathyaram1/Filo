@@ -381,6 +381,7 @@ function buildDocs() {
       sources,
       html: html + '\n' + renderSources(sources),
       text: plain,
+      modelli: modelliNominati(body),
     };
   }).sort((a, b) => a.order - b.order);
 
