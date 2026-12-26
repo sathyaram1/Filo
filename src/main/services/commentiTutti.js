@@ -57,14 +57,14 @@ function codiceDellaRaccolta() {
 const STATO = '(globalThis.__filoCommenti = globalThis.__filoCommenti || {})';
 
 // Nella copia nascosta: un giro dopo l'altro finché la pagina ne dà, poi il conto di quello che ha raccolto.
-function scorriLaCopia({ segnale, avanzamento }) {
-  return async ({ wc, rete, nelMondo, pausa }) => {
+function scorriLaCopia({ segnale, avanzamento, tempo }) {
+  return async ({ wc, rete, nelMondo, pausa, fermate = [] }) => {
     await nelMondo(codiceDellaRaccolta());
-    const fine = Date.now() + TEMPO_COPIA_MS;
+    const fine = Date.now() + tempo;
     let motivo = 'il tempo per raccoglierli è finito';
     let fermi = 0;
     while (Date.now() < fine && !wc.isDestroyed()) {
-      if (segnale && segnale.aborted) { motivo = 'la raccolta è stata interrotta'; break; }
+      if (segnale && segnale.aborted) { motivo = INTERROTTA; break; }
       const p = await nelMondo(`SN_COMMENTI_RACCOLTA.passo(document, ${STATO})`);
       if (avanzamento) avanzamento(p.raccolti, 0);
       if (p.pieno) { motivo = 'sono troppi per leggerli tutti'; break; }
