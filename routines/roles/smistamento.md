@@ -124,7 +124,8 @@ risposta finisce fra le risposte automatiche, e l'owner può riaprirla. Le
 opzioni che vogliono un suo gesto il server le rifiuta. Un «da fare» non lo
 chiude un principio: il passo lo fa l'owner, non una regola. Nemmeno la
 richiesta di aggiungere una libreria di altri: la D-468 dice che decide lui, non
-cosa, e la domanda va al passo 4.
+cosa, e nemmeno il manutentore può dare quel sì. La pubblichi sempre, con
+`--tocca sicurezza` («Decide l'owner», passo 5).
 
 Tre famiglie il registro le copre sempre, anche quando le parole non
 combaciano, e lì il dubbio non va all'owner:
