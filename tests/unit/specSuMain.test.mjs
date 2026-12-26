@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CARTELLA_CONFRONTO, esitiPerSpec, motivoDelResoconto, portaSpecDelRamo, specDaArgomenti, specDaRifareDaSoli, tieniImmagini, verdettoAffiancato } from '../../scripts/spec-su-main.mjs';
