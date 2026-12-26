@@ -68,7 +68,7 @@ export function mettiControlli(work) {
 
 /** Lo stesso con una copia vera dei moduli, per romperne uno: in `work/scripts`, fuori da git. */
 export function mettiControlliVeri(work) {
-  for (const p of ['scripts/copie-in-scena.mjs', 'scripts/lib', 'src/shared/guardianoStatico.js']) cpSync(resolve(ROOT, p), resolve(work, p), { recursive: true });
+  for (const p of ['scripts/copie-in-scena.mjs', 'scripts/lib', 'src/shared']) cpSync(resolve(ROOT, p), resolve(work, p), { recursive: true });
   writeFileSync(resolve(work, '.git', 'info', 'exclude'), '\n/scripts/\n/src/\n', { flag: 'a' });
 }
 
