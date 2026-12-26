@@ -928,14 +928,9 @@ async function main() {
   const v = verdictForCurrentBranch(ROOT);
   const spec = specDaRilanciare({ checkOnly, ok: v.ok, sha: v.entry && v.entry.sha, tollerato: v.tollerato });
   let unitRossi = false;
-  let provaDelRamo = null;
 
-  // Sul PC dell'owner gli unit arrivati da main girano su GitHub (D-185): la corsa parte adesso e l'esito si legge dopo
-  // la verifica, che senza --check ferma prima e la corsa non serve. Qui il lanciatore prende solo i file del ramo.
+  // Sul PC dell'owner gli unit arrivati da main non girano (D-185): li prova GitHub su main. Qui solo i file del ramo.
   const lontane = unitLontane(ROOT);
-  let avvioRemoto = null;
-  let rossiQui = false;
-  let specRemoti = [];
   if (lontane) process.env[VAR_LONTANE] = '1';
 
   {
