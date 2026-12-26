@@ -84,7 +84,8 @@ git -C "<CLONE>" commit -m "<ripartenza.ramo> portato sul ramo nuovo"
   modo. Se una fusione va in conflitto, di quel ramo prendi il commit in cui si stacca da main: un rosso che
   c'è già lì non è del ramo. Se con main dentro è verde, o è rosso anche sui due `origin/main` da soli, non
   è un rilievo. Altrimenti è un rilievo interno di livello 2, e va anche nella registrazione con
-  `--rosso-server "functions/test/<nome>.test.js › <caso>"`, una volta per caso. `finish:check` le prove del server non le corre: senza l'opzione, a bilanci finiti, il rilievo resterebbe da parte e
+  `--rosso-server "functions/test/<nome>.test.js › <caso>"`, una volta per caso.
+  `finish:check` le prove del server non le corre: senza l'opzione, a bilanci finiti, il rilievo resterebbe da parte e
   il cancello rifiuterebbe il lavoro. Le prove del giro rosse per un tuo rilievo non si dichiarano così.
 - Le prove del giro che riguardano il server vanno in `functions/test/` del clone, sul ramo, col nome e i titoli dei
   casi delle prove del giro dell'app, preceduti da `verifica-<numero>-` e con `.test.js` in fondo: è così che il
