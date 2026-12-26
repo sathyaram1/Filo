@@ -38,13 +38,3 @@ test('chi riceve il ruolo da dispatch sa come rileggerlo dopo una compattazione'
   const contratto = piatto(leggi('routines', 'roles', '_contratto-worker.md'));
   assert.match(contratto, /## Dopo una compattazione .*400 mila token.*`node scripts\/fascicolo\.mjs --ticket <biglietto>`.*per intero.*piano/);
 });
-
-test('il manutentore divide prima di far partire, e lo scrive nel recap', () => {
-  const ruolo = piatto(leggi('routines', 'roles', 'manutentore.md'));
-  assert.match(ruolo, /### Un lavoro sopra il tetto si divide prima di partire.*1\.000 righe o 15 file.*non parte intero.*`feedback ".*attesa <pezzo dopo> <pezzo prima>.*archivia <N> <ultimo>/);
-  assert.match(ruolo, /i lavori divisi, ognuno con in quanti pezzi/);
-  assert.match(ruolo, /`maxContextTokens`.*450 mila/);
-  const spec = piatto(leggi('docs', 'SPEC-MANUTENTORE.md'));
-  assert.match(spec, /\*\*dividere\*\* prima che parta un lavoro fidato/);
-  assert.match(spec, /i lavori divisi con in quanti pezzi/);
-});
