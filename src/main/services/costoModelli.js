@@ -135,8 +135,8 @@ function predefiniti(d) {
 }
 
 // Tutto quello che serve a stimare, in una volta: { modo, creditiPerDollaro, saldo, soglia, registro, listino,
-// predefiniti, listinoAt, parteFissaChat }: strumenti e istruzioni della chat li ha solo il main. `Defaults` è il deposito della configurazione condivisa; `perPredefiniti` la pagina dei
-// Modelli predefiniti, che sceglie per chi paga coi crediti.
+// predefiniti, listinoAt, parteFissaChat (gli strumenti della chat li ha solo il main) }. `Defaults` è il deposito della
+// configurazione condivisa; `perPredefiniti` la pagina dei Modelli predefiniti, che sceglie per chi paga coi crediti.
 async function contesto({ Defaults, forzaListino = false, perPredefiniti = false } = {}) {
   const S = globalThis.SN_STIMA_COSTO;
   let settings = {};
