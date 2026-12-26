@@ -519,5 +519,5 @@
     return out;
   }
 
-  global.SN_CALC = { tryMathEval, formatMathResult, resolveCalcMarkers, numeriDellaConversazione, testiDi, FRASE_CAMBIO };
+  global.SN_CALC = { tryMathEval, formatMathResult, resolveCalcMarkers, numeriDellaConversazione, testiDi, FRASE_CAMBIO, VALUTE, nomiInsegnati, nominaValuta };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
