@@ -278,6 +278,7 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
       lega(ev, [rigaDellOra(t0)]);
     }
   } catch (_) {}
+  if (svuotato()) return { fatto: false, motivo: 'svuotato' };
   const prima = { a: s.a, da: s.da, fontiDa: s.fontiDa };
   s.ore.push(...letto.ore);
   // Il pezzo comincia dal suo primo messaggio, citato o no: è quello che il tratto conta come compattato.
