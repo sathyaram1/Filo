@@ -96,6 +96,12 @@ voleva.
   sopra. Il bianco si riconosce dipingendolo, non dai numeri: `oklch(1 0 0)` è bianco. Un sito che disegna davvero
   qualcosa prende i clic: la regola toglie il clic dato a schermo vuoto, non quello dato a una pagina ingannevole.
   Schermo intero e scrittura negli appunti restano a Chromium, per la ragione qui sopra.
+- **Guardare una pagina non fa partire richieste** (#3423.1). Il mondo isolato di Filo non segue la CSP della pagina
+  (`src/preload/mondo-esente.js`), quindi uno sfondo che lei vieta da lì si scarica lo stesso, e chi ha iniettato uno stile
+  legge i campi nascosti. Le porte sono due: ricaricare l'immagine (`new Image()`) e **chiedere lo stile prima che Chromium
+  l'abbia calcolato**, perché le richieste di quel calcolo prendono il mondo di chi lo ha fatto partire. Si guarda dentro un
+  `ResizeObserver`, a stile fatto, e se uno sfondo è arrivato lo dicono le voci `resource` di `performance`, che la
+  pagina non si può scrivere. Prova: `tests/sfondo-senza-richieste.spec.mjs`.
 - **Anche i documenti che la pagina si scrive da sé** (#737.1 giro 8): un riquadro vuoto riempito dallo script non ha
   un preload suo, e la riscrittura da capo (`document.open`) cancella gli ascolti della finestra. Il preload del frame
   sopra ascolta anche lì e li rimette dopo una riscrittura; un riquadro che ha un preload suo lo dice con un segno nel
