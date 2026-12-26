@@ -14,13 +14,8 @@ import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..', '..');
-const RUOLI = join(ROOT, 'routines', 'roles');
-const { readRoleInstructions } = await import('../../scripts/dispatch.mjs');
-
-const SEZIONE = "## Un guasto dell'ambiente si dichiara nel rilascio";
 const BIGLIETTO = 'g'.repeat(43);
 const CARTELLA = cartellaTemporanea('filo-guasto-rilascio-');
-const piatto = (s) => s.replace(/\s+/g, ' ');
 
 // #1959.1: dal 31/10 un guasto ferma solo il suo lavoro, finché il manutentore non lo sblocca.
 test('i messaggi del canale descrivono il fermo del solo lavoro, non del giro', async () => {
