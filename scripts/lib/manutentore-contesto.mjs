@@ -5,7 +5,7 @@ import { fileConRepo, incroci, vociDiFile } from './su-main.mjs';
 import { leggiTentativo } from './tentativi.mjs';
 import { righeFila } from './fila-stato.mjs';
 import { TIMBRATA, validaScheda } from '../schede.mjs';
-import { righeCorseFerme, rigaRichiesteGithub } from './corse-ferme.mjs';
+import { rigaRichiesteGithub } from './richieste-github.mjs';
 import { righePause, righeSegnale, righeAvvii, righeBiglietti } from './stato-pause.mjs';
 import { righeAttese, righeCompitiAttese } from './stato-attese.mjs';
 import { rigaFermiStato } from './manutentore-fermi-costi.mjs';
