@@ -59,6 +59,8 @@ Object.assign(process.env, {
 });
 const { emit, serverCtx, mainAllaPresa, ramoSenzaModifiche, segnaRamoVuoto, TESTO_RAMO_VUOTO } = await import('../../scripts/dispatch.mjs');
 const { readMarker } = await import('../../scripts/lib/routine-role.mjs');
+const { puntoSenzaModifiche } = await import('../../scripts/lib/confronto-con-main.mjs');
+const { gitIn } = await import('../../scripts/lib/git-main.mjs');
 
 test.after(() => { for (const d of [BASE, TEMP]) { try { togliCartella(d); } catch (_) {} } });
 
