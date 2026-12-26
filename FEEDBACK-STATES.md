@@ -1166,7 +1166,9 @@ I lavori server pronti (verifica, controllo e sì sulla punta) si provano insiem
 - verde → le parti dell'app una alla volta coi loro controlli, un ultimo esame dei permessi
   di ognuno, poi main del server avanza una volta con dentro una fusione per lavoro;
 - rossa → il gruppo si dimezza finché resta il lavoro rosso, che torna indietro coi suoi
-  rossi; gli altri si riprovano senza di lui e non vengono riallineati;
+  rossi solo se lo stesso rosso si è visto due volte; gli altri si riprovano senza di lui e
+  non vengono riallineati;
+- la prova dell'app di uno rossa, o non arrivata in 50 minuti → gli altri vanno senza;
 - in conflitto con chi è già nel gruppo → aspetta il giro dopo; con main da solo → torna
   indietro come sempre;
 - main mosso, un lavoro uscito o un sì perso → il gruppo si rifà senza;
