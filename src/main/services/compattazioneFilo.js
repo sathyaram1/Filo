@@ -328,12 +328,11 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
     // Per id: intanto l'utente può aver corretto o tolto una riga nel quaderno.
     const nuove = new Set(letto.ore.map((r) => r.id));
     s.ore = s.ore.filter((r) => !nuove.has(r.id));
-    s.a = prima.a;
-    s.da = prima.da;
-    s.fontiDa = prima.fontiDa;
+    if (!svuotato()) Object.assign(s, prima);
     console.warn('[Filo] livelli del filo non salvati, il tratto resta com\'è:', e?.message || e);
     return { fatto: false, motivo: 'disco' };
   }
+  if (svuotato()) return { fatto: false, motivo: 'svuotato' };
   CF().riparti(incognito);
   for (const fn of ascoltatori) { try { fn({ incognito, fino: s.a, motivo, inAttesa: inAttesa.length }); } catch (_) {} }
   diarioCambiato();
