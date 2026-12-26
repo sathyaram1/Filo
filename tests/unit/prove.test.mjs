@@ -136,6 +136,10 @@ test('il recap legge l\'elenco come testo e ne stampa solo conteggi, date e nume
   // Lo script non esegue il file dell'elenco: lo legge.
   const script = readFileSync(join(ROOT, 'scripts', 'prove-aperte.mjs'), 'utf8');
   assert.doesNotMatch(script, /createRequire|\bimport\(\s*[^'"]|\beval\b|new Function|node:vm/);
+  // E il manutentore lo lancia per il recap.
+  const man = readFileSync(join(ROOT, 'routines', 'roles', 'manutentore.md'), 'utf8').replace(/\s+/g, ' ');
+  const recap = man.slice(man.indexOf('## Il recap del mattino'), man.indexOf('## La chat con l\'owner'));
+  assert.match(recap, /le prove aperte: quante sono e quali da più di tre settimane.*node scripts\/prove-aperte\.mjs/);
 });
 
 test('la spiegazione dice le forme, quella di serie e da quando', () => {
