@@ -248,7 +248,7 @@ npm test                   # SUITE COMPLETA (tests/suite-misura.json): NON si la
 Gli altri comandi stanno in § Verifica.
 
 Sul PC dell'owner `test:unit` corre solo i file che il ramo cambia, e gli spec
-arrivati da main non girano: il resto lo prova GitHub al finish.
+arrivati da main non girano: il resto lo prova GitHub su main.
 
 - **La macchina dell'owner** ha lo schermo al 125% (`FILO_TEST_SCALE=1.25` per
   rivedere i suoi rossi) e lo spazio nel nome utente: le cartelle temporanee dei
