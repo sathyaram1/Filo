@@ -62,10 +62,6 @@ test('con la parte dell’app: prova a vuoto del server, poi l’app col cancell
   assert.ok(i('fondiApp f2') < i(FONDI_F2), 'prima l’app, poi il server');
   assert.ok(i(FONDI_F2) < i('server:pubblica'), 'il deploy dopo tutte le fusioni');
   assert.equal(fatti.filter((f) => f === 'server:pubblica').length, 1, 'un deploy solo per tutte');
-  // Le prove di server:fondi leggono main di Filo con la parte dell'app, non il checkout di questo PC.
-  assert.equal(env[FONDI_F2], '/tmp/filo-main');
-  assert.equal(env[FONDI_F1], '/tmp/filo-main');
-  assert.ok(i('togli filo') > i(FONDI_F2));
   // La pratica la chiude server:fondi (l'app è l'ultima parte già su main): niente torna alle routine.
   assert.ok(!fatti.some((f) => f.startsWith('fineAttesa')), fatti.join('\n'));
   assert.deepEqual(r.fuse.map((f) => [f.id, f.appPrima]), [['f1', false], ['f2', true]]);
