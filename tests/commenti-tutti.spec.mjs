@@ -97,7 +97,7 @@ async function modelli(app, { url = '', cerca, insiste = false }) {
     };
     globalThis.SN_PROVIDERS.completeWithFallback = async (o) => risposta(o);
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = async (o) => risposta(o);
-  }, { url, cerca });
+  }, { url, cerca, insiste });
 }
 
 // La pagina di prova sta sul mini server locale, che la lettura delle pagine di norma non apre.
