@@ -87,7 +87,7 @@
     DECKS_UPDATE: 'decks_update',
     DECKS_DELETE: 'decks_delete',       // { id }
     DECKS_DUPLICATE: 'decks_duplicate', // { id }
-    // Imposta il commander di un mazzo (§8.4): il main risolve la carta via
+    // Imposta il commander di un mazzo: il main risolve la carta via
     // Scryfall e scrive commander + commanderMeta (nome, identity, art crop).
     DECKS_SET_COMMANDER: 'decks_set_commander', // { id, scryfallId }
     // Chat unificata del Builder (§3-§4) sul motore a strumenti (#976, src/main/services/chatDeiMazzi.js), solo dalle
