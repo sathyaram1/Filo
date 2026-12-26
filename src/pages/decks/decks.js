@@ -2668,7 +2668,7 @@
       dropCardOnGroup(id, groupName, e.clientX, e.clientY);
     });
 
-    // Cambio di raggruppamento (vista, non dato: §8.1).
+    // Cambio di raggruppamento (vista, non dato).
     $('groupBy').addEventListener('click', (e) => {
       e.stopPropagation();
       const r = $('groupBy').getBoundingClientRect();
