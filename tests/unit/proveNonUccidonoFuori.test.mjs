@@ -73,6 +73,13 @@ test('la regola riconosce ogni forma, e lascia passare le uccisioni dentro il pr
     "for (const cmd of ['kill 1234', 'taskkill /pid 1']) {}",
     "'#!/bin/sh\\nkill -9 \"$2\" 2>/dev/null\\nexit 0\\n'",
     'process.kill(pid, 0)',
+    "const f = spawn(cmd, [], { detached: true });\nexecSync(`kill -9 -${f.pid}`);",
+    "const f = spawn(cmd, [], { detached: true });\nspawnSync('kill', ['-9', `-${f.pid}`]);",
+    "spawnSync('kill', ['-9', String(figlio.pid)])",
+    "spawnSync('kill', ['-0', '4321'])",
+    'kill -15 4321',
+    'kill -s TERM 4321',
+    'kill -9 "$PID"',
   ];
   for (const p of permesse) assert.deepEqual(uccisioniFuoriAlbero(p), [], p);
 });
