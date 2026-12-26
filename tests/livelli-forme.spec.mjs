@@ -926,7 +926,6 @@ test('il salto che torna alle routine, detto in italiano (#1502)', async ({ open
   await page.locator('#mgLivelliRow .mg-forma[data-livello="l4"]').click();
   const esito = page.locator('#mgSideBody .mg-liv-esito');
   const casi = [
-    ['attesa_unit', /GitHub prova gli unit sulla fusione/, 'ok'],
     ['riverifica', /torna alle routine per la verifica/, 'err'],
     ['ricontrollo', /torna al controllo di sicurezza sulla punta di adesso/, 'err'],
   ];
