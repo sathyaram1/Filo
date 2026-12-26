@@ -270,14 +270,19 @@
     return { posizionali, opz };
   }
 
-  // Un estrattore: { archivio, dest (null: la cartella di lavoro), sostituisce, ovunque }; null se non estrae su disco.
+  // Un estrattore, in tutti i modi in cui la riga si può leggere: ognuno { archivio, dest (null: la cartella di lavoro),
+  // sostituisce, ovunque }. Vuoto se non estrae su disco.
   const TAR = /^(?:tar|bsdtar|gtar)$/;
   const SETTE_ZIP = /^(?:7z|7za|7zz|7zr)$/;
-  function leggiEstrazione(prog, testi, c) {
+  function leggiEstrazioni(prog, testi, c) {
     if (TAR.test(prog)) {
-      const t = leggiTar(testi, tarDiBsd(prog, c));
-      return t.modo === 'x' && !t.stampa ? { archivio: t.archivio, dest: t.cartella, sostituisce: !t.tiene, ovunque: t.ovunque } : null;
+      return lettureTar(prog, testi, c).filter((t) => t.modo === 'x' && !t.stampa)
+        .map((t) => ({ archivio: t.archivio, dest: t.cartella, sostituisce: !t.tiene, ovunque: t.ovunque }));
     }
+    const e = leggiEstrazione(prog, testi);
+    return e ? [e] : [];
+  }
+  function leggiEstrazione(prog, testi) {
     if (prog === 'unzip') { const u = leggiUnzip(testi); return u.estrae ? u : null; }
     if (SETTE_ZIP.test(prog)) {
       // Dopo `--` ogni parola è un nome di file, anche `-so`.
