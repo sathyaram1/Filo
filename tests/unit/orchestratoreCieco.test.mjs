@@ -215,7 +215,7 @@ test('TaskStop di chi guida il giro: rifiutato finché la veglia non lo chiede, 
 });
 
 // #3107.1: dopo un'uscita 3 per un worker fermo il biglietto è già rilasciato; il rifiuto che diceva solo «rilancia la
-// veglia» portava a una veglia che risponde «riparti dal passo 0», e a un worker nuovo accanto a quello ancora acceso.
+// veglia» portava a una veglia che risponde «worker finito», e a un worker nuovo accanto a quello ancora acceso.
 test('TaskStop dopo un\'uscita 3 senza fermata: il rifiuto dice di chiudere il giro, non di rilanciare la veglia', () => {
   const dopoTre = fermato(ferma(), { ...GIRO, fermata: segno({ ferma: false }) });
   assert.equal(dopoTre, MOTIVO_GIRO_CHIUSO);
