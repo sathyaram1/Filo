@@ -401,7 +401,7 @@ const PAUSA_BOZZA_MS = 400;
 let bozzaTimer = null;
 let bozzaMandata = false;
 // Solo parole scritte qui dall'utente e dirette al modello: un testo incollato o trascinato, un comando con la barra, un
-// allegato, una citazione o l'intervista aspettano l'invio.
+// allegato, una citazione o l'intervista aspettano l'invio. Un turno in corso no: chi scrive intanto manda dopo.
 function bozzaDaPreparare() {
   const t = inputEl.value.trim();
   if (!t || t.startsWith('/') || self.SN_FILO_CODA.paroleDaCercare(t) != null) return '';
