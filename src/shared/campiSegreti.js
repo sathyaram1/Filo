@@ -63,10 +63,12 @@
     // Fra quei segni le virgolette ad angolo che aprono il valore («password: 「Mela!Verde77」»): chi taglia il valore le
     // stacca prima, o il valore resta vuoto. Corpo di una classe di caratteri.
     const APRE_VALORE = '「『';
-    // In più, le forme dei nomi di campo: «pass word», «pass_code», «parola d'ordine» con un apostrofo qualunque.
-    const PAROLE_SEGRETE = new RegExp([...(etichette ? [etichette] : []), 'pass ?word', 'passwd', 'pwd', 'passcode', 'pass_code',
-      'passwort', 'kennwort', 'contrase[ñn]a', 'mot de passe', '\\bsenha\\b', 'parola d.ordine',
-      '(^|[^a-z])(pin|otp|cvv2?|cvc2?|csc)([^a-z]|$)', ETICHETTE_NON_LATINE, CODICI_ACCESSO,
+    // Come i siti chiamano un campo password: «pass word», «pass_code», «parola d'ordine» con un apostrofo qualunque. Lo
+    // legge anche chi salva e propone le password (campoCredenziali.js): un nome nuovo si aggiunge solo qui.
+    const NOMI_PASSWORD = ['pass ?word', 'passwd', 'pwd', 'passcode', 'pass_code', 'passphrase', 'passwort', 'kennwort',
+      'contrase[ñn]a', 'mot de passe', '\\bsenha\\b', 'parola d.ordine', '(?:^|[^a-z])pass(?:[^a-z]|$)', ETICHETTE_NON_LATINE].join('|');
+    const PAROLE_SEGRETE = new RegExp([...(etichette ? [etichette] : []), NOMI_PASSWORD,
+      '(^|[^a-z])(pin|otp|cvv2?|cvc2?|csc)([^a-z]|$)', CODICI_ACCESSO,
       '(^|[^a-z])cc[-_ ]?(num|number|no|csc|cvv|cvc)', 'codice (di )?(sicurezza|verifica)', 'security code',
       'verification code', 'carta di (credito|debito)', 'numero (della |di )?carta', 'credit ?card', 'debit ?card',
       'card ?number', 'card_number', 'cardnumber', 'n[uú]mero de (la )?tarjeta', 'tarjeta de (cr[eé]dito|d[eé]bito)',
