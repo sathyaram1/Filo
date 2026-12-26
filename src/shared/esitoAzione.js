@@ -458,7 +458,7 @@
   const MOSTRATI = {
     righe: '_righe', targetIds: '_targetIds', restano: '_restano', proposte: '_proposte',
     nome: '_nomeSistema', mostrato: '_nomeMostrato', indirizzo: '_indirizzoSistema', finestra: '_finestra', file: '_file',
-    altraApp: '_altraApp',
+    altraApp: '_altraApp', appunti: '_appunti',
   };
   const CAMPI_MOSTRATI = Object.values(MOSTRATI);
   function mostratiDi(action) {
@@ -466,7 +466,7 @@
     return Object.fromEntries(Object.entries(MOSTRATI).map(([k, campo]) => [k, a[campo]]));
   }
   // I tipi che all'OK agiscono solo sull'elenco mostrato: una conferma salvata senza (prima di #1685.8) non ridà il bottone.
-  const SENZA_ELENCO_NON_AGISCE = { RINOMINA_FILE: '_proposte', ELIMINA_FILE: '_file', CHIUDI_SCHEDE: '_targetIds', DIMENTICA: '_righe', CORREGGI_MEMORIA: '_righe' };
+  const SENZA_ELENCO_NON_AGISCE = { RINOMINA_FILE: '_proposte', ELIMINA_FILE: '_file', CHIUDI_SCHEDE: '_targetIds', DIMENTICA: '_righe', CORREGGI_MEMORIA: '_righe', TOGLI_APPUNTI: '_appunti', RIMETTI_APPUNTI: '_appunti' };
   function azioneDi(x, { mostrati = false } = {}) {
     const out = {};
     for (const [k, v] of Object.entries(x || {})) {

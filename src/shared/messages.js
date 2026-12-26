@@ -1131,15 +1131,16 @@
 
     // Clipboard history (per il menu "Incolla"). Chi legge e chi scrive da un sito: services/appuntiDaiSiti.js. L'elenco
     // lo dà solo GET; le scritture rispondono { ok } e basta.
-    GET_CLIPBOARD_HISTORY: 'get_clipboard_history',
+    GET_CLIPBOARD_HISTORY: 'get_clipboard_history',   // → { ok, items, nascoste? }: le nascoste solo alla pagina Sicurezza
     PUSH_CLIPBOARD_ENTRY: 'push_clipboard_entry',     // { entry }
     COPY_TEXT_TO_CLIPBOARD: 'copy_text_to_clipboard', // { text } → { ok }: appunti di sistema e cronologia, dal «Copia» delle risposte (#846); cancello di PUSH
     SHARE_ADDRESS: 'share_address', // { url } → { ok, esito, avviso }: Condividi (services/condividi.js); cancello di PUSH
     COPY_IMAGE_TO_CLIPBOARD: 'copy_image_to_clipboard', // { dataUrl png } → { ok }: solo appunti di sistema, la pagina può non avere il fuoco (#1343); cancello di PUSH
     UPDATE_CLIPBOARD_DESCRIPTION: 'update_clipboard_description', // { dataUrl, description }
     REMOVE_CLIPBOARD_ENTRY: 'remove_clipboard_entry', // { entry }
-    RESTORE_CLIPBOARD_ENTRY: 'restore_clipboard_entry', // { entry, posto }: quella appena tolta dal menu, dov'era (#2556)
-    CLEAR_CLIPBOARD_HISTORY: 'clear_clipboard_history',
+    PUT_BACK_CLIPBOARD_ENTRY: 'put_back_clipboard_entry', // { entry, posto }: quella appena tolta dal menu, dov'era (#2556)
+    RESTORE_CLIPBOARD_ENTRY: 'restore_clipboard_entry', // { entry }: una nascosta torna in vista; solo dalle pagine di Filo
+    CLEAR_CLIPBOARD_HISTORY: 'clear_clipboard_history', // { ancheNascoste? }
     // Broadcast alle sole pagine filo:// quando la cronologia appunti cambia
     // (copia nuova, voce tolta, svuotamento, descrizione di un'immagine
     // arrivata). Non porta le voci con sé: chi lo riceve rilegge la cronologia

@@ -134,11 +134,12 @@ module.exports = function register(on, ctx) {
     // `chiavi: true` (#905). Solo dalle pagine interne: una pagina web non deve poter innescare un dump dei dati utente
     // né aprire un file dialog.
     if (!isFilo(origin)) return { ok: false, error: 'forbidden' };
+    const { esportaInUnFile, troppoGrande } = require('../esportazione');
     try {
-      return await require('../esportazione').esportaInUnFile({ win: winOf(sender), chiavi: !!msg && msg.chiavi === true });
+      return await esportaInUnFile({ win: winOf(sender), chiavi: !!msg && msg.chiavi === true });
     } catch (e) {
       console.error('[Filo export] fallito:', e);
-      return { ok: false, error: String(e?.message || e) };
+      return { ok: false, error: troppoGrande(e) ? 'too_big' : String(e?.message || e) };
     }
   });
 
@@ -169,10 +170,15 @@ module.exports = function register(on, ctx) {
     delete dati[FILO_CHATS_KEY];
     return dati;
   }
-  function contaFilo(parsed) {
+  async function contaFilo(parsed) {
     const E = globalThis.SN_FILO_EVENTI;
     const stato = E.nuovoStato();
-    if (parsed.filo) for (const ev of E.analizza(parsed.filo.toString('utf8')).eventi) E.applica(stato, ev);
+    if (parsed.filo) {
+      await require('../leggiARighe').perRiga(parsed.filo, (r) => {
+        const ev = E.analizzaRiga(r);
+        if (ev) E.applica(stato, ev);
+      });
+    }
     const vecchie = Array.isArray(parsed.data[FILO_CHATS_KEY]) ? parsed.data[FILO_CHATS_KEY].filter((c) => c && c.id && !stato.chat.has(c.id)) : [];
     return { chats: stato.chat.size + vecchie.length, pagine: stato.pagine.size };
   }
@@ -181,7 +187,6 @@ module.exports = function register(on, ctx) {
     if (!isFilo(origin)) return { ok: false, error: 'forbidden' };
     try {
       const { dialog } = require('electron');
-      const fsp = require('node:fs/promises');
       const path = require('node:path');
       const { readExportZip } = require('../exportData');
 
@@ -194,12 +199,12 @@ module.exports = function register(on, ctx) {
       if (res.canceled || !res.filePaths || !res.filePaths[0]) return { ok: false, canceled: true };
 
       const filePath = res.filePaths[0];
-      const buf = await fsp.readFile(filePath);
+      const buf = await require('../esportazione').leggiArchivio(filePath);
       const parsed = readExportZip(buf); // lancia se non è un export di Filo
 
       const token = `imp_${Date.now()}_${Math.random().toString(36).slice(2)}`;
       PENDING_IMPORT = { token, data: parsed.data, filo: parsed.filo, proxySenzaCredenziali: parsed.proxySenzaCredenziali, at: Date.now() };
-      const filo = contaFilo(parsed);
+      const filo = await contaFilo(parsed);
       const { mergeImportedData, regolaImport, haSegreti, proxyDaCompletare } = require('../exportData');
       const dati = datiDaFondere(parsed.data);
       const { merged, stats } = mergeImportedData(await datiCorrenti(), dati, opzioniFusione(parsed.proxySenzaCredenziali));
@@ -238,7 +243,8 @@ module.exports = function register(on, ctx) {
       if (code === 'zip_damaged') return { ok: false, error: 'damaged_file' };
       if (code === 'zip_method') return { ok: false, error: 'compressed_file' };
       if (code === 'zip_encrypted') return { ok: false, error: 'encrypted_file' };
-      const invalid = ['not_a_zip', 'no_data_json', 'bad_data_json', 'zip64_unsupported'].includes(code);
+      if (require('../esportazione').troppoGrande(e)) return { ok: false, error: 'too_big' };
+      const invalid = ['not_a_zip', 'no_data_json', 'bad_data_json'].includes(code);
       if (!invalid) console.error('[Filo import] lettura fallita:', e);
       return { ok: false, error: invalid ? 'invalid_file' : code };
     }
@@ -391,7 +397,10 @@ module.exports = function register(on, ctx) {
   const chiaveAppunto = (x) => globalThis.SN_CLIPBOARD.chiave(x);
   on(MSG.GET_CLIPBOARD_HISTORY, async (msg, sender, origin) => {
     if (!(await AppuntiDaiSiti.elencoLeggibile(sender, origin))) return vietato;
-    return { ok: true, items: await Appunti().leggi() };
+    const tutte = await Appunti().leggi();
+    const items = Appunti().inVista(tutte);
+    // Le nascoste solo alla pagina che le può rimettere: il menu «Incolla» è un'altra vista della cronologia.
+    return dallaSicurezza(origin) ? { ok: true, items, nascoste: tutte.filter((x) => x.nascosta) } : { ok: true, items };
   });
 
   // La cronologia appunti cambia da dovunque: una copia in una scheda qualsiasi,
@@ -466,11 +475,13 @@ module.exports = function register(on, ctx) {
     if (!e) return { ok: true };
     // `tenuta: false` dice alla pagina di non far descrivere a un modello un'immagine che la cronologia non tiene.
     if (!(await Tolti().daTenere(e, via))) return { ok: true, tenuta: false };
+    // «Tieni la cronologia degli appunti» spento (#1257): Copia e Incolla passano tutti di qui, e non aggiungono niente.
+    if (((await Storage.getSettings()).security || {}).cronologiaAppunti === false) return { ok: true, tenuta: false };
     const nuova = chiaveAppunto(e);
     await Appunti().cambia((voci) => {
       const viste = new Set([nuova]);
       const resto = voci.filter((x) => { const k = chiaveAppunto(x); if (viste.has(k)) return false; viste.add(k); return true; });
-      return [{ ...e, ts: Date.now() }, ...resto];
+      return [{ ...e, ts: Date.now(), nascosta: undefined }, ...resto];
     });
     clipboardChanged();
     return { ok: true };
@@ -494,15 +505,12 @@ module.exports = function register(on, ctx) {
     if (!e) return { ok: true };
     const target = chiaveAppunto(e);
     if (target) await Tolti().voceTolta(e);
-    const scritta = await Appunti().cambia((voci) => {
-      const resto = voci.filter((x) => chiaveAppunto(x) !== target);
-      return resto.length !== voci.length ? resto : null;
-    });
-    if (scritta) clipboardChanged();
+    if (await Appunti().togli([target])) clipboardChanged();
     return { ok: true };
   });
 
-  on(MSG.RESTORE_CLIPBOARD_ENTRY, async (msg, sender, origin) => {
+  // Quella appena tolta dal menu Incolla torna dov'era: `posto` conta solo le voci in vista, le sole che il menu mostra.
+  on(MSG.PUT_BACK_CLIPBOARD_ENTRY, async (msg, sender, origin) => {
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin)) return vietato;
     const e = msg.entry;
     const chiave = e ? chiaveAppunto(e) : '';
@@ -511,18 +519,28 @@ module.exports = function register(on, ctx) {
     await Tolti().daTenere(e);
     const scritta = await Appunti().cambia((voci) => {
       if (voci.some((x) => chiaveAppunto(x) === chiave)) return null;
-      const posto = Math.max(0, Math.min(voci.length, Math.floor(Number(msg.posto)) || 0));
+      const dopo = Appunti().inVista(voci)[Math.max(0, Math.floor(Number(msg.posto)) || 0)];
+      const posto = dopo ? voci.indexOf(dopo) : voci.length;
       return [...voci.slice(0, posto), { ...e, ts: Number(e.ts) || Date.now() }, ...voci.slice(posto)];
     });
     if (scritta) clipboardChanged();
     return { ok: true };
   });
 
-  // Svuotare sta nello stesso menu Incolla che mostra la cronologia, su qualunque pagina (#256).
+  // Una voce nascosta torna in vista, al suo posto nel tempo (#1257).
+  on(MSG.RESTORE_CLIPBOARD_ENTRY, soloFilo(async (msg) => {
+    if (msg.entry && await Appunti().nascondi([chiaveAppunto(msg.entry)], 0)) clipboardChanged();
+    return { ok: true };
+  }));
+
+  // Svuotare sta nello stesso menu Incolla che mostra la cronologia, su qualunque pagina (#256). Le nascoste se ne vanno
+  // solo con `ancheNascoste`: il menu non le mostra e non le conta, quindi non le tocca (#1257).
   on(MSG.CLEAR_CLIPBOARD_HISTORY, async (msg, sender, origin) => {
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin)) return vietato;
-    await Tolti().cronologiaSvuotata(await Appunti().leggi());
-    await Appunti().svuota();
+    const tutte = await Appunti().leggi();
+    const via = msg.ancheNascoste === true && isFilo(origin) ? tutte : Appunti().inVista(tutte);
+    await Tolti().cronologiaSvuotata(via);
+    await Appunti().togli(via.map(chiaveAppunto));
     clipboardChanged();
     return { ok: true };
   });

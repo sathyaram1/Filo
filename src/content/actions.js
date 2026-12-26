@@ -528,7 +528,7 @@
   }
 
   function restoreClipboardEntry(entry, posto) {
-    chrome.runtime.sendMessage({ type: MSG.RESTORE_CLIPBOARD_ENTRY, entry, posto }).catch(() => {});
+    chrome.runtime.sendMessage({ type: MSG.PUT_BACK_CLIPBOARD_ENTRY, entry, posto }).catch(() => {});
   }
 
   function removeClipboardEntry(entry) {

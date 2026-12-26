@@ -171,7 +171,7 @@ test('quando l’app cancella la sua conversazione, se ne va anche dal filo: per
   const rimaste = await f.chats();
   assert.deepEqual(rimaste.map((c) => c.rif), ['d2']);
   // Via anche dal disco, non solo dalla vista.
-  const testo = (await f.esporta()).toString('utf8');
+  const testo = Buffer.concat(await f.esporta()).toString('utf8');
   assert.ok(!testo.includes('rampa') && !testo.includes('"uno"'));
 });
 

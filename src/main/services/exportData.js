@@ -10,42 +10,37 @@
 //                   "images/img-1.png"), così il JSON resta leggero e l'utente
 //                   può sfogliare le immagini come file veri.
 //
-// Modulo puro (niente Electron): riceve i dati e ritorna un Buffer ZIP, così è
+// Modulo puro (niente Electron): riceve i dati e ritorna lo ZIP, intero o a pezzi, così è
 // testabile in isolamento. Lo ZIP usa il metodo STORE (nessuna compressione):
 // non servono dipendenze esterne ed è perfettamente standard.
 
 'use strict';
 
-// CRC32, tabella standard (polinomio 0xEDB88320).
-let CRC_TABLE = null;
-function crcTable() {
-  if (CRC_TABLE) return CRC_TABLE;
-  const t = new Uint32Array(256);
-  for (let n = 0; n < 256; n++) {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
-    t[n] = c >>> 0;
-  }
-  CRC_TABLE = t;
-  return t;
-}
-function crc32(buf) {
-  const t = crcTable();
-  let c = 0xFFFFFFFF;
-  for (let i = 0; i < buf.length; i++) c = t[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
-  return (c ^ 0xFFFFFFFF) >>> 0;
-}
+const zlib = require('node:zlib');
+const { tagliaBlocchi } = require('./leggiARighe');
 
-// entries: [{ name: string, buffer: Buffer }].
-function zipStore(entries) {
+const { crc32 } = zlib;
+
+// Lo zip senza le estensioni a 64 bit: oltre, le misure girerebbero e l'archivio nascerebbe rovinato in silenzio.
+const ZIP_BYTE_MAX = 0xFFFFFFFE;
+const ZIP_VOCI_MAX = 0xFFFE;
+const comeBlocchi = (dato) => (Array.isArray(dato) ? dato : [...tagliaBlocchi(Buffer.isBuffer(dato) ? dato : Buffer.from(String(dato ?? ''), 'utf8'))]);
+const pesoDi = (blocchi) => blocchi.reduce((n, b) => n + b.length, 0);
+
+// entries: [{ name, buffer: Buffer } | { name, blocchi: [Buffer] }]. Ritorna i pezzi dell'archivio in ordine: il filo può
+// superare quello che sta in un pezzo solo, e chi scrive il file li manda uno alla volta (#1525).
+function pezziZip(entries) {
   const chunks = [];
   const central = [];
   let offset = 0;
+  if (entries.length > ZIP_VOCI_MAX) throw new Error('zip_too_big');
 
   for (const e of entries) {
     const nameBuf = Buffer.from(e.name, 'utf8');
-    const data = e.buffer;
-    const crc = crc32(data);
+    const blocchi = e.blocchi || [e.buffer];
+    const peso = pesoDi(blocchi);
+    if (offset + 30 + nameBuf.length + peso > ZIP_BYTE_MAX) throw new Error('zip_too_big');
+    const crc = blocchi.reduce((c, b) => crc32(b, c), 0);
 
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);   // local file header signature
@@ -55,12 +50,13 @@ function zipStore(entries) {
     local.writeUInt16LE(0, 10);           // mod time
     local.writeUInt16LE(0, 12);           // mod date
     local.writeUInt32LE(crc, 14);         // crc32
-    local.writeUInt32LE(data.length, 18); // compressed size
-    local.writeUInt32LE(data.length, 22); // uncompressed size
+    local.writeUInt32LE(peso, 18);        // compressed size
+    local.writeUInt32LE(peso, 22);        // uncompressed size
     local.writeUInt16LE(nameBuf.length, 26);
     local.writeUInt16LE(0, 28);           // extra len
 
-    chunks.push(local, nameBuf, data);
+    chunks.push(local, nameBuf);
+    for (const b of blocchi) chunks.push(b);
 
     const cd = Buffer.alloc(46);
     cd.writeUInt32LE(0x02014b50, 0);      // central dir signature
@@ -71,8 +67,8 @@ function zipStore(entries) {
     cd.writeUInt16LE(0, 12);              // mod time
     cd.writeUInt16LE(0, 14);              // mod date
     cd.writeUInt32LE(crc, 16);
-    cd.writeUInt32LE(data.length, 20);
-    cd.writeUInt32LE(data.length, 24);
+    cd.writeUInt32LE(peso, 20);
+    cd.writeUInt32LE(peso, 24);
     cd.writeUInt16LE(nameBuf.length, 28);
     cd.writeUInt16LE(0, 30);              // extra len
     cd.writeUInt16LE(0, 32);              // comment len
@@ -82,7 +78,7 @@ function zipStore(entries) {
     cd.writeUInt32LE(offset, 42);         // offset of local header
     central.push(Buffer.concat([cd, nameBuf]));
 
-    offset += local.length + nameBuf.length + data.length;
+    offset += local.length + nameBuf.length + peso;
   }
 
   const centralBuf = Buffer.concat(central);
@@ -96,8 +92,10 @@ function zipStore(entries) {
   end.writeUInt32LE(offset, 16);          // offset of central dir
   end.writeUInt16LE(0, 20);               // comment len
 
-  return Buffer.concat([...chunks, centralBuf, end]);
+  chunks.push(centralBuf, end);
+  return chunks;
 }
+const zipStore = (entries) => Buffer.concat(pezziZip(entries));
 
 const DATA_URL_RE = /^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i;
 
@@ -168,7 +166,8 @@ const credenzialiProxy = (v) => costanti().credenzialiProxy(v);
 const haCredenziali = (v) => !!credenzialiProxy(v);
 
 // Toglie i segreti da una copia dei dati, e dal filo. Il campo va via, non diventa vuoto: all'importazione un campo
-// assente lascia quello di chi importa. `proxy`: i campi del proxy rimasti col solo indirizzo.
+// assente lascia quello di chi importa. `proxy`: i campi del proxy rimasti col solo indirizzo. `filo` e il suo ritorno
+// sono blocchi che finiscono a fine riga, quindi un segreto non è mai a cavallo di due.
 function togliSegreti(dati, filo) {
   const s = dati && dati.settings;
   const campi = campiSegreti(s);
@@ -194,12 +193,19 @@ function togliSegreti(dati, filo) {
   const daTogliere = [...segreti.values()].map((x) => G.segretoDi(x)).filter((x) => x.v.length >= x.min)
     .map((x) => x.v).sort((a, b) => b.length - a.length);
   if (daTogliere.length) oscura(dati, daTogliere);
-  if (!daTogliere.length || !filo || !filo.length) return { filo, proxy };
-  return { filo: Buffer.from(sostituisci(Buffer.isBuffer(filo) ? filo.toString('utf8') : String(filo), daTogliere), 'utf8'), proxy };
+  if (!daTogliere.length) return { filo, proxy };
+  const pulito = (blocco) => {
+    const testo = blocco.toString('utf8');
+    const senza = sostituisci(testo, daTogliere);
+    return senza === testo ? blocco : Buffer.from(senza, 'utf8');
+  };
+  return { filo: filo.map(pulito), proxy };
 }
 
-// Costruisce il Buffer ZIP a partire dallo storage Filo e, se c'è, dal filo. `chiavi`: anche i segreti.
-function buildExportZip(storageData, { filo: filoDato = null, chiavi = false } = {}) {
+// I pezzi dello ZIP a partire dallo storage Filo e, se c'è, dal filo (Buffer, testo o i blocchi di ilFilo.esporta).
+// `chiavi`: anche i segreti.
+function pezziExportZip(storageData, { filo: filoIntero = null, chiavi = false } = {}) {
+  const filoDato = comeBlocchi(filoIntero);
   const clone = JSON.parse(JSON.stringify(storageData ?? {}));
   // Le chiavi del main non escono nemmeno con «chiavi» (#1042).
   for (const k of costanti().CHIAVI_STORAGE_SOLO_MAIN) delete clone[k];
@@ -211,7 +217,7 @@ function buildExportZip(storageData, { filo: filoDato = null, chiavi = false } =
     app: 'Filo',
     exportedAt: new Date().toISOString(),
     imageCount: images.length,
-    filo: !!(filo && filo.length),
+    filo: pesoDi(filo) > 0,
     chiavi: haSegreti(clone),
     ...(proxy.length ? { proxySenzaCredenziali: proxy } : {}),
     note: 'Esportazione dati Filo. data.json contiene le impostazioni e i '
@@ -222,16 +228,15 @@ function buildExportZip(storageData, { filo: filoDato = null, chiavi = false } =
   const entries = [
     { name: 'data.json', buffer: Buffer.from(JSON.stringify(clone, null, 2), 'utf8') },
     { name: 'manifest.json', buffer: Buffer.from(JSON.stringify(manifest, null, 2), 'utf8') },
-    ...(filo && filo.length ? [{ name: VOCE_FILO, buffer: Buffer.isBuffer(filo) ? filo : Buffer.from(String(filo), 'utf8') }] : []),
+    ...(pesoDi(filo) ? [{ name: VOCE_FILO, blocchi: filo }] : []),
     ...images,
   ];
-  return zipStore(entries);
+  return pezziZip(entries);
 }
+const buildExportZip = (storageData, opts) => Buffer.concat(pezziExportZip(storageData, opts));
 
 // IMPORTAZIONE, l'inverso esatto dell'export: un backup che non si può ripristinare non è
 // un backup. Si accetta anche DEFLATE e data.json in una cartella: l'utente ricomprime.
-
-const zlib = require('node:zlib');
 
 // --- ZIP reader (STORE + DEFLATE) -------------------------------------------
 const FIRMA_FINE = 0x06054b50;
@@ -796,6 +801,8 @@ function proxyDaCompletare(merged, campi) {
 
 module.exports = {
   buildExportZip,
+  pezziExportZip,
+  ZIP_BYTE_MAX,
   proxyDaCompletare,
   zipStore,
   crc32,

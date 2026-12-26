@@ -331,6 +331,9 @@
     // #1295 — una conversazione nascosta o cancellata a parole: la riga dice quale, e se si rimette.
     TOGLI_CHAT: (a) => aPezzi('💬', [`${a.per_sempre === true ? 'Cancellata per sempre' : 'Nascosta'} · `, suo(corto(a._titolo, 80)) || 'una conversazione']),
     RIMETTI_CHAT: (a) => aPezzi('💬', ['Rimessa nel filo · ', suo(corto(a._titolo, 80)) || 'una conversazione']),
+    // #1257 — mai il contenuto di una voce: dentro ci sono password, e la riga resta nel filo.
+    TOGLI_APPUNTI: (a) => ({ icon: '📋', text: `${a.per_sempre === true ? 'Cancellato per sempre' : 'Nascosto'} dagli appunti · ${a._quali || 'delle voci'}` }),
+    RIMETTI_APPUNTI: (a) => ({ icon: '📋', text: `Rimesso in vista negli appunti · ${a._quali || 'delle voci'}` }),
     VAI_ALLA_CHAT: (a) => aPezzi('💬', ['Aperta nel filo · ', suo(corto(a._titolo, 80)) || 'una conversazione']),
     CORREGGI_MEMORIA: (a) => aPezzi('🧠', ['Corretto · ', suo(corto((a._output && a._output.corretta) || a.nuovo, 80))]),
     // Le due azioni che l'utente conferma nel popup e poi non ritrova da
@@ -649,6 +652,7 @@
     SALVA_APPUNTO: 'Appunto non salvato', SALVA_LEZIONE: 'Non memorizzato',
     DIMENTICA: 'Niente da dimenticare',
     TOGLI_CHAT: 'Conversazione non trovata', RIMETTI_CHAT: 'Conversazione nascosta non trovata',
+    TOGLI_APPUNTI: 'Nessuna voce degli appunti da togliere', RIMETTI_APPUNTI: 'Nessuna voce nascosta degli appunti da rimettere',
     VAI_ALLA_CHAT: 'Conversazione non trovata nel filo',
     CORREGGI_MEMORIA: 'Niente da correggere',
     CERCA_WEB: 'Ricerca non riuscita', IMMAGINI_WEB: 'Nessuna immagine trovata', GENERA_IMMAGINE: 'Immagine non creata', LEGGI_FILE: 'File non letto', RINOMINA_FILE: 'Nessun file rinominato',
@@ -736,6 +740,7 @@
   const NO_LABELS = {
     ESEGUI_COMANDO: 'Comando non eseguito', DIMENTICA: 'Non dimenticato', CORREGGI_MEMORIA: 'Non corretto',
     TOGLI_CHAT: 'Conversazione non tolta', RIMETTI_CHAT: 'Conversazione non rimessa', ELIMINA_FILE: 'Non cancellato',
+    TOGLI_APPUNTI: 'Cronologia degli appunti non toccata', RIMETTI_APPUNTI: 'Appunti nascosti non rimessi',
     CANCELLA_SVEGLIA: 'Non cancellata', MODIFICA_SVEGLIA: 'Non spostata',
     CANCELLA_MEMORIA: 'Memoria non cancellata', CANCELLA_ARCHIVIO: 'Archivio non svuotato',
     INVIA_FEEDBACK: 'Segnalazione non inviata',

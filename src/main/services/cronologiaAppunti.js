@@ -140,6 +140,30 @@ async function cambia(fn) {
   return nuove.map(copia);
 }
 
+// Una voce tolta chiedendolo a Filo resta qui con `nascosta` (l'istante), finché qualcuno la rimette o la toglie davvero
+// (#1257): chi mostra la cronologia passa da `inVista`, il backup no.
+const inVista = (lista) => lista.filter((x) => !x.nascosta);
+const chiaveDi = (x) => {
+  if (!globalThis.SN_CLIPBOARD) require('../../shared/clipboardHistory.js');
+  return globalThis.SN_CLIPBOARD.chiave(x);
+};
+/** `chiavi`: quali voci. `quando`: l'istante in cui si nascondono, 0 per rimetterle. Torna la lista scritta, o null. */
+const nascondi = (chiavi, quando) => cambia((tutte) => {
+  const scelte = new Set(chiavi);
+  let toccate = 0;
+  for (const x of tutte) {
+    if (!scelte.has(chiaveDi(x)) || !!x.nascosta === !!quando) continue;
+    if (quando) x.nascosta = quando; else delete x.nascosta;
+    toccate++;
+  }
+  return toccate ? tutte : null;
+});
+const togli = (chiavi) => cambia((tutte) => {
+  const scelte = new Set(chiavi);
+  const resto = tutte.filter((x) => !scelte.has(chiaveDi(x)));
+  return resto.length !== tutte.length ? resto : null;
+});
+
 // Il backup e «svuota tutto» rimettono la lista intera: la fusione col backup l'ha già fatta chi importa.
 const importa = (nuove) => cambia(() => lista(nuove));
 const svuota = () => cambia(() => []);
@@ -161,5 +185,5 @@ async function riapri() {
   scrivibile = true;
 }
 
-module.exports = { leggi, cambia, importa, svuota, prepara, resetIncognito, scritto, riapri, scriviSubito, file, NOME_FILE };
+module.exports = { leggi, cambia, inVista, chiaveDi, nascondi, togli, importa, svuota,prepara, resetIncognito, scritto, riapri, scriviSubito, file, NOME_FILE };
 if (process.env.NODE_ENV === 'test') globalThis.__filoAppunti = module.exports;

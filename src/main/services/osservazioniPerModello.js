@@ -1773,6 +1773,25 @@ function toolResultText({ action, res, rendered }, giro = null) {
     if (o.rimessa) return `Rimessa nel filo, al suo posto nel tempo. Ora si rilegge con filo(cerca) e l'id ${action.id}.\n${titolo}`;
     return 'Conversazione NON toccata.';
   }
+  if ((type === 'TOGLI_APPUNTI' || type === 'RIMETTI_APPUNTI') && res.output && !res.needsConfirm) {
+    const o = res.output;
+    if (o.trovate === 0) {
+      const inVista = `Nella cronologia ci sono ${o.inVista} voci in vista e ${o.nascoste} nascoste.`;
+      return type === 'RIMETTI_APPUNTI' ? `Nessuna voce nascosta corrisponde: niente da rimettere. ${inVista}`
+        : `Nessuna voce corrisponde: niente tolto. ${inVista} Non dire che è stata tolta: chiedi all'utente quale intende (tipo, una parola che contiene).`;
+    }
+    const quali = action._quali || 'delle voci';
+    if (o.rimesse) return `Rimesso in vista nella cronologia degli appunti: ${quali}.`;
+    const altre = action._altre > 0 ? ` Ne corrispondono altre ${action._altre}, rimaste in vista: dillo.` : '';
+    // Tolta dalla cronologia non vuol dire tolta dagli appunti del computer: chi toglie una password lo deve sapere.
+    const ancora = ' Se è l\'ultima cosa copiata, «Incolla» la incolla ancora finché l\'utente non copia altro: diglielo.';
+    if (o.cancellate) return `Cancellato per sempre dalla cronologia degli appunti: ${quali}.${altre}${ancora}`;
+    if (o.nascoste) {
+      return `Nascosto dalla cronologia degli appunti: ${quali}.${action._incerta ? ' Nessuna voce ha la forma di una password: è l\'ultima parola copiata, dillo e offri di rimetterla.' : ''}${altre}`
+        + ` Resta sul computer, nascosta: l'utente la rimette in vista o la rimuove da Impostazioni → Sicurezza, o chiedendotelo (filo(rimetti_appunti)).${ancora}`;
+    }
+    return 'Cronologia degli appunti NON toccata.';
+  }
   if (type === 'VAI_ALLA_CHAT' && res.output && !res.needsConfirm) {
     const o = res.output;
     if (o.trovata === false) return 'Nessuna conversazione con quell\'id nel filo. Se serve rifai filo(cerca) e usa un id preso da lì, mai inventato.';

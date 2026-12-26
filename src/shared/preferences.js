@@ -136,7 +136,7 @@
   function principaleSpento(sotto, attuali) {
     const m = sotto && PRINCIPALI[sotto];
     if (!m || !attuali || dentro(attuali, m.percorso) !== false) return '';
-    return `${m.nome} è spento: finché non si riaccende (chiave ${m.chiave}) questo cambio non ha effetto`;
+    return { frase: `${m.nome} è spento: finché non si riaccende questo cambio non ha effetto`, chiave: m.chiave };
   }
 
   // Un interruttore della pagina Sicurezza: a parole sì/no, costo 2 col rischio in chiaro (#949). Spegnerlo
@@ -2930,6 +2930,18 @@
         + 'una cosa: mai indirizzi né testi delle conversazioni.',
     }),
     interruttore({
+      keys: ['cronologia_appunti', 'cronologia appunti', 'cronologia degli appunti', 'tieni la cronologia degli appunti',
+        'cronologia incolla', 'cronologia copiati', 'cronologia del copia e incolla'],
+      percorso: 'security.cronologiaAppunti',
+      spentoAllenta: false,
+      nome: 'Cronologia degli appunti',
+      stati: ['tenuta', 'spenta'],
+      aiuto: 'true | false (tiene le ultime cose copiate per riproporle in «Incolla»; spenta non ne aggiunge, e quelle già '
+        + 'tenute restano finché non si tolgono con filo(togli_appunti))',
+      risk: 'Decide se Filo tiene sul computer le ultime cose che copi, comprese le password, per riproportele quando '
+        + 'incolli. Spenta, le copie nuove non restano; quelle già tenute sì, finché non le togli.',
+    }),
+    interruttore({
       keys: ['contatori', 'contatori anonimi', 'contatori d\'uso', 'contatori giornalieri', 'statistiche d\'uso',
         'statistiche anonime', 'telemetria', 'dati d\'uso anonimi', 'contatori.attivi'],
       percorso: 'contatori.attivi',
@@ -3675,7 +3687,7 @@
   }
 
   // Trova il setter giusto per una chiave e costruisce il partial. Ritorna { partial, label, costo, allenta, dove,
-  // risk, testo?, avviso? }; `attuali` = le impostazioni correnti, se note: senza, un cambio di rigore vale come abbassare.
+  // risk, testo?, avviso?, avvisoUtente? }; `attuali` = le impostazioni correnti, se note: senza, un cambio di rigore vale come abbassare.
   // Oppure { rifiuto, perModello? } se va rifiutato spiegando perché (`rifiuto` lo legge l'utente, `perModello` dice al
   // modello come rimediare), o null se chiave/valore non validi (il perché lo dà spiegaNonValida).
   function buildPreferencePartial(rawKey, rawVal, { attuali = null } = {}) {
@@ -3695,8 +3707,11 @@
     try { allenta = typeof setter.allenta === 'function' ? !!setter.allenta(b, attuali) : false; } catch (_) { allenta = true; }
     let chiede = false;
     try { chiede = typeof setter.chiede === 'function' ? !!setter.chiede(b, attuali) : false; } catch (_) { chiede = true; }
-    let avviso = '';
-    try { avviso = attuali && typeof setter.avviso === 'function' ? String(setter.avviso(b, attuali) || '') : ''; } catch (_) { avviso = ''; }
+    let avvisi = [];
+    try { avvisi = attuali && typeof setter.avviso === 'function' ? [].concat(setter.avviso(b, attuali)).filter(Boolean) : []; } catch (_) { avvisi = []; }
+    // Al modello con la chiave per rimediare; all'utente (il riquadro prima dell'OK) solo le frasi scritte per intero da Filo.
+    const avviso = avvisi.map((x) => (typeof x === 'string' ? x : `${x.frase} (chiave ${x.chiave})`)).join('. ');
+    const avvisoUtente = avvisi.filter((x) => typeof x !== 'string').map((x) => `${x.frase[0].toUpperCase()}${x.frase.slice(1)}.`).join(' ');
     // Un freno costa 4 tolto e 1 stretto, nei due versi di un elenco come di un interruttore (#1312, #967).
     const freno = typeof setter.allenta === 'function';
     let stringe = false;
@@ -3714,6 +3729,7 @@
       allenta,
       ...(chiede ? { chiede: true } : {}),
       ...(avviso ? { avviso } : {}),
+      ...(avvisoUtente ? { avvisoUtente } : {}),
       dove: setter.dove || (finale === 4 ? doveAMano(setter) : ''),
       risk: setter.risk || '',
     };

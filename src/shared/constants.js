@@ -869,6 +869,8 @@
       popupConsentiti: [],
       // #576.2 — i riquadri nascosti col tasto destro, «sito\tselettore\tnota» (src/shared/riquadriNascosti.js).
       riquadriNascosti: [],
+      // #1257 — false: né Copia né Incolla lasciano voci nella cronologia degli appunti.
+      cronologiaAppunti: true,
       // Rilevamento siti pericolosi (phishing/impersonazione/malware). Vedi
       // src/main/services/safebrowse/. Tutti i controlli locali (omoglifi,
       // typo, combosquat, trasporto) sono gratuiti e attivi di default. I

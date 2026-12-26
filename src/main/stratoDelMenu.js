@@ -458,7 +458,7 @@ class StratoDelMenu {
       if (!tolta) return;
       m.tolte.delete(d.chiave);
       m.cronologia = [...m.cronologia, tolta];
-      await comeFilo(this.win, vista, { type: M.RESTORE_CLIPBOARD_ENTRY, entry: tolta, posto: d.posto });
+      await comeFilo(this.win, vista, { type: M.PUT_BACK_CLIPBOARD_ENTRY, entry: tolta, posto: d.posto });
       return;
     }
     if (canale === 'strato:svuota') {
