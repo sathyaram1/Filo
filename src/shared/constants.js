@@ -24,7 +24,7 @@
     // §3.1 — dove stavano le tab archiviate prima di avere file propri: serve
     // solo alla migrazione in services/archivedTabs.js.
     ARCHIVED_TABS: 'archivedTabs',
-    // Mazzi Commander (docs/DECK-BUILDER-SPEC.md §13.1), storage locale: services/deckStore.js.
+    // Mazzi Commander, storage locale: services/deckStore.js.
     DECKS: 'decks',
     // Persistite perché il layout scelto a mano deve sopravvivere alla riapertura.
     DECKS_UI: 'decksUi',
