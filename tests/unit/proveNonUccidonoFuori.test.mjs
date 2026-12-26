@@ -48,6 +48,20 @@ test('la regola riconosce ogni forma, e lascia passare le uccisioni dentro il pr
     "execSync('kill -- -1')",
     "execSync('kill -TERM 0')",
     'process.kill(-figlio.pid, "SIGKILL")',
+    "execSync('kill -9 -4321')",
+    'execSync(`kill -9 -${figlio.pid}`)',
+    "execSync('kill -9 -' + figlio.pid)",
+    'kill -s KILL -4321',
+    'kill -- -"$PID"',
+    'kill -TERM "-$PID"',
+    "spawnSync('kill', ['-9', '-1'])",
+    "spawnSync('kill', ['-TERM', '0'])",
+    "spawnSync('/bin/kill', ['-9', `-${figlio.pid}`])",
+    "spawnSync('kill', ['-9', '--', '-' + figlio.pid])",
+    "spawnSync('kill', ['-s', 'KILL', String(-figlio.pid)])",
+    'kill -9 -$$',
+    'kill -9 $PPID',
+    "spawnSync('kill', ['-9', String(process.ppid)])",
   ];
   for (const v of vietate) assert.equal(uccisioniFuoriAlbero(v).length, 1, v);
 
