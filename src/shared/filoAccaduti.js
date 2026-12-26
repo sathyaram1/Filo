@@ -62,7 +62,9 @@
       const r = oggetto(esitoSistema) ? esitoSistema : {};
       return CAMPI_NOME.some((k) => stringa(p[k]) || stringa(r[k]) || (Array.isArray(r[k]) && r[k].length)) ? nome.toLowerCase() : '';
     }
-    const e = oggetto(esito) ? esito : {};
+    // Il programma chiuso o la scheda sospesa (#2407): nei parametri c'è già il nome vero, letto dal computer.
+    if (nome === 'BATTERIA') return oggetto(parametri) && (parametri.chiudi || parametri.sospendi) ? 'batteria' : '';
+    const e =oggetto(esito) ? esito : {};
     const detto = `${e.fatto || ''} ${e.errore || ''}`.replace(/\s+/g, ' ');
     const mostra = (s) => {
       const t = String(s || '').replace(/\s+/g, ' ').trim().slice(0, 40);
