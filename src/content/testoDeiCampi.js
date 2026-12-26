@@ -262,7 +262,7 @@
   const partitoDa = (pagina, firma) => send({ fase: 'partito', pagina, firme: [firma] });
 
   // Se il testo di quel campo è arrivato al sito lo dice la risposta, che può venire quando il campo o la pagina non ci
-  // sono più: la aspetta il main (testoPartito.js). null se nessun gesto poteva mandarlo, o il testo è cambiato.
+  // sono più: la aspetta il main (testoPartito.js). null se nessun gesto poteva mandarlo, il testo è cambiato o è segreto.
   function attesaDi(el, s, tolto = false) {
     const i = invii.get(el);
     const valore = s.voce ? s.voce.valore : s.ultimo;
