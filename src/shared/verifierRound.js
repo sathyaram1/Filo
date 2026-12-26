@@ -912,27 +912,14 @@
   }
 
   /**
-   * Dopo un riallineamento, dai file in cui la modifica del ramo è cambiata e da quelli che erano in conflitto con main:
-   * tutti di servizio (o nessuno) → niente giro nuovo, bastano le prove del server; uno di codice → verifica intera,
-   * c'è logica che nessuno ha guardato. Un elenco che manca vale come codice: nel dubbio si verifica. Un riallineamento
-   * per prove rosse (`opz.motivo`) vuole sempre la verifica, qualunque file tocchi (`riallineamentoPerProveRosse`).
+   * Dopo un riallineamento, dai file in cui la modifica del ramo è cambiata: tutti di servizio (o nessuno) → niente giro
+   * nuovo, anche se c'era un conflitto da risolvere (#4058); uno di codice → verifica intera, c'è logica che nessuno ha
+   * guardato. Un elenco che manca vale come codice: nel dubbio si verifica.
    */
-  function giroDopoRiallineamento(fileRiscritti, opz) {
-    const conflitti = opz && opz.conflitti !== undefined ? opz.conflitti : [];
-    const rosse = riallineamentoPerProveRosse(opz && opz.motivo);
-    if (!Array.isArray(fileRiscritti) || !Array.isArray(conflitti)) return Object.assign({ giro: 'pieno', codice: null }, rosse ? { proveRosse: true } : {});
-    const codice = [...new Set([...fileRiscritti, ...conflitti].map(percorsoGit))]
-      .filter((f) => f && !FILE_DI_SERVIZIO.includes(f)).sort();
-    if (rosse) return { giro: 'pieno', codice, proveRosse: true };
+  function giroDopoRiallineamento(fileRiscritti) {
+    if (!Array.isArray(fileRiscritti)) return { giro: 'pieno', codice: null };
+    const codice = [...new Set(fileRiscritti.map(percorsoGit))].filter((f) => f && !FILE_DI_SERVIZIO.includes(f)).sort();
     return { giro: codice.length ? 'pieno' : 'nessuno', codice };
-  }
-
-  /**
-   * Chi riallinea per prove rosse non le corregge (le trova la verifica, le corregge il correttore del giro dopo): a
-   * modifiche identiche saltare la verifica rimanderebbe il ramo al cancello, che le ritroverebbe rosse, senza fine (#2590).
-   */
-  function riallineamentoPerProveRosse(motivo) {
-    return !!(motivo && motivo.tipo === 'prove-rosse');
   }
 
   /**
