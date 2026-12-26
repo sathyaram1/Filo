@@ -274,7 +274,7 @@ test('il motivo del correttore: tre forme, e senza motivo un errore che dice com
     assert.ok(r.errore.length > 10);
   }
   assert.match(R.leggiMotivoCorrettore('').errore, /--motivo "conflitto:/);
-  for (const testo of ['conflitto: a.js, b.js', 'conflitto: nessuno', 'prove rosse: x', 'ripresa', 'altro: y', 'conflitto: tests/con spazio.mjs, a.js']) {
+  for (const testo of ['conflitto: a.js, b.js', 'conflitto: nessuno', 'ripresa', 'altro: y', 'conflitto: tests/con spazio.mjs, a.js']) {
     assert.equal(R.testoMotivo(R.leggiMotivoCorrettore(testo).motivo), testo, 'la riga si rilegge uguale');
   }
 });
