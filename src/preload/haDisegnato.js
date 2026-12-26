@@ -14,7 +14,7 @@ const FRA_DUE_SGUARDI_MS = 50;
 
 // Conta quando il clic è stato dato, non quando arriva: mentre il sito esegue il suo codice il clic resta in fila, e a
 // consegna fatta la pagina è già scritta. Quindi si tiene l'istante del primo disegno, guardando a ogni fotogramma:
-// `requestAnimationFrame` parte solo quando Chromium può disegnare (c'è un corpo, i fogli di stile sono arrivati). Il primo
+// arriva solo quando Chromium può disegnare (c'è un corpo, i fogli di stile sono arrivati). Il primo
 // disegno di `performance` non si chiede: `first-contentful-paint` la pagina se lo scrive da sé, e quello vero scatta anche
 // per un testo bianco su bianco.
 function haDisegnato(win) {
