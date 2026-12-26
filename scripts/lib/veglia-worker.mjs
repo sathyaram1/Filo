@@ -447,6 +447,9 @@ export function segniDiVita({ root, ticket, sessione = process.env.CLAUDE_CODE_S
   const partenze = [dalRegistro, dalMarcatore].filter(Number.isFinite);
   const dopoMs = partenze.length ? Math.min(...partenze) : -Infinity;
   const tracce = tracceSottoAgenti({ dir: cartellaSottoAgenti({ sessione, configDir }), dopoMs });
+  const segniPropri = [...tempi];
+  const natoIn = mio ? String(m.macchina || '') : '';
+  const adessoIn = natoIn ? contenitore() : '';
   if (tracce.viste) tempi.push(tracce.ultimoMs);
   // Un'attesa dichiarata dal fornitore vale come un passo fino alla sua fine: il segno di vita sta nel futuro.
   if (Number.isFinite(tracce.fornitoreFinoMs)) tempi.push(tracce.fornitoreFinoMs);
