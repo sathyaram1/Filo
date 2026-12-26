@@ -133,7 +133,7 @@ function finishSulRamo(prima, segno = 'main') {
     const r = spawnSync(process.execPath, [join(lavoro, 'scripts', 'finish-local.mjs'), '--check'], {
       cwd: lavoro, encoding: 'utf8', env: { ...env, FILO_PROVA_SEGNALI: segnali, FILO_PROVA_SEGNO: segno, FILO_ROUTINE: '', FILO_UNIT_LONTANE: '0' },
     });
-    return { codice: r.status, out: `${r.stdout}${r.stderr}`, partito: existsSync(join(segnali, 'partito')), registro: unitRossiPerIlVerdetto(lavoro, sha) };
+    return { codice: r.status, out: `${r.stdout}${r.stderr}`, partito: existsSync(join(segnali, 'partito')) };
   } finally {
     togli(casa, lavoro);
   }
