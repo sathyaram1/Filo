@@ -1,6 +1,6 @@
 // Pareri LLM e auto-tag del deck builder, parte I/O.
 // La logica pura (staleness, parsing, piano di tagging) sta in SN_DECK_OPINIONS.
-// Economia §6.3: mai chiamate spontanee, e un batch è UNA sola chiamata LLM.
+// Economia: mai chiamate spontanee, e un batch è UNA sola chiamata LLM.
 
 (function (global) {
   'use strict';
