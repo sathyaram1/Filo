@@ -442,10 +442,11 @@
     flush,
     accessoCambiato,
     size: () => queue.length,
-    // Per i contatori (#1472): quante voci aspettano e da quanto la più vecchia, solo numeri.
+    // Per i contatori (#1472): quante segnalazioni aspettano e da quanto la più vecchia, solo numeri.
     stato: () => {
-      const t = queue.map((it) => Number(it.queuedAt)).filter((x) => Number.isFinite(x));
-      return { voci: queue.length, piuVecchiaMs: t.length ? Math.max(0, Date.now() - Math.min(...t)) : null };
+      const voci = queue.filter((it) => !it.ritiro);
+      const t = voci.map((it) => Number(it.queuedAt)).filter((x) => Number.isFinite(x));
+      return { voci: voci.length, piuVecchiaMs: t.length ? Math.max(0, Date.now() - Math.min(...t)) : null };
     },
     // helper per i test (logica pura, nessun effetto in produzione)
     _peek: () => queue.map(serialize),
