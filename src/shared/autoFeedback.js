@@ -1,6 +1,6 @@
 // F4 — feedback autonomo di Filo, logica PURA: compone una segnalazione quando l'agente
 // rileva un buco fra ciò che gli chiedono e il manifesto delle capacità.
-// compose() non porta URL né testo utente; composeProposal() cita, ma l'utente legge prima.
+// compose() non porta URL né testo utente; composeProposal() (propostaSegnalazione.js) cita, ma l'utente legge prima.
 
 (function (global) {
   'use strict';
