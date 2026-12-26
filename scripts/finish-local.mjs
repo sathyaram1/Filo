@@ -77,9 +77,8 @@ import { cambiatiPerLaScelta, mainUgualeAlRamo, testoRamoUgualeAMain } from './l
 import { cambiatiSoloNeiCommenti } from './lib/solo-commenti.mjs';
 import { specCheUsano, leggiSorgenti, SOGLIA_SPEC_DI_UN_MODULO } from './lib/spec-che-usano.mjs';
 import { NOME_PARTE, dopoLaFusione, partiServerInSospeso, riaperturaConAltraInArrivo } from './lib/parti-lavoro.mjs';
-import { apriProvaSulCommit, chiediConProva, pulisciResti, gitIn, provaUnitSullaFusione, provaDaRiusare, refspecMain } from './lib/unit-sulla-fusione.mjs';
+import { apriProvaSulCommit, pulisciResti, gitIn, provaUnitSullaFusione, refspecMain } from './lib/unit-sulla-fusione.mjs';
 import { unitLontane, VAR_LONTANE, specSulPc, cambiatiDelRamo } from './lib/unit-sul-pc.mjs';
-import { avviaProvaRemota, attendiProvaRemota, provaRemota } from './lib/prova-remota.mjs';
 import { cartellaDelServer } from './server-fondi-pratica.mjs';
 import { copieDaSpedire, avvisoSpedizione, installaControlloSpedizione } from './lib/copie-di-dati.mjs';
 import { apriCorsa, corsaInterrotta, guastoDellaCorsa, PREFISSO_CORSA } from './lib/corsa-controlli.mjs';
