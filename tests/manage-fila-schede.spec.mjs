@@ -369,7 +369,7 @@ test('Automazioni: lunghezza, quanti per posto, incagliati, i numeri che si salv
   await insieme.press('Tab');
   await expect.poll(() => page.evaluate(() => window.__fq.sessioni.at(-1))).toEqual({ gruppoCancello: 3 });
   await expect(page.locator('#mgGruppoCancelloMsg')).toHaveText('Salvato.');
-  await page.locator('[data-fila-riga="gruppoCancello"] .mg-auto-sub-label').click({ button: 'right' });
+  await page.locator('[data-fila-riga="gruppoCancello"] label').click({ button: 'right' });
   await expect(menuDi(page).locator('.sn-menu')).toContainText('una suite sola');
   await menuDi(page).scegli('Valore di partenza');
   await expect.poll(() => page.evaluate(() => window.__fq.sessioni.at(-1))).toEqual({ gruppoCancello: 5 });
