@@ -128,7 +128,8 @@ const nomeSicuro = (t) => String(t || '').replace(/[^A-Za-z0-9._:-]/g, '').slice
 
 /**
  * L'ultimo passo di un transcript, senza il testo del worker: lo strumento chiamato per ultimo (ora, risposta avuta),
- * di che tipo è l'ultima riga, il modello dell'ultimo turno e l'attesa dichiarata che finisce più tardi. PURA.
+ * di che tipo è l'ultima riga, il modello dell'ultimo turno, l'attesa dichiarata che finisce più tardi e l'ora dell'ultima
+ * riga non scritta da Claude Code al posto del modello (`rigaMs`). PURA.
  */
 export function ultimoPasso(righe) {
   const nomi = new Map();
