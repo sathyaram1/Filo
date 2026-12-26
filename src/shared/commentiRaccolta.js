@@ -84,35 +84,144 @@
   // Nella copia ci possono essere gli accessi dell'utente: si apre soltanto, non si scrive, non si vota, non si segnala.
   const VIETATO = /\b(scriv|aggiung|lasci|pubblic|invi[ao]|modific|elimin|cancell|segnal|nascond|chiud|condivid|blocc|abbon|iscriv|acced|registr|ordin|write|add|post a|leave|submit|send|edit|delete|remove|report|hide|collapse|close|share|block|subscribe|sign|log ?in|sort|join|follow|meno\b|less\b|escrib|añad|ocult|denunci|ajout|masquer|signaler)/i;
 
-  function siPuoCliccare(el) {
-    if (el.disabled || el.getAttribute('aria-disabled') === 'true' || el.getAttribute('aria-expanded') === 'true') return false;
-    if (el.closest('form, .sn-sidebar') || el.closest('[contenteditable="true"]')) return false;
-    if (el.tagName === 'SUMMARY' && el.parentElement && el.parentElement.open) return false;
-    if (el.tagName === 'A') {
-      const h = (el.getAttribute('href') || '').trim();
-      if (h && !h.startsWith('#') && !/^javascript:/i.test(h)) return false;
-    }
-    const testo = String(el.textContent || '').replace(/\s+/g, ' ').trim() || String(el.getAttribute('aria-label') || '').trim();
-    if (!testo || testo.length > 60 || VIETATO.test(testo)) return false;
-    if (COSA.test(testo)) return VERBO.test(testo) || /^\W*\d/.test(testo);
-    if (!SOLO_ALTRI.test(testo)) return false;
-    try { return !!el.closest(`${Leggi().SEL_GENERICO}, [role="comment"], shreddit-comment-tree`); } catch (_) { return false; }
+  // «Meno recenti» sono gli altri commenti, non un «mostra meno».
+  const testoDelTasto = (el) => (String(el.textContent || '').replace(/\s+/g, ' ').trim() || String(el.getAttribute('aria-label') || '').trim())
+    .replace(/\b(meno recenti|less recent)\b/gi, 'precedenti');
+
+  // '' se il link resta nella pagina, l'indirizzo se porta a un'altra pagina dello stesso sito, null se porta fuori.
+  function doveVa(el) {
+    if (el.tagName !== 'A') return '';
+    const h = (el.getAttribute('href') || '').trim();
+    if (!h || h.startsWith('#') || /^javascript:/i.test(h)) return '';
+    try {
+      const qui = new URL((el.ownerDocument && el.ownerDocument.location.href) || 'https://pagina.invalid/');
+      const la = new URL(h, (el.ownerDocument && el.ownerDocument.baseURI) || qui);
+      if (la.origin !== qui.origin) return null;
+      const conAncora = !!la.hash;
+      la.hash = '';
+      qui.hash = '';
+      return la.href === qui.href && conAncora ? '' : la.href;
+    } catch (_) { return null; }
   }
 
-  function tasti(d, stato) {
+  function dentroAiCommenti(el) {
+    try {
+      for (let p = el; p;) {
+        const c = p.closest(`${Leggi().SEL_GENERICO}, [role="comment"], shreddit-comment-tree`);
+        if (c) return !/^(HTML|BODY|MAIN)$/.test(c.tagName);
+        const r = p.getRootNode ? p.getRootNode() : null;
+        p = r && r.host;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  // Cosa fa il tasto: 'altri' ne porta ancora a ogni clic, 'apre' si preme una volta sola (la seconda richiude), '' non si tocca.
+  // `accanto`: sta attorno all'ultimo commento; `inUnCommento`: un link lì dentro porta al commento, non ad altri.
+  function tipoDiTasto(el, { accanto = false, inUnCommento = false } = {}) {
+    if (el.disabled || el.getAttribute('aria-disabled') === 'true' || el.getAttribute('aria-expanded') === 'true') return '';
+    if (el.closest('form, .sn-sidebar') || el.closest('[contenteditable="true"]')) return '';
+    if (el.tagName === 'SUMMARY' && el.parentElement && el.parentElement.open) return '';
+    const url = doveVa(el);
+    if (url === null) return '';
+    const testo = testoDelTasto(el);
+    if (!testo || testo.length > 60 || VIETATO.test(testo)) return '';
+    const altri = ANCORA.test(testo) || ACCANTO.test(testo);
+    if (COSA.test(testo)) {
+      if (ANCORA.test(testo) || (altri && TANTI.test(testo))) return 'altri';
+      // «12 commenti» che porta a un altro indirizzo è un altro articolo; «Vedi tutti i commenti» è la pagina dei commenti.
+      if (url && !(INTERI.test(testo) && VERBO.test(testo))) return '';
+      return VERBO.test(testo) || /^\W*\d/.test(testo) || SEZIONE.test(testo) ? 'apre' : '';
+    }
+    if (!SOLO_ALTRI.test(testo) || (url && inUnCommento) || !(accanto || dentroAiCommenti(el))) return '';
+    return altri ? 'altri' : 'apre';
+  }
+  const siPuoCliccare = (el, dove) => tipoDiTasto(el, dove) !== '';
+
+  // Commenti e righe insieme: dove i commenti non si riconoscono crescono solo le righe.
+  const quanto = (s) => s.commenti.length + s.righe.size;
+
+  function vicinoAll(ultimo, el) {
+    let p = ultimo && ultimo.parentElement;
+    for (let i = 0; i < 3 && p && !/^(HTML|BODY|MAIN)$/.test(p.tagName); i++, p = p.parentElement) if (p.contains(el)) return true;
+    return false;
+  }
+
+  function tasti(radici, stato, { ultimo, nodi }) {
     const out = [];
-    for (const el of d.querySelectorAll('button, [role="button"], a, summary')) {
+    for (const el of Leggi().cercaIn(radici, 'button, [role="button"], a, summary')) {
       if (out.length >= CLIC_PER_PASSO) break;
-      if (!siPuoCliccare(el)) continue;
+      const tipo = tipoDiTasto(el, { accanto: vicinoAll(ultimo, el), inUnCommento: !!Leggi().vicinoSopra(el, (p) => nodi.has(p)) });
+      if (!tipo) continue;
       try { if (!el.getClientRects().length) continue; } catch (_) {}
+      const testo = testoDelTasto(el);
+      const prima = stato.premuti.get(el);
       // Lo stesso tasto si ripreme solo se nel frattempo sono arrivati commenti: uno che non fa niente non gira a vuoto.
-      if (stato.premuti.has(el) && stato.premuti.get(el) >= stato.commenti.length) continue;
+      if (prima && (tipo === 'apre' ? prima.testo === testo : prima.quanto >= quanto(stato))) continue;
+      // «Commenti (24)» coi commenti già in vista li richiuderebbe; e una sezione si apre una volta anche se il sito rifà il tasto.
+      if (SEZIONE.test(testo)) {
+        if (stato.commenti.length || stato.aperte.has(testo)) continue;
+        stato.aperte.add(testo);
+      }
       out.push(el);
     }
     return out;
   }
 
-  function scorri(d, stato, ultimo) {
+  // Un link che ha anche un indirizzo suo può essere un tasto del sito: se il sito non ferma il clic, quell'indirizzo è
+  // un'altra pagina di commenti e la apre una copia sua (paginaResa ferma la navigazione di questa).
+  function premi(el, stato) {
+    stato.premuti.set(el, { quanto: quanto(stato), testo: testoDelTasto(el) });
+    const url = doveVa(el);
+    try {
+      if (!url) el.click();
+      else if (el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: el.ownerDocument.defaultView }))) stato.pagine.add(url);
+    } catch (_) {}
+  }
+
+  // I numeri e le frecce sotto i commenti (i blog li dividono in pagine): si raccolgono senza premerli.
+  function altrePagine(radici, stato, nodi) {
+    const parla = (p) => /comment/i.test(`${p.getAttribute('class') || ''} ${p.id || ''}`) && !/^(HTML|BODY|MAIN)$/.test(p.tagName);
+    for (const el of Leggi().cercaIn(radici, 'nav a[href], [class*="navig" i] a[href], [class*="pagin" i] a[href], [class*="pager" i] a[href], a[href][rel="next"], a[href][rel="prev"]')) {
+      const url = doveVa(el);
+      const testo = testoDelTasto(el);
+      if (!url || stato.pagine.has(url) || VIETATO.test(testo) || testo.length > 60) continue;
+      if (Leggi().vicinoSopra(el, parla) && !Leggi().vicinoSopra(el, (p) => nodi.has(p))) stato.pagine.add(url);
+    }
+  }
+
+  const scorre = (el, w) => el.scrollHeight - el.clientHeight > 20 && el.clientHeight >= 80
+    && /auto|scroll|overlay/.test(w.getComputedStyle(el).overflowY);
+
+  // I pannelli con una barra loro (Instagram, i post aperti di Facebook, i riquadri laterali dei giornali): quelli attorno
+  // all'ultimo commento o, dove i commenti non si riconoscono, i più grandi in vista.
+  function pannelli(d, radici, w, ultimo) {
+    const fuori = (el) => el === d.scrollingElement || el === d.documentElement;
+    const out = [];
+    if (ultimo) {
+      Leggi().vicinoSopra(Leggi().sopra(ultimo) || ultimo, (p) => { if (!fuori(p) && scorre(p, w)) out.push(p); return false; });
+      return out;
+    }
+    const minimo = w.innerWidth * w.innerHeight * 0.04;
+    for (const el of Leggi().cercaIn(radici, '*')) {
+      if (fuori(el) || el.scrollHeight - el.clientHeight <= 20 || el.tagName === 'TEXTAREA' || Leggi().diFilo(el)) continue;
+      const area = el.clientWidth * el.clientHeight;
+      if (area >= minimo && scorre(el, w)) out.push({ el, area });
+    }
+    return out.sort((a, b) => b.area - a.area).slice(0, PANNELLI).map((x) => x.el);
+  }
+
+  function muoviPannelli(lista) {
+    let mosso = false;
+    for (const p of lista) {
+      const y = p.scrollTop;
+      try { p.scrollTo({ top: y + Math.round(p.clientHeight * 0.9), behavior: 'instant' }); } catch (_) {}
+      if (Math.abs(p.scrollTop - y) >= 1) mosso = true;
+    }
+    return mosso;
+  }
+
+  function scorri(d, radici, stato, ultimo) {
     const w = d.defaultView;
     if (!w) return false;
     if (ultimo && ultimo !== stato.ultimo) {
