@@ -450,10 +450,7 @@
       close.className = 'close';
       if (typeof ICONS.close === 'function') close.innerHTML = ICONS.close(12);
       else close.textContent = '×';
-      const cima = document.createElement('span');
-      cima.className = 'tab-cima';
-      cima.setAttribute('aria-hidden', 'true');
-      el.append(ico, title, close, cima);
+      el.append(ico, title, close, nuovaCima());
       el._parti = { ico, title, close, paese: null, audio: null, osserva: null, permessi: null };
       return el;
     }
