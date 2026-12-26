@@ -367,7 +367,17 @@ test('un link pronto che al clic manda un modulo suo lo manda davvero', moduloAl
   premi: clic, ricevuto: 'da=link',
 }));
 test('un modulo mandato mentre il clic sul link aspetta la sua pagina arriva al sito', moduloAlloStessoIndirizzo({
-  inizio: MODULO, lente: { '/uno': 4000 }, premi: async (page) => { await clic(page); await page.waitForTimeout(300); await premiMetti(page); }, ricevuto: 'prodotto=mela',
+  inizio: MODULO,
+  lente: { '/uno': 4000 },
+  premi: async (page) => {
+    // Prima del clic: con una navigazione in corso Playwright aspetterebbe la pagina nuova per dirlo.
+    const b = await page.locator('#metti').boundingBox();
+    await clic(page);
+    await page.waitForTimeout(300);
+    await page.mouse.move(b.x + 20, b.y + 10);
+    await clic(page);
+  },
+  ricevuto: 'prodotto=mela',
 }));
 
 test('un link che il sito apre da sé, un attimo dopo il clic, prende la pagina già pronta', async ({ app, openTab }) => {
