@@ -47,7 +47,7 @@ test('ogni rimando «documento § sezione» trova la sezione', () => {
     .filter((f) => /\.(?:md|m?js|html|css|yml|rules)$/.test(f) && !f.startsWith('tests/verifica/') && existsSync(join(radice, f)));
   const documenti = new Map(file.filter((f) => f.endsWith('.md') && !/^(?:patterns|transparency)\//.test(f)).map((f) => [f.split('/').pop(), f]));
   const parole = (s) => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
-  const sezioni = (f) => [...readFileSync(join(radice, f), 'utf8').matchAll(/^(?:#+ |[-\d. ]*\*\*)(.+)$/gm)].map((m) => m[1]);
+  const sezioni = (f) => [...readFileSync(join(radice, f), 'utf8').matchAll(/^(?:#+ (.+)|[-\d. ]*\*\*(.+?)\*\*)/gm)].map((m) => m[1] || m[2]);
   const noti = new Map();
   const rotti = [];
   let visti = 0;
