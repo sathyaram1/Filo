@@ -244,10 +244,9 @@ async function azioneCancellaMemoria(action, { chatId, chatNelFilo } = {}) {
 // Le righe del diario delle conversazioni (#1563.2), con la forma di quelle della memoria: a parole si toccano come nel
 // quaderno. Si guardano solo se nella memoria non ce n'è nessuna: la riga che dura vince.
 const Diario = () => require('../compattazioneFilo');
-// `pezzi`: anche le ore dei giorni già riassunti, per togliere solo quello che la frase nomina.
-async function righeDelDiario(pezzi) {
-  return (await Diario().aParole()).filter((r) => pezzi || !r.giorno)
-    .map((r) => ({ testo: r.testo, via: { diario: r.id }, giorno: r.giorno || null, ore: r.ore ?? null }));
+// Anche le ore dei giorni già riassunti, per toccare solo quello che la frase nomina.
+async function righeDelDiario() {
+  return (await Diario().aParole()).map((r) => ({ testo: r.testo, via: { diario: r.id }, giorno: r.giorno || null, ore: r.ore ?? null }));
 }
 const eDelDiario = (r) => !!(r && r.via && typeof r.via.diario === 'string');
 
