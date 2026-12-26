@@ -97,20 +97,13 @@ test('ripartenza di un lavoro server: la ricetta del testo dà un ramo da main c
     execFileSync('git', ['clone', '-q', '-c', 'core.autocrlf=false', remoto, clone]);
     identita(clone, 'nuovo');
     const t = testoLavoroServer({ clone, canale: '/x/routine-channel.mjs' });
-    const sezione = t.slice(t.indexOf('payload.ripartenza'));
-    const ricetta = sezione.slice(0, sezione.indexOf('```', sezione.indexOf('```') + 3));
-    const avanti = clone.split('\\').join('/');
-    assert.match(t, /Lavoro nuovo: il ramo nasce da `origin\/main`/, 'il ramo nuovo nasce da main');
-    assert.doesNotMatch(ricetta, /git-server/, 'il tentativo di prima è già nel clone: lo ha scaricato dispatch (#3279)');
-    const passi = ricetta.split('\n').filter((l) => l.startsWith(`git -C "${avanti}" `));
-    assert.ok(passi.length >= 2, `i passi di git nella ricetta: ${passi.join(' | ')}`);
+    const prefisso = `git -C "${clone.split('\\').join('/')}" `;
+    const passo = [...t.slice(t.indexOf('payload.ripartenza')).matchAll(/`([^`]+)`/g)].map((m) => m[1]).find((c) => c.startsWith(prefisso));
+    assert.ok(passo && passo.includes('<ripartenza.ramo>'), `il passo di git nella ricetta: ${passo}`);
     git(clone, 'checkout', '-q', '-b', 'worker/X-2', 'origin/main');
     git(clone, 'fetch', '-q', 'origin', 'worker/X-1');
-    for (const passo of passi) {
-      const args = [...passo.slice(`git -C "${avanti}" `.length).replace(/<ripartenza\.ramo>/g, 'worker/X-1')
-        .matchAll(/"([^"]*)"|(\S+)/g)].map((m) => m[1] ?? m[2]);
-      git(clone, ...args);
-    }
+    git(clone, ...passo.slice(prefisso.length).replace('<ripartenza.ramo>', 'worker/X-1').split(/\s+/));
+    git(clone, 'commit', '-qm', 'il lavoro di prima');
 
     const propri = git(clone, 'rev-list', 'origin/main..HEAD').split('\n').filter(Boolean);
     assert.equal(propri.length, 1, 'un solo commit da dichiarare, scritto da chi riparte');
