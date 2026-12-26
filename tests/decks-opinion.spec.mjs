@@ -252,7 +252,7 @@ test('gli altri moduli del box: mini curva con la colonna della carta, prezzo co
   await expect(page.locator('#previewModule .dk-curve-hit')).toHaveAttribute('data-cmc', '1');
   await expect(page.locator('#previewModule')).toContainText('Conta nella colonna 1');
   // Una carta NON nel mazzo mostra dove CADREBBE (segmento fantasma). L'hover
-  // parte dalla riga risultati della chat (stesso sistema di preview, §5.1).
+  // parte dalla riga risultati della chat (stesso sistema di preview).
   await page.hover('.dk-msg-bot .dk-cardlist .dk-row[data-card-id="crasher-1"]');
   await expect(page.locator('#previewModule .dk-curve-hit')).toHaveAttribute('data-cmc', '4');
   await expect(page.locator('#previewModule .dk-curve-ghost')).toBeVisible();
