@@ -10,8 +10,10 @@ import { lavoroVivo, timbroFile, comandoLeggibile, cartelleDelLavoro, processiIn
 import { bigliettoFinito, leggiMarcatoreBiglietto } from './routine-ticket.mjs';
 import { dirImpostazioniUtente, FILE_REGISTRO, impronta } from './orchestratore-cieco.mjs';
 import { attesaDichiarata, codiceUscita, costoDeiFile, leggiMeta, rigaSintetica } from '../session-report.mjs';
-import { corsaInterrotta, guastoDellaCorsa, oraUtc as ora, PREFISSO_CORSA, pulito, sessioneDellaCorsa, testoUcciso } from './corsa-controlli.mjs';
-import { letturaMemoria } from './memoria-contenitore.mjs';
+import {
+  avviatoDopo, corsaInterrotta, guastoDellaCorsa, memoriaCEntra, oraUtc as ora, PREFISSO_CORSA, pulito, sessioneDellaCorsa, testoRipartenza, testoUcciso,
+} from './corsa-controlli.mjs';
+import { identitaContenitore, letturaMemoria } from './memoria-contenitore.mjs';
 
 // Un sotto-agente vivo scrive il suo transcript almeno a ogni chiamata, e la più lunga (un comando in primo piano) ne
 // dura dieci: il doppio, senza processi nella sua cartella, è silenzio vero.
