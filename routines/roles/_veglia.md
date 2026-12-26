@@ -17,7 +17,9 @@ Ogni chiamata dura al massimo due minuti, e l'esito dice il passo dopo:
   permesso che in cloud nessuno approva), o ha chiuso la sessione senza
   rilasciare il biglietto. La veglia ha già rilasciato il suo
   biglietto dichiarando il guasto: chiudi il giro come dopo un guasto, senza
-  rilanciarlo e senza rilasciare niente. Esce con 3 anche un compito **oltre
+  rilanciarlo e senza rilasciare niente. Con il **contenitore ripartito sotto
+  il worker** esce con 3 subito: il lavoro è già tornato in coda, o è un guasto
+  se la riga lo dice; chiudi il giro lo stesso. Esce con 3 anche un compito **oltre
   il tetto di costo** della corsa: la veglia ha già rilasciato il biglietto,
   ma il worker è ancora acceso e spende, e un worker in sottofondo sopravvive
   al giro chiuso. Ferma il worker prima di chiudere, con lo strumento TaskStop
