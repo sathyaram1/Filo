@@ -122,7 +122,7 @@ scripts/          strumenti di sviluppo, rilascio e routine
 docs/             le spec e i documenti di lavoro, con l'indice in docs/README.md
 transparency/     i documenti di trasparenza, sorgente unica
 site/             pagine web: la trasparenza generata da transparency/, le approvazioni
-patterns/         il racconto delle convenzioni; dove sta la regola di ognuna: scripts/pattern-dove.mjs
+patterns/         le convenzioni, una per file, al massimo 150 parole
 routines/         i ruoli degli agenti che lavorano su Filo in cloud
 assets/           le icone dell'app
 build/            i file che accompagnano i pacchetti
