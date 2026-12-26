@@ -565,18 +565,30 @@ test('la prova dell\'invio arrivata tardi toglie solo quel testo, non quello scr
 });
 
 // #3727 — la richiesta decide quando il campo o la pagina non ci sono più.
-test('un testo in attesa della prova lascia il disco quando la richiesta riesce, e ci torna se il sito la respinge', async () => {
+function inAttesa(nome, { url = 'https://blog.esempio.it/post/9', firma = campo('').firma, ospite = url } = {}) {
   impostazioni = {};
-  Testo._test.usaFile(join(cartella, 'attesa.json'));
+  Testo._test.usaFile(join(cartella, nome));
   const Partito = require('../../src/main/services/testoPartito.js');
-  const url = 'https://blog.esempio.it/post/9';
-  const s = mittente(url);
+  const s = { ...mittente(url), url: ospite };
   const giro = () => new Promise((r) => setTimeout(r, 20));
-  const attende = (valore, attesa) => Testo.daContenuto({ fase: 'partito', pagina: url, firme: [campo('').firma], valore,
+  const attende = (valore, attesa) => Testo.daContenuto({ fase: 'partito', pagina: url, firme: [firma], valore,
     attesa: { da: Date.now(), testo: valore, mandato: true, tolto: false, ...attesa } }, s);
   const richiesta = (testo, x) => Partito.richiesta(s.wc.id, { partita: Date.now(), testo: globalThis.SN_TESTO_SCRITTO.essenziale(testo), ...x });
-  const tenuti = async () => (await leggi(s)).campi.map((c) => c.valore);
+  return {
+    s, firma, giro, attende, richiesta,
+    tenuti: async () => (await Testo.elenco()).testi.map((c) => c.valore),
+    // Scritto, e svuotato dal sito sul gesto d'invio.
+    mandato: async (valore) => {
+      await scrivi(s, [{ firma, valore }]);
+      await scrivi(s, [{ firma, valore: '' }]);
+      await attende(valore, { tolto: true });
+    },
+    respinge: async (valore) => { richiesta(valore, { respinto: true }); await giro(); },
+  };
+}
 
+test('un testo in attesa della prova lascia il disco quando la richiesta riesce, e ci torna se il sito la respinge', async () => {
+  const { s, giro, attende, richiesta, tenuti, mandato, respinge } = inAttesa('attesa.json');
   await scrivi(s, [campo('la torta della nonna')]);
   assert.equal(Testo.tiene(s.wc.id), true);
   await attende('la torta della nonna');
