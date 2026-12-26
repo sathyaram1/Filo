@@ -41,6 +41,7 @@ async function giroSenza(tolti, halt) {
     mkdirSync(resolve(casa, '.claude'), { recursive: true });
     cpSync(resolve(REPO, 'routines', 'roles'), resolve(casa, 'routines', 'roles'), { recursive: true });
     for (const nome of tolti) rmSync(resolve(casa, 'routines', 'roles', nome));
+    if (halt) writeFileSync(resolve(casa, 'routines', 'roles', 'halt.md'), halt, 'utf8');
     const altrove = resolve(casa, 'altrove.git');
     const git = (args) => execFileSync('git', args, { cwd: casa, stdio: 'ignore' });
     execFileSync('git', ['init', '-q', '--bare', altrove]);
