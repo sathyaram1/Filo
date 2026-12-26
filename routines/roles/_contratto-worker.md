@@ -93,8 +93,7 @@ manutentore lo sblocca. Un comando negato dal controllo dei permessi non si ripr
 
 ## Alla fine
 
-1. `node scripts/routine-channel.mjs domanda --biglietto <biglietto>` stampa la domanda di fine sessione e il comando
-   per rispondere; «niente» va bene. Se non arriva, prosegui.
+<!-- includi: _domanda-fine-sessione.md -->
 2. Il rilascio, `node scripts/routine-channel.mjs release <biglietto> --role <ruolo>`. Solo 0 vuol dire rilasciato.
 
 All'avviso «LIMITE DELLA SESSIONE» non cominciare niente che non finisca in tempo: consegna il piano aggiornato (con le
