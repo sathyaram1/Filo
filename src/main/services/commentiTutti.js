@@ -305,7 +305,7 @@ async function componi(racc, { modo, domanda, segnale, origin, avanzamento }) {
   if (intero.length <= TETTO_TESTO) return fatto(intero, !daCommenti ? '' : completo ? 'Qui sotto ci sono tutti.' : 'Qui sotto c\'è ognuno di quelli raccolti.', MODO_TUTTI);
 
   const soloVotati = (premessa = '') => {
-    if (!daCommenti) return fatto(intero.slice(0, TETTO_TESTO), `${premessa}Qui sotto ci sono i primi ${TETTO_TESTO} caratteri su ${intero.length}: dillo all'utente.`, 'votati');
+    if (!daCommenti) return fatto(intero.slice(0, TETTO_TESTO), `${premessa}Qui sotto ci sono i primi ${TETTO_TESTO} caratteri su ${intero.length}: dillo all'utente.`, MODI().VOTATI);
     const v = R().piuVotati(commenti, TETTO_TESTO);
     return fatto(v.testo, `${premessa}Qui sotto ci sono solo ${quanti(v.presi, 'commento', 'commenti')}, ${v.conVoti ? 'i più votati' : 'scelti fra quelli con più risposte'}: `
       + 'se la domanda riguarda tutti, di\' che gli altri non li hai letti.', 'votati');
