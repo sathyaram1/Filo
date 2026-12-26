@@ -27,7 +27,7 @@
 //   verifica indipendente non si salta — un controllo che si può saltare
 //   finisce saltato proprio nei casi in cui serviva.
 //
-// LA FUSIONE NON LA FA PIÙ QUESTA MACCHINA (docs/SPEC-RIDISEGNO-MAX.md §10)
+// LA FUSIONE NON LA FA PIÙ QUESTA MACCHINA
 //   Fino al 2026-08-20 questo script fondeva e pubblicava da qui, con le
 //   credenziali dell'owner. Ma su questa macchina gira un LLM che legge testo
 //   scritto da sconosciuti: finché una credenziale capace di scrivere sul ramo
