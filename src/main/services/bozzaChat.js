@@ -125,7 +125,7 @@ function delTurno(scheda, testo, { signal } = {}) {
 }
 
 module.exports = {
-  crea, sembraSegreto, livelloConsente, delTurno,
+  crea, sembraSegreto, livelloConsente, siPrepara, delTurno,
   prepara: (scheda, testo) => app().prepara(scheda, testo),
   scarta: (scheda) => app().scarta(scheda),
 };
