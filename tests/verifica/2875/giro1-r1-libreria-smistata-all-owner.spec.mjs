@@ -28,5 +28,6 @@ test('r1 lo smistamento manda la richiesta di una libreria al passo che la pubbl
 
 test('r1 il manutentore sa che una libreria nuova la decide l\'owner', () => {
   const piatto = ruolo('manutentore').replace(/\s+/g, ' ');
-  expect(piatto).toMatch(/\blibreri[ae]\b[^.]*\bowner\b|\bowner\b[^.]*\blibreri[ae]\b/i);
+  const detto = /\blibreri[ae]\b[^.]*\bowner\b|\bowner\b[^.]*\blibreri[ae]\b/i.test(piatto);
+  expect(detto, 'il ruolo del manutentore nomina le librerie nuove come scelta dell\'owner').toBe(true);
 });
