@@ -98,6 +98,16 @@ test('#3034: quanto manca, fila corta coi da giudicare, i fermi con l’età, gl
   assert.match(righeFila({ accesa: true, lavori: [], corta: { posti: 2 } }).join('\n'), /da giudicare: -\./, 'un conto che non si sa è un trattino');
 });
 
+test('#4034: i posti vuoti per il tetto del giro stanno sotto la testa, col numero e le voci; senza, niente riga', () => {
+  const NOW = Date.parse('2026-12-26T12:00:00Z');
+  const base = { accesa: true, tetto: 200, inFila: 120, emergenze: 0, posti: 15, lavori: [] };
+  const righe = righeFila({ ...base, tettoGiro: { atMs: NOW - 3 * 60000, tetto: 15, vuoti: 12, voci: { normale: 10, server: 2 } } }, NOW);
+  assert.match(righe[0], /posti liberi 15/);
+  assert.equal(righe[1], 'Posti rimasti vuoti per il tetto del giro (3 min fa): 12; un giro accende al più 15 sessioni per routine, il resto parte al prossimo. Accensioni rimandate per voce: normale 10, server 2.');
+  assert.equal(righeFila(base, NOW).length, 1);
+  assert.match(righeFila({ ...base, tettoGiro: { vuoti: null } }, NOW)[1], /\(-\): -; un giro accende al più - sessioni/, 'un numero che non si sa è un trattino');
+});
+
 test('#3043: la testa della fila porta la sua lunghezza in giorni, quella dell\'ultimo lavoro', () => {
   const f = { accesa: true, tetto: 200, inFila: 2, emergenze: 0, posti: 0, fusioniAlGiorno: 4,
     lavori: [{ numero: '1', priorita: 2, parte: true, davanti: 0, giorni: 0 }, { numero: '2', priorita: 2, perche: 'posti finiti', davanti: 1, giorni: 0.3 }] };
