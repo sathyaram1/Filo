@@ -559,9 +559,7 @@
         if (comando) return (!contenuto && (DICE_IN_FILA_RE.test(p) || PAROLE_IN_FILA_RE.test(p))) || conta(p);
         const seguito = dopoUnVerbo(p, INFINITO_IN_TESTA_RE, titoli) ? 'si' : seguitoDelComando(p, nomePrima);
         dopoUnNome = seguito === 'nudo';
-        const s = p.replace(PRIMA_DEL_SEGUITO_RE, '');
         if (i > primo && (QUALITA_RE.test(s) || (elenco && NOME_COL_SUO_ARTICOLO_RE.test(s) && !cheParte(s, titoli)))) return false;
-        const prima = i ? parti[i - 1].p : '';
         if (UN_ALTRA_RE.test(s) || (A_UN_ORA_RE.test(s) && A_UN_ORA_RE.test(prima)) || (unoPerNome && VERSO_UN_POSTO_RE.test(s))) {
           diFilo += 1;
           return false;
