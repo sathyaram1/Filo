@@ -474,6 +474,13 @@ function emitModule({ docs, glossary }) {
   }
   function conNota() { return NAV.filter((n) => n.nota).map((n) => ({ ...n })); }
 
+  // Come si chiama il modello di una funzione nominata in un documento: il nome scritto finché è quello di serie, se no
+  // l'id di quello in uso, come lo mostrano le Opzioni.
+  function nomeModello(voce, inUso) {
+    const id = String(inUso || '').trim();
+    return !id || id.toLowerCase().indexOf(String(voce.diSerie).toLowerCase()) === 0 ? voce.nome : id;
+  }
+
   // Testo per l'agente. Senza id torna l'indice dei documenti disponibili, così
   // può scegliere quale leggere invece di indovinare. Con un id che NON esiste
   // lo dice in chiaro, nominandolo: prima tornava l'elenco e basta, che a valle
