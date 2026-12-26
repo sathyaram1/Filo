@@ -101,8 +101,8 @@
     const h = (el.getAttribute('href') || '').trim();
     if (!h || h.startsWith('#') || /^javascript:/i.test(h)) return '';
     try {
-      const qui = new URL((el.ownerDocument && el.ownerDocument.location.href) || 'https://pagina.invalid/');
-      const la = new URL(h, (el.ownerDocument && el.ownerDocument.baseURI) || qui);
+      const qui = new URL(el.ownerDocument.location.href);
+      const la = new URL(h, el.ownerDocument.baseURI);
       if (la.origin !== qui.origin) return null;
       const conAncora = !!la.hash;
       la.hash = '';
