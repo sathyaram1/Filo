@@ -37,6 +37,25 @@ test('coi valori predefiniti ogni worker, dopo il comando, corre spec Electron: 
   assert.deepEqual(passiWorker('x', [], { indice: 1, paralleli: 1, env: {} }).passi.length, 1, '--spec vuoto: solo il comando');
 });
 
+test('#3928: il ramo della misura porta una differenza da main, o finish:check salterebbe unit e prove importanti', () => {
+  const dir = cartellaTemporanea('misura-k-ramo-');
+  const git = (...args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  const uguale = () => mainUgualeAlRamo({ base: 'origin/main', sha: git('rev-parse', 'HEAD'), fetchOk: true, remoteRefOk: true, git: gitIn(dir) });
+  try {
+    git('init', '-q', '--initial-branch=main');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-q', '--allow-empty', '-m', 'inizio');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    assert.notEqual(uguale(), '', 'il clone fermo su main è il caso che si salta');
+    for (const giro of [1, 2]) {
+      assert.equal(apriRamoDellaMisura(dir, 'origin/main'), '', `giro ${giro}`);
+      assert.equal(uguale(), '', `giro ${giro}`);
+      assert.equal(git('status', '--porcelain'), '');
+    }
+    assert.notEqual(apriRamoDellaMisura(dir, 'origin/non-esiste'), '', 'un ramo che non si apre ferma la misura col motivo');
+  } finally { togliCartella(dir); }
+  assert.deepEqual(specsForChangedFiles([SEGNO_MISURA], SPEC_FILE), [], 'il segno non sceglie spec: li mette la misura');
+});
+
 test('gli spec della misura esistono e non stanno fra i rossi noti', () => {
   assert.deepEqual(SPEC_FILE.filter((f) => !existsSync(resolve(ROOT, f))), []);
   const noti = new Set(rossiNotiDa(JSON.parse(readFileSync(resolve(ROOT, 'tests', 'rossi-noti.json'), 'utf8'))));
