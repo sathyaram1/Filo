@@ -328,6 +328,7 @@
     let q = '';
     let aperto = false;
     let ignoto = false;
+    let citato = false;
     const chiudi = () => {
       if (cur || aperto) {
         // `%NOME%` si espande in cmd anche fra virgolette; `+%H:%M` è il formato di `date`.
