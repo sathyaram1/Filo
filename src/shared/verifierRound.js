@@ -880,7 +880,7 @@
       if (voci.length > MAX_VOCI_MOTIVO) return { ok: false, errore: `${voci.length} voci nel motivo, il massimo è ${MAX_VOCI_MOTIVO}.` };
       const lunga = voci.find((s) => s.length > 300);
       if (lunga) return { ok: false, errore: `Una voce del motivo supera i 300 caratteri: "${lunga.slice(0, 40)}…".` };
-      return { ok: true, motivo: { tipo, [campo]: voci } };
+      return { ok: true, motivo: { tipo, file: voci } };
     };
     if (MOTIVI_CORRETTORE[tipo] === 'file') {
       // Fra parentesi c'è una nota, non dei file: «a, b (ramo del server)» contava tre file di codice in più, e un giro
