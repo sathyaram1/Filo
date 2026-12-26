@@ -251,7 +251,7 @@ test('un comando che non chiude il turno riparte con la preparazione intera, sen
   const page = await home(app);
   await semina(app, [...VECCHIE, { id: 'recente', oreFa: 3, scambi: [['come si chiama il mio gatto?', 'Briciola.']] }]);
   // La ricerca lenta tiene ferma la preparazione: la corsia arriva prima che il modello sia chiamato.
-  await prepara(app, { giri: [{ text: 'Il timer è partito, e il gatto è Briciola.' }], corsia: { intenzione: 'timer', famiglie: ['promemoria'] }, vettoriMs: 2500 });
+  await prepara(app, { giri: [{ text: 'Il timer è partito, e il gatto è Briciola.' }], corsia: { intenzione: 'timer', famiglie: ['promemoria'], cose: 2, parole: true }, vettoriMs: 2500 });
   await chiedi(page, 'metti un timer di 10 minuti, e come si chiama il mio gatto?');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'il gatto è Briciola' })).toBeVisible({ timeout: 15_000 });
   expect(await timer(app)).toBe(1);
