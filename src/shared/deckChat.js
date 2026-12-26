@@ -101,7 +101,7 @@
   }
 
   // Solo DATI: lo stato di vista (lista aperta, ragionamento aperto, «già aggiunte» che si ricava dal mazzo di
-  // adesso) non si conserva, così alla riapertura le liste vecchie sono chiuse e l'ultima aperta (§3.3). Il turno
+  // adesso) non si conserva, così alla riapertura le liste vecchie sono chiuse e l'ultima aperta. Il turno
   // (`turn`) è l'identità di una risposta: chi la completa, la riprova o ne salva i nomi la ritrova da lì. Una
   // risposta in volo senza turno non ha nessuno che la aspetti: è interrotta.
   function cleanMessage(m) {
