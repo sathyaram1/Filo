@@ -6,7 +6,7 @@ import { apreEScrive, riquadro, T, valore } from '../../helpers/riquadroCommenti
 
 test.describe.configure({ mode: 'parallel' });
 const PUBBLICA = '<button id="p">Pubblica</button>';
-const respinto = (prima) => `su('p', async () => { const t = leggi(); ${prima}; await dorme(1500); await spedisci(t, NO); stato('Non pubblicato, riprova'); });`;
+const RESPINTO = "su('p', async () => { const t = leggi(); chiudi(); await dorme(1500); await spedisci(t, NO); stato('Non pubblicato, riprova'); });";
 
 for (const campo of ['editor', 'textarea']) {
   test(`r2 ${campo}: il riquadro si chiude, il sito respinge, lo si riapre senza ricaricare: il commento c'è`, async ({ app, openTab, testServer }) => {
