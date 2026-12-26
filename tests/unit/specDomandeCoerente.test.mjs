@@ -206,12 +206,12 @@ test('il controllo sul manutentore conta le sue sessioni chiuse bene, e la sua d
   assert.doesNotMatch(sezione('### 4.3').replace(/\s+/g, ' '), /scrivere nel taccuino da 26 ore/);
   assert.match(sezione('### 4.3').replace(/\s+/g, ' '), /conta le sue sessioni chiuse bene, non le scritture nel taccuino/);
   assert.match(sezione('### 3.3').replace(/\s+/g, ' '), /`attendi`.{0,250}tranne mentre è ferma su un guasto suo/);
-  assert.match(sezione('### 3.5').replace(/\s+/g, ' '), /Quella del controllo sul manutentore non passa di qui: va diretta all'owner \(docs\/SPEC-MANUTENTORE\.md § 7\)/);
+  assert.match(sezione('### 3.5').replace(/\s+/g, ' '), /Quella del controllo sul manutentore non passa di qui: va diretta all'owner/);
 });
 
-// La soglia del controllo sul manutentore vive solo in SPEC-MANUTENTORE § 7: una copia altrove resta indietro, e lo
-// smistamento che riconoscesse la domanda dal numero la tratterebbe da guasto al primo cambio.
-test('la soglia del controllo sul manutentore è scritta in un posto solo', () => {
+// La soglia del controllo sul manutentore vive solo nel server: una copia altrove resta indietro, e lo smistamento che
+// riconoscesse la domanda dal numero la tratterebbe da guasto al primo cambio.
+test('la soglia del controllo sul manutentore non è copiata nei testi', () => {
   const soglia = /\b\d+\s*ore\b[^.]{0,60}(chiu[sd]\w* bene|taccuino)|(chiu[sd]\w* bene|taccuino)[^.]{0,60}\b\d+\s*ore\b|controllo delle \d+ ore/;
   for (const f of ['SPEC-DOMANDE.md', 'FEEDBACK-STATES.md', join('routines', 'roles', 'smistamento.md'), join('routines', 'roles', 'manutentore.md')]) {
     assert.doesNotMatch(readFileSync(join(ROOT, f), 'utf8').replace(/\s+/g, ' '), soglia, f);
