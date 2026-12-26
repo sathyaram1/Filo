@@ -1,6 +1,6 @@
 // Il preload delle pagine web in un file solo: nella sandbox di Chromium `require` conosce solo electron, events,
 // timers e url, quindi i moduli che page-preload.js richiede, e i fogli che i content script leggono, viaggiano dentro.
-// Regole: patterns/il-preload-delle-pagine-web-gira-in-sandbox.md; sentinella tests/unit/preloadPacchetto.test.mjs.
+// Sentinella: tests/unit/preloadPacchetto.test.mjs.
 
 'use strict';
 
