@@ -77,7 +77,8 @@ fun PaginaDiProva() {
     val bozza = remember { Bozza() }
     AmbienteFilo(bozza) {
         val ambiente = LocalAmbiente.current
-        LaunchedEffect(Unit) { ambiente.apri(MenuDiProva, Rect(620f, 2050f, 800f, 2200f)) }
+        // Durante la composizione e non in un effetto: chi disegna l'immagine non ne fa una seconda.
+        remember { ambiente.apri(MenuDiProva, Rect(560f, 1800f, 800f, 2000f)) }
         Column(Modifier.fillMaxSize().padding(16.dp), Arrangement.spacedBy(8.dp)) {
             Messaggi()
             Spacer(Modifier.weight(1f))
