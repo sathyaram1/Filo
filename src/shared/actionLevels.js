@@ -831,6 +831,18 @@
           testo ? cit(testo) : '(vuoto)'];
       },
     },
+    // Senza id elenca soltanto. Con l'id ferma un lavoro in corso e non si rimette: per tornare indietro si rimanda.
+    // Titolo e numero li scrive il main (azioni/segnalazioni.js), mai il modello.
+    RITIRA_FEEDBACK: {
+      costo: (a) => (a && a.id ? 2 : 0),
+      campo: null,
+      describe: (a) => {
+        if (!a || !a.id) return 'Guardare le segnalazioni che hai mandato';
+        return [`Ritirare la segnalazione ${a._num ? `#${a._num} ` : ''}`, cit(a._titolo || 'senza testo'),
+          '\nSe qualcuno ci sta lavorando, si ferma. Resta nel tuo elenco come «ritirata».'];
+      },
+      describeDone: (a) => (a && a.id ? `Ritirata la segnalazione ${a._num ? `#${a._num} ` : ''}«${a._titolo || 'senza testo'}»` : 'Guardate le tue segnalazioni'),
+    },
     CERCA_WEB: {
       // Cercare è leggere, e il risultato resta in chat → costo 0. ECCEZIONE anti-esfiltrazione: se
       // la query trasporta FUORI un segreto (memoria, o ciò che il modello ha
