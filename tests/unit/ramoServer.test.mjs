@@ -452,7 +452,7 @@ test('una verifica senza commit del server: server:fondi non fonde la punta che 
   commit(altro, 'functions/nuovo.js', 'mai verificato\n', 'spinto da fuori');
   const r = await fondi(sc, sc.work, () => g(altro, 'push', '-q', 'origin', `refs/heads/${RAMO}:refs/heads/${RAMO}`));
   assert.equal(r.k, 1, r.testo);
-  assert.deepEqual(r.passati, [], 'lo strumento del server non parte');
+  assert.deepEqual(r.passati, [], 'al cancello non si chiede');
   assert.match(r.testo, /la sua verifica non comprende commit del server[\s\S]*Non ho toccato niente/);
   assert.equal(mainDelServer(sc), prima);
 });
