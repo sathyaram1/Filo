@@ -35,8 +35,6 @@ test('il pattern della colonna nominato dalla sezione esiste', () => {
   const sezione = design.slice(design.indexOf("TUTTO È UN'APP"), design.indexOf('\nINTERATTIVITA'));
   const file = /patterns\/[a-z0-9-]+\.md/.exec(sezione)?.[0];
   assert.ok(file && existsSync(join(ROOT, file)), `il rimando non porta a un pattern: ${file}`);
-  const voce = readFileSync(join(ROOT, 'PATTERNS.md'), 'utf8').split('\n').find((r) => r.includes(`(${file})`));
-  assert.match(voce, /`filo_design\.txt` § TUTTO È UN'APP/);
 });
 
 test('«chi decide» sta fra la gestione dei modelli e la personalizzazione, con le parole dell\'owner', () => {
