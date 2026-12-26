@@ -298,7 +298,7 @@
       } else {
         if (!prezzo) return nonNota('modello', 'OpenRouter non elenca un prezzo per questo modello: Filo non stima il costo senza.');
         const token = tokenTipici(action, c.registro);
-        usd = costoUsd(prezzo, token);
+        usd = costoUsd(prezzo, token) * chiamate;
         fonte = token.fonte;
       }
     }
