@@ -1,5 +1,5 @@
 // Il registro delle novità letto dal sorgente, senza eseguirlo, e le righe di un ramo unite a quello di main (#2543):
-// la regola che la prova degli unit sulla fusione e il server applicano uguale. Niente dipendenze né globali dell'app:
+// la regola che finish:check e il server applicano uguale. Niente dipendenze né globali dell'app:
 // il server la incorpora (bake). Sentinelle: tests/unit/novitaFusione.test.mjs, tests/unit/novitaInCima.test.mjs.
 
 (function (global) {
