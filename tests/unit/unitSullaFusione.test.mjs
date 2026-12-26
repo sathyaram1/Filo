@@ -212,7 +212,7 @@ test('prova vera: main dentro il ramo, verde, conflitto', () => {
   try {
     const dentro = r.ramo('claude/dentro', () => r.scrivi('nuovo.txt', 'x\n'));
     const p0 = provaIn(r, dentro);
-    assert.equal(p0.esito, 'main_contenuto');
+    assert.deepEqual([p0.esito, p0.contenuto], ['verde', true]);
     r.suMain(() => r.scrivi('altro.txt', 'y\n'));
     r.ok(['checkout', '-q', 'claude/dentro']);
     const p1 = provaIn(r, dentro);
