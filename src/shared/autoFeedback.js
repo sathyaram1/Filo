@@ -472,7 +472,7 @@
       return !!prima && (azioneIn(prima, titoli) || nominaSolo(prima, titoli));
     };
     // «…, se è possibile» è cortesia qui come in una richiesta: da sola non richiama il modello.
-    const cortesia = (t) => SOLO_CORTESIA_RE.test(t) || !senzaCortesia(t.replace(/ɛ/g, 'e')).trim();
+    const cortesia = (t) => nonChiede(t) ||!senzaCortesia(t.replace(/ɛ/g, 'e')).trim();
     const frasi = norm.split(/(?<=[.!?;])\s+|\n+/).map((f) => f.replace(/[.!?;\s]+$/, '').trim()).filter((f) => /[\p{L}\p{N}]/u.test(f) && !cortesia(f));
     const inParti = frasi.map((f) => f.split(/[,:]\s+|,(?=[a-z])|\s+(?:e|ed|ma|poi|pero|anzi|invece|quindi|infine|inoltre|&|\+)\s+/).map((p) => p.trim()).filter((p) => /[\p{L}\p{N}]/u.test(p))
       .map((p) => ({ p, comando: eComando(p), parole: VUOLE_PAROLE_RE.test(p) })));
@@ -496,9 +496,16 @@
       if (primo < 0) return true;
       const contenuto = PORTA_CONTENUTO_RE.test(parti[primo].p);
       let dopoUnNome = false;
+      let unoPerNome = false;
+      let elenco = false;
       return parti.some(({ p, comando, parole }, i) => {
         const nomePrima = dopoUnNome;
-        dopoUnNome = comando && finisceNudo(p);
+        // Un nome da solo può essere metà di una coppia: «romeo e giulietta».
+        dopoUnNome = comando && (finisceNudo(p) || !/\s/.test(p));
+        if (comando) {
+          unoPerNome = UNO_PER_NOME_RE.test(p);
+          elenco = SU_TUTTO_L_ELENCO_RE.test(p) && !cheParte(p, titoli);
+        }
         if (VUOLE_SAPERE_RE.test(p)) return true;
         if (cortesia(p)) return false;
         if (contenuto && i > primo) {
