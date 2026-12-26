@@ -167,11 +167,11 @@ osservato. Minimi per tipo di modifica:
   (`tests/_audit-<cosa>.spec.mjs`, ignorato da git);
 - **modifica visiva** → in più `npm run test:shoot -- "<scenario>"` e GUARDA lo
   screenshot (`tests/agent/.out/`);
-- **la suite completa non la lancia nessuno**: gira in GitHub a ogni fusione su
-  main. Al suo posto, prima di consegnare, `npm run finish:check`: unit, spec
-  delle aree toccate e prove importanti (`npm run test:importanti`, rosse sopra
-  i 4 minuti; l'elenco lo cambiano solo l'owner e il manutentore). Una
-  regressione resta di chi la introduce: se ne temi una, lancia quello spec.
+- **la suite completa non la lancia nessuno**: gira in GitHub a ogni fusione.
+  Al suo posto, prima di consegnare, `npm run finish:check`: unit, spec delle
+  aree toccate e prove importanti (`npm run test:importanti`, rosse sopra i 4
+  minuti; l'elenco lo cambiano solo owner e manutentore). Una regressione resta
+  di chi la introduce: se ne temi una, lancia quello spec.
 
 **Eseguire non vuol dire lasciare una prova.** Resta nel repo solo quella che
 risponde in una riga a: «quale guasto che un utente noterebbe, o che tocca
