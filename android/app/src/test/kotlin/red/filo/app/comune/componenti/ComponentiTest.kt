@@ -182,4 +182,32 @@ class ComponentiTest {
         schermo.onNodeWithText("bussola").performClick()
         assertEquals(listOf("aperta"), fatti)
     }
+
+    @Test
+    fun `il menu della barra si apre da vuota, col dito e dalla lettura dello schermo, e con del testo no`() {
+        val incolla = Menu(SCRIVI_A_FILO, voci = listOf(VoceDiMenu("Incolla e chiedi") { fatti += "incollata" }))
+        mostra { Column(Modifier.padding(top = 300.dp)) { Barra(bozza, {}, menu = incolla) } }
+        val campo = schermo.onNode(hasSetTextAction())
+        campo.performTouchInput { longClick() }
+        schermo.onNodeWithText("Incolla e chiedi").performClick()
+        assertEquals(listOf("incollata"), fatti)
+        schermo.runOnUiThread { campo.fetchSemanticsNode().config[SemanticsActions.CustomActions].single().action() }
+        schermo.onNodeWithText("Incolla e chiedi").performClick()
+        campo.performClick()
+        campo.assertIsFocused()
+        campo.performTextInput("ciao")
+        campo.performTouchInput { longClick() }
+        nonCE("Incolla e chiedi")
+    }
+
+    @Test
+    fun `l'icona di un'app arriva dal telefono, e quella di un'app che non c'è resta vuota`() {
+        var icona by mutableStateOf<Icona>(Icona.App(schermo.activity.packageName))
+        var immagine: Painter? = null
+        mostra { immagine = Icone.immagine(icona) }
+        schermo.waitUntil(5_000) { immagine != null }
+        schermo.runOnUiThread { icona = Icona.App("red.filo.inventata") }
+        schermo.waitForIdle()
+        assertNull(immagine)
+    }
 }
