@@ -8,6 +8,6 @@ credenziali?» sono due controlli diversi. Lo stesso indirizzo non diventa nemme
 nel punto che serve tutti e due gli usi.
 
 **Perché.** Su `storage.googleapis.com` chiunque ha un suo deposito: col solo host il token dell'owner
-partiva anche verso quello di un estraneo.
+poteva partire verso quello di un estraneo.
 
 **Quando.** Si attacca un token, un cookie o una chiave a un indirizzo che sta in un documento.
