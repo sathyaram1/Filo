@@ -1119,8 +1119,7 @@ registrato). Se la richiesta cade, il lavoro non resta fermo per sempre (#256, #
   un'ora senza semaforo vivo e senza domanda che blocca. L'ora parte dal più recente fra
   il verdetto (`secauditAt`, o il salto dell'owner; un verdetto senza ora conta come
   vecchio), l'ultimo tentativo e il sì dell'owner ai file protetti del server. Chi
-  aspetta il server non è fermo, salvo l'attesa degli unit che nessuno muove da tre ore
-  e l'attesa del PC. Al massimo cinque per giro, i più vecchi prima;
+  aspetta il giro delle fusioni non è fermo. Al massimo cinque per volta, i più vecchi prima;
 - già fuso ma mai chiuso → `done` senza chiedere niente (un lavoro server con la parte
   del server ancora fuori no: lo porta il cancello del server);
 - gli altri: il recupero **riaccende la prova degli unit**, col posto in fila di quando
