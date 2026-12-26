@@ -355,7 +355,7 @@
     if (prog === 'cp' || prog === 'mv' || prog === 'ln' || prog === 'install') {
       // cp del Mac (e di BSD) di una cartella con la barra in coda copia il contenuto, non la cartella.
       const contenuto = !c.win && c.maiuscole && prog === 'cp' ? (s) => /\/$/.test(s) : null;
-      return lettureposix(prog, testi, c).flatMap((r) => {
+      return letturePosix(prog, testi, c).flatMap((r) => {
         if (prog === 'install' && r.cartelle) return [];
         const opz = { maiDentro: r.maiDentro, intero: r.intero, contenuto };
         if (r.target != null) return posa(r.ops, r.target, c, { ...opz, ...qui });
