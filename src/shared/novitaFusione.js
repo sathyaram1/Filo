@@ -251,6 +251,19 @@
     return { ok: true, modifiche, featuresPrimaDiFixes };
   }
 
+  // ── Il numero di segnalazione di una riga ──
+
+  // La forma sola (#3367): un intero positivo, o un elenco da 1 a SEGNALAZIONI_MAX interi positivi diversi, uno per
+  // segnalazione assorbita da un pacchetto (#2270). La usa il server che accetta la riscrittura del redattore; registro e
+  // pubblicazione, che non importano niente, ne portano una copia confrontata caso per caso in tests/unit/releaseNovita.test.mjs.
+  // Il tetto è quello delle unite di un pacchetto (test del server).
+  const SEGNALAZIONI_MAX = 20;
+  function segnalazioneValida(s) {
+    if (Number.isInteger(s)) return s > 0;
+    return Array.isArray(s) && s.length >= 1 && s.length <= SEGNALAZIONI_MAX && s.every((n) => Number.isInteger(n) && n > 0)
+      && new Set(s).size === s.length;
+  }
+
   // ── Le righe del ramo unite al registro di main ──
 
   // Una riga che si sposta è un dato e solo un dato: una stringa su una riga, o { testo, segnalazione } col numero o
@@ -448,5 +461,6 @@
     confrontaVersioni, prossimaVersione,
     chiaviDoppie, testoChiaviDoppie, mappaSorgente, tagliaElemento, applica, rientro, modificheInCima,
     rigaDiDati, aggiunteSottoUscite, sottoUscite, decidiUnione, uniscaNovita,
+    SEGNALAZIONI_MAX, segnalazioneValida,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

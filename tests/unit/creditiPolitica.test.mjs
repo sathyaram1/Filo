@@ -73,10 +73,10 @@ beforeEach(() => {
 afterEach(() => { delete globalThis.SN_WALLET_MAIN; global.fetch = realFetch; });
 
 test('le categorie di testo e voce: Anthropic, pesi aperti (gpt-oss compreso), modelli stretti per nome; il resto no', () => {
-  for (const m of [APERTO, CLAUDE, '~anthropic/claude-sonnet-latest', JEV, 'openai/gpt-oss-120b', 'hexgrad/kokoro-82m', 'openai/whisper-large-v3-turbo', 'moonshotai/kimi-k3']) {
+  for (const m of [APERTO, CLAUDE, '~anthropic/claude-sonnet-latest', JEV, 'perplexity/pplx-decider-v1.2', '~perplexity/pplx-decider-latest', 'openai/gpt-oss-120b', 'hexgrad/kokoro-82m', 'openai/whisper-large-v3-turbo', 'moonshotai/kimi-k3']) {
     assert.equal(C.creditsAllowModel(m), true, m);
   }
-  for (const m of [CHIUSO, 'amazon/nova-pro-v1', 'perplexity/sonar', 'deepgram/aura-2', 'google/gemini-3.1-flash-lite-preview', 'x-ai/grok-4']) {
+  for (const m of [CHIUSO, 'amazon/nova-pro-v1', 'perplexity/sonar', 'perplexity/sonar-pro', 'perplexity/pplx-deciderone-1', 'deepgram/aura-2', 'google/gemini-3.1-flash-lite-preview', 'x-ai/grok-4']) {
     assert.equal(C.creditsAllowModel(m), false, m);
   }
   assert.equal(C.creditsAllowModel('acme/modello-x', 'open'), true, 'la voce del registro dichiarata aperta vince sul nome');

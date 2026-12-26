@@ -781,6 +781,8 @@
     DEFAULT_MODELS_PUBLIC: 'default_models_public',
     // Broadcast alle pagine filo:// quando la config condivisa letta in sottofondo è cambiata (#1094): si richiede la PUBLIC.
     DEFAULT_MODELS_CHANGED: 'default_models_changed',
+    // Il classificatore della corsia veloce in uso, come lo nomina la pagina sulla privacy. → { ok, nome }
+    CORSIA_NOME_IN_USO: 'corsia_nome_in_uso',
     // Config «modelli di supporto» (admin-only): un campo per slot, valore = stringa catena, più
     // `judgeRegistry`. La chiave OpenRouter dei giudici è separata: GET dice solo se c'è.
     SUPPORT_MODELS_GET: 'support_models_get',      // → { ok, models } | { ok:false, error }
@@ -1351,6 +1353,8 @@
     FILO_PAUSE_TIMER: 'filo_pause_timer',          // { id } — mette in pausa un timer (congela il conto alla rovescia)
     FILO_RESUME_TIMER: 'filo_resume_timer',        // { id } — riprende un timer in pausa
     FILO_STOP_TIMER_ALARM: 'filo_stop_timer_alarm', // { id } — silenzia/rimuove un timer che sta suonando
+    FILO_SNOOZE_TIMER: 'filo_snooze_timer',        // { id, minuti } — #2097: smette di suonare e risuona fra `minuti`
+    FILO_REPEAT_TIMER: 'filo_repeat_timer',        // { id } — #2097: il timer riparte con la sua durata
     FILO_GET_NOTIFICATIONS: 'filo_get_notifications',
     FILO_DISMISS_NOTIFICATION: 'filo_dismiss_notification', // { id }
     // #811 — «Non dirmelo più» sull'avviso che consiglia un livello di autonomia: lo spegne e chiude l'avviso. { id } → { ok }

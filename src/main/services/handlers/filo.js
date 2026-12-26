@@ -948,6 +948,20 @@ module.exports = function register(on, ctx) {
     return { ok: true, timers: list };
   }));
 
+  // #2097 — dalla suoneria (tasto destro sull'avviso, carta della home). Le stesse strade a parole: MODIFICA_SVEGLIA.
+  on(MSG.FILO_SNOOZE_TIMER, soloFilo(async (msg) => {
+    const { minuti = 0 } = globalThis.SN_ESITO.ripartenza({ posponi: msg.minuti }) || {};
+    const r = await FiloMem.ripartiTimer(String(msg.id || ''), { ms: minuti * 60_000 });
+    broadcastLiveUpdate();
+    return { ok: !!r.timer, timers: r.list };
+  }));
+
+  on(MSG.FILO_REPEAT_TIMER, soloFilo(async (msg) => {
+    const r = await FiloMem.ripartiTimer(String(msg.id || ''), { ripeti: true });
+    broadcastLiveUpdate();
+    return { ok: !!r.timer, timers: r.list };
+  }));
+
   on(MSG.FILO_GET_NOTIFICATIONS, soloFilo(async () => ({
     ok: true, notifications: require('../../updater').conStatoAggiornamento(await FiloMem.listNotifications()),
   })));

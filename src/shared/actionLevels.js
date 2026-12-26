@@ -39,6 +39,7 @@
     const n = D.nomeZona(z);
     return `${n.in} ${n.nome}`;
   }
+  const comandoFinestra = (a) => String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim().toLowerCase();
   const elenco = (voci) => ({ elenco: voci.map(String) });
   // #575 — quello che il motore riporta da una pagina l'ha scritto il sito: fonte d'autore ignoto, come una pagina letta.
   const fonteAgita = (a, out) => (out && out.paginaAgita && out.testo
@@ -377,6 +378,9 @@
   function targetCount(action) {
     return Array.isArray(action && action._targets) ? action._targets.length : null;
   }
+  // La sola voce presa, scritta dal main («Timer “Pasta”»): dice chi anche quando l'utente non l'ha nominato.
+  const unaVoce = (list) => (list.length === 1 && typeof list[0] === 'string' && list[0]
+    ? list[0].charAt(0).toLowerCase() + list[0].slice(1) : '');
   function wantsAll(action) {
     const v = action && (action.tutte ?? action.tutti ?? action.all);
     if (v === true) return true;
@@ -857,6 +861,15 @@
       campo: null,
       describe: (a) => {
         const list = targetList(a);
+        // #2097 — Posponi e Ripeti: un numero e un sì, mai testo del modello.
+        const come = global.SN_ESITO.ripartenza(a);
+        if (come) {
+          const ripartire = come.ripeti ? ' con la stessa durata' : come.minuti === 1 ? ' di un minuto' : ` di ${come.minuti} minuti`;
+          const verbo = come.ripeti ? 'far ripartire' : 'posporre';
+          return list.length > 1
+            ? [`Filo sta per ${verbo}${ripartire} queste ${list.length} voci:\n`, elenco(list)]
+            : [verbo.charAt(0).toUpperCase() + verbo.slice(1), ' ', unaVoce(list) || timerRefLabel(a), ripartire];
+        }
         const when = String(a.orario ?? a.time ?? a.at ?? '').trim();
         const rip = repeatLabel(a);
         const dove = when ? ` alle ${when}` : '';
@@ -1832,16 +1845,25 @@
     // ── comandi della finestra / barra di Filo via chat (#419) ────────────────
     // L'agente della home aziona i controlli del browser stesso (schermo intero,
     // riduci a icona, menu Impostazioni/App/Account, home) — la stessa cosa che
-    // sa già fare l'assistente di pagina. Tutti costo 1: azionare un controllo
+    // sa già fare l'assistente di pagina. Costo 1: azionare un controllo
     // della finestra è benigno e completamente reversibile (uno schermo intero si
-    // toglie, un menu si richiude). "close" è ESCLUSO di proposito: l'AI non
-    // chiude la finestra; le schede le chiude CHIUDI_SCHEDE.
+    // toglie, un menu si richiude). Chiudere la finestra o uscire (#2097) porta via anche la chat che l'ha chiesto:
+    // costo 2, così lo conferma l'utente. L'Aiuto accanto alla pagina quei due non li ha.
     COMANDO_FINESTRA: {
-      costo: 1,
+      costo: (a) => (['close', 'quit'].includes(comandoFinestra(a)) ? 2 : 1),
       campo: null,
       describe: (a) => {
-        const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim().toLowerCase();
+        const cmd = comandoFinestra(a);
         const labels = {
+          maximize: 'Ingrandire la finestra di Filo',
+          restore: 'Riportare la finestra di Filo alla misura di prima',
+          normal_window: 'Aprire una finestra normale di Filo',
+          close: 'Chiudere questa finestra di Filo, con le sue schede',
+          quit: 'Uscire da Filo e chiudere tutte le sue finestre',
+          download_pause: 'Mettere in pausa uno scaricamento',
+          download_resume: 'Riprendere uno scaricamento',
+          download_cancel: 'Annullare uno scaricamento',
+          download_link: 'Copiare il collegamento di uno scaricamento',
           fullscreen: 'Mettere o togliere lo schermo intero',
           minimize: 'Ridurre a icona la finestra di Filo',
           home: 'Aprire la home di Filo',
@@ -1857,6 +1879,12 @@
           sidebar_unlock: 'Sbloccare la barra laterale',
         };
         return labels[cmd] || 'Azionare un comando della finestra di Filo';
+      },
+      // Con più scaricamenti vale l'ultimo partito: Filo lo dice, senza il nome del file, che è del sito.
+      describeDone: (a) => {
+        const base = global.SN_ACTION_LEVELS.describe(a);
+        const fra = Number(a && a._output && a._output.fra) || 0;
+        return fra > 1 ? `${base}: l'ultimo partito dei ${fra} possibili` : base;
       },
     },
     // #1615 — le voci del menu dell'account a parole. Entrare e collegare aprono una pagina dove sceglie l'utente (1);
@@ -2472,7 +2500,7 @@
     TIMER: fatta,
     SVEGLIA: fatta,
     CANCELLA_SVEGLIA: fatta,
-    MODIFICA_SVEGLIA: fatta,
+    MODIFICA_SVEGLIA: senza('rifiutate'),
     ZOOM_PAGINA: senza('limitato'),
     // Già tradotta, già all'originale o già al lavoro: lo dice il modello, l'utente aveva chiesto altro. Così su una
     // scheda che non è davanti: l'utente non la vede cambiare.
@@ -2494,7 +2522,7 @@
     IMPOSTA_ESTETICA: fatta,
     // Dove sta il file esportato, e che l'importazione aspetta ancora l'utente, li dice il modello (#1268).
     PULSANTE_PREFERENZE: senza('muto', 'spento', 'percorso', 'sceltaFile'),
-    COMANDO_FINESTRA: senza('already'),
+    COMANDO_FINESTRA: senza('already', 'fra', 'gia'),
     // L'indicatore e il riquadro parlano da sé; una traccia mancante o una registrazione già in corso le dice il modello.
     REGISTRA_SCHERMO: senza('mancanti', 'giaInCorso'),
     PANNELLO_APP: fatta,

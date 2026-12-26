@@ -106,7 +106,7 @@
     lock: v('Blocca', 'lock', 'k', 'tenere aperto', ['tieni aperto', 'blocca', 'sblocca']),
     sendIt: v('Invia', 'mailSend', 'i', 'inviare da solo', ['✓ invia', 'invia da solo']),
     leaveText: v('Lascia', 'typeText', 'l', 'lasciare il testo', ['lascia']),
-    later: v('Rimanda', 'alarm', 'd', 'rimandare', ['rimanda', 'riprendi dopo']),
+    later: v('Rimanda', 'alarm', 'd', 'rimandare', ['rimanda', 'riprendi dopo', 'posponi']),
     gift: v('Regala', 'gift', 'g', 'regalare', ['regala']),
     ignore: v('Ignora', 'blocked', 'i', 'ignorare', ['ignora']),
     history: v('Storico', 'history', 'v', 'vedere le versioni', ['storico']),
@@ -138,6 +138,11 @@
     ads: v('Pubblicità', 'megaphone', '4', 'decidere la pubblicità', ['consenti la pubblicità', 'blocca la pubblicità']),
     blockSite: v('Blocca il sito', 'globeOff', 'b', 'bloccare il sito', ['blocca questo sito']),
     allow: v('Consenti', 'allow', 'a', 'consentire', ['consenti sempre', 'consenti']),
+    // #2097: la finestra dal tasto destro sui suoi pulsanti e sul segno dell'incognito.
+    minimize: v('Riduci', 'minimize', 'n', 'ridurre la finestra', ['riduci la finestra', 'minimizza']),
+    maximize: v('Ingrandisci', 'maximize', 'g', 'ingrandire la finestra', ['ingrandisci', 'massimizza']),
+    newWindow: v('Finestra', 'windowFrame', 'f', 'aprire una finestra', ['apri una finestra normale', 'nuova finestra']),
+    quit: v('Esci', 'esci', 'q', 'uscire da Filo', ['esci da filo']),
   });
 
   // Le etichette che da sole nominano due azioni: chi le scrive dice quale con `verbo` (la sentinella lo pretende).
@@ -152,6 +157,7 @@
     scheda: 'la scheda', schedaNuova: 'la scheda nuova', icona: 'l\'icona', barra: 'la barra laterale', ora: 'l\'ora',
     avviso: 'l\'avviso', avvisi: 'gli avvisi', schermoIntero: 'lo schermo intero', email: 'l\'email proposta',
     scaricamento: 'lo scaricamento', domandaPermesso: 'la domanda del sito', tastiera: 'la tastiera su schermo',
+    suoneria: 'la suoneria', fila: 'la fila delle schede', finestra: 'la finestra', incognito: 'la finestra in incognito',
   });
 
   // Su ogni elemento, quando possono servire: compaiono solo se qui si possono fare (Aiuto acceso, una lettura in corso…).

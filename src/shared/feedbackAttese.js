@@ -394,8 +394,24 @@
     return { unite, illeggibili };
   }
 
+  /**
+   * L'originale `fb` ({ _id, status, unitoIn } in chiaro) è assorbito nel suo pacchetto (#2270, #3367)? Solo se il
+   * pacchetto del rimando (`pacchetto`: { _id, status, resolvedInVersion, unisce }, null se non c'è) lo elenca fra le
+   * unite e non si è chiuso senza fondere (statoAttesa): il rimando da solo restava anche sui genitori del riordino e
+   * sotto un pacchetto archiviato, e nessuna fusione li avrebbe più chiusi. Verificato dall'owner (archived con la
+   * versione) è fuso. La regola sola per Gestione, scheda pubblica, attese e nascita dei pacchetti sul server. PURA.
+   */
+  function assorbito(fb, pacchetto) {
+    const p = String((fb && fb.unitoIn) || '').trim();
+    const stato = String((fb && fb.status) || '').trim();
+    if (!p || (stato !== 'archived' && stato !== 'done')) return false;
+    if (!pacchetto || String(pacchetto._id || '') !== p) return false;
+    if (!uniteDelCampo(pacchetto.unisce).some((u) => u.id === String(fb._id || ''))) return false;
+    return statoAttesa({ status: pacchetto.status, resolvedInVersion: pacchetto.resolvedInVersion }) !== STATO.CHIUSO;
+  }
+
   global.SN_FB_ATTESE = {
-    CAMPO, MAX, STATO, ETICHETTA, eCompito, PROFONDITA_PACCHETTI, uniteDelCampo, uniteDellaFrase,
+    CAMPO, MAX, STATO, ETICHETTA, eCompito, PROFONDITA_PACCHETTI, uniteDelCampo, uniteDellaFrase, assorbito,
     normalizzaNumero, leggiNumeri, atteseDi, statoAttesa, lavoroSuMain, statiDelleAttese, aspettaAncora, atteseDellaScheda, etichetta, testoAttese, valida,
     daScrivereSu, conflittoDiScrittura, scriviSullaLettura, RILETTURE,
     prioritaDi, scattaEredita, ereditaPriorita, notaEredita,

@@ -164,7 +164,7 @@ test('un link di esportazione verso un altro sito: la domanda dice dove, e un in
     expect((await scarica(app, url, 'csv', { ...contesto, confirmed: true })).output.causa, 'un sì senza la sua domanda').toBe('cambiata');
     expect(altro.chiesti).toEqual([]);
 
-    const CHIAVE = 'sk-or-v1-7f3a9c2e5b8d1f4a6c0e3b7d9f2a5c8e1b4d7f0a';
+    const CHIAVE = ['sk', 'or', 'v1', '7f3a9c2e5b8d'.repeat(4)].join('-');
     await app.evaluate((_e, k) => globalThis.SN_STORAGE.updateSettings({ apiKeys: { openrouter: k } }), CHIAVE);
     await porta(`${altro.base}/file.csv?k=${CHIAVE}`);
     expect((await scarica(app, url, 'csv', contesto)).output.blocked).toBe('segreto');

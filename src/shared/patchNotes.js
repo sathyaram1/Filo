@@ -9,10 +9,18 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
-      version: '0.3.45', date: '2026-12-25',
+      version: '0.3.46', date: '2026-12-26',
       features: [
+        { testo: 'A schermo intero le schede scendono sopra la pagina senza spostarla. Quando un timer suona, il tasto destro sul suo avviso lo pospone di 5 o 10 minuti o lo fa ripartire con la stessa durata, e il tasto destro funziona anche sul resto della fila delle schede. A Filo puoi chiedere anche di ingrandire o chiudere la finestra, di uscire, e di fermare uno scaricamento o copiarne il link.', segnalazione: 2097 },
         { testo: '«Dai un nome sensato» funziona anche con le foto dell\'iPhone, le scansioni TIFF, i video e i file di CamScanner, Adobe Scan e simili; se un file resta com\'è ti dice perché, e se il nome non si può dare ti avvisa con «Riprova». In chat Filo scarica un file quando glielo chiedi, anche quando il sito lo crea con un pulsante «Esporta».', segnalazione: [1266, 426] },
       ],
+      fixes: [
+        { testo: 'Nell\'Editor, se il titolo, il riassunto o una risposta sul documento non riescono, leggi il motivo vero e il tasto per rimediare; un documento troppo lungo per il modello scelto si rilegge più corto e la risposta arriva.', segnalazione: 3420 },
+        { testo: 'Nel menu del Profilo «Uso di Filo» ha di nuovo la sua icona. Su Linux, quando condividi lo schermo, «Schermo o finestra…» si legge intero.', segnalazione: 3420 },
+      ],
+    },
+    {
+      version: '0.3.45', date: '2026-12-25',
       fixes: [
         { testo: 'Con la finestra massimizzata o a schermo intero apri una scheda nuova anche cliccando sul bordo alto dello schermo sopra il «+». Su Windows la X di una scheda, il «+», il tasto destro e la rotellina rispondono anche quando prima il clic andava alla finestra.', segnalazione: [3059, 2382] },
         { testo: 'Se il Wi-Fi è lento puoi chiedere a Filo di controllare le reti: ti dice quanto è forte il segnale e quali vanno a 5 GHz. Prima, dopo il tuo OK, l\'elenco andava perso.', segnalazione: 3234 },
@@ -20,6 +28,9 @@
         { testo: 'Aprire l\'Editor senza documenti, o cancellarli tutti, non lascia più nella home un «Documento senza titolo» vuoto: il foglio bianco diventa un documento quando ci scrivi o gli dai un nome.', segnalazione: 3436 },
         { testo: 'In chat Filo legge dalle pagine i codici che non aprono niente anche quando l\'etichetta è in maiuscolo, in inglese o di più parole, come «Codice Abbonamento», «Event code» o «codice abbonamento annuale», e te li sa dire. I codici d\'accesso, come quello di Telegram o quello per firmare, restano nascosti ai modelli.', segnalazione: 1834 },
         { testo: 'Un comando del terminale ti chiede l\'OK anche quando Filo non riesce a leggere a quale sito si collega, o quando manda al sito un testo oltre all\'indirizzo. Numeri e nomi di file dentro un comando non sono più scambiati per siti.', segnalazione: 2293 },
+        { testo: 'Se una tua segnalazione è stata unita ad altre, ora ne vedi sempre l’esito: risolta quando il lavoro comune è uscito, chiusa se è stato archiviato.', segnalazione: 2270 },
+        { testo: 'Se ci ripensi e scrivi «anzi sì, mettilo» o «ho cambiato idea, …», la richiesta di conferma arriva subito e Filo non ripete più la risposta due volte.', segnalazione: 3964 },
+        { testo: 'Con «Solo modelli a pesi aperti» acceso, anche i comandi veloci della chat si fermano: per il tema, il timer o il volume risponde sempre il modello della chat, e a Perplexity non arriva più niente.', segnalazione: 3273 },
       ],
     },
     {

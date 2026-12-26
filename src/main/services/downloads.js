@@ -45,7 +45,7 @@ const HISTORY_LIMIT = 200;
 // Stati non terminali: se li ritroviamo all'avvio (record salvato mentre un
 // download era in corso, poi l'app si è chiusa) il DownloadItem non esiste più,
 // quindi la voce va normalizzata a 'interrupted'.
-const NON_TERMINAL = new Set(['progressing', 'paused', 'pending']);
+const { nonFinito } = require('../../shared/azioniScaricamento');
 
 // #588 — un file che il sistema ESEGUE non entra nella cartella Download senza
 // una risposta: scende in una cartella riservata (`quarantena` dentro i dati
@@ -405,7 +405,7 @@ function daDisco(raw) {
     rec._quarantena = true;
     rimuoviQuarantena(rec);
     rec.state = 'cancelled'; rec.savePath = ''; rec.paused = false; rec.canResume = false;
-  } else if (NON_TERMINAL.has(rec.state)) {
+  } else if (nonFinito(rec)) {
     // Un download che risultava "in corso" alla chiusura non può più
     // proseguire: il suo DownloadItem è morto. Lo marchiamo interrotto.
     rec.state = 'interrupted'; rec.paused = false; rec.canResume = false; rec.nota = '';
@@ -434,7 +434,7 @@ function importa(lista) {
     records.set(raw.id, daDisco(raw));
     nuove++;
   }
-  const oltre = listRecords('').filter((r) => !NON_TERMINAL.has(r.state) && r.state !== 'pending').slice(HISTORY_LIMIT);
+  const oltre = listRecords('').filter((r) => !nonFinito(r)).slice(HISTORY_LIMIT);
   for (const r of oltre) records.delete(r.id);
   if (nuove || oltre.length) { revisione++; persist(); notifyTabs(); }
   return nuove;
@@ -1235,7 +1235,7 @@ function annunciaStreaming(rec, state) {
 // «Salva immagine/video come…» ha chiesto i byte (perContoDellaScheda.contestoDi, senza sessione), per rifarli uguali.
 function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents, via = '', riusa = '', pagina = '', sessione = null, annuncia = false, clip = null, paese = null, perConto = null } = {}) {
   const vecchia = riusa ? records.get(riusa) : null;
-  const id = vecchia && !NON_TERMINAL.has(vecchia.state) && !liveManual.has(riusa) && !liveItems.has(riusa) ? vecchia.id : uuid();
+  const id = vecchia && !nonFinito(vecchia) && !liveManual.has(riusa) && !liveItems.has(riusa) ? vecchia.id : uuid();
   const nome = safeName(filename || 'download');
   const indirizzo = String(url || '');
   const marca = (fn, ripiego) => { try { return fn(); } catch (_) { return ripiego; } };
@@ -1578,7 +1578,7 @@ function riprova(id, scope = '') {
   // Un video in streaming non ha un file da riscaricare: si rifà il salvataggio dalla pagina (#1488), anche da una
   // voce riuscita («Ri-scarica»), che resta com'è mentre ne nasce una nuova.
   // Una clip (#3076) si ritaglia dal video coi suoi tempi: riscaricare l'indirizzo darebbe la pagina del sito.
-  if ((rec.via === 'streaming' || rec.via === 'clip') && !NON_TERMINAL.has(rec.state)) {
+  if ((rec.via === 'streaming' || rec.via === 'clip') && !nonFinito(rec)) {
     const rifai = rec.via === 'clip' ? (rec.clip && rifaiClip) : rifaiStreaming;
     if (!rifai || !require('../../shared/azioniScaricamento').rifacibile(rec)) {
       return { ok: false, error: 'Questo video non ha un indirizzo da cui salvarlo di nuovo', ...elenco(scope) };
@@ -1706,7 +1706,7 @@ function scaricaInCorso() {
 
 function clearCompleted(scope = '') {
   for (const [id, rec] of records) {
-    if (scopeOf(rec) === scope && !NON_TERMINAL.has(rec.state)) records.delete(id);
+    if (scopeOf(rec) === scope && !nonFinito(rec)) records.delete(id);
   }
   // Tolte senza evento: la lista che lo dice è più nuova di ogni altra già partita.
   revisione++;

@@ -726,15 +726,26 @@
     return m;
   }
 
-  // Un originale assorbito in un pacchetto (#2270): archiviato col rimando `unitoIn`, o chiuso dalla fusione del
-  // pacchetto. Il suo lavoro è il pacchetto: esce da liste e conteggi, e si apre dalla scheda del pacchetto. PURA.
-  function assorbito(fb) {
+  function ATT() {
+    if (!global.SN_FB_ATTESE && typeof require === 'function') require('./feedbackAttese.js');
+    const A = global.SN_FB_ATTESE;
+    if (!A) throw new Error('SN_FB_ATTESE mancante: carica shared/feedbackAttese.js prima di manageReview.js');
+    return A;
+  }
+  const perIdDi = (tutti) => (tutti instanceof Map ? tutti
+    : new Map((Array.isArray(tutti) ? tutti : []).filter((f) => f && f._id).map((f) => [String(f._id), f])));
+
+  // Un originale assorbito in un pacchetto (#2270): la regola è SN_FB_ATTESE.assorbito, sugli stati normalizzati; il
+  // pacchetto si cerca in `tutti` (l'elenco, o l'indice per id). Esce da liste e conteggi e si apre dal pacchetto. PURA.
+  function assorbito(fb, tutti) {
     if (!fb || typeof fb.unitoIn !== 'string' || !fb.unitoIn.trim()) return false;
-    const { status } = normalizeStatus(fb);
-    return status === 'archived' || status === 'done';
+    const p = perIdDi(tutti).get(fb.unitoIn.trim());
+    const stato = (x) => normalizeStatus(x).status;
+    return ATT().assorbito({ _id: fb._id, unitoIn: fb.unitoIn, status: stato(fb) },
+      p ? { _id: p._id, unisce: p.unisce, status: stato(p), resolvedInVersion: p.resolvedInVersion } : null);
   }
   // La scheda in cui una riga si elenca e si conta: quella di manageTabFor, nessuna per un assorbito.
-  const schedaInElenco = (fb, opts) => (assorbito(fb) ? null : manageTabFor(fb, opts));
+  const schedaInElenco = (fb, opts, perId) => (assorbito(fb, perId) ? null : manageTabFor(fb, opts));
 
   /**
    * Gli originali che il pacchetto `fb` ha assorbito, nell'ordine di `unisce`, con quello che la scheda ne sa:
@@ -1187,7 +1198,8 @@
   // `opts.releasedVersion` (DB3) è passato a manageTabFor per il gate "Risolti"; `opts.soloNonFidate` è il filtro
   // della fiducia, `opts.livelli` quello dei Ricevuti.
   function listForManageTab(feedbacks, tab, opts) {
-    const items = filtraFiducia((feedbacks || []).filter((f) => schedaInElenco(f, opts) === tab), opts && opts.soloNonFidate);
+    const perId = perIdDi(feedbacks);
+    const items = filtraFiducia((feedbacks || []).filter((f) => schedaInElenco(f, opts, perId) === tab), opts && opts.soloNonFidate);
     if (tab === 'inbox') return sortReview(filtraLivelli(items, opts && opts.livelli, opts));
     // Aspettano (#3114): dal fermo più vecchio; senza istante in fondo.
     if (tab === 'waiting') {
@@ -1224,8 +1236,9 @@
   function listArchiveTab(feedbacks, opts) {
     const starredOnly = !!(opts && opts.starredOnly);
     const confirmedOnly = !!(opts && opts.confirmedOnly);
+    const perId = perIdDi(feedbacks);
     let items = filtraFiducia((feedbacks || []).filter((f) =>
-      starredOnly ? isStarred(f) : schedaInElenco(f, opts) === 'archived'), opts && opts.soloNonFidate);
+      starredOnly ? isStarred(f) : schedaInElenco(f, opts, perId) === 'archived'), opts && opts.soloNonFidate);
     if (confirmedOnly) {
       items = items.filter((f) => String(normalizeStatus(f).status).endsWith('_confirmed'));
     }
@@ -1244,8 +1257,9 @@
     const list = feedbacks || [];
     const counts = { inbox: 0, queue: 0, waiting: 0, resolved: 0, archived: 0 };
     const inbox = [];
+    const perId = perIdDi(list);
     for (const f of filtraFiducia(list, opts && opts.soloNonFidate)) {
-      const tab = schedaInElenco(f, opts);
+      const tab = schedaInElenco(f, opts, perId);
       if (tab === 'inbox') inbox.push(f);
       else if (tab === 'queue' || tab === 'waiting' || tab === 'resolved') counts[tab]++;
     }

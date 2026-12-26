@@ -1851,7 +1851,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
       + 'Nella risposta di\' in una frase cosa hai tolto e che per ridarlo basta rispondere «Consenti» quando il sito lo richiede.';
   }
   if (type === 'MODIFICA_SVEGLIA' && res.output && Array.isArray(res.output.updated)) {
-    return res.output.updated.length ? `Spostate:\n${nomiSalvati(res.output.updated)}` : 'Nessuna sveglia o timer corrispondeva: niente da spostare. Non ripetere uguale: chiedi all\'utente quale intende.';
+    return require('./esitoSveglie').esitoPerModello(action, res.output, nomiSalvati);
   }
   if ((type === 'VOLUME' || type === 'BLUETOOTH' || type === 'WIFI') && res.output) return esitoSistemaPerModello(res.output);
   if (type === 'ORDINA_DESKTOP' && res.output) return require('./iconeDesktop').esitoPerModello(res.output);
@@ -1907,6 +1907,10 @@ function toolResultText({ action, res, rendered }, giro = null) {
       + 'interromperebbe questa risposta. Diglielo in una riga. Sotto la tua risposta l\'utente ha il bottone «Chiudi la '
       + 'conversazione»: lo scambio resta nella home e il suo messaggio dopo ne comincia una nuova. Non promettergli che la '
       + 'home si svuota o si ricarica.';
+  }
+  if (type === 'COMANDO_FINESTRA' && res.executed && res.output && res.output.gia) {
+    const riga = globalThis.SN_RIGHE_ATTIVITA.riga({ ...action, type, _executed: true, _output: res.output });
+    return `${riga.text}: non è cambiato niente. Dillo in una riga, senza dire di averlo fatto tu.`;
   }
   if (type === 'ONBOARDING' && res.executed && res.output && res.output.sceltaContatori) {
     return `Sotto la tua risposta l'utente vede Sì e No dei contatori anonimi (adesso sono ${res.output.attivi ? 'accesi' : 'spenti'}) `

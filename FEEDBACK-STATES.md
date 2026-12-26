@@ -537,7 +537,9 @@ manutentore), `coda.unione` e il biglietto d'unione del riordino.
 
 *I controlli, prima di scrivere niente.* Il server rifiuta col motivo, tutti insieme, gli
 originali che non può assorbire: non `todo`, con un ramo o un biglietto vivo, a priorità 3
-(o che non si legge), un lavoro locale, già assorbiti o già dentro un pacchetto aperto; e
+(o che non si legge), un lavoro locale, fermi su una domanda dell'owner o su un fermo del
+manutentore (la risposta cadrebbe sull'originale archiviato, #3367), già assorbiti o già
+dentro un pacchetto aperto; e
 meno di 2 o più di 20. Rifiuta anche un giro di attese: P aspetta quello che aspettavano gli
 originali, meno loro stessi, e se una di quelle attese porta, anche a catena, a un
 originale, P aspetterebbe sé stesso. Oltre le 20 attese di un feedback non nasce e lo dice
@@ -553,7 +555,16 @@ schede del manutentore; la scheda di P in Gestione li elenca (numero, titolo) e 
 scheda di un assorbito riporta a P. Nessun documento si cancella: l'app di chi ha segnalato
 riconosce la sua segnalazione dall'id. Chi aspettava un originale passa ad aspettare P;
 un'attesa scritta dopo su un assorbito la sposta su P la coda, invece di mandare all'owner
-chi aspetta (`attesa_chiusa`).
+chi aspetta (`attesa_chiusa`), tranne quando P aspetta già chi l'ha scritta, anche passando
+per altri lavori: lì sarebbe un giro, e va all'owner.
+
+*Assorbito* (una regola sola, `SN_FB_ATTESE.assorbito`, per Gestione, scheda pubblica e
+attese del server, #3367): un originale `archived` o `done` col rimando `unitoIn` a un P che
+lo elenca in `unisce` e non si è chiuso senza fondere (`archived` senza versione,
+`*_confirmed`: un P verificato dall'owner, `archived` con la versione, è fuso). Il
+rimando da solo non basta: lo portano anche i genitori delle unioni del riordino, il cui
+figlio non è un pacchetto, e gli originali di un P archiviato; questi stanno negli
+Archiviati come ogni archiviato, con la scheda pubblica «chiusa».
 
 *Chi lavora P* riceve nel fascicolo, per ogni originale, titolo, testo, conversazione con le
 decisioni dell'owner e allegati, con l'intestazione che dice che fanno parte della richiesta
@@ -578,9 +589,12 @@ unite (`merge-gate: #P via server (unisce #N, #M)`), così la ricerca «già ris
 le trova. P risolto senza la sua fusione (il «già risolto», il «Risolto» dell'owner) chiude
 lo stesso gli assorbiti, con la sua frase. Un assorbito archiviato non ha scheda
 pubblica: la prende quando si chiude risolto, così chi l'ha segnalato riceve «risolta» con la
-frase invece di un «chiusa» muto. P archiviato senza fusione: gli assorbiti restano
-archiviati; se il lavoro serve ancora li rimette in coda l'owner, da Gestione (`archived →
-todo`), e uno rimesso in coda può entrare in un pacchetto nuovo.
+frase invece di un «chiusa» muto. P archiviato senza fusione: i suoi originali non sono più
+assorbiti e tornano negli Archiviati con la scheda «chiusa»; se il lavoro serve ancora li
+rimette in coda l'owner, da Gestione (`archived → todo`), e uno rimesso in coda può entrare
+in un pacchetto nuovo. Le unite dei P fusi prima che la fusione le chiudesse, rimaste
+archiviate, le chiude una volta come risolte, con la frase di P, il pacemaker (#3367), anche
+sotto un P già verificato dall'owner.
 
 I pacchetti nati prima restano come sono: quelli con la spec nei turni «SPEC DEL PACCHETTO»
 (#2038) la consegnano fra i documenti, se P è fidato e nato dall'owner o da una sessione.
