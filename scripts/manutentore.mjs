@@ -35,8 +35,9 @@ export async function main(argvIn, { root = ROOT, env = process.env, urlServer =
   const argv = daNpm.args.length ? [...argvIn, ...daNpm.args] : argvIn;
   const [cmd, arg] = argv;
   if (!SOTTOCOMANDI.includes(cmd) || (COMANDI[cmd].vuoleArg && !arg)) {
-    console.error(USO);
-    return 1;
+    // Senza argomenti è l'elenco che il ruolo gli dice di chiedere, non un errore.
+    (cmd ? console.error : console.log)(USO);
+    return cmd ? 1 : 0;
   }
   const comando = COMANDI[cmd];
   const cartella = resolve(opzione(argv, '--cartella') || CARTELLA_PREDEFINITA);
