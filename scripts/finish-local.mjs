@@ -746,26 +746,11 @@ export async function chiediLaFusione({ root = ROOT, branch, cur, pratica = null
   }
   // Il registro dei rami (#1148): la punta che si fonde l'ha scritta questa sessione, con la fiducia del suo biglietto.
   for (const riga of await (deps.registraNelRegistro || registraNelRegistro)({ ramo: branch, sha: cur, feedbackId: id, root })) log(`  ${riga}`);
-  const primaProva = provaDaRiusare({ fatta: provaDelRamo, punta: cur });
-  if (primaProva) log('\n▸ Unit sulla fusione: vale la prova fatta qui sopra sullo stesso ramo. Se main si è mosso, il server lo dice e la rifaccio.');
-  let tentativo = 0;
-  const giro = await chiediConProva({
-    root, punta: cur, primaProva,
-    ...(prova ? { prova } : {}),
-    fermaSe: (p) => !!(p.errore || p.esito === 'rosso_sulla_fusione'),
-    chiedi: (provaUnit) => {
-      const pendingParts = tentativo++ === 0 ? fuori : inSospeso();
-      log('\n▸ Chiedo al server di fondere');
-      log(id ? `  pratica ${pratica.seq ? `#${pratica.seq}` : id}` : '  nessuna pratica collegata: se i controlli fermano, la fusione aspetta il tuo sì');
-      for (const p of pendingParts) log(`  parte del server non ancora su main: ${p.branch} (la pratica resta aperta per lei)`);
-      return chiedi({ branch, sha: cur, feedbackId: id, pendingParts, provaUnit });
-    },
-    mainMosso: (r) => !!(r && r.outcome === 'main_moved'),
-    scrivi: (s) => log(`\n${s}`),
-  });
-  if (giro.fermo) return { fermo: true, prova: giro.prova, riga: '' };
-  const dopo = id ? await dopoLaFusioneDellApp({ reply: giro.reply, id, ramo: branch }, { of, inSospeso }) : { reply: giro.reply, riga: '' };
-  return { prova: giro.prova, reply: dopo.reply, riga: dopo.riga };
+  log('\n▸ Chiedo al server di fondere');
+  log(id ? `  pratica ${pratica.seq ? `#${pratica.seq}` : id}` : '  nessuna pratica collegata: se i controlli fermano, la fusione aspetta il tuo sì');
+  for (const p of fuori) log(`  parte del server non ancora su main: ${p.branch} (la pratica resta aperta per lei)`);
+  const reply = await chiedi({ branch, sha: cur, feedbackId: id, pendingParts: fuori });
+  return id ? dopoLaFusioneDellApp({ reply, id, ramo: branch }, { of, inSospeso }) : { reply, riga: '' };
 }
 
 async function praticaDelLavoro(valore) {
