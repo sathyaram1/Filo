@@ -3,8 +3,9 @@
 [← Tutti i pattern](../PATTERNS.md)
 
 **Regola.** Una superficie che si aggiorna da sola legge tutto una volta, all'apertura. Poi chiede solo le righe
-scritte dopo l'ultimo giro, su un campo (`updatedAt`) che ogni scrittura firma con l'ora del server.
+scritte dopo l'ultimo giro, su un campo (`updatedAt`) che ogni scrittura firma.
 
+- L'ultimo giro è l'ora del server meno un margine: chi scrive firma col proprio orologio, che può essere indietro.
 - Una riconciliazione completa e rara trova le cancellazioni e chi non ha firmato.
 - Il giro è uno solo, nel main, e gira solo se una pagina in vista lo chiede (`src/shared/feedbackLive.js`).
 - Se un tetto scatta la pagina lo dice; «non letto» non vale «niente di nuovo».
