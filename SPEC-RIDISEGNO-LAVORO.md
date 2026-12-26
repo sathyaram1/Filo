@@ -216,6 +216,5 @@ biglietto con l'ambito `gestione_lavoro`, o al manutentore, nell'ambiente dei ri
 feedback (docs/ROUTINE-AUTH-SPEC.md § 15); `feedback:leggi` e `feedback:schede` lo usano in
 una routine, il token dell'owner in locale.
 
-Fase 2 (#1786): il manutentore in cloud è quello di docs/SPEC-MANUTENTORE.md (decisione del mattino e battito accesi dal
-pacemaker, #1959; il recap al posto delle note settimanali). Il censimento delle schede e la prova a secco stanno
-in docs/SPEC-MANUTENTORE.md § 4.
+Fase 2 (#1786): il manutentore in cloud ha la decisione del mattino e il battito accesi dal pacemaker (#1959), e il
+recap al posto delle note settimanali.
