@@ -862,7 +862,7 @@ async function main() {
   // serve il PERCHÉ, non «argomento sconosciuto» (feedback #565).
   if (argv.includes('--no-verify')) {
     console.error('La scorciatoia --no-verify non esiste più: i controlli e la verifica');
-    console.error('indipendente girano sempre (docs/SPEC-RIDISEGNO-MAX.md §8).');
+    console.error('indipendente girano sempre.');
     process.exit(1);
   }
   const { estraiOpzioneFeedback, parseRiferimento } = await import('./lib/pratica-locale.mjs');
