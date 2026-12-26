@@ -749,6 +749,7 @@
     PROGRAMMA_PREDEFINITO: () => 'aperto le App predefinite',
     REGISTRA_SCHERMO: (n) => (n > 1 ? `registrato lo schermo ${n} volte` : 'registrato lo schermo'),
     INVIA_FEEDBACK: () => 'preparato una segnalazione',
+    RITIRA_FEEDBACK: () => 'guardato le tue segnalazioni',
     PULISCI_TAB: () => 'riordinato le schede',
     CHIUDI_SCHEDE: (n) => (n > 1 ? `chiuso schede ${n} volte` : 'chiuso delle schede'),
     CANCELLA_ARCHIVIO: () => 'eliminato schede dall\'archivio',
