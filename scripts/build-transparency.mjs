@@ -100,9 +100,17 @@ function linkInterno(url, docIds) {
   return { id: m[1], ancora: m[2] || '' };
 }
 
+// `{modello:<funzione>|<id>|<nome>}`: il modello che una funzione usa di serie oggi. Il predefinito cambia sul server senza
+// passare di qui, quindi dentro Filo pagina e chat dicono quello in uso; il sito, che non lo sa, tiene il nome scritto.
+const MODELLO_IN_USO = /\{modello:([a-z_]+)\|([^|{}]+)\|([^|{}]+)\}/g;
+function modelliNominati(body) {
+  const voci = new Map([...body.matchAll(MODELLO_IN_USO)].map(([tutto, funzione, diSerie, nome]) => [tutto, { funzione, diSerie, nome }]));
+  return [...voci.values()];
+}
+
 // La pagina dentro Filo sceglie il documento con la query, il sito con un file per documento.
 function htmlPerSito(html) {
-  return html.replace(/ href="\?doc=([a-z0-9-]+)(#[a-z0-9-]+)?"/g, (_a, id, ancora) => ` href="./${id}.html${ancora || ''}"`);
+  return html.replace(/<span data-modello="[^"]*" data-di-serie="[^"]*">([^<]*)<\/span>/g, '$1').replace(/ href="\?doc=([a-z0-9-]+)(#[a-z0-9-]+)?"/g, (_a, id, ancora) => ` href="./${id}.html${ancora || ''}"`);
 }
 
 function renderInline(text, sources, docIds) {
