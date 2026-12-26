@@ -67,6 +67,7 @@
     if (evento === 'inviata') {
       if (!FINITA.includes(attuale.stato)) patch.stato = 'inviata';
       if (dati.feedbackId) patch.feedbackId = String(dati.feedbackId);
+      if (dati.mittente) patch.mittente = String(dati.mittente);
     } else if (evento === 'non_partita') {
       if (attuale.stato !== 'in_partenza') return null;
       patch.stato = 'non_partita';
