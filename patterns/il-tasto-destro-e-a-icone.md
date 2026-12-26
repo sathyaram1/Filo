@@ -8,7 +8,8 @@ in `CONTESTI` se è del tasto destro.
 - Un verbo, un'icona, un disegno. Lo stesso verbo su più oggetti è un'icona sola, con gli altri nel suo menu.
 - Il clic fa quello che dice il nome. Copia è la cosa, Condividi il suo indirizzo.
 - Il nome sta nella riga fissa del menu, senza ritardo e senza spostare le icone.
-- Scelte alla pari non si nascondono fra le varianti. Un dato (un nome, un numero) resta scritto.
+- Scelte alla pari non si nascondono fra le varianti. Un nome o una parola resta scritto (`dato: true`), un
+  numero va nel disegno (`posponi5`).
 
 **Perché.** Due elenchi danno alla stessa azione due nomi e due disegni.
 
