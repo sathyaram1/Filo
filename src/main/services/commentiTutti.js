@@ -249,7 +249,7 @@ async function raccogli(url, { wc, incognito, analizza, segnale, avanzamento }) 
   if (id) {
     const r = await daYoutube(id, { wc, segnale, avanzamento });
     if (!r.errore) return { commenti: r.commenti, testo: '', titolo: r.titolo, dichiarati: R().numeroVoti(r.totale), motivo: r.motivo, fonte: 'rete', riservata: !!r.riservata };
-    const qui = await giaNellaScheda(wc);
+    const qui = await giaNellaScheda(wc, (dove) => Trascrizione.idVideo(dove) === id);
     if (!qui || !qui.commenti || !qui.commenti.length) return { errore: 'commenti', dettaglio: r.errore };
     return { commenti: qui.commenti, testo: '', titolo: qui.titolo, dichiarati: R().numeroVoti(qui.totale), motivo: `${r.errore}: ho solo quelli già caricati nella scheda`, fonte: 'scheda', riservata: true, ripiego: true };
   }
