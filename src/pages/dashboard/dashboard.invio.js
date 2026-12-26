@@ -27,8 +27,8 @@ async function submitMessage(text, { daModello = false, soloTesto = false, daFuo
   await inviaComposto(c, { daModello });
 }
 // Una domanda nata da un'app della colonna (#2407): mentre Filo risponde aspetta nel campo, se è vuoto.
-function chiediDallaColonna(testo) {
-  if (!sending) { submitMessage(testo, { soloTesto: true }); return; }
+function chiediDallaColonna(testo, { daFuori = false } = {}) {
+  if (!sending) { submitMessage(testo, { soloTesto: true, daFuori }); return; }
   if (inputEl.value.trim()) { try { self.SN_POPUP?.showToast?.('Filo sta rispondendo: chiediglielo appena finisce.'); } catch (_) {} return; }
   inputEl.value = testo;
   inputEl.dispatchEvent(new Event('input'));
