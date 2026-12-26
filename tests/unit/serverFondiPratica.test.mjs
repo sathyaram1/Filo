@@ -165,10 +165,10 @@ test('a vuoto: il server parte con la pratica e --dry-run, e sulla pratica non s
   assert.deepEqual(r.scritture, []);
 });
 
-test('davvero, con --solo-server: presa in carico, server con la pratica, a fusione riuscita si chiude e lo dice', async () => {
+test('davvero, con --solo-server: presa in carico, cancello con la pratica, a fusione riuscita si chiude e lo dice', async () => {
   const r = await giro({ docs: { p: doc('p') }, argv: ['claude/x', '--feedback', 'p', '--solo-server'] });
   assert.equal(r.k, 0, r.testo);
-  assert.deepEqual(r.lanci, [{ cartella: '/srv/functions', args: ['claude/x'], pratica: '#910' }]);
+  assert.deepEqual(r.lanci, [{ branch: 'claude/x', sha: 'c'.repeat(40), feedbackId: 'p' }]);
   assert.equal(r.scritture.length, 3, r.scritture.join('\n'));
   assert.ok(!r.scritture[0].includes('resolvedInVersion'), 'la prima scrittura è la presa in carico');
   assert.match(r.scritture[1], /fieldPaths=localMerges\.server&updateMask\.fieldPaths=localMerges\.solo&updateMask\.fieldPaths=localMerges\.ramo&updateMask\.fieldPaths=updatedAt$/, 'poi la parte del server, sola, col suo ramo');
