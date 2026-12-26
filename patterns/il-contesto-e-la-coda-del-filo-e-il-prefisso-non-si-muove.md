@@ -10,6 +10,7 @@ fissa uguale per tutti, contesto dell'utente, tratto del filo, domanda.
 - Il tratto si taglia a scatti, e quello che esce si compatta.
 - Ciò che l'utente ha cancellato sparisce anche dalle copie.
 
-**Perché.** Un byte cambiato all'inizio fa ripagare tutta la cache, e a Claude fa rifiutare il ragionamento.
+**Perché.** Un byte cambiato all'inizio fa ripagare tutta la cache, e Claude rifiuta la richiesta che porta un ragionamento
+nato con un altro prefisso.
 
 **Quando.** Si tocca ciò che va al modello della chat. Controllo: `tests/unit/turniPassatiStabili.test.mjs`.
