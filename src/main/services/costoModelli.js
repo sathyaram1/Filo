@@ -214,13 +214,14 @@ async function voceInUso(action) {
   const ref = globalThis.SN_CONST.parseModelRefs(((eff && eff.models) || {})[action] || '')[0];
   return ref ? globalThis.SN_STIMA_COSTO.voceDi(ref, (eff && eff.modelRegistry) || {}) : null;
 }
-// L'id del modello che ognuna di queste funzioni usa adesso, per i documenti di trasparenza che lo nominano:
-// { funzione: id }, senza quelle che non ne hanno uno.
-async function modelliDi(azioni) {
+// L'id del modello che usa adesso ogni funzione nominata in un documento di trasparenza: { funzione: id }, senza quelle
+// che non ne hanno uno. La pagina e la chat lo dicono al posto del nome scritto nel documento.
+async function modelliNominati(doc) {
+  const d = globalThis.SN_TRANSPARENCY && globalThis.SN_TRANSPARENCY.get(doc);
   const out = {};
-  for (const a of new Set(azioni)) {
-    const voce = await voceInUso(a).catch(() => null);
-    if (voce && voce.model) out[a] = voce.model;
+  for (const { funzione } of (d && d.modelli) || []) {
+    const voce = await voceInUso(funzione).catch(() => null);
+    if (voce && voce.model) out[funzione] = voce.model;
   }
   return out;
 }
