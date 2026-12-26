@@ -101,6 +101,30 @@ test('a secco mostra e non scrive; con --scrivi la data va dove manca, e il seco
   assert.equal(db.scritture.length, 4);
 });
 
+test('dice i documenti di ogni raccolta: da toccare a secco, toccati quando scrive, zero alla seconda corsa', async () => {
+  const db = diProva();
+  assert.match((await lancia(db)).testo, /^feedback: 3 da toccare, su 6 documenti\npaths: 1 da toccare, su 2 documenti$/m);
+  db.primaDiScrivere = () => { db.docs.get(`${RADICE}/feedback/a`).updateTime = 'altro'; };
+  assert.match((await lancia(db, ['--scrivi'])).testo, /^feedback: 2 toccati, su 6 documenti\npaths: 1 toccati, su 2 documenti$/m, 'una scrittura rifiutata non conta');
+  db.primaDiScrivere = () => {};
+  assert.match((await lancia(db, ['--scrivi'])).testo, /^feedback: 1 toccati, su 6 documenti\npaths: 0 toccati, su 2 documenti$/m);
+  assert.match((await lancia(db, ['--scrivi'])).testo, /^feedback: 0 toccati, su 6 documenti\npaths: 0 toccati, su 2 documenti$/m);
+});
+
+test('scrive a blocchi, e nessun documento resta fuori', async () => {
+  const db = database([
+    ...Array.from({ length: 450 }, (_, i) => [`feedback/f${String(i).padStart(4, '0')}`, NATO, {}]),
+    ['feedback/z', NATO, { createdAt: ts(NATO) }],
+  ]);
+  let blocchi = 0;
+  db.primaDiScrivere = () => { blocchi += 1; };
+  const r = await lancia(db, ['--scrivi'], { quanti: 100 });
+  assert.equal(r.code, 0, r.testo);
+  assert.ok(blocchi > 1, 'Google rifiuta un blocco troppo grosso');
+  assert.match(r.testo, /^feedback: 450 toccati, su 451 documenti$/m);
+  assert.deepEqual([...db.docs.values()].filter((d) => !d.fields.createdAt), []);
+});
+
 test('dopo un import si rifiuta: la data di Google è quella dell\'import', async () => {
   const importato = '2027-01-10T03:00:00Z';
   const db = diProva();
