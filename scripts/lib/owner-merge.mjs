@@ -479,10 +479,10 @@ export function messageForServerMerge(reply, ramo = 'il ramo') {
 }
 
 /**
- * «Porta questo sha del ramo del server su main di filo-security»: ownerMerge con `repo: 'server'`. Con `registraMain`
- * invece «main è su questo sha perché l'ho spinto io dal PC». Ritorna sempre un esito classificato, mai un'eccezione.
+ * «Porta questo sha del ramo del server su main di filo-security»: ownerMerge con `repo: 'server'`.
+ * Ritorna sempre un esito classificato, mai un'eccezione.
  */
-export async function askServerMergeServer({ branch, sha, feedbackId, registraMain = false, fetchImpl = fetch, mintImpl = fetch, attese = null, url = OWNER_MERGE_URL } = {}) {
+export async function askServerMergeServer({ branch, sha, feedbackId, fetchImpl = fetch, mintImpl = fetch, attese = null, url = OWNER_MERGE_URL } = {}) {
   const refresh = findAdminRefreshToken();
   if (!refresh) return { outcome: 'no_owner_credential' };
   let idToken;
