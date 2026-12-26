@@ -129,6 +129,6 @@
   }
 
   global.SN_DOMANDE_TURNO = Object.freeze({
-    NO_RICORDI, SI_FAMIGLIA, MAX_MESSAGGIO, RICORDI, FAMIGLIE, domande, richiesta, leggi, prompt, leggiTesto,
+    NO_RICORDI, SI_FAMIGLIA, MAX_MESSAGGIO, RICORDI, FAMIGLIE, domande, richiesta, leggi, restaAltro, prompt, leggiTesto,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
