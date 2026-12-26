@@ -24,7 +24,7 @@
     design:     { label: 'Design',       color: '#2e9e5b', severity: 1 },
   };
 
-  // Panel atteso: 3 fissi + 1 dinamico; il numero esatto sta in `pipeline.expectedJudges`.
+  // Il panel di prima di `pipeline.expectedJudges`: 3 fissi + 1 dinamico, senza il giudice di design.
   // Per lo storico vale questo default: meno verdetti del previsto = un giudice è saltato.
   const DEFAULT_PANEL_SIZE = 4;
   function panelSize(p) {
@@ -468,6 +468,21 @@
     if (p.l2Unfiltered === true || p.l2Degraded === true) return false;
     const verdicts = Array.isArray(p.verdicts) ? p.verdicts.filter((v) => v && v.class) : [];
     return verdicts.length > 0 && verdicts.length >= panelSize(p);
+  }
+
+  function testiDiDesign(v) { return DOM().testoDelDesign(v); }
+
+  // Se è un'emergenza lo decide la regola del server, che lo scrive in `riconosciuta`; senza, vale il guasto dichiarato.
+  function testoEmergenza(v) {
+    const e = v && v.emergenza;
+    if (!e || !(e.riconosciuta === undefined ? e.isCritical === true : e.riconosciuta === true)) return '';
+    const motivo = String(e.motivoRischio || '').trim();
+    return `Per il giudice è un'emergenza${motivo ? `: ${motivo}` : '.'}`;
+  }
+
+  /** Tutto ciò che un giudice ha detto, nell'ordine in cui conta per chi decide. '' se non ha detto niente. PURA. */
+  function dettoDelGiudice(v, separatore = '\n\n') {
+    return [testoEmergenza(v), testiDiDesign(v), String((v && v.reasoning) || '').trim()].filter(Boolean).join(separatore);
   }
 
   // I pallini dicono COSA hanno votato i giudici, questa frase PERCHÉ il feedback è in quello
@@ -1289,6 +1304,8 @@
     switch (errorKind) {
       case 'credit':
         return 'Il credito OpenRouter della chiave dei giudici è esaurito: ricaricalo per far girare i giudici.';
+      case 'key_limit':
+        return 'La chiave dei giudici ha raggiunto il suo tetto di spesa: alzalo su OpenRouter per far girare i giudici.';
       case 'auth':
         return 'La chiave OpenRouter dei giudici è assente o non valida: reimpostala in Automazioni, fra i Modelli di supporto.';
       case 'rate_limit':
@@ -2549,7 +2566,7 @@
     isLocalOnly, inAttesaFusioneServer, attesaServer, restaLocale, sbloccoFermo, isLocalApproved, isPrivateLocalWork, fraseAttesa, isProvenLocalSender, judgesSkippedText, immaginiNonViste,
     isRicevutiStatus, chiedeFiduciaPerLaCoda, localApprovalCheck, localSignCheck, localSenderCheck, praticaChiusa,
     segnaliDeiGiudici, segnalatoComeAttacco, giudizioPerLettura,
-    panelComplete, judgesNote, reasonText, isRitirato,
+    panelComplete, judgesNote, testiDiDesign, dettoDelGiudice, reasonText, isRitirato,
     statusUnreadable, valueUnreadable, sectionsReliable, QUOTA_ILLEGGIBILI, saltoAuditOfferto, publicStateLabel, PUBLIC_STATE_HINT,
     ownerActions, ownerActionFor, fidatoEInCoda, ownerActionAllowsStatus, stateBadge,
     classifyReevalResult, reevalErrorHint, REEVAL_WASTE_LIMIT,

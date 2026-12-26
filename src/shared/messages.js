@@ -848,6 +848,8 @@
     // prima» su una funzione. Owner-only. `campo`: models.<funzione> | profiloLeggero.<funzione>.
     MODELLI_CAMBI_GET: 'modelli_cambi_get', // → { ok, righe: [{ id, campo, tipo, chi, atMs, prima, dopo, motivo, misura }] } | { ok:false, error }
     MODELLI_CAMBI_ANNULLA: 'modelli_cambi_annulla', // { campo } → { ok, campo, prima, dopo } | { ok:false, error }
+    // Quanto ha speso il server coi modelli, per slot (#3431). Owner-only. Un periodo: { chiamate, spesa|null, senzaCosto }.
+    COSTI_MODELLI_GET: 'costi_modelli_get', // → { ok, righe: [{ slot, nome, ieri, settimana, prima, modelli }] } | { ok:false, error }
     // Il taccuino che il manutentore fidato non legge (#3016): il testo di adesso se non è fidato, quello messo da
     // parte, le indicazioni mandate con una chiave. L'owner lo rimette dal suo canale (fidato) o scarta le indicazioni.
     MANUTENTORE_TACCUINO_GET: 'manutentore_taccuino_get', // → { ok, attuale: { testo, at, vuotoArrivatoAt?, versione } | null, messoDaParte: { testo, il, fiducia, segno } | null, indicazioniNonFidate: [{ id, giorno, testo }] } | { ok:false, error }

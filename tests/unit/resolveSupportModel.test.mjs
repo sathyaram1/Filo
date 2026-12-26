@@ -20,7 +20,7 @@ const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..', '..');
 
-const { resolveSupportModel, SLOT_DEFAULTS } = require(
+const { resolveSupportModel, SLOT_DEFAULTS, fillMovedSlots } = require(
   join(ROOT, 'src', 'main', 'services', 'resolveSupportModel.js')
 );
 
@@ -29,7 +29,7 @@ const { resolveSupportModel, SLOT_DEFAULTS } = require(
 function configWith(overrides) {
   return async () => ({
     sanitizer: '', judge1: '', judge2: '', judge3: '', judgeDynamic: '',
-    judgeRedTeam: '', judgePriority: '', ...overrides,
+    judgeDesign: '', judgeRedTeam: '', ...overrides,
   });
 }
 
@@ -99,7 +99,7 @@ test('getter che lancia → ritorna il fallback senza propagare l\'eccezione', a
 });
 
 test('getter che lancia → usa il fallback passato esplicitamente', async () => {
-  const model = await resolveSupportModel('judgePriority', 'claude-haiku', configThrows());
+  const model = await resolveSupportModel('judgeDesign', 'claude-haiku', configThrows());
   assert.equal(model, 'claude-haiku');
 });
 
@@ -113,6 +113,12 @@ test('senza fallback esplicito → usa SLOT_DEFAULTS[slot]', async () => {
 test('senza fallback esplicito per sanitizer → SLOT_DEFAULTS.sanitizer', async () => {
   const model = await resolveSupportModel('sanitizer', undefined, configNull());
   assert.equal(model, SLOT_DEFAULTS.sanitizer);
+});
+
+test('in Gestione il giudice di design mai impostato mostra la voce su cui gira, quello scelto resta (#3431)', () => {
+  for (const vuoto of [undefined, null, '', '  ']) assert.equal(fillMovedSlots({ judgeDesign: vuoto }, {}).judgeDesign, 'opusAlto');
+  assert.equal(fillMovedSlots({ judgeDesign: 'altro' }, {}).judgeDesign, 'altro');
+  assert.equal(fillMovedSlots({ judge1: '' }, {}).judge1, '', 'gli altri slot vuoti restano vuoti');
 });
 
 // ── Test 6: slot sconosciuto → 'flash' come safe default ───────────────────
@@ -131,7 +137,7 @@ test('SLOT_DEFAULTS ha gli slot di supporto (giudici 1/2/3 + dinamico, judgeL2 r
   assert.ok('judge3' in SLOT_DEFAULTS, 'slot judge3');
   assert.ok('judgeDynamic' in SLOT_DEFAULTS, 'slot judgeDynamic');
   assert.ok('judgeRedTeam' in SLOT_DEFAULTS, 'slot judgeRedTeam');
-  assert.ok('judgePriority' in SLOT_DEFAULTS, 'slot judgePriority');
+  assert.equal(SLOT_DEFAULTS.judgeDesign, 'opusAlto', 'la voce di partenza del server (#3431)');
   assert.ok(!('judgeL2' in SLOT_DEFAULTS), 'il vecchio slot judgeL2 è stato rimosso');
   // I valori devono essere stringhe non vuote.
   for (const [k, v] of Object.entries(SLOT_DEFAULTS)) {

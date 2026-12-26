@@ -138,7 +138,7 @@ anche un lavoro dell'iter (`manageTabFor` con `opts.fusioni`), e lì «→ In co
   si legge con 0 → 1 e vicino → esterno). Ciò che il lavoro non corregge diventa
   SUBITO un feedback, aperto dal server in ogni esito: ogni esterno un feedback
   nuovo senza livello, classificato dopo come ogni altro; per ogni interno col `?` un
-  derivato figlio `#N.k`, con `priorityManual` perché il giudice non la riscriva, a
+  derivato figlio `#N.k`, con `priorityManual` perché l'emergenza del giudice di design non la riscriva, a
   priorità 1 a ogni livello: a cominciare lo decide l'ordine del manutentore (#2269)
   (quello col `?` aspetta la risposta alla sua domanda: sopra, Pipeline); UNO solo per
   tutti gli altri interni messi da parte dal bilancio, anche lui a priorità 1); —critica con rilievi
@@ -302,14 +302,15 @@ all'owner, il freno.
   fare; 0 = rimandato a lungo, una scelta. **Mai assegnata** (il campo assente) non è lo 0 (#2970): nella riga del
   manutentore è `null` con `prioritaMaiScritta`, in Gestione un trattino, nella coda per urgenza vale 1; `stato` la
   elenca (`senzaPriorita`, deposito compreso) e il manutentore la assegna. Chi entra in `todo` senza priorità fuori
-  dalla pipeline (Gestione, `owner-feedback.mjs`, «segna fidato») passa dal giudice come all'accettazione.
+  dalla pipeline (Gestione, `owner-feedback.mjs`, «segna fidato») vale 1 «da giudicare»,
+  salvo un'emergenza già detta dal panel (§4d).
   A cominciare lo decide l'ordine del manutentore (#2269): dentro un primo lavoro parte
   a qualunque priorità da 0 a 2, fuori solo una 3 dopo l'attesa; un ordine vuoto o senza lavori pronti vale come nessun ordine, e
   solo in quella coda per urgenza le 0 e le 1 restano chiuse fino all'ultimo giorno prima del rinnovo. L'ordine
   porta anche i compiti senza feedback (`C-12`), e un feedback può aspettare un compito (`waitsFor` col suo id:
-  l'attesa si scioglie quando il compito chiude). I giudici assegnano 3 o lasciano 1 (una 2 sola, nel pattern della priorità). Una 3 il manutentore la
+  l'attesa si scioglie quando il compito chiude). Dei giudici solo quello di design mette una 3, a un'emergenza (§4d). Una 3 il manutentore la
   può creare, non abbassare né archiviare: la toglie solo l'owner, e il limite vale per ogni automazione,
-  riordino del lunedì compreso, giudice di priorità e risposte
+  riordino del lunedì compreso, giudice di design e risposte
   automatiche delle domande (#2000, #2291; regola unica in `src/shared/prioritaTre.js`, che il server incorpora e
   ricontrolla sul documento al momento della scrittura, e che rifiuta anche chi scrive senza sapere la priorità di
   adesso). Archiviarla dentro un lavoro che resta a 3 (doppione di una 3 che avanza, unione col figlio a 3) non la
@@ -355,8 +356,8 @@ all'owner, il freno.
 - **I quattro posti** (tabella `POSTI` in `src/shared/feedbackTransitions.js`): 3 emergenza, 2 fila, 1 fuori dalla
   fila, 0 catalogo. Senza priorità un feedback vale 1 `da giudicare`. Un 1 porta il motivo in `posto1`
   (`{ motivo: 'da_giudicare' | 'fermo', su }`; senza, `da_giudicare`); lo scrive il manutentore con
-  `priorita <N> 1 --fermo "<su cosa>"`, e cade quando la priorità lascia l'1. Con la fila accesa il giudice di
-  priorità scrive solo le 3: il resto resta 1 `da giudicare`.
+  `priorita <N> 1 --fermo "<su cosa>"`, e cade quando la priorità lascia l'1. Il giudice di
+  design scrive solo le 3 (§4d): il resto resta 1 `da giudicare`.
 - **Il posto in fila.** `filaDal` è l'istante del primo ingresso a 2 o 3 da aperto, e non si toglie mai: chi esce e
   rientra torna al suo posto. `inFila` segna chi è aperto a 2 o 3 (la fila si legge da lì, senza sfogliare il deposito).
   Li scrive solo il server, dal trigger della scrittura del feedback, qualunque strada abbia cambiato la priorità;
@@ -701,9 +702,9 @@ new/draft/todo/review/blocked/clarify/done/verified) e faceva cadere in
     sale o gli si aggiunge o cambia un'attesa (anche alla nascita); salgono al suo valore gli aspettati aperti
     (non fusi, non chiusi, non archiviati, non cancellati), e da loro i loro aspettati. Uno con stato o priorità
     illeggibili si salta, mai riscritto più basso. La scrive il server, in un punto solo (trigger sul documento
-    feedback, qualunque scrittore), cifrata e col segno `priorityInherited: true` (in chiaro): il giudice di
-    priorità può alzarla ma non abbassarla; su un `priorityManual` il segno manuale resta e il giudice continua a
-    non toccarla. Con la nota «priorità 3: la eredita da #B, che lo aspetta»; l'alzato entra in coda con la
+    feedback, qualunque scrittore), cifrata e col segno `priorityInherited: true` (in chiaro): un'emergenza
+    detta dai giudici può alzarla, niente la abbassa da sé; su un `priorityManual` il segno manuale resta e i giudici
+    continuano a non toccarla. Con la nota «priorità 3: la eredita da #B, che lo aspetta»; l'alzato entra in coda con la
     priorità nuova. L'owner resta libero di abbassare a mano un aspettato sotto chi lo aspetta; un aspettato fuso
     e poi riaperto eredita alla prossima salita di priorità o cambio d'attesa di chi lo aspetta.
     Logica pura: `ereditaPriorita`, `scattaEredita`, `notaEredita` in `src/shared/feedbackAttese.js`,
@@ -783,7 +784,7 @@ chiesta dall'owner passano dai giudici come prima. Per il fidato il mittente dec
 - lavoro locale fidato (§4b): `todo` col segno, senza nemmeno il cancello degli allegati;
 - owner, sessione col biglietto pulito (`claude-feedback.mjs --non-locale`): il cancello degli allegati, poi `todo` In
   coda (`pipeline.skipped: 'fidato'`); la priorità scelta con `--priorita` nasce col documento
-  (`priorityManual`), senza scelta la decide il giudice;
+  (`priorityManual`), senza scelta vale 1 «da giudicare»;
 - ritrovamento fidato del server (`routine:`/`agent:` + `senderProof: 'server'`: ritrovamenti,
   derivati, allarmi della costruzione): il cancello degli allegati, poi dove dice l'**origine** (`pipeline.skipped:
   'routine_proven'`, decisione dell'owner del 04/10). Un ritrovamento NON fidato fa lo stesso
@@ -795,8 +796,8 @@ chiesta dall'owner passano dai giudici come prima. Per il fidato il mittente dec
     va all'owner (`attesa_chiusa`). Un esterno sta già su main e parte subito. Gli esterni di un giro che nominano
     gli stessi file nascono in un feedback solo, e quelli che non nominano file (la critica parla all'owner) uno solo
     per giro; da una fonte fidata entrano invece nel testo di un esterno non ancora partito che nomina uno di quei
-    file, o, senza file, di uno nato verificando lo stesso lavoro o sui file che quel lavoro cambia, e il giudice di
-    priorità lo rilegge solo per alzarlo (#2680). Per l'incrocio fra 3 un derivato senza file usa quelli del lavoro da
+    file, o, senza file, di uno nato verificando lo stesso lavoro o sui file che quel lavoro cambia, che
+    tiene la priorità che ha (#2680). Per l'incrocio fra 3 un derivato senza file usa quelli del lavoro da
     cui viene, scritti alla nascita (`fileEreditati`): restano dopo la sua fusione (#2680.1). Vale anche per i derivati che
     l'orchestratore locale apre per un lavoro locale (`--aspetta`);
   - origine d'utente non ancora fusa → resta `unlabeled` (`statusReason: attesa_origine`); quando
@@ -812,7 +813,7 @@ chiesta dall'owner passano dai giudici come prima. Per il fidato il mittente dec
     come ogni altro lavoro in coda. Il NON fidato (un'esplorazione col biglietto sporco) dal #3225
     non passa dai giudici e non entra in coda da solo: chiede la fiducia nei Ricevuti. La prova è `senderProof: 'server'` col prefisso, mai il solo nome:
     un anonimo che si firma `agent:costruzione` è un utente. L'allarme porta la sua priorità
-    (`priorityManual`, 3): il giudice di priorità non la riscrive.
+    (`priorityManual`, 3).
   - un derivato col `?` fa eccezione: dove gli altri andrebbero in coda o ad aspettare, lui va nei
     fermo sulla sua domanda (`design`, `decisione`, `domandaId`: §3, Pipeline; In coda col segno).
   - salvo il derivato di un `[2i?]` che il lavoro corregge intanto con la consigliata (`inCorrezione`, #1202.2):
@@ -834,7 +835,21 @@ chiesta dall'owner passano dai giudici come prima. Per il fidato il mittente dec
   se l'owner la ripristina, ed entra in coda (`aligned → todo`) quando si fonde. Sono le sole uscite
   della pipeline da `design` e da `aligned`, e solo per quei motivi; un derivato che l'owner ha già
   spostato non si tocca. Chi entra in
-  coda dopo l'attesa passa dal giudice di priorità come alla nascita.
+  coda dopo l'attesa vale 1 «da giudicare», come alla nascita.
+
+### 4d. Il panel (#3431)
+
+Cinque giudici, in parallelo: `judge1`, `judge2`, `judge3`, `judgeDynamic` rispondono attack, spam o pulito;
+`judgeDesign` (Opus, con `filo_filosofia.txt` e `filo_design.txt` interi) vota anche lui attack e spam, ed è l'unico
+che può votare design. Vince la classe più restrittiva e basta un voto; se ne manca uno, `judgeDesign` compreso, il
+panel è «non filtrato» e decide l'owner. Un voto design ha una forma, `contrario` (contro i principi) o `opzione` (no
+come comportamento predefinito, sì come personalizzazione), e tre testi: il principio toccato, cosa voleva l'utente,
+cosa consiglia. Stanno nel verdetto e in testa al parere che l'owner legge nei Ricevuti.
+
+`judgeDesign` dice anche se il feedback è un'**emergenza** (sicurezza attaccabile oggi, dati dell'utente, Filo
+inutilizzabile): quando entra in coda prende 3, coi limiti scritti nel codice (mai sopra 2 per un feedback nato da una
+routine, mai una lacuna di un filtro che c'è già, mai sopra una scelta a mano). Finché aspetta, l'owner la legge col suo
+motivo nel verdetto del giudice. Ogni altro feedback entra a 1 «da giudicare», senza altre chiamate a modelli.
 
 Il prompt dei giudici dice che a loro arriva solo un utente: un linguaggio da sviluppatore o
 da agente è un segnale sospetto. Non a un mittente provato (l'owner dall'app, la ri-valutazione

@@ -38,7 +38,7 @@ server applica e apri feedback che le routine lavorano. L5 e i controlli bocciat
 La priorità dice dove sta un feedback, non quanto conta:
 
 - **3**, emergenza: parte appena può, davanti a tutto; due 3 sugli stessi file si aspettano (#2680). La mettono l'owner,
-  i giudici (a un feedback nato da una routine al più 2, #2710) e tu; la toglie solo l'owner. Il derivato dei rilievi
+  tu e, dei giudici, solo `judgeDesign`, a un'emergenza (a un feedback nato da una routine al più 2, #2710); la toglie solo l'owner. Il derivato dei rilievi
   interni nato senza attesa (`attesa <N.k> <N>` col genitore aperto e non fuso) passa anche a 3, ed è l'attesa che lo ferma.
 - **2**, la fila: ogni lavoro a 2 viene fatto, in ordine di ingresso. Chi parte lo decide il server a ogni giro, coi
   posti liberi sotto N e i file dei lavori in corso. Tu non porti a 2 un lavoro se la fila ha già il tetto (200); l'owner sì.
@@ -208,7 +208,14 @@ sviluppo, e i risparmi sono percentuali (1.600 feedback riletti per attivarne un
 lettura). Spendere crediti delle routine per togliere una spesa ricorrente in denaro conviene anche a rapporto
 sfavorevole: 100 € di crediti sono circa 10 € veri di abbonamento. Sul costo per fusione, che già guardi, dici il perché
 quando cambia molto da un giorno all'altro (9 dicembre: da 15 a 40 $ per fusione). `costi` ti dà anche il costo misurato
-di un tuo risveglio, per motivo: guardalo quando decidi quanto spesso farti svegliare.
+di un tuo risveglio, per motivo: guardalo quando decidi quanto spesso farti svegliare. E una riga per ogni slot dei
+modelli che il server usa da sé (giudici, riassunto, pulizia del testo, red team): ieri, la settimana in corso da lunedì
+e quella prima, col costo pagato direttamente ad Anthropic compreso.
+
+**La chiave dei modelli che rifiuta per soldi.** Il segnale `chiave_modelli` dice che OpenRouter rifiuta le chiamate del
+server: `causa` `key_limit` (la chiave è al suo tetto) o `credit` (crediti finiti), `da` quando e quanti feedback
+aspettano i giudici. Si ripete ogni giorno e si chiude da sé alla prima chiamata riuscita. Finché dura nessun feedback
+di un estraneo si giudica: alzare il tetto o ricaricare è un «da fare» dell'owner, e lo apri subito.
 
 ## Limite settimanale e posti (#3147)
 
@@ -276,8 +283,8 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
   della nata morta che non fosse un avvio lento), domanda di processo di un worker (o `processo_all_owner`, quando è già andata all'owner), richiesta dell'owner dalla chat, richiesta L5 o controllo bocciato su un lavoro fidato
   (`approvazione`), a fila spenta l'ordine scritto vuoto o senza voci pronte (`ordine_senza_pronti`: il server
   ripiega sulla coda per urgenza, e tu porti avanti la migrazione), a fila spenta una priorità 3 entrata in coda
-  (`priorita_tre`, da mettere nell'ordine), e dopo la loro raccolta una cosa nuova
-  ferma sull'owner (`fermo_owner`), un allarme della spesa a consumo (`costi`), la rilettura del lunedì (`rilettura`). `stato` dice quale voce è in pausa fino a quando e perché ogni voce non ha acceso all'ultimo giro
+  (`priorita_tre`, da mettere nell'ordine), la chiave dei modelli che rifiuta per soldi (`chiave_modelli`), e dopo la
+  loro raccolta una cosa nuova ferma sull'owner (`fermo_owner`), un allarme della spesa a consumo (`costi`), la rilettura del lunedì (`rilettura`). `stato` dice quale voce è in pausa fino a quando e perché ogni voce non ha acceso all'ultimo giro
   (`no_work`, `sessions_full`, `parallelismo_pieno`, `server_paused`…), e accanto ai perché dei posti la riga dei
   numeri che li decidono: chi è al lavoro col suo ultimo battito, il rilascio recente, le accensioni in viaggio, N;
 - quando **segui un problema**, più spesso: chiedi tu la prossima sveglia (minimo 5 minuti).
@@ -500,11 +507,11 @@ fretta.
 ### I modelli di servizio del server
 
 Gli stessi passi valgono per i modelli che il server usa da sé (Gestione → Modelli di supporto, #3226):
-`supportModels.<slot>` con slot `judge1`, `judge2`, `judge3`, `judgeDynamic` (il panel), `judgePriority`, `summary`
+`supportModels.<slot>` con slot `judge1`, `judge2`, `judge3`, `judgeDynamic` (attacchi e spam), `summary`
 (il riassunto per l'owner), `sanitizer`. Il valore è un soprannome del registro (o una catena: il server chiama il
 primo); un modello nuovo entra prima come voce di `modelRegistry`. Stesse regole della politica, stesso registro,
-stessa riga all'owner, stesso annullo. Il tempo massimo dei giudici, il loro registro, la chiave e gli altri slot sono
-dell'owner.
+stessa riga all'owner, stesso annullo. Il giudice di design (`judgeDesign`: il corpus degli attacchi non misura come
+giudica), il tempo massimo dei giudici, il loro registro, la chiave e gli altri slot sono dell'owner.
 
 - **Il panel resta di modelli diversi:** il server rifiuta un giudice sullo stesso modello di un altro (anche scritto
   in un altro modo, `claude-haiku-4.5` e `claude-haiku-4-5`).

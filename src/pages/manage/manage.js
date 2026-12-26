@@ -4452,7 +4452,8 @@
   function filoOpinionFromVerdicts(fb) {
     const p = (fb && fb.pipeline) || {};
     const verdicts = Array.isArray(p.verdicts) ? p.verdicts : [];
-    const withReason = verdicts.filter((v) => v && String(v.reasoning || '').trim());
+    const detto = (v) => MR.dettoDelGiudice(v, '\n');
+    const withReason = verdicts.filter((v) => v && detto(v));
     if (!withReason.length) return '';
     const letters = ['A', 'B', 'C', 'D', 'E'];
     // All'owner il modello reale, ai non-owner l'etichetta posizionale anonima: la pagina è
@@ -4461,7 +4462,7 @@
       const model = v.model || v.judgeModel;
       const who = (isAdmin && model) ? String(model) : `Giudice ${letters[i] || i + 1}`;
       const cls = v.class ? ` — ${v.class}` : '';
-      return `<strong>${esc(who)}${esc(cls)}</strong>\n${esc(String(v.reasoning).trim())}`;
+      return `<strong>${esc(who)}${esc(cls)}</strong>\n${esc(detto(v))}`;
     }).join('\n\n');
   }
 

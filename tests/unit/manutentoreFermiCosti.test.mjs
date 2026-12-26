@@ -75,6 +75,25 @@ test('costi: ieri, le due settimane, i servizi, il tetto e il costo misurato di 
   assert.match(senza, /Costo di un risveglio: – /);
 });
 
+test('costi (#3431): una riga per slot con ieri e le due settimane; un costo non detto è un trattino', () => {
+  const cella = (chiamate, spesa, senzaCosto = 0) => ({ chiamate, spesa, senzaCosto });
+  const modelli = {
+    ok: true,
+    righe: [
+      { slot: 'judge1', nome: 'giudice 1', ieri: cella(4, 0.02), settimana: cella(9, 0.05, 2), prima: cella(0, 0), modelli: ['acme/aperto-1'] },
+      { slot: 'judgeDesign', nome: 'giudice di design', ieri: cella(3, null, 3), settimana: cella(12, 1.08), prima: cella(20, 1.8), modelli: ['anthropic/claude-opus-5.5'] },
+    ],
+  };
+  const r = lancia(['costi'], { costi: { ok: true, fonti: {}, tetto: null, risveglio: [], modelli } });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /- giudice 1: ieri 0\.02 \$ \(4 chiamate\); settimana in corso 0\.05 \$ \(9 chiamate, 2 senza costo\); settimana prima 0\.00 \$ \(0 chiamate\); modelli acme\/aperto-1\n/);
+  assert.match(r.out, /- giudice di design: ieri – \(3 chiamate, 3 senza costo\); settimana in corso 1\.08 \$ \(12 chiamate\); settimana prima 1\.80 \$ \(20 chiamate\); modelli anthropic\/claude-opus-5\.5\n/);
+  const testo = (m) => L.righeCosti({ fonti: {}, modelli: m }).join('\n');
+  assert.match(testo(undefined), /per slot: – \(il server non le conta ancora\)/);
+  assert.match(testo({ ok: false, reason: 'costi_non_letti' }), /per slot: – \(la lettura è fallita\)/);
+  assert.match(testo({ ok: true, righe: [] }), /per slot: nessuna nelle ultime due settimane/);
+});
+
 test('costi (#3162): una riga per giorno con fonte, modelli e chiavi; il trattino col motivo dove manca, mai lo zero', () => {
   const giorno = (g, or, gcp) => ({ giorno: g, openrouter: or, gcp: gcp || { totale: null, valuta: '', perServizio: [] } });
   const costi = {

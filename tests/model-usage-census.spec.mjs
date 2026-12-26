@@ -97,7 +97,7 @@ test('gli altri punti (giudici, sanificatore, punti senza modello) sono elencati
   // chi gestisce Filo (prima non comparivano da nessuna parte).
   expect(joined).toContain('Sanificatore dei feedback');
   expect(joined).toContain('Giudice 1 dei feedback');
-  expect(joined).toContain('Giudice della priorità dei feedback');
+  expect(joined).toContain('Giudice di design e di emergenze dei feedback');
   const sanitizerRow = list.locator('.sn-usage-row', { hasText: 'Sanificatore dei feedback' });
   await expect(sanitizerRow.locator('.sn-usage-where')).toHaveText('Lo imposta chi gestisce Filo');
   // La ricerca fra i feedback non gira mai sul computer di chi usa Filo: qui

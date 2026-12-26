@@ -57,6 +57,7 @@ async function callSecurityFunction(name, data = {}) {
 }
 
 const { erroreSegno, erroreDomande, erroreCrediti, erroreCompiti, erroreOwner, fraseAccesso } = require('../erroriChiamate');
+const { righeSpesa } = require('../costiModelli');
 
 // Dallo stato dei crediti la scheda usa questi campi per account; le sessioni restano sul server.
 const CREDITI_CAMPI_ACCOUNT = Object.freeze(['pct', 'lettura', 'stima', 'fonte', 'limite', 'taratura', 'taraturaDa',
@@ -860,6 +861,16 @@ module.exports = function register(on, ctx) {
       return { ok: true, campo, prima: valoreModello(r.prima), dopo: valoreModello(r.dopo) };
     } catch (e) {
       return { ok: false, error: erroreDomande(e) };
+    }
+  }));
+
+  on(MSG.COSTI_MODELLI_GET, ownerOnly(async () => {
+    const nonRiuscito = 'Il server non ha dato la spesa dei modelli.';
+    try {
+      const r = await callSecurityFunction('ownerManutentore', { op: 'costi.modelli' });
+      return r && r.ok !== false ? { ok: true, righe: righeSpesa(r.righe) } : { ok: false, error: nonRiuscito };
+    } catch (e) {
+      return { ok: false, error: erroreOwner(e, { cosa: 'la spesa dei modelli', nonAncora: 'Il server non conta ancora la spesa dei modelli.', nonRiuscito }) };
     }
   }));
 

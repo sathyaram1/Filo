@@ -746,7 +746,22 @@
     return p ? `${ETICHETTA_PAROLA}: ${p}\n${rigaDiscuti(id)}` : rigaDiscuti(id);
   }
 
+  // Il no del giudice di design (#3431): le parole con cui lo legge l'owner, le stesse nella domanda che scrive il
+  // server e sulla card in Gestione.
+  const FORME_DESIGN = Object.freeze({
+    contrario: 'No: va contro i principi di Filo.',
+    opzione: 'No come comportamento predefinito, sì come personalizzazione.',
+  });
+  const TESTI_DESIGN = Object.freeze({ principio: 'Principio', voleva: 'Cosa voleva', consiglio: 'Consiglio' });
+  /** La forma e i tre testi di un verdetto, o '' se non è un design o è di prima, col solo ragionamento. PURA. */
+  function testoDelDesign(v) {
+    if (!isOggetto(v) || v.class !== 'design' || !ha(FORME_DESIGN, v.forma)) return '';
+    const testi = Object.keys(TESTI_DESIGN).filter((k) => typeof v[k] === 'string' && v[k].trim());
+    return [FORME_DESIGN[v.forma], ...testi.map((k) => `${TESTI_DESIGN[k]}: ${v[k].trim()}`)].join('\n');
+  }
+
   global.SN_DOMANDE = {
+    FORME_DESIGN, TESTI_DESIGN, testoDelDesign,
     PRIORITA, STATI, SCHEDE, FIDUCIA, ORIGINI, COLLEGAMENTI, TETTI, TETTI_SMISTAMENTO, tettoTestoSmistamento, FORMA_OWNER, CHIAVI_AUTOMAZIONE, CHIAVI_MANOPOLA, TIPI, CAMPI_DOMANDA, CAMPI_DEL_SERVER, ID_RE,
     TOCCA_OWNER, NIENTE_MANUTENTORE, TIPI_DOMANDA, PULSANTI_DA_FARE, daFare, etichettaOpzione, numeroScritto, numeriDaTradurre, traduciNumeri,
     validaAzione, validaDomanda, controllaTestoOwner, controllaFormaOwner, paroleDi, etichettaAzione, ordina, raggruppa, schedaDi, senzaTestoNonFidato, assorbitaIn, idDi, numeroDi, riprende, controllaBlocca, testiVisibili,

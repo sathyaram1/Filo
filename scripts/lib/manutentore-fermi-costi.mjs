@@ -79,6 +79,7 @@ export function righeCosti(r) {
     if (f.chiavi && f.chiavi.motivo) righe.push(`    per chiave: ${TRATTINO} (${motivo(f.chiavi.motivo, f.chiavi.n)})`);
   }
   righe.push(...righeGiorni(x.giorni));
+  righe.push(...righeSlot(x.modelli));
   righe.push(`Tetto dell'owner al giorno: ${x.tetto ? soldi(x.tetto) : 'nessuno (vale solo l\'allarme sulla crescita)'}.`);
   const rs = Array.isArray(x.risveglio) ? x.risveglio : null;
   if (!rs) righe.push(`Costo di un risveglio: ${TRATTINO} (i biglietti della settimana non si sono letti).`);
@@ -88,6 +89,19 @@ export function righeCosti(r) {
     for (const v of rs) righe.push(`- ${pulito(v.motivo)}: ${v.n} accensioni, media ${soldi(v.usdMedio)}, mediana ${soldi(v.usdMediana)}`);
   }
   return righe;
+}
+
+/** Le chiamate del server ai modelli, una riga per slot (#3431): la spesa conta anche il costo a monte. PURA. */
+function righeSlot(m) {
+  if (!m || !m.ok || !Array.isArray(m.righe)) return [`Chiamate del server ai modelli, per slot: ${TRATTINO} (${m ? 'la lettura è fallita' : 'il server non le conta ancora'}).`];
+  if (!m.righe.length) return ['Chiamate del server ai modelli, per slot: nessuna nelle ultime due settimane.'];
+  const cella = (c) => {
+    const p = c || {};
+    const mute = Number(p.senzaCosto) > 0 ? `, ${Number(p.senzaCosto)} senza costo` : '';
+    return `${soldi(p.spesa)} (${Number.isFinite(Number(p.chiamate)) ? Number(p.chiamate) : TRATTINO} chiamate${mute})`;
+  };
+  return ['Chiamate del server ai modelli, per slot:', ...m.righe.map((s) => `- ${pulito(s.nome || s.slot, 60)}: ieri ${cella(s.ieri)}; settimana in corso ${cella(s.settimana)}; settimana prima ${cella(s.prima)}`
+    + `${Array.isArray(s.modelli) && s.modelli.length ? `; modelli ${s.modelli.map((x) => pulito(x, 80)).join(', ')}` : ''}`)];
 }
 
 /** Una classifica del server ([{ nome, importo } | { altri, importo }]) in una riga. PURA. */

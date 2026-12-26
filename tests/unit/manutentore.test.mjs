@@ -1244,6 +1244,15 @@ test('l\'indicazione a secco vale per ogni accensione e la decisione a secco non
   assert.match(spec, /\*\*A secco\.\*\*.*nessuna accensione \(mattino, battito, sveglia\) cambia il lavoro/);
 });
 
+// #3431: coi giudici fermi il server sveglia subito; che lo faccia lo prova functions/test/allarme-chiave-3431.test.js.
+test('il ruolo mette la chiave dei modelli fra i segnali che svegliano subito, non fra quelli che aspettano la raccolta', () => {
+  const ruolo = RUOLO.replace(/\s+/g, ' ');
+  const raccolta = /e dopo la loro raccolta ([^.]*)\./.exec(ruolo);
+  assert.ok(raccolta, 'la frase dei segnali raccolti non c\'è più');
+  assert.deepEqual(raccolta[1].match(/`[a-z_]+`/g), ['`fermo_owner`', '`costi`', '`rilettura`']);
+  assert.ok(ruolo.slice(0, raccolta.index).includes('la chiave dei modelli che rifiuta per soldi (`chiave_modelli`)'));
+});
+
 // #3043 (SPEC-FILA § 3.8): dal ruolo escono le regole dell'ordine; restano la fila fra 150 e 200, i giri, la migrazione.
 test('il ruolo non ha più regole dell\'ordine: la fila fra 150 e 200 coi giri di lettura, la migrazione e il passo dopo (#3043)', () => {
   const piatto = (t) => t.replace(/\s+/g, ' ');

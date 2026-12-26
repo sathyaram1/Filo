@@ -80,7 +80,7 @@ manutentore la assegna a ogni giro (`stato` → `senzaPriorita`, deposito
 compreso); nella scheda è `null` con `prioritaMaiScritta`, in Gestione un
 trattino, nella coda per urgenza vale 1. Il manutentore cambia anche una
 priorità da 0 a 2 messa dall'owner (confermato dall'owner il 07/12/2026): la
-scelta dell'owner protegge dal giudice automatico, non da lui. Una 3 resta
+scelta dell'owner protegge dai giudici automatici, non da lui. Una 3 resta
 intoccabile.
 
 **Tetti.** I tetti per priorità di oggi (6 lavori a priorità 3 insieme, 4 a
@@ -418,8 +418,7 @@ scriverlo.
 - #1155 (monitoraggio, taccuino, sveglie): assorbito qui.
 - Tetti per priorità, fermo globale dopo un guasto, riserva su A: tolti.
 - Scala delle priorità: `patterns/` e la scala del 03/09 si riscrivono con il
-  § 2; i giudici assegnano 3 o lasciano 1 (la 2 è del manutentore, salvo la
-  lacuna di copertura di un filtro con dati diretti ai modelli, #2700).
+  § 2; dei giudici solo quello di design mette una 3, a un'emergenza (#3431).
 - Dalla fila (#3043): escono le regole dell'ordine, il conto dei pronti contro
   il parallelismo, il censimento delle schede al mattino e il criterio di
   scelta (che passa al ruolo dell'agente che legge).
