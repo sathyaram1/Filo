@@ -162,7 +162,9 @@ export function segretiDaSpedire(root, rif = 'HEAD', { giaLa = ['--remotes=origi
 /** Cosa fare di un segreto trovato in un file: le stesse parole da ogni strada. PURA. */
 export const RIMEDIO_SEGRETO = 'Nel file metti al suo posto un valore finto (una chiave finta si riconosce da una parola come «finta» o «prova», o da una fila come 0123456789) composto a pezzi, perché scritta intera il cancello di fusione rifiuta anche una finta, o sposta il file fuori dal repo';
 
-/** «a.mjs (il biglietto di una sessione), b.md (…)», mai il valore. PURA. */
+/** «a.mjs (il biglietto di una sessione), b.md (…)», mai il valore, nemmeno quando sta nel nome del file. PURA. */
 export function elencoSegreti(trovati) {
-  return [...new Set(trovati.map((s) => `${s.file || 'il messaggio di un commit'} (${s.cosa})`))].join(', ');
+  return [...new Set(trovati.map((s) => (s.file && s.file.includes(s.valore)
+    ? `${trovati.reduce((n, x) => n.replaceAll(x.valore, '…'), s.file)} (${s.cosa}, nel nome del file)`
+    : `${s.file || 'il messaggio di un commit'} (${s.cosa})`)))].join(', ');
 }
