@@ -9,6 +9,7 @@ test('dalla riga della chat si rimettono la modalità e la luminosità di prima'
   await app.evaluate(async () => {
     const pc = { modalita: 'bilanciata', luminosita: 80 };
     globalThis.__pcBat = pc;
+    let giro = 0;
     globalThis.SN_BATTERIA_MAIN._perProve.usaComputer({
       nuclei: 4, pannello: null, adesso: () => Date.now(), davanti: async () => [],
       async luminosita(n) { const prima = pc.luminosita; if (n != null) pc.luminosita = n; return { ok: true, luminosita: pc.luminosita, prima }; },
