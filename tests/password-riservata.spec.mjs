@@ -117,7 +117,7 @@ test('una password copiata e fatta incollare da Filo in un’altra applicazione 
   // Ogni file dei dati di Filo, ovunque stia la chat salvata.
   const suDisco = () => readdirSync(dati, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && /\.json(l|\.bak)?$/.test(f.name))
     .map((f) => { try { return readFileSync(join(f.parentPath, f.name), 'utf8'); } catch (_) { return ''; } }).join('\n');
-  await expect.poll(suDisco, { timeout: 15_000 }).toContain('Ti chiedo conferma.');
+  await expect.poll(suDisco, { timeout: 15_000 }).toContain('Incollare nel campo «Chiave»');
   expect(suDisco()).not.toContain(DEBOLE);
   await bottone.click();
   await expect.poll(async () => (await confirmState(page))?.text || '', { timeout: 10_000 }).toContain(DEBOLE);
