@@ -27,7 +27,7 @@ const transcript = (totale) => [
   { type: 'user', message: { content: 'p'.repeat(90) } },
   { type: 'user', isMeta: true, message: { content: [{ type: 'text', text: 'm'.repeat(30) }] } },
   allegato({ type: 'deferred_tools_delta', addedLines: ['WebFetch', 'Monitor'] }),
-  allegato({ type: 'skill_listing', names: ['unslop', 'run', 'anthropic-skills:pdf'], content: '- unslop: del repo\n- run: di Claude\n- una riga della descrizione di run\n- anthropic-skills:pdf: account' }),
+  allegato({ type: 'skill_listing', names: ['chiaro', 'run', 'anthropic-skills:pdf'], content: '- chiaro: del repo\n- run: di Claude\n- una riga della descrizione di run\n- anthropic-skills:pdf: account' }),
   allegato({ type: 'instructions', files: [{ path: '/r/CLAUDE.md', content: 'c'.repeat(1000) }, { path: '/r/filo_design.txt', content: 'x'.repeat(400) }] }),
   allegato({ type: 'mai_visto_prima', text: 'novità' }),
   allegato({ type: 'credential_org', organizationUuid: 'segreto' }),
@@ -41,7 +41,7 @@ const transcript = (totale) => [
   allegato({ type: 'mai_visto_prima', text: 'del terzo turno: fuori dal conto' }),
 ].map((e) => JSON.stringify(e));
 
-const misura = async (totale) => misuraVoci(vociDellaPrima(transcript(totale), { delRepo: ['unslop'] }), conta);
+const misura = async (totale) => misuraVoci(vociDellaPrima(transcript(totale), { delRepo: ['chiaro'] }), conta);
 const di = (m, nome) => m.voci.find((x) => x.nome === nome);
 
 test('il totale è la «prima richiesta» del rapporto di fine sessione, e lo scarto misura la somma delle voci contro di lui', async () => {
@@ -63,9 +63,9 @@ test('ogni strumento ha il suo peso, senza il preambolo comune, che sta in una r
 });
 
 test('le skill si dividono per chi le porta, e una riga di descrizione resta con la sua skill', () => {
-  const skill = vociDellaPrima(transcript(5000), { delRepo: ['unslop'] }).prima.filter((x) => x.gruppo === 'skill');
+  const skill = vociDellaPrima(transcript(5000), { delRepo: ['chiaro'] }).prima.filter((x) => x.gruppo === 'skill');
   const testo = Object.fromEntries(skill.map((x) => [x.nome, x.testo]));
-  assert.equal(testo['del repo'], '- unslop: del repo');
+  assert.equal(testo['del repo'], '- chiaro: del repo');
   assert.equal(testo['di Claude Code'], '- run: di Claude\n- una riga della descrizione di run');
   assert.equal(testo["dell'account Claude (anthropic-skills)"], '- anthropic-skills:pdf: account');
 });
