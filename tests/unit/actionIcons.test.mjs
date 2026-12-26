@@ -71,11 +71,20 @@ test('le righe del diario danno una chiave della tabella, mai un disegno loro', 
   assert.equal(icona({ type: 'CERCA_CHAT', _auto: true, _executed: true }), 'history');
   assert.equal(icona({ type: 'NAVIGA', url: 'https://a.example', _executed: true }), 'openTab');
   assert.equal(icona({ type: 'LEZIONE_IMPARATA', _executed: true, _output: { imparato: { text: 'x' } } }), 'memory');
-  // Ogni azione del registro che ha una riga prende la sua icona, non il logo di ripiego.
+});
+
+test('ogni azione del registro che ha una riga prende la sua icona e dice una frase', () => {
+  const RA = globalThis.SN_RIGHE_ATTIVITA;
   for (const type of Object.keys(REGISTRY)) {
     const r = RA.rigaArchivio({ type, _executed: true, _output: {} });
-    if (r) assert.equal(AI.nome(r.icona), AI.AZIONI[type], type);
+    if (!r) continue;
+    assert.equal(AI.nome(r.icona), AI.AZIONI[type], type);
+    // Un segno passato ad aPezzi al posto dei pezzi si mangiava la frase, e in chat restava solo lui.
+    assert.match(r.text, /\p{L}{3}/u, `${type}: la riga dice «${r.text}»`);
+    assert.deepEqual(Object.keys(r).filter((k) => /^\d+$/.test(k) || k === 'icon'), [], `${type}: riga con la firma vecchia`);
   }
+  const cambiata = RA.rigaArchivio({ type: 'IMPOSTA_GESTIONE', _executed: true, _cambi: [{ frase: 'Limite: 11 → 15' }], _output: {} });
+  assert.equal(cambiata.text, 'Cambiato · Limite: 11 → 15');
 });
 
 test('ogni strumento della chat dei Mazzi ha la sua icona', () => {
