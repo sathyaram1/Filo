@@ -471,7 +471,7 @@ describe('il quadro del worker fermo', () => {
     const ritenta = { type: 'system', subtype: 'api_error', timestamp: new Date(ORA + 7000).toISOString(), retryInMs: 90_000, retryAttempt: 2, maxRetries: 10 };
     assert.deepEqual(ultimoPasso([...l, ritenta]).attesa, { inizioMs: ORA + 7000, finoMs: ORA + 97_000, tentativo: 2, di: 10 });
     assert.equal(ultimoPasso([testo('x', ORA)]).passo.cosa, 'testo del modello');
-    assert.deepEqual(ultimoPasso([]), { strumento: null, passo: null, modello: '', attesa: null });
+    assert.deepEqual(ultimoPasso([]), { strumento: null, passo: null, modello: '', attesa: null, rigaMs: NaN });
   });
 
   test('un transcript che finisce dopo una risposta di strumento: il guasto dice quale, a che ora, con risposta, e il modello', () => {
