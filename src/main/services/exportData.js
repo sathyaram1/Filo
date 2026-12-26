@@ -617,6 +617,7 @@ const REGOLE_ALTRE_CHIAVI = {
   contatoriGiornalieri: 'stato',
   // Le chiavi del motore dei crediti tolto con #3239: un backup di prima non le rimette.
   ...Object.fromEntries(require('./chiaviRitirate').map((k) => [k, 'stato'])),
+  avvisoCreditiRimedi: 'stato',
   avvisoChiaviInChiaro: 'stato',
   'filo.editor.notesMigrated': 'stato',
   sn_qr_in_primary_migrated: 'stato',
