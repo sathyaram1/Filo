@@ -411,18 +411,6 @@ function mainDiOrigin({ git, gitStoria }) {
   return /^[0-9a-f]{40}$/i.test(mainSha) ? { mainSha } : { errore: 'non riesco a leggere lo sha di main' };
 }
 
-/** Il main nominato da chi chiede: dev'essere un commit, e se qui non c'è si scarica per sha. */
-function mainScelto({ git, gitStoria, mainSha }) {
-  const sha = String(mainSha || '').toLowerCase();
-  if (!/^[0-9a-f]{40}$/.test(sha)) return { errore: 'sha di main non valido' };
-  if (git(['cat-file', '-e', `${sha}^{commit}`]).ok) return { mainSha: sha };
-  const f = gitStoria(['fetch', '--quiet', 'origin', sha]);
-  if (!f.ok || !git(['cat-file', '-e', `${sha}^{commit}`]).ok) {
-    return { errore: `non riesco a scaricare main ${sha.slice(0, 12)} da origin (${primaRiga(f.out) || 'commit assente'})` };
-  }
-  return { mainSha: sha };
-}
-
 /** Quanta storia scaricare a ogni passo prima di prenderla tutta. */
 export const PASSI_STORIA = Object.freeze([50, 200, 1000]);
 
