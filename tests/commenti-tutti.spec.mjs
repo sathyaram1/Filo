@@ -174,7 +174,7 @@ const PAGINA = `<!doctype html><html lang="it"><head><meta charset="utf-8"><titl
 <script>
 const l = document.getElementById('l'); let n = 0;
 function metti(q, prefisso) { for (let i = 0; i < q; i++) { n++; const li = document.createElement('li'); li.className = 'comment';
-  li.innerHTML = '<div class="comment-content" style="height:120px"><p>' + prefisso + ' ' + n + ' sul lievito</p></div><button onclick="window.__votati++">Mi piace</button>'; l.append(li); } }
+  li.innerHTML = '<div class="comment-content" style="height:120px"><p>' + prefisso + ' ' + n + ' sul lievito</p></div>'; l.append(li); } }
 metti(10, 'caricato subito');
 const o = new IntersectionObserver((v) => { if (!v.some((x) => x.isIntersecting) || n >= 40) return;
   setTimeout(() => { metti(10, 'arrivato scorrendo'); if (n >= 40) tasto(); else { o.unobserve(document.getElementById('s')); o.observe(document.getElementById('s')); } }, 150); });
