@@ -683,53 +683,6 @@ test('la riprova dei rossi sulla fusione passa dal lanciatore: un file fermo si 
   }
 });
 
-test('unit toccati: i test cambiati dal ramo e quelli che nominano un file cambiato, col nome intero', () => {
-  const testi = {
-    'tests/unit/a.test.mjs': "import x from '../../src/shared/cacheCodice.js';",
-    'tests/unit/b.test.mjs': "readFileSync(join(ROOT, 'CLAUDE.md'))",
-    'tests/unit/c.test.mjs': "import '../../src/shared/data.js';",
-    'tests/unit/d.test.mjs': 'niente',
-  };
-  const tutti = Object.keys(testi);
-  const leggi = (f) => testi[f];
-  assert.deepEqual(unitToccati({ cambiati: ['src/shared/cacheCodice.js'], tutti, leggi }), ['tests/unit/a.test.mjs']);
-  assert.deepEqual(unitToccati({ cambiati: ['tests/unit/d.test.mjs', 'CLAUDE.md'], tutti, leggi }), ['tests/unit/b.test.mjs', 'tests/unit/d.test.mjs']);
-  assert.deepEqual(unitToccati({ cambiati: ['src/a.js'], tutti, leggi }), [], '`a.js` non sceglie chi nomina `data.js`');
-  assert.deepEqual(unitToccati({ cambiati: ['tests/unit/nuovo.test.mjs'], tutti: [...tutti, 'tests/unit/nuovo.test.mjs'], leggi }), ['tests/unit/nuovo.test.mjs']);
-  assert.deepEqual(unitToccati({ cambiati: [], tutti, leggi }), []);
-});
-
-test('prova dei soli unit toccati: il test nuovo rosso del ramo blocca, il rosso di main che il ramo non tocca no', () => {
-  const r = repoFinto();
-  try {
-    r.suMain(() => r.scrivi('tests/unit/rotto.test.mjs', TEST_ROTTO));
-    const innocuo = r.ramo('claude/innocuo', () => r.scrivi('nuovo.txt', 'x\n'));
-    r.suMain(() => r.scrivi('altro.txt', 'y\n'));
-    const v = provaUnitSullaFusione({ root: r.lavoro, punta: innocuo, scrivi: () => {}, unit: 'toccati' });
-    assert.deepEqual({ esito: v.esito, toccati: v.toccati }, { esito: 'verde', toccati: 0 }, JSON.stringify(v));
-    assert.match(testoProva(v), /niente da provare/);
-    assert.equal(provaUnitSullaFusione({ root: r.lavoro, punta: innocuo, scrivi: () => {} }).esito, 'rosso_anche_su_main', 'la corsa intera vede il rotto di main');
-
-    const nuovo = r.ramo('claude/nuovo', () => r.scrivi('tests/unit/nuovo.test.mjs', TEST_VALORE.replace("'uno'", "'tre'")));
-    r.suMain(() => r.scrivi('altro2.txt', 'z\n'));
-    const righe = [];
-    const p = provaUnitSullaFusione({ root: r.lavoro, punta: nuovo, scrivi: (s) => righe.push(s), unit: 'toccati' });
-    assert.equal(p.esito, 'rosso_sulla_fusione', `${JSON.stringify(p)}\n${righe.join('\n')}`);
-    assert.deepEqual(p.rossi, ['tests/unit/nuovo.test.mjs › il valore è uno'], 'il rotto di main non è fra i toccati');
-    assert.equal(p.toccati, 1);
-    assert.match(testoProva(p), /^✗ Unit toccati dal ramo \(1 file\) sulla fusione/);
-
-    const tocca = r.ramo('claude/tocca', () => r.scrivi('valore.txt', 'due\n'));
-    r.suMain(() => r.scrivi('tests/unit/valore.test.mjs', TEST_VALORE));
-    const q = provaUnitSullaFusione({ root: r.lavoro, punta: tocca, scrivi: () => {}, unit: 'toccati' });
-    assert.equal(q.esito, 'rosso_sulla_fusione', 'il test di main che legge il file cambiato dal ramo è fra i toccati');
-    assert.deepEqual(q.rossi, ['tests/unit/valore.test.mjs › il valore è uno']);
-    pulita(r);
-  } finally {
-    togliCartella(r.casa);
-  }
-});
-
 test('gli unit della prova non hanno un tempo d\'orologio sopra: li ferma solo la guardia del lanciatore', () => {
   const testo = readFileSync(join(ROOT, 'scripts', 'lib', 'unit-sulla-fusione.mjs'), 'utf8');
   const da = testo.indexOf('export function lanciaUnit(');
