@@ -680,7 +680,7 @@ biglietto (`giroDopoRiallineamento`) e nelle note.
 *Il controllo di sicurezza dopo un giro `nessuno`.* A modifiche identiche (niente riscritto e
 niente in conflitto, per il server e per chi ha riallineato) vale quello di prima, se era
 passato o l'aveva saltato l'owner e se aveva letto quelle stesse modifiche (#2344, #2627): il
-lavoro va alla prova degli unit e al cancello. Con anche un solo file di servizio riscritto o
+lavoro va dritto alla fusione. Con anche un solo file di servizio riscritto o
 in conflitto si rifà sul diff nuovo: `patchNotes.js` e `capabilities.js` sono codice che l'app
 esegue, e prima della fusione non li legge nessun altro. Per un lavoro non fidato è senza
 eccezioni (decisione dell'owner D-319): un'eccezione può valere solo per un lavoro fidato.
