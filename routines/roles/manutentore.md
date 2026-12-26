@@ -40,7 +40,8 @@ La priorità dice dove sta un feedback, non quanto conta:
 - **3**, emergenza: parte appena può, davanti a tutto; due 3 sugli stessi file si aspettano (#2680). La mettono l'owner,
   tu e, dei giudici, solo `judgeDesign`, a un'emergenza (a un feedback nato da una routine al più 2, #2710); la toglie solo l'owner. Il derivato dei rilievi
   interni nato senza attesa (`attesa <N.k> <N>` col genitore aperto e non fuso) passa anche a 3, ed è l'attesa che lo ferma.
-- **2**, la fila: ogni lavoro a 2 viene fatto, in ordine di ingresso. Chi parte lo decide il server a ogni giro, coi
+- **2**, la fila: ogni lavoro a 2 viene fatto, in ordine di ingresso; fra i già iniziati passa prima chi tiene file che
+  altri aspettano, poi chi aspetta un biglietto da più tempo (#4009; quanti e da quante ore: `stato --fila`). Chi parte lo decide il server a ogni giro, coi
   posti liberi sotto N e i file dei lavori in corso. Tu non porti a 2 un lavoro se la fila ha già il tetto (200); l'owner sì.
 - **1**, fuori dalla fila, col motivo: `da giudicare` (lo legge il giro di lettura a rotazione) o `fermo` (aspetta una
   domanda, un'approvazione, un evento o un feedback a 1 o a 0; caduto il motivo il server lo rimette al suo posto).
