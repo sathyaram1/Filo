@@ -134,12 +134,6 @@
       }
       valori.priorityAccount = p.priorityAccount;
     }
-    if (p.unitWindows != null) {
-      if (!UNIT_WINDOWS.includes(p.unitWindows)) {
-        return { ok: false, testo: `Unit su Windows: vale ${UNIT_WINDOWS.map((m) => `«${m}»`).join(', ')}. Non salvato.` };
-      }
-      valori.unitWindows = p.unitWindows;
-    }
     if (p.filaTetto != null) {
       const scritto = String(p.filaTetto).trim();
       const n = scritto === '' ? NaN : Number(scritto);
