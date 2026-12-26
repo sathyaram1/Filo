@@ -629,7 +629,7 @@
     const n = Number(c.cancellabili);
     const soglia = c.criteri && c.criteri.natiPrimaDi ? ` e nati prima del ${formatDate(c.criteri.natiPrimaDi)}` : '';
     return bottone(`Cancella ${formatInt(n)} account`, 'sn-btn-danger',
-      `Anonimi, senza portafoglio, mai tornati dopo ${finestraRientro(c)}${soglia}. Non si torna indietro.`, () => {
+      `Anonimi, senza posto, mai tornati dopo ${finestraRientro(c)}${soglia}. Non si torna indietro.`, () => {
         const riga = $('ownerAnonimiPulizia');
         const no = bottone('No', 'sn-btn-secondary', '', () => renderAnonimi(null));
         const si = bottone('Cancella', 'sn-btn-danger', '', (b) => {
