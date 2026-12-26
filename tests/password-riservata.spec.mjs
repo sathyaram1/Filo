@@ -81,6 +81,51 @@ test('la password copiata sparisce dagli appunti dopo un minuto, se c’è ancor
   expect(await page.evaluate(() => globalThis.__chiesti)).toContain(UN_MINUTO);
 });
 
+const D = process.platform === 'win32' ? null : driverFinto(test, 'filo-password-appunti-');
+const elemento = (i, role, label, extra = {}) => ({ element_index: i, element_token: `tok:${i}`, role, depth: i ? 1 : 0, ...(i ? { parent_index: 0 } : {}), label, ...extra });
+
+test('una password copiata e fatta incollare da Filo in un’altra applicazione la vede l’utente, non il modello né la chat salvata', async ({ app, openTab, userData }) => {
+  test.skip(process.platform === 'win32', 'il driver finto è uno script sh');
+  test.setTimeout(120_000);
+  const DEBOLE = 'gattonero';
+  const TITOLO = 'Accesso - Gioco';
+  D.scena([{ id: 4242, app: 'Gioco', titolo: TITOLO }], [elemento(0, 'Window', TITOLO), elemento(1, 'Edit', 'Chiave', { value: '', focused: true })]);
+  D.azzera();
+  await riempi(app, { accessi: [{ origine: 'https://gioco.example', utente: 'anna', password: DEBOLE }] });
+  const pw = await openTab('filo://password/password.html');
+  await pw.waitForSelector('body[data-pronto="1"]');
+  await pw.locator('.pw-riga', { hasText: 'gioco.example' }).click();
+  await pw.getByTitle('Copia').click();
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(DEBOLE);
+
+  const page = await home(app);
+  await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { altreApp: { enabled: true, applicazioni: { Gioco: 'usa' } } } }));
+  await expect.poll(async () => (await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.ALTRE_APP_STATO }))).stato.fase, { timeout: 20_000 }).toBe('pronto');
+  await modelloFinto(app, [
+    { toolCalls: [{ id: 'i1', name: 'computer', arguments: JSON.stringify({ azione: 'usa', finestra: TITOLO, gesto: 'tasto', tasto: 'ctrl+v', ruolo: 'Edit', nome: 'Chiave' }) }] },
+    { text: 'Ti chiedo conferma.' }, { text: 'Fatto.' }, { text: 'Fatto.' },
+  ]);
+  await chiedi(page, 'incolla nel gioco quello che ho copiato');
+  const bottone = page.locator('.dash-bubble-actions button.dash-action-btn-primary', { hasText: 'Incollare' });
+  await expect(bottone).toBeVisible({ timeout: 15_000 });
+  const suDisco = () => readFileSync(join(userData, 'storage.json'), 'utf8');
+  await expect.poll(suDisco, { timeout: 15_000 }).toContain('Ti chiedo conferma.');
+  expect(suDisco()).not.toContain(DEBOLE);
+  await bottone.click();
+  await expect.poll(async () => (await confirmState(page))?.text || '', { timeout: 10_000 }).toContain(DEBOLE);
+  await fillConfirmInput(page, 'conferma');
+  await scrollConfirmToEnd(page);
+  await clickConfirm(page, 'danger');
+  await expect.poll(() => D.atti().length, { timeout: 15_000 }).toBeGreaterThan(0);
+  await chiedi(page, 'ci sei riuscito?');
+  const alModello = async () => (await chiamateAlModello(app)).flat().filter((m) => m.role !== 'system').map((m) => JSON.stringify(m)).join('\n');
+  await expect.poll(alModello, { timeout: 20_000 }).toContain('ci sei riuscito');
+  expect(await alModello()).toContain('negli appunti');
+  expect(await alModello()).not.toContain(DEBOLE);
+  await expect.poll(suDisco, { timeout: 15_000 }).toContain('ci sei riuscito');
+  expect(suDisco()).not.toContain(DEBOLE);
+});
+
 test('passata dietro, la pagina Password si ricopre, e di lei non resta nessuna immagine', async ({ app, openTab }) => {
   await riempi(app, { accessi: [{ origine: 'https://banca.example', utente: 'anna', password: S }] });
   const page = await openTab('filo://password/password.html');
