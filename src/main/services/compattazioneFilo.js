@@ -720,8 +720,8 @@ const cancellaRiga = (idRiga, incognito = null) => cambia(incognito, (s) => {
 async function svuota({ chat = null, incognito = null } = {}) {
   incognito = inIncognito(incognito);
   const s = await stato(incognito);
-  const tutti = CF().messaggiDi(await F().chats({ incognito }));
-  const domande = tutti.filter((m) => m.role === 'user');
+  const tratto = await daCompattare(incognito, { ora: Date.now(), tetti: FC().tetti(null, null) });
+  const domande = tratto.filter((m) => m.role === 'user' && !m.riga);
   const ultima = domande.filter((m) => chat && m.chat === chat).at(-1) || domande.at(-1);
   svuotati[lato(incognito)]++;
   const testi = await cambia(incognito, () => {
