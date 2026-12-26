@@ -97,7 +97,6 @@ async function serverFondi(argv, { ramiAperti = [], durante = null } = {}) {
     log: (s) => righe.push(String(s)), err: (s) => righe.push(String(s)),
     lancia: (_c, args) => { lanci.push(args); if (durante) durante(); return 0; },
     punta: () => 'a'.repeat(40), ramiAperti: () => (typeof ramiAperti === 'function' ? ramiAperti() : ramiAperti), ora: () => ORA, verdetto: () => null,
-    fissa: (_c, ramo) => ({ ok: true, ramo, togli: () => ({ ok: true }) }),
     lavoroDelRamo: async () => ({ ok: true, registro: false, lavoroFidato: false, attesa: '', motivo: '' }),
     puntaRamo: () => 'c'.repeat(40), allinea: () => {}, deployDaGitHub: () => false,
   });
