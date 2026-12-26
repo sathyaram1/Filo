@@ -96,11 +96,10 @@
 
   // tar: crea l'archivio dato con f (sovrascrivendolo), estrae sopra i file che trova se non gli si dice di tenerli.
   function tarSovrascrive(testi, c) {
-    const { modo, archivio, tiene, cartella } = leggiTar(testi, tarDiBsd('tar', c));
-    if (modo === 'c') return archivio && archivio !== '-' ? copiaSovrascrive([], archivio, c, { maiDentro: true }) : '';
-    if (modo === 'x') return tiene ? '' : estraeDove(cartella, c);
-    return '';
+    const crea = new Set(lettureTar('tar', testi, c).filter((t) => t.modo === 'c' && t.archivio && t.archivio !== '-').map((t) => t.archivio));
+    return laPeggiore([estraeSopra('tar', testi, c), ...[...crea].map((a) => copiaSovrascrive([], a, c, { maiDentro: true }))]);
   }
+  const estraeSopra = (prog, testi, c) => laPeggiore(leggiEstrazioni(prog, testi, c).filter((e) => e.sostituisce).map((e) => estraeDove(e.dest, c)));
 
   // Estrarre in una cartella che non c'è ancora (o che nasce nello stesso comando) non sostituisce niente (#1313).
   function estraeDove(cartella, c) {
