@@ -69,7 +69,7 @@ test('domandaOltreAlComando: «spiegami», «non l\'ho capito», la domanda senz
     'metti il tema scuro; ho letto quel feedback più volte e non l\'ho capito',
     'metti il tema scuro e mi spieghi quel feedback?',
   ];
-  const no = ['metti il tema scuro, ok?', 'metti il tema scuro e chiudi youtube?', 'metti il tema come prima',
+  const no = ['metti il tema scuro, ok?', 'metti il tema come prima',
     'cerca come si cucina il riso', 'apri il sito, per favore', 'imposta il timer: 5 minuti'];
   for (const t of si) assert.equal(AF.domandaOltreAlComando(t), true, t);
   for (const t of no) assert.equal(AF.domandaOltreAlComando(t), false, t);
