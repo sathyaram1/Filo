@@ -106,10 +106,13 @@
     return cartella != null && cartella !== '$ignoto' && statoDi(cartella, c) === null ? '' : PUO_SOVRASCRIVERE;
   }
 
+  // Un argomento che si sa solo lanciando vale `$ignoto`.
+  const testiNoti = (prog, raw, c) => testiDi(prog, argomenti(raw, c).slice(1).map((a) => (a.variabile || a.ignoto ? { ...a, testo: '$ignoto' } : a)), c);
+
   function sovrascrive(raw, c) {
     if (!c.esiste) return '';
     const prog = programOf(dequote(raw));
-    const testi = argomenti(raw, c).slice(1).map((a) => (a.variabile || a.ignoto ? '$ignoto' : a.testo));
+    const testi = testiNoti(prog, raw, c);
     const opzione = (re) => testi.some((t) => re.test(t));
     const stile = stileDi(c);
     switch (prog) {
