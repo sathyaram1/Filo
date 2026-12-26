@@ -185,13 +185,9 @@ test('due home: la bozza di una non serve all\'altra', async ({ app, openTab }) 
   await prepara(app, { regole: [{ se: '^timer 10 minuti$', intenzione: 'timer' }], giri: [{ text: 'dal modello', ms: 3_000 }] });
   await a.locator('#input').fill('timer 10 minuti');
   await letta(app, 'timer 10 minuti');
-  const id = await app.evaluate(({ BrowserWindow }) => {
-    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-    const t = tm.createTab ? tm.createTab('filo://newtab/') : null;
-    return t && (t.id ?? t);
-  });
-  const b = await home(app, id != null ? { scheda: id } : {});
-  expect(b).not.toBe(a);
+  const b = await openTab('filo://newtab/');
+  expect(b === a).toBe(false);
+  await expect(b.locator('#input')).toBeVisible({ timeout: 10_000 });
   await b.locator('#input').fill('timer 10 minuti');
   await expect.poll(async () => (await stato(app)).corsia.length).toBe(2);
   await b.locator('#input').press('Enter');
