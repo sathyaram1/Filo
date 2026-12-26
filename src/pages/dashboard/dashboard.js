@@ -287,7 +287,7 @@ Bluetooth.init({ send, MSG, ICONS: self.SN_ICONS, host: $('bluetoothApp'), chat:
 const Wifi = self.SN_DASH_WIFI;
 Wifi.init({ ICONS: self.SN_ICONS, host: $('wifiApp'), chat: inputEl });
 const Batteria = self.SN_DASH_BATTERIA;
-Batteria.init({ send, MSG, ICONS: self.SN_ICONS, host: $('batteriaApp'), chat: inputEl, chiedi: (t) => chiediDallaColonna(t) });
+Batteria.init({ send, MSG, ICONS: self.SN_ICONS, host: $('batteriaApp'), chat: inputEl, chiedi: (t, opz) => chiediDallaColonna(t, opz) });
 Term.init({
   dashDir,
   inputEl,
