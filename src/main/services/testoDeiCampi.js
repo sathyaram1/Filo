@@ -321,8 +321,7 @@ async function rimetti(pagina, firma, valore) {
   const settings = await impostazioniAdesso();
   const f = R.firmaPulita(firma);
   const chiave = R.chiavePagina(pagina);
-  if (!R.opzioni(settings).attivo || !f || !chiave || chiave !== pagina || typeof valore !== 'string' || !/\S/.test(valore)
-    || esclusa(chiave, settings)) return { ok: false, ...conta() };
+  if (!f || chiave !== pagina || typeof valore !== 'string' || !/\S/.test(valore) || !siConserva(chiave, '', settings)) return { ok: false, ...conta() };
   await carica();
   const p = pagine[chiave];
   if (p && p.campi.some((c) => R.stessaFirma(c.firma, f))) return { ok: true, rimesso: false, ...conta() };
