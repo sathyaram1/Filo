@@ -299,6 +299,7 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
     let tuttoIlPezzo = null;
     for (const m of letto.memorie) {
       const origine = m.fonti.length ? await eventiDeiMessaggi(m.fonti) : [];
+      if (svuotato()) break;
       if (sospetto) {
         const p = {
           id: id(), testo: m.testo, ts: new Date(ora).toISOString(), fonti: globalThis.SN_QUADERNO.unisci(origine, lette), origine,
