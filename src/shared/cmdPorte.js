@@ -1,0 +1,215 @@
+// Parte di cmdClassify.js (#3461): quando un comando può far nascere una porta d'ingresso (chiavi, avvio, profili della shell)
+// senza nominarla: `cp x/.zshenv ~`, `unzip x.zip -d ~`. Non pubblica niente per conto suo: si registra su SN_CMD_PARTI.
+// Quali siano le porte lo dice cmdCosto.js, dove atterra ogni programma cmdDestinazioni.js.
+(function (global) {
+  'use strict';
+  const P = global.SN_CMD_PARTI;
+  const { dove, nomeNorm, argomenti, graffe, programOf, dequote, puoEssere, stileDi, dopoIlCd, atterraggi, POSANO, nomeDi,
+    MOTIVI, PORTE, LANCIATORI } = P;
+  const M = P.MOTIVI_COSTO;
+
+  // ── Un posto può essere una porta? ────────────────────────────────────────
+  // Le variabili che portano sempre nello stesso posto: senza, la cartella temporanea varrebbe un posto ignoto.
+  const VARIABILI = [['home', '~'], ['userprofile', '~'], ['pwd', '.'], ['cd', '.'], ['appdata', '~/AppData/Roaming'],
+    ['localappdata', '~/AppData/Local'], ['programdata', '/ProgramData'], ['xdg_config_home', '~/.config']];
+  const TEMPORANEE = ['temp', 'tmp', 'tmpdir'];
+  function senzaVariabiliNote(t, c) {
+    const m = /^(?:\$\{(?:env:)?(\w+)\}|\$(?:env:)?(\w+)|%(\w+)%)(?=$|[\\/])/i.exec(t);
+    if (!m) return t;
+    const nome = (m[1] || m[2] || m[3]).toLowerCase();
+    const nota = VARIABILI.find(([n]) => n === nome);
+    const vale = nota ? nota[1] : TEMPORANEE.includes(nome) ? (c.win ? '~/AppData/Local/Temp' : '/tmp') : null;
+    return vale == null ? t : vale + t.slice(m[0].length);
+  }
+
+  // Solo Windows tiene profili e avvio sotto Documenti, AppData e ProgramData: altrove quelle cartelle non portano a niente.
+  const DI_WINDOWS = new Set(['documents', 'appdata', 'programdata']);
+  function porteDi(c) {
+    const out = [];
+    if (c.home) for (const p of PORTE.inCasa) if (c.win || !DI_WINDOWS.has(p[0])) out.push({ radice: c.home.radice, segs: c.home.segs.map(nomeNorm).concat(p) });
+    for (const p of PORTE.diSistema) if (DI_WINDOWS.has(p[0]) === !!c.win) out.push({ radice: c.win ? (c.home || c.cwd || {}).radice : '/', segs: p });
+    return out;
+  }
+
+  // 'ingresso' se `testo` è una porta, ci sta dentro o la contiene (chi ci crea un nome qualunque può creare lei);
+  // 'ignoto' se non si sa dove porta; '' altrimenti. Un altro computer e il registro non sono posti di qui.
+  const SOSTITUITO = /\$\{?[\w(]|`|%\w+%/;
+  function puoAprire(testo, c) {
+    let t = senzaVariabiliNote(String(testo), c);
+    const intero = P.postoDelComando(t, c);
+    if (intero && intero.ingresso) return 'ingresso';
+    // Di un nome con una parte calcolata si sa solo l'inizio: `~/$f` è qualunque nome in casa, `copia-$(date)` no.
+    const k = t.search(SOSTITUITO);
+    if (k === 0) return 'ignoto';
+    if (k > 0) { t = t.slice(0, k); if (!/[\\/]$/.test(t)) t += '*'; }
+    const r = dove(t, c);
+    if (typeof r !== 'object') return r === MOTIVI.rete || r === MOTIVI.sistema ? '' : 'ignoto';
+    const jolly = r.segs.some((s) => /[*?[]|~\d/.test(s));
+    // La shell di Windows espande `*` anche sui nomi col punto; bash e zsh no.
+    const uguali = (s, nome) => puoEssere(s, nome) || (stileDi(c) !== 'posix' && nome.startsWith('.') && /^[*?]/.test(s) && puoEssere(`.${s}`, nome));
+    const apre = porteDi(c).some((p) => {
+      if (p.radice !== r.radice) return false;
+      // Dentro una porta, col nome per intero, ha già risposto `postoDelComando`: una chiave privata copiata lì non apre.
+      if (r.segs.length >= p.segs.length && !jolly) return false;
+      return r.segs.slice(0, p.segs.length).every((s, i) => uguali(s, p.segs[i]));
+    });
+    return apre ? 'ingresso' : '';
+  }
+
+  // ── I comandi scritti in una riga ─────────────────────────────────────────
+  // Ogni comando di una riga, anche in un tubo, in un gruppo o in una sostituzione, col separatore che lo chiude. Un
+  // separatore fra virgolette è testo; una sostituzione diventa `$ignoto` nel comando attorno e si legge anche da sola.
+  function comandiDi(testo, c) {
+    const stile = stileDi(c);
+    const posix = stile === 'posix';
+    const scappa = posix ? '\\' : stile === 'cmd' ? '' : '`';
+    const out = [];
+    const interni = [];
+    let cur = '';
+    let q = '';
+    const chiudi = (sep) => { out.push({ testo: cur, sep }); cur = ''; };
+    const sostituzione = (i, apre, chiude) => {
+      let k = i;
+      for (let n = 1; k < testo.length; k++) {
+        if (testo[k] === scappa && apre) { k += 1; continue; }
+        if (testo[k] === chiude) { n -= 1; if (!n) break; } else if (apre && testo[k] === apre) n += 1;
+      }
+      interni.push(testo.slice(i, k));
+      cur += '$ignoto';
+      return k;
+    };
+    for (let i = 0; i < testo.length; i++) {
+      const ch = testo[i];
+      const dopo = testo[i + 1] || '';
+      // Una riga che continua sotto è la stessa riga; un commento in coda non è un argomento.
+      const aCapo = scappa && ch === scappa && q !== "'" ? /^\r?\n/.exec(testo.slice(i + 1, i + 3)) : null;
+      if (aCapo) { i += aCapo[0].length; continue; }
+      if (ch === '#' && !q && stile !== 'cmd' && /(?:^|\s)$/.test(cur)) { while (i + 1 < testo.length && testo[i + 1] !== '\n') i += 1; continue; }
+      if (scappa && ch === scappa && q !== "'" && dopo) { cur += ch + dopo; i += 1; continue; }
+      if (q !== "'" && stile !== 'cmd') {
+        if ((ch === '$' && dopo === '(') || (!q && posix && /[<>]/.test(ch) && dopo === '(')) { i = sostituzione(i + 2, '(', ')'); continue; }
+        if (posix && ch === '`') { i = sostituzione(i + 1, '', '`'); continue; }
+      }
+      if (q) { cur += ch; if (ch === q) q = ''; continue; }
+      if (ch === '"' || (ch === "'" && stile !== 'cmd')) { q = ch; cur += ch; continue; }
+      if ((ch === '&' || ch === '|') && (/[<>]$/.test(cur) || (ch === '&' && dopo === '>'))) { cur += ch; continue; }
+      if ((ch === '&' || ch === '|') && dopo === ch) { chiudi(ch + ch); i += 1; continue; }
+      if (/[;&|\r\n()]/.test(ch)) { chiudi(ch); continue; }
+      // In bash una graffa sola è un gruppo, attaccata a un nome è un elenco (`{a,b}`) o il posto di un file (`{}`).
+      if (/[{}]/.test(ch) && (stile === 'powershell' ? !cur.endsWith('$') : posix && !cur.trim() && (ch === '}' || /\s/.test(dopo)))) { chiudi(ch); continue; }
+      cur += ch;
+    }
+    chiudi('');
+    return { comandi: out, interni };
+  }
+
+  // ── Cosa apre un comando ──────────────────────────────────────────────────
+  const DAVANTI = /^(?:(?:then|do|else|elif|if|while|until|!|time)\s+|(?:\[[\w.]+\]\s*)?\$[\w:]+\s*\+?=\s*)/i;
+  const RIMANDI = /(?:\d|&)?>>?[|&]?\s*(?:"[^"]*"|'[^']*'|[^\s;&|<>()]+)|<\s*(?:"[^"]*"|'[^']*'|[^\s;&|<>()]+)/g;
+  const PER_OGNI = new Set(['xargs', 'find', 'fd', 'parallel', '%', 'foreach-object']);
+  const programma = (t) => nomeDi(String(t || '')).toLowerCase().replace(/\.(?:exe|com|cmd|bat)$/, '');
+  const scaricano = (prog) => prog === 'curl' || prog === 'wget';
+
+  // Il programma che scrive davvero: dopo `VAR=x`, dopo chi ne lancia un altro (`env`, `nice -n 5`), dopo `xargs` e `-exec`.
+  function doveComincia(testi) {
+    let i = 0;
+    while (i < testi.length - 1 && /^\w+=/.test(testi[i])) i += 1;
+    const prog = programma(testi[i]);
+    if (!LANCIATORI.has(prog) && !PER_OGNI.has(prog)) return i;
+    const k = testi.findIndex((t, j) => j > i && (POSANO.has(programma(t)) || scaricano(programma(t))));
+    return k < 0 ? i : k;
+  }
+
+  // Il giudizio gira prima di chiedere all'utente e tiene fermo Filo (#3461): il lavoro ha un tetto, uno per tutta la riga
+  // con le sue sostituzioni, e finito quello la meta vale come non saputa. Si conta in caratteri letti; leggere un comando,
+  // o un suo argomento, da una cartella costa come PASSO caratteri. In più c'è la riga stessa: una lunga ma piana ci sta.
+  const LAVORO_MAX = 400000;
+  const PASSO = 40;
+  const nuovoLavoro = (cmd) => ({ passi: LAVORO_MAX + 10 * String(cmd).length, letti: new Map() });
+
+  function cosaApre(comando, c, lavoro) {
+    const args = argomenti(comando.replace(RIMANDI, ' '), c).map((a) => (a.ignoto ? { ...a, testo: '$ignoto' } : a));
+    const testi = args.map((a) => a.testo);
+    const i = doveComincia(testi);
+    const prog = programma(testi[i]);
+    if (!POSANO.has(prog) && !scaricano(prog) && !P.SCARICANO_ALTRI.test(prog)) return '';
+    let resto = P.testiDi(prog, args.slice(i + 1), c);
+    while (/^[;+\\]$/.test(resto[resto.length - 1] || '')) resto = resto.slice(0, -1);
+    if (stileDi(c) === 'posix') resto = graffe(resto);
+    if (!resto) return 'ignoto';
+    lavoro.passi -= resto.length * PASSO;
+    const luoghi = scaricano(prog) ? P.doveScarica(prog, resto).posti
+      : POSANO.has(prog) ? atterraggi(prog, resto, c) : P.scaricatoDa(prog, [prog, ...resto], c).map((a) => a.percorso);
+    const esiti = luoghi.map((l) => puoAprire(l, c));
+    return esiti.includes('ingresso') ? 'ingresso' : esiti.includes('ignoto') ? 'ignoto' : '';
+  }
+
+  const CARTELLE_MAX = 8;
+  function porteAperte(testo, c, lavoro, prof = 0) {
+    if (prof > 8 || lavoro.passi <= 0) return 'ignoto';
+    const chiave = `${P.chiaveCwd(c)}\n${testo}`;
+    if (!lavoro.letti.has(chiave)) lavoro.letti.set(chiave, leggiRiga(testo, c, lavoro, prof));
+    return lavoro.letti.get(chiave);
+  }
+
+  function leggiRiga(testo, c, lavoro, prof) {
+    lavoro.passi -= testo.length;
+    const { comandi, interni } = comandiDi(testo, c);
+    // Finché nel suo gruppo ci sono solo `&&`, quello che segue un `cd` parte solo se il `cd` è riuscito.
+    const soloE = (k) => {
+      if (comandi[k].sep !== '&&') return comandi[k].sep === '' || comandi[k].sep === ')';
+      for (let j = k + 1, n = 0; j < comandi.length && n >= 0; j++) {
+        if (comandi[j].sep === '(') n += 1; else if (comandi[j].sep === ')') n -= 1;
+        else if (!n && !['&&', '|', ''].includes(comandi[j].sep)) return false;
+      }
+      return true;
+    };
+    const pila = [];
+    let cartelle = [c];
+    let esito = '';
+    const conta = (e) => { if (e === 'ingresso' || (e && !esito)) esito = e; };
+    let sepPrima = '';
+    for (const [k, { testo: grezzo, sep }] of comandi.entries()) {
+      let t = grezzo.trim();
+      while (DAVANTI.test(t)) t = t.replace(DAVANTI, '');
+      if (t) {
+        for (const cc of cartelle) {
+          if (cc.cdFallito) continue;
+          lavoro.passi -= PASSO + t.length;
+          if (lavoro.passi <= 0) return 'ignoto';
+          conta(cosaApre(t, cc, lavoro));
+          // Dopo un `cd` anche i nomi scritti per intero portano altrove: `cd ~; echo x | tee .zshrc`, `… > .zshrc`.
+          if (cc !== c && cc.cwd) {
+            const note = P.noteVuote();
+            if (P.redirezioni(t, cc, note).costo === 4 || P.classifyOneDet(t.replace(RIMANDI, ' '), { ...cc, note }).motivoCosto === M.ingresso) conta('ingresso');
+          }
+        }
+        if (esito === 'ingresso') return esito;
+        if (P.SPOSTAMENTI.has(programOf(dequote(t)))) {
+          // In un tubo o in sottofondo bash si sposta in una copia di sé: la riga può restare dov'era.
+          const incerto = /^[|&]$/.test(sep) || sepPrima === '|';
+          const nuove = dopoIlCd(t, cartelle, soloE(k));
+          cartelle = incerto ? nuove.map((x) => (x.cdFallito ? { ...x, cdFallito: false } : x)) : nuove;
+          if (cartelle.length > CARTELLE_MAX) cartelle = [c, { ...c, cwd: null }];
+        }
+      }
+      if (sep === '(') pila.push(cartelle);
+      // In bash un gruppo fra parentesi si sposta da solo; in PowerShell e cmd si sposta tutta la riga.
+      if (sep === ')' && pila.length) { const fuori = pila.pop(); cartelle = stileDi(c) === 'posix' ? fuori : [...new Set(fuori.concat(cartelle))]; }
+      if (t || sep !== '\n') sepPrima = sep;
+    }
+    for (const dentro of interni) for (const cc of new Set([c, ...cartelle])) { if (!cc.cdFallito || cc === c) conta(porteAperte(dentro, cc, lavoro, prof + 1)); if (esito === 'ingresso') return esito; }
+    return esito;
+  }
+
+  // Per costoDettaglio: 4 quando la riga può aprire una porta. cmd toglie i suoi `^` prima di dare il comando ai programmi.
+  function costoDellePorte(cmd, c) {
+    const letture = (stileDi(c) === 'cmd' && P.comeLaShell(cmd, c)) || [cmd];
+    const lavoro = nuovoLavoro(cmd);
+    const esiti = letture.map((l) => porteAperte(l, c, lavoro));
+    if (esiti.includes('ingresso')) return { costo: 4, motivo: M.ingresso };
+    return esiti.includes('ignoto') ? { costo: 4, motivo: M.metaIgnota } : { costo: 0, motivo: '' };
+  }
+
+  Object.assign(P, { puoAprire, costoDellePorte });
+})(typeof globalThis !== 'undefined' ? globalThis : self);
