@@ -147,6 +147,10 @@ per le azioni sulla pagina intera, che stavano in una fila in cima al menu (#124
 - **Un'immagine o un filmato dentro un collegamento è anche il collegamento**:
   la sua fila ha Apri in nuova tab, e il «+» Copia URL, azioni del suo contesto
   che compaiono solo dove il collegamento c'è (giro 2).
+- **Il filmatino muto di un collegamento è un contesto suo** (`filmatino`, #501, scelta dell'owner): le stesse azioni
+  del filmato, con quelle del collegamento in cima, perché lì si vuole aprire la scheda. Lo riconosce solo
+  `Actions.eUnFilmatino`: muto, senza controlli, dentro un collegamento. Un video vero (con l'audio, coi controlli, o
+  zittito da chi guarda col menu di Filo) resta `media`. Il clic con la rotella resta al browser.
 - **Tante icone vanno a capo**, mai fuori dal bordo del menu.
 - **La fila è il menu intero** (#2555): ogni azione del tasto destro è un'icona della fila o del suo «+», che si apre
   nello stesso menu; l'elenco e le sue regole stanno in [Il tasto destro è a icone](il-tasto-destro-e-a-icone.md).
