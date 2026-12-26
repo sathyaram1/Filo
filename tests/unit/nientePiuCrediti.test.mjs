@@ -20,10 +20,24 @@ const FUORI = new Set([
   'src/pages/manage/manageCrediti.js',
 ]);
 const DELLE_ROUTINE = [
-  'I crediti delle routine non sono ancora pubblicati sul server.',
   'Il server dice che questo account non può toccare i crediti: serve quello del proprietario.',
   'Crediti', // la linguetta della Gestione
 ];
+// I nomi con cui chi gestisce Filo può ancora chiedere il tetto tolto, e la risposta che gli dice cosa vale adesso.
+const DEL_TETTO_TOLTO = [
+  'tetto elargibile dei crediti', 'tetto dei crediti', 'crediti elargibili', 'quota crediti',
+  'Il tetto elargibile dei crediti non c\'è più: i crediti non si regalano, ogni posto ha questo limite a settimana. Chi resta fuori perché Filo è pieno dipende da «Posti massimi».',
+];
+const ECCEZIONI = {
+  'src/main/services/erroriChiamate.js': DELLE_ROUTINE,
+  'src/shared/impostazioniGestione.js': [...DELLE_ROUTINE, ...DEL_TETTO_TOLTO],
+  'src/pages/manage/manage.html': DELLE_ROUTINE,
+};
+
+/** Parla dei crediti tolti: quelli «delle routine» esistono ancora, e si nominano così. PURA. */
+function parlaDiCrediti(testo, nome) {
+  return CREDITI.test(testo.replace(/crediti delle routine/gi, '')) && !(ECCEZIONI[nome] || []).includes(testo);
+}
 
 function* file(dir) {
   for (const nome of readdirSync(dir)) {
