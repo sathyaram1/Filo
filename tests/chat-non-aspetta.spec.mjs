@@ -259,7 +259,7 @@ test('comandi, allegati, citazioni e testi scritti da altri aspettano l\'invio; 
 
   await input.fill('/ricorda che il gatto si chiama Micio');
   await aspetta('comando con la barra');
-  await input.fill('cerca bolletta');
+  await input.fill('cerca nel filo la bolletta');
   await aspetta('ricerca nel filo');
   await daCapo();
 
