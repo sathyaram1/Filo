@@ -98,7 +98,14 @@
       num('costiTettoGiorno', 'Allarme oltre $/giorno', A().COSTI_TETTO_MIN, A().COSTI_TETTO_MAX,
         'Se in un giorno OpenRouter o Google Cloud spendono di più, il manutentore cerca il perché.',
         { unita: '$', vuoto: 'nessun tetto', vuotoSulFilo: false, alias: ['allarme di spesa', 'tetto di spesa al giorno'] }),
-      num('treAttesaMinuti', 'Attesa di una 3, minuti', T.min, T.max, 'Quanto una priorità 3 aspetta che il manutentore la metta nell\'ordine, poi parte da sola.',
+      num('googleSogliaGiorno', 'Soglia Google, €/giorno', A().GOOGLE_SOGLIA_MIN, A().GOOGLE_SOGLIA_MAX,
+        'Se la stima del conto Google di ieri la supera, il manutentore viene svegliato; tre giorni di fila sopra, un allarme in Gestione.',
+        {
+          unita: '€', intero: false, vuoto: 'nessuna soglia, nessun allarme', vuotoSulFilo: false, alias: ['soglia del conto Google', 'allarme del conto Google'],
+          // Il salvataggio arrotonda al centesimo: detto prima, non dopo il sì.
+          valida: (x) => (Math.abs(x * 100 - Math.round(x * 100)) < 1e-6 ? { ok: true } : { ok: false, testo: 'Soglia Google: al massimo due decimali' }),
+        }),
+      num('treAttesaMinuti','Attesa di una 3, minuti', T.min, T.max, 'Quanto una priorità 3 aspetta che il manutentore la metta nell\'ordine, poi parte da sola.',
         { unita: 'minuti', vuoto: `di partenza (${T.minuti} minuti)`, vuotoSulFilo: false }),
       {
         gruppo: 'bilanci', sezione: 'automation', campo: 'fixInstructions', chiave: 'fixInstructions', nome: 'Istruzioni per chi corregge', tipo: 'testo', max: A().FIX_INSTRUCTIONS_MAX,
