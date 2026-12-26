@@ -177,6 +177,7 @@ test('nella Cronologia il costo e i tempi del turno si leggono con la virgola', 
   await expect(tempi).toContainText('1,5 s');
   await expect(tempi).toContainText('2,3 s');
   await expect(tempi).not.toContainText('1.5');
+  await expect(tempi).toHaveAttribute('title', /ha aspettato 0,9 s, di cui stato del computer 0,3 s e limite della settimana 0,6 s\./);
   await page.screenshot({ path: 'tests/.shots/numeri-italiani-1261-cronologia.png' });
 });
 
