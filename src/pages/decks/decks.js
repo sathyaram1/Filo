@@ -427,7 +427,7 @@
   }
 
   // Default cache-first sui campi STATICI: l'elenco compare subito, senza rete.
-  // freshPrices rifetcha i prezzi stantii (TTL 6h, §9.2): lento, sempre in background.
+  // freshPrices rifetcha i prezzi stantii (TTL 6h): lento, sempre in background.
   async function loadDeckCards({ freshPrices = false } = {}) {
     let ids = current.carte.map((c) => c.scryfall_id);
     if (current.commander) ids.push(current.commander);
