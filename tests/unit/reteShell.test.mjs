@@ -129,7 +129,7 @@ test('un comando che scarica davvero, o un testo che qualcuno può eseguire, res
 });
 
 test('quello che non si capisce conta come rete, e il nome lo dice', () => {
-  for (const c of ['echo "aperta', "npm run manutentore -- nota 1 'a", 'echo $(ls', 'ls )', 'echo `ls']) assert.equal(programmaDiRete(c), RETE_NON_CAPITA, c);
+  for (const c of ['echo "aperta', "npm run manutentore -- nota 1 'a", 'echo $(ls', 'ls )', 'echo `ls', "cat <<'F'\ntesto", "cat <<'a\tF'\ntesto\na\tF"]) assert.equal(programmaDiRete(c), RETE_NON_CAPITA, c);
   assert.equal(programmaDiRete('echo "aperta; curl x'), 'curl');
 });
 
