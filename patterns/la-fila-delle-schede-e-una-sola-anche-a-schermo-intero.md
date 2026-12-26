@@ -29,4 +29,8 @@ segnalazione alla volta.
 Nella vista a schermo intero il fuoco torna alla pagina a ogni clic: un `blur` lì non vuol dire che il tasto del mouse è
 stato rilasciato (`rilascioAlBlur: false`).
 
+Un segno che il main manda alla shell (`WINDOW_AT_SCREEN_EDGE`, il bordo alto dello schermo) non arriva a questa vista:
+una correzione fatta sulla fila della finestra va provata anche qui, perché a schermo intero quella non si vede e le sue
+prove restano verdi da sole (#2382).
+
 Prove: `tests/fila-schermo-intero-gesti-2097.spec.mjs`; sentinella delle copie: `tests/unit/menuFila2097.test.mjs`.
