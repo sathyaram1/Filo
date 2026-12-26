@@ -95,8 +95,8 @@ test('un pezzo condiviso mancante: la sessione riceve il guasto con la domanda d
   assert.match(t, /release <biglietto> --role halt --guasto/, 'e il rilascio col guasto');
 });
 
-test('se manca anche il testo del guasto, arriva quello di riserva con gli stessi due passi', async () => {
-  const r = await giroSenza(['_criteri-verifica.md', 'halt.md']);
+test('se manca anche un pezzo del testo del guasto, arriva quello di riserva con gli stessi due passi', async () => {
+  const r = await giroSenza(['_criteri-verifica.md'], '# Ruolo: halt\n\n<!-- includi: _criteri-verifica.md -->\n');
   assert.ok(r.json, `doveva arrivare un compito (stderr: ${r.se})`);
   assert.equal(r.json.role, 'halt');
   assert.equal(r.code, 3);
