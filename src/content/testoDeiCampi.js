@@ -162,6 +162,13 @@
     return a;
   }
 
+  // Un numero di carta scritto in un campo qualunque lo diventa solo a metà: si giudica ogni testo. Il giudizio resta col
+  // testo, perché quando il messaggio parte il campo è già vuoto.
+  function segreto(el, v) {
+    try { return eEditor(el) ? Segreti.editorSegreto(el, v) : Segreti.campoSegreto(el); } catch (_) { return true; }
+  }
+  const tieni = (el, s, v) => Object.assign(s, { ultimo: v, segreto: segreto(el, v) });
+
   function segue(el, ultimo, data = null) {
     const c = seguiti.get(el);
     if (c) {
