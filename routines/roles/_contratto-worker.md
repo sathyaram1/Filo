@@ -15,7 +15,8 @@ passano dai comandi del tuo ruolo; il resto da qui:
   ```
 
 - **un dubbio di processo** (quale strumento, quale ordine, cosa fare di un rilievo): va al manutentore, nel rilascio
-  con `--processo "<la domanda>"`.
+  con `--processo "<la domanda>"`. Solo per chi lavora un feedback: chi ha un compito, una domanda o una risposta lo scrive
+  con `segnala`.
 
 Nota, domanda, consegna e motivi sono file FUORI dal repo (`../domanda-<numero>.json`).
 
