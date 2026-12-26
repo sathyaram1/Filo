@@ -131,7 +131,7 @@ test('authorKind: routine:residuo è una categoria propria, non prober né verif
 });
 
 // #1002: l'allarme della pubblicazione ha il suo autore, non «Claude (ruolo non indicato)». Interruttore no: il
-// mittente non dà permessi (§10), e nato senza origine il server lo mette in coda comunque (#1035).
+// mittente non dà permessi, e nato senza origine il server lo mette in coda comunque (#1035).
 test('authorKind: agent:costruzione provato è l’allarme della pubblicazione, senza un interruttore suo', () => {
   assert.equal(TH.authorKind({ clientId: 'agent:costruzione', senderProof: 'server' }), 'costruzione');
   assert.equal(TH.authorKind('agent:costruzione'), 'costruzione', 'una firma già efficace');
