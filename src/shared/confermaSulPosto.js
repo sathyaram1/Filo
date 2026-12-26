@@ -1,6 +1,6 @@
 // La conferma sul posto («Confermi?» sullo stesso tasto): il tasto armato non si stringe sotto la scatola che aveva, così
 // il secondo clic cade sullo stesso tasto e non sul vicino scivolato al suo posto. Non tiene stato né timer: li tiene chi
-// la usa. Regole: patterns/una-conferma-sul-posto-tiene-ferma-la-sua-scatola.md; sentinella tests/unit/confermaSulPosto.test.mjs.
+// la usa. Sentinella: tests/unit/confermaSulPosto.test.mjs.
 
 (function (global) {
   'use strict';
