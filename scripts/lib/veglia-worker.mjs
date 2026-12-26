@@ -256,9 +256,12 @@ export function quadroDelFermo({ tracce = null, processiLetti = false, comandi =
 export const NOTA_FERMO = 'fermo dalla veglia:';
 export const notaDelFermo = (quadro) => (String(quadro || '').trim() ? `${NOTA_FERMO} ${pulito(quadro).trim()}` : '');
 
-/** Il guasto da dichiarare per un worker fermo, col gruppo davanti e il quadro prima della coda. PURA. */
+/**
+ * Il guasto da dichiarare per un worker fermo, col gruppo davanti e il quadro prima della coda. `passoMs`, se c'è, è
+ * l'ultimo passo prima di una ripartenza provata del contenitore: lo strumento senza risposta non è un permesso. PURA.
+ */
 export function testoGuasto({
-  fermoMs = 0, attesa = null, tracceViste = true, quadro = '', chiusoMs = NaN, ultimo = null, corsa = null, memoria = null,
+  fermoMs = 0, attesa = null, tracceViste = true, quadro = '', chiusoMs = NaN, ultimo = null, corsa = null, memoria = null, passoMs = NaN,
 } = {}) {
   const minuti = Math.round(fermoMs / 60000);
   const segni = tracceViste ? 'niente commit, salvataggi, processi o passi nel suo transcript' : 'niente commit, salvataggi o processi; transcript non visibile';
