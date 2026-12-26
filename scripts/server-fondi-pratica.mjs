@@ -345,6 +345,8 @@ export async function esegui(argv, deps = {}) {
       if (!presa.ok) { err(`Pratica ${chi} non aggiornata (${presa.motivo}): non porto il ramo su main senza.`); return 1; }
       log(`Pratica ${chi}: ${presa.from === presa.to ? 'giro annotato' : 'presa in carico («In lavorazione»)'}.`);
     }
+    // Uno sha verificato e mai spinto il cancello non lo vedrebbe. Se origin ce l'ha già, git non fa niente o rifiuta.
+    gitEsito(dirname(cartella), ['push', '--quiet', 'origin', `${ramoServer.sha}:refs/heads/${a.ramo}`]);
     const k = await fusioneDalCancello({ cartella, ramo: a.ramo, sha: ramoServer.sha, feedbackId: r.id }, { chiedi: deps.chiediAlCancello, allinea: deps.allinea, log, err });
     if (k === USCITA_CONFLITTO_MAIN && !tardiva) {
       err(`main del server non si è mosso. La pratica ${chi} torna alle routine per il riallineamento al giro del PC (npm run orchestra -- fusioni-server).`);
