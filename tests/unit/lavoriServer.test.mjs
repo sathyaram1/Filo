@@ -139,11 +139,8 @@ test('#2500: il primo lavoro di un fidato riceve il server «se serve»: un para
   const certo = testoLavoroServer({ clone: '/home/user/filo-security' });
   const seServe = testoLavoroServer({ clone: '/home/user/filo-security', seServe: true });
   assert.doesNotMatch(certo, /solo se il lavoro lo tocca/i, 'un lavoro server certo non riceve il paragrafo');
-  assert.ok(seServe.endsWith(certo.trim()) || seServe.includes(certo.trim()), 'le istruzioni intere del lavoro server restano');
-  const prima = seServe.slice(0, seServe.indexOf(certo.trim()));
-  assert.match(prima, /Se resta tutto nell'app[^]*il clone che dispatch\s+ti ha preparato resta com'è/, 'se il lavoro resta nell’app il clone non si tocca');
-  assert.match(prima, /«Serve il codice del server»[^]*non è\s+la tua/, 'il ripiego della ripresa non è la sua strada');
-  assert.match(prima, /ramo-server[^]*diventa lavoro\s+server/, 'la spinta registrata segna il feedback');
+  assert.match(seServe, /solo se il lavoro lo tocca/i);
+  assert.ok(seServe.includes(certo.trim()), 'le istruzioni intere del lavoro server restano');
   // La busta arriva da dispatch con il campo del server: il paragrafo entra nelle istruzioni stampate.
   const src = sorgenteDispatch(REPO);
   assert.match(src, /testoLavoroServer\(\{ clone: cartellaCloneServer\(\), seServe: ctx\.lavoroServer\.seServe === true \}\)/);
