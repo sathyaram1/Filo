@@ -78,7 +78,7 @@ test('Importa dallo switcher: anteprima segnala non-trovati/sporchi, la conferma
   await applyBtn.click();
 
   // L'overlay si chiude e le carte compaiono DAVVERO nella colonna centrale,
-  // con la quantità giusta per le basic land (§11.1).
+  // con la quantità giusta per le basic land.
   await expect(page.locator('.dk-io-box')).toHaveCount(0);
   await expect(page.locator('#deckList .dk-row[data-card-id="sol-ring"]')).toBeVisible();
   await expect(page.locator('#deckList .dk-row[data-card-id="forest"]')).toBeVisible();
