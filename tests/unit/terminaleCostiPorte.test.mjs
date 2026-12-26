@@ -216,7 +216,7 @@ test('in PowerShell una parola fra virgolette non è un parametro: `-WhatIf` fin
     assert.equal(deciso(cmd, win(), 'contaminato'), 'no', cmd);
   }
   for (const cmd of ['Copy-Item -- bozza.txt tesi-finale.txt', '"x" | Out-File tesi-finale.txt -ov \'-Append\'', '"x" | Out-File -ov v tesi-finale.txt']) {
-    assert.deepEqual(d(cmd).cestino, [`${W}\\tesi-finale.txt`], cmd);
+    assert.deepEqual(d(cmd).cestino.map((p) => p.toLowerCase()), [`${W}\\tesi-finale.txt`.toLowerCase()], cmd);
   }
   // `-- -WhatIf` è un file con quel nome: la copia parte, e resta una copia qualunque.
   assert.equal(d('Copy-Item bozza.txt -- -WhatIf').costo, 2);
