@@ -49,6 +49,7 @@ export function righeFila(f, nowMs = Date.now()) {
   return [
     testa,
     ...corta,
+    ...attesa,
     ...(partono.length ? [`- partono: ${partono.join(', ')}`] : []),
     ...ferme.map((l) => {
       const dati = [l.priorita === 3 ? '3' : '2', ...(l.filaDal ? [`in fila dal ${una(l.filaDal).slice(0, 16)}`] : []), ...(quantoManca(l) ? [quantoManca(l)] : [])];
