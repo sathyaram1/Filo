@@ -744,8 +744,8 @@ test('ogni cosa successa col testo di altri pesa come quando la riporta uno stru
   assert.deepEqual(per, {
     conservativo: ['pagina', 'download', 'bluetooth', 'wifi', 'timer', 'documento', 'azioneFile', 'azioneCuffie', 'azioneRete', 'azioneBatteria', 'azionePulsante',
       'avvisoFile', 'avvisoScheda', 'codice', 'codiceTolto', 'mazzo', 'documentoApp'],
-    default: ['pagina', 'download', 'bluetooth', 'wifi', 'timer', 'azioneFile', 'azioneCuffie', 'azioneRete', 'azionePulsante', 'avvisoFile', 'avvisoScheda',
-      'codice', 'codiceTolto'],
+    default: ['pagina', 'download', 'bluetooth', 'wifi', 'timer', 'azioneFile', 'azioneCuffie', 'azioneRete', 'azioneBatteria', 'azionePulsante', 'avvisoFile',
+      'avvisoScheda', 'codice', 'codiceTolto'],
     automatico: ['download', 'timer', 'azioneFile', 'azionePulsante', 'avvisoFile', 'codice', 'codiceTolto'],
   });
   for (const [nome, { chiave }] of Object.entries(COSE)) {
