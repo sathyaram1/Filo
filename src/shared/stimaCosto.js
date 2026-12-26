@@ -409,7 +409,7 @@
   }
 
   global.SN_STIMA_COSTO = {
-    TIPI, CAMPIONI_MINIMI, FINESTRA, SOGLIA_PREDEFINITA, SOGLIA_MAX, IMMAGINI_AL_MESE,
+    TIPI, CAMPIONI_MINIMI, FINESTRA, SOGLIA_PREDEFINITA, SOGLIA_MAX, IMMAGINI_AL_MESE, LETTURE_CON_BOZZA, corsiaAlMese,
     funzione, aConsumo, listinoDaCatalogo, prezzoDaCatalogo, prezzoDi, prezzoPer, aggiungiCampione, tokenTipici, costoUsd,
     stima, soglia, avviso, voceDi, valuta, confronto, alMese,
   };
