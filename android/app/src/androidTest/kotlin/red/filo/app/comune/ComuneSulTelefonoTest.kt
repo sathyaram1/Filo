@@ -54,7 +54,7 @@ class ComuneSulTelefonoTest {
         fun apri() = Room.databaseBuilder(app, Archivio::class.java, "prova.db").comeSempre().build()
         app.deleteDatabase("prova.db")
         try {
-            apri().run { frasi().aggiungi(RigaFrase(testo = "ricordami il latte", allegati = "[]", scritta = 1, evento = null, perche = "RETE")); close() }
+            apri().run { frasi().aggiungi(RigaFrase(testo = "ricordami il latte", allegati = "[]", scritta = 1, evento = null, perche = "rete")); close() }
             val ritrovate = apri().run { frasi().tutte().first().also { close() } }
             assertEquals(listOf("ricordami il latte"), ritrovate.map { it.testo })
         } finally {
