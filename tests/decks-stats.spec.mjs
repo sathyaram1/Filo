@@ -195,7 +195,7 @@ test('il calcolatore di probabilità nel sotto-pannello: caso deterministico al 
   await page.waitForLoadState('domcontentloaded');
   await seedDeck(page);
 
-  // La categoria implicita "terre" esiste perché il mazzo ha una terra (§9.3).
+  // La categoria implicita "terre" esiste perché il mazzo ha una terra.
   const terreInput = page.locator('#probNeeds input[data-tag="terre"]');
   await expect(terreInput).toBeVisible();
 
@@ -338,7 +338,7 @@ test('budget e probabilità via chat: il sistema applica il tetto e risponde con
   await expect(page.locator('#commanderLine')).toContainText('Budget: 40 €');
   await expect(page.locator('.dk-budget-row[data-b="cap"] .dk-budget-n')).toHaveText('40,00 €');
 
-  // "che probabilità…" in chat (§9.3): la simulazione gira in locale e il
+  // "che probabilità…" in chat: la simulazione gira in locale e il
   // risultato (caso certo: 1 terra al turno 1 con 3 carte viste) è nella bolla.
   await page.fill('#chatInput', 'che probabilità ho di avere 1 terra al turno 1?');
   await page.press('#chatInput', 'Enter');
