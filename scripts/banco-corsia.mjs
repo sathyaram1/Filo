@@ -236,9 +236,9 @@ async function main() {
     const lotto = await Promise.all(modelli.slice(i, i + INSIEME).map(async (m) => {
       // Una chiamata a vuoto prima: il primo colpo paga l'avvio dell'host, non è quello che vede l'utente a regime.
       try { await chiedi(m, D.richiesta('ciao')); } catch (_) {}
-      return [await bancoDi(m, chiedi, { soglia }), await turnoDi(m, chiedi)];
+      return [await bancoDi(m, chiedi, { soglia }), await turnoDi(m, chiedi), await coseDi(m, chiedi)];
     }));
-    for (const [b, t] of lotto) console.log(`${resoconto(b)}\n${resocontoTurno(t)}\n`);
+    for (const [b, t, c] of lotto) console.log(`${resoconto(b)}\n${resocontoTurno(t)}\n${resocontoCose(c)}\n`);
   }
   if (aParole) console.log(resocontoTurno(await paroleDi(aParole, scritturaVera(chiave))));
 }
