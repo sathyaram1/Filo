@@ -37,7 +37,7 @@ che lo leggono nominano. Se lo strumento non lo trovi, consegna con `--motivo
    ha riscritto righe che c'erano), e si unisce a mano. Il push forzato non tocca a
    te: lo fa la consegna, che registra il riallineamento solo se su origin il
    ramo è alla tua punta e contiene `main` com'era quando hai preso il lavoro:
-   se intanto è andata avanti, il resto lo riallinea il cancello. Se rifiuta,
+   se intanto è andata avanti, il resto lo unisce il cancello. Se rifiuta,
    ti dice perché e cosa fare.
 
    Davanti va solo il `cd` nel tuo clone, se la sezione «La tua cartella» lo
