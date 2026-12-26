@@ -76,6 +76,31 @@ export function paroleDi(modello, scrivi, { casi = CASI_TURNO } = {}) {
   }, casi);
 }
 
+// Quante cose chiede il messaggio, come lo decide la chat: il classificatore dove è sicuro, se no la regola sulle parole.
+export async function coseDi(modello, chiedi, { casi = CASI_COSE } = {}) {
+  const lette = new Map();
+  const righe = [];
+  for (const [elenco, manca] of [[casi.manca, true], [casi.basta, false]]) {
+    for (const [m, azioni] of elenco) {
+      if (!lette.has(m)) lette.set(m, await conRitento(() => chiedi(modello, D.richiesta(m))));
+      const { r, errore } = lette.get(m);
+      const detto = r ? D.restaAltro(D.leggi(r.answers).cose, azioni) : null;
+      const finale = detto != null ? detto : globalThis.SN_AUTO_FEEDBACK.domandaOltreAlComando(m, { azioni });
+      righe.push({ m, azioni, manca, detto, finale, errore: r ? null : errore || 'nessuna risposta' });
+    }
+  }
+  return { modello, righe };
+}
+export function resocontoCose({ modello, righe }) {
+  const giuste = righe.filter((x) => x.finale === x.manca).length;
+  const out = [`-- quante cose chiede, ${modello}: giuste ${giuste}/${righe.length}, lasciate alla regola ${righe.filter((x) => x.detto == null).length} --`];
+  for (const x of righe.filter((y) => y.errore)) out.push(`  SENZA RISPOSTA «${x.m}»: ${x.errore.slice(0, 200)}`);
+  for (const x of righe.filter((y) => y.finale !== y.manca)) {
+    out.push(`  ${x.manca ? 'COSA PERSA' : 'chiamata in più'} «${x.m}» dopo ${x.azioni} (${x.detto == null ? 'regola' : 'classificatore'})`);
+  }
+  return out.join('\n');
+}
+
 // Un modello su tutti i casi, in fila (i tempi restano puliti). `chiedi(modello, richiesta)` → { answers, ms, servitoDa, costoUsd }.
 export async function bancoDi(modello, chiedi, { casi = CASI, soglia = null } = {}) {
   const s = C.sogliaIn(soglia) != null ? C.sogliaIn(soglia) : C.sogliaPer({ modello });
