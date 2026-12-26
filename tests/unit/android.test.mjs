@@ -170,8 +170,11 @@ test('le librerie: ognuna con la sua impronta, e i binari per ogni sistema', () 
   const { agp, robolectricAndroid } = leggiVersioni(leggi('android/gradle/libs.versions.toml'));
   // Se manca, android:prepara dice pronto e la prova senza rete si ferma.
   assert.ok(v.includes(`name="android-all-instrumented" version="${robolectricAndroid}"`), 'l\'archivio di Robolectric è fra le impronte');
-  const blocco = v.split('<component ').find((c) => c.includes(`name="aapt2" version="${agp}-`)) || '';
-  for (const s of ['linux', 'windows', 'osx']) assert.match(blocco, new RegExp(`-${s}\\.jar">\\s*<sha256 value="[0-9a-f]{64}"`), s);
+  const sistemi = { [`name="aapt2" version="${agp}-`]: ['linux', 'windows', 'osx'], 'name="layoutlib-runtime"': ['linux', 'win', 'mac', 'mac-arm'] };
+  for (const [libreria, nomi] of Object.entries(sistemi)) {
+    const blocco = v.split('<component ').find((c) => c.includes(libreria)) || '';
+    for (const s of nomi) assert.match(blocco, new RegExp(`\\d-${s}\\.jar">\\s*<sha256 value="[0-9a-f]{64}"`), `${libreria} ${s}`);
+  }
 });
 
 test('Gradle: versione, indirizzo e impronta vengono dal file che legge anche Android Studio', () => {
