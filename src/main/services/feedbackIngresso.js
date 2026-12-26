@@ -36,9 +36,20 @@ async function chiama(nome, data) {
     if (!e || (e.code !== 'identity_lost' && e.code !== 'identity_unreadable')) throw e;
     if (collegatoConGoogle()) return entro(W.chiama(nome, data, { conGoogle: true }), ATTESA_MS);
     if (e.code === 'identity_unreadable') throw e;
-    throw Object.assign(new Error('La tua segnalazione non è partita: il server non riconosce più questa copia di Filo. '
-      + 'Accedi con Google dal menu del profilo, poi rimandala.'), { rifiutato: true, reason: 'identita_persa' });
+    throw Object.assign(new Error(PERSA[nome]), { rifiutato: true, reason: 'identita_persa' });
   }
+}
+
+/**
+ * Il segno di chi manda da qui adesso, con la stessa scelta d'identità di `chiama`: scritto su una segnalazione all'invio,
+ * dice poi se il server la lascerà ritirare a questa copia. Un'impronta: l'uid non finisce nell'elenco né nel backup.
+ * '' = nessuna identità nota. Con l'identità dell'installazione non fa rete.
+ */
+async function mittente() {
+  let uid = '';
+  try { uid = require('../auth/anon-auth').uidNoto(); } catch (_) {}
+  if (!uid && collegatoConGoogle()) uid = await require('../auth/google-auth').getUid().catch(() => '');
+  return uid ? createHash('sha256').update(`mittente:${uid}`).digest('hex').slice(0, 32) : '';
 }
 
 // Un sì o un no motivato; il resto è un guasto, e chi chiama riprova.
