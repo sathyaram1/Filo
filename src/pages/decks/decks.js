@@ -120,7 +120,7 @@
     loadLibraryPrices();
   }
 
-  // Prezzo totale sulla scheda (§10): stesso conto e formato del pannello statistiche (budgetInfo, fmtEur).
+  // Prezzo totale sulla scheda: stesso conto e formato del pannello statistiche (budgetInfo, fmtEur).
   // Prima la cache, poi i prezzi freschi dietro, senza far aspettare la griglia (#380).
   const PRICE_CHUNK = 25;
   let libPricesRead = false; // prima della cache la scheda tace: «n.d.» direbbe che il prezzo manca, non che arriva
