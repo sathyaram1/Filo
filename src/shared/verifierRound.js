@@ -902,7 +902,6 @@
   /** Il motivo come riga, nella stessa forma che `leggiMotivoCorrettore` accetta. */
   function testoMotivo(m) {
     if (!m || !m.tipo) return '';
-    const nome = m.tipo === 'prove-rosse' ? 'prove rosse' : m.tipo;
     // Fra virgolette solo i nomi che senza si spezzerebbero: un separatore dentro, o lo spazio in un nome solo.
     const cita = (v, soloSpazio) => (/[,;]/.test(v) || (soloSpazio && /\s/.test(v)) ? (v.includes('"') ? `«${v}»` : `"${v}"`) : v);
     if (Array.isArray(m.file)) return `${nome}: ${!m.file.length ? 'nessuno' : m.file.map((v) => cita(v, m.file.length === 1)).join(', ')}${m.testo ? ` (${m.testo})` : ''}`;
