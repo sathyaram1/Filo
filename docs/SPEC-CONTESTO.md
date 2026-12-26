@@ -6,6 +6,8 @@ Cosa riceve il modello della chat, e perché in quest'ordine. I dettagli stanno 
 
 Il modello di serie costa cinque volte tanto quando una richiesta passa i 100.000 token, e i token letti dalla cache contano. Quindi il contesto resta sotto quella misura e cambia il meno possibile fra un turno e l'altro.
 
+Nei commenti del codice la «fase 3» è il tratto vivo, la «fase 4» la compattazione, la «fase 6» le memorie.
+
 ## La richiesta
 
 La cache vale fino al primo byte cambiato. I blocchi vanno dal più stabile al più variabile:
