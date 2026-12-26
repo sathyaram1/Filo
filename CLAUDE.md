@@ -1,8 +1,7 @@
 # Istruzioni per Claude Code
 
-Convenzioni valide per QUALSIASI agente che lavora su Filo. Questo file è
-l'unico documento condiviso: quello che non è qui sta nel file locale o nel
-ruolo che ti viene consegnato.
+Convenzioni per QUALSIASI agente che lavora su Filo: quello che non è qui sta
+nel file locale o nel ruolo che ti viene consegnato.
 
 ## Switch di ruolo
 
