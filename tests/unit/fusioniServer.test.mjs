@@ -52,8 +52,8 @@ test('solo server: fonde con --solo-server, pubblica, e non riapre niente', asyn
   assert.ok(!fatti.some((f) => f.startsWith('fineAttesa') || f.startsWith('fondiApp') || f === 'filoDiMain'));
 });
 
-test('con la parte dell’app: prova a vuoto del server, poi l’app col cancello, poi server:fondi su main di Filo appena fuso, un deploy', async () => {
-  const { dep, fatti, env } = finte({ pratiche: [SOLO, CON_APP], commitApp: APP2 });
+test('con la parte dell’app: prova a vuoto del server, poi l’app col cancello, poi server:fondi, un deploy', async () => {
+  const { dep, fatti } = finte({ pratiche: [SOLO, CON_APP], commitApp: APP2 });
   const r = await fusioniServer(dep);
   assert.deepEqual(r.ferme, []);
   assert.equal(r.pubblicato, true);
