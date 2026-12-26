@@ -4,8 +4,8 @@
 import '../helpers/senzaSessione.mjs';
 import { test as diNode } from 'node:test';
 import assert from 'node:assert/strict';
-import { rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, rmSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { togliCartella } from '../helpers/percorsi.mjs';
 import { androidFinto } from '../helpers/androidFinto.mjs';
 
