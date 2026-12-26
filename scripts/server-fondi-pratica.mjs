@@ -114,53 +114,6 @@ function leggiJson(p) {
   try { return JSON.parse(readFileSync(p, 'utf8')); } catch (_) { return null; }
 }
 
-function lanciaServer(cartella, args, env) {
-  const r = spawnSync(process.execPath, [join('tools', 'server-fondi.js'), ...args], { cwd: cartella, stdio: 'inherit', env });
-  return typeof r.status === 'number' ? r.status : 1;
-}
-
-/** Il ramo usa-e-getta che contiene solo lo sha verificato di `ramo`: lo crea solo server:fondi, quindi nessuno lo muove. PURA. */
-export const nomeRamoFisso = (ramo, sha) => `${ramo}-verificato-${String(sha).slice(0, 12)}`;
-
-function ramoFisso(cartella, ramo, sha) {
-  const radice = dirname(cartella);
-  const nome = nomeRamoFisso(ramo, sha);
-  const fatto = gitEsito(radice, ['push', '--quiet', 'origin', `${sha}:refs/heads/${nome}`]);
-  if (!fatto.ok) return { ok: false, motivo: fatto.out };
-  return {
-    ok: true,
-    ramo: nome,
-    togli: () => {
-      const via = gitEsito(radice, ['push', '--quiet', 'origin', `:refs/heads/${nome}`]);
-      gitIn(radice, ['update-ref', '-d', `refs/remotes/origin/${nome}`]);
-      return via;
-    },
-  };
-}
-
-/**
- * Lo strumento del server fonde la punta che trova su origin dopo il suo fetch: con un verdetto che comprende il server
- * (#1062) gli si passa un ramo fermo sullo sha verificato, così un push arrivato dopo il controllo resta fuori.
- */
-export function lanciaFissato(cartella, ramo, verdetto, env, { lancia, fissa, log, err, prova = false }) {
-  const sha = verdetto && verdetto.server ? String(verdetto.server.sha || '') : '';
-  const coda = prova ? ['--dry-run'] : [];
-  if (!verdetto) return lancia(cartella, [ramo, ...coda], env);
-  if (!sha) { err(`server:fondi: la verifica di ${ramo} non comprende commit del server: non fondo una punta che nessuno ha visto.`); return 1; }
-  const fisso = fissa(cartella, ramo, sha);
-  if (!fisso || !fisso.ok) {
-    err(`server:fondi: non riesco a fermare lo sha verificato ${sha.slice(0, 9)} su un ramo suo, e senza non fondo: un push su ${ramo} entrerebbe senza verifica (${String((fisso && fisso.motivo) || '').slice(0, 300)}).`);
-    return 1;
-  }
-  log(`${prova ? 'PROVA sullo' : 'Porto su main lo'} sha verificato ${sha.slice(0, 9)} di ${ramo}: allo strumento del server va ${fisso.ramo}, che contiene solo quello e tolgo alla fine.`);
-  try {
-    return lancia(cartella, [fisso.ramo, ...coda], env);
-  } finally {
-    const t = fisso.togli();
-    if (t && !t.ok) err(`Non ho tolto ${fisso.ramo} da origin del server (${String(t.out || '').slice(0, 200)}): git push origin :refs/heads/${fisso.ramo}`);
-  }
-}
-
 function gitEsito(cwd, args) {
   try { return { ok: true, out: execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) }; } catch (e) {
     return { ok: false, out: `${e.stdout || ''}${e.stderr || ''}`.trim() || String(e.message || e) };
