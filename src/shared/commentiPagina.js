@@ -81,7 +81,7 @@
   function testoProprio(el) {
     let s = '';
     const visita = (n) => {
-      for (const c of n.childNodes) {
+      for (const c of figliDi(n)) {
         if (c.nodeType === 3) s += c.nodeValue;
         else if (c.nodeType === 1 && !c.matches(TUTTE) && !/^(SCRIPT|STYLE|BUTTON)$/.test(c.tagName)) visita(c);
         if (s.length > MAX_TESTO * 2) return;
