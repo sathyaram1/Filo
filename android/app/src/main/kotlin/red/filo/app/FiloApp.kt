@@ -34,9 +34,9 @@ class FiloApp : Application(), ConServizi {
 }
 
 /** I servizi dell'app che gira. Nessuno si prepara finché non serve: la casa deve comparire subito. */
-class ServiziVeri(override val contesto: Context) : Servizi {
+class ServiziVeri(override val contesto: Context, elenco: List<Area> = AREE) : Servizi {
     override val ambito = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    override val aree = Aree(AREE, this)
+    override val aree = Aree(elenco, this)
     override val archivio by lazy { Archivio.apri(contesto) }
     override val filo by lazy { FiloNellArchivio(archivio.eventi(), { aree.azioni }) }
     override val ricerca by lazy { RicercaNellArchivio(archivio.ricerca()) }
