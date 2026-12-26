@@ -302,6 +302,6 @@
 
   window.SN_MANAGE_FILA = Object.freeze({
     titolo, chiedi, applica, dati, alCambio: (fn) => { if (typeof fn === 'function') ascolti.push(fn); },
-    attiva, postoHtml, fusioneHtml, etaHtml, vista, mostraSelettore, voce: () => voce, scegli, sposta, vociMenu, preparaRiga, collega,
+    attiva, postoHtml, etaHtml, vista, mostraSelettore, voce: () => voce, scegli, sposta, vociMenu, preparaRiga, collega,
   });
 })();
