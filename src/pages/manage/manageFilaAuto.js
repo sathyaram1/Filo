@@ -25,6 +25,11 @@
     gruppoCancello: { input: $('mgGruppoCancello'), msg: $('mgGruppoCancelloMsg'), leggi: (v) => v.trim() },
     filaEsclusi: { input: $('mgFilaEsclusi'), msg: $('mgFilaEsclusiMsg'), leggi: (v) => v.split('\n') },
   };
+  // I limiti li dà il registro, non l'HTML: scritti in due posti divergono.
+  if (CAMPI.gruppoCancello.input) {
+    CAMPI.gruppoCancello.input.min = String(RS.GRUPPO_CANCELLO.min);
+    CAMPI.gruppoCancello.input.max = String(RS.GRUPPO_CANCELLO.max);
+  }
   const caselle = window.SN_CASELLE.crea();
   const scrivi = {
     filaTetto: (d) => String(d.filaTetto),
