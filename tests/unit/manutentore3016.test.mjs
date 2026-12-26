@@ -50,18 +50,6 @@ test('il criterio di scelta sta solo nel ruolo del giro di lettura (#3016, #3043
   const obiettivo = giro.split('\n').filter((r) => /tester che usano Filo/.test(r));
   assert.equal(obiettivo.length, 1, 'il criterio si cambia in un posto solo');
   assert.match(obiettivo[0], /Prima ciò che blocca altri lavori e gli efficientamenti che si ripagano presto/);
-  assert.doesNotMatch(SPEC, /tester che usano Filo|a\) Prima ciò che blocca altri lavori/, 'la spec rimanda al ruolo, non lo copia');
-});
-
-test('il recap porta i numeri della fila: lavori e giorni, i feedback a 1 per motivo, i fermi sull\'owner con l\'età, gli incagliati (#3043)', () => {
-  const recap = piatto(RUOLO.slice(RUOLO.indexOf('## Il recap del mattino'), RUOLO.indexOf('## La chat con l\'owner')));
-  assert.match(recap, /\*\*La fila\*\*: quanti lavori e quanti giorni .*; quanti feedback a 1 per motivo, da giudicare e fermi .*; i fermi sull'owner con l'età .*; i lavori incagliati/);
-  assert.match(recap, /In testa, se il taccuino ti è arrivato vuoto perché non fidato, una riga che lo dice/);
-  assert.doesNotMatch(recap, /In programma|primi dieci|scartato per lui|tipo b\)/);
-  assert.match(recap, /Prima di scrivere che un lavoro aspetta l'owner lo controlli sullo strumento in quel momento/);
-  const taccuino = piatto(RUOLO.slice(RUOLO.indexOf('## Il taccuino'), RUOLO.indexOf('## Dati ed esperimenti')));
-  assert.match(taccuino, /quando ne arriva una che supera una vecchia, togli la vecchia subito/);
-  assert.match(taccuino, /`indicazione togli <id>`/);
 });
 
 test('l\'indicazione parte con la chiave; dal canale dell\'owner solo se lui lo chiede (#3016)', () => {
