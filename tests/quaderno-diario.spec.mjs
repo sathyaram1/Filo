@@ -357,8 +357,15 @@ test('dal quaderno: cancellata per sempre, o cancellata la sua conversazione, un
 
     await riga(page, 'vaccino').locator('.qd-tasto.qd-via').click({ force: true });
     await perSempre(page, 'vaccino');
+    // Nascosta o cancellata una sola conversazione del giorno, dell'altra resta la versione corretta.
+    await app.evaluate(() => globalThis.SN_FILO_CHATS.nascondi('diario-0', true));
+    await expect(riga(page, 'segreteria')).toHaveCount(0);
+    await expect(riga(page, 'prenotato il volo per Porto')).toHaveCount(1);
+    await app.evaluate(() => globalThis.SN_FILO_CHATS.nascondi('diario-0', false));
+    await expect(riga(page, 'mail alla segreteria e volo per Porto')).toHaveCount(1);
     await app.evaluate(() => globalThis.SN_FILO_CHATS.remove('diario-0'));
     await expect(riga(page, 'segreteria')).toHaveCount(0);
+    await expect(riga(page, 'prenotato il volo per Porto')).toHaveCount(1);
 
     const visto = await riceve(app, casa, 'buongiorno', 'Eccomi.');
     for (const t of ['fare il vaccino', 'portato Pepe dal veterinario', 'mail alla segreteria', 'scritta la mail al relatore']) expect(visto).not.toContain(t);
