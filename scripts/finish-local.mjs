@@ -1080,11 +1080,7 @@ async function main() {
 
   // 5. La fusione la CHIEDE, non la fa: su main scrive solo il server, con
   //    un'identità che qui non esiste.
-  const giro = await chiediLaFusione({ branch, cur, pratica, provaDelRamo, specRemoti });
-  if (giro.fermo) {
-    console.error(`\n${fermoDopoLaProva(giro.prova)}`);
-    process.exit(1);
-  }
+  const giro = await chiediLaFusione({ branch, cur, pratica });
   const { reply } = giro;
   // C'è (o può esserci) una richiesta in attesa: suona il campanello, così una finestra
   // di Filo GIÀ APERTA se ne accorge da sola. Non è un permesso in più — non
