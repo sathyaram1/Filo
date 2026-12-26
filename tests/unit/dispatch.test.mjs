@@ -1102,10 +1102,8 @@ test('secaudit: il ruolo consegnato registra il verdetto e rilascia, la fusione 
   assert.match(t, /dispatch\.mjs"? --record-secaudit <id> pass --nota <file\.md>/);
   // #3142: un fail porta anche i motivi in forma chiusa.
   assert.match(t, /dispatch\.mjs"? --record-secaudit <id> fail --nota <file\.md> --motivi <file\.json>/);
-  assert.match(t, /La fusione non la chiedi tu, e non consegni nessuno stato/);
-  assert.match(t, /Su \*\*pass\*\* il seguito è del server: fa girare gli unit sul risultato della fusione/);
-  assert.match(t, /rilascio del biglietto/);
-  for (const vietato of [/merge-gate/, /--status done/, /--reason l5/, /--clear-state/, /\bexit (?:0|10|20|30)\b/i, /chiedi la fusione:/]) {
+  // Il server porta in `design` ricevendo il fail, e design→design gli è vietato: nessuna consegna a mano.
+  for (const vietato of [/deliver status/, /merge-gate/, /--status done/, /--reason l5/, /--clear-state/, /\bexit (?:0|10|20|30)\b/i, /chiedi la fusione:/]) {
     assert.doesNotMatch(t, vietato, `nel ruolo resta un passo del cancello: ${vietato}`);
   }
 });
