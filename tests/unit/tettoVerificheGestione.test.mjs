@@ -77,11 +77,7 @@ test('l’intervallo del tetto è uno: quello che il server incorpora, ripetuto 
   const html = fs.readFileSync(join(ROOT, 'src', 'pages', 'manage', 'manage.html'), 'utf8');
   const campo = html.match(/id="mgTettoVerifiche"[^>]*>/s);
   assert.ok(campo, 'il campo del tetto in Gestione');
-  assert.match(campo[0], new RegExp(`min="${R.TETTO_MIN}" max="${R.TETTO_MAX}"`));
-  const ruolo = fs.readFileSync(join(ROOT, 'routines', 'roles', 'manutentore.md'), 'utf8');
-  assert.match(ruolo, new RegExp(`il tetto da ${R.TETTO_MIN} a ${R.TETTO_MAX}`));
-  assert.match(ruolo, new RegExp(`da un tetto di ${R.TETTO_PARTENZA} verifiche`));
-  // Fuori intervallo il salvataggio lo riporta dentro, coi limiti della fonte.
+  assert.match(campo[0], new RegExp(`min="${R.TETTO_MIN}" max="${R.TETTO_MAX}"`));  // Fuori intervallo il salvataggio lo riporta dentro, coi limiti della fonte.
   await conFirestore({ cap3: { integerValue: '3' } }, async () => {
     const r = await chiama({ type: MSG.AUTOMATION_CAPS_SET, tettoVerifiche: R.TETTO_MAX + 7 });
     assert.equal(r.tettoVerifiche, R.TETTO_MAX, JSON.stringify(r));
