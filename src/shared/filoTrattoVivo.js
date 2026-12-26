@@ -486,8 +486,8 @@
       case 'file': return g([campo(ev.titolo || ev.file), stringa(ev.prima) ? campo(ev.prima) : ''], 'dai file dell\'editor');
       case 'timer.scattato': return g([campo(ev.nome || '')], 'dai nomi di timer e sveglie');
       case 'sistema':
-        if (ev.cosa === 'rete' && ev.online && stringa(ev.nome)) return g([campo(ev.nome, 80)], Sis.fonteNomi('WIFI'));
-        if (ev.cosa === 'bluetooth') return g([campo(ev.dispositivo, 80)], Sis.fonteNomi('BLUETOOTH'));
+        if (ev.cosa === 'rete' && ev.online && stringa(ev.nome)) return g([campo(ev.nome, 80)], fonteDeiNomi('wifi'));
+        if (ev.cosa === 'bluetooth') return g([campo(ev.dispositivo, 80)], fonteDeiNomi('bluetooth'));
         return [];
       case 'azione': {
         if (!stringa(ev.nomiDi)) return [];
