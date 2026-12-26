@@ -1742,8 +1742,7 @@
   });
   window.filoNotify = (text, opts) => NOTIFS.show(text, opts);
 
-  // Il sì di una domanda che la pagina fa comparire sotto il cursore si arma dopo ARMA_MS (scaricamenti, permessi):
-  // patterns/una-conferma-non-e-un-avviso-sopra-un-fatto-gia-compiuto.md.
+  // Il sì di una domanda che la pagina fa comparire sotto il cursore si arma dopo ARMA_MS (scaricamenti, permessi).
   const ARMA_MS = 1000;
 
   // Lo spazio sopra la pagina lo chiedono in più (scaricamenti, domande dei permessi): la pagina scende della somma.
