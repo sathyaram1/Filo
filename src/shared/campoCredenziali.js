@@ -206,9 +206,9 @@
     if (carta) return { tipo: carta, certo: false, ...chi };
     const conLaVia = leggibili.some((t) => CIVICO.test(t) && VIA.test(t.replace(CIVICO, ' ')));
     if (!conLaVia && (CIVICO.test(nomi) || leggibili.some((t) => CIVICO.test(t)))) return { tipo: 'indirizzo.civico', certo: false, ...chi };
-    const posto = trova(POSTO, nomi) || trova(POSTO, tutto);
-    if (posto) return { tipo: posto, certo: false, ...chi };
-    return { ...no, ...chi, numero: [...suoi, ...leggibili].filter(Boolean).every((t) => NUMERO.test(t)) && !!(nomi.replace(/[ ·]/g, '') || leggibili.length) };
+    const posto = postoDi([c.labelledBy, c.label, c.ariaLabel], [c.placeholder, c.title], [c.name, c.id]);
+    if (posto.tipo) return { tipo: posto.tipo, certo: false, ...chi };
+    return { ...no, ...chi, altrove: !!posto.altrove, numero: [...suoi, ...leggibili].filter(Boolean).every((t) => NUMERO.test(t)) && !!(nomi.replace(/[ ·]/g, '') || leggibili.length) };
   }
 
   // Questi, anche subito prima di una password, sono il resto di una registrazione.
