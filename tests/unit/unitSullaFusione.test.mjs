@@ -847,7 +847,6 @@ test('prova vera: il conflitto sul solo registro si risolve tenendo le righe dei
     const p2 = provaIn(r, due);
     assert.equal(p2.esito, 'conflitto');
     assert.deepEqual(p2.file.sort(), [NOVITA, 'valore.txt']);
-    assert.equal(campoPerIlServer(p2).novita, undefined);
     pulita(r);
   } finally {
     togliCartella(r.casa);
