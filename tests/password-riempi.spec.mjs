@@ -57,9 +57,12 @@ test('nel campo dopo, nascosto o coperto dalla pagina, la proposta non c\'è e I
   ];
   for (const [come, js, siVede] of casi) {
     const page = await testServer.openReady(openTab, `${accesso}<script>${js}</script>`);
-    await page.click('#u');
-    await expect.poll(async () => (await righe(app))?.testi, { timeout: 8000, message: come }).toEqual(['anna']);
-    await ferma(app);
+    // Senza un gestore di finestre la scheda appena aperta può perdere il fuoco, e la proposta con lui: si riclicca.
+    await expect(async () => {
+      await page.click('#u');
+      await expect.poll(async () => (await righe(app))?.testi, { timeout: 3000, message: come }).toEqual(['anna']);
+      await ferma(app);
+    }).toPass({ timeout: 30_000 });
     await tasto(app, 'Down');
     await expect.poll(async () => (await righe(app))?.evidenziata, { message: come }).toBe(0);
     await tasto(app, 'Return');
