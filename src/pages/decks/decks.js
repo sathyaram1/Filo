@@ -368,7 +368,7 @@
     const commanderName = current.commander && current.commanderMeta && current.commanderMeta.name;
     line.textContent = commanderName ? 'Commander: ' : 'Nessun commander. Impostalo col tasto destro su una carta.';
     if (commanderName) {
-      // Il nome del commander è un nome di carta come gli altri (§5.1): anteprima al passaggio, carosello al clic.
+      // Il nome del commander è un nome di carta come gli altri: anteprima al passaggio, carosello al clic.
       const name = document.createElement('span');
       name.className = 'dk-prose-card';
       name.dataset.cardId = current.commander;
@@ -483,7 +483,7 @@
       </div>`;
   }
 
-  // Precarico immagini (§5.1): scaldare la cache HTTP appena le righe sono visibili rende
+  // Precarico immagini: scaldare la cache HTTP appena le righe sono visibili rende
   // istantaneo il primo hover. Priorità bassa, ordine di lettura, dedup per URL.
   function preloadImage(url) {
     if (!url || preloadedImgs.has(url)) return;
@@ -1731,7 +1731,7 @@
   }
 
   // Tre stati: statistiche, preview all'hover, carosello pinnato. La geometria MAI.
-  // Timing (§5.1): apertura ~200ms, riga→riga con grace ~100ms, uscita con linger ~1s.
+  // Timing: apertura ~200ms, riga→riga con grace ~100ms, uscita con linger ~1s.
   const PREVIEW_OPEN_MS = 200;
   const PREVIEW_GRACE_MS = 100;
   const PREVIEW_LINGER_MS = 1000;
@@ -2069,7 +2069,7 @@
     paintCardImage($('carouselImg'), card || null);
     $('carouselPos').textContent = `${carousel.i + 1}/${carousel.ids.length}`;
     syncCarouselToggle();
-    // Prefetch di precedente e successiva (§5.1): la navigazione non aspetta.
+    // Prefetch di precedente e successiva: la navigazione non aspetta.
     preloadCardImages([carousel.ids[carousel.i - 1], carousel.ids[carousel.i + 1]].filter(Boolean));
     if (card) renderDetailModule(card, 'carouselModule');
     // Parere attivo → prefetch delle vicine in una richiesta sola: scorrendo è già lì.
@@ -2197,7 +2197,7 @@
   }
 
   function wireDetailPanel() {
-    // Hover unificato (§5.1) in delega sul documento: fuori da una riga carta parte il linger.
+    // Hover unificato in delega sul documento: fuori da una riga carta parte il linger.
     document.addEventListener('mouseover', (e) => {
       const id = hoverCardId(e.target);
       if (id) previewFromDeck = !!e.target.closest('#deckList');
