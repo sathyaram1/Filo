@@ -60,4 +60,4 @@ const aspetta = (id) => schede.has(id) && dellaScheda(id).attese.length > 0;
 
 function annulla() { schede.clear(); }
 
-module.exports = { richiesta, attende, annulla, ATTESA_MS };
+module.exports = { richiesta, attende, aspetta, annulla, ATTESA_MS };
