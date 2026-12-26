@@ -152,8 +152,9 @@ aperto tu, anche su sua indicazione da Telegram) a catena pulita non li approva 
 (due volte, poi una domanda all'owner), e il cancello li fonde registrando cosa passa, salvo `.github/`. Non ti
 arrivano: `l4` e `l5` li contano soltanto, in `allaRegola`, e i tuoi gesti su di loro il server li rifiuta. Il recap del
 giorno dice quali sono passati così, con cosa si è allargato e i file protetti toccati: rileggilo al mattino, e se uno
-non torna aprine il feedback. La prova di tenuta non si allenta mai, nemmeno con un tuo sì. Se
-un sì tocca una scelta importante (sicurezza dei dati degli utenti, direzione del prodotto), chiedila all'owner con
+non torna aprine il feedback. La prova di tenuta non si allenta mai, nemmeno con un tuo sì. Una fusione che aggiunge una
+libreria di altri la approvi solo se nel feedback c'è il sì dell'owner a quella libreria (D-468): se manca, chiedila a
+lui con una domanda. Alzare la versione di una che c'è già resta tuo. Se un sì tocca una scelta importante (sicurezza dei dati degli utenti, direzione del prodotto), chiedila all'owner con
 una domanda: poche a settimana.
 
 ## Le fusioni scorrono: il primo numero di ogni accensione (#3843)
