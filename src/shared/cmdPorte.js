@@ -128,7 +128,8 @@
   const nuovoLavoro = (cmd) => ({ passi: LAVORO_MAX + 10 * String(cmd).length, letti: new Map() });
 
   function cosaApre(comando, c, lavoro) {
-    const testi = argomenti(comando.replace(RIMANDI, ' '), c).map((a) => (a.ignoto ? '$ignoto' : a.testo));
+    const args = argomenti(comando.replace(RIMANDI, ' '), c).map((a) => (a.ignoto ? { ...a, testo: '$ignoto' } : a));
+    const testi = args.map((a) => a.testo);
     const i = doveComincia(testi);
     const prog = programma(testi[i]);
     if (!POSANO.has(prog) && !scaricano(prog) && !P.SCARICANO_ALTRI.test(prog)) return '';
