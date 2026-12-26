@@ -56,7 +56,8 @@
       if (!voci.includes(s)) voci.push(s);
       return `voce ${voci.indexOf(s) + 1}`;
     };
-    const copia = { ...action };
+    const R = global.SN_RIQUADRO_ALTRA_APP;
+    const copia = { ...(R ? R.senzaAppunti(action) : action) };
     for (const campo of ['_targets', ...(CAMPI_SALVATI[tipo] || [])]) {
       const v = action && action[campo];
       if (Array.isArray(v)) copia[campo] = v.map(voce);
