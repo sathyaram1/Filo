@@ -316,8 +316,51 @@
   // Com'è scritta accanto al risultato la valuta in cui il conto è finito: il
   // prompt chiede di metterla subito dopo il marker, ma «€27,45» esiste. Le
   // sigle si elencano perché un [A-Z]{3} qualunque prenderebbe anche "KM".
-  const SIGLE = 'EUR|USD|GBP|CHF|JPY|CNY|CAD|AUD|SEK|NOK|DKK|INR|BRL|MXN|TRY|PLN|HUF|CZK|KRW|ZAR|THB|ILS|IDR|ISK|MYR|NZD|PHP|RON|SGD|HKD|BGN|RUB';
-  const SIMBOLI = '€|\\$|£|¥|₹|₩|₪|₫|₱|₺|₽|฿|R\\$|zł|Kč|kr';
+  // L'unico elenco delle valute (#3271): da qui i conti, i nomi insegnati ai modelli (prompts.js) e il messaggio che
+  // aspetta i cambi del giorno (fxRates.js). `insegna`: il nome nei prompt; `dopoUnNumero`: i nomi che da soli sono
+  // un'altra parola («il mio peso», «Real Madrid», «lei»).
+  const VALUTE = [
+    { sigla: 'INR', simboli: ['₹'], insegna: 'rupie', nomi: 'rupi[ae]|rupees?' },
+    { sigla: 'BRL', simboli: ['R$'], insegna: 'real', nomi: 'reais|real\\s+brasilian\\p{L}*', dopoUnNumero: 'real' },
+    { sigla: 'PLN', simboli: ['zł'], insegna: 'zloty', nomi: 'z[lł]ot(?:y|ych|e)' },
+    { sigla: 'KRW', simboli: ['₩'], insegna: 'won', nomi: 'won' },
+    { sigla: 'ZAR', insegna: 'rand', nomi: 'rand' },
+    { sigla: 'THB', simboli: ['฿'], insegna: 'baht', nomi: 'baht' },
+    { sigla: 'TRY', simboli: ['₺'], insegna: 'lira turca', nomi: 'lir[ae]' },
+    { sigla: 'HUF', insegna: 'fiorino', nomi: 'fiorin[oi]|forints?' },
+    { sigla: 'CZK', simboli: ['Kč'], insegna: 'corona ceca', nomi: 'coron[ae]|korun[ay]?' },
+    { sigla: 'MXN', insegna: 'peso messicano', nomi: 'pesos|pes[oi]\\s+(?:messican|argentin|filippin|cilen|colombian)\\p{L}*', dopoUnNumero: 'pes[oi]' },
+    { sigla: 'USD', simboli: ['$'], insegna: 'dollari', nomi: 'dollar\\p{L}*' },
+    { sigla: 'GBP', simboli: ['£'], insegna: 'sterline', nomi: 'sterlin[ae]|pounds?' },
+    { sigla: 'CHF', insegna: 'franchi svizzeri', nomi: 'franch?[io]|francs?' },
+    { sigla: 'JPY', simboli: ['¥'], insegna: 'yen', nomi: 'yen' },
+    { sigla: 'CNY', insegna: 'yuan', nomi: 'yuan|renminbi' },
+    { sigla: 'EUR', simboli: ['€'], nomi: 'eur[oi]' },
+    { sigla: 'RUB', simboli: ['₽'], nomi: 'rubl[oi]|rou?bles?|rubles?' },
+    { sigla: 'SEK', simboli: ['kr'] }, { sigla: 'NOK' }, { sigla: 'DKK' }, { sigla: 'ISK' },
+    { sigla: 'ILS', simboli: ['₪'], nomi: 'shekels?|sheqel' },
+    { sigla: 'IDR', nomi: 'rupia[hs]' }, { sigla: 'MYR', nomi: 'ringgit' }, { sigla: 'PHP', simboli: ['₱'] },
+    { sigla: 'VND', simboli: ['₫'], nomi: 'dong' },
+    { sigla: 'RON', nomi: 'leu', dopoUnNumero: 'lei' }, { sigla: 'BGN', dopoUnNumero: 'lev[a]?' },
+    { sigla: 'CAD' }, { sigla: 'AUD' }, { sigla: 'NZD' }, { sigla: 'SGD' }, { sigla: 'HKD' },
+  ];
+  const SIGLE = VALUTE.map((v) => v.sigla).join('|');
+  const SIMBOLI = VALUTE.flatMap((v) => v.simboli || []).map((s) => s.replace('$', '\\$')).join('|');
+  const nomiInsegnati = () => VALUTE.filter((v) => v.insegna).map((v) => `${v.insegna} = ${v.sigla}`).join(', ');
+  let valutaNominata = null;
+  // Il messaggio parla di soldi in una valuta: un simbolo, una sigla o un nome. Un simbolo di lettere («kr») vuole i confini.
+  function nominaValuta(testo) {
+    if (!valutaNominata) {
+      const segni = VALUTE.flatMap((v) => v.simboli || []);
+      const lettere = segni.filter((s) => /^\p{L}+$/u.test(s));
+      const altri = segni.filter((s) => !lettere.includes(s)).map((s) => s.replace('$', '\\$'));
+      const nomi = VALUTE.map((v) => v.nomi).filter(Boolean);
+      const contati = VALUTE.map((v) => v.dopoUnNumero).filter(Boolean);
+      valutaNominata = new RegExp(`${altri.join('|')}|(?<!\\p{L})(?:${[SIGLE, ...lettere, ...nomi].join('|')}|valut[ae]|tass[oi]\\s+di\\s+cambio)(?!\\p{L})`
+        + `|(?<=\\d\\s{0,3})(?:${contati.join('|')})(?!\\p{L})`, 'iu');
+    }
+    return valutaNominata.test(String(testo || ''));
+  }
   // La formattazione fra numero e valuta sparisce nella resa: guardando solo
   // il carattere attaccato al marker, «**27,45** €» tornava a dodici cifre
   // proprio dove l'utente legge «€» (#724). Dopo un a capo gli orpelli non
