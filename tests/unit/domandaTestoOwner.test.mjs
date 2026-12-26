@@ -1,25 +1,18 @@
 // #1455: il testo di una domanda per l'owner non nomina file di codice né usa lineette, e un pro vuoto non passa.
-// Lo controlla la validazione comune (script e server); le note per gli agenti restano libere. I ruoli che scrivono
-// domande ricevono la regola una volta sola, dal pezzo condiviso.
+// Lo controlla la validazione comune (script e server); le note per gli agenti restano libere.
 
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const RUOLI = join(ROOT, 'routines', 'roles');
 require(join(ROOT, 'src', 'shared', 'domande.js'));
 const D = globalThis.SN_DOMANDE;
-const { readRoleInstructions } = await import('../../scripts/dispatch.mjs');
 const { leggiDomandaJson } = await import('../../scripts/domanda.mjs');
-
-const SEZIONE = "## Una domanda per l'owner si scrive per lui";
-const piatto = (s) => s.replace(/\s+/g, ' ');
 
 function pulita(extra) {
   return {
