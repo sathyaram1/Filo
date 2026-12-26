@@ -1,4 +1,4 @@
-// Le parole della riga di comando di db:manutenzione, db:date e db:controlla. Parole e coppie `nome=valore` invece di
+// Le parole della riga di comando di db:manutenzione, db:date-trasloco e db:controlla.Parole e coppie `nome=valore` invece di
 // opzioni coi trattini: npm su PowerShell se le mangia anche dopo i due trattini. Prove: tests/unit/traslocoDatabase.test.mjs.
 
 import { leggiArgomenti } from '../conta-documenti.mjs';
