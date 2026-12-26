@@ -371,7 +371,8 @@ async function componi(racc, { modo, domanda, segnale, origin, avanzamento }) {
 
 /**
  * Tutti i commenti di `url`, nella stessa forma di una lettura di pagina (pageRead.leggiPagina) più `commenti`:
- * `{ raccolti, dichiarati, completo, modo, nota }`. `scheda`: il webContents aperto su quell'indirizzo, se c'è.
+ * `{ raccolti, dichiarati, completo, modo, nota }`. `wc`: la scheda aperta su quella pagina, se c'è,
+ * e `indirizzoScheda` dove sta (`url` se manca).
  */
 function leggiCommenti(input, opzioni = {}) {
   // Un modello può chiederli due volte nello stesso turno (per indirizzo e per numero di scheda): si raccoglie e si paga una volta.
