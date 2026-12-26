@@ -1,6 +1,6 @@
-// Con la finestra massimizzata (o a schermo intero) la fila delle schede tocca il bordo alto dello schermo: il clic
-// dato lassù sopra una scheda la prende, come in Chrome (#2382.1). A finestra normale la fascia resta la presa della
-// finestra. Lo stato del sistema si finge dal main: sullo schermo virtuale senza gestore di finestre non si massimizza.
+// Con la finestra massimizzata la fila delle schede tocca il bordo alto dello schermo: il clic dato lassù sopra una
+// scheda la prende, come in Chrome (#2382.1). A finestra normale la fascia resta la presa della finestra; a schermo
+// intero la fila è un'altra vista, provata in fila-schermo-intero-gesti-2097.spec.mjs. Lo stato del sistema si finge dal main: sullo schermo virtuale senza gestore di finestre non si massimizza.
 // In fondo il clic sulla fila che Windows dà alla cornice (#3059), col messaggio del sistema finto dal main.
 
 import { readFileSync, existsSync } from 'node:fs';
