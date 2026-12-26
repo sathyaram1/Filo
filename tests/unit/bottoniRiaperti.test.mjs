@@ -211,7 +211,7 @@ test('un incolla da confermare si salva senza il testo degli appunti, e riaperto
     const v = salvata(a);
     assert.doesNotMatch(JSON.stringify(v), /gattonero/);
     assert.equal(E.azioneRiaperta(v), null);
-    assert.match(E.rigaDellaVoce(v).testo, /Incollare nel campo Chiave/);
+    assert.match(v.riga, /Incollare nel campo Chiave/, 'resta la riga');
   }
   assert.ok(E.azioneRiaperta(salvata(incolla(null))), 'senza un testo da nascondere il bottone torna');
 });
