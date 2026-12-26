@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join, resolve } from 'node:path';
 import {
-  cartellaDelServer, leggiArgomenti, esegui, notaFine, ramiApertiDellaPratica, stessoAlbero, PRATICA_ENV, USCITA_SOLO_APP, USCITA_SPINTA_RIFIUTATA,
+  cartellaDelServer, leggiArgomenti, esegui, notaFine, ramiApertiDellaPratica, vaInConflitto, USCITA_CONFLITTO_MAIN, USCITA_SOLO_APP,
 } from '../../scripts/server-fondi-pratica.mjs';
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
