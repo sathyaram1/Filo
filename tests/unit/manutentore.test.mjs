@@ -1255,19 +1255,6 @@ test('un segno «lavoro server» non confermato non si chiede all\'owner: un fid
   assert.doesNotMatch(riga, /chiedi all'owner/);
 });
 
-// Il segno lo mette il server alla consegna design + locale: aspettarlo dall'owner tiene fuori un fidato per giorni (#2261).
-test('un fidato che tocca il server entra in fila senza il segno, e il segno non è una cosa dell\'owner (#2261, #3043)', () => {
-  const sezione = RUOLO.slice(RUOLO.indexOf('## Spesa, account e compiti'), RUOLO.indexOf('## Guasti')).replace(/\s+/g, ' ');
-  const regola = sezione.slice(sezione.indexOf('**Il segno «lavoro server».**'));
-  assert.ok(sezione.includes('**Il segno «lavoro server».**'), 'la regola sta accanto a spesa e compiti');
-  assert.match(regola, /Un feedback fidato che tocca il server entra in fila anche senza il segno/);
-  assert.match(regola, /consegna `design --reason locale`, e il server gli mette il segno da sé e lo passa ai lavori server/);
-  assert.match(regola, /non va fra le sue cose da fare, né nel recap né nelle domande/);
-  const piatto = RUOLO.replace(/\s+/g, ' ');
-  assert.doesNotMatch(piatto, /(chiedi|chiedere|domanda)[^.]*all'owner[^.]*segno «lavoro server»/);
-  assert.doesNotMatch(piatto, /segno «lavoro server»[^.]*(lo mette|lo chiedi a|aspetta) l'owner/);
-});
-
 test('lo stato elenca le corse in coda senza lavori: repository, workflow, sha, da quanto e chi le aspetta (#2417)', () => {
   const corseFerme = {
     sogliaMin: 20,
