@@ -983,7 +983,7 @@
   // Riga della CardList: nome + costo mana destro-allineato + toggle
   // aggiungi-al-mazzo. L'immagine non è nella riga: si mostra nella preview del
   // detail all'hover, ma è già precaricata (preloadVisibleCards) così è istantanea.
-  // `qty` arriva dall'import (§11.2, es. "37 Forest"): il toggle la userà
+  // `qty` arriva dall'import (es."37 Forest"): il toggle la userà
   // come quantità reale invece del default 1 delle ricerche normali.
   // `unchecked`: il giudice non l'ha potuta guardare, `scartata`: l'ha tolta. La riga lo dice.
   function chatRowHtml(id, { qty, unchecked, scartata } = {}) {
