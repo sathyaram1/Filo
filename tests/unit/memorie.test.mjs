@@ -212,5 +212,5 @@ test('accanto ai due tetti la stima dice token, costo al mese e attesa a cache f
   assert.ok(Math.abs(serie.usd - 600 * 5000 * 1e-7) < 1e-9, 'letti dalla cache a ogni messaggio');
   assert.match(serie.testo, /^Al tetto, chi sei, preferenze e indice delle memorie pesano circa 5\.000 token in ogni richiesta: circa 0,3 \$ al mese con 600 messaggi, e 0,3 s in più quando la cache è fredda\.$/);
   assert.ok(LC.stimaMemoria({ memoria: 20000, indice: 10000, base, prezzoChat: prezzo }).usd > serie.usd);
-  assert.equal(LC.stimaMemoria({ memoria: 3000, indice: 2000, prezzoChat: null }), null, 'senza prezzo nessuna cifra inventata');
+  assert.equal(LC.stimaMemoria({ memoria: 3000, indice: 2000, base, prezzoChat: null }), null, 'senza prezzo nessuna cifra inventata');
 });
