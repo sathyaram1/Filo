@@ -31,7 +31,7 @@ test('«tutto è un\'app» sta subito dopo «ideale, poi approssimazione», con 
   assert.equal(righe[i + 1], APP, 'il testo dell\'owner è stato riscritto');
 });
 
-test('la sezione e il pattern della colonna si rimandano a vicenda', () => {
+test('il pattern della colonna nominato dalla sezione esiste', () => {
   const sezione = design.slice(design.indexOf("TUTTO È UN'APP"), design.indexOf('\nINTERATTIVITA'));
   const file = /patterns\/[a-z0-9-]+\.md/.exec(sezione)?.[0];
   assert.ok(file && existsSync(join(ROOT, file)), `il rimando non porta a un pattern: ${file}`);
