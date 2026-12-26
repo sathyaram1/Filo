@@ -1,6 +1,6 @@
-// Gli unit test sul RISULTATO della fusione del ramo con main, prima della fusione (#929, #1207).
+// Gli unit rossi del ramo rifatti sul RISULTATO della fusione con main, per dire se sono suoi (#1009): solo finish:check.
 // Non fonde e non spinge niente: lavora in cartelle temporanee e le toglie senza mai attraversare il collegamento
-// a node_modules. La usano scripts/unit-fusione-azione.mjs e scripts/finish-local.mjs; sentinella: tests/unit/unitSullaFusione.test.mjs.
+// a node_modules. Sentinella: tests/unit/unitSullaFusione.test.mjs.
 
 import { spawnSync, execFileSync } from './lanci-nascosti.cjs';
 import {
