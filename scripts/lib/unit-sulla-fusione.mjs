@@ -559,35 +559,3 @@ function provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha }) {
     }
   }
 }
-
-/**
- * La prova fatta per giudicare gli unit rossi del ramo da solo, se vale anche per la richiesta di fusione: stessa
- * punta, ramo senza main dentro (lì la richiesta porta `main_contenuto`, che non costa una corsa), esito che fa
- * proseguire. Rifarla sullo stesso main era una corsa intera degli unit pagata due volte (#1009). PURA.
- */
-export function provaDaRiusare({ fatta, punta } = {}) {
-  const p = fatta && fatta.prova;
-  if (!p || !punta || fatta.punta !== punta || p.contenuto) return null;
-  return unitProseguono(p) ? p : null;
-}
-
-/**
- * Prova, chiede, e rifà la prova se il server risponde che main si è mosso, fino a `tentativi` volte.
- * `fermaSe(prova)` true = non si chiede niente (il finish locale si ferma da sé su un rosso o su una prova mancata).
- * `primaProva`: una prova già fatta su questa punta vale per il primo tentativo; se main si è mosso lo dice il server.
- * @returns {Promise<{ prova, reply?, fermo?, tentativi, esaurito? }>}
- */
-export async function chiediConProva({ root, punta, chiedi, mainMosso, fermaSe = () => false, tentativi = TENTATIVI, prova = provaUnitSullaFusione, scrivi = (s) => console.log(s), primaProva = null } = {}) {
-  let ultima = null;
-  for (let i = 1; i <= tentativi; i++) {
-    // `await`: la prova del PC dell'owner la fa GitHub, e arriva tardi (prova-remota.mjs).
-    ultima = i === 1 && primaProva ? primaProva : await prova({ root, punta, scrivi });
-    scrivi(testoProva(ultima));
-    if (fermaSe(ultima)) return { prova: ultima, fermo: true, tentativi: i };
-    const reply = await chiedi(campoPerIlServer(ultima));
-    if (!mainMosso(reply)) return { prova: ultima, reply, tentativi: i };
-    if (i === tentativi) return { prova: ultima, reply, tentativi: i, esaurito: true };
-    scrivi(`▸ Il server dice che main si è mosso dopo la prova${reply && reply.mainSha ? ` (adesso è ${String(reply.mainSha).slice(0, 8)})` : ''}: la rifaccio (${i + 1} di ${tentativi}).`);
-  }
-  return { prova: ultima, tentativi, esaurito: true };
-}
