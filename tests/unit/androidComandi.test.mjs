@@ -13,9 +13,9 @@ import { androidFinto } from '../helpers/androidFinto.mjs';
 const test = (nome, fai) => diNode(nome, { skip: process.platform === 'win32' && 'i programmi finti sono script di sh' }, fai);
 const con = (scena, fai) => { const f = androidFinto(scena); try { fai(f); } finally { togliCartella(f.casa); } };
 const TELEFONO = 'emulator-5554\tdevice';
-const COMANDI = { test: 'testDebugUnitTest', costruisci: 'assembleDebug', 'prova-telefono': 'connectedDebugAndroidTest' };
+const COMANDI = { test: 'testDebugUnitTest', immagini: 'updateDebugScreenshotTest', costruisci: 'assembleDebug', 'prova-telefono': 'connectedDebugAndroidTest' };
 
-test('i tre comandi lanciano Gradle senza rete, sul deposito, e il loro rosso è un\'uscita rossa', () => {
+test('i comandi lanciano Gradle senza rete, sul deposito, e il loro rosso è un\'uscita rossa', () => {
   con({ telefoni: TELEFONO }, (f) => {
     assert.equal(f.prepara().codice, 0);
     for (const [comando, compito] of Object.entries(COMANDI)) {
