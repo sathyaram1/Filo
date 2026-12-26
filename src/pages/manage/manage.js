@@ -1790,7 +1790,6 @@
   const ATTESE_SERVER = Object.freeze({
     fusione: ['Fusione in arrivo', 'Verifica e controllo di sicurezza sono passati: il server lo porta su main al prossimo giro, entro cinque minuti.'],
     pc: ['Pronto: aspetta il PC', 'Il cancello non può portare il ramo su main di filo-security: il lavoro aspetta il tuo PC. Lo porta su main npm run orchestra -- fusioni-server, che parte anche con avvia, prima la parte dell’app e poi quella del server.'],
-    suite: ['Aspetta le prove del server', 'Il cancello porta su main la parte dell’app e poi il ramo di filo-security quando la suite di GitHub è verde su quel commit. Riprova da solo ogni dieci minuti.'],
   });
   function localSignText(fb) {
     const m = fb && fb.localOnly;
