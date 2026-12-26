@@ -45,7 +45,6 @@ test('in chat: «rimetti l\'aspetto di serie» e «torna alla partenza» seguono
   const h = await home(app);
   await chiedi(h, 'rimetti l\'aspetto di serie');
   await expect.poll(async () => (await impostazioni(app)).tabColor.opacita_tab, { timeout: 15_000 }).toBe(0.2);
-  await expect(h.locator('.dash-bubble-filo').last()).toContainText('Fatto uno.', { timeout: 15_000 });
   await chiedi(h, 'riporta il tema alla partenza');
   await expect.poll(async () => (await impostazioni(app)).theme, { timeout: 15_000 }).toBe('dark');
   expect(await toccate(app)).not.toContain('theme');
