@@ -456,16 +456,9 @@ async function conServerVero(fn) {
   } finally { togliCartella(base); }
 }
 
-function finish(work, { ask, prova = null }) {
-  const righe = [];
-  const deps = {
-    of: { ...ofConBearer, annotaPratica: async () => ({ ok: true }) },
-    askServerMerge: ask, registraNelRegistro: async () => [], log: (s) => righe.push(String(s)),
-    ...(prova ? { prova } : {}),
-  };
-  const provaDelRamo = { punta: 'f'.repeat(40), prova: { esito: 'verde', mainSha: 'e'.repeat(40) } };
-  return chiediLaFusione({ root: work, branch: 'claude/x', cur: 'f'.repeat(40), pratica: { id: 'p', seq: 938 }, provaDelRamo }, deps)
-    .then((r) => ({ ...r, testo: righe.join('\n') }));
+function finish(work, { ask }) {
+  const deps = { of: { ...ofConBearer, annotaPratica: async () => ({ ok: true }) }, askServerMerge: ask, registraNelRegistro: async () => [], log: () => {} };
+  return chiediLaFusione({ root: work, branch: 'claude/x', cur: 'f'.repeat(40), pratica: { id: 'p', seq: 938 } }, deps);
 }
 
 test('finish per intero: il server arriva su main mentre l’app si fonde, e il finish lo vede dal suo ramo vero e chiude', async () => {
