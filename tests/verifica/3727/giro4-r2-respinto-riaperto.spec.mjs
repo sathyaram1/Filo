@@ -2,7 +2,7 @@
 // (o nel campo rimasto lì), senza dover ricaricare, e quello che si scrive intanto non lo cancella.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { elenco, quanti } from '../../helpers/editorDelSito.mjs';
-import { apreEScrive, riquadro, T, TENUTO, valore } from '../../helpers/riquadroCommenti.mjs';
+import { apreEScrive, riquadro, T, valore } from '../../helpers/riquadroCommenti.mjs';
 
 test.describe.configure({ mode: 'parallel' });
 const PUBBLICA = '<button id="p">Pubblica</button>';
