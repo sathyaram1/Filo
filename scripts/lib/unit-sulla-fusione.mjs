@@ -84,49 +84,9 @@ export function decidiEsito({ conflitto = null, fusione = null, main = null } = 
 }
 
 /**
- * Il campo `provaUnit` della richiesta di fusione. PURA. null = nessun campo: la prova non si poteva fare
- * (nessun origin) e il server lo registra come uno strumento vecchio.
- */
-export function campoPerIlServer(prova) {
-  const p = prova || {};
-  if (p.saltata) return null;
-  const storia = campoStoria(p.storia);
-  if (p.errore) return { esito: 'non_provata', motivo: String(p.errore).slice(0, 300), ...storia };
-  const out = { esito: p.esito, mainSha: String(p.mainSha || ''), ...storia };
-  if (p.esito === 'rosso_sulla_fusione') {
-    const rossi = Array.isArray(p.rossi) ? p.rossi : [];
-    out.rossi = rossi.slice(0, TETTO_ROSSI).map((r) => String(r).slice(0, 300));
-    if (rossi.length > TETTO_ROSSI) out.altriRossi = rossi.length - TETTO_ROSSI;
-  }
-  if (p.esito === 'conflitto' && Array.isArray(p.file)) out.file = p.file.slice(0, TETTO_ROSSI).map((f) => String(f).slice(0, 300));
-  if (p.novita && (p.esito === 'verde' || p.esito === 'rosso_anche_su_main')) out.novita = { ...p.novita };
-  return out;
-}
-
-// Più di TETTO_ROSSI, e sotto i 128 KB di una variabile d'ambiente su Linux: l'elenco passa al lavoro che unisce le parti.
-export const TETTO_ROSSI_QUI = 100;
-
-/**
- * Tutti i rossi della prova su questo sistema, anche quelli che main ha già: chi unisce le parti ci legge se il rosso di
- * un altro sistema qui è verde (#2684). `rossiQuiParziali`: l'elenco non basta a dirlo. PURA.
- */
-export function campoRossiQui(prova) {
-  const p = prova || {};
-  if (!Array.isArray(p.rossiQui)) return {};
-  const parziali = !p.rossiQui.length || p.rossiQui.length > TETTO_ROSSI_QUI;
-  return { rossiQui: p.rossiQui.slice(0, TETTO_ROSSI_QUI).map((r) => String(r).slice(0, 300)), ...(parziali ? { rossiQuiParziali: true } : {}) };
-}
-
-/** Lo sha git del blob con questo testo: il server lo ricalcola sul registro che scrive su main e lo confronta. PURA. */
-export function shaBlob(testo) {
-  const b = Buffer.from(String(testo), 'utf8');
-  return createHash('sha1').update(`blob ${b.length}\u0000`).update(b).digest('hex');
-}
-
-/**
  * Nell'albero `dir` appena fuso, o fermo sui file in conflitto `conflitto`: le righe di novità del ramo unite a quelle di
- * main con la regola che applica anche il server (#2543), e committate, quando lo decide SN_NOVITA_FUSIONE.decidiUnione
- * (la stessa della fila del server, #2959.1). → null (non si unisce) | { ok: true, novita } | { ok: false, motivo }
+ * main con la regola che applica anche il server (#2543), e committate, quando lo decide SN_NOVITA_FUSIONE.decidiUnione.
+ * → null (non si unisce) | { ok: true, novita } | { ok: false, motivo }
  */
 export function uniscaNovitaNellAlbero({ git, dir, mainSha, punta, conflitto = false, nessunHook = '', oggi = new Date().toISOString().slice(0, 10) }) {
   // Interi, a capo finale compreso: sono i byte che legge il server.
