@@ -97,12 +97,42 @@
     return !reel || reel.hasAttribute('is-active');
   }
 
-  function totaleDichiarato(doc) {
+  // «40 commenti», «Commenti (40)», «40 thoughts on “Post”» (i titoli di WordPress), scritti da soli in un titolo, un tasto
+  // o un contatore. Il numero serve a sapere se la raccolta è arrivata in fondo: uno dubbio (due diversi) non vale niente.
+  const NUMERO = '\\d[\\d.,\\s\\u00a0\\u202f]*(?:k|mila|mln|m)?';
+  const RE_CONTO = new RegExp(`^\\W*(?:(${NUMERO})\\s*(?:comment(?:s|[io]|aires?)?|thoughts?|responses?)(?:\\s+(?:su|on|to|a|sur)\\b.*)?`
+    + `|(?:tutti i |all )?(?:comments?|commenti|commentaires)\\s*[(:·\\[]?\\s*(${NUMERO}))\\W*$`, 'i');
+  const SEL_CONTO = 'h1, h2, h3, h4, h5, h6, button, [role="button"], [role="heading"], [role="tab"], summary, a[href^="#"], [class*="comment" i][class*="count" i], [class*="comment" i][class*="title" i], [id*="comment" i][id*="count" i]';
+
+  function totaleGenerico(radici, trovati) {
+    const post = cercaIn(radici, 'shreddit-post[comment-count]')[0];
+    if (post) return `${pulito(post.getAttribute('comment-count'), 20)} commenti`;
+    const suoi = new Set();
+    const altri = new Set();
+    for (const el of cercaIn(radici, SEL_CONTO)) {
+      const testo = pulito(el.textContent, 121);
+      const m = testo.length <= 120 && RE_CONTO.exec(testo);
+      if (!m || diFilo(el) || vicinoSopra(el, (p) => trovati.has(p))) continue;
+      const n = pulito(m[1] || m[2], 20);
+      // Un commento solo il sito lo dice anche per ogni articolo consigliato: il numero vale se sta nella sezione dei commenti.
+      if (vicinoSopra(el, (p) => contenitore(p))) suoi.add(n);
+      else if (!vicinoSopra(el, (p) => /^(NAV|ASIDE)$/.test(p.tagName))) altri.add(n);
+    }
+    const scelto = suoi.size ? [...suoi][0] : altri.size === 1 ? [...altri][0] : '';
+    return scelto ? `${scelto} commenti` : '';
+  }
+
+  function totaleDichiarato(d, radici, trovati) {
     try {
-      const n = Array.from(doc.querySelectorAll('ytd-comments-header-renderer #count, #comments-button .yt-spec-button-shape-with-label__label'))
+      const n = Array.from(d.querySelectorAll('ytd-comments-header-renderer #count, #comments-button .yt-spec-button-shape-with-label__label'))
         .find(nellaSchedaAttiva);
-      return n ? pulito(n.textContent, 40) : '';
+      if (n) return pulito(n.textContent, 40);
+      return ospite(d).endsWith('youtube.com') ? '' : totaleGenerico(radici, trovati);
     } catch (_) { return ''; }
+  }
+
+  function ospite(d) {
+    try { return String(d.location.hostname || '').toLowerCase(); } catch (_) { return ''; }
   }
 
   // ── Ogni altro sito (#3018 r1): blog, forum, social. Un nodo è «di commento» se una sua classe, il suo id o un suo
