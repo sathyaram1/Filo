@@ -1118,9 +1118,12 @@ fra l'addetto comunicazioni e l'owner.
 | lunedì | potatura dei rami (§ 4.7) | `rami` | 5 | Opus; Haiku da provare | `high` |
 | domenica | audit di sicurezza | `audit` | 45 | Opus | `high` |
 | lunedì | suite completa: riporta verde (§ 4.2, #2501) | `audit` | 45 | Opus | `high` |
+| ogni giorno, prima di ogni pubblicazione (quattro ore) | redattore delle novità (SPEC-MANUTENTORE § 8, #2184) | `novita` | 45 | Sonnet | `medium` |
 
 Lo sforzo parte da `high`, come nelle fasi di un feedback dopo il primo lavoro
-(§ 6.4), perché nessun ricorrente costruisce codice da zero. Modello e sforzo si
+(§ 6.4), perché nessun ricorrente costruisce codice da zero; il redattore riscrive
+poche righe e parte da `medium`. Una cadenza può avere più ore nello stesso
+giorno («00:15, 06:15»). Modello e sforzo si
 vedono e si cambiano su ciascuno, in Routine → Compiti ricorrenti. La gestione
 del lavoro (§ 4.3) può lanciare riordino e potatura anche fuori cadenza.
 
@@ -1132,7 +1135,8 @@ Com'è fatto dal #1153:
   → Compiti ricorrenti, e uno tolto non torna. Le ore della tabella: revisione
   delle domande 07:00, gestione del lavoro 06:00, addetto comunicazioni 09:00,
   riordino lunedì 01:00, potatura lunedì 02:00, suite completa lunedì 03:00,
-  audit domenica 00:30;
+  audit domenica 00:30, redattore delle novità ogni giorno alle 00:15, 06:15,
+  12:15 e 18:15 (la pubblicazione parte alle 0, 6, 12 e 18 UTC);
 - nascono spenti la gestione del lavoro e l'addetto comunicazioni, i cui
   strumenti arrivano coi punti 9 e 14 (§ 13): un'istanza senza i suoi strumenti
   spende e basta;
@@ -1466,6 +1470,7 @@ Gli agenti in cloud non hanno credenziali del database. Il biglietto porta un
 | `rami` | leggere rami, storia di git e feedback; aprire feedback e domande; scrivere nel taccuino della gestione del lavoro | cancellare rami: lo fa la regola del server (§ 4.7) |
 | `audit` | leggere il codice di Filo e del server, i metadati dei feedback aperti e i testi che servono; provare il codice nel contenitore; aprire feedback e domande | spingere rami, chiedere fusioni, cambiare feedback |
 | `giro_lettura` | il giro di lettura (SPEC-FILA § 3, #3042): leggere i testi dei feedback da giudicare, scrivere le loro schede, consegnare al server l'esito a scelte fisse e le domande dei fermi | cambiare priorità o archiviare (applica l'esito il manutentore, che legge solo numeri e valori da elenco), aprire feedback, spingere rami |
+| `novita` | consegnare le righe delle novità riscritte per la prossima pubblicazione (#2184); vale solo **fuori** dall'ambiente dei riservati, perché le leggono tutti gli utenti | girare nell'ambiente dei riservati, leggere i feedback, cambiare codice o rami, chiedere fusioni |
 | `esperimento` | lavorare dal commit indicato nell'ambiente dei riservati (§ 1.2); consegnare l'esito al server, come dati | fondere, aprire feedback o domande, spingere su GitHub, uscire in rete, leggere il `main` di oggi |
 | `giudizio` | ricevere dal server l'esito di un esperimento e quello dell'originale, senza sapere quale sia quale; consegnare il verdetto | tutto il resto, uscire in rete compreso |
 | `server` | come `lavoro`, più spingere un ramo su filo-security (§ 7) | — solo per biglietti puliti |
@@ -1485,7 +1490,10 @@ compiti, e soltanto loro il testo riservato. Finché nessuna chiave lo dichiara,
 i compiti che lo leggono aspettano, e la Gestione lo dice. Il pacemaker conta il
 lavoro di ogni account con rete e ambiente delle sue chiavi: un'istanza pronta
 accende la routine dei riservati anche a coda vuota, e un feedback non la
-accende mai.
+accende mai. Il contrario vale per un compito il cui ambito pubblica testo a
+tutti gli utenti (`novita`, #2184): lo prendono solo le altre routine, anche
+quando i riservati prendono tutti i compiti, e un'operazione che pubblica è
+rifiutata a un biglietto dei riservati.
 
 L'ambiente a rete aperta (§ 1.2, #2013) lo dichiara allo stesso modo la chiave
 (`routine-keys.mjs ambiente <nome> rete_aperta`), e il segno vince su `rete` e
@@ -1587,8 +1595,8 @@ nella conversazione e il lavoro che la riceve diventa riservato, ma lo
 riprende una routine normale, che riceve la nota intera: la routine dei
 riservati non lavora feedback, e un feedback cambiato da un biglietto
 riservato rientra nel limite accettato dall'owner (§ 5.1). Feedback,
-domande, compiti e il perché di una sveglia nascono riservati; le novità riscritte, che
-arrivano a tutti gli utenti, da lì si rifiutano. La sua domanda di fine turno
+domande, compiti e il perché di una sveglia nascono riservati; le novità, che
+arrivano a tutti gli utenti, le riscrive un compito fuori di lì (§ 5.2, `novita`). La sua domanda di fine turno
 la stampa il rilascio, a ramo spedito, e chi la riceve prende lì il segno
 riservato; lo sporco solo se lui non è più fidato (D-343, #2769: un dato
 privato nella domanda lo possono leggere i lavori dopo nello stesso
@@ -1688,7 +1696,7 @@ fidato e figlio. I nipoti contano come figli.
 |---|---|
 | Gestisci la domanda (smistamento) | 66 |
 | Gestisci la risposta | 65 |
-| Gestione del lavoro, audit di sicurezza, riordino della coda, suite completa: riporta verde | 45 |
+| Gestione del lavoro, audit di sicurezza, riordino della coda, suite completa: riporta verde, redattore delle novità | 45 |
 | Esperimento della gestione del lavoro, e il giudice cieco che ne confronta l'esito (§ 4.6) | 44 |
 | Revisione delle domande, addetto comunicazioni | 30 |
 | Unione di feedback | 20 |

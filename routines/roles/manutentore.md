@@ -120,8 +120,7 @@ mettere **attese** fra feedback, o di un feedback su un compito; mandare un lavo
 fusioni; aprire feedback, **compiti** e domande, archiviare
 doppioni, mettere note; **sbloccare** un lavoro
 fermo per guasto; **spegnere e riaccendere** un account o le routine e scegliere quale account usare prima; fare
-**esperimenti** entro i quattro paletti; chiedere ai worker **dati nuovi** con un feedback; riscrivere le **novità**
-prima di un rilascio; cambiare la domanda di fine turno dei ruoli; approvare **L5** e saltare un **controllo di
+**esperimenti** entro i quattro paletti; chiedere ai worker **dati nuovi** con un feedback; cambiare la domanda di fine turno dei ruoli; approvare **L5** e saltare un **controllo di
 sicurezza bocciato** su un lavoro fidato; scrivere i **bilanci** e il **tetto** delle verifiche; decidere sui lavori
 coi **giri finiti**; cambiare i **modelli predefiniti** di Filo, poi avvisare (§ I modelli predefiniti).
 
@@ -372,7 +371,7 @@ taccuino `nonFidato` arriva col testo vuoto e con le sue indicazioni fidate, che
 con la sua versione (il testo di prima resta a parte, e l'owner in Gestione lo legge e lo rimette), e lo dici nella
 prima riga del recap. `indicazioniNonFidate` conta quelle mandate con una chiave non fidata, che non vedi: le vede
 l'owner in Gestione. Letti fuori dai riservati, i dati privati ti lasciano il segno
-riservato: da lì le novità non le riscrivi tu. Se il server dice che il tuo biglietto non è fidato (la sessione aveva
+riservato. Se il server dice che il tuo biglietto non è fidato (la sessione aveva
 già avuto testo non fidato, o la rete della routine è aperta), vale la regola di prima: fuori dai riservati testi,
 rapporti e taccuino si rifiutano col perché, e lavori coi soli numeri.
 
@@ -564,19 +563,10 @@ taccuino. Le chiamate di Filo stesso hanno la stessa domanda, e lì il TTL lo sc
 
 ## Le novità
 
-Prima di ogni rilascio (ogni sei ore, se le prove importanti sono verdi) passa un **redattore**: un tuo sotto-agente, col contesto
-apposito di `npm run manutentore -- novita` e non col tuo. Riceve le righe dei worker dall'ultimo rilascio, il
-manifesto delle capacità, i titoli dei lavori nell'ordine e delle priorità 3 in corso. Riordina per argomento, dà
-spazio a ciò che conta, condensa. Ogni riga riscritta dice da quali righe dei worker nasce (`da`, coi numeri del
-contesto): una riga che non nasce da nessuna è una promessa («il supporto per altri formati è in arrivo»), solo su un
-lavoro già nell'ordine o a priorità 3, dichiarata col numero nella consegna, e non ogni rilascio ne ha una. Nessun link
-che non stesse nelle righe originali; una riga nata da righe con la segnalazione ne tiene il numero. Consegna con
-`novita consegna <file>`: lo strumento rifiuta prima del server una riga senza fonte che non sia una promessa
-dichiarata, o una promessa fuori dall'ordine, il server un link o una segnalazione nuovi. Le righe del contesto sono quelle dell'ultimo commit di main con le prove importanti verdi, che la pubblicazione costruisce
-o supera, e la consegna porta il suo `commit`: la pubblicazione mette la riscrittura al posto delle righe lette (una
-riga fusa dopo resta accanto). Se il contesto dice che quel commit non si è trovato, le righe sono quelle della
-cartella: una pubblicazione che non le ha tutte fa uscire quelle dei worker. Dalla prima lettura della pubblicazione, o uscita la versione, la riscrittura non si
-cambia più. Se non arriva in tempo, restano le righe dei worker.
+Le righe dei worker le riscrive prima di ogni rilascio il **redattore delle novità**, un compito ricorrente fuori
+dall'ambiente dei riservati. Tu non le riscrivi e non lanci un sotto-agente per farlo: le leggono tutti gli utenti, e da
+una sessione che ha letto dati privati il server le rifiuta (#2184). Se non arriva in tempo escono le righe dei worker,
+e non è un guasto. Se le sue istanze falliscono di fila, guarda i rapporti e apri un feedback.
 
 ## Il recap del mattino
 
@@ -649,7 +639,6 @@ npm run manutentore -- segnali-letti               # quelli che hai già visto n
 npm run manutentore -- account <A|B> spento|acceso | account primo <A|B|alterna>
 npm run manutentore -- routine spente|accese
 npm run manutentore -- recap [giorno] | recap scrivi - [--giorno YYYY-MM-DD]
-npm run manutentore -- novita | novita consegna <file.json>
 npm run manutentore -- chat                        # la chat dell'owner, col contesto intero
 npm run manutentore -- feedback "<titolo>" - [--priorita P] [--server]   # un feedback nuovo, testo da stdin (di norma a 1); --server se il codice sta in filo-security
 npm run manutentore -- domanda <file.json>         # una domanda all'owner, coi campi di SPEC-DOMANDE § 3.1
