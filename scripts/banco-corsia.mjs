@@ -13,7 +13,8 @@ import { fileURLToPath } from 'node:url';
 const qui = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(qui, '..');
 const require = createRequire(import.meta.url);
-for (const f of ['constants', 'actionLevels', 'actionTools', 'manageSearch', 'stessoSito', 'urlNav', 'corsiaVeloce', 'domandeTurno']) {
+for (const f of ['constants', 'actionLevels', 'actionTools', 'manageSearch', 'stessoSito', 'urlNav', 'corsiaVeloce', 'domandeTurno', 'capabilities',
+  'autoFeedback']) {
   require(path.join(ROOT, 'src', 'shared', `${f}.js`));
 }
 const C = globalThis.SN_CORSIA_VELOCE;
