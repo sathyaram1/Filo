@@ -1,6 +1,6 @@
 // La segnalazione automatica (F4) parte quando il suo avviso si chiude: fino ad allora «Annulla» la ferma per chiunque,
 // perché non esiste ancora (#784.6). Partita, la ritira solo l'owner: lo stato di un feedback lo scrive solo lui.
-// Pattern: patterns/una-conferma-non-e-un-avviso-sopra-un-fatto-gia-compiuto.md. Prove: tests/auto-feedback-annulla.spec.mjs.
+// Prove: tests/auto-feedback-annulla.spec.mjs.
 'use strict';
 
 const crypto = require('crypto');
