@@ -486,7 +486,9 @@ async function vive(incognito) {
   const eventi = await eventiDopoCancellazione(s, incognito);
   await togli(s, incognito, (f) => (chatDellaFonte(f) != null ? chats.has(chatDellaFonte(f)) : (!eventi || eventi.has(f))));
   const visibile = (f) => !nascoste.has(chatDellaFonte(f));
-  return { ore: L().senzaCancellate(s.ore, visibile), giorni: L().senzaCancellate(s.giorni, visibile), nascoste: L().senzaCancellate(s.nascoste, visibile) };
+  const giorni = L().senzaCancellate(s.giorni, visibile);
+  const vecchie = L().coperte(s.ore, s.giorni.filter((g) => oreVecchie(g) && !giorni.includes(g)));
+  return { ore: L().senzaCancellate(s.ore, visibile).filter((r) => !r.smentita && !vecchie(r)), giorni, nascoste: L().senzaCancellate(s.nascoste, visibile) };
 }
 
 // La sezione del CONTESTO.
