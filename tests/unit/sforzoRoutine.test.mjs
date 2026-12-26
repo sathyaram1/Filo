@@ -26,3 +26,9 @@ for (const [nome, sforzo] of Object.entries(SFORZI)) {
     assert.deepEqual(detti, [sforzo], 'la descrizione nomina solo lo sforzo vero');
   });
 }
+
+test('nessun testo del manutentore lo dà ancora su Fable', () => {
+  for (const p of ['docs/SPEC-MANUTENTORE.md', 'routines/roles/manutentore.md', 'SPEC-RIDISEGNO-LAVORO.md']) {
+    assert.doesNotMatch(leggi(p).replace(/\s+/g, ' '), /Modello:? (\*\*)?Fable|prima scelta Fable/i, p);
+  }
+});
