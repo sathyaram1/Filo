@@ -20,7 +20,7 @@ function sembraSegreto(testo) {
   if (NUMERO_LUNGO.test(t) || PAROLA_MISTA.test(t) || globalThis.SN_PAVIMENTO.nominaUnSegreto(t)) return true;
   // Un codice d'invito si riscatta dalla casella e al modello non arriva mai.
   const W = globalThis.SN_WALLET;
-  if (W && W.codesFromInput && W.codesFromInput(t).length) return true;
+  if (W && W.portaUnCodice(t)) return true;
   const trovati = globalThis.SN_GUARDIANO_STATICO.segretiInUscita(t);
   return trovati.length > 0 || trovati.saturo === true;
 }
