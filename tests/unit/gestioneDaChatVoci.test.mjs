@@ -135,7 +135,7 @@ const CONTROLLI = {
   },
   automation: {
     mgRoutinesToggle: 'routinesEnabled', mgAutoToggle: 'enabled', mgAutoApproveFidato: 'autoApprove.fidato', mgAutoApproveNonFidato: 'autoApprove.non_fidato',
-    mgLavoriServer: 'lavoriServer', mgManutentoreAcceso: 'manutentoreAcceso', mgCostiTetto: 'costiTettoGiorno', mgTreAttesa: 'treAttesaMinuti', mgFilaAccesa: 'filaAccesa',
+    mgLavoriServer: 'lavoriServer', mgManutentoreAcceso: 'manutentoreAcceso', mgCostiTetto: 'costiTettoGiorno', mgGoogleSoglia: 'googleSogliaGiorno', mgTreAttesa: 'treAttesaMinuti', mgFilaAccesa: 'filaAccesa',
     mgFilaTetto: 'filaTetto', mgFilaSoglia: 'filaSogliaIncagliatoOre', mgFilaEsclusi: 'filaEsclusi', mgRiservati: 'riservati', mgRiservatiTetto: 'riservatiTetto',
     mgMaxSessions: 'maxSessions', mgPriorityAccount: 'priorityAccount', mgAccountA: 'accountA', mgAccountB: 'accountB', mgUnitWindows: 'unitWindows', mgCap3: 'cap3', mgCap2: 'cap2',
     mgCap1: 'cap1', mgTettoVerifiche: 'tettoVerifiche', mgFixInstructions: 'fixInstructions', mgJudgeTimeout: 'judgeTimeoutSecondi', mgJudgeBudget: 'tettoUsd', mgJudgeChars: 'maxCaratteri',
