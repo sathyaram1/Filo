@@ -1,7 +1,6 @@
 // Le immagini lasciate sulla fila delle schede o sulla barra laterale (#1623) vanno alla chat della scheda davanti, come
 // se le avessero lasciate lì: la home nel suo campo, le altre pagine all'Aiuto. Legge dal disco solo per un rilascio
-// della nostra interfaccia, e solo immagini. Regole: patterns/un-file-lasciato-dove-la-pagina-non-lo-vuole-va-alla-chat.md
-
+// della nostra interfaccia, e solo immagini.
 'use strict';
 
 const fs = require('node:fs/promises');
