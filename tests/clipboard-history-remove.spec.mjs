@@ -133,6 +133,8 @@ test('paste history: la voce rimossa non ricompare riaprendo la cronologia nello
   const SENSITIVE = 'password-super-segreta-9F3';
   const history = [
     { type: 'text', text: SENSITIVE, ts: Date.now() - 3000 },
+    // Una nascosta in mezzo (#1257): il posto che il menu manda non la conta, e la rimessa non le finisce accanto.
+    { type: 'text', text: 'testo nascosto', ts: Date.now() - 2500, nascosta: Date.now() - 2400 },
     { type: 'text', text: 'secondo testo generico', ts: Date.now() - 2000 },
     { type: 'text', text: 'terzo testo normale', ts: Date.now() - 1000 },
   ];
