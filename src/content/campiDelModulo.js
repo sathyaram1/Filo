@@ -120,7 +120,7 @@
     return K.formaScadenza({ placeholder: `${el.placeholder || ''} ${el.getAttribute('aria-label') || ''}`, maxLength: el.maxLength, type: el.type });
   }
 
-  const nudo = (v) => String(v || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^\p{L}\d]+/gu, '');
+  const { nudo } = K;
 
   function scegliVoce(el, valori) {
     const voci = Array.from(el.options || []).filter((o) => !o.disabled);
