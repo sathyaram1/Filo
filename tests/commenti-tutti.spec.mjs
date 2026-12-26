@@ -233,6 +233,11 @@ test('nell\'Aiuto il quadrato ferma la raccolta come nella chat', async ({ app, 
   await modelli(app, { cerca: 'Troppo sale' });
   const aiuto = await chiediAllAiuto(app, shell, page, await idScheda(app, youtube.url), 'cosa obiettano nei commenti?');
   await expect.poll(() => youtube.next.length, { timeout: 20_000 }).toBeGreaterThan(5);
+  // Il quadrato appena comparso non si lascia premere, come nella chat.
+  await aiuto.waitForFunction(() => {
+    const b = document.querySelector('.sn-sidebar-input button[type="submit"][data-modo="ferma"]');
+    return !!b && Date.now() - Number(b.dataset.comparso || 0) >= 520;
+  }, null, { timeout: 5000, polling: 100 });
   await aiuto.locator('.sn-sidebar-input button[type="submit"][data-modo="ferma"]').click();
   await expect(aiuto.locator('.sn-sidebar-log-fermato')).toBeVisible({ timeout: 5000 });
   const fermato = Date.now();
