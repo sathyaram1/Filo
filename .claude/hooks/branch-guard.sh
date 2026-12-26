@@ -1,6 +1,5 @@
 #!/bin/bash
-# branch-guard.sh — la guardia sulla DIVERGENZA di ramo (spec
-# docs/ROUTINE-BRANCH-INTEGRITY.md §B).
+# branch-guard.sh — la guardia sulla DIVERGENZA di ramo.
 #
 # PERCHÉ CONTROLLA IL RISULTATO E NON I COMANDI
 #   Enumerare i modi per cambiare ramo è una battaglia persa: `git checkout`,
