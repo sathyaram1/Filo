@@ -387,7 +387,7 @@ test('il registro dei cambi non scrive più in storage.json', () => {
 // interfaccia non divergono. Un'azione nuova si mette qui, e se ha un tasto suo il tasto la dichiara.
 const SEGNO_DAI_TASTI = {
   // Il messaggio del tasto la dichiara (GESTI in src/shared/filoAccaduti.js).
-  gesto: ['INVIA_FEEDBACK', 'TOGLI_PERMESSO_SITO', 'EVENTO_CALENDARIO', 'DIMENTICA', 'CORREGGI_MEMORIA',
+  gesto: ['INVIA_FEEDBACK', 'RITIRA_FEEDBACK','TOGLI_PERMESSO_SITO', 'EVENTO_CALENDARIO', 'DIMENTICA', 'CORREGGI_MEMORIA',
     'NON_TENERE_APERTA', 'CARTA_HOME', 'BARRA_SITI', 'INSTALLA_AGGIORNAMENTO', 'CANCELLA_ARCHIVIO', 'SVUOTA_CACHE'],
   // Chat e tasti passano dallo stesso punto, che scrive l'azione: aprire un file, dargli un nome, instradare una scheda.
   punto: ['VOLUME', 'BLUETOOTH', 'WIFI', 'SPOSTA_ICONA', 'APRI_FILE', 'RINOMINA_FILE', 'RIMETTI_FILE', 'PROXY_TAB', 'RIMUOVI_PROXY', 'BLOCCA_PC', 'REGISTRA_SCHERMO',
