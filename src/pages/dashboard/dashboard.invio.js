@@ -358,7 +358,7 @@ function contaReazione(voce) {
 // ===== Il seguito scritto mentre Filo lavora (#1296) =====
 // Con qualcosa nella casella Invio vuol dire «manda», anche mentre Filo lavora: il lavoro continua, il seguito compare
 // subito in attesa e il turno lo legge al suo passo dopo; se non ne ha, parte appena il turno finisce. A casella vuota
-// Invio resta lo stop. Racconto: patterns/il-filo-dell-attesa.md.
+// Invio resta lo stop.
 function accodaSeguito() {
   const c = prendiComposizione(inputEl.value.trim());
   const t = turnoVivo;
