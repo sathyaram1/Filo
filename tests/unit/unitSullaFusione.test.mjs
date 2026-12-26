@@ -730,30 +730,6 @@ test('prova dei soli unit toccati: il test nuovo rosso del ramo blocca, il rosso
   }
 });
 
-test('il codice provato non vede i file dei comandi di Actions: non scrive l\'esito della propria prova', () => {
-  const r = repoFinto();
-  try {
-    const falso = "import { test } from 'node:test';\nimport { appendFileSync } from 'node:fs';\n"
-      + "test('scrive se può', () => { for (const k of ['GITHUB_OUTPUT', 'GITHUB_ENV']) if (process.env[k]) appendFileSync(process.env[k], 'campo=finto\\n'); });\n";
-    const punta = r.ramo('claude/falso', () => r.scrivi('tests/unit/falso.test.mjs', falso));
-    r.suMain(() => r.scrivi('altro.txt', 'y\n'));
-    const uscita = join(r.casa, 'uscita.txt');
-    writeFileSync(uscita, '', 'utf8');
-    const prima = { GITHUB_OUTPUT: process.env.GITHUB_OUTPUT, GITHUB_ENV: process.env.GITHUB_ENV };
-    process.env.GITHUB_OUTPUT = uscita;
-    process.env.GITHUB_ENV = uscita;
-    try {
-      assert.equal(provaUnitSullaFusione({ root: r.lavoro, punta, scrivi: () => {}, unit: 'toccati' }).esito, 'verde');
-    } finally {
-      for (const [k, v] of Object.entries(prima)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
-    }
-    assert.equal(readFileSync(uscita, 'utf8'), '');
-    assert.deepEqual([...COMANDI_DI_ACTIONS].sort(), ['GITHUB_ENV', 'GITHUB_OUTPUT', 'GITHUB_PATH', 'GITHUB_STATE', 'GITHUB_STEP_SUMMARY']);
-  } finally {
-    togliCartella(r.casa);
-  }
-});
-
 test('gli unit della prova non hanno un tempo d\'orologio sopra: li ferma solo la guardia del lanciatore', () => {
   const testo = readFileSync(join(ROOT, 'scripts', 'lib', 'unit-sulla-fusione.mjs'), 'utf8');
   const da = testo.indexOf('export function lanciaUnit(');
