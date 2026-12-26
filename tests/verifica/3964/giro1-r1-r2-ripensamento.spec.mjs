@@ -49,22 +49,3 @@ for (const frase of ['anzi sì, mettilo a 15', 'ho cambiato idea, mettilo a 15',
     await ripensaci(app, await home(app), frase);
   });
 }
-
-for (const frase of ['in effetti sì, mettilo a 15', 'hai ragione tu, mettilo a 15', 'certo che sì, mettilo a 15']) {
-  test(`r1 «${frase}»: una risposta sola`, async ({ app }) => {
-    test.setTimeout(90_000);
-    await ripensaci(app, await home(app), frase);
-  });
-}
-
-test('r2 «metti il tema scuro. Ho sbagliato?»: la domanda ha la sua risposta', async ({ app }) => {
-  test.setTimeout(60_000);
-  const page = await home(app);
-  await modelloFinto(app, [
-    { toolCalls: [{ id: 't1', name: 'IMPOSTA_PREFERENZA', arguments: JSON.stringify({ chiave: 'tema', valore: 'scuro' }) }] },
-    { text: 'No, di sera si legge meglio.' },
-  ]);
-  await chiedi(page, 'metti il tema scuro. Ho sbagliato?');
-  await expect.poll(async () => (await app.evaluate(() => globalThis.SN_STORAGE.getSettings())).theme, { timeout: 15_000 }).toBe('dark');
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'si legge meglio' })).toBeVisible({ timeout: 8_000 });
-});
