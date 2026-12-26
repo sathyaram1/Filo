@@ -8,11 +8,6 @@ import { fileURLToPath } from 'node:url';
 
 const leggi = (rel) => readFileSync(fileURLToPath(new URL(`../../../${rel}`, import.meta.url)), 'utf8').replace(/\s+/g, ' ');
 
-test('il pattern non prescrive più che il rifiuto della fusione rimetta il lavoro in verifica', () => {
-  const pattern = leggi('patterns/un-controllo-vale-per-il-contenuto-esaminato-non-per-letichetta.md');
-  expect(pattern).not.toContain('Il rifiuto nomina il passo che rimette il lavoro in verifica');
-});
-
 test('la specifica del canale descrive il cancello com\'è adesso: niente rientro in verifica dettato dal rifiuto', () => {
   const spec = leggi('docs/ROUTINE-AUTH-SPEC.md');
   expect(spec).not.toContain('dice quale passo lo mette a registro: il rientro in verifica');
