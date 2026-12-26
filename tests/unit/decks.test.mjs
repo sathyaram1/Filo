@@ -67,7 +67,7 @@ test('removeCard rimuove e incrementa; su carta assente non incrementa', () => {
   assert.equal(d3.versione, d2.versione);
 });
 
-// ── importCards (§11): merge bulk usato dall'import testuale/chat ───────────
+// ── importCards: merge bulk usato dall'import testuale/chat ───────────
 
 test('importCards: carte nuove si aggiungono con tags vuoti', () => {
   const d = D.newDeck();
