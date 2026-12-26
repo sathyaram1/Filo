@@ -433,12 +433,17 @@ test('scambi vecchi senza vettore: la risposta non li aspetta, e al messaggio do
 test('la preparazione mentre si scrive e i ricordi automatici si cambiano nelle Preferenze, col costo accanto', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const page = await home(app);
+  await listinoDecisioni(app);
   await prepara(app);
   const pref = await openTab('filo://preferences/preferences.html');
   await pref.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
   const bozza = pref.locator('#corsiaBozza');
   await expect(bozza).toBeChecked();
-  await expect(pref.locator('#sec-corsia')).toContainText('$ al mese');
+  // La cifra è del modello in uso: cambiato quello, cambia lei, a pagina aperta.
+  const stima = pref.locator('#corsiaBozzaStima');
+  await expect(stima).toHaveText('(circa 0,72 $ al mese, circa 0,14 $ da spenta; risposte circa 0,3 s prima)');
+  await impostazioni(app, { models: { ...(await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).models)), filo_chat_corsia: PPLX } });
+  await expect(stima).toHaveText('(circa 0,34 $ al mese, circa 0,068 $ da spenta; risposte circa 0,3 s prima)');
   await pref.locator('#sec-corsia').scrollIntoViewIfNeeded();
   await pref.screenshot({ path: 'tests/.shots/chat-non-aspetta-preferenze-corsia.png' });
   await bozza.uncheck();
