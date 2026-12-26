@@ -158,6 +158,10 @@ test('punto 4: chi verifica o riallinea un ramo che non porta niente lo sa dal p
   git(work, ['checkout', '-qb', 'worker/vuoto', 'origin/main']);
   try {
     assert.equal(ramoSenzaModifiche(work), true);
+    // #3928: la stessa regola del salto delle prove in finish:check, o lo stesso ramo è vuoto per uno e non per l'altro.
+    assert.notEqual(puntoSenzaModifiche({ base: 'refs/remotes/origin/main', sha: 'HEAD', git: gitIn(work) }), '');
+    assert.match(readFileSync(new URL('../../scripts/lib/dispatch-stato.mjs', import.meta.url), 'utf8'), /return !!puntoSenzaModifiche\(/);
+    assert.equal(ramoSenzaModifiche(join(BASE, 'non-un-repo')), false, 'senza git non si sa, e il ramo non è vuoto');
     for (const role of ['verifier', 'fixer']) {
       const bucket = { role, id: 'x', num: '#9', branch: 'worker/vuoto' };
       const ctx = segnaRamoVuoto(bucket, serverCtx(bucket, { payload: { feedback: { text: 't' } } }));
