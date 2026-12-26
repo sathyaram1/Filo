@@ -19,8 +19,9 @@ const LATO_PROVA = 128;
 
 const caratteri = new WeakMap();
 
-// L'immagine di uno sfondo non ha un elemento a cui chiedere se è arrivata: la stessa richiesta, già fatta dalla pagina,
-// la dà la memoria di Chromium.
+// Lo sfondo di uno stile non ha un elemento a cui chiedere se è arrivato. Si apre da qui solo ciò che non esce dal
+// computer: questo mondo non segue la CSP della pagina, e una richiesta che lei vieta partirebbe lo stesso.
+const APRIBILE = /^(?:data|blob):/i;
 const immagini = new Map();
 function immagineDi(indirizzo) {
   if (!immagini.has(indirizzo)) {
