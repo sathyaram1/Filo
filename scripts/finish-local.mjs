@@ -73,7 +73,7 @@ import { lottiPerRigaDiComando } from './lib/riga-di-comando.mjs';
 import { readKnownRed, splitKnownRed } from './lib/rossi-noti.mjs';
 import { chiaveDelContenuto, leggiSpecVerdi, memoriaSpecVerdi, rigaVerdi as rigaDeiVerdi, segnaSpecVerdi, specDaRiprendere } from './lib/spec-verdi.mjs';
 import { readMarker } from './lib/routine-role.mjs';
-import { fileRiscritti } from './lib/su-main.mjs';
+import { cambiatiPerLaScelta, mainUgualeAlRamo, testoRamoUgualeAMain } from './lib/confronto-con-main.mjs';
 import { cambiatiSoloNeiCommenti } from './lib/solo-commenti.mjs';
 import { specCheUsano, leggiSorgenti, SOGLIA_SPEC_DI_UN_MODULO } from './lib/spec-che-usano.mjs';
 import { NOME_PARTE, dopoLaFusione, partiServerInSospeso, riaperturaConAltraInArrivo } from './lib/parti-lavoro.mjs';
@@ -204,42 +204,14 @@ function run(cmd, args, label, env = undefined, cwd = ROOT) {
   return r.status === 0;
 }
 
-/**
- * Il commit da cui prendere ANCHE i file cambiati, in un giro di riallineamento: quello che
- * aveva passato la verifica, scritto da dispatch nel marcatore del ruolo. '' altrimenti. PURA.
- * Il ramo contro main non vede un file in conflitto risolto col lato di main.
- */
-export function shaDelRiallineamento(marker) {
-  const m = marker && typeof marker === 'object' ? marker : {};
-  const sha = String(m.dal || '').trim();
-  return m.role === 'verifier' && /^[0-9a-f]{7,40}$/i.test(sha) ? sha : '';
+/** Dove sta adesso la cartella, se durante i controlli ha lasciato il commit provato; '' se è ancora lì (#1480). */
+function cartellaMossa(sha) {
+  const ora = git(['rev-parse', 'HEAD']).out;
+  return ora !== sha ? `la cartella si è mossa durante i controlli (adesso ${git(['rev-parse', '--abbrev-ref', 'HEAD']).out || 'staccata'} ${ora.slice(0, 8)})` : '';
 }
 
-/**
- * I file da cui scegliere gli spec: il ramo contro `base`; in un giro di riallineamento SOLO quelli che il
- * riallineamento ha dovuto risolvere, con la stessa definizione della consegna (fileRiscritti). Il lavoro l'ha già
- * provato la verifica e il lato di main la sua suite: senza file risolti restano gli unit (#1907, #2237).
- */
-export function cambiatiPerLaScelta({ base, marker, root = ROOT }) {
-  const g = (args) => git(args, { cwd: root });
-  const righe = (r) => r.out.split('\n').filter(Boolean);
-  const changed = righe(g(['diff', '--name-only', `${base}...HEAD`]));
-  const dal = shaDelRiallineamento(marker);
-  if (!dal) return { changed, nota: '' };
-  const c = g(['cat-file', '-e', `${dal}^{commit}`]).ok || g(['fetch', 'origin', dal]).ok;
-  const arrivati = c ? g(['diff', '--name-only', dal, 'HEAD']) : { ok: false };
-  const risolti = arrivati.ok ? fileRiscritti(root, { prima: dal, base }) : { ok: false };
-  if (!arrivati.ok || !risolti.ok) {
-    const perche = arrivati.ok ? `non riesco a confrontarlo con questa punta (${risolti.errore})` : 'qui non c\'è';
-    return { changed, nota: `Giro di riallineamento, ma il commit verificato ${dal.slice(0, 8)} ${perche}: scelgo gli spec solo dal ramo contro main, e i file del lavoro risolti col lato di main restano scoperti.` };
-  }
-  const daRiprovare = [...new Set([...risolti.file, ...risolti.conflitti])].sort();
-  const resto = righe(arrivati).filter((f) => !daRiprovare.includes(f)).length;
-  const lavoro = changed.filter((f) => !daRiprovare.includes(f)).length;
-  return {
-    changed: daRiprovare,
-    nota: `Giro di riallineamento: scelgo gli spec dai soli file che il riallineamento ha dovuto risolvere rispetto al lavoro verificato (${dal.slice(0, 8)}): ${daRiprovare.length}${daRiprovare.length ? '' : ', quindi corro solo gli unit'}. Il resto del lavoro (${lavoro} file) l'ha già provato la verifica, il resto del lato arrivato da main (${resto} file) la suite di main.`,
-  };
+function testoCheckPassato(branch, sha, mossa) {
+  return `\n✓ Controlli passati (--check: non chiedo la fusione) su ${branch} ${sha.slice(0, 8)}.${mossa ? ` Valgono per quel commit: ${mossa}.` : ''}`;
 }
 
 /** Scarica main su origin/main: i controlli fondevano e sceglievano gli spec su un main vecchio senza dirlo (#2237.3). */
@@ -973,6 +945,15 @@ async function main() {
     if (nota) console.log(`\n${nota}`);
   }
 
+  const puntoUguale = checkOnly ? mainUgualeAlRamo({ base, sha: shaProvato, fetchOk, remoteRefOk, git }) : '';
+  if (puntoUguale) {
+    console.log(`\n${testoRamoUgualeAMain(puntoUguale)}`);
+    // Un registro rimasto da un lancio prima fermerebbe la critica.
+    segnaUnitDelRamo(ROOT, shaProvato, null);
+    console.log(testoCheckPassato(branch, shaProvato, cartellaMossa(shaProvato)));
+    return;
+  }
+
   // L'esito della verifica si legge PRIMA dei controlli: è lui a dire se gli
   // spec delle aree sono già stati corsi su questo contenuto (il cancello vero
   // resta più sotto, dopo i controlli, dov'è sempre stato).
@@ -1133,10 +1114,9 @@ async function main() {
     console.error('\n✗ Controlli di logica rossi, più sopra: sistema e rilancia.');
     process.exit(1);
   }
-  const ora = git(['rev-parse', 'HEAD']).out;
-  const mossa = ora !== shaProvato ? `la cartella si è mossa durante i controlli (adesso ${git(['rev-parse', '--abbrev-ref', 'HEAD']).out || 'staccata'} ${ora.slice(0, 8)})` : '';
+  const mossa = cartellaMossa(shaProvato);
   if (checkOnly) {
-    console.log(`\n✓ Controlli passati (--check: non chiedo la fusione) su ${branch} ${shaProvato.slice(0, 8)}.${mossa ? ` Valgono per quel commit: ${mossa}.` : ''}`);
+    console.log(testoCheckPassato(branch, shaProvato, mossa));
     return;
   }
   // Si spedisce e si chiede di fondere solo il commit provato.

@@ -10,6 +10,8 @@ import { testoPuliziaFuoriNumero } from './prove-tolte.mjs';
 import { leggiTestoLivello, MAX_LIVELLO_BYTES, SEGNALA_TOLTA } from './livelli.mjs';
 import { MAX_CRITIQUE_BYTES } from './tetto-critica.mjs';
 import { sembraOpzioneNelReport } from './argomenti.mjs';
+import { puntoSenzaModifiche } from './confronto-con-main.mjs';
+import { gitIn } from './git-main.mjs';
 import { refspecMain } from './unit-sulla-fusione.mjs';
 import { MAIN_BRANCH, ROOT, STATE_DIR, VERIFIER_ROUND } from './dispatch-config.mjs';
 import { SEMBRA_OPZIONE } from './dispatch-run.mjs';
@@ -352,12 +354,7 @@ export function mainAllaPresa(root = ROOT, main = MAIN_BRANCH, dalServer = undef
 
 /** Il ramo non porta niente rispetto alla sua base con main (#1363): false anche se git non risponde. */
 export function ramoSenzaModifiche(root = ROOT, main = MAIN_BRANCH) {
-  try {
-    execFileSync('git', ['diff', '--quiet', `refs/remotes/origin/${main}...HEAD`], { cwd: root, stdio: 'ignore' });
-    return true;
-  } catch (_) {
-    return false;
-  }
+  return !!puntoSenzaModifiche({ base: `refs/remotes/origin/${main}`, sha: 'HEAD', git: gitIn(root) });
 }
 
 // Un lavoro server porta le sue modifiche nel diff del server: lì un'app senza modifiche non dice niente.
