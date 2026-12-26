@@ -2224,33 +2224,6 @@
     } catch (_) {}
   }
 
-  // La stima viene dal modello che disegna adesso e da chi paga: si rifà a ogni cambio delle impostazioni, e vince l'ultima chiesta.
-  const stimeChieste = {};
-  async function stimaAccanto(id, action, testoDi) {
-    const n = stimeChieste[id] = (stimeChieste[id] || 0) + 1;
-    let s = null;
-    try {
-      const r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_FUNZIONE, action });
-      s = r && r.ok ? r.stima : null;
-    } catch (_) {}
-    if (n !== stimeChieste[id]) return;
-    const testo = testoDi(s, `costo al mese —${s && s.breve ? `: ${s.breve}` : ''}`);
-    if ($(id).textContent !== testo) $(id).textContent = testo;
-  }
-  function stime() {
-    const S = window.SN_STIMA_COSTO;
-    const A = window.SN_CONST.ACTIONS;
-    stimaAccanto('creaImmaginiStima', A.IMAGE_GEN, (s, ignoto) => {
-      const mese = S.alMese(s, S.IMMAGINI_AL_MESE);
-      return mese ? `(${mese} con una al giorno${s.attesa ? `, ognuna in ${s.attesa}` : ''})` : `(${ignoto})`;
-    });
-    stimaAccanto('corsiaBozzaStima', A.FILO_CHAT_CORSIA, (s, ignoto) => {
-      const accesa = S.corsiaAlMese(s, { bozza: true });
-      const costo = accesa ? `${accesa}, ${S.corsiaAlMese(s, { bozza: false }).replace(' al mese', '')} da spenta` : ignoto;
-      return `(${costo}; risposte circa 0,3 s prima)`;
-    });
-  }
-
   // Un cambio arrivato da altrove: si riscrive solo quello che è davvero
   // cambiato e che l'utente non sta toccando qui, così il cursore non salta.
   function riallinea(settings) {
