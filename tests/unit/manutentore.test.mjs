@@ -703,7 +703,7 @@ test('sblocca anche un compito fermo per guasto (#2303), col suo C-n', () => {
   assert.match(M.controlliLocali('sblocca', ['sblocca', 'C-']), /sblocca 812 \[nota\], sblocca C-3915 \[nota\]/);
 });
 
-// ── SPEC-MANUTENTORE: il canale della chiave, il contesto piccolo e intero, le indicazioni ──
+// ── Il canale della chiave, il contesto piccolo e intero, le indicazioni ──
 
 import { readFileSync } from 'node:fs';
 import { dirname, resolve as risolvi } from 'node:path';
