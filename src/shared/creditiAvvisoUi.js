@@ -1,6 +1,6 @@
 // I rimedi dell'avviso dei crediti (#818) come righe con un pulsante: lo stesso pulsante applica e rimette com'era.
 // Lo usano la chat della home e la pagina Crediti; cosa cambia lo ricalcola il main (handlers/avvisoCrediti.js).
-// Testi sempre come textContent. Un ridisegno tiene i pulsanti che non cambiano: patterns/un-elenco-che-si-aggiorna-non-rifa-i-pulsanti.md.
+// Testi sempre come textContent. Un ridisegno tiene i pulsanti che non cambiano.
 
 (function (global) {
   'use strict';
