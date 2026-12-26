@@ -3,12 +3,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
 import { formattaDomanda } from '../../scripts/domanda.mjs';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const D = globalThis.SN_DOMANDE;
 
 const SESSIONE = { tipo: 'biglietto', ruolo: 'sessione', fiducia: 'non_fidato' };
