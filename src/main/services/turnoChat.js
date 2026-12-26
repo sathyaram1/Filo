@@ -1314,7 +1314,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       threadMessages.push(Tools.assistantMessage({ text, toolCalls, reasoningDetails: r.reasoningDetails }));
       results.forEach((x, i) => {
         const giro = { risposta: diRisposta };
-        const coda = fraLeNote && i === results.length - 1 ? ` ${RISPOSTA_FRA_LE_NOTE}` : '';
+        const coda = i === results.length - 1 ? `${restaAltro ? ` ${RESTA_ALTRO}` : ''}${fraLeNote ? ` ${RISPOSTA_FRA_LE_NOTE}` : ''}` : '';
         threadMessages.push(Tools.toolMessage(GiroAzioni.perIlModello(x.action), `${testoDellEsito(x, giro)}${coda}`));
         const o = x.res && x.res.output;
         if (o && o.chatRead && o.found && typeof o.transcript === 'string') riletture.push({ x, i: threadMessages.length - 1, giro, coda });
