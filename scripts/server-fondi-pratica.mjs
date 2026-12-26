@@ -1,10 +1,9 @@
-// Il lavoro locale sul server con la sua pratica (#908): la controlla, la prende in carico, lancia server:fondi di
-// filo-security e a fusione riuscita la chiude solo se la parte dell'app è su main, riletta dopo la fusione (#915, #939), o con --solo-server.
+// Il lavoro locale sul server con la sua pratica (#908): la controlla, la prende in carico, chiede la fusione al
+// cancello e la chiude solo se la parte dell'app è su main, riletta dopo la fusione (#915, #939), o con --solo-server.
 // Regole: tests/unit/serverFondiPratica.test.mjs. Uso: npm run server:fondi -- claude/<ramo> --feedback <N>
 
-import { execFileSync, spawnSync } from './lib/lanci-nascosti.cjs';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { execFileSync } from './lib/lanci-nascosti.cjs';
+import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { estraiOpzioneFeedback, risolviFeedback } from './lib/pratica-locale.mjs';
