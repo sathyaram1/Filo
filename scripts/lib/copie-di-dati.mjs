@@ -444,9 +444,19 @@ export function copieDaSpedire(root, rif = 'HEAD', { giaLa = ['--remotes=origin'
  * Prima di spedire: se i commit da spedire portano copie, le toglie dalla loro storia rifacendoli in un commit solo
  * (sono solo locali; il resto del lavoro resta e parte). Lo stesso per un segreto che i file non hanno più: finché ce
  * l'hanno non si tocca niente, o il ramo partirebbe senza quel lavoro (#3154). { stato: 'pulito'|'riparato'|'fermo',
- * avviso }: con 'fermo' (anche per una fusione in mezzo, o il primo commit del repo) non si spedisce, e l'avviso dice cosa fare.
+ * avviso }: con 'fermo' (anche per una fusione in mezzo, il primo commit del repo, o un controllo che non riesce a guardare)
+ * non si spedisce, e l'avviso dice cosa fare.
  */
-export function spedibileSenzaCopie(root, { nome = 'claude-local', email = 'claude@local' } = {}) {
+export function spedibileSenzaCopie(root, chi = {}) {
+  try { return ripulisciPerSpedire(root, chi); } catch (e) { return { stato: 'fermo', avviso: fermoPerControlloRotto(e) }; }
+}
+
+function fermoPerControlloRotto(e) {
+  if (!(e instanceof ControlloRotto)) throw e;
+  return `NON spedisco il ramo: ${e.message}.`;
+}
+
+function ripulisciPerSpedire(root, { nome = 'claude-local', email = 'claude@local' } = {}) {
   const copie = copieDaSpedire(root);
   const segreti = segretiDaSpedire(root);
   if (!copie.length && !segreti.length) return { stato: 'pulito', avviso: '' };
