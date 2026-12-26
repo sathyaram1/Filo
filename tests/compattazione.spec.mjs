@@ -161,7 +161,7 @@ test('uno strumento in più di duemila token cambia da sé la stima accanto alla
     const opzioni = await openTab('filo://options/options.html');
     await opzioni.reload();
     const costo = opzioni.locator('#modelsGrid > div').filter({ has: opzioni.locator('label', { hasText: 'Home — compattazione della chat' }) }).locator('.sn-chain-cost').first();
-    const { cifra } = await nelMain();
+    const cifra = await nelMain();
     await expect(costo).toHaveText(cifra, { timeout: 15000 });
     return { usd: Number(/^Circa ([\d.,]+) \$/.exec(frase)[1].replace(/\./g, '').replace(',', '.')), cifra };
   };
