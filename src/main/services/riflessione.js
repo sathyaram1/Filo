@@ -212,14 +212,16 @@ async function frasePrima(action, setter, describe) {
   return breve(String(describe || '').split('\n')[0]);
 }
 // La proposta salvata può arrivare da un filo importato: al sì si fa solo se l'argomento la prevede e se è quello che la
-// voce dice, mai un'altra cosa sotto la stessa frase.
+// voce dice, mai un'altra cosa sotto la stessa frase. → l'azione da eseguire, coi soli campi guardati qui, o null.
 async function eQuelloCheDice(v) {
   try {
-    const { setter, permessa } = esamina(leggiArgomenti().find((a) => a.id === v.argomento), v.azione);
-    if (!permessa) return false;
-    const frase = await frasePrima(v.azione, setter, globalThis.SN_ACTION_LEVELS.describe(v.azione));
-    return !frase || frase === v.testo;
-  } catch (_) { return false; }
+    const { azione } = Tools().allaLettera(v.azione);
+    if (!azione) return null;
+    const { setter, permessa } = esamina(leggiArgomenti().find((a) => a.id === v.argomento), azione);
+    if (!permessa) return null;
+    const frase = await frasePrima(azione, setter, globalThis.SN_ACTION_LEVELS.describe(azione));
+    return !frase || frase === v.testo ? azione : null;
+  } catch (_) { return null; }
 }
 const rifiutata = async (firma) => (await Filo().accaduti({ tipi: [T().RIFLESSIONE] }, { incognito: false }))
   .some((e) => e.voci.some((v) => v.firma === firma && v.stato === 'no'));
