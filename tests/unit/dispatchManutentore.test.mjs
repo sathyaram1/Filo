@@ -1,5 +1,5 @@
-// Il ruolo `manutentore` (SPEC-MANUTENTORE § 4): la sessione che il pacemaker accende per lui riceve un biglietto senza
-// feedback; dispatch lo sa eseguire, gli dà il suo ruolo col contratto dei worker e il contesto piccolo del server.
+// Il ruolo `manutentore`: la sessione che il pacemaker accende per lui riceve un biglietto senza feedback; dispatch lo sa
+// eseguire, gli dà il suo ruolo e il contesto piccolo del server.
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
