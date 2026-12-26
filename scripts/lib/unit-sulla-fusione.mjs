@@ -511,7 +511,7 @@ function provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha }) {
     scrivi(contenuto
       ? `▸ Unit sul ramo, che contiene già main ${mainSha.slice(0, 8)} (l'uscita completa resta in una cartella temporanea)`
       : `▸ Unit sul risultato della fusione con main ${mainSha.slice(0, 8)} (l'uscita completa resta in una cartella temporanea)`);
-    let fusione = lancia(a.dir, base, 'fusione', quali);
+    let fusione = lancia(a.dir, base, 'fusione');
     if (fusione.errore) return { errore: fusione.errore, mainSha };
     // Un rosso si riprova prima di giudicarlo: i test a tempo cedono con la macchina carica, e un instabile non è
     // colpa della fusione. Si rilanciano solo i loro file, sullo stesso albero.
