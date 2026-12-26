@@ -39,3 +39,30 @@ test('l\'indice dei documenti di lavoro rimanda solo a file che ci sono', () => 
   assert.ok(link.length > 3, `trovati solo ${link.length} rimandi`);
   for (const l of link) assert.ok(existsSync(join(radice, 'docs', l)), `docs/README.md rimanda a ${l}, che non c'è`);
 });
+
+// «FILE.md § sezione» in un commento o in un testo: accorciare un documento lasciava i rimandi al loro posto (#4060).
+test('ogni rimando «documento § sezione» trova la sezione', () => {
+  const file = execFileSync('git', ['ls-files'], { cwd: radice, encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n')
+    .filter((f) => /\.(?:md|m?js|html|css|yml|rules)$/.test(f) && !f.startsWith('tests/verifica/') && existsSync(join(radice, f)));
+  const documenti = new Map(file.filter((f) => f.endsWith('.md') && !/^(?:patterns|transparency)\//.test(f)).map((f) => [f.split('/').pop(), f]));
+  const parole = (s) => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+  const sezioni = (f) => [...readFileSync(join(radice, f), 'utf8').matchAll(/^(?:#+ |[-\d. ]*\*\*)(.+)$/gm)].map((m) => m[1]);
+  const noti = new Map();
+  const rotti = [];
+  let visti = 0;
+  for (const f of file) {
+    for (const [, nome, resto] of readFileSync(join(radice, f), 'utf8').matchAll(/([\w-]+\.md)`? § ?([^\n]+)/g)) {
+      const doc = documenti.get(nome);
+      if (!doc) continue;
+      visti += 1;
+      if (!noti.has(doc)) noti.set(doc, sezioni(doc));
+      const numero = /^\d+[a-z]?(?:\.\d+)*/.exec(resto);
+      const trovata = numero
+        ? noti.get(doc).some((s) => new RegExp(`^${numero[0].replace(/\./g, '\\.')}(?![\\da-z])`).test(s))
+        : noti.get(doc).some((s) => parole(s).slice(0, 2).every((p, i) => p === parole(resto)[i]) || parole(s)[0] === parole(resto)[0] && parole(s)[0].length > 3);
+      if (!trovata) rotti.push(`${f}: ${nome} § ${resto.slice(0, 40)}`);
+    }
+  }
+  assert.ok(visti > 100, `trovati solo ${visti} rimandi: la lettura non funziona più`);
+  assert.deepEqual(rotti, []);
+});
