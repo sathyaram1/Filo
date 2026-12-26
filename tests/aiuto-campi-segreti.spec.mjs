@@ -121,6 +121,33 @@ for (const caso of SEGRETI) {
   });
 }
 
+// #1589.5: gli indirizzi dell'elenco dei campi li scrive Filo, non la pagina: accanto all'etichetta «Hasło» non sono la
+// password, e quelli del campo, del modulo e del bottone «Accedi» arrivano interi; il valore scritto no.
+test('accanto all’etichetta «Hasło» arrivano gli indirizzi del campo, del modulo e del bottone «Accedi», mai la password', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const page = await testServer.openReady(openTab, `<!doctype html><html><head><title>Logowanie</title></head><body><h1>Konto</h1>
+    <form id="logowanie"><div><label for="haslo">Hasło</label> <input id="haslo" name="haslo" type="password"></div>
+    <button type="button" id="zaloguj">Accedi</button></form></body></html>`);
+  await superaAvvisoSeCe(app);
+  await page.fill('#haslo', 'Gatto.Rosso.77');
+  await preparaModelli(app);
+  await modelloFinto(app, [['', JSON.stringify({ text: 'Premi «Accedi».', status: 'done' })]]);
+  const aiuto = await apriAiuto(app, shell, page);
+  await scriviAllAiuto(aiuto, 'aiutami a entrare');
+  await expect(aiuto.locator('.sn-sidebar', { hasText: 'Premi «Accedi».' })).toBeVisible({ timeout: 20_000 });
+
+  const testo = await arrivato(app, page);
+  expect(testo, 'la password è arrivata al modello').not.toMatch(/Gatto\.Rosso/);
+  const righe = testo.split('\\n').map((r) => r.replace(/\\"/g, '"')).filter((r) => r.includes(' :: '));
+  const campo = righe.find((r) => / :: \S*#haslo\b/.test(r)) || '';
+  expect(campo, 'il campo della password deve arrivare col suo nome e il suo indirizzo').toContain('"Hasło');
+  expect(righe.find((r) => /^\S+ form /.test(r)) || '', 'il modulo deve arrivare col suo indirizzo').toMatch(/ :: #logowanie$/);
+  expect(righe.find((r) => /^\S+ label "Hasło"/.test(r)) || '', 'l’etichetta deve arrivare col suo indirizzo').toMatch(/ :: #logowanie\b.*label$/);
+  const bottone = righe.find((r) => r.includes('"Accedi"')) || '';
+  expect(bottone, 'il bottone «Accedi» deve arrivare col suo indirizzo').toMatch(/ :: \S*#zaloguj\b/);
+  expect(righe.join('\n'), 'nessun indirizzo dell’elenco deve diventare un dato riservato').not.toContain('[dato riservato]');
+});
+
 // #1403.19: la pagina di un router mostra la chiave del wifi in chiaro, con l'etichetta nella lingua del sito. Nel
 // testo un campo con un nome non porta il valore: lo portava l'immagine, dove il campo arrivava scoperto.
 test('la chiave del wifi in chiaro con l’etichetta in russo, polacco, olandese, cinese, giapponese o coreano non si legge nell’immagine', async ({ app, shell, openTab, testServer }) => {
