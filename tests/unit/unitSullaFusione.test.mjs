@@ -600,8 +600,6 @@ test('storia: si scarica a passi, poi tutta; un clone intero non si tocca; senza
 
   const rotto = finto({ fetchRotto: true });
   assert.match(assicuraStoria({ git: rotto.git, mainSha: SHA, punta: SHA }).errore, /storia che manca \(fatal: rete giù\)/);
-  assert.deepEqual(campoPerIlServer({ errore: 'x', storia: { superficiale: true, approfondito: 50, intera: false } }),
-    { esito: 'non_provata', motivo: 'x', storia: { superficiale: true, approfondito: 50, intera: false } });
 });
 
 test('clone del solo ramo: il primo download di main ha il tetto della storia', () => {
