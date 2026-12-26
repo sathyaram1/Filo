@@ -1,7 +1,7 @@
 // #3727 — un testo mai arrivato al sito non si perde: la pagina cambia, il riquadro si chiude, il sito dice di no, si
 // pubblica quello accanto. La stessa cosa in un editor e in una casella semplice.
 import { test, expect } from './fixtures/electron.mjs';
-import { quanti, ricarica } from './helpers/editorDelSito.mjs';
+import { elenco, quanti, ricarica } from './helpers/editorDelSito.mjs';
 import { apreEScrive, CAMPI, dopoRicarica, pronta, riquadro, T, TENUTO, valore } from './helpers/riquadroCommenti.mjs';
 
 test.describe.configure({ mode: 'parallel' });
