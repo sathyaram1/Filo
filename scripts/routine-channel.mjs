@@ -64,7 +64,8 @@
 //   node scripts/routine-channel.mjs veglia <biglietto>
 //       → chi guida il giro, su un worker spostato in sottofondo (#1797): aspetta al massimo una fetta (lib/veglia-worker.mjs).
 //         Exit 0 = ha rilasciato il biglietto, 5 = lavora ancora (si rilancia), 3 = fermo da 20 minuti senza segni di
-//         vita: biglietto già rilasciato con un guasto dichiarato, il giro si chiude.
+//         vita: biglietto già rilasciato con un guasto dichiarato, il giro si chiude. 3 subito, senza aspettare, col
+//         contenitore ripartito sotto il worker: il lavoro torna in coda, o è un guasto se la memoria c'entra (#4028).
 //
 //   node scripts/routine-channel.mjs aspetta <biglietto>
 //       → il worker che ha solo da aspettare i suoi comandi e sotto-agenti in sottofondo (#2185, #2304), al massimo una
