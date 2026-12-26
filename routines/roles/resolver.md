@@ -14,8 +14,8 @@ già sul ramo del lavoro: non cambiarlo, e non fondere su `main`.
 - **C'è già del lavoro?** `payload.piano` e `payload.ripartenza` sono di una sessione che si è fermata: il suo ramo è già
   nel tuo (`git log origin/main..HEAD`), prosegui. Se `conflittiConMain` ha dei file, prima `git merge origin/main`.
 - **Riprendi dopo una fermata?** `payload.ripresa` porta la domanda e la risposta dell'owner (vuota: vale ciò che era
-  proposto). Con `motivo` `secaudit` l'aveva bocciato il controllo di sicurezza: correggi quello che dicono `risposta` e
-  `bocciatura.perche`, o rileggi il diff coi suoi occhi se sono vuoti.
+  proposto).
+  <!-- includi: _ripresa-bocciatura.md -->
 - **Serve una scelta dell'owner per cominciare?** Fermati con la domanda del contratto:
   `node scripts/routine-channel.mjs deliver status --status design --reason clarify --notes "[in breve]" --domanda <file.json>`.
 - **Serve il codice del server** e non hai le istruzioni del lavoro server: stesso comando con `--reason locale`, senza
