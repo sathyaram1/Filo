@@ -40,7 +40,7 @@
   // ── I nomi scelti da altri nella riga di un'azione o di un avviso (#3462) ──
   // `nomiDi` sull'evento: di chi è il nome che la riga mostra, quando non l'ha scelto l'utente né Filo. Lo decide chi
   // scrive l'evento, che sa da dove viene; quanto pesa lo dice SN_ACTION_LEVELS.fonteDiAccaduto.
-  const NOMI_DI = Object.freeze(['scaricati', 'bluetooth', 'wifi', 'pagine', 'etichette', 'timer']);
+  const NOMI_DI = Object.freeze(['scaricati', 'bluetooth', 'wifi', 'volume', 'pagine', 'etichette', 'timer']);
   // Per il tipo dell'avviso (contatoriFinestra.js). Un tipo nuovo si dichiara qui, o fra quelli scritti tutti da Filo in
   // tests/unit/nomiDiAltri.test.mjs. `doppio_ctrl` nomina le cuffie, `osserva` le chat, `indirizzo_fermato` il percorso.
   const AVVISI_COI_NOMI = Object.freeze({
