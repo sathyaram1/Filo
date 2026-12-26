@@ -367,6 +367,16 @@ lo ritenta, perché è una risposta, non un'interruzione di rete. Dal 31/10
 (docs/SPEC-MANUTENTORE.md § 7) il periodo di rispetto non c'è più: il guasto ferma
 solo il lavoro che l'ha dichiarato, finché il manutentore non lo sblocca.
 
+**Il contenitore ripartito sotto il worker (#4028).** La veglia rilascia con
+`{ ticket, fault, riavvio: { testo, verdi } }`: `testo` dice dov'era il lavoro
+(al più 4.000 caratteri), `verdi` è la riga «Controlli già verdi su …» o manca.
+Il server risponde `riavvio: "in_coda"` e ignora il `fault`, oppure
+`riavvio: "guasto"` e lo registra, se è la seconda ripartenza di fila sullo
+stesso lavoro: il conto si azzera a ogni esito. Senza `fault`, o con un `testo`
+illeggibile, il campo non vale. Chi riprende riceve `payload.riavvio`, col testo
+in busta; il controllo di sicurezza no. Il biglietto tiene
+`riavvio: { atMs, volte, inCoda }`, che è quello che legge il manutentore.
+
 **Il rilascio guarda il biglietto come le consegne (#2295).** Passa dallo
 stesso controllo di vita, meno la finestra di ritiro. Un biglietto già
 rilasciato non scrive più niente: il rilascio ripetuto risponde ok e ridà solo
