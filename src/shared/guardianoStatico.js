@@ -1297,6 +1297,6 @@
     sembraPassword, senzaSegnoDiFrase, indirizzoOEmail, composto, ANNUNCI, ANNUNCIO_LARGO, AVVERBI, MODALI, COMPLEMENTO, CAMBI, PARTICIPI, PASSATI, PROPRIETA_PASSWORD,
     AVVERBIO, avverbiComeSpazi, VERBI_CAMBIO, CAMBIO: CAMBIO_VALORE, cambioFra, valoriDopoIlNome, ALTRO_SEGRETO, UNITA,
     pinDiFabbrica, pinDopoQuelloDiFabbrica, annoDelDiscorso, CAMBI_INFINITI, DIMENTICATA,
-    ELENCO: { SEPARA, CONGIUNZIONE }, PALLINI, CON_LETTERE,
+    ELENCO: { SEPARA, CONGIUNZIONE }, PALLINI, CON_LETTERE, NOME_CODICE,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
