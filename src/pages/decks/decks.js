@@ -980,7 +980,7 @@
     return current.carte.some((c) => c.scryfall_id === cardId);
   }
 
-  // Riga della CardList (§3.4): nome + costo mana destro-allineato + toggle
+  // Riga della CardList: nome + costo mana destro-allineato + toggle
   // aggiungi-al-mazzo. L'immagine non è nella riga: si mostra nella preview del
   // detail all'hover, ma è già precaricata (preloadVisibleCards) così è istantanea.
   // `qty` arriva dall'import (§11.2, es. "37 Forest"): il toggle la userà
@@ -1459,7 +1459,7 @@
     showToast(done);
   }
 
-  // Toggle della riga (§3.4); `qty` dall'import via chat (§11.2), default 1 per le ricerche.
+  // Toggle della riga; `qty` dall'import via chat (§11.2), default 1 per le ricerche.
   async function toggleCard(cardId, qty = 1) {
     // Il commander sta nell'intestazione, non anche fra le 99 (§8.4): nessuna strada lo duplica nell'elenco.
     if (cardId === current.commander) return;
