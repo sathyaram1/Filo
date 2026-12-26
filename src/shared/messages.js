@@ -93,7 +93,7 @@
     // Chat unificata del Builder sul motore a strumenti (#976, src/main/services/chatDeiMazzi.js), solo dalle
     // pagine filo://. { deckId, text, history?, lastResults?, reasoningReqId? } → { ok, reply, cardIds, cards, query,
     // deck?, clearChat?, attivita } | { ok:false, stopped:true, attivita }. `history` porta con ogni risposta la lista
-    // che ha mostrato (cardIds, sort, title); `lastResults` sono gli id dell'ultima CardList (§6.1); `clearChat`: l'utente
+    // che ha mostrato (cardIds, sort, title); `lastResults` sono gli id dell'ultima CardList; `clearChat`: l'utente
     // ha chiesto a parole di svuotare la chat, la pagina chiede conferma. Il lavoro arriva in diretta col reqId sui canali
     // della chat principale (filo:reasoning, filo:answer, filo:action), e `attivita` lo riassume giro per giro.
     DECKS_CHAT: 'decks_chat',
