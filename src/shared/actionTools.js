@@ -485,7 +485,7 @@
     },
     CORREGGI_MEMORIA: {
       via: ['memoria', 'correggi'],
-      description: 'corregge una riga, anche del diario (testo: un pezzo; nuovo: la riga intera giusta); non per toglierla.',
+      description: 'corregge una riga, anche del diario (testo: un pezzo; nuovo: quella giusta); non per toglierla.',
       properties: { testo: S(), nuovo: S() }, required: ['testo', 'nuovo'],
     },
     DIMENTICA: {
