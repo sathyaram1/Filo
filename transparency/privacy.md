@@ -34,7 +34,7 @@ Quando usi una funzione, al modello va quello che le serve: il testo da tradurre
 
 Per non farti aspettare, molte risposte Filo le prepara prima che tu le chieda, come la spiegazione di un testo che selezioni o la correzione di quello che scrivi. Così parte un pezzo della pagina, a volte tutta, anche se poi la risposta non la apri.
 
-Anche il messaggio che scrivi nella home parte prima dell'invio: a ogni pausa va a {modello:filo_chat_corsia|perplexity/pplx-decider|pplx-decider di Perplexity}, un modello che capisce se è un comando, pure se poi lo cancelli. Se sembra contenere una password, un codice o una chiave, aspetta l'invio. Lo spegni nelle preferenze avanzate, con «Preparati mentre scrivo nella home», o chiedendolo a Filo.
+Anche il messaggio che scrivi nella home parte prima dell'invio: a ogni pausa va a un classificatore (oggi {modello:filo_chat_corsia|perplexity/pplx-decider|pplx-decider di Perplexity}, un modello che capisce se è un comando, pure se poi lo cancelli. Se sembra contenere una password, un codice o una chiave, aspetta l'invio. Lo spegni nelle preferenze avanzate, con «Preparati mentre scrivo nella home», o chiedendolo a Filo.
 
 Di serie Filo prepara tutto, anche sulla pagina della banca o della posta, password escluse. Aspetta che premi un tasto sui siti di salute del suo elenco, su quelli che gli indichi tu e in incognito. Puoi farlo aspettare anche su banche e posta, o ovunque. Te lo chiede la prima volta che apri Filo, e lo cambi nelle impostazioni, anche per un solo sito.
 
