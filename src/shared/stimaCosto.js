@@ -184,7 +184,8 @@
   }
 
   // I token di un uso tipico: la media dell'utente se ce n'è abbastanza, altrimenti quella prudente del tipo.
-  function tokenTipici(action, registro) {
+  // `parteFissaChat`: quella che il main ha misurato, per la compattazione stimata in una pagina.
+  function tokenTipici(action, registro, parteFissaChat) {
     const tipo = funzione(action).tipo;
     const r = registro && registro[action];
     // I token d'uscita di un'immagine creata hanno il loro prezzo, che il registro non separa: vale la media prudente.
