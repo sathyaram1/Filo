@@ -58,8 +58,8 @@ fun MessaggioDelFilo(
                 if (cosa.testo.isNotBlank()) BasicText(cosa.testo, style = Tema.testo.copy(fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End))
             }
             is CosaNelFilo.Risposta -> {
-                if (cosa.testo.isNotEmpty()) BasicText(cosa.testo, style = Tema.testo)
-                if (!cosa.finita) BasicText("…", Modifier.semantics { contentDescription = "Filo sta rispondendo" }, style = Tema.testo)
+                if (!cosa.finita) BasicText("${cosa.testo}…", Modifier.semantics { stateDescription = "Filo sta rispondendo" }, style = Tema.testo)
+                else if (cosa.testo.isNotEmpty()) BasicText(cosa.testo, style = Tema.testo)
                 cosa.errore?.let { BasicText(it.frase, style = Tema.testoTenue) }
             }
             is CosaNelFilo.Azione -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
