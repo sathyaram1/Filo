@@ -17,7 +17,7 @@ test.beforeAll(() => {
       'sine=duration=2', '-c:v', 'libvpx', '-c:a', 'libvorbis', f], { stdio: 'ignore' });
     clip = readFileSync(f);
   } catch (_) { clip = null; }
-  rmSync(d, { recursive: true, force: true });
+  togliCartella(d);
 });
 
 const elenco = (clipUrl, href) => `<!doctype html><title>Elenco</title><body style="margin:0;padding:24px;font:16px sans-serif">
