@@ -2,8 +2,8 @@
 
 [← Tutti i pattern](../PATTERNS.md)
 
-**Regola.** Menu, fumetto e carta d'anteprima nascono nascosti all'avvio e si riusano: cambiano contenuto, posizione e
-visibilità, mai il documento.
+**Regola.** Menu, fumetto e carta d'anteprima nascono una volta, nascosti, e si riusano: cambiano contenuto, posizione e
+visibilità, mai il documento. Menu e fumetto nascono all'avvio, la carta quando la barra la chiede.
 
 - Ogni apertura ha un numero: ciò che arriva da un'apertura vecchia si scarta.
 - Compare quando la pagina conferma il contenuto nuovo, e si chiude prima di chiamare chi ha scelto.
