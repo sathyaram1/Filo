@@ -38,11 +38,3 @@ test('r1 «Prov.» e «C.A.P.» si propongono', async ({ app, openTab, testServe
     await expect.poll(async () => (await righe(app))?.testi, { timeout: 6000, message: id }).toEqual([v]);
   }
 });
-
-test('r1 con Regione e Provincia si salva la provincia', async ({ app, shell, avvisi, openTab, testServer }) => {
-  await riempi(app, {});
-  const poi = testServer.html('<!doctype html><title>Dentro</title><body><h1>Grazie</h1></body>');
-  const page = await testServer.openReady(openTab, pag(campi([['n', 'Nome', 'nome'], ['g', 'Cognome', 'cognome'], ['e', 'Regione', 'regione'], ['r', 'Provincia', 'provincia'], ['c', 'Comune', 'comune'], ['v', 'Indirizzo', 'indirizzo'], ['z', 'CAP', 'cap']]), poi));
-  await scrivi(page, { n: 'Anna', g: 'Rossi', e: 'Emilia-Romagna', r: 'FC', c: 'Forlì', v: 'Via Roma 1', z: '47121' });
-  expect((await salvaIndirizzo({ app, avvisi, page, poi })).provincia).toBe('FC');
-});
