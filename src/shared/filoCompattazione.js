@@ -487,8 +487,8 @@
   }
   // Una soglia che la regola dello spazio alza lo dice, con la parte fissa e da dove compatta davvero.
   const migliaia = (n) => numero(Math.round(n / 1000) * 1000);
-  function stimaSoglia({ soglia, base = USO.base, prezzoChat, prezzoCompattazione, prezzoPer = (p) => p, uso = USO } = {}) {
-    if (!prezzoChat || !prezzoCompattazione || !(soglia > 0)) return null;
+  function stimaSoglia({ soglia, base = parteFissaDiOggi(), prezzoChat, prezzoCompattazione, prezzoPer = (p) => p, uso = USO } = {}) {
+    if (!prezzoChat || !prezzoCompattazione || !(soglia > 0) || !(base > 0)) return null;
     const { u, l, grezzo, spazio, ingresso } = ciclo({ soglia, base, uso });
     const ogni = Math.max(1, Math.round(spazio / u.perMessaggio));
     const pc = prezzoPer(prezzoCompattazione, ingresso);
