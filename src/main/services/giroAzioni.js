@@ -33,16 +33,29 @@ async function eseguiGiro(azioni, { contesto, fonti, avvia, dopo, fermo = () => 
 //   esiti     → [{ action, res, rendered }] nell'ordine del giro
 //   daLeggere → vero se l'esito porta al modello qualcosa da leggere
 //   testo     → quello che il modello ha scritto insieme alle azioni
-//   messaggio → quello che ha scritto l'utente: se c'è anche una domanda, l'azione secca non le risponde (#2349)
-function chiudeIlTurno(esiti, { daLeggere = () => false, testo = '', messaggio = '' } = {}) {
+//   messaggio → quello che ha scritto l'utente: se chiede anche altro, le azioni fatte non bastano (#2349, #3760)
+//   cose      → quante cose chiede il messaggio secondo la corsia (SN_DOMANDE_TURNO), o null
+function chiudeIlTurno(esiti, { daLeggere, testo, messaggio = '', cose = null } = {}) {
+  return parlanoDaSe(esiti, { daLeggere, testo }) && !restaAltro(esiti, { messaggio, cose });
+}
+
+const inAttesaDellOk = (esiti) => esiti.some((e) => e && e.res && e.res.needsConfirm);
+
+// Il classificatore dove è sicuro, se no la regola sulle parole: da sola la regola ha una coda di frasi che non conosce.
+function restaAltro(esiti, { messaggio = '', cose = null } = {}) {
+  // Il passo dopo di un'azione che aspetta l'OK lo fa il giro che riparte con la conferma (#1373).
+  const azioni = inAttesaDellOk(esiti) ? Infinity : esiti.filter((e) => !(e && e.res && e.res.ripetuta)).length || 1;
+  const D = globalThis.SN_DOMANDE_TURNO;
+  const detto = D && Number.isFinite(azioni) ? D.restaAltro(cose, azioni) : null;
+  if (detto != null) return detto;
+  const AF = globalThis.SN_AUTO_FEEDBACK;
+  return !!AF && AF.domandaOltreAlComando(messaggio, { azioni });
+}
+
+function parlanoDaSe(esiti, { daLeggere = () => false, testo = '' } = {}) {
   const L = globalThis.SN_ACTION_LEVELS;
   if (!L || !Array.isArray(esiti) || !esiti.length) return false;
-  const AF = globalThis.SN_AUTO_FEEDBACK;
-  const inAttesa = esiti.some((e) => e && e.res && e.res.needsConfirm);
-  // Il passo dopo di un'azione che aspetta l'OK lo fa il giro che riparte con la conferma (#1373).
-  const azioni = inAttesa ? Infinity : esiti.filter((e) => !(e && e.res && e.res.ripetuta)).length || 1;
-  if (AF && AF.domandaOltreAlComando(messaggio, { azioni })) return false;
-  if (String(testo || '').trim() && inAttesa) return false;
+  if (String(testo || '').trim() && inAttesaDellOk(esiti)) return false;
   return esiti.every((e) => {
     const res = e && e.res;
     if (!res || res.rejected || res.no || res.domanda || (res.output && res.output.blocked) || daLeggere(e)) return false;
