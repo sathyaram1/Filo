@@ -602,8 +602,43 @@ test('un testo in attesa della prova lascia il disco quando la richiesta riesce,
   assert.deepEqual(await tenuti(), []);
 
   // Tolto sulla parola del gesto, e il sito dice di no: torna.
-  await attende('con la cannella e le mele', { tolto: true });
-  richiesta('con la cannella e le mele', { respinto: true });
-  await giro();
+  await mandato('con la cannella e le mele');
+  assert.deepEqual(await tenuti(), []);
+  await respinge('con la cannella e le mele');
   assert.deepEqual(await tenuti(), ['con la cannella e le mele']);
+});
+
+test('un no del sito rimette solo un testo che era conservato, mai uno che la pagina aveva taciuto', async () => {
+  const { s, firma, attende, tenuti, respinge } = inAttesa('taciuto.json');
+  await scrivi(s, [{ firma, valore: 'il numero è' }]);
+  await scrivi(s, [{ firma, valore: '' }]);
+  await attende('4111 1111 1111 1111', { tolto: true });
+  await respinge('4111 1111 1111 1111');
+  assert.deepEqual(await tenuti(), []);
+});
+
+test('il no del sito arrivato dopo non riporta un testo cancellato, né dove adesso non si conserva', async () => {
+  const T = 'la torta della nonna';
+  const casi = {
+    'cancellati tutti': () => Testo.cancellaTutto(),
+    'cancellato dall\'elenco': (a) => Testo.togli('https://blog.esempio.it/post/9', a.firma),
+    'funzione spenta': () => { impostazioni = { testoDeiCampi: { attivo: false } }; Testo.impostazioni(impostazioni); },
+    'spenta e riaccesa': () => { Testo.impostazioni({ testoDeiCampi: { attivo: false } }); Testo.impostazioni({}); },
+    'sito spento': () => { impostazioni = { blocklist: ['blog.esempio.it'] }; },
+  };
+  for (const [nome, fai] of Object.entries(casi)) {
+    const a = inAttesa('annullato.json');
+    await a.mandato(T);
+    await fai(a);
+    await a.respinge(T);
+    impostazioni = {};
+    assert.deepEqual(await a.tenuti(), [], nome);
+  }
+  // Un riquadro vale quanto la pagina che lo ospita, spenta nel frattempo.
+  const r = inAttesa('ospite.json', { ospite: 'https://negozio.esempio.it/' });
+  await r.mandato(T);
+  impostazioni = { blocklist: ['negozio.esempio.it'] };
+  await r.respinge(T);
+  impostazioni = {};
+  assert.deepEqual(await r.tenuti(), []);
 });
