@@ -56,4 +56,6 @@ function attende(id, a) {
   if (!s.richieste.some((r) => decide(a, r))) s.attese.push(a);
 }
 
-module.exports = { richiesta, attende };
+function annulla() { schede.clear(); }
+
+module.exports = { richiesta, attende, annulla, ATTESA_MS };
