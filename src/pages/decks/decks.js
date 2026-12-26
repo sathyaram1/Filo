@@ -23,7 +23,7 @@
   let decks = [];        // cache della lista per la libreria
   let current = null;    // mazzo aperto nel builder
 
-  // Layout del Builder (§2): tre colonne a larghezza FISSA, nessun resize automatico; l'unico resize è il
+  // Layout del Builder: tre colonne a larghezza FISSA, nessun resize automatico; l'unico resize è il
   // trascinamento dei divisori, e le larghezze si persistono. Colonne esterne fisse (chat a sinistra, dettaglio a
   // destra), il MAZZO al centro flessibile: il dettaglio resta di dimensione sana anche a piena larghezza.
   const colonne = window.SN_PANE_LAYOUT.colonne({
