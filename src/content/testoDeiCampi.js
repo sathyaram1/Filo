@@ -465,7 +465,7 @@
     const campi = [];
     for (const [el, s] of seguiti) {
       if (el.form !== form && !(form.contains && form.contains(el))) continue;
-      s.ultimo = valoreDi(el);
+      tieni(el, s, valoreDi(el));
       campi.push({ firma: s.firma, valore: '' });
     }
     if (campi.length && segui) send({ fase: 'scrivi', campi });
