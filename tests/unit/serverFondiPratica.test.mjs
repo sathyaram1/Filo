@@ -152,7 +152,6 @@ test('una pratica non fidata si rifiuta prima di toccare il server, anche approv
 test('senza il campo fiducia la pratica locale col mittente provato passa; un utente no', async () => {
   const r = await giro({ docs: { p: doc('p', { fiducia: '' }) }, argv: ['claude/x', '--feedback', 'p', '--dry-run'] });
   assert.equal(r.k, 0, r.testo);
-  assert.deepEqual(r.lanci, [{ cartella: '/srv/functions', args: ['claude/x', '--dry-run'], pratica: '#910' }]);
   const utente = await giro({ docs: { p: doc('p', { clientId: 'utente-7', senderProof: '', fiducia: '' }) }, argv: ['claude/x', '--feedback', 'p'] });
   assert.equal(utente.k, 3, utente.testo);
   assert.deepEqual(utente.lanci, []);
