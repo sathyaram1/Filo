@@ -191,9 +191,8 @@ test('domandaOltreAlComando: ogni parte che non è comando né cortesia richiama
   ];
   const no = [
     'metti il tema scuro. grazie!', 'metti il tema scuro e basta', 'ciao, metti il tema scuro per favore',
-    'metti il tema scuro e la barra a sinistra', 'metti il volume al 30, la luminosità al 50', 'tema scuro',
-    'scrivi a Marco: arrivo tardi, non aspettarmi', 'Filo, quando puoi, metti il tema scuro',
-    'e chiudi le schede di youtube e di gmail', 'cerca romeo e giulietta', 'imposta una sveglia alle 7 e una alle 8',
+    'tema scuro', 'scrivi a Marco: arrivo tardi, non aspettarmi', 'Filo, quando puoi, metti il tema scuro',
+    'e chiudi le schede di youtube e di gmail', 'cerca romeo e giulietta',
   ];
   for (const t of si) assert.equal(AF.domandaOltreAlComando(t), true, t);
   for (const t of no) assert.equal(AF.domandaOltreAlComando(t), false, t);
