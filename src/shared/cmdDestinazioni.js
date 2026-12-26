@@ -353,8 +353,6 @@
     }
     if (prog === 'robocopy') { const ops = testi.filter((t) => !/^\/[A-Za-z]/.test(t)); return ops.length >= 2 ? [ops[1]] : []; }
     if (prog === 'cp' || prog === 'mv' || prog === 'ln' || prog === 'install') {
-      const r = leggiPosix(testi, prog === 'install' ? 'tSmog' : 'tS');
-      if (prog === 'install' && r.cartelle) return [];
       // cp del Mac (e di BSD) di una cartella con la barra in coda copia il contenuto, non la cartella.
       const contenuto = !c.win && c.maiuscole && prog === 'cp' ? (s) => /\/$/.test(s) : null;
       const opz = { maiDentro: r.maiDentro, intero: r.intero, contenuto };
