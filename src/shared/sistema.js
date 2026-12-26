@@ -334,7 +334,7 @@
   const fonteNomi = (tipo) => FONTI_NOMI[String(tipo || '').toUpperCase()] || null;
 
   global.SN_SISTEMA = {
-    CATALOGO, VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti, fonteNomi, nomiDellAzione,
+    CATALOGO, VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti, fonteNomi,
     FRASI_LETTO, preferitiBluetooth, nomiDati, CODICE_BT, codiceDaMostrare, codiceScritto,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
