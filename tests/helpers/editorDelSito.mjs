@@ -7,7 +7,13 @@ export const quanti = (app) => app.evaluate(async () => {
   return (await T.stato()).campi;
 });
 
-export const EDITOR = (attr = 'id="box" aria-label="Scrivi un commento"', stile = '') => `<div contenteditable="true" ${attr} style="width:420px;min-height:40px;border:1px solid #999;${stile}"></div>`;
+export const elenco = (app) => app.evaluate(async () => {
+  const rq = process.mainModule.require;
+  const T = rq(rq('node:path').join(process.cwd(), 'src/main/services/testoDeiCampi.js'));
+  return (await T.elenco()).testi.map((t) => t.valore);
+});
+
+export const EDITOR =(attr = 'id="box" aria-label="Scrivi un commento"', stile = '') => `<div contenteditable="true" ${attr} style="width:420px;min-height:40px;border:1px solid #999;${stile}"></div>`;
 
 // Un commento o una chat: Invio o «Invia» mandano, «Annulla» chiude. `bozza`: ms dopo cui il sito rimette la sua (-1
 // mai); `modo`: 'sostituisce' | 'aggiunge'; `lento`: ms prima che il sito confermi; `dopo`: 'svuota' | 'rimonta' |
