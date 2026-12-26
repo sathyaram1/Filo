@@ -17,9 +17,9 @@ async function sito() {
       if (req.url === '/negozio') {
         res.end(`<!doctype html><title>negozio</title><body style="margin:0">
           <a id="vai" style="display:block;height:30px" href="/carrello">Il tuo carrello</a>
-          <a id="conto" style="display:block;height:30px" href="/conto">Il tuo conto</a>
+          <a id="muro" style="display:block;height:30px" href="/bacheca">Bacheca</a>
           <form method="post" action="/carrello"><input type="hidden" name="prodotto" value="mela"><button id="metti" style="height:30px">Metti nel carrello</button></form>
-          <form method="post" action="/conto"><input id="nome" name="nome" value="ada"><input id="pw" type="password" name="pw"><button id="entra" style="height:30px">Entra</button></form>
+          <form method="post" action="/bacheca"><input id="testo" name="testo"><button id="manda" style="height:30px">Pubblica</button></form>
           </body>`);
         return;
       }
