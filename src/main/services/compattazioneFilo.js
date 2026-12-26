@@ -714,6 +714,30 @@ const cancellaRiga = (idRiga, incognito = null) => cambia(incognito, (s) => {
   return { esito: soli(detti(n)) };
 });
 
+// «Cancella tutto quello che sai di me»: righe, nascoste e memorie proposte se ne vanno, e il tratto riparte dalla domanda
+// di `chat` che lo chiede, come dopo una compattazione: il grezzo rimasto davanti le riscriverebbe al giro dopo.
+// → i testi che se ne sono andati, da togliere anche dalle copie.
+async function svuota({ chat = null, incognito = null } = {}) {
+  incognito = inIncognito(incognito);
+  const s = await stato(incognito);
+  const tutti = CF().messaggiDi(await F().chats({ incognito }));
+  const domande = tutti.filter((m) => m.role === 'user');
+  const ultima = domande.filter((m) => chat && m.chat === chat).at(-1) || domande.at(-1);
+  svuotati[lato(incognito)]++;
+  const testi = await cambia(incognito, () => {
+    const via = soli([...s.ore, ...s.giorni, ...s.nascoste, ...s.inAttesa].flatMap(detti));
+    Object.assign(s, { ore: [], giorni: [], nascoste: [], inAttesa: [] });
+    if (ultima && !(Date.parse(s.a) > Date.parse(ultima.ts))) {
+      s.da = s.da || tutti[0].ts;
+      s.a = ultima.ts;
+    }
+    return { esito: via };
+  });
+  CF().riparti(incognito);
+  for (const fn of ascoltatori) { try { fn({ incognito, fino: s.a, motivo: 'svuotato', inAttesa: 0 }); } catch (_) {} }
+  return testi;
+}
+
 // ── Le memorie proposte da un tratto sospetto: aspettano l'utente ──────────
 async function inAttesa() {
   return (await stato(false)).inAttesa.slice();
