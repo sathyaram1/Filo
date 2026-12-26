@@ -20,7 +20,7 @@ let inVolo = null;
 
 async function scarica() {
   const S = globalThis.SN_STIMA_COSTO;
-  const liste = await Promise.allSettled(LISTE().map(async (q) => {
+  const tutte = await Promise.allSettled([...LISTE(), DECISIONI].map(async (q) => {
     const res = await globalThis.fetch(CATALOGO + q, { signal: AbortSignal.timeout(ATTESA_MS) });
     if (!res.ok) throw new Error(`listino ${res.status}`);
     const data = await res.json();
