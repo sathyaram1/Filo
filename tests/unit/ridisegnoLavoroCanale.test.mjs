@@ -236,7 +236,7 @@ test('il preflight di una sessione accesa per un feedback consegna il ruolo dell
   };
   const r = await esegui('dispatch.mjs', ['--preflight', '--feedback', '#1680'], env, REPO);
   assert.equal(r.code, 0, r.se.slice(-400));
-  assert.match(r.so, /Sei stata accesa per il feedback \*\*#1680\*\*/);
+  assert.match(r.so, /# Ruolo: sessione[^]*\*\*#1680\*\*/);
   assert.match(r.so, /ticket "<parola-d-ordine>" --feedback 1680/);
   assert.doesNotMatch(r.so, /<numero-del-feedback>/, 'il segnaposto si riempie dappertutto');
   assert.doesNotMatch(r.so, /Sei l'orchestratore/);
