@@ -100,7 +100,9 @@ export function writeTicket(root, ticket) {
     mkdirSync(resolve(root, '.claude'), { recursive: true });
     // Il timbro del gancio di salvataggio è del biglietto di prima: col nuovo varrebbe come suo lavoro vivo (#1480).
     if (String((readMarkerFrom(root) || {}).ticket || '') !== t) rmSync(resolve(root, '.claude', 'routine-beat-hook.stamp'), { force: true });
-    const marker = { ticket: t, since: new Date().toISOString() };
+    // Il contenitore in cui è nato: la veglia ne riconosce la ripartenza sotto il worker (#4028).
+    const macchina = identitaContenitore();
+    const marker = { ticket: t, since: new Date().toISOString(), ...(macchina ? { macchina } : {}) };
     writeFileSync(ticketFile(root), JSON.stringify(marker, null, 2) + '\n', 'utf8');
     return marker;
   } catch (_) {
