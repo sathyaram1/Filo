@@ -49,7 +49,10 @@ for (const [i, [frase, tronca, risposta]] of FRASI.entries()) {
         const v = { chat, avviso: JSON.stringify(o.messages).includes('sono già riuscite: non rifarle') };
         if (chat) globalThis.__n.push(v);
         try {
-          const r = await prima(o);
+          // Il modello della segnalazione: nel primo giro fa solo la prima azione.
+          const taglia = chat && globalThis.__n.length === 1;
+          const r = await prima(taglia ? { ...o, onToolCall: null } : o);
+          if (taglia && (r.toolCalls || []).length > tronca) { r.toolCalls = r.toolCalls.slice(0, tronca); v.tagliato = true; }
           v.azioni = (r.toolCalls || []).map((c) => `${c.name}${c.arguments}`.slice(0, 160)); v.testo = String(r.text || '').slice(0, 160);
           return r;
         } catch (e) { v.errore = String(e && e.message).slice(0, 200); throw e; }
