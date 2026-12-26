@@ -409,6 +409,8 @@ function bozzaDaPreparare() {
   if (pendingImages.length || pendingFiles.length || riferimenti.length || inArrivo.length) return '';
   return Gettoni && Gettoni.schede().length ? '' : t;
 }
+// La chiama `aggiornaTasto`, cioè ogni cambio del campo o di ciò che lo accompagna: tolto l'allegato che la fermava, la
+// bozza parte senza aspettare un altro tasto. Un testo già preparato il main non lo rilegge.
 function preparaBozza() {
   clearTimeout(bozzaTimer);
   bozzaTimer = setTimeout(() => {
