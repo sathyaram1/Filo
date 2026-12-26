@@ -661,8 +661,11 @@ const correggiRiga = (idRiga, testo, incognito = null) => cambia(incognito, (s) 
   const r = g || conId(s.ore, idRiga);
   const t = r && L().conTesta(r.testo, testo);
   if (!t) return null;
-  const nuova = (l) => l.map((x) => (x.id === r.id ? conPrima({ ...x, testo: t, corretta: new Date().toISOString() }, [r]) : x));
-  if (g) { s.giorni = nuova(s.giorni); return { esito: t }; }
+  const nuova = (l, altro) => l.map((x) => (x.id === r.id ? conPrima({ ...x, testo: t, corretta: new Date().toISOString(), ...altro }, [r]) : x));
+  if (g) {
+    s.giorni = nuova(s.giorni, { oreGiuste: false, daCorreggere: (oreVecchie(g) && g.daCorreggere) || g.testo, prove: 0 });
+    return { esito: t, ore: true };
+  }
   const rifai = scopri(s, r);
   s.ore = nuova(s.ore);
   return { esito: t, rifai };
