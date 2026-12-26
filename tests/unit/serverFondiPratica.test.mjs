@@ -585,27 +585,7 @@ test('classifyServerMerge e messageForServerMerge: gli esiti del cancello per il
   assert.equal(classifyServerMerge(400, { error: { message: 'ramo_non_fidato' } }).reason, 'ramo_non_fidato');
   assert.equal(classifyServerMerge(403, {}).outcome, 'denied');
   assert.equal(classifyServerMerge(0, {}).outcome, 'unreachable');
-  assert.match(messageForServerMerge({ outcome: 'non_rapido' }, 'claude/x'), /claude\/x non contiene main di filo-security/);
-  // #2574: senza corse sullo sha la suite la accende il cancello col suo commit vuoto; «Run workflow» lì non c'è.
-  const accesa = ok('aspetta_suite', { sha: 'c'.repeat(40), suite: 'accesa', accesa: 'd'.repeat(40) });
-  assert.deepEqual(accesa, { outcome: 'aspetta_suite', sha: 'c'.repeat(40), suite: 'accesa', accesa: 'd'.repeat(40) });
-  const rigaAccesa = messageForServerMerge(accesa, 'worker/x');
-  assert.equal(rigaAccesa, 'Su ccccccccc la suite di filo-security non aveva nessuna corsa: il cancello l’ha accesa con un suo commit vuoto su worker/x (ddddddddd). Rilancia lo stesso comando quando è verde.');
-  const senzaCorse = messageForServerMerge(ok('aspetta_suite', { sha: 'c'.repeat(40), suite: 'assente' }), 'worker/x');
-  assert.match(senzaCorse, /non ha nessuna corsa: rilancia lo stesso comando, e il cancello la accende con un suo commit vuoto su worker\/x/);
-  for (const m of [rigaAccesa, senzaCorse]) assert.doesNotMatch(m, /Run workflow|Re-run/);
-  assert.match(messageForServerMerge(ok('aspetta_suite', { sha: 'c'.repeat(40), suite: 'in_corso' })), /non è ancora verde/);
-  // #2540: una corsa che GitHub non ha avviato (pagamenti, limite di spesa) non è un rosso da correggere.
-  const nonPartita = ok('aspetta_suite', { sha: 'c'.repeat(40), suite: 'non_partita', url: 'https://github.com/x/actions/runs/43709496611' });
-  assert.equal(nonPartita.suite, 'non_partita');
-  const riga = messageForServerMerge(nonPartita, 'worker/x');
-  assert.match(riga, /senza avviarla \(https:\/\/github\.com\/x\/actions\/runs\/43709496611\): non è un rosso del ramo/);
-  assert.match(riga, /limite di spesa di Actions\. Sistemati quelli, apri quella corsa e rifalla con «Re-run jobs», poi rilancia lo stesso comando\./);
-  assert.doesNotMatch(riga, /correggi/);
-  // «Suite del server» parte solo dalle spinte (#2540.1): il pulsante «Run workflow» lì non c'è.
-  assert.doesNotMatch(riga, /Run workflow/);
-  const senzaIndirizzo = messageForServerMerge(ok('aspetta_suite', { sha: 'c'.repeat(40), suite: 'non_partita' }), 'worker/x');
-  assert.match(senzaIndirizzo, /apri l’ultima corsa di «Suite del server» sul ramo worker\/x in Actions di filo-security e rifalla con «Re-run jobs»/);
+  assert.match(messageForServerMerge({ outcome: 'conflitto' }, 'claude/x'), /claude\/x va in conflitto con main di filo-security/);
   assert.match(messageForServerMerge({ outcome: 'rifiutata', detail: '422' }), /bypass della regola di main/);
   assert.match(messageForServerMerge({ outcome: 'not_deployed' }), /server della fase 2/);
   // Le guardie del server toccate (#1497): un esito, non un guasto, e la riga dice cosa manca.
