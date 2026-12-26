@@ -213,6 +213,7 @@ async function conLeAltrePagine(esito, apri, segnale, viste) {
     aperte += gruppo.length;
     for (const r of gruppo) {
       if (!letta(r)) { saltate++; continue; }
+      out.altroveSenza = out.altroveSenza || !!r.anonima;
       out.commenti = R().accoda(out.commenti, r.esito.commenti);
       out.testo = out.commenti.length ? '' : R().unisciRighe(out.testo, r.esito.testo);
       out.totale = out.totale || r.esito.totale;
