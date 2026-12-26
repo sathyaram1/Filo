@@ -80,17 +80,30 @@ function scorriLaCopia({ segnale, avanzamento, tempo }) {
   };
 }
 
+const origineDi = (u) => { try { return new URL(u).origin; } catch (_) { return ''; } };
+// Lo stesso posto anche dopo i rimandi che ogni sito fa verso di sé: da http a https, col www o senza. Un sottodominio no:
+// chiunque può averne uno (sites.google.com e mail.google.com).
+function stessoPosto(a, b) {
+  if (!origineDi(a) || !origineDi(b)) return false;
+  if (origineDi(a) === origineDi(b)) return true;
+  const [x, y] = [new URL(a), new URL(b)];
+  const nudo = (u) => u.hostname.replace(/^www\./, '');
+  return !x.port && !y.port && nudo(x) === nudo(y);
+}
+
 // Quello che la scheda dell'utente ha già caricato: coi suoi accessi, e senza toccarla. `{ muta: true }` se non risponde.
-async function giaNellaScheda(wc) {
+// `vale(indirizzo)`: se intanto la scheda è andata su un altro sito, quello che mostra adesso non è di questa pagina.
+async function giaNellaScheda(wc, vale) {
   let t;
   try {
     if (!wc || wc.isDestroyed()) return null;
-    return await Promise.race([
+    const r = await Promise.race([
       wc.executeJavaScriptInIsolatedWorld(MONDO, [{
-        code: `${codiceDellaRaccolta()};({ ...(SN_COMMENTI_PAGINA.leggi(document, SN_COMMENTI_RACCOLTA.LETTURA) || {}), titolo: document.title })`,
+        code: `${codiceDellaRaccolta()};({ ...(SN_COMMENTI_PAGINA.leggi(document, SN_COMMENTI_RACCOLTA.LETTURA) || {}), titolo: document.title, dove: location.href })`,
       }], false),
       new Promise((ok) => { t = setTimeout(() => ok({ muta: true }), dip.tempoScheda); }),
     ]);
+    return r && (r.muta || vale(r.dove)) ? r : null;
   } catch (_) { return null; } finally { clearTimeout(t); }
 }
 
