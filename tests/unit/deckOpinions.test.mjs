@@ -4,7 +4,7 @@
 //   stato calcolato, e MAI prima;
 // - il parsing delle risposte batch è tollerante (fence, testo attorno) e
 //   scarta id/pareri vuoti;
-// - i tag context-free sono cacheabili cross-mazzo, i contestuali mai (§7);
+// - i tag context-free sono cacheabili cross-mazzo, i contestuali mai;
 // - il piano di tagging salta l'LLM per le carte interamente coperte dalla
 //   cache e la cache si aggiorna SOLO con le carte davvero giudicate;
 // - applicare la membership tocca il mazzo UNA volta (versione +1) e solo se
@@ -88,7 +88,7 @@ test('parseTagBatch: mappa id → tag normalizzati; lista vuota è informazione'
   assert.deepEqual(r2, { a1: ['removal'] });
 });
 
-// ── Tag context-free vs contestuali (§7) ────────────────────────────────────
+// ── Tag context-free vs contestuali ────────────────────────────────────
 
 test('isContextFreeTag: "ramp"/"draw"/"payoff self-mill" sì, sinergie col mazzo no', () => {
   for (const t of ['ramp', 'draw', 'removal', 'payoff self-mill', 'terre']) {
