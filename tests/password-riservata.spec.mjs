@@ -1,6 +1,6 @@
 // Dove i dati salvati non devono restare o arrivare (#1762): al modello che legge la scheda, negli appunti e a schermo dopo
 // un minuto, nelle immagini delle schede, e nella traccia d'uso quando si naviga in incognito.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
 import { ferma, riempi, righe, salvate, tasto } from './helpers/cassaforte.mjs';
