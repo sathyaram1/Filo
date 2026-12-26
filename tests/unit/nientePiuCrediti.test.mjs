@@ -102,7 +102,7 @@ test('il vecchio conto si riconosce anche come saldo o portafoglio, non quello d
   assert.equal(parlaDiCrediti('guardi il saldo della chiave', nome), false);
 });
 
-test('nessuna scritta dell’app, dei giochi o dei testi allegati parla di crediti', () => {
+test('nessuna scritta dell’app, dei giochi o dei testi allegati parla di crediti né del vecchio conto', () => {
   const trovate = [];
   for (const radice of ['src', 'giochi']) {
     for (const p of file(join(ROOT, radice))) {
