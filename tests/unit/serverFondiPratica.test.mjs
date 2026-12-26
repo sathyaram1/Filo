@@ -158,10 +158,10 @@ test('senza il campo fiducia la pratica locale col mittente provato passa; un ut
   assert.deepEqual(utente.lanci, []);
 });
 
-test('a vuoto: il server parte con la pratica e --dry-run, e sulla pratica non si scrive niente', async () => {
+test('a vuoto: al cancello non si chiede niente, e sulla pratica non si scrive niente', async () => {
   const r = await giro({ docs: { p: doc('p') }, argv: ['claude/x', '--feedback', 'p', '--dry-run'] });
   assert.equal(r.k, 0, r.testo);
-  assert.deepEqual(r.lanci, [{ cartella: '/srv/functions', args: ['claude/x', '--dry-run'], pratica: '#910' }]);
+  assert.deepEqual(r.lanci, []);
   assert.deepEqual(r.scritture, []);
 });
 
