@@ -7,7 +7,8 @@
 
 - Niente Vite e niente script in linea: la CSP li blocca. Caratteri e video stanno nel pacchetto.
 - Accesso e partite online si tolgono dall'HTML.
-- Un modulo ponte offre la forma del suo server e la manda al main, che sceglie i modelli.
+- Un modulo ponte offre la forma del suo server e la manda al main. Il modello lo sceglie chi gioca dal
+  registro di Filo; il main applica politica, crediti e modello di partenza.
 
 **Perché.** Il codice del gioco ha regole sue: tenerlo uguale al suo repo permette di aggiornarlo.
 
