@@ -463,7 +463,8 @@ test('un ramo del server fidato per il registro si fonde sullo sha controllato, 
   const fidato = async () => ({ ok: true, registro: true, lavoroFidato: true, attesa: 'fusione_server', motivo: '' });
   const r = await giro({ docs: { p: doc('p') }, argv: ['worker/f1-20261012T090000Z', '--feedback', 'p', '--solo-server'], lavoroDelRamo: fidato });
   assert.equal(r.k, 0, r.testo);
-  assert.deepEqual(r.lanci.map((l) => l.args), [[`worker/f1-20261012T090000Z-verificato-${'c'.repeat(12)}`]]);
+  assert.deepEqual(r.lanci, [{ branch: 'worker/f1-20261012T090000Z', sha: 'c'.repeat(40), feedbackId: 'p' }]);
+  assert.match(r.testo, /Il cancello ha portato worker\/f1-20261012T090000Z su main di filo-security/);
   assert.match(r.testo, /Pratica #910 chiusa/);
 });
 
