@@ -13,6 +13,7 @@
   const TabColor = window.SN_TAB_COLOR;
   nuova.innerHTML = ICONS.plus(16);
   esci.innerHTML = ICONS.restore(14);
+  window.SN_FILA_SCHEDE.cimaAiPulsanti(document);
   nuova.dataset.tip = window.SN_FILA_SCHEDE.nomeNuova();
 
   let tokens = {};
