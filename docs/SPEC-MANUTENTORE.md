@@ -330,6 +330,13 @@ testo resta nello stato del feedback, e chi riprende nasce pulito (#2215; ogni
 altra nota invece arriva a chi riprende, e su un lavoro server lo tiene locale
 finché l'owner non la copre).
 
+**Un contenitore ripartito da solo non è un guasto** (#4028). Se la macchina è
+ripartita dopo l'ultimo passo del worker e la memoria non lo spiega, la veglia
+rilascia subito e il lavoro torna in coda dal suo ramo. Resta un guasto se la
+memoria c'entra, o alla seconda ripartenza di fila sullo stesso lavoro senza un
+esito in mezzo. Quante sono, in coda e in guasto, lo dice `npm run manutentore
+-- rapporti --sessioni`; un contenitore del manutentore stesso non si scusa.
+
 **Il no del controllo automatico dei comandi** (#3331). Quello della modalità
 automatica delle sessioni cloud va nei Ricevuti dell'owner, e `sblocca` non lo
 tocca: i no per sicurezza li guarda lui (D-511). Fa eccezione, e ferma il lavoro come un guasto, il no col motivo in un
