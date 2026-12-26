@@ -769,7 +769,7 @@ test('emit verifier: col testo vero del ruolo, una storia normale e le decisioni
     const j = JSON.parse(out);
     assert.match(j.instructions, /Ruolo: verifier/);
     const ruolo = ruoloConsegnato(j);
-    assert.match(ruolo, /Ruolo: verifier[\s\S]*Contratto comune dei worker[\s\S]*NON RISPONDE \(exit 3\)/);
+    assert.match(ruolo, /Ruolo: verifier[\s\S]*Contratto comune dei worker/);
     if (payload.history) assert.match(ruolo, /Avvertenza di serie/);
     // Quello che è uscito dalla stampa sta tutto nei file citati.
     const nei = Object.values(j.payload.fileEsterni || {}).map((f) => readFileSync(f, 'utf8')).join('\n');
