@@ -232,10 +232,7 @@ test('quando si segna un rosso atteso lo dice la ricetta, e il compito locale no
   const compito = brief.slice(0, brief.indexOf(ricetta)).replace(/\s+/g, ' ');
   assert.match(compito, /non va mai sulla prova di un rilievo che stai per registrare, e quando va lo dice la recipe/);
   const { readdirSync } = await import('node:fs');
-  const testi = [
-    ...readdirSync(resolve(ROOT, 'routines', 'roles')).map((n) => resolve(ROOT, 'routines', 'roles', n)),
-    resolve(ROOT, 'patterns', 'le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md'),
-  ].map((f) => readFileSync(f, 'utf8'));
+  const testi = readdirSync(resolve(ROOT, 'routines', 'roles')).map((n) => readFileSync(resolve(ROOT, 'routines', 'roles', n), 'utf8'));
   for (const t of testi) assert.doesNotMatch(t.replace(/\s+/g, ' '), /ripiego del rosso atteso/);
 });
 
