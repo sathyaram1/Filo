@@ -27,6 +27,14 @@ prompt, ma perché nessun messaggio e nessuno strumento gliela apre.
   chiede `campoSegreto` (`src/shared/campiSegreti.js`), e al modello arriva solo che il campo è riempito.
 - Il valore scritto dall'utente in un sito è della pagina: lì valgono le coperture della foto e l'oscuramento dei messaggi
   (`segretiCustoditi.js`). Una password corta o di una parola sola non si oscura: toglierebbe parole comuni ovunque.
+- Copiata dalla pagina e incollata da Filo in un'altra applicazione, il testo degli appunti lo legge l'utente nel
+  riquadro di conferma e basta: al modello arriva che gli appunti c'erano (`senzaAppunti` in
+  `src/shared/riquadroAltraApp.js`), e nella chat salvata resta la riga senza il testo e senza il bottone.
+
+**Che campo è.** Si pesano tutte le parole dell'etichetta e del nome interno (`src/shared/campoCredenziali.js`), mai la
+prima trovata: l'etichetta conta più del nome, una parola che raggruppa («address», «indirizzo») perde contro una precisa,
+e una che parla d'altro (nascita, IP, progetto, file) toglie il campo. Un nome nuovo di campo password va
+nell'elenco di `campiSegreti.js`, che è lo stesso che lo copre ai modelli.
 
 **Quando si salva.** Mai da soli: la domanda arriva se il modulo manca da quattro secondi dopo l'invio (una rotella lo
 nasconde anche quando la password è sbagliata), si ritira se il modulo torna, e si scrive al «Salva». Un clic che non
