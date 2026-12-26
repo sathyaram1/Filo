@@ -540,7 +540,7 @@
     if (v.azione === LUCE) out.push(voce('windowFrame', `Abbassa al ${v.a}%`, () => fai(v, null)));
     if (v.rimetti) out.push(voce('undo', `Rimetti al ${v.rimetti}%`, () => fai({ ...v, azione: LUCE, a: v.rimetti }, null)));
     if (v.azione === 'sospendi') out.push(voce('pause', 'Sospendi', () => fai(v, null)));
-    out.push(voce('help', 'Perché consuma?', domanda(perche(v))));
+    out.push(voce('help', 'Perché consuma?', domanda(perche(v), { daFuori: v.tipo === 'programma' })));
     return out;
   }
   function vociModalita() {
