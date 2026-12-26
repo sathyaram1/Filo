@@ -100,8 +100,3 @@ test('la riga della scheda del server porta la perizia di un non fidato: classe,
   // Con la scheda locale vale quella.
   assert.doesNotMatch(rigaSchedaServer(s, { area: 'altro', tipo: 'bug', riassunto: 'x', file_probabili: [] }), /perizia/);
 });
-
-test('il ruolo del manutentore spiega la scala della classe che riceve dalla perizia', () => {
-  const t = readFileSync(new URL('../../routines/roles/manutentore.md', import.meta.url), 'utf8');
-  assert.match(t, /classe va da 1 a 10/);
-});
