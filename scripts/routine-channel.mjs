@@ -1100,8 +1100,8 @@ export function righeCommitRestante(c) {
 }
 
 /**
- * Il ramo dell'app su origin prima di quello del server (#1914): la suite del server prova il ramo di Filo con lo stesso
- * nome com'è al momento della spinta, e un salvataggio mancato (gancio non partito, file nato da shell) la fa fallire.
+ * Il ramo dell'app su origin prima di quello del server (#1914): il cancello fonde le due parti insieme, e un salvataggio
+ * mancato (gancio non partito, file nato da shell) lascerebbe indietro quella dell'app.
  * Stessi passi del rilascio; la cartella di un altro biglietto, o di uno finito, non si tocca.
  * → { ok, skipped, branch, forced, reason, righe: [testo…] }: un `ok` falso ferma la spinta del server.
  */
