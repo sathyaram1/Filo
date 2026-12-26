@@ -5,10 +5,15 @@
 (function (global) {
   'use strict';
 
+  // L'unico tetto, per YouTube, per gli altri siti e per la descrizione che Filo dà di sé.
   const MAX_COMMENTI = 10000;
   // Solo nella pagina, per non far crescere senza fine il testo di un sito che continua a caricarne: ~200 pagine.
   const MAX_CARATTERI_PAGINA = 600000;
+  // Quanto si legge in una volta, nella copia e nella scheda aperta.
+  const LETTURA = { tetto: MAX_CARATTERI_PAGINA * 4, massimo: MAX_COMMENTI };
   const CLIC_PER_PASSO = 8;
+  const PANNELLI = 3;
+  const RIQUADRI = 3;
   const FINESTRE_OLTRE = 3;
 
   const Leggi = () => global.SN_COMMENTI_PAGINA;
