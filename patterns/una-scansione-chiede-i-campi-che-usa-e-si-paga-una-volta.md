@@ -5,7 +5,7 @@
 **Regola.** Chi legge una collezione intera dichiara i campi, conta con `runAggregationQuery` invece di scaricare, e
 stampa quanti documenti ha letto.
 
-- La prova a secco lascia una copia (`scripts/lib/copia-su-file.mjs`) che l'applicazione riusa solo se un confronto dice
+- La prova a secco lascia una copia (`scripts/lib/scansione-secco.mjs`) che l'applicazione riusa solo se un confronto dice
   che vale ancora; nel dubbio si rilegge.
 - Ciò che il database non sa filtrare si evita col conteggio: se i numerati sono quanti i totali, non c'è niente da fare.
 
