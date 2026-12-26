@@ -22,6 +22,7 @@
   const CAMPI = {
     filaTetto: { input: $('mgFilaTetto'), msg: $('mgFilaTettoMsg'), leggi: (v) => v.trim() },
     filaSogliaIncagliatoOre: { input: $('mgFilaSoglia'), msg: $('mgFilaSogliaMsg'), leggi: (v) => v.trim() },
+    gruppoCancello: { input: $('mgGruppoCancello'), msg: $('mgGruppoCancelloMsg'), leggi: (v) => v.trim() },
     filaEsclusi: { input: $('mgFilaEsclusi'), msg: $('mgFilaEsclusiMsg'), leggi: (v) => v.split('\n') },
   };
   const caselle = window.SN_CASELLE.crea();
