@@ -107,10 +107,10 @@ test('una raffica di richieste fa una rigenerazione sola, e la successiva ne fa 
 
 // #2097 — anche il tasto destro sulla zona di trascinamento arriva in pixel fisici: una conversione sola per i due.
 test('il tasto destro che arriva dal sistema passa dalla stessa conversione del clic soccorso', () => {
-  const src = readFileSync(join(ROOT, 'src', 'main', 'window.js'), 'utf8');
-  const da = src.indexOf("'system-context-menu'");
-  const pezzo = src.slice(da, src.indexOf('});', da));
-  assert.match(pezzo, /daSchermoABarra\(win,/);
+  const src = readFileSync(join(ROOT, 'src', 'main', 'clicNellaCornice.js'), 'utf8');
+  const da = src.indexOf("win.on('system-context-menu'");
+  const pezzo = src.slice(da, src.indexOf('\n  });', da));
+  assert.match(pezzo, /nellaBarra\(daFisico\(/);
   assert.doesNotMatch(pezzo, /getContentBounds/, 'una sottrazione senza conversione apre il menu lontano dal puntatore');
 });
 
