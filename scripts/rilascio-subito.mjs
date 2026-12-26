@@ -41,7 +41,7 @@ function main() {
     return;
   }
   for (const u of urgenti) console.log(`Da far uscire subito: ${u.sha.slice(0, 9)} ${u.oggetto}`);
-  execFileSync('gh', ['workflow', 'run', 'release.yml', '--ref', 'main', '-f', 'solo_urgenti=true'], { stdio: 'inherit' });
+  execFileSync('gh', ['workflow', 'run', 'release.yml', '--ref', 'main', '-f', 'solo_urgenti=true'], { stdio: 'inherit', windowsHide: true });
 }
 
 const eseguitoDirettamente = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
