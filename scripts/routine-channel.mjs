@@ -2457,7 +2457,7 @@ if (isMain) {
         // dei biglietti prima.
         const { readTicketSince } = await import('./lib/routine-ticket.mjs');
         rapporto = await generaRapporto({ role: ruolo, ticket: args[0], cwd: ROOT, since: readTicketSince(ROOT, { ticket: args[0] }) });
-        if (guasto && process.env[ENV_QUADRO_FERMO]) {
+        if ((guasto || seRipetuta) && process.env[ENV_QUADRO_FERMO]) {
           const { notaDelFermo } = await import('./lib/veglia-worker.mjs');
           const nota = notaDelFermo(process.env[ENV_QUADRO_FERMO]);
           if (nota) rapporto.notes = [...(Array.isArray(rapporto.notes) ? rapporto.notes : []), nota];
