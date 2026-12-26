@@ -2,7 +2,7 @@
 // La logica pura (query, semplificazione carte, TTL) è in SN_SCRYFALL_Q
 // (src/shared/scryfallQuery.js).
 //
-// Cache (§13.3):
+// Cache:
 //   - dati carta: permanenti per i campi statici, il PREZZO si considera
 //     stantio dopo PRICE_TTL_MS → chi vuole prezzi freschi passa maxAgeMs
 //   - simboli di mana (symbology): permanente (symbol → svg_uri; l'SVG lo
