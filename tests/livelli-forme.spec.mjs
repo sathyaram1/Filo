@@ -919,7 +919,7 @@ test('un lavoro anche sul server: ogni seguito del cancello del server detto in 
   }
 });
 
-test('il salto che passa dalla prova degli unit, o che torna alle routine, detto in italiano (#1502)', async ({ openTab }) => {
+test('il salto che torna alle routine, detto in italiano (#1502)', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page, [FB_BOCCIATO]);
   await page.evaluate((id) => window.__mgTest.openDetail(id), FB_BOCCIATO._id);
