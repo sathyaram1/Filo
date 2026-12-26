@@ -1273,7 +1273,7 @@ dicono gli esperimenti (§ 4.6).
 
 - La gestione del lavoro scrive una **curva**: quanti lavori insieme (N, § 12.2) in
   base alla quota usata e alle ore che mancano al rinnovo di ciascun account.
-  Il server la applica a ogni battito del pacemaker (10 minuti). La
+  Il server la applica a ogni battito del pacemaker (5 minuti). La
   gestione del lavoro non è sempre accesa, e a pieno ritmo la quota sale di circa
   1,4% l'ora (26/09: 662 $ in 21,5 ore).
 - **Niente tetto.** Bruciare una settimana costa solo un po' di efficienza, in
