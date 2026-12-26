@@ -745,7 +745,7 @@ describe('B — l’identità attesa esposta alla guardia', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 describe('E — un guasto non si traveste da giornata tranquilla', () => {
   // La distinzione "coda vuota ≠ coda illeggibile" (incidente #310+) vive nel
-  // SERVER dal ridisegno (docs/SPEC-RIDISEGNO-MAX.md §1): la coda si legge solo là,
+  // SERVER dal ridisegno: la coda si legge solo là,
   // functions/src/routine/queue.js + select.js. Qui resta il presidio locale.
   test('dispatch senza biglietto dichiara il guasto invece di scegliere da sé', () => {
     const src = sorgenteDispatch(ROOT);
