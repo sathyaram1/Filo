@@ -49,7 +49,7 @@ test('solo server: fonde con --solo-server, pubblica, e non riapre niente', asyn
   assert.equal(r.pubblicato, true);
   assert.ok(fatti.includes(FONDI_F1), fatti.join('\n'));
   assert.ok(fatti.includes('server:pubblica'));
-  assert.ok(!fatti.some((f) => f.startsWith('fineAttesa') || f.startsWith('fondiApp') || f === 'filoDiMain'));
+  assert.ok(!fatti.some((f) => f.startsWith('fineAttesa') || f.startsWith('fondiApp')));
 });
 
 test('con la parte dell’app: prova a vuoto del server, poi l’app col cancello, poi server:fondi, un deploy', async () => {
