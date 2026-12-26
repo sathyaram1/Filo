@@ -983,7 +983,7 @@
     chiave: 'una chiave di un servizio che custodisco',
     accesso: 'un token del tuo accesso a Filo',
     identita: "l'identità di questa copia di Filo",
-    portafoglio: 'la chiave del tuo portafoglio',
+    portafoglio: 'la chiave di Filo che uso per risponderti',
     feedback: 'la chiave che apre i feedback cifrati',
   });
   const LETTI = Object.freeze({
