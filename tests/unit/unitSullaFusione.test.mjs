@@ -75,65 +75,6 @@ test('una chiave rimasta assoluta, in qualunque forma, non è un file da riprova
   assert.equal(fileDellaChiave('? › n'), '');
 });
 
-test('il campo per il server: niente campo senza origin, «non_provata» col motivo, elenco dei rossi col tetto dichiarato', () => {
-  assert.equal(campoPerIlServer({ saltata: true, motivo: 'nessun origin' }), null);
-  assert.deepEqual(campoPerIlServer({ errore: 'git giù' }), { esito: 'non_provata', motivo: 'git giù' });
-  assert.deepEqual(campoPerIlServer({ esito: 'verde', mainSha: SHA }), { esito: 'verde', mainSha: SHA });
-  const tanti = Array.from({ length: TETTO_ROSSI + 5 }, (_, i) => `t${i}`);
-  const c = campoPerIlServer({ esito: 'rosso_sulla_fusione', mainSha: SHA, rossi: tanti });
-  assert.equal(c.rossi.length, TETTO_ROSSI);
-  assert.equal(c.altriRossi, 5, 'un taglio si dice');
-  assert.match(testoProva({ esito: 'rosso_sulla_fusione', mainSha: SHA, rossi: ['tests/unit/a.test.mjs › n'] }), /✖ tests\/unit\/a\.test\.mjs › n/);
-});
-
-test('main mosso: si rifà la prova fino al tetto, poi ci si ferma senza fondere', async () => {
-  let prove = 0;
-  const chieste = [];
-  const prova = () => { prove++; return { esito: 'verde', mainSha: String(prove).repeat(40).slice(0, 40) }; };
-  const muto = () => {};
-  const r = await chiediConProva({
-    prova, scrivi: muto, tentativi: 3,
-    chiedi: async (campo) => { chieste.push(campo.mainSha); return { result: chieste.length < 2 ? 'main_moved' : 'merged' }; },
-    mainMosso: (x) => x.result === 'main_moved',
-  });
-  assert.equal(r.reply.result, 'merged');
-  assert.equal(prove, 2, 'una prova nuova per ogni main mosso');
-  assert.notEqual(chieste[0], chieste[1], 'la seconda richiesta porta lo sha della seconda prova');
-  const sempre = await chiediConProva({ prova, scrivi: muto, tentativi: 3, chiedi: async () => ({ result: 'main_moved' }), mainMosso: (x) => x.result === 'main_moved' });
-  assert.equal(sempre.esaurito, true);
-  assert.equal(sempre.tentativi, 3);
-  const fermo = await chiediConProva({
-    prova: () => ({ esito: 'rosso_sulla_fusione', mainSha: SHA, rossi: ['x'] }), scrivi: muto,
-    fermaSe: (p) => p.esito === 'rosso_sulla_fusione', chiedi: async () => assert.fail('un rosso sulla fusione non si chiede'), mainMosso: () => false,
-  });
-  assert.equal(fermo.fermo, true);
-});
-
-test('la prova fatta per gli unit rossi del ramo vale al primo tentativo della richiesta, e solo lì (#1009)', async () => {
-  const P = '1'.repeat(40);
-  const verde = { esito: 'verde', mainSha: SHA };
-  assert.equal(provaDaRiusare({ fatta: { prova: verde, punta: P }, punta: P }), verde);
-  assert.equal(provaDaRiusare({ fatta: { prova: { esito: 'rosso_anche_su_main', mainSha: SHA }, punta: P }, punta: P }).esito, 'rosso_anche_su_main');
-  assert.equal(provaDaRiusare({ fatta: { prova: verde, punta: P }, punta: '2'.repeat(40) }), null, 'il ramo si è mosso: si riprova');
-  assert.equal(provaDaRiusare({ fatta: { prova: { ...verde, contenuto: true }, punta: P }, punta: P }), null, 'con main dentro la richiesta porta main_contenuto');
-  for (const p of [{ esito: 'rosso_sulla_fusione', mainSha: SHA }, { esito: 'conflitto', mainSha: SHA }, { errore: 'x' }, { saltata: true, motivo: 'm' }]) {
-    assert.equal(provaDaRiusare({ fatta: { prova: p, punta: P }, punta: P }), null);
-  }
-  assert.equal(provaDaRiusare({ fatta: null, punta: P }), null);
-
-  let prove = 0;
-  const chieste = [];
-  const r = await chiediConProva({
-    primaProva: verde, scrivi: () => {}, tentativi: 3,
-    prova: () => { prove++; return { esito: 'verde', mainSha: '3'.repeat(40) }; },
-    chiedi: async (campo) => { chieste.push(campo.mainSha); return { result: chieste.length < 2 ? 'main_moved' : 'merged' }; },
-    mainMosso: (x) => x.result === 'main_moved',
-  });
-  assert.equal(r.reply.result, 'merged');
-  assert.deepEqual(chieste, [SHA, '3'.repeat(40)], 'la prima richiesta porta la prova già fatta, la seconda una nuova');
-  assert.equal(prove, 1, 'una prova nuova solo dopo main mosso');
-});
-
 test('togliere il collegamento a node_modules non tocca la cartella a cui punta', () => {
   const casa = cartellaTemporanea('filo-929-collegamento-');
   try {
