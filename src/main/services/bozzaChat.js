@@ -17,9 +17,7 @@ const NUMERO_LUNGO = /\d(?:[\s.\-]?\d){5,}/;
 const PAROLA_MISTA = /(?=[^\s/.]*\p{L})(?=[^\s/.]*\d)[^\s/.]{8,}/u;
 function sembraSegreto(testo) {
   const t = String(testo || '');
-  if (ALTRI_NOMI.test(t) || NUMERO_LUNGO.test(t) || PAROLA_MISTA.test(t)) return true;
-  const P = globalThis.SN_PAVIMENTO;
-  if (P && P.NOME_DEL_TITOLO && new RegExp(P.NOME_DEL_TITOLO, 'iu').test(t)) return true;
+  if (NUMERO_LUNGO.test(t) || PAROLA_MISTA.test(t) || globalThis.SN_PAVIMENTO.nominaUnSegreto(t)) return true;
   // Un codice d'invito si riscatta dalla casella e al modello non arriva mai.
   const W = globalThis.SN_WALLET;
   if (W && W.codesFromInput && W.codesFromInput(t).length) return true;
