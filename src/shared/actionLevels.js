@@ -838,7 +838,7 @@
       campo: null,
       describe: (a) => {
         if (!a || !a.id) return 'Guardare le segnalazioni che hai mandato';
-        return [`Ritirare la segnalazione ${a._num ? `#${a._num} ` : ''}`, cit(a._titolo || 'senza testo'),
+        return [`Ritirare la segnalazione ${/^[\d.]+$/.test(a._num || '') ? `#${a._num} ` : ''}`, cit(a._titolo || 'senza testo'),
           '\nSe qualcuno ci sta lavorando, si ferma. Resta nel tuo elenco come «ritirata».'];
       },
       describeDone: (a) => {
