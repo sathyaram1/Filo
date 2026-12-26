@@ -69,10 +69,6 @@ function rigaSessione(s) {
 /** Un segnale non letto: il dettaglio su una riga, e le sessioni di una nata morta una per riga sotto. PURA. */
 export function righeSegnale(x) {
   const d = x && x.dettaglio;
-  // Una riga: i dettagli, più freschi, sono in testa allo stato, e in JSON il tetto li taglierebbe.
-  if (x && x.tipo === 'fusioni_ferme' && d && typeof d === 'object') {
-    return [`- ${unaRiga(x.id)} fusioni_ferme ${x.atMs ? new Date(x.atMs).toISOString() : ''} ${rigaFusioni(d)}`];
-  }
   const sessioni = d && typeof d === 'object' && Array.isArray(d.sessioni) ? d.sessioni : null;
   let resto = d;
   if (sessioni) {
