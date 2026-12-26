@@ -73,7 +73,8 @@ function scorriLaCopia({ segnale, avanzamento, tempo }) {
       if (fermi >= 10 || (fermi >= 3 && (!rete || rete.ferma(Date.now())))) { motivo = ''; break; }
       await pausa(p.premuti ? 500 : 350);
     }
-    const e = await nelMondo(`SN_COMMENTI_RACCOLTA.esito(document, ${STATO})`);
+    // `dove` nasce insieme al testo: una pagina che cambia mentre si legge non presta il suo indirizzo a un'altra.
+    const e = await nelMondo(`({ ...SN_COMMENTI_RACCOLTA.esito(document, ${STATO}), dove: location.href })`);
     // Un tasto che voleva portare la copia su un'altra pagina porta di solito alla prossima di commenti.
     return { ...e, pagine: [...(e.pagine || []), ...fermate], motivo };
   };
