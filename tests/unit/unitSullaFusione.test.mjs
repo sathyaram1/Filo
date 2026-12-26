@@ -768,8 +768,6 @@ createRequire(import.meta.url)(join(ROOT, 'src', 'shared', 'novitaFusione.js'));
 const NOVITA = globalThis.SN_NOVITA_FUSIONE.FILE;
 
 test('la prova e la regola condivisa nominano lo stesso registro', () => assert.equal(FILE_NOVITA, NOVITA));
-// Il registro eseguito vive in un altro contesto: i suoi elenchi non sono Array di qui per deepEqual.
-const dati = (src) => JSON.parse(JSON.stringify(registroDa(src)));
 const registroFinto = (blocchi) => `(function (global) {\n  'use strict';\n\n  const NOTES = [\n${blocchi.map(([version, features]) => [
   '    {', `      version: '${version}', date: '2026-11-01',`, '      features: [', ...features.map((r) => `        '${r}',`), '      ],', '      fixes: [],', '    },',
 ].join('\n')).join('\n')}\n  ];\n\n  global.SN_PATCH_NOTES = { NOTES };\n})(typeof globalThis !== 'undefined' ? globalThis : this);\n`;
