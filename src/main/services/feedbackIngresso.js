@@ -70,5 +70,5 @@ async function ritira(id) {
   return risposta(await chiama('feedbackRitira', { id: String(id || '') }));
 }
 
-globalThis.SN_FEEDBACK_INGRESSO = { invia, ritira };
-module.exports = { invia, ritira };
+globalThis.SN_FEEDBACK_INGRESSO = { invia, ritira, mittente };
+module.exports = { invia, ritira, mittente };
