@@ -59,7 +59,7 @@
     ["v", "pulsante", "", "https://airi.moeru.ai/settings/flux", "", "https://checkout.stripe.com/c/pay/cs_live_a1b2c3d4e5f6g7h8i9j0", "~"],
     ["v", "pulsante", "Coffee", "https://humanoit.com/nixie/", "", "https://checkout.stripe.com/c/pay/cs_live_b1b2c3d4e5f6g7h8i9j0", "~"],
     ["v", "pulsante", "Connect to Zoom", "https://classtracker.herokuapp.com/", "", "https://zoom.us/j/266842059", "~"],
-    ["v", "pulsante", "Go live", "https://softbutsavagelounge.com/community", "", "https://us05web.zoom.us/j/2290549178?pwd=jtlobZHOomLWvA7JbbWyX19iaODCY6.1&omn=86828267023", "~"],
+    ["v", "pulsante", "Go live", "https://softbutsavagelounge.com/community", "", "https://us05web.zoom.us/j/2290549178?pwd=x&omn=86828267023", "~"],
     ["v", "scelta", "Swahili", "https://tmero.com/", "", "https://teams.microsoft.com/l/meetup-join/19%3ameeting_ZTA2NDAyZTAtMTcwYy00YTVlLWI0YWEtODQ0NDAxNmM3YzRi%40thread.v2/0", "~"],
     ["v", "pulsante", "Join Teams meeting", "https://keshvadi.github.io/research/studyhub/", "", "https://teams.microsoft.com/l/meetup-join/19%3ameeting_OWZmNGU4NzQtZGJmMy00ZmE5LTgwZjMtMzRiNjZiYTllMTAy%40thread.v2/0", "~"],
     ["v", "pulsante", "Google Calendar", "https://eventownik.solvro.pl/", "Eventownik", "https://calendar.google.com/calendar/render?action=TEMPLATE&text=Wydarzenie&dates=20261201T170000Z", "~"],
