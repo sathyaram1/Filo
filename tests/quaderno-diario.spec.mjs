@@ -219,7 +219,9 @@ test('in chat: «dimentica» e «correggi» trovano la riga del diario quando la
     await expect.poll(() => sezione(app), { timeout: 15_000 }).toMatch(/\d+\/\d+: scritta la mail alla segreteria, prenotato il volo per Lisbona/);
     expect(await sezione(app)).not.toContain('relatore');
     await bolla(page, 'Corretta.');
-    expect(messaggio((await chiamateAlModello(app)).at(-1))).toContain('Il resto di quel giorno è rimasto');
+    const v0 = messaggio((await chiamateAlModello(app)).at(-1));
+    console.log('VISTO', v0.slice(v0.lastIndexOf('era la segreteria') - 200));
+    expect(v0).toContain('Il resto di quel giorno è rimasto');
   } finally { await ripristina(app); }
 });
 
