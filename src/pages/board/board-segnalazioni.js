@@ -178,7 +178,8 @@
       out.push({ label: 'Rimanda', run: () => { try { window.SN_FEEDBACK_UI?.open?.({ testo }); } catch (_) {} } });
     }
     // La conferma è sul pulsante della riga: dal menu partirebbe con un clic solo.
-    if (siRitira(v)) out.push({ label: 'Ritira', run: () => righe.get(v.id)?.chiediRitiro() });
+    // Se si può ritirare lo dice il main (`siRitira`, ritiroSegnalazione.js), con la regola di chi poi la ritira.
+    if (v.siRitira) out.push({ label: 'Ritira', run: () => righe.get(v.id)?.chiediRitiro() });
     out.push({ label: 'Togli dall’elenco', run: () => togliVoce(v.id) });
     return out;
   }
