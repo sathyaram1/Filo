@@ -56,8 +56,8 @@ export async function fusioniServer(dep, { prova = false } = {}) {
     daFondere.push({ num, id: p.feedbackId, ramo, app, appFusa: false });
   }
 
-  const fondi = (x, extra, env) => dep.esegui('node', ['scripts/server-fondi-pratica.mjs', x.ramo, '--feedback', x.id, ...extra],
-    Object.assign({ cwd: dep.radice, timeoutMs: 60 * 60_000 }, env ? { env } : {}));
+  const fondi = (x, extra) => dep.esegui('node', ['scripts/server-fondi-pratica.mjs', x.ramo, '--feedback', x.id, ...extra],
+    { cwd: dep.radice, timeoutMs: 60 * 60_000 });
   // Gli esiti di server:fondi che non sono una fusione. → true se la pratica è sistemata qui.
   const fermaSe = (x, r, prima = '') => {
     if (r.code === USCITA_SOLO_APP && x.app > 0 && !x.appFusa) {
