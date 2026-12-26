@@ -40,9 +40,8 @@
     'numero (di |del |della )?(cliente|tessera|utente|telefono|cellulare|contratto|matricola|socio)', '(customer|client|member|account|employee|student|user|login) ?(id|number|no|num|code)',
     'id (utente|cliente)', 'matricola|tessera|account|kundennummer|identifiant|dni|nif|nie', 'n[uú]mero de cliente', 'num[eé]ro (de )?client',
     'telefono|cellulare|phone|mobile|telefon|telephone'].join('|')})\\b`);
-  // Il campo di testo che è una password: quella che il sito mostra in chiaro, o che chiede così.
-  const PASSWORD = /password|passwd|passwort|kennwort|contrasena|passphrase|\b(pwd|mot de passe|senha|parola (d ordine|chiave))\b/;
-  const NON_PASSWORD = /\b(hint|suggerimento|domanda|question|reset|recupera\w*|dimenticat\w*|forgot)\b/;
+  // Un campo di testo che parla di password senza chiederla, o di un lasciapassare.
+  const NON_PASSWORD = /\b(hint|suggerimento|domanda|question|reset|recupera\w*|dimenticat\w*|forgot|(boarding|ski|bus|day|season|event|green|super) pass|pass (number|numero|id|type)|numero (del )?pass)\b/;
   const NUOVA = /\b(new|confirm|repeat|again|nuova|conferma|ripeti|neues|nouveau|confirmar)\b/;
   const CARTA = [
     ['carta.numero', /\b(card ?(number|num|no)|cc ?(number|num|no)|numero (della |di )?carta|credit ?card( number)?|kartennummer|num[eé]ro de carte|n[uú]mero de (la )?tarjeta|pan)\b/],
