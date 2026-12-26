@@ -8,6 +8,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import red.filo.app.aree.AREE
+import red.filo.app.comune.Area
 import red.filo.app.comune.Aree
 import red.filo.app.comune.Bozza
 import red.filo.app.comune.ComponentiAndroid
