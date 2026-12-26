@@ -171,14 +171,6 @@ function puntaDelServer(cartella) {
   try { return execFileSync('git', ['rev-parse', 'refs/remotes/origin/main'], { cwd: cartella, encoding: 'utf8' }).trim(); } catch (_) { return ''; }
 }
 
-/** main del server letto adesso da origin: sha, null se origin non si legge. */
-function mainRemotoServer(cartella) {
-  const r = gitEsito(dirname(cartella), ['ls-remote', 'origin', 'refs/heads/main']);
-  if (!r.ok) return null;
-  const sha = String(r.out).trim().split(/\s+/)[0] || '';
-  return /^[0-9a-f]{40}$/.test(sha) ? sha : null;
-}
-
 function deployDaGitHub(cartella) {
   return gitEsito(cartella, ['cat-file', '-e', 'refs/remotes/origin/main:.github/workflows/deploy.yml']).ok;
 }
