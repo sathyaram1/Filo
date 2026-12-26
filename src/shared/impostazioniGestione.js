@@ -134,6 +134,7 @@
       acceso('filaAccesa', 'Fila', 'Accesa, l\'ordine dei lavori lo dà la fila. Spenta, quello del manutentore.', { alias: ['fila accesa'] }),
       num('filaTetto', 'Tetto della fila', 1, S.FILA_TETTO_MAX, 'Oltre questo numero di lavori in fila il manutentore non ne aggiunge altri.'),
       base('filaSogliaIncagliatoOre', 'Incagliato dopo (ore)', { tipo: 'num', intero: false, unita: 'ore', min: 0.01, max: S.FILA_SOGLIA_MAX_ORE, aiuto: 'Dopo quante ore un lavoro che blocca gli altri viene segnalato.' }),
+      num('gruppoCancello', 'Lavori server provati insieme', S.GRUPPO_CANCELLO.min, S.GRUPPO_CANCELLO.max, 'Una suite sola per tutti, poi una fusione ciascuno. Con 1 passano uno alla volta.', { alias: ['gruppo del cancello', 'fusioni del server insieme'] }),
       base('filaEsclusi', 'File esclusi dal confronto', { tipo: 'elenco', aiuto: 'Due lavori che toccano questi file partono lo stesso. Una cartella finisce con «/».' }),
       giro('filaMinimo', 'Quanti lavori in fila cerca di tenere il manutentore: sotto, fa leggere altri feedback.'),
       giro('giroQuanti', 'Quanti feedback legge un giro di lettura.'),
