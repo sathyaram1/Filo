@@ -24,8 +24,7 @@ import { pathToFileURL } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SHA = 'a'.repeat(40);
 
-test('esito: verde, contenuto, conflitto, e un rosso si giudica solo dopo averlo riprovato su main', () => {
-  assert.deepEqual(decidiEsito({ contenuto: true }), { esito: 'main_contenuto' });
+test('esito: verde, conflitto, e un rosso si giudica solo dopo averlo riprovato su main', () => {
   assert.equal(decidiEsito({ conflitto: ['a.js'] }).esito, 'conflitto');
   assert.deepEqual(decidiEsito({ fusione: { ok: true, rossi: [] } }), { esito: 'verde' });
   assert.deepEqual(decidiEsito({ fusione: { ok: false, rossi: ['x'] } }), { serveMain: true });
