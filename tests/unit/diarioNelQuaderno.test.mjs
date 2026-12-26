@@ -66,7 +66,7 @@ function azzera({ giorno = null, correzione = riscritte, sulTratto = null } = {}
       return JSON.stringify({ ore, memorie: [] });
     },
   });
-  return { giorni, disco: () => readFileSync(join(cartella, 'filo', 'livelli.json'), 'utf8'), cartella };
+  return { giorni, correzioni, disco: () => readFileSync(join(cartella, 'filo', 'livelli.json'), 'utf8'), cartella };
 }
 async function dice(chat, testo, t) {
   await Chats.append(chat, { role: 'user', text: testo, ts: iso(t) });
