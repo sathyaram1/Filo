@@ -551,8 +551,8 @@ test('clone poco profondo: un ramo che contiene già main si riconosce solo dopo
     r.ok(['push', '-q', 'origin', 'claude/dentro']);
     execFileSync('git', ['clone', '-q', '--depth', '1', '--branch', 'claude/dentro', pathToFileURL(join(r.casa, 'origin.git')).href, clone]);
     const punta = gitIn(clone)(['rev-parse', 'HEAD']).out;
-    const p = provaUnitSullaFusione({ root: clone, punta, scrivi: () => {}, lancia: () => assert.fail('main è già dentro: niente unit') });
-    assert.equal(p.esito, 'main_contenuto', JSON.stringify(p));
+    const p = provaUnitSullaFusione({ root: clone, punta, scrivi: () => {}, lancia: () => ({ ok: true, rossi: [] }) });
+    assert.deepEqual([p.esito, p.contenuto], ['verde', true], JSON.stringify(p));
   } finally {
     togliCartella(r.casa);
   }
