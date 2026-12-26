@@ -18,11 +18,12 @@
     ORDINA_LISTA: 'Riordino la lista…',
     SVUOTA_CHAT: 'Preparo la conferma…',
     CARTE_MOSTRATE: 'Rileggo una lista di prima…',
+    APRI_RICERCA: 'Apro la ricerca su Scryfall…',
   };
   const ICONE = {
     CERCA_CARTE: '🔍', CARTE_DEI_MAZZI: '🗂', IMPOSTA_COMMANDER: '👑', IMPORTA_LISTA: '📋', AGGIUNGI_CARTE: '➕',
     IMPOSTA_BUDGET: '💶', CALCOLA_PROBABILITA: '🎲', TAGGA_CARTE: '🏷', VALUTA_CARTE: '⚖', ORDINA_LISTA: '↕',
-    SVUOTA_CHAT: '🧹', CARTE_MOSTRATE: '📜',
+    SVUOTA_CHAT: '🧹', CARTE_MOSTRATE: '📜', APRI_RICERCA: '🔗',
   };
   // Il riassunto del gomitolo («Ha cercato carte e aggiunto carte al mazzo»): i verbi di questi strumenti.
   const VERBI = {
@@ -38,6 +39,7 @@
     ORDINA_LISTA: () => 'riordinato la lista',
     SVUOTA_CHAT: () => 'chiesto di svuotare la chat',
     CARTE_MOSTRATE: () => 'riletto una lista',
+    APRI_RICERCA: () => 'aperto la ricerca su Scryfall',
   };
   const blocco = (box) => global.SN_DASH_ATTIVITA.create(box, { verbi: VERBI });
   const inCorso = (tipo) => IN_CORSO[String(tipo || '').toUpperCase()] || 'Lavoro sul mazzo…';

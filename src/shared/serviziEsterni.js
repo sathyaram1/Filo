@@ -493,9 +493,9 @@
     {
       id: 'scryfall-sito', nome: 'Il sito di Scryfall',
       base: ['https://scryfall.com/search'],
-      occasione: 'quando dai mazzi apri una ricerca su Scryfall',
+      occasione: 'quando dai mazzi apri una ricerca su Scryfall, o chiedi alla loro chat di aprirla',
       riceve: 'la ricerca della carta',
-      dove: ['src/pages/decks/decks.js'],
+      dove: ['src/shared/scryfallQuery.js'],
     },
     {
       id: 'chiave-tavily', nome: 'Il sito di Tavily',
