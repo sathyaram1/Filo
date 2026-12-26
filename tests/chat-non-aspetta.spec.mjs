@@ -118,6 +118,7 @@ test('saldo, computer, vettori e cambi muti per cinque secondi:il modello della 
   await app.evaluate(() => {
     const muto = () => new Promise((r) => setTimeout(() => r(null), 5_000));
     globalThis.SN_LIMITE_MAIN.leggi = muto;
+    globalThis.SN_FX.get = muto;
     globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(muto);
     globalThis.SN_SISTEMA_MAIN._perProve.invecchia(5 * 60 * 1000);
     globalThis.__prova.vettoriMs = 5_000;
