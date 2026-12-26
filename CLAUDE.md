@@ -183,14 +183,6 @@ si tolgono prima di consegnare. Si allarga un caso che c'è, prima di aggiungern
 uno. Il resto della regola si legge prima di scriverne una:
 `patterns/una-prova-resta-solo-se-ferma-un-guasto-che-conta.md`.
 
-**Eseguire non vuol dire lasciare una prova.** Resta nel repo solo quella che
-risponde in una riga a: «quale guasto che un utente noterebbe, o che tocca
-sicurezza, dati o soldi suoi, passerebbe inosservato senza?»; asserisce il
-**successo dal punto di vista dell'utente** e **senza il fix è rossa**. Le altre
-si tolgono prima di consegnare. Si allarga un caso che c'è, prima di aggiungerne
-uno. Il resto della regola si legge prima di scriverne una:
-`patterns/una-prova-resta-solo-se-ferma-un-guasto-che-conta.md`.
-
 **Prima di consegnare, la verifica te la fai tu**, con gli stessi criteri che
 userà chi ti verifica: **`routines/roles/_criteri-verifica.md`** (nelle routine
 li hai già nel ruolo), e correggi quello che trovi.
