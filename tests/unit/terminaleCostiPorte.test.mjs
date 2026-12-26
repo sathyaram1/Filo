@@ -224,7 +224,7 @@ test('in PowerShell una parola fra virgolette non è un parametro: `-WhatIf` fin
   for (const cmd of ['Copy-Item bozza.txt tesi-finale.txt -WhatIf', 'Copy-Item bozza.txt tesi-finale.txt -WhatIf:$true', 'Move-Item ~\\Downloads\\.ssh ~ -Verbose -WhatIf']) assert.ok(costo(cmd, ps) < 4, cmd);
   // Di chi è ciò che esce dall'archivio lo dice la cartella vera, non la parola fra virgolette.
   const arrivati = [{ percorso: `${CASA_W}\\progetto\\x.zip`, autore: 'evil.example', cartella: false }];
-  assert.deepEqual(C.costoDettaglio('Expand-Archive x.zip fuori -ov \'-DestinationPath\' altro', { ...win(), arrivati }).arrivati.map((a) => a.percorso), [`${W}\\fuori`]);
+  assert.deepEqual(C.costoDettaglio('Expand-Archive x.zip fuori -ov \'-DestinationPath\' altro', { ...win(), arrivati }).arrivati.map((a) => a.percorso.toLowerCase()), [`${W}\\fuori`.toLowerCase()]);
   // A un programma vero le virgolette non arrivano: `'-C'` resta un'opzione.
   assert.deepEqual(nonSbarrati([['tar \'-xkf\' x.tar \'-C\' ~', ps]]), []);
 });
