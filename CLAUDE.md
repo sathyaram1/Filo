@@ -246,9 +246,9 @@ npm start
 npm run test:unit          # logica pura, senza Electron
 npm run test:smoke         # smoke headless con screenshot
 npm test                   # SUITE COMPLETA (tests/suite-misura.json): NON si lancia a mano
-npm run finish:check       # vedi § Verifica
-npm run test:shoot         # foto della finestra reale
 ```
+
+Gli altri comandi stanno in § Verifica.
 
 Sul PC dell'owner `test:unit` corre solo i file che il ramo cambia, e gli spec
 arrivati da main non girano: il resto lo prova GitHub al finish.
