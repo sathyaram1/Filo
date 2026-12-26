@@ -97,6 +97,13 @@ function righeRebaseMancante(mancante, scartato, baseVecchia, server) {
   const testa = shas.length
     ? `**Il riallineamento non è su questo ramo.** Il report qui sotto dice di aver rifatto la base su \`main\` (${nominati}), ma la punta non contiene quel commit.`
     : '**Il riallineamento non è su questo ramo.** La punta poggia su una base di `main` più vecchia di commit che `main` aveva già quando è stata scritta: nessun rebase l\'ha toccata.';
+  if (scartato === 'punta' && server) {
+    return ['', testa,
+      'La punta è ancora il commit che aveva passato la verifica: nell\'app non c\'è niente da verificare, e i suoi controlli e le',
+      'sue prove dei giri non si rilanciano.',
+      ...righeParteServer(server),
+      'Nel riassunto scrivi anche che nell\'app il riallineamento non è arrivato sul ramo: il lavoro torna alla fusione, che lo rifà se serve.'];
+  }
   if (scartato === 'punta') {
     return ['', testa,
       'La punta è ancora il commit che aveva passato la verifica: in questo giro non c\'è niente da verificare, e i controlli',
