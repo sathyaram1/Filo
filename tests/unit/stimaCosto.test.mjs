@@ -78,6 +78,26 @@ test('crediti di un messaggio: listino × media prudente, poi × i token medi de
   assert.match(mio.testo, /token medi dei tuoi ultimi messaggi/);
 });
 
+// #3271: la cifra accanto all'interruttore era fissa e calcolata su un modello solo, e le Opzioni contavano una lettura.
+test('la corsia veloce costa quanto il suo modello, e cinque letture a messaggio quando Filo si prepara mentre scrivi', () => {
+  const reg = { pplx: { provider: 'openrouter', model: 'perplexity/pplx-decider-v1.2' }, jev: { provider: 'openrouter', model: 'typesafe/jev-1.14' } };
+  const listino = S.listinoDaCatalogo([
+    { id: 'perplexity/pplx-decider-v1.2', pricing: { prompt: '0.00000002', completion: '0' } },
+    { id: 'typesafe/jev-1.14', pricing: { prompt: '0.000000042', completion: '0' } },
+  ]);
+  const con = (n) => ({ modo: 'dollari', listino, chiamatePerUso: { [A.FILO_CHAT_CORSIA]: n } });
+  const stima = (nick, n) => S.valuta(A.FILO_CHAT_CORSIA, nick, reg, con(n));
+  const [spenta, accesa] = [stima('pplx', 1), stima('pplx', S.LETTURE_CON_BOZZA)];
+  assert.ok(Math.abs(accesa.usd - spenta.usd * S.LETTURE_CON_BOZZA) < 1e-12);
+  // Preferenze ne riceve una sola e dice tutte e due le cifre: da qualunque delle due parta, sono le stesse.
+  for (const bozza of [true, false]) assert.equal(S.corsiaAlMese(spenta, { bozza }), S.corsiaAlMese(accesa, { bozza }));
+  assert.equal(S.corsiaAlMese(accesa, { bozza: true }), 'circa 0,34 $ al mese');
+  assert.equal(S.corsiaAlMese(stima('jev', S.LETTURE_CON_BOZZA), { bozza: true }), 'circa 0,72 $ al mese');
+  assert.match(accesa.testo, /letto circa 5 volte.*Con 30 messaggi al giorno, circa 0,34 \$ al mese\.$/);
+  assert.match(spenta.testo, /circa 0,068 \$ al mese\.$/);
+  assert.doesNotMatch(spenta.testo, /volte/);
+});
+
 test('i token letti dalla cache del fornitore costano il prezzo della cache, se il listino lo dice', () => {
   let registro = {};
   for (let i = 0; i < 3; i++) registro = S.aggiungiCampione(registro, A.FILO_CHAT, { prompt: 10000, cached: 8000, completion: 0 });
