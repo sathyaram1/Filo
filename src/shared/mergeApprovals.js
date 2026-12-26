@@ -805,13 +805,6 @@
       card.appendChild(ria);
     }
 
-    var prova = provaNote(req, now);
-    if (prova) {
-      var pr = el('p', 'sn-mac-prova', prova.testo);
-      pr.title = prova.titolo;
-      card.appendChild(pr);
-    }
-
     var blocks = Array.isArray(req.blocks) ? req.blocks : [];
     // Aperte una volta, le voci restano aperte anche quando la card si ridisegna: la chiave è richiesta e commit.
     var chiave = String(req.id || '') + '@' + String(req.sha || '');
