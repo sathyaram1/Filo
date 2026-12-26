@@ -594,10 +594,17 @@ export async function veglia({
       }
     }
     const minuti = Math.round(g.fermoMs / 60000);
-    if (g.stato === 'fermo' || g.stato === 'chiuso') {
-      const chiuso = g.stato === 'chiuso';
-      const quadro = quadroDelFermo(s);
-      const a = (!chiuso && autopsia(s)) || {};
+    const chiuso = g.stato === 'chiuso';
+    const fermo = g.stato === 'fermo' || chiuso;
+    const morto = s && s.altroContenitore === true && !(s.processi > 0) && !chiuso ? autopsia(s) || {} : null;
+    const passoMs = morto ? ripartitoSottoIlWorker(s, morto.memoria) : NaN;
+    const ripartito = Number.isFinite(passoMs);
+    // Prima della soglia si rilascia solo sapendo che nella cartella non lavora nessuno.
+    if (fermo || (ripartito && s.processiLetti)) {
+      const visto = quadroDelFermo(s);
+      const a = morto || (!chiuso && autopsia(s)) || {};
+      const quadro = ripartito ? `${NOTA_RIPARTENZA} ${ora(a.memoria.avvioS * 1000)}. ${visto}` : visto;
+      const ripresa = ripartito && !memoriaCEntra(a.memoria, a.corsa || null) ? testoRipartenza({ memoria: a.memoria, corsa: a.corsa || null, passoMs }) : '';
       const guasto = testoGuasto({
         fermoMs: g.fermoMs, attesa: chiuso ? null : s.tracce && s.tracce.attesa, tracceViste: !!(s.tracce && s.tracce.viste), quadro, chiusoMs: chiuso ? s.chiusoMs : NaN,
         ultimo: ultimoStrumento(s.tracce), corsa: a.corsa || null, memoria: a.memoria || null,
