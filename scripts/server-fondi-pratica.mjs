@@ -422,8 +422,6 @@ export async function esegui(argv, deps = {}) {
       const prova = await of.annotaPratica(r.id, NOTE_FISSE.serverInizio({ ramo: a.ramo }), { bearer, dryRun: true });
       if (!prova.ok) { err(`La pratica ${chi} non porta un lavoro (${prova.motivo}): per un lavoro nuovo aprine una. Non ho toccato niente.`); return 3; }
     }
-    const figlio = { ...env, [PRATICA_ENV]: chi };
-    const lancia = deps.lancia || lanciaServer;
     // La parte dell'app già su main: questa è l'ultima. Altrimenti l'app può ancora arrivare, anche da un ramo che da
     // qui non si vede, e la pratica si chiude solo a parola (--solo-server), che resta scritta per chi arrivasse dopo.
     const ultima = serverUltimaParte({ parti: letta.parti, ramiApp });
