@@ -330,7 +330,7 @@ module.exports = function register(on, ctx) {
     try { await globalThis.SN_FEEDBACK_MINE?.ricordaId?.(feedbackId); } catch (_) {}
     try {
       await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({
-        id: feedbackId, feedbackId, testo: text, stato: 'inviata', num,
+        id: feedbackId, feedbackId, testo: text, stato: 'inviata', num, mittente,
         titolo: original.name ? `Ancora rotto: ${original.name}` : 'Ancora rotto',
       });
     } catch (_) {}
