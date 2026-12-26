@@ -1,7 +1,6 @@
-// Integrità del ramo nelle routine — spec: docs/ROUTINE-BRANCH-INTEGRITY.md
+// Integrità del ramo nelle routine.
 //
-// Ogni test corrisponde a un punto della spec (A/B/C/D/E) e alla sezione
-// "Verifica". Girano su repo git temporanei con un finto `origin` (un bare
+// Girano su repo git temporanei con un finto `origin` (un bare
 // repo): niente rete, niente Electron, millisecondi.
 //
 // Perché questi assert e non altri (CLAUDE.md § "Test che servono davvero"):
