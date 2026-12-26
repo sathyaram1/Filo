@@ -6,7 +6,6 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
-import { conFreno } from '../../scripts/lib/freno-letture.mjs';
 import { cartellaConteggi, nomeFile, FORMATO } from '../../scripts/conta-documenti.mjs';
 import { leggiParole } from '../../scripts/lib/db-argomenti.mjs';
 import * as interruttore from '../../scripts/db-manutenzione.mjs';
