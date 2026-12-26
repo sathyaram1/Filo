@@ -747,7 +747,7 @@ describe('unit rossi sul ramo da solo: decide la prova come arriverebbero su mai
     const unit = codice.indexOf("'run-unit-tests.mjs')], 'Controlli di logica'");
     const esito = codice.indexOf('esitoUnitDelRamo({ checkOnly, prova })', unit);
     assert.ok(unit > 0 && esito > unit);
-    assert.match(codice.slice(unit, esito), /const puntaProvata = shaProvato;\s*const prova = provaUnitSullaFusione\(\{ root: ROOT, punta: puntaProvata, ancheContenuto: true \}\);/);
+    assert.match(codice.slice(unit, esito), /provaUnitSullaFusione\(\{ root: ROOT, punta: shaProvato \}\);/);
     assert.match(codice.slice(esito, codice.indexOf('runSpecsALotti(blocking', esito)), /unitRossi = esito\.rosso;/);
   });
 });
