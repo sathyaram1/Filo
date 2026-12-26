@@ -206,12 +206,23 @@ function righeDiPrezzo(data) {
 // La stima di un uso di `action` col primo modello della catena che la funzione usa adesso (scelte dell'utente comprese):
 // la stessa cifra della pagina Modelli, per un'opzione che la mostra altrove. null se la funzione non ha un modello.
 async function stimaFunzione(action, { Defaults } = {}) {
-  const S = globalThis.SN_STIMA_COSTO;
-  const C = globalThis.SN_CONST;
+  const voce = await voceInUso(action);
+  return voce ? globalThis.SN_STIMA_COSTO.stima(action, voce, await contesto({ Defaults })) : null;
+}
+async function voceInUso(action) {
   const eff = await require('./impostazioniEffettive').getEffectiveSettings();
-  const ref = C.parseModelRefs(((eff && eff.models) || {})[action] || '')[0];
-  if (!ref) return null;
-  return S.stima(action, S.voceDi(ref, (eff && eff.modelRegistry) || {}), await contesto({ Defaults }));
+  const ref = globalThis.SN_CONST.parseModelRefs(((eff && eff.models) || {})[action] || '')[0];
+  return ref ? globalThis.SN_STIMA_COSTO.voceDi(ref, (eff && eff.modelRegistry) || {}) : null;
+}
+// L'id del modello che ognuna di queste funzioni usa adesso, per i documenti di trasparenza che lo nominano:
+// { funzione: id }, senza quelle che non ne hanno uno.
+async function modelliDi(azioni) {
+  const out = {};
+  for (const a of new Set(azioni)) {
+    const voce = await voceInUso(a).catch(() => null);
+    if (voce && voce.model) out[a] = voce.model;
+  }
+  return out;
 }
 
 // Un cambio di modello chiesto in chat (#819), prima della conferma: deve poter partire come dalla griglia delle
