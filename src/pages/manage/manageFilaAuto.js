@@ -42,6 +42,7 @@
     incagliati: 'Un lavoro partito da più ore della soglia che tiene i suoi file mentre altri lavori lo aspettano. È solo un avviso: il manutentore lo guarda, niente si ferma.',
     filaTetto: 'Oltre questo numero di lavori in fila il manutentore non ne aggiunge altri. Tu sì, senza tetto.',
     filaSogliaIncagliatoOre: 'Dopo quante ore un lavoro in corso che blocca altri lavori sui suoi file viene segnalato come incagliato.',
+    gruppoCancello: 'Quanti lavori del server, già pronti e col loro sì, si provano con una suite sola prima di fonderli uno dopo l’altro. Con 1 passano uno alla volta. Più sono, più ne escono a ogni giro; ma se uno è rosso il gruppo si riprova a metà finché lo trova, e un gruppo grande ci mette di più.',
     filaEsclusi: 'File in cui ogni lavoro aggiunge una riga, come il registro delle novità: due lavori che li toccano partono lo stesso, perché la fusione tiene le righe di tutti e due. Un percorso per riga; una cartella finisce con «/».',
   };
 
