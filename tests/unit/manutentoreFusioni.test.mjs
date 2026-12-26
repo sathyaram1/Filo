@@ -46,20 +46,12 @@ test('una fila che si muove piano apre lo stato: pronti, fusi nelle ultime ore, 
   assert.ok(righe.indexOf('Fermi sull’owner: 3.') > righe.findIndex((r) => r.includes('#3702')), 'i fermi vengono dopo');
 });
 
-test('quando scorrono è una riga sola; un server che non le misura dà il trattino, non «sì»', () => {
-  const bene = M.righeStato({ fusioni: { ...FERME, ferme: false, corsia: undefined, app: { ferma: false, pronti: 2, ultimaFusione: { minuti: 8, num: '#3800' } } }, fermiOwner: { riga: 'F' } });
-  assert.match(bene[0], /^Le fusioni scorrono: sì\. app scorre, ultima fusione 8 min fa \(#3800\), pronti 2;/);
-  assert.equal(bene[1], 'F');
-  assert.match(M.righeStato({})[0], /^Le fusioni scorrono: – /);
-  assert.match(M.righeStato({ fusioni: { nonLette: true } })[0], /^Le fusioni scorrono: – \(misura non letta\)/);
-  assert.match(M.righeStato({ fusioni: { ...FERME, misuratoMinuti: 45, misuraVecchia: true } })[0], /ATTENZIONE: misura di 45 min fa/);
-});
-
-test('il segnale delle fusioni ferme si legge in una riga, senza JSON tagliato', () => {
-  const tanti = Array.from({ length: 12 }, (_, i) => ({ num: `#${i}`, che: 'conflitto', minuti: 1, file: Array(5).fill('x'.repeat(200)) }));
-  const righe = M.righeStato({ segnali: [{ id: 'sg1', tipo: 'fusioni_ferme', atMs: Date.parse('2026-12-24T14:25:00Z'), dettaglio: { ...FERME, esiti: tanti } }] });
-  const sua = righe.filter((r) => r.startsWith('- sg1'));
-  assert.deepEqual(sua, ['- sg1 fusioni_ferme 2026-12-24T14:25:00.000Z Le fusioni scorrono: NO. app FERMA da 3 h, ultima fusione 3 h fa (#3425), pronti 80; server scorre, ultima fusione –, pronti 0.']);
+test('un numero che manca è un trattino, mai uno zero: server vecchio, misura non letta, conto dei fusi fallito, fila vuota', () => {
+  const NIENTE = 'Fusioni: pronti –; fusi nelle ultime 6 ore –, nelle ultime 24 –; il primo aspetta: –. La fila non è stata letta.';
+  assert.equal(M.righeStato({})[0], NIENTE);
+  assert.equal(M.righeStato({ fusioni: { nonLette: true, fusi: { ultime6Ore: null, ultime24Ore: null } } })[0], NIENTE);
+  assert.match(M.righeStato({ fusioni: { ...LENTE, pronti: 0, primo: null, daPiuTempo: null } })[0], /pronti 0; .* il primo aspetta: nessuno\.$/);
+  assert.match(M.righeStato({ fusioni: { ...LENTE, misuratoMinuti: 45, misuraVecchia: true } })[0], /ATTENZIONE: misura di 45 min fa/);
 });
 
 test('corsia: indica un lavoro o la libera, dice il rifiuto del server, e un numero storto non parte', () => {
