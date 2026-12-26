@@ -2396,7 +2396,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     vivo.turno = '';
     if (r?.ok) {
       return {
-        riga: r.raccolti ? `letti ${numero(r.raccolti)} commenti` : 'letto il testo della pagina fino in fondo',
+        riga: r.raccolti ? (r.raccolti === 1 ? 'letto 1 commento' : `letti ${numero(r.raccolti)} commenti`) : 'letto il testo della pagina fino in fondo',
         nota: `ho raccolto i commenti della pagina che avevi chiesto: te li rimando qui sotto come contenuto esterno, fra le marcature. ${r.nota}`,
         commenti: r.commenti,
       };
