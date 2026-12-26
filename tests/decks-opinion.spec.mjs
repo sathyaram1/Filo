@@ -276,7 +276,7 @@ test('auto-tag dalla chat: applica i tag e riusa la cache (carta, tag) in un alt
   await page.locator('.dk-msg-bot').last().locator('[data-add="crasher-1"]').click();
   await expect(page.locator('#deckCount')).toHaveText('2/100 carte');
 
-  // "tagga il mazzo con removal" (§7): il giudizio lo fa il SISTEMA in batch.
+  // "tagga il mazzo con removal": il giudizio lo fa il SISTEMA in batch.
   await page.fill('#chatInput', 'tagga il mazzo con removal');
   await page.press('#chatInput', 'Enter');
   await expect(page.locator('.dk-msg-bot').last()).toContainText('Ho taggato 1 carta');
@@ -294,7 +294,7 @@ test('auto-tag dalla chat: applica i tag e riusa la cache (carta, tag) in un alt
   await page.locator('.sn-select-pop .sn-select-option', { hasText: 'per tag' }).click();
   await expect(page.locator('#deckList .dk-group[data-group="removal"] .dk-row[data-card-id="bolt-1"]')).toBeVisible();
 
-  // Cache cross-mazzo (§7): in un SECONDO mazzo con le stesse carte, lo stesso
+  // Cache cross-mazzo: in un SECONDO mazzo con le stesse carte, lo stesso
   // tag si applica SENZA una nuova chiamata LLM (giudizi già in cache).
   const autotagCalls = await app.evaluate(() => globalThis.__calls.autotag);
   expect(autotagCalls).toBe(1);
