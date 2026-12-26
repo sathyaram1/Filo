@@ -34,8 +34,8 @@ non la lancia nessuno: gira in GitHub a ogni fusione su main.
   rilievo interno di livello 2 col titolo del caso. La registrazione manda al
   server anche l'elenco che `finish:check` ha visto su questo commit: con unit
   rossi del ramo il lavoro non passa e i rilievi non restano da parte, perché il
-  cancello lo rifiuterebbe; va al correttore. Per questo `finish:check` finisce
-  prima che registri.
+  cancello lo rifiuterebbe; va al correttore, o si ferma se il correttore quei
+  rossi li ha già avuti. Per questo `finish:check` finisce prima che registri.
 - Un rosso d'ambiente che nel file non c'è non lo aggiungi tu: è un rilievo,
   col caso e il motivo.
 - Nel contenitore delle routine `npx playwright test` si accende da solo lo
