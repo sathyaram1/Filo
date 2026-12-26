@@ -264,13 +264,12 @@
       }
     }
     const pieno = s.commenti.length >= MAX_COMMENTI || s.caratteri > MAX_CARATTERI_PAGINA;
-    const premi = pieno ? [] : tasti(doc, s);
-    for (const el of premi) {
-      s.premuti.set(el, s.commenti.length);
-      try { el.click(); } catch (_) {}
-    }
-    const mosso = pieno ? false : scorri(doc, s, ultimo);
-    return { raccolti: s.commenti.length, nuovi, premuti: premi.length, mosso, pieno };
+    if (pieno) return { raccolti: s.commenti.length, nuovi, premuti: 0, mosso: false, pieno };
+    const radici = Leggi().radiciDi(doc);
+    altrePagine(radici, s, nodi);
+    const daPremere = tasti(radici, s, { ultimo, nodi });
+    for (const el of daPremere) premi(el, s);
+    return { raccolti: s.commenti.length, nuovi, premuti: daPremere.length, mosso: scorri(doc, radici, s, ultimo), pieno };
   }
 
   // I commenti di molti siti (Disqus, giscus) stanno in un riquadro di un altro indirizzo, che la pagina non può leggere.
