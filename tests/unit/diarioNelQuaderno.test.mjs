@@ -44,6 +44,7 @@ function azzera({ giorno = null, correzione = riscritte, sulTratto = null } = {}
   Contesto.dimentica(null);
   Comp.azzera();
   const giorni = [];
+  const correzioni = [];
   Comp.imposta({
     cartella: () => join(cartella, 'filo'),
     livello: async () => ({ livello: 'default' }),
