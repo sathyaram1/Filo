@@ -1,7 +1,6 @@
 // La carta che mostra cosa c'è in una scheda quando il puntatore le passa sopra (#430): finestra figlia,
 // perché la shell non disegna sopra la pagina. Le foto arrivano PRIMA dell'hover e la carta le tiene decodificate.
-// Non fotografa niente (tabs/anteprime.js) e non decide quando comparire (shell.js). Regole: patterns/l-anteprima-di-una-scheda-si-scatta-prima-che-serva.md
-
+// Non fotografa niente (tabs/anteprime.js) e non decide quando comparire (shell.js).
 const path = require('node:path');
 const { BrowserWindow, nativeTheme, screen } = require('electron');
 const { hideForTests } = require('./test-window-mode');
