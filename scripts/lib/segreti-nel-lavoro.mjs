@@ -13,7 +13,7 @@ import { ENV_FILE, cartellaBiglietti, leggiFile, radiceCondivisa } from './bigli
  * Il filtro (grep -E) che decide se vale la pena di accendere node: largo, prende ogni biglietto e ogni forma di chiave.
  * L'hook di salvataggio ne ha una copia, perché bash non può leggerla da qui senza node: la sentinella le confronta.
  */
-export const FORSE_SEGRETI = '[A-Za-z0-9_-]{32,}|(sk-|sk_|pk_|rk_|gh[pousr]_|github_pat_|xox[baprs]-|AIza|AKIA|glpat-|tvly-)[A-Za-z0-9_-]{10}|PRIVATE KEY';
+export const FORSE_SEGRETI = '[A-Za-z0-9_-]{32,}|(sk-|sk_|pk_|rk_|gh[pousr]_|github_pat_|xox[baprs]-|AIza|AKIA|glpat-|tvly-|eyJ|[0-9]{8}:AA)[A-Za-z0-9_-]{10}|(M[CEHI][A-Za-z0-9+/]{4}|b3Blbn)[A-Za-z0-9+/]{14}|PRIVATE KEY|Private-Lines';
 
 const git = (root, args) => execFileSync('git', ['-c', 'core.quotePath=false', ...args], {
   cwd: root, encoding: 'utf8', maxBuffer: 1024 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
