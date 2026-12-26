@@ -159,7 +159,7 @@ test('la ricerca in chat produce una CardList e il toggle aggiunge la carta al m
   expect(searchReq, 'la ricerca Scryfall deve partire').toBeTruthy();
   expect(decodeURIComponent(searchReq)).toContain('id<=UR');
 
-  // Il nome in prosa [[Lightning Bolt]] è uno span hoverable (§3.5).
+  // Il nome in prosa [[Lightning Bolt]] è uno span hoverable.
   await expect(bubble.locator('.dk-prose-card')).toHaveText('Lightning Bolt');
 
   // Toggle "aggiungi al mazzo": la carta compare nella colonna centrale
