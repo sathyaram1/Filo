@@ -15,7 +15,7 @@ const semina = (app, cose) => app.evaluate(async (_e, cose) => {
   const C = globalThis.SN_COMPATTAZIONE;
   const alle = (g, h) => { const d = new Date(); d.setDate(d.getDate() - g); d.setHours(h, 0, 0, 0); return d.getTime(); };
   for (const [i, c] of cose.entries()) {
-    const chat = `diario-${i}`;
+    const chat = c.chat || `diario-${i}`;
     await globalThis.SN_FILO_CHATS.append(chat, { role: 'user', text: c.testo, ts: new Date(alle(c.giorniFa, c.h)).toISOString() });
     await globalThis.SN_FILO_CHATS.append(chat, { role: 'filo', text: 'Va bene.', ts: new Date(alle(c.giorniFa, c.h) + 4000).toISOString() });
   }
