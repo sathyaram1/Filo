@@ -23,7 +23,7 @@
 #   Ferma le derive e gli errori, non un'istanza determinata ad aggirarla (può
 #   cancellare il file di attesa). È voluto: qui il nemico è la deriva, non il
 #   sabotaggio. La garanzia vera sta fuori dalla sessione, nel controllo che
-#   rifiuta la transizione (§C) — questa guardia serve a far scoprire il
+#   rifiuta la transizione — questa guardia serve a far scoprire il
 #   disallineamento in pochi secondi invece che a fine lavoro.
 #
 # Exit 2 = blocca e riporta il messaggio all'istanza. Ogni altro esito = via
