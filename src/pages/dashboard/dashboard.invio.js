@@ -23,7 +23,7 @@ async function riscattaDallaChat(testo) {
 // testo porta un nome scelto da altri.
 async function submitMessage(text, { daModello = false, soloTesto = false, daFuori = false } = {}) {
   if ((!text && pendingImages.length === 0 && pendingFiles.length === 0 && !riferimenti.length && (soloTesto || !Rispondi.commenti())) || sending) return;
-  const c = soloTesto && text ? composizione(text) : prendiComposizione(text);
+  const c = soloTesto && text ? composizione(text, { daFuori }) :prendiComposizione(text);
   await inviaComposto(c, { daModello });
 }
 // Una domanda nata da un'app della colonna (#2407): mentre Filo risponde aspetta nel campo, se è vuoto.
