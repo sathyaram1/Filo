@@ -490,7 +490,9 @@
   function stimaSoglia({ soglia, base = parteFissaDiOggi(), prezzoChat, prezzoCompattazione, prezzoPer = (p) => p, uso = USO } = {}) {
     if (!prezzoChat || !prezzoCompattazione || !(soglia > 0) || !(base > 0)) return null;
     const { u, l, grezzo, spazio, ingresso } = ciclo({ soglia, base, uso });
-    const ogni = Math.max(1, Math.round(spazio / u.perMessaggio));
+    // Il costo sul rapporto intero: arrotondato, uno strumento in più lo farebbe scendere a scatti. La frase dice il tondo.
+    const messaggi = Math.max(1, spazio / u.perMessaggio);
+    const ogni = Math.round(messaggi);
     const pc = prezzoPer(prezzoCompattazione, ingresso);
     const unaCompattazione = ingresso * pc.prompt + u.uscitaCompattazione * pc.completion;
     const medio = Math.max(base, Math.min(l.soglia, base + grezzo + spazio / 2));
