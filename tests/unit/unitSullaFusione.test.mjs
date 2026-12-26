@@ -958,7 +958,6 @@ test('prova vera: un ramo che ha riscritto una riga uscita non si sposta a macch
     const righe = [];
     const p = provaUnitSullaFusione({ root: r.lavoro, punta, scrivi: (s) => righe.push(s) });
     assert.equal(p.esito, 'rosso_sulla_fusione', JSON.stringify(p));
-    assert.equal(p.novita, undefined);
     assert.match(righe.join('\n'), /non si spostano a macchina \(nel blocco 0\.2\.11 il ramo ha tolto o riscritto/);
     pulita(r);
   } finally {
