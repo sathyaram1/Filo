@@ -400,6 +400,12 @@ export function contoSessioni(rapporti) {
         contesti.set(ruolo, c);
       }
     }
+    // Il contenitore ripartito sotto il worker (#4028): lo dice il server, o la nota della veglia quando la memoria lo spiega
+    // e il guasto è partito da solo.
+    const inCoda = !!b.riavvio && b.riavvio.inCoda === true;
+    if (b.riavvio || (rep && Array.isArray(rep.notes) && rep.notes.some((n) => String(n).startsWith(`${NOTA_FERMO} ${NOTA_RIPARTENZA}`)))) {
+      out.ripartenze[inCoda ? 'inCoda' : 'guasti'] += 1;
+    }
     const falliti = Array.isArray(b.strumentiFalliti) ? b.strumentiFalliti : [];
     if (falliti.length) out.falliti.biglietti += 1;
     for (const f of falliti) {
