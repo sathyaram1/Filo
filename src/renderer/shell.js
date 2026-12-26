@@ -1121,7 +1121,8 @@
   const NOTIFS = (() => {
     let host = null;
     // Tetto alle carte a schermo: una raffica non spinge le più vecchie fuori dalla finestra. Quelle oltre il tetto
-    // non si buttano (#1477): aspettano dietro un «+N» che le mostra.    const MAX_STACK = 5;
+    // non si buttano (#1477): aspettano dietro un «+N» che le mostra.
+    const MAX_STACK = 5;
     // «+N» aperto: tutte a schermo finché sono più del tetto.
     let aperta = false;
     // Col puntatore sopra la pila (lo dice la vista che la disegna) i tempi aspettano: regola in avvisiTempo.js.
