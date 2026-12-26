@@ -81,7 +81,7 @@ describe('A — nomi di branch unici per tentativo', () => {
   });
 
   test('un lavoro nuovo nasce dalla linea principale, dal suo tentativo precedente o dal ramo legato (niente basi feature/N)', () => {
-    // I sotto-feedback e il Modello B sono aboliti (docs/SPEC-RIDISEGNO-MAX.md §1):
+    // I sotto-feedback e il Modello B sono aboliti:
     // se preferredBase o le basi feature/* riappaiono, questo diventa rosso.
     const src = sorgenteDispatch(ROOT);
     assert.ok(!src.includes('preferredBase'), 'dispatch non deve più calcolare basi dal numero del feedback');
