@@ -229,7 +229,7 @@ export function usageText() {
     '                         con livello e sede davanti ([2i] …, [1i] …; [e] … senza livello = esterno; [1i?] = chiede una decisione,',
     '                         [2i?!] = una scelta difficile da disfare; ognuna porta la sua domanda: --domanda con',
     '                         una, o un elenco nell\'ordine dei rilievi col «?»);',
-    '                         --rosso-server: un caso delle prove del server rosso sul ramo e verde su main;',
+    '                         --rosso-server: un caso delle prove del server rosso sul ramo unito a main e verde su main;',
     '                         le quadre col livello dentro sono SEMPRE un rilievo: nel',
     '                         riassunto il livello si cita a parole («il livello 2»);',
     '                         l\'esito lo calcola il server e lo stampa qui: LEGGILO',
