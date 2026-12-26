@@ -32,7 +32,7 @@ const SCRITTI_DA_FILO = `avviso_crediti invito_prodotti_google prodotti_google_r
   appunti_non_scritti toast_cut_failed toast_not_an_address_save crediti_finiti tetto_automatiche pesi_aperti_violati
   fornitore_escluso non_dal_produttore accesso_non_riuscito mazzi_non_riuscito dati_illeggibili dati_non_salvati
   segnalazione_non_partita aggiornamento_non_avviato scheda_da_altro_paese editor_non_salvato titolo_non_generato
-  comando_sistema_non_riuscito tts_model_fallback tts_model_fallback_nokey`.split(/\s+/);
+  comando_sistema_non_riuscito tts_model_fallback tts_model_fallback_nokey copia_troppo_grande`.split(/\s+/);
 
 test('ogni tipo di avviso dice se la sua frase porta un nome scelto da altri', () => {
   const tipi = globalThis.SN_CONTATORI_FINESTRA.tipiNotifica();
