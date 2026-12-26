@@ -309,4 +309,8 @@ test('i comandi stanno in package.json e la guida li nomina', () => {
     assert.equal(scripts[nome], `node scripts/${file}.mjs`);
     assert.match(guida, new RegExp(`npm run ${nome}`), nome);
   }
+  const date = [...guida.matchAll(/`npm run (db:date\S*)(?: -- ([^`]*))?`/g)];
+  assert.deepEqual(date.map((d) => d[1]), ['db:date', 'db:date'], 'un comando solo scrive le date');
+  for (const [, , parole = ''] of date) assert.equal(argomentiDate(parole.split(' ').filter(Boolean)).errore, undefined, parole);
+  assert.equal(argomentiDate(date[1][2].split(' ')).scrivi, true, 'le parole della guida scrivono davvero');
 });
