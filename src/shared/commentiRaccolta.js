@@ -273,20 +273,26 @@
   }
 
   // I commenti di molti siti (Disqus, giscus) stanno in un riquadro di un altro indirizzo, che la pagina non può leggere.
+  // Si riconosce dal servizio o dal posto: un riquadro grande dentro la sezione dei commenti.
+  const SERVIZI = /disqus|comment|giscus|utteranc|hyvor|remark42|cusdis|coral|viafoura|spot\.im|openweb|vuukle/i;
+  const NON_COMMENTI = /captcha|turnstile|doubleclick|googlesyndication|adservice|\/ads?[/?]/i;
   function riquadri(doc) {
-    const out = [];
-    for (const f of doc.querySelectorAll('iframe')) {
+    const out = new Set();
+    const L = Leggi();
+    for (const f of L.cercaIn(L.radiciDi(doc), 'iframe')) {
       const u = String(f.src || '');
-      if (/^https?:/i.test(u) && /disqus|comment|giscus|utteranc|hyvor/i.test(u)) out.push(u);
+      if (!/^https?:/i.test(u) || NON_COMMENTI.test(u) || L.vicinoSopra(f, (p) => p.tagName === 'FORM')) continue;
+      const r = f.getBoundingClientRect();
+      if (SERVIZI.test(u) || (r.width >= 200 && r.height >= 100 && L.vicinoSopra(f, L.contenitore))) out.add(u);
     }
-    return out.slice(0, 3);
+    return [...out].slice(0, RIQUADRI);
   }
 
   function esito(doc, stato) {
     const righe = stato.righe ? [...stato.righe] : [];
     return {
       commenti: stato.commenti || [], totale: stato.totale || '', titolo: String(doc.title || ''),
-      testo: stato.commenti && stato.commenti.length ? '' : righe.join('\n'), riquadri: riquadri(doc),
+      testo: stato.commenti && stato.commenti.length ? '' : righe.join('\n'), riquadri: riquadri(doc), pagine: [...(stato.pagine || [])],
     };
   }
 
