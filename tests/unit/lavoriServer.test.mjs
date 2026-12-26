@@ -133,7 +133,7 @@ test('la busta del server passa il segno `lavoroServer` ai ruoli che lavorano, m
   assert.equal(serverCtx({ role: 'secaudit' }, busta).lavoroServer, undefined);
 });
 
-test('#2500: il primo lavoro di un fidato riceve il server «se serve»: niente clone se resta nell’app, niente ripresa se lo tocca', () => {
+test('#2500: il primo lavoro di un fidato riceve il server «se serve»: un paragrafo in più davanti alle istruzioni intere', () => {
   const busta = { payload: { feedback: { text: 'x' }, lavoroServer: { repo: 'sathyaram1/filo-security', seServe: true } } };
   assert.deepEqual(serverCtx({ role: 'new-work' }, busta).lavoroServer, { repo: 'sathyaram1/filo-security', seServe: true });
   const certo = testoLavoroServer({ clone: '/home/user/filo-security' });
