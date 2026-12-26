@@ -1,5 +1,4 @@
 // Le sessioni delle routine compattano a circa 400 mila token, sotto-agenti compresi, e dopo sanno rileggersi (#2792).
-// Il manutentore divide prima di far partire un lavoro sopra il tetto. Rosso se una delle due metà sparisce.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
