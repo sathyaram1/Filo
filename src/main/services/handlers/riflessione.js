@@ -9,7 +9,7 @@ module.exports = function register(on, ctx) {
   Riflessione.imposta({ annuncia: (ids) => ctx.broadcastToFiloPages({ type: MSG.CAMBI_AGGIORNATI, ids }) });
 
   on(MSG.FILO_BARRA, soloFilo(async (msg) => {
-    await require('../accaduti').barra({ testo: msg.testo, dove: msg.dove, risultati: msg.risultati });
+    await require('../accaduti').barra({ testo: msg.testo, dove: msg.dove, risultati: msg.risultati, chat: msg.chat });
     return { ok: true };
   }));
 
