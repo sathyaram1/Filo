@@ -53,7 +53,7 @@
   });
   const nomiNellAvviso = (tipo) => (Object.hasOwn(AVVISI_COI_NOMI, String(tipo)) ? AVVISI_COI_NOMI[tipo] : '');
 
-  const CAMPI_NOME = ['nome', 'dispositivo', 'rete', 'ssid', 'indirizzo', 'candidati'];
+  const CAMPI_NOME = ['nome', 'dispositivo', 'rete', 'ssid', 'indirizzo', 'programma', 'uscita', 'microfono', 'candidati'];
   // `titolo` ed `etichetta`: il titolo della pagina e il testo del pulsante che il main ha trovato, con le loro parole
   // nella riga. Il titolo di una conversazione non è di un sito. `esitoSistema`: la risposta di una porta del sistema.
   function nomiNellAzione({ nome, parametri, esito, titolo, etichetta, esitoSistema } = {}) {
