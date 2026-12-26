@@ -277,7 +277,7 @@
     FILO_CHAT_CORSIA: 'filo_chat_corsia',
     // §3.2 — re-rank LLM dei top-K risultati della ricerca semantica.
     FILO_TAB_SEARCH: 'filo_tab_search',
-    // Deck builder (§3-§4): traduce query secche o frasi in query Scryfall o selezione da un
+    // Deck builder: traduce query secche o frasi in query Scryfall o selezione da un
     // altro mazzo. Output JSON tipizzato.
     DECKS_CHAT: 'decks_chat_ai',
     // Chat pura (#1381): una conversazione isolata col modello scelto per lei. Il modello di questa funzione è solo
