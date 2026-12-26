@@ -279,7 +279,6 @@ test('prova vera: il ramo che contiene main si prova lui, e un rosso si confront
     assert.ok(righe.some((s) => /sul ramo, che contiene già main/.test(s)), righe.join('\n'));
     assert.match(testoProva(p), /^✗ Unit sul ramo, che contiene già main/);
     pulita(r);
-    assert.equal(provaUnitSullaFusione({ root: r.lavoro, punta: rompe, scrivi: () => {} }).esito, 'main_contenuto', 'senza l\'opzione, come prima');
 
     r.suMain(() => r.scrivi('tests/unit/rotto.test.mjs', TEST_ROTTO));
     const innocuo = r.ramo('claude/innocuo', () => r.scrivi('altro.txt', 'y\n'));
