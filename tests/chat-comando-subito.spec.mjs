@@ -63,6 +63,7 @@ async function prepara(app, { giri = [], corsia = null, vettoriMs = 0 } = {}) {
         if (nome === 'i_nessuna') p = corsia.intenzione ? 0.02 : 0.95;
         else if (nome === `i_${corsia.intenzione}`) p = 0.98;
         else if (nome === 'r_ricordi') p = corsia.ricordi ?? 0.02;
+        else if (nome.startsWith('r_almeno_')) p = Number(nome.slice(9)) <= (corsia.cose ?? 1) ? 0.99 : 0.01;
         else if (nome.startsWith('f_')) p = (corsia.famiglie || []).includes(nome.slice(2)) ? 0.98 : 0.02;
         answers[nome] = { type: 'noul', noul: p };
       }
