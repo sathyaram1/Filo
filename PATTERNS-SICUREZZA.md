@@ -30,3 +30,4 @@ dentro un sito. Stessa forma e stessi tetti di [`PATTERNS.md`](PATTERNS.md), che
 - **[Il computer si comanda con script fissi, e i parametri stanno nell'ambiente](patterns/il-computer-si-comanda-con-script-fissi.md)** — I nomi si risolvono contro l'elenco vero; chat e tasti, stessa porta.
 - **[Leggere in blocco i file dell'utente: il cloud resta nel cloud](patterns/leggere-in-blocco-i-file-dell-utente-il-cloud.md)** — Su Mac niente Documenti, Scrivania e Download prima di una richiesta.
 - **[Una somma su meno di cinque copie non dice il numero](patterns/una-somma-su-meno-di-cinque-copie-non-dice-il-numero.md)** — Si scrive «meno di 5», e la soglia la applica il main.
+- **[I segreti salvati escono solo nel campo scelto](patterns/i-segreti-salvati-escono-solo-nel-campo-scelto.md)** — Un gesto, sull'origine esatta letta dal main; mai da un'azione della chat, mai verso un modello.
