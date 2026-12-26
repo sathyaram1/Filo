@@ -42,9 +42,32 @@
   });
   const domandaDi = (cosa) => `Il messaggio chiede all'assistente di ${cosa}?`;
 
+  // Quante cose chiede il messaggio (#3760): con le azioni fatte dice se ne resta una. In mezzo alle due soglie decide la
+  // regola sulle parole (SN_AUTO_FEEDBACK.domandaOltreAlComando). Misura: scripts/lib/casi-cose-chieste.json.
+  const SI_COSE = 0.95;
+  const NO_COSE = 0.1;
+  const A_PAROLE = Object.freeze({
+    domanda: 'Oltre a un comando da eseguire, il messaggio chiede anche una risposta a parole?',
+    criteri: Object.freeze({
+      true: 'C\'è un comando, e in più una domanda, un calcolo, una spiegazione, un consiglio, una ricetta, una barzelletta, un testo '
+        + 'da scrivere o un elenco, da dare come risposta in chat.',
+      false: 'Chiede soltanto uno o più comandi da eseguire sul computer, anche con il motivo per cui li chiede, un saluto o un grazie; '
+        + 'oppure chiede soltanto una risposta.',
+    }),
+  });
+  const QUANTE = Object.freeze({ 2: 'due', 3: 'tre', 4: 'quattro' });
+  const almeno = (parola) => noul(`Il messaggio chiede all'assistente almeno ${parola} cose diverse da fare?`, {
+    true: `Le cose chieste, contate una per una, sono ${parola} o più: comandi diversi, siti diversi da aprire, sveglie o timer diversi, `
+      + 'domande o testi da scrivere.',
+    false: `Le cose chieste sono meno di ${parola}. Non sono un'altra cosa: il resto di un orario o di una durata («le 7 e un quarto», «le 6 e 30», `
+      + '«un\'ora e venti»), più qualità della stessa cosa («blu e nero», «piccola e trasparente»), più oggetti di un comando solo («chiudi '
+      + 'le schede di amazon e ebay», «blocca le pubblicità e i popup»), cosa cercare o ricordare, il motivo per cui lo chiede, un saluto o un grazie.',
+  });
+
   const noul = (instructions, criteria) => ({ type: 'noul', instructions, criteria: { ...criteria } });
   function domande() {
-    const out = { r_ricordi: noul(RICORDI.domanda, RICORDI.criteri) };
+    const out = { r_ricordi: noul(RICORDI.domanda, RICORDI.criteri), r_parole: noul(A_PAROLE.domanda, A_PAROLE.criteri) };
+    for (const [n, parola] of Object.entries(QUANTE)) out[`r_almeno_${n}`] = almeno(parola);
     for (const [f, cosa] of Object.entries(FAMIGLIE)) out[`f_${f}`] = noul(domandaDi(cosa), CRITERI_FAMIGLIA);
     return out;
   }
