@@ -109,8 +109,7 @@ Nessuno di noi ha un Mac o un Linux desktop: le regole valgono mentre scrivi.
   'win32')` senza l'altro lato è un buco.
 - **La shell e le ricette dei pacchetti** (`build.mac`, `build.linux`, gli script
   `after-pack-*`, i lavori `release-mac`/`release-linux`) si toccano solo dopo
-  aver letto `patterns/mac-e-linux-si-rompono-in-silenzio.md`, che racconta
-  anche tutto il resto.
+  aver letto `patterns/mac-e-linux-si-rompono-in-silenzio.md`.
 
 Sentinelle: `tests/unit/macSupport.test.mjs` e `tests/unit/linuxSupport.test.mjs`
 (una regola nuova si aggiunge lì). Nessuna prova dice che l'app si apra su un
