@@ -104,6 +104,20 @@ test('i valori scritti a parole, e quelli che non si aggiustano in silenzio', ()
   assert.deepEqual(G.normalizza(voce('filaEsclusi'), 'togli a.js', { attuale: ['a.js', 'b.js'] }).valore, ['b.js']);
 });
 
+test('la soglia del conto Google si trova, prende euro e centesimi, e si toglie (#2824)', async () => {
+  for (const detto of ['soglia Google', 'la soglia del conto Google', 'Soglia Google, €/giorno', 'googleSogliaGiorno']) assert.equal(G.trova(detto).voce?.chiave, 'googleSogliaGiorno', detto);
+  assert.equal(G.trova('allarme di spesa').voce?.chiave, 'costiTettoGiorno', 'quella in dollari resta la sua');
+  const v = voce('googleSogliaGiorno');
+  for (const x of [2.5, '2,5', '2.5', '2,5 €', '€ 2,50', '2,5 euro', '2,5 EUR']) assert.equal(G.normalizza(v, x).valore, 2.5, String(x));
+  for (const x of ['2,555', '0', -1, '2,5 $', 'poco']) assert.equal(G.normalizza(v, x).ok, false, String(x));
+  stato.caps.googleSogliaGiorno = null;
+  const { a, esegui } = await chiedi({ chiave: 'soglia google', valore: '2,5 euro' });
+  assert.match(AL.describe(a), /Soglia Google, €\/giorno → 2,5 €[\s\S]*Adesso: nessuna soglia, nessun allarme/);
+  assert.equal((await esegui()).output.dopo, '2,5 €');
+  await (await chiedi({ chiave: 'soglia google', valore: 'togli' })).esegui();
+  assert.deepEqual(scritture, [{ type: MSG.AUTOMATION_CAPS_SET, googleSogliaGiorno: 2.5 }, { type: MSG.AUTOMATION_CAPS_SET, googleSogliaGiorno: false }]);
+});
+
 test('il riquadro mostra il valore di adesso e quello nuovo, e il sì scrive coi messaggi della pagina', async () => {
   const { a, no, esegui } = await chiedi({ chiave: 'tetto elargibile', valore: '15 dollari' });
   assert.equal(no, null);
