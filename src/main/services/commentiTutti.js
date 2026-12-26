@@ -255,7 +255,7 @@ async function raccogli(url, { wc, indirizzoScheda, incognito, analizza, segnale
   }
   const con = !incognito && (await dip.accessi()) === 'con';
   const [copia, qui] = await Promise.all([
-    dallaCopia(url, { con, segnale, avanzamento, analizza }), giaNellaScheda(wc, (dove) => stessoPosto(url, dove)),
+    dallaCopia(url, { con, segnale, avanzamento, analizza }), giaNellaScheda(wc, (dove) => stessoPosto(indirizzoScheda || url, dove)),
   ]);
   // Un sito pericoloso non si legge nemmeno dalla scheda, come ogni altra pagina.
   if (copia.errore === 'pericoloso') return copia;
