@@ -99,7 +99,7 @@
       const raw = await storage()?.getRaw(key(), []);
       if (Array.isArray(raw)) {
         queue = raw
-          .filter((x) => x && x.payload)
+          .filter((x) => x && (x.payload || x.ritiro))
           .map((x) => ({
             id: x.id || `fb_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
             payload: x.payload,
