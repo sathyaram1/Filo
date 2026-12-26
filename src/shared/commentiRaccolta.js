@@ -62,6 +62,12 @@
     return { commenti, nuovi };
   }
 
+  // Un'altra pagina di commenti va in fondo: con quella già letta può avere in comune solo i commenti in evidenza.
+  function accoda(prima, letti) {
+    const noti = new Set(conChiavi(prima).map(([k]) => k));
+    return prima.concat(conChiavi(letti).filter(([k]) => !noti.has(k)).map(([, c]) => c));
+  }
+
   // ── Nella copia nascosta ──────────────────────────────────────────────────────────────────────────────────────────
   const VERBO = /\b(mostra|vedi|visualizza|carica|leggi|espandi|altr[ieo]|show|view|load|more|see|read|expand|ver|cargar|más|mostrar|voir|afficher|charger|plus|weitere|mehr|anzeigen|laden)\b/i;
   const COSA = /comment|repl(y|ies)|rispost|répons|respuest|comentario|kommentar|antwort/i;
