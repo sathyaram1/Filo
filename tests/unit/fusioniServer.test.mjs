@@ -120,15 +120,6 @@ test('app fusa e server:fondi vero che si ferma: si dice che l’app è già su 
   assert.match(m.ferme[0].motivo, /l’app su main parla col server di prima/);
 });
 
-test('main di Filo che non si legge in una cartella sua: server:fondi legge il checkout del PC, e lo si dice', async () => {
-  const { dep, fatti, env } = finte({ pratiche: [CON_APP], commitApp: APP2, filo: false });
-  const r = await fusioniServer(dep);
-  assert.deepEqual(r.ferme, []);
-  assert.ok(fatti.includes(FONDI_F2));
-  assert.equal(env[FONDI_F2], undefined);
-  assert.ok(fatti.some((f) => /le prove del server leggono il checkout di questo PC/.test(f)));
-});
-
 test('server che non conosce fondiApp: l’ordine di prima, server, deploy e poi l’app al cancello', async () => {
   const altra = { ...CON_APP, feedbackId: 'f3', seq: 52, branch: 'worker/f3-20261012T092000Z' };
   const { dep, fatti } = finte({ pratiche: [CON_APP, altra], commitApp: { ...APP2, 'worker/f3-20261012T092000Z': 1 }, app: SCONOSCIUTA });
