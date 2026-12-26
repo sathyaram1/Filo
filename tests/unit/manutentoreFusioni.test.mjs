@@ -33,12 +33,11 @@ const LENTE = {
   misuratoMinuti: 2, corsia: { num: '#3754', minuti: 20 },
 };
 
-test('le fusioni ferme aprono lo stato, prima dei fermi sull’owner: da quando, causa, testa, esiti coi file e le prove', () => {
-  const righe = M.righeStato({ fusioni: FERME, fermiOwner: { riga: 'Fermi sull’owner: 3.' } });
+test('una fila che si muove piano apre lo stato: pronti, fusi nelle ultime ore, da quanto aspetta il primo; sotto, gli esiti coi file e le prove', () => {
+  const righe = M.righeStato({ fusioni: LENTE, fermiOwner: { riga: 'Fermi sull’owner: 3.' } });
   const testo = righe.join('\n');
-  assert.equal(righe[0], 'Le fusioni scorrono: NO. app FERMA da 3 h, ultima fusione 3 h fa (#3425), pronti 80; server scorre, ultima fusione –, pronti 0.');
-  assert.match(testo, /causa probabile \(app\): 14 lavori arrivati in testa[^\n]+; allarme #3850/);
-  assert.match(testo, /in testa: #3700 \(con parte server\), pronto da 90 min, aspetta suite; verdi non ancora fusi 3/);
+  assert.equal(righe[0], 'Fusioni: pronti 80; fusi nelle ultime 6 ore 3, nelle ultime 24 14; il primo aspetta: #3700 (con parte server) da 90 min.');
+  assert.match(testo, /chi aspetta da più tempo: #3425 da 9 h; con parte server 12; verdi non ancora fusi 3; aspettano main del server verde 0$/m);
   assert.match(testo, /- #3701: tornato per conflitto con main, era verde, 12 min fa; in conflitto: src\/shared\/patchNotes\.js$/m);
   assert.match(testo, /- #3702 \(server\): tornato per prove rosse, 2 h fa; prove: test\/a\.test\.js/);
   assert.match(testo, /- #3703: tornato per conflitto con main, 3 min fa; cambiati anche su main: a\.js, b\.js e altri 4$/m);
