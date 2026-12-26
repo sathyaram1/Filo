@@ -15,7 +15,7 @@ test('esplora', async ({ openTab }) => {
     res.writeHead(200, { 'Content-Type': 'text/html', ...csp });
     const u = (p) => `<div style="width:50px;height:50px;background:url(${p})">a</div>`;
     const x = `http://127.0.0.1:${porta}`;
-    if (req.url.startsWith('/csp2')) { res.end(`<body><p>ciao</p><div style="display:none;background:url(${x}/foto?nascosto)">a<div style="background:url(${x}/foto?figlio)">b</div></div><div hidden style="background:url(${x}/foto?hidden)"></div>`); return; }
+    if (req.url.startsWith('/csp2')) { res.end(`<body><div style="display:none;background:url(${x}/foto?nascosto)">a<div style="background:url(${x}/foto?figlio)">b</div></div><div hidden style="background:url(${x}/foto?hidden)"></div>`); return; }
     res.end(`<html><body>${u(`${x}/foto?x`)}${u('/foto?s')}${u('/no?s')}${u(`${x}/no?x`)}${u('http://127.0.0.1:9/foto')}${u('/lento?s')}${u(`${x}/foto?tieni`)}${u('/foto?fram#a')}<img src="/foto?img">${u('/foto?img')}`);
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
