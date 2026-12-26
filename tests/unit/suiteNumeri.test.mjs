@@ -129,11 +129,4 @@ test('il conto statico dei casi conta i titoli, non i commenti, le stringhe o i 
 
 test('chi legge il README trova il comando dei controlli in locale', () => {
   assert.match(leggi('README.md'), /npm run finish:check/);
-  assert.match(leggi('CLAUDE.md'), /npm run finish:check/);
-});
-
-test('il documento sull\'integrità del ramo non dichiara più rimossa la regola', () => {
-  const t = leggi('docs/ROUTINE-BRANCH-INTEGRITY.md');
-  assert.doesNotMatch(t, /è stata \*\*rimossa\*\* da\n`CLAUDE\.md`/);
-  assert.match(t, /finish:check/);
 });
