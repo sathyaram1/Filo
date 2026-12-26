@@ -95,7 +95,7 @@ async function serverFondi(argv, { ramiAperti = [], durante = null } = {}) {
   const k = await esegui(argv, {
     env: {}, bearer: 'finto', base: FIRESTORE_BASE, funzioni: '/srv/functions',
     log: (s) => righe.push(String(s)), err: (s) => righe.push(String(s)),
-    lancia: (_c, args) => { lanci.push(args); if (durante) durante(); return 0; },
+    chiediAlCancello: async (x) => { lanci.push(x); if (durante) durante(); return { outcome: 'merged', sha: x.sha }; }, vaInConflitto: () => false,
     punta: () => 'a'.repeat(40), ramiAperti: () => (typeof ramiAperti === 'function' ? ramiAperti() : ramiAperti), ora: () => ORA, verdetto: () => null,
     lavoroDelRamo: async () => ({ ok: true, registro: false, lavoroFidato: false, attesa: '', motivo: '' }),
     puntaRamo: () => 'c'.repeat(40), allinea: () => {}, deployDaGitHub: () => false,
