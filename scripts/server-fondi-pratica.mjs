@@ -95,7 +95,7 @@ export function ramiApertiDellaPratica(id, { radice = ROOT, git = gitIn, leggi =
 }
 
 /**
- * La pratica riletta dopo la fusione del server: la parte dell'app può essere arrivata mentre giravano i test (#939).
+ * La pratica riletta dopo la fusione del server: la parte dell'app può essere arrivata intanto (#939).
  * Una rilettura fallita lascia la pratica com'era, aperta, col motivo.
  * @returns {Promise<{ esito: 'chiusa'|'chiudi'|'aperta', motivo?: string }>}
  */
