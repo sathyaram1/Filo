@@ -371,16 +371,24 @@ async function leggiDavvero(input, { domanda = '', wc = null, incognito = false,
   const n = PageRead.normalizzaUrl(vuoto.pageRead);
   if (n.errore) return { ...vuoto, errore: n.errore, dettaglio: n.errore === 'schema' ? 'non è una pagina web' : 'indirizzo non valido' };
   const url = n.url;
-  const p = PageRead.pericoloso(url, analizza);
-  if (p) return { ...vuoto, url, errore: 'pericoloso', dettaglio: 'sito segnalato come pericoloso', motivo: p.motivo };
-
   // In incognito niente resta da parte, nemmeno in memoria.
   const chiave = incognito ? '' : PageRead.chiaveConfronto(url);
+  // La stessa regola di una pagina letta (pageRead.leggiPagina): prima, sull'arrivo, e su quello che era da parte.
+  const pericolo = (...indirizzi) => {
+    const p = indirizzi.map((u) => u && PageRead.pericoloso(u, analizza)).find(Boolean);
+    if (p && chiave) cache.delete(chiave);
+    return p ? { ...vuoto, url, errore: 'pericoloso', dettaglio: PERICOLO, motivo: p.motivo } : null;
+  };
+  const primo = pericolo(url);
+  if (primo) return primo;
+
   const tenuta = chiave && cache.get(chiave);
   let racc = tenuta && Date.now() - tenuta.t <= CACHE_TTL_MS ? tenuta.racc : null;
   if (!racc) {
-    racc = await raccogli(url, { wc, incognito, analizza, segnale, avanzamento });
-    if (racc.errore) return { ...vuoto, url, errore: racc.errore, dettaglio: racc.dettaglio || 'commenti non raccolti', stato: racc.stato || 0 };
+    racc = await oSiFerma(raccogli(url, { wc, incognito, analizza, segnale, avanzamento }), segnale);
+    if (racc.errore) return pericolo(url) || { ...vuoto, url, errore: racc.errore, dettaglio: racc.dettaglio || 'commenti non raccolti', stato: racc.stato || 0, ...(racc.motivo ? { motivo: racc.motivo } : {}) };
+    const dopo = pericolo(url, racc.url);
+    if (dopo) return dopo;
     if (!racc.commenti.length && !racc.testo.trim()) return { ...vuoto, url, errore: 'commenti', dettaglio: 'nella pagina non ci sono commenti' };
     // Una raccolta andata male non si tiene: chi richiede subito dopo la riprova davvero.
     if (chiave && !racc.ripiego && !(segnale && segnale.aborted)) {
