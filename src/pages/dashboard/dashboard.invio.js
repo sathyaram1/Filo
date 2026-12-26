@@ -54,6 +54,7 @@ function prendiComposizione(text) {
   if (rif.length) text = self.SN_RIFERIMENTI_CHAT.inCoda(text, rif);
   // Svuota subito la textarea: la bolla utente è già visibile, niente attesa.
   inputEl.value = '';
+  bozzaPartita();
   autoGrowInput();
   const citata = conCitate ? conCitate.citate : null;
   const schede = Gettoni ? Gettoni.schede() : [];
