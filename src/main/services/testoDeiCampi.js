@@ -20,6 +20,10 @@ let timer = null;
 let sporco = false;
 // Pagina → la scheda che ne ha il testo davanti: finché è aperta lì, un'altra scheda sulla stessa pagina non lo riceve.
 const padroni = new Map();
+// [{ pagina, firma, valore, t }]: i testi che un campo svuotato ha tolto, finché il sito può ancora respingerne l'invio.
+// Un no rimette solo uno di questi: un testo mai conservato (una carta) non entra nel file da quella strada.
+let tolti = [];
+const TOLTI_MAX = 50;
 let fileFisso = null;
 
 function file() {
