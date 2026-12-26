@@ -320,7 +320,9 @@ test('#4058: un conflitto risolto senza cambiare le modifiche del lavoro va drit
   const uguale = esitoRiallineamento({ ok: true, file: [], conflitti: ['src/a.js'] }, motivo);
   assert.deepEqual(uguale.riallineamento, { fileRiscritti: [], fileInConflitto: ['src/a.js'], giro: 'nessuno' });
   assert.match(uguale.riga, /torna alla fusione/);
-  const cambiato = esitoRiallineamento({ ok: true, file: ['src/a.js'], conflitti: ['src/a.js'] }, motivo);
+  const risolto = esitoRiallineamento({ ok: true, file: ['src/a.js'], conflitti: ['src/a.js'] }, motivo);
+  assert.match(risolto.riga, /Lo decide il server/);
+  const cambiato = esitoRiallineamento({ ok: true, file: ['src/a.js', 'src/b.js'], conflitti: ['src/a.js'] }, motivo);
   assert.equal(cambiato.riallineamento.giro, 'pieno');
   assert.match(cambiato.riga, /serve la verifica/);
 });
