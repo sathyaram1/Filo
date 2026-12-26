@@ -19,7 +19,8 @@
   // Il nome di una scorciatoia si chiede qui, mai scritto a mano: regola in CLAUDE.md § Mac.
   const Tasti = global.SN_TASTI;
   const LinkSospetto = global.SN_LINK_SOSPETTO;
-  const Forme = global.SN_FORME;
+  // Chiesto a ogni uso: su una pagina web il primo che lo legge lo carica.
+  const forme = () => global.SN_FORME;
   // I pezzi che questo file mette nel documento del sito vanno avanti solo per un tasto o un clic dell'utente: lo script
   // della pagina li raggiunge e ci fabbrica sopra eventi (#592.16). Chiudere resta aperto a tutti.
   const gestoVero = (e) => !!global.SN_FILO_UI?.gestoVero(e);
