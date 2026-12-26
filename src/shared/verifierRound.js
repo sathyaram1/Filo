@@ -863,7 +863,7 @@
   }
 
   /**
-   * `--motivo` del correttore → { ok: true, motivo: { tipo, file? | prove? | testo? } } o { ok: false, errore } con la
+   * `--motivo` del correttore → { ok: true, motivo: { tipo, file? | testo? } } o { ok: false, errore } con la
    * forma giusta: senza motivo il biglietto non si chiude (regola 4).
    */
   function leggiMotivoCorrettore(raw) {
