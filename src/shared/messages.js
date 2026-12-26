@@ -152,6 +152,8 @@
     HOST_VELOCITA: 'host_velocita',
     // La stima di una funzione col modello che usa adesso: { action } → { ok, stima } (quella di SN_STIMA_COSTO.stima).
     STIMA_COSTO_FUNZIONE: 'stima_costo_funzione',
+    // Il modello che usa adesso ogni funzione nominata in un documento di trasparenza: { doc } → { ok, inUso: { azione: id } }.
+    TRASPARENZA_MODELLI: 'trasparenza_modelli',
     // Crediti (gamification): saldo + consumo aggregato per tipo d'uso, per la
     // pagina Crediti del profilo. NON espone mai il costo in €. Vedi creditStore.
     GET_CREDITS: 'get_credits',
