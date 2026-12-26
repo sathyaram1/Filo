@@ -167,9 +167,14 @@
 
   function firma(el) { return `${el.tagName}|${nomeDiCommento(el)}`; }
 
-  function genitoreDiCommento(el, fino) {
-    for (let p = el.parentElement; p && p !== fino; p = p.parentElement) if (nomeDiCommento(p)) return p;
-    return null;
+  function contenitore(el) {
+    const n = nomeDiCommento(el);
+    return RE_CONTENITORE.test(n) && !RE_SINGOLO.test(n);
+  }
+
+  function genitoreDiCommento(el) {
+    const p = sopra(el);
+    return p ? vicinoSopra(p, nomeDiCommento) : null;
   }
 
   // Il testo del nodo senza quello dei nodi in `salta` (le sue risposte), coi blocchi separati da uno spazio.
