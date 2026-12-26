@@ -26,6 +26,7 @@
 
   // Il tipo del campo dove si sta per incollare. Un editor di codice è fatto di testo, anche se è un campo modificabile.
   function campo(ctx = deps.getPasteContext()) {
+    const F = forme();
     if (!ctx || !ctx.el) return F.CAMPO.SEMPLICE;
     if (ctx.kind === 'sigillato') return sigillatoRicco(ctx) ? F.CAMPO.RICCO : F.CAMPO.SEMPLICE;
     if (ctx.kind === 'ce' && global.SN_EDITOR_SITO?.diCodice?.(ctx.el)) return F.CAMPO.SEMPLICE;
