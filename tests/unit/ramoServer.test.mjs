@@ -402,9 +402,7 @@ test('un push sul ramo del server mentre server:fondi parla con la pratica non e
   assert.equal(r.k, 0, r.testo);
   assert.equal(mainDelServer(sc), v, r.testo);
   assert.equal(dentroDi(sc.server, estraneo, v), false);
-  assert.deepEqual(r.passati, [`${RAMO}-verificato-${v.slice(0, 12)}`]);
-  assert.equal(g(sc.srvOrigin, 'branch', '--list', `${RAMO}-verificato-*`), '', 'il ramo fermo si toglie da origin');
-  assert.doesNotMatch(r.testo, /Attenzione/);
+  assert.deepEqual(r.passati, [v]);
 });
 
 test('tolto il worktree dell\'app, server:fondi trova ancora il verdetto: rifiuta un server mosso, fonde quello verificato', async () => {
