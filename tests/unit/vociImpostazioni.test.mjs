@@ -96,7 +96,7 @@ const JS = {
   // componente delle altre applicazioni (#779).
   preferences: ['src/pages/preferences/preferences.js', 'src/pages/preferences/preferences-dispositivi.js',
     'src/pages/preferences/preferences-altreApp.js', 'src/pages/preferences/preferences-sfondo.js',
-    'src/pages/preferences/preferences-testoCampi.js'],
+    'src/pages/preferences/preferences-testoCampi.js', 'src/pages/preferences/preferences-stime.js'],
   security: 'src/pages/security/security.js',
   options: 'src/pages/options/options.js',
   altro: 'src/pages/options/altro.js',
