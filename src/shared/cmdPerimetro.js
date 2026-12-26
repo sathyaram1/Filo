@@ -335,9 +335,9 @@
         const nomi = nomiVariabili(espande, { percento: false })
           .concat(cur.startsWith('+') ? [] : nomiVariabili(cur, { dollaro: false }));
         const variabile = nomi.some((n) => !VAR_INNOCUE.has(n)) || (powershell && variabilePowerShell(espande));
-        out.push({ testo: cur, variabile, ignoto });
+        out.push({ testo: cur, variabile, ignoto, citato });
       }
-      cur = ''; espande = ''; aperto = false; ignoto = false;
+      cur = ''; espande = ''; aperto = false; ignoto = false; citato = false;
     };
     for (let i = 0; i < s.length; i++) {
       const ch = s[i];
