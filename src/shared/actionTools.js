@@ -766,14 +766,7 @@
         }
       }
       // Lo schema generale non può dire i campi obbligatori di ogni azione: li controlla qui, prima del gestore.
-      if (strumento && !argsError && TOOLS[type]) {
-        const manca = (TOOLS[type].required || []).filter((k) => campi[k] === undefined || campi[k] === null);
-        if (manca.length) argsError = `per ${chiamata(type)} manca ${manca.join(', ')}`;
-        const unoDi = TOOLS[type].unoDi || [];
-        if (!argsError && unoDi.length && unoDi.every((k) => campi[k] === undefined || campi[k] === null)) {
-          argsError = `per ${chiamata(type)} serve almeno uno fra ${unoDi.join(', ')}`;
-        }
-      }
+      if (strumento && !argsError && TOOLS[type]) argsError = cosaManca(type, campi);
       if (!argsError && TOOLS[type] && TOOLS[type].argomenti) TOOLS[type].argomenti(campi);
       const action = { ...campi, type, _callId: String(c.id || '') };
       if (argsError) action._argsError = argsError;
