@@ -23,7 +23,7 @@ const chiama = async (metodo, via, corpo) => {
 const T = (t) => ({ timestampValue: t });
 const metti = (p, voci) => chiama('POST', `${radice(p)}:batchWrite`, { writes: voci.map(([n, fields]) => ({ update: { name: `${radice(p)}/${n}`, fields } })) });
 
-// 230 feedback senza data (più di un blocco), uno con la sua, un percorso senza, una sottoraccolta sotto un documento che manca.
+// 230 feedback senza data (più di un blocco), uno con la sua (di adesso, o il comando si crede dopo un import), un percorso senza, una sottoraccolta sotto un documento che manca.
 const VOCI = [
   ...Array.from({ length: 230 }, (_, i) => [`feedback/f${i}`, { text: { stringValue: `t${i}` }, updatedAt: T('2026-01-02T00:00:00Z') }]),
   ['feedback/datato', { createdAt: T('2026-01-01T00:00:00Z') }], ['paths/x.com/entries/1', { success: { booleanValue: true } }],
