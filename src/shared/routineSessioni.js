@@ -10,7 +10,8 @@
   // `fila*` e `giro*`: la fila e il giro di lettura (SPEC-FILA § 2-3, #3033, #3042), coi valori di partenza in
   // SN_FB_TRANSITIONS.FILA_CONFIG.
   const CHIAVI = Object.freeze(['maxSessions', 'priorityAccount', 'accountAOff', 'accountBOff', 'manutentoreAcceso', 'riservatiOff', 'riservatiTetto', 'unitWindows',
-    'filaAccesa', 'filaTetto', 'filaEsclusi', 'filaSogliaIncagliatoOre', 'filaMinimo', 'giroQuanti', 'giroMaxFila', 'giroControlloDopoGiorni']);
+    'filaAccesa', 'filaTetto', 'filaEsclusi', 'filaSogliaIncagliatoOre', 'filaMinimo', 'giroQuanti', 'giroMaxFila', 'giroControlloDopoGiorni',
+    'gruppoCancello']);
   // I numeri interi del giro di lettura: [minimo, massimo] contro un valore scritto male, con la parola per il rifiuto.
   const GIRO_NUMERI = Object.freeze({
     filaMinimo: [0, 100000, 'Fila minima'],
