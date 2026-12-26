@@ -65,13 +65,16 @@
     return motivo;
   }
 
-  function copiaPosix(testi, c, { forza = null } = {}) {
-    const { ops, target, noClobber, maiDentro, forzato } = leggiPosix(testi);
-    if (forza && !forzato) return '';
-    if (noClobber && !forza) return '';
-    if (target != null) return ops.length ? copiaSovrascrive(ops, target, c, { inCartella: true }) : '';
-    if (ops.length < 2) return '';
-    return copiaSovrascrive(ops.slice(0, -1), ops[ops.length - 1], c, { maiDentro });
+  // Fra più letture della stessa riga vale la più severa.
+  const laPeggiore = (motivi) => (motivi.includes(PUO_SOVRASCRIVERE) ? PUO_SOVRASCRIVERE : motivi.find(Boolean) || '');
+
+  function copiaPosix(prog, testi, c) {
+    return laPeggiore(letturePosix(prog, testi, c).map(({ ops, target, noClobber, maiDentro, forzato, cartelle }) => {
+      if (prog === 'ln' ? !forzato : prog === 'install' ? cartelle : noClobber) return '';
+      if (target != null) return ops.length ? copiaSovrascrive(ops, target, c, { inCartella: true }) : '';
+      if (ops.length < 2) return '';
+      return copiaSovrascrive(ops.slice(0, -1), ops[ops.length - 1], c, { maiDentro });
+    }));
   }
 
   function copiaCmd(prog, testi, c) {
