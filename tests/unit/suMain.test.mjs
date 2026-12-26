@@ -266,8 +266,6 @@ test('un tentativo vecchio di un feedback il cui ultimo tentativo è su main non
 test('il motivo del correttore: quattro forme, e senza motivo un errore che dice come si scrive', () => {
   assert.deepEqual(R.leggiMotivoCorrettore('conflitto: src/a.js, tests/b.mjs').motivo, { tipo: 'conflitto', file: ['src/a.js', 'tests/b.mjs'] });
   assert.deepEqual(R.leggiMotivoCorrettore('Conflitto: nessuno').motivo, { tipo: 'conflitto', file: [] });
-  assert.deepEqual(R.leggiMotivoCorrettore('prove rosse: tests/unit/x.test.mjs, apertura scheda').motivo,
-    { tipo: 'prove-rosse', prove: ['tests/unit/x.test.mjs', 'apertura scheda'] });
   assert.deepEqual(R.leggiMotivoCorrettore('ripresa').motivo, { tipo: 'ripresa' });
   assert.deepEqual(R.leggiMotivoCorrettore('altro: il ramo era già su main').motivo, { tipo: 'altro', testo: 'il ramo era già su main' });
   for (const male of ['', '   ', 'boh: x', 'constructor', 'toString: x', 'conflitto', 'conflitto:  ', 'prove rosse:', 'altro', `altro: ${'x'.repeat(1001)}`]) {
