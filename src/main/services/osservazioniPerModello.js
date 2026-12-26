@@ -931,9 +931,12 @@ async function leggiPaginaDa(url, da, sender) {
 // #3063 — tutti i commenti di una pagina, chiesti dalla chat o dall'Aiuto. `wc`: la scheda già scelta (l'Aiuto sa la sua).
 async function tuttiICommenti(url, { sender, wc = null, ...resto }) {
   const aperta = wc ? { wc } : PageRead.trovaScheda(url, schedeLeggibili(sender).filter((x) => x && !x.file));
+  // Una scheda trovata per il rimando che l'ha aperta sta a un indirizzo suo.
+  let indirizzoScheda = url;
+  if (!wc && aperta) { try { indirizzoScheda = aperta.wc.getURL(); } catch (_) {} }
   try {
     return await require('./commentiTutti').leggiCommenti(url, {
-      ...resto, wc: aperta && aperta.wc, incognito: !!winOf(sender)?._filoTabs?.incognito, analizza: analizzaPer(sender),
+      ...resto, wc: aperta && aperta.wc, indirizzoScheda, incognito: !!winOf(sender)?._filoTabs?.incognito, analizza: analizzaPer(sender),
     });
   } catch (e) {
     console.warn('[Filo] raccolta dei commenti fallita', e?.message || e);
