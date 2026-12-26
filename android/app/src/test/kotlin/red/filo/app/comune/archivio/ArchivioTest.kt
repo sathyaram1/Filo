@@ -39,11 +39,9 @@ class ArchivioTest {
         for (versione in versioni) {
             val file = contesto.getDatabasePath(Archivio.FILE).also { contesto.deleteDatabase(Archivio.FILE); it.parentFile!!.mkdirs() }
             val prima = conDati(file) { riempi(it, versione) }
-            assertEquals(8, prima.size.coerceAtMost(8))
-            Archivio.apri(contesto).run {
-                runBlocking { eventi().leggi(1) }
-                close()
-            }
+            assertTrue(prima.size >= 8 && prima.values.all { it.size == 2 })
+            // Room apre il file alla prima domanda: è lì che lo aggiorna.
+            Archivio.apri(contesto).run { runBlocking { eventi().leggi(1) }; close() }
             val dopo = conDati(file) { db -> prima.keys.associateWith { righe(db, it) } }
             for ((tabella, righe) in prima) {
                 assertEquals("versione $versione, $tabella: righe", righe.size, dopo.getValue(tabella).size)
