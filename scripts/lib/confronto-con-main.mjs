@@ -57,6 +57,14 @@ export function puntoSenzaModifiche({ base, sha, git }) {
   return ramo && ramo === albero(punti.out) ? punti.out : '';
 }
 
+/**
+ * Lo stesso punto, per chi salta le prove: un lavoro tutto nel server non ha niente che le prove dell'app possano dire
+ * (#3920). Vuole anche main appena scaricato, sennò ''.
+ */
+export function mainUgualeAlRamo({ base, sha, fetchOk, remoteRefOk, git }) {
+  return fetchOk && remoteRefOk ? puntoSenzaModifiche({ base, sha, git }) : '';
+}
+
 /** La riga con cui finish:check dice cosa salta e perché. PURA. */
 export function testoRamoUgualeAMain(punto) {
   return `▸ Il ramo dell'app non cambia niente rispetto a main (${String(punto).slice(0, 8)}, il punto da cui parte): salto unit, prove importanti e spec dell'app, che proverebbero main. Se il lavoro sta nel server, le sue prove restano da fare.`;
