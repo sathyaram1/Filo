@@ -17,7 +17,7 @@
     web: 'disegnare immagini',
     memoria: 'scrivere o correggere quello che Filo ricorda di te',
     filo: 'togliere o cancellare chat, pagine e cambi di Filo',
-    filo_su_di_se: 'mandare segnalazioni a chi sviluppa Filo',
+    filo_su_di_se: 'mandare segnalazioni a chi sviluppa Filo, o ritirarle',
   });
   const DICHIARABILI = Object.freeze(Object.keys(FAMIGLIE));
   const DICHIARA = 'DICHIARA_USCITE';
