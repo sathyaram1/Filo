@@ -99,7 +99,7 @@
   }
 
   // Una carta è DENTRO l'identità di colore del commander se OGNI colore della
-  // sua color identity è tra i colori del commander (regola Commander §8.4, la
+  // sua color identity è tra i colori del commander (regola Commander, la
   // stessa del check di legalità). Le incolori (identity vuota) sono sempre
   // ammesse. `commanderColors` null/non-array = nessun commander → nessun
   // vincolo, tutto ammesso. È il filtro DURO sui DATI reali della carta: a
