@@ -1,5 +1,5 @@
 // Quali unit girano sul PC dell'owner (#1497.3, D-185): solo i file di tests/unit che il suo ramo cambia. Gli altri sono
-// arrivati da main anche senza il suo sì e girano su GitHub (prova-remota.mjs), lontano dalle sue credenziali.
+// arrivati da main anche senza il suo sì e girano su GitHub a ogni fusione (suite.yml), lontano dalle sue credenziali.
 // Sentinella: tests/unit/unitSulPc.test.mjs.
 
 import { spawnSync } from 'node:child_process';
