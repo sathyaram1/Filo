@@ -283,14 +283,22 @@ async function componi(racc, { modo, domanda, segnale, origin, avanzamento }) {
   const daCommenti = commenti.length > 0;
   const righe = daCommenti ? R().righeDi(commenti) : racc.testo.split('\n').filter(Boolean);
   const intero = righe.join('\n');
+  const mancano = daCommenti && !racc.motivo && racc.dichiarati > commenti.length * TOLLERANZA ? racc.dichiarati - commenti.length : 0;
+  const completo = !racc.motivo && !mancano;
   const conto = daCommenti
     ? `Commenti raccolti, risposte comprese: ${commenti.length}${racc.dichiarati ? ` (il sito ne dichiara ${racc.dichiarati})` : ''}. `
-      + (racc.motivo ? `Non sono tutti: ${racc.motivo}. Dillo all'utente. ` : 'La pagina non ne dava altri. ')
-    : `Nella pagina Filo non ha riconosciuto commenti scritti come tali: qui c'è il testo che la pagina ha caricato scorrendola${racc.motivo ? `, non fino in fondo (${racc.motivo})` : ''}. `;
-  const accessi = racc.senzaAccessi ? 'La copia della pagina è stata letta senza gli accessi dell\'utente: quello che si vede solo dopo l\'accesso manca. ' : '';
-  const fatto = (testo, come, usato) => ({ testo, intero, modo: usato, nota: `${conto}${accessi}${come}`.trim() });
+      + (racc.motivo ? `Non sono tutti: ${racc.motivo}. Dillo all'utente. `
+        : mancano ? `Non sono tutti: ne mancano ${mancano} che nella pagina non sono comparsi. Dillo all'utente. ` : 'La pagina non ne dava altri. ')
+    : `Nella pagina Filo non ha riconosciuto commenti scritti come tali: qui c'è ${racc.riquadro ? 'il testo del riquadro dei commenti, che sta su un altro sito'
+      : racc.fonte === 'scheda' ? 'il testo che la scheda dell\'utente aveva già caricato, poi quello in più trovato scorrendo una copia della pagina'
+        : 'il testo che la pagina ha caricato scorrendola'}${racc.motivo ? `, non fino in fondo (${racc.motivo})` : ''}. `;
+  const accessi = (racc.schedaMuta ? 'La scheda aperta su questa pagina non ha risposto: quello che l\'utente ci aveva già caricato può mancare. ' : '')
+    + (!racc.senzaAccessi ? '' : racc.fonte === 'scheda'
+      ? 'Oltre a quello già caricato nella scheda, la copia della pagina è stata letta senza gli accessi dell\'utente: qualcosa può mancare. '
+      : 'La copia della pagina è stata letta senza gli accessi dell\'utente: quello che si vede solo dopo l\'accesso manca. ');
+  const fatto = (testo, come, usato) => ({ testo, intero, completo, modo: usato, nota: `${conto}${accessi}${come}`.trim() });
 
-  if (intero.length <= TETTO_TESTO) return fatto(intero, daCommenti ? 'Qui sotto ci sono tutti.' : '', 'tutti');
+  if (intero.length <= TETTO_TESTO) return fatto(intero, !daCommenti ? '' : completo ? 'Qui sotto ci sono tutti.' : 'Qui sotto c\'è ognuno di quelli raccolti.', MODO_TUTTI);
 
   const soloVotati = (premessa = '') => {
     if (!daCommenti) return fatto(intero.slice(0, TETTO_TESTO), `${premessa}Qui sotto ci sono i primi ${TETTO_TESTO} caratteri su ${intero.length}: dillo all'utente.`, 'votati');
