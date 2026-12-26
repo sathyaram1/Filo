@@ -121,6 +121,56 @@ test('il campo di testo prima della password è il nome utente anche se il sito 
   assert.deepEqual(modulo({ label: 'Codice fiscale' }, { label: 'Data di nascita' }), ['', '']);
 });
 
+test('la parola che raggruppa i campi di un modulo non decide da sola che dato chiedono', () => {
+  const E = { nome: 'Nome', cognome: 'Cognome', completo: 'Nome e cognome', azienda: 'Azienda', telefono: 'Telefono', via: 'Indirizzo', cap: 'CAP', citta: 'Città', provincia: 'Provincia' };
+  const NOMI = {
+    'order[address][…]': ['first_name', 'last_name', 'full_name', 'company', 'phone', 'line1', 'zip', 'city', 'state'],
+    'shippingAddress.…': ['firstName', 'lastName', 'fullName', 'company', 'phone', 'street', 'zipCode', 'city', 'state'],
+    'indirizzo_…': ['nome', 'cognome', 'nominativo', 'azienda', 'telefono', 'via', 'cap', 'citta', 'provincia'],
+    'enterAddress…': ['FirstName', 'LastName', 'FullName', 'Company', 'PhoneNumber', 'Line1', 'PostalCode', 'City', 'StateOrRegion'],
+  };
+  for (const [forma, l] of Object.entries(NOMI)) {
+    Object.entries(E).forEach(([k, label], i) => {
+      const name = forma.replace('…', l[i]);
+      if (k !== 'nome' || !/_…/.test(forma)) assert.equal(tipo({ name, label }), `indirizzo.${k}`, `${label} ${name}`);
+      if (l[i] !== 'nome' && l[i] !== 'nominativo' && !/^enter/.test(name)) assert.equal(tipo({ name }), `indirizzo.${k}`, name);
+    });
+  }
+  assert.deepEqual(modulo(...['nome', 'cognome', 'via', 'cap'].map((k) => ({ name: `indirizzo_${k}`, label: E[k] }))), ['nome', 'cognome', 'via', 'cap'].map((k) => `indirizzo.${k}`));
+});
+
+test('l’etichetta conta più del nome interno, e una spiegazione fra parentesi non cambia il campo', () => {
+  for (const [c, atteso] of [
+    [{ label: 'Indirizzo', name: 'company[address]' }, 'via'], [{ label: 'Indirizzo azienda' }, 'via'], [{ label: 'Company', name: 'address[company]' }, 'azienda'],
+    [{ label: 'Nome', name: 'company_contact_name' }, 'completo'], [{ label: 'Nome della ditta' }, 'azienda'], [{ label: 'Nome del referente' }, 'completo'],
+    [{ label: 'Indirizzo, CAP e città', name: 'address' }, 'via'], [{ label: 'Indirizzo (via, piazza, numero)' }, 'via'], [{ label: 'Telefono (con prefisso)' }, 'telefono'],
+    [{ label: 'Nome (come sul documento)' }, 'completo'], [{ label: 'Address', name: 'address_2' }, 'via2'], [{ label: 'Indirizzo', name: 'mobile_address' }, 'via'],
+    [{ label: 'Country/Region', name: 'countryCode' }, 'paese'], [{ label: 'PLZ / Ort', name: 'ort' }, 'citta'], [{ label: 'PLZ / Ort', name: 'plz' }, 'cap'],
+    [{ placeholder: 'Il tuo nome' }, 'completo'], [{ label: 'Comune di residenza' }, 'citta'], [{ label: 'Indirizzo di spedizione' }, 'via'],
+  ]) assert.equal(tipo(c), `indirizzo.${atteso}`, JSON.stringify(c));
+});
+
+test('un nome, un indirizzo o un posto di un’altra cosa non sono quelli dell’utente', () => {
+  for (const c of [{ label: 'Indirizzo IP' }, { label: 'Indirizzo web' }, { label: 'MAC address' }, { name: 'site_address' }, { label: 'Indirizzo PEC' }, { label: 'Nome del progetto' },
+    { label: 'Nome del file', name: 'name' }, { label: 'Nome della lista', name: 'list_name' }, { name: 'post_name' }, { label: 'Nome del cane' }, { label: 'Event name' }, { name: 'address_type' },
+    { label: 'Comune di nascita' }, { label: 'Provincia di nascita', name: 'provincia' }, { label: 'Comune', name: 'comune_nascita' }, { label: 'Country of birth' }, { label: 'Città di partenza' },
+    { label: 'Provincia di rilascio' }, { label: 'Cognome della madre' }, { name: 'phone_country' }, { label: 'Prefisso', name: 'phone_prefix' }]) assert.equal(tipo(c), '', JSON.stringify(c));
+  assert.deepEqual(modulo({ label: 'Comune di nascita' }, { label: 'Provincia di nascita' }, { label: 'Indirizzo di residenza' }, { label: 'CAP' }, { label: 'Comune di residenza' }, { label: 'Provincia di residenza' }),
+    ['', '', 'indirizzo.via', 'indirizzo.cap', 'indirizzo.citta', 'indirizzo.provincia']);
+  assert.deepEqual(modulo({ label: 'Comune di nascita' }, { type: 'password' }), ['', 'password'], 'dove è nato non è il nome utente');
+});
+
+test('chi salva le password e chi le tiene lontane dai modelli le riconoscono dagli stessi nomi', () => {
+  const { SN_CAMPI_SEGRETI: S } = globalThis;
+  const C = S.crea({ document: { querySelectorAll: () => [], getElementById: () => null }, getComputedStyle: () => ({}) }, () => false, { etichette: S.etichette() });
+  const riservato = (name) => C.campoSegreto({ nodeType: 1, tagName: 'INPUT', value: 'x', type: 'text', labels: [], name, getAttribute: (a) => (a === 'name' ? name : null) });
+  for (const name of ['password', 'pass', 'user_pass', 'userPassword', 'passcode', 'pass_code', 'passwd', 'login_pwd', 'passphrase', 'kennwort', 'contraseña', 'senha', 'wachtwoord', 'пароль', '密码']) {
+    assert.equal(tipo({ name }), 'password', name);
+    assert.equal(riservato(name), true, name);
+  }
+  for (const c of [{ label: 'Ski pass' }, { label: 'Numero pass' }, { name: 'password_email' }, { name: 'passo' }, { label: 'Passeggero' }]) assert.notEqual(tipo(c), 'password', JSON.stringify(c));
+});
+
 test('una password mostrata in chiaro dal sito resta una password', () => {
   for (const c of [{ autocomplete: 'current-password' }, { name: 'password' }, { id: 'loginPassword' }, { label: 'Kennwort' }, { name: 'x1', eraPassword: true }]) assert.equal(tipo(c), 'password', JSON.stringify(c));
   assert.equal(tipo({ name: 'nuova_password' }), 'nuova-password');
