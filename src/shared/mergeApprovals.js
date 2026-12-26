@@ -494,7 +494,7 @@
     // Un'app che cambia regole del server entra in main solo insieme al server (#2199.2).
     if (r.result === 'server' && r.esito === 'rimandato') return chiusa({ kind: 'warn', text: 'Approvata, ma la parte del server non si può fondere adesso e l’app non entra da sola: il lavoro torna alle routine, poi entrano in main insieme.' });
     if (r.result === 'server' && r.esito === 'all_owner') return chiusa({ kind: 'warn', text: 'Approvata, ma il server non lo fonde ancora e l’app non entra da sola: la pratica torna a te, col motivo nella conversazione.' });
-    if (r.result === 'server') return chiusa({ kind: 'ok', text: 'Approvata: il server riprende e porta il lavoro su main appena i suoi controlli sono verdi.' });
+    if (r.result === 'server') return chiusa({ kind: 'ok', text: 'Approvata: il server porta il lavoro su main al prossimo giro.' });
     return { kind: 'warn', text: 'Esito inatteso: nessuna fusione è avvenuta.' };
   }
 
