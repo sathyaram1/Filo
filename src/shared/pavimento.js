@@ -990,9 +990,10 @@
   // carta, una chiave lunga, l'opzione di un comando). Il resto («autunno 2026», «Relazione finale.pdf», «Città»)
   // rileggerlo costava a una pagina piena di collegamenti dieci volte il filtro (#1403.114). Prova:
   // tests/unit/pavimentoIndirizzoCodificato.test.mjs, che lo misura su ogni frase delle prove in cui il pavimento trova qualcosa.
+  const SIGLE_DI_UN_SEGRETO = 'pass|pw|psw|mdp|cvv|cvc|csc|token|key|secret|segret|bearer|auth|credenzial|credential';
   const NOMI_DI_UN_RISERVATO = [
     new RegExp([ETICHETTA_NUDA, NOMI_DEL_CODICE, NOME_CVV, CVV_ALTRE_LINGUE, SEGNO_FORTE.source, PER_APRIRE.source,
-      'pass|pw|psw|mdp|cvv|cvc|csc|token|key|secret|segret|bearer|basic|auth|sig|ticket|sid|session|hook|credenzial|credential'
+      `${SIGLE_DI_UN_SEGRETO}|basic|sig|ticket|sid|session|hook`
         + '|login|accedi|entra|utente|user|account|wi-?fi|wlan|rete|network|ssid|router|digit|tipp|inserisci|enter|type'].join('|'), 'i'),
     new RegExp([NOME_SBLOCCO, SBLOCCA, COSE_CHE_SI_APRONO, APPARECCHIO].join('|'), 'iu'),
   ];
