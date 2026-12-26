@@ -38,7 +38,7 @@
 //     spento). Un biglietto già emesso si porta a termine: il feedback in
 //     corso finisce e viene consegnato, mai troncato.
 //
-// INTEGRITÀ DEL RAMO (2026-08-07, docs/ROUTINE-BRANCH-INTEGRITY.md)
+// INTEGRITÀ DEL RAMO (2026-08-07)
 //   dispatch non si limita a DIRE su quale branch lavorare: ci mette lui
 //   l'istanza (prepareBranch), con nomi unici per tentativo, fail-closed, e
 //   ripristinando il branch all'ultimo punto fermo se l'istanza precedente è
