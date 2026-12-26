@@ -80,6 +80,6 @@ for (const [i, [frase, tronca, risposta]] of FRASI.entries()) {
       timer: (await globalThis.SN_FILO_MEMORY.listTimers()).map((t) => `${t.label}@${t.endsAt || t.at || t.when || ''}`),
     }));
     const bolle = await page.locator('.dash-bubble-filo').allInnerTexts();
-    console.log(`ESITO ${JSON.stringify({ frase, ms, giri: v.n.length, schede: await shell.locator('.tab').count(), tema: v.tema, timer: v.timer, n: v.n, bolle: bolle.map((b) => b.slice(0, 250)) }, null, 1)}`);
+    console.log(`ESITO ${JSON.stringify({ frase, risposta, radio: v.radio, ms,giri: v.n.length, schede: await shell.locator('.tab').count(), tema: v.tema, timer: v.timer, n: v.n, bolle: bolle.map((b) => b.slice(0, 250)) }, null, 1)}`);
   });
 }
