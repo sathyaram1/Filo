@@ -56,6 +56,8 @@ function attende(id, a) {
   if (!s.richieste.some((r) => decide(a, r))) s.attese.push(a);
 }
 
+const aspetta = (id) => schede.has(id) && dellaScheda(id).attese.length > 0;
+
 function annulla() { schede.clear(); }
 
 module.exports = { richiesta, attende, annulla, ATTESA_MS };
