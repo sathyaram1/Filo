@@ -119,9 +119,9 @@
       case 'cp': case 'mv': case 'copy': case 'move': case 'xcopy':
         if (stile === 'powershell') return copiaPowerShell(testi, c);
         if (stile === 'cmd') return copiaCmd(prog, testi, c);
-        return copiaPosix(testi, c);
+        return copiaPosix(prog, testi, c);
       case 'ln':
-        return copiaPosix(testi, c, { forza: true });
+        return copiaPosix(prog, testi, c);
       case 'uniq': case 'tree': case 'git': {
         const dest = { uniq: uniqUscita, tree: treeUscita, git: gitUscita }[prog](testi);
         if (dest == null) return '';
