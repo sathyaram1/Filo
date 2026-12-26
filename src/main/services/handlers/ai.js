@@ -1228,7 +1228,7 @@ module.exports = function register(on, ctx) {
       segnaLetturaAiuto(sender, { ...azione, _output: r });
       return { ok: true, raccolti: r.commenti.raccolti, nota: r.commenti.nota, commenti: { titolo: r.titolo, testo: r.testo } };
     } finally { diretta.fine(); }
-  });
+  }));
 
   // Non ha potere: dice solo, su un indirizzo che chi chiede ha già davanti, se una risposta
   // servirebbe a qualcosa. Risponde la stessa porta della raccolta (#584).
