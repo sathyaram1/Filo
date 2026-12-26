@@ -239,6 +239,29 @@
     return { tolta: true, tentata: it.attempts > 0 };
   }
 
+  // Un ritiro che il server non ha ancora sentito (#1742): sta in coda come una voce sua e si riprova finché risponde.
+  // Senza `payload`, così una versione vecchia di Filo che rileggesse la coda la scarta invece di mandarla.
+  async function ritiraAppenaPuo(feedbackId) {
+    await load();
+    const id = `ritiro:${feedbackId}`;
+    if (!queue.some((it) => it.id === id)) queue.push({ id, ritiro: String(feedbackId), queuedAt: Date.now(), attempts: 0 });
+    await persist();
+    scheduleFlush(backoff);
+  }
+
+  // Ogni risposta chiude il ritiro: fatto, mai arrivata, già risolta (che la bacheca dirà da sé). Un guasto si riprova.
+  async function finisciRitiro(it) {
+    try {
+      await global.SN_FEEDBACK_INGRESSO.ritira(it.ritiro);
+      return true;
+    } catch (e) {
+      if (e && e.rifiutato) return true;
+      it.attempts = (it.attempts || 0) + 1;
+      logFn('ritiro non arrivato (riprovo):', it.ritiro, e?.message || e);
+      return false;
+    }
+  }
+
   function remove(id) { queue = queue.filter((it) => it.id !== id); }
 
   // #602 — DIRLO È PARTE DEL BUTTARE VIA.
