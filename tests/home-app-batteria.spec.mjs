@@ -548,6 +548,33 @@ test('#2407 «Perché consuma?» lo chiede a Filo senza passargli il titolo dell
   await expect(domanda).not.toContainText('serpente');
 });
 
+test('#2407 «Perché consuma?» su un programma porta il suo nome segnato come testo di altri, anche se aspetta nel campo', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  await apri(page);
+  const teams = riga(page, 'Microsoft Teams');
+  const chiediPerche = async () => {
+    await expect(teams).toBeVisible({ timeout: 10_000 });
+    await teams.click({ button: 'right' });
+    await menuDi(page).voce('Perché consuma?').first().click();
+  };
+  const segnate = () => app.evaluate(async () => (await globalThis.SN_IL_FILO.chats()).flatMap((c) => c.messages || [])
+    .filter((m) => m.role === 'user').map((m) => [/Perché Microsoft Teams consuma/.test(m.text), m.daFuori === true]));
+  await modelloFinto(app, [{ text: 'Teams tiene acceso il video.' }, { text: 'Come prima.' }]);
+  await chiediPerche();
+  await expect(page.getByText('Teams tiene acceso il video.')).toBeVisible({ timeout: 15_000 });
+  await expect.poll(segnate).toEqual([[true, true]]);
+
+  await page.evaluate(() => { sending = true; });
+  if (!(await appBat(page).isVisible())) await apri(page);
+  await chiediPerche();
+  await expect(page.locator('#input')).toHaveValue(/Perché Microsoft Teams consuma/);
+  await page.evaluate(() => { sending = false; });
+  await page.locator('#input').press('Enter');
+  await expect(page.getByText('Come prima.')).toBeVisible({ timeout: 15_000 });
+  await expect.poll(segnate).toEqual([[true, true], [true, true]]);
+});
+
 test('#2407 a parole: «quanto mi dura?» ha la stima, «metti il risparmio» lo mette, chiudere un programma chiede conferma', async ({ app }) => {
   await computerFinto(app);
   const page = await home(app);
