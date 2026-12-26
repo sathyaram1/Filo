@@ -36,6 +36,20 @@ test('ogni ruolo riceve un testo intero, senza richiami rimasti dentro', () => {
   }
 });
 
+// Due copie di un comando divergono, e una consegna è già stata rifiutata per questo.
+test('la chiusura di un già risolto e la domanda di fine sessione sono scritte una volta, e arrivano a tutti quelli che le usano', () => {
+  const file = readdirSync(RUOLI).filter((n) => n.endsWith('.md') && n !== 'manutentore.md');
+  const chi = (re) => file.filter((n) => re.test(readFileSync(join(RUOLI, n), 'utf8')));
+  assert.deepEqual(chi(/--reason gia_risolto/), ['_chiudi-gia-risolto.md']);
+  assert.deepEqual(chi(/channel\.mjs domanda --biglietto/), ['_domanda-fine-sessione.md']);
+  for (const opts of [{}, { caso: 'ripresa' }]) assert.match(readRoleInstructions('fixer', opts), /--reason gia_risolto[\s\S]*--doppione-di[\s\S]*Se il server rifiuta/);
+  for (const n of file.filter((f) => f.startsWith('halt'))) assert.match(espandiInclusioni(readFileSync(join(RUOLI, n), 'utf8'), RUOLI), /domanda --biglietto[\s\S]*--role halt/, n);
+});
+
+test('il controllo di sicurezza sa che i file multimediali stanno fuori dal diff, nell\'app e nel server', () => {
+  assert.match(readRoleInstructions('secaudit').replace(/\s+/g, ' '), /multimediali[^.]*`diffMedia`[^.]*`# filo: media`\. Giudica dove stanno/);
+});
+
 // I giri stretti (chiusura, riallineamento) cambiano il PERIMETRO, non il metro:
 // livelli, formato della critica, registrazione e seguito sono gli stessi del
 // giro pieno, parola per parola, o tre verificatori danno tre livelli diversi.
