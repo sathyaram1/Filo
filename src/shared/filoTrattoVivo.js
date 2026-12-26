@@ -478,8 +478,6 @@
   function daFuoriDi(ev) {
     const g = (testi, fonte) => [{ testi: testi.filter(Boolean), fonte }];
     if (!ev) return [];
-    if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
-    const Sis = global.SN_SISTEMA;
     switch (ev.tipo) {
       case 'navigazione':
         if (ev.casa || ev.delicata) return [];
