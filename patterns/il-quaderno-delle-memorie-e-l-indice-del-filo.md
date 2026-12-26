@@ -62,6 +62,13 @@ gesti (decisione dell'owner, D-277). Le tiene `src/main/services/compattazioneFi
   l'aggiunta e il codice la mette in coda alle parole dell'utente (`conAggiunta`): «corretta da te» non finisce mai su
   un testo suo a metà. L'ora o il giorno in testa alla riga restano anche se la correzione li toglie, e un numero che
   apre la correzione («10:30…», «12.50 euro») non prende il loro posto (`conTesta`).
+- **Un errore corretto in un giorno non torna dalle sue ore.** Dopo la correzione un modello riscrive le ore che il
+  giorno copre (`correggiOre`, motivo `correzione`): così, cancellata o nascosta una conversazione, delle altre resta la
+  versione corretta. Finché non l'ha fatto quelle ore non vanno al modello (`vive`); se il giorno cade prima, finiscono
+  fra le nascoste e l'utente le ritrova.
+- **«Cancella tutto quello che sai di me»** svuota ore, giorni, nascoste e memorie in attesa (`svuota`), e il tratto da
+  riassumere riparte da quella richiesta: se no il primo riassunto dopo riscriverebbe tutto. Una compattazione in corso
+  butta quello che ha letto. Le conversazioni restano, e la conferma lo dice.
 - **Le nascoste del diario seguono il filo** come le altre righe: cancellata la conversazione, spariscono.
 - **Cancellare per sempre è una strada sola**, `dimenticaMemoria(righe, { diario })`, per memoria e diario: turni passati,
   cose successe, Cronologia AI, risposte salvate. Ci passa anche una riga che cade perché la sua conversazione è stata
