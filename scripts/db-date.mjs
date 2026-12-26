@@ -91,7 +91,7 @@ export async function main(argv = process.argv.slice(2), {
   }
   err(letture.riga());
   if (falliti) { err(`${falliti} documenti non scritti: rilancia, riprende da quelli.`); return 1; }
-  if (!scrivi) out('A secco: niente scritto. «npm run db:date scrivi» scrive.');
+  if (!scrivi) out('A secco: niente scritto. «npm run db:date-trasloco scrivi» scrive.');
   return 0;
 }
 
