@@ -361,13 +361,62 @@ function diarioCambiato() { for (const fn of ascoltatoriDiario) { try { fn(); } 
 // Il livello «giorni»: una riga per ogni giorno passato, rifatta con tutte le sue ore se ne arrivano di nuove dopo.
 // Un giro per volta: due insieme pagherebbero due volte lo stesso giorno.
 function riassumiGiorni({ incognito = false, ora = Date.now() } = {}) {
+  return inGiro(incognito, () => riassumiOra(incognito, ora));
+}
+function inGiro(incognito, fn) {
   const k = lato(incognito);
   const prima = giroGiorni[k] || Promise.resolve();
-  const p = prima.catch(() => {}).then(() => riassumiOra(incognito, ora));
+  const p = prima.catch(() => {}).then(fn);
   giroGiorni[k] = p;
   return p;
 }
+
+// Un giorno corretto dall'utente le cui ore dicono ancora l'errore: caduto lui, quelle non tornano davanti al modello.
+// Un modello che risponde senza farsi leggere non si richiama a ogni giro.
+const PROVE_ORE = 3;
+const oreVecchie = (g) => !!(g && g.corretta && !g.oreGiuste);
+async function correggiOre(incognito) {
+  const s = await stato(incognito);
+  if (typeof _dip.chiama !== 'function') return;
+  let cambiate = false;
+  for (const { id: idGiorno } of s.giorni.filter((g) => oreVecchie(g) && !(g.prove >= PROVE_ORE))) {
+    const leggi = () => { const g = conId(s.giorni, idGiorno); return g ? { g, ore: s.ore.filter(L().coperte(s.ore, [g])) } : null; };
+    const letto = leggi();
+    if (!letto) continue;
+    const { g, ore } = letto;
+    let nuove = new Map();
+    if (ore.length) {
+      try {
+        nuove = L().leggiOre(await _dip.chiama({
+          messages: L().richiestaOre({ prima: g.daCorreggere || (g.prima || [])[0], dopo: g.testo, ore }), motivo: 'correzione', incognito,
+        }), ore);
+      } catch (e) {
+        console.warn('[Filo] ore di un giorno corretto, riprovo al prossimo giro:', e?.message || e);
+        break;
+      }
+    }
+    // Corretto di nuovo, tolto o cancellato intanto: la risposta parla di un giorno che non c'è più.
+    if (JSON.stringify(leggi()) !== JSON.stringify(letto)) continue;
+    const { daCorreggere, prove, ...resto } = g;
+    s.giorni = s.giorni.map((x) => (x !== g ? x : (nuove ? { ...resto, oreGiuste: true } : { ...g, prove: (prove || 0) + 1 })));
+    if (nuove) {
+      s.ore = s.ore.map((r) => {
+        if (!nuove.has(r.id)) return r;
+        const { smentita, ...com } = r;
+        const t = nuove.get(r.id);
+        return t ? conPrima({ ...com, testo: t }, [r]) : { ...com, smentita: true };
+      });
+    }
+    cambiate = true;
+  }
+  if (cambiate) {
+    try { await salva(incognito); } catch (e) { console.warn('[Filo] livelli del filo non salvati:', e?.message || e); }
+    diarioCambiato();
+  }
+}
+
 async function riassumiOra(incognito, ora) {
+  await correggiOre(incognito);
   const s = await stato(incognito);
   if (typeof _dip.chiama !== 'function') return 0;
   let fatti = 0;
