@@ -1127,7 +1127,8 @@
   });
 
   // Tasto destro sull'intestazione, col glifo ⇅ come scorciatoia GUI allo stesso menu:
-  // l'azione resta scopribile senza indovinare il tasto destro.  const mgSortBtn = document.getElementById('mgSortBtn');
+  // l'azione resta scopribile senza indovinare il tasto destro.
+  const mgSortBtn = document.getElementById('mgSortBtn');
   const mgListHeadRow = document.getElementById('mgListHeadRow');
   let sortMenu = null;
   function closeSortMenu() {
