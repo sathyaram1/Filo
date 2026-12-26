@@ -389,55 +389,17 @@ test('un lavoro con l’app la cui verifica non regge non si fonde, e non si toc
   }
 });
 
-test('con la verifica che regge si fonde, e se main finisce su un altro sha lo si dice', async () => {
+test('con la verifica che regge si chiede al cancello proprio lo sha verificato, non la punta del momento; a vuoto lo stesso', async () => {
   const si = { ok: true, reason: 'verifica superata su questo contenuto, insieme al ramo del server claude/x su aaaaaaaa', server: { ramo: 'claude/x', sha: 'a'.repeat(40) } };
   const r = await giro({ docs: { p: doc('p') }, argv: ['claude/x', '--feedback', 'p', '--solo-server'], verdetto: si });
   assert.equal(r.k, 0, r.testo);
   assert.match(r.testo, /Verifica del lavoro: verifica superata/);
-  assert.doesNotMatch(r.testo, /Attenzione/);
-  const altro = await giro({ docs: { p: doc('p') }, argv: ['claude/x', '--feedback', 'p', '--solo-server'], verdetto: { ...si, server: { ramo: 'claude/x', sha: 'b'.repeat(40) } } });
-  assert.match(altro.testo, /Attenzione: main del server è su aaaaaaaaa, non sullo sha verificato bbbbbbbbb/);
-  // Il commit vuoto con cui il cancello ha acceso la suite (#2574): sha diverso, stesso albero, niente allarme.
-  const vuoto = await giro({ docs: { p: doc('p') }, argv: ['claude/x', '--feedback', 'p', '--solo-server'], verdetto: { ...si, server: { ramo: 'claude/x', sha: 'b'.repeat(40) } },
-    stessoAlbero: (_c, x, y) => x === 'a'.repeat(40) && y === 'b'.repeat(40) });
+  assert.deepEqual(r.lanci, [{ branch: 'claude/x', sha: 'a'.repeat(40), feedbackId: 'p' }]);
+  const vuoto = await giro({ docs: { p: doc('p') }, argv: ['claude/x', '--feedback', 'p', '--dry-run'], verdetto: si });
   assert.equal(vuoto.k, 0, vuoto.testo);
-  assert.doesNotMatch(vuoto.testo, /Attenzione/);
-  // Allo strumento del server va il ramo fermo sullo sha verificato, non quello che può ancora muoversi (#1062).
-  assert.deepEqual(r.lanci.map((l) => l.args), [[`claude/x-verificato-${'a'.repeat(12)}`]]);
-  const senzaFermo = await giro({ docs: { p: doc('p') }, argv: ['claude/x', '--feedback', 'p', '--solo-server'], verdetto: si, fissa: () => ({ ok: false, motivo: 'push rifiutato' }) });
-  assert.equal(senzaFermo.k, 1);
-  assert.equal(senzaFermo.lanci.length, 0, 'senza il ramo fermo lo strumento del server non parte');
-  assert.match(senzaFermo.testo, /non riesco a fermare lo sha verificato aaaaaaaaa[\s\S]*push rifiutato/);
-});
-
-test('stessoAlbero: un commit vuoto sopra lo sha verificato ha lo stesso albero, un commit con codice no', () => {
-  const dir = cartellaTemporanea('albero-');
-  try {
-    const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t.invalid', ...a], { cwd: dir, encoding: 'utf8' }).trim();
-    git('init', '-q');
-    writeFileSync(join(dir, 'f.js'), 'uno\n');
-    git('add', '.');
-    git('commit', '-q', '-m', 'verificato');
-    const verificato = git('rev-parse', 'HEAD');
-    git('commit', '-q', '--allow-empty', '-m', '[suite del server] accesa');
-    const acceso = git('rev-parse', 'HEAD');
-    writeFileSync(join(dir, 'f.js'), 'due\n');
-    git('commit', '-q', '-am', 'altro codice');
-    const altro = git('rev-parse', 'HEAD');
-    assert.equal(stessoAlbero(dir, acceso, verificato), true);
-    assert.equal(stessoAlbero(dir, altro, verificato), false);
-    assert.equal(stessoAlbero(dir, 'f'.repeat(40), verificato), false, 'uno sha che il clone non ha non vale uguale');
-  } finally {
-    togliCartella(dir);
-  }
-});
-
-test('la prova a vuoto con un verdetto guarda lo sha verificato, come la fusione vera', async () => {
-  const si = { ok: true, reason: 'verifica superata su questo contenuto, insieme al ramo del server claude/x su aaaaaaaa', server: { ramo: 'claude/x', sha: 'a'.repeat(40) } };
-  const r = await giro({ docs: { p: doc('p') }, argv: ['claude/x', '--feedback', 'p', '--dry-run'], verdetto: si });
-  assert.equal(r.k, 0, r.testo);
-  assert.deepEqual(r.lanci.map((l) => l.args), [[`claude/x-verificato-${'a'.repeat(12)}`, '--dry-run']]);
-  assert.deepEqual(r.scritture, []);
+  assert.match(vuoto.testo, /PROVA: chiederei al cancello di portare aaaaaaaaa di claude\/x/);
+  assert.deepEqual(vuoto.lanci, []);
+  assert.deepEqual(vuoto.scritture, []);
 });
 
 // #1159, mappa §1.6: il ramo del server dev'essere un lavoro fidato anche per il registro dei rami, non solo la pratica.
