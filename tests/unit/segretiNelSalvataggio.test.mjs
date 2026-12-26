@@ -258,7 +258,17 @@ describe('le regole', () => {
         assert.equal(segretiNelTesto(`x = "${v}"`, { biglietti: nome === 'biglietto' ? [v] : [] }).length, 1, nome);
       }
     }
-    assert.ok(filtro.test(pem()));
+    // Una riga per volta: il filtro è grep, e basta che ne prenda una.
+    for (const [nome, fa] of Object.entries(PRIVATE)) {
+      for (let i = 0; i < (nome.includes('senza intestazione') ? 200 : 1); i++) {
+        const v = fa();
+        assert.ok(v.split('\n').some((r) => filtro.test(r)), nome);
+        assert.equal(segretiNelTesto(v).length > 0, true, nome);
+      }
+    }
+    // Una forma aggiunta all'elenco vero vuole qui il suo esempio, o il filtro la lascerebbe passare con la prova verde.
+    const esempi = [...Object.values(CHIAVI()), ...Object.values(PRIVATE).map((fa) => fa())];
+    for (const re of formeChiave()) assert.ok(esempi.some((e) => e.search(re) >= 0), `manca un esempio di ${re.source.slice(0, 60)}`);
     const hook = readFileSync(join(ROOT, '.claude', 'hooks', 'auto-commit-merge.sh'), 'utf8');
     assert.equal((/^FORSE_SEGRETI='(.*)'$/m.exec(hook) || [])[1], FORSE_SEGRETI);
   });
