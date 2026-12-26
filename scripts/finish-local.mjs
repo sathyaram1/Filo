@@ -564,7 +564,7 @@ export function esitoVerificaPerCheck({ checkOnly, ok, reason }) {
   };
 }
 
-export { esitoUnitDelRamo, giudizioRemoto };
+export { esitoUnitDelRamo };
 
 /**
  * Gli spec delle aree toccate si rilanciano, o li ha già corsi chi ha
