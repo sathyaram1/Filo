@@ -13,6 +13,13 @@ const R = () => globalThis.SN_COMMENTI_RACCOLTA;
 const TEMPO_COPIA_MS = 60000;
 // Apertura della pagina, avvisi dei cookie e raccolta: oltre, la copia si lascia andare.
 const SCADENZA_COPIA_MS = 110000;
+// La pagina, il suo riquadro dei commenti e le altre pagine di commenti insieme.
+const TEMPO_TUTTO_MS = 150000;
+const TEMPO_MINIMO_MS = 8000;
+const PAGINE_INSIEME = 3;
+const MAX_PAGINE = 40;
+// Meno di una frase non sono i commenti di un riquadro.
+const TESTO_MINIMO = 40;
 // Sta in un turno come una pagina letta: sotto questa misura i commenti arrivano tutti, senza un modello in mezzo.
 const TETTO_TESTO = 28000;
 const PEZZO = 60000;
