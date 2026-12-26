@@ -2,10 +2,12 @@
 
 [← Tutti i pattern](../PATTERNS.md)
 
-**Regola.** `sendInputEvent` e `executeJavaScript(…, true)` li decide il main, su un elenco di siti, dopo aver
-ricontrollato scheda, frame e punto (`src/main/services/adSkip.js`).
+**Regola.** Il clic vero (`sendInputEvent`) lo decide il main, su un elenco di siti, dopo aver ricontrollato scheda, frame
+e punto (`src/main/services/adSkip.js`).
 
-- Non interrompe chi scrive o trascina, e ha un tetto di frequenza.
+- `executeJavaScript(…, true)` mai, su nessun sito: attiva la pagina come un clic
+  (`tests/unit/gestoNonRegalato.test.mjs`).
+- Il clic non interrompe chi scrive o trascina, e ha un tetto di frequenza.
 - Dopo il clic di Filo i permessi legati a un gesto si negano finché non arriva un gesto dell'utente.
 - Il gesto della pagina lo riferisce solo il preload del frame toccato; una finestra nuova ne consuma uno.
 
