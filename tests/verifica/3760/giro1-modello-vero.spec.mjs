@@ -76,7 +76,7 @@ for (const [i, [frase, tronca, risposta]] of FRASI.entries()) {
     if (risposta) { await page.waitForTimeout(6_000); await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 60_000 }); }
     await page.waitForTimeout(300);
     const v = await app.evaluate(async () => ({
-      n: globalThis.__n, tema: (await globalThis.SN_STORAGE.getSettings()).theme,
+      radio: globalThis.__radio, n: globalThis.__n, tema: (await globalThis.SN_STORAGE.getSettings()).theme,
       timer: (await globalThis.SN_FILO_MEMORY.listTimers()).map((t) => `${t.label}@${t.endsAt || t.at || t.when || ''}`),
     }));
     const bolle = await page.locator('.dash-bubble-filo').allInnerTexts();
