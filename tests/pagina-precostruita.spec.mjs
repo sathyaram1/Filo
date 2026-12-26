@@ -328,6 +328,61 @@ test('un clic prima che la pagina sia arrivata la aspetta: una richiesta sola', 
   } finally { await s.chiudi(); }
 });
 
+// Stesso indirizzo del link già pronto, ma parte un modulo: il sito deve riceverlo.
+const moduloAlloStessoIndirizzo = ({ inizio, prima = async () => {}, premi, ricevuto, lente }) => async ({ app, openTab }) => {
+  const s = await sito({ inizio, lente });
+  try {
+    await prepara(app);
+    const page = await parti(openTab, s);
+    await prima(page);
+    await fermoSu(page, '#uno');
+    if (lente) await expect.poll(() => s.alBuio(), { timeout: 15_000 }).toEqual(['/uno']);
+    else { await pronta(app, '/uno'); await page.waitForTimeout(400); }
+    await premi(page);
+    await expect((await davanti(app, '/uno')).locator('#arrivato')).toHaveText(`ricevuto ${ricevuto}`);
+    expect((await scheda(app)).storia).toEqual(['/inizio', '/uno']);
+  } finally { await s.chiudi(); }
+};
+const MODULO = '<form method="post" action="/uno" style="margin:0"><input type="hidden" name="prodotto" value="mela"><button id="metti" style="display:block;height:30px">Metti</button></form>';
+const premiMetti = async (page) => { await fermoSu(page, '#metti'); await clic(page); };
+test('un pulsante che manda un modulo all\'indirizzo del link pronto lo manda davvero', moduloAlloStessoIndirizzo({
+  inizio: MODULO, premi: premiMetti, ricevuto: 'prodotto=mela',
+}));
+test('un messaggio scritto e mandato all\'indirizzo del link pronto arriva al sito', moduloAlloStessoIndirizzo({
+  inizio: '<form method="post" action="/uno" style="margin:0"><input id="campo" name="testo"><button id="metti" style="display:block;height:30px">Pubblica</button></form>',
+  prima: async (page) => { await page.click('#campo'); await page.keyboard.type('ciao'); },
+  premi: premiMetti, ricevuto: 'testo=ciao',
+}));
+test('un link pronto che al clic manda un modulo suo lo manda davvero', moduloAlloStessoIndirizzo({
+  inizio: `<script>document.addEventListener('click', (e) => {
+    const a = e.target.closest('#uno');
+    if (!a) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const f = document.createElement('form');
+    f.method = 'post'; f.action = a.href; f.innerHTML = '<input type="hidden" name="da" value="link">';
+    document.body.append(f);
+    f.submit();
+  })</script>`,
+  premi: clic, ricevuto: 'da=link',
+}));
+test('un modulo mandato mentre il clic sul link aspetta la sua pagina arriva al sito', moduloAlloStessoIndirizzo({
+  inizio: MODULO, lente: { '/uno': 4000 }, premi: async (page) => { await clic(page); await page.waitForTimeout(300); await premiMetti(page); }, ricevuto: 'prodotto=mela',
+}));
+
+test('un link che il sito apre da sé, un attimo dopo il clic, prende la pagina già pronta', async ({ app, openTab }) => {
+  const s = await sito({ inizio: '<script>document.addEventListener("click", (e) => { const a = e.target.closest("a"); e.preventDefault(); e.stopPropagation(); setTimeout(() => { location.href = a.href; }, 150); })</script>' });
+  try {
+    await prepara(app);
+    const page = await parti(openTab, s);
+    await fermoSu(page, '#uno');
+    await pronta(app, '/uno');
+    await clic(page);
+    await expect((await davanti(app, '/uno')).locator('#arrivato')).toBeVisible();
+    expect(s.volteDavanti('/uno')).toBe(0);
+  } finally { await s.chiudi(); }
+});
+
 test('se la pagina che il clic aspettava porta a un altro sito, il clic ci arriva lo stesso', async ({ app, openTab }) => {
   const s = await sito({ lente: { '/rimbalza': 1500 } });
   try {
