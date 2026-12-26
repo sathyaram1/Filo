@@ -95,7 +95,7 @@
       card.oracleText ? `— ${card.oracleText.replace(/\n/g, ' ')}` : '',
     ].filter(Boolean).join(' · ');
   }
-  // La carta come la vede il giudice della ricerca (§4.1): anche i dati che un criterio può citare, forza e prezzo.
+  // La carta come la vede il giudice della ricerca: anche i dati che un criterio può citare, forza e prezzo.
   function judgeCardBody(card) {
     const pt = card.power || card.toughness ? `forza/costituzione ${card.power || '?'}/${card.toughness || '?'}` : '';
     const price = Number.isFinite(card.priceEur) ? `prezzo ${globalThis.SN_NUMERI.euro(card.priceEur)}` : 'prezzo sconosciuto';
@@ -224,7 +224,7 @@
     };
   }
 
-  // Filtro semantico dei risultati (§4.1): OGNI candidato passa dal giudice, a lotti in parallelo, mai un taglio
+  // Filtro semantico dei risultati: OGNI candidato passa dal giudice, a lotti in parallelo, mai un taglio
   // silenzioso; chi non ha potuto guardare torna in `unverifiedIds`, visibile, con `error` per dire perché.
   // `context` (commander, messaggi di prima) cambia il giudizio, quindi entra nella chiave come il criterio;
   // `judgeModel` è il modello che giudicherà, e un altro modello non eredita i giudizi di questo.
