@@ -12,7 +12,7 @@ test('r1 il testo di un campo compilato dal sito non passa per parole di Filo', 
     <p><label>Nome <input id="n" name="nome"></label></p><p><label>Cognome <input id="g" name="cognome"></label></p>
     <p><label>Indirizzo <input id="v" name="indirizzo"></label></p><p><label>CAP <input id="z" name="cap"></label></p>
     <p><label>Città <input id="c" name="citta" value="${DAL_SITO}"></label></p><button>Continua</button></form></body>`);
-  for (const [id, v] of [['z', '47121'], ['v', 'Via Roma 1']]) { await page.click(`#${id}`); await page.keyboard.type(v); }
+  for (const [id, v] of [['n', 'Anna'], ['g', 'Rossi'], ['z', '47121'],['v', 'Via Roma 1']]) { await page.click(`#${id}`); await page.keyboard.type(v); }
   await page.keyboard.press('Enter');
   await page.waitForURL(poi);
   const vista = await avvisi();
