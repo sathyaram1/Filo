@@ -246,6 +246,29 @@ test('nell\'Aiuto il quadrato ferma la raccolta come nella chat', async ({ app, 
   expect((await visti(app)).riassunti).toHaveLength(0);
 });
 
+test('un modello che li richiede da capo si ferma alla quinta raccolta, e la riga lo dice', async ({ app, shell, openTab, youtube }) => {
+  test.setTimeout(120_000);
+  const page = await openTab(youtube.url);
+  await modelli(app, { cerca: 'Troppo sale', insiste: true });
+  const aiuto = await chiediAllAiuto(app, shell, page, await idScheda(app, youtube.url), 'cosa obiettano nei commenti?');
+  await expect(aiuto.locator('.sn-sidebar')).toContainText('tutti i commenti: già chiesti 5 volte in questa conversazione', { timeout: 90_000 });
+  await expect(aiuto.locator('.sn-sidebar-msg-assistant').last()).toContainText('I critici:', { timeout: 20_000 });
+  const righe = await aiuto.locator('.sn-sidebar').evaluate((e) => e.textContent.match(/letti 1\.731 commenti/g).length);
+  expect(righe).toBe(5);
+  expect((await visti(app)).turni, 'cinque raccolte, il rifiuto e la risposta').toHaveLength(7);
+});
+
+test('coi commenti spenti in Preferenze l\'Aiuto non li raccoglie nemmeno se il modello li chiede', async ({ app, shell, openTab, youtube }) => {
+  test.setTimeout(60_000);
+  const page = await openTab(youtube.url);
+  await modelli(app, { cerca: 'Troppo sale' });
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ aiutoCommenti: { enabled: false } }));
+  const aiuto = await chiediAllAiuto(app, shell, page, await idScheda(app, youtube.url), 'cosa obiettano nei commenti?');
+  await expect(aiuto.locator('.sn-sidebar')).toContainText('commenti non raccolti: la lettura dei commenti è spenta nelle Preferenze', { timeout: 20_000 });
+  await expect(aiuto.locator('.sn-sidebar-msg-assistant').last()).toContainText('I critici: NON TROVATO.', { timeout: 20_000 });
+  expect(youtube.next).toHaveLength(0);
+});
+
 test('in Preferenze si sceglie fra riassunto, più votati e mai, ognuno con la sua stima, e la scelta si ricorda', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const page = await openTab('filo://preferences/preferences.html');
