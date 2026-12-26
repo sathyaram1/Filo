@@ -535,7 +535,7 @@
       doesNot: 'Non invia i moduli al posto tuo: ogni azione che modifica la pagina richiede una tua conferma. Non va avanti da solo all’infinito: dopo 20 passi di fila fatti senza che tu tocchi niente (aprire sezioni o menu, comandi di Filo, ricerche) si ferma e riparte solo se premi «Continua» o gli scrivi. Per ora non ti chiede se ha funzionato e non condivide con nessuno i passi delle tue sessioni.',
     },
     {
-      id: 'chat-schede-trascinate', title: 'Parla di una scheda in chat', category: 'assistant',
+      id: 'chat-schede-trascinate', title: 'Parla di una scheda in chat', category: 'assistant', inChat: true,
       desc: 'Una scheda trascinata dalla fila delle schede nella casella della nuova scheda o dell’Aiuto diventa un gettone in linea col testo, con l’icona del sito e il titolo accorciato («come ha fatto a volare? [articolo sulla Tesla]»); più schede, più gettoni, e Backspace ne toglie uno come un carattere. Passandoci sopra compare la carta dell’anteprima; un clic porta davanti la scheda. All’invio Filo legge il testo di ogni pagina come quando gli chiedi di leggerne una, e la tiene per le domande dopo; nella conversazione il messaggio tiene il gettone, anche riaperto dalla riga dell’Aiuto nella home e dopo aver chiuso la scheda: allora la carta mostra l’ultima immagine che Filo ne aveva, o titolo e sito, e il clic la riapre.',
       invoke: 'Trascina una scheda dalla fila delle schede nella casella della chat. Senza gettoni Filo parla della scheda che hai davanti.',
       doesNot: 'Al massimo 12 schede per messaggio. Una pagina di Filo non si lascia come gettone, e l’immagine di una scheda chiusa resta solo finché Filo è aperto.',
