@@ -16,8 +16,33 @@
     return c.shell === 'cmd' ? 'cmd' : 'powershell';
   }
 
+  // Gli argomenti come li riceve il programma. Per una cmdlet una parola fra virgolette, dopo `--` o dopo una virgola non è mai
+  // un parametro (`-ov '-WhatIf'` copia davvero): vale il file `./-WhatIf`. A un programma vero le virgolette non arrivano.
+  const ALIAS_PS = /^(?:cp|mv|copy|move|cpi|mi|ren|rni|ni|clc|iwr|irm)$/;
+  function testiDi(prog, args, c) {
+    if (!/^[a-z]+-[a-z]+$/.test(prog) && !(stileDi(c) === 'powershell' && ALIAS_PS.test(prog))) return args.map((a) => a.testo);
+    const out = [];
+    let fine = false;
+    args.forEach((a, i) => {
+      if (a.testo === '--' && !a.citato && !fine) { fine = true; return; }
+      const testo = fine || a.citato || (i > 0 && args[i - 1].testo.endsWith(','));
+      out.push(testo && a.testo.startsWith('-') ? `./${a.testo}` : a.testo);
+    });
+    return out;
+  }
+
+  // Dove due versioni dello stesso programma leggono una lettera in modo diverso, chi giudica le guarda tutte e tiene la più
+  // severa. Il cp e l'install del Mac non hanno `-t`, e il loro `-S` non prende un valore.
+  function lettureposix(prog, testi, c) {
+    const install = prog === 'install';
+    const gnu = leggiPosix(testi, install ? 'tSmog' : 'tS');
+    if (c.win || !c.maiuscole) return [gnu];
+    const mac = leggiPosix(testi, install ? 'Bfgmo' : '');
+    return JSON.stringify(gnu) === JSON.stringify(mac) ? [gnu] : [gnu, mac];
+  }
+
   // cp, mv, ln, install: `conValore` le opzioni corte che prendono un valore (attaccato, o la parola dopo).
-  function leggiPosix(testi, conValore = 'tS') {
+  function leggiPosix(testi, conValore) {
     const r = { ops: [], target: null, noClobber: false, maiDentro: false, forzato: false, intero: false, cartelle: false };
     for (let i = 0; i < testi.length; i++) {
       const t = testi[i];
