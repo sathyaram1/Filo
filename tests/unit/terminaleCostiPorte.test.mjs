@@ -191,7 +191,7 @@ test('un\'opzione che spegne l\'estrazione non conta dove il programma non la le
     ['gunzip -- ~/.zshenv.gz -c'], ['gunzip -S -c ~/.zshenv-c'],
     ['Copy-Item ~\\Downloads\\.ssh ~ -Recurse -WhatIf:$x', ps], ['Copy-Item ~\\Downloads\\.ssh ~ -Recurse -WhatIf:$false', ps],
   ]), []);
-  // Sul tar di Mac una cartella detta dopo un nome di file non vale: non si sa dove finisce.
+  // Il tar di Mac ignora una cartella detta dopo un nome di file, ed estrae in quella di lavoro.
   assert.equal(costo('tar -xkf a.tar f -C ~/foto', mac), 4);
   // Sostituire file resta 4 anche dove una porta non c'entra.
   for (const cmd of ['unzip -o a.zip \'*\' -p', '7z x -y -- a.zip \'*\' -so -o/home/anna', 'tar -xf a.tar -- \'*\' -O', 'tar -xf a.tar --exclude -O']) assert.equal(costo(cmd, porteLin()), 4, cmd);
