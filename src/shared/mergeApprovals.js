@@ -1,7 +1,6 @@
 // L'AVVISO DELLE FUSIONI IN ATTESA — superficie dell'owner, un pezzo solo.
 //
-// PERCHÉ ESISTE (docs/SPEC-RIDISEGNO-MAX.md §10)
-//   Il controllo deterministico di sicurezza del server blocca le fusioni che
+// PERCHÉ ESISTE//   Il controllo deterministico di sicurezza del server blocca le fusioni che
 //   toccano le aree protette: le guardie, gli automatismi, le regole del
 //   database, le chiavi, l'aggiunta di dipendenze. È giusto per il lavoro delle
 //   automazioni — codice scritto da un'IA a partire da testo di sconosciuti.
