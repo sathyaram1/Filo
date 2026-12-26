@@ -31,7 +31,13 @@ const iso = (t) => new Date(t).toISOString();
 const COSE = { relatore: '10:00 scritta la mail al relatore', Lisbona: '15:00 prenotato il volo per Lisbona', Pepe: '09:00 portato Pepe dal veterinario' };
 
 // Un modello finto: una riga per ogni cosa che il tratto nomina, e il giorno le mette in fila com'erano scritte.
-function azzera({ giorno = null } = {}) {
+// Le ore di un giorno corretto le riscrive con le parole dell'utente (`riscritte`), se `correzione` non dice altro.
+const riscritte = (t) => {
+  const sua = t.split('RIGA DELL\'UTENTE:')[1].split('ORE:')[0];
+  const ora = (r) => (/segreteria/.test(sua) ? r.replace('al relatore', 'alla segreteria') : r).replace('Lisbona', /Porto/.test(sua) ? 'Porto' : 'Lisbona');
+  return JSON.stringify({ ore: [...t.matchAll(/^\[(\d+)\] (.*)$/gm)].map(([, n, r]) => ({ n: Number(n), testo: /volo/.test(r) && !/volo/.test(sua) ? '' : ora(r) })) });
+};
+function azzera({ giorno = null, correzione = riscritte, sulTratto = null } = {}) {
   const cartella = cartellaTemporanea('diario-');
   cartelle.push(cartella);
   globalThis.SN_IL_FILO = creaFilo({ cartella });
