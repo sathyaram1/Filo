@@ -59,7 +59,7 @@
         + 'restrict-file-names prefer-family local-encoding remote-encoding cut-dirs default-page compression '
         + 'secure-protocol certificate-type private-key-type pinnedpubkey ciphers warc-header warc-max-size level accept reject '
         + 'accept-regex reject-regex regex-type domains exclude-domains follow-tags ignore-tags include-directories '
-        + 'exclude-directories report-speed retry-on-http-error start-pos progress'),
+        + 'exclude-directories report-speed retry-on-http-error start-pos progress max-redirect'),
     ]),
     corte: {
       O: 'output-document', o: 'output-file', a: 'append-output', i: 'input-file', P: 'directory-prefix', B: 'base', U: 'user-agent',
