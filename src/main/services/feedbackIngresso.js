@@ -20,6 +20,13 @@ function entro(promessa, ms) {
 const collegatoConGoogle = () => { try { return !!require('../auth/google-auth').isSignedIn(); } catch (_) { return false; } };
 
 // L'identità dell'installazione persa per sempre non deve lasciare muto chi ha un accesso Google: si passa da quello.
+const PERSA = {
+  feedbackSubmit: 'La tua segnalazione non è partita: il server non riconosce più questa copia di Filo. '
+    + 'Accedi con Google dal menu del profilo, poi rimandala.',
+  // Rimandarla o accedere non servirebbe: la segnalazione è arrivata, e la può ritirare solo l'identità che l'ha mandata.
+  feedbackRitira: 'Non si può più ritirare da qui: il server non riconosce più questa copia di Filo, che l’aveva mandata.',
+};
+
 async function chiama(nome, data) {
   const W = globalThis.SN_WALLET_MAIN;
   if (!W || typeof W.chiama !== 'function') throw new Error('le funzioni del server non sono ancora pronte');
