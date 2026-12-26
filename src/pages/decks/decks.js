@@ -1756,7 +1756,7 @@
     }
   }
 
-  // Box modulare del detail (§5.2): SLOT dei moduli, tasto destro per sceglierlo (stesso
+  // Box modulare del detail: SLOT dei moduli, tasto destro per sceglierlo (stesso
   // slot in preview e nel carosello). La scelta è persistita col layout.
 
   // Parere di Filo (§6): opinionsByCard è cache di PAGINA, solo per il mazzo corrente; il
@@ -1951,7 +1951,7 @@
     mod.render(card, host);
   }
 
-  // Riga di contesto (§5.2): prezzo EUR, tag assegnati e «già nel mazzo» — che vale anche
+  // Riga di contesto: prezzo EUR, tag assegnati e «già nel mazzo» — che vale anche
   // per il commander.
   function renderDetailCtx(card) {
     const entry = current.carte.find((c) => c.scryfall_id === card.id);
@@ -2248,7 +2248,7 @@
     $('previewImg').addEventListener('contextmenu', openCardImageMenu);
     $('carouselImg').addEventListener('contextmenu', openCardImageMenu);
 
-    // Tasto destro sul box modulare (§5.2): vale sia per la preview sia per il carosello.
+    // Tasto destro sul box modulare: vale sia per la preview sia per il carosello.
     const openModuleMenu = (e) => {
       e.preventDefault();
       openCtx(e.clientX, e.clientY, Object.entries(DETAIL_MODULES).map(([key, mod]) => ({
