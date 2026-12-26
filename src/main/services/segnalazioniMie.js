@@ -50,6 +50,8 @@
       num: String(num || ''),
       titolo: String(titolo || ''),
       feedbackId: String(feedbackId || ''),
+      // Il segno di chi l'ha mandata (feedbackIngresso.mittente); viaggia nel backup, così un altro computer sa che non è sua.
+      mittente: String(mittente || ''),
       risposta: '',
     };
   }
