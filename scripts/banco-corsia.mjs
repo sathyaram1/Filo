@@ -25,7 +25,9 @@ export const CASI = JSON.parse(fs.readFileSync(path.join(qui, 'lib', 'casi-corsi
 // `ricordi`: serve (true), non serve (false), va bene tutto (null). `chiede`: le famiglie chieste; `anche`: quelle che
 // una persona direbbe chieste a sua volta, e non contano né come giuste né come sbagliate.
 export const CASI_TURNO = JSON.parse(fs.readFileSync(path.join(qui, 'lib', 'casi-domande-turno.json'), 'utf8'));
-const ENDPOINT = 'https://openrouter.ai/api/alpha/decisions';
+// `manca` e `basta`: [messaggio, azioni fatte], secondo che dopo quelle azioni resti o no qualcosa di chiesto (#3760).
+export const CASI_COSE = JSON.parse(fs.readFileSync(path.join(qui, 'lib', 'casi-cose-chieste.json'), 'utf8'));
+const ENDPOINT ='https://openrouter.ai/api/alpha/decisions';
 // La lista di esclusione del codice, la stessa che l'app manda di serie; ritenzione zero e niente ripieghi fuori lista.
 const IGNORA = K.DEFAULT_EXCLUDED_PROVIDERS.slice();
 
