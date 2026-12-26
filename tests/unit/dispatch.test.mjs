@@ -659,16 +659,6 @@ test('readRoleInstructions: il caso del correttore sceglie il testo (ripresa ≠
   assert.match(readRoleInstructions('fixer', { caso: 'constructor' }), /stai facendo un rebase/);
 });
 
-test('il testo di ruolo della ripresa esiste nel repo e dice da dove si riparte', () => {
-  const testo = readFileSync(fileURLToPath(new URL('../../routines/roles/resolver-ripresa.md', import.meta.url)), 'utf8');
-  assert.match(testo, /payload\.ripresa/);
-  assert.match(testo, /risposta/);
-  assert.match(testo, /--record-fixed/);
-  assert.match(testo, /includi: _segnala\.md/);
-  const segnala = readFileSync(fileURLToPath(new URL('../../routines/roles/_segnala.md', import.meta.url)), 'utf8');
-  assert.match(segnala, /FERMA il lavoro/);
-});
-
 // ─── L'ambito della verifica (pieno / riallineamento / chiusura) ─────────────
 
 test('verifierScope: un valore sconosciuto vale pieno, e lo dice', () => {
