@@ -52,6 +52,21 @@ test('un\'azione rifiutata, negata, bloccata o con una domanda fa ripartire il m
   assert.equal(chiudeIlTurno([]), false);
 });
 
+test('#3760: meno azioni delle cose chieste non chiudono il turno; lo dice il classificatore, e senza di lui la regola sulle parole', () => {
+  const due = 'metti il tema scuro e chiudi la scheda';
+  const tema = riuscita('IMPOSTA_PREFERENZA', { etichetta: 'Tema → Scuro' });
+  const cose = (parole, seconda) => ({ parole, almeno: { 2: seconda, 3: 0.01, 4: 0.01 } });
+  assert.equal(chiudeIlTurno([tema], { messaggio: due }), false);
+  assert.equal(chiudeIlTurno([tema, riuscita('CHIUDI_SCHEDA')], { messaggio: due }), true);
+  assert.equal(chiudeIlTurno([riuscita('TIMER')], { messaggio: 'set a timer for 10 minutes and open youtube', cose: cose(0.01, 0.99) }), false);
+  assert.equal(chiudeIlTurno([riuscita('TIMER')], { messaggio: 'timer 10 minuti pasta e fagioli', cose: cose(0.01, 0.02) }), true);
+  assert.equal(chiudeIlTurno([tema], { messaggio: due, cose: cose(0.4, 0.5) }), false, 'classificatore incerto: decide la regola');
+  // La stessa azione chiesta due volte non serve due richieste.
+  assert.equal(chiudeIlTurno([tema, esito('IMPOSTA_PREFERENZA', { executed: true, kept: true, ripetuta: true })], { messaggio: due }), false);
+  // L'azione che aspetta l'OK: il resto lo fa il giro dopo la conferma (#1373).
+  assert.equal(chiudeIlTurno([esito('WIFI', { executed: false, kept: true, needsConfirm: 2 })], { messaggio: 'spegni wifi e bluetooth', cose: cose(0.01, 0.99) }), true);
+});
+
 test('un esito riuscito che lascia qualcosa da dire fa ripartire il modello', () => {
   assert.equal(chiude(riuscita('ZOOM_PAGINA', { zoom: 'ok', percentuale: 150 })), true);
   assert.equal(chiude(riuscita('ZOOM_PAGINA', { zoom: 'ok', percentuale: 500, richiesto: 900, limitato: true })), false);
