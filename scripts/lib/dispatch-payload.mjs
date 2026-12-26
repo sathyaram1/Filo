@@ -331,8 +331,8 @@ export function readRoleInstructions(role, { scope, caso } = {}) {
  *   - secaudit: SOLO il diff, MAI il feedback (isolamento strutturale).
  *   - verifier: il feedback (sintomo), MAI il diff (isolamento comportamentale).
  *   - fixer    (caso `riallineamento`): il feedback, per capire le intenzioni
- *              in conflitto, e il perché scritto dal server (`critique`): un
- *              conflitto, o gli unit rossi sulla fusione con il loro elenco (#929).
+ *              in conflitto, e il perché scritto dal server (`critique`): i
+ *              file del conflitto.
  *   - new-work (resolver, caso `primo-passaggio`): il feedback decifrato.
  *
  * @param {object} bucket  bucket costruito dalla busta del server
