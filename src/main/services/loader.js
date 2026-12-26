@@ -261,7 +261,7 @@ require(path.join(SHARED, 'decks.js'));
 require(path.join(SHARED, 'deckStats.js'));    // dipende da SN_DECKS (tipoOf)
 require(path.join(SHARED, 'scryfallQuery.js'));
 require(path.join(SHARED, 'deckOpinions.js')); // pareri/auto-tag (logica pura)
-require(path.join(SHARED, 'deckImportExport.js')); // parser rigido testo↔carte §11 (logica pura)
+require(path.join(SHARED, 'deckImportExport.js')); // parser rigido testo↔carte (logica pura)
 require(path.join(SHARED, 'deckChat.js'));     // chat per mazzo §3.2: cosa si conserva (logica pura)
 require(path.join(SHARED, 'riferimentiChat.js')); // #1381.1 — i riferimenti trascinati, per il titolo di una conversazione che ne ha
 require(path.join(SHARED, 'composizioneChat.js')); // #1700.1 — la forma di un messaggio della home, per i seguiti in attesa
