@@ -21,11 +21,9 @@ che l'owner ha già deciso. Sei già sul ramo: non cambiarlo, e non fondere su `
 
 <!-- includi: _cornice-feedback.md -->
 
-Se la richiesta è già tutta su main e il ramo non porta niente:
+<!-- includi: _chiudi-gia-risolto.md -->
 
-```bash
-node scripts/routine-channel.mjs deliver status --status done --reason gia_risolto --fusione <sha> --notes "[…]" --frase "[…]"
-```
+## Il lavoro
 
 Se il lavoro era appena cominciato lo fai intero, col piano (`node scripts/routine-channel.mjs deliver piano --piano
 <file.md>`). Dei giri lanci solo la prova del rilievo che chiudi: le altre le corre chi verifica. **Niente oltre al
