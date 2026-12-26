@@ -572,7 +572,7 @@
     preloadVisibleCards();
   }
 
-  // Riepilogo di legalità (§8.4): compare SOLO quando c'è un problema (doppioni,
+  // Riepilogo di legalità: compare SOLO quando c'è un problema (doppioni,
   // identity, banned).
   function renderLegality() {
     const el = $('deckLegality');
@@ -792,7 +792,7 @@
     })), { valori: true });
   }
 
-  // Imposta, cambia o toglie (id vuoto) il commander (§8.4): chi esce dall'elenco e chi ci rientra lo decide il main
+  // Imposta, cambia o toglie (id vuoto) il commander: chi esce dall'elenco e chi ci rientra lo decide il main
   // (Decks.replaceCommander); qui la riga che dice quale carta è tornata nel mazzo, per poterla togliere (#789).
   async function setCommanderTo(cardId) {
     const r = await inCoda(async (id) => {
@@ -1461,7 +1461,7 @@
 
   // Toggle della riga; `qty` dall'import via chat (§11.2), default 1 per le ricerche.
   async function toggleCard(cardId, qty = 1) {
-    // Il commander sta nell'intestazione, non anche fra le 99 (§8.4): nessuna strada lo duplica nell'elenco.
+    // Il commander sta nell'intestazione, non anche fra le 99: nessuna strada lo duplica nell'elenco.
     if (cardId === current.commander) return;
     // Il verso lo decide il mazzo che l'utente vede al clic; la modifica parte da quello salvato per ultimo.
     const adding = !inDeck(cardId);
