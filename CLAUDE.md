@@ -78,7 +78,7 @@ I commenti li leggono solo gli agenti, e ogni riga si ripaga a ogni lettura:
 - **Un commento dice il PERCHÉ**: l'intento, l'invariante, il caso che ha fatto
   nascere la guardia. **Mai il COSA**: se rileggendo il codice sotto lo si
   ricostruisce, non si scrive; se lo trovi, lo togli.
-- **Una o due righe.** Il racconto sta nel feedback o nel file di pattern: il
+- **Una o due righe.** Il racconto sta nel feedback: il
   numero (`#nnn`) si può citare, ma la regola deve reggere da sola.
 - **Una regola vive in un posto solo**, in quest'ordine di preferenza:
   sentinella in `tests/unit/` > file di pattern > CLAUDE.md > commento. Gli
