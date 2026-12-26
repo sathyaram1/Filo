@@ -32,8 +32,6 @@ const SENZA_DRIVER_ELENCHI = ['-c', 'merge.elenchi.driver=git merge-file --marke
 // «rossa anche su main» e fonderebbe tutto.
 const REPORTER = pathToFileURL(resolve(dirname(fileURLToPath(import.meta.url)), 'riepilogo-unit.mjs')).href;
 
-/** Quante volte si rifà la prova quando il server risponde che main si è mosso. */
-export const TENTATIVI = 3;
 // La storia intera del repo da una rete lenta: due minuti non bastano.
 export const TETTO_STORIA_MS = 15 * 60 * 1000;
 export const ESITI = Object.freeze(['verde', 'main_contenuto', 'rosso_anche_su_main', 'rosso_sulla_fusione', 'conflitto']);
