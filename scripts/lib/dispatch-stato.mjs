@@ -10,6 +10,8 @@ import { testoPuliziaFuoriNumero } from './prove-tolte.mjs';
 import { leggiTestoLivello, MAX_LIVELLO_BYTES, SEGNALA_TOLTA } from './livelli.mjs';
 import { MAX_CRITIQUE_BYTES } from './tetto-critica.mjs';
 import { sembraOpzioneNelReport } from './argomenti.mjs';
+import { puntoSenzaModifiche } from './confronto-con-main.mjs';
+import { gitIn } from './git-main.mjs';
 import { refspecMain } from './unit-sulla-fusione.mjs';
 import { MAIN_BRANCH, ROOT, STATE_DIR, VERIFIER_ROUND } from './dispatch-config.mjs';
 import { SEMBRA_OPZIONE } from './dispatch-run.mjs';
