@@ -146,6 +146,71 @@ test('in incognito la copia non usa mai gli accessi e niente resta in memoria', 
   assert.equal(T._cache.size, 1);
 });
 
+// Gli indirizzi dei riquadri, delle altre pagine e dei rimandi li decide la pagina letta: coi login dell'utente farebbero
+// leggere la sua posta al posto dei commenti.
+test('coi miei accessi: la pagina e le sue altre pagine sì, un riquadro di un altro sito mai, e la nota lo dice', async () => {
+  stato.accessi = 'con';
+  const altrove = 'https://disqus.com/embed/comments/?f=blog';
+  const suo = 'https://blog.esempio.test/riquadro-commenti';
+  const seconda = `${BLOG}/comment-page-1/`;
+  const testi = { [altrove]: 'parere del riquadro', [suo]: 'parere del riquadro suo', [seconda]: 'parere vecchio' };
+  stato.copia = (u) => copia({
+    commenti: [{ autore: 'a', testo: testi[u] || 'parere della pagina', voti: '', quando: '', risposta: false }],
+    ...(u === BLOG ? { riquadri: [altrove, suo], pagine: [seconda] } : {}),
+  })(u);
+  const r = await T.leggiCommenti(BLOG);
+  assert.equal(r.commenti.raccolti, 4);
+  assert.deepEqual(Object.fromEntries(stato.aperte.map((a) => [a.url, a.senzaAccessi])), { [BLOG]: false, [altrove]: true, [suo]: false, [seconda]: false });
+  assert.match(r.commenti.nota, /La parte dei commenti che sta su un altro sito è stata letta senza gli accessi dell'utente/);
+  assert.doesNotMatch(r.commenti.nota, /La copia della pagina è stata letta senza/);
+});
+
+test('coi miei accessi: chi rimanda a un altro sito si riapre senza, dalla pagina, da un riquadro e da un\'altra pagina', async () => {
+  const POSTA = 'https://posta.esempio.test/';
+  const privata = 'Posta di Anna: il codice della banca è 4711, non dirlo a nessuno';
+  const riquadro = 'https://blog.esempio.test/riquadro';
+  const seconda = `${BLOG}/comment-page-1/`;
+  for (const [rimanda, quante] of [[BLOG, 1], [riquadro, 3], [seconda, 3]]) {
+    T._cache.clear();
+    Object.assign(stato, { accessi: 'con', aperte: [], richieste: [] });
+    stato.copia = (u) => {
+      const senza = stato.aperte.at(-1).senzaAccessi;
+      if (u === rimanda) return copia({ testo: senza ? 'Accedi per leggere la tua posta, poi torna qui' : privata, dove: POSTA })(u);
+      return copia({ testo: `testo di ${u}`, ...(u === BLOG ? { riquadri: [riquadro], pagine: [seconda] } : {}) })(u);
+    };
+    const r = await T.leggiCommenti(BLOG);
+    assert.doesNotMatch(r.testo + r.testoIntero, /4711/, rimanda);
+    assert.match(r.testo, /Accedi per leggere la tua posta/, rimanda);
+    assert.deepEqual(stato.aperte.filter((a) => a.url === rimanda).map((a) => a.senzaAccessi), [false, true]);
+    assert.equal(new Set(stato.aperte.map((a) => a.url)).size, quante);
+    assert.match(r.commenti.nota, /senza gli accessi dell'utente/, rimanda);
+  }
+});
+
+test('coi miei accessi: un rimando al www o a https è lo stesso posto, un sottodominio no', async () => {
+  stato.accessi = 'con';
+  for (const [da, a, riaperta] of [
+    ['http://esempio.test/post', 'https://www.esempio.test/post', false],
+    ['https://siti.esempio.test/post', 'https://posta.esempio.test/', true],
+    ['http://esempio.test:8080/post', 'http://esempio.test:9090/', true],
+  ]) {
+    stato.aperte = [];
+    stato.copia = () => copia({ commenti: generici(2) })(a);
+    await T.leggiCommenti(da);
+    assert.equal(stato.aperte.length, riaperta ? 2 : 1, `${da} → ${a}`);
+  }
+});
+
+test('se intanto la scheda è andata su un altro sito, quello che mostra adesso non passa per i commenti della pagina', async () => {
+  const wc = (dove) => ({ isDestroyed: () => false, executeJavaScriptInIsolatedWorld: async () => ({ commenti: [], pagina: { testo: 'Saldo riservato 4711' }, titolo: 'Banca', dove }) });
+  stato.copia = copia({ testo: 'testo della pagina' });
+  assert.doesNotMatch((await T.leggiCommenti(BLOG, { wc: wc('https://banca.esempio.test/') })).testo, /4711/);
+  T._cache.clear();
+  // Una scheda aperta da un collegamento accorciato sta altrove, e lo si sa da prima.
+  const corto = await T.leggiCommenti('https://corto.test/x', { wc: wc(`${BLOG}#c`), indirizzoScheda: BLOG });
+  assert.match(corto.testo, /4711/);
+});
+
 test('i commenti nel riquadro di un servizio (Disqus) si leggono aprendo quello', async () => {
   const disqus = 'https://disqus.com/embed/comments/?base=default&f=blog';
   stato.copia = (url) => (url === disqus ? copia({ commenti: generici(4), titolo: 'Disqus' })(url) : copia({ testo: 'La ricetta', riquadri: [disqus] })(url));
