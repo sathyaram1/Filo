@@ -139,7 +139,7 @@ function finishSulRamo(prima, segno = 'main') {
   }
 }
 
-test('#3920: ramo uguale al punto di main da cui parte: niente prove dell\'app, esito verde, e la critica può partire', () => {
+test('#3920: ramo uguale al punto di main da cui parte: niente prove dell\'app, esito verde', () => {
   const r = finishSulRamo(({ casa, lavoro }) => {
     git(lavoro, 'commit', '-q', '--allow-empty', '-m', 'solo server');
     // Main va avanti dopo la nascita del ramo: il confronto è col punto di partenza, non con la sua punta.
