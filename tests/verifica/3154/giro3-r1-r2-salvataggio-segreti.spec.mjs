@@ -42,13 +42,25 @@ test('r1 col file che accende il controllo rotto a metà modifica, il ramo fermo
   expect(avviso).toMatch(/\/work': *\S/);
 });
 
+const controlloDiPrima = (work) => {
+  mkdirSync(join(work, 'scripts', 'lib'), { recursive: true });
+  // Il controllo com'era prima: conosce le copie dei dati e non i segreti.
+  writeFileSync(join(work, 'scripts', 'copie-in-scena.mjs'), '// un controllo di prima: nessun errore, niente da dire\n');
+  copyFileSync(join(ROOT, 'scripts', 'lib', 'lease-atteso.mjs'), join(work, 'scripts', 'lib', 'lease-atteso.mjs'));
+};
+
+test('r2 in un ramo nato prima dei segreti un push a mano col biglietto si ferma', () => {
+  const s = ramo(controlloDiPrima);
+  expect(installaControlloSpedizione(s.work)).toBe('installato');
+  writeFileSync(join(s.work, 'b.js'), `const t = '${s.ticket}';\n`);
+  git(s.work, ['add', 'b.js']);
+  git(s.work, ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', 'a mano']);
+  try { git(s.work, ['push', '-q', 'origin', RAMO]); } catch (_) { /* fermato: è quello che si vuole */ }
+  expect(storia(s)).not.toContain(s.ticket);
+});
+
 test('r2 in un ramo nato prima dei segreti un commit fatto a mano col biglietto non parte', () => {
-  const s = ramo((work) => {
-    mkdirSync(join(work, 'scripts', 'lib'), { recursive: true });
-    // Il controllo com'era prima: conosce le copie dei dati e non i segreti.
-    writeFileSync(join(work, 'scripts', 'copie-in-scena.mjs'), '// un controllo di prima: nessun errore, niente da dire\n');
-    copyFileSync(join(ROOT, 'scripts', 'lib', 'lease-atteso.mjs'), join(work, 'scripts', 'lib', 'lease-atteso.mjs'));
-  });
+  const s = ramo(controlloDiPrima);
   writeFileSync(join(s.work, 'b.js'), `const t = '${s.ticket}';\n`);
   git(s.work, ['add', 'b.js']);
   git(s.work, ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', 'a mano']);
