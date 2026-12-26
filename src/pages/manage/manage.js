@@ -1855,11 +1855,8 @@
   }
 
   function workStateHtml(progress, fb) {
-    // Un lavoro server passato aspetta il cancello, GitHub o il PC (#1159); coi lavori server alle routine, un fidato
-    // segue il loro iter.
-    const quale = fb ? MR.attesaServer(fb) : '';
-    const attesa = ATTESE_SERVER[quale];
-    if (attesa && quale === 'unit' && FILA) return `<div class="mg-item-state">${FILA.fusioneHtml(fb, attesa)}</div>`;
+    // Un lavoro passato aspetta il cancello o il PC (#1159); coi lavori server alle routine, un fidato segue il loro iter.
+    const attesa = ATTESE_SERVER[fb ? MR.attesaServer(fb) : ''];
     if (attesa) {
       return `<div class="mg-item-state"><span class="mg-work-idle mg-attesa-server" title="${esc(attesa[1])}">${esc(attesa[0])}</span></div>`;
     }
