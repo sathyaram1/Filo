@@ -155,6 +155,7 @@ async function azioneInviaFeedback(action, {
         await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({
           id: r.id, feedbackId: r.id, testo, titolo, stato: 'inviata',
           num: FB.formatNum ? FB.formatNum(r.seq, 0) : '',
+          mittente: await Mittente.segno(r),
         });
       } catch (_) {}
     }
