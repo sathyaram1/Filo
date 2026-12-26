@@ -98,7 +98,7 @@ test('ripartenza di un lavoro server: la ricetta del testo dà un ramo da main c
     identita(clone, 'nuovo');
     const t = testoLavoroServer({ clone, canale: '/x/routine-channel.mjs' });
     const prefisso = `git -C "${clone.split('\\').join('/')}" `;
-    const passo = [...t.slice(t.indexOf('payload.ripartenza')).matchAll(/`([^`]+)`/g)].map((m) => m[1]).find((c) => c.startsWith(prefisso));
+    const passo = [...t.slice(t.indexOf('`payload.ripartenza`')).matchAll(/`([^`]+)`/g)].map((m) => m[1]).find((c) => c.startsWith(prefisso));
     assert.ok(passo && passo.includes('<ripartenza.ramo>'), `il passo di git nella ricetta: ${passo}`);
     git(clone, 'checkout', '-q', '-b', 'worker/X-2', 'origin/main');
     git(clone, 'fetch', '-q', 'origin', 'worker/X-1');
