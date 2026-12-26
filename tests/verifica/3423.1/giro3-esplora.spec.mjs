@@ -56,7 +56,7 @@ function dueClic(app, { dopo = 1500, tieni = 15 } = {}) {
     const quando = Date.now() - t0;
     await clic(tieni);
     await pausa(400);
-    const gesto = require('node:module') && wc._filoGestoAlle ? Date.now() - wc._filoGestoAlle : 0;
+    const gesto = wc._filoGestoAlle ? Date.now() - wc._filoGestoAlle : 0;
     await wc.executeJavaScriptInIsolatedWorld(999, [{ code: "chrome.storage.local.remove(['sn_personal_dict']).then(() => 'fatto', (e) => 'errore ' + e)" }]).catch(() => {});
     return { colorati, quando, gesto };
   }, { dopo, tieni }).catch((e) => ({ errore: String(e).slice(0, 200) }));
