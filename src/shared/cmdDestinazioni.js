@@ -118,6 +118,7 @@
       else if (r.dest == null) r.dest = p;
       else r.ignoto = true;
     }
+    r.prova = r.prova && !r.ignoto;
     return r;
   }
 
