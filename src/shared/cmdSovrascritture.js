@@ -88,8 +88,8 @@
 
   function copiaPowerShell(testi, c) {
     const { sorgenti, dest, ignoto, prova } = leggiPowerShell(testi);
-    if (prova) return '';
     if (ignoto) return PUO_SOVRASCRIVERE;
+    if (prova) return '';
     if (!sorgenti.length) return '';
     return copiaSovrascrive(sorgenti, dest == null ? '.' : dest, c, { inCartella: dest == null });
   }
