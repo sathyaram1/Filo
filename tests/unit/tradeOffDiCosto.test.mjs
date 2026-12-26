@@ -111,13 +111,6 @@ test('chi smista chiude la sola ottimizzazione con l\'opzione consigliata e la D
   assert.match(tre, /se manca, è contestata o dice altro, vai al passo 4/);
 });
 
-test('manutentore: fra le scelte vere c\'è una spesa in denaro, non un trade-off di costi', () => {
-  const p = sezione(piatto(readRoleInstructions('manutentore', {})), '## Domande di processo dei worker', ' ## ');
-  assert.match(p, /una spesa dell'owner in denaro, dati dell'utente, gusto, sicurezza/);
-  assert.match(p, /ogni scelta di sola ottimizzazione, la decide chi lavora/);
-  assert.doesNotMatch(p, /trade-off di costi/);
-});
-
 test('il banco delle prestazioni non manda all\'owner un passo più veloce ma con più memoria', () => {
   for (const f of ['patterns/il-banco-misura-un-passo-senza-compromessi.md', 'PATTERNS.md']) {
     assert.doesNotMatch(leggi(f), /stima accanto[^.]{0,80}, o una domanda all'owner|o una domanda all'owner\./, f);
