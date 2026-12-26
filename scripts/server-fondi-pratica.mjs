@@ -202,20 +202,14 @@ function puntaRamoServer(cartella, ramo) {
 
 // Uscita di server:fondi quando sul server il ramo non c'è: per un lavoro tutto nell'app non c'è niente da fondere (#1159).
 export const USCITA_SOLO_APP = 5;
-// La stessa dello strumento del server: un ramo worker/* va in conflitto con main del server, lo riallineano le routine.
+// Il ramo va in conflitto con main del server.
 export const USCITA_CONFLITTO_MAIN = 6;
-// La stessa dello strumento del server: GitHub rifiuta la spinta su main, che dopo il passo 10 scrive solo il cancello.
-export const USCITA_SPINTA_RIFIUTATA = 7;
 
 /**
- * La fusione che la spinta dal PC non può più fare la chiede al cancello (#1159 fase 2), sullo stesso sha. A fusione
- * fatta origin/main del server si rilegge e il checkout di main, se c'è, avanza. → codice d'uscita (0 = fuso).
+ * Main di filo-security lo scrive solo il cancello: gli si chiede proprio lo sha controllato, che un push arrivato dopo
+ * non cambia (#1062). A fusione fatta origin/main si rilegge e il checkout di main, se c'è, avanza. → codice d'uscita.
  */
 export async function fusioneDalCancello({ cartella, ramo, sha, feedbackId }, { chiedi, allinea = allineaMainServer, log, err }) {
-  if (!/^[0-9a-f]{40}$/.test(String(sha || ''))) {
-    err(`server:fondi: GitHub rifiuta la spinta su main e non so quale commit di ${ramo} chiedere al cancello. Non ho toccato niente.`);
-    return 1;
-  }
   log(`main di filo-security lo scrive solo il cancello: gli chiedo di portarci ${String(sha).slice(0, 9)} di ${ramo}.`);
   const { askServerMergeServer, messageForServerMerge } = await import('./lib/owner-merge.mjs');
   const risposta = await (chiedi || askServerMergeServer)({ branch: ramo, sha, feedbackId });
