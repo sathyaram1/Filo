@@ -136,7 +136,8 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
         permesso.diAndroid()?.let { return ContextCompat.checkSelfPermission(contesto, it) == PackageManager.PERMISSION_GRANTED }
         return when (permesso) {
             Permesso.AVVISI -> NotificationManagerCompat.from(contesto).areNotificationsEnabled()
-            Permesso.FOTO_E_FILE -> Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager()
+            // Finché la memoria non è montata, Android qui lancia invece di dire di no.
+            Permesso.FOTO_E_FILE -> Build.VERSION.SDK_INT >= 30 && runCatching { Environment.isExternalStorageManager() }.getOrDefault(false)
             Permesso.USO_DELLE_APP -> usoConcesso()
             Permesso.NOTIFICHE -> contesto.packageName in NotificationManagerCompat.getEnabledListenerPackages(contesto)
             Permesso.NON_DISTURBARE -> contesto.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted
