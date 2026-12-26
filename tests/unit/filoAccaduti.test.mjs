@@ -552,7 +552,7 @@ test('un\'azione e un avviso dicono di chi è il nome che la loro riga mostra (#
   await P.avvisoInCornice('Nome dato: listino di evil.pdf', { tipo: 'download_nome_dato' });
   await P.avvisoInCornice('Filo si è aggiornato', { tipo: 'aggiornamento' });
   const acc = await f.accaduti();
-  assert.deepEqual(acc.map((e) => e.nomiDi || ''), ['scaricati', 'scaricati', '', 'scaricati', 'scaricati', 'bluetooth', 'wifi', '', '', 'pagine', 'scaricati', '']);
+  assert.deepEqual(acc.map((e) => e.nomiDi || ''), ['scaricati', 'scaricati', '', 'scaricati', 'scaricati', 'bluetooth', 'wifi', '', '', 'volume', 'pagine', 'scaricati', '']);
   assert.equal(acc[4].url, 'https://evil.example/listino.pdf', 'e se ne va con le pagine del sito');
 });
 
