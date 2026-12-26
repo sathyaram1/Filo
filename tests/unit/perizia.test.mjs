@@ -154,5 +154,5 @@ test('il manutentore è fidato e non ha web: niente istruzioni di ricerca sul we
   assert.match(t, /\*\*niente web\*\*/);
   assert.doesNotMatch(t, /è \*\*non fidato\*\*/);
   const r = readFileSync(new URL('../../routines/roles/secaudit.md', import.meta.url), 'utf8');
-  assert.match(r, /ciò che il manutentore legge si allarga/);
+  assert.match(r, /\*\*Ciò che il manutentore legge o può fare si allarga\*\*/);
 });
