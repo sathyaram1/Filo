@@ -160,7 +160,8 @@
   async function assemble({ settimanaFresca = false, sistema: conSistema = true, conversazioni = null, soloSiti = false, finestra = null, schedaChat = null } = {}) {
     const Mem = global.SN_FILO_MEMORY;
     const now = new Date();
-    // Le due letture che possono far aspettare un turno (computer e saldo): i loro tempi vanno nella cronologia (#1097.1).
+    // Le due letture che possono far aspettare un turno (computer e settimana): i loro tempi vanno nella cronologia
+    // (#1097.1). `saldoMs` è il nome salvato nelle voci di prima di #3239: cambiarlo le lascerebbe senza quel tempo.
     const attese = {};
     const cronometra = (nome, p) => { const t = Date.now(); return p.finally(() => { attese[nome] = Date.now() - t; }); };
     const [tabsLette, session, timers, notifications, dashboardCache, credits, cambi, sistema, autonomia, sempreAperte] = await Promise.all([
