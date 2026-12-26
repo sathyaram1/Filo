@@ -133,7 +133,7 @@
     const i = doveComincia(testi);
     const prog = programma(testi[i]);
     if (!POSANO.has(prog) && !scaricano(prog) && !P.SCARICANO_ALTRI.test(prog)) return '';
-    let resto = testi.slice(i + 1);
+    let resto = P.testiDi(prog, args.slice(i + 1), c);
     while (/^[;+\\]$/.test(resto[resto.length - 1] || '')) resto = resto.slice(0, -1);
     if (stileDi(c) === 'posix') resto = graffe(resto);
     if (!resto) return 'ignoto';
