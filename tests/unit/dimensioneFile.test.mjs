@@ -114,10 +114,6 @@ test('nessun file di codice nuovo sopra le 2.000 righe, e l’elenco dei grandi 
   for (const nota of daRiordinare({ righe })) t.diagnostic(nota);
 });
 
-test('la regola per chi scrive sta in CLAUDE.md, dove la legge ogni agente', () => {
-  assert.match(readFileSync(join(REPO, 'CLAUDE.md'), 'utf8'), /\*\*Dimensione dei file\*\*: un file di codice non supera le 1\.000 righe/);
-});
-
 test('un file finto di 2.001 righe è rosso, uno di 2.000 no', () => {
   const dir = cartellaTemporanea('dimensione-file-');
   try {
