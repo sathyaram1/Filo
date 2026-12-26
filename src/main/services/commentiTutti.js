@@ -386,7 +386,7 @@ function leggiCommenti(input, opzioni = {}) {
 }
 const delTurno = new WeakMap();
 
-async function leggiDavvero(input, { domanda = '', wc = null, incognito = false, analizza = null, segnale = null, avanzamento = null, origin = '' } = {}) {
+async function leggiDavvero(input, { domanda = '', wc = null, indirizzoScheda = '', incognito = false, analizza = null, segnale = null, avanzamento = null, origin = '' } = {}) {
   const vuoto = {
     pageRead: String(input == null ? '' : input).trim(), ok: false, url: '', titolo: '', testo: '', fonte: '', da: 0, fino: 0, totale: 0,
     troncata: false, soloJavaScript: false, sospetto: '', errore: null, dettaglio: '', stato: 0, schedaNonRisponde: false,
