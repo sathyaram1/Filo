@@ -52,6 +52,17 @@ test('SDK: ANDROID_HOME se c\'è, se no la cartella di ogni sistema, e mai dentr
   assert.ok(cartellaSdk({ env: { ANDROID_HOME: `${repo}-sdk` }, repo }).dir, 'un nome che comincia uguale non è dentro');
 });
 
+test('SDK: dentro il repo anche per un collegamento, o in una cartella che comincia per due punti', () => {
+  const casa = cartellaTemporanea('android-sdk-');
+  try {
+    const repo = join(casa, 'filo');
+    mkdirSync(join(repo, 'docs'), { recursive: true });
+    symlinkSync(join(repo, 'docs'), join(casa, 'collegamento'), 'junction');
+    for (const d of [join(casa, 'collegamento', 'sdk'), join(repo, '..sdk')]) assert.match(cartellaSdk({ env: { ANDROID_HOME: d }, repo }).errore || '', /dentro il repo/, d);
+    assert.equal(cartellaSdk({ env: { ANDROID_HOME: join(casa, 'sdk') }, repo }).dir, join(casa, 'sdk'));
+  } finally { togliCartella(casa); }
+});
+
 test('uno scaricamento degli strumenti si riprova solo per la rete', () => {
   assert.equal(perche(USCITA_429), 'rete');
   assert.equal(perche('> Could not GET \'https://x/y\'.\n> Read timed out'), 'rete');
