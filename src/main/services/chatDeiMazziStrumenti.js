@@ -187,7 +187,7 @@ async function cercaCarte(st, a, callId) {
   if (!query) return { esito: 'fallita', riga: 'Ricerca senza query', perModello: 'Manca la query.' };
   const title = Q.listTitle(a.titolo);
   const sort = Q.listSort(a.ordine, query);
-  // Il giudice si salta solo per una ricerca uguale a quella scritta dall'utente (§4.1): lo decide judgePlan.
+  // Il giudice si salta solo per una ricerca uguale a quella scritta dall'utente: lo decide judgePlan.
   const { criterio: crit, conPrecedenti } = Q.judgePlan({ testo: st.testo, query, criterio: a.criterio, storico: st.storico });
   // Le tenute si vedono man mano (#1269); con un ordine diverso dal costo no: ogni gruppo sposterebbe le righe già viste.
   const manMano = !sort || sort === 'cmc';
