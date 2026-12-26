@@ -143,10 +143,8 @@
         if (ops[0] === '-') return '';
         return ops.length ? copiaSovrascrive([], /\.[^\\/]+$/.test(ops[0]) ? ops[0] : `${ops[0]}.zip`, c, { maiDentro: true }) : '';
       }
-      case 'unzip': {
-        const e = leggiEstrazione(prog, testi, c);
-        return e && e.sostituisce ? estraeDove(e.dest, c) : '';
-      }
+      case 'unzip':
+        return estraeSopra(prog, testi, c);
       case 'file': {
         let magia = 'magic';
         // Come la legge file: `--mag=x`, `-Cm x`, `-Cmx`; dopo `-e`, `-f`, `-F` o `-P` il resto del gruppo è il loro valore.
