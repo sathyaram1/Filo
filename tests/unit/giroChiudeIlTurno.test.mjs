@@ -57,7 +57,7 @@ test('#3760: meno azioni delle cose chieste non chiudono il turno; lo dice il cl
   const tema = riuscita('IMPOSTA_PREFERENZA', { etichetta: 'Tema → Scuro' });
   const cose = (parole, seconda) => ({ parole, almeno: { 2: seconda, 3: 0.01, 4: 0.01 } });
   assert.equal(chiudeIlTurno([tema], { messaggio: due }), false);
-  assert.equal(chiudeIlTurno([tema, riuscita('CHIUDI_SCHEDA')], { messaggio: due }), true);
+  assert.equal(chiudeIlTurno([tema, riuscita('COMANDO_FINESTRA', { window: 'chiudi_scheda' })], { messaggio: due }), true);
   assert.equal(chiudeIlTurno([riuscita('TIMER')], { messaggio: 'set a timer for 10 minutes and open youtube', cose: cose(0.01, 0.99) }), false);
   assert.equal(chiudeIlTurno([riuscita('TIMER')], { messaggio: 'timer 10 minuti pasta e fagioli', cose: cose(0.01, 0.02) }), true);
   assert.equal(chiudeIlTurno([tema], { messaggio: due, cose: cose(0.4, 0.5) }), false, 'classificatore incerto: decide la regola');
