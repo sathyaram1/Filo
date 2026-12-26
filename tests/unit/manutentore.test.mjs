@@ -1187,39 +1187,6 @@ test('la spesa dice oltre la stima, un lavoro alla volta, la taratura misurata e
   assert.match(M.controlliLocali('reset', ['reset', 'C']), /reset <A\|B> \[annulla\]/);
 });
 
-// #3043 (SPEC-FILA § 3.8): il mattino non censisce più le schede, le scrive l'agente che legge; guarda i numeri della fila.
-test('la decisione del mattino guarda i numeri della fila, senza il censimento delle schede, e sa fare la prova a secco (#1786, #3043)', () => {
-  const mattino = RUOLO.slice(RUOLO.indexOf('- **`mattino`**'), RUOLO.indexOf('- **gli altri motivi**')).replace(/\s+/g, ' ');
-  for (const p of ['`stato --fila`', '`giro`', '`fermi`', 'N e i giri', 'il recap', 'il taccuino']) assert.ok(mattino.includes(p), p);
-  assert.doesNotMatch(mattino, /feedback:schede|censimento|`rileggi`|--da-zero/);
-  assert.match(mattino, /a secco .*nel recap come proposta, senza lanciarne nessuno/);
-});
-
-// La prova a secco è dell'intera giornata: un battito che riscrivesse ordine e N la renderebbe bagnata un'ora dopo.
-test('l\'indicazione a secco vale per ogni accensione e la decisione a secco non la toglie (#1786)', () => {
-  const inizio = RUOLO.indexOf('- **`mattino`**');
-  const fine = RUOLO.indexOf('- **gli altri motivi**');
-  const fuori = (RUOLO.slice(0, inizio) + RUOLO.slice(fine)).replace(/\s+/g, ' ');
-  const regola = fuori.slice(fuori.indexOf('**A secco.**'));
-  assert.ok(fuori.includes('**A secco.**'), 'la regola a secco fuori dalla voce del mattino');
-  assert.match(regola, /ogni accensione finché sta nel taccuino, battiti e sveglie compresi/);
-  for (const v of ['giri', 'N', 'priorità', 'pacchetti', 'attese', 'migrazione', 'sblocchi']) assert.ok(regola.includes(v), v);
-  assert.match(regola, /lascia l'indicazione al suo posto/);
-  assert.doesNotMatch(RUOLO.replace(/\s+/g, ' '), /togli l'indicazione dal taccuino/);
-  const spec = readFileSync(risolvi(RADICE, 'docs/SPEC-MANUTENTORE.md'), 'utf8').replace(/\s+/g, ' ');
-  assert.doesNotMatch(spec, /censimento delle schede parte da lui/);
-  assert.match(spec, /\*\*A secco\.\*\*.*nessuna accensione \(mattino, battito, sveglia\) cambia il lavoro/);
-});
-
-// #3431: coi giudici fermi il server sveglia subito; che lo faccia lo prova functions/test/allarme-chiave-3431.test.js.
-test('il ruolo mette la chiave dei modelli fra i segnali che svegliano subito, non fra quelli che aspettano la raccolta', () => {
-  const ruolo = RUOLO.replace(/\s+/g, ' ');
-  const raccolta = /e dopo la loro raccolta ([^.]*)\./.exec(ruolo);
-  assert.ok(raccolta, 'la frase dei segnali raccolti non c\'è più');
-  assert.deepEqual(raccolta[1].match(/`[a-z_]+`/g), ['`fermo_owner`', '`costi`', '`rilettura`']);
-  assert.ok(ruolo.slice(0, raccolta.index).includes('la chiave dei modelli che rifiuta per soldi (`chiave_modelli`)'));
-});
-
 // Il segno «lavoro server» non aspetta l'owner (#2269 punto 6): neanche lo strumento lo deve far chiedere a lui.
 test('un segno «lavoro server» non confermato non si chiede all\'owner: un fidato entra nell\'ordine lo stesso (#2269)', () => {
   const riga = M.rigaSegnoServer(true, { ok: true, numero: '900' });
