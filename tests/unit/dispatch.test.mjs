@@ -787,7 +787,6 @@ test('emit: un ruolo che col payload già fuori passa ancora la soglia esce inte
     try { emit(bucket, ctx); } finally { process.stdout.write = real; }
     return out;
   };
-  // Il verificatore di un lavoro server: ruolo, istruzioni del clone e avvertenza di serie superano da soli la soglia.
   const critica = ('Provato il pulsante e la scorciatoia.\n[2i] un rilievo coi suoi passi\n').repeat(40).slice(0, 2500);
   const bucket = { role: 'verifier', id: 'v', num: '#4', branch: 'worker/v' };
   const payload = { feedback: { text: 'Premo salva e non succede niente.' }, history: [1, 2, 3].map((i) => ({ critique: critica, sha: `c${i}` })), lavoroServer: { repo: 'filo-security' } };
