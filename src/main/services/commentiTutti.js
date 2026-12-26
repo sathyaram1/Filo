@@ -276,6 +276,10 @@ async function riassumi(pezzi, { domanda, commenti, segnale, origin }) {
 }
 
 const quanti = (n, uno, piu) => (n === 1 ? `1 ${uno}` : `${n} ${piu}`);
+// Accanto ai modi delle Preferenze: ci stanno tutti, e il modello li legge com'erano.
+const MODO_TUTTI = 'tutti';
+// Il conto del sito tiene dentro anche i commenti cancellati o in attesa: sotto il tre per cento non manca niente.
+const TOLLERANZA = 1.03;
 
 // Cosa arriva al modello: `testo` (di altri, va imbustato) e `nota` (di Filo: conti e limiti, mai parole del sito).
 async function componi(racc, { modo, domanda, segnale, origin, avanzamento }) {
