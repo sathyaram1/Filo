@@ -127,6 +127,14 @@ test('punti 2 e 3: il riallineamento di un lavoro server dice quale ramo col reb
   assert.match(t, /La spinta non accende la suite di GitHub del server: la accende il cancello sulla punta che fonde/);
 });
 
+test('#3763: un rosso del server che viene dalla base vecchia del ramo non si dichiara', () => {
+  const t = ruolo('_lavoro-server.md');
+  assert.match(t, /Rilancia quel file con main dentro: in un worktree temporaneo del ramo del server con `origin\/main` fuso/);
+  assert.match(t, /un rosso che c'è già lì non è del ramo/);
+  assert.match(t, /Se con main dentro è verde, o è rosso anche sui due `origin\/main` da soli, non è un rilievo/);
+  assert.doesNotMatch(t, /un caso rosso qui che su `origin\/main` del server passa/);
+});
+
 test('punto 3: a chi verifica un riallineamento col commit verificato uguale alla punta si dice quale diff leggere', async () => {
   const { perimetroNote } = await import('../../scripts/lib/verifier-scope.mjs');
   const testo = perimetroNote('riallineamento', { shaVerificato: 'a'.repeat(40), reportRebase: 'conflitto in b.js' }, undefined, { scartato: 'punta' });
