@@ -113,7 +113,7 @@ test('punti 2 e 4: un ramo che non porta niente ha la sua regola per chi riallin
   assert.ok(TESTO_RAMO_VUOTO.includes('«Un ramo che non porta niente»'), 'il payload rimanda alla sezione che esiste');
 });
 
-test('punti 2 e 3: il riallineamento di un lavoro server dice quale ramo col rebase e quale col merge, e come si rilancia la suite', () => {
+test('punti 2 e 3: il riallineamento di un lavoro server dice quale ramo col rebase e quale col merge', () => {
   const t = ruolo('_lavoro-server.md');
   assert.match(t, /Il ramo di Filo si riallinea col rebase del tuo ruolo, anche quando la critica parla solo del server/);
   assert.match(t, /il divieto di `git merge` del ruolo vale per il ramo di Filo, non per questo/);
