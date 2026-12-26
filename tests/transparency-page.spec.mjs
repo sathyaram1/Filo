@@ -82,6 +82,51 @@ for (const { id, voce, sezione, frase } of [
   });
 }
 
+// #3273 — Il classificatore della corsia veloce è di Perplexity, e la pagina ne prende il nome dal modello in uso.
+const corsiaCon = (app, modello) => app.evaluate(async (_e, modello) => {
+  const C = globalThis.SN_CONST;
+  await globalThis.SN_STORAGE.updateSettings({
+    useDefaultModels: false, apiKeys: { openrouter: 'k-test' },
+    models: { [C.ACTIONS.FILO_CHAT_CORSIA]: modello ? 'decisore' : '' },
+    modelRegistry: modello ? { decisore: { label: 'Decisore', provider: 'openrouter', model: modello } } : {},
+  });
+}, modello);
+
+test('Politica sui modelli e Privacy: il classificatore della chat è di Perplexity, non più Jev', async ({ app, openTab }) => {
+  const modelli = await openTab(`${URL}?doc=models`);
+  const voce = modelli.locator('#doc-body p', { hasText: 'Perplexity (pplx-decider), da dicembre 2026, in via provvisoria.' });
+  await expect(voce).toHaveCount(1);
+  await expect(voce).toContainText('Da rivedere a marzo 2027.');
+  expect(await voce.locator('.sn-ref a').count(), 'le quattro fonti').toBe(4);
+  const jev = modelli.locator('#doc-body p', { hasText: 'Jev (TypeSafe), da settembre 2026' });
+  await expect(jev).toContainText('ricerca fra i feedback');
+  await expect(jev).not.toContainText('corsia');
+  await voce.scrollIntoViewIfNeeded();
+  await modelli.screenshot({ path: 'tests/.shots/trasparenza-modelli-perplexity.png' });
+
+  for (const modello of ['', 'perplexity/pplx-decider-v1.2']) {
+    await corsiaCon(app, modello);
+    const privacy = await openTab(`${URL}?doc=privacy-completa`);
+    const punto = privacy.locator('#doc-body li', { has: privacy.locator('[data-corsia-nome]') });
+    await expect(punto).toHaveCount(1);
+    await expect(punto).toContainText('il modello di decisione di Perplexity');
+    await expect(privacy.locator('#doc-body')).not.toContainText('Jev');
+    await punto.scrollIntoViewIfNeeded();
+    await privacy.screenshot({ path: 'tests/.shots/trasparenza-privacy-corsia.png' });
+  }
+});
+
+test('Privacy: cambiato il classificatore, la pagina dice quello in uso, come testo', async ({ app, openTab }) => {
+  await corsiaCon(app, 'typesafe/jev-1.14');
+  const page = await openTab(`${URL}?doc=privacy-completa`);
+  await expect(page.locator('[data-corsia-nome]')).toHaveText('il modello jev-1.14 di TypeSafe');
+  await corsiaCon(app, 'acme/<img src=x onerror=window.__preso=1>');
+  await page.reload();
+  await expect(page.locator('[data-corsia-nome]')).toContainText('<img');
+  expect(await page.locator('[data-corsia-nome] img').count()).toBe(0);
+  expect(await page.evaluate(() => window.__preso)).toBeUndefined();
+});
+
 // #1483 — La Privacy breve rimanda alla completa e alla politica sui modelli con link fra documenti.
 test('i link della Privacy breve aprono la pagina completa e la politica sui modelli', async ({ openTab }) => {
   const page = await openTab(URL + '?doc=privacy');

@@ -19,6 +19,7 @@
         { testo: 'Un comando del terminale ti chiede l\'OK anche quando Filo non riesce a leggere a quale sito si collega, o quando manda al sito un testo oltre all\'indirizzo. Numeri e nomi di file dentro un comando non sono più scambiati per siti.', segnalazione: 2293 },
         { testo: 'Se una tua segnalazione è stata unita ad altre, ora ne vedi sempre l’esito: risolta quando il lavoro comune è uscito, chiusa se è stato archiviato.', segnalazione: 2270 },
         { testo: 'Se ci ripensi e scrivi «anzi sì, mettilo» o «ho cambiato idea, …», la richiesta di conferma arriva subito e Filo non ripete più la risposta due volte.', segnalazione: 3964 },
+        { testo: 'Con «Solo modelli a pesi aperti» acceso, anche i comandi veloci della chat si fermano: per il tema, il timer o il volume risponde sempre il modello della chat, e a Perplexity non arriva più niente.', segnalazione: 3273 },
       ],
     },
     {

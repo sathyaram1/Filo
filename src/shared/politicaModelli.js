@@ -149,9 +149,20 @@
     return ammessi.filter((h) => !isZdrHost(h, zdr));
   }
 
-  // I modelli stretti ammessi dalla politica (transparency/models.md, «Ammessi oggi»): pesi chiusi comprati dal
-  // produttore, che quindi non va escluso. Una voce qui va anche nel documento (sentinella in openWeightsOnly.test).
-  const NARROW_MODEL_PRODUCERS = [{ prefix: 'typesafe/', nome: 'TypeSafe' }];
+  // I modelli stretti ammessi dalla politica (transparency/models.md, «Ammessi oggi»): comprati dal produttore, che
+  // quindi non va escluso. Una voce qui va anche nel documento (sentinella in openWeightsOnly.test). `prefix` ammette
+  // solo ciò che il documento nomina: di Perplexity la famiglia pplx-decider, non Sonar (#3273).
+  const NARROW_MODEL_PRODUCERS = [
+    { prefix: 'typesafe/', nome: 'TypeSafe' },
+    { prefix: 'perplexity/pplx-decider', nome: 'Perplexity' },
+  ];
+
+  // La regola di un modello stretto, o null. Una famiglia finisce dove finisce la sua parola. PURA.
+  function narrowModelRule(modelId) {
+    const id = String(modelId == null ? '' : modelId).trim().toLowerCase().replace(/^~/, '');
+    return NARROW_MODEL_PRODUCERS.find((r) => id.startsWith(r.prefix)
+      && (r.prefix.endsWith('/') || !/^[a-z0-9]/.test(id.slice(r.prefix.length)))) || null;
+  }
 
   // ── Pesi aperti ────────────────────────────────────────────────────────────
   // DIFFIDENTE PER COSTRUZIONE: un modello che non sappiamo classificare vale come proprietario. Ammettere ciò che
@@ -216,7 +227,7 @@
   // poter far passare per aperto un modello che non lo è.
   function isOpenWeightsModelId(modelId) {
     const raw = String(modelId == null ? '' : modelId).toLowerCase().trim();
-    if (!raw) return false;
+    if (!raw || narrowModelRule(raw)) return false;
     if (apertoPerCatalogo(raw)) return true;
     const name = raw.split('/').pop();
     // Il nome può portare la versione attaccata alla famiglia: conta ciò che segue la
@@ -232,15 +243,17 @@
   }
 
   // La voce può dichiararlo da sé (`weights`), così l'owner corregge dalla config senza
-  // rilasciare codice; in assenza decide il nome. Un provider del produttore mai ammesso.
+  // rilasciare codice; in assenza decide il nome. Un provider del produttore mai ammesso, e nemmeno un modello stretto:
+  // si compra da chi lo fa, anche quando ne pubblica i pesi, e nessuna dichiarazione cambia dove vanno i soldi (#3273).
   function isOpenWeightsEntry(entry) {
     const e = entry || {};
     const provider = e.provider || (e.gemini ? 'gemini' : (e.openrouter ? 'openrouter' : ''));
     if (PRODUCER_DIRECT_PROVIDERS.includes(provider)) return false;
+    const model = e.model || e.openrouter || e.gemini || '';
+    if (narrowModelRule(model)) return false;
     const declared = String(e.weights == null ? '' : e.weights).toLowerCase().trim();
     if (declared === 'open') return true;
     if (declared === 'proprietary' || declared === 'closed') return false;
-    const model = e.model || e.openrouter || e.gemini || '';
     return isOpenWeightsModelId(model);
   }
 
@@ -251,7 +264,7 @@
   function creditsAllowModel(modelId, weights) {
     const id = String(modelId == null ? '' : modelId).trim().toLowerCase().replace(/^~/, '');
     if (producerOnlyRule(id)) return true;
-    if (NARROW_MODEL_PRODUCERS.some((r) => id.startsWith(r.prefix))) return true;
+    if (narrowModelRule(id)) return true;
     return isOpenWeightsEntry({ model: id, weights });
   }
   // Come creditsAllowModel, ma un modello che i nomi non riconoscono lo si cerca anche nel catalogo del router, letto
@@ -296,15 +309,16 @@
       if (!hosts.some((h) => !hostPolicyViolation(h, id, lista))) return no('produttore');
       return imageProducerRule(id) && isOpenWeightsModelId(id) ? { ok: true, weights: 'open' } : { ok: true };
     }
-    const stretto = NARROW_MODEL_PRODUCERS.some((r) => id.startsWith(r.prefix));
-    let weights;
-    if (!stretto) {
+    const voce = Array.isArray(catalogo)
+      ? catalogo.find((m) => m && typeof m.id === 'string' && idDiCatalogo(m.id) === idDiCatalogo(id)) : null;
+    if (!narrowModelRule(id)) {
       if (!Array.isArray(catalogo) || !catalogo.length) return no('catalogo');
-      const voce = catalogo.find((m) => m && typeof m.id === 'string' && idDiCatalogo(m.id) === idDiCatalogo(id));
       if (!voce) return no('sconosciuto');
       if (!apertoNelCatalogo(voce)) return no('chiuso');
-      weights = 'open';
     }
+    // Anche per un modello stretto coi pesi pubblicati: le versioni dell'app che non lo conoscono per nome lo ammettono
+    // coi crediti solo da questa dichiarazione.
+    const weights = apertoNelCatalogo(voce) ? 'open' : '';
     const ammessi = hosts.filter((h) => h && !hostPolicyViolation(h, id, lista));
     if (!ammessi.length) return no('esclusi', hosts.map((h) => (h && (h.name || h.tag)) || '').filter(Boolean));
     if (!(zdr instanceof Map)) return no('catalogo');
@@ -420,6 +434,7 @@
     hostSenzaRitenzione,
     giudizioCambioModello,
     NARROW_MODEL_PRODUCERS,
+    narrowModelRule,
     PRODUCER_DIRECT_PROVIDERS,
     OPEN_WEIGHT_MODEL_FAMILIES,
     CLOSED_VARIANTS_OF_OPEN_FAMILIES,
