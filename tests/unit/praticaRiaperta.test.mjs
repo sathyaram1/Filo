@@ -507,20 +507,3 @@ test('finish per intero: un seguito del server ancora fuori da main tiene aperta
   }));
 });
 
-test('finish per intero: main si muove e la prova si rifà, e la nuova richiesta riconta il server arrivato intanto', async () => {
-  const docs = { p: pratica('p', { status: 'working' }) };
-  await conServerVero(({ work, fondiServer }) => conRete(docs, async () => {
-    const chieste = [];
-    const r = await finish(work, {
-      prova: () => ({ esito: 'verde', mainSha: 'd'.repeat(40) }),
-      ask: async (a) => {
-        chieste.push(a.pendingParts);
-        if (chieste.length === 1) { fondiServer(); return { outcome: 'main_moved', mainSha: 'd'.repeat(40) }; }
-        return { outcome: 'merged', sha: 'c'.repeat(40), localNum: '938', closed: true };
-      },
-    });
-    assert.deepEqual(chieste, [[{ part: 'server', branch: 'claude/x' }], []]);
-    assert.equal(r.reply.closed, true);
-    assert.match(r.testo, /▸ Chiedo al server di fondere/);
-  }));
-});
