@@ -1,6 +1,5 @@
 // Le icone dei menu a elenco (ICON_PATHS in src/main/popup-menu.js) sono una copia di src/shared/icons.js: cambiare un
-// disegno nella libreria e non nella copia lascia la stessa cosa disegnata in due modi (#3131;
-// patterns/icone-il-popup-della-shell-ha-un-registro-suo-cambiare-icons.md).
+// disegno nella libreria e non nella copia lascia la stessa cosa disegnata in due modi (#3131).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
