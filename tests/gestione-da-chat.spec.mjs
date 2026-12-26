@@ -99,6 +99,27 @@ test('«alza il tetto elargibile a 15»: il riquadro dice adesso e dopo, il sì 
   expect(s.patch[1].valori).toEqual({ limiteSettimanaleUsd: 11 });
 });
 
+test('nel blocco di attività le righe di Gestione dicono cosa è letto e cosa è cambiato, col disegno di Filo', async ({ app }) => {
+  test.setTimeout(60_000);
+  const page = await home(app);
+  await entraOwner(app, s.base);
+  await modelloFinto(app, [
+    chiamata({ azione: 'gestione_leggi', cerca: 'posti massimi' }, 'l1'),
+    imposta('limiteSettimanaleUsd', 15),
+    { text: 'Fatto.' },
+  ]);
+  await chiedi(page, 'leggi i posti massimi e metti il limite settimanale a 15');
+  await expect.poll(() => confirmText(page), { timeout: 15_000 }).toContain('15 $');
+  await scrollConfirmToEnd(page);
+  await clickConfirm(page, 'ok');
+  for (const testo of [/Leggo le impostazioni di Gestione/, /Cambiato · .*Limite settimanale: 11 \$ → 15 \$/]) {
+    const riga = page.locator('.dash-activity-row', { hasText: testo });
+    await expect(riga).toHaveCount(1, { timeout: 15_000 });
+    await expect(riga.locator('.dash-activity-row-icon svg')).toHaveCount(1);
+    await expect(riga).not.toContainText('⚙');
+  }
+});
+
 test('accendere l\'approvazione automatica vuole la parola «conferma»; leggere dà al modello i valori veri', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await home(app);
