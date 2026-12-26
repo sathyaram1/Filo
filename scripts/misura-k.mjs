@@ -378,8 +378,8 @@ async function main() {
       // Fuori dal registro del principale: i suoi numeri sono dei worker veri, che una misura non deve togliere.
       const p = preparaClone(principale, i, { dest: join(cartella, `clone-${i}`), paralleli: n, pushUrl: nudo, strumentiDa: TOOLS_ROOT, basePin: join(dir, 'strumenti'), registra: false });
       if (!p.ok) { console.error(`[misura-k] clone ${i} della corsa ${r + 1} non pronto: ${p.why}`); process.exitCode = 1; return; }
-      const c = spawnSync('git', ['checkout', '-q', '-B', 'misura-k', ramo], { cwd: p.dir, encoding: 'utf8' });
-      if (c.status !== 0) { console.error(`[misura-k] ${ramo} non si apre nel clone: ${String(c.stderr).trim()}`); process.exitCode = 1; return; }
+      const no = apriRamoDellaMisura(p.dir, ramo);
+      if (no) { console.error(`[misura-k] ${ramo} non si apre nel clone: ${no}`); process.exitCode = 1; return; }
       const pk = allineaPacchetti(p.dir, principale);
       if (!pk.ok) { console.error(`[misura-k] pacchetti del clone ${i}: ${pk.why}`); process.exitCode = 1; return; }
       cloni.push(p.dir);
