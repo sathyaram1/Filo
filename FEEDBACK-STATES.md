@@ -666,7 +666,7 @@ punta non contiene `origin/main`, non parte o su origin non risulta uguale, non 
 (#1964: altrimenti chi verifica dopo legge il commit già verificato). Basta main letto dal
 server all'apertura del lavoro (`mainAllaPresa`: nel biglietto, nel payload e nel marcatore,
 lo stesso valore dalle due parti, #2953.1): main andata avanti dopo il
-rebase la riallinea il cancello, e rifare rebase e unit costava un giro (#2236). Vale anche per
+rebase la unisce il cancello, e rifare rebase e unit costava un giro (#2236). Vale anche per
 `deliver fixed`; una consegna che si ferma con una domanda non riallinea e passa. Ogni
 guasto (GitHub giù, sha sconosciuto) vale `pieno`. Un main cambiato in più file di quanti
 GitHub ne elenca non lo è: il server legge i contenuti dei file del lavoro (#3383). Un
