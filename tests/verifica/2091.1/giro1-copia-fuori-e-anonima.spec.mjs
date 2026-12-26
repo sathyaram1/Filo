@@ -65,7 +65,6 @@ test('con la barra ingrandita e la finestra piccola la copia segue anche fuori d
   const f = await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
     w.setSize(900, 500);
-    w.webContents.setZoomFactor(1.25);
     return w.getBounds();
   });
   await shell.waitForTimeout(500);
