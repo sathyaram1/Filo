@@ -184,9 +184,10 @@ export async function main(argv = process.argv.slice(2), {
     for (let i = 0; i < p.daScrivere.length; i += BLOCCO) {
       const blocco = p.daScrivere.slice(i, i + BLOCCO);
       const esiti = await cliente.scrivi(blocco.map(scritturaDi));
-      esiti.forEach((e, j) => { if (e.code) rimaste.push({ ...blocco[j], ...e }); else scritte += 1; });
+      esiti.forEach((e, j) => { if (e.code) rimaste.push({ ...blocco[j], ...e }); else scritte.push(blocco[j]); });
     }
-    out(`Scritte ${scritte} date su ${p.daScrivere.length}.`);
+    out(`Scritte ${scritte.length} date su ${p.daScrivere.length}.`);
+    for (const r of righePerRaccolta(p, perRaccolta(scritte), 'toccati')) out(r);
     for (const v of rimaste) out(`  ✗ ${v.chi}: non scritta (${v.message || `codice ${v.code}`})`);
     if (rimaste.length) out('Quelle non scritte sono cambiate mentre lavoravo, o Firestore le ha rifiutate: rilancia.');
     return rimaste.length || p.illeggibili.length ? 1 : 0;
