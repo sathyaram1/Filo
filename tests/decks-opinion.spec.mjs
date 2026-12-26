@@ -4,7 +4,7 @@
 // - il box modulare si sceglie col tasto destro e il modulo "Parere di Filo"
 //   mostra il giudizio contestuale della carta in hover;
 // - dopo un edit del mazzo il parere resta visibile ma STANTIO (pallino +
-//   "Aggiorna"), e il refresh on-demand lo rigenera (§6.2);
+//   "Aggiorna"), e il refresh on-demand lo rigenera;
 // - "valuta il mazzo" in chat prepara i pareri in batch + sintesi, e l'hover
 //   successivo NON rifà chiamate LLM (cache per carta/versione);
 // - "tagga il mazzo con removal" applica i tag alle carte giuste e il
@@ -192,7 +192,7 @@ test('parere di Filo in hover; stantio dopo un edit; Aggiorna lo rigenera', asyn
   await expect(page.locator('#previewModule .dk-stale-dot')).toHaveCount(0);
 
   // EDIT del mazzo (aggiunta di un'altra carta): il parere di Bolt resta
-  // visibile ma è marcato stantio — pallino discreto + "Aggiorna" (§6.2).
+  // visibile ma è marcato stantio — pallino discreto + "Aggiorna".
   await page.locator('.dk-msg-bot').last().locator('[data-add="crasher-1"]').click();
   await expect(page.locator('#deckList .dk-row[data-card-id="crasher-1"]')).toBeVisible();
   await page.hover('#deckList .dk-row[data-card-id="bolt-1"]');
@@ -200,7 +200,7 @@ test('parere di Filo in hover; stantio dopo un edit; Aggiorna lo rigenera', asyn
   await expect(page.locator('#previewModule .dk-stale-dot')).toBeVisible();
   const staleText = await page.locator('#previewModule .dk-op-text').textContent();
 
-  // Refresh on-demand della singola carta (§6.2): parere nuovo, pallino via.
+  // Refresh on-demand della singola carta: parere nuovo, pallino via.
   const callsBefore = await app.evaluate(() => globalThis.__calls.opinion);
   await page.locator('#previewModule [data-op-refresh]').click();
   await expect(page.locator('#previewModule .dk-op-text')).not.toHaveText(staleText);
