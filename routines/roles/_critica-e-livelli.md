@@ -41,6 +41,6 @@ node scripts/dispatch.mjs --record-verifier <id> "Provato: …
 
 ## Dopo la registrazione
 
-La risposta stampata è parte delle tue istruzioni: seguila intera (`node scripts/dispatch.mjs --risposta-critica <id>` la
-ristampa). Se c'è da correggere, correggi tu e consegna con `--record-fixed`. Se passa o si ferma, il ramo si tocca solo per
-togliere le prove che elenca. Poi rilascia con `--role verifier`.
+La risposta stampata è parte delle tue istruzioni: fai tutto quello che dice, anche se ti dà altro lavoro (`node
+scripts/dispatch.mjs --risposta-critica <id>` la ristampa). Oltre a quello il ramo non si tocca. Poi rilascia con
+`--role verifier`.
