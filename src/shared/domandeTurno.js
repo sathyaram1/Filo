@@ -86,7 +86,19 @@
     const lette = Object.keys(FAMIGLIE).map((f) => ({ f, p: probabilita(a[`f_${f}`]) }));
     // Nessuna risposta sulle famiglie non è un no: `null`, e la domanda va a chi la sa leggere.
     const famiglie = lette.every((x) => x.p == null) ? null : lette.filter((x) => x.p != null && x.p >= si).map((x) => x.f);
-    return { senzaRicordi: pr != null && pr <= no, famiglie };
+    const cose = { parole: probabilita(a.r_parole), almeno: {} };
+    for (const n of Object.keys(QUANTE)) cose.almeno[n] = probabilita(a[`r_almeno_${n}`]);
+    return { senzaRicordi: pr != null && pr <= no, famiglie, cose };
+  }
+
+  // Dopo `azioni` azioni fatte resta qualcosa di chiesto? null se il classificatore non lo sa dire con sicurezza.
+  function restaAltro(cose, azioni) {
+    if (!cose || !(azioni > 0)) return null;
+    const oltre = (cose.almeno || {})[azioni + 1];
+    if (cose.parole != null && cose.parole >= SI_COSE) return true;
+    if (oltre == null || cose.parole == null) return null;
+    if (oltre >= SI_COSE) return true;
+    return oltre <= NO_COSE && cose.parole <= NO_COSE ? false : null;
   }
 
   // La stessa domanda sulle famiglie per un modello linguistico, che risponde con l'elenco delle parole. Niente busta del
