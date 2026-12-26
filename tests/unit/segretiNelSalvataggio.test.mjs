@@ -183,6 +183,13 @@ describe('le regole', () => {
     assert.deepEqual(segretiInScena(s.work).map((x) => [x.file, x.cosa]), [['x.md', 'il biglietto di una sessione']]);
   });
 
+  test('questo file non porta chiavi scritte intere, nemmeno finte: il cancello di fusione rifiuterebbe il ramo', () => {
+    segretiNelTesto('');
+    const righe = readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n');
+    const intere = righe.flatMap((r, i) => (globalThis.SN_GUARDIANO_STATICO.FORME_CHIAVE.some((re) => re.test(r)) ? [i + 1] : []));
+    assert.deepEqual(intere, []);
+  });
+
   test('il filtro senza node prende ogni segreto che node riconosce, e l\'hook ha lo stesso', () => {
     const filtro = new RegExp(FORSE_SEGRETI);
     for (let i = 0; i < 50; i++) {
