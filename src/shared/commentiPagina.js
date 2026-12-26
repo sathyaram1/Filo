@@ -367,5 +367,7 @@
     return { testo, lunghezza, tagliato: lunghezza > testo.length };
   }
 
-  global.SN_COMMENTI_PAGINA = { leggi, perModello, rigaDi, SEL_GENERICO, TETTO_CARATTERI, MAX_TESTO };
+  global.SN_COMMENTI_PAGINA = {
+    leggi, perModello, rigaDi, radiciDi, cercaIn, sopra, vicinoSopra, diFilo, contenitore, nomeDiCommento, SEL_GENERICO, TETTO_CARATTERI, MAX_TESTO,
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
