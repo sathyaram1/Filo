@@ -26,8 +26,6 @@ let S;
 let R;
 let C;
 
-test.describe.configure({ mode: 'serial' });
-
 test.beforeAll(async () => {
   mkdirSync(origin); mkdirSync(altro);
   git(origin, 'init', '--bare', '-q', '--initial-branch=main');
