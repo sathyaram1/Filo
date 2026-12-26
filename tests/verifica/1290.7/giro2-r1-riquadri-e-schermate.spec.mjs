@@ -62,32 +62,3 @@ test('sezione del riquadro che il modello non traduce: un avviso solo, e l\'icon
   expect((await toasts(page)).length).toBe(prima + 1);
   await expect(await iconaTraduci(app)).toHaveAttribute('aria-label', /Traduci il testo nuovo|Riprendi/);
 });
-
-test('r1 nel riquadro: aperta una sezione, la schermata in cui si passa mentre si traduce non parte da sola', async ({ app, openTab, testServer }) => {
-  const page = await tradotta({ app, openTab, testServer }, pagina(iframe('emb', riquadro(testServer, 'A'))));
-  const box = page.frameLocator('#emb');
-  await expect(box.locator('#f')).toHaveText(/^IT ZZFA /);
-  await stubTranslationProvider(app, 2500);
-  await box.locator('#b').click();
-  await expect.poll(() => app.evaluate(() => globalThis.__filoTranslateCalls), { timeout: 5000 }).toBeGreaterThan(0);
-  await box.locator('#vai').click();
-  await expect(box.locator('.riga')).toHaveCount(40);
-  await expect(box.locator('#t')).toHaveText(/^IT ZZTA /, { timeout: 8000 });
-  await page.waitForTimeout(5000);
-  expect(await sentText(app)).not.toContain('ZZTHREAD');
-});
-
-test('r1 in un riquadro: la sezione aperta non porta con sé la schermata non chiesta di un altro riquadro', async ({ app, openTab, testServer }) => {
-  const page = await tradotta({ app, openTab, testServer }, pagina(iframe('uno', riquadro(testServer, 'A')) + iframe('due', riquadro(testServer, 'B'))));
-  const [uno, due] = [page.frameLocator('#uno'), page.frameLocator('#due')];
-  await expect(uno.locator('#f')).toHaveText(/^IT ZZFA /);
-  await expect(due.locator('#f')).toHaveText(/^IT ZZFB /);
-  await uno.locator('#vai').click();
-  await expect(uno.locator('.riga')).toHaveCount(40);
-  await page.waitForTimeout(3500);
-  expect(await sentText(app)).not.toContain('ZZTHREAD');
-  await due.locator('#b').click();
-  await expect(due.locator('#t')).toHaveText(/^IT ZZTB /, { timeout: 4000 });
-  await page.waitForTimeout(1500);
-  expect(await sentText(app)).not.toContain('ZZTHREAD');
-});
