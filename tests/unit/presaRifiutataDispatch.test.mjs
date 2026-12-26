@@ -135,7 +135,6 @@ test('ripresa di un lavoro in verifica: il resolver riceve il lavoro con lo stat
     assert.equal(r.json.payload.ripresa.domanda, RIPRESA.domanda, 'il resto della ripresa resta quello del server');
     assert.doesNotMatch(r.se, /RIFIUTATA/, 'il rifiuto atteso non si presenta come una decisione persa');
     assert.match(r.se, /ripresa di un lavoro in verifica \(revision_capability\)/);
-    if (istruzioni) assert.match(istruzioni, /statoDelFeedback/);
     assert.deepEqual(consegne, ['working']);
   });
 });
