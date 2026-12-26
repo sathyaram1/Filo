@@ -42,6 +42,8 @@ export function righeFila(f, nowMs = Date.now()) {
     ? [`Fila corta: ${f.corta.posti ?? '-'} posti liberi e nessun lavoro in fila può partire; a 1 da giudicare: ${f.corta.daGiudicare ?? '-'}.`] : [];
   const fermi = Array.isArray(f.fermi) && f.fermi.length
     ? [`Fermi della fila (a 1, rientrano da soli): ${f.fermi.map((x) => `#${una(x.numero)} (${una(x.su) || '?'}, da ${eta(x.dalMs, nowMs)})`).join('; ')}.`] : [];
+  const a = f.inAttesaDiBiglietto && typeof f.inAttesaDiBiglietto === 'object' ? f.inAttesaDiBiglietto : null;
+  const attesa = a ? [`Iniziati che aspettano un biglietto: ${a.quanti ?? '-'}${a.quanti === 0 ? '' : `, il più vecchio da ${a.orePiuVecchio ?? '-'} ore`}.`] : [];
   const incagliati = (Array.isArray(f.incagliati) ? f.incagliati : []).map((x) => `- incagliato #${una(x.numero)}: tiene i suoi file da ${x.ore ?? '-'} ore, `
     + `fermi dietro: ${(Array.isArray(x.dietro) ? x.dietro : []).map((n) => `#${una(n)}`).join(', ') || '-'} (solo segnalato: niente si ferma).`);
   return [
