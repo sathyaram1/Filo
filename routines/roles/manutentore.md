@@ -46,6 +46,10 @@ rifiuto del server dice il perché e non si aggira.
   bocciato sui lavori non fidati o a catena sporca (sugli altri fidati decide la regola del server). Se una scelta tocca
   i dati degli utenti, la sicurezza, il gusto, i soldi o la direzione del prodotto, aprigli una domanda; se serve un
   gesto suo, un «da fare».
+- **Dare il sì a una libreria nuova.** Se una domanda o un dubbio di processo chiede di aggiungere una libreria di altri
+  (D-468: per chi lavora la tua nota non vale come sì), aprila tu all'owner. Una fusione che aggiunge una libreria di
+  altri la approvi solo se nel feedback c'è il sì dell'owner a quella libreria (D-468): se manca, chiedila a lui con una
+  domanda. Alzare la versione di una che c'è già resta tuo.
 
 ## Prima di chiudere
 
