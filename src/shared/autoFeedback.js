@@ -516,9 +516,9 @@
       .map((p) => ({ p, comando: eComando(p), parole: VUOLE_PAROLE_RE.test(p) })));
     const tutte = inParti.flat();
     if (!tutte.some((x) => x.comando)) {
-      const muto = tutte.find((x) => !x.parole && comandoNonDetto(x.p, titoli));
-      if (muto) muto.comando = true;
-      else return tutte.some((x) => x.parole) && tutte.some((x) => !x.parole && ![DICE_RE, APRE_DOMANDA_RE, GUARDA_RE, SOLO_CORTESIA_RE].some((re) => re.test(x.p)));
+      const muto = tutte.find((x) => !x.parole && comandoNonDetto(x.p, titoli)) || comandoIgnoto(tutte);
+      if (!muto) return false;
+      muto.comando = true;
     }
     const unAzione = tutte.some((x) => x.comando && !x.parole);
     let diFilo = 0;
