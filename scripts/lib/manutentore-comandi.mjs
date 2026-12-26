@@ -134,20 +134,20 @@ export const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <bigliet
   priorita <N> <0|1|2|3> [--fermo "<su cosa>"] | attesa <B> <A|C-12> [--togli] | pacchetto <N,M,…> [--server]
   ${USO_COMPITO}
                                            (istruzioni da stdin; data senza zona in ora italiana; risponde con l'id C-n)
-  nota <N> - | sblocca <N> [nota] | archivia <N> <originale>
+  nota <N> - | sblocca <N> [nota] | archivia <N> <originale>   (nota e sblocca fanno ripartire un lavoro fermo su un guasto o su una domanda per te; archivia: solo un doppione mai cominciato)
   taccuino | taccuino scrivi - --versione <V> | taccuino sezione <nome> - --versione <V>
   indicazione "<testo>" | indicazione togli <id>   (con la chiave; --owner: dal canale dell'owner, il suo token a mano da stdin)
   sveglia-tra <minuti> [--perche "…"] | sveglia-togli | segnali-letti
   account <A|B> spento|acceso | account primo <A|B|alterna> | routine spente|accese
   recap [giorno] | recap scrivi - [--giorno YYYY-MM-DD]
   chat [--stampa]
-  feedback "<titolo>" - [--priorita P] [--server]   (testo da stdin; --server: il codice sta nel server) | domanda <file.json> | domanda-fine <ruolo> - | --togli
+  feedback "<titolo>" - [--priorita P] [--server]   (testo da stdin; --server: il codice sta nel server) | domanda <file.json> (campi: SPEC-DOMANDE § 3.1) | domanda-fine <ruolo> - | --togli
   registro [parole] | spesa | reset <A|B> [annulla]   (l'owner ha resettato la settimana dell'account su claude.ai)
   fermi | costi | interventi [--giorni G]   (fermi sull'owner per tipo ed età; spesa a consumo e costo di un risveglio; cosa ha fatto l'owner)
   posti                                    (posti, lista d'attesa, credito Anthropic, freno comune, soglie della settimana)
   l5 | l5 approva <id> | l4 | l4 salta <N> <sha> | l4 rimanda <N> <sha> -   (L5 e controllo bocciato: solo lavori fidati a catena pulita)
   bilanci [--cap3 N] [--cap2 N] [--cap1 N] [--tetto N] | passa <N> [perché]   (giri finiti: fallo passare con un figlio)
-  corsia <N> | corsia togli                (fusioni ferme: #N, fidato e coi controlli passati, davanti nella fila delle fusioni; uno alla volta)
+  corsia <N> | corsia togli                (#N, fidato e coi controlli passati, davanti nella fila delle fusioni; uno alla volta)
   transizione [--applica]                  (solo l'owner: le priorità 2 scendono a 1; senza --applica conta e basta)
 ${USO_MODELLI}`;
 
@@ -607,7 +607,7 @@ export const COMANDI = Object.freeze({
   },
   chat: { valida: validaFiltro, esegui: contesti },
   transizione: {
-    // La discesa delle 2 a 1 (SPEC-MANUTENTORE § 2) è dell'owner, una volta: a secco finché non dice --applica.
+    // La discesa delle 2 a 1 è dell'owner, una volta: a secco finché non dice --applica.
     async primaDellaChiave({ argv }) {
       const { chiamaOwner } = await import('../domanda.mjs');
       try {

@@ -4,7 +4,7 @@
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
@@ -99,9 +99,4 @@ test('la riga della scheda del server porta la perizia di un non fidato: classe,
   assert.equal(rigaPerizia({ num: '900' }), '', 'senza perizia niente');
   // Con la scheda locale vale quella.
   assert.doesNotMatch(rigaSchedaServer(s, { area: 'altro', tipo: 'bug', riassunto: 'x', file_probabili: [] }), /perizia/);
-});
-
-test('il ruolo del manutentore spiega la scala della classe che riceve dalla perizia', () => {
-  const t = readFileSync(new URL('../../routines/roles/manutentore.md', import.meta.url), 'utf8');
-  assert.match(t, /classe va da 1 a 10/);
 });

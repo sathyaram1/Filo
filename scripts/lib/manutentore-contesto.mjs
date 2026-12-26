@@ -1,4 +1,4 @@
-// Il testo che il manutentore legge (docs/SPEC-MANUTENTORE.md § 4): schede, rami, ordine, stato, taccuino, e i due contesti
+// Il testo che il manutentore legge: schede, rami, ordine, stato, taccuino, e i due contesti
 // che li mettono insieme, l'intero e il piccolo. Prove: tests/unit/manutentore.test.mjs e tests/unit/manutentoreStrumenti.test.mjs.
 
 import { fileConRepo, incroci, vociDiFile } from './su-main.mjs';
@@ -465,7 +465,7 @@ export function righeStato(st) {
   const esclusi = Object.entries(acc.esclusiDallOwner || {}).filter(([, v]) => v).map(([k]) => k);
   const segnali = Array.isArray(s.segnali) ? s.segnali : [];
   return [
-    // Le fusioni prima di tutto (#3843): da ferme niente altro esce. Poi i fermi sull'owner (#3116).
+    // Le fusioni prima di tutto (#3843): da ferme niente altro esce.
     ...righeFusioni(s.fusioni),
     rigaFermiStato(s.fermiOwner),
     ...rigaSenzaPriorita(s.senzaPriorita),

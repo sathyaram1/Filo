@@ -1,9 +1,7 @@
-// #3843: «le fusioni scorrono» in testa allo stato del manutentore, il segnale delle fusioni ferme e la corsia di sblocco,
-// col server finto. Un numero che il server non sa è un trattino, mai uno zero.
+// #3843, #4059: le fusioni in testa allo stato del manutentore e la corsia di sblocco, col server finto. Un numero che il server non sa è un trattino, mai uno zero.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import '../helpers/senzaSessione.mjs';
@@ -25,44 +23,33 @@ function lancia(argv, risposte = {}) {
   return { status: r.status, out: r.stdout + r.stderr, inviati };
 }
 
-const FERME = {
-  ferme: true,
-  app: { ferma: true, pronti: 80, ultimaFusione: { minuti: 185, at: '2026-12-24T13:25:00.000Z', num: '#3425' }, daMinuti: 185, causa: { codice: 'conflitti', riga: '14 lavori arrivati in testa e tornati indietro per conflitto con main' }, allarme: '#3850' },
-  server: { ferma: false, pronti: 0, ultimaFusione: null },
-  testa: { num: '#3700', server: true, minuti: 90, attesa: 'suite' }, verdiInFila: 3, aspettanoMainVerde: 0,
+const LENTE = {
+  pronti: 80, prontiServer: 12, fusi: { ultime6Ore: 3, ultime24Ore: 14 },
+  primo: { num: '#3700', server: true, minuti: 90, attesa: 'suite_server' }, daPiuTempo: { num: '#3425', server: false, minuti: 540, attesa: 'unit_fusione' }, verdiInFila: 3, aspettanoMainVerde: 0,
   esiti: [{ num: '#3701', che: 'conflitto', minuti: 12, verde: true, file: ['src/shared/patchNotes.js'] }, { num: '#3702', che: 'prove_rosse', minuti: 130, server: true, prove: ['test/a.test.js'] },
     { num: '#3703', che: 'conflitto', minuti: 3, file: ['a.js', 'b.js'], altri: 4, inComune: true }, { num: '#3704', che: 'fonti_indietro', minuti: 4, server: true }],
   misuratoMinuti: 2, corsia: { num: '#3754', minuti: 20 },
 };
 
-test('le fusioni ferme aprono lo stato, prima dei fermi sull’owner: da quando, causa, testa, esiti coi file e le prove', () => {
-  const righe = M.righeStato({ fusioni: FERME, fermiOwner: { riga: 'Fermi sull’owner: 3.' } });
+test('una fila che si muove piano apre lo stato: pronti, fusi nelle ultime ore, da quanto aspetta il primo; sotto, gli esiti coi file e le prove', () => {
+  const righe = M.righeStato({ fusioni: LENTE, fermiOwner: { riga: 'Fermi sull’owner: 3.' } });
   const testo = righe.join('\n');
-  assert.equal(righe[0], 'Le fusioni scorrono: NO. app FERMA da 3 h, ultima fusione 3 h fa (#3425), pronti 80; server scorre, ultima fusione –, pronti 0.');
-  assert.match(testo, /causa probabile \(app\): 14 lavori arrivati in testa[^\n]+; allarme #3850/);
-  assert.match(testo, /in testa: #3700 \(con parte server\), pronto da 90 min, aspetta suite; verdi non ancora fusi 3/);
+  assert.equal(righe[0], 'Fusioni: pronti 80; fusi nelle ultime 6 ore 3, nelle ultime 24 14; il primo aspetta: #3700 (con parte server) da 90 min.');
+  assert.match(testo, /chi aspetta da più tempo: #3425 da 9 h; con parte server 12; verdi non ancora fusi 3; aspettano main del server verde 0$/m);
   assert.match(testo, /- #3701: tornato per conflitto con main, era verde, 12 min fa; in conflitto: src\/shared\/patchNotes\.js$/m);
   assert.match(testo, /- #3702 \(server\): tornato per prove rosse, 2 h fa; prove: test\/a\.test\.js/);
   assert.match(testo, /- #3703: tornato per conflitto con main, 3 min fa; cambiati anche su main: a\.js, b\.js e altri 4$/m);
   assert.match(testo, /- #3704 \(server\): tornato perché la copia dei file di Filo che sta nel server era indietro, 4 min fa$/m);
-  assert.match(testo, /corsia di sblocco: #3754, da 20 min/);
+  assert.match(testo, /corsia di sblocco: #3754 da 20 min/);
   assert.ok(righe.indexOf('Fermi sull’owner: 3.') > righe.findIndex((r) => r.includes('#3702')), 'i fermi vengono dopo');
 });
 
-test('quando scorrono è una riga sola; un server che non le misura dà il trattino, non «sì»', () => {
-  const bene = M.righeStato({ fusioni: { ...FERME, ferme: false, corsia: undefined, app: { ferma: false, pronti: 2, ultimaFusione: { minuti: 8, num: '#3800' } } }, fermiOwner: { riga: 'F' } });
-  assert.match(bene[0], /^Le fusioni scorrono: sì\. app scorre, ultima fusione 8 min fa \(#3800\), pronti 2;/);
-  assert.equal(bene[1], 'F');
-  assert.match(M.righeStato({})[0], /^Le fusioni scorrono: – /);
-  assert.match(M.righeStato({ fusioni: { nonLette: true } })[0], /^Le fusioni scorrono: – \(misura non letta\)/);
-  assert.match(M.righeStato({ fusioni: { ...FERME, misuratoMinuti: 45, misuraVecchia: true } })[0], /ATTENZIONE: misura di 45 min fa/);
-});
-
-test('il segnale delle fusioni ferme si legge in una riga, senza JSON tagliato', () => {
-  const tanti = Array.from({ length: 12 }, (_, i) => ({ num: `#${i}`, che: 'conflitto', minuti: 1, file: Array(5).fill('x'.repeat(200)) }));
-  const righe = M.righeStato({ segnali: [{ id: 'sg1', tipo: 'fusioni_ferme', atMs: Date.parse('2026-12-24T14:25:00Z'), dettaglio: { ...FERME, esiti: tanti } }] });
-  const sua = righe.filter((r) => r.startsWith('- sg1'));
-  assert.deepEqual(sua, ['- sg1 fusioni_ferme 2026-12-24T14:25:00.000Z Le fusioni scorrono: NO. app FERMA da 3 h, ultima fusione 3 h fa (#3425), pronti 80; server scorre, ultima fusione –, pronti 0.']);
+test('un numero che manca è un trattino, mai uno zero: server vecchio, misura non letta, conto dei fusi fallito, fila vuota', () => {
+  const NIENTE = 'Fusioni: pronti –; fusi nelle ultime 6 ore –, nelle ultime 24 –; il primo aspetta: –. La fila non è stata letta.';
+  assert.equal(M.righeStato({})[0], NIENTE);
+  assert.equal(M.righeStato({ fusioni: { nonLette: true, fusi: { ultime6Ore: null, ultime24Ore: null } } })[0], NIENTE);
+  assert.match(M.righeStato({ fusioni: { ...LENTE, pronti: 0, primo: null, daPiuTempo: null } })[0], /pronti 0; .* il primo aspetta: nessuno\.$/);
+  assert.match(M.righeStato({ fusioni: { ...LENTE, misuratoMinuti: 45, misuraVecchia: true } })[0], /ATTENZIONE: misura di 45 min fa/);
 });
 
 test('corsia: indica un lavoro o la libera, dice il rifiuto del server, e un numero storto non parte', () => {
@@ -83,10 +70,3 @@ test('corsia: indica un lavoro o la libera, dice il rifiuto del server, e un num
   }
 });
 
-test('nel ruolo le fusioni vengono prima dei fermi, della fila e delle domande', () => {
-  const ruolo = readFileSync(join(REPO, 'routines', 'roles', 'manutentore.md'), 'utf8');
-  const fusioni = ruolo.indexOf('## Le fusioni scorrono: il primo numero');
-  assert.ok(fusioni > 0 && fusioni < ruolo.indexOf('## I lavori fermi sull\'owner'));
-  assert.match(ruolo.replace(/\s+/g, ' '), /Un feedback aperto che finisce in fondo alla fila ferma non vale come intervento/);
-  assert.match(ruolo, /A ogni accensione: guardi se le fusioni scorrono/);
-});

@@ -279,7 +279,7 @@ lavoro, o dalla sua ripresa su un ramo che non porta niente rispetto a main (#24
 altra consegna `done` da `working` la respinge. Per una routine `todo → done` resta
 illegale.
 
-### 3b. Il manutentore (docs/SPEC-MANUTENTORE.md, #1958, #1959)
+### 3b. Il manutentore (#1958, #1959, #4059)
 
 Rivede il § 3a dove dice altro. Il manutentore è un ruolo **fidato** (decisione dell'owner, #2215.1) con la sua chiave (classe
 `manutentore`, endpoint `routineManutentore`) o col biglietto che il pacemaker lega alla sessione accesa per lui
@@ -345,8 +345,8 @@ all'owner, il freno.
   restano sue e si sommano. Niente riserva del 10% su A.
 - **Ritmo.** Decisione del mattino col contesto intero, poi accensioni col contesto piccolo: battito ogni 2 ore,
   segnali del server (guasto, deploy rosso, suite rossa, nata morta, domanda di processo, owner), sveglia chiesta
-  (minimo 5 minuti), con un tetto di accensioni al giorno suo. Il fermo su un guasto suo (quali accensioni
-  restano) e il controllo sulle sessioni chiuse bene, con la soglia e lo stato, stanno in docs/SPEC-MANUTENTORE.md § 7.
+  (minimo 5 minuti), con un tetto di accensioni al giorno suo. Fermo su un guasto suo lo accendono solo la
+  decisione del mattino e l'owner; la soglia del controllo sulle sessioni chiuse bene sta nel server.
   Memoria nel **taccuino** (`manutentore/taccuino`,
   aggiornato a sezioni o riscritto, sempre con la versione letta); il **recap** del giorno (`manutentore-recap/<giorno>`) in Gestione →
   Automazioni. Le **novità** (`manutentore-novita/<versione>`) non le scrive lui: le riscrive un compito ricorrente fuori
@@ -551,8 +551,7 @@ dentro un pacchetto aperto; e
 meno di 2 o più di 20. Rifiuta anche un giro di attese: P aspetta quello che aspettavano gli
 originali, meno loro stessi, e se una di quelle attese porta, anche a catena, a un
 originale, P aspetterebbe sé stesso. Oltre le 20 attese di un feedback non nasce e lo dice
-col numero. Il ruolo aggiunge le sue regole (stessa area, catene di attese, originali che si
-contraddicono): routines/roles/manutentore.md.
+col numero.
 
 *La nascita.* P è fidato solo se lo sono tutti gli originali (sono i suoi `genitori`), ha la
 priorità più alta fra loro (quella scelta dall'owner vince e resta sua), e il segno dei

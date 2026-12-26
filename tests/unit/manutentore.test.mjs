@@ -1,4 +1,4 @@
-// Il manutentore dal terminale (docs/SPEC-MANUTENTORE.md): contesto intero e piccolo, i rami coi loro file e gli incroci, i
+// Il manutentore dal terminale: contesto intero e piccolo, i rami coi loro file e gli incroci, i
 // corpi verso il suo endpoint. Niente modello; la rete è finta (fetch sostituito).
 
 import { test } from 'node:test';
@@ -703,7 +703,7 @@ test('sblocca anche un compito fermo per guasto (#2303), col suo C-n', () => {
   assert.match(M.controlliLocali('sblocca', ['sblocca', 'C-']), /sblocca 812 \[nota\], sblocca C-3915 \[nota\]/);
 });
 
-// ── SPEC-MANUTENTORE: il canale della chiave, il contesto piccolo e intero, le indicazioni ──
+// ── Il canale della chiave, il contesto piccolo e intero, le indicazioni ──
 
 import { readFileSync } from 'node:fs';
 import { dirname, resolve as risolvi } from 'node:path';
@@ -723,12 +723,6 @@ const ottocento = () => Array.from({ length: 800 }, (_, i) => {
   return schedaServer(n, n % 2);
 });
 const RUOLO = readFileSync(risolvi(RADICE, 'routines', 'roles', 'manutentore.md'), 'utf8');
-test('le accensioni del pacemaker prendono il contesto per differenze dal payload, non lo ristampano intero (#2340)', () => {
-  const testa = RUOLO.split('\n').filter((r) => r.startsWith('>')).join(' ');
-  assert.match(testa, /payload\.manutentore/);
-  assert.match(testa, /non rilanciare `sveglia`/);
-  assert.doesNotMatch(testa, /ogni altra accensione: il contesto piccolo/);
-});
 
 const STATO = { ordine: ['4'], parallelismo: 3, parallelismoEffettivo: 3, freno: 20, segnali: [{ id: 's1', tipo: 'guasto', atMs: 0, dettaglio: { numero: '29' } }], account: { primo: 'B', spenti: {}, esclusiDallOwner: {} } };
 
@@ -1139,13 +1133,15 @@ test('indicazione con la sola chiave: la manda al server, senza riscrivere il ta
   assert.equal('conIndicazione' in M, false, 'il formato dell\'indicazione non ha una copia nello strumento');
 });
 
-test('il ruolo nomina solo sottocomandi che lo script accetta, e lo script li elenca tutti nel ruolo', () => {
-  const nominati = [...RUOLO.matchAll(/npm run manutentore -- ([a-z0-9-]+)/g)].map((m) => m[1]);
-  const fuori = nominati.filter((c) => !M.SOTTOCOMANDI.includes(c));
-  assert.deepEqual([...new Set(fuori)], [], 'sottocomandi nel ruolo che lo script non conosce');
-  const strumenti = RUOLO.slice(RUOLO.indexOf('## Gli strumenti'));
-  const mancanti = M.SOTTOCOMANDI.filter((c) => !new RegExp(`(?:-- |\\| |\\b)${c}\\b`).test(strumenti));
-  assert.deepEqual(mancanti, [], 'sottocomandi che il ruolo non dice');
+// #4059: il ruolo non elenca i comandi, dice dove trovarli.
+test('senza argomenti lo script elenca tutti i suoi sottocomandi ed esce pulito, senza chiave né server; uno sbagliato resta un errore', async (t) => {
+  assert.match(RUOLO, /I comandi li elenca `npm run manutentore`/);
+  const s = serverFinto(t, {});
+  assert.equal(await M.main([], { env: {}, root: cartellaTemporanea('manutentore-elenco') }), 0);
+  const elenco = s.out.join('\n');
+  assert.deepEqual(M.SOTTOCOMANDI.filter((c) => !new RegExp(`(?:^|\\| )\\s*${c}(?![\\w-])`, 'm').test(elenco)), []);
+  assert.equal(await M.main(['inventato'], { env: {}, root: cartellaTemporanea('manutentore-elenco') }), 1);
+  assert.equal(s.corpi.length, 0);
 });
 
 test('la chat parte col file del contesto intero e dice dove vanno le indicazioni', () => {
@@ -1187,65 +1183,6 @@ test('la spesa dice oltre la stima, un lavoro alla volta, la taratura misurata e
   assert.match(M.controlliLocali('reset', ['reset', 'C']), /reset <A\|B> \[annulla\]/);
 });
 
-// #3043 (SPEC-FILA § 3.8): il mattino non censisce più le schede, le scrive l'agente che legge; guarda i numeri della fila.
-test('la decisione del mattino guarda i numeri della fila, senza il censimento delle schede, e sa fare la prova a secco (#1786, #3043)', () => {
-  const mattino = RUOLO.slice(RUOLO.indexOf('- **`mattino`**'), RUOLO.indexOf('- **gli altri motivi**')).replace(/\s+/g, ' ');
-  for (const p of ['`stato --fila`', '`giro`', '`fermi`', 'N e i giri', 'il recap', 'il taccuino']) assert.ok(mattino.includes(p), p);
-  assert.doesNotMatch(mattino, /feedback:schede|censimento|`rileggi`|--da-zero/);
-  assert.match(mattino, /a secco .*nel recap come proposta, senza lanciarne nessuno/);
-});
-
-// La prova a secco è dell'intera giornata: un battito che riscrivesse ordine e N la renderebbe bagnata un'ora dopo.
-test('l\'indicazione a secco vale per ogni accensione e la decisione a secco non la toglie (#1786)', () => {
-  const inizio = RUOLO.indexOf('- **`mattino`**');
-  const fine = RUOLO.indexOf('- **gli altri motivi**');
-  const fuori = (RUOLO.slice(0, inizio) + RUOLO.slice(fine)).replace(/\s+/g, ' ');
-  const regola = fuori.slice(fuori.indexOf('**A secco.**'));
-  assert.ok(fuori.includes('**A secco.**'), 'la regola a secco fuori dalla voce del mattino');
-  assert.match(regola, /ogni accensione finché sta nel taccuino, battiti e sveglie compresi/);
-  for (const v of ['giri', 'N', 'priorità', 'pacchetti', 'attese', 'migrazione', 'sblocchi']) assert.ok(regola.includes(v), v);
-  assert.match(regola, /lascia l'indicazione al suo posto/);
-  assert.doesNotMatch(RUOLO.replace(/\s+/g, ' '), /togli l'indicazione dal taccuino/);
-  const spec = readFileSync(risolvi(RADICE, 'docs/SPEC-MANUTENTORE.md'), 'utf8').replace(/\s+/g, ' ');
-  assert.doesNotMatch(spec, /censimento delle schede parte da lui/);
-  assert.match(spec, /\*\*A secco\.\*\*.*nessuna accensione \(mattino, battito, sveglia\) cambia il lavoro/);
-});
-
-// #3431: coi giudici fermi il server sveglia subito; che lo faccia lo prova functions/test/allarme-chiave-3431.test.js.
-test('il ruolo mette la chiave dei modelli fra i segnali che svegliano subito, non fra quelli che aspettano la raccolta', () => {
-  const ruolo = RUOLO.replace(/\s+/g, ' ');
-  const raccolta = /e dopo la loro raccolta ([^.]*)\./.exec(ruolo);
-  assert.ok(raccolta, 'la frase dei segnali raccolti non c\'è più');
-  assert.deepEqual(raccolta[1].match(/`[a-z_]+`/g), ['`fermo_owner`', '`costi`', '`rilettura`']);
-  assert.ok(ruolo.slice(0, raccolta.index).includes('la chiave dei modelli che rifiuta per soldi (`chiave_modelli`)'));
-});
-
-// #3043 (SPEC-FILA § 3.8): dal ruolo escono le regole dell'ordine; restano la fila fra 150 e 200, i giri, la migrazione.
-test('il ruolo non ha più regole dell\'ordine: la fila fra 150 e 200 coi giri di lettura, la migrazione e il passo dopo (#3043)', () => {
-  const piatto = (t) => t.replace(/\s+/g, ' ');
-  const ruolo = piatto(RUOLO);
-  // La ricerca che la segnalazione chiede: nessuna di queste parole nel ruolo nuovo.
-  for (const parola of [/2×N/, /\brosa\b/i, /ordine corto/i, /Le regole dell'ordine/, /censimento delle schede/, /L'ordine è l'unica condizione/, /ORDINE CORTO/]) {
-    assert.doesNotMatch(ruolo, parola, String(parola));
-  }
-  const fila = piatto(RUOLO.slice(RUOLO.indexOf('## La fila'), RUOLO.indexOf('## Cosa puoi')));
-  assert.match(fila, /tenere la fila \*\*fra 150 e 200 lavori\*\* \(numeri in configurazione\)/);
-  assert.match(fila, /conti i lavori in fila .*senza rileggere i feedback; se sono pochi lanci giri di lettura .*uno dopo l'altro, finché la fila torna nella fascia o non resta niente da giudicare\. Quanti e quando lo decidi tu\./);
-  assert.match(fila, /niente da giudicare, lanci un giro sul catalogo \(`giro lancia --catalogo`\)/);
-  assert.match(fila, /doppioni e unioni su tutta la fila/);
-  // La migrazione nell'ordine di § 4: prova a secco e domanda, lotti dopo il sì, giri, accensione, ritorno e passo 5.
-  const passi = ['`fila migrazione secco`', '`{ "tipo": "migrazione_fila" }`', '`fila migrazione applica`', '`giro lancia --migrazione`', '`fila migrazione accendi`', '`fila migrazione ritorno`', 'Una settimana dopo l\'accensione senza ritorni apri il feedback che toglie dal server e dagli strumenti l\'ordine scritto a mano']
-    .map((p) => fila.indexOf(p));
-  assert.ok(passi.every((p) => p >= 0), `passi mancanti: ${passi}`);
-  assert.deepEqual([...passi].sort((a, b) => a - b), passi);
-  // Gli incagliati e il recap restano suoi; i rilievi messi da parte li giudica il giro.
-  assert.match(ruolo, /\*\*I lavori incagliati\.\*\*/);
-  assert.match(ruolo, /Un interno messo da parte nasce a 1 «da giudicare», a ogni livello: lo giudica il giro di lettura/);
-  const spec = piatto(readFileSync(risolvi(RADICE, 'docs/SPEC-MANUTENTORE.md'), 'utf8'));
-  for (const parola of [/2×N/, /\brosa\b/i, /L'ordine non resta mai corto/, /Il criterio dell'ordine/]) assert.doesNotMatch(spec, parola, String(parola));
-  assert.match(spec, /\*\*La fila fra 150 e 200 lavori\*\*/);
-});
-
 // Il segno «lavoro server» non aspetta l'owner (#2269 punto 6): neanche lo strumento lo deve far chiedere a lui.
 test('un segno «lavoro server» non confermato non si chiede all\'owner: un fidato entra nell\'ordine lo stesso (#2269)', () => {
   const riga = M.rigaSegnoServer(true, { ok: true, numero: '900' });
@@ -1253,19 +1190,6 @@ test('un segno «lavoro server» non confermato non si chiede all\'owner: un fid
   assert.match(riga, /non chiedere il segno all'owner/);
   assert.match(riga, /mettilo nell'ordine lo stesso: il primo giro consegna «design --reason locale» e il server lo segna da sé/);
   assert.doesNotMatch(riga, /chiedi all'owner/);
-});
-
-// Il segno lo mette il server alla consegna design + locale: aspettarlo dall'owner tiene fuori un fidato per giorni (#2261).
-test('un fidato che tocca il server entra in fila senza il segno, e il segno non è una cosa dell\'owner (#2261, #3043)', () => {
-  const sezione = RUOLO.slice(RUOLO.indexOf('## Spesa, account e compiti'), RUOLO.indexOf('## Guasti')).replace(/\s+/g, ' ');
-  const regola = sezione.slice(sezione.indexOf('**Il segno «lavoro server».**'));
-  assert.ok(sezione.includes('**Il segno «lavoro server».**'), 'la regola sta accanto a spesa e compiti');
-  assert.match(regola, /Un feedback fidato che tocca il server entra in fila anche senza il segno/);
-  assert.match(regola, /consegna `design --reason locale`, e il server gli mette il segno da sé e lo passa ai lavori server/);
-  assert.match(regola, /non va fra le sue cose da fare, né nel recap né nelle domande/);
-  const piatto = RUOLO.replace(/\s+/g, ' ');
-  assert.doesNotMatch(piatto, /(chiedi|chiedere|domanda)[^.]*all'owner[^.]*segno «lavoro server»/);
-  assert.doesNotMatch(piatto, /segno «lavoro server»[^.]*(lo mette|lo chiedi a|aspetta) l'owner/);
 });
 
 test('lo stato elenca le corse in coda senza lavori: repository, workflow, sha, da quanto e chi le aspetta (#2417)', () => {
@@ -1348,32 +1272,6 @@ test('lo stato dice quale limite di GitHub ha preso ogni identità, da quando a 
   assert.ok(M.testoPiccolo({ ruolo: RUOLO, stato: { ...STATO, github }, taccuino: { testo: '', versione: 0 }, schede: [] }).testo.includes('limite secondario'));
 });
 
-// #2340, decisione dell'owner dell'08/11: lavori server in parallelo, battito a 2 ore, contesto e taccuino a pezzi.
-// Dal #3043 i file in comune li guarda il server a ogni giro della fila (SPEC-FILA § 2.5), app e server insieme.
-test('i lavori server non vanno uno alla volta: chi parte lo decide la fila coi file dei lavori in corso (#2340, #3043)', () => {
-  const ruolo = RUOLO.replace(/\s+/g, ' ');
-  assert.doesNotMatch(ruolo, /lavori del server[^.]*alla volta/);
-  assert.match(ruolo, /Chi parte lo decide il server a ogni giro, coi posti liberi sotto N e i file dei lavori in corso/);
-});
-
-test('battito a 2 ore, contesto piccolo per differenze e taccuino aggiornato a sezioni, nel ruolo e nelle spec (#2340)', () => {
-  const testi = { ruolo: RUOLO, spec: readFileSync(risolvi(RADICE, 'docs/SPEC-MANUTENTORE.md'), 'utf8'),
-    stati: readFileSync(risolvi(RADICE, 'FEEDBACK-STATES.md'), 'utf8'), domande: readFileSync(risolvi(RADICE, 'SPEC-DOMANDE.md'), 'utf8') };
-  for (const [nome, t] of Object.entries(testi)) assert.doesNotMatch(t.replace(/\s+/g, ' '), /ogni 55 minuti/, nome);
-  const ruolo = RUOLO.replace(/\s+/g, ' ');
-  assert.match(ruolo, /al \*\*battito\*\*, ogni 2 ore al più/);
-  assert.match(ruolo, /Il contesto piccolo porta solo quello che è cambiato dall'accensione prima/);
-  assert.match(ruolo, /Porta tutto alla prima accensione del giorno e dopo un'accensione nata morta/);
-  assert.match(ruolo, /`taccuino sezione <nome> - --versione <V>`/);
-  assert.doesNotMatch(ruolo, /riscrivi il taccuino intero|Il taccuino riscritto, intero/);
-  // L'indicazione dell'owner arriva in coda: la sezione delle indicazioni è l'ultima, o finirebbe nelle misure.
-  const sezioni = [...RUOLO.matchAll(/^- `## ([a-z]+)`/gm)].map((m) => m[1]);
-  assert.deepEqual(sezioni, ['stato', 'problemi', 'esperimenti', 'misure', 'indicazioni']);
-  const spec = testi.spec.replace(/\s+/g, ' ');
-  assert.match(spec, /L'operazione `taccuino\.sezione` \(`sezione`, `testo`, `versione`\) riscrive il corpo di una sola sezione e lascia il resto del taccuino identico byte per byte/);
-  assert.match(spec, /battito\*\* ogni due ore al massimo/);
-});
-
 test('stato mostra le pause di ogni voce e il perché dell’ultimo giro, e un server vecchio non sembra «nessuna pausa» (#2488)', () => {
   const fino = Date.parse('2026-11-14T15:24:00Z');
   const pause = { serverB: { finoMs: fino, perche: 'dead_round', dettaglio: '', strikes: 1, account: 'B', oggi: 3 } };
@@ -1397,7 +1295,6 @@ test('stato mostra le pause di ogni voce e il perché dell’ultimo giro, e un s
   assert.ok(sporco.every((r) => !r.includes('\n')));
   assert.match(sporco[1], /^- A fino a .*perché rejected_429, fallimenti di fila 2: limite ## Spesa$/);
   assert.match(M.testoPiccolo({ ruolo: RUOLO, stato: { ...STATO, pause, voci }, taccuino: { testo: '', versione: 0 }, schede: [] }).testo || '', /serverB fino a/);
-  assert.match(RUOLO.replace(/\s+/g, ' '), /accensione nata morta di qualunque voce/);
 });
 
 // #2995.1: la dichiarazione di una nata morta arriva al manutentore intera, sotto la pausa e sotto il segnale.
@@ -1461,14 +1358,9 @@ test('una taratura scesa di oltre la metà in una volta si nota fra i segnali, u
   assert.ok(!righe.slice(da + 3).some((r) => r.includes('ATTENZIONE')));
 });
 
-test('una sessione mai arrivata resta non letta: il ruolo non apre al manutentore le letture delle sessioni remote (#2995.1)', () => {
-  const ruolo = RUOLO.replace(/\s+/g, ' ');
-  const i = ruolo.indexOf('Una `mai_arrivata` che resta tale');
-  assert.ok(i > 0 && ruolo.indexOf('mai_arrivata') < i, 'la regola sta accanto agli stati della dichiarazione');
-  assert.match(ruolo.slice(i, i + 400), /da qui non si legge/);
+test('il ruolo non apre al manutentore le letture delle sessioni remote (#2995.1)', () => {
   // Titoli e riassunti di una sessione nascono dal testo dei feedback: il manutentore è fidato perché non li riceve.
   assert.doesNotMatch(RUOLO, /get_session|list_sessions|list_events|Claude_Code_Remote/);
-  assert.match(ruolo, /`preso` vale anche quando l'ultima richiesta ha avuto «niente» dopo il biglietto/);
 });
 
 test('#2770: accanto al perché di una voce lo stato dice i numeri che lo decidono, e chi tiene i posti', () => {

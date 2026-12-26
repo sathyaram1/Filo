@@ -118,7 +118,7 @@ test('nessun testo per gli agenti propone un timeout in primo piano oltre il tet
 });
 
 test('ogni worker riceve le due regole: l’attesa è l’avviso di fine, Monitor o aspetta; i file si toccano con Edit e Write', () => {
-  for (const ruolo of ['new-work', 'fixer', 'verifier', 'secaudit', 'risposta', 'smistamento', 'compito', 'manutentore']) {
+  for (const ruolo of ['new-work', 'fixer', 'verifier', 'secaudit', 'risposta', 'smistamento', 'compito']) {
     const t = readRoleInstructions(ruolo);
     const lunghi = una(t.slice(t.indexOf('## Comandi lunghi'), t.indexOf('\n## ', t.indexOf('## Comandi lunghi') + 3)));
     assert.match(lunghi, /`run_in_background` della chiamata Bash/, ruolo);

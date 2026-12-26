@@ -33,7 +33,7 @@ const ROLE_FILE = {
   halt: 'halt.md',
   // Il compito senza feedback (#1153): un ruolo solo, il testo del compito arriva dal server.
   compito: 'compito.md',
-  // Il manutentore acceso dal pacemaker (SPEC-MANUTENTORE § 4): niente feedback, il contesto piccolo dal server.
+  // Il manutentore acceso dal pacemaker: niente feedback, il contesto piccolo dal server.
   manutentore: 'manutentore.md',
   // La perizia di un feedback non fidato (#2337): classe, unioni e file, e nient'altro.
   perizia: 'perizia.md',
@@ -313,7 +313,8 @@ export function readRoleInstructions(role, { scope, caso } = {}) {
   if (!name) return '';
   const f = resolve(ROLES_DIR, name);
   const base = existsSync(f) ? espandiInclusioni(readFileSync(f, 'utf8'), ROLES_DIR) : '';
-  if (!base || !RUOLI_LAVORABILI.includes(role)) return absolutizeRecipe(base, TOOLS_ROOT, ROOT);
+  // Il manutentore non lavora un feedback: il suo ruolo è una pagina e basta a sé (#4059).
+  if (!base || role === 'manutentore' || !RUOLI_LAVORABILI.includes(role)) return absolutizeRecipe(base, TOOLS_ROOT, ROOT);
   const c = resolve(ROLES_DIR, WORKER_CONTRACT_FILE);
   // Il contratto ha pezzi in comune con halt (la domanda di fine sessione): si espande come i ruoli.
   const contract = existsSync(c) ? espandiInclusioni(readFileSync(c, 'utf8'), ROLES_DIR) : '';
@@ -527,7 +528,9 @@ export function buildPayload(bucket, ctx = {}) {
       const st = m.stato && typeof m.stato === 'object' ? { ...m.stato } : null;
       if (st && 'fila' in st) st.fila = filaPerLaConsegna(st.fila);
       if (st && 'attese' in st) st.attese = attesePerLaConsegna(st.attese);
-      return { case: m.motivo || 'accensione', ...m, ...(st ? { stato: st } : {}) };
+      // Le fusioni in testa: è la prima cosa che guarda (#4059).
+      const { fusioni, ...resto } = st || {};
+      return { case: m.motivo || 'accensione', ...(fusioni ? { fusioni } : {}), ...m, ...(st ? { stato: resto } : {}) };
     }
     case 'halt':
       // Guasto: nessun lavoro, solo il motivo per cui non si può lavorare.
