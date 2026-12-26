@@ -841,7 +841,11 @@
         return [`Ritirare la segnalazione ${a._num ? `#${a._num} ` : ''}`, cit(a._titolo || 'senza testo'),
           '\nSe qualcuno ci sta lavorando, si ferma. Resta nel tuo elenco come «ritirata».'];
       },
-      describeDone: (a) => (a && a.id ? `Ritirata la segnalazione ${a._num ? `#${a._num} ` : ''}«${a._titolo || 'senza testo'}»` : 'Guardate le tue segnalazioni'),
+      describeDone: (a) => {
+        if (!a || !a.id) return 'Guardate le tue segnalazioni';
+        // Dal pulsante della pagina arriva solo l'id.
+        return a._titolo ? `Ritirata la segnalazione ${a._num ? `#${a._num} ` : ''}«${a._titolo}»` : 'Ritirata una segnalazione';
+      },
     },
     CERCA_WEB: {
       // Cercare è leggere, e il risultato resta in chat → costo 0. ECCEZIONE anti-esfiltrazione: se
