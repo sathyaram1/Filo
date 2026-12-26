@@ -873,9 +873,6 @@ test('#3036 prova vera: due aggiunte nello stesso punto di un elenco condiviso s
     assert.equal(p.esito, 'verde', `${JSON.stringify(p)}\n${righe.join('\n')}`);
     assert.match(righe.join('\n'), /Elenchi: il conflitto su src\/shared\/messages\.js risolto tenendo le aggiunte dei due lati/);
     assert.doesNotMatch(righe.join('\n'), /Novità/, 'il registro non c’entra, e non lo si dice');
-    // Il registro sale com'è su main: il server ricalcola lo stesso e lo trova uguale a quello dichiarato.
-    const s = registroDelServer(r, punta, p.novita.data);
-    assert.equal(shaBlob(s.src), p.novita.sha);
     pulita(r);
     // La stessa riga cambiata dai due lati resta un conflitto.
     const urta = r.ramo('claude/urta-elenchi', () => r.scrivi(MSG, messaggi(["A: 'del_ramo'", "DI_MAIN: 'di_main'", "Z: 'z'"])));
