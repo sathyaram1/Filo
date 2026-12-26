@@ -208,7 +208,7 @@ class ComponentiTest {
     fun `l'icona di un'app arriva dal telefono, e quella di un'app che non c'è resta vuota`() {
         var icona by mutableStateOf<Icona>(Icona.App(schermo.activity.packageName))
         var immagine: Painter? = null
-        println("PROVA " + runCatching { with(schermo.activity.packageManager) { getApplicationIcon(schermo.activity.packageName).toBitmap(160, 160).asImageBitmap() } })
+        shadowOf(schermo.activity.packageManager).setApplicationIcon(schermo.activity.packageName, ColorDrawable(0xFF3B7DD8.toInt()))
         mostra { immagine = Icone.immagine(icona) }
         schermo.waitUntil(5_000) { immagine != null }
         schermo.runOnUiThread { icona = Icona.App("red.filo.inventata") }
