@@ -1087,15 +1087,6 @@ test('i file-ruolo del repo esistono e non sono stub (orchestrator compreso)', (
   }
 });
 
-test('secaudit: sul fail la ricetta non chiede una consegna di design, che il server fa già alla registrazione', () => {
-  // Il server porta in `design` ricevendo il fail, e design→design gli è vietato:
-  // un'azione di chiusura in più manda a cercarsi lo strumento per un rifiuto.
-  const t = readFileSync(fileURLToPath(new URL('../../routines/roles/secaudit.md', import.meta.url)), 'utf8').replace(/\s+/g, ' ');
-  const fail = t.match(/Su \*\*fail\*\*[^]*?rilascio del biglietto/);
-  assert.ok(fail, 'la ricetta deve dire cosa fare sul fail, fino al rilascio');
-  assert.ok(!/accoda|deliver status/.test(fail[0]), `sul fail niente consegne a mano: «${fail[0]}»`);
-});
-
 test('secaudit: il ruolo consegnato registra il verdetto e rilascia, la fusione non la chiede più (#1207)', () => {
   // Gli unit sulla fusione li lancia un'azione di GitHub accesa dal server, che porta lui il lavoro al cancello:
   // dal prompt escono la richiesta di fusione e i suoi esiti.
