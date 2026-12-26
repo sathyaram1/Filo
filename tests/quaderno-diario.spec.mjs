@@ -452,7 +452,37 @@ test('la riga di un giorno porta a ogni conversazione che riassume', async ({ ap
   await expect.poll(() => app.windows().some((w) => w.url().includes('?evento=')), { timeout: 10_000 }).toBe(true);
 });
 
-test('una pagina visitata non legge né tocca il diario', async ({ app, openTab, testServer }) => {
+test('con più di otto punti il tasto destro ne elenca otto: uno per conversazione, l\'ultimo e i primi, anche per la memoria', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  const cosa = (giorniFa, h, chat) => ({ giorniFa, h, chat, testo: `punto ${giorniFa} alle ${h}.`, riga: `giorno ${giorniFa} ora ${h}` });
+  const ore = (da, a) => Array.from({ length: a - da + 1 }, (_, i) => da + i);
+  await semina(app, [
+    ...ore(8, 16).map((h) => cosa(2, h, 'sola')),
+    ...ore(8, 17).map((h) => cosa(3, h, `tante-${h}`)),
+    ...ore(8, 18).map((h) => cosa(4, h, h === 16 ? 'sera' : 'lunga')),
+  ]);
+  await app.evaluate(async () => {
+    const g = (await globalThis.SN_COMPATTAZIONE.diario()).giorni.find((x) => x.testo.includes('giorno 2 ora'));
+    await globalThis.SN_FILO_MEMORY.scriviLezione('Ama le liste', { fonti: g.fonti.map((f) => f.id) });
+  });
+  const page = await openTab(QUADERNO);
+  const due = (h) => `${String(h).padStart(2, '0')}:00`;
+  for (const [testo, attese] of [
+    ['giorno 2 ora', [8, 9, 10, 11, 12, 13, 14, 16]],
+    ['Ama le liste', [8, 9, 10, 11, 12, 13, 14, 16]],
+    ['giorno 3 ora', [8, 9, 10, 11, 12, 13, 14, 17]],
+    ['giorno 4 ora', [8, 9, 10, 11, 12, 13, 16, 18]],
+  ]) {
+    await riga(page, testo).locator('.qd-testo').click({ button: 'right' });
+    await expect(menuDi(page).voce('Copia il testo')).toHaveCount(1);
+    const salti = (await menuDi(page).vociScritte()).filter((v) => v.startsWith('Vai al tuo messaggio · '));
+    expect(salti.map((v) => v.slice(-5)), testo).toEqual(attese.map(due));
+    await page.keyboard.press('Escape');
+    await expect(menuDi(page).voce('Copia il testo')).toHaveCount(0);
+  }
+});
+
+test('una pagina visitata non legge né tocca il diario',async ({ app, openTab, testServer }) => {
   await semina(app, DIARIO);
   await openTab(testServer.html('<!doctype html><title>Sito</title><p>ciao</p>'));
   const r = await app.evaluate(async () => {
