@@ -43,7 +43,7 @@
     // Cache filtro ricerca: il giudizio dipende solo da carta e criterio,
     // quindi permanente e cross-ricerca.
     DECK_SEARCH_CACHE: 'deckSearchCache',
-    // Chat del banco di lavoro (§3.2): { deckId → { messages, updatedAt } }, bolle come DATI (SN_DECK_CHAT).
+    // Chat del banco di lavoro: { deckId → { messages, updatedAt } }, bolle come DATI (SN_DECK_CHAT).
     // Se ne va col mazzo. Vedi src/main/services/deckChats.js.
     DECK_CHATS: 'deckChats',
     // Chat pura (#1381): { id → conversazione } (SN_CHAT_PURA). Vedi src/main/services/chatPura.js.
