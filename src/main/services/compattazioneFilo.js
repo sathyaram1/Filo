@@ -398,7 +398,7 @@ async function correggiOre(incognito) {
     // Corretto di nuovo, tolto o cancellato intanto: la risposta parla di un giorno che non c'è più.
     if (JSON.stringify(leggi()) !== JSON.stringify(letto)) continue;
     const { daCorreggere, prove, ...resto } = g;
-    s.giorni = s.giorni.map((x) => (x !== g ? x : (nuove ? { ...resto, oreGiuste: true } : { ...g, prove: (prove || 0) + 1 })));
+    s.giorni = s.giorni.map((x) => (x.id !== idGiorno ? x : (nuove ? { ...resto, oreGiuste: true } : { ...g, prove: (prove || 0) + 1 })));
     if (nuove) {
       s.ore = s.ore.map((r) => {
         if (!nuove.has(r.id)) return r;
