@@ -616,7 +616,7 @@ module.exports = function register(on, ctx) {
   const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1'];
   const capsReply = (caps) => {
     const out = { ok: true, fixInstructions: caps.fixInstructions, tettoVerifiche: caps.tettoVerifiche ?? null, costiTettoGiorno: caps.costiTettoGiorno ?? null,
-      treAttesaMinuti: caps.treAttesaMinuti ?? null };
+      googleSogliaGiorno: caps.googleSogliaGiorno ?? null, treAttesaMinuti: caps.treAttesaMinuti ?? null };
     for (const k of CAP_KEYS) out[k] = caps[k];
     return out;
   };
@@ -636,7 +636,7 @@ module.exports = function register(on, ctx) {
       const idToken = await auth.getIdToken();
       if (!idToken) return { ok: false, error: 'Sessione scaduta: rifai l\'accesso.' };
       const patch = { fixInstructions: msg.fixInstructions, tettoVerifiche: msg.tettoVerifiche, costiTettoGiorno: msg.costiTettoGiorno,
-        treAttesaMinuti: msg.treAttesaMinuti };
+        googleSogliaGiorno: msg.googleSogliaGiorno, treAttesaMinuti: msg.treAttesaMinuti };
       for (const k of CAP_KEYS) patch[k] = msg[k];
       return capsReply(await Defaults.setRoutineCaps(patch, idToken));
     } catch (e) {
@@ -732,6 +732,15 @@ module.exports = function register(on, ctx) {
       return { ok: false, error: erroreOwner(e, { cosa, nonAncora }) };
     }
   }
+
+  // La stima del conto Google (#2824): il server la scrive ogni mattina, qui si legge.
+  on(MSG.COSTI_GOOGLE_GET, ownerOnly(async () => {
+    const x = await chiamaOwner('ownerManutentore', { op: 'stimaGoogle' }, {
+      cosa: 'stima del conto Google',
+      nonAncora: 'Il server non misura ancora il conto Google: arriva col prossimo aggiornamento del server.',
+    });
+    return x.ok ? { ok: true, stima: x.r } : x;
+  }));
 
   on(MSG.MANUTENTORE_ORDINE_SET, ownerOnly(async (msg) => {
     const grezzo = Array.isArray(msg?.ordine) ? msg.ordine.join(',') : '';

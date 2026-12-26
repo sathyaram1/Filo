@@ -55,8 +55,12 @@
     const mgCostiTetto     = document.getElementById('mgCostiTetto');
     const mgCostiTettoSave = document.getElementById('mgCostiTettoSave');
     const mgCostiTettoMsg  = document.getElementById('mgCostiTettoMsg');
+    // La soglia del conto Google, euro al giorno (#2824).
+    const mgGoogleSoglia     = document.getElementById('mgGoogleSoglia');
+    const mgGoogleSogliaSave = document.getElementById('mgGoogleSogliaSave');
+    const mgGoogleSogliaMsg  = document.getElementById('mgGoogleSogliaMsg');
     // Quanto una priorità 3 fuori dall'ordine aspetta il manutentore (#2970).
-    const mgTreAttesa     = document.getElementById('mgTreAttesa');
+    const mgTreAttesa    = document.getElementById('mgTreAttesa');
     const mgTreAttesaSave = document.getElementById('mgTreAttesaSave');
     const mgTreAttesaMsg  = document.getElementById('mgTreAttesaMsg');
     const mgFixInstructions     = document.getElementById('mgFixInstructions');
@@ -341,7 +345,7 @@
       if (mgLavoriServerSwitch) mgLavoriServerSwitch.classList.toggle('mg-switch--disabled', !pagina.isAdmin);
       if (mgRiservatiSwitch) mgRiservatiSwitch.classList.toggle('mg-switch--disabled', !pagina.isAdmin);
       for (const el of [mgCap3, mgCap3Save, mgCap2, mgCap2Save, mgCap1, mgCap1Save, mgTettoVerifiche, mgTettoVerificheSave, mgCostiTetto, mgCostiTettoSave,
-        mgTreAttesa, mgTreAttesaSave, mgFixInstructions, mgFixInstructionsSave, mgLavoriServer, mgMaxSessions, mgMaxSessionsSave,
+        mgGoogleSoglia, mgGoogleSogliaSave, mgTreAttesa, mgTreAttesaSave, mgFixInstructions, mgFixInstructionsSave, mgLavoriServer, mgMaxSessions, mgMaxSessionsSave,
         mgRiservati, mgRiservatiTetto, mgRiservatiTettoSave,
         mgAccountA, mgAccountB, mgManutentoreAcceso, ...mgPriorityRadios, ...mgUnitWindowsRadios, ...roleSelects.values(), ...classiCampi.values(), mgJudgeTimeout, mgJudgeTimeoutSave, ...Object.values(mgAutoApprove),
         ...Object.values(mgJudgeCampi).flatMap(([input, salva, rimetti]) => [input, salva, rimetti])]) {
@@ -358,13 +362,15 @@
     //         a una critica (vuoto = il testo del server).
     // Li applica il SERVER quando registra la critica; chrome.storage.local è
     // solo una CACHE per mostrare subito un valore (e un ripiego offline).
-    // Nel range, o null se non è un numero (un campo vuoto non è uno zero).
-    function clampCap(n, min = AUTOMATION.CAP_MIN, max = AUTOMATION.CAP_MAX) {
-      if (n === '' || n === null || n === undefined) return null;
-      n = Math.round(Number(n));
+    // Nel range, o null se non è un numero (un campo vuoto non è uno zero). `decimali`: scritto anche con la virgola.
+    function clampCap(n, { min = AUTOMATION.CAP_MIN, max = AUTOMATION.CAP_MAX, decimali = 0 } = {}) {
+      if (n === null || n === undefined || !String(n).trim()) return null;
+      const perUno = 10 ** decimali;
+      n = Math.round(Number(decimali ? String(n).trim().replace(',', '.') : n) * perUno) / perUno;
       if (!Number.isFinite(n)) return null;
       return Math.min(max, Math.max(min, n));
     }
+    const scritto = (f, v) => (f.decimali ? String(v).replace('.', ',') : String(v));
 
     const CAPS_GET = (window.SN_MSG?.MSG?.AUTOMATION_CAPS_GET) || 'automation_caps_get';
     const CAPS_SET = (window.SN_MSG?.MSG?.AUTOMATION_CAPS_SET) || 'automation_caps_set';
@@ -384,6 +390,12 @@
       costiTettoGiorno: {
         input: mgCostiTetto, save: mgCostiTettoSave, msg: mgCostiTettoMsg, cacheKey: 'filo_automation_costi_tetto',
         min: AUTOMATION.COSTI_TETTO_MIN, max: AUTOMATION.COSTI_TETTO_MAX, facoltativo: true,
+      },
+      // Facoltativa (#2824): senza, la riga del conto Google dice che non c'è allarme.
+      googleSogliaGiorno: {
+        input: mgGoogleSoglia, save: mgGoogleSogliaSave, msg: mgGoogleSogliaMsg, cacheKey: 'filo_automation_google_soglia',
+        min: AUTOMATION.GOOGLE_SOGLIA_MIN, max: AUTOMATION.GOOGLE_SOGLIA_MAX, decimali: 2, facoltativo: true, tolto: 'Tolta.',
+        dopo: (v) => window.SN_MANAGE_COSTI_GOOGLE?.soglia(v),
       },
       // Facoltativo anche lui (#2970): vuoto vale la partenza del server, che il segnaposto mostra.
       treAttesaMinuti: {
@@ -418,19 +430,20 @@
         if (!f.input) continue;
         let val = null;
         if (remote[field] != null) {
-          val = clampCap(remote[field], f.min, f.max);
+          val = clampCap(remote[field], f);
           if (val !== null) chrome.storage.local.set({ [f.cacheKey]: val }).catch(() => {});
         } else if (!lettoDalServer) {
           // Ripiego sulla cache locale (non admin / offline).
           try {
             const data = await chrome.storage.local.get(f.cacheKey);
-            if (data[f.cacheKey] != null) val = clampCap(data[f.cacheKey], f.min, f.max);
+            if (data[f.cacheKey] != null) val = clampCap(data[f.cacheKey], f);
           } catch (_) {}
         }
         if (!ancoraVera(foto, field)) continue;
         // Sul server manca: si mostra vuoto e si dice. Senza questo numero la
         // verifica (server e locale) si ferma con un errore, non usa un default.
-        if (!BOZZE.mostra(f.input, val === null ? '' : String(val))) continue;
+        if (f.dopo) f.dopo(lettoDalServer ? val : undefined);
+        if (!BOZZE.mostra(f.input, val === null ? '' : scritto(f, val))) continue;
         if (val === null && lettoDalServer && f.facoltativo) setCapMsg(field, '', null);
         else if (val === null && lettoDalServer) setCapMsg(field, `Non impostato sul server: scrivi un numero${f.min === 0 ? ' (0 compreso)' : ''} e salva.`, 'err');
         else if (val !== null) setCapMsg(field, '', null);
@@ -446,7 +459,7 @@
       // Un campo vuoto non è uno zero (per il livello 3 lo 0 ferma il lavoro
       // al primo rilievo) e non è nemmeno «torno al default»: un default non
       // c'è più (2026-09-16). Vuoto = non si salva, e la scritta lo dice.
-      const val = clampCap(f.input.value, f.min, f.max);
+      const val = clampCap(f.input.value, f);
       if (val === null && f.facoltativo && !String(f.input.value).trim()) {
         return salvaAuto(field, async (ultima) => {
           let r = null;
@@ -454,6 +467,7 @@
           if (r && r.ok) chrome.storage.local.remove(f.cacheKey).catch(() => {});
           if (!ultima()) return;
           if (r && r.ok) BOZZE.salvato(f.input, '', '');
+          if (r && r.ok && f.dopo) f.dopo(null);
           if (r && r.ok) setCapMsg(field, f.tolto || 'Tolto: nessun tetto.', 'ok');
           else setCapMsg(field, 'Salvataggio fallito.', 'err');
         });
@@ -464,7 +478,7 @@
         setCapMsg(field, `Vuoto o non numerico: non salvato. Scrivi un numero${f.min === 0 ? ', 0 compreso' : ''}.`, 'err');
         return;
       }
-      f.input.value = String(val); // normalizza eventuali fuori-range
+      f.input.value = scritto(f, val); // normalizza eventuali fuori-range
       return salvaAuto(field, async (ultima) => {
         // Scrive su Firestore (la config che il server della critica legge); il main applica il gate
         // admin e ri-clampa, quindi si usa il valore confermato.
@@ -475,11 +489,12 @@
           if (ultima()) setCapMsg(field, 'Salvataggio fallito.', 'err');
           return;
         }
-        const confermato = clampCap(r[field] != null ? r[field] : val, f.min, f.max);
+        const confermato = clampCap(r[field] != null ? r[field] : val, f);
         const saved = confermato === null ? val : confermato;
         if (!ultima()) return;
         chrome.storage.local.set({ [f.cacheKey]: saved }).catch(() => {});
-        BOZZE.salvato(f.input, String(val), String(saved));
+        BOZZE.salvato(f.input, scritto(f, val), scritto(f, saved));
+        if (f.dopo) f.dopo(saved);
         setCapMsg(field, 'Salvato.', 'ok');
         pagina.FASI.aggiornaSegnaposto();
       });

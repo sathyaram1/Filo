@@ -229,6 +229,13 @@ più cari. Un numero che non si legge è un trattino col suo motivo, mai uno zer
 totale di ieri supera il tetto che l'owner scrive in Gestione → Automazioni (accanto all'interruttore del manutentore), o
 quando una fonte o un servizio cresce di almeno una volta e mezza (e di almeno un dollaro) sulla settimana prima.
 
+Il conto Google ha anche una stima sua, fatta alle 09:30 di Roma dai consumi misurati e dal listino, senza aspettare la
+fattura: `costi` la dà col giorno, gli ultimi 30, le cinque funzioni più care, letture, scritture e modifiche ai feedback.
+Il segnale `costi` con motivo `stima_google` arriva quando supera la soglia dell'owner (`sopraSoglia`) o cresce di oltre
+il 50% sulla media dei sette giorni prima (`cresciuta`, misurata prima delle quote gratuite), con le funzioni e le voci
+cresciute. Lo riporti nel recap: quanto, cosa è cresciuto e, se lo trovi, quale fusione. Dopo tre giorni di fila sopra la
+soglia il server apre da sé un allarme in Gestione: non aprirne un altro.
+
 Cerchi gli sprechi anche dove la cifra è piccola: Google Cloud vale l'1-2% della spesa ma cresce con la velocità di
 sviluppo, e i risparmi sono percentuali (1.600 feedback riletti per attivarne uno, dati che attraversano l'oceano a ogni
 lettura). Spendere crediti delle routine per togliere una spesa ricorrente in denaro conviene anche a rapporto

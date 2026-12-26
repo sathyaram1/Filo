@@ -839,6 +839,8 @@
     // Il recap del manutentore, un foglio al giorno dal più nuovo, e la sua N sotto il freno (ownerManutentore,
     // SPEC-MANUTENTORE § 9). Sola lettura, owner-only. `stato: null` = N non letta (il recap resta).
     MANUTENTORE_RECAP_GET: 'manutentore_recap_get', // → { ok, recap: [{ giorno, testo, at }], stato: { parallelismo, parallelismoEffettivo, freno, ordine } | null } | { ok:false, error }
+    // La stima del conto Google che il server scrive ogni mattina (#2824). Un numero che non si sa è null. Owner-only.
+    COSTI_GOOGLE_GET: 'costi_google_get', // → { ok, stima: { giorno, euro, piuCare:[{ nome, euro }], trenta:{ euro, giorni }, raccoltaMs, errori:[{ cosa, motivo, comando }] } } | { ok:false, error }
     // Gli strumenti dell'owner che vivevano solo da terminale (#1926), owner-only, regole in src/shared: l'ordine del
     // manutentore (ownerManutentore), le parole d'ordine (routineKeys), la domanda di fine sessione
     // (routineClosingAdmin), lo storico dei giri, «segna fidati» in blocco (ownerFiducia, uno per feedback).

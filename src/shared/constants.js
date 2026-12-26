@@ -199,6 +199,9 @@
     // manutentore. Facoltativo: vuoto vuol dire nessun tetto (resta l'allarme sulla crescita).
     COSTI_TETTO_MIN: 1,
     COSTI_TETTO_MAX: 100000,
+    // La soglia del conto Google (`googleSogliaGiorno`, #2824), in euro al giorno: al centesimo, perché un giorno vale 1-2 €.
+    GOOGLE_SOGLIA_MIN: 0.01,
+    GOOGLE_SOGLIA_MAX: 10000,
     // Quante sessioni delle routine possono lavorare insieme (config/routines,
     // campo `maxSessions`). Intervallo SUO, non quello dei bilanci qui sopra:
     // uno zero sarebbe un interruttore master di nascosto, e quello esiste già.
