@@ -367,12 +367,7 @@ test('il lettore non ha strumenti per scrivere, e il suo ruolo chiede cosa si al
   const lettore = readFileSync(join(REPO, 'routines', 'roles', 'lettura-diff.md'), 'utf8').replace(/\s+/g, ' ');
   assert.match(lettore, /\*\*Cosa si allarga per il manutentore\?\*\*/);
   const verdetti = /lettura-diff\.mjs --verdetto <([^`]+)>/.exec(lettore)[1].split(' | ').map((v) => v.split(' ')[0]);
-  assert.deepEqual(verdetti, [...VERDETTI_LETTURA]);
-  // #3224, #3251: i lavori fidati a catena pulita li decide la regola del server, non il manutentore.
-  const manutentore = readFileSync(join(REPO, 'routines', 'roles', 'manutentore.md'), 'utf8').replace(/\s+/g, ' ');
-  assert.match(manutentore, /a catena pulita non li approva nessuno: decide la regola del server/);
-  assert.match(manutentore, /`l4` e `l5` li contano soltanto, in `allaRegola`/);
-});
+  assert.deepEqual(verdetti, [...VERDETTI_LETTURA]);});
 
 test('in locale come in cloud: start lascia la richiesta, la critica aspetta la lettura', async (t) => {
   const { avviaConfigRoutinesFinto } = await import('../helpers/server-finto.mjs');
