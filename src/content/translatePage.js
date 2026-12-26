@@ -172,8 +172,7 @@
   async function translatePage(opts) {
     const quiet = !!(opts && opts.quiet);
     // La sezione aperta che si traduce da sola (forseAperta): continua l'uso di prima, e parla solo se c'è da sapere.
-    // In un riquadro resta muta (`quiet`), e a chi lo ospita dice solo se è rimasto del testo nuovo.
-    const daSola = !!(opts && opts.daSola);
+    const daSola = !quiet && !!(opts && opts.daSola);
     const frameRunId = (opts && opts.runId) || '';
     const fuoriConto = !!(opts && opts.fuoriConto);
     const riferisci = (data) => reportToHost(frameRunId, data, fuoriConto);
