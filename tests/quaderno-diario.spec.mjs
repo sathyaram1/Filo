@@ -27,6 +27,10 @@ const semina = (app, cose) => app.evaluate(async (_e, cose) => {
       const [, g, m] = t.match(/^GIORNO: (\d+)\/(\d+)/);
       return `${g}/${m}: ${t.split('\n').filter((r) => r.startsWith('- ')).map((r) => r.replace(/^- (\d+:\d+ )?/, '')).join(', ')}`;
     }
+    if (motivo === 'correzione') {
+      return JSON.stringify({ ore: [...t.matchAll(/^\[(\d+)\] (.*)$/gm)]
+        .map(([, n, r]) => ({ n: Number(n), testo: r.replace('al relatore', 'alla segreteria').replace('Lisbona', 'Porto') })) });
+    }
     const ore = [];
     for (const pezzo of t.split(/^(?=\[\d+\])/m)) {
       const n = Number((pezzo.match(/^\[(\d+)\]/) || [])[1]);
