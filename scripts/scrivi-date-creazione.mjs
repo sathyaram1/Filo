@@ -169,6 +169,7 @@ export async function main(argv = process.argv.slice(2), {
     for (const v of p.illeggibili) out(`  ! ${v.chi}: ${v.prima} non è una data. Non la tocco; per Google è nato il ${v.data}`);
     for (const v of p.daScrivere) out(`  ${v.chi} → ${v.data}`);
     if (!p.daScrivere.length) {
+      for (const r of righePerRaccolta(p, {}, o.scrivi ? 'toccati' : 'da toccare')) out(r);
       out('Niente da scrivere.');
       return p.illeggibili.length ? 1 : 0;
     }
