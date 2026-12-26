@@ -35,6 +35,7 @@ import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import red.filo.app.AttivitaPrincipale
 import red.filo.app.comune.Bozza
 import red.filo.app.comune.contratti.Allegato
