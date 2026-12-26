@@ -153,7 +153,7 @@
       backName: backFace ? String(backFace.name || '') : '',
       artCrop: String(img.art_crop || ''),
       priceEur: Number.isFinite(price) ? price : null,
-      // Mana prodotto (terre, rock, dork) per le statistiche §9.1. Sempre array (vuoto = non
+      // Mana prodotto (terre, rock, dork) per le statistiche. Sempre array (vuoto = non
       // produce): `undefined` marca le entry di cache vecchio schema da rifare.
       producedMana: Array.isArray(api.produced_mana) ? api.produced_mana.map(String) : [],
       // Testo Oracle per i giudizi LLM (§7, §6). Sempre stringa; `undefined` = cache vecchia.
