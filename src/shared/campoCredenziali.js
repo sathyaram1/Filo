@@ -302,6 +302,7 @@
     + '|SP La Spezia/Spezia|SR Siracusa|SS Sassari|SU Sud Sardegna|SV Savona|TA Taranto|TE Teramo|TN Trento|TO Torino|TP Trapani|TR Terni|TS Trieste|TV Treviso'
     + '|UD Udine|VA Varese|VB Verbano-Cusio-Ossola/Verbania|VC Vercelli|VE Venezia|VI Vicenza|VR Verona|VS Medio Campidano|VT Viterbo|VV Vibo Valentia')
     .split('|').map((r) => [r.slice(0, 2), ...r.slice(3).split('/')]);
+  // Due testi uguali senza badare ad accenti, maiuscole e segni: lo chiede anche chi sceglie la voce di una tendina.
   const nudo = (v) => String(v || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^\p{L}\d]+/gu, '');
 
   // Lo stesso posto come lo scrivono le tendine: sigla, nome, e i due insieme («Forlì-Cesena (FC)»).
