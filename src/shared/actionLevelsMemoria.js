@@ -106,16 +106,17 @@
     },
     CANCELLA_MEMORIA: {
       // Cancella tutti i moduli di memoria di Filo (PROFILO, PREFERENZE, espansioni), le lezioni non ancora
-      // compattate e le righe nascoste del quaderno. Irreversibile: cancellare per sempre, costo 4.
+      // compattate, il diario delle conversazioni e le righe nascoste del quaderno. Irreversibile: cancellare per sempre, costo 4.
       costo: 4,
       campo: null,
-      dove: 'Le righe della memoria le può togliere l\'utente, una per una, nel quaderno delle memorie (filo://quaderno/quaderno.html); '
+      dove: 'Le righe della memoria e del diario le può togliere l\'utente, una per una, nel quaderno delle memorie (filo://quaderno/quaderno.html); '
         + 'le interviste di benvenuto conservate, con la × accanto a ciascuna in Preferenze (filo://preferences/preferences.html).',
       describe: () => 'Eliminare DEFINITIVAMENTE tutta la memoria di Filo: '
-        + 'profilo utente, preferenze apprese, lezioni non ancora salvate e interviste di benvenuto conservate. '
-        + 'Filo ripartirà senza ricordare nulla di te.',
+        + 'profilo utente, preferenze apprese, lezioni non ancora salvate, il diario delle tue giornate e interviste di benvenuto conservate, '
+        + 'comprese le righe nascoste. Filo ripartirà senza ricordare nulla di te. '
+        + 'Le conversazioni restano nella home, e Filo può ancora cercarci dentro finché non le cancelli.',
       // A cosa fatta, la ricevuta: senza, il bottone confermato ripeteva la domanda («Eliminare…»).
-      describeDone: () => 'Memoria di Filo cancellata: profilo utente, preferenze apprese, lezioni e interviste di benvenuto',
+      describeDone: () => 'Memoria di Filo cancellata: profilo utente, preferenze apprese, lezioni, diario e interviste di benvenuto',
     },
     DIMENTICA: {
       // Le righe indicate a voce le risolve il main in `_righe` prima del gate, mai l'LLM. Toglierle le nasconde nel
@@ -229,7 +230,9 @@
         const r = Array.isArray(a && a._righe) ? a._righe : [];
         const l = correzione(a);
         if (r.length !== 1 || !l.testo || l.rifiuto) return 'Correggere una cosa che Filo ricorda';
-        return ['Filo vuole correggere una riga della sua memoria.\n\nPrima:\n', cit(r[0]), '\n\nDopo:\n', cit(l.testo), `\n\n${RISCHIO_LEZIONE}`];
+        // `_giorno`: la riga nuova prende il posto di un giorno intero del diario.
+        const giorno = a._giorno ? 'È la riga di un giorno intero: quello che la nuova non dice esce dal diario. ' : '';
+        return ['Filo vuole correggere una riga della sua memoria.\n\nPrima:\n', cit(r[0]), '\n\nDopo:\n', cit(l.testo), `\n\n${giorno}${RISCHIO_LEZIONE}`];
       },
       describeDone: (a) => `Corretto: «${correzione(a).testo}»`,
     },
