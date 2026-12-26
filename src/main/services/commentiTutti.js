@@ -237,7 +237,10 @@ async function dallaCopia(url, opzioni) {
     };
   }
   const viste = new Set([PageRead.chiaveConfronto(url), PageRead.chiaveConfronto(r.url)]);
-  return conLeAltrePagine(await coiRiquadri({ ...r.esito, url: r.url }, apri), apri, opzioni.segnale, viste);
+  // Gli indirizzi dei riquadri e delle altre pagine li scrive la pagina letta: coi suoi accessi si apre solo la sua origine.
+  const figlia = (u) => apri(u, { accessi: !r.anonima && origineDi(u) === origineDi(r.url) });
+  const esito = await conLeAltrePagine(await coiRiquadri({ ...r.esito, url: r.url }, figlia), figlia, opzioni.segnale, viste);
+  return { ...esito, anonima: !!r.anonima };
 }
 
 // → { commenti, testo, titolo, dichiarati, motivo, fonte, riservata } o { errore, dettaglio }
