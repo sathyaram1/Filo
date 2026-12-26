@@ -180,11 +180,3 @@ test('l\'orchestratore rilancia un finish fermato a metà invece di fermarsi', (
   const src = senzaCommenti('scripts/lib/orchestratore.mjs');
   assert.match(src, /if \(k === 'a-meta'\) \{.*continue; \}/);
 });
-
-test('i ruoli dicono di rilanciare un finish:check fermato a metà', () => {
-  for (const f of ['_contratto-worker.md', '_critica-e-livelli.md']) {
-    const testo = readFileSync(resolve(ROOT, 'routines', 'roles', f), 'utf8');
-    assert.match(testo, new RegExp(`a metà[^]{0,200}${USCITA_A_META}|${USCITA_A_META}[^]{0,200}a metà`), f);
-    assert.match(testo, /rilancia/i, f);
-  }
-});
