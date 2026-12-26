@@ -51,6 +51,11 @@
       default: return ['Un gesto su ', ...c];
     }
   }
+  // Gli appunti li vede l'utente nel riquadro, mai un modello né l'archivio: possono essere una password appena copiata,
+  // e una corta nessun filtro la riconosce (#1762). Al loro posto resta il fatto che ci sono.
+  const haAppunti = (a) => { const x = altraApp(a); return !!x && typeof x.appunti === 'string' && !!x.appunti; };
+  const senzaAppunti = (a) => (haAppunti(a) ? { ...a, _altraApp: { ...a._altraApp, appunti: true } } : a);
+
   function descrivi(a) {
     const x = altraApp(a);
     if (!x || x.elenco) return 'Leggere quali finestre sono aperte sul computer';
