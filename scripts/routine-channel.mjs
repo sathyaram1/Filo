@@ -2477,8 +2477,10 @@ if (isMain) {
       ...(chiRilascia !== 'orchestrator' && cartellaSua ? { domandaAlRilascio: true } : {}),
       ...(processo ? { processo } : {}),
       ...(oltreTetto ? { oltreTetto } : {}),
+      ...(seRipetuta ? { riavvio: campoRiavvio(ripresa, cartellaSua && !finito ? ROOT : '') } : {}),
     };
-    const r = await releaseConRapporto(args[0], guasto, rapporto, Object.keys(opzioniRilascio).length ? opzioniRilascio : undefined, spedito);
+    // Il guasto di riserva parte sempre: un server che non conosce il campo si comporta come prima.
+    const r = await releaseConRapporto(args[0], guasto || seRipetuta, rapporto, Object.keys(opzioniRilascio).length ? opzioniRilascio : undefined, spedito);
     if (r.avviso) console.error(r.avviso);
     // Col biglietto muore anche il battito. Ci arriverebbe da solo al giro dopo
     // (il server risponde `dead_ticket` e il ciclo esce), ma spegnerlo adesso
