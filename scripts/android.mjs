@@ -13,7 +13,7 @@ import {
   pacchettiSdk, pausaDopo, perche, senzaTelefono,
 } from './lib/android.mjs';
 import {
-  aperti, cercati, copiaDa, descrittori, giroDiScarico, haIlModulo, mancanti, nelDeposito, nomeDi, previsti, senzaDebug, senzaDoppi, versa,
+  PER_SISTEMA, aperti, cercati, copiaDa, descrittori, giroDiScarico, haIlModulo, mancanti, nelDeposito, nomeDi, previsti, senzaDebug, senzaDoppi, versa,
 } from './lib/android-deposito.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
