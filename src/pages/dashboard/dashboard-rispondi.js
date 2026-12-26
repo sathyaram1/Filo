@@ -149,6 +149,7 @@
     }
     citate.push({ ...c, commento: '' });
     disegnaAnteprima();
+    if (d.campoCambiato) d.campoCambiato();
     d.inputEl.focus();
     return true;
   }
