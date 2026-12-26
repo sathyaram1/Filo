@@ -475,7 +475,7 @@ test('i resti di una prova interrotta si tolgono alla richiesta dopo anche se il
     collegaCartella(join(r.lavoro, 'node_modules'), join(base, 'node_modules'));
     r.ok(['worktree', 'add', '--detach', '--quiet', join(base, 'fusione'), 'HEAD']);
     const punta = r.ok(['rev-parse', 'HEAD']);
-    assert.equal(provaUnitSullaFusione({ root: r.lavoro, punta, scrivi: () => {} }).esito, 'main_contenuto');
+    assert.equal(provaUnitSullaFusione({ root: r.lavoro, punta, scrivi: () => {}, lancia: () => ({ ok: true, rossi: [] }) }).contenuto, true);
     assert.ok(!existsSync(base), 'i resti sono stati tolti');
     pulita(r);
   } finally {
