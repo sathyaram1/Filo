@@ -1,5 +1,6 @@
 package red.filo.app.comune.componenti
 
+import android.graphics.drawable.ColorDrawable
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
