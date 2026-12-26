@@ -244,6 +244,9 @@ function currentIdTokenSync() {
   return session?.idToken && Date.now() < session.idTokenExp ? session.idToken : null;
 }
 
+// L'uid già noto, SENZA fare rete: chi disegna un elenco non aspetta il server. '' = non c'è, o non si usa più.
+function uidNoto() { return (!lost && session?.uid) || ''; }
+
 function hasIdentity() { return Boolean(session?.refreshToken); }
 
 // Per il confronto delle uscite (#810): i valori, mai a un prompt.
