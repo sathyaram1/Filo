@@ -88,6 +88,23 @@ test('un turno di chat riceve subito l\'ultima settimana letta con la sua ora, e
   }
 });
 
+// Due regole opposte nella stessa richiesta: con «guarda lo STATO prima di dire un numero» il modello rispondeva a «quanta
+// batteria ho?» col valore vecchio, che la sezione gli dice di rileggere (#3271).
+test('le istruzioni fisse non danno per attuale una sezione che lo stato dice di rileggere', () => {
+  for (const m of ['constants', 'carteHome', 'prompts']) { try { require(join(__dirname, '..', '..', 'src', 'shared', `${m}.js`)); } catch (_) {} }
+  const daRileggere = FS.sezioni(baseState({ sistema: null, settimana: settimana({ lettoIl: 1 }) }), { perChat: true })
+    .filter((s) => /rileggilo con computer\(stato\)/.test(s.testo)).map((s) => s.chiave);
+  assert.deepEqual(daRileggere.sort(), ['SISTEMA', 'USO DELLA SETTIMANA']);
+  const riga = globalThis.SN_CONST.PROMPTS.filoChatStatic().split('\n').find((r) => r.startsWith('Com\'è adesso lo dice lo STATO'));
+  const [, attuali] = /lo STATO \(([^)]*)\)/.exec(riga);
+  const [, poi] = riga.split(/ no: sono l'ultima lettura/).length === 2 ? [null, riga.slice(attuali.length)] : [null, ''];
+  for (const chiave of daRileggere) {
+    assert.ok(!attuali.includes(chiave), `${chiave} è fra le cose di adesso`);
+    assert.ok(poi.includes(chiave), `${chiave} non è fra le cose da rileggere`);
+  }
+  assert.match(riga, /prima rileggilo con computer\(stato\)/);
+});
+
 // #868 — la home e il creatore di lezioni non hanno il filo davanti: ricevono gli ultimi messaggi, e il taglio si dichiara.
 test('conversazioni recenti: solo le ultime 24 ore, le più nuove, il testo lungo con «…» e quanti ne restano fuori', () => {
   const ora = Date.parse('2026-10-07T12:00:00Z');
