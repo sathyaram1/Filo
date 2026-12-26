@@ -345,8 +345,8 @@ all'owner, il freno.
   restano sue e si sommano. Niente riserva del 10% su A.
 - **Ritmo.** Decisione del mattino col contesto intero, poi accensioni col contesto piccolo: battito ogni 2 ore,
   segnali del server (guasto, deploy rosso, suite rossa, nata morta, domanda di processo, owner), sveglia chiesta
-  (minimo 5 minuti), con un tetto di accensioni al giorno suo. Il fermo su un guasto suo (quali accensioni
-  restano) e il controllo sulle sessioni chiuse bene, con la soglia e lo stato, stanno in docs/SPEC-MANUTENTORE.md § 7.
+  (minimo 5 minuti), con un tetto di accensioni al giorno suo. Fermo su un guasto suo lo accendono solo la
+  decisione del mattino e l'owner; la soglia del controllo sulle sessioni chiuse bene sta nel server.
   Memoria nel **taccuino** (`manutentore/taccuino`,
   aggiornato a sezioni o riscritto, sempre con la versione letta); il **recap** del giorno (`manutentore-recap/<giorno>`) in Gestione →
   Automazioni. Le **novità** (`manutentore-novita/<versione>`) non le scrive lui: le riscrive un compito ricorrente fuori
