@@ -65,7 +65,9 @@ test('r1 mandato da un riquadro incorporato, che la pagina toglie appena è pubb
     onmessage = () => { document.getElementById('q').replaceChildren(); document.getElementById('s').textContent = 'pubblicato'; };</script></body>`);
   const f = () => page.frames().find((x) => x.url() === dentro);
   await page.locator('#apri').click();
-  await expect.poll(() => Boolean(f())).toBe(true);
+  const pronto = () => expect.poll(async () => { try { return await f().locator('#p').isVisible(); } catch (_) { return false; } }, { timeout: 8000 }).toBe(true);
+  await pronto();
+  await page.waitForTimeout(500);
   await f().locator('#box').click();
   await page.keyboard.type(T);
   await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
