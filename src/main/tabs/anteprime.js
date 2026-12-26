@@ -140,7 +140,8 @@ class AnteprimeSchede {
     if (!vivo(tab)) return;
     // Anche da spenta: riaccesa, il congedo di una pagina appena arrivata sa che è ancora vuota.
     tab._anteprimaArrivata = Date.now();
-    if (this.spento || tab.id === this.m.activeId) return;
+    // Una scheda in giudizio non è «di dietro»: svegliata coprirebbe la pagina che l'utente guarda (#3254).
+    if (this.spento || tab._giudizio || tab.id === this.m.activeId) return;
     if (inPagina) { this._segui(tab, { sporca: true }); return; }
     this.nataDietro(tab);
     try { tab.view.setVisible?.(true); } catch (_) {}

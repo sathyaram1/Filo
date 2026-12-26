@@ -334,6 +334,8 @@
     IMAGE_GEN: 'image_gen',
     // Quali link a schermo fanno un'azione invece di aprire una pagina (#1985): una chiamata per lotto, prima del precarico.
     PRECARICO_LINK: 'prefetch_link_judge',
+    // Una scheda aperta dalla pagina la voleva l'utente, o è pubblicità sul suo clic (#3254): una chiamata per scheda, mentre è nascosta.
+    SCHEDA_PAGINA: 'page_tab_judge',
   };
 
   const MODELLI = global.SN_MODELLI.crea({ ACTIONS, POLITICA });
@@ -1069,6 +1071,8 @@
     spiegaAnticipata: { enabled: true },
     // #1985 — a rete ferma Filo precarica i link a schermo della pagina. Il precarico al passaggio del mouse non si spegne.
     precarico: { visibili: true },
+    // #3254 — le schede che una pagina apre da sé le giudica un modello prima che compaiano.
+    schedePagine: { giudizio: true },
     // #1403 — L0: prima che un feedback parta, un modello lo rilegge in cerca di dati sensibili e invii per sbaglio.
     feedbackRilettura: { enabled: true },
     // D73 (#981) — F12 e «Ispeziona» sui siti, mai sulle pagine di Filo: spento di serie, accenderlo allenta una difesa.

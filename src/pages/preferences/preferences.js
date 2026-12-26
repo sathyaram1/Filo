@@ -1000,6 +1000,7 @@
       case 'avvisoCrediti.percento': return sogliaCrediti('percento', $('avvisoCreditiPercento').value);
       case 'spiegaAnticipata.enabled': return $('spiegaAnticipata').checked;
       case 'precarico.visibili': return $('precaricoVisibili').checked;
+      case 'schedePagine.giudizio': return $('schedePagineGiudizio').checked;
       case 'feedbackRilettura.enabled': return $('feedbackRilettura').checked;
       case 'menuNelloStrato.righeSelezione': return window.SN_CONST.righeSelezione($('menuRigheSelezione').value);
       case 'aiutoCommenti.enabled': return $('aiutoCommenti').checked;
@@ -1147,6 +1148,7 @@
       case 'avvisoCrediti.percento': return sogliaCrediti('percento', s.avvisoCrediti && s.avvisoCrediti.percento);
       case 'spiegaAnticipata.enabled': return !(s.spiegaAnticipata && s.spiegaAnticipata.enabled === false);
       case 'precarico.visibili': return window.SN_PRECARICO.visibiliAcceso(s);
+      case 'schedePagine.giudizio': return !(s.schedePagine && s.schedePagine.giudizio === false);
       case 'feedbackRilettura.enabled': return !(s.feedbackRilettura && s.feedbackRilettura.enabled === false);
       case 'aiutoCommenti.enabled': return !(s.aiutoCommenti && s.aiutoCommenti.enabled === false);
       case 'rifiutoModello.enabled': return !(s.rifiutoModello && s.rifiutoModello.enabled === false);
@@ -1445,6 +1447,7 @@
     }
     if (vuole('spiegaAnticipata.enabled')) $('spiegaAnticipata').checked = !(settings.spiegaAnticipata && settings.spiegaAnticipata.enabled === false);
     if (vuole('precarico.visibili')) $('precaricoVisibili').checked = window.SN_PRECARICO.visibiliAcceso(settings);
+    if (vuole('schedePagine.giudizio')) $('schedePagineGiudizio').checked = !(settings.schedePagine && settings.schedePagine.giudizio === false);
     if (vuole('feedbackRilettura.enabled')) $('feedbackRilettura').checked = !(settings.feedbackRilettura && settings.feedbackRilettura.enabled === false);
     if (vuole('aiutoCommenti.enabled')) $('aiutoCommenti').checked = !(settings.aiutoCommenti && settings.aiutoCommenti.enabled === false);
     if (vuole('rifiutoModello.enabled')) $('rifiutoModello').checked = !(settings.rifiutoModello && settings.rifiutoModello.enabled === false);
@@ -2369,6 +2372,7 @@
     $('avvisoCreditiAttivo').addEventListener('change', persist);
     $('spiegaAnticipata').addEventListener('change', persist);
     $('precaricoVisibili').addEventListener('change', persist);
+    $('schedePagineGiudizio').addEventListener('change', persist);
     $('feedbackRilettura').addEventListener('change', persist);
     $('aiutoCommenti').addEventListener('change', persist);
     $('rifiutoModello').addEventListener('change', persist);

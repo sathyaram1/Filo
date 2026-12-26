@@ -2462,7 +2462,8 @@
           if (msg && msg.textContent !== testo) msg.textContent = testo;
           return;
         }
-        if (prima.chiusa || !dopoUnaPausa) return;
+        // Una scheda fermata dal giudizio nasce da un clic dell'utente (#3254): tacere vorrebbe dire un clic che non fa niente.
+        if (!info.delClic && (prima.chiusa || !dopoUnaPausa)) return;
       }
       const voce = { pagina, url: info.url, carta: null, ultimo: ora, chiusa: false };
       popupAvvisati.set(tabId, voce);

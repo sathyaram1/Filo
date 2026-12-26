@@ -30,7 +30,7 @@ class ChiusuraSchede {
   // `sblocca`: chiude anche una scheda bloccata (#2086); senza, la bloccata resta e l'avviso offre «Sblocca e chiudi».
   closeTab(id, { via = 'altro', daSola = false, strada = '', sblocca = false } = {}) {
     const idx = this.tabs.findIndex((t) => t.id === id);
-    if (idx < 0) return;
+    if (idx < 0) { this._buttaInGiudizio(this._schedaPerId(id)); return; }
     const tab = this.tabs[idx];
     if (tab.bloccata && !sblocca) { this._avvisaBloccata(tab); return; }
     ContatoriFinestra.misura('chiusa', tab, via, { incognito: this.incognito });
@@ -247,7 +247,7 @@ class ChiusuraSchede {
   // download, redirect bloccato): senza archiviarla, a differenza di closeTab.
   _dropTab(tab) {
     const idx = this.tabs.findIndex((t) => t.id === tab.id);
-    if (idx < 0) return false;
+    if (idx < 0) return this._buttaInGiudizio(tab);
     Strade.misura('chiusa', this, tab);
     this._avvisaSorvegliante(tab, 'chiusa');
     ContatoriHomePagina.misura('proposteVia', tab._proposte);

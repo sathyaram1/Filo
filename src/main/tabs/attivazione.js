@@ -137,6 +137,7 @@ class AttivazioneSchede {
 
   // Solo la scheda davanti si vede; una aperta dietro resta «visibile» a 0×0 finché non ha l'anteprima (#430).
   _visibile(t) {
+    if (t._giudizio) return false;
     return t.id === this.activeId || this.anteprime.tieneSveglia(t) || t.id === this._editorSotto;
   }
 

@@ -3,6 +3,7 @@
 // Le pagine mandano solo nomi da elenchi chiusi e numeri: qui si rifiuta il resto.
 
 const { soloFilo, daFilo } = require('./origine');
+const { schedaIn } = require('../../schedaDellaPagina');
 const auth = require('../../auth/google-auth');
 const Servizio = require('../contatori');
 const Finestra = require('../contatoriFinestra');
@@ -51,8 +52,7 @@ function seguiCrash(contatori, C) {
     for (const w of finestre()) {
       const incognito = !!w._filoIncognito;
       if (w.webContents === wc) return { dove: 'finestra', incognito };
-      const tm = w._filoTabs;
-      if (tm && Array.isArray(tm.tabs) && tm.tabs.some((t) => t.view && t.view.webContents === wc)) return { dove: 'scheda', incognito };
+      if (schedaIn(w._filoTabs, wc)) return { dove: 'scheda', incognito };
       // Le viste accanto alle schede (barra, assistente, menu) hanno la sessione di sempre anche in una finestra incognito.
       let figli = [];
       try { figli = (w.contentView && w.contentView.children) || []; } catch (_) {}

@@ -144,17 +144,12 @@ const RISPOSTE_DI_AVVIO = {
     try {
       const wc = event.sender;
       const top = event.senderFrame && wc.mainFrame && event.senderFrame.frameTreeNodeId === wc.mainFrame.frameTreeNodeId;
-      if (top) {
-        for (const w of BrowserWindow.getAllWindows()) {
-          const tm = w._filoTabs;
-          if (tm && tm.tabs && tm.tabs.some((t) => t.view && t.view.webContents === wc)) {
-            out = tm.takeCookieWipe(String(href || ''));
-            // La memoria della pagina che «Resta connesso» ha portato nel jar nuovo (tabs/tabRestaConnesso.js).
-            const semina = tm.takeSemina(wc, String(href || ''));
-            if (semina) out = { ...(out || {}), semina: semina.locale, seminaSessione: semina.sessione, seminaDb: semina.database };
-            break;
-          }
-        }
+      const { tm } = (top && require('./schedaDellaPagina').trova(wc)) || {};
+      if (tm) {
+        out = tm.takeCookieWipe(String(href || ''));
+        // La memoria della pagina che «Resta connesso» ha portato nel jar nuovo (tabs/tabRestaConnesso.js).
+        const semina = tm.takeSemina(wc, String(href || ''));
+        if (semina) out = { ...(out || {}), semina: semina.locale, seminaSessione: semina.sessione, seminaDb: semina.database };
       }
     } catch (_) { out = null; }
     return out;
@@ -342,10 +337,10 @@ function registerIpcHandlers() {
   });
 
   // Sincroni: devono arrivare prima della finestra che la pagina chiede nello stesso clic (#737.1 giri 6 e 7).
-  ipcMain.on('filo:gesto-pagina', (event, tasto, proprio, punto) => {
+  ipcMain.on('filo:gesto-pagina', (event, tasto, proprio, punto, su) => {
     const p = punto && typeof punto === 'object'
       ? { x: Number(punto.x), y: Number(punto.y), pulsante: Number(punto.pulsante), ctrl: punto.ctrl === true } : null;
-    const vero = require('./services/permessiPagine').gestoDellaPagina(event.sender, event.senderFrame, tasto, p);
+    const vero = require('./services/permessiPagine').gestoDellaPagina(event.sender, event.senderFrame, tasto, p, su);
     if (vero) gestoVeroNelFrame(event, proprio === true);
     // Vale anche per il rilevatore dei siti pericolosi, riquadri compresi: uno scaricamento che segue l'ha chiesto l'utente (#814).
     // Lo stesso gesto dei permessi: il clic che Filo dà da sé (il «Salta» delle pubblicità) non è dell'utente.
@@ -472,8 +467,8 @@ function registerIpcHandlers() {
     try {
       if (!event.senderFrame || event.senderFrame.parent) return;
       const wc = event.sender;
-      const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs?.tabs?.some((t) => t.view.webContents === wc));
-      if (win) { win._filoTabs.chiusaDallaPagina(wc); return; }
+      const sua = require('./schedaDellaPagina').trova(wc);
+      if (sua) { sua.tm.chiusaDallaPagina(wc); return; }
       const propria = BrowserWindow.fromWebContents(wc);
       // Chi segue la finestrella deve sapere che l'ha chiusa la pagina, non l'utente (tabs/tabRestaConnesso.js).
       if (propria && !propria._filoTabs && propria.webContents === wc) { propria._chiusaDallaPagina = true; propria.close(); }

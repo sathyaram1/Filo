@@ -135,8 +135,9 @@ class NavigazioneSchede {
     this._applySecurity(tab);
     // Il silenzio è una scelta dell'utente sulla SCHEDA: la vista nuova nasce
     // con l'audio acceso e va rimessa com'era.
-    try { view.webContents.setAudioMuted(!!tab.muted); } catch (_) {}
+    try { view.webContents.setAudioMuted(!!(tab.muted || tab._giudizio)); } catch (_) {}
     this.win.contentView.addChildView(view);
+    if (tab._giudizio) this._nascondiInGiudizio(tab);
     if (wasActive) this.activeId = tab.id;
     // Anche ricreando una scheda NON attiva: senza layout la vista nuova tiene
     // i bounds di default e si disegna sopra quella attiva.

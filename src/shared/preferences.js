@@ -3276,6 +3276,19 @@
         return { partial: { precarico: { visibili: b } }, label: `Link preparati prima del clic → ${b ? 'attivo' : 'spento'}` };
       },
     },
+    // ── #3254: le schede che una pagina apre da sé, giudicate prima di comparire ──
+    {
+      scrive: ['schedePagine.giudizio'],
+      aiuto: 'true | false (quando un clic fa aprire alla pagina una scheda di un altro sito, un modello dice se l\'utente la voleva o se è pubblicità, che si chiude con un avviso: circa 0,03 $ al mese; spento, al modello non va niente e la scheda si apre sempre)',
+      costo: 1,
+      keys: ['schede_pagine_giudizio', 'giudizio delle schede', 'schede aperte dalle pagine', 'schede pubblicitarie', 'schede di pubblicità',
+        'pubblicità in una nuova scheda', 'schede che si aprono da sole', 'riconosci le schede pubblicitarie', 'schedePagine.giudizio'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { schedePagine: { giudizio: b } }, label: `Schede pubblicitarie riconosciute da un modello → ${b ? 'attivo' : 'spento'}` };
+      },
+    },
     {
       scrive: ['feedbackRilettura.enabled'],
       aiuto: 'true | false (prima che un feedback parta, Filo lo rilegge in cerca di dati sensibili e cose mandate per sbaglio e, se trova qualcosa, lo mostra prima di mandarlo; spenta, il feedback parte com\'è)',

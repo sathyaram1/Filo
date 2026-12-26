@@ -499,16 +499,29 @@ function gestoPer(wc, chiede) {
 // mezzo (#737.1 giro 7). Un tasto che Filo si tiene non arriva al preload; uno riservato che ci arriva non conta.
 // `punto`: dove è caduto il clic, nel frame che lo riferisce, col pulsante. Il gesto che apre il menu di Filo resta
 // dell'utente ma non apre finestre alla pagina: la pubblicità aperta alla pressione portava via il menu (#3086).
-function gestoDellaPagina(wc, frame, tasto, punto = null) {
+// `su`: su cosa è caduto (preload/gesto-su.js), per giudicare la scheda che la pagina apre con questo gesto (#3254).
+function gestoDellaPagina(wc, frame, tasto, punto = null, su = null) {
   try {
     const daTastiera = Boolean(tasto && typeof tasto === 'object');
     // Il clic di Filo arriva al preload come quello del mouse; un tasto premuto intanto è dell'utente.
     ricevutaDellaPagina(wc, frame);
     if (!wc || (!daTastiera && delClicDiFilo(wc, punto)) || (daTastiera && !tastoPerLaPagina(tasto))) return false;
     const menu = apreIlMenu({ pulsante: punto ? punto.pulsante : null, ctrl: Boolean(punto && punto.ctrl), tasto: daTastiera ? tasto : null });
-    if (!menu) segnaGestoPerFinestra(wc, originiDelFrame(frame || wc.mainFrame, wc));
+    if (!menu) {
+      segnaGestoPerFinestra(wc, originiDelFrame(frame || wc.mainFrame, wc));
+      const s = su && typeof su === 'object' ? su : {};
+      wc._filoGestoSu = {
+        tipo: String(s.tipo || '').slice(0, 20), testo: String(s.testo || '').slice(0, 200), tasto: daTastiera,
+        riquadro: frame && frame.parent ? String(frame.url || '') : '', alle: Date.now(),
+      };
+    }
     return true;
   } catch (_) { return false; }
+}
+
+function gestoSu(wc) {
+  const g = wc && wc._filoGestoSu;
+  return g && Date.now() - g.alle < GESTO_MS ? g : null;
 }
 
 // Come in Chromium il gesto attiva il frame che l'ha ricevuto e i suoi antenati, non i riquadri di altri siti che
@@ -673,9 +686,15 @@ function perUnaFinestra(wc, url, referrer) {
 // L'apertura che l'utente ha scelto dall'interfaccia di Filo sulla pagina (il tasto destro «Apri in nuova tab»), col suo
 // clic vero: per il rilevatore dei siti pericolosi vale come il clic sul link (#814).
 function sceltaDallUtente(wc, url) {
+  return aperturaDichiarata(wc, url) && gestoDellUtente(wc);
+}
+
+// L'indirizzo l'ha scelto l'utente (un collegamento, un modulo, una voce del menu di Filo), da leggere prima che
+// perUnaFinestra lo spenda.
+function aperturaDichiarata(wc, url) {
   const u = indirizzoPieno(url);
   const ora = Date.now();
-  return Boolean(u && wc && (wc._filoAperture || []).some((x) => x.url === u && x.fino > ora) && gestoDellUtente(wc));
+  return Boolean(u && wc && (wc._filoAperture || []).some((x) => x.url === u && x.fino > ora));
 }
 
 function indirizzoPieno(url) {
@@ -840,6 +859,10 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna, app } = {}) {
   } catch (_) {}
   try {
     ses.setPermissionRequestHandler(ses._filoRichiesta = (wc, permission, callback, details) => {
+      if (wc && wc._filoInGiudizio) {
+        wc._filoInGiudizio.aspetta(() => ses._filoRichiesta(wc, permission, callback, details), () => callback(false));
+        return;
+      }
       if (SOLO_COL_GESTO.has(permission) && attivazioneDiFilo(wc)) { callback(false); return; }
       if (typeof prima === 'function' && prima(wc, permission, callback, details)) return;
       const chi = origineDi(wc, details && details.requestingUrl);
@@ -881,6 +904,8 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna, app } = {}) {
       // securityOrigin lo porta solo l'elenco dei dispositivi, ed è il frame che lo legge: requestingUrl lì è la pagina.
       const chi = origineDi(wc, d.securityOrigin || d.requestingUrl || requestingOrigin);
       if (chi.filo) return true;
+      // Una notifica a un sito già consentito partirebbe da una scheda che nessuno vede.
+      if (permission === 'notifications' && wc && wc._filoInGiudizio) return false;
       if (SOLO_COL_GESTO.has(permission) && attivazioneDiFilo(wc)) return false;
       if (SOLO_DALLA_PAGINA.has(permission) && riquadroDiAltri(wc, details, requestingOrigin)) return false;
       const origine = chi.origine;
@@ -1101,9 +1126,10 @@ function negaTutto(ses) {
 // il sito. Non è un nome di Electron: lo chiama downloads.js, con `gesto` vero per un clic sulla pagina o su Filo.
 const SCARICAMENTI = 'scaricamenti';
 const SCARICAMENTI_FINESTRA_MS = 10 * 60_000;
-function scaricamentoSenzaGesto(wc, gesto, adesso = Date.now()) {
-  const ses = wc && wc.session;
-  const chi = wc ? origineDi(wc) : {};
+const chiScarica = (wc) => ({ ses: (wc && wc.session) || null, chi: wc ? origineDi(wc) : {} });
+// `ricordo`: chiScarica letto all'arrivo del file, per una pagina che quando si decide può non esserci più (#3254).
+function scaricamentoSenzaGesto(wc, gesto, adesso = Date.now(), ricordo = null) {
+  const { ses, chi } = ricordo || chiScarica(wc);
   if (!ses || chi.filo || !chi.origine) return { esito: 'via', origine: null };
   const origine = chi.origine;
   // Il conto sta sul sito (due schede dello stesso) e sulla scheda: una pagina che salta da sola ad altri siti, anche di
@@ -1200,9 +1226,10 @@ function sceltaScaricamenti(ses, origine) {
 }
 
 // `callback(si, fonte, decisa)`: con `decisa` falso la domanda si è ritirata (la pagina se n'è andata) e nessuno ha scelto.
-function chiediScaricamenti(wc, callback) {
+// `per`: il sito che scarica, quando la sua pagina non c'è più e la domanda compare su `wc`, che l'aveva aperta.
+function chiediScaricamenti(wc, callback, per = null) {
   const ses = wc && wc.session;
-  const origine = wc ? origineDi(wc).origine : null;
+  const origine = per || (wc ? origineDi(wc).origine : null);
   if (!ses || !origine) { callback(false, undefined, false); return; }
   const scelta = decisione(ses, wc, origine, SCARICAMENTI);
   if (typeof scelta === 'boolean') { callback(scelta, undefined, true); return; }
@@ -1441,9 +1468,9 @@ function siDato(ses, url, parte, wc = null) {
 }
 
 module.exports = {
-  installa, negaTutto, rispondi, scaricamentoSenzaGesto, navigazioneDiFilo, passaScheda, PERMESSI_DA_CHAT, chiediScaricamenti, sitoDegliScaricamenti, SCARICAMENTI_FINESTRA_MS, seguiGesti, segniDi, gestoRecente, gestoPerUnAvviso, gestoEntro, gestoPer, gestoDellUtente, gestoPerFilo, GESTO_FILO_MS, tastoGiu, navigazioneDaGesto, scelteDi, dimentica, dimenticaSessione, nomeDaMostrare, statoNotifiche, siDato,
+  installa, negaTutto, rispondi, scaricamentoSenzaGesto, chiScarica, navigazioneDiFilo, passaScheda, PERMESSI_DA_CHAT, chiediScaricamenti, sitoDegliScaricamenti, SCARICAMENTI_FINESTRA_MS, seguiGesti, segniDi, gestoRecente, gestoPerUnAvviso, gestoEntro, gestoPer, gestoDellUtente, gestoPerFilo, GESTO_FILO_MS, tastoGiu, navigazioneDaGesto, scelteDi, dimentica, dimenticaSessione, nomeDaMostrare, statoNotifiche, siDato,
   carica, scelteRicordate, togliScelta, righeRicordate, togliPerChat, classifica, gestoDellaPagina, gestoSullaScheda, schermoVecchio, gestoPerUnaFinestra, gestoPerLaNavigazione, clicDiFilo, delClicDiFilo, attivazioneDiFilo, ereditaGesto,
-  SOLO_COL_GESTO, gestoDiFilo, segnoDiFilo, gestoSulloStrato, gestoNelloStrato, gestoSuFilo, aperturaScelta, azioneDellApertura, perUnaFinestra, sceltaDallUtente, chiediScrittura,
+  SOLO_COL_GESTO, gestoDiFilo, segnoDiFilo, gestoSulloStrato, gestoNelloStrato, gestoSuFilo, aperturaScelta, azioneDellApertura, perUnaFinestra, aperturaDichiarata, gestoSu, sceltaDallUtente, chiediScrittura,
   chiediApp, parteFile, comeLaPagina, riquadroDiAltri, sitoDaMostrare,
   TIPI, SECONDO_L_ACCESSO, INNOCUI, NON_DISPONIBILI, GESTO_MS, TASTI_SENZA_GESTO, tastoPerLaPagina, inputDellUtente,_inAttesa: inAttesa,
   _usaDisco: (d) => { disco = () => d; },

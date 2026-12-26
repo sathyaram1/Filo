@@ -533,6 +533,14 @@
             <span>Prepara i link prima del clic (circa 2 $ al mese, le pagine arrivano subito)</span>
           </label>
         </div>
+        <!-- #3254 — stima: dieci giudizi al giorno da ~1600 token in e ~6 out, Haiku 5.5 senza ragionamento
+             (0,10/0,50 $ per milione). Tempi e errori: tests/banco/schede-giudizio.mjs. -->
+        <div class="sn-toggle-row">
+          <label title="Quando un tuo clic fa aprire alla pagina una scheda di un altro sito, un modello legge sito e titolo della pagina, dove è caduto il clic e l'indirizzo della scheda, e dice se la volevi o se è pubblicità. Intanto la scheda aspetta nascosta, al massimo un secondo e mezzo. La pubblicità si chiude con un avviso da cui la apri lo stesso, e per quei due siti Filo se lo ricorda. I link che clicchi si aprono sempre subito. Spento, al modello non va niente e le schede si aprono tutte.">
+            <input type="checkbox" id="schedePagineGiudizio" />
+            <span>Riconosci le schede pubblicitarie che si aprono al tuo clic (circa 0,05 $ al mese, risposta in circa 0,6 s)</span>
+          </label>
+        </div>
         <!-- #981 — il title coi nomi dei tasti lo scrive preferences.js (SN_TASTI). -->
         <div class="sn-toggle-row">
           <label id="strumentiSviluppoRiga">

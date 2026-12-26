@@ -72,6 +72,7 @@
     [A.BT_DISPOSITIVO]: ['breve', U('dispositivo', 'dispositivi')],
     [A.WIFI_RETE]: ['breve', U('rete', 'reti')],
     [A.PRECARICO_LINK]: ['breve', U('pagina', 'pagine')],
+    [A.SCHEDA_PAGINA]: ['breve', U('scheda', 'schede')],
     [A.EMBED_COOKIE_CHECK]: ['immagine', U('riquadro', 'riquadri')],
     [A.IMAGE_GEN]: ['generazione', U('immagine', 'immagini')],
     [A.ARCHIVE_EMBED]: ['vettori', U('scheda', 'schede')],

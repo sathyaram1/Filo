@@ -85,6 +85,7 @@
     [ACTIONS.EMBED_COOKIE_CHECK]: 'Contenuti incorporati',
     [ACTIONS.IMAGE_GEN]: 'Chat con Filo',
     [ACTIONS.PRECARICO_LINK]: 'Pagine pronte prima del clic',
+    [ACTIONS.SCHEDA_PAGINA]: 'Schede aperte dalle pagine',
   };
 
   function creditUsageGroup(action) {
@@ -148,6 +149,7 @@
     [ACTIONS.EMBED_COOKIE_CHECK]: 'Contenuti incorporati — cookie mancanti',
     [ACTIONS.IMAGE_GEN]: 'Immagini create in chat',
     [ACTIONS.PRECARICO_LINK]: 'Pagine pronte prima del clic — link che fanno un\'azione',
+    [ACTIONS.SCHEDA_PAGINA]: 'Schede aperte dalle pagine — volute o pubblicità',
   };
 
   function actionLabel(action) {
@@ -211,6 +213,7 @@
     [ACTIONS.EMBED_COOKIE_CHECK]: '',
     [ACTIONS.IMAGE_GEN]: '',
     [ACTIONS.PRECARICO_LINK]: '',
+    [ACTIONS.SCHEDA_PAGINA]: '',
   };
 
   // ── Politica sui fornitori (host upstream) ───────────────────────────────────

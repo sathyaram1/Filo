@@ -56,6 +56,7 @@ const { EventiSchede } = require('./tabs/eventi');
 const { FinestreDellaPagina } = require('./tabs/finestreDellaPagina');
 const { GuardieSchede } = require('./tabs/guardie');
 const { SessioneSchede } = require('./tabs/sessione');
+const { SchedeInGiudizio } = require('./tabs/schedeInGiudizio');
 
 // #514 — la sessione è condivisa fra finestre e schede, ma "l'ultimo tasto era
 // l'Esc" è della singola scheda: il gestore dei permessi deve poter risalire.
@@ -127,13 +128,8 @@ function schedaPerPermessi(wc) {
   return null;
 }
 function finestraDellaPagina(wc) {
-  try {
-    for (const w of BrowserWindow.getAllWindows()) {
-      const tm = w._filoTabs;
-      if (tm && Array.isArray(tm.tabs) && tm.tabs.some((x) => x && x.view && x.view.webContents === wc)) return w;
-    }
-  } catch (_) {}
-  return null;
+  const sua = require('./schedaDellaPagina').trova(wc);
+  return sua ? sua.win : null;
 }
 const GESTI_DELLA_BARRA = new Set(['mouseDown', 'rawKeyDown', 'keyDown', 'mouseWheel', 'touchStart']);
 require('../shared/accessoFisso');
@@ -189,6 +185,7 @@ class TabManager {
     this.partition = partition || null;
     this._zoomPerSito = this.incognito ? ZoomPerSito.crea() : ZoomPerSito.normale;
     this.tabs = []; // [{ id, view, title, url, favicon, loading, canBack, canFwd }]
+    this.inGiudizio = []; // aperte da una pagina e ancora nascoste (tabs/schedeInGiudizio.js, #3254)
     this.activeId = null;
     const schedaDavanti = () => this.tabs.find((x) => x.id === this.activeId) || null;
     this.conferme = new ConfermeSopraPagina(window, {
@@ -226,6 +223,7 @@ class TabManager {
         this.visite.scriviTutte();
         this.chiudiSessione(); this.anteprime.chiudi(); for (const r of riserveDi(this)) r.spegni(); this.codaRiapertura.chiudi();
         for (const t of this.tabs) FileDelComputer.revoca(t._fileConcesso);
+        for (const t of [...this.inGiudizio]) this._buttaInGiudizio(t);
       });
     }
     this.avvisi = new AvvisiSopraPagina(window, {
@@ -415,7 +413,7 @@ function aggancia(Classe, ...moduli) {
     }
   }
 }
-aggancia(TabManager, CorniceSchede, AperturaSchede, ChiusuraSchede, RiaperturaSchede, ProxySchede, RiordinoSchede, AttivazioneSchede, NavigazioneSchede, EventiSchede, FinestreDellaPagina, GuardieSchede, SessioneSchede);
+aggancia(TabManager, CorniceSchede, AperturaSchede, ChiusuraSchede, RiaperturaSchede, ProxySchede, RiordinoSchede, AttivazioneSchede, NavigazioneSchede, EventiSchede, FinestreDellaPagina, GuardieSchede, SessioneSchede, SchedeInGiudizio);
 
 // Installa i blocchi estratti come metodi di TabManager (mixin). Le definizioni
 // vivono in moduli separati per leggibilità; qui li agganciamo al prototype così

@@ -73,10 +73,12 @@
       'num[eé]ro de (la )?carte', 'carte (bancaire|de cr[eé]dit)', 'kartennummer', 'kreditkarte',
       '(^|[^a-z])pass([^a-z]|$)', '(^|[^a-z])iban([^a-z]|$)', 'expir', 'scadenza (della )?carta'].join('|'), 'i');
 
-    // Il testo di un'etichetta senza i campi che contiene: un <select> dentro la <label> porterebbe tutte le voci.
+    // Il testo di un'etichetta senza i campi che contiene: un <select> dentro la <label> porterebbe tutte le voci, un
+    // riquadro in cui si scrive quello che l'utente ci ha scritto.
     function testoSenzaCampi(nodo) {
       let out = '';
       const giu = (n) => {
+        if (n.isContentEditable) return;
         for (const c of n.childNodes || []) {
           if (c.nodeType === 3) out += c.nodeValue;
           else if (c.nodeType === 1 && !/^(SELECT|TEXTAREA|SCRIPT|STYLE|TEMPLATE)$/.test(c.tagName)) giu(c);

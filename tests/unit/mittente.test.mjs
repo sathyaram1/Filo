@@ -130,6 +130,19 @@ test('il jar di un sito in incognito con Privacy massima è della sua finestra i
   assert.equal(Mittente.incognitoDi(webContents(jarNormale), null, dip), false);
 });
 
+// #3254 — il marchio della sessione può mancare: la scheda che nessuno vede ancora deve bastare a sé.
+test('una scheda ancora in giudizio parla per la sua finestra, e in incognito come incognito', () => {
+  const normale = finestraDiFilo({ schede: [[1, 'https://a.example/']] });
+  const inc = finestraDiFilo({ incognito: true, schede: [[2, 'https://segreto.example/']] });
+  const nascosta = scheda(3, 'https://aperta-da-lei.example/', SESSIONE_NORMALE);
+  inc._filoTabs.inGiudizio = [nascosta];
+  finestre = [normale, inc];
+  const info = Mittente.senderInfo({ sender: nascosta.view.webContents, senderFrame: null }, dip);
+  assert.equal(info.win, inc);
+  assert.equal(info.tab?.id, 3);
+  assert.equal(info.isIncognito, true);
+});
+
 test('ai-stream:start e il menu di riserva chiedono il segno a mittente.js, nessuno lo ricava da sé', () => {
   const fs = require('node:fs');
   const ipc = fs.readFileSync(require.resolve('../../src/main/ipc.js'), 'utf8');
