@@ -87,8 +87,7 @@ I commenti li leggono solo gli agenti, e ogni riga si ripaga a ogni lettura:
   macchina è una sentinella, non un commento.
 - **Intestazione di file: tre righe al massimo.** Cos'è, cosa non deve fare,
   dove stanno le sue regole.
-- **Niente cronologia** (la tiene git) e niente commento che ripete il nome
-  della funzione.
+- **Niente cronologia** (la tiene git).
 
 Nei CSS i commenti che spiegano un token estetico o una scelta di design
 restano, compressi. La parte misurabile la tiene
