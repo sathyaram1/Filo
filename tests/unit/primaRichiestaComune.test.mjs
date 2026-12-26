@@ -7,8 +7,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 
 const RADICE = resolve(import.meta.dirname, '..', '..');
-// La misura dopo la potatura di #3487 più un margine che regge una regola corta, non un racconto.
-const TETTO = 26900;
+// La misura dopo la potatura di #3487, con le sezioni nuove di filo_design.txt (testo dell'owner: non si taglia per
+// starci), più un margine che regge una regola corta, non un racconto.
+const TETTO = 28700;
 // Token per carattere misurati con Haiku 5.5 sul testo di Filo (8.842 token per 31.079 caratteri): solo per il messaggio.
 const TOKEN_PER_CARATTERE = 0.285;
 // Come Claude Code: un import è una riga che è solo `@percorso`, fuori dai blocchi di codice, fino a cinque salti.
