@@ -484,7 +484,8 @@ test('la preparazione mentre si scrive e i ricordi automatici si cambiano nelle 
   // La cifra è del modello in uso: cambiato quello, cambia lei, a pagina aperta.
   const stima = pref.locator('#corsiaBozzaStima');
   await expect(stima).toHaveText('(circa 0,72 $ al mese, circa 0,14 $ da spenta; risposte circa 0,3 s prima)');
-  await impostazioni(app, { models: { ...(await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).models)), filo_chat_corsia: PPLX } });
+  const models = { ...(await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).models)), filo_chat_corsia: PPLX };
+  await page.evaluate((s) => window.filo.message({ type: 'update_settings', settings: s }), { models });
   await expect(stima).toHaveText('(circa 0,34 $ al mese, circa 0,068 $ da spenta; risposte circa 0,3 s prima)');
   await pref.locator('#sec-corsia').scrollIntoViewIfNeeded();
   await pref.screenshot({ path: 'tests/.shots/chat-non-aspetta-preferenze-corsia.png' });
