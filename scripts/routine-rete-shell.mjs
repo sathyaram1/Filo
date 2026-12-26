@@ -310,10 +310,8 @@ class Lettore {
       // Dentro una sostituzione bash chiude il testo anche su `FINE)`, con un solo avviso.
       if (fine && riga.startsWith(h.fine) && riga.includes(')', h.fine.length)) dubbio('fine di un heredoc attaccata a una parentesi');
     }
-    if (testoFino < 0) {
-      if (fine) dubbio('heredoc non finito');
-      testoFino = s.length;
-    }
+    // Se la fine non si trova, bash può averla trovata prima, e dopo ci sarebbero dei comandi.
+    if (testoFino < 0) dubbio('heredoc non finito');
     const dopo = this.i;
     const tieni = h.quotato ? [] : this.sostituzioni(da, testoFino, h.ctx);
     this.i = dopo;
