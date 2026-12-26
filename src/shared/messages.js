@@ -1404,7 +1404,8 @@
     // va scritta la parola, e poi si rimanda con `confermato`.
     FILO_RIFLESSIONE: 'filo_riflessione',
     // Una ricerca o un comando della barra della home, com'è andato: entra nel filo di chi l'ha scritto, mai nei contatori.
-    FILO_BARRA: 'filo_barra',                     // { testo, dove: 'filo' | 'comando', risultati } → { ok }
+    // `chat`: la conversazione in cui un comando sconosciuto è partito come messaggio.
+    FILO_BARRA: 'filo_barra',                     // { testo, dove: 'filo' | 'comando', risultati, chat? } → { ok }
     // I lavori lunghi in corso (una risposta di Filo, un comando del terminale): la home li mostra a sinistra.
     LAVORI_IN_CORSO: 'lavori_in_corso',           // {} → { ok, lavori: [{ id, tipo, chat, testo, iniziato }] }
     LAVORI_CAMBIATI: 'lavori_cambiati',           // broadcast { lavori }
