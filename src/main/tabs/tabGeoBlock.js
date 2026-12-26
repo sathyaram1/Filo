@@ -24,7 +24,7 @@ const geoBlockMethods = {
   },
 
   // Dato un geo-block: retry silenzioso via datacenter, proposta inline se c'è un login
-  // attivo, niente se il sito è flaggato; escalation a residenziale UNA volta (spec §5).
+  // attivo, niente se il sito è flaggato; escalation a residenziale UNA volta.
   async _geoActOnDetected(tab) {
     if (!tab || !tab.geoBlock) return;
     const host = tab.geoBlock.host || '';
@@ -82,7 +82,7 @@ const geoBlockMethods = {
     let res = { ok: false };
     try { res = await this.setTabProxy(tab.id, country, { tier, daSola: 'automazione' }); } catch (_) { res = { ok: false }; }
     if (res && res.ok) {
-      // Informare, non chiedere (spec §5): toast discreto. La ri-rilevazione del
+      // Informare, non chiedere: toast discreto. La ri-rilevazione del
       // blocco dopo il reload proxato (se l'IP è bloccato) farà scattare l'escalation.
       this._geoToast(`Aperto da ${label}`);
       tab.geoRetry = { host, stage: tier === GeoBlockRules.TIERS.RESIDENTIAL ? 'residential_tried' : 'datacenter_tried' };
