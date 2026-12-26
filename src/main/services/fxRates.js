@@ -120,11 +120,8 @@
   // l'attesa vale il ripiego, che si dichiara stima; la lettura continua e serve al messaggio dopo. Un messaggio che nomina
   // una valuta invece li aspetta: lì servono, e una stima al posto del cambio di oggi sarebbe una risposta peggiore.
   const ATTESA_CHAT_MS = 100;
-  const VALUTA_RE = new RegExp(`[€$£¥₹₽₩₺₪฿]|(?<![\\p{L}])(?:euro|dollar\\p{L}*|sterlin[ae]|pounds?|yen|yuan|renminbi|rupi[ae]|rupees?|`
-    + `franch?[io]|coron[ae]|pesos?|lir[ae]|won|zloty|fiorin[oi]|rand|baht|rial|ringgit|rupia[hs]?|shekel|valut[ae]|tass[oi] di cambio|`
-    + `eur|${Object.keys(FALLBACK.rates).join('|')})(?![\\p{L}])`, 'iu');
   async function perMessaggio(testo, ms = ATTESA_CHAT_MS) {
-    if (VALUTA_RE.test(String(testo || ''))) return global.SN_FX.get();
+    if (global.SN_CALC.nominaValuta(testo)) return global.SN_FX.get();
     let timer = null;
     const tardi = new Promise((ok) => { timer = setTimeout(() => ok(null), ms); });
     const pronti = await Promise.race([global.SN_FX.get(), tardi]).finally(() => clearTimeout(timer));
