@@ -99,8 +99,8 @@ voleva.
 - **Guardare una pagina non fa partire richieste** (#3423.1). Il mondo isolato di Filo non segue la CSP della pagina
   (`src/preload/mondo-esente.js`), quindi uno sfondo che lei vieta da lì si scarica lo stesso, e chi ha iniettato uno stile
   legge i campi nascosti. Le porte sono due: ricaricare l'immagine (`new Image()`) e **chiedere lo stile prima che Chromium
-  l'abbia calcolato**, perché le richieste di quel calcolo prendono il mondo di chi lo ha fatto partire. Si guarda dentro un
-  `ResizeObserver`, a stile fatto, e se uno sfondo è arrivato lo dicono le voci `resource` di `performance`, che la
+  l'abbia calcolato**, perché le richieste di quel calcolo prendono il mondo di chi lo ha fatto partire. Chi guarda da
+  sé, senza un gesto dell'utente, passa da `src/shared/aStileFatto.js` (a stile già calcolato), e se uno sfondo è arrivato lo dicono le voci `resource` di `performance`, che la
   pagina non si può scrivere. Prova: `tests/sfondo-senza-richieste.spec.mjs`.
 - **Anche i documenti che la pagina si scrive da sé** (#737.1 giro 8): un riquadro vuoto riempito dallo script non ha
   un preload suo, e la riscrittura da capo (`document.open`) cancella gli ascolti della finestra. Il preload del frame
