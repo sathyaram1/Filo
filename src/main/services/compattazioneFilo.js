@@ -233,6 +233,8 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
     esiti: CF().esitiPerCompattare, preambolo: CF().preamboloPerCompattare, fontiRiga: await fontiDelleRighe(pezzo), ...g,
   });
   const messages = L().richiesta({ parteUtente, righe });
+  const volta = svuotati[lato(incognito)];
+  const svuotato = () => svuotati[lato(incognito)] !== volta;
   let testo = '';
   try {
     testo = String(await _dip.chiama({ messages, motivo, incognito }) || '');
