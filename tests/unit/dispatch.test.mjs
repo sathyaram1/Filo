@@ -8,7 +8,7 @@
 //   - preflight / interruttore master
 //
 // La SCELTA del lavoro non vive più qui: la fa il server col biglietto
-// (docs/SPEC-RIDISEGNO-MAX.md §1; la copia viva delle regole è
+// (la copia viva delle regole è
 // filo-security/functions/src/routine/select.js, coi suoi test).
 
 import '../helpers/senzaSessione.mjs';
