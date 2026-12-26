@@ -24,6 +24,7 @@ globalThis.chrome = {
 let chiamate = 0;
 globalThis.fetch = async () => { chiamate += 1; throw new Error('rete giù'); };
 
+require(join(ROOT, 'src', 'shared', 'calcMarkers.js'));
 require(join(ROOT, 'src', 'main', 'services', 'fxRates.js'));
 const Fx = globalThis.SN_FX;
 
