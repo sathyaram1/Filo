@@ -193,8 +193,8 @@ async function coiRiquadri(esito, apri) {
 
 // Le altre pagine di commenti dello stesso sito («Commenti meno recenti», 1 2 3), ognuna in una copia sua.
 async function conLeAltrePagine(esito, apri, segnale, viste) {
-  let origine = '';
-  try { origine = new URL(esito.url).origin; } catch (_) { return esito; }
+  const origine = origineDi(esito.url);
+  if (!origine) return esito;
   const out = { ...esito };
   const coda = [];
   const accetta = (lista) => {
