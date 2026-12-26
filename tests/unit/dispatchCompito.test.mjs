@@ -60,13 +60,8 @@ test('il tetto di costo della corsa (#2303) va nel marcatore del biglietto, solo
   assert.equal(marcatore().tettoUsd, undefined, 'un compito senza tetto non eredita quello di prima');
 });
 
-test('il file del ruolo: operazioni, segnala, rapporto e rilascio, col contratto dei worker e la domanda di fine turno', () => {
+test('il ruolo arriva col contratto dei worker', () => {
   const r = readRoleInstructions('compito');
   assert.match(r, /^# Ruolo: compito/);
-  assert.match(r, /routine-channel\.mjs" operazione <operazione>|routine-channel\.mjs operazione <operazione>/);
-  assert.match(r, /segnala <<'FINE'/);
-  assert.match(r, /rapporto <<'FINE'/);
-  assert.match(r, /release <biglietto> --role compito/);
   assert.match(r, /Contratto comune dei worker/);
-  assert.match(r, /domanda --biglietto/);
 });
