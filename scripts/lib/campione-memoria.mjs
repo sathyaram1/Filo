@@ -87,6 +87,9 @@ export function aggiornaCampione(prec, {
     // Senza un tetto dei comandi il riferimento è la RAM della macchina.
     tettoMb: mb(Number.isFinite(m.tettoMb) ? m.tettoMb : m.totaleMb),
     alberoMb: mb(alberoMb),
+    // Dopo una ripartenza del contenitore i contatori sono da zero: le uccisioni di prima le dice solo l'ultimo campione (#4028).
+    uccisioniSistema: mb(m.uccisioniSistema),
+    uccisioniComandi: mb(m.uccisioniComandi),
     fase: String(fase || ''),
     spec: (Array.isArray(spec) ? spec : []).map(String),
   };
