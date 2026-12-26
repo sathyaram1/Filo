@@ -393,8 +393,8 @@ test('svuotato, il diario non c\'è più da nessuna parte e il riassunto dopo no
   assert.deepEqual(await Comp.diario(), { ore: [], giorni: [], nascoste: [] });
   assert.equal(String(await Comp.sezione(false) || '').includes('Lisbona'), false);
   await dice('ef56', 'porto Pepe dal veterinario', alle(0, 0, 1));
-  await compatta(alle(0, 0, 2));
-  assert.deepEqual(await inVista(), [COSE.Pepe], 'il diario ricomincia da quello che viene dopo');
+  await compatta(alle(-1, 12));
+  assert.deepEqual(await inVista(), [COSE.Pepe],'il diario ricomincia da quello che viene dopo');
 });
 
 test('svuotato mentre una compattazione aspetta il modello, quella non riscrive niente', async () => {
