@@ -88,7 +88,7 @@ function fondeLApp(d, { ramo, at, chiude }) {
   if (chiude) Object.assign(d.fields, { status: { stringValue: 'done' }, statusPublic: { stringValue: 'closed' } });
 }
 
-// `durante`: quello che succede mentre girano i test del server; `ramiAperti` anche come funzione, riletta a ogni conto.
+// `durante`: quello che succede mentre il cancello fonde; `ramiAperti` anche come funzione, riletta a ogni conto.
 async function serverFondi(argv, { ramiAperti = [], durante = null } = {}) {
   const righe = [];
   const lanci = [];
