@@ -9,9 +9,14 @@ export function byteLen(testo) {
   return Buffer.byteLength(String(testo == null ? '' : testo), 'utf8');
 }
 
-/** '' se la critica sta nel tetto, altrimenti la frase del rifiuto col numero. PURA. */
-export function criticaTroppoLunga(testo) {
+function oltreIlTetto(cosa, testo, rimedio) {
   const n = byteLen(testo);
   if (n <= MAX_CRITIQUE_BYTES) return '';
-  return `critica troppo lunga: ${n} byte, il massimo è ${MAX_CRITIQUE_BYTES} (byte UTF-8: una lettera accentata o cirillica ne vale 2, una giapponese 3). Accorcia il riassunto, non i rilievi.`;
+  return `${cosa}: ${n} byte, il massimo è ${MAX_CRITIQUE_BYTES} (byte UTF-8: una lettera accentata o cirillica ne vale 2, una giapponese 3). ${rimedio}`;
 }
+
+/** '' se la critica sta nel tetto, altrimenti la frase del rifiuto col numero. PURA. */
+export const criticaTroppoLunga = (testo) => oltreIlTetto('critica troppo lunga', testo, 'Accorcia il riassunto, non i rilievi.');
+
+/** Lo stesso per il report di una correzione: nel server entra nella stessa conversazione, con lo stesso tetto. PURA. */
+export const reportTroppoLungo = (testo) => oltreIlTetto('report della correzione troppo lungo', testo, 'Accorcialo e consegna di nuovo.');

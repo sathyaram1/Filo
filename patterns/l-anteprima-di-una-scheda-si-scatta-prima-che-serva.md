@@ -68,6 +68,13 @@ chiede.
 - **Sta intera nella finestra.** Va sotto chi la chiede; per il gettone di una
   scheda in chat, che sta in fondo alla pagina, va sopra quando sotto non ci
   sta (#2697, `tests/scheda-trascinata.spec.mjs`).
+- **La stessa finestra porta la copia della linguetta** (icona e titolo) mentre
+  una scheda si trascina fuori dalla fila (#2091.1, scelta dell'owner). È già
+  nata e carica, quindi la copia compare subito e non costa un altro processo; e
+  carta e copia non servono mai insieme. La copia sta in basso a destra del
+  puntatore, per non coprire il campo puntato, e la spegne ogni fase che non è
+  `sopra` (`src/main/schedaTrascinata.js`): rilascio, Esc, ritorno nella fila,
+  finestra che perde il fuoco. Prova: `tests/scheda-trascinata.spec.mjs`.
 - **La prima compare dopo un attimo**, per non accendersi attraversando la
   barra; da lì, finché si resta sulle schede, passa dall'una all'altra subito.
   La barra si ridisegna a ogni titolo o icona che cambia: l'attesa della stessa
