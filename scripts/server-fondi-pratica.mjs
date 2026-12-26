@@ -507,17 +507,6 @@ export async function esegui(argv, deps = {}) {
       return k;
     }
     const sha = (deps.punta || puntaDelServer)(cartella);
-    const verificato = daFondere && daFondere.server ? daFondere.server.sha : '';
-    // Il commit vuoto con cui il cancello accende la suite (#2574) cambia lo sha, non il codice.
-    if (verificato && sha && sha !== verificato && !(deps.stessoAlbero || stessoAlbero)(cartella, sha, verificato)) {
-      err(`Attenzione: main del server è su ${sha.slice(0, 9)}, non sullo sha verificato ${verificato.slice(0, 9)}: il ramo si è mosso fra il controllo e la fusione.`);
-    }
-    // La fusione chiesta al cancello la registra il server; la spinta dal PC la dice questo passo.
-    if (dalPc) await registraMainDalPc({ ramo: a.ramo, sha, prima: mainPrima, feedbackId: r.id }, { registra: deps.registraMain, err });
-    if (dalPc && ramiApp.length) {
-      const shaServer = verificato || (deps.puntaRamo || puntaRamoServer)(cartella, a.ramo) || '';
-      await appDopoIlServer({ ramo: a.ramo, sha: shaServer, feedbackId: r.id }, { chiedi: deps.chiediAlCancello, log, err });
-    }
     const parte = await of.registraParte(r.id, 'server', { bearer, solo, ramo: a.ramo });
     if (!parte.ok) err(`La pratica ${chi} non ha registrato che la parte del server è su main (${parte.motivo}): una parte dell'app che arrivasse a pratica chiusa non la troverebbe.`);
     const daGitHub = (deps.deployDaGitHub || deployDaGitHub)(cartella);
