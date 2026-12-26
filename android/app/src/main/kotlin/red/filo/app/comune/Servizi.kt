@@ -1,0 +1,36 @@
+package red.filo.app.comune
+
+import android.content.Context
+import kotlinx.coroutines.CoroutineScope
+import red.filo.app.comune.archivio.Archivio
+import red.filo.app.comune.contratti.Filo
+import red.filo.app.comune.contratti.Impostazioni
+import red.filo.app.comune.contratti.Modello
+import red.filo.app.comune.contratti.Permessi
+import red.filo.app.comune.contratti.TabellaDiRicerca
+
+/** Ciò che ogni area trova già fatto. Nelle prove c'è `ServiziFinti`. */
+interface Servizi {
+    /** Quello dell'app: vale anche dove nessuna schermata è aperta. */
+    val contesto: Context
+
+    /** Vive quanto l'app: un lavoro lanciato qui continua quando si esce dalla schermata. */
+    val ambito: CoroutineScope
+    val aree: Aree
+    val archivio: Archivio
+    val filo: Filo
+    val ricerca: TabellaDiRicerca
+    val modello: Modello
+    val permessi: Permessi
+    val impostazioni: Impostazioni
+    val componenti: Componenti
+    val navigazione: Navigazione
+    val bozza: Bozza
+}
+
+/** I servizi da dovunque arrivi il sistema: un'attività, un servizio, un lavoro in sottofondo. */
+val Context.servizi: Servizi get() = (applicationContext as ConServizi).servizi
+
+interface ConServizi {
+    val servizi: Servizi
+}
