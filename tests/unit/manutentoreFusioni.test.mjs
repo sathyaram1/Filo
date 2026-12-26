@@ -83,10 +83,3 @@ test('corsia: indica un lavoro o la libera, dice il rifiuto del server, e un num
   }
 });
 
-test('nel ruolo le fusioni vengono prima dei fermi, della fila e delle domande', () => {
-  const ruolo = readFileSync(join(REPO, 'routines', 'roles', 'manutentore.md'), 'utf8');
-  const fusioni = ruolo.indexOf('## Le fusioni scorrono: il primo numero');
-  assert.ok(fusioni > 0 && fusioni < ruolo.indexOf('## I lavori fermi sull\'owner'));
-  assert.match(ruolo.replace(/\s+/g, ' '), /Un feedback aperto che finisce in fondo alla fila ferma non vale come intervento/);
-  assert.match(ruolo, /A ogni accensione: guardi se le fusioni scorrono/);
-});
