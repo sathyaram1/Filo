@@ -255,7 +255,9 @@
   window.addEventListener('paste', (e) => {
     if (!e.isTrusted || e.defaultPrevented) return;
     const el = e.composedPath()[0];
-    if (!el || el.disabled || el.readOnly || F.campoDi(el) !== F.CAMPO.INDIRIZZO) return;
+    // Spento Filo su questo sito, le forme non si caricano: vale l'incolla del browser.
+    const F = forme();
+    if (!F || !el || el.disabled || el.readOnly || F.campoDi(el) !== F.CAMPO.INDIRIZZO) return;
     const dt = e.clipboardData;
     const d = F.leggi({ testo: dt?.getData('text/plain') || '', html: dt?.getData('text/html') || '' });
     const { testo } = F.daIncollare(F.CAMPO.INDIRIZZO, d);
