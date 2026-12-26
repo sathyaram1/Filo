@@ -89,7 +89,7 @@ test('la password copiata sparisce dagli appunti dopo un minuto, se c’è ancor
 const D = process.platform === 'win32' ? null : driverFinto(test, 'filo-password-appunti-');
 const elemento = (i, role, label, extra = {}) => ({ element_index: i, element_token: `tok:${i}`, role, depth: i ? 1 : 0, ...(i ? { parent_index: 0 } : {}), label, ...extra });
 
-test('una password copiata e fatta incollare da Filo in un’altra applicazione la vede l’utente, non il modello né la chat salvata', async ({ app, openTab, userData }) => {
+test('una password copiata e fatta incollare da Filo in un’altra applicazione la vede l’utente, non il modello né la chat salvata', async ({ app, openTab }) => {
   test.skip(process.platform === 'win32', 'il driver finto è uno script sh');
   test.setTimeout(120_000);
   const DEBOLE = 'gattonero';
