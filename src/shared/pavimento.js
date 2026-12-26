@@ -1015,8 +1015,8 @@
       const intere = (s) => `(?<![\\p{L}])(?:${s})(?![\\p{L}])`;
       nomiInteri = [
         new RegExp([NOME_DEL_TITOLO, intere(global.SN_GUARDIANO_STATICO.NOME_CODICE), intere(`(?:${SIGLE_DI_UN_SEGRETO})(?:s|(?<!pass)[aeio])?`),
-          intere('api[\\s_-]?keys?|iban|seed|combinazioni')].join('|'), 'iu'),
-        new RegExp([NOMI_DEL_CODICE, NOME_CVV, CVV_ALTRE_LINGUE, global.SN_URL_EXFIL.PRESENTA.codice].join('|'), 'iu'),
+          intere('api[\\s_-]?keys?|iban|seed|combinazioni'), global.SN_URL_EXFIL.PRESENTA.codice].join('|'), 'iu'),
+        new RegExp([NOMI_DEL_CODICE, NOME_CVV, CVV_ALTRE_LINGUE].join('|'), 'i'),
       ];
     }
     const R = riservati();
