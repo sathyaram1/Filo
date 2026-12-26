@@ -575,7 +575,7 @@ test('#2407 «Perché consuma?» su un programma porta il suo nome segnato come 
   await page.evaluate(() => { sending = false; });
   await page.locator('#input').press('Enter');
   await expect(page.getByText('Come prima.')).toBeVisible({ timeout: 15_000 });
-  await expect.poll(segnate).toEqual([[true, true], [true, true]]);
+  expect(await segnate()).toEqual([[true, true], [true, true]]);
 });
 
 test('#2407 a parole: «quanto mi dura?» ha la stima, «metti il risparmio» lo mette, chiudere un programma chiede conferma', async ({ app }) => {
