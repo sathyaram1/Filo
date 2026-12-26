@@ -19,8 +19,6 @@ import { NOTE_FISSE, chiudeApp as fraseChiudeApp, comandoSoloServer, percheRiape
 export { cartellaDelServer, RAMO_ROUTINE_RE };
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-// Lo legge server:fondi di filo-security: senza, si rifiuta e rimanda qui.
-export const PRATICA_ENV = 'FILO_SERVER_PRATICA';
 const USO = 'Uso, dal repo Filo: npm run server:fondi -- claude/<ramo> --feedback <N> [--solo-server] [--dry-run]';
 
 export const SENZA_PRATICA = [
