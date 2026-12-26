@@ -33,7 +33,7 @@
     // Cache Scryfall: carte per id (prezzo con TTL) e simboli di mana (permanenti).
     SCRYFALL_CARDS: 'scryfallCards',
     SCRYFALL_SYMBOLS: 'scryfallSymbols',
-    // Conteggio ristampe per nome carta (§5.2), cache permanente.
+    // Conteggio ristampe per nome carta, cache permanente.
     SCRYFALL_PRINTS: 'scryfallPrints',
     // Pareri LLM del deck builder (§6.2): uno stantio resta visibile e marcato,
     // mai cancellato in automatico.
