@@ -71,7 +71,13 @@ function qualcosaInVista(win) {
     return false;
   };
 
-  const scaricato = () => false;
+  // La voce del browser su ciò che la pagina ha scaricato: nasce a scarico finito, e la pagina non se la può scrivere. Di
+  // un altro sito l'esito non lo dice (0): finita, conta.
+  const scaricato = (indirizzo) => {
+    const altrove = new URL(indirizzo).origin !== win.origin;
+    return win.performance.getEntriesByName(indirizzo, 'resource')
+      .some(({ responseStatus: esito }) => (esito ? esito < 400 : altrove));
+  };
 
   // Un gradiente vale per i suoi colori, un'immagine quando è arrivata.
   const sfondoArrivato = (s) => {
