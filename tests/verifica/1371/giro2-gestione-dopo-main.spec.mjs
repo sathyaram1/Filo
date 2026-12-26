@@ -54,10 +54,10 @@ test('in Gestione la riga degli host dà le misure, resta dopo un cambio dalla c
   await clickConfirm(page, 'ok');
   await expect(catena('filo_chat')).toHaveValue('beta', { timeout: 10_000 });
   await expect(g.locator('#providerSort'), 'la scelta a metà resta').toHaveValue('throughput');
-  await expect(host.nth(0)).toHaveText('Host: Beta 2,4 s, Alfa 4,0 s, dalle tue misure');
+  await expect(misurati.first()).toHaveText('Host: Beta 2,4 s, Alfa 4,0 s, dalle tue misure');
 
   await shell.locator('.tab').nth(1).click();
-  await host.first().scrollIntoViewIfNeeded();
+  await misurati.first().scrollIntoViewIfNeeded();
   await g.screenshot({ path: 'tests/.shots/1371-g2-gestione.png' });
   await g.locator('#saveBtn').click();
   await expect.poll(() => s.patch.filter((p) => p.doc === 'config/models' && 'providerSort' in p.valori).at(-1)?.valori.providerSort, { timeout: 10_000 }).toBe('throughput');
