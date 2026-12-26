@@ -675,13 +675,13 @@ la stessa modifica; senza una delle due punte vale `pieno`. Con `nessuno` il ser
 scrive «verifica passata» sulle punte nuove (app e server); la decisione, coi file, va nel
 biglietto (`giroDopoRiallineamento`) e nelle note.
 
-*Il controllo di sicurezza dopo un giro `nessuno`.* A modifiche identiche (niente riscritto e
-niente in conflitto, per il server e per chi ha riallineato) vale quello di prima, se era
-passato o l'aveva saltato l'owner e se aveva letto quelle stesse modifiche (#2344, #2627): il
-lavoro va dritto alla fusione. Con anche un solo file di servizio riscritto o
-in conflitto si rifà sul diff nuovo: `patchNotes.js` e `capabilities.js` sono codice che l'app
-esegue, e prima della fusione non li legge nessun altro. Per un lavoro non fidato è senza
-eccezioni (decisione dell'owner D-319): un'eccezione può valere solo per un lavoro fidato.
+*Il controllo di sicurezza dopo un giro `nessuno`.* A modifiche identiche (niente
+riscritto) vale quello di prima, se era passato o l'aveva saltato l'owner e se aveva letto
+quelle stesse modifiche (#2344, #2627): il lavoro va dritto alla fusione. Dopo un conflitto
+risolto vale solo se era passato e il lavoro è fidato: uno non fidato lo rifà (decisione
+dell'owner D-319), e così uno che l'owner aveva fatto saltare. Con un file di servizio
+riscritto si rifà sul diff nuovo: `patchNotes.js` e `capabilities.js` sono codice che l'app
+esegue, e prima della fusione non li legge nessun altro.
 
 ## 4. Tab dashboard (deriva SOLO da `status`)
 
