@@ -677,8 +677,7 @@
 
   // Due frasi qualunque nella stessa lingua stanno già a 0,4-0,6 di coseno, e quanto dipende dal modello (#2369): un
   // ricordo vale se si stacca dalla mediana della domanda su tutti gli scambi. Sotto gli 8 confronti la mediana non
-  // dice il rumore: null, e decide il ricordo per parole. Misure: patterns/il-ricordo-si-stacca-dal-rumore.md.
-  const MARGINE_RICORDO = 0.25;
+  // dice il rumore: null, e decide il ricordo per parole.  const MARGINE_RICORDO = 0.25;
   const MIN_CONFRONTI_RICORDO = 8;
   function ricordiPerVicinanza(punteggi) {
     const validi = (Array.isArray(punteggi) ? punteggi : []).filter((p) => p && p.tratto && Number.isFinite(Number(p.score)));
