@@ -77,7 +77,7 @@
     $('h-models').textContent = I18n.t('options_models');
     $('h-costs').textContent = I18n.t('options_costs');
     // Le chiavi si vedono anche coi predefiniti, senza le righe che le spiegano: il nome del servizio porta la spiegazione al
-    // passaggio, in corsivo (patterns/il-corsivo-di-filo-e-solo-delle-spiegazioni-al-passaggio.md).
+    // passaggio, in corsivo.
     etichettaChiave('apiKey', 'OpenRouter', 'options_api_key_openrouter_spiega');
     etichettaChiave('apiKeyTavily', 'Tavily', 'options_api_key_tavily_spiega');
     for (const id of ['sec-provider', 'sec-default-models', 'sec-model-registry']) window.SN_SPIEGAZIONI?.attacca($(id));
