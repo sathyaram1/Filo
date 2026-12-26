@@ -585,7 +585,7 @@
     el.textContent = parts.length ? `⚠ ${parts.join(' · ')}` : '';
   }
 
-  // Stato di riposo del pannello destro: statistiche calcolate in pagina (§9), non dal main.
+  // Stato di riposo del pannello destro: statistiche calcolate in pagina, non dal main.
 
   const Stats = window.SN_DECK_STATS;
   const COLOR_LABEL = { W: 'Bianco', U: 'Blu', B: 'Nero', R: 'Rosso', G: 'Verde', C: 'Incolore' };
