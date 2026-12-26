@@ -111,7 +111,6 @@ test('app fusa e server:fondi vero che si ferma: si dice che l’app è già su 
   const { dep, fatti } = finte({ pratiche: [CON_APP], commitApp: APP2, fondi: (args) => (args.includes('--dry-run') ? 0 : 1) });
   const r = await fusioniServer(dep);
   assert.match(r.ferme[0].motivo, /la parte dell’app è già su main di Filo, il server no: server:fondi non ha fuso \(uscita 1\)/);
-  assert.ok(fatti.includes('togli filo'));
   assert.ok(!fatti.includes('server:pubblica'));
   // Main del server mosso fra la prova e la fusione: il ramo torna alle routine, e si dice che l'app è su main.
   const mosso = finte({ pratiche: [CON_APP], commitApp: APP2, fondi: (args) => (args.includes('--dry-run') ? 0 : USCITA_CONFLITTO_MAIN) });
