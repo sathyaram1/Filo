@@ -37,16 +37,17 @@ sealed interface Pezzo {
 /** Quanto è costata una risposta. In milionesimi di dollaro, interi: la somma del mese non perde centesimi. */
 data class Consumo(val modello: String, val ingresso: Long, val uscita: Long, val microdollari: Long)
 
-enum class ErroreModello {
-    RETE,
+/** [frase]: come si dice a chi usa il telefono, sotto la risposta che manca. */
+enum class ErroreModello(val frase: String) {
+    RETE("Senza rete non posso rispondere"),
 
     /** Manca o non è buona. */
-    CHIAVE,
-    CREDITI,
+    CHIAVE("Per rispondere mi serve la chiave"),
+    CREDITI("Filo ha finito i crediti"),
 
     /** Il tetto di spesa messo dall'utente. */
-    TETTO,
+    TETTO("È stato speso il tetto del mese"),
 
     /** Il fornitore non ce la fa, o ha risposto una cosa che non si capisce: riprovare può servire. */
-    ALTRO,
+    ALTRO("Non sono riuscito a rispondere: riprova"),
 }
