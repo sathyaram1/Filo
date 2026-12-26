@@ -15,7 +15,7 @@
     return code || 'C';
   }
 
-  // Ogni ricerca dentro un mazzo è filtrata con `id<=…` (§4), ma se l'utente ha già scritto un
+  // Ogni ricerca dentro un mazzo è filtrata con `id<=…`, ma se l'utente ha già scritto un
   // vincolo di identity a mano la sua query passa invariata: l'esplicito vince.
   function buildSearchQuery(userQuery, identity) {
     const q = String(userQuery || '').trim();
