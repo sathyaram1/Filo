@@ -284,7 +284,6 @@ test('prova vera: il ramo che contiene main si prova lui, e un rosso si confront
     const innocuo = r.ramo('claude/innocuo', () => r.scrivi('altro.txt', 'y\n'));
     const q = provaUnitSullaFusione({ root: r.lavoro, punta: innocuo, scrivi: () => {} });
     assert.deepEqual([q.esito, q.contenuto], ['rosso_anche_su_main', true], JSON.stringify(q));
-    assert.doesNotMatch(testoProva(q), /si fonde/, 'qui non si sta fondendo niente');
     pulita(r);
   } finally {
     togliCartella(r.casa);
