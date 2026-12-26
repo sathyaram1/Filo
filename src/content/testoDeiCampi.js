@@ -240,7 +240,7 @@
       // Il sito ha svuotato da sé quello che aveva messo da sé: il testo tenuto non c'entra, e aspetta ancora.
       if (vuoto && s.voce && !diSuaMano && !suo(el)) { seguiti.delete(el); ritorna(s.voce); continue; }
       // O l'ha cambiato: il testo tenuto resta quello dell'utente.
-      if (!vuoto && s.voce && !diSuaMano) { s.ultimo = v; continue; }
+      if (!vuoto && s.voce && !diSuaMano) { tieni(el, s, v); continue; }
       if (eEditor(el) && !diSuaMano && !(vuoto && inviato(el)) && !(s.pagina !== qui && vuoto) && !dalSito(el, s, v)) continue;
       if (vuoto && inviato(el)) sulGesto.push(attesaDi(el, s, true));
       s.mano = 0;
