@@ -304,12 +304,13 @@ togli_copie_di_dati() {
 # Il biglietto della sessione o una chiave incollati in un file, anche di codice: il file resta fuori dal commit finche'
 # il valore c'e', e git continua a vederlo (corretto, parte al salvataggio dopo). Il filtro e' FORSE_SEGRETI di
 # scripts/lib/segreti-nel-lavoro.mjs, copiato perche' leggerlo di la' costerebbe node a ogni Edit: una sentinella le confronta.
-FORSE_SEGRETI='[A-Za-z0-9_-]{32,}|(sk-|sk_|pk_|rk_|gh[pousr]_|github_pat_|xox[baprs]-|AIza|AKIA|glpat-|tvly-)[A-Za-z0-9_-]{10}|PRIVATE KEY'
+FORSE_SEGRETI='[A-Za-z0-9_-]{32,}|(sk-|sk_|pk_|rk_|gh[pousr]_|github_pat_|xox[baprs]-|AIza|AKIA|glpat-|tvly-|eyJ|[0-9]{8}:AA)[A-Za-z0-9_-]{10}|(M[CEHI][A-Za-z0-9+/]{4}|b3Blbn)[A-Za-z0-9+/]{14}|PRIVATE KEY|Private-Lines'
 forse_segreti() { tr -d '\000' | LC_ALL=C grep -qE "$FORSE_SEGRETI"; }
 togli_segreti() {
-  local wt="$1" f avviso="" controllo="$1/scripts/segreti-in-scena.mjs"
-  [ -f "$controllo" ] || controllo="$HOOK_SCRIPTS/segreti-in-scena.mjs"
-  [ -f "$controllo" ] && command -v node >/dev/null 2>&1 || return 0
+  local wt="$1" f avviso="" controllo
+  controllo=$(controllo_copie "$wt") || return 0
+  # In un ramo nato prima dei segreti il suo controllo non li conosce: vale quello accanto a questo hook.
+  grep -q -e '--segreti' "$controllo" 2>/dev/null || controllo="$HOOK_SCRIPTS/copie-in-scena.mjs"
   git diff --cached -U0 --text --no-color --no-ext-diff 2>/dev/null | forse_segreti || return 0
   while IFS= read -r -d '' f; do
     [ -n "$avviso" ] || { avviso=$f; continue; }
