@@ -185,6 +185,8 @@
   const SCRITTURA = { cut: SEL, copy: SEL, paste: ['campo'], search: SEL, readAloud: SEL, dictate: ['campo'], edit: SEL,
     valuta: ['campo'], correggiTutti: ['campo'], controlla: ['campo'], annullaCorrezione: ['campo'], fill: ['credenziale'], add: ['credenziale'] };
   const DEL_LINK = { saveForLater: ['link'], share: ['link'], redeemInvite: ['link'] };
+  const DEL_MEDIA = { ...DEL_LINK, playPause: ['media'], mute: ['media'], speed: ['media'], loop: ['media'], pip: ['media'],
+    controls: ['media'], save: ['media', 'file'], openTab: ['link'], share: ['media'], transcribe: ['media'] };
   const CONTESTI = Object.freeze({
     scrivibile: contesto('sul testo selezionato mentre scrivi',
       ['bold', 'italic', 'underline', 'link', 'highlight', 'cut', 'copy', 'paste', 'annullaCorrezione', 'correggiTutti'],
@@ -204,9 +206,12 @@
     link: contesto('su un collegamento', ['redeemInvite', 'openTab', 'save', 'saveForLater', 'share'], [],
       { ...DEL_LINK, openTab: ['link'], save: ['file'] }),
     media: contesto('su un filmato o un audio', ['playPause', 'mute', 'speed', 'transcribe', 'save', 'openTab', 'share'],
-      ['loop', 'pip', 'controls', 'redeemInvite', 'saveForLater'],
-      { ...DEL_LINK, playPause: ['media'], mute: ['media'], speed: ['media'], loop: ['media'], pip: ['media'], controls: ['media'],
-        save: ['media', 'file'], openTab: ['link'], share: ['media'], transcribe: ['media'] }),
+      ['loop', 'pip', 'controls', 'redeemInvite', 'saveForLater'], DEL_MEDIA),
+    // L'anteprima muta di un collegamento (#501): chi apre il menu lì vuole la cosa che si apre, non regolare il video.
+    // Quando è lei lo decide Actions.eUnFilmatino.
+    filmatino: contesto('sul filmatino muto di un collegamento',
+      ['redeemInvite', 'openTab', 'saveForLater', 'share', 'save', 'playPause', 'mute', 'speed', 'transcribe'],
+      ['loop', 'pip', 'controls'], DEL_MEDIA),
     cursore: contesto('in un campo dove scrivi, senza selezione', ['fill', 'add', 'paste', 'dictate', 'annullaCorrezione', 'correggiTutti'], ['valuta', 'controlla'],
       SCRITTURA),
     pagina: contesto('sulla pagina', [], [], {}),
@@ -541,7 +546,9 @@
     if (delContesto.length === 1) return delContesto[0];
     const dellaBarra = uguali.filter((id) => !tiene(AZIONI, id));
     if (!ctx && dellaBarra.length === 1) return dellaBarra[0];
-    return uguali.length === 1 ? uguali[0] : '';
+    // Il filmatino ripete le azioni del filmato: detta senza dire dove («Velocità»), vale quella del filmato.
+    const senzaDoppie = uguali.filter((id) => !(tiene(AZIONI, id) && AZIONI[id].contesto === 'filmatino'));
+    return senzaDoppie.length === 1 ? senzaDoppie[0] : '';
   }
 
   // Come una frase dice una zona: «nella barra laterale», «nella fila del tasto destro sul testo selezionato».

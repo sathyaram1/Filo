@@ -20,10 +20,24 @@ import { rigaRossaDelLanciatore } from './rossi-unit.mjs';
 export const SOGLIE = Object.freeze({ memoria: 0.85, tempo: 1.5 });
 export const CORSE_PREDEFINITE = Object.freeze([1, 1, 2, 3, 4]);
 export const CAMPIONE_MS = 5000;
-// Sul ramo della misura finish:check non trova aree toccate e non corre spec: senza questi la misura vedrebbe solo gli
-// unit. Quattro spec di aree diverse, quanti ne sceglie la mediana di un ramo vero, lanciati dopo il comando come li
-// lancia finish:check, perché pesino Electron e i display come in un lavoro.
+// Sul ramo della misura finish:check non trova aree toccate e non corre spec: senza questi la misura vedrebbe solo unit
+// e prove importanti. Quattro spec di aree diverse, quanti ne sceglie la mediana di un ramo vero, lanciati dopo il
+// comando come li lancia finish:check, perché pesino Electron e i display come in un lavoro.
 export const SPEC_MISURA = Object.freeze(['tab-archive', 'options', 'feedback-attach-files', 'context-menu']);
+export const SEGNO_MISURA = '.misura-k';
+
+/** Il ramo della misura in un clone: un file in più rispetto a `ramo`, o finish:check lo vedrebbe uguale a main e salterebbe le prove (#3920). '' o il motivo. */
+export function apriRamoDellaMisura(dir, ramo) {
+  const git = (...args) => {
+    const r = spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
+    return r.status === 0 ? '' : String(r.stderr || (r.error && r.error.message) || 'git non risponde').trim() || `git ${args[0]} è uscito con ${r.status}`;
+  };
+  const no = git('checkout', '-q', '-B', 'misura-k', ramo);
+  if (no) return no;
+  writeFileSync(join(dir, SEGNO_MISURA), 'Ramo di una misura: non si fonde.\n');
+  return git('add', '-f', SEGNO_MISURA)
+    || git('-c', 'user.name=misura-k', '-c', 'user.email=misura-k@localhost', '-c', 'commit.gpgsign=false', 'commit', '-q', '--no-verify', '-m', 'misura-k: ramo diverso da main');
+}
 
 /** L'ambiente di un worker della corsa: il suo numero e quanti insieme. PURA. */
 export function ambienteWorker(env, indice, paralleli) {
@@ -364,8 +378,8 @@ async function main() {
       // Fuori dal registro del principale: i suoi numeri sono dei worker veri, che una misura non deve togliere.
       const p = preparaClone(principale, i, { dest: join(cartella, `clone-${i}`), paralleli: n, pushUrl: nudo, strumentiDa: TOOLS_ROOT, basePin: join(dir, 'strumenti'), registra: false });
       if (!p.ok) { console.error(`[misura-k] clone ${i} della corsa ${r + 1} non pronto: ${p.why}`); process.exitCode = 1; return; }
-      const c = spawnSync('git', ['checkout', '-q', '-B', 'misura-k', ramo], { cwd: p.dir, encoding: 'utf8' });
-      if (c.status !== 0) { console.error(`[misura-k] ${ramo} non si apre nel clone: ${String(c.stderr).trim()}`); process.exitCode = 1; return; }
+      const no = apriRamoDellaMisura(p.dir, ramo);
+      if (no) { console.error(`[misura-k] ${ramo} non si apre nel clone: ${no}`); process.exitCode = 1; return; }
       const pk = allineaPacchetti(p.dir, principale);
       if (!pk.ok) { console.error(`[misura-k] pacchetti del clone ${i}: ${pk.why}`); process.exitCode = 1; return; }
       cloni.push(p.dir);

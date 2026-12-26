@@ -17,6 +17,7 @@ import { conGiriPassati, rinvioInSospeso } from './rinvio-critica.mjs';
 import { cartellaDelServer, statoRamoServer, testoServerSporco } from './ramo-server.mjs';
 import { leggiRicevuta, leggiRichiesta, letturaMancante, letturaPerIlServer, ramoCorrente } from './lettura-diff.mjs';
 import { UNIT_IN_CORSO, unitRossiPerIlVerdetto } from './unit-del-ramo.mjs';
+import { reportDelRiallineamento } from './verifier-scope.mjs';
 import { ROOT, VERIFIER_ROUND } from './dispatch-config.mjs';
 import { applyFixed, applyPulizia, applySecaudit, applyVerifierVerdict, avvioDellaCritica, clearState, defaultState, esitoRiallineamento, fixedPayload, puntaDellaCartella, rilieviConDomanda, secauditPayload, secauditSenzaNota, VERIFIER_OUTCOMES, writeState } from './dispatch-stato.mjs';
 import { HALT_RAMO_PERSO } from './dispatch-payload.mjs';
@@ -737,6 +738,7 @@ export async function recordFixed(id, scritto = '', frase = '', ferma = false, d
     if (!sped.ok) return { rejected: true, nonSpedito: true, message: ch.testoRiallineamentoNonSpedito(sped) };
     if (sped.avviso) process.stderr.write(`${sped.avviso}\n`);
     process.stderr.write(`Ramo '${sped.branch}' su origin a ${sped.punta.slice(0, 9)}, sopra origin/main ${sped.main.slice(0, 9)}.\n`);
+    report = reportDelRiallineamento(report, { dal: marcatore.dal, punta: sped.punta });
   } else if (ferma || domanda) {
     // Una consegna che si ferma lascia il ramo a chi riprende: prima su origin (#2516).
     const canale = ch || await import('../routine-channel.mjs');

@@ -302,8 +302,9 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
   `allaDichiarazione`: è un avvio lento, non una morta, e il server toglie da sé la pausa della sua voce, il colpo e la
   misura della quota nata da lei (#3368); `strikes` e `finoMs` del segnale restano quelli della dichiarazione. `stato`
   porta anche i tempi d'avvio della settimana per voce contro la soglia della nata morta: un massimo vicino alla soglia,
-  o arrivate oltre, si segnala per rialzarla. Una `mai_arrivata` che resta tale non si sa se sia partita e morta prima di chiedere o
-  mai partita: da qui non si legge, e le sessioni remote non le apri con lo strumento delle sessioni, che porta titoli e
+  o arrivate oltre, si segnala per rialzarla. E i biglietti dell'ultima ora nati e mai aperti, per voce:
+  qualcuno è normale, tanti sulla stessa voce si segnalano (#3894). Una `mai_arrivata` che resta tale non si sa se sia
+  partita e morta prima di chiedere o mai partita: da qui non si legge, e le sessioni remote non le apri con lo strumento delle sessioni, che porta titoli e
   riassunti nati dal testo dei feedback (#2995.1). Lo scrivi così, senza dedurne niente), una misura della quota che ha
   spostato la taratura di un account di oltre il 20% (`taratura`, con `verso`, `usd` e `prima`: dillo nel recap; con `crollo`
   è scesa di oltre la metà in una volta, il server l'ha già scritto in cima al recap e tu controlli subito nelle `sessioni`
@@ -335,7 +336,9 @@ server le dà un biglietto col ruolo `manutentore`, e dispatch ti consegna quest
 motivo dell'accensione (`mattino`, `segnale`, `sveglia`, `battito`), l'`ambiente` con cui il server giudica le tue
 letture (`riservati` o `normale`), lo stato coi segnali non letti, il taccuino con la
 sua versione, le schede delle 3, dei lavori in programma e delle ferme. È il contesto piccolo, per differenze come
-sopra: basta per una sveglia.
+sopra: basta per una sveglia. In `stato.fila`, `lavori` porta le 3, chi parte, chi ha un perché suo e gli incagliati;
+`fuoriDallElenco` conta chi aspetta solo un posto (`stato --fila` li mostra), `partiti` sono i numeri di chi è già partito
+e va avanti. `stato.attese.voci` ha una voce per motivo.
 `contesto` in testa dice `tutto` (col perché) o `differenze`; per differenze `schedeUscite` sono i numeri
 usciti dalla lista (chiusi, o non più fra le 3, nell'ordine o fermi), `taccuino.sezioni` le sezioni cambiate e `taccuino.invariate` le altre.
 
@@ -402,7 +405,8 @@ la settimana di un account su claude.ai: `reset <A|B>` (`reset <A|B> annulla` pe
 lo apre e risponde col suo id (`C-12`). Lo programmi tu: `--non-prima-di` dice quando può partire (`+2h`, `+1d`, o
 `"2026-12-20 09:00"` in ora italiana), `--urgenza`, `--modello`, `--sforzo` e `--ambito` come lo fa girare; senza
 `--non-prima-di` parte al suo turno. Un feedback può aspettare un compito (`attesa <N> C-12`): l'attesa si scioglie
-quando il compito chiude.
+quando il compito chiude. Un'attesa che togli con `--togli` il server non la rimette fra quei due lavori, nemmeno fra
+due 3 sugli stessi file; `attesa <B> <A>` la riporta.
 
 **Il segno «lavoro server».** Un feedback fidato che tocca il server entra in fila anche senza il segno: il primo giro,
 quando lo scopre, consegna `design --reason locale`, e il server gli mette il segno da sé e lo passa ai lavori server

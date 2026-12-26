@@ -297,7 +297,10 @@ all'owner, il freno.
   non ancora partita i cui file probabili (nominati nel testo, perizia, scheda fidata, i rami nei due repo) toccano
   quelli di un'altra 3 aperta, già partita o più vecchia e pronta a partire, la aspetta con un'attesa che il server scrive col segno `incrocio`. La scioglie la fusione;
   se l'aspettata si chiude senza fondere, l'attesa cade senza fermare niente, e cade anche quando, a un giro dopo,
-  l'aspettata non la tratterrebbe più (ferma prima di partire, non più una 3: #2680.1). Quali file si incrociano lo dice
+  l'aspettata non la tratterrebbe più (ferma prima di partire, non più una 3: #2680.1). Tolta a mano dall'owner
+  o dal manutentore non torna: il server segna la coppia in `nonAspetta: [{ id, num }]` sul feedback da cui è stata
+  tolta, e fra quei due l'incrocio non vale più in nessuno dei due versi (#3719); rimettere l'attesa a mano toglie il
+  segno. Un'altra 3 sugli stessi file si aspetta come sempre. Quali file si incrociano lo dice
   la stessa regola del manutentore (`incroci`). Un fidato non aspetta un non fidato; 2 = importante; 1 = da
   fare; 0 = rimandato a lungo, una scelta. **Mai assegnata** (il campo assente) non è lo 0 (#2970): nella riga del
   manutentore è `null` con `prioritaMaiScritta`, in Gestione un trattino, nella coda per urgenza vale 1; `stato` la
@@ -385,7 +388,8 @@ all'owner, il freno.
   fila ne ha già `config/routines.filaTetto` (200 alla partenza): lo controlla la scrittura della priorità del server,
   per ogni strada (manutentore, riordino della coda, chiavi); l'owner sì.
 - **Stato.** `manutentore.mjs stato` dice per ogni lavoro in fila non partito perché: posti finiti, attesa di #N, file
-  occupati da #N, file prenotati per #N, fermo (`stato --fila` la mostra anche spenta). La soglia del lavoro incagliato
+  occupati da #N, file prenotati per #N, fermo (`stato --fila` la mostra anche spenta). La consegna all'accensione
+  conta soltanto chi aspetta un posto (#3506, `filaPerLaConsegna`). La soglia del lavoro incagliato
   (`filaSogliaIncagliatoOre`, 12 alla partenza) sta in configurazione per § 2.11.
 - **Attese** (§ 2.6, #3034). Chi aspetta resta al suo posto e non prenota file. Un aspettato entrato in fila dopo chi lo
   aspetta passa subito davanti a lui (nell'ordine del giro, senza scritture). Un 2 che aspetta un aperto a 1 o a 0 va a
@@ -625,7 +629,11 @@ del confronto (`dal`: lo sha verificato se il server lo manda come `shaVerificat
 la punta che il correttore riceve). A chi verifica il riallineamento il perimetro arriva
 con lo sha verificato del server: se in copia manca dispatch lo scarica da origin (un rebase
 lo toglie dai rami), e se è la punta stessa del ramo non va nel marcatore e il compito dice
-che il confronto manca, invece di dare un diff vuoto (#1968). Se il report di chi ha rifatto
+che il confronto manca, invece di dare un diff vuoto (#1968). Fa eccezione la punta che il
+riallineamento non ha mosso: la consegna lo vede da sé e lo scrive nella prima riga del report,
+dispatch riconosce quella riga e tiene il commit nel marcatore, così i file risolti sono zero e
+restano gli unit (#3723). Vale per la sola app: con un ramo sul server, o un elenco di file mandato dal
+server, il compito dice cosa resta da verificare lì (#3928). Se il report di chi ha rifatto
 la base nomina un commit di `main` che la punta non contiene, il rebase non è arrivato su
 origin (#2101); lo stesso se la punta verificata è nata quando sulla catena delle fusioni di
 `main` era già arrivato, da oltre mezza giornata, qualcosa che non contiene (il report può non
