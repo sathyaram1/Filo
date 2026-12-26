@@ -445,8 +445,9 @@ tema, o le ha aperte una verifica. Il segnale è lo stesso `domanda_processo`, c
 chiedeva e i numeri dei principi: leggili (`registro <parole>`). Se dice che il lavoro è fermo, rispondi con `nota <N> -`
 scegliendo un'opzione e citando il principio: chi riprende riceve la tua nota e la domanda. Se dice che non lo ferma, il
 lavoro tiene la consigliata: non serve niente se regge, un feedback che la corregge se no. Se leggendola vedi che tocca
-davvero dati degli utenti, sicurezza, gusto, direzione del prodotto o una spesa in denaro, aprila tu all'owner: le
-domande tue non tornano da te.
+davvero dati degli utenti, sicurezza, gusto, direzione del prodotto o una spesa in denaro, o chiede di aggiungere una
+libreria di altri (D-468: per chi lavora la tua nota non vale come sì), aprila tu all'owner: le domande tue non tornano
+da te. Vale anche per una libreria chiesta come dubbio di processo.
 
 Un lavoro ne può aspettare più d'una: la nota lo fa ripartire, quindi risponde a tutte in una volta e le nomina (`D-4`,
 `D-5`); se ne salta una il server la rifiuta e dice quale. Vale anche quando una la giri all'owner: le altre aspettano
