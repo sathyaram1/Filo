@@ -889,7 +889,7 @@ test('#3036 prova vera: due aggiunte nello stesso punto di un elenco condiviso s
   }
 });
 
-test('#3036 prova vera: registro ed elenco in conflitto insieme si uniscono tutti e due, e il server ricalcola lo stesso registro', () => {
+test('#3036 prova vera: registro ed elenco in conflitto insieme si uniscono tutti e due', () => {
   const MSG = 'src/shared/messages.js';
   const messaggi = (righe) => `(function (global) {\n  const MSG = {\n${righe.map((x) => `    ${x},\n`).join('')}  };\n  global.SN_MSG = MSG;\n})(globalThis);\n`;
   const registro = (riga) => registroFinto([['0.2.11', ['a', riga]], ['0.2.10', ['vecchia']]]);
