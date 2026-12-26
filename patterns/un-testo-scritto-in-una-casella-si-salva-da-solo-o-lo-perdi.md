@@ -236,6 +236,10 @@ ancora aperta, si perdeva.
   un'altra conversazione: non si conserva sotto la firma di prima.
 - **Un testo si toglie da un editor solo con gli eventi dell'editor**: toccando la
   pagina, il suo modello resta com'era e l'utente manda ciò che non vede.
+- **Rimettere sul disco è scrivere, e passa dagli stessi filtri.** Un no del sito
+  rimette solo un testo che era già conservato, con le impostazioni del momento
+  in cui arriva; il giudizio «è un segreto» resta col testo, perché allora il
+  campo è vuoto. Cancellati i testi o spenta la funzione, le attese cadono.
 - **Dove:** `src/content/testoDeiCampi.js`, `src/content/firmaDeiCampi.js`,
   `src/shared/testoScritto.js` (caratteri invisibili), `src/shared/campoTesto.js`
   (l'editor intero). Test: `tests/testo-dei-campi-partito.spec.mjs`,
