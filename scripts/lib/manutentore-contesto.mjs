@@ -486,7 +486,6 @@ export function righeStato(st) {
     `Segnali non letti (${segnali.length}):`,
     ...segnali.flatMap(righeSegnale),
     ...rigaRichiesteGithub(s.github),
-    ...righeCorseFerme(s.corseFerme),
   ];
 }
 
