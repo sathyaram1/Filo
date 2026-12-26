@@ -100,7 +100,7 @@ const {
 const { readRole } = await import('../../scripts/lib/routine-role.mjs');
 
 // (Qui vivevano i test di classifyReview, chooseBucket e reconcileState: la
-// scelta del lavoro è del server dal ridisegno — docs/SPEC-RIDISEGNO-MAX.md §1 — e
+// scelta del lavoro è del server dal ridisegno, e
 // le sue regole sono testate in filo-security, functions/test/routine-select.)
 
 // ─── Transizioni di stato ─────────────────────────────────────────────────────
