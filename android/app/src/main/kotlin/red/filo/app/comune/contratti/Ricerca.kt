@@ -1,0 +1,63 @@
+package red.filo.app.comune.contratti
+
+/** Chi riempie la tabella della ricerca: app, persone, impostazioni, pagine. La ricerca legge solo la tabella. */
+interface FonteDiRicerca {
+    /** Il nome della fonte: in tabella le sue righe sono solo sue. */
+    val nome: String
+
+    /** Il permesso senza il quale la fonte tace; la ricerca lo chiede quando serve, col suo motivo. */
+    val permesso: Permesso? get() = null
+
+    /** Riscrive le righe della fonte. La chiama l'app quando si apre, e la fonte da sé quando qualcosa cambia. */
+    suspend fun aggiorna(tabella: TabellaDiRicerca)
+}
+
+interface TabellaDiRicerca {
+    /** Sostituisce in un colpo tutte le righe di [fonte]: chi non c'è più sparisce, le altre fonti non si toccano. */
+    suspend fun scrivi(fonte: String, voci: List<VoceDiRicerca>)
+
+    suspend fun leggi(): List<VoceDiRicerca>
+
+    /**
+     * Insegna una parola a una voce, da chi la usa o dal modello. Resta anche quando la fonte riscrive le sue righe, e
+     * aspetta la voce se ancora non c'è.
+     */
+    suspend fun impara(fonte: String, chiave: String, parola: Parola)
+
+    suspend fun dimentica(fonte: String, chiave: String, testo: String)
+}
+
+/** Una riga della tabella. [chiave] la identifica dentro la sua fonte, e non cambia da una riscrittura all'altra. */
+data class VoceDiRicerca(
+    val fonte: String,
+    val chiave: String,
+    val tipo: TipoDiVoce,
+    val nome: String,
+    val sottotitolo: String? = null,
+    val icona: Icona? = null,
+    val parole: List<Parola> = listOf(Parola(nome, Origine.NOME)),
+    val peso: Double = 0.0,
+    val apri: Apertura,
+)
+
+enum class TipoDiVoce { APP, PERSONA, CHAT, IMPOSTAZIONE, FILE, PAGINA, FILO }
+
+data class Parola(val testo: String, val origine: Origine)
+
+/** Da dove viene una parola a cui la voce risponde: quelle dell'utente vincono, quelle del modello si annullano. */
+enum class Origine { NOME, UTENTE, MODELLO }
+
+sealed interface Icona {
+    data class App(val pacchetto: String, val attivita: String? = null) : Icona
+    data class Immagine(val indirizzo: String) : Icona
+}
+
+/** Come si apre una voce. È un dato e non una funzione: sta in tabella, e vale dopo un riavvio. */
+sealed interface Apertura {
+    data class App(val pacchetto: String, val attivita: String) : Apertura
+
+    /** Un Intent scritto con `Intent.toUri(URI_INTENT_SCHEME)`. */
+    data class Intento(val uri: String) : Apertura
+
+    data class Schermata(val nome: String, val argomento: String? = null) : Apertura
+}
