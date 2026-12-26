@@ -1683,7 +1683,7 @@ function rimetti(id, scope = '') {
 
 function remove(id, scope = '') {
   if (!recordIn(id, scope)) return listRecords(scope);
-  const daRifare = NON_TERMINAL.has(records.get(id).state);
+  const daRifare = nonFinito(records.get(id));
   // Un download in corso non si "rimuove" dalla lista: prima lo si annulla.
   // Vale per entrambi i cammini, nativo e "a mano".
   if (liveItems.has(id)) { try { liveItems.get(id).cancel(); } catch (_) {} }
