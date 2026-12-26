@@ -230,11 +230,12 @@
       try { ultimo.scrollIntoView({ block: 'end', behavior: 'instant' }); } catch (_) {}
       return true;
     }
-    if (ultimo && stato.oltre >= FINESTRE_OLTRE) return false;
+    const mosso = muoviPannelli(pannelli(d, radici, w, ultimo));
+    if (ultimo && (mosso || stato.oltre >= FINESTRE_OLTRE)) return mosso;
     stato.oltre++;
     const y = w.scrollY;
     try { w.scrollBy({ top: Math.round(w.innerHeight * 0.9), behavior: 'instant' }); } catch (_) {}
-    return w.scrollY !== y;
+    return mosso || w.scrollY !== y;
   }
 
   // Un giro: legge quello che c'è, apre i «mostra altri», scorre. Lo stato resta nella pagina fra un giro e l'altro.
