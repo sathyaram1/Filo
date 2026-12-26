@@ -460,6 +460,8 @@ export function segniDiVita({ root, ticket, sessione = process.env.CLAUDE_CODE_S
   return {
     mio, finito: mio && bigliettoFinito(m), tempi, processi: vivo ? vivo.segni.length : 0, comandi, processiLetti: !!(vivo && vivo.processiVisti), tracce,
     chiusoMs: tracce.viste ? tracce.chiusoMs : NaN,
+    // I segni diversi dai transcript, e se il contenitore non è più quello in cui è nato il biglietto (ripartitoSottoIlWorker).
+    segniPropri, altroContenitore: !!natoIn && !!adessoIn && natoIn !== adessoIn,
     ...(Number.isFinite(tetto) && tetto > 0 ? { tettoUsd: tetto, dalMs: dopoMs } : {}),
   };
 }
