@@ -1750,7 +1750,7 @@
     try {
       const pngBlob = await blobPng();
       if (!pngBlob || !navigator.clipboard?.write) return false;
-      const html = Forme.diImmagine(dati.src, dati.alt, dati.dentro);
+      const html = forme().diImmagine(dati.src, dati.alt, dati.dentro);
       const scritta = (s, type) => new Blob([s], { type });
       await navigator.clipboard.write([new ClipboardItem({
         'image/png': pngBlob, ...(html ? { 'text/plain': scritta(dati.src, 'text/plain'), 'text/html': scritta(html, 'text/html') } : {}),
