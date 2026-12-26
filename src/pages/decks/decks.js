@@ -830,7 +830,7 @@
     return items;
   }
 
-  // ── Colonna Chat / Risultati (§3): la ricerca È la chat ────────────────────
+  // ── Colonna Chat / Risultati: la ricerca È la chat ────────────────────
   // Messaggi TIPIZZATI (§3.2): una bolla utente è testo; una bolla di Filo può
   // avere testo (con [[Nome Carta]] resi span hoverable, §3.5) e/o una CardList
   // renderizzata dagli ID salvati come DATI (mai markdown). L'ultima bolla
