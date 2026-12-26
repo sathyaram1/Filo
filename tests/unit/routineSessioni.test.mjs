@@ -166,6 +166,18 @@ test('pause lunghe: domani, o la data; scadute o sporche non diventano una riga'
   assert.match(RS.pausaInParole('La routine server (account B)', { finoMs: ORA + ORE, perche: 'http_429', account: 'B', oggi: 4 }, ORA).dettaglio, /oggi su quell'account: 4/);
 });
 
+test('quanti lavori server prova insieme il cancello (#4017): da 1 a 10, cinque senza il campo', () => {
+  assert.ok(RS.CHIAVI.includes('gruppoCancello'), 'il main la inoltra e la rilegge');
+  for (const n of [1, 5, 10]) {
+    assert.equal(RS.leggiDoc({ gruppoCancello: String(n) }).gruppoCancello, n);
+    assert.deepEqual(RS.valida({ gruppoCancello: ` ${n} ` }), { ok: true, valori: { gruppoCancello: n } });
+  }
+  for (const storto of [0, 11, 2.5, '', '   ', 'tre', '<b>3</b>']) {
+    assert.equal(RS.leggiDoc({ gruppoCancello: storto }).gruppoCancello, 5, String(storto));
+    assert.deepEqual(RS.valida({ gruppoCancello: storto }), { ok: false, testo: 'Lavori server provati insieme: ci vuole un numero intero da 1 a 10. Non salvato.' }, String(storto));
+  }
+});
+
 test('gli unit su Windows al cancello (#2225): tre scelte, i toccati senza il campo, e il workflow le capisce tutte', async () => {
   assert.ok(RS.CHIAVI.includes('unitWindows'), 'il main la inoltra e la rilegge');
   assert.deepEqual([...RS.UNIT_WINDOWS], ['toccati', 'tutti', 'spento']);
