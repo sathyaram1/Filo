@@ -36,6 +36,10 @@ test('dalla riga della chat si rimettono la modalità e la luminosità di prima'
   await annulla(await rigaDellaChat(page, /risparmio/i), 'Annulla · Rimetti bilanciata');
   await expect.poll(async () => (await pc()).modalita).toBe('bilanciata');
 
+  await ripristina(app);
+  await modelloFinto(app, [
+    { toolCalls: [{ id: 'l1', name: 'BATTERIA', arguments: '{"luminosita":"40"}' }] }, { text: 'Fatto.' },
+  ]);
   await chiedi(page, 'abbassa lo schermo al 40%');
   await expect.poll(async () => (await pc()).luminosita, { timeout: 15_000 }).toBe(40);
   await annulla(await rigaDellaChat(page, /40%/), 'Annulla · Rimetti la luminosità al 80%');
