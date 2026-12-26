@@ -441,7 +441,7 @@ test('corretta e tolta una riga mentre la compattazione sta salvando e il disco 
   assert.deepEqual(await gesti, ['09:00 portato Pepe a fare il vaccino', giorno.id]);
   assert.deepEqual(await inVista(), ['09:00 portato Pepe a fare il vaccino'], 'le righe nuove sono uscite, i gesti restano');
   assert.deepEqual((await Comp.diario()).nascoste.map((n) => n.testo), [giorno.testo]);
-  assert.equal((await compatta(alle(0, 0, 3))).fatto, true);
+  assert.equal((await compatta(alle(-1, 13))).fatto, true);
   assert.equal((await inVista()).filter((t) => /Lisbona/.test(t)).length, 1, 'e il tratto si riassume al giro dopo, una volta');
 });
 
