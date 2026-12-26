@@ -392,20 +392,17 @@ export function provaUnitSullaFusione({
   // I resti delle prove interrotte si tolgono a ogni richiesta, anche quando la prova poi non serve.
   pulisciResti({ git });
   if (!remoti.out.split(/\s+/).includes('origin')) return { saltata: true, motivo: 'nessun origin da cui prendere main' };
-  // Su un clone del solo ramo questo download porta già tutta la storia di main (#958): tetto della storia, e se
-  // fallisce la misura del clone arriva lo stesso al registro.
-  const tagliato = git(['rev-parse', '--is-shallow-repository']);
-  const misura = tagliato.ok && tagliato.out.trim() === 'true' ? { storia: { superficiale: true, approfondito: 0, intera: false } } : {};
-  const m = mainDato ? mainScelto({ git, gitStoria, mainSha: mainDato }) : mainDiOrigin({ git, gitStoria });
-  if (m.errore) return { errore: m.errore, ...misura };
+  const m = mainDiOrigin({ git, gitStoria });
+  if (m.errore) return m;
   const { mainSha } = m;
   if (!/^[0-9a-f]{40}$/i.test(String(punta || ''))) return { errore: 'punta del ramo non valida', mainSha };
   const storia = assicuraStoria({ git: gitStoria, mainSha, punta });
-  if (storia.errore) return { errore: storia.errore, mainSha, storia: storia.storia };
+  if (storia.errore) return { errore: storia.errore, mainSha };
   if (storia.storia.superficiale) scrivi(testoStoria(storia.storia));
-  return { ...provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha, ancheContenuto, unit, unitContenuto }), storia: storia.storia };
+  return provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha });
 }
 
+// Su un clone del solo ramo questo download porta tutta la storia di main (#958): il tetto è quello della storia.
 function mainDiOrigin({ git, gitStoria }) {
   const f = gitStoria(['fetch', '--quiet', 'origin', refspecMain()]);
   if (!f.ok) return { errore: `non riesco a scaricare main da origin (${primaRiga(f.out)})` };
