@@ -89,7 +89,7 @@
     const out = new Set();
     for (const r of Array.isArray(ore) ? ore : []) {
       const g = giornoDi(r && r.a);
-      if (g && g < oggi && !dentro(r)) out.add(g);
+      if (g && g < oggi && !r.smentita && !dentro(r)) out.add(g);
     }
     return [...out].sort();
   }
