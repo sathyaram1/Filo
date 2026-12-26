@@ -43,6 +43,16 @@
 
   const tasto = (accel) => (g.SN_TASTI ? g.SN_TASTI.etichetta(accel) : accel);
   const nomeNuova = () => `Nuova scheda (${tasto('Ctrl+T')})`;
+  // La fascia fra la fila e il bordo dello schermo è di ciò che le sta sotto, scheda (#2382.1) o pulsante (#2382.4).
+  function nuovaCima() {
+    const cima = document.createElement('span');
+    cima.className = 'tab-cima';
+    cima.setAttribute('aria-hidden', 'true');
+    return cima;
+  }
+  function cimaAiPulsanti(doc) {
+    for (const b of doc.querySelectorAll('.tab-row > button')) b.append(nuovaCima());
+  }
   // La scorciatoia chiude la scheda attiva: sulle altre la croce non la promette.
   function nomeCroce({ bloccata, attiva }) {
     if (bloccata) return 'Sblocca';
