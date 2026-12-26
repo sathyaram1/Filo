@@ -430,6 +430,48 @@ test('scambi vecchi senza vettore: la risposta non li aspetta, e al messaggio do
   expect(tratti(dopo.testo)).toContain('trattoria di Beppe');
 });
 
+const PPLX = 'perplexity/pplx-decider-v1.2';
+// OpenRouter elenca i modelli di decisione, col loro prezzo, solo a chi chiede quella lista.
+async function listinoDecisioni(app) {
+  await app.evaluate((_e, pplx) => {
+    const vero = globalThis.fetch;
+    const testo = [{ id: 'deepseek/deepseek-v4-flash', pricing: { prompt: '0.00000009', completion: '0.00000018' } }];
+    const decisioni = [{ id: pplx, pricing: { prompt: '0.00000002', completion: '0' } }, { id: 'typesafe/jev-1.14', pricing: { prompt: '0.000000042', completion: '0' } }];
+    globalThis.fetch = async (input, init) => {
+      const url = String((input && input.url) || input);
+      if (!url.startsWith('https://openrouter.ai/api/v1/models')) return vero(input, init);
+      const data = url.includes('output_modalities=decisions') ? decisioni : (url.includes('output_modalities') ? [] : testo);
+      return new Response(JSON.stringify({ data }), { status: 200, headers: { 'content-type': 'application/json' } });
+    };
+  }, PPLX);
+}
+
+test('le pagine sulla privacy e sui modelli, e la chat che le legge, dicono a quale modello va la bozza', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await home(app);
+  await prepara(app);
+  const letto = (doc) => app.evaluate(async (_e, d) => {
+    const { LEGGI_TRASPARENZA } = process.mainModule.require(`${_e.app.getAppPath()}/src/main/services/azioni/impostazioni`);
+    return (await LEGGI_TRASPARENZA({ doc: d })).output.text;
+  }, doc);
+  const modelli = await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).models);
+  for (const doc of ['privacy', 'privacy-completa', 'models']) {
+    await impostazioni(app, { models: { ...modelli, filo_chat_corsia: 'jev' } });
+    const pagina = await openTab(`filo://transparency/transparency.html?doc=${doc}`);
+    const nomi = pagina.locator('#doc-body [data-modello="filo_chat_corsia"]');
+    await expect(nomi.first()).toHaveText('typesafe/jev-1.14');
+    await expect(pagina.locator('#doc-body')).not.toContainText('pplx-decider');
+    expect(await letto(doc)).toContain('typesafe/jev-1.14');
+
+    await impostazioni(app, { models: { ...modelli, filo_chat_corsia: PPLX } });
+    await pagina.reload();
+    await expect(nomi.first()).toContainText('pplx-decider di Perplexity');
+    expect(await letto(doc)).toContain('pplx-decider di Perplexity');
+    await nomi.last().scrollIntoViewIfNeeded();
+    await pagina.screenshot({ path: `tests/.shots/chat-non-aspetta-${doc}.png` });
+  }
+});
+
 test('la preparazione mentre si scrive e i ricordi automatici si cambiano nelle Preferenze, col costo accanto', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const page = await home(app);
