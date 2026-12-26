@@ -411,7 +411,7 @@ async function preparaDimentica(action, { sender, confirmed, perEsecuzione }) {
   const negata = memoriaNegataAlSito(sender);
   if (negata) return negata;
   let righeDaDimenticare = [];
-  try { righeDaDimenticare = await righeIndicate(action, { sender, confirmed, pezzi: true }); } catch (_) {}
+  try { righeDaDimenticare = await righeIndicate(action, { sender, confirmed }); } catch (_) {}
   action._righe = righeDaDimenticare.map((r) => r.testo);
   delete action._larga;
   // Una parola comune prende più righe del diario, e un giorno dice anche altro: l'utente vede cosa se ne va, e decide.
