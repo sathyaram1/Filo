@@ -77,7 +77,7 @@ test('nome automatico su file chiesto in chat', async ({ app, shell }) => {
     await app.evaluate(async () => {
       const C = globalThis.SN_CONST;
       const st = await globalThis.SN_STORAGE.getSettings();
-      await globalThis.SN_STORAGE.updateSettings({ models: { ...st.models, [C.ACTIONS.FILE_NAME]: 'gemma' }, downloads: { ...(st.downloads || {}), autoRename: true, nomeAutomatico: true, nomiSensati: true } });
+      await globalThis.SN_STORAGE.updateSettings({ models: { ...st.models, [C.ACTIONS.FILE_NAME]: 'gemma' }, nomiSensati: { ...(st.nomiSensati || {}), scaricamenti: true } });
       globalThis.SN_PROVIDERS.completeWithFallback = async () => ({ text: 'Bolletta luce Enel marzo 2026', model: 'x', provider: 'openrouter', usage: {} });
     });
     const page = await home(app);
