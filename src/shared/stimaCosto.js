@@ -287,7 +287,8 @@
         fonte = 'immagine';
       } else {
         if (!prezzo) return nonNota('modello', 'OpenRouter non elenca un prezzo per questo modello: Filo non stima il costo senza.');
-        const token = tokenTipici(action, c.registro);
+        const token = tokenTipici(action, c.registro, c.parteFissaChat);
+        if (!token) return nonNota('consumo', 'Filo non sa ancora quanti token usa questa funzione: non stima il costo senza.');
         usd = costoUsd(prezzo, token);
         fonte = token.fonte;
       }
