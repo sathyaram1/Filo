@@ -454,11 +454,11 @@ test('app ferma al finish: il server non va su main', async () => {
   assert.equal(indice(b.righe(), /server-fondi/), -1);
 });
 
-test('ramo del server che non contiene main di filo-security: ci si ferma prima che l’app vada su main', async () => {
-  const b = banco({ risposte: [[/merge-base --is-ancestor refs\/remotes\/origin\/main refs\/heads\/claude\/sette/, { code: 1, out: '' }]] });
+test('ramo del server in conflitto con main di filo-security: ci si ferma prima che l’app vada su main', async () => {
+  const b = banco({ risposte: [[/merge-tree --write-tree refs\/remotes\/origin\/main refs\/heads\/claude\/sette/, { code: 1, out: '' }]] });
   const p = (await b.motore.avvia()).pratiche[7];
   assert.equal(p.fase, 'fermo');
-  assert.match(p.fermo.motivo, /non contiene main di filo-security.*l’app non è andata su main.*riprendi 7/);
+  assert.match(p.fermo.motivo, /va in conflitto con main di filo-security.*l’app non è andata su main.*riprendi 7/);
   assert.equal(indice(b.righe(), /finish-local/), -1);
   assert.equal(indice(b.righe(), /server-fondi/), -1);
 });
