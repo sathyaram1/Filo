@@ -8,7 +8,7 @@
     dove, assolutoDi, pezzi, JOLLY, shellPosix, opzioneLunga, programOf, dequote, argomenti,
     uniqUscita, treeUscita, gitUscita, forsePowerShell, graffe, gitScriveFile, perimetroDi, cartellaDa, nomeNorm, nomeCorto, peggiore,
     GIT_GLOBALI_INNOCUE, TRE, argomentiDiRete, stileDi, leggiPosix, leggiCmd, leggiPowerShell, operandiConRete, RSYNC_CON_VALORE, remoto, leggiTar,
-    leggiEstrazione, valoriPs, nomeDi, unisci,
+    tarDiBsd, leggiEstrazione, valoriPs, nomeDi, unisci,
   } = P;
   // Da una parte caricata dopo: si cerca alla chiamata, perché classifyOne e segmentIsRead si chiamano a vicenda.
   const classifyOneDettaglio = (raw, shell, c) => P.classifyOneDettaglio(raw, shell, c);
