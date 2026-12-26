@@ -29,6 +29,7 @@ abstract class Archivio : RoomDatabase() {
     abstract fun spesa(): TabellaSpesa
 
     companion object {
+        const val VERSIONE = 1
         const val FILE = "filo.db"
 
         /** Un passo per ogni versione nuova, dalla precedente. */
