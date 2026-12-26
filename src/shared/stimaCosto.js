@@ -249,6 +249,15 @@
   // Una al giorno: nessuno le ha ancora contate, e il conto al mese serve a confrontare due modelli.
   const IMMAGINI_AL_MESE = 30;
 
+  // La corsia veloce (#3271): 30 messaggi al giorno, e un messaggio scritto nella home con la bozza accesa è letto a
+  // ogni pausa, circa cinque volte. Preferenze e Opzioni prendono il conto da qui.
+  const MESSAGGI_AL_MESE = 900;
+  const LETTURE_CON_BOZZA = 5;
+  // `s`: la stima di un messaggio, con dentro le letture che la pagina ha contato (`s.chiamate`).
+  function corsiaAlMese(s, { bozza }) {
+    return alMese(s, (MESSAGGI_AL_MESE * (bozza ? LETTURE_CON_BOZZA : 1)) / ((s && s.chiamate) || 1));
+  }
+
   // ── La stima ─────────────────────────────────────────────────────────────
   // ctx: { modo: 'crediti'|'dollari', creditiPerDollaro, listino: {id: prezzo}|null, registro }
   // entry: la voce del registro dei modelli ({ provider, model }).
