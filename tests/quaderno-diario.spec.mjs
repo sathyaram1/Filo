@@ -8,8 +8,9 @@ import { menuDi } from './helpers/menuContestuale.mjs';
 
 const QUADERNO = 'filo://quaderno/quaderno.html';
 
-// Un diario vero, scritto dalla compattazione con un modello finto: `cose` [{ giorniFa, h, testo, riga }], ognuna una
-// conversazione. I giorni passati diventano una riga, tranne quelli di `ore` (oggi) che restano ore.
+// Un diario vero, scritto dalla compattazione con un modello finto: `cose` [{ giorniFa, h, testo, riga, chat }], ognuna una
+// conversazione se `chat` non le unisce. I giorni passati diventano una riga, tranne quelli di `ore` (oggi) che restano ore.
+// Corretto un giorno, il modello finto porta nelle sue ore «segreteria» e «Porto».
 const semina = (app, cose) => app.evaluate(async (_e, cose) => {
   const C = globalThis.SN_COMPATTAZIONE;
   const alle = (g, h) => { const d = new Date(); d.setDate(d.getDate() - g); d.setHours(h, 0, 0, 0); return d.getTime(); };
