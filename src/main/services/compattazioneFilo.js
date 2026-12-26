@@ -727,10 +727,7 @@ async function svuota({ chat = null, incognito = null } = {}) {
   const testi = await cambia(incognito, () => {
     const via = soli([...s.ore, ...s.giorni, ...s.nascoste, ...s.inAttesa].flatMap(detti));
     Object.assign(s, { ore: [], giorni: [], nascoste: [], inAttesa: [] });
-    if (ultima && !(Date.parse(s.a) > Date.parse(ultima.ts))) {
-      s.da = s.da || tutti[0].ts;
-      s.a = ultima.ts;
-    }
+    if (ultima) Object.assign(s, { da: s.da || tratto[0].ts, a: ultima.ts });
     return { esito: via };
   });
   CF().riparti(incognito);
