@@ -1,149 +1,101 @@
 // #3727, giro 4 — esplorazione: esce prima della critica.
 import { test, expect } from '../../fixtures/electron.mjs';
-import { EDITOR, elenco, quanti, ricarica, scrive } from '../../helpers/editorDelSito.mjs';
+import { elenco, quanti, ricarica, scrive } from '../../helpers/editorDelSito.mjs';
 import { apreEScrive, CAMPI, dopoRicarica, PARTITO, pronta, riquadro, T, TENUTO, valore } from '../../helpers/riquadroCommenti.mjs';
 
-test.describe.configure({ mode: 'parallel' });
+test.describe.configure({ mode: 'parallel', retries: 0 });
 const PUBBLICA = '<button id="p">Pubblica</button>';
-const servizio = (app, fn, ...a) => app.evaluate(async (_e, [f, args]) => {
+const acceso = (app, si) => app.evaluate(async (_e, attivo) => {
   const rq = process.mainModule.require;
   const S = rq(rq('node:path').join(process.cwd(), 'src/main/services/testoDeiCampi.js'));
-  if (f === 'spegni') { await globalThis.SN_STORAGE.setSettings({ testoDeiCampi: { attivo: args[0] } }); return null; }
-  return S[f](...args);
-}, [fn, a]);
+  await globalThis.SN_STORAGE.updateSettings({ testoDeiCampi: { attivo } });
+  S.impostazioni({ testoDeiCampi: { attivo } });
+}, si);
 
 for (const campo of ['editor', 'textarea']) {
   test.describe(campo, () => {
-    test('a chiuso subito, respinto dopo, riaperto senza ricaricare: il commento c\'è', async ({ app, openTab, testServer }) => {
-      const page = await apreEScrive({ app, openTab, testServer }, riquadro(campo, PUBBLICA, `su('p', async () => { const t = leggi(); chiudi(); await dorme(1500); await spedisci(t, NO); stato('Non pubblicato'); });`));
-      await page.locator('#p').click();
-      await expect(page.locator('#stato')).toHaveText('Non pubblicato');
-      await page.waitForTimeout(1500);
-      expect(await quanti(app)).toBe(1);
-      await page.locator('#apri').click();
-      await page.waitForTimeout(6000);
-      expect(await valore(page)).toBe(T);
-    });
-
-    test('b svuotato subito, respinto dopo, il campo resta lì: il commento c\'è', async ({ app, openTab, testServer }) => {
-      const page = await apreEScrive({ app, openTab, testServer }, riquadro(campo, PUBBLICA, `su('p', async () => { const t = leggi(); metti(''); await dorme(1500); await spedisci(t, NO); stato('Non pubblicato'); });`));
-      await page.locator('#p').click();
-      await expect(page.locator('#stato')).toHaveText('Non pubblicato');
-      await page.waitForTimeout(6000);
-      expect({ campo: await valore(page), tenuti: await quanti(app) }).toEqual(TENUTO);
-    });
-
-    test('c pubblicato, il riquadro si nasconde soltanto (campo pieno): dopo la ricarica non ricompare', async ({ app, openTab, testServer }) => {
-      const page = await apreEScrive({ app, openTab, testServer }, riquadro(campo, PUBBLICA, `su('p', async () => { const t = leggi(); await spedisci(t); pubblica(t); v.style.display = 'none'; });`));
-      await page.locator('#p').click();
-      await expect(page.locator('#mandati li')).toHaveText(T);
-      expect(await dopoRicarica(page, app)).toEqual(PARTITO);
-    });
-
-    for (const [come, gesto] of [['cancellati i testi', 'cancella'], ['spenta e riaccesa la funzione', 'spegni']]) {
-      test(`d respinto dopo aver ${come}: non torna niente sul disco`, async ({ app, openTab, testServer }) => {
+    for (const poi of ['spenta', 'spenta e riaccesa']) {
+      test(`d respinto dopo aver ${poi} la funzione: non torna niente sul disco`, async ({ app, openTab, testServer }) => {
         const page = await apreEScrive({ app, openTab, testServer }, riquadro(campo, PUBBLICA, `su('p', async () => { const t = leggi(); metti(''); await dorme(4000); await spedisci(t, NO); stato('Non pubblicato'); });`));
         await page.locator('#p').click();
         await expect.poll(() => quanti(app)).toBe(0);
-        if (gesto === 'cancella') await servizio(app, 'cancellaTutto');
-        else { await servizio(app, 'spegni', false); await page.waitForTimeout(500); await servizio(app, 'spegni', true); }
+        await acceso(app, false);
+        await page.waitForTimeout(500);
+        if (poi !== 'spenta') await acceso(app, true);
         await expect(page.locator('#stato')).toHaveText('Non pubblicato', { timeout: 9000 });
         await page.waitForTimeout(1500);
         expect(await elenco(app)).toEqual([]);
       });
     }
 
-    test('e il primo invio respinto, il secondo tentativo riesce da sé: non ricompare', async ({ app, openTab, testServer }) => {
-      const page = await apreEScrive({ app, openTab, testServer }, riquadro(campo, PUBBLICA, `su('p', async () => { const t = leggi(); metti(''); await dorme(600); await spedisci(t, NO); await dorme(1500); await spedisci(t); pubblica(t); });`));
+    test('o senza rete: svuotato subito, la richiesta non parte: il commento torna dopo la ricarica', async ({ app, openTab, testServer }) => {
+      const page = await apreEScrive({ app, openTab, testServer }, riquadro(campo, PUBBLICA, `su('p', async () => { const t = leggi(); metti(''); await dorme(500); await fetch('http://127.0.0.1:45999/x', { method: 'POST', mode: 'no-cors', body: t }).catch(() => {}); stato('Sei fuori rete'); });`));
       await page.locator('#p').click();
-      await expect(page.locator('#mandati li')).toHaveText(T, { timeout: 9000 });
-      expect(await dopoRicarica(page, app)).toEqual(PARTITO);
+      await expect(page.locator('#stato')).toHaveText('Sei fuori rete');
+      expect(await dopoRicarica(page, app)).toEqual(TENUTO);
     });
 
-    test('f respinto, poi l\'utente preme di nuovo e riesce: non ricompare', async ({ app, openTab, testServer }) => {
-      const page = await apreEScrive({ app, openTab, testServer }, riquadro(campo, PUBBLICA, `let n = 0; su('p', async () => { const t = leggi(); if (!n++) { await spedisci(t, NO); stato('Riprova'); return; } await spedisci(t); pubblica(t); chiudi(); });`));
-      await page.locator('#p').click();
-      await expect(page.locator('#stato')).toHaveText('Riprova');
-      await page.waitForTimeout(1500);
-      expect(await quanti(app)).toBe(1);
-      await page.locator('#p').click();
+    test('q mandato con Ctrl+Invio, il sito chiude: non ricompare', async ({ app, openTab, testServer }) => {
+      const page = await apreEScrive({ app, openTab, testServer }, riquadro(campo, PUBBLICA, `box().addEventListener('keydown', async (e) => { if (e.key !== 'Enter' || !e.ctrlKey) return; e.preventDefault(); const t = leggi(); await spedisci(t); pubblica(t); chiudi(); });`));
+      await page.keyboard.press('Control+Enter');
       await expect(page.locator('#mandati li')).toHaveText(T);
       expect(await dopoRicarica(page, app)).toEqual(PARTITO);
     });
 
-    test('g mandato al servizio di un altro sito, risposta tardi a riquadro chiuso con la ✕: non ricompare', async ({ app, openTab, testServer }) => {
-      const altrove = testServer.html('ok', { pubblico: true, headers: { 'Access-Control-Allow-Origin': '*' } });
-      const page = await apreEScrive({ app, openTab, testServer }, riquadro(campo, `${PUBBLICA}<button id="x">✕</button>`, `su('x', chiudi); su('p', async () => { const t = leggi(); await dorme(1500); await fetch(${JSON.stringify(altrove)}, { method: 'POST', mode: 'no-cors', body: t }); pubblica(t); });`));
-      await page.locator('#p').click();
-      await page.waitForTimeout(300);
-      await page.locator('#x').click();
+    test('r il sito svuota già quando si preme il mouse: mandato, non ricompare', async ({ app, openTab, testServer }) => {
+      const page = await apreEScrive({ app, openTab, testServer }, riquadro(campo, PUBBLICA, `document.getElementById('p').addEventListener('mousedown', () => { const t = leggi(); pubblica(t); chiudi(); });`));
+      await page.locator('#p').click({ force: true, noWaitAfter: true }).catch(() => {});
       await expect(page.locator('#mandati li')).toHaveText(T);
       expect(await dopoRicarica(page, app)).toEqual(PARTITO);
-    });
-
-    test('h una sola parola corta mai inviata non si perde per una richiesta che la contiene per caso', async ({ app, openTab, testServer }) => {
-      const page = await testServer.openReady(openTab, riquadro(campo, PUBBLICA, `su('p', () => { fetch(location.pathname + '?t=1', { method: 'POST', body: JSON.stringify({ token: 'abc', evento: 'clic' }) }); stato('Prima accetta il regolamento'); });`));
-      await page.locator('#apri').click();
-      await scrive(page, app, 'ok');
-      await page.locator('#p').click();
-      await expect(page.locator('#stato')).toHaveText('Prima accetta il regolamento');
-      await page.waitForTimeout(1000);
-      await page.locator('#fuori').click();
-      await page.waitForTimeout(2500);
-      expect(await quanti(app)).toBe(1);
-    });
-
-    test('i emoji, HTML e testo lungo su più righe: pubblicati non ricompaiono', async ({ app, openTab, testServer }) => {
-      const page = await testServer.openReady(openTab, riquadro(campo, PUBBLICA, `su('p', async () => { const t = leggi(); await dorme(500); await spedisci(t); pubblica('fatto'); chiudi(); });`));
-      await page.locator('#apri').click();
-      await page.locator('#box').click();
-      await page.keyboard.insertText(`😀 <b>ciao</b> & "virgolette" ${'parola lunga '.repeat(3000)}`);
-      await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
-      await page.locator('#p').click();
-      await expect(page.locator('#mandati li')).toHaveText('fatto');
-      expect(await dopoRicarica(page, app)).toEqual(PARTITO);
-    });
-
-    test('l due messaggi di fila, il primo respinto tardi: il secondo in scrittura resta suo', async ({ app, openTab, testServer }) => {
-      const page = await apreEScrive({ app, openTab, testServer }, riquadro(campo, PUBBLICA, `su('p', async () => { const t = leggi(); metti(''); await dorme(3000); await spedisci(t, NO); stato('Non pubblicato'); });`));
-      await page.locator('#p').click();
-      await page.locator('#box').click();
-      await page.keyboard.type('un secondo messaggio');
-      await expect(page.locator('#stato')).toHaveText('Non pubblicato', { timeout: 9000 });
-      await page.waitForTimeout(1500);
-      console.log('L', campo, JSON.stringify(await elenco(app)));
-      expect(await valore(page)).toBe('un secondo messaggio');
-      expect(await elenco(app)).toContain('un secondo messaggio');
     });
   });
 }
 
-test('m un commento mandato da un riquadro incorporato che poi la pagina toglie non ricompare', async ({ app, openTab, testServer }) => {
-  const dentro = testServer.html(`<!doctype html><body style="margin:0">${CAMPI.textarea}<button id="p">Pubblica</button><script>document.getElementById('p').onclick = async () => {
-    await fetch(location.pathname + '?api=1', { method: 'POST', body: document.getElementById('box').value }); parent.postMessage('fatto', '*'); };</script></body>`, { pubblico: true });
-  const page = await testServer.openReady(openTab, `<!doctype html><body><h2>Blog</h2><button id="apri">Commenta</button><div id="q"></div><p id="s"></p>
-    <script>const apri = () => { document.getElementById('q').innerHTML = '<iframe src="${dentro}" style="width:500px;height:200px"></iframe>'; }; document.getElementById('apri').onclick = apri;
-    onmessage = () => { document.getElementById('q').replaceChildren(); document.getElementById('s').textContent = 'pubblicato'; };</script></body>`);
+const MODULO = (dopo) => `<!doctype html><html><head><meta charset="utf-8"><title>Contatti</title></head><body style="padding:24px;font-family:sans-serif"><h2>Scrivici</h2>
+  <form id="f"><p><input name="nome" aria-label="Nome"></p><p><input name="email" type="email" aria-label="Email"></p><p><textarea name="messaggio" aria-label="Messaggio" style="width:300px;height:80px"></textarea></p><button>Invia</button></form><p id="s"></p>
+  <script>const f = document.getElementById('f'); f.onsubmit = async (e) => { e.preventDefault(); await fetch(location.pathname + '?api=1', { method: 'POST', body: new URLSearchParams(new FormData(f)) }); ${dopo}; document.getElementById('s').textContent = 'Grazie, ti risponderemo presto'; };</script></body></html>`;
+for (const [come, dopo] of [['nasconde', "f.style.display = 'none'"], ['toglie', 'f.remove()']]) {
+  test(`t un modulo di contatto mandato, e il sito ${come} il modulo: tornando i campi sono vuoti`, async ({ app, openTab, testServer }) => {
+    const page = await testServer.openReady(openTab, MODULO(dopo));
+    for (const [n, t] of [['nome', 'Anna Bianchi'], ['email', 'anna@esempio.it'], ['messaggio', 'vorrei un preventivo per la cucina']]) {
+      await page.locator(`[name=${n}]`).click();
+      await page.keyboard.type(t);
+    }
+    await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(3);
+    await page.locator('#f button').click();
+    await expect(page.locator('#s')).toHaveText('Grazie, ti risponderemo presto');
+    await page.waitForTimeout(2500);
+    const tenuti = await quanti(app);
+    await ricarica(page);
+    await page.waitForTimeout(3000);
+    expect({ tenuti, campi: await page.evaluate(() => [...document.querySelectorAll('#f input, #f textarea')].map((x) => x.value)) }).toEqual({ tenuti: 0, campi: ['', '', ''] });
+  });
+}
+
+test('u porta all\'accesso su un altro sito: tornando il commento c\'è', async ({ app, openTab, testServer }) => {
+  const accesso = testServer.html('<!doctype html><html><body><h1>Accedi</h1><input name="utente"><input type="password"></body></html>', { pubblico: true });
+  const page = await apreEScrive({ app, openTab, testServer }, riquadro('editor', PUBBLICA, `su('p', () => { setTimeout(() => { location.href = ${JSON.stringify(accesso)}; }, 200); });`));
+  const partenza = page.url();
+  await page.locator('#p').click();
+  await expect.poll(() => page.url(), { timeout: 8000 }).toBe(accesso);
+  await page.waitForTimeout(1500);
+  expect(await quanti(app)).toBe(1);
+  await page.goto(partenza);
+  await pronta(page);
   await page.locator('#apri').click();
-  const f = () => page.frames().find((x) => x.url() === dentro);
-  await expect.poll(() => Boolean(f())).toBe(true);
-  await f().locator('#box').click();
-  await page.keyboard.type(T);
-  await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
-  await f().locator('#p').click();
-  await expect(page.locator('#s')).toHaveText('pubblicato');
-  await page.waitForTimeout(2500);
-  expect(await quanti(app)).toBe(0);
+  await expect.poll(() => valore(page), { timeout: 9000 }).toBe(T);
 });
 
-test('n in una pagina con mille messaggi scrivere resta svelto', async ({ app, openTab, testServer }) => {
-  const page = await testServer.openReady(openTab, `<!doctype html><html><head><title>Chat</title></head><body style="padding:24px"><h2>Anna</h2><div>${Array.from({ length: 4000 }, (_, i) => `<div><b>Anna</b><p>messaggio numero ${i} con qualche parola in più</p></div>`).join('')}</div>${EDITOR('id="box" role="textbox" aria-label="Scrivi"')}</body></html>`);
+// Respinto e rimesso sul disco, l'utente riscrive da capo nel campo vuoto.
+test('v respinto col campo vuoto, si comincia a riscrivere: il primo testo', async ({ app, openTab, testServer }) => {
+  const page = await apreEScrive({ app, openTab, testServer }, riquadro('textarea', PUBBLICA, `su('p', async () => { const t = leggi(); metti(''); await dorme(800); await spedisci(t, NO); stato('Non pubblicato'); });`));
+  await page.locator('#p').click();
+  await expect(page.locator('#stato')).toHaveText('Non pubblicato');
+  await page.waitForTimeout(1500);
+  const prima = await elenco(app);
   await page.locator('#box').click();
-  const t = await page.evaluate(() => new Promise((ok) => {
-    window.__l = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__l.push(Math.round(e.duration)); }).observe({ type: 'longtask', buffered: false }); ok(1);
-  }));
-  await page.keyboard.type('scrivo un messaggio abbastanza lungo per vedere se la pagina si ferma', { delay: 40 });
-  await page.waitForTimeout(3000);
-  console.log('N lunghi', JSON.stringify(await page.evaluate(() => window.__l)), t);
-  expect(await quanti(app)).toBe(1);
+  await page.keyboard.type('riprovo');
+  await page.waitForTimeout(1500);
+  console.log('V', JSON.stringify([prima, await elenco(app)]));
+  void scrive; void CAMPI;
 });
