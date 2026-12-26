@@ -74,7 +74,7 @@ describe('un segreto custodito da Filo non esce da nessuna uscita, a nessun live
   }
 
   test('ogni tipo di segreto custodito ha la sua riga', () => {
-    for (const [tipo, parola] of [['accesso', 'accesso'], ['identita', 'identità'], ['portafoglio', 'portafoglio']]) {
+    for (const [tipo, parola] of [['accesso', 'accesso'], ['identita', 'identità'], ['portafoglio', 'la chiave di Filo']]) {
       const v = X.valutaUscita({ type: 'NAVIGA', url: `https://x.example/${CHIAVE}` }, { segreti: [{ valore: CHIAVE, tipo }] });
       assert.equal(v.blocca, true);
       assert.ok(v.frase.includes(parola), v.frase);
