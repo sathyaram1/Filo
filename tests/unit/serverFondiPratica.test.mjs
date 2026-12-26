@@ -579,7 +579,7 @@ test('classifyServerMerge e messageForServerMerge: gli esiti del cancello per il
   const ok = (result, extra = {}) => classifyServerMerge(200, { result: { ok: true, result, ...extra } });
   assert.deepEqual(ok('merged', { sha: 'a'.repeat(40) }), { outcome: 'merged', sha: 'a'.repeat(40) });
   assert.deepEqual(ok('suite_rossa', { sha: 'b', url: 'u' }), { outcome: 'suite_rossa', sha: 'b', url: 'u' });
-  assert.equal(ok('strano').outcome, 'fault');
+  for (const via of ['strano', 'aspetta_suite', 'non_rapido', 'main_moved']) assert.equal(ok(via).outcome, 'fault', via);
   assert.equal(classifyServerMerge(200, { result: { ok: false, reason: 'github_503' } }).outcome, 'unreachable');
   assert.equal(classifyServerMerge(404, {}).outcome, 'not_deployed');
   assert.equal(classifyServerMerge(400, { error: { message: 'ramo_non_fidato' } }).reason, 'ramo_non_fidato');
