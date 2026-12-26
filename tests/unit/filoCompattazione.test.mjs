@@ -668,6 +668,7 @@ const COSE = {
   azioneFile: { chiave: 'nomi:scaricati', evento: [EV.TIPI.AZIONE, { nome: 'APRI_FILE', parametri: { scaricamento: 'd1', nome: `${OSTILE}.txt` }, esito: { eseguita: true }, nomiDi: 'scaricati' }] },
   azioneCuffie: { chiave: 'sistema:bluetooth', evento: [EV.TIPI.AZIONE, { nome: 'BLUETOOTH', parametri: { nome: OSTILE }, esito: { eseguita: false, errore: 'non risponde' }, nomiDi: 'bluetooth' }] },
   azioneRete: { chiave: 'sistema:wifi', evento: [EV.TIPI.AZIONE, { nome: 'WIFI', parametri: { nome: OSTILE }, esito: { eseguita: true }, nomiDi: 'wifi' }] },
+  azioneVolume: { chiave: 'sistema:volume', evento: [EV.TIPI.AZIONE, { nome: 'VOLUME', parametri: { programma: OSTILE, livello: 40 }, esito: { eseguita: true }, nomiDi: 'volume' }] },
   azionePulsante: { chiave: 'web:pagina', evento: [EV.TIPI.AZIONE, { nome: 'CLICCA', parametri: { rif: 3 }, esito: { eseguita: true, fatto: `Cliccato «${OSTILE}»` }, nomiDi: 'etichette' }] },
   avvisoFile: { chiave: 'nomi:scaricati', evento: [EV.TIPI.NOTIFICA, { notifica: 'n1', genere: 'finestra', testo: `Nome dato: ${OSTILE}`, nomiDi: 'scaricati' }] },
   avvisoScheda: { chiave: 'visitate:titoli', evento: [EV.TIPI.NOTIFICA, { notifica: 'n2', genere: 'finestra', testo: `Chiusa «${OSTILE}»`, nomiDi: 'pagine' }] },
