@@ -615,7 +615,7 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
   }
   AnticipiSospesi.riuscita();
   fine(result);
-  // Quanto il turno ha aspettato prima di chiamare il modello (stato del computer, saldo, contesto): `preparazioneMs`.
+  // Quanto il turno ha aspettato prima di chiamare il modello (stato del computer, settimana, contesto): `preparazioneMs`.
   if (tempiPrima && typeof tempiPrima === 'object') Object.assign(timing, tempiPrima);
   const toolCalls = Array.isArray(result.toolCalls) ? result.toolCalls : [];
   const reasoningDetails = Array.isArray(result.reasoningDetails) ? result.reasoningDetails : [];
