@@ -65,18 +65,18 @@ test('r1 il mouse si ferma sul link del carrello, poi «Metti nel carrello»: il
   } finally { await s.chiudi(); }
 });
 
-test('r1 il mouse passa sul link del conto dopo la password, poi «Entra»: l\'accesso arriva al sito', async ({ app, openTab }) => {
+test('r1 un messaggio scritto, il mouse che si ferma sulla bacheca, poi «Pubblica»: il messaggio arriva al sito', async ({ app, openTab }) => {
   const s = await sito();
   try {
     const page = await apri(app, openTab, s);
-    await page.click('#pw');
-    await page.keyboard.type('segreta');
-    await sopra(page, '#conto');
-    await expect.poll(() => s.richieste.some((r) => r.url === '/conto' && r.buio), { timeout: 15_000 }).toBe(true);
+    await page.click('#testo');
+    await page.keyboard.type('ciao');
+    await sopra(page, '#muro');
+    await expect.poll(() => s.richieste.some((r) => r.url === '/bacheca' && r.buio), { timeout: 15_000 }).toBe(true);
     await page.waitForTimeout(500);
-    await sopra(page, '#entra');
+    await sopra(page, '#manda');
     await page.waitForTimeout(200);
     await page.mouse.down(); await page.mouse.up();
-    await expect.poll(() => davanti(app, 'location.pathname + " " + (document.getElementById("esito") || {}).textContent'), { timeout: 10_000 }).toBe('/conto ricevuto nome=ada&pw=segreta');
+    await expect.poll(() => davanti(app, 'location.pathname + " " + (document.getElementById("esito") || {}).textContent'), { timeout: 10_000 }).toBe('/bacheca ricevuto testo=ciao');
   } finally { await s.chiudi(); }
 });
