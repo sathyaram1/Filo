@@ -546,9 +546,9 @@
     });
   }
 
-  function renderChannelLog(rejections, comparisons, prove = null, posti = null, letture = null) {
+  function renderChannelLog(rejections, comparisons, posti = null, letture = null) {
     if (!mgChannelSection || !mgChannelList) return;
-    const rows = righeSenzaProva(prove).concat(righePostiLasciati(posti), righeLetture(letture));
+    const rows = righePostiLasciati(posti).concat(righeLetture(letture));
     for (const r of (Array.isArray(rejections) ? rejections : [])) {
       if (bloccoCheSiFonde(r)) { rows.push(rigaBloccoRegistrato(r)); continue; }
       const t = MR.testoRifiuto(r);
