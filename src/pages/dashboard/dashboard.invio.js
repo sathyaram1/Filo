@@ -388,7 +388,7 @@ async function riprendiSeguitiOrfani() {
   rimettiNellaCasella(lista.map((c) => self.SN_COMPOSIZIONE_CHAT.ripresa(c)));
 }
 // La home ricaricata mentre Filo lavora (#1700.1): il turno che la pagina di prima ha lasciato riprende qui dov'è, col suo
-// filo, il quadrato e la risposta che scorre. Racconto: patterns/il-filo-dell-attesa.md.
+// filo, il quadrato e la risposta che scorre.
 let riaggancioSospeso = false;
 async function riagganciaTurno() {
   if (!chatId || Accoglienza.isActive()) return;
