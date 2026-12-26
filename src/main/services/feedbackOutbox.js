@@ -320,6 +320,11 @@
       for (const it of queue.slice()) {
         // Annullata mentre il giro era sulle altre.
         if (it.trattenuta || !queue.includes(it)) continue;
+        if (it.ritiro) {
+          if (await finisciRitiro(it)) remove(it.id);
+          else anyFail = true;
+          continue;
+        }
         // Voce già rinunciata: non si tenta più di spedirla e non scade, si
         // prova solo a dirlo. Detto, esce dalla coda.
         if (it.rinuncia) {
