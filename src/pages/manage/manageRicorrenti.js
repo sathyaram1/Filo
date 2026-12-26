@@ -54,7 +54,7 @@
     ambiti: [],
     scala: null,
     modifica: new Set(),
-    // Per ricorrente (NUOVO per quello da creare) solo i campi toccati: il resto segue il server (patterns/una-pagina-di-impostazioni-manda-solo-quello-che-tocchi.md).
+    // Per ricorrente (NUOVO per quello da creare) solo i campi toccati: il resto segue il server.
     bozze: new Map(),
     msgModulo: new Map(),
     conferma: '',
