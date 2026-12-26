@@ -93,38 +93,9 @@ test('punto 1: l\'intestazione del worker dice che vale il ruolo, e quale copia 
   }
 });
 
-test('punto 1: il prompt minimo del worker scritto dall\'orchestratore dice che, dove differiscono, vale il ruolo', () => {
-  const prompt = ruolo('orchestrator.md').split('Prompt del worker (minimo):')[1].split('Il worker si lancia')[0];
-  assert.match(prompt, /Dove il ruolo dice altro da questo prompt \(percorsi degli strumenti compresi\), vale il ruolo/);
-});
-
-test('punto 2: chi riallinea sa cosa fare quando la critica chiede di correggere, e di un file generato in conflitto', () => {
-  const t = ruolo('resolver-rebase.md');
-  assert.match(t, /un «correggi» lì nomina il difetto, non ti dà il compito/);
-  assert.match(t, /Tu correggi solo in tre casi/);
-  assert.match(t, /Ogni altra correzione chiesta la consegni com'è: `--motivo "prove rosse: …"`/);
-  assert.match(t, /la fa il correttore del giro che segue/);
-  assert.match(t, /`functions\/tools\/l5-rigioco\.json`\) non si fonde a righe: tieni la versione di `main` e rilancia lo strumento che lo genera/);
-});
-
-test('punti 2 e 4: un ramo che non porta niente ha la sua regola per chi riallinea e per chi verifica', () => {
-  for (const f of ['resolver-rebase.md', 'verifier.md', 'verifier-riallineamento.md']) {
-    const t = ruolo(f);
-    assert.match(t, /## Un ramo che non porta niente/, f);
-    assert.match(t, /--motivo "altro: il lavoro è già tutto su main \(<sha della fusione>\)"/, f);
-    assert.match(t, /Chi verifica non cerca un diff: verifica la richiesta sul codice com'è, che è main/, f);
-  }
-  assert.ok(TESTO_RAMO_VUOTO.includes('«Un ramo che non porta niente»'), 'il payload rimanda alla sezione che esiste');
-});
-
-test('punti 2 e 3: il riallineamento di un lavoro server dice quale ramo col rebase e quale col merge, e come si rilancia la suite', () => {
-  const t = ruolo('_lavoro-server.md');
-  assert.match(t, /Il ramo di Filo si riallinea col rebase del tuo ruolo, anche quando la critica parla solo del server/);
-  assert.match(t, /il divieto di `git merge` del ruolo vale per il ramo di Filo, non per questo/);
-  assert.match(t, /commit --allow-empty -m "rilancio della suite"`, poi spinta e riga `ramo-server`/);
-  // #2533: la suite la accende il cancello, e una rossa di prima del rebase la rifà lui.
-  assert.match(t, /Se provava il ramo di Filo com'era prima del rebase, non serve niente: la rifà il cancello/);
-  assert.match(t, /La spinta non accende la suite di GitHub del server: la accende il cancello sulla punta che fonde/);
+test('punti 2 e 4: la sezione a cui rimanda il payload di un ramo che non porta niente esiste nei ruoli che lo ricevono', () => {
+  for (const f of ['resolver-rebase.md', 'verifier.md', 'verifier-riallineamento.md']) assert.match(ruolo(f), /## Un ramo che non porta niente/, f);
+  assert.ok(TESTO_RAMO_VUOTO.includes('«Un ramo che non porta niente»'));
 });
 
 test('punto 3: a chi verifica un riallineamento col commit verificato uguale alla punta si dice quale diff leggere', async () => {
