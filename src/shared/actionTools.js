@@ -572,6 +572,11 @@
       description: 'segnalazione a chi sviluppa Filo (titolo 2-6 parole), anche se Filo non sa fare una cosa.',
       properties: { testo: S(), titolo: S(), allegati: LISTA() }, required: ['testo', 'titolo'],
     },
+    RITIRA_FEEDBACK: {
+      via: ['filo_su_di_se', 'ritira_feedback'], risultato: true,
+      description: 'ritira una segnalazione dell\'utente per id; senza id le elenca.',
+      properties: { id: S() }, required: [],
+    },
     // #533 — le uscite si dichiarano prima della prima lettura: dopo, quello che non è dichiarato chiede all'utente.
     DICHIARA_USCITE: {
       via: ['filo_su_di_se', 'dichiara'],
