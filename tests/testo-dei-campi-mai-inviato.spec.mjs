@@ -48,6 +48,28 @@ for (const campo of ['editor', 'textarea']) {
       expect(await dopoRicarica(page, app)).toEqual(TENUTO);
     });
 
+    // Il campo si svuota subito e il no arriva dopo: torna quello che Filo teneva, non quello che aveva scelto di non tenere.
+    for (const [cosa, testo, nome, tenuti] of [
+      ['un numero di carta non finisce', '4111 1111 1111 1111', '', []],
+      ['quello di un campo dal nome segreto non finisce', 'girasole 48213 mele', 'PIN', []],
+      ['un commento torna', T, '', [T]],
+    ]) {
+      test(`svuotato il campo e respinto l'invio, ${cosa} fra i testi conservati`, async ({ app, openTab, testServer }) => {
+        const page = await testServer.openReady(openTab, riquadro(campo, '<button id="p">Invia</button>',
+          `su('p', async () => { const t = leggi(); metti(''); await dorme(800); const r = await spedisci(t, NO); stato('Errore ' + r.status); });`));
+        await page.locator('#apri').click();
+        if (nome) await page.evaluate((n) => document.getElementById('box').setAttribute('aria-label', n), nome);
+        await page.locator('#box').click();
+        await page.keyboard.type(testo);
+        await page.waitForTimeout(1200);
+        expect(await elenco(app)).toEqual(tenuti);
+        await page.locator('#p').click();
+        await expect(page.locator('#stato')).toHaveText('Errore 404');
+        await page.waitForTimeout(2500);
+        expect(await elenco(app)).toEqual(tenuti);
+      });
+    }
+
     test('un pulsante che non dice cosa fa chiede solo un\'anteprima: chiuso il riquadro il commento resta', async ({ app, openTab, testServer }) => {
       const page = await apreEScrive({ app, openTab, testServer }, riquadro(campo, '<button id="p">◉</button>',
         `su('p', async () => { await fetch(location.pathname + '?anteprima=' + encodeURIComponent(leggi())); stato('Anteprima pronta'); });`));
