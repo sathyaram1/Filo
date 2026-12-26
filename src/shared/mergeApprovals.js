@@ -509,8 +509,7 @@
     non_saltabile: { kind: 'err', text: 'Qui non c’è un controllo da saltare: l’audit non ha bocciato niente.' },
     non_owner: { kind: 'err', text: 'Questo lo può fare solo il proprietario.' },
     guasto: { kind: 'err', text: 'GitHub non risponde. Il salto è registrato: ripremi quando torna su.' },
-    // Un lavoro anche sul server passa dal cancello del server: prima l'app, poi il server.
-    attesa_server: { kind: 'ok', text: 'Saltato. Il lavoro tocca anche il server: entra in main quando la suite di filo-security è verde, prima l’app e poi il server.' },
+    attesa_server: { kind: 'ok', text: 'Saltato: il server lo porta su main al prossimo giro, entro cinque minuti, o lo ferma per il tuo via libera.' },
     attesa_domanda: { kind: 'ok', text: 'Saltato. Il lavoro aspetta anche l’altra domanda aperta su di lui: con quella risposta ripassa dalla verifica, e se la supera entra in main.' },
     server_al_pc: { kind: 'ok', text: 'Saltato. La parte del server la porta su main il tuo PC: npm run orchestra -- fusioni-server.' },
     rimandato: { kind: 'err', text: 'Saltato, ma il lavoro torna alle routine per un altro giro prima di entrare in main.' },
