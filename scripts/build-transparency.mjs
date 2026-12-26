@@ -215,6 +215,7 @@ function renderPlain(body, sources, docIds) {
       return `${label} [${idx + 1}]`;
     })
     .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(MODELLO_IN_USO, '$3')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/^##\s+/gm, '\n')
     .replace(/^---$/gm, '')
