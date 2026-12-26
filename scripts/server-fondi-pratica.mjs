@@ -51,7 +51,7 @@ export function leggiArgomenti(argv, env = {}) {
 }
 
 /**
- * Il nome come lo legge lo strumento del server (origin/…, refs/heads/… valgono il ramo): il verdetto si cerca e il
+ * Il nome senza il prefisso di git (origin/…, refs/heads/… valgono il ramo): il verdetto si cerca e il
  * server riceve questo, mai la forma scritta, così il nome cercato è quello che si fonde (#1062). PURA.
  */
 export function ramoCanonico(r) {
