@@ -607,7 +607,7 @@ export const COMANDI = Object.freeze({
   },
   chat: { valida: validaFiltro, esegui: contesti },
   transizione: {
-    // La discesa delle 2 a 1 (SPEC-MANUTENTORE § 2) è dell'owner, una volta: a secco finché non dice --applica.
+    // La discesa delle 2 a 1 è dell'owner, una volta: a secco finché non dice --applica.
     async primaDellaChiave({ argv }) {
       const { chiamaOwner } = await import('../domanda.mjs');
       try {
