@@ -362,9 +362,12 @@ test('Automazioni: lunghezza, quanti per posto, incagliati, i numeri che si salv
   // Quanti lavori server prova insieme il cancello (#4017): senza il campo sul server vale la partenza, e ci si torna.
   const insieme = page.locator('#mgGruppoCancello');
   await expect(insieme).toHaveValue('5');
-  await insieme.fill('11');
+  const limiti = await page.evaluate(() => window.SN_ROUTINE_SESSIONI.GRUPPO_CANCELLO);
+  await expect(insieme).toHaveAttribute('min', String(limiti.min));
+  await expect(insieme).toHaveAttribute('max', String(limiti.max));
+  await insieme.fill(String(limiti.max + 1));
   await insieme.press('Tab');
-  await expect(page.locator('#mgGruppoCancelloMsg')).toContainText('da 1 a 10. Non salvato.');
+  await expect(page.locator('#mgGruppoCancelloMsg')).toContainText(`da ${limiti.min} a ${limiti.max}. Non salvato.`);
   await insieme.fill('3');
   await insieme.press('Tab');
   await expect.poll(() => page.evaluate(() => window.__fq.sessioni.at(-1))).toEqual({ gruppoCancello: 3 });
