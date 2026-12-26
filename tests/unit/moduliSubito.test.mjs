@@ -84,6 +84,14 @@ test('ogni gruppo su richiesta parte dai nomi che i suoi moduli registrano', () 
   }
 });
 
+// Una costante di modulo che legge un nome su richiesta lo carica all'avvio: il peso torna, e il tetto qui sopra non lo vede.
+test('nessun modulo caricato subito legge all’avvio un nome su richiesta', () => {
+  const nomi = gruppi.flatMap((g) => g.nomi).join('|');
+  const re = new RegExp(`^  (?:const|let|var) [^\\n]*?=\\s*(?:global|globalThis|window)\\.(?:${nomi})\\b`, 'gm');
+  assert.match('  const F = global.SN_FORME;', new RegExp(re.source, 'm'));
+  assert.deepEqual(subito.flatMap((f) => (leggi(f).match(re) || []).map((r) => `${f}: ${r.trim()}`)), []);
+});
+
 // Il menu del tasto destro, il correttore e i segnali della pagina devono esserci appena la pagina è pronta; l'aggancio
 // dell'apertura scelta nasce nel preload stesso, fuori da qualunque gruppo (#1461.1).
 test('tasto destro, correttore e segnali di pagina restano fra i moduli caricati subito', () => {
