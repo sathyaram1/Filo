@@ -1,4 +1,4 @@
-// Verifica #3500 giro 5, rilievo 3: la nota della segnalazione conta ancora come rete se il suo esito si salva, si
+// Verifica #3500 giro 5, rilievo 4: la nota della segnalazione conta ancora come rete se il suo esito si salva, si
 // controlla o si filtra con un programma fuori dall'elenco, o se le opzioni di npm stanno prima di «run».
 import { test, expect } from '@playwright/test';
 import { programmaDiRete } from '../../../scripts/routine-rete-shell.mjs';
