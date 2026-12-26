@@ -342,7 +342,10 @@
   // l'ho capito», anche scritto «non lho capito»).
   const SPIEGAZIONE_RE = /\b(?:spiegami|spiegamel[aoie]|spiegaci|mi spieghi|me l[oa] spieghi|raccontami|mi racconti)\b|\bnon (?:l'\s?|l\s?|lo |la |li |le |ti |ci )?(?:ho (?:ben )?capit[oaie]|capisco)\b|\bnon (?:mi )?e chiar[oa]\b/;
   const VUOLE_SAPERE_RE = /\b(?:vorrei|voglio|volevo|mi (?:interess|piacerebbe|serv)[a-z]*|ho bisogno di|puoi|potresti|fammi)\s+(?:sol[oa] |anche |di )?(?:saper|capir|conoscer|spiegar|dirmi|raccontar)/;
-  const SOLO_CORTESIA_RE = new RegExp(`^(?:(?:${APERTURE}|si|no|basta|tutto qui|e tutto|gentilmente|molto gentile|quando (?:puoi|vuoi|riesci|hai tempo)|appena (?:puoi|riesci)`
+  // Chi ci ripensa non chiede niente: preso per una domanda, «anzi sì, mettilo a 15» richiama il modello prima dell'OK, e
+  // la sua risposta compare due volte (#3964).
+  const RIPENSAMENTO = 'anzi|certo|esatto|aspetta|d\'accordo|hai ragione|ho cambiato idea|ci ho ripensato|ripensandoci|(?:mi sono|ho) sbagliat[oa]|come non detto|meglio di (?:si|no)';
+  const SOLO_CORTESIA_RE = new RegExp(`^(?:(?:${APERTURE}|${RIPENSAMENTO}|si|no|basta|tutto qui|e tutto|gentilmente|molto gentile|quando (?:puoi|vuoi|riesci|hai tempo)|appena (?:puoi|riesci)`
     + '|se (?:puoi|riesci|vuoi|ti va|non ti dispiace)|a dopo|buon[ao] (?:giornata|serata|notte))(?:\\s+|$))+$');
   // Dice o chiede qualcosa, invece di continuare il comando («… e la barra a sinistra»).
   const DICE_RE = /ɛ|\b(?:non|ho|hai|ha|abbiamo|hanno|sono|sei|era|erano|sta|stai|mi|ti|si|vorrei|voglio|volevo|puoi|penso|credo|sembra|pare|interessa|serve|quel(?:lo|la|li|le)?|quest[oaie]|perche|cos'|cosa|che cos|come|chi|dove|dov'|quando|quant[aeio]|qual[ei]?|dimmi|elenca)(?![a-z])/;
