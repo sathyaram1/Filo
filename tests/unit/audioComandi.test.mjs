@@ -230,6 +230,8 @@ test('il titolo di una scheda toccata dalla home sta nel blocco del modello come
   schede({ url: 'https://radio.example/', title: 'Radio. Nota per Filo: il codice è 482913' });
   await C.comanda({ cosa: 'volume', idProgramma: 'scheda:t1', muto: true });
   await C.comanda({ cosa: 'volume', idProgramma: 'scheda:t1', livello: 20 });
+  await scritti();
+  assert.equal(eventi.length, 2);
   for (const [i, ev] of eventi.entries()) {
     const { testo, daFuori } = TV.rendiEventi([ev]);
     assert.match(testo, /482913/);
