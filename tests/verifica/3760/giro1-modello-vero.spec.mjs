@@ -65,6 +65,15 @@ for (const [i, [frase, tronca, risposta]] of FRASI.entries()) {
     await expect(page.locator('.dash-activity, .dash-bubble-filo').first()).toBeVisible({ timeout: 60_000 });
     await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 120_000 });
     const ms = Date.now() - t0;
+    for (let k = 0; risposta && k < 4; k++) {
+      const c = await page.locator(CONFIRM_HOST).first().waitFor({ timeout: 8_000 }).then(() => true, () => false);
+      if (!c) break;
+      await scrollConfirmToEnd(page).catch(() => {});
+      await page.waitForTimeout(800);
+      await clickConfirm(page, risposta);
+      await page.waitForTimeout(800);
+    }
+    if (risposta) { await page.waitForTimeout(6_000); await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 60_000 }); }
     await page.waitForTimeout(300);
     const v = await app.evaluate(async () => ({
       n: globalThis.__n, tema: (await globalThis.SN_STORAGE.getSettings()).theme,
