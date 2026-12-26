@@ -443,7 +443,7 @@ salva_cartella "$CARTELLA"
 # principale. Ci si arriva solo da:
 #
 #   - `npm run finish`            (locale: controlli, poi si chiede la fusione)
-#   - il server                   (routine: dopo verifica, controllo di sicurezza e unit sulla fusione)
+#   - il server                   (routine: dopo verifica e controllo di sicurezza)
 #
 # La regola non dipende da FILO_ROUTINE: quella marcatura distingue le
 # provenienze nella storia, ma appenderci la sicurezza rimetterebbe la
