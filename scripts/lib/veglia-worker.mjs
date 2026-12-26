@@ -272,12 +272,13 @@ export function testoGuasto({
   const ultimoMs = attesa && Number.isFinite(attesa.ms) ? attesa.ms : ultimo && Number.isFinite(ultimo.ms) ? ultimo.ms : NaN;
   const ripartita = sessioneDellaCorsa(memoria, corsa && corsa.memoria, ultimoMs) === 'ripartita';
   const ucciso = !attesa && ultimo && ultimo.risposta && ultimo.uscita >= UCCISO_DA;
-  if (ripartita || ucciso) {
-    const dopo = `${ucciso ? `Il suo ultimo strumento è uscito ${ultimo.uscita} e da lì` : 'Da lì'} il worker non dà segni di vita da ${minuti} minuti (${segni}): ${ripartita ? 'la sua sessione non è tornata' : 'col comando si è fermato anche il worker, il sotto-agente che girava nella sessione'}. ${coda}`;
+  const contenitore = Number.isFinite(passoMs);
+  if (contenitore || ripartita || ucciso) {
+    const dopo = `${ucciso ? `Il suo ultimo strumento è uscito ${ultimo.uscita} e da lì` : 'Da lì'} il worker non dà segni di vita da ${minuti} minuti (${segni}): ${contenitore ? 'col contenitore si è fermato anche lui' : ripartita ? 'la sua sessione non è tornata' : 'col comando si è fermato anche il worker, il sotto-agente che girava nella sessione'}. ${coda}`;
     if (corsa) return guastoDellaCorsa(corsa, memoria, dopo);
     const quale = attesa || ultimo;
-    const programma = attesa ? (attesa.nome === 'Bash' ? programmaDi(attesa.comando) : attesa.nome) : ultimo.programma || ultimo.nome;
-    return testoUcciso({ programma, cosa: `${quale.nome} delle ${ora(ultimoMs)}`, codice: ucciso ? ultimo.uscita : NaN, memoria, daMs: ultimoMs, coda: dopo });
+    const programma = attesa ? (attesa.nome === 'Bash' ? programmaDi(attesa.comando) : attesa.nome) : quale ? ultimo.programma || ultimo.nome : '';
+    return testoUcciso({ programma, cosa: quale ? `${quale.nome} delle ${ora(ultimoMs)}` : '', codice: ucciso ? ultimo.uscita : NaN, memoria, daMs: contenitore ? passoMs : ultimoMs, coda: dopo });
   }
   if (attesa) {
     const nome = attesa.nome === 'Bash' ? (programmaDi(attesa.comando) || 'bash') : (attesa.nome.toLowerCase().replace(/[^a-z0-9._-]/g, '') || 'worker');
