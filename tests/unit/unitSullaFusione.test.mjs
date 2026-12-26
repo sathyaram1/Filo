@@ -1,5 +1,5 @@
-// Gli unit sul risultato della fusione prima di chiederla (#929): l'esito dai due lati, il campo per il server, i
-// tentativi quando main si muove, e la pulizia che non deve MAI attraversare il collegamento a node_modules.
+// Gli unit rossi del ramo rifatti sul risultato della fusione, per dire se sono suoi (#929, #1009): l'esito dai due
+// lati, e la pulizia che non deve MAI attraversare il collegamento a node_modules.
 // La prova vera gira su un repo finto con origin, col lanciatore vero degli unit copiato dentro.
 
 import { test } from 'node:test';
