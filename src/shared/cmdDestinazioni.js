@@ -185,7 +185,7 @@
         if (lunga('create', 2)) r.modo = r.modo || 'c';
         else if (lunga('extract', 3) || lunga('get', 1)) r.modo = r.modo || 'x';
         else if (nome === '--file') r.archivio = valore();
-        else if (lunga('directory', 2)) spostata(valore());
+        else if (lunga('directory', 2) || nome === '--cd') spostata(valore());
         else if (lunga('to-stdout', 4)) suSchermo();
         else if (lunga('absolute-names', 2)) r.ovunque = true;
         else if (/^--(keep-old-files|skip-old-files|keep-newer-files)$/.test(nome)) r.tiene = true;
