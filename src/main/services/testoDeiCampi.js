@@ -120,17 +120,20 @@ function esclusa(pagina, settings) {
   return false;
 }
 
-// La pagina del frame che parla, se qui il testo si conserva; '' altrimenti. Un riquadro incorporato (una chat
-// d'assistenza, un questionario) vale anche quanto la pagina che lo ospita (#2378.1), come nel resto di Filo.
-function paginaAmmessa(sender, settings) {
-  if (!R.opzioni(settings).attivo || !sessioneCheResta(sender)) return '';
-  const ospite = String((sender && sender.url) || '');
-  if (ospite.startsWith('filo:')) return '';
-  const pagina = R.chiavePagina(urlDel(sender));
-  if (!pagina || esclusa(pagina, settings)) return '';
+// Vero se con le impostazioni di adesso il testo di `pagina` si conserva. Un riquadro incorporato (una chat d'assistenza,
+// un questionario) vale anche quanto la pagina che lo ospita (#2378.1), come nel resto di Filo.
+function siConserva(pagina, ospite, settings) {
+  if (!R.opzioni(settings).attivo || !pagina || esclusa(pagina, settings)) return false;
   const sopra = R.chiavePagina(ospite);
-  if (sopra && sopra !== pagina && esclusa(sopra, settings)) return '';
-  return pagina;
+  return !(sopra && sopra !== pagina && esclusa(sopra, settings));
+}
+
+// La pagina del frame che parla, se qui il testo si conserva; '' altrimenti.
+function paginaAmmessa(sender, settings) {
+  const ospite = String((sender && sender.url) || '');
+  if (!sessioneCheResta(sender) || ospite.startsWith('filo:')) return '';
+  const pagina = R.chiavePagina(urlDel(sender));
+  return siConserva(pagina, ospite, settings) ? pagina : '';
 }
 
 function padroneAltrove(pagina, wc) {
