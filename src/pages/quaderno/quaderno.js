@@ -330,15 +330,17 @@
 
   // Dove una riga è nata: il primo messaggio dell'utente fra le sue fonti, se c'è (la risposta di Filo viene dopo).
   const nascita = (fonti) => fonti.find((f) => f.role === 'user') || fonti[0];
-  // Tante fonti (un giorno intero del diario): una per conversazione, o quella della sera resterebbe fuori. Ancora troppe:
-  // le prime dove la riga è nata, l'ultima dove è stata ripresa.
+  // Tante fonti (un giorno intero del diario): prima una per conversazione, o quella della sera resterebbe fuori; il posto
+  // che avanza va all'ultimo punto, dove la riga è stata ripresa, e poi ai primi.
   const FONTI_IN_MENU = 8;
   function fontiDaElencare(fonti) {
     if (fonti.length <= FONTI_IN_MENU) return fonti;
     const perChat = new Map();
     for (const f of fonti) perChat.set(f.chat, [...(perChat.get(f.chat) || []), f]);
     const punti = [...perChat.values()].map(nascita);
-    return punti.length > FONTI_IN_MENU ? [...punti.slice(0, FONTI_IN_MENU - 1), punti[punti.length - 1]] : punti;
+    const scelti = new Set(punti.length > FONTI_IN_MENU ? [...punti.slice(0, FONTI_IN_MENU - 1), punti[punti.length - 1]] : punti);
+    for (const f of [fonti[fonti.length - 1], ...fonti]) if (scelti.size < FONTI_IN_MENU) scelti.add(f);
+    return fonti.filter((f) => scelti.has(f));
   }
   // Con l'ora: i punti di un giorno del diario hanno tutti la stessa data.
   const nomeFonte = (f) => `${f.role === 'user' ? 'Vai al tuo messaggio' : 'Vai alla risposta di Filo'} · ${quando(f.ts, { conOra: true })}`;
