@@ -956,7 +956,16 @@
     return giaDette ? lista.filter((v) => v.esito === CHIESTO || v.esito === PROPOSTO) : lista;
   }
 
+  // Se una MODIFICA_SVEGLIA fa ripartire una scadenza, e come: null è uno spostamento, anche con «posponi» a zero (i modelli
+  // riempiono i campi vuoti). La leggono chi esegue, la domanda di conferma, la riga del diario e l'esito per il modello.
+  function ripartenza(a) {
+    if (a && a.riparti === true) return { ripeti: true };
+    const minuti = Math.round(Number(a && a.posponi) || 0);
+    return minuti > 0 ? { minuti } : null;
+  }
+
   global.SN_ESITO = {
+    ripartenza,
     daRaccontare,
     esitoAzione, senzaEffetto, nomiFatti, successa, partita, conta, valido, voci, motivo, motivoAPezzi, restanoAperte, bloccateChiuse, voceArchivio, vociArchivio, rigaDellaVoce, perModello,
     perTrascrizione, testoSegnalazione, rigaDelNo, azioneRiaperta, conBottone, siRisponde, idConferma, firmaRidisegno, domandaDi, mostratiDi, soloNo,

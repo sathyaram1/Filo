@@ -267,8 +267,8 @@
     },
     COMANDO_FINESTRA: {
       via: ['scheda', 'finestra'],
-      description: 'un controllo della finestra di Filo (account apre solo il menu; tastiera: quella su schermo).',
-      properties: { comando: S({ enum: ['fullscreen', 'minimize', 'home', 'settings', 'apps', 'account', 'sidebar', 'sidebar_close', 'sidebar_lock', 'sidebar_unlock', 'aiuto', 'tastiera', 'tastiera_chiudi'] }) },
+      description: 'un controllo della finestra di Filo (account apre solo il menu; tastiera: quella su schermo) o di uno scaricamento (cerca: il suo nome).',
+      properties: { cerca: S(), comando: S({ enum: ['fullscreen', 'maximize', 'restore', 'minimize', 'normal_window', 'close', 'quit', 'download_pause', 'download_resume', 'download_cancel', 'download_link','home', 'settings', 'apps', 'account', 'sidebar', 'sidebar_close', 'sidebar_lock', 'sidebar_unlock', 'aiuto', 'tastiera', 'tastiera_chiudi'] }) },
       required: ['comando'],
     },
 
@@ -326,8 +326,9 @@
     },
     MODIFICA_SVEGLIA: {
       via: ['promemoria', 'modifica'],
-      description: 'sposta una sveglia (orario "HH:MM", ripeti) o cambia la durata di un timer (secondi).',
-      properties: { etichetta: S(), orario: S(), secondi: I(), ripeti: RIPETI }, required: [], unoDi: ['orario', 'secondi', 'ripeti'],
+      description: 'sposta una sveglia (orario "HH:MM", ripeti) o cambia la durata di un timer (secondi); posponi (minuti) o riparti.',
+      properties: { etichetta: S(), orario: S(), secondi: I(), ripeti: RIPETI, posponi: I(), riparti: B() }, required: [],
+      unoDi: ['orario', 'secondi', 'ripeti', 'posponi', 'riparti'],
     },
     CANCELLA_SVEGLIA: {
       via: ['promemoria', 'cancella'],

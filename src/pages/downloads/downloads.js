@@ -123,12 +123,10 @@
     // Cartella aperta ma senza il file dentro: dillo, invece di lasciarlo cercare.
     if (res.missing) { if (res.avviso) flashErrore(res.avviso, 'file_non_aperto'); reload(); }
   }
-  async function copyPath(r) {
-    const p = r.savePath || '';
-    if (!p) { flash('Percorso non disponibile'); return; }
+  async function copiaTesto(p, fatto) {
     try {
       await navigator.clipboard.writeText(p);
-      flash('Percorso copiato', window.SN_AVVISI.CONFERMA_MS);
+      flash(fatto, window.SN_AVVISI.CONFERMA_MS);
     } catch (_) {
       // Ripiego per contesti senza clipboard API.
       try {
@@ -136,9 +134,17 @@
         ta.value = p; ta.style.position = 'fixed'; ta.style.opacity = '0';
         document.body.appendChild(ta); ta.select();
         document.execCommand('copy'); ta.remove();
-        flash('Percorso copiato', window.SN_AVVISI.CONFERMA_MS);
+        flash(fatto, window.SN_AVVISI.CONFERMA_MS);
       } catch (e) { flash('Copia non riuscita'); }
     }
+  }
+  function copyPath(r) {
+    if (!r.savePath) { flash('Percorso non disponibile'); return; }
+    return copiaTesto(r.savePath, 'Percorso copiato');
+  }
+  function copiaLink(r) {
+    if (!/^https?:/i.test(String(r.url || ''))) { flash('Collegamento non disponibile'); return; }
+    return copiaTesto(r.url, 'Collegamento copiato');
   }
   async function redownload(r) {
     if (!window.SN_AZIONI_SCARICAMENTO.rifacibile(r)) { flash('Sorgente non disponibile per il ri-scaricamento'); return; }
@@ -221,6 +227,7 @@
       daiNome: () => daiNome(r),
       rimettiNome: () => rimettiNome(r),
       copiaPercorso: () => copyPath(r),
+      copiaLink: () => copiaLink(r),
       riprova: () => riprova(r),
       riscarica: () => redownload(r),
       rimuovi: () => removeItem(r),
@@ -444,11 +451,24 @@
     aggiornaDisponibilita();
     await reload();
     // Il tasto destro del pannello degli scaricamenti in alto porta qui, col riquadro aperto su quel file.
-    const daRinominare = new URLSearchParams(location.search).get('rinomina');
+    const q = new URLSearchParams(location.search);
+    const daRinominare = q.get('rinomina');
     if (daRinominare) {
       try { history.replaceState(null, '', location.pathname); } catch (_) {}
       const r = items.find((x) => x.id === daRinominare);
       if (r) daiNome(r);
+    }
+    // «Mostra negli Scaricamenti» dal pannello (#2097): la riga di quel file in vista, col fuoco.
+    const daMostrare = q.get('mostra');
+    if (daMostrare) {
+      try { history.replaceState(null, '', location.pathname); } catch (_) {}
+      const r = items.find((x) => x.id === daMostrare);
+      const el = r && rigaDi(r);
+      if (el) {
+        el.scrollIntoView({ block: 'center' });
+        if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
+        el.focus({ preventScroll: true });
+      }
     }
   }
 

@@ -212,8 +212,9 @@ class BarraLaterale {
     const gia = !!this.opzioni.bloccata === v;
     await this.blocca(v, null);
     // Già bloccata ma chiusa col tasto: chiederlo a parole la riapre.
-    if (v && this._tiene() && !this.aperta) this.apri('bloccata');
-    return { op, gia };
+    const riaperta = v && this._tiene() && !this.aperta;
+    if (riaperta) this.apri('bloccata');
+    return { op, gia: gia && !riaperta };
   }
 
   // Bloccata, finita una scelta da tastiera: la tastiera torna alla pagina e la barra resta.

@@ -1,6 +1,6 @@
-// Con la finestra massimizzata (o a schermo intero) la fila delle schede tocca il bordo alto dello schermo: il clic
-// dato lassù sopra una scheda la prende, come in Chrome (#2382.1). A finestra normale la fascia resta la presa della
-// finestra. Lo stato del sistema si finge dal main: sullo schermo virtuale senza gestore di finestre non si massimizza.
+// Con la finestra massimizzata la fila delle schede tocca il bordo alto dello schermo: il clic dato lassù sopra una
+// scheda la prende, come in Chrome (#2382.1). A finestra normale la fascia resta la presa della finestra; a schermo
+// intero la fila è un'altra vista, provata in fila-schermo-intero-gesti-2097.spec.mjs. Lo stato del sistema si finge dal main: sullo schermo virtuale senza gestore di finestre non si massimizza.
 // In fondo il clic sulla fila che Windows dà alla cornice (#3059), col messaggio del sistema finto dal main.
 
 import { readFileSync, existsSync } from 'node:fs';
@@ -70,19 +70,6 @@ test('a finestra massimizzata il tasto destro sul bordo alto apre il menu di que
   // Il menu è quello della scheda sotto il bordo: «Chiudi» chiude lei.
   await scegli(app, 'Chiudi');
   await expect.poll(() => aperte(shell), { timeout: 3_000 }).not.toContain(ids[1]);
-});
-
-test('a schermo intero anche la fascia sopra le schede scese dal bordo è delle schede', async ({ app, shell, testServer }) => {
-  const ids = await treSchede(shell, testServer);
-  await app.evaluate(({ BrowserWindow }) => {
-    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-    w.isFullScreen = () => true;
-    w.emit('enter-full-screen');
-  });
-  await expect(shell.locator('html')).toHaveAttribute('data-schede-al-bordo', '');
-  const p = await cimaSopra(shell, ids[0]);
-  expect(p.scheda).toBe(ids[0]);
-  expect(p.regione).toBe('no-drag');
 });
 
 test('a finestra normale la fascia sopra le schede resta la presa della finestra', async ({ app, shell, testServer }) => {
@@ -269,8 +256,9 @@ test('il tasto destro dato alla cornice apre il menu della scheda al posto di qu
   }, p);
   const p = await centro(shell, `#tabs .tab[data-id="${ids[1]}"]`);
   await zonaNota(app, p);
-  // Nello spazio libero della fila il menu di sistema resta.
-  expect(await destro(await centro(shell, '.tab-drag-spacer'))).toBe(false);
+  // Nello spazio libero della fila si apre il menu della fila, non quello di sistema (#2097).
+  expect(await destro(await centro(shell, '.tab-drag-spacer'))).toBe(true);
+  await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Nuova scheda'));
   expect(await destro(p)).toBe(true);
   await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Chiudi'));
   await scegli(app, 'Chiudi');
