@@ -112,6 +112,7 @@
             motivoRinuncia: x.motivoRinuncia || '',
             attesaAccesso: !!x.attesaAccesso,
             avvisatoAccesso: x.avvisatoAccesso === true ? 'assente' : String(x.avvisatoAccesso || ''),
+            ritiro: String(x.ritiro || ''),
           }));
       }
     } catch (e) { logFn('load fallito:', e?.message || e); }
