@@ -128,12 +128,39 @@ export function testoCampione(c) {
 // Due avvii più vicini di così sono lo stesso: i tick di /proc e l'arrotondamento al secondo.
 const SCARTO_MS = 5000;
 
+/** L'avvio del contenitore, dalla lettura di adesso, viene dopo `daMs`? PURA. */
+export function avviatoDopo(memoria, daMs) {
+  return !!memoria && Number.isFinite(memoria.avvioS) && Number.isFinite(daMs) && memoria.avvioS * 1000 > daMs + SCARTO_MS;
+}
+
 /** Il contenitore è ripartito dopo `daMs`, o fra `prima` e `memoria`? PURA. */
 function contenitoreRipartito(memoria, prima, daMs) {
   const avvio = memoria && memoria.avvioS;
   if (!Number.isFinite(avvio)) return false;
   if (prima && Number.isFinite(prima.avvioS)) return Math.abs(avvio - prima.avvioS) * 1000 > SCARTO_MS;
-  return Number.isFinite(daMs) && avvio * 1000 > daMs + SCARTO_MS;
+  return avviatoDopo(memoria, daMs);
+}
+
+/**
+ * La memoria spiega la fermata (#4028)? Sì con processi uccisi, prima (dall'ultimo campione) o dopo la ripartenza, o con
+ * l'ultimo campione vicino al tetto. I contatori ripartiti da zero contano dal nuovo avvio. PURA.
+ */
+export function memoriaCEntra(memoria, corsa = null) {
+  const prima = (corsa && corsa.memoria) || null;
+  const ultimo = (corsa && corsa.campione && corsa.campione.ultimo) || null;
+  const uccisi = uccisiPerMemoria(memoria, prima && ripartito(memoria, prima) ? null : prima) === true
+    || (!!prima && uccisiPerMemoria(ultimo, prima) === true);
+  return uccisi || vicinaAlTetto(ultimo);
+}
+
+/**
+ * Dov'era il lavoro quando il contenitore è ripartito, per chi lo riprende (#4028): l'ora, la fase dei controlli e com'era
+ * la memoria. PURA.
+ */
+export function testoRipartenza({ memoria, corsa = null, passoMs = NaN } = {}) {
+  const visto = corsa ? testoCampione(corsa.campione) : '';
+  return pulito(`Il contenitore è ripartito da solo alle ${oraUtc(memoria.avvioS * 1000)}, dopo l'ultimo passo del worker (${oraUtc(passoMs)}), e la memoria non lo spiega. `
+    + `${corsa ? `finish:check era in ${doveDellaCorsa(corsa)}; ${visto || 'nessun campione della memoria'}.` : 'finish:check non girava: nessun campione della memoria.'}`);
 }
 
 /**
