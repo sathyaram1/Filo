@@ -276,7 +276,7 @@ function barra({ testo, dove, risultati, chat }) {
   if (!q || !Number.isFinite(risultati)) return Promise.resolve(null);
   // Un testo lungo incollato nel campo non è una parola da imparare.
   if (q.length > 200) return Promise.resolve(null);
-  return annota(T().BARRA, { testo: q, dove: dove === 'comando' ? 'comando' : 'filo', risultati }, { via: null, autore: 'utente' });
+  return annota(T().BARRA, { testo: q, dove: dove === 'comando' ? 'comando' : 'filo', risultati, ...(stringa(chat) ? { chat } : {}) }, { via: null, autore: 'utente' });
 }
 
 // La riga della riflessione: riscritta a ogni passo e a ogni risposta dell'utente, sempre con l'ora della prima volta.
