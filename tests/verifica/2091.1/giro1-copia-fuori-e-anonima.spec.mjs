@@ -58,7 +58,7 @@ function controlla(visti, titolo) {
 
 test.skip(!Gesti.disponibili(), 'servono un display X e XTest');
 
-test('con la barra ingrandita e la finestra piccola la copia segue anche fuori dalla finestra', async ({ app, shell, openTab, testServer }) => {
+test('con la finestra piccola la copia segue anche fuori dalla finestra', async ({ app, shell, openTab, testServer }) => {
   await openTab(testServer.html('<title>Orari dei treni</title><p>treni'));
   await openTab(testServer.html('<title>Pagina lunga</title><p style="margin:200px">niente'));
   await Gesti.finestraASchermo(app);
