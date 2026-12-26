@@ -90,7 +90,7 @@
       const prevId = current && current.id;
       current = res.deck;
       // Cambio di mazzo o schermata: il pannello destro riparte dal riposo e la cache dei
-      // pareri si svuota, perché i pareri sono per-mazzo (§6.2).
+      // pareri si svuota, perché i pareri sono per-mazzo.
       if (prevId !== current.id) {
         // Il dettato per un mazzo non parte nella chat di un altro.
         voce?.ferma();
@@ -407,7 +407,7 @@
   }
 
   // Versione del mazzo avanzata: i pareri calcolati su versioni precedenti diventano
-  // stantii SUL POSTO (§6.2) — restano visibili, marcati.
+  // stantii SUL POSTO — restano visibili, marcati.
   function refreshOpinionStaleness() {
     for (const op of opinionsByCard.values()) {
       op.stale = (Number(op.versione) || 0) < (Number(current.versione) || 1);
@@ -1782,9 +1782,9 @@
   }
 
   // Una richiesta sola: il main fa UN batch LLM per i soli mancanti o stantii. refresh=true
-  // ricalcola comunque (§6.2); al ritorno il modulo si aggiorna sul posto.
+  // ricalcola comunque; al ritorno il modulo si aggiorna sul posto.
   async function requestOpinions(ids, { refresh = false } = {}) {
-    // Uno stantio resta visibile marcato e si ricalcola SOLO col bottone (§6.2); uno mancato solo con «Riprova».
+    // Uno stantio resta visibile marcato e si ricalcola SOLO col bottone; uno mancato solo con «Riprova».
     const ask = ids.filter((id) => refresh
       || (!opinionsByCard.has(id) && !opinionPending.has(id) && !opinionErrors.has(id)));
     if (!ask.length || !current) return;
@@ -1893,7 +1893,7 @@
       },
     },
     // Parere di Filo: giudizio contestuale carta-vs-mazzo; stantio = pallino discreto
-    // più «Aggiorna» (§6.2).
+    // più «Aggiorna».
     opinion: {
       label: 'Parere di Filo',
       render(card, host) {
@@ -1925,7 +1925,7 @@
         }
         host.innerHTML = `<p class="dk-module-title">Parere di Filo</p>${body}`;
         // L'hover con questo modulo attivo È il trigger: cache-first, e uno stantio non si
-        // ricalcola mai da solo (§6.2), come uno mancato.
+        // ricalcola mai da solo, come uno mancato.
         if (!op && !pending && !errore) requestOpinions([card.id]).catch(() => {});
       },
     },
@@ -2264,7 +2264,7 @@
     $('previewModule').addEventListener('contextmenu', openModuleMenu);
     $('carouselModule').addEventListener('contextmenu', openModuleMenu);
 
-    // «Aggiorna» (§6.2): refresh della SOLA carta mostrata, in delega su entrambi gli slot.
+    // «Aggiorna»: refresh della SOLA carta mostrata, in delega su entrambi gli slot.
     const onModuleClick = (e) => {
       const via = e.target.closest('[data-op-rimedio]');
       if (via) {
