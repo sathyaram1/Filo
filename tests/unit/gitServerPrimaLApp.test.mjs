@@ -63,7 +63,7 @@ test('la spinta del server parte con il ramo dell’app già su origin, file nat
     assert.ok(allaSpinta, 'il ramo del server è partito');
     assert.deepEqual(allaSpinta.argv, ['-C', s.server, 'push', 'origin', `refs/heads/${RAMO}:refs/heads/${RAMO}`]);
     assert.equal(allaSpinta.app, g(s.app, ['rev-parse', 'HEAD']), 'quando parte il server, su origin il ramo dell’app è alla punta della cartella');
-    assert.equal(g(s.origin, ['show', `${RAMO}:generati.json`]), '{"x":1}', 'il file nato da shell è nel ramo che la suite del server prova');
+    assert.equal(g(s.origin, ['show', `${RAMO}:generati.json`]), '{"x":1}', 'il file nato da shell è nel ramo spedito');
     assert.equal(g(s.app, ['status', '--porcelain']), '', 'niente resta fuori dai commit');
     assert.equal(g(s.app, ['log', '-1', '--format=%s']), 'auto: spinta del server — generati.json');
     assert.match(righe.join('\n'), /committate 1 modifiche rimaste fuori dai commit: generati\.json/);
