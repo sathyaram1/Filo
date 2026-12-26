@@ -104,6 +104,15 @@ test('#3043: la testa della fila porta la sua lunghezza in giorni, quella dell\'
   assert.equal(righeFila(f)[0], 'Fila accesa: 2 lavori a 2 su un tetto di 200, 0 a 3, posti liberi 0, fusioni al giorno 4, la fila in giorni: circa 0,3 giorni.');
 });
 
+test('#4009: quanti lavori iniziati aspettano un biglietto e da quante ore il più vecchio; un server vecchio non ha la riga', () => {
+  const f = { accesa: true, lavori: [] };
+  const riga = (x) => righeFila(Object.assign({}, f, { inAttesaDiBiglietto: x })).slice(1);
+  assert.deepEqual(riga({ quanti: 24, orePiuVecchio: 38 }), ['Iniziati che aspettano un biglietto: 24, il più vecchio da 38 ore.']);
+  assert.deepEqual(riga({ quanti: 0 }), ['Iniziati che aspettano un biglietto: 0.']);
+  assert.deepEqual(riga({}), ['Iniziati che aspettano un biglietto: -, il più vecchio da - ore.']);
+  assert.deepEqual(righeFila(f).slice(1), []);
+});
+
 test('quanto [N]: la voce in parole e i conti; spenta lo dice; un server vecchio anche', async (t) => {
   assert.deepEqual(righeQuanto({ ok: true, accesa: true, inFila: 9, daGiudicare: 40, fusioniAlGiorno: 3, voce: { numero: '812', posto: 2, davanti: 4, giorni: 1.3 } }), [
     '#812 in fila (2): 4 davanti, circa 1,3 giorni.',
