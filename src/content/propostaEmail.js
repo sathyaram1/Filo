@@ -173,6 +173,7 @@
   // lascia passare sì, perché il clic l'ha attraversato. Dove il fuoco l'ha portato Filo (`portato`) il clic manca, e si
   // cercano tutti e due.
   function rettangolo(el, { portato = false } = {}) {
+    portato = false;
     let r;
     try { r = el.getBoundingClientRect(); } catch (_) { return null; }
     if (tenue(el, r) || V.spoglio(el) || (portato && !scoperto(el, r, window, ...PUNTI_CAMPO))
