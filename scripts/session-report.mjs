@@ -58,6 +58,7 @@ import { LISTINO, NOMI_TARIFFA, valutaUso } from './lib/listino-modelli.mjs';
 export {
   LISTINO, NOMI_TARIFFA, PREZZI, VELOCE, VELOCE_RIPIEGO, VERSIONI, famigliaPrezzo, scrittureCache, valutaUso, velocitaPrezzo,
 } from './lib/listino-modelli.mjs';
+import { NOTA_RETE, chiamaLaRete, leggiNotaRete, notaRete, programmaDiRete } from './routine-rete-shell.mjs';
 import { marcatoreWorker } from './lib/dati-worker.mjs';
 import { confrontoDecisione, decisioneDelBiglietto, dirImpostazioniUtente, modelloForzato } from './lib/orchestratore-cieco.mjs';
 
@@ -71,37 +72,9 @@ export function slugProgetto(percorso) {
 
 // I comandi della shell che scaricano da un indirizzo, contati in `tools.byName` sotto questo nome (#2337).
 export const STRUMENTO_RETE = 'Bash_rete';
-// L'elenco del classificatore dei comandi (PROGRAMMI_RETE di src/shared/cmdClassify.js), qui senza importarlo: un
-// modulo dell'app raggiunto da uno script dell'owner vorrebbe il suo sì a ogni modifica. La sentinella in
-// tests/unit/perizia.test.mjs li tiene uguali. In più gh, e un interprete che apre un indirizzo; git solo con un indirizzo.
-const RE_PROGRAMMA_RETE = /^(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|aria2c|lynx|w3m|links|nc|ncat|netcat|telnet|ssh|scp|sftp|ftp|rsync|http|https|xh|ping|nslookup|dig|host|resolve-dnsname|test-netconnection|start-bitstransfer|certutil|bitsadmin|tracert|traceroute|whois|socat|smbclient|git)(?:\.exe)?\b/i;
-const RE_SOLO_QUI = /^gh(?:\.exe)?\b/i;
-const RE_INTERPRETE = /^(?:node|nodejs|deno|bun|python[0-9.]*|py|perl|ruby|php|pwsh|powershell)(?:\.exe)?\b/i;
-const RE_INDIRIZZO = /\b(?:https?|ftp):\/\//i;
-// I prefissi che lasciano il programma dopo (#2337.3): anche «timeout 30», le variabili («LANG=C»), nice e simili.
-// Anche le parole dei cicli e delle condizioni («do curl …», «then wget …»).
-const RE_PREFISSI = /^(?:(?:sudo|command|exec|nohup|time|setsid|unbuffer|chronic|do|then|else|elif|if|while|until|!|\{|nice(?:\s+-n\s*\S+|\s+-\S+)*|ionice(?:\s+-\S+)*|stdbuf(?:\s+-\S+)*|timeout(?:\s+-[ks]\s+\S+|\s+--?\S+)*\s+\d\S*|env(?:\s+-\S+)*(?:\s+\S+=\S*)*|xargs(?:\s+-\S+)*|[A-Za-z_][A-Za-z0-9_]*=\S*)\s+)+/i;
-// Il comando passato a una shell figlia o a eval, fra virgolette o no: si guarda come un comando suo (#2337.3).
-const RE_SHELL_FIGLIA = /(?:^|[\s;&|(`])(?:(?:[^\s"']*[\\/])?(?:bash|sh|zsh|dash|ksh|fish)(?:\.exe)?(?:\s+-[A-Za-z]+)*\s+-[A-Za-z]*c|eval)\s+(?:"((?:[^"\\]|\\.)*)"|'([^']*)'|(\S+))/g;
-
-/** Il comando chiama la rete? Ogni pezzo in posizione di comando, anche col percorso intero del programma. PURA. */
-export function chiamaLaRete(comando, profondita = 0) {
-  const tutto = String(comando || '');
-  if (profondita < 4) {
-    for (const m of tutto.matchAll(RE_SHELL_FIGLIA)) {
-      const dentro = m[1] !== undefined ? m[1].replace(/\\(.)/g, '$1') : (m[2] !== undefined ? m[2] : m[3]);
-      if (dentro && chiamaLaRete(dentro, profondita + 1)) return true;
-    }
-  }
-  for (const pezzo of tutto.split(/[;&|\n`()]|\$\(/)) {
-    const s = pezzo.trim().replace(RE_PREFISSI, '').replace(/^["']?(?:[^\s"']*[\\/])?/, '');
-    const m = RE_PROGRAMMA_RETE.exec(s);
-    if (m && (!/^git\b/i.test(m[0]) || RE_INDIRIZZO.test(s))) return true;
-    // Il codice di un interprete sta fra virgolette e parentesi, che spezzano il comando: l'indirizzo si cerca in tutto.
-    if (RE_SOLO_QUI.test(s) || (RE_INTERPRETE.test(s) && RE_INDIRIZZO.test(tutto))) return true;
-  }
-  return false;
-}
+export { chiamaLaRete };
+/** { curl: 2, gh: 1 }: quale programma ha fatto scattare il conto (#3500). Viaggia nella nota NOTA_RETE, come i rifiuti. */
+export const reteDi = (rep) => campoNascosto(rep, 'retePerNome', () => ({}));
 
 // Le letture a mano dei rami dei worker (commit, file, differenze), che il ruolo vieta al manutentore (#2337.5): il
 // server le conta come uno strumento fuori dall'elenco pulito. Elencare i rami (branch, ls-remote, fetch) non legge.
@@ -521,9 +494,11 @@ export function stringiElenchi(rep) {
   rep.rewarm = rep.rewarm || rewarmVuoto();
   const voci = (Array.isArray(rep.rewarm.voci) ? rep.rewarm.voci : []).slice().sort((a, b) => (Number(b.usd) || 0) - (Number(a.usd) || 0));
   rep.rewarm.voci = dentroBudget(voci, REWARM_MAX_BYTE, REWARM_MAX_VOCI);
-  rep.notes = (rep.notes || []).filter((n) => !NOTE_DEI_TAGLI.test(n) && !n.startsWith(`${NOTA_RIFIUTI}:`));
+  rep.notes = (rep.notes || []).filter((n) => !NOTE_DEI_TAGLI.test(n) && !n.startsWith(`${NOTA_RIFIUTI}:`) && !n.startsWith(`${NOTA_RETE}:`));
   const rifiuti = notaRifiuti(rep.rifiutiScrittura);
   if (rifiuti) rep.notes.push(rifiuti);
+  const rete = notaRete(rep.retePerNome);
+  if (rete) rep.notes.push(rete);
   const errori = Math.max(Number(rep.tools && rep.tools.errors) || 0, falliti.length);
   if (errori > rep.falliti.length) rep.notes.push(`strumenti falliti ${errori}, elencati i primi ${rep.falliti.length}`);
   const lunghe = Math.max(Number(rep.atteseOltre30) || 0, attese.length);
@@ -850,15 +825,21 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
         perMessaggio.chiamata(id, ms, { aspetta: info.aspetta > 0 });
         const ordine = rep.tools.total;
         const conta = (n) => { rep.tools.byName[n] = (rep.tools.byName[n] || 0) + 1; };
+        const contaRete = (programma) => {
+          conta(STRUMENTO_RETE);
+          const per = reteDi(rep);
+          per[programma] = (per[programma] || 0) + 1;
+        };
         // Monitor lancia un comando come la shell, o apre un indirizzo da sé (#2337.1).
         if ((b.name === 'Bash' || b.name === 'PowerShell' || b.name === 'Monitor') && typeof input.command === 'string') {
           comandi.push(input.command);
           ultimaShell = ordine;
           // Il server ritira la fiducia del manutentore a ogni strumento fuori dall'elenco pulito (#2337): la rete della shell conta a parte.
-          if (chiamaLaRete(input.command)) conta(STRUMENTO_RETE);
+          const programma = programmaDiRete(input.command, { powershell: b.name === 'PowerShell' });
+          if (programma) contaRete(programma);
           if (leggeIRamiDeiWorker(input.command)) conta(STRUMENTO_RAMI);
         }
-        if (b.name === 'Monitor' && input.ws && typeof input.ws === 'object' && input.ws.url) conta(STRUMENTO_RETE);
+        if (b.name === 'Monitor' && input.ws && typeof input.ws === 'object' && input.ws.url) contaRete('Monitor');
         const file = percorsoNorma(typeof input.file_path === 'string' ? input.file_path : input.notebook_path).join('/');
         if (file && (b.name === 'Read' || STRUMENTI_SCRITTURA.includes(b.name))) {
           Object.assign(info, { file, ordine });
@@ -1177,13 +1158,16 @@ export function sommaSottoAgente(rep, sub) {
   for (const m of Array.isArray(sub.models) ? sub.models : []) if (!rep.models.includes(m)) rep.models.push(m);
   for (const n of Array.isArray(sub.notes) ? sub.notes : []) {
     // Le note sui tagli degli elenchi si rifanno qui sotto sui conti sommati.
-    if (NOTE_DEI_TAGLI.test(n) || n.startsWith(`${NOTA_RIFIUTI}:`) || NOTE_DEI_CONTI.test(n)) continue;
+    if (NOTE_DEI_TAGLI.test(n) || n.startsWith(`${NOTA_RIFIUTI}:`) || n.startsWith(`${NOTA_RETE}:`) || NOTE_DEI_CONTI.test(n)) continue;
     const nota = `sotto-agente: ${n}`;
     if (!rep.notes.includes(nota)) rep.notes.push(nota);
   }
   const rifiuti = rifiutiDi(rep);
   const suoi = sub.rifiutiScrittura || leggiNotaRifiuti((sub.notes || []).find((n) => String(n).startsWith(`${NOTA_RIFIUTI}:`))) || rifiutiVuoti();
   for (const parte of ['nonLetto', 'modificato']) for (const k of Object.keys(rifiuti[parte])) rifiuti[parte][k] += Number(suoi[parte] && suoi[parte][k]) || 0;
+  const rete = reteDi(rep);
+  const suaRete = sub.retePerNome || leggiNotaRete((sub.notes || []).find((n) => String(n).startsWith(`${NOTA_RETE}:`))) || {};
+  for (const [nome, n] of Object.entries(suaRete)) rete[nome] = (rete[nome] || 0) + (Number(n) || 0);
   rep.falliti = [...(rep.falliti || []), ...(Array.isArray(sub.falliti) ? sub.falliti : [])];
   rep.attese = [...(rep.attese || []), ...(Array.isArray(sub.attese) ? sub.attese : [])];
   rep.atteseOltre30 = (Number(rep.atteseOltre30) || 0) + (Number(sub.atteseOltre30) || 0);

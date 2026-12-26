@@ -76,6 +76,23 @@ test('il rapporto conta la rete chiamata dalla shell, che il server tiene fuori 
   }
 });
 
+test('il conto della rete guarda i comandi, non il testo passato a un comando', () => {
+  for (const c of [
+    "npm run manutentore -- nota 1 - <<'FINE'\nhost di prova: niente\nFINE",
+    "npm run manutentore -- nota 1 - <<'FINE'\nsi guarda con `gh` dopo\nFINE",
+    "npm run manutentore -- nota 1 - <<'FINE'\nniente web; curl e wget no\nFINE",
+    'grep -nE "wget|curl|ssh " scripts/a.mjs',
+    "node scripts/routine-channel.mjs segnala <<'FINE'\nvedi https://esempio.com/x\nFINE",
+  ]) assert.equal(chiamaLaRete(c), false, c);
+  for (const c of [
+    "bash <<'FINE'\ncurl -s https://a.b\nFINE",
+    "node - <<'FINE'\nawait fetch('https://a.b')\nFINE",
+    'npm run manutentore -- nota 1 - <<FINE\nesito: $(curl -s https://a.b)\nFINE',
+    "npm run manutentore -- nota 1 - <<'FINE'\ntutto bene\nFINE\ncurl -s https://a.b",
+    'bash -c "cd /tmp; curl -s https://a.b"',
+  ]) assert.equal(chiamaLaRete(c), true, c);
+});
+
 test('la rete della shell del rapporto conta ogni programma di rete del classificatore dei comandi', async () => {
   await import('../../src/shared/cmdClassify.js');
   const src = globalThis.SN_CMD_CLASSIFY.PROGRAMMI_RETE.source.replace(/^\\b\(\?:/, '').replace(/\)\\b$/, '');
