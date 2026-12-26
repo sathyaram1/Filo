@@ -387,7 +387,8 @@ che la corregge (con l'attesa del lavoro fermo su di lui), e sblocchi quando la 
 resta nello stato del feedback (`leggi`), non nelle note, anche se lo scrivi come nota: chi riprende nasce pulito e lo
 riceve con la ripresa. Una ripresa che main non riallinea (il fermo «ramo vecchio»), o che non vale la pena
 riprendere, si rifà con `dacapo <N>`: primo lavoro su un ramo nuovo da main, e il ramo di prima resta su GitHub finché
-il nuovo non è fuso. Archiviare un lavoro iniziato lo decide l'owner. Lo
+il nuovo non è fuso. Un lavoro che aspetta l'owner (una sua domanda aperta, un fermo di processo non fidato, «RESTA
+LOCALE») `dacapo` lo rifiuta e lo lascia com'è: serve prima il suo sì. Archiviare un lavoro iniziato lo decide l'owner. Lo
 stesso guasto ripetuto su un lavoro è un segnale da seguire nel taccuino, non da sbloccare alla cieca. Il caso
 «ambiente rotto per tutti» lo copre la pausa del pacemaker sulle accensioni nate morte. Il fermo vale solo a
 manutentore acceso: spento in Automazioni, nessuno lo toglierebbe, quindi un guasto non lo mette e quelli già messi
