@@ -57,7 +57,7 @@ async function mockScryfall(app) {
 }
 
 // Provider LLM finto per la chat: "budget" → intenzione budget (il TETTO lo
-// applica il sistema, §9.2); "probabilità" → richiesta prob (la simulazione
+// applica il sistema); "probabilità" → richiesta prob (la simulazione
 // gira nel main, §9.3).
 async function mockProvider(app) {
   await app.evaluate(async () => {
