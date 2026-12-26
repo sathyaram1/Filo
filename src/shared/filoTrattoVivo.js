@@ -467,6 +467,7 @@
   const FONTE_DEI_NOMI = {
     scaricati: 'dai nomi dei file scaricati', bluetooth: 'dai nomi di reti e dispositivi', wifi: 'dai nomi di reti e dispositivi',
     pagine: 'dalle pagine visitate', etichette: 'dalle pagine visitate', timer: 'dai nomi di timer e sveglie',
+    batteria: 'dai nomi di programmi e schede',
   };
   const fonteDeiNomi = (k) => (Object.hasOwn(FONTE_DEI_NOMI, k) ? FONTE_DEI_NOMI[k] : 'dalle cose successe');
   const foglie = (v) => (typeof v === 'string' ? [v] : v && typeof v === 'object'
