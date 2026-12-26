@@ -243,11 +243,10 @@
 
   // Dove i commenti non si riconoscono (X, Facebook, Instagram, Discourse: nomi generati o parole loro) l'Aiuto riceve
   // il testo già caricato della pagina, anche fuori schermo: una regola che non dipende da come il sito scrive il codice.
-  function testoDellaPagina(d, tetto) {
+  function testoDellaPagina(d, radici, tetto) {
     const corpo = d.body;
     if (!corpo) return null;
     const resa = (el) => { try { return el.getClientRects().length > 0; } catch (_) { return true; } };
-    const diFilo = (el) => !!(el.closest('.sn-sidebar') || (global.SN_FILO_UI && global.SN_FILO_UI.is && global.SN_FILO_UI.is(el)));
     // Un dialogo aperto sopra la pagina (il post di Facebook coi suoi commenti) è quello che l'utente guarda: va in testa,
     // così il tetto non lo lascia fuori; il resto segue, perché un dialogo può anche essere solo l'avviso dei cookie.
     let dialoghi = [];
