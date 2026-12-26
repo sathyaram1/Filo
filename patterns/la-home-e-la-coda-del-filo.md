@@ -1,0 +1,14 @@
+# La home è la coda del filo
+
+[← Tutti i pattern](../PATTERNS.md)
+
+**Regola.** Il centro della home mostra la coda della linea del tempo: gli scambi di tutte le schede, i cambi, le pagine
+visitate raggruppate, i giorni. Aprire una scheda non apre e non chiude una chat, e non chiama il modello.
+
+- Filo scrive per primo solo quando è successo qualcosa (`src/main/services/filoParla.js`).
+- Una conferma ha un nome e vale una volta sola, anche se è a schermo in più home; dopo il sì il modello continua.
+- Una conversazione cancellata se ne va intera.
+
+**Perché.** Un messaggio a ogni scheda costava una chiamata ogni volta e spezzava la conversazione.
+
+**Quando.** Si tocca il centro della home o ciò che Filo dice da sé.
