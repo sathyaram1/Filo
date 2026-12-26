@@ -206,7 +206,7 @@
   }
   function ricomincia(el, s, v) {
     const firma = firmaDi(el) || s.firma;
-    Object.assign(s, { firma, livelli: firma.livelli || s.livelli, ultimo: v, pagina: paginaQui(), voce: null, sito: null });
+    Object.assign(tieni(el, s, v), { firma, livelli: firma.livelli || s.livelli, pagina: paginaQui(), voce: null, sito: null });
   }
   // L'utente ci mette mano: se intanto il sito ci ha aperto un'altra conversazione, quello che scrive è di questa.
   function toccato(el, s) {
