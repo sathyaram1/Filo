@@ -465,7 +465,7 @@ export function righeStato(st) {
   const esclusi = Object.entries(acc.esclusiDallOwner || {}).filter(([, v]) => v).map(([k]) => k);
   const segnali = Array.isArray(s.segnali) ? s.segnali : [];
   return [
-    // Le fusioni prima di tutto (#3843): da ferme niente altro esce. Poi i fermi sull'owner (#3116).
+    // Le fusioni prima di tutto (#3843): da ferme niente altro esce.
     ...righeFusioni(s.fusioni),
     rigaFermiStato(s.fermiOwner),
     ...rigaSenzaPriorita(s.senzaPriorita),
