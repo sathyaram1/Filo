@@ -175,8 +175,6 @@
     tornati(l);
   }
 
-  const semplice = (v) => String(v || '').replace(/([a-z])([A-Z])/g, '$1 $2').normalize('NFD').replace(/\p{M}+/gu, '')
-    .toLowerCase().replace(/[^\p{L}\d]+/gu, ' ').trim();
   const PREMIBILI = 'button,[role="button"],a,input[type="submit"],input[type="button"],input[type="image"]';
   function scritta(b) {
     const img = b.querySelector && b.querySelector('img[alt]');
