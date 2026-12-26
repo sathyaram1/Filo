@@ -1,4 +1,4 @@
-// Colonna mazzo del deck builder (task 4, §8): righe con simboli di mana,
+// Colonna mazzo del deck builder (task 4): righe con simboli di mana,
 // gruppi collassabili per tipo, cambio vista, tasto destro (rimuovi / sposta
 // in gruppo / imposta come commander) e check di legalità (identity).
 // Scryfall è mockato nel main: niente rete.
