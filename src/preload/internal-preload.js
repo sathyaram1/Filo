@@ -210,6 +210,7 @@ function loadContentScripts() {
   safe(path.join(CONTENT, 'feedback.js'));
   safe(path.join(CONTENT, 'redteamAttack.js'));
   safe(path.join(SHARED, 'tabColor.js'), 'SN_TAB_COLOR');
+  safe(path.join(SHARED, 'aStileFatto.js'), 'SN_A_STILE_FATTO'); // #3423.1 — PRIMA di pageColor
   safe(path.join(CONTENT, 'pageColor.js'));
   safe(path.join(CONTENT, 'riquadriDaTradurre.js')); // #1290.5 — PRIMA di translatePage
   safe(path.join(CONTENT, 'translatePage.js'));
