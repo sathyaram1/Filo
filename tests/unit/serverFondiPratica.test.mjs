@@ -31,7 +31,7 @@ test('cartellaDelServer: il checkout del server accanto al repo, dal checkout pr
 test('cartellaDelServer: da un clone di worker trova il clone dei lavori server; da un checkout qualunque no', () => {
   const clone = resolve('/casa', 'filo-security');
   const worker = resolve('/tmp', 'filo-lavori', '1');
-  const server = join(clone, 'functions', 'tools', 'server-fondi.js');
+  const server = join(clone, 'functions', 'tools', 'server-pubblica.js');
   const marcatore = join(worker, '.claude', 'filo-worker.json');
   assert.equal(cartellaDelServer(worker, (p) => p === server || p === marcatore, { clone }), join(clone, 'functions'));
   assert.equal(cartellaDelServer(worker, (p) => p === marcatore, { clone }), '', 'senza il clone del server, niente');
