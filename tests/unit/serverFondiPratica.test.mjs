@@ -133,7 +133,7 @@ test('la pratica di un utente, o senza segno locale, si rifiuta prima di toccare
   assert.deepEqual(chiusa.lanci, []);
 });
 
-// #1148, SPEC-DOMANDE.md §1.6: server:fondi spinge main senza L5 né server, quindi la fiducia la controlla qui.
+// #1148, SPEC-DOMANDE.md §1.6.
 test('una pratica non fidata si rifiuta prima di toccare il server, anche approvata come lavoro locale', async () => {
   const approvata = doc('p', { clientId: 'utente-7', senderProof: '', fiducia: 'non_fidato' });
   approvata.fields.localApproval = { mapValue: { fields: { by: { stringValue: 'owner@esempio' }, at: { integerValue: '1' } } } };
