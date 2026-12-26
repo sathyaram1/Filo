@@ -458,7 +458,7 @@ test('emit: un GUASTO cancella il marcatore invece di lasciare quello vecchio', 
 });
 
 test('emit: un giro che non lavora non lascia una firma di lavoro', () => {
-  // I ruoli `idle`/`off` non esistono più (docs/SPEC-RIDISEGNO-MAX.md §12: coda
+  // I ruoli `idle`/`off` non esistono più (coda
   // vuota o interruttore spento = exit 2 alla richiesta di biglietto, prima
   // dello spawn): l'unico giro che non lavora è il guasto, e il marcatore del
   // giro prima non deve sopravvivergli — finirebbe nella provenienza del primo
