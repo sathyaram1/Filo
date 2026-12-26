@@ -1,0 +1,37 @@
+package red.filo.app.comune.archivio
+
+import androidx.room.Dao
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * Cosa ha scelto l'utente, e da lì Filo impara: il risultato aperto, quello da cui è tornato indietro, la proposta mandata
+ * via, l'app tenuta o esclusa. [dove] è il posto (`ricerca`, `quattro_app`, `riga`), [scelta] il gesto (`aperta`,
+ * `sbagliata`, `rifiutata`, `tienila`, `esclusa`), [cosa] ciò che ha scelto, [frase] cosa aveva scritto.
+ */
+@Entity(tableName = "scelte", indices = [Index("dove", "scelta", "cosa"), Index("quando")])
+data class RigaScelta(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val quando: Long,
+    val dove: String,
+    val scelta: String,
+    val cosa: String,
+    val frase: String? = null,
+)
+
+@Dao
+interface TabellaScelte {
+    @Insert
+    suspend fun aggiungi(riga: RigaScelta): Long
+
+    @Query("SELECT * FROM scelte WHERE dove = :dove ORDER BY quando, id")
+    fun di(dove: String): Flow<List<RigaScelta>>
+
+    /** Una scelta si disfa: «Rimetti», o l'app che torna fra le quattro. */
+    @Query("DELETE FROM scelte WHERE dove = :dove AND scelta = :scelta AND cosa = :cosa")
+    suspend fun togli(dove: String, scelta: String, cosa: String)
+}
