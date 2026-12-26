@@ -1730,7 +1730,7 @@
     return p;
   }
 
-  // Tre stati (§5): statistiche, preview all'hover, carosello pinnato. La geometria MAI.
+  // Tre stati: statistiche, preview all'hover, carosello pinnato. La geometria MAI.
   // Timing (§5.1): apertura ~200ms, riga→riga con grace ~100ms, uscita con linger ~1s.
   const PREVIEW_OPEN_MS = 200;
   const PREVIEW_GRACE_MS = 100;
