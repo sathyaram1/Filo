@@ -101,7 +101,10 @@ test('le righe dei blocchi davanti ai messaggi: dispositivi, reti, timer, avvisi
 
 test('un comando di volume, Bluetooth o Wi-Fi scritto nel registro dichiara i nomi che porta, e la frase che li ripete (#2406)', () => {
   const ts = new Date().toISOString();
-  const azione = (nome, parametri, esito = { eseguita: true }) => ({ tipo: 'azione', id: 'x', ts, autore: 'utente', nome, parametri, esito });
+  // Come la scrive accaduti.js: `nomiDi` lo decide nomiNellAzione.
+  const azione = (nome, parametri, esito = { eseguita: true }) => ({
+    tipo: 'azione', id: 'x', ts, autore: 'utente', nome, parametri, esito, nomiDi: globalThis.SN_FILO_ACCADUTI.nomiNellAzione({ nome, parametri, esito }),
+  });
   const casi = [
     ['VOLUME', { programma: `Radio ${CODICE}`, muto: true }, undefined, 'dai nomi di chi suona e delle uscite audio'],
     ['VOLUME', { uscita: `Cassa ${CODICE}` }, undefined, 'dai nomi di chi suona e delle uscite audio'],
