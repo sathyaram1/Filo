@@ -55,3 +55,33 @@ test('un messaggio che non parla di soldi non aspetta un servizio dei cambi lent
     assert.equal(c.rates.INR, 100, 'il cambio di oggi, aspettato');
   }
 });
+
+// L'elenco delle valute è uno: quello che i conti scrivono, i prompt insegnano e i cambi di riserva portano fa aspettare
+// i cambi anche alla chat.
+test('ogni valuta che Filo sa scrivere o convertire è un messaggio di soldi', async () => {
+  const C = globalThis.SN_CALC;
+  for (const v of C.VALUTE) {
+    for (const s of [v.sigla, v.sigla.toLowerCase(), ...(v.simboli || []), v.insegna].filter(Boolean)) {
+      assert.ok(C.nominaValuta(`quanto fanno 50 ${s}?`), s);
+      if (/^\p{L}{2,}$/u.test(s) || s.length === 1) assert.ok(C.nominaValuta(`50${s}`), `50${s}`);
+    }
+  }
+  const sigle = new Set(C.VALUTE.map((v) => v.sigla));
+  delete archivio.sn_fx_rates;
+  const riserva = await Fx.get();
+  assert.deepEqual(Object.keys(riserva.rates).filter((s) => !sigle.has(s)), []);
+  for (const t of ['50 kr', '20 zł', '500 Kč', '3000 rubli', '10 real', '30 pesos', 'il cambio di oggi: tasso di cambio', '40 lei', '20 zlotych', 'dollari canadesi']) {
+    assert.ok(C.nominaValuta(t), t);
+  }
+  for (const t of ['metti il tema scuro', 'quanto è il mio peso ideale', 'quando gioca il Real Madrid', 'lei chi è?', 'come alzo la leva del cambio', 'krapfen ricetta', 'timer 10 minuti']) {
+    assert.ok(!C.nominaValuta(t), t);
+  }
+});
+
+test('i nomi insegnati a «Spiega» e «Approfondisci» vengono dallo stesso elenco', () => {
+  require(join(ROOT, 'src', 'shared', 'prompts.js'));
+  const nomi = globalThis.SN_CALC.nomiInsegnati();
+  assert.match(nomi, /rupie = INR, real = BRL/);
+  const fonte = readFileSync(join(ROOT, 'src', 'shared', 'prompts.js'), 'utf8');
+  assert.ok(!/rupie = INR/.test(fonte), 'un secondo elenco scritto a mano nei prompt');
+});
