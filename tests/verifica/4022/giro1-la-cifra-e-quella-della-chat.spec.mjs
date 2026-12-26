@@ -60,7 +60,6 @@ test('la parte fissa detta nelle Preferenze segue gli strumenti e coincide con l
     await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 20000 }).toBeGreaterThan(0);
     const veri = await mandati();
     const dopoIlMessaggio = await leggi();
-    console.log(JSON.stringify({ veri, dopoIlMessaggio }, null, 1));
     expect(Math.abs(dopoIlMessaggio.fissi - veri), 'la cifra detta è quella mandata').toBeLessThanOrEqual(1000);
   } finally {
     await app.evaluate(() => { if (globalThis.__vere) globalThis.SN_ACTION_TOOLS.definitions = globalThis.__vere; });
