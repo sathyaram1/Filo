@@ -138,7 +138,12 @@
   // ── Ogni altro sito (#3018 r1): blog, forum, social. Un nodo è «di commento» se una sua classe, il suo id o un suo
   // data-* nomina «comment»; moduli, titoli e contatori no. Il commento è il livello in cui quei nodi si ripetono.
   const SEL_GENERICO = '[class*="comment" i], [id*="comment" i], [data-e2e*="comment" i], [data-testid*="comment" i]';
-  const RE_ESCLUSO = /form|respond|composer|editor|input|count|header|title|link|button|toggle|icon|avatar|sort|filter|empty|loading|placeholder|widget|recent|more/i;
+  const RE_ESCLUSO = /form|respond|composer|editor|input|count|header|title|link|button|toggle|icon|avatar|sort|filter|empty|loading|placeholder|widget|recent|more|navig|pagin|pager|[-_]nav\b/i;
+  // Un nome che dice «i commenti» e non «un commento»: da solo, senza commenti dentro, non è un commento da leggere.
+  const RE_CONTENITORE = /comments|commenti(?![a-z])|commentaires|comment[-_]?(list|area|section|sezione|panel|tree|feed|stream|region)/i;
+  const RE_SINGOLO = /item|entry|single|body|text|content|card|row|level|bubble|node/i;
+  // Quello che la sezione vuota scrive al posto dei commenti.
+  const RE_NESSUNO = /^\W*((ancora |per ora )?(nessun|0) comment|(non ci sono|non c'è|there are no|no) (ancora |yet )?(nessun )?comment|no comments|(sii|be) (il|the) (primo|first))/i;
   const TAG_FUORI = /^(HTML|BODY|HEAD|SCRIPT|STYLE|NOSCRIPT|TEMPLATE|A|BUTTON|INPUT|TEXTAREA|SELECT|FORM|IMG|SVG|TIME|LABEL)$/i;
   const TAG_SENZA_TESTO = /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/i;
 
