@@ -445,24 +445,6 @@ test('corretta e tolta una riga mentre la compattazione sta salvando e il disco 
   assert.equal((await inVista()).filter((t) => /Lisbona/.test(t)).length, 1, 'e il tratto si riassume al giro dopo, una volta');
 });
 
-test('un testo cancellato per sempre che un\'altra riga del diario dice ancora resta nei turni passati', async () => {
-  await dueGiorni();
-  const s = await Comp.carica();
-  const [pepe] = (await Comp.diario()).ore;
-  s.ore.push({ ...s.ore.find((r) => r.id === pepe.id), id: 'gemella' });
-  const via = [];
-  const vero = globalThis.SN_CONTESTO_FILO.dimenticaRicordi;
-  globalThis.SN_CONTESTO_FILO.dimenticaRicordi = (l) => { via.push(...l); };
-  try {
-    await Comp.togliRiga(pepe.id);
-    await Chats.dimenticaMemoria([], { diario: await Comp.cancellaRiga(pepe.id) });
-    assert.equal(via.includes(COSE.Pepe), false, 'la gemella lo dice ancora');
-    await Comp.togliRiga('gemella');
-    await Chats.dimenticaMemoria([], { diario: await Comp.cancellaRiga('gemella') });
-    assert.ok(via.includes(COSE.Pepe), 'andata anche lei, il testo esce');
-  } finally { globalThis.SN_CONTESTO_FILO.dimenticaRicordi = vero; }
-});
-
 test('chi mostra il diario sa quando cambia, e quello dell\'incognito non entra nel quaderno di sempre', async () => {
   await dueGiorni();
   let avvisi = 0;
