@@ -116,7 +116,7 @@ async function chiedi(tm, tab, da, url, { fermo = async () => '' } = {}) {
 function costruisci({ tm, tab, da, url, foto, posto, fermo }) {
   const vista = tm._makeView(url, tab.partition, { alBuio: true });
   const wc = vista.webContents;
-  const v = { tm, tab, da, url, foto, posto, vista, wc, eventi: [], ascolti: [], arrivata: false, attesa: false, timer: [] };
+  const v = { tm, tab, da, url, foto, posto, vista, wc, eventi: [], ascolti: [], arrivata: false, cliccata: 0, attesa: false, timer: [] };
   const sessioni = new Map(tab._sessioni || []);
   sessioni.set(origineDi(posto.url), foto.sessione);
   nate.set(wc, { buio: true, sessioni, viste: new Set() });
