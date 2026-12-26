@@ -23,6 +23,12 @@ async function sito({ pagine = {}, lente = {}, inizio = '' } = {}) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(`<!doctype html><meta charset="utf-8"><title>titolo ${req.url}</title><link rel="icon" href="/icona-${req.url.slice(1).replace(/\W/g, '-')}.png"><body style="margin:0">${body}</body>`);
     };
+    if (req.method === 'POST') {
+      let corpo = '';
+      req.on('data', (c) => { corpo += c; });
+      req.on('end', () => html(`<h1 id="arrivato">ricevuto ${corpo}</h1>`));
+      return;
+    }
     // In coda al PNG il nome della pagina: ogni icona è diversa dalle altre.
     if (req.url.startsWith('/icona')) { res.writeHead(200, { 'Content-Type': 'image/png' }); res.end(Buffer.concat([PIXEL, Buffer.from(req.url)])); return; }
     if (req.url === '/favicon.ico') { res.writeHead(404); res.end(); return; }
