@@ -1,7 +1,6 @@
 // La tastiera su schermo (#1982): una finestra figlia per finestra madre che non prende mai il fuoco, così il campo in
 // cui l'utente scriveva lo tiene; i tasti li manda il main alla vista giusta con sendInputEvent. Disposizioni, misure e
-// impostazioni: src/shared/tastieraSchermo.js. Regole: patterns/la-tastiera-su-schermo-non-prende-il-fuoco.md
-
+// impostazioni: src/shared/tastieraSchermo.js.
 const { BrowserWindow, webContents: WebContents } = require('electron');
 const path = require('node:path');
 const { hideForTests } = require('./test-window-mode');
