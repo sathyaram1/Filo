@@ -2306,7 +2306,7 @@ if (isMain) {
       const ok = r.status === 0 && /OK: biglietto rilasciato/.test(String(r.stdout || ''));
       if (!ok) stopBeat(ROOT, { ticket });
       const motivo = ok ? '' : (String(r.stdout || '').match(/rilascio non riuscito \(([^)]{1,80})\)/) || [])[1] || `uscita ${r.status}`;
-      return { ok, motivo };
+      return { ok, motivo, ripresa: ok && /rilasciato per la ripresa/.test(String(r.stdout || '')) };
     };
     const esito = await veglia({
       fetta: Number.isFinite(fetta) && fetta >= 0 ? Math.min(fetta, FETTA_MS) : FETTA_MS,
