@@ -121,6 +121,15 @@ function puntaDelServer(cartella) {
   try { return execFileSync('git', ['rev-parse', 'refs/remotes/origin/main'], { cwd: cartella, encoding: 'utf8' }).trim(); } catch (_) { return ''; }
 }
 
+/** `sha` va in conflitto con main del server? La parte dell'app va su main solo se il server la può seguire. */
+export function vaInConflitto(cartella, sha) {
+  const radice = dirname(cartella);
+  gitEsito(radice, ['fetch', '--quiet', 'origin', '+refs/heads/main:refs/remotes/origin/main']);
+  const r = gitEsito(radice, ['merge-tree', '--write-tree', 'refs/remotes/origin/main', sha]);
+  // Coi conflitti git esce 1 e stampa lo stesso l'albero; un errore non lo stampa.
+  return !r.ok && /^[0-9a-f]{40}/.test(r.out);
+}
+
 function deployDaGitHub(cartella) {
   return gitEsito(cartella, ['cat-file', '-e', 'refs/remotes/origin/main:.github/workflows/deploy.yml']).ok;
 }
