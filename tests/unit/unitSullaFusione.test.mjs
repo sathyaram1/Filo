@@ -739,7 +739,7 @@ test('#3036 prova vera: registro ed elenco in conflitto insieme si uniscono tutt
   }
 });
 
-test('#2959.1: la prova unisce il registro solo quando lo decide la regola condivisa, la stessa che chiama la fila del server', () => {
+test('#2959.1: la prova unisce il registro solo quando lo decide la regola condivisa, la stessa che chiama il server', () => {
   const NF = globalThis.SN_NOVITA_FUSIONE;
   const vera = NF.decidiUnione;
   const chieste = [];
