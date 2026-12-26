@@ -749,7 +749,7 @@ describe('il tetto di costo di un compito', () => {
     assert.deepEqual(finito, { uscita: USCITA_FINITO, testo: TESTO_FINITO });
   });
 
-  test('le istruzioni di chi guida il giro dicono di fermare il worker oltre il tetto, e con cosa', async () => {
+  test('il gancio di chi guida il giro dice di fermare il worker oltre il tetto, e con cosa', async () => {
     const { AL_POSTO_VIVO } = await import('../../scripts/lib/orchestratore-cieco.mjs');
     assert.match(AL_POSTO_VIVO, /oltre il tetto di costo\): se ti dice di fermare il worker fermalo con TaskStop/);
   });
