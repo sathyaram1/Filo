@@ -110,9 +110,9 @@ describe('il salvataggio automatico', () => {
       assert.match(r.stdout, /tests\/chiave\.mjs \(una chiave di accesso/, nome);
       assert.ok(!storiaSuOrigin(s).includes(v), `${nome} è arrivata sul repo pubblico`);
     }
-    const p = pem();
-    for (const testo of [p, JSON.stringify({ private_key: p })]) {
-      assert.match(salva(s, 'tests/chiave.mjs', testo).stdout, /una chiave privata/);
+    for (const [nome, fa] of Object.entries(PRIVATE)) {
+      const p = fa();
+      for (const testo of [p, JSON.stringify({ private_key: p })]) assert.match(salva(s, 'tests/chiave.mjs', testo).stdout, /una chiave privata/, nome);
     }
     writeFileSync(join(s.work, 'uscita.txt'), Buffer.from(`\ufeff${s.ticket}\r\n`, 'utf16le'));
     assert.match(salva(s, 'tests/chiave.mjs', 'export {};\n').stdout, /uscita\.txt \(il biglietto/);
