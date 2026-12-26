@@ -345,7 +345,7 @@ test('il motivo del correttore: «nessuno» con la punteggiatura, virgolette di 
   const file = (s) => R.leggiMotivoCorrettore(s).motivo.file;
   for (const s of ['conflitto: nessuno;', 'conflitto: "nessuno"', 'conflitto: nessuno.', 'conflitto: «nessuno»']) assert.deepEqual(file(s), [], s);
   for (const s of ["conflitto: 'src/shared/patchNotes.js'", 'conflitto: “src/shared/patchNotes.js”', 'conflitto: ‘src/shared/patchNotes.js’']) {
-    assert.equal(R.giroDopoRiallineamento([], { conflitti: file(s) }).giro, 'nessuno', s);
+    assert.equal(R.giroDopoRiallineamento(file(s)).giro, 'nessuno', s);
   }
   assert.deepEqual(file('conflitto: "a, b.js", c.js'), ['a, b.js', 'c.js']);
   assert.deepEqual(file('conflitto: src\\shared\\patchNotes.js'), ['src/shared/patchNotes.js']);
