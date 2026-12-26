@@ -810,6 +810,7 @@ test('emit: un ruolo che col payload già fuori passa ancora la soglia esce inte
 
   // Il ruolo dopo non eredita il file di quello prima, e un ruolo che sta in stampa non porta il rimando. Il ruolo è
   // finto e corto: quello vero cresce fino alla soglia e farebbe rossa la prova per un altro motivo (#2051).
+  ruoliVeri([]);
   writeFileSync(resolve(TMP, 'routines', 'roles', 'resolver.md'), '# Ruolo: resolver\n\nUn ruolo corto, che sta in stampa.\n');
   const dopo = JSON.parse(stampa({ role: 'new-work', id: 'n', num: '#5' }, { feedback: { text: 'Un difetto.' } }));
   // Lo stesso file resta, per chi lo rilegge dopo una compattazione (#2792), ma col ruolo nuovo.
