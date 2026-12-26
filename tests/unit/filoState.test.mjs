@@ -96,13 +96,11 @@ test('le istruzioni fisse non danno per attuale una sezione che lo stato dice di
     .filter((s) => /rileggilo con computer\(stato\)/.test(s.testo)).map((s) => s.chiave);
   assert.deepEqual(daRileggere.sort(), ['SISTEMA', 'USO DELLA SETTIMANA']);
   const riga = globalThis.SN_CONST.PROMPTS.filoChatStatic().split('\n').find((r) => r.startsWith('Com\'è adesso lo dice lo STATO'));
-  const [, attuali] = /lo STATO \(([^)]*)\)/.exec(riga);
-  const [, poi] = riga.split(/ no: sono l'ultima lettura/).length === 2 ? [null, riga.slice(attuali.length)] : [null, ''];
+  const [, attuali, rileggere] = /^(.*)Per un dato di (.*) prima rileggi con computer\(stato\)/.exec(riga) || [];
   for (const chiave of daRileggere) {
     assert.ok(!attuali.includes(chiave), `${chiave} è fra le cose di adesso`);
-    assert.ok(poi.includes(chiave), `${chiave} non è fra le cose da rileggere`);
+    assert.ok(rileggere.includes(chiave), `${chiave} non è fra le cose da rileggere`);
   }
-  assert.match(riga, /prima rileggilo con computer\(stato\)/);
 });
 
 // #868 — la home e il creatore di lezioni non hanno il filo davanti: ricevono gli ultimi messaggi, e il taglio si dichiara.
