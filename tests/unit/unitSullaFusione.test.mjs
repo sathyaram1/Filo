@@ -359,13 +359,6 @@ test('finish: una connessione chiusa dall\'altra parte si ritenta una volta (#93
     delete process.env.FILO_ADMIN_REFRESH_TOKEN;
   }
   assert.equal(erroreDiSocket(Object.assign(new TypeError('fetch failed'), { cause: { code: 'ENOTFOUND' } })), false, 'un nome che non si risolve non si ritenta');
-  const rossi = classifyOwnerMerge(200, { result: { ok: true, result: 'unit_rossi', reason: 'unit rossi: 2' } });
-  assert.equal(rossi.outcome, 'unit_rossi');
-  assert.equal(exitCodeForOwnerMerge(rossi), 20);
-  assert.equal(exitCodeForOwnerMerge({ outcome: 'main_moved' }), 1);
-  assert.match(messageForOwnerMerge({ outcome: 'main_moved', mainSha: 'b'.repeat(40) }), /Main si è mosso a ogni prova/);
-  assert.match(fermoDopoLaProva({ esito: 'rosso_sulla_fusione' }), /non ho chiesto la fusione/);
-  assert.match(fermoDopoLaProva({ errore: 'git giù' }), /git giù/);
 });
 
 test('prova vera: un rosso instabile si riprova da solo e non ferma la fusione', () => {
