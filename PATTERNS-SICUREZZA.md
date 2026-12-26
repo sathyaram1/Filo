@@ -12,7 +12,7 @@ dentro un sito. Stessa forma di [`PATTERNS.md`](PATTERNS.md), che dice anche com
 - **[Una conferma su un sito sta fuori dal suo documento](patterns/una-conferma-su-un-sito-sta-fuori-dal-suo-documento.md)** — La disegna il main; un dato dell'utente parte solo quando lui lo sceglie.
 - **[Un avviso su una pagina non sta dentro la pagina](patterns/un-avviso-su-una-pagina-non-sta-dentro-la-pagina.md)** — Una vista che copre la scheda, con lo stato nel main.
 - **[Una chiamata che spende parte da un gesto vero](patterns/una-chiamata-che-spende-parte-da-un-gesto-vero.md)** — Lo chiede a `SN_GESTO`: un gesto paga una chiamata sola, sulla cosa toccata.
-- **[Un clic vero dato a una pagina è un gesto regalato](patterns/un-clic-vero-dato-a-una-pagina-e-un-gesto-regalato.md)** — `sendInputEvent` e `executeJavaScript(…, true)` li decide il main, solo dove serve.
+- **[Un clic vero dato a una pagina è un gesto regalato](patterns/un-clic-vero-dato-a-una-pagina-e-un-gesto-regalato.md)** — `sendInputEvent` lo decide il main, solo dove serve; `executeJavaScript(…, true)` mai.
 - **[Un permesso si concede col verbo stretto: `read` è anche `list`](patterns/un-permesso-si-concede-col-verbo-stretto-read-e-anche-list.md)** — `get` e `create`, mai `read` e `write`: regalano elenco e sovrascrittura.
 - **[Una credenziale si manda all'indirizzo esatto, non all'host](patterns/una-credenziale-si-manda-all-indirizzo-esatto-non-all-host.md)** — Si confronta la risorsa intera, bucket compreso, parsando l'URL.
 - **[Un file del computer in una scheda vive in una sessione sua](patterns/un-file-del-computer-in-una-scheda-vive-in-una-sessione-sua.md)** — Senza rete, e legge solo la cartella del file aperto.
