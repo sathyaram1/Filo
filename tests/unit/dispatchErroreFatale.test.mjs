@@ -33,8 +33,8 @@ function fintoServer() {
   return new Promise((r) => srv.listen(0, '127.0.0.1', () => r({ srv, port: srv.address().port })));
 }
 
-/** Il giro col biglietto, coi testi dei ruoli presi da una copia a cui mancano i pezzi `tolti`. */
-async function giroSenza(tolti) {
+/** Il giro col biglietto, coi testi dei ruoli presi da una copia a cui mancano i pezzi `tolti`; `halt` ne sostituisce il testo. */
+async function giroSenza(tolti, halt) {
   const { srv, port } = await fintoServer();
   const casa = cartellaTemporanea('filo-fatale-');
   try {
