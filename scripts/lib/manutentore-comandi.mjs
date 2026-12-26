@@ -134,7 +134,7 @@ export const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <bigliet
   priorita <N> <0|1|2|3> [--fermo "<su cosa>"] | attesa <B> <A|C-12> [--togli] | pacchetto <N,M,…> [--server]
   ${USO_COMPITO}
                                            (istruzioni da stdin; data senza zona in ora italiana; risponde con l'id C-n)
-  nota <N> - | sblocca <N> [nota] | archivia <N> <originale>
+  nota <N> - | sblocca <N> [nota] | archivia <N> <originale>   (nota e sblocca fanno ripartire un lavoro fermo su un guasto o su una domanda per te; archivia: solo un doppione mai cominciato)
   taccuino | taccuino scrivi - --versione <V> | taccuino sezione <nome> - --versione <V>
   indicazione "<testo>" | indicazione togli <id>   (con la chiave; --owner: dal canale dell'owner, il suo token a mano da stdin)
   sveglia-tra <minuti> [--perche "…"] | sveglia-togli | segnali-letti
