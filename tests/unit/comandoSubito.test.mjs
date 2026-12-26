@@ -49,6 +49,15 @@ test('i ricordi: un no sicuro li ferma, anche se sono già arrivati; il dubbio e
   assert.ok(Date.now() - t0 < 1500);
 });
 
+test('#3760: quante cose chiede il messaggio lo dice la corsia; spenta, caduta o appesa non lo dice e non ferma il turno', async () => {
+  const cose = { parole: 0.01, almeno: { 2: 0.99, 3: 0.01, 4: 0.01 } };
+  assert.deepEqual(await crea(fra(20, { cose })).cose(), cose);
+  for (const corsia of [null, Promise.resolve(null), Promise.resolve({ chiamata: null })]) assert.equal(await crea(corsia).cose(), null);
+  const t0 = Date.now();
+  assert.equal(await crea(new Promise(() => {})).cose(), null);
+  assert.ok(Date.now() - t0 < 1500);
+});
+
 test('la ricerca non parte se la corsia ha già detto che non serve', async () => {
   let cercate = 0;
   const cerca = async () => { cercate += 1; return ['x']; };
