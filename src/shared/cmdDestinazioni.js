@@ -355,10 +355,13 @@
     if (prog === 'cp' || prog === 'mv' || prog === 'ln' || prog === 'install') {
       // cp del Mac (e di BSD) di una cartella con la barra in coda copia il contenuto, non la cartella.
       const contenuto = !c.win && c.maiuscole && prog === 'cp' ? (s) => /\/$/.test(s) : null;
-      const opz = { maiDentro: r.maiDentro, intero: r.intero, contenuto };
-      if (r.target != null) return posa(r.ops, r.target, c, { ...opz, ...qui });
-      if (prog === 'ln' && r.ops.length === 1) return posa(r.ops, '.', c, qui);
-      return r.ops.length < 2 ? [] : posa(r.ops.slice(0, -1), r.ops[r.ops.length - 1], c, opz);
+      return lettureposix(prog, testi, c).flatMap((r) => {
+        if (prog === 'install' && r.cartelle) return [];
+        const opz = { maiDentro: r.maiDentro, intero: r.intero, contenuto };
+        if (r.target != null) return posa(r.ops, r.target, c, { ...opz, ...qui });
+        if (prog === 'ln' && r.ops.length === 1) return posa(r.ops, '.', c, qui);
+        return r.ops.length < 2 ? [] : posa(r.ops.slice(0, -1), r.ops[r.ops.length - 1], c, opz);
+      });
     }
     if (prog === 'rsync' || prog === 'scp') {
       const ops = operandiConRete(testi, prog === 'rsync' ? RSYNC_CON_VALORE : /^-[PiFloScJDX]$/);
