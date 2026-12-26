@@ -495,7 +495,7 @@
     },
     CANCELLA_MEMORIA: {
       via: ['memoria', 'cancella_tutto'],
-      description: 'cancella tutta la memoria.',
+      description: 'cancella tutta la memoria, diario compreso.',
       properties: {}, required: [],
     },
 
