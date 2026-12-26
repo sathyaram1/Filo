@@ -600,7 +600,7 @@ function programmi(prima, dopo, { nuclei = os.cpus().length || 1, escludi = new 
 
 function comando(file, args, ms = 8000) {
   return new Promise((risolvi) => {
-    execFile(file, args, { timeout: ms, encoding: 'utf8', env: { ...process.env, LC_ALL: 'C.UTF-8' } }, (e, out, err) => {
+    execFile(file, args, { timeout: ms, encoding: 'utf8', windowsHide: true, env: { ...process.env, LC_ALL: 'C.UTF-8' } }, (e, out, err) => {
       risolvi({ ok: !e, manca: !!(e && e.code === 'ENOENT'), uscita: String(out || ''), errore: String(err || '') });
     });
   });
