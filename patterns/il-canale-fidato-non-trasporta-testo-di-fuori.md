@@ -6,7 +6,7 @@
 file, uscita di un comando, titoli, etichette, un altro utente) viaggia a parte, imbustato da `SN_ESTERNO` e dichiarato
 come dati.
 
-- Nessuna busta scritta a mano. Se il modulo manca ci si ferma con un errore, non si prosegue senza.
+- Nessuna busta scritta a mano. Se il modulo manca ci si ferma con un errore.
 - Vale per ogni agente e per ogni strada gemella, anche per il modello che fa da guardia.
 - La busta non riscrive il contenuto: la pulizia tocca solo ciò che forgia la struttura.
 - Un testo che un utente scrive e un altro riceve passa prima da una funzione del server che lo ripulisce.
