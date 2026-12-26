@@ -106,7 +106,7 @@ const indicizza = (app) => app.evaluate(() => globalThis.SN_RICORDI_FILO.complet
 const conRicordi = (t) => t.includes('RICORDI DAL FILO (ripescati');
 const tratti = (t) => t.slice(t.indexOf('RICORDI DAL FILO (ripescati')).split('Da Filo:')[0];
 
-test('saldo, computer e vettori muti per cinque secondi: il modello della chat viene chiamato entro 300 ms dall\'invio', async ({ app }) => {
+test('saldo, computer, vettori e cambi muti per cinque secondi:il modello della chat viene chiamato entro 300 ms dall\'invio', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await home(app);
   await semina(app, VECCHIE);
