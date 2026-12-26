@@ -82,7 +82,7 @@ async function modelli(app, { url = '', cerca, insiste = false }) {
       if (!aiuto && !onDelta) return { ...base, text: JSON.stringify({ text: '', actions: [], message: '', suggestions: [] }) };
       visti.turni.push(testi);
       const ultimo = aiuto ? testi[testi.length - 1] : tool[tool.length - 1] || '';
-      const arrivati = ultimo.includes('Commenti raccolti') || ultimo.includes('non riuscita');
+      const arrivati = insiste ? ultimo.includes('limite di raccolte') : ultimo.includes('Commenti raccolti') || ultimo.includes('non è riuscita');
       if (aiuto) {
         return { ...base, text: JSON.stringify(arrivati ? { text: `I critici: ${trovato(ultimo)}.`, status: 'done' } : { action: 'commenti', domanda: DOMANDA }) };
       }
