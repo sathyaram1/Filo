@@ -41,6 +41,7 @@ import red.filo.app.comune.contratti.CHIEDI_A_FILO
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.CosaTrascinabile
 import red.filo.app.comune.contratti.Disfa
+import red.filo.app.comune.contratti.Icona
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.VoceDiMenu
 
