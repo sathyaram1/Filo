@@ -71,6 +71,8 @@ fun Barra(
     LaunchedEffect(contenuto.testo) { bozza.contenuto.value.testo.let { if (it != valore.text) valore = it.colCursoreInFondo() } }
     val fuoco = remember { FocusRequester() }
     var scrive by remember { mutableStateOf(false) }
+    val ambiente = LocalAmbiente.current
+    var dove by remember { mutableStateOf(Rect.Zero) }
     val (ricevente, sopra) = riceve { bozza.allega(it.allegato) }
     val piena = contenuto.testo.isNotBlank() || contenuto.allegati.isNotEmpty()
     val forma = RoundedCornerShape(28.dp)
