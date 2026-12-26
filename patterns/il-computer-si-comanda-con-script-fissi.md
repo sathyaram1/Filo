@@ -12,4 +12,5 @@
 
 **Perché.** Un nome di rete dentro uno script è codice che scrive qualcun altro.
 
-**Quando.** Si aggiunge un comando al sistema operativo. Gli script di Windows li prova solo GitHub.
+**Quando.** Si aggiunge un comando al sistema operativo. Gli script di Windows li controlla solo GitHub, che
+li legge e li compila ma non li esegue.
