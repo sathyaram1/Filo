@@ -186,6 +186,7 @@ export function ultimoPasso(righe) {
     passo,
     modello,
     attesa,
+    rigaMs,
   };
 }
 
