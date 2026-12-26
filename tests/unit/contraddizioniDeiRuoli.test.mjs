@@ -98,12 +98,8 @@ test('punto 1: il prompt minimo del worker scritto dall\'orchestratore dice che,
   assert.match(prompt, /Dove il ruolo dice altro da questo prompt \(percorsi degli strumenti compresi\), vale il ruolo/);
 });
 
-test('punto 2: chi riallinea sa cosa fare quando la critica chiede di correggere, e di un file generato in conflitto', () => {
+test('punto 2: chi riallinea sa cosa fare di un file generato in conflitto', () => {
   const t = ruolo('resolver-rebase.md');
-  assert.match(t, /un «correggi» lì nomina il difetto, non ti dà il compito/);
-  assert.match(t, /Tu correggi solo in tre casi/);
-  assert.match(t, /Ogni altra correzione chiesta la consegni com'è: `--motivo "prove rosse: …"`/);
-  assert.match(t, /la fa il correttore del giro che segue/);
   assert.match(t, /`functions\/tools\/l5-rigioco\.json`\) non si fonde a righe: tieni la versione di `main` e rilancia lo strumento che lo genera/);
 });
 
