@@ -155,7 +155,17 @@ test('una bozza che sembra contenere un segreto aspetta l\'invio, anche scritta 
     assert.equal(await b.bozze.prepara(b.scheda, t), false, t);
   }
   assert.equal(b.letture.length, 0);
-  for (const t of ['tema scuro', 'timer 10 minuti', 'sveglia alle 7:30', 'apri wikipedia.org', 'che sito di ricette mi avevi consigliato?', 'zoom al 150%', 'nel 2026 quando cade pasqua']) {
+  for (const t of ['tema scuro', 'timer 10 minuti', 'sveglia alle 7:30', 'apri wikipedia.org', 'che sito di ricette mi avevi consigliato?', 'zoom al 150%', 'nel 2026 quando cade pasqua',
+    'quanti passi ho fatto', 'passa alla scheda dopo', 'scrivi al sig. Rossi', 'la segreteria del comune', 'quanto costa il ticket sanitario',
+    'apri il router', 'login al sito delle poste']) {
     assert.equal(Bozza.sembraSegreto(t), false, t);
   }
+});
+
+test('ogni nome che i dati riservati conoscono ferma anche la bozza', () => {
+  const P = globalThis.SN_PAVIMENTO;
+  const parole = (s) => s.split('|').filter((x) => /^[\p{L}\d]+$/u.test(x));
+  const nomi = new Set([P.NOME_DEL_TITOLO, P.NOMI_CVV, P.CVV_ALTRE_LINGUE, P.NOMI_DEL_PIN, globalThis.SN_GUARDIANO_STATICO.NOME_CODICE, globalThis.SN_URL_EXFIL.PRESENTA.codice].flatMap(parole));
+  assert.ok(nomi.size > 10, [...nomi].join(' '));
+  for (const n of nomi) assert.equal(Bozza.sembraSegreto(`${n} gatto`), true, n);
 });
