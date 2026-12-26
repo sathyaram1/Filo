@@ -55,7 +55,7 @@ function lineaServer(ramo, sha) {
  */
 export function rigaRiallineamentoInvariato({ dal, punta }) {
   const [a, b] = [soloSha(dal).toLowerCase(), soloSha(punta).toLowerCase()];
-  return a.length === 40 && a === b ? `Riallineamento senza modifiche: la punta è ancora il commit verificato ${b}.` : '';
+  return a.length === 40 && a === b ? `Riallineamento senza modifiche nell'app: la punta è ancora il commit verificato ${b}.` : '';
 }
 
 /** Il report, con quella riga in testa se il riallineamento non ha cambiato niente. PURA. */
