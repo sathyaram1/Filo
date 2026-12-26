@@ -102,12 +102,15 @@
       if (!/^-[A-Za-z]/.test(t)) { posizionali.push(t); continue; }
       const legato = valoreDuePunti(t);
       const valore = () => (legato != null ? legato : testi[++i]);
+      // `-WhatIf: $false`: dopo i due punti il valore è la parola dopo, anche per un interruttore.
+      const acceso = () => (t.endsWith(':') ? valore() : legato);
       if (parametro(t, 'destination', 1)) r.dest = valore();
       else if (parametro(t, 'literalpath', 1) || parametro(t, 'path', 1)) r.sorgenti.push(...String(valore() || '').split(','));
-      else if (parametro(t, 'whatif', 1)) r.prova = legato == null || /^\$true$/i.test(legato);
-      else if (!PS_INTERRUTTORI.some((n) => parametro(t, n, 2))) {
+      else if (parametro(t, 'whatif', 1)) { const v = acceso(); r.prova = v == null ? !t.endsWith(':') : /^\$true$/i.test(v); }
+      else if (PS_INTERRUTTORI.some((n) => parametro(t, n, 2))) acceso();
+      else {
         r.ignoto = true;
-        if (PS_CON_VALORE.some((n) => parametro(t, n, 2))) valore();
+        if (comunePs(t) || PS_CON_VALORE.some((n) => parametro(t, n, 2))) valore();
       }
     }
     for (const p of posizionali) {
