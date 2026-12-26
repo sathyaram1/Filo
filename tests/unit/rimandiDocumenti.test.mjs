@@ -62,7 +62,7 @@ test('ogni rimando «documento § sezione» trova la sezione', () => {
       // Un titolo si cita anche accorciato («§ Mac»): basta che la prima parola piena stia in un titolo.
       const trovata = numero
         ? noti.get(doc).some((s) => new RegExp(`^${numero[0].replace(/\./g, '\\.')}(?![\\da-z])`).test(s))
-        : noti.get(doc).some((s) => parole(s).includes(parole(resto).find((p) => p.length > 2)));
+        : noti.get(doc).some((s) => parole(s).includes(piena));
       if (!trovata) rotti.push(`${f}: ${nome} § ${resto.slice(0, 40)}`);
     }
   }
