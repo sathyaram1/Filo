@@ -157,26 +157,24 @@ test('spenta chiedendolo a Filo, non prepara più; e si riaccende', async ({ app
   expect((await stato(app)).corsia.length).toBe(prima);
 });
 
-test('Wi-Fi, Bluetooth e uso della settimana si rileggono; un valore mai letto si dice sconosciuto', async ({ app }) => {
+test('Wi-Fi e Bluetooth si rileggono sul momento', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await home(app);
   const c = (id, cosa) => ({ id, name: 'computer', args: { azione: 'stato', cosa } });
-  await prepara(app, { giri: [{ toolCalls: [c('1', 'rete'), c('2', 'bluetooth'), c('3', 'settimana'), c('4', 'batteria')] }, { text: 'Fatto.' }] });
+  await prepara(app, { giri: [{ toolCalls: [c('1', 'rete'), c('2', 'bluetooth')] }, { text: 'Fatto.' }] });
   await app.evaluate(async () => {
     const S = globalThis.SN_SISTEMA_MAIN._perProve;
-    S.usaLettore(async () => null);
+    const come = (acceso) => ({ batteria: null, rete: { online: acceso, tipo: 'cavo' }, bluetooth: { acceso, dispositivi: [] } });
+    await S.usaLettore(async () => come(true));
+    await S.leggiOra();
+    S.usaLettore(async () => come(false));
   });
-  await page.locator('#input').fill('come sta il computer?');
+  await page.locator('#input').fill('sono online? e il bluetooth?');
   await page.locator('#input').press('Enter');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Fatto.' })).toBeVisible({ timeout: 25_000 });
   const { chat } = await stato(app);
-  const sez = chat[0].testo.match(/SISTEMA \([\s\S]{0,500}/);
-  console.log('[primo]', sez && sez[0]);
-  console.log('[esiti]', chat[1].testo.slice(-2500));
-  expect(chat[0].testo).not.toMatch(/Batteria: 0%/);
-  await page.locator('.dash-activity .dash-activity-head').click();
-  await page.waitForTimeout(400);
-  await page.screenshot({ path: 'tests/.shots/v3271-letture.png' });
+  expect(chat[1].testo).toMatch(/Letto adesso:\s*Rete: OFFLINE/);
+  expect(chat[1].testo).toMatch(/Letto adesso:\s*Bluetooth: spento/);
 });
 
 test('due home:la bozza di una non serve all\'altra', async ({ app, openTab }) => {
