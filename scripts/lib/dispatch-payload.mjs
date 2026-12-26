@@ -33,7 +33,7 @@ const ROLE_FILE = {
   halt: 'halt.md',
   // Il compito senza feedback (#1153): un ruolo solo, il testo del compito arriva dal server.
   compito: 'compito.md',
-  // Il manutentore acceso dal pacemaker (SPEC-MANUTENTORE § 4): niente feedback, il contesto piccolo dal server.
+  // Il manutentore acceso dal pacemaker: niente feedback, il contesto piccolo dal server.
   manutentore: 'manutentore.md',
   // La perizia di un feedback non fidato (#2337): classe, unioni e file, e nient'altro.
   perizia: 'perizia.md',
