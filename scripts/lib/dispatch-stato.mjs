@@ -315,6 +315,7 @@ export function esitoRiallineamento(confronto, motivo) {
   const elenco = (l) => `${l.slice(0, 5).join(', ')}${l.length > 5 ? ', …' : ''}`;
   const righe = [giro === 'nessuno'
     ? `Le modifiche del lavoro sono rimaste uguali${confronto.file.length ? ` (cambiati solo file di servizio: ${elenco(confronto.file)})` : ''}: niente giro nuovo di verifica, il lavoro torna alla fusione.`
+    : codice.every((f) => (confronto.conflitti || []).includes(f)) ? `Conflitti risolti in ${elenco(codice)}: se le modifiche del lavoro sono rimaste uguali torna alla fusione, se no alla verifica. Lo decide il server.`
     : `Il riallineamento cambia ${codice.length === 1 ? 'un file di codice' : `${codice.length} file di codice`} (${elenco(codice)}): serve la verifica intera.`];
   const dichiarati = motivo && Array.isArray(motivo.file) ? motivo.file : [];
   const taciuti = motivo && motivo.tipo === 'conflitto' ? (confronto.conflitti || []).filter((f) => !dichiarati.includes(f)) : [];
