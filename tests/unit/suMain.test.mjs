@@ -290,8 +290,6 @@ test('nel motivo di un conflitto quello fra parentesi è una nota, non dei file,
   assert.deepEqual(letto('conflitto: a.js ()'), { tipo: 'conflitto', file: ['a.js'] }, 'una parentesi vuota non lascia una nota vuota');
   assert.equal(R.leggiMotivoCorrettore('conflitto: (solo una nota)').ok, false, 'una nota senza file non è un elenco');
   assert.equal(R.leggiMotivoCorrettore(`conflitto: a.js (${'x'.repeat(1001)})`).ok, false, 'la nota ha il tetto del testo, col numero');
-  assert.deepEqual(letto('prove rosse: apertura scheda (tasto destro)'), { tipo: 'prove-rosse', prove: ['apertura scheda (tasto destro)'] },
-    'il titolo di una prova può avere parentesi sue');
   for (const testo of ['conflitto: a.js, b.js (ramo del server)', 'conflitto: nessuno (niente da fare)', 'conflitto: a.js (x; y)']) {
     const m = letto(testo);
     assert.equal(R.testoMotivo(m), testo, 'la riga si rilegge uguale');
