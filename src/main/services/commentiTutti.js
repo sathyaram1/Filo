@@ -274,7 +274,7 @@ async function raccogli(url, { wc, incognito, analizza, segnale, avanzamento }) 
     url: copia.url || url, dichiarati: R().numeroVoti(copia.totale) || R().numeroVoti(qui && qui.totale), fonte: scheda ? 'scheda' : 'copia', riservata: con || scheda,
     motivo: copia.errore ? `${copia.dettaglio}: ho solo ${daScheda ? 'quello che era già caricato' : 'quelli già caricati'} nella scheda`
       : copia.motivo || (tutti.length > massimo ? 'sono troppi per leggerli tutti' : ''),
-    senzaAccessi: !con && !copia.errore, ripiego: !!copia.errore, riquadro: !!copia.riquadro, schedaMuta: !!(qui && qui.muta),
+    senzaAccessi: !!copia.anonima, altroveSenza: !!copia.altroveSenza, ripiego: !!copia.errore, riquadro: !!copia.riquadro, schedaMuta: !!(qui && qui.muta),
   };
 }
 
