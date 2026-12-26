@@ -402,8 +402,11 @@ all'owner, il freno.
   dall'owner a catena pulita non aspettano, li decide la regola del server, #3224) va a 1
   con `posto1 { motivo: 'fermo', su, causa, rientra: true, dalMs }`; i suoi file restano liberi. Caduto il motivo il
   pacemaker lo rimette a 2 (anche a fila spenta, senza tetto: `filaDal` non cambia, torna al suo posto). Chi torna da
-  un'approvazione con un ramo prende un fermo di processo «da controllare che serva ancora»: riparte (riallineamento
-  compreso) quando il manutentore lo sblocca. Un fermo scritto a mano (`priorita N 1 --fermo`) non rientra da solo; una
+  un'approvazione decisa con un sì (dell'owner, del manutentore o della regola del server) prosegue subito (#3418). Chi
+  ne torna con un ramo e senza un sì (scaduta, rifiutata, ramo cambiato) prende un fermo di processo fidato «da
+  controllare che serva ancora», che sveglia il manutentore col segnale `domanda_processo`: riparte (riallineamento
+  compreso) quando lui lo sblocca. Conta l'ultima cosa successa dopo il fermo: un sì di prima non copre una richiesta o
+  una bocciatura arrivata dopo. Un fermo scritto a mano (`priorita N 1 --fermo`) non rientra da solo; una
   3 resta 3.
 - **Fila corta, unioni, quanto manca, incagliati** (§ 2.8-2.11). Lo stato dice la fila corta (posti liberi e nessuno
   che parte) coi feedback a 1 da giudicare, i fermi della fila con l'età, e per ogni lavoro quanti ne ha davanti e i

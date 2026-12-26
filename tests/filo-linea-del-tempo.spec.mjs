@@ -264,7 +264,7 @@ test('dalla pagina Sicurezza «Cancella oggi» dice quante pagine sono e le togl
   await expect(page.locator('#sec-visite-oggi')).toHaveText('Cancella oggi');
   await page.screenshot({ path: 'tests/.shots/filo-866-sicurezza.png', fullPage: true }).catch(() => {});
   await page.locator('#sec-visite-oggi').click();
-  await expect.poll(() => confirmText(page), { timeout: 10_000 }).toContain('le 2 pagine visitate oggi');
+  await expect.poll(() => confirmText(page), { timeout: 10_000 }).toContain('le 2 pagine visitate di oggi');
   await clickConfirm(page, 'ok');
   await expect(page.locator('#sec-visite-hint')).toHaveText('Cancellate 2 pagine visitate');
   const testo = leggiFilo(userData);

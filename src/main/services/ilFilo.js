@@ -6,7 +6,7 @@
 
 const fsp = require('node:fs/promises');
 const path = require('node:path');
-const { perRiga } = require('./leggiARighe');
+const { perRiga, blocchi } = require('./leggiARighe');
 const { MISURA, taglia } = require('./misurePagine');
 const Atomica = require('./scritturaAtomica');
 
@@ -19,6 +19,7 @@ const FILE_SCHEDE_ENTRATE = 'schede-chiuse-entrate';
 const MARGINE_SCHEDA_MS = 2 * 60 * 1000;
 // Oltre questa misura il file si fa notare una volta per avvio, con la strada per alleggerirlo (#1525): non è un tetto.
 const SOGLIA_AVVISO = 256 * 1024 * 1024;
+const BLOCCO = 1 << 20;
 // Il filo che non si legge lo dice; ogni richiesta riprova, ma l'avviso non torna a ogni pagina aperta.
 const RIPETI_ILLEGGIBILE_MS = 10 * 60 * 1000;
 const CANCELLA_PAGINE_URL = 'filo://security/security.html#cancella-pagine';
@@ -88,11 +89,24 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     return id;
   }
 
-  async function scriviInCoda(testo) {
+  // Un filo importato può non stare in una stringa sola (#1525.1): le sue righe si compongono un blocco alla volta.
+  function* righeABlocchi(eventi) {
+    let blocco = '';
+    for (const ev of eventi) {
+      blocco += E().riga(ev);
+      if (blocco.length < BLOCCO) continue;
+      yield blocco;
+      blocco = '';
+    }
+    if (blocco) yield blocco;
+  }
+
+  async function scriviInCoda(pezzi) {
     await fsp.mkdir(dir(), { recursive: true });
     const fh = await fsp.open(fileEventi(), 'a');
     try {
-      await fh.appendFile(testo, 'utf8');
+      // Fermata a metà, le righe già scritte restano: una seconda copia, dallo stesso id, alla lettura si salta.
+      for (const p of pezzi) await fh.appendFile(p, 'utf8');
       // Chi chiude l'app di colpo, o resta senza corrente, ritrova quello che era già scritto.
       await fh.datasync().catch(() => {});
     } finally { await fh.close(); }
@@ -180,7 +194,7 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     } catch (e) { if (e.code !== 'ENOENT') throw e; }
     if (scartate) console.warn(`[Filo] filo: ${scartate} righe illeggibili saltate`);
     // Una riga lasciata a metà da un guasto non deve incollarsi all'evento che arriva dopo.
-    if (!aCapo) await scriviInCoda('\n');
+    if (!aCapo) await scriviInCoda(['\n']);
     // Una cancellazione scritta ma non ancora tolta dal file (l'app è morta in mezzo) si finisce adesso.
     if (daCompattare) await compattaFile();
     return stato;
@@ -212,7 +226,7 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     // Una chat cancellata non rientra da un export vecchio (#866.2).
     const eventi = E().daChatSalvate(lista, { dispositivo: normale.dispositivo }).filter((ev) => !E().coperto(normale.stato, ev));
     if (!eventi.length) return 0;
-    await scriviInCoda(eventi.map(E().riga).join(''));
+    await scriviInCoda(righeABlocchi(eventi));
     for (const ev of eventi) E().applica(normale.stato, ev);
     return new Set(eventi.map((ev) => ev.chat)).size;
   }
@@ -243,7 +257,7 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     const gia = new Set(E().cambiDi(normale.stato).map((e) => e.id));
     const eventi = E().daCambiSalvati(lista, { dispositivo: normale.dispositivo, gia });
     if (eventi.length) {
-      await scriviInCoda(eventi.map(E().riga).join(''));
+      await scriviInCoda(righeABlocchi(eventi));
       for (const ev of eventi) E().applica(normale.stato, ev);
     }
     const togli = async () => {
@@ -335,7 +349,7 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     }
     const nuovi = daScrivere.filter((ev) => !normale.stato.ids.has(ev.id));
     if (!nuovi.length) return { scritti: [], tolti: 0, pagine: 0 };
-    await scriviInCoda(nuovi.map(E().riga).join(''));
+    await scriviInCoda(righeABlocchi(nuovi));
     for (const ev of nuovi) {
       const r = E().applica(normale.stato, ev);
       tolti += r.tolti;
@@ -573,23 +587,31 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     });
   }
 
-  // Per l'esportazione: il filo così com'è sul disco (o, dall'incognito, quello in memoria).
+  // Per l'esportazione: il filo così com'è sul disco (o, dall'incognito, quello in memoria), in blocchi di righe intere.
   async function esporta(opts) {
     const incog = inIncognito(opts);
     return inCoda(async () => {
       await caricaPerLeggere();
-      if (incog) return Buffer.from(incognito.eventi.map(E().riga).join(''), 'utf8');
-      try { return await fsp.readFile(fileEventi()); } catch (e) { if (e.code === 'ENOENT') return Buffer.alloc(0); throw e; }
+      const letti = [];
+      if (incog) for (const b of righeABlocchi(incognito.eventi)) letti.push(Buffer.from(b, 'utf8'));
+      else {
+        try { for await (const b of blocchi(fileEventi())) letti.push(b); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+      }
+      return letti;
     });
   }
 
   // Gli eventi di un export: entrano quelli con un id che qui non c'è, nell'ordine in cui erano. I cambi di stato no:
   // raccontano lo stato di quell'installazione, e annullarne uno qui rimetterebbe valori di là (l'import fa i suoi).
-  function importa(testo, opts) {
+  function importa(righe, opts) {
     return transazione(async (t) => {
-      const letti = E().analizza(Buffer.isBuffer(testo) ? testo.toString('utf8') : testo);
-      const eventi = letti.eventi.filter((ev) => ev.tipo !== E().TIPI.CAMBIO);
-      const { scartate } = letti;
+      const eventi = [];
+      let scartate = 0;
+      await perRiga(typeof righe === 'string' ? Buffer.from(righe, 'utf8') : righe, (r) => {
+        const ev = E().analizzaRiga(r);
+        if (ev === null) scartate++;
+        else if (ev && ev.tipo !== E().TIPI.CAMBIO) eventi.push(ev);
+      });
       const { scritti } = await t.scrivi(eventi, { scartaInvalidi: true });
       return { aggiunti: scritti.length, scartate };
     }, opts);

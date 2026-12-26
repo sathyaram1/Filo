@@ -236,6 +236,8 @@ function loadContentScripts() {
   try { require(path.join(CONTENT_DIR, 'feedback.js')); } catch (e) { console.error('[Filo riquadri] feedback.js', e); }
   try { require(path.join(CONTENT_DIR, 'redteamAttack.js')); } catch (e) { console.error('[Filo riquadri] redteamAttack.js', e); }
   try { require(path.join(CONTENT_DIR, 'riquadriDaTradurre.js')); } catch (e) { console.error('[Filo riquadri] riquadriDaTradurre.js', e); }
+  try { require(path.join(CONTENT_DIR, 'blocchiTradotti.js')); } catch (e) { console.error('[Filo riquadri] blocchiTradotti.js', e); }
+  try { require(path.join(CONTENT_DIR, 'toccoSullaPagina.js')); } catch (e) { console.error('[Filo riquadri] toccoSullaPagina.js', e); }
   try { require(path.join(CONTENT_DIR, 'translatePage.js')); } catch (e) { console.error('[Filo riquadri] translatePage.js', e); }
   try { require(path.join(SHARED_DIR, 'ttsChunk.js')); } catch (e) { console.error('[Filo riquadri] ttsChunk.js', e); }
   try { require(path.join(SHARED_DIR, 'modelCaps.js')); } catch (e) { console.error('[Filo riquadri] modelCaps.js', e); }

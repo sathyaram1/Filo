@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
+import { pezzoDelTurno, sorgenteDelTurno } from '../helpers/sorgenteTurno.mjs';
 
 const require = createRequire(import.meta.url);
 require('../../src/shared/constants.js');
@@ -231,7 +232,7 @@ test('al classificatore vanno solo le parole scritte dall\'utente, da sole', () 
   // Il turno della chat la chiede con i suoi dati veri, e non parte per altre strade.
   const turno = readFileSync(new URL('../../src/main/services/turnoChat.js', import.meta.url), 'utf8');
   assert.match(turno, /Corsia\.parte\(\{ turnoDellUtente, messaggioDaFuori, accoglienza: onbActive, gettoni, citazione \}\)/);
-  assert.equal((turno.match(/Corsia\.avvia\(/g) || []).length, 1);
+  assert.equal((sorgenteDelTurno().match(/Corsia\.avvia\(/g) || []).length, 1);
 });
 
 test('in Opzioni il campo vuoto della corsia dice che è spenta', () => {
@@ -438,7 +439,7 @@ test('il classificatore che cade non rompe il turno, e la Cronologia AI lo regis
 test('il turno della chat usa la corsia, con le dipendenze vere', () => {
   const turno = readFileSync(new URL('../../src/main/services/turnoChat.js', import.meta.url), 'utf8');
   assert.match(turno, /Corsia\.avvia\(userMessage/);
-  assert.match(turno, /Corsia\.gareggia\(corsia, conRipiego/);
+  assert.match(pezzoDelTurno('turnoGiro.js'), /Corsia\.gareggia\(corsia, conRipiego/);
   const main = readFileSync(new URL('../../src/main/services/corsiaVeloce.js', import.meta.url), 'utf8');
   assert.match(main, /catena: Eff\.buildAttemptChain/, 'la catena vera: è lei che toglie il classificatore coi soli pesi aperti');
   assert.match(main, /gate: Eff\.Gate/, 'passa dal cancello: spesa, segreti oscurati, chi ha servito');

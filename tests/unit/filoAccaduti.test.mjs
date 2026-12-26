@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { percorsiDiHandlers } from '../helpers/sorgenteHandlers.mjs';
 import { percorsiDelleSchede, sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
+import { sorgenteDelTurno } from '../helpers/sorgenteTurno.mjs';
 import '../../src/shared/chatArchive.js';
 import '../../src/shared/filoEventi.js';
 import '../../src/shared/sitiComuni.js';
@@ -396,8 +397,9 @@ const SEGNO_DAI_TASTI = {
   porta: ['PULISCI_TAB'],
   // Dai tasti lascia lo stato che scrive: un cambio, una scheda, un documento, una cancellazione, una ricerca.
   // PULSANTE_PREFERENZE: il ripristino dalla pagina lascia il suo cambio; le prove di suoni e voci non lasciano niente.
+  // TOGLI_APPUNTI, RIMETTI_APPUNTI: lo stato è la cronologia stessa (appunti.json).
   stato: ['NAVIGA', 'TIMER', 'SVEGLIA', 'CANCELLA_SVEGLIA', 'MODIFICA_SVEGLIA', 'SALVA_APPUNTO', 'CERCA_WEB', 'APRI_SALVATA', 'TOGLI_SALVATA',
-    'CANCELLA_PAGINE', 'TOGLI_CHAT', 'RIMETTI_CHAT', 'IMPOSTA_PREFERENZA', 'IMPOSTA_ESTETICA', 'REGOLA_PROXY_DOMINIO',
+    'CANCELLA_PAGINE', 'TOGLI_CHAT', 'RIMETTI_CHAT', 'TOGLI_APPUNTI', 'RIMETTI_APPUNTI', 'IMPOSTA_PREFERENZA', 'IMPOSTA_ESTETICA', 'REGOLA_PROXY_DOMINIO',
     'RIMUOVI_REGOLA_PROXY', 'ANNULLA_CAMBIO', 'ZOOM_PAGINA', 'RIMEDIO_CREDITI', 'CHIUDI_SCHEDE', 'PULSANTE_PREFERENZE',
     'RIAPRI_SCHEDA', 'SALVA_PER_DOPO', 'CERCA_IMMAGINE', 'BLOCCA_SCHEDA', 'SBLOCCA_SCHEDA', 'OSSERVA_SCHEDA'],
   // I tasti della finestra, l'icona Traduci della pagina, il pannello degli strumenti delle app e «Vai a questo punto
@@ -598,7 +600,7 @@ test('ogni tasto dentro una risposta dice la sua chat, e la chat la usa ogni azi
   assert.match(file, /AiutoDoc\.apri\(wc, msg\.chiave, \{ chat: ctx\.chatAiutoDi\(sender\), conversazione: true \}\)/);
   assert.match(testo('src/main/services/handlers.js'), /chatId: daRisposta \? msg\.chat : ''/);
   // Ogni azione del turno della chat porta la sua chat nel filo (il turno, la proposta, i documenti nominati).
-  const turno = testo('src/main/services/turnoChat.js');
+  const turno = sorgenteDelTurno();
   const chiamate = turno.split('executeFiloAction(').slice(1).map((s) => s.slice(0, 300));
   assert.ok(chiamate.length >= 4);
   for (const c of chiamate) assert.match(c, /chatId|chatNelFilo|conContesto/, `un'azione del turno parte senza la chat: ${c.slice(0, 80)}`);

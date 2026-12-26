@@ -83,7 +83,7 @@ testo composto dice che oggi è a posto; non impedisce che domani qualcuno
 rimetta insieme la stringa a mano da un'altra parte, che è esattamente com'era
 nato il problema. In `tests/unit/contenutoEsterno.test.mjs` c'è un controllo
 che cammina su `src/` e diventa rosso se qualche riga di codice, fuori da
-`prompts.js`, costruisce il canale di sistema per interpolazione.
+`promptsAiutoTurno.js`, costruisce il canale di sistema per interpolazione.
 
 Il caso (banco di prova di sicurezza, #593, gravità alta, raggiungibile senza
 chiavi). L'agente Aiuto può chiedere una ricerca sul web. I risultati — titolo,
@@ -97,8 +97,8 @@ stessa porta passavano anche il titolo e l'indirizzo della scheda all'apertura
 dell'Aiuto e l'etichetta dell'elemento appena cliccato.
 
 Dove vive: `src/shared/contenutoEsterno.js` (la porta unica),
-`src/shared/prompts.js` (le buste dei singoli prompt e
-`turnoAutomaticoAiuto`), `src/main/services/handlers.js` (il turno che parte),
+i file `src/shared/prompts*.js` (le buste dei singoli prompt;
+`turnoAutomaticoAiuto` sta in `promptsAiutoTurno.js`), `src/main/services/handlers.js` (il turno che parte),
 `src/content/sidebar.js` (le note e la cronologia),
 `src/shared/pathsSafety.js` (i percorsi condivisi, che dal #585 avevano una
 recinzione propria e ora chiedono la stessa busta). Le sentinelle sono

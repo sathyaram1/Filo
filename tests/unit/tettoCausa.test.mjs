@@ -94,7 +94,7 @@ test('un testo che da solo non sta nella memoria resta un rifiuto di contesto, n
 const laHomeAccorcia = (e) => !!globalThis.SN_FILO_CONTESTO.rifiutoDaStringere(e);
 
 test('il turno della chat decide se accorciare con la regola condivisa, non con una sua copia', () => {
-  const turno = readFileSync(new URL('../../src/main/services/turnoChat.js', import.meta.url), 'utf8');
+  const turno = readFileSync(new URL('../../src/main/services/turnoFinestra.js', import.meta.url), 'utf8');
   const stringi = turno.slice(turno.indexOf('const stringiDopoRifiuto = async'), turno.indexOf('const senzaFotoDopoRifiuto'));
   assert.match(stringi, /const rifiuto = FC\.rifiutoDaStringere\(e\);/);
   assert.doesNotMatch(stringi, /TETTO_RISPOSTA|stringibile/);
