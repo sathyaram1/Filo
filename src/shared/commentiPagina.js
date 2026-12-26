@@ -194,26 +194,36 @@
     return s;
   }
 
-  function generici(d, aggiungi) {
+  function generici(radici, aggiungi) {
     let nodi = [];
-    try { nodi = Array.from(d.querySelectorAll(SEL_GENERICO)).filter((el) => nomeDiCommento(el) && !el.closest('.sn-sidebar')); } catch (_) { return; }
+    try { nodi = cercaIn(radici, SEL_GENERICO).filter((el) => nomeDiCommento(el) && !diFilo(el)); } catch (_) { return; }
     const figli = new Map();
-    const radici = [];
+    const cime = [];
     for (const el of nodi) {
-      const p = genitoreDiCommento(el, null);
-      if (!p) { radici.push(el); continue; }
+      const p = genitoreDiCommento(el);
+      if (!p) { cime.push(el); continue; }
       if (!figli.has(p)) figli.set(p, []);
       figli.get(p).push(el);
     }
-    // Scende finché trova un livello che si ripete (i commenti); un nodo con parti tutte diverse è un commento solo.
-    const commentiDi = (el) => {
+    // Scende finché trova un livello che si ripete (i commenti); un nodo con parti tutte diverse è un commento solo, se il
+    // suo nome non dice che è la sezione. `ripetuto`: el sta in un livello così, quindi è lui un commento anche se vuoto.
+    const commentiDi = (el, ripetuto = false) => {
       const sotto = figli.get(el) || [];
-      if (!sotto.length) return [el];
-      if (sotto.length === 1) return commentiDi(sotto[0]);
+      const sezione = !ripetuto && contenitore(el);
+      if (!sotto.length) return sezione ? [] : [el];
+      // Dentro un commento quelli con la sua stessa forma sono le sue risposte: il commento è lui.
+      if (sotto.some((x) => firma(x) === firma(el)) && !sezione) return [el];
+      if (sotto.length === 1) return commentiDi(sotto[0], ripetuto);
       const conta = new Map();
       for (const x of sotto) conta.set(firma(x), (conta.get(firma(x)) || 0) + 1);
       const [migliore, n] = [...conta.entries()].sort((a, b) => b[1] - a[1])[0];
-      return n >= 2 ? sotto.filter((x) => firma(x) === migliore) : [el];
+      if (n < 2 && !sezione) return [el];
+      const presi = sotto.flatMap((x) => {
+        const uguali = n >= 2 && firma(x) === migliore;
+        if (contenitore(x)) return commentiDi(x, uguali);
+        return uguali ? [x] : [];
+      });
+      return presi.length || n >= 2 ? presi : sotto.length > 1 && !sotto.some(contenitore) ? [el] : [];
     };
     // Le risposte: i nodi con la stessa forma del commento, annidati dentro di lui.
     const emetti = (el, risposta) => {
