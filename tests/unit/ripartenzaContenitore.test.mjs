@@ -81,6 +81,17 @@ describe('la veglia davanti a un contenitore ripartito', () => {
     assert.match(esito.testo, /ripartenza del contenitore: biglietto rilasciato con un guasto dichiarato\. Chiudi il giro come dopo un guasto/);
   });
 
+  test('il guasto di riserva non parla di permessi, anche con uno strumento senza risposta o nessuno strumento', async () => {
+    const attesa = { nome: 'Bash', comando: 'npm run finish:check', ms: PASSO };
+    const aperto = segni();
+    aperto.tracce.attesa = attesa;
+    const g = async (s, corsaDi) => (await vegliaFinta({ s, a: { corsa: corsaDi, memoria: memoria() }, server: 'guasto' })).rilasci[0].guasto;
+    assert.match(await g(aperto, corsa()), /^guasto: strumento finish-check: /);
+    assert.match(await g(aperto, null), /^guasto: strumento npm: processo interrotto durante Bash delle 09:38:00 UTC: il contenitore è ripartito alle 09:40:00 UTC/);
+    const muto = segni({ tracce: { viste: true, attesa: null, elenco: [{ nome: 'worker', ms: PASSO, rigaMs: PASSO }] } });
+    assert.match(await g(muto, null), /^guasto: strumento worker: processo interrotto: il contenitore è ripartito alle 09:40:00 UTC/);
+  });
+
   test('la memoria c\'entra: guasto subito, senza ripresa', async () => {
     const casi = {
       'ucciso prima della ripartenza, dall\'ultimo campione': { corsa: corsa({ uccisioniComandi: 1 }), memoria: memoria() },
