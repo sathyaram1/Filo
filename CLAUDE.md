@@ -250,7 +250,7 @@ arrivati da main non girano: il resto lo prova GitHub al finish.
 
 - **La macchina dell'owner** ha lo schermo al 125% (`FILO_TEST_SCALE=1.25` per
   rivedere i suoi rossi) e lo spazio nel nome utente: le cartelle temporanee dei
-  test si chiedono a `cartellaTemporanea()` (`tests/helpers/percorsi.mjs`). Il resto:
+  test si chiedono a `cartellaTemporanea()` (`tests/helpers/percorsi.mjs`):
   `patterns/un-test-chiede-al-sistema-non-presume-quello-su-cui-e-nato.md`.
 - **I rossi d'ambiente noti** stanno in `tests/rossi-noti.json`: un rosso che
   non è lì dentro è una regressione.
