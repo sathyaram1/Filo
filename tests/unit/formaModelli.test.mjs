@@ -33,7 +33,10 @@ test('nessuna copia a mano rimasta: livelli, slug, campi delle funzioni, catalog
   assert.doesNotMatch(leggi('src', 'shared', 'profiloLeggero.js'), /'medium',\s*'high'|SLUG_RE\s*=/);
   assert.doesNotMatch(leggi('src', 'shared', 'modelli.js'), /\['auto', 'off', 'low'|\['auto', 'throughput'/);
   assert.doesNotMatch(leggi('src', 'main', 'services', 'handlers', 'auth.js'), /\(models\|profiloLeggero\)/);
-  assert.doesNotMatch(leggi('src', 'main', 'services', 'costoModelli.js'), /output_modalities=/);
+  // I modelli di decisione si chiedono solo per il prezzo (#3271): ogni altra lista viene dalla politica.
+  const liste = leggi('src', 'main', 'services', 'costoModelli.js').match(/\?output_modalities=\w+/g);
+  assert.deepEqual(liste, ['?output_modalities=decisions']);
+  assert.ok(!P.CATALOGHI_DEI_CREDITI.includes(liste[0]), 'se la politica la legge, qui la riga in più non serve');
 });
 
 test('i campi di config/models: radice nota e nome corto, il resto no', () => {
