@@ -10,7 +10,7 @@ const RESPINTO = "su('p', async () => { const t = leggi(); chiudi(); await dorme
 
 for (const campo of ['editor', 'textarea']) {
   test(`r2 ${campo}: il riquadro si chiude, il sito respinge, lo si riapre senza ricaricare: il commento c'è`, async ({ app, openTab, testServer }) => {
-    const page = await apreEScrive({ app, openTab, testServer }, riquadro(campo, PUBBLICA, respinto('chiudi()')));
+    const page = await apreEScrive({ app, openTab, testServer }, riquadro(campo, PUBBLICA, RESPINTO));
     await page.locator('#p').click();
     await expect(page.locator('#stato')).toHaveText('Non pubblicato, riprova');
     await expect.poll(() => quanti(app), { timeout: 5000 }).toBe(1);
@@ -19,7 +19,7 @@ for (const campo of ['editor', 'textarea']) {
   });
 
   test(`r2 ${campo}: respinto, riaperto il riquadro vuoto e scritta una parola: il commento respinto non si perde`, async ({ app, openTab, testServer }) => {
-    const page = await apreEScrive({ app, openTab, testServer }, riquadro(campo, PUBBLICA, respinto('chiudi()')));
+    const page = await apreEScrive({ app, openTab, testServer }, riquadro(campo, PUBBLICA, RESPINTO));
     await page.locator('#p').click();
     await expect(page.locator('#stato')).toHaveText('Non pubblicato, riprova');
     await expect.poll(() => quanti(app), { timeout: 5000 }).toBe(1);
