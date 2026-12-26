@@ -35,7 +35,8 @@ dichiarava sulla terza (la guida ne concede tre). La cura vera separa le
 parole che non hanno bisogno di contesto («throwaway», «usa-e-getta», «delete
 after», «TEMP») da quelle che ce l'hanno: «temporaneo» conta solo se in quella
 riga si parla di una prova, di uno spec o di un file — Filo ha cose
-temporanee sue, e una prova vera le racconta.
+temporanee sue, e una prova vera le racconta. La lettura resta legata al punto in cui
+il file dice cos'è, l'intestazione: più giù le stesse parole parlano dell'app.
 
 Conta perché questa sentinella gira anche nel cancello che pubblica: un falso
 rosso lì non è un fastidio, è una versione che non esce.

@@ -1,6 +1,6 @@
 # Chi guarda in continuo chiede cosa è cambiato, non tutto
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md), dove tiene anche [Dati che cambiano ALTROVE (cloud): si chiede la VERSIONE, non il dato](dati-che-cambiano-altrove-cloud-si-chiede-la-versione.md)
 
 **Regola.** Una superficie che si tiene aggiornata da sola legge tutto UNA
 volta, all'apertura, e poi chiede le sole righe scritte dopo l'ultimo giro, su

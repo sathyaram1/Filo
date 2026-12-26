@@ -1,6 +1,6 @@
 # Una pagina di impostazioni manda solo quello che l'utente ha toccato
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md), dove sta sotto [Una pagina di impostazioni aperta non è una fotografia](una-pagina-di-impostazioni-aperta-non-e-una-fotografia.md)
 
 In Filo un'impostazione si cambia anche chiedendolo, quindi una pagina di
 impostazioni è spesso aperta in una scheda mentre la stessa cosa cambia da

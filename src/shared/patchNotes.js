@@ -27,6 +27,7 @@
         { testo: 'La nuova scheda, le Impostazioni, i Download e la Cronologia si aprono più in fretta, e ogni sito aperto occupa circa 8 MB di memoria in meno.', segnalazione: 3183 },
         { testo: 'Nell\'Editor scrivere «# », «- » o «1. » davanti a un\'immagine non la cancella più. E se sotto un elenco cambi idea fra punti e numeri, il testo nuovo resta nella sua voce invece di attaccarsi a quella di sopra.', segnalazione: 2604 },
         { testo: 'Togliere una pagina dal filo o una voce dalla Cronologia AI ora chiede conferma, come togliere una segnalazione dal tuo elenco o dimenticare un sito. Un testo tolto dagli appunti si rimette dalla stessa riga; un timer, uno scaricamento o una riga della memoria dall\'avviso che compare.', segnalazione: 2556 },
+        { testo: 'Se non usi Filo per due settimane il tuo posto passa a chi aspetta. Quando torni Filo lo richiede da solo e risponde subito, oppure ti dice che sei in lista e ti avvisa appena c\'è posto.', segnalazione: 3460 },
       ],
     },
     {

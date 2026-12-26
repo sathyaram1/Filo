@@ -1,6 +1,6 @@
 # Un elenco che si aggiorna da solo non rifà i pulsanti
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md), dove sta sotto [Un clic, una scheda: nessuna azione ricompone la lista sotto il cursore](un-clic-una-scheda-nessuna-azione-ricompone-la-lista.md)
 
 Un elenco che si ridisegna a ogni evento (avanzamento di uno scaricamento,
 stato di un lavoro) non deve sostituire i pulsanti che l'utente sta per

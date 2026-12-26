@@ -41,6 +41,9 @@ irraggiungibili.
   mezzo** (`inizio…estensione`), così resta leggibile sia l'inizio sia il pezzo
   che dice di cosa si tratta. Vedi `shortName()` in
   `src/main/services/downloads.js`, test `tests/unit/downloadNames.test.mjs`.
+  Vale a due condizioni, decise dall'owner (#2504): si vede che il testo è
+  tagliato, e l'intero si legge all'hover. Senza, è un taglio silenzioso
+  (CLAUDE.md § Limiti).
 - **UN contenitore per angolo, non uno per avviso.** Ogni riquadro ancorato con
   `position: fixed` allo stesso angolo è cieco rispetto agli altri: due che
   compaiono a pochi secondi l'uno dall'altro si disegnano nello stesso punto e

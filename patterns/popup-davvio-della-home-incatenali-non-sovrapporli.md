@@ -4,6 +4,8 @@
 
 La dashboard può avere **più popup all'avvio** (recap aggiornamento C4,
 ringraziamento feedback risolto C5). Mostrarli insieme li impila e confonde.
+Restano riquadri, uno alla volta: «tutto è un'app» si legge con flessibilità
+(decisione dell'owner, #2504).
 
 - **Sequenza, non stack:** il primo popup riceve un callback `onClose`; il
   secondo parte **alla chiusura** del primo, o **subito** se il primo non compare.

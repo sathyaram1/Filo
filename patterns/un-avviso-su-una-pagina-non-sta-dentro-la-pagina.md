@@ -1,6 +1,6 @@
 # Un avviso su una pagina non sta dentro la pagina
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md), dove sta sotto [I riquadri di Filo su un sito stanno sopra la scheda](i-riquadri-di-filo-su-un-sito-stanno-sopra-la-scheda.md)
 
 Un avviso che protegge l'utente **da** una pagina (il sito pericoloso, il sito
 sospetto) si disegna in una **vista sopra la scheda**, mai nel documento della

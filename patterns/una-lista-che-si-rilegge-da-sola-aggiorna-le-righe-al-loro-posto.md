@@ -1,6 +1,6 @@
 # Una lista che si rilegge da sola aggiorna le righe al loro posto
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md), dove sta sotto [Un clic, una scheda: nessuna azione ricompone la lista sotto il cursore](un-clic-una-scheda-nessuna-azione-ricompone-la-lista.md)
 
 Una pagina che rilegge i suoi dati quando arriva un avviso dal main (crediti
 cambiati, impostazioni salvate altrove, un elenco aggiornato dal server) non
