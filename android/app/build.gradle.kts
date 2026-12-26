@@ -38,9 +38,12 @@ android {
 val schemiArchivio = layout.projectDirectory.dir("schemi")
 room { schemaDirectory(schemiArchivio.asFile.path) }
 
-// Le immagini non stanno nel repo: si rifanno a ogni prova e si guardano.
-tasks.withType<PreviewScreenshotUpdateTask>().configureEach {
-    testEngineInput.referenceImageDir.set(layout.buildDirectory.dir("immagini"))
+// Le immagini non stanno nel repo: si rifanno a ogni prova e si guardano. Prima di afterEvaluate il plugin rimetterebbe la
+// sua cartella, che sta fra i sorgenti.
+afterEvaluate {
+    tasks.withType<PreviewScreenshotUpdateTask>().configureEach {
+        testEngineInput.referenceImageDir.set(layout.buildDirectory.dir("immagini"))
+    }
 }
 
 // Gli archivi android-all Robolectric li cercherebbe da sé su repo1.maven.org, che risponde 429 a ogni richiesta (#3121):
