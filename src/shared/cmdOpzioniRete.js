@@ -1,6 +1,6 @@
-// Parte di cmdClassify.js (#2493): i programmi di rete e le opzioni di curl e wget, programma per programma (#2293.1).
-// L'unico elenco: lo leggono chi cerca il file che uno scaricamento scrive (cmdSovrascritture.js) e chi cerca il sito e
-// il testo che un comando porta fuori (indirizziDelComando.js). Prove: tests/unit/comandoVersoLaRete.test.mjs.
+// Parte di cmdClassify.js (#2493): i programmi di rete e le opzioni di curl e wget (#2293.1), l'unico elenco per chi cerca il file
+// scritto (cmdSovrascritture.js), il sito e il testo che escono (indirizziDelComando.js), i file che escono (cmdCosto.js) e il
+// confine della cartella dati (cmdTestiRete.js, #3599). Prove: tests/unit/comandoVersoLaRete.test.mjs, datiFiloDownload.test.mjs.
 (function (global) {
   'use strict';
   const P = global.SN_CMD_PARTI;
