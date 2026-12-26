@@ -202,7 +202,7 @@ test('i controlli già verdi passano alla sessione dopo nel piano, solo sullo st
 
   // Chi prende il biglietto semina dal piano prima di lavorare; finish:check passa la riga alla fermata.
   const dispatch = sorgenteDispatch(ROOT);
-  assert.match(dispatch, /\['dal piano', piano\][^;]*;\s+try \{[^}]*\} = await import\('\.\/spec-verdi\.mjs'\);\s+const n = seminaVerdiDalPiano\(ROOT, testo\)|\['dal piano', piano\][\s\S]{0,400}seminaVerdiDalPiano\(ROOT, testo\)/);
+  assert.match(dispatch, /\['dal piano', piano\][\s\S]{0,400}seminaVerdiDalPiano\(ROOT, testo\)/);
   const finish = readFileSync(resolve(ROOT, 'scripts', 'finish-local.mjs'), 'utf8');
   assert.match(finish, /uscitaAlTetto\(\{[^}]*rigaVerdi: memoria \? rigaDeiVerdi\(memoria\.chiave, verdi\)/);
 });
