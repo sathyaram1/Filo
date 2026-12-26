@@ -73,6 +73,9 @@ lo lancia dal suo jar. Sta in `$GRADLE_USER_HOME/filo-android/gradle-<versione>`
 Se Android Studio rimette quei file, git li ignora; la sentinella è in
 `tests/unit/android.test.mjs`.
 
+Su Linux i comandi girano con `LC_ALL=C.UTF-8`: senza, Java non sa scrivere un file
+con un accento nel nome, e i nomi delle prove li hanno.
+
 Una dipendenza che i comandi usano ma che non è fra gli ingressi di un task
 (come gli archivi di Robolectric) si aggiunge a `scaldaCache` in
 `app/build.gradle.kts`, o `android:prepara` dice pronto e la prova offline no.
