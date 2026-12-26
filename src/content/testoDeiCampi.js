@@ -267,7 +267,7 @@
     const i = invii.get(el);
     const valore = s.voce ? s.voce.valore : s.ultimo;
     // Arrivato da un pezzo e ancora nel suo campo: era una bozza salvata, o un «riprova».
-    if (!i || !valore || Date.now() - i.da >= PROVA_MS || (i.prova && Date.now() - i.prova >= INVIO_MS) || !intatto(el, i)) return null;
+    if (!i || !valore || s.segreto || i.segreto || Date.now() - i.da >= PROVA_MS || (i.prova && Date.now() - i.prova >= INVIO_MS) || !intatto(el, i)) return null;
     return { fase: 'partito', pagina: s.pagina, firme: [s.firma], valore,
       ...(i.prova ? {} : { attesa: { da: i.da, testo: i.testo, mandato: i.mandato, tolto } }) };
   }
