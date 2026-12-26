@@ -204,7 +204,7 @@ mini server; seleziona i WebContentsView per hostname, mai
 ## Consegna: i tre testi
 
 Chi ha scritto il codice scrive anche i testi; nessun ruolo a valle li
-riscrive. Sono TRE testi distinti:
+riscrive:
 
 1. **Report per l'owner** (cifrato, lo legge solo lui): conferma in una riga;
    scelte funzionali diverse dal chiesto col perché; scelte tecniche non ovvie
