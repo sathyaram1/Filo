@@ -676,7 +676,7 @@
     PROGRAMMA_PREDEFINITO: 'Scelta del programma non aperta',
     REGISTRA_SCHERMO: 'Registrazione non avviata',
     ESEGUI_COMANDO: 'Comando non eseguito', CANCELLA_MEMORIA: 'Memoria non cancellata',
-    INVIA_FEEDBACK: 'Segnalazione non inviata',
+    INVIA_FEEDBACK: 'Segnalazione non inviata', RITIRA_FEEDBACK: 'Segnalazione non ritirata',
     PULISCI_TAB: 'Riordino non riuscito', CANCELLA_ARCHIVIO: 'Archivio non svuotato',
     CHIUDI_SCHEDE: 'Nessuna scheda chiusa',
   };
