@@ -62,7 +62,7 @@
       const ev = nostro(new CustomEvent('filo:paste-image', { bubbles: true, cancelable: true, detail: { blob } }));
       if (ctx.el.dispatchEvent(ev) === false) { Popup.showToast(I18n.t('toast_pasted_image')); return 'immagine'; }
     }
-    if (blob && (campo(ctx) === F.CAMPO.RICCO || (ctx?.kind === 'ce' && !testo))) {
+    if (blob && (campo(ctx) === forme().CAMPO.RICCO || (ctx?.kind === 'ce' && !testo))) {
       if (!insertImageInEditable(blob, immagine, { nomeFile, html })) { Popup.toastErrore('toast_paste_failed'); return ''; }
       Popup.showToast(I18n.t('toast_pasted_image'));
       return 'immagine';
