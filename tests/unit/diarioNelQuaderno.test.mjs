@@ -55,6 +55,8 @@ function azzera({ giorno = null, correzione = riscritte, sulTratto = null } = {}
         if (giorno) await giorno(t);
         return `giorno: ${t.split('\n').filter((r) => r.startsWith('- ')).map((r) => r.slice(2)).join(', ')}`;
       }
+      if (motivo === 'correzione') { correzioni.push(t); return correzione(t); }
+      if (sulTratto) await sulTratto();
       const ore = [];
       for (const pezzo of t.split(/^(?=\[\d+\])/m)) {
         const n = Number((pezzo.match(/^\[(\d+)\]/) || [])[1]);
