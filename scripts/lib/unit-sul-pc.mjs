@@ -70,7 +70,7 @@ export function unitDelRamo(root, tutti, { git = gitIn(root) } = {}) {
 
 /**
  * Gli spec scelti per area (`tests/<nome>`, senza estensione): sul PC solo quelli che il ramo cambia, gli altri li prova
- * GitHub nella corsa degli unit (#1737 giro 1). `cambiati` null = non si sa cosa cambia il ramo: niente qui. PURA.
+ * GitHub su main (#1737 giro 1). `cambiati` null = non si sa cosa cambia il ramo: niente qui. PURA.
  */
 export function specSulPc({ specs = [], cambiati = null }) {
   if (!Array.isArray(cambiati)) return { qui: [], lontani: [...specs] };
