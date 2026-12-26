@@ -458,7 +458,7 @@
     let diFilo = 0;
     let daContare = 0;
     const conta = (p, { soloVerbi = false } = {}) => {
-      const che = cheParte(p, titoli);
+      const che = cheParte(senzaCortesia(p.replace(/ɛ/g, 'e')).trim(), titoli);
       if (che === 'filo') diFilo += 1;
       else if (!che && !soloVerbi) daContare += 1;
       return false;
