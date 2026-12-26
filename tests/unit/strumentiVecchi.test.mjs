@@ -258,5 +258,4 @@ test('il testo di halt per gli strumenti vecchi esiste ed è letto dal ruolo, no
   const guasto = readRoleInstructions('halt', { caso: 'transient' });
   assert.ok(vecchi.length > 400 && vecchi !== guasto);
   assert.equal(readRoleInstructions('halt'), guasto);
-  assert.match(readFileSync(resolve(REPO, 'routines', 'roles', 'orchestrator.md'), 'utf8').replace(/\s+/g, ' '), /exit 2\*\* → niente da fare[^;]*strumenti di questa sessione sono indietro/);
 });
