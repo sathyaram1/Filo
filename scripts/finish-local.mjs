@@ -682,17 +682,6 @@ export function specDelPc({ lontane, specs, dir }) {
   return { ...specSulPc({ specs, cambiati: delRamo && !delRamo.errore ? delRamo.cambiati : null }), nota };
 }
 
-/** Perché il finish si ferma dopo la prova degli unit sulla fusione (#929). PURA. */
-export function fermoDopoLaProva(prova) {
-  const p = prova || {};
-  if (p.errore) {
-    return `✗ Non ho potuto provare gli unit sul risultato della fusione con main: ${p.errore}.\n`
-      + '  Non ho chiesto la fusione. Il ramo è spedito e intatto: rilancia npm run finish.';
-  }
-  return '✗ Gli unit sono rossi sul risultato della fusione con main, e su main da solo no: non ho chiesto la fusione.\n'
-    + '  Riallinea il ramo (git merge origin/main, o rebase), fai tornare verdi i test elencati sopra e rilancia npm run finish.';
-}
-
 /**
  * La parte dell'app (o un suo seguito) che arriva a pratica chiusa, mentre del server c'è ancora un ramo fuori da
  * main: lasciata chiusa, la pratica rifiuterebbe l'una o l'altro (regola: riaperturaConAltraInArrivo). Si riapre prima di chiedere la fusione, che così la lascia
