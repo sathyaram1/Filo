@@ -200,7 +200,7 @@ async function conLeAltrePagine(esito, apri, segnale, viste) {
   const accetta = (lista) => {
     for (const u of lista || []) {
       const k = PageRead.chiaveConfronto(u);
-      try { if (!k || viste.has(k) || new URL(u).origin !== origine) continue; } catch (_) { continue; }
+      if (!k || viste.has(k) || origineDi(u) !== origine) continue;
       viste.add(k);
       coda.push(u);
     }
