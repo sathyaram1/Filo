@@ -16,10 +16,8 @@ function finte({ pratiche, commitApp = {}, fondi = 0, deploy = 0, fine = () => {
     radice: '/r',
     attese: async () => pratiche,
     log: (r) => fatti.push(`log ${r}`),
-    esegui: async (cmd, args, o = {}) => {
-      const riga = `${cmd} ${args.join(' ')}`;
-      fatti.push(riga);
-      if (o.env) env[riga] = o.env.FILO_PUBLIC_REPO;
+    esegui: async (cmd, args) => {
+      fatti.push(`${cmd} ${args.join(' ')}`);
       if (cmd === 'git' && args[0] === 'rev-list') {
         const ramo = args[2].split('refs/remotes/origin/').pop();
         return { code: 0, out: String(commitApp[ramo] || 0) };
