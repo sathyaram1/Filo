@@ -137,11 +137,14 @@ export function ultimoPasso(righe) {
   let passo = null;
   let modello = '';
   let attesa = null;
+  let rigaMs = NaN;
   for (const r of righe) {
     let o;
     try { o = typeof r === 'string' ? JSON.parse(r) : r; } catch (_) { continue; }
     if (!o || typeof o !== 'object') continue;
     const ms = Date.parse(String(o.timestamp || ''));
+    // Una riga scritta da Claude Code al posto del modello (una richiesta interrotta) non è un passo del worker (#4028).
+    if (Number.isFinite(ms) && !(o.type === 'assistant' && rigaSintetica(o.message)) && !(ms < rigaMs)) rigaMs = ms;
     const c = o.message && Array.isArray(o.message.content) ? o.message.content : [];
     const dichiarata = attesaDichiarata(o);
     if (dichiarata && (!attesa || dichiarata.finoMs >= attesa.finoMs)) attesa = dichiarata;
