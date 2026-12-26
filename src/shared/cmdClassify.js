@@ -78,7 +78,8 @@
   'use strict';
   // Le parti del classificatore, nell'ordine in cui si caricano (#2493): senza il loader (test, moduli che lo chiedono
   // da soli) le carica l'entrata. Sentinella: tests/unit/cmdClassifyParti.test.mjs.
-  const PARTI = ['cmdBase', 'cmdOpzioniRete', 'cmdGit', 'cmdPerimetro', 'cmdSovrascritture', 'cmdPacchetti', 'cmdCosto', 'cmdGruppi', 'cmdPezzi', 'cmdUscita', 'cmdDatiFilo'];
+  const PARTI = ['cmdBase', 'cmdOpzioniRete', 'cmdGit', 'cmdPerimetro', 'cmdSovrascritture', 'cmdPacchetti', 'cmdCosto', 'cmdGruppi', 'cmdPezzi', 'cmdUscita',
+    'cmdParoleIncerte', 'cmdRigaDiRete', 'cmdTestiRete', 'cmdDatiFilo'];
   if (typeof require === 'function') for (const parte of PARTI) require(`./${parte}.js`);
   const P = global.SN_CMD_PARTI;
   const {
