@@ -326,7 +326,7 @@
     // Le statistiche dicono «riservata all'owner» finché non lo sei. Se
     // l'accesso arriva mentre quella scheda è aperta, deve accorgersene da
     // aperta: senza, restava il rifiuto finché non si cambiava scheda e si
-    // tornava indietro (patterns/vai-a-guardare-in-quellaltro-posto-quel-posto.md).
+    // tornava indietro.
     const panFs = document.getElementById('panel-fbstats');
     if (nuovo && panFs && panFs.classList.contains('mg-panel--active')) STATISTICHE.loadFsData();
   }
