@@ -7,7 +7,7 @@
   const {
     dove, assolutoDi, pezzi, JOLLY, shellPosix, opzioneLunga, valoreDuePunti, parametro, programOf, dequote, argomenti,
     uniqUscita, treeUscita, gitUscita, forsePowerShell, graffe, gitScriveFile, perimetroDi, cartellaDa, nomeNorm, nomeCorto, peggiore,
-    GIT_GLOBALI_INNOCUE, TRE,
+    GIT_GLOBALI_INNOCUE, TRE, argomentiDiRete,
   } = P;
   // Da una parte caricata dopo: si cerca alla chiamata, perché classifyOne e segmentIsRead si chiamano a vicenda.
   const classifyOneDettaglio = (raw, shell, c) => P.classifyOneDettaglio(raw, shell, c);
@@ -277,68 +277,21 @@
   }
   // Dove scrivono curl e wget, letto in un posto solo per il cestino e per ciò che arriva da fuori (#1313):
   // { url, file (null se nessuno: curl stampa a schermo), sostituisce (scrive sopra un file che c'è col suo nome) }.
-  // Le opzioni corte si possono attaccare (`-fsSLo f`, `-qO f`): quella che prende un valore chiude il gruppo.
-  // Un'opzione messa qui per sbaglio sposta la lettura di tutte le parole dopo: si copia da `curl --help all` e `wget --help`.
-  const CURL_CON_VALORE = 'AbCcDdEeFHKmoPQrTtUuwXxYyz';
-  const WGET_CON_VALORE = 'aABDeIiloOPQRtTUwX';
-  const lunghe = (nomi) => new RegExp(`^--(?:${nomi.replace(/\./g, '\\.').replace(/ /g, '|')})$`);
-  const CURL_LUNGHE_CON_VALORE = lunghe('abstract-unix-socket alt-svc aws-sigv4 cacert capath cert cert-type ciphers config connect-timeout connect-to '
-    + 'continue-at cookie cookie-jar create-file-mode crlfile curves data data-ascii data-binary data-raw data-urlencode delegation dns-interface '
-    + 'dns-ipv4-addr dns-ipv6-addr dns-servers doh-url dump-header egd-file engine etag-compare etag-save expect100-timeout form form-string ftp-account '
-    + 'ftp-alternative-to-user ftp-method ftp-port ftp-ssl-ccc-mode happy-eyeballs-timeout-ms header hostpubmd5 hostpubsha256 hsts interface ipfs-gateway '
-    + 'json keepalive-time key key-type krb libcurl limit-rate local-port login-options mail-auth mail-from mail-rcpt max-filesize max-redirs max-time '
-    + 'netrc-file noproxy oauth2-bearer output output-dir parallel-max pass pinnedpubkey preproxy proto proto-default proto-redir proxy proxy-cacert '
-    + 'proxy-capath proxy-cert proxy-cert-type proxy-ciphers proxy-crlfile proxy-header proxy-key proxy-key-type proxy-pass proxy-pinnedpubkey '
-    + 'proxy-service-name proxy-tls13-ciphers proxy-tlsauthtype proxy-tlspassword proxy-tlsuser proxy-user proxy1.0 pubkey quote random-file range rate '
-    + 'referer request request-target resolve retry retry-delay retry-max-time sasl-authzid service-name socks4 socks4a socks5 socks5-gssapi-service '
-    + 'socks5-hostname speed-limit speed-time stderr telnet-option tftp-blksize time-cond tls-max tls13-ciphers tlsauthtype tlspassword tlsuser trace '
-    + 'trace-ascii trace-config unix-socket upload-file url url-query user user-agent variable write-out');
-  const WGET_LUNGHE_CON_VALORE = lunghe('output-document directory-prefix output-file append-output input-file tries timeout dns-timeout connect-timeout '
-    + 'read-timeout wait waitretry quota limit-rate bind-address user password http-user http-password ftp-user ftp-password proxy-user proxy-password header '
-    + 'user-agent referer post-data post-file body-data body-file method load-cookies save-cookies execute level accept reject domains exclude-domains '
-    + 'include-directories exclude-directories base ca-certificate ca-directory certificate private-key max-redirect');
+  // Le opzioni le divide argomentiDiRete (cmdOpzioniRete.js), l'elenco unico di curl e wget.
   function doveScarica(prog, testi) {
     const curl = prog === 'curl';
-    const corte = curl ? CURL_CON_VALORE : WGET_CON_VALORE;
     let file = null;
     let cartella = '';
     let remoto = false;
     let dalServer = false;
     let url = '';
-    for (let i = 0; i < testi.length; i++) {
-      const t = String(testi[i]);
-      if (/^--/.test(t)) {
-        const [n, ...v] = t.split('=');
-        const valore = () => (v.length ? v.join('=') : testi[++i]);
-        if (curl && n === '--output') file = valore();
-        else if (curl && n === '--output-dir') cartella = valore();
-        else if (curl && n === '--url') url = url || valore();
-        else if (curl && (n === '--remote-name' || n === '--remote-name-all')) remoto = true;
-        else if (curl && n === '--remote-header-name') dalServer = true;
-        else if (!curl && n === '--output-document') file = valore();
-        else if (!curl && n === '--directory-prefix') cartella = valore();
-        else if (!curl && n === '--timestamping') remoto = true;
-        else if (!v.length && (curl ? CURL_LUNGHE_CON_VALORE : WGET_LUNGHE_CON_VALORE).test(n)) i += 1;
-        continue;
-      }
-      if (/^-[^-]/.test(t)) {
-        // wget ha opzioni di due lettere che cominciano con n (`-nc`, `-nv`, `-nd`): nessuna prende un valore.
-        if (!curl && /^-n[a-zA-Z]$/.test(t)) continue;
-        for (let k = 1; k < t.length; k++) {
-          const ch = t[k];
-          if (ch === 'O' && curl) { remoto = true; continue; }
-          if (ch === 'J' && curl) { dalServer = true; continue; }
-          if (ch === 'N' && !curl) { remoto = true; continue; }
-          if (!corte.includes(ch)) continue;
-          const valore = t.slice(k + 1) || testi[++i];
-          if (ch === 'o' && curl) file = valore;
-          else if (ch === 'O' && !curl) file = valore;
-          else if (ch === 'P' && !curl) cartella = valore;
-          break;
-        }
-        continue;
-      }
-      if (!url) url = /^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `http://${t}`;
+    for (const { arg: t, nome, valore } of argomentiDiRete(prog, testi)) {
+      if (t != null) { if (!url) url = /^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `http://${t}`; continue; }
+      if (nome === (curl ? 'output' : 'output-document')) file = valore;
+      else if (nome === (curl ? 'output-dir' : 'directory-prefix')) cartella = valore;
+      else if (nome === 'url') url = url || valore;
+      else if (nome === 'remote-name' || nome === 'remote-name-all' || nome === 'timestamping') remoto = true;
+      else if (nome === 'remote-header-name') dalServer = true;
     }
     if (!url) return { url: '', file: null, sostituisce: false };
     // `-J` sceglie il nome dalla risposta: non si sa quale, e curl non scrive sopra un file che c'è.
@@ -350,10 +303,6 @@
     return { url, file: dentroCartella ? unisci(cartella, nome) : nome, sostituisce: file != null || remoto };
   }
   P.doveScarica = (prog, testi) => doveScarica(prog, testi);
-  // Le opzioni che prendono la parola dopo, per chi deve sapere cosa sia quella parola (cmdDatiFilo.js).
-  P.OPZIONI_CON_VALORE = {
-    curl: { corte: CURL_CON_VALORE, lunghe: CURL_LUNGHE_CON_VALORE }, wget: { corte: WGET_CON_VALORE, lunghe: WGET_LUNGHE_CON_VALORE },
-  };
 
   function scriveSopra(raw, c) {
     if (!c.esiste) return '';

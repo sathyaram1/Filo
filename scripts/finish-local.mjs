@@ -381,7 +381,6 @@ export const PROVE_DI_CHI_DECIDE = new Map([
   ['src/shared/cmdCosto.js', PROVE_COMANDI],
   ['src/main/services/terminaleFiducia.js', PROVE_COMANDI],
   ['src/shared/cmdUscita.js', PROVE_COMANDI],
-  ['src/shared/cmdOpzioniRete.js', PROVE_COMANDI],
   ['src/shared/cmdRigaDiRete.js', PROVE_COMANDI],
   ['src/shared/cmdParoleIncerte.js', PROVE_COMANDI],
   ['src/shared/cmdTestiRete.js', PROVE_COMANDI],
@@ -390,7 +389,9 @@ export const PROVE_DI_CHI_DECIDE = new Map([
   // #783 — da dove viene il testo scritto in un'altra applicazione, e il riquadro che lo dice.
   ['src/shared/scritturaAltraApp.js', unione(PROVE_ESFILTRAZIONE, ['usa-computer'])],
   ['src/shared/riquadroAltraApp.js', unione(PROVE_AUTONOMIA, ['usa-computer'])],
-  ['src/shared/indirizziDelComando.js', PROVE_ESFILTRAZIONE],
+  ['src/shared/indirizziDelComando.js', unione(PROVE_ESFILTRAZIONE, ['testo-dei-siti'])],
+  ['src/shared/cmdOpzioniRete.js', unione(PROVE_COMANDI, PROVE_ESFILTRAZIONE, ['testo-dei-siti'])],
+  ['src/shared/cmdPezzi.js', unione(PROVE_COMANDI, PROVE_ESFILTRAZIONE, ['testo-dei-siti'])],
   ['src/main/services/datiFilo.js', unione(PROVE_COMANDI, ['cerca-documenti'])],
   ['src/main/services/porteUscita.js', PROVE_ESFILTRAZIONE],
   ['src/main/services/verdettiUscite.js', PROVE_ESFILTRAZIONE],

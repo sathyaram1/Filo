@@ -86,7 +86,8 @@
   const RISCHIO_INVENTATO = 'Non compare da nessuna parte: non nelle tue parole, non nei risultati, non nelle pagine lette. '
     + 'Un indirizzo inventato può portare fuori tuoi dati anche scritto con parole normali. Conferma solo se l\'hai chiesto tu.';
   function costoIndirizzo(a, base) {
-    if (a && a._nonCompare) return 3;
+    // `_uscitaComando` (#2293.1): un comando il cui sito non si legge, o che manda al sito altro testo. Lo scrive il main.
+    if (a && (a._nonCompare || a._uscitaComando)) return 3;
     // Un file del computer col percorso che l'utente non ha scritto (#1905): `_fileNonScritto` lo scrive il main.
     if (a && a._fileNonScritto) return Math.max(base, 2);
     return a && a._exfil ? Math.max(base, 2) : base;
@@ -166,9 +167,9 @@
   // Un comando che si collega a un altro computer porta nel compito testo di autore ignoto, non un file del computer.
   // Decide urlExfil, la stessa regola del controllo delle uscite (#2293); caricato senza, un indirizzo o l'elenco dei
   // programmi di cmdClassify, e senza neanche quello ogni comando conta come uno di rete.
-  function scaricaDallaRete(cmd) {
+  function scaricaDallaRete(cmd, perimetro) {
     const X = global.SN_URL_EXFIL;
-    if (X && typeof X.comandoInRete === 'function') return X.comandoInRete({ comando: cmd });
+    if (X && typeof X.comandoInRete === 'function') return X.comandoInRete({ comando: cmd, _perimetro: perimetro });
     const re = global.SN_CMD_CLASSIFY && global.SN_CMD_CLASSIFY.PROGRAMMI_RETE;
     const c = String(cmd || '').replace(/[\^"'`]/g, '');
     return /\b[a-z][a-z0-9+-]+:\/\//i.test(c) || !re || re.test(c);
@@ -238,10 +239,11 @@
 
   // Un comando esce dal computer se nomina un indirizzo che non è il computer stesso, o se usa un programma di rete
   // verso un posto che non sa dire. I nomi risolti dal DNS escono sempre, anche chiesti a un resolver locale.
-  // I programmi di rete sono l'elenco di cmdClassify (#2293); senza il modulo ogni comando conta come uno di rete.
-  const usaLaRete = (testo) => {
+  // I programmi di rete sono l'elenco di cmdClassify (#2293); senza il modulo ogni comando conta come uno di rete. Qui si
+  // cercano segreti che escono: basta che lo dica una delle due letture, il nome ovunque o il comando letto come la shell.
+  const usaLaRete = (testo, a) => {
     const re = global.SN_CMD_CLASSIFY && global.SN_CMD_CLASSIFY.PROGRAMMI_RETE;
-    return !re || re.test(testo);
+    return !re || re.test(testo) || scaricaDallaRete(String((a && (a.comando ?? a.command ?? a.cmd)) || ''), a && a._perimetro);
   };
   const DNS = /\b(?:ping|nslookup|dig|whois|traceroute|tracert|resolve-dnsname|test-netconnection)\b/i;
   const HOST_URL = /\b[a-z][a-z0-9+.-]*:\/\/(?:[^\s\/?#@"'`^]*@)?(\[[^\]\s]*\]|[^\s\/:?#@"'`^]*)/gi;
@@ -263,7 +265,7 @@
     return [...testo.matchAll(HOST_OPZIONE), ...testo.matchAll(HOST_VARIABILE), ...testo.matchAll(HOST_UTENTE)].map((m) => m[1])
       .filter((h) => h && !h.startsWith('/') && !h.startsWith('-'));
   }
-  function comandoEsce(testo) {
+  function comandoEsce(testo, a) {
     if (DNS.test(testo)) return true;
     const dagliIndirizzi = [...testo.matchAll(HOST_URL)].map((m) => m[1]).filter(Boolean);
     if (dagliIndirizzi.some((h) => !questoComputer(h))) return true;
@@ -273,7 +275,7 @@
       const registri = [...[...testo.matchAll(HOST_NUDO)].map((m) => m[1]), ...(testo.match(/\blocalhost\b/gi) || [])];
       return !registri.length || registri.some((h) => !questoComputer(h));
     }
-    if (!usaLaRete(testo)) return false;
+    if (!usaLaRete(testo, a)) return false;
     const altri = [...testo.matchAll(HOST_UTENTE)].map((m) => m[1]);
     if (!dagliIndirizzi.length) altri.push(...[...testo.matchAll(HOST_NUDO)].map((m) => m[1]));
     const nominati = [...dagliIndirizzi, ...altri];
@@ -592,7 +594,7 @@
   }
   // Il pezzo del comando che Filo non riconosce, quando il perché della conferma è quello ('' altrimenti, #2873).
   function pezzoIgnoto(a) {
-    if (!a || a._nonCompare || a._exfil || cancellaColComando(a)) return '';
+    if (!a || a._nonCompare || a._exfil || a._uscitaComando || cancellaColComando(a)) return '';
     return dettaglioComando(a).pezzo || '';
   }
   // La riga «Perché te lo chiedo» di un comando, per la chat e per il terminale della home: il pezzo è testo del
@@ -1688,14 +1690,14 @@
         const C = global.SN_CMD_CLASSIFY;
         if (C && cmd.trim() && C.classify(cmd, a && a._perimetro) === 1) return '';
         const testo = `${cmd}\n${cmd.replace(/[\^"'`]/g, '')}`;
-        return comandoEsce(testo) ? testo : '';
+        return comandoEsce(testo, a) ? testo : '';
       },
       fonte: (a, out) => {
         if (out.blocked) return null;
         const t = `${typeof out.stdout === 'string' ? out.stdout : ''}${typeof out.stderr === 'string' ? out.stderr : ''}`;
         if (!t.trim()) return null;
         const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '');
-        if (scaricaDallaRete(cmd)) return { classe: 5, campo: 'terminale', chiave: 'web:comando', motivo: 'ho scaricato una pagina dal web con un comando' };
+        if (scaricaDallaRete(cmd, a && a._perimetro)) return { classe: 5, campo: 'terminale', chiave: 'web:comando', motivo: 'ho scaricato una pagina dal web con un comando' };
         // Vale prima ciò che il main ha misurato all'esecuzione: un perimetro su un'azione tornata dalla pagina non è suo.
         if (Object.prototype.hasOwnProperty.call(out, 'letto')) return lettoValido(out.letto);
         return a && a._perimetro ? fonteDellUscita(cmd, a._perimetro) : { ...USCITA_DI_UN_COMANDO };
@@ -1708,6 +1710,10 @@
         try { perche = (cmd && C && C.costoDettaglio) ? dettaglioComando(a).motivo : ''; } catch (_) {}
         if (a && a._nonCompare) {
           perche = `si collega a un indirizzo scritto a memoria da Filo, che non compare da nessuna parte${a._exfilReason ? ` e ${a._exfilReason}` : ''}. Può portare fuori tuoi dati: conferma solo se l'hai chiesto tu.`;
+        } else if (a && a._uscitaComando === 'illeggibile') {
+          perche = 'non riesco a leggere a quale sito si collega. Può portare fuori tuoi dati: conferma solo se l\'hai chiesto tu.';
+        } else if (a && a._uscitaComando) {
+          perche = `oltre all'indirizzo manda al sito un testo scritto da Filo${a._exfilReason ? `, e l'indirizzo ${a._exfilReason}` : ''}. Può contenere tuoi dati: conferma solo se l'hai chiesto tu.`;
         } else if (a && a._exfil) {
           perche = `si collega a un indirizzo che ${a._exfilReason || 'porta dei dati'}. Può inviare tuoi dati a un sito esterno: conferma solo se l'hai chiesto tu.`;
         }

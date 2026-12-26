@@ -16,10 +16,6 @@
     'remove-item', 'ri', 'clear-recyclebin', 'format', 'diskpart',
   ]);
 
-  // I programmi che si collegano a un altro computer: un elenco solo per gli indirizzi che un comando contatta
-  // (urlExfil) e per la sua uscita, che arriva dalla rete (actionLevels, #2293).
-  const PROGRAMMI_RETE = /\b(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|aria2c|lynx|w3m|links|nc|ncat|netcat|telnet|ssh|scp|sftp|ftp|rsync|http|https|xh|ping|nslookup|dig|host|resolve-dnsname|test-netconnection|start-bitstransfer|certutil|bitsadmin|tracert|traceroute|whois|socat|smbclient|git\s+(?:clone|fetch|pull|push|ls-remote|archive))\b/i;
-
   // Codice arbitrario o distruzione di stato: SEMPRE 3, controllati per primi, backstop
   // anche se finissero in una whitelist.
   const ALWAYS_3 = new Set([
@@ -413,7 +409,7 @@
   }
 
   Object.assign(P, {
-    CHAIN_RE, CANCELLANO, PROGRAMMI_RETE, ALWAYS_3, ARBITRARY_CODE, VERSION_TOKENS, isVersionQuery, LEVEL1, LEVEL1_MUTATES, LEVEL1_ESEGUE,
+    CHAIN_RE, CANCELLANO, ALWAYS_3, ARBITRARY_CODE, VERSION_TOKENS, isVersionQuery, LEVEL1, LEVEL1_MUTATES, LEVEL1_ESEGUE,
     treeUscita, opzioneLunga, uniqUscita, LEVEL2, PS_READ, PS_PIPE_ONLY, eWhereExe, qualeWhere, SENZA_CONTESTO,
     segmentIsRead, splitSafePipeline, splitSafeSequence, DANGEROUS_FLAG_RE, LUNGHE_PERICOLOSE, lungaPericolosa, ROBOCOPY_DESTRUCTIVE_RE,
     CURL_OUTPUT_RE, CURL_DUMP_RE, CURL_ACCESSORY_WRITE_RE, CURL_WRITE_OUT_FILE_RE, CURL_CONFIG_RE, curlCambiaIlServer,
