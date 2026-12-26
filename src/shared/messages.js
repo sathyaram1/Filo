@@ -139,7 +139,7 @@
     DECKS_IMPORT_PREVIEW: 'decks_import_preview', // { id, text } → { ok, entries:[{name,qty,card}], commander:{name,card}|null, dirtyLines }
     DECKS_IMPORT_APPLY: 'decks_import_apply',     // { id, entries:[{scryfallId,qty}], commanderId? } → { ok, deck, addedCount, updatedCount }
     DECKS_EXPORT: 'decks_export',                 // { id } → { ok, text } (stesso formato testuale dell'import)
-    // Client Scryfall (§13.2), tutto nel main (rate limit + cache condivisi).
+    // Client Scryfall, tutto nel main (rate limit + cache condivisi).
     SCRYFALL_SEARCH: 'scryfall_search',   // { query, deckId? } → identity auto dal commander
     SCRYFALL_NAMED: 'scryfall_named',     // { name } (risoluzione fuzzy)
     SCRYFALL_CARDS: 'scryfall_cards',     // { ids, freshPrices?, cacheOnly?, query? } → mappa id → carta (`query`: la ricerca da cui vengono)
