@@ -45,36 +45,49 @@ const PAROLE_NELLA_LUNGA = /finta|prova|example/;
 const TROPPO_CORTA = /^(?:sk-(?:or-v1-|ant-api\d\d-|proj-)?.{0,31}|AIza.{0,34})$/;
 const FILE_CHIARE = ['0123456789abcdefghijklmnopqrstuvwxyz', '1234567890'];
 
+const guardiano = () => {
+  if (!globalThis.SN_GUARDIANO_STATICO) createRequire(import.meta.url)('../../src/shared/guardianoStatico.js');
+  return globalThis.SN_GUARDIANO_STATICO;
+};
+
 /** Una chiave scritta per una prova: lo dicono una parola, sei caratteri in fila o la misura. Una vera ci cade 1 volta su migliaia. PURA. */
 export function chiaveFinta(valore) {
   const v = String(valore);
-  if ((LUNGA.test(v) ? PAROLE_NELLA_LUNGA : PAROLE_FINTE).test(v) || TROPPO_CORTA.test(v) || /^[a-z]+(-[a-z]+)+$/.test(v)) return true;
-  const min = v.toLowerCase();
+  if (LUNGA.test(v) ? PAROLE_NELLA_LUNGA.test(v) : TROPPO_CORTA.test(v) || /^[a-z]+(-[a-z]+)+$/.test(v)) return true;
+  // Il prefisso è di tutte le chiavi di quel tipo, vere comprese: il «test» di sk_test_ non dice che è finta.
+  const proprio = LUNGA.test(v) ? v : v.replace(guardiano().PREFISSO_FISSO, '');
+  if (!LUNGA.test(v) && PAROLE_FINTE.test(proprio)) return true;
+  const min = proprio.toLowerCase();
   for (const fila of FILE_CHIARE) for (let i = 0; i + 6 <= fila.length; i++) if (min.includes(fila.slice(i, i + 6))) return true;
   return false;
 }
 
+// L'intestazione di una chiave privata da sola è codice che la cerca: conta col corpo dietro.
+const INTESTAZIONE = `-----BEGIN ${'PRIVATE'} KEY-----`;
+const SENZA_CORPO = /^(?:-----|Private-Lines)(?![^]*[A-Za-z0-9+/]{40})/;
 let forme = null;
-function formeChiave() {
+/** Le forme cercate, tutte di src/shared/guardianoStatico.js; un'eccezione se quel file non si legge. */
+export function formeChiave() {
   if (!forme) {
-    createRequire(import.meta.url)('../../src/shared/guardianoStatico.js');
-    // L'intestazione di un PEM da sola è codice che la cerca: conta col corpo dietro, anche con gli a capo scritti \n.
-    forme = globalThis.SN_GUARDIANO_STATICO.FORME_CHIAVE.map((re) => new RegExp(/PRIVATE KEY-----$/.test(re.source)
-      ? `${re.source}(?:\\s|\\\\[rn])*[A-Za-z0-9+/]{40,}` : re.source, 'g'));
+    const G = guardiano();
+    forme = [...G.FORME_CHIAVE.filter((re) => !re.test(INTESTAZIONE)), G.CORPO_PEM, G.CORPO_PUTTY, G.TOKEN_TELEGRAM].map((re) => new RegExp(re.source, 'g'));
   }
   return forme;
 }
+
+/** Il controllo non ha potuto guardare tutto (un suo file rotto a metà modifica): il ramo aspetta, e il messaggio dice perché. */
+export class ControlloRotto extends Error {}
 
 /**
  * I segreti di un testo: [{ valore, cosa }]. `cosa` si può mostrare: nomina il tipo, mai il valore. Una chiave già
  * pubblica (`giaPubblica`) o scritta per una prova non conta; un biglietto conta sempre. PURA.
  */
-export function segretiNelTesto(testo, { biglietti = [], giaPubblica = () => false } = {}) {
+export function segretiNelTesto(testo, { biglietti = [], giaPubblica = () => false, forme: cercate = formeChiave() } = {}) {
   const t = String(testo || '');
   const trovati = biglietti.filter((b) => t.includes(b)).map((valore) => ({ valore, cosa: 'il biglietto di una sessione' }));
-  for (const re of formeChiave()) {
+  for (const re of cercate) {
     for (const [valore] of t.matchAll(re)) {
-      if (chiaveFinta(valore) || trovati.some((x) => x.valore === valore) || giaPubblica(valore)) continue;
+      if (SENZA_CORPO.test(valore) || chiaveFinta(valore) || trovati.some((x) => x.valore === valore) || giaPubblica(valore)) continue;
       const pem = LUNGA.test(valore) && !valore.startsWith('eyJ');
       trovati.push({ valore, cosa: pem ? 'una chiave privata' : `una chiave di accesso (comincia per ${valore.slice(0, 5)})` });
     }
