@@ -26,6 +26,16 @@ function haDisegnato(win) {
     if (stato.alle < Infinity) return;
     const fino = adesso() + GUARDA_PER_MS;
     let prossimo = 0;
+    // Si guarda a stile già calcolato da Chromium: chiederlo prima lo farebbe calcolare a questo mondo, che non segue la
+    // CSP della pagina, e gli sfondi che lei vieta verrebbero scaricati. L'osservatore nato per primo risponde per primo.
+    const misura = new w.ResizeObserver(() => { misura.disconnect(); giro(); });
+    const alFotogramma = () => w.requestAnimationFrame(() => {
+      try {
+        const html = w.document.documentElement;
+        if (html) misura.observe(html);
+        else if (adesso() < fino) alFotogramma();
+      } catch (_) {}
+    });
     const giro = () => {
       try {
         const ora = adesso();
