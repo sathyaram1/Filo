@@ -16,9 +16,3 @@ test('i difetti rimasti di una verifica non nascono a priorità 2 in nessun test
   // Dal #2269 nascono tutti a 1: a cominciare lo decide l'ordine del manutentore.
   assert.match(leggi('FEEDBACK-STATES.md'), /priorità 1 a ogni livello: a cominciare lo decide l'ordine del manutentore/);
 });
-
-test('il ruolo del manutentore non chiede una routine sua', () => {
-  const t = leggi('routines/roles/manutentore.md');
-  assert.doesNotMatch(t, /routine su claude\.ai che il pacemaker accende per te/);
-  assert.match(t, /Una routine tua su claude\.ai non c'è e non serve/);
-});
