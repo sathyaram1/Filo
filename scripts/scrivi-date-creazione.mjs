@@ -192,7 +192,7 @@ export async function main(argv = process.argv.slice(2), {
     if (rimaste.length) out('Quelle non scritte sono cambiate mentre lavoravo, o Firestore le ha rifiutate: rilancia.');
     return rimaste.length || p.illeggibili.length ? 1 : 0;
   } catch (e) {
-    out(`Interrotto dopo ${scritte} date scritte: ${String((e && e.message) || e)}\nRilanciarlo riprende da quelle che mancano.`);
+    out(`Interrotto dopo ${scritte.length} date scritte: ${String((e && e.message) || e)}\nRilanciarlo riprende da quelle che mancano.`);
     return 1;
   } finally {
     out(cliente.letture.riga());
