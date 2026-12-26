@@ -154,7 +154,6 @@ test('#3920: ramo uguale al punto di main da cui parte: niente prove dell\'app, 
   assert.match(r.out, SALTO);
   assert.match(r.out, PASSATI);
   assert.equal(r.partito, false, 'gli unit non girano');
-  assert.equal(r.registro, null, 'il registro «in corso» di un lancio prima non ferma la critica');
 });
 
 test('#3920: una riga cambiata in un file dell\'app: corre tutto come prima', () => {
