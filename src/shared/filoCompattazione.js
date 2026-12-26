@@ -535,11 +535,11 @@
 
   // Accanto ai tetti di chi sei e preferenze e dell'indice delle memorie (#1565): al tetto stanno in ogni richiesta, letti
   // dalla cache; a cache fredda si rileggono a ~15.000 token al secondo, come in stimaSoglia.
-  function stimaMemoria({ memoria, indice, prezzoChat, prezzoPer = (p) => p, uso = USO } = {}) {
+  function stimaMemoria({ memoria, indice, base = parteFissaDiOggi(), prezzoChat, prezzoPer = (p) => p, uso = USO } = {}) {
     const token = (Number(memoria) > 0 ? Number(memoria) : 0) + (Number(indice) > 0 ? Number(indice) : 0);
-    if (!prezzoChat || !(token > 0)) return null;
+    if (!prezzoChat || !(token > 0) || !(base > 0)) return null;
     const u = { ...USO, ...(uso || {}) };
-    const p = prezzoPer(prezzoChat, u.base + token);
+    const p = prezzoPer(prezzoChat, base + token);
     const lettura = p.cacheRead != null ? p.cacheRead : p.prompt;
     const usd = u.messaggiAlMese * token * lettura;
     const secondi = (token / 15000).toLocaleString('it-IT', { useGrouping: true, maximumFractionDigits: 1, minimumFractionDigits: 1 });
