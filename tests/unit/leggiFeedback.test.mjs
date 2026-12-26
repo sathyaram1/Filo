@@ -81,7 +81,7 @@ test('chi scrive le schede tratta il rifiuto per mai giudicato come quello di un
   const ruolo = readFileSync(join(ROOT, 'routines', 'roles', 'scheda.md'), 'utf8');
   const riga = ruolo.split('\n').find((r) => /valido: "non letto"/.test(r)) || '';
   assert.match(riga, /mai passato dai giudici/);
-  assert.match(riga, /non rilanciarlo/);
+  assert.match(riga, /non cercarlo per altre strade/);
 });
 
 test('gli argomenti della lettura: un riferimento, e l’opzione per il mai giudicato', () => {
