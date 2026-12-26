@@ -251,11 +251,12 @@ async function righeDelDiario(pezzi) {
 }
 const eDelDiario = (r) => !!(r && r.via && typeof r.via.diario === 'string');
 
-// Di un giorno trovato si tolgono le ore che la frase nomina, e il resto rimane. Intero se le nomina tutte, se è lui la
-// frase, o se nessuna la dice con quelle parole: lì `altro`, e si chiede (#1563.2).
-function pezziDeiGiorni(trovate, frase) {
+// Di un giorno trovato si toccano le ore che la frase nomina, e il resto rimane. Intero se è lui la frase, o se nessuna la
+// dice con quelle parole: lì `altro`, e si chiede (#1563.2). Tolte tutte, se ne va il giorno; corrette no (`uno`), il testo
+// nuovo è di una sola.
+function pezziDeiGiorni(trovate, frase, uno = false) {
   const sue = (id) => trovate.filter((r) => r.giorno === id).length;
-  const intero = (g) => sue(g.via.diario) === 0 || sue(g.via.diario) === g.ore;
+  const intero = (g) => sue(g.via.diario) === 0 || (!uno && sue(g.via.diario) === g.ore);
   const giorni = new Map(trovate.filter((r) => r.ore != null && intero(r)).map((r) => [r.via.diario, r]));
   const dice = (s) => global.SN_QUADERNO.norma(globalThis.SN_FILO_COMPATTAZIONE.senzaTesta(s));
   return trovate.filter((r) => (r.ore != null ? giorni.has(r.via.diario) : !giorni.has(r.giorno)))
