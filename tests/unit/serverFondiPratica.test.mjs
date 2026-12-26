@@ -21,7 +21,7 @@ sessione.biglietto = async () => PULITO;
 
 test('cartellaDelServer: il checkout del server accanto al repo, dal checkout principale e da una sua worktree', () => {
   const server = resolve('/x', 'filo-security', 'functions');
-  const esiste = (p) => p === join(server, 'tools', 'server-fondi.js');
+  const esiste = (p) => p === join(server, 'tools', 'server-pubblica.js');
   assert.equal(cartellaDelServer(resolve('/x', 'Filo'), esiste), server);
   assert.equal(cartellaDelServer(resolve('/x', 'Filo', '.claude', 'worktrees', 'lavoro'), esiste), server);
   assert.equal(cartellaDelServer(resolve('/y', 'Filo'), () => false), '');
