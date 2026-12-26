@@ -312,6 +312,17 @@ test('(C) la pagina Crediti gestisce la chiave: si vede, dice spesa e residuo, s
   expect(seen.keyInfo).toContain(OWN_KEY);
   await expect(page.locator('#ownKeyRefusal')).toContainText('18 set');
   await expect(page.locator('#ownKeyRefusal')).toContainText('credito è finito');
+  await expect(page.locator('#ownKeyRefusal')).toContainText('Filo ha usato la tua settimana');
+
+  // Un rifiuto salvato prima di #3239 dice con `usedCredits` se Filo aveva risposto: la pagina non deve inventarselo.
+  for (const [usedCredits, testo] of [[false, 'se la rifiuta, Filo usa la tua settimana'], [true, 'Filo ha usato la tua settimana']]) {
+    await app.evaluate(async (_, u) => {
+      await globalThis.SN_STORAGE.setRaw('walletOwnKeyRefusal', { at: '2026-09-18T07:41:00.000Z', status: 402, detail: '', usedCredits: u });
+    }, usedCredits);
+    await page.reload();
+    await expect(page.locator('#ownKeyRefusal')).toContainText(testo, { timeout: 15000 });
+    if (!usedCredits) await expect(page.locator('#ownKeyRefusal')).not.toContainText('ha usato');
+  }
 
   // Togliere chiede conferma; «Annulla» non toglie niente.
   await page.click('#ownKeyRemoveBtn');
