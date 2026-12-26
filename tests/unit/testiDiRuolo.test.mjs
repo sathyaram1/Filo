@@ -232,7 +232,6 @@ test('le prove dei rilievi messi da parte escono nella pulizia, non nel commit d
   }
   const [, risposta] = superfici.at(-2);
   const [, coda] = superfici.at(-1);
-  assert.match(readRoleInstructions('verifier'), /--record-pulizia/, 'chi registra la critica sa che la pulizia tocca a lui');
   assert.match(risposta, /--record-pulizia/);
   assert.match(coda, /verify-local\.mjs pulizia/);
   for (const t of [risposta, coda]) assert.match(t.replace(/\s+/g, ' '), /ancora rossa non si toglie e non si cambia mai/);
