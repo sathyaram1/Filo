@@ -181,7 +181,7 @@
   function testoSenza(el, salta) {
     let s = '';
     const visita = (n) => {
-      for (const c of n.childNodes) {
+      for (const c of figliDi(n)) {
         if (s.length > MAX_TESTO * 2) return;
         if (c.nodeType === 3) s += c.nodeValue;
         else if (c.nodeType === 1 && !salta.has(c) && !/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|BUTTON|TEXTAREA|INPUT|SELECT|SVG)$/i.test(c.tagName)) {
