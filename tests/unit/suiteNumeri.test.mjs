@@ -10,7 +10,6 @@ import { ROOT, nelRepo, specDellaSuite, casiScritti } from '../helpers/suite.mjs
 const leggi = (f) => readFileSync(resolve(ROOT, f), 'utf8');
 
 const MISURA = 'tests/suite-misura.json';
-const RIMANDANO = ['CLAUDE.md', 'README.md'];
 const MISURE_VECCHIE = /~100 spec|~25 min|~465 volte|~11 min/;
 // Un `test(` in un ciclo registra più casi: il conto statico è un minimo, e il totale vero gli sta sopra.
 const CICLI = 1.15;
