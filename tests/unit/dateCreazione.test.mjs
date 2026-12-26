@@ -86,7 +86,10 @@ test('a secco mostra e non scrive; con --scrivi la data va dove manca, e il seco
   assert.match(vero.testo, /Scritte 4 date su 4/);
   for (const id of ['a', 'b', 'c']) {
     assert.deepEqual(db.campo(`feedback/${id}`), ts(NATO), 'la data di un feedback è quella esatta');
-    assert.ok(db.docs.get(`${RADICE}/feedback/${id}`).fields.updatedAt, 'la Gestione vede la scrittura');
+  }
+  for (const w of db.scritture) {
+    assert.deepEqual(w.updateMask, { fieldPaths: ['createdAt'] });
+    assert.equal(w.updateTransforms, undefined, 'la data di nascita non è una modifica: niente firma su updatedAt (#2825)');
   }
   assert.deepEqual(db.campo('paths/x.it/entries/1'), ts('2026-06-01T00:00:00Z'), 'quella di un percorso è solo il giorno');
   assert.equal(db.docs.get(`${RADICE}/paths/x.it/entries/1`).fields.updatedAt, undefined);
