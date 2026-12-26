@@ -464,7 +464,7 @@ export async function esegui(argv, deps = {}) {
         : riapertaDa
           ? `PROVA: la pratica ${chi} è chiusa, ma ${ramiApp.join(', ')} dell'app le è legato e non è su main: si riaprirebbe, andrebbe in lavorazione e, a fusione riuscita, ${dopo}.`
           : `PROVA: la pratica ${chi} andrebbe in lavorazione e, a fusione riuscita, ${dopo}.`);
-      return k;
+      return 0;
     }
     if (tardiva) {
       log(`Pratica ${chi}: l'ha chiusa la fusione della parte ${NOME_PARTE.app} (${quando}), meno di ${FINESTRA_PARTE_TARDIVA_MS / 3600000} ore fa: vale per quest'ultima parte.`);
