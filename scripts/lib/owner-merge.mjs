@@ -418,11 +418,9 @@ export function erroreDiConnessione(e) {
     || (e instanceof TypeError && /fetch failed/i.test(String(e.message || '')));
 }
 
-// ── Il ramo del server, dopo il passo 10 (#1159 fase 2) ─────────────────────
-// Su main di filo-security scrive solo il cancello: server:fondi prova la spinta e, rifiutata, chiede a lui.
+// ── Il ramo del server: su main di filo-security scrive solo il cancello ────
 
-// `registrato`: la risposta a `registraMain`, la spinta su main fatta dal PC entrata nel registro di chi porta main (#1521).
-const ESITI_SERVER = new Set(['merged', 'aspetta_suite', 'suite_rossa', 'non_rapido', 'rifiutata', 'main_moved', 'registrato', 'chiedi_si']);
+const ESITI_SERVER = new Set(['merged', 'conflitto', 'rifiutata', 'chiedi_si']);
 
 /** La risposta di ownerMerge con `repo: 'server'` in un esito. PURA. */
 export function classifyServerMerge(status, body) {
