@@ -269,7 +269,7 @@ async function righeIndicate(action, { sender, confirmed, uno = false }, buona =
     const visti = bersagliMostrati(sender, action);
     const testi = visti && Array.isArray(visti.righe) ? visti.righe : [];
     const trovate = (await FiloMem.linesWithText(testi)).filter(buona);
-    return trovate.length ? trovate : (await righeDelDiario(pezzi)).filter((r) => testi.includes(r.testo));
+    return trovate.length ? trovate : (await righeDelDiario()).filter((r) => testi.includes(r.testo));
   }
   const frase = action.testo ?? action.text ?? action.riga ?? '';
   const trovate = (await FiloMem.findLines(frase)).filter(buona);
