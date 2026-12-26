@@ -2177,6 +2177,7 @@ module.exports = {
   SOLLECITO_DOPO_RIFIUTO,
   giroDiSoliBottoni,
   RISPOSTA_FRA_LE_NOTE,
+  RESTA_ALTRO,
   unisciTesti,
   ARGOMENTI_TAGLIATI,
   soloLetture,
