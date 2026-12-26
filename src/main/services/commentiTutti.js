@@ -122,26 +122,99 @@ async function daYoutube(id, { wc, segnale, avanzamento }) {
   return r;
 }
 
-async function dallaCopia(url, { senzaAccessi, segnale, avanzamento, analizza }) {
-  const apri = async (u) => {
-    if (PageRead.pericoloso(u, analizza)) return { ok: false, errore: 'pericoloso' };
-    try { return await dip.rendi(u, { lavoro: scorriLaCopia({ segnale, avanzamento }), senzaAccessi, scadenza: SCADENZA_COPIA_MS }); } catch (_) { return null; }
+// Il parere sul sito si chiede prima di aprirlo e sull'indirizzo d'arrivo: può essere un altro (un rimando), e di un sito
+// alla prima visita il verdetto arriva mentre la pagina si carica.
+function apritore({ senzaAccessi, segnale, avanzamento, analizza }) {
+  const fine = Date.now() + TEMPO_TUTTO_MS;
+  const contati = new Map();
+  const no = (p) => ({ ok: false, errore: 'pericoloso', dettaglio: PERICOLO, motivo: p.motivo });
+  return async (u) => {
+    const prima = PageRead.pericoloso(u, analizza);
+    if (prima) return no(prima);
+    const resto = fine - Date.now();
+    if (resto < TEMPO_MINIMO_MS) return { ok: false, errore: 'tempo', dettaglio: 'il tempo per raccoglierli è finito' };
+    const conta = avanzamento && ((n) => {
+      contati.set(u, n);
+      avanzamento([...contati.values()].reduce((a, b) => a + b, 0), 0);
+    });
+    let r = null;
+    try {
+      r = await dip.rendi(u, {
+        lavoro: scorriLaCopia({ segnale, avanzamento: conta, tempo: Math.min(TEMPO_COPIA_MS, resto - TEMPO_MINIMO_MS / 2) }),
+        senzaAccessi, scadenza: Math.min(SCADENZA_COPIA_MS, resto),
+      });
+    } catch (_) {}
+    const dopo = r && r.url && PageRead.pericoloso(r.url, analizza);
+    return dopo ? no(dopo) : r;
   };
+}
+
+const letta = (r) => !!(r && r.ok && r.esito);
+
+// I commenti di molti articoli stanno in un riquadro di un altro sito (Disqus): è una pagina sua, e si apre lui.
+async function coiRiquadri(esito, apri) {
+  if (!esito.riquadri.length) return esito;
+  const aperti = await Promise.all(esito.riquadri.map(apri));
+  const letti = aperti.filter(letta).map((r) => r.esito);
+  const testi = letti.filter((q) => !q.commenti.length && String(q.testo || '').trim().length >= TESTO_MINIMO);
+  const sua = letti.find((q) => q.commenti.length);
+  const out = { ...esito };
+  for (const q of letti) out.commenti = R().accoda(out.commenti, q.commenti);
+  if (sua) { out.totale = out.totale || sua.totale; out.testo = ''; }
+  // Se i commenti non si riconoscono nemmeno lì, il testo del riquadro vale più di quello dell'articolo che lo ospita.
+  if (!out.commenti.length && testi.length) { out.testo = testi.map((q) => q.testo).join('\n'); out.riquadro = true; }
+  out.motivo = out.motivo || (letti.find((q) => q.motivo) || {}).motivo
+    || (letti.length < aperti.length ? 'il riquadro dei commenti, che sta su un altro sito, non si è lasciato aprire' : '')
+    || (out.commenti.length && testi.length ? 'nella pagina c\'è anche un riquadro di commenti di un altro sito che Filo non sa leggere' : '');
+  return out;
+}
+
+// Le altre pagine di commenti dello stesso sito («Commenti meno recenti», 1 2 3), ognuna in una copia sua.
+async function conLeAltrePagine(esito, apri, segnale, viste) {
+  let origine = '';
+  try { origine = new URL(esito.url).origin; } catch (_) { return esito; }
+  const out = { ...esito };
+  const coda = [];
+  const accetta = (lista) => {
+    for (const u of lista || []) {
+      const k = PageRead.chiaveConfronto(u);
+      try { if (!k || viste.has(k) || new URL(u).origin !== origine) continue; } catch (_) { continue; }
+      viste.add(k);
+      coda.push(u);
+    }
+  };
+  accetta(esito.pagine);
+  let saltate = 0;
+  let aperte = 0;
+  while (coda.length && aperte < MAX_PAGINE && out.commenti.length < R().MAX_COMMENTI && !(segnale && segnale.aborted)) {
+    const gruppo = await Promise.all(coda.splice(0, PAGINE_INSIEME).map(apri));
+    aperte += gruppo.length;
+    for (const r of gruppo) {
+      if (!letta(r)) { saltate++; continue; }
+      out.commenti = R().accoda(out.commenti, r.esito.commenti);
+      out.testo = out.commenti.length ? '' : R().unisciRighe(out.testo, r.esito.testo);
+      out.totale = out.totale || r.esito.totale;
+      out.motivo = out.motivo || r.esito.motivo;
+      accetta(r.esito.pagine);
+    }
+  }
+  if (!out.motivo && segnale && segnale.aborted) out.motivo = INTERROTTA;
+  if (!out.motivo && saltate + coda.length) out.motivo = `${quanti(saltate + coda.length, 'pagina di commenti non è stata letta', 'pagine di commenti non sono state lette')}`;
+  return out;
+}
+
+async function dallaCopia(url, opzioni) {
+  const apri = apritore(opzioni);
   const r = await apri(url);
-  if (!r || !r.ok || !r.esito) {
+  if (!letta(r)) {
     const stato = Number(r && r.stato) || 0;
     return {
-      errore: (r && r.errore) || 'rete', stato,
+      errore: (r && r.errore) || 'rete', stato, ...(r && r.motivo ? { motivo: r.motivo } : {}),
       dettaglio: (r && r.dettaglio) || (stato ? `il sito ha risposto con un rifiuto (${stato})` : 'la pagina non si è lasciata aprire'),
     };
   }
-  const esito = { ...r.esito, url: r.url };
-  // Un blocco commenti incorporato (Disqus) è una pagina sua: se quella che lo ospita non ne ha, si apre lui.
-  if (!esito.commenti.length && esito.riquadri.length) {
-    const q = await apri(esito.riquadri[0]);
-    if (q && q.ok && q.esito && q.esito.commenti.length) return { ...q.esito, titolo: esito.titolo, url: r.url };
-  }
-  return esito;
+  const viste = new Set([PageRead.chiaveConfronto(url), PageRead.chiaveConfronto(r.url)]);
+  return conLeAltrePagine(await coiRiquadri({ ...r.esito, url: r.url }, apri), apri, opzioni.segnale, viste);
 }
 
 // → { commenti, testo, titolo, dichiarati, motivo, fonte, riservata } o { errore, dettaglio }
