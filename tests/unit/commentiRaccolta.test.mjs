@@ -78,6 +78,7 @@ function el(testo, { tag = 'BUTTON', attr = {}, dentro = '' } = {}) {
     tagName: tag, textContent: testo, disabled: false, parentElement: null,
     getAttribute: (n) => (n in attr ? attr[n] : null),
     closest: (sel) => (dentro && sel.includes(dentro) ? {} : null),
+    ownerDocument: { baseURI: 'https://blog.esempio.test/post', location: { href: 'https://blog.esempio.test/post' } },
   };
 }
 const GENERICO = globalThis.SN_COMMENTI_PAGINA.SEL_GENERICO;
