@@ -436,7 +436,7 @@ test('corretta e tolta una riga mentre la compattazione sta salvando e il disco 
       return join(muro, 'filo');
     },
   });
-  const r = await compatta(alle(0, 0, 2));
+  const r = await compatta(alle(-1, 12));
   assert.deepEqual([r.fatto, r.motivo], [false, 'disco']);
   assert.deepEqual(await gesti, ['09:00 portato Pepe a fare il vaccino', giorno.id]);
   assert.deepEqual(await inVista(), ['09:00 portato Pepe a fare il vaccino'], 'le righe nuove sono uscite, i gesti restano');
