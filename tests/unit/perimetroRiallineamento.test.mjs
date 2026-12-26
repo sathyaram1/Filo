@@ -105,6 +105,52 @@ test('#3723: la punta che il riallineamento non ha mosso è un confronto vero: n
   assert.match(scelta.nota, /quindi corro solo gli unit/);
 });
 
+const INVARIATO = () => ({ shaVerificato: RIALLINEATO, reportRebase: reportDelRiallineamento('Fatto.', { dal: RIALLINEATO, punta: RIALLINEATO }) });
+const CHIUDI = /registra la critica senza rilievi/;
+
+test('#3928: a punta ferma il giro si chiude senza rilievi solo se anche il server è fermo', () => {
+  const pronto = (partenza) => ({ serverPronto: { ok: true, stato: { ramo: 'worker/x', partenza } } });
+  const perimetro = (r) => r.instructions.slice(r.instructions.indexOf('## Perimetro di questo giro')).split('\n').filter((l) => !l.startsWith('>')).join('\n');
+  assert.match(perimetro(consegna(INVARIATO())), CHIUDI);
+  assert.match(perimetro(consegna(INVARIATO(), { lavoroServer: { seServe: true } }, pronto('assente'))), CHIUDI, 'ramo del server mai nato');
+  for (const [nome, extra] of [['ramo del server presente', pronto('remoto')], ['stato del server non noto', {}]]) {
+    const p = perimetro(consegna(INVARIATO(), { lavoroServer: { seServe: false } }, extra));
+    assert.doesNotMatch(p, CHIUDI, nome);
+    assert.match(p, /Resta la parte del server/, nome);
+    assert.match(p, /log --merges --remerge-diff origin\/main\.\.HEAD/, nome);
+    assert.match(p, /Restano gli unit/, nome);
+  }
+  // La stessa porta quando il rebase dichiarato manca dall'app: il server può essere andato avanti lo stesso.
+  const base = { scartato: 'punta', baseVecchia: true };
+  assert.match(perimetroNote('riallineamento', INVARIATO(), base), CHIUDI);
+  const mancante = perimetroNote('riallineamento', INVARIATO(), { ...base, server: { clone: '/x/filo-security' } });
+  assert.doesNotMatch(mancante, CHIUDI);
+  assert.match(mancante, /git -C "\/x\/filo-security" log --merges/);
+});
+
+test('#3928: a punta ferma i file che il server elenca restano da provare, senza dire che non c\'è niente', () => {
+  for (const campi of [{ fileInConflitto: ['b.js'] }, { codice: ['b.js'] }]) {
+    const p = perimetroNote('riallineamento', { ...INVARIATO(), ...campi }, { scartato: 'punta', invariato: true });
+    assert.match(p, /Restano anche i file che il server elenca/);
+    assert.match(p, /`b\.js`/);
+    assert.doesNotMatch(p, CHIUDI);
+  }
+});
+
+test('#3928: a punta ferma un main che intanto va in conflitto col lavoro non fa correre spec', () => {
+  consegna(INVARIATO());
+  const prima = git(copia, ['rev-parse', 'refs/remotes/origin/main']);
+  git(altro, ['checkout', '-q', 'main']);
+  const inConflitto = commit(altro, 'b.js', 'main tocca lo stesso file\n', 'arrivato dopo');
+  try {
+    git(copia, ['fetch', '-q', altro, `${inConflitto}:refs/remotes/origin/main`]);
+    const scelta = cambiatiPerLaScelta({ base: 'origin/main', marker: readMarker(copia), root: copia });
+    assert.deepEqual(scelta.changed, [], scelta.nota);
+  } finally {
+    git(copia, ['update-ref', 'refs/remotes/origin/main', prima]);
+  }
+});
+
 test('#3723: vale solo la riga dello strumento, in testa e per quel commit; altrimenti il confronto manca come prima', () => {
   const riga = reportDelRiallineamento('', { dal: RIALLINEATO, punta: RIALLINEATO });
   const altra = reportDelRiallineamento('', { dal: VERIFICATO, punta: VERIFICATO });
