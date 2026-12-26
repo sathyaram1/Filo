@@ -200,7 +200,7 @@ test('le bolle precedenti collassano a riga di sintesi riespandibile', async ({ 
   await expect(first.locator('.dk-cardlist')).toBeHidden();
   await expect(first.locator('.dk-list-summary')).toContainText('2 risultati');
 
-  // Riespandibile al click, dai DATI salvati (§3.2): le righe ricompaiono.
+  // Riespandibile al click, dai DATI salvati: le righe ricompaiono.
   await page.locator('.dk-msg-bot').first().locator('.dk-list-summary').click();
   await expect(page.locator('.dk-msg-bot').first().locator('.dk-cardlist')).toBeVisible();
   await expect(page.locator('.dk-msg-bot').first().locator('.dk-cardlist .dk-row')).toHaveCount(2);
