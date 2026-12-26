@@ -167,20 +167,18 @@ osservato. Minimi per tipo di modifica:
   (`tests/_audit-<cosa>.spec.mjs`, ignorato da git);
 - **modifica visiva** → in più `npm run test:shoot -- "<scenario>"` e GUARDA lo
   screenshot (`tests/agent/.out/`);
-- **le prove importanti** (`npm run test:importanti`: i cammini principali,
-  rosse sopra i 4 minuti) le lancia ogni lavoro prima di consegnare, dentro
-  `npm run finish:check`. L'elenco lo cambiano solo l'owner e il manutentore;
 - **la suite completa non la lancia nessuno**: gira in GitHub a ogni fusione su
-  main. Al suo posto `npm run finish:check` (unit, prove importanti e gli spec
-  delle aree toccate). Le regressioni restano di chi le introduce: se ne temi
-  una precisa, lancia quello spec.
+  main. Al suo posto, prima di consegnare, `npm run finish:check`: unit, spec
+  delle aree toccate e prove importanti (`npm run test:importanti`, rosse sopra
+  i 4 minuti; l'elenco lo cambiano solo l'owner e il manutentore). Una
+  regressione resta di chi la introduce: se ne temi una, lancia quello spec.
 
 **Eseguire non vuol dire lasciare una prova.** Resta nel repo solo quella che
 risponde in una riga a: «quale guasto che un utente noterebbe, o che tocca
 sicurezza, dati o soldi suoi, passerebbe inosservato senza?»; asserisce il
 **successo dal punto di vista dell'utente** e **senza il fix è rossa**. Le altre
 si tolgono prima di consegnare. Si allarga un caso che c'è, prima di aggiungerne
-uno. Il resto della regola si legge prima di scriverne una:
+uno. Prima di scriverne una si legge
 `patterns/una-prova-resta-solo-se-ferma-un-guasto-che-conta.md`.
 
 **Prima di consegnare, la verifica te la fai tu**, con gli stessi criteri che
