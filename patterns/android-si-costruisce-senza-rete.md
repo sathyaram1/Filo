@@ -162,6 +162,9 @@ d'uso: in cloud quegli indirizzi sono chiusi.
 - 27/12, da una cartella di Gradle vuota con Maven Central del tutto irraggiungibile: la copia porta tutto in 16 s, un giro.
 - Riscrittura delle impronte: 11–12 minuti, 41 lanci; 25 in una sera di molti rifiuti. Rifatta a libreria ferma dà
   le stesse 799 impronte.
+- 26/12, con le librerie di tutti i pezzi e layoutlib (1.107 file con l'impronta): da cartelle vuote, SDK già
+  installato, 2 minuti e 43 s (3 giri, 31 s di scaricamento, prova senza rete 127 s). Deposito 1,0 GB, cartella di
+  Gradle intera 2,2 GB. `android:test` a caldo 50 s. Riscrittura delle impronte: 18 minuti, 57 lanci.
 - L'emulatore su GitHub Actions parte in 43 s.
 
 ## Le prove sul telefono finto girano in GitHub
