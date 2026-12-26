@@ -159,8 +159,15 @@ function apritore({ con, segnale, avanzamento, analizza }) {
         senzaAccessi, scadenza: Math.min(SCADENZA_COPIA_MS, resto),
       });
     } catch (_) {}
+    if (letta(r)) r = { ...r, url: r.esito.dove || r.url };
     const dopo = r && r.url && PageRead.pericoloso(r.url, analizza);
     return dopo ? no(dopo) : r;
+  };
+  return async (u, { accessi = true } = {}) => {
+    const suoi = !!con && accessi;
+    const r = await apri(u, !suoi);
+    if (!letta(r) || (suoi && stessoPosto(u, r.url))) return r;
+    return { ...(suoi ? await apri(u, true) : r), anonima: true };
   };
 }
 
