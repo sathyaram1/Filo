@@ -1,7 +1,6 @@
 // finish-local.mjs — chiude un lavoro LOCALE e lo pubblica, una volta sola.
 //
-// PERCHÉ ESISTE (spec: docs/ROUTINE-BRANCH-INTEGRITY.md §Sessioni locali)
-//   Fino al 2026-08-07 una sessione locale pubblicava sul ramo principale a
+// PERCHÉ ESISTE//   Fino al 2026-08-07 una sessione locale pubblicava sul ramo principale a
 //   OGNI modifica di file. Tre conseguenze, tutte reali:
 //
 //   1. Una versione viene costruita e distribuita agli utenti ogni 6 ore,
