@@ -506,6 +506,3 @@ export async function askServerMergeServer({ branch, sha, feedbackId, registraMa
     return { outcome: 'unreachable', reason: `rete verso il server: ${descriviErroreDiRete(e)}`.slice(0, 300) };
   }
 }
-
-/** La spinta su main del server fatta dal PC entra nel registro di chi porta main: senza, il server alza un allarme. */
-export const registraSpintaServer = (x) => askServerMergeServer(Object.assign({}, x, { registraMain: true }));
