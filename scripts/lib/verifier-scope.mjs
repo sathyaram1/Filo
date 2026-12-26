@@ -58,7 +58,7 @@ export function rigaRiallineamentoInvariato({ dal, punta }) {
   return a.length === 40 && a === b ? `Riallineamento senza modifiche nell'app: la punta è ancora il commit verificato ${b}.` : '';
 }
 
-/** Il report, con quella riga in testa se il riallineamento non ha cambiato niente. PURA. */
+/** Il report, con quella riga in testa se il riallineamento non ha mosso l'app. PURA. */
 export function reportDelRiallineamento(report, { dal, punta }) {
   const riga = rigaRiallineamentoInvariato({ dal, punta });
   return riga ? [riga, String(report || '').trim()].filter(Boolean).join('\n\n') : report;
