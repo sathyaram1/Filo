@@ -32,7 +32,7 @@ test('esito: verde, conflitto, e un rosso si giudica solo dopo averlo riprovato 
     { esito: 'rosso_sulla_fusione', rossi: ['x'] });
 });
 
-test('esito: rosso anche su main fonde, ma non se la fusione rompe test che su main passano', () => {
+test('esito: rosso anche su main non è del ramo, salvo se la fusione rompe test che su main passano', () => {
   assert.equal(decidiEsito({ fusione: { ok: false, rossi: ['x'] }, main: { ok: false, rossi: ['x'] } }).esito, 'rosso_anche_su_main');
   const nuovi = decidiEsito({ fusione: { ok: false, rossi: ['x', 'y'] }, main: { ok: false, rossi: ['x'] } });
   assert.deepEqual(nuovi, { esito: 'rosso_sulla_fusione', rossi: ['y'], rossiMain: 1 });
