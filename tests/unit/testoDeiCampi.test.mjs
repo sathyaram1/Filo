@@ -604,6 +604,7 @@ test('un testo in attesa della prova lascia il disco quando la richiesta riesce,
   // Tolto sulla parola del gesto, e il sito dice di no: torna.
   await mandato('con la cannella e le mele');
   assert.deepEqual(await tenuti(), []);
+  assert.equal(Testo.tiene(s.wc.id), true, 'la richiesta che può dire di no si guarda ancora');
   await respinge('con la cannella e le mele');
   assert.deepEqual(await tenuti(), ['con la cannella e le mele']);
 });
