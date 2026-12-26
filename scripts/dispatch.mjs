@@ -63,7 +63,7 @@
 //   locale senza biglietto, mai davanti a un argomento storpiato.
 //
 //   Exit 0 → JSON su stdout (c'è lavoro). Exit 2 → niente da fare. Exit 1 → errore.
-//   Exit 3 → GUASTO: non si può lavorare in sicurezza (vedi docs/ROUTINE-BRANCH-INTEGRITY.md §E).
+//   Exit 3 → GUASTO: non si può lavorare in sicurezza.
 //   Exit 4 (--record-*) → RIFIUTATO dal server: leggere il motivo, non aggirare.
 //   `--preflight`: 0 = si lavora, e l'output CONTIENE le istruzioni
 //   dell'orchestratore (routines/roles/orchestrator.md: in cloud nessuno legge
