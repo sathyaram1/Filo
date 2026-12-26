@@ -149,3 +149,4 @@ test('gli esiti di VOLUME, BLUETOOTH e WIFI che elencano nomi scelti da altri: t
   }
   assert.equal(X.contestoDaAzioni([{ type: 'VOLUME', _output: { ok: true, cosa: 'volume', volume: 40 } }]).nonFidato, false);
 });
+
