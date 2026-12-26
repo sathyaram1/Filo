@@ -553,14 +553,31 @@
         if (comando) return (!contenuto && (DICE_IN_FILA_RE.test(p) || PAROLE_IN_FILA_RE.test(p))) || conta(p);
         const seguito = dopoUnVerbo(p, INFINITO_IN_TESTA_RE, titoli) ? 'si' : seguitoDelComando(p, nomePrima);
         dopoUnNome = seguito === 'nudo';
+        const s = p.replace(PRIMA_DEL_SEGUITO_RE, '');
+        if (i > primo && (QUALITA_RE.test(s) || (elenco && NOME_COL_SUO_ARTICOLO_RE.test(s) && !cheParte(s, titoli)))) return false;
+        const prima = i ? parti[i - 1].p : '';
+        if (UN_ALTRA_RE.test(s) || (A_UN_ORA_RE.test(s) && A_UN_ORA_RE.test(prima)) || (unoPerNome && VERSO_UN_POSTO_RE.test(s))) {
+          diFilo += 1;
+          return false;
+        }
         // «tema scuro e accento verde»: senza articolo né verbo può essere una cosa in più da fare, e lo dicono le azioni.
         if (!seguito) return DICE_RE.test(p) || p.split(/\s+/).length > 6 || conta(p);
-        return !(seguito === 'nudo' && !COMPLEMENTO_RE.test(p)) && conta(p);
+        if (seguito !== 'nudo' || COMPLEMENTO_RE.test(p)) return conta(p);
+        if (unoPerNome) diFilo += 1;
+        return false;
       });
     });
-    if (altro) return true;
-    // Una parte da contare può essere il comando stesso, se nessun'altra lo è: «apri il corriere e la repubblica».
-    return diFilo + daContare > azioni && daContare > (diFilo ? 0 : 1);
+    return altro || diFilo + daContare > azioni;
+  }
+
+  // Un comando detto con parole che nessuna regola conosce («dark mode e che ore sono»): l'azione è partita, quindi c'è.
+  // È la prima parte che non chiede parole; dopo una domanda serve più di un nome solo («la bolletta di luce e gas»).
+  function comandoIgnoto(tutte) {
+    const utili = tutte.filter((x) => !nonChiede(x.p));
+    const domanda = (x) => x.parole || DICE_RE.test(x.p) || APRE_DOMANDA_RE.test(x.p);
+    if (utili.length < 2 || utili.some((x) => GUARDA_RE.test(x.p))) return null;
+    if (!domanda(utili[0])) return utili[0];
+    return utili.find((x) => !domanda(x) && (utili[0].parole || (/\s/.test(x.p) && !COMPLEMENTO_RE.test(x.p.replace(PRIMA_DEL_SEGUITO_RE, ''))))) || null;
   }
 
   // La voce del manifesto ha uno strumento della chat che la comanda? (capabilities.js, mappa STRUMENTO: SOLO_A_MANO
