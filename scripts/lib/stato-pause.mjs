@@ -107,6 +107,23 @@ export function righeStoriaDellaVoce(voce, storia, tolte = 0) {
 }
 
 /**
+ * L'ultimo giro del pacemaker (#3919): cominciato e finito quando, e il passo in cui si è fermato. Un giro caduto non
+ * scrive altro: senza questa riga il buco si scopriva contando i biglietti che mancano. PURA.
+ */
+export function rigaGiro(giro) {
+  if (giro === undefined) return 'Giro del pacemaker: il server non lo segna ancora.';
+  if (!giro || typeof giro !== 'object' || giro.nonLetto) return 'Giro del pacemaker: non letto.';
+  if (giro.quale === 'mai') return 'Giro del pacemaker: nessuno segnato finora.';
+  const fermo = (g) => `al passo «${unaRiga(g.passo) || 'avvio'}» (dalle ${istanteIso(g.passoMs)})`;
+  const finito = Number(giro.finitoMs) > 0 ? istanteIso(giro.finitoMs) : 'mai';
+  const adesso = giro.quale === 'finito' ? `finito ${finito}`
+    : `${giro.quale === 'in_corso' ? 'in corso' : 'NON FINITO, fermo'} ${fermo(giro)}; ultimo giro finito: ${finito}`;
+  const u = giro.ultimoInterrotto;
+  return `Giro del pacemaker: ultimo cominciato ${istanteIso(giro.iniziatoMs)}, ${adesso}.`
+    + `${u ? ` Prima, un giro delle ${istanteIso(u.iniziatoMs)} non è finito: fermo ${fermo(u)}.` : ''}`;
+}
+
+/**
  * I tempi d'avvio della settimana per voce, dall'accensione alla prima richiesta del biglietto, contro la soglia
  * della nata morta (#3368): un massimo vicino alla soglia è la soglia da rialzare. Un server che non li manda lo dice. PURA.
  */
