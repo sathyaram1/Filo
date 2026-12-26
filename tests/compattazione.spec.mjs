@@ -162,6 +162,7 @@ test('uno strumento in più di duemila token cambia da sé la stima accanto alla
     await expect(prefs.locator('#contestoSogliaStima')).toHaveText(STIMA, { timeout: 15000 });
     const frase = await prefs.locator('#contestoSogliaStima').textContent();
     const opzioni = await openTab('filo://options/options.html');
+    await opzioni.reload();
     const costo = opzioni.locator('#modelsGrid > div').filter({ has: opzioni.locator('label', { hasText: 'Home — compattazione della chat' }) }).locator('.sn-chain-cost').first();
     const { cifra } = await nelMain();
     await expect(costo).toHaveText(cifra, { timeout: 15000 });
