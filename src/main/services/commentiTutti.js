@@ -288,7 +288,7 @@ async function componi(racc, { modo, domanda, segnale, origin, avanzamento }) {
   const conto = daCommenti
     ? `Commenti raccolti, risposte comprese: ${commenti.length}${racc.dichiarati ? ` (il sito ne dichiara ${racc.dichiarati})` : ''}. `
       + (racc.motivo ? `Non sono tutti: ${racc.motivo}. Dillo all'utente. `
-        : mancano ? `Non sono tutti: ne mancano ${mancano} che nella pagina non sono comparsi. Dillo all'utente. ` : 'La pagina non ne dava altri. ')
+        : mancano ? `Non sono tutti: ${mancano === 1 ? 'ne manca 1 che nella pagina non è comparso' : `ne mancano ${mancano} che nella pagina non sono comparsi`}. Dillo all'utente. ` :'La pagina non ne dava altri. ')
     : `Nella pagina Filo non ha riconosciuto commenti scritti come tali: qui c'è ${racc.riquadro ? 'il testo del riquadro dei commenti, che sta su un altro sito'
       : racc.fonte === 'scheda' ? 'il testo che la scheda dell\'utente aveva già caricato, poi quello in più trovato scorrendo una copia della pagina'
         : 'il testo che la pagina ha caricato scorrendola'}${racc.motivo ? `, non fino in fondo (${racc.motivo})` : ''}. `;
