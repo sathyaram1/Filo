@@ -102,7 +102,7 @@ class AzioneFinta(override val nome: String = "accendi_luce", var siDisfa: Boole
     override suspend fun annulla(ricevuta: String): Boolean = siDisfa.also { if (it) accesa = false }
 }
 
-/** Le proposte che le dai; [toccate] dice quali sono state toccate. */
+/** Le proposte che le dai: si cambiano da `proposte.value`. */
 class FonteDiProposteFinta(iniziali: List<Proposta> = emptyList()) : FonteDiProposte {
     override val proposte = MutableStateFlow(iniziali)
 }
