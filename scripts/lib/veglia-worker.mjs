@@ -611,7 +611,7 @@ export async function veglia({
       const ripresa = ripartito && !memoriaCEntra(a.memoria, a.corsa || null) ? testoRipartenza({ memoria: a.memoria, corsa: a.corsa || null, passoMs }) : '';
       const guasto = testoGuasto({
         fermoMs: g.fermoMs, attesa: chiuso ? null : s.tracce && s.tracce.attesa, tracceViste: !!(s.tracce && s.tracce.viste), quadro, chiusoMs: chiuso ? s.chiusoMs : NaN,
-        ultimo: ultimoStrumento(s.tracce), corsa: a.corsa || null, memoria: a.memoria || null,
+        ultimo: ultimoStrumento(s.tracce), corsa: a.corsa || null, memoria: a.memoria || null, passoMs,
       });
       const r = rilascia(guasto, s.mio, quadro, ripresa);
       if (segnaFermata) segnaFermata({ ferma: false });
