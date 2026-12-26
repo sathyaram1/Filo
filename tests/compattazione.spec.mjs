@@ -156,7 +156,9 @@ test('uno strumento in più di duemila token cambia da sé la stima accanto alla
     return { chiave: !!(s.apiKeys && s.apiKeys.openrouter), cifra: `≈ ${Number(usd.toPrecision(2)).toLocaleString('it-IT', { maximumFractionDigits: 6 })} $` };
   });
   const leggi = async () => {
+    // Ricaricate: una pagina già aperta si riusa, con la stima letta all'apertura.
     const prefs = await openTab('filo://preferences/preferences.html');
+    await prefs.reload();
     await expect(prefs.locator('#contestoSogliaStima')).toHaveText(STIMA, { timeout: 15000 });
     const frase = await prefs.locator('#contestoSogliaStima').textContent();
     const opzioni = await openTab('filo://options/options.html');
