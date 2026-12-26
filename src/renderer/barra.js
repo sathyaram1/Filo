@@ -106,8 +106,7 @@
   });
 
   // ── suggerimenti ─────────────────────────────────────────────────────────
-  // L'etichetta vive quanto il puntatore sull'icona, a barra aperta e con l'icona ferma (#1201):
-  // patterns/un-riquadro-che-si-riempie-dopo-va-rimisurato-dopo-la-posa.md.
+  // L'etichetta vive quanto il puntatore sull'icona, a barra aperta e con l'icona ferma (#1201).
   let suggTimer = null;
   let suggDi = null;
   // `ridetto`: lo stesso puntatore, l'icona cambiata dal clic; per i contatori non è un nome letto di nuovo.
