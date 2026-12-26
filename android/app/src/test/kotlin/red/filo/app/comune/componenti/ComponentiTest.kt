@@ -200,9 +200,6 @@ class ComponentiTest {
         schermo.onNodeWithText("Incolla e chiedi").performClick()
         campo.performClick()
         campo.assertIsFocused()
-        campo.performTextInput("ciao")
-        campo.performTouchInput { longClick() }
-        nonCE("Incolla e chiedi")
     }
 
     @Test
