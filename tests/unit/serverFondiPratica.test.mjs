@@ -48,7 +48,7 @@ test('leggiArgomenti: ramo, pratica e prova a vuoto, anche quando npm si prende 
   assert.equal(npm.dryRun, true);
   assert.match(leggiArgomenti(['claude/x', '--forza']).errore, /non capiti/);
   assert.match(leggiArgomenti(['claude/x', 'claude/y']).errore, /un ramo solo/);
-  // Il nome come lo legge lo strumento del server: il verdetto si cerca su quello che si fonde (#1062).
+  // Il nome senza il prefisso di git: il verdetto si cerca su quello che si fonde (#1062).
   for (const forma of ['origin/claude/x', 'refs/heads/claude/x', 'refs/remotes/origin/claude/x', ' claude/x ']) assert.equal(leggiArgomenti([forma]).ramo, 'claude/x', forma);
   for (const no of ['feature/x', 'claude/../main', 'claude/x.lock']) assert.match(leggiArgomenti([no]).errore, /solo rami claude/, no);
   assert.equal(leggiArgomenti(['claude/x']).pratica, null);
