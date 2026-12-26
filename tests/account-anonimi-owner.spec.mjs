@@ -194,7 +194,7 @@ test('a pulizia in corso il conto si rilegge da solo, e a pulizia finita dice qu
   expect(stato.chiamate.length).toBe(dopo);
 });
 
-test('i criteri della pulizia si dicono coi numeri del server; la fermata per i portafogli dice perché', async ({ app, openTab }) => {
+test('i criteri della pulizia si dicono coi numeri del server; la fermata per i posti dice perché', async ({ app, openTab }) => {
   stato.censimento.criteri.rientroOre = 6;
   stato.pulizia = { stato: 'fermata', motivo: 'portafogli', portafogliLetti: 0, portafogli: 5, cancellati: 1_000, fermataIl: '2026-11-15T11:01:00.000Z' };
   const page = await apriOwner(app, openTab);
