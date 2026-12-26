@@ -513,7 +513,7 @@ function emitModule({ docs, glossary }) {
       + 'Documenti di trasparenza disponibili: ' + elenco + '.';
   }
 
-  global.SN_TRANSPARENCY = { NAV, GLOSSARY, all, get, ids, idDi, nota, conNota, asText };
+  global.SN_TRANSPARENCY = { NAV, GLOSSARY, all, get, ids, idDi, nota, conNota, nomeModello, asText };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
 `;
 }
