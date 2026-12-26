@@ -1,5 +1,5 @@
-// #3063 giro 2, r2-r5: gli altri commenti dietro un nome non previsto, i tasti che cambiano il conto dell'utente, i commenti
-// di un altro articolo, i blog di Blogger.
+// #3063 giro 2, r2-r4: i tasti e i link scelti da un elenco di parole (ne mancano di comuni, ne passano di sbagliati), i
+// commenti di un altro articolo, i blog di Blogger.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { doc, ARTICOLO, tuttiICommenti } from './aiuti.mjs';
 
