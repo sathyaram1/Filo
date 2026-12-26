@@ -36,10 +36,23 @@ test('le domande viaggiano nella chiamata della corsia, e di stato portano solo 
 });
 
 test('valgono solo le risposte sicure; nel dubbio, o senza risposta, il turno resta com\'era', () => {
-  assert.deepEqual(D.leggi(risposte(0.05, { promemoria: 0.97 })), { senzaRicordi: true, famiglie: ['promemoria'] });
-  assert.deepEqual(D.leggi(risposte(0.5, { promemoria: 0.8, home: 0.6 })), { senzaRicordi: false, famiglie: [] });
-  assert.deepEqual(D.leggi({}), { senzaRicordi: false, famiglie: null });
-  assert.deepEqual(D.leggi(null), { senzaRicordi: false, famiglie: null });
+  const cose = { parole: null, almeno: { 2: null, 3: null, 4: null } };
+  assert.deepEqual(D.leggi(risposte(0.05, { promemoria: 0.97 })), { senzaRicordi: true, famiglie: ['promemoria'], cose });
+  assert.deepEqual(D.leggi(risposte(0.5, { promemoria: 0.8, home: 0.6 })), { senzaRicordi: false, famiglie: [], cose });
+  assert.deepEqual(D.leggi({}), { senzaRicordi: false, famiglie: null, cose });
+  assert.deepEqual(D.leggi(null), { senzaRicordi: false, famiglie: null, cose });
+});
+
+test('#3760: dopo N azioni resta altro se le cose chieste sono di più; dove non è sicuro non lo dice', () => {
+  const cose = (parole, due, tre, quattro) => D.leggi({ r_parole: n(parole), r_almeno_2: n(due), r_almeno_3: n(tre), r_almeno_4: n(quattro) }).cose;
+  assert.equal(D.restaAltro(cose(0.01, 0.99, 0.02, 0.01), 1), true, 'due cose, una fatta');
+  assert.equal(D.restaAltro(cose(0.01, 0.99, 0.02, 0.01), 2), false, 'due cose, due fatte');
+  assert.equal(D.restaAltro(cose(0.98, 0.99, 0.02, 0.01), 2), true, 'una risposta a parole non la dà nessuna azione');
+  assert.equal(D.restaAltro(cose(0.01, 0.02, 0.01, 0.01), 1), false, 'una cosa sola');
+  assert.equal(D.restaAltro(cose(0.01, 0.6, 0.01, 0.01), 1), null, 'incerto');
+  assert.equal(D.restaAltro(cose(0.5, 0.02, 0.01, 0.01), 1), null, 'incerto sulle parole');
+  assert.equal(D.restaAltro(cose(0.01, 0.99, 0.99, 0.99), 4), null, 'oltre le domande fatte');
+  for (const vuote of [null, undefined, D.leggi({}).cose]) assert.equal(D.restaAltro(vuote, 1), null);
 });
 
 test('il modello linguistico riceve solo il messaggio, e una risposta che non si legge non vale come «nessuna»', () => {
