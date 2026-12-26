@@ -508,6 +508,9 @@
   const SENZA_BOTTONE_RIAPERTA = ['CANCELLA_ARCHIVIO'];
   function bottoneDi(voce, type, azione, conferma, domanda) {
     if (!siRisponde(voce) || SENZA_BOTTONE_RIAPERTA.includes(type)) return {};
+    // Il testo degli appunti non si scrive su disco, e senza l'OK non saprebbe cosa ha mostrato: resta la riga (#1762).
+    const x = (azione && azione._altraApp) || {};
+    if (typeof x.appunti === 'string' && x.appunti) return {};
     const a = azioneDi(azione, { mostrati: true });
     const c = confermaDi(conferma, domanda);
     return a && c ? { azione: a, conferma: c } : {};
