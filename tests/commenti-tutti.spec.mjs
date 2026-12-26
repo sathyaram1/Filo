@@ -167,7 +167,7 @@ test('dalla chat della home: stessi commenti, senza una scheda aperta sul video'
 });
 
 // Tre modi di tenere indietro i commenti: scorrendo (la sentinella si accorge solo di quello che è a vista), un tasto, e le
-// risposte chiuse. Il tasto «Mi piace» e il link non si toccano.
+// risposte chiuse. I tasti e i link che non si toccano li prova tests/commenti-altri-siti.spec.mjs.
 const PAGINA = `<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Il blog del pane</title></head><body>
 <article><h1>Ricetta</h1><p>${'Una ricetta lunga, raccontata con calma. '.repeat(20)}</p></article><div style="height:2500px"></div>
 <section id="comments"><h2>62 commenti</h2><ol class="comment-list" id="l"></ol><div id="s" style="height:10px"></div></section>
