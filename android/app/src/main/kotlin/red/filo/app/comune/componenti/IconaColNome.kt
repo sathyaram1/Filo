@@ -43,7 +43,8 @@ fun IconaColNome(nome: String, icona: Painter?, modifier: Modifier = Modifier, m
         BasicText(
             nome,
             style = Tema.testo.copy(fontSize = 13.sp, lineHeight = 16.sp, textAlign = TextAlign.Center),
-            maxLines = 1,
+            // Coi caratteri ingranditi in una riga sola resterebbero tre lettere.
+            maxLines = if (LocalDensity.current.fontScale > 1.2f) 2 else 1,
             overflow = TextOverflow.Ellipsis,
         )
     }
