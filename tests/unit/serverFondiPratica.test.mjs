@@ -215,7 +215,7 @@ test('--solo-server con un ramo dell’app legato alla pratica: si ferma prima d
 });
 
 test('se il server si ferma la pratica resta in lavorazione, con la nota del motivo', async () => {
-  const r = await giro({ docs: { p: doc('p') }, argv: ['claude/x', '--feedback', 'p'], codiceServer: 1 });
+  const r = await giro({ docs: { p: doc('p') }, argv: ['claude/x', '--feedback', 'p'], cancello: () => ({ outcome: 'rifiutata', detail: '422' }) });
   assert.equal(r.k, 1);
   assert.equal(r.scritture.length, 2);
   assert.ok(r.scritture.every((u) => !u.includes('resolvedInVersion')), 'non si chiude');
