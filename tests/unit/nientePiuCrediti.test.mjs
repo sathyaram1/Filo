@@ -117,7 +117,7 @@ test('nessuna scritta dell’app, dei giochi o dei testi allegati parla di credi
   }
   for (const p of readdirSync(join(ROOT, 'build')).filter((n) => n.endsWith('.txt')).map((n) => join('build', n))
     .concat(readdirSync(join(ROOT, 'transparency')).filter((n) => n.endsWith('.md')).map((n) => join('transparency', n)), 'README.md')) {
-    readFileSync(join(ROOT, p), 'utf8').split('\n').forEach((r, i) => { if (CREDITI.test(r)) trovate.push(`${p}:${i + 1}: ${r.slice(0, 160)}`); });
+    readFileSync(join(ROOT, p), 'utf8').split('\n').forEach((r, i) => { if (parlaDiCrediti(r, p)) trovate.push(`${p}:${i + 1}: ${r.slice(0, 160)}`); });
   }
   assert.deepEqual(trovate, []);
 });
