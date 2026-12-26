@@ -67,8 +67,8 @@ const { cambiatiPerLaScelta } = await import('../../scripts/lib/confronto-con-ma
 
 test.after(() => { for (const d of [BASE, STRUMENTI, TEMP]) { try { togliCartella(d); } catch (_) {} } });
 
-function consegna(perimetro) {
-  const bucket = { role: 'verifier', id: 'x', num: '#9', branch: 'worker/x' };
+function consegna(perimetro, payload = {}, campi = {}) {
+  const bucket = { role: 'verifier', id: 'x', num: '#9', branch: 'worker/x', ...campi };
   let out = '';
   let err = '';
   const [o, e] = [process.stdout.write, process.stderr.write];
