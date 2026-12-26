@@ -151,7 +151,8 @@ export function segretiDaSpedire(root, rif = 'HEAD', { giaLa = ['--remotes=origi
   if (!commit.length) return [];
   const r = regole(root);
   const tutti = (args) => git(root, ['log', ...args, rif, '--not', ...giaLa]);
-  if (!segretiNelTesto(aggiunte(tutti(['--format=', '--cc', ...DIFF])), r).length && !segretiNelTesto(tutti(['--format=%B']), r).length) return [];
+  const testi = [tutti(['--format=', '--cc', '--name-only', '--diff-filter=d']), aggiunte(tutti(['--format=', '--cc', ...DIFF])), tutti(['--format=%B'])];
+  if (!testi.some((t) => segretiNelTesto(t, r).length)) return oRotto(r, []);
   return commit.flatMap((c) => [
     ...segretiNelTesto(git(root, ['log', '-1', '--format=%B', c]), r).map((s) => ({ commit: c, file: '', ...s })),
     ...nelDiff(root, ['log', '-1', '--format=', '--cc', c], r).map((s) => ({ commit: c, ...s })),
