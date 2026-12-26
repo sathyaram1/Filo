@@ -1843,7 +1843,7 @@
           <p>Costo di mana convertito: ${esc(String(card.cmc))} · Prezzo: ${esc(price)}</p>`;
       },
     },
-    // Mini curva (§5.2.1): dove cadrebbe la carta — «mi fixa la curva?» ha risposta visiva.
+    // Mini curva: dove cadrebbe la carta — «mi fixa la curva?» ha risposta visiva.
     curve: {
       label: 'Mini curva di mana',
       render(card, host) {
