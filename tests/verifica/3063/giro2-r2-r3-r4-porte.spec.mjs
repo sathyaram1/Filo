@@ -25,7 +25,7 @@ vai(1); document.getElementById('t').onclick = (e) => { const x = e.target.textC
   });
 });
 
-test('r3 la copia non preme i tasti che cambiano le impostazioni dell\'utente', async ({ app, testServer }) => {
+test('r2 la copia non preme i tasti che cambiano le impostazioni dell\'utente', async ({ app, testServer }) => {
   test.setTimeout(90_000);
   const nomi = ['Attiva notifiche per altri commenti', 'Get notified of more comments', 'Mark all comments as read', 'Rispondi agli altri commenti'];
   const r = await tuttiICommenti(app, testServer.html(doc(`${ARTICOLO}<section id="comments">${elenco(2, 'parere')}<ol class="comment-list" id="l"></ol>
