@@ -1,4 +1,4 @@
-// Il manutentore dal terminale (docs/SPEC-MANUTENTORE.md § 3, § 4, § 9), verso il suo endpoint con la sua chiave (o il
+// Il manutentore dal terminale, verso il suo endpoint con la sua chiave (o il
 // biglietto della sua sessione), mai col token admin. Qui la riga di comando e i nomi pubblici; il resto sta nei pezzi di
 // scripts/lib/manutentore-*.mjs, un sottocomando nuovo in COMANDI (manutentore-comandi.mjs). Regole: tests/unit/manutentore.test.mjs.
 
