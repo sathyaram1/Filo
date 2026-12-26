@@ -854,10 +854,8 @@ const parteFissaChat = (tools, parteUtente) => globalThis.SN_FILO_COMPATTAZIONE.
 // La parte fissa prima che il turno la misuri: quella dell'ultimo turno; prima del primo, gli stessi pezzi con la parte
 // dell'utente fotografata (o quella tipica, se non c'è ancora). Soglia e tetto del tratto partono da qui.
 function baseDellaChat(incognito) {
-  const Tools = globalThis.SN_ACTION_TOOLS;
   const foto = ContestoFilo.ultimaFotografia(incognito);
-  return Compattazione.base(incognito)
-    || globalThis.SN_FILO_COMPATTAZIONE.parteFissa(Tools ? Tools.definitions() : [], foto ? foto.testo : null);
+  return Compattazione.base(incognito) || globalThis.SN_FILO_COMPATTAZIONE.parteFissaDiOggi(foto ? foto.testo : null);
 }
 
 // La frase accanto alla soglia: costo al mese e attesa, coi prezzi di OpenRouter di adesso per i modelli scelti.

@@ -184,7 +184,8 @@
   }
 
   // I token di un uso tipico: la media dell'utente se ce n'è abbastanza, altrimenti quella prudente del tipo.
-  function tokenTipici(action, registro) {
+  // `parteFissaChat`: quella che il main ha misurato, per la compattazione stimata in una pagina.
+  function tokenTipici(action, registro, parteFissaChat) {
     const tipo = funzione(action).tipo;
     const r = registro && registro[action];
     // I token d'uscita di un'immagine creata hanno il loro prezzo, che il registro non separa: vale la media prudente.
@@ -192,7 +193,7 @@
       return { prompt: Number(r.prompt) || 0, completion: Number(r.completion) || 0, cached: Number(r.cached) || 0, fonte: 'registro' };
     }
     const LC = global.SN_FILO_COMPATTAZIONE;
-    const t = tipo === 'compattazione' ? (LC && global.SN_FILO_CONTESTO ? LC.usoTipico() : null) : TIPI[tipo];
+    const t = tipo === 'compattazione' ? (LC && global.SN_FILO_CONTESTO ? LC.usoTipico(parteFissaChat) : null) : TIPI[tipo];
     return t ? { prompt: t.prompt, completion: t.completion, ...(t.immagini ? { immagini: t.immagini } : {}), cached: 0, fonte: 'prudente' } : null;
   }
 
@@ -250,7 +251,7 @@
   const IMMAGINI_AL_MESE = 30;
 
   // ── La stima ─────────────────────────────────────────────────────────────
-  // ctx: { modo: 'crediti'|'dollari', creditiPerDollaro, listino: {id: prezzo}|null, registro }
+  // ctx: { modo: 'crediti'|'dollari', creditiPerDollaro, listino: {id: prezzo}|null, registro, parteFissaChat }
   // entry: la voce del registro dei modelli ({ provider, model }).
   // → { ok: true, usd, valore, modo, unita, fonte, breve, testo } oppure { ok: false, motivo, breve, testo }.
   function stima(action, entry, ctx) {
@@ -286,7 +287,8 @@
         fonte = 'immagine';
       } else {
         if (!prezzo) return nonNota('modello', 'OpenRouter non elenca un prezzo per questo modello: Filo non stima il costo senza.');
-        const token = tokenTipici(action, c.registro);
+        const token = tokenTipici(action, c.registro, c.parteFissaChat);
+        if (!token) return nonNota('consumo', 'Filo non sa ancora quanti token usa questa funzione: non stima il costo senza.');
         usd = costoUsd(prezzo, token);
         fonte = token.fonte;
       }
