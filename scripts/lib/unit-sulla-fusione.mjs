@@ -117,7 +117,7 @@ export function uniscaNovitaNellAlbero({ git, dir, mainSha, punta, conflitto = f
   const add = git(['add', '--', FILE_NOVITA]);
   const c = add.ok ? git([...IDENTITA, ...nessuno, 'commit', '--quiet', '--no-verify', ...(inConflitto ? ['--no-edit'] : ['--amend', '--no-edit'])]) : add;
   if (!c.ok) return { ok: false, motivo: `non riesco a committare il registro unito (${primaRiga(c.out)})` };
-  return { ok: true, novita: { sha: shaBlob(r.src), righe: r.aggiunte.length, data: oggi, conflitto: inConflitto } };
+  return { ok: true, novita: { righe: r.aggiunte.length, conflitto: inConflitto } };
 }
 
 /**
