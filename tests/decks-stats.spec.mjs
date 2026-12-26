@@ -1,7 +1,7 @@
 // Statistiche del Builder (task 7): stato di riposo
 // del pannello destro con le card verticali (curva CMC, colori richiesti/
 // prodotti, composizione per tipo, totale /100, legalità), modulo budget
-// (§9.2: tetto dallo switcher E via chat, totale/residuo visibili) e
+// (tetto dallo switcher E via chat, totale/residuo visibili) e
 // calcolatore di probabilità Monte Carlo (§9.3: sotto-pannello + via chat).
 // Scryfall e provider LLM mockati nel main (niente rete), ma i messaggi
 // viaggiano sul cammino IPC reale. Si asserisce il SUCCESSO: i numeri delle
