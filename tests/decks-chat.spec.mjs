@@ -59,7 +59,7 @@ async function mockScryfall(app) {
       globalThis.__scryRequests.push(String(url));
       const u = new URL(String(url));
       let body = null;
-      // Ordine volutamente NON per cmc: la UI deve riordinare per CMC (§3.4).
+      // Ordine volutamente NON per cmc: la UI deve riordinare per CMC.
       if (u.pathname === '/cards/search') body = { data: [CRASHER, BOLT], has_more: false };
       else if (u.pathname === '/cards/named') body = BOLT;
       else if (BY_ID[u.pathname.replace('/cards/', '')]) body = BY_ID[u.pathname.replace('/cards/', '')];
@@ -148,7 +148,7 @@ test('la ricerca in chat produce una CardList e il toggle aggiunge la carta al m
   const bubble = page.locator('.dk-msg-bot').last();
   await expect(bubble.locator('.dk-cardlist .dk-row')).toHaveCount(2);
 
-  // Righe ordinate per CMC crescente (§3.4) anche se Scryfall risponde sparso.
+  // Righe ordinate per CMC crescente anche se Scryfall risponde sparso.
   await expect(bubble.locator('.dk-row-name').nth(0)).toHaveText('Lightning Bolt');
   await expect(bubble.locator('.dk-row-name').nth(1)).toHaveText('Embercleave Crasher');
 
@@ -162,7 +162,7 @@ test('la ricerca in chat produce una CardList e il toggle aggiunge la carta al m
   // Il nome in prosa [[Lightning Bolt]] è uno span hoverable (§3.5).
   await expect(bubble.locator('.dk-prose-card')).toHaveText('Lightning Bolt');
 
-  // Toggle "aggiungi al mazzo" (§3.4): la carta compare nella colonna centrale
+  // Toggle "aggiungi al mazzo": la carta compare nella colonna centrale
   // nel gruppo giusto e il conteggio avanza — feedback immediato (§5.3).
   await bubble.locator('[data-add="bolt-1"]').click();
   await expect(page.locator('#deckList .dk-row[data-card-id="bolt-1"]')).toBeVisible();
