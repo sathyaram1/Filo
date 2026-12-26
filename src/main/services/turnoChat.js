@@ -1264,10 +1264,12 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       // A qualunque giro, uno che ripropone modifiche già in attesa e per il resto rifà letture con lo stesso esito chiude:
       // il testo l'ha scritto sapendo che aspettano l'OK, e richiamarlo non gli darebbe niente di nuovo.
       const senzaNovita = proposte.senzaNovita(results, (x) => toolResultText(x, { risposta: false }));
-      const chiude = !seguitoSenzaRisposta && (senzaNovita || (passi === 1 && !onbActive
-        && GiroAzioni.chiudeIlTurno(results, {
-          testo: text, messaggio: internal ? '' : userMessage, daLeggere: (x) => !!observationsForPrompt([x.rendered]),
-        })));
+      const daLeggere = (x) => !!observationsForPrompt([x.rendered]);
+      const secco = !seguitoSenzaRisposta && !senzaNovita && passi === 1 && !onbActive && GiroAzioni.parlanoDaSe(results, { testo: text, daLeggere });
+      const chiude = !seguitoSenzaRisposta && (senzaNovita || (secco
+        && GiroAzioni.chiudeIlTurno(results, { testo: text, messaggio: internal ? '' : userMessage, daLeggere, cose: await comando.cose() })));
+      // Riuscito tutto ma non chiude: il messaggio chiede anche altro (#3760).
+      const restaAltro = secco && !chiude && !results.some((x) => x.res && x.res.needsConfirm);
       // Il testo scritto in un giro con azioni è una nota di lavoro («cerco il
       // meteo…»), non la risposta: la scheda lo sposta nel blocco di attività.
       // Quello di un giro di soli bottoni, o dell'ultimo, invece resta nella bolla.
