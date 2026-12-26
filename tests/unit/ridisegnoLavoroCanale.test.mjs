@@ -239,7 +239,7 @@ test('il preflight di una sessione accesa per un feedback consegna il ruolo dell
   assert.match(r.so, /# Ruolo: sessione[^]*\*\*#1680\*\*/);
   assert.match(r.so, /ticket "<parola-d-ordine>" --feedback 1680/);
   assert.doesNotMatch(r.so, /<numero-del-feedback>/, 'il segnaposto si riempie dappertutto');
-  assert.doesNotMatch(r.so, /Sei l'orchestratore/);
+  assert.doesNotMatch(r.so, /# Ruolo: orchestrator/);
   const storto = await esegui('dispatch.mjs', ['--preflight', '--feedback', 'tutti'], env, REPO);
   assert.equal(storto.code, 1);
   assert.match(storto.se, /--feedback vuole un numero di feedback/);
