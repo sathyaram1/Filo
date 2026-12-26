@@ -398,6 +398,9 @@ async function leggiDavvero(input, { domanda = '', wc = null, incognito = false,
     }
   }
   const c = await componi(racc, { modo, domanda: String(domanda || '').trim().slice(0, 2000), segnale, origin, avanzamento });
+  // Il riassunto prende secondi: il verdetto può essere arrivato adesso.
+  const ultimo = pericolo(url, racc.url);
+  if (ultimo) return ultimo;
   if (racc.riservata) PageRead.ricordaLetturaRiservata(c.intero, url);
   const esito = {
     ...vuoto, ok: true, url, titolo: String(racc.titolo || '').replace(/\s+/g, ' ').trim().slice(0, 300), testo: c.testo,
