@@ -280,7 +280,7 @@ test('il motivo del correttore: tre forme, e senza motivo un errore che dice com
 });
 
 // #2498: «conflitto: a, b (ramo del server)» diventava cinque file, tre dei quali parole della nota.
-test('nel motivo di un conflitto quello fra parentesi è una nota, non dei file, e resta nel motivo', async () => {
+test('nel motivo di un conflitto quello fra parentesi è una nota, non dei file, e resta nel motivo', () => {
   const letto = (t) => R.leggiMotivoCorrettore(t).motivo;
   assert.deepEqual(letto('conflitto: src/shared/patchNotes.js, PATTERNS.md (ramo del server)'),
     { tipo: 'conflitto', file: ['src/shared/patchNotes.js', 'PATTERNS.md'], testo: 'ramo del server' });
