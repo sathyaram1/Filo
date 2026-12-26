@@ -92,7 +92,8 @@ test('una pagina che chiede conferma prima di uscire la chiede ancora, con la pa
   const s = await sito({ '/a': `${L('b')}<script>addEventListener('beforeunload', (e) => { e.preventDefault(); e.returnValue = 'x'; window.chiesto = (window.chiesto || 0) + 1; })</script><p style="height:60px">testo</p>`, '/b': '<h1>b</h1>' });
   try {
     await prepara(app);
-    await openTab(`${s.origin}/a`);
+    const page = await openTab(`${s.origin}/a`);
+    page.on('dialog', (d) => { d.dismiss().catch(() => {}); });
     await pronto(app);
     await evento(app, [M('mouseDown', 70), M('mouseUp', 70), M('mouseMove', 100), M('mouseMove', 12)]);
     await buio(s, '/b').toBe(1);
