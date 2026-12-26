@@ -464,9 +464,11 @@
     const spazio = Math.max(u.perMessaggio, l.anticipo - base - grezzo);
     return { u, l, grezzo, spazio, ingresso: spazio + u.parteUtente };
   }
-  // I token di una compattazione tipica, per la stima di costo delle Opzioni.
-  function usoTipico() {
-    const { u, ingresso } = ciclo({ soglia: FC().TETTI_DI_SERIE.soglia, base: USO.base });
+  // I token di una compattazione tipica, per la stima di costo delle Opzioni, che passano la `base` avuta dal main. null
+  // se non la sa nessuno: niente numero inventato.
+  function usoTipico(base = parteFissaDiOggi()) {
+    if (!(base > 0)) return null;
+    const { u, ingresso } = ciclo({ soglia: FC().TETTI_DI_SERIE.soglia, base });
     return { prompt: Math.round(ingresso), completion: u.uscitaCompattazione };
   }
   // La parte fissa della richiesta della chat, in token: strumenti, istruzioni e CONTESTO (la parte dell'utente; senza,
