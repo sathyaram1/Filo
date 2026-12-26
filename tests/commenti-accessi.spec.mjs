@@ -73,8 +73,6 @@ test('coi miei accessi una pagina non fa leggere un altro sito coi login dell\'u
   siti.ostile['/riquadro'] = (porta) => sezione(riquadro(`http://banca.test:${porta}/posta`));
   siti.ostile['/riquadro-che-rimanda'] = () => sezione(riquadro('/rimando'));
   siti.ostile['/pagina-che-rimanda'] = () => sezione('<ol class="comment-list"><li class="comment"><p>parere uno</p></li></ol><nav class="comment-navigation"><a href="/rimando">Commenti meno recenti</a></nav>');
-  // Una pagina che la scheda ha aperto e che alla copia risponde con un salto altrove.
-  siti.ostile['/salto'] = () => `${ARTICOLO}<script>if (navigator.webdriver !== undefined && !sessionStorage.gia) { sessionStorage.gia = 1; } else { location.replace('/rimando'); }</script>`;
 
   // Il controllo: la banca, letta per sé con quella scelta, la posta la mostra.
   const diretta = await app.evaluate(async (_e, u) => (await globalThis.SN_LETTURA_PAGINE.leggiPagina(u)).testo, `${siti.banca}/posta?diretta`);
