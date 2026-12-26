@@ -279,7 +279,7 @@ lavoro, o dalla sua ripresa su un ramo che non porta niente rispetto a main (#24
 altra consegna `done` da `working` la respinge. Per una routine `todo → done` resta
 illegale.
 
-### 3b. Il manutentore (docs/SPEC-MANUTENTORE.md, #1958, #1959)
+### 3b. Il manutentore (#1958, #1959, #4059)
 
 Rivede il § 3a dove dice altro. Il manutentore è un ruolo **fidato** (decisione dell'owner, #2215.1) con la sua chiave (classe
 `manutentore`, endpoint `routineManutentore`) o col biglietto che il pacemaker lega alla sessione accesa per lui
