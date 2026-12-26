@@ -4,7 +4,7 @@
 //   node scripts/pattern-dove.mjs --prima <commit> [parola]   le voci che PATTERNS.md aveva in quel commit
 // Esce 1 se una regola è persa: nessun indice né rimando ci arriva.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lib/lanci-nascosti.cjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
