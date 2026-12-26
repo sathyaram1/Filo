@@ -119,6 +119,51 @@ describe('il salvataggio automatico', () => {
     assert.ok(!git(s.origin, ['ls-tree', '-r', '--name-only', RAMO]).includes('uscita.txt'));
   });
 
+  test('il biglietto nel nome di un file vuoto non parte, e l\'avviso non lo ripete', () => {
+    const s = ramo();
+    writeFileSync(join(s.work, 'tests', s.ticket), '');
+    const r = salva(s, 'a.js', 'a\n');
+    assert.match(r.stdout, /NON committo e NON spedisco tests\/… \(il biglietto di una sessione, nel nome del file\)/);
+    assert.ok(!r.stdout.includes(s.ticket) && !r.stderr.includes(s.ticket));
+    assert.equal(suOrigin(s, 'a.js'), 'a');
+    assert.ok(!git(s.origin, ['ls-tree', '-r', '--name-only', RAMO]).includes(s.ticket));
+    commitAMano(s, 'a mano');
+    assert.match(salva(s, 'a.js', 'a2\n').stdout, /NON spedisco il ramo: tests\/… \(/);
+    assert.ok(!git(s.origin, ['ls-tree', '-r', '--name-only', RAMO]).includes(s.ticket));
+  });
+
+  test('con un file del controllo rotto a metà modifica il ramo aspetta e dice perché, e il biglietto si trova lo stesso', () => {
+    for (const rotto of ['src/shared/guardianoStatico.js', 'scripts/lib/routine-ticket.mjs']) {
+      const s = ramo(mettiControlliVeri);
+      salva(s, 'a.js', 'a\n');
+      const buono = readFileSync(join(s.work, rotto), 'utf8');
+      writeFileSync(join(s.work, rotto), `${buono}\n}{ a metà`);
+      const r = salva(s, 'b.js', `const t = '${s.ticket}';\n`);
+      assert.ok(!storiaSuOrigin(s).includes(s.ticket), `${rotto}: il biglietto è arrivato sul repo pubblico`);
+      if (rotto.startsWith('src/')) assert.match(r.stdout, /NON spedisco b\.js \(il biglietto di una sessione\)/);
+      const chiave = salva(s, 'b.js', `const k = '${CHIAVI().github}';\n`);
+      assert.match(chiave.stdout, /NON spedisco il ramo: il controllo d[^"]* \([^)]*(?:Unexpected|Invalid)[^)]*\)/, rotto);
+      assert.equal(remoto(s.work, `${RAMO}`) && git(s.origin, ['ls-tree', '--name-only', RAMO]).includes('b.js'), false, rotto);
+      writeFileSync(join(s.work, rotto), buono);
+      salva(s, 'b.js', "const k = 'niente';\n");
+      assert.equal(suOrigin(s, 'b.js'), "const k = 'niente';", `${rotto}: rimesso a posto, il ramo parte`);
+      assert.ok(!storiaSuOrigin(s).includes(s.ticket));
+    }
+  });
+
+  test('un ramo nato prima dei segreti usa il controllo accanto all\'hook', () => {
+    const s = ramo((work) => {
+      mkdirSync(join(work, 'scripts'), { recursive: true });
+      writeFileSync(join(work, 'scripts', 'copie-in-scena.mjs'), '// un controllo di prima\n');
+    });
+    writeFileSync(join(s.work, 'b.js'), `const t = '${s.ticket}';\n`);
+    const r = spawnSync('bash', [join(ROOT, '.claude', 'hooks', 'auto-commit-merge.sh')], {
+      cwd: s.work, encoding: 'utf8', input: stdinEdit(join(s.work, 'b.js')), env: { ...process.env, CLAUDE_PROJECT_DIR: s.work },
+    });
+    assert.match(r.stdout, /NON committo e NON spedisco b\.js/);
+    assert.ok(!storiaSuOrigin(s).includes(s.ticket));
+  });
+
   test('una chiave finta, una già pubblica su main e un file che ne aveva già una non fermano niente', () => {
     const s = ramo();
     const pubblica = aCaso('AIza', 35);
