@@ -834,10 +834,10 @@
   // Una voce fra virgolette (dritte, tipografiche, apici, «», backtick) resta intera anche con virgole o spazi dentro.
   const VOCE_MOTIVO = /("[^"]*"|«[^»]*»|`[^`]*`|“[^”]*”|‘[^’]*’|'[^']*')|([,;])|(\s+)|([^\s,;"«`“‘']+|.)/g;
 
-  /** Virgole e punti e virgola separano; gli spazi solo se `spazi` e nessun separatore fuori dalle virgolette. */
-  function vociMotivo(resto, spazi) {
+  /** Virgole e punti e virgola separano; gli spazi solo senza un separatore fuori dalle virgolette. */
+  function vociMotivo(resto) {
     const pezzi = [...String(resto).matchAll(VOCE_MOTIVO)];
-    const spaziSeparano = spazi && !pezzi.some((m) => m[2]);
+    const spaziSeparano = !pezzi.some((m) => m[2]);
     const voci = [];
     let cur = '';
     let citata = false;
