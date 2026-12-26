@@ -333,18 +333,6 @@
   });
   const fonteNomi = (tipo) => FONTI_NOMI[String(tipo || '').toUpperCase()] || null;
 
-  // Lo stesso per un'azione scritta nel registro (#2406): un clic nella home ci porta il nome trovato, che nessuno ha
-  // detto a parole. Con un nome conta anche la frase, che può ripeterlo o dirne un altro (quello vero del dispositivo).
-  const CAMPI_NOME = ['programma', 'uscita', 'microfono', 'nome', 'dispositivo', 'rete', 'ssid'];
-  function nomiDellAzione({ nome, parametri, esito } = {}) {
-    if (!fonteNomi(nome)) return [];
-    const p = parametri || {};
-    const e = esito || {};
-    const testo = (n) => typeof n === 'string' && n.trim();
-    const nomi = CAMPI_NOME.map((k) => p[k]).filter(testo);
-    return nomi.length || testo(p.indirizzo) ? [...nomi, e.errore, e.fatto].filter(testo) : [];
-  }
-
   global.SN_SISTEMA = {
     CATALOGO, VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti, fonteNomi, nomiDellAzione,
     FRASI_LETTO, preferitiBluetooth, nomiDati, CODICE_BT, codiceDaMostrare, codiceScritto,
