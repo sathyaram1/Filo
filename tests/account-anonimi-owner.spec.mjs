@@ -116,7 +116,7 @@ test('i numeri degli account anonimi e da dove nascono', async ({ app, openTab }
   const page = await apriOwner(app, openTab);
   await expect(page.locator('#ownerAnonimi .sn-wallet-numero')).toHaveCount(4, { timeout: 15_000 });
   await expect(riquadro(page, 'account anonimi').locator('.sn-wallet-numero-valore')).toHaveText('245.155');
-  await expect(riquadro(page, 'mai tornati, senza portafoglio').locator('.sn-wallet-numero-valore')).toHaveText('245.000');
+  await expect(riquadro(page, 'mai tornati, senza posto').locator('.sn-wallet-numero-valore')).toHaveText('245.000');
   const prove = riquadro(page, 'nati dentro le prove in 30 giorni');
   await expect(prove.locator('.sn-wallet-numero-valore')).toHaveText('99%');
   // La quota dentro da sola è anche caso: accanto c'è quanto tempo le corse coprono, e i nati all'ora dentro e fuori.
@@ -200,7 +200,7 @@ test('i criteri della pulizia si dicono coi numeri del server; la fermata per i 
   const page = await apriOwner(app, openTab);
   const tasto = riga(page).getByRole('button', { name: 'Cancella 230.000 account' });
   await expect(tasto).toHaveAttribute('title', /mai tornati dopo le prime 6 ore e nati prima del/, { timeout: 15_000 });
-  await expect(riquadro(page, 'mai tornati, senza portafoglio')).toHaveAttribute('title', /Nessun accesso dopo le prime 6 ore/);
+  await expect(riquadro(page, 'mai tornati, senza posto')).toHaveAttribute('title', /Nessun accesso dopo le prime 6 ore/);
   await expect(riga(page)).toContainText('Pulizia fermata dal server dopo 1.000: ha letto 0 portafogli invece di 5, e non sapeva più chi salvare.');
 });
 
