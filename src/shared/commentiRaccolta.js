@@ -275,7 +275,7 @@
   // I commenti di molti siti (Disqus, giscus) stanno in un riquadro di un altro indirizzo, che la pagina non può leggere.
   // Si riconosce dal servizio o dal posto: un riquadro grande dentro la sezione dei commenti.
   const SERVIZI = /disqus|comment|giscus|utteranc|hyvor|remark42|cusdis|coral|viafoura|spot\.im|openweb|vuukle/i;
-  const NON_COMMENTI = /captcha|turnstile|doubleclick|googlesyndication|adservice|\/ads?[/?]/i;
+  const NON_COMMENTI = /captcha|turnstile|doubleclick|googlesyndication|adservice|disqusads|\/ads?[/?]/i;
   function riquadri(doc) {
     const out = new Set();
     const L = Leggi();
