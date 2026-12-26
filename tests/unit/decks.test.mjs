@@ -1,5 +1,5 @@
-// Unit test per src/shared/decks.js — il modello dati dei mazzi Commander
-// (docs/DECK-BUILDER-SPEC.md §13.1). Invariante centrale sotto test: `versione`
+// Unit test per src/shared/decks.js — il modello dati dei mazzi Commander.
+// Invariante centrale sotto test: `versione`
 // incrementa a OGNI modifica reale del mazzo (è la chiave di invalidazione dei
 // pareri LLM), e NON incrementa per le non-modifiche (rinomina uguale, carta
 // già presente).
