@@ -33,7 +33,7 @@ const {
 const PerimetroCompiti = require('./perimetroCompiti');
 const LavoroFuori = require('./altreApp/lavoroFuori');
 const {
-  esitoNonDisponibile, RISPOSTA_PROXY_NON_DISPONIBILE, SOLLECITO_DOPO_RIFIUTO, giroDiSoliBottoni, RISPOSTA_FRA_LE_NOTE,
+  esitoNonDisponibile, RISPOSTA_PROXY_NON_DISPONIBILE, SOLLECITO_DOPO_RIFIUTO, giroDiSoliBottoni, RISPOSTA_FRA_LE_NOTE, RESTA_ALTRO,
   unisciTesti, ARGOMENTI_TAGLIATI, soloLetture, fraseSenzaRisposta, rilettura, lettureDeiGettoni, notaDeiGettoni,
   observationsForPrompt, interruptedActionsForPrompt, LEGACY_CONTINUE_NUDGE, toolResultText, maybeProposeFeedbackAction,
   maybeAutoFeedback, editorFileSummariesList,
