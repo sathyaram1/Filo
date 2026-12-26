@@ -1494,7 +1494,7 @@
       // compattate, il diario delle conversazioni e le righe nascoste del quaderno. Irreversibile: cancellare per sempre, costo 4.
       costo: 4,
       campo: null,
-      dove: 'Le righe della memoria le può togliere l\'utente, una per una, nel quaderno delle memorie (filo://quaderno/quaderno.html); '
+      dove: 'Le righe della memoria e del diario le può togliere l\'utente, una per una, nel quaderno delle memorie (filo://quaderno/quaderno.html); '
         + 'le interviste di benvenuto conservate, con la × accanto a ciascuna in Preferenze (filo://preferences/preferences.html).',
       describe: () => 'Eliminare DEFINITIVAMENTE tutta la memoria di Filo: '
         + 'profilo utente, preferenze apprese, lezioni non ancora salvate, il diario delle tue giornate e interviste di benvenuto conservate, '
