@@ -285,14 +285,6 @@ export function messageForOwnerMerge(reply, branch = 'il ramo', ctx = {}) {
     case 'conflict':
       return `✗ Conflitto: main è andato avanti e le modifiche non si incastrano da sole.\n`
         + '  Fai: git pull --rebase origin main, risolvi, e rilancia npm run finish.';
-    case 'main_moved':
-      return `✗ Main si è mosso a ogni prova degli unit sulla fusione${r.mainSha ? ` (adesso è ${String(r.mainSha).slice(0, 8)})` : ''}: nessuna fusione.
-`
-        + '  Il server fonde solo sul main su cui gli unit sono girati. Rilancia npm run finish.';
-    case 'unit_rossi':
-      return `✗ Il server non ha fuso: gli unit sul risultato della fusione erano rossi${r.reason ? ` (${r.reason})` : ''}.
-`
-        + '  Riallinea il ramo su origin/main, fai tornare verdi gli unit e rilancia npm run finish.';
     case 'stale':
       return `✗ Il ramo è cambiato dopo i controlli${r.headSha ? ` (adesso è ${String(r.headSha).slice(0, 8)})` : ''}.\n`
         + '  Il server fonde solo la versione che è stata controllata: rilancia\n'
