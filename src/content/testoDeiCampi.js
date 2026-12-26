@@ -314,9 +314,7 @@
 
   function smetti() {
     segui = false;
-    seguiti.clear();
-    inAttesa.clear();
-    daTogliere.clear();
+    for (const m of [seguiti, inAttesa, daTogliere]) m.clear();
     for (const el of [...vegliati.keys()]) smettiVeglia(el);
     if (controllo) { clearInterval(controllo); controllo = null; }
   }
