@@ -74,7 +74,7 @@ function consegna(perimetro, payload = {}, campi = {}) {
   const [o, e] = [process.stdout.write, process.stderr.write];
   process.stdout.write = (s) => { out += s; return true; };
   process.stderr.write = (s) => { err += s; return true; };
-  try { emit(bucket, serverCtx(bucket, { payload: { feedback: { text: 't' }, scope: 'riallineamento', perimetro } })); } finally {
+  try { emit(bucket, serverCtx(bucket, { payload: { feedback: { text: 't' }, scope: 'riallineamento', perimetro, ...payload } })); } finally {
     process.stdout.write = o; process.stderr.write = e;
   }
   return { ...JSON.parse(out), err };
