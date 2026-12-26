@@ -904,9 +904,8 @@
     if (!m || !m.tipo) return '';
     // Fra virgolette solo i nomi che senza si spezzerebbero: un separatore dentro, o lo spazio in un nome solo.
     const cita = (v, soloSpazio) => (/[,;]/.test(v) || (soloSpazio && /\s/.test(v)) ? (v.includes('"') ? `«${v}»` : `"${v}"`) : v);
-    if (Array.isArray(m.file)) return `${nome}: ${!m.file.length ? 'nessuno' : m.file.map((v) => cita(v, m.file.length === 1)).join(', ')}${m.testo ? ` (${m.testo})` : ''}`;
-    if (Array.isArray(m.prove)) return `${nome}: ${m.prove.map((v) => cita(v, false)).join(', ')}`;
-    return m.testo ? `${nome}: ${m.testo}` : nome;
+    if (Array.isArray(m.file)) return `${m.tipo}: ${!m.file.length ? 'nessuno' : m.file.map((v) => cita(v, m.file.length === 1)).join(', ')}${m.testo ? ` (${m.testo})` : ''}`;
+    return m.testo ? `${m.tipo}: ${m.testo}` : m.tipo;
   }
 
   /**
