@@ -228,9 +228,12 @@ const rifiutata = async (firma) => (await Filo().accaduti({ tipi: [T().RIFLESSIO
 
 // Una chiamata del modello → { voce? , risposta }. Fuori dall'elenco dell'argomento non arriva nemmeno al gate.
 async function unaAzione(grezza, giro) {
-  const { fonte, perche, ...action } = grezza;
-  if (action._argsError) return { risposta: `Errore: ${action._argsError}` };
+  const { fonte, perche } = grezza;
+  if (grezza._argsError) return { risposta: `Errore: ${grezza._argsError}` };
   const { argomento, eseguite, voci } = giro;
+  // Il controllo e l'esecutore leggono gli stessi campi, comunque il modello abbia chiamato lo strumento.
+  const { azione: action, errore } = Tools().allaLettera(grezza);
+  if (errore) return { risposta: `Errore: ${errore}.` };
   const { setter, scrive, permessa } = esamina(argomento, action);
   if (!permessa) return { risposta: 'Errore: questo argomento non può farlo.' };
   let daCodice = {};
