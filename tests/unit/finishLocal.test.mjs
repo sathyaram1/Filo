@@ -1,4 +1,5 @@
-// Chiusura di un lavoro locale//
+// Chiusura di un lavoro locale.
+//
 // Logica pura di `scripts/finish-local.mjs`. Tre cose:
 //
 //   · quali spec mirati lanciare per le aree toccate;
