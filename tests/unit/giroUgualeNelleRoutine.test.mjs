@@ -105,7 +105,7 @@ function cloneDelServer(casa) {
   const scrivi = (nome) => writeFileSync(resolve(dir, 'functions', nome), nome, 'utf8');
   const committa = (nome) => { scrivi(nome); git('add', '-A'); git('commit', '-qm', nome); return git('rev-parse', 'HEAD'); };
   git('init', '-q', '-b', 'main');
-  committa('tools/server-fondi.js');
+  committa('tools/server-pubblica.js');
   git('checkout', '-q', '-b', RAMO);
   committa('lavoro.js');
   return { scrivi, committa };
