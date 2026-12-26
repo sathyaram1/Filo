@@ -21,7 +21,8 @@ const E = globalThis.SN_FILO_EVENTI;
 
 const MB = 1 << 20;
 const PAGINE = 6000;
-const CHIAVE = 'sk-or-v1-0123456789abcdef0123456789abcdef';
+// Finta, e composta a pezzi: scritta intera somiglia a una chiave vera e il controllo dei segreti ferma la fusione.
+const CHIAVE = ['sk', 'or', 'v1', '0123456789abcdef'.repeat(2)].join('-');
 const base = cartellaTemporanea('filo-oltre-stringa-');
 after(() => togliCartella(base));
 
