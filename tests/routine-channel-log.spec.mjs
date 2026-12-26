@@ -159,7 +159,7 @@ test('i posti lasciati all altra routine compaiono all owner, col lavoro lasciat
     at: '2026-10-25T16:45:00.000Z', slug: 'server-a', reason: 'slot_to_other_voice', voce: 'server', altraVoce: 'normale',
     lasciato: { num: '#1499', role: 'verifier', priority: 2 }, perIl: [{ num: '#1196', role: 'secaudit', priority: 3 }], altriInAttesa: 1,
   }];
-  await page.evaluate((p) => window.__mgTest.renderChannelLog([], [], null, p), posti);
+  await page.evaluate((p) => window.__mgTest.renderChannelLog([], [], p), posti);
   const rows = page.locator('#mgChannelList .mg-log-row');
   await expect(rows).toHaveCount(1);
   await expect(rows.nth(0)).toContainText('Posto lasciato');
