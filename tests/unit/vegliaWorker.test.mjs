@@ -102,6 +102,9 @@ describe('la veglia', () => {
     let n = 0;
     const e = await veglia({ ...o, leggi: () => s({ finito: (n += 1) > 2, tempi: [o.adesso()] }), rilascia: () => assert.fail('non si rilascia') });
     assert.deepEqual(e, { uscita: USCITA_FINITO, testo: TESTO_FINITO });
+    // Il punto del ruolo a cui il testo rimanda esiste (#4060).
+    const punto = /«([^»]+)»/.exec(TESTO_FINITO)[1];
+    assert.match(readFileSync(join(import.meta.dirname, '..', '..', 'routines', 'roles', 'orchestrator.md'), 'utf8'), new RegExp(`^${punto}`, 'm'));
   });
 
   test('un worker fermo: rilascio col guasto, 3, e a chi guida solo la riga fissa', async () => {
