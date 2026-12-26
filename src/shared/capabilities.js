@@ -1107,7 +1107,7 @@
         .replace(/\{se:([a-z-]+)\}([\s\S]*?)(?:\{altrimenti\}([\s\S]*?))?\{\/se\}/g,
           (_, nome, si, no) => (aperto(aperti, nome) ? si : (no || '')))
         .replace(/\{tasto:([a-z-]+)\}/g, (_, id) => tastoInUso(id))
-        .replace(/\{tetto:(elimina|rinomina)\}/g, (_, n) => tetto(n))
+        .replace(/\{tetto:(elimina|rinomina|commenti)\}/g, (_, n) => tetto(n))
         .replace(/\{terminale:(normale|cancella|home)\}/g, (_, n) => fraseTerminale(n))
         .replace(/\{tipiAllegato\}/g, tipiAllegato)
         .replace(/\{carteSinistra\}/g, carteSinistra);
