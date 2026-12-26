@@ -326,7 +326,7 @@ module.exports = function register(on, ctx) {
   // #678 — la riapertura è una segnalazione di questa installazione: entra nel
   // registro, e la prossima apertura della home va a vedere subito se c'è una
   // risposta da mostrare.
-  async function ricordaSegnalazione(feedbackId, num, text, original) {
+  async function ricordaSegnalazione(feedbackId, num, text, original, mittente) {
     try { await globalThis.SN_FEEDBACK_MINE?.ricordaId?.(feedbackId); } catch (_) {}
     try {
       await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({
