@@ -69,10 +69,11 @@ test('le immagini si rifanno da capo a ogni lancio, il comando dice dove stanno,
   });
 });
 
-test('Gradle parte con una lingua che sa scrivere gli accenti dei nomi delle prove, anche dove non ce n\'è una', { skip: process.platform !== 'linux' }, () => {
+test('Gradle parte con una lingua che sa scrivere gli accenti dei nomi delle prove, anche dove non ce n\'è una', () => {
   con({}, (f) => {
     assert.equal(f.prepara().codice, 0);
-    assert.match(f.lancia('costruisci').uscita, /LC_ALL=C\.UTF-8/);
+    // Solo Linux prende i nomi dei file dalla lingua: altrove resta quella che c'è.
+    assert.match(f.lancia('costruisci').uscita, process.platform === 'linux' ? /LC_ALL=C\.UTF-8/ : /LC_ALL=/);
   });
 });
 
