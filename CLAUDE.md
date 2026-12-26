@@ -177,8 +177,8 @@ osservato. Minimi per tipo di modifica:
 risponde in una riga a: «quale guasto che un utente noterebbe, o che tocca
 sicurezza, dati o soldi suoi, passerebbe inosservato senza?»; asserisce il
 **successo dal punto di vista dell'utente** e **senza il fix è rossa**. Le altre
-si tolgono alla consegna. Meglio allargare un caso che aggiungerne uno. Regola
-intera, da leggere prima:
+si tolgono alla consegna. Meglio allargare un caso che aggiungerne uno. Da
+leggere prima:
 `patterns/una-prova-resta-solo-se-ferma-un-guasto-che-conta.md`.
 
 **Prima di consegnare, la verifica te la fai tu**, con gli stessi criteri che
