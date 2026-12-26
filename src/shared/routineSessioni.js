@@ -29,6 +29,10 @@
   const ACCOUNT = Object.freeze(['', 'A', 'B']);
   // Il primo vale anche senza il campo, come per il server (unitFusione.modoWindowsDi) e il workflow.
   const UNIT_WINDOWS = Object.freeze(['toccati', 'tutti', 'spento']);
+  // Quanti lavori server prova insieme il cancello (#4017): gemello di routine/gruppoCancello.quantiDi, tenuto uguale da
+  // una prova del server (test/gruppo-cancello-4017.test.js).
+  const GRUPPO_CANCELLO = Object.freeze({ min: 1, max: 10, partenza: 5 });
+  const gruppoValido = (n) => Number.isInteger(n) && n >= GRUPPO_CANCELLO.min && n <= GRUPPO_CANCELLO.max;
 
   function limiti() {
     const A = (global.SN_CONST && global.SN_CONST.AUTOMATION) || {};
