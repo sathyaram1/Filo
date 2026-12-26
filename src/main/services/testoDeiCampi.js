@@ -231,6 +231,9 @@ function metti(pagina, campi) {
     const vecchi = ((p && p.campi) || []).filter((x) => R.stessaFirma(x.firma, firma));
     const valore = /\S/.test(c.valore) ? c.valore : '';
     for (const v of vecchi) peso -= v.valore.length;
+    if (!valore && vecchi.length) {
+      tolti = [...tolti.filter((x) => t - x.t < TestoPartito.ATTESA_MS), ...vecchi.map((v) => ({ pagina, firma: v.firma, valore: v.valore, t }))].slice(-TOLTI_MAX);
+    }
     // Oltre un tetto quel campo non si tiene (nemmeno la sua versione di prima, superata) e la pagina lo dice: mai un
     // testo tagliato a metà, mai il testo di un altro campo buttato per fargli posto.
     const oltre = !valore ? '' : valore.length > R.VALORE_MAX ? 'campo' : peso + valore.length > R.TOTALE_MAX ? 'totale'
