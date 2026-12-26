@@ -60,7 +60,7 @@
     },
     LEGGI_GESTIONE: {
       via: ['impostazioni', 'gestione_leggi'], risultato: true,
-      description: 'per chi gestisce Filo: la pagina Gestione (limite settimanale, posti, automazioni, modelli per tutti, giudici, crediti, pause).',
+      description: 'per chi gestisce Filo: la pagina Gestione (limite settimanale, posti, automazioni, modelli per tutti, giudici, crediti delle routine, pause).',
       properties: { cerca: S() }, required: [],
     },
     IMPOSTA_GESTIONE: {
