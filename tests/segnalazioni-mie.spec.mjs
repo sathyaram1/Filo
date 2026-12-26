@@ -313,7 +313,9 @@ test('«/feedback» nella home porta chi non gestisce i feedback alle sue segnal
 test('tasto destro su una riga: copia il testo, rimanda quella non partita già scritta, togli', async ({ app, openTab }) => {
   await app.evaluate(async () => {
     const M = globalThis.SN_SEGNALAZIONI_MIE;
-    await M.registra({ id: 'ok', testo: 'Il tasto Salva non salva', stato: 'inviata', num: '990', creataIl: '2026-10-04T10:00:00Z' });
+    // Mandata da questa copia di Filo: senza il suo segno «Ritira» non c'è.
+    globalThis.SN_FEEDBACK_INGRESSO.mittente = async () => 'segno-di-qui';
+    await M.registra({ id: 'ok', testo: 'Il tasto Salva non salva', stato: 'inviata', num: '990', creataIl: '2026-10-04T10:00:00Z', mittente: 'segno-di-qui' });
     await M.registra({ id: 'ferma', testo: 'Il video si blocca a metà', creataIl: '2026-10-03T10:00:00Z' });
     await M.nonPartita('ferma');
   });
