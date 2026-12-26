@@ -35,8 +35,7 @@
     // I colori delle fette: un gradino per quanto è costato il lavoro, dal verde
     // di «passato subito» al rosso di «fermato, decidi tu» — lo stesso rosso con
     // cui la coda segna quello che aspetta l'owner. Palette fissa e non token di
-    // tema: servono cinque colori distinguibili su chiaro e su scuro
-    // (patterns/grafici-chart-svg-generato-a-mano-niente-librerie-esterne.md).
+    // tema: servono cinque colori distinguibili su chiaro e su scuro.
     const FS_COLORI = {
       g0: '#3bbf7a', g1: '#c9a13b', g2: '#c45a3b', g3: '#8a4fc4', fermati: '#c0392b',
     };
