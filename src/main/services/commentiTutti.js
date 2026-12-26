@@ -323,7 +323,7 @@ async function componi(racc, { modo, domanda, segnale, origin, avanzamento }) {
       : racc.fonte === 'scheda' ? 'il testo che la scheda dell\'utente aveva già caricato, poi quello in più trovato scorrendo una copia della pagina'
         : 'il testo che la pagina ha caricato scorrendola'}${racc.motivo ? `, non fino in fondo (${racc.motivo})` : ''}. `;
   const accessi = (racc.schedaMuta ? 'La scheda aperta su questa pagina non ha risposto: quello che l\'utente ci aveva già caricato può mancare. ' : '')
-    + (!racc.senzaAccessi ? '' : racc.fonte === 'scheda'
+    + (!racc.senzaAccessi ? (racc.altroveSenza ? 'La parte dei commenti che sta su un altro sito è stata letta senza gli accessi dell\'utente: quello che si vede solo dopo l\'accesso manca. ' : '') : racc.fonte === 'scheda'
       ? 'Oltre a quello già caricato nella scheda, la copia della pagina è stata letta senza gli accessi dell\'utente: qualcosa può mancare. '
       : 'La copia della pagina è stata letta senza gli accessi dell\'utente: quello che si vede solo dopo l\'accesso manca. ');
   const fatto = (testo, come, usato) => ({ testo, intero, completo, modo: usato, nota: `${conto}${accessi}${come}`.trim() });
