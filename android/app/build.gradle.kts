@@ -80,7 +80,7 @@ val scaldaCache = tasks.register("scaldaCache") {
 }
 
 // Due programmi compilati, uno per sistema: chi riscrive la verifica ci mette le impronte di tutti, o su Windows e su Mac
-// la costruzione si fermerebbe. La proprietà è `<gruppo>:<nome>:<versione>`, una per riga.
+// la costruzione si fermerebbe. La proprietà è `<gruppo>:<nome>:<versione>`, separate da virgole.
 providers.gradleProperty("perOgniSistema").orNull?.split(",")?.let { librerie ->
     val sistemi = mapOf("aapt2" to listOf("linux", "windows", "osx"), "layoutlib-runtime" to listOf("linux", "win", "mac", "mac-arm"))
     val tutti = configurations.create("perOgniSistema") { isCanBeConsumed = false }
