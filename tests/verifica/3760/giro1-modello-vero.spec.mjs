@@ -27,7 +27,13 @@ const FRASI = [
 for (const [i, [frase, tronca, risposta]] of FRASI.entries()) {
   test(`vero ${i} ${frase}`, async ({ app, shell, openTab, testServer }) => {
     test.setTimeout(150_000);
-    await app.evaluate(async (_e, { chiave, corsia }) => {
+    await app.evaluate(async (_e, { chiave, corsia, tronca }) => {
+      globalThis.__radio = [];
+      globalThis.SN_COMANDI_SISTEMA._perProve.usaComputer({
+        async radio(p) { globalThis.__radio.push(p); return { ok: true, acceso: p.acceso }; },
+        async btElenco() { return { ok: true, acceso: true, dispositivi: [] }; },
+        async wifiElenco() { return { ok: true, acceso: true, attuale: null, reti: [], scansione: [] }; },
+      });
       const A = globalThis.SN_CONST.ACTIONS;
       await globalThis.SN_STORAGE.updateSettings({
         theme: 'light', useDefaultModels: false, apiKeys: { openrouter: chiave },
