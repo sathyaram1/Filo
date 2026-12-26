@@ -1,6 +1,7 @@
 // Chiedere al SERVER di fondere il proprio ramo su main — lato sessione locale.
 //
-// PERCHÉ ESISTE//   Il cancello delle routine aveva già tolto alla macchina che lavora il
+// PERCHÉ ESISTE
+//   Il cancello delle routine aveva già tolto alla macchina che lavora il
 //   potere di scrivere su `main`. Restava però la porta accanto: `npm run
 //   finish` fondeva e pubblicava da qui, con le credenziali dell'owner —
 //   presenti sulla stessa macchina dove gira un LLM che legge tutto il giorno
