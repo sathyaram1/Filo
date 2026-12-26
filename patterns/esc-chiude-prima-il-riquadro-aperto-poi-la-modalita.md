@@ -10,4 +10,4 @@ trattenuti impedisce di restare chiusi dentro.
 **Perché.** Un elenco di riquadri da avvisare ne dimentica sempre uno, e l'Esc spegne lo schermo intero lasciandolo
 aperto.
 
-**Quando.** Si aggiunge un riquadro disegnato da Filo (passa da `mark()`) o una modalità da cui si esce con Esc.
+**Quando.** Si aggiunge un riquadro disegnato da Filo (su un sito passa da `mark()`) o una modalità da cui si esce con Esc.
