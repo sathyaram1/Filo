@@ -5,7 +5,7 @@
   'use strict';
 
   const { MSG } = window.SN_MSG;
-  const { AGENT_STYLE_PRESETS, AGENT_STYLE_MAX, agentStyleLength, testoLeggibile, dictationTimes, opzioniBarraLaterale, opzioniPannelloDestro, opzioniMenuIcone, opzioniAvvisoSchermoPieno, opzioniZoomPagina, opzioniOsserva, tempiCorrettore, soglieCorrettore, nascosteDellaTraduzione, modoNascoste, NASCOSTE_TRADUZIONE, ACCESSI_LETTURA, accessiLettura, SONDAGGIO_BT, sondaggioBluetooth, sceltaAccesi, minutiFraDownload, minutiPrimaDiDimenticare } = window.SN_CONST;
+  const { AGENT_STYLE_PRESETS, AGENT_STYLE_MAX, agentStyleLength, testoLeggibile, dictationTimes, opzioniBarraLaterale, opzioniPannelloDestro, opzioniMenuIcone, opzioniAvvisoSchermoPieno, opzioniZoomPagina, opzioniOsserva, tempiCorrettore, soglieCorrettore, nascosteDellaTraduzione, modoNascoste, NASCOSTE_TRADUZIONE, ACCESSI_LETTURA, accessiLettura, COMMENTI_TUTTI, modoCommentiTutti, SONDAGGIO_BT, sondaggioBluetooth, sceltaAccesi, minutiFraDownload, minutiPrimaDiDimenticare } = window.SN_CONST;
   const Storage = window.SN_STORAGE;
   const opzioniTastiera = (v) => window.SN_TASTIERA_SCHERMO.opzioni(v);
   const Bootstrap = window.SN_PAGE_BOOTSTRAP;
@@ -1007,6 +1007,7 @@
       case 'creaImmagini.enabled': return $('creaImmagini').checked;
       case 'traduzionePagina.nascoste': return modoNascoste($('traduzioneNascoste').value);
       case 'letturaPagineAccessi': return accessiLettura($('letturaPagineAccessi').value);
+      case 'commentiTutti.modo': return modoCommentiTutti($('commentiTutti').value);
       case 'bluetoothSondaggio': return sondaggioBluetooth($('bluetoothSondaggio').value);
       case 'bluetoothSondaggioFuori': return sondaggioBluetooth($('bluetoothSondaggioFuori').value);
       case 'bluetoothAccesi': return sceltaAccesi($('bluetoothAccesi').value);
@@ -1156,6 +1157,7 @@
       case 'menuNelloStrato.righeSelezione': return window.SN_CONST.righeSelezione(s.menuNelloStrato && s.menuNelloStrato.righeSelezione);
       case 'traduzionePagina.nascoste': return nascosteDellaTraduzione(s);
       case 'letturaPagineAccessi': return accessiLettura(s.letturaPagineAccessi);
+      case 'commentiTutti.modo': return modoCommentiTutti(s.commentiTutti && s.commentiTutti.modo);
       case 'bluetoothSondaggio': return sondaggioBluetooth(s.bluetoothSondaggio);
       case 'bluetoothSondaggioFuori': return sondaggioBluetooth(s.bluetoothSondaggioFuori);
       case 'bluetoothAccesi': return sceltaAccesi(s.bluetoothAccesi);
@@ -1454,6 +1456,7 @@
     if (vuole('menuNelloStrato.righeSelezione')) $('menuRigheSelezione').value = String(window.SN_CONST.righeSelezione(settings.menuNelloStrato && settings.menuNelloStrato.righeSelezione));
     if (vuole('traduzionePagina.nascoste')) $('traduzioneNascoste').value = nascosteDellaTraduzione(settings);
     if (vuole('letturaPagineAccessi')) $('letturaPagineAccessi').value = accessiLettura(settings.letturaPagineAccessi);
+    if (vuole('commentiTutti.modo')) $('commentiTutti').value = modoCommentiTutti(settings.commentiTutti && settings.commentiTutti.modo);
     if (vuole('bluetoothSondaggio')) $('bluetoothSondaggio').value = sondaggioBluetooth(settings.bluetoothSondaggio);
     if (vuole('bluetoothSondaggioFuori')) $('bluetoothSondaggioFuori').value = sondaggioBluetooth(settings.bluetoothSondaggioFuori);
     if (vuole('bluetoothAccesi')) $('bluetoothAccesi').value = sceltaAccesi(settings.bluetoothAccesi);
@@ -2249,6 +2252,7 @@
     // I valori della tendina li scrive constants.js: la pagina nomina solo quale dei due (#1290.2).
     for (const o of $('traduzioneNascoste').options) o.value = NASCOSTE_TRADUZIONE[o.dataset.modo];
     for (const o of $('letturaPagineAccessi').options) o.value = ACCESSI_LETTURA[o.dataset.modo];
+    for (const o of $('commentiTutti').options) o.value = COMMENTI_TUTTI[o.dataset.modo];
     for (const o of $('bluetoothSondaggio').options) o.value = SONDAGGIO_BT[o.dataset.modo];
     for (const o of $('bluetoothSondaggioFuori').options) o.value = SONDAGGIO_BT[o.dataset.modo];
     // #2398 — solo Windows sa chiamare i dispositivi Bluetooth: altrove le voci spariscono, come in chat (`fuoriDaWindows`).
@@ -2382,6 +2386,7 @@
     }
     $('traduzioneNascoste').addEventListener('change', persist);
     $('letturaPagineAccessi').addEventListener('change', persist);
+    $('commentiTutti').addEventListener('change', persist);
     $('bluetoothSondaggio').addEventListener('change', persist);
     $('bluetoothSondaggioFuori').addEventListener('change', persist);
     $('bluetoothAccesi').addEventListener('change', persist);

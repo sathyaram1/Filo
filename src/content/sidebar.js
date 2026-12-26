@@ -98,6 +98,7 @@
       feedbackShown: false,
       webSearchCount: 0,
       documentiCount: 0,
+      commentiCount: 0,
       // Per i contatori (#1467): l'esito dell'ultimo turno (null finché è in corso) e i passi, mai cosa c'era nella pagina.
       esito: null,
       passiDaSolo: 0,
@@ -134,6 +135,8 @@
   // Cap difensivo: il prompt dice «max 2» ma l'AI può insistere; le ricerche oltre il
   // limite si ignorano in silenzio.
   const MAX_WEB_SEARCHES_PER_SESSION = 2;
+  // Ogni raccolta può far leggere centomila caratteri a un modello (#3063); la seconda sulla stessa pagina non la riscarica.
+  const MAX_COMMENTI_PER_SESSIONE = 5;
   // Ogni passo che l'Aiuto fa da solo è una chiamata pagata, e una pagina può chiederne all'infinito (#1049): oltre il
   // tetto di fila si ferma e chiede. Largo, perché aprire una a una trenta sezioni è un uso vero e costa solo un clic.
   const MAX_PASSI_DA_SOLO = 20;
@@ -1720,6 +1723,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (obj.action === 'web_search' && typeof obj.query === 'string' && obj.query.trim()) {
         return { kind: 'web_search', query: obj.query.trim().slice(0, 300) };
       }
+      if (obj.action === 'commenti') return { kind: 'commenti', domanda: typeof obj.domanda === 'string' ? obj.domanda.trim() : '' };
       // Output speciale: un documento dell'utente (#947.3). Anche detto come l'azione della chat della home, che
       // il modello conosce: da qui la cerca il main, col sì dato fuori dalla pagina.
       const cercaDoc = obj.action === 'documenti' ? obj
@@ -2362,10 +2366,47 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
   if (!global.SN_VOCI_PAGINA.includes(vociMessaggio)) global.SN_VOCI_PAGINA.push(vociMessaggio);
   try {
     chrome.runtime.onMessage.addListener((msg) => {
-      if (!msg || msg.type !== MSG.AIUTO_RAGIONAMENTO || !msg.turno) return;
-      for (const v of turniVivi.values()) if (v.turno === msg.turno) v.attesa?.ragiona(String(msg.testo || ''));
+      if (!msg || !msg.turno || ![MSG.AIUTO_RAGIONAMENTO, MSG.AIUTO_COMMENTI_AVANZAMENTO].includes(msg.type)) return;
+      for (const v of turniVivi.values()) {
+        if (v.turno !== msg.turno) continue;
+        if (msg.type === MSG.AIUTO_RAGIONAMENTO) v.attesa?.ragiona(String(msg.testo || ''));
+        else v.attesa?.azione(rigaCommenti(msg));
+      }
     });
   } catch (_) {}
+  const numero = (n) => globalThis.SN_NUMERI.cifra(Number(n) || 0);
+  function rigaCommenti({ raccolti, dichiarati, riassunto }) {
+    if (riassunto) return `Riassumo ${numero(raccolti)} commenti`;
+    if (!raccolti) return 'Raccolgo i commenti';
+    return `Raccolgo i commenti: ${numero(raccolti)}${dichiarati > raccolti ? ` di ${numero(dichiarati)}` : ''}`;
+  }
+  // Tutti i commenti della pagina (#3063), raccolti dal main. → { riga, nota, commenti } per chi guarda e per il modello.
+  async function tuttiICommenti(domanda, vivo) {
+    if (session && session.commentiCount >= MAX_COMMENTI_PER_SESSIONE) {
+      return {
+        riga: `tutti i commenti: già chiesti ${MAX_COMMENTI_PER_SESSIONE} volte in questa conversazione`,
+        nota: 'limite di raccolte dei commenti raggiunto per questa conversazione: rispondi con quello che hai già letto.',
+      };
+    }
+    if (session) session.commentiCount += 1;
+    vivo.turno = `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+    vivo.attesa?.azione(rigaCommenti({}));
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({ type: MSG.AIUTO_COMMENTI, turno: vivo.turno, domanda }); } catch (_) {}
+    vivo.turno = '';
+    if (r?.ok) {
+      return {
+        riga: r.raccolti ? (r.raccolti === 1 ? 'letto 1 commento' : `letti ${numero(r.raccolti)} commenti`) : 'letto il testo della pagina fino in fondo',
+        nota: `ho raccolto i commenti della pagina che avevi chiesto: te li rimando qui sotto come contenuto esterno, fra le marcature. ${r.nota}`,
+        commenti: r.commenti,
+      };
+    }
+    const perche = String(r?.dettaglio || 'qualcosa non ha risposto');
+    return {
+      riga: `commenti non raccolti: ${perche}`,
+      nota: `la raccolta di tutti i commenti che avevi chiesto non è riuscita (${perche}): dillo all'utente e rispondi solo con quelli già caricati, senza inventarne.`,
+    };
+  }
 
   // Chiudere a metà di un turno nasconde il pannello invece di buttare la risposta; i passi che l'Aiuto farebbe da
   // solo, chiuso, non partono. Un pannello che la pagina ha tolto è chiuso anche per loro (#1049.1).
@@ -2557,7 +2598,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       const parsed = parseAssistantOutput(res.text, res.finishReason);
       // Una ricerca chiesta dal modello è un turno a metà: il seguito lo dice il turno dopo.
       if (session) {
-        session.esito = parsed.status === 'done' && !['web_search', 'documenti'].includes(parsed.kind) ? 'fatto' : null;
+        session.esito = parsed.status === 'done' && !['web_search', 'documenti', 'commenti'].includes(parsed.kind) ? 'fatto' : null;
         session.dopoPasso = false;
       }
 
@@ -2620,6 +2661,20 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
         passo({
           userAction: note,
           esterno: ricercaWeb ? { ricercaWeb } : null,
+          preActionUrl: urlPrimaDelPasso(),
+        }, 50);
+        return;
+      }
+
+      if (parsed.kind === 'commenti') {
+        const r = await tuttiICommenti(parsed.domanda, vivo);
+        if (finito(mia)) return;
+        attesa?.fine();
+        appendActionLog(r.riga);
+        history.push({ role: 'assistant', content: '(ho chiesto di raccogliere tutti i commenti della pagina)' });
+        passo({
+          userAction: `${r.nota} Procedi ora con il JSON normale (highlight / choices / text / status)`,
+          esterno: r.commenti ? { commenti: r.commenti } : null,
           preActionUrl: urlPrimaDelPasso(),
         }, 50);
         return;

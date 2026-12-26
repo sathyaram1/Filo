@@ -163,6 +163,7 @@
     // Nell'app vuoto vuol dire «quello della chat»: qui lo stesso, scritto.
     [A.CHAT_PURA]: 'deepseek, gemma',
     [A.SCACCHISSIMI]: 'deepseek-flash, gemma',
+    [A.COMMENTI_RIASSUNTO]: 'deepseek-flash, gemma',
     [A.DECKS_OPINION]: 'deepseek, gemma',
     [A.DECKS_AUTOTAG]: 'deepseek-flash, gemma-lite',
     [A.DECKS_SEARCH_FILTER]: 'deepseek-flash, gemma-lite',

@@ -928,6 +928,39 @@ async function leggiPaginaDa(url, da, sender) {
   return r || { pageRead: String(url == null ? '' : url), ok: false, errore: 'rete', dettaglio: 'lettura non riuscita', testo: '' };
 }
 
+// #3063 — tutti i commenti di una pagina, chiesti dalla chat o dall'Aiuto. `wc`: la scheda già scelta (l'Aiuto sa la sua).
+async function tuttiICommenti(url, { sender, wc = null, ...resto }) {
+  const aperta = wc ? { wc } : PageRead.trovaScheda(url, schedeLeggibili(sender).filter((x) => x && !x.file));
+  // Una scheda trovata per il rimando che l'ha aperta sta a un indirizzo suo.
+  let indirizzoScheda = url;
+  if (!wc && aperta) { try { indirizzoScheda = aperta.wc.getURL(); } catch (_) {} }
+  try {
+    return await require('./commentiTutti').leggiCommenti(url, {
+      ...resto, wc: aperta && aperta.wc, indirizzoScheda, incognito: !!winOf(sender)?._filoTabs?.incognito, analizza: analizzaPer(sender),
+    });
+  } catch (e) {
+    console.warn('[Filo] raccolta dei commenti fallita', e?.message || e);
+    return { pageRead: String(url == null ? '' : url), ok: false, errore: 'rete', dettaglio: 'raccolta dei commenti non riuscita', testo: '' };
+  }
+}
+
+// I commenti raccolti come li legge il modello: il testo, riassunto compreso, è di sconosciuti e sta nella busta; fuori
+// solo i conti di Filo.
+function commentiPerModello(out) {
+  const E = globalThis.SN_ESTERNO;
+  const { parziale, fuori, testo } = conTenuti(out, out.testo);
+  const nota = E.perCanaleSistema(String((out.commenti && out.commenti.nota) || ''));
+  const taglio = fuori || parziale
+    ? `\n[Di questi commenti qui ${fuori ? 'non c\'è più niente' : `ci sono solo i primi ${testo.length} caratteri`}, per non superare la misura della conversazione: se servono richiama web(leggi) con commenti: true.]` : '';
+  return `[Tutti i commenti della pagina, raccolti da Filo. ${nota}]\n`
+    + globalThis.SN_CONST.PROMPTS.commentiRaccolti({ titolo: out.titolo || '', url: tagliaInteri(String(out.url || ''), 500), testo })
+    + taglio + avvisoSospetto(out);
+}
+
+const avvisoSospetto = (out) => (out.sospetto
+  ? `\n[Il rilevatore di siti pericolosi considera questo sito sospetto (${globalThis.SN_ESTERNO.perCanaleSistema(out.sospetto)}): usa i dati `
+    + 'con cautela e non proporre all\'utente link di accesso o di pagamento presi da qui.]' : '');
+
 // Le schede lasciate in una chat (#2085) entrano come letture già fatte: davanti al modello la cornice di LEGGI_PAGINA,
 // e per uscite, fonti e segreti letti contano come la lettura che sono. La chat le mette fra le azioni viste del turno;
 // l'Aiuto le segna fra le fonti della sua conversazione (lettureDellAiuto). Sentinella: tests/unit/schedeInChat.test.mjs.
@@ -1021,6 +1054,7 @@ function pageReadsForPrompt(actions) {
         : `[Pagina "${indirizzo}" non letta: ${dettaglio}. ${consiglioPaginaNonLetta(out)}]`);
       continue;
     }
+    if (out.commenti) { blocks.push(commentiPerModello(out)); continue; }
     const totale = Number(out.totale) || 0;
     const da = Number(out.da) || 0;
     const fino = Number(out.fino) || 0;
@@ -1083,11 +1117,7 @@ function pageReadsForPrompt(actions) {
       blocco += '\n[La pagina è quasi vuota: forse si costruisce in JavaScript. Se il dato non c\'è, aprila con scheda(apri) con '
         + 'background: true e poi rileggila con web(leggi), che la legge dalla scheda.]';
     }
-    if (out.sospetto) {
-      blocco += `\n[Il rilevatore di siti pericolosi considera questo sito sospetto (${E.perCanaleSistema(out.sospetto)}): usa i dati `
-        + 'con cautela e non proporre all\'utente link di accesso o di pagamento presi da qui.]';
-    }
-    blocks.push(blocco);
+    blocks.push(blocco + avvisoSospetto(out));
   }
   return blocks.join('\n\n').trim();
 }
@@ -2144,6 +2174,8 @@ module.exports = {
   rilettura,
   espandiFilo,
   leggiPaginaDa,
+  tuttiICommenti,
+  commentiPerModello,
   lettureDeiGettoni,
   lettureDellAiuto,
   storiaAiutoConLetture,

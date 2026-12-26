@@ -71,6 +71,7 @@
     [ACTIONS.HELP]: 'Aiuto',
     [ACTIONS.HELP_INTENT_GUESS]: 'Aiuto',
     [ACTIONS.HELP_INTENT_JUDGE]: 'Aiuto',
+    [ACTIONS.COMMENTI_RIASSUNTO]: 'Riassunto dei commenti',
     [ACTIONS.FILO_CHAT]: 'Chat con Filo',
     [ACTIONS.FILO_DASHBOARD]: 'Chat con Filo',
     [ACTIONS.FILO_COMPATTAZIONE]: 'Chat con Filo',
@@ -126,6 +127,7 @@
     [ACTIONS.DECKS_CHAT]: 'Mazzi — ricerca carte',
     [ACTIONS.CHAT_PURA]: 'Chat pura',
     [ACTIONS.SCACCHISSIMI]: 'Scacchissimi — modello del gioco',
+    [ACTIONS.COMMENTI_RIASSUNTO]: 'Riassunto dei commenti',
     [ACTIONS.DECKS_OPINION]: 'Mazzi — parere carta',
     [ACTIONS.DECKS_AUTOTAG]: 'Mazzi — etichette',
     [ACTIONS.DECKS_SEARCH_FILTER]: 'Mazzi — filtro ricerca',
@@ -183,6 +185,7 @@
     [ACTIONS.DECKS_CHAT]: '',
     [ACTIONS.CHAT_PURA]: '',
     [ACTIONS.SCACCHISSIMI]: '',
+    [ACTIONS.COMMENTI_RIASSUNTO]: '',
     [ACTIONS.DECKS_OPINION]: '',
     [ACTIONS.DECKS_AUTOTAG]: '',
     [ACTIONS.DECKS_SEARCH_FILTER]: '',
@@ -924,7 +927,7 @@
 
   // Le funzioni che, senza un modello proprio che possa partire, usano quello della chat (#1381.1): chiamata, stima e
   // descrizione dei modelli in uso chiedono qui di quale funzione prendere il modello. Sentinella: tests/unit/chatPura.test.mjs.
-  const CON_RIPIEGO_CHAT = [ACTIONS.FILO_COMPATTAZIONE, ACTIONS.CHAT_PURA, ACTIONS.SCACCHISSIMI];
+  const CON_RIPIEGO_CHAT = [ACTIONS.FILO_COMPATTAZIONE, ACTIONS.CHAT_PURA, ACTIONS.SCACCHISSIMI, ACTIONS.COMMENTI_RIASSUNTO];
   function funzioneDelModello(cfg, action) {
     if (!CON_RIPIEGO_CHAT.includes(action)) return action;
     return canServeAction(cfg, action) ? action : ACTIONS.FILO_CHAT;

@@ -240,6 +240,11 @@ function pericoloso(url, analizza = null) {
   return v && v.livello === 'pericoloso' ? { motivo: v.messaggio } : null;
 }
 
+function sospettoDi(url, analizza = null) {
+  const v = verdetto(url, analizza);
+  return v && v.livello === 'sospetto' ? (v.messaggio || 'sito sospetto') : '';
+}
+
 function intestazioni() {
   let ua = '';
   let lingua = 'it-IT,it;q=0.9,en;q=0.8';
@@ -540,7 +545,6 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {})
   if (!esito.ok) return { ...vuoto, ...esito, pageRead: richiesto, url: esito.url || url, schedaNonRisponde };
   const dopo = pericolo(esito.url);
   if (dopo) return dopo;
-  const v = verdetto(esito.url, analizza);
   return letturaCompiuta(vuoto, esito, da, {
     fonte,
     tipo: esito.tipo || '',
@@ -554,7 +558,7 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {})
     copiaScaricata,
     schedaInParte,
     soloJavaScript: !!esito.soloJavaScript,
-    sospetto: v && v.livello === 'sospetto' ? (v.messaggio || 'sito sospetto') : '',
+    sospetto: sospettoDi(esito.url, analizza),
     video: esito.video || null,
   });
 }
@@ -979,6 +983,7 @@ const api = {
   estraiInDisparte,
   trovaScheda,
   pericoloso,
+  sospettoDi,
   normalizzaUrl,
   chiaveConfronto,
   porzione,

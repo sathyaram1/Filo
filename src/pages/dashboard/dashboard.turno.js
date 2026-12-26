@@ -88,11 +88,12 @@ function startLabelFor(type) {
   return START_LABELS[String(type || '').toUpperCase()] || 'Eseguo un\'azione…';
 }
 // Un'azione che lavora su più cose dice quante ne ha fatte: «3 di 40» al posto di un'attesa al buio, e quale.
-const PROGRESS_LABELS = { CERCA_DOCUMENTI: 'Leggo i documenti nuovi…' };
+const PROGRESS_LABELS = { CERCA_DOCUMENTI: 'Leggo i documenti nuovi…', LEGGI_PAGINA: 'Raccolgo i commenti…' };
 function progressLabelFor(type, fatti, totali, dettaglio) {
   const base = PROGRESS_LABELS[String(type || '').toUpperCase()] || startLabelFor(type);
   const n = Number(totali);
-  const conto = n > 1 ? `${base} ${Math.min(Number(fatti) || 0, n)} di ${n}` : base;
+  const { cifra } = window.SN_NUMERI;
+  const conto = n > 1 ? `${base} ${cifra(Math.min(Number(fatti) || 0, n))} di ${cifra(n)}` : base;
   const quale = String(dettaglio || '').trim();
   return quale ? `${conto} · ${quale.length > 60 ? `${quale.slice(0, 59)}…` : quale}` : conto;
 }

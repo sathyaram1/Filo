@@ -3314,6 +3314,26 @@
         return { partial: { aiutoCommenti: { enabled: b } }, label: `L'Aiuto legge i commenti della pagina → ${b ? 'sì' : 'no'}` };
       },
     },
+    {
+      scrive: ['commentiTutti.modo'],
+      aiuto: '"riassunto" | "votati" | "spento" (quando chiedi tutti i commenti di una pagina e sono troppi per leggerli interi: "riassunto" un modello li legge a pezzi e ne dà temi e obiezioni, più i più votati parola per parola; "votati" solo i più votati, e spende meno; "spento" Filo legge solo quelli già caricati)',
+      costo: 1,
+      keys: ['commenti_tutti', 'tutti i commenti', 'raccolta di tutti i commenti', 'riassunto dei commenti', 'commentitutti.modo'],
+      build(v) {
+        const s = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
+        const { RIASSUNTO, VOTATI, SPENTO } = global.SN_CONST.COMMENTI_TUTTI;
+        const parole = {
+          [RIASSUNTO]: ['riassunto', 'riassunti', 'riassumili', 'di serie', 'predefinito'],
+          [VOTATI]: ['votati', 'più votati', 'piu votati', 'i più votati', 'solo i più votati', 'senza riassunto'],
+          [SPENTO]: ['spento', 'spenta', 'mai', 'solo quelli caricati'],
+        };
+        const b = parsePrefBool(v);
+        const modo = Object.keys(parole).find((k) => parole[k].includes(s)) || (b === null ? null : (b ? RIASSUNTO : SPENTO));
+        if (!modo) return null;
+        const detto = { [RIASSUNTO]: 'un riassunto di tutti e i più votati', [VOTATI]: 'solo i più votati', [SPENTO]: 'mai' }[modo];
+        return { partial: { commentiTutti: { modo } }, label: `Tutti i commenti di una pagina, quando li chiedi → ${detto}` };
+      },
+    },
     // D61 (#1290): «traduci tutto» o «traduci solo quando apro». Un sì (tradurle) vale «subito», un no «quando le apro»:
     // per questo nessuna chiave nomina una delle due scelte, che rovescerebbe il senso del sì.
     {

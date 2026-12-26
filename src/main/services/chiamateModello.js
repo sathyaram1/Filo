@@ -193,6 +193,9 @@ async function buildMessages(action, payload, { sender = null, settings = null, 
     const indirizzoScheda = (() => {
       try { return sender && sender.wc && !sender.wc.isDestroyed() ? sender.wc.getURL() : String(payload.url || ''); } catch (_) { return ''; }
     })();
+    const conCommenti = (c) => c && {
+      ...c, tutti: globalThis.SN_CONST.modoCommentiTutti(settings && settings.commentiTutti && settings.commentiTutti.modo) !== globalThis.SN_CONST.COMMENTI_TUTTI.SPENTO,
+    };
     const parts = [{ type: 'text', text: PROMPTS.helpPasso({
       url: payload.url, title: payload.title, outline: payload.outline, viewport: payload.viewport,
       apertaIl: payload.schedaApertaIl, paginaDal: payload.paginaDal, paginaIgnota: payload.paginaIgnota === true,
@@ -200,7 +203,7 @@ async function buildMessages(action, payload, { sender = null, settings = null, 
       // #3018 — spento in Preferenze, i commenti letti nella pagina non partono. Se è un video di YouTube lo dice
       // l'indirizzo della scheda, con la regola della trascrizione (dirette comprese), non la pagina.
       commenti: settings && settings.aiutoCommenti && settings.aiutoCommenti.enabled === false
-        ? null : globalThis.SN_COMMENTI_PAGINA.perModello(payload.commenti, { youtube: !!Trascrizione.idVideo(indirizzoScheda) }),
+        ? null : conCommenti(globalThis.SN_COMMENTI_PAGINA.perModello(payload.commenti, { youtube: !!Trascrizione.idVideo(indirizzoScheda) })),
     }) }];
     // Il messaggio dell'utente, con le sue immagini e col testo del campo di «Valuta», sta già in cronologia (#1717.1).
     const userText = payload.userMessage || testoDelTurnoAutomatico(payload);
@@ -572,7 +575,9 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
     && action !== ACTIONS.MANAGE_SEARCH
     // Il giudice delle carte è il passaggio interno di una ricerca nel deck builder, fino a venti chiamate a ricerca
     // col prompt intero: in cronologia buttava fuori tutto il resto in una dozzina di ricerche (#382).
-    && action !== ACTIONS.DECKS_SEARCH_FILTER;
+    && action !== ACTIONS.DECKS_SEARCH_FILTER
+    // Fino a dodici pezzi da 60.000 caratteri a raccolta (#3063): la domanda è già nella voce della chat o dell'Aiuto.
+    && action !== ACTIONS.COMMENTI_RIASSUNTO;
   const voce = voceDelTurno(inCronologia ? History : null);
 
   // Col ragionamento o la risposta in diretta si usa lo streaming: la risposta finale è

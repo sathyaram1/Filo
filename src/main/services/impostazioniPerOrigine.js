@@ -25,7 +25,7 @@ const CANALI_WEB = Object.freeze(new Set([
 const DOMANDE_WEB = Object.freeze(new Set([
   '_storage:get', '_storage:set', '_storage:remove', 'get_settings', 'update_settings',
   'accesso_credenziali', 'ad_skip_click', 'ad_skip_config', 'ad_skip_here', 'ai_request',
-  'aiuto_alla_pagina', 'aiuto_allo_strato', 'aiuto_apri_file', 'aiuto_cerca_documenti', 'aiuto_documenti_ferma',
+  'aiuto_alla_pagina', 'aiuto_allo_strato', 'aiuto_apri_file', 'aiuto_cerca_documenti', 'aiuto_commenti', 'aiuto_documenti_ferma',
   'aiuto_esito', 'aiuto_ferma', 'aiuto_mostra_file', 'aiuto_stato', 'aiuto_trascina_file',
   'appunti_di_filo', 'apri_collegamento_filo', 'apri_comunque', 'audio_host_check', 'auth_signin_clic', 'auth_status',
   'avvisi_zone', 'barra_etichette', 'barra_trascina', 'campi_delicati', 'chat_accanto',

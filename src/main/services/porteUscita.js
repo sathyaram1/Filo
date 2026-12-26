@@ -320,6 +320,8 @@ async function ricordaLettoDallAiuto(sender, payload = null) {
     const t = documenti.filter(Boolean).map((r) => `${r.nome || ''}\n${r.inizio || ''}\n${r.squarcio || ''}`).join('\n');
     fonti.push({ testo: t, fonte: 'dai documenti trovati sul disco' });
   }
+  const commenti = payload && payload.esterno && payload.esterno.commenti && payload.esterno.commenti.testo;
+  if (typeof commenti === 'string') fonti.push({ testo: commenti, fonte: dallaPagina });
   let reg = LETTI_DALL_AIUTO.get(wc);
   if (!reg) {
     reg = SegretiLetti.registro(MAX_LETTI_AIUTO);

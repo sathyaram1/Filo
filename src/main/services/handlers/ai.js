@@ -292,7 +292,7 @@ module.exports = function register(on, ctx) {
     return wc && typeof wc.id === 'number' && t ? `${wc.id}:${t}` : '';
   }
   function direttaAiuto(msg, sender) {
-    const chiave = msg && msg.action === SN_CONST.ACTIONS.HELP ? chiaveTurno(sender, msg.turno) : '';
+    const chiave = msg && (msg.action === SN_CONST.ACTIONS.HELP || msg.type === MSG.AIUTO_COMMENTI) ? chiaveTurno(sender, msg.turno) : '';
     if (!chiave) return null;
     const controller = new AbortController();
     if (fermatiPrima.delete(chiave)) controller.abort();
@@ -302,10 +302,14 @@ module.exports = function register(on, ctx) {
       // Intero anche nella risposta: gli eventi in diretta possono arrivare dopo di lei e la coda andrebbe persa (#1321).
       ragionamento: '',
       signal: controller.signal,
+      manda: (dati) => {
+        if (controller.signal.aborted) return;
+        try { dest.send('filo:broadcast', { ...dati, turno: msg.turno }); } catch (_) {}
+      },
       onReasoning: (testo) => {
         if (!testo || controller.signal.aborted) return;
         diretta.ragionamento += String(testo);
-        try { dest.send('filo:broadcast', { type: MSG.AIUTO_RAGIONAMENTO, turno: msg.turno, testo: String(testo) }); } catch (_) {}
+        diretta.manda({ type: MSG.AIUTO_RAGIONAMENTO, testo: String(testo) });
       },
       fine: () => { if (turniAiuto.get(chiave) === controller) turniAiuto.delete(chiave); },
     };
@@ -1202,6 +1206,29 @@ module.exports = function register(on, ctx) {
       return { ok: false, error: e.message || String(e), results: [] };
     }
   });
+
+  // #3063 — l'indirizzo è quello della scheda, mai uno scritto dalla pagina: da qui non si legge un altro sito.
+  on(MSG.AIUTO_COMMENTI, require('../portaScheda').daScheda(async (msg, sender) => {
+    const diretta = direttaAiuto(msg, sender);
+    if (!diretta) return { ok: false, dettaglio: 'richiesta non valida' };
+    try {
+      if (diretta.signal.aborted) return { ok: false, code: 'FERMATO' };
+      let url = '';
+      try { url = sender.wc.getURL(); } catch (_) {}
+      const s = await getEffectiveSettings();
+      if (s && s.aiutoCommenti && s.aiutoCommenti.enabled === false) return { ok: false, dettaglio: 'la lettura dei commenti è spenta nelle Preferenze' };
+      const r = await require('../osservazioniPerModello').tuttiICommenti(url, {
+        sender, wc: sender.wc, domanda: String((msg && msg.domanda) || ''), segnale: diretta.signal, origin: url,
+        avanzamento: (raccolti, dichiarati, fase) => diretta.manda({ type: MSG.AIUTO_COMMENTI_AVANZAMENTO, raccolti, dichiarati, riassunto: !!fase }),
+      });
+      if (diretta.signal.aborted) return { ok: false, code: 'FERMATO' };
+      const azione = { type: 'LEGGI_PAGINA', url, commenti: true };
+      ctx.azioneDellAiuto(azione, { executed: !!r.ok, output: r }, sender);
+      if (!r.ok) return { ok: false, dettaglio: r.dettaglio || 'commenti non raccolti' };
+      segnaLetturaAiuto(sender, { ...azione, _output: r });
+      return { ok: true, raccolti: r.commenti.raccolti, nota: r.commenti.nota, commenti: { titolo: r.titolo, testo: r.testo } };
+    } finally { diretta.fine(); }
+  }));
 
   // Non ha potere: dice solo, su un indirizzo che chi chiede ha già davanti, se una risposta
   // servirebbe a qualcosa. Risponde la stessa porta della raccolta (#584).
