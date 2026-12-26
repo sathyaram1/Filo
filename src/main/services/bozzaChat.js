@@ -53,8 +53,7 @@ function crea({ corsia, vettoreDi, impostazioni, incognito, ora = Date.now } = {
     // Oltre la misura della corsia resta la sola domanda sui ricordi, che all'invio non fa aspettare nessuno.
     if (!req || !req.voci.length || sembraSegreto(testo)) return false;
     const s = await impostazioni();
-    if (s.corsiaVeloce && s.corsiaVeloce.bozza === false) return false;
-    return livelloConsente(s, incognito()) && corsia.accesa(s);
+    return siPrepara(s, incognito()) && corsia.accesa(s);
   }
 
   // Torna true se la lettura è partita. Una bozza nuova butta quella di prima, anche se è ancora in volo.
