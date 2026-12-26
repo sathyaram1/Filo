@@ -173,7 +173,7 @@ test('applyTagMembership: carte non giudicate e giudizi identici non toccano il 
   assert.deepEqual(r.deck.carte[1].tags, ['x'], 'carta non giudicata intatta');
 });
 
-// ── Filtro semantico dei risultati di ricerca (§4.1) ────────────────────────
+// ── Filtro semantico dei risultati di ricerca ────────────────────────
 // La query Scryfall è larga (sinonimi); un LLM economico decide carta-per-carta
 // se rispetta il criterio, con cache (carta, criterio) permanente cross-ricerca.
 
