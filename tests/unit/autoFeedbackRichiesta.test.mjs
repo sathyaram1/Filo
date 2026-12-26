@@ -234,18 +234,23 @@ test('domandaOltreAlComando: una richiesta a parole attaccata al comando richiam
 
 test('domandaOltreAlComando: il seguito del comando non costa una chiamata in più', () => {
   const no = [
-    'metti il tema scuro e la barra a sinistra', 'metti il tema scuro e chiudi la scheda', 'metti il tema scuro e la barra a sinistra?',
-    'apri youtube e gmail', 'apri youtube, gmail e spotify', 'apri youtube e gmail in una nuova scheda', 'vai su youtube e poi su gmail',
-    'chiudi le schede di youtube e gmail', 'chiudi youtube e tutte le altre', 'metti il volume al 30 e luminosità al 50',
-    'metti il volume al 30, barra a sinistra', 'metti la sveglia alle 7 e domani alle 8', 'ingrandisci la pagina, ancora di più',
     'metti il tema scuro, se è possibile', 'metti il tema scuro, se puoi', 'metti il tema scuro e basta così', 'metti il tema scuro, per ora',
-    'metti il tema scuro, giusto?', 'apri youtube e traduci la pagina', 'traduci la pagina in inglese e metti il tema scuro',
-    'riassumi il feedback', 'dammi un parere sul feedback', 'puoi aiutarmi a mettere il tema scuro?', 'spiega il testo selezionato',
-    'cerca frutta e consigli', 'cerca il senato e il consiglio dei ministri', 'chiudi la scheda e riapri youtube',
-    'metti il tema scuro e anche la barra a sinistra', 'fammi vedere le schede chiuse e il volume', 'per favore, metti il tema scuro',
-    'metti il tema scuro! 😀', 'metti la sveglia alle 7 e martedì', 'apri corriere.it e repubblica.it', 'spegni wifi e bluetooth',
+    'metti il tema scuro, giusto?', 'riassumi il feedback', 'dammi un parere sul feedback', 'puoi aiutarmi a mettere il tema scuro?',
+    'spiega il testo selezionato', 'cerca frutta e consigli', 'cerca il senato e il consiglio dei ministri', 'per favore, metti il tema scuro',
+    'metti il tema scuro! 😀', 'metti la sveglia alle 7 e martedì',
   ];
   for (const t of no) assert.equal(AF.domandaOltreAlComando(t), false, t);
+});
+
+// #3760: con meno azioni delle cose chieste il turno non si chiude, e una cosa sola detta con una coda non costa niente.
+// Gli stessi casi li misura il classificatore: scripts/banco-corsia.mjs.
+test('quante cose chiede il messaggio: la regola sulle parole sui casi etichettati', () => {
+  const casi = JSON.parse(readFileSync(new URL('../../scripts/lib/casi-cose-chieste.json', import.meta.url), 'utf8'));
+  const sbagliati = new Set();
+  for (const [elenco, atteso] of [[casi.manca, true], [casi.basta, false]]) {
+    for (const [m, azioni] of elenco) if (AF.domandaOltreAlComando(m, { azioni }) !== atteso) sbagliati.add(m);
+  }
+  assert.deepEqual([...sbagliati].sort(), [...casi.regolaSbaglia].sort());
 });
 
 // Le stesse forme di un comando o di un complemento, ma niente che un'azione secca possa servire (#2371.2, giro 1).
