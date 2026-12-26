@@ -52,10 +52,27 @@
     ['carta.anno', /\b((exp|expiry|expiration|scadenza|cc ?exp)[a-z ]* ?(year|anno|yy|yyyy|aa|aaaa)|anno (di )?scadenza)\b/],
     ['carta.scadenza', /\b(exp ?date|expiry( date)?|expiration( date)?|expires|cc ?exp|scadenza|ablaufdatum|caducidad|validade|mm ?(aa|yy|jj))\b/],
   ];
-  const INTERO = /\b(full ?name|your name|nome e cognome|cognome e nome|nome cognome|nome completo|nombre completo|nombre y apellidos?|vor und nachname|nom et prenom|prenom et nom)\b/;
+  const INTERO = /\b(full ?name|your name|first (and |& )?last ?name|nome e cognome|cognome e nome|nome cognome|cognome nome|nome completo|nombre completo|nombre y apellidos?|vor und nachname|nom et prenom|prenom et nom)\b/;
+  // «Indirizzo» e «nome» da soli non bastano: raggruppano un modulo intero (order[address][first_name]) o parlano
+  // d'altro («Indirizzo IP», «Nome del file»). Contano se tutte le altre parole sono di chi abita o riceve lì.
+  const GENERICA_VIA = /^(address|addr|indirizzo|adresse|direccion|endereco)$/;
+  const GENERICA_NOME = /^(name|nome|nom|nombre)$/;
+  const CONTORNO = new RegExp(`^(${['[a-z]?\\d*|the|of|for|and|or|to|my|is|in|your|this|please|enter|input|txt|text|field|form|fields?|items?|value|data|details|info|required|optional|full|complete',
+    'di|del|dello|della|dell|dei|delle|da|al|il|lo|la|un|una|per|con|tuo|tua|suo|sua|questo|qual|quale|campo|inserisci|scrivi|dati|obbligatorio|facoltativo|opzionale|completo|intero|proprio|battesimo|anagrafico|anagrafica',
+    'de|du|des|le|les|el|los|der|die|das|und|et|votre|ton|vos|ihr|ihre|su|tu|seu',
+    'shipping|billing|delivery|ship|bill|home|residential|residence|mailing|postal|permanent|current|primary|main|legal|recipient|customer|contact|person|personal|user|guest|buyer|receiver|patient|member|owner|participant|attendee|passenger',
+    'spedizione|consegna|fatturazione|residenza|domicilio|recapito|abitazione|casa|sede|postale|principale|attuale|destinatario|intestatario|titolare|cliente|utente|referente|contatto|contatti|persona|paziente|ospite|iscritto|partecipante|acquirente|ordinante|passeggero',
+    'checkout|order|orders|ordine|cart|carrello|payment|pagamento|registration|registrazione|signup|iscrizione|profile|profilo|account|livraison|facturation|envio|entrega|facturacion|lieferung|rechnung'].join('|')})$`);
+  const REFERENTE = /\b(contact|contatto|referente|person|persona)\b/;
+  // Il posto di un'altra cosa: chi è nato lì, chi l'ha rilasciato, da dove si parte. Il campo non è di un indirizzo.
+  const ALTROVE = /\b(nascita|nat[oa]|natale|birth|birthplace|born|geburt\w*|naissance|nacimiento|nascimento|cittadinanza|citizenship|nazionalita|nationality|rilascio|rilasciat\w|emissione|issu(e|ed|ing)|partenza|arrivo|departure|arrival|madre|padre|coniuge|mother|father|spouse)\b/;
+  // Accanto al telefono: il prefisso, il suo paese, l'interno.
+  const NON_TELEFONO = /^(prefisso|prefix)\b|\b(phone|tel|telefono|mobile|cellulare) ?(prefix|prefisso|country|area|ext|extension|type)\b|\bcountry ?phone\b|\bdial\w* ?(prefix|code)\b/;
   const VIA = /\b(address( ?line)?( ?1)?|addr1?|street( address)?|indirizzo( ?1)?|via|adresse|stra(ss|ß)e|rue|direcci[oó]n|endere[cç]o)\b/;
+  const VIA2 = /\b(address ?(line ?)?2|addr2|indirizzo ?2|street ?2)\b/;
+  // Le parole precise. Quelle che un sito usa anche per raggruppare (l'indirizzo numerato, l'azienda) stanno in fondo.
   const POSTO = [
-    ['indirizzo.via2', /\b(address ?(line ?)?2|addr2|indirizzo ?2|street ?2|apartment|apt|suite|interno|scala|adresszusatz|complemento)\b/],
+    ['indirizzo.paese', /\b(country|paese) ?(or |and |o |e )?(region|regione)\b/],
     ['indirizzo.cap', /\b(zip( ?code)?|post(al)? ?code|postcode|cap|plz|postleitzahl|code postal|c[oó]digo postal|cep)\b/],
     ['indirizzo.citta', /\b(city|town|citt[aà]|comune|localit[aà]|ort|stadt|ville|ciudad|cidade)\b/],
     ['indirizzo.provincia', /\b(state|province|provincia|region|regione|county|bundesland|estado)\b/],
