@@ -523,7 +523,8 @@ module.exports = function register(on, ctx) {
     return { ok: true };
   });
 
-  on(MSG.RESTORE_CLIPBOARD_ENTRY, async (msg, sender, origin) => {
+  // Quella appena tolta dal menu Incolla torna dov'era: `posto` non conta le nascoste, che il menu non mostra.
+  on(MSG.PUT_BACK_CLIPBOARD_ENTRY, async (msg, sender, origin) => {
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin)) return vietato;
     const e = msg.entry;
     const chiave = e ? chiaveAppunto(e) : '';
