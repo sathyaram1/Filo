@@ -65,6 +65,8 @@ module.exports = function register(on, ctx) {
     const tab = tm && Array.isArray(tm.tabs) ? tm.tabs.find((t) => t && t.view && t.view.webContents === wc) : null;
     if (!tab || (sender.frame && sender.frame.frameTreeNodeId !== wc.mainFrame.frameTreeNodeId)) return { ok: false, motivo: 'scheda' };
     const url = msg && typeof msg.url === 'string' ? msg.url : '';
+    // Prima di ogni attesa: la navigazione del clic arriva subito dietro.
+    if (msg && typeof msg.clic === 'boolean') { PaginaPrecostruita.cliccata(wc, url, msg.clic); return { ok: true, motivo: '' }; }
     if (!url) { PaginaPrecostruita.lascia(wc); return { ok: true, motivo: '' }; }
     const no = P().motivoEscluso({ href: url }, wc.getURL()) || await fermoPagina(sender);
     if (no) return { ok: false, motivo: no };
