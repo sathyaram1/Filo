@@ -26,7 +26,6 @@
 
   let voci = {};
   let stato = null;
-  let fusioni = null;
   // L'ultima risposta nota apre la pagina già nella forma giusta; i numeri arrivano dopo.
   let accesa = leggi(ACCESA_KEY) === '1';
   let chiestaAt = -Infinity;
