@@ -21,6 +21,8 @@
 //     doesNot:  'Confine: cosa NON fa (opzionale, ma prezioso per F4).',
 //     cancello: 'redteam',              // opzionale: la voce esiste solo per chi ha quel cancello aperto
 //     strumentoCon: 'paese',            // opzionale: lo strumento si indica solo a cancello aperto
+//     inChat: true,                     // solo su una voce SOLO_A_MANO che in chat si usa davvero: ciò che dice il
+//                                       // titolo, non un contorno. Senza, le novità non mandano a chiederla a Filo.
 //   }                                   // nei testi e nel titolo, {se:<cancello>}…{altrimenti}…{/se}: vedi visibili()
 //
 // `desc`/`invoke`/`doesNot` sono per l'utente finale, non tecnici.
