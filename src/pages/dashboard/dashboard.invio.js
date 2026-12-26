@@ -224,6 +224,7 @@ async function retryTurn(errBubble, args, rileggiConfig = false) {
 // Mentre Filo lavora il posto dell'invio lo prende un quadrato, e Invio da tastiera fa la stessa cosa. Fermato, lo
 // stesso posto offre di riprendere finché l'utente non scrive altro. Racconto: patterns/il-filo-dell-attesa.md.
 function aggiornaTasto() {
+  preparaBozza();
   const vuoto = !inputEl.value.trim() && !pendingImages.length && !pendingFiles.length && !inArrivo.length
     && !riferimenti.length && !Rispondi.commenti();
   const quadrato = sending || (ripresa && vuoto && appenaFermato());
