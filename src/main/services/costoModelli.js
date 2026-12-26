@@ -162,6 +162,8 @@ async function contesto({ Defaults, forzaListino = false, perPredefiniti = false
     soglia: S.soglia(settings),
     registro: registro || {},
     listino: l,
+    // I predefiniti si scelgono per chi tiene la preparazione accesa, com'è di serie.
+    chiamatePerUso: { [globalThis.SN_CONST.ACTIONS.FILO_CHAT_CORSIA]: perPredefiniti || require('./bozzaChat').siPrepara(eff) ? S.LETTURE_CON_BOZZA : 1 },
     listinoAt: ultimo ? new Date(ultimo.at).toISOString() : null,
     catalogoPesi: ultimo ? ultimo.pesi : null,
     pesiCondivisi: globalThis.SN_CONST.pesiDelCondiviso(d.modelRegistry),
