@@ -1,0 +1,82 @@
+package red.filo.app.comune.archivio
+
+import org.json.JSONArray
+import org.json.JSONObject
+import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.Apertura
+import red.filo.app.comune.contratti.CosaNelFilo
+import red.filo.app.comune.contratti.Disfa
+import red.filo.app.comune.contratti.ErroreModello
+import red.filo.app.comune.contratti.Icona
+
+// Come le cose dei contratti stanno in una colonna. Ciò che è già scritto sui telefoni si deve leggere per sempre: un campo
+// nuovo si aggiunge con un valore di partenza, un nome non si cambia. Sentinella: InTestoTest.
+
+private fun oggetto(vararg campi: Pair<String, Any?>) = JSONObject().apply { campi.forEach { (nome, valore) -> if (valore != null) put(nome, valore) } }
+private fun JSONObject.testo(nome: String) = if (isNull(nome)) null else getString(nome)
+private fun <T> JSONArray.elenco(leggi: JSONArray.(Int) -> T) = List(length()) { leggi(it) }
+
+private fun Allegato.inJson() = when (this) {
+    is Allegato.Testo -> oggetto("tipo" to "testo", "testo" to testo)
+    is Allegato.Link -> oggetto("tipo" to "link", "indirizzo" to indirizzo, "titolo" to titolo)
+    is Allegato.Immagine -> oggetto("tipo" to "immagine", "indirizzo" to indirizzo, "mime" to tipo)
+    is Allegato.File -> oggetto("tipo" to "file", "indirizzo" to indirizzo, "nome" to nome, "mime" to tipo, "dimensione" to dimensione)
+}
+
+private fun allegato(o: JSONObject): Allegato = when (val tipo = o.getString("tipo")) {
+    "testo" -> Allegato.Testo(o.getString("testo"))
+    "link" -> Allegato.Link(o.getString("indirizzo"), o.testo("titolo"))
+    "immagine" -> Allegato.Immagine(o.getString("indirizzo"), o.getString("mime"))
+    "file" -> Allegato.File(o.getString("indirizzo"), o.getString("nome"), o.getString("mime"), if (o.isNull("dimensione")) null else o.getLong("dimensione"))
+    else -> error("Allegato di un tipo sconosciuto: $tipo")
+}
+
+fun allegatiInTesto(allegati: List<Allegato>): String = JSONArray(allegati.map { it.inJson() }).toString()
+fun allegatiDaTesto(testo: String): List<Allegato> = JSONArray(testo).elenco { allegato(getJSONObject(it)) }
+
+internal fun Icona.inTesto(): String = when (this) {
+    is Icona.App -> oggetto("tipo" to "app", "pacchetto" to pacchetto, "attivita" to attivita)
+    is Icona.Immagine -> oggetto("tipo" to "immagine", "indirizzo" to indirizzo)
+}.toString()
+
+internal fun iconaDaTesto(testo: String): Icona = JSONObject(testo).let {
+    if (it.getString("tipo") == "app") Icona.App(it.getString("pacchetto"), it.testo("attivita")) else Icona.Immagine(it.getString("indirizzo"))
+}
+
+internal fun Apertura.inTesto(): String = when (this) {
+    is Apertura.App -> oggetto("tipo" to "app", "pacchetto" to pacchetto, "attivita" to attivita)
+    is Apertura.Intento -> oggetto("tipo" to "intento", "uri" to uri)
+    is Apertura.Schermata -> oggetto("tipo" to "schermata", "nome" to nome, "argomento" to argomento)
+}.toString()
+
+internal fun aperturaDaTesto(testo: String): Apertura = JSONObject(testo).let {
+    when (val tipo = it.getString("tipo")) {
+        "app" -> Apertura.App(it.getString("pacchetto"), it.getString("attivita"))
+        "intento" -> Apertura.Intento(it.getString("uri"))
+        "schermata" -> Apertura.Schermata(it.getString("nome"), it.testo("argomento"))
+        else -> error("Apertura di un tipo sconosciuto: $tipo")
+    }
+}
+
+/** [testo]: ciò che si cerca. [dati]: il resto. */
+internal data class CosaScritta(val tipo: String, val testo: String, val dati: String)
+
+internal fun CosaNelFilo.scritta(): CosaScritta = when (this) {
+    is CosaNelFilo.Domanda -> CosaScritta("domanda", testo, oggetto("allegati" to JSONArray(allegati.map { it.inJson() })).toString())
+    is CosaNelFilo.Risposta -> CosaScritta("risposta", testo, oggetto("finita" to finita, "errore" to errore?.name).toString())
+    is CosaNelFilo.Azione -> CosaScritta("azione", testo, oggetto("azione" to disfa?.azione, "ricevuta" to disfa?.ricevuta, "annullata" to annullata).toString())
+    is CosaNelFilo.Gruppo -> CosaScritta("gruppo", titolo, oggetto("quanti" to quanti, "righe" to JSONArray(righe), "riferimento" to riferimento).toString())
+    is CosaNelFilo.Nota -> CosaScritta("nota", testo, "{}")
+}
+
+internal fun CosaScritta.letta(): CosaNelFilo {
+    val o = JSONObject(dati)
+    return when (tipo) {
+        "domanda" -> CosaNelFilo.Domanda(testo, o.getJSONArray("allegati").elenco { allegato(getJSONObject(it)) })
+        "risposta" -> CosaNelFilo.Risposta(testo, o.getBoolean("finita"), o.testo("errore")?.let(ErroreModello::valueOf))
+        "azione" -> CosaNelFilo.Azione(testo, o.testo("azione")?.let { Disfa(it, o.getString("ricevuta")) }, o.getBoolean("annullata"))
+        "gruppo" -> CosaNelFilo.Gruppo(testo, o.getInt("quanti"), o.getJSONArray("righe").elenco { getString(it) }, o.testo("riferimento"))
+        "nota" -> CosaNelFilo.Nota(testo)
+        else -> error("Evento di un tipo sconosciuto: $tipo")
+    }
+}
