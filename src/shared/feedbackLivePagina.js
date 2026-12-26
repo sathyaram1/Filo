@@ -1,6 +1,6 @@
 // Il giro dal vivo dalla parte della pagina, uno per Gestione e Feedback: orologio, vista, esiti del main, fusione
 // delle righe, puntatore e scorrimento. Non disegna: cosa ridisegnare lo dice la pagina negli agganci di `crea`.
-// Regole: patterns/dati-che-cambiano-altrove-cloud-si-chiede-la-versione.md; logica pura in feedbackLive.js.
+// Regole: patterns/chi-guarda-in-continuo-chiede-cosa-e-cambiato.md; logica pura in feedbackLive.js.
 
 (function (global) {
   'use strict';
