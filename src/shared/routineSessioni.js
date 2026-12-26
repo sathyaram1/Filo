@@ -150,6 +150,14 @@
       }
       valori.unitWindows = p.unitWindows;
     }
+    if (p.gruppoCancello != null) {
+      const scritto = String(p.gruppoCancello).trim();
+      const n = scritto === '' ? NaN : Number(scritto);
+      if (!gruppoValido(n)) {
+        return { ok: false, testo: `Lavori server provati insieme: ci vuole un numero intero da ${GRUPPO_CANCELLO.min} a ${GRUPPO_CANCELLO.max}. Non salvato.` };
+      }
+      valori.gruppoCancello = n;
+    }
     if (p.filaTetto != null) {
       const scritto = String(p.filaTetto).trim();
       const n = scritto === '' ? NaN : Number(scritto);
