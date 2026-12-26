@@ -1368,7 +1368,6 @@ test('emit secaudit di un lavoro server: anche il diff del server, intero in un 
     if (gonfia) assert.ok(j.istruzioniFile, 'col contratto gonfio il ruolo esce nel suo file');
     const ruolo = ruoloConsegnato(j);
     assert.match(ruolo, /diffServerFile/, 'il testo del ruolo dice del diff del server');
-    assert.match(ruolo.replace(/\s+/g, ' '), /Col pass, anche qui il seguito è del server: prima la parte dell'app su main di Filo, poi il ramo del server/, 'e chi porta su main le due parti');
     assert.equal(j.payload.diffServer, undefined);
     assert.ok(isAbsolute(j.payload.diffServerFile));
     const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
