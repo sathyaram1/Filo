@@ -487,7 +487,7 @@ export function buildPayload(bucket, ctx = {}) {
         ...conPagina(ctx),
         ...(Array.isArray(ctx.scostamenti) && ctx.scostamenti.length ? { scostamenti: ctx.scostamenti } : {}),
         ...(ctx.perimetro && typeof ctx.perimetro === 'object' ? { perimetro: ctx.perimetro } : {}),
-        ...conRamoVuoto(ctx),
+        ...conRamoVuoto(ctx), ...conRiavvio(ctx),
       };
     case 'fixer': {
       // La ripresa dopo la risposta dell'owner: il lavoro si era fermato su una
