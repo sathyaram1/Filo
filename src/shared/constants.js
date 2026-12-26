@@ -291,7 +291,7 @@
     SCACCHISSIMI: 'scacchissimi_ai',
     // I commenti di una pagina raccolti tutti (#3063), letti a pezzi e riassunti: vuoto, il modello della chat.
     COMMENTI_RIASSUNTO: 'commenti_riassunto',
-    // Parere carta-vs-mazzo (§6): batch su richiesta, con cache per (carta, versione mazzo).
+    // Parere carta-vs-mazzo: batch su richiesta, con cache per (carta, versione mazzo).
     DECKS_OPINION: 'decks_opinion_ai',
     // Auto-tag: LLM economico in batch, cache permanente per i tag context-free.
     DECKS_AUTOTAG: 'decks_autotag_ai',
