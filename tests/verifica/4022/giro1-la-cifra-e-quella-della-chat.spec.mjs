@@ -53,7 +53,6 @@ test('la parte fissa detta nelle Preferenze segue gli strumenti e coincide con l
       T.definitions = (...a) => [...globalThis.__vere(...a), finto];
     });
     const dopo = await leggi();
-    console.log(JSON.stringify({ prima, dopo }, null, 1));
     expect(Math.abs(dopo.fissi - prima.fissi - 6000)).toBeLessThanOrEqual(1000);
     expect(dopo.budget).not.toBe(prima.budget);
 
