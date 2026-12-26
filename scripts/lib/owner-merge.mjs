@@ -364,7 +364,6 @@ export async function askServerMerge({ branch, sha = '', feedbackId = '', pendin
         branch: String(branch || ''), sha: String(sha || ''),
         ...(feedbackId ? { feedbackId: String(feedbackId) } : {}),
         ...(feedbackId && Array.isArray(pendingParts) && pendingParts.length ? { pendingParts } : {}),
-        ...(provaUnit && typeof provaUnit === 'object' ? { provaUnit } : {}),
       } }),
     }, { fetchImpl, ...(attese ? { attese } : {}) });
     const text = await res.text();
