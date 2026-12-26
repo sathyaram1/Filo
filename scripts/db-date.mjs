@@ -25,7 +25,7 @@ export const RACCOLTE = Object.freeze([
 ]);
 
 export const USO = [
-  'Uso: npm run db:date [scrivi] [progetto=<id>] [database=<id>]',
+  'Uso: npm run db:date-trasloco [scrivi] [progetto=<id>] [database=<id>]',
   '  senza parole dice quanti documenti toccherebbe; con «scrivi» li scrive. Si lancia PRIMA dell\'esportazione.',
 ].join('\n');
 
