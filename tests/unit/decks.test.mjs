@@ -255,7 +255,7 @@ test('sortForLibrary: ultima modifica in cima', () => {
   assert.equal(sorted[0].nome, 'recente');
 });
 
-// ─── Task 4: raggruppamento della colonna mazzo (§8.1) ────────────────────────
+// ─── Task 4: raggruppamento della colonna mazzo ────────────────────────
 
 // Carte finte minimali per i test di raggruppamento/legalità.
 const CARDS = {
