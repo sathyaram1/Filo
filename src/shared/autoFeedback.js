@@ -374,8 +374,11 @@
     + '|di\'? (?:la tua|qualcosa)|(?:mostra(?:mi)?|fammi vedere|ricordami)\\s+(?:come|cosa|perche|chi|quant[aeio]|qual[ei]?)(?![a-z])|fammi rider)';
   // La pagina intera la traduce un'azione; una frase, il modello.
   const TRADUCI = '(?:traduci(?:mi)?|tradurre|tradurmi)(?![a-z])(?!\\s*$|(?:\\s+(?:tutt[ao]|la|il|lo|quest[ao]|sta|sto|intera|in|[a-z]+ese))*\\s+(?:pagina|sito|scheda|articolo|[a-z]+ese|italiano|tedesco)(?![a-z]))';
+  const CALCOLO = '\\d+(?:[.,]\\d+)? ?(?:per|x|\\*|piu|\\+|meno|diviso(?: per)?) ?\\d';
+  const COSA_DA_DIRE = '(?:ricett|barzellett|battut|poesi|storiell|indovinell|curiosit|spiegazion|definizion|consigl|parer|opinion)[a-z]*';
   const VUOLE_PAROLE_RE = new RegExp(`^(?:(?:${APERTURE}|dopo|prima|infine|inoltre|intanto)\\s+)*(?:`
-    + `(?:${CORTESE}\\s+)*(?:(?:${RADICI_DI_PAROLE})[a-z]*(?![a-z])|${DAMMI}|${TRADUCI})`
+    + `(?:${CORTESE}\\s+)*(?:(?:${RADICI_DI_PAROLE})[a-z]*(?![a-z])|${DAMMI}|${TRADUCI})|${CALCOLO}`
+    + `|(?:il |lo |la |l'|i |gli |le |altr[ie] |un altro |un'altra )${COSA_DA_DIRE}`
     + `|${INDEFINITO}${NOMI_DI_PAROLE}|(?:il |la |lo |l')(?:riassunt|sintesi|spiegazion|significat|differenz|tu[oa] )[a-z]*)`);
   // Dopo «cerca …» o «scrivi …» solo un ordine netto non è contenuto: «cerca frutta e consigli» no.
   const ORDINA_PAROLE_RE = new RegExp(`^${TESTA}(?:${DICE_A_PAROLE}${ENCLITICHE}|da(?:mmi|cci))(?![a-z])`);
