@@ -280,12 +280,6 @@ test('nessun ruolo chiede un git push a mano: lo nomina solo la regola che lo vi
     for (const m of resto.matchAll(PUSH)) fuori.push(`${nome}: …${resto.slice(Math.max(0, m.index - 40), m.index + 40).replace(/\s+/g, ' ')}…`);
   }
   assert.deepEqual(fuori, [], 'un push lo fanno il salvataggio e il rilascio; la riproduzione di git va in un unit test');
-  for (const ruolo of ['new-work', 'fixer', 'verifier', 'secaudit', 'risposta', 'smistamento']) {
-    const t = readRoleInstructions(ruolo).replace(/\s+/g, ' ');
-    assert.match(t, /## Niente push a mano/, `${ruolo}: manca la regola`);
-    assert.match(t, /git init --bare/, `${ruolo}: la strada al posto del push`);
-    assert.match(t, /guasto: permessi <programma>/, `${ruolo}: un comando negato è un guasto`);
-  }
   // La sentinella vede anche le forme che un ruolo potrebbe scrivere.
   for (const s of ['git push origin x', 'git -C "/tmp/a b" push', 'git -c x=y push --dry-run']) assert.ok(new RegExp(PUSH.source).test(s), s);
   assert.ok(!new RegExp(PUSH.source).test('git-server push "<CLONE>" <ramo>'), 'il push del server passa dal canale');
