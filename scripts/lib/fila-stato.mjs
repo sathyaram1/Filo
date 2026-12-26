@@ -56,6 +56,7 @@ export function righeFila(f, nowMs = Date.now()) {
     + `fermi dietro: ${(Array.isArray(x.dietro) ? x.dietro : []).map((n) => `#${una(n)}`).join(', ') || '-'} (solo segnalato: niente si ferma).`);
   return [
     testa,
+    ...righeTettoGiro(f.tettoGiro, nowMs),
     ...corta,
     ...(partono.length ? [`- partono: ${partono.join(', ')}`] : []),
     ...ferme.map((l) => {
