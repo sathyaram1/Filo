@@ -130,14 +130,23 @@ export function dateNonBuone(p) {
 
 /** La scrittura di una voce: solo sul documento com'era quando è stato letto. PURA. */
 export function scritturaDi(v) {
-  const w = {
+  // Nessuna firma su `updatedAt`, nemmeno sui feedback: scrivere quando è nato non è una modifica (#2825).
+  return {
     update: { name: v.name, fields: { createdAt: { timestampValue: v.data } } },
     updateMask: { fieldPaths: ['createdAt'] },
     currentDocument: { updateTime: v.updateTime },
   };
-  // Ogni scrittura di un feedback ne firma l'ora, o la Gestione non la vede (#676).
-  if (v.raccolta === 'feedback') w.updateTransforms = [{ fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }];
-  return w;
+}
+
+/** Una riga per raccolta, anche a zero: `quante` dice i documenti toccati, o da toccare. PURA. */
+export function righePerRaccolta(p, quante, cosa) {
+  return Object.keys(p.letti).map((id) => `${id}: ${quante[id] || 0} ${cosa}, su ${p.letti[id]} documenti`);
+}
+
+function perRaccolta(voci) {
+  const n = {};
+  for (const v of voci) n[v.raccolta] = (n[v.raccolta] || 0) + 1;
+  return n;
 }
 
 /** Il comando. Le dipendenze si passano per provarlo senza rete né gcloud. @returns {Promise<number>} il codice d'uscita */
