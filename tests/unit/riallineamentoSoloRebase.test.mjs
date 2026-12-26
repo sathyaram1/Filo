@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const { readRoleInstructions, buildPayload, serverCtx } = await import('../../scripts/dispatch.mjs');
+const { buildPayload, serverCtx } = await import('../../scripts/dispatch.mjs');
 const { perimetroNote } = await import('../../scripts/lib/verifier-scope.mjs');
 
 const CRITICA = 'FAIL tecnico, non di qualità: gli unit test sono ROSSI sul risultato della fusione del ramo con main.\n'
