@@ -40,8 +40,9 @@ const SU_RICHIESTA = {
 
 // Il peso dei moduli caricati subito, in byte di sorgente: misurato 2.05 MB a novembre 2026, 2.40 MB a dicembre (le
 // icone del tasto destro, #2555.2), 2.50 MB il 6 dicembre e riportato a 2.45 spostando tre moduli su richiesta (#2903),
-// più l'elenco dei domini di #1318: col margine per crescere.
-const TETTO_SUBITO = 2_750_000;
+// più l'elenco dei domini di #1318, più i 52 KB del gestore di password (#1762: seguono il modulo mentre l'utente scrive,
+// anche dove Filo è spento non possono aspettare una richiesta): col margine per crescere.
+const TETTO_SUBITO = 2_800_000;
 
 function corpo(src, nome) {
   const i = src.indexOf(`function ${nome}() {`);
