@@ -228,6 +228,7 @@ test('chi aggiorna da una versione coi crediti non si rivede annunciare le segna
     sn_feedback_client_id: CLIENT_ID,
     credits: { balance: 940, rewardedFeedback: { fbVecchia: true }, rewards: [{ kind: 'feedback_sent' }] },
     walletUsageQueue: [{ pseudonym: 'abcd', costUsd: 0.001 }],
+    avvisoCreditiRimedi: { automatiche: { cambi: [{ percorso: 'spiegaAnticipata', prima: true, dopo: false }] } },
     // Un avviso sui crediti dell'owner, da togliere, e uno qualunque che resta.
     filo_notifications: [
       { id: 'n-crediti', ts: adesso, kind: 'alert', text: 'Il tetto dei crediti regalati è quasi pieno', action: { tipo: 'crediti-owner' }, dismissed: false },
