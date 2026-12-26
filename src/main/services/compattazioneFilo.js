@@ -21,6 +21,8 @@ const stati = { normale: null, incognito: vuoto() };
 let caricando = null;
 const inCorso = { normale: null, incognito: null };
 const giroGiorni = { normale: null, incognito: null };
+// Quante volte il diario è stato svuotato: una compattazione partita prima non lo riempie di nuovo (`svuota`).
+const svuotati = { normale: 0, incognito: 0 };
 let scrittura = Promise.resolve();
 const ascoltatori = new Set();
 const ascoltatoriDiario = new Set();
