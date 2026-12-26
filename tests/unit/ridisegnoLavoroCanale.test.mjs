@@ -215,7 +215,7 @@ test('la correzione senza motivo non parte; col motivo e in un riallineamento po
   const d = ricevuti.find((x) => x.url.includes('routineDeliver')).body.data;
   assert.deepEqual(d.motivo, { tipo: 'conflitto', file: [] });
   assert.deepEqual(d.riallineamento, { fileRiscritti: [], fileInConflitto: [], giro: 'nessuno' });
-  assert.match(r.se, /Riallineamento pulito/);
+  assert.match(r.se, /rimaste uguali: niente giro nuovo/);
   assert.equal(git(origin, ['rev-parse', 'refs/heads/worker/77']), git(casa, ['rev-parse', 'HEAD']));
 });
 
