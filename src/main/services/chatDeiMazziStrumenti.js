@@ -521,7 +521,7 @@ async function impostaBudget(st, a) {
   return { esito: 'ok', riga: budget === null ? 'Budget · tolto' : `Budget · ${Decks.budgetTesto(budget)} €`, perModello: giaDetta([frase]).trim() };
 }
 
-// Calcolatore di probabilità via chat (§9.3): la simulazione gira qui, locale e gratis, con le condizioni e i lotti del
+// Calcolatore di probabilità via chat: la simulazione gira qui, locale e gratis, con le condizioni e i lotti del
 // riquadro (stessi seed: a parità di condizioni il numero coincide entro l'errore); fra un lotto e l'altro il main respira.
 async function calcolaProbabilita(st, a) {
   const Stats = g().SN_DECK_STATS;
