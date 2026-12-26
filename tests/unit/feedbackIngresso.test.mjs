@@ -122,3 +122,22 @@ test('il ritiro chiede al server con l’id; un guasto lancia invece di sembrare
   server(() => ({ ok: false, reason: 'server_error' }));
   await assert.rejects(Ingresso.ritira(ID));
 });
+
+test('#1742 identità persa al ritiro: la segnalazione è arrivata, quindi non si dice «non è partita» né di rimandarla', async () => {
+  server(() => { throw Object.assign(new Error('x'), { code: 'identity_lost' }); });
+  await assert.rejects(Ingresso.ritira(ID), (e) => e.rifiutato && /^Non si può più ritirare da qui/.test(e.message)
+    && !/non è partita|rimandala|Accedi/.test(e.message));
+});
+
+test('#1742 il segno di chi manda segue l’identità con cui si parla al server, e non è l’uid', async () => {
+  assert.equal(await Ingresso.mittente(), '', 'nessuna identità nota, nessun segno');
+  uidAnonimo = 'uid-anonimo';
+  const mio = await Ingresso.mittente();
+  assert.match(mio, /^[0-9a-f]{32}$/);
+  collegato = true;
+  assert.equal(await Ingresso.mittente(), mio, 'l’accesso Google non cambia chi manda finché l’installazione è riconosciuta');
+  uidAnonimo = '';
+  const google = await Ingresso.mittente();
+  assert.match(google, /^[0-9a-f]{32}$/);
+  assert.notEqual(google, mio);
+});
