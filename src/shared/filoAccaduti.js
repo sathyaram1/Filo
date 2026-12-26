@@ -45,7 +45,7 @@
   // tests/unit/nomiDiAltri.test.mjs. `doppio_ctrl` nomina le cuffie, `osserva` le chat, `indirizzo_fermato` il percorso.
   const AVVISI_COI_NOMI = Object.freeze({
     download_avviato: 'scaricati', download_finito: 'scaricati', download_failed: 'scaricati', download_nome_dato: 'scaricati',
-    download_senza_nome: 'scaricati', nome_rimesso: 'scaricati', nome_non_rimesso: 'scaricati', file_ritrovato: 'scaricati',
+    download_senza_nome: 'scaricati', nome_rimesso: 'scaricati', nome_non_rimesso: 'scaricati', file_ritrovato: 'scaricati', download_tolto: 'scaricati',
     file_non_aperto: 'scaricati', cartella_non_aperta: 'scaricati', allegati_non_caricati: 'scaricati',
     bluetooth_acceso: 'bluetooth', doppio_ctrl: 'bluetooth',
     scheda_ponte_chiusa: 'pagine', pagine_salvate_tetto: 'pagine', indirizzo_fermato: 'pagine', osserva: 'pagine',
