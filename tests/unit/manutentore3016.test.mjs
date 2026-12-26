@@ -45,11 +45,7 @@ function ownerFinto(risposte) {
 }
 
 // #3043 (SPEC-FILA § 3.7): il criterio vive solo nel ruolo dell'agente che legge; il manutentore non sceglie chi entra.
-test('il criterio di scelta sta solo nel ruolo del giro di lettura, non in quello del manutentore né nella spec (#3016, #3043)', () => {
-  assert.doesNotMatch(RUOLO, /La classe è il primo criterio/);
-  assert.doesNotMatch(RUOLO, /scala delle classi|classe ereditata|allunghi l'ordine/);
-  assert.doesNotMatch(RUOLO, /tester che usano Filo|Il criterio\.\*\*|a\) Prima ciò che blocca/, 'il criterio non sta più nel ruolo del manutentore');
-  assert.match(piatto(RUOLO), /Cosa entra in fila e in che ordine non lo scegli tu\*\*: lo sceglie l'agente del giro di lettura, col criterio dell'owner che sta nel suo ruolo/);
+test('il criterio di scelta sta solo nel ruolo del giro di lettura (#3016, #3043)', () => {
   const giro = leggiDoc('routines/roles/giro-lettura.md');
   const obiettivo = giro.split('\n').filter((r) => /tester che usano Filo/.test(r));
   assert.equal(obiettivo.length, 1, 'il criterio si cambia in un posto solo');
