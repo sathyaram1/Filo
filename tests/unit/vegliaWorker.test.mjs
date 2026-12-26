@@ -718,7 +718,7 @@ describe('il tetto di costo di un compito', () => {
   });
 
   // #3107.1: dopo un'uscita 3 per un worker fermo il biglietto è rilasciato, e la veglia rilanciata diceva «Worker
-  // finito, riparti dal passo 0»: chi guida il giro lanciava un altro worker accanto a quello ancora acceso.
+  // finito»: chi guida il giro lanciava un altro worker accanto a quello ancora acceso.
   test('un\'uscita 3 per un worker fermo lascia il segno senza fermata, e la veglia rilanciata ripete di chiudere il giro', async () => {
     const segni = [];
     let rilasciato = false;
