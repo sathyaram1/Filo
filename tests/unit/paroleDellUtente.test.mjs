@@ -87,7 +87,7 @@ test('quello che ha il ruolo dell\'utente ma non è suo non conta; il compito è
 // Il giro intero col tasto vero: tests/immagini-coi-crediti.spec.mjs.
 test('il turno e la home chiedono a questa regola, e «Riprova» si dichiara testo del modello', () => {
   const leggi = (...p) => readFileSync(join(ROOT, 'src', ...p), 'utf8');
-  assert.match(leggi('main', 'services', 'turnoChat.js'), /SN_PAROLE_UTENTE\.delTurno\(/);
+  assert.match(leggi('main', 'services', 'turnoContesto.js'), /SN_PAROLE_UTENTE\.delTurno\(/);
   assert.match(leggi('pages', 'dashboard', 'dashboard.chat.js'), /SN_PAROLE_UTENTE\.testi\(threadHistory\)/);
   assert.match(leggi('pages', 'dashboard', 'dashboard.html'), /shared\/paroleDellUtente\.js/);
   assert.match(leggi('pages', 'dashboard', 'dashboard.invio.js'), /userMessage: testo, internal: true, daModello: true/);

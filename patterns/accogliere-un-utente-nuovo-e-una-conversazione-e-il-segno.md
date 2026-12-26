@@ -90,7 +90,7 @@ cosa per volta, applica subito, poi vai avanti"; l'utente vede una chat normale
   (memoria, altre conversazioni col loro ragionamento, diario, ricordi, cose
   successe prima, suggerimenti della home) non entra nella richiesta. Col solo
   divieto scritto il modello lo attribuiva lo stesso all'utente. La decisione è una
-  (`memoriaNascosta`, turnoChat.js) e una porta nuova si chiude lì. Il modello sa
+  (`memoriaNascosta`, turnoContesto.js) e una porta nuova si chiude lì. Il modello sa
   che c'è ma è fuori, e lo rilegge se glielo chiede l'utente. Il tratto delle altre
   chat non se ne accorge: l'intervista ha ancora e fotografia sue (contestoFilo.js).
 - **Una scheda non è l'unica**: l'accoglienza vive nella scheda nuova, e di

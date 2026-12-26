@@ -13,7 +13,19 @@ require(path.join(SHARED, 'fusibiliDelPacchetto.js')); // #1540 — la fila dei 
 require(path.join(SHARED, 'politicaModelli.js'));
 require(path.join(SHARED, 'modelli.js'));
 require(path.join(SHARED, 'constants.js'));
-// I prompt (#631): SN_CONST.PROMPTS caricherebbe il file alla prima lettura; qui subito, così un file rotto ferma l'avvio.
+// I prompt (#631): SN_CONST.PROMPTS caricherebbe i file alla prima lettura; qui subito, così un file rotto ferma l'avvio.
+// Le parti (#3520) prima di chi le compone.
+require(path.join(SHARED, 'promptsSelezione.js'));
+require(path.join(SHARED, 'promptsImmaginiVoce.js'));
+require(path.join(SHARED, 'promptsAiuto.js'));
+require(path.join(SHARED, 'promptsAiutoEditor.js'));
+require(path.join(SHARED, 'promptsAiutoTurno.js'));
+require(path.join(SHARED, 'promptsCorrettore.js'));
+require(path.join(SHARED, 'promptsPercorsi.js'));
+require(path.join(SHARED, 'promptsChat.js'));
+require(path.join(SHARED, 'promptsChatContesto.js'));
+require(path.join(SHARED, 'promptsHome.js'));
+require(path.join(SHARED, 'promptsMazzi.js'));
 require(path.join(SHARED, 'prompts.js'));
 // #593 — la porta unica da cui passa il contenuto esterno (pagina, ricerca
 // web, percorsi di altri) prima di entrare in un prompt. Va PRIMA di chi la

@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync, readdirSync } from 'node:fs';
+import { sorgenteDeiPrompt } from '../helpers/sorgentePrompt.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -129,7 +130,7 @@ test('sentinella: ogni azione di Filo che la barra d\'aiuto chiede è fra quelle
   require(join(ROOT, 'src', 'shared', 'preferences.js'));
   require(join(ROOT, 'src', 'shared', 'actionLevels.js'));
   // La parte del prompt che vede solo l'Editor (#1433, `documentoEditorAiuto`) non arriva mai a un sito.
-  const tutto = readFileSync(join(ROOT, 'src', 'shared', 'prompts.js'), 'utf8');
+  const tutto = sorgenteDeiPrompt();
   const soloEditor = /\n {4}documentoEditorAiuto: \(documento\) => \{[\s\S]*?\n {4}\},\n/.exec(tutto);
   assert.ok(soloEditor, 'la sentinella non trova più la parte del prompt dell\'Aiuto riservata all\'Editor');
   const src = tutto.replace(soloEditor[0], '\n');
