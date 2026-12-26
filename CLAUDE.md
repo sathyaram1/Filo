@@ -17,7 +17,7 @@ ruolo che ti viene consegnato.
   NON rileggerli con uno strumento.
 - **`PATTERNS.md`** prima di toccare la UI o decidere di design;
   **`PATTERNS-SICUREZZA.md`** prima di toccare canali, server, prompt o ciò che
-  Filo mostra dentro un sito. Sono **indici**: il racconto (`patterns/<slug>.md`)
+  Filo mostra dentro un sito. Sono **indici**: il file (`patterns/<slug>.md`)
   si apre solo per il pattern che tocchi.
 - **`.claude/skills/frontend-design/SKILL.md`** per creare o ridisegnare pagine
   e componenti; vincono i file sopra.
