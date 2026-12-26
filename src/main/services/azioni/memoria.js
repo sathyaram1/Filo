@@ -274,8 +274,7 @@ async function righeIndicate(action, { sender, confirmed, uno = false }, buona =
   const frase = action.testo ?? action.text ?? action.riga ?? '';
   const trovate = (await FiloMem.findLines(frase)).filter(buona);
   if (trovate.length) return trovate;
-  const delDiario = FiloMem.cercaFra(await righeDelDiario(pezzi), frase);
-  return pezzi ? pezziDeiGiorni(delDiario, frase) : delDiario;
+  return pezziDeiGiorni(FiloMem.cercaFra(await righeDelDiario(), frase), frase, uno);
 }
 
 async function azioneCorreggiMemoria(action, { rigaDaCorreggere }) {
