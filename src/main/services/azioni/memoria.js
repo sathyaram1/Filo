@@ -427,11 +427,20 @@ async function preparaCorreggiMemoria(action, { sender, confirmed, perEsecuzione
   const negata = memoriaNegataAlSito(sender);
   if (negata) return negata;
   let trovate = [];
-  try { trovate = await righeIndicate(action, { sender, confirmed }, (r) => r.via && typeof r.via.sempreAperta !== 'string'); } catch (_) {}
+  try { trovate = await righeIndicate(action, { sender, confirmed, uno: true }, (r) => r.via && typeof r.via.sempreAperta !== 'string'); } catch (_) {}
   action._righe = trovate.map((r) => r.testo);
   const una = trovate.length === 1 ? trovate[0] : null;
   delete action._max;
-  if (eDelDiario(una)) action._max = globalThis.SN_FILO_COMPATTAZIONE.RIGA_MAX;
+  delete action._giorno;
+  // Un giorno che dice anche altro non si sostituisce con un pezzo, e le ore sotto un giorno il modello non le ha davanti:
+  // gli si danno le righe, e richiama con quella intera.
+  if ((una && una.altro) || (trovate.length > 1 && trovate.every(eDelDiario))) {
+    return { executed: false, kept: false, output: { corrette: 0, trovate: trovate.length, righe: action._righe } };
+  }
+  if (eDelDiario(una)) {
+    action._max = globalThis.SN_FILO_COMPATTAZIONE.RIGA_MAX;
+    if (una.ore != null) action._giorno = true;
+  }
   perEsecuzione.rigaDaCorreggere = una;
   return null;
 }
