@@ -138,7 +138,7 @@ test('DECKS_IMPORT_APPLY: imposta il commander SOLO se il mazzo non ne ha uno; n
   assert.equal(r.ok, true);
   assert.equal(r.deck.commander, 'niv-1');
   assert.equal(r.deck.commanderMeta.name, 'Niv-Mizzet, Parun');
-  assert.ok(!r.deck.carte.some((c) => c.scryfall_id === 'niv-1'), 'il commander non deve comparire come riga del mazzo (§8.4)');
+  assert.ok(!r.deck.carte.some((c) => c.scryfall_id === 'niv-1'), 'il commander non deve comparire come riga del mazzo');
 });
 
 test('DECKS_IMPORT_APPLY: re-importare aggiorna la qty di una carta già presente', async () => {
