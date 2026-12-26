@@ -32,7 +32,7 @@ async function semina(app, chat) {
   }, { chat, ora: Date.now() });
 }
 
-// `giri`: le risposte del modello della chat. `corsia`: { intenzione, famiglie, ritardoMs, ricordi, cose }, o null per la corsia
+// `giri`: le risposte del modello della chat. `corsia`: { intenzione, famiglie, ritardoMs, ricordi, cose, parole }, o null per la corsia
 // spenta: allora le famiglie le dice il modello linguistico finto, che legge solo il messaggio che gli arriva.
 async function prepara(app, { giri = [], corsia = null, vettoriMs = 0 } = {}) {
   await app.evaluate(async (_e, { giri, corsia, vettoriMs }) => {
