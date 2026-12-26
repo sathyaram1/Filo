@@ -84,9 +84,16 @@
     return { sorgenti: ops.slice(0, -1).flatMap((s) => s.split('+')).filter(Boolean), dest: prog === 'xcopy' ? dest.replace(/\*$/, '') : dest };
   }
 
-  // `-Path` e `-LiteralPath` le sorgenti, `-Destination` la meta; il resto con un valore cambia quali file: `ignoto`.
+  // I parametri di ogni cmdlet che prendono un valore, coi loro alias: chi non li conosce scambia il valore per un operando.
+  const PS_COMUNI = ['erroraction', 'warningaction', 'informationaction', 'progressaction', 'errorvariable', 'warningvariable', 'informationvariable',
+    'outvariable', 'outbuffer', 'pipelinevariable'];
+  const PS_COMUNI_ALIAS = /^-(?:ea|wa|infa|proga|ev|wv|iv|ov|ob|pv)(?::|$)/i;
+  const comunePs = (t) => PS_COMUNI_ALIAS.test(t) || PS_COMUNI.some((n) => parametro(t, n, 2));
+
+  // `-Path` e `-LiteralPath` le sorgenti, `-Destination` la meta; il resto con un valore cambia quali file: `ignoto`, che vince
+  // su `prova` (con un parametro che non si conosce non si sa se `-WhatIf` è lui o il valore di un altro).
   const PS_INTERRUTTORI = ['force', 'recurse', 'container', 'passthru', 'confirm', 'verbose', 'debug'];
-  const PS_CON_VALORE = ['filter', 'include', 'exclude', 'credential', 'fromsession', 'tosession', 'erroraction'];
+  const PS_CON_VALORE = ['filter', 'include', 'exclude', 'credential', 'fromsession', 'tosession'];
   function leggiPowerShell(testi) {
     const r = { sorgenti: [], dest: null, ignoto: false, prova: false };
     const posizionali = [];
