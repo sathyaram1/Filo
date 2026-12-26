@@ -58,11 +58,16 @@ class LibrerieTest {
 
     @Test
     fun `un lavoro in sottofondo trova i servizi dell'app`() = runBlocking {
-        val lavoro = TestListenableWorkerBuilder<LavoroDiProva>(ApplicationProvider.getApplicationContext<Context>()).build()
+        val contesto = ApplicationProvider.getApplicationContext<Context>()
+        val lavoro = TestListenableWorkerBuilder<LavoroDiProva>(contesto).build()
         assertEquals(ListenableWorker.Result.success(), lavoro.doWork())
+        assertEquals("fatto di notte", contesto.servizi.bozza.prendi().testo)
     }
 }
 
 class LavoroDiProva(contesto: Context, parametri: WorkerParameters) : CoroutineWorker(contesto, parametri) {
-    override suspend fun doWork(): Result = if (applicationContext.servizi.aree.fonti.isEmpty()) Result.success() else Result.success()
+    override suspend fun doWork(): Result {
+        applicationContext.servizi.bozza.scrivi("fatto di notte")
+        return Result.success()
+    }
 }
