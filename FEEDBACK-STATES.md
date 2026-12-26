@@ -651,13 +651,11 @@ sopra la base nuova (`git merge-tree --merge-base`, `fileRiscritti`: una riga sp
 nello stesso file conta, le righe cambiate da main accanto no), e i file in cui la punta
 verificata va in conflitto con main (`git merge-tree`, `fileInConflitto`), più quelli che
 il motivo dichiara. Manda `riallineamento: { fileRiscritti,
-fileInConflitto, giro }`. Se tutti stanno fra i file di servizio (`FILE_DI_SERVIZIO`:
-`src/shared/patchNotes.js`, `src/shared/capabilities.js`, `tests/rossi-noti.json`,
-`PATTERNS.md`, `PATTERNS-SICUREZZA.md`), o non ce n'è nessuno, niente giro nuovo di verifica: il lavoro
-va alla fusione, e il controllo di sicurezza resta. Un file di codice in conflitto o
-riscritto chiede la verifica intera, perché è logica che nessuno ha guardato (anche un
-conflitto risolto tenendo le due parti, che lascia la modifica del ramo uguale). La
-regola è `giroDopoRiallineamento` in `verifierRound.js`; il server rifà il confronto da
+fileInConflitto, giro }`. Decidono solo i riscritti: se stanno tutti fra i file di servizio
+(`FILE_DI_SERVIZIO`: `src/shared/patchNotes.js`, `src/shared/capabilities.js`, `tests/rossi-noti.json`,
+`PATTERNS.md`, `PATTERNS-SICUREZZA.md`), o non ce n'è nessuno, il lavoro va alla fusione senza un
+giro nuovo di verifica. Un file di codice riscritto chiede la verifica intera; un conflitto
+risolto lasciando uguale la modifica del ramo no (#4058). La regola è `giroDopoRiallineamento` in `verifierRound.js`; il server rifà il confronto da
 sé con l'API di GitHub e non si fida di quello del client: per i conflitti approssima
 `merge-tree` (zone sovrapposte o a contatto nei file toccati da tutte e due le parti;
 nel dubbio, conflitto), per i riscritti confronta testo e posto delle righe, portati su
