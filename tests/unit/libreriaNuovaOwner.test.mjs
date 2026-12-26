@@ -41,7 +41,22 @@ test('ogni verifica, e la lettura del diff, danno 3 a una libreria entrata senza
   assert.match(lettura, /<!-- includi: _livelli-e-sede\.md -->/);
 });
 
-test('il controllo di sicurezza la nomina senza bocciarla per sé, e lo smistamento non risponde al posto dell\'owner', () => {
+test('il controllo di sicurezza la nomina senza bocciarla per sé', () => {
   assert.match(unito(readRoleInstructions('secaudit')), /\*\*libreria di altri\*\* nuova nel diff la nomini nella nota.*Da sola non è un motivo di fail/);
-  assert.match(unito(readRoleInstructions('smistamento')), /Nemmeno la richiesta di aggiungere una libreria di altri: la D-468 dice che decide lui, non cosa/);
+});
+
+test('lo smistamento porta la richiesta di una libreria all\'owner: il passo citato è quello che pubblica, con la voce che il server vuole', () => {
+  const testo = readRoleInstructions('smistamento');
+  // Il numero si risolve nel titolo: main ha già rinumerato i passi una volta sotto questa frase.
+  const passi = Object.fromEntries([...testo.matchAll(/^### (\d+)\. (.+)$/gm)].map((m) => [m[1], m[2]]));
+  const m = unito(testo).match(/Nemmeno la richiesta di aggiungere una libreria di altri: la D-468 dice che decide lui, non cosa, e nemmeno il manutentore[^.]*\. (La pubblichi sempre, con `--tocca (\w+)` \(«Decide l'owner», passo (\d+)\))/);
+  assert.ok(m, 'la frase sulle librerie');
+  assert.match(passi[m[3]] || '', /^Decide l'owner/, `il passo ${m[3]} è «${passi[m[3]]}»`);
+  assert.match(unito(testo), new RegExp(`smista pubblica <file\\.json> \\[--tocca [\\w,]*\\b${m[2]}\\b`), 'la voce è fra quelle ammesse');
+});
+
+test('il manutentore non dà il sì a una libreria: né rispondendo a una domanda, né approvando la fusione', () => {
+  const t = unito(readRoleInstructions('manutentore'));
+  assert.match(t, /chiede di aggiungere una libreria di altri \(D-468: [^)]*la tua nota non vale come sì\), aprila tu all'owner/);
+  assert.match(t, /Una fusione che aggiunge una libreria di altri la approvi solo se nel feedback c'è il sì dell'owner a quella libreria \(D-468\)/);
 });
