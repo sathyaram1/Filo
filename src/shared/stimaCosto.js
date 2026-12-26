@@ -24,6 +24,9 @@
     voce: null,
     // Scacchissimi: regole del gioco più stato della partita e mosse possibili; i modelli ragionano prima di muovere.
     mossa: { prompt: 8000, completion: 2500 },
+    // La corsia veloce: le domande chiuse pesano più del messaggio, e un modello di decisione non scrive. Fra 3.100 e
+    // 3.900 token sul banco (patterns/il-ricordo-si-stacca-dal-rumore.md).
+    decisione: { prompt: 3800, completion: 0 },
   });
 
   const U = (s, p) => ({ s, p });
