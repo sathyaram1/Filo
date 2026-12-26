@@ -73,6 +73,7 @@
     CHIUDI_SCHEDE: ['Chiuse delle schede', (k) => `Chiuse schede ${n(k)} volte`, 'schede'],
     CANCELLA_ARCHIVIO: ['Eliminate schede dall\'archivio', (k) => `Eliminate schede dall'archivio ${n(k)} volte`, 'archivio'],
     INVIA_FEEDBACK: ['Preparata una segnalazione', (k) => `Preparate ${n(k)} segnalazioni`, 'segnalazione'],
+    RITIRA_FEEDBACK: ['Guardate le tue segnalazioni', (k) => `Guardate le tue segnalazioni ${n(k)} volte`, 'segnalazioni'],
     ONBOARDING: ['Proseguita l\'accoglienza', (k) => `Proseguita l'accoglienza ${n(k)} volte`, 'accoglienza'],
     // #533 — il nodo non la mostra (è conto del motore), ma un titolo lo ha come ogni azione registrata.
     DICHIARA_USCITE: ['Detto cosa potrà fare', (k) => `Detto ${n(k)} volte cosa potrà fare`, 'dichiarazione'],
