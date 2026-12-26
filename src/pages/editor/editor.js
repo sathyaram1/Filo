@@ -4095,7 +4095,7 @@
   overlay.addEventListener('click', (e) => { if (e.target === overlay) closeOverlay(); });
 
   // Gli avvisi si IMPILANO, uno per evento col suo timer: con uno solo riusato il nuovo
-  // distruggeva l'«Annulla» del precedente. Due argini, numero e altezza (PATTERNS.md).
+  // distruggeva l'«Annulla» del precedente. Due argini, numero e altezza.
   const ED_TOAST_MAX = 4;
   let edToastHost = null;
   // Col puntatore su un avviso i tempi di tutta la pila aspettano (regola in avvisiTempo.js).
