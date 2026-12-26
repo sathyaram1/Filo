@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test';
 import { chiamaLaRete } from '../../../scripts/routine-rete-shell.mjs';
 
-test('r2 il testo dato a uno script che lo esegue resta rete', () => {
+test('r3 il testo dato a uno script che lo esegue resta rete', () => {
   const casi = [
     "node /opt/node22/lib/node_modules/npm/bin/npx-cli.js -c 'true; curl x'",
     "node /opt/node22/lib/node_modules/npm/bin/npm-cli.js exec -c 'true; curl x'",
