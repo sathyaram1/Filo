@@ -1,6 +1,6 @@
 // La barra dei menu dell'applicazione (#527). Su Mac esiste sempre ed è la prima a vedere
 // i tasti: ogni voce fa esattamente quello che Filo fa già, e toglierla spegnerebbe copia
-// e incolla. Il perché: patterns/quello-che-il-sistema-aggancia-da-se-va-dichiarato.md
+// e incolla. Regole: patterns/mac-e-linux-si-rompono-in-silenzio.md
 
 // Electron si chiede DENTRO le funzioni, non qui in cima: così `template()` —
 // la forma della barra, cioè la parte che va tenuta d'occhio — si legge anche
