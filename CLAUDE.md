@@ -80,8 +80,8 @@ I commenti li leggono solo gli agenti, e ogni riga si ripaga a ogni lettura:
   ricostruisce, non si scrive; se lo trovi, lo togli.
 - **Una o due righe.** Il racconto sta nel feedback o nel file di pattern: il
   numero (`#nnn`) si può citare, ma la regola deve reggere da sola.
-- **Una regola vive in un posto solo**, in quest'ordine di preferenza: file di
-  pattern > CLAUDE.md > commento. Gli altri posti rimandano, non copiano.
+- **Una regola vive in un posto solo**, in quest'ordine: file di pattern >
+  CLAUDE.md > commento. Gli altri posti rimandano, non copiano.
 - **Intestazione di file: tre righe al massimo.** Cos'è, cosa non deve fare,
   dove stanno le sue regole.
 - **Niente cronologia** (la tiene git) e niente commento che ripete il nome
