@@ -305,5 +305,28 @@
     cerca: 'Cercati i dispositivi Bluetooth nuovi',
   });
 
-  global.SN_SISTEMA = { CATALOGO, VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti, FRASI_LETTO };
+  // Le scelte dell'utente sui dispositivi e sulle reti, dal valore salvato: `bluetoothPreferiti` (indirizzi), e
+  // `bluetoothNomi` o `wifiNomi` (indirizzo o rete → nome dato). Chi le usa, main o pagine, le legge da qui (#2395.1).
+  function preferitiBluetooth(v) {
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x) : [];
+  }
+  function nomiDati(v) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+    return Object.fromEntries(Object.entries(v).filter(([k, n]) => k && typeof n === 'string' && n.trim()));
+  }
+
+  // Il codice di abbinamento Bluetooth (#2396.1): quali richieste del dispositivo si mostrano nella home (confermare,
+  // scrivere, mostrare) e che forma ha un codice scritto. Lo stesso per chi parla col sistema e per chi lo chiede.
+  const CODICE_BT = Object.freeze({ CONFERMA: 'ConfirmPinMatch', SCRIVI: 'ProvidePin', MOSTRA: 'DisplayPin', MAX: 16 });
+  const codiceDaMostrare = (tipo) => [CODICE_BT.CONFERMA, CODICE_BT.SCRIVI, CODICE_BT.MOSTRA].includes(tipo);
+  // → il codice ripulito, o null se non può essere un codice.
+  function codiceScritto(v) {
+    const pin = String(v == null ? '' : v).trim();
+    return pin.length <= CODICE_BT.MAX && /^[0-9A-Za-z]+$/.test(pin) ? pin : null;
+  }
+
+  global.SN_SISTEMA = {
+    CATALOGO, VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti,
+    FRASI_LETTO, preferitiBluetooth, nomiDati, CODICE_BT, codiceDaMostrare, codiceScritto,
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

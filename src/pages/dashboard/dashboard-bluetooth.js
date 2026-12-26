@@ -25,6 +25,7 @@
 
   const S = () => global.SN_DASH_SISTEMA;
   const P = () => global.SN_DASH_SIS_PEZZI;
+  const Sis = () => global.SN_SISTEMA;
   const ICONS = () => (d && d.ICONS) || global.SN_ICONS || {};
   const icona = (nome, px) => (typeof ICONS()[nome] === 'function' ? ICONS()[nome](px) : '');
   const el = (tag, cls, testo) => {
@@ -103,12 +104,29 @@
     vista = S().vistaInColonna(host, {
       inserto,
       decoraRiga: (opt) => conMenu(opt),
-      // Riacceso il Bluetooth, i nuovi si cercano da soli; spento, quelli di prima non valgono più.
-      radioCambiata: (acceso) => { if (acceso === true) cerca(); else if (acceso === false) { nuovi = []; spento = true; ridisegna(); } },
+      radioCambiata,
     });
     cercaOpt = P().creaOpzione('Cerca altri dispositivi', () => cerca(), 'dash-bt-cerca');
     cercaOpt.title = AIUTO_NUOVI;
     vista.comandi.insertBefore(cercaOpt, vista.elenco);
+    spento = radio() === false;
+    ridisegna();
+  }
+
+  // Lo stato della radio che la home conosce: true, false, o null se non si sa.
+  function radio() {
+    const x = S().interruttori().find((i) => i.cosa === 'bluetooth');
+    return x ? x.acceso : null;
+  }
+  // Spento, i nuovi di prima non valgono più, nemmeno quelli di una ricerca ancora in volo; riacceso, si cercano da soli.
+  function radioCambiata(acceso) {
+    if (acceso === null || (acceso && !spento)) return;
+    giroRicerca += 1;
+    cercando = false;
+    P().inAttesa(cercaOpt, false);
+    nuovi = [];
+    spento = !acceso;
+    if (acceso) cerca();
     ridisegna();
   }
 
@@ -129,6 +147,7 @@
     if (!r.ok) {
       S().mostraErrore(erroreNuovi, r);
       nuovi = [];
+      spento = radio() === false;
     } else {
       S().mostraErrore(erroreNuovi, null);
       spento = r.spento === true;
@@ -151,7 +170,9 @@
       : nuovi.length ? 'Nuovi in vista'
         : cercando || !cercata ? 'Cerco dispositivi nuovi…' : 'Nessun dispositivo nuovo in vista';
     titolo.replaceChildren(document.createTextNode(testo));
-    if (cercando) {
+    // Spento, la voce non troverebbe niente (#2396.1): resta «Accendi il Bluetooth» lì accanto, che poi cerca da sé.
+    if (cercaOpt) cercaOpt.hidden = spento && radio() !== true;
+    if (cercando && !spento) {
       const r = el('span', 'dash-sis-rotella dash-sis-aggiorno');
       r.setAttribute('aria-hidden', 'true');
       r.title = 'Cerco';
@@ -172,7 +193,7 @@
     const nome = S().nomeDi(v);
     const opt = P().creaOpzione('', (o) => abbina(o, v), 'dash-sis-disp dash-bt-nuovo');
     const ico = el('span', 'dash-sis-disp-icona');
-    ico.innerHTML = S().iconaDispositivo(v);
+    ico.innerHTML = P().iconaDispositivo(v);
     const testo = el('span', 'dash-sis-disp-testo');
     testo.appendChild(el('span', 'dash-sis-disp-nome', nome));
     if (nome !== v.nome) testo.appendChild(el('span', 'dash-sis-disp-vero', v.nome));
@@ -213,7 +234,7 @@
       if (aperta && msg.ok && !abbinando) { nuovi = nuovi.filter((x) => x.indirizzo !== msg.indirizzo); ridisegna(); S().ricarica(); }
       return;
     }
-    if (msg.fase !== 'chiede' || !['ConfirmPinMatch', 'ProvidePin', 'DisplayPin'].includes(msg.tipo)) return;
+    if (msg.fase !== 'chiede' || !Sis().codiceDaMostrare(msg.tipo)) return;
     if (!aperta) {
       if (document.visibilityState !== 'visible') return;
       apri();
@@ -229,20 +250,21 @@
 
   function mostraCodice(msg) {
     if (!pannelloCodice) return;
-    codiceAperto = { giro: msg.giro, daRispondere: msg.tipo !== 'DisplayPin' };
+    const { CONFERMA, MOSTRA, MAX } = Sis().CODICE_BT;
+    codiceAperto = { giro: msg.giro, daRispondere: msg.tipo !== MOSTRA };
     const nome = String(msg.nome || 'il dispositivo');
     pannelloCodice.replaceChildren();
     pannelloCodice.dataset.tipo = msg.tipo;
     const frase = el('div', 'dash-bt-codice-frase');
     const valore = el('div', 'dash-bt-codice-valore', cifre(msg.pin));
-    if (msg.tipo === 'ConfirmPinMatch') {
+    if (msg.tipo === CONFERMA) {
       frase.append(document.createTextNode('Il codice su '), el('b', '', nome), document.createTextNode(' è questo?'));
       const si = P().creaOpzione('Sì, è lo stesso', () => { rispondi(msg.giro, true); attesaCodice(); });
       const no = P().creaOpzione('No, annulla', () => { rispondi(msg.giro, false); nascondiCodice(); });
       pannelloCodice.append(frase, valore, si, no);
       pannelloCodice.hidden = false;
       si.focus({ preventScroll: true });
-    } else if (msg.tipo === 'DisplayPin') {
+    } else if (msg.tipo === MOSTRA) {
       frase.append(document.createTextNode('Scrivi questo codice su '), el('b', '', nome), document.createTextNode(', poi Invio'));
       pannelloCodice.append(frase, valore);
       pannelloCodice.hidden = false;
@@ -251,13 +273,13 @@
       const campo = el('input', 'dash-bt-codice-campo');
       campo.type = 'text';
       campo.inputMode = 'numeric';
-      campo.maxLength = 16;
+      campo.maxLength = MAX;
       campo.autocomplete = 'off';
       campo.placeholder = 'di solito 0000';
       campo.setAttribute('aria-label', `Codice di ${nome}`);
       const vai = P().creaOpzione('Abbina', () => {
-        const pin = campo.value.trim();
-        if (!/^[0-9A-Za-z]{1,16}$/.test(pin)) { campo.focus(); campo.classList.add('dash-bt-codice-errato'); return; }
+        const pin = Sis().codiceScritto(campo.value);
+        if (!pin) { campo.focus(); campo.classList.add('dash-bt-codice-errato'); return; }
         rispondi(msg.giro, true, pin);
         attesaCodice();
       });

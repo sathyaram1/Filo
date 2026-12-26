@@ -128,5 +128,39 @@
     opt.appendChild(b);
   }
 
-  global.SN_DASH_SIS_PEZZI = { init, NON_RISPOSTO, creaOpzione, inAttesa, rigaAttesa, mostraErrore, posiziona, conMenu };
+  // Il nome e l'icona di un dispositivo li sceglie il main (dispositiviVicini.js); una rete ha solo il nome.
+  const nomeDi = (v) => (typeof v.mostrato === 'string' && v.mostrato.trim() ? v.mostrato : v.nome);
+  function iconaDispositivo(v) {
+    const icone = global.SN_ICONS || {};
+    const k = typeof v.icona === 'string' && v.icona ? `disp${v.icona[0].toUpperCase()}${v.icona.slice(1)}` : '';
+    const f = icone[k] || icone.dispAltro || icone.bluetooth;
+    return typeof f === 'function' ? f(18) : '';
+  }
+
+  // Radio accesa, spenta o null (non si sa) dalla descrizione della voce: l'unica risposta per la voce, il suo riquadro
+  // e l'interruttore delle Impostazioni rapide (#1696.1). Collegati al Wi-Fi vuol dire acceso, anche da rileggere.
+  function radioAccesa(voce, x) {
+    if (!x) return null;
+    if (voce === 'bluetooth') return x.ignoto ? null : !x.spento;
+    if (x.wifi === true || (x.wifi == null && x.icona === 'wifi')) return true;
+    return x.wifi === false ? false : null;
+  }
+  function etichettaRadioWifi(x) {
+    const acceso = radioAccesa('rete', x);
+    if (acceso === true) return 'Spegni il Wi-Fi';
+    return acceso === false || x.offline ? 'Accendi il Wi-Fi' : null;
+  }
+
+  // Cosa fa l'Annulla di una riga di sistema nella chat, dal comando che la disfa.
+  function fraseAnnulla(a) {
+    if (a.livello != null) return `Rimetti il volume ${global.SN_SISTEMA.alPercento(a.livello)}`;
+    if (a.dimentica) return 'Dimentica il dispositivo';
+    if (a.collega != null) return a.collega ? 'Ricollega' : 'Scollega';
+    return a.acceso != null ? `${a.acceso ? 'Riaccendi' : 'Rispegni'} ${a.cosa === 'wifi' ? 'il Wi-Fi' : 'il Bluetooth'}` : 'Annulla';
+  }
+
+  global.SN_DASH_SIS_PEZZI = {
+    init, NON_RISPOSTO, creaOpzione, inAttesa, rigaAttesa, mostraErrore, posiziona, conMenu,
+    nomeDi, iconaDispositivo, radioAccesa, etichettaRadioWifi, fraseAnnulla,
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -122,10 +122,10 @@
   let nomiDati = '{}';
   function applicaImpostazioni(settings) {
     const prima = JSON.stringify(preferiti) + nomiDati;
-    preferiti = Array.isArray(settings && settings.bluetoothPreferiti) ? settings.bluetoothPreferiti.filter((p) => typeof p === 'string' && p) : [];
+    const s = settings || {};
+    preferiti = Sis().preferitiBluetooth(s.bluetoothPreferiti);
     // Anche la scelta all'accensione (#2398): la riga ne mostra nel tasto destro le altre due.
-    nomiDati = JSON.stringify([(settings && settings.bluetoothNomi) || {}, (settings && settings.wifiNomi) || {},
-      (settings && settings.bluetoothAccesiPer) || {}, (settings && settings.bluetoothAccesi) || '']);
+    nomiDati = JSON.stringify([Sis().nomiDati(s.bluetoothNomi), Sis().nomiDati(s.wifiNomi), s.bluetoothAccesiPer || {}, s.bluetoothAccesi || '']);
     cambiaVisibili(Sis().vociVisibili(settings));
     // Un preferito o un nome cambiato mentre l'elenco è aperto (anche dalla chat): l'elenco si rilegge.
     if (prima === JSON.stringify(preferiti) + nomiDati) return;
@@ -368,21 +368,8 @@
     if (questo && questo.cursoreRiga) questo.cursoreRiga.classList.remove('dash-sis-occupato');
   }
 
-  // Radio accesa, spenta o null (non si sa) dalla descrizione della voce: l'unica risposta per la voce, il suo riquadro
-  // e l'interruttore delle Impostazioni rapide (#1696.1). Collegati al Wi-Fi vuol dire acceso, anche da rileggere.
-  function radioAccesa(voce, x) {
-    if (!x) return null;
-    if (voce === 'bluetooth') return x.ignoto ? null : !x.spento;
-    if (x.wifi === true || (x.wifi == null && x.icona === 'wifi')) return true;
-    return x.wifi === false ? false : null;
-  }
-
-  function etichettaRadioWifi(x) {
-    const acceso = radioAccesa('rete', x);
-    if (acceso === true) return 'Spegni il Wi-Fi';
-    if (acceso === false || x.offline) return 'Accendi il Wi-Fi';
-    return null;
-  }
+  const radioAccesa = (voce, x) => P().radioAccesa(voce, x);
+  const etichettaRadioWifi = (x) => P().etichettaRadioWifi(x);
 
   // L'elenco è una foto della radio: accesa o spenta da qui, dalla chat o dal sistema, si rilegge. Una radio di cui
   // il main non sa ancora lo stato (`ignoto`) non cambia la foto: la lettura dell'elenco è proprio quella che lo dice.
@@ -510,12 +497,7 @@
   // L'ordine, i gruppi, il nome mostrato e l'icona li decide il main (dispositiviVicini.js): qui si disegnano.
   const GRUPPI = [['altri', 'Altri'], ['lontani', 'Non in vista']];
   const etichettaGruppo = (g, etichetta, cosa) => (cosa === 'wifi' && g === 'altri' ? 'Altre reti conosciute' : etichetta);
-  const nomeDi = (v) => (typeof v.mostrato === 'string' && v.mostrato.trim() ? v.mostrato : v.nome);
-  function iconaDispositivo(v) {
-    const k = typeof v.icona === 'string' && v.icona ? `disp${v.icona[0].toUpperCase()}${v.icona.slice(1)}` : '';
-    const f = ICONS[k] || ICONS.dispAltro || ICONS.bluetooth;
-    return typeof f === 'function' ? f(18) : '';
-  }
+  const nomeDi = (v) => P().nomeDi(v);
 
   // Bluetooth e Wi-Fi (#2395, #2400): i primi, poi «Altri» e «Non in vista» chiusi; fra i due, i nuovi dell'app.
   function disegnaGruppi(questo, lista, voci, cosa) {
@@ -565,7 +547,7 @@
     const opt = creaOpzione('', (o) => esegui(o, { cosa: 'bluetooth', dispositivo: v.nome, indirizzo: v.indirizzo, collega: !collegato }, () => caricaElenco(questo)), 'dash-sis-disp');
     const ico = document.createElement('span');
     ico.className = 'dash-sis-disp-icona';
-    ico.innerHTML = iconaDispositivo(v);
+    ico.innerHTML = P().iconaDispositivo(v);
     const testo = document.createElement('span');
     testo.className = 'dash-sis-disp-testo';
     const n = document.createElement('span');
@@ -757,15 +739,11 @@
   // Letto da src/content/content.js: le voci del tasto destro sulle righe del riquadro aperto.
   // Una riga di sistema nella chat (dashboard-attivita.js, segnaSistema): il riquadro della sua voce, e il comando che
   // la disfa dove c'è. I preferiti no: sono un'impostazione, e il filo ha già il suo Annulla per quel cambio.
-  const FRASI_ANNULLA = (a) => (a.livello != null ? `Rimetti il volume ${Sis().alPercento(a.livello)}`
-    : a.dimentica ? 'Dimentica il dispositivo'
-    : a.collega != null ? (a.collega ? 'Ricollega' : 'Scollega')
-        : a.acceso != null ? `${a.acceso ? 'Riaccendi' : 'Rispegni'} ${a.cosa === 'wifi' ? 'il Wi-Fi' : 'il Bluetooth'}` : 'Annulla');
   function vociRigaChat(riga) {
     const s = riga._sistema;
     const out = [voceMenu('Apri il riquadro di sistema', s.voce === 'rete' ? 'wifi' : s.voce, () => apri(s.voce))];
     if (s.annulla) {
-      out.push(voceMenu(`Annulla · ${FRASI_ANNULLA(s.annulla)}`, 'undo', async () => {
+      out.push(voceMenu(`Annulla · ${P().fraseAnnulla(s.annulla)}`, 'undo', async () => {
         const r = await comanda(s.annulla);
         if (r.ok) s.annulla = null;
         else apri(s.voce, r);
@@ -854,7 +832,10 @@
     if (firma !== null && q.firma !== undefined && q.firma !== firma && elencoDaLeggere(q.voce, x)) {
       caricaElenco(q, { daCapo: true });
       if (q.radioCambiata) q.radioCambiata(radioAccesa(q.voce, x));
-    } else if (firma !== null && q.firma === undefined && q.letture) q.firma = firma;
+    } else if (firma !== null && q.firma === undefined && q.letture) {
+      q.firma = firma;
+      if (q.radioCambiata) q.radioCambiata(radioAccesa(q.voce, x));
+    }
     if (q.radio.classList.contains('dash-sis-occupato')) return;
     if (q.voce === 'bluetooth') {
       // Mentre rilegge, nessun interruttore: quale dei due lo dice la lettura che arriva. Se il sistema non sa dire se è
@@ -1004,7 +985,7 @@
     visibili: () => ({ ...visibili }),
     quandoCambia: (fn, piu) => { cambiate = fn; if (piu) nelPiu = piu; },
     // #2396, #2400 — per le app Bluetooth e Wi-Fi della colonna (dashboard-bluetooth.js, dashboard-wifi.js).
-    vistaInColonna, lasciaColonna, vociRiga, iconaDispositivo, nomeDi, trascinabile, comanda, mostraErrore, esegui,
+    vistaInColonna, lasciaColonna, vociRiga, nomeDi, trascinabile, comanda, mostraErrore, esegui,
     ricarica: () => { if (app) caricaElenco(app); },
     ricaricaVista: (q) => { if (viva(q)) caricaElenco(q); },
   };

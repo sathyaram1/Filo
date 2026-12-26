@@ -2251,8 +2251,8 @@
     for (const o of $('letturaPagineAccessi').options) o.value = ACCESSI_LETTURA[o.dataset.modo];
     for (const o of $('bluetoothSondaggio').options) o.value = SONDAGGIO_BT[o.dataset.modo];
     for (const o of $('bluetoothSondaggioFuori').options) o.value = SONDAGGIO_BT[o.dataset.modo];
-    // #2398 — solo Windows sa accorgersi che un dispositivo Bluetooth si è acceso: altrove quelle voci non servono.
-    if (!/Windows/.test(navigator.userAgent)) for (const el of document.querySelectorAll('.solo-windows')) el.hidden = true;
+    // #2398 — solo Windows sa chiamare i dispositivi Bluetooth: altrove le voci spariscono, come in chat (`fuoriDaWindows`).
+    if (window.SN_TASTI.piattaforma() !== 'win32') for (const el of document.querySelectorAll('.solo-windows')) el.hidden = true;
     // Prima di ogni altro ascoltatore: quando parte persist() il campo è già segnato.
     for (const [id, k] of Object.entries(CAMPO_DI)) {
       const el = $(id);

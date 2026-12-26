@@ -230,7 +230,7 @@ function pota() {
 async function impostazioni() {
   try { return await globalThis.SN_STORAGE.getSettings(); } catch (_) { return {}; }
 }
-const nomiDi = (s) => (s && s.wifiNomi && typeof s.wifiNomi === 'object' && !Array.isArray(s.wifiNomi) ? s.wifiNomi : {});
+const nomiDi = (s) => globalThis.SN_SISTEMA.nomiDati(s && s.wifiNomi);
 
 let ultimo = null;
 let ultimaCollegata = null;
