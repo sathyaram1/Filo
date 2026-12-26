@@ -134,16 +134,32 @@ test('una voce di sicurezza vera è rifiutata anche col messaggio diretto dell\'
 });
 
 test('la spiegazione di «In prova» dice la forma messa dall\'owner', async ({ app, openTab }) => {
-  const prova = await app.evaluate(() => (globalThis.SN_PROVE ? globalThis.SN_PROVE.aperte().map((p) => ({ i: p.impostazione, part: p.partenza, forme: p.forme })) : []));
-  console.log('prove', JSON.stringify(prova));
-  test.skip(!prova.length, 'nessuna prova aperta');
   metti({ 'menuIcone.nome': 'passaggio' });
   await rileggi(app);
   const page = await preferenze(openTab);
-  const t = page.locator('.prova-riga').first();
-  const prima = await t.getAttribute('title');
+  const t = page.locator('.prova-riga[data-prova="riga-del-nome"]');
+  await expect(t).toHaveAttribute('title', /Di serie: «solo al passaggio»/);
   metti({});
   await rileggi(app);
-  await expect(t).not.toHaveAttribute('title', prima);
-  console.log(prima, '\n', await t.getAttribute('title'));
+  await expect(t).toHaveAttribute('title', /Di serie: «sempre»/);
+});
+
+test('girare una casella delle Preferenze segna toccata solo lei', async ({ app, openTab }) => {
+  test.setTimeout(180_000);
+  const page = await preferenze(openTab);
+  const caselle = await page.evaluate(() => {
+    const n = window.SN_VOCI_IMPOSTAZIONI.campi('preferences');
+    return Object.entries(n).filter(([id]) => (document.getElementById(id) || {}).type === 'checkbox').map(([id, p]) => [id, p]);
+  });
+  const aperte = await app.evaluate(() => globalThis.SN_ELENCO_IMPOSTAZIONI.APERTE);
+  const strane = [];
+  for (const [id, p] of caselle.filter(([, x]) => aperte.includes(x))) {
+    const prima = await toccate(app);
+    await page.evaluate((i) => document.getElementById(i).click(), id);
+    await expect.poll(async () => (await toccate(app)).length, { message: p, timeout: 5000 }).toBeGreaterThan(prima.length).catch(() => strane.push([p, 'non segnata']));
+    const nuove = (await toccate(app)).filter((x) => !prima.includes(x));
+    if (JSON.stringify(nuove) !== JSON.stringify([p])) strane.push([p, nuove]);
+  }
+  expect(caselle.length).toBeGreaterThan(20);
+  expect(strane).toEqual([]);
 });
