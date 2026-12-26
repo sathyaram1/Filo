@@ -70,6 +70,7 @@ describe('il salvataggio automatico', () => {
     assert.equal(suOrigin(s, 'altro.js'), 'export const a = 1;', 'il resto del lavoro parte');
     const avviso = JSON.parse(rigaJson(r)).hookSpecificOutput.additionalContext;
     assert.match(avviso, /NON committo e NON spedisco tests\/veglia\.test\.mjs \(il biglietto di una sessione\)/);
+    assert.match(avviso, /valore finto .* composto a pezzi/);
     assert.ok(!r.stdout.includes(s.ticket) && !r.stderr.includes(s.ticket), 'l\'avviso non ripete il valore');
 
     const dopo = salva(s, 'tests/veglia.test.mjs', "assert.equal(corto('biglietto-finto'), 'abc');\n");
