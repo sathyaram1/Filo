@@ -34,6 +34,12 @@ async function perLaPagina(voci, { ingresso } = {}) {
   return voci.map(({ mittente, ...v }) => ({ ...v, siRitira: siRitira({ ...v, mittente }, segno) }));
 }
 
+/** Perché una voce che `siRitira` esclude non si ritira, detto a chi legge. PURA. */
+function nonSiRitira(voce, { dallOwner = () => false } = {}) {
+  if (voce.stato !== 'inviata') return NON_PIU[voce.stato] || GIA_RISOLTA;
+  return dallOwner() ? NON_TUA_OWNER : NON_TUA;
+}
+
 /** → { ok:true } | { ok:false, error }: la frase è già quella per chi legge. */
 async function ritiraSegnalazione(id, { mie, coda, ingresso, dallOwner = () => false } = {}) {
   const Mie = mie || globalThis.SN_SEGNALAZIONI_MIE;
