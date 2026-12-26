@@ -20,7 +20,7 @@ test('esplora', async ({ openTab }) => {
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   porta = server.address().port;
-  for (const p of ['/libera', '/libera', '/csp']) {
+  for (const p of ['/libera', '/libera', '/csp', '/csp', '/csp2', '/csp2']) {
     richieste.length = 0;
     const page = await openTab(`http://sito-pubblico.test:${porta}${p}`);
     await page.waitForTimeout(2500);
