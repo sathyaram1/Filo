@@ -159,6 +159,7 @@
     ORDINA_LISTA: 'list',
     SVUOTA_CHAT: 'broom',
     CARTE_MOSTRATE: 'history',
+    APRI_RICERCA: 'openTab',
   };
 
   // Aprire un'app mostra l'icona di QUELL'app: la griglia resta per le app non censite qui.
