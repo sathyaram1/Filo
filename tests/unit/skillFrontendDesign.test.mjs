@@ -1,5 +1,5 @@
-// La skill di design di Anthropic resta subordinata a Filo (#2126): chi la riallinea alla fonte non deve perdere
-// il riquadro in testa, la descrizione che la fa partire, né la licenza.
+// La skill di design di Anthropic (#2126): chi la riallinea alla fonte non deve perdere la descrizione che la fa
+// partire né la licenza.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
