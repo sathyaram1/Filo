@@ -10,7 +10,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /**
  * Casi per parte. Misura del 24/12/2026: 6-7 secondi a caso, coi tentativi dei rossi: una parte dura circa 80 minuti, e
- * i 140 del suo tetto lasciano spazio a una parte coi casi più lenti e alla suite che cresce.
+ * i 240 del suo tetto lasciano spazio a una parte coi casi più lenti e alla suite che cresce.
  */
 export const CASI_PER_PARTE = 750;
 /** I secondi di un caso nel conto qui sopra, arrotondati in su: la sentinella ci confronta il tetto di suite.yml. */
