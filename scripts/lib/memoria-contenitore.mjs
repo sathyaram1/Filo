@@ -47,11 +47,25 @@ export function avvioContenitoreS(leggi = leggiFile) {
   return avvioProcessoS(1, leggi);
 }
 
+function tickDiAvvio(pid, leggi) {
+  const stat = String(leggi(`/proc/${pid}/stat`) || '');
+  return stat ? Number(stat.slice(stat.lastIndexOf(')') + 2).trim().split(/\s+/)[19]) : NaN;
+}
+
 function avvioProcessoS(pid, leggi) {
   const boot = chiave(leggi('/proc/stat'), 'btime');
-  const stat = String(leggi(`/proc/${pid}/stat`) || '');
-  const tick = Number(stat.slice(stat.lastIndexOf(')') + 2).trim().split(/\s+/)[19]);
-  return Number.isFinite(boot) && stat && Number.isFinite(tick) ? boot + tick / 100 : NaN;
+  const tick = tickDiAvvio(pid, leggi);
+  return Number.isFinite(boot) && Number.isFinite(tick) ? boot + tick / 100 : NaN;
+}
+
+/**
+ * Il contenitore acceso adesso, '' se non si legge: il kernel e l'avvio del suo processo 1. L'ora di avvio da sola non
+ * basta: una macchina messa in pausa la sposta in avanti coi processi ancora vivi (#4028). PURA.
+ */
+export function identitaContenitore(leggi = leggiFile) {
+  const kernel = String(leggi('/proc/sys/kernel/random/boot_id') || '').trim();
+  const tick = tickDiAvvio(1, leggi);
+  return kernel && Number.isFinite(tick) ? `${kernel}:${tick}` : '';
 }
 
 /**
