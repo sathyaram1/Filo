@@ -1,5 +1,4 @@
-// #3843: «le fusioni scorrono» in testa allo stato del manutentore, il segnale delle fusioni ferme e la corsia di sblocco,
-// col server finto. Un numero che il server non sa è un trattino, mai uno zero.
+// #3843, #4059: le fusioni in testa allo stato del manutentore e la corsia di sblocco, col server finto. Un numero che il server non sa è un trattino, mai uno zero.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
