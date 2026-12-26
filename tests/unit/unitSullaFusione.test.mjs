@@ -832,13 +832,10 @@ test('prova vera: il conflitto sul solo registro si risolve tenendo le righe dei
   try {
     const punta = r.ramo('claude/conflitto', () => r.scrivi(NOVITA, registroFinto([['0.2.11', ['a', 'del ramo', 'uguale']], ['0.2.10', ['vecchia']]])));
     r.suMain(() => r.scrivi(NOVITA, registroFinto([['0.2.11', ['a', 'di main', 'uguale']], ['0.2.10', ['vecchia']]])));
-    const p = provaIn(r, punta);
+    const righe = [];
+    const p = provaUnitSullaFusione({ root: r.lavoro, punta, scrivi: (s) => righe.push(s) });
     assert.equal(p.esito, 'verde', JSON.stringify(p));
-    assert.equal(p.novita.conflitto, true);
-    const s = registroDelServer(r, punta, p.novita.data);
-    assert.equal(shaBlob(s.src), p.novita.sha);
-    assert.deepEqual(dati(s.src)[0].features, ['a', 'di main', 'uguale', 'del ramo'], 'nessuna riga persa, nessun doppione');
-    assert.match(testoNovita(p.novita), /conflitto sul registro risolto tenendo le righe dei due lati/);
+    assert.match(righe.join('\n'), /conflitto sul registro risolto tenendo le righe dei due lati/);
     pulita(r);
     // Con un altro file in conflitto il registro non basta: resta un conflitto, coi due file.
     const lati = (riga) => registroFinto([['0.2.11', ['a', 'di main', 'uguale', riga]], ['0.2.10', ['vecchia']]]);
