@@ -41,7 +41,7 @@ module.exports = function register(on, ctx) {
     const Mem = globalThis.SN_FILO_MEMORY;
     if (!Mem?.listNotifications) return;
     for (const n of (await Mem.listNotifications()) || []) {
-      if (n && n.action && n.action.tipo === 'crediti-ownerX') await Mem.dismissNotification(n.id);
+      if (n && n.action && n.action.tipo === 'crediti-owner') await Mem.dismissNotification(n.id);
     }
   }
   setTimeout(() => { dopoIlVecchioMotore().catch((e) => console.warn('[segnalazioni] chiavi vecchie non tolte:', e?.message || e)); }, 2000).unref?.();
