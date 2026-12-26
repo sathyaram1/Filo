@@ -18,6 +18,7 @@
         { testo: 'Se chiedi a Filo un dato che sta in fondo a una scheda molto lunga, ora lo trova: quando non riesce a leggerla tutta prende il seguito da una copia della pagina, e te lo dice.', segnalazione: 1307 },
         { testo: 'Nello screenshot di un feedback ora si vedono anche i video, le mappe e i moduli di altri siti incorporati nella pagina: prima uscivano grigi. Password e numeri di carta restano coperti anche lì dentro.', segnalazione: 2116 },
         { testo: 'Togliere una pagina dal filo o una voce dalla Cronologia AI ora chiede conferma, come togliere una segnalazione dal tuo elenco o dimenticare un sito. Un testo tolto dagli appunti si rimette dalla stessa riga; un timer, uno scaricamento o una riga della memoria dall\'avviso che compare.', segnalazione: 2556 },
+        { testo: 'In una pagina tradotta si traducono da soli anche il testo che «Leggi tutto» allunga sul posto, i menu che si aprono appena premi e i commenti dentro il riquadro di un altro sito. Se apri un\'altra schermata, come un messaggio di posta o un altro video, la traduci tu con «Traduci il testo nuovo».', segnalazione: 1290 },
       ],
     },
     {
