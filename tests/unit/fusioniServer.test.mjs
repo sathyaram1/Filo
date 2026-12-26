@@ -31,7 +31,7 @@ function finte({ pratiche, commitApp = {}, fondi = 0, deploy = 0, fine = () => {
     pubblica: async () => { fatti.push('server:pubblica'); return { code: deploy, out: 'deploy' }; },
     fineAttesa: async (id, opz) => { fatti.push(`fineAttesa ${id}${opz && opz.soloApp ? ' soloApp' : ''}${opz && opz.riallinea ? ' riallinea' : ''}`); fine(id, opz); },
   };
-  return { dep, fatti, env };
+  return { dep, fatti };
 }
 
 const SOLO = { feedbackId: 'f1', seq: 50, subSeq: 0, branch: 'worker/f1-20261012T090000Z', parti: {} };
