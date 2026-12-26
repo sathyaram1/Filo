@@ -1406,14 +1406,11 @@ test('secaudit di un lavoro solo server: il diff dell’app vuoto non dice «nes
   }
 });
 
-test('secaudit.md: «il controllo passa» col diff vuoto vale solo senza un diff del server da giudicare, nella stessa frase (#1418)', () => {
+test('secaudit.md: un diff vuoto passa solo senza un diff del server da giudicare, nella stessa frase (#1418)', () => {
   // Un modello piccolo si ferma alla prima regola che lo autorizza: la condizione sta lì, non in un paragrafo più sotto.
   const t = readFileSync(fileURLToPath(new URL('../../routines/roles/secaudit.md', import.meta.url)), 'utf8').replace(/\s+/g, ' ');
-  const frasi = t.split(/(?<=\.)\s+/).filter((f) => /il controllo passa/i.test(f));
-  assert.ok(frasi.length, 'la regola del diff vuoto deve dire quando il controllo passa');
-  for (const f of frasi) assert.match(f, /Senza un `diffServerFile` con del contenuto[^]*il controllo passa/, `la frase lega il via libera all'assenza del diff del server: «${f}»`);
-  const lavoroServer = t.match(/\*\*Lavoro server\.\*\*[^]*?## Passi/);
-  assert.ok(lavoroServer && /anche quando quello dell'app è vuoto/.test(lavoroServer[0]), 'il paragrafo del server vale anche col diff dell’app vuoto');
+  assert.match(t, /Un diff vuoto passa solo con `diffVuoto` e senza un diff del server/);
+  assert.match(t, /`diffServerFile`[^.]*giudichi i due insieme, anche quando quello dell'app è vuoto/);
 });
 
 test('cleanup STATE_DIR temporanea', () => {
