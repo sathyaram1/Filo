@@ -158,9 +158,8 @@
       if (!owner) return;
       const k = riga.dataset.filaRiga;
       const voci = [];
-      const partenza = window.SN_FB_TRANSITIONS && window.SN_FB_TRANSITIONS.FILA_CONFIG;
-      if (CAMPI[k] && partenza && partenza[k] !== undefined) {
-        voci.push({ label: 'Valore di partenza', onClick: () => { salva({ [k]: partenza[k] }, CAMPI[k].msg).then(() => { if (doc) CAMPI[k].input.value = scrivi[k](doc); }); } });
+      if (CAMPI[k] && PARTENZA[k] !== undefined) {
+        voci.push({ label: 'Valore di partenza', onClick: () => { salva({ [k]: PARTENZA[k] }, CAMPI[k].msg).then(() => { if (doc) CAMPI[k].input.value = scrivi[k](doc); }); } });
       }
       voci.push({ label: 'Rileggi dal server', onClick: () => { FILA.chiedi({ forza: true, subito: true }); carica(); } });
       const I = window.SN_MENU_ICONS;
