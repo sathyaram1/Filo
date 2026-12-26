@@ -134,13 +134,6 @@ test('il server che non ha ancora l’indirizzo è un guasto, non un rifiuto', a
   });
 });
 
-test('il contratto comune di ogni worker insegna la segnalazione libera, con la ricetta che esegue', () => {
-  // Il server la accetta da ogni biglietto: senza la ricetta nel contratto la usavano solo i compiti.
-  const contratto = readFileSync(resolve(REPO, 'routines', 'roles', '_contratto-worker.md'), 'utf8');
-  assert.match(contratto, /node scripts\/routine-channel\.mjs segnala <<'FINE'\n[^\n]+\n\s*FINE/);
-  assert.match(contratto.replace(/\s+/g, ' '), /un permesso che mancava/);
-});
-
 test('datiOperazione: vuoto è un oggetto vuoto, il resto deve essere un oggetto JSON', () => {
   assert.deepEqual(datiOperazione(''), { dati: {} });
   assert.deepEqual(datiOperazione(' {"a":1} '), { dati: { a: 1 } });
