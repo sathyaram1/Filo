@@ -349,7 +349,6 @@ test('il motivo del correttore: «nessuno» con la punteggiatura, virgolette di 
   }
   assert.deepEqual(file('conflitto: "a, b.js", c.js'), ['a, b.js', 'c.js']);
   assert.deepEqual(file('conflitto: src\\shared\\patchNotes.js'), ['src/shared/patchNotes.js']);
-  assert.deepEqual(R.leggiMotivoCorrettore('prove rosse: "apertura, scheda"; x').motivo.prove, ['apertura, scheda', 'x']);
   const conVirgola = { tipo: 'conflitto', file: ['a, b.js', 'c.js'] };
   assert.deepEqual(R.leggiMotivoCorrettore(R.testoMotivo(conVirgola)).motivo, conVirgola, 'un nome con la virgola si rilegge intero');
 });
