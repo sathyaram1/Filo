@@ -2373,12 +2373,8 @@ if (isMain) {
     }
     // `--ripresa "<dove sono arrivato>"`: la sessione si spegne prima della fine del lavoro (#3108). Non è un guasto: il
     // lavoro torna in coda dal ramo e dal piano, e il rapporto dice a chi guarda perché il rilascio è senza esito.
-    const ripresa = typeof data.ripresa === 'string' ? data.ripresa.trim() : '';
-    const erroreRipresa = data.ripresa === undefined ? ''
-      : !ripresa ? '--ripresa vuole dove sei arrivato: --ripresa "…".'
-        : ripresa.length > RIPRESA_MAX ? `--ripresa ha ${ripresa.length} caratteri, il massimo è ${RIPRESA_MAX}: accorcialo (il resto va nel piano).`
-          : guasto || processo ? '--ripresa non va con --guasto o --processo: la sessione al limite non è un guasto né una domanda.'
-            : '';
+    // Con `--se-ripetuta "<guasto>"` è la veglia che rilascia per un contenitore ripartito (#4028).
+    const { ripresa, seRipetuta, errore: erroreRipresa } = leggiRipresa({ ...data, guasto, processo });
     if (erroreRipresa) {
       console.error(`${erroreRipresa} Non ho rilasciato niente.`);
       process.exit(1);
