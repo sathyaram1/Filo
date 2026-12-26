@@ -1,6 +1,7 @@
 // #430 — passando il puntatore su una scheda compare la carta con l'anteprima di cosa contiene, con la foto già lì.
 // Si guarda la carta vera (la finestra figlia), coi suoi pixel; le schede si aprono e si cambiano dalle strade
 // dell'utente, il main si interroga soltanto.
+
 import { createServer } from 'node:http';
 import { rmSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
