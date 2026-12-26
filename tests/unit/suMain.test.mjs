@@ -327,30 +327,15 @@ test('i file di servizio sono quelli della regola 3 della spec', () => {
   assert.deepEqual(R.giroDopoRiallineamento([]).giro, 'nessuno', 'un riallineamento pulito non chiede un giro');
 });
 
-test('#2590: un riallineamento per prove rosse chiede la verifica anche pulito, gli altri motivi no', () => {
-  const rosse = R.leggiMotivoCorrettore('prove rosse: tests/unit/x.test.mjs').motivo;
-  assert.deepEqual(R.giroDopoRiallineamento([], { conflitti: [], motivo: rosse }), { giro: 'pieno', codice: [], proveRosse: true });
-  assert.deepEqual(R.giroDopoRiallineamento(['src/shared/patchNotes.js'], { motivo: rosse }).giro, 'pieno');
-  assert.equal(R.giroDopoRiallineamento(undefined, { motivo: rosse }).proveRosse, true, 'anche senza elenco si dice il perché');
-  assert.equal(R.riallineamentoPerProveRosse(rosse), true);
-  for (const testo of ['conflitto: nessuno', 'ripresa', 'altro: main era già dentro']) {
-    const m = R.leggiMotivoCorrettore(testo).motivo;
-    assert.equal(R.riallineamentoPerProveRosse(m), false, testo);
-    assert.deepEqual(R.giroDopoRiallineamento([], { motivo: m }), { giro: 'nessuno', codice: [] }, testo);
-  }
-  assert.equal(R.riallineamentoPerProveRosse(null), false);
-});
-
-test('#2590: la consegna di un riallineamento per prove rosse non si annuncia pulita e manda il giro pieno', async () => {
+test('#4058: un conflitto risolto senza cambiare le modifiche del lavoro va dritto alla fusione, una modifica cambiata alla verifica', async () => {
   const { esitoRiallineamento } = await import('../../scripts/dispatch.mjs');
-  const pulito = { ok: true, file: [], conflitti: [] };
-  const rosse = esitoRiallineamento(pulito, R.leggiMotivoCorrettore('prove rosse: tests/unit/x.test.mjs').motivo);
-  assert.equal(rosse.riallineamento.giro, 'pieno');
-  assert.doesNotMatch(rosse.riga, /pulito|non serve/);
-  assert.match(rosse.riga, /serve la verifica/);
-  const liscio = esitoRiallineamento(pulito, R.leggiMotivoCorrettore('conflitto: nessuno').motivo);
-  assert.equal(liscio.riallineamento.giro, 'nessuno');
-  assert.match(liscio.riga, /Riallineamento pulito/);
+  const motivo = R.leggiMotivoCorrettore('conflitto: src/a.js').motivo;
+  const uguale = esitoRiallineamento({ ok: true, file: [], conflitti: ['src/a.js'] }, motivo);
+  assert.deepEqual(uguale.riallineamento, { fileRiscritti: [], fileInConflitto: ['src/a.js'], giro: 'nessuno' });
+  assert.match(uguale.riga, /torna alla fusione/);
+  const cambiato = esitoRiallineamento({ ok: true, file: ['src/a.js'], conflitti: ['src/a.js'] }, motivo);
+  assert.equal(cambiato.riallineamento.giro, 'pieno');
+  assert.match(cambiato.riga, /serve la verifica/);
 });
 
 test('#2680.1: il manutentore incrocia con la regola del server, i file di servizio e le prove dei giri esclusi', () => {
