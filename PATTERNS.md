@@ -39,7 +39,7 @@ riga e quando si applica; qui una riga nella sua sezione, stesso titolo e una fr
 - **[Una finestra a comparsa nasce una volta e si riusa](patterns/una-finestra-a-comparsa-nasce-una-volta-e-si-riusa.md)** — Cambiano voci, posizione e visibilità, mai il documento.
 - **[Un avviso prende la forma di dove sei](patterns/un-avviso-prende-la-forma-di-dove-sei.md)** — La sceglie `SN_FORMA_AVVISO`; `new Notification` solo in `avvisoSistema.js`.
 - **[La shell non disegna sopra la pagina: ci vuole una vista in cima](patterns/la-shell-non-disegna-sopra-la-pagina.md)** — Una `WebContentsView`; le animazioni nel content script.
-- **[I riquadri di Filo su un sito stanno sopra la scheda](patterns/i-riquadri-di-filo-su-un-sito-stanno-sopra-la-scheda.md)** — Mai nel documento del sito.
+- **[I riquadri di Filo su un sito stanno sopra la scheda](patterns/i-riquadri-di-filo-su-un-sito-stanno-sopra-la-scheda.md)** — Nel documento del sito solo se lo strato manca.
 - **[Spiegazione e Aiuto sono la chat della home accanto alla pagina](patterns/spiegazione-e-aiuto-sono-la-chat-della-home-accanto-alla-pagina.md)** — Una chat sola fa tutto; da un sito, solo con un gesto vero.
 - **[Una pagina divisa in parti: la pagina possiede lo stato, le parti lo chiedono](patterns/una-pagina-divisa-in-parti-la-pagina-possiede-lo-stato.md)** — Ogni parte sta fra gli `<script>` della pagina.
 - **[Le carte della home hanno un contratto unico](patterns/le-carte-della-home-hanno-un-contratto-unico.md)** — Una carta nuova entra nel catalogo condiviso, non in un `if`.
