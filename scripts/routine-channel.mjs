@@ -144,8 +144,8 @@
 //       → registra la risposta. Exit come sopra; `answer_too_big` stampa i byte e il massimo.
 //
 //   La FUSIONE su main non ha un sottocomando qui: la porta il SERVER da sé
-//   dopo il pass del controllo di sicurezza (#1207): unit sulla fusione in
-//   un'azione di GitHub, L5 sul diff che scarica lui, fusione con la sua identità.
+//   dopo il pass del controllo di sicurezza (#4058): L5 sul diff che scarica
+//   lui, fusione con la sua identità.
 
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
