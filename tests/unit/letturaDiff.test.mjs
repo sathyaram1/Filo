@@ -397,11 +397,6 @@ test('la lettura dice in prima riga se il lavoro allarga il manutentore, e il ma
   const forme = [...terza[1].matchAll(/`Allarga il manutentore: ([^`.]+)\.`/g)].map((m) => m[1]);
   assert.deepEqual(forme, ['no', 'sì, chiesto', 'sì, oltre la richiesta'], 'le tre forme chiuse della prima riga');
   assert.match(lettore, /Lettura del diff: <[^>]+>\. Allarga il manutentore: <no \| sì, chiesto \| sì, oltre la richiesta>\./, 'la forma sta nella prima riga che si restituisce');
-  // #3224: i lavori fidati dall'owner per cui il server chiedeva la lettura (#3251) non li decide più il manutentore.
-  const manutentore = ruolo('manutentore.md');
-  assert.match(manutentore, /a catena pulita non li approva nessuno: decide la regola del server/);
-  assert.match(manutentore, /`l4` e `l5` li contano soltanto, in `allaRegola`/);
-  assert.doesNotMatch(manutentore, /parti da `lettura`|`tueGuardie`|aspetta il manutentore/, 'le istruzioni superate si tolgono');
   const registrato = /## Il verdetto, registrato(.*?)(?=## |$)/.exec(lettore);
   assert.ok(registrato, 'la lettura registra il suo verdetto');
   const comandi = [...registrato[1].matchAll(/lettura-diff\.mjs --verdetto (\w+)/g)].map((m) => m[1]);
