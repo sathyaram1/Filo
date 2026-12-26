@@ -241,6 +241,7 @@
     citate.splice(k, 1);
     if (!citate.length) fuori = false;
     disegnaAnteprima();
+    if (d.campoCambiato) d.campoCambiato();
     return true;
   }
 
