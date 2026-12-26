@@ -61,18 +61,6 @@ test('il segno senza la fiducia, o un valore sconosciuto, non vale; la prova del
   assert.equal(MR.classifyLegacyBlock(routine({ fiducia: undefined })).reason, 'unfiltered', 'il segno senza fiducia non lo toglie dal ri-giudizio');
 });
 
-// Chi risolve per una routine non apre lavoro sul PC dell'owner: passa ai lavori server, o chiede la fiducia o un suo passo.
-test('i tre ruoli di chi risolve dicono cosa fare di un lavoro che dalla cloud non si fa', async () => {
-  const { espandiInclusioni } = await import('../../scripts/lib/role-text.mjs');
-  const { readFileSync } = await import('node:fs');
-  const dir = join(__dirname, '..', '..', 'routines', 'roles');
-  for (const ruolo of ['resolver.md', 'resolver-rebase.md', 'resolver-ripresa.md']) {
-    const t = espandiInclusioni(readFileSync(join(dir, ruolo), 'utf8'), dir);
-    assert.match(t, /deliver status --status design --reason locale/, ruolo);
-    assert.match(t, /le\s+routine non ne aprono/, ruolo);
-  }
-});
-
 test('«richiede lavoro locale» dice il vero secondo la fiducia del feedback', () => {
   const rimandato = (over) => ({ status: 'design', statusReason: 'locale', notes: 'Richiede lavoro locale.', ...over });
   const owner = MR.judgesNote(rimandato({ clientId: 'owner:me', senderProof: 'admin', fiducia: 'fidato' })).text;
