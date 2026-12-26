@@ -69,7 +69,7 @@ test('con la barra ingrandita e la finestra piccola la copia segue anche fuori d
   });
   await shell.waitForTimeout(500);
   const prima = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).tabs.map((t) => t.url));
-  const visti = await porta(app, false, 'Orari dei treni', (da) => [{ x: da.x + 60, y: da.y + 200 }, { x: f.x + f.width + 80, y: f.y + 300 }], 'zoom-fuori');
+  const visti = await porta(app, false, 'Orari dei treni', (da) => [{ x: da.x + 60, y: da.y + 200 }, { x: f.x + f.width + 80, y: f.y + 300 }], 'fuori');
   controlla(visti, 'Orari dei treni');
   expect(visti.some((v) => v.mx > f.x + f.width)).toBe(true);
   expect(await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).tabs.map((t) => t.url))).toEqual(prima);
