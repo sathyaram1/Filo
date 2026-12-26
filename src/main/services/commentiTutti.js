@@ -308,7 +308,7 @@ async function componi(racc, { modo, domanda, segnale, origin, avanzamento }) {
     if (!daCommenti) return fatto(intero.slice(0, TETTO_TESTO), `${premessa}Qui sotto ci sono i primi ${TETTO_TESTO} caratteri su ${intero.length}: dillo all'utente.`, MODI().VOTATI);
     const v = R().piuVotati(commenti, TETTO_TESTO);
     return fatto(v.testo, `${premessa}Qui sotto ci sono solo ${quanti(v.presi, 'commento', 'commenti')}, ${v.conVoti ? 'i più votati' : 'scelti fra quelli con più risposte'}: `
-      + 'se la domanda riguarda tutti, di\' che gli altri non li hai letti.', 'votati');
+      + 'se la domanda riguarda tutti, di\' che gli altri non li hai letti.', MODI().VOTATI);
   };
   if (modo !== 'riassunto') return soloVotati();
 
