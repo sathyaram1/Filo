@@ -1135,8 +1135,7 @@ test('secaudit: sul fail la ricetta non chiede una consegna di design, che il se
 });
 
 test('secaudit: il ruolo consegnato registra il verdetto e rilascia, la fusione non la chiede più (#1207)', () => {
-  // Gli unit sulla fusione li lancia un'azione di GitHub accesa dal server, che porta lui il lavoro al cancello:
-  // dal prompt escono la richiesta di fusione e i suoi esiti.
+  // La fusione la porta il server: dal prompt escono la richiesta di fusione e i suoi esiti.
   ruoliVeri(['secaudit.md']);
   const bucket = { role: 'secaudit', id: 's', num: '#3', branch: 'worker/s' };
   let out = '';
