@@ -587,7 +587,7 @@ test('togliendo una conversazione se ne vanno le voci di ogni strada: segnalazio
   await Chats.remove(da);
   const restano = await f.accaduti();
   assert.deepEqual(restano.map((e) => e.chat), ['altra']);
-  for (const segno of ['PAROLE-UTENTE', 'PERCORSO-REFERTO', 'NOME-RIMESSO', 'Visita oncologica', 'gotta']) {
+  for (const segno of ['PAROLE-UTENTE', 'PERCORSO-REFERTO', 'NOME-RIMESSO', 'Visita oncologica', 'gotta', 'REFERTO-CERCATO']) {
     assert.ok(!leggi(file).includes(segno), `«${segno}» è rimasto sul disco dopo aver tolto la conversazione`);
   }
 });
