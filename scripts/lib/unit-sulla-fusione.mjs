@@ -506,21 +506,8 @@ function provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha }) {
         n = uniscaNovitaNellAlbero({ git: ga, dir: a.dir, mainSha, punta, nessunHook });
         if (n && !n.ok) scrivi(`▸ Novità: le righe del ramo sotto versioni uscite non si spostano a macchina (${n.motivo}).`);
       }
-      if (n && n.ok) {
-        novita = n.novita;
-        if (novita.righe || !soloElenchi) scrivi(testoNovita(novita));
-      }
+      if (n && n.ok && (n.novita.righe || !soloElenchi)) scrivi(testoNovita(n.novita));
     }
-    let scelti = null;
-    if (soloToccati) {
-      const s = sceltiDalRamo({ git, dir: a.dir, mainSha, punta });
-      if (s.errore) return { errore: s.errore, mainSha };
-      scelti = s.file;
-      if (!scelti.length) return { ...decidiEsito({ fusione: { ok: true, rossi: [] } }), mainSha, ...segno, toccati: 0, ...(novita ? { novita } : {}) };
-      scrivi(`▸ Solo gli unit toccati dal ramo (${scelti.length} file): ${scelti.join(', ')}`);
-    }
-    const quali = scelti ? { file: scelti } : {};
-    const toccati = scelti ? { toccati: scelti.length } : {};
     scrivi(contenuto
       ? `▸ Unit sul ramo, che contiene già main ${mainSha.slice(0, 8)} (l'uscita completa resta in una cartella temporanea)`
       : `▸ Unit sul risultato della fusione con main ${mainSha.slice(0, 8)} (l'uscita completa resta in una cartella temporanea)`);
