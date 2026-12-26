@@ -285,7 +285,7 @@
     let remoto = false;
     let dalServer = false;
     let url = '';
-    for (const { arg: t, nome, valore } of opzioniDiRete(prog, testi)) {
+    for (const { arg: t, nome, valore } of argomentiDiRete(prog, testi)) {
       if (t != null) { if (!url) url = /^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `http://${t}`; continue; }
       if (nome === (curl ? 'output' : 'output-document')) file = valore;
       else if (nome === (curl ? 'output-dir' : 'directory-prefix')) cartella = valore;
