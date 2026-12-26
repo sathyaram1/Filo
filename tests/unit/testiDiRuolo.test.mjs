@@ -5,13 +5,7 @@
 //   e nessuno se ne accorge: il pezzo condiviso che manca già fermava, ma un
 //   richiamo che lo strumento non sa espandere (annidato, o in coda a una riga)
 //   passava intatto nel testo consegnato, al posto delle regole che doveva
-//   portare. E una regola copiata in due testi di ruolo diventa due regole
-//   diverse alla prima correzione: è il motivo per cui i pezzi condivisi
-//   esistono.
-//   I criteri con cui si giudica un lavoro stanno in un file solo e valgono
-//   per chi lo fa e per chi lo verifica: il documento comune del progetto, che
-//   guida i giri locali, deve rimandare lì invece di tenerne una copia più
-//   corta.
+//   portare.
 
 import '../helpers/senzaSessione.mjs';
 import test from 'node:test';
