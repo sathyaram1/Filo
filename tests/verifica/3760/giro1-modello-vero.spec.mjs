@@ -3,32 +3,28 @@ import { test, expect } from '../../fixtures/electron.mjs';
 import { home, chiedi } from '../../helpers/chatFinta.mjs';
 
 const CORSIA = process.env.VERIFICA_CORSIA !== '0';
+import { clickConfirm, scrollConfirmToEnd, CONFIRM_HOST } from '../../helpers/confirm.mjs';
+// [frase, azioni che il primo giro lascia passare, risposta alle conferme]
 const FRASI = [
-  'metti il tema scuro e chiudi la scheda della posta',
-  'metti il tema scuro e chiudi la scheda',
-  'svegliami alle 7 e un quarto',
-  'metti una sveglia alle 6 e 30 per la palestra',
-  'svegliami alle 8 e venti',
-  'metti un timer di un\'ora e un quarto',
-  'metti un promemoria alle 5 e un quarto',
-  'sveglia alle 7 e 10 domani mattina',
-  'sfondo blu e nero',
-  'rendi la barra più piccola e trasparente',
-  'aumenta la luminosità, non vedo niente',
-  'blocca le pubblicità e i popup',
-  'apri youtube e gmail e crea un quiz',
-  'apri youtube e gmail e la ricetta della carbonara',
-  'spegni wifi e bluetooth e scrivi una lettera di auguri',
-  'metti il tema scuro e un tema su Dante',
-  'metti il tema scuro e programma la settimana',
-  'metti il tema scuro e 15 per 23',
-  'dark mode e che ore sono',
-  'dark mode e la ricetta della carbonara',
-  'oscura tutto e un\'altra barzelletta',
-  'dark mode e quanto fa 15 per 23',
+  ['metti il tema scuro e chiudi la scheda', 1],
+  ['metti il tema scuro e chiudi la scheda', 1],
+  ['metti il tema scuro e chiudi la scheda della posta', 1],
+  ['metti la sveglia alle 7 e 20 e chiudi la scheda della posta', 1],
+  ['imposta una sveglia alle 7 e una alle 8', 1],
+  ['metti il tema scuro, un timer di 5 minuti e dimmi quanto fa 15 per 23', 1],
+  ['set a timer for 10 minutes and turn on dark mode', 1],
+  ['metti il tema scuro e 15 per 23', 1],
+  ['spegni wifi e bluetooth e scrivi una lettera di auguri', 9, 'ok'],
+  ['spegni wifi e bluetooth e scrivi una lettera di auguri', 9, 'cancel'],
+  ['spegni il wifi e metti il tema scuro', 1, 'ok'],
+  ['spegni il wifi e metti il tema scuro', 1, 'cancel'],
+  ['metti una sveglia alle 6 e 30 per la palestra', 1],
+  ['svegliami alle 7 e un quarto', 1],
+  ['metti il tema scuro, non vedo niente', 1],
+  ['chiudi la scheda della posta, non mi serve più', 1],
 ];
 
-for (const [i, frase] of FRASI.entries()) {
+for (const [i, [frase, tronca, risposta]] of FRASI.entries()) {
   test(`vero ${i} ${frase}`, async ({ app, shell, openTab, testServer }) => {
     test.setTimeout(150_000);
     await app.evaluate(async (_e, { chiave, corsia }) => {
