@@ -48,12 +48,12 @@ toccata (`npx playwright test tests/<feature>.spec.mjs`). Vedi `CLAUDE.md`
 
 ## Regole per prove e strumenti
 
-Una per riga, col racconto nel file. Le altre stanno già in `CLAUDE.md`: fine
+Una per riga. Le altre stanno già in `CLAUDE.md`: fine
 riga, prove di un giro, prove che chiedono al sistema, letture delegate a Haiku.
 
-- [Due estremi verdi non fanno un filo](../patterns/due-estremi-verdi-non-fanno-un-filo.md): una difesa si prova dove esce, sul prompt o sul corpo vero della richiesta.
-- [`locator.click` scorre da sé se il bersaglio si muove](../patterns/locator-click-scorre-da-se-se-il-bersaglio-si-muove.md): chi misura uno scorrimento clicca con `page.mouse` o con la tastiera.
-- [Un controllo che regge alla smemoratezza guarda DENTRO il file, non il nome](../patterns/un-controllo-che-regge-alla-smemoratezza-guarda-dentro-il-file.md): e l'insieme che sorveglia se lo fa dare da chi lo costruisce.
+- Una difesa si prova dove esce, sul prompt o sul corpo vero della richiesta.
+- Chi misura uno scorrimento clicca con `page.mouse` o con la tastiera: `locator.click` scorre da sé se il bersaglio si muove.
+- Un controllo guarda dentro il file, non il nome, e l'insieme che sorveglia se lo fa dare da chi lo costruisce.
 - [Una suite accorpata riparte pulita a ogni prova](../patterns/una-suite-accorpata-riparte-pulita-a-ogni-prova.md): `appCondivisa()`; chi dipende da ciò che non si azzera resta in un file suo.
 - [Il banco misura un passo senza compromessi](../patterns/il-banco-misura-un-passo-senza-compromessi.md): velocità e memoria si misurano con `npm run banco`; nessun numero peggiora oltre il rumore e almeno uno migliora.
 - [Il motore si tiene fra le ultime tre major di Electron](../patterns/il-motore-si-tiene-fra-le-ultime-tre-major-di-electron.md): controllo `tests/unit/electronSupportato.test.mjs`.
