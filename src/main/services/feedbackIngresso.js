@@ -3,6 +3,7 @@
 // Prove: tests/unit/feedbackIngresso.test.mjs, tests/feedback-dal-server.spec.mjs.
 'use strict';
 
+const { createHash } = require('node:crypto');
 const { impronta } = require('./identitaMacchina');
 
 // Il server si dà 60 secondi: oltre, la risposta non arriva più e la coda riprova con lo stesso id.
