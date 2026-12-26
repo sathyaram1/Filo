@@ -60,12 +60,16 @@ export function scene({ poison = false } = {}) {
   return { base, origin, work };
 }
 
-/** I controlli di copie e segreti nella cartella `work`, come in un ramo vero: rimandi a quelli del repo, coi loro moduli. */
+/** Il controllo di copie e segreti nella cartella `work`, come in un ramo vero: un rimando a quello del repo, coi suoi moduli. */
 export function mettiControlli(work) {
   mkdirSync(resolve(work, 'scripts'), { recursive: true });
-  for (const f of ['copie-in-scena.mjs', 'segreti-in-scena.mjs']) {
-    writeFileSync(resolve(work, 'scripts', f), `import ${JSON.stringify(pathToFileURL(resolve(ROOT, 'scripts', f)).href)};\n`, 'utf8');
-  }
+  writeFileSync(resolve(work, 'scripts', 'copie-in-scena.mjs'), `import ${JSON.stringify(pathToFileURL(resolve(ROOT, 'scripts', 'copie-in-scena.mjs')).href)}; // --segreti\n`, 'utf8');
+}
+
+/** Lo stesso con una copia vera dei moduli, per romperne uno: in `work/scripts`, fuori da git. */
+export function mettiControlliVeri(work) {
+  for (const p of ['scripts/copie-in-scena.mjs', 'scripts/lib', 'src/shared/guardianoStatico.js']) cpSync(resolve(ROOT, p), resolve(work, p), { recursive: true });
+  writeFileSync(resolve(work, '.git', 'info', 'exclude'), '\n/scripts/\n/src/\n', { flag: 'a' });
 }
 
 export function togliScene() {
