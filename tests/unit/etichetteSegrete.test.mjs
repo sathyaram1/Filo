@@ -37,7 +37,7 @@ test('il gestore di password distingue la password dal codice della carta senza 
   assert.equal(r.pavimento, false, 'il gestore ha caricato il pavimento intero in una pagina');
 });
 
-test('il pavimento usa gli stessi nomi:quello che un campo chiama segreto, il testo lo toglie', () => {
+test('il pavimento usa gli stessi nomi: quello che un campo chiama segreto, il testo lo toglie', () => {
   const r = corri(`
     const P = require('./src/shared/pavimento.js');
     const testi = ['Password: Mima2024!', 'Passwort: Mima2024!', '暗号化キー: Mima2024!', 'Ключ сети: Mima2024!'];
