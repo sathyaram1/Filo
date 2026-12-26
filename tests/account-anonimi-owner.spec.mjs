@@ -1,5 +1,5 @@
 // Gestione → Utenti mostra gli account anonimi (#2067): quanti sono, quanti nati dentro le corse delle prove, e la
-// pulizia dei mai tornati senza portafoglio, che parte solo dopo un secondo sì e si ferma dal tasto. Server e identità
+// pulizia dei mai tornati senza posto, che parte solo dopo un secondo sì e si ferma dal tasto. Server e identità
 // sono un HTTP locale.
 
 import { createServer } from 'node:http';
