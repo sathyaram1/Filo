@@ -448,7 +448,7 @@ async function riassumiOra(incognito, ora) {
     s.giorni.push(conPrima({
       id: vecchie.length ? vecchie[0].id : id(), giorno, testo: riga, ore: ore.map((r) => r.id),
       fonti: [...new Set([...corrette, ...ore].flatMap((r) => r.fonti || []))],
-      ...(corrette.length ? { corretta: corrette[corrette.length - 1].corretta } : {}), ...(corrette.length && !corrette.some(oreVecchie) ? { oreGiuste: true } : {}),
+      ...(corrette.length ? { corretta: corrette[corrette.length - 1].corretta, ...statoOre(corrette.find(oreVecchie)) } : {}),
     }, vecchie));
     fatti++;
   }
