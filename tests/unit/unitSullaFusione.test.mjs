@@ -266,13 +266,13 @@ test('prova vera: il ramo che contiene main si prova lui, e un rosso si confront
   try {
     r.suMain(() => r.scrivi('tests/unit/valore.test.mjs', TEST_VALORE));
     const verde = r.ramo('claude/verde', () => r.scrivi('innocuo.txt', 'x\n'));
-    const v = provaUnitSullaFusione({ root: r.lavoro, punta: verde, scrivi: () => {}, ancheContenuto: true });
+    const v = provaUnitSullaFusione({ root: r.lavoro, punta: verde, scrivi: () => {} });
     assert.deepEqual([v.esito, v.contenuto], ['verde', true], JSON.stringify(v));
     pulita(r);
 
     const rompe = r.ramo('claude/rompe', () => r.scrivi('valore.txt', 'due\n'));
     const righe = [];
-    const p = provaUnitSullaFusione({ root: r.lavoro, punta: rompe, scrivi: (s) => righe.push(s), ancheContenuto: true });
+    const p = provaUnitSullaFusione({ root: r.lavoro, punta: rompe, scrivi: (s) => righe.push(s) });
     assert.equal(p.esito, 'rosso_sulla_fusione', JSON.stringify(p));
     assert.equal(p.contenuto, true);
     assert.deepEqual(p.rossi, ['tests/unit/valore.test.mjs › il valore è uno']);
@@ -282,7 +282,7 @@ test('prova vera: il ramo che contiene main si prova lui, e un rosso si confront
 
     r.suMain(() => r.scrivi('tests/unit/rotto.test.mjs', TEST_ROTTO));
     const innocuo = r.ramo('claude/innocuo', () => r.scrivi('altro.txt', 'y\n'));
-    const q = provaUnitSullaFusione({ root: r.lavoro, punta: innocuo, scrivi: () => {}, ancheContenuto: true });
+    const q = provaUnitSullaFusione({ root: r.lavoro, punta: innocuo, scrivi: () => {} });
     assert.deepEqual([q.esito, q.contenuto], ['rosso_anche_su_main', true], JSON.stringify(q));
     assert.doesNotMatch(testoProva(q), /si fonde/, 'qui non si sta fondendo niente');
     pulita(r);
