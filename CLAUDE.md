@@ -279,5 +279,5 @@ arrivati da main non girano: il resto lo prova GitHub al finish.
 
 Macchina a stati dei feedback: **`FEEDBACK-STATES.md`**; canale autenticato
 delle routine: **`docs/ROUTINE-AUTH-SPEC.md`**; pacchetti, una sessione per
-feedback e manutentore: **`SPEC-RIDISEGNO-LAVORO.md`**; ridisegno per il piano
-Max, chiuso: **`docs/SPEC-RIDISEGNO-MAX.md`**.
+feedback e manutentore: **`SPEC-RIDISEGNO-LAVORO.md`**; piano Max,
+chiuso: **`docs/SPEC-RIDISEGNO-MAX.md`**.
