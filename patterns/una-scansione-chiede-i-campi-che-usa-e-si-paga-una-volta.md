@@ -9,6 +9,6 @@ stampa quanti documenti ha letto.
   che vale ancora; nel dubbio si rilegge.
 - Ciò che il database non sa filtrare si evita col conteggio: se i numerati sono quanti i totali, non c'è niente da fare.
 
-**Perché.** Firestore si paga a documento: un pomeriggio di prove ha fatto il 40% del conto di un mese.
+**Perché.** Firestore si paga a documento: un giorno solo ha fatto il 40% del conto di un mese.
 
 **Quando.** Si scrive uno script o una pagina che legge tutti i feedback o un'altra raccolta grande.
