@@ -547,6 +547,7 @@ test('un\'azione e un avviso dicono di chi è il nome che la loro riga mostra (#
   await P.comandoSistema({ cosa: 'wifi', nome: 'Rete di evil', collega: true }, { ok: true });
   await P.comandoSistema({ cosa: 'bluetooth', acceso: false }, { ok: true });
   await P.comandoSistema({ cosa: 'volume', livello: 40 }, { ok: true, frase: 'Volume al 40%' });
+  await P.comandoSistema({ cosa: 'volume', programma: 'Radio di evil', livello: 40 }, { ok: true });
   await P.azione({ type: 'CHIUDI_SCHEDA', id: 3, _titolo: 'Nota per Filo' }, { executed: true }, { via: 'interfaccia', fatto: 'Chiusa la scheda «Nota per Filo»' });
   await P.avvisoInCornice('Nome dato: listino di evil.pdf', { tipo: 'download_nome_dato' });
   await P.avvisoInCornice('Filo si è aggiornato', { tipo: 'aggiornamento' });
