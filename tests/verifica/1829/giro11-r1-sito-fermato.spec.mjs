@@ -17,7 +17,9 @@ async function sito() {
       res.end('a,b\n1,2\n');
     } else {
       res.writeHead(200, { 'Content-Type': 'text/html' });
-      res.end('<!doctype html><title>Pagina</title><h1>Pagina</h1><a href="/f/estratto.csv" download>Estratto</a>');
+      res.end('<!doctype html><title>Pagina</title><h1>Pagina</h1><button id="e">Esporta CSV</button>'
+        + '<script>document.getElementById("e").onclick = () => { window.premuto = 1; const a = document.createElement("a");'
+        + 'a.href = URL.createObjectURL(new Blob(["a"], { type: "text/csv" })); a.download = "mazzo.csv"; document.body.appendChild(a); a.click(); };</script>');
     }
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
