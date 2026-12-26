@@ -1137,9 +1137,7 @@ registrato). Se la richiesta cade, il lavoro non resta fermo per sempre (#256, #
   (`viaLiberaSospesa`). Rimesso in coda con le stesse punte (dall'owner, o da chi smista
   la domanda chiudendola come guasto), senza un testo dell'owner che chieda altro e senza
   un guasto dichiarato nel frattempo da chi lo lavorava, la presa del lavoro lo riporta in
-  fila per la fusione senza un lavoratore, una volta sola per punta (#3836);
-- ogni richiesta lascia una riga nel registro delle prove in Gestione, con la via
-  (`azione` o `recupero`) e la prova con cui è partita, o che è partita senza.
+  attesa della fusione senza un lavoratore, una volta sola per punta (#3836).
 
 ### 6b. Storia: la riconciliazione dell'Action (smontata)
 
