@@ -609,16 +609,19 @@ export async function veglia({
         fermoMs: g.fermoMs, attesa: chiuso ? null : s.tracce && s.tracce.attesa, tracceViste: !!(s.tracce && s.tracce.viste), quadro, chiusoMs: chiuso ? s.chiusoMs : NaN,
         ultimo: ultimoStrumento(s.tracce), corsa: a.corsa || null, memoria: a.memoria || null,
       });
-      const r = rilascia(guasto, s.mio, quadro);
+      const r = rilascia(guasto, s.mio, quadro, ripresa);
       if (segnaFermata) segnaFermata({ ferma: false });
-      const esito = r && r.ok
-        ? 'biglietto rilasciato con un guasto dichiarato'
-        : `rilascio non riuscito (${(r && r.motivo) || 'motivo ignoto'}): battito spento, il biglietto scade da solo`;
-      const cosa = chiuso ? 'Worker chiuso senza rilasciare il biglietto' : `Worker fermo da ${minuti} minuti senza segni di vita`;
+      const inCoda = !!(ripresa && r && r.ok && r.ripresa);
+      const esito = !(r && r.ok)
+        ? `rilascio non riuscito (${(r && r.motivo) || 'motivo ignoto'}): battito spento, il biglietto scade da solo`
+        : inCoda ? 'biglietto rilasciato per la ripresa, il lavoro torna in coda' : 'biglietto rilasciato con un guasto dichiarato';
+      const cosa = chiuso ? 'Worker chiuso senza rilasciare il biglietto'
+        : ripartito ? 'Worker fermato da una ripartenza del contenitore' : `Worker fermo da ${minuti} minuti senza segni di vita`;
       return {
         uscita: USCITA_FERMO,
         guasto,
-        testo: `${cosa}: ${esito}. Chiudi il giro come dopo un guasto: non chiedere biglietti e non lanciare altri worker.`,
+        ...(ripresa ? { ripresa } : {}),
+        testo: `${cosa}: ${esito}. Chiudi il giro${inCoda ? '' : ' come dopo un guasto'}: non chiedere biglietti e non lanciare altri worker.`,
       };
     }
     if (adesso() + passo >= fine) {
