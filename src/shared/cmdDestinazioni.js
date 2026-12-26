@@ -137,7 +137,7 @@
   // Un argomento il cui testo lo dà la shell al lancio: può essere anche un'opzione, o un `--`.
   const calcolato = (t) => /[$`]|%\w+%/.test(String(t || ''));
 
-  // Il tar di Mac e Windows (BSD) smette di leggere opzioni al primo nome di file, quello di GNU no.
+  // Il tar di Mac e Windows è quello di BSD, ma al suo posto può esserci quello di GNU: si leggono tutti e due.
   const tarDiBsd = (prog, c) => prog === 'bsdtar' || (prog === 'tar' && (c.win ? stileDi(c) !== 'posix' : !!c.maiuscole));
   const TAR_CON_VALORE = ['add-file', 'after-date', 'blocking-factor', 'checkpoint-action', 'exclude', 'exclude-from', 'exclude-ignore',
     'exclude-ignore-recursive', 'exclude-tag', 'exclude-tag-all', 'exclude-tag-under', 'files-from', 'format', 'gid', 'gname', 'group', 'group-map', 'include',
