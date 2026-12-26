@@ -1380,7 +1380,7 @@
         bot.importCommanderId = r.importPending.commanderId || '';
       }
       Object.assign(cardsById, r.cards || {});
-      // La chat può aver calcolato pareri nuovi ("valuta il mazzo", §6.1):
+      // La chat può aver calcolato pareri nuovi ("valuta il mazzo"):
       // la cache di pagina si svuota così il prossimo hover legge dal main
       // i pareri freschi invece di mostrare quelli vecchi.
       opinionsByCard.clear();
