@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FORSE_SEGRETI, RIMEDIO_SEGRETO, elencoSegreti, segretiDaSpedire, segretiFra } from './segreti-nel-lavoro.mjs';
+import { ControlloRotto, FORSE_SEGRETI, RIMEDIO_SEGRETO, elencoSegreti, segretiDaSpedire, segretiFra } from './segreti-nel-lavoro.mjs';
 
 // Dati finti per le prove: l'unico posto del repo dove una copia è ammessa.
 export const CARTELLA_FINTI = 'tests/fixtures/';
