@@ -1,0 +1,185 @@
+package red.filo.app.comune.componenti
+
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import red.filo.app.AttivitaPrincipale
+import red.filo.app.comune.Bozza
+import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.CHIEDI_A_FILO
+import red.filo.app.comune.contratti.CosaNelFilo
+import red.filo.app.comune.contratti.CosaTrascinabile
+import red.filo.app.comune.contratti.Disfa
+import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.VoceDiMenu
+
+/** Cosa succede sotto il dito: tocco, pressione lunga, trascinamento sulla barra. Come si vedono lo dice src/screenshotTest. */
+@RunWith(AndroidJUnit4::class)
+class ComponentiTest {
+    @get:Rule
+    val schermo = createAndroidComposeRule<AttivitaPrincipale>()
+
+    private val bozza = Bozza()
+    private val fatti = mutableListOf<String>()
+    private val bussola = CosaTrascinabile("Bussola", Allegato.Testo("Bussola"))
+    private val menu = Menu("Bussola, tutta intera", "Sta fra le app", listOf(VoceDiMenu("Informazioni") { fatti += "informazioni" }), bussola)
+
+    private fun mostra(contenuto: @Composable () -> Unit) = schermo.runOnUiThread { schermo.activity.setContent { AmbienteFilo(bozza) { contenuto() } } }
+
+    /** Una riga in mezzo allo schermo e la barra in basso. */
+    private fun rigaEBarra(alVia: (() -> Unit)? = null) = mostra {
+        Column {
+            Spacer(Modifier.height(200.dp))
+            RigaDiTesto("Bussola", menu = menu, alVia = alVia) { fatti += "aperta" }
+            Spacer(Modifier.height(100.dp))
+            Barra(bozza, { fatti += "inviata" })
+        }
+    }
+
+    private fun nonCE(testo: String) = schermo.onNodeWithText(testo).assertDoesNotExist()
+
+    @Test
+    fun `un tocco apre, la pressione lunga dà il menu e non apre`() {
+        rigaEBarra()
+        schermo.onNodeWithText("Bussola").performClick()
+        assertEquals(listOf("aperta"), fatti)
+        schermo.onNodeWithText("Bussola").performTouchInput { longClick() }
+        listOf("Bussola, tutta intera", "Sta fra le app", "Informazioni", CHIEDI_A_FILO).forEach { schermo.onNodeWithText(it).assertIsDisplayed() }
+        schermo.onNodeWithText("Informazioni").performClick()
+        assertEquals(listOf("aperta", "informazioni"), fatti)
+        nonCE("Informazioni")
+    }
+
+    @Test
+    fun `il menu si chiude toccando fuori o tornando indietro, senza fare altro`() {
+        rigaEBarra()
+        val chiusure = listOf<() -> Unit>(
+            { schermo.onRoot().performTouchInput { click(Offset(5f, 5f)) } },
+            { schermo.runOnUiThread { schermo.activity.onBackPressedDispatcher.onBackPressed() } },
+        )
+        for (chiudi in chiusure) {
+            schermo.onNodeWithText("Bussola").performTouchInput { longClick() }
+            schermo.onNodeWithText("Informazioni").assertIsDisplayed()
+            chiudi()
+            nonCE("Informazioni")
+        }
+        assertEquals(emptyList<String>(), fatti)
+        assertEquals(false, schermo.activity.isFinishing)
+    }
+
+    private fun trascina(fino: Offset) = schermo.onNodeWithText("Bussola").performTouchInput {
+        down(center)
+        advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+        moveBy(Offset(0f, 30f))
+        moveBy(fino - Offset(0f, 30f))
+        up()
+    }
+
+    @Test
+    fun `lasciata sulla barra una cosa diventa l'argomento della domanda, altrove non succede niente`() {
+        rigaEBarra()
+        val riga = schermo.onNodeWithText("Bussola").fetchSemanticsNode().boundsInRoot
+        val barra = schermo.onNodeWithContentDescription(SCRIVI_A_FILO, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        trascina(Offset(0f, -riga.center.y + 5f))
+        assertEquals(Bozza.Contenuto(), bozza.contenuto.value)
+        trascina(barra.center - riga.center)
+        assertEquals(listOf(Allegato.Testo("Bussola")), bozza.contenuto.value.allegati)
+        nonCE("Informazioni")
+        assertEquals(emptyList<String>(), fatti)
+    }
+
+    @Test
+    fun `Chiedi a Filo fa come il trascinamento, e ciò che è allegato si toglie`() {
+        rigaEBarra()
+        schermo.onNodeWithText("Bussola").performTouchInput { longClick() }
+        schermo.onNodeWithText(CHIEDI_A_FILO).performClick()
+        assertEquals(listOf(Allegato.Testo("Bussola")), bozza.contenuto.value.allegati)
+        schermo.onNodeWithContentDescription("Togli Bussola").performClick()
+        assertEquals(Bozza.Contenuto(), bozza.contenuto.value)
+    }
+
+    @Test
+    fun `una riga spinta di lato va via, spinta poco resta`() {
+        rigaEBarra { fatti += "via" }
+        schermo.onNodeWithText("Bussola").performTouchInput { swipe(center, center + Offset(width * 0.2f, 0f), 200) }
+        schermo.waitForIdle()
+        assertEquals(emptyList<String>(), fatti)
+        schermo.onNodeWithText("Bussola").performTouchInput { swipe(center, center + Offset(width * 0.45f, 0f), 200) }
+        schermo.waitForIdle()
+        assertEquals(listOf("via"), fatti)
+    }
+
+    @Test
+    fun `nella barra si scrive, si invia col tasto e dalla tastiera, e vuota non invia`() {
+        rigaEBarra()
+        schermo.onNodeWithContentDescription("Invia").assertDoesNotExist()
+        schermo.onNode(hasSetTextAction()).performImeAction()
+        assertEquals(emptyList<String>(), fatti)
+        schermo.onNode(hasSetTextAction()).performTextInput("che ore sono")
+        assertEquals("che ore sono", bozza.contenuto.value.testo)
+        schermo.onNodeWithContentDescription("Invia").performClick()
+        schermo.onNode(hasSetTextAction()).performImeAction()
+        assertEquals(listOf("inviata", "inviata"), fatti)
+        schermo.runOnUiThread { bozza.prendi() }
+        schermo.onNodeWithText(SCRIVI_A_FILO).assertIsDisplayed()
+        schermo.runOnUiThread { bozza.scrivi("rimessa") }
+        schermo.onNodeWithText("rimessa").assertIsDisplayed()
+    }
+
+    @Test
+    fun `un'azione del filo si annulla dal suo tasto, e annullata non lo ha più`() {
+        var cosa by mutableStateOf<CosaNelFilo>(CosaNelFilo.Azione("Luce accesa in cucina", Disfa("accendi_luce", "cucina")))
+        mostra { MessaggioDelFilo(cosa, Modifier.padding(top = 100.dp), alAnnulla = { fatti += "annulla" }) { fatti += "apre" } }
+        schermo.onNodeWithText("Annulla").performClick()
+        schermo.onNodeWithText("Luce accesa in cucina").performClick()
+        assertEquals(listOf("annulla", "apre"), fatti)
+        schermo.runOnUiThread { cosa = (cosa as CosaNelFilo.Azione).copy(annullata = true) }
+        nonCE("Annulla")
+        schermo.onNodeWithText("Annullata").assertIsDisplayed()
+    }
+
+    @Test
+    fun `un gruppo si apre e si richiude, e dice quante righe non mostra`() {
+        mostra { MessaggioDelFilo(CosaNelFilo.Gruppo("4 notifiche", 4, listOf("Posta: due nuove", "Meteo"))) }
+        nonCE("Meteo")
+        schermo.onNodeWithText("4 notifiche").performClick()
+        schermo.onNodeWithText("Meteo").assertIsDisplayed()
+        schermo.onNodeWithText("e altre 2").assertIsDisplayed()
+        schermo.onNodeWithText("4 notifiche").performClick()
+        nonCE("Meteo")
+    }
+
+    @Test
+    fun `un'icona senza immagine tiene il posto con l'iniziale`() {
+        mostra { IconaColNome("bussola", icona = null, menu = menu) { fatti += "aperta" } }
+        schermo.onNodeWithText("bussola").performClick()
+        assertEquals(listOf("aperta"), fatti)
+    }
+}
