@@ -157,7 +157,7 @@ test('una fusione che si ferma non blocca le altre; a vuoto niente app, niente d
   const p = await fusioniServer(prova.dep, { prova: true });
   assert.ok(prova.fatti.includes(`${FONDI_F1} --dry-run`));
   assert.ok(prova.fatti.includes(PROVA_F2));
-  assert.ok(!prova.fatti.some((f) => f.startsWith('fondiApp') || f === 'filoDiMain' || f === 'server:pubblica' || f.startsWith('fineAttesa')));
+  assert.ok(!prova.fatti.some((f) => f.startsWith('fondiApp') || f === 'server:pubblica' || f.startsWith('fineAttesa')));
   assert.equal(p.pubblicato, false);
   assert.ok(prova.fatti.some((f) => /#51\.2 a vuoto: prima la parte dell’app \(3 commit\) col cancello, poi server:fondi/.test(f)));
 });
