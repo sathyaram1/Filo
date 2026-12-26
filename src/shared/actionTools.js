@@ -731,6 +731,30 @@
     return t ? `${t.via[0]}(${t.via[1]})` : String(type || '');
   }
 
+  // I campi obbligatori che a un'azione mancano, detti al modello; null se ci sono tutti.
+  function cosaManca(type, campi) {
+    const senza = (k) => campi[k] === undefined || campi[k] === null;
+    const manca = (TOOLS[type].required || []).filter(senza);
+    if (manca.length) return `per ${chiamata(type)} manca ${manca.join(', ')}`;
+    const unoDi = TOOLS[type].unoDi || [];
+    return unoDi.length && unoDi.every(senza) ? `per ${chiamata(type)} serve almeno uno fra ${unoDi.join(', ')}` : null;
+  }
+
+  // Un'azione coi soli campi del suo strumento → { azione } o { errore }. Gli esecutori capiscono anche nomi alternativi
+  // («value» per «valore»): chi controlla un campo prima di eseguire passa da qui, o l'esecutore ne legge un altro.
+  function allaLettera(action) {
+    const type = String((action && action.type) || '').toUpperCase();
+    if (!Object.hasOwn(TOOLS, type)) return { errore: 'questa azione non c\'è' };
+    const campi = {};
+    for (const [k, sch] of Object.entries(valore(TOOLS[type].properties, {}) || {})) {
+      if (!Object.hasOwn(action, k) || action[k] == null) continue;
+      if (sch.type === 'string' && typeof action[k] === 'object') return { errore: `«${k}» va scritto come testo` };
+      campi[k] = action[k];
+    }
+    const errore = cosaManca(type, campi);
+    return errore ? { errore } : { azione: { ...campi, type, ...(action._callId ? { _callId: action._callId } : {}) } };
+  }
+
   // Lo strumento generale e l'azione → il tipo eseguito. Un nome di tipo (le storie di prima, le prove) vale ancora.
   // Ogni voce porta `_callId` e, se gli argomenti non si leggono o non bastano, `_argsError`: l'azione non si esegue e
   // l'errore torna al modello come esito, così riprova invece di tacere.
