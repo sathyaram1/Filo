@@ -504,7 +504,8 @@
     if (SPIEGAZIONE_RE.test(normalizzaDomanda(text))) return true;
     const titoli = titoliDi();
     // «è» diventa «ɛ»: senza accento sarebbe la congiunzione che divide le parti.
-    const norm = normalizzaDomanda(normalize(text).replace(/(^|[^a-zà-ÿ])(?:è|é|e')(?![a-zà-ÿ0-9])/g, '$1ɛ'));
+    const norm = normalizzaDomanda(normalize(text).replace(/(^|[^a-zà-ÿ])(?:è|é|e')(?![a-zà-ÿ0-9])/g, '$1ɛ'))
+      .replace(RESTO_DELL_ORA_RE, ' ').replace(/(?<=\d) ?\+ ?(?=\d)/g, '+');
     const eComando = (t) => {
       const s = t.replace(/ɛ/g, 'e');
       const sapere = s.search(VUOLE_SAPERE_RE);
