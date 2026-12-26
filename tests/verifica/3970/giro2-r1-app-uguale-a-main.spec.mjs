@@ -41,7 +41,7 @@ function controlli({ app }) {
     git(lavoro, 'checkout', '-q', '-b', RAMO);
     symlinkSync(MODULI, join(lavoro, 'node_modules'), 'junction');
     appendFileSync(join(lavoro, '.git', 'info', 'exclude'), `\nnode_modules\n${MARCATORE_WORKER}\n`);
-    writeFileSync(join(lavoro, MARCATORE_WORKER), JSON.stringify({ principale: casa }));
+    scrivi(lavoro, MARCATORE_WORKER, JSON.stringify({ principale: casa }));
     if (app) { scrivi(lavoro, 'nota.txt', '1\n'); salva(lavoro, 'parte app'); }
 
     git(server, 'init', '-q', '-b', 'main');
