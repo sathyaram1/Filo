@@ -367,7 +367,7 @@ async function leggiDavvero(input, { domanda = '', wc = null, incognito = false,
   };
   const s = await dip.impostazioni();
   const modo = globalThis.SN_CONST.modoCommentiTutti(s && s.commentiTutti && s.commentiTutti.modo);
-  if (modo === 'spento') return { ...vuoto, errore: 'spento', dettaglio: 'la raccolta di tutti i commenti è spenta nelle Preferenze' };
+  if (modo === MODI().SPENTO) return { ...vuoto, errore: 'spento', dettaglio: 'la raccolta di tutti i commenti è spenta nelle Preferenze' };
   const n = PageRead.normalizzaUrl(vuoto.pageRead);
   if (n.errore) return { ...vuoto, errore: n.errore, dettaglio: n.errore === 'schema' ? 'non è una pagina web' : 'indirizzo non valido' };
   const url = n.url;
