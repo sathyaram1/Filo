@@ -21,9 +21,10 @@ function titoloDi(voce) {
 /** Ciò che il modello legge per scegliere: tutte quelle che si ritirano, poi le ultime altre. PURA. */
 function perScegliere(voci) {
   const riga = (v) => ({ id: v.num ? `#${senzaCancelletto(v.num)}` : v.id, titolo: titoloDi(v), quando: v.creataIl, stato: v.stato, siRitira: v.siRitira });
-  const altre = voci.filter((v) => !v.siRitira);
+  const recenti = [...voci].sort((a, b) => String(b.creataIl).localeCompare(String(a.creataIl)));
+  const altre = recenti.filter((v) => !v.siRitira);
   return {
-    segnalazioni: [...voci.filter((v) => v.siRitira), ...altre.slice(0, ALTRE_MAX)].map(riga),
+    segnalazioni: [...recenti.filter((v) => v.siRitira), ...altre.slice(0, ALTRE_MAX)].map(riga),
     ...(altre.length > ALTRE_MAX ? { fuori: altre.length - ALTRE_MAX } : {}),
   };
 }
