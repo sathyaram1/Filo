@@ -697,7 +697,7 @@ export function serverCtx(bucket, fromServer, diff = '') {
 }
 
 async function finalizeBucket(bucket, fromServer) {
-  // Il ruolo `idle` non esiste più (docs/SPEC-RIDISEGNO-MAX.md §12): coda vuota o
+  // Il ruolo `idle` non esiste più: coda vuota o
   // interruttore spento sono un exit 2 alla richiesta di biglietto, PRIMA che
   // un worker venga spawnato. Qui arrivano solo buste con un lavoro dentro.
 
