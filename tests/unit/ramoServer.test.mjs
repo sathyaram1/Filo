@@ -374,16 +374,12 @@ async function fondi(sc, radice, primaDelServer = () => {}, argv = [RAMO, '--fee
       env: {}, radice, funzioni: join(sc.server, 'functions'), bearer: 'finto', base: FIRESTORE_BASE, ramiAperti: () => [],
       // Un lavoro locale di prima del registro dei rami (#1159): vale la verifica, come qui si prova.
       lavoroDelRamo: async () => ({ ok: true, registro: false, lavoroFidato: false, attesa: '' }),
-      registraMain: async () => ({ outcome: 'registrato' }),
       log: (x) => righe.push(String(x)), err: (x) => righe.push(String(x)),
-      lancia: (_cartella, args) => {
+      chiediAlCancello: async ({ sha }) => {
         primaDelServer();
-        passati.push(args[0]);
-        // Come lo strumento vero: origin/… e refs/heads/… valgono il ramo.
-        const ramo = args[0].replace(/^refs\/heads\//, '').replace(/^(refs\/remotes\/)?origin\//, '');
-        g(sc.server, 'fetch', '-q', 'origin');
-        g(sc.server, 'push', '-q', 'origin', `${g(sc.server, 'rev-parse', `refs/remotes/origin/${ramo}`)}:refs/heads/main`);
-        return 0;
+        passati.push(sha);
+        g(sc.srvOrigin, 'update-ref', 'refs/heads/main', sha);
+        return { outcome: 'merged', sha };
       },
     });
     return { k, passati, testo: righe.join('\n') };
