@@ -1,5 +1,5 @@
-// Giro 6 di #1762: le etichette d'indirizzo più comuni in Italia («Indirizzo e numero civico», «Prov.», «C.A.P.») e la
-// regione chiesta accanto alla provincia. Il sito non dichiara il tipo dei campi (niente autocomplete).
+// Giro 6 di #1762: le etichette d'indirizzo più comuni in Italia («Indirizzo e numero civico», «Prov.», «C.A.P.»).
+// Il sito non dichiara il tipo dei campi (niente autocomplete).
 import { test, expect } from '../../fixtures/electron.mjs';
 import { riempi, righe, salvate } from '../../helpers/cassaforte.mjs';
 
