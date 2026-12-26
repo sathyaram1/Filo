@@ -135,7 +135,7 @@ test('una riga spostata dal correttore nello stesso file, fuori da un conflitto,
   assert.equal(r.ok, true, r.errore);
   assert.deepEqual(r.conflitti, [], 'nessun conflitto con main');
   assert.deepEqual(r.file, ['a.js']);
-  assert.deepEqual(R.giroDopoRiallineamento(r.file, { conflitti: r.conflitti }), { giro: 'pieno', codice: ['a.js'] });
+  assert.deepEqual(R.giroDopoRiallineamento(r.file), { giro: 'pieno', codice: ['a.js'] });
   // Lo stesso riallineamento senza lo spostamento è pulito.
   commit(dir, 'rimesso a posto', { 'a.js': conControllo(5) });
   assert.deepEqual(fileRiscritti(dir, { prima }).file, []);
