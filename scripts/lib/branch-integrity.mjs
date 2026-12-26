@@ -1,7 +1,6 @@
 // branch-integrity.mjs — l'integrità del ramo su cui lavorano le routine.
 //
-// PERCHÉ ESISTE (spec: docs/ROUTINE-BRANCH-INTEGRITY.md)
-//   Fino al 2026-08-07 il branch su cui un'istanza doveva lavorare era solo una
+// PERCHÉ ESISTE//   Fino al 2026-08-07 il branch su cui un'istanza doveva lavorare era solo una
 //   FRASE nel file-ruolo ("fai `git checkout <branch>`"). Niente lo imponeva e
 //   niente lo verificava: il 24 luglio un verifier ha giudicato `main` invece
 //   del branch del lavoro, ha bocciato una feature completa, e la ri-scrittura
