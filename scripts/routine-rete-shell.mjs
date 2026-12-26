@@ -362,7 +362,8 @@ class Lettore {
         this.i += 2;
       } else { fine += c; this.i += 1; }
     }
-    if (this.i === da || s[da] === '#') dubbio('delimitatore');
+    // Con `<<-` bash confronta la riga anche prima di toglierle i tabulatori. Una forma così rara non si legge: conta come rete.
+    if (this.i === da || s[da] === '#' || fine.includes('\t')) dubbio('delimitatore');
     return { cmd, tab, fine, quotato, ctx: sotto(ctx) };
   }
 
