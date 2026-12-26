@@ -1,6 +1,6 @@
 // L'hook di auto-commit NON fa atterrare niente su `main` da solo: ogni ramo resta sul suo (è il trasporto del
 // lavoro), e a `main` si arriva solo dal server (`npm run finish` in locale, il cancello del server per le routine).
-// Git vero in una sandbox. Spec: docs/ROUTINE-BRANCH-INTEGRITY.md §Via 1.
+// Git vero in una sandbox.
 
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
