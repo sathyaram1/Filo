@@ -1,8 +1,6 @@
 // Le pause delle voci, i perché dei giri e i segnali nel quadro del manutentore, come li manda il server (#2488, #2770,
 // #2995.1). Solo testo, niente chiamate; un testo lungo si accorcia dicendolo. Prove in tests/unit/manutentore.test.mjs.
 
-import { rigaFusioni } from './manutentore-fusioni.mjs';
-
 const unaRiga = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
 const DETTAGLIO_PAUSA_MAX = 600;
 const ERRORE_CREAZIONE_MAX = 1000;
