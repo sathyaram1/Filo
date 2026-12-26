@@ -249,15 +249,14 @@
   // Un archivio arrivato da fuori, estratto: quello che ne esce è dello stesso autore. Senza una cartella di
   // destinazione la cartella col nome dell'archivio, quella che quasi ogni archivio porta dentro.
   function estrattoDa(prog, parole, c) {
-    const e = P.leggiEstrazione(prog, parole.slice(1), c);
-    if (!e) return [];
-    const { archivio, dest } = e;
-    const pa = archivio ? posto(archivio, c) : null;
-    const da = pa && arrivato(pa.assoluto, c);
-    if (!da) return [];
-    const nome = String(pa.assoluto).split(/[\\/]/).pop().replace(/\.(?:tar\.(?:gz|bz2|xz|zst)|t[gbx]z|tar|zip|7z|rar)$/i, '');
-    const pd = posto(dest || nome, c);
-    return pd ? [{ percorso: pd.assoluto, autore: da.autore, cartella: true }] : [];
+    return P.leggiEstrazioni(prog, parole.slice(1), c).flatMap(({ archivio, dest }) => {
+      const pa = archivio ? posto(archivio, c) : null;
+      const da = pa && arrivato(pa.assoluto, c);
+      if (!da) return [];
+      const nome = String(pa.assoluto).split(/[\\/]/).pop().replace(/\.(?:tar\.(?:gz|bz2|xz|zst)|t[gbx]z|tar|zip|7z|rar)$/i, '');
+      const pd = posto(dest || nome, c);
+      return pd ? [{ percorso: pd.assoluto, autore: da.autore, cartella: true }] : [];
+    });
   }
 
   // I file che un comando spedisce: curl, wget, scp, rsync, Invoke-WebRequest.
