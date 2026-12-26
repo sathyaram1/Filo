@@ -60,7 +60,7 @@ const RISPOSTA_FRA_LE_NOTE = 'Il testo che hai scritto insieme a queste chiamate
 // tolto e rimesso la stessa sveglia per 17 giri (#3760).
 const RESTA_ALTRO = '[Queste azioni sono già riuscite: non rifarle, non annullarle e non verificarle. Rileggi il messaggio dell\'utente: se chiede '
   + 'anche altro, fallo o rispondi adesso; se una parte non la puoi fare, dillo. Se non manca niente, chiudi con una frase breve, senza altre azioni.]';
-const doveStaIlTesto =(giro) => (giro && giro.risposta ? ` ${NON_RIPETERE_LA_RISPOSTA}` : '');
+const doveStaIlTesto = (giro) => (giro && giro.risposta ? ` ${NON_RIPETERE_LA_RISPOSTA}` : '');
 const unisciTesti = (parti) => parti.map((t) => String(t || '').trim()).filter(Boolean).join('\n\n');
 // L'esito al modello di un'azione che il tetto ha tagliato a metà degli argomenti.
 const ARGOMENTI_TAGLIATI = 'la tua risposta ha raggiunto la lunghezza massima mentre scrivevi gli argomenti di questa azione; '
