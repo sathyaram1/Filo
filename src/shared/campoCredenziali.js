@@ -199,7 +199,7 @@
     if (tag === 'input') {
       const a = C ? C.tipoDiAccesso(c, host) : '';
       if (a) return { tipo: a, certo: true, ...chi };
-      if (dicePassword(leggibili)) return daPassword();
+      if (dicePassword(scritte)) return daPassword();
     }
     if (SOLO_CHI.test(tutto)) return { ...no, ...chi };
     const carta = trova(CARTA, nomi) || trova(CARTA, tutto);
