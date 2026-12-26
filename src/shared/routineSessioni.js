@@ -6,7 +6,6 @@
   'use strict';
 
   // `manutentoreAcceso`: il pacemaker accende il manutentore (SPEC-MANUTENTORE § 4) solo se l'owner l'ha acceso.
-  // `unitWindows`: la parte Windows degli unit al cancello di fusione (#2225); il server la manda alla corsa.
   // `fila*` e `giro*`: la fila e il giro di lettura (SPEC-FILA § 2-3, #3033, #3042), coi valori di partenza in
   // SN_FB_TRANSITIONS.FILA_CONFIG.
   const CHIAVI = Object.freeze(['maxSessions', 'priorityAccount', 'accountAOff', 'accountBOff', 'manutentoreAcceso', 'riservatiOff', 'riservatiTetto', 'unitWindows',
