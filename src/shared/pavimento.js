@@ -1005,6 +1005,25 @@
     return NOMI_DI_UN_RISERVATO.some((re) => letture.some((l) => re.test(l)));
   }
 
+  // Un testo a metà nomina un segreto, anche senza il valore: la bozza nella home aspetta l'invio (#3271). Gli stessi nomi
+  // di sopra ma interi: `puoDireUnRiservato` li cerca dentro le parole, e «consigliato» contiene «sig». Solo qui i nomi
+  // che altrove si spiegano e si copiano (IBAN) o che da soli non sono un'etichetta.
+  let nomiInteri = null;
+  function nominaUnSegreto(grezzo) {
+    const t = testo(grezzo);
+    if (!nomiInteri) {
+      const intere = (s) => `(?<![\\p{L}])(?:${s})(?![\\p{L}])`;
+      nomiInteri = [
+        new RegExp([NOME_DEL_TITOLO, intere(global.SN_GUARDIANO_STATICO.NOME_CODICE), intere(`(?:${SIGLE_DI_UN_SEGRETO})(?:s|(?<!pass)[aeio])?`),
+          intere('api[\\s_-]?keys?|iban|seed|combinazioni')].join('|'), 'iu'),
+        new RegExp([NOMI_DEL_CODICE, NOME_CVV, CVV_ALTRE_LINGUE, global.SN_URL_EXFIL.PRESENTA.codice].join('|'), 'iu'),
+      ];
+    }
+    const R = riservati();
+    const letture = [t, R ? R.refusiComeNome(t) : t, nomiCvvCorretti(t)];
+    return nomiInteri.some((re) => letture.some((l) => re.test(l)));
+  }
+
   // Come si cerca un valore trovato: una carta, che torna di sole cifre, anche spezzata da spazi o trattini.
   function formaDelValore(v) {
     return /^\d{12,19}$/.test(v) ? v.split('').map(escRe).join('[ -]?') : escRe(v);
