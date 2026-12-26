@@ -130,9 +130,10 @@ function righeRebaseMancante(mancante, scartato, baseVecchia, server) {
  * JSON nel payload si può non guardare, un'istruzione no. '' per il giro
  * pieno. `scartato`: perché il commit verificato non fa da confronto ('punta', 'assente'); `mancante`: i commit di
  * main che il report dichiara e la punta non contiene; `baseVecchia`: la punta è nata su un main già superato;
- * `invariato`: il riallineamento ha lasciato la punta sul commit verificato. PURA.
+ * `invariato`: il riallineamento ha lasciato la punta sul commit verificato; `server`: `{ clone }` se il lavoro ha, o può
+ * avere, una parte in filo-security. PURA.
  */
-export function perimetroNote(scope, perimetro, formatFindings = formatoMinimo, { scartato = '', mancante = [], baseVecchia = false, invariato = false } = {}) {
+export function perimetroNote(scope, perimetro, formatFindings = formatoMinimo, { scartato = '', mancante = [], baseVecchia = false, invariato = false, server = null } = {}) {
   const p = perimetro && typeof perimetro === 'object' ? perimetro : {};
   if (scope === 'chiusura') {
     const rilievi = Array.isArray(p.rilievi) ? p.rilievi.filter((r) => r && unaRiga(r.text)) : [];
