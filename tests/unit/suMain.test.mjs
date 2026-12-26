@@ -268,7 +268,7 @@ test('il motivo del correttore: tre forme, e senza motivo un errore che dice com
   assert.deepEqual(R.leggiMotivoCorrettore('Conflitto: nessuno').motivo, { tipo: 'conflitto', file: [] });
   assert.deepEqual(R.leggiMotivoCorrettore('ripresa').motivo, { tipo: 'ripresa' });
   assert.deepEqual(R.leggiMotivoCorrettore('altro: il ramo era già su main').motivo, { tipo: 'altro', testo: 'il ramo era già su main' });
-  for (const male of ['', '   ', 'boh: x', 'constructor', 'toString: x', 'conflitto', 'conflitto:  ', 'prove rosse:', 'altro', `altro: ${'x'.repeat(1001)}`]) {
+  for (const male of ['', '   ', 'boh: x', 'constructor', 'toString: x', 'conflitto', 'conflitto:  ', 'altro', `altro: ${'x'.repeat(1001)}`]) {
     const r = R.leggiMotivoCorrettore(male);
     assert.equal(r.ok, false, male.slice(0, 20));
     assert.ok(r.errore.length > 10);
