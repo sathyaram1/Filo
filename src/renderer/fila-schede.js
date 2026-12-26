@@ -1,6 +1,5 @@
 // La fila delle schede: nomi, icone, larghezze e gesti, una volta sola per la barra della finestra (shell.js) e per la
 // fila che scende a schermo intero (fila-schermo-intero.js, #2097). Non parla col main: i gesti li esegue chi la crea.
-// Regole: patterns/la-fila-delle-schede-e-una-sola-anche-a-schermo-intero.md
 
 (function (g) {
   'use strict';
