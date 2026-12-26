@@ -283,7 +283,8 @@
       const u = String(f.src || '');
       if (!/^https?:/i.test(u) || NON_COMMENTI.test(u) || L.vicinoSopra(f, (p) => p.tagName === 'FORM')) continue;
       const r = f.getBoundingClientRect();
-      if (SERVIZI.test(u) || (r.width >= 200 && r.height >= 100 && L.vicinoSopra(f, L.contenitore))) out.add(u);
+      if (r.width < 200 || r.height < 100) continue;
+      if (SERVIZI.test(u) || L.vicinoSopra(f, L.contenitore)) out.add(u);
     }
     return [...out].slice(0, RIQUADRI);
   }
