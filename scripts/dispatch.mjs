@@ -36,7 +36,7 @@
 //   - INTERRUTTORE MASTER (`config/routines.enabled`): lo guarda il preflight
 //     (prima del setup) e lo applica il server (niente biglietti nuovi da
 //     spento). Un biglietto già emesso si porta a termine: il feedback in
-//     corso finisce e viene consegnato, mai troncato (SPEC §6).
+//     corso finisce e viene consegnato, mai troncato.
 //
 // INTEGRITÀ DEL RAMO (2026-08-07, docs/ROUTINE-BRANCH-INTEGRITY.md)
 //   dispatch non si limita a DIRE su quale branch lavorare: ci mette lui
