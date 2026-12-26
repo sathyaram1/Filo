@@ -68,7 +68,8 @@ fun MessaggioDelFilo(
                 if (cosa.annullata) BasicText("Annullata", style = Tema.testoTenue)
                 if (cosa.disfa != null && !cosa.annullata) {
                     Box(
-                        Modifier.clip(RoundedCornerShape(Tema.raggio)).premibile(alTocco = alAnnulla)
+                        // Il respiro attorno alla parola esce nel margine: la parola finisce dove finisce «Annullata».
+                        Modifier.offset(x = 8.dp).clip(RoundedCornerShape(Tema.raggio)).premibile(alTocco = alAnnulla)
                             .defaultMinSize(Tema.polpastrello, Tema.polpastrello).padding(horizontal = 8.dp),
                         contentAlignment = Alignment.Center,
                     ) { BasicText("Annulla", style = Tema.testoComando) }
