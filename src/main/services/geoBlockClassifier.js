@@ -141,7 +141,7 @@ function parseClassification(raw) {
   return best || CLASSES.ERRORE_GENERICO;
 }
 
-// Questo modulo NON agisce: dice cosa la classe ABILITA, le regole d'azione sono il §5.
+// Questo modulo NON agisce: dice cosa la classe ABILITA, le regole d'azione sono in geoBlockRules.js.
 // Vincolo chiave: bot_block non deve MAI provocare un retry via datacenter, brucia l'IP.
 function routeForClass(cls) {
   switch (cls) {
