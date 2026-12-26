@@ -7,6 +7,7 @@ import { randomBytes } from 'node:crypto';
 import { appendFileSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, git, mettiControlliVeri, remoto, scene, stdinEdit, togliScene } from '../../helpers/scenaHook.mjs';
+import { installaControlloSpedizione } from '../../../scripts/lib/copie-di-dati.mjs';
 
 const RAMO = 'worker/prova';
 test.afterAll(togliScene);
