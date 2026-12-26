@@ -39,8 +39,8 @@ esito(uno.c === 0 && uno.r.includes('feedback: 230 toccati, su 231 documenti') &
 const f0 = await chiama('GET', `${radice(VECCHIO)}/feedback/f0`);
 esito(f0.fields.createdAt.timestampValue === f0.createTime && f0.fields.updatedAt.timestampValue === '2026-01-02T00:00:00Z' && f0.fields.text.stringValue === 't0',
   'date: createdAt è la data di Google, il resto del documento non cambia', JSON.stringify(f0));
-const due = await giraDate(['scrivi']);
-esito(due.r[0].startsWith('feedback: 0 toccati') && due.r[1].startsWith('paths/*/entries: 0 toccati'), 'date: alla seconda corsa zero', due.r.join(' | '));
+const due = await giraDate(['--scrivi']);
+esito(due.r.includes('feedback: 0 toccati, su 231 documenti') && due.r.includes('paths: 0 toccati, su 1 documenti'), 'date: alla seconda corsa zero', due.r.join(' | '));
 
 const clienteDi = (p) => conta.clienteFirestore({ progetto: p, token: async () => 'owner', base: BASE });
 const conteggio = async (p) => { const c = clienteDi(p); return { ...await conta.contaRaccolte(c, { quanti: 100 }), prossimoFeedback: await c.prossimoFeedback() }; };
