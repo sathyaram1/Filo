@@ -375,6 +375,7 @@ function inGiro(incognito, fn) {
 // Un modello che risponde senza farsi leggere non si richiama a ogni giro.
 const PROVE_ORE = 3;
 const oreVecchie = (g) => !!(g && g.corretta && !g.oreGiuste);
+const statoOre = (v) => (v ? { daCorreggere: v.daCorreggere, prove: v.prove } : { oreGiuste: true });
 async function correggiOre(incognito) {
   const s = await stato(incognito);
   if (typeof _dip.chiama !== 'function') return;
