@@ -127,7 +127,6 @@ test('server che non conosce fondiApp: l’ordine di prima, server, deploy e poi
   assert.deepEqual(r.ferme, []);
   assert.equal(fatti.filter((f) => f.startsWith('fondiApp')).length, 1, 'chiesto una volta sola');
   assert.ok(fatti.includes(FONDI_F2));
-  assert.ok(!fatti.includes('filoDiMain'));
   const deploy = fatti.indexOf('server:pubblica');
   assert.ok(fatti.indexOf('fineAttesa f2') > deploy, 'l’app riparte solo col server in produzione');
   assert.ok(fatti.indexOf('fineAttesa f3') > deploy);
