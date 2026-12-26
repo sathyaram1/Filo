@@ -964,26 +964,13 @@ async function main() {
     // 1. Logica pura — veloce, nessuna finestra che si apre.
     corsa.fase('controlli di logica');
     console.log(`\n▸ ${testoMemoria(letturaMemoria())}`);
-    // #3357: l'esito di questo commit, per la critica che la verifica registra; quello di un lancio prima non vale più.
-    segnaUnitDelRamo(ROOT, shaProvato);
-    if (run(process.execPath, [join(albero.dir, 'scripts', 'run-unit-tests.mjs')], 'Controlli di logica', undefined, albero.dir)) {
-      segnaUnitDelRamo(ROOT, shaProvato, null);
-    } else {
-      if (lontane) {
-        segnaUnitDelRamo(ROOT, shaProvato, null);
-        rossiQui = true;
-        console.log('\n▸ Controlli di logica non verdi sul tuo PC: li giudica la prova su GitHub, che li rifà sulla fusione con main');
-      } else {
-        console.log('\n▸ Controlli di logica rossi sul ramo da solo: prima di giudicarli li provo come arriverebbero su main');
-        const puntaProvata = shaProvato;
-        const prova = provaUnitSullaFusione({ root: ROOT, punta: puntaProvata, ancheContenuto: true });
-        provaDelRamo = { prova, punta: puntaProvata };
-        segnaUnitDelRamo(ROOT, puntaProvata, prova);
-        const esito = esitoUnitDelRamo({ checkOnly, prova });
-        (esito.rosso ? console.error : console.log)(`\n${esito.messaggio}`);
-        if (esito.ferma) process.exit(1);
-        unitRossi = esito.rosso;
-      }
+    if (!run(process.execPath, [join(albero.dir, 'scripts', 'run-unit-tests.mjs')], 'Controlli di logica', undefined, albero.dir)) {
+      if (!lontane) console.log('\n▸ Controlli di logica rossi sul ramo da solo: prima di giudicarli li provo come arriverebbero su main');
+      const prova = lontane ? { delRamo: true } : provaUnitSullaFusione({ root: ROOT, punta: shaProvato });
+      const esito = esitoUnitDelRamo({ checkOnly, prova });
+      (esito.rosso ? console.error : console.log)(`\n${esito.messaggio}`);
+      if (esito.ferma) process.exit(1);
+      unitRossi = esito.rosso;
     }
     if (senzaSchermo) {
       console.error(`\n✗ ${senzaSchermo}${unitRossi ? '\n  Rossi anche i controlli di logica, più sopra.' : ''}`);
