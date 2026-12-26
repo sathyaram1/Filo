@@ -283,7 +283,7 @@ test('un testo non riconosciuto più lungo del riassunto, o di un turno, dice do
 const schedaYoutube = ({ pagina, caricati = [] }) => ({
   isDestroyed: () => false, getURL: () => VIDEO,
   executeJavaScriptInIsolatedWorld: async (_mondo, [{ code }]) => (code.includes('SN_COMMENTI_PAGINA')
-    ? { commenti: caricati, titolo: 'Il pane', totale: '60 commenti' } : pagina()),
+    ? { commenti: caricati, titolo: 'Il pane', totale: '60 commenti', dove: VIDEO } : pagina()),
 });
 
 test('se le richieste dalla pagina di YouTube falliscono si riprova senza gli accessi', async () => {
