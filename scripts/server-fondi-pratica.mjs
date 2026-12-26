@@ -457,10 +457,8 @@ export async function esegui(argv, deps = {}) {
       : chiude
         ? `si chiuderebbe con «${testoFine(a.ramo, '')}»`
         : `resterebbe aperta: manca la parte ${NOME_PARTE.app}, ${chiudeApp}${ramiApp.length ? '' : `. Se il lavoro sta solo sul server: ${soloComando}`}`;
-    // La prova guarda lo stesso sha che fonderebbe la fusione vera, non la punta del ramo.
-    const fissate = { lancia, fissa: deps.fissa || ramoFisso, log, err };
     if (a.dryRun) {
-      const k = lanciaFissato(cartella, a.ramo, daFondere, figlio, { ...fissate, prova: true });
+      log(`PROVA: chiederei al cancello di portare ${ramoServer.sha.slice(0, 9)} di ${a.ramo} su main di filo-security.`);
       log(tardiva
         ? `PROVA: la pratica ${chi} non si riapre e, a fusione riuscita, ${dopo}.`
         : riapertaDa
