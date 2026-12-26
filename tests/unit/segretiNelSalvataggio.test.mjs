@@ -39,13 +39,27 @@ const CHIAVI = () => ({
   slack: aCaso('xoxb-', 50),
   gitlab: aCaso('glpat-', 20),
   jwt: `eyJ${aCaso('', 40)}.eyJ${aCaso('', 90)}.${aCaso('', 43)}`,
+  tavily: aCaso('tvly-dev-', 32),
+  stripe: aCaso('sk_live_', 24),
+  'stripe di prova': aCaso('sk_test_', 24),
+  'bot Telegram': `${aCaso('', 10, '2468')}:AA${aCaso('', 33)}`,
 });
-const pem = () => generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' });
+const RSA = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey;
+const pem = () => RSA.export({ type: 'pkcs8', format: 'pem' });
+const righe64 = (n) => Array.from({ length: n }, () => aCaso('', 64)).join('\n');
+const PRIVATE = {
+  pkcs8: pem,
+  'RSA cifrata nel formato tradizionale': () => RSA.export({ type: 'pkcs1', format: 'pem', cipher: 'aes-256-cbc', passphrase: 'x' }),
+  PGP: () => `-----BEGIN PGP ${'PRIVATE'} KEY BLOCK-----\n\n${righe64(12)}\n=${aCaso('', 4)}\n-----END PGP ${'PRIVATE'} KEY BLOCK-----\n`,
+  PuTTY: () => `Private-Lines: 14\n${righe64(14)}\nPrivate-MAC: x\n`,
+  'Ed25519 su una riga, senza intestazione': () => generateKeyPairSync('ed25519').privateKey.export({ type: 'pkcs8', format: 'der' }).toString('base64'),
+  'EC su una riga, senza intestazione': () => generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ type: 'pkcs8', format: 'der' }).toString('base64'),
+};
 
-function ramo() {
+function ramo(controlli = mettiControlli) {
   const s = scene();
   git(s.work, ['checkout', '-q', '-b', RAMO]);
-  mettiControlli(s.work);
+  controlli(s.work);
   const ticket = biglietto();
   appendFileSync(join(s.work, '.git', 'info', 'exclude'), '\n.claude/routine-ticket.json\n.claude/routine-beat-hook.stamp\n.claude/biglietti/\n');
   writeFileSync(join(s.work, '.claude', 'routine-ticket.json'), JSON.stringify({ ticket, since: new Date().toISOString() }));
