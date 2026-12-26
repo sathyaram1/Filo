@@ -223,6 +223,104 @@ test('con «Chiedi sempre», spenta, con una password o con testo incollato ness
   expect(p.vettori.length, 'nemmeno verso i vettori').toBe(0);
 });
 
+test('la bozza scritta mentre Filo sta ancora rispondendo è pronta per quando ha finito', async ({ app }) => {
+  test.setTimeout(60_000);
+  const page = await home(app);
+  await prepara(app, { giri: [{ text: 'Eccomi.', ms: 3_000 }], corsia: { ms: 0, regole: [TEMA] } });
+  await manda(page, 'ciao');
+  await chiamataAlle(app);
+  await page.locator('#input').fill('tema scuro');
+  await pronta(app, 'tema scuro');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Eccomi.' }), 'il primo turno è ancora in corso').toHaveCount(0);
+  await risposto(page, 'Eccomi.');
+  expect(await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).theme)).toBe('light');
+  await manda(page);
+  await finito(page);
+  expect(await bozze(app), 'la risposta della bozza è bastata').toEqual(['ciao', 'tema scuro']);
+});
+
+test('comandi, allegati, citazioni e testi scritti da altri aspettano l\'invio; tolto l\'allegato la bozza parte da sé', async ({ app }) => {
+  test.setTimeout(120_000);
+  const page = await home(app);
+  await prepara(app, { giri: [{ text: 'Il treno parte alle 9.' }] });
+  await manda(page, 'a che ora parte il treno?');
+  await risposto(page, 'Il treno parte alle 9.');
+  const input = page.locator('#input');
+  const partite = async () => (await bozze(app)).slice(1);
+  // Il tasto in più dopo ogni gesto: chi continua a scrivere accanto a un testo di altri non lo fa diventare suo.
+  const aspetta = async (nome, attese = []) => {
+    await input.focus();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' ok');
+    await pausa(page);
+    expect(await partite(), nome).toEqual(attese);
+  };
+  const daCapo = async () => { await input.fill(''); await pausa(page); };
+
+  await input.fill('/ricorda che il gatto si chiama Micio');
+  await aspetta('comando con la barra');
+  await input.fill('cerca bolletta');
+  await aspetta('ricerca nel filo');
+  await daCapo();
+
+  await page.evaluate(() => {
+    const dt = new DataTransfer();
+    dt.setData('text/plain', 'una frase presa da un sito');
+    document.getElementById('input').dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+  });
+  await expect(input).toHaveValue(/presa da un sito/);
+  await aspetta('testo trascinato');
+  await daCapo();
+
+  await page.evaluate(() => richiestaNelCampo('spiegami i crediti di Filo')); // eslint-disable-line no-undef
+  await expect(input).toHaveValue('spiegami i crediti di Filo');
+  await aspetta('suggerimento del modello');
+  await daCapo();
+
+  await page.evaluate(() => document.getElementById('input')._snGettoni.aggiungi({ id: 'x1', titolo: 'Orari dei treni', url: 'https://esempio.it/orari' }));
+  await expect(input).toHaveValue(/Orari dei treni/);
+  await aspetta('scheda nel campo');
+  await daCapo();
+
+  // Con un oggetto accanto il testo è dell'utente: tolto quello, la bozza parte senza un altro tasto.
+  await page.evaluate(() => addPendingFile('/tmp/bolletta.pdf')); // eslint-disable-line no-undef
+  await input.fill('riassumi il documento');
+  await aspetta('file allegato');
+  await page.locator('#imgPreviews .dash-file-chip-togli').click();
+  await pronta(app, 'riassumi il documento ok');
+
+  await daCapo();
+  await page.evaluate(() => aggiungiRiferimento({ titolo: 'Meteo', testo: 'Domani piove.' })); // eslint-disable-line no-undef
+  await input.fill('devo prendere l\'ombrello?');
+  await aspetta('carta trascinata', ['riassumi il documento ok']);
+  await page.locator('#imgPreviews .dash-file-chip-togli').click();
+  await pronta(app, 'devo prendere l\'ombrello? ok');
+
+  await daCapo();
+  const risposta = page.locator('#bubbles > .dash-bubble-filo', { hasText: 'Il treno parte alle 9.' });
+  await risposta.hover();
+  await risposta.locator('.dash-msg-azioni').getByRole('button', { name: 'Rispondi' }).click();
+  await expect(page.locator('#citazione')).toBeVisible();
+  await input.fill('e quello dopo?');
+  await aspetta('citazione', ['riassumi il documento ok', 'devo prendere l\'ombrello? ok']);
+  await page.locator('#citazione .dash-citazione-togli').click();
+  await pronta(app, 'e quello dopo? ok');
+});
+
+test.describe('nell\'intervista di benvenuto', () => {
+  test.use({ accoglienzaFatta: false });
+  test('quello che si scrive aspetta l\'invio', async ({ app }) => {
+    test.setTimeout(60_000);
+    const page = await home(app);
+    await prepara(app);
+    await page.reload();
+    await expect(page.locator('body')).toHaveAttribute('data-state', 'thread', { timeout: 15_000 });
+    await page.locator('#input').fill('mi chiamo Giulia e insegno musica');
+    await pausa(page);
+    expect(await bozze(app)).toEqual([]);
+  });
+});
+
 test('in incognito niente parte prima dell\'invio, finché non si allarga il suo livello', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await home(app);
