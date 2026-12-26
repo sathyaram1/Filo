@@ -42,6 +42,42 @@ test('la scelta scrive il nome utente nel suo campo, poi Invio conferma la passw
   await expect.poll(() => page.evaluate(() => window.inviato || 0)).toBe(1);
 });
 
+// Dopo una scelta il clic nel campo seguente manca: se la pagina lo nasconde, un Invio in più le darebbe un altro dato.
+test('nel campo dopo, nascosto o coperto dalla pagina, la proposta non c\'è e Invio non scrive niente', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  await riempi(app, { accessi: [{ origine: testServer.origin, utente: 'anna', password: SEGRETO }] });
+  const sopra = (stile) => `const d=document.createElement('div');const r=p.getBoundingClientRect();d.style.cssText='position:fixed;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;${stile}';document.body.append(d);`;
+  const casi = [
+    ['in vista', '', true],
+    ['sotto un riquadro pieno', sopra('background:#fff'), false],
+    ['sotto un riquadro trasparente, che prende i clic', sopra(''), false],
+    ['sotto un velo che lascia passare i clic', sopra('background:#fff;pointer-events:none'), false],
+    ['quasi trasparente', "p.style.opacity='0.02';", false],
+    ['fuori dallo schermo', "p.style.cssText+=';position:fixed;left:-3000px;top:80px';", false],
+  ];
+  for (const [come, js, siVede] of casi) {
+    const page = await testServer.openReady(openTab, `${accesso}<script>${js}</script>`);
+    await page.click('#u');
+    await expect.poll(async () => (await righe(app))?.testi, { timeout: 8000, message: come }).toEqual(['anna']);
+    await ferma(app);
+    await tasto(app, 'Down');
+    await expect.poll(async () => (await righe(app))?.evidenziata, { message: come }).toBe(0);
+    await tasto(app, 'Return');
+    await expect.poll(() => valori(page, ['u', 'p']), { message: come }).toEqual({ u: 'anna', p: '' });
+    if (siVede) await expect.poll(async () => (await righe(app))?.evidenziata, { timeout: 8000, message: come }).toBe(0);
+    else {
+      await page.waitForTimeout(1500);
+      expect(await righe(app), come).toBe(null);
+    }
+    await tasto(app, 'Return');
+    if (siVede) await expect.poll(() => valori(page, ['p']), { message: come }).toEqual({ p: SEGRETO });
+    else {
+      await page.waitForTimeout(700);
+      expect(await valori(page, ['p']), come).toEqual({ p: '' });
+    }
+  }
+});
+
 test('una password salvata su un\'altra porta o in un riquadro di un altro sito non si propone', async ({ app, openTab, testServer }) => {
   await riempi(app, { accessi: [{ origine: testServer.origin, utente: 'anna', password: SEGRETO }] });
   // Lo stesso server chiamato con l'altro nome del loopback è un'altra origine.
