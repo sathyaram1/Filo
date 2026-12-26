@@ -1041,7 +1041,8 @@
     // il main lo nega in incognito, sulle pagine che i livelli di privacy tengono a casa e oltre il tetto per scheda.
     PRECARICO_STATO: 'precarico_stato',             // {} → { ok, visibili, giudizio, motivo, pagina }
     // #1986 — il link su cui il mouse è fermo: il main ne costruisce la pagina nascosta. `url` vuoto: la butta.
-    PRECARICO_PAGINA: 'precarico_pagina',           // { url } → { ok, motivo }
+    // `clic`: l'utente ha cliccato quel link (true), o con quel clic sta partendo un modulo (false).
+    PRECARICO_PAGINA: 'precarico_pagina',           // { url, clic? } → { ok, motivo }
     PRECARICO_GIUDICA: 'precarico_giudica',         // { links: [{ url, testo }] } → { ok, giudizi: ['pagina'|'azione'|null], motivo }
 
     // === Pubblicità dei video da saltare (#737, src/content/adSkip.js) ===
