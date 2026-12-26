@@ -149,29 +149,6 @@ export function uniscaElenchiNellAlbero({ git, dir, mainSha, punta, conflitto = 
   return { ok: true, elenchi };
 }
 
-/** Quanto era profondo il clone, per il registro del server (#958). PURA. */
-function campoStoria(s) {
-  if (!s || typeof s !== 'object') return {};
-  if (!s.superficiale) return { storia: { superficiale: false } };
-  return { storia: { superficiale: true, approfondito: Math.max(0, Math.floor(Number(s.approfondito) || 0)), intera: s.intera === true } };
-}
-
-const UNIT_DIR_REL = 'tests/unit';
-const sfuggi = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/**
- * Gli unit che un ramo può rompere, per la prova veloce (su Windows al cancello, #2225): i file di test che il ramo
- * cambia e quelli che nominano un file che cambia (modulo, aiuto, documento letto da una sentinella). PURA.
- * `cambiati` e `tutti` relativi alla radice con le barre normali; `leggi(rel)` il testo di un test.
- */
-export function unitToccati({ cambiati = [], tutti = [], leggi = () => '' } = {}) {
-  const cambiatiSet = new Set(cambiati.map((f) => String(f).replace(/\\/g, '/')));
-  const nomi = [...new Set([...cambiatiSet].filter((f) => !tutti.includes(f)).map((f) => f.split('/').pop()).filter(Boolean))];
-  // Il nome intero e non un pezzo: `a.js` non deve scegliere ogni test che nomina `data.js`.
-  const cerca = nomi.length ? new RegExp(`(?:^|[^\\w.-])(?:${nomi.map(sfuggi).join('|')})(?![\\w.-])`) : null;
-  return tutti.filter((t) => cambiatiSet.has(t) || (cerca && cerca.test(String(leggi(t) || '')))).sort();
-}
-
 /** La riga che dice cosa la prova ha fatto del registro delle novità. PURA. */
 export function testoNovita(n) {
   const quante = n.righe === 1 ? 'una riga del ramo' : `${n.righe} righe del ramo`;
