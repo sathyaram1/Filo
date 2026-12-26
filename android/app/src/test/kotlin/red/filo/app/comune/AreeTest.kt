@@ -50,7 +50,7 @@ class AreeTest {
 
     @Test
     fun `un'area aggiunta all'elenco porta la sua fonte, la sua azione e la sua proposta`() = runTest {
-        val servizi = ServiziFinti(app, AREE + AreaDiProva)
+        val servizi = ServiziFinti(app, listOf(AreaDiProva))
         servizi.aree.avvia()
         assertEquals(1, AreaDiProva.partita)
 
