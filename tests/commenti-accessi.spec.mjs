@@ -53,7 +53,10 @@ test('un riquadro di un altro sito non legge la pagina che lo ospita; la pagina 
   const page = await openTab(`${siti.blog}/conto`);
   await expect.poll(() => page.frames().filter((f) => /annuncio|entra/.test(f.url())).length).toBe(2);
   for (const nome of ['/entra', '/annuncio']) {
-    const r = await chiedi(app, page, page.frames().find((f) => f.url().endsWith(nome)));
+    const frame = page.frames().find((f) => f.url().endsWith(nome));
+    // In un riquadro Filo si monta quando ci si passa sopra.
+    await frame.locator('p').click();
+    const r = await chiedi(app, page, frame);
     expect(r.error, nome).toBe('forbidden');
     expect(JSON.stringify(r)).not.toContain('4711');
   }
