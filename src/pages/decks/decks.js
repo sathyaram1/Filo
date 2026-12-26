@@ -1476,7 +1476,7 @@
   // "Aggiungi tutte al mazzo" (§11.2): merge in un colpo solo di tutte le
   // carte riconosciute dall'import via chat (rispettando la qty per riga) +
   // il commander candidato, MA SOLO se il mazzo non ne ha già uno (mai
-  // sovrascrivere una scelta esistente senza un'azione dedicata, §8.4).
+  // sovrascrivere una scelta esistente senza un'azione dedicata).
   function importEntries(m) {
     return (m.cardIds || [])
       .filter((id) => id !== m.importCommanderId)
