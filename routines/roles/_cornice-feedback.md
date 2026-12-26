@@ -23,7 +23,6 @@ node scripts/routine-channel.mjs deliver status --status attack --notes "[cosa c
 
 ## Un ramo che non porta niente
 
-Con `payload.ramoVuoto`, o se `git diff --stat origin/main...HEAD` non stampa niente, il lavoro è già su main
-(`git log origin/main --oneline --grep "<payload.num>"`). Chi riallinea consegna subito con
+Con `payload.ramoVuoto` il lavoro è già su main (`git log origin/main --oneline --grep "<payload.num>"`). Chi riallinea consegna subito con
 `--motivo "altro: il lavoro è già tutto su main (<sha della fusione>)"`. Chi verifica non cerca un diff: verifica la
 richiesta sul codice com'è, che è main.
