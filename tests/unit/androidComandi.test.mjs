@@ -1,4 +1,4 @@
-// android:test, android:costruisci e android:prova-telefono: girano senza rete, escono rossi quando Gradle è rosso, e
+// android:test, :immagini, :costruisci e :prova-telefono: girano senza rete, escono rossi quando Gradle è rosso, e
 // dicono cosa manca (#3121). I comandi sono quelli veri; Java, adb e il resto stanno in tests/helpers/androidFinto.mjs.
 
 import '../helpers/senzaSessione.mjs';
