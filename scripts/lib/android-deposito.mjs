@@ -37,7 +37,7 @@ export function previsti(xml, sistema = process.platform, processore = process.a
   const file = [];
   for (const [, gruppo, nome, versione, dentro] of String(xml).matchAll(/<component group="([^"]*)" name="([^"]*)" version="([^"]*)">([\s\S]*?)<\/component>/g)) {
     for (const [, nomeFile, impronte] of dentro.matchAll(/<artifact name="([^"]*)">([\s\S]*?)<\/artifact>/g)) {
-      if (!diUnAltroSistema(nomeFile, sistema)) file.push({ gruppo, nome, versione, file: nomeFile, sha: [...impronte.matchAll(/value="([0-9a-f]{64})"/g)].map((m) => m[1]) });
+      if (!diUnAltroSistema(nomeFile, sistema, processore)) file.push({ gruppo, nome, versione, file: nomeFile, sha: [...impronte.matchAll(/value="([0-9a-f]{64})"/g)].map((m) => m[1]) });
     }
   }
   return file;
