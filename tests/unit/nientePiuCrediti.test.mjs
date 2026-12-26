@@ -34,9 +34,14 @@ const ECCEZIONI = {
   'src/pages/manage/manage.html': DELLE_ROUTINE,
 };
 
+// Il vecchio conto detto con altre parole. Restano il conto in banca dell'utente e quello della sua chiave OpenRouter.
+const CONTO = /(?<![\w\-="'.#[/])(?:sald[oi]|portafogli[oa]?)(?![\w\-])/i;
+const ALTRI_CONTI = /saldo contabile|il saldo della chiave|come il saldo o il testo di una mail/gi;
+
 /** Parla dei crediti tolti: quelli «delle routine» esistono ancora, e si nominano così. PURA. */
 function parlaDiCrediti(testo, nome) {
-  return CREDITI.test(testo.replace(/crediti delle routine/gi, '')) && !(ECCEZIONI[nome] || []).includes(testo);
+  const t = testo.replace(/crediti delle routine/gi, '').replace(ALTRI_CONTI, '');
+  return (CREDITI.test(t) || CONTO.test(t)) && !(ECCEZIONI[nome] || []).includes(testo);
 }
 
 function* file(dir) {
