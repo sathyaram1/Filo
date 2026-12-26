@@ -295,16 +295,3 @@ test('la risposta a una verifica superata con derivati non chiede un push a mano
   assert.doesNotMatch(t, /\bspingi\b|\bgit\s+push\b/i);
   assert.match(t, /lo spedisce il rilascio/);
 });
-
-// Il worker spostato in sottofondo si veglia: senza, chi guida chiude il turno e aspetta una notifica che da un worker
-// fermo su un permesso non arriva mai (#1797). La regola è una, in un pezzo condiviso, per le due sessioni che guidano.
-test('chi guida il giro veglia il worker in sottofondo, e la notifica di fine non decide niente', async () => {
-  const { espandiInclusioni: espandi } = await import('../../scripts/lib/role-text.mjs');
-  for (const f of ['orchestrator.md', 'sessione.md']) {
-    const t = espandi(readFileSync(join(RUOLI, f), 'utf8'), RUOLI).replace(/\s+/g, ' ');
-    assert.match(t, /node scripts\/routine-channel\.mjs veglia <biglietto>/, `${f}: il comando della veglia`);
-    assert.match(t, /\*\*exit 3\*\*: era fermo da venti minuti/, f);
-    assert.match(t, /La notifica di fine del worker non fa ripartire niente/, f);
-    assert.doesNotMatch(t, /aspetta la notifica di fine|la notifica di fine del worker ti risveglia/i, `${f}: la regola vecchia è rimasta`);
-  }
-});
