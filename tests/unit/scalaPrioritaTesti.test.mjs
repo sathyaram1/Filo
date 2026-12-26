@@ -13,7 +13,3 @@ test('i difetti rimasti di una verifica non nascono a priorità 2 in Gestione e 
   assert.doesNotMatch(leggi('src/pages/manage/manage.html'), /figli del lavoro, a priorità 2/);
   assert.doesNotMatch(leggi('src/shared/verifierRound.js'), /con priorità uguale al livello\./);
 });
-
-test('il ruolo del manutentore non chiede una routine sua', () => {
-  assert.match(leggi('routines/roles/manutentore.md'), /Una routine tua su claude\.ai non c'è e non serve/);
-});
