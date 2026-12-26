@@ -450,7 +450,7 @@ test('#1497: la richiesta di un ramo del server lo dice, e il sì racconta che l
   await btn.click();
   await btn.click();
   const status = page.locator('#mgMergeApprovalsOrphans .sn-mac-status');
-  await expect(status).toContainText(/Approvata: il server riprende/, { timeout: 8_000 });
+  await expect(status).toContainText(/Approvata: il server porta il lavoro su main/, { timeout: 8_000 });
   await expect(status).not.toContainText(/inatteso|nessuna fusione/i);
   await page.locator('#mgMergeApprovalsOrphans .sn-mac').first().screenshot({ path: 'tests/.shots/merge-approvals-server-1497-dopo.png' }).catch(() => {});
 });
