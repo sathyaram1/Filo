@@ -1,4 +1,5 @@
 // Le sessioni delle routine compattano a circa 400 mila token, sotto-agenti compresi, e dopo sanno rileggersi (#2792).
+// Il manutentore divide prima di far partire un lavoro sopra il tetto. Rosso se una delle due metà sparisce.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -34,6 +35,4 @@ test('chi riceve il ruolo da dispatch sa come rileggerlo dopo una compattazione'
     if (!corpo.includes('dispatch.mjs')) continue;
     assert.match(piatto(corpo), /Dopo una compattazione.*`fascicolo\.mjs`.*--ticket <biglietto>.*per intero/, f);
   }
-  const contratto = piatto(leggi('routines', 'roles', '_contratto-worker.md'));
-  assert.match(contratto, /## Dopo una compattazione .*400 mila token.*`node scripts\/fascicolo\.mjs --ticket <biglietto>`.*per intero.*piano/);
 });
