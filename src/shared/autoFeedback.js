@@ -473,7 +473,7 @@
       return !!prima && (azioneIn(prima, titoli) || nominaSolo(prima, titoli));
     };
     // «…, se è possibile» è cortesia qui come in una richiesta: da sola non richiama il modello.
-    const cortesia = (t) => nonChiede(t) ||!senzaCortesia(t.replace(/ɛ/g, 'e')).trim();
+    const cortesia = (t) => nonChiede(t) || !senzaCortesia(t.replace(/ɛ/g, 'e')).trim();
     const frasi = norm.split(/(?<=[.!?;])\s+|\n+/).map((f) => f.replace(/[.!?;\s]+$/, '').trim()).filter((f) => /[\p{L}\p{N}]/u.test(f) && !cortesia(f));
     const inParti = frasi.map((f) => f.split(/[,:]\s+|,(?=[a-z])|\s+(?:e|ed|ma|poi|pero|anzi|invece|quindi|infine|inoltre|&|\+)\s+/).map((p) => p.trim()).filter((p) => /[\p{L}\p{N}]/u.test(p))
       .map((p) => ({ p, comando: eComando(p), parole: VUOLE_PAROLE_RE.test(p) })));
