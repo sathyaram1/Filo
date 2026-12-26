@@ -83,6 +83,7 @@
       // mai): si persiste come le altre, così l'avviso sopravvive a un riavvio.
       rinuncia: !!it.rinuncia, motivoRinuncia: it.motivoRinuncia || '',
       attesaAccesso: !!it.attesaAccesso, avvisatoAccesso: it.avvisatoAccesso || '',
+      ...(it.ritiro ? { ritiro: it.ritiro } : {}),
     };
   }
 
