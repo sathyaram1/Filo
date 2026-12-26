@@ -460,7 +460,10 @@
 
     function applicaScheda(el, d) {
       const id = el.dataset.id;
-      const classi = ['tab', ...(d.attiva ? ['active'] : []), ...d.classi].join(' ');
+      // I segni ridotti li decide la misura della fila, e un ridisegno senza misura (l'audio) li tiene: tornando tutti
+      // toglievano il nome alla scheda dietro, e con lui la X che ci sta sopra (#1688.1).
+      const stretti = el.classList.contains('segni-stretti') ? ['segni-stretti'] : [];
+      const classi = ['tab', ...(d.attiva ? ['active'] : []), ...d.classi, ...stretti].join(' ');
       if (el.className !== classi) el.className = classi;
       if (d.anteprima) {
         el.dataset.anteprima = id;
