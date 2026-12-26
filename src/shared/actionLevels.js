@@ -1497,8 +1497,9 @@
       dove: 'Le righe della memoria le può togliere l\'utente, una per una, nel quaderno delle memorie (filo://quaderno/quaderno.html); '
         + 'le interviste di benvenuto conservate, con la × accanto a ciascuna in Preferenze (filo://preferences/preferences.html).',
       describe: () => 'Eliminare DEFINITIVAMENTE tutta la memoria di Filo: '
-        + 'profilo utente, preferenze apprese, lezioni non ancora salvate e interviste di benvenuto conservate. '
-        + 'Filo ripartirà senza ricordare nulla di te.',
+        + 'profilo utente, preferenze apprese, lezioni non ancora salvate, il diario delle tue giornate e interviste di benvenuto conservate, '
+        + 'comprese le righe nascoste. Filo ripartirà senza ricordare nulla di te. '
+        + 'Le conversazioni restano nella home, e Filo può ancora cercarci dentro finché non le cancelli.',
       // A cosa fatta, la ricevuta: senza, il bottone confermato ripeteva la domanda («Eliminare…»).
       describeDone: () => 'Memoria di Filo cancellata: profilo utente, preferenze apprese, lezioni e interviste di benvenuto',
     },
