@@ -11,8 +11,8 @@ const RicordiFilo = require('./ricordiFilo');
 const VALE_MS = 10 * 60 * 1000;
 
 // Una bozza è un testo a metà: «la password è» non ha ancora il valore che `segretiInUscita` cerca, e «fam» è già parte
-// di quello che viene dopo. Basta il nome di un segreto, un numero lungo o una parola mista per aspettare l'invio.
-const ALTRI_NOMI = /(?<![\p{L}])(?:password|passwd|pwd|parola\s+d['’]ordine|pin|puk|otp|2fa|cvv2?|cvc2?|iban|tokens?|secret|segret[oaie]|codic[ei]|codes?|chiav[ei]|(?:api[\s_-]?)?keys?|credenziali|passphrase|seed)(?![\p{L}])/iu;
+// di quello che viene dopo. Basta il nome di un segreto, un numero lungo o una parola mista per aspettare l'invio. I nomi
+// stanno nel pavimento, con quelli che oscurano i dati riservati: qui niente elenchi.
 const NUMERO_LUNGO = /\d(?:[\s.\-]?\d){5,}/;
 const PAROLA_MISTA = /(?=[^\s/.]*\p{L})(?=[^\s/.]*\d)[^\s/.]{8,}/u;
 function sembraSegreto(testo) {
