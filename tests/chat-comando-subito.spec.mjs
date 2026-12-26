@@ -151,6 +151,27 @@ test('corsia spenta: il timer chiesto dal modello della chat parte senza conferm
   expect(v.famiglie[0], 'al modello che dice le famiglie arriva solo il messaggio').not.toMatch(/Milan|bottarga/);
 });
 
+// #3760 — due frasi che la regola sulle parole legge al contrario: a decidere è il classificatore.
+test('quante cose hai chiesto lo dice la corsia: la seconda non resta indietro, e un comando solo non costa una chiamata in più', async ({ app }) => {
+  test.setTimeout(90_000);
+  const page = await home(app);
+  const unTimer = { toolCalls: [chiama('t1', 'TIMER', { secondi: 600 })] };
+  await prepara(app, { giri: [unTimer, { text: 'E YouTube non riesco ad aprirlo.' }], corsia: { famiglie: ['promemoria'], cose: 2 } });
+  await chiedi(page, 'set a timer for 10 minutes and open youtube');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'E YouTube non riesco' })).toBeVisible({ timeout: 15_000 });
+  const v = await visto(app);
+  expect(v.chat).toHaveLength(2);
+  expect(v.chat[1]).toContain('Queste azioni sono già riuscite');
+
+  await prepara(app, { giri: [unTimer, { text: 'giro di troppo' }], corsia: { famiglie: ['promemoria'], cose: 1 } });
+  await chiedi(page, 'timer 10 minuti pasta e fagioli');
+  await expect.poll(() => timer(app), { timeout: 15_000 }).toBe(2);
+  await finito(page);
+  await expect(page.locator('#sendBtn')).toBeVisible();
+  expect((await visto(app)).chat).toHaveLength(1);
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'giro di troppo' })).toHaveCount(0);
+});
+
 test('meno di otto scambi vecchi e nessun classificatore: i «10 minuti» della bottarga non tornano in mente', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await home(app);
