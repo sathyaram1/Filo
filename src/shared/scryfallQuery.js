@@ -156,7 +156,7 @@
       // Mana prodotto (terre, rock, dork) per le statistiche. Sempre array (vuoto = non
       // produce): `undefined` marca le entry di cache vecchio schema da rifare.
       producedMana: Array.isArray(api.produced_mana) ? api.produced_mana.map(String) : [],
-      // Testo Oracle per i giudizi LLM (§7, §6). Sempre stringa; `undefined` = cache vecchia.
+      // Testo Oracle per i giudizi LLM. Sempre stringa; `undefined` = cache vecchia.
       oracleText: String(oracleText || ''),
       // Forza e costituzione ('' se non è una creatura): il giudice della ricerca (§4.1) le deve vedere per
       // criteri come «creature con forza 4 o più».
