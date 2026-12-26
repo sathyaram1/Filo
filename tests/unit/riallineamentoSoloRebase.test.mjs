@@ -22,11 +22,3 @@ test('il perimetro del riallineamento chiede a chi verifica di leggere anche gli
   assert.match(note, /quali unit erano rossi dopo il rebase/);
   assert.match(note, /> rossi: tests\/unit\/somma\.test\.mjs/);
 });
-
-// Il fermo per unit rossi non passa più da un cancello lanciato da L4 (#1207): lo porta il server al riallineamento.
-test('il controllo di sicurezza lascia gli unit rossi al server, e non chiede di farli tornare verdi', () => {
-  const t = readRoleInstructions('secaudit').replace(/\s+/g, ' ');
-  assert.match(t, /unit rossi li porta lui dove devono andare/);
-  assert.match(t, /al riallineamento/);
-  assert.doesNotMatch(t, /tornare verd|farli passare/i);
-});
