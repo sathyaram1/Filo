@@ -1070,14 +1070,7 @@ test('emit halt: il testo consegnato chiede la domanda di fine sessione PRIMA de
   assert.ok(domanda > -1, 'halt riceve la domanda di fine sessione');
   assert.ok(rilascio > -1, 'e il rilascio col guasto');
   assert.ok(domanda < rilascio, 'la domanda viene prima: a biglietto rilasciato non si può più chiedere');
-  assert.match(t.replace(/\s+/g, ' '), /Se la domanda non arriva \(exit diverso da 0\), rilascia e basta/);
-  assert.ok(!t.includes('Contratto comune dei worker') && !/<!--\s*includi:/.test(t), 'del contratto solo la domanda, e niente richiami rimasti');
-  // Un testo solo per due destinatari: i ruoli lavoranti la ricevono dal contratto, uguale.
-  const nw = readRoleInstructions('new-work');
-  assert.ok(nw.includes('Contratto comune dei worker') && !/<!--\s*includi:/.test(nw));
-  const pezzo = (s) => s.slice(s.indexOf('- la domanda di fine sessione'), s.indexOf('rilascia e basta;'));
-  assert.ok(pezzo(t).length > 100);
-  assert.equal(pezzo(nw), pezzo(t));
+  assert.ok(!t.includes('Contratto comune dei worker') && !/<!--\s*includi:/.test(t), 'niente contratto, e niente richiami rimasti');
 });
 
 test('i file-ruolo del repo esistono e non sono stub (orchestrator compreso)', () => {
