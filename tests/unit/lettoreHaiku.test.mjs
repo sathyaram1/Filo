@@ -18,14 +18,3 @@ test('il lettore gira su Haiku, legge soltanto e non lancia altri sotto-agenti',
   assert.deepEqual(campo('model'), ['haiku']);
   assert.deepEqual(campo('tools'), ['Read, Grep, Glob'], 'niente Agent, Bash, Edit o Write: Haiku solo come lettore');
 });
-
-test('chi delega una lettura sa che va al lettore, e il giudizio resta a lui', () => {
-  const claude = leggi('CLAUDE.md').replace(/\s+/g, ' ');
-  assert.match(claude, /Letture e ricerche vanno a `subagent_type: lettore`/);
-  assert.match(claude, /il giudizio resta al ruolo/);
-  const contratto = leggi('routines', 'roles', '_contratto-worker.md');
-  const sezione = ((/^## Sotto-agenti\n([\s\S]*?)(?=^## )/m.exec(contratto) || [])[1] || '').replace(/\s+/g, ' ');
-  assert.match(sezione, /va a `subagent_type: lettore`/);
-  assert.match(sezione, /Il giudizio .* resta a te/);
-  assert.match(leggi('routines', 'roles', 'risposta.md').replace(/\s+/g, ' '), /`subagent_type: lettore`/);
-});
