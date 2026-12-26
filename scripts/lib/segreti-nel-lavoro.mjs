@@ -107,25 +107,39 @@ function regole(root) {
     }
     return viste.get(riga);
   };
-  return { biglietti: bigliettiNoti(root), giaPubblica };
+  // Il biglietto è un testo noto: si cerca anche quando le forme delle chiavi non si leggono.
+  const r = { biglietti: bigliettiNoti(root), giaPubblica, forme: [], rotto: '' };
+  try { r.forme = formeChiave(); } catch (e) {
+    r.rotto = `il controllo dei segreti non legge le forme delle chiavi in src/shared/guardianoStatico.js (${e.message}). Rimesso a posto quel file, il ramo parte al salvataggio dopo`;
+  }
+  return r;
 }
+const oRotto = (r, trovati) => {
+  if (r.rotto && !trovati.length) throw new ControlloRotto(r.rotto);
+  return trovati;
+};
 
-// Il diff si legge intero una volta; file per file solo quando c'è qualcosa da attribuire.
+const nomi = (root, comando) => [...new Set(git(root, [...comando, '--name-only', '-z', '--diff-filter=d']).split('\0').map((f) => f.replace(/^\n+/, '')).filter(Boolean))];
+
+// Il diff si legge intero una volta; file per file solo quando c'è qualcosa da attribuire. Il nome si guarda a parte: di un
+// file vuoto il diff non ha righe aggiunte.
 function nelDiff(root, comando, r) {
-  if (!segretiNelTesto(aggiunte(git(root, [...comando, ...DIFF])), r).length) return [];
-  const file = git(root, [...comando, '--name-only', '-z', '--diff-filter=d']).split('\0').map((f) => f.replace(/^\n+/, '')).filter(Boolean);
-  return [...new Set(file)].flatMap((f) => segretiNelTesto(aggiunte(git(root, [...comando, ...DIFF, '--', `:(top,literal)${f}`])), r)
+  const file = nomi(root, comando);
+  if (!segretiNelTesto([...file, aggiunte(git(root, [...comando, ...DIFF]))].join('\n'), r).length) return [];
+  return file.flatMap((f) => segretiNelTesto(`${f}\n${aggiunte(git(root, [...comando, ...DIFF, '--', `:(top,literal)${f}`]))}`, r)
     .map((s) => ({ file: f, ...s })));
 }
 
-/** I file in scena che porterebbero un segreto: [{ file, cosa, valore }]. */
+/** I file in scena che porterebbero un segreto: [{ file, cosa, valore }]. Come le due qui sotto, può lanciare ControlloRotto. */
 export function segretiInScena(root) {
-  return nelDiff(root, ['diff', '--cached'], regole(root));
+  const r = regole(root);
+  return oRotto(r, nelDiff(root, ['diff', '--cached'], r));
 }
 
 /** Quello che da `da` a `a` resta scritto, senza i passi di mezzo: dice se un segreto entrato nei commit è ancora nei file. */
 export function segretiFra(root, da, a = 'HEAD') {
-  return nelDiff(root, ['diff', da, a], regole(root));
+  const r = regole(root);
+  return oRotto(r, nelDiff(root, ['diff', da, a], r));
 }
 
 /**
