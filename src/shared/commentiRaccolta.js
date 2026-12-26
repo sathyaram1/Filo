@@ -68,6 +68,13 @@
     return prima.concat(conChiavi(letti).filter(([k]) => !noti.has(k)).map(([, c]) => c));
   }
 
+  // Dove i commenti non si riconoscono: le righe di `altro` che `testo` non ha, in fondo.
+  function unisciRighe(testo, altro) {
+    const righe = String(testo || '').split('\n');
+    const note = new Set(righe.map((r) => r.trim()));
+    return righe.concat(String(altro || '').split('\n').filter((r) => r.trim() && !note.has(r.trim()))).join('\n').trim();
+  }
+
   // ── Nella copia nascosta ──────────────────────────────────────────────────────────────────────────────────────────
   const VERBO = /\b(mostra|vedi|visualizza|carica|leggi|apri|espandi|altr[ieo]|show|view|load|open|more|see|read|expand|ver|cargar|más|mostrar|voir|afficher|charger|plus|weitere|mehr|anzeigen|laden)\b/i;
   const COSA = /comment|repl(y|ies)|rispost|répons|respuest|comentario|kommentar|antwort/i;
