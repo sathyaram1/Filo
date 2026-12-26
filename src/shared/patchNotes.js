@@ -17,6 +17,7 @@
         { testo: 'Aprire l\'Editor senza documenti, o cancellarli tutti, non lascia più nella home un «Documento senza titolo» vuoto: il foglio bianco diventa un documento quando ci scrivi o gli dai un nome.', segnalazione: 3436 },
         { testo: 'In chat Filo legge dalle pagine i codici che non aprono niente anche quando l\'etichetta è in maiuscolo, in inglese o di più parole, come «Codice Abbonamento», «Event code» o «codice abbonamento annuale», e te li sa dire. I codici d\'accesso, come quello di Telegram o quello per firmare, restano nascosti ai modelli.', segnalazione: 1834 },
         { testo: 'Un comando del terminale ti chiede l\'OK anche quando Filo non riesce a leggere a quale sito si collega, o quando manda al sito un testo oltre all\'indirizzo. Numeri e nomi di file dentro un comando non sono più scambiati per siti.', segnalazione: 2293 },
+        { testo: 'Se ci ripensi e scrivi «anzi sì, mettilo» o «ho cambiato idea, …», la richiesta di conferma arriva subito e Filo non ripete più la risposta due volte.', segnalazione: 3964 },
       ],
     },
     {
