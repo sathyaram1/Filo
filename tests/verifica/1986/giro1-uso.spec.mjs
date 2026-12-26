@@ -8,7 +8,8 @@ test.use({ envInPiu: { FILO_PAGINA_PRONTA: '1' } });
 async function sito(pagine) {
   const richieste = [];
   const server = createServer((req, res) => {
-    richieste.push({ url: req.url, buio: /prerender/.test(req.headers['sec-purpose'] || '') });
+    const scopo = req.headers['sec-purpose'] || '';
+    richieste.push({ url: req.url, buio: /prerender/.test(scopo), davanti: !scopo });
     const p = pagine[req.url];
     if (!p) { res.writeHead(404); res.end(); return; }
     setTimeout(() => {
