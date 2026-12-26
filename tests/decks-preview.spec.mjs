@@ -136,7 +136,7 @@ test('hover su una riga apre la preview, riga→riga aggiorna sul posto, il ling
   await expect(page.locator('#previewCtx')).toContainText('già nel mazzo');
   await expect(page.locator('#previewModule')).toContainText('Instant');
   await expect(page.locator('#detailTitle')).toHaveText('Anteprima');
-  // La geometria non cambia mai (§5): la colonna resta la stessa.
+  // La geometria non cambia mai: la colonna resta la stessa.
   const wBefore = await page.locator('#colDetail').evaluate((el) => el.getBoundingClientRect().width);
 
   // Passaggio riga→riga: il contenuto si AGGIORNA (immagine del drago),
@@ -227,7 +227,7 @@ test('click su una riga del mazzo apre il carosello: tastiera per navigare, rimu
   await expect(page.locator('.dk-group[data-group="Istantanei"] .dk-row', { hasText: 'Lightning Bolt' })).toHaveCount(1);
   await expect(page.locator('#carouselToggle')).toHaveAttribute('data-in', '1');
 
-  // L'hover NON scalza il carosello pinnato (§5).
+  // L'hover NON scalza il carosello pinnato.
   await page.locator('#deckList .dk-row', { hasText: 'Shivan Dragon' }).hover();
   await page.waitForTimeout(400);
   await expect(page.locator('#stateCarousel')).toBeVisible();
