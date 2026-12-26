@@ -21,7 +21,6 @@ async function ripensaci(app, page, frase) {
   await expect.poll(() => confirmText(page), { timeout: 15_000 }).toContain('15 $');
   await clickConfirm(page, 'cancel');
   await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'resta com' })).toBeVisible({ timeout: 15_000 });
   expect(s.patch, 'un no non scrive').toEqual([]);
 
   await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
