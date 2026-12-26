@@ -411,7 +411,7 @@ async function leggiDavvero(input, { domanda = '', wc = null, indirizzoScheda = 
   const tenuta = chiave && cache.get(chiave);
   let racc = tenuta && Date.now() - tenuta.t <= CACHE_TTL_MS ? tenuta.racc : null;
   if (!racc) {
-    racc = await oSiFerma(raccogli(url, { wc, incognito, analizza, segnale, avanzamento }), segnale);
+    racc = await oSiFerma(raccogli(url, { wc, indirizzoScheda, incognito, analizza, segnale, avanzamento }), segnale);
     if (racc.errore) return pericolo(url) || { ...vuoto, url, errore: racc.errore, dettaglio: racc.dettaglio || 'commenti non raccolti', stato: racc.stato || 0, ...(racc.motivo ? { motivo: racc.motivo } : {}) };
     const dopo = pericolo(url, racc.url);
     if (dopo) return dopo;
