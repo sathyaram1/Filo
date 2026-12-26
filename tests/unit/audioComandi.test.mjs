@@ -220,6 +220,7 @@ test('di una pagina delicata il modello e il registro vedono solo il sito, la ho
   const errore = await C.comanda({ cosa: 'volume', idProgramma: 'scheda:t1', livello: 20 });
   assert.match(errore.frase, /salute\.example/);
   pulito(errore, 'frase d\'errore');
+  await scritti();
   assert.equal(eventi.length, 7);
   assert.doesNotMatch(JSON.stringify(eventi), segreto, 'registro delle azioni');
 });
