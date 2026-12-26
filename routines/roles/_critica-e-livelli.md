@@ -42,5 +42,5 @@ node scripts/dispatch.mjs --record-verifier <id> "Provato: …
 ## Dopo la registrazione
 
 La risposta stampata è parte delle tue istruzioni: seguila intera (`node scripts/dispatch.mjs --risposta-critica <id>` la
-ristampa). Se elenca prove da togliere, un commit toglie solo quelle e si registra con `--record-pulizia`, come dice la
-risposta. Poi il ramo non si tocca più: rilascia con `--role verifier`.
+ristampa). Se c'è da correggere, correggi tu e consegna con `--record-fixed`. Se passa o si ferma, il ramo si tocca solo per
+togliere le prove che elenca. Poi rilascia con `--role verifier`.
