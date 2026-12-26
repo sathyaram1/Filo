@@ -234,7 +234,9 @@
       aggiungi({ autore: '', testo: testoSenza(el, new Set(risposte)), voti: '', quando: '', risposta, generico: true }, el);
       for (const r of risposte) emetti(r, true);
     };
-    for (const r of radici) for (const c of commentiDi(r)) emetti(c, false);
+    const primi = cime.flatMap((r) => commentiDi(r));
+    if (primi.length === 1 && RE_NESSUNO.test(pulito(testoSenza(primi[0], new Set()), 200))) return;
+    for (const c of primi) emetti(c, false);
   }
 
   // Dove i commenti non si riconoscono (X, Facebook, Instagram, Discourse: nomi generati o parole loro) l'Aiuto riceve
