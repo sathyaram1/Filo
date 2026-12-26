@@ -261,9 +261,10 @@ async function apriELeggi(E, url, { lavoro = null, senzaAccessi = false } = {}) 
     const sg = await Motore.sgombra(wc).catch(() => ({ cliccati: [], coperture: null }));
     if (sg.cliccati.length) await pronta(wc, 2500, rete);
     if (lavoro) {
-      // Un clic del lavoro non porta la copia su un'altra pagina.
-      wc.on('will-navigate', (ev) => { try { ev.preventDefault(); } catch (_) {} });
-      return { ok: true, url: wc.getURL() || finale, esito: await lavoro({ wc, rete, nelMondo: (codice) => nelMondo(wc, codice), pausa }) };
+      // Un clic del lavoro non porta la copia su un'altra pagina: dove voleva andare lo sa il lavoro, che decide lui.
+      const fermate = [];
+      wc.on('will-navigate', (ev, u) => { try { ev.preventDefault(); } catch (_) {} fermate.push(String(u || (ev && ev.url) || '')); });
+      return { ok: true, url: wc.getURL() || finale, esito: await lavoro({ wc, rete, nelMondo: (codice) => nelMondo(wc, codice), pausa, fermate }) };
     }
     const cop = sg.cliccati.length ? await Motore.coperture(wc).catch(() => sg.coperture) : sg.coperture;
     const letto = await PR.leggiDallaScheda(wc);
