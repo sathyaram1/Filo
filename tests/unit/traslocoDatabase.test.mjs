@@ -305,7 +305,7 @@ test('controllo: ogni pezzo fuori posto si dice per nome, e gli altri si guardan
 test('i comandi stanno in package.json e la guida li nomina', () => {
   const { scripts } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   const guida = readFileSync(join(ROOT, 'docs', 'trasloco-database.md'), 'utf8');
-  for (const [nome, file] of [['db:manutenzione', 'db-manutenzione'], ['db:date', 'db-date'], ['db:conta', 'conta-documenti'], ['db:controlla', 'db-controlla'], ['privacy:europa', 'privacy-europa']]) {
+  for (const [nome, file] of [['db:manutenzione', 'db-manutenzione'], ['db:date-trasloco', 'db-date'], ['db:conta', 'conta-documenti'], ['db:controlla', 'db-controlla'], ['privacy:europa', 'privacy-europa']]) {
     assert.equal(scripts[nome], `node scripts/${file}.mjs`);
     assert.match(guida, new RegExp(`npm run ${nome}`), nome);
   }
