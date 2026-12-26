@@ -51,6 +51,38 @@ test('ogni pezzo va nel suo campo, civico e provincia per nome compresi', async 
   expect(await spia.testi()).toEqual([]);
 });
 
+// Una parola che raggruppa (order[address][first_name]) non dice cosa vuole il campo, e il comune di nascita non è casa.
+const RAGGRUPPATI = [['n', 'Nome', 'order[address][first_name]'], ['g', 'Cognome', 'shippingAddress.lastName'], ['t', 'Telefono', 'indirizzo_telefono'],
+  ['v', 'Indirizzo', 'order[address][line1]'], ['z', 'CAP', 'shippingAddress.zipCode'], ['c', 'Città', 'indirizzo_citta']];
+const NASCITA = [['cn', 'Comune di nascita', 'comune_nascita'], ['pn', 'Provincia di nascita', 'campo_pn']];
+const campi = (l) => l.map(([id, e, nome]) => `<p><label>${e} <input id="${id}" name="${nome}"></label></p>`).join('');
+
+test('coi campi raggruppati sotto «address» ogni pezzo va al suo posto, e nel comune di nascita non si propone casa', async ({ app, openTab, testServer }) => {
+  await riempi(app, { indirizzi: [{ ...ANNA, telefono: '3331234567' }] });
+  const page = await testServer.openReady(openTab, pag(campi(NASCITA) + campi(RAGGRUPPATI)));
+  for (const id of ['cn', 'pn']) {
+    await page.click(`#${id}`);
+    await page.waitForTimeout(1200);
+    expect(await righe(app), id).toBe(null);
+  }
+  await scegli(app, page, 'n');
+  await avanti(app, page, ['g', 't', 'v', 'z', 'c']);
+  await expect.poll(() => valori(page, ['cn', 'pn', 'n', 'g', 't', 'v', 'z', 'c']))
+    .toEqual({ cn: '', pn: '', n: 'Anna', g: 'Rossi', t: '3331234567', v: 'Via Roma 1', z: '47121', c: 'Forlì' });
+});
+
+test('coi campi raggruppati sotto «address» e i dati di nascita, si salva l’indirizzo di casa col nome e il telefono', async ({ app, shell, avvisi, openTab, testServer }) => {
+  await riempi(app);
+  const poi = testServer.html('<!doctype html><title>Dentro</title><body><h1>Grazie</h1></body>');
+  const page = await testServer.openReady(openTab, pag(campi(NASCITA) + campi(RAGGRUPPATI), poi));
+  for (const [id, v] of Object.entries({ cn: 'Napoli', pn: 'NA', n: 'Maria', g: 'Bianchi', t: '3331234567', v: 'Via Roma 128', z: '47121', c: 'Forlì' })) { await page.click(`#${id}`); await page.keyboard.type(v); }
+  await page.keyboard.press('Enter');
+  await page.waitForURL(poi);
+  await (await avvisi()).getByRole('button', { name: 'Salva', exact: true }).click({ timeout: 20000 });
+  await expect.poll(async () => (await salvate(app)).indirizzi).toMatchObject([{ nome: 'Maria', cognome: 'Bianchi', telefono: '3331234567', via: 'Via Roma 128', cap: '47121', citta: 'Forlì' }]);
+  expect((await salvate(app)).indirizzi[0].provincia || '').toBe('');
+});
+
 test('una tendina senza la voce giusta e un campo che cambia la password lo dicono', async ({ app, shell, avvisi, openTab, testServer }) => {
   await riempi(app, { indirizzi: [ANNA], accessi: [{ origine: testServer.origin, utente: 'anna', password: 'Gatto-Blu-47!' }] });
   const cassa = await testServer.openReady(openTab, pag(NOMI + VIA + LUOGO + PROVINCIA('<option value="12">Milano</option><option value="14">Torino</option>')));
