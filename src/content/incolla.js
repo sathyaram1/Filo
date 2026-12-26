@@ -9,7 +9,8 @@
   const I18n = global.SN_I18N;
   const Popup = global.SN_POPUP;
   const Tasti = global.SN_TASTI;
-  const F = global.SN_FORME;
+  // Chiesto a ogni uso: su una pagina web il primo che lo legge lo carica.
+  const forme = () => global.SN_FORME;
 
   let deps = {
     getPasteContext: () => null,
