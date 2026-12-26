@@ -2,9 +2,9 @@
 // segno del server, lancia release.yml. Non pubblica da sé. Il segno lo scrive il server (rilascioSubito.js, RIGA).
 // Garanzie: tests/unit/rilascioSubito.test.mjs.
 
+import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execFileSync } from './lib/lanci-nascosti.cjs';
 
 /** La riga nel corpo del messaggio di fusione di un feedback a priorità 3: uguale sul server. */
 export const RIGA = 'Rilascio: subito';
