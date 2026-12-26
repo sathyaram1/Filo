@@ -286,7 +286,7 @@
     // Scacchissimi (#1378): la mossa del modello sfidato, scelto nel gioco per la partita, e la chat d'aiuto. Il modello
     // di questa funzione è il primo proposto nel gioco e quello dell'aiuto fuori da una sfida; vuoto, quello della chat.
     SCACCHISSIMI: 'scacchissimi_ai',
-    // Parere carta-vs-mazzo (§6): batch su richiesta, con cache per (carta, versione mazzo).
+    // Parere carta-vs-mazzo: batch su richiesta, con cache per (carta, versione mazzo).
     DECKS_OPINION: 'decks_opinion_ai',
     // Auto-tag: LLM economico in batch, cache permanente per i tag context-free.
     DECKS_AUTOTAG: 'decks_autotag_ai',
