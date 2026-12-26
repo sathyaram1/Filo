@@ -16,7 +16,7 @@
   }
   function send(msg) { return chrome.runtime.sendMessage(msg); }
 
-  // La Partita è uno stub (spec §12): finché il tavolo non c'è nessuna strada ci porta, né il
+  // La Partita è uno stub: finché il tavolo non c'è nessuna strada ci porta, né il
   // pulsante né un #/game ripreso da cronologia, sessione o link, perché è un vicolo cieco (#391).
   const PARTITA_PRONTA = false;
 
