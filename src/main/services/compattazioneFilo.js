@@ -427,7 +427,7 @@ async function riassumiOra(incognito, ora) {
       const dette = L().coperte(s.ore, corrette);
       // In ordine di tempo: una rimessa dall'utente è in fondo alla lista.
       const ore = s.ore.filter((r) => L().giornoDi(r.a) === giorno).sort((x, y) => Date.parse(x.da) - Date.parse(y.da));
-      return { corrette, ore, nuove: ore.filter((r) => !dette(r)) };
+      return { corrette, ore, nuove: ore.filter((r) => !dette(r) && !r.smentita) };
     };
     const { corrette, ore, nuove } = leggi();
     const firma = JSON.stringify([corrette, ore]);
