@@ -234,7 +234,7 @@ test('dove due versioni dello stesso programma leggono una lettera in modo diver
   const macCasa = porteLin({ cwd: casa, maiuscole: true, shell: 'zsh' });
   const ps = porteWin('powershell');
   assert.deepEqual(nonSbarrati([
-    // `-s` e `-W` prendono un valore per BSD, `-H`, `-L`, `-I`, `-g`… per GNU.
+    // `-s` e `-W` prendono un valore per BSD, `-H`, `-L`, `-g`… per GNU; `-I` per tutti e due.
     ['tar -s -xf a.tar -C ~', mac], ['tar -s -xkf a.tar -C ~', ps], ['tar -W -xkf a.tar -C ~', mac], ['tar -H -xkf a.tar -C ~', mac], ['tar -L -xkf a.tar -C ~', mac],
     ['tar -s -O -xkf a.tar -C ~', mac], ['tar -xkf a.tar --cd ~', mac], ['tar -xkf a.tar -C ~/foto f -C ~', mac],
     ['cp -S ~/Downloads/.zshrc ~', mac], ['install -S ~/Downloads/.zshrc ~', mac], ['install -B .old ~/Downloads/.zshrc ~', mac], ['cp -t ~ ~/Downloads/.zshrc', mac],
