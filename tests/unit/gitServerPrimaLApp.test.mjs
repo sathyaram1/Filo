@@ -1,5 +1,5 @@
-// git-server push spedisce prima il ramo dell'app (#1914): la suite del server prova il ramo di Filo con lo stesso nome
-// com'è al momento della spinta, e un salvataggio mancato (gancio non partito, file nato da shell) la faceva fallire.
+// git-server push spedisce prima il ramo dell'app (#1914): il cancello fonde le due parti insieme, e un salvataggio
+// mancato (gancio non partito, file nato da shell) lascerebbe indietro quella dell'app.
 
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
