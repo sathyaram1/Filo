@@ -264,8 +264,8 @@
       const nome = t.slice(1).replace(/:.*$/, '').toLowerCase();
       const legato = valoreDuePunti(t);
       const chiave = conValore.find((n) => n === nome || (nome.length >= 2 && n.startsWith(nome))) || nome;
-      if (conValore.includes(chiave)) opz[chiave] = legato != null ? legato : testi[++i];
-      else opz[chiave] = true;
+      const valore = conValore.includes(chiave) || comunePs(t) || t.endsWith(':') ? (legato != null ? legato : testi[++i]) : true;
+      opz[chiave] = conValore.includes(chiave) ? valore : true;
     }
     return { posizionali, opz };
   }
