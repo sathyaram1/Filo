@@ -40,7 +40,7 @@ test('una fila che si muove piano apre lo stato: pronti, fusi nelle ultime ore, 
   assert.match(testo, /- #3702 \(server\): tornato per prove rosse, 2 h fa; prove: test\/a\.test\.js/);
   assert.match(testo, /- #3703: tornato per conflitto con main, 3 min fa; cambiati anche su main: a\.js, b\.js e altri 4$/m);
   assert.match(testo, /- #3704 \(server\): tornato perché la copia dei file di Filo che sta nel server era indietro, 4 min fa$/m);
-  assert.match(testo, /corsia di sblocco: #3754, da 20 min/);
+  assert.match(testo, /corsia di sblocco: #3754 da 20 min/);
   assert.ok(righe.indexOf('Fermi sull’owner: 3.') > righe.findIndex((r) => r.includes('#3702')), 'i fermi vengono dopo');
 });
 
