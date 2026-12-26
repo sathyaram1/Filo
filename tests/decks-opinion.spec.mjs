@@ -258,7 +258,7 @@ test('gli altri moduli del box: mini curva con la colonna della carta, prezzo co
   await expect(page.locator('#previewModule .dk-curve-ghost')).toBeVisible();
   await expect(page.locator('#previewModule')).toContainText('Cadrebbe nella colonna 4');
 
-  // Prezzo e dati (§5.2.2): prezzo, ristampe (lazy da Scryfall), legalità.
+  // Prezzo e dati: prezzo, ristampe (lazy da Scryfall), legalità.
   await chooseModule(page, 'bolt-1', 'Prezzo e dati');
   await expect(page.locator('#previewModule')).toContainText('1,10 €');
   await expect(page.locator('#previewModule [data-prints]')).toContainText('42 stampe');
