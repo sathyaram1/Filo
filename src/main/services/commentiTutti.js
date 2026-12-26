@@ -244,7 +244,7 @@ async function dallaCopia(url, opzioni) {
 }
 
 // → { commenti, testo, titolo, dichiarati, motivo, fonte, riservata } o { errore, dettaglio }
-async function raccogli(url, { wc, incognito, analizza, segnale, avanzamento }) {
+async function raccogli(url, { wc, indirizzoScheda, incognito, analizza, segnale, avanzamento }) {
   const id = Trascrizione.idVideo(url);
   if (id) {
     const r = await daYoutube(id, { wc, segnale, avanzamento });
