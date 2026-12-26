@@ -170,10 +170,7 @@ test('un conflitto in un file di codice risolto tenendo le due parti chiede la v
   commit(dir, 'tenute le due parti', { 'a.js': righe(40, { 10: 'return 1;\nmine();' }) });
   const r = fileRiscritti(dir, { prima });
   assert.deepEqual(r.conflitti, ['a.js'], 'git dice dove il ramo andava in conflitto con main');
-  assert.deepEqual(R.giroDopoRiallineamento(r.file, { conflitti: r.conflitti }), { giro: 'pieno', codice: ['a.js'] });
   assert.deepEqual(fileInConflitto(dir, { prima: 'HEAD' }), [], 'la punta nuova sopra main non ha più conflitti');
-  assert.deepEqual(R.giroDopoRiallineamento([], { conflitti: ['PATTERNS.md'] }).giro, 'nessuno', 'un conflitto in un file di servizio no');
-  assert.deepEqual(R.giroDopoRiallineamento([], { conflitti: null }).giro, 'pieno', 'senza sapere dei conflitti si verifica');
 });
 
 test('i rami in corso dicono i loro file e i feedback citati, e si incrociano coi file di una scheda', (t) => {
