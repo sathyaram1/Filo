@@ -239,7 +239,7 @@ test('una pagina che non si apre, senza commenti o pericolosa torna col suo perc
 });
 
 test('se la copia non si apre valgono i commenti della scheda, lo si dice, e chi richiede riprova davvero', async () => {
-  const wc = { isDestroyed: () => false, executeJavaScriptInIsolatedWorld: async () => ({ commenti: generici(3), titolo: 'Ricetta' }) };
+  const wc = { isDestroyed: () => false, executeJavaScriptInIsolatedWorld: async () => ({ commenti: generici(3), titolo: 'Ricetta', dove: BLOG }) };
   stato.copia = () => ({ ok: false, errore: 'http', stato: 503 });
   const r = await T.leggiCommenti(BLOG, { wc });
   assert.equal(r.commenti.raccolti, 3);
