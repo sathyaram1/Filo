@@ -346,7 +346,7 @@
   // la sua risposta compare due volte (#3964).
   const RIPENSAMENTO = 'anzi|certo|esatto|aspetta|d\'accordo|hai ragione|ho cambiato idea|ci ho ripensato|ripensandoci|(?:mi sono|ho) sbagliat[oa]|come non detto|meglio di (?:si|no)';
   const SOLO_CORTESIA_RE = new RegExp(`^(?:(?:${APERTURE}|${RIPENSAMENTO}|si|no|basta|lascia (?:stare|perdere)|davvero|tutto qui|e tutto|gentilmente|molto gentile|quando (?:puoi|vuoi|riesci|hai tempo)|appena (?:puoi|riesci)`
-    + '|se (?:puoi|riesci|vuoi|ti va|non ti dispiace)|cosi|per (?:ora|adesso|sempre)|vero|giusto|intesi|presto|veloce|velocemente|in fretta|con calma|a dopo|buon[ao] (?:giornata|serata|notte))(?:\\s+|$))+$');
+    + '|se (?:puoi|riesci|vuoi|ti va|non ti dispiace)|cosi|per (?:ora|adesso|sempre)|vero|giusto|intesi|presto|veloce|velocemente|in fretta|con calma|a dopo|a domani|buonanotte|buon[ao] (?:giornata|serata|notte)|please|thanks|thank you)(?:\\s+|$))+$');
   // Dice o chiede qualcosa, invece di continuare il comando («… e la barra a sinistra»).
   const DICE_RE = /ɛ|\b(?:non|ho|hai|ha|abbiamo|hanno|sono|sei|era|erano|sta|stai|mi|ti|si|vorrei|voglio|volevo|puoi|penso|credo|sembra|pare|interessa|serve|quel(?:lo|la|li|le)?|quest[oaie]|perche|cos'|cosa|che cos|come|chi|dove|dov'|quando|quant[aeio]|qual[ei]?|dimmi|elenca)(?![a-z])/;
   // Attaccato al comando senza un segno in mezzo.
