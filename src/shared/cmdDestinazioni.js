@@ -148,7 +148,8 @@
   const TAR_SENZA_VALORE = /^--(?:checkpoint|list|sparse|xattrs)$/;
 
   // tar: `modo` la prima fra c, x, t…; più `-C` di fila si sommano, ognuno dalla cartella di prima. Il valore di un'altra
-  // opzione, o un nome dopo `--`, non è un'opzione: `--exclude -O` estrae.
+  // opzione, o un nome dopo `--`, non è un'opzione: `--exclude -O` estrae. BSD smette di leggere opzioni al primo nome di file.
+  const lettureTar = (prog, testi, c) => (tarDiBsd(prog, c) ? [leggiTar(testi, true), leggiTar(testi, false)] : [leggiTar(testi, false)]);
   function leggiTar(testi, bsd) {
     const r = { modo: '', archivio: null, cartella: null, tiene: false, stampa: false, ovunque: false };
     const conValore = bsd ? 'bCfITsXW' : 'bCfFgHIKLNTVX';
