@@ -47,8 +47,7 @@ export function cartellaSdk({ env = process.env, sistema = process.platform, cas
   else if (sistema === 'win32') dir = join(env.LOCALAPPDATA || join(casa, 'AppData', 'Local'), 'Android', 'Sdk');
   else if (sistema === 'darwin') dir = join(casa, 'Library', 'Android', 'sdk');
   else dir = join(casa, 'Android', 'Sdk');
-  const da = relative(repo, dir);
-  if (!da || (!da.startsWith('..') && !isAbsolute(da))) return { errore: `ANDROID_HOME è dentro il repo (${dir}): l'SDK sta fuori, o finirebbe spedito col lavoro.` };
+  if (dentroIlRepo(dir, repo)) return { errore: `ANDROID_HOME è dentro il repo (${dir}): l'SDK sta fuori, o finirebbe spedito col lavoro.` };
   return { dir };
 }
 
