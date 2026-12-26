@@ -1558,7 +1558,7 @@
     dkToastTempo = dkToastTempi.avvia(window.SN_AVVISI.durata(3400, { testo: text }), () => hideToast(el));
   }
 
-  // Import/Export rigido (§11): il parser è DETERMINISTICO, mai LLM. L'import mostra sempre
+  // Import/Export rigido: il parser è DETERMINISTICO, mai LLM. L'import mostra sempre
   // un'anteprima con conferma; le righe non riconosciute sono segnalate, mai indovinate.
   let ioOverlayEl = null;
   function closeIoOverlay() {
