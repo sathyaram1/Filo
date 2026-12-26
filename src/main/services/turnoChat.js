@@ -1307,7 +1307,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         // Per il seguito anche l'esito senza dati torna, con la riga di ogni azione (fatta, in attesa di conferma…).
         const esiti = soloPerSeguito ? results.map((x) => testoDellEsito(x, { risposta: diRisposta })).join('\n\n') : esitiNelTetto(roundRendered);
         threadMessages.push({ role: 'assistant', content: r.text });
-        threadMessages.push({ role: 'user', content: `${esiti}\n\n${LEGACY_CONTINUE_NUDGE}${fraLeNote ? `\n\n${RISPOSTA_FRA_LE_NOTE}` : ''}` });
+        threadMessages.push({ role: 'user', content: `${esiti}\n\n${LEGACY_CONTINUE_NUDGE}${restaAltro ? `\n\n${RESTA_ALTRO}` : ''}${fraLeNote ? `\n\n${RISPOSTA_FRA_LE_NOTE}` : ''}` });
         await fotoTurno.registra(threadMessages.length - 1);
         continue;
       }
