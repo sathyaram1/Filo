@@ -3,12 +3,13 @@
 // Non fotografa niente (tabs/anteprime.js) e non decide quando comparire (shell.js). Regole: patterns/l-anteprima-di-una-scheda-si-scatta-prima-che-serva.md
 
 const path = require('node:path');
-const { BrowserWindow, nativeTheme } = require('electron');
+const { BrowserWindow, nativeTheme, screen } = require('electron');
 const { hideForTests } = require('./test-window-mode');
 const { menuAperto, quandoChiuso } = require('./popup-menu');
 
 // Il margine trasparente tiene l'ombra; sopra è sottile perché la carta sfiora la barra delle schede.
 const MARGINE = { su: 2, lati: 10, giu: 14 };
+const SCARTO = { x: 12, y: 16 }; // dal puntatore alla copia della linguetta portata
 const NOME_VAR = /^--[a-z][a-z0-9-]*$/;
 const LARGHEZZE = { piccola: 220, media: 280, grande: 360 };
 
@@ -80,6 +81,8 @@ function finestra(parent) {
   s.win = win;
   s.pronta = false;
   s.attese = [];
+  // Quella di prima è morta col suo contenuto: la copia che portava si ridisegna, invece di spostare una finestra vuota.
+  s.voluta = null;
   const wc = win.webContents;
   wc.setWindowOpenHandler(() => ({ action: 'deny' }));
   wc.on('will-navigate', (e) => e.preventDefault());
@@ -115,6 +118,7 @@ function posa(parent, s, dati) {
   if (!voluta || !dati || dati.n !== voluta.n || !s.win || s.win.isDestroyed() || parent.isDestroyed()) return;
   const w = Math.max(40, Math.min(2000, Math.round(Number(dati.w) || 0)));
   const h = Math.max(20, Math.min(2000, Math.round(Number(dati.h) || 0)));
+  if (voluta.copia) { voluta.misure = { w, h }; accantoAlPuntatore(parent, s); return; }
   const cb = parent.getContentBounds();
   const W = w + MARGINE.lati * 2;
   const H = h + MARGINE.su + MARGINE.giu;
@@ -135,6 +139,53 @@ function altezzaDi({ y, sopra }, H, alto) {
   const su = Number.isFinite(sopra) ? sopra - H + MARGINE.giu : -1;
   if (su >= 0) return su;
   return Number.isFinite(sopra) && sopra > alto - y ? 0 : Math.max(0, alto - H);
+}
+
+// La copia sta in basso a destra del puntatore, per non coprire il campo che si sta puntando, e sempre intera sullo
+// schermo dove sta il puntatore. Le misure si ridanno a ogni passo: setPosition da solo, al 125%, le fa crescere.
+function accantoAlPuntatore(parent, s) {
+  const { x, y, misure } = s.voluta;
+  if (!misure) return;
+  const cb = parent.getContentBounds();
+  const p = { x: Math.round(cb.x + x), y: Math.round(cb.y + y) };
+  let sx = p.x + SCARTO.x;
+  let sy = p.y + SCARTO.y;
+  const b = screen.getDisplayNearestPoint(p).bounds;
+  if (p.x >= b.x && p.x < b.x + b.width && p.y >= b.y && p.y < b.y + b.height) {
+    sx = Math.max(b.x, Math.min(sx, b.x + b.width - misure.w));
+    sy = Math.max(b.y, Math.min(sy, b.y + b.height - misure.h));
+  }
+  s.win.setBounds({
+    x: sx - MARGINE.lati, y: sy - MARGINE.su,
+    width: misure.w + MARGINE.lati * 2, height: misure.h + MARGINE.su + MARGINE.giu,
+  });
+  if (!s.win.isVisible()) s.win.showInactive();
+}
+
+// La copia della linguetta portata fuori dalla fila (#2091.1): segue il puntatore finché chi trascina non chiama `posaCopia`.
+// dati: { id, titolo, icona, x, y, tema }, x e y nella finestra.
+function portaCopia(parent, dati) {
+  const s = finestra(parent);
+  if (!s) return;
+  const id = testo(dati.id);
+  const punto = { x: Number(dati.x) || 0, y: Number(dati.y) || 0 };
+  if (s.voluta && s.voluta.copia && s.voluta.id === id) {
+    Object.assign(s.voluta, punto);
+    accantoAlPuntatore(parent, s);
+    return;
+  }
+  contaUscita(parent, s, 'via');
+  const n = ++s.giri;
+  s.voluta = { n, id, copia: true, misure: null, ...punto };
+  invia(s, 'anteprima:copia', {
+    n, titolo: testo(dati.titolo), icona: testo(dati.icona), margine: MARGINE,
+    tema: temaPulito(dati.tema), scuro: nativeTheme.shouldUseDarkColors,
+  });
+}
+
+function posaCopia(parent) {
+  const s = parent ? stati.get(parent) : null;
+  if (s && s.voluta && s.voluta.copia) nascondi(parent);
 }
 
 // Senza carta ancora aperta la foto resta nel main: gliele porta tutte la carta quando nasce.
@@ -288,4 +339,4 @@ function indirizzoDi(url) {
   try { return new URL(u).hostname.replace(/^www\./i, ''); } catch (_) { return ''; }
 }
 
-module.exports = { precarica, prepara, dimentica, svuota, mostra, nascondi, quandoSparita };
+module.exports = { precarica, prepara, dimentica, svuota, mostra, nascondi, quandoSparita, portaCopia, posaCopia };

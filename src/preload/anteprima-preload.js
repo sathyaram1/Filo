@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('anteprima', {
   onImmagine: ascolta('anteprima:immagine'),
   onDimentica: ascolta('anteprima:dimentica'),
   onMostra: ascolta('anteprima:mostra'),
+  onCopia: ascolta('anteprima:copia'),
   onNascondi: ascolta('anteprima:nascondi'),
   misura: (n, w, h) => ipcRenderer.send('anteprima:misura', { n, w, h }),
   vuota: () => ipcRenderer.send('anteprima:vuota'),

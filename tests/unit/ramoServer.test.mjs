@@ -90,7 +90,8 @@ test('withFixed: una correzione solo sul server è una correzione (#715), e il g
   assert.deepEqual(soloServer.state.r.chiusura.shaPrimaServer, S1);
   assert.match(perimetroNote('chiusura', soloServer.state.r.chiusura), /ramo del server claude\/x: nel checkout di filo-security il diff è `git diff 1{40}\.\.claude\/x`/);
   const niente = VL.withFixed(fix.state, 'r', { report: 'niente', sha: A, server: ora() });
-  assert.equal(niente.outcome, 'stop', 'nessun commit nuovo da nessuna parte: il 2 resta aperto');
+  assert.equal(niente.ok, false, 'nessun commit nuovo da nessuna parte: la consegna è respinta, come nelle routine');
+  assert.match(niente.reason, /consegna non registrata/);
   const nato = VL.withFixed(VL.withCritique(VL.withRequest({}, 'r', { request: 'X', sha: A }), 'r', { critique: 'Provato.\n[2i] manca il server', sha: A, caps: CAPS }).state,
     'r', { report: 'aggiunto il server', sha: A, server: ora() });
   assert.equal(nato.outcome, 'fixed', 'un ramo del server nato con la correzione è un commit nuovo');

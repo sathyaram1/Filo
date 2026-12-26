@@ -2299,6 +2299,7 @@
     routines_off: 'routine spente',
     l5_blocked: 'fusione fermata dai controlli di sicurezza',
     not_approved: 'fusione chiesta senza verifica e controllo di sicurezza superati',
+    verifica_azzerata: 'la verifica è decaduta perché il contenuto è cambiato dopo il via libera: il lavoro torna in verifica',
     stale: 'il ramo è andato avanti dopo i controlli: niente fusione, si ricontrolla la punta',
     secaudit_stale: 'il controllo di sicurezza valeva per un altro commit: si rifà',
     no_critique: 'codice consegnato da un verificatore senza una critica registrata',

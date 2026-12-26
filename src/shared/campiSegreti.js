@@ -277,12 +277,12 @@
   // Ripetuto dentro `crea`, che non vede niente di qui (sentinella in tests/unit/campiSegreti.test.mjs).
   const RIEMPITO = 'filo:riempito';
 
-  // Il testo delle regole delle etichette e dei nomi del CVV del pavimento, da passare a `crea`: una lista sola per
-  // campi e testo.
+  // Il testo delle regole delle etichette e dei nomi del CVV, da passare a `crea`: una lista sola per campi e testo. Mai
+  // dal pavimento intero: ogni pagina la chiede all'apertura, e il pavimento ferma la pagina mentre si carica (#3183).
   function etichette() {
-    if (!global.SN_PAVIMENTO && typeof require === 'function') { try { require('./pavimento.js'); } catch (_) {} }
-    const P = global.SN_PAVIMENTO || {};
-    return [P.ETICHETTE, P.NOMI_CVV, P.CVV_ALTRE_LINGUE].filter(Boolean).join('|');
+    if (!global.SN_ETICHETTE_SEGRETE && typeof require === 'function') { try { require('./etichetteSegrete.js'); } catch (_) {} }
+    const E = global.SN_ETICHETTE_SEGRETE || {};
+    return [E.ETICHETTA_NUDA, E.NOMI_CVV, E.CVV_ALTRE_LINGUE].filter(Boolean).join('|');
   }
 
   // Il testo a schermo che ripete il valore di un campo segreto (#810.16), come l'anteprima della carta che si compone

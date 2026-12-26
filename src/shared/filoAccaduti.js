@@ -50,6 +50,8 @@
     bluetooth_acceso: 'bluetooth', doppio_ctrl: 'bluetooth',
     scheda_ponte_chiusa: 'pagine', pagine_salvate_tetto: 'pagine', indirizzo_fermato: 'pagine', osserva: 'pagine',
     timer_scaduto: 'timer',
+    // La domanda di salvare ripete i campi del modulo, che può aver compilato il sito (#1762).
+    dati_salvati: 'etichette',
   });
   const nomiNellAvviso = (tipo) => (Object.hasOwn(AVVISI_COI_NOMI, String(tipo)) ? AVVISI_COI_NOMI[tipo] : '');
 
