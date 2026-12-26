@@ -3,6 +3,8 @@
 'use strict';
 
 const { qualcosaInVista } = require('./qualcosaInVista.js');
+require('../shared/aStileFatto.js');
+const aStileFatto = globalThis.SN_A_STILE_FATTO;
 
 // Quanto Chromium tiene a schermo la pagina di prima se la nuova non disegna. Il main aspetta fin qui
 // (services/permessiPagine.js); il preload guarda un po' di più, perché nasce prima che il main sappia dell'arrivo.
