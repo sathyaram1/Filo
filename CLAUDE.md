@@ -185,8 +185,9 @@ intera, da leggere prima:
 userà chi ti verifica: **`routines/roles/_criteri-verifica.md`** (nelle routine
 li hai già nel ruolo), e correggi quello che trovi.
 
-Le prove di un **giro di verifica** (`tests/verifica/<numero>`) le corre chi
-verifica, una volta per giro, ed escono prima della fusione. Come si lanciano:
+Le prove di un **giro di verifica** le corre chi verifica, una volta per giro
+(`npx playwright test tests/verifica/<numero>`, percorso relativo, barre
+normali), ed escono prima della fusione:
 `patterns/le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md`.
 
 Se non si può verificare, dichiaralo: «implementato ma non verificato perché X».
