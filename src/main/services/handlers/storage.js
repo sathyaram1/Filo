@@ -509,7 +509,7 @@ module.exports = function register(on, ctx) {
     return { ok: true };
   });
 
-  // Quella appena tolta dal menu Incolla torna dov'era: `posto` conta solo le voci in vista, le sole che il menu mostra.
+  // Quella appena tolta dal menu Incolla torna dov'era: `posto` non conta le nascoste, che il menu non mostra.
   on(MSG.PUT_BACK_CLIPBOARD_ENTRY, async (msg, sender, origin) => {
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin)) return vietato;
     const e = msg.entry;
