@@ -206,7 +206,8 @@ test('accanto ai due tetti la stima dice token, costo al mese e attesa a cache f
   require(join(root, 'src', 'shared', 'filoCompattazione.js'));
   const LC = globalThis.SN_FILO_COMPATTAZIONE;
   const prezzo = { prompt: 1e-6, completion: 5e-6, cacheRead: 1e-7 };
-  const serie = LC.stimaMemoria({ memoria: FC.TETTI_DI_SERIE.memoria, indice: FC.TETTI_DI_SERIE.indice, prezzoChat: prezzo });
+  const base = 20000;
+  const serie = LC.stimaMemoria({ memoria: FC.TETTI_DI_SERIE.memoria, indice: FC.TETTI_DI_SERIE.indice, base, prezzoChat: prezzo });
   assert.equal(serie.token, 5000);
   assert.ok(Math.abs(serie.usd - 600 * 5000 * 1e-7) < 1e-9, 'letti dalla cache a ogni messaggio');
   assert.match(serie.testo, /^Al tetto, chi sei, preferenze e indice delle memorie pesano circa 5\.000 token in ogni richiesta: circa 0,3 \$ al mese con 600 messaggi, e 0,3 s in più quando la cache è fredda\.$/);
