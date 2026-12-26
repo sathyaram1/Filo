@@ -76,8 +76,8 @@
   user-select: text;
 }
 
-/* Chi cede quando lo spazio si stringe, e il residuo di imbottitura che il conto dimentica:
-   patterns/un-riquadro-che-si-riempie-dopo-si-ancora-dal-lato.md. Gli stati li accende attachPose(). */
+/* Chi cede quando lo spazio si stringe, e il residuo di imbottitura che il conto dimentica.
+   Gli stati li accende attachPose(). */
 .sn-popup-tight .sn-popup-body { min-height: 0; }
 .sn-popup-bare .sn-popup-footer { display: none; }
 .sn-popup-bare .sn-popup-body { padding-top: 0; padding-bottom: 0; }
