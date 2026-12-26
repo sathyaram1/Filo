@@ -1385,7 +1385,7 @@
       // i pareri freschi invece di mostrare quelli vecchi.
       opinionsByCard.clear();
       opinionErrors.clear();
-      // La chat può aver modificato il mazzo (es. budget, §9.2): il mazzo
+      // La chat può aver modificato il mazzo (es. budget): il mazzo
       // aggiornato torna nella risposta → header e statistiche si rinfrescano. Uno più vecchio di quello della pagina
       // (un + salvato mentre la chat pensava) non lo rimpiazza.
       if (r.deck && current && r.deck.id === current.id && r.deck.versione >= current.versione) { current = r.deck; deckChanged = true; }
