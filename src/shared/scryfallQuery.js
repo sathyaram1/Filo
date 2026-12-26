@@ -214,7 +214,7 @@
     };
   }
 
-  // Prosa coi nomi marcati [[Nome Carta]] (§3.5) → segmenti tipizzati; il renderer rende i
+  // Prosa coi nomi marcati [[Nome Carta]] → segmenti tipizzati; il renderer rende i
   // segmenti 'card' span hoverable risolti via fuzzy. Marcatori vuoti restano testo.
   function proseSegments(text) {
     const s = String(text || '');
