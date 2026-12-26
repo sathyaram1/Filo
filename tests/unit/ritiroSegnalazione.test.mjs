@@ -82,7 +82,8 @@ test('arrivata: la ritira il server, con l’id del documento', async () => {
 test('ogni no lascia l’elenco com’era e dice il perché', async () => {
   const casi = [
     [async () => ({ ok: false, reason: 'gia_risolto' }), /già stata sistemata/],
-    [async () => ({ ok: false, reason: 'non_tuo' }), /non teneva ancora traccia/],
+    [async () => ({ ok: false, reason: 'non_tuo' }), /non risulta mandata da questa copia di Filo/],
+    [async () => { throw Object.assign(new Error('Non si può più ritirare da qui.'), { rifiutato: true }); }, /^Non si può più ritirare da qui\.$/],
     [async () => { throw new Error('offline'); }, /riprova/],
   ];
   for (const [server, frase] of casi) {
