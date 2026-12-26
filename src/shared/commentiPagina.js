@@ -223,7 +223,9 @@
         if (contenitore(x)) return commentiDi(x, uguali);
         return uguali ? [x] : [];
       });
-      return presi.length || n >= 2 ? presi : sotto.length > 1 && !sotto.some(contenitore) ? [el] : [];
+      if (presi.length || n >= 2 || sotto.some(contenitore)) return presi;
+      const soli = sotto.filter((x) => /^comment$|item|entry|single/i.test(nomeDiCommento(x)));
+      return soli.length ? soli : [el];
     };
     // Le risposte: i nodi con la stessa forma del commento, annidati dentro di lui.
     const emetti = (el, risposta) => {
