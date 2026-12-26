@@ -69,7 +69,9 @@ test('r1 mandato da un riquadro incorporato, che la pagina toglie appena è pubb
   await f().locator('#box').click();
   await page.keyboard.type(T);
   await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
-  await f().locator('#p').click();
+  // Il riquadro sparisce appena premuto: il clic col mouse non aspetta il suo documento.
+  const b = await f().locator('#p').boundingBox();
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
   await expect(page.locator('#s')).toHaveText('pubblicato');
   await page.waitForTimeout(2500);
   await page.locator('#apri').click();
