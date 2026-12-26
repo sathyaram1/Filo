@@ -10,7 +10,7 @@ import { conFreno } from '../../scripts/lib/freno-letture.mjs';
 import { cartellaConteggi, nomeFile, FORMATO } from '../../scripts/conta-documenti.mjs';
 import { leggiParole } from '../../scripts/lib/db-argomenti.mjs';
 import * as interruttore from '../../scripts/db-manutenzione.mjs';
-import * as date from '../../scripts/db-date.mjs';
+import { leggiArgomenti as argomentiDate } from '../../scripts/scrivi-date-creazione.mjs';
 import * as controllo from '../../scripts/db-controlla.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
