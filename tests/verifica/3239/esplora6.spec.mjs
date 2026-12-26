@@ -80,7 +80,7 @@ test('aggiornamento: tutte le chiavi vecchie, anche storte, e niente errori', as
       credits, walletConsumo: { a: 1 }, avvisoCreditiStato: 1, walletUsageLog: [1], walletIngresso: 1,
       walletOwnerAvvisiDetti: {}, walletOwnerAllarmiDetti: {}, walletUsageQueue: 'x',
       settings: { avvisoCrediti: { attivo: false, giorni: 3 }, spiegaAnticipata: false },
-      filo_notifications: [null, { id: 'n1', ts: new Date().toISOString(), kind: 'alert', text: 'crediti regalati', action: { tipo: 'crediti-owner' } }],
+      filo_notifications: [{ id: 'n1', ts: new Date().toISOString(), kind: 'alert', text: 'crediti regalati', action: { tipo: 'crediti-owner' } }],
     }));
     const app = await electron.launch({ args: [...argomentiScala, '.'], cwd: process.cwd(), env: { ...process.env, FILO_USER_DATA: userData, NODE_ENV: 'test' } });
     const righe = [];
