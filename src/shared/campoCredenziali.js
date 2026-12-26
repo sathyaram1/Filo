@@ -219,7 +219,7 @@
   function identificativo(voci, { indirizzo, carte }) {
     const pw = voci.findIndex((v) => /password$/.test(v.tipo));
     const chi = (v) => CHI_E.has(v.tipo);
-    const puo = (v) => v.libero && !MAI_CHI.test(v.tipo) && !(carte >= 2 && v.tipo.startsWith('carta.'));
+    const puo = (v) => v.libero && !v.altrove && !MAI_CHI.test(v.tipo) && !(carte >= 2 && v.tipo.startsWith('carta.'));
     if (indirizzo) return -1;
     if (pw < 0) {
       const l = voci.filter((v) => v.libero);
