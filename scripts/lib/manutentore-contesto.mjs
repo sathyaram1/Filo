@@ -6,7 +6,7 @@ import { leggiTentativo } from './tentativi.mjs';
 import { righeFila } from './fila-stato.mjs';
 import { TIMBRATA, validaScheda } from '../schede.mjs';
 import { righeCorseFerme, rigaRichiesteGithub } from './corse-ferme.mjs';
-import { righePause, righeSegnale, righeAvvii } from './stato-pause.mjs';
+import { righePause, righeSegnale, righeAvvii, righeBiglietti } from './stato-pause.mjs';
 import { righeAttese, righeCompitiAttese } from './stato-attese.mjs';
 import { rigaFermiStato } from './manutentore-fermi-costi.mjs';
 import { righeFusioni } from './manutentore-fusioni.mjs';
@@ -482,6 +482,7 @@ export function righeStato(st) {
     `Ultimo guasto: ${s.ultimoGuasto ? `${new Date(s.ultimoGuasto.ms).toISOString()}${s.ultimoGuasto.testo ? ` ${unaRiga(s.ultimoGuasto.testo).slice(0, 300)}` : ''}` : 'nessuno'}.`,
     ...righePause(s.pause, s.voci),
     ...righeAvvii(s.avvii),
+    ...righeBiglietti(s.biglietti),
     `Segnali non letti (${segnali.length}):`,
     ...segnali.flatMap(righeSegnale),
     ...rigaRichiesteGithub(s.github),

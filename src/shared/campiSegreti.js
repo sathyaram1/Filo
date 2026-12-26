@@ -259,7 +259,12 @@
       return out;
     }
 
-    return { campoSegreto, editorSegreto, copertoAschermo, etichettaCollegata, etichettaVicina, campiInVista, valoriSegreti, NOMI_DEI_CAMPI, ETICHETTE_NON_LATINE,
+    // Una casella di testo compilata, segreta o no: solo allora serve sapere se un tempo era una password.
+    function caselleCompilate(radice = doc) {
+      return tuttiICampi(radice).some((el) => el.tagName === 'INPUT' && el.value && !INPUT_BOTTONE.test(String(el.getAttribute('type') || '')));
+    }
+
+    return { campoSegreto, editorSegreto, copertoAschermo, etichettaCollegata, etichettaVicina, campiInVista, valoriSegreti, caselleCompilate, NOMI_DEI_CAMPI, ETICHETTE_NON_LATINE,
       CODICI_ACCESSO, LETTERA, ANNUNCI_ATTACCATI, FINE_VALORE, APRE_VALORE };
   }
 
@@ -363,5 +368,13 @@
     return out;
   }
 
-  global.SN_CAMPI_SEGRETI = { crea, rettangoliRipetuti, etichette };
+  // Cosa coprire in un riquadro lasciato in vista (#2116.3): i campi e il testo che ripete il loro valore o quello degli
+  // `altri` (valori di documenti della stessa origine). `qui`: un `crea` di questo documento. Autosufficiente.
+  function misuraConRipetuti(win, qui, ripetutiIn, altri = []) {
+    const valori = [...qui.valoriSegreti(), ...altri];
+    const ripetuti = valori.length ? ripetutiIn(win, valori) : [];
+    return { campi: qui.campiInVista(), ripetuti, compilate: qui.caselleCompilate() };
+  }
+
+  global.SN_CAMPI_SEGRETI = { crea, rettangoliRipetuti, misuraConRipetuti, etichette };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

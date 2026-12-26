@@ -120,8 +120,7 @@ mettere **attese** fra feedback, o di un feedback su un compito; mandare un lavo
 fusioni; aprire feedback, **compiti** e domande, archiviare
 doppioni, mettere note; **sbloccare** un lavoro
 fermo per guasto; **spegnere e riaccendere** un account o le routine e scegliere quale account usare prima; fare
-**esperimenti** entro i quattro paletti; chiedere ai worker **dati nuovi** con un feedback; riscrivere le **novità**
-prima di un rilascio; cambiare la domanda di fine turno dei ruoli; approvare **L5** e saltare un **controllo di
+**esperimenti** entro i quattro paletti; chiedere ai worker **dati nuovi** con un feedback; cambiare la domanda di fine turno dei ruoli; approvare **L5** e saltare un **controllo di
 sicurezza bocciato** su un lavoro fidato; scrivere i **bilanci** e il **tetto** delle verifiche; decidere sui lavori
 coi **giri finiti**; cambiare i **modelli predefiniti** di Filo, poi avvisare (§ I modelli predefiniti).
 
@@ -302,8 +301,9 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
   `allaDichiarazione`: è un avvio lento, non una morta, e il server toglie da sé la pausa della sua voce, il colpo e la
   misura della quota nata da lei (#3368); `strikes` e `finoMs` del segnale restano quelli della dichiarazione. `stato`
   porta anche i tempi d'avvio della settimana per voce contro la soglia della nata morta: un massimo vicino alla soglia,
-  o arrivate oltre, si segnala per rialzarla. Una `mai_arrivata` che resta tale non si sa se sia partita e morta prima di chiedere o
-  mai partita: da qui non si legge, e le sessioni remote non le apri con lo strumento delle sessioni, che porta titoli e
+  o arrivate oltre, si segnala per rialzarla. E i biglietti dell'ultima ora nati e mai aperti, per voce:
+  qualcuno è normale, tanti sulla stessa voce si segnalano (#3894). Una `mai_arrivata` che resta tale non si sa se sia
+  partita e morta prima di chiedere o mai partita: da qui non si legge, e le sessioni remote non le apri con lo strumento delle sessioni, che porta titoli e
   riassunti nati dal testo dei feedback (#2995.1). Lo scrivi così, senza dedurne niente), una misura della quota che ha
   spostato la taratura di un account di oltre il 20% (`taratura`, con `verso`, `usd` e `prima`: dillo nel recap; con `crollo`
   è scesa di oltre la metà in una volta, il server l'ha già scritto in cima al recap e tu controlli subito nelle `sessioni`
@@ -335,7 +335,9 @@ server le dà un biglietto col ruolo `manutentore`, e dispatch ti consegna quest
 motivo dell'accensione (`mattino`, `segnale`, `sveglia`, `battito`), l'`ambiente` con cui il server giudica le tue
 letture (`riservati` o `normale`), lo stato coi segnali non letti, il taccuino con la
 sua versione, le schede delle 3, dei lavori in programma e delle ferme. È il contesto piccolo, per differenze come
-sopra: basta per una sveglia.
+sopra: basta per una sveglia. In `stato.fila`, `lavori` porta le 3, chi parte, chi ha un perché suo e gli incagliati;
+`fuoriDallElenco` conta chi aspetta solo un posto (`stato --fila` li mostra), `partiti` sono i numeri di chi è già partito
+e va avanti. `stato.attese.voci` ha una voce per motivo.
 `contesto` in testa dice `tutto` (col perché) o `differenze`; per differenze `schedeUscite` sono i numeri
 usciti dalla lista (chiusi, o non più fra le 3, nell'ordine o fermi), `taccuino.sezioni` le sezioni cambiate e `taccuino.invariate` le altre.
 
@@ -369,7 +371,7 @@ taccuino `nonFidato` arriva col testo vuoto e con le sue indicazioni fidate, che
 con la sua versione (il testo di prima resta a parte, e l'owner in Gestione lo legge e lo rimette), e lo dici nella
 prima riga del recap. `indicazioniNonFidate` conta quelle mandate con una chiave non fidata, che non vedi: le vede
 l'owner in Gestione. Letti fuori dai riservati, i dati privati ti lasciano il segno
-riservato: da lì le novità non le riscrivi tu. Se il server dice che il tuo biglietto non è fidato (la sessione aveva
+riservato. Se il server dice che il tuo biglietto non è fidato (la sessione aveva
 già avuto testo non fidato, o la rete della routine è aperta), vale la regola di prima: fuori dai riservati testi,
 rapporti e taccuino si rifiutano col perché, e lavori coi soli numeri.
 
@@ -402,7 +404,8 @@ la settimana di un account su claude.ai: `reset <A|B>` (`reset <A|B> annulla` pe
 lo apre e risponde col suo id (`C-12`). Lo programmi tu: `--non-prima-di` dice quando può partire (`+2h`, `+1d`, o
 `"2026-12-20 09:00"` in ora italiana), `--urgenza`, `--modello`, `--sforzo` e `--ambito` come lo fa girare; senza
 `--non-prima-di` parte al suo turno. Un feedback può aspettare un compito (`attesa <N> C-12`): l'attesa si scioglie
-quando il compito chiude.
+quando il compito chiude. Un'attesa che togli con `--togli` il server non la rimette fra quei due lavori, nemmeno fra
+due 3 sugli stessi file; `attesa <B> <A>` la riporta.
 
 **Il segno «lavoro server».** Un feedback fidato che tocca il server entra in fila anche senza il segno: il primo giro,
 quando lo scopre, consegna `design --reason locale`, e il server gli mette il segno da sé e lo passa ai lavori server
@@ -560,19 +563,10 @@ taccuino. Le chiamate di Filo stesso hanno la stessa domanda, e lì il TTL lo sc
 
 ## Le novità
 
-Prima di ogni rilascio (ogni sei ore, se le prove importanti sono verdi) passa un **redattore**: un tuo sotto-agente, col contesto
-apposito di `npm run manutentore -- novita` e non col tuo. Riceve le righe dei worker dall'ultimo rilascio, il
-manifesto delle capacità, i titoli dei lavori nell'ordine e delle priorità 3 in corso. Riordina per argomento, dà
-spazio a ciò che conta, condensa. Ogni riga riscritta dice da quali righe dei worker nasce (`da`, coi numeri del
-contesto): una riga che non nasce da nessuna è una promessa («il supporto per altri formati è in arrivo»), solo su un
-lavoro già nell'ordine o a priorità 3, dichiarata col numero nella consegna, e non ogni rilascio ne ha una. Nessun link
-che non stesse nelle righe originali; una riga nata da righe con la segnalazione ne tiene il numero. Consegna con
-`novita consegna <file>`: lo strumento rifiuta prima del server una riga senza fonte che non sia una promessa
-dichiarata, o una promessa fuori dall'ordine, il server un link o una segnalazione nuovi. Le righe del contesto sono quelle dell'ultimo commit di main con le prove importanti verdi, che la pubblicazione costruisce
-o supera, e la consegna porta il suo `commit`: la pubblicazione mette la riscrittura al posto delle righe lette (una
-riga fusa dopo resta accanto). Se il contesto dice che quel commit non si è trovato, le righe sono quelle della
-cartella: una pubblicazione che non le ha tutte fa uscire quelle dei worker. Dalla prima lettura della pubblicazione, o uscita la versione, la riscrittura non si
-cambia più. Se non arriva in tempo, restano le righe dei worker.
+Le righe dei worker le riscrive prima di ogni rilascio il **redattore delle novità**, un compito ricorrente fuori
+dall'ambiente dei riservati. Tu non le riscrivi e non lanci un sotto-agente per farlo: le leggono tutti gli utenti, e da
+una sessione che ha letto dati privati il server le rifiuta (#2184). Se non arriva in tempo escono le righe dei worker,
+e non è un guasto. Se le sue istanze falliscono di fila, guarda i rapporti e apri un feedback.
 
 ## Il recap del mattino
 
@@ -645,7 +639,6 @@ npm run manutentore -- segnali-letti               # quelli che hai già visto n
 npm run manutentore -- account <A|B> spento|acceso | account primo <A|B|alterna>
 npm run manutentore -- routine spente|accese
 npm run manutentore -- recap [giorno] | recap scrivi - [--giorno YYYY-MM-DD]
-npm run manutentore -- novita | novita consegna <file.json>
 npm run manutentore -- chat                        # la chat dell'owner, col contesto intero
 npm run manutentore -- feedback "<titolo>" - [--priorita P] [--server]   # un feedback nuovo, testo da stdin (di norma a 1); --server se il codice sta in filo-security
 npm run manutentore -- domanda <file.json>         # una domanda all'owner, coi campi di SPEC-DOMANDE § 3.1

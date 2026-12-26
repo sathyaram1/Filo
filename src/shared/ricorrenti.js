@@ -45,50 +45,57 @@
     return voluto - 60 * 60 * 1000;
   }
 
-  /** La cadenza ripulita: giorni 0 (domenica) … 6, in ordine e senza doppioni, e ora «HH:MM». */
+  /** Le ore scritte in `ora` («06:30», o «6:30, 18:30» per più volte al giorno), ordinate; [] se una non vale. */
+  function oreDi(ora) {
+    const ore = testo(ora).split(/[\s,;]+/).filter((x) => x && x !== 'e').map((x) => (/^\d:/.test(x) ? `0${x}` : x));
+    return ore.every((x) => ORA_RE.test(x)) ? Array.from(new Set(ore)).sort() : [];
+  }
+
+  /** La cadenza ripulita: giorni 0 (domenica) … 6, in ordine e senza doppioni, e ora «HH:MM», o più d'una con la virgola. */
   function validaCadenza(raw) {
     const c = raw && typeof raw === 'object' ? raw : {};
     const giorni = Array.isArray(c.giorni) ? c.giorni : null;
     if (!giorni || !giorni.length) return no('giorni_mancanti', 'la cadenza ha almeno un giorno');
     if (giorni.some((g) => !Number.isInteger(g) || g < 0 || g > 6)) return no('giorni_non_validi', 'i giorni vanno da 0 (domenica) a 6 (sabato)');
-    const ora = testo(c.ora).trim();
-    if (!ORA_RE.test(ora)) return no('ora_non_valida', 'l’ora è nella forma 06:30, in ora italiana');
-    return { ok: true, cadenza: { giorni: Array.from(new Set(giorni)).sort((a, b) => a - b), ora } };
+    const ore = oreDi(c.ora);
+    if (!ore.length) return no('ora_non_valida', 'l’ora è nella forma 06:30, in ora italiana; più ore si separano con la virgola');
+    return { ok: true, cadenza: { giorni: Array.from(new Set(giorni)).sort((a, b) => a - b), ora: ore.join(', ') } };
   }
 
   /** La prossima istanza dopo `dopoMs`, strettamente dopo; 0 se la cadenza non vale. */
   function prossimaIl(cadenza, dopoMs) {
     const v = validaCadenza(cadenza);
     if (!v.ok || !Number.isFinite(Number(dopoMs))) return 0;
-    const [hh, mm] = v.cadenza.ora.split(':').map(Number);
+    const ore = oreDi(v.cadenza.ora).map((o) => o.split(':').map(Number));
     const da = Number(dopoMs);
     // Si conta per date del calendario di Roma, non per 24 ore: la domenica dell'ora legale ne dura 23.
     const oggi = partiRoma(da);
     for (let d = 0; d <= 8; d++) {
       const g = new Date(Date.UTC(oggi.anno, oggi.mese - 1, oggi.giorno + d));
       if (!v.cadenza.giorni.includes(g.getUTCDay())) continue;
-      const ms = daOraRoma(g.getUTCFullYear(), g.getUTCMonth() + 1, g.getUTCDate(), hh, mm);
-      if (ms > da) return ms;
+      // Il minimo e non la prima: quando l'ora salta, 02:30 cade dopo 03:00.
+      const dopo = ore.map(([hh, mm]) => daOraRoma(g.getUTCFullYear(), g.getUTCMonth() + 1, g.getUTCDate(), hh, mm)).filter((ms) => ms > da);
+      if (dopo.length) return Math.min(...dopo);
     }
     return 0;
   }
 
-  function elencoGiorni(giorni) {
-    const nomi = giorni.map((g) => GIORNI[g]);
+  function elenco(nomi) {
     return nomi.length === 1 ? nomi[0] : `${nomi.slice(0, -1).join(', ')} e ${nomi[nomi.length - 1]}`;
   }
 
-  /** «ogni giorno alle 06:00», «il lunedì alle 01:00», «dal lunedì al venerdì alle 08:00», «lunedì e giovedì alle 09:30». */
+  /** «ogni giorno alle 06:00 e 18:00», «il lunedì alle 01:00», «dal lunedì al venerdì alle 08:00», «lunedì e giovedì alle 09:30». */
   function cadenzaTesto(cadenza) {
     const v = validaCadenza(cadenza);
     if (!v.ok) return '';
-    const { giorni, ora } = v.cadenza;
+    const { giorni } = v.cadenza;
+    const ora = elenco(oreDi(v.cadenza.ora));
     if (giorni.length === 7) return `ogni giorno alle ${ora}`;
     if (giorni.join(',') === '1,2,3,4,5') return `dal lunedì al venerdì alle ${ora}`;
     if (giorni.length === 1) return `${giorni[0] === 0 ? 'la' : 'il'} ${GIORNI[giorni[0]]} alle ${ora}`;
     // La settimana dell'owner parte dal lunedì: la domenica va in fondo all'elenco.
     const ordinati = giorni.filter((g) => g !== 0).concat(giorni.includes(0) ? [0] : []);
-    return `${elencoGiorni(ordinati)} alle ${ora}`;
+    return `${elenco(ordinati.map((g) => GIORNI[g]))} alle ${ora}`;
   }
 
   /** «lun 26/10 06:00» in ora italiana, per la scheda. */
@@ -174,6 +181,6 @@
 
   global.SN_RICORRENTI = Object.freeze({
     TZ, GIORNI, TETTI, ORA_RE, TETTO_COSTO,
-    partiRoma, daOraRoma, validaCadenza, prossimaIl, cadenzaTesto, quandoTesto, validaCampi, validaTetto, corseValide, tettoAutomatico, tettoDi,
+    partiRoma, daOraRoma, oreDi, validaCadenza, prossimaIl, cadenzaTesto, quandoTesto, validaCampi, validaTetto, corseValide, tettoAutomatico, tettoDi,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
