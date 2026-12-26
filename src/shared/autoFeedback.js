@@ -259,46 +259,6 @@
     return !/\?/.test(norm) && sole.length === 1 && nominaSolo(sole[0], titoli);
   }
 
-  // Chi dice che una cosa non gli va vuole che si sistemi: vale una richiesta, salvo che chieda un parere o una spiegazione.
-  // «È possibile che … non …?» può essere anche un desiderio («che la barra non si veda?»): è una lamentela se il verbo dice
-  // un guasto, e senza un «mai» a togliere il dubbio lo decide la risposta, che a un desiderio dice di sì.
-  // Distanze col tetto: su un testo incollato lungo la ricerca non esplode.
-  const NON = '\\bnon\\s{1,9}(?:(?:mi|ti|ci|vi|si|lo|la|li|le|ne|me|te|se)\\s{1,9}){0,3}';
-  const ROTTO = '\\b(?:e|sono|sia|siano)\\s{1,9}(?:(?:sempre|ancora|di nuovo)\\s{1,9})?(?:rott|guast)[oaie](?![a-z])';
-  const NON_FUNZIONA = `(?:${NON}(?:funzion(?:a|ano|i|ino)(?![a-z])|(?:va|vanno|vada|vadano)(?=\\s{0,9}(?:$|[,:)]|(?:mai|piu|proprio|affatto|per niente)(?![a-z]))))|${ROTTO})`;
-  const NON_RISPONDE = `${NON}(?:apr|part|rispond|caric|suon|riesc)[a-z]*`;
-  const E_POSSIBILE_CHE = '\\bpossibile\\s{1,9}che\\b[^.!?;\\n]{0,120}?';
-  const GUASTO_RE = new RegExp(NON_FUNZIONA);
-  const SILENZIO_RE = new RegExp(NON_RISPONDE);
-  const POSSIBILE_GUASTO_RE =new RegExp(E_POSSIBILE_CHE + NON_FUNZIONA);
-  const POSSIBILE_SILENZIO_RE = new RegExp(`${E_POSSIBILE_CHE}${NON_RISPONDE}`);
-  const MAI_RE = /\b(?:mai|sempre)(?![a-z])/;
-  const DA_SOLO_RE = /\bda sol[oaie]\b|\bin automatico\b|\bautomaticamente\b|\ball'avvio\b/;
-  const IPOTESI_RE = /(?<!\bda )\b(?:se|quando|qualora)\b/;
-  const DICE_DI_SI_RE = /^[\s*_]*(?:sì(?![a-zà-ÿ])|si\s*[,:.!]|certo|certamente|esatto|puoi(?! provare)|volendo|basta)/;
-  // «Mi sembra che lo zoom non funzioni» è un parere solo dove si cerca una richiesta: qui dice il guasto.
-  const DETTO_PIANO_RE = /\b(?:mi (?:chiedo|domando|sembra|pare)|hai (?:presente|notato))(?![a-z])/g;
-  // Torna ciò che non va nelle parole dell'utente («lo zoom della pagina»), o null se non è una lamentela.
-  function cosaNonVa(text, reply) {
-    const diSi = DICE_DI_SI_RE.test(normalize(reply));
-    const azione = comanda(normalizzaDomanda(text));
-    for (const f of normalizzaDomanda(text).split(/[.!?;\n]+/)) {
-      if (diParere(f.replace(DETTO_PIANO_RE, 'x'))) continue;
-      const mai = MAI_RE.test(f);
-      const possibile = /\bpossibile\s{1,9}che\b/.exec(f);
-      let re = null;
-      if (POSSIBILE_GUASTO_RE.test(f)) re = mai || !diSi ? GUASTO_RE : null;
-      else if (POSSIBILE_SILENZIO_RE.test(f)) re = mai && !diSi && !DA_SOLO_RE.test(f) ? SILENZIO_RE : null;
-      else if (!possibile && !azione && !IPOTESI_RE.test(f) && !APRE_DOMANDA_RE.test(f.trim())) re = GUASTO_RE;
-      const corpo = possibile ? f.slice(possibile.index + possibile[0].length) : f;
-      const m = re && re.exec(corpo);
-      if (!m) continue;
-      const prima = corpo.slice(0, m.index).split(/[,:]/).pop().trim();
-      return prima || corpo.slice(m.index + m[0].length).split(/[,:]/)[0].trim();
-    }
-    return null;
-  }
-
   // Una domanda di parere («non trovi strano…?», «secondo te…?», «…, no?») o un'ipotesi («immagina…») è discussione, non
   // una richiesta (#2371).
   const PARERE_RE = new RegExp(`^${TESTA}(?:dimmi |mi dici )?(?:secondo te|per te|tu che|che (?:ne )?(?:pensi|dici)`
@@ -483,7 +443,9 @@
       const prima = sapere < 0 ? s : s.slice(0, sapere).trim();
       return !!prima && (azioneIn(prima, titoli) || nominaSolo(prima, titoli));
     };
-    const frasi = norm.split(/(?<=[.!?;])\s+|\n+/).map((f) => f.replace(/[.!?;\s]+$/, '').trim()).filter((f) => /[\p{L}\p{N}]/u.test(f) && !SOLO_CORTESIA_RE.test(f));
+    // «…, se è possibile» è cortesia qui come in una richiesta: da sola non richiama il modello.
+    const cortesia = (t) => SOLO_CORTESIA_RE.test(t) || !senzaCortesia(t.replace(/ɛ/g, 'e')).trim();
+    const frasi = norm.split(/(?<=[.!?;])\s+|\n+/).map((f) => f.replace(/[.!?;\s]+$/, '').trim()).filter((f) => /[\p{L}\p{N}]/u.test(f) && !cortesia(f));
     const inParti = frasi.map((f) => f.split(/[,:]\s+|,(?=[a-z])|\s+(?:e|ed|ma|poi|pero|anzi|invece|quindi|infine|inoltre|&|\+)\s+/).map((p) => p.trim()).filter((p) => /[\p{L}\p{N}]/u.test(p))
       .map((p) => ({ p, comando: eComando(p), parole: VUOLE_PAROLE_RE.test(p) })));
     const tutte = inParti.flat();
@@ -496,7 +458,7 @@
     let diFilo = 0;
     let daContare = 0;
     const conta = (p, { soloVerbi = false } = {}) => {
-      const che = cheParte(p, titoli);
+      const che = cheParte(senzaCortesia(p.replace(/ɛ/g, 'e')).trim(), titoli);
       if (che === 'filo') diFilo += 1;
       else if (!che && !soloVerbi) daContare += 1;
       return false;
@@ -510,7 +472,7 @@
         const nomePrima = dopoUnNome;
         dopoUnNome = comando && finisceNudo(p);
         if (VUOLE_SAPERE_RE.test(p)) return true;
-        if (SOLO_CORTESIA_RE.test(p) || !senzaCortesia(p.replace(/ɛ/g, 'e')).trim()) return false;
+        if (cortesia(p)) return false;
         if (contenuto && i > primo) {
           return APRE_DOMANDA_RE.test(p) || (unAzione && ORDINA_PAROLE_RE.test(p)) || (comando && conta(p, { soloVerbi: true }));
         }
@@ -660,39 +622,16 @@
 
   // L'utente dice che una funzione non gli va, e Filo gli risponde solo a parole. Vale anche per una funzione che ha il suo
   // strumento: qui non manca lo strumento, è la funzione che non va.
-  // La funzione la dicono le parole dell'utente, mai quelle della risposta, che per aiutarlo ne nomina altre. Il nome si
-  // scrive solo quando è uno solo e certo: altrimenti la segnalazione porta la frase dell'utente e nessun nome.
-  const PAROLE_GENERICHE = /^(?:funzion[ei]|pulsant[ei]|botton[ei]|sempre|ancora|proprio|questo)$/;
-  const NON_DI_FILO_RE = /\b(?:mi[oae]|miei|nostr[oaie]|su[oae]|suoi|quest[oaie]|quest'|quel|quell[oaie]|quell'|quei|quegli)(?![a-z])/;
-  const paroleDi = (s) => normalizzaDomanda(s).split(/[^a-z0-9]+/)
-    .filter((w) => w.length >= 4 && !TITLE_STOPWORDS.has(w) && !PAROLE_GENERICHE.test(w));
-  const inizioComune = (a, b) => { let n = 0; while (n < a.length && a[n] === b[n]) n += 1; return n; };
-  // Singolare e plurale; sotto le cinque lettere «code» e «coda» sono parole diverse.
-  const stessaParola = (a, b) => a === b || (Math.min(a.length, b.length) >= 5 && inizioComune(a, b) >= Math.max(a.length, b.length) - 1);
-  // Torna { cap }, con cap null se la cosa è di Filo ma non si sa quale voce sia; null se non è di Filo («la lavatrice»).
-  function funzioneNominata(cosa, capabilities) {
-    if (/^(?:ma |e |pero )*filo$/.test(cosa)) return { cap: null };
-    const parole = paroleDi(cosa);
-    if (!parole.length || NON_DI_FILO_RE.test(cosa)) return null;
-    const voci = capabilities.map((cap) => {
-      const titolo = paroleDi(cap.title || '');
-      const id = paroleDi(cap.id);
-      return { cap, tutte: [...titolo, ...id], testa: [...titolo.slice(0, 1), ...id] };
-    });
-    // Una parola sola nomina la voce che ne porta il nome, non quella che la cita: «il mouse» non è l'anteprima delle schede.
-    const certe = voci.filter((v) => parole.every((p) => (parole.length > 1 ? v.tutte : v.testa).some((w) => stessaParola(p, w))));
-    if (certe.length) return { cap: certe.length === 1 ? certe[0].cap : null };
-    // «La traduzione» è di chi traduce: basta a dire che è di Filo, non quale voce sia.
-    const vicina = voci.some((v) => v.testa.some((w) => stessaParola(parole[0], w)
-      || inizioComune(parole[0], w) >= Math.max(5, Math.min(parole[0].length, w.length) - 2)));
-    return vicina ? { cap: null } : null;
-  }
+  // Chi lo dice, e di quale funzione, lo riconosce src/shared/lamentele.js.
+  if (!global.SN_LAMENTELE && typeof require === 'function') require('./lamentele.js');
+  const lamentela = global.SN_LAMENTELE.crea({
+    normalizzaDomanda, senzaCortesia, diParere, PRONOMI, TESTA, COMANDO_RE, RICHIESTA_CORTESE_RE, RICHIESTA_CHE_RE, PORTA_CONTENUTO_RE, APRE_DOMANDA_RE,
+  });
 
   function guastoDettoDallUtente(user, reply, replyNorm, actions, capabilities) {
     if (!Array.isArray(capabilities) || (Array.isArray(actions) && actions.length)) return null;
     if (![...MANUAL_HOWTO_PHRASES, ...NOT_CAPABLE_PHRASES, ...COMPLAINT_PHRASES].some((p) => replyNorm.includes(p))) return null;
-    const cosa = cosaNonVa(user, reply);
-    const nominata = cosa && funzioneNominata(cosa, capabilities);
+    const nominata = lamentela(user, reply, capabilities);
     if (!nominata) return null;
     const { cap } = nominata;
     if (!cap) {

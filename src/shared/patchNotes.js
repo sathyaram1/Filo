@@ -26,6 +26,7 @@
         { testo: 'La nuova scheda, le Impostazioni, i Download e la Cronologia si aprono più in fretta, e ogni sito aperto occupa circa 8 MB di memoria in meno.', segnalazione: 3183 },
         { testo: 'Nell\'Editor scrivere «# », «- » o «1. » davanti a un\'immagine non la cancella più. E se sotto un elenco cambi idea fra punti e numeri, il testo nuovo resta nella sua voce invece di attaccarsi a quella di sopra.', segnalazione: 2604 },
         { testo: 'Se non usi Filo per due settimane il tuo posto passa a chi aspetta. Quando torni Filo lo richiede da solo e risponde subito, oppure ti dice che sei in lista e ti avvisa appena c\'è posto.', segnalazione: 3460 },
+        { testo: 'Se in chat dici che non funziona una cosa che non è di Filo («la ricerca su Amazon non funziona»), non si apre più la segnalazione a chi fa Filo. Quando è una funzione di Filo si apre anche se lo dici in altri modi: «non va lo zoom», «i download non partono», «lo zoom non funziona, puoi sistemarlo?».', segnalazione: 1830 },
       ],
     },
     {
