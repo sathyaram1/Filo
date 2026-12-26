@@ -9,7 +9,7 @@
 //   riceve un JSON { role, payload, claim, instructions } e DIVENTA
 //   quel ruolo.
 //
-// CONTRATTO (era in ROUTINES.md, abolito col ridisegno docs/SPEC-RIDISEGNO-MAX.md;
+// CONTRATTO (era in ROUTINES.md, abolito col ridisegno;
 // è documentazione dello script, quindi vive qui):
 //   - Il lavoro arriva SOLO col biglietto: `routine-channel.mjs work` consegna
 //     la busta { role, id, num, branch, payload } e dispatch la VALIDA
