@@ -13,7 +13,7 @@ import kotlinx.coroutines.Dispatchers
  * Cambiare una tabella: patterns/android-aree-e-contratti.md. Resta sul telefono: res/xml/regole_dati.xml.
  */
 @Database(
-    version = 1,
+    version = Archivio.VERSIONE,
     entities = [
         RigaEvento::class, RigaRicerca::class, RigaParola::class, RigaScelta::class,
         RigaUso::class, RigaNotifica::class, RigaFrase::class, RigaSpesa::class,
