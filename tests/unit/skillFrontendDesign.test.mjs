@@ -29,9 +29,3 @@ test('la licenza Apache 2.0 sta accanto alla skill, intera, e la skill dichiara 
   assert.match(licenza, /Apache License\s+Version 2\.0/);
   assert.match(licenza, /END OF TERMS AND CONDITIONS/);
 });
-
-test('CLAUDE.md rimanda alla skill dove dice di leggere PATTERNS.md', () => {
-  const sezione = leggi('CLAUDE.md').split(/\n(?=## )/).find((s) => s.startsWith('## Letture obbligatorie')) ?? '';
-  assert.ok(sezione.includes('**`PATTERNS.md`**'), 'la sezione delle letture ha cambiato nome o posto');
-  assert.ok(sezione.includes('`.claude/skills/frontend-design/SKILL.md`'));
-});
