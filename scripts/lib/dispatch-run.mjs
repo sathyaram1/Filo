@@ -871,8 +871,11 @@ export function emit(bucket, ctx) {
   if (ambito.sconosciuto) process.stderr.write(`[dispatch] ambito di verifica sconosciuto («${unaRiga(ctx.scope).slice(0, 40)}»): consegno la verifica piena\n`);
   // Nei giri stretti la serie non si consegna: inviterebbe alla ricerca larga
   // che il testo del ruolo dice di non rifare.
+  // `assente`: il ramo sul server non c'è, il lavoro sta tutto nell'app. Senza saperlo la parte del server si dà per esistente.
+  const parteServer = ctx?.lavoroServer && bucket.serverPronto?.stato?.partenza !== 'assente'
+    ? { clone: cartellaCloneServer().split('\\').join('/') } : null;
   const serial = ambito.scope && ambito.scope !== 'pieno'
-    ? perimetroNote(ambito.scope, ctx && ctx.perimetro, { scartato, mancante, baseVecchia, invariato })
+    ? perimetroNote(ambito.scope, ctx && ctx.perimetro, { scartato, mancante, baseVecchia, invariato, server: parteServer })
     : serialAwarenessNote(bucket.role, ctx && ctx.history, ctx && ctx.historyDropped);
   const base = readRoleInstructions(bucket.role, { scope: ambito.scope, caso: bucket.role === 'halt' ? bucket.kind : pieno && pieno.case });
   const server = ctx && ctx.lavoroServer
