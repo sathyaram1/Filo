@@ -2077,7 +2077,7 @@ lavorano in locale.
    (campo `destinatario`, che manda all'owner i guasti dell'ambiente dei
    riservati; istanza anticipata da un guasto, mai quella di chi l'ha aperto,
    e il fermo su un guasto suo con le accensioni che restano, chat compresa,
-   e il controllo sulle sessioni chiuse bene: docs/SPEC-MANUTENTORE.md § 7;
+   e il controllo sulle sessioni chiuse bene;
    feedback per numero, azione `attendi`), la sua domanda di fine turno consegnata dopo
    l'ultima scrittura (§ 5.4), lanci per numeri, curva del parallelismo applicata dal
    server, indicatori, ambiti `esperimento` e `giudizio` con l'esito
