@@ -662,7 +662,6 @@ const ATTESA_SOPRA_S = 30;
 export const PROCESSO_MAX = 4000;
 // I ruoli il cui biglietto non porta un feedback (server: guasti.domandaDiProcesso lo vuole).
 export const RUOLI_SENZA_FEEDBACK = Object.freeze(['compito', 'risposta', 'smistamento', 'manutentore', 'orchestrator']);
-export { RIPRESA_MAX, notaRipresa };
 
 /** «131.2:120» (spesi e tetto, in dollari) → { usd, tettoUsd } per il server (#2303), o null se non si legge. PURA. */
 export function leggiOltreTetto(v) {
