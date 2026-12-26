@@ -162,6 +162,16 @@ test('una bozza che sembra contenere un segreto aspetta l\'invio, anche scritta 
   }
 });
 
+test('un codice d\'invito aspetta l\'invio, una parola di otto lettere no', () => {
+  for (const t of ['ABCD-EFGH', 'abcdefgh', 'ho l\'invito abcd-efgh', 'riscatta ABCDEFGH', 'riscatta abcd efg7', 'apri filo.red/i/abcdefgh', 'cara Sara, ecco ABCD EFGH']) {
+    assert.equal(Bozza.sembraSegreto(t), true, t);
+  }
+  for (const t of ['devo prendere l\'ombrello?', 'ricordami di prendere il treno', 'cara Sara, come stai', 'devo fare la spesa']) {
+    assert.ok(globalThis.SN_WALLET.codesFromInput(t).length || !/prendere|Sara/.test(t), t);
+    assert.equal(Bozza.sembraSegreto(t), false, t);
+  }
+});
+
 test('ogni nome che i dati riservati conoscono ferma anche la bozza', () => {
   const P = globalThis.SN_PAVIMENTO;
   // Le parole scritte nell'elenco che da sole bastano alla sua regola: «wlan» è solo un pezzo di «chiave wlan».
