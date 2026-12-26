@@ -1,7 +1,6 @@
 // Aggiornamento continuo di Gestione: la logica pura (confronto, fusione,
 // quando girare, cosa è arrivato, dove tenere lo scorrimento), senza rete; il giro della pagina sta in feedbackLivePagina.js.
-// Le regole: patterns/dati-che-cambiano-altrove-cloud-si-chiede-la-versione.md
-// e patterns/chi-guarda-in-continuo-chiede-cosa-e-cambiato.md (#676).
+// Le regole: patterns/chi-guarda-in-continuo-chiede-cosa-e-cambiato.md (#676).
 
 (function (global) {
   'use strict';
