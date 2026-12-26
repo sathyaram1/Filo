@@ -176,7 +176,7 @@ test('DECKS_EXPORT: stesso formato testuale dell\'import, round trip completo', 
   assert.deepEqual(preview.dirtyLines, []);
 });
 
-// ── DECKS_CHAT: import via LLM (§11.2) ───────────────────────────────────────
+// ── DECKS_CHAT: import via LLM ───────────────────────────────────────
 
 test('DECKS_CHAT: una lista incollata risolta dall\'LLM torna come CardList di conferma, mai aggiunta da sola', async () => {
   const deck = seedDeck();
