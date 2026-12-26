@@ -1058,8 +1058,8 @@ test('readRoleInstructions: ai ruoli lavoranti viene ACCODATO il contratto comun
 
 test('emit halt: il testo consegnato chiede la domanda di fine sessione PRIMA del rilascio col guasto (#1205)', () => {
   // Le sessioni andate storte sono quelle che all'owner interessano di più: halt
-  // non riceve il contratto (non lavora), ma la sua parte sulla domanda sì.
-  ruoliVeri(['halt.md', 'resolver.md']);
+  // non riceve il contratto (non lavora), ma la domanda sì.
+  ruoliVeri(['halt.md']);
   let out = '';
   const real = process.stdout.write;
   process.stdout.write = (s) => { out += s; return true; };
