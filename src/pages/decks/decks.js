@@ -2044,7 +2044,7 @@
     }
   }
 
-  // Carosello (§5.3), flusso di triage pinnato al click: naviga la lista DA CUI è partito
+  // Carosello, flusso di triage pinnato al click: naviga la lista DA CUI è partito
   // (i risultati di quella bolla, o l'elenco del mazzo).
   let carousel = null; // { ids: string[], i: number }
 
@@ -2206,7 +2206,7 @@
       else hoverLeave();
     });
 
-    // Tastiera (§5.3): frecce navigano, Invio o Spazio aggiunge e toglie, Esc chiude. Fuori dal carosello su e giù
+    // Tastiera: frecce navigano, Invio o Spazio aggiunge e toglie, Esc chiude. Fuori dal carosello su e giù
     // scorrono la lista del mazzo dalla riga col fuoco o in anteprima (#1603).
     document.addEventListener('keydown', (e) => {
       if (e.target && /^(input|textarea|select)$/i.test(e.target.tagName)) return;
@@ -2526,7 +2526,7 @@
         if (m) lista.apriScartate(m);
         return;
       }
-      // Click su una riga risultato → carosello sulla lista di QUELLA bolla (§5.3).
+      // Click su una riga risultato → carosello sulla lista di QUELLA bolla.
       const row = e.target.closest('.dk-row[data-card-id]');
       if (row) { openCarouselFromRow(row, '.dk-cardlist'); return; }
       // Click su un nome in prosa → carosello su TUTTE le carte della bolla (#343).
@@ -2598,7 +2598,7 @@
         renderDeckList();
         return;
       }
-      // Click su una riga del mazzo → carosello sull'elenco del mazzo (§5.3).
+      // Click su una riga del mazzo → carosello sull'elenco del mazzo.
       const row = e.target.closest('.dk-row[data-card-id]');
       if (row) openCarouselFromRow(row, '#deckList');
     });
