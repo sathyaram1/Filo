@@ -894,7 +894,6 @@
       if (r.ok && nota) r.motivo.testo = nota;
       return r;
     }
-    if (MOTIVI_CORRETTORE[tipo] === 'prove') return elenco('prove', vociMotivo(resto, false));
     if (resto.length > MAX_TESTO_MOTIVO) return { ok: false, errore: `Il motivo è lungo ${resto.length} caratteri, il massimo è ${MAX_TESTO_MOTIVO}.` };
     if (MOTIVI_CORRETTORE[tipo] === 'testo' && !resto) return { ok: false, errore: `«altro» vuole due parole su cosa è successo. ${FORMA_MOTIVO}` };
     return { ok: true, motivo: resto ? { tipo, testo: resto } : { tipo } };
