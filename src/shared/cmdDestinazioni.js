@@ -194,13 +194,8 @@
       }
       if (t.startsWith('-') && t.length > 1) { lettere(t.slice(1), true); continue; }
       if (i === 0 && /^[A-Za-z]+$/.test(t)) { lettere(t, false); continue; }
-      alPrimoNome = alPrimoNome || { ...r };
+      if (bsd) break;
       if (calcolato(t)) incerto = true;
-    }
-    // Quello di BSD ignora ciò che segue, ma al suo posto può esserci un tar di GNU: resta solo ciò che rende più severi.
-    if (bsd && alPrimoNome) {
-      const { tiene, stampa, cartella } = alPrimoNome;
-      Object.assign(r, { tiene, stampa, cartella: r.cartella === cartella ? cartella : '$ignoto' });
     }
     // `tar -xf a.tar "$f" -O` è la forma di tutti i giorni; con una cartella data stampare a schermo non ha senso.
     if (stampaIncerta && r.cartella != null) r.stampa = false;
