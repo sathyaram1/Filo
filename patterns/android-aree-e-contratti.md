@@ -1,0 +1,111 @@
+# Android: aree e contratti
+
+[← Tutti i pattern](../PATTERNS.md)
+
+I pezzi di Filo per il telefono li costruiscono più lavori insieme. Ognuno ha una
+cartella sua sotto `android/app/src/main/kotlin/red/filo/app/aree/`, e tutto ciò
+che serve a due pezzi sta già in `comune/`. Due lavori paralleli non toccano gli
+stessi file.
+
+## Riempire un'area
+
+La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
+`aree/Elenco.kt`:
+
+| Cosa porta l'area | Dove finisce |
+|---|---|
+| `fonti` | le righe della ricerca |
+| `azioni` | ciò che il modello può scegliere e il filo può annullare |
+| `proposte` | la riga sopra le quattro app |
+| `vociDiPagina` | la pagina di Filo |
+| `schermate` | una pagina intera, che le altre aree aprono per nome con `servizi.navigazione.apri("nome")` |
+| `impostazioni` | valori con tipo e partenza, chiave `area.nome` |
+| `modello` | chi risponde: lo porta un'area sola |
+| `avvia` | lavoro lanciato quando parte l'app, senza aspettarlo |
+
+- Un'area non ne nomina un'altra (sentinella in `tests/unit/android.test.mjs`): si
+  parlano coi `Servizi` e coi contratti. Se serve una cosa di un'altra area, va in
+  `comune/`.
+- Due nomi uguali fra fonti, azioni, schermate o impostazioni fermano l'app alla
+  prima prova, invece di coprirsi.
+- Un'area nuova è una cartella e una riga nell'elenco.
+
+## I contratti
+
+Stanno in `comune/contratti/`, e ogni file dice le sue regole. Ognuno ha la versione
+finta in `app/src/debug/.../finti/`: un'area si prova da sola con
+`ServiziFinti(contesto, listOf(LaMiaArea))`. Dove c'è anche una versione vera (il
+filo, la ricerca, le impostazioni) le stesse prove girano su tutte e due: un metodo
+nuovo si aggiunge a vera, finta e prova insieme.
+
+Le cose che non si vedono dal codice:
+
+- **Annulla sopravvive alla chiusura.** Il filo salva il nome dell'azione e la sua
+  ricevuta, non una funzione. Per questo il nome di un'azione non si cambia più.
+- **Una voce di ricerca dice come si apre con un dato**, mai con una funzione: sta in
+  tabella, e vale dopo un riavvio.
+- **Un testo scritto da altri fa nascere una proposta, mai un'azione**: `alTocco` è
+  l'unica strada.
+- **«Chiedi a Filo» non si scrive nei menu**: lo aggiunge `Menu` quando gli dici che
+  cosa è la cosa premuta, e la stessa risposta la rende trascinabile sulla barra.
+- **La barra è una per tutta l'app** (`servizi.bozza`), dovunque la si disegni.
+
+## L'archivio
+
+Un database solo (`comune/archivio/`), una tabella per file. Lo schema di ogni
+versione sta nel repo, in `android/app/schemi/`. Per cambiare una tabella:
+
+1. si alza `Archivio.VERSIONE` e si aggiunge un passo a `PASSI`;
+2. la costruzione scrive lo schema nuovo, e va nel repo con quelli di prima;
+3. `ArchivioTest` riempie ogni versione uscita, la apre con quella di adesso e
+   confronta ogni riga.
+
+Uno schema già uscito non si riscrive. Senza il suo passo l'app si ferma e i dati
+restano: `fallbackToDestructiveMigration` li cancellerebbe. Ciò che sta in una colonna
+come JSON (`InTesto.kt`) si legge per sempre: un campo nuovo ha un valore di partenza.
+
+Niente esce dal telefono da solo: `allowBackup` ferma il backup di Google, ma da
+Android 12 non il passaggio a un telefono nuovo, che vuole `res/xml/regole_dati.xml`.
+
+## Permessi e componenti
+
+Sono dichiarati tutti nel manifesto, che le aree non toccano. I componenti (tasto casa,
+ascolto delle notifiche, «Condividi», testo selezionato, assistente, link) nascono
+spenti: l'area li accende con `servizi.componenti.accendi(...)` quando sa fare la sua
+parte. Un permesso si chiede con `servizi.permessi.chiedi(...)` da un tocco su una riga
+che ne dice il motivo, mai all'avvio.
+
+## I cinque tipi di oggetto
+
+In `comune/componenti/`: `Barra`, `IconaColNome`, `RigaDiTesto`, `MessaggioDelFilo`,
+`MenuLungo`. Una schermata si fa con questi. I gesti stanno in `premibile` e sono
+uguali ovunque: tocco, pressione lunga, tieni premuto e muovi. Colori, carattere e
+misure stanno in `Tema`; i colori sono quelli di `src/renderer/shell.css`.
+
+## Guardare un'immagine
+
+`npm run android:immagini` disegna le viste di `app/src/screenshotTest/` sul computer,
+senza telefono, e dice la cartella dei PNG (`android/app/build/immagini/`, fuori da
+git). Le fa anche `android:test`. Una vista è una funzione con `@PreviewTest` e
+`@Aspetti`, che la disegna quattro volte: chiaro e scuro, caratteri normali e doppi.
+Si aprono una per una: il comando è rosso se una vista non si disegna, non se è brutta.
+
+Una cosa che dipende da Android vero (un permesso, il tasto casa, un gesto) ha anche la
+sua prova in `app/src/androidTest/`: in routine si compila soltanto, e si dichiara.
+
+## Le librerie, e perché queste
+
+| Per cosa | Quale | Perché |
+|---|---|---|
+| archivio | Room 2 con SQLite dentro l'app | WorkManager porta già Room 2. Lo SQLite del telefono cambia con la versione di Android: con questo le prove valgono ovunque, per circa 2 MB |
+| lavori in sottofondo | WorkManager | sopravvive al riavvio e aspetta la rete |
+| rete a pezzi | OkHttp con le SSE | gli SDK dei fornitori portano il loro client e legano a uno solo |
+| fotocamera | CameraX senza la sua vista | l'anteprima la disegna Compose |
+| QR | ZXing, solo il cuore | libreria aperta, senza servizi di Google |
+| pagine web | WebView con `androidx.webkit` | |
+| JSON | `org.json`, già in Android | |
+| impostazioni | `SharedPreferences`, già in Android | |
+| immagini delle prove | il disegnatore di Android Studio | quello di Robolectric è un file da 165 MB che Maven Central rifiuta per ore |
+
+Non ci sono Material, una libreria di navigazione, DataStore né un caricatore di
+immagini: ciò che servirebbe sono poche righe in `comune/`.
