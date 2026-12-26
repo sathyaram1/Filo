@@ -826,7 +826,6 @@ export async function recordSecaudit(id, verdict, testo = '', motivi = [], tipo 
   }
 
   sealTransition(next, `secaudit:${verdict}`);
-  // Su fail il server porta già in `design`; su pass la fusione e la chiusura
-  // le porta il server, dopo gli unit sulla fusione (#1207).
+  // Su fail il server porta già in `design`; su pass fonde e chiude lui.
   return next;
 }
