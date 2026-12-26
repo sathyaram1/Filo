@@ -273,12 +273,10 @@ test('nessun ruolo chiede un git push a mano: lo nomina solo la regola che lo vi
     ...readdirSync(AGENTI).filter((n) => n.endsWith('.md')).map((n) => [`agente ${n}`, join(AGENTI, n)]),
   ];
   const PUSH = /\bgit\s+(?:-C\s+(?:"[^"]*"|\S+)\s+|-c\s+\S+\s+)*push\b/g;
-  const regola = (t) => t.slice(t.indexOf('## Niente push a mano'), t.indexOf('\n## ', t.indexOf('## Niente push a mano') + 1));
   const fuori = [];
   for (const [nome, file] of superfici) {
     const t = readFileSync(file, 'utf8').replace(/\r/g, '');
-    const ammessa = nome === '_contratto-worker.md' ? regola(t) : '';
-    const resto = ammessa ? t.replace(ammessa, '') : t;
+    const resto = nome === '_contratto-worker.md' ? t.replace('Niente `git push` a mano', '') : t;
     for (const m of resto.matchAll(PUSH)) fuori.push(`${nome}: …${resto.slice(Math.max(0, m.index - 40), m.index + 40).replace(/\s+/g, ' ')}…`);
   }
   assert.deepEqual(fuori, [], 'un push lo fanno il salvataggio e il rilascio; la riproduzione di git va in un unit test');
