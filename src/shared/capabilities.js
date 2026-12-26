@@ -416,7 +416,7 @@
       doesNot: 'Non scarica mai da solo un link che fa un’azione (uscire dall’account, disdire, cancellare, aggiungere al carrello, seguire, mettere mi piace): lo ferma un elenco di parole e lo giudica il modello, e se uno dei due dice azione il link non parte nemmeno quando premi il tasto. Non anticipa i link verso altri siti, quelli con un punto di domanda nell’indirizzo, i file da scaricare e i link che aprono un’altra scheda. Non lo fa in incognito, sui siti dove hai spento Filo né dove il tuo livello di privacy chiede prima (la sanità, di serie): lì resta la pressione del tasto. Senza modello, senza rete o senza crediti i link partono solo alla pressione. I link sullo schermo aspettano mentre stai scaricando un file, con una connessione a consumo o lenta e col portatile senza la spina. Il sito può rifiutare lo scaricamento anticipato. Una pagina che il sito vieta di conservare si riscarica al clic.',
     },
     {
-      id: 'save-link', title: 'Salva un link per dopo', category: 'links',
+      id: 'save-link', title: 'Salva un link per dopo', category: 'links', inChat: true,
       desc: 'Mette da parte un link nella lista "Aperti per dopo".',
       invoke: 'Clic destro su un link → "Salva link per dopo". Oppure a parole nella chat di Filo: «salvami per dopo» seguito dall’indirizzo lo mette in lista senza aprirlo; un indirizzo che Filo ha scritto da sé, o che porterebbe fuori tuoi dati, chiede prima il tuo OK, come per aprirlo.',
     },
