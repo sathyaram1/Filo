@@ -2464,7 +2464,7 @@
 
   // ── La fiducia in lista (#1575) ───────────────────────────────────────────
   // Un filtro solo per pratiche e domande (le due portano `fiducia`), così lista e numeri non divergono: quello che
-  // nasconde non si conta (patterns/contenuto-nascosto-sezioni-chiuse-filtri-collassi-rivelalo.md).
+  // nasconde non si conta.
   /** Con `soloNonFidate` le sole non fidate, altrimenti tutte. PURA. */
   function filtraFiducia(lista, soloNonFidate) {
     const items = Array.isArray(lista) ? lista : [];
