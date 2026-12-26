@@ -73,18 +73,37 @@ function scorriLaCopia({ segnale, avanzamento, tempo }) {
       if (fermi >= 10 || (fermi >= 3 && (!rete || rete.ferma(Date.now())))) { motivo = ''; break; }
       await pausa(p.premuti ? 500 : 350);
     }
-    return { ...(await nelMondo(`SN_COMMENTI_RACCOLTA.esito(document, ${STATO})`)), motivo };
+    const e = await nelMondo(`SN_COMMENTI_RACCOLTA.esito(document, ${STATO})`);
+    // Un tasto che voleva portare la copia su un'altra pagina porta di solito alla prossima di commenti.
+    return { ...e, pagine: [...(e.pagine || []), ...fermate], motivo };
   };
 }
 
-// Quello che la scheda dell'utente ha già caricato: coi suoi accessi, e senza toccarla.
+// Quello che la scheda dell'utente ha già caricato: coi suoi accessi, e senza toccarla. `{ muta: true }` se non risponde.
 async function giaNellaScheda(wc) {
+  let t;
   try {
     if (!wc || wc.isDestroyed()) return null;
-    return await wc.executeJavaScriptInIsolatedWorld(MONDO, [{
-      code: `${codiceDellaRaccolta()};({ ...(SN_COMMENTI_PAGINA.leggi(document, { tetto: 2400000, massimo: SN_COMMENTI_RACCOLTA.MAX_COMMENTI }) || {}), titolo: document.title })`,
-    }], false);
-  } catch (_) { return null; }
+    return await Promise.race([
+      wc.executeJavaScriptInIsolatedWorld(MONDO, [{
+        code: `${codiceDellaRaccolta()};({ ...(SN_COMMENTI_PAGINA.leggi(document, SN_COMMENTI_RACCOLTA.LETTURA) || {}), titolo: document.title })`,
+      }], false),
+      new Promise((ok) => { t = setTimeout(() => ok({ muta: true }), dip.tempoScheda); }),
+    ]);
+  } catch (_) { return null; } finally { clearTimeout(t); }
+}
+
+// Allo stop si aspettano un attimo i commenti già raccolti, poi la risposta torna comunque: il turno aspetta l'esito.
+function oSiFerma(promessa, segnale) {
+  if (!segnale) return promessa;
+  let t;
+  let via;
+  const stop = new Promise((ok) => {
+    via = () => { t = setTimeout(() => ok({ errore: 'fermato', dettaglio: INTERROTTA }), dip.attesaStop); };
+    if (segnale.aborted) via();
+    else segnale.addEventListener('abort', via, { once: true });
+  });
+  return Promise.race([promessa, stop]).finally(() => { clearTimeout(t); segnale.removeEventListener('abort', via); });
 }
 
 async function daYoutube(id, { wc, segnale, avanzamento }) {
