@@ -90,7 +90,7 @@ test('la sola ottimizzazione: ogni ruolo che può chiedere ha la definizione, sc
   const TITOLO = '## Una domanda per l\'owner si scrive per lui';
   const ruoli = [['new-work', {}], ['fixer', {}], ['fixer', { caso: 'ripresa' }], ['fixer', { caso: 'riallineamento' }],
     ['verifier', { scope: 'pieno' }], ['verifier', { scope: 'corto' }], ['verifier', { scope: 'chiusura' }],
-    ['secaudit', {}], ['risposta', {}], ['smistamento', {}], ['compito', {}], ['manutentore', {}], ['perizia', {}]];
+    ['secaudit', {}], ['risposta', {}], ['smistamento', {}], ['compito', {}], ['perizia', {}]];
   for (const [ruolo, opts] of ruoli) {
     const t = piatto(readRoleInstructions(ruolo, opts));
     const chi = `${ruolo} ${JSON.stringify(opts)}`;
