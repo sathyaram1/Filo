@@ -172,7 +172,7 @@ const PAGINA = `<!doctype html><html lang="it"><head><meta charset="utf-8"><titl
 <article><h1>Ricetta</h1><p>${'Una ricetta lunga, raccontata con calma. '.repeat(20)}</p></article><div style="height:2500px"></div>
 <section id="comments"><h2>62 commenti</h2><ol class="comment-list" id="l"></ol><div id="s" style="height:10px"></div></section>
 <script>
-const l = document.getElementById('l'); let n = 0; window.__votati = 0;
+const l = document.getElementById('l'); let n = 0;
 function metti(q, prefisso) { for (let i = 0; i < q; i++) { n++; const li = document.createElement('li'); li.className = 'comment';
   li.innerHTML = '<div class="comment-content" style="height:120px"><p>' + prefisso + ' ' + n + ' sul lievito</p></div><button onclick="window.__votati++">Mi piace</button>'; l.append(li); } }
 metti(10, 'caricato subito');
