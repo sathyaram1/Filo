@@ -41,6 +41,70 @@ test('«timer 10 minuti»: una chiamata sola, il timer c\'è e la frase scritta 
   await ripristina(app);
 });
 
+// #3760 — il modello fa solo la prima di due cose: Filo lo richiama, e gli dice di non rifare quella già fatta.
+test('«metti il tema scuro e chiudi la scheda» con una sola azione: il modello riparte e la scheda si chiude', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ theme: 'light' }));
+  const page = await home(app);
+  await openTab(testServer.html('<title>Posta</title><h1>Posta</h1>'));
+  await expect(shell.locator('.tab')).toHaveCount(2);
+  await modelloFinto(app, [
+    { text: '', toolCalls: [{ id: 'p1', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"tema","valore":"scuro"}' }] },
+    { text: '', toolCalls: [{ id: 'c1', name: 'CHIUDI_SCHEDE', arguments: '{"sito":"127.0.0.1"}' }] },
+    { text: 'Tema scuro, e la posta è chiusa.' },
+  ]);
+  await chiedi(page, 'metti il tema scuro e chiudi la scheda della posta');
+
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'la posta è chiusa' })).toBeVisible({ timeout: 15_000 });
+  await expect(shell.locator('.tab')).toHaveCount(1);
+  expect(await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).theme)).toBe('dark');
+  const chiamate = await chiamateAlModello(app);
+  const avviso = /Queste azioni sono già riuscite: non rifarle/;
+  expect(chiamate[1][chiamate[1].length - 1]).toMatchObject({ role: 'tool', tool_call_id: 'p1' });
+  expect(chiamate[1][chiamate[1].length - 1].content).toMatch(avviso);
+  // L'avviso vale per il primo giro: dopo decide il modello, e in chat non si vede.
+  expect(chiamate[2][chiamate[2].length - 1].content).not.toMatch(avviso);
+  await expect(page.locator('#bubbles')).not.toContainText('già riuscite');
+  await ripristina(app);
+});
+
+test('le azioni scritte nel testo: «un timer e quanto fa 15 per 23» riceve anche la risposta', async ({ app }) => {
+  test.setTimeout(60_000);
+  const page = await home(app);
+  await modelloFinto(app, [
+    { text: JSON.stringify({ text: '', actions: [{ type: 'TIMER', secondi: 120, etichetta: 'Pasta' }] }) },
+    { text: 'Fa 345.' },
+  ]);
+  await chiedi(page, 'timer di due minuti e 15 per 23');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Fa 345.' })).toBeVisible({ timeout: 10_000 });
+  const chiamate = await chiamateAlModello(app);
+  expect(chiamate).toHaveLength(2);
+  expect(JSON.stringify(chiamate[1])).toContain('Queste azioni sono già riuscite');
+  expect(await etichetteTimer(app)).toEqual(['Pasta']);
+  await ripristina(app);
+});
+
+// #3760 — ogni secondo giro qui costa secondi veri: lo dice il ritardo del modello finto.
+test('«svegliami alle 7 e un quarto» e gli altri comandi con la coda: una chiamata sola, e il turno finisce subito', async ({ app }) => {
+  test.setTimeout(90_000);
+  const page = await home(app);
+  const sveglia = { id: 's1', name: 'SVEGLIA', arguments: '{"orario":"07:15","etichetta":"Sveglia"}' };
+  const luce = { id: 'l1', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"tema","valore":"scuro"}' };
+  for (const [frase, azione] of [['svegliami alle 7 e un quarto', sveglia], ['metti una sveglia alle 7 e 15 per la palestra', sveglia],
+    ['metti il tema scuro, non vedo niente', luce]]) {
+    await modelloFinto(app, [{ text: '', toolCalls: [azione] }, { text: SECONDO_GIRO, ritardoMs: 6_000 }]);
+    const t0 = Date.now();
+    await chiedi(page, frase);
+    await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 10_000 }).toBe(1);
+    await expect(page.locator('.dash-activity').last()).toHaveAttribute('data-phase', 'done', { timeout: 5_000 });
+    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 5_000 });
+    console.log(`[comandi secchi] «${frase}» finito in ${Date.now() - t0} ms`);
+    expect((await chiamateAlModello(app)).length, frase).toBe(1);
+    await ripristina(app);
+  }
+  await expect(page.locator('.dash-bubble-filo', { hasText: SECONDO_GIRO })).toHaveCount(0);
+});
+
 test('«apri questa pagina» senza parole: una chiamata sola, la scheda si apre e la bolla ha solo l\'azione', async ({ app, shell, testServer }) => {
   test.setTimeout(60_000);
   const page = await home(app);
