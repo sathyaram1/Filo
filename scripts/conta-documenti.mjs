@@ -4,7 +4,7 @@
 
 import './lib/freno-letture.mjs';
 import { createRequire } from 'node:module';
-import { execFileSync, execSync } from 'node:child_process';
+import { execFileSync, execSync } from './lib/lanci-nascosti.cjs';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -58,11 +58,17 @@ export function leggiArgomenti(argv, { progetto = PROGETTO_FILO } = {}) {
     else if (x === '--aiuto' || x === '--help' || x === '-h') o.aiuto = true;
     else return { errore: `"${x}" non vale qui.\n${USO}` };
   }
-  if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(o.progetto)) return { errore: `"${o.progetto}" non è l'id di un progetto Google Cloud (minuscole, cifre e trattini, da 6 a 30).` };
-  if (o.database !== '(default)' && !/^[a-z][a-z0-9-]{2,61}[a-z0-9]$/.test(o.database)) {
-    return { errore: `"${o.database}" non è l'id di un database Firestore: "(default)" o minuscole, cifre e trattini.` };
+  const errore = bersaglioSbagliato(o);
+  return errore ? { errore } : o;
+}
+
+/** Perché `progetto` e `database` non sono id validi; '' se lo sono. PURA. */
+export function bersaglioSbagliato({ progetto, database }) {
+  if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(progetto)) return `"${progetto}" non è l'id di un progetto Google Cloud (minuscole, cifre e trattini, da 6 a 30).`;
+  if (database !== '(default)' && !/^[a-z][a-z0-9-]{2,61}[a-z0-9]$/.test(database)) {
+    return `"${database}" non è l'id di un database Firestore: "(default)" o minuscole, cifre e trattini.`;
   }
-  return o;
+  return '';
 }
 
 /** Come si chiede il token a gcloud su questo sistema. PURA. */
@@ -100,8 +106,8 @@ export function soloLettura(url, init = {}) {
   }
 }
 
-/** La pagina di nomi dopo `dopo` dentro la raccolta di primo livello `id`, discendenti compresi. PURA. */
-export function corpoPagina(radice, id, dopo = '', quanti = PAGINA) {
+/** La pagina di documenti dopo `dopo` dentro la raccolta di primo livello `id`, discendenti compresi. PURA. */
+export function corpoPagina(radice, id, dopo = '', quanti = PAGINA, campi = ['__name__']) {
   const filtro = (op, nome) => ({ fieldFilter: { field: { fieldPath: '__name__' }, op, value: { referenceValue: nome } } });
   const structuredQuery = {
     from: [{ allDescendants: true }],
@@ -114,7 +120,7 @@ export function corpoPagina(radice, id, dopo = '', quanti = PAGINA) {
         ],
       },
     },
-    select: { fields: [{ fieldPath: '__name__' }] },
+    select: { fields: campi.map((fieldPath) => ({ fieldPath })) },
     orderBy: [{ field: { fieldPath: '__name__' } }],
     limit: quanti,
   };
@@ -138,7 +144,7 @@ function erroreHttp(status, testo, progetto, database) {
     return new Error(`Firestore non riconosce le credenziali di gcloud (401): accedi di nuovo con «gcloud auth login» e rilancia.${coda}`);
   }
   if (status === 403) {
-    return new Error(`Firestore ha detto no (403) sul progetto ${progetto}: l'account attivo di gcloud non può leggerlo, `
+    return new Error(`Firestore ha detto no (403) sul progetto ${progetto}: l'account attivo di gcloud non ha il permesso, `
       + `o l'API di Firestore lì non è attiva. «gcloud auth list» dice quale account è attivo.${coda}`);
   }
   if (status === 404) return new Error(`il database ${database} del progetto ${progetto} non esiste (404).${coda}`);
@@ -147,17 +153,20 @@ function erroreHttp(status, testo, progetto, database) {
 
 const attesaVera = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Le due letture su un database, coi tentativi e il conto di quanto si paga. `token({ nuovo })` dà il bearer. */
+/**
+ * Le letture su un database, coi tentativi e il conto di quanto si paga. `token({ nuovo })` dà il bearer; `controlla`
+ * ferma prima della rete le richieste che lo strumento non deve fare: di serie, tutto quello che scrive.
+ */
 export function clienteFirestore({
   progetto, database = '(default)', token, fetchImpl = fetch, attendi = attesaVera,
-  letture = contatoreLetture(), base = FIRESTORE_V1,
+  letture = contatoreLetture(), base = FIRESTORE_V1, controlla = soloLettura,
 }) {
   const radice = `projects/${progetto}/databases/${database}/documents`;
   let bearer = '';
   async function posta(percorso, corpo) {
     const url = `${base}/${percorso}`;
     const init = { method: 'POST', body: JSON.stringify(corpo) };
-    soloLettura(url, init);
+    controlla(url, init);
     let rinnovato = false;
     for (let tentativo = 0; ; tentativo++) {
       if (!bearer) bearer = await token({ nuovo: rinnovato });
@@ -187,16 +196,26 @@ export function clienteFirestore({
       } while (pageToken);
       return ids;
     },
-    async pagina(id, dopo = '', quanti = PAGINA) {
-      const righe = await posta(`${radice}:runQuery`, corpoPagina(radice, id, dopo, quanti));
-      const nomi = [];
+    async documenti(id, dopo = '', quanti = PAGINA, campi = undefined) {
+      const righe = await posta(`${radice}:runQuery`, corpoPagina(radice, id, dopo, quanti, campi));
+      const documenti = [];
       for (const r of Array.isArray(righe) ? righe : []) {
         if (r && r.error) throw new Error(`Firestore ha interrotto la lettura di ${id}: ${messaggioGoogle(JSON.stringify(r))}`);
-        if (r && r.document && r.document.name) nomi.push(String(r.document.name));
+        if (r && r.document && r.document.name) documenti.push(r.document);
       }
       // Una domanda che non trova niente si paga comunque una lettura.
-      letture.aggiungi(Math.max(1, nomi.length), 'documenti');
-      return nomi;
+      letture.aggiungi(Math.max(1, documenti.length), 'documenti');
+      return documenti;
+    },
+    async pagina(id, dopo = '', quanti = PAGINA) {
+      return (await this.documenti(id, dopo, quanti)).map((d) => String(d.name));
+    },
+    /** Più scritture indipendenti, al massimo 500: l'esito di ognuna, nell'ordine (`code` 0 = scritta). */
+    async scrivi(writes) {
+      const r = await posta(`${radice}:batchWrite`, { writes });
+      const stati = Array.isArray(r && r.status) ? r.status : [];
+      if (stati.length !== writes.length) throw new Error(`Firestore ha risposto per ${stati.length} scritture su ${writes.length}: rilancia per vedere cosa manca`);
+      return stati.map((s) => ({ code: Number(s && s.code) || 0, message: String((s && s.message) || '') }));
     },
   };
 }

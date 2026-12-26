@@ -80,6 +80,26 @@
     return { giri, ...(ms >= 0 ? { ms } : {}) };
   }
 
+  function listaDi(m) {
+    const out = {};
+    const cardIds = idList(m.cardIds);
+    if (cardIds.length) out.cardIds = cardIds;
+    // Le righe che il giudice non ha potuto guardare restano segnate anche riaprendo la chat (#382).
+    const mostrate = new Set(cardIds);
+    const unchecked = idList(m.uncheckedIds).filter((id) => mostrate.has(id));
+    if (unchecked.length) out.uncheckedIds = unchecked;
+    // Le scartate (#1269) si riaprono anche domani: qui solo gli id, le carte si richiedono quando si aprono.
+    const discarded = idList(m.discardedIds).filter((id) => !mostrate.has(id));
+    if (discarded.length) out.discardedIds = discarded;
+    const query = str(m.query);
+    if (query) out.query = query;
+    // Titolo e ordinamento della lista (#788) sono della lista come le sue carte: riaprendo la chat restano.
+    const title = str(m.title).replace(/\s+/g, ' ').trim();
+    if (title && cardIds.length) out.title = title;
+    if (cardIds.length && SORTS.includes(m.sort) && m.sort !== SORTS[0]) out.sort = m.sort;
+    return out;
+  }
+
   // Solo DATI: lo stato di vista (lista aperta, ragionamento aperto, «già aggiunte» che si ricava dal mazzo di
   // adesso) non si conserva, così alla riapertura le liste vecchie sono chiuse e l'ultima aperta (§3.3). Il turno
   // (`turn`) è l'identità di una risposta: chi la completa, la riprova o ne salva i nomi la ritrova da lì. Una
@@ -104,27 +124,18 @@
     if (m.pending && turn) { out.pending = true; return out; }
     if (m.pending || m.interrupted) { out.interrupted = true; return out; }
     // Fermata dall'utente (#792): resta detta così, col suo Riprova, anche riaprendo la chat.
-    if (m.stopped === true) { out.stopped = true; return out; }
+    // Le carte arrivate prima di fermarsi o di cadere l'utente le ha già viste: restano (#1269).
+    if (m.stopped === true) return { ...out, stopped: true, ...listaDi(m) };
     const rimedio = rimedioDi(m.rimedio);
     if (rimedio) out.rimedio = rimedio;
-    if (m.error) { out.error = str(m.error) || 'nessuna risposta'; return out; }
+    if (m.error) return { ...out, error: str(m.error) || 'nessuna risposta', ...listaDi(m) };
     const reply = str(m.reply);
     if (reply) out.reply = reply;
     // «Svuota la chat» chiesto a parole: la bolla tiene il suo tasto, così la richiesta sopravvive ad Annulla e ai cambi di mazzo.
     if (m.clearChat === true) out.clearChat = true;
     // Turno andato solo in parte: il tasto Riprova resta anche riaprendo la chat.
     if (m.retryable === true) out.retryable = true;
-    const cardIds = idList(m.cardIds);
-    if (cardIds.length) out.cardIds = cardIds;
-    // Le righe che il giudice non ha potuto guardare restano segnate anche riaprendo la chat (#382).
-    const unchecked = idList(m.uncheckedIds).filter((id) => cardIds.includes(id));
-    if (unchecked.length) out.uncheckedIds = unchecked;
-    const query = str(m.query);
-    if (query) out.query = query;
-    // Titolo e ordinamento della lista (#788) sono della lista come le sue carte: riaprendo la chat restano.
-    const title = str(m.title).replace(/\s+/g, ' ').trim();
-    if (title && cardIds.length) out.title = title;
-    if (cardIds.length && SORTS.includes(m.sort) && m.sort !== SORTS[0]) out.sort = m.sort;
+    Object.assign(out, listaDi(m));
     const qty = qtyMap(m.importQty);
     if (qty) out.importQty = qty;
     const cmd = str(m.importCommanderId);
@@ -239,16 +250,17 @@
   }
 
   // Lo storico per il modello: domande e risposte scritte, niente bolle d'errore o interrotte. Una risposta porta la
-  // lista che ha mostrato, col suo ordine: il main la scrive al modello come la vede l'utente (#976).
+  // lista che ha mostrato, col suo ordine e la ricerca esatta: il main la scrive al modello come la vede l'utente (#976).
   function historyFor(msgs) {
     return (msgs || [])
-      .filter((m) => m && ((m.who === 'user' && m.text) || (m.who === 'bot' && (m.reply || idList(m.cardIds).length))))
+      .filter((m) => m && ((m.who === 'user' && m.text) || (m.who === 'bot' && !m.pending && (m.reply || idList(m.cardIds).length))))
       .map((m) => {
         if (m.who === 'user') return { role: 'user', content: m.text };
         const ids = idList(m.cardIds);
-        if (!ids.length) return { role: 'assistant', content: m.reply };
+        const ricerca = str(m.query) ? { query: m.query } : {};
+        if (!ids.length) return { role: 'assistant', content: m.reply, ...ricerca };
         return {
-          role: 'assistant', content: str(m.reply), cardIds: ids,
+          role: 'assistant', content: str(m.reply), cardIds: ids, ...ricerca,
           ...(SORTS.includes(m.sort) && m.sort !== SORTS[0] ? { sort: m.sort } : {}),
           ...(str(m.title) ? { title: str(m.title) } : {}),
         };

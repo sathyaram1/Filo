@@ -2,7 +2,7 @@
 // numeri con la loro fascia di rumore in tests/.banco/<commit>.json; con --contro alterna due alberi e dice il passo.
 // Uso e regole: patterns/il-banco-misura-un-passo-senza-compromessi.md; logica: scripts/lib/banco.mjs.
 
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn, execFileSync } from './lib/lanci-nascosti.cjs';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync, symlinkSync, mkdtempSync, statSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { tmpdir } from 'node:os';

@@ -137,11 +137,12 @@ async function azioneOrdinaDesktop(action) {
 }
 
 async function azioneComandoFinestra(action, { sender }) {
-  // #419 — l'agente della home aziona i controlli del browser Filo (schermo
-  // intero, riduci a icona, menu Impostazioni/App/Account, home): prima poteva
-  // solo spiegare a parole come cliccarli. "close" è escluso di proposito.
+  // #419 — l'agente della home aziona i controlli del browser Filo, invece di spiegare a parole come cliccarli.
   const { COMANDI_CHAT } = require('../../barraLaterale');
-  const allowed = ['home', 'settings', 'apps', 'account', 'minimize', 'fullscreen', 'aiuto', 'tastiera', 'tastiera_chiudi', ...Object.keys(COMANDI_CHAT)];
+  const Finestra = require('../comandiFinestra');
+  const Scaricamenti = require('../scaricamentiAParole');
+  const allowed = ['home', 'settings', 'apps', 'account', 'minimize', 'fullscreen', 'aiuto', 'tastiera', 'tastiera_chiudi',
+    ...Object.keys(COMANDI_CHAT), ...Finestra.COMANDI, ...Object.keys(Scaricamenti.COMANDI)];
   const cmd = String(action.comando ?? action.command ?? action.cmd ?? '').trim().toLowerCase();
   if (!allowed.includes(cmd)) {
     return { executed: false, kept: false, output: { window: 'invalid', command: cmd } };
@@ -153,6 +154,20 @@ async function azioneComandoFinestra(action, { sender }) {
   // chiude la conversazione lo mette la chat).
   if (cmd === 'home' && /^filo:\/\/(newtab|dashboard)\b/i.test(String(sender?.tab?.url || sender?.url || ''))) {
     return { executed: true, kept: true, output: { window: 'home', already: true } };
+  }
+  // #2097 — le voci del tasto destro sulla fila e sugli scaricamenti, dette a parole.
+  if (cmd === 'close' || cmd === 'quit') {
+    // Dopo la risposta: chiusa subito, la chat che l'ha chiesto non saprebbe com'è andata.
+    setImmediate(() => { try { Finestra.esegui(win, cmd); } catch (_) {} });
+    return { executed: true, kept: false, output: { window: cmd } };
+  }
+  if (Finestra.COMANDI.includes(cmd)) {
+    const r = Finestra.esegui(win, cmd);
+    return { executed: r.ok, kept: false, output: { window: cmd, ...(r.gia ? { gia: true } : {}) } };
+  }
+  if (Scaricamenti.COMANDI[cmd]) {
+    const r = Scaricamenti.esegui(win, cmd, action.cerca);
+    return { executed: r.ok, kept: false, output: { window: cmd, ...(r.ok ? {} : { error: r.error }), ...(r.fra > 1 ? { fra: r.fra } : {}) } };
   }
   // Da quale strada (#1468): l'Aiuto lo conta chi lo apre.
   const Strade = require('../contatoriStrade');
@@ -224,7 +239,8 @@ async function preparaEseguiComando(action, { sender, confirmed, assistente }) {
   try { action._perimetro.scaricati = require('../downloads').downloadsDir() || ''; } catch (_) {}
   // #810.14 — la cartella dati di Filo è un confine fisso: qui, prima del gate, a ogni livello e anche alla conferma.
   const DatiFilo = require('../datiFilo');
-  if (DatiFilo.comandoLaTocca(cmd, action._perimetro)) return DatiFilo.fermo('ESEGUI_COMANDO', { command: cmd });
+  const come = DatiFilo.comeComandoLaTocca(cmd, action._perimetro);
+  if (come) return DatiFilo.fermo('ESEGUI_COMANDO', { command: cmd }, come);
   // Chi è fidato e cosa è arrivato da fuori: il costo del codice altrui (#1313).
   await require('../terminaleFiducia').nelPerimetro(action._perimetro);
   return null;

@@ -51,6 +51,7 @@
   <script src="filo://shared/filoMarkdown.js"></script>
   <script src="filo://shared/spiegazioni.js"></script>
   <script src="filo://shared/ragionaSempre.js"></script>
+  <script src="filo://shared/ordineHost.js"></script>
   <!-- #496 — va DOPO feedbackThread e manageReview: da lì prende la categoria d'autore e lo stato
        normalizzato, e se mancano si ferma dicendolo. -->
   <script src="filo://shared/feedbackStats.js"></script>
@@ -68,6 +69,7 @@
   <script src="filo://shared/routineModelli.js"></script>
   <!-- Per Utenti e Impostazioni predefinite (#1414): gli stessi moduli e lo stesso foglio delle pagine da cui vengono. -->
   <script src="filo://shared/storage.js"></script>
+  <script src="filo://shared/immaginiModelli.js"></script>
   <script src="filo://shared/stimaCosto.js"></script>
   <script src="filo://shared/profiloLeggero.js"></script>
   <script src="filo://shared/corsiaVeloce.js"></script>
@@ -2145,6 +2147,8 @@
       grid-column: 2; font-size: 12px; color: var(--sn-muted);
       margin-top: -4px;
     }
+    .mg-sm-spesa-altro { font-size: 12px; color: var(--sn-muted); }
+    .mg-sm-spesa-altro .sn-btn { display: block; margin-top: 8px; }
     .mg-sm-toolbar {
       display: flex; align-items: center; gap: 12px;
       margin-top: 24px;
@@ -3256,7 +3260,8 @@
                   Quanto Filo aspetta la risposta di ogni giudice prima di considerarlo
                   "non pervenuto". Con modelli che ragionano a lungo, alza il valore: se
                   è troppo basso il giudice non fa in tempo a rispondere e il feedback
-                  resta "non filtrato".
+                  resta "non filtrato". Il giudice di design ragiona di più: ha sempre
+                  almeno 180 secondi, anche con un valore più basso.
                 </p>
                 <div class="mg-auto-field-row">
                   <input type="number" id="mgJudgeTimeout" class="mg-auto-number"
@@ -3453,19 +3458,21 @@
                     </span>
                   </div>
 
+                  <div class="mg-sm-slot" data-slot="judgeDesign">
+                    <label>Giudice di design</label>
+                    <div class="mg-sm-chain-host" id="mgSmChain-judgeDesign"></div>
+                    <span class="mg-sm-slot-desc">
+                      Quinto giudice del panel, il solo che conosce filosofia e design di Filo: ferma ciò che va contro e
+                      dice se è un'emergenza. Con Opus circa 0,09&nbsp;$ a segnalazione (9&nbsp;$ al mese ogni 100), risposta in
+                      30-60 secondi.
+                    </span>
+                  </div>
+
                   <div class="mg-sm-slot" data-slot="judgeRedTeam">
                     <label>Giudice red-team</label>
                     <div class="mg-sm-chain-host" id="mgSmChain-judgeRedTeam"></div>
                     <span class="mg-sm-slot-desc">
                       Valuta i tentativi nel canale red-team (F3).
-                    </span>
-                  </div>
-
-                  <div class="mg-sm-slot" data-slot="judgePriority">
-                    <label>Giudice priorità</label>
-                    <div class="mg-sm-chain-host" id="mgSmChain-judgePriority"></div>
-                    <span class="mg-sm-slot-desc">
-                      Assegna la priorità ai feedback (F5).
                     </span>
                   </div>
 
@@ -3803,6 +3810,7 @@
 
   <script src="manageAllegati.js"></script>
   <script src="manageParola.js"></script>
+  <script src="manageBozze.js"></script>
   <script src="manageRadici.js"></script>
   <script src="manageNumeri.js"></script>
   <script src="manageDomande.js"></script>
@@ -3810,6 +3818,7 @@
   <script src="manageChiave.js"></script>
   <script src="manageStatisticheDisegni.js"></script>
   <script src="manageStatistiche.js"></script>
+  <script src="manageModelliSpesa.js"></script>
   <script src="manageModelli.js"></script>
   <script src="manageLivelli.js"></script>
   <script src="manageAutomazioni.js"></script>
@@ -3831,6 +3840,8 @@
   <script src="filo://shared/contatoriTempi.js"></script>
   <script src="manageTempi.js"></script>
   <script src="manageAndamento.js"></script>
+  <script src="filo://shared/filoFinestraModello.js"></script>
+  <script src="filo://shared/paroleDellUtente.js"></script>
   <script src="filo://shared/filoContesto.js"></script>
   <script src="filo://shared/prompts.js"></script>
   <script src="filo://shared/filoCompattazione.js"></script>
@@ -3838,6 +3849,7 @@
   <script src="managePredefinitiServito.js"></script>
   <script src="managePredefinitiLeggero.js"></script>
   <script src="managePredefinitiCambi.js"></script>
+  <script src="managePredefinitiCampi.js"></script>
   <script src="managePredefiniti.js"></script>
   <script src="manageCompiti.js"></script>
   <script src="manageRicorrenti.js"></script>

@@ -148,11 +148,19 @@
     } catch (_) { /* archivio non disponibile */ }
     return Promise.resolve(null);
   }
+  // Gli id dei fogli che l'editor ha aperto da sé, senza che nessuno li chiedesse: vivono solo qui (STORE.daSalvare).
+  const fogliDaSoli = new Set();
+  function foglioDaSolo() {
+    const f = blankFileSerialized();
+    fogliDaSoli.add(f.id);
+    return f;
+  }
   function writeCollection() {
-    localStorage.setItem(COLLECTION_KEY, JSON.stringify(collection));
+    const salvata = STORE.daSalvare(collection, fogliDaSoli);
+    localStorage.setItem(COLLECTION_KEY, JSON.stringify(salvata));
     try {
       if (window.chrome && chrome.storage && chrome.storage.local) {
-        Promise.resolve(chrome.storage.local.set({ [COLLECTION_KEY]: collection })).catch(() => {});
+        Promise.resolve(chrome.storage.local.set({ [COLLECTION_KEY]: salvata })).catch(() => {});
       }
     } catch (_) { /* mirror best-effort */ }
   }
@@ -188,18 +196,21 @@
   // Caricamento SINCRONO: il primo render è immediato e deterministico, i file scritti da Filo
   // si fondono dopo. NON rispecchia: scrivere il foglio bianco cancellerebbe i suoi appunti.
   function loadCollection() {
+    const raw = readCollectionRaw();
     collection = STORE.migrateToCollection({
-      collection: readCollectionRaw(),
-      legacyDoc: readLegacyDoc(),
+      collection: raw,
+      // Una collezione svuotata dall'utente è già migrata: il documento singolo di una volta non deve tornare.
+      legacyDoc: raw && Array.isArray(raw.files) ? null : readLegacyDoc(),
       idFactory: () => newId('file'),
-      blankFactory: blankFileSerialized,
+      blankFactory: foglioDaSolo,
     });
-    localStorage.setItem(COLLECTION_KEY, JSON.stringify(collection));
+    localStorage.setItem(COLLECTION_KEY, JSON.stringify(STORE.daSalvare(collection, fogliDaSoli)));
   }
 
   // Ricarica dall'archivio quando Filo ci ha scritto: fonde senza perdere le modifiche locali
   // in corso. Se l'utente stava modificando vince lui; l'appunto resta nello storico.
-  async function reloadFromArchive() {
+  // `apertura`: il foglio aperto da sé cede il posto ai documenti trovati. Dopo resta, o cambierebbe sotto gli occhi.
+  async function reloadFromArchive({ apertura = false } = {}) {
     const remoteRaw = await readArchivedCollection();
     const remoteFiles = (remoteRaw && Array.isArray(remoteRaw.files)) ? remoteRaw.files : null;
     if (!remoteFiles || !remoteFiles.length) {
@@ -210,10 +221,13 @@
     }
     if (doc) syncActiveIntoCollection();
     const remoteCol = STORE.migrateToCollection({ collection: remoteRaw });
+    const cede = apertura && !dirty && doc ? doc.id : null;
+    if (cede && fogliDaSoli.has(cede) && STORE.foglioIntatto(STORE.findFile(collection, cede))) STORE.removeFile(collection, cede);
     collection = mergeCollections(collection, remoteCol, dirty ? (doc && doc.id) : null);
-    const activeStored = STORE.findFile(collection, doc && doc.id) || STORE.activeFile(collection);
+    const stesso = STORE.findFile(collection, doc && doc.id);
+    const activeStored = stesso || STORE.activeFile(collection);
     if (activeStored && !dirty && doc
-      && JSON.stringify(activeStored.content) !== JSON.stringify(doc.content)) {
+      && (!stesso || JSON.stringify(activeStored.content) !== JSON.stringify(doc.content))) {
       activateFile(activeStored);
     } else {
       renderDocSwitcher();
@@ -578,6 +592,10 @@
   function activateFile(raw) {
     doc = parseStoredDoc(raw) || parseStoredDoc(blankFileSerialized());
     collection.activeId = doc.id;
+    // Lasciato intatto, il foglio aperto da sé non resta nell'elenco accanto ai documenti.
+    for (const id of [...fogliDaSoli]) {
+      if (id !== doc.id && STORE.foglioIntatto(STORE.findFile(collection, id))) { STORE.removeFile(collection, id); fogliDaSoli.delete(id); }
+    }
     // Stato di vista che non deve trascinarsi da un file all'altro.
     commenting = false;
     root.classList.remove('commenting');
@@ -820,7 +838,7 @@
     if (!res.removed) return;
     let createdBlankId = null;
     if (res.emptied) {
-      const file = STORE.addFile(collection, blankFileSerialized(), () => newId('file'));
+      const file = STORE.addFile(collection, foglioDaSolo(), () => newId('file'));
       createdBlankId = file.id; // il foglio vuoto va tolto se l'utente annulla
       activateFile(file);
     } else if (wasActive) {
@@ -1194,10 +1212,10 @@
     return true;
   }
 
-  // Fermato dal tetto, lo stesso testo si fermerebbe uguale: il riassunto automatico aspetta un cambio vero (#1302).
-  function segnaRiassuntoFallito(id, firma, r) {
-    const tetto = r && r.code === 'RISPOSTA_TAGLIATA' && r.finishReason !== 'error';
-    const f = tetto && firma ? STORE.findFile(collection, id) : null;
+  // Fermato dal tetto (#1302) o tornato vuoto (#1697.4), sullo stesso testo tornerebbe uguale e si pagherebbe a ogni
+  // pausa: il riassunto automatico aspetta un cambio vero.
+  function segnaRiassuntoFallito(id, firma) {
+    const f = firma ? STORE.findFile(collection, id) : null;
     if (!f) return false;
     if (!f.meta) f.meta = {};
     f.meta.summaryFailSig = firma;
@@ -1226,10 +1244,10 @@
     try {
       // `intera`: un riassunto fermato dal tetto non si salva e non va alla chat come se fosse completo (#1302).
       const { r, letto } = await chiediSulDocumento(ACTIONS.EDITOR_SUMMARY || 'editor_summary', conDocumento, manuale ? { rigenera: true, intera: true } : { intera: true }, testo);
-      const rawText = (r && r.ok && typeof r.text === 'string') ? r.text : null;
+      const rawText = r && r.ok ? String(r.text == null ? '' : r.text) : null;
       if (rawText == null) {
         // L'automatico lo dice una volta sola: il prossimo tentativo arriva solo dopo un cambio vero del testo.
-        const tetto = segnaRiassuntoFallito(id, firma, r);
+        const tetto = !!r && r.code === 'RISPOSTA_TAGLIATA' && r.finishReason !== 'error' && segnaRiassuntoFallito(id, firma);
         if (tetto && conTitolo) segnaTitoloMancato(id, firma);
         if (tetto || manuale) avvisoNonGenerato(manuale ? 'il riassunto' : 'il riassunto automatico', r);
         return false;
@@ -1243,6 +1261,7 @@
         contaRiquadro('editor_titolo', { via: 'automatico', esito: nuovo ? 'applicato' : 'vuoto' });
       }
       const ok = applyGeneratedSummary(id, parti.riassunto);
+      if (!ok) segnaRiassuntoFallito(id, firma);
       // Un modello che non segue il formato porta il riassunto senza il titolo: lo si chiede da solo, una volta per testo
       // (il freno di segnaTitoloMancato resta se anche questa non lo porta).
       if (titoloMancato && ok && doc && doc.id === id && !titoliInVolo.has(id)) {
@@ -1690,6 +1709,8 @@
         content.push({ type: tag === 'UL' ? 'bulletList' : 'orderedList', content: items });
       } else if (tag === 'DIV' || tag === 'P') {
         content.push({ type: 'paragraph', ...(align ? { attrs: { align } } : {}), content: inlineToPM(el, []) });
+      } else if (tag === 'PRE') {
+        content.push({ type: 'codeBlock', content: inlineToPM(el, []) });
       } else if (tag === 'IMG') {
         // contenteditable lascia spesso l'immagine incollata fuori da qualsiasi paragrafo:
         // incapsularla dà al modello un blocco che la contiene.
@@ -1758,6 +1779,8 @@
           }).join('');
           return `<${tag}>${lis}</${tag}>`;
         }
+        // Il primo a capo dopo <pre> l'HTML lo butta via: ce ne va uno, o si perderebbe quello dell'utente.
+        case 'codeBlock': return `<pre>\n${inner}</pre>`;
         default: return `<p${alignStyle}>${inner}</p>`;
       }
     }).join('') || '<p></p>';
@@ -2417,14 +2440,25 @@
     }
   }
   function riga(r) { return r ? spaziVisibili(r) : '<br>'; }
+  // Il segno con cui Chrome stesso dice che quello copiato comincia o finisce con un a capo: la riga accanto non si unisce.
+  const A_CAPO = '<br class="Apple-interchange-newline">';
+  // Una riga che si unisce al testo di un blocco `tag`: solo in queste forme Chrome non le fissa addosso lo stile del
+  // paragrafo (#1697.4).
+  function unita(tag, t) {
+    return tag === 'blockquote' ? `<blockquote><p>${t}</p></blockquote>` : `<${tag}>${t}</${tag}>`;
+  }
   function incollaLungo(righe) {
     const sel = window.getSelection();
     const r = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
     const ultima = righe.length - 1;
-    // `primo`, `resto` e `ultimo` sono i tag delle righe: in una citazione ogni riga resta citazione, come con
-    // l'incolla corto. `dopo` è quello che seguiva la selezione nel suo blocco, e chiude l'ultima riga.
-    const frammento = (primo, { resto = primo === 'blockquote' ? 'blockquote' : 'p', ultimo = resto, dopo = '' } = {}) => righe.map((x, i) => {
-      const t = i === 0 ? primo : i === ultima ? ultimo : resto;
+    // `primo` è il tag della prima riga: in una citazione ogni riga resta citazione, come con l'incolla corto. `dopo` è
+    // quello che seguiva la selezione nel suo blocco, e chiude l'ultima riga. `testa` e `coda` sono il blocco al cui testo
+    // si uniscono la prima e l'ultima riga: una riga vuota non si unisce, e resterebbe in più (#1697.4). In testa la regge
+    // l'ancora, perché l'«a capo» dopo una selezione fra due blocchi lascia un blocco vuoto.
+    const frammento = (primo, { dopo = '', testa = '', coda = '' } = {}) => righe.map((x, i) => {
+      if (testa && i === 0) return unita(testa, x ? spaziVisibili(x) : ANCORA);
+      if (coda && i === ultima) return x ? unita(coda, spaziVisibili(x)) : A_CAPO;
+      const t = i === 0 || primo === 'blockquote' ? primo : 'p';
       return `<${t}>${i === ultima && dopo ? spaziVisibili(x) + dopo : riga(x)}</${t}>`;
     }).join('');
     const scegli = (range) => { sel.removeAllRanges(); sel.addRange(range); };
@@ -2470,15 +2504,45 @@
     const dopo = document.createRange();
     dopo.setStart(r.endContainer, r.endOffset);
     dopo.setEnd(bloccoFine, bloccoFine.childNodes.length);
-    // Si legge prima dell'incolla: un Range segue il foglio, e dopo non dice più cosa seguiva.
-    const restoDopo = dopo.toString().length;
+    // Nel codice le righe restano codice (#1697.5): entrano come testo, coi loro a capo. L'ultimo a capo di un blocco di
+    // codice non si vede: una riga vuota in fondo ne vuole uno in più, dopo il cursore.
+    const codice = blocco.closest('pre');
+    if (codice) {
+      const inFondo = !righe[ultima] && !dopo.toString();
+      let html = esc(righe.join('\n')) + (inFondo ? '\n' : '');
+      let indietro = inFondo ? 1 : 0;
+      // Una selezione che finisce fuori dal codice: si riscrive tutto, o l'ultima riga resterebbe fuori.
+      if (!codice.contains(r.endContainer)) {
+        const testa = document.createRange();
+        testa.setStart(codice, 0);
+        testa.setEnd(r.startContainer, r.startOffset);
+        indietro += dopo.toString().length;
+        html = (pieno(testa) ? htmlDi(testa) : '') + html + (pieno(dopo) ? htmlDi(dopo) : '');
+        r.setStart(codice, 0);
+        r.setEnd(bloccoFine, bloccoFine.childNodes.length);
+      }
+      scegli(r);
+      inserisci(html);
+      // Si conta dalla fine del blocco: in fondo a una riga vuota Chrome il cursore l'ha già messo un a capo prima.
+      const scritto = indietro ? bloccoDi(sel.anchorNode) : null;
+      if (scritto) { sel.collapse(scritto, scritto.childNodes.length); cursoreIndietro(indietro); }
+      return;
+    }
+    // Quello che seguiva si legge prima dell'incolla: un Range segue il foglio, e dopo non dice più cosa seguiva. Le righe
+    // di codice che finiscono in un altro blocco restano righe.
+    const daCodice = !!bloccoFine.closest('pre');
+    const restoDopo = (daCodice ? dopo.toString().replace(/\n/g, '') : dopo.toString()).length;
+    const htmlDopo = !pieno(dopo) ? ''
+      : daCodice ? htmlDi(dopo).replace(/(^|>)([^<]+)/g, (_, a, t) => a + t.split('\n').map(spaziFissi).join('<br>'))
+        : htmlDi(dopo);
     const finoInFondo = () => { const f = r.cloneRange(); f.setEnd(bloccoFine, bloccoFine.childNodes.length); return f; };
 
     // In una voce di elenco le righe diventano voci: la prima continua la voce, l'ultima si porta dietro il resto, anche
     // quando la selezione finisce in un'altra voce o fuori dall'elenco. Le voci entrano senza l'elenco intorno: un elenco
     // intero Chrome lo travasa voce per voce e lo paga al quadrato (4.000 righe, 5 s contro 0,1).
     if (blocco.tagName === 'LI') {
-      const voci = righe.map((x, i) => `<li>${i === 0 ? htmlDi(prima) : ''}${(i === 0 && prima.toString()) || (i === ultima && dopo.toString()) ? spaziVisibili(x) : riga(x)}${i === ultima ? htmlDi(dopo) : ''}</li>`).join('');
+      const davanti = pieno(prima) ? htmlDi(prima) : '';
+      const voci = righe.map((x, i) => `<li>${i === 0 ? davanti : ''}${(i === 0 && davanti) || (i === ultima && htmlDopo) ? spaziVisibili(x) : riga(x)}${i === ultima ? htmlDopo : ''}</li>`).join('');
       const tutta = finoInFondo();
       tutta.setStart(blocco, 0);
       scegli(tutta);
@@ -2487,46 +2551,41 @@
       return;
     }
     const tag = /^(H[1-6]|BLOCKQUOTE|DIV)$/.test(blocco.tagName) ? blocco.tagName.toLowerCase() : 'p';
-    const resto = tag === 'blockquote' ? 'blockquote' : 'p';
     // Testo prima della selezione: la si porta in fondo al blocco, così l'HTML entra dopo di lui e la prima riga si unisce
-    // al testo (un paragrafo si unisce a qualunque blocco); quello che seguiva chiude l'ultima riga.
+    // al testo; quello che seguiva chiude l'ultima riga.
     if (pieno(prima)) {
       scegli(finoInFondo());
-      inserisci(frammento('p', { resto, dopo: htmlDi(dopo) }));
+      if (!righe[0]) ancorePiantate = true;
+      inserisci(frammento(tag, { dopo: htmlDopo, testa: tag }));
+      if (!righe[0]) togliAncore();
       cursoreIndietro(restoDopo);
       return;
     }
-    // Testo solo dopo: l'HTML entra prima del blocco, e l'ultima riga, un paragrafo, si unisce al testo che resta.
-    if (pieno(dopo)) {
+    // Testo solo dopo, nello stesso blocco: l'HTML entra prima, e l'ultima riga si unisce al testo che resta.
+    if (pieno(dopo) && blocco === bloccoFine) {
       scegli(r);
-      inserisci(frammento(tag, { resto, ultimo: 'p' }));
+      inserisci(frammento(tag, { coda: tag }));
       return;
     }
-    // Il blocco resterebbe vuoto: un carattere invisibile, piantato fuori dall'annulla, gli tiene il posto finché l'HTML
-    // non è entrato, poi se ne va (#1697.2). Sta in fondo al suo testo, così toglierlo non sposta niente di quello che
-    // l'annulla ricorda.
+    // Il blocco resterebbe vuoto, o resta la fine di un altro, che chiude l'ultima riga (lasciata in un elenco, Chrome ci
+    // metteva accanto dei paragrafi, e il salvataggio li perdeva: #1697.4). Un carattere invisibile, in un paragrafo suo
+    // piantato prima e fuori dall'annulla, tiene il posto finché l'HTML non è entrato, poi se ne va (#1697.2). A quel
+    // paragrafo si unisce una seconda ancora, così la prima riga resta un blocco suo.
     const z = document.createTextNode(ANCORA);
     ancorePiantate = true;
-    if (tag === 'blockquote' || /^h/.test(tag)) {
-      // Titolo e citazione non accolgono un paragrafo in coda: l'ancora sta in un paragrafo suo, prima, che poi si toglie.
-      const suo = document.createElement('p');
-      suo.appendChild(z);
-      blocco.parentNode.insertBefore(suo, blocco);
-      r.setStart(z, 1);
-      scegli(r);
-      inserisci(frammento(tag, { resto }));
-      if (suo.isConnected && !suo.textContent.split(ANCORA).join('') && !suo.querySelector('img')) suo.remove();
-    } else {
-      const fine = r.cloneRange();
-      fine.collapse(false);
-      fine.insertNode(z);
-      r.setEndBefore(z);
-      scegli(r);
-      inserisci(frammento(tag, { resto }));
-    }
-    // Chrome travasa l'ancora nell'ultima riga e tiene il suo nodo per l'annulla, che lo rimetterebbe pieno.
+    const suo = document.createElement('p');
+    suo.appendChild(z);
+    if (/^T[DH]$/.test(blocco.tagName)) blocco.insertBefore(suo, blocco.firstChild);
+    else blocco.parentNode.insertBefore(suo, blocco);
+    const fino = finoInFondo();
+    fino.setStart(z, 1);
+    scegli(fino);
+    inserisci(unita('p', ANCORA) + frammento(tag, { dopo: htmlDopo }));
+    if (suo.isConnected && !suo.textContent.split(ANCORA).join('') && !suo.querySelector('img')) suo.remove();
+    // Chrome tiene il nodo dell'ancora per l'annulla, che lo rimetterebbe pieno.
     if (!z.isConnected) z.data = '';
     togliAncore();
+    cursoreIndietro(restoDopo);
   }
   // L'ancora che un annulla o un ripeti rimettono nel foglio se ne va al primo input. Solo in coda al suo nodo: lì
   // toglierla non sposta niente di quello che l'annulla ricorda.
@@ -2538,10 +2597,9 @@
     }
   }
   // L'HTML stringe gli spazi: quelli in fila e in testa restano visibili come li vedeva chi ha copiato.
-  function spaziVisibili(s) {
-    const esc = s.replace(/\t/g, '    ').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    return esc.replace(/ {2,}/g, (m) => ` ${'&nbsp;'.repeat(m.length - 1)}`).replace(/^ /, '&nbsp;');
-  }
+  function spaziVisibili(s) { return spaziFissi(esc(s.replace(/\t/g, '    '))); }
+  function spaziFissi(html) { return html.replace(/ {2,}/g, (m) => ` ${'&nbsp;'.repeat(m.length - 1)}`).replace(/^ /, '&nbsp;'); }
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
   // ── Zoom del foglio ─────────────────────────────────────────────────
   // Pinch sul trackpad e Ctrl+rotella generano wheel events con ctrlKey=true;
@@ -4291,7 +4349,7 @@
   // nell'archivio (un appunto scritto da Filo a editor chiuso): lo si cerca di nuovo dopo la fusione.
   const fileChiesto = (() => { try { return new URLSearchParams(location.search).get('file') || ''; } catch (_) { return ''; } })();
   activateFile((fileChiesto && STORE.findFile(collection, fileChiesto)) || STORE.activeFile(collection));
-  const archivioLetto = reloadFromArchive().then(() => {
+  const archivioLetto = reloadFromArchive({ apertura: true }).then(() => {
     if (fileChiesto && STORE.findFile(collection, fileChiesto) && (!doc || doc.id !== fileChiesto)) switchToFile(fileChiesto);
     else if (doc && STORE.findFile(collection, doc.id)) segnaAperto();
   });

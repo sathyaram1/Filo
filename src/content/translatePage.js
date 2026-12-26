@@ -23,10 +23,8 @@
 
   const { testoDaTradurre } = global.SN_CONST;
 
-  // Sotto queste misure non c'è un post incorporato ma un pixel di tracciamento: non si
-  // traduce e non entra nel conto, o l'avviso manderebbe a cercare testo che non c'è (#407).
-  const FRAME_MIN_W = 120;
-  const FRAME_MIN_H = 40;
+  const { embeddedFrames, frameVerdict, framesOf, framesRevealed, worthTranslatingHere } = global.SN_RIQUADRI_DA_TRADURRE;
+
   // Tempo dato a un riquadro per farsi vivo. Chi non risponde entro questo
   // momento non ha un Filo che lavori lì dentro: è esattamente il caso in cui
   // l'avviso deve dire che una parte è rimasta fuori.
@@ -38,6 +36,8 @@
   // Il modello ha risposto ma senza testo: non è un guasto. La frase giusta parla di blocchi
   // tornati vuoti, non di «qualcosa è andato storto», che contraddice l'invito a riprendere.
   const EMPTY_ANSWER = { emptyAnswer: true };
+  // Il rifiuto del tetto sulle partenze automatiche (src/main/services/tettoAutomatiche.js).
+  const TROPPE = 'TROPPE_AUTOMATICHE';
 
   let pageTranslating = false;
   // Chi mostra l'icona Traduci lo sa quando il giro comincia e quando finisce; nel microtask, a stato tutto aggiornato.
@@ -77,9 +77,11 @@
   // I riquadri a cui l'ultimo giro ha passato parola prima che finissero di caricarsi (immagini e script arrivano dopo
   // il testo): il load di uno che ha risposto non è un riquadro nuovo, e degli altri non dice niente (#1290.2, #1290.6).
   // `riquadri` dà a ognuno il suo numero, che torna nella risposta; 0 a chi non lo ha potuto sentire, e di quelli si sa
-  // solo quanti hanno risposto. `sospesi`: i load venuti mentre il giro aspetta ancora le risposte.
+  // solo quanti hanno risposto. `sospesi`: i load venuti mentre il giro aspetta ancora le risposte. `ignoti`: quelli di
+  // cui da qui non si sa se avevano finito (dentro un riquadro riempito dalla pagina): lo dice la risposta (#1290.5).
   const nessunCarico = () => ({
     runId: '', riquadri: new WeakMap(), risposti: new Set(), senzaNumero: 0, rispostiSenza: 0, sospesi: [], finito: false,
+    ignoti: new Set(), giaCarichi: new Set(),
   });
   let caricoAtteso = nessunCarico();
   const haRisposto = (n) => (n > 0 ? caricoAtteso.risposti.has(n) : caricoAtteso.rispostiSenza >= caricoAtteso.senzaNumero);
@@ -94,6 +96,8 @@
   // appena riportato indietro (#407).
   let runSeq = 0;
   let usoContato = false;
+  // Il giro in corso è partito da sé (una sezione aperta): le sue richieste lo dicono al main, che ne tiene il tetto.
+  let giroDaSolo = false;
   // L'avviso "sto traducendo" del giro in corso. Serve a chi lo FERMA: le
   // richieste già spedite tornano quando vogliono, e finché non tornano il
   // riquadro "Traduzione pagina in corso…" resterebbe sullo schermo accanto a
@@ -181,6 +185,7 @@
     // Una traduzione è un uso, non un uso per blocco: la conta la prima richiesta del giro, le altre (e quelle dei
     // riquadri incorporati) contano solo se si guastano (#969).
     usoContato = quiet || daSola;
+    giroDaSolo = !!(opts && opts.daSola);
     const myRun = ++runSeq;
     const aborted = () => myRun !== runSeq;
     // L'avviso "sto traducendo" dura quanto la traduzione e viene SOSTITUITO
@@ -204,7 +209,7 @@
       modoUltimo = modo;
       // Parola ai riquadri incorporati PRIMA di cominciare: traducono in
       // parallelo alla pagina, non dopo di lei (l'attesa è attrito).
-      framesRunId = quiet ? null : await beginFrames(myRun, modo);
+      framesRunId = quiet ? null : await beginFrames(myRun, modo, daSola);
       for (let pass = 0; pass < MAX_PASSES; pass++) {
         newContentSeen = false;
         // Il testo lo prende questo passaggio; un riquadro no, gli si passa parola solo a inizio giro.
@@ -238,7 +243,7 @@
         showResultToast(result, newContentSeen && !(scrittoAlTocco && stessaRotta()), frames);
         contaEsito(result, newContentSeen, frames);
       } else if (daDire(result, frames)) showResultToast(result, false, frames);
-      if (result && result.kind === 'done') rimastiPrima = { chiusi: Number(result.unreachable || 0), riquadri: frames.left || 0 };
+      if (result && (result.kind === 'done' || result.kind === 'none')) rimastiPrima = { chiusi: Number(result.unreachable || 0), riquadri: frames.left || 0 };
     } finally {
       progress.close();
       if (framesRunId) frameRuns.delete(framesRunId);
@@ -248,7 +253,7 @@
       // nostro, e toccarlo vorrebbe dire spegnere il lavoro di qualcun altro.
       if (myRun === runSeq) {
         segnaTraduzione(false);
-        if (aperturaInSospeso && !quiet) { aperturaInSospeso = false; forseAperta(); }
+        if (aperturaInSospeso) { aperturaInSospeso = false; forseAperta(); }
         // Nessuna traduzione in piedi: niente da continuare, e nessun motivo di
         // tenere una sentinella addosso alla pagina.
         if (!pageHasTranslation) {
@@ -259,6 +264,7 @@
           revealedDirty = true;
           revealedAnswer = false;
         }
+        if (apertaInUnRiquadro) sezioneDiUnRiquadro();
       }
     }
   }
@@ -403,8 +409,10 @@
   // solo se è cresciuto, cioè se proprio lei ha portato un pezzo che non si traduce.
   let rimastiPrima = { chiusi: 0, riquadri: 0 };
   function daDire(result, frames) {
-    if (!result) return false;
-    if (result.kind === 'done') {
+    // Fermata dal tetto delle partenze automatiche: l'avviso l'ha già dato il main, e l'icona dice «Riprendi».
+    if (!result || (result.errore && result.errore.code === TROPPE)) return false;
+    // 'none': la pagina che ospita non ha testo suo, la sezione sta in un riquadro.
+    if (result.kind === 'done' || result.kind === 'none') {
       return Number(result.unreachable || 0) > rimastiPrima.chiusi || ((frames && frames.left) || 0) > rimastiPrima.riquadri;
     }
     return result.kind === 'failed' || result.kind === 'stopped' || result.kind === 'batch';
@@ -463,119 +471,6 @@
   // in cui il nostro script non risponde), l'avviso finale lo dice, invece di
   // dichiarare tradotta una pagina con dentro un rettangolo in inglese (#407).
 
-  // I riquadri di questo documento, divisi da chi li guarda come guarda il resto della pagina (#503): quelli da
-  // contare e quelli che non si contano. Fra questi ultimi, a parte, quelli nascosti adesso che l'utente può aprire.
-  // Chi non si conta non deve nemmeno rispondere: un "ci sono" in più coprirebbe nel conto un riquadro muto.
-  // Con le sezioni nascoste da tradurre subito (D61), i nascosti vanno in `background`: tradotti, ma fuori dal conto
-  // dell'avviso. `folded` resta per chi le rimanda.
-  function embeddedFrames(modo) {
-    const shown = [];
-    const skipped = [];
-    const folded = [];
-    const background = [];
-    try {
-      for (const f of framesOf(document)) {
-        const g = frameVerdict(f, modo);
-        if (g === 'inline') continue;
-        if (g === 'shown') shown.push(f);
-        else if (g === 'background') background.push(f);
-        else {
-          skipped.push(f);
-          if (g === 'folded') folded.push(f);
-        }
-      }
-    } catch (_) {}
-    return { shown, skipped, folded, background };
-  }
-
-  // Il giudizio su un riquadro, uno per tutte le strade (il giro, e il riquadro che arriva dopo): 'inline' riempito
-  // dalla pagina, 'shown' si vede e si conta, 'background' nascosto da tradurre fuori conto, 'folded' nascosto da
-  // offrire quando si apre, 'skip' niente da leggere.
-  function frameVerdict(f, modo) {
-    // Riquadro riempito dalla pagina stessa: lì dentro non c'è nessun Filo
-    // che possa rispondere, ma il testo lo prende l'estrazione da qui.
-    if (Extract && typeof Extract.inlineFrameBody === 'function' && Extract.inlineFrameBody(f)) return 'inline';
-    if (isInsideFiloUi(f)) return 'skip';
-    const nascosto = frameHidden(f);
-    if (nascosto) {
-      // Trasparente fuori dallo schermo: il testo accanto si traduce come visibile, e il riquadro con lui, fuori conto
-      // perché l'avviso non cambi con lo scorrimento (#1290.2).
-      if (modo === Extract.NASCOSTE.TRADUCI || nascosto === 'trasparente') return frameTooSmall(f, true) ? 'skip' : 'background';
-      return 'folded';
-    }
-    // Una scheda spenta del tutto toglie al riquadro anche la misura: per la riapertura conta che sia nascosto,
-    // non quanto è grande adesso (la misura la riguarda chi si chiede se si è scoperto).
-    if (frameTooSmall(f)) return 'skip';
-    return 'shown';
-  }
-
-  // Anche i riquadri dentro i componenti aperti del sito: un incorporato avvolto in un componente è la norma. E quelli
-  // dentro un riquadro riempito dalla pagina (gli spazi pubblicitari): lì non c'è un Filo che li giudichi al posto nostro.
-  function framesOf(root) {
-    const out = [];
-    const roots = [root];
-    while (roots.length) {
-      const r = roots.pop();
-      let all;
-      try { all = r.querySelectorAll('*'); } catch (_) { continue; }
-      for (const el of all) {
-        const t = el.tagName;
-        if (t === 'IFRAME' || t === 'FRAME') {
-          out.push(el);
-          const body = Extract && typeof Extract.inlineFrameBody === 'function' && Extract.inlineFrameBody(el);
-          if (body && body.ownerDocument) roots.push(body.ownerDocument);
-        }
-        if (el.shadowRoot) roots.push(el.shadowRoot);
-      }
-    }
-    return out;
-  }
-
-  // Il riquadro della pagina che ospita `el`, quando `el` sta dentro uno riempito dalla pagina; null al primo livello.
-  function hostFrameOf(el) {
-    try {
-      const w = el.ownerDocument && el.ownerDocument.defaultView;
-      return w && w !== window ? w.frameElement : null;
-    } catch (_) { return null; }
-  }
-
-  // Un riquadro è nascosto se lo è lui o uno dei riquadri della pagina che lo contengono: true, 'trasparente' (solo da
-  // una trasparenza fuori dallo schermo, vedi Extract.isHiddenFromUser) o false.
-  function frameHidden(f) {
-    if (!(Extract && typeof Extract.isHiddenFromUser === 'function')) return false;
-    let esito = false;
-    for (let el = f, hops = 0; el && hops < 16; el = hostFrameOf(el), hops++) {
-      const h = Extract.isHiddenFromUser(el);
-      if (h === true) return true;
-      if (h) esito = h;
-    }
-    return esito;
-  }
-
-  // Sotto le misure minime, lui o chi lo contiene: dentro un francobollo non c'è niente da leggere. Conta la finestra
-  // da cui si vede, non il rettangolo: un riquadro grande dietro una finestrella da un pixel è un francobollo.
-  // `nascosto`: spento, un riquadro non ha misura; vale quella che il sito gli scrive in pixel (il pixel di tracciamento
-  // spento). Senza, è la sezione chiusa (la scheda spenta): non si sa, e si traduce.
-  function frameTooSmall(f, nascosto) {
-    const misura = (el) => {
-      if (Extract && typeof Extract.clippedExtent === 'function') return Extract.clippedExtent(el);
-      const r = el.getBoundingClientRect();
-      return { w: r.width, h: r.height };
-    };
-    const px = (v) => { const m = /^(\d+(?:\.\d+)?)px$/.exec(String(v || '')); return m ? Number(m[1]) : NaN; };
-    for (let el = f, hops = 0; el && hops < 16; el = hostFrameOf(el), hops++) {
-      const m = misura(el);
-      if (nascosto && !(m.w > 0 && m.h > 0)) {
-        let cs = null;
-        try { cs = (el.ownerDocument.defaultView || window).getComputedStyle(el); } catch (_) {}
-        if (px(cs && cs.width) < FRAME_MIN_W || px(cs && cs.height) < FRAME_MIN_H) return true;
-        continue;
-      }
-      if (m.w < FRAME_MIN_W || m.h < FRAME_MIN_H) return true;
-    }
-    return false;
-  }
-
   // Il giudizio arriva al riquadro prima della parola di tradurre: lo legge il suo preload, che senza un sì non lo
   // sveglia. La chiave è scritta uguale in page-preload.js.
   // Uno ancora in arrivo non si tocca (#1560): non ha sentito la parola di tradurre, quindi non aspetta un giudizio.
@@ -596,26 +491,6 @@
       numeri.set(f, n);
     }
     return numeri;
-  }
-
-  // Un riquadro nascosto alla traduzione che adesso si vede: per il menu è testo scoperto come gli altri.
-  function framesRevealed() {
-    for (const f of hiddenFrames) {
-      try {
-        if (!f.isConnected) continue;
-        if (frameTooSmall(f)) continue;
-        if (!frameHidden(f)) return true;
-      } catch (_) {}
-    }
-    return false;
-  }
-
-  // Un rettangolo grande come un francobollo è un pixel di tracciamento: non ha testo che
-  // qualcuno legga, e una richiesta al modello per lui è denaro buttato.
-  function worthTranslatingHere() {
-    try {
-      return window.innerWidth >= FRAME_MIN_W && window.innerHeight >= FRAME_MIN_H;
-    } catch (_) { return true; }
   }
 
   function reportToHost(runId, data, fuoriConto) {
@@ -649,7 +524,7 @@
 
   // Indice il giro: conta i riquadri da guardare e passa parola. Se non ce n'è
   // nessuno di visibile, non si spende nemmeno un messaggio.
-  async function beginFrames(myRun, modo) {
+  async function beginFrames(myRun, modo, daSola) {
     if (!isTopFrame()) return null;
     const { shown, skipped, folded, background } = embeddedFrames(modo);
     hiddenFrames = folded;
@@ -661,7 +536,10 @@
     tellFrames(runId, skipped, false);
     for (const [f, n] of [...tellFrames(runId, shown, true), ...tellFrames(runId, background, true, true)]) {
       if (!n) caricoAtteso.senzaNumero++;
-      if (global.SN_RIQUADRI_IN_ARRIVO?.caricato(f) === false) caricoAtteso.riquadri.set(f, n);
+      const caricato = global.SN_RIQUADRI_IN_ARRIVO?.caricato(f);
+      if (caricato === true) continue;
+      caricoAtteso.riquadri.set(f, n);
+      if (caricato !== false) caricoAtteso.ignoti.add(n);
     }
     // Chi non si farà vivo resta nel conto: `expected` sono i riquadri che si
     // VEDONO, e un rettangolo visibile che nessuno script raggiunge è
@@ -671,7 +549,7 @@
       spenti: new Set(),
     });
     try {
-      await chrome.runtime.sendMessage({ type: MSG.TRANSLATE_FRAMES, mode: 'translate', runId });
+      await chrome.runtime.sendMessage({ type: MSG.TRANSLATE_FRAMES, mode: 'translate', runId, ...(daSola ? { daSola: true } : {}) });
     } catch (_) {}
     return runId;
   }
@@ -701,11 +579,12 @@
   }
 
   function onFrameReport(msg) {
+    if (msg.phase === 'aperta') { if (isTopFrame()) sezioneDiUnRiquadro(); return; }
     const runId = String((msg && msg.runId) || '');
     // Anche a giro chiuso: chi risponde tardi sta traducendo il suo documento lo stesso.
     if (runId && runId === caricoAtteso.runId && msg.phase === 'ack') {
       const n = Number(msg.n) || 0;
-      if (n > 0) caricoAtteso.risposti.add(n);
+      if (n > 0) { caricoAtteso.risposti.add(n); if (msg.caricato) caricoAtteso.giaCarichi.add(n); }
       else if (!n) caricoAtteso.rispostiSenza++;
     }
     const st = frameRuns.get(runId);
@@ -736,11 +615,12 @@
     // suoi passa lo stesso giudizio, e nel "ci sono" dice quanti ne contare. Dentro uno fuori conto, tutti fuori conto.
     const fuori = !!msg.fuoriConto;
     const n = Number(msg.n) || 0;
+    const caricato = document.readyState === 'complete' ? 1 : 0;
     // Sito dove l'utente ha spento Filo (#2656, lo dice il main): il riquadro resta com'è, e chi sta dentro di lui con
     // lui; risponde subito, così il conto non lo aspetta e l'avviso può nominare il sito.
     if (msg.spento === true) {
       tellFrames(runId, framesOf(document), false);
-      reportToHost(runId, { phase: 'ack', frames: 0, n }, fuori);
+      reportToHost(runId, { phase: 'ack', frames: 0, n, caricato }, fuori);
       reportToHost(runId, { phase: 'end', applied: 0, left: 0, spento: 1 }, fuori);
       return;
     }
@@ -749,10 +629,10 @@
     tellFrames(runId, skipped, false);
     tellFrames(runId, shown, true, fuori);
     tellFrames(runId, background, true, true);
-    reportToHost(runId, { phase: 'ack', frames: fuori ? 0 : shown.length, n }, fuori);
+    reportToHost(runId, { phase: 'ack', frames: fuori ? 0 : shown.length, n, caricato }, fuori);
     // Nascosto, un riquadro non ha misura: il francobollo si riconosce solo da uno che si vede.
     if (!fuori && !worthTranslatingHere()) { reportToHost(runId, { phase: 'end', applied: 0, left: 0 }); return; }
-    translatePage({ quiet: true, runId, fuoriConto: fuori });
+    translatePage({ quiet: true, runId, fuoriConto: fuori, daSola: msg.daSola === true });
   }
 
   try {
@@ -788,15 +668,21 @@
         let e = null;
         try { e = Extract.testoEntrato(n, modoUltimo); } catch (_) {}
         if (!e) continue;
-        const prima = hiddenSkipped.length;
-        for (const s of e.nascosti) {
-          if (hiddenSkipped.length < Extract.MAX_HIDDEN && hiddenSkipped.indexOf(s) < 0) hiddenSkipped.push(s);
-        }
+        const chiuse = tieniChiuse(e.nascosti);
         if (e.testo) segnaNuovo();
         // Montata chiusa e aperta da un'animazione: si riguarda come una sezione che c'era già.
-        else if (hiddenSkipped.length > prima && dopoUnTocco()) forseAperta();
+        else if (chiuse && dopoUnTocco()) forseAperta();
       }
     }
+  }
+
+  // Vero se fra le sezioni trovate chiuse ce n'è una che non si teneva ancora.
+  function tieniChiuse(nascosti) {
+    const prima = hiddenSkipped.length;
+    for (const s of nascosti) {
+      if (hiddenSkipped.length < Extract.MAX_HIDDEN && hiddenSkipped.indexOf(s) < 0) hiddenSkipped.push(s);
+    }
+    return hiddenSkipped.length > prima;
   }
 
   // Un blocco tradotto che il sito riscrive intero (il paragrafo allungato da «Leggi tutto») non ha più niente di nostro:
@@ -839,14 +725,20 @@
     if (g === 'shown' || g === 'background') nuovo = true;
     else if (g === 'folded') { if (hiddenFrames.indexOf(f) < 0) hiddenFrames.push(f); revealedDirty = true; }
     else if (g === 'inline') {
+      // Scritto dalla pagina: lo legge il giro, che al passaggio dopo prende il testo ancora in lingua originale. Quello
+      // già tradotto non è nuovo perché è arrivata l'ultima immagine (#1290.5).
       const body = Extract.inlineFrameBody(f);
-      nuovo = !!(body && testoDaTradurre(body.textContent));
+      const dentro = body && Extract.testoEntrato(body, modoUltimo);
+      if (!dentro) return;
+      if (tieniChiuse(dentro.nascosti)) revealedDirty = true;
+      if (dentro.testo) segnaNuovo();
+      return;
     }
     if (!nuovo) return;
     if (caricoAtteso.riquadri.has(f)) {
       const n = caricoAtteso.riquadri.get(f);
       caricoAtteso.riquadri.delete(f);
-      if (haRisposto(n)) return;
+      if (haRisposto(n) && !(caricoAtteso.ignoti.has(n) && caricoAtteso.giaCarichi.has(n))) return;
       if (!caricoAtteso.finito) { caricoAtteso.sospesi.push(n); return; }
     }
     if (pageTranslating) riquadroNelGiro = true;
@@ -858,23 +750,27 @@
   function startWatchingReveal() {
     if (revealWatchOn) return;
     revealWatchOn = true;
-    // Il tasto di fuga chiude, non apre: è quello con cui si esce dal menu, e sporcare lì la risposta vorrebbe
-    // dire rifare la camminata a ogni apertura, cioè proprio dove il risparmio serve.
-    const tocco = (e) => {
-      if (e && e.type === 'keyup' && (e.key === 'Escape' || e.key === 'Esc')) return;
-      revealedDirty = true;
-      // Un clic fabbricato dal sito non apre niente per l'utente, e tradurre si paga.
-      if (!global.SN_FILO_UI?.gestoVero(e)) return;
-      if (!stessaRotta()) scrittoAlTocco = false;
-      toccoAlle = inUnCampo(e) ? 0 : Date.now();
-      rottaAlTocco = rotta();
-      forseAperta();
-    };
+    ascoltaTocchi(document);
+  }
+
+  // Il tasto di fuga chiude, non apre: è quello con cui si esce dal menu, e sporcare lì la risposta vorrebbe
+  // dire rifare la camminata a ogni apertura, cioè proprio dove il risparmio serve.
+  function tocco(e) {
+    if (e && e.type === 'keyup' && (e.key === 'Escape' || e.key === 'Esc')) return;
+    revealedDirty = true;
+    // Un clic fabbricato dal sito non apre niente per l'utente, e tradurre si paga.
+    if (!global.SN_FILO_UI?.gestoVero(e)) return;
+    if (!stessaRotta()) scrittoAlTocco = false;
+    toccoAlle = inUnCampo(e) ? 0 : Date.now();
+    rottaAlTocco = rotta();
+    forseAperta();
+  }
+  // Il tasto destro non entra: è lui ad aprire il menu, e segnarlo sporco a ogni apertura annullerebbe il
+  // risparmio proprio dove serve.
+  function ascoltaTocchi(doc) {
     try {
-      // Il tasto destro non entra: è lui ad aprire il menu, e segnarlo sporco a ogni apertura annullerebbe il
-      // risparmio proprio dove serve.
-      document.addEventListener('click', tocco, true);
-      document.addEventListener('keyup', tocco, true);
+      doc.addEventListener('click', tocco, true);
+      doc.addEventListener('keyup', tocco, true);
     } catch (_) {}
   }
 
@@ -907,20 +803,32 @@
   // Un tocco a giro in corso si riguarda a giro finito: la sezione aperta mentre si traduce non resta in inglese.
   let aperturaInSospeso = false;
   function forseAperta() {
-    if (pageTranslating && isTopFrame()) { aperturaInSospeso = true; return; }
+    if (pageTranslating) { aperturaInSospeso = true; return; }
     const scritta = () => scrittoAlTocco && stessaRotta();
     const rimandata = () => modoUltimo === Extract.NASCOSTE.RIMANDA && (hiddenSkipped.length > 0 || hiddenFrames.length > 0);
-    const vale = () => isTopFrame() && pageHasTranslation && pageComplete && !pageTranslating && (scritta() || rimandata());
+    const vale = () => pageHasTranslation && pageComplete && !pageTranslating && (scritta() || rimandata());
     if (!vale()) return;
     clearTimeout(aperturaTimer);
     let i = 0;
     const guarda = () => {
       aperturaTimer = null;
       if (!vale()) return;
-      if (scritta() || (rimandata() && scoperto())) { translatePage({ daSola: true }); return; }
+      if (scritta() || (rimandata() && scoperto())) { traduciAperta(); return; }
       if (++i < APERTURA_MS.length) aperturaTimer = setTimeout(guarda, APERTURA_MS[i] - APERTURA_MS[i - 1]);
     };
     aperturaTimer = setTimeout(guarda, APERTURA_MS[0]);
+  }
+
+  // Dentro un riquadro il giro non si indice: lo dice alla pagina, che ripassa parola a tutti. Così i riquadri dentro il
+  // riquadro si traducono anche loro, e avvisi e annullamento restano uno solo. Il già tradotto non costa.
+  let apertaInUnRiquadro = false;
+  function traduciAperta() {
+    if (isTopFrame()) { translatePage({ daSola: true }); return; }
+    try { chrome.runtime.sendMessage({ type: MSG.FRAME_TRANSLATE_DONE, runId: '', phase: 'aperta' }); } catch (_) {}
+  }
+  function sezioneDiUnRiquadro() {
+    apertaInUnRiquadro = pageTranslating;
+    if (!pageTranslating && pageHasTranslation && pageComplete) translatePage({ daSola: true });
   }
 
   // I componenti aperti del sito sono alberi a parte: vanno sorvegliati uno per
@@ -929,6 +837,8 @@
     if (!contentObserver) return;
     for (const r of (roots || [])) {
       try { contentObserver.observe(r, { childList: true, subtree: true }); } catch (_) {}
+      // Un clic dentro un riquadro scritto dalla pagina non arriva al documento che lo ospita.
+      if (r && r.nodeType === 9 && !radiciAscoltate.has(r)) ascoltaTocchi(r);
       ascoltaRiquadri(r);
     }
   }
@@ -937,13 +847,6 @@
     if (!contentObserver) return;
     try { contentObserver.disconnect(); } catch (_) {}
     contentObserver = null;
-  }
-
-  // Il marchio sta sulla RADICE del pezzo di UI, quindi si cerca fra gli antenati con
-  // `closest`: fermandosi a otto, un popup più profondo passava per testo del sito.
-  function isInsideFiloUi(el) {
-    const UI = global.SN_FILO_UI;
-    return !!(UI && UI.inside(el));
   }
 
   // «Pagina tradotta» solo se non è rimasto fuori niente: coi componenti chiusi (#439)
@@ -1026,6 +929,7 @@
           action: ACTIONS.TRANSLATE_PAGE,
           payload: { chunk },
           ...(parteDiUnUso ? { parteDiUnUso: true } : {}),
+          ...(giroDaSolo ? { daSola: true } : {}),
         });
       } catch (e) {
         res = { ok: false, error: (e && e.message) || '', code: (e && e.code) || '' };
@@ -1034,7 +938,7 @@
       const tagliata = res?.ok && CE && CE.troncata(res.finishReason) ? CE.erroreTagliata(res.finishReason) : null;
       if (res?.ok && String(res.text || '').trim()) return { ok: true, text: res.text, ...(tagliata ? { tagliata } : {}) };
       answeredEmpty = !!(res && res.ok);
-      if (attempt) return { ok: false, error: answeredEmpty ? null : errFrom(res) };
+      if (attempt || res?.code === TROPPE) return { ok: false, error: answeredEmpty ? null : errFrom(res) };
     }
     return { ok: false, error: errFrom(null) };
   }
@@ -1196,6 +1100,7 @@
     scrittoAlTocco = false;
     clearTimeout(aperturaTimer);
     aperturaInSospeso = false;
+    apertaInUnRiquadro = false;
     revealedDirty = true;
     revealedAnswer = false;
     // Il lavoro ancora in volo smette di essere quello buono: quando le
@@ -1276,7 +1181,7 @@
   // Una sezione rimandata adesso si vede: la domanda dell'icona e della traduzione da sola all'apertura è una.
   function scoperto() {
     return !!(Extract && typeof Extract.hasRevealedText === 'function' && Extract.hasRevealedText(hiddenSkipped))
-      || framesRevealed();
+      || framesRevealed(hiddenFrames);
   }
   // C'è dell'altro da tradurre, per un motivo o per l'altro: nei due casi
   // l'icona del menu serve a CONTINUARE, non a tornare all'originale.

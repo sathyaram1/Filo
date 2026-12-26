@@ -80,7 +80,7 @@ manutentore la assegna a ogni giro (`stato` → `senzaPriorita`, deposito
 compreso); nella scheda è `null` con `prioritaMaiScritta`, in Gestione un
 trattino, nella coda per urgenza vale 1. Il manutentore cambia anche una
 priorità da 0 a 2 messa dall'owner (confermato dall'owner il 07/12/2026): la
-scelta dell'owner protegge dal giudice automatico, non da lui. Una 3 resta
+scelta dell'owner protegge dai giudici automatici, non da lui. Una 3 resta
 intoccabile.
 
 **Tetti.** I tetti per priorità di oggi (6 lavori a priorità 3 insieme, 4 a
@@ -168,8 +168,8 @@ giorno. Si accende:
 
 - a un **battito** ogni due ore al massimo, per guardare biglietti, guasti,
   deploy, suite, domande di processo;
-- a una **sveglia del server** al segnale, senza aspettare il battito: guasto
-  dichiarato, deploy del server rosso, suite rossa su main, accensione nata
+- a una **sveglia del server** al segnale, senza aspettare il battito: fusioni
+  ferme, guasto dichiarato, deploy del server rosso, suite rossa su main, accensione nata
   morta, domanda di processo di un worker, richiesta dell'owner dalla chat,
   richiesta L5 o controllo bocciato su un lavoro fidato a catena pulita;
 - **quando segue un problema**, più spesso: chiede lui al server la prossima
@@ -180,8 +180,18 @@ giorno. Si accende:
   segnale aspetta mezz'ora dal più vecchio non letto, così quelli vicini fanno
   un'accensione sola; una sessione viva li legge in `stato`.
 
+**Le fusioni scorrono è il primo numero** (24/12/2026, #3843). Lavori pronti e
+nessuna fusione sull'app da un'ora, o sul server da tre, e il server lo sveglia
+subito e ogni ora finché dura; dopo due ore apre un allarme in Gestione, che si
+chiude da solo alla prima fusione. Le quattro soglie sono in `config/routines`,
+`fusioniFerme` (`appMin`, `serverMin`, `allarmeMin`, `ripetiMin`, in minuti).
+Da ferme il manutentore fa solo quello: prova la causa e indica un lavoro alla
+volta per la **corsia di sblocco** (`corsia <N>`), solo fidato e già oltre
+verifica e controllo di sicurezza. La corsia cambia il posto in fila, mai i
+controlli; scade dopo un giorno, e il server la scrive nel recap.
+
 **I fermi sull'owner sono un problema suo** (#3116). Il server conta i lavori
-fermi sull'owner per tipo ed età (prima riga dello stato e del recap) e lo
+fermi sull'owner per tipo ed età (seconda riga dello stato, prima del recap) e lo
 sveglia per ogni cosa nuova; lui chiede per ognuno se serve davvero l'owner, e
 se no apre il feedback che toglie quel tipo di attesa. Ogni rinuncia (uno
 strumento negato, un dato mancante) è un guasto da dire e correggere, non un
@@ -320,6 +330,15 @@ testo resta nello stato del feedback, e chi riprende nasce pulito (#2215; ogni
 altra nota invece arriva a chi riprende, e su un lavoro server lo tiene locale
 finché l'owner non la copre).
 
+**Il no del controllo automatico dei comandi** (#3331). Quello della modalità
+automatica delle sessioni cloud va nei Ricevuti dell'owner, e `sblocca` non lo
+tocca: i no per sicurezza li guarda lui (D-511). Fa eccezione, e ferma il lavoro come un guasto, il no col motivo in un
+elenco chiuso sul server (cancellazioni che restano nel contenitore) o senza un
+giudizio (servizio giù, azione non valutata). Un motivo assente o sconosciuto, o
+una regola nominata accanto, vanno all'owner. Ognuno che passa di qui lascia una
+riga del server nel recap; al terzo di fila sullo stesso lavoro la domanda va
+dritta all'owner, senza smistamento.
+
 **Un guasto suo** (#1249.3, #1249.4). La regola intera sta qui: gli altri testi
 rimandano a questo paragrafo e non la riscrivono. Una sessione del manutentore
 che si chiude con un guasto (`--guasto` nel rilascio) lo lascia fermo fino alla
@@ -338,7 +357,9 @@ sullo stesso guasto e ne dichiarerebbe un altro. Lo accendono solo:
 - l'**interruttore** del manutentore (o quello delle routine) che l'owner
   riporta da spento ad acceso, di solito dopo aver scelto «spegnilo» e
   sistemato l'ambiente: vale come «lascialo riprovare», che scrive la stessa
-  impostazione.
+  impostazione;
+- il segnale delle **fusioni ferme** (#3843), subito e ogni ora finché durano:
+  da ferme non arriva su main nemmeno la correzione del suo guasto.
 
 I segnali non letti restano per la prima sessione chiusa bene.
 
@@ -409,8 +430,7 @@ scriverlo.
 - #1155 (monitoraggio, taccuino, sveglie): assorbito qui.
 - Tetti per priorità, fermo globale dopo un guasto, riserva su A: tolti.
 - Scala delle priorità: `patterns/` e la scala del 03/09 si riscrivono con il
-  § 2; i giudici assegnano 3 o lasciano 1 (la 2 è del manutentore, salvo la
-  lacuna di copertura di un filtro con dati diretti ai modelli, #2700).
+  § 2; dei giudici solo quello di design mette una 3, a un'emergenza (#3431).
 - Dalla fila (#3043): escono le regole dell'ordine, il conto dei pronti contro
   il parallelismo, il censimento delle schede al mattino e il criterio di
   scelta (che passa al ruolo dell'agente che legge).

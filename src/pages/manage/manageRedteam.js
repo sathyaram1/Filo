@@ -232,7 +232,7 @@
   // Si rilegge a ogni apertura della scheda, e quando chi guarda entra o esce.
   document.addEventListener('mg-scheda', (e) => { if (e.detail && e.detail.tab === 'stats') carica(); });
   if (window.filo && window.filo.onBroadcast) {
-    window.filo.onBroadcast((m) => { if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed')) carica(); });
+    window.filo.onBroadcast((m) => { if (m && (m.type === (MSG.AUTH_CHANGED || 'auth_changed') || (m.type === MSG.GESTIONE_CAMBIATA && m.scheda === 'stats'))) carica(); });
   }
 
   window.__mgRedteam = { carica, tettiDiFabbrica };

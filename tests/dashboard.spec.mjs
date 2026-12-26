@@ -56,7 +56,7 @@ test.describe('dashboard', () => {
     await expect(page.locator(TASTO('cerca'))).toBeVisible();
   });
 
-  test('senza API key la home indica il codice d\'invito (non una chiave da mettere)', async ({ app, shell }) => {
+  test('senza API key la home dice che l\'accesso è in preparazione, prima della chiave propria', async ({ app, shell }) => {
     await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
     const page = await newtabPage(app);
     // Il messaggio "Filo non è attivo" è quello prodotto dal main quando non c'è

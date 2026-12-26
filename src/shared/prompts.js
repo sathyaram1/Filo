@@ -17,6 +17,9 @@
     return global.SN_CARTE_HOME.mappa();
   }
 
+  const CAMPO_A_BLOCCHI = 'Nel campo ogni riga è un blocco a sé (un titolo, un paragrafo): giudica il testo intero, ma ogni correzione resta '
+    + 'dentro una riga sola. Per riscriverne più d\'una proponi una correzione per riga.';
+
   // La shell già risolta delle Preferenze (resolveShell), come la chiama chi scrive i comandi.
   const NOMI_SHELL = { powershell: 'PowerShell', cmd: 'cmd, il Prompt dei comandi di Windows', bash: 'bash', sh: 'sh' };
 
@@ -454,10 +457,11 @@
     // La richiesta di «Valuta» (#1449), o una domanda dopo, col testo del campo com'è adesso. Il testo lo scrive quasi
     // sempre l'utente, ma il sito può averlo precompilato: sta nella busta. La compongono il main per il messaggio che
     // parte e l'Aiuto per la sua cronologia, come le altre buste dell'Aiuto (#593).
-    richiestaValuta: ({ testo = '', domanda = '' } = {}) =>
+    // `blocchi`: un editor dove ogni paragrafo è un campo a sé (#1449.1). Una correzione su due righe non si potrebbe scrivere.
+    richiestaValuta: ({ testo = '', domanda = '', blocchi = false } = {}) =>
       (domanda
-        ? `${domanda}\n\nIl testo del campo com'è adesso:\n`
-        : `Valuta il testo che sto scrivendo in un campo di questa pagina e proponi le correzioni.\n\n`) +
+        ? `${domanda}\n\n${blocchi ? `${CAMPO_A_BLOCCHI}\n` : ''}Il testo del campo com'è adesso:\n`
+        : `Valuta il testo che sto scrivendo in un campo di questa pagina e proponi le correzioni.\n${blocchi ? `${CAMPO_A_BLOCCHI}\n` : ''}\n`) +
       esterno().imbusta({ tipo: 'TESTO_IN_PAGINA', testo: testo || '(vuoto)', conIntestazione: true, max: VALUTA_MAX_CARATTERI }),
 
     // #1433 — nell'Editor l'Aiuto è la chat del documento: lo legge intero e ne cambia la formattazione, con le azioni
@@ -1263,6 +1267,7 @@
       `- RICERCA (una query secca o una frase che chiede carte): cerca_carte. Anche cercare un commander da zero ("un commander izzet che costa 4 e crea elementali") è una ricerca: query con is:commander e i vincoli richiesti (per i colori del commander cercato usa id:, es. is:commander id:UR). Se il messaggio contiene già sintassi Scryfall ("o:haste cmc<=2"), quelle parti passano INVARIATE nella query.\n` +
       `- Le carte trovate l'utente le vede già nella lista sotto la tua risposta: non riscriverle, al massimo una frase di contesto.\n` +
       `- CARTE MOSTRATE PRIMA: nello storico ogni lista mostrata è scritta nell'ordine in cui la vede l'utente, coi suoi id. "Le prime tre di prima", "queste", "la seconda" si riferiscono a quelle liste: usa i loro id.\n` +
+      `- RICERCA USATA ("che ricerca hai usato?"): accanto a ogni lista c'è la ricerca esatta partita verso Scryfall, col filtro dei colori aggiunto da Filo. Riportala com'è scritta lì, mai a memoria. "Aprimela su Scryfall": apri_ricerca.\n` +
       `- CROSS-MAZZO ("il ramp del mazzo X"): carte_dei_mazzi, senza query.\n` +
       `- AGGIUNGERE AL MAZZO: aggiungi_carte, solo quando l'utente chiede di aggiungere. Una lista di carte INCOLLATA va invece a importa_lista: lì sceglie l'utente cosa aggiungere.\n` +
       `- COMMANDER: imposta_commander quando l'utente vuole costruire attorno a un commander preciso o dichiara qual è il commander di questo mazzo ("facciamo un mazzo con Krenko", "il mio commander è Atraxa"). Un commander già impostato si cambia solo se l'utente chiede ESPLICITAMENTE di sostituirlo ("cambia commander, metti Atraxa"). Un commander nominato in una domanda o in un paragone ("Krenko è meglio di Purphoros?") non si imposta: è conversazione. Dopo, le ricerche restano nei suoi colori da sole.\n` +

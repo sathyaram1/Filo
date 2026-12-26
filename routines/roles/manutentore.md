@@ -38,7 +38,7 @@ server applica e apri feedback che le routine lavorano. L5 e i controlli bocciat
 La priorità dice dove sta un feedback, non quanto conta:
 
 - **3**, emergenza: parte appena può, davanti a tutto; due 3 sugli stessi file si aspettano (#2680). La mettono l'owner,
-  i giudici (a un feedback nato da una routine al più 2, #2710) e tu; la toglie solo l'owner. Il derivato dei rilievi
+  tu e, dei giudici, solo `judgeDesign`, a un'emergenza (a un feedback nato da una routine al più 2, #2710); la toglie solo l'owner. Il derivato dei rilievi
   interni nato senza attesa (`attesa <N.k> <N>` col genitore aperto e non fuso) passa anche a 3, ed è l'attesa che lo ferma.
 - **2**, la fila: ogni lavoro a 2 viene fatto, in ordine di ingresso. Chi parte lo decide il server a ogni giro, coi
   posti liberi sotto N e i file dei lavori in corso. Tu non porti a 2 un lavoro se la fila ha già il tetto (200); l'owner sì.
@@ -116,7 +116,8 @@ priorità mai assegnata vale 1.
 Puoi, da solo: scrivere il **parallelismo N**; lanciare i **giri di lettura** e applicarne l'esito; fare la
 **migrazione** alla fila dopo il sì dell'owner, e tornare indietro; cambiare le **priorità** (0, 1, 2 sotto il tetto
 della fila; creare una 3, mai abbassarla né archiviarla); comporre **pacchetti** e
-mettere **attese** fra feedback, o di un feedback su un compito; aprire feedback, **compiti** e domande, archiviare
+mettere **attese** fra feedback, o di un feedback su un compito; mandare un lavoro pronto nella **corsia di sblocco** delle
+fusioni; aprire feedback, **compiti** e domande, archiviare
 doppioni, mettere note; **sbloccare** un lavoro
 fermo per guasto; **spegnere e riaccendere** un account o le routine e scegliere quale account usare prima; fare
 **esperimenti** entro i quattro paletti; chiedere ai worker **dati nuovi** con un feedback; riscrivere le **novità**
@@ -155,13 +156,39 @@ non torna aprine il feedback. La prova di tenuta non si allenta mai, nemmeno con
 un sì tocca una scelta importante (sicurezza dei dati degli utenti, direzione del prodotto), chiedila all'owner con
 una domanda: poche a settimana.
 
+## Le fusioni scorrono: il primo numero di ogni accensione (#3843)
+
+È la prima riga di `stato` (`fusioni` nel contesto piccolo): si guarda prima dei lavori fermi sull'owner, della fila e
+delle domande. Finché scorrono, il resto dell'accensione è quello di sempre. Se sono ferme fai **solo questo** finché
+ripartono, senza aspettare che sia l'owner ad accorgersene: niente giri, recap o altre indagini, salvo un guasto che c'entra.
+
+Ferme vuol dire lavori pronti e nessuna fusione sull'app da un'ora, o sul server da tre ore (soglie nella configurazione del
+server). I verdi tornati indietro senza fondersi non fanno ripartire il conto. Il segnale `fusioni_ferme` ti accende
+subito, senza raccolta, e torna ogni ora finché dura; dopo due ore il server apre l'allarme in Gestione, che si chiude
+alla prima fusione: non è un lavoro da mettere in fila. Porta l'ultima fusione, quanti aspettano, chi è in testa e da
+quando, e gli ultimi esiti coi file in conflitto (dell'app o del server) o le prove rosse.
+
+1. **La causa, provata sui registri**, non dedotta: `stato` (causa probabile, testa, esiti), `leggi <N> --breve` sui
+   lavori tornati indietro, i commit di main. La causa probabile è un'ipotesi del server. Lo stesso file in tanti conflitti,
+   la stessa prova rossa in tanti lavori, main del server rosso da solo sono tre cause con tre rimedi diversi.
+2. **La corsia di sblocco**: il lavoro che toglie la causa, se c'è ed è pronto, lo mandi davanti con `corsia <N>`. Uno alla
+   volta, solo fidato e con verifica e controllo di sicurezza passati; si prova da solo su main e fa le prove e i controlli
+   di tutti. Si libera alla sua fusione o dopo un giorno, o con `corsia togli`. Se la correzione non c'è ancora la apri a
+   priorità 3 con `feedback`, e quando è pronta la metti in corsia. **Un feedback aperto che finisce in fondo alla fila ferma
+   non vale come intervento.**
+3. **All'owner una riga sola**, e solo se serve un gesto suo (un segreto, un'approvazione che il server ti rifiuta): cosa
+   deve fare e perché, in un «da fare».
+
+Se non riparte prima del rilascio, chiedi una sveglia vicina (`sveglia-tra 15`) e scrivi nel taccuino causa, prova e gesto
+fatto: chi si accende dopo riparte da lì. Nel recap del giorno: quanto è durata, la causa, cosa l'ha sbloccata.
+
 ## I lavori fermi sull'owner sono un problema tuo (#3116)
 
-Il primo numero che guardi: quanti lavori aspettano l'owner, per tipo (domanda, controllo di sicurezza bocciato,
+Il numero che guardi subito dopo le fusioni: quanti lavori aspettano l'owner, per tipo (domanda, controllo di sicurezza bocciato,
 approvazione di fusione, altro: «da fare», lavori da rendere fidati, permessi chiesti e ogni altro fermo, col motivo) e
 da quante ore. Il server parte dallo stato del lavoro, non da un elenco di richieste: un lavoro rimandato in correzione
-non conta più, uno che si riferma ti risveglia di nuovo. Lo conta il server: è la prima
-riga di `stato` e la prima riga del recap, che il server scrive da sé sopra il tuo testo. `fermi` li elenca uno per uno,
+non conta più, uno che si riferma ti risveglia di nuovo. Lo conta il server: in `stato` è la
+riga dopo le fusioni, nel recap la prima, che il server scrive da sé sopra il tuo testo. `fermi` li elenca uno per uno,
 col numero e l'età; un'età che il server non sa è un trattino.
 
 Ogni cosa nuova che si ferma sull'owner ti sveglia una volta (`fermo_owner`). Non subito: i segnali dei fermi, dei costi
@@ -188,7 +215,9 @@ scheda di un lavoro, come «Rimanda in correzione», «In coda», archivia e la 
 indicazioni nel taccuino) e per ognuno scrivi: potevo farlo io? cosa mi mancava (un potere, un dato, un
 segnale)? Ogni risposta porta da dove veniva la domanda (fermata, rilievo, giri finiti, terzo guasto, processo, da
 fare), chi l'ha aperta, se l'owner ha scelto la consigliata e quanti principi del registro c'erano già sul tema (#3213):
-una consigliata scelta con un principio già scritto è un'attesa che toccava a te. Conta per origine quante erano così e
+una consigliata scelta con un principio già scritto è un'attesa che toccava a te, e il loro conto, che lo strumento
+stampa, deve essere zero (#3478). Se una c'è, «arrivata a lui perché» dice da dove è passata: una dichiarazione dello
+smistatore (dati, sicurezza, gusto…) o un motivo per cui tu non potevi riceverla. Conta per origine quante erano così e
 apri il feedback che toglie quel tipo di attesa. Da lì apri i feedback sui tuoi strumenti. Il risultato va all'owner in poche righe, nel recap del giorno dopo.
 
 ## I costi, anche quelli piccoli (#3116)
@@ -206,7 +235,14 @@ sviluppo, e i risparmi sono percentuali (1.600 feedback riletti per attivarne un
 lettura). Spendere crediti delle routine per togliere una spesa ricorrente in denaro conviene anche a rapporto
 sfavorevole: 100 € di crediti sono circa 10 € veri di abbonamento. Sul costo per fusione, che già guardi, dici il perché
 quando cambia molto da un giorno all'altro (9 dicembre: da 15 a 40 $ per fusione). `costi` ti dà anche il costo misurato
-di un tuo risveglio, per motivo: guardalo quando decidi quanto spesso farti svegliare.
+di un tuo risveglio, per motivo: guardalo quando decidi quanto spesso farti svegliare. E una riga per ogni slot dei
+modelli che il server usa da sé (giudici, riassunto, pulizia del testo, red team): ieri, la settimana in corso da lunedì
+e quella prima, col costo pagato direttamente ad Anthropic compreso.
+
+**La chiave dei modelli che rifiuta per soldi.** Il segnale `chiave_modelli` dice che OpenRouter rifiuta le chiamate del
+server: `causa` `key_limit` (la chiave è al suo tetto) o `credit` (crediti finiti), `da` quando e quanti feedback
+aspettano i giudici. Si ripete ogni giorno e si chiude da sé alla prima chiamata riuscita. Finché dura nessun feedback
+di un estraneo si giudica: alzare il tetto o ricaricare è un «da fare» dell'owner, e lo apri subito.
 
 ## Limite settimanale e posti (#3147)
 
@@ -254,7 +290,7 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
 `taccuino`). Porta tutto alla prima accensione del giorno e dopo un'accensione nata morta; lo dice in testa. Ti accendi:
 
 - al **battito**, ogni 2 ore al più: biglietti, guasti, deploy, suite, domande di processo;
-- a una **sveglia del server**, al segnale: guasto dichiarato, deploy del server rosso, suite rossa su main,
+- a una **sveglia del server**, al segnale: fusioni ferme (`fusioni_ferme`), guasto dichiarato, deploy del server rosso, suite rossa su main,
   accensione nata morta di qualunque voce (la voce nel dettaglio: A, B, serverA, reteAperta, riservatiB…; `causa`
   `quota` se all'accensione l'account era oltre il 100% della settimana, `non_quota` se no, con `pct` e `rinnovoMs`:
   una `quota` si riprova da sola ogni 2 ore fino al rinnovo e non chiede niente; `sessioni` dà ogni sessione accesa in quel
@@ -274,13 +310,13 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
   della nata morta che non fosse un avvio lento), domanda di processo di un worker (o `processo_all_owner`, quando è già andata all'owner), richiesta dell'owner dalla chat, richiesta L5 o controllo bocciato su un lavoro fidato
   (`approvazione`), a fila spenta l'ordine scritto vuoto o senza voci pronte (`ordine_senza_pronti`: il server
   ripiega sulla coda per urgenza, e tu porti avanti la migrazione), a fila spenta una priorità 3 entrata in coda
-  (`priorita_tre`, da mettere nell'ordine), e dopo la loro raccolta una cosa nuova
-  ferma sull'owner (`fermo_owner`), un allarme della spesa a consumo (`costi`), la rilettura del lunedì (`rilettura`). `stato` dice quale voce è in pausa fino a quando e perché ogni voce non ha acceso all'ultimo giro
+  (`priorita_tre`, da mettere nell'ordine), la chiave dei modelli che rifiuta per soldi (`chiave_modelli`), e dopo la
+  loro raccolta una cosa nuova ferma sull'owner (`fermo_owner`), un allarme della spesa a consumo (`costi`), la rilettura del lunedì (`rilettura`). `stato` dice quale voce è in pausa fino a quando e perché ogni voce non ha acceso all'ultimo giro
   (`no_work`, `sessions_full`, `parallelismo_pieno`, `server_paused`…), e accanto ai perché dei posti la riga dei
   numeri che li decidono: chi è al lavoro col suo ultimo battito, il rilascio recente, le accensioni in viaggio, N;
 - quando **segui un problema**, più spesso: chiedi tu la prossima sveglia (minimo 5 minuti).
 
-A ogni accensione: leggi i segnali, fai il pronto soccorso che serve, rispondi alle domande di processo, decidi le
+A ogni accensione: guardi se le fusioni scorrono (da ferme fai solo quello), leggi i segnali, fai il pronto soccorso che serve, rispondi alle domande di processo, decidi le
 approvazioni in attesa (`l5` e `l4`: scadono in una settimana, e finché non decidi le decide l'owner), conti la fila e
 lanci i giri che servono, applichi gli esiti consegnati (`giro`, poi `giro applica <id>`), correggi N se qualcosa è
 cambiato, poi aggiorna nel taccuino le sezioni cambiate. Un problema che segui ha la sua riga: segnale, ipotesi,
@@ -303,7 +339,7 @@ sopra: basta per una sveglia.
 `contesto` in testa dice `tutto` (col perché) o `differenze`; per differenze `schedeUscite` sono i numeri
 usciti dalla lista (chiusi, o non più fra le 3, nell'ordine o fermi), `taccuino.sezioni` le sezioni cambiate e `taccuino.invariate` le altre.
 
-- **`mattino`**: la decisione del giorno. I numeri della fila e degli esiti consegnati (`stato --fila`, `giro`), i
+- **`mattino`**: la decisione del giorno, dopo aver visto che le fusioni scorrono. I numeri della fila e degli esiti consegnati (`stato --fila`, `giro`), i
   fermi (`fermi`), `rapporti --giorni 1 --sessioni` (una causa di errore che torna in tante sessioni, una chiamata
   lentissima, un contesto iniziale che cresce diventano un feedback), poi N e i giri; il recap; il taccuino. In una
   giornata a secco (qui sotto) N e i giri li scrivi nel recap come proposta, senza lanciarne nessuno. **Una volta
@@ -403,6 +439,18 @@ la ripresa, con la stessa consegna del primo lavoro, purché il ramo non porti n
 scelta di sola ottimizzazione, la decide chi lavora coi numeri misurati. Un dubbio di gusto con due forme che
 costano poco non lo è: si mette in prova (CLAUDE.md § Iniziativa, «Gusto che si prova»).
 
+Dallo smistamento ti arrivano anche le domande che non spettano all'owner (#3478): un principio del registro è già sul
+tema, o le ha aperte una verifica. Il segnale è lo stesso `domanda_processo`, con ruolo `smistamento`, il testo di chi
+chiedeva e i numeri dei principi: leggili (`registro <parole>`). Se dice che il lavoro è fermo, rispondi con `nota <N> -`
+scegliendo un'opzione e citando il principio: chi riprende riceve la tua nota e la domanda. Se dice che non lo ferma, il
+lavoro tiene la consigliata: non serve niente se regge, un feedback che la corregge se no. Se leggendola vedi che tocca
+davvero dati degli utenti, sicurezza, gusto, direzione del prodotto o una spesa in denaro, aprila tu all'owner: le
+domande tue non tornano da te.
+
+Un lavoro ne può aspettare più d'una: la nota lo fa ripartire, quindi risponde a tutte in una volta e le nomina (`D-4`,
+`D-5`); se ne salta una il server la rifiuta e dice quale. Vale anche quando una la giri all'owner: le altre aspettano
+la tua nota, che nomina pure quella e dice che la decide lui. Un'`attesa` non risponde e non lo sblocca.
+
 La domanda scritta da un biglietto non fidato su un lavoro fidato non la leggi, e una nota alla cieca lo farebbe
 ripartire sporco: il server la porta da sé all'owner come «da fare» (uno per lavoro, il cui «Fatto» dichiara fidati
 ramo e note e lo riprende) e a te arriva solo `processo_all_owner` col numero e la domanda `D-…`. Non c'è niente da
@@ -420,7 +468,7 @@ gestisci tu (`bilanci`): si parte da 3/1/0, tre giri per i rilievi di livello 3,
 interno messo da parte nasce a 1 «da giudicare», a ogni livello: lo giudica il giro di lettura. Un
 rilievo su una **scelta difficile da disfare** (`?!`: dati degli utenti, formati su disco) ferma il lavoro e arriva a
 te con la sua domanda: se la scelta la regge un principio del registro o è di processo, rispondi con una nota; se
-tocca davvero dati degli utenti o la direzione del prodotto, portala all'owner con una domanda.
+tocca davvero dati degli utenti o la direzione del prodotto, portala all'owner con una domanda. Anche la domanda di un rilievo `?` passa prima da te, dallo smistamento (sopra).
 
 ## Il taccuino
 
@@ -479,17 +527,18 @@ fretta.
   crediti, il modo di pagamento: sono dell'owner.
 - **Il server giudica, non tu:** Anthropic servito da Anthropic; pesi aperti secondo il catalogo del router letto in
   quel momento, con tutti gli host non esclusi a ritenzione zero; un modello stretto solo se è già nell'elenco per
-  nome. Un rifiuto dice la regola. Non cerchi un'altra strada: diventa una domanda all'owner con la scelta proposta e
+  nome; un modello di un produttore che fa solo immagini (quelli ammessi dalla politica), anche a pesi chiusi, servito
+  da chi lo fa e solo nella funzione che disegna (`image_gen`). Un rifiuto dice la regola. Non cerchi un'altra strada: diventa una domanda all'owner con la scelta proposta e
   i numeri.
 
 ### I modelli di servizio del server
 
 Gli stessi passi valgono per i modelli che il server usa da sé (Gestione → Modelli di supporto, #3226):
-`supportModels.<slot>` con slot `judge1`, `judge2`, `judge3`, `judgeDynamic` (il panel), `judgePriority`, `summary`
+`supportModels.<slot>` con slot `judge1`, `judge2`, `judge3`, `judgeDynamic` (attacchi e spam), `summary`
 (il riassunto per l'owner), `sanitizer`. Il valore è un soprannome del registro (o una catena: il server chiama il
 primo); un modello nuovo entra prima come voce di `modelRegistry`. Stesse regole della politica, stesso registro,
-stessa riga all'owner, stesso annullo. Il tempo massimo dei giudici, il loro registro, la chiave e gli altri slot sono
-dell'owner.
+stessa riga all'owner, stesso annullo. Il giudice di design (`judgeDesign`: il corpus degli attacchi non misura come
+giudica), il tempo massimo dei giudici, il loro registro, la chiave e gli altri slot sono dell'owner.
 
 - **Il panel resta di modelli diversi:** il server rifiuta un giudice sullo stesso modello di un altro (anche scritto
   in un altro modo, `claude-haiku-4.5` e `claude-haiku-4-5`).
@@ -613,6 +662,7 @@ npm run manutentore -- l4 | l4 salta <N> <sha>     # i controlli di sicurezza bo
 npm run manutentore -- l4 rimanda <N> <sha> -      # lo stesso bocciato torna a un correttore, cosa correggere da stdin
 npm run manutentore -- bilanci [--cap3 N] [--cap2 N] [--cap1 N] [--tetto N]   # li legge, o li scrive (nel recap)
 npm run manutentore -- passa <N> [perché]          # giri finiti: passa, e ciò che resta va in un figlio
+npm run manutentore -- corsia <N> | corsia togli   # fusioni ferme: #N, fidato e coi controlli passati, davanti nella fila delle fusioni; uno alla volta
 npm run manutentore -- modelli [registro [<campo>]]   # i cambi ai modelli predefiniti, tuoi e dell'owner, dal più nuovo
 npm run manutentore -- modelli cambia <campo> -    # da stdin { valore, motivo, misura: { casi, qualita, attesaMs, costoMilleUsiUsd } }
 npm run manutentore -- modelli annulla <campo> "<perché, coi numeri dell'uso vero>"   # torna al valore di prima

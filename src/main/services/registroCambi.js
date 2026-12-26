@@ -147,8 +147,12 @@ function daRimettere(e, lista) {
   if (!e || !e.annulla || (Array.isArray(e.cambi) && e.cambi.length)) return e;
   const originale = lista.find((x) => x.id === e.annulla);
   if (!originale) return e;
-  return { ...e, tipo: originale.tipo, cambi: originale.cambi.map((c) => ({ ...c, prima: c.dopo, dopo: c.prima, vuotoPrima: c.vuotoDopo, vuotoDopo: c.vuotoPrima })) };
+  const rovescio = (c) => ({ ...c, prima: c.dopo, dopo: c.prima, vuotoPrima: c.vuotoDopo, vuotoDopo: c.vuotoPrima, ...('testoDopo' in c ? { testoPrima: c.testoDopo, testoDopo: c.testoPrima } : {}) });
+  return { ...e, tipo: originale.tipo, cambi: originale.cambi.map(rovescio) };
 }
+
+const minuscola = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+const ritorno = (e) => (K().annullabile(e) ? { annullabile: true } : { annullabile: false, perche: K().percheNonSiAnnulla(e) });
 
 // `parti` e `frasiParti`: `frase` e le `frasi` unite da «; », coi valori non di Filo nel riquadro (#2657).
 function vista(e, lista) {
@@ -165,7 +169,7 @@ function vista(e, lista) {
     provenienza: K().provenienza(e),
     annulla: e.annulla || null,
     annullatoDa: chiusi.get(e.id) || null,
-    annullabile: K().annullabile(daRimettere(e, lista)),
+    ...ritorno(daRimettere(e, lista)),
   };
 }
 
@@ -185,7 +189,7 @@ async function tutti() {
   const chiusi = K().annullati(lista);
   return lista.map((e) => ({
     id: e.id, ts: e.ts, ...(e.agg && e.agg !== e.ts ? { agg: e.agg } : {}), tipo: e.tipo, via: e.via || 'filo', frase: K().frase(e), ...aPezzi(e), provenienza: K().provenienza(e),
-    annulla: e.annulla || null, annullatoDa: chiusi.get(e.id) || null, annullabile: K().annullabile(daRimettere(e, lista)),
+    annulla: e.annulla || null, annullatoDa: chiusi.get(e.id) || null, ...ritorno(daRimettere(e, lista)),
   }));
 }
 
@@ -217,6 +221,7 @@ function aPezzi(e) {
 const DOVE_IGNOTO = 'Si rimette a mano nelle impostazioni di Filo, dove sta la voce.';
 async function annulloAllenta(e) {
   try {
+    if (e.tipo === 'gestione') return require('./gestioneDaChat').annulloAllenta(e);
     const P = globalThis.SN_PREF;
     if (!P || typeof P.doveSeAllenta !== 'function') return { allenta: true, dove: DOVE_IGNOTO };
     const correnti = await globalThis.SN_STORAGE.getSettings();
@@ -254,8 +259,9 @@ async function annullaOra(id, prov = {}) {
   if (!trovato) return { ok: false, motivo: id ? 'cambio non trovato' : 'nessun cambio da annullare' };
   if (K().annullati(lista).has(trovato.id)) return { ok: false, motivo: 'già annullato', id: trovato.id };
   const e = daRimettere(trovato, lista);
-  if (!K().annullabile(e)) return { ok: false, motivo: 'il valore di prima non è conservato (è un segreto)', id: e.id };
-  // Rimettere com'era un cambio che stringeva quanto esce verso i modelli lo riallarga: vuole «conferma» (#1589). La
+  if (!K().annullabile(e)) return { ok: false, motivo: minuscola(K().percheNonSiAnnulla(e)), id: e.id };
+  // Rimettere com'era un cambio che stringeva quanto esce verso i modelli lo riallarga: vuole «conferma» (#1589). Lo
+  // stesso per un controllo di Gestione (#2249): il tasto accanto al messaggio non è una strada più corta della chat. La
   // chat ci arriva dopo il suo riquadro con la parola scritta, le pagine la chiedono e ritornano con `confermato`.
   if (e.tipo === 'impostazioni' && prov.confermato !== true) {
     const LP = globalThis.SN_LIVELLI_PRIVACY;
@@ -271,6 +277,9 @@ async function annullaOra(id, prov = {}) {
     if (LP && parziale && parziale.security && LP.alzaTutto(correnti, dopo)) {
       return { ok: false, motivo: 'conferma', id: e.id, conferma: LP.confermaAnnullo(K().frase(e)) };
     }
+  }
+  if (e.tipo === 'gestione' && prov.confermato !== true && require('./gestioneDaChat').annulloAllenta(e).allenta) {
+    return { ok: false, motivo: 'conferma', id: e.id, conferma: globalThis.SN_IMPOSTAZIONI_GESTIONE.confermaAnnullo(K().frase(e)) };
   }
   const raccolti = [];
   let saltati = [];
@@ -313,6 +322,10 @@ async function annullaOra(id, prov = {}) {
         saltati = [r.sparite === 1 ? 'un\'icona' : `${r.sparite} icone`];
         perche = 'perché non sono più sul desktop';
       }
+    } else if (e.tipo === 'gestione') {
+      const r = await require('./gestioneDaChat').rimetti(e);
+      riuscito = r.ok;
+      if (!r.ok) motivo = r.motivo;
     }
     // Lo stato era già quello di prima (rimesso a mano nel frattempo): l'annullo resta come evento.
     if (riuscito && !raccolti.length) registra({ tipo: e.tipo, cambi: [] }, { vuoto: true });

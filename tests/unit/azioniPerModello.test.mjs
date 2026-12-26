@@ -71,6 +71,33 @@ test('conferma arrivata dopo il turno: il riepilogo porta la nota e dice che il 
   assert.equal(A.confermate(null), '');
 });
 
+test('#1783.1 un OK finito male: il modello sa che l\'OK c\'è stato e cosa non è riuscito, e nessuno lo dà per fatto', () => {
+  const base = { type: 'TIMER', secondi: 60, _rispostaDopo: true, _executed: false };
+  const r = A.fallite([base]);
+  assert.match(r, /^\[L'utente ha dato l'OK dopo la tua risposta[\s\S]*- NON riuscita: [\s\S]*La conferma non è più in attesa/);
+  const segreto = A.fallite([{ ...base, _output: { blocked: 'segreto', frase: 'Scrivere un codice in un file' } }]);
+  assert.match(segreto, /NON fatta, fermata da Filo \(un segreto non esce\): Scrivere un codice in un file/);
+  // Un pannello che si riprova tiene aperta la sua domanda: com'è andata lo dice la voce della scheda.
+  const pannello = { type: 'PULISCI_TAB', _executed: false, _confirm: { level: 2, text: 'Riordinare le schede?' }, _domanda: 'chiede', _rispostaDopo: true };
+  const voce = { type: 'PULISCI_TAB', esito: 'fallito', riga: 'Riordinare le schede?', motivo: 'il modello non ha risposto', riprova: true };
+  assert.match(A.fallite([{ ...pannello, _voce: voce }]), /NON riuscita: Riordinare le schede\? \(perché: il modello non ha risposto\)/);
+  // Confermata, eseguita e senza effetto: non è «già fatto».
+  const vuota = { type: 'TIMER', secondi: 60, _confirmed: true, _executed: true, _output: { already: true } };
+  assert.equal(A.confermate([vuota]), '');
+  assert.match(A.fallite([vuota]), /ha dato l'OK/);
+});
+
+test('#1783.1 in attesa, rifiutata o riuscita non è un OK finito male', () => {
+  for (const a of [
+    { type: 'TIMER', secondi: 60, _confirm: { level: 2, text: 'x' }, _executed: false },
+    { type: 'TIMER', secondi: 60, _confirm: { level: 2, text: 'x' }, _executed: false, _rifiutata: true, _rispostaDopo: true },
+    { type: 'TIMER', secondi: 60, _confirmed: true, _rispostaDopo: true, _executed: true },
+    { type: 'TIMER', secondi: 60, _executed: false },
+    null,
+  ]) assert.equal(A.fallite([a]), '', JSON.stringify(a));
+  assert.equal(A.fallite(null), '');
+});
+
 test('#1373 un no nel popup arriva al modello come non fatto, col testo salvato nel recinto; un sì dopo lo toglie', () => {
   const r = A.rifiutate([
     { type: 'SALVA_LEZIONE', testo: LEZIONE, _confirm: { level: 2 }, _rifiutata: true },

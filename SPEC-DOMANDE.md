@@ -742,7 +742,10 @@ rispondere.
   correzione» (#2814.2), ognuna col numero della sorella in `sorella`. Il testo di una viva riservata arriva solo nell'ambiente dei
   riservati, e segna il biglietto (§ 5.1, #1928.2); fuori ne escono `id`,
   `stato`, `blocca` e `provvisoria`, col segno `riservata`. Il registro dei principi come per il compito della risposta (fuori
-  dall'ambiente dei riservati è `assente`, e il passo 3 si salta). Il compito
+  dall'ambiente dei riservati è `assente`, e il passo 3 si salta).
+  `primaIlManutentore` (#3478): `perche` (`principio`, `rilievo` o vuoto),
+  `principi` (solo i numeri, anche fuori dai riservati) e `vietata`, cioè
+  perché il manutentore non può riceverla. Il compito
   legge testo scritto da altri: è non fidato, e quello che scrive nasce non
   fidato.
 - **Scrive per l'owner, non per il lavoro** (#2783). Un biglietto sporco
@@ -777,7 +780,8 @@ rispondere.
      segno «chiede un permesso» per il resto), e la domanda si chiude lo
      stesso (`esito.smistata = 'ricevuti'`). All'owner non arriva mai una
      domanda di guasto. Quella del controllo sul manutentore non passa di
-     qui: va diretta all'owner (docs/SPEC-MANUTENTORE.md § 7).
+     qui: va diretta all'owner (docs/SPEC-MANUTENTORE.md § 7). Lo stesso quella
+     del terzo no di fila del controllo automatico dei comandi (#3331).
   2. **Un doppione** (#1928). Se una delle `vive` chiede all'owner la stessa
      scelta, anche con altre parole, la domanda si chiude su quella: il
      controllo dei titoli alla nascita (§ 3.1, `domanda_doppia`) non vede due
@@ -799,8 +803,8 @@ rispondere.
      rifiuta anche una D-k che il lavoro non potrebbe aspettare: una già
      risposta (`in_lavorazione`) o una senza un'opzione che riprende il
      lavoro. Le note di D-k oltre il loro tetto non si tagliano: il server
-     rifiuta col numero. Davanti a ogni rifiuto lo smistamento pubblica
-     (passo 4) nominando D-k.
+     rifiuta col numero. Davanti a ogni rifiuto lo smistamento va avanti coi
+     passi dopo, e se la pubblica (passo 5) nomina D-k.
      D-k può stare anche su una sorella da decidere (#2814.2): ogni «?» di un
      giro nasce col suo figlio, perché due scelte diverse non viaggino su un
      lavoro solo, e la stessa scelta detta con altre parole da due critiche si
@@ -813,7 +817,30 @@ rispondere.
      caso, risponde lui: l'opzione che il principio indica, e un testo che
      cita il principio e la domanda da cui viene. La domanda si chiude con
      `esito.automatica = true` (§ 3.6).
-  4. **Decide l'owner.** Riscrive la domanda nella forma per l'owner (§ 3.1:
+  4. **Risponde il manutentore** (#3478). Vale per una domanda col principio di
+     una chiusa già sul tema (la stessa regola che conta i principi nella
+     rilettura del lunedì, sul titolo di chi chiedeva e su quello riscritto),
+     e per una nata da un rilievo della verifica; senza nessuno dei due, solo
+     se chi smista nomina il `principio` che la riguarda, e il server controlla
+     che sia scritto, fidato e non contestato. La domanda si chiude con
+     `esito.smistata = 'manutentore'`. Se ferma il lavoro, questo torna in coda
+     col fermo di processo e riparte con la nota del manutentore, sotto la
+     quale il server rimette la domanda; se non lo ferma, resta la consigliata.
+     Il fermo porta l'elenco delle domande che aspettano (`domande`): con più
+     d'una serve una nota sola che le nomina tutte, e la risposta dell'owner a
+     un'altra domanda dello stesso lavoro non lo toglie, salvo che l'abbia
+     aperta il manutentore e il fermo ne aspetti una sola.
+     Al manutentore va il testo di chi chiedeva, nel segnale
+     `domanda_processo`; le parole di chi smista restano nella domanda.
+     All'owner arriva lo stesso, e il server scrive perché in `versoOwner`,
+     quando chi smista dichiara che tocca una scelta sua (`tocca`: `dati`,
+     `sicurezza`, `gusto`, `prodotto`, `spesa`), o quando il manutentore non
+     può riceverla: spento, testo o lavoro non fidati (#2337), riservata (non
+     col segno messo da lui), «da fare», composta dal server, aperta da lui,
+     un'opzione che applica solo l'owner, lavoro nei Ricevuti o già fermo per
+     altro (un guasto, i giri finiti), nessun lavoro. Senza uno dei
+     due motivi `pubblica` si rifiuta (`smistamento_prima_il_manutentore`).
+  5. **Decide l'owner.** Riscrive la domanda nella forma per l'owner (§ 3.1:
      titolo al più 10 parole, contesto al più 5 righe, problema al più 3, da 2
      a 4 opzioni con pro e contro di una riga e l'azione, consiglio con un
      motivo di una riga, unslop) e la pubblica: stato `aperta`. Se chi ha
@@ -826,11 +853,11 @@ rispondere.
 - **Operazioni** (intento `smistamento` del canale, `domanda.mjs smista` col
   biglietto): `mostra` (il fascicolo), `guasto` (`chiave`, `titolo`, `testo`,
   `resoconto`), `ricevuti` (`richiesta`: `fiducia` o `permesso`, `testo`),
-  `doppione` (`di`: la domanda viva, `testo`), `automatica` (`scelta`, `principio`: la domanda chiusa, `testo`), `pubblica`
-  (`domanda`, controllata con la validazione comune e la forma per l'owner; `provvisoria`, `stesseScelte`; la
+  `doppione` (`di`: la domanda viva, `testo`), `automatica` (`scelta`, `principio`: la domanda chiusa, `testo`), `manutentore` (`testo`, `principio` facoltativo), `pubblica`
+  (`domanda`, controllata con la validazione comune e la forma per l'owner; `provvisoria`, `stesseScelte`, `tocca`; la
   risposta dice `allineata`).
   Ognuna tranne `mostra` chiude il compito.
-- **Tentativi.** Un biglietto che finisce senza nessuna delle cinque rimette
+- **Tentativi.** Un biglietto che finisce senza nessuna delle sei rimette
   il compito in attesa; al terzo la domanda esce com'è fra quelle da
   rispondere, con `smistamento: 'fallito'`. Niente resta nascosto. È anche la
   rete per un guasto che colpisce il compito stesso: un compito che non può

@@ -1167,11 +1167,9 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
     assert.match(dash, /if \(!testoDelModello && await comandoLocale\(/, 'la richiesta di un suggerimento non diventa un comando con la barra');
     assert.match(corpo(dash, 'function prendiComposizione('), /const daModello = testoDelModello;/);
     assert.match(corpo(dash, 'async function inviaComposto('), /daModello = daModello \|\| !!c\.daModello/);
-    assert.match(corpo(dash, 'function paroleUtente('), /!m\.daModello/);
-    const handlers = sorgenteHandlers();
-    assert.match(handlers, /(?:const|let) paroleUtente = \[\.\.\.vistiDalFilo, \.\.\.codaScheda\]\.filter\(\(m\) => m && m\.role !== 'filo' && !m\.daModello && !m\.riga && !m\.daPagina\)/,
-      'né la riga di un\'altra app né quello scritto nell\'Aiuto sopra un sito sono parole dell\'utente (#1508)');
-    assert.match(handlers, /concat\(internal \|\| daModello \? \[\] :/);
+    // Che cosa conta come parola dell'utente lo dice un modulo solo, provato in paroleDellUtente.test.mjs (#1508, #3497).
+    assert.match(corpo(dash, 'function paroleUtente('), /return window\.SN_PAROLE_UTENTE\.testi\(threadHistory\);/);
+    assert.match(sorgenteHandlers(), /let \{ parole: paroleUtente, richiesta, domanda: domandaDiAdesso \} = globalThis\.SN_PAROLE_UTENTE\.delTurno\(\{\s*davanti: \[\.\.\.vistiDalFilo, \.\.\.codaScheda\], scheda: conversazioneScheda, messaggio: userMessage, interno: internal, daModello,\s*\}\);/);
   });
 
   test('la ricerca dell\'assistente di pagina passa dalla porta prima di partire', () => {
@@ -1221,7 +1219,9 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
   test('ogni parametro dei metodi pagati del fornitore è un campo di testo oscurato o un dato che non è testo', () => {
     const or = readFileSync(join(ROOT, 'src', 'main', 'services', 'providers', 'openrouter.js'), 'utf8');
     const NON_TESTO = new Set(['apiKey', 'model', 'cache', 'reasoning', 'maxTokens', 'providerRouting', 'tools', 'toolChoice',
-      'onDelta', 'onReasoning', 'onToolCall', 'signal', 'voice', 'speed', 'audioBase64', 'format', 'language', 'dim', 'modalities']);
+      'onDelta', 'onReasoning', 'onToolCall', 'signal', 'voice', 'speed', 'audioBase64', 'format', 'language', 'dim', 'modalities',
+      // Tutti e due scelti da un elenco chiuso prima della chiamata (#3497).
+      'quality', 'proporzioni']);
     const testo = new Set(globalThis.SN_MODEL_GATE.CAMPI_TESTO);
     const ignoti = [];
     for (const m of ['complete', 'streamComplete', 'synthesizeSpeech', 'transcribe', 'embed']) {

@@ -2,7 +2,7 @@
 // Non scarica e non scrive: chi chiama ha già fatto `git fetch`. Le regole sui file stanno in src/shared/verifierRound.js.
 // Test: tests/unit/suMain.test.mjs.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lanci-nascosti.cjs';
 import { createRequire } from 'node:module';
 import { idNelRamo, leggiTentativo, stampoDi, tentativiSuperati, viviInCima } from './tentativi.mjs';
 

@@ -404,9 +404,9 @@ async function executeFiloAction(action, opzioni = {}) {
   // Quello che l'Aiuto fa se ne va con la sua conversazione, come quello della chat con la sua.
   const chatNelFilo = chat || (typeof opzioni.chatNelFilo === 'string' && opzioni.chatNelFilo ? opzioni.chatNelFilo : '')
     || (via === 'assistente' ? chatAiutoDi(opzioni.sender) : '');
-  // Il sito del file scaricato si chiede prima: rinominato, il file non ha più il percorso chiesto.
-  let url = '';
-  try { url = require('./accaduti').indirizzoDelFile(globalThis.SN_FILO_ACCADUTI.parametriAzione(action)); } catch (_) {}
+  // Da dove viene il file si chiede prima: rinominato, non ha più il percorso chiesto.
+  let delFile;
+  try { delFile = require('./accaduti').provenienzaDelFile(globalThis.SN_FILO_ACCADUTI.parametriAzione(action)); } catch (_) {}
   const res = await Registro.con({ via, raccolti, segnoAzione, ...(chatNelFilo ? { chat: chatNelFilo } : {}) }, () => eseguiAzioneFilo(action, opzioni));
   // Un «annulla» o Ctrl/Cmd+Z subito dopo disfa quest'azione: i contatori la ricordano coi suoi cambi (#1461).
   if (res && res.executed) contaSe('azioneDiFilo', String((action && action.type) || '').toUpperCase(), raccolti.map((v) => v.id));
@@ -414,14 +414,14 @@ async function executeFiloAction(action, opzioni = {}) {
   // Nel registro il clic sulla conferma è dell'utente, e la proposta della segnalazione automatica non è
   // dell'assistente (#2371): `nelFilo` cambia solo chi la riga nomina, non la strada dell'azione.
   const viaNelFilo = opzioni.nelFilo === 'conferma' || opzioni.nelFilo === 'segnalazione' ? opzioni.nelFilo : via;
-  if (!segnoAzione.scritta) azioneNelFilo(action, finale, { via: viaNelFilo, chatId: chatNelFilo, incognito: require('../shim/storage').inIncognito(), url });
+  if (!segnoAzione.scritta) azioneNelFilo(action, finale, { via: viaNelFilo, chatId: chatNelFilo, incognito: require('../shim/storage').inIncognito(), delFile });
   return finale;
 }
 
 // Ogni azione di Filo entra nel filo con parametri ed esito (#1561), da qui sola: chat, Aiuto e conferme passano da
 // executeFiloAction; le porte dell'Aiuto che non ci passano (ricerca web, documenti, barra) chiamano azioneDellAiuto.
 // Non ferma la risposta: il filo la scrive dopo.
-function azioneNelFilo(action, res, { via, chatId, incognito, url, conversazione = false }) {
+function azioneNelFilo(action, res, { via, chatId, incognito, delFile, conversazione = false }) {
   (async () => {
     const Levels = globalThis.SN_ACTION_LEVELS;
     let fatto = '';
@@ -432,7 +432,7 @@ function azioneNelFilo(action, res, { via, chatId, incognito, url, conversazione
     } catch (_) {}
     let segreti = [];
     try { segreti = await segretiCustoditi(); } catch (_) {}
-    await require('./accaduti').azione(action, res, { via, chatId: typeof chatId === 'string' ? chatId : '', fatto, segreti, incognito, url, conversazione });
+    await require('./accaduti').azione(action, res, { via, chatId: typeof chatId === 'string' ? chatId : '', fatto, segreti, incognito, delFile, conversazione });
   })().catch((e) => console.warn('[Filo] azione non entrata nel filo:', e?.message || e));
 }
 

@@ -2,7 +2,7 @@
 // un processo già partito (`accendiSchermi` per il globalSetup, #739, #2133; `schermoPerLoScript` per smoke e driver, #739.1),
 // con la sandbox spenta; senza xvfb uno stop che dice cosa manca. Windows e Mac: invariato. Prove: schermoVirtuale.
 
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from './lanci-nascosti.cjs';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

@@ -18,6 +18,7 @@ import { writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { apriCronologia, statoCronologia, tastieraDellaCronologia } from './helpers/cronologiaAppunti.mjs';
+import { menuAperto } from './helpers/menuContestuale.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 
@@ -165,29 +166,31 @@ const premiTasto = (app, keyCode, modifiers) => app.evaluate(({ BrowserWindow, w
   dove.sendInputEvent({ type: 'keyUp', keyCode: arg.keyCode, modifiers: arg.modifiers });
 }, { keyCode, modifiers });
 
-for (const [nome, tasto, mod, mac] of [['Cmd+freccia sinistra su Mac', 'Left', ['meta'], true], ['Ctrl+Z', 'z', ['control'], false]]) {
-  test(`scrivendo nella ricerca degli appunti, ${nome} non porta via la pagina`, async ({ testServer }) => {
-    const userData = cartellaTemporanea('filo-685-appunti-');
-    writeFileSync(join(userData, 'storage.json'), JSON.stringify({ clipboardHistory: [
-      { type: 'text', text: 'primo appunto', ts: Date.now() - 2000 },
-      { type: 'text', text: 'secondo appunto', ts: Date.now() - 1000 },
-    ] }), 'utf8');
-    const a = testServer.html('<!doctype html><h1>A</h1>');
-    const b = testServer.html('<!doctype html><body style="padding:40px"><textarea id="ta" rows="5" cols="60"></textarea></body>');
-    const app = await electron.launch({ args: [...argomentiScala, '.'], cwd: APP_ROOT, env: { ...process.env, FILO_USER_DATA: userData, NODE_ENV: 'test' } });
-    try {
-      const shell = await primaFinestra(app);
-      await shell.evaluate((u) => window.filoShell.tabs.open(u), a);
-      await expect.poll(() => urlAttiva(app), { timeout: 10_000 }).toBe(a);
-      await app.evaluate(({ BrowserWindow }, u) => {
-        const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-        w._filoTabs.navigate(w._filoTabs.activeId, u);
-      }, b);
-      await expect.poll(() => urlAttiva(app), { timeout: 10_000 }).toBe(b);
-      // Il main vede l'URL nuovo prima che Playwright aggiorni la pagina: cercarla una volta sola a volte non la trova.
-      let page = null;
-      await expect.poll(() => { page = app.windows().find((w) => w.url() === b); return !!page; }, { timeout: 10_000 }).toBe(true);
-      await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
+// Mac per ultimo: la piattaforma finta resta fino alla chiusura.
+const TASTI_NELLA_RICERCA = [['Ctrl+Z', 'z', ['control'], false], ['Cmd+freccia sinistra su Mac', 'Left', ['meta'], true]];
+test('scrivendo nella ricerca degli appunti, Ctrl+Z e Cmd+freccia sinistra su Mac non portano via la pagina', async ({ testServer }) => {
+  const userData = cartellaTemporanea('filo-685-appunti-');
+  writeFileSync(join(userData, 'storage.json'), JSON.stringify({ clipboardHistory: [
+    { type: 'text', text: 'primo appunto', ts: Date.now() - 2000 },
+    { type: 'text', text: 'secondo appunto', ts: Date.now() - 1000 },
+  ] }), 'utf8');
+  const a = testServer.html('<!doctype html><h1>A</h1>');
+  const b = testServer.html('<!doctype html><body style="padding:40px"><textarea id="ta" rows="5" cols="60"></textarea></body>');
+  const app = await electron.launch({ args: [...argomentiScala, '.'], cwd: APP_ROOT, env: { ...process.env, FILO_USER_DATA: userData, NODE_ENV: 'test' } });
+  try {
+    const shell = await primaFinestra(app);
+    await shell.evaluate((u) => window.filoShell.tabs.open(u), a);
+    await expect.poll(() => urlAttiva(app), { timeout: 10_000 }).toBe(a);
+    await app.evaluate(({ BrowserWindow }, u) => {
+      const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+      w._filoTabs.navigate(w._filoTabs.activeId, u);
+    }, b);
+    await expect.poll(() => urlAttiva(app), { timeout: 10_000 }).toBe(b);
+    // Il main vede l'URL nuovo prima che Playwright aggiorni la pagina: cercarla una volta sola a volte non la trova.
+    let page = null;
+    await expect.poll(() => { page = app.windows().find((w) => w.url() === b); return !!page; }, { timeout: 10_000 }).toBe(true);
+    await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
+    for (const [nome, tasto, mod, mac] of TASTI_NELLA_RICERCA) await test.step(nome, async () => {
       if (mac) await app.evaluate(() => { Object.defineProperty(process, 'platform', { value: 'darwin', configurable: true }); });
       const stato = await apriCronologia(app, page, '#ta');
       expect(stato.voci.length).toBe(2);
@@ -198,10 +201,11 @@ for (const [nome, tasto, mod, mac] of [['Cmd+freccia sinistra su Mac', 'Left', [
       await page.waitForTimeout(400);
       await premiTasto(app, tasto, mod);
       await page.waitForTimeout(1500);
-      expect(await urlAttiva(app)).toBe(b);
-    } finally {
-      await app.close().catch(() => {});
-    }
-  });
-}
-
+      expect(await urlAttiva(app), nome).toBe(b);
+      await tastieraDellaCronologia(page).press('Escape');
+      await expect.poll(() => menuAperto(page)).toBe(false);
+    });
+  } finally {
+    await app.close().catch(() => {});
+  }
+});

@@ -1,7 +1,7 @@
 // La tabella dei sottocomandi di scripts/manutentore.mjs: un sottocomando nuovo è una voce sola di COMANDI (più la sua riga
 // in USO), controllo ed esecuzione insieme. main() non ne nomina nessuno. Prove: tests/unit/manutentoreDiviso.test.mjs.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from './lanci-nascosti.cjs';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -14,6 +14,7 @@ import { FASI as FASI_MIGRAZIONE, USO_FILA } from './fila-migrazione.mjs';
 import { leggiIndice, leggiSchede, leggiNonFidati, fileProbabiliDi } from '../schede.mjs';
 import { righeAttese } from './stato-attese.mjs';
 import { giorniInterventi, righeCosti, righeFermi, righeInterventi } from './manutentore-fermi-costi.mjs';
+import { rigaCorsia } from './manutentore-fusioni.mjs';
 import { righePosti } from './manutentore-posti.mjs';
 import { USO_MODELLI, comandoModelli } from './manutentoreModelli.mjs';
 import { USO_COMPITO, richiestaCompito, rigaCompito } from './manutentore-compito.mjs';
@@ -147,6 +148,7 @@ export const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <bigliet
   posti                                    (posti, lista d'attesa, credito Anthropic, freno comune, soglie della settimana)
   l5 | l5 approva <id> | l4 | l4 salta <N> <sha> | l4 rimanda <N> <sha> -   (L5 e controllo bocciato: solo lavori fidati a catena pulita)
   bilanci [--cap3 N] [--cap2 N] [--cap1 N] [--tetto N] | passa <N> [perché]   (giri finiti: fallo passare con un figlio)
+  corsia <N> | corsia togli                (fusioni ferme: #N, fidato e coi controlli passati, davanti nella fila delle fusioni; uno alla volta)
   transizione [--applica]                  (solo l'owner: le priorità 2 scendono a 1; senza --applica conta e basta)
 ${USO_MODELLI}`;
 
@@ -262,7 +264,6 @@ async function contesti({ cmd, argv, cred, cartella, giorni, ...ctx }) {
   writeFileSync(file, testo, { encoding: 'utf8', mode: 0o600 });
   const messaggio = primoMessaggioChat(file, { classe: cred.classe || '' });
   if (argv.includes('--stampa')) { console.log(messaggio); return 0; }
-  const { spawnSync } = await import('node:child_process');
   // Su Windows `claude` è uno script .cmd: senza shell non parte; fuori da Windows si lancia diretto.
   const r2 = process.platform === 'win32'
     ? spawnSync('claude', [`"${messaggio.replace(/"/g, '')}"`], { stdio: 'inherit', shell: true })
@@ -437,7 +438,8 @@ export const COMANDI = Object.freeze({
     valida: ([, a, b]) => num(a, 'priorita') || (PRIORITA_TRE.leggi(b) === null ? 'la priorità è 0, 1, 2 o 3' : ''),
     async esegui({ argv, arg, cred }) {
       const num = numeroDi(arg);
-      const c = controlloPriorita((await prioritaAttuali(cred, num))[0], argv[2]);
+      const [ora] = await prioritaAttuali(cred, num);
+      const c = controlloPriorita(ora.priorita, argv[2], ora);
       if (!c.ok) { console.error(`RIFIUTATO: #${num}: ${c.motivo}. Non ho scritto niente.`); return 1; }
       const fermo = opzione(argv, '--fermo');
       const r = await chiama(cred, 'priorita', { numero: num, priorita: c.valore, ...(fermo !== undefined ? { fermo } : {}) });
@@ -504,8 +506,8 @@ export const COMANDI = Object.freeze({
       const num = numeroDi(arg);
       const originale = numeroDi(argv[2]);
       // Doppione di una 3: la 3 resta aperta nell'originale, e il server ricontrolla che quello vada avanti.
-      const [attuale, continuaA] = await prioritaAttuali(cred, num, originale);
-      const c = PRIORITA_TRE.archiviazione(attuale, { continuaA });
+      const [ora, dove] = await prioritaAttuali(cred, num, originale);
+      const c = PRIORITA_TRE.archiviazione(ora.priorita, { continuaA: dove.priorita, maiScritta: ora.maiScritta });
       if (!c.ok) { console.error(`RIFIUTATO: #${num}: ${c.motivo}. Non ho scritto niente.`); return 1; }
       const r = await chiama(cred, 'archivia', { numero: num, doppioneDi: originale });
       return esito(r, (x) => `#${x.numero} archiviato, doppione di #${x.doppioneDi}.`);
@@ -764,6 +766,14 @@ export const COMANDI = Object.freeze({
       const testo = senzaOpzioni(argv.slice(2)).join(' ').trim();
       const r = await chiama(cred, 'passa', { numero: numeroDi(arg), ...(testo ? { testo } : {}) });
       return esito(r, (x) => `#${x.numero} passa al controllo di sicurezza${x.figli && x.figli.length ? `; quello che resta va in ${x.figli.join(', ')}` : ''}.`);
+    },
+  },
+  corsia: {
+    valida: ([, a]) => (a === 'togli' ? '' : num(a, 'corsia')),
+    async esegui({ arg, cred }) {
+      const togli = arg === 'togli';
+      const r = await chiama(cred, togli ? 'corsia.togli' : 'corsia', togli ? {} : { numero: numeroDi(arg) });
+      return esito(r, (x) => rigaCorsia(x, togli));
     },
   },
   quanto: {

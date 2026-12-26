@@ -10,6 +10,10 @@ const TV = () => {
   if (!globalThis.SN_TRATTO_VIVO) require('../../shared/filoTrattoVivo.js');
   return globalThis.SN_TRATTO_VIVO;
 };
+const AM = () => {
+  if (!globalThis.SN_AZIONI_PER_MODELLO) require('../../shared/azioniPerModello.js');
+  return globalThis.SN_AZIONI_PER_MODELLO;
+};
 
 // Gli esiti delle azioni (pagine e documenti letti, comandi, ricerche) restano in memoria, mai su disco: quanto
 // entrano nel contesto lo decide la finestra (src/shared/filoContesto.js, #553.2, #587). Le copie se ne vanno quando il
@@ -139,7 +143,7 @@ function dimenticaRicordi(righe) {
   for (const t of testi) righeCancellate.add(t);
   const CA = globalThis.SN_CHAT_ARCHIVE;
   // Subito, e non alla prossima richiesta della chat: la compattazione da ferma legge fotografia e preamboli da qui.
-  for (const f of Object.values(fotografie)) if (f) f.testo = CA.redigiMemoria(f.testo, testi);
+  for (const f of Object.values(fotografie)) if (f) for (const k of ['testo', 'perCompattare']) f[k] = CA.redigiMemoria(f[k], testi);
   for (const [k, memo] of preamboli) {
     if (memo.stato) memo.stato.testo = CA.redigiMemoria(memo.stato.testo, testi);
     const e = memo.eventi;
@@ -197,9 +201,13 @@ function fotografa({ incognito = false, soloQuesta = false, sezioni, ancora = nu
       return { testo: f.testo, epoca: f.epoca, cambiate: TV().rendiCambiate(d.cambiate), nuova: false, daFuori: daFuoriDi(d.viste) };
     }
   }
+  const ts = new Date(ora).toISOString();
   const nuova = {
     epoca: ++ultimaEpoca,
-    testo: TV().parteUtente(sezioni, { ts: new Date(ora).toISOString() }),
+    testo: TV().parteUtente(sezioni, { ts }),
+    // Chi compatta usa memoria e diario: le sezioni col testo di altri (i titoli delle schede aperte) non gli servono, e
+    // da lì una riga scritta da un sito diventerebbe memoria senza che il pezzo risulti sospetto (#3462).
+    perCompattare: TV().parteUtente(sezioni.filter((s) => !s.daFuori), { ts }),
     viste: TV().confronta(new Map(), sezioni).viste,
     ancora,
     usata: ora,
@@ -262,7 +270,7 @@ function messaggiDi(chats) {
       const t = A && A.eApp(c.app) && (c.messages || []).length ? A.inizio(c) : NaN;
       if (Number.isFinite(t)) {
         out.push({
-          chat: c.id, titolo: c.title || '', role: 'user', riga: true, text: A.testoPerModello(c),
+          chat: c.id, titolo: c.title || '', role: 'user', riga: true, text: A.testoPerModello(c), app: c.app, rif: c.rif || '',
           ts: new Date(t).toISOString(), actions: [], _i: 0,
         });
       }
@@ -347,8 +355,8 @@ function esitiDellaScheda(storia, chatMsgs) {
     while (k >= 0 && !stesso(m, chatMsgs[k])) k--;
     if (k < 0) continue;
     // Un sì dato nel popup è un esito anche senza `_output` (una lezione fissata non ne ha): senza, il modello non sapeva
-    // che l'utente aveva confermato (#1396). Un no anche (#1373).
-    const conEsiti = Array.isArray(m.actions) && m.actions.some((a) => a && (a._output || a._confirmed || a._rifiutata));
+    // che l'utente aveva confermato (#1396). Un no anche (#1373), e un sì finito male (#1783.1).
+    const conEsiti = Array.isArray(m.actions) && m.actions.some((a) => a && (a._output || a._confirmed || a._rifiutata || a._rispostaDopo));
     const rd = Array.isArray(m.reasoningDetails) && m.reasoningDetails.length ? m.reasoningDetails : null;
     if (conEsiti || rd) out.set(FC().chiave(chatMsgs[k]), { azioni: conEsiti ? m.actions : [], ...(rd ? { reasoningDetails: rd } : {}) });
     j = k - 1;
@@ -653,8 +661,8 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   );
   potaFoto(f.vecchi);
   pota(f.vecchi, f.visti, incognito);
-  // Quello che la scheda ha visto cambiare dopo una risposta già mandata (un sì o un no nel popup, #1396, #1373; la
-  // pagina aperta che si sposta da sé su un sito bloccato, #590): entra una volta, nella domanda dopo (#1562.1).
+  // Quello che la scheda ha visto cambiare dopo una risposta già mandata (un sì, anche finito male, o un no nel popup,
+  // #1396, #1373; la pagina aperta che si sposta da sé, #590): entra una volta, nella domanda dopo (#1562.1).
   const segnoDopo = (a) => (a ? `${a._confirmed ? 's' : ''}${a._rifiutata ? 'n' : ''}${a._rispostaDopo ? 'r' : ''}${a._output && a._output.dopo ? 'd' : ''}` : '');
   const tardive = [];
   for (const m of f.visti) {
@@ -674,7 +682,9 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     });
   }
   function tardiva(m, azioni) {
-    const o = String(osserva(azioni) || '').trim();
+    // Un OK finito male si dice solo qui, dove il giro lo dà ancora in attesa: in una risposta senza giro lo dicono le
+    // voci salvate, che un testo in più fra le osservazioni nasconderebbe (SN_ESITO.daRaccontare).
+    const o = [osserva(azioni), AM().fallite(azioni, { ricordi })].map((x) => String(x || '').trim()).filter(Boolean).join('\n\n');
     return { m, azioni, testo: o ? `Dopo la tua risposta ${FC().intestazione(m.ts, m.chat)}:\n${o}` : '' };
   }
   function rendiTardive(lista) {
@@ -760,10 +770,13 @@ function esitiPerCompattare(m) {
   const viste = new Set();
   return { azioni: azioni.filter((a) => { if (!a || viste.has(a)) return false; viste.add(a); return true; }) };
 }
-// Le cose successe scritte in testa a un messaggio dell'utente, se il tratto le ha già scritte.
+// Le cose successe scritte in testa a un messaggio dell'utente, se il tratto le ha già scritte, con le fonti del testo di
+// altri che portano: senza, un titolo varrebbe come parola dell'utente (#3462).
 function preamboloPerCompattare(m) {
-  const memo = preamboli.get(FC().chiave(m));
-  return memo && memo.eventi ? memo.eventi.testo || '' : '';
+  const { eventi } = preamboli.get(FC().chiave(m)) || {};
+  if (!eventi || !eventi.testo) return { testo: '', fonti: [] };
+  const daAltri = (ev) => TV().daFuoriDi(ev).some((g) => g.testi.length);
+  return { testo: eventi.testo, fonti: (eventi.lista || []).filter(daAltri).map(globalThis.SN_ACTION_LEVELS.fonteDiAccaduto) };
 }
 // Le cose successe che il modello ha davanti in testa ai messaggi dell'utente da `dal` (ms): quelle già scritte nel
 // preambolo più quelle che `componi` ci metterebbe adesso. → { perMessaggio, eventi, saltati } come inTestaAiMessaggi.
@@ -794,7 +807,7 @@ function caratteriPreambolo(m) {
 const diIncognito = (chatId) => chatIncognito.has(chatId);
 function ultimaFotografia(incognito = false) {
   const f = fotografie[incognito ? 'incognito' : 'normale'];
-  return f ? { testo: f.testo, usata: f.usata, epoca: f.epoca } : null;
+  return f ? { testo: f.testo, perCompattare: f.perCompattare, usata: f.usata, epoca: f.epoca } : null;
 }
 // Dopo una compattazione il tratto riparte dal punto compattato e la parte dell'utente si rifotografa.
 function riparti(incognito = false) {

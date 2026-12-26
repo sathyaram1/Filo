@@ -1113,7 +1113,10 @@
     aMostra();
   });
   if (window.filo && window.filo.onBroadcast) {
-    window.filo.onBroadcast((m) => { if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed') && mostrata()) aMostra(); });
+    window.filo.onBroadcast((m) => {
+      if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed') && mostrata()) aMostra();
+      if (m && m.type === MSG.GESTIONE_CAMBIATA && m.scheda === 'utenti' && letta) loadOverview().catch(() => {});
+    });
   }
   if (mostrata()) aMostra();
 })();

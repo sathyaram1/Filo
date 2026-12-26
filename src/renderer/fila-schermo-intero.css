@@ -1,0 +1,29 @@
+/* La fila delle schede a schermo intero (#2097) è quella di shell.css: qui solo ciò che cambia perché sta sopra la
+   pagina invece che sopra di lei, cioè il fondo pieno, il filo che la stacca dalla pagina e la discesa. */
+html, body { background: transparent; }
+
+.tab-row {
+  position: relative;
+  height: 40px;
+  background: var(--bg-deep);
+  /* Qui non si sposta la finestra: una zona di trascinamento toglierebbe alla fila clic e tasto destro. */
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+  animation: scende calc(0.15s * var(--sn-motion, 1)) ease-out;
+}
+/* La fila finisce sopra un sito qualunque: senza un filo, su una pagina dello stesso colore non si vede dove. */
+.tab-row::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--border);
+  pointer-events: none;
+}
+
+@keyframes scende {
+  from { transform: translateY(-100%); }
+  to { transform: none; }
+}

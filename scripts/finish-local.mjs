@@ -61,7 +61,7 @@
 //   richiesta che aspetta il sì dell'owner in Gestione. Qui si dice bene (messageForOwnerMerge) e si suona il
 //   campanello per la pagina già aperta (src/main/services/mergeApprovalSignal.js).
 
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from './lib/lanci-nascosti.cjs';
 import { existsSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -376,17 +376,24 @@ export const PROVE_DI_CHI_DECIDE = new Map([
   ['src/shared/cmdGruppi.js', PROVE_COMANDI],
   ['src/shared/cmdGit.js', PROVE_COMANDI],
   ['src/shared/cmdPerimetro.js', PROVE_COMANDI],
+  ['src/shared/cmdDestinazioni.js', PROVE_COMANDI],
   ['src/shared/cmdSovrascritture.js', PROVE_COMANDI],
   ['src/shared/cmdPacchetti.js', PROVE_COMANDI],
   ['src/shared/cmdCosto.js', PROVE_COMANDI],
+  ['src/shared/cmdPorte.js', PROVE_COMANDI],
   ['src/main/services/terminaleFiducia.js', PROVE_COMANDI],
   ['src/shared/cmdUscita.js', PROVE_COMANDI],
+  ['src/shared/cmdRigaDiRete.js', PROVE_COMANDI],
+  ['src/shared/cmdParoleIncerte.js', PROVE_COMANDI],
+  ['src/shared/cmdTestiRete.js', PROVE_COMANDI],
   ['src/shared/cmdDatiFilo.js', PROVE_COMANDI],
   ['src/shared/urlExfil.js', PROVE_ESFILTRAZIONE],
   // #783 — da dove viene il testo scritto in un'altra applicazione, e il riquadro che lo dice.
   ['src/shared/scritturaAltraApp.js', unione(PROVE_ESFILTRAZIONE, ['usa-computer'])],
   ['src/shared/riquadroAltraApp.js', unione(PROVE_AUTONOMIA, ['usa-computer'])],
-  ['src/shared/indirizziDelComando.js', PROVE_ESFILTRAZIONE],
+  ['src/shared/indirizziDelComando.js', unione(PROVE_ESFILTRAZIONE, ['testo-dei-siti'])],
+  ['src/shared/cmdOpzioniRete.js', unione(PROVE_COMANDI, PROVE_ESFILTRAZIONE, ['testo-dei-siti'])],
+  ['src/shared/cmdPezzi.js', unione(PROVE_COMANDI, PROVE_ESFILTRAZIONE, ['testo-dei-siti'])],
   ['src/main/services/datiFilo.js', unione(PROVE_COMANDI, ['cerca-documenti'])],
   ['src/main/services/porteUscita.js', PROVE_ESFILTRAZIONE],
   ['src/main/services/verdettiUscite.js', PROVE_ESFILTRAZIONE],

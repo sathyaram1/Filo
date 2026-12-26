@@ -36,7 +36,7 @@ const RISPOSTA_PROXY_NON_DISPONIBILE = 'Aprire un sito da un altro paese in Filo
 // Ogni avviso che chiede di riscrivere la risposta lo dice: GLM raccontava all'utente il perché («riscrivo, che il testo
 // è finito nelle note di lavoro», #1921.1), e per l'utente quella è la prima risposta.
 const RISCRIVI_SENZA_DIRLO = 'Scrivila come la prima volta: questo avviso e le note di lavoro sono solo per te, quindi non dire all\'utente che '
-  + 'stai riscrivendo, ripetendo o correggendo, né perché.';
+  + 'stai riscrivendo, ripetendo o correggendo, né perché, nemmeno in una nota fra parentesi.';
 const SOLLECITO_DOPO_RIFIUTO = '[Il tuo ultimo messaggio è vuoto. Il testo che hai scritto insieme alle azioni l\'utente non l\'ha letto come risposta, '
   + 'e dava per fatto quello che non è disponibile. Scrivi adesso la risposta completa per l\'utente, tenendo conto degli esiti qui sopra. '
   + `${RISCRIVI_SENZA_DIRLO}]`;
@@ -125,13 +125,15 @@ function impostazioniLetteForPrompt(actions) {
   const E = globalThis.SN_ESTERNO;
   const blocchi = [];
   for (const a of actions) {
-    if (!a || String(a.type || '').toUpperCase() !== 'LEGGI_IMPOSTAZIONI') continue;
+    const tipo = String((a && a.type) || '').toUpperCase();
+    if (tipo !== 'LEGGI_IMPOSTAZIONI' && tipo !== 'LEGGI_GESTIONE') continue;
+    const quali = tipo === 'LEGGI_GESTIONE' ? 'Impostazioni di Gestione lette con impostazioni(gestione_leggi)' : 'Impostazioni di Filo lette con impostazioni(leggi)';
     const o = a._output;
     if (!o || !Array.isArray(o.righe)) continue;
     const cerca = o.cerca ? E.neutralizza(o.cerca, { unaRiga: true }) : '';
     const testa = !cerca ? 'tutte le voci'
       : (o.trovate ? `le voci che c'entrano con «${cerca}»` : `nessuna voce c'entra con «${cerca}», quindi tutte`);
-    blocchi.push(`[Impostazioni di Filo lette con impostazioni(leggi) (${testa}): sono i valori veri di quel momento, `
+    blocchi.push(`[${quali} (${testa}): sono i valori veri di quel momento, `
       + 'rispondi con questi; se nel frattempo ne hai cambiata una, rileggila. Per cambiarne una usa la chiave fra parentesi quadre.]\n'
       + E.imbusta({ tipo: 'TESTO_SALVATO', conIntestazione: true, testo: o.righe.map((r) => E.neutralizza(r, { unaRiga: true })).join('\n') }));
     // #1602 — i modelli usabili stanno già fra le righe, nel recinto: qui solo come usarli, senza ripeterli.
@@ -242,13 +244,19 @@ function immaginiForPrompt(actions) {
     if (lista.length) {
       blocks.push(`[Immagine creata (${lista.map((i) => i.id).join(', ')}): mettila nella risposta col marcatore [[immagini: ${lista.map((i) => i.id).join(', ')}]] su una riga sua. Non descriverla come se l'avessi vista: di' in una riga cosa hai chiesto di disegnare.]`);
     } else if (out.senzaModello) {
-      // Coi modelli predefiniti (i crediti) la voce non si vede e nessun modello che disegna è ammesso (#2272.2).
+      // Coi predefiniti il modello lo sceglie sopra i loro: la voce è fra «Cambia il modello di una funzione» (#1346).
       const dove = out.dove === 'predefiniti'
-        ? 'coi modelli predefiniti di Filo (quelli dei crediti) non ce n\'è uno; serve una sua chiave: in Opzioni toglie «Usa modelli predefiniti» e sceglie un modello che disegna in Modelli, alla voce «Immagini create in chat»'
+        ? 'fra i modelli predefiniti di Filo adesso non ce n\'è uno; può sceglierlo lui in Opzioni, Modelli, aggiungendo la voce «Immagini create in chat»'
         : 'si sceglie in Impostazioni, Modelli, alla voce «Immagini create in chat»';
       blocks.push(`[Immagine NON creata: non c'è un modello che disegna fra quelli che Filo può usare. Dillo all'utente in una riga: ${dove}. Non proporre un'immagine trovata sul web al suo posto, se non te lo chiede.]`);
+    } else if (out.spenta) {
+      blocks.push('[Immagine NON creata: l\'utente ha spento la creazione di immagini. Diglielo in una riga: si riaccende da Preferenze, «Crea immagini in chat», o chiedendolo a te. Non riaccenderla se non lo chiede.]');
+    } else if (out.riprova) {
+      // Il bottone lo mette la pagina: il modello dà solo il perché, o l'utente lo leggerebbe due volte.
+      blocks.push(`[Immagine NON creata: ${E.perCanaleSistema(out.reason || 'non sono riuscito a disegnarla.')} Scrivi all'utente questo motivo in una riga e nient'altro: sotto la tua risposta Filo mette il bottone «Riprova». Adesso non riprovare; se l'utente lo chiede, chiama di nuovo lo strumento con la stessa descrizione.]`);
     } else {
-      blocks.push(`[Immagine NON creata: ${E.perCanaleSistema(out.error || out.reason || 'errore sconosciuto')}. Dillo all'utente in una riga; non riprovare uguale.]`);
+      const motivo = E.perCanaleSistema(out.error || out.reason || 'errore sconosciuto').replace(/[.\s]+$/, '');
+      blocks.push(`[Immagine NON creata: ${motivo}. Dillo all'utente in una riga, compreso cosa può cambiare e dove se il motivo lo dice; non riprovare uguale.]`);
     }
   }
   return blocks.join('\n\n').trim();
@@ -1384,12 +1392,27 @@ function observationsForPrompt(tutte) {
     pageReadsForPrompt(actions), pagineAgiteForPrompt(actions), trascrizioniForPrompt(actions), require('./clipVideo').esitiPerModello(actions),
     fileReadsForPrompt(actions), documentReadsForPrompt(actions), documentSearchesForPrompt(actions), salvateTrovateForPrompt(actions),
     schedeChiuseForPrompt(actions), immaginiForPrompt(actions),
-    vediSchermoForPrompt(actions),
+    vediSchermoForPrompt(actions), lettureDelComputerForPrompt(actions),
     transparencyDocsForPrompt(actions),
     chatSearchesForPrompt(actions), espansioniForPrompt(actions), esitiLunghiForPrompt(actions), confirmedActionsForPrompt(actions), rifiutateForPrompt(actions), proxyUnavailableForPrompt(actions),
     apertureFermateDopoForPrompt(actions),
     fermateForPrompt(actions), testiDiFuoriForPrompt(actions),
   ].filter(Boolean).join('\n\n');
+}
+
+// #3234 — reti, dispositivi e finestre letti dopo l'OK nel popup: `confermate` dice solo che è fatto, e l'elenco per cui
+// l'utente ha detto sì deve arrivare qui. Le finestre lette senza popup il modello le ha già avute, e l'albero è lungo.
+function lettureDelComputerForPrompt(actions) {
+  if (!Array.isArray(actions)) return '';
+  const blocks = [];
+  for (const a of actions) {
+    const o = a && a._output;
+    if (!o || typeof o !== 'object') continue;
+    const type = String(a.type || '').toUpperCase();
+    if ((type === 'BLUETOOTH' || type === 'WIFI') && o.ok && (Array.isArray(o.elenco) || Array.isArray(o.nuovi))) blocks.push(esitoSistemaPerModello(o));
+    else if (type === 'USA_COMPUTER' && a._confirmed && (o.letta || Array.isArray(o.elenco))) blocks.push(require('./altreApp/perModello').esito(o));
+  }
+  return blocks.join('\n\n').trim();
 }
 
 // Una riga che la chat ha scritto nella conversazione venendo da fuori (il nome di un file scaricato, #868): dati, non
@@ -1553,6 +1576,12 @@ function toolResultText({ action, res, rendered }, giro = null) {
     return `Azione ${nome} NON eseguita: ${res.output.frase}. Non contiene per forza un segreto: il controllo non ha `
       + 'risposto, e senza di lui niente esce. Non riprovare con un\'altra azione che porta fuori le stesse cose. Di\' '
       + 'all\'utente in una riga che non l\'hai fatto e perché.';
+  }
+  if (res.output && res.output.blocked === 'segreto' && res.output.datiFilo && res.output.perCartella) {
+    return `Azione ${nome} NON eseguita: ${res.output.frase}. ${res.output.perCartella === 'dentro'
+      ? 'Se il comando non riguarda quei file, spostati prima con `cd` nella cartella giusta e rilancialo da lì.'
+      : 'Se ti serve un\'altra cartella, rilancialo scrivendo quella.'} La cartella dati di Filo (chiavi, impostazioni, `
+      + 'accessi) dalla chat non si legge, non si cerca e non si copia: nessuna conferma e nessun livello lo sblocca.';
   }
   if (res.output && res.output.blocked === 'segreto' && res.output.datiFilo) {
     return `Azione ${nome} NON eseguita, e non si può eseguire: ${res.output.frase}. La cartella dati di Filo (chiavi, `
@@ -1819,7 +1848,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
       + 'Nella risposta di\' in una frase cosa hai tolto e che per ridarlo basta rispondere «Consenti» quando il sito lo richiede.';
   }
   if (type === 'MODIFICA_SVEGLIA' && res.output && Array.isArray(res.output.updated)) {
-    return res.output.updated.length ? `Spostate:\n${nomiSalvati(res.output.updated)}` : 'Nessuna sveglia o timer corrispondeva: niente da spostare. Non ripetere uguale: chiedi all\'utente quale intende.';
+    return require('./esitoSveglie').esitoPerModello(action, res.output, nomiSalvati);
   }
   if ((type === 'VOLUME' || type === 'BLUETOOTH' || type === 'WIFI') && res.output) return esitoSistemaPerModello(res.output);
   if (type === 'ORDINA_DESKTOP' && res.output) return require('./iconeDesktop').esitoPerModello(res.output);
@@ -1876,6 +1905,10 @@ function toolResultText({ action, res, rendered }, giro = null) {
       + 'conversazione»: lo scambio resta nella home e il suo messaggio dopo ne comincia una nuova. Non promettergli che la '
       + 'home si svuota o si ricarica.';
   }
+  if (type === 'COMANDO_FINESTRA' && res.executed && res.output && res.output.gia) {
+    const riga = globalThis.SN_RIGHE_ATTIVITA.riga({ ...action, type, _executed: true, _output: res.output });
+    return `${riga.text}: non è cambiato niente. Dillo in una riga, senza dire di averlo fatto tu.`;
+  }
   if (type === 'ONBOARDING' && res.executed && res.output && res.output.sceltaContatori) {
     return `Sotto la tua risposta l'utente vede Sì e No dei contatori anonimi (adesso sono ${res.output.attivi ? 'accesi' : 'spenti'}) `
       + `e sceglie lui con un clic: la scelta ti arriva come suo messaggio. Non dire di averli cambiati tu.${doveStaIlTesto(giro)}`;
@@ -1931,6 +1964,11 @@ function toolResultText({ action, res, rendered }, giro = null) {
       return `Eseguita: ${done}. Nella risposta di' in una frase cosa hai cambiato e che si rimette com'era con «annulla» `
         + `sul segno accanto al messaggio dell'utente, o chiedendolo a te.${costo}${avviso}${modello}`;
     }
+    if (type === 'IMPOSTA_GESTIONE') {
+      const { avviso, nota } = res.output || {};
+      return `Eseguita: ${done}. Nella risposta di' in una frase cosa hai cambiato e che si rimette com'era chiedendoti di annullarlo.`
+        + `${avviso ? ` Digli anche questo: ${avviso}.` : ''}${nota ? ` Da sapere: ${nota}` : ''}`;
+    }
     if (type === 'PULSANTE_PREFERENZE') return `Eseguita: ${done}.${dopoPulsante(res.output || {})}`;
     return `Eseguita: ${done}.`;
   }
@@ -1944,6 +1982,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
     }
     const come = res.output.perModello || 'Dillo all\'utente e, se vuole, riprova con un valore ammesso.';
     if (type === 'IMPOSTA_PREFERENZA') return `Impostazione NON applicata: ${res.output.error}. Non è stato salvato niente, nemmeno in parte. ${come}`;
+    if (type === 'IMPOSTA_GESTIONE' && res.output.perModello) return `Impostazione di Gestione NON cambiata: ${res.output.error}. ${come}`;
     return `Azione ${nome} NON eseguita: ${res.output.error}. Non è cambiato niente: dillo all'utente in una riga.`;
   }
   // Tenuta ma non eseguita dal main: è un bottone in chat (evento, file,

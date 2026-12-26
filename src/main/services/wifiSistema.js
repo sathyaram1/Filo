@@ -20,6 +20,7 @@ namespace FiloWlan {
     public int Auth;
     public bool Sicura;
     public string Profilo;
+    public string Mhz;
   }
   public class EsitoWlan {
     public int Codice;
@@ -28,6 +29,9 @@ namespace FiloWlan {
     public List<string> Vicine;
     public List<Vista> Scansione;
     public string Attuale;
+    public int Mhz;
+    public int Segnale;
+    public int Visto;
     public bool Confermato;
   }
   public static class Wlan {
@@ -36,6 +40,7 @@ namespace FiloWlan {
     [DllImport("wlanapi.dll")] static extern int WlanEnumInterfaces(IntPtr maniglia, IntPtr riservato, out IntPtr elenco);
     [DllImport("wlanapi.dll")] static extern int WlanGetProfileList(IntPtr maniglia, ref Guid interfaccia, IntPtr riservato, out IntPtr elenco);
     [DllImport("wlanapi.dll")] static extern int WlanGetAvailableNetworkList(IntPtr maniglia, ref Guid interfaccia, int opzioni, IntPtr riservato, out IntPtr elenco);
+    [DllImport("wlanapi.dll")] static extern int WlanGetNetworkBssList(IntPtr maniglia, ref Guid interfaccia, IntPtr ssid, int tipo, bool sicura, IntPtr riservato, out IntPtr elenco);
     [DllImport("wlanapi.dll")] static extern int WlanQueryInterface(IntPtr maniglia, ref Guid interfaccia, int codice, IntPtr riservato, out int dimensione, out IntPtr dati, IntPtr tipo);
     [DllImport("wlanapi.dll")] static extern int WlanScan(IntPtr maniglia, ref Guid interfaccia, IntPtr ssid, IntPtr ie, IntPtr riservato);
     [DllImport("wlanapi.dll")] static extern void WlanFreeMemory(IntPtr memoria);
@@ -68,22 +73,45 @@ namespace FiloWlan {
       return nomi;
     }
 
-    // #2395, #2400 — l'ultima scansione di Windows (WLAN_AVAILABLE_NETWORK, 628 byte: il profilo in testa, l'SSID a 512,
-    // il segnale a 604, la protezione a 608 e 612; 2: anche i profili delle reti nascoste). null se Windows non lo dice.
-    static List<Vista> Vede(IntPtr h, Guid id) {
+    static string Nome(IntPtr p) {
+      int lung = Marshal.ReadInt32(p, 0);
+      if (lung < 0 || lung > 32) lung = 0;
+      byte[] b = new byte[lung];
+      Marshal.Copy(Sposta(p, 4), b, 0, lung);
+      return Encoding.UTF8.GetString(b);
+    }
+
+    // #3234 — le frequenze di ogni rete, un punto d'accesso alla volta (WLAN_BSS_ENTRY, 360 byte: l'SSID in testa, il
+    // BSSID a 40, il segnale a 60, i kHz a 92); quelli del punto a cui si è collegati vanno in e.Mhz e e.Segnale.
+    static void Frequenze(IntPtr h, Guid id, List<Vista> viste, byte[] mio, EsitoWlan e) {
       IntPtr elenco;
-      if (WlanGetAvailableNetworkList(h, ref id, 2, IntPtr.Zero, out elenco) != 0) return null;
+      if (WlanGetNetworkBssList(h, ref id, IntPtr.Zero, 3, false, IntPtr.Zero, out elenco) != 0) return;
+      int n = Marshal.ReadInt32(elenco, 4);
+      for (int i = 0; i < n; i++) {
+        IntPtr p = Sposta(elenco, 8 + i * 360);
+        string nome = Nome(p);
+        int mhz = Marshal.ReadInt32(p, 92) / 1000;
+        foreach (Vista v in viste) if (v.Ssid == nome) v.Mhz += mhz + ",";
+        byte[] b = new byte[6];
+        Marshal.Copy(Sposta(p, 40), b, 0, 6);
+        if (BitConverter.ToString(b) == BitConverter.ToString(mio)) { e.Mhz = mhz; e.Segnale = Marshal.ReadInt32(p, 60); }
+      }
+      WlanFreeMemory(elenco);
+    }
+
+    // #2395, #2400 — l'ultima scansione di Windows (WLAN_AVAILABLE_NETWORK, 628 byte: il profilo in testa, l'SSID a 512,
+    // il segnale a 604, la protezione a 608 e 612; 2: anche i profili delle reti nascoste). null se Windows non lo dice, col codice in e.Visto.
+    static List<Vista> Vede(IntPtr h, Guid id, EsitoWlan e) {
+      IntPtr elenco;
+      int c = WlanGetAvailableNetworkList(h, ref id, 2, IntPtr.Zero, out elenco);
+      if (c != 0) { e.Visto = c; return null; }
       List<Vista> viste = new List<Vista>();
       int n = Marshal.ReadInt32(elenco, 0);
       for (int i = 0; i < n; i++) {
         IntPtr p = Sposta(elenco, 8 + i * 628);
         Vista v = new Vista();
         v.Profilo = Marshal.PtrToStringUni(p);
-        int lung = Marshal.ReadInt32(p, 512);
-        if (lung < 0 || lung > 32) lung = 0;
-        byte[] b = new byte[lung];
-        Marshal.Copy(Sposta(p, 516), b, 0, lung);
-        v.Ssid = Encoding.UTF8.GetString(b);
+        v.Ssid = Nome(Sposta(p, 512));
         v.Segnale = Marshal.ReadInt32(p, 604);
         v.Sicura = Marshal.ReadInt32(p, 608) != 0;
         v.Auth = Marshal.ReadInt32(p, 612);
@@ -93,13 +121,15 @@ namespace FiloWlan {
       return viste;
     }
 
-    // Il profilo a cui l'interfaccia è collegata adesso; null se non lo è. Codice 5: Windows non lo dice (posizione).
-    static string Attuale(IntPtr h, Guid id, out int codice) {
+    // Il profilo a cui l'interfaccia è collegata adesso, e in bssid il punto d'accesso; null se non lo è. Codice 5:
+    // Windows non lo dice (posizione).
+    static string Attuale(IntPtr h, Guid id, byte[] bssid, out int codice) {
       int dimensione;
       IntPtr dati;
       codice = WlanQueryInterface(h, ref id, 7, IntPtr.Zero, out dimensione, out dati, IntPtr.Zero);
       if (codice != 0) return null;
       string nome = Marshal.ReadInt32(dati, 0) == 1 ? Marshal.PtrToStringUni(Sposta(dati, 8)) : null;
+      if (nome != null) Marshal.Copy(Sposta(dati, 560), bssid, 0, 6);
       WlanFreeMemory(dati);
       return nome;
     }
@@ -123,17 +153,19 @@ namespace FiloWlan {
             letti++;
             foreach (string nome in nomi) if (!e.Reti.Contains(nome)) e.Reti.Add(nome);
           } else if (c == 5) negati++;
-          List<Vista> viste = Vede(h, id);
+          int c2;
+          byte[] bssid = new byte[6];
+          string attuale = Attuale(h, id, bssid, out c2);
+          if (attuale != null) e.Attuale = attuale;
+          List<Vista> viste = Vede(h, id, e);
           if (viste != null) {
+            Frequenze(h, id, viste, bssid, e);
             if (e.Vicine == null) { e.Vicine = new List<string>(); e.Scansione = new List<Vista>(); }
             foreach (Vista v in viste) {
               if (!string.IsNullOrEmpty(v.Profilo) && !e.Vicine.Contains(v.Profilo)) e.Vicine.Add(v.Profilo);
               e.Scansione.Add(v);
             }
           }
-          int c2;
-          string attuale = Attuale(h, id, out c2);
-          if (attuale != null) e.Attuale = attuale;
           // Una scansione nuova per la prossima lettura: Windows risponde subito e la fa da sé.
           Guid g = id;
           WlanScan(h, ref g, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
@@ -164,7 +196,7 @@ const CS_WLAN_COMANDI = String.raw`
       while (DateTime.Now < fine) {
         Thread.Sleep(500);
         int c2;
-        string attuale = Attuale(h, scelta, out c2);
+        string attuale = Attuale(h, scelta, new byte[6], out c2);
         if (c2 == 5) return true;
         if (attuale == profilo) { e.Attuale = attuale; e.Confermato = true; return true; }
       }
@@ -226,7 +258,7 @@ const CS_WLAN_COMANDI = String.raw`
         if (ids.Count == 0) return e;
         Guid scelta = ids[0];
         foreach (Guid id in ids) {
-          List<Vista> viste = Vede(h, id);
+          List<Vista> viste = Vede(h, id, e);
           if (viste != null && viste.Exists(x => x.Ssid == ssid)) { scelta = id; break; }
         }
         string hex = BitConverter.ToString(Encoding.UTF8.GetBytes(ssid)).Replace("-", "");
@@ -308,7 +340,8 @@ function script({ PS_INIZIO, SH_INIZIO, psCompila }) {
   foreach ($n in $e.Reti) { Dice 'rete' $n }
   if ($null -ne $e.Vicine) { Dice 'vicine-lette' '1'; foreach ($n in $e.Vicine) { Dice 'vicina' $n } }
   if ($null -ne $e.Scansione) { foreach ($v in $e.Scansione) { Dice 'vista' (ConvertTo-Json -InputObject $v -Compress) } }
-  if ($e.Attuale) { Dice 'attuale' $e.Attuale }
+  if ($e.Attuale) { Dice 'attuale' $e.Attuale; Dice 'mhz' $e.Mhz; Dice 'segnale' $e.Segnale }
+  Dice 'visto' $e.Visto
 } catch { Dice 'errore' 'eccezione'; Dice 'dettaglio' $_.Exception.Message }
 `,
       'wifi-collega': PS_INIZIO + psCompila(CS_WLAN) + String.raw`try {
@@ -327,8 +360,9 @@ nmcli -t -f TYPE device 2>/dev/null | grep -qx wifi || { dice errore nessuna-rad
 if [ "$(nmcli radio wifi 2>/dev/null)" = enabled ]; then dice acceso 1; else dice acceso 0; fi
 dice blocco reti
 nmcli -t -f TYPE,UUID,ACTIVE,NAME connection show 2>&1 | grezzo
-# #2395, #2400 — le reti che l'ultima scansione vede (nome, segnale, protezione) e l'SSID di ogni connessione salvata.
-if V=$(nmcli -t -f SSID,SIGNAL,SECURITY device wifi list --rescan no 2>/dev/null); then
+# #2395, #2400 — le reti che l'ultima scansione vede (nome, segnale, protezione, frequenza, se è quella in uso) e l'SSID
+# di ogni connessione salvata.
+if V=$(nmcli -t -f SSID,SIGNAL,SECURITY,FREQ,ACTIVE device wifi list --rescan no 2>/dev/null); then
   dice blocco vicine
   printf '%s\n' "$V" | grezzo
   dice blocco ssid
@@ -434,8 +468,11 @@ function sicurezzaWindows(auth, sicura) {
 }
 const scansioneWindows = (lista) => (elencoPs(lista) || []).filter((v) => v && typeof v === 'object').map((v) => ({
   ssid: typeof v.Ssid === 'string' ? v.Ssid : '', segnale: Number(v.Segnale), sicurezza: sicurezzaWindows(v.Auth, v.Sicura === true),
-  ...(typeof v.Profilo === 'string' && v.Profilo ? { profilo: v.Profilo } : {}),
+  ...(typeof v.Profilo === 'string' && v.Profilo ? { profilo: v.Profilo } : {}), ...bandeDa(String(v.Mhz || '').split(',').map(bandaDaMhz)),
 }));
+const bandaDaMhz = (v) => require('./retiWifi').bandaDaMhz(v);
+const segnaleDa = (v) => require('./retiWifi').segnaleDa(v);
+const bandeDa = (l) => { const bande = l.filter(Boolean); return bande.length ? { bande } : {}; };
 
 // nmcli: SECURITY vuoto è una rete aperta; «WPA2 802.1X» è aziendale.
 function sicurezzaNmcli(s) {
@@ -466,24 +503,36 @@ function scansioneMac(righe) {
   };
   const redatto = (n) => typeof n === 'string' && /^<redacted>$/i.test(n.trim());
   const nascosto = (n) => typeof n !== 'string' || !n.trim() || redatto(n);
+  // «36 (5GHz, 80MHz)»; i macOS più vecchi danno il solo numero del canale, di quando i 6 GHz non c'erano.
+  const banda = (c) => {
+    const m = /^\s*(\d+)(?:.*?\b(2|5|6)(?:[.,]4)?\s*GHz)?/i.exec(String(c ?? ''));
+    if (!m) return null;
+    if (m[2]) return m[2] === '2' ? '2,4' : m[2];
+    return Number(m[1]) <= 14 ? '2,4' : '5';
+  };
   let attuale = null;
+  let bandaAttuale = null;
+  let senzaNome = null;
   let redatti = false;
   const viste = [];
   for (const i of interfacce) {
-    const c0 = i && i.spairport_current_network_information;
-    const altre = Array.isArray(i && i.spairport_airport_other_local_wireless_networks) ? i.spairport_airport_other_local_wireless_networks : [];
-    if ((c0 && redatto(c0._name)) || altre.some((r) => r && redatto(r._name))) redatti = true;
     const c = i && i.spairport_current_network_information;
+    const altre = Array.isArray(i && i.spairport_airport_other_local_wireless_networks) ? i.spairport_airport_other_local_wireless_networks : [];
+    if ((c && redatto(c._name)) || altre.some((r) => r && redatto(r._name))) redatti = true;
     if (c && !nascosto(c._name)) {
       attuale = c._name;
-      viste.push({ ssid: c._name, segnale: dbm(c.spairport_signal_noise), sicurezza: sicurezza(c.spairport_security_mode) });
+      bandaAttuale = banda(c.spairport_network_channel);
+      viste.push({ ssid: c._name, segnale: dbm(c.spairport_signal_noise), sicurezza: sicurezza(c.spairport_security_mode), inUso: true, ...bandeDa([bandaAttuale]) });
+    } else if (c && redatto(c._name)) {
+      senzaNome = { banda: banda(c.spairport_network_channel), segnale: segnaleDa(dbm(c.spairport_signal_noise) ?? NaN) };
     }
-    for (const r of Array.isArray(i && i.spairport_airport_other_local_wireless_networks) ? i.spairport_airport_other_local_wireless_networks : []) {
-      if (r && !nascosto(r._name)) viste.push({ ssid: r._name, segnale: dbm(r.spairport_signal_noise), sicurezza: sicurezza(r.spairport_security_mode) });
+    for (const r of altre) {
+      if (r && !nascosto(r._name)) viste.push({ ssid: r._name, segnale: dbm(r.spairport_signal_noise), sicurezza: sicurezza(r.spairport_security_mode), ...bandeDa([banda(r.spairport_network_channel)]) });
     }
   }
   // Tutti i nomi nascosti (manca il permesso della posizione): la scansione non dice niente, nessuna rete è lontana.
-  return { attuale, viste: redatti && !viste.length ? null : viste };
+  // Banda e segnale della rete in uso il sistema li dà lo stesso (`senzaNome`).
+  return { attuale, ...(bandaAttuale ? { banda: bandaAttuale } : {}), ...(senzaNome ? { senzaNome } : {}), viste: redatti && !viste.length ? null : viste };
 }
 
 function interpretaWifiElenco(u, piattaforma) {
@@ -499,11 +548,17 @@ function interpretaWifiElenco(u, piattaforma) {
         scansione: u.voci.filter((v) => v.k === 'vista').map((v) => jsonDi(v.v)).filter(Boolean),
       } : {}),
       attuale: u.primo('attuale'),
+      mhz: u.primo('mhz'),
+      segnale: intero(u.primo('segnale')),
+      visto: intero(u.primo('visto')),
+      ...(u.tempoScaduto ? { parziale: true } : {}),
     });
   }
   const righe = u.blocco('reti');
   let reti = [];
   let scansione;
+  let nonViste = 'non-date';
+  let senzaNome = null;
   const acceso = bit(u.primo('acceso'));
   if (piattaforma === 'linux') {
     if (righe.some((r) => /not authorized|non autorizzat/i.test(r))) return { ok: false, errore: 'polkit' };
@@ -515,22 +570,28 @@ function interpretaWifiElenco(u, piattaforma) {
     // #2395 — in vista: la rete collegata, o una il cui SSID l'ultima scansione vede. Senza scansione, o con la radio
     // spenta, non si sa: nessuna è lontana.
     if (acceso !== false && u.voci.some((v) => v.k === 'blocco' && v.v === 'vicine')) {
-      const viste = u.blocco('vicine').map((r) => campiNmcli(r, 3)).filter(([s]) => s);
+      const viste = u.blocco('vicine').map((r) => campiNmcli(r, 5)).filter(([s]) => s);
+      const inUso = viste.find((v) => v[4] === 'yes');
+      const banda = inUso ? bandaDaMhz(inUso[3]) : null;
       const vicine = new Set(viste.map(([s]) => s));
       const ssid = new Map(u.blocco('ssid').map((r) => campiNmcli(r, 2)).filter(([id, s]) => id && s));
-      reti = reti.map((r) => ({ ...r, ...(ssid.get(r.id) ? { ssid: ssid.get(r.id) } : {}), inVista: r.attiva || vicine.has(ssid.get(r.id) || r.nome) }));
-      scansione = viste.map(([s, segnale, sic]) => ({ ssid: s, segnale: intero(segnale), sicurezza: sicurezzaNmcli(sic) }));
+      reti = reti.map((r) => ({ ...r, ...(ssid.get(r.id) ? { ssid: ssid.get(r.id) } : {}), inVista: r.attiva || vicine.has(ssid.get(r.id) || r.nome),
+        ...(r.attiva && banda ? { banda } : {}) }));
+      scansione = viste.map(([s, segnale, sic, mhz, uso]) => ({ ssid: s, segnale: intero(segnale), sicurezza: sicurezzaNmcli(sic), ...(uso === 'yes' ? { inUso: true } : {}), ...bandeDa([bandaDaMhz(mhz)]) }));
     }
   } else {
     reti = righe.filter((r) => /^\s/.test(r) && r.trim()).map((r) => ({ nome: r.replace(/^\t/, '').replace(/^\s+/, ''), attiva: false }));
     const mac = acceso !== false && u.voci.some((v) => v.k === 'blocco' && v.v === 'scansione') ? scansioneMac(u.blocco('scansione')) : null;
     if (mac) {
       if (mac.viste) scansione = mac.viste;
-      if (mac.attuale) reti = reti.map((r) => (r.nome === mac.attuale ? { ...r, attiva: true } : r));
+      else nonViste = 'posizione-mac';
+      if (mac.senzaNome) senzaNome = mac.senzaNome;
+      if (mac.attuale) reti = reti.map((r) => (r.nome === mac.attuale ? { ...r, attiva: true, ...(mac.banda ? { banda: mac.banda } : {}) } : r));
     }
   }
   const attiva = reti.find((r) => r.attiva);
-  return { ok: true, acceso, reti, attuale: attiva ? attiva.nome : null, ...(scansione ? { scansione } : {}), ...(u.tempoScaduto ? { parziale: true } : {}) };
+  return { ok: true, acceso, reti, attuale: attiva ? attiva.nome : null, ...(scansione ? { scansione } : { nonViste: acceso === false ? 'radio-spenta' : nonViste }),
+    ...(senzaNome ? { senzaNome } : {}), ...(u.tempoScaduto ? { parziale: true } : {}) };
 }
 
 // Wlan.Elenco() di CS_WLAN, dallo script o dal lettore della home (statoSistema.js).
@@ -544,12 +605,19 @@ function elencoWifiWindows(o) {
   const nomi = (elencoPs(o.reti) || []).filter((n) => typeof n === 'string' && n);
   // #2395 — le reti salvate che Windows vede adesso; senza il dato (vecchio lettore, Windows che non lo dice) nessuna è lontana.
   const vicine = o.vicine == null ? null : new Set((typeof o.vicine === 'string' ? [o.vicine] : elencoPs(o.vicine) || []).filter((n) => typeof n === 'string'));
-  const scansione = o.scansione == null ? null : scansioneWindows(o.scansione);
+  let scansione = o.scansione == null ? null : scansioneWindows(o.scansione);
   // Il profilo di Windows ha di solito il nome della rete; quando no, l'SSID è quello che la scansione gli lega.
   const ssidDi = new Map((scansione || []).filter((s) => s.profilo && s.ssid).map((s) => [s.profilo, s.ssid]));
-  const rete = (nome) => ({ nome, attiva: nome === attuale, ...(ssidDi.get(nome) && ssidDi.get(nome) !== nome ? { ssid: ssidDi.get(nome) } : {}),
+  const banda = bandaDaMhz(o.mhz);
+  // Il segnale di Windows vale per il nome della rete: quello del punto a cui si è collegati arriva a parte (#3234).
+  if (scansione && attuale) {
+    scansione = scansione.map((s) => ((s.profilo || s.ssid) === attuale ? { ...s, inUso: true, ...(banda && Number.isFinite(o.segnale) ? { segnale: o.segnale } : {}) } : s));
+  }
+  const rete =(nome) => ({ nome, attiva: nome === attuale, ...(nome === attuale && banda ? { banda } : {}), ...(ssidDi.get(nome) && ssidDi.get(nome) !== nome ? { ssid: ssidDi.get(nome) } : {}),
     ...(vicine ? { inVista: nome === attuale || vicine.has(nome) } : {}) });
-  return { ok: true, acceso: null, reti: [...new Set(nomi)].map(rete), attuale, ...(scansione ? { scansione } : {}) };
+  const perche = o.visto ? erroreWlan(Number(o.visto)) : '';
+  return { ok: true, acceso: null, reti: [...new Set(nomi)].map(rete), attuale,
+    ...(scansione ? { scansione } : { nonViste: ['posizione', 'radio-spenta'].includes(perche) ? perche : 'non-date' }), ...(o.parziale ? { parziale: true } : {}) };
 }
 
 // I codici di wlanapi che l'utente può fare qualcosa per togliere.
@@ -698,7 +766,8 @@ async function wifi(q, aiuti) {
     ({ elenco, nuove } = await W.decora({ reti: letto.reti, scansione: letto.scansione, acceso: letto.acceso }));
   } catch (e) { console.warn('[Filo] reti Wi-Fi senza ordine:', e && e.message ? e.message : e); }
   const parziale = letto.parziale ? { parziale: true } : {};
-  if (q.elenca) return { ok: true, cosa: 'wifi', elenco, nuove, acceso: letto.acceso, attuale: letto.attuale, ...parziale };
+  if (q.elenca) return { ok: true, cosa: 'wifi', elenco, nuove, acceso: letto.acceso, attuale: letto.attuale,
+    ...(letto.nonViste ? { nonViste: letto.nonViste } : {}), ...(letto.senzaNome ? { senzaNome: letto.senzaNome } : {}), ...parziale };
   const nomi = elenco.map((x) => x.mostrato || x.nome);
   const s = scegliRete(q.nome, elenco, nuove, { dimentica: !!q.dimentica, scegliDispositivo });
   const rete = s.d || null;

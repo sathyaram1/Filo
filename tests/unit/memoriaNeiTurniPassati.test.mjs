@@ -125,9 +125,9 @@ test('tolta e poi cancellata dal quaderno: né le cose successe né la fotografi
   await rispondi('aa11', t0 + 4 * MIN);
   await cancella();
   const m = { chat: 'aa11', ts: iso(t0 + 3 * MIN), role: 'user' };
-  assert.ok(Contesto.preamboloPerCompattare(m).includes('DIMENTICA'), 'la cosa successa resta');
-  assert.ok(!Contesto.preamboloPerCompattare(m).includes(RIGA), 'chi compatta da fermo la rilegge');
-  assert.ok(!Contesto.ultimaFotografia(false).testo.includes(RIGA), 'la fotografia tenuta la riporta');
+  assert.ok(Contesto.preamboloPerCompattare(m).testo.includes('DIMENTICA'), 'la cosa successa resta');
+  assert.ok(!Contesto.preamboloPerCompattare(m).testo.includes(RIGA), 'chi compatta da fermo la rilegge');
+  for (const k of ['testo', 'perCompattare']) assert.ok(!Contesto.ultimaFotografia(false)[k].includes(RIGA), `la fotografia tenuta la riporta (${k})`);
   assert.ok(!(await chiedi('aa11', 'altro', t0 + 5 * MIN)).includes(RIGA));
 });
 
@@ -144,6 +144,24 @@ test('un sì dato dopo il turno (una lezione scritta) non riporta la riga dalla 
   const visto = await chiedi('aa11', 'altro', t0 + 4 * MIN, [...storia, { role: 'user', text: 'ok' }, { role: 'filo', text: 'Ecco.', actions: [] }]);
   assert.ok(!visto.includes(RIGA));
   assert.match(visto, /SALVA_LEZIONE CONFERMATA/);
+});
+
+// #1783.1 — la domanda del popup ripete la riga dentro una frase: cancellata dopo, non torna dal racconto dell'OK fallito.
+test('un sì finito male su una lezione non riporta la riga cancellata dopo', async () => {
+  azzera();
+  const t0 = ORA - 60 * MIN;
+  const lezione = { type: 'SALVA_LEZIONE', testo: RIGA, _callId: 's1', _confirm: { text: RIGA } };
+  await chiedi('aa11', 'ricordalo', t0);
+  await rispondi('aa11', t0 + MIN, { azioni: [lezione] });
+  const { _confirm, ...senza } = lezione;
+  const fallita = { ...senza, _rispostaDopo: true, _executed: false, _rigaChiesta: `Ricordare «${RIGA}» per sempre?` };
+  const storia = [{ role: 'user', text: 'ricordalo' }, { role: 'filo', text: 'Ecco.', actions: [fallita] }];
+  assert.match(await chiedi('aa11', 'ok', t0 + 2 * MIN, storia), /ha dato l'OK[^"]*NON riuscita: Ricordare «È vegetariano»/);
+  await rispondi('aa11', t0 + 3 * MIN);
+  await cancella();
+  const visto = await chiedi('aa11', 'altro', t0 + 4 * MIN, [...storia, { role: 'user', text: 'ok' }, { role: 'filo', text: 'Ecco.', actions: [] }]);
+  assert.ok(!visto.includes(RIGA), 'la riga cancellata è tornata al modello');
+  assert.match(visto, /ha dato l'OK[^"]*NON riuscita: /);
 });
 
 test('fatta ricordare di nuovo, la riga è memoria viva e non si toglie più', async () => {

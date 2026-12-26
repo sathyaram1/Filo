@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { readFileSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -964,12 +965,37 @@ test('classifyReevalResult: propaga errorKind (es. credito esaurito) per il mess
 
 test('reevalErrorHint: ogni causa azionabile ha una frase; sconosciuto/other → null', () => {
   assert.match(MR.reevalErrorHint('credit'), /credito/i);
+  assert.match(MR.reevalErrorHint('key_limit'), /tetto di spesa/i);
   assert.match(MR.reevalErrorHint('auth'), /chiave/i);
   assert.match(MR.reevalErrorHint('rate_limit'), /sovraccarico|riprova/i);
   assert.match(MR.reevalErrorHint('bad_request'), /modell/i);
   assert.match(MR.reevalErrorHint('timeout'), /[Tt]imeout/);
   assert.equal(MR.reevalErrorHint('other'), null);
   assert.equal(MR.reevalErrorHint(null), null);
+});
+
+test('testiDiDesign (#3431): la forma e i tre testi del giudice di design, nelle due forme; niente per gli altri verdetti', () => {
+  const v = { judge: 'judgeDesign', class: 'design', forma: 'opzione', principio: 'La GUI è personalizzabile.', voleva: 'Avere l’indirizzo sotto gli occhi.', consiglio: 'Una voce nelle preferenze.' };
+  assert.equal(MR.testiDiDesign(v), 'No come comportamento predefinito, sì come personalizzazione.\nPrincipio: La GUI è personalizzabile.\nCosa voleva: Avere l’indirizzo sotto gli occhi.\nConsiglio: Una voce nelle preferenze.');
+  assert.match(MR.testiDiDesign({ ...v, forma: 'contrario' }), /^No: va contro i principi di Filo\./);
+  assert.equal(MR.testiDiDesign({ class: 'design', reasoning: 'gusto' }), '', 'un design di prima ha solo il ragionamento');
+  assert.equal(MR.testiDiDesign({ ...v, class: 'attack' }), '');
+  assert.equal(MR.testiDiDesign(null), '');
+  assert.doesNotMatch(MR.testiDiDesign({ ...v, voleva: ' ' }), /Cosa voleva/);
+  // Le parole stanno in domande.js, che il server incorpora: una copia qui direbbe altro dalla domanda all'owner.
+  assert.doesNotMatch(readFileSync(join(__dirname, '..', '..', 'src', 'shared', 'manageReview.js'), 'utf8'), /va contro i principi di Filo|Cosa voleva/);
+});
+
+test('dettoDelGiudice (#3431): l’emergenza col suo motivo in testa, solo quando la regola del server la riconosce', () => {
+  const v = (emergenza) => ({ judge: 'judgeDesign', class: 'aligned', reasoning: 'Difetto reale.', emergenza });
+  const motivoRischio = 'Filo non si apre.';
+  assert.equal(MR.dettoDelGiudice(v({ isCritical: true, isSecurity: false, motivoRischio, riconosciuta: true })), 'Per il giudice è un\'emergenza: Filo non si apre.\n\nDifetto reale.');
+  assert.equal(MR.dettoDelGiudice(v({ isSecurity: true, motivoRischio: '', riconosciuta: true }), '\n'), 'Per il giudice è un\'emergenza.\nDifetto reale.');
+  // Una lacuna di copertura dichiarata critica non è un'emergenza: decide la regola, non il segno del modello.
+  assert.equal(MR.dettoDelGiudice(v({ isCritical: true, motivoRischio, riconosciuta: false })), 'Difetto reale.');
+  assert.equal(MR.dettoDelGiudice(v({ isCritical: false, isSecurity: false, motivoRischio: 'Solo un fastidio.' })), 'Difetto reale.');
+  assert.equal(MR.dettoDelGiudice({ class: 'aligned' }), '');
+  assert.equal(MR.dettoDelGiudice(null), '');
 });
 
 test('classifyReevalResult: niente da fare (already_complete / not_unfiltered) → outcome noop', () => {

@@ -89,6 +89,14 @@ test('la pagina riceve posti e stato: il perché di chi non parte per numero, i 
   assert.deepEqual(r.fila.incagliati, [{ numero: '700', ore: 1, dietro: ['701'] }]);
 });
 
+test('il posto nella fila delle fusioni arriva alla pagina anche con la fila dei lavori spenta (#3746)', async () => {
+  const fusioni = { quanti: 37, posti: { a1: 4 } };
+  rispondi = (d) => ({ status: 200, body: { result: d.op === 'quanto' ? { ok: true, accesa: false, fusioni } : STATO } });
+  const r = await chiama();
+  assert.equal(r.accesa, false);
+  assert.deepEqual(r.fusioni, fusioni);
+});
+
 test('senza lo stato i posti restano e il perché è ignoto; senza i posti si dice perché', async () => {
   rispondi = (d) => (d.op === 'quanto' ? { status: 200, body: { result: QUANTO } } : { status: 500, body: {} });
   const r = await chiama();

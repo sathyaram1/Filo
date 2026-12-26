@@ -2,7 +2,7 @@
 // dal rumore, e la regola del passo «senza compromessi» detta con l'uscita (0 senza compromessi, 1 peggiora,
 // 3 compromesso, 4 niente cambia, 2 errore). Un lato è un file d'esito o un commit (esito locale, poi lo storico).
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lib/lanci-nascosti.cjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

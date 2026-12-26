@@ -32,7 +32,7 @@
   const servizio = (campo) => String(campo || '').startsWith('supportModels.');
   const assente = (campo) => (String(campo || '').startsWith('profiloLeggero.') ? '«come il normale»'
     : servizio(campo) ? '«modello di partenza del server»' : '«modello di partenza»');
-  const mostra = (v, campo) => (v === null || v === undefined || v === '' ? assente(campo) : typeof v === 'string' ? `«${v}»` : `«${[v.model, v.reasoning && `ragionamento ${v.reasoning}`].filter(Boolean).join(', ')}»`);
+  const mostra = (v, campo) => (v === null || v === undefined || v === '' ? assente(campo) : typeof v === 'string' ? `«${v}»` : `«${[v.model, v.reasoning && `ragionamento ${v.reasoning}`, v.quality && `qualità ${v.quality}`].filter(Boolean).join(', ')}»`);
   function quando(ms) {
     if (!Number.isFinite(ms)) return '';
     const d = new Date(ms);

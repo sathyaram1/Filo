@@ -114,7 +114,7 @@ export function classifyOwnerMerge(status, body) {
     const reason = String(r.reason || '');
     if (reason === 'github_no_token') return { outcome: 'no_credential', reason };
     if (githubNonRisponde(reason)) return { outcome: 'unreachable', reason };
-    return { outcome: 'fault', reason: reason || 'guasto senza motivo' };
+    return guastoDelServer(r);
   }
   // Una chiamata che non esiste (ancora) è il caso più probabile di tutti finché
   // il server non è stato rideployato: dirlo per nome evita mezz'ora di caccia.
@@ -123,6 +123,23 @@ export function classifyOwnerMerge(status, body) {
   if (status === 400) return { outcome: 'rejected', reason: errMsg };
   if (status === 0 || status >= 500) return { outcome: 'unreachable', reason: errMsg || `http_${status}` };
   return { outcome: 'fault', reason: errMsg || `http_${status}` };
+}
+
+/** Un no del server che non è un rifiuto: il codice e la sua frase, tutti e due interi. PURA. */
+function guastoDelServer(r) {
+  return Object.assign({ outcome: 'fault', reason: String(r.reason || '') || 'guasto senza motivo' }, r.detail ? { detail: String(r.detail) } : {});
+}
+
+// Il controllo sulle modifiche che non ha dato un esito (#3735). La frase del server dice che si rifà da solo: vale al
+// cancello delle routine, non per chi ha chiesto da qui.
+const CONTROLLO_NON_LETTO = new Set(['l5_illeggibile', 'l5_threw']);
+
+/** Perché la fusione non è andata, nelle parole del server; il codice da solo solo se la frase manca. PURA. */
+function motivoDelGuasto(r, comando) {
+  const codice = String(r.reason || '');
+  if (CONTROLLO_NON_LETTO.has(codice)) return `il controllo automatico sulle modifiche non ha dato un esito leggibile. Rilancia ${comando}, che lo rifà`;
+  const frase = String(r.detail || '').trim().replace(/\.$/, '');
+  return frase ? `${frase}${codice ? ` (${codice})` : ''}` : codice;
 }
 
 /**
@@ -155,7 +172,7 @@ function campiLocali(r) {
     return out;
   }
   out.localReason = String(loc.reason || 'pratica_non_ammessa').slice(0, 80);
-  out.localDetail = String(loc.detail || '').slice(0, 300);
+  out.localDetail = String(loc.detail || '');
   return out;
 }
 
@@ -299,7 +316,7 @@ export function messageForOwnerMerge(reply, branch = 'il ramo', ctx = {}) {
       return `✗ Server non raggiungibile: nessuna fusione è avvenuta.\n${r.reason ? `  ${r.reason}\n` : ''}`
         + '  Non è un problema di credenziali. Il lavoro è al sicuro sul suo ramo: riprova più tardi.';
     default:
-      return `✗ Fusione non riuscita${r.reason ? `: ${r.reason}` : ''}. Nessuna fusione è avvenuta.`;
+      return `✗ Fusione non riuscita${r.reason ? `: ${motivoDelGuasto(r, 'npm run finish')}` : ''}. Nessuna fusione è avvenuta.`;
   }
 }
 
@@ -421,7 +438,7 @@ export function classifyServerMerge(status, body) {
   if (status === 200) {
     const reason = String(r.reason || '');
     if (githubNonRisponde(reason)) return { outcome: 'unreachable', reason };
-    return { outcome: 'fault', reason: `${reason || 'guasto senza motivo'}${r.detail ? `: ${String(r.detail).slice(0, 200)}` : ''}` };
+    return guastoDelServer(r);
   }
   if (status === 404) return { outcome: 'not_deployed', reason: errMsg };
   if (status === 401 || status === 403) return { outcome: 'denied', reason: errMsg };
@@ -430,7 +447,7 @@ export function classifyServerMerge(status, body) {
   return { outcome: 'fault', reason: errMsg || `http_${status}` };
 }
 
-/** La riga per l'owner. PURA. */
+/** La riga per l'owner. PURA. Il motivo del server passa intero: ogni file e riga da correggere sta lì. */
 export function messageForServerMerge(reply, ramo = 'il ramo') {
   const r = reply || {};
   const sha = String(r.sha || '').slice(0, 9);
@@ -448,16 +465,16 @@ export function messageForServerMerge(reply, ramo = 'il ramo') {
       : `La suite di filo-security su ${sha || 'quel commit'} non è ancora verde${r.url ? ` (${r.url})` : ''}: rilancia lo stesso comando quando lo è.`;
     case 'suite_rossa': return `La suite di filo-security è rossa su ${sha || 'quel commit'}${r.url ? ` (${r.url})` : ''}: correggi il ramo, spingi e rilancia.`;
     case 'non_rapido': return `${ramo} non contiene main di filo-security: nel ramo git merge origin/main, prove, spinta, poi rilancia.`;
-    case 'rifiutata': return `Anche il cancello è stato rifiutato da GitHub (${String(r.detail || '').slice(0, 160)}): controlla il bypass della regola di main di filo-security.`;
+    case 'rifiutata': return `Anche il cancello è stato rifiutato da GitHub (${String(r.detail || '')}): controlla il bypass della regola di main di filo-security.`;
     case 'main_moved': return 'main di filo-security si è mosso mentre il cancello fondeva: rilancia lo stesso comando.';
     case 'registrato': return `Il server sa che main di filo-security${sha ? ` (${sha})` : ''} l’ha portato server:fondi dal PC.`;
-    case 'chiedi_si': return `Il cancello non porta ${ramo} su main di filo-security senza il tuo sì: ${String(r.detail || 'il ramo tocca le guardie del server').slice(0, 1200)}`;
+    case 'chiedi_si': return `Il cancello non porta ${ramo} su main di filo-security senza il tuo sì: ${String(r.detail || 'il ramo tocca le guardie del server')}`;
     case 'no_owner_credential': return 'Su questa macchina non c’è la credenziale admin per chiedere la fusione al server.';
     case 'not_deployed': return 'Il server non conosce ancora la fusione del ramo del server (ownerMerge senza repo «server»): va pubblicato il server della fase 2.';
-    case 'denied': return `Il server non riconosce l’owner: ${String(r.reason || '').slice(0, 160)}`;
-    case 'rejected': return `Il server rifiuta la richiesta: ${String(r.reason || '').slice(0, 200)}`;
-    case 'unreachable': return `Server non raggiungibile: ${String(r.reason || '').slice(0, 200)}`;
-    default: return `Fusione del server non riuscita: ${String(r.reason || 'motivo non detto').slice(0, 200)}`;
+    case 'denied': return `Il server non riconosce l’owner: ${String(r.reason || '')}`;
+    case 'rejected': return `Il server rifiuta la richiesta: ${String(r.reason || '')}`;
+    case 'unreachable': return `Server non raggiungibile: ${String(r.reason || '')}`;
+    default: return `Fusione del server non riuscita: ${motivoDelGuasto(r, 'lo stesso comando') || 'motivo non detto'}`;
   }
 }
 

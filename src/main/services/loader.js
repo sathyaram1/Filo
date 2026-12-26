@@ -45,9 +45,11 @@ require(path.join(SHARED, 'timeFormat.js'));
 require(path.join(SHARED, 'numeri.js')); // #1261 — importi, dimensioni e durate in italiano: PRIMA di chi li scrive
 require(path.join(SHARED, 'suoneriaTempi.js')); // #1267 — fasi della suoneria che si calma: per il guardiano delle sveglie e le preferenze
 require(path.join(SHARED, 'modelCaps.js'));
+require(path.join(SHARED, 'ordineHost.js')); // #1371 — il tempo atteso per modello e host, e l'ordine che ne esce (logica pura)
 // Va PRIMA dell'editor delle catene, che da qui prende l'elenco delle funzioni impostabili.
 require(path.join(SHARED, 'modelUsage.js'));
 require(path.join(SHARED, 'profiloLeggero.js')); // #3148 — il profilo della modalità leggera, dopo le azioni
+require(path.join(SHARED, 'immaginiModelli.js')); // #3497 — i modelli di partenza per creare immagini, prima di chi fonde la configurazione
 require(path.join(SHARED, 'contatoriGiornalieri.js')); // #969 — i contatori giornalieri: elenchi chiusi e forma del documento
 require(path.join(SHARED, 'contatoriFinestra.js')); // #1470 — i contatori della finestra, dopo quelli che ne danno gli errori
 require(path.join(SHARED, 'contatoriSicurezza.js')); // #1474 — i contatori della sicurezza, dopo quelli che ne danno le funzioni
@@ -93,6 +95,7 @@ require(path.join(SHARED, 'filoMemory.js'));
 // Ora, batteria, rete e Bluetooth a parole: lo legge filoState per lo STATO, e la home per le sue voci.
 require(path.join(SHARED, 'sistema.js'));
 require(path.join(SHARED, 'filoState.js'));
+require(path.join(SHARED, 'azioniScaricamento.js')); // #2817 — azioni e stati di un file scaricato: li legge carteHome
 require(path.join(SHARED, 'carteHome.js')); // #870 — carte della home: catalogo e mosse (logica pura)
 require(path.join(SHARED, 'doppioTocco.js')); // #2372 — lettere col doppio tocco nella home (logica pura, dopo carteHome)
 require(path.join(SHARED, 'doppioCtrl.js')); // #2377 — il doppio Ctrl e le sue lettere (logica pura, dopo carteHome)
@@ -110,6 +113,7 @@ require(path.join(SHARED, 'filoAccaduti.js'));  // #1561 — cosa di azioni, sis
 require(path.join(SHARED, 'filoApp.js'));  // #974 — le chat delle app come righe ripiegate del filo (logica pura)
 require(path.join(SHARED, 'filoCoda.js'));  // #869 — la home come coda del filo: righe, pezzi, ricerca (logica pura)
 require(path.join(SHARED, 'filoFinestraModello.js'));  // le misure della finestra del modello, esposte da filoContesto
+require(path.join(SHARED, 'paroleDellUtente.js'));  // #3497 — quali messaggi ha scritto l'utente, per le uscite
 require(path.join(SHARED, 'filoContesto.js'));  // #868 — il tratto del filo che la chat ha davanti (logica pura)
 require(path.join(SHARED, 'immaginePrincipale.js'));  // #2371 — l'immagine della pagina che cercano Aiuto e chat
 require(path.join(SHARED, 'commentiPagina.js'));  // #3018 — i commenti caricati della pagina, per l'Aiuto
@@ -153,11 +157,13 @@ require(path.join(SHARED, 'scritturaAltraApp.js')); // #783 — da dove viene il
 require(path.join(SHARED, 'riservatiNelTesto.js')); // #1589.8 — le password scritte a mano: correttore e pavimento
 require(path.join(SHARED, 'spiegaPassword.js')); // #2678.11 — quando le parole dopo il nome della password la spiegano
 require(path.join(SHARED, 'nomiDiChiave.js')); // #2695.15 — dal nome di un campo se il valore è una password o un segreto
+require(path.join(SHARED, 'etichetteMaiuscole.js')); // #1834 — «Codice Abbonamento» e «Event code»: li dice comuni il dizionario
 require(path.join(SHARED, 'pavimento.js')); // #1589 — cosa non esce mai verso un modello, a nessun livello (dopo guardianoStatico)
 require(path.join(SHARED, 'sitiComuni.js')); // #553 — gli indirizzi che il modello può scrivere a memoria
 require(path.join(SHARED, 'fontiCitate.js')); // #2383 — le fonti citate nelle risposte, controllate (dopo sitiComuni)
 require(path.join(SHARED, 'immaginiRisposta.js')); // #2272 — le immagini nelle risposte, controllate (dopo fontiCitate)
 require(path.join(SHARED, 'rifiutoModello.js')); // #2923 — il rifiuto del modello e la sua uscita (dopo urlNav)
+require(path.join(SHARED, 'rispostaAPezzi.js')); // #1167.2 — la risposta scritta in più giri, senza ripetizioni
 require(path.join(SHARED, 'netError.js'));  // #327 — pagina d'errore di rete (tabs.js + filo://error)
 require(path.join(SHARED, 'chatErrors.js'));  // #360 — errore tecnico → frase per l'utente in chat
 require(path.join(SHARED, 'codaAdattiva.js'));  // #1118 — lavori in parallelo che rallentano ai 429: prima del cancello dei modelli
@@ -205,6 +211,8 @@ require(path.join(SHARED, 'osservaScheda.js'));  // #2876 — la scheda osservat
 require(path.join(SHARED, 'osservaChat.js'));  // #2984 — le app di messaggi osservate chat per chat (logica pura)
 require(path.join(SHARED, 'zoomPagina.js'));  // zoom della pagina: passo, limiti, livello↔percentuale (una regola sola per tasti e chat)
 require(path.join(SHARED, 'cambi.js'));  // #867 — i cambi di stato come eventi del filo: frasi, confronto, annullo (logica pura)
+require(path.join(SHARED, 'impostazioniGestioneModelli.js'));  // #2249 — le voci di Impostazioni predefinite: prima di chi le raccoglie
+require(path.join(SHARED, 'impostazioniGestione.js'));  // #2249 — le impostazioni di Gestione che la chat dell'owner legge e cambia
 require(path.join(SHARED, 'configModelli.js'));  // #3305 — la configurazione dei modelli che non arriva: motivi e frase
 require(path.join(SHARED, 'firestoreValori.js'));  // #3305 — i valori dei documenti Firestore, per l'app e la pubblicazione
 require(path.join(SHARED, 'vociImpostazioni.js'));  // #949 — le voci delle pagine delle impostazioni: cosa legge e cambia la chat
@@ -241,6 +249,7 @@ require(path.join(SHARED, 'deckOpinions.js')); // pareri/auto-tag §6-§7 (logic
 require(path.join(SHARED, 'deckImportExport.js')); // parser rigido testo↔carte §11 (logica pura)
 require(path.join(SHARED, 'deckChat.js'));     // chat per mazzo §3.2: cosa si conserva (logica pura)
 require(path.join(SHARED, 'riferimentiChat.js')); // #1381.1 — i riferimenti trascinati, per il titolo di una conversazione che ne ha
+require(path.join(SHARED, 'composizioneChat.js')); // #1700.1 — la forma di un messaggio della home, per i seguiti in attesa
 require(path.join(SHARED, 'chatPura.js'));     // #1381 — la Chat pura: conversazioni e cosa vede ogni modello (logica pura)
 require(path.join(SHARED, 'scacchissimi.js')); // #1378 — i modelli sfidabili nel gioco e la forma di una richiesta (logica pura)
 require(path.join(SHARED, 'editorStore.js'));   // collezione file editor (logica pura)
@@ -255,6 +264,7 @@ require(path.join(SVC, 'creditStore.js'));
 require(path.join(SVC, 'costTracker.js'));
 require(path.join(SVC, 'savedPages.js'));
 require(path.join(SVC, 'historyStore.js'));
+require(path.join(SVC, 'velocitaHost.js')); // #1371 — «Più veloce» coi tempi della cronologia, chiesto da modelGate a ogni chiamata
 require(path.join(SVC, 'cacheSiti.js'));  // #825.1 — la cache dei siti cancellati, per archivio e filo
 require(path.join(SVC, 'archivedTabs.js'));
 require(path.join(SVC, 'segnalazioniMie.js')); // #986 — la copia locale delle segnalazioni mandate da qui

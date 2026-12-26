@@ -65,7 +65,7 @@ test('una regola nuova su dove la traduzione si ferma arriva alla sonda', () => 
 });
 
 test('sentinella: cosa è testo da tradurre e dove ci si ferma sta solo in constants.js', () => {
-  for (const f of ['src/content/translatePage.js', 'src/content/extractContext.js', 'src/preload/ombre-chiuse.js']) {
+  for (const f of ['src/content/translatePage.js', 'src/content/riquadriDaTradurre.js', 'src/content/extractContext.js', 'src/preload/ombre-chiuse.js']) {
     const codice = readFileSync(join(ROOT, f), 'utf8').split('\n').filter((r) => !/^\s*\/\//.test(r)).join('\n');
     for (const copia of [/\\p\{L\}/, /namespaceURI/, /1999\/xhtml/, /notranslate/]) {
       assert.doesNotMatch(codice, copia, `${f}: chiedi a testoDaTradurre o letturaTraduzione di SN_CONST`);

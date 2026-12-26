@@ -130,7 +130,7 @@ function lancia(percorso, piattaforma = process.platform, dip = {}) {
   const execFile = dip.execFile || require('child_process').execFile;
   const staccato = (cmd, args) => new Promise((resolve) => {
     try {
-      const figlio = spawn(cmd, args, { detached: true, stdio: 'ignore', cwd: path.dirname(percorso) });
+      const figlio = spawn(cmd, args, { detached: true, stdio: 'ignore', cwd: path.dirname(percorso), windowsHide: false });
       figlio.once('error', (e) => resolve(e && e.message ? e.message : 'non partito'));
       figlio.once('spawn', () => { figlio.unref(); resolve(''); });
     } catch (e) { resolve(e.message); }
@@ -143,7 +143,7 @@ function lancia(percorso, piattaforma = process.platform, dip = {}) {
   // Linux: un lanciatore .desktop lo avvia gio, che legge Exec come il desktop; un eseguibile parte da sé.
   if (Barra().estensione(percorso) === 'desktop') {
     return new Promise((resolve) => {
-      execFile('gio', ['launch', percorso], { timeout: 15000 }, (err) => {
+      execFile('gio', ['launch', percorso], { timeout: 15000, windowsHide: true }, (err) => {
         if (!err) return resolve('');
         resolve(err.code === 'ENOENT' ? 'manca «gio» per avviare i lanciatori .desktop' : (err.message || 'non partito'));
       });

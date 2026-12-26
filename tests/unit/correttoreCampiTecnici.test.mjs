@@ -17,5 +17,5 @@ test('le caselle di siti della pagina Sicurezza hanno spellcheck="false"', () =>
 });
 
 test('gli elenchi dei siti delicati in Gestione non si correggono', () => {
-  assert.match(leggi('src/pages/manage/managePredefiniti.js'), /ta\.dataset\.categoria = k;\s*ta\.spellcheck = false;/);
+  assert.match(leggi('src/pages/manage/managePredefinitiCampi.js'), /ta\.dataset\.categoria = k;\s*ta\.spellcheck = false;/);
 });

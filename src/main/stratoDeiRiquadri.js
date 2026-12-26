@@ -17,7 +17,7 @@ const IMMAGINE = globalThis.SN_IMMAGINI_CHAT.INTERA;
 // L'Aiuto nello strato lavora sulla pagina sotto (#1509.3): cosa può chiederle e quanto aspetta la risposta. Un'azione
 // può aspettare il sì dell'utente; le altre sono letture o tocchi che finiscono in pochi secondi.
 const OP_PAGINA = Object.freeze({ stato: 5000, leggi: 60000, azione: 600000, evidenzia: 15000, accetta: 15000, auto: 15000, pulisci: 15000, campo: 15000 });
-const COMANDI_AIUTO = new Set(['passo', 'chiudi', 'posa', 'azione']);
+const COMANDI_AIUTO = new Set(['passo', 'chiudi', 'posa', 'azione', 'campo']);
 const AIUTO_CHIUSO = Object.freeze({ pannello: 'chiuso', voce: 'pronto', nonLetta: false });
 // Abbondanti: una selezione da spiegare o un testo da modificare possono essere lunghi quanto la pagina. Oltre, la
 // richiesta si rifiuta col numero, mai tagliata.
@@ -239,7 +239,7 @@ class StratoDeiRiquadri {
       return {
         invocazione: c ? { source: testo(c.source), title: testo(c.title), url: testo(c.url) } : null,
         // «Valuta» (#1449): il testo del campo e il numero con cui lo strato lo ritrova nella pagina.
-        valuta: campo && campo.length <= ID_MAX && testo(v.testo).trim() ? { campo, testo: testo(v.testo) } : null,
+        valuta: campo && campo.length <= ID_MAX && testo(v.testo).trim() ? { campo, testo: testo(v.testo), blocchi: v.blocchi === true } : null,
         allegati: allegatiPuliti(dati.allegati),
       };
     }
@@ -376,14 +376,19 @@ class StratoDeiRiquadri {
   }
 
   // AIUTO_ALLO_STRATO dalla pagina: l'icona Aiuto premuta di nuovo, l'Aiuto spento, dove sta il bersaglio del passo
-  // (la sua nota e il pannello da scostare), il gesto dell'utente sul passo indicato. Senza un Aiuto vivo nello strato non va da nessuna parte.
+  // (la sua nota e il pannello da scostare), il gesto dell'utente sul passo indicato, il campo valutato che cambia. Senza un Aiuto vivo nello strato non va da nessuna parte.
   comandoAiuto(sender, d) {
     const s = sender && !sender.strato ? this.strati.get(sender.wc) : null;
     const comando = String((d && d.comando) || '');
     if (!s || !s.pronta || !s.aiuto || !COMANDI_AIUTO.has(comando) || !vivo(s.vista.webContents)) return { ok: false };
-    // Il passo e la sua cornice stanno nel documento principale: un riquadro incorporato non li ha.
-    if ((comando === 'posa' || comando === 'azione') && !principaleDi(sender)) return { ok: false };
+    // Il passo, la sua cornice e i campi valutati stanno nel documento principale: un riquadro incorporato non li ha.
+    if (['posa', 'azione', 'campo'].includes(comando) && !principaleDi(sender)) return { ok: false };
     const out = { comando };
+    if (comando === 'campo') {
+      // Il campo valutato è cambiato (#1449.1): solo quale, il testo lo richiede lo strato.
+      out.id = String(d.id == null ? '' : d.id);
+      if (!/^c\d{1,9}$/.test(out.id)) return { ok: false };
+    }
     if (comando === 'chiudi') out.davvero = !!d.davvero;
     if (comando === 'posa') {
       // Il bersaglio del passo, in px della pagina: nello strato, a zoom 1, in px della vista. null: non c'è più.

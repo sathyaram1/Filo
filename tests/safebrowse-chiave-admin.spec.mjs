@@ -24,6 +24,7 @@ async function preparaAdmin(app, { dentro }) {
         globalThis.__sb679.chiavi.push(new URL(u).searchParams.get('key'));
         return risposta(true, {});
       }
+      if (u.includes('config/models')) await globalThis.__sb679.modelliFermi;
       return risposta(false, {});
     };
     await globalThis.__filoDefaults.refresh();
@@ -41,9 +42,8 @@ const cambiaPreferenza = (app) => app.evaluate(async () => {
 const chiaveDellaVerifica = (app, host) => app.evaluate(async (_e, host) => {
   const prima = globalThis.__sb679.chiavi.length;
   globalThis.SN_SAFEBROWSE.analyze(`https://${host}/`, {}, () => {});
-  for (let i = 0; i < 50 && globalThis.__sb679.chiavi.length === prima; i++) {
-    await new Promise((r) => setTimeout(r, 20));
-  }
+  // La fine della verifica, non un tempo: la richiesta può aspettare che si sappia da che rete risponde il sito.
+  await globalThis.SN_SAFEBROWSE._settled();
   return globalThis.__sb679.chiavi.length > prima ? globalThis.__sb679.chiavi.at(-1) : null;
 }, host);
 
@@ -62,7 +62,18 @@ test('accesso dell\'admin: la sua chiave arriva alle verifiche senza cambiare pr
   await app.evaluate(() => globalThis.__filoHandlers.wireSafebrowse());
   expect(await chiaveDellaVerifica(app, 'prova-679-fuori.com')).not.toBe('gsb-owner');
 
-  // Come fa l'accesso: la sessione c'è, la config condivisa si rilegge.
-  await app.evaluate(async () => { globalThis.__sb679.admin = true; await globalThis.__filoDefaults.refresh(); });
+  // Come fa l'accesso: la sessione c'è, la config condivisa si rilegge. Una lettura partita prima
+  // (quella dell'avvio) finisce dopo, e non deve portarsi via la chiave.
+  await app.evaluate(async () => {
+    const stato = globalThis.__sb679;
+    let libera;
+    stato.modelliFermi = new Promise((r) => { libera = r; });
+    const vecchia = globalThis.__filoDefaults.refresh();
+    stato.modelliFermi = null;
+    stato.admin = true;
+    await globalThis.__filoDefaults.refresh();
+    libera();
+    await vecchia;
+  });
   expect(await chiaveDellaVerifica(app, 'prova-679-dentro.com')).toBe('gsb-owner');
 });

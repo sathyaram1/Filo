@@ -80,9 +80,10 @@ function inFila(incog, voce) {
   return file[lato].fatto;
 }
 
-// Il sito da cui è arrivato il file su cui un'azione lavora (uno scaricamento, per id o percorso): l'azione se ne va con
-// le pagine di quel sito. Si chiede PRIMA di fare la cosa: rinominato, il file non ha più il percorso con cui è stato chiesto.
-function indirizzoDelFile(parametri) {
+// Da dove viene il file su cui un'azione lavora, se è scaricato (uno scaricamento, per id o percorso, o la cartella
+// Download): `url`, il sito con le cui pagine l'azione se ne va, e `nomiDi`, che il suo nome l'ha scelto altri (#3462).
+// Si chiede PRIMA di fare la cosa: rinominato, il file non ha più il percorso con cui è stato chiesto.
+function provenienzaDelFile(parametri) {
   const chiesti = [];
   const giro = (v, k, prof) => {
     if (typeof v === 'string') {
@@ -94,27 +95,36 @@ function indirizzoDelFile(parametri) {
     }
   };
   giro(parametri, '', 0);
-  if (!chiesti.length) return '';
-  try {
-    const D = require('./downloads');
-    for (const q of chiesti) { const u = D.indirizzoDi(q); if (u) return u; }
-  } catch (_) {}
-  return '';
+  let url = '';
+  let scaricato = false;
+  for (const q of chiesti) {
+    let s = null;
+    try { s = require('./downloads').scaricamentoDi(q); } catch (_) {}
+    if (s && s.url && !url) url = s.url;
+    if (s || q.id != null) scaricato = true;
+    else try { scaricato = scaricato || require('./autonomiaFonti').fileScaricato(q.percorso); } catch (_) {}
+  }
+  return { ...(url ? { url } : {}), ...(scaricato ? { nomiDi: 'scaricati' } : {}) };
 }
 
 // Un'azione di Filo con quello che le è stato chiesto e com'è andata. I segreti che Filo custodisce non arrivano sul
-// disco nemmeno qui: escono oscurati come verso i modelli. `url`: il sito del file scaricato, chiesto prima di farla.
+// disco nemmeno qui: escono oscurati come verso i modelli. `delFile`: provenienzaDelFile, chiesta prima di farla.
 // `conversazione`: il tasto dentro una risposta, che porta la chat della risposta.
-function azione(action, res, { via, chatId, fatto = '', segreti = [], incognito, url, conversazione = false } = {}) {
+function azione(action, res, { via, chatId, fatto = '', segreti = [], incognito, delFile, conversazione = false } = {}) {
   if (!action || !stringa(action.type)) return Promise.resolve(null);
   const parametri = A().parametriAzione(action);
-  const sito = stringa(url) ? url : indirizzoDelFile(parametri);
+  const esito = A().esitoAzione(res, { fatto, cambi: res && res.cambi });
+  const da = delFile || provenienzaDelFile(parametri);
+  const nomiDi = da.nomiDi || A().nomiNellAzione({
+    nome: action.type, parametri, esito, titolo: action._titolo, etichetta: action._bersaglio && action._bersaglio.etichetta,
+  });
   let campi = {
     nome: action.type,
     parametri,
-    esito: A().esitoAzione(res, { fatto, cambi: res && res.cambi }),
+    esito,
     ...(stringa(chatId) ? { chat: chatId } : {}),
-    ...(sito ? { url: sito } : {}),
+    ...(stringa(da.url) ? { url: da.url } : {}),
+    ...(nomiDi ? { nomiDi } : {}),
   };
   const G = globalThis.SN_GUARDIANO_STATICO;
   if (G && typeof G.oscuraSegreti === 'function' && segreti.length) campi = G.oscuraSegreti(campi, segreti);
@@ -129,31 +139,31 @@ function comandoSistema(richiesta, r) {
   const { cosa, ...parametri } = A().parametriAzione(q);
   const esito = { eseguita: !!(r && r.ok === true) };
   if (r && stringa(r.frase)) esito[esito.eseguita ? 'fatto' : 'errore'] = r.frase;
-  return azioneFatta(NOMI_SISTEMA[String(cosa || '').toLowerCase()] || 'COMANDO_SISTEMA', parametri, esito);
+  const nome = NOMI_SISTEMA[String(cosa || '').toLowerCase()] || 'COMANDO_SISTEMA';
+  return azioneFatta(nome, parametri, esito, { nomiDi: A().nomiNellAzione({ nome, parametri, esitoSistema: r }) });
 }
 
 // L'azione scritta dal punto che la fa, quando chat e tasti di Filo ci passano tutti e due: dentro un'azione chiesta
 // alla chat prende la sua chat e le dice che il segno c'è già.
-function azioneFatta(nome, parametri, esito, { incognito } = {}) {
+function azioneFatta(nome, parametri, esito, { incognito, nomiDi } = {}) {
   let ctx = null;
   try { ctx = require('./registroCambi').corrente(); } catch (_) {}
   for (let c = ctx; c; c = c.padre) if (c.segnoAzione) { c.segnoAzione.scritta = true; break; }
-  return annota(T().AZIONE, { nome, parametri: parametri || {}, esito }, { incognito });
+  return annota(T().AZIONE, { nome, parametri: parametri || {}, esito, ...(nomiDi ? { nomiDi } : {}) }, { incognito });
 }
 
 // L'azione scritta dal punto che fa la cosa (apre il file, gli dà un nome, instrada la scheda), chiunque ci arrivi: un
 // tasto, un avviso, Filo da sé. Dentro un'azione chiesta alla chat o all'Aiuto non scrive: la sua porta la scrive intera.
 // `daSola`: l'autore quando nessuno l'ha chiesta (il nome dato da sé a uno scaricamento), qualunque sia il contesto.
-// `chat`: la conversazione da cui è nata (se ne va con lei). `url`: il sito del file, se chi chiama l'ha chiesto prima.
+// `chat`: la conversazione da cui è nata (se ne va con lei). `delFile`: provenienzaDelFile, se chi chiama l'ha chiesta prima.
 // `via`: con `daSola`, la strada che il registro mostra (`segnalazione`: l'invio automatico F4, #2371).
 // `conversazione`: un tasto dentro una risposta della chat o dell'Aiuto, che senza `chat` non entra.
-function azioneDalPunto(nome, parametri, esito, { incognito, daSola, via, chat, url, conversazione = false } = {}) {
+function azioneDalPunto(nome, parametri, esito, { incognito, daSola, via, chat, delFile, conversazione = false } = {}) {
   let ctx = null;
   try { ctx = require('./registroCambi').corrente(); } catch (_) {}
   for (let c = ctx; c; c = c.padre) if (c.segnoAzione) return Promise.resolve(null);
   const chi = daSola ? { via: stringa(via) ? via : null, autore: daSola } : {};
-  const sito = stringa(url) ? url : indirizzoDelFile(parametri);
-  return annota(T().AZIONE, { nome, parametri: parametri || {}, esito, ...(stringa(chat) ? { chat } : {}), ...(sito ? { url: sito } : {}) },
+  return annota(T().AZIONE, { nome, parametri: parametri || {}, esito, ...(stringa(chat) ? { chat } : {}), ...(delFile || provenienzaDelFile(parametri)) },
     { incognito, conversazione, ...chi });
 }
 // L'esito di un'apertura come lo dà chi apre: `{ ok }`, o il perché no, o la domanda prima di eseguire un programma.
@@ -217,12 +227,14 @@ function timerScattato(t, { incognito } = {}) {
 }
 
 // Un avviso di Filo nella home (aggiornamento pronto, crediti finiti…). `url`: l'indirizzo da cui nasce (lo
-// scaricamento, il sito bloccato), che lo fa andare via con le pagine di quel sito.
+// scaricamento, il sito bloccato), che lo fa andare via con le pagine di quel sito. `tipo`: quello dell'avviso di finestra.
 function notifica(n, { incognito } = {}) {
   if (!n || !stringa(n.text)) return Promise.resolve(null);
+  const nomiDi = A().nomiNellAvviso(n.tipo);
   return annota(T().NOTIFICA, {
     testo: n.text, genere: stringa(n.kind) ? n.kind : undefined, notifica: stringa(n.id) ? n.id : undefined,
     url: stringa(n.url) && /^https?:\/\//i.test(n.url) ? n.url : undefined,
+    nomiDi: nomiDi || undefined,
   }, { incognito, via: null, autore: 'filo' });
 }
 
@@ -240,7 +252,7 @@ function avviso(testo, genere, { messaggio } = {}) {
 // mostrato insieme da più finestre è un avviso solo.
 const STESSO_AVVISO_MS = 3000;
 const ultimiInCornice = new Map();
-function avvisoInCornice(testo, { incognito = false, url } = {}) {
+function avvisoInCornice(testo, { incognito = false, url, tipo } = {}) {
   const t = String(testo || '').trim();
   if (!t) return Promise.resolve(null);
   const k = `${incognito ? 'i' : 'n'}|${t}`;
@@ -248,7 +260,7 @@ function avvisoInCornice(testo, { incognito = false, url } = {}) {
   for (const [x, ts] of ultimiInCornice) if (ora - ts > STESSO_AVVISO_MS) ultimiInCornice.delete(x);
   if (ultimiInCornice.has(k)) return Promise.resolve(null);
   ultimiInCornice.set(k, ora);
-  return notifica({ text: t, kind: 'finestra', url }, { incognito });
+  return notifica({ text: t, kind: 'finestra', url, tipo }, { incognito });
 }
 
 // Il computer: rete caduta o tornata, batteria sotto una soglia, Bluetooth collegato. Vale per tutte le finestre.
@@ -277,6 +289,6 @@ function attesa() {
 }
 
 module.exports = {
-  annota, azione, indirizzoDelFile, comandoSistema, azioneFatta, azioneDalPunto, fileAperto, schedaAperta, schedaChiusa, schedaDavanti, ricerca, download, timerScattato, notifica, avviso, avvisoInCornice, sistema, avvia, attesa,
+  annota, azione, provenienzaDelFile, comandoSistema, azioneFatta, azioneDalPunto, fileAperto, schedaAperta, schedaChiusa, schedaDavanti, ricerca, download, timerScattato, notifica, avviso, avvisoInCornice, sistema, avvia, attesa,
 };
 globalThis.SN_ACCADUTI = module.exports;

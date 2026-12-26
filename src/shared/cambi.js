@@ -261,6 +261,7 @@
       livello: 1,
     },
     'descriviImmagini.enabled': { nome: 'descrizione di screenshot e immagini copiate', valore: ATTIVA, livello: 1 },
+    'creaImmagini.enabled': { nome: 'creazione di immagini in chat', valore: ATTIVA, livello: 1 },
     'rifiutoModello.enabled': { nome: 'bottone sotto i rifiuti del modello', valore: ATTIVA, livello: 1 },
     'contatori.attivi': { nome: 'contatori anonimi d\'uso', valore: ATTIVI, livello: 2 },
     'avvisoCrediti.attivo': { nome: 'avviso prima che i crediti finiscano', valore: ATTIVO, livello: 1 },
@@ -406,6 +407,7 @@
     }
     const j = jollyDi(k, VOCI);
     if (j) return { ...j.def, nome: typeof j.def.nome === 'function' ? j.def.nome(j.sotto) : j.def.nome };
+    if (k.startsWith('gestione:')) return { nome: 'un\'impostazione di Gestione', livello: 2 };
     return null;
   }
   function esclusa(chiave) {
@@ -600,8 +602,9 @@
     return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
   }
   function durataDi(t) {
-    const sec = Math.round((new Date(t.endsAt).getTime() - new Date(t.startedAt).getTime()) / 1000);
-    if (!Number.isFinite(sec) || sec <= 0) return '';
+    const M = global.SN_FILO_MEMORY;
+    const sec = M && M.durataTimer ? Math.round(M.durataTimer(t) / 1000) : 0;
+    if (sec <= 0) return '';
     const T = global.SN_TIME;
     return T && T.fmtDurationLabel ? T.fmtDurationLabel(sec) : `${Math.round(sec / 60)} min`;
   }
@@ -640,6 +643,11 @@
       if (!c.prima && c.dopo) return [dom, ` sempre da ${nomePaese(c.dopo.country)}`];
       if (c.prima && !c.dopo) return [dom, `: tolta la regola su ${nomePaese(c.prima.country)}`];
       return [dom, `: da ${nomePaese(c.prima && c.prima.country)} → da ${nomePaese(c.dopo && c.dopo.country)}`];
+    }
+    // #2249 — il nome e i valori in parole li ha scritti il main col cambio: le pagine non hanno il registro di Gestione.
+    if (k.startsWith('gestione:')) {
+      const p = (t) => { const b = breve(String(t == null ? '—' : t), 40); return c.libero ? suo(b) : b; };
+      return [`Gestione, ${c.nome || 'un\'impostazione'}: `, p(c.testoPrima), ' → ', p(c.testoDopo)];
     }
     if (k.startsWith('zoom:')) {
       const p = (x) => (Number.isFinite(Number(x)) ? `${Math.round(Number(x))}%` : '?');
@@ -811,7 +819,7 @@
     const cambi = ultimo.cambi.map((c) => {
       const n = perChiave.get(c.chiave);
       if (c.segreto) return { ...c, vuotoDopo: n.vuotoDopo };
-      return { ...c, dopo: n.dopo };
+      return { ...c, dopo: n.dopo, ...('testoDopo' in n ? { testoDopo: n.testoDopo } : {}) };
     }).filter((c) => c.segreto || !uguale(c.prima, c.dopo));
     if (!cambi.length) return null;
     return { ...ultimo, cambi, agg: nuovo.ts };
@@ -830,7 +838,14 @@
     return out;
   }
   function annullabile(evento) {
-    return !!evento && Array.isArray(evento.cambi) && evento.cambi.some((c) => !c.segreto);
+    return !!evento && Array.isArray(evento.cambi) && evento.cambi.some((c) => !c.segreto && !c.senzaRitorno);
+  }
+  // Perché un cambio non si annulla: la stessa ragione nel segno accanto al messaggio, nella home e nella chat.
+  function percheNonSiAnnulla(evento) {
+    if (annullabile(evento)) return '';
+    return ((evento && evento.cambi) || []).some((c) => c.senzaRitorno)
+      ? 'Prima non c\'era nessun valore da rimettere: per cambiarlo scegline un altro'
+      : 'Il valore di prima è un segreto: Filo non lo conserva';
   }
   // Come CANCELLA_SVEGLIA: toccare più timer insieme chiede conferma.
   function livello(evento) {
@@ -907,8 +922,12 @@
         const dopo = M.nextAlarmOccurrence(voce, adesso);
         if (dopo) voce = { ...voce, endsAt: new Date(dopo).toISOString() };
       }
-      if (idx >= 0) out[idx] = { ...out[idx], ...pick(voce, CAMPI_TIMER) };
-      else out.unshift({ ...voce, ringing: false });
+      if (idx >= 0) {
+        out[idx] = { ...out[idx], ...pick(voce, CAMPI_TIMER) };
+        // La durata che «Ripeti» rilegge torna con la scadenza; un timer che non ce l'aveva la ricava di nuovo.
+        if (voce.durataMs) out[idx].durataMs = voce.durataMs;
+        else delete out[idx].durataMs;
+      } else out.unshift({ ...voce, ringing: false });
     }
     return { lista: out, saltati };
   }
@@ -962,7 +981,7 @@
     const righe = scelti.map((e) => {
       const stato = chiusi.has(e.id) ? ` (annullato da ${chiusi.get(e.id)})` : '';
       const di = e.annulla ? ` annulla ${e.annulla}:` : '';
-      const no = annullabile(e) ? '' : ' (non si annulla: il valore non è conservato)';
+      const no = annullabile(e) ? '' : ` (non si annulla: ${percheNonSiAnnulla(e)})`;
       const z = zoom.get(chiaveZoom(e));
       const altri = z && z.n > 1 ? ` (l'ultimo di ${z.n} cambi di zoom di questa pagina)` : '';
       return `- [${quando(e.agg || e.ts, adesso)} · ${provenienza(e)}] ${e.id}:${di} ${frase(e, 6)}${stato}${no}${altri}`;
@@ -1021,7 +1040,7 @@
     fondibile,
     fondi,
     annullati,
-    annullabile,
+    annullabile, percheNonSiAnnulla,
     livello,
     annulloImpostazioni,
     annulloTimer,

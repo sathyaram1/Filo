@@ -285,7 +285,7 @@
         role: isFromModel(f) ? 'model' : 'user',
         kind: 'report',
         body: text,
-        ts: f.createdAt || f._createTime || null,
+        ts: f.createdAt || null,
         // Gli allegati della segnalazione stanno nei campi PIATTI: la dashboard li mostra a parte.
         attachments: [],
       });

@@ -26,7 +26,7 @@ export function esegui(comando, argomenti, { shell = false } = {}) {
     const tieni = (pezzo) => { coda = (coda + pezzo).slice(-CODA_USCITA); };
     let figlio;
     try {
-      figlio = spawn(comando, argomenti, { shell, stdio: ['inherit', 'pipe', 'pipe'] });
+      figlio = spawn(comando, argomenti, { shell, stdio: ['inherit', 'pipe', 'pipe'], windowsHide: true });
     } catch (e) {
       fatto({ codice: 1, uscita: String(e && e.message || e) });
       return;

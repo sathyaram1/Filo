@@ -40,6 +40,8 @@ async function leggiEMigra(app) {
   if (!files.some((f) => f && Array.isArray(f.modules) && f.modules.length)) return stato;
   const migrato = P().migra(app, stato, collezione) || stato;
   await storage.set({ [CHIAVE]: { ...salvati, [app]: migrato } });
+  // Migrato da una lettura che non è della pagina: senza annuncio lei resterebbe con le regolazioni di prima.
+  annuncia(app, migrato);
   return migrato;
 }
 

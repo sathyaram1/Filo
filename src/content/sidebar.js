@@ -14,6 +14,7 @@
   // da fuori (risultati di ricerca, etichette della pagina) entra in
   // cronologia gia imbustato.
   const Esterno = global.SN_ESTERNO;
+  const Insieme = global.SN_DOMANDE_INSIEME;
   const gestoVero = (e) => !!global.SN_FILO_UI?.gestoVero(e);
 
   // Tre posti. Nello strato sopra un sito il pannello è qui e la pagina sotto: la si legge e la si tocca chiedendo al
@@ -140,8 +141,9 @@
   let continuaAperto = null;
   // Le scelte con «Continua» sotto l'ultima risposta interrotta: una risposta nuova o un gesto le spengono (#1302).
   let seguitoAperto = null;
-  // «Valuta» (#1449): il campo dell'ultima valutazione e il testo che il modello ne ha visto. Da lì la conversazione
-  // risponde col modello della chat, e le correzioni proposte si scrivono in quel campo.
+  // «Valuta» (#1449): { campo, mandato, blocchi } dell'ultima valutazione, `mandato` il testo che il modello ne ha visto.
+  // Da lì la conversazione risponde col modello della chat. È di chi chiede adesso: una risposta che arriva scrive nel
+  // campo della sua domanda (`catena` in turno), mai in questo (#1449.1).
   let valutazione = null;
   // Il documento dell'app (l'Editor) di cui parla la conversazione: cambiato a metà, il modello lo sa.
   let docConversazione = '';
@@ -166,6 +168,7 @@
     }
     // Chiuso davvero: niente parte più, e una chiamata ancora in volo non si paga fino in fondo.
     fermaLavoro();
+    Correzioni.lascia();
     Pagina.pulisci({ hover: true }).catch(() => {});
     evidenziato = null;
     togliNotaPasso();
@@ -533,20 +536,20 @@
   // «Valuta» del tasto destro su un campo (#1449): il testo intero del campo e la richiesta di giudicarlo, nella
   // conversazione aperta o in una nuova.
   // Su un sito il campo resta nella pagina e l'Aiuto nello strato ne riceve il testo e un numero per ritrovarlo.
-  function valuta({ campo, testo } = {}) {
+  function valuta({ campo, testo, blocchi = false } = {}) {
     const t = String(testo || '');
     if (!campo || !t.trim()) return;
     if (!nelloStrato && !root) {
       const id = global.SN_AIUTO_PAGINA?.campoValutato?.(campo);
-      const dati = { invocazione: { source: 'valuta' }, valuta: { campo: id, testo: t } };
-      if (id && global.SN_RIQUADRI_SOPRA?.apri('aiuto', dati, () => valutaQui(campo, t))) { facciata.attiva = true; return; }
+      const dati = { invocazione: { source: 'valuta' }, valuta: { campo: id, testo: t, blocchi } };
+      if (id && global.SN_RIQUADRI_SOPRA?.apri('aiuto', dati, () => valutaQui(campo, t, blocchi))) { facciata.attiva = true; return; }
     }
-    valutaQui(campo, t);
+    valutaQui(campo, t, blocchi);
   }
-  function valutaQui(campo, t) {
+  function valutaQui(campo, t, blocchi) {
     apri({ source: 'valuta' });
     if (!root) return;
-    valutazione = { campo, mandato: t };
+    valutazione = { campo, mandato: t, blocchi };
     contaValuta('chiesta');
     submit({ valuta: t, daGesto: true });
   }
@@ -557,36 +560,40 @@
 
   // Il campo valutato sta qui, o nella pagina sotto lo strato ({ sotto: numero }): lì lo si legge e corregge chiedendo.
   const campoSotto = (c) => !!(c && typeof c === 'object' && typeof c.sotto === 'string');
-  async function testoDelCampo(c) {
-    if (!campoSotto(c)) return global.SN_SPELLCHECK?.testoDelCampo?.(c) || '';
-    const r = await chiediSotto('campo', { id: c.sotto, cosa: 'testo' });
-    return r && typeof r.testo === 'string' ? r.testo : '';
-  }
-  async function sostituisciNelCampo(c, prima, dopo, vicinoA) {
-    if (campoSotto(c)) {
-      const r = await chiediSotto('campo', { id: c.sotto, cosa: 'sostituisci', prima, dopo, vicinoA });
-      return !r || r.sparito ? { sparito: true } : r;
-    }
-    const SC = global.SN_SPELLCHECK;
-    if (!SC || !c.isConnected) return { sparito: true };
-    return SC.sostituisciNelCampo(c, prima, dopo, vicinoA);
-  }
-  // Il pezzo che una correzione aveva tolto torna fra il testo che gli era rimasto attorno (#1449.3).
-  async function rimettiNelCampo(c, pezzo, { sx, dx }, vicinoA) {
-    if (campoSotto(c)) {
-      const r = await chiediSotto('campo', { id: c.sotto, cosa: 'rimetti', pezzo, sx, dx, vicinoA });
-      return !r || r.sparito ? { sparito: true } : r;
-    }
-    const SC = global.SN_SPELLCHECK;
-    if (!SC || !c.isConnected) return { sparito: true };
-    return SC.rimettiNelCampo(c, pezzo, sx, dx, vicinoA);
-  }
+  const Campo = global.SN_CAMPO_VALUTATO;
+  const chiediCampo = async (c, args) => {
+    const r = await chiediSotto('campo', { id: c.sotto, ...args });
+    return !r || r.sparito ? { sparito: true } : r;
+  };
+  const campi = {
+    async leggi(c) {
+      if (!campoSotto(c)) return c && c.isConnected ? { testo: Campo.testo(c), aBlocchi: Campo.aBlocchi(c) } : null;
+      const r = await chiediCampo(c, { cosa: 'testo' });
+      return typeof r.testo === 'string' ? { testo: r.testo, aBlocchi: !!r.aBlocchi } : null;
+    },
+    sostituisci: async (c, prima, dopo, vicinoA) => (campoSotto(c)
+      ? chiediCampo(c, { cosa: 'sostituisci', prima, dopo, vicinoA }) : Campo.sostituisci(c, prima, dopo, vicinoA)),
+    // Il pezzo che una correzione aveva tolto torna fra il testo che gli era rimasto attorno (#1449.3).
+    rimetti: async (c, pezzo, sx, dx, vicinoA) => (campoSotto(c)
+      ? chiediCampo(c, { cosa: 'rimetti', pezzo, sx, dx, vicinoA }) : Campo.rimetti(c, pezzo, sx, dx, vicinoA)),
+    segui(c, suCambio) {
+      if (!campoSotto(c)) return Campo.segui(c, suCambio);
+      // Il cambio lo dice la pagina col comando «campo» (dallaPagina).
+      chiediCampo(c, { cosa: 'segui' });
+      return () => { chiediSotto('campo', { id: c.sotto, cosa: 'lascia' }); };
+    },
+  };
+  const Correzioni = global.SN_CORREZIONI_VALUTA.crea({
+    campi, gestoVero: (e) => gestoVero(e), estratto, conta: contaValuta,
+    riga: (testo) => appendActionLog(testo)?.classList.add('sn-sidebar-log-intera'),
+  });
 
-  // Il testo del campo valutato, se è cambiato da quando il modello l'ha visto: la domanda dopo lo porta con sé.
-  async function testoCambiato() {
-    if (!valutazione) return null;
-    const ora = await testoDelCampo(valutazione.campo);
-    return ora.trim() && ora !== valutazione.mandato ? ora : null;
+  // Il testo del campo di `v`, se il modello non ha davanti quello di adesso: la domanda dopo lo porta con sé. `sempre`:
+  // si torna a un campo dopo averne valutato un altro.
+  async function testoCambiato(v, sempre) {
+    if (!v) return null;
+    const ora = ((await campi.leggi(v.campo)) || {}).testo || '';
+    return ora.trim() && (sempre || ora !== v.mandato) ? ora : null;
   }
 
   function estratto(testo) {
@@ -620,6 +627,7 @@
     else if (d.comando === 'chiudi') close({ davvero: !!d.davvero });
     else if (d.comando === 'posa') posaDelPasso(Number(d.id) || 0, d.rect || null);
     else if (d.comando === 'azione') suAzioneUtente(d);
+    else if (d.comando === 'campo') Correzioni.cambiato((c) => campoSotto(c) && c.sotto === String(d.id));
   }
 
   // ---------- La nota del passo, nello strato (#1509.3) ----------
@@ -1306,7 +1314,15 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     cambiato();
   }
 
-  function appendChatMessage(role, text, { nelFilo = true } = {}) {
+  // In fondo alla conversazione, o sotto la domanda di `catena` se intanto ne è arrivata un'altra (#1449.1).
+  function mettiInConv(conv, el, catena) {
+    let dopo = catena && catena.bolla && catena.bolla.isConnected ? catena.bolla.nextElementSibling : null;
+    while (dopo && !dopo.classList.contains('sn-sidebar-msg-user')) dopo = dopo.nextElementSibling;
+    conv.insertBefore(el, dopo);
+    conv.scrollTop = conv.scrollHeight;
+  }
+
+  function appendChatMessage(role, text, { nelFilo = true, catena = null } = {}) {
     if (nelFilo) nelFiloAiuto(role, text);
     const conv = convEl();
     if (!conv) return null;
@@ -1323,8 +1339,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     } else {
       msg.textContent = text;
     }
-    conv.appendChild(msg);
-    conv.scrollTop = conv.scrollHeight;
+    mettiInConv(conv, msg, catena);
     if (role === 'assistant') diciRipiego();
     return msg;
   }
@@ -1380,7 +1395,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
   // Render dei bottoni "choices" sotto un messaggio dell'assistente.
   // Click → invia il prompt come messaggio utente e disattiva tutti i bottoni
   // (un solo percorso per turno).
-  function renderChoices(afterEl, choices) {
+  // `diValuta`: la valutazione da cui nasce la risposta, a cui le sue scelte si riferiscono (#1449.1).
+  function renderChoices(afterEl, choices, diValuta = null) {
     if (!afterEl || !choices || !choices.length) return;
     const wrap = document.createElement('div');
     wrap.className = 'sn-sidebar-choices';
@@ -1396,7 +1412,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
         if (chiedeSeguito(c) && inVolo > 0) return;
         wrap.classList.add('sn-sidebar-choices-used');
         wrap.querySelectorAll('button').forEach((b) => { b.disabled = true; });
-        submit({ userMessage: c.prompt, daScelta: true });
+        submit({ userMessage: c.prompt, daScelta: true, diValuta });
       });
       wrap.appendChild(btn);
     });
@@ -1412,82 +1428,25 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     seguitoAperto = null;
   }
 
-  // Le correzioni di «Valuta» (#1449): un clic scrive la correzione nel campo valutato, un altro la toglie. Escono verso
-  // il sito, quindi passano prima dalla porta delle uscite, come il testo di un «fill» (#810).
-  async function mostraCorrezioni(afterEl, correzioni, { campo, mandato }) {
-    if (!afterEl || !campo || !correzioni.length) return;
+  // Le correzioni di «Valuta» (#1449) sotto il loro parere. Escono verso il sito, quindi passano prima dalla porta delle
+  // uscite, come il testo di un «fill» (#810).
+  async function mostraCorrezioni(afterEl, correzioni, catena) {
+    if (!afterEl || !correzioni.length) return;
     const fermi = await Promise.all(correzioni.map((c) => campoFermato(c.dopo)));
     const frase = fermi.find(Boolean);
-    if (frase) fermata(frase);
+    if (frase) fermata(frase, catena);
     const buone = correzioni.filter((_, i) => !fermi[i]);
     if (!buone.length || !afterEl.isConnected) return;
-    const wrap = document.createElement('div');
-    wrap.className = 'sn-sidebar-correzioni';
-    for (const c of buone) wrap.appendChild(bottoneCorrezione(c, campo, Math.max(0, String(mandato || '').indexOf(c.prima))));
-    afterEl.insertAdjacentElement('afterend', wrap);
-    for (let i = 0; i < buone.length; i++) contaValuta('correzione_mostrata');
+    const mostrate = await Correzioni.mostra(afterEl, buone, catena.valutazione);
+    for (let i = 0; i < mostrate; i++) contaValuta('correzione_mostrata');
     const conv = convEl();
     if (conv) conv.scrollTop = conv.scrollHeight;
-  }
-
-  function bottoneCorrezione(c, campo, vicinoA) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'sn-sidebar-correzione';
-    const pezzo = (cls, testo) => {
-      const el = document.createElement('span');
-      el.className = cls;
-      el.textContent = testo;
-      return el;
-    };
-    const riga = pezzo('sn-sidebar-correzione-riga', '');
-    riga.append(pezzo('sn-sidebar-correzione-prima', c.prima));
-    if (c.dopo) riga.append(pezzo('sn-sidebar-correzione-freccia', '→'), pezzo('sn-sidebar-correzione-dopo', c.dopo));
-    btn.appendChild(riga);
-    if (c.perche) btn.appendChild(pezzo('sn-sidebar-correzione-perche', c.perche));
-    // Dove comincia, nel testo del campo, il pezzo scritto da questo bottone; null finché non l'ha scritto. Una
-    // correzione che toglie senza scrivere tiene il pezzo tolto e il testo che gli è rimasto attorno.
-    let scritta = null;
-    let tolto = null;
-    const stato = () => {
-      btn.classList.toggle('sn-sidebar-correzione-fatta', scritta !== null);
-      btn.setAttribute('aria-pressed', scritta !== null ? 'true' : 'false');
-      btn.title = I18n.t(scritta !== null ? 'help_correzione_togli' : 'help_correzione_applica');
-    };
-    const diLa = (chiave, ...arg) => appendActionLog(I18n.t(chiave, ...arg))?.classList.add('sn-sidebar-log-intera');
-    stato();
-    // Un clic alla volta: nello strato la risposta della pagina arriva dopo, e un secondo clic scriverebbe due volte.
-    let occupato = false;
-    btn.addEventListener('click', async (e) => {
-      if (!gestoVero(e) || occupato) return;
-      occupato = true;
-      try {
-        if (scritta === null) {
-          const r = await sostituisciNelCampo(campo, c.prima, c.dopo, vicinoA);
-          if (r.sparito) { diLa('help_correzione_sparito'); return; }
-          if (r.dove === undefined) { diLa(r.manca ? 'help_correzione_manca' : 'help_correzione_ferma', estratto(c.prima)); return; }
-          scritta = r.dove;
-          tolto = c.dopo ? null : { pezzo: r.tolto || c.prima, sx: r.sx || '', dx: r.dx || '' };
-          contaValuta('correzione_accettata');
-        } else {
-          const r = c.dopo ? await sostituisciNelCampo(campo, c.dopo, c.prima, scritta)
-            : tolto ? await rimettiNelCampo(campo, tolto.pezzo, tolto, scritta) : {};
-          if (r.sparito) { diLa('help_correzione_sparito'); return; }
-          if (r.dove === undefined) { diLa('help_correzione_non_tolta', global.SN_TASTI?.etichetta?.('Ctrl+Z') || 'Ctrl+Z'); return; }
-          vicinoA = r.dove;
-          scritta = null;
-          contaValuta('correzione_tolta');
-        }
-        stato();
-      } finally { occupato = false; }
-    });
-    return btn;
   }
 
   // L'attesa di un passo (#578.1), con le regole della chat della home (patterns/il-filo-dell-attesa.md): niente frasi
   // inventate. Una rotella finché non c'è niente di vero; l'azione in corso la dice lei; il ragionamento vero scorre su
   // una riga sola e un clic lo apre per intero. Sempre testo, mai HTML: il ragionamento può ricopiare la pagina.
-  function creaAttesa() {
+  function creaAttesa(catena) {
     const conv = convEl();
     if (!conv) return null;
     const wrap = document.createElement('div');
@@ -1511,8 +1470,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     corpo.className = 'sn-sidebar-attesa-corpo';
     corpo.hidden = true;
     wrap.append(testa, corpo);
-    conv.appendChild(wrap);
-    conv.scrollTop = conv.scrollHeight;
+    mettiInConv(conv, wrap, catena);
 
     const t0 = Date.now();
     let ragionamento = '';
@@ -1567,14 +1525,13 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     };
   }
 
-  function appendActionLog(text) {
+  function appendActionLog(text, catena = null) {
     const conv = convEl();
     if (!conv) return null;
     const log = document.createElement('div');
     log.className = 'sn-sidebar-log';
     log.textContent = '· ' + text;
-    conv.appendChild(log);
-    conv.scrollTop = conv.scrollHeight;
+    mettiInConv(conv, log, catena);
     return log;
   }
 
@@ -1955,14 +1912,15 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     history.push({ role: 'user', content: PROMPTS.turnoAutomaticoAiuto({ nota: NOTA_COLLEGAMENTO, perCronologia: true }), kind: 'action' });
   }
   let fermataDetta = false;
-  function fermata(frase) {
+  function fermata(frase, catena = null) {
     logFermata(frase);
     if (fermataDetta) {
-      history.push({ role: 'user', content: PROMPTS.turnoAutomaticoAiuto({ nota: NOTA_FERMATA, perCronologia: true }), kind: 'action' });
+      Insieme.metti(history, catena && catena.domanda, { role: 'user', content: PROMPTS.turnoAutomaticoAiuto({ nota: NOTA_FERMATA, perCronologia: true }), kind: 'action' });
       return;
     }
     fermataDetta = true;
     prossimoPasso({
+      catena,
       userAction: `${NOTA_FERMATA}. Procedi ora con il JSON normale (highlight / choices / text / status) usando solo ciò che già sai`,
       preActionUrl: urlPrimaDelPasso(),
     }, 50, epoca);
@@ -2246,10 +2204,10 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
 
   // ---------- Submit / loop ----------
 
-  function buildPayload(userMessage, userAction, esterno, letta) {
+  function buildPayload(userMessage, userAction, esterno, letta, domanda) {
     const qui = paginaOra();
-    // history per l'AI: solo {role, content}, niente metadati UI.
-    const aiHistory = history.map(({ role, content, immagini, schede }) => ({
+    // history per l'AI: solo {role, content}, niente metadati UI, e niente delle altre domande in volo.
+    const aiHistory = Insieme.finoA(history, domanda).map(({ role, content, immagini, schede }) => ({
       ...(immagini && immagini.length
         ? { role, content: [
           { type: 'text', text: `${content}\n\n${PROMPTS.allegatiAiuto(immagini.length)}` },
@@ -2286,17 +2244,17 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
 
   // Il passo che non parte resta nella cronologia con la fermata, così il modello sa a che punto era anche se l'utente
   // poi scrive altro; «Continua» sta nel documento del sito, e lo preme solo un gesto vero (#592.6).
-  function fermaPassiDaSolo(nota, dati, dopoDocumenti) {
+  function fermaPassiDaSolo(nota, dati, dopoDocumenti, catena) {
     if (continuaAperto) return;
     const fermo = `Poi Filo ti ha fermato: avevi fatto ${MAX_PASSI_DA_SOLO} passi da solo di fila senza che l'utente toccasse niente, `
       + 'e il passo dopo parte solo se te lo chiede lui';
     const prima = String(nota || '').replace(/[\s.]+$/, '');
-    history.push({
+    Insieme.metti(history, catena.domanda, {
       role: 'user',
       kind: 'action',
       content: PROMPTS.turnoAutomaticoAiuto({ nota: prima ? `${prima}. ${fermo}` : fermo, dati, perCronologia: true }),
     });
-    const riga = appendActionLog('');
+    const riga = appendActionLog('', catena);
     if (!riga) return;
     riga.classList.add('sn-sidebar-log-intera', 'sn-sidebar-log-passi');
     const btn = document.createElement('button');
@@ -2308,7 +2266,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (!gestoVero(e) || btn.disabled) return;
       btn.disabled = true;
       if (continuaAperto === btn) continuaAperto = null;
-      submit({ userAction: 'l\'utente ha chiesto di proseguire da dove ti eri fermato', preActionUrl: urlPrimaDelPasso(), daGesto: true, dopoDocumenti });
+      submit({ userAction: 'l\'utente ha chiesto di proseguire da dove ti eri fermato', preActionUrl: urlPrimaDelPasso(), daGesto: true, dopoDocumenti, catena });
     });
     riga.append(`mi sono fermato dopo ${MAX_PASSI_DA_SOLO} passi fatti da solo `, btn);
     continuaAperto = btn;
@@ -2328,6 +2286,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
   const turniVivi = new Map();
   const passiInCoda = new Set();
   function lavora() { return turniVivi.size > 0 || passiInCoda.size > 0; }
+  // Un turno finito, fermato o fallito lascia la sua domanda in cronologia per quelle dopo.
+  function nonAspetta(v) { if (v.catena && v.catena.domanda) v.catena.domanda.aspetta = false; }
   function fermaLavoro() {
     epoca += 1;
     for (const t of passiInCoda) clearTimeout(t);
@@ -2335,6 +2295,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     const vivi = [...turniVivi.values()];
     turniVivi.clear();
     for (const v of vivi) {
+      nonAspetta(v);
       if (v.turno) { try { chrome.runtime.sendMessage({ type: MSG.AIUTO_FERMA, turno: v.turno }).catch(() => {}); } catch (_) {} }
       try { v.attesa?.ferma(); } catch (_) {}
     }
@@ -2420,6 +2381,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     try { await turno(op, mia, vivo); } finally {
       inVolo -= 1;
       turniVivi.delete(chiave);
+      nonAspetta(vivo);
       aggiornaTasto();
       segnaSessione();
       // Chiuso mentre pensava e niente da leggere: allora era chiuso davvero.
@@ -2427,12 +2389,20 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     }
   }
 
-  // `ripeti`: il «Riprova» di un turno fallito, il cui messaggio è già a schermo e in cronologia.
-  async function turno({ userMessage: scritto = '', immagini = [], riferimenti = [], schede = [], userAction = '', esterno = null, preActionUrl = '', daScelta = false, dopoDocumenti = false, daGesto = false, valuta = '', ripeti = false } = {}, mia = epoca, vivo = {}) {
+  // `ripeti`: il «Riprova» di un turno fallito, il cui messaggio è già a schermo e in cronologia. `diValuta`: la
+  // valutazione a cui si riferisce una scelta. `diPrima`: la catena del turno che questo prosegue.
+  async function turno({ userMessage: scritto = '', immagini = [], riferimenti = [], schede = [], userAction = '', esterno = null, preActionUrl = '', daScelta = false, dopoDocumenti = false, daGesto = false, valuta = '', ripeti = false, diValuta = null, catena: diPrima = null } = {}, mia = epoca, vivo = {}) {
     if (!root) return;
-    const opTurno = { userMessage: scritto, immagini, riferimenti, schede, userAction, esterno, preActionUrl, daScelta, dopoDocumenti, valuta };
+    // Dalla domanda all'ultimo passo che ne nasce: il campo valutato, la voce in cronologia, la bolla (#1449.1). Con due
+    // domande in volo ognuna risponde al suo posto e scrive nel suo campo.
+    const altroCampo = !!diValuta && !(valutazione && diValuta.campo === valutazione.campo);
+    if (altroCampo) valutazione = diValuta;
+    const catena = diPrima || { valutazione, domanda: null, bolla: null };
+    vivo.catena = catena;
+    const opTurno = { userMessage: scritto, immagini, riferimenti, schede, userAction, esterno, preActionUrl, daScelta, dopoDocumenti, valuta, catena };
     togliRiprova();
-    const passo = (op, ms) => prossimoPasso(op, ms, mia);
+    const passo = (op, ms) => prossimoPasso({ ...op, catena }, ms, mia);
+    const ricorda = (voce) => Insieme.metti(history, catena.domanda, voce);
     // Le sole immagini, senza testo, sono un messaggio dell'utente come un altro. Un riferimento trascinato arriva
     // al modello col suo contenuto; nella bolla resta il titolo.
     const userMessage = [scritto || (immagini.length ? PROMPTS.soloAllegatiAiuto() : ''), testoRiferimenti(riferimenti)].filter(Boolean).join('\n\n');
@@ -2443,7 +2413,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       spegniSeguito();
     } else if (++passiDaSolo > MAX_PASSI_DA_SOLO) {
       if (session) session.esito = 'tetto_passi';
-      fermaPassiDaSolo(userAction, esterno, dopoDocumenti);
+      fermaPassiDaSolo(userAction, esterno, dopoDocumenti, catena);
       return;
     } else if (session) {
       session.passiDaSolo += 1;
@@ -2455,8 +2425,15 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     if (userMessage || valuta) expand({ ai: false });
 
     // «Valuta» (#1449): il testo del campo, o quello cambiato da allora che una domanda dopo porta con sé.
-    const testoCampo = ripeti ? null : valuta || (userMessage ? await testoCambiato() : null);
+    // Con la valutazione ancora in volo il testo non è nella cronologia di questa domanda, e va ripetuto.
+    const inAttesa = !!catena.valutazione?.domanda?.aspetta;
+    const testoCampo = ripeti ? null : valuta || (userMessage ? await testoCambiato(catena.valutazione, altroCampo || inAttesa) : null);
     if (finito(mia)) return;
+    if (testoCampo !== null && !valuta) {
+      const era = catena.valutazione;
+      catena.valutazione = { ...era, mandato: testoCampo };
+      if (valutazione === era) valutazione = catena.valutazione;
+    }
     // Nell'Editor il documento viaggia intero fino al tetto (#1475), e il main lo accetta solo da una pagina di Filo.
     // Aperto un altro documento a metà conversazione, il modello lo sa prima della domanda nuova.
     const appPagina = appDellaPagina();
@@ -2464,7 +2441,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     try { letto = appPagina ? appPagina.documento() : null; } catch (_) { letto = null; }
     if (letto && letto.id) {
       if (docConversazione && letto.id !== docConversazione) {
-        history.push({ role: 'user', kind: 'action', content: PROMPTS.turnoAutomaticoAiuto({ nota: NOTA_ALTRO_DOCUMENTO, perCronologia: true }) });
+        ricorda({ role: 'user', kind: 'action', content: PROMPTS.turnoAutomaticoAiuto({ nota: NOTA_ALTRO_DOCUMENTO, perCronologia: true }) });
       }
       docConversazione = letto.id;
     }
@@ -2475,6 +2452,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       const seguito = daScelta && scritto === globalThis.SN_CHAT_ERRORS?.CHIEDI_SEGUITO;
       if (!seguito) {
         const elBolla = appendChatMessage('user', bolla, { nelFilo: false });
+        catena.bolla = elBolla;
         if (elBolla && schede.length && !valuta) global.SN_SCHEDE_IN_CHAT?.nellaBolla(elBolla, bolla, schede, global.SN_SCHEDE_IN_CHAT.azioni());
         immaginiNellaBolla(elBolla, immagini, riferimenti);
         // Nel filo le immagini non si salvano, ma il messaggio c'è e dice quante erano.
@@ -2482,14 +2460,16 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       }
       // Il messaggio entra in cronologia prima della richiesta, anche col testo del campo di «Valuta»: la richiesta lo
       // compone da lì, con le immagini, come ai turni dopo (#1717.1). Le immagini restano per i passi fatti da solo.
-      history.push({
-        role: 'user', kind: 'real',
-        content: testoCampo === null ? userMessage : PROMPTS.richiestaValuta({ testo: testoCampo, domanda: userMessage }),
+      catena.domanda = {
+        role: 'user', kind: 'real', aspetta: true,
+        content: testoCampo === null ? userMessage : PROMPTS.richiestaValuta({ testo: testoCampo, domanda: userMessage, blocchi: catena.valutazione.blocchi }),
         ...(daScelta ? { daScelta: true } : {}),
         ...(immagini.length ? { immagini: immagini.map((im) => im.dataUrl) } : {}),
         // Le schede lasciate restano col turno: i messaggi dopo ne riportano la pagina, come nella home (#2085).
         ...(schede.length && testoCampo === null ? { schede } : {}),
-      });
+      };
+      history.push(catena.domanda);
+      if (testoCampo !== null) catena.valutazione.domanda = catena.domanda;
       // Salva il messaggio raw per il "judge" lato server (vedi pathsCollector).
       // Niente userAction qui: quelli sono note di sistema, non input dell'utente.
       if (session && scritto) session.rawUserMessages.push(scritto);
@@ -2497,11 +2477,11 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     if (testoCampo !== null) {
       const tetto = global.SN_CONST.VALUTA_MAX_CARATTERI;
       if (testoCampo.length > tetto) {
-        appendActionLog(I18n.t('help_valuta_lungo', tetto.toLocaleString('it-IT', { useGrouping: true })))?.classList.add('sn-sidebar-log-intera');
+        appendActionLog(I18n.t('help_valuta_lungo', tetto.toLocaleString('it-IT', { useGrouping: true })), catena)?.classList.add('sn-sidebar-log-intera');
       }
     }
 
-    const attesa = creaAttesa();
+    const attesa = creaAttesa(catena);
     vivo.attesa = attesa;
     let assistantEl = null;
 
@@ -2512,11 +2492,10 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     if (finito(mia)) return;
     attesa?.azione('');
     ricordaPagina(letta);
-    const payload = buildPayload(userMessage, userAction, esterno, letta);
-    if (valutazione) payload.valuta = true;
+    const payload = buildPayload(userMessage, userAction, esterno, letta, catena.domanda);
+    if (catena.valutazione) payload.valuta = true;
     // #2085 — le schede lasciate nel messaggio: le legge il main, con la cornice delle pagine lette.
     if (schede.length && userMessage) payload.schede = schede;
-    if (testoCampo !== null && valutazione) valutazione.mandato = testoCampo;
     const conDocumento = () => {
       if (letto) {
         payload.documento = {
@@ -2587,7 +2566,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (parsed.kind === 'web_search') {
         if (session && session.webSearchCount >= MAX_WEB_SEARCHES_PER_SESSION) {
           attesa?.fine();
-          appendActionLog('ricerca web: limite raggiunto, ignorata');
+          appendActionLog('ricerca web: limite raggiunto, ignorata', catena);
           try { Popup?.conta?.({ misura: 'ricerca-web-tetto' }); } catch (_) {}
           passo({
             userAction: 'limite di ricerche web raggiunto per questa sessione. Rispondi ora con il JSON normale usando solo ciò che già sai (pagina, llms.txt, percorsi noti).',
@@ -2618,7 +2597,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
             logFermata(r.frase || 'non ho fatto la ricerca');
             esitoVuoto = 'la ricerca web che avevi chiesto NON è partita: la domanda conteneva un codice, una password, una chiave o dati bancari letti fuori dalla conversazione, e Filo non li lascia uscire a nessun livello. Non riprovarla in altra forma; dillo all\'utente in una riga (se vuole la fa lui a mano)';
           } else {
-            appendActionLog(`ricerca web: "${parsed.query}"`);
+            appendActionLog(`ricerca web: "${parsed.query}"`, catena);
           }
           if (r?.ok && Array.isArray(r.results) && r.results.length) {
             ricercaWeb = { query: parsed.query, provider: r.provider || '', results: r.results };
@@ -2637,7 +2616,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
         // successo qualcosa (altrimenti la chat sembra "saltare un turno").
         // La query la scrive il modello, spesso ricopiando la pagina: anche qui
         // niente a capo e niente marcature.
-        history.push({ role: 'assistant', content: `(ho richiesto una ricerca web: "${Esterno.perCanaleSistema(parsed.query)}")` });
+        ricorda({ role: 'assistant', content: `(ho richiesto una ricerca web: "${Esterno.perCanaleSistema(parsed.query)}")` });
         passo({
           userAction: note,
           esterno: ricercaWeb ? { ricercaWeb } : null,
@@ -2651,10 +2630,10 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (parsed.kind === 'documenti') {
         attesa?.fine();
         if (parsed.display) {
-          appendChatMessage('assistant', parsed.display);
-          history.push({ role: 'assistant', content: parsed.display });
+          appendChatMessage('assistant', parsed.display, { catena });
+          ricorda({ role: 'assistant', content: parsed.display });
         }
-        history.push({ role: 'assistant', content: `(ho chiesto di cercare fra i documenti dell'utente: "${Esterno.perCanaleSistema(parsed.cosa)}")` });
+        ricorda({ role: 'assistant', content: `(ho chiesto di cercare fra i documenti dell'utente: "${Esterno.perCanaleSistema(parsed.cosa)}")` });
         if (session && session.documentiCount >= MAX_DOCUMENTI_PER_SESSIONE) {
           appendActionLog('ricerca fra i documenti: limite raggiunto, ignorata');
           passo({
@@ -2670,7 +2649,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
           // Rifiutata dalla persona: l'ha fermato lei prima che finisse; non riuscita: un errore.
           if (session) session.esito = r && r.annullata ? 'chiusa_prima' : 'errore';
           if (r && r.annullata) {
-            history.push({
+            ricorda({
               role: 'user',
               kind: 'action',
               content: PROMPTS.turnoAutomaticoAiuto({ nota: 'l\'utente non ha dato l\'OK alla ricerca fra i suoi documenti: non riproporla se non te la richiede lui', perCronologia: true }),
@@ -2716,8 +2695,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
           session.executedSteps.push({ selector: `shell:${parsed.command}`, action: 'shell', retracted: false });
         }
         if (parsed.display) {
-          appendChatMessage('assistant', parsed.display);
-          history.push({ role: 'assistant', content: parsed.display });
+          appendChatMessage('assistant', parsed.display, { catena });
+          ricorda({ role: 'assistant', content: parsed.display });
         }
         // Le azioni shell non cambiano il DOM che l'agente vede, o sostituiscono la pagina: si
         // prosegue solo su status «continue» e solo se la pagina non è cambiata.
@@ -2734,8 +2713,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (parsed.kind === 'filo_action') {
         attesa?.fine();
         if (parsed.display) {
-          appendChatMessage('assistant', parsed.display);
-          history.push({ role: 'assistant', content: parsed.display });
+          appendChatMessage('assistant', parsed.display, { catena });
+          ricorda({ role: 'assistant', content: parsed.display });
         }
         await runFiloAction(parsed.filoAction);
         expand({ ai: true });
@@ -2746,8 +2725,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (parsed.kind === 'page_action') {
         attesa?.fine();
         if (parsed.display) {
-          appendChatMessage('assistant', parsed.display);
-          history.push({ role: 'assistant', content: parsed.display });
+          appendChatMessage('assistant', parsed.display, { catena });
+          ricorda({ role: 'assistant', content: parsed.display });
         }
         const ok = await runPageAction(parsed.page);
         // Se l'agente vuole concatenare passi (status:"continue") e l'azione è
@@ -2795,16 +2774,16 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
         parsed.display = globalThis.SN_CHAT_ERRORS.seguitoNelRecinto(prima ? String(prima.content || '') : '', parsed.display);
       }
       const displayText = parsed.display || (parsed.highlight ? '→ passo evidenziato sulla pagina' : (daMostrare.length ? 'Eccolo:' : (interrotta ? '…' : '(risposta vuota)')));
-      assistantEl = appendChatMessage('assistant', displayText, { nelFilo: !!parsed.display });
+      assistantEl = appendChatMessage('assistant', displayText, { nelFilo: !!parsed.display, catena });
       // Quanta parte di un documento troppo lungo ha letto, sotto la risposta (#1475).
-      if (letto && letto.tagliato && letto.nota) appendActionLog(letto.nota);
-      if (interrotta) appendActionLog(interrotta);
+      if (letto && letto.tagliato && letto.nota) appendActionLog(letto.nota, catena);
+      if (interrotta) appendActionLog(interrotta, catena);
       if (interrotta && !(parsed.choices && parsed.choices.length)) {
         parsed.choices = [{ label: 'Continua', prompt: globalThis.SN_CHAT_ERRORS.CHIEDI_SEGUITO }];
       }
 
       if (userAction && !userMessage) {
-        history.push({
+        ricorda({
           role: 'user',
           // Stessa funzione che compone il messaggio in partenza (#593): qui
           // cambia solo la coda, perché la cronologia non deve ripetere a ogni
@@ -2814,18 +2793,18 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
         });
       }
       // Con delle correzioni il modello deve ritrovare nei turni dopo quali ha proposto: gli torna la sua risposta intera.
-      const conCorrezioni = !!(valutazione && parsed.correzioni && parsed.correzioni.length);
+      const conCorrezioni = !!(catena.valutazione && parsed.correzioni && parsed.correzioni.length);
       if (valuta) contaValuta(conCorrezioni ? 'con_correzioni' : 'senza_correzioni');
       // Fermata prima del testo: al «Continua» il modello ritrova la nota, non un turno vuoto che un host rifiuta.
-      history.push({ role: 'assistant', content: conCorrezioni ? res.text : (parsed.display || res.text || interrotta) });
+      ricorda({ role: 'assistant', content: conCorrezioni ?res.text : (parsed.display || res.text || interrotta) });
 
       if (parsed.choices && parsed.choices.length) {
-        renderChoices(assistantEl, parsed.choices);
+        renderChoices(assistantEl, parsed.choices, catena.valutazione);
       }
       // Dopo le scelte: inserito subito sotto il messaggio, il documento resta sopra di loro.
       mostraFile(assistantEl, daMostrare);
       // Le correzioni stanno subito sotto il parere, sopra documento e scelte.
-      if (conCorrezioni) await mostraCorrezioni(assistantEl, parsed.correzioni, valutazione);
+      if (conCorrezioni) await mostraCorrezioni(assistantEl, parsed.correzioni, catena);
 
       // Il tooltip usa SOLO highlight.note, non il testo della chat, per non duplicare il
       // messaggio; per i fill il riquadro resta comunque (valore + Accetta).
@@ -2852,7 +2831,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
             const msg = act === 'reveal'
               ? (targetLabel ? `sezione aperta: ${targetLabel}` : 'sezione aperta')
               : (targetLabel ? `menu aperto su ${targetLabel}` : 'menu aperto');
-            appendActionLog(msg);
+            appendActionLog(msg, catena);
             if (parsed.status === 'continue') {
               // #593 — l'etichetta la scrive il sito e il selettore lo propone
               // il modello leggendo il sito: nessuno dei due è una frase di
@@ -2873,7 +2852,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
             const aiNote = act === 'reveal'
               ? `reveal rifiutato (motivo: ${result.reason}). L'elemento non è un disclosure sicuro (details/aria-expanded+aria-controls non-link non-submit). Usa "click" con highlight per chiedere conferma all'utente, oppure scegli un altro target.`
               : `hover non eseguibile (motivo: ${result.reason}). Selector non trovato o azione fallita.`;
-            appendActionLog(act === 'reveal' ? 'reveal rifiutato' : 'hover fallito');
+            appendActionLog(act === 'reveal' ? 'reveal rifiutato' : 'hover fallito', catena);
             if (session && result.reason === 'selector-not-found') session.nonTrovati += 1;
             if (parsed.status === 'continue') {
               passo({ userAction: aiNote, preActionUrl: urlPrimaDelPasso() }, 50);
@@ -2884,7 +2863,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
           const fermo = act === 'fill' ? await campoFermato(parsed.highlight.value) : '';
           if (finito(mia)) return;
           if (fermo) {
-            fermata(fermo);
+            fermata(fermo, catena);
             parsed.highlight = null;
           } else {
             // Il gesto dell'utente sul passo torna con il suo id: uno vecchio, dopo un passo nuovo, non conta.
@@ -2950,17 +2929,17 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       const errText = /context invalidated/i.test(raw)
         ? 'L\'estensione è stata ricaricata. Aggiorna la pagina (F5) per ricollegare la sidebar.'
         : (CE ? CE.sentence(err) : raw);
-      assistantEl = appendChatMessage('assistant', errText, { nelFilo: false });
+      assistantEl = appendChatMessage('assistant', errText, { nelFilo: false, catena });
       assistantEl.classList.add('sn-sidebar-msg-error');
       // La bolla d'errore la legge chi ha chiesto: si conta il tipo, mai la frase (#1461).
       try { global.SN_POPUP?.conta?.({ misura: 'errore-modello', code: String((err && (err.code || err.errorCode)) || ''), status: Number(err && err.status) || 0 }); } catch (_) {}
       // La frase nomina la pagina dove si rimedia; da un sito qualunque
       // l'utente non sa come arrivarci, quindi la strada sta qui sotto (#663). Accanto, «Riprova» (#2750): rifà lo
       // stesso turno, finché dopo l'errore non è successo altro. Dopo un'estensione ricaricata rifarlo non serve.
-      const lunghezza = history.length;
+      const lunghezza = Insieme.lunga(history, catena.domanda);
       const errEl = assistantEl;
       if (!/context invalidated/i.test(raw)) {
-        errEl._riprovaPronto = () => errEl.isConnected && !inVolo && history.length === lunghezza;
+        errEl._riprovaPronto = () => errEl.isConnected && !inVolo && Insieme.lunga(history, catena.domanda) === lunghezza;
         errEl._riprova = () => {
           if (!errEl._riprovaPronto()) return;
           const riga = errEl.nextElementSibling && errEl.nextElementSibling.classList.contains('sn-sidebar-choices') ? errEl.nextElementSibling : null;

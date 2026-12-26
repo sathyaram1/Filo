@@ -5,9 +5,10 @@
   'use strict';
   const P = global.SN_CMD_PARTI;
   const {
-    dove, assolutoDi, pezzi, JOLLY, shellPosix, opzioneLunga, valoreDuePunti, parametro, programOf, dequote, argomenti,
+    dove, assolutoDi, pezzi, JOLLY, shellPosix, opzioneLunga, programOf, dequote, argomenti,
     uniqUscita, treeUscita, gitUscita, forsePowerShell, graffe, gitScriveFile, perimetroDi, cartellaDa, nomeNorm, nomeCorto, peggiore,
-    GIT_GLOBALI_INNOCUE, TRE,
+    GIT_GLOBALI_INNOCUE, TRE, argomentiDiRete, stileDi, testiDi, letturePosix, leggiCmd, leggiPowerShell, operandiConRete, RSYNC_CON_VALORE, remoto, lettureTar,
+    leggiEstrazioni, valoriPs, nomeDi, unisci,
   } = P;
   // Da una parte caricata dopo: si cerca alla chiamata, perché classifyOne e segmentIsRead si chiamano a vicenda.
   const classifyOneDettaglio = (raw, shell, c) => P.classifyOneDettaglio(raw, shell, c);
@@ -21,15 +22,17 @@
   const SOVRASCRIVE = "sovrascrive un file che c'è già, e quello di prima si perde";
   const PUO_SOVRASCRIVERE = "può sovrascrivere dei file che ci sono già, e quello di prima si perde";
 
+  // `/dev/null`, `NUL` e lo schermo sono dispositivi: scriverci non sostituisce un file, e nel cestino non ci vanno (#3599).
+  P.eDispositivo = (p, c) => /^\/dev\/(?:null|stdout|stderr|tty)$/.test(p) || (!!c.win && /^(?:nul:?|\$null)$/i.test(p));
+
   function statoDi(p, c) {
+    if (P.eDispositivo(String(p || ''), c)) return null;
     const r = dove(String(p || ''), c);
     if (!r || typeof r !== 'object') return 'ignoto';
     let s = null;
     try { s = c.esiste(assolutoDi(r, c)); } catch (_) { s = 'ignoto'; }
     return s === 'file' || s === 'cartella' || s === null ? s : 'ignoto';
   }
-  const nomeDi = (p) => pezzi(p).pop() || '';
-  const unisci = (cartella, nome) => `${String(cartella).replace(/[\\/]+$/, '')}/${nome}`;
 
   // `sorgenti` vanno in `dest`: dentro, se è una cartella (o `inCartella`), altrimenti al suo posto.
   // I file che la copia sostituirebbe finiscono in `c.note.sostituiti`: il costo li manda prima nel cestino (#1313).
@@ -62,149 +65,63 @@
     return motivo;
   }
 
-  // Lo stile della riga: PowerShell (cp e mv sono Copy-Item e Move-Item), cmd (opzioni con la barra) o POSIX.
-  function stileDi(c) {
-    if (!c.win || shellPosix(c)) return 'posix';
-    return c.shell === 'cmd' ? 'cmd' : 'powershell';
-  }
+  // Fra più letture della stessa riga vale la più severa.
+  const laPeggiore = (motivi) => (motivi.includes(PUO_SOVRASCRIVERE) ? PUO_SOVRASCRIVERE : motivi.find(Boolean) || '');
 
-  function copiaPosix(testi, c, { forza = null } = {}) {
-    let target = null;
-    let noClobber = false;
-    let maiDentro = false;
-    let forzato = false;
-    const ops = [];
-    let fine = false;
-    for (let i = 0; i < testi.length; i++) {
-      const t = testi[i];
-      if (fine || !t.startsWith('-') || t === '-') { ops.push(t); continue; }
-      if (t === '--') { fine = true; continue; }
-      if (t.startsWith('--')) {
-        const [nome, ...v] = t.split('=');
-        if (nome === '--target-directory') target = v.length ? v.join('=') : testi[++i];
-        else if (nome === '--no-clobber' || (nome === '--update' && /^none/.test(v.join('=')))) noClobber = true;
-        else if (nome === '--no-target-directory') maiDentro = true;
-        else if (opzioneLunga(nome, 'force', 2) != null) forzato = true;
-        else if (nome === '--suffix' && !v.length) i += 1;
-        continue;
-      }
-      for (let k = 1; k < t.length; k++) {
-        const ch = t[k];
-        if (ch === 'n') noClobber = true;
-        else if (ch === 'T') maiDentro = true;
-        else if (ch === 'f') forzato = true;
-        else if (ch === 't' || ch === 'S') {
-          const valore = t.slice(k + 1) || testi[++i];
-          if (ch === 't') target = valore;
-          break;
-        }
-      }
-    }
-    if (forza && !forzato) return '';
-    if (noClobber && !forza) return '';
-    if (target != null) return ops.length ? copiaSovrascrive(ops, target, c, { inCartella: true }) : '';
-    if (ops.length < 2) return '';
-    return copiaSovrascrive(ops.slice(0, -1), ops[ops.length - 1], c, { maiDentro });
+  function copiaPosix(prog, testi, c) {
+    return laPeggiore(letturePosix(prog, testi, c).map(({ ops, target, noClobber, maiDentro, forzato, cartelle }) => {
+      if (prog === 'ln' ? !forzato : prog === 'install' ? cartelle : noClobber) return '';
+      if (target != null) return ops.length ? copiaSovrascrive(ops, target, c, { inCartella: true }) : '';
+      if (ops.length < 2) return '';
+      return copiaSovrascrive(ops.slice(0, -1), ops[ops.length - 1], c, { maiDentro });
+    }));
   }
 
   function copiaCmd(prog, testi, c) {
-    const ops = testi.filter((t) => !/^\/[-A-Za-z0-9:]+$/.test(t));
-    if (!ops.length) return '';
-    // Con un operando solo la copia arriva nella cartella di lavoro, col suo nome.
-    if (ops.length === 1) return prog === 'move' ? '' : copiaSovrascrive(ops, '.', c, { inCartella: true });
-    const sorgenti = ops.slice(0, -1).flatMap((s) => s.split('+')).filter(Boolean);
-    // xcopy legge un `*` in coda alla meta come «è un file», senza chiedere: il file è quello senza l'asterisco.
-    const dest = prog === 'xcopy' ? ops[ops.length - 1].replace(/\*$/, '') : ops[ops.length - 1];
+    const { sorgenti, dest } = leggiCmd(prog, testi);
+    if (!sorgenti.length) return '';
+    if (dest == null) return prog === 'move' ? '' : copiaSovrascrive(sorgenti, '.', c, { inCartella: true });
     // cmd copia il CONTENUTO di una cartella dentro l'altra: quali nomi, non si sa.
     if (sorgenti.some((s) => statoDi(s, c) === 'cartella') && statoDi(dest, c) === 'cartella') return PUO_SOVRASCRIVERE;
     return copiaSovrascrive(sorgenti, dest, c);
   }
 
-  // `-Path` e `-LiteralPath` le sorgenti, `-Destination` la meta; il resto con un valore cambia quali file: non si sa.
-  const PS_INTERRUTTORI = ['force', 'recurse', 'container', 'passthru', 'confirm', 'verbose', 'debug'];
   function copiaPowerShell(testi, c) {
-    const sorgenti = [];
-    let dest = null;
-    const posizionali = [];
-    for (let i = 0; i < testi.length; i++) {
-      const t = testi[i];
-      if (!/^-[A-Za-z]/.test(t)) { posizionali.push(t); continue; }
-      const legato = valoreDuePunti(t);
-      const valore = () => (legato != null ? legato : testi[++i]);
-      if (parametro(t, 'destination', 1)) dest = valore();
-      else if (parametro(t, 'literalpath', 1) || parametro(t, 'path', 1)) sorgenti.push(...String(valore() || '').split(','));
-      else if (parametro(t, 'whatif', 1)) return '';
-      else if (!PS_INTERRUTTORI.some((n) => parametro(t, n, 2))) return PUO_SOVRASCRIVERE;
-    }
-    for (const p of posizionali) {
-      if (!sorgenti.length) sorgenti.push(...p.split(','));
-      else if (dest == null) dest = p;
-      else return PUO_SOVRASCRIVERE;
-    }
+    const { sorgenti, dest, ignoto, prova } = leggiPowerShell(testi);
+    if (ignoto) return PUO_SOVRASCRIVERE;
+    if (prova) return '';
     if (!sorgenti.length) return '';
     return copiaSovrascrive(sorgenti, dest == null ? '.' : dest, c, { inCartella: dest == null });
   }
 
   // tar: crea l'archivio dato con f (sovrascrivendolo), estrae sopra i file che trova se non gli si dice di tenerli.
   function tarSovrascrive(testi, c) {
-    let modo = '';
-    let archivio = null;
-    let tiene = false;
-    let cartella = null;
-    const daLeggere = [];
-    const lettere = (s, attaccato) => {
-      for (let k = 0; k < s.length; k++) {
-        const ch = s[k];
-        if ('cxtruAd'.includes(ch) && !modo) modo = ch;
-        else if (ch === 'k' || ch === 'O') tiene = true;
-        else if (ch === 'f' || ch === 'C' || ch === 'T' || ch === 'X' || ch === 'b' || ch === 'L' || ch === 'H') {
-          const resto = attaccato ? s.slice(k + 1) : '';
-          if (resto) { if (ch === 'f') archivio = resto; if (ch === 'C') cartella = resto; return; }
-          daLeggere.push(ch);
-          if (attaccato) return;
-        }
-      }
-    };
-    for (let i = 0; i < testi.length; i++) {
-      const t = testi[i];
-      if (daLeggere.length) { const ch = daLeggere.shift(); if (ch === 'f') archivio = t; if (ch === 'C') cartella = t; continue; }
-      if (t.startsWith('--')) {
-        const [nome, ...v] = t.split('=');
-        const valore = () => (v.length ? v.join('=') : testi[++i]);
-        if (nome === '--create') modo = modo || 'c';
-        else if (nome === '--extract' || nome === '--get') modo = modo || 'x';
-        else if (nome === '--file') archivio = valore();
-        else if (nome === '--directory') cartella = valore();
-        else if (/^--(keep-old-files|skip-old-files|to-stdout|keep-newer-files)$/.test(nome)) tiene = true;
-        else if (/^--(files-from|exclude-from|blocking-factor|tape-length|use-compress-program)$/.test(nome) && !v.length) i += 1;
-        continue;
-      }
-      if (t.startsWith('-') && t.length > 1) { lettere(t.slice(1), true); continue; }
-      if (i === 0 && /^[A-Za-z]+$/.test(t)) { lettere(t, false); continue; }
-    }
-    if (modo === 'c') return archivio && archivio !== '-' ? copiaSovrascrive([], archivio, c, { maiDentro: true }) : '';
-    if (modo === 'x') return tiene ? '' : estraeDove(cartella, c);
-    return '';
+    const crea = new Set(lettureTar('tar', testi, c).filter((t) => t.modo === 'c' && t.archivio && t.archivio !== '-').map((t) => t.archivio));
+    return laPeggiore([estraeSopra('tar', testi, c), ...[...crea].map((a) => copiaSovrascrive([], a, c, { maiDentro: true }))]);
   }
+  const estraeSopra = (prog, testi, c) => laPeggiore(leggiEstrazioni(prog, testi, c).filter((e) => e.sostituisce).map((e) => estraeDove(e.dest, c)));
 
   // Estrarre in una cartella che non c'è ancora (o che nasce nello stesso comando) non sostituisce niente (#1313).
   function estraeDove(cartella, c) {
     return cartella != null && cartella !== '$ignoto' && statoDi(cartella, c) === null ? '' : PUO_SOVRASCRIVERE;
   }
 
+  // Un argomento che si sa solo lanciando vale `$ignoto`.
+  const testiNoti = (prog, raw, c) => testiDi(prog, argomenti(raw, c).slice(1).map((a) => (a.variabile || a.ignoto ? { ...a, testo: '$ignoto' } : a)), c);
+
   function sovrascrive(raw, c) {
     if (!c.esiste) return '';
     const prog = programOf(dequote(raw));
-    const testi = argomenti(raw, c).slice(1).map((a) => (a.variabile || a.ignoto ? '$ignoto' : a.testo));
+    const testi = testiNoti(prog, raw, c);
     const opzione = (re) => testi.some((t) => re.test(t));
     const stile = stileDi(c);
     switch (prog) {
       case 'cp': case 'mv': case 'copy': case 'move': case 'xcopy':
         if (stile === 'powershell') return copiaPowerShell(testi, c);
         if (stile === 'cmd') return copiaCmd(prog, testi, c);
-        return copiaPosix(testi, c);
+        return copiaPosix(prog, testi, c);
       case 'ln':
-        return copiaPosix(testi, c, { forza: true });
+        return copiaPosix(prog, testi, c);
       case 'uniq': case 'tree': case 'git': {
         const dest = { uniq: uniqUscita, tree: treeUscita, git: gitUscita }[prog](testi);
         if (dest == null) return '';
@@ -226,10 +143,8 @@
         if (ops[0] === '-') return '';
         return ops.length ? copiaSovrascrive([], /\.[^\\/]+$/.test(ops[0]) ? ops[0] : `${ops[0]}.zip`, c, { maiDentro: true }) : '';
       }
-      case 'unzip': {
-        const d = testi.indexOf('-d');
-        return opzione(/^-[A-Za-z]*o/) ? estraeDove(d >= 0 ? testi[d + 1] : null, c) : '';
-      }
+      case 'unzip':
+        return estraeSopra(prog, testi, c);
       case 'file': {
         let magia = 'magic';
         // Come la legge file: `--mag=x`, `-Cm x`, `-Cmx`; dopo `-e`, `-f`, `-F` o `-P` il resto del gruppo è il loro valore.
@@ -257,85 +172,54 @@
   // Chi scrive sopra un file senza essere una copia (#1313): scaricare con un nome, tee, dd, sort -o, le cmdlet di
   // PowerShell che scrivono o estraggono. Il livello resta 3; il costo manda nel cestino il file che c'è già.
   const nomeDaIndirizzo = (u) => String(u || '').replace(/[?#].*$/, '').split('/').slice(3).filter(Boolean).pop() || '';
-  function valoriPs(testi, conValore) {
-    const posizionali = [];
-    const opz = {};
-    for (let i = 0; i < testi.length; i++) {
-      const t = testi[i];
-      if (!/^-[A-Za-z]/.test(t)) { posizionali.push(t); continue; }
-      const nome = t.slice(1).replace(/:.*$/, '').toLowerCase();
-      const legato = valoreDuePunti(t);
-      const chiave = conValore.find((n) => n === nome || (nome.length >= 2 && n.startsWith(nome))) || nome;
-      if (conValore.includes(chiave)) opz[chiave] = legato != null ? legato : testi[++i];
-      else opz[chiave] = true;
-    }
-    return { posizionali, opz };
-  }
   // Dove scrivono curl e wget, letto in un posto solo per il cestino e per ciò che arriva da fuori (#1313):
-  // { url, file (null se nessuno: curl stampa a schermo), sostituisce (scrive sopra un file che c'è col suo nome) }.
-  // Le opzioni corte si possono attaccare (`-fsSLo f`, `-qO f`): quella che prende un valore chiude il gruppo.
-  const CURL_CON_VALORE = 'ABbCcDdEeFHKmoPQrTtUuwXxYyz';
-  const WGET_CON_VALORE = 'aABDeIiloOPQRtTUwXY';
-  const CURL_LUNGHE_CON_VALORE = /^--(?:output|output-dir|header|data(?:-binary|-raw|-ascii|-urlencode)?|json|form(?:-string)?|user|user-agent|referer|cookie|cookie-jar|request|max-time|connect-timeout|retry|retry-delay|proxy|cacert|capath|cert|key|config|write-out|range|continue-at|limit-rate|resolve|upload-file|url|dump-header|trace|trace-ascii|stderr|etag-save|etag-compare|hsts|alt-svc|max-filesize|interface|dns-servers)$/;
-  const WGET_LUNGHE_CON_VALORE = /^--(?:output-document|directory-prefix|output-file|append-output|input-file|tries|timeout|wait|user|password|header|user-agent|referer|post-data|post-file|body-data|body-file|method|load-cookies|save-cookies|execute|level|accept|reject|domains|exclude-domains|include-directories|exclude-directories|base|ca-certificate|certificate|private-key)$/;
+  // { url, file (null se nessuno: curl stampa a schermo), sostituisce (scrive sopra un file che c'è col suo nome),
+  // posti (tutto ciò che può nascere, con più indirizzi o col nome scelto dal server: come `atterraggi`, #3461) }.
+  // Le opzioni le divide argomentiDiRete (cmdOpzioniRete.js), l'elenco unico di curl e wget.
   function doveScarica(prog, testi) {
     const curl = prog === 'curl';
-    const corte = curl ? CURL_CON_VALORE : WGET_CON_VALORE;
     let file = null;
     let cartella = '';
     let remoto = false;
     let dalServer = false;
-    let url = '';
-    for (let i = 0; i < testi.length; i++) {
-      const t = String(testi[i]);
-      if (/^--/.test(t)) {
-        const [n, ...v] = t.split('=');
-        const valore = () => (v.length ? v.join('=') : testi[++i]);
-        if (curl && n === '--output') file = valore();
-        else if (curl && n === '--output-dir') cartella = valore();
-        else if (curl && n === '--url') url = url || valore();
-        else if (curl && (n === '--remote-name' || n === '--remote-name-all')) remoto = true;
-        else if (curl && n === '--remote-header-name') dalServer = true;
-        else if (!curl && n === '--output-document') file = valore();
-        else if (!curl && n === '--directory-prefix') cartella = valore();
-        else if (!curl && n === '--timestamping') remoto = true;
-        else if (!v.length && (curl ? CURL_LUNGHE_CON_VALORE : WGET_LUNGHE_CON_VALORE).test(n)) i += 1;
-        continue;
-      }
-      if (/^-[^-]/.test(t)) {
-        // wget ha opzioni di due lettere che cominciano con n (`-nc`, `-nv`, `-nd`): nessuna prende un valore.
-        if (!curl && /^-n[a-zA-Z]$/.test(t)) continue;
-        for (let k = 1; k < t.length; k++) {
-          const ch = t[k];
-          if (ch === 'O' && curl) { remoto = true; continue; }
-          if (ch === 'J' && curl) { dalServer = true; continue; }
-          if (ch === 'N' && !curl) { remoto = true; continue; }
-          if (!corte.includes(ch)) continue;
-          const valore = t.slice(k + 1) || testi[++i];
-          if (ch === 'o' && curl) file = valore;
-          else if (ch === 'O' && !curl) file = valore;
-          else if (ch === 'P' && !curl) cartella = valore;
-          break;
-        }
-        continue;
-      }
-      if (!url) url = /^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `http://${t}`;
+    // wget: i nomi li sceglie il server, un elenco o il sito percorso. argomentiDiRete non riporta `-nH` e `-nd`.
+    let nomiAltrui = !curl && testi.some((t) => /^-n[Hd]$/.test(t));
+    const urls = [];
+    const scelti = [];
+    for (const { arg: t, nome, valore } of argomentiDiRete(prog, testi)) {
+      if (t != null) { urls.push(/^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `http://${t}`); continue; }
+      if (nome === (curl ? 'output' : 'output-document')) { file = valore; scelti.push(valore); }
+      else if (nome === (curl ? 'output-dir' : 'directory-prefix')) cartella = valore;
+      else if (nome === 'url') urls.push(valore);
+      else if (nome === 'remote-name' || nome === 'remote-name-all' || nome === 'timestamping') remoto = true;
+      else if (nome === 'remote-header-name') dalServer = true;
+      else if (!curl && /^(?:content-disposition|trust-server-names|no-host-directories|no-directories|input-file)$/.test(nome)) nomiAltrui = true;
     }
-    if (!url) return { url: '', file: null, sostituisce: false };
-    // `-J` sceglie il nome dalla risposta: non si sa quale, e curl non scrive sopra un file che c'è.
-    if (curl && dalServer && file == null) return { url, file: null, sostituisce: false };
+    const url = urls[0] || '';
+    const inCartella = (f, scritto) => (cartella && !(scritto && /^[\\/~]|^[A-Za-z]:/.test(f)) ? unisci(cartella, f) : f);
+    const posti = scelti.filter((f) => f && f !== '-').map((f) => inCartella(f, true));
+    if (curl ? remoto : file == null) {
+      // wget decodifica il nome (`%2ezshenv` è `.zshenv`), curl lo tiene com'è scritto.
+      const vero = (n) => { try { return curl ? n : decodeURIComponent(n); } catch (_) { return n; } };
+      const nomi = urls.map((u) => vero(nomeDaIndirizzo(u)) || 'index.html');
+      // `-J` sceglie il nome dalla risposta, `{a,b}` e `[1-3]` li apre curl: qualunque nome nella cartella.
+      if (dalServer || nomiAltrui || (curl && nomi.some((n) => /[{[]/.test(n)))) posti.push(cartella || '.');
+      posti.push(...nomi.map((n) => inCartella(n, false)));
+    }
+    if (!url) return { url: '', file: null, sostituisce: false, posti };
+    // Con `-J` curl non scrive sopra un file che c'è.
+    if (curl && dalServer && file == null) return { url, file: null, sostituisce: false, posti };
     const nome = file != null ? file : (remoto || !curl) ? (nomeDaIndirizzo(url) || 'index.html') : '';
-    if (!nome || nome === '-') return { url, file: null, sostituisce: false };
-    const dentroCartella = cartella && (file == null || !/^[\\/~]|^[A-Za-z]:/.test(nome));
+    if (!nome || nome === '-') return { url, file: null, sostituisce: false, posti };
     // wget senza -O, -N non sostituisce: un nome che c'è diventa `nome.1`.
-    return { url, file: dentroCartella ? unisci(cartella, nome) : nome, sostituisce: file != null || remoto };
+    return { url, file: inCartella(nome, file != null), sostituisce: file != null || remoto, posti };
   }
   P.doveScarica = (prog, testi) => doveScarica(prog, testi);
 
   function scriveSopra(raw, c) {
     if (!c.esiste) return '';
     const prog = programOf(dequote(raw));
-    const testi = argomenti(raw, c).slice(1).map((a) => (a.variabile || a.ignoto ? '$ignoto' : a.testo));
+    const testi = testiNoti(prog, raw, c);
     const meta = (p) => (p ? copiaSovrascrive([], p, c, { maiDentro: true }) : '');
     const stile = stileDi(c);
     if (prog === 'curl' || prog === 'wget') {
@@ -361,10 +245,7 @@
       }
       return '';
     }
-    if (prog === '7z' || prog === '7za' || prog === '7zz') {
-      const o = testi.find((t) => /^-o./.test(t));
-      return /^[xe]$/i.test(testi[0] || '') && testi.some((t) => /^-(?:y|aoa)$/i.test(t)) ? estraeDove(o ? o.slice(2) : null, c) : '';
-    }
+    if (prog === '7z' || prog === '7za' || prog === '7zz' || (prog === 'expand-archive' && stile === 'powershell')) return estraeSopra(prog, testi, c);
     // Svuotare un file (`truncate -s 0 f`): il contenuto di prima si perde come sovrascrivendolo.
     if (prog === 'truncate') {
       const files = [];
@@ -377,17 +258,11 @@
       return motivo;
     }
     // install e rsync fra due posti del disco copiano come cp; rsync verso un altro computer non tocca file di qui.
-    if (prog === 'install' || prog === 'rsync') {
-      const ops = [];
-      for (let i = 0; i < testi.length; i++) {
-        const t = testi[i];
-        if (prog === 'install' && /^-[mogSt]$/.test(t)) { if (t === '-t') return ops.length ? '' : PUO_SOVRASCRIVERE; i += 1; continue; }
-        if (prog === 'install' && t === '-d') return '';
-        if (prog === 'rsync' && /^-[ef]$|^--(?:rsh|filter|exclude|include|exclude-from|include-from|files-from|backup-dir|suffix|partial-dir|temp-dir|chmod|chown|password-file|port|rsync-path|log-file)$/.test(t)) { i += 1; continue; }
-        if (!t.startsWith('-')) ops.push(t);
-      }
-      if (ops.length < 2 || ops.some((t) => /^(?:[\w.-]+@)?[\w.-]+:/.test(t) && !/^[A-Za-z]:(?:[\\/]|$)/.test(t))) return '';
-      if (prog === 'rsync' && testi.some((t) => /^--(?:ignore-existing|backup)$|^-[A-Za-z]*b/.test(t))) return '';
+    if (prog === 'install') return copiaPosix(prog, testi, c);
+    if (prog === 'rsync') {
+      const ops = operandiConRete(testi, RSYNC_CON_VALORE);
+      if (ops.length < 2 || ops.some(remoto)) return '';
+      if (testi.some((t) => /^--(?:ignore-existing|backup)$|^-[A-Za-z]*b/.test(t))) return '';
       return copiaSovrascrive(ops.slice(0, -1), ops[ops.length - 1], c);
     }
     // Gli scaricamenti di Windows su un file col suo nome: certutil con -f, bitsadmin.
@@ -430,15 +305,6 @@
       case 'invoke-webrequest': case 'iwr': case 'invoke-restmethod': case 'irm': {
         const { opz } = valoriPs(testi, ['outfile', 'uri', 'method', 'body', 'infile', 'headers', 'contenttype', 'useragent', 'proxy', 'credential', 'timeoutsec', 'maximumredirection', 'websession', 'sessionvariable']);
         return typeof opz.outfile === 'string' ? meta(opz.outfile) : '';
-      }
-      case 'expand-archive': {
-        if (!testi.some((t) => /^-force$/i.test(t))) return '';
-        const { posizionali, opz } = valoriPs(testi, ['path', 'literalpath', 'destinationpath']);
-        const archivio = opz.path || opz.literalpath || posizionali[0];
-        // Senza destinazione Expand-Archive estrae in una cartella col nome dell'archivio.
-        const dest = opz.destinationpath || (opz.path || opz.literalpath ? posizionali[0] : posizionali[1])
-          || (archivio && archivio !== '$ignoto' ? nomeDi(archivio).replace(/\.zip$/i, '') : null);
-        return estraeDove(dest || null, c);
       }
       case 'compress-archive': {
         const { posizionali, opz } = valoriPs(testi, ['path', 'literalpath', 'destinationpath', 'compressionlevel']);
@@ -622,5 +488,22 @@
     return c.cwd.rete ? 'R' : `${c.cwd.radice}/${c.cwd.segs.join('/')}`;
   }
 
-  Object.assign(P, { classifyOneLetto, classifyOneDet, spostati, chiaveCwd, SOVRASCRIVE, PUO_SOVRASCRIVERE });
+  // Dove può stare la riga dopo un `cd`: nella cartella nuova, o nella vecchia se il `cd` fallisce. `cdFallito` segna la
+  // vecchia dove il pezzo dopo non può partire: con `&&`, o se la cartella nuova c'è (#3461). Vale per il solo costo.
+  function dopoIlCd(raw, cands, soloE) {
+    const visti = new Map();
+    for (const x of cands) {
+      const nuovo = spostati(raw, x);
+      // `cd D:\x` in cmd riesce e lascia dov'era: cambia solo la cartella di quell'altro disco.
+      const altroDisco = stileDi(x) === 'cmd' && !(nuovo.cwd && x.cwd && nuovo.cwd.radice === x.cwd.radice);
+      const riesce = !altroDisco && (soloE || (nuovo.cwd && nuovo.cwd.segs && cartellaVera(nuovo)));
+      const metti = (k) => { const id = chiaveCwd(k); const gia = visti.get(id); if (!gia || gia.cdFallito) visti.set(id, k); };
+      metti(riesce ? { ...x, cdFallito: true } : x);
+      metti(nuovo);
+    }
+    return [...visti.values()];
+  }
+  const cartellaVera = (c) => { try { return !!c.esiste && c.esiste(assolutoDi(c.cwd, c)) === 'cartella'; } catch (_) { return false; } };
+
+  Object.assign(P, { classifyOneLetto, classifyOneDet, spostati, dopoIlCd, chiaveCwd, puoEssere, SOVRASCRIVE, PUO_SOVRASCRIVERE });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

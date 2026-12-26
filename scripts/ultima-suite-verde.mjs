@@ -175,10 +175,10 @@ export const CAMPI_LAVORO = ['name', 'conclusion'];
 const SOLO_CORSE = `{workflow_runs: [(.workflow_runs // [])[] | {${CAMPI_CORSA.join(', ')}}]}`;
 const SOLO_LAVORI = `{jobs: [(.jobs // [])[] | {${CAMPI_LAVORO.join(', ')}}]}`;
 
-const git = (...a) => execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const git = (...a) => execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }).trim();
 const gitForse = (...a) => { try { return git(...a); } catch { return ''; } };
 const ghApi = (percorso, jq = '') => JSON.parse(execFileSync('gh', ['api', percorso, ...(jq ? ['--jq', jq] : [])], {
-  encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: GH_TETTO_BYTE,
+  encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: GH_TETTO_BYTE, windowsHide: true,
 }));
 const eAntenato = (a, b) => { try { git('merge-base', '--is-ancestor', a, b); return true; } catch { return false; } };
 // Le fusioni su main, non i commit dei rami fusi; il commit del numero di versione non è codice.

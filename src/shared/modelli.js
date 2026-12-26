@@ -218,10 +218,10 @@
   // server incorpora: qui si riprende col suo nome, per il resto del file e per chi la legge da SN_CONST.
   const {
     DEFAULT_EXCLUDED_PROVIDERS, normalizeProviderName, isProviderExcluded, matchesProviderBase, PRODUCER_ONLY_MODELS,
-    producerOnlyRule, servedPolicyViolation, NARROW_MODEL_PRODUCERS, PRODUCER_DIRECT_PROVIDERS, OPEN_WEIGHT_MODEL_FAMILIES,
+    producerOnlyRule, servedPolicyViolation, NARROW_MODEL_PRODUCERS, narrowModelRule, PRODUCER_DIRECT_PROVIDERS, OPEN_WEIGHT_MODEL_FAMILIES,
     idDiCatalogo, registraCatalogoPesi, registraCaricatoreCatalogo, aggiornaCatalogoPesi, isOpenWeightsModelId,
     isOpenWeightsEntry, creditsAllowModel, creditsAllowModelLetto, hostPolicyViolation, zdrCatalogFrom, isZdrHost,
-    ritenzioneZeroRichiesta, hostSenzaRitenzione, giudizioCambioModello,
+    ritenzioneZeroRichiesta, hostSenzaRitenzione, giudizioCambioModello, imageProducerRule, QUALITA_IMMAGINI,
   } = POLITICA;
 
   // Perché ogni voce di serie è nella lista: la pagina «Modelli predefiniti» lo
@@ -264,8 +264,7 @@
   // ([{ name, slug }] dello smistatore) un produttore che non ospita niente non ha niente da escludere. PURA.
   function unexcludedProducer(modelId, excluded, catalog) {
     const p = modelProducer(modelId);
-    if (!p || producerOnlyRule(modelId)) return '';
-    if (NARROW_MODEL_PRODUCERS.some((r) => r.prefix === p.slug + '/')) return '';
+    if (!p || producerOnlyRule(modelId) || narrowModelRule(modelId)) return '';
     const list = Array.isArray(excluded) ? excluded : [];
     const compatti = [compactProviderName(p.slug), compactProviderName(p.nome)];
     const escluso = (nome) => !!normalizeProviderName(nome) && (isProviderExcluded(nome, list)
@@ -429,13 +428,13 @@
   // non sono nella lista base (la politica ammette i suoi modelli): qui ci finiscono
   // perché il punto dell'interruttore è poter rifiutare anche quella scelta.
   // I produttori dei «modelli stretti» ammessi dalla politica stanno qui per lo
-  // stesso motivo: pesi chiusi comprati dal produttore, l'interruttore li spegne.
+  // stesso motivo: si comprano dal produttore, l'interruttore li spegne.
   const OPEN_WEIGHTS_EXTRA_EXCLUDED = [...PRODUCER_ONLY_MODELS.flatMap((r) => r.hosts), ...NARROW_MODEL_PRODUCERS.map((r) => r.nome)];
 
 
   // Pesi, ingressi e uscite che una voce dichiara valgono per il modello con cui sono stati scritti: chi cambia il
   // modello di una riga non se li porta dietro (#830). PURA.
-  const DICHIARAZIONI_DEL_MODELLO = ['weights', 'inputs', 'outputs'];
+  const DICHIARAZIONI_DEL_MODELLO = ['weights', 'inputs', 'outputs', 'quality'];
   const stessoModello = (a, b) => idDiCatalogo(a) !== '' && idDiCatalogo(a) === idDiCatalogo(b);
   function dichiarazioniPerModello(voce, model) {
     const out = {};
@@ -815,6 +814,12 @@
     return REASONING_LEVELS.includes(s) ? s : null;
   }
 
+  // La qualità di una voce che disegna (#3497): null = la decide il produttore. PURA.
+  function normalizeQuality(v) {
+    const s = String(v == null ? '' : v).toLowerCase().trim();
+    return s && s !== 'auto' && QUALITA_IMMAGINI.includes(s) ? s : null;
+  }
+
   // Ordinamento degli host scelto per una voce del registry. 'auto' (o assente, o
   // un valore ignoto) = nessuna scelta propria: vale quello globale della config.
   const PROVIDER_SORTS = POLITICA.ORDINI_FORNITORI;
@@ -835,6 +840,7 @@
     const uguale = (a, b) => String(a == null ? '' : a) === String(b == null ? '' : b);
     return uguale(misura.model, v.model)
       && uguale(normalizeReasoning(misura.reasoning), normalizeReasoning(v.reasoning))
+      && uguale(normalizeQuality(misura.quality), normalizeQuality(v.quality))
       && uguale(normalizeProviderSort(misura.sort), normalizeProviderSort(v.sort));
   }
 
@@ -884,6 +890,8 @@
         const attempt = { provider, apiKey, model: concrete };
         if (reasoning) attempt.reasoning = reasoning;
         if (sort) attempt.sort = sort;
+        const quality = normalizeQuality(entry && entry.quality);
+        if (quality) attempt.quality = quality;
         if (entry && typeof entry.weights === 'string' && entry.weights.trim()) attempt.weights = entry.weights.trim().toLowerCase();
         out.push(attempt);
       }
@@ -960,9 +968,9 @@
     normalizeProviderSort, misuraValePer, ordinamentoEffettivo, ordinamentoPerUtente, registroSenzaOrdinamento,
     buildModelAttempts, DEFAULT_PROVIDER, PROVIDER_ORDER, modelProvidersWithKey, canServeAction, CON_RIPIEGO_CHAT,
     funzioneDelModello, whyCannotServe, DEFAULT_EXCLUDED_PROVIDERS, normalizeProviderName, isProviderExcluded, PRODUCER_ONLY_MODELS, producerOnlyRule,
-    servedPolicyViolation, NARROW_MODEL_PRODUCERS, PRODUCER_DIRECT_PROVIDERS, OPEN_WEIGHT_MODEL_FAMILIES,
+    servedPolicyViolation, NARROW_MODEL_PRODUCERS, narrowModelRule, PRODUCER_DIRECT_PROVIDERS, OPEN_WEIGHT_MODEL_FAMILIES,
     registraCatalogoPesi, registraCaricatoreCatalogo, aggiornaCatalogoPesi, isOpenWeightsModelId, isOpenWeightsEntry,
-    creditsAllowModel, creditsAllowModelLetto,
+    creditsAllowModel, creditsAllowModelLetto, imageProducerRule, QUALITA_IMMAGINI, normalizeQuality,
   };
   }
 

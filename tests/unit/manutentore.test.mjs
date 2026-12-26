@@ -868,6 +868,29 @@ test('priorità di adesso ignota: niente scrittura sotto la 3; alzare a 3 resta 
   assert.deepEqual(s.corpi.filter((c) => c.op === 'priorita').map((c) => c.dati), [{ numero: '1994', priorita: 3 }, { numero: '812', priorita: 1 }]);
 });
 
+// #3405: la scheda di un feedback senza il campo dice `prioritaMaiScritta`; il controllo la rifiutava come ignota.
+test('una priorità mai scritta si assegna e si archivia; una presente ma illeggibile no', async (t) => {
+  const mai = (num) => schedaServer(num, null, { prioritaMaiScritta: true });
+  const s = serverFinto(t, {
+    schede: [200, { ok: true, schede: [mai(3271), schedaServer(1996, null), mai(3290), schedaServer(700, 1)] }],
+    leggi: (b) => [200, { ok: true, scheda: String(b.dati.numero) === '3314' ? mai(3314) : schedaServer(b.dati.numero, null) }],
+    priorita: (b) => [200, { ok: true, numero: b.dati.numero, da: 0, a: b.dati.priorita }],
+    archivia: (b) => [200, { ok: true, numero: b.dati.numero, doppioneDi: b.dati.doppioneDi }],
+  });
+  assert.equal(await M.main(['priorita', '3271', '1'], CHIAVE), 0, s.err.join('\n'));
+  assert.equal(await M.main(['priorita', '3271', '0'], CHIAVE), 0);
+  assert.equal(await M.main(['priorita', '3314', '2'], CHIAVE), 0, 'anche quando il segno arriva dalla lettura del feedback');
+  assert.equal(await M.main(['priorita', '1996', '1'], CHIAVE), 1, 'illeggibile resta ignota');
+  assert.match(s.err.join('\n'), /#1996: non so la priorità di adesso/);
+  assert.equal(await M.main(['archivia', '3290', '700'], CHIAVE), 0);
+  assert.equal(await M.main(['archivia', '1996', '700'], CHIAVE), 1);
+  assert.deepEqual(s.corpi.filter((c) => c.op === 'priorita').map((c) => c.dati),
+    [{ numero: '3271', priorita: 1 }, { numero: '3271', priorita: 0 }, { numero: '3314', priorita: 2 }]);
+  assert.deepEqual(s.corpi.filter((c) => c.op === 'archivia').map((c) => c.dati), [{ numero: '3290', doppioneDi: '700' }]);
+  assert.equal(M.controlloPriorita(null, 1, { maiScritta: true }).ok, true);
+  assert.equal(M.controlloPriorita('FENC1:rotto', 1, { maiScritta: true }).ok, false, 'un valore presente non è mai scritto');
+});
+
 test('schede illeggibili: la priorità non scende alla cieca', async (t) => {
   const s = serverFinto(t, { schede: [500, { ok: false, errore: 'interno' }], priorita: [200, { ok: true, numero: '812', da: 3, a: 1 }] });
   assert.equal(await M.main(['priorita', '812', '1'], CHIAVE), 1);
@@ -1242,6 +1265,15 @@ test('l\'indicazione a secco vale per ogni accensione e la decisione a secco non
   const spec = readFileSync(risolvi(RADICE, 'docs/SPEC-MANUTENTORE.md'), 'utf8').replace(/\s+/g, ' ');
   assert.doesNotMatch(spec, /censimento delle schede parte da lui/);
   assert.match(spec, /\*\*A secco\.\*\*.*nessuna accensione \(mattino, battito, sveglia\) cambia il lavoro/);
+});
+
+// #3431: coi giudici fermi il server sveglia subito; che lo faccia lo prova functions/test/allarme-chiave-3431.test.js.
+test('il ruolo mette la chiave dei modelli fra i segnali che svegliano subito, non fra quelli che aspettano la raccolta', () => {
+  const ruolo = RUOLO.replace(/\s+/g, ' ');
+  const raccolta = /e dopo la loro raccolta ([^.]*)\./.exec(ruolo);
+  assert.ok(raccolta, 'la frase dei segnali raccolti non c\'è più');
+  assert.deepEqual(raccolta[1].match(/`[a-z_]+`/g), ['`fermo_owner`', '`costi`', '`rilettura`']);
+  assert.ok(ruolo.slice(0, raccolta.index).includes('la chiave dei modelli che rifiuta per soldi (`chiave_modelli`)'));
 });
 
 // #3043 (SPEC-FILA § 3.8): dal ruolo escono le regole dell'ordine; restano la fila fra 150 e 200, i giri, la migrazione.

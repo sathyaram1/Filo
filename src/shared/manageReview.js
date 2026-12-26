@@ -24,7 +24,7 @@
     design:     { label: 'Design',       color: '#2e9e5b', severity: 1 },
   };
 
-  // Panel atteso: 3 fissi + 1 dinamico; il numero esatto sta in `pipeline.expectedJudges`.
+  // Il panel di prima di `pipeline.expectedJudges`: 3 fissi + 1 dinamico, senza il giudice di design.
   // Per lo storico vale questo default: meno verdetti del previsto = un giudice è saltato.
   const DEFAULT_PANEL_SIZE = 4;
   function panelSize(p) {
@@ -470,6 +470,21 @@
     return verdicts.length > 0 && verdicts.length >= panelSize(p);
   }
 
+  function testiDiDesign(v) { return DOM().testoDelDesign(v); }
+
+  // Se è un'emergenza lo decide la regola del server, che lo scrive in `riconosciuta`; senza, vale il guasto dichiarato.
+  function testoEmergenza(v) {
+    const e = v && v.emergenza;
+    if (!e || !(e.riconosciuta === undefined ? e.isCritical === true : e.riconosciuta === true)) return '';
+    const motivo = String(e.motivoRischio || '').trim();
+    return `Per il giudice è un'emergenza${motivo ? `: ${motivo}` : '.'}`;
+  }
+
+  /** Tutto ciò che un giudice ha detto, nell'ordine in cui conta per chi decide. '' se non ha detto niente. PURA. */
+  function dettoDelGiudice(v, separatore = '\n\n') {
+    return [testoEmergenza(v), testiDiDesign(v), String((v && v.reasoning) || '').trim()].filter(Boolean).join(separatore);
+  }
+
   // I pallini dicono COSA hanno votato i giudici, questa frase PERCHÉ il feedback è in quello
   // stato: non sempre coincidono. → { text, color } o null se non c'è niente da spiegare.
   function judgesNote(fb) {
@@ -711,15 +726,26 @@
     return m;
   }
 
-  // Un originale assorbito in un pacchetto (#2270): archiviato col rimando `unitoIn`, o chiuso dalla fusione del
-  // pacchetto. Il suo lavoro è il pacchetto: esce da liste e conteggi, e si apre dalla scheda del pacchetto. PURA.
-  function assorbito(fb) {
+  function ATT() {
+    if (!global.SN_FB_ATTESE && typeof require === 'function') require('./feedbackAttese.js');
+    const A = global.SN_FB_ATTESE;
+    if (!A) throw new Error('SN_FB_ATTESE mancante: carica shared/feedbackAttese.js prima di manageReview.js');
+    return A;
+  }
+  const perIdDi = (tutti) => (tutti instanceof Map ? tutti
+    : new Map((Array.isArray(tutti) ? tutti : []).filter((f) => f && f._id).map((f) => [String(f._id), f])));
+
+  // Un originale assorbito in un pacchetto (#2270): la regola è SN_FB_ATTESE.assorbito, sugli stati normalizzati; il
+  // pacchetto si cerca in `tutti` (l'elenco, o l'indice per id). Esce da liste e conteggi e si apre dal pacchetto. PURA.
+  function assorbito(fb, tutti) {
     if (!fb || typeof fb.unitoIn !== 'string' || !fb.unitoIn.trim()) return false;
-    const { status } = normalizeStatus(fb);
-    return status === 'archived' || status === 'done';
+    const p = perIdDi(tutti).get(fb.unitoIn.trim());
+    const stato = (x) => normalizeStatus(x).status;
+    return ATT().assorbito({ _id: fb._id, unitoIn: fb.unitoIn, status: stato(fb) },
+      p ? { _id: p._id, unisce: p.unisce, status: stato(p), resolvedInVersion: p.resolvedInVersion } : null);
   }
   // La scheda in cui una riga si elenca e si conta: quella di manageTabFor, nessuna per un assorbito.
-  const schedaInElenco = (fb, opts) => (assorbito(fb) ? null : manageTabFor(fb, opts));
+  const schedaInElenco = (fb, opts, perId) => (assorbito(fb, perId) ? null : manageTabFor(fb, opts));
 
   /**
    * Gli originali che il pacchetto `fb` ha assorbito, nell'ordine di `unisce`, con quello che la scheda ne sa:
@@ -1172,7 +1198,8 @@
   // `opts.releasedVersion` (DB3) è passato a manageTabFor per il gate "Risolti"; `opts.soloNonFidate` è il filtro
   // della fiducia, `opts.livelli` quello dei Ricevuti.
   function listForManageTab(feedbacks, tab, opts) {
-    const items = filtraFiducia((feedbacks || []).filter((f) => schedaInElenco(f, opts) === tab), opts && opts.soloNonFidate);
+    const perId = perIdDi(feedbacks);
+    const items = filtraFiducia((feedbacks || []).filter((f) => schedaInElenco(f, opts, perId) === tab), opts && opts.soloNonFidate);
     if (tab === 'inbox') return sortReview(filtraLivelli(items, opts && opts.livelli, opts));
     // Aspettano (#3114): dal fermo più vecchio; senza istante in fondo.
     if (tab === 'waiting') {
@@ -1209,8 +1236,9 @@
   function listArchiveTab(feedbacks, opts) {
     const starredOnly = !!(opts && opts.starredOnly);
     const confirmedOnly = !!(opts && opts.confirmedOnly);
+    const perId = perIdDi(feedbacks);
     let items = filtraFiducia((feedbacks || []).filter((f) =>
-      starredOnly ? isStarred(f) : schedaInElenco(f, opts) === 'archived'), opts && opts.soloNonFidate);
+      starredOnly ? isStarred(f) : schedaInElenco(f, opts, perId) === 'archived'), opts && opts.soloNonFidate);
     if (confirmedOnly) {
       items = items.filter((f) => String(normalizeStatus(f).status).endsWith('_confirmed'));
     }
@@ -1229,8 +1257,9 @@
     const list = feedbacks || [];
     const counts = { inbox: 0, queue: 0, waiting: 0, resolved: 0, archived: 0 };
     const inbox = [];
+    const perId = perIdDi(list);
     for (const f of filtraFiducia(list, opts && opts.soloNonFidate)) {
-      const tab = schedaInElenco(f, opts);
+      const tab = schedaInElenco(f, opts, perId);
       if (tab === 'inbox') inbox.push(f);
       else if (tab === 'queue' || tab === 'waiting' || tab === 'resolved') counts[tab]++;
     }
@@ -1289,6 +1318,8 @@
     switch (errorKind) {
       case 'credit':
         return 'Il credito OpenRouter della chiave dei giudici è esaurito: ricaricalo per far girare i giudici.';
+      case 'key_limit':
+        return 'La chiave dei giudici ha raggiunto il suo tetto di spesa: alzalo su OpenRouter per far girare i giudici.';
       case 'auth':
         return 'La chiave OpenRouter dei giudici è assente o non valida: reimpostala in Automazioni, fra i Modelli di supporto.';
       case 'rate_limit':
@@ -2284,6 +2315,7 @@
     azione_vietata: 'azione che una domanda non può chiedere',
     smistamento_non_valido: 'smistamento di una domanda scritto male',
     smistamento_chiuso: 'smistamento di una domanda che non è più sua',
+    smistamento_prima_il_manutentore: 'domanda per te che spettava al manutentore',
     fuori_ambito: 'operazione fuori da ciò che il biglietto permette',
     fuori_ambiente: 'testo riservato chiesto fuori dall’ambiente riservato',
     fuori_riservati: 'testi riservati chiesti fuori dall’ambiente dei riservati',
@@ -2548,7 +2580,7 @@
     isLocalOnly, inAttesaFusioneServer, attesaServer, restaLocale, sbloccoFermo, isLocalApproved, isPrivateLocalWork, fraseAttesa, isProvenLocalSender, judgesSkippedText, immaginiNonViste,
     isRicevutiStatus, chiedeFiduciaPerLaCoda, localApprovalCheck, localSignCheck, localSenderCheck, praticaChiusa,
     segnaliDeiGiudici, segnalatoComeAttacco, giudizioPerLettura,
-    panelComplete, judgesNote, reasonText, isRitirato,
+    panelComplete, judgesNote, testiDiDesign, dettoDelGiudice, reasonText, isRitirato,
     statusUnreadable, valueUnreadable, sectionsReliable, QUOTA_ILLEGGIBILI, saltoAuditOfferto, publicStateLabel, PUBLIC_STATE_HINT,
     ownerActions, ownerActionFor, fidatoEInCoda, ownerActionAllowsStatus, stateBadge,
     classifyReevalResult, reevalErrorHint, REEVAL_WASTE_LIMIT,

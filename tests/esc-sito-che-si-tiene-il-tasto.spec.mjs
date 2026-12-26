@@ -2,7 +2,7 @@
 // il menu restava aperto e a schermo intero la modalità se ne andava. Regola: patterns/esc-chiude-prima-il-riquadro-aperto-poi-la-modalita.md.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { menuAperto } from './helpers/menuContestuale.mjs';
+import { menuAperto, menuDi } from './helpers/menuContestuale.mjs';
 import { premiNellaBarra } from './helpers/barra.mjs';
 
 // Il gestore sta nella testa del documento, il primo script della pagina: prima di così un sito non può arrivare.
@@ -282,7 +282,8 @@ test('pagina che si riscrive e ferma l\'Esc, a finestra normale: il riquadro del
 test('pagina che si riscrive e ferma l\'Esc, menu chiuso col clic fuori: l\'Esc dopo è del sito, subito (#1715.2)', async ({ app, openTab, testServer }) => {
   const page = await riscrittaPronta(openTab, testServer);
   await apriMenu(page);
-  await page.mouse.click(600, 600);
+  // Il clic fuori cade sullo strato del menu, che copre la scheda (#1052).
+  await menuDi(page).mouse.click(600, 600);
   await expect.poll(() => menuAperto(page), { timeout: 3000 }).toBe(false);
   await new Promise((r) => setTimeout(r, 600));
   await page.evaluate(() => { window.__tasti.length = 0; });

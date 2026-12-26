@@ -45,7 +45,7 @@ export function corsaVerdeDi(runs, commit) {
     && (!r.status || r.status === 'completed')) || null;
 }
 
-const sh = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }).trim();
+const sh = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024, windowsHide: true }).trim();
 
 async function main() {
   const opt = leggiArgomenti(process.argv.slice(2));

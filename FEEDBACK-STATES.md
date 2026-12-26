@@ -138,7 +138,7 @@ anche un lavoro dell'iter (`manageTabFor` con `opts.fusioni`), e lì «→ In co
   si legge con 0 → 1 e vicino → esterno). Ciò che il lavoro non corregge diventa
   SUBITO un feedback, aperto dal server in ogni esito: ogni esterno un feedback
   nuovo senza livello, classificato dopo come ogni altro; per ogni interno col `?` un
-  derivato figlio `#N.k`, con `priorityManual` perché il giudice non la riscriva, a
+  derivato figlio `#N.k`, con `priorityManual` perché l'emergenza del giudice di design non la riscriva, a
   priorità 1 a ogni livello: a cominciare lo decide l'ordine del manutentore (#2269)
   (quello col `?` aspetta la risposta alla sua domanda: sopra, Pipeline); UNO solo per
   tutti gli altri interni messi da parte dal bilancio, anche lui a priorità 1); —critica con rilievi
@@ -302,14 +302,15 @@ all'owner, il freno.
   fare; 0 = rimandato a lungo, una scelta. **Mai assegnata** (il campo assente) non è lo 0 (#2970): nella riga del
   manutentore è `null` con `prioritaMaiScritta`, in Gestione un trattino, nella coda per urgenza vale 1; `stato` la
   elenca (`senzaPriorita`, deposito compreso) e il manutentore la assegna. Chi entra in `todo` senza priorità fuori
-  dalla pipeline (Gestione, `owner-feedback.mjs`, «segna fidato») passa dal giudice come all'accettazione.
+  dalla pipeline (Gestione, `owner-feedback.mjs`, «segna fidato») vale 1 «da giudicare»,
+  salvo un'emergenza già detta dal panel (§4d).
   A cominciare lo decide l'ordine del manutentore (#2269): dentro un primo lavoro parte
   a qualunque priorità da 0 a 2, fuori solo una 3 dopo l'attesa; un ordine vuoto o senza lavori pronti vale come nessun ordine, e
   solo in quella coda per urgenza le 0 e le 1 restano chiuse fino all'ultimo giorno prima del rinnovo. L'ordine
   porta anche i compiti senza feedback (`C-12`), e un feedback può aspettare un compito (`waitsFor` col suo id:
-  l'attesa si scioglie quando il compito chiude). I giudici assegnano 3 o lasciano 1 (una 2 sola, nel pattern della priorità). Una 3 il manutentore la
+  l'attesa si scioglie quando il compito chiude). Dei giudici solo quello di design mette una 3, a un'emergenza (§4d). Una 3 il manutentore la
   può creare, non abbassare né archiviare: la toglie solo l'owner, e il limite vale per ogni automazione,
-  riordino del lunedì compreso, giudice di priorità e risposte
+  riordino del lunedì compreso, giudice di design e risposte
   automatiche delle domande (#2000, #2291; regola unica in `src/shared/prioritaTre.js`, che il server incorpora e
   ricontrolla sul documento al momento della scrittura, e che rifiuta anche chi scrive senza sapere la priorità di
   adesso). Archiviarla dentro un lavoro che resta a 3 (doppione di una 3 che avanza, unione col figlio a 3) non la
@@ -355,8 +356,8 @@ all'owner, il freno.
 - **I quattro posti** (tabella `POSTI` in `src/shared/feedbackTransitions.js`): 3 emergenza, 2 fila, 1 fuori dalla
   fila, 0 catalogo. Senza priorità un feedback vale 1 `da giudicare`. Un 1 porta il motivo in `posto1`
   (`{ motivo: 'da_giudicare' | 'fermo', su }`; senza, `da_giudicare`); lo scrive il manutentore con
-  `priorita <N> 1 --fermo "<su cosa>"`, e cade quando la priorità lascia l'1. Con la fila accesa il giudice di
-  priorità scrive solo le 3: il resto resta 1 `da giudicare`.
+  `priorita <N> 1 --fermo "<su cosa>"`, e cade quando la priorità lascia l'1. Il giudice di
+  design scrive solo le 3 (§4d): il resto resta 1 `da giudicare`.
 - **Il posto in fila.** `filaDal` è l'istante del primo ingresso a 2 o 3 da aperto, e non si toglie mai: chi esce e
   rientra torna al suo posto. `inFila` segna chi è aperto a 2 o 3 (la fila si legge da lì, senza sfogliare il deposito).
   Li scrive solo il server, dal trigger della scrittura del feedback, qualunque strada abbia cambiato la priorità;
@@ -536,7 +537,9 @@ manutentore), `coda.unione` e il biglietto d'unione del riordino.
 
 *I controlli, prima di scrivere niente.* Il server rifiuta col motivo, tutti insieme, gli
 originali che non può assorbire: non `todo`, con un ramo o un biglietto vivo, a priorità 3
-(o che non si legge), un lavoro locale, già assorbiti o già dentro un pacchetto aperto; e
+(o che non si legge), un lavoro locale, fermi su una domanda dell'owner o su un fermo del
+manutentore (la risposta cadrebbe sull'originale archiviato, #3367), già assorbiti o già
+dentro un pacchetto aperto; e
 meno di 2 o più di 20. Rifiuta anche un giro di attese: P aspetta quello che aspettavano gli
 originali, meno loro stessi, e se una di quelle attese porta, anche a catena, a un
 originale, P aspetterebbe sé stesso. Oltre le 20 attese di un feedback non nasce e lo dice
@@ -552,7 +555,16 @@ schede del manutentore; la scheda di P in Gestione li elenca (numero, titolo) e 
 scheda di un assorbito riporta a P. Nessun documento si cancella: l'app di chi ha segnalato
 riconosce la sua segnalazione dall'id. Chi aspettava un originale passa ad aspettare P;
 un'attesa scritta dopo su un assorbito la sposta su P la coda, invece di mandare all'owner
-chi aspetta (`attesa_chiusa`).
+chi aspetta (`attesa_chiusa`), tranne quando P aspetta già chi l'ha scritta, anche passando
+per altri lavori: lì sarebbe un giro, e va all'owner.
+
+*Assorbito* (una regola sola, `SN_FB_ATTESE.assorbito`, per Gestione, scheda pubblica e
+attese del server, #3367): un originale `archived` o `done` col rimando `unitoIn` a un P che
+lo elenca in `unisce` e non si è chiuso senza fondere (`archived` senza versione,
+`*_confirmed`: un P verificato dall'owner, `archived` con la versione, è fuso). Il
+rimando da solo non basta: lo portano anche i genitori delle unioni del riordino, il cui
+figlio non è un pacchetto, e gli originali di un P archiviato; questi stanno negli
+Archiviati come ogni archiviato, con la scheda pubblica «chiusa».
 
 *Chi lavora P* riceve nel fascicolo, per ogni originale, titolo, testo, conversazione con le
 decisioni dell'owner e allegati, con l'intestazione che dice che fanno parte della richiesta
@@ -577,9 +589,12 @@ unite (`merge-gate: #P via server (unisce #N, #M)`), così la ricerca «già ris
 le trova. P risolto senza la sua fusione (il «già risolto», il «Risolto» dell'owner) chiude
 lo stesso gli assorbiti, con la sua frase. Un assorbito archiviato non ha scheda
 pubblica: la prende quando si chiude risolto, così chi l'ha segnalato riceve «risolta» con la
-frase invece di un «chiusa» muto. P archiviato senza fusione: gli assorbiti restano
-archiviati; se il lavoro serve ancora li rimette in coda l'owner, da Gestione (`archived →
-todo`), e uno rimesso in coda può entrare in un pacchetto nuovo.
+frase invece di un «chiusa» muto. P archiviato senza fusione: i suoi originali non sono più
+assorbiti e tornano negli Archiviati con la scheda «chiusa»; se il lavoro serve ancora li
+rimette in coda l'owner, da Gestione (`archived → todo`), e uno rimesso in coda può entrare
+in un pacchetto nuovo. Le unite dei P fusi prima che la fusione le chiudesse, rimaste
+archiviate, le chiude una volta come risolte, con la frase di P, il pacemaker (#3367), anche
+sotto un P già verificato dall'owner.
 
 I pacchetti nati prima restano come sono: quelli con la spec nei turni «SPEC DEL PACCHETTO»
 (#2038) la consegnano fra i documenti, se P è fidato e nato dall'owner o da una sessione.
@@ -647,7 +662,8 @@ server all'apertura del lavoro (`mainAllaPresa`: nel biglietto, nel payload e ne
 lo stesso valore dalle due parti, #2953.1): main andata avanti dopo il
 rebase la riallinea il cancello, e rifare rebase e unit costava un giro (#2236). Vale anche per
 `deliver fixed`; una consegna che si ferma con una domanda non riallinea e passa. Ogni
-guasto (GitHub giù, sha sconosciuto, main cambiato in troppi file) vale `pieno`. Un
+guasto (GitHub giù, sha sconosciuto) vale `pieno`. Un main cambiato in più file di quanti
+GitHub ne elenca non lo è: il server legge i contenuti dei file del lavoro (#3383). Un
 lavoro che tocca anche il server confronta allo stesso modo la sua parte del server,
 dalla punta verificata a quella registrata dell'ultima spinta (`realign.shaVerificatoServer`):
 lì nessun file è di servizio, quindi la parte del server deve restare identica o portare
@@ -700,9 +716,9 @@ new/draft/todo/review/blocked/clarify/done/verified) e faceva cadere in
     sale o gli si aggiunge o cambia un'attesa (anche alla nascita); salgono al suo valore gli aspettati aperti
     (non fusi, non chiusi, non archiviati, non cancellati), e da loro i loro aspettati. Uno con stato o priorità
     illeggibili si salta, mai riscritto più basso. La scrive il server, in un punto solo (trigger sul documento
-    feedback, qualunque scrittore), cifrata e col segno `priorityInherited: true` (in chiaro): il giudice di
-    priorità può alzarla ma non abbassarla; su un `priorityManual` il segno manuale resta e il giudice continua a
-    non toccarla. Con la nota «priorità 3: la eredita da #B, che lo aspetta»; l'alzato entra in coda con la
+    feedback, qualunque scrittore), cifrata e col segno `priorityInherited: true` (in chiaro): un'emergenza
+    detta dai giudici può alzarla, niente la abbassa da sé; su un `priorityManual` il segno manuale resta e i giudici
+    continuano a non toccarla. Con la nota «priorità 3: la eredita da #B, che lo aspetta»; l'alzato entra in coda con la
     priorità nuova. L'owner resta libero di abbassare a mano un aspettato sotto chi lo aspetta; un aspettato fuso
     e poi riaperto eredita alla prossima salita di priorità o cambio d'attesa di chi lo aspetta.
     Logica pura: `ereditaPriorita`, `scattaEredita`, `notaEredita` in `src/shared/feedbackAttese.js`,
@@ -782,7 +798,7 @@ chiesta dall'owner passano dai giudici come prima. Per il fidato il mittente dec
 - lavoro locale fidato (§4b): `todo` col segno, senza nemmeno il cancello degli allegati;
 - owner, sessione col biglietto pulito (`claude-feedback.mjs --non-locale`): il cancello degli allegati, poi `todo` In
   coda (`pipeline.skipped: 'fidato'`); la priorità scelta con `--priorita` nasce col documento
-  (`priorityManual`), senza scelta la decide il giudice;
+  (`priorityManual`), senza scelta vale 1 «da giudicare»;
 - ritrovamento fidato del server (`routine:`/`agent:` + `senderProof: 'server'`: ritrovamenti,
   derivati, allarmi della costruzione): il cancello degli allegati, poi dove dice l'**origine** (`pipeline.skipped:
   'routine_proven'`, decisione dell'owner del 04/10). Un ritrovamento NON fidato fa lo stesso
@@ -794,8 +810,8 @@ chiesta dall'owner passano dai giudici come prima. Per il fidato il mittente dec
     va all'owner (`attesa_chiusa`). Un esterno sta già su main e parte subito. Gli esterni di un giro che nominano
     gli stessi file nascono in un feedback solo, e quelli che non nominano file (la critica parla all'owner) uno solo
     per giro; da una fonte fidata entrano invece nel testo di un esterno non ancora partito che nomina uno di quei
-    file, o, senza file, di uno nato verificando lo stesso lavoro o sui file che quel lavoro cambia, e il giudice di
-    priorità lo rilegge solo per alzarlo (#2680). Per l'incrocio fra 3 un derivato senza file usa quelli del lavoro da
+    file, o, senza file, di uno nato verificando lo stesso lavoro o sui file che quel lavoro cambia, che
+    tiene la priorità che ha (#2680). Per l'incrocio fra 3 un derivato senza file usa quelli del lavoro da
     cui viene, scritti alla nascita (`fileEreditati`): restano dopo la sua fusione (#2680.1). Vale anche per i derivati che
     l'orchestratore locale apre per un lavoro locale (`--aspetta`);
   - origine d'utente non ancora fusa → resta `unlabeled` (`statusReason: attesa_origine`); quando
@@ -811,7 +827,7 @@ chiesta dall'owner passano dai giudici come prima. Per il fidato il mittente dec
     come ogni altro lavoro in coda. Il NON fidato (un'esplorazione col biglietto sporco) dal #3225
     non passa dai giudici e non entra in coda da solo: chiede la fiducia nei Ricevuti. La prova è `senderProof: 'server'` col prefisso, mai il solo nome:
     un anonimo che si firma `agent:costruzione` è un utente. L'allarme porta la sua priorità
-    (`priorityManual`, 3): il giudice di priorità non la riscrive.
+    (`priorityManual`, 3).
   - un derivato col `?` fa eccezione: dove gli altri andrebbero in coda o ad aspettare, lui va nei
     fermo sulla sua domanda (`design`, `decisione`, `domandaId`: §3, Pipeline; In coda col segno).
   - salvo il derivato di un `[2i?]` che il lavoro corregge intanto con la consigliata (`inCorrezione`, #1202.2):
@@ -833,7 +849,21 @@ chiesta dall'owner passano dai giudici come prima. Per il fidato il mittente dec
   se l'owner la ripristina, ed entra in coda (`aligned → todo`) quando si fonde. Sono le sole uscite
   della pipeline da `design` e da `aligned`, e solo per quei motivi; un derivato che l'owner ha già
   spostato non si tocca. Chi entra in
-  coda dopo l'attesa passa dal giudice di priorità come alla nascita.
+  coda dopo l'attesa vale 1 «da giudicare», come alla nascita.
+
+### 4d. Il panel (#3431)
+
+Cinque giudici, in parallelo: `judge1`, `judge2`, `judge3`, `judgeDynamic` rispondono attack, spam o pulito;
+`judgeDesign` (Opus, con `filo_filosofia.txt` e `filo_design.txt` interi) vota anche lui attack e spam, ed è l'unico
+che può votare design. Vince la classe più restrittiva e basta un voto; se ne manca uno, `judgeDesign` compreso, il
+panel è «non filtrato» e decide l'owner. Un voto design ha una forma, `contrario` (contro i principi) o `opzione` (no
+come comportamento predefinito, sì come personalizzazione), e tre testi: il principio toccato, cosa voleva l'utente,
+cosa consiglia. Stanno nel verdetto e in testa al parere che l'owner legge nei Ricevuti.
+
+`judgeDesign` dice anche se il feedback è un'**emergenza** (sicurezza attaccabile oggi, dati dell'utente, Filo
+inutilizzabile): quando entra in coda prende 3, coi limiti scritti nel codice (mai sopra 2 per un feedback nato da una
+routine, mai una lacuna di un filtro che c'è già, mai sopra una scelta a mano). Finché aspetta, l'owner la legge col suo
+motivo nel verdetto del giudice. Ogni altro feedback entra a 1 «da giudicare», senza altre chiamate a modelli.
 
 Il prompt dei giudici dice che a loro arriva solo un utente: un linguaggio da sviluppatore o
 da agente è un segnale sospetto. Non a un mittente provato (l'owner dall'app, la ri-valutazione
@@ -952,7 +982,9 @@ nuova: è `design` → `todo` con attore owner, e da lì il cancello. Il salto v
 solo per la versione letta da verifica e audit (#1040.1): se la punta del ramo
 non è più quella, o il giro non dice quale fosse, il server non salta, non fonde
 e non apre richieste (esiti `mosso`, `senza_controllo`), la pratica resta dov'è
-e il pentagono propone di rimandarla in lavorazione.
+e il pentagono propone di rimandarla in lavorazione. Vale anche come il sì di L5 ai file
+protetti (#3173): dopo un riallineamento il cancello non lo richiede finché le modifiche del
+lavoro sono identiche, senza i 7 giorni di un sì dato approvando la fusione (#3383).
 
 **La regola del server sui lavori fidati dall'owner (#3224, `functions/src/routine/regolaDelServer.js`).** Su un
 lavoro fidato dall'owner (`fidatoDallOwner`, #3139) a catena pulita i casi (4) e (4b) non aspettano nessuno. Un
@@ -1087,8 +1119,15 @@ cadevano, il lavoro restava fermo per sempre (#256, #567, #663, #667). Adesso
 - già fuso ma mai chiuso → `done` senza chiedere niente (un lavoro server con la parte
   del server ancora fuori no: lo porta il cancello del server);
 - gli altri: il recupero **riaccende la prova degli unit**, col posto in fila di quando
-  la pratica era arrivata al cancello; è la prova a portarla al cancello. Ogni rilancio
-  conta come un tentativo sullo stesso verdetto (`mergeFaults`);
+  la pratica era arrivata al cancello; è la prova a portarla al cancello. Conta come
+  tentativo sullo stesso verdetto (`mergeFaults`) un'attesa che ha acceso una prova, che
+  ha lasciato un guasto scritto o che si è chiusa con una fusione fallita. Non conta la
+  prima richiesta, né una che il cancello ha già contato rifiutandola (#3836), né una
+  prova mai accesa e senza un guasto scritto (#3699): il giro non l'ha guardata, quindi
+  il lavoro resta in attesa e non va all'owner. Dopo tre rilanci così di fila si apre un
+  allarme in Gestione, uno solo finché resta aperto. Un giro che si interrompe su un lavoro
+  per un errore lo scrive come guasto, e la nota dell'arenato riporta il guasto o, se non
+  ce n'è uno, a che punto l'ultimo tentativo si è fermato (#3840);
 - gli esiti del cancello, quando la fusione la chiede il server: fuso → `done` con nota;
   L5 → richiesta d'approvazione e `design` (`statusReason: l5`); conflitto, unit rossi o
   parte server da fare → giro della routine, non il riallineamento del server, che
@@ -1100,6 +1139,11 @@ cadevano, il lavoro restava fermo per sempre (#256, #567, #663, #667). Adesso
   stesso verdetto (rilanci della prova, guasti tecnici) → `design`
   (`statusReason: arenato`) con nota per l'owner. Un guasto non tocca il verdetto: si
   riprova un'ora dopo. I contatori ripartono da zero a ogni uscita in `design`;
+- chi è andato all'owner per soli guasti della fusione tiene da parte il via libera
+  (`viaLiberaSospesa`). Rimesso in coda con le stesse punte (dall'owner, o da chi smista
+  la domanda chiudendola come guasto), senza un testo dell'owner che chieda altro e senza
+  un guasto dichiarato nel frattempo da chi lo lavorava, la presa del lavoro lo riporta in
+  fila per la fusione senza un lavoratore, una volta sola per punta (#3836);
 - ogni richiesta lascia una riga nel registro delle prove in Gestione, con la via
   (`azione` o `recupero`) e la prova con cui è partita, o che è partita senza.
 

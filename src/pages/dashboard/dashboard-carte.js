@@ -139,6 +139,15 @@
     return global.SN_TIME ? global.SN_TIME.fmtCountdown(s) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   }
   const timerMsg = (type, id) => () => d.send({ type, id }).then(() => d.refreshLive());
+  const posponi = (id, minuti) => () => d.send({ type: MSG.FILO_SNOOZE_TIMER, id, minuti }).then(() => d.refreshLive());
+  // #2097 — le stesse scelte del tasto destro sull'avviso della suoneria nella fila delle schede.
+  const vociSuoneria = (t, sveglia) => global.SN_SUONERIA_TEMPI.scelte({ timer: !sveglia }).map((c) => ({
+    etichetta: c.label,
+    verbo: c.verbo, icona: c.icona,
+    fai: c.cosa === 'posponi' ? posponi(t.id, c.minuti)
+      : c.cosa === 'ripeti' ? timerMsg(MSG.FILO_REPEAT_TIMER, t.id)
+        : () => apri(global.SN_SUONERIA_TEMPI.PREFERENZA_SUONERIA),
+  }));
 
   function cartaTimer(t) {
     const sveglia = t.kind === 'alarm';
@@ -165,6 +174,7 @@
           stato: sveglia ? `suonata alle ${alle}, non fermata` : `scaduto alle ${alle}, non fermato`,
           grande: true,
           principale: { etichetta: 'Ferma', forte: true, fai: timerMsg(MSG.FILO_STOP_TIMER_ALARM, t.id) },
+          altreVoci: vociSuoneria(t, sveglia),
           filo: sveglia ? `La sveglia «${nome}» ha suonato alle ${alle} e nessuno l'ha fermata.` : `Il timer «${nome}» è scaduto alle ${alle} e nessuno l'ha fermato.`,
         };
       }
@@ -173,6 +183,7 @@
         stato: sveglia ? (rep ? `suona · ${rep}` : 'suona adesso') : 'scaduto',
         grande: true,
         principale: { etichetta: 'Ferma', forte: true, fai: timerMsg(MSG.FILO_STOP_TIMER_ALARM, t.id) },
+        altreVoci: vociSuoneria(t, sveglia),
         filo: sveglia ? `La sveglia «${nome}» sta suonando.` : `Il timer «${nome}» è scaduto.`,
       };
     }
@@ -1370,7 +1381,7 @@
     if (!voci.length) return;
     // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
     const I = global.SN_MENU_ICONS;
-    if (I && I.apriVoci && I.apriVoci({ x, y, voci: voci.filter(Boolean).map((v) => ({ label: v.etichetta, onClick: v.fai, verbo: v.verbo })) })) return;
+    if (I && I.apriVoci && I.apriVoci({ x, y, voci: voci.filter(Boolean).map((v) => ({ label: v.etichetta, onClick: v.fai, verbo: v.verbo, icona: v.icona })) })) return;
     const nodo = el('div', 'dash-menu');
     nodo.setAttribute('role', 'menu');
     for (const v of voci) {

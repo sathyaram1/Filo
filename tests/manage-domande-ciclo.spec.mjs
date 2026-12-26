@@ -77,7 +77,7 @@ async function ancheLeAzioni(app) {
 // e la domanda esce dalla scheda; il consiglio si applica anche dal tasto destro.
 test('una domanda in smistamento si risponde: l’opzione parte, la domanda esce dalla scheda, il consiglio sta nel tasto destro', async ({ app, openTab }) => {
   const DUE = domanda(54, {
-    stato: 'in_smistamento', titolo: 'Soglia del giudice di priorità', legata: 'fb-813', blocca: true,
+    stato: 'in_smistamento', titolo: 'Soglia dei giudici', legata: 'fb-813', blocca: true,
     opzioni: [
       { testo: 'Riprendi con la soglia a 2', pro: 'Riparte subito.', contro: 'Una soglia in più da tenere.', azione: { tipo: 'riprendi', feedbackId: 'fb-813' } },
       { testo: 'Archivia il lavoro', pro: 'Niente altro lavoro.', contro: 'La soglia resta com’è.', azione: { tipo: 'archivia', feedbackId: 'fb-813' } },

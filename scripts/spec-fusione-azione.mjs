@@ -3,7 +3,7 @@
 // verdetto sui rossi noti del contenitore è quello della suite. Sentinella: tests/unit/specFusioneAzione.test.mjs.
 
 import { appendFileSync, existsSync, mkdtempSync, readFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from './lib/lanci-nascosti.cjs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

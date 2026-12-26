@@ -169,6 +169,7 @@ function loadContentScripts() {
   safe(path.join(SHARED, 'guardianoStatico.js'), 'SN_GUARDIANO_STATICO'); // #810.7 — la forma di un numero di carta: PRIMA di extractContext
   safe(path.join(SHARED, 'campiSegreti.js'), 'SN_CAMPI_SEGRETI'); // #810.7 — campi che non vanno al modello: PRIMA di extractContext
   safe(path.join(CONTENT, 'testoDellaSelezione.js'), 'SN_TESTO_SELEZIONE'); // #2633 — PRIMA di extractContext
+  safe(path.join(CONTENT, 'comandoDellaSezione.js')); // #1290.5 — PRIMA di extractContext
   safe(path.join(CONTENT, 'extractContext.js'));
   safe(path.join(CONTENT, 'gesto.js')); // #1070 — «l'utente ha appena fatto qualcosa?»: PRIMA di spellcheck.js e actions.js
   safe(path.join(CONTENT, 'editorDelSito.js')); // #2378.2 — PRIMA di spellcheck.js e actions.js
@@ -183,6 +184,10 @@ function loadContentScripts() {
   safe(path.join(SHARED, 'immaginePrincipale.js'), 'SN_IMMAGINE_PRINCIPALE'); // #2371 — PRIMA di aiutoPagina.js
   safe(path.join(SHARED, 'traduzioneDellaPagina.js'), 'SN_TRADUZIONE_PAGINA'); // #504 — PRIMA di aiutoPagina.js
   safe(path.join(SHARED, 'commentiPagina.js'), 'SN_COMMENTI_PAGINA'); // #3018 — PRIMA di aiutoPagina.js
+  safe(path.join(SHARED, 'pezzoNelTesto.js'), 'SN_PEZZO_NEL_TESTO'); // #1449.1 — PRIMA di campoValutato.js, correzioniValuta.js e spellcheck.js
+  safe(path.join(SHARED, 'domandeInsieme.js'), 'SN_DOMANDE_INSIEME'); // #1449.1 — PRIMA di sidebar.js
+  safe(path.join(CONTENT, 'campoValutato.js')); // #1449.1 — PRIMA di aiutoPagina.js e sidebar.js
+  safe(path.join(CONTENT, 'correzioniValuta.js')); // #1449.1 — PRIMA di sidebar.js
   safe(path.join(CONTENT, 'aiutoPagina.js')); // #1509.3 — quello che l'Aiuto fa sulla pagina: DOPO highlight.js
   safe(path.join(CONTENT, 'sidebar.js'));
   safe(path.join(CONTENT, 'coerenza.js')); // #1115 — date e citazioni del segno ocra: PRIMA di spellcheck.js
@@ -198,6 +203,7 @@ function loadContentScripts() {
   safe(path.join(CONTENT, 'redteamAttack.js'));
   safe(path.join(SHARED, 'tabColor.js'), 'SN_TAB_COLOR');
   safe(path.join(CONTENT, 'pageColor.js'));
+  safe(path.join(CONTENT, 'riquadriDaTradurre.js')); // #1290.5 — PRIMA di translatePage
   safe(path.join(CONTENT, 'translatePage.js'));
   safe(path.join(SHARED, 'ttsChunk.js'), 'SN_TTS_CHUNK');
   safe(path.join(SHARED, 'modelCaps.js'), 'SN_MODEL_CAPS');

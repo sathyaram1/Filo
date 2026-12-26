@@ -1,7 +1,7 @@
 // Dopo una compattazione il worker ritrova dal suo biglietto cartella, ramo, ruolo e fascicolo interi (#2792).
 // Sola lettura: niente server, niente scritture. Regole: tests/unit/fascicolo.test.mjs.
 
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from './lanci-nascosti.cjs';
 import { existsSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { baseCloni } from './clone-worker.mjs';

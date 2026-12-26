@@ -289,14 +289,44 @@
   }
 
   // I nomi che un esito di BLUETOOTH o WIFI fa leggere al modello senza che li abbia chiesti (l'elenco, i candidati di
-  // un nome ambiguo, i nuovi in vista di #2396): una regola per le uscite e per l'autonomia (#2305). Il nome di un
+  // un nome ambiguo, i dispositivi nuovi e le reti nuove in vista): una regola per le uscite e per l'autonomia (#2305). Il nome di un
   // collegamento è quello chiesto.
   function nomiLetti(out) {
     const o = out && typeof out === 'object' ? out : {};
     const di = (l) => (Array.isArray(l) ? l.map((x) => x && x.nome) : []);
-    return [...di(o.elenco), ...di(o.nuovi), ...(Array.isArray(o.candidati) ? o.candidati : [])]
+    return [...di(o.elenco), ...di(o.nuovi), ...di(o.nuove), ...(Array.isArray(o.candidati) ? o.candidati : [])]
       .filter((n) => typeof n === 'string' && n.trim());
   }
 
-  global.SN_SISTEMA = { CATALOGO, VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti };
+  // #3234 — la lettura di un elenco, a parole: la stessa frase nella ricevuta della conferma, nel diario e per il modello.
+  const FRASI_LETTO =Object.freeze({
+    wifi: 'Lette le reti Wi-Fi conosciute e quelle in vista',
+    bluetooth: 'Letti i dispositivi Bluetooth abbinati',
+    cerca: 'Cercati i dispositivi Bluetooth nuovi',
+  });
+
+  // Le scelte dell'utente sui dispositivi e sulle reti, dal valore salvato: `bluetoothPreferiti` (indirizzi), e
+  // `bluetoothNomi` o `wifiNomi` (indirizzo o rete → nome dato). Chi le usa, main o pagine, le legge da qui (#2395.1).
+  function preferitiBluetooth(v) {
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x) : [];
+  }
+  function nomiDati(v) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+    return Object.fromEntries(Object.entries(v).filter(([k, n]) => k && typeof n === 'string' && n.trim()));
+  }
+
+  // Il codice di abbinamento Bluetooth (#2396.1): quali richieste del dispositivo si mostrano nella home (confermare,
+  // scrivere, mostrare) e che forma ha un codice scritto. Lo stesso per chi parla col sistema e per chi lo chiede.
+  const CODICE_BT = Object.freeze({ CONFERMA: 'ConfirmPinMatch', SCRIVI: 'ProvidePin', MOSTRA: 'DisplayPin', MAX: 16 });
+  const codiceDaMostrare = (tipo) => [CODICE_BT.CONFERMA, CODICE_BT.SCRIVI, CODICE_BT.MOSTRA].includes(tipo);
+  // → il codice ripulito, o null se non può essere un codice.
+  function codiceScritto(v) {
+    const pin = String(v == null ? '' : v).trim();
+    return pin.length <= CODICE_BT.MAX && /^[0-9A-Za-z]+$/.test(pin) ? pin : null;
+  }
+
+  global.SN_SISTEMA = {
+    CATALOGO, VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti,
+    FRASI_LETTO, preferitiBluetooth, nomiDati, CODICE_BT, codiceDaMostrare, codiceScritto,
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

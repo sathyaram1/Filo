@@ -1,7 +1,7 @@
 // La consegna con la prova accanto dal lato di chi consegna (#2505): legge il JSON, lo controlla come il server e ci
 // attacca l'esito della prova dei test nuovi. Regole: src/shared/consegna.js; prove: tests/unit/consegnaCanale.test.mjs.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lanci-nascosti.cjs';
 import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import '../../src/shared/consegna.js';

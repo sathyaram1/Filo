@@ -12,6 +12,9 @@
   'use strict';
 
   const Ragionamento = require('./ragionamentoRimandato');
+  const {
+    costoDichiarato, costoDaUsage, costUsdOf, cachedPromptTokens, cacheDetta, reasoningTokensOf, cacheWriteTokens, extractServedBy,
+  } = require('./usoOpenRouter');
   require('../../../shared/filoContesto.js');
 
   const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
@@ -231,6 +234,11 @@
     if (r.sort === 'latency' || r.sort === 'throughput' || r.sort === 'price') {
       p.sort = r.sort;
     }
+    const order = ordineAmmesso(r, model, ignore);
+    if (order.length) {
+      p.order = order;
+      delete p.sort;
+    }
     if (r.allowFallbacks === false) p.allow_fallbacks = false;
     // Strumenti in richiesta → solo host che li supportano davvero (#700): un host che li ignora o
     // ne rompe il JSON fa fallire il turno senza che si capisca perché. Vale per OGNI chiamata con strumenti.
@@ -245,6 +253,17 @@
     }
     if (zdrApplies(model, ownKey)) p.zdr = true;
     return Object.keys(p).length ? p : null;
+  }
+
+  // L'ordine misurato (#1371) come slug, senza gli esclusi per la chiave che paga; sotto due host non è più un ordine
+  // e resta `sort`. Gli host che non ci sono li raggiunge il ripiego del router.
+  function ordineAmmesso(r, model, ignore) {
+    if (r.sort !== 'throughput' || !Array.isArray(r.order)) return [];
+    const C = global.SN_CONST;
+    if (!C || typeof C.hostPolicyViolation !== 'function') return [];
+    const slug = r.order.filter((h) => h && h.tag && !C.hostPolicyViolation(h, model, ignore)).map((h) => h.tag.split('/')[0]);
+    const unici = [...new Set(slug)];
+    return unici.length > 1 ? unici : [];
   }
 
   // Ritenzione zero (#831): quando paga Filo, cioè con ogni chiave che non è la propria, solo host che non conservano
@@ -332,8 +351,10 @@
       method: 'POST', headers: buildHeaders(k), body: payloadFor(tetto ? { ...b, max_tokens: tetto } : b, routing, b.model, own, { tools }), signal,
     }), { model: b.model, providerRouting: routing, tettoPagabile: true, tettoChiesto: b.max_tokens || null });
     const { reasoning: _omesso, ...senzaRagionamento } = body;
+    // L'ordine non cambia chi può servire: nella chiave farebbe ripagare lo stesso rifiuto a ogni sorpasso fra host.
+    const vincoli = routing && { ...routing, order: undefined };
     const refusalKey = tools && body.reasoning
-      ? JSON.stringify([body.model, providerBlock(routing, body.model, { tools }), providerBlock(routing, body.model, { tools, ownKey: true })])
+      ? JSON.stringify([body.model, providerBlock(vincoli, body.model, { tools }), providerBlock(vincoli, body.model, { tools, ownKey: true })])
       : null;
     if (refusalKey) {
       if ((reasoningRefused.get(refusalKey) || 0) > Date.now()) return send(senzaRagionamento, apiKey);
@@ -490,77 +511,6 @@
     return out;
   }
 
-  // Il costo in dollari che il router dichiara, null se non lo dice. Con una chiave del fornitore data a OpenRouter
-  // (BYOK, #1582) `cost` è solo la sua commissione: il resto, `upstream_inference_cost`, conta lo stesso nel tetto.
-  const numeroDetto = (v) => (v == null || v === '' ? NaN : Number(v));
-  function costoDichiarato(cost, byok, upstream, parti) {
-    const c = Number(cost);
-    const base = Number.isFinite(c) ? c : null;
-    if (byok !== true) return base;
-    let up = numeroDetto(upstream);
-    if (!Number.isFinite(up)) up = (parti || []).map(numeroDetto).filter(Number.isFinite).reduce((a, b) => a + b, 0);
-    return up > 0 ? (base || 0) + up : base;
-  }
-
-  function costoDaUsage(usage) {
-    const u = usage && typeof usage === 'object' ? usage : {};
-    const d = u.cost_details && typeof u.cost_details === 'object' ? u.cost_details : {};
-    return costoDichiarato(u.cost, u.is_byok, d.upstream_inference_cost, [d.upstream_inference_prompt_cost, d.upstream_inference_completions_cost]);
-  }
-
-  // 0 se assente: chi lo legge sa che deve stimare.
-  function costUsdOf(usage) {
-    const c = costoDaUsage(usage);
-    return Number.isFinite(c) && c > 0 ? c : 0;
-  }
-
-  // Quanta parte del testo in ingresso è stata RIUSATA invece che ricalcolata
-  // (#422). OpenRouter riporta i token letti dalla cache del fornitore in
-  // `usage.prompt_tokens_details.cached_tokens` (0 o campo assente = nessun
-  // riuso). È la sola prova che il prefisso immutabile dei prompt sta davvero
-  // funzionando: senza questo numero "riuso a zero" e "riuso pieno" sono
-  // indistinguibili.
-  function cachedPromptTokens(usage) {
-    if (!usage || typeof usage !== 'object') return 0;
-    const d = usage.prompt_tokens_details || usage.promptTokensDetails || null;
-    const v = (d && (d.cached_tokens != null ? d.cached_tokens : d.cachedTokens))
-      != null ? (d.cached_tokens != null ? d.cached_tokens : d.cachedTokens)
-      : usage.cached_tokens;
-    const n = Number(v);
-    return Number.isFinite(n) && n > 0 ? n : 0;
-  }
-
-  // L'host dice quanta parte del contesto ha letto dalla cache? Uno zero detto e un campo assente sono due cose (#1464).
-  function cacheDetta(usage) {
-    if (!usage || typeof usage !== 'object') return false;
-    const d = usage.prompt_tokens_details || usage.promptTokensDetails || null;
-    return Boolean(d && (d.cached_tokens != null || d.cachedTokens != null)) || usage.cached_tokens != null;
-  }
-
-  // I token di ragionamento della risposta; null se l'host non li dice (#1464).
-  function reasoningTokensOf(usage) {
-    const d = usage && typeof usage === 'object' ? (usage.completion_tokens_details || usage.completionTokensDetails || null) : null;
-    const v = d ? (d.reasoning_tokens != null ? d.reasoning_tokens : d.reasoningTokens) : null;
-    const n = v == null ? NaN : Number(v);
-    return Number.isFinite(n) && n >= 0 ? n : null;
-  }
-
-  // I token SCRITTI in cache (i modelli coi punti espliciti): con le letture dicono se la cache scatta davvero.
-  function cacheWriteTokens(usage) {
-    if (!usage || typeof usage !== 'object') return 0;
-    const d = usage.prompt_tokens_details || usage.promptTokensDetails || {};
-    const n = Number(d.cache_write_tokens != null ? d.cache_write_tokens : d.cacheWriteTokens);
-    return Number.isFinite(n) && n > 0 ? n : 0;
-  }
-
-  // Chi ha DAVVERO servito la risposta (#421). OpenRouter lo riporta a livello di
-  // risposta come `provider`; per robustezza guardiamo anche dentro la choice.
-  function extractServedBy(obj) {
-    if (!obj || typeof obj !== 'object') return null;
-    const v = obj.provider || obj.choices?.[0]?.provider || null;
-    return (typeof v === 'string' && v.trim()) ? v.trim() : null;
-  }
-
   async function listModels(apiKey) {
     const res = await fetch(MODELS_ENDPOINT, {
       headers: { Authorization: `Bearer ${apiKey}` },
@@ -608,8 +558,15 @@
     throw await httpError(second.res, { ...opts, maxTokens: b2.max_tokens, tettoProvato: tettoChiesto });
   }
 
+  // I modelli che fanno solo immagini rispondono a un indirizzo loro (#3497).
+  const Immagini = require('./openrouterImmagini')({ fetchWithKey, buildHeaders, payloadFor, httpError });
+
   // `modalities`: ['image', 'text'] per un modello che disegna (#2272); le immagini tornano in `images` come data: URL.
-  async function complete({ apiKey, model, messages, cache, reasoning, maxTokens, providerRouting, tools, toolChoice, signal, modalities }) {
+  // `quality` e `proporzioni` valgono solo per chi fa solo immagini.
+  async function complete({ apiKey, model, messages, cache, reasoning, maxTokens, providerRouting, tools, toolChoice, signal, modalities, quality, proporzioni }) {
+    if (Array.isArray(modalities) && modalities.includes('image') && await Immagini.soloImmagini(model)) {
+      return Immagini.disegna({ apiKey, model, messages, providerRouting, signal, quality, proporzioni });
+    }
     // usage.include: OpenRouter aggiunge alla risposta il costo in dollari
     // della chiamata (`usage.cost`), quello che conta sul tetto della chiave
     // personale (#598). Senza, il costo si stima dal listino.
@@ -1086,6 +1043,13 @@
     return entry.hosts || entry.pending;
   }
 
+  // Lo stesso elenco senza aspettarlo: null se non è ancora letto, e intanto la lettura parte (non con `soloMemoria`).
+  function hostGiaLetti({ apiKey, model, soloMemoria = false } = {}) {
+    if (!soloMemoria) modelHosts({ apiKey, model }).catch(() => {});
+    const hit = hostsCache.get(String(model == null ? '' : model).trim());
+    return (hit && hit.hosts) || null;
+  }
+
   // Gli host che dichiarano la ritenzione zero, dal catalogo del router: Map(id → [{ name, tag }]) o null se non si sa.
   // Serve dove il corpo non basta: l'audio, che ignora il blocco `provider`, e il perché di un «nessun host».
   const ZDR_ENDPOINT = `${MODELS_ENDPOINT.replace(/\/models$/, '')}/endpoints/zdr`;
@@ -1383,7 +1347,7 @@
   global.SN_PROVIDER_OPENROUTER = {
     listModels, complete, streamComplete, reasoningField, providerBlock, extractServedBy,
     cachedPromptTokens, cacheDetta, reasoningTokensOf, cacheWriteTokens, conPuntiDiCache, vuoleCacheEsplicita, synthesizeSpeech, transcribe, embed, decisions, lookupServedBy, keyInfo, fetchWithKey,
-    modelHosts, forgetModelHosts, hostVerdict, forgetReasoningRefusals, modelliCheRagionanoSempre, zdrApplies, zdrHostsOf,
+    modelHosts, hostGiaLetti, forgetModelHosts, hostVerdict, forgetReasoningRefusals, modelliCheRagionanoSempre, zdrApplies, zdrHostsOf,
     createToolCallAccumulator, createReasoningDetailsAccumulator, toolsFields, maxTokensField, attesaChiesta, httpError,
     ENDPOINT, MODELS_ENDPOINT, SPEECH_ENDPOINT, TRANSCRIPTIONS_ENDPOINT, EMBEDDINGS_ENDPOINT, DECISIONS_ENDPOINT,
     GENERATION_ENDPOINT, AUTH_KEY_ENDPOINT, CREDITS_ENDPOINT, ZDR_ENDPOINT,

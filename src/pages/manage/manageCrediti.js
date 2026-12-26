@@ -19,8 +19,8 @@
     riservaA: 'Tolta: nessuna riserva su A.',
     tettoB: 'Tolto: nessun tetto su B.',
     usdPer100: 'Tolta: vale quella predefinita, 2.150 $, o quella misurata.',
-    rinnovoA: 'Tolto: vale martedì alle 19.',
-    rinnovoB: 'Tolto: vale mercoledì alle 9.',
+    rinnovoA: `Tolto: vale ${RC.RINNOVI_PREDEFINITI.rinnovoA}.`,
+    rinnovoB: `Tolto: vale ${RC.RINNOVI_PREDEFINITI.rinnovoB}.`,
     provaFino: `Tolta: vale quella predefinita, ${RC.PROVA_FINO_PREDEFINITA}%.`,
   };
   const TARATURA_RIGA = 'Dollari per una settimana intera, su A e su B.';
@@ -275,7 +275,7 @@
   // Si rilegge a ogni apertura della scheda (i numeri cambiano a ogni battito), e quando chi guarda entra o esce.
   document.addEventListener('mg-scheda', (e) => { if (e.detail && e.detail.tab === 'crediti') carica(); });
   if (window.filo && window.filo.onBroadcast) {
-    window.filo.onBroadcast((m) => { if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed')) carica(); });
+    window.filo.onBroadcast((m) => { if (m && (m.type === (MSG.AUTH_CHANGED || 'auth_changed') || (m.type === MSG.GESTIONE_CAMBIATA && m.scheda === 'crediti'))) carica(); });
   }
 
   window.__mgCrediti = { carica, salva, resetta };

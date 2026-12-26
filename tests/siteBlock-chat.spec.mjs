@@ -37,8 +37,8 @@ test('tre NAVIGA nello stesso giro: le schede nascono insieme, non una dopo il c
   await lista(shell, ['blocked.test']);
   const urls = ['/a', '/b', '/c'].map((p) => rete.pagina('libero.test', p, `<h1>${p}</h1>`, { ritardoMs: 800 }));
   const page = await home(app);
-  // Le aperture riuscite chiudono il turno (#1130): la frase va scritta insieme.
-  await modelloFinto(app, [{ text: 'Aperte.', toolCalls: urls.map((u, i) => naviga(u, `n${i}`, { background: true })) }]);
+  // Un'apertura in una scheda dietro non chiude il turno (#575): il modello riparte e lo chiude lui.
+  await modelloFinto(app, [{ toolCalls: urls.map((u, i) => naviga(u, `n${i}`, { background: true })) }, { text: 'Aperte.' }]);
   await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
     globalThis.__nascite = [];

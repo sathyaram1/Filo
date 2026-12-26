@@ -41,6 +41,8 @@ const START_LABELS = {
   LEGGI_TRASPARENZA: 'Rileggo la pagina di trasparenza…',
   CAPACITA_DETTAGLIO: 'Verifico cosa so fare…',
   LEGGI_IMPOSTAZIONI: 'Leggo le tue impostazioni…',
+  LEGGI_GESTIONE: 'Leggo le impostazioni di Gestione…',
+  IMPOSTA_GESTIONE: 'Cambio un\'impostazione di Gestione…',
   LEGGI_MEMORIA: 'Rileggo la memoria…',
   TOGLI_PERMESSO_SITO: 'Tolgo un permesso…',
   ESEGUI_COMANDO: 'Eseguo un comando…',
@@ -114,6 +116,16 @@ function lasciaLaChat() {
   chatId = null;
   threadHistory = [];
 }
+// Ogni nodo di un turno porta la sua conversazione, anche quelli che il filo non riconosce (il blocco di attività, una
+// risposta di soli bottoni): cancellata o nascosta, se ne va intera (#1685.2). Cancellata durante il turno, se ne va
+// alla fine: si parte dai nodi che c'erano prima (`diPrima`), perché quelli del turno possono essere già tolti.
+function segnaIlTurno(chat, diPrima) {
+  for (const n of bubblesEl.children) {
+    if (diPrima.has(n) || n.dataset.key || n.dataset.chat || 'turno' in n.dataset || n.classList.contains('dash-bubble-attesa')) continue;
+    n.dataset.turno = chat;
+  }
+  if (cancellate.has(chat)) Coda.cancellata(chat);
+}
 
 // Il filo è uno fra le schede (#869.2): chi scrive continua la conversazione che la home continua adesso, anche se
 // l'ha cominciata un'altra scheda. Restano com'erano la conversazione riaperta apposta da qui e l'accoglienza.
@@ -136,7 +148,8 @@ function historyWithout(userMessage) {
 }
 
 // `composizione`: quello che l'utente aveva nella casella, per rimetterlo com'era se il messaggio non può partire.
-async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk = null, daModello = false, daFuori = false, rispostaA = null, activity = null, composizione = null }) {
+// `riaggancia`: il reqId di un turno già in corso nel main (#1700.1): niente parte, la diretta e la risposta sono le sue.
+async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk = null, daModello = false, daFuori = false, rispostaA = null, activity = null, composizione = null, riaggancia = '' }) {
   // Blocco di attività della domanda (#521): lo crea e lo chiude chi guida
   // la sequenza dei turni (runTurnAndContinue); qui ci si scrive dentro.
   const pending = activity || Att.create(bubblesEl);
@@ -144,7 +157,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
   const inizioTurno = Date.now();
   // Reasoning VERO in diretta: sottoscrizione filtrata per reqId che il main usa per pushare i
   // thought summary. Se il modello non ragiona non arriva nulla.
-  const reasoningReqId = `r${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const reasoningReqId = riaggancia || `r${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   // `fase`: cosa la persona vede del turno quando lo ferma (#1463): niente ancora, le azioni, o la risposta che scorre.
   const turno = { reqId: reasoningReqId, fermato: false, attivita: pending, fase: 'prima_del_testo' };
   turno.fermata = new Promise((ok) => { turno.ferma = ok; });
@@ -167,7 +180,12 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
   let rispostaPrimaGrezza = '';
   const azioniDelTurno = [];
   let giroIniziato = false;
-  const unisci = (...parti) => parti.map((t) => String(t || '').trim()).filter(Boolean).join('\n\n');
+  // Un giro prima ha già scritto: solo allora il modello ha ricevuto l'avviso a cui può rispondere con una nota al sistema.
+  let avvisato = false;
+  const unisci = (...parti) => self.SN_RISPOSTA_A_PEZZI.unisci(parti);
+  // Come il main (turnoChat.js), ma col giro ancora a metà: una ripetizione che sta arrivando non si mostra.
+  const inDiretta = (prima, giro) => self.SN_RISPOSTA_A_PEZZI.unisci(
+    [prima, avvisato ? self.SN_RISPOSTA_A_PEZZI.senzaNotaAlSistema(giro, { diretta: true }) : giro], { diretta: true });
   // I marcatori di fonti e immagini non si vedono mentre arrivano: li disegna la risposta finale, controllata (#2383, #2272).
   const senzaMarcatori = (t) => {
     const f = globalThis.SN_FONTI_CITATE ? globalThis.SN_FONTI_CITATE.nascondi(t) : String(t || '');
@@ -216,7 +234,8 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
       streamedText += data.delta;
       // Il marker del conto si vede già come numero mentre scorre: la
       // risposta finale lo avrà risolto nel main, e le due non devono differire.
-      scriviInDiretta(bollaDellaRisposta(), rispostaPrima ? `${rispostaPrima}\n\n${testoDelGiro()}` : testoDelGiro());
+      const scritto = inDiretta(rispostaPrima, testoDelGiro());
+      if (scritto || streamBubble) scriviInDiretta(bollaDellaRisposta(), scritto);
       followBottomIfNear();
     });
   }
@@ -229,13 +248,17 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
       rispostaPrimaGrezza = unisci(rispostaPrimaGrezza, data.text || testoGrezzoDelGiro());
       rispostaPrima = unisci(rispostaPrima, data.text ? senzaMarcatori(data.text) : testoDelGiro());
       scriviInDiretta(bollaDellaRisposta(), rispostaPrima);
-    } else if (streamBubble && rispostaPrima) {
-      pending.aggiungiNota(self.SN_MARKDOWN?.testo ? self.SN_MARKDOWN.testo(testoDelGiro()) : testoDelGiro());
-      scriviInDiretta(streamBubble, rispostaPrima);
-    } else if (streamBubble) {
-      if (!streamBubble.querySelector('.dash-bubble-actions')) pending.absorbBubble(streamBubble);
-      streamBubble = null;
+    } else {
+      const nota = data.text ? senzaMarcatori(data.text) : testoDelGiro();
+      if (streamBubble && rispostaPrima) {
+        pending.aggiungiNota(self.SN_MARKDOWN?.testo ? self.SN_MARKDOWN.testo(nota) : nota, nota);
+        scriviInDiretta(streamBubble, rispostaPrima);
+      } else if (streamBubble) {
+        if (!streamBubble.querySelector('.dash-bubble-actions')) pending.absorbBubble(streamBubble, nota);
+        streamBubble = null;
+      }
     }
+    if (String(data.text || '').trim()) avvisato = true;
   };
   // La risposta del main può arrivare prima degli ultimi eventi in diretta (viaggiano su code diverse): la diretta si
   // chiude sul segno di fine, che il main manda dietro all'ultimo evento (#1321).
@@ -307,7 +330,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
   }
   const inviato = turno.fermato
     ? Promise.resolve({ ok: true, stopped: true, actions: [] })
-    : send(msg).then((r) => (r && r.diretta && offAction ? direttaFinita.then(() => r) : r));
+    : send(riaggancia ? { type: MSG.FILO_CHAT_RIAGGANCIA, reqId: riaggancia } : msg).then((r) => (r && r.diretta && offAction ? direttaFinita.then(() => r) : r));
   if (!turno.fermato) for (const s of seguiti) if (s.turno !== turno) affidaAlTurno(s, turno);
   const fineDiretta = (r) => {
     if (turnoVivo === turno) turnoVivo = null;
@@ -327,8 +350,8 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
   const r = await Promise.race([inviato, turno.fermata]);
   if (turno.fermato) {
     const chiusa = apriTurnoFermato({
-      pending, streamBubble, streamedText: unisci(rispostaPrima, testoDelGiro()),
-      grezzo: unisci(rispostaPrimaGrezza, testoGrezzoDelGiro()), azioni: azioniDelTurno,
+      pending, streamBubble, streamedText: inDiretta(rispostaPrima, testoDelGiro()),
+      grezzo: inDiretta(rispostaPrimaGrezza, testoGrezzoDelGiro()), azioni: azioniDelTurno,
     });
     turno.voce = chiusa.entry;
     const chiusura = inviato.then((rr) => { fineDiretta(rr); chiudiTurnoFermato(rr, chiusa, { pending, shown, chat: msg.chatId }); return rr; });
@@ -353,7 +376,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     // Le azioni fatte PRIMA del guasto sono successe davvero: restano nello
     // storico, così un «Riprova» riparte sapendo che quel timer c'è già
     // invece di avviarne un secondo.
-    if (rispostaPrima || (Array.isArray(r?.actions) && r.actions.length)) {
+    if (!cancellate.has(msg.chatId) && (rispostaPrima || (Array.isArray(r?.actions) && r.actions.length))) {
       threadHistory.push({
         role: 'filo', text: rispostaPrima, actions: Array.isArray(r?.actions) ? r.actions : [], interrotto: true,
         ...(Array.isArray(r?.linkDaConfermare) && r.linkDaConfermare.length ? { linkDaConfermare: r.linkDaConfermare } : {}),
@@ -422,7 +445,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
       via.type = 'button';
       via.className = 'dash-action-btn dash-action-btn-primary';
       via.textContent = pagina.label;
-      via.title = r?.code === 'NO_API_KEY' ? 'Riscatta il codice d\'invito' : pagina.title;
+      via.title = pagina.title;
       via.addEventListener('click', () => chrome.tabs.create({ url: pagina.url }));
       row.appendChild(via);
     } else {
@@ -467,6 +490,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     // di conferma da sole (autoConfirm). Solo qui (nuova risposta), mai in
     // replay storico.
     Att.renderActions(filoBubble, r.actions || [], { onAck: chiudiConversazione, autoConfirm: true, activity: pending, shown, chat: msg.chatId });
+    offriRiprovaImmagine(filoBubble, r.actions || []);
     if (r.uscitaRifiuto) uscitaDelRifiuto(filoBubble, r.uscitaRifiuto);
     // L'ora della risposta nell'archivio: le righe nate dopo il turno la cercano, come nella chat riaperta (#1835.1).
     if (typeof r.ts === 'string' && r.ts) filoBubble.dataset.ts = r.ts;
@@ -500,7 +524,8 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     if (Array.isArray(r.linkDaConfermare) && r.linkDaConfermare.length) entry.linkDaConfermare = r.linkDaConfermare;
     if (Array.isArray(r.fonti) && r.fonti.length) entry.fonti = r.fonti;
     if (Array.isArray(r.immagini) && r.immagini.length) entry.immagini = r.immagini;
-    threadHistory.push(entry);
+    // Cancellata mentre Filo rispondeva: la risposta non entra nella conversazione che comincia dopo (#1685.2).
+    if (!cancellate.has(msg.chatId)) threadHistory.push(entry);
     Term.applyCommandCwd(r.actions);
     // Chi guida la sequenza deve poter assorbire questa bolla nel blocco se
     // il turno non era l'ultimo.

@@ -1,7 +1,7 @@
 // Uno o più spec sul ramo e su origin/main appena scaricata, uno accanto all'altro e senza ripetizioni: dice se un
 // rosso è del ramo o c'era già, e dà il prima e il dopo di una schermata (#1290, #1985, #2237.6, #2384.1). Non tocca la
 // cartella: due worktree staccati, tolti alla fine; le immagini restano. Prove: tests/unit/specSuMain.test.mjs.
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from './lib/lanci-nascosti.cjs';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

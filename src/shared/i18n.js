@@ -318,6 +318,7 @@
     help_correzione_applica: 'Scrivi nel campo',
     help_correzione_togli: 'Togli dal campo',
     help_correzione_manca: 'Nel campo non trovo «%s»: forse il testo è cambiato.',
+    help_correzione_fra_blocchi: 'Qui ogni paragrafo è un campo a sé: questa correzione ne tocca più di uno, e va scritta a mano.',
     help_correzione_ferma: 'Il campo non si è lasciato scrivere.',
     help_correzione_sparito: 'Il campo non c\'è più nella pagina.',
     help_correzione_non_tolta: 'Il testo è cambiato: per togliere la correzione usa %s nel campo.',
@@ -407,6 +408,8 @@
       'Da questa pagina sono partiti più di %s controlli del correttore in un minuto. Li fermo per un minuto, col tasto destro le correzioni funzionano sempre.',
     toast_tetto_precarico:
       'Da questa pagina sono partiti più di %s controlli dei link in un minuto. Li fermo per un minuto: i link si aprono lo stesso, appena li clicchi.',
+    toast_tetto_traduzione:
+      'Da questa pagina sono partite da sole più di %s richieste di traduzione in un minuto. Le fermo: per tradurre il resto premi Traduci nella barra laterale.',
     toast_pasted_image: 'Immagine incollata',
     toast_image_saved: 'Immagine salvata',
     toast_image_save_failed: 'Non sono riuscito a salvare l\'immagine',
@@ -561,7 +564,7 @@
     options_action_bluetooth_device: 'Icona e nome dei dispositivi Bluetooth (una volta per dispositivo)',
     options_action_wifi_network: 'Icona e nome delle reti Wi-Fi (una volta per rete)',
     options_action_embed_cookie_check: 'Contenuti incorporati rotti dai cookie (guarda il riquadro)',
-    options_action_image_gen: 'Immagini create in chat (serve un modello che disegna)',
+    options_action_image_gen: 'Immagini create in chat (un modello che disegna)',
     options_action_prefetch_link_judge: 'Link che fanno un\'azione, da non precaricare (una volta per link)',
     // Elenco (di sola lettura) degli altri punti in cui Filo usa un modello:
     // quelli che girano sui server di Filo e quelli che un modello non lo usano.
@@ -600,14 +603,14 @@
     reasoning_high: 'Alto',
     admin_defaults_sort: 'host',
     admin_defaults_sort_desc:
-      'Come OpenRouter sceglie l\'host di questo modello. «Automatico» segue la scelta generale qui sotto. I fornitori esclusi restano esclusi; Claude parte sempre da Anthropic.',
+      'Come si sceglie l\'host di questo modello. «Più veloce» segue i tempi misurati su ogni computer. «Automatico» segue la scelta generale qui sotto. I fornitori esclusi restano esclusi; Claude parte sempre da Anthropic.',
     admin_defaults_sort_general: 'Scelta generale degli host',
     admin_defaults_sort_general_desc:
       'Vale per i modelli lasciati su «Automatico». Di serie Filo non chiede nessun ordine e l\'host lo sceglie OpenRouter.',
     provider_sort_general_auto: 'Lo sceglie OpenRouter',
     options_host_order: 'Host dei modelli',
     options_host_order_desc:
-      'Lo stesso modello lo servono più host: i più veloci rispondono prima, i più economici costano meno. Vale per tutti i modelli, anche per quelli predefiniti, tranne Claude, che parte sempre da Anthropic. I fornitori esclusi restano esclusi.',
+      'Lo stesso modello lo servono più host: i più veloci finiscono prima la risposta, i più economici costano meno. Vale per tutti i modelli, anche per quelli predefiniti, tranne Claude, che parte sempre da Anthropic. I fornitori esclusi restano esclusi.',
     options_host_order_filo: 'Li sceglie Filo',
     provider_sort_auto: 'Automatico',
     provider_sort_throughput: 'Più veloce',

@@ -41,6 +41,8 @@ on:
       - 'scripts/lib/fusibili-*.js'
       - 'scripts/controlla-fusibili.mjs'
       - 'src/shared/fusibiliDelPacchetto.js'
+      # Lo caricano i fusibili e la firma: se si rompe, il pacchetto non si costruisce (#3455).
+      - 'scripts/lib/lanci-nascosti.cjs'
       # Il foglietto del primo avvio: la sentinella qui sotto ne guarda il
       # contenuto.
       - 'build/**'

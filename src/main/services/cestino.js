@@ -156,7 +156,7 @@ function run() {
 function finder(ambiente = {}) {
   return new Promise((risolvi) => {
     require('node:child_process').execFile('osascript', ['-l', 'JavaScript', '-e', JXA_CESTINO],
-      { env: { ...process.env, ...ambiente }, timeout: 120000, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }, (err, stdout) => {
+      { env: { ...process.env, ...ambiente }, timeout: 120000, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, windowsHide: true }, (err, stdout) => {
         let r = null;
         try { r = JSON.parse(String(stdout || '').trim()); } catch (_) { r = null; }
         risolvi(r || { errore: 'eccezione', dettaglio: String((err && err.message) || '') });

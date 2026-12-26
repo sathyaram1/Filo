@@ -26,6 +26,15 @@ un'eccezione**: resta all'ultimo controllo usato per tutto il tempo che
 l'utente passa altrove, ed è proprio quello su cui va a chiedere a Filo di
 cambiare idea.
 
+**Dove si salva premendo «Salva»** (la Gestione) una modifica resta sullo
+schermo senza essere sul server, anche a cursore altrove: lì la rilettura salta
+ogni campo con una bozza, cioè diverso dall'ultimo valore mostrato per vero, e
+aggiorna gli altri. La regola è una sola per tutta la Gestione
+(`src/pages/manage/manageBozze.js`): un campo di testo o numero nuovo si scrive
+con `mostra`, mai con `.value =`. Prima ogni scheda aveva la sua eccezione (il
+fuoco, un segno acceso scrivendo) e un cambio chiesto in chat cancellava la
+bozza al clic su «Salva» (#2249).
+
 Chi scrive un blocco intero partendo da una fotografia non è solo una pagina.
 Il box che raffina un colore in chat si apre con la mappa dei token di quel
 momento e la mappa si salva intera: deve dire QUALE token ha cambiato, e chi
@@ -79,5 +88,5 @@ anche le catene dei modelli per azione cambiate, con `imposta` di
 `src/shared/aestheticRefiner.js` con `src/pages/dashboard/dashboard-attivita.js`.
 Sentinella: `tests/unit/paginaImpostazioniViva.test.mjs`. Le prove dal punto
 di vista dell'utente sono `tests/preferences-pagina-viva.spec.mjs`,
-`tests/options.spec.mjs` (gruppo `options-pagina-viva`), `tests/security-pagina-viva.spec.mjs` e,
-per il box in chat, `tests/filo-estetica-chat.spec.mjs`.
+`tests/options.spec.mjs` (gruppo `options-pagina-viva`), `tests/security-pagina-viva.spec.mjs`,
+`tests/gestione-da-chat.spec.mjs` per la Gestione e, per il box in chat, `tests/filo-estetica-chat.spec.mjs`.

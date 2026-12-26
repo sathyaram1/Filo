@@ -96,8 +96,8 @@
   });
 
   /**
-   * Chi l'ha scritto, in parole, per il giudice di priorità. Solo testo: il tetto alla priorità lo decide il giudice
-   * del server dalla classe (#2713.1), e qui non si ripete. PURA.
+   * Chi l'ha scritto, in parole, per il giudice di design, che dice anche le emergenze. Solo testo: il tetto alla priorità lo
+   * decide il codice del server dalla classe (#2713.1), e qui non si ripete. PURA.
    */
   function provenienza(doc) {
     const m = mittenteDi(doc) || voce('utente');

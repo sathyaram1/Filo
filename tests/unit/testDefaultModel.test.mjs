@@ -55,6 +55,10 @@ const fornitoreFinto = (provider) => ({
     onDelta('1, 2, 3');
     return { usage: { completionTokens: 7 } };
   },
+  complete: async ({ apiKey, model, quality }) => {
+    state.calls.push({ provider, apiKey, model, quality });
+    return { text: '', images: ['data:image/png;base64,AA=='], usage: {} };
+  },
 });
 globalThis.SN_PROVIDERS = { getProvider: (nome) => fornitoreFinto(nome) };
 require(join(__dirname, '..', '..', 'src', 'main', 'services', 'modelGate.js'));
@@ -379,6 +383,27 @@ test('prova dalle Opzioni: vale anche lì la scelta fatta sulla voce personale',
   const res = await testProvider({ provider: 'openrouter', apiKey: 'sk-mia', model: 'vendor/aperto', nickname: 'mio' });
   assert.equal(res.ok, true, res.error);
   assert.deepEqual(state.calls[0].providerRouting, { ignore: ['Google'], sort: 'throughput' });
+});
+
+test('un modello che disegna si prova con la qualità della sua riga, in tutti e due i «Prova» (#3497)', async () => {
+  const FLUX = 'black-forest-labs/flux-3-1-image';
+  state.admin = true;
+  state.defaults = { modelRegistry: { 'flux-alta': { provider: 'openrouter', model: FLUX, quality: 'high' } }, apiKeys: { openrouter: 'sk-or-default' } };
+  state.effective = { modelRegistry: { mia: { provider: 'openrouter', model: FLUX, quality: 'high' } }, apiKeys: {} };
+  const riga = { provider: 'openrouter', model: FLUX };
+  const prove = [
+    [() => testModel({ ...riga, nickname: 'nuova', quality: 'high' }), 'high'],
+    [() => testModel({ nickname: 'flux-alta' }), 'high'],
+    [() => testProvider({ ...riga, nickname: 'mia', apiKey: 'sk-or-utente' }), 'high'],
+    // La riga ha cambiato modello: manda una qualità vuota, e quella della voce salvata non rientra.
+    [() => testProvider({ ...riga, nickname: 'mia', apiKey: 'sk-or-utente', quality: '' }), undefined],
+  ];
+  for (const [i, [prova, attesa]] of prove.entries()) {
+    const res = await prova();
+    assert.equal(res.ok, true, `${i}: ${res.error}`);
+    assert.equal(res.kind, 'image');
+    assert.equal(state.calls[i].quality, attesa, String(i));
+  }
 });
 
 // ── Il limite di spesa vale anche per le prove (#591): sono chiamate vere ─────

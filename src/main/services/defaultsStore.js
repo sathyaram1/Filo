@@ -124,6 +124,10 @@ async function refresh() {
     // Il «non ti riguarda» detto a un token vero è definitivo, e spegne la copia.
     if (secrets.risposto) remoteSecrets = secrets.doc;
     risposto = risposto && secrets.risposto;
+  } else if (isAdminUser()) {
+    // L'accesso è arrivato mentre questa lettura era in volo (quella dell'avvio): le chiavi le ha
+    // lette, o le leggerà, la rilettura dell'accesso, e spegnerle qui lasciava l'owner senza.
+    risposto = false;
   } else {
     // Chi non è admin non ha override; il cancello che conta sta in `get()`,
     // qui si libera solo la copia in memoria.
@@ -227,6 +231,7 @@ function get() {
     provider: C.DEFAULT_PROVIDER || 'openrouter',
     models: { ...buildModels().models },
     modelRegistry: { ...buildModels().registry },
+    ...(globalThis.SN_IMMAGINI_MODELLI ? globalThis.SN_IMMAGINI_MODELLI.conPartenza({ models: { ...buildModels().models }, modelRegistry: { ...buildModels().registry } }, remoteModels) : {}),
     // Politica sui fornitori: regola in constants.js (DEFAULT_EXCLUDED_PROVIDERS).
     // La lista remota SOSTITUISCE quella di build: l'owner deve poterla svuotare per intero.
     excludedProviders: [ ...(C.DEFAULT_EXCLUDED_PROVIDERS || []) ],
@@ -977,6 +982,7 @@ module.exports = {
   getSubito,
   rileggiSeMai,
   configNonArrivata,
+  ultimaLetturaRiuscita: () => !ultimaLettura.motivo,
   fonteModelli: () => fonteModelli,
   DEFAULT_MAX_AGE_MS,
   TIMEOUT_LETTURA_MS: FsDoc.TIMEOUT_LETTURA_MS,

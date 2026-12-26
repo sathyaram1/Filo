@@ -291,6 +291,8 @@ test('B3 — fermare con un seguito in attesa lo rimette nella casella; dal tast
   await page.locator('#input').fill('pensaci');
   await page.locator('#input').press('Enter');
   await quadratoPronto(page);
+  // Il quadrato compare prima che la chiamata parta: fermato lì, il conto di sotto partirebbe da zero.
+  await expect.poll(() => chiamate(app), { timeout: 5_000, intervals: [50] }).toBe(1);
   await page.locator('#input').fill('anzi, aggiungi questo');
   await page.locator('#input').press('Enter');
   await expect(page.locator('.dash-bubble-attesa')).toBeVisible({ timeout: 1_000 });
@@ -307,6 +309,7 @@ test('B3 — fermare con un seguito in attesa lo rimette nella casella; dal tast
   // Dal tasto destro sul seguito in attesa: «Rimetti nella casella», e non parte più.
   await page.locator('#input').press('Enter');
   await quadratoPronto(page);
+  await expect.poll(() => chiamate(app), { timeout: 5_000, intervals: [50] }).toBe(2);
   await page.locator('#input').fill('zebra viola quaranta');
   await page.locator('#input').press('Enter');
   const attesa = page.locator('.dash-bubble-attesa', { hasText: 'zebra viola quaranta' });

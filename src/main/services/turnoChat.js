@@ -19,6 +19,7 @@ const FiloChats = globalThis.SN_FILO_CHATS;       // #525 — archivio delle cha
 const RispostaA = globalThis.SN_RISPOSTA_A;        // #1620 — la risposta di Filo che un messaggio cita
 const Fx = globalThis.SN_FX;
 const Calc = globalThis.SN_CALC;
+const APezzi = globalThis.SN_RISPOSTA_A_PEZZI;     // #1167.2 — la risposta scritta in più giri
 const FiloMem = globalThis.SN_FILO_MEMORY;
 const FiloState = globalThis.SN_FILO_STATE;
 const Onboarding = globalThis.SN_ONBOARDING;
@@ -48,9 +49,9 @@ const {
   archiviaCongedoAccoglienza, closeAndTriageChat,
 } = require('./archivioChat');
 const { saveOnboarding, contaScelteIntervista, finishOnboarding } = require('./intervista');
-const {
-  registraTurno, togliTurno, fermaFiloChat, seguitoFiloChat, seguitoPreso, idScheda, turnoDellaScheda,
-} = require('./turniInCorso');
+const SeguitiInAttesa = require('./seguitiInAttesa');
+const TurniVivi = require('./turniVivi');
+const { registraTurno, togliTurno, fermaFiloChat, seguitoFiloChat } = require('./turniInCorso');
 const FamiglieChieste = require('./famiglieChieste');
 const ComandoSubito = require('./comandoSubito');
 
@@ -113,8 +114,8 @@ async function handleFiloChat(richiesta) {
       try { if (wc && !wc.isDestroyed()) wc.send('filo:action', { reqId, kind: 'fermato' }); } catch (_) {}
     },
   });
-  const scheda = idScheda(wc);
-  turnoDellaScheda(scheda, 1);
+  const scheda = SeguitiInAttesa.idScheda(wc);
+  SeguitiInAttesa.turnoDellaScheda(scheda, 1);
   try {
     // Un messaggio è un uso solo per le stime di costo, anche con più giri di strumenti (#819).
     const Costi = global.SN_COSTS;
@@ -134,7 +135,7 @@ async function handleFiloChat(richiesta) {
     try { conto.fine(volo.esito); } catch (_) {}
     if (volo.accoglienza) onbTurniInVolo -= 1;
     togliTurno(reqId, volo.turno);
-    turnoDellaScheda(scheda, -1);
+    SeguitiInAttesa.turnoDellaScheda(scheda, -1);
   }
 }
 
@@ -151,7 +152,7 @@ async function terminaleDelPrompt(settings) {
 // La conferma che il client disegna e la voce d'archivio salva: una forma sola per i tre cammini che sospendono.
 function confermaDaEsito(res) {
   return {
-    level: res.needsConfirm, text: res.describe || '', parti: res.parti,
+    id: require('./confermeDate').nuovoId(), level: res.needsConfirm, text: res.describe || '', parti: res.parti,
     ...(res.avviso ? { avviso: res.avviso } : {}), ...(res.motivo ? { motivo: res.motivo } : {}),
   };
 }
@@ -406,11 +407,13 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // Quello che una conversazione nuova avrebbe davanti, compresa questa: decide se il «no» può consigliarla.
   const tuttoIlTratto = FCx.trattoComeAzione(vistiDalFilo, { chatCorrente: null });
   LETTURE_DI_UNA_NUOVA.set(azioniViste, [...(filo ? filo.perUnaNuova || [] : []), ...(tuttoIlTratto ? [tuttoIlTratto] : [])]);
-  // Le parole dell'utente che il modello ha davanti: un codice che ha scritto lui può uscire (#810). Un turno
-  // interno non è sua voce, nemmeno il testo di un suggerimento della home: lo scrive un modello. Né la riga di una
-  // conversazione di un'altra app, che scrive Filo, né quello che l'utente ha scritto nell'Aiuto sopra un sito (#1508).
-  let paroleUtente = [...vistiDalFilo, ...codaScheda].filter((m) => m && m.role !== 'filo' && !m.daModello && !m.riga && !m.daPagina).map((m) => String(m.text || ''))
-    .concat(internal || daModello ? [] : [String(userMessage || '')]).join('\n');
+  // Il compito è la conversazione di questa scheda come la vede il modello: nel filo, più la coda.
+  const conversazioneScheda = filo && chatId ? [...vistiDalFilo.filter((m) => m && m.chat === chatId), ...codaScheda] : codaScheda;
+  // Le parole dell'utente: un codice che ha scritto lui può uscire (#810), le coordinate bancarie del compito le ha
+  // chieste lui (#530), e un indirizzo porta fuori quelle di adesso, non quelle dette prima senza un OK (#868.6).
+  let { parole: paroleUtente, richiesta, domanda: domandaDiAdesso } = globalThis.SN_PAROLE_UTENTE.delTurno({
+    davanti: [...vistiDalFilo, ...codaScheda], scheda: conversazioneScheda, messaggio: userMessage, interno: internal, daModello,
+  });
   // Gli indirizzi che il modello ha davanti, per la regola dell'indirizzo scritto (#553, src/main/services/pageRead.js).
   const provenienza = PageRead.contestoChat();
   PageRead.annotaLink(provenienza, paroleUtente);
@@ -454,14 +457,6 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     try { sito = new URL(L.indirizzoDi(azione)).hostname; } catch (_) {}
     globalThis.SN_PERIMETRO.lettura(compito, f, { sito });
   };
-  // Cosa ha scritto l'utente nel compito: le coordinate bancarie che ci stanno dentro le ha chieste lui (#530).
-  // Il compito è la conversazione di questa scheda come la vede il modello: nel filo, più la coda.
-  const conversazioneScheda = filo && chatId ? [...vistiDalFilo.filter((m) => m && m.chat === chatId), ...codaScheda] : codaScheda;
-  let richiesta = [...conversazioneScheda.filter((m) => m && m.role !== 'filo').map((m) => String(m.text || '')), String(userMessage || '')].join('\n');
-  // Le parole di adesso: un indirizzo può portarle fuori, quelle dette prima no senza un OK (#868.6). Un turno che riprende
-  // rifà l'ultima richiesta della scheda; il testo di un suggerimento l'ha scritto un modello.
-  const ultimaDellaScheda = conversazioneScheda.filter((m) => m && m.role !== 'filo' && !m.daModello).pop();
-  let domandaDiAdesso = daModello ? '' : internal ? String((ultimaDellaScheda && ultimaDellaScheda.text) || '') : String(userMessage || '');
   // La coda partita in questo turno: a turno chiuso, anche fallito, il tratto la tiene al suo posto (#1562.1).
   const resiCoda = [];
   for (const m of codaScheda) {
@@ -546,7 +541,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const canPush = reasoningReqId && wc && !wc.isDestroyed?.();
   const push = (channel, payload) => {
     if (!canPush) return;
-    try { wc.send(channel, { reqId: reasoningReqId, ...payload }); } catch (_) {}
+    TurniVivi.manda(reasoningReqId, wc, channel, payload);
   };
   const onReasoning = canPush ? (text) => push('filo:reasoning', { text }) : null;
   // La risposta scorre in diretta: alla scheda arrivano i delta, o il reset dopo un ripiego.
@@ -742,6 +737,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // restano sotto la risposta come bottone da confermare, senza popup.
   const lasciati = new Map();
   const notes = [];
+  // Le note scritte aspettando un esito, per indice: non diventano risposta per quanto lunghe (giroAzioni.notaDiLavoro).
+  const noteDiLavoro = new Set();
   // I testi dei giri di soli bottoni, in ordine: aprono la risposta (#1167). Una nota scritta prima dell'ultimo di
   // loro non diventa risposta a giro finale muto.
   const risposta = [];
@@ -750,6 +747,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // davano per fatto, una nota successiva è scritta sapendolo (#771).
   let noteAlRifiuto = -1;
   let sollecitato = false;
+  // Il modello risponde fra quadre all'avviso su dov'è finito il suo testo solo dopo averlo ricevuto (#1921.4).
+  const senzaNote = (t, o) => (notes.length || risposta.length || sollecitato ? APezzi.senzaNotaAlSistema(t, o) : t);
   let r = null;
   let textReply = '';
   let reasoningDetails = [];
@@ -774,7 +773,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const leggiSeguiti = async () => {
     for (const s of turno.seguiti.splice(0)) {
       turno.letti.add(s.id);
-      seguitoPreso(s.id);
+      SeguitiInAttesa.letto(s.id);
       famiglie.seguito(s.testo);
       seguitiLetti.push(s.id);
       threadMessages.push({ role: 'user', content: `${s.testo}\n\n${NOTA_SEGUITO}` });
@@ -1042,7 +1041,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     const successe = renderedActions.filter(globalThis.SN_ESITO.successa);
     const aMeta = conIlGiro ? (Calc ? Calc.resolveCalcMarkers(scrittoNelGiro, { cambiStimati, numeriScritti }) : scrittoNelGiro).trim() : '';
     // Anche la parte già scritta porta le sue fonti e immagini controllate, mai i marcatori grezzi (#2383, #2272).
-    const citate = globalThis.SN_IMMAGINI_RISPOSTA.controllaConFonti(globalThis.SN_RIFIUTO_MODELLO.nascondi(unisciTesti(aMeta ? [...risposta, aMeta] : risposta)), renderedActions, require('./immaginiDelleRisposte').giaViste());
+    const scritta = aMeta ? APezzi.unisci([...risposta, senzaNote(aMeta, { diretta: true })], { diretta: true }) : APezzi.unisci(risposta);
+    const citate = globalThis.SN_IMMAGINI_RISPOSTA.controllaConFonti(globalThis.SN_RIFIUTO_MODELLO.nascondi(scritta), renderedActions, require('./immaginiDelleRisposte').giaViste());
     const giaScritta = citate.text;
     const verdetti = await giudicaCollegamenti(giaScritta, citate.fonti);
     if (!chatId || (!successe.length && !giaScritta && !citate.immagini.length)) return verdetti;
@@ -1054,7 +1054,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       ...(citate.immagini.length ? { immagini: citate.immagini } : {}),
     }, { onboarding: onbActive });
     const ultimo = dopo && Array.isArray(dopo.messages) ? dopo.messages[dopo.messages.length - 1] : null;
-    if (ultimo && ultimo.role === 'filo') ContestoFilo.ricordaEsiti(chatId, ultimo.ts, { azioni: successe });
+    if (ultimo && ultimo.role === 'filo') {
+      TurniVivi.segnaArchiviata(reasoningReqId);
+      ContestoFilo.ricordaEsiti(chatId, ultimo.ts, { azioni: successe });
+    }
     return verdetti;
   };
   let fermato = false;
@@ -1142,6 +1145,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       // I conti li fa Filo: il marker diventa il numero QUI, prima di archivio,
       // cronologia del modello e voce, che altrimenti leggerebbero «[[calc: …]]».
       if (Calc) text = Calc.resolveCalcMarkers(text, { cambiStimati, numeriScritti });
+      text = senzaNote(text);
       if (!actions.length) {
         // Muto, e l'ultima frase scritta precede un «non disponibile»: la risposta la riscrive il
         // modello sapendolo, una volta, perché quella frase poteva rispondere anche ad altro (#771).
@@ -1274,7 +1278,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         noteAllaRisposta = notes.length;
         // Scritto dopo aver letto ogni esito: un «non disponibile» precedente non lo smentisce più.
         noteAlRifiuto = -1;
-      } else if (text.trim()) notes.push(text.trim());
+      } else if (text.trim()) {
+        if (GiroAzioni.notaDiLavoro(text, results, { daLeggere: (x) => !!observationsForPrompt([x.rendered]) })) noteDiLavoro.add(notes.length);
+        notes.push(text.trim());
+      }
       if (roundRendered.some(esitoNonDisponibile)) noteAlRifiuto = notes.length;
       push('filo:action', { kind: 'round', text, ...(diRisposta ? { risposta: true } : {}) });
       textReply = diRisposta ? '' : text;
@@ -1389,35 +1396,38 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // La scheda mette «Continua» sotto la frase: si riprende da qui, senza riscrivere la domanda.
   let senzaRisposta = null;
   // Muto dopo sole letture: una frase di lavoro che diventa la bolla («cerco ancora…») non è una risposta (#557).
-  const mutoDopoLetture = !exhausted && !interrotta && !String(textReply || '').trim() && rawActions.length > 0 && soloLetture(renderedActions);
+  // L'avviso chiede al modello di riscrivere la risposta finita fra le note, ma non lo garantisce (#1921.1). Vale anche
+  // muto: la nota più lunga può essere la risposta, e l'ultima una frase sul passo dopo (#1921.4).
+  const sepolta = exhausted || interrotta ? '' : GiroAzioni.rispostaFraLeNote(notes.slice(noteAllaRisposta), textReply, {
+    diLavoro: (i) => noteDiLavoro.has(noteAllaRisposta + i),
+  });
+  const mutoDopoLetture = !exhausted && !interrotta && !sepolta && !String(textReply || '').trim() && rawActions.length > 0 && soloLetture(renderedActions);
   let nonDisponibile = false;
   if (exhausted) {
     senzaRisposta = { passi, motivo: 'tetto_giri' };
-    textReply = unisciTesti([...risposta, textReply, fraseSenzaRisposta(passi)]);
+    textReply = unisciTesti([APezzi.unisci([...risposta, textReply]), fraseSenzaRisposta(passi)]);
   } else if (!String(textReply || '').trim() && noteAlRifiuto >= 0 && notes.length <= noteAlRifiuto) {
     nonDisponibile = true;
     // Muto anche sollecitato: prima cosa non si può, poi la frase com'era, dichiarata scritta
     // prima di saperlo. Toglierla perdeva le risposte ad altro che conteneva (#771).
     const prima = notes.length > noteAllaRisposta ? notes.pop() : '';
     if (prima) notaRisposta = prima;
-    textReply = unisciTesti([...risposta, prima
+    textReply = unisciTesti([APezzi.unisci(risposta), prima
       ? `${RISPOSTA_PROXY_NON_DISPONIBILE}\n\nPrima di saperlo avevo scritto: «${prima}»`
       : RISPOSTA_PROXY_NON_DISPONIBILE]);
-  } else if (!String(textReply || '').trim() && notes.length > noteAllaRisposta) {
+  } else if (!sepolta && !String(textReply || '').trim() && notes.length > noteAllaRisposta) {
     // Ultimo giro muto dopo un giro con azioni: la frase scritta insieme alle
     // azioni («Ti metto la sveglia alle 7, buonanotte!») era la risposta, non
     // una nota di lavoro. Lasciarla nel blocco chiuso voleva dire un turno
     // senza nessuna bolla. Torna alla scheda come testo, e non più come nota.
     notaRisposta = notes.pop();
-    textReply = unisciTesti([...risposta, notaRisposta]);
+    textReply = APezzi.unisci([...risposta, notaRisposta]);
   } else {
-    // L'avviso chiede al modello di riscrivere la risposta finita fra le note, ma non lo garantisce (#1921.1).
-    const sepolta = interrotta ? '' : GiroAzioni.rispostaFraLeNote(notes.slice(noteAllaRisposta), textReply);
     if (sepolta) {
       notaRisposta = sepolta;
       notes.splice(notes.lastIndexOf(sepolta), 1);
     }
-    textReply = unisciTesti([...risposta, sepolta, textReply]);
+    textReply = APezzi.unisci([...risposta, sepolta, textReply]);
   }
   if (tettoPassi) {
     // Per i contatori è un tetto come quello dei giri (elenco chiuso anche sul server); la scheda ci mette «Basta così».
@@ -1540,7 +1550,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     );
     // Gli esiti di questo turno restano davanti al modello anche dalle altre schede, finché il messaggio è recente.
     const risposta = dopo && Array.isArray(dopo.messages) ? dopo.messages[dopo.messages.length - 1] : null;
-    if (risposta && risposta.role === 'filo') ContestoFilo.ricordaEsiti(chatId, risposta.ts, { azioni: renderedActions, reasoningDetails });
+    if (risposta && risposta.role === 'filo') {
+      TurniVivi.segnaArchiviata(reasoningReqId);
+      ContestoFilo.ricordaEsiti(chatId, risposta.ts, { azioni: renderedActions, reasoningDetails });
+    }
     if (risposta && risposta.role === 'filo' && typeof risposta.ts === 'string') rispostaTs = risposta.ts;
     // I turni passati non si riscrivono (SPEC-CONTESTO § La richiesta): il giro torna com'era, e con lui il ragionamento.
     if (risposta && risposta.role === 'filo' && !internal && giroReplicabile && filo && filo.haDomanda) {
@@ -1604,7 +1617,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // quella anonima non parte: una sola segnalazione per lo stesso buco. Nemmeno dopo
   // un'azione fermata perché portava fuori un segreto (#810): il «non ho potuto» è voluto.
   const fermata = renderedActions.some((x) => x && x._output && x._output.blocked === 'segreto');
-  if (!fermata && !sitoOsservato && !rifiuto.rifiuto) maybeAutoFeedback({ textReply, rawActions, userMessage, segnale, sender, proposed: !!proposal, chatId }).catch(() => {});
+  // Il testo di «Riprova» ripete parole del modello (#3497): non è una lamentela dell'utente.
+  if (!fermata && !sitoOsservato && !rifiuto.rifiuto) maybeAutoFeedback({ textReply, rawActions, userMessage: internal && daModello ? '' : userMessage, segnale, sender, proposed: !!proposal, chatId }).catch(() => {});
   volo.esito = esitoTurno;
   return {
     text: textReply, actions: renderedActions, model: r.model, provider: r.provider, costEur,

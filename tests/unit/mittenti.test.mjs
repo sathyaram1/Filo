@@ -79,7 +79,7 @@ test('i campi da scrivere: il ruolo solo per una routine', () => {
   assert.equal(M.campiDi({ classe: 'admin' }), null);
 });
 
-test('la provenienza per il giudice di priorità è solo testo: il tetto lo decide il giudice del server (#2713.1)', () => {
+test('la provenienza per chi giudica un’emergenza è solo testo: il tetto lo decide il codice del server (#2713.1)', () => {
   const p = (clientId, senderProof) => M.provenienza({ clientId, senderProof });
   for (const [c, prova] of [['routine:fixer', 'server'], ['auto:complaint'], ['filo:chat'], ['local:claude', 'admin'], ['anon-1']]) {
     assert.deepEqual(Object.keys(p(c, prova)), ['testo'], c);

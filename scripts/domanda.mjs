@@ -10,6 +10,7 @@ import { visibile } from './routine-domanda.mjs';
 import { absolutizeOutput } from './lib/tools-pin.mjs';
 import { CHIAVI, chiaveDallAmbiente, comeCrearla } from './lib/chiave-di-classe.mjs';
 import { testoTestataDomande } from './lib/testata-feedback.mjs';
+import { formattaPrimaIlManutentore, testoDelloSmistamento } from './lib/domanda-smistamento.mjs';
 
 const require = createRequire(import.meta.url);
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -50,7 +51,11 @@ const USO = [
   '  smista doppione --di D-k --testo "…" | -   chiede la stessa scelta di D-k, ancora viva: si chiude lì',
   '  smista ricevuti --richiesta fiducia|permesso --testo "…" | -   serve l\'owner: il lavoro va nei Ricevuti',
   '  smista automatica --scelta N --principio D-k --testo "…" | -   risponde il principio di D-k con l\'opzione N',
-  '  smista pubblica <file.json | ->       la domanda riscritta per l\'owner: da lì la vede lui',
+  '  smista manutentore --testo "…" | - [--principio D-k]   c\'è già un principio sul tema, o è un rilievo: risponde il',
+  '                                        manutentore. --principio lo nomina quando il server non ne ha trovato uno',
+  `  smista pubblica <file.json | -> [--tocca ${Object.keys(D.TOCCA_OWNER).join(',')}]`,
+  '                                        la domanda riscritta per l\'owner: da lì la vede lui. --tocca dice quale scelta',
+  '                                        sua tocca (una o più), e serve quando il server la manderebbe al manutentore',
 ].join('\n');
 
 // I comandi del compito «Gestisci la risposta» (#1152, SPEC-DOMANDE.md §3.5): passano dal canale delle routine.
@@ -63,7 +68,8 @@ const DELLO_SMISTAMENTO = Object.freeze({
   doppione: { ammesse: ['di', 'testo'], servono: ['di', 'testo'] },
   ricevuti: { ammesse: ['richiesta', 'testo'], servono: ['richiesta', 'testo'] },
   automatica: { ammesse: ['scelta', 'principio', 'testo'], servono: ['scelta', 'principio', 'testo'] },
-  pubblica: { ammesse: [], servono: [] },
+  manutentore: { ammesse: ['testo', 'principio'], servono: ['testo'] },
+  pubblica: { ammesse: ['tocca'], servono: [] },
 });
 const RICHIESTE = Object.freeze(['fiducia', 'permesso']);
 // I tetti dei campi del compito sono quelli del server (D.TETTI_SMISTAMENTO): oltre si rifiuta col numero; il testo lungo va da stdin.
@@ -170,6 +176,16 @@ function argomentiDelloSmistamento(resto) {
   const out = { cmd: 'smista', op };
   const lista = resto.slice(1);
   if (op === 'pubblica') {
+    const i = lista.findIndex((x) => /^--tocca(=|$)/.test(x));
+    if (i >= 0) {
+      const [opzione, dopo] = lista.splice(i, lista[i] === '--tocca' ? 2 : 1);
+      const scritto = opzione === '--tocca' ? dopo : opzione.slice('--tocca='.length);
+      const tocca = [...new Set(String(scritto ?? '').split(',').map((x) => x.trim()).filter(Boolean))];
+      if (!tocca.length || tocca.some((x) => !Object.hasOwn(D.TOCCA_OWNER, x))) {
+        return { errore: `--tocca vuole una o più voci separate da virgola fra ${Object.entries(D.TOCCA_OWNER).map(([k, v]) => `${k} (${v})`).join(', ')}.` };
+      }
+      out.tocca = tocca;
+    }
     if (lista.length !== 1 || !lista[0] || (lista[0] !== '-' && lista[0].startsWith('--'))) return { errore: `smista pubblica vuole il file JSON della domanda riscritta, o «-» per leggerlo da stdin.\n${USO}` };
     out.file = lista[0];
     return out;
@@ -196,6 +212,8 @@ function argomentiDelloSmistamento(resto) {
     const n = Number(out.scelta);
     if (!Number.isInteger(n) || n < 1) return { errore: `--scelta vuole il numero dell'opzione (da 1), non "${String(out.scelta).slice(0, 20)}".` };
     out.scelta = n - 1;
+  }
+  if (out.principio !== undefined) {
     if (D.numeroDi(out.principio) === null) return { errore: `--principio vuole la domanda chiusa da cui viene il principio, nella forma D-12.` };
     out.principio = out.principio.trim();
   }
@@ -480,35 +498,8 @@ export function formattaFascicoloSmistamento(f) {
   }
   const conFeedback = !!(x.feedback && (x.feedback.num || x.feedback.id));
   const vive = formattaVive(x.vive, { altre: x.viveAltre, conFeedback });
-  return [formattaDomanda(x.domanda, x.riferimenti), '', formattaFeedbackOrigine(x.feedback), ...(vive ? ['', vive] : []), '', formattaRegistro(x.registro)].join('\n');
-}
-
-/** Cosa stampa un'operazione dello smistamento andata a buon fine. PURA. */
-export function testoDelloSmistamento(op, reply = {}) {
-  const r = reply || {};
-  const fine = ' Hai finito: rilascia il biglietto.';
-  if (op === 'guasto') {
-    const difetto = r.difetto ? `${visibile(r.difetto)} ${r.riusato ? '(riusato)' : '(aperto ora)'}` : 'il feedback del difetto';
-    const fermo = r.fermo ? `${visibile(r.fermo)} lo aspetta e riparte da solo quando si fonde` : 'nessun lavoro fermo da far aspettare';
-    return `OK: guasto smistato, ${difetto}; ${fermo}. La domanda è chiusa e all'owner non arriva.${fine}`;
-  }
-  if (op === 'doppione') {
-    const di = visibile(r.di || 'la domanda viva');
-    const fermo = r.fermo ? ` ${visibile(r.fermo)} ora aspetta la risposta a ${di}.` : '';
-    return `OK: chiusa come doppione di ${di}: l'owner risponde lì, e il testo di chi la chiedeva è nelle sue note per gli agenti.${fermo}${fine}`;
-  }
-  if (op === 'ricevuti') return `OK: ${r.fermo ? visibile(r.fermo) : 'il lavoro'} va nei Ricevuti con la richiesta per l'owner; la domanda è chiusa.${fine}`;
-  if (op === 'automatica') {
-    const azione = r.etichetta ? `, applicata: ${visibile(r.etichetta)}` : '';
-    return `OK: risposta automatica col principio di ${visibile(r.principio || '?')}${azione}. L'owner la vede fra le risposte automatiche e può riaprirla.${fine}`;
-  }
-  if (op === 'pubblica') {
-    // #2783: allineata, chi lavora riceve il testo di chi chiedeva; se no la riscrittura, con la fiducia del biglietto.
-    const lavoro = r.allineata === true ? ' Le scelte sono quelle di chi chiedeva (allineata): chi lavora riceve il suo testo.'
-      : r.allineata === false ? ' Le scelte non sono allineate a quelle di chi chiedeva: chi lavora riceve la tua riscrittura, con la fiducia del tuo biglietto.' : '';
-    return `OK: ${visibile(r.id || 'la domanda')} è aperta all'owner, riscritta; il testo di chi l'aveva chiesta resta nelle note per gli agenti.${lavoro}${fine}`;
-  }
-  return 'OK.';
+  const prima = formattaPrimaIlManutentore(x.primaIlManutentore);
+  return [formattaDomanda(x.domanda, x.riferimenti), '', formattaFeedbackOrigine(x.feedback), ...(vive ? ['', vive] : []), '', formattaRegistro(x.registro), ...(prima ? ['', prima] : [])].join('\n');
 }
 
 /** Cosa stampa un'operazione del compito andata a buon fine. PURA. */
@@ -815,7 +806,7 @@ export async function esegui(argv, io = {}) {
           data.provvisoria = p;
         }
       }
-      for (const k of ['chiave', 'titolo', 'resoconto', 'richiesta', 'scelta', 'principio', 'di']) if (a[k] !== undefined) data[k] = a[k];
+      for (const k of ['chiave', 'titolo', 'resoconto', 'richiesta', 'scelta', 'principio', 'di', 'tocca']) if (a[k] !== undefined) data[k] = a[k];
       if (a.testo !== undefined) data.testo = a.testo === '-' ? await stdin() : a.testo;
       if (data.testo !== undefined && !String(data.testo).trim()) { errore(`RIFIUTATO: smista ${a.op} vuole un testo che non sia vuoto. Non ho mandato niente.`); return 1; }
       if (typeof data.testo === 'string' && data.testo.length > tettoSmista(a.op, 'testo')) {

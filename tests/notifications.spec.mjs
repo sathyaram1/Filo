@@ -214,7 +214,9 @@ test('Preferenze: i controlli notifiche esistono e persistono', async ({ openTab
   await expect(page.locator('#notifSound')).toHaveCount(1);
   await expect(page.locator('#notifSoundPreview')).toHaveCount(1);
   // Il select dei suoni è popolato con le stesse voci di SN_SOUNDS.
-  await expect(page.locator('#notifSound option')).toHaveCount(4);
+  const suoni = await page.evaluate(() => window.SN_SOUNDS.TONE_IDS);
+  expect(suoni.length).toBeGreaterThan(1);
+  await expect.poll(() => page.locator('#notifSound option').evaluateAll((els) => els.map((o) => o.value))).toEqual(suoni);
 
   // Imposta durata infinita (0) + suono attivo e attende il salvataggio.
   await page.locator('#notifDuration').fill('0');

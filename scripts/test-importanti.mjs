@@ -2,7 +2,7 @@
 // tetto anche a prove verdi (#2501): la cache del contesto di una sessione dura cinque minuti, e chi aspetta oltre la ripaga.
 // Prove: tests/unit/testImportanti.test.mjs.
 
-import { spawn } from 'node:child_process';
+import { spawn } from './lib/lanci-nascosti.cjs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 

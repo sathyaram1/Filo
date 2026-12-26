@@ -11,6 +11,14 @@ let tipWin = null;
 let tipReady = false;
 let pendingShow = null;
 let giro = 0;
+// Dove l'ha chiesto chi lo mostra, e la larghezza della finestra: il posto vero si sa solo col testo misurato.
+let posto = null;
+
+// Il fumetto sta tutto dentro la finestra di Filo: vicino al bordo destro si sposta a sinistra quanto basta (#2097). Se
+// è più largo della finestra vince il lato sinistro, dove comincia la frase.
+function xDentro(x, largo, madre) {
+  return Math.max(madre.x, Math.min(x, madre.x + madre.width - largo));
+}
 
 function ensureWin(parentWin) {
   if (tipWin && !tipWin.isDestroyed()) return tipWin;
@@ -65,7 +73,8 @@ function ensureWin(parentWin) {
       if (!payload || payload.giro !== giro) return;
       const w = Math.max(20, payload.w + 4);
       const h = Math.max(16, payload.h + 4);
-      tipWin.setBounds({ x: tipWin.getBounds().x, y: tipWin.getBounds().y, width: w, height: h });
+      const b = tipWin.getBounds();
+      tipWin.setBounds({ x: posto ? xDentro(posto.x, w, posto.madre) : b.x, y: b.y, width: w, height: h });
       // Nei test resta invisibile: è una finestra a sé (vedi test-window-mode.js).
       hideForTests(tipWin);
       if (!tipWin.isVisible()) tipWin.showInactive();
@@ -81,6 +90,7 @@ function doShow(parentWin, text, x, y) {
   const px = cb.x + Math.round(x);
   const py = cb.y + Math.round(y);
   // Larga quanto il fumetto più largo (320px): più stretta, il testo andrebbe a capo prima di essere misurato.
+  posto = { x: px, madre: { x: cb.x, width: cb.width } };
   tipWin.setBounds({ x: px, y: py, width: 340, height: 30 });
   let colori = {};
   try { colori = require('./movimento').fumetto(nativeTheme.shouldUseDarkColors); } catch (_) {}
@@ -113,4 +123,4 @@ function preparaSuggerimento(parentWin) {
   if (parentWin && !parentWin.isDestroyed()) ensureWin(parentWin);
 }
 
-module.exports = { showTooltip, hideTooltip, preparaSuggerimento };
+module.exports = { showTooltip, hideTooltip, preparaSuggerimento, xDentro };

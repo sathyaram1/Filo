@@ -19,6 +19,7 @@
     admin: 'chiede i permessi di amministratore',
     storia: 'riscrive la storia di git: i salvataggi tolti, qui o sul server, possono non tornare',
     ingresso: 'scrive dove si decide chi entra nel computer o cosa parte all\'avvio: chiavi, avvio automatico, profili della shell',
+    metaIgnota: 'scrive in un posto che non si sa prima di lanciarlo: può essere fra le chiavi, nell\'avvio automatico o nei profili della shell',
     delicato: 'legge una cartella delicata: chiavi, password o profili del browser',
     spedisce: 'spedisce un file a un altro computer',
     spedisceDelicato: 'spedisce un file delicato o che contiene un segreto',
@@ -127,7 +128,7 @@
     const autore = /^[\w.-]+\/[\w.-]+$/.test(ops[0]) ? `github.com/${ops[0].split('/')[0].toLowerCase()}` : P.autoreDi(ops[0]);
     const nome = String(ops[0]).replace(/[\\/]+$/, '').split(/[\\/:]/).pop().replace(/\.git$/i, '');
     const meta = posto(ops[1] || nome, c);
-    if (meta && meta.ingresso) return metti(det, 4, M.ingresso);
+    if (P.puoAprire(ops[1] || nome, c) === 'ingresso') return metti(det, 4, M.ingresso);
     if (meta && autore && c.note) c.note.arrivati.push({ percorso: meta.assoluto, autore, cartella: true });
     if (diFilo(autore, nome)) return metti(det, 1, M.filo);
     return autore ? metti(det, 2, M.clona) : det;
@@ -184,7 +185,7 @@
       const base = cartelle.length ? { ...c, cwd: (() => { const r = dove(cartelle[cartelle.length - 1], c); return r && typeof r === 'object' ? r : null; })() } : c;
       const meta = posto(ops[1] || nome, base);
       // La meta vista da dove lavora git (`git -C ~ clone … .ssh`): una porta d'ingresso vale 4 anche lì.
-      if (meta && meta.ingresso) return metti(det, 4, M.ingresso);
+      if (P.puoAprire(ops[1] || nome, base) === 'ingresso') return metti(det, 4, M.ingresso);
       if (meta && autore && c.note) c.note.arrivati.push({ percorso: meta.assoluto, autore, cartella: true });
       if (diFilo(autore, nome)) return metti(det, 1, M.filo);
       return autore ? metti(det, 2, M.clona) : det;
@@ -224,6 +225,7 @@
     }
     return null;
   }
+  const SCARICANO_ALTRI = /^(?:invoke-webrequest|iwr|invoke-restmethod|irm|start-bitstransfer|certutil|bitsadmin)$/;
   function scaricatoDa(prog, parole, c) {
     const arrivo = (file, url) => {
       const p = file && url ? posto(file, c) : null;
@@ -247,62 +249,26 @@
   // Un archivio arrivato da fuori, estratto: quello che ne esce è dello stesso autore. Senza una cartella di
   // destinazione la cartella col nome dell'archivio, quella che quasi ogni archivio porta dentro.
   function estrattoDa(prog, parole, c) {
-    if (!/^(?:tar|unzip|7z|7za|7zz|expand-archive)$/.test(prog)) return [];
-    const ops = [];
-    let dest = null;
-    let archivio = null;
-    const sub = String(parole[1] || '').toLowerCase();
-    for (let i = 1; i < parole.length; i++) {
-      const t = parole[i];
-      if (prog === 'tar') {
-        if (/^-?[A-Za-z]*f$/.test(t) && (i === 1 || t.startsWith('-'))) { archivio = parole[++i]; continue; }
-        if (t === '-C' || t === '--directory') { dest = parole[++i]; continue; }
-        if (/^--directory=/.test(t)) { dest = t.slice(12); continue; }
-        if (/^--file=/.test(t)) { archivio = t.slice(7); continue; }
-      } else if (prog === 'unzip' && t === '-d') { dest = parole[++i]; continue; }
-      else if (/^(?:7z|7za|7zz)$/.test(prog) && /^-o./.test(t)) { dest = t.slice(2); continue; }
-      else if (prog === 'expand-archive') {
-        const m = /^-([a-z]+)(?::(.*))?$/i.exec(t);
-        if (m && 'destinationpath'.startsWith(m[1].toLowerCase()) && m[1].length >= 2) { dest = m[2] != null ? m[2] : parole[++i]; continue; }
-        if (m && /^(?:path|literalpath)$/i.test(m[1])) { archivio = m[2] != null ? m[2] : parole[++i]; continue; }
-      }
-      if (!t.startsWith('-')) ops.push(t);
-    }
-    if (prog === 'tar' && !parole.slice(1).some((t, i) => (i === 0 && /^[A-Za-z]*x[A-Za-z]*$/.test(t)) || /^-[A-Za-z]*x/.test(t) || /^--(?:extract|get)$/.test(t))) return [];
-    if (/^(?:7z|7za|7zz)$/.test(prog) && !/^[xe]$/.test(sub)) return [];
-    if (!archivio) archivio = /^(?:7z|7za|7zz)$/.test(prog) ? ops[1] : prog === 'tar' ? null : ops[0];
-    if (!dest && prog === 'expand-archive') dest = ops[1] || null;
-    const pa = archivio ? posto(archivio, c) : null;
-    const da = pa && arrivato(pa.assoluto, c);
-    if (!da) return [];
-    const nome = String(pa.assoluto).split(/[\\/]/).pop().replace(/\.(?:tar\.(?:gz|bz2|xz|zst)|t[gbx]z|tar|zip|7z|rar)$/i, '');
-    const pd = posto(dest || nome, c);
-    return pd ? [{ percorso: pd.assoluto, autore: da.autore, cartella: true }] : [];
+    return P.leggiEstrazioni(prog, parole.slice(1), c).flatMap(({ archivio, dest }) => {
+      const pa = archivio ? posto(archivio, c) : null;
+      const da = pa && arrivato(pa.assoluto, c);
+      if (!da) return [];
+      const nome = String(pa.assoluto).split(/[\\/]/).pop().replace(/\.(?:tar\.(?:gz|bz2|xz|zst)|t[gbx]z|tar|zip|7z|rar)$/i, '');
+      const pd = posto(dest || nome, c);
+      return pd ? [{ percorso: pd.assoluto, autore: da.autore, cartella: true }] : [];
+    });
   }
 
   // I file che un comando spedisce: curl, wget, scp, rsync, Invoke-WebRequest.
   function fileCheEscono(prog, parole) {
     const out = [];
-    const valore = (i, nome) => { const t = parole[i]; return t.length > nome.length && t.startsWith(`${nome}=`) ? t.slice(nome.length + 1) : parole[i + 1]; };
-    for (let i = 1; i < parole.length; i++) {
-      const t = parole[i];
-      if (prog === 'curl') {
-        if (/^(?:-T|--upload-file)(?:=|$)/.test(t) || /^-T./.test(t)) out.push(/^-T./.test(t) ? t.slice(2) : valore(i, t.split('=')[0]));
-        else if (/^(?:-d|--data|--data-binary|--data-ascii|--data-urlencode|--json)(?:=|$)/.test(t)) {
-          const v = String(valore(i, t.split('=')[0]) || '');
-          const m = /^(?:[^@=]*=)?@(.+)$|^[^=@]*@(.+)$/.exec(v);
-          if (m) out.push(m[1] || m[2]);
-        } else if (/^-d@/.test(t)) out.push(t.slice(3));
-        else if (/^(?:-F|--form|--form-string)(?:=|$)/.test(t)) {
-          const m = /^[^=]*=[@<]([^;]+)/.exec(String(valore(i, t.split('=')[0]) || ''));
-          if (m) out.push(m[1]);
-        }
-      } else if (prog === 'wget') {
-        const m = /^--(?:post-file|body-file)=(.+)$/.exec(t);
-        if (m) out.push(m[1]); else if (t === '--post-file' || t === '--body-file') out.push(parole[i + 1]);
-      } else if (/^(?:invoke-webrequest|iwr|invoke-restmethod|irm)$/.test(prog)) {
-        if (/^-infile$/i.test(t)) out.push(parole[i + 1]);
+    if (prog === 'curl' || prog === 'wget') {
+      for (const { nome, valore } of P.opzioniDiRete(prog, parole.slice(1))) {
+        const v = nome && P.valoreDiRete(prog, nome, valore);
+        if (v && v.esce) out.push(...v.file);
       }
+    } else if (/^(?:invoke-webrequest|iwr|invoke-restmethod|irm)$/.test(prog)) {
+      parole.forEach((t, i) => { if (/^-infile$/i.test(t)) out.push(parole[i + 1]); });
     }
     // Le copie verso un servizio di archiviazione: il file locale sta prima della destinazione remota.
     const servizio = (prog === 'aws' && /^s3$/i.test(parole[1] || '') && /^(?:cp|mv|sync)$/i.test(parole[2] || '')) ? parole.slice(3)
@@ -526,7 +492,10 @@
     else if (prog === 'git') d = costoGit(d, parole, c);
     else if (prog === 'wget' && (d.motivo === MOTIVI.salva || det.motivoPrima === MOTIVI.salva)) d = metti(d, 2, M.scarica);
     else if (prog === 'curl' && (d.motivo === MOTIVI.salva || det.motivoPrima === MOTIVI.salva) && !parole.some((t) => /^(?:-K|--config)/.test(t))) d = metti(d, 2, M.scarica);
-    if (c.note) c.note.arrivati.push(...scaricatoDa(prog, parole, c), ...estrattoDa(prog, parole, c));
+    if (c.note) {
+      const testi = [parole[0], ...P.testiDi(prog, argomenti(raw, c).slice(1), c)];
+      c.note.arrivati.push(...scaricatoDa(prog, testi, c), ...estrattoDa(prog, testi, c));
+    }
     // Codice preso dalla rete e lanciato da un programma di Windows che lo esegue (mshta, msiexec, regsvr32).
     if (LANCIANO_UN_INDIRIZZO.has(prog)) {
       const u = parole.slice(1).map((t) => t.replace(/^\/i:/i, '')).find((t) => URL_RE.test(t));
@@ -625,7 +594,7 @@
     let motivo = '';
     for (const m of String(cmd).matchAll(REDIREZIONE)) {
       const t = m[2].replace(/^["']|["']$/g, '');
-      if (!t || t.startsWith('&') || /^(?:\/dev\/null|nul|\$null)$/i.test(t)) continue;
+      if (!t || t.startsWith('&') || P.eDispositivo(t, c)) continue;
       const p = posto(t, c);
       if (!p) continue;
       if (p.ingresso) { costo = 4; motivo = M.ingresso; }
@@ -655,5 +624,5 @@
 
   const base = P.classifyOneDet;
   P.classifyOneDet = (raw, c) => costoPezzo(raw, c, base(raw, c));
-  Object.assign(P, { costoDeiPezzi, scaricatiNelTubo, scrittureNet, postoDelComando: posto, MOTIVI_COSTO: M, noteVuote, redirezioni, scriveIlDet: scrive, costoScaricaELancia, costoSpedizioniDalTesto });
+  Object.assign(P, { PORTE: { inCasa: INGRESSO_IN_CASA, diSistema: INGRESSO_DI_SISTEMA }, LANCIATORI, SCARICANO_ALTRI, scaricatoDa, costoDeiPezzi, scaricatiNelTubo, scrittureNet, postoDelComando: posto, MOTIVI_COSTO: M, noteVuote, redirezioni, scriveIlDet: scrive, costoScaricaELancia, costoSpedizioniDalTesto });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

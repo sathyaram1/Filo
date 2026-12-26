@@ -64,11 +64,22 @@
     { prefix: 'anthropic/', nome: 'Anthropic', only: ['anthropic', 'claude-on-aws'], hosts: ['Anthropic', 'Claude Platform on AWS'] },
   ];
 
-  function producerOnlyRule(modelId) {
+  // Quarta categoria (#3497): chi fa solo modelli di immagini, video e design, ammesso anche a pesi chiusi e comprato da
+  // lui. Un nome entra o esce qui e nel documento (transparency/models.md; sentinella in produttoriImmagini.test.mjs).
+  // Fuori: chi fa anche modelli linguistici (decide l'owner) e Riverflow di Sourceful, che dentro usa modelli di terzi.
+  const IMAGE_MODEL_PRODUCERS = [
+    { prefix: 'black-forest-labs/', nome: 'Black Forest Labs', only: ['black-forest-labs'], hosts: ['Black Forest Labs'] },
+    { prefix: 'recraft/', nome: 'Recraft', only: ['recraft'], hosts: ['Recraft'] },
+    { prefix: 'krea/', nome: 'Krea', only: ['krea'], hosts: ['Krea'] },
+  ];
+
+  const conPrefisso = (lista, modelId) => {
     const id = String(modelId == null ? '' : modelId).trim().toLowerCase().replace(/^~/, '');
-    if (!id) return null;
-    return PRODUCER_ONLY_MODELS.find((r) => id.startsWith(r.prefix)) || null;
-  }
+    return (id && lista.find((r) => id.startsWith(r.prefix))) || null;
+  };
+  function imageProducerRule(modelId) { return conPrefisso(IMAGE_MODEL_PRODUCERS, modelId); }
+  // Il modello si compra solo da chi lo fa: Anthropic e i produttori di immagini.
+  function producerOnlyRule(modelId) { return conPrefisso(PRODUCER_ONLY_MODELS, modelId) || imageProducerRule(modelId); }
 
   // Perché chi ha servito viola la politica: 'excluded' (è nella lista di
   // esclusione), 'not-producer' (il modello si compra solo dal produttore e
@@ -138,9 +149,20 @@
     return ammessi.filter((h) => !isZdrHost(h, zdr));
   }
 
-  // I modelli stretti ammessi dalla politica (transparency/models.md, «Ammessi oggi»): pesi chiusi comprati dal
-  // produttore, che quindi non va escluso. Una voce qui va anche nel documento (sentinella in openWeightsOnly.test).
-  const NARROW_MODEL_PRODUCERS = [{ prefix: 'typesafe/', nome: 'TypeSafe' }];
+  // I modelli stretti ammessi dalla politica (transparency/models.md, «Ammessi oggi»): comprati dal produttore, che
+  // quindi non va escluso. Una voce qui va anche nel documento (sentinella in openWeightsOnly.test). `prefix` ammette
+  // solo ciò che il documento nomina: di Perplexity la famiglia pplx-decider, non Sonar (#3273).
+  const NARROW_MODEL_PRODUCERS = [
+    { prefix: 'typesafe/', nome: 'TypeSafe' },
+    { prefix: 'perplexity/pplx-decider', nome: 'Perplexity' },
+  ];
+
+  // La regola di un modello stretto, o null. Una famiglia finisce dove finisce la sua parola. PURA.
+  function narrowModelRule(modelId) {
+    const id = String(modelId == null ? '' : modelId).trim().toLowerCase().replace(/^~/, '');
+    return NARROW_MODEL_PRODUCERS.find((r) => id.startsWith(r.prefix)
+      && (r.prefix.endsWith('/') || !/^[a-z0-9]/.test(id.slice(r.prefix.length)))) || null;
+  }
 
   // ── Pesi aperti ────────────────────────────────────────────────────────────
   // DIFFIDENTE PER COSTRUZIONE: un modello che non sappiamo classificare vale come proprietario. Ammettere ciò che
@@ -160,6 +182,8 @@
     'qwq', 'devstral', 'magistral', 'pixtral', 'ministral', 'voxtral', 'hermes', 'deephermes', 'ernie', 'hunyuan',
     'seed-oss', 'longcat', 'jamba', 'lfm2', 'lfm-2', 'intellect', 'ling', 'ring', 'command-a', 'aya', 'trinity',
     'dolphin', 'apriel', 'cogito', 'mimo', 'tongyi', 'ui-tars',
+    // Il catalogo del router non porta l'indirizzo dei suoi pesi: senza il nome qui risulterebbe chiuso (#3497).
+    'flux-3-image-klein',
     // Ripiego quando il catalogo del router non si legge (la regola vera è lì, registraCatalogoPesi).
     'wizardlm', 'mythomax', 'l3', 'magnum', 'cydonia', 'rocinante', 'mai-ds', 'tng-r1t', 'deepcoder', 'goliath',
   ];
@@ -203,7 +227,7 @@
   // poter far passare per aperto un modello che non lo è.
   function isOpenWeightsModelId(modelId) {
     const raw = String(modelId == null ? '' : modelId).toLowerCase().trim();
-    if (!raw) return false;
+    if (!raw || narrowModelRule(raw)) return false;
     if (apertoPerCatalogo(raw)) return true;
     const name = raw.split('/').pop();
     // Il nome può portare la versione attaccata alla famiglia: conta ciò che segue la
@@ -219,26 +243,28 @@
   }
 
   // La voce può dichiararlo da sé (`weights`), così l'owner corregge dalla config senza
-  // rilasciare codice; in assenza decide il nome. Un provider del produttore mai ammesso.
+  // rilasciare codice; in assenza decide il nome. Un provider del produttore mai ammesso, e nemmeno un modello stretto:
+  // si compra da chi lo fa, anche quando ne pubblica i pesi, e nessuna dichiarazione cambia dove vanno i soldi (#3273).
   function isOpenWeightsEntry(entry) {
     const e = entry || {};
     const provider = e.provider || (e.gemini ? 'gemini' : (e.openrouter ? 'openrouter' : ''));
     if (PRODUCER_DIRECT_PROVIDERS.includes(provider)) return false;
+    const model = e.model || e.openrouter || e.gemini || '';
+    if (narrowModelRule(model)) return false;
     const declared = String(e.weights == null ? '' : e.weights).toLowerCase().trim();
     if (declared === 'open') return true;
     if (declared === 'proprietary' || declared === 'closed') return false;
-    const model = e.model || e.openrouter || e.gemini || '';
     return isOpenWeightsModelId(model);
   }
 
   // ── Coi crediti di Filo ────────────────────────────────────────────────────
-  // Girano solo le tre categorie della politica sui modelli: Anthropic, pesi aperti, modelli stretti ammessi per
-  // nome; gli altri solo con la chiave propria (#830). `weights` è quello dichiarato dalla voce del registro, che vince
+  // Girano solo le quattro categorie della politica sui modelli: Anthropic, pesi aperti, modelli stretti ammessi per
+  // nome, produttori di sole immagini; gli altri solo con la chiave propria (#830). `weights` è quello dichiarato dalla voce del registro, che vince
   // sul nome come per l'interruttore. PURA. Prove: tests/unit/creditiPolitica.test.mjs.
   function creditsAllowModel(modelId, weights) {
     const id = String(modelId == null ? '' : modelId).trim().toLowerCase().replace(/^~/, '');
     if (producerOnlyRule(id)) return true;
-    if (NARROW_MODEL_PRODUCERS.some((r) => id.startsWith(r.prefix))) return true;
+    if (narrowModelRule(id)) return true;
     return isOpenWeightsEntry({ model: id, weights });
   }
   // Come creditsAllowModel, ma un modello che i nomi non riconoscono lo si cerca anche nel catalogo del router, letto
@@ -250,7 +276,7 @@
   }
 
   // Il giudizio su un uso GIÀ pagato coi crediti, come lo riporta il router (modello e chi l'ha servito): 'model' se
-  // il modello è fuori dalle tre categorie, 'excluded' o 'not-producer' se l'ha servito chi la politica non ammette,
+  // il modello è fuori dalle quattro categorie, 'excluded' o 'not-producer' se l'ha servito chi la politica non ammette,
   // '' se rientra. È la stessa regola che l'app applica prima della chiamata: il server la usa sul consumo delle
   // chiavi (#1520), dove un uso fuori da Filo non passa da nessun controllo dell'app. PURA.
   function creditsUsageViolation(uso, excluded) {
@@ -262,8 +288,10 @@
   // Un modello che entra nei predefiniti senza l'owner (#3180): la stessa regola delle chiamate coi crediti, ma i pesi
   // aperti li dice solo il catalogo del router letto adesso (`catalogo`: voci di /models, anche quelle a decisioni), non
   // il nome. `hosts` [{ name, tag }] dagli endpoints del modello, `zdr` la mappa di zdrCatalogFrom: null = non letto, e
-  // un dato non letto rifiuta. → { ok: true, weights? } | { ok: false, regola, host? }. PURA.
-  function giudizioCambioModello({ provider, model, catalogo, hosts, zdr, excluded } = {}) {
+  // un dato non letto rifiuta. `campo`: dove si scrive. I produttori di immagini non dichiarano la ritenzione zero, quindi
+  // vanno solo nella funzione che disegna (o nel registro, che da solo non chiama nessuno): altrove riceverebbero il testo
+  // dell'utente. Senza `campo` si rifiutano. → { ok: true, weights? } | { ok: false, regola, host? }. PURA.
+  function giudizioCambioModello({ provider, model, campo, catalogo, hosts, zdr, excluded } = {}) {
     const id = String(model == null ? '' : model).trim().toLowerCase().replace(/^~/, '');
     const no = (regola, host) => ({ ok: false, regola, ...(host && host.length ? { host } : {}) });
     // L'API di Anthropic chiama i suoi modelli senza il prefisso del router.
@@ -271,18 +299,26 @@
     if (provider !== 'openrouter') return no('fornitore');
     if (!slugDelRouter(id)) return no('modello');
     const rule = producerOnlyRule(id);
+    if (imageProducerRule(id)) {
+      const c = campoDeiModelli(campo);
+      if (!c || (c.radice !== 'modelRegistry' && c.chiave !== FUNZIONE_CHE_DISEGNA)) return no('soloImmagini');
+    }
     if (!Array.isArray(hosts)) return no('catalogo');
     const lista = Array.isArray(excluded) ? excluded : DEFAULT_EXCLUDED_PROVIDERS;
-    if (rule) return hosts.some((h) => !hostPolicyViolation(h, id, lista)) ? { ok: true } : no('produttore');
-    const stretto = NARROW_MODEL_PRODUCERS.some((r) => id.startsWith(r.prefix));
-    let weights;
-    if (!stretto) {
+    if (rule) {
+      if (!hosts.some((h) => !hostPolicyViolation(h, id, lista))) return no('produttore');
+      return imageProducerRule(id) && isOpenWeightsModelId(id) ? { ok: true, weights: 'open' } : { ok: true };
+    }
+    const voce = Array.isArray(catalogo)
+      ? catalogo.find((m) => m && typeof m.id === 'string' && idDiCatalogo(m.id) === idDiCatalogo(id)) : null;
+    if (!narrowModelRule(id)) {
       if (!Array.isArray(catalogo) || !catalogo.length) return no('catalogo');
-      const voce = catalogo.find((m) => m && typeof m.id === 'string' && idDiCatalogo(m.id) === idDiCatalogo(id));
       if (!voce) return no('sconosciuto');
       if (!apertoNelCatalogo(voce)) return no('chiuso');
-      weights = 'open';
     }
+    // Anche per un modello stretto coi pesi pubblicati: le versioni dell'app che non lo conoscono per nome lo ammettono
+    // coi crediti solo da questa dichiarazione.
+    const weights = apertoNelCatalogo(voce) ? 'open' : '';
     const ammessi = hosts.filter((h) => h && !hostPolicyViolation(h, id, lista));
     if (!ammessi.length) return no('esclusi', hosts.map((h) => (h && (h.name || h.tag)) || '').filter(Boolean));
     if (!(zdr instanceof Map)) return no('catalogo');
@@ -310,11 +346,14 @@
   // scrivere un valore che l'app scarta in silenzio. Prove: tests/unit/politicaModelli.test.mjs.
   const LIVELLI_RAGIONAMENTO = Object.freeze(['auto', 'off', 'low', 'medium', 'high']);
   const ORDINI_FORNITORI = Object.freeze(['auto', 'throughput', 'latency', 'price']);
+  // La qualità di un modello che disegna; 'auto' non manda niente e decide il produttore (per FLUX 3.1 è l'alta).
+  const QUALITA_IMMAGINI = Object.freeze(['auto', 'low', 'medium', 'high']);
   const SLUG_ROUTER_RE = /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._:-]*$/i;
   const LEGGERA_SPENTA = 'spenta';
   // Le radici di config/models che si scrivono per funzione (models, profiloLeggero) o per voce del registro.
   const RADICI_DEI_MODELLI = Object.freeze({ models: 'normale', profiloLeggero: 'leggero', modelRegistry: 'registro' });
   const CHIAVE_DEI_MODELLI_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+  const FUNZIONE_CHE_DISEGNA = 'image_gen';
   // Le funzioni di Filo che prendono un modello da config/models, col nome che hanno nei contatori anonimi: il server non
   // ha il censimento dell'app, e un nome sbagliato di una lettera si scriverebbe senza cambiare niente. Uguale al
   // censimento: tests/unit/formaModelli.test.mjs.
@@ -384,6 +423,8 @@
     isProviderExcluded,
     matchesProviderBase,
     PRODUCER_ONLY_MODELS,
+    IMAGE_MODEL_PRODUCERS,
+    imageProducerRule,
     producerOnlyRule,
     servedPolicyViolation,
     hostPolicyViolation,
@@ -393,6 +434,7 @@
     hostSenzaRitenzione,
     giudizioCambioModello,
     NARROW_MODEL_PRODUCERS,
+    narrowModelRule,
     PRODUCER_DIRECT_PROVIDERS,
     OPEN_WEIGHT_MODEL_FAMILIES,
     CLOSED_VARIANTS_OF_OPEN_FAMILIES,
@@ -410,6 +452,7 @@
     creditiAmmettonoChiamata,
     LIVELLI_RAGIONAMENTO,
     ORDINI_FORNITORI,
+    QUALITA_IMMAGINI,
     LEGGERA_SPENTA,
     RADICI_DEI_MODELLI,
     CHIAVE_DEI_MODELLI_RE,

@@ -593,13 +593,14 @@
         ? `<div class="mg-judge-model"><em>Modello non registrato</em></div>`
         : '';
 
+      const detto = MR.dettoDelGiudice(v);
       const html = `
       <div class="mg-judge-detail">
         <span class="mg-class-badge ${badgeClass}">${esc(cls || '—')}</span>
         ${modelRow}
         ${nonVisteRow}
         <div class="mg-reasoning">${
-            v.reasoning ? esc(v.reasoning) : '<em>Nessun ragionamento disponibile.</em>'
+            detto ? esc(detto) : '<em>Nessun ragionamento disponibile.</em>'
           }</div>
       </div>
     `;

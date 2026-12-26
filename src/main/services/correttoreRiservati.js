@@ -627,11 +627,9 @@ function pezziOscurati(pezzi, campo, campoDa, sopra = '') {
       aperta.chiesta || (aperta.senzaValore && R.unaParola(base)), aperta.data)) : []),
   ])].sort((x, y) => y.length - x.length);
   const coperti = [];
-  for (const valore of valori) for (const m of base.matchAll(formaDi(valore))) coperti.push([m.index - scarto, m.index - scarto + m[0].length]);
-  let a = 0;
-  const out = pezzi.map((pezzo) => {
-    const da = a;
-    a += pezzo.length;
+  for (const valore of valori) for (const m of base.matchAll(formaDi(valore))) coperti.push([m.index, m.index + m[0].length]);
+  const tratto = (da, a) => {
+    const pezzo = base.slice(da, a);
     const qui = coperti.map(([x, y]) => [Math.max(x, da) - da, Math.min(y, a) - da]).filter(([x, y]) => y > x).sort((p, q) => p[0] - q[0]);
     const uniti = [];
     for (const [x, y] of qui) {
@@ -642,8 +640,26 @@ function pezziOscurati(pezzi, campo, campoDa, sopra = '') {
     let i = 0;
     for (const [x, y] of uniti) { v += pezzo.slice(i, x) + SEGNAPOSTO; i = y; }
     return v + pezzo.slice(i);
-  });
-  return { pezzi: out, valori, base };
+  };
+  let a = scarto;
+  const out = pezzi.map((pezzo) => { a += pezzo.length; return tratto(a - pezzo.length, a); });
+  // Una parola del campo ripetuta a parte (un candidato, una data) può essere solo un pezzo del valore nascosto, che da
+  // sola nessuna regola riconosce («gattinno» di «gattinno.ma», #1690.3): vale com'è nascosta al suo posto. Resta in chiaro
+  // solo se si legge da un'altra parte dei pezzi che partono. Non arriva la posizione: si guardano tutti i suoi posti.
+  const alSuoPosto = (testo) => {
+    const t = String(testo == null ? '' : testo);
+    // Una riga accorciata porta i puntini, che nel campo non ci sono (src/content/coerenza.js, rigaDi).
+    const [, prima, nudo, dopo] = /^(…?)([^]*?)(…?)$/.exec(t);
+    if (!nudo.trim() || !coperti.length) return t;
+    const intera = new RegExp(`${/^[\p{L}\p{N}]/u.test(nudo) ? '(?<![\\p{L}\\p{N}])' : ''}${esc(nudo)}${/[\p{L}\p{N}]$/u.test(nudo) ? '(?![\\p{L}\\p{N}])' : ''}`, 'gu');
+    const posti = [...base.matchAll(intera)].map((m) => m.index);
+    if (!posti.length && base.includes(nudo)) posti.push(base.indexOf(nudo));
+    const partono = posti.filter((i) => i >= scarto && i + nudo.length <= scarto + unito.length);
+    const letti = partono.length ? partono : posti;
+    const scoperto = letti.some((i) => !coperti.some(([x, y]) => x < i + nudo.length && y > i));
+    return scoperto || !letti.length ? t : prima + tratto(letti[0], letti[0] + nudo.length) + dopo;
+  };
+  return { pezzi: out, valori, base, alSuoPosto };
 }
 
 // Il dizionario di Filo dice quali parole di una frase sulla password sono aggettivi o participi (#2695.6): una parola
@@ -736,11 +752,13 @@ function senzaRiservati(payload) {
   // Il testo sopra lo legge la pagina a ogni richiesta; senza, vale quello che parte con lei.
   const sopra = [p.sopra, p.contesto && p.contesto.prima, p.luogo && p.luogo.conversazione].find((t) => typeof t === 'string') || '';
   const chiavi = ['prima', 'nuovo', 'dopo'];
-  const { pezzi, valori, base } = pezziOscurati(chiavi.map((k) => (typeof p[k] === 'string' ? p[k] : '')), p.campo, p.campoDa, sopra);
+  const { pezzi, valori, base, alSuoPosto } = pezziOscurati(chiavi.map((k) => (typeof p[k] === 'string' ? p[k] : '')), p.campo, p.campoDa, sopra);
   chiavi.forEach((k, i) => { if (typeof p[k] === 'string') out[k] = pezzi[i]; });
   // Un pezzo del campo (un candidato, una data) è già letto col campo intero; quello che viene da fuori si legge da solo.
   const delCampo = (t) => oscura(oscura(t, valori), base.includes(t) ? numeriDi(t) : null);
-  if (Array.isArray(p.candidati)) out.candidati = p.candidati.map((c) => (c && typeof c === 'object' ? { ...c, pezzo: delCampo(c.pezzo) } : c));
+  // Nascosto al suo posto è finito: riletto per intero, il segnaposto dopo «la password è» passerebbe per la password.
+  const ripetuto = (t) => { const v = alSuoPosto(t); return v === t ? delCampo(t) : oscura(v, numeriDi(t)); };
+  if (Array.isArray(p.candidati)) out.candidati = p.candidati.map((c) => (c && typeof c === 'object' ? { ...c, pezzo: ripetuto(c.pezzo) } : c));
   if (p.luogo && typeof p.luogo === 'object') {
     out.luogo = { ...p.luogo };
     for (const k of ['titolo', 'conversazione']) if (typeof p.luogo[k] === 'string') out.luogo[k] = delCampo(p.luogo[k]);
@@ -751,7 +769,7 @@ function senzaRiservati(payload) {
   }
   // Le date da giudicare portano il pezzo del campo e le righe della pagina (o del titolo) che dicono l'anno. Escono solo
   // i campi che il prompt legge: un testo in un campo in più partirebbe senza passare dal segnaposto.
-  const testo = (t) => (typeof t === 'string' ? delCampo(t) : '');
+  const testo = (t) => (typeof t === 'string' ? ripetuto(t) : '');
   const oggetti = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
   if (Array.isArray(p.date)) {
     out.date = oggetti(p.date).map((d) => ({

@@ -3,7 +3,7 @@
 // e log solo in <tmpdir>/filo-k/, mai nel repo; i clone spediscono su un repo nudo locale, mai su GitHub. Prove: misuraK.
 //   node scripts/misura-k.mjs [--corse 1,1,2,3,4] [--comando "npm run finish:check"] [--ramo <ref>] [--spec a,b] [--tieni]
 
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from './lib/lanci-nascosti.cjs';
 import { appendFileSync, createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import { join, resolve } from 'node:path';

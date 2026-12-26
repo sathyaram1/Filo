@@ -182,7 +182,7 @@ function dimenticaPronto(v) {
 function avviaProcesso(cmd, argv) {
   return new Promise((resolve) => {
     try {
-      const figlio = spawn(cmd, argv, { detached: true, stdio: 'ignore' });
+      const figlio = spawn(cmd, argv, { detached: true, stdio: 'ignore', windowsHide: false });
       figlio.once('spawn', () => { try { figlio.unref(); } catch (_) {} resolve(true); });
       figlio.once('error', (e) => { console.error('[updater] installatore non avviato:', e?.message || e); resolve(false); });
     } catch (e) {

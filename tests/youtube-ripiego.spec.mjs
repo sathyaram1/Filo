@@ -29,7 +29,7 @@ const REGOLE = [
 
 // Il lettore: con la risposta senza pubblicità, `avviso` fa comparire l'avviso di YouTube sui blocchi; `inizio` apre il
 // video a quel secondo, come un indirizzo con «&t=». `__videoDopo` è il passaggio al video dopo come lo fa YouTube: cambia
-// l'indirizzo e chiede la risposta del lettore, senza ricaricare la pagina.
+// l'indirizzo e chiede la risposta del lettore, senza ricaricare la pagina. `fermo` senza pubblicità non parte mai.
 const lettore = (modo, inizio) => `<!doctype html><title>Prova - YouTube</title>
 <script>var ytInitialPlayerResponse = ${JSON.stringify(RISPOSTA)};</script>
 <div id="movie_player"><video id="v" muted playsinline style="width:320px;height:180px"></video></div>
@@ -53,7 +53,8 @@ const lettore = (modo, inizio) => `<!doctype html><title>Prova - YouTube</title>
   var v = document.getElementById('v');
   if (!window.__esito.iniziale && ${JSON.stringify(modo)} === 'avviso') setTimeout(function () { document.body.appendChild(document.createElement('ytd-enforcement-message-view-model')); }, 800);
   v.addEventListener('loadedmetadata', function () { if (${Number(inizio) || 0}) v.currentTime = ${Number(inizio) || 0}; v.play().catch(function () {}); }, { once: true });
-  v.src = wav(60);
+  if (!window.__esito.iniziale && ${JSON.stringify(modo)} === 'fermo') v.play().catch(function () {});
+  else v.src = wav(60);
 })();
 </script>`;
 
@@ -137,6 +138,46 @@ test('dopo un ripiego, con le regole nuove arrivate, il video dopo aperto dentro
     // L'utente clicca il video dopo: YouTube non ricarica la pagina, chiede solo la risposta del lettore.
     await expect.poll(() => page.evaluate(() => window.__videoDopo('dopo')), { timeout: 10_000, message: 'il video dopo arriva ancora con la pubblicità' }).toBe(false);
     expect(s.quante('/watch?v=primo'), 'la pagina non si è ricaricata').toBe(2);
+  } finally { await t.chiudi(); }
+});
+
+test('alla seconda scheda rotta il blocco si spegne per tutte: chi aspettava riparte subito, chi va non si interrompe, le nuove partono in una volta e senza avviso', async ({ app, openTab }, t) => {
+  const s = await siti(t);
+  const avanti = (page) => page.evaluate(() => document.getElementById('v').currentTime);
+  try {
+    await liste(app, REGOLE);
+    const va = await openTab(s.url('/watch?v=va&modo=ok'));
+    await expect.poll(() => avanti(va), { timeout: 10_000 }).toBeGreaterThan(4);
+
+    await openTab(s.url('/watch?v=rotta1&modo=avviso'));
+    await expect.poll(() => s.quante('/watch?v=rotta1'), { timeout: 10_000 }).toBe(2);
+    expect((await stato(app)).perTutte, 'una scheda sola può essere la rete lenta').toBe(false);
+
+    await openTab(s.url('/watch?v=aspetta&modo=fermo'));
+    expect(s.quante('/watch?v=aspetta')).toBe(1);
+    await openTab(s.url('/watch?v=rotta2&modo=avviso'));
+    await expect.poll(() => s.quante('/watch?v=rotta2'), { timeout: 10_000 }).toBe(2);
+    expect((await stato(app)).perTutte).toBe(true);
+    await expect.poll(() => s.quante('/watch?v=aspetta'), { timeout: 4_000, message: 'la scheda ferma dietro aspetta ancora' }).toBe(2);
+    await expect.poll(() => avvisoVisto(app), { timeout: 20_000, message: 'il secondo avviso se ne va da sé' }).toBe(false);
+
+    const nuova = await openTab(s.url('/watch?v=nuova&modo=avviso'));
+    await expect.poll(() => nuova.evaluate(() => window.__esito && window.__esito.iniziale), { timeout: 10_000 }).toBe(true);
+    await expect.poll(() => avanti(nuova), { timeout: 5_000, message: 'il video parte subito' }).toBeGreaterThan(0.5);
+    await nuova.waitForTimeout(2000);
+    expect(s.quante('/watch?v=nuova'), 'una visita sola, nessuna ricarica').toBe(1);
+    expect(await avvisoVisto(app), 'terzo avviso').toBe(false);
+
+    expect(s.quante('/watch?v=va'), 'il video che andava non si è interrotto').toBe(1);
+    expect(await avanti(va)).toBeGreaterThan(1);
+    // Il video dopo, dentro YouTube: la scheda lascia anche lei il blocco, prima di provarci.
+    await va.evaluate(() => window.__videoDopo('prossimo').then(() => { const v = document.getElementById('v'); v.pause(); v.play().catch(() => {}); })).catch(() => {});
+    await expect.poll(() => s.quante('/watch?v=prossimo'), { timeout: 5_000 }).toBe(1);
+
+    // Le regole nuove rimettono il blocco a chi apre un video.
+    await liste(app, `${REGOLE}\nwww.youtube.com##+js(set, playerResponse.adPlacements, undefined)`);
+    const dopo = await openTab(s.url('/watch?v=dopo&modo=ok'));
+    await expect.poll(() => dopo.evaluate(() => window.__esito && window.__esito.iniziale), { timeout: 10_000 }).toBe(false);
   } finally { await t.chiudi(); }
 });
 

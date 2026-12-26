@@ -519,7 +519,20 @@ test('la frase che spiega la password parte intera al modello, la password scrit
   for (const t of await partiti()) expect(t).not.toContain('Gatto2024');
 });
 
-test('nella casella di una riga il controllo chiesto col tasto destro non porta la password data in risposta', async ({ app, openTab, testServer }) => {
+// #1690.3 — il testo partiva oscurato, e la parola prima del punto viaggiava in chiaro fra i candidati del dizionario.
+test('una password attaccata dal punto alla parola dopo non parte nemmeno fra le parole da controllare', async ({ app, openTab, testServer }) => {
+  const page = await apri(app, openTab, testServer, {});
+  await expect.poll(() => nelMondoDelMenu(app, page, 'globalThis.SN_DIZIONARIO.sbagliata("gattinno")'), { timeout: 20_000 }).toBe(true);
+  const partiti = await spiaPartiti(app);
+  await page.locator('#ta').click();
+  await batti(page, 'la password del wifi è gattinno.ma non dirlo a nessuno ');
+  await expect.poll(async () => (await partiti()).join('\n'), { timeout: 8000 }).toContain('la password del wifi è [dato riservato]');
+  await batti(page, 'e poi sono stnaco.no grazie ');
+  await expect.poll(async () => (await partiti()).join('\n'), { timeout: 8000 }).toContain('[stnaco]');
+  for (const t of await partiti()) expect(t).not.toContain('gattinno');
+});
+
+test('nella casella di una riga il controllo chiesto col tasto destro non porta la password data in risposta',async ({ app, openTab, testServer }) => {
   const page = await apri(app, openTab, testServer, {});
   const partiti = await spiaPartiti(app);
   await page.evaluate(() => { document.querySelector('main p').textContent = 'Marco: mi mandi la password del wifi?'; });

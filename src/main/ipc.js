@@ -24,6 +24,8 @@ const DiskStorage = require('./shim/storage');
 const { chiediConferma, ritiraConferma } = require('./confermeSopraPagina');
 const AzioniContate = require('./services/azioniContate');
 const Strade = require('./services/contatoriStrade');
+const GestiFila = require('./tabs/gestiFila');
+const ComandiFinestra = require('./services/comandiFinestra');
 const VociMenuUsate = require('./services/vociMenuUsate');
 const { CANALI_WEB, richiestaAIDaUnSito } = require('./services/impostazioniPerOrigine');
 const { daFilo, origineDi, daUnSito } = require('./services/handlers/origine');
@@ -68,7 +70,7 @@ const CANALI_DELLA_BARRA = Object.freeze(new Set([
   'shell:rilascio-nella-chat', 'shell:link-su-scheda', 'shell:scheda-fuori', 'shell:rettangoli-schede',
   'avvisi:stato', 'avvisi:davanti', 'avvisi:sistema', 'barra:dalla-shell', 'barra:commuta', 'barra:chiudi',
   'barra:menu-maniglia', 'anteprima:mostra', 'anteprima:prepara', 'anteprima:nascondi',
-  'window:minimize', 'window:toggle-maximize', 'window:close', 'window:open-incognito',
+  'window:minimize', 'window:toggle-maximize', 'window:close', 'window:open-incognito', 'window:open-normal', 'window:quit',
 ]));
 const RIFIUTO = Object.freeze({ ok: false, code: 'forbidden', error: 'forbidden' });
 function passaDa(canale, event) {
@@ -792,23 +794,15 @@ function registerIpcHandlers() {
   // I gesti della barra delle schede sono azioni contate (#1461): fino alla pagina visibile e caricata.
   const gesto = (win, azione, fn) => AzioniContate.azione(azione, fn, { incognito: !!(win && win._filoIncognito) });
   // `via` (#1468): la shell dice se la scheda nuova viene dal suo pulsante o dal tasto.
+  // Le stesse strade della fila a schermo intero (tabs/gestiFila.js); «aperta da Filo» lo dice solo la barra di Filo.
   ipcMain.handle('tabs:open', (event, { url, via } = {}) => {
     const win = winFor(event);
     if (!win || !win._filoTabs) return { ok: false };
-    if ((!url || url === 'filo://newtab/') && ['pulsante_scheda', 'scorciatoia'].includes(via) && finestraDellaBarra(event.sender)) {
-      Strade.misura('azione', 'newTab', via, { incognito: !!win._filoIncognito });
-    }
-    // Per il giudizio sui siti «aperta da Filo» lo dice solo la barra di Filo.
-    const daShell = Boolean(finestraDellaBarra(event.sender));
-    const origine = daShell ? { tipo: 'filo', gesto: win._filoTabs.gestoSullaBarra() } : null;
-    const apri = () => win._filoTabs.openTab(url || 'filo://newtab/', origine ? { origine } : {});
-    // Una pagina di Filo la conta l'apertura della scheda, da qualunque strada (src/main/tabs.js).
-    const id = !url || url === 'filo://newtab/' ? gesto(win, 'new-tab', apri) : apri();
-    return { ok: true, id };
+    return { ok: true, id: GestiFila.apri(win._filoTabs, url, via) };
   });
   ipcMain.handle('tabs:close', (event, { id, via } = {}) => {
     const win = winFor(event);
-    if (win?._filoTabs) gesto(win, 'close-tab', () => win._filoTabs.closeTab(id, { via: typeof via === 'string' ? via : 'altro' }));
+    if (win?._filoTabs) GestiFila.chiudi(win._filoTabs, id, via);
     return { ok: true };
   });
   ipcMain.handle('tabs:activate', (event, { id }) => {
@@ -1098,7 +1092,8 @@ function registerIpcHandlers() {
     return win._filoTabs?.barra || null;
   };
   ipcMain.on('barra:dalla-shell', (event, dati) => { barraDellaShell(event)?.dallaShell(dati); });
-  ipcMain.on('barra:commuta', (event) => { barraDellaShell(event)?.commuta('clic'); });
+  // La maniglia non è una strada contata, la voce del tasto destro sulla fila sì (#2097).
+  ipcMain.on('barra:commuta', (event, dati) => { barraDellaShell(event)?.commuta('clic', dati?.via === 'tasto_destro_altro' ? dati.via : ''); });
   ipcMain.on('barra:chiudi', (event) => { barraDellaShell(event)?.chiudi(); });
   ipcMain.on('barra:menu-maniglia', (event, dati) => { barraDellaShell(event)?.menuDellaManiglia(dati); });
 
@@ -1114,18 +1109,13 @@ function registerIpcHandlers() {
   // In coordinate della barra (px CSS), per dirle se è ancora sulla fila delle schede.
   ipcMain.handle('shell:puntatore', (event) => {
     const win = finestraDellaBarra(event.sender);
-    if (!win || win.isDestroyed()) return null;
-    const { screen } = require('electron');
-    const p = screen.getCursorScreenPoint();
-    const b = win.getContentBounds();
-    const z = event.sender.getZoomFactor() || 1;
-    return { x: (p.x - b.x) / z, y: (p.y - b.y) / z };
+    return require('./puntoNellaBarra').nellaBarra(require('electron').screen.getCursorScreenPoint(), win);
   });
 
-  // #3059 — dove stanno le schede, per riconoscere un clic che il sistema ha dato alla cornice.
+  // #3059 — le zone della fila che si cliccano, per riconoscere un clic che il sistema ha dato alla cornice.
   ipcMain.on('shell:rettangoli-schede', (event, dati) => {
     const win = finestraDellaBarra(event.sender);
-    if (win) require('./clicNellaCornice').rettangoli(win, dati);
+    if (win) require('./clicNellaCornice').zone(win, dati);
   });
 
   // #430 — solo la barra della finestra chiede la carta, e solo per le sue schede.
@@ -1161,19 +1151,16 @@ function registerIpcHandlers() {
     return { ok: true };
   });
   ipcMain.handle('window:toggle-maximize', (event) => {
-    const win = winFor(event);
-    if (win) {
-      // A schermo intero il quadrato (scoperto con le schede dal bordo alto) non ha niente da massimizzare: ne esce.
-      const tabs = win._filoTabs;
-      if (tabs && tabs.contentFullscreen) tabs.setContentFullscreen(false);
-      else if (win.isMaximized()) win.unmaximize(); else win.maximize();
-    }
+    const win = winFor(event); if (win) ComandiFinestra.alterna(win);
     return { ok: true };
   });
   ipcMain.handle('window:close', (event) => {
-    const win = winFor(event); if (win) win.close();
+    ComandiFinestra.esegui(winFor(event), 'close');
     return { ok: true };
   });
+  // #2097 — dal tasto destro sulla fila: la finestra normale (dall'incognito) e l'uscita, come la barra dei menu.
+  ipcMain.handle('window:open-normal', (event) => ComandiFinestra.esegui(winFor(event), 'normal_window'));
+  ipcMain.handle('window:quit', (event) => ComandiFinestra.esegui(winFor(event), 'quit'));
 
   // Require pigro: window.js richiede questo file, e al boot sarebbe un ciclo.
   ipcMain.handle('window:open-incognito', () => {

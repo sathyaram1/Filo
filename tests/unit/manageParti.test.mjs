@@ -19,6 +19,7 @@ const PARTI = {
   'manageFusioni.js': ['SN_MANAGE_FUSIONI', 'manage.js'],
   'manageLivelli.js': ['SN_MANAGE_LIVELLI', 'manage.js'],
   'manageModelli.js': ['SN_MANAGE_MODELLI', 'manage.js'],
+  'manageModelliSpesa.js': ['SN_MANAGE_MODELLI_SPESA', 'manageModelli.js'],
   'manageRighe.js': ['SN_MANAGE_RIGHE', 'manage.js'],
   'manageStatistiche.js': ['SN_MANAGE_STATISTICHE', 'manage.js'],
   'manageStatisticheDisegni.js': ['SN_MANAGE_STATISTICHE_DISEGNI', 'manageStatistiche.js'],

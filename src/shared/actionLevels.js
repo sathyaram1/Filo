@@ -26,6 +26,10 @@
     if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
     return global.SN_SISTEMA.alPercento(p);
   };
+  const letturaDetta = (quale) => {
+    if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
+    return global.SN_SISTEMA.FRASI_LETTO[quale];
+  };
 
   // Dove va un'icona chiesta a parole: la barra, il suo «Altro…», la fila del tasto destro di un contesto (#1434).
   function doveDellIcona(a) {
@@ -35,10 +39,12 @@
     const n = D.nomeZona(z);
     return `${n.in} ${n.nome}`;
   }
+  const comandoFinestra = (a) => String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim().toLowerCase();
   const elenco = (voci) => ({ elenco: voci.map(String) });
   // #575 — quello che il motore riporta da una pagina l'ha scritto il sito: fonte d'autore ignoto, come una pagina letta.
   const fonteAgita = (a, out) => (out && out.paginaAgita && out.testo
-    ? { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho letto una pagina aperta in una tua scheda' } : null);
+    ? { ...PAGINA_AGITA } : null);
+  const PAGINA_AGITA = Object.freeze({ classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho letto una pagina aperta in una tua scheda' });
   // Lo scontrino ha cinque campi fissi, riempiti dal motore (src/shared/agirePagina.js): un numero ignoto è un trattino.
   function righeScontrino(s) {
     const x = s || {};
@@ -81,7 +87,8 @@
   const RISCHIO_INVENTATO = 'Non compare da nessuna parte: non nelle tue parole, non nei risultati, non nelle pagine lette. '
     + 'Un indirizzo inventato può portare fuori tuoi dati anche scritto con parole normali. Conferma solo se l\'hai chiesto tu.';
   function costoIndirizzo(a, base) {
-    if (a && a._nonCompare) return 3;
+    // `_uscitaComando` (#2293.1): un comando il cui sito non si legge, o che manda al sito altro testo. Lo scrive il main.
+    if (a && (a._nonCompare || a._uscitaComando)) return 3;
     // Un file del computer col percorso che l'utente non ha scritto (#1905): `_fileNonScritto` lo scrive il main.
     if (a && a._fileNonScritto) return Math.max(base, 2);
     return a && a._exfil ? Math.max(base, 2) : base;
@@ -99,6 +106,45 @@
   const MOTIVI_VISITATE = { riassunti: 'ho letto il riassunto di una pagina che avevi aperto, fatto col testo del sito', titoli: 'ho letto i titoli delle pagine che hai visitato, scritti dai siti' };
   const MOTIVI_CHIUSE = { riassunti: 'ho letto il riassunto di una scheda chiusa, fatto col testo del sito', titoli: 'ho letto i titoli delle schede chiuse, scritti dai siti' };
   const fonteSchedeChiuse = (schede) => fonteDiPagine(schede, 'schedeChiuse', MOTIVI_CHIUSE);
+
+  // Un documento dell'editor, letto intero o solo nominato: un peso solo.
+  const fonteDocumento = (id) => ({ classe: 2, campo: 'file', chiave: `editor:${id ?? ''}`, motivo: 'ho letto un file dell\'editor' });
+
+  // Una cosa successa che porta testo di altri (SN_TRATTO_VIVO.daFuoriDi), con la classe e la chiave che ha quando la
+  // riporta uno strumento: soglia e spostamenti valgono uguale (#3462). Un tipo che qui manca vale autore ignoto.
+  function fonteDiAccaduto(ev) {
+    const ignota = (k) => ({ classe: 5, campo: null, chiave: `accaduti:${k}`, motivo: 'ho letto una cosa successa con un testo che non hai scritto tu' });
+    switch (ev && ev.tipo) {
+      case 'navigazione': return fonteDiPagine([ev], 'visitate', MOTIVI_VISITATE);
+      case 'download': return { ...NOMI_SCARICATI };
+      case 'file': return fonteDocumento(ev.file);
+      case 'sistema': return { ...(ev.cosa === 'bluetooth' ? NOMI_BLUETOOTH : NOMI_WIFI) };
+      // Un'azione o un avviso pesano come il nome che mostrano (`nomiDi`, SN_FILO_ACCADUTI.NOMI_DI).
+      case 'azione':
+      case 'notifica':
+        switch (ev.nomiDi) {
+          case 'scaricati': return { ...NOMI_SCARICATI };
+          case 'bluetooth': return { ...NOMI_BLUETOOTH };
+          case 'wifi': return { ...NOMI_WIFI };
+          case 'pagine': return fonteDiPagine([{}], 'visitate', MOTIVI_VISITATE);
+          case 'etichette': return { ...PAGINA_AGITA };
+          case 'timer': return ignota('timer.scattato');
+          default: return ignota(ev.tipo);
+        }
+      // Il nome di un timer lo può aver scritto un modello che leggeva una pagina (#592.4).
+      default: return ignota((ev && ev.tipo) || '');
+    }
+  }
+
+  // La riga di una conversazione dell'Editor o dei Mazzi porta il nome del file, del documento o del mazzo, che può averlo
+  // scelto un altro; quella dell'Aiuto solo il sito. `scaricato(id)`: se il file del codice con quell'id è scaricato.
+  function fonteDellaConversazione({ app, rif } = {}, { scaricato = () => true } = {}) {
+    const [primo, id = ''] = String(rif || '').split(':');
+    if (app === 'mazzi') return { classe: 2, campo: null, chiave: `mazzi:${rif || ''}`, motivo: 'ho letto il nome di un mazzo' };
+    if (app !== 'editor') return null;
+    if (primo === 'codice') return scaricato(id) ? { ...NOMI_SCARICATI } : null;
+    return fonteDocumento(primo);
+  }
 
   // Le voci del menu dell'account (#1615), coi nomi che un modello usa anche fuori dall'enum: '' se non è nessuna.
   const ALIAS_ACCOUNT = { accedi: 'accedi', entra: 'accedi', login: 'accedi', collega_google: 'collega_google', collega: 'collega_google', esci: 'esci', logout: 'esci' };
@@ -122,9 +168,9 @@
   // Un comando che si collega a un altro computer porta nel compito testo di autore ignoto, non un file del computer.
   // Decide urlExfil, la stessa regola del controllo delle uscite (#2293); caricato senza, un indirizzo o l'elenco dei
   // programmi di cmdClassify, e senza neanche quello ogni comando conta come uno di rete.
-  function scaricaDallaRete(cmd) {
+  function scaricaDallaRete(cmd, perimetro) {
     const X = global.SN_URL_EXFIL;
-    if (X && typeof X.comandoInRete === 'function') return X.comandoInRete({ comando: cmd });
+    if (X && typeof X.comandoInRete === 'function') return X.comandoInRete({ comando: cmd, _perimetro: perimetro });
     const re = global.SN_CMD_CLASSIFY && global.SN_CMD_CLASSIFY.PROGRAMMI_RETE;
     const c = String(cmd || '').replace(/[\^"'`]/g, '');
     return /\b[a-z][a-z0-9+-]+:\/\//i.test(c) || !re || re.test(c);
@@ -133,6 +179,7 @@
   // L'uscita di un comando prende la classe di ciò che ha letto (#2987), dall'analisi del classificatore, mai dal modello.
   // Nel dubbio la regola di sempre, classe 4; «nessuna fonte» solo per una lettura nota nel perimetro (livello 1).
   const USCITA_DI_UN_COMANDO = Object.freeze({ classe: 4, campo: 'terminale', chiave: 'terminale:uscita', motivo: 'ho letto l\'uscita di un comando' });
+  const NOMI_SCARICATI = Object.freeze({ classe: 5, campo: 'terminale', chiave: 'nomi:scaricati', motivo: 'ho letto i nomi dei file scaricati' });
   const NOMI_NEL_MOTIVO = 3;
   const nomeDi = (p) => String(p).split(/[\\/]/).filter(Boolean).pop() || String(p);
   // La chiave di un file letto, uguale per il comando e per LEGGI_DOCUMENTO (uno spostamento vale per le due strade):
@@ -175,7 +222,7 @@
       });
     }
     const nomi = u.filter((x) => x.tipo === 'nomi');
-    if (nomi.some((x) => x.scaricato)) fonti.push({ classe: 5, campo: 'terminale', chiave: 'nomi:scaricati', motivo: 'ho letto i nomi dei file scaricati' });
+    if (nomi.some((x) => x.scaricato)) fonti.push({ ...NOMI_SCARICATI });
     else if (nomi.some((x) => !x.dentro)) fonti.push({ ...USCITA_DI_UN_COMANDO });
     if (fonti.length) return fonti.reduce((a, b) => (b.classe > a.classe ? b : a));
     let livello = 3;
@@ -193,10 +240,11 @@
 
   // Un comando esce dal computer se nomina un indirizzo che non è il computer stesso, o se usa un programma di rete
   // verso un posto che non sa dire. I nomi risolti dal DNS escono sempre, anche chiesti a un resolver locale.
-  // I programmi di rete sono l'elenco di cmdClassify (#2293); senza il modulo ogni comando conta come uno di rete.
-  const usaLaRete = (testo) => {
+  // I programmi di rete sono l'elenco di cmdClassify (#2293); senza il modulo ogni comando conta come uno di rete. Qui si
+  // cercano segreti che escono: basta che lo dica una delle due letture, il nome ovunque o il comando letto come la shell.
+  const usaLaRete = (testo, a) => {
     const re = global.SN_CMD_CLASSIFY && global.SN_CMD_CLASSIFY.PROGRAMMI_RETE;
-    return !re || re.test(testo);
+    return !re || re.test(testo) || scaricaDallaRete(String((a && (a.comando ?? a.command ?? a.cmd)) || ''), a && a._perimetro);
   };
   const DNS = /\b(?:ping|nslookup|dig|whois|traceroute|tracert|resolve-dnsname|test-netconnection)\b/i;
   const HOST_URL = /\b[a-z][a-z0-9+.-]*:\/\/(?:[^\s\/?#@"'`^]*@)?(\[[^\]\s]*\]|[^\s\/:?#@"'`^]*)/gi;
@@ -218,7 +266,7 @@
     return [...testo.matchAll(HOST_OPZIONE), ...testo.matchAll(HOST_VARIABILE), ...testo.matchAll(HOST_UTENTE)].map((m) => m[1])
       .filter((h) => h && !h.startsWith('/') && !h.startsWith('-'));
   }
-  function comandoEsce(testo) {
+  function comandoEsce(testo, a) {
     if (DNS.test(testo)) return true;
     const dagliIndirizzi = [...testo.matchAll(HOST_URL)].map((m) => m[1]).filter(Boolean);
     if (dagliIndirizzi.some((h) => !questoComputer(h))) return true;
@@ -228,7 +276,7 @@
       const registri = [...[...testo.matchAll(HOST_NUDO)].map((m) => m[1]), ...(testo.match(/\blocalhost\b/gi) || [])];
       return !registri.length || registri.some((h) => !questoComputer(h));
     }
-    if (!usaLaRete(testo)) return false;
+    if (!usaLaRete(testo, a)) return false;
     const altri = [...testo.matchAll(HOST_UTENTE)].map((m) => m[1]);
     if (!dagliIndirizzi.length) altri.push(...[...testo.matchAll(HOST_NUDO)].map((m) => m[1]));
     const nominati = [...dagliIndirizzi, ...altri];
@@ -241,10 +289,10 @@
   function nomiDiSistema(a, out, cosa) {
     if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
     if (!global.SN_SISTEMA.nomiLetti(out).length && !(a && a._nomeTrovato === true)) return null;
-    return cosa === 'wifi'
-      ? { classe: 3, campo: null, chiave: 'sistema:wifi', motivo: 'ho letto i nomi delle reti Wi-Fi, che non hai scritto tu' }
-      : { classe: 3, campo: null, chiave: 'sistema:bluetooth', motivo: 'ho letto i nomi dei dispositivi Bluetooth, che non hai scritto tu' };
+    return { ...(cosa === 'wifi' ? NOMI_WIFI : NOMI_BLUETOOTH) };
   }
+  const NOMI_WIFI = Object.freeze({ classe: 3, campo: null, chiave: 'sistema:wifi', motivo: 'ho letto i nomi delle reti Wi-Fi, che non hai scritto tu' });
+  const NOMI_BLUETOOTH = Object.freeze({ classe: 3, campo: null, chiave: 'sistema:bluetooth', motivo: 'ho letto i nomi dei dispositivi Bluetooth, che non hai scritto tu' });
 
   function prefBuilt(action, attuali) {
     const P = global.SN_PREF;
@@ -325,6 +373,9 @@
   function targetCount(action) {
     return Array.isArray(action && action._targets) ? action._targets.length : null;
   }
+  // La sola voce presa, scritta dal main («Timer “Pasta”»): dice chi anche quando l'utente non l'ha nominato.
+  const unaVoce = (list) => (list.length === 1 && typeof list[0] === 'string' && list[0]
+    ? list[0].charAt(0).toLowerCase() + list[0].slice(1) : '');
   function wantsAll(action) {
     const v = action && (action.tutte ?? action.tutti ?? action.all);
     if (v === true) return true;
@@ -547,7 +598,7 @@
   }
   // Il pezzo del comando che Filo non riconosce, quando il perché della conferma è quello ('' altrimenti, #2873).
   function pezzoIgnoto(a) {
-    if (!a || a._nonCompare || a._exfil || cancellaColComando(a)) return '';
+    if (!a || a._nonCompare || a._exfil || a._uscitaComando || cancellaColComando(a)) return '';
     return dettaglioComando(a).pezzo || '';
   }
   // La riga «Perché te lo chiedo» di un comando, per la chat e per il terminale della home: il pezzo è testo del
@@ -775,6 +826,15 @@
       campo: null,
       describe: (a) => {
         const list = targetList(a);
+        // #2097 — Posponi e Ripeti: un numero e un sì, mai testo del modello.
+        const come = global.SN_ESITO.ripartenza(a);
+        if (come) {
+          const ripartire = come.ripeti ? ' con la stessa durata' : come.minuti === 1 ? ' di un minuto' : ` di ${come.minuti} minuti`;
+          const verbo = come.ripeti ? 'far ripartire' : 'posporre';
+          return list.length > 1
+            ? [`Filo sta per ${verbo}${ripartire} queste ${list.length} voci:\n`, elenco(list)]
+            : [verbo.charAt(0).toUpperCase() + verbo.slice(1), ' ', unaVoce(list) || timerRefLabel(a), ripartire];
+        }
         const when = String(a.orario ?? a.time ?? a.at ?? '').trim();
         const rip = repeatLabel(a);
         const dove = when ? ` alle ${when}` : '';
@@ -942,6 +1002,38 @@
         return cerca ? `Letto com'è impostato «${cerca.slice(0, 60)}»` : 'Lette le impostazioni';
       },
     },
+    LEGGI_GESTIONE: {
+      costo: 0,
+      campo: null,
+      describe: (a) => {
+        const cerca = String((a && a.cerca) || '').replace(/\s+/g, ' ').trim();
+        return cerca ? ['Leggere in Gestione ', cit(cerca.slice(0, 60))] : 'Leggere le impostazioni di Gestione';
+      },
+      describeDone: () => 'Lette le impostazioni di Gestione',
+    },
+    // #2249 — cambia come gira Filo per tutti, coi poteri dell'owner. `_gestione` (valore di adesso, valore nuovo, se
+    // toglie un controllo) lo scrive il main prima del gate, mai il modello.
+    IMPOSTA_GESTIONE: {
+      costo: 3,
+      campo: null,
+      difesa: (a) => !(a && a._gestione && a._gestione.allenta === false),
+      dove: (a) => (a && a._gestione && a._gestione.dove) || '',
+      perimetro: () => false,
+      perchePerimetro: 'Le impostazioni di Gestione te le chiedo sempre prima di cambiarle.',
+      describe: (a) => {
+        const g = a && a._gestione;
+        if (!g) return 'Cambiare un\'impostazione di Gestione';
+        const testa = g.libero ? [`Cambiare in Gestione: ${g.nome}.\n\nNuovo:\n`, cit(g.dopo), '\n\nAdesso:\n', cit(g.prima)]
+          : [`Cambiare in Gestione: ${g.nome} → ${g.dopo}.\n\nAdesso: ${g.prima}.`];
+        return [...testa, ...(g.aiuto ? [`\n\n${g.aiuto}`] : []), ...(g.nota ? [`\n\n${g.nota}`] : [])];
+      },
+      describeDone: (a) => {
+        const o = (a && a._output) || {};
+        const g = (a && a._gestione) || {};
+        const nome = o.nome || g.nome || 'un\'impostazione';
+        return g.libero ? `In Gestione è cambiato «${nome}»` : `In Gestione: ${nome}, da ${o.prima || g.prima} a ${o.dopo || g.dopo}`;
+      },
+    },
     CERCA_CHAT: {
       // #525 — Filo rilegge il filo per riprendere un discorso di ieri: sola lettura, niente esce → costo 0. Le parole
       // dell'utente e di Filo sono di classe 1; sporcano le pagine visitate, le risposte nate da testo di altri e le
@@ -1075,7 +1167,7 @@
       // quindi la lettura on-demand dei documenti dell'editor non partiva mai.
       costo: 0,
       campo: 'file',
-      fonte: (a, out) => (out.text ? { classe: 2, campo: 'file', chiave: `editor:${a.fileId ?? a.id ?? ''}`, motivo: 'ho letto un file dell\'editor' } : null),
+      fonte: (a, out) => (out.text ? fonteDocumento(a.fileId ?? a.id) : null),
       describe: (a) => {
         const id = a && (a.fileId ?? a.id ?? a.file);
         return id ? ['Leggere per intero un documento dell\'editor ', cit(String(id), true)] : 'Leggere per intero un documento dell\'editor';
@@ -1611,14 +1703,14 @@
         const C = global.SN_CMD_CLASSIFY;
         if (C && cmd.trim() && C.classify(cmd, a && a._perimetro) === 1) return '';
         const testo = `${cmd}\n${cmd.replace(/[\^"'`]/g, '')}`;
-        return comandoEsce(testo) ? testo : '';
+        return comandoEsce(testo, a) ? testo : '';
       },
       fonte: (a, out) => {
         if (out.blocked) return null;
         const t = `${typeof out.stdout === 'string' ? out.stdout : ''}${typeof out.stderr === 'string' ? out.stderr : ''}`;
         if (!t.trim()) return null;
         const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '');
-        if (scaricaDallaRete(cmd)) return { classe: 5, campo: 'terminale', chiave: 'web:comando', motivo: 'ho scaricato una pagina dal web con un comando' };
+        if (scaricaDallaRete(cmd, a && a._perimetro)) return { classe: 5, campo: 'terminale', chiave: 'web:comando', motivo: 'ho scaricato una pagina dal web con un comando' };
         // Vale prima ciò che il main ha misurato all'esecuzione: un perimetro su un'azione tornata dalla pagina non è suo.
         if (Object.prototype.hasOwnProperty.call(out, 'letto')) return lettoValido(out.letto);
         return a && a._perimetro ? fonteDellUscita(cmd, a._perimetro) : { ...USCITA_DI_UN_COMANDO };
@@ -1631,6 +1723,10 @@
         try { perche = (cmd && C && C.costoDettaglio) ? dettaglioComando(a).motivo : ''; } catch (_) {}
         if (a && a._nonCompare) {
           perche = `si collega a un indirizzo scritto a memoria da Filo, che non compare da nessuna parte${a._exfilReason ? ` e ${a._exfilReason}` : ''}. Può portare fuori tuoi dati: conferma solo se l'hai chiesto tu.`;
+        } else if (a && a._uscitaComando === 'illeggibile') {
+          perche = 'non riesco a leggere a quale sito si collega. Può portare fuori tuoi dati: conferma solo se l\'hai chiesto tu.';
+        } else if (a && a._uscitaComando) {
+          perche = `oltre all'indirizzo manda al sito un testo scritto da Filo${a._exfilReason ? `, e l'indirizzo ${a._exfilReason}` : ''}. Può contenere tuoi dati: conferma solo se l'hai chiesto tu.`;
         } else if (a && a._exfil) {
           perche = `si collega a un indirizzo che ${a._exfilReason || 'porta dei dati'}. Può inviare tuoi dati a un sito esterno: conferma solo se l'hai chiesto tu.`;
         }
@@ -1714,16 +1810,25 @@
     // ── comandi della finestra / barra di Filo via chat (#419) ────────────────
     // L'agente della home aziona i controlli del browser stesso (schermo intero,
     // riduci a icona, menu Impostazioni/App/Account, home) — la stessa cosa che
-    // sa già fare l'assistente di pagina. Tutti costo 1: azionare un controllo
+    // sa già fare l'assistente di pagina. Costo 1: azionare un controllo
     // della finestra è benigno e completamente reversibile (uno schermo intero si
-    // toglie, un menu si richiude). "close" è ESCLUSO di proposito: l'AI non
-    // chiude la finestra; le schede le chiude CHIUDI_SCHEDE.
+    // toglie, un menu si richiude). Chiudere la finestra o uscire (#2097) porta via anche la chat che l'ha chiesto:
+    // costo 2, così lo conferma l'utente. L'Aiuto accanto alla pagina quei due non li ha.
     COMANDO_FINESTRA: {
-      costo: 1,
+      costo: (a) => (['close', 'quit'].includes(comandoFinestra(a)) ? 2 : 1),
       campo: null,
       describe: (a) => {
-        const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim().toLowerCase();
+        const cmd = comandoFinestra(a);
         const labels = {
+          maximize: 'Ingrandire la finestra di Filo',
+          restore: 'Riportare la finestra di Filo alla misura di prima',
+          normal_window: 'Aprire una finestra normale di Filo',
+          close: 'Chiudere questa finestra di Filo, con le sue schede',
+          quit: 'Uscire da Filo e chiudere tutte le sue finestre',
+          download_pause: 'Mettere in pausa uno scaricamento',
+          download_resume: 'Riprendere uno scaricamento',
+          download_cancel: 'Annullare uno scaricamento',
+          download_link: 'Copiare il collegamento di uno scaricamento',
           fullscreen: 'Mettere o togliere lo schermo intero',
           minimize: 'Ridurre a icona la finestra di Filo',
           home: 'Aprire la home di Filo',
@@ -1739,6 +1844,12 @@
           sidebar_unlock: 'Sbloccare la barra laterale',
         };
         return labels[cmd] || 'Azionare un comando della finestra di Filo';
+      },
+      // Con più scaricamenti vale l'ultimo partito: Filo lo dice, senza il nome del file, che è del sito.
+      describeDone: (a) => {
+        const base = global.SN_ACTION_LEVELS.describe(a);
+        const fra = Number(a && a._output && a._output.fra) || 0;
+        return fra > 1 ? `${base}: l'ultimo partito dei ${fra} possibili` : base;
       },
     },
     // #1615 — le voci del menu dell'account a parole. Entrare e collegare aprono una pagina dove sceglie l'utente (1);
@@ -2001,7 +2112,8 @@
         const nome = (a && a._nomeSistema) || r.nome;
         if (r.nome && r.dimentica) return `Dimenticato «${nome}»`;
         if (r.nome && r.abbina) return `Abbinato «${nome}»`;
-        if (r.cerca) return 'Cercati i dispositivi Bluetooth nuovi';
+        if (r.cerca) return letturaDetta('cerca');
+        if (r.elenca) return letturaDetta('bluetooth');
         if (r.nome && r.preferito != null) return r.preferito ? `«${nome}» fra i preferiti` : `«${nome}» tolto dai preferiti`;
         if (r.nome && r.rinomina != null) return r.rinomina ? `«${nome}» ora si chiama «${r.rinomina}»` : `«${nome}» col nome scelto da Filo`;
         if (r.nome && r.accensione !== undefined) return `Quando si accende «${nome}»: ${global.SN_CONST.ACCESI_DETTI[r.accensione] || 'come per gli altri dispositivi'}`;
@@ -2043,6 +2155,7 @@
       describeDone: (a) => {
         const r = (a && a._richiestaSistema) || {};
         const nome = (a && a._nomeSistema) || r.nome;
+        if (r.elenca) return letturaDetta('wifi');
         if (r.nome && r.dimentica) return `Dimenticata la rete Wi-Fi «${nome}»`;
         if (r.nome && r.rinomina != null) return r.rinomina ? `«${nome}» ora si chiama «${r.rinomina}»` : `«${nome}» col nome scelto da Filo`;
         if (r.nome) return `Collegato il computer alla rete Wi-Fi «${nome}»`;
@@ -2324,7 +2437,7 @@
   // Sola lettura: non cambiano niente e nessuna aspetta l'esito di un'altra, quindi il giro della chat le lancia insieme
   // (#1097.2); un turno muto dopo sole letture non ha detto niente all'utente (#557).
   const LETTURE = Object.freeze([
-    'CERCA_WEB', 'LEGGI_PAGINA', 'TRASCRIVI_MEDIA', 'CERCA_CHAT', 'CERCA_DOCUMENTI', 'LEGGI_FILE', 'LEGGI_DOCUMENTO', 'LEGGI_IMPOSTAZIONI', 'LEGGI_TRASPARENZA', 'CAPACITA_DETTAGLIO',
+    'CERCA_WEB', 'LEGGI_PAGINA', 'TRASCRIVI_MEDIA', 'CERCA_CHAT', 'CERCA_DOCUMENTI', 'LEGGI_FILE', 'LEGGI_DOCUMENTO', 'LEGGI_IMPOSTAZIONI', 'LEGGI_GESTIONE', 'LEGGI_TRASPARENZA', 'CAPACITA_DETTAGLIO',
     'LEGGI_MEMORIA', 'VEDI_SCHERMO', 'CERCA_SALVATE', 'SCHEDE_CHIUSE', 'ESPANDI_FILO', 'LEGGI_ESITO', 'IMMAGINI_WEB',
   ]);
   const diSolaLettura = (type) => LETTURE.includes(String(type || '').toUpperCase());
@@ -2351,7 +2464,7 @@
     TIMER: fatta,
     SVEGLIA: fatta,
     CANCELLA_SVEGLIA: fatta,
-    MODIFICA_SVEGLIA: fatta,
+    MODIFICA_SVEGLIA: senza('rifiutate'),
     ZOOM_PAGINA: senza('limitato'),
     // Già tradotta, già all'originale o già al lavoro: lo dice il modello, l'utente aveva chiesto altro. Così su una
     // scheda che non è davanti: l'utente non la vede cambiare.
@@ -2373,7 +2486,7 @@
     IMPOSTA_ESTETICA: fatta,
     // Dove sta il file esportato, e che l'importazione aspetta ancora l'utente, li dice il modello (#1268).
     PULSANTE_PREFERENZE: senza('muto', 'spento', 'percorso', 'sceltaFile'),
-    COMANDO_FINESTRA: senza('already'),
+    COMANDO_FINESTRA: senza('already', 'fra', 'gia'),
     // L'indicatore e il riquadro parlano da sé; una traccia mancante o una registrazione già in corso le dice il modello.
     REGISTRA_SCHERMO: senza('mancanti', 'giaInCorso'),
     PANNELLO_APP: fatta,
@@ -2549,5 +2662,5 @@
   const LOTTO_ELIMINA = 200;
   const LOTTO_RINOMINA = 40;
 
-  global.SN_ACTION_LEVELS = { citazione: cit, REGISTRY, LETTURE, diSolaLettura, natura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, ingressi, describe, describeParts, motivoFor, cartellaInFrase, partiDelComando, percheDelComando, avvisoDelComando, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, descrizioneImmagineDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
+  global.SN_ACTION_LEVELS = { citazione: cit, REGISTRY, LETTURE, diSolaLettura, natura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, fonteDiAccaduto, fonteDellaConversazione, ingressi, describe, describeParts, motivoFor, cartellaInFrase, partiDelComando, percheDelComando, avvisoDelComando, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, descrizioneImmagineDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

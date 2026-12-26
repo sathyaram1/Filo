@@ -1117,6 +1117,7 @@ function loadScripts() {
   try { require(path.join(SHARED_DIR, 'guardianoStatico.js')); } catch (e) { console.error('[Filo CS] guardianoStatico', e); } // #810.7 — la forma di un numero di carta: PRIMA di extractContext
   try { require(path.join(SHARED_DIR, 'campiSegreti.js')); } catch (e) { console.error('[Filo CS] campiSegreti', e); } // #810.7 — campi che non vanno al modello: PRIMA di extractContext
   try { require(path.join(CONTENT_DIR, 'testoDellaSelezione.js')); } catch (e) { console.error('[Filo CS] testoDellaSelezione', e); } // #2633 — PRIMA di extractContext
+  try { require(path.join(CONTENT_DIR, 'comandoDellaSezione.js')); } catch (e) { console.error('[Filo CS] comandoDellaSezione', e); } // #1290.5 — PRIMA di extractContext
   try { require(path.join(CONTENT_DIR, 'extractContext.js')); } catch (e) { console.error('[Filo CS] extractContext', e); }
   try { require(path.join(CONTENT_DIR, 'gesto.js')); } catch (e) { console.error('[Filo CS] gesto', e); } // #1070 — «l'utente ha appena fatto qualcosa?»: PRIMA di spellcheck.js e actions.js
   try { require(path.join(CONTENT_DIR, 'editorDelSito.js')); } catch (e) { console.error('[Filo CS] editorDelSito', e); } // #2378.2 — PRIMA di spellcheck.js, testoDeiCampi.js e actions.js
@@ -1132,6 +1133,10 @@ function loadScripts() {
   try { require(path.join(SHARED_DIR, 'immaginePrincipale.js')); } catch (e) { console.error('[Filo CS] immaginePrincipale', e); } // #2371 — l'immagine che cercano Aiuto e chat: PRIMA di aiutoPagina.js
   try { require(path.join(SHARED_DIR, 'traduzioneDellaPagina.js')); } catch (e) { console.error('[Filo CS] traduzioneDellaPagina', e); } // #504 — le risposte sulla traduzione chiesta a parole: PRIMA di aiutoPagina.js
   try { require(path.join(SHARED_DIR, 'commentiPagina.js')); } catch (e) { console.error('[Filo CS] commentiPagina', e); } // #3018 — i commenti caricati per l'Aiuto: PRIMA di aiutoPagina.js
+  try { require(path.join(SHARED_DIR, 'pezzoNelTesto.js')); } catch (e) { console.error('[Filo CS] pezzoNelTesto', e); } // #1449.1 — PRIMA di campoValutato.js, correzioniValuta.js e spellcheck.js
+  try { require(path.join(SHARED_DIR, 'domandeInsieme.js')); } catch (e) { console.error('[Filo CS] domandeInsieme', e); } // #1449.1 — PRIMA di sidebar.js
+  try { require(path.join(CONTENT_DIR, 'campoValutato.js')); } catch (e) { console.error('[Filo CS] campoValutato', e); } // #1449.1 — PRIMA di aiutoPagina.js e sidebar.js
+  try { require(path.join(CONTENT_DIR, 'correzioniValuta.js')); } catch (e) { console.error('[Filo CS] correzioniValuta', e); } // #1449.1 — PRIMA di sidebar.js
   try { require(path.join(CONTENT_DIR, 'aiutoPagina.js')); } catch (e) { console.error('[Filo CS] aiutoPagina', e); } // #1509.3 — quello che l'Aiuto fa sulla pagina, anche dallo strato: DOPO highlight.js
   try { require(path.join(CONTENT_DIR, 'sidebar.js')); } catch (e) { console.error('[Filo CS] sidebar', e); }
   try { require(path.join(CONTENT_DIR, 'coerenza.js')); } catch (e) { console.error('[Filo CS] coerenza', e); } // #1115 — date e citazioni del segno ocra: PRIMA di spellcheck.js
@@ -1166,6 +1171,7 @@ function loadScripts() {
   suRichiesta(['SN_REDTEAM_ATTACK_UI'], () => { try { require(path.join(CONTENT_DIR, 'redteamAttack.js')); } catch (e) { console.error('[Filo CS] redteamAttack content', e); } });
   try { require(path.join(SHARED_DIR, 'tabColor.js')); } catch (e) { console.error('[Filo CS] tabColor', e); }
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'pageColor.js')); } catch (e) { console.error('[Filo CS] pageColor', e); }
+  try { require(path.join(CONTENT_DIR, 'riquadriDaTradurre.js')); } catch (e) { console.error('[Filo CS] riquadriDaTradurre', e); } // #1290.5 — PRIMA di translatePage
   try { require(path.join(CONTENT_DIR, 'translatePage.js')); } catch (e) { console.error('[Filo CS] translatePage', e); }
   suRichiesta(['SN_TTS_CHUNK'], () => { try { require(path.join(SHARED_DIR, 'ttsChunk.js')); } catch (e) { console.error('[Filo CS] ttsChunk', e); } });
   suRichiesta(['SN_MODEL_CAPS'], () => { try { require(path.join(SHARED_DIR, 'modelCaps.js')); } catch (e) { console.error('[Filo CS] modelCaps', e); } });

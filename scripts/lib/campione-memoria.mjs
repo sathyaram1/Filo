@@ -125,10 +125,15 @@ export function passoDelCampione(fileCorsa, {
   const inCorso = leggiJson(accanto(fileCorsa, FILE_IN_CORSO));
   const fresco = !!(inCorso && Array.isArray(inCorso.spec) && Date.parse(inCorso.ora) >= Date.parse(segno.faseDa));
   const file = accanto(fileCorsa, FILE_CAMPIONE);
-  return scriviJson(file, aggiornaCampione(leggiJson(file), {
+  const scritto = scriviJson(file, aggiornaCampione(leggiJson(file), {
     pid, inizio: segno.inizio, ora: ora(), memoria: memoria(), alberoMb: albero(pid), fase: segno.fase,
     spec: fresco ? inCorso.spec : [], campionatore, ogniMs,
   }));
+  // La corsa può finire durante la lettura della memoria e togliere il campione prima di questa scrittura: senza
+  // riguardare il segno il file rinato resterebbe per sempre (#3527). L'uscita toglie il segno per primo.
+  if (campioneDellaCorsa(fileCorsa, leggiJson(fileCorsa))) return scritto;
+  if (campioneDellaCorsa(fileCorsa, segno)) { try { unlinkSync(file); } catch (_) { /* già tolto */ } }
+  return false;
 }
 
 const QUI = fileURLToPath(import.meta.url);

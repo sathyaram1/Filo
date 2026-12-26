@@ -2,7 +2,7 @@
 // Avvisa e non ferma: rete giù o risposta di npm illeggibile lasciano un avviso nel registro ed escono 0. Solo moduli di Node.
 // Regole: patterns/il-motore-si-tiene-fra-le-ultime-tre-major-di-electron.md; sentinella tests/unit/motoreUltimaPatch.test.mjs.
 
-import { execFile } from 'node:child_process';
+import { execFile } from './lib/lanci-nascosti.cjs';
 import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -483,7 +483,7 @@ test('#914 la priorità scelta parte col documento, e senza scelta non se ne inv
       assert.equal(visti.opts[0].priority, 0, 'lo 0 è una priorità da scrivere');
       assert.equal('priority' in visti.opts[1], false);
       assert.match(out.join('\n'), /Priorità 0 impostata/);
-      assert.match(out.join('\n'), /la decide il giudice di priorità/);
+      assert.match(out.join('\n'), /1 «da giudicare».*giro di lettura/);
     });
   } finally {
     SCRIPT.credenziale.ottieni = CRED_FINTA;

@@ -78,7 +78,8 @@
   'use strict';
   // Le parti del classificatore, nell'ordine in cui si caricano (#2493): senza il loader (test, moduli che lo chiedono
   // da soli) le carica l'entrata. Sentinella: tests/unit/cmdClassifyParti.test.mjs.
-  const PARTI = ['cmdBase', 'cmdGit', 'cmdPerimetro', 'cmdSovrascritture', 'cmdPacchetti', 'cmdCosto', 'cmdGruppi', 'cmdUscita', 'cmdDatiFilo'];
+  const PARTI = ['cmdBase', 'cmdOpzioniRete', 'cmdGit', 'cmdPerimetro', 'cmdDestinazioni', 'cmdSovrascritture', 'cmdPacchetti', 'cmdCosto',
+    'cmdPorte', 'cmdGruppi', 'cmdPezzi', 'cmdUscita', 'cmdParoleIncerte', 'cmdRigaDiRete', 'cmdTestiRete', 'cmdDatiFilo'];
   if (typeof require === 'function') for (const parte of PARTI) require(`./${parte}.js`);
   const P = global.SN_CMD_PARTI;
   const {
@@ -212,6 +213,10 @@
     sale(P.scrittureNet(testo, c, note));
     sale(P.costoScaricaELancia(testo, c));
     sale(P.costoSpedizioniDalTesto(testo, c));
+    // Le porte d'ingresso che possono nascere senza essere nominate (#3461). Il loro perché vale più di un file sostituito.
+    const porte = P.costoDellePorte(testo, c);
+    if (porte.motivo === P.MOTIVI_COSTO.ingresso && motivo === P.MOTIVI_COSTO.sovrascriveIgnoto) motivo = porte.motivo;
+    sale(porte);
     // Chi scrive e nomina una porta d'ingresso in un pezzo che il livello non separa (`cd ~/.ssh && echo x > k`).
     if (costo < 4 && (note.scrive || P.scriveIlDet(det))) {
       const parole = testo.split(/[\s;&|<>()]+/).filter(Boolean);
@@ -308,6 +313,17 @@
     brew: /^(?:sh|ruby|irb|exec)$/,
   };
   const nomeProgramma = (tok) => String(tok || '').split(/[\\/]/).pop().replace(/\.(exe|cmd|bat|ps1|com)$/, '');
+  // Le parole dopo il programma sono solo dati: né lui né un'opzione scritta ne lanciano un'altra. `scritte`: le stesse
+  // parole con le maiuscole di chi le ha scritte, che per le opzioni di tar contano. Un nome non nudo non si sa cosa fa.
+  function nonLanciaAltro(tok, scritte = tok) {
+    const prog = nomeProgramma(tok[0]);
+    if (prog !== tok[0]) return false;
+    if (INERTI.has(prog)) return true;
+    if (LEVEL1_ESEGUE[prog]) return !LEVEL1_ESEGUE[prog](tok.join(' '));
+    if (ARCHIVI_ESEGUONO[prog]) return scritte.length === tok.length && scritte.every((x, i) => x.toLowerCase() === tok[i]) && !ARCHIVI_ESEGUONO[prog](scritte.slice(1));
+    const lanciaSolo = LANCIANO_SOLO_CON[prog];
+    return !!lanciaSolo && !tok.slice(1).some((x) => lanciaSolo.test(x));
+  }
   // Il comando che parte dalla parola `i` cancella senza cestino?
   function cancellaDa(tok, i) {
     const prog = nomeProgramma(tok[i]);
@@ -352,16 +368,10 @@
       }
       if (!tok.length) continue;
       if (cancellaDa(tok, 0)) return true;
-      const prog = nomeProgramma(tok[0]);
       // rg e find senza le opzioni che lanciano o cancellano cercano un testo: `rg "prezzo del"` non cancella (#2986).
       // Così tar e zip: `zip -r foto.zip "Foto del mare"` non cancella (#2986.1). Dopo un comando che git lancia da sé
       // le parole scritte non sono più quelle del pezzo: lì tar e zip restano da guardare parola per parola.
-      const comeScritto = tokScritti.length === tok.length && tokScritti.every((x, i) => x.toLowerCase() === tok[i]);
-      const archivio = ARCHIVI_ESEGUONO[prog] && comeScritto && !ARCHIVI_ESEGUONO[prog](tokScritti.slice(1));
-      const lanciaSolo = LANCIANO_SOLO_CON[prog];
-      const inerte = INERTI.has(prog) || (LEVEL1_ESEGUE[prog] && !LEVEL1_ESEGUE[prog](testo)) || archivio
-        || (lanciaSolo && !tok.slice(1).some((x) => lanciaSolo.test(x)));
-      if (inerte && prog === tok[0]) continue;
+      if (nonLanciaAltro(tok, tokScritti)) continue;
       if (CANCELLA_SENZA_PARENTESI.test(testo.slice(tok[0].length))) return true;
       // Il programma può stare nel valore di un'opzione: `--script-shell=rm`, `--to-command=rm`.
       const conValori = tok.flatMap((x, i) => (i && /^-[^=]*=./.test(x) ? [x, x.slice(x.indexOf('=') + 1)] : [x]));
@@ -467,6 +477,11 @@
     // Per la sentinella che prova ogni segno interno scritto a mano.
     segniInterni,
     cancellaPerSempre, PROGRAMMI_RETE,
+    // Per chi cerca dove un comando va in rete (indirizziDelComando.js): la stessa lettura delle parole e delle opzioni.
+    perLaRete: () => ({
+      nomi: P.NOMI_RETE, git: P.GIT_RETE, fileNegliAltri: P.FILE_NEGLI_ALTRI, opzioni: P.argomentiDiRete, contesto,
+      argomenti: P.argomenti, pezzi: P.pezziDelComando, nominaRete: P.nominaRete, nomeProgramma, nonLanciaAltro, indiceGit: gitIndiceSottoComando, gitLancia: gitProgrammaScritto,
+    }),
     // Fuori si vede solo il livello col suo perché: il costo e le sue note li dà costoDettaglio.
     classify, classifyDetail: (cmd, ctx) => {
       const d = classifyDetail(cmd, ctx);
@@ -474,7 +489,7 @@
     }, costoDettaglio, usaPacchettiNoti: P.usaPacchettiNoti, fuoriPerimetro, pulisciPercorso, diRete, privato, aperteDentro, programOf, subcommandOf, comeCmd,
     uscitaDi: P.uscitaDi,
     // Il confine della cartella dati di Filo (#810.14): il comando, o il percorso pulito come lo legge il disco.
-    toccaDatiFilo: P.toccaDatiFilo,
+    toccaDatiFilo: P.toccaDatiFilo, comeToccaDatiFilo: P.comeToccaDatiFilo,
     datiFiloNel: (percorso, ctx) => P.percorsoEDatiFilo(pulisciPercorso(percorso), ctx),
     // Per la sentinella che tiene gli elenchi dell'uscita allineati a quelli del perimetro (#2987).
     elenchiDellUscita: () => ({ soloNomi: [...P.SOLO_NOMI], lettori: [...P.LETTORI], elenchi: [...P.ELENCHI], cartella: [...P.STAMPANO_CARTELLA] }),

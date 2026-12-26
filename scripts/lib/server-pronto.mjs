@@ -2,7 +2,7 @@
 // perché il comando di un worker passa dal classificatore della modalità automatica, che su certi lavori lo nega sempre.
 // Non spinge e non registra niente: spinta e `ramo-server` restano del ruolo. Prove: tests/unit/serverPronto.test.mjs.
 
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from './lanci-nascosti.cjs';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { ramoAccettabile } from './git-server.mjs';

@@ -380,7 +380,10 @@ async function giudicaUscita(action, { sender = null, contesto = null, provenien
   if (!Exfil || !Exfil.verboUscita(tipo)) return { blocca: false, exfil: false };
   const daPagina = daPaginaNonDiFilo(sender);
   const indirizzo = (comeApertura(tipo) || comeLettura(tipo)) ? globalThis.SN_ACTION_LEVELS.indirizzoDi(action) : '';
-  const delComando = tipo === 'ESEGUI_COMANDO' ? Exfil.indirizziDelComando(action) : [];
+  // La porta viene prima della preparazione del comando: la shell che lo eseguirà la chiede qui, o lo dividerebbe a caso.
+  const letto = tipo === 'ESEGUI_COMANDO'
+    ? globalThis.SN_INDIRIZZI_COMANDO.leggi({ ...action, _perimetro: { win: process.platform === 'win32', shell: await shellDeiComandi() } }) : null;
+  const delComando = letto ? letto.indirizzi : [];
   let memoria = '';
   // #783 — il testo scritto in un'altra applicazione si confronta anche con quello che Filo sa dell'utente.
   const scriveAltrove = tipo === 'USA_COMPUTER' && !!String(action.testo ?? action.text ?? '').trim();
@@ -399,18 +402,21 @@ async function giudicaUscita(action, { sender = null, contesto = null, provenien
     domanda: typeof domanda === 'string' ? domanda : '',
     memoria,
     daPagina,
+    letto,
   });
   if (v.blocca || !provenienza) return v;
   // Un comando che va in rete: la stessa regola per ogni indirizzo che contatta (#2293). Il peggiore decide.
   if (tipo === 'ESEGUI_COMANDO') {
     const lista = Array.isArray(v.indirizzi) ? v.indirizzi : [];
-    if (!lista.length || !testoDiSconosciuti(azioni)) return v;
+    if (!testoDiSconosciuti(azioni)) return v;
+    // Un sito che non si legge, o un testo che va al sito oltre all'indirizzo, chiede anche quando l'indirizzo è noto (#2293.1).
+    const oltre = v.oltre ? { uscitaComando: v.oltre } : {};
     const esiti = [];
     for (const x of lista) esiti.push(await indirizzoScritto(tipo, x.url, { ...v, exfil: x.exfil, reason: x.reason }, { sender, azioni, provenienza, testoParole, memoria }));
     const mai = esiti.find((e) => e.nonCompare);
     const dati = esiti.find((e) => e.exfil || (e.nonCompare && e.datiReason));
-    if (mai) return { ...v, exfil: false, reason: '', nonCompare: true, insiste: esiti.some((e) => e.insiste), datiReason: dati ? (dati.datiReason || dati.reason) : '' };
-    return { ...v, exfil: !!dati, reason: dati ? dati.reason : '' };
+    if (mai) return { ...v, ...oltre, exfil: false, reason: '', nonCompare: true, insiste: esiti.some((e) => e.insiste), datiReason: dati ? (dati.datiReason || dati.reason) : '' };
+    return { ...v, ...oltre, exfil: !!dati, reason: dati ? dati.reason : '' };
   }
   if (!indirizzo) return v;
   // Si giudica l'indirizzo che partirà: senza «https://», fra virgolette o con due barre, lettura e apertura lo completano.

@@ -414,13 +414,13 @@ async function sposta(da, a) {
 // «Annulla», Filo da sé (`daSola`). Dalla chat lo scrive la sua azione, coi file tutti insieme. `chat` e
 // `conversazione`: «Rimetti i nomi» dentro una risposta, che se ne va con la sua chat (#1561.7).
 async function rinomina(percorso, nome, { esatto = false, daSola, chat, conversazione = false } = {}) {
-  let url = '';
-  try { url = require('./accaduti').indirizzoDelFile({ percorso: String(percorso || '') }); } catch (_) {}
+  let delFile;
+  try { delFile = require('./accaduti').provenienzaDelFile({ percorso: String(percorso || '') }); } catch (_) {}
   const r = await rinominaFile(percorso, nome, { esatto });
   if (!r.invariato) {
     const parametri = { file: path.basename(String(r.da || percorso || '')), nome: String(r.ok ? r.nome : (nome || '')) };
     const esito = r.ok ? { eseguita: true, fatto: `«${parametri.file}» ora si chiama «${r.nome}»` } : { eseguita: false, errore: r.frase || r.errore || 'non riuscito' };
-    try { require('./accaduti').azioneDalPunto('RINOMINA_FILE', parametri, esito, { daSola, url, chat, conversazione }); } catch (_) {}
+    try { require('./accaduti').azioneDalPunto('RINOMINA_FILE', parametri, esito, { daSola, delFile, chat, conversazione }); } catch (_) {}
   }
   return r;
 }

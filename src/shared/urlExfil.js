@@ -1089,9 +1089,10 @@
 
   // `pagina` = { testo, host } che l'agente ha davanti; `letti` = [{ valore, regola, fonte }] estratti da
   // ciò che ha letto prima; `parole` = ciò che l'utente ha scritto (un codice suo passa). `memoria`, `daPagina` e
-  // `domanda` (le parole di adesso, dentro `parole`) servono all'OK in più di #587. Torna { blocca, frase } oppure { exfil, reason }.
+  // `domanda` (le parole di adesso, dentro `parole`) servono all'OK in più di #587. `letto` = il comando già letto con la
+  // shell che lo eseguirà (SN_INDIRIZZI_COMANDO.leggi). Torna { blocca, frase } oppure { exfil, reason }.
   function valutaUscita(action, {
-    segreti = [], azioni = [], pagina = null, letti = [], parole = '', memoria = '', daPagina = false, domanda = '',
+    segreti = [], azioni = [], pagina = null, letti = [], parole = '', memoria = '', daPagina = false, domanda = '', letto = null,
   } = {}) {
     const tipo = String((action && action.type) || '').toUpperCase();
     const verbo = verboUscita(tipo);
@@ -1140,7 +1141,7 @@
         return { ...niente, blocca: true, regola: 'custodito', tipo: String(s.tipo || ''), frase: `${verbo}: conteneva ${CUSTODITI[s.tipo] || CUSTODITI.chiave}` };
       }
     }
-    const avvisi = { memoria, azioni, daPagina, parole, domanda };
+    const avvisi = { memoria, azioni, daPagina, parole, domanda, letto };
     if (!G || !uscente.trim()) return valutaAvvisi(tipo, action, avvisi, niente);
     const fonti = contestoDaAzioni(azioni).esterni.slice();
     if (pagina && typeof pagina.testo === 'string' && pagina.testo.trim()) {
@@ -1198,7 +1199,7 @@
   const indirizziDelComando = (action) => global.SN_INDIRIZZI_COMANDO.indirizziDelComando(action);
   const comandoInRete = (action) => global.SN_INDIRIZZI_COMANDO.comandoInRete(action);
   // Il resto del verdetto è l'anti-esfiltrazione di #587: un OK in più, non un blocco.
-  function valutaAvvisi(tipo, action, { memoria, azioni, daPagina, parole = '', domanda = '' }, niente) {
+  function valutaAvvisi(tipo, action, { memoria, azioni, daPagina, parole = '', domanda = '', letto = null }, niente) {
     if (tipo === 'NAVIGA' || tipo === 'LEGGI_PAGINA' || tipo === 'TRASCRIVI_MEDIA' || tipo === 'RITAGLIA_VIDEO' || tipo === 'SALVA_PER_DOPO') {
       const L = global.SN_ACTION_LEVELS;
       const url = L && L.indirizzoDi ? L.indirizzoDi(action) : String(action.url ?? action.href ?? action.link ?? '').trim();
@@ -1234,12 +1235,15 @@
     }
     // Un comando che va in rete porta fuori il suo indirizzo come un NAVIGA (#2293): stesso controllo, uno per indirizzo.
     if (tipo === 'ESEGUI_COMANDO') {
-      const indirizzi = indirizziDelComando(action).map((url) => {
+      const comando = letto || global.SN_INDIRIZZI_COMANDO.leggi(action);
+      const indirizzi = comando.indirizzi.map((url) => {
         const v = valutaNaviga(url, { memoria, azioni, daPagina, parole, domanda });
         return { url, exfil: !!v.exfil, reason: v.reason || '' };
       });
       const primo = indirizzi.find((x) => x.exfil);
-      return { ...niente, exfil: !!primo, reason: primo ? primo.reason : '', ...(indirizzi.length ? { indirizzi } : {}) };
+      // Quello che l'indirizzo non dice (#2293.1): un sito che non si sa leggere, un testo che il server riceve a parte.
+      const oltre = comando.illeggibile ? 'illeggibile' : global.SN_INDIRIZZI_COMANDO.testoScrittoDaFilo(comando.testi, domanda) ? 'testo' : '';
+      return { ...niente, exfil: !!primo, reason: primo ? primo.reason : '', ...(indirizzi.length ? { indirizzi } : {}), ...(oltre ? { oltre } : {}) };
     }
     return niente;
   }

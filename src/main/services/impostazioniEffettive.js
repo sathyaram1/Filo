@@ -36,6 +36,7 @@ const Gate = globalThis.SN_MODEL_GATE.create({
   // Lo crea handlers/contatori.js, registrato più sotto: lo si chiede a ogni chiamata.
   contatore: () => globalThis.SN_CONTATORI_MAIN,
   durataCache: (s) => globalThis.SN_FILO_CONTESTO.tetti(s && s.contestoFilo, Defaults.get().contestoFilo).cache,
+  ordinaHost: (a, action) => globalThis.SN_VELOCITA_HOST.applica(a, { misuraSola: action === ACTIONS.PROVIDER_TEST }),
 });
 
 // Chiave GSB effettiva: la condivisa (build, o quella dell'admin finché è dentro) vince sulla personale.

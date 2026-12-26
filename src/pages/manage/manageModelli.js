@@ -9,27 +9,14 @@
     const {
       sendToMain,
     } = pagina;
+    const SPESA = window.SN_MANAGE_MODELLI_SPESA.init({ sendToMain });
 
     // ── Sezione "Modelli di supporto" (DD1) ──────────────────────────────────
     // Slot → editor a segmenti (buildChain del modelChainEditor).
     // Caricato pigro: viene inizializzato la prima volta che l'utente clicca la tab.
-    const SM_SLOTS = ['sanitizer', 'judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgeRedTeam', 'judgePriority', 'summary', 'manageSearch', 'manageSearchClassifier'];
-    // Etichette amichevoli per slot (i giudici del panel L2 sono "Giudice 1/2/3"
-    // + "Giudice dinamico"; l'id grezzo non va mai mostrato all'utente). L'HTML
-    // ha già le <label> statiche; questa mappa è la sorgente di verità se in
-    // futuro le label venissero generate dal JS.
-    const SM_SLOT_LABELS = {
-      sanitizer:     'Sanitizer feedback',
-      judge1:        'Giudice 1',
-      judge2:        'Giudice 2',
-      judge3:        'Giudice 3',
-      judgeDynamic:  'Giudice dinamico',
-      judgeRedTeam:  'Giudice red-team',
-      judgePriority: 'Giudice priorità',
-      summary:       'Riassunto',
-      manageSearch:  'Ricerca fra i feedback',
-      manageSearchClassifier: 'Classificatore della ricerca',
-    };
+    // I nomi (mai l'id grezzo) vengono dal modulo condiviso: gli stessi della chat dell'owner.
+    const SM_SLOT_LABELS = window.SN_MODEL_USAGE.NOMI_SLOT;
+    const SM_SLOTS = Object.keys(SM_SLOT_LABELS);
     let smChains = {};        // slot → { getValue }
     // Nickname del registro condiviso (Modelli predefiniti): il server dei giudici
     // lo unisce al loro, quindi valgono anche qui. Arrivano col GET.
@@ -307,6 +294,7 @@
     async function loadSupportModels() {
       if (smLoading) return;
       smLoading = true;
+      SPESA.carica(); // insieme agli slot, non dopo: nessuno dei due aspetta l'altro
       mgSmLoading.hidden = false;
       mgSmDenied.hidden  = true;
       mgSmEditor.hidden  = true;
@@ -383,6 +371,26 @@
       }
     }
 
+    // Uno slot cambiato dalla chat a pagina aperta (#2249): si riscrive solo quello, e solo se qui non lo sta toccando nessuno.
+    async function rileggiSlot() {
+      if (!smLoaded) return;
+      let r = null;
+      try { r = await sendToMain({ type: 'support_models_get' }); } catch (_) { /* resta quello che c'è */ }
+      if (!r || r.ok === false || !r.models || mgSmSaveBtn?.disabled) return;
+      const unset = Array.isArray(r.models.movedUnset) ? r.models.movedUnset : [];
+      for (const [slot, chain] of Object.entries(smChains)) {
+        const scritto = [...chain.el.querySelectorAll('.sn-chain-input')].map((x) => x.value.trim()).filter(Boolean).join(', ');
+        const nuovo = String(r.models[slot] || '').split(',').map((x) => x.trim()).filter(Boolean).join(', ');
+        if (scritto !== smMostrati[slot] || nuovo === smMostrati[slot]) continue;
+        chain.imposta(nuovo);
+        smMostrati[slot] = chain.getValue();
+        if (unset.includes(slot)) smUnsetShown[slot] = smMostrati[slot]; else delete smUnsetShown[slot];
+      }
+    }
+    if (window.filo?.onBroadcast) {
+      window.filo.onBroadcast((m) => { if (m && m.type === 'gestione_cambiata' && m.scheda === 'automation') rileggiSlot(); });
+    }
+
     if (mgSmSaveBtn) mgSmSaveBtn.addEventListener('click', saveSupportModels);
     if (mgSmRegistryAdd) mgSmRegistryAdd.addEventListener('click', () => {
       if (mgSmRegistryList) mgSmRegistryList.appendChild(makeRegistryRow('', {}));
@@ -392,6 +400,7 @@
     document.addEventListener('mg-scheda', (e) => {
       if (e.detail.tab !== 'automation') return;
       if (!smLoaded && !smLoading) loadSupportModels();
+      else SPESA.carica(); // la spesa cambia da sola: si rilegge a ogni apertura
     });
 
     window.__mgTest.loadSupportModels = loadSupportModels;

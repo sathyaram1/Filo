@@ -3,7 +3,7 @@
 // come lo lancia finish:check: su Linux senza schermo con xvfb-run -a, la base di display del worker (#1157) e la sandbox
 // spenta; altrove invariato. Regole in scripts/lib/schermo-virtuale.mjs.   node scripts/lancia-electron.mjs <comando>…
 
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from './lib/lanci-nascosti.cjs';
 import { datiWorker } from './lib/dati-worker.mjs';
 import { preparaLancioElectron } from './lib/schermo-virtuale.mjs';
 import { repoDelLavoro, absolutizeOutput } from './lib/tools-pin.mjs';
@@ -24,5 +24,5 @@ if (l.nota) console.error(l.nota);
 // Su Windows serve la shell per trovare npx.cmd, e la shell spezza agli spazi: «C:\Program Files\…» va fra virgolette.
 const win = process.platform === 'win32';
 const cita = (s) => (win && /[\s"]/.test(s) ? `"${String(s).replace(/"/g, '\\"')}"` : s);
-const r = spawnSync(cita(l.cmd), l.args.map(cita), { stdio: 'inherit', env: l.env || process.env, shell: win });
+const r = spawnSync(cita(l.cmd), l.args.map(cita), { stdio: 'inherit', env: l.env || process.env, shell: win, windowsHide: false });
 process.exit(r.status === null ? 1 : r.status);

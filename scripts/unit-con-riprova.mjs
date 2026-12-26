@@ -2,7 +2,7 @@
 // la riprova sulla fusione (#1063). Un file che ripassa è un flaky: verde, ma detto. Il registro tiene i rossi rimasti.
 // Sentinella: tests/unit/unitConRiprova.test.mjs.
 
-import { spawn } from 'node:child_process';
+import { spawn } from './lib/lanci-nascosti.cjs';
 import { createWriteStream, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -159,6 +159,31 @@ test('un riassunto automatico fermato dal tetto si dice una volta e non si richi
   await expect.poll(() => activeSummary(page), { timeout: 15_000 }).toBe('Riassunto dopo il cambio.');
 });
 
+test('un riassunto automatico tornato vuoto non si richiede a ogni pausa, ma dopo un cambio vero sì (#1697.4)', async ({ openTab }) => {
+  test.setTimeout(90_000);
+  const page = await openTab('filo://editor/editor.html');
+  await page.waitForSelector('#doc');
+  await stubAI(page, '');
+  const scrivi = (txt) => page.evaluate((t) => {
+    const doc = document.getElementById('doc');
+    doc.innerHTML = '<p>' + t + '</p>';
+    doc.dispatchEvent(new Event('input', { bubbles: true }));
+  }, txt);
+  const chiamate = () => page.evaluate(() => window.__aiCalls.filter((m) => m.action === 'editor_summary').length);
+
+  await scrivi(longText(90));
+  await expect.poll(chiamate, { timeout: 15_000 }).toBe(1);
+  for (const parola of ['ancora', 'un', 'ritocco']) {
+    await scrivi(`${longText(90)} ${parola}`);
+    await page.waitForTimeout(8_500);
+  }
+  expect(await chiamate(), 'chiamate dopo tre ritocchi').toBe(1);
+
+  await page.evaluate(() => { window.__summaryReply = 'Riassunto dopo il cambio.'; });
+  await scrivi(longText(200, 'z'));
+  await expect.poll(() => activeSummary(page), { timeout: 15_000 }).toBe('Riassunto dopo il cambio.');
+});
+
 test('il tasto destro sul titolo espone "Rigenera riassunto" e rigenerarlo aggiorna il riassunto', async ({ openTab }) => {
   const page = await openTab('filo://editor/editor.html');
   await page.waitForSelector('#docSwitch');

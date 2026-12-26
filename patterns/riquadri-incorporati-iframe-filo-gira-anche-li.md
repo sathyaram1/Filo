@@ -120,6 +120,10 @@ Cinque regole quando si tocca qualcosa che vive nel content script:
   torto l'avviso "una parte è rimasta fuori". Entrare così vale SOLO per i
   riquadri senza indirizzo: in quelli con un indirizzo vero il content script
   c'è e traduce da sé, e leggerli anche da fuori è pagare due volte.
+  **Una sezione aperta lì dentro la dice il riquadro alla pagina** (#1290.5), che
+  indice un altro giro: il riquadro non se la traduce da solo, o i riquadri dentro
+  di lui, l'avviso e l'annullamento resterebbero fuori. In uno senza indirizzo i
+  clic li ascolta la pagina, che ne tiene già il documento.
 
 - **Ciò che Filo mette nel mondo della pagina va in ogni sua finestra** (#798,
   la guardia anti-fingerprint; #753, GPC, passa dallo stesso preambolo). Ogni

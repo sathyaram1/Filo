@@ -245,10 +245,10 @@
   // ===== La colonna di sinistra: una regola sola per la home e per la chat =====
   // Uno scaricamento finito resta fra le cose accadute per un giorno: dopo lo si ritrova nei Download.
   const DOWNLOAD_RECENTE_MS = 24 * 60 * 60 * 1000;
-  const DOWNLOAD_ATTIVI = ['progressing', 'paused', 'pending'];
+  const nonFinito = (r) => global.SN_AZIONI_SCARICAMENTO.nonFinito(r);
   function downloadVisibile(r, ora = Date.now()) {
     if (!r || !r.id) return false;
-    if (DOWNLOAD_ATTIVI.includes(r.state)) return true;
+    if (nonFinito(r)) return true;
     if (r.state !== 'completed' && r.state !== 'interrupted') return false;
     const fine = Date.parse(r.endedAt || r.startedAt || '');
     return Number.isFinite(fine) && ora - fine < DOWNLOAD_RECENTE_MS;
@@ -294,10 +294,10 @@
     const vis = lista(downloads).filter((r) => downloadVisibile(r, ora));
     const resto = [
       ...lavoriAltrove(lavori, chat, ora).map((l) => voce(`lavoro:${l.id}`, 'lavoro', l.testo || 'lavoro in corso', l)),
-      ...vis.filter((r) => DOWNLOAD_ATTIVI.includes(r.state)).map(vD),
+      ...vis.filter(nonFinito).map(vD),
       ...lista(timers).filter((x) => x && !x.ringing).sort((a, b) => scadenza(a) - scadenza(b)).map(vT),
       ...lista(notifiche).filter((n) => n && n.id).map((n) => voce(`avviso:${n.id}`, 'avviso', String(n.text || ''), n)),
-      ...vis.filter((r) => !DOWNLOAD_ATTIVI.includes(r.state)).map(vD),
+      ...vis.filter((r) => !nonFinito(r)).map(vD),
     ].filter((v) => !nascoste.has(v.chiave));
     const perChiave = new Map(resto.map((v) => [v.chiave, v]));
     const voci = [...cima, ...ordinaSinistra(resto.map((v) => v.chiave), layout).map((k) => perChiave.get(k))];

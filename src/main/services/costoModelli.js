@@ -2,6 +2,8 @@
 // Non inventa prezzi: senza listino la stima dice che non c'è. Il listino non porta chiavi (il catalogo è pubblico).
 // Le regole della stima stanno in src/shared/stimaCosto.js.
 
+require('../../shared/immaginiModelli');
+
 const CATALOGO = 'https://openrouter.ai/api/v1/models';
 // Le liste del catalogo: le stesse da cui il server giudica i crediti di un cambio dei predefiniti (#3180).
 const LISTE = () => globalThis.SN_POLITICA_MODELLI.CATALOGHI_DEI_CREDITI;
@@ -149,6 +151,8 @@ async function contesto({ Defaults, forzaListino = false, perPredefiniti = false
     listino({ forza: forzaListino }),
     globalThis.SN_COSTS && globalThis.SN_COSTS.registroToken ? globalThis.SN_COSTS.registroToken().catch(() => ({})) : {},
   ]);
+  const idInCatena = globalThis.SN_CONST.parseModelRefs(((eff && eff.models) || {})[globalThis.SN_IMMAGINI_MODELLI.FUNZIONE] || '').map((model) => ({ model }));
+  await conPrezziPerImmagine(l, [d.modelRegistry, eff && eff.modelRegistry, settings.modelRegistry, idInCatena]);
   return {
     ...m,
     soglia: S.soglia(settings),
@@ -159,6 +163,38 @@ async function contesto({ Defaults, forzaListino = false, perPredefiniti = false
     pesiCondivisi: globalThis.SN_CONST.pesiDelCondiviso(d.modelRegistry),
     predefiniti: predefiniti(d),
   };
+}
+
+// I produttori di immagini si pagano a immagine, e quel prezzo sta in un indirizzo per modello (#3497): si leggono solo
+// quelli dei registri in uso, e restano nel listino finché non si rilegge.
+const PREZZI_IMMAGINE = (id) => `https://openrouter.ai/api/v1/images/models/${id}/endpoints`;
+const ATTESA_PREZZI_MS = 8 * 1000;
+const senzaPrezzo = new Map(); // id → quando la lettura è andata male
+async function conPrezziPerImmagine(l, registri) {
+  if (!l) return;
+  const C = globalThis.SN_CONST;
+  const IM = globalThis.SN_IMMAGINI_MODELLI;
+  const ids = new Set(registri.flatMap((r) => Object.values(r || {})).map((v) => String((v && v.model) || '').trim())
+    .filter((id) => /^[\w.-]+\/[\w.:-]+$/.test(id) && C.imageProducerRule(id)));
+  await Promise.all([...ids].filter((id) => !(l[id] && l[id].immagini) && Date.now() - (senzaPrezzo.get(id) || 0) > RIPROVA_MS).map(async (id) => {
+    try {
+      const res = await globalThis.fetch(PREZZI_IMMAGINE(id), { signal: AbortSignal.timeout(ATTESA_PREZZI_MS) });
+      if (!res.ok) throw new Error(`prezzi ${res.status}`);
+      const data = await res.json();
+      const immagini = IM.prezziDaRighe(righeDiPrezzo(data));
+      if (!immagini) throw new Error('nessun prezzo per immagine');
+      l[id] = { ...(l[id] || { prompt: 0, completion: 0 }), immagini };
+    } catch (e) {
+      senzaPrezzo.set(id, Date.now());
+      console.warn(`[Filo] prezzo per immagine di ${id} non letto:`, (e && e.message) || e);
+    }
+  }));
+}
+// Un modello di immagini ha un host solo: con più d'uno vale il primo, quello che il router sceglierebbe.
+function righeDiPrezzo(data) {
+  const d = (data && data.data) || data || {};
+  const primo = (Array.isArray(d.endpoints) ? d.endpoints : [])[0];
+  return primo && primo.pricing;
 }
 
 // La stima di un uso di `action` col primo modello della catena che la funzione usa adesso (scelte dell'utente comprese):
@@ -252,6 +288,20 @@ async function verificaCambio({ action, actions, nomi, refs, diSerie, nome } = {
   // Il confronto nomina già il modello di adesso: «Adesso» lo dice solo quando il confronto manca.
   const senzaConfronto = !paragone || azioni.length > 1;
   return { costo: [paragone, fraseCosto(a0, lista, registry, ctx, { soloAvvisi: conCifre }), dietro].filter(Boolean).join(' '), ...(senzaConfronto ? { attuale } : {}), ...salva };
+}
+
+// Un predefinito cambiato dalla chat dell'owner (#2249): il costo come la griglia dei Modelli predefiniti, che stima per
+// chi paga coi crediti, e il confronto col modello di adesso. '' senza un modello nuovo.
+async function stimaPredefinito({ action, nuovo, adesso, registry } = {}, { Defaults } = {}) {
+  const S = globalThis.SN_STIMA_COSTO;
+  const C = globalThis.SN_CONST;
+  const refs = C.parseModelRefs(nuovo || '');
+  if (!refs.length) return '';
+  const ctx = await contesto({ Defaults, perPredefiniti: true });
+  const prima = C.parseModelRefs(adesso || '')[0];
+  const paragone = prima ? S.confronto(action, { ref: refs[0], registry }, { ref: prima, registry }, ctx) : '';
+  const conCifre = refs.length === 1 && / contro /.test(paragone);
+  return [paragone, fraseCosto(action, refs, registry, { ...ctx, predefiniti: {} }, { soloAvvisi: conCifre })].filter(Boolean).join(' ');
 }
 
 // I ripieghi del predefinito che restano dietro ai modelli scelti, funzione per funzione: una famiglia può averne di
@@ -354,4 +404,4 @@ function fraseCosto(action, refs, registry, ctx, { soloAvvisi = false } = {}) {
   return [...(soloAvvisi ? [] : [cifre]), ...avvisi].join(' ');
 }
 
-module.exports = { contesto, stimaFunzione, listino, catalogoTesto, finestra, modalita, verificaCambio, fraseCosto, catenaDiSerie, pezzoDelCambio, chiServe, modelloDopoIlCambio, nonPartonoSubito };
+module.exports = { contesto, conPrezziPerImmagine, stimaFunzione, stimaPredefinito, listino, catalogoTesto, finestra, modalita, verificaCambio, fraseCosto, catenaDiSerie, pezzoDelCambio, chiServe, modelloDopoIlCambio, nonPartonoSubito };

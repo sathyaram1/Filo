@@ -181,11 +181,13 @@
   // il nome di un servizio («Telegram code», «codice Amazon») e le parole del monouso qui sotto.
   // Anche col verbo di cambio: «il codice del corso diventa 4829» resta un identificativo come con «è».
   // Il possessivo vale l'articolo, come nelle altre lingue (#1403.45): «Il codice del mio pacco è …», «The code of my
-  // parcel is …». «For» solo col nome dopo: «the code for logging in» dice a cosa serve.
+  // parcel is …». «For» e «per» solo col nome dopo: «the code for logging in», «il codice per continuare» dicono a cosa serve.
   const POSSESSIVO_IT_EN = '(?:mi[oaei]|miei|tu[oaei]|tuoi|su[oaei]|suoi|nostr[oaei]|vostr[oaei]|loro|my|your|his|her|our|their)';
-  const ETICHETTA_IT = new RegExp(`\\b[Cc]odic[ei]\\s+(?:d(?:i|el|ella|ello|ei|egli|elle|ell['’])\\s*(?:${POSSESSIVO_IT_EN}\\s+)?)?([a-zà-ÿ]{3,})(?:${CAMBIO}|\\s*(?:[:=#]|è|\\bn\\.?|\\bnr\\.?)?)\\s*$`);
+  const ETICHETTA_IT = new RegExp(`\\b[Cc]odic[ei]\\s+(?:(?:d(?:i|el|ella|ello|ei|egli|elle)\\s+|dell['’]\\s*|per\\s+(?:(?:il|lo|la|i|gli|le)\\s+|l['’]\\s*))(?:${POSSESSIVO_IT_EN}\\s+)?)?`
+    + `([a-zà-ÿ]{3,})(?:${CAMBIO}|\\s*(?:[:=#]|è|\\bn\\.?|\\bnr\\.?)?)\\s*$`);
   const DETERMINANTE_EN = `(?:the|a|an|this|that|${POSSESSIVO_IT_EN})`;
-  const ETICHETTA_EN = new RegExp(`\\b(?:([a-z][a-z-]{2,})\\s+codes?|[Cc]odes?\\s+(?:of\\s+(?:${DETERMINANTE_EN}\\s+)?|for\\s+${DETERMINANTE_EN}\\s+)([a-z][a-z-]{2,}))`
+  // Senza un punto attaccato davanti: «Crypto.com code» è il codice di un servizio.
+  const ETICHETTA_EN = new RegExp(`(?<![.@/])\\b(?:([a-z][a-z-]{2,})\\s+codes?|[Cc]odes?\\s+(?:of\\s+(?:${DETERMINANTE_EN}\\s+)?|for\\s+${DETERMINANTE_EN}\\s+)([a-z][a-z-]{2,}))`
     + `(?:${CAMBIO}|\\s*(?:[:=#]|\\bis\\b|\\bno\\.?)?)\\s*$`);
   // Quello che si chiude senza essere una porta: il suo codice resta un segreto, come «compte» e «app» in RESTA_ALTRE.
   const CHIUSO_IT_EN = /^(?:cont[oi]|accounts?|apps?|applicazion[ei]|casa|house|home|wallet|portafogli[oa]?)$/;
@@ -196,6 +198,31 @@
   const COL_POSSESSIVO = new RegExp(`(?:^|\\s)${POSSESSIVO_IT_EN}\\s+$`, 'i');
   const chiusoColPossessivo = (etichetta, nome) => CHIUSO_COL_POSSESSIVO.test(nome)
     && COL_POSSESSIVO.test(etichetta.slice(0, etichetta.toLowerCase().lastIndexOf(nome)));
+  // Il codice che fa un'azione vale una volta sola, con ogni etichetta: «Codice Firma», «Registration code» (#1834).
+  const AUTORIZZA = new RegExp('^(?:firm[ae]|signatures?|signing|pagament[oi]|payments?|registrazion[ei]|registrations?|sign-?ups?|girocont[oi]|bonific[oi]'
+    + '|trasferiment[oi]|transfers?|ricaric(?:a|he)|top-?ups?|cancellazion[ei]|cancellations?|eliminazion[ei]|deletion|dispositiv[ae]|entrance|keys?'
+    + '|connession[ei]|connect(?:ion|ing)?|collegament[oi]|link(?:ing)?|sync|sincronizzazion[ei]|setup|protezion[ei]|protection|safety|encryption'
+    + '|emergency|voicemail|parental[ei]?|genitor[ei]|bluetooth)$');
+  // «Per» e «for» dicono a cosa serve il codice: a entrare («per il portale», «per la riunione») o a fare («per la firma»).
+  // Quello che si apre non finisce mai, quindi passa solo ciò che un codice può soltanto nominare; il resto è coperto.
+  const PER_IL = /^(?:codic[ei]\s+per|codes?\s+for)\s/i;
+  const SI_NOMINA_SOLO = new RegExp('^(?:cors[oi]|esam[ei]|lezion[ei]|event[oi]|abbonament[oi]|class[ei]|gar[ae]|concors[oi]|progett[oi]|prodott[oi]|articol[oi]|modell[oi]'
+    + '|material[ei]|laborator[io]+|seminari[o]?|insegnament[oi]|allenament[oi]|esperiment[oi]|regolament[oi]|edizion[ei]|collezion[ei]|manifestazion[ei]|esposizion[ei]'
+    + '|prenotazion[ei]|spedizion[ei]|appuntament[oi]|promozion[ei]|scont[oi]|offert[ae]|libr[oi]|manual[ei]|capitol[oi]|eserciz[io]+|compit[oi]|quiz|tests?'
+    + '|courses?|exams?|lessons?|events?|subscriptions?|memberships?|class|classes|projects?|products?|items?|articles?|models?|books?|editions?|collections?|exhibitions?'
+    + '|reservations?|bookings?|shipments?|appointments?|assignments?|promotions?|discounts?)$');
+  // Le stesse con le maiuscole («Codice Abbonamento», «Event code:»), dove il nome lo conosce il dizionario (#1834).
+  if (!global.SN_ETICHETTE_MAIUSCOLE && typeof require === 'function') require('./etichetteMaiuscole.js');
+  const MAIUSCOLE = global.SN_ETICHETTE_MAIUSCOLE;
+  // «Codice Identificativo» in italiano e in inglese è un identificativo, come con la minuscola.
+  const etichettaMaiuscola = MAIUSCOLE.lettore([ETICHETTA_IT, ETICHETTA_EN],
+    (w) => POSSESSIVO_SOLO.test(w) || (RESTA_ALTRE.test(w) && !/^identif/.test(w)));
+  // Un nome nuovo cambia cosa esce: i testi ricordati con le regole di prima si rileggono.
+  function imparaNomiComuni(parole) {
+    if (!MAIUSCOLE.impara(parole)) return;
+    RICORDATI.clear();
+    ricordoUsato = 0;
+  }
   // Le stesse due regole nelle lingue dei nomi del codice (#1403.13): «Le code de suivi est …», «El código del pedido es …»,
   // «Kod rabatowy to …», «Der Code der Bestellung ist …». «Code» solo col complemento, perché da solo è anche inglese.
   const SEPARA_ALTRE = `(?:\\s*[:=#]|\\s+(?:${VERBO}|to)(?![\\p{L}]))?\\s*$`;
@@ -235,7 +262,7 @@
   const NOME_ALTRE = /(?<![\p{L}])(?:code|c[óo]digo|kod)(?![\p{L}])/giu;
   const LEGAMI_ALTRE = /^(?:\s+|[dl]['’]|(?:de|du|des|del|do|da|dos|das|la|las|los|le|les|el|o|a|os|as|à|al|au|aux|pour|para|f[üu]r|vom|von|der|die|das|dem|den|zur|zum|van|het|od|ton|ta|votre|tu|su|seu|sua)(?![\p{L}]))+/iu;
   const DOPO_IL_NOME = new RegExp(`^${SEPARA_ALTRE}`, 'u');
-  const RESTA_UN_CODICE = /^(?:conferm\w*|sicurezza|temporane\w*|provvisori\w*|segret\w*|confidenzial\w*|riservat\w*|privat\w*|confidential|private|personal\w*|attivazion\w*|recupero|ripristino|emergenza|associazion\w*|abbinament\w*|ricevut\w*|inviat\w*|numeric\w*|nuovo|seguente|unico|sms|email|mail|your|the|my|this|that|our|its|new|same|following|above|below|one|confirmation|security|backup|recovery|reset|activation|temporary|secret|pairing|text|unique|special)$/;
+  const RESTA_UN_CODICE = /^(?:conferm\w*|sicurezza|temporane\w*|provvisori\w*|segret\w*|confidenzial\w*|riservat\w*|privat\w*|confidential|private|personal\w*|attivazion\w*|recupero|ripristino|emergenza|associazion\w*|abbinament\w*|ricevut\w*|inviat\w*|numeric\w*|nuovo|seguente|unico|sms|email|mail|your|the|my|this|that|our|its|new|same|following|above|below|one|confirmation|security|backup|recovery|reset|activation|temporary|secret|pairing|text|unique|special|pass|master|admin\w*|approval|validation|token|tan|digits?|convalid\w*|validazion\w*|abilitazion\w*|istantane\w*|dinamic\w*|generator\w*|confirm(?:ing|ed)?|instant|dynamic|factor|steps?|two-(?:factor|step)|auth|banks?|banking|users?)$/;
   // Le cose che un codice apre: il loro codice è un segreto anche col nome comune davanti («Il codice del cancello è
   // 4829», «Codice di ritiro: 640385»). Contano solo come nome del codice, cioè subito dopo «codice» o subito prima di
   // «code»: «Videocitofono Wi-Fi, codice prodotto 4829» è un identificativo. «Porta» è anche un verbo: solo lì.
@@ -410,14 +437,19 @@
     return { apre: NOME_CHE_APRE.test(coda), solo: NOME_CHE_APRE_SOLO.test(coda) };
   };
   // Un verbo al posto dell'etichetta («Il codice sarà 4829», «El código era 4829») annuncia il valore, non lo nomina.
-  const etichettaDiUnIdentificativo = (prima) => {
-    const m = ETICHETTA_IT.exec(prima) || ETICHETTA_EN.exec(prima);
-    const nome = m && (m[1] || m[2]);
+  const nomeCheNonApre = (nome) => !RESTA_UN_CODICE.test(nome) && !SEGNO_FORTE.test(nome) && !APRE.test(nome) && !/^port[ae]$/.test(nome)
+    && !APPARECCHIO_SOLO.test(nome) && !CHIUSO_IT_EN.test(nome) && !POSSESSIVO_IT_EN_SOLO.test(nome) && !AUTORIZZA.test(nome);
+  // In un'etichetta di più parole nessuna deve parlare di una cosa che si apre o si fa: «Codice cambio banca».
+  const etichettaLunga = MAIUSCOLE.lettoreLungo((w) => nomeCheNonApre(w) && !UN_VERBO.test(w) && !CHIUSO_COL_POSSESSIVO.test(w)
+    && !SI_SBLOCCA_SOLO.test(w) && !(RESTA_ALTRE.test(w) && !/^identif/.test(w)));
+  // `scelto`: un valore scelto da una persona («Mela77») non è il numero di niente: vale solo l'etichetta di una parola.
+  const etichettaDiUnIdentificativo = (prima, scelto) => {
+    const m = ETICHETTA_IT.exec(prima) || ETICHETTA_EN.exec(prima) || etichettaMaiuscola(prima);
+    const nome = m && String(m[1] || m[2]).toLowerCase();
     if (nome && !UN_VERBO.test(nome)) {
-      return !RESTA_UN_CODICE.test(nome) && !SEGNO_FORTE.test(nome) && !APRE.test(nome) && !/^port[ae]$/.test(nome)
-        && !APPARECCHIO_SOLO.test(nome) && !CHIUSO_IT_EN.test(nome) && !POSSESSIVO_IT_EN_SOLO.test(nome)
-        && !chiusoColPossessivo(m[0], nome);
+      return nomeCheNonApre(nome) && !chiusoColPossessivo(prima.slice(0, m.index) + m[0], nome) && (!PER_IL.test(m[0]) || SI_NOMINA_SOLO.test(nome));
     }
+    if (!scelto && etichettaLunga(prima)) return true;
     const a = ETICHETTA_ALTRE.exec(prima) || ETICHETTA_DE.exec(prima);
     return !!a && !UN_VERBO.test(a[1]) && !RESTA_ALTRE.test(a[1]) && !APRE_ALTRE_SOLO.test(a[1]) && !SEGNO_FORTE.test(a[1])
       && !APPARECCHIO_SOLO.test(a[1]);
@@ -685,7 +717,7 @@
               if (!lettere && !m[2] && ANNO.test(v) && !chiave.solo) continue;
               // A coppie («48-29-13») somiglia a una data: conta solo dove la frase parla di entrare.
               if (/^\d\d-/.test(v) && !entra) continue;
-              if (nome && !entra && etichettaDiUnIdentificativo(etichetta)) continue;
+              if (nome && !entra && etichettaDiUnIdentificativo(etichetta, lettere && PAROLA_SCELTA.test(v))) continue;
               // Un pezzo di un numero più lungo («+39 333 1234567», «Chiama 02 4829 1736») è un telefono, non il codice;
               // così le cifre finali di un numero coperto o annunciate come tali («al ***4567», «che termina con 4567»).
               if (/(?:\+|\d)[ .]?$/.test(prima) || FINE_DI_UN_NUMERO.test(prima)) continue;
@@ -1914,15 +1946,15 @@
     const valori = [...ovunque].sort((a, b) => lungo(b) - lungo(a));
     for (const v of valori) {
       const forma = formaDelValore(v);
-      // Il valore si toglie come parola intera: la password «casa» non spezza «casalinga». Una lettera cinese o
-      // giapponese attaccata non è della stessa parola (FINE_VALORE), e nemmeno uno spazio codificato, anche due volte
-      // («%20Mela!Verde77», «%2520Mela»: codificatiNellIndirizzo).
+      // Il valore si toglie come parola intera, maiuscole o no: «casa» non spezza «casalinga», «Casa77» copre «CASA77».
+      // Una lettera cinese o giapponese attaccata non è della stessa parola (FINE_VALORE), e nemmeno uno spazio
+      // codificato, anche due volte («%20Mela!Verde77», «%2520Mela»: codificatiNellIndirizzo).
       // Il confine davanti si guarda dopo il valore, all'indietro: messo in testa si provava a ogni posto del testo, e
       // un file di codice con centinaia di valori costava secondi (#2678.43).
       const confine = /^[\p{L}\p{N}]/u.test(v) ? `(?<=(?:(?<=%(?:25){0,2}[0-9A-Fa-f]{2})|(?<!(?![${NON_LATINI.FINE_VALORE}])[\\p{L}\\p{N}]))${forma})` : '';
       const fine = /[\p{L}\p{N}]$/u.test(v) ? `(?![\\p{L}\\p{N}](?<![${NON_LATINI.FINE_VALORE}]))` : '';
       // Un valore lunghissimo non entra in un'espressione regolare: si toglie com'è, senza confini.
-      try { t = t.replace(new RegExp(`${forma}${confine}${fine}`, 'gu'), SEGNAPOSTO); } catch (_) { t = t.split(v).join(SEGNAPOSTO); }
+      try { t = t.replace(new RegExp(`${forma}${confine}${fine}`, 'giu'), SEGNAPOSTO); } catch (_) { t = t.split(v).join(SEGNAPOSTO); }
     }
     return t;
   }
@@ -1958,7 +1990,7 @@
   };
   global.SN_PAVIMENTO = {
     SEGNAPOSTO, trova, oscura, oscuraRicordata, oscuraTutto, interiFraVirgolette, puoDireUnRiservato, SPIEGA, ETICHETTE: ETICHETTA_NUDA, NOMI_CVV, CVV_ALTRE_LINGUE, NOMI_DEL_PIN,
-    numeroDAltro: chiusoPrima, rispostaSotto, NOME_DEL_TITOLO, titoloDeiPassi, requisitoDiTabella,
+    paroleDaRiconoscere: (v) => MAIUSCOLE.paroleDaRiconoscere(testo(v)), imparaNomiComuni, numeroDAltro: chiusoPrima, rispostaSotto, NOME_DEL_TITOLO, titoloDeiPassi, requisitoDiTabella,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_PAVIMENTO;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -828,7 +828,7 @@ module.exports = function register(on, ctx) {
       const reasoningRiga = typeof msg.reasoning === 'string' ? msg.reasoning : (rowEntry && rowEntry.reasoning);
       const kind = modelKind(provider, model, rowEntry);
       if (kind !== 'text') {
-        return await probeNonText({ settings: s, kind, provider, apiKey, model, routing, nickname: msg.nickname || '' });
+        return await probeNonText({ settings: s, kind, provider, apiKey, model, routing, nickname: msg.nickname || '', quality: typeof msg.quality === 'string' ? msg.quality : (rowEntry && rowEntry.quality) });
       }
       const messages = [{ role: 'user', content: 'Conta da 1 a 20 separando con virgole, senza testo extra.' }];
       const startMs = performance.now();
@@ -930,16 +930,17 @@ module.exports = function register(on, ctx) {
     if (caps.outputs.includes('embedding')) return 'embedding';
     if (caps.outputs.includes('audio')) return 'tts';
     if (!caps.uncertain && caps.inputs.includes('audio') && !caps.inputs.includes('image')) return 'stt';
+    if ((caps.outputs.includes('image') && !caps.outputs.includes('text')) || SN_CONST.imageProducerRule(model)) return 'image';
     return 'text';
   }
 
   // Le prove sono chiamate vere, pagate: passano dal cancello come le funzioni (limite, costo, chi ha servito).
   // La prova misura la chiave che l'utente ha davanti: se OpenRouter la
   // rifiuta lo deve dire, non rispondere coi crediti di Filo (#662).
-  function probe({ settings, provider, apiKey, model, routing, reasoning, method, args }) {
+  function probe({ settings, provider, apiKey, model, routing, reasoning, quality, method, args }) {
     const call = () => modelGate.call({
       action: SN_CONST.ACTIONS.PROVIDER_TEST, settings,
-      attempt: { provider, apiKey, model, providerRouting: routing, ...(reasoning ? { reasoning } : {}) }, method, args,
+      attempt: { provider, apiKey, model, providerRouting: routing, ...(reasoning ? { reasoning } : {}), ...(quality ? { quality } : {}) }, method, args,
     });
     const K = globalThis.SN_WALLET_MAIN;
     return K && typeof K.senzaRipiego === 'function' ? K.senzaRipiego(call) : call();
@@ -957,8 +958,8 @@ module.exports = function register(on, ctx) {
     return e?.message || String(e);
   }
 
-  async function probeNonText({ settings, kind, provider, apiKey, model, routing, nickname }) {
-    const via = (method, args) => probe({ settings, provider, apiKey, model, routing, method, args });
+  async function probeNonText({ settings, kind, provider, apiKey, model, routing, nickname, quality = '' }) {
+    const via = (method, args) => probe({ settings, provider, apiKey, model, routing, quality: SN_CONST.normalizeQuality(quality), method, args });
     const startMs = performance.now();
     const done = (extra) => ({
       ok: true, provider, model, nickname, kind,
@@ -991,6 +992,11 @@ module.exports = function register(on, ctx) {
       const wav = Seg.pcm16ToWav(new Int16Array(16000), 16000); // un secondo di silenzio
       const r = await via('transcribe', { audioBase64: Seg.bytesToBase64(wav), format: 'wav' });
       if (!r || typeof r.text !== 'string') return { ok: false, error: 'Il modello non ha risposto' };
+      return done({});
+    }
+    if (kind === 'image') {
+      const r = await via('complete', { messages: [{ role: 'user', content: 'Una mela rossa su un tavolo.' }], modalities: ['image', 'text'] });
+      if (!r || !r.images || !r.images.length) return { ok: false, error: 'Il modello ha risposto senza immagini' };
       return done({});
     }
     return { ok: false, error: 'Tipo di modello non riconosciuto' };
@@ -1056,7 +1062,7 @@ module.exports = function register(on, ctx) {
         ? providerRouting({ ...eff, providerSort: '' }, explicitModel ? tuning.sort : sortDelClic, pesi)
         : providerRouting(eff, SN_CONST.ordinamentoPerUtente(eff.ordineHost, tuning.sort, ''), pesi);
       if (kind !== 'text') {
-        return await probeNonText({ settings: eff, kind, provider, apiKey, model, routing, nickname });
+        return await probeNonText({ settings: eff, kind, provider, apiKey, model, routing, nickname, quality: regEntry ? regEntry.quality : msg.quality });
       }
       const messages = [{ role: 'user', content: 'Conta da 1 a 20 separando con virgole, senza testo extra.' }];
       const startMs = performance.now();
@@ -1111,6 +1117,8 @@ module.exports = function register(on, ctx) {
     }
   }));
 
+  on(MSG.CORSIA_NOME_IN_USO, soloFilo(async () => ({ ok: true, nome: await require('../corsiaVeloce').nomeInUso() })));
+
   // Le stime di costo accanto ai modelli (#819): la pagina le calcola col contesto che solo il main ha.
   // `ragionaSempre`: i modelli che hanno rifiutato il ragionamento spento (#3445), per la nota accanto alla voce.
   on(MSG.STIMA_COSTO_MODELLI, soloFilo(async (msg) => {
@@ -1123,6 +1131,16 @@ module.exports = function register(on, ctx) {
       return { ok: true, contesto, ragionaSempre };
     } catch (e) {
       return { ok: false, error: e?.message || String(e), ragionaSempre };
+    }
+  }));
+
+  // L'ordine misurato degli host accanto a ogni modello (#1371). Da sola: le stime aspettano il listino dalla rete.
+  on(MSG.HOST_VELOCITA, soloFilo(async () => {
+    try {
+      const s = await getEffectiveSettings();
+      return { ok: true, modelli: await globalThis.SN_VELOCITA_HOST.perPagina(SN_CONST.providerRoutingFor(s, 'throughput')) };
+    } catch (e) {
+      return { ok: false, error: e?.message || String(e) };
     }
   }));
 

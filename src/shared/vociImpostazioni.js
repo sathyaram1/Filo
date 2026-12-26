@@ -113,6 +113,7 @@
         filoParlaDownload: 'filoParla.downloadOgniMin',
         dimenticaSitoDopo: 'security.cookies.dimenticaDopoMin',
         descriviImmagini: 'descriviImmagini.enabled',
+        creaImmagini: 'creaImmagini.enabled',
         rifiutoModello: 'rifiutoModello.enabled',
         contatoriAttivi: 'contatori.attivi',
         aiutoAcceso: 'featureFlags.help',
@@ -161,6 +162,7 @@
         FILO_GET_ONBOARDING: 'rilegge le interviste di benvenuto passate per mostrarle: non è un valore da cambiare',
         DEFAULT_MODELS_PUBLIC: 'legge i valori predefiniti dei tetti della chat e delle risposte per mostrarli accanto ai campi: non salva niente',
         FILO_STIMA_SOGLIA: 'legge listino e modelli per stimare costo e attesa accanto alla soglia di compattazione, al budget di un messaggio e al tetto di un esito: non salva niente',
+        STIMA_COSTO_FUNZIONE: 'legge costo e attesa del modello che crea le immagini, da mostrare accanto alla casella: non salva niente',
         FILO_RESTART_ONBOARDING: 'PULSANTE_PREFERENZE',
         FILO_ONBOARDING_TOGLI: 'toglie per sempre un’intervista conservata: per una sola la chat non ha un’azione (tutte insieme vanno con memoria(cancella_tutto), che vuole «conferma»), e gli apre la pagina lì',
         RESET_SETTINGS: 'PULSANTE_PREFERENZE',
@@ -273,6 +275,7 @@
         IN_PAUSA_STATO: 'legge quali app sono in pausa per nascondere le loro funzioni dall\'elenco: non salva niente',
         GET_COSTS: 'legge la spesa del mese per mostrarla: non salva niente',
         STIMA_COSTO_MODELLI: 'legge listino, saldo, token medi e i modelli che ragionano sempre, per le note accanto ai modelli: non salva niente',
+        HOST_VELOCITA: 'legge i tempi misurati degli host di ogni modello, per la riga accanto ai modelli: non salva niente',
         TEST_DEFAULT_MODEL: 'prova di un modello: non salva niente',
         TEST_PROVIDER: 'prova della chiave: non salva niente',
       },
@@ -439,6 +442,17 @@
   function radice(w) {
     return w.length > 5 ? w.slice(0, w.length - 2) : w;
   }
+  // La stessa parola al singolare o al plurale: cambia solo la vocale finale («posto», «posti»). PURA.
+  function stessaParola(a, b) {
+    return a === b || (a.length > 3 && a.length === b.length && a.slice(0, -1) === b.slice(0, -1) && /[aeiou]$/.test(a) && /[aeiou]$/.test(b));
+  }
+  // Una parola cercata dentro un testo piano, la regola unica di Preferenze e Gestione. Corta o in cifre vale solo
+  // intera: «a» starebbe dentro tutto. PURA.
+  function combacia(testo, parola) {
+    const intere = () => testo.split(/\s+/);
+    if (parola.length < 3 || /^\d+$/.test(parola)) return intere().includes(parola);
+    return testo.includes(radice(parola)) || intere().some((x) => stessaParola(x, parola));
+  }
   function sinonimi(percorso) {
     const P = global.SN_PREF;
     // «deck builder», «correttore»: i nomi con cui le persone dicono una funzione trovano anche il suo modello (#1602).
@@ -465,13 +479,13 @@
   }
   // Una voce combacia per nome, o perché il suo elenco contiene il sito cercato («ho bloccato facebook.com?»).
   function cercaVoci(tutte, cerca, settings) {
-    const parole = piano(cerca).split(/\s+/).filter((w) => w.length >= 3 && !NON_CERCARE.has(w)).map(radice);
+    const parole = piano(cerca).split(/\s+/).filter((w) => w.length >= 3 && !NON_CERCARE.has(w));
     if (!parole.length) return tutte;
     const siti = paroleSito(cerca);
     const dominio = siti.some((w) => /[^.]\.[^.\d]{2,}$/.test(w));
     return tutte.filter((v) => {
       const testo = piano(`${v.nome} ${v.come} ${v.percorso} ${v.titolo} ${sinonimi(v.percorso)}`);
-      if (parole.some((w) => testo.includes(w))) return true;
+      if (parole.some((w) => combacia(testo, w))) return true;
       const lista = settings ? leggi(settings, v.percorso) : null;
       if (!Array.isArray(lista)) return false;
       // Cercato un sito con la sua estensione, ogni elenco di siti torna: anche per poter dire «non c'è».
@@ -637,6 +651,6 @@
   }
 
   global.SN_VOCI_IMPOSTAZIONI = {
-    PAGINE, ALTROVE, campi, leggi, espandi, voci, cercaVoci, valoreLeggibile, modelloAdesso, modelloLeggibile, modelliLeggibili, righePerModello, percorsiTrovati, riallineaPagina,
+    PAGINE, ALTROVE, campi, leggi, espandi, voci, cercaVoci, combacia, stessaParola, NON_CERCARE, valoreLeggibile, modelloAdesso, modelloLeggibile, modelliLeggibili, righePerModello, percorsiTrovati, riallineaPagina,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

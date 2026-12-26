@@ -3995,70 +3995,23 @@
     try { return el && el.isConnected ? testoDaControllare(el).testo : ''; } catch (_) { return ''; }
   }
 
-  // Un modello riscrive apostrofi, virgolette, lineette e spazi: se il pezzo esatto non c'è, si cerca con quei segni
-  // resi uguali. `da[k]` è la posizione nel testo vero del carattere k del testo piegato.
-  const PIEGA = {
-    '‘': "'", '’': "'", '‚': "'", 'ʼ': "'", '′': "'",
-    '“': '"', '”': '"', '„': '"', '«': '"', '»': '"',
-    '–': '-', '—': '-', '…': '...',
-  };
-  function piega(s) {
-    let out = '';
-    const da = [];
-    let spazio = false;
-    for (let i = 0; i < s.length; i++) {
-      const c = s[i];
-      if (/[­​-‏⁠﻿]/.test(c)) continue;
-      if (/\s/.test(c)) {
-        if (!spazio) { out += ' '; da.push(i); }
-        spazio = true;
-        continue;
-      }
-      spazio = false;
-      for (const ch of PIEGA[c] || c) { out += ch; da.push(i); }
-    }
-    return { out, da };
-  }
-
-  // Fra due pezzi uguali vince quello più vicino a `vicinoA`: lì l'aveva visto il modello, o lì era stato scritto.
-  function cercaPezzo(testo, pezzo, vicinoA) {
-    const tutte = (h, n) => {
-      const r = [];
-      for (let i = n ? h.indexOf(n) : -1; i >= 0; i = h.indexOf(n, i + 1)) r.push(i);
-      return r;
-    };
-    const vicina = (lista) => lista.reduce((m, r) => (Math.abs(r.start - vicinoA) < Math.abs(m.start - vicinoA) ? r : m));
-    const esatte = tutte(testo, pezzo).map((i) => ({ start: i, end: i + pezzo.length }));
-    if (esatte.length) return vicina(esatte);
-    const t = piega(testo);
-    const p = piega(pezzo).out;
-    const piegate = tutte(t.out, p).map((j) => ({ start: t.da[j], end: t.da[j + p.length - 1] + 1 }));
-    return piegate.length ? vicina(piegate) : null;
-  }
-
   // Scrive `dopo` al posto di `prima` come la correzione del menu (Ctrl+Z la annulla). `{ dove }` è l'inizio del pezzo
   // nuovo nel testo del campo; `{ manca }` se `prima` non c'è più, `{ fermo }` se il campo non si è lasciato scrivere.
-  // Un pezzo tolto senza niente al suo posto torna anche com'era (`tolto`) e col testo che gli resta attorno (`sx`, `dx`):
-  // è da lì che rimettiNelCampo lo rimette (#1449.3).
+  // Un pezzo tolto senza niente al suo posto torna anche com'era (`tolto`), per rimetterlo uguale (#1449.3).
   function sostituisciNelCampo(el, prima, dopo, vicinoA = 0) {
     if (!el || !el.isConnected) return { manca: true };
     const pezzo = String(prima || '');
     if (!pezzo) return { manca: true };
     const nuovo = String(dopo == null ? '' : dopo);
     const { testo, riporta } = testoDaControllare(el);
-    const trovato = cercaPezzo(testo, pezzo, Number(vicinoA) || 0);
+    const trovato = global.SN_PEZZO_NEL_TESTO.cerca(testo, pezzo, Number(vicinoA) || 0);
     const r = trovato ? riporta([trovato])[0] : null;
     if (!r) return { manca: true };
     const campo = getEditableText(el);
     const tolto = campo.slice(r.start, r.end);
     // Il fuoco sta nell'Aiuto: la selezione di un campo modificabile vale per il browser solo nel campo a fuoco.
     if (!campoDiTesto(el)) { try { el.focus({ preventScroll: true }); } catch (_) {} }
-    return quandoScritto(el, campo, applyFix(el, r, nuovo, { expectedSegment: tolto }), () => {
-      if (nuovo) return { dove: trovato.start };
-      const ora = testoDaControllare(el).testo;
-      const p = trovato.start;
-      return { dove: p, tolto, sx: ora.slice(Math.max(0, p - INTORNO_TOLTO), p), dx: ora.slice(p, p + INTORNO_TOLTO) };
-    });
+    return quandoScritto(el, campo, applyFix(el, r, nuovo, { expectedSegment: tolto }), () => (nuovo ? { dove: trovato.start } : { dove: trovato.start, tolto }));
   }
 
   // L'esito di una scrittura chiesta all'editor (`fix` di applyFix): Slate ridisegna dal modello solo al giro dopo, e
@@ -4077,8 +4030,6 @@
     });
   }
 
-  // Abbastanza da ritrovare il punto anche se il campo è cambiato altrove, poco da fallire se si è scritto proprio lì.
-  const INTORNO_TOLTO = 16;
   const altoSurrogato = (c) => /[\uD800-\uDBFF]/.test(c || '');
   const bassoSurrogato = (c) => /[\uDC00-\uDFFF]/.test(c || '');
 
@@ -4091,12 +4042,8 @@
     dx = String(dx || '');
     if (!pezzo) return { manca: true };
     const { testo, riporta, punto } = testoDaControllare(el);
-    const posti = [];
-    if (sx + dx) for (let i = testo.indexOf(sx + dx); i >= 0; i = testo.indexOf(sx + dx, i + 1)) posti.push(i + sx.length);
-    else if (!testo) posti.push(0);
-    if (!posti.length) return { manca: true };
-    const vicino = Number(vicinoA) || 0;
-    const p = posti.reduce((m, q) => (Math.abs(q - vicino) < Math.abs(m - vicino) ? q : m));
+    const p = global.SN_PEZZO_NEL_TESTO.postoFra(testo, sx, dx, Number(vicinoA) || 0);
+    if (p < 0) return { manca: true };
     const campo = getEditableText(el);
     const accanto = [];
     if (p < testo.length) accanto.push({ start: p, end: p + (altoSurrogato(testo[p]) ? 2 : 1), dopo: true });

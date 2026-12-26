@@ -78,6 +78,8 @@ test('Anthropic, i modelli stretti, il router e un id senza autore non chiedono 
   assert.equal(C.unexcludedProducer('anthropic/claude-haiku-4.5', []), '');
   assert.equal(C.unexcludedProducer('~anthropic/claude-sonnet-latest', []), '');
   assert.equal(C.unexcludedProducer('typesafe/jev-1.13', []), '');
+  assert.equal(C.unexcludedProducer('perplexity/pplx-decider-v1.2', []), '');
+  assert.notEqual(C.unexcludedProducer('perplexity/sonar', []), '', 'di Perplexity è ammessa solo la famiglia pplx-decider');
   assert.equal(C.unexcludedProducer('openrouter/auto', []), '');
   assert.equal(C.unexcludedProducer('kimi-k2.6', []), '');
   assert.equal(C.modelProducer('kimi-k2.6'), null);
@@ -103,10 +105,10 @@ test('col catalogo degli host: chi non ospita niente non va escluso, e vale il n
 
 // #1354: chi legge la politica deve trovare per nome ogni produttore che la lista esclude (decisione D20: tutti
 // nominati, nessuna motivazione per ciascuno). Gli host esclusi perché servono male non sono produttori.
-test('la frase delle esclusioni nomina ogni produttore della lista di serie, nella pagina Trasparenza e nella v1.5', () => {
+test('la frase delle esclusioni nomina ogni produttore della lista di serie, nella pagina Trasparenza e nella copia in cima al repo', () => {
   const produttori = C.DEFAULT_EXCLUDED_PROVIDER_REASONS.filter((r) => r.kind === 'producer').map((r) => r.name);
   assert.ok(produttori.length >= 10, `solo ${produttori.length} produttori`);
-  for (const file of [join('transparency', 'models.md'), 'filo-model-policy-v1.5.md']) {
+  for (const file of [join('transparency', 'models.md'), 'filo-model-policy-v1.6.md']) {
     const frase = readFileSync(join(ROOT, file), 'utf8').split('\n')
       .find((riga) => riga.startsWith('Non verranno quindi mai usati'));
     assert.ok(frase, `${file}: la frase delle esclusioni non c'è più`);

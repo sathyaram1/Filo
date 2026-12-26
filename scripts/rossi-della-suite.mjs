@@ -2,7 +2,7 @@
 // che l'ha rotta e, a parte, le instabili. Legge i registri del lavoro verdetto con `gh api`, che dalla cloud passa.
 // Uso: node scripts/rossi-della-suite.mjs [--giorni N] [--json]. Logica: scripts/lib/rossiSuite.mjs.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lib/lanci-nascosti.cjs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { leggiRegistro, rossiDaCorse, testoElenco } from './lib/rossiSuite.mjs';

@@ -34,6 +34,9 @@ const semina = (app, pagine) => app.evaluate(async (_e, p) => {
 const salvate = (app) => app.evaluate(async () => (await globalThis.SN_SAVED_PAGES.list()).map((p) => p.id));
 const schedaAperta = (shell, url) => shell.evaluate(async (u) => (await window.filoShell.tabs.snapshot()).tabs.some((t) => t.url === u), url);
 const esitoDelloStrumento = (messaggi) => (messaggi || []).filter((m) => m.role === 'tool').map((m) => String(m.content || '')).join('\n');
+// #533 — aprire e togliere vengono dopo una lettura di titoli scritti dai siti: la richiesta li dichiara prima di
+// leggere, come li deduce Filo dalle parole dell'utente (#3269), e il messaggio dopo ne eredita il perimetro.
+const DICHIARA = { id: 'dich', name: 'filo_su_di_se', arguments: JSON.stringify({ azione: 'dichiara', uscite: ['scheda'] }) };
 
 test('dalla chat: la ricetta salvata torna col suo bottone, che la apre e la toglie dalla lista', async ({ app, shell, rete }) => {
   test.setTimeout(90_000);
@@ -100,7 +103,7 @@ test('«aprila» al turno dopo: la pagina trovata si apre e lascia la lista; con
   await semina(app, SALVATE);
   try {
     await modelloFinto(app, [
-      { toolCalls: [{ id: 's1', name: 'CERCA_SALVATE', arguments: JSON.stringify({ cerca: 'campeggio' }) }] },
+      { toolCalls: [DICHIARA, { id: 's1', name: 'CERCA_SALVATE', arguments: JSON.stringify({ cerca: 'campeggio' }) }] },
       { text: 'Hai salvato «Campeggio sul lago di Bolsena: le piazzole».' },
       { toolCalls: [{ id: 'a1', name: 'APRI_SALVATA', arguments: JSON.stringify({ id: 'p2' }) }] },
       { text: 'Fatto.' },
@@ -206,7 +209,7 @@ test('dalla chat: «togli quella del campeggio» la toglie, «Annulla» la rimet
   await app.evaluate(async () => globalThis.chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.SAVED_PAGES_TOLTE]: [] }));
   try {
     await modelloFinto(app, [
-      { toolCalls: [{ id: 's1', name: 'CERCA_SALVATE', arguments: JSON.stringify({ cerca: 'campeggio' }) }] },
+      { toolCalls: [DICHIARA, { id: 's1', name: 'CERCA_SALVATE', arguments: JSON.stringify({ cerca: 'campeggio' }) }] },
       { toolCalls: [{ id: 't1', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2' }) }] },
       { text: 'Tolta.' },
       // Al primo giro togliere parla da sé (la riga col suo «Annulla»): il turno si chiude senza richiamare il modello.
@@ -260,7 +263,8 @@ test('dalla chat: tolta e rimessa a parole, l\'«Annulla» della prima risposta 
   await app.evaluate(async () => globalThis.chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.SAVED_PAGES_TOLTE]: [] }));
   try {
     await modelloFinto(app, [
-      { toolCalls: [{ id: 't1', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2' }) }] },
+      { toolCalls: [DICHIARA, { id: 't1', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2' }) }] },
+      { text: 'Tolta.' },
       { toolCalls: [{ id: 't2', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2', rimetti: true }) }] },
       // Rimetterla di nuovo a parole: è già in lista, e lo strumento lo dice riuscito.
       { toolCalls: [{ id: 't3', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2', rimetti: true }) }] },

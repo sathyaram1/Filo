@@ -26,6 +26,7 @@
 
   let voci = {};
   let stato = null;
+  let fusioni = null;
   // L'ultima risposta nota apre la pagina già nella forma giusta; i numeri arrivano dopo.
   let accesa = leggi(ACCESA_KEY) === '1';
   let chiestaAt = -Infinity;
@@ -64,6 +65,22 @@
     document.querySelectorAll('[data-quanto-id][data-titolo]').forEach((el) => {
       el.title = titolo(el.getAttribute('data-quanto-id'), el.getAttribute('data-titolo'));
     });
+    document.querySelectorAll('[data-fusione-id]').forEach((el) => {
+      const t = conPostoFusione(el.getAttribute('data-fusione-id'), el.getAttribute('data-nome'));
+      if (el.textContent !== t) el.textContent = t;
+    });
+  }
+
+  function conPostoFusione(id, nome) {
+    const p = window.SN_FILA_QUANTO ? window.SN_FILA_QUANTO.testoFusione(fusioni, id) : '';
+    return p ? `${nome}: ${p}` : nome;
+  }
+
+  /** Il segno «Unit sulla fusione» col posto nella fila (#3746): arriva dopo, senza ridisegnare la riga né il dettaglio. */
+  function fusioneHtml(fb, [nome, perche]) {
+    if (ganci.admin()) chiedi();
+    const id = String(fb._id);
+    return `<span class="mg-work-idle mg-attesa-server" data-fusione-id="${esc(id)}" data-nome="${esc(nome)}" title="${esc(perche)}">${esc(conPostoFusione(id, nome))}</span>`;
   }
 
   const firma = () => JSON.stringify([accesa, voci, stato]);
@@ -84,6 +101,7 @@
         accesa = r.accesa === true;
         voci = accesa && r.voci && typeof r.voci === 'object' ? r.voci : {};
         stato = accesa && r.fila && typeof r.fila === 'object' ? r.fila : null;
+        fusioni = r.fusioni || null;
         scrivi(ACCESA_KEY, accesa ? '1' : '0');
         applica();
         if (firma() !== prima) { ganci.ridisegna(); for (const fn of ascolti) fn(); }
@@ -302,6 +320,6 @@
 
   window.SN_MANAGE_FILA = Object.freeze({
     titolo, chiedi, applica, dati, alCambio: (fn) => { if (typeof fn === 'function') ascolti.push(fn); },
-    attiva, postoHtml, etaHtml, vista, mostraSelettore, voce: () => voce, scegli, sposta, vociMenu, preparaRiga, collega,
+    attiva, postoHtml, fusioneHtml, etaHtml, vista, mostraSelettore, voce: () => voce, scegli, sposta, vociMenu, preparaRiga, collega,
   });
 })();

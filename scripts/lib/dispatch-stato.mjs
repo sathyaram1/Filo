@@ -2,7 +2,7 @@
 // Non parla col server e non stampa: lo fanno dispatch-record e dispatch-run.
 // Il contratto di dispatch sta nell'intestazione di scripts/dispatch.mjs, che riesporta ogni nome di qui.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lanci-nascosti.cjs';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { lastCheckpoint } from './branch-integrity.mjs';

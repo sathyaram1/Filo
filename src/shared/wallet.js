@@ -19,7 +19,7 @@
     const st = Number(err.status);
     if (st === 402) return true;
     const raw = String((err && err.message) || err || '');
-    return /^OpenRouter(?:\s+\S+)?\s+402\b/.test(raw) || /insufficient credits|key limit exceeded/i.test(raw);
+    return /^OpenRouter(?:\s+\S+)?\s+402\b/.test(raw) || /insufficient credits|key limit exceeded|openrouter_key_limit/i.test(raw);
   }
 
   // Quanti crediti vale un dollaro, coi parametri del server (euro per

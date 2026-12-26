@@ -1,5 +1,6 @@
 // La suoneria di timer e sveglie che si calma da sola (#1267): suona `minuti`, poi un bip al minuto per
-// `bipMinuti`, poi tace. Le fasi e la regia che le esegue; i suoni veri li passa chi la usa (la shell).
+// `bipMinuti`, poi tace. Le fasi, la regia che le esegue e le scelte del tasto destro su chi suona; i suoni veri li
+// passa chi la usa (la shell).
 // Sentinella: tests/unit/suoneriaTempi.test.mjs.
 
 (function (global) {
@@ -119,5 +120,16 @@
     return { applica, fase: () => (stato ? stato.fase : null) };
   }
 
-  global.SN_SUONERIA_TEMPI = { MINUTO, LIMITI, durate, scadutoDa, fase, faseDi, regia };
+  // Le scelte su chi suona oltre a Ferma, le stesse sull'avviso in cima alla finestra e sulla carta nella home (#2097).
+  // `cosa` la esegue chi le mostra; «Ripeti» solo se c'è un timer: una sveglia ha un orario, non una durata.
+  const PREFERENZA_SUONERIA = 'filo://preferences/preferences.html#timerRingtone';
+  function scelte({ timer = true } = {}) {
+    return [
+      ...[5, 10].map((minuti) => ({ cosa: 'posponi', minuti, label: `Posponi di ${minuti} minuti`, verbo: 'later', icona: `posponi${minuti}` })),
+      ...(timer ? [{ cosa: 'ripeti', label: 'Ripeti con la stessa durata', verbo: 'loop' }] : []),
+      { cosa: 'preferenze', label: 'Cambia suoneria', verbo: 'settings' },
+    ];
+  }
+
+  global.SN_SUONERIA_TEMPI = { MINUTO, LIMITI, durate, scadutoDa, fase, faseDi, regia, scelte, PREFERENZA_SUONERIA };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

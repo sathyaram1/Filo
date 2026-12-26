@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
  * remota, che un clone appena nato non ha, e rifiuta sempre.
  */
 export function leaseAtteso(root, ramo, { exec = execFileSync } = {}) {
-  const git = (args) => String(exec('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) || '').trim();
+  const git = (args) => String(exec('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }) || '').trim();
   try {
     const atteso = git(['rev-parse', '-q', '--verify', `refs/remotes/origin/${ramo}^{commit}`]);
     const passati = [...new Set(git(['log', '-g', '--format=%H', `refs/heads/${ramo}`, '--']).split('\n').map((s) => s.trim()).filter(Boolean))];

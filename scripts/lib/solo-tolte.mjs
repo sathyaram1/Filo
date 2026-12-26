@@ -2,7 +2,7 @@
 // Condiviso da verify-local (verdetto che non decade) e lib/prove-tolte (pulizia): senza I/O oltre a git.
 // Regola: patterns/le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lanci-nascosti.cjs';
 
 function tryGit(args, root) {
   try { return { ok: true, out: execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim() }; }

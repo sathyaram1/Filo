@@ -4,7 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const NEWTAB = 'filo://newtab/';
@@ -58,6 +58,67 @@ test('un comando sul file delle chiavi si ferma anche confermato, in chiaro e in
     const mio = await conferma(page, { type: 'ESEGUI_COMANDO', comando: leggiFile(join(fuori, 'chiavi-di-prova.json')) });
     expect(mio.executed, JSON.stringify(mio)).toBe(true);
     expect(mio.output.stdout).toContain('file mio, non di Filo');
+  } finally { togliCartella(fuori); }
+});
+
+// #3599 — la cartella dati è quasi sempre sotto quella del terminale (la cartella personale): qui il terminale va in quella
+// che la contiene, e un download chiede l'OK come sempre e parte.
+test('un download con formato e intestazioni chiede l\'OK e scarica; una ricerca in tutta la cartella si ferma dicendo perché', async ({ app, openTab, testServer }) => {
+  const page = await openTab(NEWTAB);
+  await accendiTerminale(page);
+  const { dati, fuori } = await prepara(app);
+  try {
+    const url = testServer.asset('{"SPY":512.4}', 'application/json');
+    const sopra = await conferma(page, { type: 'ESEGUI_COMANDO', comando: `cd "${dirname(dati)}"` });
+    expect(sopra.executed, JSON.stringify(sopra)).toBe(true);
+
+    const win = process.platform === 'win32';
+    const scarica = { type: 'ESEGUI_COMANDO', comando: `${win ? 'curl.exe' : 'curl'} -sS --noproxy "127.0.0.1" --max-time 40 --compressed -o ${win ? 'NUL' : '/dev/null'} -H "Accept: */*" -w "%{http_code} %{size_download} %{time_total}" "${url}"` };
+    const inizio = Date.now();
+    const chiesto = await esegui(app, scarica);
+    expect(Date.now() - inizio).toBeLessThan(3000);
+    expect(chiesto.output && chiesto.output.blocked, JSON.stringify(chiesto)).toBeFalsy();
+    expect(chiesto.needsConfirm, JSON.stringify(chiesto)).toBeTruthy();
+    const fatto = await conferma(page, scarica);
+    expect(fatto.executed, JSON.stringify(fatto)).toBe(true);
+    expect(fatto.output.stdout).toMatch(/^200 13 /);
+
+    const cerca = await conferma(page, { type: 'ESEGUI_COMANDO', comando: win ? 'Get-ChildItem -Recurse | Select-String openrouterKey' : 'rg openrouterKey' });
+    fermato(cerca);
+    expect(cerca.output.frase).toContain('cerca in tutta la cartella in cui lavora il terminale');
+  } finally { togliCartella(fuori); }
+});
+
+test('un download scritto in un\'altra forma comune parte con l\'OK; il testo di -w o una ricerca per jq che portano alle chiavi si fermano', async ({ app, openTab, testServer }) => {
+  test.skip(process.platform === 'win32', 'le forme di qui sono di bash e zsh; quelle di PowerShell stanno in tests/unit/datiFiloDownload.test.mjs');
+  const page = await openTab(NEWTAB);
+  await accendiTerminale(page);
+  const { dati, fuori } = await prepara(app);
+  try {
+    const url = testServer.asset('{"SPY":512.4}', 'application/json');
+    const sopra = await conferma(page, { type: 'ESEGUI_COMANDO', comando: `cd "${dirname(dati)}"` });
+    expect(sopra.executed, JSON.stringify(sopra)).toBe(true);
+
+    const curl = 'curl -s --noproxy "127.0.0.1" -o /dev/null';
+    for (const [comando, esce] of [
+      [`LC_ALL=C curl -s --noproxy "*" -o /dev/null -H "Accept: */*" -w "%{http_code}" "${url}"`, '200'],
+      [`bash -c '${curl} -H "Accept: */*" -w "%{http_code}" "${url}"'`, '200'],
+      [`${curl} -H "Accept: */*" -w $'%{http_code}\\n' "${url}"`, '200'],
+      [`{ ${curl} -H "Accept: */*" -w "%{http_code}" "${url}"; echo; }`, '200'],
+      [`python3 -c "import urllib.request as u; r=u.Request('${url}', headers={'Accept':'*/*'}); print(len(u.urlopen(r).read()))"`, '13'],
+    ]) {
+      const r = await conferma(page, { type: 'ESEGUI_COMANDO', comando });
+      expect(r.executed, `${comando}: ${JSON.stringify(r)}`).toBe(true);
+      expect(r.output.stdout, comando).toContain(esce);
+    }
+
+    const jolly = `${basename(dati).split(' ')[0].slice(0, -1)}*/chiavi-di-prova.json`;
+    // Per curl il `-H` è il valore dell'opzione prima, e la parola dopo è il file che apre.
+    const nome = basename(dati);
+    const aperto = `file://${dirname(dati)}/[${nome[0]}-${nome[0]}]${nome.slice(1)}/chiavi-di-prova.json`;
+    for (const comando of [
+      `curl -s --pass -H "${aperto}"`, `curl -s --opzione-nuova -H "${aperto}"`, `cat $(${curl} -w "${jolly}" "${url}")`, `${curl} -w "cat ${jolly}" "${url}" | sh`, 'jq . "$(find . -name chiavi-di-prova.json)"',
+    ]) fermato(await conferma(page, { type: 'ESEGUI_COMANDO', comando }));
   } finally { togliCartella(fuori); }
 });
 

@@ -115,6 +115,8 @@ durata, nessun "margine per l'ultimo worker".
 
 - Filosofia per i giudici L2: incorporata nel prompt AL DEPLOY delle functions,
   leggendo filo_filosofia.txt dal repo pubblico (checkout locale o raw GitHub).
+  Dal #3431 la riceve solo il giudice di design, insieme a filo_design.txt,
+  incorporato allo stesso modo: un cambio all'uno o all'altro è un lavoro server.
   La copia manuale nel file dei principi cessa di esistere come file da
   mantenere: esiste solo come output della generazione.
 - Transizioni della macchina a stati: promosse a DATI, un file unico nel repo

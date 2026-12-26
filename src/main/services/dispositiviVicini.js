@@ -3,6 +3,8 @@
 // ricorda storia, sondaggi e scelte del modello. Regole: tests/unit/dispositiviVicini.test.mjs.
 'use strict';
 
+if (!globalThis.SN_SISTEMA) require('../../shared/sistema.js');
+
 // La serie disegnata (src/shared/icons.js, `disp` + nome): il modello sceglie solo fra queste.
 const ICONE = ['inEar', 'cuffie', 'cassaPiccola', 'cassaGrande', 'hifi', 'telefono', 'tablet', 'computer', 'auto',
   'orologio', 'tastiera', 'mouse', 'controller', 'altro'];
@@ -370,8 +372,8 @@ async function reteLetta(nome, ora = Date.now()) {
 async function impostazioni() {
   try { return await globalThis.SN_STORAGE.getSettings(); } catch (_) { return {}; }
 }
-const preferitiDi = (s) => (Array.isArray(s && s.bluetoothPreferiti) ? s.bluetoothPreferiti.filter((x) => typeof x === 'string' && x) : []);
-const nomiDi = (s) => (s && s.bluetoothNomi && typeof s.bluetoothNomi === 'object' && !Array.isArray(s.bluetoothNomi) ? s.bluetoothNomi : {});
+const preferitiDi = (s) => globalThis.SN_SISTEMA.preferitiBluetooth(s && s.bluetoothPreferiti);
+const nomiDi = (s) => globalThis.SN_SISTEMA.nomiDati(s && s.bluetoothNomi);
 
 // `accensione` (#2398): cosa fa Filo quando il dispositivo si accende, per il tasto destro della riga; `accensioneSua`
 // se è una scelta solo sua.
@@ -513,12 +515,18 @@ function programma(ms) {
   if (timerSonda.unref) timerSonda.unref();
 }
 
-// Il prossimo da sondare: il non collegato sondato meno di recente (mai sondato prima di tutti).
-function prossimo(dispositivi, voci) {
+// Quando si è chiamato ciascuno, anche senza risposta: uno che Windows non sa raggiungere passa il turno agli altri
+// (#2395.1). Non sta nell'archivio: lì `sonda` dice solo chi c'è o non c'è.
+const tentativi = new Map();
+// I non collegati, il meno di recente chiamato per primo (mai chiamato prima di tutti).
+function daSondare(dispositivi, voci) {
+  const ultimo = (d) => Math.max(t(tentativi.get(d.indirizzo)), t(voci[d.indirizzo] && voci[d.indirizzo].sonda && voci[d.indirizzo].sonda.quando));
   return (dispositivi || []).filter((d) => d.collegato !== true)
-    .map((d) => ({ d, q: t(voci[d.indirizzo] && voci[d.indirizzo].sonda && voci[d.indirizzo].sonda.quando) }))
-    .sort((a, b) => a.q - b.q)[0]?.d || null;
+    .map((d) => ({ d, q: ultimo(d) }))
+    .sort((a, b) => a.q - b.q)
+    .map((x) => x.d);
 }
+const prossimo = (dispositivi, voci) => daSondare(dispositivi, voci)[0] || null;
 
 // Cuffie, casse o un'auto collegate adesso: l'ultima lettura (elenco o lettore) e l'icona che il riquadro mostra.
 function audioCollegato() {
@@ -530,6 +538,7 @@ function audioCollegato() {
 async function sondaUno(d) {
   let esito = null;
   try { esito = await sonda(d.indirizzo, { le: d.le === true }); } catch (_) { esito = null; }
+  tentativi.set(d.indirizzo, Date.now());
   if (!esito || typeof esito.presente !== 'boolean') return;
   const v = voceBt(d.indirizzo);
   const prima = v.sonda && v.sonda.presente;
@@ -578,11 +587,8 @@ async function giroFuori(ora = Date.now()) {
     sveglio = await fuori.sveglia();
     if (!sveglio) return RICONTROLLA_MS;
     await carica();
-    const giro = nonCollegati().filter((d) => d.collegato !== true);
-    // Il più a lungo non sondato per primo; se la home torna in vista, il suo giro riprende da qui.
-    giro.sort((a, b) => t(archivio.bt[a.indirizzo] && archivio.bt[a.indirizzo].sonda && archivio.bt[a.indirizzo].sonda.quando)
-      - t(archivio.bt[b.indirizzo] && archivio.bt[b.indirizzo].sonda && archivio.bt[b.indirizzo].sonda.quando));
-    for (const d of giro) {
+    // Se la home torna in vista, il suo giro riprende da qui.
+    for (const d of daSondare(nonCollegati(), archivio.bt)) {
       if (inVista() || !fuori.utenteCe()) break;
       await sondaUno(d);
     }
@@ -624,6 +630,7 @@ function usaModello(fn) { chiamaModello = typeof fn === 'function' ? fn : null; 
 const _perProve = {
   azzera() {
     archivio = null; caricamento = null; ultimoElenco = null; ultimaRete = null; collegatiPrima = null; ultimiNuovi = [];
+    tentativi.clear();
     if (timerSonda) clearTimeout(timerSonda);
     timerSonda = null;
     ultimoGiroFuori = 0;

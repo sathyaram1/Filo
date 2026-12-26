@@ -149,16 +149,19 @@ function wireWindowCommon(win, tabs) {
   win.on('enter-full-screen', () => tabs.finestraCambiata(true));
   win.on('leave-full-screen', () => tabs.finestraCambiata(false));
   // Massimizzata o a schermo intero la fila tocca il bordo alto dello schermo: lì la fascia sopra le schede non
-  // sposta la finestra, è delle schede (#2382.1).
+  // sposta la finestra, è delle schede (#2382.1). `massimizzata` da sola: il quadrato dei controlli dice «Ripristina».
   const diBordo = () => {
     if (win.isDestroyed() || win.webContents.isDestroyed()) return;
     const type = globalThis.SN_MSG?.MSG?.WINDOW_AT_SCREEN_EDGE || 'window_at_screen_edge';
-    try { win.webContents.send('filo:broadcast', { type, alBordo: win.isMaximized() || win.isFullScreen() }); } catch (_) {}
+    try {
+      const massimizzata = win.isMaximized();
+      win.webContents.send('filo:broadcast', { type, alBordo: massimizzata || win.isFullScreen(), massimizzata });
+    } catch (_) {}
   };
   for (const ev of ['maximize', 'unmaximize', 'restore', 'enter-full-screen', 'leave-full-screen']) win.on(ev, diBordo);
   win.webContents.on('did-finish-load', diBordo);
   // Un clic sulla fila che il sistema prende per un trascinamento della finestra (#3059).
-  try { require('./clicNellaCornice').collega(win, tabs); } catch (_) {}
+  try { require('./clicNellaCornice').collega(win); } catch (_) {}
 
   // #514 — a tutto schermo la barra è nascosta ma può tenere il fuoco, e da lì l'Esc non passa
   // dal before-input-event di nessuna scheda. La regola sta in tabs.js, qui non si decide.

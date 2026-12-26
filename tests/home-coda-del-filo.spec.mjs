@@ -692,10 +692,15 @@ test('una scheda chiusa eliminata dall’archivio esce dal filo: niente riga nel
   await expect(page.locator('.dash-pagine')).toHaveCount(0);
 });
 
-test('senza un modello la frase dice perché e la strada porta ai Crediti', async ({ app }) => {
+// Per entrare non serve più un invito (#3148): Filo chiede il posto da solo, e nelle prove non lo chiede mai.
+test('senza un modello la frase dice perché e la strada porta a Uso di Filo', async ({ app }) => {
   const casa = await home(app);
-  await expect(casa.locator('#homeMessage')).toContainText('codice d\'invito');
   await expect(casa.locator('#homeMessage')).toBeVisible();
+  await expect(casa.locator('#homeMessage')).toContainText('sta ancora preparando il tuo accesso');
+  await expect(casa.locator('#homeMessage')).toContainText('una tua chiave OpenRouter');
+  await expect(casa.locator('#homeMessage')).not.toContainText(/invito/i);
+  await casa.locator('.dash-carta[data-tipo="crediti"] .dash-carta-az.principale').click();
+  await expect.poll(() => app.windows().some((w) => w.url().startsWith('filo://credits')), { timeout: 15_000 }).toBe(true);
 });
 
 test('con migliaia di eventi la home si apre senza attesa visibile', async ({ app, openTab }) => {

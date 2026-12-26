@@ -14,6 +14,11 @@
     if (!global.SN_APP_PERMESSE && typeof require === 'function') require('./appPermesse.js');
     return global.SN_APP_PERMESSE;
   }
+  // Le voci del sondaggio Bluetooth: solo Windows sa chiamare un dispositivo abbinato, altrove cambiarle non fa niente.
+  function fuoriDaWindows() {
+    if (!global.SN_TASTI && typeof require === 'function') require('./tasti.js');
+    return global.SN_TASTI.piattaforma() !== 'win32';
+  }
 
   // Interpreta un "sì/no" scritto in linguaggio naturale. true/false o null.
   function parsePrefBool(v) {
@@ -2455,7 +2460,7 @@
     },
     {
       scrive: ['ordineHost'],
-      aiuto: '"velocità" | "latenza" | "prezzo" | "filo" (come OpenRouter sceglie chi serve ogni modello: "velocità"=più token al secondo, "latenza"=prima parola più rapida, "prezzo"=il più economico, "filo"=torna alla scelta di Filo; vale anche per i modelli predefiniti, e i fornitori esclusi restano esclusi)',
+      aiuto: '"velocità" | "latenza" | "prezzo" | "filo" (come si sceglie chi serve ogni modello: "velocità"=la risposta intera arriva prima, dai tempi misurati su questo computer e finché sono pochi dai token al secondo, "latenza"=prima parola più rapida, "prezzo"=il più economico, "filo"=torna alla scelta di Filo; vale anche per i modelli predefiniti, e i fornitori esclusi restano esclusi)',
       keys: ['ordine_host', 'ordine host', 'host dei modelli', 'host', 'ordinamento host', 'host più veloci',
         'velocità dei modelli', 'modelli più veloci', 'chat più veloce', 'host più economici', 'provider sort'],
       costo: 2,
@@ -3351,6 +3356,7 @@
     },
     // #2395 — quanto spesso la home chiama i dispositivi Bluetooth abbinati per sapere chi è vicino.
     {
+      nascosta: fuoriDaWindows,
       scrive: ['bluetoothSondaggio'],
       aiuto: '"spesso" | "di rado" | "spento" (con la home aperta Filo chiama a turno i dispositivi Bluetooth abbinati per mostrare solo quelli vicini: spesso aggiorna l\'elenco in circa 2 minuti, di rado in circa 8, spento usa l\'ultima volta che il computer li ha visti; nessun costo)',
       costo: 1,
@@ -3373,6 +3379,7 @@
     },
     // #2398 — lo stesso controllo con la home chiusa: serve ad accorgersi dei dispositivi accesi.
     {
+      nascosta: fuoriDaWindows,
       scrive: ['bluetoothSondaggioFuori'],
       aiuto: '"ogni 2 minuti" | "ogni 10 minuti" | "spento" (a home chiusa, per accorgersi dei dispositivi accesi)',
       costo: 1,
@@ -3394,6 +3401,7 @@
     },
     // #2398 — cosa fa Filo quando l'utente accende cuffie o casse abbinate (per uno solo: computer(bluetooth), accensione).
     {
+      nascosta: fuoriDaWindows,
       scrive: ['bluetoothAccesi'],
       aiuto: '"collega" | "chiedi" | "niente" (cuffie o casse abbinate appena accese; per una sola: computer(bluetooth) con accensione)',
       costo: 1,
@@ -3423,6 +3431,18 @@
         const b = parsePrefBool(v);
         if (b === null) return null;
         return { partial: { descriviImmagini: { enabled: b } }, label: `Descrizione di screenshot e immagini copiate → ${b ? 'attiva' : 'spenta'}` };
+      },
+    },
+    {
+      scrive: ['creaImmagini.enabled'],
+      aiuto: 'true | false (Filo disegna in chat le immagini che l\'utente chiede di creare: la descrizione va a un produttore di modelli di immagini, e ognuna costa crediti. Spenta, non ne crea; le foto dal web restano)',
+      costo: 1,
+      keys: ['creazione_immagini', 'creazione di immagini', 'crea immagini', 'creare immagini', 'crea immagini in chat', 'disegna immagini',
+        'disegnare immagini', 'genera immagini', 'generazione di immagini', 'immagini create', 'creaimmagini', 'creaimmagini.enabled'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { creaImmagini: { enabled: b } }, label: `Creazione di immagini in chat → ${b ? 'attiva' : 'spenta'}` };
       },
     },
     {

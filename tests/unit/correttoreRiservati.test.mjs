@@ -38,6 +38,40 @@ test('ogni parte della richiesta che porta testo passa dal segnaposto, anche la 
   ]);
 });
 
+// #1690.3 — la parola staccata dal segno, da sola, non la riconosce nessuna regola: vale il posto da cui viene.
+const colCandidato = (campo, pezzo, da = 0) => R.richiestaSenzaRiservati({
+  prima: '', nuovo: campo.slice(da), campo, campoDa: da, candidati: [{ pezzo, perche: 'x' }],
+});
+test('un candidato che è un pezzo di una password nascosta non parte, qualunque segno la attacchi alla parola dopo', () => {
+  for (const segno of ['.', ',', ';', '!', '/', ':', '?']) {
+    const p = colCandidato(`la password del wifi è gattinno${segno}ma non dirlo a nessuno`, 'gattinno');
+    assert.ok(p.nuovo.startsWith('la password del wifi è [dato riservato]'), p.nuovo);
+    assert.deepEqual(p.candidati, [{ pezzo: '[dato riservato]', perche: 'x' }], segno);
+  }
+  // La parola dopo il segno, e la password in mezzo a due.
+  assert.equal(colCandidato('la password è Gatto.stnaco', 'stnaco').candidati[0].pezzo, '[dato riservato]');
+});
+
+test('un candidato fuori dalla password parte com\'è, anche se la stessa parola si legge altrove nel testo che parte', () => {
+  const campo = 'la password del wifi è gattinno.ma non dirlo, sono stnaco';
+  assert.equal(colCandidato(campo, 'stnaco').candidati[0].pezzo, 'stnaco');
+  assert.equal(colCandidato(`il mio gattinno dorme. ${campo}`, 'gattinno').candidati[0].pezzo, 'gattinno');
+  // Dentro una parola più lunga non è la stessa parola, e nel campo che resta qui non conta come già partita.
+  assert.equal(colCandidato(`i gattinnoni dormono. ${campo}`, 'gattinno').candidati[0].pezzo, '[dato riservato]');
+  const sopra = 'il mio gattinno dorme.\n';
+  assert.equal(colCandidato(`${sopra}${campo}`, 'gattinno', sopra.length).candidati[0].pezzo, '[dato riservato]');
+});
+
+test('una data, o la riga accorciata che ne dice l\'anno, non porta un pezzo della password nascosta', () => {
+  const campo = 'nel 2023 ero via, la password è gatto.9ottobre e ci vediamo il 9 ottobre';
+  const conData = (pezzo, riga) => R.richiestaSenzaRiservati({ prima: '', nuovo: campo, campo, campoDa: 0,
+    date: [{ pezzo, letture: [{ numero: 9, mese: 9, vicini: [], anni: [{ anno: 2023, dove: 'campo', riga }] }] }] }).date[0];
+  const d = conData('9ottobre', '…nel 2023 ero via, la password è gat…');
+  assert.equal(d.pezzo, '[dato riservato]');
+  assert.equal(d.letture[0].anni[0].riga, '…nel 2023 ero via, la password è [dato riservato]…');
+  assert.equal(conData('9 ottobre', campo).pezzo, '9 ottobre');
+});
+
 // #2673.5 — l'enfasi del Markdown coi due punti dentro («__Password:__ …») stava fra etichetta e valore.
 test('un\'etichetta in grassetto o corsivo Markdown coi due punti dentro non fa partire il valore, nemmeno a pezzi', () => {
   for (const t of ['__Password:__ Nyckel!2024', '_Password:_ Nyckel!2024', '**Password:** Nyckel!2024',

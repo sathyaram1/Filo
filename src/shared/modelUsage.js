@@ -114,7 +114,7 @@
       'A pagina ferma e dopo uno scorrimento legge testo e indirizzo dei link dello stesso sito che hai sullo schermo e dice quali fanno un\'azione (uscire, disdire, aggiungere al carrello): quelli non si scaricano in anticipo. Un giudizio per link, ricordato sul computer. Senza modello i link partono solo quando premi il tasto.'),
 
     user('image-gen', 'Immagini create in chat', 'Home', A.IMAGE_GEN,
-      'Disegna l\'immagine che chiedi a Filo in chat. Serve un modello che restituisca immagini; senza, Filo dice che non può crearle.'),
+      'Disegna l\'immagine che chiedi a Filo in chat. Serve un modello che restituisca immagini; coi crediti di Filo vanno solo quelli dei produttori di sole immagini e quelli a pesi aperti. Senza, Filo dice che non può crearle.'),
 
     user('chat-pura', 'Chat pura — modello di una conversazione nuova', 'Chat pura', A.CHAT_PURA,
       'Il modello con cui parte una conversazione nuova della Chat pura; nella conversazione lo cambi o ne affianchi altri. Vuoto: il modello della chat.'),
@@ -155,8 +155,8 @@
     owner('judge2', 'Giudice 2 dei feedback', 'Feedback (server)', 'judge2'),
     owner('judge3', 'Giudice 3 dei feedback', 'Feedback (server)', 'judge3'),
     owner('judge-dynamic', 'Giudice dinamico dei feedback', 'Feedback (server)', 'judgeDynamic'),
+    owner('judge-design', 'Giudice di design e di emergenze dei feedback', 'Feedback (server)', 'judgeDesign'),
     owner('judge-redteam', 'Giudice degli attacchi (red-team)', 'Feedback (server)', 'judgeRedTeam'),
-    owner('judge-priority', 'Giudice della priorità dei feedback', 'Feedback (server)', 'judgePriority'),
     owner('judge-summary', 'Riassunto dei feedback fermati dai giudici', 'Feedback (server)', 'summary'),
 
     // Stanno nell'elenco apposta: senza, si continuerebbe a cercare dove si imposta un modello
@@ -197,6 +197,13 @@
   function ownerSlots() {
     return ENTRIES.filter((e) => e.from === 'owner' && e.ref).map((e) => e.ref);
   }
+
+  // Gli slot come li chiama Gestione → Automazioni, nell'ordine della pagina: li usano la pagina e la chat dell'owner.
+  const NOMI_SLOT = Object.freeze({
+    sanitizer: 'Sanitizer feedback', judge1: 'Giudice 1', judge2: 'Giudice 2', judge3: 'Giudice 3', judgeDynamic: 'Giudice dinamico',
+    judgeDesign: 'Giudice di design', judgeRedTeam: 'Giudice red-team', summary: 'Riassunto',
+    manageSearch: 'Ricerca fra i feedback', manageSearchClassifier: 'Classificatore della ricerca',
+  });
 
   // Le funzioni dell'app che prendono il modello da uno slot di chi gestisce
   // Filo: [{ action, slot }].
@@ -243,6 +250,7 @@
     userActions,
     funzioniNascoste,
     ownerSlots,
+    NOMI_SLOT,
     ownerActions,
     ownerSlotForAction,
     hardcoded,

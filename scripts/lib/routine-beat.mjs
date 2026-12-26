@@ -37,7 +37,7 @@
 //   quello aperto (i test lo usano per non lasciare processi in giro).
 
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { spawn } from 'node:child_process';
+import { spawn } from './lanci-nascosti.cjs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
