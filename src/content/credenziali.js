@@ -186,7 +186,7 @@
   // fanno da sé, e nel dubbio è no.
   function manda(b, el) {
     const detto = scritta(b);
-    if (!detto || collegamento(b) || NON_INVIA.test(`${detto} ${semplice(b.id)} ${semplice(b.name)}`)) return false;
+    if (!detto || collegamento(b) || NON_INVIA.test(`${detto} ${K.parole(b.id)} ${K.parole(b.name)}`)) return false;
     if (b.form && b.form !== el.form) return false;
     let casa = el.form;
     for (let n = el.parentElement, i = 0; !casa && n && i < 8; n = n.parentElement, i++) if (n.contains(b)) casa = n;
