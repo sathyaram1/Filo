@@ -9,7 +9,8 @@ rete va un comando solo, che insiste, e gli altri girano su ciò che ha portato:
 | Comando | Cosa fa |
 |---|---|
 | `npm run android:prepara` | installa l'SDK, riempie il deposito delle librerie e prova che senza rete tutto si compila; a deposito pieno esce in un secondo |
-| `npm run android:test` | prove sulla JVM (Robolectric), e compila quella sul telefono; offline |
+| `npm run android:test` | prove sulla JVM (Robolectric), disegna le viste, e compila le prove sul telefono; offline |
+| `npm run android:immagini` | solo le viste, in PNG da guardare; offline |
 | `npm run android:costruisci` | l'APK di debug, offline |
 | `npm run android:prova-telefono` | le prove su un telefono o un emulatore collegato |
 
