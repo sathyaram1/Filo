@@ -30,7 +30,7 @@
     DECKS_UI: 'decksUi',
     // Persistite perché il layout deciso a mano deve sopravvivere alla riapertura.
     MANAGE_UI: 'manageUi',
-    // Cache Scryfall (§13.3): carte per id (prezzo con TTL) e simboli di mana (permanenti).
+    // Cache Scryfall: carte per id (prezzo con TTL) e simboli di mana (permanenti).
     SCRYFALL_CARDS: 'scryfallCards',
     SCRYFALL_SYMBOLS: 'scryfallSymbols',
     // Conteggio ristampe per nome carta (§5.2), cache permanente.
