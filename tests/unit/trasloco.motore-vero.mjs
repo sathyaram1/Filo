@@ -26,7 +26,7 @@ const metti = (p, voci) => chiama('POST', `${radice(p)}:batchWrite`, { writes: v
 // 230 feedback senza data (più di un blocco), uno con la sua (di adesso, o il comando si crede dopo un import), un percorso senza, una sottoraccolta sotto un documento che manca.
 const VOCI = [
   ...Array.from({ length: 230 }, (_, i) => [`feedback/f${i}`, { text: { stringValue: `t${i}` }, updatedAt: T('2026-01-02T00:00:00Z') }]),
-  ['feedback/datato', { createdAt: T('2026-01-01T00:00:00Z') }], ['paths/x.com/entries/1', { success: { booleanValue: true } }],
+  ['feedback/datato', { createdAt: T(new Date().toISOString()) }], ['paths/x.com/entries/1', { success: { booleanValue: true } }],
   ['feedback/f0/note/1', {}], ['feedback/assente/note/2', {}], ['config/models', {}], ['counters/feedbackSeq', { value: { integerValue: '2899' } }],
 ];
 for (let i = 0; i < VOCI.length; i += 200) await metti(VECCHIO, VOCI.slice(i, i + 200));
