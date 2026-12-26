@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-for (const f of ['cmdClassify', 'actionLevels']) require(join(ROOT, 'src', 'shared', `${f}.js`));
+for (const f of ['cmdClassify', 'actionLevels', 'manageSearch', 'domandeTurno', 'capabilities', 'autoFeedback']) require(join(ROOT, 'src', 'shared', `${f}.js`));
 const { chiudeIlTurno } = require(join(ROOT, 'src', 'main', 'services', 'giroAzioni.js'));
 const L = globalThis.SN_ACTION_LEVELS;
 
