@@ -98,7 +98,7 @@ test('r2 tolta una cosa da un giorno e nascosta una sua conversazione: non resta
   const page = await openTab(QUADERNO);
   await correggiGiorno(page, 'medico', 'mail al relatore, volo per Lisbona');
   await giroFinito(app);
-  await app.evaluate(() => require('electron') && globalThis.SN_FILO_CHATS.nascondi('mail', true)).catch(() => app.evaluate(() => globalThis.SN_FILO_CHATS.nascondi('mail', true)));
+  await app.evaluate(() => globalThis.SN_FILO_CHATS.nascondi('mail', true));
   await page.reload();
   await expect(page.locator('.qd-riga', { hasText: 'volo per' })).toHaveCount(1);
   await page.screenshot({ path: 'tests/.shots/v3918-r2.png' });
