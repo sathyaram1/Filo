@@ -179,8 +179,11 @@ test('la conversazione prende la data dal campo, mai dai metadati di Google', ()
   assert.equal(TH.parse({ text: 'x', _createTime: '2027-01-10T03:00:00Z' })[0].ts, null);
 });
 
-// Lo strumento qui sopra è l'unico che la legge, e solo prima del trasloco. La gemella del server: functions/test/create-time.test.js.
-const AMMESSI = new Set(['scripts/scrivi-date-creazione.mjs']);
+// La gemella del server: functions/test/create-time.test.js.
+const AMMESSI = new Set([
+  'scripts/scrivi-date-creazione.mjs', // la legge dai documenti, e solo prima del trasloco
+  'scripts/db-controlla.mjs', // legge quando è nato il database, non un documento: sceglie il conteggio preso prima del trasloco
+]);
 const CREATE_TIME = /create_?time/i;
 
 function sorgenti(dir) {
