@@ -158,7 +158,7 @@
       producedMana: Array.isArray(api.produced_mana) ? api.produced_mana.map(String) : [],
       // Testo Oracle per i giudizi LLM. Sempre stringa; `undefined` = cache vecchia.
       oracleText: String(oracleText || ''),
-      // Forza e costituzione ('' se non è una creatura): il giudice della ricerca (§4.1) le deve vedere per
+      // Forza e costituzione ('' se non è una creatura): il giudice della ricerca le deve vedere per
       // criteri come «creature con forza 4 o più».
       power: String(api.power != null ? api.power : (front.power != null ? front.power : '')),
       toughness: String(api.toughness != null ? api.toughness : (front.toughness != null ? front.toughness : '')),
