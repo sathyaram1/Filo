@@ -359,6 +359,22 @@ test('Automazioni: lunghezza, quanti per posto, incagliati, i numeri che si salv
   await expect.poll(() => page.evaluate(() => window.__fq.sessioni.at(-1))).toEqual({ filaTetto: 200 });
   await expect(page.locator('#mgFilaTetto')).toHaveValue('200');
 
+  // Quanti lavori server prova insieme il cancello (#4017): senza il campo sul server vale la partenza, e ci si torna.
+  const insieme = page.locator('#mgGruppoCancello');
+  await expect(insieme).toHaveValue('5');
+  await insieme.fill('11');
+  await insieme.press('Tab');
+  await expect(page.locator('#mgGruppoCancelloMsg')).toContainText('da 1 a 10. Non salvato.');
+  await insieme.fill('3');
+  await insieme.press('Tab');
+  await expect.poll(() => page.evaluate(() => window.__fq.sessioni.at(-1))).toEqual({ gruppoCancello: 3 });
+  await expect(page.locator('#mgGruppoCancelloMsg')).toHaveText('Salvato.');
+  await page.locator('[data-fila-riga="gruppoCancello"] .mg-auto-sub-label').click({ button: 'right' });
+  await expect(menuDi(page).locator('.sn-menu')).toContainText('una suite sola');
+  await menuDi(page).scegli('Valore di partenza');
+  await expect.poll(() => page.evaluate(() => window.__fq.sessioni.at(-1))).toEqual({ gruppoCancello: 5 });
+  await expect(insieme).toHaveValue('5');
+
   // I file esclusi si salvano da soli, uno per riga.
   await page.locator('#mgFilaEsclusi').fill('src/shared/patchNotes.js\ndocs/');
   await page.locator('#mgFilaEsclusi').press('Tab');
