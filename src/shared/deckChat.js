@@ -10,7 +10,7 @@
 
   function str(v) { return typeof v === 'string' ? v : ''; }
 
-  // Ordinamenti di una lista della chat; il primo è il default (§3.4), e non si salva.
+  // Ordinamenti di una lista della chat; il primo è il default, e non si salva.
   const SORTS = ['cmc', 'name', 'price'];
 
   function idList(v) {
