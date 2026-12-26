@@ -86,7 +86,7 @@ export function testoSulPc(scelta, totale) {
       + '[test:unit] Non ne lancio nessuno. Per lanciarne alcuni: npm run test:unit -- --solo <file>';
   }
   const quanti = scelta.file.length;
-  const resto = `gli altri ${totale - quanti}, arrivati da main, girano su GitHub quando chiudi il lavoro (npm run finish)`;
+  const resto = `gli altri ${totale - quanti}, arrivati da main, girano su GitHub dopo la fusione`;
   return quanti
     ? `[test:unit] Sul tuo PC giro solo gli unit che il ramo cambia (${quanti} di ${totale}): ${resto}.`
     : `[test:unit] Il ramo non cambia nessun file di unit: qui non ne giro, ${resto}.`;
