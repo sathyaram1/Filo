@@ -1,6 +1,6 @@
 // Builder del deck builder (task 3): tre colonne a larghezza fissa con
 // divisori trascinabili A MANO e posizione persistita, e switcher del
-// mazzo nell'header (§8.2): cambia mazzo, nuovo, duplica, budget, elimina.
+// mazzo nell'header: cambia mazzo, nuovo, duplica, budget, elimina.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { clickConfirm } from './helpers/confirm.mjs';
