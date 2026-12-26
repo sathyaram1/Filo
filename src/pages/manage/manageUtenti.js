@@ -498,7 +498,7 @@
 
   // ── Gli account anonimi (#2067) ────────────────────────────────────────────
   // Il server li conta una volta al giorno e mette le nascite contro le corse delle prove su GitHub. La pulizia dei mai
-  // tornati senza portafoglio parte solo da qui, dopo un secondo sì, e la fa il server a fette.
+  // tornati senza posto parte solo da qui, dopo un secondo sì, e la fa il server a fette.
   const PULIZIA_OGNI_MS = 30 * 1000;
   const NOMI_WORKFLOW = { 'suite.yml': 'suite delle prove', 'verifica-linux.yml': 'verifica Linux', 'release.yml': 'rilasci' };
   let letturaAnonimi = 0;
