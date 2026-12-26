@@ -74,7 +74,7 @@
       attack:   ['routine'],
       spam:     ['routine'],
       // Una segnalazione unita a un pacchetto: la chiude il server alla fusione del pacchetto, con la sua frase
-      // (FEEDBACK-STATES.md §3a). Per una routine il passo diretto todo→done resta ritirato (SPEC-RIDISEGNO-MAX.md §1).
+      // (FEEDBACK-STATES.md §3a). Per una routine il passo diretto todo→done resta ritirato.
       done:     ['pipeline'],
     },
     working: {
