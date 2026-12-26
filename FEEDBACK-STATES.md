@@ -617,8 +617,7 @@ aprono più: il contenitore è il pacchetto.
 
 **Il motivo del correttore.** Chi corregge (fixer, nel riallineamento e nella ripresa)
 consegna `dispatch.mjs --record-fixed … --motivo "<tipo>: <dettaglio>"`: conflitto coi
-file (o «nessuno»), prove rosse con le prove (ogni volta che la critica elenca unit rossi
-sulla fusione, anche con dei conflitti), ripresa, altro col testo. Le voci si separano con
+file (o «nessuno»), ripresa, altro col testo. Le voci si separano con
 virgole o punti e virgola; senza, con gli spazi, e un nome con lo spazio va fra virgolette.
 Forme e parser in `SN_VERIFIER_ROUND.leggiMotivoCorrettore`. Senza motivo lo strumento non consegna, e il
 server rifiuta la consegna `fixed` di un correttore senza un motivo che il parser rilegga
