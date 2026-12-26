@@ -1,5 +1,5 @@
 // #914/#1148: in Gestione un feedback fidato che ha saltato i giudici alla nascita lo dice, e non sembra «da
-// ri-giudicare»; senza la fiducia il segno non vale. I ruoli di chi risolve rimandano il lavoro solo locale.
+// ri-giudicare»; senza la fiducia il segno non vale.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
