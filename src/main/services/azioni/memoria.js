@@ -286,7 +286,7 @@ async function azioneCorreggiMemoria(action, { rigaDaCorreggere }) {
   }
   if (delDiario) {
     const testo = await Diario().correggiRiga(rigaDaCorreggere.via.diario, l.testo);
-    return { executed: !!testo, kept: false, output: testo ? { corretta: testo, prima: rigaDaCorreggere.testo } : { corrette: 0, trovate: 0 } };
+    return { executed: !!testo, kept: false, output: testo ? { corretta: testo, prima: rigaDaCorreggere.testo, ...(rigaDaCorreggere.giorno ? { pezzo: true } : {}) } : { corrette: 0, trovate: 0 } };
   }
   const com = await FiloMem.descriviRiga(rigaDaCorreggere.via);
   const ok = await FiloMem.editLine(rigaDaCorreggere.via, l.testo);
