@@ -28,7 +28,6 @@ function finte({ pratiche, commitApp = {}, fondi = 0, deploy = 0, fine = () => {
       return { code: 0, out: '' };
     },
     fondiApp: async (id) => { fatti.push(`fondiApp ${id}`); return app(id); },
-    filoDiMain: async () => { fatti.push('filoDiMain'); return filo ? { dir: '/tmp/filo-main', togli: async () => { fatti.push('togli filo'); } } : null; },
     pubblica: async () => { fatti.push('server:pubblica'); return { code: deploy, out: 'deploy' }; },
     fineAttesa: async (id, opz) => { fatti.push(`fineAttesa ${id}${opz && opz.soloApp ? ' soloApp' : ''}${opz && opz.riallinea ? ' riallinea' : ''}`); fine(id, opz); },
   };
