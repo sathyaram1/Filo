@@ -258,13 +258,11 @@
       return motivo;
     }
     // install e rsync fra due posti del disco copiano come cp; rsync verso un altro computer non tocca file di qui.
-    if (prog === 'install' || prog === 'rsync') {
-      const inst = prog === 'install' ? leggiPosix(testi, 'tSmog') : null;
-      if (inst && inst.cartelle) return '';
-      if (inst && inst.target != null) return inst.ops.length ? copiaSovrascrive(inst.ops, inst.target, c, { inCartella: true }) : '';
-      const ops = inst ? inst.ops : operandiConRete(testi, RSYNC_CON_VALORE);
+    if (prog === 'install') return copiaPosix(prog, testi, c);
+    if (prog === 'rsync') {
+      const ops = operandiConRete(testi, RSYNC_CON_VALORE);
       if (ops.length < 2 || ops.some(remoto)) return '';
-      if (prog === 'rsync' && testi.some((t) => /^--(?:ignore-existing|backup)$|^-[A-Za-z]*b/.test(t))) return '';
+      if (testi.some((t) => /^--(?:ignore-existing|backup)$|^-[A-Za-z]*b/.test(t))) return '';
       return copiaSovrascrive(ops.slice(0, -1), ops[ops.length - 1], c);
     }
     // Gli scaricamenti di Windows su un file col suo nome: certutil con -f, bitsadmin.
