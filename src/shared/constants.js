@@ -40,7 +40,7 @@
     DECK_OPINIONS: 'deckOpinions',
     // Cache auto-tag: SOLO tag context-free, permanente e cross-mazzo.
     DECK_TAG_CACHE: 'deckTagCache',
-    // Cache filtro ricerca (§4.1): il giudizio dipende solo da carta e criterio,
+    // Cache filtro ricerca: il giudizio dipende solo da carta e criterio,
     // quindi permanente e cross-ricerca.
     DECK_SEARCH_CACHE: 'deckSearchCache',
     // Chat del banco di lavoro (§3.2): { deckId → { messages, updatedAt } }, bolle come DATI (SN_DECK_CHAT).
@@ -290,7 +290,7 @@
     DECKS_OPINION: 'decks_opinion_ai',
     // Auto-tag: LLM economico in batch, cache permanente per i tag context-free.
     DECKS_AUTOTAG: 'decks_autotag_ai',
-    // Filtro semantico (§4.1): la chat produce una query Scryfall volutamente larga per non
+    // Filtro semantico: la chat produce una query Scryfall volutamente larga per non
     // perdere carte, e questo LLM economico giudica carta per carta se rispetta l'intento.
     DECKS_SEARCH_FILTER: 'decks_search_filter_ai',
     // Le funzioni di supporto hanno uno slot come le altre, così si vedono nell'editor dei
