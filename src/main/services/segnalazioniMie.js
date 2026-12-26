@@ -39,7 +39,7 @@
   }
 
   /** La voce da scrivere, qualunque cosa arrivi. PURA. */
-  function voce({ id, testo, allegati, creataIl, stato, num, titolo, feedbackId } = {}) {
+  function voce({ id, testo, allegati, creataIl, stato, num, titolo, feedbackId, mittente } = {}) {
     const quando = new Date(creataIl || Date.now());
     return {
       id: String(id || ''),
