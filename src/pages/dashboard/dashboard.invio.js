@@ -139,6 +139,7 @@ async function inviaComposto(c, { daModello = false, bolla = null } = {}) {
   Coda.segnaGiorni();
   bubblesEl.scrollTop = bubblesEl.scrollHeight;
   await prendiIlFilo();
+  if (ignoto) Comandi.segnaNelFilo(ignoto, 0, ensureChatId());
   threadHistory.push(riga);
 
   await runTurnAndContinue({ userMessage: domanda, images: c.immagini, daModello, daFuori: c.daFuori, ...(rispostaA ? { rispostaA } : {}), composizione: c });
