@@ -63,6 +63,7 @@ Il report per l'owner è cifrato, perché può raccontare un buco prima che la c
 - I giri li accende solo il pacemaker del server: un punto solo da spegnere.
 - «Qualcuno sta lavorando» lo dicono semafori e battiti, mai un segno che una sessione morta lascerebbe in giro.
 - Un guasto si dichiara nel rilascio (`release <biglietto> --guasto "motivo"`): a parole non lo legge nessuna macchina. Ferma solo il suo lavoro, finché il manutentore non lo sblocca.
+- **Un contenitore ripartito da solo non è un guasto** (#4028): la veglia rilascia con `riavvio: { testo, verdi }` accanto al `fault`, e il server rimette il lavoro in coda. Il guasto vale se la memoria c'entra, o alla seconda ripartenza di fila senza un esito in mezzo.
 
 ## 11. La fusione la fa il server
 
