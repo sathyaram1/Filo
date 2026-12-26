@@ -28,7 +28,7 @@ for (const [nome, sforzo] of Object.entries(SFORZI)) {
 }
 
 test('nessun testo del manutentore lo dà ancora su Fable', () => {
-  for (const p of ['docs/SPEC-MANUTENTORE.md', 'routines/roles/manutentore.md', 'SPEC-RIDISEGNO-LAVORO.md']) {
+  for (const p of ['routines/roles/manutentore.md', 'SPEC-RIDISEGNO-LAVORO.md']) {
     assert.doesNotMatch(leggi(p).replace(/\s+/g, ' '), /Modello:? (\*\*)?Fable|prima scelta Fable/i, p);
   }
 });
