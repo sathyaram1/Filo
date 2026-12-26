@@ -140,7 +140,7 @@ test('authorKind: agent:costruzione provato è l’allarme della pubblicazione, 
   assert.equal(TH.AUTO_APPROVE_GROUPS.includes('costruzione'), false);
 });
 
-// Dal §10 provenienza e fiducia sono assi SEPARATI: la categoria d'autore serve a leggere la coda, l'interruttore
+// Provenienza e fiducia sono assi SEPARATI: la categoria d'autore serve a leggere la coda, l'interruttore
 // d'ingresso automatico segue la fiducia. Gemello: functions/test/autoApprove.test.js in filo-security.
 test('autoApproveGroup: il gruppo è la fiducia, mai la categoria d’autore', () => {
   for (const id of ['routine:residuo', 'routine:prober', 'local:claude', 'owner:x', 'tester']) {
