@@ -146,7 +146,7 @@ function parseClassification(raw) {
 function routeForClass(cls) {
   switch (cls) {
     case CLASSES.GEO_BLOCK:
-      // L'unica classe che apre al proxy; le condizioni le valuta il livello §5.
+      // L'unica classe che apre al proxy; le condizioni le valuta geoBlockRules.js.
       return { proxy: true, allowDatacenterRetry: true, reason: 'geo_block' };
     case CLASSES.BOT_BLOCK:
       return { proxy: false, allowDatacenterRetry: false, reason: 'bot_block' };
