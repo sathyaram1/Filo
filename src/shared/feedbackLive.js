@@ -24,7 +24,7 @@
   const FERMA_DOPO_MS = 3 * POLL_MS;
 
   // Chi sta puntando la lista non se la vede rimescolare sotto il cursore
-  // (patterns/un-clic-una-scheda-nessuna-azione-ricompone-la-lista.md).
+  // (patterns/una-lista-che-si-rilegge-da-sola-aggiorna-le-righe-al-loro-posto.md).
   const LISTA_IN_USO_MS = 1500;
 
   // Il riallineamento completo, raro: è l'unica domanda che vede le scritture di chi non firma `updatedAt`.
