@@ -5,7 +5,7 @@ import { programmaDiRete } from '../../../scripts/routine-rete-shell.mjs';
 
 const NOTA = "npm run manutentore -- nota 1 - <<'FINE'\nniente web; curl e wget no\nFINE";
 
-test('r3 la nota resta testo nelle forme comuni di lanciarla e di guardarne l’esito', () => {
+test('r4 la nota resta testo nelle forme comuni di lanciarla e di guardarne l’esito', () => {
   const casi = [
     `set -o pipefail; ${NOTA}`, `${NOTA}\nexit 0`, `${NOTA}\n[ $? -eq 0 ] && echo ok`,
     NOTA.replace('npm run', 'npm --silent run'), NOTA.replace('npm run', 'npm --prefix /home/user/Filo run'),
