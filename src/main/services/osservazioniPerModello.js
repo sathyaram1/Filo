@@ -56,7 +56,11 @@ const NON_RIPETERE_LA_RISPOSTA = 'Il testo che hai scritto insieme a questa chia
   + 'annunciare il bottone. Se non hai altro da fare, chiudi senza scrivere altro.';
 const RISPOSTA_FRA_LE_NOTE = 'Il testo che hai scritto insieme a queste chiamate l\'utente lo vede fra le note di lavoro, non come risposta: '
   + `se conteneva la risposta, riscrivila per intero nel prossimo messaggio. ${RISCRIVI_SENZA_DIRLO}`;
-const doveStaIlTesto = (giro) => (giro && giro.risposta ? ` ${NON_RIPETERE_LA_RISPOSTA}` : '');
+// Il comando è riuscito e il messaggio sembra chiedere anche altro: senza dirglielo, un modello richiamato per sbaglio ha
+// tolto e rimesso la stessa sveglia per 17 giri (#3760).
+const RESTA_ALTRO = '[Queste azioni sono già riuscite: non rifarle, non annullarle e non verificarle. Rileggi il messaggio dell\'utente: se chiede '
+  + 'anche altro, fallo o rispondi adesso; se una parte non la puoi fare, dillo. Se non manca niente, chiudi con una frase breve, senza altre azioni.]';
+const doveStaIlTesto =(giro) => (giro && giro.risposta ? ` ${NON_RIPETERE_LA_RISPOSTA}` : '');
 const unisciTesti = (parti) => parti.map((t) => String(t || '').trim()).filter(Boolean).join('\n\n');
 // L'esito al modello di un'azione che il tetto ha tagliato a metà degli argomenti.
 const ARGOMENTI_TAGLIATI = 'la tua risposta ha raggiunto la lunghezza massima mentre scrivevi gli argomenti di questa azione; '
