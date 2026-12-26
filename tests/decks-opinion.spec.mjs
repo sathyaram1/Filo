@@ -220,7 +220,7 @@ test('"valuta il mazzo" prepara i pareri in batch; l\'hover poi legge la cache s
   await page.locator('.dk-msg-bot').last().locator('[data-add="crasher-1"]').click();
   await expect(page.locator('#deckCount')).toHaveText('2/100 carte');
 
-  // Batch esplicito (§6.1): sintesi in chat + pareri pronti in cache.
+  // Batch esplicito: sintesi in chat + pareri pronti in cache.
   await page.fill('#chatInput', 'valuta il mazzo');
   await page.press('#chatInput', 'Enter');
   const bubble = page.locator('.dk-msg-bot').last();
