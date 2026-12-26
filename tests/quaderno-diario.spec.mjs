@@ -368,8 +368,8 @@ test('dal quaderno: cancellata per sempre, o cancellata la sua conversazione, un
     await expect(riga(page, 'prenotato il volo per Porto')).toHaveCount(1);
 
     const visto = await riceve(app, casa, 'buongiorno', 'Eccomi.');
-    for (const t of ['fare il vaccino', 'portato Pepe dal veterinario', 'mail alla segreteria', 'scritta la mail al relatore']) expect(visto).not.toContain(t);
-    expect(visto, 'il resto del diario c\'è ancora').toContain('prenotato il volo per Lisbona');
+    for (const t of ['fare il vaccino', 'portato Pepe dal veterinario', 'mail alla segreteria', 'scritta la mail al relatore', 'prenotato il volo per Lisbona']) expect(visto).not.toContain(t);
+    expect(visto, 'il resto del giorno c\'è ancora, corretto').toContain('prenotato il volo per Porto');
     expect(await copie(app)).not.toMatch(/fare il vaccino|segreteria/);
   } finally { await ripristina(app); }
 });
