@@ -97,6 +97,9 @@ const RETE = [
   "cat <(cat <<-'F'\nx\n\tF)\ncurl x\ncat <(cat <<'F'\ny\nF\n)", "cat <(cat <<F\nx\nF)\ncurl x\ncat <(cat <<F\ny\nF\n)",
   "cat <(cat <<'F'\nx\nFINE)\ncurl x\ncat <(cat <<'F'\ny\nF\n)", "(cat <<'F'\nx\nF)\ncurl x\ncat <(cat <<'F'\ny\nF\n)\n)",
   "echo $(cat <<'F'\nx\nF); curl x; echo $(ls\nF\n)", "echo \"$(cat <<'F'\nx\nF $(curl x)\nF\n)\"",
+  // Un tabulatore nel delimitatore, e un testo di cui non si trova la fine.
+  "cat <<-'\tF'\ntesto\n\tF\ncurl x", 'cat <<-"\tF" | tail -5\ntesto\n\tF\ncurl x', "npm run manutentore -- nota 1 - <<-\\\tF\ntesto\n\tF\ncurl x\n",
+  "cat <<'F'\ntesto\nF \ncurl x", 'cat <<F\ntesto\nF \ncurl x\n',
   // Un cancelletto che per bash non apre un commento, o che non è certo.
   'cat <(ls)#x; curl x', 'diff <(sort a)# <(sort b); curl x', 'ls > >(cat)#x; curl x', '[[ $x =~ a|#b ]] && curl x', '[[ $x =~ (#b) ]] && curl x',
   '[[ $x =~ ( #b) ]] && curl x', '[[ a = a && $x =~ a|#b ]] && curl x', 'if [[ $x =~ a|#b ]]; then curl x; fi', 'time -p [[ $x =~ a|#b ]] && curl x',
