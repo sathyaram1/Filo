@@ -199,6 +199,17 @@ test('domandaOltreAlComando: ogni parte che non è comando né cortesia richiama
   for (const t of no) assert.equal(AF.domandaOltreAlComando(t), false, t);
 });
 
+// #3964: presa per una domanda, richiamava il modello prima dell'OK e la risposta compariva due volte.
+test('domandaOltreAlComando: chi ci ripensa non fa una domanda, e una domanda dopo il ripensamento resta tale', () => {
+  const no = ['anzi sì, mettilo a 15', 'Anzi sì. Mettilo a 15', 'anzi no, mettilo a 15', 'mettilo a 15, anzi no', 'ho cambiato idea, mettilo a 15',
+    'no, ci ho ripensato: mettilo a 15', 'hai ragione, metti il tema scuro', 'mi sono sbagliata, metti il tema scuro', 'come non detto, metti il tema scuro',
+    'meglio di sì, metti il tema scuro'];
+  const si = ['anzi sì, cos\'è quel limite? mettilo a 15', 'ho cambiato idea, metti il tema scuro e dimmi quante schede ho aperto',
+    'anzi sì, metti il tema scuro, si vede male', 'hai ragione su quel feedback, metti il tema scuro'];
+  for (const t of no) assert.equal(AF.domandaOltreAlComando(t), false, t);
+  for (const t of si) assert.equal(AF.domandaOltreAlComando(t), true, t);
+});
+
 test('un messaggio enorme non blocca le regole', () => {
   const costo = costoInUnita(() => {
     AF.domandaOltreAlComando('metti il tema scuro e '.repeat(5000));
