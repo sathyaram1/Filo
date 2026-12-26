@@ -158,7 +158,7 @@ test('un conflitto risolto in un file di codice chiede la verifica intera', (t) 
   assert.equal(fileRiscritti(dir, { prima: 'non-esiste' }).ok, false);
 });
 
-test('un conflitto in un file di codice risolto tenendo le due parti chiede la verifica, anche se la modifica è uguale', (t) => {
+test('un conflitto risolto tenendo le due parti risulta fra i conflitti del riallineamento', (t) => {
   const dir = repo();
   t.after(() => togliCartella(dir));
   git(dir, ['checkout', '-qb', 'ramo']);
