@@ -813,7 +813,7 @@
   function removeCommander() { return current.commander ? setCommanderTo('') : Promise.resolve(); }
 
   // Le azioni su una carta fuori dall'elenco del mazzo (risultati, nomi citati, intestazione, carta grande), le stesse
-  // della riga del mazzo dove hanno senso (§8.3): il commander offre di toglierlo, le altre di entrare, uscire o diventarlo.
+  // della riga del mazzo dove hanno senso: il commander offre di toglierlo, le altre di entrare, uscire o diventarlo.
   function cardMenuItems(id, qty = 1) {
     const card = cardsById[id];
     const items = id === current.commander
@@ -2238,7 +2238,7 @@
     $('carouselFlip').addEventListener('click', (e) => { e.stopPropagation(); flipCardImage($('carouselImg')); });
     $('previewImg').addEventListener('click', () => flipCardImage($('previewImg')));
     $('carouselImg').addEventListener('click', () => flipCardImage($('carouselImg')));
-    // Tasto destro sulla carta grande (§8.3): le stesse azioni della riga da cui è arrivata, commander compreso.
+    // Tasto destro sulla carta grande: le stesse azioni della riga da cui è arrivata, commander compreso.
     const openCardImageMenu = (e) => {
       const card = current && currentDetailCard();
       if (!card) return;
@@ -2554,7 +2554,7 @@
     }
     // #2388 — le spiegazioni al passaggio; «Spiegami di più» è una domanda nuova nella chat del mazzo.
     window.SN_SPIEGAZIONI?.attacca(log, { chiedi: (testo) => sendChat(testo) });
-    // Tasto destro su un risultato o su un nome citato (§8.3): le stesse azioni della carta, compreso il commander.
+    // Tasto destro su un risultato o su un nome citato: le stesse azioni della carta, compreso il commander.
     log.addEventListener('contextmenu', async (e) => {
       const sum = e.target.closest('[data-toggle-list], [data-toggle-discarded]');
       if (sum) {
@@ -2602,7 +2602,7 @@
       const row = e.target.closest('.dk-row[data-card-id]');
       if (row) openCarouselFromRow(row, '#deckList');
     });
-    // Tasto destro sulla riga carta (§8.3).
+    // Tasto destro sulla riga carta.
     list.addEventListener('contextmenu', (e) => {
       const row = e.target.closest('.dk-row');
       if (!row) return;
