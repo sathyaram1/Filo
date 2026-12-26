@@ -45,6 +45,7 @@ require(path.join(SHARED, 'timeFormat.js'));
 require(path.join(SHARED, 'numeri.js')); // #1261 — importi, dimensioni e durate in italiano: PRIMA di chi li scrive
 require(path.join(SHARED, 'suoneriaTempi.js')); // #1267 — fasi della suoneria che si calma: per il guardiano delle sveglie e le preferenze
 require(path.join(SHARED, 'modelCaps.js'));
+require(path.join(SHARED, 'ordineHost.js')); // #1371 — il tempo atteso per modello e host, e l'ordine che ne esce (logica pura)
 // Va PRIMA dell'editor delle catene, che da qui prende l'elenco delle funzioni impostabili.
 require(path.join(SHARED, 'modelUsage.js'));
 require(path.join(SHARED, 'profiloLeggero.js')); // #3148 — il profilo della modalità leggera, dopo le azioni
@@ -263,6 +264,7 @@ require(path.join(SVC, 'creditStore.js'));
 require(path.join(SVC, 'costTracker.js'));
 require(path.join(SVC, 'savedPages.js'));
 require(path.join(SVC, 'historyStore.js'));
+require(path.join(SVC, 'velocitaHost.js')); // #1371 — «Più veloce» coi tempi della cronologia, chiesto da modelGate a ogni chiamata
 require(path.join(SVC, 'cacheSiti.js'));  // #825.1 — la cache dei siti cancellati, per archivio e filo
 require(path.join(SVC, 'archivedTabs.js'));
 require(path.join(SVC, 'segnalazioniMie.js')); // #986 — la copia locale delle segnalazioni mandate da qui

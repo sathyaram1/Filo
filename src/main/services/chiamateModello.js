@@ -577,9 +577,7 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
 
   // Col ragionamento o la risposta in diretta si usa lo streaming: la risposta finale è
   // identica, accumulata dai delta. I tempi del turno si contano dalla partenza.
-  const t0 = Date.now();
-  const timing = { firstReasoningMs: null, firstTextMs: null, firstToolMs: null, totalMs: 0 };
-  const mark = (k) => { if (timing[k] == null) timing[k] = Date.now() - t0; };
+  const { timing, mark, fine } = cronometro();
   // La chat pura mostra la risposta com'è: una che comincia con «{» non è il formato vecchio di Filo.
   const textStreamer = !onText ? null
     : action === ACTIONS.CHAT_PURA ? { push: (d) => onText({ delta: d }), flush() {}, reset() {} }
@@ -610,13 +608,13 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
         })()
       : await Gate.complete({ action, settings, attempts, messages, tools, toolChoice, signal });
   } catch (e) {
-    timing.totalMs = Date.now() - t0;
+    fine();
     voce.fallito({ action, provider: settings.provider, model: modelName, input: payload, output: `[${(e && e.message) || 'nessuna risposta'}]`, origin, timing });
     if (e && typeof e === 'object' && (scelta || modelloSceltoDallUtente(settings, configurata))) e.modelloScelto = true;
     throw e;
   }
   AnticipiSospesi.riuscita();
-  timing.totalMs = Date.now() - t0;
+  fine(result);
   // Quanto il turno ha aspettato prima di chiamare il modello (stato del computer, saldo, contesto): `preparazioneMs`.
   if (tempiPrima && typeof tempiPrima === 'object') Object.assign(timing, tempiPrima);
   const toolCalls = Array.isArray(result.toolCalls) ? result.toolCalls : [];
@@ -643,6 +641,21 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
     // La chiave propria è stata rifiutata e ha risposto la personale (#629):
     // chi mostra la risposta lo dice all'utente.
     keyFallback: ripiegoDaDire(result.keyFallback),
+  };
+}
+
+// I tempi di un turno, contati dalla partenza. `ritentativiMs`: i tentativi andati a vuoto prima di quello che ha
+// risposto, che chi misura gli host toglie (#1371).
+function cronometro() {
+  const t0 = Date.now();
+  const timing = { firstReasoningMs: null, firstTextMs: null, firstToolMs: null, totalMs: 0 };
+  return {
+    timing,
+    mark(k) { if (timing[k] == null) timing[k] = Date.now() - t0; },
+    fine(result) {
+      timing.totalMs = Date.now() - t0;
+      if (result && result.ritentativiMs) timing.ritentativiMs = result.ritentativiMs;
+    },
   };
 }
 
@@ -709,26 +722,29 @@ async function handleStream({ action, payload, origin, onDelta, onMeta, onReset,
   }
 
   const voce = voceDelTurno(History);
+  const { timing, mark, fine } = cronometro();
   let result;
   try {
     result = await Gate.stream({
       action, settings, messages, signal, onCostoTardivo: voce.costo,
-      onDelta: (delta) => { if (onDelta) onDelta(delta); },
+      onDelta: (delta) => { mark('firstTextMs'); if (onDelta) onDelta(delta); },
       // Provider caduto dopo i primi delta: il renderer butta il parziale prima del ripiego.
       onReset: (info) => { if (onReset) onReset(info); },
     });
   } catch (e) {
-    voce.fallito({ action, provider: settings.provider, model, input: payload, output: `[${(e && e.message) || 'nessuna risposta'}]`, origin });
+    fine();
+    voce.fallito({ action, provider: settings.provider, model, input: payload, output: `[${(e && e.message) || 'nessuna risposta'}]`, origin, timing });
     if (e && typeof e === 'object' && modelloSceltoDallUtente(settings, action)) e.modelloScelto = true;
     throw e;
   }
   AnticipiSospesi.riuscita();
+  fine(result);
   const { provider: usedProvider, model: concreteModel, servedBy, violation, costEur } = result;
 
   await voce.scrivi({
     action, provider: usedProvider, model: concreteModel, servedBy,
     policyViolation: violation,
-    input: payload, output: result.text, origin, costEur, usage: result.usage,
+    input: payload, output: result.text, origin, costEur, usage: result.usage, timing,
   });
 
   if (!globalThis.SN_CHAT_ERRORS.troncata(result.finishReason)) AICache.set({ provider: settings.provider, model, messages, text: result.text, usage: result.usage, action }).catch(() => {});

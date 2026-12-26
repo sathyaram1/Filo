@@ -215,7 +215,7 @@ const CANALI_FUORI = {
 };
 // Il lavoro sui feedback, sulle domande e sui compiti: cambia un oggetto dell'elenco, non un'impostazione.
 const DEL_LAVORO = /^(FEEDBACK|FIDUCIA|DOMAND[AE]|MERGE_APPROVALS?|AMBITO|DISCUTIAMONE|COMPITO|RICORRENTE)_/;
-const LEGGE = /_(GET|ELENCO|STATO|STATUS|LIST|OVERVIEW|DETAIL|SERVED_BY|ANONIMI|INSTALLAZIONI|SOMME|TEMPI|CAMBIATA|CHANGED|SIGNIN|CLASSIFY)$|^(AI_REQUEST|GET_UPDATE_RECAP|OPEN_URL|TAB_IN_VISTA|TEST_DEFAULT_MODEL|FILO_STIMA_SOGLIA|STIMA_COSTO_MODELLI|WALLET_STATE|MSG)$/;
+const LEGGE = /_(GET|ELENCO|STATO|STATUS|LIST|OVERVIEW|DETAIL|SERVED_BY|ANONIMI|INSTALLAZIONI|SOMME|TEMPI|CAMBIATA|CHANGED|SIGNIN|CLASSIFY)$|^(AI_REQUEST|GET_UPDATE_RECAP|OPEN_URL|TAB_IN_VISTA|TEST_DEFAULT_MODEL|FILO_STIMA_SOGLIA|STIMA_COSTO_MODELLI|HOST_VELOCITA|WALLET_STATE|MSG)$/;
 test('sentinella: ogni canale con cui Gestione scrive lo manda anche la chat, o dice perché no', () => {
   const src = readdirSync(join(ROOT, 'src/pages/manage')).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(ROOT, 'src/pages/manage', f), 'utf8')).join('\n');
   const perValore = new Map(Object.entries(MSG).map(([k, v]) => [v, k]));
