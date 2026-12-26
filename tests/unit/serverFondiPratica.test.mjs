@@ -459,7 +459,7 @@ test('un lavoro delle routine in attesa del PC senza registro del ramo si rifiut
   assert.deepEqual(r.lanci, []);
 });
 
-test('un ramo del server fidato per il registro si fonde fermo sullo sha controllato, anche senza verifica locale', async () => {
+test('un ramo del server fidato per il registro si fonde sullo sha controllato, anche senza verifica locale', async () => {
   const fidato = async () => ({ ok: true, registro: true, lavoroFidato: true, attesa: 'fusione_server', motivo: '' });
   const r = await giro({ docs: { p: doc('p') }, argv: ['worker/f1-20261012T090000Z', '--feedback', 'p', '--solo-server'], lavoroDelRamo: fidato });
   assert.equal(r.k, 0, r.testo);
