@@ -337,6 +337,8 @@
       const t = suo(S ? S.campi(a).titolo : '');
       return aPezzi('📨', ['Segnalazione inviata', ...(t ? [' · ', t] : [])]);
     },
+    RITIRA_FEEDBACK: (a) => (a._output && Array.isArray(a._output.segnalazioni) ? { icon: '📨', text: 'Guardate le tue segnalazioni' }
+      : aPezzi('📨', ['Segnalazione ritirata · ', suo(corto(a._titolo, 80)) || 'senza testo'])),
     ONBOARDING: (a) => {
       if (sceltaAutonomia(a)) {
         const o = a._output;
