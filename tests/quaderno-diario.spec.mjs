@@ -323,7 +323,7 @@ test('cancellato per sempre un testo che un\'altra riga dice ancora, i turni pas
   test.setTimeout(120_000);
   const casa = await home(app);
   await semina(app, DIARIO);
-  const passato = /Dimenticato: [^"]*portato Pepe dal veterinario/;
+  const passato = /"role":"tool"[^}]*Dimenticate [^}]*portato Pepe dal veterinario/;
   try {
     await modelloFinto(app, [usa('dimentica', { testo: 'Pepe' }), { text: 'Tolta.' }, { text: 'Uno.' }, { text: 'Due.' }]);
     await chiedi(casa, 'dimentica di Pepe');
