@@ -209,6 +209,34 @@ test('una parola non chiesta, che non trova niente o già tolta dall’utente no
   assert.deepEqual((await S.getSettings()).paroleBarra, {});
 });
 
+test('col nome interno dello strumento o con un campo alternativo il controllo non si salta', async () => {
+  await visita('Enel Energia, bolletta di novembre');
+  await Accaduti.barra({ testo: 'corrente', dove: 'filo', risultati: 0 });
+  await S.updateSettings({ paroleBarra: { 'luce = enel energia': 2 } });
+  // Come l'esecutore vero, che di un valore accetta più nomi.
+  Main.imposta({ esegui: (a, o) => esegui({ ...a, valore: a.valore ?? a.value ?? a.valoreNuovo ?? a.val }, o) });
+  const interno = (o) => tool({ chiave: 'parole_barra', fonte: 'x', perche: 'y', ...o }, `i${Math.random()}`, 'IMPOSTA_PREFERENZA');
+  copione = [[
+    interno({ value: 'banca = enel energia' }), interno({ value: 'togli luce' }), interno({ val: 'togli luce' }), interno({ valoreNuovo: 'banca = enel energia' }),
+    interno({ valore: 'togli luce' }), interno({ valore: 'una frase', value: 'togli luce' }), interno({ valore: { value: 'togli luce' } }),
+    parola('una frase qualsiasi'), parola('togli gatti'),
+  ]];
+  assert.equal((await parti()).esito, 'finita');
+  assert.deepEqual(eseguite, []);
+  assert.deepEqual((await S.getSettings()).paroleBarra, { 'luce = enel energia': 2 });
+  assert.equal(await riga(), null);
+  const risposte = chiamate[1].filter((m) => m.role === 'tool').map((m) => m.content);
+  assert.equal(risposte.length, 9);
+  for (const x of risposte) assert.match(x, /^Errore/);
+
+  // La parola buona passa anche così, e all'esecutore arrivano solo i campi controllati.
+  await S.setRaw('filo_riflessione', null);
+  copione = [[interno({ valore: 'corrente = enel energia', value: 'togli luce', key: 'tema' })]];
+  await parti();
+  assert.deepEqual(Object.keys(eseguite[0].action).filter((k) => k !== '_callId').sort(), ['chiave', 'type', 'valore']);
+  assert.deepEqual((await S.getSettings()).paroleBarra, { 'luce = enel energia': 2, 'corrente = enel energia': 2 });
+});
+
 test('interrotta si ferma, e ripresa non rifà quello che aveva già scritto', async () => {
   await visita('Enel Energia, bolletta di novembre');
   await Accaduti.barra({ testo: 'corrente', dove: 'filo', risultati: 0 });
