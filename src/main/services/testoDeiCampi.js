@@ -333,6 +333,7 @@ async function rimetti(pagina, firma, valore) {
 async function cancellaTutto() {
   await carica();
   pagine = {};
+  dimentica();
   padroni.clear();
   sporco = true;
   if (timer) { clearTimeout(timer); timer = null; }
