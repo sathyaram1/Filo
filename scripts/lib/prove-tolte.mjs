@@ -448,12 +448,14 @@ export function proveDeiGiriPassatiCambiate(avvio, root, principale = riferiment
   } catch (_) { return []; }
 }
 
+export const INIZIO_GIRI_PASSATI = 'Prove dei giri passati cambiate o tolte da questa verifica:';
+
 /** La riga della critica con le prove dei giri passati cambiate da chi verifica, '' senza. PURA. */
 export function rigaGiriPassati(lista) {
   const l = (Array.isArray(lista) ? lista : []).filter((x) => x && x.prova);
   if (!l.length) return '';
   const voce = (x) => `${x.prova} (${[x.come, x.aiuti && x.aiuti.length ? `usa ${x.aiuti.map(nomeAiuto).join(', ')}, cambiat${x.aiuti.length === 1 ? 'o' : 'i'}` : ''].filter(Boolean).join('; ')})`;
-  return `Prove dei giri passati cambiate o tolte da questa verifica: ${l.map(voce).join('; ')}.`;
+  return `${INIZIO_GIRI_PASSATI} ${l.map(voce).join('; ')}.`;
 }
 
 /** Le prove del giro aggiunte o rinominate da `avvio` a HEAD: quelle scritte in questa verifica. [] se git non risponde. */
