@@ -88,7 +88,7 @@ test('nessuna scritta dell’app, dei giochi o dei testi allegati parla di credi
       const testo = readFileSync(p, 'utf8');
       if (!/crediti/i.test(testo)) continue;
       for (const t of p.endsWith('.html') ? scritteHtml(testo) : scritteJs(testo)) {
-        if (CREDITI.test(t) && !DELLE_ROUTINE.includes(t)) trovate.push(`${nome}: ${t.slice(0, 160)}`);
+        if (parlaDiCrediti(t, nome)) trovate.push(`${nome}: ${t.slice(0, 160)}`);
       }
     }
   }
