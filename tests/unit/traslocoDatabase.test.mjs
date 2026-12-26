@@ -1,5 +1,5 @@
-// Gli strumenti del trasloco del database (#2825): l'interruttore della sola lettura, le date di creazione, il controllo
-// dopo l'importazione. Google è un server finto in memoria; col motore vero: trasloco.motore-vero.mjs.
+// Gli strumenti del trasloco del database (#2825): l'interruttore della sola lettura e il controllo dopo l'importazione.
+// Google è un server finto in memoria; col motore vero: trasloco.motore-vero.mjs. Le date: dateCreazione.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
