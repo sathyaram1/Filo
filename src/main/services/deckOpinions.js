@@ -38,7 +38,7 @@
 
   const digest = (s) => crypto.createHash('sha1').update(String(s)).digest('hex').slice(0, 16);
   // I giudizi salvati valgono per le istruzioni, la forma della riga carta e il modello che li hanno prodotti:
-  // cambiato uno dei tre, la cache scade da sé (patterns/una-cache-scade-con-la-richiesta-non-solo-con-l-orologio.md).
+  // cambiato uno dei tre, la cache scade da sé.
   const JUDGE_SAMPLE = { name: 'n', manaCost: '{1}', typeLine: 't', power: '1', toughness: '1', priceEur: 1, oracleText: 'o' };
   function judgeFingerprint(model) {
     return digest(`${PROMPTS.decksSearchFilter({ criterion: '', cards: '' })}\n${judgeCardBody(JUDGE_SAMPLE)}\n${model || ''}`).slice(0, 10);
