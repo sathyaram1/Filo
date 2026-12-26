@@ -179,7 +179,29 @@ test('Wi-Fi, Bluetooth e uso della settimana si rileggono; un valore mai letto s
   await page.screenshot({ path: 'tests/.shots/v3271-letture.png' });
 });
 
-test('due home: la bozza di una non serve all\'altra', async ({ app, openTab }) => {
+test('r1 il computer non risponde alla rilettura: l\'attività non dice «Letto lo stato di adesso»', async ({ app }) => {
+  test.setTimeout(60_000);
+  const page = await home(app);
+  await prepara(app, { giri: [{ toolCalls: [{ id: 'b', name: 'computer', args: { azione: 'stato', cosa: 'batteria' } }] }, { text: 'Prima era all\'80%.' }] });
+  await app.evaluate(async () => {
+    const S = globalThis.SN_SISTEMA_MAIN._perProve;
+    await S.usaLettore(async () => ({ batteria: { livello: 80, inCarica: false, collegata: false }, rete: { online: true, tipo: 'cavo' }, bluetooth: null }));
+    await S.leggiOra();
+    S.usaLettore(() => new Promise(() => {}));
+    S.invecchia(5 * 60 * 1000);
+  });
+  await page.locator('#input').fill('quanta batteria ho?');
+  await page.locator('#input').press('Enter');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Prima era' })).toBeVisible({ timeout: 25_000 });
+  const { chat } = await stato(app);
+  console.log('[esito]', chat[1].ultimo.slice(-400));
+  await page.locator('.dash-activity .dash-activity-head').click();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'tests/.shots/v3271-muto.png' });
+  await expect(page.locator('.dash-activity')).not.toContainText(/letto lo stato di adesso/i);
+});
+
+test('due home:la bozza di una non serve all\'altra', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const a = await home(app);
   await prepara(app, { regole: [{ se: '^timer 10 minuti$', intenzione: 'timer' }], giri: [{ text: 'dal modello', ms: 3_000 }] });
