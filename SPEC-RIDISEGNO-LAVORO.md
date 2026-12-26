@@ -11,7 +11,7 @@ Misura di ottobre 2026, su 935 lavori: una pratica costa circa 2 $ anche se non 
 - **Scheda**: riassunto di un feedback aperto, fatto per il manutentore (`src/shared/schede.js`, `routines/roles/scheda.md`). Chi lavora legge il feedback intero. Le schede che tolgono lavoro («non valido», «doppione») le rilegge un modello più forte, perché fanno sparire una richiesta.
 - **Pacchetto**: un feedback nuovo che assorbe più segnalazioni della stessa area, non iniziate. Lo chiede solo il manutentore.
 - **Manutentore**: decide l'ordine e forma i pacchetti. Non fonde.
-- **Sessione di lavoro**: una per feedback, accesa dal server. Un lavoro grosso consegna un piano, che il server rimanda a chi riprende. Chi ha fatto il lavoro non lancia mai il proprio verificatore: verifica, controllo di sicurezza e correzione li assegna il server a sessioni separate.
+- **Sessione di lavoro**: una per feedback, accesa dal server. Un lavoro grosso consegna un piano, che il server rimanda a chi riprende. Chi ha fatto il lavoro non lancia mai il proprio verificatore: i passi dopo li assegna il server.
 
 ## 3. Regole
 
