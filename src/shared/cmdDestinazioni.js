@@ -33,7 +33,7 @@
 
   // Dove due versioni dello stesso programma leggono una lettera in modo diverso, chi giudica le guarda tutte e tiene la più
   // severa. Il cp e l'install del Mac non hanno `-t`, e il loro `-S` non prende un valore.
-  function lettureposix(prog, testi, c) {
+  function letturePosix(prog, testi, c) {
     const install = prog === 'install';
     const gnu = leggiPosix(testi, install ? 'tSmog' : 'tS');
     if (c.win || !c.maiuscole) return [gnu];
