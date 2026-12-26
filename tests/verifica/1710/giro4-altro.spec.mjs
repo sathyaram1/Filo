@@ -41,7 +41,7 @@ test('in chat: esporta oltre i 4 GB dice cosa è successo', async ({ app }, info
     process.mainModule.require(`${process.cwd()}/src/main/services/ilFilo.js`).esporta = async () => [{ length: 2 ** 32, toString: () => '' }];
     dialog.showSaveDialog = async () => ({ canceled: false, filePath: p });
   }, dove);
-  await modelloFinto(app, [{ toolCalls: [{ id: 'e1', name: 'PREMI_PULSANTE', arguments: JSON.stringify({ pulsante: 'esporta_dati' }) }] }, { text: 'RISPOSTA esporta' }]);
+  await modelloFinto(app, [{ toolCalls: [{ id: 'e1', name: 'PULSANTE_PREFERENZE', arguments: JSON.stringify({ pulsante: 'esporta_dati' }) }] }, { text: 'RISPOSTA esporta' }]);
   await chiedi(page, 'esporta i miei dati');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA esporta' }).first()).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(800);
