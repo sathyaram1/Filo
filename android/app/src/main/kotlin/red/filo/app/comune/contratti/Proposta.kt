@@ -1,0 +1,29 @@
+package red.filo.app.comune.contratti
+
+import kotlinx.coroutines.flow.Flow
+
+/** Chi ha qualcosa da dire nella riga sopra le quattro app. Senza niente da dire dà una lista vuota. */
+interface FonteDiProposte {
+    val proposte: Flow<List<Proposta>>
+}
+
+/** Una cosa sola, detta in una riga. Un testo scritto da altri può farla nascere, mai eseguirla: parte solo col tocco. */
+data class Proposta(
+    /** La stessa proposta ha sempre la stessa chiave: è così che una mandata via non torna. */
+    val chiave: String,
+    /** Per contare i rifiuti: dopo due dello stesso tipo Filo smette. Breve e fisso, mai con dentro dati dell'utente. */
+    val tipo: String,
+    val testo: String,
+    /** Perché la vedi: lo dice la pressione lunga. */
+    val perche: String,
+    val ordine: Ordine,
+    val scade: Long? = null,
+    val alTocco: suspend () -> Unit,
+) {
+    /** Chi passa prima nella riga (punto 6.7 della pagina di disegno). */
+    enum class Ordine { FILO_NON_RISPONDE, SCADE, PER_TE, PRIMO_AVVIO }
+}
+
+/** In che ordine le vuole la riga: le scadute fuori, e a parità di posto prima quella che scade prima. */
+fun List<Proposta>.perLaRiga(adesso: Long): List<Proposta> =
+    filter { it.scade == null || it.scade > adesso }.sortedWith(compareBy({ it.ordine }, { it.scade ?: Long.MAX_VALUE }))
