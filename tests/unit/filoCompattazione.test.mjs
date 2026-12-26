@@ -742,7 +742,7 @@ test('ogni cosa successa col testo di altri pesa come quando la riporta uno stru
     for (const cosa of Object.keys(COSE)) if (await sospetto(cosa, { livello })) per[livello].push(cosa);
   }
   assert.deepEqual(per, {
-    conservativo: ['pagina', 'download', 'bluetooth', 'wifi', 'timer', 'documento', 'azioneFile', 'azioneCuffie', 'azioneRete', 'azionePulsante', 'avvisoFile',
+    conservativo: ['pagina', 'download', 'bluetooth', 'wifi', 'timer', 'documento', 'azioneFile', 'azioneCuffie', 'azioneRete', 'azioneVolume', 'azionePulsante', 'avvisoFile',
       'avvisoScheda', 'codice', 'codiceTolto', 'mazzo', 'documentoApp'],
     default: ['pagina', 'download', 'bluetooth', 'wifi', 'timer', 'azioneFile', 'azioneCuffie', 'azioneRete', 'azionePulsante', 'avvisoFile', 'avvisoScheda',
       'codice', 'codiceTolto'],
