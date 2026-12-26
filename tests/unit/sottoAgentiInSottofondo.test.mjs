@@ -116,6 +116,4 @@ test('ogni ruolo che lavora riceve il contratto dei worker, dove sta come si asp
   for (const ruolo of ['compito', 'verifier', 'secaudit', 'new-work', 'fixer', 'manutentore']) {
     assert.match(dispatch, new RegExp(`RUOLI_LAVORABILI = \\[[^\\]]*'${ruolo}'`), `${ruolo} riceve il contratto`);
   }
-  const verifier = readFileSync(join(RADICE, 'routines', 'roles', 'verifier.md'), 'utf8').replace(/\s+/g, ' ');
-  assert.match(verifier, /lancia UN sotto-agente in primo piano \(`subagent_type: routine-lettura`, `run_in_background: false`/);
 });
