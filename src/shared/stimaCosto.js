@@ -277,6 +277,7 @@
     }
     let usd = null;
     let fonte = '';
+    const chiamate = Math.max(1, Number(c.chiamatePerUso && c.chiamatePerUso[action]) || 1);
     if (aConsumo(action)) {
       const m = c.registro && c.registro[action] && c.registro[action].modelli && c.registro[action].modelli[model];
       if (!m || !(Number(m.usd) > 0)) {
