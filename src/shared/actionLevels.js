@@ -1587,7 +1587,9 @@
         const r = Array.isArray(a && a._righe) ? a._righe : [];
         const l = correzione(a);
         if (r.length !== 1 || !l.testo || l.rifiuto) return 'Correggere una cosa che Filo ricorda';
-        return ['Filo vuole correggere una riga della sua memoria.\n\nPrima:\n', cit(r[0]), '\n\nDopo:\n', cit(l.testo), `\n\n${RISCHIO_LEZIONE}`];
+        // `_giorno`: la riga nuova prende il posto di un giorno intero del diario.
+        const giorno = a._giorno ? 'È la riga di un giorno intero: quello che la nuova non dice esce dal diario. ' : '';
+        return ['Filo vuole correggere una riga della sua memoria.\n\nPrima:\n', cit(r[0]), '\n\nDopo:\n', cit(l.testo), `\n\n${giorno}${RISCHIO_LEZIONE}`];
       },
       describeDone: (a) => `Corretto: «${correzione(a).testo}»`,
     },
