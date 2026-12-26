@@ -375,6 +375,23 @@ test('un timer non si porta dietro il vecchio timer; «che sito di ricette mi av
   await expect(page.locator('.dash-activity-row', { hasText: 'Ricordato dal filo' })).toHaveCount(1);
 });
 
+test('la sicurezza scelta per cercare un ricordo decide se lo stesso messaggio lo porta', async ({ app }) => {
+  test.setTimeout(90_000);
+  const page = await home(app);
+  await semina(app, [...VECCHIE, ...RICETTE]);
+  await prepara(app, { giri: DUE, corsia: { ms: 50, regole: [{ se: 'consigliato', ricordi: 0.5 }] } });
+  await indicizza(app);
+  const DOMANDA = 'che sito di ricette mi avevi consigliato?';
+  await manda(page, DOMANDA);
+  await risposto(page, 'Prima risposta.');
+  expect(conRicordi((await chiamataAlle(app)).testo), 'di serie un dubbio non basta').toBe(false);
+  await impostazioni(app, { ricordi: { soglia: 0.4 } });
+  await manda(page, DOMANDA);
+  const { testo } = await chiamataAlle(app, 1);
+  expect(conRicordi(testo)).toBe(true);
+  expect(tratti(testo)).toContain('Cucina di Nonna Pina');
+});
+
 test('modello di decisione spento: nessun ricordo da solo, e il modello della chat lo cerca da sé', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await home(app);
