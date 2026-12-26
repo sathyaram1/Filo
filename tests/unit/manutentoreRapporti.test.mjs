@@ -458,6 +458,20 @@ test('rapporti --sessioni senza niente da contare dice «nessuna» in ogni voce,
   assert.match(testo, /\n {2}e altre 2 voci: --json per l'elenco intero/);
 });
 
+// #4028: una ripartenza scusata non lascia un guasto, e si conta lo stesso; quella spiegata dalla memoria la dice solo la nota.
+test('rapporti --sessioni conta i contenitori ripartiti sotto un worker, in coda e in guasto, anche dei non fidati', () => {
+  const nota = (testo) => ({ notes: ['altro', testo] });
+  const c = M.contoSessioni([
+    { ticket: 'a', role: 'resolver', riavvio: { atMs: 1, volte: 1, inCoda: true }, report: nota('fermo dalla veglia: contenitore ripartito alle 09:40:03 UTC. Ultimo strumento: Bash.') },
+    { ticket: 'b', role: 'resolver', nonFidato: true, riavvio: { atMs: 2, volte: 1, inCoda: true } },
+    { ticket: 'c', role: 'verifier', riavvio: { atMs: 3, volte: 2, inCoda: false } },
+    { ticket: 'd', role: 'fixer', report: nota('fermo dalla veglia: contenitore ripartito alle 04:33:00 UTC. Ultimo strumento: Bash.') },
+    { ticket: 'e', role: 'fixer', riavvio: null, report: nota('fermo dalla veglia: Ultimo strumento: Bash.') },
+  ]);
+  assert.deepEqual(c.ripartenze, { inCoda: 2, guasti: 2 });
+  assert.match(M.righeSessioni(c).join('\n'), /\nContenitori ripartiti da soli sotto un worker: 4 \(2 col lavoro subito in coda, 2 finiti in guasto\)/);
+});
+
 // #3262: la misura del successo è nei rapporti: nessun messaggio fermo oltre il tetto, attese sommate entro la durata.
 test('rapporti --sessioni: i messaggi fermi per più chiamate in fila, e i biglietti con attese sommate oltre la durata', () => {
   const c = M.contoSessioni([
