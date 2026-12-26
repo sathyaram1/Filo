@@ -9,5 +9,5 @@ chat lo chiede, e si ferma se l'utente non c'è. Chi è in vista lo decide il ma
 **Perché.** Una richiesta di permesso per mostrare un'icona spaventa, e un processo sempre acceso consuma la batteria che
 misura.
 
-**Quando.** Si mostra un dato nuovo del computer. Il nome del Wi-Fi su Windows 11 e i dispositivi Bluetooth su Mac sono
-fra quelli che chiedono un permesso.
+**Quando.** Si mostra un dato nuovo del computer. Su Windows 11 le API del Wi-Fi vogliono la posizione: il nome della rete
+si prende dal gestore delle reti. I dispositivi Bluetooth su Mac chiedono un permesso, e si omettono.
