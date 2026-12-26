@@ -42,7 +42,13 @@ test('ogni tipo di avviso dice se la sua frase porta un nome scelto da altri', (
   assert.deepEqual([...Object.keys(A.AVVISI_COI_NOMI), ...SCRITTI_DA_FILO].filter((t) => !tipi.includes(t)), [], 'tipi che non esistono più');
 });
 
-test('ogni parola di `nomiDi` ha un peso suo e una fonte per le uscite, nell\'azione e nell\'avviso', () => {
+test('la domanda di salvare un indirizzo può ripetere un campo compilato dal sito: pesa come testo di una pagina (#1762)', () => {
+  const ev = { tipo: 'notifica', testo: 'Salvo l\'indirizzo Via Roma 1, Forlì. Parole del sito?', nomiDi: A.nomiNellAvviso('dati_salvati') };
+  assert.deepEqual(TV.daFuoriDi(ev), [{ testi: [ev.testo], fonte: 'dalle pagine visitate' }]);
+  assert.equal(fonteDiAccaduto(ev).campo, 'web');
+});
+
+test('ogni parola di `nomiDi` ha un peso suo e una fonte per le uscite,nell\'azione e nell\'avviso', () => {
   for (const k of Object.values(A.AVVISI_COI_NOMI)) assert.ok(A.NOMI_DI.includes(k), `${k} non è fra i nomi di altri`);
   const ignota = fonteDiAccaduto({ tipo: 'azione', nomiDi: '?' }).chiave;
   for (const nomiDi of A.NOMI_DI) {
