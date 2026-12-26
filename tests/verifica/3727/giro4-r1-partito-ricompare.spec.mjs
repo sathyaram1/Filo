@@ -77,7 +77,7 @@ test('r1 mandato da un riquadro incorporato, che la pagina toglie appena è pubb
   await expect(page.locator('#s')).toHaveText('pubblicato');
   await page.waitForTimeout(2500);
   await page.locator('#apri').click();
-  await expect.poll(() => Boolean(f())).toBe(true);
+  await pronto();
   await page.waitForTimeout(3000);
   expect({ campo: await f().locator('#box').inputValue(), tenuti: await quanti(app) }).toEqual(PARTITO);
 });
