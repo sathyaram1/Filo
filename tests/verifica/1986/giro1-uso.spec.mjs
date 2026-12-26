@@ -62,7 +62,7 @@ test('due salti di fila, scrivere, indietro due volte, avanti, chiudere e riapri
       await evento(app, [M('mouseDown', 12), M('mouseUp', 12)]);
       await expect.poll(async () => (await stato(app)).dove).toBe(`/${id}`);
       await pronto(app);
-      expect(s.richieste.filter((r) => r.url === `/${id}`).length).toBe(1);
+      expect(s.richieste.filter((r) => r.url === `/${id}` && r.davanti)).toEqual([]);
     }
     await evento(app, [M('mouseDown', 45), M('mouseUp', 45), { type: 'char', keyCode: 'x' }]);
     await expect.poll(() => nella(app, 'document.getElementById("campo").value')).toBe('x');
