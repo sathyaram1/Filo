@@ -3,8 +3,8 @@
 [← Tutti i pattern](../PATTERNS.md)
 
 **Regola.** Risposte, Modifica, feedback e Aiuto aperti su un sito si disegnano nello strato dei riquadri
-(`src/main/stratoDeiRiquadri.js`), una vista sopra la scheda, mai nel documento. Sulle pagine `filo://` restano nel
-documento.
+(`src/main/stratoDeiRiquadri.js`), una vista sopra la scheda. Nel documento stanno solo sulle pagine `filo://`, o se lo
+strato non si può fare: meglio lì che spariti.
 
 - Lo strato ha gli stessi poteri del content script della pagina sotto, non uno in più.
 - Fuori dai riquadri clic, rotella e trascinamenti tornano alla pagina, solo se veri.
