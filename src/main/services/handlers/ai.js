@@ -1155,6 +1155,8 @@ module.exports = function register(on, ctx) {
     }
   }));
 
+  on(MSG.TRASPARENZA_MODELLI, soloFilo(async (msg) => ({ ok: true, inUso: await require('../costoModelli').modelliNominati(msg && msg.doc) })));
+
   // Fornitori che lo smistatore conosce: riempiono il menu dei fornitori
   // esclusi e fanno scoprire un nome che non esclude nessuno (un refuso).
   on(MSG.DEFAULT_PROVIDERS_LIST, soloFilo(async () => {
