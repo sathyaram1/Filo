@@ -13,8 +13,7 @@ const SEGUITO_APP = { blocked: 'L5 l’ha fermata: la richiesta è nei Ricevuti'
 
 /**
  * dep: { attese() → [{ feedbackId, seq, subSeq, branch, parti }] o { pratiche, deployDaActions }, fondiApp(feedbackId) →
- *        { result, sha, reason, detail } (lancia), filoDiMain() → { dir, togli() } | null, esegui(cmd, args, { cwd,
- *        timeoutMs, env }), pubblica() → { code, out }, fineAttesa(feedbackId, { soloApp, riallinea }), log(riga), radice }.
+ *        { result, sha, reason, detail } (lancia), esegui(cmd, args, { cwd, timeoutMs }), pubblica() → { code, out }, fineAttesa(feedbackId, { soloApp, riallinea }), log(riga), radice }.
  * → { fuse: [{ num, id, app, appPrima }], soloApp, riallineate, ferme: [{ num, motivo }], pubblicato, daGitHub }
  */
 export async function fusioniServer(dep, { prova = false } = {}) {
