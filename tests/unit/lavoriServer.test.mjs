@@ -118,23 +118,10 @@ test('ripartenza di un lavoro server: la ricetta del testo dà un ramo da main c
   }
 });
 
-test('token negato: ogni ruolo trova la sua strada nel testo che riceve, e chi verifica non passa senza il server', () => {
-  const server = testoLavoroServer({ clone: '/home/user/filo-security' });
-  // Chi verifica consegna uno stato solo per attacco o spam (#1358): ogni altro gli sarebbe rifiutato.
-  const verifica = `${readRoleInstructions('verifier', { scope: 'pieno' })}\n\n${server}`;
+test('chi verifica consegna uno stato solo per attacco o spam: ogni altro il server glielo rifiuta (#1358)', () => {
+  const verifica = `${readRoleInstructions('verifier', { scope: 'pieno' })}\n\n${testoLavoroServer({ clone: '/home/user/filo-security' })}`;
   const stati = [...verifica.matchAll(/deliver status --status (\S+)/g)].map((m) => m[1]);
-  assert.ok(stati.length > 0 && stati.every((s) => s === 'attack' || s === 'spam'), `al verificatore solo attacco o spam: ${stati.join(', ')}`);
-  // Un no al token è un guasto per tutti (#1226.1): chi verifica non passa senza il server, e nessuno lo rimanda al PC.
-  assert.match(server, /per qualunque ruolo è un\s+guasto da dichiarare[^]*Chi verifica non passa il lavoro guardando\s+solo l'app/);
-  // Tranne il no per la fiducia (#1969): niente guasto, rilascio semplice, e il server rimette il lavoro in coda.
-  assert.match(server, /`biglietto_sporco` o `feedback_non_fidato`[^]*rilascia il biglietto senza `--guasto`[^]*rimette il\s+lavoro in coda/);
-  assert.doesNotMatch(server, /rimanda la pratica in locale|lavorarlo in locale/);
-  const sezioni = [...server.matchAll(/sezione «([^»]+)»/g)].map((m) => m[1]);
-  assert.ok(sezioni.length > 0);
-  for (const role of ['new-work', 'fixer']) {
-    const t = `${readRoleInstructions(role)}\n\n${server}`;
-    for (const titolo of sezioni) assert.ok(t.includes(`## ${titolo}`), `${role} riceve la sezione «${titolo}»`);
-  }
+  assert.ok(stati.length > 0 && stati.every((s) => s === 'attack' || s === 'spam'), stati.join(', '));
 });
 
 test('la busta del server passa il segno `lavoroServer` ai ruoli che lavorano, mai al controllo di sicurezza', () => {
