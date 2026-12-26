@@ -46,7 +46,7 @@ Una **domanda** è una scelta che spetta all'owner. Un **biglietto** è il perme
 
 **3.6 Registro.** Una risposta può lasciare un principio, e prima di chiedere si guarda lì. Un principio non fidato non arriva a un biglietto pulito; uno contestato non si riusa; nessuno chiude un «da fare». Una risposta scritta da una sessione locale vale come dell'owner; su un lavoro server lui la conferma.
 
-**3.8 Lavori fermi.** Diventano domanda solo se c'è una scelta. Un guasto non arriva all'owner. Un fermo di sicurezza va in Ricevuti. Casi in `src/shared/feedbackAttese.js` e `FEEDBACK-STATES.md` § 5.
+**3.8 Lavori fermi.** Diventano domanda solo se c'è una scelta. Un guasto non arriva all'owner. Un fermo di sicurezza va in Ricevuti. Casi in `src/shared/domande.js` e `FEEDBACK-STATES.md` § 5.
 
 ## 4. Compiti ricorrenti e gestione del lavoro
 
