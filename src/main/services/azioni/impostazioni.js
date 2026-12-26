@@ -274,7 +274,9 @@ async function azioneLeggiTrasparenza(action) {
   // a capo saprebbe fingere l'inizio di un altro blocco di sistema.
   let doc = String(action.doc ?? action.documento ?? action.id ?? '').replace(/\s+/g, ' ').trim();
   if (doc.length > 120) doc = doc.slice(0, 120) + '…';
-  let text = T ? T.asText(doc) : '';
+  let inUso = {};
+  try { inUso = await require('../costoModelli').modelliNominati(doc); } catch (_) {}
+  let text = T ? T.asText(doc, inUso) : '';
   const scritto = globalThis.SN_CORSIA_VELOCE && globalThis.SN_CORSIA_VELOCE.NEL_DOCUMENTO;
   if (scritto && text.includes(scritto)) text = text.split(scritto).join(await require('../corsiaVeloce').nomeInUso());
   // Un documento chiesto per nome che non esiste NON è una lettura
