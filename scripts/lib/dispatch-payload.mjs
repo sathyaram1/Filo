@@ -528,7 +528,9 @@ export function buildPayload(bucket, ctx = {}) {
       const st = m.stato && typeof m.stato === 'object' ? { ...m.stato } : null;
       if (st && 'fila' in st) st.fila = filaPerLaConsegna(st.fila);
       if (st && 'attese' in st) st.attese = attesePerLaConsegna(st.attese);
-      return { case: m.motivo || 'accensione', ...m, ...(st ? { stato: st } : {}) };
+      // Le fusioni in testa: è la prima cosa che guarda (#4059).
+      const { fusioni, ...resto } = st || {};
+      return { case: m.motivo || 'accensione', ...(fusioni ? { fusioni } : {}), ...m, ...(st ? { stato: resto } : {}) };
     }
     case 'halt':
       // Guasto: nessun lavoro, solo il motivo per cui non si può lavorare.
