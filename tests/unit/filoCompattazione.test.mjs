@@ -796,6 +796,7 @@ test('i limiti dei campi e la stima tipica nelle Opzioni vengono dalla regola de
   const campi = {};
   FC.limitiAiCampi((id) => (campi[id] = {}));
   for (const k of FC.NUMERI_DEI_TETTI) assert.deepEqual(campi[FC.campoDelTetto(k)], { min: String(FC.LIMITI[k][0]), max: String(FC.LIMITI[k][1]) });
+  require('../../src/shared/actionTools.js');
   require('../../src/shared/stimaCosto.js');
   const S = globalThis.SN_STIMA_COSTO;
   const t = S.tokenTipici(globalThis.SN_CONST.ACTIONS.FILO_COMPATTAZIONE, null);
