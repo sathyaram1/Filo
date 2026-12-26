@@ -316,7 +316,8 @@ test('una proposta arrivata da fuori si fa solo se l’argomento la prevede e se
     assert.equal((await riga()).voci[0].stato, 'attesa');
   }
   assert.deepEqual(eseguite, []);
-  assert.deepEqual(await proposta(imposta('parole_barra', 'bollette = enel energia')), { ok: true });
+  assert.deepEqual(await proposta({ ...imposta('parole_barra', 'bollette = enel energia'), value: 'banca = male example' }), { ok: true });
+  assert.equal('value' in eseguite[0].action, false, 'un campo che la voce non mostra non arriva a chi esegue');
   assert.deepEqual((await S.getSettings()).paroleBarra, { 'bollette = enel energia': 2 });
 });
 
