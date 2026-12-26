@@ -27,7 +27,7 @@ const ID_MAX = 80;
 const TERMINE_MAX = 2000;
 // Quanto un menu aspetta lo strato che finisce di caricare, appena aperta la finestra.
 const PRONTA_MS = 5000;
-// Lo strato disegna in qualche decina di ms (misure nel pattern): senza `strato:disegnato` entro questo tetto è guasto.
+// Lo strato disegna in qualche decina di ms: senza `strato:disegnato` entro questo tetto è guasto.
 const DISEGNO_MS = 3000;
 
 const msg = () => (globalThis.SN_MSG && globalThis.SN_MSG.MSG) || {};
