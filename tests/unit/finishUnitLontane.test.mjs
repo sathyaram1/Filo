@@ -15,7 +15,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SERVONO = ['scripts', 'src/shared', 'src/main/auth', 'src/main/services/mergeApprovalSignal.js'];
 const GITHUB = 'https://github.com/proprietario/filo.git';
 
-function repoFinto({ conSpec = false } = {}) {
+function repoFinto({ conSpec = false, conAndroid = false } = {}) {
   const casa = cartellaTemporanea('filo-1497-');
   const segnoSpec = join(casa, 'spec-di-main-eseguito');
   const origin = join(casa, 'origin.git');
@@ -34,6 +34,8 @@ function repoFinto({ conSpec = false } = {}) {
   scrivi('.gitignore', 'node_modules\n.claude\n');
   scrivi('tests/unit/base.test.mjs', "import { test } from 'node:test';\ntest('base', () => {});\n");
   if (conSpec) scrivi('src/pages/options/options.js', 'export const x = 1;\n');
+  const segnoAndroid = join(casa, 'android-partito');
+  if (conAndroid) scrivi('scripts/android.mjs', `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(segnoAndroid)}, 'partito');\n`);
   const git =(...a) => execFileSync('git', a, { cwd: lavoro, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   git('init', '-q', '--initial-branch=main');
   for (const [k, v] of [['user.email', 't@t'], ['user.name', 't'], ['commit.gpgsign', 'false'], ['core.autocrlf', 'false'], ['core.hooksPath', senzaHook]]) git('config', k, v);
@@ -58,8 +60,9 @@ function repoFinto({ conSpec = false } = {}) {
   git('checkout', '-q', '-b', 'claude/owner');
   scrivi('tests/unit/del-ramo.test.mjs', "import { test } from 'node:test';\ntest('del ramo', () => {});\n");
   if (conSpec) scrivi('src/pages/options/options.js', 'export const x = 2;\n');
+  if (conAndroid) scrivi('android/app/Prova.kt', 'fun prova() = 1\n');
   const punta = commit('il ramo dell\'owner');
-  return { casa, lavoro, git, scrivi, segno, segnoSpec, main, punta };
+  return { casa, lavoro, git, scrivi, segno, segnoSpec, segnoAndroid, main, punta };
 }
 
 /** Un GitHub finto: accende la corsa e risponde con `registro(coppia)` come registro del lavoro che unisce. */
@@ -131,6 +134,22 @@ test('finish sul PC dell\'owner: la prova arrivata da main non gira qui, l\'esit
     assert.deepEqual([p.client_payload.ramo, p.client_payload.main, p.client_payload.windows], [r.punta, r.main, 'tutti']);
     assert.equal(accese[0].auth, 'Bearer token-finto');
     assert.equal(r.git('rev-parse', 'refs/remotes/origin/claude/owner'), r.punta, 'il ramo è su origin prima della corsa, che lo scarica da lì');
+  } finally {
+    await gh.chiudi();
+    togliCartella(r.casa);
+  }
+});
+
+// #3121: lì l'SDK non c'è, e prepararlo scarica due gigabyte.
+test('finish sul PC dell\'owner: un ramo che tocca Android non fa partire le sue prove, e lo dice', async () => {
+  const r = repoFinto({ conAndroid: true });
+  const gh = await githubFinto({ registro: (c) => riga({ ...c, esito: 'verde', mainSha: c.main }) });
+  try {
+    const c = await finish(r, gh, '--check');
+    assert.equal(c.status, 0, c.out);
+    assert.ok(!existsSync(r.segnoAndroid), `le prove Android sono partite sul PC:\n${c.out}`);
+    assert.match(c.out, /Il ramo tocca android\/: sul tuo PC le prove Android non le giro/);
+    assert.doesNotMatch(c.out, /Durata prevista: [^\n]*Android/);
   } finally {
     await gh.chiudi();
     togliCartella(r.casa);

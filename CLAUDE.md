@@ -86,8 +86,7 @@ I commenti li leggono solo gli agenti, e ogni riga si ripaga a ogni lettura:
   macchina è una sentinella, non un commento.
 - **Intestazione di file: tre righe al massimo.** Cos'è, cosa non deve fare,
   dove stanno le sue regole.
-- **Niente cronologia** (la tiene git) e niente commento che ripete il nome
-  della funzione.
+- **Niente cronologia**: la tiene git.
 
 Nei CSS i commenti che spiegano un token estetico o una scelta di design
 restano, compressi. La parte misurabile la tiene
@@ -109,12 +108,17 @@ Nessuno di noi ha un Mac o un Linux desktop: le regole valgono mentre scrivi.
   'win32')` senza l'altro lato è un buco.
 - **La shell e le ricette dei pacchetti** (`build.mac`, `build.linux`, gli script
   `after-pack-*`, i lavori `release-mac`/`release-linux`) si toccano solo dopo
-  aver letto `patterns/mac-e-linux-si-rompono-in-silenzio.md`, che racconta
-  anche tutto il resto.
+  aver letto `patterns/mac-e-linux-si-rompono-in-silenzio.md`.
 
 Sentinelle: `tests/unit/macSupport.test.mjs` e `tests/unit/linuxSupport.test.mjs`
 (una regola nuova si aggiunge lì). Nessuna prova dice che l'app si apra su un
 Mac o un Linux vero: nel report si dichiara.
+
+## Android
+
+Sta in `android/`: `npm run android:prepara`, poi `:test`, `:costruisci`,
+`:prova-telefono` (in routine non gira: si dichiara). Il resto:
+`patterns/android-si-costruisce-senza-rete.md`.
 
 ## Limiti: abbondanti, e mai un taglio silenzioso
 
@@ -130,8 +134,7 @@ La prima domanda non è «come faccio sparire questo errore» ma **«cosa stava
 cercando di fare l'utente, e perché non gli è riuscito»**. Stai fissando il
 sintomo se cambi solo una stringa per un bug funzionale, se fai passare il test
 sbagliando meno, o se non sai rispondere a «se l'utente riprova adesso, gli
-funziona?». Segnale di causa vera: due cammini simili che divergono in modo
-sospetto.
+funziona?». Segnale di causa vera: due cammini simili che divergono.
 
 ## Iniziativa: nel dubbio, completa
 
@@ -199,7 +202,7 @@ mini server; seleziona i WebContentsView per hostname, mai
 ## Consegna: i tre testi
 
 Chi ha scritto il codice scrive anche i testi; nessun ruolo a valle li
-riscrive. Sono TRE testi distinti:
+riscrive:
 
 1. **Report per l'owner** (cifrato, lo legge solo lui): conferma in una riga;
    scelte funzionali diverse dal chiesto col perché; scelte tecniche non ovvie
@@ -241,9 +244,9 @@ npm start
 npm run test:unit          # logica pura, senza Electron
 npm run test:smoke         # smoke headless con screenshot
 npm test                   # SUITE COMPLETA (tests/suite-misura.json): NON si lancia a mano
-npm run finish:check       # vedi § Verifica
-npm run test:shoot         # foto della finestra reale
 ```
+
+Gli altri comandi stanno in § Verifica.
 
 Sul PC dell'owner `test:unit` corre solo i file che il ramo cambia, e gli spec
 arrivati da main non girano: il resto lo prova GitHub al finish.
@@ -258,13 +261,12 @@ arrivati da main non girano: il resto lo prova GitHub al finish.
 - Modelli per `test:explore`: open via OpenRouter, chiave in
   `tests/agent/.env`, MAI chiavi del produttore dei pesi (politica modelli).
 
-## Architettura (riassunto)
+## Architettura
 
 - Sotto `src/`: `main/` (servizi in `services/`), `preload/`, `renderer/` la
   shell della finestra, `pages/`, `shared/`, `content/` i content script.
-- **Dove sta una cosa**: `node scripts/mappa-moduli.mjs <cartella>` dà
-  percorso, KB e prima frase dell'intestazione di ogni .js; senza cartella una
-  riga per cartella, `--tutto` tutto.
+- **Dove sta una cosa**: `node scripts/mappa-moduli.mjs <cartella>` dice cos'è
+  ogni .js; senza cartella, una riga per cartella.
 - Storage: `storage.json` in `app.getPath('userData')`, `$FILO_USER_DATA` nei test.
 - **Convenzione IIFE**: i moduli condivisi si auto-registrano su `globalThis`
   (`global.SN_MODULE = …`); un modulo nuovo va aggiunto all'ordine di
@@ -276,5 +278,5 @@ arrivati da main non girano: il resto lo prova GitHub al finish.
 
 Macchina a stati dei feedback: **`FEEDBACK-STATES.md`**; canale autenticato
 delle routine: **`docs/ROUTINE-AUTH-SPEC.md`**; pacchetti, una sessione per
-feedback e manutentore: **`SPEC-RIDISEGNO-LAVORO.md`**; ridisegno per il piano
-Max, chiuso: **`docs/SPEC-RIDISEGNO-MAX.md`**.
+feedback e manutentore: **`SPEC-RIDISEGNO-LAVORO.md`**; piano Max,
+chiuso: **`docs/SPEC-RIDISEGNO-MAX.md`**.

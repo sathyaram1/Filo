@@ -84,12 +84,13 @@ import { cartellaDelServer } from './server-fondi-pratica.mjs';
 import { copieDaSpedire, avvisoSpedizione, installaControlloSpedizione } from './lib/copie-di-dati.mjs';
 import { apriCorsa, corsaInterrotta, guastoDellaCorsa, PREFISSO_CORSA } from './lib/corsa-controlli.mjs';
 import { esitoUnitDelRamo, giudizioRemoto, segnaUnitDelRamo } from './lib/unit-del-ramo.mjs';
-import { SECONDI_PER_SPEC, MINUTI_UNIT, TETTO_LANCIO_MIN, USCITA_A_META, VAR_TETTO, aLotti, apriTetto, lanciPrevisti, minutiDelTetto, uscitaAlTetto } from './lib/tetto-controlli.mjs';
+import { SECONDI_PER_SPEC, MINUTI_ANDROID, MINUTI_UNIT, TETTO_LANCIO_MIN, USCITA_A_META, VAR_TETTO, aLotti, apriTetto, lanciPrevisti, minutiDelTetto, minutiPreparaAndroid, uscitaAlTetto } from './lib/tetto-controlli.mjs';
 import { letturaMemoria, testoMemoria } from './lib/memoria-contenitore.mjs';
 import { limiteQui } from './lib/limite-sessione.mjs';
 import { accanto, FILE_IN_CORSO } from './lib/campione-memoria.mjs';
 import { posizioneDelRamo, testoPosizione } from './lib/posizione-ramo.mjs';
 import { testoRifiutoVerifica } from './lib/rifiuto-verifica.mjs';
+import { proveAndroid } from './lib/android.mjs';
 import mergeApprovalSignal from '../src/main/services/mergeApprovalSignal.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -596,15 +597,18 @@ export { SECONDI_PER_SPEC, MINUTI_UNIT };
 
 /**
  * La durata prevista dei controlli, da quanti spec lanceranno (un numero, o uno per gruppo come li lancia
- * runSpecsALotti): la si stampa prima di partire. Oltre `tettoMin` dice anche quanti lanci serviranno (#2777). PURA.
+ * runSpecsALotti), e se girano le prove Android: la si stampa prima di partire. Oltre `tettoMin` dice anche quanti
+ * lanci serviranno (#2777). PURA.
  */
-export function stimaDurataControlli(nSpec, tettoMin = 0) {
+export function stimaDurataControlli(nSpec, tettoMin = 0, { android = false } = {}) {
   const gruppi = (Array.isArray(nSpec) ? nSpec : [nSpec]).map((g) => Math.max(0, Math.floor(Number(g) || 0)));
   const n = gruppi.reduce((s, g) => s + g, 0);
-  const da = MINUTI_UNIT[0] + Math.floor((n * SECONDI_PER_SPEC[0]) / 60);
-  const a = MINUTI_UNIT[1] + Math.ceil((n * SECONDI_PER_SPEC[1]) / 60);
-  const cosa = n ? `unit più ${n} spec, circa mezzo minuto l'uno con un worker` : 'solo unit, nessuno spec scelto';
-  const lanci = tettoMin > 0 ? lanciPrevisti(gruppi, tettoMin) : 1;
+  const [androidDa, androidA] = android ? MINUTI_ANDROID : [0, 0];
+  const da = MINUTI_UNIT[0] + androidDa + Math.floor((n * SECONDI_PER_SPEC[0]) / 60);
+  const a = MINUTI_UNIT[1] + androidA + Math.ceil((n * SECONDI_PER_SPEC[1]) / 60);
+  const cosa = `${n || android ? 'unit' : 'solo unit'}${android ? `, prove Android (da ${androidDa} a ${androidA} minuti, i più lunghi se l'SDK e le librerie sono da scaricare)` : ''}`
+    + (n ? ` più ${n} spec, circa mezzo minuto l'uno con un worker` : ', nessuno spec scelto');
+  const lanci = tettoMin > 0 ? lanciPrevisti(gruppi, tettoMin, { android }) : 1;
   const oltre = lanci > 1
     ? `\n  Più del tetto di un lancio (${tettoMin} minuti): mi fermo fra un lotto e l'altro, e il rilancio sullo stesso commit riprende dai verdi. Servono fino a ${lanci} lanci.`
     : '';
@@ -960,6 +964,7 @@ async function main() {
   const v = verdictForCurrentBranch(ROOT);
   const spec = specDaRilanciare({ checkOnly, ok: v.ok, sha: v.entry && v.entry.sha, tollerato: v.tollerato });
   let unitRossi = false;
+  let androidRosso = false;
   let provaDelRamo = null;
 
   // Sul PC dell'owner gli unit arrivati da main girano su GitHub (D-185): la corsa parte adesso e l'esito si legge dopo
@@ -977,6 +982,10 @@ async function main() {
     const scelta = spec.rilancia ? cambiatiPerLaScelta({ base, marker: readMarker(ROOT), root: albero.dir }) : { changed: [], nota: '' };
     if (scelta.nota) console.log(`\n${scelta.nota}`);
     const changed = scelta.changed;
+    // Android guarda tutto il ramo contro main, anche in un riallineamento: il lato di main la suite su GitHub non lo prova.
+    const android = proveAndroid({ cambiati: cambiatiPerLaScelta({ base, marker: null, root: albero.dir }).changed, lontane });
+    const strumentoAndroid = join(albero.dir, 'scripts', 'android.mjs');
+    const provaAndroid = android.corre && existsSync(strumentoAndroid);
     const { specs, soloCommenti, troppoLarghi } = specDellaScelta({ changed, base, root: albero.dir });
     // Il riallineamento senza file risolti l'ha già detto nella sua nota.
     const motivo = spec.rilancia && (changed.length || !scelta.nota) ? motivoDellaScelta({ changed, soloCommenti, troppoLarghi, specs: specs.length }) : '';
@@ -1000,7 +1009,7 @@ async function main() {
     } else if (specRemoti.length) {
       console.log(`\n▸ Spec delle aree toccate che il ramo non cambia (${specRemoti.length}): sul tuo PC non li giro, li prova GitHub quando chiudi il lavoro.`);
     }
-    console.log(`\n${stimaDurataControlli([blocking.length, informative.length], tetto ? tetto.minuti : 0).testo}`);
+    console.log(`\n${stimaDurataControlli([blocking.length, informative.length], tetto ? tetto.minuti : 0, { android: provaAndroid }).testo}`);
     // Coi soli controlli, senza schermo gli unit girano lo stesso prima di fermarsi: la critica ne porta l'esito (#3357).
     let senzaSchermo = '';
     if (qui.length) {
@@ -1037,6 +1046,17 @@ async function main() {
       console.error(`\n✗ ${senzaSchermo}${unitRossi ? '\n  Rossi anche i controlli di logica, più sopra.' : ''}`);
       process.exit(1);
     }
+    // 1b. Le prove Android, se il ramo tocca android/ (#3121). Come gli unit girano anche dopo una verifica superata, e il
+    // loro rosso con --check non salta gli spec.
+    if (android.nota) console.log(`\n${android.nota}`);
+    if (provaAndroid) {
+      corsa.fase('prove Android');
+      const comando = (nome, label, env) => run(process.execPath, [strumentoAndroid, nome], label, env, albero.dir);
+      const minuti = minutiPreparaAndroid(tetto);
+      androidRosso = !(comando('prepara', `Android: SDK e librerie, al più ${minuti} minuti`, { ...process.env, FILO_ANDROID_MINUTI: String(minuti) }) && comando('test', 'Prove Android'));
+      if (androidRosso) console.error(`\n✗ Prove Android rosse: ${checkOnly ? 'corro lo stesso gli spec delle aree toccate, l\'esito finale resta rosso.' : 'non pubblico. Sistema e rilancia.'}`);
+      if (androidRosso && !checkOnly) process.exit(1);
+    }
     // 2. Spec mirati alle aree toccate. La suite completa gira SOLO in GitHub
     //    Actions, a ogni fusione su main: qui serve il segnale rapido.
     const memoria = memoriaSpecVerdi(ROOT, shaProvato);
@@ -1045,6 +1065,7 @@ async function main() {
         console.error('\n✗ Spec rossi: non pubblico. Sistema e rilancia.');
         if (tetto && tetto.rimasti.length) console.error(`  Al tetto del lancio (${tetto.minuti} minuti) restavano ancora ${tetto.rimasti.length} spec da correre.`);
         if (unitRossi) console.error('  Rossi anche i controlli di logica, più sopra.');
+        if (androidRosso) console.error('  Rosse anche le prove Android, più sopra.');
         process.exit(1);
       }
     }
@@ -1061,7 +1082,7 @@ async function main() {
     // Fermarsi da sé fra due lotti batte la morte al tetto del comando: il rilancio riparte dai verdi (#2777).
     if (tetto && tetto.rimasti.length) {
       const verdi = memoria ? leggiSpecVerdi(memoria.file, memoria.chiave) : new Set();
-      const fine = uscitaAlTetto({ minuti: tetto.minuti, rimasti: tetto.rimasti, verdi: verdi.size, perSessione: !!tettoLetto.perSessione, rigaVerdi: memoria ? rigaDeiVerdi(memoria.chiave, verdi) : '', unitRossi });
+      const fine = uscitaAlTetto({ minuti: tetto.minuti, rimasti: tetto.rimasti, verdi: verdi.size, perSessione: !!tettoLetto.perSessione, rigaVerdi: memoria ? rigaDeiVerdi(memoria.chiave, verdi) : '', androidRosso, unitRossi });
       (fine.codice === USCITA_A_META ? console.log : console.error)(`\n${fine.testo}`);
       process.exit(fine.codice);
     }
@@ -1072,6 +1093,7 @@ async function main() {
     if (conLeProve && !run(process.execPath, [importanti], 'Prove importanti', undefined, albero.dir)) {
       console.error('\n✗ Prove importanti rosse, o sopra il tetto di durata: non pubblico. Sistema e rilancia.');
       if (unitRossi) console.error('  Rossi anche i controlli di logica, più sopra.');
+      if (androidRosso) console.error('  Rosse anche le prove Android, più sopra.');
       process.exit(1);
     }
   }
@@ -1110,10 +1132,9 @@ async function main() {
     provaDelRamo = { prova, punta: shaProvato };
   }
 
-  if (unitRossi) {
-    console.error('\n✗ Controlli di logica rossi, più sopra: sistema e rilancia.');
-    process.exit(1);
-  }
+  if (unitRossi) console.error('\n✗ Controlli di logica rossi, più sopra: sistema e rilancia.');
+  if (androidRosso) console.error('\n✗ Prove Android rosse, più sopra: sistema e rilancia.');
+  if (unitRossi || androidRosso) process.exit(1);
   const mossa = cartellaMossa(shaProvato);
   if (checkOnly) {
     console.log(testoCheckPassato(branch, shaProvato, mossa));

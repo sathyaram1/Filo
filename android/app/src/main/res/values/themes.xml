@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Lo sfondo lo dà la finestra: è già del colore giusto prima che Compose disegni. -->
+    <style name="TemaFilo" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/sfondo</item>
+    </style>
+</resources>
