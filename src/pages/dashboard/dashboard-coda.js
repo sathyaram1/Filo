@@ -180,7 +180,7 @@
     return r;
   }
   // Un gruppo può avere migliaia di pagine (#1095): nel DOM ne stanno un primo schermo, le altre arrivano scorrendo
-  // l'elenco aperto. Le righe si riconciliano per id (patterns/un-elenco-che-si-aggiorna-non-rifa-i-pulsanti.md).
+  // l'elenco aperto. Le righe si riconciliano per id (patterns/una-lista-che-si-rilegge-da-sola-aggiorna-le-righe-al-loro-posto.md).
   const RIGHE_A_PEZZI = 60;
   const firmaRiga = (p) => `${p.url}\u0000${p.titolo || ''}\u0000${p.ts || ''}\u0000${p.altrove ? 1 : 0}`;
   function riempiRiga(a, p) {
