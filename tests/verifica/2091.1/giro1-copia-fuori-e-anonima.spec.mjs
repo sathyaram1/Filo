@@ -1,5 +1,5 @@
-// Verifica #2091.1, giro 1 — la copia sta sotto il puntatore anche con la barra ingrandita, fuori dalla finestra e in
-// anonima, e il gesto lascia tutto com'era.
+// Verifica #2091.1, giro 1 — la copia sta sotto il puntatore anche fuori dalla finestra e in anonima, e il gesto
+// lascia tutto com'era.
 
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
