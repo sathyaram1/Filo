@@ -8,7 +8,7 @@ const { registerFiloProtocolForSession } = require('../protocol');
 
 class ProxySchede {
 
-  // ─── proxy per-tab ("Apri da un altro paese", vedi docs/proxy-per-tab-spec.md) ──
+  // ─── proxy per-tab ("Apri da un altro paese") ──
 
   // «Apri da un altro paese» esiste solo con un fornitore: ogni porta della
   // funzione (chat, regole, livello 2 del riconoscimento) chiede qui (#771).
