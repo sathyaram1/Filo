@@ -316,6 +316,11 @@
       perUso,
       testo: `${perUso.charAt(0).toUpperCase()}${perUso.slice(1)}, ${da}.`,
     };
+    if (action === A.FILO_CHAT_CORSIA) {
+      const letture = { ...s, chiamate };
+      const bozza = chiamate > 1;
+      return { ...letture, testo: `${s.testo}${bozza ? ` Un messaggio scritto nella home è letto circa ${chiamate} volte, perché Filo si prepara mentre scrivi.` : ''} Con 30 messaggi al giorno, ${corsiaAlMese(letture, { bozza })}.` };
+    }
     if (fonte !== 'immagine') return s;
     const attesa = global.SN_IMMAGINI_MODELLI.attesa(model);
     return {
