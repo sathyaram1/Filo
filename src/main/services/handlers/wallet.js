@@ -196,7 +196,7 @@ module.exports = function register(on, ctx) {
       if (!r || !r.at) return null;
       // `usedCredits` è il nome del campo nei rifiuti salvati prima di #3239.
       const { usedCredits, ...resto } = r;
-      return { ...resto, haRisposto: (r.haRisposto ?? usedCredits) !== false };
+      return { ...resto, haRisposto: r.haRisposto !== false };
     } catch (_) { return null; }
   }
   // La chiave propria è cambiata (messa, tolta, sostituita): il rifiuto di
