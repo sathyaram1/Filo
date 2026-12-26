@@ -62,7 +62,7 @@ test('r1 mandato da un riquadro incorporato, che la pagina toglie appena è pubb
     await fetch(location.pathname + '?api=1', { method: 'POST', body: document.getElementById('box').value }); parent.postMessage('fatto', '*'); };</script></body>`, { pubblico: true });
   const page = await testServer.openReady(openTab, `<!doctype html><body><h2>Blog</h2><button id="apri">Commenta</button><div id="q"></div><p id="s"></p>
     <script>document.getElementById('apri').onclick = () => { document.getElementById('q').innerHTML = '<iframe src="${dentro}" style="width:500px;height:200px"></iframe>'; };
-    onmessage = () => { document.getElementById('q').replaceChildren(); document.getElementById('s').textContent = 'pubblicato'; };</script></body>`);
+    onmessage = (e) => { if (e.data !== 'fatto') return; document.getElementById('q').replaceChildren(); document.getElementById('s').textContent = 'pubblicato'; };</script></body>`);
   const f = () => page.frames().find((x) => x.url() === dentro);
   await page.locator('#apri').click();
   const pronto = () => expect.poll(async () => { try { return await f().locator('#p').isVisible(); } catch (_) { return false; } }, { timeout: 8000 }).toBe(true);
