@@ -5,7 +5,7 @@
   'use strict';
 
   // Tetto di sicurezza, non di uso: 2500 scambi su un mazzo solo. Oltre, si rifiuta il salvataggio e la pagina
-  // lo dice; niente rotazione delle bolle vecchie (patterns/classificare-per-decidere-cosa-si-vede-mai-cosa-si-conserva.md).
+  // lo dice; niente rotazione delle bolle vecchie.
   const MAX_MESSAGES = 5000;
 
   function str(v) { return typeof v === 'string' ? v : ''; }
