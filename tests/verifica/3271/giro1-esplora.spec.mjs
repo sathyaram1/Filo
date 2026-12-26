@@ -49,7 +49,7 @@ const risposto = async (page, t) => {
   await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
 };
 
-test('la bozza scritta mentre Filo risponde è pronta quando la risposta finisce', async ({ app }) => {
+test('r2 la bozza scritta mentre Filo risponde è pronta quando la risposta finisce', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await home(app);
   await prepara(app, { chatMs: 4_000, regole: [{ se: '^tema scuro$', intenzione: 'tema_scuro' }] });
