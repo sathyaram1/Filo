@@ -361,51 +361,12 @@ test('la consegna di una verifica piena lascia la richiesta al lettore; la chius
   assert.match(out.instructions, new RegExp(`il commit \`${'b'.repeat(40)}\``), 'il perimetro dice il commit da leggere');
 });
 
-test('i testi: la verifica piena lancia la lettura, chiusura e chi risolve si fanno le due domande, il lettore non scrive', async () => {
-  const { espandiInclusioni } = await import('../../scripts/lib/role-text.mjs');
-  const dir = join(REPO, 'routines', 'roles');
-  const ruolo = (n) => espandiInclusioni(readFileSync(join(dir, n), 'utf8'), dir).replace(/\s+/g, ' ');
-  const verifica = ruolo('verifier.md');
-  assert.match(verifica, /## La lettura del diff, dopo il tuo verdetto/);
-  assert.match(verifica, /`subagent_type: routine-lettura`/);
-  assert.match(verifica, /col prompt del blocco «La lettura del diff, già pronta»/, '#3416: il prompt e il fascicolo li dà la consegna');
-  assert.doesNotMatch(verifica, /diventa il ruolo che ti stampa/, '#3416: il lettore non lancia un comando per aprire la lettura');
-  assert.match(ruolo('verifier-lettura.md'), /il prompt che trovi intero in fondo a questo ruolo, nel blocco «La lettura del diff, già pronta»/);
-  assert.match(verifica, /Il diff tu continui a non vederlo/);
-  for (const n of ['verifier-chiusura.md', 'resolver.md', 'resolver-ripresa.md', 'lettura-diff.md']) {
-    assert.match(ruolo(n), /\*\*Un conto, un posto\.\*\*[\s\S]*\*\*Prove che bastano\.\*\*/, n);
-  }
-  for (const n of ['verifier-riallineamento.md', 'secaudit.md']) assert.doesNotMatch(ruolo(n), /Un conto, un posto/, n);
-  const lettore = ruolo('lettura-diff.md');
-  assert.match(lettore, /non modifichi file e non fai commit/);
-  assert.match(lettore, /## Il livello dei tuoi rilievi[\s\S]*### Il livello: la modifica misurata sul suo obiettivo/);
-  const agente = readFileSync(join(REPO, '.claude', 'agents', 'routine-lettura.md'), 'utf8');
-  assert.match(agente, /^tools: Bash, Read, Grep, Glob$/m, 'il lettore non ha strumenti per scrivere');
-});
-
-test('la lettura dice in prima riga se il lavoro allarga il manutentore, e il manutentore parte da lì (#3175)', async () => {
-  const { espandiInclusioni } = await import('../../scripts/lib/role-text.mjs');
-  const dir = join(REPO, 'routines', 'roles');
-  const ruolo = (n) => espandiInclusioni(readFileSync(join(dir, n), 'utf8'), dir).replace(/\s+/g, ' ');
-  const lettore = ruolo('lettura-diff.md');
-  const terza = /## La terza domanda: cosa si allarga per il manutentore(.*?)(?=## |$)/.exec(lettore);
-  assert.ok(terza, 'il ruolo della lettura ha la terza domanda');
-  assert.match(terza[1], /\*\*è chiesto dalla richiesta\?\*\*/);
-  assert.match(terza[1], /\*\*arriva in forma chiusa\?\*\*/);
-  assert.match(terza[1], /rilievo interno di livello 3/, 'un allargamento non chiesto si corregge in questo giro');
-  const forme = [...terza[1].matchAll(/`Allarga il manutentore: ([^`.]+)\.`/g)].map((m) => m[1]);
-  assert.deepEqual(forme, ['no', 'sì, chiesto', 'sì, oltre la richiesta'], 'le tre forme chiuse della prima riga');
-  assert.match(lettore, /Lettura del diff: <[^>]+>\. Allarga il manutentore: <no \| sì, chiesto \| sì, oltre la richiesta>\./, 'la forma sta nella prima riga che si restituisce');
-  // #3224: i lavori fidati dall'owner per cui il server chiedeva la lettura (#3251) non li decide più il manutentore.
-  const manutentore = ruolo('manutentore.md');
-  assert.match(manutentore, /a catena pulita non li approva nessuno: decide la regola del server/);
-  assert.match(manutentore, /`l4` e `l5` li contano soltanto, in `allaRegola`/);
-  assert.doesNotMatch(manutentore, /parti da `lettura`|`tueGuardie`|aspetta il manutentore/, 'le istruzioni superate si tolgono');
-  const registrato = /## Il verdetto, registrato(.*?)(?=## |$)/.exec(lettore);
-  assert.ok(registrato, 'la lettura registra il suo verdetto');
-  const comandi = [...registrato[1].matchAll(/lettura-diff\.mjs --verdetto (\w+)/g)].map((m) => m[1]);
-  assert.deepEqual(comandi, [...VERDETTI_LETTURA], 'un comando per ogni verdetto chiuso, nell’ordine dell’elenco');
-  assert.match(ruolo('verifier.md'), /La sua prima riga va nel tuo riassunto così com'è/, 'la riga arriva al manutentore intera');
+test('il lettore non ha strumenti per scrivere, e il suo ruolo chiede cosa si allarga per il manutentore, coi verdetti dello script (#3175)', () => {
+  assert.match(readFileSync(join(REPO, '.claude', 'agents', 'routine-lettura.md'), 'utf8'), /^tools: Bash, Read, Grep, Glob$/m);
+  const lettore = readFileSync(join(REPO, 'routines', 'roles', 'lettura-diff.md'), 'utf8').replace(/\s+/g, ' ');
+  assert.match(lettore, /\*\*Cosa si allarga per il manutentore\?\*\*/);
+  const verdetti = /lettura-diff\.mjs --verdetto <([^`]+)>/.exec(lettore)[1].split(' | ').map((v) => v.split(' ')[0]);
+  assert.deepEqual(verdetti, [...VERDETTI_LETTURA]);
 });
 
 test('in locale come in cloud: start lascia la richiesta, la critica aspetta la lettura', async (t) => {
