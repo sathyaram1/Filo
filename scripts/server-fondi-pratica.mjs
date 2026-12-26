@@ -216,7 +216,7 @@ export async function fusioneDalCancello({ cartella, ramo, sha, feedbackId }, { 
   const riga = messageForServerMerge(risposta, ramo);
   if (risposta.outcome !== 'merged') {
     err(`server:fondi: ${riga}`);
-    return risposta.outcome === 'unreachable' ? 4 : 1;
+    return { unreachable: 4, conflitto: USCITA_CONFLITTO_MAIN }[risposta.outcome] || 1;
   }
   log(riga);
   allinea(cartella, log);
