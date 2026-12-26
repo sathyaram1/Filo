@@ -189,8 +189,9 @@
     if (type === 'password' || (tag === 'input' && c.eraPassword)) return daPassword();
     if (tag === 'input' && !/^(text|email|tel|number|month|)$/.test(type)) return no;
     if (tag === 'input' && /password/.test(detto)) return daPassword();
-    const dicePassword = (l) => tag === 'input' && type === 'text' && !NON_PASSWORD.test(tutto) && l.some((t) => t.length <= 40 && PASSWORD.test(t));
-    if (dicePassword(suoi) && !/\b(email|mail|user|username|utente)\b/.test(nomi)) return daPassword();
+    const dicePassword = (l) => tag === 'input' && type === 'text' && !NON_PASSWORD.test(tutto) && l.some(ePassword);
+    // «password_email» è un'email, «user_pass» una password.
+    if (dicePassword([c.name, c.id]) && !suoi.some((t) => /\b(email|mail|user|username|utente)$/.test(t))) return daPassword();
 
     const chi = { libero: tag === 'input' && type !== 'month' && !NO.test(tutto) && !eCodice([c.name, c.id, ...scritte]), chiSei: CHI.test(tutto), intero: INTERO.test(tutto) };
     if (detto && detto !== 'utente') return { tipo: detto, certo: true, ...chi };
