@@ -147,7 +147,7 @@ function scenario() {
   g(server, 'init', '-q', '-b', 'main');
   identita(server);
   g(server, 'remote', 'add', 'origin', srvOrigin);
-  commit(server, 'functions/tools/server-fondi.js', '// finto\n', 'server');
+  commit(server, 'functions/tools/server-pubblica.js', '// finto\n', 'server');
   commit(server, 'functions/index.js', 'uno\n', 'index');
   g(server, 'push', '-q', 'origin', 'refs/heads/main:refs/heads/main');
   g(server, 'checkout', '-q', '-b', RAMO);
