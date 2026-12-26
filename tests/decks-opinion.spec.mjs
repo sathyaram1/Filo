@@ -246,7 +246,7 @@ test('gli altri moduli del box: mini curva con la colonna della carta, prezzo co
   await deckWithCommander(page);
   await addBoltViaChat(page);
 
-  // Mini curva (§5.2.1): Bolt (cmc 1, nel mazzo) evidenzia la colonna "1".
+  // Mini curva: Bolt (cmc 1, nel mazzo) evidenzia la colonna "1".
   await chooseModule(page, 'bolt-1', 'Mini curva di mana');
   await expect(page.locator('#previewModule .dk-curve-mini')).toBeVisible();
   await expect(page.locator('#previewModule .dk-curve-hit')).toHaveAttribute('data-cmc', '1');
