@@ -263,6 +263,8 @@
     };
     for (const x of dialoghi) s += testoDi(x);
     for (const c of corpo.childNodes) leggiNodo(c);
+    // innerText non entra nei componenti: il loro testo si aggiunge in fondo.
+    for (const r of radici.slice(1)) for (const c of r.childNodes) if (c.nodeType === 1 || resa(r.host)) leggiNodo(c);
     s = s.replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
     return s ? { testo: s.slice(0, tetto), lunghezza: s.length } : null;
   }
