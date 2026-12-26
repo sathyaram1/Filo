@@ -190,7 +190,7 @@ test('le bolle precedenti collassano a riga di sintesi riespandibile', async ({ 
   await expect(first.locator('.dk-cardlist')).toBeVisible();
 
   // Secondo scambio (solo conversazione): la PRIMA bolla collassa alla riga
-  // di sintesi (§3.3), la nuova bolla non ha CardList.
+  // di sintesi, la nuova bolla non ha CardList.
   await page.fill('#chatInput', 'che ne pensi del mazzo?');
   await page.press('#chatInput', 'Enter');
   await expect(page.locator('.dk-msg-bot')).toHaveCount(2);
@@ -490,7 +490,7 @@ test('il triangolino apre e chiude anche l\'ultima lista, col titolo in italiano
   const misure = await lungo.evaluate((el) => ({ h: el.getBoundingClientRect().height, sw: el.scrollWidth, cw: el.clientWidth, lh: parseFloat(getComputedStyle(el).lineHeight) || 20 }));
   expect(misure.sw).toBeGreaterThan(misure.cw);
   expect(misure.h).toBeLessThan(misure.lh * 1.5);
-  // La lista di prima si è chiusa all'arrivo della nuova (§3.3).
+  // La lista di prima si è chiusa all'arrivo della nuova.
   await expect(page.locator('.dk-msg-bot').first().locator('.dk-cardlist')).toBeHidden();
 });
 
