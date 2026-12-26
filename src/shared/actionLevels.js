@@ -1501,7 +1501,7 @@
         + 'comprese le righe nascoste. Filo ripartirà senza ricordare nulla di te. '
         + 'Le conversazioni restano nella home, e Filo può ancora cercarci dentro finché non le cancelli.',
       // A cosa fatta, la ricevuta: senza, il bottone confermato ripeteva la domanda («Eliminare…»).
-      describeDone: () => 'Memoria di Filo cancellata: profilo utente, preferenze apprese, lezioni e interviste di benvenuto',
+      describeDone: () => 'Memoria di Filo cancellata: profilo utente, preferenze apprese, lezioni, diario e interviste di benvenuto',
     },
     DIMENTICA: {
       // Le righe indicate a voce le risolve il main in `_righe` prima del gate, mai l'LLM. Toglierle le nasconde nel
