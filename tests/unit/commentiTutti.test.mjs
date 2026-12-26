@@ -387,7 +387,7 @@ test('le altre pagine di commenti: solo dello stesso sito, una volta ognuna, e q
 });
 
 test('dove i commenti non si riconoscono la scheda aperta viene prima della copia senza accessi', async () => {
-  const wc = { isDestroyed: () => false, executeJavaScriptInIsolatedWorld: async () => ({ commenti: [], pagina: { testo: 'Post\nio dico di no', lunghezza: 20 }, titolo: 'Post' }) };
+  const wc = { isDestroyed: () => false, executeJavaScriptInIsolatedWorld: async () => ({ commenti: [], pagina: { testo: 'Post\nio dico di no', lunghezza: 20 }, titolo: 'Post', dove: BLOG }) };
   stato.copia = copia({ testo: 'Accedi per continuare' });
   const r = await T.leggiCommenti(BLOG, { wc });
   assert.equal(r.testo, 'Post\nio dico di no\nAccedi per continuare');
