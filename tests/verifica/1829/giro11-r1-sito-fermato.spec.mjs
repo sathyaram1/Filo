@@ -52,6 +52,26 @@ test('r1 da un sito segnalato come pericoloso il file chiesto in chat non arriva
   } finally { await ripristina(app); await s.chiudi(); }
 });
 
+test('r1 in una pagina coperta dall\'avviso del sito pericoloso il pulsante di esportazione non si preme', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  const s = await sito();
+  const url = `http://paypa1.com:${s.porta}/mazzo`;
+  try {
+    const scheda = await openTab(url);
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+      .some((w) => w._filoTabs && w._filoTabs.tabs.some((t) => t.sbAvviso && t.sbAvviso.level === 'pericoloso'))), { timeout: 15_000 }).toBe(true);
+    await modelloFinto(app, [
+      { toolCalls: [dichiaraWeb, { id: 'd0', name: 'SCARICA_FILE', arguments: JSON.stringify({ url, pulsante: 'Esporta CSV' }) }] },
+      { text: 'Ho finito.' },
+    ]);
+    const page = await home(app);
+    await chiedi(page, `scaricami l'esportazione csv di ${url}`);
+    await expect.poll(() => esito(app, 'd0'), { timeout: 40_000 }).not.toBe('');
+    expect(await scheda.evaluate(() => window.premuto || 0)).toBe(0);
+    expect(await voci(shell)).toEqual([]);
+  } finally { await ripristina(app); await s.chiudi(); }
+});
+
 test('r1 da un sito che l\'utente ha bloccato il file chiesto in chat non arriva, come la sua pagina non si apre', async ({ app, shell }) => {
   test.setTimeout(90_000);
   const s = await sito();
