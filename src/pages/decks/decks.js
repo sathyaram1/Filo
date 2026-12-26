@@ -443,7 +443,7 @@
     Object.assign(cardsById, (r && r.ok && r.cards) || {});
   }
 
-  // Refresh prezzi in background (§9.2): aggiorna le sole parti che dipendono dal prezzo.
+  // Refresh prezzi in background: aggiorna le sole parti che dipendono dal prezzo.
   // Il token scarta un refresh in corso se intanto si è cambiato mazzo. Una volta all'apertura e poi al più ogni
   // PRICE_REFRESH_EVERY_MS: a ogni salvataggio richiedeva a Scryfall tutto il mazzo e ridisegnava di nuovo (#1604).
   const PRICE_REFRESH_EVERY_MS = 10 * 60 * 1000;
