@@ -59,7 +59,7 @@ test('le immagini si rifanno da capo a ogni lancio, il comando dice dove stanno,
       f.cambia({ immagini: ['una/Vecchia_chiaro.png', 'una/Righe_scuro.png'] });
       assert.match(f.lancia(comando).uscita, /✓ 2 immagini da guardare in .*immagini/);
       f.cambia({ immagini: ['una/Righe_scuro.png'] });
-      assert.match(f.lancia(comando).uscita, /✓ 1 immagini/);
+      assert.match(f.lancia(comando).uscita, /✓ 1 immagine da guardare/);
       assert.deepEqual(readdirSync(join(dir, 'una')), ['Righe_scuro.png'], 'quella di una vista tolta non resta');
       f.cambia({ immagini: [] });
       const senza = f.lancia(comando);
