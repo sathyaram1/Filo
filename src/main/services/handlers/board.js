@@ -318,7 +318,8 @@ module.exports = function register(on, ctx) {
       try { await FB.clearReopenRequest(id, uid, { idToken }); } catch (_) {}
       throw e;
     }
-    await ricordaSegnalazione(created?.id, FB.formatNum ? FB.formatNum(created?.seq, 0) : '', text, original);
+    await ricordaSegnalazione(created?.id, FB.formatNum ? FB.formatNum(created?.seq, 0) : '', text, original,
+      await Mittente.segno(created));
     return { ok: true, feedbackId: created.id };
   }
 
