@@ -88,15 +88,7 @@ test('esplora le pagine', async ({ app, openTab, testServer }) => {
   for (const [nome, v] of Object.entries(CASI)) {
     let r = null;
     for (let giro = 0; giro < 4; giro++) {
-      const s = await sito('', {});
-      await s.chiudi();
-      const vero = typeof v === 'function' ? await (async () => { const x = await sito('PORTA'); return x; })() : await sito(v[0]);
-      if (typeof v === 'function') {
-        await vero.chiudi();
-        const x = await sito('');
-        await x.chiudi();
-      }
-      const usa = typeof v === 'function' ? await sitoConPorta(v) : vero;
+      const usa = typeof v === 'function' ? await sitoConPorta(v) : await sito(v[0]);
       try {
         await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
         await testServer.openReady(openTab, `<a href="${usa.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
