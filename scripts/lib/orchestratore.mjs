@@ -742,10 +742,9 @@ export function creaMotore(dep, opzioni = {}) {
       const serverDaFondere = nSrv && !p.fusa.server;
       if (serverDaFondere) await git(P.serverRadice, 'push', 'origin', `refs/heads/${ramoDi(p)}:refs/heads/${ramoDi(p)}`);
       if (nApp && !p.fusa.app) {
-        // L'app va su main solo se il server la può seguire: un ramo che non contiene main del server server:fondi lo rifiuta.
-        if (serverDaFondere && /^claude\//.test(ramoDi(p))
-          && (await git(P.serverRadice, 'merge-base', '--is-ancestor', 'refs/remotes/origin/main', `refs/heads/${ramoDi(p)}`)).code !== 0) {
-          return ferma(p, `il ramo ${ramoDi(p)} del server non contiene main di filo-security, e server:fondi non lo fonderebbe: l’app non è andata su main. Nel worktree del server git merge origin/main, prove, push; poi npm run orchestra -- riprendi ${p.num}`);
+        // L'app va su main solo se il server la può seguire. merge-tree esce 1 sui conflitti.
+        if (serverDaFondere && (await git(P.serverRadice, 'merge-tree', '--write-tree', 'refs/remotes/origin/main', `refs/heads/${ramoDi(p)}`)).code === 1) {
+          return ferma(p, `il ramo ${ramoDi(p)} del server va in conflitto con main di filo-security: l’app non è andata su main. Nel worktree del server git merge origin/main, risolvi, push; poi npm run orchestra -- riprendi ${p.num}`);
         }
         dep.log(`#${p.num} finish`);
         const e = await fondiApp(p, wt);
