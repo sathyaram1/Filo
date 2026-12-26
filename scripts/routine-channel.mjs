@@ -611,6 +611,8 @@ export async function release(t, fault = '', opts, report = null, spedito = null
   const processo = String((opts && opts.processo) || '').trim();
   if (processo) payload.domandaProcesso = processo;
   if (opts && opts.oltreTetto) payload.oltreTetto = opts.oltreTetto;
+  // Il contenitore ripartito sotto il worker (#4028): il server lo rimette in coda, e il guasto vale se è la seconda di fila.
+  if (opts && opts.riavvio) payload.riavvio = opts.riavvio;
   if (spedito && typeof spedito.branch === 'string' && spedito.branch && /^[0-9a-f]{40}$/.test(String(spedito.sha || ''))) {
     payload.branch = spedito.branch;
     payload.sha = spedito.sha;
