@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 /** La riga nel corpo del messaggio di fusione di un feedback a priorità 3: uguale sul server. */
 export const RIGA = 'Rilascio: subito';
 
-const git = (cwd, ...a) => execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
+const git = (cwd, ...a) => execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024, windowsHide: true });
 
 /**
  * Le fusioni da far uscire subito fra `da` (l'ultima versione, '' = nessuna) e `a`: `[{ sha, oggetto }]`. Solo il primo
