@@ -496,7 +496,7 @@ export async function askServerMergeServer({ branch, sha, feedbackId, registraMa
     const res = await fetchRitentato(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-      body: JSON.stringify({ data: Object.assign({ repo: 'server', branch: String(branch || ''), sha: String(sha || ''), feedbackId: String(feedbackId || '') }, registraMain ? { registraMain: true } : {}) }),
+      body: JSON.stringify({ data: { repo: 'server', branch: String(branch || ''), sha: String(sha || ''), feedbackId: String(feedbackId || '') } }),
     }, { fetchImpl, ...(attese ? { attese } : {}) });
     const text = await res.text();
     let body = {};
