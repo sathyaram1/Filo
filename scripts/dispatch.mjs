@@ -17,11 +17,12 @@
 //     feedback non vuoto) — mezza busta è peggio di nessuna busta. Senza
 //     biglietto: GUASTO, nessun cammino alternativo.
 //   - DUE CASI DI LAVORAZIONE, due testi: `new-work` è il primo passaggio,
-//     `fixer` è il riallineamento del ramo dopo un conflitto di fusione. I
-//     rilievi di una verifica NON passano più di qui: il loro giro sta in
+//     `fixer` è il riallineamento del ramo dopo un conflitto di fusione, o la
+//     ripresa di un lavoro fermo o coi rossi sulla fusione (#3304). I rilievi
+//     di una verifica NON passano più di qui: il loro giro sta in
 //     FEEDBACK-STATES.md §3. Il server accompagna OGNI riallineamento con una
-//     critica sua (conflitto, o unit rossi sulla fusione): non è un rilievo, è
-//     il perché del rebase.
+//     critica sua (conflitto, o base vecchia): non è un rilievo, è il perché
+//     del rebase.
 //   - A ogni ruolo LAVORANTE viene ACCODATO il contratto comune
 //     (routines/roles/_contratto-worker.md): il testo di ritorno del worker
 //     non è un canale, tutto va registrato via script.
