@@ -1,6 +1,6 @@
 // Il quaderno delle memorie (#872): cosa Filo ha capito dell'utente, riga per riga, con la data e il salto al punto del
 // filo da cui ogni riga è nata. Qui si corregge, si toglie (la riga resta fra le nascoste) e si rimette.
-// Regole: patterns/il-quaderno-delle-memorie-e-l-indice-del-filo.md; i dati li tiene src/shared/filoMemory.js.
+// I dati li tiene src/shared/filoMemory.js.
 
 (function () {
   'use strict';
