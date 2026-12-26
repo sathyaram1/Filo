@@ -567,6 +567,8 @@ test('«Copia la risposta» copia il testo come si legge, senza i segni della fo
   await chiedi(page, 'Da dove comincio?');
   const cella = page.locator('.cp-risposta').last();
   await expect(cella).toContainText('la guida', { timeout: 10_000 });
+  // Finché la risposta arriva il menu ha «Ferma», non «Copia la risposta».
+  await expect(cella).toHaveAttribute('data-stato', 'ok', { timeout: 10_000 });
   await cella.click({ button: 'right' });
   await menuDi(page).voce('Copia la risposta').click();
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Vedi bene la guida.');
