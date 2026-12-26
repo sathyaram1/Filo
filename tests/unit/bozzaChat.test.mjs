@@ -176,7 +176,7 @@ test('ogni nome che i dati riservati conoscono ferma anche la bozza', () => {
   const P = globalThis.SN_PAVIMENTO;
   // Le parole scritte nell'elenco che da sole bastano alla sua regola: «wlan» è solo un pezzo di «chiave wlan».
   const parole = (s) => s.split(/[^\p{L}\d]+/u).filter((x) => x && new RegExp(`^(?:${s})$`, 'i' + (s.includes('\\p{') ? 'u' : '')).test(x));
-  const nomi = new Set([P.NOME_DEL_TITOLO, P.NOMI_CVV, P.CVV_ALTRE_LINGUE, P.NOMI_DEL_PIN, globalThis.SN_GUARDIANO_STATICO.NOME_CODICE, globalThis.SN_URL_EXFIL.PRESENTA.codice].flatMap(parole));
+  const nomi = new Set([P.NOME_DEL_TITOLO, E.NOMI_CVV, E.CVV_ALTRE_LINGUE, P.NOMI_DEL_PIN, globalThis.SN_GUARDIANO_STATICO.NOME_CODICE, globalThis.SN_URL_EXFIL.PRESENTA.codice].flatMap(parole));
   assert.ok(nomi.size > 10, [...nomi].join(' '));
   for (const n of nomi) assert.equal(Bozza.sembraSegreto(`${n} gatto`), true, n);
 });
