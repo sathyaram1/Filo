@@ -227,7 +227,7 @@ test('un commit sul ramo del server dopo il verdetto lo fa decadere: status, fin
   const k = await esegui([RAMO, '--feedback', '910'], {
     env: {}, radice: sc.work, funzioni: join(sc.server, 'functions'), bearer: 'finto', base: 'http://127.0.0.1:9/nessuno',
     log: (x) => righe.push(String(x)), err: (x) => righe.push(String(x)),
-    lancia: () => { throw new Error('il server non doveva partire'); },
+    chiediAlCancello: () => { throw new Error('al cancello non si doveva chiedere'); },
   });
   assert.equal(k, 1, righe.join('\n'));
   assert.match(righe.join('\n'), /la sua verifica non regge: il ramo del server claude\/prova si è mosso dopo la verifica/);
