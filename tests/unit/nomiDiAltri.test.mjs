@@ -75,6 +75,11 @@ test('l\'azione porta il nome di altri solo se la sua riga lo mostra', () => {
   assert.equal(di({ nome: 'BLUETOOTH', parametri: { acceso: false }, esito: {} }), '');
   assert.equal(di({ nome: 'BLUETOOTH', parametri: { nome: 'Cuffie' }, esito: {} }), 'bluetooth');
   assert.equal(di({ nome: 'WIFI', parametri: { collega: true }, esito: {}, esitoSistema: { ok: true, nome: 'Casa' } }), 'wifi');
+  assert.equal(di({ nome: 'VOLUME', parametri: { livello: 40 }, esito: {}, esitoSistema: { ok: true, volume: 40 } }), '');
+  for (const k of ['programma', 'uscita', 'microfono']) {
+    assert.equal(di({ nome: 'VOLUME', parametri: { [k]: 'evil' }, esito: {} }), 'volume', k);
+    assert.equal(di({ nome: 'VOLUME', parametri: {}, esito: {}, esitoSistema: { ok: true, [k]: 'evil' } }), 'volume', k);
+  }
   assert.equal(di({ nome: 'CHIUDI_SCHEDA', parametri: {}, esito: { fatto: 'Chiusa «Listino»' }, titolo: 'Listino' }), 'pagine');
   assert.equal(di({ nome: 'CHIUDI_SCHEDA', parametri: {}, esito: { fatto: 'Chiusa la scheda' }, titolo: 'Listino' }), '');
   assert.equal(di({ nome: 'APRI_CHAT', parametri: {}, esito: { fatto: 'Aperta «Gatti»' }, titolo: 'Gatti' }), '', 'il titolo di una conversazione non è di un sito');
