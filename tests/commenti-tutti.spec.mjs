@@ -55,9 +55,9 @@ const test = base.extend({
 });
 
 // Un modello finto che si comporta da chat, da Aiuto e da chi riassume: chiede la raccolta, poi risponde con quello che
-// ha ricevuto. `cerca`: la regex con cui trova la risposta nei commenti.
-async function modelli(app, { url = '', cerca }) {
-  await app.evaluate(async (_e, { url, cerca }) => {
+// ha ricevuto. `cerca`: la regex con cui trova la risposta nei commenti. `insiste`: li richiede finché Filo non dice basta.
+async function modelli(app, { url = '', cerca, insiste = false }) {
+  await app.evaluate(async (_e, { url, cerca, insiste }) => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_FILO_MEMORY.setOnboarding({ done: true, ticked: [], thread: [] });
     await globalThis.SN_STORAGE.updateSettings({
