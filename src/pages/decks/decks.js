@@ -1759,7 +1759,7 @@
   // Box modulare del detail: SLOT dei moduli, tasto destro per sceglierlo (stesso
   // slot in preview e nel carosello). La scelta è persistita col layout.
 
-  // Parere di Filo (§6): opinionsByCard è cache di PAGINA, solo per il mazzo corrente; il
+  // Parere di Filo: opinionsByCard è cache di PAGINA, solo per il mazzo corrente; il
   // calcolo e la cache persistente per (carta, versione mazzo) vivono nel main.
   const opinionsByCard = new Map();
   const opinionPending = new Set();
@@ -1892,7 +1892,7 @@
         if (prints == null && !fallite) fetchPrints(card);
       },
     },
-    // Parere di Filo (§6): giudizio contestuale carta-vs-mazzo; stantio = pallino discreto
+    // Parere di Filo: giudizio contestuale carta-vs-mazzo; stantio = pallino discreto
     // più «Aggiorna» (§6.2).
     opinion: {
       label: 'Parere di Filo',
