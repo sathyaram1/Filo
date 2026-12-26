@@ -150,8 +150,7 @@
   // Dove vale una forma dedicata la lettura generica raccoglierebbe solo rumore. Il Reddit nuovo si riconosce dalla sua
   // app, non dal dominio: old.reddit.com (e www con la preferenza del vecchio) non ce l'ha, e lì vale la generica (#3018.1).
   function haLaSuaForma(d) {
-    let host = '';
-    try { host = String(d.location.hostname || '').toLowerCase(); } catch (_) {}
+    const host = ospite(d);
     if (/(^|\.)youtube\.com$/.test(host)) return true;
     try { return /(^|\.)reddit\.com$/.test(host) && !!d.querySelector('shreddit-app, shreddit-post, shreddit-comment-tree'); } catch (_) { return false; }
   }
