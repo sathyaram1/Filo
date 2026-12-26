@@ -11,8 +11,6 @@ import { sorgenteManutentore } from '../helpers/sorgenteManutentore.mjs';
 const M = await import('../../scripts/manutentore.mjs');
 const leggiDoc = (nome) => readFileSync(fileURLToPath(new URL(`../../${nome}`, import.meta.url)), 'utf8');
 const RUOLO = leggiDoc('routines/roles/manutentore.md');
-const SPEC = leggiDoc('docs/SPEC-MANUTENTORE.md');
-const piatto = (t) => t.replace(/\s+/g, ' ');
 
 function serverFinto(t, risposte) {
   const corpi = [];
