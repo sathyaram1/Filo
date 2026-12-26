@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { bancoDi, resoconto, CASI } from '../../scripts/banco-corsia.mjs';
+import { bancoDi, resoconto, coseDi, resocontoCose, CASI } from '../../scripts/banco-corsia.mjs';
 
 // Un classificatore che dice sì all'intenzione attesa (la prima di `ok`), e al resto no.
 function finto({ cade = null, aTorto = null } = {}) {
