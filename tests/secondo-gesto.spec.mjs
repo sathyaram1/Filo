@@ -1,5 +1,5 @@
-// #1296 — Un secondo gesto non annulla quello appena partito, e fermare vale da quando si preme. Regole:
-// patterns/il-filo-dell-attesa.md. Ogni prova asserisce il successo visto dall'utente, e senza il lavoro è rossa:
+// #1296 — Un secondo gesto non annulla quello appena partito, e fermare vale da quando si preme.
+// Ogni prova asserisce il successo visto dall'utente, e senza il lavoro è rossa:
 //  (A) doppio clic sul tasto d'invio o su «Riprendi»: il secondo clic cade sul quadrato appena comparso, che non ferma;
 //  (B) Invio con del testo mentre Filo lavora manda un seguito: il lavoro arriva in fondo e il seguito ha risposta,
 //      letto al passo dopo del turno o, se il turno non ne ha, appena finisce (due seguiti insieme, un comando con la
