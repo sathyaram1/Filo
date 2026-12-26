@@ -14,7 +14,7 @@ const filo = (app, url, op, etichetta, testo = '') => app.evaluate(async ({ webC
   const M = rq(rq('node:path').join(process.cwd(), 'src/main/services/motorePagina.js'));
   const wc = webContents.getAllWebContents().find((w) => w.getURL() === a.url);
   const letta = await M.leggi(wc);
-  const riga = JSON.stringify(letta).match(new RegExp(`\\[(\\d+)\\][^\\[]*${a.etichetta}`));
+  const riga = JSON.stringify(letta).match(new RegExp(`\\[(\\d+) [^\\[]*?${a.etichetta}`));
   if (!riga) return { ok: false, letta };
   const rif = Number(riga[1]);
   return a.op === 'clicca' ? M.clicca(wc, rif, { costoMax: 9 }) : M.scrivi(wc, rif, a.testo, { costoMax: 9 });
