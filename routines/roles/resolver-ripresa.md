@@ -22,14 +22,6 @@ Sei già sul ramo: non cambiarlo, e non fondere su `main`.
   server.
   `processo` vuol dire che il manutentore ha risposto a una domanda di
   processo: la sua nota sta in `domanda`, e la applichi tu.
-  `rossi_del_ramo` (ruolo `cancello` o `verifier`) vuol dire che il cancello
-  rifiuta il ramo per prove rosse che il ramo porta sulla fusione con main
-  (gli unit, o la suite del server), e un riallineamento non le cambia: i
-  `rilievi` nominano gli unit rossi, quando i nomi si conoscono, e li fai
-  tornare verdi tu, anche se vuol dire cambiare la logica o togliere
-  un'asserzione che prova un difetto di `main`. Se la `domanda` è una nota del
-  manutentore, segui quella. Prima di consegnare, i test dei `rilievi` sono
-  verdi in `npm run test:unit`.
   `segreto_nel_diff` (ruolo `cancello`) vuol dire che il cancello ha trovato
   nel diff del ramo una riga che somiglia a una chiave: i `rilievi` ne dicono
   file e riga. Toglila, e non copiarne mai il valore in un report, una nota o un
