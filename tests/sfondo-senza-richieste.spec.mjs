@@ -1,32 +1,68 @@
-import { test } from './fixtures/electron.mjs';
+// #3423.1 — per sapere se una pagina si vede già Filo ne guarda gli sfondi dal suo mondo isolato, che non segue la CSP
+// della pagina: uno sfondo che la pagina vieta non deve partire, uno permesso si chiede una volta sola.
+
+import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 
 const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+const CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src http:";
 
-test('esplora', async ({ openTab }) => {
-  const richieste = [];
-  let porta;
-  const server = createServer((req, res) => {
-    richieste.push(req.headers.host.split(':')[0] + req.url);
-    if (req.url.startsWith('/no')) { res.writeHead(404); res.end(); return; }
-    if (req.url.startsWith('/lento')) { res.writeHead(200, { 'Content-Type': 'image/png' }); res.write(PNG_1PX.subarray(0, 30)); return; }
-    if (req.url.startsWith('/foto')) { res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': req.url.includes('tieni') ? 'max-age=999' : 'no-store' }); res.end(PNG_1PX); return; }
-    const csp = req.url.startsWith('/csp') ? { 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'" } : {};
-    res.writeHead(200, { 'Content-Type': 'text/html', ...csp });
-    const u = (p) => `<div style="width:50px;height:50px;background:url(${p})">a</div>`;
-    const x = `http://127.0.0.1:${porta}`;
-    if (req.url.startsWith('/csp2')) { res.end(`<body><div style="display:none;background:url(${x}/foto?nascosto)">a<div style="background:url(${x}/foto?figlio)">b</div></div><div hidden style="background:url(${x}/foto?hidden)"></div><p>ciao</p>`); return; }
-    res.end(`<html><body>${u(`${x}/foto?x`)}${u('/foto?s')}${u('/no?s')}${u(`${x}/no?x`)}${u('http://127.0.0.1:9/foto')}${u('/lento?s')}${u(`${x}/foto?tieni`)}${u('/foto?fram#a')}<img src="/foto?img">${u('/foto?img')}`);
+// `foto(nome)`: l'indirizzo di un'immagine su un altro server, che segna chi la chiede.
+const PAGINE = {
+  radice: (foto) => `<style>html:has(input[value^="se"]){background:url(${foto('radice')})}</style><body><input type="hidden" value="segreto"><p>testo</p><img src="${foto('img')}">`,
+  corpo: (foto) => `<body style="background:url(${foto('corpo')})"><p>testo</p>`,
+  'pagina senza testo': (foto) => `<body><div style="width:50px;height:50px;background:url(${foto('interno')})"></div>`,
+  'parti nascoste': (foto) => `<body><div style="display:none;background:url(${foto('nascosto')})"><div style="background:url(${foto('figlio')})"></div></div>`,
+  'sfondo messo dopo': (foto) => `<body><div style="width:50px;height:50px"></div><script>let n = 0; const i = setInterval(() => {
+    document.querySelector('div').style.background = 'url(${foto('dopo')}-' + n + ')'; if (++n > 20) clearInterval(i); }, 37)</script>`,
+  'riquadro scritto dalla pagina': (foto) => `<body><iframe></iframe><script>document.querySelector('iframe').contentDocument.body.innerHTML = '<div style="width:50px;height:50px;background:url(${foto('scritto')})"></div>'</script>`,
+};
+
+async function apri() {
+  const chieste = [];
+  const altro = createServer((req, res) => {
+    if (req.url.startsWith('/foto')) chieste.push(req.url);
+    res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-store' });
+    res.end(PNG_1PX);
   });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  porta = server.address().port;
-  for (const p of ['/libera', '/libera', '/csp', '/csp', '/csp2', '/csp2']) {
-    richieste.length = 0;
-    const page = await openTab(`http://sito-pubblico.test:${porta}${p}`);
-    await page.waitForTimeout(2500);
-    const v = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => [e.name, e.initiatorType, e.responseStatus, e.encodedBodySize, e.decodedBodySize, e.transferSize, e.contentType, Math.round(e.responseEnd)].join(' ')));
-    console.log(p, JSON.stringify(v, null, 1), JSON.stringify(richieste, null, 1));
-  }
-  server.closeAllConnections();
-  server.close();
+  const sito = createServer((req, res) => {
+    const u = new URL(req.url, 'http://x');
+    const pagina = PAGINE[u.searchParams.get('pagina')];
+    if (!pagina) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', ...(u.searchParams.has('csp') ? { 'Content-Security-Policy': CSP } : {}) });
+    const interno = u.searchParams.has('riquadro') && `<body><iframe src="${req.url.replace('riquadro', 'dentro')}"></iframe>`;
+    res.end(`<!doctype html><meta charset="utf-8">${interno || pagina((n) => `http://127.0.0.1:${altro.address().port}/foto-${encodeURIComponent(n)}`)}`);
+  });
+  for (const s of [altro, sito]) await new Promise((r) => s.listen(0, '127.0.0.1', r));
+  return {
+    chieste,
+    url: (pagina, extra = '') => `http://sito-pubblico.test:${sito.address().port}/?pagina=${encodeURIComponent(pagina)}${extra}`,
+    chiudi: async () => { for (const s of [altro, sito]) { s.closeAllConnections?.(); await new Promise((r) => s.close(r)); } },
+  };
+}
+
+test('guardare se una pagina si vede già non fa partire gli sfondi che la sua CSP vieta', async ({ openTab }) => {
+  test.setTimeout(180000);
+  const s = await apri();
+  try {
+    for (const dove of ['', '&riquadro']) {
+      for (const nome of Object.keys(PAGINE)) {
+        const page = await openTab(s.url(nome, `&csp${dove}`));
+        await page.waitForTimeout(1800);
+        expect.soft(s.chieste.splice(0), `${nome}${dove && ', in un riquadro'}: le richieste arrivate all'altro server`).toEqual([]);
+      }
+    }
+  } finally { await s.chiudi(); }
+});
+
+test('uno sfondo che la pagina può caricare arriva, e Filo non lo chiede una seconda volta', async ({ openTab }) => {
+  test.setTimeout(120000);
+  const s = await apri();
+  try {
+    for (const [nome, attese] of [['radice', ['/foto-img', '/foto-radice']], ['corpo', ['/foto-corpo']], ['pagina senza testo', ['/foto-interno']]]) {
+      const page = await openTab(s.url(nome));
+      await page.waitForTimeout(1800);
+      expect.soft(s.chieste.splice(0).sort(), nome).toEqual(attese);
+    }
+  } finally { await s.chiudi(); }
 });
