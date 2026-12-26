@@ -16,7 +16,6 @@ import { criticaTroppoLunga, reportTroppoLungo } from './tetto-critica.mjs';
 import { conGiriPassati, rinvioInSospeso } from './rinvio-critica.mjs';
 import { cartellaDelServer, statoRamoServer, testoServerSporco } from './ramo-server.mjs';
 import { leggiRicevuta, leggiRichiesta, letturaMancante, letturaPerIlServer, ramoCorrente } from './lettura-diff.mjs';
-import { UNIT_IN_CORSO, unitRossiPerIlVerdetto } from './unit-del-ramo.mjs';
 import { reportDelRiallineamento } from './verifier-scope.mjs';
 import { ROOT, VERIFIER_ROUND } from './dispatch-config.mjs';
 import { applyFixed, applyPulizia, applySecaudit, applyVerifierVerdict, avvioDellaCritica, clearState, defaultState, esitoRiallineamento, fixedPayload, puntaDellaCartella, rilieviConDomanda, secauditPayload, secauditSenzaNota, VERIFIER_OUTCOMES, writeState } from './dispatch-stato.mjs';
