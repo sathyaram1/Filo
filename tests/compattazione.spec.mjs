@@ -146,14 +146,11 @@ test('uno strumento in più di duemila token cambia da sé la stima accanto alla
       useDefaultModels: false, modelRegistry: T.registry, models: { ...T.models, [globalThis.SN_CONST.ACTIONS.FILO_COMPATTAZIONE]: nome },
     });
   });
-  const nelMain = () => app.evaluate(async () => {
-    const s = await globalThis.SN_STORAGE.getSettings();
-    const base = globalThis.SN_FILO_CONTESTO.stimaToken(JSON.stringify(globalThis.SN_ACTION_TOOLS.definitions()) + globalThis.SN_CONST.PROMPTS.filoChatStatic()) + 4000;
-    const L = globalThis.SN_FILO_COMPATTAZIONE;
-    const l = L.limiti({ soglia: 70000, base, turno: 3000 });
-    const grezzo = Math.min(L.TURNI_GREZZI * 3000, Math.max(3000, l.grezzo));
-    const usd = (l.anticipo - base - grezzo + 4000) * 0.000001 + 600 * 0.000005;
-    return { chiave: !!(s.apiKeys && s.apiKeys.openrouter), cifra: `≈ ${Number(usd.toPrecision(2)).toLocaleString('it-IT', { maximumFractionDigits: 6 })} $` };
+  // Coi prezzi di listinoFinto.
+  const nelMain = () => app.evaluate(() => {
+    const t = globalThis.SN_FILO_COMPATTAZIONE.usoTipico();
+    const usd = t.prompt * 0.000001 + t.completion * 0.000005;
+    return `≈ ${Number(usd.toPrecision(2)).toLocaleString('it-IT', { maximumFractionDigits: 6 })} $`;
   });
   const leggi = async () => {
     // Ricaricate: una pagina già aperta si riusa, con la stima letta all'apertura.
