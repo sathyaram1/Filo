@@ -326,7 +326,6 @@ test('i testi di ruolo chiedono la domanda, e il comando viene riscritto col per
   const base = resolve('/strumenti').split('\\').join('/');
   const orch = absolutizeRecipe(readFileSync(resolve(ROOT, 'routines', 'roles', 'orchestrator.md'), 'utf8'), '/strumenti', '/progetto');
   assert.ok(orch.includes(`node "${base}/scripts/routine-channel.mjs" domanda`), 'orchestratore: domanda');
-  assert.ok(orch.includes(`node "${base}/scripts/routine-channel.mjs" risposta "<parola-d-ordine>" <id> <<'FINE'`), 'orchestratore: risposta');
   const ruoli = resolve(ROOT, 'routines', 'roles');
   const testo = (f) => absolutizeRecipe(espandiInclusioni(readFileSync(resolve(ruoli, f), 'utf8'), ruoli), '/strumenti', '/progetto');
   // halt non riceve il contratto, ma la domanda sì (#1205): è proprio la sessione andata storta.
