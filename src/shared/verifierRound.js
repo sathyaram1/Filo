@@ -1,5 +1,4 @@
-// Il giro di verifica, la parte PURA (#561). Il server la incorpora al deploy (bake-shared di filo-security): un
-// cambio qui arriva su main solo insieme a un lavoro server che ne porta il generato.
+// Il giro di verifica, la parte PURA (#561). Il server la incorpora alla pubblicazione (bake-shared).
 // La stessa copia la usano server, dispatch.mjs e verify-local.mjs: formato e lettore della critica, bilanci, consegna.
 
 (function (global) {
