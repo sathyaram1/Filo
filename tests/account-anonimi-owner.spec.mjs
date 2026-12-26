@@ -127,7 +127,7 @@ test('i numeri degli account anonimi e da dove nascono', async ({ app, openTab }
   await expect(riquadro(page, 'nati nel giorno prima del conto')).toHaveAttribute('title', /15\.700, 15\.650 nelle prove \(corse sul 60% del giorno\)/);
   const tasto = riga(page).getByRole('button', { name: 'Cancella 230.000 account' });
   await expect(tasto).toBeVisible();
-  await expect(tasto).toHaveAttribute('title', /senza portafoglio, mai tornati dopo la prima ora e nati prima del 1 nov\. Non si torna indietro\./);
+  await expect(tasto).toHaveAttribute('title', /senza posto, mai tornati dopo la prima ora e nati prima del 1 nov\. Non si torna indietro\./);
   expect(stato.chiamate.every((c) => c.op === 'stato')).toBe(true);
   await page.locator('#ownerAnonimiTitle').scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'tests/.shots/account-anonimi-chiaro.png' });
