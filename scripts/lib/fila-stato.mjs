@@ -23,6 +23,16 @@ export function righeQuanto(q) {
   return q.voce ? [`#${una(q.voce.numero)} ${testoVoce(q.voce) || 'senza posto'}.`, conti] : [conti];
 }
 
+/** I posti rimasti vuoti perché un giro del pacemaker accende al più tante sessioni per routine (#4034). PURA. */
+function righeTettoGiro(t, nowMs) {
+  if (!t || typeof t !== 'object') return [];
+  const n = (x) => (Number.isFinite(Number(x)) && x !== null && x !== '' ? String(Number(x)) : '-');
+  const voci = Object.entries(t.voci && typeof t.voci === 'object' ? t.voci : {}).map(([k, v]) => `${una(k)} ${n(v)}`);
+  const minuti = Number.isFinite(t.atMs) && nowMs >= t.atMs ? `${Math.floor((nowMs - t.atMs) / 60000)} min fa` : '-';
+  return [`Posti rimasti vuoti per il tetto del giro (${minuti}): ${n(t.vuoti)}; un giro accende al più ${n(t.tetto)} sessioni per routine, il resto parte al prossimo`
+    + `${voci.length ? `. Accensioni rimandate per voce: ${voci.join(', ')}` : ''}.`];
+}
+
 /** Le righe della fila: niente se il server non la manda (spenta e non chiesta). PURA. */
 export function righeFila(f, nowMs = Date.now()) {
   if (f === undefined) return [];
