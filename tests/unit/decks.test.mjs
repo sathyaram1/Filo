@@ -23,7 +23,7 @@ test('decks si registra su globalThis con la sua API', () => {
   }
 });
 
-test('newDeck: mazzo vuoto conforme allo schema §13.1', () => {
+test('newDeck: mazzo vuoto conforme allo schema', () => {
   const d = D.newDeck({ nome: '  Mono Blu  ' });
   assert.ok(d.id);
   assert.equal(d.nome, 'Mono Blu');
