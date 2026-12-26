@@ -69,3 +69,4 @@ riga e quando si applica; qui una riga nella sua sezione, stesso titolo e una fr
 - **[Le letture delegate girano su Haiku](patterns/le-letture-delegate-girano-su-haiku.md)** — Vanno al sotto-agente `lettore`; il giudizio resta a chi lo lancia.
 - **[Android si costruisce senza rete](patterns/android-si-costruisce-senza-rete.md)** — Va in rete solo il comando di preparazione; Gradle legge dal deposito locale.
 - **[La riflessione ha argomenti di testo e promesse nel codice](patterns/la-riflessione-ha-argomenti-di-testo-e-promesse-nel-codice.md)** — Un argomento è un file in `src/argomenti/`; avvio, permessi e spesa li tiene il codice.
+- **[Android: aree e contratti](patterns/android-aree-e-contratti.md)** — Un pezzo del telefono riempie la sua cartella; ciò che serve a due sta in `comune/`.
