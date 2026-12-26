@@ -58,4 +58,4 @@ riga, prove di un giro, prove che chiedono al sistema, letture delegate a Haiku.
 - [Il banco misura un passo senza compromessi](../patterns/il-banco-misura-un-passo-senza-compromessi.md): velocità e memoria si misurano con `npm run banco`; nessun numero peggiora oltre il rumore e almeno uno migliora.
 - [Il motore si tiene fra le ultime tre major di Electron](../patterns/il-motore-si-tiene-fra-le-ultime-tre-major-di-electron.md): controllo `tests/unit/electronSupportato.test.mjs`.
 - [Android esce in una release sua](../patterns/android-esce-in-una-release-sua.md): il numero non si alza a mano; cosa cambia si scrive in `android/novita.txt`.
-- [La prima richiesta si misura strumento per strumento](../patterns/la-prima-richiesta-si-misura-strumento-per-strumento.md): prima di potare i testi si pesa ogni pezzo.
+- Prima di potare i testi della prima richiesta si pesa ogni pezzo: `scripts/prima-richiesta.mjs`.
