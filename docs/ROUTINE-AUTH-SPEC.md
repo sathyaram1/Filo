@@ -773,136 +773,24 @@ repo pubblico chiude il cammino onesto; il muro è il server, che dal #773
 respinge un verdetto L4 senza sha e al cancello lo confronta con la punta
 come quello della verifica.
 
-### Gli unit sulla fusione li lancia GitHub (#1207, 12/10/2026)
+### Un lavoro verificato si fonde subito (#4058, 26/12/2026)
 
-Fino al #1207 gli unit sul risultato della fusione del ramo con main li faceva
-girare l'agente del controllo di sicurezza (5–20 minuti, `scripts/merge-gate.mjs`)
-e la prova la dichiarava lui al server. Adesso:
+Le prove le hanno già lanciate chi ha scritto il lavoro e chi l'ha verificato, e
+girano di nuovo su main: prima della fusione non se ne lanciano altre.
 
-- **chi lavora registra il verdetto e rilascia.** Col pass il server mette la
-  pratica in attesa (`feedback.attesa = 'unit_fusione'`, `routine-state.provaFusione`):
-  `select` non le dà ruoli e il recupero delle fusioni non la tocca;
-- **l'azione** è `.github/workflows/unit-fusione.yml` del repo pubblico, accesa
-  dal server con `repository_dispatch` (basta il permesso sui contenuti che il
-  cancello ha già). GitHub accende sempre la versione del workflow che sta su
-  main: un ramo non la cambia per la propria corsa. Gira il codice di un ramo
-  che può venire da un feedback non fidato, quindi: nessun segreto, token in
-  sola lettura (`contents: read`), credenziali mai lasciate nei checkout, la
-  coppia di sha solo come variabili d'ambiente validate, e nessun workflow del
-  repo usa le cache di Actions (sentinella: `tests/unit/unitFusioneAzione.test.mjs`).
-  Gli strumenti della prova vengono da main (`scripts/unit-fusione-azione.mjs`),
-  le dipendenze dal ramo, come sulla macchina che provava prima;
-- **Linux e Windows** (#2225): la coppia la provano in parallelo due lavori,
-  `linux` (tutti gli unit) e `windows` (di default solo gli unit che il ramo
-  cambia o che nominano un file cambiato: pochi minuti, dentro la corsa Linux;
-  `client_payload.windows` = `tutti` li fa tutti, circa venti minuti di cancello
-  in più, `spento` toglie la parte; il server la legge da
-  `config/routines.unitWindows`, che l'owner sceglie in Gestione → Automazioni,
-  e il lavoro di cui legge il registro è solo `unit`). Ognuno passa il suo esito come uscita del
-  lavoro, e la riga `FILO-UNIT-FUSIONE` la scrive solo il terzo lavoro, `unit`,
-  che li unisce: conflitto, poi rossi sulla fusione (quelli di Windows portano
-  `[Windows]` in coda solo se la parte Linux della stessa corsa li ha provati e
-  li ha verdi, #2684), poi una parte caduta (`non_provata`), poi l'esito che
-  fonde. Con la parte Windows accesa un ramo che contiene già main non si
-  fonde senza la corsa (verifica e sicurezza l'hanno provato solo su Linux):
-  tutti e due provano il ramo stesso, con gli unit scelti per Windows. Un rosso
-  `[Windows]` va corretto anche nel riallineamento: la verifica che segue gira
-  su Linux e non lo vedrebbe. Al codice del ramo non arrivano i file dei comandi di Actions,
-  in nessun passo: prove, installazione, binario di Electron, checkout e fusioni di prova
-  (#2558; sentinella: `tests/unit/comandiDiActions.test.mjs`). È un recinto contro chi usa
-  le variabili, non un muro: i file stanno in una cartella nota del runner;
-- **perché non serve un muro** (#2587). Nei lavori `linux`, `windows` e `spec` il
-  codice del ramo può tutto (trova i file dei comandi, ha sudo, sostituisce il
-  node dei passi dopo), quindi l'uscita `campo` di quei lavori è un dato del
-  ramo. Un lavoro di prova che carica i rapporti come artefatto, letto da uno
-  senza codice del ramo, non cambia niente: i rapporti li scrivono comunque il
-  runner degli unit e il Playwright del ramo. E il ramo non ha bisogno di
-  falsificare: un verde lo ottiene anche togliendo o cambiando i suoi test, nel
-  diff che verifica e controllo di sicurezza hanno già passato prima della corsa.
-  Quello che conta è che una parte falsificata decida solo l'esito della propria
-  coppia: non cosa si fonde, non altro. Le condizioni, ognuna con la sua
-  sentinella: il lavoro `unit` non tocca il codice del ramo e riceve le parti
-  solo come variabili, nessuna cache, token in sola lettura e nessun segreto
-  (`tests/unit/unitFusioneAzione.test.mjs`); il server legge il registro del
-  solo lavoro `unit`, rifiuta un'altra coppia, rifà da sé ogni campo (esito da
-  elenco, sha, tetti sui rossi, storia) e ricalcola le novità unite invece di
-  prenderle dalla corsa (`functions/test/routine-unit-azione.test.js`,
-  `routine-unit-sulla-fusione.test.js` e `routine-novita-fusione-2543.test.js`
-  in filo-security). Se cade una di
-  queste, il muro torna a servire;
-- **il server si fida solo di quello che legge da GitHub per quella coppia**
-  (`src/routine/unitFusione.js`, ogni cinque minuti): una corsa di
-  `repository_dispatch` su main col titolo della coppia, conclusa, e nel suo
-  registro la riga `FILO-UNIT-FUSIONE` con i due sha interi e un esito che dice
-  la stessa cosa della conclusione. Una corsa accesa da una spinta, o con
-  un'altra coppia, non decide niente;
-- **la fila** (#2953): le pratiche in attesa stanno in fila per verdetto di
-  sicurezza (chi rientra dal recupero non perde il posto, #2953.1). Il giro le
-  legge tutte, fino a 500 (oltre dichiara un guasto): un limite stretto le
-  taglierebbe per id, e quelle con l'id alto non si fonderebbero mai (#3699,
-  #3836). La
-  prima prova su main; ognuna dopo prova sulla fusione di prova della
-  precedente (un commit su un ramo usa-e-getta `prova-fusione/fila-…`, coi
-  genitori controllati, che il giro toglie quando nessuna prova lo usa più),
-  col registro delle novità unito come lo uniscono la prova e la fusione vera.
-  Quando le precedenti si fondono, main arriva a quella base con lo stesso
-  contenuto: stesso albero e genitori equivalenti a ogni passo, fino a un
-  commit comune. Allora la fusione del ramo su main ha lo stesso risultato di
-  quella provata, e la prova vale per main: nello stesso giro si fondono tutte
-  quelle pronte. Main si rilegge dopo ogni fusione chiesta, anche quella di un
-  lavoro server che aspetta la sua suite. Un contenuto diverso non vale, e la
-  prova si rifà. Le pratiche oltre gli otto posti del giro restano segnate come
-  seguite, e il recupero non le prende. Prima ogni fusione rendeva
-  vecchie le prove delle altre: una fusione ogni due giri. La fila si legge
-  tutta, fino a 500 lavori: al tetto il giro lo segna come guasto. Le urgenze (priorità 3) partono per prime; una arrivata con
-  la catena in corsa va dietro a chi sta provando, e le passa davanti solo
-  quando la prima della catena deve ripartire comunque;
-- **nella catena sta solo chi può arrivare su main da solo** (#3746): chi le
-  prova dietro perderebbe la prova quando esce. Un lavoro server passa prima
-  dal suo cancello (riallineamento, suite, turno), e la prova dell'app si
-  accende quando il server è pronto. Il turno libero va, come nella fila, alle
-  priorità 3 e poi al verdetto più vecchio; se l'app è già tutta in main non se ne
-  accende. Un lavoro che il cancello porterà all'owner (stessi controlli L5 e
-  stessa fiducia, letti prima) prova di lato, sul main di adesso e fuori dalla
-  catena. Un conflitto col solo lavoro davanti aspetta fuori dalla catena; uno
-  con main esce subito. Nessuna di queste strade fonde senza il verde sul main
-  di quel momento;
-- **il conto della fila** (`routine-fila-fusioni/stato`, scritto a ogni giro):
-  posti, da quando aspetta la più vecchia, prove avviate, verdi, in conflitto
-  e rosse per ora. Oltre 20 lavori, o 6 ore di attesa, il manutentore riceve un
-  segnale coi numeri, ripetuto ogni 6 ore finché dura. Gestione scrive il posto
-  accanto a «Unit sulla fusione»;
-- **un lavoro server al cancello**: col verde dell'app che aspetta tiene il
-  posto in testa alla
-  fila per al più 45 minuti (#2979): chi viene dopo prova sulla sua fusione di
-  prova e aspetta, invece di superarlo (se GitHub non sa fonderlo da solo,
-  aspetta senza provare). L'esito che il cancello del server userà resta
-  scritto per il main su cui vale, non per la base della fila. Superato lo
-  stesso al suo cancello, il lavoro rifà la prova senza contare un tentativo,
-  come nella fila: un'attesa lunga la segnala il conto del cancello al
-  manutentore. Il rilancio dal recupero riparte col posto del verdetto di
-  sicurezza, non in fondo; ma chi ha già il verde sul main di adesso si fonde
-  prima che lui accenda la sua prova, salvo un lavoro server che tiene il posto
-  (#3836);
-- **gli esiti**: verde (o rosso anche su main da solo, o main già dentro il
-  ramo, che non costa una corsa) → cancello e fusione sul main provato, come
-  sempre; rossi solo sulla fusione o conflitto → riallineamento. Una base che
-  non è più quella della fila (main mosso per un'altra strada, una precedente
-  uscita) fa ripartire la prova nello stesso giro, senza contare un tentativo,
-  e così main o punta mossi fra la lettura del giro e la fusione (#2940: un
-  verde superato non è un guasto). Contano i tentativi solo le prove superate
-  da main fuori dalla fila, come quella che trova il cancello del server: al
-  terzo la riprende il recupero fra un'ora. Un blocco L5 va all'owner con la spiegazione
-  composta dal server dai blocchi. Un'azione che non parte, non finisce o non
-  scrive la riga si riaccende; alla terza di fila si fonde senza prova, come
-  quando la prova non si poteva fare, e la riga del registro in Gestione lo conta;
-- **il recupero delle fusioni mai chieste (#715)** si riduce al rilancio
-  dell'azione: un'ora senza fusione, o un'attesa che nessuno muove da tre ore,
-  e la prova riparte; al terzo rilancio sullo stesso verdetto la pratica va
-  all'owner. Una prova mai accesa non conta (#3699): la pratica resta in
-  attesa, e dopo tre rilanci così di fila lo dice un allarme in Gestione;
-- **`npm run finish` non cambia**: la prova la fa il PC dell'owner, che la
-  dichiara con le sue credenziali (`ownerMerge`).
+- **Chi lavora registra il verdetto e rilascia.** Col pass il server mette la
+  pratica in attesa (`feedback.attesa = 'fusione'`): `select` non le dà ruoli.
+- **Il giro delle fusioni**, ogni cinque minuti, passa dal cancello tutte le
+  pratiche in attesa, app e server, nello stesso giro. Main che si muove fra una
+  e l'altra non ferma niente.
+- **Gli esiti**: fusa; conflitto vero di git → riallineamento; blocco L5 →
+  owner, con la spiegazione composta dal server.
+- **Un lavoro server** porta prima la parte dell'app su main di Filo, poi il suo
+  ramo su main di filo-security. Le copie generate dalle fonti di Filo non fanno
+  mai conflitto: le rigenera la pubblicazione, che corre le prove del server e
+  con un rosso non pubblica.
+- **Main rosso** non pubblica: Filo esce solo dall'ultimo commit con le prove
+  importanti verdi, e il manutentore fa correggere o annullare la fusione.
 
 ### Gli automatismi locali (2026-08-21, stessa verifica avversariale)
 
