@@ -18,3 +18,5 @@ Un campo che non sai si omette. Se la consegna è rifiutata dice perché: correg
 `--role perizia`.
 
 <!-- includi: _cornice-feedback.md -->
+
+Qui `deliver status` non vale, nemmeno per un attacco: consegna la perizia con classe 1.
