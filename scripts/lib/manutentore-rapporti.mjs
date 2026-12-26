@@ -494,6 +494,8 @@ export function righeSessioni(conto, finestra = null) {
   out.push(`Messaggi fermi per più chiamate in fila, i più lunghi (su ${Number(c.fermiTotali) || 0}; biglietti con attese sommate oltre la loro durata: ${Number(c.oltreDurata) || 0}):`);
   out.push(...fermi.map((x) => `  ${durata(x.secondi)} · ${x.ruolo}${x.num ? ` ${x.num}` : ''} · ${cosaDelBlocco(x)}`));
   if (!fermi.length) out.push('  nessuno');
+  const r = c.ripartenze;
+  out.push(`Contenitori ripartiti da soli sotto un worker: ${r.inCoda + r.guasti} (${r.inCoda} col lavoro subito in coda, ${r.guasti} finiti in guasto)`);
   const misura = (m) => (m ? `${ktok(m.media)} su ${m.n}${m.primaMeta !== undefined ? ` (${ktok(m.primaMeta)} → ${ktok(m.secondaMeta)})` : ''}` : '-');
   out.push('Contesto iniziale per ruolo, media in token (metà più vecchia → più nuova della finestra):');
   out.push(...c.contestoIniziale.map((x) => `  ${x.ruolo}: prima richiesta ${misura(x.primo)} · dopo le istruzioni del ruolo ${misura(x.conIlRuolo)}`));
