@@ -33,7 +33,9 @@ export function cambiatiPerLaScelta({ base, marker, root }) {
     const perche = arrivati.ok ? `non riesco a confrontarlo con questa punta (${risolti.errore})` : 'qui non c\'è';
     return { changed, nota: `Giro di riallineamento, ma il commit verificato ${dal.slice(0, 8)} ${perche}: scelgo gli spec solo dal ramo contro main, e i file del lavoro risolti col lato di main restano scoperti.` };
   }
-  const daRiprovare = [...new Set([...risolti.file, ...risolti.conflitti])].sort();
+  // Sulla stessa base del lavoro verificato nessuno ha portato main: un conflitto col main di adesso è arrivato dopo.
+  const conflitti = risolti.basi.prima === risolti.basi.dopo ? [] : risolti.conflitti;
+  const daRiprovare = [...new Set([...risolti.file, ...conflitti])].sort();
   const resto = righe(arrivati).filter((f) => !daRiprovare.includes(f)).length;
   const lavoro = changed.filter((f) => !daRiprovare.includes(f)).length;
   return {
