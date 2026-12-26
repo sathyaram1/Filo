@@ -241,9 +241,14 @@
   // Un giro: legge quello che c'è, apre i «mostra altri», scorre. Lo stato resta nella pagina fra un giro e l'altro.
   function passo(doc, stato) {
     const s = stato;
-    if (!s.commenti) Object.assign(s, { commenti: [], righe: new Set(), caratteri: 0, premuti: new Map(), ultimo: null, oltre: 0, totale: '' });
+    if (!s.commenti) {
+      Object.assign(s, {
+        commenti: [], righe: new Set(), caratteri: 0, premuti: new Map(), aperte: new Set(), pagine: new Set(), ultimo: null, oltre: 0, totale: '',
+      });
+    }
     let ultimo = null;
-    const letto = Leggi().leggi(doc, { tetto: MAX_CARATTERI_PAGINA * 4, massimo: MAX_COMMENTI, suNodo: (el) => { ultimo = el; } }) || { commenti: [] };
+    const nodi = new Set();
+    const letto = Leggi().leggi(doc, { ...LETTURA, suNodo: (el) => { ultimo = el; nodi.add(el); } }) || { commenti: [] };
     const u = unisci(s.commenti, letto.commenti);
     s.commenti = u.commenti.slice(0, MAX_COMMENTI);
     s.totale = letto.totale || s.totale;
