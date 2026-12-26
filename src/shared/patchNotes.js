@@ -21,6 +21,7 @@
         { testo: 'Su Windows un dispositivo Bluetooth che il computer non riesce a raggiungere non ferma più la ricerca degli altri: cuffie e casse appena accese tornano fra quelle in vista.', segnalazione: [2395, 2396] },
         { testo: 'Nell\'app Bluetooth della home, a Bluetooth spento «Cerca altri dispositivi» non compare più a vuoto: quando lo riaccendi, la ricerca dei nuovi parte da sola.', segnalazione: [2395, 2396] },
         { testo: 'Se chiedi a Filo di estrarre un archivio direttamente nella tua cartella personale, ora ti chiede di scrivere «conferma» prima di farlo.', segnalazione: 3461 },
+        { testo: 'In chat, se nella stessa frase chiedi un comando e un\'altra cosa a parole, come «metti il tema scuro e consigliami un film», Filo fa tutte e due. Prima cambiava il tema e si fermava lì.', segnalazione: 2371 },
       ],
     },
     {
