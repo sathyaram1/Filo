@@ -417,12 +417,11 @@ ambiente da avvelenare.
 
 Da oggi la fusione è una consegna del canale come le altre. **Dal #1207
 (decisione dell'owner del 12/10/2026) non la chiede più nessuno**: col pass
-della verifica e del controllo di sicurezza registrati il server accende da sé
-l'azione degli unit sulla fusione e, con l'esito letto da GitHub, fa i passi qui
-sotto (sezione «Gli unit sulla fusione li lancia GitHub»). `routineMerge` resta
+della verifica e del controllo di sicurezza registrati il server fa da sé i passi
+qui sotto (sezione «Un lavoro verificato si fonde subito»). `routineMerge` resta
 per gli strumenti di prima: controlla biglietto, ruolo, ramo e verdetti come
-sempre, non fonde e passa la pratica all'azione (`result: 'server'`,
-`esito: 'attesa_unit'`).
+sempre, non fonde e passa la pratica al giro delle fusioni (`result: 'server'`,
+`esito: 'attesa_server'`).
 
 - **La fusione** (fino al #1207 `routineMerge` `{ ticket, branch }`, chiesta
   dal controllo di sicurezza a verdetto registrato). Il server, in ordine e fail-closed:
