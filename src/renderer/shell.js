@@ -654,7 +654,7 @@
     tabsEl.addEventListener('contextmenu', nascondi, true);
     window.addEventListener('blur', nascondi);
     window.addEventListener('resize', nascondi);
-    return { nascondi, ridisegnata, aperta: () => aperta };
+    return { nascondi, ridisegnata, tema, aperta: () => aperta };
   })();
 
   function activeTab() {
@@ -664,7 +664,7 @@
   // Trascinamento a mouse event, non col drag HTML5: quello è inaffidabile sopra le WebContentsView e Playwright non
   // lo prova. La linguetta segue il puntatore con un transform e i nodi non si spostano fino al rilascio; fuori dalla
   // fila la scheda va a chi sta sotto il puntatore (una chat di Filo, un campo di testo), via main (#2084).
-  let drag = null; // { id, el, startX, startY, moved, posti, da, a, fuori, pointerId }
+  let drag = null; // { id, el, startX, startY, moved, posti, da, a, fuori, aspetto, pointerId }
   // Il clic da ignorare è solo quello del gesto che ha trascinato: tenuto oltre, mangiava il clic dopo sulla
   // stessa scheda quando il rilascio non era caduto su di lei (portata fuori, Esc, finestra lasciata) (#2382).
   let clicZittito = null; // { id, gesto }
@@ -716,6 +716,14 @@
     drag.da = Math.max(0, nodi.indexOf(drag.el));
     drag.a = drag.da;
     drag.moved = true;
+    // Prima della classe `dragging`: la copia sotto il puntatore ha l'aspetto della linguetta in fila (#2091.1).
+    const cs = getComputedStyle(drag.el);
+    drag.aspetto = {
+      titolo: drag.el.querySelector('.title').textContent,
+      tema: { ...ANTEPRIMA.tema(), '--linguetta-fondo': cs.backgroundColor, '--linguetta-inchiostro': cs.color },
+    };
+    // Con l'anteprima spenta la finestra che la disegna non è ancora nata.
+    try { api.anteprima && api.anteprima.prepara(); } catch (_) {}
     drag.el.classList.add('dragging');
     tabsEl.classList.add('riordino');
     document.documentElement.classList.add('trascina-scheda');
@@ -728,7 +736,7 @@
   let fuoriInAttesa = null;
   function mandaFuori(fase, x, y) {
     if (!api.schedaFuori || !drag) return;
-    const dati = { fase, id: drag.id, x: Math.round(x), y: Math.round(y) };
+    const dati = { fase, id: drag.id, x: Math.round(x), y: Math.round(y), aspetto: drag.aspetto };
     if (fase !== 'sopra') { fuoriInAttesa = null; try { api.schedaFuori(dati); } catch (_) {} return; }
     const giaInCoda = !!fuoriInAttesa;
     fuoriInAttesa = dati;
@@ -2307,6 +2315,8 @@
 
   api.tabs.onUpdate((snap) => {
     state = FILA.prendi(snap);
+    // La scheda portata si è chiusa (da sé, o con la scorciatoia): non c'è più niente da portare.
+    if (drag && drag.moved && !state.tabs.some((t) => t.id === drag.id)) annullaTrascinamento();
     render();
   });
   api.tabs.snapshot().then((snap) => { state = FILA.prendi(snap); render(); });
