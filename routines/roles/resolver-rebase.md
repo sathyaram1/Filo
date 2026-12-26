@@ -62,9 +62,7 @@ che lo leggono nominano. Se lo strumento non lo trovi, consegna con `--motivo
    strumento non contano: non cambiano niente oltre al blocco in cui stanno.
 3. Lancia in sottofondo `npm run test:unit` e gli spec delle aree in conflitto. Un rosso nato
    da come hai risolto un conflitto lo sistemi lì, nelle righe del conflitto;
-   ogni altro rosso, compresi quelli elencati dal server, resta com'è e va nel
-   report, e un unit rosso del ramo fa il motivo «prove rosse» anche se la
-   critica parlava solo di conflitti. La cartella delle prove dei giri non la
+   ogni altro rosso resta com'è e va nel report. La cartella delle prove dei giri non la
    rilanciare per intero — la corre chi verifica, subito dopo di te, ed è
    l'unica corsa del giro; lancia la singola prova che copre il punto in
    conflitto, col percorso relativo alla radice del repo e le barre normali (in
