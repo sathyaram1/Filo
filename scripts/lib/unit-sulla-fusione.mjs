@@ -168,17 +168,14 @@ export function testoElenchi(elenchi) {
 export function testoProva(prova) {
   const p = prova || {};
   const m = String(p.mainSha || '').slice(0, 8);
-  const quali = Number.isInteger(p.toccati) ? `toccati dal ramo (${p.toccati} file) ` : '';
   const dove = p.contenuto ? `sul ramo, che contiene già main ${m}` : `sulla fusione con main ${m}`;
-  if (p.saltata) return `▸ Unit sulla fusione: non provati (${p.motivo}). Il server lo registra.`;
+  if (p.saltata) return `▸ Unit sulla fusione: non provati (${p.motivo}).`;
   if (p.errore) return `▸ Unit sulla fusione: prova non riuscita (${p.errore}).`;
   switch (p.esito) {
-    case 'main_contenuto': return `▸ Unit sulla fusione: il ramo contiene già main (${m}), il risultato è il ramo stesso.`;
     case 'verde': {
       const ins = Array.isArray(p.instabili) ? p.instabili : [];
-      if (p.toccati === 0) return `▸ Unit ${dove}: il ramo non tocca nessun file di unit né file che nominano, niente da provare.`;
-      if (!ins.length) return `▸ Unit ${quali}${dove}: verdi.`;
-      return [`▸ Unit ${quali}${dove}: verdi. Rossi al primo giro, verdi da soli e rifacendo la suite intera, quindi instabili e non ${p.contenuto ? 'del ramo' : 'della fusione'}:`,
+      if (!ins.length) return `▸ Unit ${dove}: verdi.`;
+      return [`▸ Unit ${dove}: verdi. Rossi al primo giro, verdi da soli e rifacendo la suite intera, quindi instabili e non ${p.contenuto ? 'del ramo' : 'della fusione'}:`,
         ...ins.map((r) => `    ~ ${r}`)].join('\n');
     }
     case 'conflitto': return `▸ Unit sulla fusione con main ${m}: non provati, la fusione va in conflitto${p.file && p.file.length ? ` su ${p.file.join(', ')}` : ''}.`;
