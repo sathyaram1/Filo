@@ -14,6 +14,7 @@ import { FASI as FASI_MIGRAZIONE, USO_FILA } from './fila-migrazione.mjs';
 import { leggiIndice, leggiSchede, leggiNonFidati, fileProbabiliDi } from '../schede.mjs';
 import { righeAttese } from './stato-attese.mjs';
 import { giorniInterventi, righeCosti, righeFermi, righeInterventi } from './manutentore-fermi-costi.mjs';
+import { rigaCorsia } from './manutentore-fusioni.mjs';
 import { righePosti } from './manutentore-posti.mjs';
 import { USO_MODELLI, comandoModelli } from './manutentoreModelli.mjs';
 import { USO_COMPITO, richiestaCompito, rigaCompito } from './manutentore-compito.mjs';
@@ -147,6 +148,7 @@ export const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <bigliet
   posti                                    (posti, lista d'attesa, credito Anthropic, freno comune, soglie della settimana)
   l5 | l5 approva <id> | l4 | l4 salta <N> <sha> | l4 rimanda <N> <sha> -   (L5 e controllo bocciato: solo lavori fidati a catena pulita)
   bilanci [--cap3 N] [--cap2 N] [--cap1 N] [--tetto N] | passa <N> [perché]   (giri finiti: fallo passare con un figlio)
+  corsia <N> | corsia togli                (fusioni ferme: #N, fidato e coi controlli passati, davanti nella fila delle fusioni; uno alla volta)
   transizione [--applica]                  (solo l'owner: le priorità 2 scendono a 1; senza --applica conta e basta)
 ${USO_MODELLI}`;
 
@@ -764,6 +766,14 @@ export const COMANDI = Object.freeze({
       const testo = senzaOpzioni(argv.slice(2)).join(' ').trim();
       const r = await chiama(cred, 'passa', { numero: numeroDi(arg), ...(testo ? { testo } : {}) });
       return esito(r, (x) => `#${x.numero} passa al controllo di sicurezza${x.figli && x.figli.length ? `; quello che resta va in ${x.figli.join(', ')}` : ''}.`);
+    },
+  },
+  corsia: {
+    valida: ([, a]) => (a === 'togli' ? '' : num(a, 'corsia')),
+    async esegui({ arg, cred }) {
+      const togli = arg === 'togli';
+      const r = await chiama(cred, togli ? 'corsia.togli' : 'corsia', togli ? {} : { numero: numeroDi(arg) });
+      return esito(r, (x) => rigaCorsia(x, togli));
     },
   },
   quanto: {

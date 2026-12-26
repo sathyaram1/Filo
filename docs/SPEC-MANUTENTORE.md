@@ -168,8 +168,8 @@ giorno. Si accende:
 
 - a un **battito** ogni due ore al massimo, per guardare biglietti, guasti,
   deploy, suite, domande di processo;
-- a una **sveglia del server** al segnale, senza aspettare il battito: guasto
-  dichiarato, deploy del server rosso, suite rossa su main, accensione nata
+- a una **sveglia del server** al segnale, senza aspettare il battito: fusioni
+  ferme, guasto dichiarato, deploy del server rosso, suite rossa su main, accensione nata
   morta, domanda di processo di un worker, richiesta dell'owner dalla chat,
   richiesta L5 o controllo bocciato su un lavoro fidato a catena pulita;
 - **quando segue un problema**, più spesso: chiede lui al server la prossima
@@ -180,8 +180,18 @@ giorno. Si accende:
   segnale aspetta mezz'ora dal più vecchio non letto, così quelli vicini fanno
   un'accensione sola; una sessione viva li legge in `stato`.
 
+**Le fusioni scorrono è il primo numero** (24/12/2026, #3843). Lavori pronti e
+nessuna fusione sull'app da un'ora, o sul server da tre, e il server lo sveglia
+subito e ogni ora finché dura; dopo due ore apre un allarme in Gestione, che si
+chiude da solo alla prima fusione. Le quattro soglie sono in `config/routines`,
+`fusioniFerme` (`appMin`, `serverMin`, `allarmeMin`, `ripetiMin`, in minuti).
+Da ferme il manutentore fa solo quello: prova la causa e indica un lavoro alla
+volta per la **corsia di sblocco** (`corsia <N>`), solo fidato e già oltre
+verifica e controllo di sicurezza. La corsia cambia il posto in fila, mai i
+controlli; scade dopo un giorno, e il server la scrive nel recap.
+
 **I fermi sull'owner sono un problema suo** (#3116). Il server conta i lavori
-fermi sull'owner per tipo ed età (prima riga dello stato e del recap) e lo
+fermi sull'owner per tipo ed età (seconda riga dello stato, prima del recap) e lo
 sveglia per ogni cosa nuova; lui chiede per ognuno se serve davvero l'owner, e
 se no apre il feedback che toglie quel tipo di attesa. Ogni rinuncia (uno
 strumento negato, un dato mancante) è un guasto da dire e correggere, non un
@@ -347,7 +357,9 @@ sullo stesso guasto e ne dichiarerebbe un altro. Lo accendono solo:
 - l'**interruttore** del manutentore (o quello delle routine) che l'owner
   riporta da spento ad acceso, di solito dopo aver scelto «spegnilo» e
   sistemato l'ambiente: vale come «lascialo riprovare», che scrive la stessa
-  impostazione.
+  impostazione;
+- il segnale delle **fusioni ferme** (#3843), subito e ogni ora finché durano:
+  da ferme non arriva su main nemmeno la correzione del suo guasto.
 
 I segnali non letti restano per la prima sessione chiusa bene.
 

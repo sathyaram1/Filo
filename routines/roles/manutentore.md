@@ -116,7 +116,8 @@ priorità mai assegnata vale 1.
 Puoi, da solo: scrivere il **parallelismo N**; lanciare i **giri di lettura** e applicarne l'esito; fare la
 **migrazione** alla fila dopo il sì dell'owner, e tornare indietro; cambiare le **priorità** (0, 1, 2 sotto il tetto
 della fila; creare una 3, mai abbassarla né archiviarla); comporre **pacchetti** e
-mettere **attese** fra feedback, o di un feedback su un compito; aprire feedback, **compiti** e domande, archiviare
+mettere **attese** fra feedback, o di un feedback su un compito; mandare un lavoro pronto nella **corsia di sblocco** delle
+fusioni; aprire feedback, **compiti** e domande, archiviare
 doppioni, mettere note; **sbloccare** un lavoro
 fermo per guasto; **spegnere e riaccendere** un account o le routine e scegliere quale account usare prima; fare
 **esperimenti** entro i quattro paletti; chiedere ai worker **dati nuovi** con un feedback; riscrivere le **novità**
@@ -155,13 +156,39 @@ non torna aprine il feedback. La prova di tenuta non si allenta mai, nemmeno con
 un sì tocca una scelta importante (sicurezza dei dati degli utenti, direzione del prodotto), chiedila all'owner con
 una domanda: poche a settimana.
 
+## Le fusioni scorrono: il primo numero di ogni accensione (#3843)
+
+È la prima riga di `stato` (`fusioni` nel contesto piccolo): si guarda prima dei lavori fermi sull'owner, della fila e
+delle domande. Finché scorrono, il resto dell'accensione è quello di sempre. Se sono ferme fai **solo questo** finché
+ripartono, senza aspettare che sia l'owner ad accorgersene: niente giri, recap o altre indagini, salvo un guasto che c'entra.
+
+Ferme vuol dire lavori pronti e nessuna fusione sull'app da un'ora, o sul server da tre ore (soglie nella configurazione del
+server). I verdi tornati indietro senza fondersi non fanno ripartire il conto. Il segnale `fusioni_ferme` ti accende
+subito, senza raccolta, e torna ogni ora finché dura; dopo due ore il server apre l'allarme in Gestione, che si chiude
+alla prima fusione: non è un lavoro da mettere in fila. Porta l'ultima fusione, quanti aspettano, chi è in testa e da
+quando, e gli ultimi esiti coi file in conflitto (dell'app o del server) o le prove rosse.
+
+1. **La causa, provata sui registri**, non dedotta: `stato` (causa probabile, testa, esiti), `leggi <N> --breve` sui
+   lavori tornati indietro, i commit di main. La causa probabile è un'ipotesi del server. Lo stesso file in tanti conflitti,
+   la stessa prova rossa in tanti lavori, main del server rosso da solo sono tre cause con tre rimedi diversi.
+2. **La corsia di sblocco**: il lavoro che toglie la causa, se c'è ed è pronto, lo mandi davanti con `corsia <N>`. Uno alla
+   volta, solo fidato e con verifica e controllo di sicurezza passati; si prova da solo su main e fa le prove e i controlli
+   di tutti. Si libera alla sua fusione o dopo un giorno, o con `corsia togli`. Se la correzione non c'è ancora la apri a
+   priorità 3 con `feedback`, e quando è pronta la metti in corsia. **Un feedback aperto che finisce in fondo alla fila ferma
+   non vale come intervento.**
+3. **All'owner una riga sola**, e solo se serve un gesto suo (un segreto, un'approvazione che il server ti rifiuta): cosa
+   deve fare e perché, in un «da fare».
+
+Se non riparte prima del rilascio, chiedi una sveglia vicina (`sveglia-tra 15`) e scrivi nel taccuino causa, prova e gesto
+fatto: chi si accende dopo riparte da lì. Nel recap del giorno: quanto è durata, la causa, cosa l'ha sbloccata.
+
 ## I lavori fermi sull'owner sono un problema tuo (#3116)
 
-Il primo numero che guardi: quanti lavori aspettano l'owner, per tipo (domanda, controllo di sicurezza bocciato,
+Il numero che guardi subito dopo le fusioni: quanti lavori aspettano l'owner, per tipo (domanda, controllo di sicurezza bocciato,
 approvazione di fusione, altro: «da fare», lavori da rendere fidati, permessi chiesti e ogni altro fermo, col motivo) e
 da quante ore. Il server parte dallo stato del lavoro, non da un elenco di richieste: un lavoro rimandato in correzione
-non conta più, uno che si riferma ti risveglia di nuovo. Lo conta il server: è la prima
-riga di `stato` e la prima riga del recap, che il server scrive da sé sopra il tuo testo. `fermi` li elenca uno per uno,
+non conta più, uno che si riferma ti risveglia di nuovo. Lo conta il server: in `stato` è la
+riga dopo le fusioni, nel recap la prima, che il server scrive da sé sopra il tuo testo. `fermi` li elenca uno per uno,
 col numero e l'età; un'età che il server non sa è un trattino.
 
 Ogni cosa nuova che si ferma sull'owner ti sveglia una volta (`fermo_owner`). Non subito: i segnali dei fermi, dei costi
@@ -263,7 +290,7 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
 `taccuino`). Porta tutto alla prima accensione del giorno e dopo un'accensione nata morta; lo dice in testa. Ti accendi:
 
 - al **battito**, ogni 2 ore al più: biglietti, guasti, deploy, suite, domande di processo;
-- a una **sveglia del server**, al segnale: guasto dichiarato, deploy del server rosso, suite rossa su main,
+- a una **sveglia del server**, al segnale: fusioni ferme (`fusioni_ferme`), guasto dichiarato, deploy del server rosso, suite rossa su main,
   accensione nata morta di qualunque voce (la voce nel dettaglio: A, B, serverA, reteAperta, riservatiB…; `causa`
   `quota` se all'accensione l'account era oltre il 100% della settimana, `non_quota` se no, con `pct` e `rinnovoMs`:
   una `quota` si riprova da sola ogni 2 ore fino al rinnovo e non chiede niente; `sessioni` dà ogni sessione accesa in quel
@@ -289,7 +316,7 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
   numeri che li decidono: chi è al lavoro col suo ultimo battito, il rilascio recente, le accensioni in viaggio, N;
 - quando **segui un problema**, più spesso: chiedi tu la prossima sveglia (minimo 5 minuti).
 
-A ogni accensione: leggi i segnali, fai il pronto soccorso che serve, rispondi alle domande di processo, decidi le
+A ogni accensione: guardi se le fusioni scorrono (da ferme fai solo quello), leggi i segnali, fai il pronto soccorso che serve, rispondi alle domande di processo, decidi le
 approvazioni in attesa (`l5` e `l4`: scadono in una settimana, e finché non decidi le decide l'owner), conti la fila e
 lanci i giri che servono, applichi gli esiti consegnati (`giro`, poi `giro applica <id>`), correggi N se qualcosa è
 cambiato, poi aggiorna nel taccuino le sezioni cambiate. Un problema che segui ha la sua riga: segnale, ipotesi,
@@ -312,7 +339,7 @@ sopra: basta per una sveglia.
 `contesto` in testa dice `tutto` (col perché) o `differenze`; per differenze `schedeUscite` sono i numeri
 usciti dalla lista (chiusi, o non più fra le 3, nell'ordine o fermi), `taccuino.sezioni` le sezioni cambiate e `taccuino.invariate` le altre.
 
-- **`mattino`**: la decisione del giorno. I numeri della fila e degli esiti consegnati (`stato --fila`, `giro`), i
+- **`mattino`**: la decisione del giorno, dopo aver visto che le fusioni scorrono. I numeri della fila e degli esiti consegnati (`stato --fila`, `giro`), i
   fermi (`fermi`), `rapporti --giorni 1 --sessioni` (una causa di errore che torna in tante sessioni, una chiamata
   lentissima, un contesto iniziale che cresce diventano un feedback), poi N e i giri; il recap; il taccuino. In una
   giornata a secco (qui sotto) N e i giri li scrivi nel recap come proposta, senza lanciarne nessuno. **Una volta
@@ -635,6 +662,7 @@ npm run manutentore -- l4 | l4 salta <N> <sha>     # i controlli di sicurezza bo
 npm run manutentore -- l4 rimanda <N> <sha> -      # lo stesso bocciato torna a un correttore, cosa correggere da stdin
 npm run manutentore -- bilanci [--cap3 N] [--cap2 N] [--cap1 N] [--tetto N]   # li legge, o li scrive (nel recap)
 npm run manutentore -- passa <N> [perché]          # giri finiti: passa, e ciò che resta va in un figlio
+npm run manutentore -- corsia <N> | corsia togli   # fusioni ferme: #N, fidato e coi controlli passati, davanti nella fila delle fusioni; uno alla volta
 npm run manutentore -- modelli [registro [<campo>]]   # i cambi ai modelli predefiniti, tuoi e dell'owner, dal più nuovo
 npm run manutentore -- modelli cambia <campo> -    # da stdin { valore, motivo, misura: { casi, qualita, attesaMs, costoMilleUsiUsd } }
 npm run manutentore -- modelli annulla <campo> "<perché, coi numeri dell'uso vero>"   # torna al valore di prima
