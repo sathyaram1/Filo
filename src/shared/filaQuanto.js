@@ -57,7 +57,7 @@
       if (typeof v.su === 'string' && v.su.trim()) voce.su = una(v.su).slice(0, 200);
       voci[id] = voce;
     }
-    return { accesa: true, voci, ...fusioniPulite(r.fusioni) };
+    return { accesa: true, voci };
   }
 
   const NUM_RE = /^\d{1,7}(\.\d{1,4})?$/;
