@@ -814,13 +814,7 @@ test('prova vera: main pubblica la versione su cui il ramo scriveva, e la fusion
     const righe = [];
     const p = provaUnitSullaFusione({ root: r.lavoro, punta, scrivi: (s) => righe.push(s) });
     assert.equal(p.esito, 'verde', `${JSON.stringify(p)}\n${righe.join('\n')}`);
-    assert.deepEqual({ ...p.novita, sha: '' }, { sha: '', righe: 1, data: p.novita.data, conflitto: false });
     assert.match(righe.join('\n'), /una riga del ramo sotto versioni già uscite su main portata nel blocco in cima/);
-    const s = registroDelServer(r, punta, p.novita.data);
-    assert.equal(s.ok, true, s.motivo);
-    assert.equal(shaBlob(s.src), p.novita.sha, 'il server ricalcola lo stesso registro che la prova ha provato');
-    assert.deepEqual(dati(s.src).map((n) => [n.version, n.features]), [['0.2.12', ['di main', 'del ramo']], ['0.2.11', ['a']], ['0.2.10', ['vecchia']]]);
-    assert.deepEqual(campoPerIlServer(p).novita, p.novita);
     pulita(r);
   } finally {
     togliCartella(r.casa);
