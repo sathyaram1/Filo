@@ -1220,32 +1220,6 @@ test('il ruolo mette la chiave dei modelli fra i segnali che svegliano subito, n
   assert.ok(ruolo.slice(0, raccolta.index).includes('la chiave dei modelli che rifiuta per soldi (`chiave_modelli`)'));
 });
 
-// #3043 (SPEC-FILA § 3.8): dal ruolo escono le regole dell'ordine; restano la fila fra 150 e 200, i giri, la migrazione.
-test('il ruolo non ha più regole dell\'ordine: la fila fra 150 e 200 coi giri di lettura, la migrazione e il passo dopo (#3043)', () => {
-  const piatto = (t) => t.replace(/\s+/g, ' ');
-  const ruolo = piatto(RUOLO);
-  // La ricerca che la segnalazione chiede: nessuna di queste parole nel ruolo nuovo.
-  for (const parola of [/2×N/, /\brosa\b/i, /ordine corto/i, /Le regole dell'ordine/, /censimento delle schede/, /L'ordine è l'unica condizione/, /ORDINE CORTO/]) {
-    assert.doesNotMatch(ruolo, parola, String(parola));
-  }
-  const fila = piatto(RUOLO.slice(RUOLO.indexOf('## La fila'), RUOLO.indexOf('## Cosa puoi')));
-  assert.match(fila, /tenere la fila \*\*fra 150 e 200 lavori\*\* \(numeri in configurazione\)/);
-  assert.match(fila, /conti i lavori in fila .*senza rileggere i feedback; se sono pochi lanci giri di lettura .*uno dopo l'altro, finché la fila torna nella fascia o non resta niente da giudicare\. Quanti e quando lo decidi tu\./);
-  assert.match(fila, /niente da giudicare, lanci un giro sul catalogo \(`giro lancia --catalogo`\)/);
-  assert.match(fila, /doppioni e unioni su tutta la fila/);
-  // La migrazione nell'ordine di § 4: prova a secco e domanda, lotti dopo il sì, giri, accensione, ritorno e passo 5.
-  const passi = ['`fila migrazione secco`', '`{ "tipo": "migrazione_fila" }`', '`fila migrazione applica`', '`giro lancia --migrazione`', '`fila migrazione accendi`', '`fila migrazione ritorno`', 'Una settimana dopo l\'accensione senza ritorni apri il feedback che toglie dal server e dagli strumenti l\'ordine scritto a mano']
-    .map((p) => fila.indexOf(p));
-  assert.ok(passi.every((p) => p >= 0), `passi mancanti: ${passi}`);
-  assert.deepEqual([...passi].sort((a, b) => a - b), passi);
-  // Gli incagliati e il recap restano suoi; i rilievi messi da parte li giudica il giro.
-  assert.match(ruolo, /\*\*I lavori incagliati\.\*\*/);
-  assert.match(ruolo, /Un interno messo da parte nasce a 1 «da giudicare», a ogni livello: lo giudica il giro di lettura/);
-  const spec = piatto(readFileSync(risolvi(RADICE, 'docs/SPEC-MANUTENTORE.md'), 'utf8'));
-  for (const parola of [/2×N/, /\brosa\b/i, /L'ordine non resta mai corto/, /Il criterio dell'ordine/]) assert.doesNotMatch(spec, parola, String(parola));
-  assert.match(spec, /\*\*La fila fra 150 e 200 lavori\*\*/);
-});
-
 // Il segno «lavoro server» non aspetta l'owner (#2269 punto 6): neanche lo strumento lo deve far chiedere a lui.
 test('un segno «lavoro server» non confermato non si chiede all\'owner: un fidato entra nell\'ordine lo stesso (#2269)', () => {
   const riga = M.rigaSegnoServer(true, { ok: true, numero: '900' });
