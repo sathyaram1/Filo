@@ -128,6 +128,7 @@
           case 'wifi': return { ...NOMI_WIFI };
           case 'pagine': return fonteDiPagine([{}], 'visitate', MOTIVI_VISITATE);
           case 'etichette': return { ...PAGINA_AGITA };
+          case 'batteria': return { ...NOMI_BATTERIA };
           case 'timer': return ignota('timer.scattato');
           default: return ignota(ev.tipo);
         }
