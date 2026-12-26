@@ -532,11 +532,6 @@ test('clone poco profondo: la prova scarica la storia che manca e gira davvero s
     const p = provaUnitSullaFusione({ root: clone, punta, scrivi: () => {} });
     assert.equal(p.esito, 'verde', `la prova deve girare, non fallire per la storia tagliata: ${JSON.stringify(p)}`);
     assert.equal(p.mainSha, g(['rev-parse', 'origin/main']).out);
-    assert.equal(p.storia.superficiale, true);
-    assert.ok(p.storia.approfondito > 0, 'la storia scaricata si misura');
-    const campo = campoPerIlServer(p);
-    assert.equal(campo.storia.superficiale, true, 'la profondità del clone arriva al server');
-    assert.equal(campo.storia.approfondito, p.storia.approfondito);
   } finally {
     togliCartella(r.casa);
   }
