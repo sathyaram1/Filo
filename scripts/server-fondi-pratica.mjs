@@ -312,6 +312,10 @@ export async function esegui(argv, deps = {}) {
         ? `si chiuderebbe con «${testoFine(a.ramo, '')}»`
         : `resterebbe aperta: manca la parte ${NOME_PARTE.app}, ${chiudeApp}${ramiApp.length ? '' : `. Se il lavoro sta solo sul server: ${soloComando}`}`;
     if (a.dryRun) {
+      if ((deps.vaInConflitto || vaInConflitto)(cartella, ramoServer.sha)) {
+        err(`server:fondi: ${a.ramo} va in conflitto con main di filo-security. Non ho toccato niente.`);
+        return USCITA_CONFLITTO_MAIN;
+      }
       log(`PROVA: chiederei al cancello di portare ${ramoServer.sha.slice(0, 9)} di ${a.ramo} su main di filo-security.`);
       log(tardiva
         ? `PROVA: la pratica ${chi} non si riapre e, a fusione riuscita, ${dopo}.`
