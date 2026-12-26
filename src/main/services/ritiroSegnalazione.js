@@ -48,10 +48,7 @@ async function ritiraSegnalazione(id, { mie, coda, ingresso, dallOwner = () => f
   const voce = ((await Mie.elenco()) || []).find((v) => v.id === String(id || ''));
   if (!voce) return { ok: false, error: NON_TROVATA };
   if (voce.stato === 'ritirata') return { ok: true };
-  if (!siRitira(voce, await segnoDiQui(Ingresso))) {
-    if (voce.stato !== 'inviata') return { ok: false, error: NON_PIU[voce.stato] || GIA_RISOLTA };
-    return { ok: false, error: dallOwner() ? NON_TUA_OWNER : NON_TUA };
-  }
+  if (!siRitira(voce, await segnoDiQui(Ingresso))) return { ok: false, error: nonSiRitira(voce, { dallOwner }) };
 
   const doc = voce.feedbackId || voce.id;
   const inCoda = await Coda.annulla(voce.id);
