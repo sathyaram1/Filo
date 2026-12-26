@@ -1,5 +1,5 @@
-// #3727, giro 4 — il sito toglie il testo appena si preme e poi lo respinge: il commento si ritrova riaprendo il riquadro
-// (o nel campo rimasto lì), senza dover ricaricare, e quello che si scrive intanto non lo cancella.
+// #3727, giro 4 — il sito toglie il testo appena si preme e poi lo respinge: il commento si ritrova riaprendo il
+// riquadro, senza dover ricaricare, e quello che si scrive intanto non lo cancella.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { elenco, quanti } from '../../helpers/editorDelSito.mjs';
 import { apreEScrive, riquadro, T, valore } from '../../helpers/riquadroCommenti.mjs';
