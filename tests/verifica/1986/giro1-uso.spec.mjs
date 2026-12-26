@@ -39,7 +39,7 @@ const M = (type, y) => ({ type, x: 20, y, button: 'left', clickCount: 1 });
 const stato = (app) => app.evaluate(({ BrowserWindow, webContents }) => {
   const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
   const t = tm.tabs.find((x) => x.id === tm.activeId);
-  return { dove: new URL(t.url).pathname, titolo: t.title, indietro: !!t.canBack, avanti: !!t.canForward, schede: tm.tabs.length,
+  return { dove: new URL(t.url).pathname, titolo: t.title, indietro: !!t.canBack, avanti: !!t.canFwd, schede: tm.tabs.length,
     vive: webContents.getAllWebContents().filter((w) => /^http:\/\/127/.test(w.getURL())).length };
 });
 const prepara = (app) => app.evaluate(() => {
