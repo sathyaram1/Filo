@@ -163,7 +163,7 @@
     return { cards, hasMore, total: Math.max(total, cards.length), query: q, broken };
   }
 
-  // Risoluzione nome fuzzy (§3.5): null se Scryfall non riconosce il nome.
+  // Risoluzione nome fuzzy: null se Scryfall non riconosce il nome.
   async function named(name, { signal = null } = {}) {
     const n = String(name || '').trim();
     if (!n) return null;
