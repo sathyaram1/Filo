@@ -1208,7 +1208,7 @@ module.exports = function register(on, ctx) {
   });
 
   // #3063 — l'indirizzo è quello della scheda, mai uno scritto dalla pagina: da qui non si legge un altro sito.
-  on(MSG.AIUTO_COMMENTI, async (msg, sender) => {
+  on(MSG.AIUTO_COMMENTI, require('../portaScheda').daScheda(async (msg, sender) => {
     const diretta = direttaAiuto(msg, sender);
     if (!diretta) return { ok: false, dettaglio: 'richiesta non valida' };
     try {
