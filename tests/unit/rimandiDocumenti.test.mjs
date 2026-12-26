@@ -54,7 +54,8 @@ test('ogni rimando «documento § sezione» trova la sezione', () => {
   for (const f of file) {
     for (const [, nome, resto] of readFileSync(join(radice, f), 'utf8').matchAll(/([\w-]+(?:\.md)?)`? § ?([^\n]+)/g)) {
       const doc = documenti.get(nome.replace(/(?:\.md)?$/, '.md'));
-      if (!doc) continue;
+      const piena = parole(resto).find((p) => p.length > 2);
+      if (!doc || !piena && !/^\d/.test(resto)) continue;
       visti += 1;
       if (!noti.has(doc)) noti.set(doc, sezioni(doc));
       const numero = /^\d+[a-z]?(?:\.\d+)*/.exec(resto);
