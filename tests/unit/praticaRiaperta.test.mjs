@@ -445,7 +445,7 @@ async function conServerVero(fn) {
     g(server, 'config', 'user.email', 't@t');
     g(server, 'config', 'user.name', 't');
     g(server, 'remote', 'add', 'origin', origine);
-    commitIn(server, 'functions/tools/server-fondi.js', '// finto\n');
+    commitIn(server, 'functions/tools/server-pubblica.js', '// finto\n');
     g(server, 'push', '-q', 'origin', 'refs/heads/main:refs/heads/main');
     g(server, 'checkout', '-q', '-b', 'claude/x');
     commitIn(server, 'functions/lavoro.js', 'v1\n');
