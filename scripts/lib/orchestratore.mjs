@@ -756,9 +756,7 @@ export function creaMotore(dep, opzioni = {}) {
       if (serverDaFondere) {
         const args = ['scripts/server-fondi-pratica.mjs', ramoDi(p), '--feedback', String(p.num), ...(nApp || p.fusa.app ? [] : ['--solo-server'])];
         dep.log(`#${p.num} server:fondi`);
-        // Le prove del server leggono il ramo del lavoro, con la parte dell'app, come la suite di GitHub.
-        const env = Object.assign({}, process.env, { FILO_PUBLIC_REPO: wt });
-        const r = await conRitenta(p, () => node(wt, args, 60 * 60_000, env), 'server:fondi');
+        const r = await conRitenta(p, () => node(wt, args, 60 * 60_000), 'server:fondi');
         if (r.code !== 0) return ferma(p, `${nApp ? 'la parte dell’app è già su main di Filo, il server no: ' : ''}server:fondi non ha fuso:\n${coda(r.out)}`);
         p.fusa.server = true;
         p.serverDopoApp = true;
