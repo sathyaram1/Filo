@@ -339,7 +339,7 @@ async function componi(racc, { modo, domanda, segnale, origin, avanzamento }) {
     `${riassunto}${v && v.presi ? `\n\n— Commenti parola per parola —\n${v.testo}` : ''}`,
     `${esclusi}${mancanti}Qui sotto c'è un riassunto fatto da un modello che li ha letti a pezzi`
       + `${v && v.presi ? `, poi ${quanti(v.presi, 'commento', 'commenti')} parola per parola, ${v.conVoti ? 'i più votati' : 'scelti fra quelli con più risposte'}` : ''}. `
-      + 'I conti del riassunto sono stime: riportali con «circa», e cita fra virgolette solo parole che trovi qui.', 'riassunto',
+      + 'I conti del riassunto sono stime: riportali con «circa», e cita fra virgolette solo parole che trovi qui.', MODI().RIASSUNTO,
   );
 }
 
