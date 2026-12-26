@@ -14,7 +14,8 @@
   const SOPRA_HOVER = '.shell-notif.show:hover, .avvisi-testa.show:hover';
   let ultimaMisura = '';
   // Le azioni di un avviso che la pagina fa comparire (e spostare) sotto il cursore si armano quando
-  // la pila è ferma da ARMA_MS; la X resta sempre viva.  const ARMA_MS = 1000;
+  // la pila è ferma da ARMA_MS; la X resta sempre viva.
+  const ARMA_MS = 1000;
   let firmaPila = '';
   let timerArma = null;
   // «Chiudi tutti» porta via anche quello che non si è letto: si arma come le azioni delle carte.
