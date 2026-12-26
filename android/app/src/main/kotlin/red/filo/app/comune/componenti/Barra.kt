@@ -90,6 +90,8 @@ fun Barra(
         contenuto.allegati.forEach { InBarra(it) { bozza.togli(it) } }
         Row(Modifier.heightIn(min = Tema.riga), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                // La forma nuova del campo avvisa di ogni lettera un attimo dopo: chi invia di fretta perderebbe l'ultima.
+                @Suppress("DEPRECATION")
                 BasicTextField(
                     valore,
                     { valore = it; bozza.scrivi(it.text) },
