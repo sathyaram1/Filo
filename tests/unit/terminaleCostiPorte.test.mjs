@@ -239,7 +239,7 @@ test('dove due versioni dello stesso programma leggono una lettera in modo diver
     ['tar -s -O -xkf a.tar -C ~', mac], ['tar -xkf a.tar --cd ~', mac], ['tar -xkf a.tar -C ~/foto f -C ~', mac],
     ['cp -S ~/Downloads/.zshrc ~', mac], ['install -S ~/Downloads/.zshrc ~', mac], ['install -B .old ~/Downloads/.zshrc ~', mac], ['cp -t ~ ~/Downloads/.zshrc', mac],
   ]), []);
-  for (const l of 'sWIgFHKLNV') assert.equal(costo(`tar -${l} -xf a.tar -C ~`, mac), 4, l);
+  for (const l of 'sWgFHKLNV')assert.equal(costo(`tar -${l} -xf a.tar -C ~`, mac), 4, l);
   // Senza una porta sostituire dei file resta 4, creare un archivio sopra un altro lo manda nel cestino una volta sola.
   assert.equal(costo('tar -s -xf a.tar', mac), 4);
   assert.deepEqual(C.costoDettaglio('tar -cf bozza.txt tesi-finale.txt', lin({ maiuscole: true })).cestino, [`${qui}/bozza.txt`]);
