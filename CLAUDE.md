@@ -49,7 +49,6 @@ Valgono per ogni agente che lavora su Filo.
   `SN_TASTI.riservato()`.
 - Niente percorsi di Windows scritti a mano, e un ramo `process.platform` ha sempre l'altro lato.
 - Shell della finestra e ricette dei pacchetti solo dopo aver letto `patterns/mac-e-linux-si-rompono-in-silenzio.md`.
-  Nessuna prova apre l'app su un Mac o un Linux vero: nel report si dichiara.
 
 ## Limiti: abbondanti, e mai un taglio silenzioso
 
