@@ -183,7 +183,7 @@ test('parere di Filo in hover; stantio dopo un edit; Aggiorna lo rigenera', asyn
   await deckWithCommander(page);
   await addBoltViaChat(page);
 
-  // Modulo "Parere di Filo" scelto col tasto destro sul box (§5.2).
+  // Modulo "Parere di Filo" scelto col tasto destro sul box.
   await chooseModule(page, 'bolt-1', 'Parere di Filo');
   await expect(page.locator('#previewModule .dk-module-title')).toHaveText('Parere di Filo');
   // Il parere della carta arriva (calcolato all'aggiunta o all'hover) ed è
