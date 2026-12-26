@@ -156,7 +156,7 @@ test('«cancella tutto»: un no non tocca niente, un sì svuota anche il quadern
 
     await modelloFinto(app, [{ text: 'Eccomi qui.' }]);
     await chiedi(casa, 'cosa sai della mail e del volo?');
-    await expect(casa.locator('.dash-bubble').filter({ hasText: 'Eccomi qui.' })).toBeVisible({ timeout: 15_000 });
+    await expect(casa.locator('.dash-bubble').filter({ hasText: 'Eccomi qui.' }).first()).toBeVisible({ timeout: 15_000 });
     const r = JSON.stringify((await chiamateAlModello(app)).at(-1));
     for (const p of ['al relatore', 'volo per Lisbona', 'Pepe', 'Vive a Roma', 'Risposte brevi']) expect(r, p).not.toContain(p);
 
