@@ -641,14 +641,17 @@ function scopri(s, r) {
 async function cambia(incognito, fn) {
   incognito = inIncognito(incognito);
   const s = await stato(incognito);
-  const prima = { ore: s.ore, giorni: s.giorni, nascoste: s.nascoste };
+  const com = { ...s };
   const r = fn(s);
   if (!r) return null;
-  try { await salva(incognito); } catch (e) { Object.assign(s, prima); throw e; }
+  const toccate = Object.keys(s).filter((k) => s[k] !== com[k]);
+  try { await salva(incognito); } catch (e) { for (const k of toccate) s[k] = com[k]; throw e; }
   diarioCambiato();
   if (r.rifai) riassumiGiorni({ incognito }).catch((e) => console.warn('[Filo] giro dei giorni:', e?.message || e));
+  else if (r.ore) inGiro(incognito, () => correggiOre(incognito)).catch((e) => console.warn('[Filo] ore di un giorno corretto:', e?.message || e));
   return r.esito;
 }
+const nascostaDi = (r) => ({ id: r.id, testo: r.testo, tolta: new Date().toISOString(), giorno: null, ora: r, ore: [], fonti: r.fonti || [] });
 const conId = (l, idRiga) => l.find((x) => x && x.id === idRiga) || null;
 const senza = (l, x) => l.filter((y) => y !== x);
 
