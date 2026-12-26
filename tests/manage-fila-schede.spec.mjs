@@ -91,7 +91,7 @@ async function prepara(page, { quanto = QUANTO, righe = [...RIGHE, ...ALTRE], se
       if (t === 'automation_sessions_set' && sessioni) {
         if (window.__fq.rifiuta) return { ok: false, error: window.__fq.rifiuta };
         const patch = {};
-        for (const k of ['filaAccesa', 'filaTetto', 'filaEsclusi', 'filaSogliaIncagliatoOre']) if (msg[k] !== undefined) patch[k] = msg[k];
+        for (const k of ['filaAccesa', 'filaTetto', 'filaEsclusi', 'filaSogliaIncagliatoOre', 'gruppoCancello']) if (msg[k] !== undefined) patch[k] = msg[k];
         window.__fq.sessioni.push(patch);
         return Object.assign({ ok: true, letto: true }, sessioni, patch);
       }
