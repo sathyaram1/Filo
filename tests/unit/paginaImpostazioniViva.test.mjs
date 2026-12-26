@@ -1,7 +1,6 @@
 // Sentinella: una pagina di impostazioni aperta non è una fotografia (#667).
 // Ogni pagina che salva più impostazioni insieme ascolta i cambiamenti da fuori e li rimette nei controlli;
-// che ogni controllo abbia la sua voce lo tiene vociImpostazioni.test.mjs. Racconto nel file di pattern.
-
+// che ogni controllo abbia la sua voce lo tiene vociImpostazioni.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
