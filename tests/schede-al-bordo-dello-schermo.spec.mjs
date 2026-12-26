@@ -269,8 +269,9 @@ test('il tasto destro dato alla cornice apre il menu della scheda al posto di qu
   }, p);
   const p = await centro(shell, `#tabs .tab[data-id="${ids[1]}"]`);
   await zonaNota(app, p);
-  // Nello spazio libero della fila il menu di sistema resta.
-  expect(await destro(await centro(shell, '.tab-drag-spacer'))).toBe(false);
+  // Nello spazio libero della fila si apre il menu della fila, non quello di sistema (#2097).
+  expect(await destro(await centro(shell, '.tab-drag-spacer'))).toBe(true);
+  await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Nuova scheda'));
   expect(await destro(p)).toBe(true);
   await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Chiudi'));
   await scegli(app, 'Chiudi');
