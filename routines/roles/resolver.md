@@ -8,15 +8,9 @@ già sul ramo del lavoro: non cambiarlo, e non fondere su `main`.
 ## Da dove parti
 
 - **È già su main?** `payload.suMain` elenca le fusioni che citano questo feedback; una `propria` è il suo lavoro di
-  prima, riaperto perché mancava qualcosa. Se quello che chiede c'è già tutto, chiudi e rilascia (un doppione con la
-  fusione dell'originale e `--doppione-di <numero>`); se il server rifiuta, lavoralo.
-
-  ```bash
-  node scripts/routine-channel.mjs deliver status --status done --reason gia_risolto --fusione <sha> --notes "[cosa hai controllato]" --frase "[cosa trova adesso chi ha segnalato]"
-  ```
-
+  prima, riaperto perché mancava qualcosa. Se quello che chiede c'è già tutto, vale «Se è già tutto su main».
 - **È un allarme delle prove** (`payload.commitProvato`)? Prova quei rossi sulla punta di `origin/main`. Se sono tutti
-  verdi chiudi così, con la fusione che li ha corretti dopo quel commit.
+  verdi chiudi allo stesso modo, con la fusione che li ha corretti dopo quel commit.
 - **C'è già del lavoro?** `payload.piano` e `payload.ripartenza` sono di una sessione che si è fermata: il suo ramo è già
   nel tuo (`git log origin/main..HEAD`), prosegui. Se `conflittiConMain` ha dei file, prima `git merge origin/main`.
 - **Riprendi dopo una fermata?** `payload.ripresa` porta la domanda e la risposta dell'owner (vuota: vale ciò che era
