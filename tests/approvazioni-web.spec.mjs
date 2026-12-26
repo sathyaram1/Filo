@@ -514,7 +514,7 @@ test('salto dal browser di un lavoro anche server: l’esito resta in cima e la 
 
     finto.rispostaSalto = { ok: true, esito: 'attesa_server', sha: 'a'.repeat(40) };
     await salta('fid-8');
-    await expect(page.locator('.ap-stato')).toHaveText('feedback #8: Saltato. Il lavoro tocca anche il server: entra in main quando la suite di filo-security è verde, prima l’app e poi il server.');
+    await expect(page.locator('.ap-stato')).toHaveText('feedback #8: Saltato: il server lo porta su main al prossimo giro, entro cinque minuti, o lo ferma per il tuo via libera.');
     await expect(page.locator('.sn-mac-card-skip[data-feedback-id="fid-8"]')).toHaveCount(0);
 
     // Anche un esito che rimanda la pratica chiude la card: il salto è registrato, ripremerlo non salta niente.

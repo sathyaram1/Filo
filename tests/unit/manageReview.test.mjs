@@ -2340,21 +2340,18 @@ test('domande: la scheda di ogni stato viene da SN_DOMANDE.schedaDi, e ogni sua 
   assert.deepEqual(MR.contaDomande(null), zero);
 });
 
-test('attesaServer: le due attese di un lavoro server passato, solo in revisione (#1222)', () => {
+test('attesaServer: la fusione e il PC, solo in revisione (#1222, #4058)', () => {
   const rev = (attesa) => ({ status: 'revision_security', attesa });
   assert.equal(MR.attesaServer(rev('fusione_server')), 'pc');
-  assert.equal(MR.attesaServer(rev('suite_server')), 'suite');
-  // Gli unit sulla fusione lanciati da GitHub (#1207): un'attesa che segue il server anche fuori dai lavori server.
-  assert.equal(MR.attesaServer(rev('unit_fusione')), 'unit');
-  assert.equal(MR.attesaServer({ status: 'revision_capability', attesa: 'unit_fusione' }), '');
-  // L'app si fonde prima del server: nessuno aspetta più la pubblicazione.
-  assert.equal(MR.attesaServer(rev('deploy_server')), '');
+  assert.equal(MR.attesaServer(rev('fusione')), 'fusione');
+  assert.equal(MR.attesaServer({ status: 'revision_capability', attesa: 'fusione' }), '');
+  assert.equal(MR.attesaServer(rev('suite_server')), '', 'prima della fusione non si aspetta nessuna prova');
   assert.equal(MR.attesaServer(rev('')), '');
   assert.equal(MR.attesaServer(rev('toString')), '', 'solo le chiavi sue');
-  assert.equal(MR.attesaServer({ status: 'todo', attesa: 'suite_server' }), '', 'rimessa in coda il segno vecchio non conta');
+  assert.equal(MR.attesaServer({ status: 'todo', attesa: 'fusione' }), '', 'rimessa in coda il segno vecchio non conta');
   assert.equal(MR.attesaServer(null), '');
   assert.equal(MR.inAttesaFusioneServer(rev('fusione_server')), true);
-  assert.equal(MR.inAttesaFusioneServer(rev('suite_server')), false);
+  assert.equal(MR.inAttesaFusioneServer(rev('fusione')), false);
 });
 
 test('restaLocale: il fermo di un lavoro server che nascerebbe non fidato, coi motivi, solo in coda (#2036)', () => {

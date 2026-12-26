@@ -15,7 +15,7 @@ import { MARCATORE_WORKER } from './dati-worker.mjs';
  */
 export function cartellaDelServer(radice, esiste = existsSync, { clone = cartellaCloneServer() } = {}) {
   const daWorker = esiste(join(resolve(radice), MARCATORE_WORKER));
-  const valida = (f) => esiste(join(f, 'tools', 'server-fondi.js'));
+  const valida = (f) => esiste(join(f, 'tools', 'server-pubblica.js'));
   let d = resolve(radice);
   for (let i = 0; i < 8; i += 1) {
     const f = join(dirname(d), 'filo-security', 'functions');
@@ -88,7 +88,7 @@ function modificheNonSalvate(git, cartella) {
 
 /**
  * Da `v` a `c` sono entrate solo fusioni di main del server, ognuna identica a quella che git fa da sé: il contenuto è
- * quello verificato più main. Serve perché server:fondi fonde solo in avanzamento rapido e chiede `git merge origin/main`.
+ * quello verificato più main. Serve dopo un `git merge origin/main` senza conflitti.
  */
 export function soloFusioniPulite(git, radice, v, c, main) {
   if (git(radice, ['merge-base', '--is-ancestor', v, c]) === null) return false;

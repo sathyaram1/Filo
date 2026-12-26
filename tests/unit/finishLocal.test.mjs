@@ -435,10 +435,9 @@ describe('da qui sul ramo principale non si scrive', () => {
     assert.ok(guardia > 0, 'prima di spedire si controlla che non sia il ramo principale');
     assert.match(codice.slice(guardia, push), /exit\(1\)|return `'\$\{branch\}' è il ramo principale/, 'e il controllo deve FERMARE, non avvisare');
     assert.ok(push - guardia < 400, 'la guardia sta attaccata alla spedizione, non a mezzo file di distanza');
-    // La spedizione vive in una funzione sola (anche il PC dell'owner spedisce prima della prova su GitHub): chi la
-    // chiama si ferma sul suo rifiuto.
+    // Chi chiama la spedizione si ferma sul suo rifiuto.
     const chiamate = [...codice.matchAll(/const fermo = spedisciIlRamo\(/g)].map((m) => m.index);
-    assert.ok(chiamate.length >= 2, `spedisciIlRamo chiamata ${chiamate.length} volte`);
+    assert.ok(chiamate.length >= 1, 'spedisciIlRamo non la chiama nessuno');
     for (const i of chiamate) assert.match(codice.slice(i, i + 320), /^[^\n]*\n\s*if \(fermo\) \{[\s\S]{0,220}?process\.exit\(1\)/);
   });
 });
@@ -727,7 +726,6 @@ describe('unit rossi sul ramo da solo: decide la prova come arriverebbero su mai
       [{ errore: 'git giù', mainSha: M }, /non ho potuto provarli[\s\S]*git giù/],
       [{ saltata: true, motivo: 'nessun origin da cui prendere main' }, /nessun origin/],
       [{ esito: 'conflitto', mainSha: M, file: ['a.js'] }, /conflitto/],
-      [{ esito: 'main_contenuto', mainSha: M }, /main_contenuto/],
       [null, /non ha dato un esito/],
     ];
     for (const [prova, motivo] of casi) {
@@ -747,7 +745,7 @@ describe('unit rossi sul ramo da solo: decide la prova come arriverebbero su mai
     const unit = codice.indexOf("'run-unit-tests.mjs')], 'Controlli di logica'");
     const esito = codice.indexOf('esitoUnitDelRamo({ checkOnly, prova })', unit);
     assert.ok(unit > 0 && esito > unit);
-    assert.match(codice.slice(unit, esito), /const puntaProvata = shaProvato;\s*const prova = provaUnitSullaFusione\(\{ root: ROOT, punta: puntaProvata, ancheContenuto: true \}\);/);
+    assert.match(codice.slice(unit, esito), /provaUnitSullaFusione\(\{ root: ROOT, punta: shaProvato \}\);/);
     assert.match(codice.slice(esito, codice.indexOf('runSpecsALotti(blocking', esito)), /unitRossi = esito\.rosso;/);
   });
 });

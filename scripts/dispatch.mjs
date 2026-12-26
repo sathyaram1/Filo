@@ -20,8 +20,7 @@
 //     `fixer` è il riallineamento del ramo dopo un conflitto di fusione. I
 //     rilievi di una verifica NON passano più di qui: il loro giro sta in
 //     FEEDBACK-STATES.md §3. Il server accompagna OGNI riallineamento con una
-//     critica sua (conflitto, o unit rossi sulla fusione): non è un rilievo, è
-//     il perché del rebase.
+//     critica sua (il conflitto): non è un rilievo, è il perché del rebase.
 //   - A ogni ruolo LAVORANTE viene ACCODATO il contratto comune
 //     (routines/roles/_contratto-worker.md): il testo di ritorno del worker
 //     non è un canale, tutto va registrato via script.
@@ -277,7 +276,7 @@ if (isMainModule) {
       }
       const s = await recordLettura(id);
       if (s.rejected) esciRespinto(s);
-      const poi = s.reply && s.reply.poi === 'fusione' ? 'il lavoro va alla prova degli unit e alla fusione' : 'si apre la decisione sul controllo bocciato';
+      const poi = s.reply && s.reply.poi === 'fusione' ? 'il lavoro va alla fusione' : 'si apre la decisione sul controllo bocciato';
       console.log(`stato ${id}: lettura del diff registrata; ${poi}. Rilascia il biglietto.`);
       process.exit(0);
     } else if (flag === '--record-pulizia') {

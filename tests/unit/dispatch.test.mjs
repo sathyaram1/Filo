@@ -659,16 +659,14 @@ test('serverCtx: la ripresa passa dalla busta del server a chi riprende, e un va
   assert.equal(serverCtx({ role: 'fixer' }, { payload: { feedback: { text: 't' } } }).ripresa, null);
 });
 
-test('riallineamento per unit rossi sulla fusione (#929): l\'elenco dei test rotti scritto dal server arriva a chi riallinea', () => {
-  const critica = 'FAIL tecnico: unit ROSSI sul risultato della fusione.\n  - tests/unit/x.test.mjs › rotto sulla fusione';
+test('riallineamento: i file in conflitto scritti dal server arrivano a chi riallinea', () => {
+  const critica = 'Conflitto con main.\n  - src/shared/x.js';
   const fx = buildPayload({ role: 'fixer', id: 'A', num: '#1', branch: 'worker/A' }, serverCtx({ role: 'fixer' }, { payload: { feedback: { text: 't' }, critique: critica } }));
   assert.equal(fx.case, 'riallineamento');
   assert.equal(fx.critique, critica);
   const senza = buildPayload({ role: 'fixer', id: 'A', branch: 'worker/A' }, serverCtx({ role: 'fixer' }, { payload: { feedback: { text: 't' } } }));
   assert.ok(!('critique' in senza), 'un server vecchio non la manda: nessun campo vuoto');
   assert.equal(serverCtx({ role: 'new-work' }, { payload: { critique: critica } }).critique, undefined, 'solo chi riallinea');
-  const testo = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'routines', 'roles', 'resolver-rebase.md'), 'utf8');
-  assert.match(testo, /Unit rossi sulla fusione/, 'il testo di ruolo dice cosa fare dei test elencati');
 });
 
 test('readRoleInstructions: il caso del correttore sceglie il testo (ripresa ≠ rebase), e un caso ignoto vale il rebase', () => {
@@ -1137,8 +1135,7 @@ test('secaudit: sul fail la ricetta non chiede una consegna di design, che il se
 });
 
 test('secaudit: il ruolo consegnato registra il verdetto e rilascia, la fusione non la chiede più (#1207)', () => {
-  // Gli unit sulla fusione li lancia un'azione di GitHub accesa dal server, che porta lui il lavoro al cancello:
-  // dal prompt escono la richiesta di fusione e i suoi esiti.
+  // La fusione la porta il server: dal prompt escono la richiesta di fusione e i suoi esiti.
   ruoliVeri(['secaudit.md']);
   const bucket = { role: 'secaudit', id: 's', num: '#3', branch: 'worker/s' };
   let out = '';
@@ -1152,7 +1149,7 @@ test('secaudit: il ruolo consegnato registra il verdetto e rilascia, la fusione 
   // #3142: un fail porta anche i motivi in forma chiusa.
   assert.match(t, /dispatch\.mjs"? --record-secaudit <id> fail --nota <file\.md> --motivi <file\.json>/);
   assert.match(t, /La fusione non la chiedi tu, e non consegni nessuno stato/);
-  assert.match(t, /Su \*\*pass\*\* il seguito è del server: fa girare gli unit sul risultato della fusione/);
+  assert.match(t, /Su \*\*pass\*\* il seguito è del server: L5 sul diff che scarica da sé e la fusione con la sua identità, senza altre prove/);
   assert.match(t, /rilascio del biglietto/);
   for (const vietato of [/merge-gate/, /--status done/, /--reason l5/, /--clear-state/, /\bexit (?:0|10|20|30)\b/i, /chiedi la fusione:/]) {
     assert.doesNotMatch(t, vietato, `nel ruolo resta un passo del cancello: ${vietato}`);

@@ -16,7 +16,6 @@ import { criticaTroppoLunga, reportTroppoLungo } from './tetto-critica.mjs';
 import { conGiriPassati, rinvioInSospeso } from './rinvio-critica.mjs';
 import { cartellaDelServer, statoRamoServer, testoServerSporco } from './ramo-server.mjs';
 import { leggiRicevuta, leggiRichiesta, letturaMancante, letturaPerIlServer, ramoCorrente } from './lettura-diff.mjs';
-import { UNIT_IN_CORSO, unitRossiPerIlVerdetto } from './unit-del-ramo.mjs';
 import { reportDelRiallineamento } from './verifier-scope.mjs';
 import { ROOT, VERIFIER_ROUND } from './dispatch-config.mjs';
 import { applyFixed, applyPulizia, applySecaudit, applyVerifierVerdict, avvioDellaCritica, clearState, defaultState, esitoRiallineamento, fixedPayload, puntaDellaCartella, rilieviConDomanda, secauditPayload, secauditSenzaNota, VERIFIER_OUTCOMES, writeState } from './dispatch-stato.mjs';
@@ -306,9 +305,6 @@ export async function recordVerifier(id, testoScritto, domande = []) {
   // locale accanto all'esito. Uno solo, letto una volta: leggerlo due volte
   // vorrebbe dire poter mandare al server uno sha e scriverne un altro qui.
   const shaProvato = headSha(ROOT) || '';
-  // #3357: gli unit rossi del ramo che finish:check ha visto su questo commit; il server non li lascia passare.
-  const unitRossi = unitRossiPerIlVerdetto(ROOT, shaProvato);
-  if (unitRossi && unitRossi.inCorso) return { rejected: true, formatRejected: true, message: UNIT_IN_CORSO };
   const sent = await deliverToChannel('verdict', {
     // Ogni rilievo col «?» porta la sua domanda (#1790): il server la adotta com'è, e non ne compone.
     findings: conDomande.findings,
@@ -321,7 +317,6 @@ export async function recordVerifier(id, testoScritto, domande = []) {
     branch: base.branch || '',
     sha: shaProvato,
     ...(lettura ? { lettura } : {}),
-    ...(unitRossi ? { unitRossi } : {}),
   });
   if (sent.outcome === 'refused') {
     return { rejected: true, fromChannel: true, message: `critica non accettata (${motivoRifiuto(sent)})` };
@@ -567,18 +562,6 @@ export function verifierReplyText(reply, id = '<id>') {
       FERMA_NOTE,
       '',
       'A giro chiuso, rilascia il biglietto.',
-    ].filter((l) => l !== null).join('\n');
-  }
-  // #2704: dopo un rifiuto del cancello per unit rossi del ramo, i rilievi messi da parte vanno al correttore.
-  if (r.outcome === 'stop' && r.motivo === 'rossi_del_ramo') {
-    return [
-      '══ RISPOSTA DEL SERVER: i rilievi vanno al correttore ══',
-      provvRiga,
-      typeof r.testo === 'string' && r.testo ? r.testo : null,
-      fmt(r.blocking),
-      derivati.length ? `Feedback derivati aperti dal server:\n${derivatiRighe(derivati)}` : null,
-      budgets ? `Bilanci: ${budgets}` : null,
-      'Non c\'è niente da correggere adesso: rilascia il biglietto.',
     ].filter((l) => l !== null).join('\n');
   }
   if (r.outcome === 'stop') {
@@ -843,7 +826,6 @@ export async function recordSecaudit(id, verdict, testo = '', motivi = [], tipo 
   }
 
   sealTransition(next, `secaudit:${verdict}`);
-  // Su fail il server porta già in `design`; su pass la fusione e la chiusura
-  // le porta il server, dopo gli unit sulla fusione (#1207).
+  // Su fail il server porta già in `design`; su pass fonde e chiude lui.
   return next;
 }

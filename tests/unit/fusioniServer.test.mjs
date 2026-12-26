@@ -9,17 +9,14 @@ import { OPZIONI_DI, leggiArgomenti } from '../../scripts/orchestratore-locale.m
 
 const SCONOSCIUTA = () => { throw new Error('op_sconosciuta: op ammesse: prendi, sporca'); };
 
-function finte({ pratiche, commitApp = {}, fondi = 0, deploy = 0, fine = () => {}, app = () => ({ result: 'merged', sha: 'e'.repeat(40) }), filo = true }) {
+function finte({ pratiche, commitApp = {}, fondi = 0, deploy = 0, fine = () => {}, app = () => ({ result: 'merged', sha: 'e'.repeat(40) }) }) {
   const fatti = [];
-  const env = {};
   const dep = {
     radice: '/r',
     attese: async () => pratiche,
     log: (r) => fatti.push(`log ${r}`),
-    esegui: async (cmd, args, o = {}) => {
-      const riga = `${cmd} ${args.join(' ')}`;
-      fatti.push(riga);
-      if (o.env) env[riga] = o.env.FILO_PUBLIC_REPO;
+    esegui: async (cmd, args) => {
+      fatti.push(`${cmd} ${args.join(' ')}`);
       if (cmd === 'git' && args[0] === 'rev-list') {
         const ramo = args[2].split('refs/remotes/origin/').pop();
         return { code: 0, out: String(commitApp[ramo] || 0) };
@@ -28,11 +25,10 @@ function finte({ pratiche, commitApp = {}, fondi = 0, deploy = 0, fine = () => {
       return { code: 0, out: '' };
     },
     fondiApp: async (id) => { fatti.push(`fondiApp ${id}`); return app(id); },
-    filoDiMain: async () => { fatti.push('filoDiMain'); return filo ? { dir: '/tmp/filo-main', togli: async () => { fatti.push('togli filo'); } } : null; },
     pubblica: async () => { fatti.push('server:pubblica'); return { code: deploy, out: 'deploy' }; },
     fineAttesa: async (id, opz) => { fatti.push(`fineAttesa ${id}${opz && opz.soloApp ? ' soloApp' : ''}${opz && opz.riallinea ? ' riallinea' : ''}`); fine(id, opz); },
   };
-  return { dep, fatti, env };
+  return { dep, fatti };
 }
 
 const SOLO = { feedbackId: 'f1', seq: 50, subSeq: 0, branch: 'worker/f1-20261012T090000Z', parti: {} };
@@ -49,11 +45,11 @@ test('solo server: fonde con --solo-server, pubblica, e non riapre niente', asyn
   assert.equal(r.pubblicato, true);
   assert.ok(fatti.includes(FONDI_F1), fatti.join('\n'));
   assert.ok(fatti.includes('server:pubblica'));
-  assert.ok(!fatti.some((f) => f.startsWith('fineAttesa') || f.startsWith('fondiApp') || f === 'filoDiMain'));
+  assert.ok(!fatti.some((f) => f.startsWith('fineAttesa') || f.startsWith('fondiApp')));
 });
 
-test('con la parte dell’app: prova a vuoto del server, poi l’app col cancello, poi server:fondi su main di Filo appena fuso, un deploy', async () => {
-  const { dep, fatti, env } = finte({ pratiche: [SOLO, CON_APP], commitApp: APP2 });
+test('con la parte dell’app: prova a vuoto del server, poi l’app col cancello, poi server:fondi, un deploy', async () => {
+  const { dep, fatti } = finte({ pratiche: [SOLO, CON_APP], commitApp: APP2 });
   const r = await fusioniServer(dep);
   assert.deepEqual(r.ferme, []);
   assert.equal(r.pubblicato, true);
@@ -62,10 +58,6 @@ test('con la parte dell’app: prova a vuoto del server, poi l’app col cancell
   assert.ok(i('fondiApp f2') < i(FONDI_F2), 'prima l’app, poi il server');
   assert.ok(i(FONDI_F2) < i('server:pubblica'), 'il deploy dopo tutte le fusioni');
   assert.equal(fatti.filter((f) => f === 'server:pubblica').length, 1, 'un deploy solo per tutte');
-  // Le prove di server:fondi leggono main di Filo con la parte dell'app, non il checkout di questo PC.
-  assert.equal(env[FONDI_F2], '/tmp/filo-main');
-  assert.equal(env[FONDI_F1], '/tmp/filo-main');
-  assert.ok(i('togli filo') > i(FONDI_F2));
   // La pratica la chiude server:fondi (l'app è l'ultima parte già su main): niente torna alle routine.
   assert.ok(!fatti.some((f) => f.startsWith('fineAttesa')), fatti.join('\n'));
   assert.deepEqual(r.fuse.map((f) => [f.id, f.appPrima]), [['f1', false], ['f2', true]]);
@@ -111,22 +103,12 @@ test('app fusa e server:fondi vero che si ferma: si dice che l’app è già su 
   const { dep, fatti } = finte({ pratiche: [CON_APP], commitApp: APP2, fondi: (args) => (args.includes('--dry-run') ? 0 : 1) });
   const r = await fusioniServer(dep);
   assert.match(r.ferme[0].motivo, /la parte dell’app è già su main di Filo, il server no: server:fondi non ha fuso \(uscita 1\)/);
-  assert.ok(fatti.includes('togli filo'));
   assert.ok(!fatti.includes('server:pubblica'));
   // Main del server mosso fra la prova e la fusione: il ramo torna alle routine, e si dice che l'app è su main.
   const mosso = finte({ pratiche: [CON_APP], commitApp: APP2, fondi: (args) => (args.includes('--dry-run') ? 0 : USCITA_CONFLITTO_MAIN) });
   const m = await fusioniServer(mosso.dep);
   assert.deepEqual(m.riallineate.map((x) => x.id), ['f2']);
   assert.match(m.ferme[0].motivo, /l’app su main parla col server di prima/);
-});
-
-test('main di Filo che non si legge in una cartella sua: server:fondi legge il checkout del PC, e lo si dice', async () => {
-  const { dep, fatti, env } = finte({ pratiche: [CON_APP], commitApp: APP2, filo: false });
-  const r = await fusioniServer(dep);
-  assert.deepEqual(r.ferme, []);
-  assert.ok(fatti.includes(FONDI_F2));
-  assert.equal(env[FONDI_F2], undefined);
-  assert.ok(fatti.some((f) => /le prove del server leggono il checkout di questo PC/.test(f)));
 });
 
 test('server che non conosce fondiApp: l’ordine di prima, server, deploy e poi l’app al cancello', async () => {
@@ -136,7 +118,6 @@ test('server che non conosce fondiApp: l’ordine di prima, server, deploy e poi
   assert.deepEqual(r.ferme, []);
   assert.equal(fatti.filter((f) => f.startsWith('fondiApp')).length, 1, 'chiesto una volta sola');
   assert.ok(fatti.includes(FONDI_F2));
-  assert.ok(!fatti.includes('filoDiMain'));
   const deploy = fatti.indexOf('server:pubblica');
   assert.ok(fatti.indexOf('fineAttesa f2') > deploy, 'l’app riparte solo col server in produzione');
   assert.ok(fatti.indexOf('fineAttesa f3') > deploy);
@@ -167,7 +148,7 @@ test('una fusione che si ferma non blocca le altre; a vuoto niente app, niente d
   const p = await fusioniServer(prova.dep, { prova: true });
   assert.ok(prova.fatti.includes(`${FONDI_F1} --dry-run`));
   assert.ok(prova.fatti.includes(PROVA_F2));
-  assert.ok(!prova.fatti.some((f) => f.startsWith('fondiApp') || f === 'filoDiMain' || f === 'server:pubblica' || f.startsWith('fineAttesa')));
+  assert.ok(!prova.fatti.some((f) => f.startsWith('fondiApp') || f === 'server:pubblica' || f.startsWith('fineAttesa')));
   assert.equal(p.pubblicato, false);
   assert.ok(prova.fatti.some((f) => /#51\.2 a vuoto: prima la parte dell’app \(3 commit\) col cancello, poi server:fondi/.test(f)));
 });

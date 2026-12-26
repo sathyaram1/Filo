@@ -34,7 +34,7 @@ test('il tetto del lancio lascia allo spec più lento il margine prima che il co
   // Un lotto a tempo è corto: la decisione di fermarsi arriva ogni dieci minuti circa, non ogni ora.
   assert.ok((SPEC_PER_LOTTO * SECONDI_PER_SPEC[1]) / 60 <= 15);
   // Il codice d'uscita non si confonde con quelli della fusione né con un rosso.
-  for (const outcome of ['merged', 'blocked', 'conflict', 'stale', 'unit_rossi', 'boh']) assert.notEqual(exitCodeForOwnerMerge({ outcome }), USCITA_A_META);
+  for (const outcome of ['merged', 'blocked', 'conflict', 'stale', 'boh']) assert.notEqual(exitCodeForOwnerMerge({ outcome }), USCITA_A_META);
   assert.notEqual(USCITA_A_META, 1);
 });
 

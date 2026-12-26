@@ -1,5 +1,4 @@
-// Il giro di verifica, la parte PURA (#561). Il server la incorpora al deploy (bake-shared di filo-security): un
-// cambio qui arriva su main solo insieme a un lavoro server che ne porta il generato.
+// Il giro di verifica, la parte PURA (#561). Il server la incorpora alla pubblicazione (bake-shared).
 // La stessa copia la usano server, dispatch.mjs e verify-local.mjs: formato e lettore della critica, bilanci, consegna.
 
 (function (global) {
@@ -824,20 +823,20 @@
   const FILE_DI_SERVIZIO = ['src/shared/patchNotes.js', 'src/shared/capabilities.js', 'tests/rossi-noti.json', 'PATTERNS.md', 'PATTERNS-SICUREZZA.md'];
 
   // Perché il correttore è stato chiamato, e cosa scrive dopo i due punti.
-  const MOTIVI_CORRETTORE = { conflitto: 'file', 'prove-rosse': 'prove', ripresa: 'niente', altro: 'testo' };
-  const ALIAS_MOTIVO = { conflitti: 'conflitto', prove: 'prove-rosse', rosse: 'prove-rosse' };
+  const MOTIVI_CORRETTORE = { conflitto: 'file', ripresa: 'niente', altro: 'testo' };
+  const ALIAS_MOTIVO = { conflitti: 'conflitto' };
   const MAX_VOCI_MOTIVO = 500;
   const MAX_TESTO_MOTIVO = 1000;
   const FORMA_MOTIVO = 'Scrivilo così: --motivo "conflitto: <file in conflitto, separati da virgole>" (o "conflitto: nessuno" '
-    + 'se il riallineamento non ne ha trovati), "prove rosse: <prove>", "ripresa", oppure "altro: <cosa è successo>".';
+    + 'se il riallineamento non ne ha trovati), "ripresa", oppure "altro: <cosa è successo>".';
 
   // Una voce fra virgolette (dritte, tipografiche, apici, «», backtick) resta intera anche con virgole o spazi dentro.
   const VOCE_MOTIVO = /("[^"]*"|«[^»]*»|`[^`]*`|“[^”]*”|‘[^’]*’|'[^']*')|([,;])|(\s+)|([^\s,;"«`“‘']+|.)/g;
 
-  /** Virgole e punti e virgola separano; gli spazi solo se `spazi` e nessun separatore fuori dalle virgolette. */
-  function vociMotivo(resto, spazi) {
+  /** Virgole e punti e virgola separano; gli spazi solo senza un separatore fuori dalle virgolette. */
+  function vociMotivo(resto) {
     const pezzi = [...String(resto).matchAll(VOCE_MOTIVO)];
-    const spaziSeparano = spazi && !pezzi.some((m) => m[2]);
+    const spaziSeparano = !pezzi.some((m) => m[2]);
     const voci = [];
     let cur = '';
     let citata = false;
@@ -863,7 +862,7 @@
   }
 
   /**
-   * `--motivo` del correttore → { ok: true, motivo: { tipo, file? | prove? | testo? } } o { ok: false, errore } con la
+   * `--motivo` del correttore → { ok: true, motivo: { tipo, file? | testo? } } o { ok: false, errore } con la
    * forma giusta: senza motivo il biglietto non si chiude (regola 4).
    */
   function leggiMotivoCorrettore(raw) {
@@ -875,12 +874,12 @@
     const tipo = proprio(MOTIVI_CORRETTORE, testa) ? testa : proprio(ALIAS_MOTIVO, testa) ? ALIAS_MOTIVO[testa] : '';
     if (!tipo) return { ok: false, errore: `Motivo non capito: "${testa.slice(0, 40)}". ${FORMA_MOTIVO}` };
     const resto = i < 0 ? '' : t.slice(i + 1).trim();
-    const elenco = (campo, voci) => {
+    const elenco = (voci) => {
       if (!voci.length) return { ok: false, errore: `Il motivo «${tipo}» vuole l'elenco dopo i due punti. ${FORMA_MOTIVO}` };
       if (voci.length > MAX_VOCI_MOTIVO) return { ok: false, errore: `${voci.length} voci nel motivo, il massimo è ${MAX_VOCI_MOTIVO}.` };
       const lunga = voci.find((s) => s.length > 300);
       if (lunga) return { ok: false, errore: `Una voce del motivo supera i 300 caratteri: "${lunga.slice(0, 40)}…".` };
-      return { ok: true, motivo: { tipo, [campo]: voci } };
+      return { ok: true, motivo: { tipo, file: voci } };
     };
     if (MOTIVI_CORRETTORE[tipo] === 'file') {
       // Fra parentesi c'è una nota, non dei file: «a, b (ramo del server)» contava tre file di codice in più, e un giro
@@ -889,12 +888,11 @@
       const nomi = resto.replace(/\(([^()]*)(?:\)|$)/g, (_, n) => { if (n.trim()) note.push(n.trim()); return ' '; }).trim();
       const nota = note.join('; ');
       if (nota.length > MAX_TESTO_MOTIVO) return { ok: false, errore: `La nota del motivo è lunga ${nota.length} caratteri, il massimo è ${MAX_TESTO_MOTIVO}.` };
-      const voci = vociMotivo(nomi, true).map(percorsoGit).filter(Boolean);
-      const r = voci.length === 1 && /^nessuno$/i.test(voci[0]) ? { ok: true, motivo: { tipo, file: [] } } : elenco('file', voci);
+      const voci = vociMotivo(nomi).map(percorsoGit).filter(Boolean);
+      const r = voci.length === 1 && /^nessuno$/i.test(voci[0]) ? { ok: true, motivo: { tipo, file: [] } } : elenco(voci);
       if (r.ok && nota) r.motivo.testo = nota;
       return r;
     }
-    if (MOTIVI_CORRETTORE[tipo] === 'prove') return elenco('prove', vociMotivo(resto, false));
     if (resto.length > MAX_TESTO_MOTIVO) return { ok: false, errore: `Il motivo è lungo ${resto.length} caratteri, il massimo è ${MAX_TESTO_MOTIVO}.` };
     if (MOTIVI_CORRETTORE[tipo] === 'testo' && !resto) return { ok: false, errore: `«altro» vuole due parole su cosa è successo. ${FORMA_MOTIVO}` };
     return { ok: true, motivo: resto ? { tipo, testo: resto } : { tipo } };
@@ -903,36 +901,21 @@
   /** Il motivo come riga, nella stessa forma che `leggiMotivoCorrettore` accetta. */
   function testoMotivo(m) {
     if (!m || !m.tipo) return '';
-    const nome = m.tipo === 'prove-rosse' ? 'prove rosse' : m.tipo;
     // Fra virgolette solo i nomi che senza si spezzerebbero: un separatore dentro, o lo spazio in un nome solo.
     const cita = (v, soloSpazio) => (/[,;]/.test(v) || (soloSpazio && /\s/.test(v)) ? (v.includes('"') ? `«${v}»` : `"${v}"`) : v);
-    if (Array.isArray(m.file)) return `${nome}: ${!m.file.length ? 'nessuno' : m.file.map((v) => cita(v, m.file.length === 1)).join(', ')}${m.testo ? ` (${m.testo})` : ''}`;
-    if (Array.isArray(m.prove)) return `${nome}: ${m.prove.map((v) => cita(v, false)).join(', ')}`;
-    return m.testo ? `${nome}: ${m.testo}` : nome;
+    if (Array.isArray(m.file)) return `${m.tipo}: ${!m.file.length ? 'nessuno' : m.file.map((v) => cita(v, m.file.length === 1)).join(', ')}${m.testo ? ` (${m.testo})` : ''}`;
+    return m.testo ? `${m.tipo}: ${m.testo}` : m.tipo;
   }
 
   /**
-   * Dopo un riallineamento, dai file in cui la modifica del ramo è cambiata e da quelli che erano in conflitto con main:
-   * tutti di servizio (o nessuno) → niente giro nuovo, bastano le prove del server; uno di codice → verifica intera,
-   * c'è logica che nessuno ha guardato. Un elenco che manca vale come codice: nel dubbio si verifica. Un riallineamento
-   * per prove rosse (`opz.motivo`) vuole sempre la verifica, qualunque file tocchi (`riallineamentoPerProveRosse`).
+   * Dopo un riallineamento, dai file in cui la modifica del ramo è cambiata: tutti di servizio (o nessuno) → niente giro
+   * nuovo, anche se c'era un conflitto da risolvere (#4058); uno di codice → verifica intera, c'è logica che nessuno ha
+   * guardato. Un elenco che manca vale come codice: nel dubbio si verifica.
    */
-  function giroDopoRiallineamento(fileRiscritti, opz) {
-    const conflitti = opz && opz.conflitti !== undefined ? opz.conflitti : [];
-    const rosse = riallineamentoPerProveRosse(opz && opz.motivo);
-    if (!Array.isArray(fileRiscritti) || !Array.isArray(conflitti)) return Object.assign({ giro: 'pieno', codice: null }, rosse ? { proveRosse: true } : {});
-    const codice = [...new Set([...fileRiscritti, ...conflitti].map(percorsoGit))]
-      .filter((f) => f && !FILE_DI_SERVIZIO.includes(f)).sort();
-    if (rosse) return { giro: 'pieno', codice, proveRosse: true };
+  function giroDopoRiallineamento(fileRiscritti) {
+    if (!Array.isArray(fileRiscritti)) return { giro: 'pieno', codice: null };
+    const codice = [...new Set(fileRiscritti.map(percorsoGit))].filter((f) => f && !FILE_DI_SERVIZIO.includes(f)).sort();
     return { giro: codice.length ? 'pieno' : 'nessuno', codice };
-  }
-
-  /**
-   * Chi riallinea per prove rosse non le corregge (le trova la verifica, le corregge il correttore del giro dopo): a
-   * modifiche identiche saltare la verifica rimanderebbe il ramo al cancello, che le ritroverebbe rosse, senza fine (#2590).
-   */
-  function riallineamentoPerProveRosse(motivo) {
-    return !!(motivo && motivo.tipo === 'prove-rosse');
   }
 
   /**
@@ -994,7 +977,7 @@
     sedeDi, livelloLetto, livelloMostrato, motivoScalaVecchia, livelloDegliInterni, decisioneFerma, destinatarioDelFermo, bloccaSuUnRilievo, missingCaps, normalizeCaps, normalizeCounts,
     livelloCheLoPaga, decideRound, RILIEVI_CHE_FERMANO, dueDaParteRiga, bilancioPagato, derivedGroups, groupLabel,
     findingTag, formatFinding, formatFindings, hasDecision, roundNote, domandeMancanti, titoloDelDerivato,
-    FILE_DI_SERVIZIO, MOTIVI_CORRETTORE, FORMA_MOTIVO, leggiMotivoCorrettore, testoMotivo, giroDopoRiallineamento, riallineamentoPerProveRosse,
+    FILE_DI_SERVIZIO, MOTIVI_CORRETTORE, FORMA_MOTIVO, leggiMotivoCorrettore, testoMotivo, giroDopoRiallineamento,
     consegnaSenzaCommit, PROVE_GIRO, dentroProveGiro, dentroProveServer, contaPerIncrocio, toccaFile, fileComuni,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

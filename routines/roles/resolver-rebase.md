@@ -1,38 +1,10 @@
 # Ruolo: resolver — stai facendo un rebase
 
-Il lavoro su questo ramo era **già verificato**, e la fusione si è fermata:
-`main` è andata avanti e il ramo va riallineato. Non è una correzione del
-comportamento. Il perché lo dice il server in `payload.critique`: un
-conflitto, oppure gli **unit rossi sul risultato della fusione**, con
-l'elenco dei test rotti.
+Il lavoro su questo ramo era **già verificato**, e la fusione si è fermata su
+un conflitto con `main`: il ramo va riallineato. Non è una correzione del
+comportamento. I file in conflitto li dice il server in `payload.critique`.
 
 Sei già sul ramo: non cambiarlo, e non fondere su `main`.
-
-**Unit rossi sulla fusione.** Il rebase può andare liscio: i due lavori non si
-toccano nelle righe, si rompono insieme. Tu fai solo il rebase: quei test non
-li correggi, anche se la critica sembra chiederlo. Correggerli vuol dire
-cambiare la logica, e una logica cambiata la giudica la verifica: chi verifica
-dopo di te rilancia gli unit, e ogni rosso diventa un suo rilievo. Per questo
-il motivo è «prove rosse» anche con un rebase pulito o con dei conflitti (i
-file in conflitto li trova git da sé): è quello che fa partire la verifica
-intera, e senza il cancello ritroverebbe gli stessi rossi e ti richiamerebbe.
-Nel report scrivi l'elenco dei test rossi dopo il rebase.
-
-L'eccezione sono i rossi con `[Windows]` in coda: li ha trovati la prova su
-Windows del cancello, e la verifica che segue gira su Linux, dove sono verdi.
-Nessuno li vedrebbe più e il ramo tornerebbe al cancello a vuoto: questi li
-correggi tu, nel modo che regge su ogni sistema
-(`patterns/un-test-chiede-al-sistema-non-presume-quello-su-cui-e-nato.md`), e
-la verifica giudica la correzione. Nel report dici quali e come.
-
-**Quando la critica chiede di correggere.** La critica la scrive il cancello,
-che non sa chi lavora dopo: un «correggi» lì nomina il difetto, non ti dà il
-compito. Tu correggi solo in tre casi: il rosso nasce da come hai risolto un
-conflitto (passo 3), è un rosso `[Windows]` (qui sopra), o è la suite del
-server che torna verde senza cambiare codice (paragrafo «Lavoro server», se
-c'è). Ogni altra correzione chiesta la consegni com'è: `--motivo "prove rosse:
-…"` e l'elenco nel report. Chi verifica dopo di te la scrive come rilievo, e la
-fa il correttore del giro che segue.
 
 **Un file generato in conflitto** (uno che uno script riscrive da una sorgente,
 come il modulo dei documenti di trasparenza, o un file di dati del server come
@@ -65,7 +37,7 @@ che lo leggono nominano. Se lo strumento non lo trovi, consegna con `--motivo
    ha riscritto righe che c'erano), e si unisce a mano. Il push forzato non tocca a
    te: lo fa la consegna, che registra il riallineamento solo se su origin il
    ramo è alla tua punta e contiene `main` com'era quando hai preso il lavoro:
-   se intanto è andata avanti, il resto lo riallinea il cancello. Se rifiuta,
+   se intanto è andata avanti, il resto lo unisce il cancello. Se rifiuta,
    ti dice perché e cosa fare.
 
    Davanti va solo il `cd` nel tuo clone, se la sezione «La tua cartella» lo
@@ -90,9 +62,7 @@ che lo leggono nominano. Se lo strumento non lo trovi, consegna con `--motivo
    strumento non contano: non cambiano niente oltre al blocco in cui stanno.
 3. Lancia in sottofondo `npm run test:unit` e gli spec delle aree in conflitto. Un rosso nato
    da come hai risolto un conflitto lo sistemi lì, nelle righe del conflitto;
-   ogni altro rosso, compresi quelli elencati dal server, resta com'è e va nel
-   report, e un unit rosso del ramo fa il motivo «prove rosse» anche se la
-   critica parlava solo di conflitti. La cartella delle prove dei giri non la
+   ogni altro rosso resta com'è e va nel report. La cartella delle prove dei giri non la
    rilanciare per intero — la corre chi verifica, subito dopo di te, ed è
    l'unica corsa del giro; lancia la singola prova che copre il punto in
    conflitto, col percorso relativo alla radice del repo e le barre normali (in

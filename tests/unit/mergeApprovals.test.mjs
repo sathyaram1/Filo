@@ -517,18 +517,6 @@ describe('i lavori locali (#908)', () => {
   });
 });
 
-describe('la prova degli unit sulla fusione nella richiesta (#929)', () => {
-  test('dice su quale main e quanto tempo fa; al clic non si rifà, e il suggerimento lo spiega', () => {
-    const p = UI.provaNote({ provaUnit: { esito: 'verde', mainSha: 'b'.repeat(40), atMs: ORA - 3 * ORE } }, ORA);
-    assert.equal(p.testo, 'Unit verdi sulla fusione con main di 3 ore fa');
-    assert.match(p.titolo, /bbbbbbbb/);
-    assert.match(p.titolo, /non si rifanno/);
-    assert.match(UI.provaNote({ provaUnit: { esito: 'rosso_anche_su_main', mainSha: 'b'.repeat(40), atMs: ORA } }, ORA).testo, /già rossi su main/);
-    assert.match(UI.provaNote({ provaUnit: { esito: 'conflitto', mainSha: 'b'.repeat(40), atMs: ORA } }, ORA).testo, /conflitto/);
-    assert.equal(UI.provaNote({}, ORA), null, 'una richiesta di prima non dice niente');
-  });
-});
-
 // #1328 e #1425: dopo un sì finito in conflitto la frase dice chi riallinea, e se tocca all'owner cosa fare.
 test('dopoIlConflitto: il lavoro di una routine si riallinea da solo, il resto dice cosa fare', () => {
   assert.equal(UI.siRiallineaDaSola({ origin: 'routine', feedbackId: 'x' }), true);
