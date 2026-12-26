@@ -191,8 +191,7 @@ normali), ed escono prima della fusione:
 `patterns/le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md`.
 
 Se non si può verificare, dichiaralo: «implementato ma non verificato perché X».
-
-Prima di scrivere una prova o uno strumento: `docs/sviluppo.md` § Regole.
+Prima di una prova o di uno strumento: `docs/sviluppo.md` § Regole.
 
 Gli spec Playwright non mostrano la finestra (`FILO_TEST_VISIBLE=1` per
 vederla). Fixture: `tests/fixtures/electron.mjs` (userData isolato, `openTab`,
