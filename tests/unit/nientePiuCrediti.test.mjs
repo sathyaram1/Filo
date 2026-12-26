@@ -93,6 +93,15 @@ test('le eccezioni valgono per la loro scritta e nel loro file, non per tutto il
   assert.equal(parlaDiCrediti('i crediti delle routine e i tuoi crediti', 'src/shared/capabilities.js'), true);
 });
 
+test('il vecchio conto si riconosce anche come saldo o portafoglio, non quello della banca', () => {
+  const nome = 'src/shared/i18n.js';
+  assert.equal(parlaDiCrediti('di cui stato del computer %s e saldo %s.', nome), true);
+  assert.equal(parlaDiCrediti('la chiave del tuo portafoglio', nome), true);
+  assert.equal(parlaDiCrediti('ha letto 0 portafogli invece di ', nome), true);
+  assert.equal(parlaDiCrediti('non il resto, come il saldo o il testo di una mail', nome), false);
+  assert.equal(parlaDiCrediti('guardi il saldo della chiave', nome), false);
+});
+
 test('nessuna scritta dell’app, dei giochi o dei testi allegati parla di crediti', () => {
   const trovate = [];
   for (const radice of ['src', 'giochi']) {
