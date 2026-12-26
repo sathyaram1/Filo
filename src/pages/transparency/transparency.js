@@ -113,6 +113,7 @@
     renderNav(id);
     UI.applyGlossary(body, T.GLOSSARY);
     UI.mountGlossaryUi(body, $('gloss-pop'));
+    nominaModelli(doc, body);
 
     // Il browser non salta all'ancora se il contenuto è arrivato dopo il load.
     if (window.location.hash) {
