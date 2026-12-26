@@ -824,8 +824,8 @@
   const FILE_DI_SERVIZIO = ['src/shared/patchNotes.js', 'src/shared/capabilities.js', 'tests/rossi-noti.json', 'PATTERNS.md', 'PATTERNS-SICUREZZA.md'];
 
   // Perché il correttore è stato chiamato, e cosa scrive dopo i due punti.
-  const MOTIVI_CORRETTORE = { conflitto: 'file', 'prove-rosse': 'prove', ripresa: 'niente', altro: 'testo' };
-  const ALIAS_MOTIVO = { conflitti: 'conflitto', prove: 'prove-rosse', rosse: 'prove-rosse' };
+  const MOTIVI_CORRETTORE = { conflitto: 'file', ripresa: 'niente', altro: 'testo' };
+  const ALIAS_MOTIVO = { conflitti: 'conflitto' };
   const MAX_VOCI_MOTIVO = 500;
   const MAX_TESTO_MOTIVO = 1000;
   const FORMA_MOTIVO = 'Scrivilo così: --motivo "conflitto: <file in conflitto, separati da virgole>" (o "conflitto: nessuno" '
