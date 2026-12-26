@@ -31,10 +31,11 @@ const VOCI = [
 ];
 for (let i = 0; i < VOCI.length; i += 200) await metti(VECCHIO, VOCI.slice(i, i + 200));
 
-const giraDate = async (parole) => { const r = []; const c = await date([...parole, `progetto=${VECCHIO}`], { out: (x) => r.push(x), err: () => {}, base: BASE, token: async () => 'owner' }); return { c, r }; };
-esito((await giraDate([])).r[0] === 'feedback: 230 da toccare, su 231 documenti', 'date a secco: conta i 230 senza data', (await giraDate([])).r.join(' | '));
-const uno = await giraDate(['scrivi']);
-esito(uno.c === 0 && uno.r.join('|') === 'feedback: 230 toccati, su 231 documenti|paths/*/entries: 1 toccati, su 1 documenti', 'date: scrive a blocchi e dice i toccati', uno.r.join(' | '));
+const giraDate = async (parole) => { const r = []; const c = await date([...parole, '--progetto', VECCHIO], { out: (x) => r.push(x), env: {}, base: BASE, token: async () => 'owner' }); return { c, r }; };
+const secco = await giraDate([]);
+esito(secco.r.includes('feedback: 230 da toccare, su 231 documenti'), 'date a secco: conta i 230 senza data', secco.r.slice(-6).join(' | '));
+const uno = await giraDate(['--scrivi']);
+esito(uno.c === 0 && uno.r.includes('feedback: 230 toccati, su 231 documenti') && uno.r.includes('paths: 1 toccati, su 1 documenti'), 'date: scrive a blocchi e dice i toccati', uno.r.slice(-6).join(' | '));
 const f0 = await chiama('GET', `${radice(VECCHIO)}/feedback/f0`);
 esito(f0.fields.createdAt.timestampValue === f0.createTime && f0.fields.updatedAt.timestampValue === '2026-01-02T00:00:00Z' && f0.fields.text.stringValue === 't0',
   'date: createdAt è la data di Google, il resto del documento non cambia', JSON.stringify(f0));
