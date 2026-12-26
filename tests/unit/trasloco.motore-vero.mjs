@@ -5,7 +5,7 @@
 import { join } from 'node:path';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 import * as conta from '../../scripts/conta-documenti.mjs';
-import { main as date } from '../../scripts/db-date.mjs';
+import { main as date } from '../../scripts/scrivi-date-creazione.mjs';
 import { main as interruttore } from '../../scripts/db-manutenzione.mjs';
 
 const BASE = `http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8089'}/v1`;
