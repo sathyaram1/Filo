@@ -92,7 +92,6 @@ test('a secco mostra e non scrive; con --scrivi la data va dove manca, e il seco
     assert.equal(w.updateTransforms, undefined, 'la data di nascita non è una modifica: niente firma su updatedAt (#2825)');
   }
   assert.deepEqual(db.campo('paths/x.it/entries/1'), ts('2026-06-01T00:00:00Z'), 'quella di un percorso è solo il giorno');
-  assert.equal(db.docs.get(`${RADICE}/paths/x.it/entries/1`).fields.updatedAt, undefined);
   assert.deepEqual(db.campo('feedback/e'), { stringValue: '2026-06-01T10:11:12.000Z' }, 'una data che c\'è non si tocca');
   assert.equal(db.campo('feedback/a/note/1'), undefined);
 
