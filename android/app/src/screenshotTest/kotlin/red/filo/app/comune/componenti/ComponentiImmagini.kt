@@ -91,7 +91,7 @@ fun PaginaDiProva() {
 @PreviewTest
 @Aspetti
 @Composable
-fun Icone() = Foglio { QuattroApp() }
+fun Icone() = Foglio { error("rotta") }
 
 @PreviewTest
 @Aspetti
