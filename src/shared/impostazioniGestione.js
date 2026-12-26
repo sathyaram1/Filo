@@ -322,7 +322,7 @@
   // Per un elenco che ha una sua lista di partenza: «togli» lo svuota, «predefinito» la rimette.
   const TOLTO = /^(vuoto|nessuno|nessuna|niente|togli|toglilo|toglila|null)$/i;
   const UNITA = Object.freeze({
-    $: '\\$|usd|dollari|dollaro', '%': '%|per ?cento', minuti: 'min(?:uti|uto)?', ore: 'h|or[ae]', secondi: 's|sec(?:ondi|ondo)?', giorni: 'giorn[io]', caratteri: 'caratteri', token: 'token', '×': 'x|×',
+    $: '\\$|usd|dollari|dollaro', '€': '€|eur|euro', '%': '%|per ?cento', minuti: 'min(?:uti|uto)?', ore: 'h|or[ae]', secondi: 's|sec(?:ondi|ondo)?', giorni: 'giorn[io]', caratteri: 'caratteri', token: 'token', '×': 'x|×',
   });
   const no = (testo) => ({ ok: false, testo: String(testo).replace(/\s*Non salvato\.\s*$/, '').replace(/\.\s*$/, '') });
 
