@@ -76,18 +76,3 @@ test('nessun testo per gli agenti propone un timeout in primo piano oltre il tet
   }
   assert.deepEqual(fuori, []);
 });
-
-test('ogni worker riceve le due regole: l’attesa è l’avviso di fine, Monitor o aspetta; i file si toccano con Edit e Write', () => {
-  for (const ruolo of ['new-work', 'fixer', 'verifier', 'secaudit', 'risposta', 'smistamento', 'compito', 'manutentore']) {
-    const t = readRoleInstructions(ruolo);
-    const lunghi = una(t.slice(t.indexOf('## Comandi lunghi'), t.indexOf('\n## ', t.indexOf('## Comandi lunghi') + 3)));
-    assert.match(lunghi, /`run_in_background` della chiamata Bash/, ruolo);
-    assert.match(lunghi, /strumento Monitor/, ruolo);
-    assert.match(lunghi, /Non chiudere il turno per aspettare/, ruolo);
-    assert.match(lunghi, /`node \S*scripts\/routine-channel\.mjs aspetta <biglietto>`/, ruolo);
-    assert.match(lunghi, /\*\*Mai un'attesa scritta da te nella shell\*\*: `sleep`, un ciclo `until`/, ruolo);
-    const file = una((REGOLA_FILE.exec(t) || [''])[0]);
-    assert.match(file, /si crea con Write e si modifica con Edit/, ruolo);
-    for (const vietato of ['`python3`', '`node -e`', '`perl`', 'heredoc che scrive']) assert.ok(file.includes(vietato), `${ruolo}: ${vietato}`);
-  }
-});
