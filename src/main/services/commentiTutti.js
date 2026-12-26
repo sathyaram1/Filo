@@ -137,12 +137,13 @@ async function daYoutube(id, { wc, segnale, avanzamento }) {
 }
 
 // Il parere sul sito si chiede prima di aprirlo e sull'indirizzo d'arrivo: può essere un altro (un rimando), e di un sito
-// alla prima visita il verdetto arriva mentre la pagina si carica.
-function apritore({ senzaAccessi, segnale, avanzamento, analizza }) {
+// alla prima visita il verdetto arriva mentre la pagina si carica. Gli accessi (`con`) valgono solo dove si è chiesto: chi
+// rimanda a un altro sito farebbe leggere una pagina privata dell'utente al posto dei commenti, quindi si riapre senza.
+function apritore({ con, segnale, avanzamento, analizza }) {
   const fine = Date.now() + TEMPO_TUTTO_MS;
   const contati = new Map();
   const no = (p) => ({ ok: false, errore: 'pericoloso', dettaglio: PERICOLO, motivo: p.motivo });
-  return async (u) => {
+  const apri = async (u, senzaAccessi) => {
     const prima = PageRead.pericoloso(u, analizza);
     if (prima) return no(prima);
     const resto = fine - Date.now();
