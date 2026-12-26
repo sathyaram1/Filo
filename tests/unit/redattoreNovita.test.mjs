@@ -59,6 +59,27 @@ describe('i punti del giorno', () => {
     assert.equal(consegna([punto('Trascini una scheda e la metti dove vuoi.', { capacita: 'drag-tab' })]).ok, true, 'un gesto si racconta senza la chat');
   });
 
+  test('a chiedere a Filo mandano i segni del manifesto, non le parole della descrizione', () => {
+    const C = globalThis.SN_CAPABILITIES;
+    assert.match(C.get('incognito').invoke, /si chiedono a Filo/, 'il caso: la descrizione nomina la chat per altre cose');
+    for (const falsa of ['Apri una finestra in incognito: basta chiederlo a Filo.', 'Navighi in incognito: scrivilo a Filo nella home.']) {
+      assert.match(errori(consegna([punto(falsa, { capacita: 'incognito' })])), /dalla chat non si comanda/, falsa);
+    }
+    for (const [vera, capacita] of [
+      ['Trascina una foto in chat e chiedi a Filo cosa mostra.', 'chat-immagini-trascinate'],
+      ['Detta la richiesta col microfono e chiedi a Filo quello che vuoi.', 'dictate'],
+      ['Salva un link per dopo: scrivilo a Filo con l\'indirizzo.', 'save-link'],
+    ]) assert.equal(consegna([punto(vera, { capacita })]).ok, true, `${vera} ${errori(consegna([punto(vera, { capacita })]))}`);
+
+    const nuova = { id: 'nuova', title: 'Nuova', desc: 'x', invoke: 'In chat, o chiedilo a Filo.' };
+    const manifesto = (voce, s) => ({ SOLO_A_MANO: C.SOLO_A_MANO, STRUMENTO: { nuova: s }, get: () => voce });
+    const esito = (voce, s) => errori(controllaNovita({ versione: '0.3.38', punti: [punto('La nuova: chiedila a Filo.', { capacita: 'nuova' })] }, { blocco, manifesto: manifesto(voce, s) }));
+    assert.match(esito(nuova, C.SOLO_A_MANO), /dalla chat non si comanda/, 'una voce nuova solo a mano, senza segno, si respinge');
+    assert.match(esito(nuova, undefined), /dalla chat non si comanda/);
+    assert.equal(esito({ ...nuova, inChat: true }, C.SOLO_A_MANO), '');
+    assert.equal(esito(nuova, 'scheda(apri)'), '');
+  });
+
   test('ogni punto dice su quale voce del manifesto è stato controllato, e una voce solo di qualcuno non vale', () => {
     assert.match(errori(consegna([punto(SFONDO, { capacita: undefined })])), /non è nel manifesto/);
     assert.match(errori(consegna([punto(SFONDO, { capacita: 'teletrasporto' })])), /«teletrasporto» non è nel manifesto/);
