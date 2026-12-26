@@ -1,7 +1,7 @@
 // Client Scryfall del deck builder (task 2): impostare il commander risolve la
 // carta via Scryfall (qui mockato: niente rete) e la libreria mostra art crop
 // e pip dei colori REALI. La ricerca vincola automaticamente la query alla
-// color identity del commander (§4). Il fetch è sostituito nel main con
+// color identity del commander. Il fetch è sostituito nel main con
 // SN_SCRYFALL._setFetch; i messaggi partono dalla pagina con
 // chrome.runtime.sendMessage — lo stesso cammino IPC dell'app vera.
 
