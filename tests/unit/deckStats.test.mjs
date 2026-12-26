@@ -1,4 +1,4 @@
-// Unit test per src/shared/deckStats.js — statistiche del mazzo (§9) e motore
+// Unit test per src/shared/deckStats.js — statistiche del mazzo e motore
 // Monte Carlo del calcolatore di probabilità (§9.3). Il Monte Carlo è
 // confrontato con l'ORACOLO ipergeometrico calcolato in modo esatto qui nel
 // test (casi a categoria singola, dove la formula chiusa esiste); i tag
