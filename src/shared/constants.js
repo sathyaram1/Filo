@@ -35,7 +35,7 @@
     SCRYFALL_SYMBOLS: 'scryfallSymbols',
     // Conteggio ristampe per nome carta, cache permanente.
     SCRYFALL_PRINTS: 'scryfallPrints',
-    // Pareri LLM del deck builder (§6.2): uno stantio resta visibile e marcato,
+    // Pareri LLM del deck builder: uno stantio resta visibile e marcato,
     // mai cancellato in automatico.
     DECK_OPINIONS: 'deckOpinions',
     // Cache auto-tag (§7): SOLO tag context-free, permanente e cross-mazzo.
