@@ -163,7 +163,7 @@ async function addBoltViaChat(page) {
 }
 
 // Apre la preview in hover su una riga del mazzo e sceglie un modulo dal menu
-// del tasto destro sul box (il "sistema moduli" di §5.2).
+// del tasto destro sul box (il "sistema moduli").
 async function chooseModule(page, cardId, label) {
   await page.hover(`#deckList .dk-row[data-card-id="${cardId}"]`);
   await expect(page.locator('#statePreview')).toBeVisible();
