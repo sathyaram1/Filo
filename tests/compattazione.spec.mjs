@@ -709,7 +709,7 @@ test('riaperto Filo dopo ore di pausa, col tratto grande il primo messaggio comp
     await globalThis.SN_STORAGE.updateSettings({ contestoFilo: { ...(s.contestoFilo || {}), soglia } });
     const t0 = Date.now() - 3 * 60 * 60 * 1000;
     for (let i = 0; i < 3; i++) {
-      await globalThis.SN_FILO_CHATS.append('vecchia9', { role: 'user', text: `Appunti ${i}: ${'il favo è fatto di cera. '.repeat(Math.ceil((T / 3) * 3.5 / 25))}`, ts: new Date(t0 + i * 60000).toISOString() });
+      await globalThis.SN_FILO_CHATS.append('vecchia9', { role: 'user', text: `Appunti ${i}: ${'il favo è fatto di cera. '.repeat(Math.ceil((T / 3) * FC.CARATTERI_PER_TOKEN / 25))}`, ts: new Date(t0 + i * 60000).toISOString() });
       await globalThis.SN_FILO_CHATS.append('vecchia9', { role: 'filo', text: 'Annotato.', ts: new Date(t0 + i * 60000 + 5000).toISOString() });
     }
     return { soglia };
