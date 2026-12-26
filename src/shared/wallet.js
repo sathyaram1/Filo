@@ -379,7 +379,7 @@
   // Pesano il trattino (un codice si mostra ABCD-EFGH), una cifra (le parole
   // non ne hanno) e le sole maiuscole; a pari peso vince chi viene prima.
   const BLOCCO_OTTO = /(?<![A-Za-z0-9])([A-Za-z0-9]{4})([\s-]*)([A-Za-z0-9]{4})(?![A-Za-z0-9])/g;
-  function codeBlocksInText(raw) {
+  function blocchiPesati(raw) {
     const s = String(raw == null ? '' : raw);
     const re = new RegExp(BLOCCO_OTTO.source, 'g');
     const trovati = [];
