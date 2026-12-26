@@ -162,7 +162,7 @@ export async function main(argv = process.argv.slice(2), {
     ...(attendi ? { attendi } : {}), ...(base ? { base } : {}),
   });
   out(`Database ${o.database} di ${o.progetto}, con l'account attivo di gcloud. ${o.scrivi ? 'Scrivo le date che mancano.' : 'A secco: non scrivo niente.'}`);
-  let scritte = 0;
+  const scritte = [];
   try {
     const p = await piano(cliente, { quanti });
     out(`Letti ${p.letti.feedback} feedback e ${p.letti.paths} percorsi: ${p.daScrivere.length} senza data di creazione, ${p.illeggibili.length} con una data illeggibile.`);
