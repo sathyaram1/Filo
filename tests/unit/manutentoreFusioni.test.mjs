@@ -25,11 +25,9 @@ function lancia(argv, risposte = {}) {
   return { status: r.status, out: r.stdout + r.stderr, inviati };
 }
 
-const FERME = {
-  ferme: true,
-  app: { ferma: true, pronti: 80, ultimaFusione: { minuti: 185, at: '2026-12-24T13:25:00.000Z', num: '#3425' }, daMinuti: 185, causa: { codice: 'conflitti', riga: '14 lavori arrivati in testa e tornati indietro per conflitto con main' }, allarme: '#3850' },
-  server: { ferma: false, pronti: 0, ultimaFusione: null },
-  testa: { num: '#3700', server: true, minuti: 90, attesa: 'suite' }, verdiInFila: 3, aspettanoMainVerde: 0,
+const LENTE = {
+  pronti: 80, prontiServer: 12, fusi: { ultime6Ore: 3, ultime24Ore: 14 },
+  primo: { num: '#3700', server: true, minuti: 90, attesa: 'suite_server' }, daPiuTempo: { num: '#3425', server: false, minuti: 540, attesa: 'unit_fusione' }, verdiInFila: 3, aspettanoMainVerde: 0,
   esiti: [{ num: '#3701', che: 'conflitto', minuti: 12, verde: true, file: ['src/shared/patchNotes.js'] }, { num: '#3702', che: 'prove_rosse', minuti: 130, server: true, prove: ['test/a.test.js'] },
     { num: '#3703', che: 'conflitto', minuti: 3, file: ['a.js', 'b.js'], altri: 4, inComune: true }, { num: '#3704', che: 'fonti_indietro', minuti: 4, server: true }],
   misuratoMinuti: 2, corsia: { num: '#3754', minuti: 20 },
