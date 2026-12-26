@@ -65,7 +65,7 @@ import { execFileSync, spawnSync } from './lib/lanci-nascosti.cjs';
 import { existsSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { verdictForCurrentBranch, readState, registraNelRegistro, writeState } from './verify-local.mjs';
+import { serverDelRamo, verdictForCurrentBranch, readState, registraNelRegistro, writeState } from './verify-local.mjs';
 import { dopoIlFinish } from './lib/domande-locali.mjs';
 import { askServerMerge, messageForOwnerMerge, exitCodeForOwnerMerge, richiestaForseInAttesa } from './lib/owner-merge.mjs';
 import { preparaLancioElectron } from './lib/schermo-virtuale.mjs';
@@ -88,6 +88,8 @@ import { SECONDI_PER_SPEC, MINUTI_UNIT, TETTO_LANCIO_MIN, USCITA_A_META, VAR_TET
 import { letturaMemoria, testoMemoria } from './lib/memoria-contenitore.mjs';
 import { limiteQui } from './lib/limite-sessione.mjs';
 import { accanto, FILE_IN_CORSO } from './lib/campione-memoria.mjs';
+import { posizioneDelRamo, testoPosizione } from './lib/posizione-ramo.mjs';
+import { testoRifiutoVerifica } from './lib/rifiuto-verifica.mjs';
 import mergeApprovalSignal from '../src/main/services/mergeApprovalSignal.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -180,7 +182,7 @@ function spedisciIlRamo({ branch, cur, principale }) {
   if (isProtectedBranch(branch, principale)) return `'${branch}' è il ramo principale: da qui non si spedisce.`;
   // La DESTINAZIONE è dichiarata dentro pushArgs: non la sceglie la configurazione locale di git.
   const pushed = git(pushArgs(branch));
-  if (!pushed.ok) return `Non riesco a spedire '${branch}':\n${pushed.out.slice(0, 300)}`;
+  if (!pushed.ok) return testoPosizione(branch, posizioneDelRamo(git, branch), pushed.out);
   // Se `origin/<ramo>` non si risolve, `out` è il testo dell'errore di git, non uno sha.
   const rem = git(['rev-parse', `origin/${branch}`]);
   if (!rem.ok) return `Ho spedito '${branch}' ma su origin non lo trovo:\n${rem.out.slice(0, 300)}`;
@@ -1102,14 +1104,7 @@ async function main() {
     const esito = esitoVerificaPerCheck({ checkOnly, ok: v.ok, reason: v.reason });
     if (esito.nota) console.log(`\n${esito.nota}`);
     if (esito.ferma) {
-      console.error(`\n✗ Verifica mancante o non superata: ${v.reason}`);
-      console.error('  Non pubblico. Per farla partire:');
-      console.error('    node scripts/verify-local.mjs start "<cosa aveva chiesto l\'owner>"');
-      console.error('  poi consegna il testo stampato a un\'ISTANZA NUOVA (non a te stesso:');
-      console.error('  chi ha scritto il codice non può verificarlo), e lascia che registri');
-      console.error('  la critica. Un esito vale per il commit su cui è stato dato: se il');
-      console.error('  ramo cambia, serve un\'altra verifica (rilancia `start`, senza');
-      console.error('  argomenti).');
+      console.error(`\n${testoRifiutoVerifica({ entry: v.entry, head: git(['rev-parse', 'HEAD']).out, reason: v.reason, root: ROOT, server: serverDelRamo(v.branch) })}`);
       process.exit(1);
     }
     if (v.ok) {
