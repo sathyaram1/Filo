@@ -470,7 +470,7 @@ function conPrima(r, vecchie) {
 }
 
 // I testi che il modello ha ancora davanti dal diario: una riga cancellata che ne ridice uno non lo porta via.
-const testiVivi = () => [stati.normale, stati.incognito].flatMap((s) => (s ? [...s.ore, ...s.giorni].map((r) => r && r.testo) : [])).filter(Boolean);
+const testiVivi = () => [stati.normale, stati.incognito].flatMap((s) => (s ? [...s.ore, ...s.giorni].map((r) => r && !r.smentita && r.testo) : [])).filter(Boolean);
 
 const chatDellaFonte = (f) => (String(f).includes('|') ? String(f).split('|')[0] : null);
 
