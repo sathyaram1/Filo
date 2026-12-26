@@ -18,6 +18,11 @@ un'altra:
   partenza entra nella cronologia senza essere richiesta e Indietro ritrova
   scorrimento e campi. Il testo di un campo arriva nelle voci con circa un secondo di
   ritardo: chi copia subito dopo una battuta la perde.
+- **Lo scambio lo fa il clic sul link, non l'indirizzo.** `will-navigate` scatta anche per
+  un modulo in POST e non lo dice: «Metti nel carrello» spedito a `/carrello` apriva la
+  pagina pronta del link `/carrello` e il prodotto si perdeva. Il content script annuncia
+  il clic prima della navigazione (i due messaggi arrivano in ordine), e un `formdata` lo
+  annulla: un link può costruirsi un modulo e mandare quello.
 - **`sessionStorage` è della vista.** Va seminato prima degli script della pagina, e
   riallineato al clic.
 - **Gli ascoltatori della scheda si attaccano allo scambio**, e a loro si raccontano
