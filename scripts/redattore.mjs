@@ -5,11 +5,11 @@
 // USO   node scripts/redattore.mjs                              le righe da riscrivere e il manifesto delle capacità
 //       node scripts/redattore.mjs consegna <file.json> [--ticket <biglietto>]
 
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from './lib/lanci-nascosti.cjs';
 import { repoDelLavoro } from './lib/tools-pin.mjs';
 import { impronta, leggiNote } from './release-novita.mjs';
 import { passaIlCancello, scegliUltimoVerde, WORKFLOW_VERDE } from './ultima-suite-verde.mjs';
