@@ -306,9 +306,6 @@ export async function recordVerifier(id, testoScritto, domande = []) {
   // locale accanto all'esito. Uno solo, letto una volta: leggerlo due volte
   // vorrebbe dire poter mandare al server uno sha e scriverne un altro qui.
   const shaProvato = headSha(ROOT) || '';
-  // #3357: gli unit rossi del ramo che finish:check ha visto su questo commit; il server non li lascia passare.
-  const unitRossi = unitRossiPerIlVerdetto(ROOT, shaProvato);
-  if (unitRossi && unitRossi.inCorso) return { rejected: true, formatRejected: true, message: UNIT_IN_CORSO };
   const sent = await deliverToChannel('verdict', {
     // Ogni rilievo col «?» porta la sua domanda (#1790): il server la adotta com'è, e non ne compone.
     findings: conDomande.findings,
