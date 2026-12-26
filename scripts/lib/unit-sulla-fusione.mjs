@@ -34,12 +34,8 @@ const REPORTER = pathToFileURL(resolve(dirname(fileURLToPath(import.meta.url)), 
 
 // La storia intera del repo da una rete lenta: due minuti non bastano.
 export const TETTO_STORIA_MS = 15 * 60 * 1000;
-export const ESITI = Object.freeze(['verde', 'main_contenuto', 'rosso_anche_su_main', 'rosso_sulla_fusione', 'conflitto']);
-// Gli esiti di una prova fatta con cui il finish va avanti, sul PC e in cloud; il server fonde anche su `main_contenuto`,
-// che dice «nessuna prova serviva» (unit-fusione-azione.mjs). L'unico posto della regola: #1737 giro 1.
-export const ESITI_CHE_PROSEGUONO = Object.freeze(['verde', 'rosso_anche_su_main']);
-export const unitProseguono = (p) => !!p && !p.errore && !p.saltata && ESITI_CHE_PROSEGUONO.includes(p.esito);
-export const TETTO_ROSSI = 40;
+/** Gli unit rossi non sono del ramo: il finish va avanti. */
+export const unitProseguono = (p) => !!p && !p.errore && !p.saltata && ['verde', 'rosso_anche_su_main'].includes(p.esito);
 const MAIN = 'main';
 export { gitIn, refspecMain };
 const IDENTITA = ['-c', 'user.name=filo-prova-fusione', '-c', 'user.email=prova-fusione@filo.invalid', '-c', 'commit.gpgsign=false'];
