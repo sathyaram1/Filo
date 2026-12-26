@@ -251,6 +251,8 @@ test('chi aggiorna da una versione coi crediti non si rivede annunciare le segna
     const chiavi = await app.evaluate(async () => Object.keys(await globalThis.chrome.storage.local.get(null)));
     expect(chiavi).not.toContain('credits');
     expect(chiavi).not.toContain('walletUsageQueue');
+    // Com'erano le funzioni prima dei rimedi dell'avviso non si butta: senza, non si possono rimettere.
+    expect(chiavi).toContain('avvisoCreditiRimedi');
     await expect.poll(() => app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.listNotifications()).map((n) => n.id)
       .filter((id) => id.startsWith('n-'))), { timeout: 10_000 }).toEqual(['n-altro']);
     await page.reload();
