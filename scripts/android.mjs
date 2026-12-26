@@ -338,11 +338,23 @@ async function offline(qui, versioni, args) {
   if (!r.ok) throw new Fermo(cachePronta() ? 'Gradle si è fermato: il perché è qui sopra.' : 'Gradle si è fermato, e le librerie per questo progetto non sono pronte. Prima lancia: npm run android:prepara');
 }
 
+/** Come `offline`, con un compito che disegna le immagini: quelle di prima si tolgono, o una vista tolta resterebbe lì. */
+async function conImmagini(qui, versioni, compiti) {
+  const dir = join(PROGETTO, 'app', 'build', 'immagini');
+  rmSync(dir, { recursive: true, force: true });
+  await offline(qui, versioni, compiti);
+  const png = fileSotto(dir).filter((f) => f.endsWith('.png'));
+  if (!png.length) throw new Fermo(`Nessuna immagine in ${dir}: le viste di app/src/screenshotTest vogliono @PreviewTest.`);
+  console.log(`✓ ${png.length} immagini da guardare in ${dir}`);
+}
+
 const COMANDI = {
   prepara,
   // --rerun: un verde preso dalla cache non è una prova eseguita adesso. La prova sul telefono si compila anche lei: dove
-  // manca l'emulatore non ha altro controllo. --continue: il rosso di una non nasconde quello dell'altra.
-  test: (qui, versioni, args) => offline(qui, versioni, ['--continue', 'assembleDebugAndroidTest', 'testDebugUnitTest', '--rerun', ...args]),
+  // manca l'emulatore non ha altro controllo. --continue: il rosso di una non nasconde quello dell'altra. Le prove per
+  // ultime: le opzioni in coda, come --tests, valgono per loro.
+  test: (qui, versioni, args) => conImmagini(qui, versioni, ['--continue', 'assembleDebugAndroidTest', 'updateDebugScreenshotTest', '--rerun', 'testDebugUnitTest', '--rerun', ...args]),
+  immagini: (qui, versioni, args) => conImmagini(qui, versioni, ['updateDebugScreenshotTest', '--rerun', ...args]),
   async costruisci(qui, versioni, args) {
     await offline(qui, versioni, ['assembleDebug', ...args]);
     console.log(`✓ ${join(PROGETTO, 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk')}`);
