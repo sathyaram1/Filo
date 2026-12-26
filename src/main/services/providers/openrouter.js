@@ -69,7 +69,20 @@
     const startSource = await keySourceOf(apiKey);
     if (PAGA_FILO.has(startSource) && !(await ammessoCoiCrediti(model, providerRouting))) throw erroreCrediti(model);
     let tettoSceso = null;
+    let keyUsed = apiKey;
+    // Un 401 sulla chiave personale: è stata spenta mentre Filo stava fermo. Chi tiene le chiavi ne chiede una nuova e
+    // la stessa richiesta riparte; se per adesso non c'è, l'errore dice perché (#3460).
     const invia = async (key, own) => {
+      const r = await inviaCon(key, own);
+      const K401 = global.SN_WALLET_MAIN;
+      if (r.status !== 401 || own || typeof K401?.chiaveRifiutata !== 'function') return r;
+      let esito = null;
+      try { esito = await K401.chiaveRifiutata(key); } catch (_) {}
+      if (esito && esito.key) { keyUsed = esito.key; return inviaCon(esito.key, own); }
+      if (esito && esito.frase) throw Object.assign(new Error(esito.frase), { code: 'NO_API_KEY', provider: 'openrouter' });
+      return r;
+    };
+    const inviaCon = async (key, own) => {
       const r = await fetch(url, makeInit(key, { own }));
       if (r.ok || r.status !== 402 || !tettoPagabile) return r;
       const n = tettoDelCredito(await r.clone().text().catch(() => ''), tettoChiesto);
@@ -79,7 +92,6 @@
       return r2;
     };
     let res = await invia(apiKey, startSource === 'own');
-    let keyUsed = apiKey;
     let keyFallback = null;
     const W = global.SN_WALLET;
     const K = global.SN_WALLET_MAIN;
@@ -111,18 +123,24 @@
         const refused = { status: res.status, detail };
         // Il rifiuto si annota DOPO il ripiego: Crediti dice che Filo ha
         // usato i crediti solo se la personale ha risposto davvero.
+        let ripiego = null;
+        keyUsed = alt.key;
         try {
-          res = await invia(alt.key, false);
+          ripiego = await invia(alt.key, false);
         } catch (e) {
           try { await K.noteOwnKeyRefusal({ ...refused, served: false }); } catch (_) {}
           contaRipiego(refused.status, 'fallito');
-          throw e;
+          // Nessun posto su cui ripiegare: il guasto da dire è quello della chiave propria, che l'utente può curare.
+          if (!e || e.code !== 'NO_API_KEY') throw e;
+          keyUsed = apiKey;
         }
-        try { await K.noteOwnKeyRefusal({ ...refused, served: res.ok }); } catch (_) {}
-        contaRipiego(refused.status, res.ok ? 'riuscito' : 'fallito');
-        keyUsed = alt.key;
-        keyFallback = { status: refused.status, from: 'own', to: alt.source || 'personal' };
-        if (!res.ok) keyFallback.failed = res.status;
+        if (ripiego) {
+          res = ripiego;
+          try { await K.noteOwnKeyRefusal({ ...refused, served: res.ok }); } catch (_) {}
+          contaRipiego(refused.status, res.ok ? 'riuscito' : 'fallito');
+          keyFallback = { status: refused.status, from: 'own', to: alt.source || 'personal' };
+          if (!res.ok) keyFallback.failed = res.status;
+        }
       }
     }
     const keySource = keyUsed === apiKey ? startSource : await keySourceOf(keyUsed);
