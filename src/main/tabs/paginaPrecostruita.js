@@ -17,7 +17,8 @@ const FOTO_AL_CLIC_MS = 150;
 // La memoria di sessione si ricopia nella pagina nuova: oltre questo peso costa più dell'attesa che toglie.
 const SESSIONE_MAX = 1_000_000;
 const ORIGINI_RICORDATE = 20;
-const INVIO_RECENTE_MS = 3000;
+// Dal clic sul link alla sua navigazione: un sito può metterci qualcosa in mezzo (un conteggio, un'animazione).
+const CLIC_MS = 1000;
 // Quanto la pagina di prima resta a schermo mentre la nuova fa il suo primo disegno.
 const PRIMO_DISEGNO_MS = 400;
 const CONGEDO_MS = 1000;
