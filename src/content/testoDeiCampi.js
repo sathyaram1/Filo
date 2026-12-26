@@ -369,7 +369,7 @@
       const inCorso = !!prima && prima.livello === 'manda' && ora - prima.quando < INVIO_MS;
       if (g.livello === 'manda' || (!inCorso && (g.livello === 'forse' || g.livello === 'prova'))) {
         invii.set(el, { ...g, quando: ora, da: prima ? prima.da : ora, mandato: g.livello === 'manda' || !!prima?.mandato, prova: prima?.prova,
-          testo: valoreDi(el), blocchi: blocchi(el) });
+          testo: valoreDi(el), segreto: segreto(el, valoreDi(el)), blocchi: blocchi(el) });
       } else if (!prima) invii.delete(el);
       // La ✕ o un clic altrove mentre il messaggio sta partendo non lo richiamano: da qui decide la richiesta.
       else if (inCorso && g.livello !== 'rinuncia' && g.livello !== 'lontano') prima.mosso = true;
