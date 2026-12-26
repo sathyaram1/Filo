@@ -1491,7 +1491,7 @@
     },
     CANCELLA_MEMORIA: {
       // Cancella tutti i moduli di memoria di Filo (PROFILO, PREFERENZE, espansioni), le lezioni non ancora
-      // compattate e le righe nascoste del quaderno. Irreversibile: cancellare per sempre, costo 4.
+      // compattate, il diario delle conversazioni e le righe nascoste del quaderno. Irreversibile: cancellare per sempre, costo 4.
       costo: 4,
       campo: null,
       dove: 'Le righe della memoria le può togliere l\'utente, una per una, nel quaderno delle memorie (filo://quaderno/quaderno.html); '
