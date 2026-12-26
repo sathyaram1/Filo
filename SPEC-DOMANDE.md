@@ -1207,7 +1207,7 @@ solo i numeri (§ 4.1): niente domande, sessioni, registri o taccuino suoi.
   feedback del suo ordine. Un guasto non anticipa mai l'istanza di chi ci è
   caduto, che cadrebbe di nuovo e ne aprirebbe un altro, in una fila di
   accensioni senza fine. Mentre lei è ferma su un guasto suo, quali
-  accensioni restano lo dice docs/SPEC-MANUTENTORE.md § 7.
+  accensioni restano lo dice FEEDBACK-STATES.md § 3b.
 - **All'owner** arrivano solo le domande di prodotto e le sue, quando dopo
   l'indagine la scelta spetta a lui: soldi, sicurezza, permessi, gusto.
 - **Le sue leve:** ritmo e parallelismo (§ 4.5), quando lanciare riordino e
