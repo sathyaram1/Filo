@@ -162,6 +162,7 @@ async function contesto({ Defaults, forzaListino = false, perPredefiniti = false
     catalogoPesi: ultimo ? ultimo.pesi : null,
     pesiCondivisi: globalThis.SN_CONST.pesiDelCondiviso(d.modelRegistry),
     predefiniti: predefiniti(d),
+    parteFissaChat: globalThis.SN_FILO_COMPATTAZIONE ? globalThis.SN_FILO_COMPATTAZIONE.parteFissaDiOggi() : null,
   };
 }
 
