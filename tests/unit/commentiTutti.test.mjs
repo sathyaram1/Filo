@@ -34,6 +34,7 @@ beforeEach(() => {
     },
     rendi: async (url, o) => { stato.aperte.push({ url, senzaAccessi: o.senzaAccessi }); return stato.copia(url); },
     chiedi: async (o) => { stato.richieste.push(o); return stato.modello(o); },
+    tempoScheda: 10000, attesaStop: 1000,
   });
 });
 const copia = (esito) => (url) => ({ ok: true, url, esito: { commenti: [], totale: '', titolo: 'Ricetta', testo: '', riquadri: [], motivo: '', ...esito } });
