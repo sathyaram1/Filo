@@ -89,9 +89,19 @@ test('#3506: una fila corta, illeggibile, assente o con un motivo nuovo arriva c
   assert.equal('stato' in buildPayload({ role: 'manutentore' }, { manutentore: { motivo: 'battito' } }), false);
 });
 
-test('le istruzioni sono il ruolo del manutentore col contratto dei worker', () => {
+test('#4059: le istruzioni stanno in una pagina, senza il contratto dei worker né numeri da cui far dipendere una mossa', () => {
   const t = readRoleInstructions('manutentore');
   assert.match(t, /^# Ruolo: manutentore/);
-  assert.match(t, /## La decisione del mattino|decisione del mattino/);
-  assert.match(t, /Contratto comune dei worker/);
+  assert.doesNotMatch(t, /Contratto comune dei worker/);
+  const parole = t.split(/\s+/).filter(Boolean).length;
+  assert.ok(parole > 300 && parole < 800, `${parole} parole`);
+  // «Uscita 0» e «priorità 3» sono nomi, non soglie.
+  assert.deepEqual(t.replace(/uscita 0|priorità\s+3/g, '').match(/(?<![\w-])\d+/g), null);
+});
+
+test('#4059: le fusioni aprono il fascicolo, prima dello stato, e un server che non le manda non rompe la consegna', () => {
+  const fusioni = { pronti: 40, fusi: { ultime6Ore: 2, ultime24Ore: 9 }, primo: { num: '#3700', minuti: 300 } };
+  const p = buildPayload({ role: 'manutentore' }, { manutentore: { ...CONTESTO, stato: { ordine: [], fusioni } } });
+  assert.deepEqual([Object.keys(p).slice(0, 2), p.fusioni, p.stato], [['case', 'fusioni'], fusioni, { ordine: [] }]);
+  assert.equal('fusioni' in buildPayload({ role: 'manutentore' }, { manutentore: CONTESTO }), false);
 });
