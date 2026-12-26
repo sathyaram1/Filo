@@ -244,16 +244,12 @@ test('le prove dei rilievi messi da parte escono nella pulizia, non nel commit d
   for (const t of [risposta, coda]) assert.match(t.replace(/\s+/g, ' '), /ancora rossa non si toglie e non si cambia mai/);
 });
 
-// La pulizia riconosce la prova di un rilievo dal numero nel nome. Come si nomina lo spiega un testo solo, quello che
-// ricevono chi verifica in cloud e in locale; le risposte ripetono il numero davanti a ogni rilievo.
-test('come si nomina una prova del giro lo spiega un testo solo, e le risposte danno i numeri', async () => {
+// La pulizia riconosce la prova di un rilievo dal numero nel nome: come si nomina lo dice la ricetta, le risposte
+// ripetono il numero davanti a ogni rilievo.
+test('il compito locale rimanda alla ricetta per il nome di una prova del giro, e le risposte danno i numeri', async () => {
   const { verifierReplyText } = await import('../../scripts/dispatch.mjs');
   const { codaText, buildVerifierBrief } = await import('../../scripts/verify-local.mjs');
-  const dove = readdirSync(RUOLI).filter((n) => n.endsWith('.md'))
-    .filter((n) => /r<n>/.test(readFileSync(join(RUOLI, n), 'utf8')));
-  assert.deepEqual(dove, ['_critica-e-livelli.md']);
   const ruolo = readRoleInstructions('verifier');
-  assert.equal((ruolo.match(/`r<n>` è il numero del rilievo/g) || []).length, 1);
   const brief = buildVerifierBrief({ request: 'fai X', branch: 'claude/x', recipe: ruolo, history: [] });
   const primaDellaRicetta = brief.slice(0, brief.indexOf(ruolo));
   assert.doesNotMatch(primaDellaRicetta, /giro<k>-[^r]/, 'il compito locale non ha una sua forma del nome: rimanda alla ricetta');
