@@ -211,8 +211,10 @@ function dimentica() {
   TestoPartito.annulla();
 }
 
-// La scheda ha in mano un testo tenuto, anche rimesso dal sito e mai ritoccato: le sue richieste si guardano (#3727).
+// La scheda ha in mano un testo tenuto, anche rimesso dal sito e mai ritoccato, o ne ha uno appena tolto che il sito può
+// ancora respingere: le sue richieste si guardano (#3727).
 function tiene(idScheda) {
+  if (TestoPartito.aspetta(idScheda)) return true;
   if (pagine) for (const [pagina, id] of padroni) if (id === idScheda && pagine[pagina]) return true;
   return false;
 }
