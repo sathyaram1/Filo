@@ -23,7 +23,7 @@
 //   node scripts/finish-local.mjs                 # controlli + richiesta di fusione
 //   node scripts/finish-local.mjs --check         # solo i controlli
 //
-//   La scorciatoia --no-verify NON esiste più (docs/SPEC-RIDISEGNO-MAX.md §8): la
+//   La scorciatoia --no-verify NON esiste più: la
 //   verifica indipendente non si salta — un controllo che si può saltare
 //   finisce saltato proprio nei casi in cui serviva.
 //
