@@ -44,6 +44,7 @@
       case 'tasto': {
         // Un incolla mostra quello che arriva al campo, come una scrittura (#783).
         if (typeof x.appunti === 'string' && x.appunti) return ['Incollare ', ...con('in', c), ' questo testo:\n', cit(x.appunti, true)];
+        if (x.appunti === true) return ['Incollare ', ...con('in', c), ' il testo che l\'utente ha negli appunti'];
         const mod = Array.isArray(a && a.modificatori) ? a.modificatori.map(String) : [];
         return ['Premere ', cit([...mod, String((a && a.tasto) ?? '')].join('+'), true), ' ', ...con(dentro ? 'in' : 'su', c)];
       }
