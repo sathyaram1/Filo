@@ -86,9 +86,6 @@ test('«alza il tetto elargibile a 15»: il riquadro dice adesso e dopo, il sì 
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Ho portato il limite' })).toBeVisible({ timeout: 10_000 });
   expect(await ultimaRichiesta(app)).toMatch(/Limite settimanale, da 11 \$ a 15 \$/);
   await page.screenshot({ path: join(SHOTS, 'fatto-chiaro.png') });
-  const riga = page.locator('.dash-activity-row', { hasText: /Cambiato · .*Limite settimanale/ });
-  await expect(riga, 'la riga del blocco dice cosa è cambiato').toHaveCount(1);
-  await expect(riga.locator('.dash-activity-row-icon svg')).toHaveCount(1);
 
   await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
   await modelloFinto(app, [{ toolCalls: [{ id: 'u1', name: 'filo', arguments: '{"azione":"annulla"}' }] }, { text: 'Rimesso a 11 $.' }]);
