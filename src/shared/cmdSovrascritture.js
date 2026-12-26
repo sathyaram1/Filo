@@ -219,7 +219,7 @@
   function scriveSopra(raw, c) {
     if (!c.esiste) return '';
     const prog = programOf(dequote(raw));
-    const testi = argomenti(raw, c).slice(1).map((a) => (a.variabile || a.ignoto ? '$ignoto' : a.testo));
+    const testi = testiNoti(prog, raw, c);
     const meta = (p) => (p ? copiaSovrascrive([], p, c, { maiDentro: true }) : '');
     const stile = stileDi(c);
     if (prog === 'curl' || prog === 'wget') {
