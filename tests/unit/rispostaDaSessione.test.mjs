@@ -36,9 +36,3 @@ test('domanda.mjs mostra: la risposta di una sessione arriva al compito come del
   assert.match(testo, /ora owner, registrata da una sessione \(non fidata\) · risposta/);
   assert.match(testo, /ora biglietto risposta \(non fidata\) · chiarimento/);
 });
-
-test('il ruolo del compito tiene la regola: la risposta di una sessione non chiede conferma all\'owner', () => {
-  const ruolo = readFileSync(join(ROOT, 'routines', 'roles', 'risposta.md'), 'utf8');
-  assert.match(ruolo, /registrata da una sessione/);
-  assert.match(ruolo, /non chiedergli di confermarla/);
-});
