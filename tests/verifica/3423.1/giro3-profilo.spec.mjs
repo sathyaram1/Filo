@@ -22,8 +22,7 @@ const righe = (n) => Array.from({ length: n }, (_, i) => `<div class="r"><b>${i}
 const schede = (n) => `<main>${Array.from({ length: n }, (_, i) => `<article style="display:inline-block;width:280px;margin:8px;border:1px solid #ddd"><h3>Titolo ${i}</h3><p>Un testo di qualche riga <a href="#">con un collegamento</a> e altro.</p><ul><li>uno</li><li>due</li></ul><button>Compra</button></article>`).join('')}</main>`;
 test('un solo sguardo', async ({ openTab, testServer }) => {
   test.setTimeout(400000);
-  for (const [nome, html] of [['telo 1000', TELO + righe(1000)], ['telo 5000', TELO + righe(5000)], ['telo 20000', TELO + righe(20000)],
-    ['vetrina 200 schede, rotella ::after', RUOTA + schede(200)], ['vetrina 500 schede, rotella ::after', RUOTA + schede(500)]]) {
+  for (const [nome, html] of [['telo 1000', TELO + righe(1000)],     ['vetrina 200 schede, rotella ::after', RUOTA + schede(200)], ['vetrina 500 schede, rotella ::after', RUOTA + schede(500)]]) {
     const page = await testServer.openReady(openTab, html);
     await page.waitForTimeout(6500);
     console.log('PROFILO', nome, await page.evaluate(CODICE));
