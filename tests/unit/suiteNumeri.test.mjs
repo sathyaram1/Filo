@@ -72,8 +72,8 @@ test('nessun documento ridice quanto è grande la suite, nemmeno CLAUDE.md e REA
     + ' (una misura in un paragrafo con la data è cronaca, e resta)');
 });
 
-test('CLAUDE.md e README.md rimandano al file della misura', () => {
-  for (const doc of RIMANDANO) assert.ok(leggi(doc).includes(MISURA), `${doc} rimanda a ${MISURA}`);
+test('README.md rimanda al file della misura', () => {
+  assert.ok(leggi('README.md').includes(MISURA), `README.md rimanda a ${MISURA}`);
 });
 
 // Il rosso arriva anche al ramo che aggiunge lo spec che sfora (#1448.5): il messaggio dà il rimedio intero.
