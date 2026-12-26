@@ -386,7 +386,7 @@
   }
 
   global.SN_CAMPO_CREDENZIALI = {
-    TIPI, CHI_E, INDIRIZZO, tipoDi, delModulo, formaScadenza, valoriPer, conCivico, leggiScadenza, cartaVera, circuito, genereDi, cifre,
+    TIPI, CHI_E, INDIRIZZO, tipoDi, delModulo, formaScadenza, valoriPer, conCivico, leggiScadenza, cartaVera, circuito, genereDi, cifre, nudo, parole,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_CAMPO_CREDENZIALI;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
