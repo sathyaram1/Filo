@@ -262,7 +262,7 @@ test('dai risultati della chat: click apre il carosello su quella lista e Invio 
   await expect(page.locator('#carouselToggle')).toHaveAttribute('data-in', '0');
 
   // Invio AGGIUNGE: la riga appare nel gruppo giusto della colonna centrale
-  // (Creature) — il mazzo cresce sotto gli occhi (§5.3).
+  // (Creature) — il mazzo cresce sotto gli occhi.
   await page.keyboard.press('Enter');
   await expect(page.locator('.dk-group[data-group="Creature"] .dk-row', { hasText: 'Goblin Guide' })).toHaveCount(1);
   await expect(page.locator('#carouselToggle')).toHaveAttribute('data-in', '1');
