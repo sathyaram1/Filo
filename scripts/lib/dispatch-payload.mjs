@@ -331,7 +331,8 @@ export function readRoleInstructions(role, { scope, caso } = {}) {
  *   - verifier: il feedback (sintomo), MAI il diff (isolamento comportamentale).
  *   - fixer    (caso `riallineamento`): il feedback, per capire le intenzioni
  *              in conflitto, e il perché scritto dal server (`critique`): un
- *              conflitto, o gli unit rossi sulla fusione con il loro elenco (#929).
+ *              conflitto, o una base vecchia. I rossi sulla fusione arrivano
+ *              invece nel caso `ripresa`, come rilievi (#3304).
  *   - new-work (resolver, caso `primo-passaggio`): il feedback decifrato.
  *
  * @param {object} bucket  bucket costruito dalla busta del server
