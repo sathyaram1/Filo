@@ -38,7 +38,7 @@
     // Pareri LLM del deck builder: uno stantio resta visibile e marcato,
     // mai cancellato in automatico.
     DECK_OPINIONS: 'deckOpinions',
-    // Cache auto-tag (§7): SOLO tag context-free, permanente e cross-mazzo.
+    // Cache auto-tag: SOLO tag context-free, permanente e cross-mazzo.
     DECK_TAG_CACHE: 'deckTagCache',
     // Cache filtro ricerca (§4.1): il giudizio dipende solo da carta e criterio,
     // quindi permanente e cross-ricerca.
@@ -288,7 +288,7 @@
     SCACCHISSIMI: 'scacchissimi_ai',
     // Parere carta-vs-mazzo (§6): batch su richiesta, con cache per (carta, versione mazzo).
     DECKS_OPINION: 'decks_opinion_ai',
-    // Auto-tag (§7): LLM economico in batch, cache permanente per i tag context-free.
+    // Auto-tag: LLM economico in batch, cache permanente per i tag context-free.
     DECKS_AUTOTAG: 'decks_autotag_ai',
     // Filtro semantico (§4.1): la chat produce una query Scryfall volutamente larga per non
     // perdere carte, e questo LLM economico giudica carta per carta se rispetta l'intento.
