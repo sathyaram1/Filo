@@ -10,12 +10,17 @@ async function giri(app, frase, toolCalls) {
   const page = await home(app);
   await page.reload();
   await expect(page.locator('#input')).toBeVisible();
-  await modelloFinto(app, [{ text: 'Fatto.', toolCalls }, { text: SECONDO }]);
+  // La conversazione resta fra una frase e l'altra: ogni giro ha la sua parola, e si conta quella.
+  giro += 1;
+  const fatto = `Fatto, giro ${giro}.`;
+  const secondo = `${SECONDO} Giro ${giro}.`;
+  await modelloFinto(app, [{ text: fatto, toolCalls }, { text: secondo }]);
   await chiedi(page, frase);
+  await expect(page.getByText(new RegExp(`${fatto}|${secondo}`)).last()).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('.dash-activity').last()).toHaveAttribute('data-phase', 'done', { timeout: 15_000 });
   await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 15_000 });
   const n = (await chiamateAlModello(app)).length;
-  const visto = await page.locator('.dash-bubble-filo', { hasText: SECONDO }).count();
+  const visto = await page.locator('.dash-bubble-filo', { hasText: secondo }).count();
   await ripristina(app);
   return { n, visto };
 }
