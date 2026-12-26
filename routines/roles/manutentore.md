@@ -300,7 +300,9 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
   voce, dove una `mai_arrivata` che ha chiesto il biglietto dopo porta lo stato nuovo, `richiestaDopoMin` e
   `allaDichiarazione`: è un avvio lento, non una morta, e il server toglie da sé la pausa della sua voce, il colpo e la
   misura della quota nata da lei (#3368); `strikes` e `finoMs` del segnale restano quelli della dichiarazione. `stato`
-  porta anche i tempi d'avvio della settimana per voce contro la soglia della nata morta: un massimo vicino alla soglia,
+  porta anche quando è cominciato e finito l'ultimo giro del pacemaker e, se uno non è finito, il passo in cui si è
+  fermato: il perché sta nei registri del server, e dopo 25 minuti senza un giro finito il server apre da sé un allarme,
+  che chiude quando ne finisce uno. Porta i tempi d'avvio della settimana per voce contro la soglia della nata morta: un massimo vicino alla soglia,
   o arrivate oltre, si segnala per rialzarla. E i biglietti dell'ultima ora nati e mai aperti, per voce:
   qualcuno è normale, tanti sulla stessa voce si segnalano (#3894). Una `mai_arrivata` che resta tale non si sa se sia
   partita e morta prima di chiedere o mai partita: da qui non si legge, e le sessioni remote non le apri con lo strumento delle sessioni, che porta titoli e
