@@ -180,7 +180,7 @@ export function testoProva(prova) {
     }
     case 'conflitto': return `▸ Unit sulla fusione con main ${m}: non provati, la fusione va in conflitto${p.file && p.file.length ? ` su ${p.file.join(', ')}` : ''}.`;
     case 'rosso_anche_su_main':
-      return `▸ Unit ${quali}${dove}: rossi, ma rossi anche su main da solo e senza test rotti in più. Non è colpa del ramo${p.contenuto ? '.' : ': si fonde.'}`;
+      return `▸ Unit ${dove}: rossi, ma rossi anche su main da solo e senza test rotti in più. Non è colpa del ramo.`;
     case 'rosso_sulla_fusione': {
       const rossi = Array.isArray(p.rossi) ? p.rossi : [];
       return [
