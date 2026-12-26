@@ -287,6 +287,25 @@ export function testoGuasto({
   return pulito(`guasto: strumento worker: worker fermo da ${minuti} minuti (${segni}), senza uno strumento in attesa: forse un permesso, forse il modello. ${primaCorsa}${coda}`);
 }
 
+// La frase fissa delle note del rapporto da cui si contano le ripartenze (manutentore-rapporti), guasto o ripresa che sia.
+export const NOTA_RIPARTENZA = 'contenitore ripartito alle';
+
+/**
+ * Il contenitore è ripartito sotto il worker (#4028)? L'ora dell'ultimo passo del worker, o NaN se la prova manca: il
+ * contenitore deve essere un altro da quello in cui è nato il biglietto (una pausa della macchina sposta solo l'orologio)
+ * e avviato dopo ogni segno del worker, sotto-agenti compresi. La prova è l'avvio della macchina, mai della sessione
+ * (#2571.3). PURA.
+ */
+export function ripartitoSottoIlWorker(s, memoria) {
+  const elenco = s && s.tracce && s.tracce.viste && Array.isArray(s.tracce.elenco) ? s.tracce.elenco : [];
+  if (!s || !s.mio || s.finito || Number.isFinite(s.chiusoMs) || s.altroContenitore !== true || !elenco.length) return NaN;
+  // Una traccia senza righe leggibili vale la sua ultima scrittura.
+  const righe = elenco.map((e) => (Number.isFinite(e.rigaMs) ? e.rigaMs : e.ms)).filter(Number.isFinite);
+  const passoMs = Math.max(...righe);
+  const segni = [...righe, ...(s.segniPropri || []).filter(Number.isFinite)];
+  return avviatoDopo(memoria, Math.max(...segni)) ? passoMs : NaN;
+}
+
 /** Le righe degli ultimi 512 KB di un transcript: la prima può essere tagliata, e si salta. Illeggibile: nessuna. */
 function codaDi(file) {
   let fd = null;
