@@ -1049,7 +1049,7 @@ test('vociRaw: file, stato e blob da guardare; il blob vecchio per un file tolto
 
 // ─── teardown ─────────────────────────────────────────────────────────────────
 
-// ─── Ruolo unico resolver + contratto comune (docs/SPEC-RIDISEGNO-MAX.md §12) ──────
+// ─── Ruolo unico resolver + contratto comune ──────
 
 test('buildPayload: ogni caso di lavorazione si dichiara, e combacia col testo che riceve', () => {
   const nw = buildPayload({ role: 'new-work', id: 'a', num: '7' }, { feedback: { text: 't' } });
