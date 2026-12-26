@@ -9,9 +9,8 @@ import { OPZIONI_DI, leggiArgomenti } from '../../scripts/orchestratore-locale.m
 
 const SCONOSCIUTA = () => { throw new Error('op_sconosciuta: op ammesse: prendi, sporca'); };
 
-function finte({ pratiche, commitApp = {}, fondi = 0, deploy = 0, fine = () => {}, app = () => ({ result: 'merged', sha: 'e'.repeat(40) }), filo = true }) {
+function finte({ pratiche, commitApp = {}, fondi = 0, deploy = 0, fine = () => {}, app = () => ({ result: 'merged', sha: 'e'.repeat(40) }) }) {
   const fatti = [];
-  const env = {};
   const dep = {
     radice: '/r',
     attese: async () => pratiche,
