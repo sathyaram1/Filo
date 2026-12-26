@@ -70,7 +70,6 @@ const skip = !hasGit() ? 'git non disponibile' : false;
 // un'istanza su un branch dal nome qualsiasi di pubblicare senza passare dal
 // cancello. Ora nessun branch di lavoro raggiunge main da solo — ci si arriva
 // una volta sola, a lavoro finito (`npm run finish` / il cancello sul server).
-// Spec: docs/ROUTINE-BRANCH-INTEGRITY.md §Via 1.
 test('nessun branch di lavoro arriva su main da solo, nemmeno con un nome qualsiasi', { skip }, () => {
   const base = cartellaTemporanea('filo-mg-normal-');
   try {
