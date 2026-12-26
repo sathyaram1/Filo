@@ -481,10 +481,6 @@
     if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
     const Sis = global.SN_SISTEMA;
     switch (ev.tipo) {
-      case 'azione': {
-        const nomi = Sis.nomiDellAzione(ev).map((n) => campo(n));
-        return nomi.length ? g(nomi, Sis.fonteNomi(ev.nome)) : [];
-      }
       case 'navigazione':
         if (ev.casa || ev.delicata) return [];
         return stringa(ev.titolo) || stringa(ev.cercato) ? g([stringa(ev.titolo) ? campo(ev.titolo, 120) : '', stringa(ev.cercato) ? campo(ev.cercato, 120) : ''], 'dalle pagine visitate') : [];
