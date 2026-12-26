@@ -25,8 +25,6 @@
   const filaPartenza = () => ((global.SN_FB_TRANSITIONS && global.SN_FB_TRANSITIONS.FILA_CONFIG) || {});
   // Vuoto = si alternano, che è il comportamento senza il campo.
   const ACCOUNT = Object.freeze(['', 'A', 'B']);
-  // Il primo vale anche senza il campo, come per il server (unitFusione.modoWindowsDi) e il workflow.
-  const UNIT_WINDOWS = Object.freeze(['toccati', 'tutti', 'spento']);
 
   function limiti() {
     const A = (global.SN_CONST && global.SN_CONST.AUTOMATION) || {};
