@@ -287,13 +287,14 @@
       caratteri += testo.length + 40;
       commenti.push({ ...c, testo });
     };
+    let radici = [];
     let nodi = [];
-    try { nodi = Array.from(d.querySelectorAll(TUTTE)); } catch (_) { return null; }
+    try { radici = radiciDi(d); nodi = cercaIn(radici, TUTTE); } catch (_) { return null; }
     for (const el of nodi) {
-      if (el.closest('.sn-sidebar') || !nellaSchedaAttiva(el)) continue;
+      if (diFilo(el) || !nellaSchedaAttiva(el)) continue;
       const f = FORME.find((x) => el.matches(x.sel));
       if (!f) continue;
-      const genitore = el.parentElement && el.parentElement.closest(TUTTE);
+      const genitore = sopra(el) && vicinoSopra(sopra(el), (p) => p.matches(TUTTE));
       aggiungi({
         autore: pulito(f.attrAutore ? el.getAttribute(f.attrAutore) : testoDi(el, f.autore), MAX_CAMPO),
         testo: f.testo ? (testoDi(el, f.testo) || testoProprio(el)) : testoProprio(el),
