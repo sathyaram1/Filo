@@ -438,6 +438,7 @@
     completa,
     ritira,
     annulla,
+    ritiraAppenaPuo,
     flush,
     accessoCambiato,
     size: () => queue.length,
