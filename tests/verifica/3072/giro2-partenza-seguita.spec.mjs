@@ -39,7 +39,7 @@ test('in chat: «rimetti l\'aspetto di serie» e «torna alla partenza» seguono
   await cambia(app, { theme: 'light', tabColor: { opacita_tab: 0.9 } });
   await modelloFinto(app, [
     { toolCalls: [{ id: 'a', name: 'impostazioni', arguments: JSON.stringify({ azione: 'pulsante', pulsante: 'ripristina_aspetto' }) }] },
-    { toolCalls: [{ id: 'b', name: 'impostazioni', arguments: JSON.stringify({ azione: 'cambia', chiave: 'tema', valore: 'torna alla partenza' }) }] },
+    { toolCalls: [{ id: 'b', name: 'impostazioni', arguments: JSON.stringify({ azione: 'imposta', chiave: 'tema', valore: 'torna alla partenza' }) }] },
     { text: 'Fatto due.' },
   ]);
   const h = await home(app);
