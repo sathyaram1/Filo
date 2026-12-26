@@ -112,7 +112,7 @@
   // Testo con la sua formattazione. false: qui non si può, e si scrive il testo.
   function inserisciHtml(ctx, html, testo) {
     if (campo(ctx) !== forme().CAMPO.RICCO || !ctx.el.isConnected) return false;
-    annuncia(ctx.el, testo || F.testo(html));
+    annuncia(ctx.el, testo || forme().testo(html));
     if (ctx.kind === 'sigillato') return comando('insertHTML', html);
     tornaAlPunto(ctx);
     return comeIncolla(ctx.el, { testo, html }) || comando('insertHTML', html);
