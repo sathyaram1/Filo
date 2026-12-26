@@ -308,6 +308,7 @@ test('una proposta arrivata da fuori si fa solo se l’argomento la prevede e se
   for (const [azione, altro] of [
     [{ type: 'ESEGUI_COMANDO', comando: 'touch x' }], [imposta('tema', 'scuro')], [imposta('parole_barra', 'banca = male example')],
     [imposta('parole_barra', 'bollette = enel energia'), { argomento: 'inventato' }], [null],
+    [{ type: 'IMPOSTA_PREFERENZA', chiave: 'parole_barra', value: 'togli luce' }, { testo: globalThis.SN_ACTION_LEVELS.describe({ type: 'IMPOSTA_PREFERENZA', chiave: 'parole_barra', value: 'togli luce' }).split('\n')[0] }],
   ]) {
     const r = await proposta(azione, altro);
     assert.equal(r.ok, false, JSON.stringify(azione));
