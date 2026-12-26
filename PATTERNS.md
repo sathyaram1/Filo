@@ -43,7 +43,7 @@ riga e quando si applica; qui una riga nella sua sezione, stesso titolo e una fr
 - **[Spiegazione e Aiuto sono la chat della home accanto alla pagina](patterns/spiegazione-e-aiuto-sono-la-chat-della-home-accanto-alla-pagina.md)** — Una chat sola fa tutto; da un sito, solo con un gesto vero.
 - **[Una pagina divisa in parti: la pagina possiede lo stato, le parti lo chiedono](patterns/una-pagina-divisa-in-parti-la-pagina-possiede-lo-stato.md)** — Ogni parte sta fra gli `<script>` della pagina.
 - **[Le carte della home hanno un contratto unico](patterns/le-carte-della-home-hanno-un-contratto-unico.md)** — Una carta nuova entra nel catalogo condiviso, non in un `if`.
-- **[Un gioco dell'owner entra come pagina, con un ponte al posto del suo server](patterns/un-gioco-dell-owner-entra-come-pagina-con-un-ponte-al-posto-del-suo-server.md)** — Sta in `giochi/<gioco>/`; i modelli li sceglie il main.
+- **[Un gioco dell'owner entra come pagina, con un ponte al posto del suo server](patterns/un-gioco-dell-owner-entra-come-pagina-con-un-ponte-al-posto-del-suo-server.md)** — Sta in `giochi/<gioco>/`; il modello lo sceglie chi gioca, fra quelli di Filo.
 - **[Un riquadro che si riempie dopo si ancora dal lato che non si muove](patterns/un-riquadro-che-si-riempie-dopo-si-ancora-dal-lato.md)** — E si rimisura quando il contenuto arriva.
 - **[Un'etichetta di origine è una dichiarazione, non una prova](patterns/unetichetta-di-origine-e-una-dichiarazione-non-una-prova.md)** — Senza etichetta non si scrive niente; una firma verificata si distingue.
 - **[Un testo scritto in una casella si salva da solo, o lo perdi](patterns/un-testo-scritto-in-una-casella-si-salva-da-solo-o-lo-perdi.md)** — Ogni casella si iscrive a `SN_CASELLE`.
