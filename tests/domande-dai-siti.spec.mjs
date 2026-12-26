@@ -580,6 +580,7 @@ for (const [gruppo, vale, pagine] of [
   ['non prende il clic se quello che c\'è non si vede', false, [
     ['testo per i lettori di schermo', '<body><a href="#m" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap">Vai al contenuto</a>'],
     ['sfondo in arrivo', '<body style="background:url(/lento.jpg)"><div id="root"></div>'],
+    ['sfondo che il sito non ha', '<body style="background:url(/manca.png)"><div id="root"></div>'],
     ['sfondo trasparente', '<body style="background:url(data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7)"><div id="root"></div>'],
     ['carattere in arrivo', '<style>@font-face{font-family:Mio;src:url(/lento.woff2)}body{font-family:Mio}</style><body><h1>Benvenuto</h1>'],
     ['tela vuota', '<body><canvas width="800" height="600"></canvas><svg width="800" height="600"></svg>'],
