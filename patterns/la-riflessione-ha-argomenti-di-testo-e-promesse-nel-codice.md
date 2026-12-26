@@ -35,7 +35,11 @@ l'interfaccia promette lo tiene il codice, qualunque cosa il modello abbia letto
 - *cosa vale il dato scritto*: un controllo per voce (`CONTROLLI` in
   `src/main/services/riflessione.js`). Una parola si impara solo se era davvero in
   una ricerca a vuoto, se adesso trova qualcosa e se l'utente non l'ha già tolta. Un
-  argomento che scrive un'altra preferenza aggiunge il suo controllo qui.
+  argomento che scrive un'altra preferenza aggiunge il suo controllo qui. Un
+  controllo che non sa leggere il valore rifiuta. Prima passa
+  `SN_ACTION_TOOLS.allaLettera`, anche al «Fallo»: tiene solo i campi dello
+  strumento, perché gli esecutori capiscono anche nomi alternativi («value») e il
+  controllo guarderebbe un campo mentre l'esecutore ne usa un altro.
 - *quali pagine legge*: parte da sola, quindi vale quello che vale per ogni lavoro
   automatico. Ogni fonte che nomina una pagina la passa da
   `contestoFilo.vociDiPagine(…, { chiuse: true })` e la scrive con
