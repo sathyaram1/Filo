@@ -175,6 +175,89 @@ test('col server giù aspetta e non si perde; ritirata prima che parta, non part
   expect(invii()).toHaveLength(prima);
 });
 
+test('arrivata con la risposta persa e ritirata col server irraggiungibile: Filo riprova da solo finché il server lo sa', async ({ app, openTab }) => {
+  const sulServer = new Set();
+  rispondi.feedbackSubmit = (d) => { sulServer.add(d.id); return 'giu'; };
+  rispondi.feedbackRitira = () => 'giu';
+  const bacheca = await openTab(BACHECA);
+  await mandaDalRiquadro(bacheca, 'Arrivata, ma la risposta si è persa');
+  const riga = righe(bacheca).first();
+  await expect.poll(() => sulServer.size, { timeout: 20_000 }).toBe(1);
+  await expect(riga.locator('.bd-mia-stato')).toHaveText('in partenza');
+  await riga.locator('.bd-mia-testa').click();
+  await riga.locator('.bd-mia-ritira').click();
+  await riga.locator('.bd-mia-ritira').click();
+  await expect.poll(() => ritiri().length, { timeout: 20_000 }).toBeGreaterThan(0);
+  const prima = invii().length;
+  rispondi.feedbackRitira = (d) => { sulServer.delete(d.id); return { ok: true, stato: 'ritirata' }; };
+  await expect.poll(() => sulServer.size, { timeout: 45_000, message: 'il server l’ha ancora, al lavoro' }).toBe(0);
+  await expect(riga.locator('.bd-mia-stato')).toHaveText('ritirata');
+  await expect.poll(() => app.evaluate(() => globalThis.SN_FEEDBACK_OUTBOX.size())).toBe(0);
+  expect(invii(), 'riprova il ritiro, non l’invio').toHaveLength(prima);
+});
+
+test('al ritiro il server non riconosce più questa copia di Filo: la riga dice il motivo vero, non «non è partita»', async ({ app, openTab }) => {
+  const bacheca = await openTab(BACHECA);
+  await mandaDalRiquadro(bacheca, 'Arrivata, poi l’identità si perde');
+  const riga = righe(bacheca).first();
+  await expect(riga.locator('.bd-mia-stato')).toHaveText('in coda', { timeout: 20_000 });
+  await app.evaluate(() => {
+    globalThis.SN_WALLET_MAIN.chiama = async () => { throw Object.assign(new Error('identità persa'), { code: 'identity_lost' }); };
+  });
+  await riga.locator('.bd-mia-testa').click();
+  await riga.locator('.bd-mia-ritira').click();
+  await riga.locator('.bd-mia-ritira').click();
+  const esito = riga.locator('.bd-mia-esito');
+  await expect(esito).toContainText('Non si può più ritirare da qui');
+  await expect(esito).not.toContainText('non è partita');
+  await expect(riga.locator('.bd-mia-stato')).toHaveText('in coda');
+  await bacheca.screenshot({ path: 'tests/.shots/ritiro-identita-persa.png' });
+});
+
+test('«Ritira» non compare dove il server direbbe sempre di no: firmata dall’owner, o mandata da un altro computer', async ({ app, openTab }) => {
+  await app.evaluate(async (_e, main) => {
+    const req = process.getBuiltinModule('module').createRequire(main);
+    const cfg = req('./auth/config');
+    req('./auth/token-store').save({ refreshToken: 'rt-finto', email: cfg.adminEmails[0], name: 'Owner' });
+    req('./auth/google-auth').restore();
+    const M = globalThis.SN_SEGNALAZIONI_MIE;
+    await M.registra({ id: 'dell-owner', feedbackId: 'dell-owner', testo: 'Mandata con la firma dell’owner', stato: 'inviata', num: '#10' });
+    await M.importa([{ id: 'altrove', feedbackId: 'altrove', testo: 'Importata da un altro computer', stato: 'inviata', num: '#11', mittente: 'un-altro-segno' }]);
+  }, resolve('src/main/main.js'));
+  const bacheca = await openTab(BACHECA);
+  await expect(righe(bacheca)).toHaveCount(2);
+  for (const testo of ['Mandata con la firma', 'Importata da un altro']) {
+    const riga = righe(bacheca).filter({ hasText: testo });
+    await riga.locator('.bd-mia-testa').click();
+    await expect(riga.locator('.bd-mia-testo')).toBeVisible();
+    await expect(riga.locator('.bd-mia-ritira')).toBeHidden();
+    await riga.locator('.bd-mia-titolo').click({ button: 'right' });
+    await expect.poll(() => menuDi(bacheca).haVoce('Copia il testo'), { timeout: 10_000 }).toBe(true);
+    expect(await menuDi(bacheca).haVoce('Ritira'), testo).toBe(false);
+    await bacheca.keyboard.press('Escape');
+    await expect(menuDi(bacheca).principale).toHaveCount(0);
+  }
+});
+
+test('ritirata da Filo in chat: chiede l’OK col suo nome, la ferma sul server e la Bacheca dice «ritirata»', async ({ openTab }) => {
+  const bacheca = await openTab(BACHECA);
+  await mandaDalRiquadro(bacheca, 'Il tasto Salva non fa niente');
+  await expect(righe(bacheca).first().locator('.bd-mia-stato')).toHaveText('in coda', { timeout: 20_000 });
+
+  const home = await openTab('filo://newtab/');
+  await home.evaluate(() => window.SN_SIDEBAR.open());
+  await home.evaluate(() => { window.__filoSidebarTest.runFiloAction({ type: 'RITIRA_FEEDBACK', id: '#4321' }); });
+  await expect(home.locator(CONFIRM_HOST)).toBeVisible();
+  await home.screenshot({ path: 'tests/.shots/ritiro-dalla-chat.png' });
+  expect(ritiri(), 'finché non dice OK non è successo niente').toHaveLength(0);
+  const t0 = Date.now();
+  await clickConfirm(home, 'ok');
+  await expect.poll(() => ritiri().length, { timeout: 20_000 }).toBe(1);
+  console.log(`[1742] ritiro dalla chat, dall'OK al server: ${Date.now() - t0} ms`);
+  expect(ritiri()[0].data.id).toBe(invii()[0].data.id);
+  await expect(righe(bacheca).first().locator('.bd-mia-stato')).toHaveText('ritirata');
+});
+
 test('una che il server non accetta non sparisce: il riquadro torna col testo e dice perché', async ({ app, openTab }) => {
   rispondi.feedbackSubmit = () => ({ ok: false, reason: 'campo_troppo_lungo', campo: 'text' });
   const bacheca = await openTab(BACHECA);
