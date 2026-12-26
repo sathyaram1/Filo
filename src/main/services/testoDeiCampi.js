@@ -308,6 +308,7 @@ async function togli(pagina, firma) {
   await carica();
   const f = R.firmaPulita(firma);
   const p = typeof pagina === 'string' ? pagine[pagina] : null;
+  if (f) tolti = tolti.filter((x) => x.pagina !== pagina || !R.stessaFirma(x.firma, f));
   if (!f || !p || !p.campi.some((c) => R.stessaFirma(c.firma, f))) return { ok: true, tolto: false, ...conta() };
   const resto = R.aggiorna(p, f, '', ora());
   if (resto) pagine[pagina] = resto; else delete pagine[pagina];
