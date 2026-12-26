@@ -40,8 +40,8 @@
   }
 
   // Com'è andata, nel filo dell'utente (#3450): la riflessione impara dai comandi che non hanno aperto niente.
-  function segnaNelFilo(testo, risultati) {
-    try { Promise.resolve(send({ type: MSG.FILO_BARRA, testo, dove: 'comando', risultati })).catch(() => {}); } catch (_) {}
+  function segnaNelFilo(testo, risultati, chat = '') {
+    try { Promise.resolve(send({ type: MSG.FILO_BARRA, testo, dove: 'comando', risultati, ...(chat ? { chat } : {}) })).catch(() => {}); } catch (_) {}
   }
   // Le parole che la barra ha imparato (impostazione `paroleBarra`): vengono dopo i comandi, i siti e la shell.
   let parole = null;
