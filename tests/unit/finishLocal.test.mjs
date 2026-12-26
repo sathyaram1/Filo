@@ -268,10 +268,11 @@ describe('la base del confronto è la linea principale REMOTA (feedback #508)', 
   test('il diff degli spec usa la base scelta, non il ref locale di main', () => {
     // Senza il fix questa sentinella è rossa: la funzione può essere giusta e
     // il diff continuare a partire dal ref locale.
-    assert.ok(!SORGENTE.includes('${MAIN}...HEAD'),
-      'il confronto non deve partire dal ref locale di main');
-    assert.match(SORGENTE, /\$\{base\}\.\.\.HEAD/,
+    const scelta = readFileSync(resolve(ROOT, 'scripts', 'lib', 'confronto-con-main.mjs'), 'utf8');
+    for (const src of [SORGENTE, scelta]) assert.ok(!/(\$\{MAIN\}|\bmain)\.\.\.HEAD/.test(src), 'il confronto non deve partire dal ref locale di main');
+    assert.match(scelta, /\$\{base\}\.\.\.HEAD/,
       'il confronto parte dalla base scelta (origin/main quando c\'è)');
+    assert.match(SORGENTE, /cambiatiPerLaScelta\(\{ base,/, 'e la base scelta gli arriva');
   });
 });
 
@@ -682,7 +683,7 @@ test('--check: un unit rosso del ramo non salta gli spec delle aree, e l\'esito 
   const senzaUscite = fraIDue.replace(/if \(esito\.ferma\) process\.exit\(1\);/, '').replace(/if \(senzaSchermo\) \{[\s\S]*?process\.exit\(1\);\s*\}/, '');
   assert.doesNotMatch(senzaUscite, /process\.exit\(/, 'fra unit e spec l\'unica uscita è quella senza --check');
   const fineRossa = codice.indexOf('if (unitRossi)', spec);
-  const verde = codice.indexOf('Controlli passati (--check');
+  const verde = codice.indexOf('testoCheckPassato(', spec);
   assert.ok(fineRossa > spec && fineRossa < verde, 'un unit rosso non arriva mai a «Controlli passati»');
   assert.match(codice.slice(fineRossa, verde), /process\.exit\(1\)/);
 });

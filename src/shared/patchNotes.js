@@ -9,6 +9,17 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.47', date: '2026-12-26',
+      features: [
+        { testo: 'Col tasto destro sul filmatino muto che parte passando su un video di un elenco, le prime icone aprono, salvano e condividono quel video; i comandi del filmato vengono dopo.', segnalazione: 501 },
+      ],
+      fixes: [
+        { testo: 'Se chiedi a Filo un dato che sta in fondo a una scheda molto lunga, ora lo trova: quando non riesce a leggerla tutta prende il seguito da una copia della pagina, e te lo dice.', segnalazione: 1307 },
+        { testo: 'Nello screenshot di un feedback ora si vedono anche i video, le mappe e i moduli di altri siti incorporati nella pagina: prima uscivano grigi. Password e numeri di carta restano coperti anche lì dentro.', segnalazione: 2116 },
+        { testo: 'In una pagina tradotta si traducono da soli anche il testo che «Leggi tutto» allunga sul posto, i menu che si aprono appena premi e i commenti dentro il riquadro di un altro sito. Se apri un\'altra schermata, come un messaggio di posta o un altro video, la traduci tu con «Traduci il testo nuovo».', segnalazione: 1290 },
+      ],
+    },
+    {
       version: '0.3.46', date: '2026-12-26',
       features: [
         { testo: 'A schermo intero le schede scendono sopra la pagina senza spostarla. Quando un timer suona, il tasto destro sul suo avviso lo pospone di 5 o 10 minuti o lo fa ripartire con la stessa durata, e il tasto destro funziona anche sul resto della fila delle schede. A Filo puoi chiedere anche di ingrandire o chiudere la finestra, di uscire, e di fermare uno scaricamento o copiarne il link.', segnalazione: 2097 },
@@ -26,6 +37,7 @@
         { testo: 'La nuova scheda, le Impostazioni, i Download e la Cronologia si aprono più in fretta, e ogni sito aperto occupa circa 8 MB di memoria in meno.', segnalazione: 3183 },
         { testo: 'Nell\'Editor scrivere «# », «- » o «1. » davanti a un\'immagine non la cancella più. E se sotto un elenco cambi idea fra punti e numeri, il testo nuovo resta nella sua voce invece di attaccarsi a quella di sopra.', segnalazione: 2604 },
         { testo: 'Se non usi Filo per due settimane il tuo posto passa a chi aspetta. Quando torni Filo lo richiede da solo e risponde subito, oppure ti dice che sei in lista e ti avvisa appena c\'è posto.', segnalazione: 3460 },
+        { testo: 'Se in chat dici che non funziona una cosa che non è di Filo («la ricerca su Amazon non funziona»), non si apre più la segnalazione a chi fa Filo. Quando è una funzione di Filo si apre anche se lo dici in altri modi: «non va lo zoom», «i download non partono», «lo zoom non funziona, puoi sistemarlo?».', segnalazione: 1830 },
       ],
     },
     {

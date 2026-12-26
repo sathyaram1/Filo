@@ -17,6 +17,7 @@ const {
   MOTIVO_REGISTRO, MOTIVO_SCONOSCIUTO, MOTIVO_IGNOTO, MOTIVO_NOTIFICA, MATCHER_PRIMA, REGOLE_GIT, regoleGit,
   modelloForzato, avvisoForzatura, confrontoDecisione, decisioneDelBiglietto, MOTIVO_FERMATA, FILE_FERMATA, segnaFermata,
   decidiFermata, comandoFermata, MATCHER_FERMATA, MOTIVO_GIRO_CHIUSO, segnoDelBiglietto, STRUMENTI_SPENTI, promptWorker,
+  NOMI_SERVER_SESSIONI, SESSIONI_SPENTI,
 } = await import('../../scripts/lib/orchestratore-cieco.mjs');
 
 const B = 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde';
@@ -516,7 +517,7 @@ test('installa: unisce alle impostazioni utente senza toccare il resto, toglie F
 // Un deny senza argomento toglie lo strumento a tutti i sotto-agenti del giro (#3246): solo quelli che nessun ruolo usa.
 test('strumenti spenti: nessuno serve a un ruolo, a un agente o al lavoro di tutti i giorni', () => {
   const indispensabili = ['Bash', 'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Agent', 'Task', 'TaskStop', 'Skill', 'ToolSearch',
-    'Monitor', 'SubagentHandback', 'mcp__claude-code-remote__add_repo'];
+    'Monitor', 'SubagentHandback', ...NOMI_SERVER_SESSIONI.flatMap((s) => [`mcp__${s}__add_repo`, `mcp__${s}__register_repo_root`])];
   for (const n of indispensabili) assert.ok(!STRUMENTI_SPENTI.includes(n), `${n} serve ai ruoli: non si spegne`);
   for (const n of STRUMENTI_SPENTI) assert.match(n, /^[A-Za-z_-]+$/, `${n}: una regola senza argomento, o non toglie lo strumento`);
   // Le notifiche i ruoli le nominano per vietarle; gli altri non li nominano affatto.
@@ -524,10 +525,30 @@ test('strumenti spenti: nessuno serve a un ruolo, a un agente o al lavoro di tut
   const testi = [join(RADICE, 'routines', 'roles'), join(RADICE, '.claude', 'agents')]
     .flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.md')).map((f) => [f, readFileSync(join(d, f), 'utf8')]));
   for (const [f, t] of testi) {
-    for (const n of STRUMENTI_SPENTI.filter((x) => !nominabili.has(x))) {
+    // Uno strumento MCP un ruolo lo nomina di solito col nome corto.
+    for (const n of [...STRUMENTI_SPENTI.filter((x) => !nominabili.has(x)), ...SESSIONI_SPENTI]) {
       assert.ok(!new RegExp(`\\b${n}\\b`).test(t), `${f} nomina ${n}, che nel giro è spento: toglilo da STRUMENTI_SPENTI o dal testo`);
     }
   }
+});
+
+// #3441.1: il server si presentava come Claude_Code_Remote, la regola nominava solo claude-code-remote, e passava tutto.
+test('strumenti spenti: del server delle sessioni cloud, con tutte e due le grafie, resta solo ciò che aggancia un repository', () => {
+  // L'elenco visto in una sessione cloud del 24/12/2026.
+  const visti = ['add_repo', 'archive_session', 'audience_information', 'confirm_repository_trust', 'create_environment',
+    'create_session', 'create_trigger', 'delete_trigger', 'fire_trigger', 'get_environment', 'get_session', 'get_trigger',
+    'interrupt_session', 'list_computer_folders', 'list_environments', 'list_repos', 'list_sessions', 'list_triggers',
+    'read_documentation', 'register_repo_root', 'request_computer_folder', 'request_credential', 'send_later', 'set_session_tags',
+    'set_session_title', 'subscribe_pr_activity', 'switch_environment', 'unarchive_session', 'unsubscribe_pr_activity',
+    'unwatch_url', 'update_environment', 'update_trigger', 'watch_url'];
+  const dir = cartellaTemporanea('filo-cieco-sessioni-');
+  try {
+    assert.equal(installa({ dir, sessione: 's1' }).ok, true);
+    const { deny } = JSON.parse(readFileSync(join(dir, 'settings.json'), 'utf8')).permissions;
+    for (const s of ['claude-code-remote', 'Claude_Code_Remote']) {
+      assert.deepEqual(visti.filter((n) => !deny.includes(`mcp__${s}__${n}`)), ['add_repo', 'register_repo_root'], s);
+    }
+  } finally { togliCartella(dir); }
 });
 
 // Una regola a prefisso, come la legge Claude Code: `Bash(x:*)` vale per x e per x seguito da altro.

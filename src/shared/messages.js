@@ -358,8 +358,12 @@
     WALLET_OWNER_SERVED_BY: 'wallet_owner_served_by',
     // Le due foto (pagina e barra) vanno solo alla pagina in vista, che inquadra sé stessa: services/fotoDellaPagina.js.
     // { leggera? } → { ok, dataUrl? } (leggera: JPEG ai pixel che si vedono); { perModello } → JPEG leggero coperto, o
-    // { code: 'coperture', motivo }; { copiaPerModello } → { dataUrl, perModello: PNG coperta o null }.
+    // { code: 'coperture', motivo }; { copiaPerModello } → { dataUrl, perModello: PNG coperta o null }; { perSegnalazione }
+    // (feedback, #2116.3) → PNG coi soli password e carta coperti, anche dentro i riquadri di altri siti, o lo stesso `code`.
     CAPTURE_VISIBLE_TAB: 'capture_visible_tab',
+    // Main→un solo riquadro: cosa copriresti qui dentro? Risponde extractContext.js, che ricorda le password rese visibili.
+    RIQUADRO_SEGRETI: 'riquadro_segreti',           // { id }
+    RIQUADRO_SEGRETI_QUI: 'riquadro_segreti_qui',   // { id, campi, ripetuti } (rettangoli nel riquadro, mai un valore) → { ok }
     // Il contagocce su tutto lo schermo, o sulla pagina che chiede quando lo schermo non si fotografa (src/main/contagocce.js).
     // → { ok, hex ('' = rinuncia), nota? } | { ok: false, code }.
     CONTAGOCCE: 'contagocce',
@@ -1489,7 +1493,8 @@
     TRANSLATE_FRAMES: 'translate_frames',
     // Il riquadro riferisce a chi lo ospita: `ack` che si è fatto vivo, `end` quanto è rimasto
     // in lingua originale. Senza, l'avviso finale non saprebbe se una parte è rimasta fuori. `aperta`: lì dentro l'utente
-    // ha aperto una sezione, e la pagina indice un altro giro (#1290.5).
+    // ha aperto una sezione, e la pagina indice un altro giro (#1290.5). Fuori da un giro, `nuovo` e `fatto`: il sito ha
+    // scritto altro testo lì dentro, e non ce n'è più; lì `runId` è la chiave del riquadro.
     FRAME_TRANSLATE_DONE: 'frame_translate_done',
 
     // Da background -> content (broadcast)

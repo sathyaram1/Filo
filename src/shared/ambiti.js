@@ -7,10 +7,11 @@
 
   // La triade (§5.1): nf legge testo non fidato, pv vede segreti o dati privati, ex agisce verso l'esterno.
   // rs: il server consegna testo riservato, quindi vale solo nell'ambiente dei riservati (§1.2).
+  // pb: porta testo a tutti gli utenti, quindi vale solo FUORI da quell'ambiente (#2184): mai insieme a rs.
   // parametri: cosa accetta e cosa rende; il server li consegna a chi lavora insieme all'operazione (#2549).
   function op(descr, t) {
     const f = t || {};
-    return Object.freeze({ descr, nf: !!f.nf, pv: !!f.pv || !!f.rs, ex: !!f.ex, rs: !!f.rs, attiva: f.attiva !== false, parametri: f.parametri || '' });
+    return Object.freeze({ descr, nf: !!f.nf, pv: !!f.pv || !!f.rs, ex: !!f.ex || !!f.pb, rs: !!f.rs, pb: !!f.pb, attiva: f.attiva !== false, parametri: f.parametri || '' });
   }
   const NON_ANCORA = { attiva: false };
   const OPERAZIONI = Object.freeze({
@@ -57,6 +58,7 @@
     'esperimento.consegna': op('consegnare l’esito di un esperimento, come dati', NON_ANCORA),
     'giudizio.consegna': op('consegnare il verdetto di un giudizio cieco', NON_ANCORA),
     'giro.consegna': op('consegnare l’esito a scelte fisse del giro di lettura, le schede e le domande dei fermi'),
+    'novita.consegna': op('consegnare le righe delle novità riscritte per la prossima pubblicazione', { pb: true }),
   });
 
   // Le ha ogni biglietto (segnala) o ogni compito (rapporto), fuori dagli ambiti: non leggono e non escono.
@@ -98,6 +100,8 @@
     // Il giro di lettura (#3042): legge i testi fuori dal processo del manutentore, che ne applica solo l'esito.
     giro_lettura: ambito(['feedback.leggi', 'giro.consegna'],
       'cambiare priorità o archiviare (lo fa il manutentore dall’esito), aprire feedback, spingere rami'),
+    novita: ambito(['novita.consegna'],
+      'girare nell’ambiente dei riservati, leggere i feedback, cambiare codice o rami, chiedere fusioni'),
     opportunita: ambito(['web.cerca', 'posta.bozza'], 'ricevere la casella; mandare mail', { attivo: false }),
     posta: ambito(['posta.leggi', 'posta.bozza', 'feedback.apri'], 'uscire in rete; mandare mail; vedere le credenziali della casella', { attivo: false }),
     esperimento: ambito(['esperimento.consegna'], 'fondere, aprire feedback o domande, spingere su GitHub, uscire in rete', { attivo: false }),
@@ -121,6 +125,10 @@
   /** L'ambito consegna testo riservato: i suoi compiti girano solo nell'ambiente dei riservati. */
   function riservatoDi(puo) {
     return (Array.isArray(puo) ? puo : []).some((n) => OPERAZIONI[n] && OPERAZIONI[n].rs);
+  }
+  /** L'ambito porta testo a tutti gli utenti: i suoi compiti girano solo fuori dall'ambiente dei riservati. */
+  function pubblicoDi(puo) {
+    return (Array.isArray(puo) ? puo : []).some((n) => OPERAZIONI[n] && OPERAZIONI[n].pb);
   }
 
   function approvatoNormale(v) {
@@ -213,6 +221,6 @@
 
   global.SN_AMBITI = Object.freeze({
     OPERAZIONI, UNIVERSALI, VIETATE, INIZIALI, TETTI, NOME_RE,
-    triadeDi, rompeTriade, riservatoDi, ambitoDi, elenco, attivi, consente, validaProposta,
+    triadeDi, rompeTriade, riservatoDi, pubblicoDi, ambitoDi, elenco, attivi, consente, validaProposta,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

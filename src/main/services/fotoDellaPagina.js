@@ -95,9 +95,10 @@ function codiceMisura() {
   const contenuto = ${misuraRiquadro};
   const out = { vista: { w: innerWidth, h: innerHeight }, campi: [], ripetuti: [], riquadri: [], conFrame: 0 };
   const documenti = [];
-  // clip: la parte della finestra in cui il documento si vede; null se non si vede, ma i suoi riquadri contano.
-  const visita = (win, p, clip, prof) => {
-    documenti.push({ win, p, clip });
+  // clip: la parte della finestra in cui il documento si vede; null se non si vede, ma i suoi riquadri contano. storto:
+  // il rettangolo del riquadro ruotato che lo contiene, da coprire intero se dentro c'è un valore ripetuto.
+  const visita = (win, p, clip, prof, storto) => {
+    documenti.push({ win, p, clip, storto });
     const radici = [win.document];
     for (let i = 0; i < radici.length; i++) {
       for (const el of radici[i].querySelectorAll('*')) {
@@ -109,14 +110,14 @@ function codiceMisura() {
           const c = contenuto(el);
           const fuori = sposta(c, p);
           if (!c.storto) {
-            visita(dentro.defaultView, { dx: fuori.left, dy: fuori.top, sx: p.sx * c.sx, sy: p.sy * c.sy }, interseca(fuori, clip), prof + 1);
+            visita(dentro.defaultView, { dx: fuori.left, dy: fuori.top, sx: p.sx * c.sx, sy: p.sy * c.sy }, interseca(fuori, clip), prof + 1, storto);
             continue;
           }
           // Ruotato o capovolto: le misure di dentro non tornano al loro posto, si copre intero e dentro si contano
           // solo i riquadri, per il confronto col frame tree.
           const v = interseca(sposta(el.getBoundingClientRect(), p), clip);
           if (v) out.riquadri.push(v);
-          visita(dentro.defaultView, { dx: 0, dy: 0, sx: 1, sy: 1 }, null, prof + 1);
+          visita(dentro.defaultView, { dx: 0, dy: 0, sx: 1, sy: 1 }, null, prof + 1, v || storto);
           continue;
         }
         if (el.tagName !== 'EMBED' && el.contentWindow) out.conFrame += 1;
@@ -131,7 +132,10 @@ function codiceMisura() {
   for (const d of documenti) valori.push(...(d.win === window ? qui : crea(d.win, cartaValida, { etichette })).valoriSegreti());
   if (valori.length) {
     for (const d of documenti) {
-      if (!d.clip) continue;
+      if (!d.clip) {
+        if (d.storto && rettangoliRipetuti(d.win, valori).length) out.ripetuti.push(d.storto);
+        continue;
+      }
       for (const r of rettangoliRipetuti(d.win, valori)) {
         const v = interseca(sposta(r, d.p), d.clip);
         if (v) out.ripetuti.push(v);
@@ -164,10 +168,11 @@ function frameDiAltreOrigini(principale) {
   return n;
 }
 
-/** Il motivo per cui una misura non basta a coprire la foto (chiave di PERCHE), o null. PURA. */
-function rifiutoDellaMisura(m) {
+/** Il motivo per cui una misura non basta a coprire la foto (chiave di PERCHE), o null. `inVista`: i riquadri restano
+ *  scoperti, e uno che la misura non ha trovato non ferma la foto. PURA. */
+function rifiutoDellaMisura(m, { inVista = false } = {}) {
   if (!m || !m.vista || !(m.vista.w > 0) || !(m.vista.h > 0)) return 'misura';
-  if (!(Number(m.conFrame) >= Number(m.attesi))) return 'riquadri';
+  if (!inVista && !(Number(m.conFrame) >= Number(m.attesi))) return 'riquadri';
   return null;
 }
 
@@ -307,19 +312,29 @@ async function misura(wc) {
 
 /** `scatta()` fra due misure di ogni pagina di `pagine`: `{ img, pagine }`, per ognuna `{ no }` (chiave di PERCHE)
  *  quando non si può coprire, altrimenti `{ lista, vista }` in pixel CSS. Una foto sola può contenerne più d'una (lo
- *  schermo, #2116.5). */
-async function copertureIntorno(pagine, scatta) {
-  const fuori = Promise.all(pagine.map((wc) => campiSegretiFuoriPagina(wc).catch(() => ({ campi: [], nonCoperti: true }))));
-  const prima = await Promise.all(pagine.map(misura));
+ *  schermo, #2116.5). Con `riquadriInVista` i riquadri di altri siti restano scoperti e dentro si coprono i soli
+ *  segreti, misurati anche loro ai due lati dello scatto; se di uno non si sa cosa contiene tornano tutti grigi. */
+async function copertureIntorno(pagine, scatta, { riquadriInVista = false } = {}) {
+  const misuraFuori = () => Promise.all(pagine.map((wc) => campiSegretiFuoriPagina(wc, { inVista: riquadriInVista })
+    .catch(() => ({ campi: [], ripetuti: [], nonCoperti: true, misurati: false }))));
+  const misuraDentro = () => Promise.all(pagine.map(misura));
+  const fuori = misuraFuori();
+  const [prima] = await Promise.all([misuraDentro(), riquadriInVista ? fuori : null]);
   let img = null;
   try { img = await scatta(); } catch (_) { img = null; }
-  const dopo = img ? await Promise.all(pagine.map(misura)) : [];
-  const f = await fuori;
+  const [dopo, fuoriDopo] = img ? await Promise.all([misuraDentro(), riquadriInVista ? misuraFuori() : []]) : [[], []];
+  const fuoriPrima = await fuori;
   return {
     img,
     pagine: pagine.map((_, i) => {
-      const no = rifiutoDellaMisura(prima[i]) || rifiutoDellaMisura(dopo[i]) || (f[i].nonCoperti ? 'segreti' : null);
-      return no ? { no } : { lista: coperture([prima[i], dopo[i]], f[i].campi), vista: prima[i].vista };
+      const f = [fuoriPrima[i], fuoriDopo[i]].filter(Boolean);
+      const inVista = riquadriInVista && f.length === 2 && f.every((x) => x.misurati);
+      const no = rifiutoDellaMisura(prima[i], { inVista }) || rifiutoDellaMisura(dopo[i], { inVista })
+        || (f.some((x) => x.nonCoperti) ? 'segreti' : null);
+      if (no) return { no };
+      const misure = [prima[i], dopo[i]].map((m) => (inVista ? { ...m, riquadri: [] } : m));
+      for (const x of f) misure.push({ ripetuti: x.ripetuti });
+      return { lista: coperture(misure, f.flatMap((x) => x.campi)), vista: prima[i].vista };
     }),
   };
 }
@@ -355,9 +370,19 @@ function dipintaSu(img, lista, scala) {
 
 /** La foto di `wc` per un modello: `{ ok: true, img, piena }` coperta, o `{ ok: false, code, piena? }` quando qualcosa
  *  non si può coprire (`code` fra le chiavi di PERCHE) o la foto è vuota (`vuota`). `piena` è per chi la tiene lui. */
-async function fotoPerModello(wc) {
+function fotoPerModello(wc) {
+  return fotoCoperta(wc);
+}
+
+/** La foto per il feedback, con le stesse risposte: password e carta coperte anche dentro i riquadri di altri siti, che
+ *  restano in vista perché lì spesso sta il difetto segnalato (#2116.3). Mai alla chat né all'Aiuto. */
+function fotoPerSegnalazione(wc) {
+  return fotoCoperta(wc, { riquadriInVista: true });
+}
+
+async function fotoCoperta(wc, opzioni) {
   if (!wc || (typeof wc.isDestroyed === 'function' && wc.isDestroyed())) return { ok: false, code: 'vuota' };
-  const { img, pagine: [p] } = await copertureIntorno([wc], () => fotoDellaScheda(wc));
+  const { img, pagine: [p] } = await copertureIntorno([wc], () => fotoDellaScheda(wc), opzioni);
   if (!img || img.isEmpty()) return { ok: false, code: 'vuota' };
   if (p.no) return { ok: false, code: p.no, piena: img };
   if (!p.lista.length) return { ok: true, img, piena: img };
@@ -380,6 +405,6 @@ function fotoDellaBarra(win, altezza) {
 
 module.exports = {
   paginaDaFotografare, barraDaFotografare, fattoreDiScala, fotoLeggera, QUALITA_LEGGERA,
-  fotoPerModello, fotoPiena, fotoDellaBarra, perche, frameDiAltreOrigini, rifiutoDellaMisura, coperture, dipingi, colore, codiceMisura,
+  fotoPerModello, fotoPerSegnalazione, fotoPiena, fotoDellaBarra, perche, frameDiAltreOrigini, rifiutoDellaMisura, coperture, dipingi, colore, codiceMisura,
   copertureIntorno, copertureNellaFoto, daCoprire, dipintaSu, GRIGIO, PERCHE, fotoDellaScheda, sovrapponi,
 };

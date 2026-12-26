@@ -266,7 +266,7 @@
       nodo('span', '', `ambito ${r.ambito || '?'}`, ambitoTitolo(a)),
       nodo('span', '', `urgenza ${r.urgenza}`, 'Più alta passa prima'),
       nodo('span', '', K.modelloTesto(r.modello, r.sforzo), 'Modello e sforzo di ogni istanza'),
-      nodo('span', 'mg-rc-tetto', tettoTesto(r.tetto), stimaTesto(r.tetto, r.giorni)),
+      nodo('span', 'mg-rc-tetto', tettoTesto(r.tetto), stimaTesto(r.tetto, r)),
     );
     const sotto2 = nodo('div', 'mg-cp-sotto mg-rc-quando');
     if (r.attivo === false) sotto2.append(nodo('span', '', 'spento: non parte'));
@@ -299,13 +299,13 @@
     return `tetto ${dollari(t.usd)}${t.da === 'corse' ? ' (automatico)' : ''}`;
   }
 
-  const alMese = (t, giorni) => Number(t.mediana) * (Array.isArray(giorni) ? giorni.length : 0) * 52 / 12;
+  const alMese = (t, { giorni, ora }) => Number(t.mediana) * (Array.isArray(giorni) ? giorni.length : 0) * R.oreDi(ora).length * 52 / 12;
 
   /** La stima accanto al tetto: quanto costa di solito una corsa, e al mese con la cadenza scelta. */
-  function stimaTesto(t, giorni) {
+  function stimaTesto(t, cadenza) {
     const regola = `Oltre il tetto la corsa si ferma e la prossima riparte dal suo rapporto parziale. Vuoto: il doppio della mediana delle ultime corse finite col rapporto, mai meno della più cara di loro né di ${dollari(R.TETTO_COSTO.minimo)}.`;
     if (!t || !(Number(t.corse) > 0)) return `${regola} Nessuna corsa finita col rapporto ancora: finché non ne finisce una, il tetto automatico non c’è.`;
-    return `${regola} Una corsa costa di solito ${dollari(t.mediana)} (mediana di ${t.corse}), circa ${dollari(Math.round(alMese(t, giorni)))} al mese.`;
+    return `${regola} Una corsa costa di solito ${dollari(t.mediana)} (mediana di ${t.corse}), circa ${dollari(Math.round(alMese(t, cadenza)))} al mese.`;
   }
 
   // ── Il modulo ────────────────────────────────────────────────────────────
@@ -381,8 +381,10 @@
       });
       giorni.append(b);
     }
-    const oraIn = campo('input', 'ora', { type: 'time', value: String(v.ora || '') });
-    cadenza.append(scelta('Giorni', giorni), scelta('Ora', oraIn, 'Ora italiana'), prev);
+    // Testo e non type=time: un ricorrente può passare più volte al giorno, e la riga accanto dice cosa ha capito.
+    const oraIn = campo('input', 'ora', { type: 'text', placeholder: '06:30, 18:30', value: String(v.ora || '') });
+    oraIn.classList.add('mg-rc-ore');
+    cadenza.append(scelta('Giorni', giorni), scelta('Ora', oraIn, 'Ora italiana; più ore si separano con la virgola'), prev);
 
     const scelte = nodo('div', 'mg-cp-scelte');
     const ambito = campo('select', 'ambito');
@@ -405,12 +407,12 @@
     });
     tetto.className = 'mg-auto-number mg-rc-tetto-campo';
     const stima = nodo('span', 'mg-rc-tetto-stima', cur && cur.tetto && cur.tetto.corse > 0
-      ? `di solito ${dollari(cur.tetto.mediana)} a corsa, circa ${dollari(Math.round(alMese(cur.tetto, v.giorni)))} al mese` : 'nessuna corsa finita col rapporto ancora');
+      ? `di solito ${dollari(cur.tetto.mediana)} a corsa, circa ${dollari(Math.round(alMese(cur.tetto, v)))} al mese` : 'nessuna corsa finita col rapporto ancora');
     scelte.append(
       scelta('Ambito', ambito, 'Cosa può fare l’agente: l’elenco degli ambiti è in fondo alla scheda'),
       scelta('Urgenza', urgenza, K.urgenzaAiuto(stato.scala)),
       scelta('Modello', modello), scelta('Sforzo', sforzo),
-      scelta('Tetto a corsa ($)', tetto, stimaTesto(cur && cur.tetto, v.giorni)), stima,
+      scelta('Tetto a corsa ($)', tetto, stimaTesto(cur && cur.tetto, v)), stima,
     );
     // Uno che c'è già si accende e si spegne dalla sua levetta, subito: una seconda nel modulo varrebbe solo al salvataggio.
     if (id === NUOVO) {

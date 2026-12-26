@@ -279,6 +279,21 @@ test('domandaOltreAlComando: tante azioni quante le parti le servono tutte, una 
   }
 });
 
+// #1830.4: la cortesia non nasconde la domanda accanto al comando, e da sola non è una domanda.
+test('domandaOltreAlComando: un comando detto con cortesia, con e senza una domanda accanto', () => {
+  const si = [
+    'se è possibile metti il tema scuro, quanti video ho visto?', 'se puoi metti il tema scuro, quanti video ho visto?',
+    'metti il tema scuro se è possibile. quanti video ho visto oggi?', 'se puoi metti il tema scuro e dimmi quante schede ho aperto',
+    'metti il tema scuro, se è possibile, e spiegami quel feedback',
+  ];
+  const no = [
+    'se è possibile metti il tema scuro', 'se puoi metti il tema scuro, grazie', 'metti il tema scuro se puoi', 'metti il tema scuro, se è possibile',
+    'metti, se è possibile, il tema scuro', 'metti il tema scuro, è possibile?', 'se è possibile metti il tema scuro e chiudi youtube',
+  ];
+  for (const t of si) assert.equal(AF.domandaOltreAlComando(t), true, t);
+  for (const t of no) assert.equal(AF.domandaOltreAlComando(t), false, t);
+});
+
 test('un messaggio enorme non blocca le regole', () => {
   const costo = costoInUnita(() => {
     AF.domandaOltreAlComando(`modalità notte${' e la barra'.repeat(3000)}`);

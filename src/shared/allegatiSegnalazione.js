@@ -44,7 +44,8 @@
   // Le immagini e i file che l'utente ha mandato nella conversazione, nell'ordine. Le immagini si contano tutte
   // (anche quelle che il main non ha più in memoria), così il numero resta quello che vede il modello.
   // `fotoDi(m)`: i data URL ancora in memoria di quel messaggio, o null. `foto`: i percorsi delle immagini in memoria,
-  // coi numeri delle immagini del loro messaggio (senzaDoppioni).
+  // con le immagini del messaggio che per ordine possono venire da quel percorso (senzaDoppioni): una sola se ognuna ha
+  // il suo file, qualcuna in più se accanto ce n'è di incollate, che un percorso non l'hanno.
   function inventario(messaggi, fotoDi) {
     const immagini = [];
     const file = [];
@@ -54,14 +55,18 @@
       if (!m || m.role !== 'user' || m.daModello) continue;
       const quante = Math.max(0, Math.floor(Number(m.images) || 0));
       const urls = quante && typeof fotoDi === 'function' ? (fotoDi(m) || []) : [];
-      const numeri = [];
+      const sue = [];
       for (let i = 0; i < quante; i++) {
         n += 1;
         const u = urls[i];
-        if (typeof u === 'string' && /^data:image\//i.test(u)) { immagini.push({ numero: n, dataUrl: u }); numeri.push(n); }
+        if (typeof u === 'string' && /^data:image\//i.test(u)) sue.push({ numero: n, dataUrl: u });
       }
-      const letto = coda().separaFile(m.text, numeri.length);
-      for (const p of letto.foto) foto.push({ percorso: p, numeri });
+      immagini.push(...sue);
+      const letto = coda().separaFile(m.text, sue.length);
+      // Con un'immagine del messaggio persa dalla memoria l'ordine non dice più niente: nessuna candidata.
+      const intere = sue.length === quante;
+      const incollate = sue.length - letto.foto.length;
+      letto.foto.forEach((p, i) => foto.push({ percorso: p, candidate: intere ? sue.slice(i, i + incollate + 1) : [] }));
       for (const p of [...letto.file, ...letto.foto]) if (!file.includes(p)) file.push(p);
     }
     return { immagini, file, foto };
@@ -80,7 +85,7 @@
     }
     for (const p of r.file) {
       if (inv && Array.isArray(inv.file) && inv.file.includes(p)) {
-        const foto = (inv.foto || []).filter((f) => f.percorso === p).map((f) => f.numeri);
+        const foto = (inv.foto || []).filter((f) => f.percorso === p).map((f) => f.candidate);
         voci.push({ id: `file:${p}`, tipo: 'file', percorso: p, nome: nomeDi(p), ...(foto.length ? { fotoDi: foto } : {}) });
       } else scartati.push(nomeDi(p));
     }
@@ -93,16 +98,19 @@
   }
 
   // Una foto dal disco sta nella chat due volte, come immagine e come percorso: indicata in tutti e due i modi parte una
-  // volta. La chat tiene i byte del file, salvo un formato ridisegnato: lì è doppia solo se un'immagine del suo messaggio
-  // può esserne il ridisegno (`ridisegno(dataUrl immagine, dataUrl file)`). Nel dubbio partono tutte e due: una foto in
-  // più si toglie nel riquadro, una sparita non la vede nessuno.
+  // volta. La chat tiene i byte del file, salvo un formato ridisegnato: lì è doppia solo se fra le immagini che possono
+  // venire da quel file una sola può esserne il ridisegno (`ridisegno(dataUrl immagine, dataUrl file)`), ed è quella
+  // indicata. Nel dubbio partono tutte e due: una foto in più si toglie nel riquadro, una sparita non la vede nessuno.
   function senzaDoppioni(voci, ridisegno = () => false) {
     const corpo = (u) => String(u || '').slice(String(u || '').indexOf(',') + 1);
     const immagini = voci.filter((v) => String(v.id).startsWith('immagine:'));
-    const delSuoMessaggio = (v, im) => v.fotoDi.some((numeri) => numeri.some((n) => im.id === `immagine:${n}`));
+    const ridisegnoIndicato = (v) => v.fotoDi.some((candidate) => {
+      const tornano = candidate.filter((im) => ridisegno(im.dataUrl, v.dataUrl));
+      return tornano.length === 1 && immagini.some((im) => im.id === `immagine:${tornano[0].numero}`);
+    });
     return voci.filter((v) => !(v.fotoDi && v.dataUrl && v.byte <= limiti().byte
-      && immagini.some((im) => corpo(im.dataUrl) === corpo(v.dataUrl)
-        || (!PREPARATA.test(v.dataUrl) && delSuoMessaggio(v, im) && ridisegno(im.dataUrl, v.dataUrl)))));
+      && (immagini.some((im) => corpo(im.dataUrl) === corpo(v.dataUrl))
+        || (immagini.length && !PREPARATA.test(v.dataUrl) && ridisegnoIndicato(v)))));
   }
 
   // Gli id che il riquadro di conferma rimanda indietro tornano nei campi dell'azione: il main li ricerca da capo.
