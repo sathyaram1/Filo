@@ -61,6 +61,14 @@
   setIcon(appsBtn, 'apps', 16);
   setIcon(accountBtn, 'user', 16);
   setIcon(newBtn, 'plus', 16);
+  // La fascia fra il pulsante e il bordo dello schermo è del pulsante, come per le schede (#2382.4).
+  function nuovaCima() {
+    const cima = document.createElement('span');
+    cima.className = 'tab-cima';
+    cima.setAttribute('aria-hidden', 'true');
+    return cima;
+  }
+  for (const b of document.querySelectorAll('.tab-row > button')) b.append(nuovaCima());
 
   // #146.1 — i token estetici dell'utente valgono anche qui, e si riapplicano
   // dal vivo a ogni cambio: la barra non può restare indietro sulle pagine.
@@ -216,7 +224,7 @@
   function buildSettings() {
     return [
       { label: 'Modelli', icon: 'models', url: 'filo://options/options.html' },
-      { label: 'Altro', icon: 'options', url: 'filo://options/altro.html' },
+      { label: 'Altro', icon: 'sliders', url: 'filo://options/altro.html' },
       { label: 'Sicurezza', icon: 'lock', url: 'filo://security/security.html' },
       // Con "Modelli" e "Sicurezza": stesse domande, dal lato del perché.
       { label: 'Trasparenza', icon: 'transparency', url: 'filo://transparency/transparency.html' },
@@ -453,7 +461,8 @@
   }
   // La barra laterale si disegna in una vista sua: le arrivano da qui i colori già calcolati
   // (tema, token dell'utente, incognito) e il profilo da mostrare.
-  const VAR_BARRA = ['--bg', '--fg', '--fg-soft', '--border', '--tab-active', '--tab-bg', '--accent', '--accent-rgb', '--font', '--radius', '--sn-motion', '--sn-ombra'];
+  const VAR_BARRA = ['--bg', '--fg', '--fg-soft', '--border', '--tab-active', '--tab-bg', '--accent', '--accent-rgb', '--font', '--radius', '--sn-motion', '--sn-ombra',
+    '--sn-icone-movimento', '--sn-icone-corso', '--sn-icone-clic', '--sn-icone-stato'];
   function rispecchiaBarra() {
     if (!api.barra) return;
     const cs = getComputedStyle(document.documentElement);
@@ -467,23 +476,38 @@
   try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rispecchiaBarra); } catch (_) {}
 
   setIcon(winMinBtn, 'minimize', 16);
-  setIcon(winMaxBtn, 'maximize', 14);
   setIcon(winCloseBtn, 'close', 16);
-  // A schermo intero il quadrato si vede solo con le schede scese dal bordo alto, e lì fa uscire (#1343). Il nome
-  // dell'uscita arriva dal main, che ha quello dell'azione: qui non se ne tiene una copia (#2817.3).
-  function quadratoPerSchermoIntero(on, nomeUscita) {
+  // Il quadrato dice cosa fa il clic (window:toggle-maximize): lo schermo intero vince sulla finestra massimizzata.
+  // A schermo intero si vede solo con le schede scese dal bordo alto, e lì fa uscire (#1343). Il nome dell'uscita
+  // arriva dal main, che ha quello dell'azione: qui non se ne tiene una copia (#2817.3).
+  const finestra = { schermoIntero: false, nomeUscita: '', massimizzata: false };
+  let iconaQuadrato = '';
+  function disegnaQuadrato() {
     if (!winMaxBtn) return;
-    const testo = on ? nomeUscita : 'Massimizza';
-    setIcon(winMaxBtn, on ? 'restore' : 'maximize', 14);
+    const { schermoIntero, nomeUscita, massimizzata } = finestra;
+    const testo = schermoIntero ? nomeUscita : massimizzata ? 'Ripristina' : 'Massimizza';
+    const icona = schermoIntero || massimizzata ? 'restore' : 'maximize';
+    // Un cambio di finestra porta più avvisi di seguito: ridisegnare la stessa icona ne spezzerebbe il movimento.
+    if (icona !== iconaQuadrato) setIcon(winMaxBtn, icona, 14);
+    iconaQuadrato = icona;
     winMaxBtn.dataset.tip = testo;
     winMaxBtn.setAttribute('aria-label', testo);
   }
+  disegnaQuadrato();
   if (typeof api.onBroadcast === 'function') {
     api.onBroadcast((m) => {
       const tipo = globalThis.SN_MSG?.MSG?.FULLSCREEN_CHANGED || 'fullscreen_changed';
-      if (m && m.type === tipo) quadratoPerSchermoIntero(!!m.fullscreen, typeof m.nomeUscita === 'string' ? m.nomeUscita : '');
+      if (m && m.type === tipo) {
+        finestra.schermoIntero = !!m.fullscreen;
+        finestra.nomeUscita = typeof m.nomeUscita === 'string' ? m.nomeUscita : '';
+        disegnaQuadrato();
+      }
       const alBordo = globalThis.SN_MSG?.MSG?.WINDOW_AT_SCREEN_EDGE || 'window_at_screen_edge';
-      if (m && m.type === alBordo) document.documentElement.toggleAttribute('data-schede-al-bordo', !!m.alBordo);
+      if (m && m.type === alBordo) {
+        document.documentElement.toggleAttribute('data-schede-al-bordo', !!m.alBordo);
+        finestra.massimizzata = !!m.massimizzata;
+        disegnaQuadrato();
+      }
     });
   }
 
@@ -1168,7 +1192,7 @@
       const altre = tutte.filter((c) => c.dataset.attesa === '1' && c.dataset.closing !== '1').length;
       // Ogni avviso della pila, ovunque stia (angolo, in attesa dietro «+N», colonna della home, notifica del
       // sistema): il filo li prende tutti da qui (#1561.4).
-      const viste = figli.filter((c) => c.dataset.closing !== '1').map((c) => ({ id: c.dataset.nid || '', testo: testoDi(c), indirizzo: c.dataset.indirizzo || '' }));
+      const viste = figli.filter((c) => c.dataset.closing !== '1').map((c) => ({ id: c.dataset.nid || '', testo: testoDi(c), indirizzo: c.dataset.indirizzo || '', tipo: c._tipo || '' }));
       const cs = getComputedStyle(document.documentElement);
       const vars = {};
       for (const k of VAR_TEMA) vars[k] = cs.getPropertyValue(k).trim();
@@ -1476,6 +1500,7 @@
       if (typeof opts.titolo === 'string' && opts.titolo.trim()) card.dataset.titolo = opts.titolo.trim().slice(0, 80);
       else delete card.dataset.titolo;
       if (typeof opts.uid === 'string' && opts.uid) card.dataset.uid = opts.uid.slice(0, 80);
+      if (opts.errore) SN_MOTO.errore();
     }
     // Un avviso con chiave dice uno stato: quando lo stato cambia se ne va.
     function dismissKey(key, esito = 'ritirata') {
