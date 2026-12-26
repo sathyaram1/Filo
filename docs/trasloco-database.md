@@ -4,7 +4,7 @@ Il database `(default)` passa da nam5 a eur3: si esporta, si cancella, si ricrea
 l'owner con una sessione locale. I comandi di Google e i tempi della prova generale stanno nelle note di #1639; qui c'è
 l'ordine in cui girano gli strumenti di Filo, e perché.
 
-`db:conta`, `db:date-trasloco`, `db:controlla` e `accendi-nuovo` usano l'account attivo di gcloud (`gcloud auth login`). `accendi`
+`db:conta`, `db:date`, `db:controlla` e `accendi-nuovo` usano l'account attivo di gcloud (`gcloud auth login`). `accendi`
 e `spegni` usano il token admin dell'owner (`node scripts/admin-login.mjs`).
 
 ## Nei giorni prima
