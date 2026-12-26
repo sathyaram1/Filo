@@ -1156,6 +1156,26 @@ cadevano, il lavoro restava fermo per sempre (#256, #567, #663, #667). Adesso
 - ogni richiesta lascia una riga nel registro delle prove in Gestione, con la via
   (`azione` o `recupero`) e la prova con cui è partita, o che è partita senza.
 
+### 6d. I lavori server passano dal cancello in gruppo (#4017)
+
+I lavori server pronti (verifica, controllo e sì sulla punta) si provano insieme, al più
+`config/routines.gruppoCancello` (Gestione → Automazioni; `GRUPPO_CANCELLO` in
+`src/shared/routineSessioni.js`). Il cancello li unisce in catena su un ramo usa-e-getta
+`worker/gruppo-…`, senza toccare i loro rami, e accende una suite sola:
+
+- verde → le parti dell'app una alla volta coi loro controlli, un ultimo esame dei permessi
+  di ognuno, poi main del server avanza una volta con dentro una fusione per lavoro;
+- rossa → il gruppo si dimezza finché resta il lavoro rosso, che torna indietro coi suoi
+  rossi; gli altri si riprovano senza di lui e non vengono riallineati;
+- in conflitto con chi è già nel gruppo → aspetta il giro dopo; con main da solo → torna
+  indietro come sempre;
+- main mosso, un lavoro uscito o un sì perso → il gruppo si rifà senza;
+- main del server rossa di suo, o la suite che non arriva → per mezz'ora i lavori passano
+  da soli.
+
+A pari priorità passa prima chi tiene file che altri lavori aspettano, poi chi aspetta da più
+tempo. Il codice è in `functions/src/routine/gruppoCancello.js`.
+
 ### 6b. Storia: la riconciliazione dell'Action (smontata)
 
 - L'Action apply-triage **riconciliava**: rilasciava claim orfani e resettava i `working`
