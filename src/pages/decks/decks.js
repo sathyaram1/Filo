@@ -1047,7 +1047,7 @@
   // La lista di carte della bolla: righe, scartate, carte in arrivo (decks-lista.js).
   const lista = window.SN_DK_LISTA.crea({
     esc, riga: chatRowHtml, cards: () => cardsById,
-    // Import via chat (§11.2): con 100 carte incollate cliccare riga per riga è attrito, un tasto le aggiunge tutte.
+    // Import via chat: con 100 carte incollate cliccare riga per riga è attrito, un tasto le aggiunge tutte.
     // Resta una conferma esplicita, mai automatica.
     importa: (m) => {
       if (!m.importQty) return '';
@@ -1372,7 +1372,7 @@
       if (r.retryable) bot.retryable = true;
       // Una parte del turno non è partita per un ostacolo che si toglie altrove (il controllo delle carte, #1344.1).
       if (r.rimedio && window.SN_CHAT_ERRORS?.rimedioPagina?.(r.rimedio)) bot.rimedio = r.rimedio;
-      // Import via chat (§11.2): quantità reali per riga (basics tipo
+      // Import via chat: quantità reali per riga (basics tipo
       // "37 Forest") + eventuale commander candidato, per il bottone
       // "Aggiungi tutte" e per il toggle per riga.
       if (r.importPending) {
@@ -1459,7 +1459,7 @@
     showToast(done);
   }
 
-  // Toggle della riga; `qty` dall'import via chat (§11.2), default 1 per le ricerche.
+  // Toggle della riga; `qty` dall'import via chat, default 1 per le ricerche.
   async function toggleCard(cardId, qty = 1) {
     // Il commander sta nell'intestazione, non anche fra le 99: nessuna strada lo duplica nell'elenco.
     if (cardId === current.commander) return;
@@ -1473,7 +1473,7 @@
     if (saved && adding) requestOpinions([cardId], { refresh: true }).catch(() => {});
   }
 
-  // "Aggiungi tutte al mazzo" (§11.2): merge in un colpo solo di tutte le
+  // "Aggiungi tutte al mazzo": merge in un colpo solo di tutte le
   // carte riconosciute dall'import via chat (rispettando la qty per riga) +
   // il commander candidato, MA SOLO se il mazzo non ne ha già uno (mai
   // sovrascrivere una scelta esistente senza un'azione dedicata).
