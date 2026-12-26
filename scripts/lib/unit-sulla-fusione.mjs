@@ -479,7 +479,6 @@ function provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha }) {
     const a = apriAlbero(git, base, 'fusione', contenuto ? punta : mainSha);
     if (a.dir) alberi.push(a.dir);
     if (a.errore) return { errore: a.errore, mainSha };
-    let novita = null;
     if (!contenuto) {
       const ga = gitIn(a.dir);
       const fusa = ga([...IDENTITA, '-c', `core.hooksPath=${nessunHook}`, ...SENZA_DRIVER_ELENCHI, 'merge', '--no-ff', '--no-edit', '--quiet', punta]);
