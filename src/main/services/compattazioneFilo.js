@@ -517,7 +517,11 @@ async function togli(s, incognito, vivo) {
   const restano = new Set(L().senzaCancellate(tutte, vivo));
   const via = tutte.filter((r) => !restano.has(r));
   if (!via.length) return 0;
+  const vecchie = L().coperte(s.ore, s.giorni.filter((g) => oreVecchie(g) && !restano.has(g)));
   for (const k of ['ore', 'giorni', 'nascoste']) s[k] = s[k].filter((r) => restano.has(r));
+  // Il resto di un giorno corretto, se le sue ore dicono ancora l'errore: fra le nascoste, dove l'utente lo ritrova.
+  s.nascoste = [...s.nascoste, ...s.ore.filter(vecchie).map(nascostaDi)];
+  s.ore = s.ore.filter((r) => !vecchie(r));
   try { await salva(incognito); } catch (e) { console.warn('[Filo] diario non salvato dopo una cancellazione:', e?.message || e); }
   try { await globalThis.SN_FILO_CHATS?.dimenticaMemoria([], { diario: soli(via.flatMap(detti)) }); } catch (e) { console.warn('[Filo] copie del diario dopo una cancellazione:', e?.message || e); }
   diarioCambiato();
