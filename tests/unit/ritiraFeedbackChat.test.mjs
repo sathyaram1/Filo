@@ -62,7 +62,7 @@ test('col numero, anche senza cancelletto, o con l’id: la trova, e l’OK la c
 });
 
 test('guardare l’elenco non chiede conferma', () => {
-  assert.equal(Livelli.costOf({ type: 'RITIRA_FEEDBACK' }), 0);
+  assert.equal(Livelli.costoFor({ type: 'RITIRA_FEEDBACK' }), 0);
 });
 
 test('un id che non c’è rimanda l’elenco e non ritira', async () => {
