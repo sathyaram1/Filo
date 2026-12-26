@@ -551,8 +551,7 @@ dentro un pacchetto aperto; e
 meno di 2 o più di 20. Rifiuta anche un giro di attese: P aspetta quello che aspettavano gli
 originali, meno loro stessi, e se una di quelle attese porta, anche a catena, a un
 originale, P aspetterebbe sé stesso. Oltre le 20 attese di un feedback non nasce e lo dice
-col numero. Il ruolo aggiunge le sue regole (stessa area, catene di attese, originali che si
-contraddicono): routines/roles/manutentore.md.
+col numero.
 
 *La nascita.* P è fidato solo se lo sono tutti gli originali (sono i suoi `genitori`), ha la
 priorità più alta fra loro (quella scelta dall'owner vince e resta sua), e il segno dei
