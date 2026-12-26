@@ -280,7 +280,7 @@
     const stesso = (x) => tagDi(x) === tagDi(el) && (eEditor(el) || (tipoDi(x) === tipoDi(el) && nomeDi(x) === nomeDi(el) && etichettaDi(x) === etichettaDi(el)));
     const nuovo = /\S/.test(v) && tuttiICampi().find((x) => stesso(x) && !seguiti.has(x) && valoreDi(x) === v);
     if (nuovo) {
-      Object.assign(segue(nuovo, s.ultimo, s.firma) || {}, { voce: s.voce, pagina: s.pagina });
+      Object.assign(segue(nuovo, s.ultimo, s.firma) || {}, { voce: s.voce, pagina: s.pagina, segreto: s.segreto });
       if (invii.has(el)) invii.set(nuovo, invii.get(el));
       return false;
     }
