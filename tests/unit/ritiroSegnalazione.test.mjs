@@ -6,16 +6,19 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { ritiraSegnalazione } = require('../../src/main/services/ritiroSegnalazione.js');
+const { ritiraSegnalazione, siRitira, perLaPagina } = require('../../src/main/services/ritiroSegnalazione.js');
 
-function mondo({ stato, feedbackId = 'fb-1', annulla = { tolta: false, tentata: false }, server = async () => ({ ok: true }) }) {
+function mondo({ stato, feedbackId = 'fb-1', mittente = 'io', annulla = { tolta: false, tentata: false }, server = async () => ({ ok: true }) }) {
   const fatti = [];
   return {
     fatti,
     dip: {
-      mie: { elenco: async () => [{ id: 'v1', stato, feedbackId }], ritirata: async (id) => { fatti.push(`ritirata ${id}`); } },
-      coda: { annulla: async (id) => { fatti.push(`annulla ${id}`); return annulla; } },
-      ingresso: { ritira: async (id) => { fatti.push(`server ${id}`); return server(); } },
+      mie: { elenco: async () => [{ id: 'v1', stato, feedbackId, mittente }], ritirata: async (id) => { fatti.push(`ritirata ${id}`); } },
+      coda: {
+        annulla: async (id) => { fatti.push(`annulla ${id}`); return annulla; },
+        ritiraAppenaPuo: async (id) => { fatti.push(`riprova ${id}`); },
+      },
+      ingresso: { mittente: async () => 'io', ritira: async (id) => { fatti.push(`server ${id}`); return server(); } },
     },
   };
 }
