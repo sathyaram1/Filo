@@ -835,7 +835,7 @@
   // avere testo (con [[Nome Carta]] resi span hoverable, §3.5) e/o una CardList
   // renderizzata dagli ID salvati come DATI (mai markdown). L'ultima bolla
   // mostra la lista con scroll interno; le precedenti collassano a una riga di
-  // sintesi riespandibile (§3.3). Stato per-mazzo e SALVATO (#787): cosa di una
+  // sintesi riespandibile. Stato per-mazzo e SALVATO (#787): cosa di una
   // bolla si conserva lo decide SN_DECK_CHAT, lo scrive il main una modifica alla volta (DECKS_CHAT_EDIT).
 
   const Chat = window.SN_DECK_CHAT;
@@ -1234,7 +1234,7 @@
     const deckId = current.id;
     const msgs = chatMsgs();
     if (chatTaken(msgs)) return;
-    // Le bolle precedenti tornano collassate quando arriva un nuovo scambio (§3.3).
+    // Le bolle precedenti tornano collassate quando arriva un nuovo scambio.
     for (const m of msgs) m.expanded = false;
     // La cronologia per l'agente si costruisce PRIMA di accodare il nuovo turno.
     const history = Chat.historyFor(msgs);
