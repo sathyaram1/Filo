@@ -470,7 +470,7 @@ test('un ramo del server fidato per il registro si fonde fermo sullo sha control
 test('senza registro e senza attesa (lavoro locale di prima) vale la fiducia della pratica, e lo si dice', async () => {
   const r = await giro({ docs: { p: doc('p') }, argv: ['claude/x', '--feedback', 'p', '--solo-server'] });
   assert.equal(r.k, 0, r.testo);
-  assert.deepEqual(r.lanci.map((l) => l.args), [['claude/x']]);
+  assert.deepEqual(r.lanci, [{ branch: 'claude/x', sha: 'c'.repeat(40), feedbackId: 'p' }]);
   assert.match(r.testo, /non ha un registro: lavoro locale di prima/);
 });
 
