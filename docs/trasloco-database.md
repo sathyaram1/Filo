@@ -11,9 +11,10 @@ e `spegni` usano il token admin dell'owner (`node scripts/admin-login.mjs`).
 
 1. Server e app con l'interruttore (#2825) devono essere pubblicati. Chi ha una versione vecchia di Filo tiene lo
    stesso i feedback in coda; una risposta a una domanda no.
-2. `npm run db:date-trasloco` dice quanti documenti non hanno la data di creazione. `npm run db:date-trasloco scrivi` la scrive. Alla
-   seconda corsa i toccati sono zero. Va lanciato prima dell'esportazione: dopo l'importazione la data di Google è quella
-   dell'importazione, e il comando scriverebbe quella.
+2. `npm run db:date` dice quanti documenti di ogni raccolta non hanno la data di creazione. `npm run db:date -- --scrivi`
+   la scrive: esatta per i feedback, il solo giorno per i percorsi dell'Aiuto. Alla seconda corsa i toccati sono zero.
+   Va lanciato prima dell'esportazione: dopo l'importazione la data di Google è quella dell'importazione, e il comando
+   si rifiuta.
 
 ## Il giorno
 
