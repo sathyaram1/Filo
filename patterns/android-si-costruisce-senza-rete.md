@@ -47,10 +47,10 @@ Le versioni stanno solo in `android/gradle/libs.versions.toml`, SDK compreso, e
 una libreria non prevista ferma la costruzione. Dopo un cambio:
 
 1. `npm run android:prepara -- --aggiorna-verifica` riscrive le impronte da
-   capo, con aapt2 per tutti e tre i sistemi. Parte da un deposito vuoto: Gradle
-   dice cosa cerca, uno strato di dipendenze per lancio (sono una quarantina), e
-   il comando glielo porta, dal deposito di prima se ce l'ha. Dura circa undici
-   minuti. `--write-verification-metadata` di Gradle da solo non basta: salta
+   capo, con aapt2 e layoutlib per tutti e tre i sistemi. Parte da un deposito
+   vuoto: Gradle dice cosa cerca, uno strato di dipendenze per lancio (sono una
+   sessantina), e il comando glielo porta, dal deposito di prima se ce l'ha. Dura
+   circa diciotto minuti. `--write-verification-metadata` di Gradle da solo non basta: salta
    metà dei `.pom`, e un altro contenitore si ferma su quelli. E «riesce» non vuol
    dire «ha tutto»: il `.pom` di una versione che perde contro una più nuova, se
    manca, Gradle non lo nomina, ma dove c'è lo legge e lo vuole fra le impronte.
