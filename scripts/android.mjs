@@ -77,7 +77,10 @@ const lanciatore = (voluto = gradleVoluto()) => join(cartellaDiGradle(voluto), '
 
 /** Gradle dal suo jar: la stessa strada su ogni sistema, senza gradlew. Senza demone: non resta acceso niente. */
 function gradle({ java, sdk, casa = cartellaGradle() }, args, opzioni = {}) {
-  return lancia(java, ['-jar', lanciatore(), '--no-daemon', '--console=plain', ...args], { ...opzioni, env: { ...process.env, ANDROID_HOME: sdk, GRADLE_USER_HOME: casa } });
+  // Nel contenitore delle routine la lingua non è impostata, e Java non sa scrivere un file che si chiama come una prova
+  // con un accento nel nome. Su Mac e Windows quei nomi non passano da qui.
+  const lingua = process.platform === 'linux' ? { LC_ALL: 'C.UTF-8' } : {};
+  return lancia(java, ['-jar', lanciatore(), '--no-daemon', '--console=plain', ...args], { ...opzioni, env: { ...process.env, ...lingua, ANDROID_HOME: sdk, GRADLE_USER_HOME: casa } });
 }
 
 const VIETATO = 'un indirizzo è vietato da qui, e riprovare non serve: va aperto nelle impostazioni di rete dell\'ambiente.';
