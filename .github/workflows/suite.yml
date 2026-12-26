@@ -29,16 +29,18 @@ permissions:
   actions: read
 
 jobs:
-  # Linux senza schermo come il contenitore delle routine, in quattro parti su macchine diverse: in fila la suite
+  # Linux senza schermo come il contenitore delle routine, in sei parti su macchine diverse: in fila la suite
   # passava il tetto del passo (200 minuti, #1485) e cresceva ancora. Una parte in più si aggiunge alla matrice,
   # a `--shard` e a `--parti` del verdetto insieme (tests/unit/releaseSuite.test.mjs li confronta).
+  # Sei e non quattro (#3428): le durate dei casi sommano circa 820 minuti (23/12/2026), e in quattro un quarto non
+  # girava mai. Si torna a quattro quando la somma scende sotto 450 minuti (#3420-#3426 e la purga delle prove).
   suite:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 270
     strategy:
       fail-fast: false
       matrix:
-        parte: [1, 2, 3, 4]
+        parte: [1, 2, 3, 4, 5, 6]
     steps:
       - name: Checkout del commit da provare (con la storia)
         uses: actions/checkout@v4
@@ -67,14 +69,15 @@ jobs:
           fi
 
       # Il verdetto lo dà il lavoro dopo, non Playwright, rosso anche per i soli rossi noti. Tre tetti: quello di
-      # Playwright (140 minuti) chiude la parte lasciando l'esito dei casi girati; quello del passo ferma un Electron
-      # che non si chiude; quello del lavoro, più largo, lascia caricare l'esito.
+      # Playwright (240 minuti) chiude la parte lasciando l'esito dei casi girati; quello del passo ferma un Electron
+      # che non si chiude; quello del lavoro, più largo, lascia caricare l'esito. Le parti hanno gli stessi casi, non
+      # la stessa durata: la più lenta delle sei ne ha presi 169, e con 140 si fermerebbero ancora in tre (#3428).
       - name: Suite Playwright completa (una parte)
         id: suite
         continue-on-error: true
-        timeout-minutes: 150
+        timeout-minutes: 250
         shell: bash
-        run: ELECTRON_DISABLE_SANDBOX=1 PLAYWRIGHT_BLOB_OUTPUT_NAME=parte-${{ matrix.parte }}.zip xvfb-run -a npx playwright test --shard=${{ matrix.parte }}/4 --global-timeout=8400000 --reporter=list,blob
+        run: ELECTRON_DISABLE_SANDBOX=1 PLAYWRIGHT_BLOB_OUTPUT_NAME=parte-${{ matrix.parte }}.zip xvfb-run -a npx playwright test --shard=${{ matrix.parte }}/6 --global-timeout=14400000 --reporter=list,blob
 
       # Un esito che non si carica non fa verde niente: il verdetto conta la parte come senza esito.
       - name: Conserva l'esito della parte
@@ -141,7 +144,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          node scripts/suite-verdict.mjs suite-risultati.json --out rossi-nuovi.txt --chiavi chiavi-allarme.txt --parti 4 --esiti blob-report --errori rossi-errori.txt 2>&1 | tee verdetto.log
+          node scripts/suite-verdict.mjs suite-risultati.json --out rossi-nuovi.txt --chiavi chiavi-allarme.txt --parti 6 --esiti blob-report --errori rossi-errori.txt 2>&1 | tee verdetto.log
 
       # Dalla cloud registro e allegati non si scaricano: l'elenco si legge dalle annotazioni, con l'API.
       - name: Rossi nuovi come annotazioni
