@@ -77,7 +77,7 @@ const compatta = (ora, incognito = false) => Comp.compatta({ incognito, ora, tet
 async function dueGiorni(opz) {
   const x = azzera(opz);
   await dice('ab12', 'scrivo la mail al relatore', alle(2, 10));
-  await dice('ab12', 'prenota il volo per Lisbona', alle(2, 15));
+  await dice(opz && opz.volo ? opz.volo : 'ab12', 'prenota il volo per Lisbona', alle(2, 15));
   await dice('cd34', 'porto Pepe dal veterinario', alle(1, 9));
   assert.equal((await compatta(alle(1, 20))).fatto, true);
   assert.equal(await Comp.riassumiGiorni({ ora: alle(1, 21) }), 1);
