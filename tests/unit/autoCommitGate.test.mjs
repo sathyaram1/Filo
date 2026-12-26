@@ -1,4 +1,5 @@
-// Chi può pubblicare sul ramo principale//
+// Chi può pubblicare sul ramo principale.
+//
 // L'assert che conta: dopo che l'automatismo di salvataggio ha girato, il ramo
 // principale remoto NON deve contenere il codice appena scritto. Prima del
 // 2026-08-07 lo conteneva — bastava che il ramo avesse un nome fuori
