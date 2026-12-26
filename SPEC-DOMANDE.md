@@ -1228,8 +1228,7 @@ solo i numeri (§ 4.1): niente domande, sessioni, registri o taccuino suoi.
   sotto-agenti, e il suo contesto resta piccolo.
 - **Segue un problema da vicino:**
   - resta accesa quanto serve; fra due accensioni la cache non resta calda
-    (in cloud dura cinque minuti), quindi il battito è ogni 2 ore
-    (docs/SPEC-MANUTENTORE.md § 4);
+    (in cloud dura cinque minuti), quindi il battito è ogni 2 ore;
   - per attese più lunghe chiede al server una **sveglia**, che il pacemaker
     rispetta con un tetto suo, separato da quello del lavoro.
 - **Chi controlla lei:** il server conta le sue sessioni chiuse bene, non le
