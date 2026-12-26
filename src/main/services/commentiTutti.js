@@ -310,7 +310,7 @@ async function componi(racc, { modo, domanda, segnale, origin, avanzamento }) {
     return fatto(v.testo, `${premessa}Qui sotto ci sono solo ${quanti(v.presi, 'commento', 'commenti')}, ${v.conVoti ? 'i più votati' : 'scelti fra quelli con più risposte'}: `
       + 'se la domanda riguarda tutti, di\' che gli altri non li hai letti.', MODI().VOTATI);
   };
-  if (modo !== 'riassunto') return soloVotati();
+  if (modo !== MODI().RIASSUNTO) return soloVotati();
 
   let daLeggere = righe;
   let esclusi = '';
