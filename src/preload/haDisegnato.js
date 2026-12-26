@@ -26,31 +26,22 @@ function haDisegnato(win) {
     if (stato.alle < Infinity) return;
     const fino = adesso() + GUARDA_PER_MS;
     let prossimo = 0;
-    let visto = false;
-    const sguardo = () => {
-      try {
-        misura.disconnect();
-        const ora = adesso();
-        if (visto || ora < prossimo) return;
-        visto = qualcosaInVista(w);
-        // Dopo il fotogramma, non dentro: quello che la pagina fa prima di finirlo tiene ancora a schermo il vecchio.
-        if (visto) win.scheduler.postTask(() => { stato.alle = Math.min(stato.alle, adesso()); }, { priority: 'user-blocking' });
-        // Un documento grande e tutto nascosto non si ripercorre a ogni fotogramma.
-        else prossimo = adesso() + Math.max(FRA_DUE_SGUARDI_MS, 10 * (adesso() - ora));
-      } catch (_) {}
-    };
-    // Si guarda solo a stile già calcolato da Chromium, cioè da un osservatore delle misure: chiesto prima, lo calcola
-    // questo mondo, che non segue la CSP della pagina, e gli sfondi che lei vieta vengono scaricati.
-    const misura = new w.ResizeObserver(sguardo);
     const giro = () => {
       try {
-        if (visto) return;
-        misura.disconnect();
-        if (w.document.documentElement) misura.observe(w.document.documentElement);
-        if (adesso() < fino) w.requestAnimationFrame(giro);
+        const ora = adesso();
+        if (ora >= prossimo) {
+          // Dopo il fotogramma, non dentro: quello che la pagina fa prima di finirlo tiene ancora a schermo il vecchio.
+          if (qualcosaInVista(w)) {
+            win.scheduler.postTask(() => { stato.alle = Math.min(stato.alle, adesso()); }, { priority: 'user-blocking' });
+            return;
+          }
+          // Un documento grande e tutto nascosto non si ripercorre a ogni fotogramma.
+          prossimo = adesso() + Math.max(FRA_DUE_SGUARDI_MS, 10 * (adesso() - ora));
+        }
+        if (ora < fino) aStileFatto(w, giro);
       } catch (_) {}
     };
-    try { w.requestAnimationFrame(giro); } catch (_) {}
+    try { aStileFatto(w, giro); } catch (_) {}
   };
   const disegnatoAlle = (w) => visti.get(w)?.alle ?? Infinity;
   guarda(win);
