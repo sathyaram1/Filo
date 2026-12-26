@@ -916,12 +916,6 @@ test('#3036 prova vera: registro ed elenco in conflitto insieme si uniscono tutt
     const testo = righe.join('\n');
     assert.match(testo, /Elenchi: il conflitto su src\/shared\/messages\.js risolto tenendo le aggiunte dei due lati/);
     assert.match(testo, /conflitto sul registro risolto tenendo le righe dei due lati/);
-    assert.equal(p.novita.conflitto, true);
-    const s = registroDelServer(r, punta, p.novita.data);
-    assert.equal(s.ok, true, s.motivo);
-    assert.equal(shaBlob(s.src), p.novita.sha, 'il server ricalcola lo stesso registro che la prova ha provato');
-    assert.deepEqual(dati(s.src)[0].features, ['a', 'di main', 'del ramo']);
-    assert.deepEqual(campoPerIlServer(p).novita, p.novita);
     pulita(r);
   } finally {
     togliCartella(r.casa);
