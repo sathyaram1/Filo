@@ -1122,25 +1122,15 @@ registrato). Se la richiesta cade, il lavoro non resta fermo per sempre (#256, #
   aspetta il giro delle fusioni non è fermo. Al massimo cinque per volta, i più vecchi prima;
 - già fuso ma mai chiuso → `done` senza chiedere niente (un lavoro server con la parte
   del server ancora fuori no: lo porta il cancello del server);
-- gli altri: il recupero **riaccende la prova degli unit**, col posto in fila di quando
-  la pratica era arrivata al cancello; è la prova a portarla al cancello. Conta come
-  tentativo sullo stesso verdetto (`mergeFaults`) un'attesa che ha acceso una prova, che
-  ha lasciato un guasto scritto o che si è chiusa con una fusione fallita. Non conta la
-  prima richiesta, né una che il cancello ha già contato rifiutandola (#3836), né una
-  prova mai accesa e senza un guasto scritto (#3699): il giro non l'ha guardata, quindi
-  il lavoro resta in attesa e non va all'owner. Dopo tre rilanci così di fila si apre un
-  allarme in Gestione, uno solo finché resta aperto. Un giro che si interrompe su un lavoro
-  per un errore lo scrive come guasto, e la nota dell'arenato riporta il guasto o, se non
-  ce n'è uno, a che punto l'ultimo tentativo si è fermato (#3840);
+- gli altri tornano in attesa del giro delle fusioni. I tentativi andati a vuoto sullo
+  stesso verdetto (`mergeFaults`) li conta il giro, sui guasti del cancello;
 - gli esiti del cancello, quando la fusione la chiede il server: fuso → `done` con nota;
-  L5 → richiesta d'approvazione e `design` (`statusReason: l5`); conflitto, unit rossi o
-  parte server da fare → giro della routine, non il riallineamento del server, che
-  fonderebbe un insieme mai provato (al tetto dei riallineamenti va all'owner); main
-  mosso → la prova si rifà; via libera che non copre più la punta → il cancello lo
-  azzera e `select` rimanda il controllo da sé;
+  L5 → richiesta d'approvazione e `design` (`statusReason: l5`); conflitto di git o parte
+  server da fare → giro della routine (al tetto dei riallineamenti va all'owner); via
+  libera che non copre più la punta → il cancello lo azzera e `select` rimanda il
+  controllo da sé;
 - **tetto**: tre controlli rimandati di fila sullo stesso lavoro (`mergeRecoveries`: li
-  fa ripartire solo una correzione consegnata), o tre tentativi andati a vuoto sullo
-  stesso verdetto (rilanci della prova, guasti tecnici) → `design`
+  fa ripartire solo una correzione consegnata), o tre guasti sullo stesso verdetto → `design`
   (`statusReason: arenato`) con nota per l'owner. Un guasto non tocca il verdetto: si
   riprova un'ora dopo. I contatori ripartono da zero a ogni uscita in `design`;
 - chi è andato all'owner per soli guasti della fusione tiene da parte il via libera
