@@ -22,9 +22,18 @@ Chi scrive codice che finisce lì dentro (preload, `src/content/`, i moduli di
   `path` sui suoi percorsi, `fs.readFileSync` in sola lettura sui file che un
   modulo nomina in una stringa e legge da quella cartella, e completa `url` con
   `domainToASCII`/`domainToUnicode`;
-- **ogni frame paga il pacchetto intero** (circa 2 MB, anche i riquadri
+- **ogni frame paga il pacchetto intero** (3,4 MB, anche i riquadri
   pubblicitari): misurato su trenta riquadri costa meno di prima, quando ognuno
   si accendeva un Node suo, ma un modulo grosso aggiunto qui si paga in ogni frame.
+
+Il pacchetto viaggia snello (#3183). Le righe di solo commento restano vuote (gli
+errori portano la riga vera) e ogni carattere oltre l'ASCII diventa `\uXXXX`: ne
+basta uno perché V8 tenga tutto il testo a due byte per carattere, e prima erano
+11,6 MB in ogni pagina. Chi scrive qui dentro ne ricorda due conseguenze, tenute da
+`tests/unit/preloadPacchettoSnello.test.mjs`: una riga di testo che comincia con `//`
+o `/*` in un template si perde, e un `String.raw` con lettere accentate va bene solo
+per una `RegExp`. Un modulo che una pagina non usa mai (il controllo dei siti
+pericolosi coi suoi elenchi, 1,2 MB) si toglie dichiarandolo in `SOLO_NEL_MAIN`.
 
 Dove nasce il file: fuori dal pacchetto (`npm start`, i test) Filo lo compone
 all'avvio nella cartella dei dati, `preload-pacchetto/`; nel pacchetto lo scrive

@@ -80,6 +80,20 @@ function testiLetti(src, cartella, radice) {
   return out;
 }
 
+// Nelle pagine l'esame di un link lo fa il main (#1816): il controllo dei siti pericolosi coi suoi elenchi, oltre un
+// megabyte, linkSospetto.js lo chiede solo fuori da un renderer.
+const SOLO_NEL_MAIN = Object.freeze({ '/src/shared/linkSospetto.js': '/src/main/services/safebrowse/' });
+
+const soloNelMain = (chi, chiesto) => !!SOLO_NEL_MAIN[chi] && chiesto.startsWith(SOLO_NEL_MAIN[chi]);
+
+// Un solo carattere oltre l'ASCII e V8 tiene l'intero pacchetto a due byte per carattere, in ogni pagina e in ogni riquadro.
+const inAscii = (testo) => testo.replace(/[^\u0000-\u007f]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
+// Il sorgente come viaggia: senza le righe di solo commento (restano vuote, così gli errori portano la riga vera).
+const snellisci = (src) => inAscii(src
+  .replace(/^[ \t]*\/\*(?:(?!\*\/)[^])*\*\/[ \t]*$/gm, (m) => m.replace(/[^\n]+/g, ''))
+  .replace(/^[ \t]*\/\/.*$/gm, ''));
+
 /**
  * Compone il preload impacchettato. `codice` è il file; `moduli` e `testi` cosa porta; `assenti` i moduli di Node che
  * qualcuno chiede e la sandbox non ha (a chiamata la sandbox li rifiuta, come farebbe senza pacchetto); `dinamici` le
@@ -113,6 +127,7 @@ function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
       if (spec == null) { dinamici.push(`${chiave.slice(1)}:${riga(src, m.index)} require(${arg})`); continue; }
       if (spec.startsWith('.') || spec.startsWith('/')) {
         const voluto = spec.startsWith('/') ? posix.normalize(spec) : posix.join(cartella, spec);
+        if (soloNelMain(chiave, voluto)) continue;
         const trovato = risolviFile(radice, voluto);
         if (!trovato) throw new Error(`[preload impacchettato] ${chiave.slice(1)}:${riga(src, m.index)} chiede ${spec}, che non esiste`);
         coda.push(trovato);
@@ -132,8 +147,8 @@ function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
   ];
   const rotti = [];
   for (const [chiave, src] of moduli) {
-    parti.push(`// ── ${chiave.slice(1)}`);
-    const corpo = chiave.endsWith('.json') ? `module.exports = ${src.trim()};` : `\n${src}\n`;
+    parti.push(`// ${chiave.slice(1)}`);
+    const corpo = chiave.endsWith('.json') ? `module.exports = ${inAscii(src.trim())};` : `\n${snellisci(src)}\n`;
     const testa = 'function (exports, require, module, __filename, __dirname) {';
     // Come da disco: un file che non si legge cade da solo, al suo require, invece di spegnere tutto il pacchetto.
     try {
@@ -143,14 +158,14 @@ function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
       const motivo = `${chiave.slice(1)}: ${e.message}`;
       rotti.push(motivo);
       console.error('[preload impacchettato] non si legge, resta fuori:', motivo);
-      parti.push(`${JSON.stringify(chiave)}: function () { throw new SyntaxError(${JSON.stringify(motivo)}); },`);
+      parti.push(`${JSON.stringify(chiave)}: function () { throw new SyntaxError(${inAscii(JSON.stringify(motivo))}); },`);
     }
   }
   parti.push('};');
   parti.push('const TESTI = {');
-  for (const [chiave, src] of fogli) parti.push(`${JSON.stringify(chiave)}: ${JSON.stringify(src)},`);
+  for (const [chiave, src] of fogli) parti.push(`${JSON.stringify(chiave)}: ${inAscii(JSON.stringify(src))},`);
   parti.push('};');
-  parti.push(`(${runtime.toString()})(MODULI, TESTI, richiestaDellaSandbox)(${JSON.stringify('/' + ingresso)});`);
+  parti.push(`(${snellisci(runtime.toString())})(MODULI, TESTI, richiestaDellaSandbox)(${JSON.stringify('/' + ingresso)});`);
   parti.push('})(require);');
   return {
     codice: parti.join('\n') + '\n',
@@ -348,4 +363,4 @@ async function beforePack() {
   }
 }
 
-module.exports = { componi, scrivi, percorsoDelPreload, runtime, beforePack, default: beforePack, NEL_PACCHETTO, INGRESSO, PACCHETTI };
+module.exports = { componi, snellisci, scrivi, percorsoDelPreload, runtime, beforePack, default: beforePack, NEL_PACCHETTO, INGRESSO, PACCHETTI };

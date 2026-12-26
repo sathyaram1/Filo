@@ -10,6 +10,14 @@ const IS_FILO_ORIGIN = (() => {
   try { return location.protocol === 'filo:'; } catch (_) { return false; }
 })();
 
+let codiceCompilato = null;
+if (IS_FILO_ORIGIN) {
+  try {
+    const C = require('./codice-compilato.js');
+    codiceCompilato = C.aggancia(C.cartellaDa(process.argv));
+  } catch (e) { console.error('[Filo internal] codice compilato', e); }
+}
+
 // Modalità zoom con la rotella attivata dal click centrale (sostituisce
 // l'autoscroll nativo) + zoom con Ctrl/Cmd (rotella, pinch del trackpad,
 // Ctrl +/-/0): sulle pagine interne funziona come su quelle web. Le pagine che
@@ -247,6 +255,7 @@ function bootContentScripts() {
   if (!shouldInjectContentScripts()) return;
   injectContentScriptStyles();
   loadContentScripts();
+  if (codiceCompilato?.finiti()) setTimeout(() => requestIdleCallback(() => codiceCompilato.salva()), 2000);
 }
 if (IS_FILO_ORIGIN) {
   if (document.readyState === 'loading') {
