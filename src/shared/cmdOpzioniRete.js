@@ -115,7 +115,7 @@
   // Gli argomenti di curl, wget o git come li divide il programma: { nome, classe, valore } per un'opzione (classe e valore
   // solo se ne prende uno, `i` = la parola dove sta il valore), { arg } per un indirizzo. null per gli altri programmi. Le
   // corte si attaccano (`-fsSLo f`, `-qO f`): quella che prende un valore chiude il gruppo.
-  function opzioniDiRete(prog, testi) {
+  function argomentiDiRete(prog, testi) {
     const T = TABELLE[prog];
     if (!T) return null;
     const out = [];
