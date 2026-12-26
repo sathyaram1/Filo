@@ -115,24 +115,12 @@ export async function fusioniServer(dep, { prova = false } = {}) {
     x.sistemata = true;
   }
 
-  // Le prove del server leggono Filo: main appena letto, con le parti dell'app appena fuse, non il checkout di questo PC.
-  const restano = daFondere.filter((x) => !x.sistemata && (x.appFusa || x.app === 0 || vecchioOrdine));
-  let filo = null;
-  if (restano.some((x) => x.appFusa)) {
-    try { filo = await dep.filoDiMain(); } catch (e) { filo = null; }
-    if (!filo) dep.log('main di Filo non si legge in una cartella sua: le prove del server leggono il checkout di questo PC');
-  }
-  try {
-    for (const x of restano) {
-      const env = filo ? Object.assign({}, process.env, { FILO_PUBLIC_REPO: filo.dir }) : null;
-      dep.log(`#${x.num} server:fondi ${x.ramo}${x.appFusa ? ' (la parte dell’app è già su main)' : x.app ? ` (la parte dell’app, ${x.app} commit, torna alle routine dopo il deploy)` : ' (solo server)'}`);
-      // Con la parte dell'app già su main server:fondi chiude la pratica da sé: è l'ultima parte.
-      const r = await fondi(x, x.app ? [] : ['--solo-server'], env);
-      if (fermaSe(x, r, x.appFusa ? 'la parte dell’app è già su main di Filo, il server no: ' : '')) continue;
-      fuse.push({ num: x.num, id: x.id, app: x.app, appPrima: x.appFusa });
-    }
-  } finally {
-    if (filo) await filo.togli();
+  for (const x of daFondere.filter((y) => !y.sistemata && (y.appFusa || y.app === 0 || vecchioOrdine))) {
+    dep.log(`#${x.num} server:fondi ${x.ramo}${x.appFusa ? ' (la parte dell’app è già su main)' : x.app ? ` (la parte dell’app, ${x.app} commit, torna alle routine dopo il deploy)` : ' (solo server)'}`);
+    // Con la parte dell'app già su main server:fondi chiude la pratica da sé: è l'ultima parte.
+    const r = await fondi(x, x.app ? [] : ['--solo-server']);
+    if (fermaSe(x, r, x.appFusa ? 'la parte dell’app è già su main di Filo, il server no: ' : '')) continue;
+    fuse.push({ num: x.num, id: x.id, app: x.app, appPrima: x.appFusa });
   }
 
   for (const s of riallineate) {
