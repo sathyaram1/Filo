@@ -316,6 +316,7 @@
   // spazi è UNO) e `variabile` segna un'espansione che può portare un segreto:
   // fuori da `echo` finisce comunque stampata nei messaggi d'errore.
   // Su Windows `\` prima di uno spazio è la fine di un percorso (`src\ \\host\x` sono due operandi), non un escape.
+  // `citato`: le virgolette cominciano prima di un `:`, e PowerShell non legge quella parola come un parametro (`testiDi`).
   function argomenti(raw, c) {
     const win = c.win;
     const posix = shellPosix(c);
