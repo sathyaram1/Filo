@@ -163,7 +163,7 @@ test('la ricerca in chat produce una CardList e il toggle aggiunge la carta al m
   await expect(bubble.locator('.dk-prose-card')).toHaveText('Lightning Bolt');
 
   // Toggle "aggiungi al mazzo": la carta compare nella colonna centrale
-  // nel gruppo giusto e il conteggio avanza — feedback immediato (§5.3).
+  // nel gruppo giusto e il conteggio avanza — feedback immediato.
   await bubble.locator('[data-add="bolt-1"]').click();
   await expect(page.locator('#deckList .dk-row[data-card-id="bolt-1"]')).toBeVisible();
   await expect(page.locator('#deckCount')).toHaveText('1/100 carte');
