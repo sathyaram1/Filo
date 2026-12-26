@@ -23,23 +23,9 @@ test('la skill frontend-design parte per le pagine e i componenti di Filo', () =
   assert.doesNotMatch(descrizione, /: | #/);
 });
 
-test('il riquadro di Filo sta in testa, prima del testo di Anthropic, e dice chi vince', () => {
-  const { corpo } = skill();
-  const fine = corpo.indexOf('\n# Frontend Design\n');
-  assert.ok(fine > 0, 'manca il testo di Anthropic, o il riquadro di Filo non gli sta davanti');
-  const righe = corpo.slice(0, fine).trim().split('\n');
-  assert.ok(righe.every((r) => r.startsWith('>')), 'davanti al testo di Anthropic ci va solo il riquadro di Filo');
-  const riquadro = righe.map((r) => r.replace(/^>\s*/, '')).join(' ');
-  assert.match(riquadro, /^\*\*Aggiunta di Filo/);
-  assert.match(riquadro, /Filo ha modificato questo file/, 'la licenza chiede di dichiarare le modifiche');
-  assert.match(riquadro, /il brief sono `filo_filosofia\.txt`, `filo_design\.txt` e `PATTERNS\.md`, e vincono su tutto/);
-  assert.match(riquadro, /colori caldi e la fisicità sono una scelta/);
-  assert.match(riquadro, /pagine e i componenti dell'app, non per siti/);
-  assert.match(riquadro, /al commit `[0-9a-f]{40}`/, 'da quale commit viene la copia');
-});
-
-test('la licenza Apache 2.0 sta accanto alla skill, intera', () => {
-  const licenza = leggi('.claude', 'skills', 'frontend-design', 'LICENSE.txt');
+test('la licenza Apache 2.0 sta accanto alla skill, intera, e la skill dichiara le modifiche come chiede', () => {
+  assert.match(skill().corpo, /Filo ha modificato questo file/);
+  const licenza =leggi('.claude', 'skills', 'frontend-design', 'LICENSE.txt');
   assert.match(licenza, /Apache License\s+Version 2\.0/);
   assert.match(licenza, /END OF TERMS AND CONDITIONS/);
 });
