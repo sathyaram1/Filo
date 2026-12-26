@@ -833,7 +833,7 @@ try {
     win.addEventListener('pointerover', confine, { capture: true, passive: true });
   };
   // I documenti che la pagina si scrive da sé non hanno un preload loro (il riquadro vuoto riempito dallo script), o
-  // perdono gli ascolti (la riscrittura da capo): il gesto si ascolta anche lì (#737.1 giro 8). Regole nel pattern.
+  // perdono gli ascolti (la riscrittura da capo): il gesto si ascolta anche lì (#737.1).
   // Il segno lo mette solo il preload di un frame per sé; lo vedono i preload degli altri frame dello stesso sito.
   const PRELOAD_PROPRIO = Symbol.for('filo:gesto-preload-proprio');
   const seguiti = new WeakSet();
