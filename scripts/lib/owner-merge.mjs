@@ -334,7 +334,6 @@ export function exitCodeForOwnerMerge(reply) {
     case 'blocked': return 10;
     case 'conflict': return 20;
     case 'stale': return 30;
-    case 'unit_rossi': return 20;
     default: return 1;
   }
 }
