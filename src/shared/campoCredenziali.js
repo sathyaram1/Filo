@@ -96,6 +96,58 @@
     .toLowerCase().replace(/[^\p{L}\d]+/gu, ' ').trim();
   const trova = (regole, t) => { const r = regole.find(([, re]) => re.test(t)); return r ? r[0] : ''; };
 
+  /**
+   * Cosa dice di un indirizzo un testo solo, l'etichetta o il nome che il sito dà al campo (`interno`): null se niente,
+   * se no { tipo, forza }. 3: una parola precisa; 2: più d'una, un'etichetta per due campi; 1: solo una generica che le
+   * altre non smentiscono; 0 senza tipo: una generica che parla d'altro.
+   */
+  function dice(v, interno) {
+    const tutto = parole(v);
+    if (!tutto) return null;
+    // Fra parentesi o dopo la virgola c'è una spiegazione: «Telefono (con prefisso)», «Indirizzo, CAP e città».
+    const t = (!interno && parole(testo(v).split(/[([,;*]/)[0])) || tutto;
+    if (ALTROVE.test(t) || NON_TELEFONO.test(t)) return { tipo: '', forza: 4 };
+    if (INTERO.test(tutto)) return { tipo: 'indirizzo.completo', forza: 3 };
+    if (!interno && VIA2.test(tutto)) return { tipo: 'indirizzo.via2', forza: 3 };
+    const l = t.split(' ');
+    const nome = l.findLastIndex((p) => GENERICA_NOME.test(p));
+    const via = l.findLastIndex((p) => GENERICA_VIA.test(p));
+    const precisi = [...new Set(POSTO.filter(([, re]) => re.test(t)).map(([k]) => k))];
+    if (precisi[0] === 'indirizzo.azienda') {
+      if (nome >= 0 && REFERENTE.test(t)) return { tipo: 'indirizzo.completo', forza: 1 };
+      // «Indirizzo dell'azienda» si legge dalla prima parola; address[company] e company_address dall'ultima.
+      if (via >= 0) return { tipo: interno && !GENERICA_VIA.test(l[l.length - 1]) ? 'indirizzo.azienda' : 'indirizzo.via', forza: 1 };
+    }
+    if (precisi.length) return { tipo: precisi[0], forza: precisi.length > 1 && !interno ? 2 : 3 };
+    if (nome < 0 && via < 0) return null;
+    const altro = l.some((p) => !GENERICA_NOME.test(p) && !GENERICA_VIA.test(p) && !CONTORNO.test(p));
+    if (altro || (nome >= 0 && via >= 0 && !interno)) return { tipo: '', forza: 0 };
+    return { tipo: nome > via ? 'indirizzo.completo' : 'indirizzo.via', forza: 1 };
+  }
+
+  // L'etichetta che l'utente legge conta più del nome interno, che la precisa solo dove lei è generica.
+  function postoDi(etichette, segnaposti, interni) {
+    const primo = (l, interno) => l.map((v) => dice(v, interno)).filter(Boolean).sort((a, b) => b.forza - a.forza)[0] || null;
+    const e = primo(etichette, false) || primo(segnaposti, false);
+    const n = primo(interni, true);
+    if ((e && e.forza === 4) || (n && n.forza === 4)) return { tipo: '', altrove: true };
+    if (e && e.forza === 3) return e;
+    if (e && e.forza === 1 && e.tipo === 'indirizzo.via' && !(n && n.tipo === 'indirizzo.via2')) return e;
+    if (n && n.forza === 3) return n;
+    return e || n || { tipo: '' };
+  }
+
+  // Come i siti chiamano un campo password: gli elenchi di chi lo tiene lontano dai modelli, non uno suo.
+  let nomiPassword = null;
+  function ePassword(v) {
+    if (!nomiPassword) {
+      const S = modulo('SN_CAMPI_SEGRETI', () => require('./campiSegreti.js'));
+      const E = modulo('SN_URL_EXFIL', () => require('./urlExfil.js'));
+      nomiPassword = new RegExp([S && S.crea({}, () => false).NOMI_PASSWORD, E && E.PRESENTA && E.PRESENTA.altreLingue].filter(Boolean).join('|') || '(?!)', 'i');
+    }
+    return parole(v).length <= 40 && [spezzato(v), parole(v)].some((t) => nomiPassword.test(t));
+  }
+
   // Il codice di sicurezza della carta e quelli usa e getta, dagli elenchi condivisi con chi protegge i testi e i moduli.
   let codici = null;
   function eCodice(l) {
