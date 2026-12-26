@@ -307,9 +307,9 @@ test('comandi, allegati, citazioni e testi scritti da altri aspettano l\'invio; 
   await pronta(app, 'e quello dopo? ok');
 });
 
-test.describe('nell\'intervista di benvenuto', () => {
+test.describe('profilo nuovo', () => {
   test.use({ accoglienzaFatta: false });
-  test('quello che si scrive aspetta l\'invio', async ({ app }) => {
+  test('nell\'intervista di benvenuto quello che si scrive aspetta l\'invio', async ({ app }) => {
     test.setTimeout(60_000);
     const page = await home(app);
     await prepara(app);
