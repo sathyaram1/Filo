@@ -402,7 +402,7 @@ test('svuotato mentre una compattazione aspetta il modello, quella non riscrive 
   const { disco } = await dueGiorni({ sulTratto: async () => { if (ferma) await Comp.svuota({}); } });
   await dice('ef56', 'prenota il volo per Lisbona', alle(0, 0, 1));
   ferma = true;
-  const r = await compatta(alle(0, 0, 2));
+  const r = await compatta(alle(-1, 12));
   assert.deepEqual([r.fatto, r.motivo], [false, 'svuotato']);
   assert.deepEqual(await inVista(), []);
   assert.doesNotMatch(disco(), /Lisbona/);
