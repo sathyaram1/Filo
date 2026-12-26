@@ -277,8 +277,11 @@ async function aggiornaVerifica(chi, versioni) {
     // Le vecchie restano al loro posto fino all'ultimo: dura minuti, e ucciso a metà il progetto resterebbe senza.
     const senzaControllo = ['--dependency-verification', 'off'];
     await riempiDaZero(qui, nuovo, senzaControllo);
-    const aapt2 = readdirSync(join(nuovo, 'com', 'android', 'tools', 'build', 'aapt2')).find((v) => v.startsWith(`${versioni.agp}-`));
-    const extra = [`-Paapt2PerOgniSistema=${aapt2}`];
+    const compilati = PER_SISTEMA.flatMap(([gruppo, nome]) => {
+      const dir = join(nuovo, ...gruppo.split('.'), nome);
+      return (existsSync(dir) ? readdirSync(dir) : []).filter((v) => nome !== 'aapt2' || v.startsWith(`${versioni.agp}-`)).map((v) => `${gruppo}:${nome}:${v}`);
+    });
+    const extra = [`-PperOgniSistema=${compilati.join(',')}`];
     await riempiDaZero(qui, nuovo, [...senzaControllo, ...extra]);
     rmSync(VERIFICA, { force: true });
     // Da capo, a deposito pieno: ciò che apre adesso è tutto ciò che serve. Prima, con dei pezzi mancanti, provava anche
