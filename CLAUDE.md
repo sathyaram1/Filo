@@ -116,9 +116,8 @@ Mac o un Linux vero: nel report si dichiara.
 
 ## Android
 
-App nativa in `android/`: `npm run android:prepara` (l'unico in rete), poi
-`android:test`, `android:costruisci`, `android:prova-telefono`. In routine manca
-l'emulatore: quest'ultima si dichiara «implementata ma non verificata». Il resto:
+Sta in `android/`: `npm run android:prepara`, poi `:test`, `:costruisci`,
+`:prova-telefono` (in routine non gira: si dichiara). Il resto:
 `patterns/android-si-costruisce-senza-rete.md`.
 
 ## Limiti: abbondanti, e mai un taglio silenzioso
