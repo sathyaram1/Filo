@@ -29,9 +29,9 @@ test('le prove Android partono solo se il ramo tocca android/ o il suo strumento
   assert.equal(proveAndroid({ cambiati: ['a.txt'], lontane: true }).nota, '', 'un ramo che non tocca android/ non ne parla');
 });
 
-test('i quattro comandi hanno i nomi che usa il cancello', () => {
+test('i comandi hanno i nomi che usa il cancello', () => {
   const { scripts } = JSON.parse(leggi('package.json'));
-  for (const c of ['prepara', 'test', 'costruisci', 'prova-telefono']) assert.equal(scripts[`android:${c}`], `node scripts/android.mjs ${c}`);
+  for (const c of ['prepara', 'test', 'immagini', 'costruisci', 'prova-telefono']) assert.equal(scripts[`android:${c}`], `node scripts/android.mjs ${c}`);
 });
 
 test('SDK: i pacchetti vengono dal catalogo delle versioni', () => {
