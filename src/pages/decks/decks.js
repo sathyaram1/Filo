@@ -832,7 +832,7 @@
 
   // ── Colonna Chat / Risultati: la ricerca È la chat ────────────────────
   // Messaggi TIPIZZATI: una bolla utente è testo; una bolla di Filo può
-  // avere testo (con [[Nome Carta]] resi span hoverable, §3.5) e/o una CardList
+  // avere testo (con [[Nome Carta]] resi span hoverable) e/o una CardList
   // renderizzata dagli ID salvati come DATI (mai markdown). L'ultima bolla
   // mostra la lista con scroll interno; le precedenti collassano a una riga di
   // sintesi riespandibile. Stato per-mazzo e SALVATO (#787): cosa di una
