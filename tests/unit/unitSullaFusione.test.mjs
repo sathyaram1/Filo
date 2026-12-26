@@ -261,7 +261,7 @@ test('prova vera: rosso solo sulla fusione ferma con l\'elenco, rosso anche su m
 });
 
 // Il finish giudica così un unit rosso sul ramo (#1009): con main già dentro, il risultato della fusione è il ramo.
-test('prova vera con ancheContenuto: il ramo che contiene main si prova lui, e un rosso si confronta con main da solo', () => {
+test('prova vera: il ramo che contiene main si prova lui, e un rosso si confronta con main da solo', () => {
   const r = repoFinto();
   try {
     r.suMain(() => r.scrivi('tests/unit/valore.test.mjs', TEST_VALORE));
