@@ -56,8 +56,8 @@
       if (!voci.includes(s)) voci.push(s);
       return `voce ${voci.indexOf(s) + 1}`;
     };
-    const R = global.SN_RIQUADRO_ALTRA_APP;
-    const copia = { ...(R ? R.senzaAppunti(action) : action) };
+    if (!global.SN_RIQUADRO_ALTRA_APP && typeof require === 'function') require('./riquadroAltraApp.js');
+    const copia = { ...global.SN_RIQUADRO_ALTRA_APP.senzaAppunti(action) };
     for (const campo of ['_targets', ...(CAMPI_SALVATI[tipo] || [])]) {
       const v = action && action[campo];
       if (Array.isArray(v)) copia[campo] = v.map(voce);
