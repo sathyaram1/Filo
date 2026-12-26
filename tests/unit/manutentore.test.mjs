@@ -1139,13 +1139,15 @@ test('indicazione con la sola chiave: la manda al server, senza riscrivere il ta
   assert.equal('conIndicazione' in M, false, 'il formato dell\'indicazione non ha una copia nello strumento');
 });
 
-test('il ruolo nomina solo sottocomandi che lo script accetta, e lo script li elenca tutti nel ruolo', () => {
-  const nominati = [...RUOLO.matchAll(/npm run manutentore -- ([a-z0-9-]+)/g)].map((m) => m[1]);
-  const fuori = nominati.filter((c) => !M.SOTTOCOMANDI.includes(c));
-  assert.deepEqual([...new Set(fuori)], [], 'sottocomandi nel ruolo che lo script non conosce');
-  const strumenti = RUOLO.slice(RUOLO.indexOf('## Gli strumenti'));
-  const mancanti = M.SOTTOCOMANDI.filter((c) => !new RegExp(`(?:-- |\\| |\\b)${c}\\b`).test(strumenti));
-  assert.deepEqual(mancanti, [], 'sottocomandi che il ruolo non dice');
+// #4059: il ruolo non elenca i comandi, dice dove trovarli.
+test('senza argomenti lo script elenca tutti i suoi sottocomandi ed esce pulito, senza chiave né server; uno sbagliato resta un errore', async (t) => {
+  assert.match(RUOLO, /I comandi li elenca `npm run manutentore`/);
+  const s = serverFinto(t, {});
+  assert.equal(await M.main([], { env: {}, root: cartellaTemporanea('manutentore-elenco') }), 0);
+  const elenco = s.out.join('\n');
+  assert.deepEqual(M.SOTTOCOMANDI.filter((c) => !new RegExp(`(?:^|\\| )\\s*${c}(?![\\w-])`, 'm').test(elenco)), []);
+  assert.equal(await M.main(['inventato'], { env: {}, root: cartellaTemporanea('manutentore-elenco') }), 1);
+  assert.equal(s.corpi.length, 0);
 });
 
 test('la chat parte col file del contesto intero e dice dove vanno le indicazioni', () => {
