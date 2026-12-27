@@ -42,9 +42,20 @@ import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.testoIntero
 
-/** [attesa]: perché la domanda non è ancora partita. [arrivo]: è la cosa a cui portava una notifica o un risultato. */
+/**
+ * [attesa]: perché la domanda non è ancora partita. [arrivo]: è la cosa a cui portava una notifica o un risultato. [sotto]: ciò
+ * che ne dice chi manda le domande.
+ */
 @Composable
-internal fun VoceDelFilo(voce: Voce, oggi: LocalDate, stato: StatoDelFilo, azioni: List<Azione>, attesa: ErroreModello?, arrivo: Boolean) = Column {
+internal fun VoceDelFilo(
+    voce: Voce,
+    oggi: LocalDate,
+    stato: StatoDelFilo,
+    azioni: List<Azione>,
+    attesa: ErroreModello?,
+    arrivo: Boolean,
+    sotto: SottoIlMessaggio? = null,
+) = Column {
     if (voce.nuovoGiorno) {
         BasicText(
             nome(giorno(voce.quando), oggi),
