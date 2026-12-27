@@ -36,13 +36,13 @@
       app: [...nomi('^src/', ['shared/storage', 'main/shim/storage', 'main/services/scritturaAtomica', 'main/cancellaTutto'], '\\.js$'),
         r('(^|/)[^/]*Migrazione\\.js$'), r('^scripts/[^/]*-migra\\.mjs$'), ...nomi('^', ['firestore', 'storage'], '\\.rules$')],
       server: [r('(^|/)[^/]*Migrazione\\.js$')] },
-    // Il classificatore dei comandi è diviso in parti (cmdClassify le carica): ogni parte decide livelli e conferme.
+    // Il classificatore dei comandi e il registro delle azioni sono divisi in parti: ognuna decide livelli e conferme.
     { chiave: 'conferme', nome: 'conferme prima di un\'azione o di un comando',
-      app: [...nomi('^src/shared/', ['autonomia', 'cmd[A-Z]\\w*', 'actionLevels', 'confirmUi', 'confermaSulPosto', 'eseguibili'], '\\.js$'),
+      app: [...nomi('^src/shared/', ['autonomia', 'cmd[A-Z]\\w*', 'actionLevels\\w*', 'confirmUi', 'confermaSulPosto', 'eseguibili'], '\\.js$'),
         r('^src/main/confermeSopraPagina\\.js$')],
       server: [] },
     { chiave: 'uscite', nome: 'cosa esce dalla macchina',
-      app: [...nomi('^src/shared/', ['urlExfil', 'livelliPrivacy', 'campiSegreti', 'feedbackSanitizer', 'feedbackCrypto', 'feedbackPublicKey'], '\\.js$'),
+      app: [...nomi('^src/shared/', ['urlExfil', 'livelliPrivacy', 'campiSegreti', 'feedbackCrypto', 'feedbackPublicKey'], '\\.js$'),
         ...nomi('^src/main/services/', ['segretiCustoditi', 'segretiLetti', 'testoInviato', 'safe-fetch'], '\\.js$'), r('^src/main/services/segreto/')],
       server: nomi('^functions/src/', ['feedbackCrypto', 'feedbackDecrypt'], '\\.js$') },
     // L'identità dell'installazione porta crediti e chiave personale: se non si rilegge, quelli di prima non tornano.

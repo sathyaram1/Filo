@@ -5,6 +5,10 @@ import androidx.room.Room
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import red.filo.app.comune.Area
 import red.filo.app.comune.Aree
 import red.filo.app.comune.Bozza
@@ -39,4 +43,10 @@ class ServiziFinti(
     override val impostazioni = ImpostazioniFinte()
     override val navigazione = Navigazione()
     override val bozza = Bozza()
+
+    /** Prima i lavori in sottofondo, poi l'archivio: chiuso sotto una lettura in corso, SQLite fa cadere l'intero processo. */
+    fun chiudi() {
+        runBlocking { withTimeout(10_000) { ambito.coroutineContext.job.cancelAndJoin() } }
+        archivio.close()
+    }
 }

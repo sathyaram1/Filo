@@ -1,6 +1,9 @@
 package red.filo.app.comune.archivio
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -9,7 +12,9 @@ import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.EsitoAnnulla
 import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.Filo
+import red.filo.app.comune.contratti.Tratto
 import red.filo.app.comune.contratti.chi
+import red.filo.app.comune.parolePerLIndice
 
 /** Il filo vero, nella tabella degli eventi. [azioni]: chi sa disfare, cercato per nome quando serve. */
 class FiloNellArchivio(
@@ -20,6 +25,24 @@ class FiloNellArchivio(
     private val unoAllaVolta = Mutex()
 
     override fun flusso(quanti: Int): Flow<List<Evento>> = tabella.ultimi(quanti).map { righe -> righe.map { it.evento() } }
+
+    override fun intorno(id: Long?, prima: Int, dopo: Int): Flow<Tratto> = if (id == null) {
+        tabella.ultimi(prima).map { righe -> Tratto(righe.map { it.evento() }, dallInizio = righe.size < prima, finoAllaFine = true) }
+    } else flow {
+        val posto = tabella.leggiOPrima(id)
+        val quando = posto?.quando ?: Long.MIN_VALUE
+        emitAll(
+            tabella.intorno(quando, id, prima, dopo).map { righe ->
+                val fino = righe.count { it.quando < quando || it.quando == quando && it.id <= id }
+                Tratto(righe.map { it.evento() }, dallInizio = fino < prima, finoAllaFine = righe.size - fino < dopo)
+            },
+        )
+    }
+
+    override suspend fun cerca(frase: String, quanti: Int): List<Evento> {
+        val parole = parolePerLIndice(frase).ifEmpty { return emptyList() }
+        return tabella.cerca(parole.joinToString(" ") { "$it*" }, quanti).map { it.evento() }
+    }
 
     override suspend fun aggiungi(cosa: CosaNelFilo, quando: Long?): Evento {
         val ora = quando ?: adesso()
@@ -53,7 +76,15 @@ internal fun Evento.haArgomento(chi: String) = (cosa as? CosaNelFilo.Domanda)?.a
 suspend fun annulla(cosa: CosaNelFilo?, azioni: List<Azione>, scrivi: suspend (CosaNelFilo.Azione) -> Unit): EsitoAnnulla {
     val fatta = cosa as? CosaNelFilo.Azione
     val disfa = fatta?.disfa?.takeUnless { fatta.annullata } ?: return EsitoAnnulla.NIENTE_DA_ANNULLARE
-    if (azioni.find { it.nome == disfa.azione }?.annulla(disfa.ricevuta) != true) return EsitoAnnulla.NON_RIUSCITA
+    // Un'azione che si rompe disfacendo non è disfatta, e chi ha toccato «Annulla» deve saperlo invece di vedere Filo chiudersi.
+    val disfatta = try {
+        azioni.find { it.nome == disfa.azione }?.annulla(disfa.ricevuta) == true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        false
+    }
+    if (!disfatta) return EsitoAnnulla.NON_RIUSCITA
     scrivi(fatta.copy(annullata = true))
     return EsitoAnnulla.ANNULLATA
 }

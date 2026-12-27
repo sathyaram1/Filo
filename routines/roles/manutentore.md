@@ -1,7 +1,6 @@
 # Ruolo: manutentore
 
-La macchina che costruisce Filo deve funzionare il meglio possibile. Ne rispondi tu: cosa guardare, cosa fare e in che
-ordine lo decidi tu.
+La macchina che costruisce Filo deve funzionare il meglio possibile. Ne rispondi tu: cosa guardare, cosa fare e quando.
 
 A ogni accensione guarda il sistema da lontano:
 
@@ -17,9 +16,10 @@ accensione, chiedi una sveglia e scrivi nel taccuino dove riprendere.
 Un lavoro verificato si fonde subito: le prove girano su main dopo la fusione. Al segnale di rosso su main trovi la fusione
 che l'ha causato e apri a priorità 3 il feedback che la corregge, o che la annulla se la correzione non è breve.
 
-Davanti a un guasto la prima domanda è **cosa si può togliere**. Il criterio dell'owner: questo meccanismo rende Filo
-migliore o peggiore fra un mese, nel caso mediano? Filo può rompersi, ma deve correre: un controllo che rallenta tutti
-per trovare un errore che si vedrebbe comunque si toglie. Nel dubbio si taglia.
+Uno strumento rotto che rallenta più sessioni va a priorità 3; gli altri difetti segnalati restano a zero o uno.
+
+Davanti a un guasto vale CLAUDE.md § Iniziativa. Il criterio dell'owner: questo meccanismo rende Filo migliore o peggiore
+fra un mese, nel caso mediano? Un controllo che rallenta tutti per trovare un errore visibile comunque si toglie.
 
 ## Cosa hai davanti
 

@@ -7,6 +7,18 @@ interface Filo {
     /** Dal più vecchio al più nuovo: gli [quanti] più recenti, e chi ne vuole altri ne chiede di più. */
     fun flusso(quanti: Int = 200): Flow<List<Evento>>
 
+    /**
+     * Un pezzo solo, comunque lungo sia il filo: gli ultimi [prima] fino all'evento [id] compreso, e i [dopo] che lo
+     * seguono. Se quell'evento non c'è più vale il posto che aveva. Senza [id] il pezzo finisce con l'evento più recente.
+     */
+    fun intorno(id: Long?, prima: Int, dopo: Int): Flow<Tratto>
+
+    /**
+     * Gli eventi che hanno ogni parola di [frase], anche a metà e senza accenti: i gruppi in fondo, poi dal più recente.
+     * Se ne arrivano [quanti] possono essercene altri: chi li mostra ne chiede uno in più, e lo dice.
+     */
+    suspend fun cerca(frase: String, quanti: Int = 50): List<Evento>
+
     /** [quando]: se la cosa è successa prima di adesso, come le notifiche di ieri ritrovate nella tendina. */
     suspend fun aggiungi(cosa: CosaNelFilo, quando: Long? = null): Evento
 
@@ -31,13 +43,22 @@ interface Filo {
 
 data class Evento(val id: Long, val quando: Long, val cosa: CosaNelFilo)
 
+/** [dallInizio] e [finoAllaFine]: da quella parte non c'è altro. */
+data class Tratto(val eventi: List<Evento>, val dallInizio: Boolean, val finoAllaFine: Boolean)
+
 sealed interface CosaNelFilo {
     data class Domanda(val testo: String, val allegati: List<Allegato> = emptyList()) : CosaNelFilo
 
-    /** Il testo cresce con [Filo.aggiorna]; [finita] dice che non ne arriva altro, anche quando si è interrotta. */
-    data class Risposta(val testo: String, val finita: Boolean, val errore: ErroreModello? = null) : CosaNelFilo
+    /**
+     * Il testo cresce con [Filo.aggiorna]; [finita] dice che non ne arriva altro, anche quando si è interrotta. [domanda]:
+     * l'evento a cui risponde. Lo dice chi la scrive: con due domande vicine l'ordine non basta a capirlo.
+     */
+    data class Risposta(val testo: String, val finita: Boolean, val errore: ErroreModello? = null, val domanda: Long? = null) : CosaNelFilo
 
-    /** [disfa]: come si annulla, se si può. Resta scritto: «Annulla» funziona anche dopo che Filo è stato chiuso. */
+    /**
+     * [disfa]: come si annulla, se si può. Resta scritto: «Annulla» funziona anche dopo che Filo è stato chiuso. [domanda]:
+     * come per la risposta.
+     */
     data class Azione(
         val testo: String,
         val disfa: Disfa? = null,
@@ -48,6 +69,7 @@ sealed interface CosaNelFilo {
         val seguiti: List<Seguito> = emptyList(),
         /** Vero se [testo] è una domanda: allora i [seguiti] si vedono tutti, uno per riga. */
         val daScegliere: Boolean = false,
+        val domanda: Long? = null,
     ) : CosaNelFilo
 
     /**
@@ -66,6 +88,16 @@ sealed interface CosaNelFilo {
 
     data class Nota(val testo: String) : CosaNelFilo
 }
+
+/** Tutto ciò che ci si legge, coi segni di chi l'ha scritto: è ciò che si cerca. */
+val CosaNelFilo.testoIntero: String
+    get() = when (this) {
+        is CosaNelFilo.Domanda -> (listOf(testo) + allegati.map { it.nomeBreve }).filter { it.isNotBlank() }.joinToString("\n")
+        is CosaNelFilo.Risposta -> testo
+        is CosaNelFilo.Azione -> testo
+        is CosaNelFilo.Gruppo -> (listOf(titolo) + righe).joinToString("\n")
+        is CosaNelFilo.Nota -> testo
+    }
 
 /** L'azione che sa disfare e ciò che le serve per farlo: vedi [Azione.annulla]. */
 data class Disfa(

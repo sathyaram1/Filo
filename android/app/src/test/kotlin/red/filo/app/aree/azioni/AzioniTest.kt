@@ -78,7 +78,7 @@ class AzioniTest {
     fun rimetti() {
         TimeZone.setDefault(fuso)
         Davanti.adesso.value = false
-        servizi.archivio.close()
+        servizi.chiudi()
     }
 
     private fun alle(momento: String) { adesso = millis(momento) }

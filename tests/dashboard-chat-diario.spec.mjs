@@ -541,9 +541,9 @@ test('F6 — la home chiesta dalla home, riletta da una scheda nuova o dalla hom
   await page.locator('.dash-activity .dash-activity-head').click();
   const dalVivo = page.locator('.dash-activity .dash-activity-row', { hasText: 'Sei già nella home' });
   await expect(dalVivo).toHaveCount(1);
-  const icona = (r) => r.locator('.dash-activity-row-icon').textContent();
+  const icona = (r) => r.locator('.dash-activity-row-icon:has(svg)').getAttribute('data-icona');
   const iconaDalVivo = await icona(dalVivo);
-  expect(iconaDalVivo).toBe('🏠');
+  expect(iconaDalVivo).toBe('windowFrame');
 
   const risposta = () => app.evaluate(async () => (await globalThis.SN_IL_FILO.chats())
     .flatMap((c) => c.messages).find((m) => m.role === 'filo' && /Sei già qui/.test(m.text)) || null);
@@ -561,7 +561,7 @@ test('F6 — la home chiesta dalla home, riletta da una scheda nuova o dalla hom
     await expect(bolla).toBeVisible({ timeout: 10_000 });
     const riletta = bolla.locator('.dash-esiti-archiviati .dash-activity-row', { hasText: 'Sei già nella home' });
     await expect(riletta).toHaveCount(1);
-    // Come in diretta: la casetta e la frase, mai l'avviso di un comando non eseguito (#553.15).
+    // Come in diretta: la stessa icona e la frase, mai l'avviso di un comando non eseguito (#553.15).
     expect(await icona(riletta)).toBe(iconaDalVivo);
     await expect(riletta).not.toContainText(/non eseguito|non riuscit|⚠/i);
     await expect(p.locator('#bubbles')).not.toContainText(/azionato un comando/i);
@@ -593,15 +593,15 @@ test('F7 — una mossa senza effetto salvata dalla versione di prima, riaperta, 
   await expect(bolla).toBeVisible({ timeout: 10_000 });
   const righe = bolla.locator('.dash-activity-row');
   await expect(righe).toHaveCount(4);
-  const viste = await righe.evaluateAll((rs) => rs.map((r) => [r.querySelector('.dash-activity-row-icon')?.textContent || '', r.textContent.replace(/\s+/g, ' ').trim()]));
+  const viste = await righe.evaluateAll((rs) => rs.map((r) => [r.querySelector('.dash-activity-row-icon:has(svg)')?.dataset.icona || '',r.textContent.replace(/\s+/g, ' ').trim()]));
   await riaperta.screenshot({ path: 'tests/.shots/diario-senza-effetto-salvate-prima.png' });
-  expect(viste[0]).toEqual(['🏠', expect.stringMatching(/Sei già nella home$/)]);
+  expect(viste[0]).toEqual(['windowFrame',expect.stringMatching(/Sei già nella home$/)]);
   // La frase salvata prima che la barra diventasse le app della home (#2711) si legge con quella di oggi.
-  expect(viste[1]).toEqual(['📌', expect.stringMatching(/È già fra le app della home · YouTube$/)]);
-  expect(viste[2]).toEqual(['👤', expect.stringMatching(/Eri già dentro Filo$/)]);
+  expect(viste[1]).toEqual(['pin',expect.stringMatching(/È già fra le app della home · YouTube$/)]);
+  expect(viste[2]).toEqual(['user',expect.stringMatching(/Eri già dentro Filo$/)]);
   for (const [, testo] of viste.slice(0, 3)) expect(testo).not.toMatch(/non eseguito|non cambiat|non riuscit|⚠/i);
   // Un guasto vero resta l'avviso.
-  expect(viste[3][0]).toBe('⚠');
+  expect(viste[3][0]).toBe('warning');
   // Il nome della voce sta nel suo riquadro, come in diretta.
   await expect(righe.nth(1).locator('.dash-altrui')).toHaveText('YouTube');
 });

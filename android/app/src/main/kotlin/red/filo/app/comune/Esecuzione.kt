@@ -21,13 +21,14 @@ class Eseguita(val evento: Evento, val esito: EsitoAzione)
 /**
  * [daFuori]: fra ciò che il modello ha letto c'è un testo che l'utente non ha scritto (un allegato, una notifica, una pagina).
  * Allora non parte niente: resta la riga di ciò che farebbe, e la fa il tocco. [scritta]: quando è stata scritta la frase.
+ * [domanda]: il suo evento nel filo.
  */
-suspend fun Servizi.esegui(azione: Azione, argomenti: JSONObject, daFuori: Boolean, scritta: Long = System.currentTimeMillis()): Eseguita {
+suspend fun Servizi.esegui(azione: Azione, argomenti: JSONObject, daFuori: Boolean, scritta: Long = System.currentTimeMillis(), domanda: Long? = null): Eseguita {
     // Solo i parametri dichiarati: gli altri li usano i seguiti, e chi scrive da fuori non deve poterli dare.
     val puliti = JSONObject().put(SCRITTA, scritta)
     for (p in azione.parametri) argomenti.opt(p.nome)?.takeIf { it != JSONObject.NULL }?.let { puliti.put(p.nome, it) }
     val esito = if (daFuori) azione.anteprima(puliti)?.cheAspetta(azione.nome) ?: EsitoAzione.NonRiuscita(NON_CAPITO) else azione.prova(puliti)
-    return Eseguita(filo.aggiungi(esito.nelFilo(azione.nome)), esito)
+    return Eseguita(filo.aggiungi(esito.nelFilo(azione.nome, domanda)), esito)
 }
 
 /** Il tocco su una parola della riga. Due tocchi sulla stessa la fanno partire una volta sola. */
@@ -43,8 +44,8 @@ suspend fun Servizi.segui(evento: Long, seguito: Seguito) {
             if (archivio.frasi().togli(seguito.frase) == 0) return filo.togli(evento)
         }
         val esito = azione.prova(JSONObject(seguito.argomenti))
-        if (!seguito.resta) filo.aggiorna(evento, esito.nelFilo(azione.nome))
-        else if (esito is EsitoAzione.NonRiuscita) filo.aggiungi(esito.nelFilo(azione.nome))
+        if (!seguito.resta) filo.aggiorna(evento, esito.nelFilo(azione.nome, riga.domanda))
+        else if (esito is EsitoAzione.NonRiuscita) filo.aggiungi(esito.nelFilo(azione.nome, riga.domanda))
     } finally {
         inCorso.remove(evento)
     }
@@ -67,7 +68,7 @@ private suspend fun Azione.prova(argomenti: JSONObject): EsitoAzione = try {
     EsitoAzione.NonRiuscita("Non ci sono riuscito", listOf(Seguito("Riprova", nome, argomenti.toString())))
 }
 
-fun EsitoAzione.nelFilo(azione: String) = when (this) {
-    is EsitoAzione.Fatta -> CosaNelFilo.Azione(frase, ricevuta?.let { Disfa(azione, it, annulla, dopo) }, tocco = tocco, seguiti = seguiti)
-    is EsitoAzione.NonRiuscita -> CosaNelFilo.Azione(frase, seguiti = seguiti, daScegliere = daScegliere)
+fun EsitoAzione.nelFilo(azione: String, domanda: Long?) = when (this) {
+    is EsitoAzione.Fatta -> CosaNelFilo.Azione(frase, ricevuta?.let { Disfa(azione, it, annulla, dopo) }, tocco = tocco, seguiti = seguiti, domanda = domanda)
+    is EsitoAzione.NonRiuscita -> CosaNelFilo.Azione(frase, seguiti = seguiti, daScegliere = daScegliere, domanda = domanda)
 }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -43,9 +44,18 @@ fun MessaggioDelFilo(
     modifier: Modifier = Modifier,
     stato: String? = null,
     menu: Menu? = null,
+    /** Per la pressione lunga su un pezzo solo della risposta. */
+    menuDi: MenuDiUnPezzo? = null,
+    /** Un gruppo che nasce aperto: ci si è arrivati cercando una cosa che sta dentro. */
+    giaAperto: Boolean = false,
+    /** Se il comando che disfa non si chiama con la parola dell'azione: «Riprova», dopo un tentativo andato male. */
+    annulla: String? = null,
+    /** Falso se adesso non si disfa, o non lo si offre ancora: il resto della riga resta com'è. */
+    siAnnulla: Boolean = true,
     alAnnulla: () -> Unit = {},
     alSeguito: ((Seguito) -> Unit)? = null,
-    alTocco: () -> Unit = {},
+    /** Senza, toccare il messaggio non fa niente. */
+    alTocco: (() -> Unit)? = null,
 ) {
     val azione = cosa as? CosaNelFilo.Azione
     val seguiti = azione?.seguiti?.takeIf { alSeguito != null && !azione.annullata }.orEmpty()
@@ -54,7 +64,12 @@ fun MessaggioDelFilo(
     val nelMenu = if (azione?.daScegliere == true) emptyList() else seguiti.filter { it != accanto }.map { VoceDiMenu(it.testo) { alSeguito?.invoke(it) } }
     val menuIntero = if (nelMenu.isEmpty()) menu else (menu ?: Menu(azione!!.testo)).let { it.copy(voci = it.voci + nelMenu) }
     val tocco = azione?.tocco?.takeIf { alSeguito != null && !azione.annullata }
-    var aperto by rememberSaveable { mutableStateOf(false) }
+    val cercata = LocalCercata.current
+    val servono = ((cercata?.posto ?: 0) + RIGHE_PER_VOLTA - 1) / RIGHE_PER_VOLTA * RIGHE_PER_VOLTA
+    var aperto by rememberSaveable { mutableStateOf(giaAperto) }
+    var mostrate by rememberSaveable { mutableStateOf(maxOf(RIGHE_PER_VOLTA, servono)) }
+    // Cercata di nuovo mentre il gruppo è già qui, magari richiuso.
+    LaunchedEffect(cercata) { if (cercata != null) { aperto = aperto || giaAperto; mostrate = maxOf(mostrate, servono) } }
     val ambiente = LocalAmbiente.current
     val gruppo = cosa as? CosaNelFilo.Gruppo
     val domanda = cosa is CosaNelFilo.Domanda
@@ -63,14 +78,15 @@ fun MessaggioDelFilo(
     val respiro = if (cosa is CosaNelFilo.Azione) 0.dp else RESPIRO
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(Tema.raggio))
-            .premibile(if (gruppo?.soloQui == true) menuIntero?.copy(cosa = null) else menuIntero) {
+            .premibile(
+                if (gruppo?.soloQui == true) menuIntero?.copy(cosa = null) else menuIntero,
                 when {
-                    gruppo?.schermata != null -> ambiente.naviga(gruppo.schermata, gruppo.riferimento)
-                    gruppo != null -> aperto = !aperto
-                    tocco != null -> alSeguito?.invoke(tocco)
-                    else -> alTocco()
-                }
-            }
+                    gruppo?.schermata != null -> ({ ambiente.naviga(gruppo.schermata, gruppo.riferimento) })
+                    gruppo != null -> ({ aperto = !aperto })
+                    tocco != null && alSeguito != null -> ({ alSeguito(tocco) })
+                    else -> alTocco
+                },
+            )
             .heightIn(min = Tema.polpastrello)
             .padding(start = if (domanda) 48.dp else Tema.margine, end = Tema.margine, top = respiro, bottom = respiro),
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
@@ -79,30 +95,43 @@ fun MessaggioDelFilo(
         when (cosa) {
             is CosaNelFilo.Domanda -> {
                 ArgomentiNelFilo(cosa)
-                if (cosa.testo.isNotBlank()) BasicText(cosa.testo, style = Tema.testo.copy(fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End))
+                if (cosa.testo.isNotBlank()) Scritta(cosa.testo, style = Tema.testo.copy(fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End))
             }
             is CosaNelFilo.Risposta -> {
-                if (!cosa.finita) TestoDiFilo(cosa.testo, Modifier.semantics { stateDescription = "Filo sta rispondendo" }, cresce = true)
-                else if (cosa.testo.isNotEmpty()) TestoDiFilo(cosa.testo)
+                if (!cosa.finita) TestoDiFilo(cosa.testo, Modifier.semantics { stateDescription = "Filo sta rispondendo" }, cresce = true, menuDi = menuDi)
+                else if (cosa.testo.isNotEmpty()) TestoDiFilo(cosa.testo, menuDi = menuDi)
                 cosa.errore?.let { TestoDiFilo(it.frase, style = Tema.testoTenue) }
             }
-            is CosaNelFilo.Azione -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            is CosaNelFilo.Azione -> {
                 val barrata = if (cosa.annullata) Tema.testo.copy(color = Tema.coloreTenue, textDecoration = TextDecoration.LineThrough) else Tema.testo
-                BasicText(cosa.testo, Modifier.weight(1f).padding(vertical = RESPIRO), style = barrata)
-                if (cosa.annullata) BasicText("Annullata", style = Tema.testoTenue)
-                if (cosa.disfa != null && !cosa.annullata) Parola(cosa.disfa.parola, alTocco = alAnnulla)
-                if (accanto != null && !vaSotto) Parola(accanto.testo) { alSeguito?.invoke(accanto) }
+                val comando = cosa.disfa?.takeIf { siAnnulla && !cosa.annullata }?.let { annulla ?: it.parola }
+                // Coi caratteri grandi una parola accanto lascerebbe al testo una colonna di due lettere: va sotto, larga.
+                val ciSta = LocalDensity.current.fontScale < CARATTERI_GRANDI
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Scritta(cosa.testo, Modifier.weight(1f).padding(vertical = RESPIRO), style = barrata)
+                    if (cosa.annullata && ciSta) BasicText("Annullata", style = Tema.testoTenue)
+                    if (comando != null && ciSta) Parola(comando, alTocco = alAnnulla)
+                    if (accanto != null && !vaSotto) Parola(accanto.testo) { alSeguito?.invoke(accanto) }
+                }
+                if (cosa.annullata && !ciSta) BasicText("Annullata", style = Tema.testoTenue)
+                if (comando != null && !ciSta) Parola(comando, Modifier.offset(x = (-16).dp).fillMaxWidth(), Alignment.CenterStart, alAnnulla)
             }
             is CosaNelFilo.Gruppo -> {
                 // Alto quanto basta al polpastrello: aprendosi, il titolo resta dov'era.
-                BasicText(cosa.titolo, Modifier.heightIn(min = Tema.polpastrello - RESPIRO * 2), style = Tema.testo)
+                Scritta(cosa.titolo, Modifier.heightIn(min = Tema.polpastrello - RESPIRO * 2), style = Tema.testo)
                 if (aperto) {
-                    cosa.righe.forEach { BasicText(it, style = Tema.testoTenue) }
-                    val altre = cosa.quanti - cosa.righe.size
-                    if (altre > 0) BasicText(if (altre == 1) "e un'altra" else "e altre $altre", style = Tema.testoTenue)
+                    cosa.righe.take(mostrate).forEach { Scritta(it, style = Tema.testoTenue) }
+                    val altre = maxOf(cosa.quanti, cosa.righe.size) - minOf(mostrate, cosa.righe.size)
+                    if (altre > 0) {
+                        val ceNeSono = cosa.righe.size > mostrate
+                        Box(
+                            if (ceNeSono) Modifier.fillMaxWidth().premibile { mostrate += RIGHE_PER_VOLTA }.heightIn(min = Tema.polpastrello) else Modifier,
+                            contentAlignment = Alignment.CenterStart,
+                        ) { BasicText(if (altre == 1) "e un'altra" else "e altre $altre", style = if (ceNeSono) Tema.testoComando else Tema.testoTenue) }
+                    }
                 }
             }
-            is CosaNelFilo.Nota -> BasicText(cosa.testo, style = Tema.testoTenue)
+            is CosaNelFilo.Nota -> Scritta(cosa.testo, style = Tema.testoTenue)
         }
         if (accanto != null && vaSotto) Parola(accanto.testo, Modifier.align(Alignment.End)) { alSeguito?.invoke(accanto) }
         if (azione?.daScegliere == true) seguiti.forEach { Parola(it.testo, Modifier.offset(x = (-16).dp)) { alSeguito?.invoke(it) } }
@@ -113,13 +142,17 @@ fun MessaggioDelFilo(
 
 /** Una parola che si tocca. Il respiro attorno esce nel margine: a destra finisce dove finisce «Annullata». */
 @Composable
-private fun Parola(testo: String, modifier: Modifier = Modifier, alTocco: () -> Unit) = Box(
+private fun Parola(testo: String, modifier: Modifier = Modifier, dove: Alignment = Alignment.Center, alTocco: () -> Unit) = Box(
     modifier.offset(x = 8.dp).clip(RoundedCornerShape(Tema.raggio)).premibile(alTocco = alTocco)
         .defaultMinSize(Tema.polpastrello, Tema.polpastrello).padding(8.dp),
-    contentAlignment = Alignment.Center,
+    contentAlignment = dove,
 ) { BasicText(testo, style = Tema.testoComando) }
 
 /** Quante lettere stanno accanto alla frase senza ridurla a una colonna stretta: oltre, o coi caratteri ingranditi, la parola va sotto. */
 private const val LETTERE_ACCANTO = 12
 
 private val RESPIRO = 12.dp
+private const val CARATTERI_GRANDI = 1.5f
+
+/** Le notifiche di una giornata piena disegnate tutte insieme fermerebbero lo schermo. */
+private const val RIGHE_PER_VOLTA = 60

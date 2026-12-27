@@ -14,8 +14,8 @@ export const RUOLO_DISEGNO = 'disegno.md';
 export const FILE_FASCICOLO_DISEGNO = 'disegno-fascicolo.md';
 export const FILE_PAGINA = 'disegno-pagina.md';
 
-/** Chi deve la pagina: il primo lavoro che non ne ha già una. Correzioni e riallineamenti mai. PURA. */
-export const devePagina = (ruolo, payload) => ruolo === 'new-work' && !(payload && typeof payload.pagina === 'string' && payload.pagina.trim());
+/** A chi si prepara il passo: il primo lavoro che non ha già una pagina. Se serve lo decide lui (resolver.md). PURA. */
+export const passoDaPreparare = (ruolo, payload) => ruolo === 'new-work' && !(payload && typeof payload.pagina === 'string' && payload.pagina.trim());
 
 /** Il prompt del sotto-agente: dove leggere e dove scrivere. Niente idee di chi lavora, o le seguirebbe. PURA. */
 export function promptDelDisegno({ fascicolo, pagina, root }) {

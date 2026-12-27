@@ -29,10 +29,12 @@ import red.filo.app.aree.diventarecasa.ElencoDiRiserva
 import red.filo.app.aree.diventarecasa.mostraLaRiserva
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.apriIlFilo
 import red.filo.app.comune.componenti.AmbienteFilo
 import red.filo.app.comune.componenti.Barra
 import red.filo.app.comune.componenti.LocalAmbiente
 import red.filo.app.comune.componenti.Tema
+import red.filo.app.comune.eventoDelFilo
 import red.filo.app.comune.mettiDaParte
 
 /**
@@ -93,7 +95,9 @@ open class AttivitaPrincipale : ComponentActivity() {
         if (servizi.aree.risultati == null) servizi.mettiDaParte()
     }
 
+    /** Un avviso porta a un punto del filo, o a una schermata. */
     private fun apriDaUnAvviso(intent: Intent) {
+        intent.eventoDelFilo()?.let { return servizi.apriIlFilo(it) }
         val schermata = intent.getStringExtra(SCHERMATA) ?: return
         if (servizi.navigazione.pila.value.last().schermata != schermata) servizi.navigazione.apri(schermata, DA_UN_AVVISO)
     }
@@ -134,7 +138,7 @@ private fun SchermataInCima(servizi: Servizi) {
             }
         }
         // La casa la porta la sua area: finché non c'è, il nome dell'app.
-        posto.schermata == Navigazione.CASA -> SchermataIniziale(servizi) { servizi.navigazione.apri(Navigazione.PAGINA_DI_FILO) }
+        posto.schermata == Navigazione.CASA -> SchermataIniziale(servizi) {servizi.navigazione.apri(Navigazione.PAGINA_DI_FILO) }
         // Una schermata che non esiste più, in una pila ricordata da una versione di prima.
         else -> LaunchedEffect(posto) { servizi.navigazione.allaBase() }
     }

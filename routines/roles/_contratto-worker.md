@@ -2,11 +2,12 @@
 
 ## Vale solo ciò che registri
 
-Il tuo testo di ritorno non lo legge nessuno, così un worker ingannato non parla a chi guida. Esito, report e domande
-passano dai comandi del tuo ruolo; il resto da qui:
+Il tuo testo di ritorno non lo legge nessuno. Esito, report e domande passano dai comandi del tuo ruolo; il resto da qui:
 
-- **un errore, uno strumento che sbaglia, un difetto fuori dal tuo lavoro**: diventa un feedback. Per un rosso su main
-  la prima riga dice «rosso su main» e il percorso del test.
+- **un errore, uno strumento che sbaglia, un difetto fuori dal tuo lavoro**: diventa un feedback. Se fa perdere tempo a
+  chi lavora, la prima riga dice quante chiamate o minuti è costato. Un rosso su main non si segnala: per app, server e
+  Android il feedback lo aprono le corse su main, per la suite completa il compito settimanale. Fa eccezione un unit test
+  rosso su Linux e verde su Windows: la prima riga dice «rosso su main» e il percorso.
 
   ```bash
   node scripts/routine-channel.mjs segnala <<'FINE'
@@ -37,13 +38,13 @@ Il file è un JSON coi campi di SPEC-DOMANDE § 3.1:
 ```
 
 - Almeno due opzioni vere, ognuna con pro e contro. Niente nomi di file, funzioni, comandi né lineette: i dettagli
-  tecnici vanno in `notePerAgenti`. Applica `.claude/skills/unslop/SKILL.md`.
+  tecnici vanno in `notePerAgenti`.
 - `blocca: true` ferma il lavoro finché risponde: quando andare avanti con la consigliata farebbe un danno che un altro
   giro non rimedia, o serve un fatto che sa solo lui. Con `false` si va avanti con la consigliata.
 - **Una scelta visiva si fa guardando**: ogni opzione porta anche `"bozza": "<percorso .png>"`, la schermata di come
   verrebbe (di com'è adesso, per «lasciare com'è»), tranne quella che non ha un aspetto. Stessa finestra e stesso stato in
   tutte: `npm run test:shoot -- --out <cartella fuori dal repo> "<scenario>"`. Nel ramo resta al più la bozza consigliata;
-  come rifare le altre va in `notePerAgenti`. Le altre domande non portano bozze.
+  come rifare le altre va in `notePerAgenti`.
 - **Un passo che può fare solo lui** (un segreto, un'automazione di GitHub, una prova sul suo PC) è un «da fare»:
   `"tipo": "da_fare"`, i passi in `problema`, il perché in `contesto`, un'opzione «Fatto» che riprende il lavoro, niente
   consiglio.
@@ -67,17 +68,15 @@ manutentore lo sblocca. Un comando negato dal controllo dei permessi non si ripr
   vecchi.
 - I file si creano con Write e si cambiano con Edit, dopo un Read in questa sessione. Mai dalla shell (`sed -i`, un
   interprete, un heredoc che scrive): in cloud chiede un permesso che nessuno approva.
-- Niente `git push` a mano, nemmeno di prova: il ramo lo spingono il salvataggio automatico e la consegna.
+- Niente `git push` a mano: il ramo lo spingono il salvataggio automatico e la consegna.
 - `[nel file <percorso>, N caratteri: …]` nel payload è un campo uscito in un file: leggilo intero.
 - Dopo una compattazione rileggi interi ruolo e fascicolo: `node scripts/fascicolo.mjs --ticket <biglietto>` dice dove.
-- Le ricerche che deleghi vanno a `subagent_type: lettore`, col percorso della tua cartella e il brief di CLAUDE.md
-  (§ Il contesto si paga a ogni turno); il giudizio resta a te.
+- Nel brief delle ricerche che deleghi va il percorso della tua cartella.
 
 ## Comandi lunghi
 
 - Un comando che può superare i due minuti (`finish:check`, `test:unit`, Playwright, `spec-su-main`,
-  `prova-test-nuovi`, `test:prova`) va in **sottofondo**, con `run_in_background` e senza filtri. In primo piano nessun
-  `timeout` oltre 270000.
+  `prova-test-nuovi`, `test:prova`) va in **sottofondo**, con `run_in_background` e senza filtri.
 - Quando resta solo da aspettare: `node scripts/routine-channel.mjs aspetta <biglietto>`, uno per messaggio. Esce 5 se
   qualcosa lavora ancora (rilancialo), 0 se è finito. Mai `sleep`, cicli o `tail --pid`, né controlli ripetuti di un
   sotto-agente.

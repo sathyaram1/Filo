@@ -137,7 +137,7 @@ test('i freni dell\'osservazione: chi li tocca, e i loro limiti si leggono dalla
   }
   const { readFile } = await import('node:fs/promises');
   const html = await readFile(join(ROOT, 'src', 'pages', 'preferences', 'preferences.html'), 'utf8');
-  const js = await readFile(join(ROOT, 'src', 'pages', 'preferences', 'preferences.js'), 'utf8');
+  const js = (await import('../helpers/sorgentePreferenze.mjs')).sorgentePagina();
   for (const id of ['osservaAttesa', 'osservaTurniOra', 'menuIconeIcona', 'menuIconeColonne', 'zoomRiquadroDurata']) {
     const campo = html.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`))[0];
     assert.doesNotMatch(campo, /\b(min|max)=/, `${id}: i limiti li mette la pagina dalla regola`);
@@ -149,7 +149,9 @@ test('i freni dell\'osservazione: chi li tocca, e i loro limiti si leggono dalla
     assert.ok(frase.length > 8 && !js.includes(frase.replace(/'/g, '\\\'')) && !js.includes(frase), `${id}: «${frase}» copiata nello script`);
   }
   assert.match(js, /SN_CONST\.OSSERVA_LIMITI\[chiave\]/);
-  assert.equal((js.match(/toLocaleString\('it-IT', \{ useGrouping: true \}\)/g) || []).length, 1, 'una copia sola del modo di scrivere i numeri');
+  // Il componente dei testi dei campi non riceve gli aiuti della pagina, e ne ha una sua: le parti la prendono da lei.
+  const suoi = await readFile(join(ROOT, 'src', 'pages', 'preferences', 'preferences-testoCampi.js'), 'utf8');
+  assert.equal((js.replace(suoi, '').match(/toLocaleString\('it-IT', \{ useGrouping: true \}\)/g) || []).length, 1, 'una copia sola del modo di scrivere i numeri');
 });
 
 test('quali schede si osservano: solo pagine dei siti, niente incognito', () => {

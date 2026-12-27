@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { nomiDiVoce, scritteDellInterfaccia, esisteNellInterfaccia } from '../helpers/vociDelManifesto.mjs';
+import { fileDeiLivelli } from '../helpers/sorgenteLivelli.mjs';
 import { fileDeiPrompt } from '../helpers/sorgentePrompt.mjs';
 
 const require = createRequire(import.meta.url);
@@ -33,7 +34,7 @@ test('si registra su globalThis con la sua API', () => {
 // #2372.2 — la ricerca nel filo è un tasto della colonna destra: chi la descrive a Filo non manda a un campo in cima.
 test('quello che Filo sa della ricerca nel filo la indica dal suo tasto, non da un campo in cima alla home', () => {
   const VECCHIO = /campo «Cerca nel filo»|(?:dal|nel) campo in cima/;
-  for (const f of ['src/shared/capabilities.js', 'src/shared/actionLevels.js', ...fileDeiPrompt().map((p) => `src/shared/${p}`), 'src/main/services/osservazioniPerModello.js']) {
+  for (const f of ['src/shared/capabilities.js', ...[...fileDeiLivelli(), ...fileDeiPrompt()].map((p) => `src/shared/${p}`), 'src/main/services/osservazioniPerModello.js']) {
     assert.doesNotMatch(readFileSync(join(ROOT, f), 'utf8'), VECCHIO, f);
   }
   for (const id of ['archive', 'chat-archive', 'home-filo']) assert.match(CAP.get(id).invoke, /tasto «Cerca nel filo» fra le app della colonna destra/, id);
@@ -186,10 +187,6 @@ test('ogni handler MSG.FILO_* dell’assistente è coperto dal manifesto', () =>
   // ragione esplicita così la lista resta onesta.
   const INTERNAL = new Set([
     'FILO_GET_STATE', // assemblaggio dello stato (schede/cronologia) per il prompt dell'agente
-    // Compattazione forzata della memoria (#524): meccanica interna del sistema
-    // di memoria, che l'utente conosce già come "filo-memory". Non è una voce a
-    // sé: nessuno chiede "compatta le lezioni", chiede "ricordati questo".
-    'FILO_COMPACT_MEMORY',
     // La home vista, per i contatori anonimi (#1467): non fa niente per l'utente.
     'FILO_HOME_VISTA',
   ]);
@@ -352,7 +349,7 @@ test('ogni icona fissa della home che apre una pagina filo:// è coperta dal man
   // l'agente diceva di non saperlo fare.
   // La home non è più un file solo: le icone stanno in dashboard.js, i comandi
   // con lo slash (che aprono Preferenze, Sicurezza, l'Editor) in
-  // dashboard-comandi.js, i bottoni sotto le risposte in dashboard-attivita.js.
+  // dashboard-comandi.js, i bottoni sotto le risposte in dashboard-attivita-bottoni.js.
   // Le leggiamo tutte: una strada per una pagina filo:// va coperta dal
   // manifesto da qualunque parte della home parta, e un pezzo spostato in un
   // file nuovo non deve uscire in silenzio da questo controllo.

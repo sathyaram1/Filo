@@ -30,6 +30,7 @@ import red.filo.app.aree.casa.Casa
 import red.filo.app.comune.Area
 import red.filo.app.comune.Componente
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.senzaAvvio
 
 private object AreaCheSiRompe : Area {
     override val nome = "si_rompe"
@@ -37,7 +38,7 @@ private object AreaCheSiRompe : Area {
 }
 
 class ConLaPagina : FiloApp() {
-    override val elenco = listOf(AreaCheSiRompe, Casa, DiventareCasa)
+    override val elenco = listOf(AreaCheSiRompe, Casa.senzaAvvio(), DiventareCasa)
 }
 
 /** La pagina di Filo e il suo interruttore, coi permessi e il ruolo di Android. */

@@ -11,7 +11,6 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.annotation.Config
 import red.filo.app.FiloApp
 import red.filo.app.ServiziVeri
 import red.filo.app.aree.AREE
@@ -87,12 +86,12 @@ class AreeTest {
         assertThrows(IllegalStateException::class.java) { ServiziFinti(app, listOf(una, ConModello("due"))).aree.modello }
     }
 
+    // Si montano senza avviarle: una prova così breve finirebbe prima dei loro lavori, che cadrebbero sulla prova dopo.
     @Test
-    @Config(application = FiloApp::class)
     fun `le aree vere stanno insieme, ognuna col nome della sua cartella`() {
         for (area in AREE) assertEquals("red.filo.app.aree.${area.nome}", area.javaClass.packageName)
         assertEquals(AREE.size, AREE.map { it.nome }.toSet().size)
-        with(app.servizi.aree) { listOf(fonti, azioni, proposte, schermate, vociDiPagina, impostazioni) }
+        with(ServiziVeri(app, AREE).aree) { listOf(fonti, azioni, proposte, schermate, vociDiPagina, impostazioni) }
     }
 
     @Test

@@ -7,7 +7,6 @@
   const MSG = {
     // Da content -> background
     AI_REQUEST: 'ai_request',                     // { action, payload }
-    AI_REQUEST_STREAM_START: 'ai_request_stream', // streaming via port
     // Sintesi vocale via modello: senza provider/modello TTS torna { ok:false } e il chiamante
     // ripiega sulla voce del browser. { text, lang? } — la lingua sceglie la voce.
     TTS_SYNTH: 'tts_synth',                        // → { ok, audioBase64, mimeType } | { ok:false, error }
@@ -502,7 +501,6 @@
 
     OPEN_HOME: 'open_home',
     GO_HOME: 'go_home',                             // naviga la scheda corrente alla home (filo://newtab/)
-    OPEN_HISTORY: 'open_history',
     OPEN_OPTIONS: 'open_options',
     OPEN_SPELLCHECK_PAGE: 'open_spellcheck_page',
     // #1447 — un passo di quello che il correttore impara, o del dizionario personale (src/main/services/correttoreImpara.js).
@@ -515,7 +513,8 @@
     APERTURA_FERMATA: 'apertura_fermata',           // main → assistente sulla pagina: { callId, host, reason, url } (#590)
     QUIT_APP: 'quit_app',
     // #1039 — «Riavvia e aggiorna»: chiude Filo e lancia l'installatore, quindi solo dalle superfici di Filo (soloFilo).
-    AGGIORNAMENTO_INSTALLA: 'aggiornamento_installa', // → { ok } | { ok:false, frase }
+    AGGIORNAMENTO_INSTALLA: 'aggiornamento_installa', // { avvisa? | daChat? } → { ok } | { ok:false, frase }; daChat: l'esito di «aggiornati»
+    AGGIORNAMENTO_PULSANTE: 'aggiornamento_pulsante', // { versione } → { ok, serve, etichetta?, pagina? }: sotto «Arriva con l'aggiornamento» (#3487)
     NAV_BACK: 'nav_back',
     NAV_FORWARD: 'nav_forward',
     NAV_RELOAD: 'nav_reload',
@@ -1268,9 +1267,6 @@
 
     // CRUD memoria/contenuti dashboard
     FILO_GET_MEMORY: 'filo_get_memory',
-    // Compattazione FORZATA della memoria senza aspettare la soglia: a fine intervista le
-    // lezioni devono essere in memoria quando Filo genera la prima home. Solo filo://.
-    FILO_COMPACT_MEMORY: 'filo_compact_memory',
     // La memoria come la legge l'utente nelle Preferenze (#592): moduli divisi
     // in righe e lezioni ancora da riordinare. Solo pagine filo://.
     // Risposta: { ok, moduli: [{ nome, righe }], lezioni: [{ ts, text }] }

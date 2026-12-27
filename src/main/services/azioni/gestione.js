@@ -1,5 +1,5 @@
 // LEGGI_GESTIONE e IMPOSTA_GESTIONE (#2249): le impostazioni di Gestione dalla chat, solo per l'owner.
-// La conferma c'è sempre (il perimetro in actionLevels.js); lettura, scrittura e annullo in ../gestioneDaChat.js.
+// La conferma c'è sempre (il perimetro in actionLevelsImpostazioni.js); lettura, scrittura e annullo in ../gestioneDaChat.js.
 
 const Gestione = require('../gestioneDaChat');
 const G = () => globalThis.SN_IMPOSTAZIONI_GESTIONE;

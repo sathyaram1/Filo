@@ -3,7 +3,7 @@
 ## I controlli automatici
 
 Lancia subito `npm run finish:check` in sottofondo e lavora mentre gira: deve finire prima che registri. Un rosso fuori
-da `tests/rossi-noti.json` che ha rotto il ramo è un `[2i]` coi titoli dei casi; uno che c'era già su main è esterno. Di
+da `tests/rossi-noti.json` che ha rotto il ramo è un `[2i]` coi titoli dei casi; uno che c'era già su main non si scrive. Di
 chi è lo dice `node scripts/spec-su-main.mjs tests/<nome>.spec.mjs`; prima rilancialo da solo, può essere macchina carica.
 
 ## La critica

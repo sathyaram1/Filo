@@ -47,7 +47,7 @@ test('un aspettato che aspetta a sua volta la fusione della sua origine si dice 
 });
 
 test('Gestione chiede la scheda dell’aspettato alla regola, non allo stato', () => {
-  const src = readFileSync(join(ROOT, 'src', 'pages', 'manage', 'manage.js'), 'utf8');
+  const src = readFileSync(join(ROOT, 'src', 'pages', 'manage', 'manageAttese.js'), 'utf8');
   const corpo = src.slice(src.indexOf('function statoAttesaTesto('), src.indexOf('function testoStatiAttese('));
   assert.match(corpo, /MR\.doveStaAtteso\(doc, opzSezioni\(\)\)/);
   assert.doesNotMatch(corpo, /nei Ricevuti/);

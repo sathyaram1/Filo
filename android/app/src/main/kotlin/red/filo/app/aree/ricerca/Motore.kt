@@ -44,7 +44,13 @@ enum class Legame {
 data class Risultato(val voce: VoceDiRicerca, val legame: Legame, val punti: Double, val nascosta: Boolean = false)
 
 /** [accesa]: ciò che fa Invio; nulla vuol dire «Chiedi a Filo». [nomeIgnoto]: sembra un nome, e nessuno si chiama così. */
-class Esito(val testo: String, val risultati: List<Risultato>, val accesa: Risultato?, val nomeIgnoto: Boolean)
+class Esito(val testo: String, val risultati: List<Risultato>, val accesa: Risultato?, val nomeIgnoto: Boolean) {
+    /** Con ciò che ha risposto chi cerca nel suo indice, nel suo ordine. Invio non lo apre: è un testo, non un nome. */
+    fun con(trovate: List<VoceDiRicerca>): Esito {
+        val (dallaFrase, nomi) = risultati.partition { it.legame == Legame.NELLA_FRASE }
+        return Esito(testo, nomi + trovate.map { Risultato(it, Legame.FILO, 0.0) } + dallaFrase, accesa, nomeIgnoto)
+    }
+}
 
 val VoceDiRicerca.id get() = "$fonte/$chiave"
 val TipoDiVoce.diPersona get() = this == TipoDiVoce.PERSONA || this == TipoDiVoce.CHAT
@@ -63,7 +69,7 @@ private const val USO_MASSIMO = 29.0
 private const val LETTERE_PER_FIDARSI = 5
 
 /** Oltre, è un testo incollato e non si cerca: confrontarne ogni parola con ogni nome fermerebbe Invio, che va a Filo. */
-private const val TESTO_LUNGO = 1000
+const val TESTO_LUNGO = 1000
 
 /** Cominciano una domanda: «chi è» non è Chiara Esposito. È una scelta di codice perché la ricerca lavora senza rete. */
 private val DOMANDE = setOf("che", "chi", "come", "cosa", "cos", "quando", "quanto", "quanta", "quanti", "quante", "dove", "perche", "qual", "quale", "quali")

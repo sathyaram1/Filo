@@ -67,6 +67,9 @@ Le cose che non si vedono dal codice:
 
 - **Annulla sopravvive alla chiusura.** Il filo salva il nome dell'azione e la sua
   ricevuta, non una funzione. Per questo il nome di un'azione non si cambia più.
+- **Chi scrive una risposta o un'azione dice di quale domanda è** (il campo `domanda`, anche a
+  ogni `aggiorna`). Due domande possono partire insieme: senza, il filo non sa di chi è la
+  risposta e non la attribuisce a nessuna.
 - **Un'azione parte solo da `servizi.esegui(...)`**, mai da `azione.esegui`: è lì che si
   scrive la riga nel filo. `daFuori = true` se fra ciò che il modello ha letto c'è un
   testo che l'utente non ha scritto (un allegato, una notifica, una pagina, l'esito di una
@@ -80,6 +83,14 @@ Le cose che non si vedono dal codice:
   schermata riceve `DA_UN_AVVISO` come argomento.
 - **Una voce di ricerca dice come si apre con un dato**, mai con una funzione: sta in
   tabella, e vale dopo un riavvio.
+- **Una fonte che cresce senza fine risponde da sé** (`FonteDiRicerca.cerca`) invece di
+  mettere tutto in tabella: chi disegna i risultati la chiama a ogni lettera, insieme
+  alla tabella. Il filo lo fa col suo indice.
+- **Una notifica porta al suo punto del filo con `versoIlFilo(contesto, id)`**, non con un
+  intent scritto a mano: riaperta dalle app recenti non ci riporta una seconda volta.
+- **`Azione.siAnnullaAncora`** dice se «Annulla» ha ancora senso (un timer già suonato no):
+  senza, il filo lo offre sempre.
+- **`Menu.inFondo`** è per ciò che va dopo «Chiedi a Filo», come «Togli dal filo».
 - **Un testo scritto da altri fa nascere una proposta, mai un'azione**: `alTocco` è
   l'unica strada.
 - **«Chiedi a Filo» non si scrive nei menu**: lo aggiunge `Menu` quando gli dici che
@@ -94,7 +105,8 @@ Le cose che non si vedono dal codice:
   quattro.
 - **Il filo e «Tutte le app» sono lati della casa**: seguono il dito, quindi li disegna lei.
   Si aprono per nome come le altre schermate. Il filo lo riempie la sua area, con una
-  schermata che si chiama `Navigazione.FILO`.
+  schermata che si chiama `Navigazione.FILO`. Una parola scritta nella barra lo copre coi
+  risultati; tolta, il filo è dov'era. Chiederlo per nome mette da parte ciò che si scriveva.
 - **Dopo una domanda il filo lo apre chi l'ha mandata**: chi porta `domande` non naviga.
 - **Una schermata che lascia vedere lo sfondo** lo dice con `sfondoDelTelefono`: i colori
   del testo li sceglie la chiarezza della foto, non il tema.
@@ -110,7 +122,8 @@ Le cose che non si vedono dal codice:
 - **Dimenticare una parola vuole la sua origine.** Annullare quella del modello non toglie
   la stessa parola insegnata dall'utente.
 - **Un gruppo del filo `soloQui` non esce dal telefono**: chi manda il filo al modello lo
-  salta, chi lo mostra non mette copia né condivisione. Con `schermata` il tocco apre
+  salta, chi lo mostra non mette copia né condivisione, nemmeno fra i risultati della
+  ricerca (`VoceDiRicerca.soloQui`). Con `schermata` il tocco apre
   quella pagina, e l'elenco lungo resta alla sua area invece che nel filo.
 - **«Togli dal filo» su un gruppo toglie anche il contenuto**: l'area che l'ha scritto se
   ne accorge da `filo.flusso()`, e lo rimette se l'evento torna.
@@ -132,6 +145,11 @@ abbassa quello di qui (`IL_PIU_BASSO`), ciò che manda dati fuori dal telefono n
 riaccende da un file (`DA_RIACCENDERE`). «Cancella tutto» svuota la cartella dell'app
 alla partenza, dalla prima riga di `FiloApp.attachBaseContext`: niente apre un file
 prima, e un'area non ha niente da aggiungere.
+
+Le parole del filo hanno un indice (`eventi_cercati`) che Room tiene pari da sé: non ci si
+scrive mai, e una cosa tolta ne esce nello stesso momento. A un indice si danno le parole con
+gli accenti che hanno (`parolePerLIndice`): toglierli prima, con un'altra regola, fa sparire
+gli altri alfabeti.
 
 Uno schema già uscito non si riscrive. Senza il suo passo l'app si ferma e i dati
 restano: `fallbackToDestructiveMigration` li cancellerebbe. Ciò che sta in una colonna
@@ -171,9 +189,10 @@ uguali ovunque: tocco, pressione lunga, tieni premuto e muovi. Colori, carattere
 misure stanno in `Tema`; i colori sono quelli di `src/renderer/shell.css`.
 
 - **Il testo scritto dal modello passa da `TestoDiFilo`**, che legge grassetto, elenchi,
-  link e `{{termine|spiegazione}}` come `src/shared/filoMarkdown.js` sul PC. Il messaggio
-  del filo lo fa già per le risposte. Un testo di altri resta semplice; per un titolo, o
-  per copiarlo, c'è `senzaSegni`.
+  tabelle, codice, link e `{{termine|spiegazione}}` come `src/shared/filoMarkdown.js` sul
+  PC. Il messaggio del filo lo fa già per le risposte. Un testo di altri resta semplice.
+  Per un titolo c'è `senzaSegni`; per darlo a un'altra app `testoDaCopiare`, che tiene gli
+  indirizzi e scrive una tabella riga per riga.
 - **`RigaDiTesto` ha tre modi in più** per le schermate che chiedono una decisione:
   `intera` va a capo invece di tagliare, `comando` dice che lì succede qualcosa, `quanto`
   mostra un avanzamento.

@@ -10,12 +10,14 @@ data class Menu(
     val voci: List<VoceDiMenu> = emptyList(),
     /** Se la cosa si trascina sulla barra: allora il menu ha da sé «Chiedi a Filo», che fa lo stesso senza trascinare. */
     val cosa: CosaTrascinabile? = null,
+    /** Sotto «Chiedi a Filo»: solo ciò che toglie la cosa, lontano dalle altre. */
+    val inFondo: List<VoceDiMenu> = emptyList(),
 )
 
 data class VoceDiMenu(val testo: String, val alTocco: () -> Unit)
 
-/** Le voci come si vedono: «Chiedi a Filo» sta sempre in fondo, e la mette solo questa funzione. */
+/** Le voci come si vedono: «Chiedi a Filo» sta dopo [Menu.voci], e la mette solo questa funzione. */
 fun Menu.vociConChiedi(chiedi: (CosaTrascinabile) -> Unit): List<VoceDiMenu> =
-    cosa?.let { voci + VoceDiMenu(CHIEDI_A_FILO) { chiedi(it) } } ?: voci
+    voci + listOfNotNull(cosa?.let { VoceDiMenu(CHIEDI_A_FILO) { chiedi(it) } }) + inFondo
 
 const val CHIEDI_A_FILO = "Chiedi a Filo"

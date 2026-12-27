@@ -44,7 +44,16 @@ class ArchivioTest {
             val prima = conDati(file) { riempi(it, versione) }
             assertTrue(prima.size >= 8 && prima.values.all { it.size == 2 })
             // Room apre il file alla prima domanda: è lì che lo aggiorna.
-            Archivio.apri(contesto).run { runBlocking { eventi().leggi(1) }; close() }
+            Archivio.apri(contesto).run {
+                runBlocking {
+                    assertEquals("versione $versione: ciò che c'era già si cerca", 2, eventi().cerca("riga*", 10).size)
+                    val prima = eventi().leggi(1)!!
+                    eventi().aggiorna(1, prima.tipo, "cambiata", prima.dati)
+                    assertEquals("versione $versione: e l'indice segue", listOf(1, 1), listOf("riga*", "cambiata*").map { eventi().cerca(it, 10).size })
+                    eventi().aggiorna(1, prima.tipo, prima.testo, prima.dati)
+                }
+                close()
+            }
             val dopo = conDati(file) { db -> prima.keys.associateWith { righe(db, it) } }
             for ((tabella, righe) in prima) {
                 assertEquals("versione $versione, $tabella: righe", righe.size, dopo.getValue(tabella).size)
@@ -141,11 +150,17 @@ class ArchivioTest {
     /** Il database com'era a quella versione, dallo schema nel repo, con due righe in ogni tabella. */
     private fun riempi(db: SQLiteConnection, versione: Int): Map<String, List<Map<String, String?>>> {
         val schema = JSONObject(File(schemi, "$versione.json").readText()).getJSONObject("database")
-        val tabelle = schema.getJSONArray("entities").let { t -> List(t.length()) { t.getJSONObject(it) } }
-        for (t in tabelle) {
+        val tutte = schema.getJSONArray("entities").let { t -> List(t.length()) { t.getJSONObject(it) } }
+        for (t in tutte) {
             val nome = t.getString("tableName")
             db.execSQL(t.getString("createSql").replace("\${TABLE_NAME}", nome))
             t.optJSONArray("indices")?.let { i -> repeat(i.length()) { n -> db.execSQL(i.getJSONObject(n).getString("createSql").replace("\${TABLE_NAME}", nome)) } }
+            t.optJSONArray("contentSyncTriggers")?.let { c -> repeat(c.length()) { n -> db.execSQL(c.getString(n)) } }
+        }
+        // Un indice di parole non ha righe sue: lo riempie la tabella che segue.
+        val tabelle = tutte.filterNot { "VIRTUAL TABLE" in it.getString("createSql") }
+        for (t in tabelle) {
+            val nome = t.getString("tableName")
             val campi = t.getJSONArray("fields").let { c -> List(c.length()) { c.getJSONObject(it) } }
             for (riga in 1..2) {
                 val valori = campi.joinToString { c ->
@@ -183,7 +198,7 @@ interface TabellaNuova {
     entities = [
         RigaEvento::class, RigaRicerca::class, RigaParola::class, RigaScelta::class,
         RigaUso::class, RigaNotifica::class, RigaFrase::class, RigaSpesa::class,
-        RigaBuco::class, RigaTempo::class, RigaGiorno::class, RigaNuova::class,
+        RigaBuco::class, RigaTempo::class, RigaGiorno::class, RigaCercata::class, RigaNuova::class,
     ],
 )
 abstract class ArchivioDiDomani : RoomDatabase() {
