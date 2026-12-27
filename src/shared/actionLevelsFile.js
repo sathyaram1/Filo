@@ -210,6 +210,33 @@
           ...(perche ? [`\nPerché te lo chiedo: ${perche}`] : [])];
       },
     },
+    // #3498 — le foto dell'utente vanno a un modello: `_daSola` lo decide il main (azioni/immagini.js) da autonomia, privacy,
+    // cartella e tetto. Senza, sta fuori dal perimetro: chiede sempre, anche dove un guardiano direbbe di sì.
+    CERCA_FOTO: {
+      costo: (a) => (a && a._daSola === true ? 1 : 2),
+      campo: 'file',
+      perimetro: (a) => !!a && a._daSola === true,
+      perchePerimetro: 'Te lo chiedo perché le foto uscirebbero dal computer.',
+      fonte: (a, out) => (Array.isArray(out.immagini) && out.immagini.length
+        ? { classe: 4, campo: 'file', chiave: 'file:foto', motivo: 'ho guardato fra le tue foto' } : null),
+      describe: (a) => {
+        const f = (a && a._foto) || {};
+        const c = String((a && (a._cartella || a.cartella)) || '').trim();
+        const costo = (/^(?:circa |meno di )?[\d.,]+ (?:\$|credit[oi])$/.exec(String((a && a._costoFoto) || '').trim()) || [''])[0];
+        const fuori = cartellaFotoFuori(a);
+        const gia = Number(a && a._giaGuardate) || 0;
+        return [
+          `${gia ? `Ne ho già guardate ${gia}: continuare a guardare` : 'Guardare'} fra le tue foto per trovare `, cit(String((a && (a.cosa ?? a.query)) || '').trim()),
+          ...(c ? [' nella cartella ', cit(c, true)] : []),
+          ...(f.n ? [`\n\nNe manderei al modello ${f.n === 1 ? 'una' : `al massimo ${f.n}`}${f.totale > f.n ? ` delle ${f.totale} che hai` : ''}, rimpicciolit${f.n === 1 ? 'a' : 'e'}${costo ? ` (${costo})` : ''}. Le altre restano sul computer.`] : []),
+          ...(fuori ? [`\nPerché te lo chiedo: ${fuori}`] : []),
+        ];
+      },
+      describeDone: (a) => {
+        const n = a && a._output && a._output.foto ? Number(a._output.foto.guardate) || 0 : 0;
+        return n ? `Guardate ${n} delle tue foto` : 'Guardate le tue foto';
+      },
+    },
   };
 
   // Quanti file per richiesta si cancellano (#1909) e si rinominano (#950: ognuno costa una lettura e una chiamata al
