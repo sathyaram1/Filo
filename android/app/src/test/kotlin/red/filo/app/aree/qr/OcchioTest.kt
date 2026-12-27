@@ -37,7 +37,7 @@ private const val WIFI = "WIFI:T:WPA;S:Bar Roma;P:benvenuti2026;;"
 @RunWith(AndroidJUnit4::class)
 @Config(application = SenzaAree::class)
 class OcchioTest {
-    private val app = ApplicationProvider.getApplicationContext<Application>()
+    private val app = ApplicationProvider.getApplicationContext<Application>().conIDomini()
     private val servizi = ServiziFinti(app, listOf(Qr))
     private val fotocamera = FotocameraFinta()
     private val corpo = CorpoFinto()
