@@ -442,8 +442,9 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
   assert.equal(P.gestoPerFilo(invio), false);
   assert.equal(P.gestoPerUnaFinestra(invio, 'https://sito.example/'), false);
   ora += 1200;
+  await mostra(invio);
   await premiInvio();
-  assert.equal(P.gestoDellaPagina(invio, invio.mainFrame, { key: 'Enter', code: 'Enter' }, null, { disegnato: true }), true);
+  assert.equal(P.gestoDellaPagina(invio, invio.mainFrame, { key: 'Enter', code: 'Enter' }), true);
   assert.equal(P.gestoPerFilo(invio), true, 'l\'Invio dopo il disegno');
 
   // La ricevuta di un documento lasciato, arrivata in ritardo, non vale per quello nuovo.
