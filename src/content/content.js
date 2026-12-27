@@ -334,8 +334,8 @@
       // Il campo dentro un componente chiuso lo vede solo la regola intera (src/shared/campoTesto.js).
       if (self.SN_CAMPO_TESTO && self.SN_CAMPO_TESTO.scriveQui(document) === true) return;
       // Una pagina di Filo in cui l'utente ha dato Ctrl+Z a un suo comando (un
-      // modulo dell'Editor) se lo tiene: vince la scelta esplicita (#545).
-      if (PAGINA_DI_FILO && document.documentElement.dataset.filoCtrlZ === 'pagina') return;
+      // modulo dell'Editor) se lo tiene: vince la scelta esplicita (#545). Lo stesso con una foto in mano (#3489).
+      if (PAGINA_DI_FILO && (document.documentElement.dataset.filoCtrlZ === 'pagina' || document.documentElement.dataset.filoFoto)) return;
       e.preventDefault();
       e.stopPropagation();
       // `daAnnulla`: subito dopo un'azione di Filo è anche il suo annullo, per i contatori (#1461).
