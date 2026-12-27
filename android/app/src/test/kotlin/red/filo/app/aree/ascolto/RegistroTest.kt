@@ -139,6 +139,45 @@ class RegistroTest {
     }
 
     @Test
+    fun `un codice si copre anche se nessuno lo nomina, se è scritto male o se è fatto di parole`() {
+        val casi = listOf(
+            "Usa 482913 per completare la registrazione" to "482913", "4829 per attivare il tuo profilo" to "4829", "Inserisci 4829 nell'app" to "4829", "Entra con 482913" to "482913",
+            "Enter 4829 to continue" to "4829", "482 913 is your Social Finto number" to "482 913", "Telegram: 48291" to "48291", "il codcie 4829" to "4829", "la pasword nuova: tramonto" to "tramonto",
+            "psw: girasole42" to "girasole42", "Pass: tramonto" to "tramonto", "psw tramonto" to "tramonto", "frase di recupero: gatto luna sole" to "gatto",
+            "La combinazione della cassaforte è 48-29-13" to "48-29-13", "Lucchetto 482" to "482", "Codice 48,29,13" to "48,29,13", "codice quattro otto due" to "quattro",
+            "kxrtpl è il tuo codice" to "kxrtpl", "Use KxRtPl to sign in" to "KxRtPl", "Usa girasole per accedere" to "girasole", "verde-tavolo-luna is your login code" to "tavolo", "PIN 12" to "12", "IL TUO CODICE E GIRASOLE" to "GIRASOLE",
+            "Magic link: https://esempio.it/a/9f8e7d" to "9f8e7d", "Attiva il tuo account: https://esempio.it/a/9f8e7d" to "9f8e7d", "Completa la registrazione: https://esempio.it/r/9f8e7d" to "9f8e7d",
+            "Recupera il tuo account: esempio.it?u=9f8e7d" to "9f8e7d", "Reset your account: https://esempio.it/u/9f8e7d" to "9f8e7d", "Set a new pass https://esempio.it/x/9f8e7d" to "9f8e7d",
+        )
+        aggancia()
+        casi.forEach { arriva(app(it.first)) }
+        assertEquals(emptyList<String>(), casi.zip(tutte()).filter { (caso, riga) -> caso.second in riga.testo.orEmpty() }.map { it.first.first })
+    }
+
+    @Test
+    fun `chi grida, chi si chiama quasi come una banca e un link a un articolo si leggono`() {
+        aggancia()
+        val altri = listOf(
+            "CONFERMA RIUNIONE DOMANI MATTINA", "Confermato: MARIO ROSSI alle 18:30", "https://esempio.it/authors/ada-inventata", "https://esempio.it/articolo/accessori-moto", "https://esempio.it/notizie/482913",
+            "Hai fatto 103210 passi questa settimana", "Chiama il 02 5551234", "La casa costa 250.000 euro", "Che bel panorama: https://esempio.it/foto/9f8e7d",
+        )
+        altri.forEach { arriva(app(it)) }
+        val sms = listOf("Ing. Inventato" to "Il progetto è pronto, passi alle 15", "Ugo Inventato" to "Non mi fido di lui, vediamoci alle 8", "Rossella Inventata" to "La carta non c'è, facciamo una operazione da matti")
+        sms.forEach { (da, testo) -> arriva(app(testo, titolo = da, pacchetto = "finta.sms", app = "Messaggi", sms = true)) }
+        assertEquals(altri + sms.map { it.second }, tutte().map { it.testo })
+    }
+
+    @Test
+    fun `un testo enorme non si scrive e non ferma ciò che arriva dopo`() = runBlocking<Unit> {
+        aggancia()
+        for (pezzo in listOf("1-", "a1_", "x", "A ", "password ciao ", "a.")) for (lungo in listOf(19_000, 200_000)) registro.arriva(null, 1, true) { app("codice " + pezzo.repeat(lungo / pezzo.length)) }
+        registro.arriva(null, 1, true) { app("dopo") }
+        assertTrue("la fila si è fermata", kotlinx.coroutines.withTimeoutOrNull(20_000) { registro.finito(); true } == true)
+        assertEquals("dopo", tutte().last().testo)
+        assertEquals(13, tutte().size)
+    }
+
+    @Test
     fun `orari, prezzi, indirizzi e altri numeri innocui restano com'erano`() {
         val innocui = listOf(
             "Ci vediamo alle 18:30 davanti al cinema", "Il treno delle 7.42 è in ritardo di 15 minuti", "Offerta: scarpe a 49,90 €", "Il totale è € 1.250,00",
