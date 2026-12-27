@@ -217,11 +217,11 @@ test('una griglia salvata con un posto per ogni voce, su un computer fisso: nien
   await expect(cella(page, 'volume')).toHaveCount(1, { timeout: 15_000 });
   await page.screenshot({ path: join(SHOTS, '2781-2-fisso-salvato.png') });
   const p = await posti(page);
-  expect(p.slice(7, 11)).toEqual(['ora', 'rete', 'volume', null]);
+  expect(p.slice(8, 12)).toEqual(['ora', 'rete', 'volume', null]);
   expect(p.filter(Boolean)).toEqual(p.slice(0, p.filter(Boolean).length));
   await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
   const dove = await dovePerFilo(app, page);
-  expect(dove.griglia.slice(7, 11)).toEqual(['Ora', 'Rete', 'Volume', null]);
+  expect(dove.griglia.slice(8, 12)).toEqual(['Ora', 'Rete', 'Volume', null]);
   expect(dove.griglia).not.toContain('Bluetooth');
   expect(dove.altro).toEqual([]);
   // Riaperta, la home non si muove: quello che il computer non dice è già nella disposizione.
