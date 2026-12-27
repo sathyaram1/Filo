@@ -32,6 +32,8 @@ import org.robolectric.annotation.Config
 import red.filo.app.FiloApp
 import red.filo.app.comune.Area
 import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.chi
 
 class ConCondividere : FiloApp() {
