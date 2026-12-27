@@ -172,6 +172,7 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
                 arrivi.remove(chi)
                 lavori.remove(chi)
                 segna()
+                _copieFinite.update { it + 1 }
             }
         }
         lavori[chi] = lavoro
