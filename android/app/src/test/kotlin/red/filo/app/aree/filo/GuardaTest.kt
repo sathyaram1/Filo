@@ -23,6 +23,12 @@ import red.filo.app.comune.contratti.CosaNelFilo
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(application = ConIlFilo::class, qualifiers = "w411dp-h891dp-xhdpi")
 class GuardaTest {
+    init {
+        org.robolectric.nativeruntime.DefaultNativeRuntimeLoader.injectAndLoad()
+        println("FONT " + System.getProperty("robolectric.nativeruntime.fontdir"))
+        System.getProperties().keys.filter { "robolectric" in it.toString() }.forEach { println("P $it=${System.getProperty(it.toString())}") }
+    }
+
     @get:Rule
     val schermo = createAndroidComposeRule<AttivitaPrincipale>()
 
