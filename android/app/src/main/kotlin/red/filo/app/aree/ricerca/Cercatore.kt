@@ -251,6 +251,24 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         }
     }
 
+    /** Il tocco su una riga del trovatore: può chiedere un permesso, o aprire un elenco da cui si torna alle stesse lettere. */
+    fun segui(riga: RigaInPiu) {
+        servizi.ambito.launch(Dispatchers.Main) {
+            val postiSotto = servizi.navigazione.pila.value.size
+            chiede = true
+            try {
+                riga.alTocco?.invoke()
+            } finally {
+                chiede = false
+            }
+            if (servizi.navigazione.pila.value.size > postiSotto) {
+                aperta = Aperta(bozza.prendi().testo, null, adesso(), servizi.navigazione.mosse.value, postiSotto)
+                _chiuse.update { it + 1 }
+            }
+            rifai()
+        }
+    }
+
     /** Apre e basta. Ha un nome suo: chiamata [apri], Invio prenderebbe questa e non ricorderebbe niente. */
     private fun lancia(voce: VoceDiRicerca): Boolean = when (val come = voce.apri) {
         is Apertura.App -> lancia(come)
