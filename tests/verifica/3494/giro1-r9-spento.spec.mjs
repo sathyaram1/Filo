@@ -15,7 +15,10 @@ test('r9 spento, un collegamento a un Word lo apre col suo programma', async ({ 
   });
   await lancia(app, join(dir, 'indice.html'));
   const pagina = await aspettaFinestra(app, (w) => w.url().startsWith(pathToFileURL(dir).href), 'la pagina non si è aperta');
-  await pagina.locator('#a').click();
-  await expect.poll(() => app.evaluate(() => globalThis.__fuori.length)).toBe(1);
-  expect(app.windows().filter((w) => w.url().startsWith('filo://documento/'))).toHaveLength(0);
+  // Mouse vero: il clic di Playwright aspetta la navigazione, che qui Filo ferma per aprire il documento altrove.
+  const a = await pagina.locator('#a').boundingBox();
+  await pagina.mouse.click(a.x + a.width / 2, a.y + a.height / 2);
+  const dove = async () => ({ fuori: await app.evaluate(() => globalThis.__fuori.length), inFilo: app.windows().filter((w) => w.url().startsWith('filo://documento/')).length });
+  await expect.poll(async () => { const d = await dove(); return d.fuori + d.inFilo; }).toBeGreaterThan(0);
+  expect(await dove()).toEqual({ fuori: 1, inFilo: 0 });
 });
