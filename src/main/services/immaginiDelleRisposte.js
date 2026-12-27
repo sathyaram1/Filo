@@ -26,7 +26,6 @@ const TETTO_SFONDO = require('./sfondoHome').TETTO_BYTE;
 const LARGHEZZA_MAX = 1280;
 if (!globalThis.SN_IMMAGINI_RISPOSTA) require('../../shared/immaginiRisposta.js');
 const formatoDaMostrare = (tipo) => Object.prototype.hasOwnProperty.call(globalThis.SN_IMMAGINI_RISPOSTA.FORMATI, tipo);
-const UA = 'Mozilla/5.0 (compatible; Filo)';
 
 let contatore = 0;
 const nuovoId = (p) => `${p}${++contatore}`;
