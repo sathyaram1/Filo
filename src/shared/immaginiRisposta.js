@@ -248,7 +248,7 @@
     for (const a of Array.isArray(azioni) ? azioni : []) {
       const o = a && String(a.type || '').toUpperCase() === 'GENERA_IMMAGINE' ? a._output : null;
       if (!o || !testo(o.descrizione)) continue;
-      const d = { descrizione: testo(o.descrizione), proporzioni: testo(o.proporzioni) };
+      const d = { descrizione: testo(o.descrizione), proporzioni: testo(o.proporzioni), ...(o.sfondo ? { sfondo: testo(o.sfondo) } : {}) };
       const chiave = JSON.stringify(d);
       if (o.riprova) fallite.set(chiave, d);
       else if (Array.isArray(o.immagini) && o.immagini.length) fallite.delete(chiave);
