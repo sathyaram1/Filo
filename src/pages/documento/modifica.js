@@ -88,7 +88,7 @@
       for (const pezzo of String(t || '').split(/(\t|\n)/)) {
         if (!pezzo) continue;
         if (pezzo === '\t' || pezzo === '\n') speciale(P, n, pezzo === '\t' ? 'tab' : 'acapo');
-        else metti(P, n, pezzo);
+        else metti(P, n, pezzo, avanti);
         n += pezzo.length;
       }
       doc.dimentica(P);
