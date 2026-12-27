@@ -57,7 +57,7 @@
     if (c.inCorso) return `${c.inCorso}…`;
     if (c.stato === 'spento') return 'Da avviare';
     const poi = c.stato === 'sospeso' ? 'Sospeso.' : c.prossima ? `Prossima corsa ${giornoDetto(c.prossima)}.` : '';
-    return [esitoDetto(c), poi].filter(Boolean).join(' ');
+    return [esitoDetto(c), poi].filter(Boolean).join(' ') || 'Non è ancora partito.';
   }
   // Quanto è costato l'ultimo giro: si legge passandoci sopra, dove serve a decidere la cadenza.
   function costoDetto(c) {
