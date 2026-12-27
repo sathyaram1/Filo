@@ -57,7 +57,7 @@ test('dopo automatico passo a conservativo', async ({ app }) => {
 });
 test('dopo OK su «metti la terza»', async ({ app }) => {
   const h = await home(app);
-  await servizi(app, [cerca('prato'), { text: 'Messa.' }, strumento('impostazioni', { azione: 'cambia', chiave: 'home.sfondo', valore: 'i3' }), { text: 'Terza.' }]);
+  await servizi(app, [cerca('prato'), { text: 'Messa.' }, strumento('impostazioni', { azione: 'aspetto', token: 'home.sfondo', valore: 'i3' }), { text: 'Terza.' }]);
   await chiedi(h, 'metti uno sfondo con un prato');
   await expect(miniature(h)).toHaveCount(5, { timeout: 30_000 });
   const prima = await token(app);
