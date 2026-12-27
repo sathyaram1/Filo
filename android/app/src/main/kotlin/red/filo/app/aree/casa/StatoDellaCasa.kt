@@ -110,7 +110,7 @@ class StatoDellaCasa(
             scorciatoie.forEach { s -> voce(s.nome) { if (!servizi.app.apri(s)) dillo("${s.nome} adesso non si apre") } }
             when {
                 app.chiave in ferme.values -> voce("Lasciala libera") { fai(app) { libera(app) } }
-                app.chiave in escluse -> voce("Può tornare fra le quattro") { fai { riammetti(app) } }
+                app.chiave in escluse -> voce("Può tornare fra le quattro") { fai(app) { riammetti(app) } }
                 app.altraCasa -> Unit
                 inCasa || posto != null || ferme.size < QUANTE -> voce(if (inCasa) "Tienila qui" else "Tienila in casa") { fai { tieni(app) } }
             }
