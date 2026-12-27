@@ -198,7 +198,7 @@
     proposte.metti('guasto', c && opzioni().aggiusta !== false ? {
       nome: c.nome,
       hover: `La riga diventa: ${rigaDopo(testo, c)}`,
-      impostazione: 'aggiusta',
+      preferenza: 'aggiusta',
       fa: () => { if (scriviPezzo(c.da, c.a, c.con)) mostraNellaForma(c.da, c.da + c.con.length); },
     } : null);
   }
