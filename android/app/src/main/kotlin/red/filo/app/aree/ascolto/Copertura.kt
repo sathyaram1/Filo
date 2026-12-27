@@ -64,7 +64,7 @@ class Copertura(regole: JSONObject) {
     private val vicini = listOf(
         Regex("$verbi\\s+$VIRGOLETTE$NUMERO"),
         Regex("$PRIMA$NUMERO$VIRGOLETTE,?\\s+${uno(codici.testi("dopoIlCodice"), inizio = true).pattern}"),
-        Regex("^\\s*+(?![^:\\n]{0,40}${uno(codici.testi("unita")).pattern})\\p{L}[\\p{L} .'\\-]{1,30}:\\s*$NUMERO[\\s.!]*$", RegexOption.MULTILINE),
+        Regex("^[ \\t]*+(?![^:\\n]{0,40}${uno(codici.testi("unita")).pattern})\\p{L}[\\p{L} .'\\-]{1,30}:\\s*$NUMERO[\\s.!]*$", RegexOption.MULTILINE),
     )
 
     /** Banche, pagamenti e salute: si guarda l'app, e in SMS e posta anche chi scrive e cosa. [messaggi]: è l'app degli SMS. */
