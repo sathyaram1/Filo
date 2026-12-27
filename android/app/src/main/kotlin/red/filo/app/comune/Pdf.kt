@@ -252,9 +252,11 @@ internal class DocumentoPdf(private val da: ByteBuffer, val freno: Freno = Freno
             repeat(largo) { valore = (valore shl 8) or (dentro[qui++].toLong() and 0xFF) }
             return valore
         }
+        val riga = larghi.sum()
         for ((primo, quanti) in gruppi.chunked(2).map { it[0] to it[1] }) {
             repeat(quanti) {
-                if (qui + larghi.sum() > dentro.size) return flusso.voci
+                freno.passo()
+                if (qui + riga > dentro.size) return flusso.voci
                 val tipo = campo(larghi[0], 1)
                 val secondo = campo(larghi[1], 0)
                 val terzo = campo(larghi[2], 0)
