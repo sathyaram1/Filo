@@ -72,6 +72,16 @@ test('r1 «cambialo ogni giorno» detto in chat resta, anche quando la partenza 
   expect((await giro(app)).ogni, 'l\'intervallo che l\'utente ha detto a parole').toBe('giorno');
 });
 
+test('r1 l\'intervallo detto insieme alle immagini resta, anche quando la partenza cambia per tutti', async ({ app }) => {
+  test.setTimeout(90_000);
+  const h = await home(app);
+  await servizi(app, [strumento('web', { azione: 'immagini', query: 'landscape', sfondo: 'carosello', ogni: 'giorno' }), { text: 'Girano.' }]);
+  await chiedi(h, 'metti un carosello di paesaggi che cambia ogni giorno');
+  await fatto(h, 'Girano.');
+  await partenze(app, { 'caroselloSfondo.ogni': '30m' });
+  expect((await giro(app)).ogni, 'l\'intervallo che l\'utente ha detto a parole').toBe('giorno');
+});
+
 test('r1 la domanda prima di guardare le foto porta il costo in dollari', async ({ app }) => {
   test.setTimeout(90_000);
   const h = await home(app);
