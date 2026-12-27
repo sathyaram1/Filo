@@ -199,7 +199,7 @@ class CopiaTest {
         assertEquals(5, dopo.getValue(NOTIFICHE).size)
         assertEquals(1, dopo.getValue("parole").size)
         for ((tabella, righe) in prima) assertTrue("$tabella: ciò che c'era resta", dopo.getValue(tabella).containsAll(righe))
-        val frase = servizi.archivio.frasi().tutte().first().single()
+        val frase = servizi.archivio.frasi().tutte().first().single { it.evento != null }
         val eventi = servizi.filo.flusso().first()
         assertTrue((eventi.single { it.id == frase.evento }.cosa as CosaNelFilo.Domanda).testo.startsWith("dove ho lasciato"))
         assertEquals("con gli id cambiati disferebbe la cosa sbagliata", null, eventi.map { it.cosa }.filterIsInstance<CosaNelFilo.Azione>().single { it.testo == "Tolta Bussola" }.disfa)
