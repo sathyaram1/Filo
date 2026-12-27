@@ -1,5 +1,5 @@
 /* La pagina delle foto (#2347, #3489): il lettore a tutta pagina. L'aspetto sta in src/styles/fotoRitocco.css. */
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--sn-bg); color: var(--sn-fg); font-family: var(--sn-font); }
 .ft-lettore { position: fixed; inset: 0; }
-.ft-assente { position: absolute; z-index: 2; inset: 0 52px 0 0; margin: auto; height: fit-content; max-width: 420px; text-align: center; color: var(--sn-muted); font-size: 15px; line-height: 1.5; }
+.ft-assente { position: absolute; z-index: 2; inset: 0; margin: auto; height: fit-content; max-width: 420px; text-align: center; color: var(--sn-muted); font-size: 15px; line-height: 1.5; }
 .ft-assente[hidden] { display: none; }
