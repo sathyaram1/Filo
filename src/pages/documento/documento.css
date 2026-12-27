@@ -65,7 +65,7 @@ td:has(> .dc-cella):hover, .dc-fogli.dc-accendi td:has(> .dc-cella) { background
 .dc-casella:hover { background: var(--dc-campo-vivo); }
 .dc-esempio { color: #8a8780; }
 .dc-saputo { background: color-mix(in srgb, #3b7dc4 14%, transparent); }
-.dc-suggerito::after { content: attr(data-suggerito); position: absolute; color: #8a8780; pointer-events: none; white-space: pre; background: var(--dc-carta); padding: 0 3px; border-radius: 3px; }
+.dc-suggerito::before { content: attr(data-suggerito) !important; position: absolute; color: #6e6b63; font-style: italic; pointer-events: none; white-space: pre; background: var(--dc-carta); padding: 0 3px; border-radius: 3px; }
 
 /* ── segni ── */
 .dc-toccato::after { content: ''; position: absolute; left: -13pt; top: .15em; bottom: .15em; width: 2.2pt; border-radius: 2pt; background: var(--sn-accent); opacity: .55; }
