@@ -98,9 +98,15 @@ fun MessaggioDelFilo(
                 // Alto quanto basta al polpastrello: aprendosi, il titolo resta dov'era.
                 BasicText(cosa.titolo, Modifier.heightIn(min = Tema.polpastrello - RESPIRO * 2), style = Tema.testo)
                 if (aperto) {
-                    cosa.righe.forEach { BasicText(it, style = Tema.testoTenue) }
-                    val altre = cosa.quanti - cosa.righe.size
-                    if (altre > 0) BasicText(if (altre == 1) "e un'altra" else "e altre $altre", style = Tema.testoTenue)
+                    cosa.righe.take(mostrate).forEach { BasicText(it, style = Tema.testoTenue) }
+                    val altre = maxOf(cosa.quanti, cosa.righe.size) - minOf(mostrate, cosa.righe.size)
+                    if (altre > 0) {
+                        val ceNeSono = cosa.righe.size > mostrate
+                        Box(
+                            if (ceNeSono) Modifier.fillMaxWidth().premibile { mostrate += RIGHE_PER_VOLTA }.heightIn(min = Tema.polpastrello) else Modifier,
+                            contentAlignment = Alignment.CenterStart,
+                        ) { BasicText(if (altre == 1) "e un'altra" else "e altre $altre", style = if (ceNeSono) Tema.testoComando else Tema.testoTenue) }
+                    }
                 }
             }
             is CosaNelFilo.Nota -> BasicText(cosa.testo, style = Tema.testoTenue)
