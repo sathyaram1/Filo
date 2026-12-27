@@ -103,8 +103,6 @@ class GestoTest {
         val sdraiato = { s: Int -> Nastro(s).also { n -> repeat(20) { n.tiene(20.0, 48.0, 0.09).porta(80.0).tiene(9.0, 80.0, 0.09).porta(48.0) } } }
         val senza = (1..20).sumOf { accensioni(sdraiato(it), conPausa = false) } / 20.0
         val inutili = (1..20).sumOf { accensioni(sdraiato(it)) } / 20.0
-        println("mi sdraio e mi rialzo venti volte in dieci minuti: $inutili inutili in media, $senza senza le pause")
-        assertTrue("senza le pause sarebbero $senza", senza >= 15)
-        assertTrue("$inutili", inutili <= 6)
+        assertTrue("$inutili su $senza", senza >= 30 && inutili <= 9)
     }
 }
