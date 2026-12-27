@@ -29,11 +29,7 @@ class Giro3PdfRovinatoTest {
     @Test
     fun `r4 un PDF rovinato con molte stringhe aperte si legge presto`() = siLeggePresto("stringhe aperte", conInMezzo(120_000) { "$it 0 obj<\n" })
 
-    /** Il confronto: lo stesso numero di oggetti scritti giusti. */
+    /** Il confronto: altrettanti oggetti scritti giusti. */
     @Test
-    fun `r4 un PDF con l'indice rovinato e gli oggetti giusti si legge presto`() = siLeggePresto("oggetti giusti", conInMezzo { "$it 0 obj<<>>\nendobj\n" })
-
-    private companion object {
-        const val OGGETTI = 40_000
-    }
+    fun `r4 un PDF con l'indice rovinato e gli oggetti giusti si legge presto`() = siLeggePresto("oggetti giusti", conInMezzo(120_000) { "$it 0 obj<<>>\nendobj\n" })
 }
