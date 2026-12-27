@@ -121,8 +121,8 @@ internal class Frasi(private val installate: AppInstallate) {
             resto = ""
         }
         val alle = (ora ?: return null).nella(parte) ?: return null
-        val argomenti = mapOf("ora" to "%02d:%02d".format(alle.hour, alle.minute)) + listOfNotNull(giorno?.let { "giorno" to it }, ripeti?.let { "ripeti" to it }) + conNome(nome)
-        return Letta("metti_sveglia", argomenti, sicura)
+        val argomenti = mapOf("ora" to "%02d:%02d".format(alle.hour, alle.minute)) + listOfNotNull(giorno?.let { "giorno" to it }, ripeti?.let { "ripeti" to it }) + conNome(nome.testo)
+        return Letta("metti_sveglia", argomenti, sicura && nome.chiaro)
     }
 
     private fun ora(trovata: MatchResult): LocalTime? {
