@@ -110,7 +110,7 @@ function renderImagePreviews() {
     const togli = () => { pendingFiles = pendingFiles.filter((x) => x !== f); renderImagePreviews(); };
     rm.addEventListener('click', togli);
     // Un foglio di calcolo si guarda come tabella: il clic lo apre, e resta allegato alla domanda (#3495).
-    const apri = window.SN_FOGLIO_LETTURA.eFoglio(f.percorso) ?() => send({ type: MSG.FILE_APRI, percorso: f.percorso }).then((r) => {
+    const apri = window.SN_FOGLIO_LETTURA.eFoglio(f.percorso) ? () => send({ type: MSG.FILE_APRI, percorso: f.percorso }).then((r) => {
       if (r && r.frase) window.SN_POPUP?.showToast?.(r.frase);
     }).catch(() => {}) : null;
     if (apri) {
