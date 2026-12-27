@@ -10,7 +10,8 @@
   const TETTO = /mass|max|máx|limit|fino a|al più|entro|sotto (?:i|gli)|non (?:super|oltre)|super(?:are|iori|a )|inferior|minori? di|meno di|up to|at most|no (?:more|larger|bigger) than|less than|smaller than|under|below|exceed|jusqu|moins de|hasta|menos de|até|höchst|bis zu|weniger als/i;
   // «Minimo 200 KB» è un altro limite; «in tutto 20 MB» riguarda l'insieme dei file, non questo.
   const ALTRO = /minim|\bmin\b|almeno|at least|mindest|total|compless|in tutto|insieme|combined|all files|gesamt/i;
-  const FORMATI = [['image/jpeg', /jpe?g|jfif/i], ['image/png', /png/i], ['image/webp', /webp/i]];
+  // `foto.jpg` è il nome di un file scelto, non un formato ammesso.
+  const FORMATI = [['image/jpeg', /(?<!\w\.)(?:jpe?g|jfif)/i], ['image/png', /(?<!\w\.)png/i], ['image/webp', /(?<!\w\.)webp/i]];
   const ALTRI_FORMATI = /gif|bmp|tiff?|heic|avif|svg|pdf|docx?/i;
   const PARLA_DI_FORMATI = /format|tipi|estension|accett|ammess|consentit|support|allowed|accept|file type|solo|only|nur|types?/i;
 
