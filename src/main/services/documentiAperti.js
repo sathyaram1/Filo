@@ -177,15 +177,32 @@ async function rinominato(da, a) {
   }
 }
 
+// Ciò che è stato tolto dalle Preferenze, per «Rimetti»: solo in memoria, così dal disco sparisce subito.
+const tolti = new Map();
 /** Toglie un documento e ciò che ci era stato fatto: il file dell'utente resta dov'è. */
 async function togli(id, { pri = false } = {}) {
   return inFila(async () => {
     const files = await elencoGrezzo(pri);
-    if (!files.some((f) => f.id === id)) return { ok: false };
+    const voce = files.find((f) => f.id === id);
+    if (!voce) return { ok: false };
+    const o = voce.modificato && !pri && !fs.existsSync(voce.percorso) ? await leggiFile(cartella(`${id}.orig`)) : {};
+    tolti.set(id, { pri, voce, stato: await statoSalvato(id, pri), orig: o.ok ? o.buf : null });
     await salvaElenco(files.filter((f) => f.id !== id), pri);
+    originali.delete(id);
     if (pri) nascosto.stati.delete(id); else await cancellaFile(id);
     return { ok: true };
   });
+}
+async function rimetti(id, { pri = false } = {}) {
+  const t = tolti.get(id);
+  if (!t || t.pri !== pri) return { ok: false };
+  await inFila(async () => {
+    const files = await elencoGrezzo(pri);
+    await salvaElenco([...files.filter((f) => f.id !== id), t.voce], pri);
+    if (t.orig) { await fs.promises.mkdir(cartella(), { recursive: true }); await fs.promises.writeFile(cartella(`${id}.orig`), t.orig); }
+  });
+  tolti.delete(id);
+  return t.stato ? salvaStato(id, t.stato, { pri }) : { ok: true };
 }
 
 // ── le copie che escono ──────────────────────────────────────────────────────
