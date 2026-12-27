@@ -938,6 +938,8 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
     ...(rifatto ? { _rifatto: true, _eraPagina: eraPagina } : {}),
     ...paeseDaRicordare(ses, origine),
     _partitoDavanti: utenteDavanti(),
+    _gesto: gestoDi(item, webContents),
+    _davanti: require('./documentiScaricati').davanti(scope),
     // L'indirizzo cliccato, prima dei rimandi: «Riprova» riparte da qui, perché quello finale può essere firmato e scaduto.
     _primo: primo,
     _quarantena: attesa || !!trattenuto,
