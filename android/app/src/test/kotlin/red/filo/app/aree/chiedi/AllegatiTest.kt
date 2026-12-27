@@ -25,9 +25,9 @@ import red.filo.app.comune.contratti.Allegato
 class AllegatiTest {
     private val fuori = File.createTempFile("altra-app", "").apply { delete(); mkdirs() }
 
-    /** Un file di un'altra app: sta fuori dalle cose di Filo. Latino, perché i primi byte dicono che tipo è. */
+    /** Un file di un'altra app: sta fuori dalle cose di Filo. */
     private fun allegato(nome: String, contenuto: String, tipo: String) =
-        Allegato.File(File(fuori, nome).apply { writeText(contenuto, Charsets.ISO_8859_1) }.toUri().toString(), nome, tipo)
+        Allegato.File(File(fuori, nome).apply { writeText(contenuto) }.toUri().toString(), nome, tipo)
     private fun testo(contenuto: String) = allegato("appunti.txt", contenuto, "text/plain")
 
     @After fun pulisci() { fuori.deleteRecursively() }
