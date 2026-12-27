@@ -105,7 +105,7 @@ async function stato(quale, cosa) {
   const bonus = c.tipo === C().BONUS;
   if (cosa === 'elimina') {
     ferma(quale);
-    if (bonus) { await cancellaDatiBonus(); }
+    if (bonus) await cancellaDatiBonus();
     return { ok: true, compito: await cambiaUno(quale, (x) => ({ ...x, tolto: new Date(_dip.adesso()).toISOString() })) };
   }
   if (cosa === 'rimetti') return { ok: true, compito: await cambiaUno(quale, ({ tolto: _t, ...x }) => x) };
