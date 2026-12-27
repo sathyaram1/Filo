@@ -132,7 +132,7 @@ class FileSulTelefonoTest {
 
         schermo.onNodeWithText(documento.name).performTouchInput { longClick() }
         schermo.onNodeWithText("Rinomina").performClick()
-        schermo.waitUntil("il campo", 10_000) { schermo.onAllNodes(hasText("documento(3)-prova")).fetchSemanticsNodes().isNotEmpty() }
+        aspetta("il campo", 10_000) { schermo.onAllNodes(hasText("documento(3)-prova")).fetchSemanticsNodes().isNotEmpty() }
         schermo.onNodeWithContentDescription("Nome nuovo").performTextReplacement("Spese-prova")
         schermo.onNodeWithContentDescription("Nome nuovo").performImeAction()
         schermo.waitUntil("il nome nuovo su disco", 10_000) { rinominato.exists() && !documento.exists() }
