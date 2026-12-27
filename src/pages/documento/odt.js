@@ -148,7 +148,6 @@
         p = leggiP(pp, p);
         r = leggiR(figlio(x, 'text-properties'), r);
         maestra = attr(x, 'style:master-page-name') ?? maestra;
-        suoRientro = suoRientro || !!(pp && x.localName === 'style' && (attr(pp, 'fo:margin-left') || attr(pp, 'fo:text-indent') || attr(pp, 'fo:margin')));
       });
       const elenco = elencoDi(P, sp, cat);
       if (elenco) {
