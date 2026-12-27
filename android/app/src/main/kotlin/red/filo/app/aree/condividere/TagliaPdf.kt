@@ -4,6 +4,10 @@ import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.channels.Channels
 
+/** Il file senza metterlo in memoria: un PDF di duecento megabyte non ci starebbe. */
+internal inline fun <T> conIByte(file: File, fai: (ByteBuffer) -> T): T =
+    RandomAccessFile(file, "r").use { fai(it.channel.map(FileChannel.MapMode.READ_ONLY, 0, it.length())) }
+
 /** Le voci che una pagina eredita dal gruppo in cui sta. */
 private val EREDITATE = listOf("Resources", "MediaBox", "CropBox", "Rotate")
 
