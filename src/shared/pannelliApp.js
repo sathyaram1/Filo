@@ -28,18 +28,26 @@
         { id: 'underline', nome: 'Sottolineato', azione: true, parole: ['sottolinea'] },
       ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
     }),
-    // La vista codice dell'Editor (#1435, src/pages/editor/codice.html): un file del computer, non un documento.
+    // Il lettore dei file di testo e di codice (#3493, src/pages/editor/codice.html): qui il pannello è una colonna di icone.
     codice: Object.freeze({
-      nome: 'Editor di codice',
-      partenza: Object.freeze(['posizione', 'lingua', 'esegui']),
+      nome: 'Lettore dei file',
+      partenza: Object.freeze(['search-replace', 'forma', 'esegui', 'cambi']),
+      // La colonna è la seconda forma di questi strumenti: chi ne aveva aggiunti alla prima li ritrova sotto i nuovi.
+      forma: 2,
+      partenzaPrima: Object.freeze(['posizione', 'lingua', 'esegui']),
       elementi: Object.freeze([
-        { id: 'posizione', nome: 'Riga e colonna', parole: ['riga', 'colonna', 'vai alla riga', 'posizione del cursore'] },
-        { id: 'lingua', nome: 'Linguaggio', parole: ['lingua', 'linguaggio di programmazione', 'evidenziazione', 'colori della sintassi'] },
+        { id: 'search-replace', nome: 'Cerca', parole: ['cerca e sostituisci', 'sostituisci', 'trova', 'ricerca'] },
+        { id: 'forma', nome: 'Forma o testo', parole: ['forma', 'mostra come testo', 'testo grezzo', 'tabella', 'pagina impaginata'] },
         { id: 'esegui', nome: 'Esegui', parole: ['esegui nel terminale', 'lancia', 'avvia', 'terminale', 'esegui il file'] },
-        { id: 'rientro', nome: 'Rientro', parole: ['indentazione', 'tab', 'spazi', 'rientri'] },
-        { id: 'search-replace', nome: 'Cerca e sostituisci', parole: ['cerca', 'sostituisci', 'trova', 'ricerca'] },
+        { id: 'cambi', nome: 'Cosa è cambiato', parole: ['cambi', 'modifiche', 'originale', 'differenze', 'versioni'] },
+        { id: 'porta-fuori', nome: 'Porta fuori', parole: ['copia tutto', 'salva una copia', 'esporta'] },
+        { id: 'posizione', nome: 'Vai alla riga', parole: ['riga', 'colonna', 'riga e colonna', 'posizione del cursore'] },
         { id: 'undo', nome: 'Indietro', parole: ['annulla'] },
         { id: 'redo', nome: 'Avanti', parole: ['ripeti', 'rifai'] },
+        { id: 'testo', nome: 'Dimensione del testo', parole: ['dimensione', 'grandezza del testo', 'ingrandisci il testo'] },
+        { id: 'lingua', nome: 'Linguaggio', parole: ['lingua', 'linguaggio di programmazione', 'evidenziazione', 'colori della sintassi'] },
+        { id: 'rientro', nome: 'Rientro', parole: ['indentazione', 'tab', 'spazi', 'rientri'] },
+        { id: 'codifica', nome: 'Codifica', parole: ['utf-8', 'fine riga', 'a capo del file', 'charset'] },
       ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
     }),
     // Una foto aperta (#3489): la colonna di icone di src/shared/fotoColonna.js. Gli elementi sono quelli in vista; gli
