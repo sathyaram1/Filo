@@ -192,7 +192,7 @@
       return e;
     }
 
-    // Lo spazio fra due paragrafi: in Word i due si sommano, in LibreOffice vince il maggiore.
+    // Lo spazio fra due paragrafi: vince il maggiore, o si sommano se il file lo chiede.
     function spazia(e) {
       const prima = e && e.previousElementSibling;
       const a = prima && prima._blocco;
