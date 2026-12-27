@@ -108,7 +108,7 @@ internal class MettiSveglia(telefono: Telefono) : AzioneDelTelefono(telefono) {
             )
             Quando.NonSiCapisce -> return EsitoAzione.NonRiuscita("Non ho capito per quale giorno")
         }
-        val detta = "veglia ${momento.toLocalDate().detto(oggi)}, ${alle(ora)}"
+        val detta = "sveglia ${momento.toLocalDate().detto(oggi)}, ${alle(ora)}"
         if (momento <= adesso) {
             return EsitoAzione.NonRiuscita(
                 "Il momento è passato: s$detta",
