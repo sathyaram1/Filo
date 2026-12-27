@@ -166,7 +166,7 @@
       for (const r of quali) d.append(p.risultato(c, r, corpo(r)));
       box.append(d);
     };
-    chiusi(per('no'), 'Uno escluso dai tuoi dati', 'esclusi dai tuoi dati', () => []);
+    chiusi(per('no'), 'Uno escluso dai tuoi dati', 'esclusi dai tuoi dati', (r) => [p.el('p', '', r.frase)]);
     chiusi(per('scaduto'), 'Uno scaduto', 'scaduti', (r) => [p.el('p', '', `Scadenza: ${r.scadenza || p.giornoDetto(r.scade)}`)]);
     if (!c.risultati.length) box.append(p.el('p', 'ric-vuoto', c.inCorso ? 'Il primo giro dura qualche minuto. Puoi chiudere la pagina: quello che trovo lo leggi qui e nella home.' : 'Finora nessun bonus aperto.'));
     return box;
