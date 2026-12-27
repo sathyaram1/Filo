@@ -32,7 +32,7 @@ internal class Posti(private val contesto: Context) {
     /** Toglie un pezzo di copia. Se il posto non lo permette resta vuoto, e Filo non lo prende per una copia. */
     fun togli(dove: Uri) {
         val tolto = runCatching { DocumentsContract.deleteDocument(documenti, dove) }.getOrDefault(false)
-        if (!tolto) runCatching { documenti.openFileDescriptor(dove, "rwt")?.close() }
+        if (!tolto) runCatching { apriPerScrivere(dove)?.close() }
     }
 
     /** Senza, dopo un riavvio Filo non potrebbe più togliere il pezzo rimasto né aprire la copia. */
