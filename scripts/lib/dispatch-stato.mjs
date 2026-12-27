@@ -202,6 +202,8 @@ export const OPZIONI_REGISTRAZIONE = {
   '--consegna': { tipo: 'file', forma: ' <file.json>', comandi: ['--record-fixed'] },
   // Una prova del giro che chi corregge dichiara sbagliata: resta com'era e la giudica chi verifica dopo (#1553).
   '--contesta': { tipo: 'coppia', forma: ' <prova> "<perché>"', comandi: ['--record-fixed'], manca: 'la prova del giro e, fra virgolette, perché controlla la cosa sbagliata' },
+  // Un rilievo resta aperto: un'altra verifica anche dove basterebbe una (#4245). Una contestazione lo chiede da sé.
+  '--riverifica': { tipo: 'bandiera', comandi: ['--record-fixed'] },
   // La sessione accesa per UN feedback (SPEC-RIDISEGNO-LAVORO.md § 2): riceve il ruolo della sessione, non dell'orchestratore.
   '--feedback': { tipo: 'testo', comandi: ['--preflight'], manca: 'il numero del feedback' },
 };
