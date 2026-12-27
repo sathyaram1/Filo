@@ -12,6 +12,7 @@ import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.Archivio
 import red.filo.app.comune.archivio.comeSempre
+import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.Filo
 import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.TabellaDiRicerca
