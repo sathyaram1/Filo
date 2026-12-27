@@ -9,6 +9,7 @@
   const PROPRIETA_PASSWORD = global.SN_GUARDIANO_STATICO.PROPRIETA_PASSWORD;
   const PAROLA_CHIAVE = /^(?:password|passwd|pwd|pass|passphrase|passcode)$/i;
   const QUALIFICA_CHIAVE = /^(?:api|secret|private|access|auth|client|app|master|signing|encryption|license|licence|account|service|subscription|webhook|session)$/;
+  const QUALIFICA_IT = /^(?:api|segret[ae]|privat[ae]|accesso|licenza)$/;
   // Dopo la parola password il nome dice di quale si tratta («password_login», «PASSWORD_DB», «password2»), a meno che
   // una parola ne descriva una proprietà o un'impostazione («password_min_length», «password_encryption», #2695.15).
   const DESCRIVE_PASSWORD = new RegExp(`^(?:${PROPRIETA_PASSWORD}|label|rules?|policies|score|complexity|requirements?|length|len`
