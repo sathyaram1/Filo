@@ -76,7 +76,7 @@ class LaRigaTest {
 
         dette.value = listOf(proposta("ritiro 1", Ordine.PER_TE, tipo = "promemoria"), proposta("ritiro 2", Ordine.PER_TE, tipo = "promemoria"), proposta("ritiro 3", Ordine.PER_TE, tipo = "promemoria"))
         riga.mandaVia(aspetta("Testo di ritiro 1")!!)
-        assertEquals("un no solo non spegne niente", emptyList<CosaNelFilo>(), servizi.filo.cose)
+        assertEquals("un no solo non spegne niente", emptyList<CosaNelFilo>(), servizi.filo.flusso(5).first())
         riga.mandaVia(aspetta("Testo di ritiro 2")!!)
         aspetta(null)
         val nota = servizi.filo.eventi.single()
