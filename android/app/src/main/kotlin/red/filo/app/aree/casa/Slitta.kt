@@ -108,7 +108,8 @@ class Slitta(private val ambito: CoroutineScope, partenza: Int, private val alCa
             if (source == NestedScrollSource.UserInput && available.y != 0f && lato != 0) Offset(0f, muovi(available.y)) else Offset.Zero
 
         override suspend fun onPreFling(available: Velocity): Velocity {
-            if (!aMeta) return Velocity.Zero
+            // Portato col dito fino in fondo non è più a metà, ma non è nemmeno dove la navigazione lo crede.
+            if (!aMeta && posizione == lato.toFloat()) return Velocity.Zero.also { piano = 0 }
             lascia(available.y)
             return available
         }
