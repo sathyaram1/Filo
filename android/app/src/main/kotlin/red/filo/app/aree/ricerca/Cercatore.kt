@@ -117,6 +117,23 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         return Righe(c, esito, senzaPersone && esito.nomeIgnoto && esito.accesa == null)
     }
 
+    /** Chi ha troppe cose per la tabella le cerca da sé: il filo. Una lettera sola le troverebbe quasi tutte. */
+    private suspend fun chiediAlleFonti(testo: String): List<VoceDiRicerca> {
+        val nascoste = tabella.pronto.value?.abitudini?.nascoste.orEmpty()
+        val trovate = if (testo.trim().length < 2 || testo.length > TESTO_LUNGO) emptyList() else servizi.aree.fonti.flatMap { fonte ->
+            try {
+                fonte.cerca(testo)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("Ricerca", "Non cercato in ${fonte.nome}", e)
+                emptyList()
+            }
+        }.filter { it.id !in nascoste }
+        dalleFonti = testo to trovate
+        return trovate
+    }
+
     private fun ultime(pronto: Pronto) = pronto.voci.filter { it.id !in pronto.abitudini.nascoste }
         .mapNotNull { v -> pronto.abitudini.ultimaVolta(v)?.let { v to it } }.sortedByDescending { it.second }.take(ULTIME).map { it.first }
 
