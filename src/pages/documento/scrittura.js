@@ -187,17 +187,7 @@
           fuori([q.P]);
           return { q: { P: q.P, a: c.da + i + testo.length }, id: c.id };
         }
-        righe.forEach((riga, k) => {
-          if (k) {
-            const P2 = M.dividi(q.P, q.a);
-            if (P2) { foglio.sostituisci([q.P], [q.P, P2]); nati.push([q.P, P2]); q = { P: P2, a: 0 }; } else q = { P: q.P, a: q.a + 1 };
-          }
-          if (riga) {
-            const a = M.sostituisci(q.P, q.a, q.a, riga);
-            if (formato) M.formato(q.P, q.a, a, formato);
-            q = { P: q.P, a };
-          }
-        });
+        const { q, nati } = righeIn(da, righe, formato);
         fuori([...Ps.filter((P) => P.isConnected), q.P]);
         return { q, nati };
       }, { cursore: ricorda(s.A), unione, dopo: (x) => ricorda(x.q) });
