@@ -47,10 +47,12 @@ internal suspend fun Servizi.unisci(appoggio: File, lavoro: CoroutineContext, av
                 val quante = novita.perTabella.getValue(tabella).nuove
                 val colonne = colonne(tabella.nome)
                 val valori = colonne.joinToString { vera ->
-                    val punta = tabella.colonne.find { it.nome == vera.nome }?.puntaA
+                    val detta = tabella.colonne.find { it.nome == vera.nome }
+                    val punta = detta?.puntaA
                     when {
                         vera.nome == "id" -> "a.nuovo"
-                        punta != null -> "(SELECT nuovo FROM copia.abbinate WHERE tabella = '$punta' AND vecchio = f.`${vera.nome}`)"
+                        punta != null -> idNuovo(punta, "f.`${vera.nome}`")
+                        detta != null && detta.dentroPuntaA.isNotEmpty() -> conGliIdNuovi("f.`${vera.nome}`", detta.dentroPuntaA)
                         else -> "f.`${vera.nome}`"
                     }
                 }
