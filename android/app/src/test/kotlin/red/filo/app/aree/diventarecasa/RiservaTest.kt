@@ -48,6 +48,17 @@ class AppRotta : FiloApp() {
     }
 }
 
+/** Il telefono appena acceso: Filo è la casa e il codice non è ancora stato scritto. */
+class AppPrimaDelCodice : FiloApp() {
+    override val elenco: List<Area> get() = if (guasta) listOf(AreaRotta) else listOf(DiventareCasa)
+    var guasta = true
+
+    override fun attachBaseContext(base: Context) {
+        shadowOf(base.getSystemService(UserManager::class.java)).setUserUnlocked(false)
+        super.attachBaseContext(base)
+    }
+}
+
 @RunWith(AndroidJUnit4::class)
 class RiservaTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
