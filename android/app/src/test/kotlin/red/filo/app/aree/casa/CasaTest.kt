@@ -226,29 +226,16 @@ class CasaTest {
         assertEquals(false, schermo.activity.isFinishing)
     }
 
+    /** Che non si veda lo prova il telefono finto (CasaSulTelefonoTest): qui le immagini non si disegnano. */
     @Test
-    @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun `col filo o l'elenco aperti la casa sotto non si vede e non si tocca`() {
-        val dovEra = schermo.onNodeWithText("Telefono").fetchSemanticsNode().boundsInRoot
-        fun colori() = schermo.onRoot().captureToImage().toPixelMap().let { foto ->
-            (dovEra.left.toInt() until dovEra.right.toInt()).flatMap { x -> (dovEra.top.toInt() until dovEra.bottom.toInt()).map { y -> foto[x, y] } }.toSet()
-        }
-        assertTrue("in casa l'icona e il nome si vedono", colori().size > 1)
+    fun `col filo aperto un tocco dove stava un'app non la apre`() {
+        val dovEra = schermo.onNodeWithText("Telefono").fetchSemanticsNode().boundsInRoot.center
         schermo.runOnUiThread { servizi.navigazione.apri(Navigazione.FILO) }
         aspetta("Il filo di prova")
         schermo.waitForIdle()
-        assertEquals("sotto il filo, che lì è vuoto", 1, colori().size)
-        schermo.onRoot().performTouchInput { down(dovEra.center); up() }
+        schermo.onRoot().performTouchInput { down(dovEra); up() }
         schermo.waitForIdle()
         assertEquals(emptyList<String>(), telefono.chieste)
-        indietro()
-        nonSiVede("Il filo di prova")
-        // Con un'app sola, che sta in cima, sopra le quattro l'elenco è vuoto.
-        telefono.tutte.value = listOf(appFinta("Abaco"))
-        schermo.runOnUiThread { servizi.navigazione.apri(Navigazione.TUTTE_LE_APP) }
-        aspetta("Abaco")
-        schermo.waitForIdle()
-        assertEquals("sotto l'elenco", 1, colori().size)
     }
 
     @Test
