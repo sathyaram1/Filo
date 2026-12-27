@@ -59,15 +59,16 @@ class StatoDellaCasa(
         }
     }
 
-    fun schermoSpento() {
-        servizi.navigazione.allaBase()
-        quattro.schermoSpento()
-    }
+    private var vedevaLUso: Boolean? = null
 
     fun comparsa() {
         quattro.casaComparsa()
         riga.riguarda()
         usoDaChiedere.value = daChiedere()
+        // Il permesso si dà anche dal primo avvio e dalla pagina di Filo: la scelta dopo deve già tenerne conto.
+        val vede = uso.siVede
+        if (vede && vedevaLUso == false) servizi.ambito.launch { quattro.prepara() }
+        vedevaLUso = vede
     }
 
     fun apri(app: AppInstallata) = when (servizi.app.apri(app)) {
