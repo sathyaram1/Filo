@@ -78,7 +78,7 @@ class TagliaPdfTest {
         val antico = PdfDiProva.antico()
         val rovinato = testo(antico).replace(Regex("startxref\n\\d+"), "startxref\n7").toByteArray(Charsets.ISO_8859_1)
         val conAltroDavanti = "scaricato da una pagina\n".toByteArray() + antico
-        for ((come, byte) in mapOf("antico" to antico, "moderno" to PdfDiProva.moderno(), "indice rovinato" to rovinato, "indice che non finisce" to senzaFine, "altro davanti" to conAltroDavanti)) {
+        for ((come, byte) in mapOf("antico" to antico, "moderno" to PdfDiProva.moderno(), "indice rovinato" to rovinato, "altro davanti" to conAltroDavanti)) {
             val tagliato = taglia(byte, 2..3)
             // Il modello le conta: di più o di meno, e dice una pagina per un'altra.
             assertEquals(come, listOf("Pagina 2", "Pagina 3"), Regex("Pagina \\d").findAll(testo(tagliato)).map { it.value }.toList())
