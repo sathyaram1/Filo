@@ -167,7 +167,7 @@ private fun Salva(servizi: Servizi, poiCancella: Boolean, daUnAvviso: Boolean) {
 }
 
 @Composable
-private fun Rimetti(servizi: Servizi) {
+private fun Rimetti(servizi: Servizi, daUnAvviso: Boolean) {
     val lavori = servizi.lavoriSuiDati
     val ambito = rememberCoroutineScope()
     val stato by lavori.rimessa.collectAsState()
