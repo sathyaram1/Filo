@@ -277,12 +277,13 @@
     return righe.join('\n');
   }
   const DATI = Object.freeze(['titolo', 'autore', 'licenza', 'sito', 'file']);
-  // Le immagini per lo sfondo portano addosso chi sono: da qui passano al carosello. Il contrario lo fa `voceDi`.
-  const datiSfondo = (v) => ` data-sfondo="1"${DATI.map((k) => (v[k] ? ` data-voce-${k}="${esc(v[k])}"` : '')).join('')}`;
+  // Ogni immagine porta addosso chi è: da qui passa allo sfondo e al carosello. Il contrario lo fa `voceDi`.
+  const dati = (v) => (v.sfondo ? ' data-sfondo="1"' : '') + DATI.map((k) => (v[k] ? ` data-voce-${k}="${esc(v[k])}"` : '')).join('');
   function voceDi(img) {
     const src = srcSicuro(img && img.getAttribute('src'));
     if (!src) return null;
-    const out = { src, ...(img.dataset.generata ? { generata: true } : {}) };
+    const originale = web(img.dataset.originale);
+    const out = { src, ...(img.dataset.generata ? { generata: true } : {}), ...(img.dataset.sfondo ? { sfondo: true } : {}), ...(originale ? { originale } : {}) };
     for (const k of DATI) { const t = img.getAttribute(`data-voce-${k}`); if (t) out[k] = t; }
     return out;
   }
