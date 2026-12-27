@@ -16,6 +16,7 @@ import {
   PAUSA_MASSIMA_S, cartellaSdk, completaImpronte, improntaDelProgetto, leggiGradle, leggiTelefoni, leggiVersioni, pacchettiSdk, pausaDopo, perche, proveAndroid, senzaTelefono,
 } from '../../scripts/lib/android.mjs';
 
+const require = createRequire(import.meta.url);
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const leggi = (f) => readFileSync(join(ROOT, f), 'utf8');
 
