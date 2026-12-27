@@ -223,7 +223,7 @@ internal class Mosse(private val contesto: Context, private val davanti: Sguardo
         if (!zitto && Build.VERSION.SDK_INT < 33) avvisa("Copiato")
     }
 
-    fun avvisa(testo: String) = contesto.mainExecutor().execute { Toast.makeText(contesto, testo, Toast.LENGTH_LONG).show() }
+    fun avvisa(testo: String) = ContextCompat.getMainExecutor(contesto).execute { Toast.makeText(contesto, testo, Toast.LENGTH_LONG).show() }
 
     fun condividi(mossa: Mossa) {
         apri(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, mossa.copia ?: return), null))
