@@ -230,6 +230,10 @@
         if (novita.length) nonFidato = true;
         for (const n of novita) { const u = /https?:\/\/\S+$/.exec(n); if (u) linkNoti.add(chiaveLink(u[0])); }
         daFuori(novita.join('\n'), 'da quello che hanno trovato i compiti ricorrenti');
+      } else if (type === 'CERCA_FOTO') {
+        // Il nome di una foto può averlo scritto chi l'ha mandata, come quello di un documento trovato.
+        const nomi = (Array.isArray(out.immagini) ? out.immagini.filter(Boolean) : []).map((i) => testo(i.file) || testo(i.titolo));
+        if (nomi.length) { nonFidato = true; leggi({ da: 'dai nomi delle foto trovate' }, ...nomi); daFuori(nomi.join('\n'), 'dai nomi delle foto trovate'); }
       }
     }
     // Lo stesso tetto di calcolo per le letture una per una: restano le più recenti.
