@@ -115,7 +115,7 @@ class DalTelefonoTest {
             ShadowNotificationListenerService.getRebindRequestCount() - prima
         }
         assertEquals("senza permesso non c'è niente da chiedere", 0, battito())
-        Settings.Secure.putString(app.contentResolver, "enabled_notification_listeners", ComponentName(app, ServizioAscolto::class.java).flattenToString())
+        permesso(ComponentName(app, ServizioAscolto::class.java).flattenToString())
         assertEquals("Android ha chiuso Filo e non l'ha più richiamato", 1, battito())
         servizio.onListenerConnected()
         assertEquals("agganciato", 0, battito())
