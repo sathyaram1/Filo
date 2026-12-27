@@ -5,6 +5,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { home, modelloFinto, chiedi } from './helpers/chatFinta.mjs';
 import { homeIntera } from './helpers/tastiHome.mjs';
 import { menuDi, davanti } from './helpers/menuContestuale.mjs';
