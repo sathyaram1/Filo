@@ -844,7 +844,8 @@ function preparaLibro() {
   const dir = join(radice, 'libro');
   mkdirSync(join(dir, 'capitoli'), { recursive: true });
   mkdirSync(join(dir, '.privata'), { recursive: true });
-  writeFileSync(join(dir, 'lettera.docx'), 'PK finto');
+  writeFileSync(join(dir, 'spese.xlsx'), 'PK finto');
+  writeFileSync(join(dir, 'lettera.docx'), docx(['Gentile signora']));
   writeFileSync(join(dir, '.privata', 'conti.docx'), 'PK finto');
   writeFileSync(join(radice, 'fuori.html'), '<!doctype html><title>Fuori</title>');
   for (const n of [1, 2]) {
