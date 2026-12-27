@@ -12,7 +12,11 @@ const PAGINE = {
   radice: (foto) => `<style>html:has(input[value^="se"]){background:url(${foto('radice')})}</style><body><input type="hidden" value="segreto"><p>testo</p><img src="${foto('img')}">`,
   corpo: (foto) => `<body style="background:url(${foto('corpo')})"><p>testo</p>`,
   'pagina senza testo': (foto) => `<body><div style="width:50px;height:50px;background:url(${foto('interno')})"></div>`,
-  'parti nascoste': (foto) => `<body><div style="display:none;background:url(${foto('nascosto')})"><div style="background:url(${foto('figlio')})"></div></div>`,
+  // Parti di cui Chromium non calcola lo stile: chiederlo farebbe partire lo sfondo.
+  'parti nascoste': (foto) => `<body><div style="display:none;background:url(${foto('nascosto')})"><div style="background:url(${foto('figlio')})"></div></div>
+    <details><div style="width:50px;height:50px;background:url(${foto('chiuso')})"></div></details><p>testo</p>`,
+  'parte lontana': (foto) => `<style>*{visibility:hidden}footer{margin-top:4000px;content-visibility:auto}body:has(input[value^="se"]) footer p{background:url(${foto('lontano')})}</style>
+    <body><h1>Il tuo conto</h1><input type="hidden" value="segreto"><footer><p>Contatti</p></footer>`,
   'sfondo messo dopo': (foto) => `<body><div style="width:50px;height:50px"></div><script>let n = 0; const i = setInterval(() => {
     document.querySelector('div').style.background = 'url(${foto('dopo')}-' + n + ')'; if (++n > 20) clearInterval(i); }, 37)</script>`,
   'riquadro scritto dalla pagina': (foto) => `<body><iframe></iframe><script>document.querySelector('iframe').contentDocument.body.innerHTML = '<div style="width:50px;height:50px;background:url(${foto('scritto')})"></div>'</script>`,
