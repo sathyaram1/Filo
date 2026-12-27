@@ -74,6 +74,7 @@ const certezzaDi = (r, s = leggi(), oggi = '') => C().certezza(r, validi(r.verde
 
 function cancella() {
   stato = vuoto();
+  chiuso = false;
   fs.rmSync(file(), { force: true });
   Disco.togliTemporanei(file()).catch(() => {});
 }
