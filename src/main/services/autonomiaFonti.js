@@ -410,14 +410,16 @@ async function executeFiloAction(action, opzioni = {}) {
   // Da dove viene il file si chiede prima: rinominato, non ha più il percorso chiesto.
   let delFile;
   try { delFile = require('./accaduti').provenienzaDelFile(globalThis.SN_FILO_ACCADUTI.parametriAzione(action)); } catch (_) {}
-  const res = await Registro.con({ via, raccolti, segnoAzione, ...(chatNelFilo ? { chat: chatNelFilo } : {}) }, () => eseguiAzioneFilo(action, opzioni));
+  // `ricorrente`: un giro di un compito ricorrente (#3452), che nel filo lascia solo quello che ha trovato.
+  const ricorrente = opzioni.ricorrente === true;
+  const res = await Registro.con({ via, raccolti, segnoAzione, ricorrente, ...(chatNelFilo ? { chat: chatNelFilo } : {}) }, () => eseguiAzioneFilo(action, opzioni));
   // Un «annulla» o Ctrl/Cmd+Z subito dopo disfa quest'azione: i contatori la ricordano coi suoi cambi (#1461).
   if (res && res.executed) contaSe('azioneDiFilo', String((action && action.type) || '').toUpperCase(), raccolti.map((v) => v.id));
   const finale = raccolti.length && res && typeof res === 'object' ? { ...res, cambi: raccolti } : res;
   // Nel registro il clic sulla conferma è dell'utente, e la proposta della segnalazione automatica non è
   // dell'assistente (#2371): `nelFilo` cambia solo chi la riga nomina, non la strada dell'azione.
   const viaNelFilo = opzioni.nelFilo === 'conferma' || opzioni.nelFilo === 'segnalazione' ? opzioni.nelFilo : via;
-  if (!segnoAzione.scritta) azioneNelFilo(action, finale, { via: viaNelFilo, chatId: chatNelFilo, incognito: require('../shim/storage').inIncognito(), delFile });
+  if (!segnoAzione.scritta && !ricorrente) azioneNelFilo(action, finale, { via: viaNelFilo, chatId: chatNelFilo, incognito: require('../shim/storage').inIncognito(), delFile });
   return finale;
 }
 

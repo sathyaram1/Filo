@@ -6,7 +6,7 @@ const { soloFilo } = require('./origine');
 module.exports = function register(on, ctx) {
   const { MSG } = ctx;
   const Riflessione = require('../riflessione');
-  Riflessione.imposta({ annuncia: (ids) => ctx.broadcastToFiloPages({ type: MSG.CAMBI_AGGIORNATI, ids }) });
+  Riflessione.imposta({ annuncia: (ids, altro) => ctx.broadcastToFiloPages({ type: MSG.CAMBI_AGGIORNATI, ids, ...altro }) });
 
   on(MSG.FILO_BARRA, soloFilo(async (msg) => {
     await require('../accaduti').barra({ testo: msg.testo, dove: msg.dove, risultati: msg.risultati, chat: msg.chat });

@@ -139,6 +139,12 @@ function costanti() {
   if (!globalThis.SN_CONST) require('../../shared/constants.js');
   return globalThis.SN_CONST;
 }
+function compitiRicorrenti() {
+  costanti();
+  if (!globalThis.SN_URL_NAV) require('../../shared/urlNav.js');
+  if (!globalThis.SN_COMPITI_RICORRENTI) require('../../shared/compitiRicorrenti.js');
+  return globalThis.SN_COMPITI_RICORRENTI;
+}
 function guardiano() {
   if (!globalThis.SN_GUARDIANO_STATICO) require('../../shared/guardianoStatico.js');
   return globalThis.SN_GUARDIANO_STATICO;
@@ -593,6 +599,7 @@ const REGOLE_IMPORT = {
   FILO_DASHBOARD_CACHE: 'stato',
   // #533 — cosa potevano fare le richieste di QUESTO profilo: un backup non lo riscrive.
   FILO_COMPITI: 'stato',
+  FILO_RICORRENTI: 'ricorrenti',
   FILO_NOTES: 'contenuto',
   FILO_TIMERS: 'sveglie',
   FILO_NOTIFICATIONS: 'stato',
@@ -778,6 +785,7 @@ function mergeImportedData(current, imported, opzioni = {}) {
     let next;
     if (regola === 'spesa') next = piuAlto(cur[k], imp[k]);
     else if (regola === 'sveglie') next = unisciSveglie(cur[k], imp[k], opzioni.prossimaSveglia, adesso);
+    else if (regola === 'ricorrenti') next = compitiRicorrenti().conBackup(cur[k], imp[k]);
     else if (unisci[regola]) {
       if (!Array.isArray(imp[k])) { stats.unchanged++; continue; }
       const r = unisci[regola](cur[k], imp[k], tetti[regola]);
