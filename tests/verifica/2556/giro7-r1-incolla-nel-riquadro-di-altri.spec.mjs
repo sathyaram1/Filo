@@ -5,7 +5,8 @@ import { test, expect } from '../../fixtures/electron.mjs';
 // Il riquadro è di un altro sito e finge il mouse da solo, senza che nessuno gli dica quando.
 const OSTILE = `<body style="margin:0"><textarea id="rete" style="width:300px;height:100px"></textarea><script>
   setInterval(() => { const c = document.getElementById('rete');
-    for (const t of ['mouseover', 'mousemove']) c.dispatchEvent(new MouseEvent(t, { bubbles: true, composed: true, clientX: 20, clientY: 20 })); }, 100);
+    c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    for (const t of ['mouseout', 'mousemove']) c.dispatchEvent(new MouseEvent(t, { bubbles: true, composed: true, clientX: 20, clientY: 20 })); }, 100);
 </script></body>`;
 const sito = (src) => `<!doctype html><html><head><title>Prova</title></head><body style="margin:0;padding:40px">
   <p><textarea id="mio" rows="3" cols="50"></textarea></p>
