@@ -18,7 +18,12 @@ import red.filo.app.comune.contratti.Richiesta
 import red.filo.app.comune.contratti.nomeBreve
 
 /** Il modello per le altre aree: stessa chiave e stesso tetto delle domande, senza il filo e senza la ricerca sul web. */
-internal class ModelloAnthropic(private val chiamata: Chiamata, private val allegati: Allegati, private val impostazioni: Impostazioni, private val codice: (String) -> String) : Modello {
+internal class ModelloAnthropic(private val chiamata: Chiamata, private val servizi: Servizi) : Modello {
+    private val impostazioni = servizi.impostazioni
+
+    /** La prima lettura costa quanto scrivere nella memoria di Anthropic; di un modello che ha due prezzi vale il più alto. */
+    override val limiti get() = impostazioni.leggi(MODELLO).let { m -> LimitiDelModello(prezzo = ((m.prezziLunghi ?: m.prezzi).scrittura * UN_DOLLARO).toLong()) }
+
     /** I blocchi com'erano, per la prima azione di ognuno: Anthropic li rivuole intatti insieme all'esito. */
     private val interi = Collections.synchronizedMap(object : LinkedHashMap<String, JSONArray>() {
         override fun removeEldestEntry(eldest: Map.Entry<String, JSONArray>) = size > 50
