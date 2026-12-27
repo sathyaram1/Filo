@@ -21,7 +21,9 @@ data class Richiesta(val forte: Boolean, val frase: String, val tasto: String, v
 internal class Pesato(val peso: Peso, val richiesta: Richiesta? = null, val perche: String? = null, val verbo: Verbo? = null)
 
 /** Il peso lo decide il codice guardando l'elemento: chi chiede il gesto non lo sceglie e non può dire «già confermato». */
-internal class Bilancia(private val regole: Regole, private val pulisci: (String) -> String) {
+internal class Bilancia(private val regole: Regole, private val velo: Velo) {
+    private fun pulisci(testo: String) = velo.su(testo)
+
     fun pesa(gesto: Gesto, l: Letto?, dove: Lettura): Pesato = when (gesto) {
         is Gesto.Scorri -> Pesato(Peso.PARTE)
         Gesto.Indietro -> indietro(dove)
