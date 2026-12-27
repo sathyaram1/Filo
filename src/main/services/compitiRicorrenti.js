@@ -383,6 +383,7 @@ function corri(quale, { segnale = null, chiesto = false, giorno = null } = {}) {
 function perche(e, compito) {
   if (e instanceof Interrotto) return { esito: 'interrotto', error: '' };
   if (globalThis.SN_WALLET.isOutOfCredits(e)) return { esito: 'crediti', error: 'I crediti sono finiti' };
+  if (e && e.code === 'DATI_ILLEGGIBILI') return { esito: 'errore', error: 'Non sono riuscito a leggere i dati che mi hai dato' };
   const config = Riflessione().CONFIG.has(e && e.code);
   // Il messaggio di un errore di rete può ripetere la richiesta: del cerca bonus si scrive solo il codice.
   console.warn(`[Filo] compito ricorrente:`, compito.tipo === C().BONUS ? (e && (e.code || e.name)) : (e?.message || e));
