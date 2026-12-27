@@ -61,6 +61,7 @@ private const val PACCHETTO = "identificativo dell'app, lo stesso in notifiche e
 
 internal const val NOTIFICHE = "notifiche"
 internal const val EVENTI = "eventi"
+internal const val FRASI = "frasi_in_attesa"
 
 /** Chi è puntato da un'altra tabella sta prima di lei: al rientro i suoi id nuovi servono già. */
 internal val TABELLE: List<Tabella> = listOf(
