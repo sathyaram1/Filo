@@ -95,7 +95,7 @@
     COMPITO_RICORRENTE: (a) => {
       const o = a._output || {};
       const verbo = { crea: 'Compito ricorrente ', modifica: 'Compito cambiato ', sospendi: 'Compito sospeso ', riprendi: 'Compito ripreso ', elimina: 'Compito eliminato ', rimetti: 'Compito rimesso ', lancia: 'Compito lanciato ' }[a.operazione];
-      if (!verbo) return { icon: '🔁', text: 'Letti i compiti ricorrenti' };
+      if (!verbo) return { text: 'Letti i compiti ricorrenti' };
       return aPezzi('🔁', [verbo, fra(o.titolo || a.titolo || a.etichetta), ...(o.cadenza && (a.operazione === 'crea' || a.operazione === 'modifica') ? [' · ', o.cadenza] : [])], { title: pulito(o.testo) });
     },
     // Il main descrive cosa ha tolto o spostato («Sveglia “lezione” 07:55»):
