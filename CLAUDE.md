@@ -1,7 +1,5 @@
 # Istruzioni per Claude Code
 
-Valgono per ogni agente che lavora su Filo.
-
 - **Sessione locale** (owner + Claude in chat): leggi anche **`../LOCAL.md`**, fuori dal repo, che è pubblico.
 - **Routine cloud**: il ruolo ti arriva da solo, non cercarne altre istruzioni.
 
