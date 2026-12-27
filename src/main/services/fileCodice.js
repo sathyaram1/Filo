@@ -249,4 +249,4 @@ function fileDaArgv(argv, { sviluppo = !!process.defaultApp } = {}) {
   return out;
 }
 
-module.exports = { CHIAVE, URL_VISTA, MAX_ELENCO, urlDi, registra, leggi, scrivi, stato, elenco, togli, rimetti, percorsoDi, frase, apriInSchede, scegli, fileDaArgv };
+module.exports = { CHIAVE, URL_VISTA, MAX_ELENCO, urlDi, registra, leggi, scrivi, originale, versione, dimentica, salvaCopia, stato, elenco, togli, rimetti, percorsoDi, frase, apriInSchede, scegli, fileDaArgv };
