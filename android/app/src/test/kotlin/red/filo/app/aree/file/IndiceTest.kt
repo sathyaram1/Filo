@@ -83,7 +83,8 @@ class IndiceTest {
         val fatti = mapOf(
             "anello.pdf" to fattura.replace("/Kids[3 0 R]", "/Kids[2 0 R 2 0 R 2 0 R 3 0 R]"),
             "moduli.pdf" to fattura.replace("/Resources<<", "/Resources<</XObject<</M 9 0 R>>").replace("BT ", "$inTondo BT ") + "9 0 obj\n<</Subtype/Form>>\nstream\n$inTondo\nendstream\nendobj\n",
-            "testate.html" to "<head ".repeat(87_000) + "<p>Fattura del <b>fab</b>bro",
+            "testate.html" to "<head ".repeat(87_000) + "<p>Fattura del <b>fab</b>bro</p>",
+            "normale.html" to "<html><head><title>No</title></head><style>p{}</STYLE><p>Fattura&nbsp;del <span id=a>fab</span>bro</p>",
             "minori.html" to "Fattura del fabbro " + "<".repeat(500_000),
         )
         for ((nome, scritto) in fatti) {
