@@ -130,8 +130,8 @@
             const dopo = num(e, 'w:after');
             if (pa != null) o.sopra = pa;
             if (dopo != null) o.sotto = dopo;
-            if (acceso({ getAttribute: () => attr(e, 'w:beforeAutospacing') }) && attr(e, 'w:beforeAutospacing')) o.sopra = 280;
-            if (attr(e, 'w:afterAutospacing') === '1') o.sotto = 280;
+            if (/^(1|true|on)$/.test(attr(e, 'w:beforeAutospacing') || '')) o.sopra = 280;
+            if (/^(1|true|on)$/.test(attr(e, 'w:afterAutospacing') || '')) o.sotto = 280;
             const l = num(e, 'w:line');
             if (l != null) { o.riga = l; o.regola = attr(e, 'w:lineRule') || 'auto'; }
             break;
