@@ -171,8 +171,8 @@
       const formato = ammesso && (tipo !== 'image/png' || !jpg) ? '' : jpg ? 'image/jpeg' : l.formati[0];
       const nomeF = formato ? M().FORMATI.find((f) => f.id === formato).nome : '';
       const voluto = M().esci(a, { ...(l.maxByte ? { maxByte: l.maxByte } : {}), ...(formato ? { formato } : {}) });
-      if (M().uguali(voluto, a)) return (st.ultimoLimite = null);
-      return (st.ultimoLimite = {
+      if (M().uguali(voluto, a)) return null;
+      return {
         id: 'limite', chiave: 'proponiLimite', passo: 'Peso e formato', stato: voluto, dove: `Lo chiede ${l.host}`,
         nome: !l.maxByte ? `Passa a ${nomeF}` : formato && formato !== tipo ? `${nomeF} sotto i ${quanto(l.maxByte)}` : `Riduci a ${quanto(l.maxByte)}`,
       });
