@@ -557,7 +557,7 @@ async function spesa() {
     // Il costo al mese di ogni cadenza: la media di quel compito, o la stima dal listino; un trattino se il prezzo non si sa.
     cadenze: (c) => {
       const usd = C().costoGiro(c, passi[c.tipo] ? passi[c.tipo] + ricerche / C().PASSI : 0);
-      return Object.entries(C().CADENZE).map(([k, v]) => ({ id: k, nome: v.nome, costo: (usd && S.alMese(con(usd), v.alMese)) || '—' }));
+      return Object.entries(C().CADENZE).map(([k, v]) => ({ id: k, nome: v.nome, costo: (usd && S.alMese({ ok: true, usd }, v.alMese)) || '—' }));
     },
   };
 }
