@@ -9,7 +9,9 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 require(join(ROOT, 'src', 'shared', 'fotoModifiche.js'));
+require(join(ROOT, 'src', 'shared', 'fotoDisegno.js'));
 const F = globalThis.SN_FOTO_MODIFICHE;
+const D = globalThis.SN_FOTO_DISEGNO;
 
 const quasi = (a, b) => Math.abs(a - b) < 1e-3;
 const stessoRett = (a, b) => ['x', 'y', 'w', 'h'].every((k) => quasi(a[k], b[k]));
