@@ -74,7 +74,7 @@
   function situazione({ foto, stato: s, dati = [], limite = null, peso = 0 }) {
     const [w, h] = [foto.bitmap.width, foto.bitmap.height];
     const a = M().areaRitaglio(w, h, s);
-    const righe = [`Misure: ${a.w} × ${a.h} pixel${s.ritaglio ? `, ritagliata da ${w} × ${h}` : ''}. Formato: ${M().tipoUscita(foto.tipo, s).split('/')[1]}${peso ? `, ${(peso / 1e6).toFixed(2)} MB` : ''}.`];
+    const righe = [`Misure: ${a.w} × ${a.h} pixel${s.ritaglio ? `, ritagliata da ${w} × ${h}` : ''}. Formato: ${M().tipoUscita(foto.tipo, s).split('/')[1]}${peso ? `, ${Math.round(peso / 1e4) / 100} MB` : ''}.`];
     if (limite && (limite.maxByte || limite.formati.length)) {
       righe.push(`La pagina aperta di ${limite.host} chiede${limite.maxByte ? ` file fino a ${limite.maxByte / 1e6} MB` : ''}${limite.formati.length ? ` in ${limite.formati.map((f) => f.split('/')[1]).join(', ')}` : ''}.`);
     }
