@@ -92,10 +92,11 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
             permesso.componente?.let(componenti::accendi)
             if (dato(permesso)) return@withLock StatoPermesso.DATO
             val giaChiesto = stato(permesso) == StatoPermesso.NEGATO
-            val nome = permesso.diAndroid()
+            val nomi = permesso.diAndroid()
+            val nome = nomi.firstOrNull()
             if (nome != null) {
                 val spiega = finestra?.attivita?.shouldShowRequestPermissionRationale(nome) == true
-                aspetta { it.permesso.launch(nome) }
+                aspetta { it.permesso.launch(nomi.toTypedArray()) }
                 // Dopo due no Android non mostra più niente e risponde subito: resta la pagina dell'app.
                 val muto = giaChiesto && !spiega && finestra?.attivita?.shouldShowRequestPermissionRationale(nome) == false
                 if (!dato(permesso) && muto) apri(listOf(paginaDiFilo()), "Apri Autorizzazioni e accendi ciò che serve")
