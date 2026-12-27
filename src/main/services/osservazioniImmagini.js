@@ -1,6 +1,6 @@
 // Cosa torna al modello della chat dopo un'azione sulle immagini (#2272, #3498): gli id sono di Filo; titoli, siti e nomi
 // dei file li ha scritti qualcun altro e stanno nella busta. Le componeva osservazioniPerModello.js, che le chiama ancora.
-// Prove: tests/unit/immaginiDelleRisposte.test.mjs, tests/unit/sfondoAParole.test.mjs.
+// Prove: tests/unit/immaginiDelleRisposte.test.mjs, tests/sfondo-a-parole.spec.mjs.
 
 'use strict';
 
