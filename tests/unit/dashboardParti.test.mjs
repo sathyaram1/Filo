@@ -79,24 +79,20 @@ test('ogni parte della home è fra gli <script> della pagina, prima di dashboard
 
 test('una parte si carica senza toccare il DOM e registra il suo SN_DASH_*', () => {
   for (const f of parti) {
-    // Un contesto SENZA document e SENZA window: se il modulo tocca il DOM
-    // mentre si carica, qui esplode. È tutto il punto del controllo.
-    const sandbox = {
-      SN_MSG: { MSG: new Proxy({}, { get: (_, k) => String(k) }) },
-      SN_CONST: { STORAGE_KEYS: new Proxy({}, { get: (_, k) => String(k) }) },
-      SN_ONBOARDING: { RESUME_NOTE: '' },
-      SN_RIGHE_ATTIVITA: {},
-    };
-    sandbox.self = sandbox;
-    vm.createContext(sandbox);
+    let r = null;
     assert.doesNotThrow(
-      () => vm.runInContext(readFileSync(join(DIR, f), 'utf8'), sandbox, { filename: f }),
+      () => { r = carica(f); },
       `${f} non si carica in un contesto senza DOM: al caricamento un modulo registra e basta, `
       + 'il DOM lo tocca dentro init()',
     );
-    const nuovi = Object.keys(sandbox).filter((k) => k.startsWith('SN_DASH_'));
+    const { sandbox, nuovi } = r;
     assert.equal(nuovi.length, 1, `${f} deve registrare esattamente un globale SN_DASH_*, ne ha ${nuovi.length}`);
     const mod = sandbox[nuovi[0]];
+    // Un pezzo delle attività che non riceve niente dalla home non ha init.
+    if (PEZZI.includes(f) && !mod.init) {
+      assert.doesNotMatch(readFileSync(join(DIR, f), 'utf8'), /\bdeps\b|\bsend\b/, `${f} usa una dipendenza della home senza riceverla`);
+      continue;
+    }
     assert.equal(typeof mod.init, 'function',
       `${nuovi[0]} non espone init(deps): è così che riceve le sue dipendenze dalla home`);
   }
