@@ -236,7 +236,7 @@ test('se era voluta, quello che aspettava parte quando compare', async ({ app, s
   const page = await openTab(testServer.html(PULSANTE(meta), { pubblico: true }));
   await page.click('#b');
   await inGiudizio(app);
-  await expect.poll(async () => (await inQuarantena(app)).length, { timeout: 8000, message: 'il file aspetta' }).toBe(1);
+  await fermi(app, 1);
   expect(await scaricati(shell)).toBe(0);
   expect((await stato(app)).nascosteViste).toBe(0);
   await rispondi(app);
