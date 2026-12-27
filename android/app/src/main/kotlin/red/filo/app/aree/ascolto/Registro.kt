@@ -197,6 +197,7 @@ class Registro(
         seguiIlFilo()
         chiudiBuco()
         vivo = adesso()
+        guardaDiNuovo()
         val lette = tendina.orEmpty().mapNotNull { runCatching(it).getOrNull() }
         for ((a, apri) in lette.sortedBy { it.first.riepilogo }) scrivi(a, apri)
         if (tendina != null && lette.size == tendina.size) {
