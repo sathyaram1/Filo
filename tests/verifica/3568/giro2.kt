@@ -26,6 +26,7 @@ import red.filo.app.comune.Area
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Schermata
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.archivio.RigaScelta
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.finti.CasaFinta
 
