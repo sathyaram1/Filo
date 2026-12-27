@@ -1582,7 +1582,7 @@
         if (res?.ok) Popup.showToast(I18n.t(audio ? 'toast_audio_saved' : 'toast_video_saved'));
         else if (!res?.cancelled) Popup.toastErrore(failToast);
       }
-      return { ok: !!res?.ok, annullato: !!res?.cancelled, percorso: res?.path || '' };
+      return { ok: !!res?.ok, annullato: !!res?.cancelled, percorso: res?.path || '', annunciato: !!res?.annunciato };
     } catch (_) {
       Popup.toastErrore(failToast);
       return { ok: false };
