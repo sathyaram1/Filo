@@ -226,7 +226,7 @@ private val SCHEMA_SICURO = Regex("^(?:https?|mailto):", RegexOption.IGNORE_CASE
 /** In quest'ordine: codice, spiegazione, spiegazione che sta ancora arrivando, link col titolo, indirizzo nudo, grassetto, enfasi. */
 private val SEGNI = Regex(
     listOf(
-        """`([^`\n]+)`""",
+        """(?:```(?=[^`\n]+```)|`)([^`\n]+)(?:```|`)""",
         """\{\{([^{}|\n]+)\|((?:[^{}\n]++|\{\{[^{}\n]*\}\}|\{[^{}\n]*\})++)\}\}""",
         """\{\{([^{}|\n]+)\|[^\n]*$""",
         """\[([^\[\]\n]+)\]\(((?:[^()\s]++|\([^()\s]*\))++)\)""",
