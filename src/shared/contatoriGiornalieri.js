@@ -1769,6 +1769,7 @@
       case 'riaperte': return [o.chiusaDa, fasciaIn(ETA_RIAPERTA, o.etaMs)];
       case 'home': return [o.esito];
       case 'suggerimenti': return [tipoSuggerimento(o.tipo), posizioneSuggerimento(o.posizione), fasciaEtaNd(ETA_HOME, o.etaMs)];
+      case 'compiti': return o.cosa === 'mostrati' ? [o.cosa, o.tipo, fasciaIn(FASCE_MOSTRATI, quanti(o.quanti))] : [o.cosa, o.tipo];
       default: return null;
     }
   }
