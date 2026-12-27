@@ -517,9 +517,10 @@ async function conTavily() {
 }
 async function perPagina() {
   const s = await spesa();
+  const daSolo = await acceso();
   const vista = (c) => {
     const bonus = c.tipo === C().BONUS;
-    const g = inCorso.get(c.id);
+    const g = inCorso.get(c.id) || (bonus && confronto && confronto.parte ? confronto : null);
     const { risultati: _r, prima, mediaUsd: _m, mediaN: _n, tentativi: _t, ...x } = c;
     const d = bonus ? Bonus.leggi() : null;
     return {
