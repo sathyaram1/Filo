@@ -150,6 +150,8 @@
       cercaDati: () => (lettore.proposte ? lettore.proposte.cercaDati() : null),
     });
 
+    if (!opts.chiudi) colonna.accendi(true);
+
     // `src` è l'originale: quello che si vede può essere la versione modificata. `chiave` riconosce la stessa foto riaperta;
     // il resto va alla sessione com'è (storia, conserva, uscita).
     function apri({ src, nome = '', chiave = '', ...altro }) {
