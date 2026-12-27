@@ -132,7 +132,7 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
             if (foto != null && foto in allegati) add(nonLetta(foto))
             if (spento != null) add(rimetti(spento))
             if (permesso != null) richiesta(permesso.first, permesso.second)?.let(::add)
-            if (!maiLetto) dalleSchermate()?.let(::add)
+            if (giaLetto) dalleSchermate()?.let(::add)
         }
     }
 
