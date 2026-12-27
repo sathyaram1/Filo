@@ -20,6 +20,17 @@ import red.filo.app.finti.ServiziFinti
 /** Le stesse prove per il filo vero e per quello finto: se divergono, chi prova col finto si sbaglia. */
 abstract class FiloTest {
     protected val luce = AzioneFinta()
+    private var disfatte = 0
+
+    /** Per disfarla ci vuole un po', come per quelle vere: è lì in mezzo che arriva il secondo tocco. */
+    private val lenta = object : Azione by AzioneFinta("azione_lenta") {
+        override suspend fun annulla(ricevuta: String): Boolean {
+            delay(50)
+            disfatte++
+            return true
+        }
+    }
+    protected val azioni = listOf(luce, lenta)
     private var ora = 1_000L
     protected fun adesso() = ora++
 
