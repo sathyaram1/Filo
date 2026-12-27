@@ -190,8 +190,24 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
 /** Dove sta il piano che copre la casa: sotto lo schermo se è l'elenco, sopra se è il filo. */
 private fun scostamento(slitta: Slitta) = slitta.posizione.let { if (it >= 0) (1 - it) * slitta.altezza else -(1 + it) * slitta.altezza }
 
+/**
+ * Della casa si vede solo ciò che il piano non ha ancora coperto. Il piano ha lo sfondo sotto la casa, perché arrivi fino ai
+ * bordi senza passare sopra la barra: senza questo taglio le app e la riga si vedrebbero fra le sue voci.
+ */
+private fun Modifier.finoAlPiano(slitta: Slitta, bordi: WindowInsets) = drawWithContent {
+    val inizio = bordi.getTop(this)
+    val posizione = slitta.posizione
+    if (posizione == 0f) return@drawWithContent drawContent()
+    val sopra = if (posizione < 0) -posizione * slitta.altezza - inizio else 0f
+    val sotto = if (posizione > 0) (1 - posizione) * slitta.altezza - inizio else size.height
+    if (sotto > sopra) clipRect(top = sopra, bottom = sotto) { this@drawWithContent.drawContent() }
+}
+
+/** Il dito su un piano non arriva alla casa che c'è sotto, neanche dove il piano è vuoto. */
+private fun Modifier.copreIlTocco() = pointerInput(Unit) {}
+
 @Composable
-private fun InCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, slitta: Slitta, colFilo: Boolean, volte: Int) {
+private fun InCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, slitta: Slitta, colFilo: Boolean, volte: Int, modifier: Modifier) {
     val navigazione = casa.servizi.navigazione
     val vibra = LocalHapticFeedback.current
     val pagina = remember { casa.haSchermata(Navigazione.PAGINA_DI_FILO) }
