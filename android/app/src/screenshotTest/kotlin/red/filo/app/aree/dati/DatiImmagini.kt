@@ -20,7 +20,7 @@ private val Pieno = Contenuto(
 private fun copia(trovata: Boolean) = UltimaCopia(il(2025, 12, 1), "Filo 2025-12-01 21.14.zip", Uri.EMPTY, 112_140, "vecchia", trovata)
 
 @Composable
-private fun Schermo(cosa: @Composable () -> Unit) = AmbienteFilo(remember { Bozza() }, cosa)
+private fun Schermo(cosa: @Composable () -> Unit) = AmbienteFilo(remember { Bozza() }, contenuto = cosa)
 
 @Composable
 private fun Salva(contenuto: Contenuto?, stato: Salvataggio) = Schermo { PaginaSalva(contenuto, stato, {}, {}, {}, {}, {}) }
