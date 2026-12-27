@@ -98,8 +98,7 @@ class StatoDellaCasa(
 
     /** Lasciata col dito su un posto. Sul suo non è uno spostamento: ha cambiato idea. */
     fun lasciata(app: AppInstallata, posto: Int) {
-        if (quattro.appAdesso()[posto]?.chiave != app.chiave) fai { tieni(app, posto) }
-        servizi.navigazione.allaBase()
+        if (quattro.appAdesso()[posto]?.chiave != app.chiave) fai { tieni(app, posto) } else servizi.navigazione.allaBase()
     }
 
     /** [posto]: dov'è fra le quattro, se c'è. [inCasa]: il menu è quello dell'icona in casa, non della riga nell'elenco. */
