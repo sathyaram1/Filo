@@ -164,11 +164,10 @@ private fun daRtf(testo: String, freno: Freno): String {
             }
             '}' -> { if (aperte == muto) muto = -1; aperte--; i++ }
             '\\' -> {
-                val m = COMANDO.matchAt(testo, i)
-                if (m == null) { i++; continue }
-                i = m.range.last + 1
+                if (!comando.find(i) || comando.start() != i) { i++; continue }
+                i = comando.end()
                 if (muto >= 0) continue
-                val (unicode, byte, parola, segno) = m.destructured
+                val (unicode, byte, parola, segno) = List(4) { comando.group(it + 1).orEmpty() }
                 when {
                     unicode.isNotEmpty() -> sb.append(unicode.toIntOrNull()?.toChar() ?: ' ')
                     byte.isNotEmpty() -> sb.append(String(byteArrayOf(byte.toInt(16).toByte()), DI_WINDOWS))
