@@ -63,6 +63,19 @@ Le cose che non si vedono dal codice:
   cosa è la cosa premuta, e la stessa risposta la rende trascinabile sulla barra.
 - **La barra è una per tutta l'app** (`servizi.bozza`), dovunque la si disegni. Ciò che
   c'è scritto si salva a ogni lettera, da sé.
+- **Chi porta altrove svuota la barra**: aprire una cosa trovata scrivendo chiama
+  `bozza.prendi()`. Lasciarla a metà chiama `mettiDaParte()`, e la frase si ritrova in
+  `bozza.lasciate`.
+- **Un'app si apre con `servizi.app.apri(...)`**, mai con un Intent proprio: è da lì che la
+  casa impara quali mettere fra le quattro.
+- **Il filo e «Tutte le app» sono lati della casa**: seguono il dito, quindi li disegna lei.
+  Si aprono per nome come le altre schermate. Il filo lo riempie la sua area, con una
+  schermata che si chiama `Navigazione.FILO`.
+- **Dopo una domanda la casa apre il filo da sé**: chi porta `domande` non naviga.
+- **Una schermata che lascia vedere lo sfondo** lo dice con `sfondoDelTelefono`: i colori
+  del testo li sceglie la chiarezza della foto, non il tema.
+- **Un passo del primo avvio è una `Proposta` col suo `passo`**: la riga li mette in ordine
+  da quello, e un rifiuto vale per quel passo.
 - **`impostazioni.scrivi` dà il valore rimasto.** Un numero oltre i limiti si ferma al
   limite: se è diverso da quello chiesto, va detto all'utente.
 - **Dimenticare una parola vuole la sua origine.** Annullare quella del modello non toglie
