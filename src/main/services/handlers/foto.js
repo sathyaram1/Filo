@@ -46,7 +46,7 @@ module.exports = function register(on, ctx) {
       return { ok: false, frase: `Questa foto è troppo grande da ritoccare (circa ${Math.round(dataUrl.length * 0.75 / 1048576)} MB, il massimo è ${Math.round(TETTO_CARATTERI * 0.75 / 1048576)} MB).` };
     }
     const nome = String(msg?.nome || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200);
-    const gettone = tieni(dataUrl, nome);
+    const gettone = tieni(dataUrl, nome, sender.wc);
     win._filoTabs.openTab(`${FotoFile.URL_LETTORE}#${gettone}`, {});
     return { ok: true, gettone };
   });
