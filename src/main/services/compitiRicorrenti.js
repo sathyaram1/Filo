@@ -22,7 +22,6 @@ const CONTATTO = { classe: 5, campo: 'web', chiave: 'web:ricerca', motivo: 'ho c
 const _dip = {
   chiama: null,
   stima: async () => null,
-  moneta: async () => ({}),
   annuncia: () => {},
   esegui: (action, opzioni) => require('./autonomiaFonti').executeFiloAction(action, opzioni),
   adesso: () => Date.now(),
