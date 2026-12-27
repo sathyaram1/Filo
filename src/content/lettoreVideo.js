@@ -888,6 +888,7 @@
     const presto = (p) => Promise.race([p, new Promise((ok) => setTimeout(() => ok({ ok: true, inCorso: true }), 3000))]);
     async function esegui(c) {
       if (guasto) return { ok: false, frase: 'Questo video non si vede: il lettore non ha niente da comandare.' };
+      if (soloAudio && ['fotogramma', 'salva_pezzo', 'specchia', 'ruota'].includes(c.cosa)) return { ok: false, frase: 'Questo file ha solo l’audio: non ci sono immagini.' };
       const pezzo = c.da != null && c.a != null ? L.pezzoValido({ da: c.da, a: c.a }) : null;
       const d = durata();
       if (d && ((c.da ?? 0) > d || (pezzo && pezzo.a > d + 1))) return { ok: false, frase: `Il video dura ${L.tempo(d)}: quel punto non c’è.` };
