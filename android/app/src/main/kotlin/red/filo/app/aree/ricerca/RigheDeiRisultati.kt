@@ -34,8 +34,8 @@ class Comandi(
     val chiedi: () -> Unit = {},
     val menuDiChiedi: Menu? = null,
     val tutteLeApp: (() -> Unit)? = null,
-    val riprendi: () -> Unit = {},
-    val togliFrase: () -> Unit = {},
+    val riprendi: (Bozza.Contenuto) -> Unit = {},
+    val togliFrase: (Bozza.Contenuto) -> Unit = {},
     val cercaFraLePersone: () -> Unit = {},
     val nonCercareFraLePersone: () -> Unit = {},
     /** Il menu di una voce; con [apriAltro] ne apre un secondo nello stesso posto. */
