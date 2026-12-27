@@ -58,7 +58,7 @@
       if (!pieno(righe[r])) continue;
       const nome = nomi.get(r);
       const val = cols.map((c) => { const n = valore(r, c); return Number.isFinite(n) ? n : 0; });
-      const somma = (almeno) => (nBlocco >= almeno && tornano(val, (i) => blocco[i])) || (nTutto >= 2 && tornano(val, (i) => tutto[i]));
+      const somma = (almeno) => (nBlocco >= almeno && tornano(val, blocco)) || (nTutto >= 2 && tornano(val, tutto));
       const eTotale = !!nome && (nome.come === 'solo' || (nome.come === 'nome' && !conData(r)) || somma(nome.come === 'dopo' ? 1 : 2));
       if (!eTotale) {
         for (let i = 0; i < val.length; i++) { tutto[i] += val[i]; blocco[i] += val[i]; }
