@@ -350,7 +350,7 @@ function rifletti(giorno, segnale) {
         await mostra();
         if (e instanceof Interrotta) return ferma('interrotta');
         if (globalThis.SN_WALLET.isTettoRaggiunto(e)) {
-          // Una volta sola, finché i crediti non tornano: una riga ogni mattina sarebbe un sollecito.
+          // Una volta sola, finché il limite non si azzera: una riga ogni mattina sarebbe un sollecito.
           if (!s.creditiDetti) { await cambiaRiga(giorno, s.da, (x) => ({ ...x, crediti: true })); annuncia([]); }
           return ferma('crediti', { creditiDetti: true, riprovaDopo: _dip.adesso() + ATTESE.crediti });
         }
