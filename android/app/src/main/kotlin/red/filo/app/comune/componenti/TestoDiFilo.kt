@@ -37,9 +37,39 @@ import red.filo.app.comune.contratti.Menu
  * un messaggio ricevuto non deve poter disegnare un link di Filo.
  */
 @Composable
-fun TestoDiFilo(testo: String, modifier: Modifier = Modifier, style: TextStyle = Tema.testo, /** Ancora in arrivo. */ cresce: Boolean = false) {
+fun TestoDiFilo(
+    testo: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = Tema.testo,
+    /** Ancora in arrivo. */
+    cresce: Boolean = false,
+    /** La pressione lunga su una tabella, un codice o un link vale per quello solo. Senza, è quella di ciò che sta attorno. */
+    menuDi: MenuDiUnPezzo? = null,
+) {
+    val blocchi = remember(testo, cresce) {
+        blocchi(testo, cresce).let { if (cresce && it.last() !is Blocco.Frasi) it + Blocco.Frasi("") else it }
+    }
+    blocchi.singleOrNull()?.let { if (it is Blocco.Frasi) return FrasiDiFilo(it.testo, modifier, style, cresce, menuDi) }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        blocchi.forEachIndexed { i, blocco ->
+            when (blocco) {
+                is Blocco.Frasi -> FrasiDiFilo(blocco.testo, stile = style, cresce = cresce && i == blocchi.lastIndex, menuDi = menuDi)
+                is Blocco.Codice -> BloccoDiCodice(blocco.testo, style, if (menuDi == null) Modifier else Modifier.premibile(menuDi("Questo codice", blocco.testo), null))
+                is Blocco.Tabella -> BloccoTabella(blocco, style, if (menuDi == null) Modifier else Modifier.premibile(menuDi("Questa tabella", blocco.daCopiare()), null), menuDi)
+            }
+        }
+    }
+}
+
+/** Il menu di un pezzo di un testo: come si chiama («Questa tabella»), e le sue parole così come si copiano. */
+typealias MenuDiUnPezzo = (nome: String, daCopiare: String) -> Menu
+
+@Composable
+internal fun FrasiDiFilo(testo: String, modifier: Modifier = Modifier, stile: TextStyle, cresce: Boolean = false, menuDi: MenuDiUnPezzo? = null) {
     val letto = remember(testo) { leggi(testo) }
     val ambiente = LocalAmbiente.current
+    val vibra = LocalHapticFeedback.current
+    val menuAdesso by rememberUpdatedState(menuDi)
     val pagine = LocalUriHandler.current
     var posato by remember { mutableStateOf<TextLayoutResult?>(null) }
     var dove by remember { mutableStateOf(Rect.Zero) }
