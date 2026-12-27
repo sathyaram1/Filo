@@ -88,14 +88,36 @@ fun Barra(
     val ambiente = LocalAmbiente.current
     var dove by remember { mutableStateOf(Rect.Zero) }
     val (ricevente, sopra) = riceve { bozza.allega(it.allegato) }
-    val piena = contenuto.testo.isNotBlank() || contenuto.allegati.isNotEmpty()
+    val stati by bozza.stati.collectAsState()
+    val piena = contenuto.testo.isNotBlank() || contenuto.allegati.any { stati[it.chi]?.siUsa != false }
     val forma = RoundedCornerShape(28.dp)
+    val tolti by bozza.tolti.collectAsState()
 
+    // Una finestra che si sta ancora aprendo non prende la tastiera: la richiesta aspetta che sia davanti.
+    val vuoleLaTastiera by bozza.vuoleLaTastiera.collectAsState()
+    val davanti = LocalWindowInfo.current.isWindowFocused
+    val tastiera = LocalSoftwareKeyboardController.current
+    LaunchedEffect(vuoleLaTastiera, davanti) {
+        if (vuoleLaTastiera && davanti) {
+            fuoco.requestFocus()
+            tastiera?.show()
+            bozza.tastieraAperta()
+        }
+    }
+
+    Column(modifier.fillMaxWidth()) {
+    if (tolti.isNotEmpty()) {
+        Box(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(Tema.raggio)).premibile { bozza.rimettiITolti() }.heightIn(min = Tema.polpastrello).padding(horizontal = 20.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) { Rimetti(tolti.singleOrNull()?.nomeBreve ?: "tutti e ${tolti.size}") }
+    }
     Column(
-        modifier.fillMaxWidth().then(ricevente).clip(forma).background(Tema.pieno)
+        Modifier.fillMaxWidth().then(ricevente).clip(forma).background(Tema.pieno)
             .border(2.dp, if (sopra) Tema.accento else Color.Transparent, forma),
     ) {
-        contenuto.allegati.forEach { key(it) { InBarra(it) { bozza.togli(it) } } }
+        // Il campo si misura per primo: con la tastiera aperta e i caratteri grandi cedono posto gli argomenti.
+        if (contenuto.allegati.isNotEmpty()) ArgomentiInBarra(bozza, contenuto.allegati, Modifier.weight(1f, fill = false))
         Row(Modifier.heightIn(min = Tema.riga), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 // La forma nuova del campo avvisa di ogni lettera un attimo dopo: chi invia di fretta perderebbe l'ultima.
