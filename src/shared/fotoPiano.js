@@ -452,19 +452,18 @@
       e.stopPropagation();
       const { campo, id } = o.dataset;
       sess.scegli({ campo, id });
-      I.apriVoci({ x: e.clientX, y: e.clientY, voci: vociOggetto(campo, id), elemento: o });
+      B.apri({ x: e.clientX, y: e.clientY, righe: righeOggetto(B, campo, id) });
     }
-    function vociOggetto(campo, id) {
+    function righeOggetto(B, campo, id) {
       const o = sess.stato()[campo].find((x) => x.id === id);
       if (!o) return [];
       const cambia = (parti) => {
         FR.ricorda(campo === 'coperture' ? { tinta: parti.colore } : parti);
         sess.metti(M.cambia(sess.stato(), campo, id, parti));
       };
-      const icone = global.SN_FOTO_COLONNA;
-      const voci = [{ label: campo === 'coperture' ? 'Scopri' : 'Togli', verbo: 'elimina', icona: icone && icone.icona('togli', 18), onClick: () => sess.metti(M.leva(sess.stato(), campo, id)) }];
-      if (campo === 'segni' && o.forma !== 'penna') voci.push({ label: o.testo ? 'Cambia la scritta' : 'Scrivi', icona: icone && icone.icona('testo', 18), onClick: () => apriScritta(sess.stato().segni.find((x) => x.id === id), false) });
-      return voci.concat(icone ? icone.vociStile(campo, o, cambia) : []);
+      const azioni = [{ nome: campo === 'coperture' ? 'Scopri' : 'Togli', icona: 'togli', fa: () => sess.metti(M.leva(sess.stato(), campo, id)) }];
+      if (campo === 'segni' && o.forma !== 'penna') azioni.push({ nome: o.testo ? 'Cambia la scritta' : 'Scrivi', icona: 'testo', fa: () => apriScritta(sess.stato().segni.find((x) => x.id === id), false) });
+      return [azioni, ...(campo === 'segni' ? [B.spessori(o.spessore, cambia)] : []), B.colori(o.colore, cambia)];
     }
 
     function tasto(k, e) {
