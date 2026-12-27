@@ -181,15 +181,18 @@ async function guarda(voci, { cosa, sfondo = false, gate, segnale, avanzamento, 
         // Uno screenshot di una pagina delicata salvato fra le foto resta fuori dal modello anche da qui.
         let resta = false;
         if (/\.png$/i.test(v.file)) { try { resta = await Delicate.daDelicata(await fsp.readFile(v.file)); } catch (_) { resta = true; } }
-        const m = resta ? null : await riduci({ file: v.file }, { lato: S().LATO_MINIATURA, qualita: 0.72 });
-        if (m) out.push({ v, dato: m.dato });
+        if (resta) { esito.delicate++; continue; }
+        const m = await riduci({ file: v.file }, { lato: S().LATO_MINIATURA, qualita: 0.72 });
+        if (m) out.push({ v, dato: m.dato }); else esito.mancate++;
       }
       return out;
     };
-    for (let i = 0; i < elenco.length && esito.trovate < S().FOTO_BASTANO; i += S().FOTO_A_GRUPPO * GRUPPI_INSIEME) {
+    while (esito.passate < elenco.length && esito.trovate < S().FOTO_BASTANO) {
+      const i = esito.passate;
+      if (esito.trovate && i >= nominate && (perNome || giriDopo++ > 0)) break;
       if (segnale && segnale.aborted) { esito.fermata = true; break; }
-      try { if (avanzamento) avanzamento(Math.min(elenco.length, i + 1), elenco.length); } catch (_) {}
-      const giro = elenco.slice(i, i + S().FOTO_A_GRUPPO * GRUPPI_INSIEME);
+      try { if (avanzamento) avanzamento(i + 1, elenco.length); } catch (_) {}
+      const giro = elenco.slice(i, i + S().FOTO_A_GRUPPO * (i ? GRUPPI_INSIEME : 1));
       const gruppi = [];
       for (let k = 0; k < giro.length; k += S().FOTO_A_GRUPPO) gruppi.push(giro.slice(k, k + S().FOTO_A_GRUPPO));
       const risposte = [];
