@@ -42,12 +42,36 @@ async function aCopia(src) {
   return fuoriIncognito(() => Copie.conserva(src, { tetto: TETTO_BYTE }));
 }
 
+// Quello che il giro ricorda fra un avvio e l'altro: { src, ultimo } dell'orologio e `chi`, gli ultimi sfondi messi con
+// autore, licenza e file. Uno sfondo che entra nel carosello dopo un riavvio dice ancora di chi è.
+const CHIAVE = () => globalThis.SN_CONST.STORAGE_KEYS.SFONDO_CAROSELLO;
+const stato = async () => (await globalThis.chrome.storage.local.get(CHIAVE()))[CHIAVE()] || {};
+let scritture = Promise.resolve();
+const aggiornaStato = (fn) => {
+  scritture = scritture.catch(() => {}).then(() => fuoriIncognito(async () => {
+    const adesso = await stato();
+    await globalThis.chrome.storage.local.set({ [CHIAVE()]: { ...adesso, ...fn(adesso) } });
+  }));
+  return scritture;
+};
+const chi = async (src) => { const c = (await stato()).chi; return (c && Object.prototype.hasOwnProperty.call(c, src) && c[src]) || {}; };
+async function ricordaChi(src, voce) {
+  const { src: _src, ...campi } = globalThis.SN_SFONDO_HOME.giro({ immagini: [{ ...voce, src }] }).immagini[0] || {};
+  if (!Object.keys(campi).length) return;
+  await aggiornaStato(({ chi: c }) => ({ chi: Object.fromEntries([...Object.entries(c || {}).filter(([k]) => k !== src).slice(1 - CAMBI_TENUTI), [src, campi]]) }));
+}
+
 // Un'immagine già copiata (le alternative sotto una risposta, il carosello, la prima trovata) diventa lo sfondo.
-async function metti(src) {
-  if (!Copie.eCopia(src)) return imposta(src);
-  const rif = await aCopia(src);
-  if (!rif || !globalThis.SN_THEME_TOKENS.validate(TOKEN, rif)) return { ok: false, frase: 'Questa immagine non c\'è più sul computer: scegline un\'altra.' };
-  return salva(rif);
+// `voce`: chi è, se si sa.
+async function metti(src, voce) {
+  let r;
+  if (Copie.eCopia(src)) {
+    const rif = await aCopia(src);
+    if (!rif || !globalThis.SN_THEME_TOKENS.validate(TOKEN, rif)) return { ok: false, frase: 'Questa immagine non c\'è più sul computer: scegline un\'altra.' };
+    r = await salva(rif);
+  } else r = await imposta(src);
+  if (r.ok && voce) await ricordaChi(r.rif, voce).catch((e) => console.warn('[Filo] autore dello sfondo non ricordato:', (e && e.message) || e));
+  return r;
 }
 
 async function salva(rif) {
