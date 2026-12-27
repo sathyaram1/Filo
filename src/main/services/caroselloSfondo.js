@@ -68,7 +68,7 @@ async function aggiungiCopie(nuove, ogni) {
   if (lista.length + mancano.length > S().MAX_CAROSELLO) return { ok: false, frase: `nel carosello stanno ${S().MAX_CAROSELLO} immagini: togline qualcuna da Preferenze, «Sfondo della home»` };
   await salva(s, { immagini: [...lista, ...mancano], ogni: S().ogniValido(ogni) || g.ogni }, attuale ? '' : nuove[0].src);
   return esito();
-});
+}
 
 const togli = (src) => inCoda(async () => {
   const s = await leggi();
