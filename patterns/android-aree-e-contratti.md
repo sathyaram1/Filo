@@ -83,6 +83,14 @@ Le cose che non si vedono dal codice:
   schermata riceve `DA_UN_AVVISO` come argomento.
 - **Una voce di ricerca dice come si apre con un dato**, mai con una funzione: sta in
   tabella, e vale dopo un riavvio.
+- **Una fonte che cresce senza fine risponde da sé** (`FonteDiRicerca.cerca`) invece di
+  mettere tutto in tabella: chi disegna i risultati la chiama a ogni lettera, insieme
+  alla tabella. Il filo lo fa col suo indice.
+- **Una notifica porta al suo punto del filo con `versoIlFilo(contesto, id)`**, non con un
+  intent scritto a mano: riaperta dalle app recenti non ci riporta una seconda volta.
+- **`Azione.siAnnullaAncora`** dice se «Annulla» ha ancora senso (un timer già suonato no):
+  senza, il filo lo offre sempre.
+- **`Menu.inFondo`** è per ciò che va dopo «Chiedi a Filo», come «Togli dal filo».
 - **Un testo scritto da altri fa nascere una proposta, mai un'azione**: `alTocco` è
   l'unica strada.
 - **«Chiedi a Filo» non si scrive nei menu**: lo aggiunge `Menu` quando gli dici che
