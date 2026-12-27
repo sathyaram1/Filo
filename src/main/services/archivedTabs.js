@@ -235,6 +235,8 @@
     // Ogni strada che toglie schede passa di qui: le copie dei loro siti escono dalla cache con loro (#825.1).
     senzaCache([...urlVia], terzi);
     for (const t of d.tutti()) if (!via.has(t.id) && urlVia.has(t.url)) urlVia.delete(t.url);
+    // Il punto e i pezzi ricordati di un video se ne vanno con la visita (#3491).
+    senzaVideo({ indirizzi: [...urlVia] });
     uscita([...via]);
     const tolte = d.togli([...via], (t) => {
       if (!urlVia.size || !Array.isArray(t.coOpenUrls) || !t.coOpenUrls.some((u) => urlVia.has(u))) return t;
