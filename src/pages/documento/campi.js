@@ -164,7 +164,9 @@
       const testo = M.testo(P);
       const prima = altri.filter((x) => x.a <= c.da).pop();
       let s = testo.slice(prima ? prima.a : 0, c.da);
-      if (!/\p{L}{2}/u.test(s)) { const sopra = doc.paragrafi(); const q = sopra[sopra.indexOf(P) - 1]; if (!prima && q) s = M.testo(q); }
+      // Senza un'etichetta scritta prima, il campo si chiama come dice il file.
+      if (!/\p{L}{2}/u.test(s) && c.nome) s = c.nome;
+      else if (!/\p{L}{2}/u.test(s)) { const sopra = doc.paragrafi(); const q = sopra[sopra.indexOf(P) - 1]; if (!prima && q) s = M.testo(q); }
       return s.replace(/[\s\uFFFC]+/g, ' ').replace(/^[\s,;.:)–-]+|[\s:]+$/g, '').slice(-90);
     }
 
