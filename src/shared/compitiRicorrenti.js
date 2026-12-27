@@ -157,7 +157,7 @@
   // Tutto facoltativo. `perche` si legge nella chat di avvio, prima di qualunque domanda.
   const CAMPI_PROFILO = Object.freeze([
     { id: 'comune', nome: 'Comune', perche: 'ogni comune ha i suoi bonus' },
-    { id: 'regione', nome: 'Regione', perche: 'e ogni regione i suoi' },
+    { id: 'regione', nome: 'Regione', perche: 'anche la regione ne dà di suoi' },
     { id: 'isee', nome: 'Fascia ISEE', perche: 'quasi tutti i bonus hanno una soglia: basta la fascia, non il documento' },
     { id: 'famiglia', nome: 'Famiglia', perche: 'figli, età e quante persone siete cambiano cosa spetta e quanto' },
     { id: 'disabilita', nome: 'Disabilità', perche: 'dà diritto ad aiuti suoi, a te o a chi vive con te' },
