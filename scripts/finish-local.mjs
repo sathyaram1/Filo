@@ -52,7 +52,7 @@
 //   li rifà e non ci crede — controlla altro.
 //
 // SE IL SERVER BLOCCA (#908)
-//   I controlli deterministici del server fermano chi tocca le aree protette, e
+//   I controlli deterministici del server fermano chi tocca i file protetti, e
 //   il lavoro locale ci cade quasi sempre. Con la pratica (`--feedback`, o il
 //   feedbackId che `verify-local.mjs start --feedback` scrive nel ramo) il server
 //   rilegge il feedback: un lavoro locale col mittente provato si fonde senza
