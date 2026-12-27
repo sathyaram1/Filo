@@ -188,7 +188,7 @@
       const { f } = x;
       const titoli = titoliDi(x, stato);
       const primo = titoli + 1;
-      const coda = inizioCoda(f, primo);
+      const totali = totaliDi(x, primo);
       const spente = new Set(stato.spente || []);
       const mostra = !!stato.nascoste;
       const nate = [];
