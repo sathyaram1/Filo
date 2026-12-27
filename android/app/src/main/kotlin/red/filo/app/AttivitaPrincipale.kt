@@ -43,6 +43,9 @@ open class AttivitaPrincipale : ComponentActivity() {
     private val servizi get() = app.servizi
     private var elencoDiRiserva: ElencoDiRiserva? = null
 
+    /** Dentro l'app che l'ha chiamata «Indietro» ha dove tornare, anche quando Filo è la casa del telefono. */
+    open val dentroUnAltraApp get() = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Senza, le icone della barra di stato non seguono il tema chiaro.
         enableEdgeToEdge()
