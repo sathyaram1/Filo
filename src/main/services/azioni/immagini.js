@@ -137,13 +137,17 @@ async function preparaCercaFoto(action, opzioni) {
   if (luogo.manca) return vuoto({ cartellaMancante: String(action.cartella || '') });
   const trovate = await Foto().candidate({ parole: action.parole, dal: action.dal, al: action.al }, luogo);
   const da = inizio(action);
-  const n = Math.min(S().FOTO_AL_MASSIMO, Math.max(0, trovate.voci.length - da));
-  if (!n) return vuoto({ foto: { totale: trovate.voci.length, guardate: 0, nuvola: trovate.nuvola, negate: trovate.negate.length } });
+  const restano = Math.max(0, trovate.voci.length - da);
+  if (!restano) return vuoto({ foto: { totale: trovate.voci.length, guardate: 0, saltate: Foto().fraseSaltate(trovate) } });
   const chiave = chiaveRichiesta(opzioni);
-  const prima = giaGuardate(chiave);
-  elenchi.set(action, { ...trovate, da, chiave });
+  const prima = Math.max(giaGuardate(chiave), da);
+  // Fino al tetto della richiesta si va senza richiedere: chiede solo il pezzo che lo supera, una volta.
+  const tetto = S().FOTO_AL_MASSIMO;
+  const oltre = tetto - prima < Math.min(S().FOTO_A_GRUPPO, restano);
+  const n = Math.min(oltre ? tetto : tetto - prima, restano);
+  elenchi.set(action, { ...trovate, da, n, chiave });
   action._foto = { n, totale: trovate.voci.length };
-  action._giaGuardate = prima || da;
+  action._giaGuardate = prima;
   action._costoFoto = await Foto().stimaCosto(n);
   let settings = {};
   try { settings = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}
