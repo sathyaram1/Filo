@@ -23,7 +23,7 @@ import red.filo.app.aree.sopraleapp.SopraLeApp
 import red.filo.app.aree.voce.Voce
 import red.filo.app.comune.Area
 
-/** L'elenco unico delle aree. Si tocca solo per aggiungerne o toglierne una: ognuna si riempie nella sua cartella. */
+/** L'elenco unico delle aree. Si tocca solo per aggiungerne o toglierne una: ognuna si riempie nella sua cartella. SEPARABILI: patterns/android-aree-e-contratti.md. */
 val AREE: List<Area> = listOf(
     Casa,
     DiventareCasa,
