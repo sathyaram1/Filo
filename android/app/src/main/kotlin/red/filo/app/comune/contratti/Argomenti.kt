@@ -27,6 +27,9 @@ interface Argomenti {
      * Con almeno un argomento le istruzioni devono contenere [REGOLA_DEGLI_ARGOMENTI].
      */
     suspend fun perIlModello(domande: List<Messaggio.DellUtente>): List<Preparata>
+
+    /** I token che il modello legge se quell'argomento parte: solo le pagine scelte. Zero se non si legge, o si sta ancora copiando. */
+    suspend fun peso(allegato: Allegato): Long
 }
 
 private val NESSUNA_COPIA = MutableStateFlow(0)
