@@ -707,11 +707,11 @@
       aggiorna();
     }
     let provato = false;
-    function nonSiVede() {
+    function nonSiVede(senzaImmagini = false) {
       if (provato || preparando) return;
       if (copia && copia.pronta) { errore('formato'); return; }
       provato = true;
-      prepara();
+      prepara({ senzaImmagini });
     }
     document.addEventListener('error', (e) => { if (e.target === v || (e.target && e.target.parentNode === v)) setTimeout(() => { if (v.error || v.networkState === 3) nonSiVede(); }, 0); }, true);
 
