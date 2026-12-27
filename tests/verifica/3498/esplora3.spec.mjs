@@ -116,6 +116,7 @@ test('preferenze: descrivi', async ({ app, openTab }) => {
   console.log('MENU prefs', await menuDi(p).principale.evaluate((e) => e.innerText));
   await p.keyboard.press('Escape');
   // foto dal computer, a normale
+  await metti(app, '__gruppi', 0);
   await metti(app, '__scaricaLento', 0);
   await livelloAutonomia(app, 'normale');
   await metti(app, '__scelta', { name: 'file', args: { azione: 'foto', cosa: 'il mio gatto', parole: ['gatto'], sfondo: 'metti' } });
