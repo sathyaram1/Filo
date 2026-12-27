@@ -619,6 +619,7 @@
     const st = document.documentElement.style;
     st.setProperty('--sn-casella-sx', `${r.left}px`);
     st.setProperty('--sn-casella-largo', `${r.width}px`);
+    st.setProperty('--cd-destra', `${Math.max(0, window.innerWidth - r.right)}px`);
     const c = casella();
     if (!c) st.setProperty('--cd-casella-alta', '0px');
     else if (c.classList.contains('sn-sidebar-collapsed')) st.setProperty('--cd-casella-alta', `${Math.round(window.innerHeight - c.getBoundingClientRect().top + 10)}px`);
