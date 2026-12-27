@@ -58,8 +58,9 @@ internal object Lettore {
     private val indizi = mapOf(DecodeHintType.TRY_HARDER to true, DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE))
 
     /** Un'immagine della fotocamera, col tempo contato: [giro] cambia il modo di guardare, perché la prossima arriva subito. */
-    fun alVolo(luce: Luce, giro: Int): List<Letto> = when (giro % 4) {
+    fun alVolo(luce: Luce, giro: Int): List<Letto> = when (giro % 6) {
         1 -> con(luce.meta(), ::HybridBinarizer)
+        2, 5 -> con(luce.stretta(inLarghezza = giro % 6 == 2), ::HybridBinarizer)
         3 -> con(luce, ::GlobalHistogramBinarizer).ifEmpty { con(luce, ::HybridBinarizer, contrario = true) }
         else -> con(luce, ::HybridBinarizer)
     }
