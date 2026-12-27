@@ -31,13 +31,8 @@ import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Evento
 import red.filo.app.finti.CasaFinta
 
-private object CasaConRisultati : Area {
-    override val nome = "casa_con_risultati"
-    override fun schermate(servizi: Servizi) = listOf(Schermata(Navigazione.CASA) { CasaFinta(servizi.aree.risultati!!, servizi.bozza) })
-}
-
 class ConFiloERicerca : FiloApp() {
-    override val elenco = listOf(CasaConRisultati, Ricerca, IlFilo)
+    override val elenco = listOf(Casa, Ricerca, IlFilo)
 }
 
 /** La ricerca vera e il filo vero nella stessa finestra: dalla barra a un punto del passato, e ritorno. */
