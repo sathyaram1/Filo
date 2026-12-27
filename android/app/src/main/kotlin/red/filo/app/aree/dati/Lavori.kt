@@ -115,49 +115,100 @@ internal class Lavori(private val servizi: Servizi, private val posti: Posti = P
         }
     }
 
-    fun conta() = servizi.ambito.launch(Dispatchers.IO) { _contenuto.value = servizi.contenuto(eventoDellaCopia()) }
+    fun conta() = servizi.ambito.launch(Dispatchers.IO) { riconta() }
 
-    fun ferma() { lavoro?.cancel() }
-
-    suspend fun aspetta() { lavoro?.join() }
-
-    /** Uscendo dalla schermata un esito già letto non deve ripresentarsi la volta dopo. */
-    fun lascia() {
-        if (alLavoro) return
-        _salvataggio.value = Salvataggio.Fermo
-        _rimessa.value = Rimessa.Ferma
-        letta = null
-        servizi.ambito.launch(Dispatchers.IO) { if (!alLavoro) appoggio.delete() }
+    /** Uno per volta: due conti sovrapposti potrebbero lasciare scritto il più vecchio. */
+    private suspend fun riconta() = conti.withLock {
+        guarda()
+        _contenuto.value = servizi.contenuto(eventoDellaCopia())
     }
 
-    private fun lavora(cosa: suspend CoroutineScope.() -> Unit) {
-        if (alLavoro) return
-        lavoro = servizi.ambito.launch(Dispatchers.IO, block = cosa)
+    /** Il file è dell'utente: può averlo tolto o spostato senza che Filo lo sappia. */
+    fun guardaLaCopia() = servizi.ambito.launch(Dispatchers.IO) { conti.withLock { guarda() } }
+
+    private fun guarda() { _ultima.value = leggiUltima()?.run { UltimaCopia(quando, nome, dove, notifiche, impronta, trovata = cE(this)) } }
+
+    private fun cE(copia: UltimaCopia) = !ricordi.getBoolean(RISCRITTA, false) && posti.cEAncora(copia.dove)
+
+    fun fermaSalvataggio() = salvataggi.cancelChildren()
+
+    fun fermaRimessa() = rimesse.cancelChildren()
+
+    suspend fun aspetta() { while (true) (inCorso.firstOrNull() ?: return).join() }
+
+    /** Uscendo da [schermata] un esito già letto non deve ripresentarsi la volta dopo. */
+    fun lascia(schermata: String) {
+        if (schermata == SCHERMATA_SALVA) {
+            val esito = _salvataggio.getAndUpdate { if (it is Salvataggio.InCorso) it else Salvataggio.Fermo }
+            if (esito is Salvataggio.Fatto || esito is Salvataggio.NonRiuscito) salvataggioDaParte = esito
+            return
+        }
+        val esito = _rimessa.getAndUpdate { if (it is Rimessa.InCorso) it else Rimessa.Ferma }
+        if (esito is Rimessa.InCorso) return
+        if (esito is Rimessa.Fatta || esito is Rimessa.Rifiutata) rimessaDaParte = esito
+        letta = null
+        servizi.ambito.launch(Dispatchers.IO) { turno.withLock { if (letta == null) appoggio.delete() } }
+    }
+
+    /** Dal tocco sull'avviso: com'è finita, anche se nel frattempo si è tornati in casa. */
+    fun mostraEsito(schermata: String) {
+        if (schermata == SCHERMATA_SALVA) salvataggioDaParte?.let { _salvataggio.compareAndSet(Salvataggio.Fermo, it) }
+        else rimessaDaParte?.let { _rimessa.compareAndSet(Rimessa.Ferma, it) }
+    }
+
+    /**
+     * L'esito che chiude la schermata si mette via se nessuno la sta guardando: chi la apre dopo, per un'altra copia,
+     * troverebbe quello al posto del comando. Uno che non è andato resta: ha il comando con sé, e altrove non è scritto.
+     */
+    private fun finito(schermata: String, riuscito: Boolean, frase: String) {
+        if (riuscito && servizi.navigazione.pila.value.none { it.schermata == schermata }) lascia(schermata)
+        Avviso.seAltrove(servizi, frase, schermata)
+    }
+
+    private fun lavora(quali: Job, cosa: suspend CoroutineScope.() -> Unit) {
+        servizi.ambito.launch(quali + Dispatchers.IO, block = cosa)
         TieniVivo.finche(servizi.contesto)
     }
 
-    fun salva(dove: Uri) = lavora {
-        _salvataggio.value = Salvataggio.InCorso(Avanzamento("Preparo la copia", 0f))
-        posti.ricorda(dove)
-        ricordi.edit(commit = true) { putString(IN_CORSO, dove.toString()) }
-        val esito = try {
-            scrivi(dove)
+    fun salva(dove: Uri) = lavora(salvataggi) {
+        try {
+            // Il file, vuoto, Android l'ha già creato: rinunciare in silenzio lo lascerebbe lì col nome di una copia.
+            if (turno.isLocked) _salvataggio.update { it as? Salvataggio.InCorso ?: Salvataggio.InCorso(Avanzamento("Aspetto che finisca l'altro lavoro", 0f)) }
+            turno.withLock {
+                val esito = salvato(dove)
+                withContext(NonCancellable) {
+                    riconta()
+                    // Per ultimo: chi lo vede può già chiedere altro.
+                    _salvataggio.value = esito
+                    finito(SCHERMATA_SALVA, esito is Salvataggio.Fatto, if (esito is Salvataggio.Fatto) "Dati salvati" else "I dati non sono stati salvati")
+                }
+            }
         } catch (e: CancellationException) {
             posti.togli(dove)
             _salvataggio.value = Salvataggio.Fermo
             throw e
-        } catch (e: NonSiSalva) {
-            posti.togli(dove)
-            Salvataggio.NonRiuscito(e.frase)
+        } finally {
+            if (ricordi.getString(IN_CORSO, null) == dove.toString()) ricordi.edit(commit = true) { remove(IN_CORSO) }
+        }
+    }
+
+    private suspend fun salvato(dove: Uri): Salvataggio {
+        _salvataggio.value = Salvataggio.InCorso(Avanzamento("Preparo la copia", 0f))
+        salvataggioDaParte = null
+        posti.ricorda(dove)
+        ricordi.edit(commit = true) {
+            putString(IN_CORSO, dove.toString())
+            // Da qui la copia di prima non c'è più, comunque vada questa.
+            if (ricordi.getString("dove", null) == dove.toString()) putBoolean(RISCRITTA, true)
+        }
+        return try {
+            scrivi(dove)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             posti.togli(dove)
-            Salvataggio.NonRiuscito(if (spazioFinito(e)) "Lo spazio è finito prima della fine. Scegli un altro posto." else "Qui non riesco a scrivere. Scegli un altro posto.")
-        } finally {
-            ricordi.edit(commit = true) { remove(IN_CORSO) }
+            Salvataggio.NonRiuscito((e as? NonSiSalva)?.frase ?: if (spazioFinito(e)) "Lo spazio è finito prima della fine. Scegli un altro posto." else "Qui non riesco a scrivere. Scegli un altro posto.")
         }
-        _salvataggio.value = esito
-        conta().join()
-        Avviso.seAltrove(servizi, if (esito is Salvataggio.Fatto) "Dati salvati" else "I dati non sono stati salvati", SCHERMATA_SALVA)
     }
 
     private class NonSiSalva(val frase: String) : Exception(frase)
