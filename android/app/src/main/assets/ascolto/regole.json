@@ -1,0 +1,97 @@
+{
+  "versione": 1,
+  "spiegazione": "Cosa Filo copre prima di scrivere una notifica. Tutto in minuscolo e senza accenti. Chi cambia una regola alza la versione: le notifiche già scritte si ricontrollano al prossimo avvio. Le legge aree/ascolto/Copertura.kt.",
+  "riservate": {
+    "BANCA": {
+      "app": [
+        "com.latuabancaperandroid", "com.intesasanpaolo", "com.unicredit", "it.bnl", "it.fineco", "com.fineco", "it.ingdirect", "com.ing",
+        "it.popso", "it.bper", "com.bper", "it.credem", "com.credem", "it.sella", "com.sella", "com.mediolanum", "it.widiba", "it.mps", "it.crelan",
+        "it.hype", "de.number26", "com.revolut", "com.transferwise", "com.bunq", "it.buddybank", "it.isybank", "com.illimity", "it.phoenixspa",
+        "it.tinaba", "com.flowe", "com.db", "com.americanexpress", "com.starlingbank", "co.uk.getmondo", "com.coinbase", "com.binance", "piuk.blockchain",
+        "com.traderepublic", "de.traderepublic", "com.etoro", "com.scalable"
+      ],
+      "pezziDelNome": ["bank", "banca", "banco", "bancario", "credito cooperativo", "credit union", "unicredit", "revolut", "fineco"],
+      "mittenti": [
+        "banca", "banco", "bank", "intesa", "isybank", "unicredit", "bnl", "bper", "fineco", "ing", "n26", "revolut", "credem", "mps", "sella",
+        "mediolanum", "widiba", "hype", "bcc", "illimity", "buddybank", "tinaba", "bunq", "wise", "poste", "bancoposta", "american express", "amex",
+        "compass", "findomestic", "agos", "hsbc", "barclays", "santander", "bnp"
+      ],
+      "frasi": [
+        "la tua carta", "sua carta", "vostra carta", "carta di credito", "carta di debito", "carta n", "carta che termina", "carta che finisce", "bancomat",
+        "conto corrente", "sul tuo conto", "sul suo conto", "tuo conto", "suo conto", "saldo disponibile", "saldo contabile", "saldo del conto",
+        "estratto conto", "addebito", "addebitat", "accredito", "accreditat", "bonifico", "prelievo", "prelevat", "iban", "home banking", "internet banking",
+        "transazione", "operazione dispositiva", "operazione da", "fido", "rata del", "your card", "your account ending", "card ending", "account balance",
+        "available balance", "direct debit", "wire transfer", "withdrawal", "transaction"
+      ]
+    },
+    "PAGAMENTI": {
+      "app": [
+        "posteitaliane.posteapp", "com.posteitaliane", "com.paypal", "com.satispay", "com.google.android.apps.walletnfcrel", "com.google.android.apps.nbu.paisa",
+        "com.samsung.android.spay", "it.nexi", "it.icbpi", "com.klarna", "com.scalapay", "it.pagopa", "com.venmo", "com.squareup.cash", "com.skrill",
+        "com.moneybookers", "com.westernunion", "com.moneygram", "com.stripe", "com.sumup", "com.zettle", "com.izettle"
+      ],
+      "pezziDelNome": ["wallet", "paypal", "satispay", "postepay", "pagopa", "pagamenti", "payments", "nexi"],
+      "mittenti": ["paypal", "satispay", "postepay", "nexi", "cartasi", "pagopa", "klarna", "scalapay", "visa", "mastercard", "sumup", "western union", "moneygram"],
+      "frasi": ["pagamento di", "pagamento autorizzato", "pagamento rifiutato", "pagamento in sospeso", "hai pagato", "hai ricevuto un pagamento", "avviso di pagamento", "payment of", "payment received", "payment declined", "you paid", "you sent"]
+    },
+    "SALUTE": {
+      "app": [
+        "com.google.android.apps.healthdata", "com.sec.android.app.shealth", "org.iggymedia.periodtracker", "com.clue.android", "com.biowink.clue",
+        "it.miodottore", "com.docplanner", "pl.znanylekarz", "com.doctolib", "fr.doctolib", "com.babylon", "com.mysugr", "com.dexcom", "com.freestylelibre",
+        "com.medisafe", "eu.smartpatient", "com.unobravo", "com.serenis", "com.betterhelp", "com.talkspace"
+      ],
+      "pezziDelNome": [
+        "salute", "sanitari", "health", "medic", "dottor", "doctor", "ospedal", "hospital", "clinic", "farmac", "pharma", "referti", "terapia", "therapy",
+        "psicolog", "mestrual", "period tracker", "fertil", "gravidanza", "pregnan", "diabet"
+      ],
+      "mittenti": [
+        "asl", "ats", "ausl", "ulss", "asst", "aulss", "cup", "ospedale", "policlinico", "fascicolo", "sanita", "sanitar", "medico", "dottor", "dott",
+        "poliambulatorio", "laboratorio analisi", "farmacia", "dentista", "clinica", "psicolog", "hospital", "clinic", "nhs", "pharmacy"
+      ],
+      "frasi": [
+        "referto", "referti", "esito del tampone", "esito degli esami", "esito dell'esame", "esami del sangue", "esame del sangue", "visita medica", "visita specialistica",
+        "visita di controllo", "prenotazione sanitaria", "ricetta medica", "ricetta elettronica", "ricetta dematerializzata", "piano terapeutico", "vaccinazione", "vaccino",
+        "test results", "lab results", "your prescription", "medical appointment", "doctor's appointment"
+      ]
+    }
+  },
+  "appConMittenti": [
+    "com.google.android.apps.messaging", "com.samsung.android.messaging", "com.android.mms", "com.android.messaging", "com.motorola.messaging",
+    "com.oneplus.mms", "com.simplemobiletools.smsmessenger", "org.fossify.messages", "com.textra", "com.google.android.gm", "com.microsoft.office.outlook",
+    "com.samsung.android.email.provider", "com.yahoo.mobile.client.android.mail", "ch.protonmail.android", "it.italiaonline.mail", "com.fsck.k9", "net.thunderbird.android",
+    "me.bluemail.mail", "com.readdle.spark", "com.easilydo.mail"
+  ],
+  "codici": {
+    "annunci": [
+      "codice", "codici", "cod", "code", "codes", "passcode", "otp", "totp", "2fa", "mfa", "tan", "pin", "puk", "cvv", "cvc", "one time", "one-time", "monouso", "usa e getta",
+      "token", "password", "passwd", "pwd", "passphrase", "parola d'ordine", "parola chiave", "chiave di accesso", "chiave d'accesso", "chiave wifi", "credenziali", "credentials",
+      "accesso", "accessi", "accedere", "accedi", "accedervi", "per entrare", "sblocco", "sbloccare", "verifica", "verificare", "verificarti", "verification", "verify", "verifying",
+      "conferma", "confermare", "confirmation", "confirm", "autenticazione", "autenticare", "autenticarti", "authentication", "authenticate", "authenticator",
+      "autorizzare", "autorizza", "autorizzazione", "authorize", "authorization", "login", "log in", "log-in", "logging in", "sign in", "sign-in", "signin", "signing in", "sign up",
+      "access", "unlock", "security", "secret", "segreto", "segreta", "non condividere", "non condividerlo", "do not share", "don't share", "never share",
+      "codigo", "contrasena", "clave", "mot de passe", "bestatigungscode", "passwort", "kennwort"
+    ],
+    "dirette": ["codice", "code", "passcode", "otp", "pin", "puk", "token", "password", "passwd", "pwd", "passphrase", "parola d'ordine", "parola chiave", "credenziali", "codigo", "contrasena", "mot de passe", "passwort", "kennwort"],
+    "parolaLibera": ["password", "passwd", "pwd", "passphrase", "parola d'ordine", "contrasena", "mot de passe", "passwort", "kennwort"],
+    "cifreAParole": [
+      "zero", "uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove",
+      "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"
+    ],
+    "sigleInnocue": ["INPS", "SPID", "SMS", "OTP", "PIN", "PUK", "TOTP", "GOOGLE", "AMAZON", "APPLE", "POSTE", "AGENZIA", "ENTRATE", "CODICE", "PASSWORD", "LOGIN", "WIFI"]
+  },
+  "link": [
+    "accedi", "accesso", "access", "login", "log-in", "log_in", "signin", "sign-in", "sign_in", "signup", "auth", "oauth", "sso", "session", "reset", "password", "passwd", "pwd",
+    "verif", "conferm", "confirm", "token", "magic", "otp", "code=", "codice", "activat", "attiva", "recover", "recuper", "unlock", "sblocc", "invite", "key=", "sig=", "ticket="
+  ],
+  "cancellato": {
+    "intere": [
+      "questo messaggio e stato eliminato", "questo messaggio e stato cancellato", "questo messaggio e stato annullato", "messaggio eliminato", "messaggio cancellato",
+      "messaggio annullato", "messaggio ritirato", "this message was deleted", "this message has been deleted", "message deleted", "deleted message", "this message was unsent",
+      "message unsent", "message was unsent", "this message was removed"
+    ],
+    "inFondo": [
+      "ha eliminato un messaggio", "ha eliminato questo messaggio", "ha cancellato un messaggio", "ha annullato l'invio di un messaggio", "ha ritirato un messaggio",
+      "deleted a message", "deleted this message", "unsent a message"
+    ]
+  }
+}
