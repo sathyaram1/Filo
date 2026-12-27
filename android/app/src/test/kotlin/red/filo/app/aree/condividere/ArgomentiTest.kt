@@ -269,32 +269,32 @@ class ArgomentiTest {
 
     @Test
     fun `la copia resta finché una domanda che aspetta la rete la nomina, poi sparisce, e così quella tolta dal filo`() {
-        val inFretta = ArgomentiVeri(servizi, OfficinaFinta, Attese(poco = 50, ripensarci = 50, avanzi = 0)).apply { avvia() }
-        fun presa(nome: String): Allegato {
+        val suoi = ServiziFinti(app, ambito = ambito)
+        val inFretta = ArgomentiVeri(suoi, OfficinaFinta, Attese(poco = 50, ripensarci = 50, avanzi = 0)).apply { avvia() }
+        fun nellaSuaBarra(nome: String): Allegato {
             inFretta.accogli(dallAltraApp(nome) { nome.byteInputStream() }, "text/plain")
             runBlocking { inFretta.finiteLeCopie() }
-            return servizi.bozza.prendi().allegati.single()
+            return suoi.bozza.contenuto.value.allegati.single()
         }
         fun copiaDi(quale: Allegato) = inFretta.copia(quale.chi)
-        val frasi = servizi.archivio.frasi()
 
-        val aspettaLaRete = runBlocking {
-            // Scritta prima che la barra si svuoti, o qui i cinquanta millesimi scadrebbero prima.
-            inFretta.accogli(dallAltraApp("biglietto.txt") { "treno delle 9".byteInputStream() }, "text/plain")
-            inFretta.finiteLeCopie()
-            nellaBarra.single().also { frasi.aggiungi(RigaFrase(testo = "quando parto?", allegati = allegatiInTesto(listOf(it)), scritta = 1, evento = null, perche = ErroreModello.RETE)) }
-        }
-        servizi.bozza.prendi()
-        val nessuno = presa("nessuno.txt")
+        val biglietto = nellaSuaBarra("biglietto.txt")
+        val frase = RigaFrase(testo = "quando parto?", allegati = allegatiInTesto(listOf(biglietto)), scritta = 1, evento = null, perche = ErroreModello.RETE)
+        val attesa = runBlocking { suoi.archivio.frasi().aggiungi(frase) }
+        suoi.bozza.prendi()
+        val nessuno = nellaSuaBarra("nessuno.txt")
+        suoi.bozza.prendi()
         aspetta("quella che non serve a nessuno sparisce") { !copiaDi(nessuno).exists() }
+        ArgomentiVeri(suoi, OfficinaFinta, Attese(avanzi = 0)).avvia()
         runBlocking { delay(300) }
-        ArgomentiVeri(servizi, OfficinaFinta, Attese(avanzi = 0)).avvia()
-        runBlocking { delay(300) }
-        assertEquals("anche dopo un riavvio", "treno delle 9", copiaDi(aspettaLaRete).readText())
+        assertEquals("anche dopo un riavvio", "biglietto.txt", copiaDi(biglietto).readText())
 
-        runBlocking { filo.aggiungi(CosaNelFilo.Domanda("quando parto?", listOf(aspettaLaRete))); frasi.togli(1) }
-        inFretta.togliDalFilo(aspettaLaRete)
-        aspetta("tolta dal filo, la copia sparisce") { !copiaDi(aspettaLaRete).exists() }
+        runBlocking {
+            suoi.filo.aggiungi(CosaNelFilo.Domanda("quando parto?", listOf(biglietto)))
+            suoi.archivio.frasi().togli(attesa)
+        }
+        inFretta.togliDalFilo(biglietto)
+        aspetta("tolta dal filo, la copia sparisce") { !copiaDi(biglietto).exists() }
     }
 
     @Test
