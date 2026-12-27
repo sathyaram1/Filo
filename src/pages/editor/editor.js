@@ -2391,7 +2391,9 @@
     if (!/^history/.test(e.inputType || '')) handleMarkdownBlock();
     onDocInput();
   });
-  // ── Incolla: testo coi suoi collegamenti, o un'immagine ─────────────
+  window.SN_VOCI_PAGINA = Array.isArray(window.SN_VOCI_PAGINA) ? window.SN_VOCI_PAGINA : [];
+  window.SN_VOCI_PAGINA.push(TABELLA.vociMenu(docEl));
+  // ── Incolla: testo coi suoi collegamenti, una tabella, o un'immagine ─────────────
   // Il foglio è un documento pulito: sfondi, colori e font della sorgente restano fuori, i collegamenti entrano (#2557).
   // `insertText` e `insertHTML` passano dall'annulla e mandano l'input che salva.
   docEl.addEventListener('paste', (e) => {
