@@ -50,7 +50,7 @@
           const a = finito ? null : await op('uscita');
           if (finito || !a || !a.ok || a.nota === prima) continue;
           prima = a.nota;
-          scrivi(a.nota, '', null, 0);
+          scrivi(a.nota);
         }
       })();
       const r = await op(quale, dati);
