@@ -49,7 +49,8 @@ fun arrivata(contesto: Context, sbn: StatusBarNotification, posto: NotificationL
     val rango = NotificationListenerService.Ranking().takeIf { posto?.getRanking(sbn.key, it) == true }
     val chat = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
     val messaggi = chat?.messages.orEmpty().map { m ->
-        val chi = m.person?.name?.toString()
+        val suo = m.person == null || (m.person?.key != null && m.person?.key == chat?.user?.key)
+        val chi = if (suo) null else m.person?.name?.toString().orEmpty()
         Arrivata.Messaggio(m.timestamp, chi, m.text?.toString()?.takeIf { it.isNotBlank() } ?: if (m.dataMimeType?.startsWith("image/") == true) "Foto" else null)
     }
     val titolo = testo(Notification.EXTRA_TITLE_BIG) ?: testo(Notification.EXTRA_TITLE)
