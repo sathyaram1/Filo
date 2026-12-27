@@ -181,7 +181,8 @@ internal class CorpoVero(private val contesto: Context) : Corpo {
             occupate.clear()
             coperto = false
         }
-    }.buffer(8, BufferOverflow.DROP_OLDEST).flowOn(Dispatchers.Main.immediate)
+        // Fuori dal filo dell'interfaccia: si comincia mentre la casa si sta disegnando, e lei non aspetta.
+    }.buffer(8, BufferOverflow.DROP_OLDEST).flowOn(Dispatchers.Default)
 
     override fun concede(): Boolean {
         if (coperto || occupate.isNotEmpty()) return false
