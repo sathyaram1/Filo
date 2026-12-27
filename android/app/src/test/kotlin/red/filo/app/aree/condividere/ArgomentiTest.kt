@@ -280,6 +280,51 @@ class ArgomentiTest {
     private fun ArgomentiVeri.togliDalFilo(quale: Allegato) = voci(quale).single { it.testo == "Togli dal filo" }.alTocco()
 
     @Test
+    fun `tolto dal filo non parte con la domanda che aspetta la rete, e Rimetti lo riporta anche lì`() {
+        condividi("lettera.txt", "gentile cliente")
+        condividi("conto.txt", "numero di conto")
+        finite()
+        val tutti = servizi.bozza.prendi().allegati
+        val (lettera, conto) = tutti
+        val frasi = servizi.archivio.frasi()
+        runBlocking {
+            filo.aggiungi(CosaNelFilo.Domanda("", tutti))
+            frasi.aggiungi(RigaFrase(testo = "", allegati = allegatiInTesto(tutti), scritta = 1, evento = null, perche = ErroreModello.RETE))
+        }
+        fun partiranno() = runBlocking { frasi.tutte().first() }.map { allegatiDaTesto(it.allegati) }
+        argomenti.togliDalFilo(lettera)
+        aspetta("resta l'altro") { partiranno() == listOf(listOf(conto)) }
+        argomenti.togliDalFilo(conto)
+        aspetta("una domanda vuota non parte") { partiranno().isEmpty() }
+        argomenti.rimetti(lettera)
+        aspetta("rimessa") { partiranno() == listOf(listOf(lettera)) }
+        argomenti.rimetti(conto)
+        aspetta("com'era") { partiranno() == listOf(tutti) }
+    }
+
+    /** Uscendo da Filo la ricerca svuota la barra e tiene la frase coi suoi argomenti nelle sue preferenze. */
+    @Test
+    fun `ciò che un'area mette da parte resta, e torna nella barra con ciò che si è saputo dopo`() {
+        val suoi = ServiziFinti(app, ambito = ambito)
+        val inFretta = ArgomentiVeri(suoi, OfficinaFinta, Attese(poco = 50, ripensarci = 50, avanzi = 0)).apply { avvia() }
+        val via = CountDownLatch(1)
+        inFretta.accogli(dallAltraApp("nota.txt") { via.await(); "ciao".byteInputStream() }, "text/plain")
+        runBlocking { delay(200) }
+        val messa = suoi.bozza.prendi().allegati.single()
+        val sue = app.getSharedPreferences("un'area qualunque", Context.MODE_PRIVATE)
+        sue.edit(commit = true) { putString("frasi", allegatiInTesto(listOf(messa))) }
+        runBlocking { delay(300) }
+        via.countDown()
+        runBlocking { inFretta.finiteLeCopie(); delay(300) }
+        assertEquals("ciao", inFretta.copia(messa.chi).readText())
+        suoi.bozza.allega(messa)
+        aspetta("il nome vero, e quant'è lunga") { (suoi.bozza.contenuto.value.allegati.single() as Allegato.File).run { nome == "nota.txt" && pagine == 1 } }
+        sue.edit(commit = true) { clear() }
+        suoi.bozza.prendi()
+        aspetta("quando nessuno la ricorda più sparisce") { !inFretta.copia(messa.chi).exists() }
+    }
+
+    @Test
     fun `la copia resta finché una domanda che aspetta la rete la nomina, poi sparisce, e così quella tolta dal filo`() {
         val suoi = ServiziFinti(app, ambito = ambito)
         val inFretta = ArgomentiVeri(suoi, OfficinaFinta, Attese(poco = 50, ripensarci = 50, avanzi = 0)).apply { avvia() }
