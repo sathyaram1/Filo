@@ -76,7 +76,10 @@ internal fun CosaScritta.letta(): CosaNelFilo {
     return when (tipo) {
         "domanda" -> CosaNelFilo.Domanda(testo, o.getJSONArray("allegati").elenco { allegato(getJSONObject(it)) })
         "risposta" -> CosaNelFilo.Risposta(testo, o.getBoolean("finita"), o.testo("errore")?.let(ErroreModello::valueOf))
-        "azione" -> CosaNelFilo.Azione(testo, o.testo("azione")?.let { Disfa(it, o.getString("ricevuta")) }, o.getBoolean("annullata"))
+        "azione" -> {
+            val disfa = o.testo("azione")?.let { azione -> Disfa(azione, o.getString("ricevuta")).let { d -> o.testo("parola")?.let { d.copy(parola = it) } ?: d } }
+            CosaNelFilo.Azione(testo, disfa, o.getBoolean("annullata"))
+        }
         "gruppo" -> CosaNelFilo.Gruppo(testo, o.getInt("quanti"), o.getJSONArray("righe").elenco { getString(it) }, o.testo("riferimento"))
         "nota" -> CosaNelFilo.Nota(testo)
         else -> error("Evento di un tipo sconosciuto: $tipo")
