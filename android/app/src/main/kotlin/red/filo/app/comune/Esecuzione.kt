@@ -44,8 +44,8 @@ suspend fun Servizi.segui(evento: Long, seguito: Seguito) {
             if (archivio.frasi().togli(seguito.frase) == 0) return filo.togli(evento)
         }
         val esito = azione.prova(JSONObject(seguito.argomenti))
-        if (!seguito.resta) filo.aggiorna(evento, esito.nelFilo(azione.nome))
-        else if (esito is EsitoAzione.NonRiuscita) filo.aggiungi(esito.nelFilo(azione.nome))
+        if (!seguito.resta) filo.aggiorna(evento, esito.nelFilo(azione.nome, riga.domanda))
+        else if (esito is EsitoAzione.NonRiuscita) filo.aggiungi(esito.nelFilo(azione.nome, riga.domanda))
     } finally {
         inCorso.remove(evento)
     }
