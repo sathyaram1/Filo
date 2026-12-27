@@ -38,7 +38,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import red.filo.app.AttivitaPrincipale
 import red.filo.app.FiloApp
+import red.filo.app.comune.Area
 import red.filo.app.comune.Navigazione
+import red.filo.app.comune.Schermata
+import red.filo.app.comune.Servizi
 import red.filo.app.comune.componenti.AmbienteFilo
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
