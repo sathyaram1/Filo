@@ -56,7 +56,8 @@ data class Parola(val testo: String, val origine: Origine)
 enum class Origine { NOME, UTENTE, MODELLO }
 
 sealed interface Icona {
-    data class App(val pacchetto: String, val attivita: String? = null) : Icona
+    /** [profilo]: come in `AppInstallata`. L'icona di un'app di lavoro porta il segno di Android. */
+    data class App(val pacchetto: String, val attivita: String? = null, val profilo: Long? = null) : Icona
     data class Immagine(val indirizzo: String) : Icona
 }
 
