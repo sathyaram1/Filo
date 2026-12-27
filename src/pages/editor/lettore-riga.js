@@ -48,7 +48,7 @@
     const dati = tutte.length > 1 && F.haIntestazione(prima) ? tutte.slice(1) : tutte;
     let vuote = 0;
     const contate = testo.length <= TABELLA_MAX;
-    if (contate) for (const r of dati) { const c = F.celle(testo, r, sep); vuote += Math.max(0, prima.length - c.length); for (const x of c) if (!x.v.trim()) vuote++; }
+    if (contate) for (const r of dati) { const c = F.celle(testo, r, sep); vuote += Math.max(0, prima.length - c.length); for (const x of c) if (F.manca(x.v)) vuote++; }
     return [{ t: `${n(dati.length)} ${dati.length === 1 ? 'riga' : 'righe'}, ${n(prima.length)} colonne${!contate ? '' : vuote ? `, ${n(vuote)} ${vuote === 1 ? 'valore mancante' : 'valori mancanti'}` : ', nessun valore mancante'}` }];
   }
 
