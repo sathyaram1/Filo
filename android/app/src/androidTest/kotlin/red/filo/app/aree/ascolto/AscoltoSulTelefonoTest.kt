@@ -31,6 +31,11 @@ class AscoltoSulTelefonoTest {
     private fun shell(comando: String): String = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(comando)
         .let { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).bufferedReader().use { r -> r.readText() } }
 
+    /** Ciò che Android ha scritto dell'ascolto: l'aggancio lo decide lui. */
+    private fun diario() = shell("logcat -d").lines()
+        .filter { r -> "ServizioAscolto" in r || " Filo " in r || "AndroidRuntime" in r || ("NotificationListeners" in r && "filo" in r) }
+        .joinToString("\n") { it.take(260) }.takeLast(9000)
+
     private fun finche(cosa: String, vero: () -> Boolean) {
         val fine = System.currentTimeMillis() + 20_000
         while (!vero()) {
