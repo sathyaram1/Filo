@@ -331,7 +331,7 @@
 
   // Le frecce compaiono solo dove si può ancora scorrere; la rotella verticale sopra il carosello lo fa scorrere di
   // lato finché c'è strada, poi torna alla pagina.
-  function aggancia(root, { apriPagina, ingrandisci } = {}) {
+  function aggancia(root, { apriPagina, ingrandisci, sfondo } = {}) {
     if (!root || typeof root.addEventListener !== 'function') return () => {};
     const alClic = (e) => {
       const f = e.target && e.target.closest && e.target.closest('.filo-galleria-freccia');
