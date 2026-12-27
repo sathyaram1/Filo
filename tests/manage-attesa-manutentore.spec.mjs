@@ -78,7 +78,7 @@ test('un L4 o un L5 fermo sta in «Aspettano» come gli altri: nessuna etichetta
   await page.screenshot({ path: 'tests/.shots/manage-attesa-manutentore-fila.png' });
 });
 
-test('un fidato aperto dal manutentore offre «Segna fidato», e il clic chiede il sì al server', async ({ openTab }) => {
+test('un fidato aperto dal manutentore è già «Fidato», e il clic toglie la fiducia', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
   await apriScheda(page, 'queue');
