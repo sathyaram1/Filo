@@ -249,7 +249,8 @@
 
   /**
    * Il giro ha una verifica sola: la correzione dei rilievi va dritta al controllo di sicurezza (deciso il 27/12/2026,
-   * #4245). Mai per un lavoro irreparabile, qualunque parte abbia, né per uno senza classe. `giro`: regolaDelGiro. PURA.
+   * #4245). Mai per un lavoro irreparabile, qualunque parte abbia, né per uno senza classe; se il lavoro è fidato lo
+   * guarda il server (correzioneDiretta.js). `giro`: regolaDelGiro. PURA.
    */
   function unaVerificaSola(giro) {
     const g = giro && typeof giro === 'object' ? giro : {};
