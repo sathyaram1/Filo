@@ -676,6 +676,123 @@ for (const [nome, { cosa, visto }] of Object.entries(DOMANDE_DELLA_PAGINA)) {
   }
 }
 
+// Una vista rifatta (altra sessione, altro paese) è un webContents nuovo, che nasce visibile e con l'audio acceso.
+const RIFATTE = {
+  'il rinvio verso un altro sito in Privacy massima': async ({ app }) => { await privacyMassima(app); return { rinvio: true }; },
+  'un sito che si apre sempre da un altro paese': async ({ app }) => {
+    const socks = await startSocks5();
+    await app.evaluate(async ({ BrowserWindow }, o) => {
+      await globalThis.SN_STORAGE.updateSettings({ proxy: { datacenter: o.indirizzo, bypass: '<-loopback>' } });
+      return BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.setDomainProxyRule('us', { domain: o.host });
+    }, { indirizzo: socks.indirizzo, host: NEGOZIO });
+    return { socks };
+  },
+};
+for (const [nome, prepara] of Object.entries(RIFATTE)) {
+  test(`rifatta durante il giudizio la scheda resta nascosta e muta: ${nome}`, async ({ app, openTab, testServer }) => {
+    const { rinvio, socks } = await prepara({ app });
+    try {
+      await modello(app, 'voluta', { fermo: true });
+      await guardaSeCopre(app);
+      await app.evaluate(({ BrowserWindow }) => {
+        const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+        const rifai = tm._recreateView.bind(tm);
+        globalThis.__rifatte = 0;
+        tm._recreateView = (t, ...a) => { if (t._giudizio) globalThis.__rifatte++; return rifai(t, ...a); };
+      });
+      const meta = su(testServer.html('<title>META</title><script>var a=new AudioContext();var o=a.createOscillator();o.connect(a.destination);o.start()</script>'), NEGOZIO);
+      const prima = rinvio ? su(testServer.html(`<title>PASSAGGIO</title><script>setTimeout(function(){location.href=${JSON.stringify(meta)}},100)</script>`), RETE) : meta;
+      const page = await openTab(testServer.html(PULSANTE(prima), { pubblico: true }));
+      const schede = (await stato(app)).schede;
+      await page.click('#b');
+      await inGiudizio(app);
+      await expect.poll(() => app.evaluate(() => globalThis.__rifatte), { timeout: 8000, message: 'la vista è rinata' }).toBeGreaterThan(0);
+      await expect.poll(() => nascosta(app, 'return wc.getTitle()'), { timeout: 8000 }).toBe('META');
+      await page.waitForTimeout(500);
+      expect(await nascosta(app, 'return { muta: wc.isAudioMuted(), visibile: t.view.getVisible() }')).toEqual({ muta: true, visibile: false });
+      expect(await coperta(app)).toEqual([]);
+      expect(await stato(app)).toMatchObject({ schede, davanti: page.url(), nascoste: 1, nascosteViste: 0 });
+      if (socks) expect(socks.nomi).toContain(NEGOZIO);
+      await rispondi(app);
+      await expect.poll(() => stato(app), { timeout: 8000 }).toMatchObject({ davanti: meta, nascoste: 0 });
+      expect(await app.evaluate(({ webContents }, u) => webContents.getAllWebContents().find((w) => w.getURL() === u).isAudioMuted(), meta)).toBe(false);
+    } finally { if (socks) await socks.close(); }
+  });
+}
+
+test('un sito che può mandare notifiche non ne manda finché la sua scheda è nascosta', async ({ app, shell, openTab, testServer }) => {
+  await modello(app, 'voluta', { fermo: true });
+  // Le notifiche vogliono un'origine sicura: qui il loopback.
+  const meta = testServer.html(`<title>NOTIZIE</title><button id="n" style="width:200px;height:60px" onclick="Notification.requestPermission()">Avvisami</button>
+    <script>window.__n=[Notification.permission];var n=new Notification('ciao');n.onerror=function(){__n.push('fermata')}</script>`);
+  const sito = await openTab(meta);
+  await sito.click('#n');
+  const si = shell.locator('#permesso-bar .permesso-si');
+  await expect(si).toBeEnabled({ timeout: 8000 });
+  await si.click();
+  await expect.poll(() => sito.evaluate(() => Notification.permission), { timeout: 5000 }).toBe('granted');
+
+  const page = await openTab(testServer.html(PULSANTE(meta), { pubblico: true }));
+  await page.click('#b');
+  await inGiudizio(app);
+  await expect.poll(() => nascosta(app, 'return wc.executeJavaScript("window.__n")'), { timeout: 8000 }).toEqual(['denied', 'fermata']);
+  await rispondi(app);
+  await inGiudizio(app, 0);
+  const comparsa = () => app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    return tm.tabs.find((t) => t.id === tm.activeId).view.webContents.executeJavaScript('[document.title, Notification.permission]');
+  });
+  await expect.poll(comparsa, { timeout: 5000, message: 'comparsa, il permesso vale di nuovo' }).toEqual(['NOTIZIE', 'granted']);
+});
+
+// Un indirizzo scritto a schermo senza un collegamento vero, come nelle chat e nelle note: la pagina lo apre da sé al clic.
+// `meta`: dove porta; `js`: come la pagina apre.
+const INDIRIZZO_SCRITTO = (scritto, js) => `<title>Chat</title><p id="m">Ecco il sito che dicevi: ${scritto} e poi dimmi</p><script>
+  document.getElementById('m').addEventListener('click',function(){${js}})</script>`;
+const cliccaLaParola = async (page, parola) => {
+  const [x, y] = await page.evaluate((p) => {
+    const w = document.createTreeWalker(document.getElementById('m'), 4);
+    while (w.nextNode()) {
+      const da = w.currentNode.nodeValue.indexOf(p);
+      if (da < 0) continue;
+      const r = document.createRange();
+      r.setStart(w.currentNode, da);
+      r.setEnd(w.currentNode, da + p.length);
+      const b = r.getBoundingClientRect();
+      return [b.left + b.width / 2, b.top + b.height / 2];
+    }
+    return null;
+  }, parola);
+  await page.mouse.click(x, y);
+};
+const SCRITTI = {
+  'dentro un messaggio': { scritto: (u) => u, js: (u) => `window.open('${u}')` },
+  'spezzato in più elementi': { scritto: (u) => `<span>http://</span><b>${u.slice(7)}</b>`, js: (u) => `window.open('${u}')` },
+  'in una finestra aperta vuota': { scritto: (u) => u, js: (u) => `var w=window.open('');w.location='${u}'` },
+  'in una finestra portata lì quando è già comparsa': { scritto: (u) => u, js: (u) => `var w=window.open('');setTimeout(function(){w.location='${u}'},2000)` },
+};
+for (const [nome, { scritto, js }] of Object.entries(SCRITTI)) {
+  test(`un indirizzo scritto come testo si apre come un collegamento cliccato: ${nome}`, async ({ app, openTab, testServer }) => {
+    await modello(app, 'pubblicita');
+    const meta = su(testServer.html('<title>META</title>'), NEGOZIO);
+    const page = await openTab(testServer.html(INDIRIZZO_SCRITTO(scritto(meta), js(meta)), { pubblico: true }));
+    await cliccaLaParola(page, NEGOZIO);
+    await expect.poll(() => aperte(app, meta), { timeout: 8000 }).toBe(1);
+    expect(await domande(app)).toEqual([]);
+  });
+}
+
+for (const [nome, parola, dove] of [['se porta da un\'altra parte', NEGOZIO, RETE], ['se il clic è caduto sulle parole accanto', 'dicevi', NEGOZIO]]) {
+  test(`una pagina con un indirizzo scritto non salta il giudizio: ${nome}`, async ({ app, openTab, testServer, avvisi }) => {
+    await modello(app, 'pubblicita');
+    const scritto = su(testServer.html('<title>META</title>'), NEGOZIO);
+    const page = await openTab(testServer.html(INDIRIZZO_SCRITTO(scritto, `window.open('${su(scritto, dove)}')`), { pubblico: true }));
+    await cliccaLaParola(page, parola);
+    await expect(await carta(avvisi, dove)).toBeVisible({ timeout: 8000 });
+    expect((await domande(app)).length).toBe(1);
+  });
+}
+
 test('in incognito una scheda ancora nascosta non lascia niente fra i dati della navigazione normale', async ({ app, shell, testServer }) => {
   await modello(app, 'voluta', { fermo: true });
   await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ security: { privacy: { incognito: 'anticipo' } } }));
