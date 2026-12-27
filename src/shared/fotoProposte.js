@@ -71,7 +71,7 @@
       try { im = x.getImageData(0, 0, c.width, c.height); } catch (_) { return; }
       const m = {};
       // Una misura per volta: chi muove un cursore appena aperta la foto non deve aspettarle tutte.
-      for (const [nome, fa] of [['bordi', Mis.bordi], ['angolo', (i) => -Mis.inclinazione(i) + 0], ['luce', Mis.schiarita], ['scritte', Mis.scritte]]) {
+      for (const [nome, fa] of [['angolo', (i) => -Mis.inclinazione(i) + 0], ['luce', Mis.schiarita], ['scritte', Mis.scritte]]) {
         await inOzio();
         try { m[nome] = fa(im); } catch (_) { m[nome] = null; }
       }
