@@ -81,7 +81,7 @@
       "frase di recupero", "frase segreta", "recovery phrase", "seed phrase", "secret phrase", "chiave privata", "private key", "chiave api", "api key",
       "chiave wifi", "chiave wi-fi", "chiave del wifi", "chiave di accesso", "chiave d'accesso"
     ],
-    "segreti": ["codice", "codici", "cod", "code", "codes", "passcode", "otp", "totp", "pin", "puk", "cvv", "cvc", "token", "pass", "credenziali", "credentials", "codigo", "clave", "bestatigungscode", "combinazione", "combination"],
+    "segreti": ["codice", "codici", "cod", "code", "codes", "passcode", "otp", "totp", "pin", "puk", "cvv", "cvc", "token", "pass", "credenziali", "credentials", "codigo", "clave", "bestatigungscode", "combinazione", "combination", "seed"],
     "altri": [
       "2fa", "mfa", "tan", "one time", "one-time", "monouso", "usa e getta",
       "accesso", "accessi", "accedere", "accedi", "accedervi", "per entrare", "sblocco", "sbloccare", "verifica", "verificare", "verificarti", "verification", "verify", "verifying",
