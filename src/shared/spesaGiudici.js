@@ -1,6 +1,6 @@
 // Il tetto di spesa dei giudici per i mittenti non fidati (#1515): tetto e lunghezza giudicabile in config/automation,
-// la spesa del giorno nel contatore che tiene il server. Logica pura, dopo campoNumero.js: Gestione e main rifiutano gli
-// stessi valori, il server applica gli stessi intervalli. Prove: tests/unit/spesaGiudici.test.mjs.
+// la spesa del giorno nel contatore del server. Logica pura, dopo campoNumero.js: Gestione, main e server usano gli stessi intervalli.
+// Il server la incorpora al deploy (bake-shared): un cambio qui va su main solo con un lavoro server. Prove: tests/unit/spesaGiudici.test.mjs.
 
 (function (global) {
   'use strict';
@@ -9,6 +9,9 @@
   // due punti: nell'indirizzo REST di Firestore i due punti aprono un metodo.
   const CAMPI = Object.freeze({ tetto: 'judgeBudgetUsd', caratteri: 'judgeMaxChars' });
   const DOC_SPESA = 'identities/spesa-giudici';
+  // I motivi con cui il server lascia un non fidato all'owner senza giudici: Gestione li spiega tutti (sentinella in
+  // tests/unit/spesaGiudici.test.mjs).
+  const MOTIVI = Object.freeze({ tetto: 'budget_giudici', lunghezza: 'lunghezza_giudici' });
 
   // Oltre 130.000 caratteri il numero non dice niente: il server non accetta più di 10.000 di testo e 120.000 di
   // documenti. Sotto i 1.000 nessun feedback con un allegato arriverebbe più ai giudici.
@@ -130,7 +133,7 @@
   }
 
   global.SN_SPESA_GIUDICI = Object.freeze({
-    CAMPI, DOC_SPESA, REGOLE, REGOLE_CAMPO,
+    CAMPI, DOC_SPESA, MOTIVI, REGOLE, REGOLE_CAMPO,
     leggiImpostazioni, valida, giorno, prossimoGiornoMs, spesaDiOggi, tettoRaggiunto, usd, rigaSpesa,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
