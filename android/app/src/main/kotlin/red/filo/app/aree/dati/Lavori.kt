@@ -56,7 +56,7 @@ internal class Anteprima(
     /** Se sul telefono c'è già qualcosa: solo allora una cosa del file può essere stata tolta apposta. */
     val cEraGia: Boolean,
 ) {
-    val niente get() = novita.nuove == 0L && impostazioni.cambi.isEmpty()
+    val niente get() = novita.nuove == 0L && novita.completate == 0L && impostazioni.cambi.isEmpty()
 }
 
 /** L'ultima copia riuscita. [impronta]: di ciò che c'era, per sapere se è ancora completa. */
