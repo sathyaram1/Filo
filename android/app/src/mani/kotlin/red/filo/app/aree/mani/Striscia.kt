@@ -179,7 +179,7 @@ private fun Tasto(testo: String, conVoce: Boolean, attivo: Boolean = true, pieno
             .clip(forma).background(if (pieno) Tema.accento else Color.Transparent).background(velo)
             .semantics(mergeDescendants = true) {
                 role = Role.Button
-                if (!attivo) disabled() else if (true) onClick { tocco(); true }
+                if (!attivo) disabled() else if (conVoce) onClick { tocco(); true }
             }
             .pointerInput(attivo) { detectTapGestures(onPress = { premuto = attivo; tryAwaitRelease(); premuto = false }) { if (attivo) tocco() } }
             .defaultMinSize(Tema.polpastrello, Tema.polpastrello).padding(horizontal = 12.dp, vertical = 8.dp),
