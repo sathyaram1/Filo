@@ -185,11 +185,16 @@ class FinestraTest {
     fun `una frase lasciata a metà si ritrova coi suoi allegati, e mandata non torna`() {
         val app = schermo.activity.application
         val link = Allegato.Link("https://esempio.it", "Una pagina")
-        (app as FiloApp).servizi.bozza.run { scrivi("Riassumi que"); allega(link) }
+        val bozza = (app as FiloApp).servizi.bozza
+        val salvata = app.getSharedPreferences("bozza", 0)
         fun ritrovata() = ServiziVeri(app, emptyList()).bozza.contenuto.value
-        schermo.waitUntil(5_000) { ritrovata() == Bozza.Contenuto("Riassumi que", listOf(link)) }
-        app.servizi.bozza.prendi()
-        schermo.waitUntil(5_000) { ritrovata() == Bozza.Contenuto() }
+        bozza.scrivi("Riassumi que")
+        bozza.allega(link)
+        schermo.waitUntil(5_000) { salvata.getString("allegati", "")!!.contains("esempio.it") }
+        assertEquals(Bozza.Contenuto("Riassumi que", listOf(link)), ritrovata())
+        bozza.prendi()
+        schermo.waitUntil(5_000) { salvata.getString("testo", null) == "" }
+        assertEquals(Bozza.Contenuto(), ritrovata())
     }
 
     @Test
