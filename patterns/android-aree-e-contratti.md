@@ -102,7 +102,6 @@ Le cose che non si vedono dal codice:
   attesa o le preferenze di un'area qualunque. Chi mette da parte un allegato lo scrive in
   uno di questi posti con `allegatiInTesto`; in un file o in una tabella sua la copia
   sparirebbe dopo un minuto.
->>>>>>> cfd36e950a849af1339e3a742141de4c24a37239
 - **`impostazioni.scrivi` dà il valore rimasto.** Un numero oltre i limiti si ferma al
   limite: se è diverso da quello chiesto, va detto all'utente.
 - **Dimenticare una parola vuole la sua origine.** Annullare quella del modello non toglie
