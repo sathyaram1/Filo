@@ -256,28 +256,42 @@ async function genera(descrizione, { settings, gate, proporzioni = '', sfondo = 
   if (!C.canServeAction(s, C.ACTIONS.IMAGE_GEN)) {
     return { ok: false, immagini: [], senzaModello: true, reason: 'nessun modello che crea immagini è impostato' };
   }
-  let r;
-  try {
-    r = await gate.complete({
-      action: C.ACTIONS.IMAGE_GEN, messages: [{ role: 'user', content: prompt }], modalities: ['image', 'text'], ...(proporzioni ? { proporzioni } : {}),
-    });
-  } catch (e) {
-    console.warn('[Filo] immagine non creata:', (e && e.message) || e);
-    const CE = globalThis.SN_CHAT_ERRORS;
-    return { ok: false, immagini: [], riprova: !CE || CE.riprovareServe(e), reason: fraseErrore(e) };
-  }
-  const srcs = [];
-  for (const u of (r && Array.isArray(r.images)) ? r.images.slice(0, 4) : []) {
-    const buf = Buffer.from(String(u).replace(/^data:[^,]*;base64,/i, ''), 'base64');
-    const src = await copiaDa(buf, TETTO_CREATA).catch(() => '');
-    if (src) srcs.push(src);
-  }
+  const IM = globalThis.SN_IMMAGINI_MODELLI;
+  const misura = sfondo ? dip.schermo() : null;
+  const forma = proporzioni || (misura ? IM.proporzioneDi(misura.larghezza, misura.altezza) : '');
   const titolo = unaRiga(prompt, 200);
-  const immagini = ricorda(srcs.map((src) => ({ id: nuovoId('g'), src, titolo, generata: true })));
+  const immagini = [];
+  let avviata = null;
+  const disegna = async () => {
+    const r = await gate.complete({
+      action: C.ACTIONS.IMAGE_GEN, messages: [{ role: 'user', content: prompt }], modalities: ['image', 'text'],
+      ...(forma ? { proporzioni: forma } : {}), ...(sfondo ? { risoluzione: IM.RISOLUZIONE_SFONDO } : {}),
+    });
+    for (const u of (r && Array.isArray(r.images)) ? r.images.slice(0, sfondo ? 1 : 4) : []) {
+      const buf = Buffer.from(String(u).replace(/^data:[^,]*;base64,/i, ''), 'base64');
+      const src = await (sfondo ? copiaGrande(buf) : copiaDa(buf, TETTO_CREATA)).catch(() => '');
+      if (!src) continue;
+      const v = ricorda([{ id: nuovoId('g'), src, titolo, generata: true, ...(sfondo ? { sfondo: true } : {}) }])[0];
+      immagini.push(v);
+      if (immagini.length === 1 && prima) avviata = prima(v);
+    }
+    return r;
+  };
+  const esiti = await Promise.allSettled(Array.from({ length: Math.min(4, Math.max(1, Math.round(Number(quante)) || 1)) }, disegna));
+  await avviata;
+  const fallite = esiti.filter((e) => e.status === 'rejected').map((e) => e.reason);
+  for (const e of fallite) console.warn('[Filo] immagine non creata:', (e && e.message) || e);
+  if (fallite.length === esiti.length) {
+    const CE = globalThis.SN_CHAT_ERRORS;
+    return { ok: false, immagini: [], riprova: !CE || CE.riprovareServe(fallite[0]), reason: fraseErrore(fallite[0]) };
+  }
+  const riuscite = esiti.filter((e) => e.status === 'fulfilled').map((e) => e.value);
+  const testo = riuscite.map((r) => r && r.text).find(Boolean);
   return {
-    ok: immagini.length > 0, immagini, costEur: Number(r && r.costEur) || 0,
+    ok: immagini.length > 0, immagini, costEur: riuscite.reduce((n, r) => n + (Number(r && r.costEur) || 0), 0),
     ...(immagini.length ? {} : { riprova: true, reason: `${NON_RIUSCITA}.` }),
-    ...(r && r.text ? { testo: unaRiga(r.text, 600) } : {}),
+    ...(fallite.length && immagini.length ? { mancate: fallite.length } : {}),
+    ...(testo ? { testo: unaRiga(testo, 600) } : {}),
   };
 }
 
