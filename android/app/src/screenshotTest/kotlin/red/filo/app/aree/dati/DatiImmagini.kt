@@ -17,7 +17,7 @@ private val Pieno = Contenuto(
     TABELLE.zip(listOf(312L, 112_480L, 9_804L, 41L, 1_204L, 1L, 230L)).map { (tabella, righe) -> Conto(tabella, righe, righe * 160, il(2025, 4, 14), il(2025, 12, 12), "$righe") },
     List(8) { "prova.$it" to "1" },
 )
-private val Copia = UltimaCopia(il(2025, 12, 1), "Filo 2025-12-01 21.14.zip", Uri.EMPTY, 112_140, "vecchia")
+private fun copia(trovata: Boolean) = UltimaCopia(il(2025, 12, 1), "Filo 2025-12-01 21.14.zip", Uri.EMPTY, 112_140, "vecchia", trovata)
 
 @Composable
 private fun Schermo(cosa: @Composable () -> Unit) = AmbienteFilo(remember { Bozza() }, cosa)
