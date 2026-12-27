@@ -166,7 +166,7 @@ class Giro3InsiemeTest {
     }
 
     @Test
-    fun `rA mandata una domanda senza chi risponde, lo si dice`() {
+    fun `r2 mandata una domanda senza chi risponde, lo si dice`() {
         accendi()
         scrivi("a che ora chiude la farmacia?")
         barra.performImeAction()
