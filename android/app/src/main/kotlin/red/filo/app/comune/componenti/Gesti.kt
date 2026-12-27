@@ -65,7 +65,7 @@ fun Modifier.premibile(menu: Menu? = null, alTocco: (() -> Unit)?): Modifier {
         .onKeyEvent {
             when {
                 it.type != KeyEventType.KeyUp -> false
-                it.key == Key.Enter || it.key == Key.NumPadEnter || it.key == Key.DirectionCenter -> { tocco(); true }
+                it.key == Key.Enter || it.key == Key.NumPadEnter || it.key == Key.DirectionCenter -> tocco?.let { it(); true } ?: apriMenu()
                 it.key == Key.Menu -> apriMenu()
                 else -> false
             }
