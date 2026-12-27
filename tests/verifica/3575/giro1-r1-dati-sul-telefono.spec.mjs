@@ -18,13 +18,18 @@ let uscita = '';
 
 test.beforeAll(() => {
   test.setTimeout(15 * 60_000);
-  rmSync(ESITI, { force: true });
-  copyFileSync(join(QUI, 'Giro1Test.kt'), DENTRO);
-  try {
-    const r = spawnSync('node', [join(ROOT, 'scripts/android.mjs'), 'test', '--tests', '*Giro1Test*'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
-    uscita = `${r.stdout}\n${r.stderr}`.slice(-3000);
-  } finally {
-    rmSync(DENTRO, { force: true });
+  // Dopo un caso rosso Playwright cambia processo e ripassa di qui: la corsa di Gradle resta una.
+  const fatta = `${ESITI}.${process.ppid}`;
+  if (!existsSync(fatta)) {
+    rmSync(ESITI, { force: true });
+    copyFileSync(join(QUI, 'Giro1Test.kt'), DENTRO);
+    try {
+      const r = spawnSync('node', [join(ROOT, 'scripts/android.mjs'), 'test', '--tests', '*Giro1Test*'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
+      uscita = `${r.stdout}\n${r.stderr}`.slice(-3000);
+    } finally {
+      rmSync(DENTRO, { force: true });
+    }
+    if (existsSync(ESITI)) writeFileSync(fatta, '');
   }
   if (!existsSync(ESITI)) return;
   const testo = readFileSync(ESITI, 'utf8');
