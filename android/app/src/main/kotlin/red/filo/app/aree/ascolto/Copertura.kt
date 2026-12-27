@@ -193,7 +193,10 @@ class Copertura(regole: JSONObject) {
     }
 
     /** «codcie», «pasword»: una lettera sbagliata, in più, in meno o scambiata con la vicina. */
-    private fun refuso(piatto: String) = PAROLA.findAll(piatto).map { it.value }.any { p -> daRefuso.any { quasi(p, it) } }
+    private fun refuso(piatto: String, voci: List<String>) = PAROLA.findAll(piatto).map { it.value }.any { p -> voci.any { quasi(p, it) } }
+
+    /** Le parole corte somigliano a troppe altre. */
+    private fun lunghe(voci: List<String>) = voci.filter { it.length > 5 && it.all(Char::isLetter) }
 
     private fun quasi(a: String, b: String): Boolean {
         if (abs(a.length - b.length) > 1) return false
