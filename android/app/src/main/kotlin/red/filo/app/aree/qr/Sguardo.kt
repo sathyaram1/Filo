@@ -13,6 +13,7 @@ import android.view.Window
 import androidx.annotation.RequiresApi
 import java.lang.ref.WeakReference
 import kotlinx.coroutines.flow.MutableStateFlow
+import red.filo.app.AttivitaPrincipale
 
 /** Se Filo è davanti e se c'è un dito sullo schermo: chi tocca sta usando il telefono, non sta inquadrando. */
 internal class Sguardo : Application.ActivityLifecycleCallbacks {
