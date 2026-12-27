@@ -177,7 +177,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
     private suspend fun stop(causa: Causa): Stop = when (causa) {
         Causa.RETE -> Stop(Fermo.RETE)
         Causa.CREDITI -> Stop(Fermo.CREDITI)
-        Causa.TETTO -> Stop(Fermo.TETTO)
+        Causa.TETTO -> qui.cassa.speso().first().let { Stop(Fermo.TETTO, if (it.finito) null else puoSuperareIlTetto(qui.cassa.mese().nome, dollari(it.tetto))) }
         Causa.OCCUPATO -> Stop(Fermo.OCCUPATO)
         Causa.MODELLO -> Stop(Fermo.MODELLO)
         Causa.LUNGA -> Stop(Fermo.LUNGA)
