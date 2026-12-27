@@ -14,7 +14,7 @@ async function preparaRicorrente(action) {
   const trovato = op === 'crea' || op === 'elenca' ? null : C.trova(tutti, action.etichetta || action.titolo);
   action._bersaglio = trovato ? { id: trovato.id, titolo: trovato.titolo, tipo: trovato.tipo } : null;
   action._errore = null;
-  if (!OPERAZIONI.includes(op)) { action._errore = { error: `operazione: una fra ${OPERAZIONI.join(', ')}` }; return; }
+  if (!C.OPERAZIONI.includes(op)) { action._errore = { error: `operazione: una fra ${C.OPERAZIONI.join(', ')}` }; return; }
   if (op === 'elenca') return;
   const fermo = Compiti.chiusoInIncognito();
   if (fermo) { action._errore = { error: fermo.error }; return; }
