@@ -176,3 +176,23 @@ test('un log parte dal fondo e segue ciò che un altro programma ci scrive, senz
   await page.keyboard.type('x');
   expect(leggi(file)).toBe(LOG + riga(300) + riga(301));
 });
+
+test('un file lasciato sulla fila delle schede in incognito si apre e si cambia, e nei dati di Filo non ne resta il nome', async ({ app, shell }) => {
+  const file = join(cartellaTemporanea('filo-lettore-'), 'referto-privato.txt');
+  writeFileSync(file, 'uno\ndue\n');
+  await shell.evaluate(() => window.filoShell.openIncognito());
+  const barra = await aspettaFinestra(app, (w) => w.url().includes('incognito=1'), 'la finestra in incognito non è nata');
+  await barra.waitForFunction(() => window.SN_RILASCIO_VISTA && document.documentElement.dataset.incognito === '1');
+  const s = await barra.context().newCDPSession(barra);
+  for (const type of ['dragEnter', 'dragOver', 'drop']) await s.send('Input.dispatchDragEvent', { type, x: 600, y: 15, data: { items: [], files: [file], dragOperationsMask: 1 } });
+  const page = await aspettaFinestra(app, (w) => /codice\.html\?f=/.test(w.url()), 'il file lasciato sulla fila non si è aperto');
+  await page.waitForFunction(() => window.__filoCodice && window.__filoCodice.vista());
+  await page.evaluate(() => { const v = window.__filoCodice.vista(); v.textarea.focus(); v.seleziona(3, 3); });
+  await page.keyboard.type('!');
+  await expect.poll(() => leggi(file)).toBe('uno!\ndue\n');
+  await expect(page.locator('#colonna [data-elemento="cambi"]')).toBeVisible();
+  const dati = await app.evaluate(() => process.env.FILO_USER_DATA);
+  const conIlNome = readdirSync(dati, { recursive: true, withFileTypes: true }).filter((x) => x.isFile())
+    .map((x) => join(x.parentPath, x.name)).filter((p) => { try { return readFileSync(p).includes('referto-privato'); } catch { return false; } });
+  expect(conIlNome).toEqual([]);
+});
