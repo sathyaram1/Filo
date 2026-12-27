@@ -80,7 +80,10 @@ class QrSulTelefonoTest {
         return dove
     }
 
-    private suspend fun riga(testo: String): Proposta = withTimeout(20.seconds) { codici.proposte.first { tutte -> tutte.any { it.testo == testo } }.first { it.testo == testo } }
+    private suspend fun riga(testo: String, nellaBarra: Boolean = false): Proposta {
+        fun questa(p: Proposta) = p.testo == testo && p.nellaBarra == nellaBarra
+        return withTimeout(20.seconds) { codici.proposte.first { it.any(::questa) }.first(::questa) }
+    }
 
     @Test
     fun ilCodiceDiUnaSchermataNuovaArrivaNellaRigaEQuelloDiUnAltraFotoNo() = runBlocking {
