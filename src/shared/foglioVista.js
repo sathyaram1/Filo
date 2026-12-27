@@ -208,7 +208,7 @@
       lunghe.sort((a, b) => a - b);
       const quasi = lunghe.length ? lunghe[Math.floor((lunghe.length - 1) * 0.95)] : 4;
       const titolo = titoli >= 0 ? testo(f, titoli, c).length : 2;
-      const giusta = Math.min(360, Math.max(64, Math.round(Math.max(quasi, Math.min(titolo + 2, 24)) * 7.6 + 24)));
+      const giusta = Math.min(360, Math.max(64, Math.round(Math.max(quasi, Math.min(titolo + 2, 24)) * 8.4 + 22)));
       return Math.max(giusta, Math.min(600, f.larghezze[c] || 0));
     }
 
