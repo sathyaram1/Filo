@@ -207,7 +207,7 @@
     const tutte = (r && Array.isArray(r.voci) ? r.voci : []).filter(Boolean);
     const voci = tutte.filter((v) => v.k === 'fatta' || v.k === 'proposta');
     const trovate = tutte.filter((v) => v.k === 'trovato');
-    if (!voci.length && !trovate.length) return r && r.crediti ? 'Filo non ha riletto la giornata: i crediti sono finiti' : '';
+    if (!voci.length && !trovate.length) return r && r.crediti ? 'Filo non ha riletto la giornata: hai raggiunto il limite' : '';
     const fatte = voci.filter((v) => v.k === 'fatta' || v.stato === 'fatta');
     const proposte = voci.length - fatte.length;
     const parti = [];

@@ -80,7 +80,7 @@
     [A.WIFI_RETE]: ['breve', U('rete', 'reti')],
     [A.PRECARICO_LINK]: ['breve', U('pagina', 'pagine')],
     [A.RIFLESSIONE]: ['riflessione', U('passo', 'passi')],
-    [A.COMPITO_RICORRENTE]: ['compito', U('passo', 'passi')],
+    [A.SCHEDA_PAGINA]: ['breve', U('scheda', 'schede')],
     [A.EMBED_COOKIE_CHECK]: ['immagine', U('riquadro', 'riquadri')],
     [A.IMAGE_GEN]: ['generazione', U('immagine', 'immagini')],
     [A.ARCHIVE_EMBED]: ['vettori', U('scheda', 'schede')],
@@ -223,12 +223,8 @@
   // Una stima per uso moltiplicata per gli usi di un mese: «circa 0,12 $ al mese». null senza stima.
   function alMese(s, usi) {
     if (!s || !s.ok || !(Number(usi) > 0)) return null;
-    return `${quanto({ ...s, valore: Number(s.valore) * Number(usi) })} al mese`;
-  }
-  // La cifra nella sua moneta: «circa 0,12 $», «meno di 0,1 crediti».
-  function quanto(s) {
-    const c = s.modo === 'dollari' ? cifraDollari(s.valore) : cifraCrediti(s.valore);
-    return `${c.circa ? 'circa ' : ''}${c.testo}`;
+    const c = cifraDollari(Number(s.usd) * Number(usi));
+    return `${c.circa ? 'circa ' : ''}${c.testo} al mese`;
   }
 
   // Con la chiave di Filo un modello fuori politica non parte (#830.3), con gli stessi giudizi dell'avviso sotto la catena
