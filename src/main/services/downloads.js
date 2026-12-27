@@ -727,9 +727,12 @@ function completa(rec) {
 
 function annunciaArrivato(rec) {
   if (!scopeOf(rec) && daRaccontare(rec, utenteDavanti())) { try { globalThis.SN_FILO_PARLA?.segnala({ tipo: 'download', testo: rec.filename }); } catch (_) {} }
-  avvisaArrivato(rec);
-  if (rec._foglioDa) require('./fogli').apriArrivato(rec._foglioDa, rec.savePath).catch(() => {});
-  if (nomeDaSolo) nominaDaSolo(rec);
+  // Un documento chiesto da chi è ancora lì si apre in Filo, e la scheda fa da avviso (#3494).
+  require('./documentiScaricati').arrivato(rec, scopeOf(rec)).catch(() => false).then((aperto) => {
+    if (!aperto) avvisaArrivato(rec);
+    if (rec._foglioDa) require('./fogli').apriArrivato(rec._foglioDa, rec.savePath).catch(() => {});
+    if (nomeDaSolo) nominaDaSolo(rec);
+  });
 }
 
 // Le azioni dichiarative le traduce la shell in api.downloads.openFile / openFolder (shell.js onToast).
