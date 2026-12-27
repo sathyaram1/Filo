@@ -123,10 +123,7 @@ async function cartellaDaGuardare(action, { sender }, tipo) {
   if (luogo.rete) return { fine: { executed: false, kept: true, output: { ...require('../autonomiaFonti').ricercaSuAltroComputer(action), immagini: [] } } };
   if (DatiFilo.dentro(luogo.percorso || '') || DatiFilo.dentro(String(action.cartella ?? ''))) return { fine: DatiFilo.fermo(tipo, { immagini: [] }) };
   action._cartella = luogo.percorso;
-  const C = globalThis.SN_CMD_CLASSIFY;
-  const fuori = luogo.percorso ? (C ? C.fuoriPerimetro(luogo.percorso, action._perimetro) : 'non si sa dove legge') : '';
-  action._fuori = fuori ? String(fuori) : '';
-  return { luogo, fuori: action._fuori };
+  return { luogo, fuori: globalThis.SN_ACTION_LEVELS.cartellaFotoFuori(action) };
 }
 
 async function preparaCercaFoto(action, opzioni) {
