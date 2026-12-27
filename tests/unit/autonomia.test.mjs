@@ -449,6 +449,7 @@ test('ogni tipo che contestoDaAzioni tratta come non fidato ha una fonte nel reg
     ELEMENTI_PAGINA: { _output: { paginaAgita: true, ok: true, url: 'https://x.example/', testo: 'pagina' } },
     CLICCA: { elemento: 3, _output: { paginaAgita: true, ok: true, url: 'https://x.example/', testo: 'pagina' } },
     SCRIVI_NELLA_PAGINA: { elemento: 3, testo: 'Roma', _output: { paginaAgita: true, scritto: true, valore: 'Milano', url: 'https://x.example/' } },
+    COMPITO_RICORRENTE: { operazione: 'elenca', _output: { operazione: 'elenca', compiti: [{ titolo: 'Concerti', novita: ['Concerto a Bari: https://x.example/'] }] } },
   };
   // Porta solo testo dell'utente (classe 2): non è di altri.
   const nostre = { LEGGI_FILE: { fileId: 'f1', _output: { text: 'appunti' } } };
