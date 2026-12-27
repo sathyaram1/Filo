@@ -328,7 +328,7 @@
     'editorCodice.log': { nome: 'doppio clic sui log con Filo', valore: ATTIVO, livello: 2 },
     'editorCodice.txt': { nome: 'doppio clic sui file di testo con Filo', valore: ATTIVO, livello: 2 },
     'lettore.spiega': { nome: 'spiegazione dei file aperti in Filo', valori: { clic: 'solo quando la chiedi', livello: 'da sola, se il livello di privacy lo permette', mai: 'mai' }, livello: 1 },
-    'lettore.password': { nome: 'password coperte nei file', valore: ATTIVE, livello: 1 },
+    'lettore.password': { nome: 'password coperte nei file', valore: sino('sì', 'no'), livello: 1 },
     'lettore.aggiusta': { nome: 'proposta di aggiustare un file rotto', valore: ATTIVA, livello: 1 },
     'lettore.spazio': { nome: 'proposta di togliere lo spazio incollato', valore: ATTIVA, livello: 1 },
     'lettore.segui': { nome: 'log seguito mentre cresce', valore: ATTIVO, livello: 1 },
