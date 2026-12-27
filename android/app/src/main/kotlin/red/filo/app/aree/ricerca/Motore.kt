@@ -156,11 +156,13 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
         val gia = trovati.filter { it.legame < Legame.FILO }.mapTo(HashSet()) { it.voce.id }
         val simili = pronte.mapNotNull { p ->
             if (p.voce.tipo == TipoDiVoce.FILO || p.voce.id in gia || p.voce.id in nascoste) return@mapNotNull null
-            val errori = (p.nomi + p.comuni).map { it.correggendo(q.parole) }.filter { it > 0 }.minOrNull() ?: return@mapNotNull null
-            errori to p
+            val nomi = p.nomi.mapNotNull { n -> n.correggendo(q.parole)?.let { it.errori to (it.dallInizio || p.diPersona) } }
+            val migliore = (nomi + p.comuni.mapNotNull { n -> n.correggendo(q.parole)?.let { it.errori to false } }).minWithOrNull(compareBy({ it.first }, { !it.second }))
+            migliore?.let { it to p }
         }
-        val meno = if (giusti > 0) 1 else simili.minOfOrNull { it.first } ?: return emptyList()
-        return simili.filter { it.first <= meno }.map { (errori, p) -> Risultato(p.voce, Legame.CORRETTA, 20.0 - errori * 5 + p.punti) }
+        val meno = if (giusti > 0) 1 else simili.minOfOrNull { it.first.first } ?: return emptyList()
+        return simili.filter { it.first.first <= meno }
+            .map { (come, p) -> Risultato(p.voce, if (come.second) Legame.CORRETTA else Legame.CORRETTA_DENTRO, 20.0 - come.first * 5 + p.punti) }
     }
 
     private fun nellaFrase(q: Nome): List<Risultato> {
