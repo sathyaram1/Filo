@@ -176,7 +176,7 @@ test('i segreti di un modulo non si ricordano, e di una finestra in incognito no
   await chiudi(app);
 
   await shell.evaluate(() => window.filoShell.openIncognito());
-  const segreta = await aspettaFinestra(app, (w) => w !== shell && w.url() === shell.url(), 'la finestra in incognito non si è aperta');
+  const segreta = await aspettaFinestra(app, (w) => w.url().includes('incognito=1'), 'la finestra in incognito non si è aperta');
   await expect(segreta.locator('.tab')).toHaveCount(1, { timeout: 15_000 });
   await lasciaSullaFila(segreta, modulo);
   const page = await pronto(app);
