@@ -1,5 +1,7 @@
 package red.filo.app.aree.filo
 
+import android.content.ClipboardManager
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
