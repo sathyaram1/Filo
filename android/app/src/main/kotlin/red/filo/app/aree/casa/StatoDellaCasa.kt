@@ -91,7 +91,7 @@ class StatoDellaCasa(
         servizi.ambito.launch {
             val fatto = quattro.cosa() ?: return@launch riga.avvisa("Hai già fermato tutte e quattro le app")
             val evento = servizi.filo.aggiungi(CosaNelFilo.Azione(fatto.frase, Disfa(AppInCasa.NOME, fatto.ricevuta, RIMETTI)))
-            riga.avvisa("${fatto.frase} · $RIMETTI") {
+            riga.avvisa("$breve${fatto.frase.removePrefix(app.nome)} · $RIMETTI") {
                 riga.zittisci()
                 if (servizi.filo.annulla(evento.id) == EsitoAnnulla.NON_RIUSCITA) riga.avvisa("Non riesco a rimettere com'era: un'app non c'è più")
             }
