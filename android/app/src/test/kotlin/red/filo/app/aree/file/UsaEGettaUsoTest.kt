@@ -91,7 +91,7 @@ class UsaEGettaUsoTest {
         }
         aspetta("le fonti") { cercatore.cheSiChiama("Giulia Bruni") != null }
         aspetta("l'elenco dei file") { trovafile.indice.adessoCe != null }
-        aspetta("i testi nuovi") { trovafile.indice.aChePunto().let { (letti, tutti) -> letti == tutti } }
+        runBlocking { trovafile.indice.leggi(soloNuovi = false) }
     }
 
     private fun aspetta(cosa: String, vero: () -> Boolean) = schermo.waitUntil(cosa, 10_000) { shadowOf(Looper.getMainLooper()).idle(); vero() }
