@@ -80,8 +80,16 @@
     colonna.append(strumenti, piu, fondo);
     // Un clic qui non toglie il cursore al testo dell'Editor né la scelta alla foto.
     for (const n of [colonna, altro]) n.addEventListener('mousedown', (e) => { if (!e.target.closest('input') && !copia.contains(e.target)) e.preventDefault(); });
-    // Copia si trascina, e senza il mousedown non partirebbe: il fuoco preso col mouse torna a chi l'aveva.
-    copia.addEventListener('focus', (e) => { if (copia.matches(':focus-visible')) return; if (e.relatedTarget) e.relatedTarget.focus({ preventScroll: true }); else copia.blur(); });
+    // Copia si trascina, e per partire tiene il fuoco finché il mouse è giù: poi torna a chi l'aveva.
+    let aChi = null;
+    copia.addEventListener('focus', (e) => { aChi = copia.matches(':focus-visible') ? null : e.relatedTarget || document.body; });
+    const ridai = () => {
+      if (!aChi || document.activeElement !== copia) return;
+      if (aChi !== document.body && aChi.isConnected) aChi.focus({ preventScroll: true }); else copia.blur();
+      aChi = null;
+    };
+    copia.addEventListener('pointerup', ridai);
+    copia.addEventListener('dragstart', () => setTimeout(ridai, 0));
     host.append(altro, colonna);
 
     // ── gli strumenti in vista ──
