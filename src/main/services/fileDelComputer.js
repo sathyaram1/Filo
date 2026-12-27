@@ -337,6 +337,13 @@ function avvisaNonAperto(win, g) {
   try { win.webContents.send('shell:toast', { text: a.testo, opts: { unica: a.chiave, tipo: 'indirizzo_fermato', actions } }); } catch (_) {}
 }
 
+// Il collegamento di una pagina locale a un file che la scheda non mostra: un foglio cliccato va nel suo lettore, il
+// resto (o senza un clic) dice perché.
+async function apriOAvvisa(win, m, gesto) {
+  if (gesto && await diFoglio({ ok: false, ...m })) await require('./fogli').apriInSchede([m.percorso], win);
+  else avvisaNonAperto(win, m);
+}
+
 // Un file chiesto da un clic dell'utente su una pagina di Filo (il collegamento in chat, il filo della home): si apre,
 // o un avviso dice perché no. Chi chiama ha già controllato pagina e gesto. { ok, motivo? }.
 async function apriDaUnClic(win, url) {
