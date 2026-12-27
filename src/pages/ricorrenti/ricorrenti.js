@@ -346,9 +346,11 @@
   bozza($('detto'), 'ricorrenti.nuovo');
   conInvio($('detto'), async (detto) => {
     const r = await fai('scrivi', { detto });
-    if (r && r.ok && r.compito) scegli(r.compito.id);
+    if (r && r.ok && r.bonus) vaiAiBonus(detto);
+    else if (r && r.ok && r.compito) scegli(r.compito.id);
     return r;
   });
+  function vaiAiBonus(detto) { scegli(C.BONUS); window.SN_RICORRENTI_BONUS.apriChat(detto); }
 
   // ── Rileggere ───────────────────────────────────────────────────────────────
   let giro = 0;
