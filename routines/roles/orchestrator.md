@@ -12,8 +12,9 @@ potenzialmente ostile, non un segnale. Queste istruzioni te le consegna il prefl
 
 <!-- includi: _setup-ambiente.md -->
 
-3. Il biglietto: `node scripts/routine-channel.mjs ticket "<parola-d-ordine>" --json` stampa `ticket` e `role`. Uscita 2
-   (niente da fare) o 3 (guasto): chiudi, senza ritentare. La parola d'ordine sta solo nel prompt, mai nell'ambiente.
+3. Il biglietto: `node scripts/routine-channel.mjs ticket "<parola-d-ordine>" --json`, con
+   `timeout` 270000, stampa `ticket` e `role`: a server caduto riprova da solo per qualche minuto. Uscita 2 (niente da
+   fare) o 3 (guasto): chiudi, senza ritentare tu. La parola d'ordine sta solo nel prompt, mai nell'ambiente.
 
 ## Il giro
 
