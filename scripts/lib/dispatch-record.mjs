@@ -421,7 +421,7 @@ export const FERMA_NOTE = [
   'quello che hai fatto:',
   '  node scripts/dispatch.mjs --record-fixed <id> "<report>" --domanda <file.json>',
   'Una domanda che blocca FERMA il lavoro: non torna in verifica, aspetta l\'owner, e riprende da lì quando ha',
-  'risposto. Senza domanda torna in coda per un\'altra verifica. Un difetto non è una domanda.',
+  'risposto. Senza domanda il lavoro prosegue da sé. Un difetto non è una domanda.',
 ].join('\n');
 
 // Il testo della fase 2 sta sul server e può non nominarla: senza, chi trova una prova sbagliata resta fermo (#1553).
