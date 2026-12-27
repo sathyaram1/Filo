@@ -18,6 +18,70 @@ internal fun inUtf8(da: File, a: File) {
     }
 }
 
+/** Un RTF arriva come un testo («text/rtf»): se ne tengono le parole, senza i caratteri, i colori e le figure. */
+internal fun rtfInTesto(da: File, a: File) = da.inputStream().buffered().use { grezzo ->
+    val leggi = PushbackReader(InputStreamReader(grezzo, Charsets.ISO_8859_1))
+    var alfabeto = Charset.forName("windows-1252")
+    // Per ogni graffa aperta: se si salta, e quante lettere seguono un \u per chi non lo capisce.
+    val fuori = ArrayDeque<Pair<Boolean, Int>>()
+    var salta = false
+    var ripieghi = 1
+    var daSaltare = 0
+    a.outputStream().bufferedWriter().use { scrivi ->
+        fun metti(testo: String) = when {
+            salta -> Unit
+            daSaltare > 0 -> daSaltare--
+            else -> scrivi.write(testo)
+        }
+        while (true) {
+            val c = leggi.read()
+            if (c < 0) break
+            when (c.toChar()) {
+                '{' -> fuori.addLast(salta to ripieghi)
+                '}' -> { fuori.removeLastOrNull()?.let { (s, r) -> salta = s; ripieghi = r }; daSaltare = 0 }
+                '\r', '\n' -> Unit
+                '\\' -> {
+                    val segno = leggi.read()
+                    if (segno < 0) break
+                    if (!segno.toChar().isAsciiLetter()) {
+                        when (segno.toChar()) {
+                            '\'' -> "${leggi.read().toChar()}${leggi.read().toChar()}".toIntOrNull(16)?.let { metti(String(byteArrayOf(it.toByte()), alfabeto)) }
+                            '*' -> salta = true
+                            '~' -> metti(" ")
+                            '\r', '\n' -> metti("\n")
+                            '\\', '{', '}' -> metti(segno.toChar().toString())
+                            else -> Unit
+                        }
+                        continue
+                    }
+                    val parola = StringBuilder().append(segno.toChar())
+                    var dopo = leggi.read()
+                    while (dopo >= 0 && dopo.toChar().isAsciiLetter()) { parola.append(dopo.toChar()); dopo = leggi.read() }
+                    val numero = StringBuilder()
+                    while (dopo >= 0 && (dopo.toChar() in '0'..'9' || dopo == '-'.code && numero.isEmpty())) { numero.append(dopo.toChar()); dopo = leggi.read() }
+                    if (dopo >= 0 && dopo != ' '.code) leggi.unread(dopo)
+                    val n = numero.toString().toIntOrNull()
+                    when (parola.toString()) {
+                        "par", "line", "sect", "page", "row" -> metti("\n")
+                        "tab", "cell" -> metti("\t")
+                        "u" -> if (n != null) { metti((n and 0xFFFF).toChar().toString()); if (!salta) daSaltare = ripieghi }
+                        "uc" -> ripieghi = n ?: 1
+                        "ansicpg" -> alfabeto = runCatching { Charset.forName("windows-$n") }.getOrDefault(alfabeto)
+                        "bin" -> repeat(n ?: 0) { leggi.read() }
+                        in SEGNI_RTF -> metti(SEGNI_RTF.getValue(parola.toString()))
+                        in SENZA_PAROLE -> salta = true
+                    }
+                }
+                else -> metti(c.toChar().toString())
+            }
+        }
+    }
+}
+
+private fun Char.isAsciiLetter() = this in 'a'..'z' || this in 'A'..'Z'
+private val SEGNI_RTF = mapOf("emdash" to "—", "endash" to "–", "bullet" to "•", "lquote" to "‘", "rquote" to "’", "ldblquote" to "“", "rdblquote" to "”")
+private val SENZA_PAROLE = setOf("fonttbl", "colortbl", "stylesheet", "info", "pict", "object", "listtable")
+
 private fun copia(da: File, a: File, come: Charset, severo: Boolean) {
     val azione = if (severo) CodingErrorAction.REPORT else CodingErrorAction.REPLACE
     InputStreamReader(da.inputStream(), come.newDecoder().onMalformedInput(azione).onUnmappableCharacter(azione)).use { leggi ->
