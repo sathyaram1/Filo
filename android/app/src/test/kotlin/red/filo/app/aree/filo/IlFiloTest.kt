@@ -229,7 +229,8 @@ class IlFiloTest {
         aggiungi(CosaNelFilo.Domanda("accendi in cucina"))
         aggiungi(CosaNelFilo.Azione("Luce accesa in cucina", Disfa("accendi_luce", "cucina")))
         aggiungi(CosaNelFilo.Azione("App aperta"))
-        CasaDiProva.luce.siDisfa = false
+        val luce = servizi.aree.azioni.single() as AzioneFinta
+        luce.siDisfa = false
         apri()
         aspetta("Luce accesa in cucina")
         schermo.onNodeWithText("Annulla").assertDoesNotExist()
