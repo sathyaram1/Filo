@@ -724,8 +724,11 @@
       figurine().prepara(() => v.currentTime);
     }
     function pronto() {
-      // Solo l'audio: il formato delle immagini la scheda non lo sa leggere.
-      if (!v.videoWidth && !(copia && copia.pronta)) { nonSiVede(); if (preparando) { v.pause(); return; } }
+      // Niente immagini: o il file ha solo l'audio, o sono in un formato che la scheda non sa leggere. Lo dice il main.
+      if (!v.videoWidth && !soloAudio && !(copia && copia.pronta)) {
+        if (info.dalWeb) segnaSoloAudio();
+        else { nonSiVede(true); if (preparando) { v.pause(); return; } }
+      }
       senzaMoto(disponi);
       if (partito) { aggiorna(); return; }
       partito = true;
