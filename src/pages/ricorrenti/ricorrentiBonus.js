@@ -172,6 +172,12 @@
     return box;
   }
 
+  function daConfrontare(c) {
+    const n = p.el('p', 'ric-errore', `${c.daConfrontare} `);
+    n.append(p.azione('Confronta adesso', '', () => p.fai('confronta')));
+    return n;
+  }
+
   function pezzi(c) {
     const parla = inChat(c);
     const out = [
