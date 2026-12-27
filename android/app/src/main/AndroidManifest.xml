@@ -55,11 +55,14 @@
         android:fullBackupContent="false"
         android:label="@string/nome_app"
         android:supportsRtl="true"
-        android:theme="@style/TemaFilo">
+        android:theme="@style/TemaFilo"
+        android:usesCleartextTraffic="true">
+        <!-- Con adjustResize la tastiera arriva come una misura, e AttivitaPrincipale le fa posto. -->
         <activity
             android:name=".AttivitaPrincipale"
             android:exported="true"
-            android:launchMode="singleTask">
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
