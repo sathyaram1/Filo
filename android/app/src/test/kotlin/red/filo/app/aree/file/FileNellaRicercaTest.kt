@@ -227,7 +227,7 @@ class FileNellaRicercaTest {
         campo.performTextReplacement("  ")
         campo.performImeAction()
         assertEquals("documento(3).pdf", file.file[0].nome)
-        campo.performTextReplacement("Consun/tivo".replace("/", ""))
+        campo.performTextReplacement(" Consuntivo?")
         campo.performImeAction()
         vediRiga("Consuntivo (1).pdf")
         assertEquals(listOf("Consuntivo (1).pdf", "Consuntivo.pdf"), file.file.map { it.nome })
