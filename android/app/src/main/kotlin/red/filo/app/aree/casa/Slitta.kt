@@ -148,4 +148,14 @@ fun rememberSlitta(lato: Int, colFilo: Boolean, alCambio: (Int) -> Unit): Slitta
 
 @Composable
 fun Modifier.trascina(slitta: Slitta, acceso: Boolean) =
-    draggable(rememberDraggableState { slitta.muovi(it) }, Orientation.Vertical, enabled = acceso, onDragStopped = { slitta.lascia(it) }).nestedScroll(slitta.scorrimento)
+    pointerInput(slitta) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            slitta.dito(giu = true)
+            try {
+                do { val dita = awaitPointerEvent(PointerEventPass.Final).changes } while (dita.any { it.pressed })
+            } finally {
+                slitta.dito(giu = false)
+            }
+        }
+    }.draggable(rememberDraggableState { slitta.muovi(it) }, Orientation.Vertical, enabled = acceso, onDragStopped = { slitta.lascia(it) }).nestedScroll(slitta.scorrimento)
