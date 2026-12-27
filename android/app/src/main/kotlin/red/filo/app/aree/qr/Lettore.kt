@@ -35,10 +35,13 @@ internal class Luce(val punti: ByteArray, val larga: Int, val alta: Int) {
         val nuovi = ByteArray(l * a)
         for (y in 0 until a) for (x in 0 until l) {
             // Fra due punti vicini, in 1/256: presi a salti i moduli piccoli verrebbero larghi diversi.
-            val dove = if (inLarghezza) x * (larga - 1) * 256 / l else y * (alta - 1) * 256 / a
-            val i = if (inLarghezza) y * larga + dove / 256 else dove / 256 * larga + x
+            // In Long: la foto di una fotocamera ha lati che in un Int qui non ci stanno.
+            val dove = if (inLarghezza) x * (larga - 1) * 256L / l else y * (alta - 1) * 256L / a
+            val intero = (dove / 256).toInt()
+            val resto = (dove % 256).toInt()
+            val i = if (inLarghezza) y * larga + intero else intero * larga + x
             val dopo = i + if (inLarghezza) 1 else larga
-            nuovi[y * l + x] = (((punti[i].toInt() and 255) * (256 - dove % 256) + (punti[dopo].toInt() and 255) * (dove % 256)) / 256).toByte()
+            nuovi[y * l + x] = (((punti[i].toInt() and 255) * (256 - resto) + (punti[dopo].toInt() and 255) * resto) / 256).toByte()
         }
         return Luce(nuovi, l, a)
     }
