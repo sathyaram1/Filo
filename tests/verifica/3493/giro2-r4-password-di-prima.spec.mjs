@@ -31,6 +31,7 @@ test('r4 un commento chiesto sopra la chiave dopo aver cambiato la password lasc
   await casella(page).fill('metti un commento sopra la chiave dei pagamenti');
   await casella(page).press('Enter');
   await page.waitForTimeout(4000);
+  await page.screenshot({ path: 'tests/.shots/giro2-r4.png' }).catch(() => {});
   expect(readFileSync(file, 'utf8')).toContain('STRIPE_API_KEY=chiaveVera998877');
   expect(readFileSync(file, 'utf8')).toContain('# chiave dei pagamenti');
 });
