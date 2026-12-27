@@ -90,6 +90,8 @@
     if (!r || !r.ok || !r.dataUrl) throw new Error('foto non leggibile');
     return (await fetch(r.dataUrl)).blob();
   }
+  // Il file dice dove è stata scattata: com'è non deve uscire.
+  const diceDove = ({ meta }) => !!(meta && (meta.gps || meta.gpsNascosta));
   // Un SVG non diventa una bitmap da solo: passa da un <img>, che il canvas disegna allo stesso modo.
   async function daImmagine(blob) {
     const url = URL.createObjectURL(blob);
