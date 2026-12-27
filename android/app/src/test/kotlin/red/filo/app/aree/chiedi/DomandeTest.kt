@@ -559,7 +559,8 @@ class DomandeTest {
         resto.countDown()
         fermo()
         assertEquals("Apre alle nove.\n\nFonti: [museo.esempio.it](https://www.museo.esempio.it/orari)", risposta())
-        assertTrue((cose().last() as CosaNelFilo.Risposta).haLetto)
+        val scritta = cose().last() as CosaNelFilo.Risposta
+        assertEquals("solo queste si aprono al primo tocco", true to listOf("https://www.museo.esempio.it/orari"), scritta.haLetto to scritta.fonti)
     }
 
     @Test
