@@ -44,7 +44,7 @@ async function azioneRicorrente(action) {
     const compatto = ({ titolo, testo, cadenza, stato, prossima, ultimo, tipo, risultati }) => ({
       titolo, cadenza: C.CADENZE[cadenza].nome, stato, prossima, ...(tipo === C.BONUS ? {} : { testo, ultimo: ultimo && ultimo.ts, novita: risultati.slice(-5).map((r) => `${r.titolo}: ${r.fonte}`) }),
     });
-    return { executed: true, kept: false, output: { operazione: op, compiti: compiti.map(compatto), eliminati: eliminati.map((c) => c.titolo) } };
+    return { executed: true, kept: false, output: { operazione: op, partonoDaSoli: riflessione, compiti: compiti.map(compatto), eliminati: eliminati.map((c) => c.titolo) } };
   }
   let r;
   if (op === 'crea') r = await Compiti.crea(action);
