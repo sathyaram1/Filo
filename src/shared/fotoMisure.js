@@ -59,6 +59,7 @@
       }
     }
     const peso = new Float64Array(nAng);
+    const linee = [];
     for (const vert of [0, 1]) {
       const minimo = (vert ? h : w) * 0.22;
       for (let t = 0; t < nAng; t++) {
