@@ -148,5 +148,5 @@ button.dc-avviso:hover { background: var(--sn-hover); }
   .dc-pagina:last-child { break-after: auto; }
   .dc-campo, .dc-saputo, .dc-commentato { background: none !important; }
   td:has(> .dc-cella) { background-image: none !important; }
-  .dc-toccato::after, .dc-commento, .dc-suggerito::after { display: none; }
+  .dc-toccato::after, .dc-commento, .dc-suggerito::before { display: none; }
 }
