@@ -13,7 +13,10 @@ interface Filo {
      */
     fun intorno(id: Long?, prima: Int, dopo: Int): Flow<Tratto>
 
-    /** Gli eventi che hanno ogni parola di [frase], anche a metà e senza accenti: i gruppi in fondo, poi dal più recente. */
+    /**
+     * Gli eventi che hanno ogni parola di [frase], anche a metà e senza accenti: i gruppi in fondo, poi dal più recente.
+     * Se ne arrivano [quanti] possono essercene altri: chi li mostra ne chiede uno in più, e lo dice.
+     */
     suspend fun cerca(frase: String, quanti: Int = 50): List<Evento>
 
     suspend fun aggiungi(cosa: CosaNelFilo): Evento
