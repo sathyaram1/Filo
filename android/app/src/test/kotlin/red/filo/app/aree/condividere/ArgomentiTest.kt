@@ -180,8 +180,24 @@ class ArgomentiTest {
         assertEquals("gli altri restano da leggere", 6, nellaBarra.size)
     }
 
+    /** Uscendo da Filo la finestra aspetta le copie: chiesto nell'istante in cui l'ultima finiva, l'app cadeva. */
     @Test
-    fun `la stessa cosa due volte si vede una volta, e tolta si rimette col suo file`() {
+    fun `si possono aspettare le copie anche mentre l'ultima sta finendo`() {
+        val quante = 300
+        runBlocking(Dispatchers.Default) {
+            repeat(quante) { i ->
+                val finita = argomenti.copieFinite.value + 1
+                condividi("$i.txt", "$i")
+                // Si chiede di continuo senza restare ad aspettare: solo così si cade in quell'istante.
+                while (argomenti.copieFinite.value < finita) withTimeoutOrNull(1) { argomenti.finiteLeCopie() }
+                servizi.bozza.prendi()
+            }
+        }
+        assertEquals(quante, argomenti.copieFinite.value)
+    }
+
+    @Test
+    fun `la stessa cosa due volte si vede una volta,e tolta si rimette col suo file`() {
         condividi("a.txt", "uguale")
         finite()
         condividi("b.txt", "uguale")
