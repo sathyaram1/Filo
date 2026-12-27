@@ -241,7 +241,8 @@ internal class Lavori(private val servizi: Servizi, private val adesso: () -> Lo
                 val novita = servizi.unisci(appoggio) { _rimessa.value = Rimessa.InCorso(it) }
                 withContext(NonCancellable) { rimessa(copia, novita) }
             } catch (e: CancellationException) {
-                _rimessa.value = Rimessa.Ferma
+                // Il file letto è ancora qui e nell'archivio non è entrato niente: si può ripartire da «Aggiungi».
+                _rimessa.value = prima
                 throw e
             } catch (e: Exception) {
                 Rimessa.NonRiuscita(if (spazioFinito(e)) Rifiuto.SENZA_POSTO.frase else "Non sono riuscito ad aggiungere i dati. Sono come prima.")
