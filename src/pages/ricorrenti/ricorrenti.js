@@ -45,8 +45,12 @@
   function esitoDetto(c) {
     const u = c.ultimo;
     if (!u) return '';
-    if (u.error) return u.error;
-    const fermo = u.esito === 'tetto' || u.esito === 'giri' ? ', fermato al limite di spesa' : '';
+    if (u.error) {
+      // Che riparte da solo si promette solo se una prossima corsa c'è.
+      const poi = !c.prossima ? '' : { crediti: ': riparte da solo quando tornano', errore: '. Filo ci riprova da solo' }[u.esito] || '';
+      return `${u.error}${poi}.`.replace(/\.\.$/, '.');
+    }
+    const fermo = { tetto: ', fermato al limite di spesa', giri: ', fermato dopo troppi passaggi' }[u.esito] || '';
     return `${maiuscola(giornoDetto(u.giorno))}: ${u.nuovi ? quante(c, u.nuovi) : 'niente di nuovo'}${fermo}.`;
   }
   function rigaDiStato(c) {
