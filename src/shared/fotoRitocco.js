@@ -314,7 +314,10 @@
       const fatti = [];
       // Negli appunti va un'immagine senza compressione: il peso promesso ce l'ha solo il file.
       if (peso && !inAppunti) fatti.push(peso);
-      if (s.coperture.length) fatti.push(s.coperture.length === 1 ? '1 dato coperto' : `${s.coperture.length} dati coperti`);
+      const dati = s.coperture.filter((c) => c.tipo).length;
+      const zone = s.coperture.length - dati;
+      if (dati) fatti.push(dati === 1 ? '1 dato coperto' : `${dati} dati coperti`);
+      if (zone) fatti.push(zone === 1 ? '1 zona coperta' : `${zone} zone coperte`);
       if (foto.meta && foto.meta.gps) fatti.push(s.posizione ? 'con la posizione' : 'senza posizione');
       let testo = fatti.length ? `${verbo}: ${fatti.join(', ')}` : verbo;
       if (inAppunti && s.uscita.maxByte && peso) testo += `. Il file da ${peso} si prende trascinando la foto`;
