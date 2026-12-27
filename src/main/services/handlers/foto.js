@@ -1,9 +1,10 @@
-// La pagina delle foto (#2347): il tasto destro su un'immagine, dopo la scelta nel menu, la consegna al main con i suoi
-// byte e il main apre filo://foto con un gettone; la pagina li chiede col gettone. In memoria, mai su disco.
+// La pagina delle foto (#2347, #3489): il tasto destro su un'immagine la consegna al main coi suoi byte e il main apre
+// filo://foto con un gettone (in memoria, mai su disco); un file del computer arriva col suo id (../fotoFile.js).
 // Regole del ritocco: src/shared/fotoRitocco.js.
 
 const crypto = require('node:crypto');
 const { soloFilo } = require('./origine');
+const FotoFile = require('../fotoFile');
 
 // Una foto da 150 MB in data URL è già una foto enorme (una RAW convertita): oltre si dice, non si taglia.
 const TETTO_CARATTERI = 200 * 1024 * 1024;
@@ -26,11 +27,16 @@ function tieni(dataUrl, nome) {
   return gettone;
 }
 
+// I file del disco li tocca solo la pagina delle foto; portare fuori una foto anche la home e l'Editor.
+const dallaPagina = (origin) => /^filo:\/\/foto\//i.test(String(origin || ''));
+const byteDi = (v) => (v && (v instanceof Uint8Array || Buffer.isBuffer(v)) && v.length ? Buffer.from(v.buffer, v.byteOffset, v.byteLength) : null);
+
 module.exports = function register(on, ctx) {
   const { MSG, winOf } = ctx;
 
   on(MSG.FOTO_APRI, async (msg, sender, origin) => {
-    const Appunti = require('../appuntiDaiSiti');    // Da un sito vale solo la scelta appena fatta nel menu di Filo, nella scheda che si vede: una pagina da sola non apre schede.
+    // Da un sito vale solo la scelta appena fatta nel menu di Filo, nella scheda che si vede: una pagina da sola non apre schede.
+    const Appunti = require('../appuntiDaiSiti');
     if (!Appunti.mittenteInVista(sender) || !Appunti.sceltaDallUtenteQui(sender, origin)) return { ok: false, error: 'forbidden' };
     const win = winOf(sender);
     if (!win?._filoTabs) return { ok: false, error: 'nessuna finestra' };
@@ -41,12 +47,50 @@ module.exports = function register(on, ctx) {
     }
     const nome = String(msg?.nome || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200);
     const gettone = tieni(dataUrl, nome);
-    win._filoTabs.openTab(`filo://foto/foto.html#${gettone}`, {});
+    win._filoTabs.openTab(`${FotoFile.URL_LETTORE}#${gettone}`, {});
     return { ok: true, gettone };
   });
 
-  on(MSG.FOTO_LEGGI, soloFilo(async (msg) => {
+  on(MSG.FOTO_LEGGI, soloFilo(async (msg, _s, origin) => {
+    if (msg?.id) return dallaPagina(origin) ? FotoFile.leggi(msg.id) : { ok: false, code: 'forbidden' };
     const v = tenute.get(String(msg?.gettone || ''));
-    return v ? { ok: true, dataUrl: v.dataUrl, nome: v.nome } : { ok: false };
+    return v ? { ok: true, dataUrl: v.dataUrl, nome: v.nome, storia: v.storia || null } : { ok: false };
+  }));
+
+  on(MSG.FOTO_FILE, soloFilo(async (msg, sender, origin) => {
+    const { op, id = '' } = msg || {};
+    if (op === 'prepara') {
+      const file = await FotoFile.preparaUscita({ id: dallaPagina(origin) ? id : '', byte: byteDi(msg.byte), nome: msg.nome });
+      if (!file) return { ok: false };
+      const { nativeImage } = require('electron');
+      let icon = nativeImage.createFromPath(file);
+      if (icon.isEmpty()) icon = await require('../aiutoDocumenti').iconaDi(file);
+      else icon = icon.resize({ height: 72 });
+      daTrascinare.set(sender.wc.id, { file, icon });
+      return { ok: true };
+    }
+    // Il trascinamento parte solo sul file appena preparato da questa pagina: il percorso non lo dice lei.
+    if (op === 'trascina') {
+      const p = sender.wc && daTrascinare.get(sender.wc.id);
+      if (!p) return { ok: false };
+      try { sender.wc.startDrag(p); return { ok: true }; } catch (_) { return { ok: false }; }
+    }
+    if (!dallaPagina(origin)) return { ok: false, code: 'forbidden' };
+    if (op === 'conserva') {
+      const v = msg.gettone && tenute.get(String(msg.gettone));
+      if (v) { v.storia = msg.storia || null; return { ok: true }; }
+      return { ok: FotoFile.conserva(id, msg.storia) };
+    }
+    if (op === 'scrivi') return FotoFile.scrivi(id, { byte: byteDi(msg.byte), tipo: msg.tipo, storia: msg.storia, originale: msg.originale === true });
+    if (op === 'sostituisci') return FotoFile.sostituisci(id);
+    if (op === 'rimetti') return FotoFile.rimettiOriginale(msg.gettone);
+    if (op === 'vicina') return { ok: true, id: await FotoFile.vicina(id, msg.verso === -1 ? -1 : 1) };
+    if (op === 'mostra') {
+      const p = FotoFile.percorsoDaMostrare(id);
+      if (!p) return { ok: false };
+      try { require('electron').shell.showItemInFolder(p); return { ok: true }; } catch (_) { return { ok: false }; }
+    }
+    return { ok: false, error: 'op' };
   }));
 };
+const daTrascinare = new Map();
