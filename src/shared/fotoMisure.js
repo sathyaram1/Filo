@@ -167,10 +167,11 @@
           si = vicini > L * L * 0.4 && forti >= 6 && salti >= L * 0.9;
         }
         if (si) fila += 1;
-        else { if (fila >= 4) file += fila; fila = 0; }
+        else { if (fila >= 3) file += fila; lunga = Math.max(lunga, fila); fila = 0; }
       }
     }
-    return file >= 12;
+    // Un traliccio o una ringhiera danno file corte e sparse, una riga di testo ne dà una lunga.
+    return file >= 20 || lunga >= 6;
   }
 
   // Quanto è nitida: la varianza del laplaciano, come rapporto col contrasto. Serve a dire «mossa», non a correggere.
