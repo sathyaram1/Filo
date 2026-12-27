@@ -335,6 +335,7 @@ function riconfronta() {
 // usd, error? } con esito 'fatto' | 'tetto' | 'giri' | 'interrotto' | 'crediti' | 'config' | 'errore'.
 function corri(quale, { segnale = null, chiesto = false, giorno = null } = {}) {
   if (inCorso.has(quale)) return inCorso.get(quale).promessa;
+  if (quale === C().BONUS && confronto) confronto.stop.abort();
   const stop = new AbortController();
   if (segnale) { if (segnale.aborted) stop.abort(); else segnale.addEventListener('abort', () => stop.abort(), { once: true }); }
   const g = { stop, passo: 'Comincia' };
