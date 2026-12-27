@@ -91,9 +91,10 @@ internal object Lettore {
         }.getOrDefault(false)
     }
 
-    private fun pezzi(luce: Luce): List<Triple<Luce, Int, Int>> {
+    /** Uno per volta: di una foto grande, tutti insieme occupano più della foto. */
+    private fun pezzi(luce: Luce): Sequence<Triple<Luce, Int, Int>> {
         val lato = maxOf(luce.larga, luce.alta) / 2
-        if (lato < 300) return emptyList()
+        if (lato < 300) return emptySequence()
         val l = minOf(lato, luce.larga)
         val a = minOf(lato, luce.alta)
         fun passi(tutto: Int, parte: Int) = if (tutto == parte) listOf(0) else listOf(0, (tutto - parte) / 2, tutto - parte)
