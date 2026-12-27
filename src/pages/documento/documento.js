@@ -393,6 +393,8 @@
     const img = t.closest('.dc-img');
     if (img && !img.classList.contains('dc-firma')) ingrandisci(img.cloneNode(), img.alt || 'Immagine');
   });
+  const leggiCommento = (el, fermo = true) => fumetto(el.getBoundingClientRect(), D.foglio.testoCommenti(el.dataset.commenti.split('\n')), { fermo });
+  host.addEventListener('beforeinput', () => viaFumetto());
   function segui(a) {
     if (a.href) { manda(MSG.OPEN_URL, { url: a.href }); return; }
     const q = [...host.querySelectorAll('.dc-ancora')].find((x) => x.dataset.nome === a.dataset.ancora);
