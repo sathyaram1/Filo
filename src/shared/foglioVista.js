@@ -1,8 +1,8 @@
 // Il foglio come lo si guarda: dove sono i titoli, quali righe si vedono e in che ordine, i conti su una selezione, la
 // ricerca in tutti i fogli. Lavora su tutte le righe, mai su quelle a schermo. Il libro non cambia mai.
 //
-// stato di un foglio: { titoli?: riga | -1, ordine?: { c, verso: 1 | -1 }, filtri?: { [c]: { solo: [] } | { senza: [] } },
-//                       letture?: { [c]: tipo }, spente?: [c], colonne?: [c nell'ordine], nascoste?: bool }
+// stato di un foglio: { titoli?: riga | -1, ordine?: { c, verso: 1 | -1 }, 
+//                       filtri?: { [c]: { solo: [] } | { senza: [] } | { frase, tiene, tranne: [] } }, letture?: { [c]: tipo }, spente?: [c], colonne?: [c nell'ordine], nascoste?: bool }
 
 (function (global) {
   'use strict';
