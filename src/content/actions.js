@@ -1755,8 +1755,16 @@
     } catch (_) { return false; }
   }
 
+  // I dati personali nel testo della pagina, letti nel momento dello scatto (#3489): il lettore delle foto propone di coprirli.
+  function datiInVista() {
+    try { return global.SN_DATI_PERSONALI && window.top === window ? global.SN_DATI_PERSONALI.inPagina(window) : []; } catch (_) { return []; }
+  }
+  const comeCattura = (dati, vista, pezzo = null) => ({ dati: global.SN_DATI_PERSONALI ? global.SN_DATI_PERSONALI.inFrazioni(dati, vista, pezzo) : [] });
+
   async function takeScreenshot() {
     try {
+      const dati = datiInVista();
+      const vista = { w: window.innerWidth, h: window.innerHeight };
       const cap = await captureVisibleTab();
       if (!cap?.dataUrl) {
         Popup.toastErrore('err_provider_failed');
