@@ -114,22 +114,66 @@ class ComponentiTest {
         assertTrue(schermo.onNodeWithText(valore, useUnmergedTree = true).fetchSemanticsNode().size.width <= riga / 2)
     }
 
+    private fun argomento(nome: String) = schermo.onNodeWithContentDescription(nome, substring = true)
+    private fun nellaBarra() = bozza.contenuto.value.allegati
+
     @Test
-    fun `un allegato tagliato si tocca per leggerlo, e lo toglie solo la sua croce`() {
-        val lungo = Allegato.Testo(DieciRighe)
-        bozza.allega(lungo)
-        mostra { Column(Modifier.padding(top = 100.dp)) { Barra(bozza, {}) } }
-        val testo = schermo.onNodeWithText(lungo.testo, useUnmergedTree = true)
-        val chiuso = testo.fetchSemanticsNode().size.height
-        testo.performTouchInput { click(Offset(20f, centerY)) }
+    fun `un argomento si apre col tocco, si toglie di lato o dal menu, e tolto per sbaglio si rimette`() {
+        val conto = Allegato.File("file:///1", "conto.pdf", "application/pdf", pagine = 40)
+        bozza.allega(conto)
+        bozza.allega(Allegato.Testo("Bussola"))
+        mostra { Column(Modifier.padding(top = 300.dp)) { Barra(bozza, {}) } }
+        schermo.onNode(hasSetTextAction()).assertIsFocused()
+        argomento("conto.pdf, 40 pagine").performClick()
+        assertEquals(listOf<Pair<String, Allegato>>("apri" to conto), argomenti.fatti)
+        argomento("conto.pdf").performTouchInput { swipe(center, center + Offset(width * 0.45f, 0f), 200) }
         schermo.waitForIdle()
-        assertTrue("si apre", testo.fetchSemanticsNode().size.height > chiuso * 2)
-        assertEquals(listOf(lungo), bozza.contenuto.value.allegati)
-        testo.performTouchInput { click(Offset(20f, 20f)) }
-        schermo.waitForIdle()
-        assertEquals("un altro tocco lo richiude", chiuso, testo.fetchSemanticsNode().size.height)
-        schermo.onNodeWithContentDescription("Togli ${lungo.testo}").performClick()
-        assertEquals(emptyList<Allegato>(), bozza.contenuto.value.allegati)
+        assertEquals(listOf(Allegato.Testo("Bussola")), nellaBarra())
+        schermo.onNodeWithText("Rimetti conto.pdf").performClick()
+        assertEquals(setOf(conto, Allegato.Testo("Bussola")), nellaBarra().toSet())
+        argomento("conto.pdf").performTouchInput { longClick() }
+        schermo.onNodeWithText("Togli tutti").performClick()
+        assertEquals(emptyList<Allegato>(), nellaBarra())
+    }
+
+    @Test
+    fun `oltre tre argomenti si vedono i primi due e quanti altri, e il tocco li mostra tutti`() {
+        List(7) { Allegato.Testo("Cosa $it") }.forEach(bozza::allega)
+        mostra { Column(Modifier.padding(top = 300.dp)) { Barra(bozza, {}) } }
+        argomento("Cosa 1").assertIsDisplayed()
+        argomento("Cosa 2").assertDoesNotExist()
+        schermo.onNodeWithText("altri 5").performClick()
+        argomento("Cosa 6").assertExists()
+        nonCE("altri 5")
+    }
+
+    @Test
+    fun `un argomento che non si legge dice perché, il tocco riprova, e la domanda parte senza`() {
+        val foto = Allegato.Immagine("file:///1", "image/jpeg")
+        bozza.allega(foto)
+        bozza.segna(foto.chi, StatoArgomento("Non c'è spazio", StatoArgomento.Tipo.ERRORE_CHE_PASSA))
+        mostra { Column(Modifier.padding(top = 300.dp)) { Barra(bozza, {}) } }
+        schermo.onNodeWithContentDescription("Invia").assertDoesNotExist()
+        argomento("Non c'è spazio").performClick()
+        assertEquals(listOf<Pair<String, Allegato>>("riprova" to foto), argomenti.fatti)
+        schermo.runOnUiThread { bozza.scrivi("Che ore sono?") }
+        assertEquals(Bozza.Contenuto("Che ore sono?"), bozza.prendi())
+        assertEquals(listOf(foto), nellaBarra())
+    }
+
+    @Test
+    fun `nel filo un argomento si riapre, e tolto si rimette`() {
+        val foto = Allegato.Immagine("file:///1", "image/jpeg")
+        var domanda by mutableStateOf(CosaNelFilo.Domanda("Che cos'è?", listOf(foto)))
+        mostra { MessaggioDelFilo(domanda, Modifier.padding(top = 300.dp), menu = menu) { fatti += "messaggio" } }
+        argomento("Foto").performClick()
+        argomento("Foto").performTouchInput { longClick() }
+        schermo.onNodeWithText("Togli dal filo").performClick()
+        assertEquals(listOf("apri", "togli"), argomenti.fatti.map { it.first })
+        assertEquals("il messaggio attorno non si è mosso", emptyList<String>(), fatti)
+        schermo.runOnUiThread { domanda = CosaNelFilo.Domanda("Che cos'è?") }
+        schermo.onNodeWithText("Rimetti Foto").performClick()
+        assertEquals("rimetti" to foto, argomenti.fatti.last())
     }
 
     @Test
