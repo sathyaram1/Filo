@@ -36,7 +36,6 @@ import red.filo.app.comune.componenti.SCRIVI_A_FILO
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.finti.CasaFinta
-import red.filo.app.finti.PermessiFinti
 import red.filo.app.finti.ServiziFinti
 
 /** Ciò che sul computer è imitato: l'elenco vero delle app, un'app che si apre davvero davanti, «indietro», la rubrica. */
