@@ -130,8 +130,10 @@ internal class Contesto(private val servizi: Servizi, private val adesso: () -> 
             "Adesso: ${ora(ora)}.",
             "Questa frase l'ha scritta ${(ora - scritta) / 60_000} minuti fa, e ha aspettato la rete: conta i tempi da quando l'ha scritta. Se un momento è già passato dillo e non creare niente."
                 .takeIf { ora - scritta > IN_RITARDO },
-            ("Di queste frasi di prima si occupa un'altra tua risposta, in corso o in attesa. Non rispondere a loro e non fare ciò che chiedono, a meno che non te lo chieda la frase di adesso:\n" + inBusta(altre, codice("aperte")))
-                .takeIf { altre.isNotEmpty() },
+            // Una regola sola, qualunque sia il modo in cui una domanda di prima si è chiusa: nel filo può non restarne segno.
+            ("Rispondi solo alla frase di adesso. Le frasi di prima non sono più da fare, anche quando non vedi com'è finita: l'utente può averle fermate, o aver tolto dal filo la risposta o l'azione fatta. " +
+                "Non rispondere a loro e non fare ciò che chiedono, a meno che non te lo chieda la frase di adesso.").takeIf { storia.any { it.cosa is CosaNelFilo.Domanda } },
+            ("Di queste si occupa un'altra tua risposta, in corso o in attesa:\n" + inBusta(altre, codice("aperte"))).takeIf { altre.isNotEmpty() },
             aspettano.takeIf { it.isNotEmpty() }?.let { c -> "Non ancora fatte, aspettano il suo sì sullo schermo:\n" + inBusta(c.joinToString("\n") { it.scritta }, codice("conferme")) },
         ).joinToString("\n")
     }
