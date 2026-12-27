@@ -491,11 +491,28 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
   arriva(poi);
   ora += 600;
   clic(poi);
-  ora += 300;
-  assert.equal(P.gestoDellaPagina(poi, poi.mainFrame, null, null, { disegnato: false, da: 300 }), false);
-  P.gestoDellaPagina(poi, poi.mainFrame, null, null, { disegnato: true, da: 0 });
+  ora += 200;
+  await mostra(poi);
+  ora += 100;
+  assert.equal(P.gestoDellaPagina(poi, poi.mainFrame, null, null, 300), false);
+  P.gestoDellaPagina(poi, poi.mainFrame);
   assert.equal(P.gestoPerFilo(poi), false, 'il clic sulla pagina vuota');
 });
+
+// #3423.1 giro 4 — un documento vuoto e alto ha le barre di scorrimento, grigie: non è ancora la pagina.
+test('la foto di una scheda vuota resta vuota anche con le barre di scorrimento e un fondo quasi bianco', () => {
+  const { siVedeQualcosa } = require(join(ROOT, 'src', 'main', 'services', 'primoDisegno.js'));
+  const con = (dipingi) => fotoFinta(200, 200, 0xfffcfcfc, dipingi);
+  assert.equal(siVedeQualcosa(con(() => {})), false);
+  assert.equal(siVedeQualcosa(con((punti) => { for (let i = 0; i < 200; i++) for (let k = 0; k < 15; k++) punti[i * 200 + 199 - k] = punti[(199 - k) * 200 + i] = 0xff8b8b8b; })), false, 'le barre');
+  assert.equal(siVedeQualcosa(con((punti) => { for (let i = 0; i < 14; i++) punti[100 * 200 + 90 + i] = 0xff202020; })), true, 'una riga di testo');
+});
+
+function fotoFinta(w, h, fondo, dipingi = () => {}) {
+  const punti = new Uint32Array(w * h).fill(fondo);
+  dipingi(punti);
+  return { isEmpty: () => false, getSize: () => ({ width: w, height: h }), toBitmap: () => Buffer.from(punti.buffer) };
+}
 
 function schedaFinta(P, { url = 'https://sito.example/' } = {}) {
   const ascolti = {};
