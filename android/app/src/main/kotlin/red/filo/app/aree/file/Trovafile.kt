@@ -393,7 +393,7 @@ internal class Trovafile(private val servizi: Servizi, private val adesso: () ->
     /** Sotto la frase da cui si era partiti. Il nome sta nella seconda riga: lungo com'è, nella prima taglierebbe «Annulla». */
     fun haRinominato(frase: String, nome: String, evento: Long) = avvisa(
         frase,
-        RigaInPiu("Rinominato in $nome · Annulla", icona = { segno(SegnoDiFile.FOGLIO) }) {
+        RigaInPiu(RINOMINATO, nome, icona = { segno(SegnoDiFile.FOGLIO) }) {
             // Prima lei, poi il nome: le righe si spostano una volta sola.
             _avviso.value = null
             val esito = withContext(Dispatchers.Default) { servizi.filo.annulla(evento) }
