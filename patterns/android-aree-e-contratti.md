@@ -72,7 +72,7 @@ Le cose che non si vedono dal codice:
 - **Il filo e «Tutte le app» sono lati della casa**: seguono il dito, quindi li disegna lei.
   Si aprono per nome come le altre schermate. Il filo lo riempie la sua area, con una
   schermata che si chiama `Navigazione.FILO`.
-- **Dopo una domanda la casa apre il filo da sé**: chi porta `domande` non naviga.
+- **Dopo una domanda il filo lo apre chi l'ha mandata**: chi porta `domande` non naviga.
 - **Una schermata che lascia vedere lo sfondo** lo dice con `sfondoDelTelefono`: i colori
   del testo li sceglie la chiarezza della foto, non il tema.
 - **Un passo del primo avvio è una `Proposta` col suo `passo`**: la riga li mette in ordine
