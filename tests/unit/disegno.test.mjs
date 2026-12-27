@@ -1,5 +1,5 @@
 // #3488: chi prende un primo lavoro riceve il passo di disegno già pronto (fascicolo e prompt per l'agente che scrive la
-// pagina), la consegna con `deliver pagina` prima del codice, e la pagina torna a chi riprende e a chi verifica, mai a
+// pagina), se serve la consegna con `deliver pagina` prima del codice, e la pagina torna a chi riprende e a chi verifica, mai a
 // chi riallinea. Il fascicolo lo prepara la consegna vera (emit); il canale parla con un server finto.
 
 import '../helpers/senzaSessione.mjs';
