@@ -121,6 +121,16 @@ class ElencoTest {
     }
 
     @Test
+    fun `appena dato il permesso registra, anche se Android non lo dice ancora scritto`() = runBlocking<Unit> {
+        val veri = schermo.activity.servizi
+        assertTrue(veri.permessi.stato(Permesso.NOTIFICHE) != StatoPermesso.DATO)
+        Robolectric.setupService(ServizioAscolto::class.java).onListenerConnected()
+        Ascolto.registro(veri).finito()
+        assertTrue(Ascolto.registro(veri).agganciato)
+        assertEquals("Acceso", Ascolto.vociDiPagina(veri).first().valore.first())
+    }
+
+    @Test
     fun `la riga del giorno apre l'elenco, e la voce della pagina di Filo spegne e riaccende`() = runBlocking<Unit> {
         val gruppo = servizi.filo.flusso().first().single().cosa as red.filo.app.comune.contratti.CosaNelFilo.Gruppo
         assertTrue("il testo non va al modello né si condivide", gruppo.soloQui && gruppo.righe.isEmpty())
