@@ -118,12 +118,8 @@
   async function cancella() {
     const ok = await window.SN_CONFIRM_UI.confirm({ title: 'Cancella i miei dati', text: 'Cancella per sempre i dati che mi hai dato, i bonus trovati e questa conversazione, e spegne la ricerca.', okLabel: 'Cancella' });
     if (!ok) return;
-    const r = await p.fai('cancellaDati');
-    if (!r || !r.ok) return;
-    turni.length = 0;
-    toltoDato = null;
-    aperta = null;
-    p.disegna();
+    dimentica();
+    await p.fai('cancellaDati');
   }
 
   function comincia(c) {
