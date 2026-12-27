@@ -143,9 +143,9 @@
     function partenza() { if (da == null) { da = tavolo.scrollTop; torna.hidden = false; } }
     torna.addEventListener('click', () => { if (da != null) tavolo.scrollTop = da; da = null; torna.hidden = true; });
 
-    function apri({ sost = false } = {}) {
+    function apri({ sost = false, testo = '' } = {}) {
       const s = scrittura.selezione();
-      const t = s && !s.vuota && s.A.P === s.B.P ? M.testo(s.A.P).slice(s.A.a, s.B.a) : '';
+      const t = testo ? testo.slice(0, 79) : s && !s.vuota && s.A.P === s.B.P ? M.testo(s.A.P).slice(s.A.a, s.B.a) : '';
       box.hidden = false;
       if (sost) rigaCon.hidden = false;
       if (t && t.length < 80) campo.value = t;
