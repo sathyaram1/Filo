@@ -46,6 +46,10 @@
       if (h) return h;
       if (!diTesto(nome)) throw global.SN_FOGLIO_ZIP.errore('rovinato');
     }
+    // Una foto col nome di un foglio: letta come testo riempirebbe la tabella di segni a caso.
+    const inizio = testo.slice(0, 4000);
+    const segni = (inizio.match(/[\u0000-\u0008\u000e-\u001f\ufffd]/g) || []).length;
+    if (segni > inizio.length / 20) throw global.SN_FOGLIO_ZIP.errore('rovinato');
     return global.SN_FOGLIO_TESTO.daCsv(testo, senza, avanza);
   }
 
