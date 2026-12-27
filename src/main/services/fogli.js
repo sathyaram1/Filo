@@ -191,4 +191,4 @@ function dimentica(ambito) {
   for (const [id, v] of inIncognito) if (v.ambito === ambito) inIncognito.delete(id);
 }
 
-module.exports = { CHIAVE, URL_VISTA, urlDi, daLettore, registra, voceDi, leggi, stato, tieniVista, ambitoDi, apriInSchede, dimentica };
+module.exports = { CHIAVE, URL_VISTA, urlDi, daLettore, registra, voceDi, leggi, stato, tieniVista, ambitoDi, apriInSchede, soloSalvare, chiestoCol, apriArrivato, apriDaiDownload, spostato, dimentica };
