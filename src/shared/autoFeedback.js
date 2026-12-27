@@ -458,6 +458,33 @@
   }
   const dopoUnVerbo = (p, verbo, titoli) => verbo.test(p) && cheParte(p.replace(verbo, ''), titoli) === 'filo';
 
+  // «mi metti, se riesci, il tema scuro?»: il verbo e la sua cosa, divisi dalla cortesia, sono un comando solo, e si
+  // leggono come senza («mi metti il tema scuro»).
+  const VERBO_SENZA_COSA_RE = new RegExp(`^(?:(?:${APERTURE}|${CORTESE}) )*(?:${VERBI_DI_COMANDO.join('|')}|[a-z]+eresti|${INFINITO_NUDO})(?: (?:${APERTURE}))*$`);
+  const PREGO_IN_TESTA_RE = /^(?:(?:per (?:favore|piacere|cortesia)|perfavore|ti prego) )+/;
+  const COSA_RE = new RegExp(`^(?!(?:${APERTURE})(?![a-z]))(?!${INFINITO_NUDO})`);
+  function unisciVerboECosa(frase, cortesia) {
+    const pezzi = frase.split(/,\s+|,(?=[a-z])/).map((p) => p.trim());
+    const uniti = [];
+    for (let i = 0; i < pezzi.length; i += 1) {
+      let dopo = i + 1;
+      // Il tetto tiene lineare la ricerca del verbo su un testo incollato.
+      if (pezzi[i].length <= 80 && VERBO_SENZA_COSA_RE.test(pezzi[i])) {
+        while (dopo < pezzi.length && cortesia(pezzi[dopo])) dopo += 1;
+        const cosa = (pezzi[dopo] || '').replace(PREGO_IN_TESTA_RE, '');
+        const pregato = dopo > i + 1 || cosa !== pezzi[dopo] || / (?:per (?:favore|piacere|cortesia)|perfavore|ti prego)$/.test(pezzi[i]);
+        if (cosa && pregato && COSA_RE.test(cosa) && !COMANDO_RE.test(cosa) && !VUOLE_PAROLE_RE.test(cosa) && !APRE_DOMANDA_RE.test(cosa)
+          && !DICE_RE.test(cosa.replace(/^quest(?:[oaie] |')/, ''))) {
+          uniti.push(`${pezzi[i]} ${cosa}`);
+          i = dopo;
+          continue;
+        }
+      }
+      uniti.push(pezzi[i]);
+    }
+    return uniti.join(', ');
+  }
+
   // Una parte del messaggio che non è il comando, il suo seguito né una cortesia: un'azione secca non le risponde
   // (#2349, #2371.1, #2371.2). Sbagliare per eccesso costa una chiamata in più; per difetto, una domanda senza risposta.
   // Senza un comando la domanda è la richiesta stessa, e l'azione scelta le risponde: «dov'è la ricevuta?» col file
