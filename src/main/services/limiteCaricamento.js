@@ -7,7 +7,8 @@ require('../../shared/limiteFile.js');
 
 const MONDO = 9417;
 const MAX_SCHEDE = 12;
-const DA_POCO_MS = 3 * 60 * 60 * 1000;
+// Oltre, la scheda col campo non c'entra più con la foto appena aperta: il suo limite sarebbe una proposta a caso.
+const DA_POCO_MS = 15 * 60 * 1000;
 const MAX_RIQUADRI = 30;
 const LEGGI_JS = `(function(){try{
 var out=[];
