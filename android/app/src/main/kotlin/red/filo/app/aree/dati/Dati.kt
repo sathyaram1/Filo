@@ -138,7 +138,7 @@ private fun LasciaUscendo(servizi: Servizi, schermata: String) = DisposableEffec
 
 @Composable
 private fun Salva(servizi: Servizi, poiCancella: Boolean, daUnAvviso: Boolean) {
-    val lavori = servizi.lavoriSuiDati
+    val lavori = remember { servizi.lavoriSuiDati.apply { entra(SCHERMATA_SALVA, daUnAvviso) } }
     val contesto = LocalContext.current
     val contenuto by lavori.contenuto.collectAsState()
     val stato by lavori.salvataggio.collectAsState()
