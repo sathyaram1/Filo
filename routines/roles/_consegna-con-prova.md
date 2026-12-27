@@ -15,6 +15,9 @@
   non si applica.
   «L'ho guardato», in qualunque parola, non è una prova: la consegna lo rifiuta.
 - `elementi`: ogni elemento nuovo dell'interfaccia; se non ce ne sono, `[]` e `"nessunElemento": "<perché>"`.
+- `scostamenti`, solo se il lavoro finito non è quello della pagina di disegno: `[{ "cosa": "il «+» sta in alto, non in
+  basso", "perche": "…" }]`, una voce per ogni oggetto, gesto o proposta diversa, tolta o aggiunta. Una differenza taciuta
+  a chi verifica risulta un difetto.
 - `classe`: la conseguenza peggiore di un difetto. `visibile`: lo nota il primo che la usa. `nascosto`: può restare
   sbagliato per giorni o costare soldi, ma si sistema. `irreparabile`: dati salvati, conferme, ciò che esce dalla
   macchina, crediti, aggiornamento, chi può fondere. Il server può solo alzarla.
