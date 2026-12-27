@@ -111,9 +111,10 @@
     chiuso();
     if (riga.contesto && voce.id) invia(MSG.ICONA_USATA, { contesto: riga.contesto, id: voce.id });
     try {
-      // Gli appunti li legge il main, come per l'icona Incolla nello strato: un sito resta senza il permesso.
-      if (voce.cronologia) await global.SN_ACTIONS.pasteFromClipboard({ testo: String(msg.testo || ''), immagine: String(msg.immagine || '') });
-      else await voce.onClick();
+      if (voce.cronologia) {
+        const r = await presa;
+        await global.SN_ACTIONS.pasteFromClipboard((r && r.letti) || {});
+      } else await voce.onClick();
     } catch (e) { console.error('[SN] combinazione di tasti', e); }
   }
 
