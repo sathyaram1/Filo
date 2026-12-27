@@ -120,7 +120,15 @@ versione sta nel repo, in `android/app/schemi/`. Per cambiare una tabella:
 1. si alza `Archivio.VERSIONE` e si aggiunge un passo a `PASSI`;
 2. la costruzione scrive lo schema nuovo, e va nel repo con quelli di prima;
 3. `ArchivioTest` riempie ogni versione uscita, la apre con quella di adesso e
-   confronta ogni riga.
+   confronta ogni riga;
+4. una tabella nuova si dichiara in `aree/dati/Tabelle.kt`, o chi salva i dati in un
+   file la perde. `CopiaTest` è rossa finché manca, e dice quale.
+
+Un'impostazione che protegge l'utente lo dice con `rientro`: un tetto rientra solo se
+abbassa quello di qui (`IL_PIU_BASSO`), ciò che manda dati fuori dal telefono non si
+riaccende da un file (`DA_RIACCENDERE`). «Cancella tutto» svuota la cartella dell'app
+alla partenza, dalla prima riga di `FiloApp.attachBaseContext`: niente apre un file
+prima, e un'area non ha niente da aggiungere.
 
 Uno schema già uscito non si riscrive. Senza il suo passo l'app si ferma e i dati
 restano: `fallbackToDestructiveMigration` li cancellerebbe. Ciò che sta in una colonna
