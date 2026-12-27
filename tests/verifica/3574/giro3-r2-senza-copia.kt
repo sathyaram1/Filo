@@ -72,7 +72,7 @@ class Giro3RiprovareNelFiloTest {
         val file = mandata.allegati.single()
         via.countDown()
         runBlocking { argomenti.finiteLeCopie() }
-        schermo.setContent { AmbienteFilo(servizi.bozza, argomenti) { MessaggioDelFilo(mandata) } }
+        schermo.runOnUiThread { schermo.activity.setContent { AmbienteFilo(servizi.bozza, argomenti) { MessaggioDelFilo(mandata) } } }
         schermo.waitForIdle()
         val invito = schermo.onAllNodes(hasContentDescription("riprovare", substring = true))
         if (invito.fetchSemanticsNodes().isEmpty()) return
