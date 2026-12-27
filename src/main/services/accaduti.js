@@ -21,6 +21,10 @@ function provenienza() {
   } catch (_) { return null; }
 }
 
+function ricorrente() {
+  try { return !!require('./registroCambi').corrente()?.ricorrente; } catch (_) { return false; }
+}
+
 // La conversazione dentro cui gira la richiesta: la chat più vicina e se una chat o un Aiuto l'ha chiesta, anche
 // attraverso i contesti annidati (un dettaglio scritto dentro un'azione della chat). `conversazione`: una porta
 // dell'Aiuto che non cambia la provenienza (la ricerca web) ma dice da dove viene.
