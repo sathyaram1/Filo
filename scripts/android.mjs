@@ -16,7 +16,7 @@ import {
   PER_SISTEMA, aperti, cercati, copiaDa, descrittori, giroDiScarico, haIlModulo, mancanti, nelDeposito, nomeDi, previsti, senzaDebug, senzaDoppi, versa,
 } from './lib/android-deposito.mjs';
 import { provaRiavvio } from './lib/android-riavvio.mjs';
-import { tracceDelleMani } from './lib/android-senza-mani.mjs';
+import { TRACCE, tracceDelleMani } from './lib/android-senza-mani.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PROGETTO = join(ROOT, CARTELLA);
