@@ -52,7 +52,7 @@ import red.filo.app.finti.ServiziFinti
 
 /** La ricerca vera in una casa finta: app, contatti e notifiche del telefono inventati, il resto com'è nell'app. */
 @RunWith(AndroidJUnit4::class)
-@Config(application = SenzaAree::class, qualifiers = "w411dp-h891dp-mdpi")
+@Config(application = SenzaAree::class, qualifiers = "w411dp-h891dp-mdpi", shadows = [NomiVisibili::class])
 class RicercaTest {
     @get:Rule
     val schermo = createAndroidComposeRule<AttivitaPrincipale>()
