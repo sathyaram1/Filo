@@ -104,11 +104,16 @@ Il rifiuto vale per tutta la connessione, e quella dopo può andare: ogni giro i
 comando apre poche connessioni nuove con molti file l'una, e in quattro o cinque
 giri gli arriva quasi tutto. Una connessione per file espone ogni file al rifiuto.
 
-I file grandi vengono rifiutati più a lungo. L'archivio di Android per Robolectric
-(249 MB) il 23/12 è arrivato dopo 5, 7 e 11 minuti di giri, ed è indispensabile. La
-libreria grafica nativa di Robolectric (`nativeruntime-dist-compat`, 165 MB) ha
-preso 60 rifiuti su 60: è esclusa in `app/build.gradle.kts`, perché alle prove di adesso non
-serve. Torna, togliendo l'esclusione e riscrivendo le impronte, quando una prova
+I file grandi vengono rifiutati più a lungo, e insistere può non bastare: il 26/12 su
+GitHub Actions l'archivio di Android per Robolectric (249 MB, indispensabile) ha preso
+60 rifiuti in 28 minuti, e la versione Android non è uscita. Per questo un file
+previsto che viene rifiutato si chiede, nello stesso giro, alla **copia di Maven
+Central tenuta da Google**. Vale solo per i file con un'impronta: la riscrittura
+delle impronte, che le crea, si fida solo dei depositi originali e può ancora
+aspettare. La copia segue l'originale: ciò che le manca si riprova da Central.
+
+La libreria grafica nativa di Robolectric (`nativeruntime-dist-compat`, 165 MB) è
+esclusa in `app/build.gradle.kts`, perché alle prove di adesso non serve. Torna, togliendo l'esclusione e riscrivendo le impronte, quando una prova
 userà un database (Room, SQLite) o guarderà un'immagine disegnata
 (`captureToImage`). Prima di aggiungere un altro file grande si guarda se una prova
 lo usa davvero.
