@@ -22,6 +22,7 @@ private val FORME = Regex(
         "AKIA[A-Z0-9]{12,}",
         "glpat-[A-Za-z0-9_-]{20,}",
         "tvly-[A-Za-z0-9_-]{16,}",
+        "eyJ[A-Za-z0-9_-]{10,}\\.eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}",
     ).joinToString("|", "\\b(?:", ")"),
 )
 
