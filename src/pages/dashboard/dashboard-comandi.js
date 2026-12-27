@@ -63,6 +63,7 @@
     '/password': () => { send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://password/password.html' }); },
     '/preferenze': () => { send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://preferences/preferences.html' }); },
     '/editor': () => { send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://editor/editor.html' }); },
+    '/ricorrenti': () => { send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://ricorrenti/ricorrenti.html' }); },
     // #583 — apre la Gestione, dove i feedback li legge solo chi li gestisce:
     // a chiunque altro darebbe una pagina vuota. Chi vuole MANDARE un feedback
     // lo fa dal menu del tasto destro → "Invia feedback", oppure chiedendolo a
