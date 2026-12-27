@@ -139,7 +139,7 @@ private fun Conferma(stato: Stato.Domanda, pronto: Boolean, coperta: Boolean, co
     if (coperta) BasicText("Un'altra app copre questa domanda: chiudila per rispondere", Modifier.padding(top = 4.dp), style = Tema.testoTenue)
     Tasti(
         { Tasto("No", conVoce) { comandi.rispondi(stato, false) } },
-        { Tasto(r.tasto, conVoce, attivo = !coperta && letto && pronto) { comandi.rispondi(stato, true) } },
+        { Tasto(r.tasto, conVoce, attivo = pronto) { comandi.rispondi(stato, true) } },
     )
 }
 
