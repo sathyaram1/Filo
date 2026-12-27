@@ -44,12 +44,19 @@ export function parole(codice) {
     const dopo = codice.slice(m.index + m[0].length, m.index + m[0].length + 2);
     if (m[0].endsWith('-') && (dopo === '${' || /^['"`]/.test(dopo))) prefissi.add(m[0]);
   }
-  return { intere, prefissi, code };
+  return { intere, prefissi, code, nodi, valori };
 }
 
-export function orfane(classi, { intere, prefissi, code }) {
-  return [...classi].filter((c) => !intere.has(c) && ![...prefissi].some((p) => c.startsWith(p))
-    && ![...code].some((k) => c.endsWith(k) && intere.has(c.slice(0, -k.length))));
+// Il resto di una classe composta dev'essere un valore scritto nel codice: `mg-${tipo}` da solo salvava ogni classe di
+// Gestione che comincia per `mg-`, e una regola morta lì non si vedeva.
+export function orfane(classi, { intere, prefissi, code, nodi, valori }) {
+  const composta = (c) => [...prefissi].some((p) => c.startsWith(p) && valori.has(c.slice(p.length)))
+    || [...code].some((k) => c.endsWith(k) && intere.has(c.slice(0, -k.length)))
+    || [...nodi].some((n) => {
+      const i = c.indexOf(n);
+      return i > 0 && intere.has(c.slice(0, i)) && valori.has(c.slice(i + n.length));
+    });
+  return [...classi].filter((c) => !intere.has(c) && !composta(c));
 }
 
 test('ogni classe dei fogli di stile la mette qualcuno', () => {
