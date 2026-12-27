@@ -224,7 +224,8 @@ function rimettiOriginale(gettone, { rimetti = null } = {}) {
       return { ok: false, motivo: 'cestino' };
     }
     sostituite.delete(gettone);
-    Object.assign(v, { percorso: x.prima.percorso, impronta: x.prima.impronta, copia, copiaStampa: stampa(copia) });
+    const { percorso, impronta: h, dati, datiCercati, copiaStato } = x.prima;
+    Object.assign(v, { percorso, impronta: h, dati, datiCercati, copiaStato, copia, copiaStampa: stampa(copia) });
     conserva(v.id, x.prima.storiaPrima);
     if (!v.privata) salvaElenco();
     return { ok: true };
