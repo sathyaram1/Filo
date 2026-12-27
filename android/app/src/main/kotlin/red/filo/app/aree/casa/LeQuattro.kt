@@ -243,7 +243,7 @@ class LeQuattro(
             scelte.togli(QUATTRO_APP, TIENILA, chiave)
             scelte.togli(QUATTRO_APP, ESCLUSA, chiave)
         }
-        val ferme = scelte.di(QUATTRO_APP).first().bloccate()
+        val ferme = bloccate.first()
         for (riga in r.getJSONArray("scelte").oggetti()) {
             val posto = if (riga.isNull("posto")) null else riga.getString("posto")
             // Nel frattempo in quel posto l'utente può averci fermato un'altra app: vale l'ultima cosa che ha chiesto.
