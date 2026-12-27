@@ -139,7 +139,6 @@
     const FR = global.SN_FOTO_RITOCCO;
     const { docEl, docWrap, pannello } = opts;
     if (!FR || !docEl || !pannello || typeof pannello.cambiaApp !== 'function') return null;
-    const sessioni = new WeakMap();
     let scelta = null;
     let sess = null;
     let spinta = null;
