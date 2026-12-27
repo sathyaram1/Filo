@@ -32,8 +32,10 @@ function annota(wc, scritto, pagina) {
   const m = wc._filoScritto;
   const nuove = (Array.isArray(s.parole) ? s.parole : []).slice(0, MASSIMO).map((p) => pulita(composto(p).slice(0, 200))).filter(Boolean);
   if (s.restano !== true) { m.adesso = nuove; return; }
+  // Un campo di un altro riquadro questo gesto non lo rilegge: vale quello che se ne sapeva all'ultimo tasto.
+  const altrove = m.adesso.filter((p) => !nuove.some((x) => x.startsWith(p.replace('*', ''))));
   m.adesso = [];
-  for (const p of nuove) { m.parole.delete(p); m.parole.add(p); }
+  for (const p of [...altrove, ...nuove]) { m.parole.delete(p); m.parole.add(p); }
   for (const p of m.parole) { if (m.parole.size <= MASSIMO) break; m.parole.delete(p); }
 }
 
