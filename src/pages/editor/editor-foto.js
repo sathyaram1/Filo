@@ -237,7 +237,7 @@
           // Nel documento va la foto finita, coi suoi byte: un indirizzo provvisorio morirebbe con la pagina.
           uscita: async ({ blob, originale, storia }) => {
             const mia = tenute.get(img.dataset.foto || '') || t;
-            const voluto = originale && !(s.foto().meta || {}).gps ? await byteOriginali(mia.originale) : await dataUrl(blob);
+            const voluto = originale && !FR.diceDove(s.foto()) ? await byteOriginali(mia.originale) : await dataUrl(blob);
             if (!img.isConnected) return;
             conPassi(img, storia);
             mostrata(img, storia);
