@@ -272,7 +272,7 @@ private fun Elenco(servizi: Servizi, stato: StatoDelFilo, lettura: Lettura, voci
         verticalArrangement = Arrangement.Bottom,
     ) {
         items(voci, key = { it.id }, contentType = { it.evento?.cosa?.javaClass }) { voce ->
-            var alta by remember { mutableIntStateOf(0) }
+            val prima = remember { Misurata() }
             Box(
                 Modifier
                     .drawBehind { if (voce.id == arrivo && velo.value > 0f) drawRect(accento, alpha = velo.value) }
