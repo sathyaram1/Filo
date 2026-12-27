@@ -85,7 +85,7 @@ for (const [cosa, opzioni] of [['salvato da Excel', {}], ['esportato senza gli i
     const righe = Array.from({ length: 3000 }, (_, i) => [`Cliente ${i + 1}`, `persona${i + 1}@example.it`, i + 1]);
     const v = await apri(xlsx([{ nome: 'Clienti', righe: [['Nome', 'Email', 'Quota'], ...righe] }], opzioni), 'clienti.xlsx');
     assert.equal(v.vista(0, {}).totale, 3000);
-    assert.deepEqual(v.finestra(0, 2999, 1).righe[0].celle.map((c) => c.t), ['Cliente 3000', 'persona3000@example.it', '3000']);
+    assert.deepEqual(v.finestra(0, 2999, 3000).righe[0].celle.map((c) => c.t), ['Cliente 3000', 'persona3000@example.it', '3000']);
     assert.equal(v.contiColonna(0, 2).somma, 4501500);
   });
 }
