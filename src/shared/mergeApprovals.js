@@ -800,8 +800,11 @@
     head.appendChild(origin);
     aggiungiInfoFeedback(head, req, o);
     head.appendChild(branchEl(req));
-    var sha = linkEsterno('sn-mac-sha', shortSha(req.sha), req.diffUrl);
-    sha.title = 'Il commit esaminato: ' + String(req.sha || '') + (linkGitHub(req.diffUrl) ? '\nApri il diff su GitHub' : '');
+    var frasi = gruppiDiFrasi(req);
+    // Con le frasi il collegamento al diff è uno, sotto di loro.
+    var suSha = frasi.length ? '' : req.diffUrl;
+    var sha = linkEsterno('sn-mac-sha', shortSha(req.sha), suSha);
+    sha.title = 'Il commit esaminato: ' + String(req.sha || '') + (linkGitHub(suSha) ? '\nApri il diff su GitHub' : '');
     head.appendChild(sha);
     // Senza chi ha chiesto, la separazione fra chi chiede e chi approva resta a metà.
     var who = el('span', 'sn-mac-who', requestedBy(req.who, req));
