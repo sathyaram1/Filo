@@ -486,7 +486,8 @@ async function scaricaERichiude({ app, openTab, testServer }, nomi, { senzaNessu
     }, url);
     expect((await stato(app)).schede).not.toContain(url);
   }
-  await expect.poll(async () => (await stato(app)).nascoste, { timeout: 5000 }).toBe(0);
+  await rispondi(app);
+  await inGiudizio(app, 0);
   return sito;
 }
 const SEI = [1, 2, 3, 4, 5, 6].map((n) => `pezzo-${n}.txt`);
