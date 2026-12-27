@@ -51,7 +51,9 @@ import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.EsitoApertura
 import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.StatoArgomento
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.contratti.chi
 import red.filo.app.finti.AppFinte
 import red.filo.app.finti.ServiziFinti
 import red.filo.app.finti.appFinta
