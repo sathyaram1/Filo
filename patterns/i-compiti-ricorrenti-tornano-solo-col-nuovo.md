@@ -13,9 +13,11 @@ gira dopo gli altri, nei giorni della sua cadenza, con un tetto di spesa suo.
   una volta che di quella pagina si era già parlato: una pagina può avere tre novità.
 - **Il bonus ha due fasi.** La ricerca sa solo comune e regione; il confronto ha il
   profilo ma non il web, così una pagina non può farlo uscire. «Ti spetta» lo calcola
-  il codice, da tutti i requisiti, e non oltre la scadenza. Una proroga prende il posto
-  della scheda di prima. Un giudizio vale finché il dato che lo prova è lo stesso: a un
-  dato cambiato si rifà subito il confronto, senza ricerca.
+  il codice, da tutti i requisiti, e non oltre la scadenza, letta in qualunque forma il
+  modello la scriva. Una proroga prende il posto della scheda di prima. Un giudizio vale
+  finché il dato che lo prova è lo stesso: a un dato cambiato si rifà subito il
+  confronto, senza ricerca; se non riesce riprova, poi lo dice con «Confronta adesso».
+  Un escluso dice quale requisito e quale dato.
 - **Il profilo esce da un cancello solo**: `profiloBonus.js` cifrato, la pagina
   Ricorrenti, le chiamate `riservata` (ritenzione zero, senza ripiego). Un dato nuovo
   che ne deriva sta in quel file, e nella pagina sotto `data-riservato`, che le foto
