@@ -110,7 +110,7 @@
       st.chiesta = chiesta;
       aggiorna();
       let r = null;
-      try { r = await AG().cercaDati(s.foto(), s.stato()); } catch (e) { r = { ok: false, error: String((e && e.message) || e) }; }
+      try { r = await AG().cercaDati(s.foto(), s.stato(), st.mancata === true); } catch (e) { r = { ok: false, error: String((e && e.message) || e) }; }
       st.cerca = false;
       if (r.ok) {
         st.cercato = true;
