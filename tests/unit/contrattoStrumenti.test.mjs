@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import '../../src/shared/consegna.js';
-import { deliver } from '../../scripts/routine-channel.mjs';
+import { datiPerizia, deliver } from '../../scripts/routine-channel.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const C = globalThis.SN_CONSEGNA;
