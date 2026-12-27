@@ -34,9 +34,9 @@ class CosaCiStaTest {
 
     @Test
     fun `un file troppo lungo si legge a pezzi, e nessuna pagina resta fuori`() {
-        assertEquals("intero finché ci sta", pdf(600), conLePagine(pdf(600), limiti))
-        assertEquals(1 to 600, conLePagine(pdf(900), limiti).let { it.da to it.a })
-        assertEquals(listOf(1..600, 601..900), intervalli(pdf(900), limiti))
+        assertEquals("intero finché ci sta", pdf(200), conLePagine(pdf(200), limiti))
+        assertEquals(1 to 200, conLePagine(pdf(900), limiti).let { it.da to it.a })
+        assertEquals(listOf(1..200, 201..400, 401..500), intervalli(pdf(500), limiti))
         assertEquals("pesa due volte ciò che ci sta", listOf(1..100, 101..200), intervalli(pdf(200, mega = 180), limiti))
         assertEquals("pagine scelte fuori posto", 850 to 900, conLePagine(pdf(900, da = 850, a = 2_000), limiti).let { it.da to it.a })
         assertEquals("più di quante ne legge", 100 to 699, conLePagine(pdf(900, da = 100, a = 900), limiti).let { it.da to it.a })
