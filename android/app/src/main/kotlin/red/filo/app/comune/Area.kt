@@ -12,6 +12,7 @@ import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.PassoDiAvvio
 import red.filo.app.comune.contratti.Risultati
+import red.filo.app.comune.contratti.Trovatore
 import red.filo.app.comune.contratti.VoceDiMenu
 
 /**
