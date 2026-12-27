@@ -801,7 +801,7 @@ test('quali voci nascoste stanno nel «+» lo decide una regola sola, anche prim
   assert.deepEqual(C.vociNelPiu(fisso, nascoste), ['rete']);
   assert.deepEqual(C.descrivi(fisso, { visibili: nascoste }).altro, ['Rete']);
   // Una voce nascosta che il computer non dice non lascia nemmeno il suo buco.
-  assert.deepEqual(C.descrivi(fisso, { visibili: nascoste }).griglia.slice(7, 10), ['Ora', null, 'Volume']);
+  assert.deepEqual(C.descrivi(fisso, { visibili: nascoste }).griglia.slice(8, 11), ['Ora', null, 'Volume']);
   // La home e Filo la chiedono qui.
   const SRC = (...p) => readFileSync(join(ROOT, 'src', ...p), 'utf8');
   assert.match(SRC('pages', 'dashboard', 'dashboard-carte.js'), /C\.vociNelPiu\(/);
