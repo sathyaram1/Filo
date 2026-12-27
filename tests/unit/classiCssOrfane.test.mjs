@@ -49,7 +49,7 @@ export function parole(codice) {
 
 // Il resto di una classe composta dev'essere un valore scritto nel codice: `mg-${tipo}` da solo salvava ogni classe di
 // Gestione che comincia per `mg-`, e una regola morta lì non si vedeva.
-export function orfane(classi, { intere, prefissi, code, nodi, valori }) {
+export function orfane(classi, { intere, prefissi, code, valori }) {
   const composta = (c) => [...prefissi].some((p) => c.startsWith(p) && valori.has(c.slice(p.length)))
     || [...code].some((k) => c.endsWith(k) && intere.has(c.slice(0, -k.length)));
   return [...classi].filter((c) => !intere.has(c) && !composta(c));
