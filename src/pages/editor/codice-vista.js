@@ -224,7 +224,9 @@
 
     // Tutto il testo, perché le righe a capo hanno altezze diverse: si toccano solo i nodi delle righe cambiate.
     function disegnaAvvolto() {
-      const serve = codice || segreti.length || segni.size || ricerca.colpi.length;
+      // In una prosa lunga come un libro i soli segni a margine non valgono lo strato intero, che costa secondi a ogni
+      // cambio: lì restano in «Cosa è cambiato».
+      const serve = codice || segreti.length || ricerca.colpi.length || (segni.size && ta.value.length <= A_CAPO_MAX);
       host.classList.toggle('cd-specchio', !!serve);
       if (!serve) { if (disegnate.length) { colori.textContent = ''; disegnate = []; } return; }
       const { html } = righeHtml(0, righe.length);
