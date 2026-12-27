@@ -48,7 +48,8 @@ function filoSingletonKey(url) {
   if (u.hostname === 'newtab') return null;
   // Due foto sono due cose: aprirne una seconda non deve prendere il posto della prima, a metà di un ritocco (#3489).
   if (u.hostname === 'foto') return u.hostname + u.pathname + u.search + u.hash;
-  return u.hostname + u.pathname;
+  const file = u.hostname === 'editor' && u.pathname === '/codice.html' ? u.searchParams.get('f') : '';
+  return u.hostname + u.pathname + (file ? `?f=${file}` : '');
 }
 const INTERNAL_PRELOAD = path.join(__dirname, '..', '..', 'preload', 'internal-preload.js');
 function idInUso(id) {
