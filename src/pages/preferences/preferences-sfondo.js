@@ -202,9 +202,10 @@
 
   // Un'immagine trascinata sulla sezione vale come scelta: dal computer, da un'altra scheda o dalla chat.
   const immagineDi = (dt) => [...((dt && dt.files) || [])].find((f) => /^image\//i.test(f.type));
-  const rifDi = (dt) => {
-    const m = /<img\b[^>]*?\bsrc="([^"]+)"/i.exec((dt && dt.getData('text/html')) || '');
-    return m && Sfondo.RIF.test(m[1]) ? m[1] : '';
+  const voceDi = (dt) => {
+    const img = new DOMParser().parseFromString((dt && dt.getData('text/html')) || '', 'text/html').querySelector('img');
+    const src = (img && img.getAttribute('src')) || '';
+    return Tokens.eImmagine(src) ? Foto.voceDi(img) || { src } : null;
   };
   const conImmagine = (e) => [...((e.dataTransfer && e.dataTransfer.items) || [])].some((i) => (i.kind === 'file' && /^image\//i.test(i.type)) || i.type === 'text/html');
   sezione.addEventListener('dragover', (e) => {
