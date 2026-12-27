@@ -414,6 +414,17 @@
       return d;
     }
 
+    /** I commenti di una frase, da leggere: chi, quando, cosa. */
+    function testoCommenti(ids) {
+      const d = el('div', 'dc-detti');
+      for (const c of ids.map((x) => doc.commenti.get(x)).filter(Boolean)) {
+        const q = el('div');
+        q.append(el('div', 'dc-detto-chi', [c.chi || 'Commento', quando(c.quando)].filter(Boolean).join(', ')), el('div', '', c.testo));
+        d.append(q);
+      }
+      return d;
+    }
+
     // Dove si spezza: prima del paragrafo, dopo, o in nessuno dei due.
     function salti(b, conWord) {
       if (b.tipo !== 'p') return {};
