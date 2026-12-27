@@ -250,10 +250,8 @@ test('tasto destro, correzione a parole, sospensione, eliminazione e ritorno; un
   const visto = await app.evaluate(() => JSON.stringify(globalThis.__chatFinta_calls[0]));
   expect(visto).toContain('Cerca i concerti a Torino.');
 
-  console.log('PRIMA', JSON.stringify(await compiti(app)));
   await menuSu(app, page, c, 'Elimina');
   await expect(c).toHaveCount(0);
-  console.log('DOPO', JSON.stringify(await compiti(app)));
   await expect(page.locator('#eliminati')).toContainText('Concerti');
   await page.locator('#eliminati').getByRole('button', { name: 'Rimetti' }).click();
   await expect(c).toHaveCount(1);
