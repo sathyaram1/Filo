@@ -59,7 +59,7 @@ class AscoltoSulTelefonoTest {
     fun spegni() {
         shell("cmd notification disallow_listener $servizio")
         servizi.componenti.spegni(Componente.ASCOLTO)
-        shell("pm revoke ${app.packageName} android.permission.POST_NOTIFICATIONS")
+        // Il permesso degli avvisi resta: toglierlo ucciderebbe l'app, e con lei le prove che seguono.
     }
 
     @Test
