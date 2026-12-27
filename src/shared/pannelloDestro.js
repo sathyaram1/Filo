@@ -406,10 +406,10 @@
       striscia.classList.toggle('pd-bordo', bordo && !aperto);
       striscia.classList.toggle('pd-risposta', risposta);
       striscia.title = `Strumenti (${tasto()})`;
-      lucchetto.innerHTML = icona(opzioni.bloccato ? 'lock' : 'lockOpen', 16);
-      lucchetto.title = opzioni.bloccato ? 'Sblocca: si apre sopra la pagina' : 'Tieni aperto';
-      lucchetto.setAttribute('aria-pressed', opzioni.bloccato ? 'true' : 'false');
-      lucchetto.classList.toggle('pd-acceso', opzioni.bloccato);
+      lucchetto.innerHTML = icona(bloccato() ? 'lock' : 'lockOpen', 16);
+      lucchetto.title = bloccato() ? 'Sblocca: si apre sopra la pagina' : 'Tieni aperto';
+      lucchetto.setAttribute('aria-pressed', bloccato() ? 'true' : 'false');
+      lucchetto.classList.toggle('pd-acceso', bloccato());
     }
 
     function apri(perche = 'clic') {
