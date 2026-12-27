@@ -88,7 +88,7 @@ fun Barra(
             contentAlignment = Alignment.CenterStart,
         ) { Rimetti(tolti.singleOrNull()?.nomeBreve ?: "tutti e ${tolti.size}") }
     }
-    CorpoDellaBarra(bozza, alInvio, menu, alFuoco, fuoco, aRiposo)
+    CorpoDellaBarra(bozza, alInvio, menu, alFuoco, fuoco, invito, aRiposo)
 }
 
 @Composable
