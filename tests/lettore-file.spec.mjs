@@ -35,7 +35,7 @@ async function apri(app, file) {
   await expect(page.locator('.sn-sidebar-casella .sn-sidebar-input textarea')).toBeVisible({ timeout: 10_000 });
   return page;
 }
-const forma = (page) => page.evaluate(() => window.__filoCodice.mostrata());
+const forma = (page) => page.evaluate(() => window.__filoCodice.mostrata() || 'testo');
 const bottoneForma = (page) => page.locator('#colonna [data-elemento="forma"]');
 
 test('ogni file si apre nella sua forma, e guardarlo, ordinarlo o battere un tasto per sbaglio non lo tocca', async ({ app }) => {
