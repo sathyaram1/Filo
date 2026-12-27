@@ -853,8 +853,9 @@ function preparaLibro() {
   }
   writeFileSync(join(dir, 'indice.html'), `<!doctype html><html><head><meta charset="utf-8"><title>Indice</title></head>
     <body style="font:16px sans-serif;margin:24px">
-    <p><a id="lettera" href="lettera.docx">lettera</a></p>
-    <p><a id="capitoli" href="capitoli/">capitoli</a></p>
+    <p><a id="foglio" href="spese.xlsx">spese</a></p>
+    <p><a id="word" href="lettera.docx">lettera</a></p>
+    <p><a id="capitoli"href="capitoli/">capitoli</a></p>
     <p><a id="privata" href=".privata/conti.docx">conti</a></p>
     </body></html>`);
   return { dir, file: join(dir, 'indice.html'), fuori: join(radice, 'fuori.html') };
