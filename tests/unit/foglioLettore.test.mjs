@@ -41,6 +41,57 @@ for (const [cosa, testo, c, atteso] of [
   });
 }
 
+// Quali righe sono un totale e quali una voce: [cosa, righe, voci contate, somma].
+const VOCI = 'Pane;10\nLatte;20\nUova;5';
+for (const [cosa, righe, voci, somma] of [
+  ['TOT', `${VOCI}\nTOT;35`, 3, 35],
+  ['Tot. generale', `${VOCI}\nTot. generale;35`, 3, 35],
+  ['** TOTALE **', `${VOCI}\n** TOTALE **;35`, 3, 35],
+  ['un totale senza nome', `${VOCI}\n;35`, 3, 35],
+  ['un totale che non torna', `${VOCI}\nTotale;40`, 3, 35],
+  ['il totale in cima', `Totale;35\n${VOCI}`, 3, 35],
+  ['il totale in cima a ogni gruppo', 'Rossi Totale;30\nRossi;10\nRossi;20\nBianchi Totale;5\nBianchi;5', 3, 35],
+  ['voci aggiunte sotto il totale', 'Pane;10\nLatte;20\nTotale;30\nUova;5\nBurro;7', 4, 42],
+  ['IVA e note sotto il totale', `${VOCI}\nTotale;35\nIVA 22%;7,70\nPrezzi validi 30 giorni;`, 3, 35],
+  ['imponibile, IVA e totale', `${VOCI}\nImponibile;35\nIVA;7,70\nTotale;42,70`, 4, 42.7],
+]) {
+  test(`righe di totale: ${cosa}`, async () => {
+    const v = await apri(`Voce;Euro\n${righe}\n`, 'x.csv');
+    assert.deepEqual({ voci: v.vista(0, {}).totale, somma: v.contiColonna(0, 1).somma }, { voci, somma });
+  });
+}
+test('righe di totale: un pagamento descritto solo «TOTAL» resta un movimento, anche in fondo', async () => {
+  const v = await apri('Data;Descrizione;Importo\n13/01/2025;CONAD;-10,00\n14/02/2025;TOTAL;-50,00\n15/02/2025;Bar;-2,00\n16/02/2025;TOTAL;-12,00\n', 'x.csv');
+  assert.equal(v.vista(0, {}).totale, 4);
+  assert.equal(v.contiColonna(0, 2).somma, -74);
+});
+
+test('un importo calcolato che cade a mezzo centesimo si arrotonda come in Excel', () => {
+  const { formatta } = globalThis.SN_FOGLIO_FORMATI;
+  for (const [n, formato, atteso] of [[34.25 * 763.06, '#,##0.00', '26.134,81'], [3.59 * 447.5, '#,##0.00 €', '1.606,53 €'], [-59.75 * 630.26, '#,##0.00', '-37.658,04'], [0.28745, '0.00%', '28,75%']]) {
+    assert.equal(formatta(n, formato), atteso);
+  }
+});
+
+test('una tabella web chiamata .xls: sotto una cella unita su due righe le altre restano nelle loro colonne', async () => {
+  const v = await apri(Buffer.from('<table><tr><th>Reparto</th><th>Voce</th><th>Euro</th></tr><tr><td rowspan=2>Cucina</td><td>Piano</td><td>10,50</td></tr>'
+    + '<tr><td>Forno</td><td>20,00</td></tr><tr><td colspan=2>Bagno</td><td>30,00</td></tr></table>'), 'esportato.xls');
+  v.vista(0, {});
+  assert.deepEqual(celle(v), [['Cucina', 'Piano', '10,50'], ['', 'Forno', '20,00'], ['Bagno', '', '30,00']]);
+  v.vista(0, { filtri: { 0: { solo: ['Cucina'] } } });
+  assert.equal(v.contiColonna(0, 2).somma, 30.5);
+});
+
+test('la ricerca mette davanti la riga con la frase cercata, anche con un refuso e in un foglio lungo', async () => {
+  const righe = Array.from({ length: 900 }, (_, i) => `Voce impianti numero ${i + 1};${i < 700 ? '877,13' : '5,00'}`);
+  const v = await apri(`Voce;Quantità\n${righe.join('\n')}\n`, 'preventivo.csv');
+  v.vista(0, {});
+  assert.equal(v.cerca('voce impianti numero 877').righe[0].testo, 'Voce impianti numero 877');
+  const conRefuso = v.cerca('voce impiamti numero 877');
+  assert.equal(conRefuso.simili, true);
+  assert.equal(conRefuso.righe[0].testo, 'Voce impianti numero 877');
+});
+
 test('un importo si trova comunque lo si scriva, e solo quello', async () => {
   const v = await apri('Data;Descrizione;Importo\n04/01/2025;Stipendio;1.621,17\n05/01/2025;Affitto;-16,21\n', 'movimenti.csv');
   v.vista(0, {});
