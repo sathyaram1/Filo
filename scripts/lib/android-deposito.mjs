@@ -9,6 +9,8 @@ import { fileSotto } from './android.mjs';
 
 export const GOOGLE = 'https://dl.google.com/dl/android/maven2';
 export const CENTRAL = 'https://repo.maven.apache.org/maven2';
+/** La copia di Maven Central che tiene Google: dà ciò che Central rifiuta a un indirizzo per ore. Solo per file con un'impronta. */
+export const COPIA_DI_CENTRAL = 'https://maven-central.storage-download.googleapis.com/maven2';
 const DI_GOOGLE = /^(?:androidx|com\.android|com\.google\.(?:android|testing\.platform))(?:\.|$)/;
 // Il rifiuto di Maven Central vale per tutta la connessione: più file su poche connessioni, nuove a ogni giro.
 const CONNESSIONI = 6;
