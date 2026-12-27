@@ -674,6 +674,7 @@
       };
       while (r && r.ok && !r.pronta && !r.errore) {
         copia = r;
+        if (r.soloAudio) segnaSoloAudio();
         if (r.iniziata && !cresce) {
           cresce = true;
           togliCentrale();
