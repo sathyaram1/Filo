@@ -75,13 +75,16 @@ function foto(out, lista) {
   if (out.cartellaMancante !== undefined) return '[Foto: la cartella chiesta non c\'è. Dillo all\'utente in una riga e chiedi dove sono.]';
   if (out.cartellaDiRete) return '[Foto: la cartella sta su un altro computer, e lì non si cerca. Dillo all\'utente in una riga.]';
   if (out.error && !lista.length) return `[Foto NON guardate: ${sistema(out.error)}. Dillo all'utente in una riga.]`;
-  if (!f.totale) return `[Foto: nessuna foto dove ho cercato${f.nuvola ? ` (${f.nuvola} stanno solo nel cloud e non le ho scaricate)` : ''}. Dillo all'utente in una riga e chiedi in quale cartella sono.]`;
-  // La domanda col numero e il costo la fa il riquadro del codice, quando l'azione riparte con `da`.
-  const seguito = f.resto ? ` Ne restano ${f.resto}: se l'utente vuole continuare, rifai file(foto) con gli stessi argomenti e da ${f.seguito}${f.costoSeguito ? ` (altre ${Math.min(f.resto, globalThis.SN_SFONDO_HOME.FOTO_AL_MASSIMO)} costano ${f.costoSeguito})` : ''}.` : '';
-  const guardate = `ho guardato ${f.guardate} foto su ${f.totale}, le prime per nome e per data`;
+  if (!f.totale) return `[Foto: nessuna foto dove ho cercato${daDire(f.saltate)}. Dillo all'utente in una riga e chiedi in quale cartella sono.]`;
+  const guardate = `ho guardato ${f.guardate} foto su ${f.totale}, le prime per nome e per data${daDire(f.saltate)}`;
   if (!lista.length) {
-    return `[Foto: ${guardate}, e nessuna mostra «${suaRiga(out.cosa)}».${f.fermata ? ' L\'utente ha fermato la ricerca.' : ''}${seguito} Dillo all'utente in una riga coi numeri${f.resto ? ' e il costo, e chiedi se continuare' : ''}.]`;
+    const nessuna = `[Foto: ${guardate}. Nessuna mostra «${suaRiga(out.cosa)}».`;
+    if (f.fermata) return `${nessuna} L'utente ha fermato la ricerca: non continuare, dillo in una riga coi numeri.]`;
+    // La domanda col numero e il costo la fa il riquadro del codice: chiederlo anche a parole la farebbe due volte.
+    if (f.resto) return `${nessuna} Ne restano ${f.resto}: rifai subito file(foto) con gli stessi argomenti e da ${f.seguito}, senza chiederlo tu. Se serve un sì lo chiede Filo, col numero e il costo.]`;
+    return `${nessuna} Dillo all'utente in una riga coi numeri.]`;
   }
+  const seguito = f.resto ? ` Ne restano ${f.resto} da guardare: se l'utente ne vuole altre, rifai file(foto) con gli stessi argomenti e da ${f.seguito}.` : '';
   const busta = E().imbusta({ tipo: 'FOTO_TROVATE', testo: lista.map((i) => `${i.id}: ${suaRiga(i.titolo)}`).join('\n'), conIntestazione: true });
   const cosa = out.sfondo ? delloSfondo(out, lista) : `Mettile nella risposta col marcatore [[immagini: ${ids(lista)}]] su una riga sua.`;
   return `Foto dell'utente trovate, ${lista.length} (${ids(lista)}); ${guardate}. ${cosa}${seguito}\n${busta}`;
