@@ -1,18 +1,91 @@
-// Una foto del documento scelta con un clic porta nel pannello di destra gli strumenti della foto (#2347); fuori dalla
-// foto tornano quelli dell'Editor. Le modifiche vanno nella foto del documento; finché la pagina è aperta la storia resta,
-// anche lasciandola e riprendendola. Il ritocco: src/shared/fotoRitocco.js.
+// Una foto del documento scelta con un clic si modifica sul posto (#2347, #3489): la colonna delle foto prende il posto degli
+// strumenti del testo, e fuori dalla foto tornano quelli. Il documento tiene originale e passi, ma nella pagina (e quindi in
+// ciò che si copia) c'è solo la versione modificata. Il ritocco: src/shared/fotoRitocco.js.
 
 (function (global) {
   'use strict';
 
-  // opts: { docEl, pannello, editor: { elementi, extra } (com'era il pannello dell'Editor), segnaCambio(), avviso(t), nome() }
+  // Originale e passi per id, fuori dal DOM: un attributo finirebbe negli appunti insieme alla foto, coi pixel coperti.
+  const tenute = new Map();
+  const nuovoId = () => `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+  const ID_OK = /^f[a-z0-9]{6,24}$/;
+  const SRC_OK = /^(data:image\/|https?:)/i;
+
+  // Dal documento salvato alla pagina: l'attributo da mettere sull'<img>, o niente.
+  function daSalvata(attrs) {
+    const f = attrs && attrs.foto;
+    const storia = f && SRC_OK.test(String(f.originale || '')) && global.SN_FOTO_MODIFICHE.storiaSalvata(f.storia);
+    if (!storia) return '';
+    const id = ID_OK.test(String(f.id || '')) ? f.id : nuovoId();
+    if (!tenute.has(id)) tenute.set(id, { originale: String(f.originale), storia });
+    return id;
+  }
+  function daSalvare(img) {
+    const id = img.dataset.foto || '';
+    const t = tenute.get(id);
+    return t && t.storia ? { id, originale: t.originale, storia: t.storia } : null;
+  }
+  const dataUrl = (blob) => new Promise((ok, no) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result || ''));
+    r.onerror = () => no(new Error('foto non leggibile'));
+    r.readAsDataURL(blob);
+  });
+
+  // opts: { docEl, docWrap, pannello, editor: { elementi, extra } (com'era il pannello dell'Editor), segnaCambio(),
+  //         avviso(t, opzioni), nome() }
   function init(opts) {
     const FR = global.SN_FOTO_RITOCCO;
-    const { docEl, pannello } = opts;
+    const { docEl, docWrap, pannello } = opts;
     if (!FR || !docEl || !pannello || typeof pannello.cambiaApp !== 'function') return null;
     const sessioni = new WeakMap();
     let scelta = null;
     let sess = null;
+    let spinta = null;
+
+    // Le proposte della foto scelta stanno sotto di lei: qui la casella in fondo è quella dell'Aiuto.
+    const sotto = document.createElement('div');
+    sotto.className = 'ed-foto-sotto';
+    sotto.hidden = true;
+    document.body.appendChild(sotto);
+    const proposte = global.SN_FOTO_PROPOSTE ? global.SN_FOTO_PROPOSTE.crea({ dove: sotto, casella: false }) : null;
+    const colonna = global.SN_FOTO_COLONNA.crea({ host: document.body, cercaDati: () => (proposte ? proposte.cercaDati() : null) });
+    colonna.accendi(false);
+
+    // ── nell'ordine in cui sono avvenuti: Ctrl+Z toglie il ritocco se dopo di lui il testo non è cambiato ──
+    const fatti = [];
+    const rifatti = [];
+    function impronta() {
+      const out = [];
+      const w = document.createTreeWalker(docEl, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+        acceptNode: (n) => (n.nodeType === 1 && n.classList.contains('ed-collapse-toggle') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+      });
+      for (let n = w.nextNode(); n; n = w.nextNode()) out.push(n.nodeType === 3 ? n.nodeValue : `<${n.tagName}${n.tagName === 'IMG' ? '' : n.getAttribute('style') || ''}>`);
+      return out.join('');
+    }
+    function passo(img, delta) {
+      const da = delta < 0 ? fatti : rifatti;
+      const a = delta < 0 ? rifatti : fatti;
+      if (delta === 0) { fatti.push({ img, impronta: impronta() }); rifatti.length = 0; return; }
+      for (let n = Math.abs(delta); n > 0; n--) {
+        const i = da.map((x) => x.img).lastIndexOf(img);
+        a.push(i >= 0 ? da.splice(i, 1)[0] : { img, impronta: impronta() });
+      }
+    }
+    // Vero se il passo da togliere (o da rifare) era di una foto.
+    function annulla(verso) {
+      const lista = verso === 'indietro' ? fatti : rifatti;
+      while (lista.length && !lista[lista.length - 1].img.isConnected) lista.pop();
+      const ultimo = lista[lista.length - 1];
+      // Un documento riaperto non ricorda l'ordine: con la foto in mano e niente di più recente, il passo è il suo.
+      const suo = ultimo ? (ultimo.impronta === impronta() ? ultimo.img : null) : (!fatti.length && !rifatti.length && scelta && !scritto ? scelta : null);
+      if (!suo) return false;
+      if (scelta !== suo) scegli(suo);
+      if (!sess) return false;
+      return verso === 'indietro' ? sess.indietro() : sess.avanti();
+    }
+    let scritto = false;
+    docEl.addEventListener('input', () => { scritto = true; });
 
     function lascia() {
       if (!scelta) return;
@@ -21,7 +94,10 @@
       img.classList.remove('ed-foto-scelta');
       if (sess) sess.sospendi();
       sess = null;
-      if (pannello.app !== 'editor') pannello.cambiaApp('editor', opts.editor.elementi, opts.editor.extra);
+      sotto.hidden = true;
+      colonna.accendi(false);
+      if (spinta) { document.documentElement.style.removeProperty('--ed-spinta-foto'); spinta = null; }
+      pannello.cambiaApp('editor', opts.editor.elementi, opts.editor.extra);
     }
 
     function scegli(img) {
@@ -32,65 +108,122 @@
       let s = sessioni.get(img);
       if (s && !s.chiusa()) s.riprendi();
       else {
-        // L'originale della sessione è la foto come stava nel documento quando la si è presa in mano.
-        const originale = img.dataset.fotoSalvata || img.getAttribute('src') || '';
+        // Incollata due volte, la stessa foto diventa due foto: ognuna coi suoi passi.
+        let id = img.dataset.foto || '';
+        const gemella = id && [...docEl.querySelectorAll('img[data-foto]')].some((x) => x !== img && x.dataset.foto === id);
+        const prima = tenute.get(id);
+        if (!prima || gemella) {
+          id = nuovoId();
+          tenute.set(id, prima ? { ...prima } : { originale: img.getAttribute('src') || '', storia: null });
+          img.dataset.foto = id;
+        }
+        const t = tenute.get(id);
         s = FR.sessione({
-          src: originale,
+          src: t.originale,
+          storia: t.storia,
           nome: img.getAttribute('alt') || (opts.nome ? opts.nome() : ''),
           avviso: opts.avviso,
           bersaglio: () => img,
-          mostra: (url) => {
-            const voluto = url || originale;
-            if (img.getAttribute('src') !== voluto) img.src = voluto;
-          },
-          salvaQui: (dataUrl, { originale: tornata }) => {
-            if (!img.isConnected) return;
-            const nuovo = tornata ? originale : dataUrl;
-            if (img.dataset.fotoSalvata === nuovo) return;
-            img.dataset.fotoSalvata = nuovo;
+          finestra: () => { const r = docWrap.getBoundingClientRect(); return { x: r.left, y: r.top, w: docWrap.clientWidth, h: r.height }; },
+          campo: () => docWrap,
+          // Mentre si ritaglia o si gira la foto ha già la forma che avrà: il testo si sistema una volta sola.
+          misura: (w, h) => { Object.assign(img.style, { width: `${Math.round(w)}px`, aspectRatio: `${w} / ${h}` }); posaSotto(); },
+          mostra: () => {},
+          conserva: (storia) => {
+            t.storia = storia.passi.length > 1 ? storia : null;
             opts.segnaCambio();
           },
+          // Nel documento va la foto finita, coi suoi byte: un indirizzo provvisorio morirebbe con la pagina.
+          uscita: async ({ blob, originale }) => {
+            const voluto = originale && !(s.foto().meta || {}).gps ? t.originale : await dataUrl(blob);
+            if (!img.isConnected) return;
+            if (img.getAttribute('src') !== voluto) {
+              img.src = voluto;
+              try { await img.decode(); } catch (_) {}
+              opts.segnaCambio();
+            }
+          },
+          passo: (delta) => passo(img, delta),
+          tocca: () => false,
+          scoperti: () => (proposte ? proposte.scoperti() : null),
+          esci: () => { lascia(); return true; },
         });
         sessioni.set(img, s);
       }
       sess = s;
-      pannello.cambiaApp('foto', FR.elementi(), {
-        appartiene: (t) => FR.appartiene(t) || (opts.editor.extra.appartiene ? opts.editor.extra.appartiene(t) : false),
-        riquadroAperto: () => !!(sess && sess.ritaglio()),
-        suCambio: () => {},
-        mossa: () => {},
-      });
+      // Il pannello bloccato teneva stretto il foglio: resta così, o la riga che si stava leggendo salterebbe.
+      if (pannello.bloccato() && pannello.aperto()) {
+        spinta = getComputedStyle(document.documentElement).getPropertyValue('--pd-spinta') || '0px';
+        document.documentElement.style.setProperty('--ed-spinta-foto', spinta);
+      }
+      pannello.cambiaApp('');
+      colonna.accendi(true);
+      sotto.hidden = false;
+      posaSotto();
     }
+
+    function posaSotto() {
+      if (!scelta) return;
+      const r = scelta.getBoundingClientRect();
+      const w = docWrap.getBoundingClientRect();
+      // Finché la foto si vede le sue proposte stanno nello schermo, anche se il suo fondo è più in basso.
+      const y = Math.min(r.bottom + 6, w.bottom - sotto.offsetHeight - 10);
+      sotto.style.visibility = r.bottom < w.top || r.top > w.bottom - 40 ? 'hidden' : '';
+      Object.assign(sotto.style, { left: `${Math.max(8, r.left)}px`, top: `${y}px`, maxWidth: `${Math.max(240, w.right - r.left - 70)}px` });
+    }
+    const rivedi = () => { if (sess) { sess.ridisegna(); posaSotto(); } };
+    docWrap.addEventListener('scroll', rivedi, { passive: true });
+    window.addEventListener('resize', rivedi);
+    new ResizeObserver(rivedi).observe(docEl);
 
     docEl.addEventListener('click', (e) => {
       const img = e.target && e.target.closest ? e.target.closest('img') : null;
       if (img && docEl.contains(img)) scegli(img);
     });
-    // «Modifica» dal tasto destro sulla foto: si sceglie e gli strumenti si aprono qui, la modifica resta nel documento.
+    // «Modifica» dal tasto destro sulla foto: si sceglie, e la modifica resta nel documento.
     docEl.addEventListener('filo-ritocca', (e) => {
       const img = e.target;
       if (!img || img.tagName !== 'IMG' || !docEl.contains(img)) return;
       e.preventDefault();
       scegli(img);
-      pannello.apri('tasto');
     });
     // Un clic altrove nel foglio, o una battuta, lasciano la foto: gli strumenti tornano quelli del testo.
     document.addEventListener('mousedown', (e) => {
       if (!scelta || e.button !== 0) return;
       const t = e.target;
-      if (t === scelta) return;
-      if (t && t.closest && t.closest('.pd-pannello, .pd-striscia, .fr-ritaglio, .sn-menu, .pd-menu, .sn-sidebar')) return;
+      if (t === scelta || !t || !t.closest) return;
+      if (t.closest('.fc-colonna, .fc-altro, .fc-box, .fr-piano, .ed-foto-sotto, .sn-menu, .pd-menu, .sn-sidebar, .ed-toasts')) return;
       lascia();
     }, true);
     docEl.addEventListener('keydown', (e) => {
-      if (!scelta || e.ctrlKey || e.metaKey || e.altKey || /^(Shift|Control|Alt|Meta|Escape)$/.test(e.key)) return;
+      if (!scelta || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || /^(Shift|Control|Alt|Meta|Escape)$/.test(e.key)) return;
+      // Canc sulla foto scelta la toglie dal documento, come fa ogni programma: si annulla come il testo.
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        const img = scelta;
+        lascia();
+        const r = document.createRange();
+        r.selectNode(img);
+        const sel = getSelection();
+        sel.removeAllRanges();
+        sel.addRange(r);
+        return;
+      }
       lascia();
     });
+    document.addEventListener('keydown', (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || (sess && sess.ritaglio())) return;
+      if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return;
+      const l = String(e.key || '').toLowerCase();
+      const verso = l === 'z' ? (e.shiftKey ? 'avanti' : 'indietro') : l === 'y' ? 'avanti' : '';
+      if (!verso || !annulla(verso)) return;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
     // La foto se ne va dal documento (cancellata, documento cambiato): niente strumenti per una foto che non c'è.
     new MutationObserver(() => { if (scelta && !scelta.isConnected) lascia(); }).observe(docEl, { childList: true, subtree: true });
 
-    return { scegli, lascia, scelta: () => scelta, sessione: () => sess };
+    return { scegli, lascia, annulla, scelta: () => scelta, sessione: () => sess };
   }
 
-  global.SN_EDITOR_FOTO = Object.freeze({ init });
+  global.SN_EDITOR_FOTO = Object.freeze({ init, daSalvata, daSalvare });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
