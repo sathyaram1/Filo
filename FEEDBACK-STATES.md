@@ -105,10 +105,10 @@ I file citati sopra; permessi dei client in `firestore.rules`.
 
 ## 9. Regole del processo
 
-- `patterns/un-cancello-automatico-che-blocca-deve-avere-una-via-duscita.md`: è una regola del server, non un muro; un lavoro fidato non aspetta.
-- `patterns/un-cancello-non-scatta-sul-gesto-che-impone-lui.md`
-- `patterns/un-controllo-vale-per-il-contenuto-esaminato-non-per-letichetta.md`
-- `patterns/la-via-d-uscita-non-sta-dentro-la-cosa-da-riparare.md`
-- `patterns/le-cose-che-aspettano-una-decisione-dellowner.md`
-- `patterns/un-mittente-nuovo-si-classifica-su-due-assi.md`
-- `patterns/la-priorita-dice-quanto-conta-oggi-non-il-posto-in-coda.md`
+- **Un cancello automatico che blocca deve avere una via d'uscita, e la via d'uscita è una PERSONA**: è una regola del server, non un muro; un lavoro fidato non aspetta.
+- **Un cancello non scatta sul gesto che impone lui**: perdona solo quel gesto, con la stessa regola in ogni cancello.
+- **Un controllo vale per il CONTENUTO esaminato, non per l'etichetta.**
+- **La via d'uscita non sta dentro la cosa da riparare**: una seconda strada, con la stessa identità e gli stessi controlli.
+- **Le cose che aspettano una decisione dell'owner stanno in UN posto, i Ricevuti**: o Automazioni, se la cosa non ha una pratica.
+- **Un mittente nuovo si classifica su DUE assi, da dove viene e quanto ci si fida**: i permessi li dà solo `fiducia`.
+- **La priorità dice quanto una cosa conta oggi, non il posto in coda.**
