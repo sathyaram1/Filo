@@ -6,6 +6,7 @@ import android.content.pm.LauncherApps
 import android.content.pm.LauncherApps.ShortcutQuery
 import android.content.pm.ShortcutInfo
 import android.os.Build
+import android.os.Handler
 import android.os.Process
 import kotlin.math.exp
 import kotlinx.coroutines.flow.first
