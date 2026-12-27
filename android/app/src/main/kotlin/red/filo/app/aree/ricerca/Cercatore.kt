@@ -329,7 +329,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
                     throw e
                 } catch (e: Exception) {
                     // Ciò che l'utente ha chiesto è già successo: non ricordarlo non deve chiudere l'app.
-                    android.util.Log.w("Ricerca", "Non ricordato", e)
+                    Log.w("Ricerca", "Non ricordato", e)
                 }
             }
         }
