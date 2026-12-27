@@ -44,14 +44,17 @@ class AttivitaPrincipale : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (!intent.hasCategory(Intent.CATEGORY_HOME)) return
-        servizi.bozza.mettiDaParte()
+        servizi.mettiDaParte()
         servizi.navigazione.allaBase()
     }
 
-    /** Un'altra app, una chiamata, lo schermo spento. Il telefono che gira no: lì si sta ancora scrivendo. */
+    /**
+     * Un'altra app, una chiamata, lo schermo spento. Il telefono che gira no: lì si sta ancora scrivendo. Chi porta i
+     * risultati lo fa da sé: sa quando davanti c'è solo un permesso chiesto da lui, e la frase deve restare.
+     */
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations) servizi.bozza.mettiDaParte()
+        if (!isChangingConfigurations && servizi.aree.risultati == null) servizi.mettiDaParte()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
