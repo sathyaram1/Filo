@@ -139,7 +139,7 @@
       host.contentEditable = 'true';
       window.addEventListener('resize', ridimensiona);
       zoom();
-      const disegno = D.foglio.disegna();
+      const disegno = D.finito = D.foglio.disegna();
       tavolo.focus({ preventScroll: true });
       strumenti();
       window.SN_DOC_FILO.collega(D);
