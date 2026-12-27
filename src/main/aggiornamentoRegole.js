@@ -269,10 +269,6 @@ function ritirateDelDocumento(doc) {
   return ordinate(pulite);
 }
 
-function ordinate(versioni) {
-  return [...new Set(versioni)].sort((a, b) => confrontaVersioni(b, a));
-}
-
 function eRitirata(versione, ritirate) {
   const v = versionePulita(versione);
   return !!v && Array.isArray(ritirate) && ritirate.includes(v);
