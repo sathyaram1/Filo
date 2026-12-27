@@ -58,28 +58,19 @@ internal class ModelloAnthropic(private val chiamata: Chiamata, private val alle
 
     /** I messaggi, e quanto pesano i loro allegati. */
     private suspend fun messaggi(da: List<Messaggio>): Pair<List<JSONObject>, Long> {
-        var pesati = 0L
-        /** Con gli stessi controlli di una domanda, e lo stesso conto nel tetto. */
-        suspend fun letto(allegato: Allegato, codice: String): List<JSONObject> {
-            val copia = allegati.copia(allegato)
-            try {
-                pesati += allegati.peso(copia) ?: throw NonSiManda("Non riesco ad aprire «${allegato.nomeBreve}»")
-                return allegati.blocchi(copia, codice)
-            } finally {
-                if (copia != allegato) allegati.butta(copia)
-            }
-        }
+        val domande = da.filterIsInstance<Messaggio.DellUtente>()
+        val preparate = servizi.argomenti.perIlModello(domande)
         val fatti = mutableListOf<Pair<String, MutableList<JSONObject>>>()
         fun metti(ruolo: String, blocchi: List<JSONObject>) {
             if (fatti.lastOrNull()?.first == ruolo) fatti.last().second += blocchi else fatti += ruolo to blocchi.toMutableList()
         }
-        for ((n, m) in da.withIndex()) when (m) {
-            // Lo stesso codice a ogni giro: Anthropic rifiuta di continuare se ciò che ha già letto cambia.
-            is Messaggio.DellUtente -> metti("user", listOf(testo(m.testo)) + m.allegati.flatMapIndexed { i, a -> letto(a, codice("modello/$n/$i")) })
+        val pronte = preparate.iterator()
+        for (m in da) when (m) {
+            is Messaggio.DellUtente -> metti("user", pronte.next().blocchi())
             is Messaggio.EsitoDiAzione -> metti("user", listOf(esito(m.id, m.testo, m.riuscita)))
             is Messaggio.DiFilo -> metti("assistant", m.azioni.firstOrNull()?.let { interi[it.id] }?.oggetti() ?: rifatti(m))
         }
-        return fatti.map { (ruolo, blocchi) -> messaggio(ruolo, blocchi) } to pesati
+        return fatti.map { (ruolo, blocchi) -> messaggio(ruolo, blocchi) } to servizi.argomenti.pesoDi(domande.map { it.allegati }, preparate)
     }
 
     private fun rifatti(m: Messaggio.DiFilo) = listOfNotNull(m.testo.trimEnd().takeIf { it.isNotEmpty() }?.let(::testo)) +
