@@ -347,8 +347,9 @@
   // ── scorrere: la pagina accanto alla barra ────────────────────────────────
   let spegni = 0;
   tavolo.addEventListener('scroll', () => {
+    // Arrivare a un campo con Tab scorre il foglio e apre il suo riquadro già al posto giusto: quello scorrere non lo chiude.
+    if (fumettoEl && performance.now() - fumettoEl._nato > 120) viaFumetto();
     if (!D.pronto) return;
-    viaFumetto();
     salva({ punto: true });
     const pagine = D.foglio.pagine;
     if (pagine.length < 2) return;
