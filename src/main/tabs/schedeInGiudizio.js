@@ -29,7 +29,9 @@ const entro = (promessa, ms) => new Promise((risolvi) => {
   promessa.catch(() => null).then((v) => { clearTimeout(timer); risolvi(v); });
 });
 
-const nonSiGiudica = (pagina, url) => globalThis.SN_STESSO_SITO.stessoSito(pagina, url) || isAuthPopup(url);
+// Chi clicca un indirizzo scritto a schermo ha scelto lui dove andare, come con un collegamento vero.
+const nonSiGiudica = (pagina, url, gesto) => globalThis.SN_STESSO_SITO.stessoSito(pagina, url) || isAuthPopup(url)
+  || Giudizio.eIndirizzoToccato(gesto, url);
 
 // Chromium ferma la pagina che apre una finestra finché quella non risulta mostrata: distrutta prima, la pagina resta
 // bloccata per sempre. Quando i suoi riquadri rispondono, la scheda si può chiudere.
