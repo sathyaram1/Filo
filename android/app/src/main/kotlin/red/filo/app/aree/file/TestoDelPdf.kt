@@ -167,7 +167,7 @@ private class Pagina(private val pdf: DocumentoPdf, private val fuori: Scritto, 
 
     private fun modulo(nome: Any?, risorse: Map<String, Any>, annidato: Int) {
         val flusso = pdf.voci(risorse["XObject"])?.get((nome as? Nome)?.nome)?.let(pdf::leggi) as? Flusso ?: return
-        if ((flusso.voci["Subtype"] as? Nome)?.nome != "Form") return
+        if ((flusso.voci["Subtype"] as? Nome)?.nome != "Form" || !letti.add(flusso)) return
         val dentro = runCatching { pdf.sciolto(flusso) }.getOrNull() ?: return
         leggi(dentro, pdf.voci(flusso.voci["Resources"]) ?: risorse, annidato + 1)
     }
