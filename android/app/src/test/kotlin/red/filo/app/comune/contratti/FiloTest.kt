@@ -133,6 +133,11 @@ abstract class FiloTest {
         for (frase in listOf("", " \" ", "olletta", "bolletta luglio", "NOT OR (")) assertEquals(frase, emptyList<CosaNelFilo>(), trovate(frase))
         filo.togli(domanda.id)
         assertEquals("tolta, esce anche dalla ricerca", emptyList<CosaNelFilo>(), trovate("perche"))
+        for (parola in listOf("Сергій", "Київ", "καλημέρα", "Nguyễn", "한국", "Müller")) {
+            val nota = filo.aggiungi(CosaNelFilo.Nota("ciao $parola")).cosa
+            for (frase in listOf(parola, parola.lowercase(), parola.dropLast(1))) assertEquals(frase, listOf(nota), trovate(frase))
+        }
+        assertEquals(1, trovate("nguyen").size)
     }
 }
 
