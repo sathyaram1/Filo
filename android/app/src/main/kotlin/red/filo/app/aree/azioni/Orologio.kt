@@ -118,7 +118,7 @@ internal class MettiSveglia(telefono: Telefono) : AzioneDelTelefono(telefono) {
         // L'orologio non prende una data: suonerebbe alla prima volta che è quell'ora, o ogni settimana per sempre.
         if (momento >= adesso.plusDays(1)) {
             return EsitoAzione.NonRiuscita(
-                "L'orologio prende solo sveglie per le prossime 24 ore, non una s$detta",
+                "L'orologio prende solo sveglie per le prossime 24 ore, non una $detta",
                 listOf(comeEvento(argomenti, momento)),
             )
         }
