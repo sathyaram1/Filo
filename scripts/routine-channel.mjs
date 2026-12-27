@@ -218,6 +218,7 @@ const RETRY_EVERY_MS = 2 * 60 * 1000;
  * significherebbe solo consumare il tetto.
  * `entro` (un istante in ms) è il tetto di chi consegna (#2810.1): un tentativo che non ci starebbe non parte, e una
  * richiesta non aspetta oltre, salvo un minimo. `forseArrivata`: un tentativo può essere arrivato senza dire com'è andata.
+ * `illeggibili`: ritenta anche una risposta che non è JSON, qualunque codice porti. `avvisa(ms, risposta)`: prima di ogni attesa.
  *
  * @returns {Promise<{ status: number, body: object, forseArrivata: boolean, durataMs: number }>}
  */
