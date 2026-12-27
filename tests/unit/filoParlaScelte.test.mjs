@@ -24,7 +24,7 @@ test('il menu di Preferenze offre proprio le scelte delle costanti, ognuna con l
 });
 
 test('la riga con cui la chat cambia il ritmo elenca le stesse scelte', () => {
-  const js = readFileSync(new URL('../../src/shared/preferences.js', import.meta.url), 'utf8');
+  const js = sorgenteModulo();
   const riga = js.match(/aiuto: 'minuti ([\d |]+) \(quanto spesso al massimo Filo scrive da sé dei download/);
   assert.ok(riga, 'la riga d\'aiuto del ritmo c\'è ancora');
   assert.deepEqual(riga[1].split('|').map((x) => Number(x.trim())), SCELTE);
