@@ -139,7 +139,7 @@ test('un documento che la pagina scrive da sé in una finestra vuota compare, se
 // Tutto quello che una pagina può fare senza che la si guardi.
 const INVADENTE = (scarico, altra) => `<title>INVADENTE</title><script>
   var a=new AudioContext();var o=a.createOscillator();o.connect(a.destination);o.start();
-  setTimeout(function(){location.href=${JSON.stringify(scarico)}},50);
+  setTimeout(function(){var f=document.createElement('iframe');f.src=${JSON.stringify(scarico)};document.body.appendChild(f)},50);
   setTimeout(function(){window.open(${JSON.stringify(altra)})},150);
   setTimeout(function(){try{navigator.geolocation.getCurrentPosition(function(){},function(){})}catch(e){}},200);
   setTimeout(function(){location.href='mailto:a@b.it'},300);
