@@ -134,8 +134,10 @@ class LeQuattro(
         val com = stato.value
         val piano = classifiche.map { c -> posti(com.posti, c, bloccate).let { Quadro(it, seFosseroOtto(it, c)) } }
         val classifica = classifiche.first().take(QUANTE + SE_FOSSERO).map { it.app.chiave }
-        val nominate = (piano.flatMap { it.posti + it.otto } + com.posti + com.otto + classifica).filterNotNull().toSet()
-        cambia { it.copy(piano = piano, preparato = ora, classifica = classifica, note = tutte.filter { a -> a.chiave in nominate }.associateBy { a -> a.chiave } + it.note.filterKeys { k -> k in it.posti && tutte.none { a -> a.chiave == k } }) }
+        cambia {
+            val nominate = (piano.flatMap { q -> q.posti + q.otto } + it.posti + it.otto + classifica).filterNotNull().toSet()
+            it.copy(piano = piano, preparato = ora, classifica = classifica, note = it.note.filterKeys(nominate::contains) + tutte.filter { a -> a.chiave in nominate }.associateBy { a -> a.chiave })
+        }
     }
 
     // Ciò che chiede l'utente. Ogni cosa dà la frase da dirgli e come tornare indietro.
