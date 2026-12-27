@@ -77,11 +77,9 @@ function codifica(testo, formato = {}, prima = null) {
   if (!['utf8', 'latin1', 'utf16le'].includes(f.codifica)) f.codifica = 'utf8';
   if (f.eol !== '\r\n' && f.eol !== '\r') f.eol = '\n';
   let t = String(testo == null ? '' : testo).replace(/\r\n/g, '\n');
-  if (f.misti && prima) {
-    const corpo = f.bom ? prima.subarray(f.codifica === 'utf8' ? 3 : 2) : prima;
-    const grezzo = corpo.toString(f.codifica);
-    t = conGliACapoDiPrima(t, f.codifica === 'latin1' ? daWindows(grezzo) : grezzo, f.eol);
-  } else if (f.eol !== '\n') t = t.replace(/\n/g, f.eol);
+  const vecchio = f.misti && prima ? leggiByte(prima) : null;
+  if (vecchio) t = conGliACapoDiPrima(t, vecchio.grezzo, f.eol);
+  else if (f.eol !== '\n') t = t.replace(/\n/g, f.eol);
   if (f.codifica === 'latin1') {
     const w = versoWindows(t);
     if (rappresentabileInLatin1(w)) t = w; else { f.codifica = 'utf8'; f.bom = false; }
