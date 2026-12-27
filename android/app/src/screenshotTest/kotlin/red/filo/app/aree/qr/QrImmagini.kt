@@ -68,7 +68,7 @@ fun CodiciDiUnGiorno() {
     val contesto = LocalContext.current
     val servizi = remember { ServiziFinti(contesto) }
     val mattina = LocalDate.of(2026, 3, 11).atTime(9, 12).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-    val righe = Codici.mapIndexed { i, testo -> RigaCodice(i + 1L, mattina + i * 47 * 60_000L, "2026-03-11", Da.entries[i % 3], testo, listOf(Fatto.APERTO, null, Fatto.PREPARATO)[i % 3]) }.reversed()
+    val righe = Esempi.mapIndexed { i, testo -> RigaCodice(i + 1L, mattina + i * 47 * 60_000L, "2026-03-11", Da.entries[i % 3], testo, listOf(Fatto.APERTO, null, Fatto.PREPARATO)[i % 3]) }.reversed()
     AmbienteFilo(servizi.bozza) { Elenco(servizi, "2026-03-11", righe, mosse()) }
 }
 
