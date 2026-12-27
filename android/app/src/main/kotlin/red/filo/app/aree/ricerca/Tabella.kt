@@ -143,7 +143,7 @@ class Tabella(private val servizi: Servizi, private val telefono: AppDelTelefono
 
         override fun onPackagesAvailable(pacchetti: Array<String>, chi: UserHandle, sostituite: Boolean) = appCambiate()
         override fun onPackagesUnavailable(pacchetti: Array<String>, chi: UserHandle, sostituite: Boolean) = appCambiate()
-        override fun onShortcutsChanged(pacchetto: String, scorciatoie: MutableList<android.content.pm.ShortcutInfo>, chi: UserHandle) =
+        override fun onShortcutsChanged(pacchetto: String, scorciatoie: MutableList<ShortcutInfo>, chi: UserHandle) =
             listOf(FonteScorciatoie.NOME, FonteChat.NOME).forEach { aggiornaPresto(it) }
     }
 
