@@ -15,9 +15,9 @@ const FOTO = /^data:image\/(png|jpe?g|gif|webp|bmp|avif|x-icon|vnd\.microsoft\.i
 const tenute = new Map();
 let occupati = 0;
 
-function tieni(dataUrl, nome) {
+function tieni(dataUrl, nome, da) {
   const gettone = crypto.randomBytes(16).toString('hex');
-  tenute.set(gettone, { dataUrl, nome });
+  tenute.set(gettone, { dataUrl, nome, da });
   occupati += dataUrl.length;
   for (const [g, v] of tenute) {
     if (occupati <= TETTO_TENUTE || g === gettone) break;
