@@ -367,7 +367,7 @@ describe('la guardia sul ramo rimasto indietro (caso #500)', () => {
     // Meglio 5 secondi di errore chiaro che 15 minuti di controlli seguiti da
     // un conflitto. lastIndexOf: si guarda la CHIAMATA, non la definizione.
     const guardia = SORGENTE.lastIndexOf('behindMainStop(');
-    const controlli = SORGENTE.indexOf("'run-unit-tests.mjs')], 'Controlli di logica'");
+    const controlli = SORGENTE.indexOf("'run-unit-tests.mjs')");
     assert.ok(guardia > 0 && controlli > 0);
     assert.ok(guardia < controlli, 'il conflitto di fusione va scoperto prima di pagare i controlli');
   });
