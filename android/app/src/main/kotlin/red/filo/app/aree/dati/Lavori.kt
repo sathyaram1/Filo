@@ -238,8 +238,8 @@ internal class Lavori(private val servizi: Servizi, private val adesso: () -> Lo
         lavora {
             _rimessa.value = Rimessa.InCorso(Avanzamento("Aggiungo", 0f))
             _rimessa.value = try {
-                val novita = servizi.unisci(appoggio) { _rimessa.value = Rimessa.InCorso(it) }
-                withContext(NonCancellable) { rimessa(copia, novita) }
+                val lavoro = coroutineContext
+                withContext(NonCancellable) { rimessa(copia, servizi.unisci(appoggio, lavoro) { _rimessa.value = Rimessa.InCorso(it) }) }
             } catch (e: CancellationException) {
                 // Il file letto è ancora qui e nell'archivio non è entrato niente: si può ripartire da «Aggiungi».
                 _rimessa.value = prima
