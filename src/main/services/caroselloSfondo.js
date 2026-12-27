@@ -129,8 +129,7 @@ async function guarda(ora = Date.now()) {
   const s = await leggi();
   const prossima = S().prossima(s);
   if (!prossima) return false;
-  const store = globalThis.chrome.storage.local;
-  const stato = (await store.get(CHIAVE()))[CHIAVE()] || {};
+  const stato = await Sfondo.stato();
   const adesso = S().sfondoDi(s);
   // Un orologio spostato indietro lascerebbe la data dell'ultimo cambio nel futuro, e il giro fermo fino ad allora.
   if (stato.src !== adesso || !(stato.ultimo <= ora)) { await store.set({ [CHIAVE()]: { src: adesso, ultimo: ora } }); return false; }
