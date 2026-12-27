@@ -8,7 +8,8 @@
    della provenienza, URL non validati. Il manutentore è fidato perché non legge testo scritto da un non fidato (#2337):
    ogni dato nuovo che gli arriva è in forma chiusa (numeri, codici, valori da elenco) e la consegna lo elenca.
 5. **Aspetto.** Guardato davvero (`npm run test:shoot`, o `page.screenshot()` in `tests/.shots/`): stile di Filo, tema
-   chiaro e scuro, posizione giusta.
+   chiaro e scuro, posizione giusta. Con una pagina di disegno, gesti e proposte sono i suoi (controlli a, b e c, in
+   fondo ai criteri).
 6. **Completezza.** Ciò che si aggiunge si toglie, se se ne salvano N si vedono tutti, nessuna strada naturale resta fuori
    senza ragione.
 7. **Pattern.** La UI rispetta `PATTERNS.md`; canali, server, prompt e ciò che Filo mostra in un sito
