@@ -1,6 +1,7 @@
 package red.filo.app.comune
 
 import red.filo.app.comune.contratti.Azione
+import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.FonteDiRicerca
 import red.filo.app.comune.contratti.Impostazione
