@@ -247,6 +247,8 @@ async function perLaChat({ url, pezzi, formato, modifiche = null, intero = false
     }
     const rapporto = await rapportoDi(ffmpeg, r.uscito.p);
     const durata = durataDa(rapporto);
+    let banda = 0;
+    try { banda = M.bandaDi(fs.statSync(r.uscito.p).size, durata); } catch (_) {}
     const lavoro = r.lavoro || path.dirname(r.uscito.p);
     const fatte = [];
     const errori = [];
