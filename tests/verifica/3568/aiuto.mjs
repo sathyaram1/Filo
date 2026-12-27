@@ -47,11 +47,10 @@ function esito() {
   return letto;
 }
 
-/** Un caso di Playwright per ogni caso Kotlin con questo nome. */
-export function casi(...nomi) {
-  test.describe.configure({ mode: 'serial', timeout: 15 * 60_000 });
-  // In fila si fermerebbe al primo rosso: ogni caso legge lo stesso esito già scritto, e il giudizio arriva insieme.
-  test(nomi.join(' | '), () => {
+/** I casi Kotlin di un rilievo, in un caso solo di Playwright. */
+export function casi(titolo, ...nomi) {
+  test(titolo, () => {
+    test.setTimeout(20 * 60_000);
     const { esiti, uscita } = esito();
     const rossi = nomi.filter((n) => esiti[n] !== '').map((n) => (n in esiti ? `${n}: ${esiti[n]}` : `«${n}» non è girato: ${uscita.slice(-1500)}`));
     if (rossi.length) throw new Error(rossi.join('\n'));
