@@ -66,4 +66,5 @@ async function azioneRicorrente(action) {
 module.exports = {
   COMPITO_RICORRENTE: azioneRicorrente,
   prepara: { COMPITO_RICORRENTE: preparaRicorrente },
+  OPERAZIONI,
 };
