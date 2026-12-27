@@ -71,6 +71,11 @@ riuscito»**. Se non sai dire che riprovando adesso gli funziona, stai curando i
 
 ## Iniziativa: nel dubbio, completa
 
+**La soluzione più semplice che funziona.** Prima di aggiungere una regola, una guardia, una prova, un'opzione interna o
+un passaggio, prova a risolvere togliendo o correggendo ciò che c'è. Un meccanismo nuovo entra solo se senza di lui un
+utente perde qualcosa o tutti gli agenti perdono tempo, e il report dice cosa. Un caso raro della macchina che costruisce
+Filo si lascia rompere.
+
 Ricostruisci **l'intento** e completa ciò che implica.
 
 - **Invarianti UX ovvie**: sempre. Ciò che si aggiunge si può togliere, ciò che si salva si vede tutto, scorciatoia e
