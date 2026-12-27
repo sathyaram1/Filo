@@ -90,7 +90,11 @@
     }
     const angolo = media / vicini;
     // Poche linee d'accordo, o linee già dritte in mezzo a quelle storte (un tetto, una scala): non è la foto a essere storta.
-    if (vicini / totale < 0.45 || Math.abs(angolo) < MIN_STORTA || vicinoAZero > vicini * 0.35) return 0;
+    // Verticali che convergono (una torre dal basso) hanno angoli sparsi: per questo la quota è alta.
+    if (vicini / totale < 0.65 || Math.abs(angolo) < MIN_STORTA || vicinoAZero > vicini * 0.35) return 0;
+    // Una linea sola e corta è un oggetto, come una sottolineatura: servono due linee lontane, o una che attraversa la foto.
+    const sue = linee.filter((l) => Math.abs(l.t - meglio) <= 4);
+    if (!sue.some((l) => l.lunga >= 0.5 || sue.some((o) => o.vert !== l.vert || Math.abs(o.dove - l.dove) > 0.1))) return 0;
     if (Math.abs(angolo) > MAX_STORTA - 1) return 0;
     return Math.round(angolo * 100) / 100;
   }
