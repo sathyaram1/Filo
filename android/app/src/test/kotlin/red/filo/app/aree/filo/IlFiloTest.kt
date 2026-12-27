@@ -107,7 +107,7 @@ class IlFiloTest {
     }
 
     private fun menuDi(testo: String, voce: String) {
-        schermo.onNodeWithText(testo, substring = true).performTouchInput { longClick() }
+        schermo.onNodeWithText(testo, substring = true, useUnmergedTree = true).performTouchInput { longClick() }
         schermo.onNodeWithText(voce).performClick()
     }
 
