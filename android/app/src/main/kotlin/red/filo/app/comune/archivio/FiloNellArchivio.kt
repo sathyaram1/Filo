@@ -39,8 +39,7 @@ class FiloNellArchivio(
     }
 
     override suspend fun cerca(frase: String, quanti: Int): List<Evento> {
-        // Solo lettere e cifre minuscole: nessun segno della frase arriva all'indice come un comando.
-        val parole = paroleDi(frase).ifEmpty { return emptyList() }
+        val parole = parolePerLIndice(frase).ifEmpty { return emptyList() }
         return tabella.cerca(parole.joinToString(" ") { "$it*" }, quanti).map { it.evento() }
     }
 
