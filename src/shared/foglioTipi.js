@@ -160,5 +160,27 @@
     return lettura.tipo === 'data' ? data(v, lettura.ordine) : numero(v, lettura.dec);
   }
 
-  global.SN_FOGLIO_TIPI = Object.freeze({ analizza, valore, numero, data, nudo });
+  /**
+   * Un numero cercato si trova comunque siano scritti il segno delle migliaia e quello dei decimali: «1621,17» trova
+   * «1.621,17», e «1,621.17» anche. → le espressioni che lo riconoscono, nessuna se `p` non è un numero.
+   */
+  function comeNumero(p, esatte = false) {
+    const m = /^([-−+]?)[€$£]?(\d[\d.,'’]*)[€%]?$/.exec(p);
+    if (!m) return [];
+    const t = m[2].replace(/['’]/g, '').replace(/[.,]+$/, '');
+    const i = indizio(t);
+    const letture = i === '?' ? [',', '.'] : [i || ','];
+    return letture.map((dec) => {
+      const [intere, decimali = '', resto] = t.split(dec === ',' ? '.' : ',').join('').split(dec);
+      if (resto !== undefined || (!decimali && intere.length < 4)) return null;
+      const nudi = decimali.replace(/0+$/, '');
+      // «1.621,5» e «1621,50» sono lo stesso importo; «1621,5» invece si può essere fermato a metà di «1621,57».
+      const coda = !decimali ? '' : !nudi ? '(?:[.,]0{1,2})?(?![.,]?\\d)' : `[.,]${nudi}${nudi === decimali ? '' : '0*(?!\\d)'}`;
+      const segno = /[-−]/.test(m[1]) ? '[-−–(] ?(?:[€$£] ?)?' : '';
+      return new RegExp((esatte ? '(?<![\\p{L}\\p{N}]|\\d[.,\'’])' : '') + segno
+        + intere.split('').join('(?:[.,\'’ \\u00a0\\u202f](?=\\d{3}(?!\\d)))?') + coda + (esatte ? '(?![\\p{L}\\p{N}]|[.,\'’]\\d)' : ''), 'u');
+    }).filter(Boolean);
+  }
+
+  global.SN_FOGLIO_TIPI = Object.freeze({ analizza, valore, numero, data, nudo, vuoto, comeNumero });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
