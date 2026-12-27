@@ -30,6 +30,41 @@
     return [(s) => re.test(s), ...numeri];
   }
 
+  // Un filtro come prova su un testo: solo questi valori, tutti tranne questi, o quelli che contengono una frase (`tiene`
+  // false: che non la contengono) tranne quelli cambiati a mano.
+  function passaDi(filtro) {
+    if (filtro.frase == null) {
+      const elenco = new Set(filtro.solo || filtro.senza || []);
+      return (t) => elenco.has(t) === !!filtro.solo;
+    }
+    const contiene = conFrase(filtro.frase);
+    const cambiati = new Set(filtro.tranne || []);
+    return (t) => (contiene(t) === !!filtro.tiene) !== cambiati.has(t);
+  }
+  function conFrase(frase) {
+    const modi = prove(frase);
+    return (s) => { const t = piano(s); return modi.some((p) => p(t)); };
+  }
+
+  /** Il filtro più corto che accende i `valori` ({ t, si }) come sono: un elenco, o una delle `frasi` scritte per sceglierli. */
+  function filtroDi(valori, frasi) {
+    const si = valori.filter((x) => x.si);
+    const no = valori.filter((x) => !x.si);
+    if (!no.length) return null;
+    // Pochi scelti si ricordano come «solo questi», molti come «tutti tranne»: un valore nuovo nel file si comporta come
+    // chi ha filtrato si aspetta.
+    let meglio = si.length <= no.length ? { solo: si.map((x) => x.t) } : { senza: no.map((x) => x.t) };
+    let quanti = Math.min(si.length, no.length);
+    for (const frase of new Set(frasi.filter(Boolean))) {
+      const contiene = conFrase(frase);
+      for (const tiene of [true, false]) {
+        const tranne = valori.filter((x) => (contiene(x.t) === tiene) !== x.si).map((x) => x.t);
+        if (tranne.length < quanti) { meglio = { frase, tiene, tranne }; quanti = tranne.length; }
+      }
+    }
+    return meglio;
+  }
+
   // Quanto è largo un testo, a spanne: serve solo a scegliere quale misurare, la misura la prende la pagina col suo carattere.
   function spanna(t) {
     let n = 0;
