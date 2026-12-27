@@ -109,6 +109,8 @@ internal class Mosse(
         is Contenuto.Testo -> testo(c.testo)
     }
 
+    private fun eAltri(quanti: Int) = when (quanti) { 1 -> ""; 2 -> " e a un altro"; else -> " e ad altri ${quanti - 1}" }
+
     private fun testo(testo: String): Mossa {
         val breve = testo.pulito().taglia(RIGA).ifEmpty { "un testo vuoto" }
         return Mossa("Copia $breve", breve, breve, testo, testo, cosa = CosaTrascinabile(breve, Allegato.Testo(testo))) { copia(testo, false); Fatto.COPIATO }
