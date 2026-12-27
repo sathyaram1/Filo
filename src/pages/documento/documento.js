@@ -386,6 +386,8 @@
     const t = e.target.closest ? e.target : e.target.parentElement;
     const nota = t.closest('.dc-nota');
     if (nota) { fumetto(nota.getBoundingClientRect(), D.foglio.testoNota(nota.dataset.nota), { fermo: true }); e.stopPropagation(); return; }
+    const detto = t.closest('[data-commenti]');
+    if (detto && !fumettoEl) leggiCommento(detto);
     const link = t.closest('.dc-link');
     if (link) { e.preventDefault(); if (e.ctrlKey || e.metaKey) segui(link); }
     const img = t.closest('.dc-img');
