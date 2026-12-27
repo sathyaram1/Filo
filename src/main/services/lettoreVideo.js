@@ -199,6 +199,11 @@ function salva(a, stato) {
 const cartellaLavoro = () => path.join(os.tmpdir(), 'filo-video');
 // Una copia rimasta da una chiusura brusca non resta sul disco: la prima di questa volta svuota la cartella.
 let ripulita = false;
+async function nuovaCartella() {
+  if (!ripulita) { ripulita = true; await fsp.rm(cartellaLavoro(), { recursive: true, force: true }).catch(() => {}); }
+  await fsp.mkdir(cartellaLavoro(), { recursive: true, mode: 0o700 });
+  return fsp.mkdtemp(path.join(cartellaLavoro(), 'v-'));
+}
 
 // `senzaImmagini`: la scheda ha letto il file e non ha immagini da mostrare. Un memo vocale va bene così; se no sono in un
 // formato che lei non decodifica.
