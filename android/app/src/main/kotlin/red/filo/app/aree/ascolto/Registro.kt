@@ -48,7 +48,7 @@ class Registro(
     private val notifiche by lazy { servizi.archivio.notifiche() }
     private val ascolto by lazy { servizi.archivio.ascolto() }
     private val copertura by lazy { Copertura.da(contesto) }
-    private val memoria = contesto.getSharedPreferences("ascolto", Context.MODE_PRIVATE)
+    private val memoria by lazy { contesto.getSharedPreferences("ascolto", Context.MODE_PRIVATE) }
 
     private val fila = Channel<suspend () -> Unit>(Channel.UNLIMITED)
 
