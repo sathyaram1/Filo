@@ -191,7 +191,7 @@
     out.push({ k: 'cadenze', d: [c.cadenza, c.cadenze], fai: () => p.cadenze(c) });
     if (parla) out.push({ k: 'comincia', d: c.stato, fai: () => comincia(c) });
     if (c.daConfrontare) out.push({ k: 'daConfrontare', d: c.daConfrontare, fai: () => daConfrontare(c) });
-    if (c.stato !== 'spento') out.push({ k: 'risultati', d: [c.risultati, !!c.inCorso, p.tolto()], fai: () => trovati(c) });
+    if (c.stato !== 'spento') out.push({ k: 'risultati', d: [c.risultati, !!c.inCorso, p.tolto(), !!c.illeggibile], fai: () => trovati(c) });
     return out;
   }
 
