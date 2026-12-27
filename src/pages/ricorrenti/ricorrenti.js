@@ -352,6 +352,6 @@
   chrome.runtime.onMessage.addListener((m) => { if (m && (m.type === MSG.COMPITI_RICORRENTI_CAMBIATI || m.type === MSG.DATI_IMPORTATI)) rileggi(); });
   window.addEventListener('hashchange', () => { const h = decodeURIComponent(location.hash.slice(1)); if (h && h !== scelto) { scelto = h; inModifica = null; disegna(); } });
 
-  window.SN_RICORRENTI_BONUS.init({ el, azione, chiedi, fai, testa, statoGrande, rigaDiStato, cadenze, risultato, capo, rimetti, disegna, tolto: () => tolto });
+  window.SN_RICORRENTI_BONUS.init({ el, azione, chiedi, fai, testa, statoGrande, rigaDiStato, cadenze, risultato, capo, rimetti, disegna, giornoDetto, tolto: () => tolto });
   rileggi();
 })();
