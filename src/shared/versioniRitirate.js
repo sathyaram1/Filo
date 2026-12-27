@@ -78,5 +78,5 @@
     annullo: (ora, { prima, dopo }) => { const c = cambioFra(prima, dopo); return c ? conSenza(ora, c.versione, !c.ritirata) : prima; },
   });
 
-  global.SN_VERSIONI_RITIRATE = Object.freeze({ confrontaVersioni, versionePulita, ordinate, controlla, conSenza, AVVISO_ULTIMA, voce });
+  global.SN_VERSIONI_RITIRATE = Object.freeze({ parti, confrontaVersioni, versionePulita, ordinate, controlla, conSenza, AVVISO_ULTIMA, voce });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
