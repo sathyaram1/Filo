@@ -76,6 +76,10 @@ class CopiaTest {
     @Before
     fun nuovo() { servizi = ServiziVeri(contesto, listOf(ConImpostazioni, Dati)) }
 
+    /** Vale per tutto il processo: le prove dopo si aprirebbero sulla schermata finale di «Cancella tutto». */
+    @After
+    fun dimentica() { Cancellazione.esito = null }
+
     /** Un telefono appena svuotato, per davvero: l'archivio si chiude e «Cancella tutto» fa il suo giro. */
     private fun telefonoVuoto() {
         val salvata = copia.takeIf { it.exists() }?.readBytes()
