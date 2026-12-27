@@ -35,7 +35,6 @@ export function classiDelFoglio(css) {
 // a una classe intera (`${classe}-testa`), i nodi fra due pezzi (`${classe}--${x}`) e i valori che ci entrano.
 export function parole(codice) {
   const code = new Set([...codice.matchAll(/\}(-[a-z][\w-]*)/g)].map((m) => m[1]));
-  const nodi = new Set([...codice.matchAll(/\}(-[\w-]*)(?=\$\{)/g)].map((m) => m[1]));
   const valori = new Set([...codice.matchAll(/(['"`])([\w-]+)\1/g)].map((m) => m[2]));
   const intere = new Set();
   const prefissi = new Set();
