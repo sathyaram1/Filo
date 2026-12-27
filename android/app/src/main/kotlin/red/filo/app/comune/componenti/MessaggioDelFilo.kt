@@ -80,12 +80,19 @@ fun MessaggioDelFilo(
                 else if (cosa.testo.isNotEmpty()) TestoDiFilo(cosa.testo, menuDi = menuDi)
                 cosa.errore?.let { TestoDiFilo(it.frase, style = Tema.testoTenue) }
             }
-            is CosaNelFilo.Azione -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            is CosaNelFilo.Azione -> {
                 val barrata = if (cosa.annullata) Tema.testo.copy(color = Tema.coloreTenue, textDecoration = TextDecoration.LineThrough) else Tema.testo
-                BasicText(cosa.testo, Modifier.weight(1f).padding(vertical = RESPIRO), style = barrata)
-                if (cosa.annullata) BasicText("Annullata", style = Tema.testoTenue)
-                if (cosa.disfa != null && !cosa.annullata) Parola(cosa.disfa.parola, alTocco = alAnnulla)
-                if (accanto != null && !vaSotto) Parola(accanto.testo) { alSeguito?.invoke(accanto) }
+                val siDisfa = cosa.disfa != null && !cosa.annullata
+                // Coi caratteri grandi una parola accanto lascerebbe al testo una colonna di due lettere: va sotto, larga.
+                val accanto = LocalDensity.current.fontScale < CARATTERI_GRANDI
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BasicText(cosa.testo, Modifier.weight(1f).padding(vertical = RESPIRO), style = barrata)
+                    if (cosa.annullata && accanto) BasicText("Annullata", style = Tema.testoTenue)
+                    // Il respiro attorno alla parola esce nel margine: la parola finisce dove finisce «Annullata».
+                    if (siDisfa && accanto) ComandoAnnulla(annulla, Modifier.offset(x = 8.dp), alAnnulla)
+                }
+                if (cosa.annullata && !accanto) BasicText("Annullata", style = Tema.testoTenue)
+                if (siDisfa && !accanto) ComandoAnnulla(annulla, Modifier.offset(x = (-8).dp).fillMaxWidth(), alAnnulla)
             }
             is CosaNelFilo.Gruppo -> {
                 // Alto quanto basta al polpastrello: aprendosi, il titolo resta dov'era.
