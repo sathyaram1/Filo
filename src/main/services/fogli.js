@@ -93,8 +93,7 @@ async function leggi(id, ambito) {
     const esito = { ok: true, ...base, mtimeMs: st.mtimeMs, byte: st.size, vista: v.vista || null, diTesto: L().diTesto(v.nome) };
     if (L().eTesto(buf) && !isUtf8(buf)) {
       const d = require('./codificaTesto').testoDiUnFile(buf);
-      const testo = typeof d === 'string' ? d : d && d.testo;
-      if (typeof testo === 'string') return { ...esito, testo };
+      return d.ok ? { ...esito, testo: d.text } : { ok: false, motivo: 'rovinato', ...base };
     }
     return { ...esito, dati: new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) };
   } catch (e) {
