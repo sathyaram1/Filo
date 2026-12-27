@@ -746,7 +746,7 @@ async function preparaNaviga(action, opzioni) {
   const g = await FileDelComputer.giudica(indirizzo);
   // #810.14 — un file interno di Filo: fermo fisso, a ogni livello.
   if (g.motivo === 'datiFilo') return require('../datiFilo').fermo('NAVIGA', { url: indirizzo });
-  // Un foglio di calcolo si apre nel suo lettore (#3495), un file di codice che la scheda non mostra nella vista codice
+  // Un foglio di calcolo si apre dove dice fogli.js (#3495), un file di codice che la scheda non mostra nella vista codice
   // dell'Editor (#1435): con lo stesso gate.
   if (await FileDelComputer.diFoglio(g)) {
     g.ok = true;
