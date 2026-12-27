@@ -260,7 +260,7 @@ private class Carattere(pdf: DocumentoPdf, voci: Map<String, Any>) {
         else for (b in byte) fai(b.toInt() and 0xFF)
     }
 
-    fun lettere(byte: ByteArray) = buildString { ognuno(byte) { codice -> (tradotte[codice] ?: scritte?.get(codice))?.let { t -> t.forEach { append(if (it < ' ') ' ' else it) } } } }
+    fun scrivi(byte: ByteArray, fuori: Scritto) = ognuno(byte) { codice -> (tradotte[codice] ?: scritte?.get(codice))?.let { if (!fuori.metti(it)) return } }
 
     fun larghezza(byte: ByteArray): Double {
         var tutto = 0.0
