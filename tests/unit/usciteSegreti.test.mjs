@@ -1141,9 +1141,10 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
   // Un bottone della chat che apre un indirizzo scelto dal modello è un'uscita come NAVIGA: l'azione che lo
   // disegna deve passare dalla porta quando Filo la propone.
   test('ogni bottone della chat che apre un indirizzo dell\'azione è nell\'elenco delle uscite', () => {
-    const attivita = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-attivita.js'), 'utf8');
+    const pezzi = sorgenteDelleAttivita().split(/\n\s*if \(type === '/).slice(1);
+    assert.ok(pezzi.length > 20, `i bottoni si leggono (${pezzi.length})`);
     const mancanti = [];
-    for (const pezzo of attivita.split(/\n\s*if \(type === '/).slice(1)) {
+    for (const pezzo of pezzi) {
       const tipo = pezzo.slice(0, pezzo.indexOf("'"));
       const corpoTipo = pezzo.slice(0, pezzo.search(/\n {4}\}/));
       const apre = /\.href = (?!'filo:)/.test(corpoTipo) || /OPEN_URL, url: (?!'filo:)/.test(corpoTipo);
