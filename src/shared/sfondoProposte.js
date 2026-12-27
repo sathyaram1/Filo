@@ -59,8 +59,9 @@
     return [
       { type: 'item', icon: icona('image'), label: 'Metti come sfondo', onClick: () => metti(img) },
       { type: 'item', icon: icona('plus'), label: 'Aggiungi al carosello', onClick: () => aggiungi(img) },
-      // Il verbo si dà: letto dall'etichetta sarebbe «Apri», e la voce finirebbe fra le varianti di «Apri la pagina».
-      ...(ingrandisci ? [{ type: 'item', icon: icona('maximize'), verbo: 'maximize', label: 'Apri grande', onClick: () => R.grande(img, ingrandisci) }] : []),
+      // Dove il clic non mette lo sfondo apre già grande. Il verbo si dà: letto dall'etichetta sarebbe «Apri», e la voce
+      // finirebbe fra le varianti di «Apri la pagina».
+      ...(ingrandisci && img.dataset.sfondo ? [{ type: 'item', icon: icona('maximize'), verbo: 'maximize', label: 'Apri grande', onClick: () => R.grande(img, ingrandisci) }] : []),
     ];
   }
 
