@@ -75,6 +75,8 @@ internal object Rinomina {
         contesto.contentResolver.query(file.indirizzo, arrayOf(MediaColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
     }.getOrNull()
 
+    fun detto(file: FileNoto, dopo: String) = "Rinominato ${file.nome} in $dopo"
+
     /** Ciò che serve a disfarlo. L'id resta quello: cambia solo il nome. */
     fun ricevuta(file: FileNoto, dopo: String): String = JSONObject().put("file", file.chiave).put("prima", file.nome).put("dopo", dopo).toString()
 }
