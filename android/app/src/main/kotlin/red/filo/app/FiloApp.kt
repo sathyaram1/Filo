@@ -49,7 +49,7 @@ class ServiziVeri(override val contesto: Context, elenco: List<Area>) : Servizi 
     override val permessi = PermessiAndroid(contesto, componenti)
     override val impostazioni by lazy { ImpostazioniAndroid(contesto) }
     override val navigazione = Navigazione()
-    override val bozza = Bozza()
+    override val bozza by lazy { bozzaRicordata(contesto, ambito) }
 }
 
 /** Finché nessuna area porta il modello, è come non avere la chiave: tutto il resto funziona. */
