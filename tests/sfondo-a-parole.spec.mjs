@@ -131,7 +131,7 @@ test('una cosa di fantasia si disegna: una sola immagine a 2K nella forma dello 
   expect(await app.evaluate(() => globalThis.__disegni.length)).toBe(5);
 });
 
-test('«la foto del mio gatto»: a Normale chiede prima col numero, in Automatico no; al modello vanno solo le candidate rimpicciolite', async ({ app }) => {
+test('«la foto del mio gatto»: a Normale chiede prima col numero, in Automatico no; al modello vanno solo le candidate rimpicciolite', async ({ app, shell }) => {
   test.setTimeout(150_000);
   const cerca = strumento('file', { azione: 'foto', cosa: 'il mio gatto', parole: ['gatto', 'micio'], dal: '2026-01-01', sfondo: 'metti' });
   await servizi(app, [cerca, { text: 'Trovato il gatto.' }, { text: 'Trovato il gatto.' }, { text: 'Trovato il gatto.' }]);
