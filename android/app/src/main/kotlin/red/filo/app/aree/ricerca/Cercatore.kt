@@ -229,9 +229,8 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
             is Apertura.Scorciatoia -> servizi.app.segnaAperta(come.pacchetto)
             else -> Unit
         }
-        // Contati dopo:da un punto del filo a un altro la pila non cresce.
-        val postiSotto = (servizi.navigazione.pila.value.size - 1).takeIf { voce.apri is Apertura.Schermata }
-        val sbagliata = tornata?.takeIf { it.voce.id != voce.id }
+        val sbagliata = tornata?.voce?.takeIf { it.id != voce.id }
+        val conLeLettere = tornata?.testo.takeIf { sbagliata != null }
         val testo = bozza.prendi().testo
         aperta = Aperta(testo, voce, adesso(), servizi.navigazione.mosse.value, postiSotto).takeIf { testo.isNotBlank() }
         tornata = null
