@@ -20,6 +20,9 @@ class Aree(private val aree: List<Area>, private val servizi: Servizi) {
 
     fun avvia() = aree.forEach { it.avvia(servizi) }
 
+    private fun <T : Any> unoSolo(cosa: String, di: (Area) -> T?): T? =
+        aree.mapNotNull(di).also { check(it.size < 2) { "Due aree portano $cosa" } }.firstOrNull()
+
     /** Due cose con lo stesso nome si coprirebbero in silenzio: ci si ferma alla prima prova. */
     private fun <T> senzaDoppioni(cosa: String, tutte: List<T>, nome: (T) -> String): List<T> {
         val doppi = tutte.groupBy(nome).filterValues { it.size > 1 }.keys
