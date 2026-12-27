@@ -1835,6 +1835,9 @@ function apriScaricato(rec, opts) {
   if (globalThis.SN_FOGLIO_LETTURA?.eFoglio(rec.savePath)) {
     return require('./fogli').apriDaiDownload(rec.savePath, scopeOf(rec)).then((si) => (si ? { ok: true } : colProgramma(rec, opts)), () => colProgramma(rec, opts));
   }
+  if (!(opts && opts.colProgramma) && require('./documentiAperti').eDocumento(rec.savePath)) {
+    return require('./documentiScaricati').apri(rec, scopeOf(rec)).then((r) => (r.ok ? r : { ok: false, error: r.frase }));
+  }
   return colProgramma(rec, opts);
 }
 
