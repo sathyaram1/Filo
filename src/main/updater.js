@@ -806,7 +806,7 @@ function ripropostaInstalla(versione) {
     if (!FiloMem?.listNotifications) return;
     let disponibile = false;
     for (const n of await FiloMem.listNotifications()) {
-      if (n.action?.tipo === PRONTO.tipo && n.action.versione === versione) await FiloMem.dismissNotification(n.id);
+      if (n.action?.tipo === PRONTO.tipo && n.action.versione === versione) await FiloMem.dismissNotification(n.id, { acted: true });
       if (n.action?.tipo === TIPO_DISPONIBILE && n.action.versione === versione) disponibile = true;
     }
     if (!disponibile) await FiloMem.addNotification({ kind: 'info', action: { tipo: TIPO_DISPONIBILE, versione }, text: testoDisponibile(versione) });
