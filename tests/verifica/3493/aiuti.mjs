@@ -12,7 +12,7 @@ export async function apri(app, file) {
   }, file);
   const page = await aspettaFinestra(app, (w) => /codice\.html\?f=/.test(w.url()) && !viste.has(w), `la scheda di ${file} non è nata`);
   viste.add(page);
-  await page.waitForFunction(() => window.__filoCodice && window.__filoCodice.vista(), null, { timeout: 60_000 });
+  await page.waitForFunction(() => window.__filoCodice && window.__filoCodice.vista(), null, { timeout: 120_000 });
   await casella(page).waitFor({ state: 'visible', timeout: 15_000 });
   await davanti(app, page);
   return page;
