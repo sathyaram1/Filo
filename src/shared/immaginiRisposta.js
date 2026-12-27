@@ -346,14 +346,12 @@
         return;
       }
       const img = e.target && e.target.closest && e.target.closest('.filo-galleria-img');
-      if (img && root.contains(img) && typeof ingrandisci === 'function') {
-        e.preventDefault();
-        e.stopPropagation();
-        // Con la fila del suo carosello: ingrandita, le frecce passano alle altre foto.
-        const gal = img.closest('.filo-galleria');
-        const fila = gal ? [...gal.querySelectorAll('.filo-galleria-img')].map((x) => x.currentSrc || x.src) : [];
-        ingrandisci(img.currentSrc || img.src, img, fila);
-      }
+      if (!img || !root.contains(img)) return;
+      const metti = img.dataset.sfondo && typeof sfondo === 'function' ? sfondo : null;
+      if (!metti && typeof ingrandisci !== 'function') return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (metti) metti(img); else grande(img, ingrandisci);
     };
     const allaRotella = (e) => {
       const s = e.target && e.target.closest && e.target.closest('.filo-galleria-scorre');
