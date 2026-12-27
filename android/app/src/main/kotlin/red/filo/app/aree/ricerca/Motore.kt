@@ -55,6 +55,7 @@ val TipoDiVoce.diPersona get() = this == TipoDiVoce.PERSONA || this == TipoDiVoc
  * partirebbe «cal» su due app usate quasi uguale; a 25 «insta» resterebbe a Filo. I casi stanno in `CasiDiRicerca`.
  */
 const val STACCO = 20.0
+var PROVA = STACCO
 
 /** Quanto pesa al massimo l'uso: meno di quanto separa il nome intero («posta») da uno che comincia uguale. */
 private const val USO_MASSIMO = 29.0
