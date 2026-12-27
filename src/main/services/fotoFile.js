@@ -58,8 +58,10 @@ const copiaNostra = (v) => !!v.copia && uguali(stampa(v.copia), v.copiaStampa);
 const adatta = (percorso) => !!TIPI[esteso(percorso)];
 // Un file entra nell'elenco quando l'utente lo apre: la copia modificata porta al suo originale, coi passi.
 function registra(percorso, { privata = false } = {}) {
-  const p = path.resolve(String(percorso || ''));
-  if (!adatta(p)) return null;
+  if (!percorso || !path.isAbsolute(percorso)) return null;
+  const p = path.normalize(percorso);
+  // I file interni di Filo e gli altri computer della rete restano chiusi qui come per ogni file aperto dall'utente.
+  if (!adatta(p) || require('./datiFilo').dentro(p) || require('./documentRead').percorsoDiRete(p)) return null;
   const st = stampa(p);
   if (!st || st.byte > TETTO_BYTE) return null;
   let v = voci().find((x) => stesso(x.percorso, p)) || voci().find((x) => stesso(x.copia, p) && copiaNostra(x) && fs.existsSync(x.percorso));
