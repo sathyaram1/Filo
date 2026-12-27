@@ -6,6 +6,10 @@ In questa classe un difetto si sistema dopo, e la verifica risponde a due domand
 2. **Nessun danno irreparabile?** Il lavoro non perde dati salvati, non toglie una conferma, non manda fuori ciò che non
    deve, non tocca crediti, aggiornamento o chi può fondere, e non apre un buco di sicurezza in ciò che aggiunge.
 
+In coda leggi le prove nuove, `git diff origin/main...HEAD -- tests ':!tests/verifica'` (in un lavoro server anche
+`functions/test` nel clone). Quelle che violano `patterns/una-prova-resta-solo-se-ferma-un-guasto-che-conta.md` sono un
+`[1i]`, tutte insieme; un comportamento cambiato di proposito con la prova vecchia lasciata rossa è un `[2i]`.
+
 I criteri larghi li ha applicati chi ha lavorato, e la sua tabella sta in fondo, sotto «Perimetro di questo giro»: non li
 rifai. Una riga smentita da ciò che vedi è un rilievo solo se tocca le due domande; altrimenti è un esterno.
 
