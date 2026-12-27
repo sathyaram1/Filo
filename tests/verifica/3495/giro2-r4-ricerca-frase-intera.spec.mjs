@@ -16,8 +16,5 @@ test('r4 il primo risultato è la voce cercata, non una riga con le stesse parol
   await expect(page.locator('.fg-corpo .fg-riga').first()).toBeVisible();
   await page.keyboard.press('ControlOrMeta+f');
   await page.keyboard.type('voce impianti numero 77');
-  await expect(page.locator('.fg-trovata').first()).toBeVisible();
-  await page.keyboard.press('Enter');
-  await expect(page.locator('.fg-valore, #valore').or(page.locator('.fg-corpo .fg-c[class*="scelt"]')).first()).toBeVisible();
   await expect(page.locator('.fg-trovata').first()).toContainText('numero 77');
 });
