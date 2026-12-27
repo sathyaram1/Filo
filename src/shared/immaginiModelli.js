@@ -92,7 +92,8 @@
     const a = accetta || {};
     const valori = (k) => (Array.isArray(a[k]) ? a[k] : (a[k] && Array.isArray(a[k].values) ? a[k].values : []));
     const out = {};
-    if (valori('resolution').includes(RISOLUZIONE)) out.resolution = RISOLUZIONE;
+    const ris = [risoluzione, RISOLUZIONE].find((x) => valori('resolution').includes(x));
+    if (ris) out.resolution = ris;
     if (quality && valori('quality').includes(quality)) out.quality = quality;
     if (proporzioni && valori('aspect_ratio').includes(proporzioni)) out.aspect_ratio = proporzioni;
     if (valori('output_format').includes('jpeg')) out.output_format = 'jpeg';
