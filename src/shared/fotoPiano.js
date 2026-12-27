@@ -45,7 +45,7 @@
     const taglio = document.createElement('div');
     taglio.className = 'fr-ritaglio';
     taglio.hidden = true;
-    taglio.innerHTML = `<div class="fr-riquadro" data-maniglia="sposta">${MANIGLIE.map((m) => `<span class="fr-maniglia fr-m-${m}" data-maniglia="${m}"></span>`).join('')}</div>`;
+    taglio.innerHTML = `<div class="fr-scuro"></div><div class="fr-riquadro" data-maniglia="sposta">${MANIGLIE.map((m) => `<span class="fr-maniglia fr-m-${m}" data-maniglia="${m}"></span>`).join('')}</div>`;
     radice.append(tela, svg, taglio);
     document.body.appendChild(radice);
     const misura = document.createElement('canvas').getContext('2d');
