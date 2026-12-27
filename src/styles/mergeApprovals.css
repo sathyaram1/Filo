@@ -272,16 +272,13 @@ button.sn-mac-origin-link:focus-visible { outline: 2px solid var(--sn-accent); o
 .sn-mac-btn:disabled { opacity: 0.5; cursor: default; }
 .sn-mac-btn:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; }
 
-.sn-mac-btn-go {
-  border-color: var(--sn-accent);
-  color: var(--sn-accent);
-  font-weight: 600;
-}
+/* A riposo il sì ha lo stesso peso del no: l'accento arriva passandoci sopra, o mentre il server fonde. */
 .sn-mac-btn-go:hover:not(:disabled) {
   background: color-mix(in srgb, var(--sn-accent) 14%, transparent);
   border-color: var(--sn-accent);
   color: var(--sn-accent);
 }
+.sn-mac-btn-go.is-fondendo { border-color: var(--sn-accent); color: var(--sn-accent); }
 /* Armato ("Confermi?"): pieno, perché il click successivo NON torna indietro. */
 .sn-mac-btn-go.is-armed {
   background: var(--sn-accent);
