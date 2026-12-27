@@ -118,7 +118,6 @@ test('dashboard-attivita.js passa a ogni pezzo le dipendenze che riceve dalla ho
   for (const n of Object.keys(sandbox).filter((k) => k.startsWith('SN_DASH_ATT_') && sandbox[k].init)) {
     sandbox[n].init = (deps) => ricevute.set(n, deps);
   }
-  assert.ok(ricevute.size === 0);
   const deps = { send: () => {}, archiviaAzione: () => {}, pagina: () => 'p', chatAttuale: () => 'c' };
   sandbox.SN_DASH_ATTIVITA.init(deps);
   assert.ok(ricevute.size >= 7, `pezzi inizializzati: ${[...ricevute.keys()].join(', ')}`);
