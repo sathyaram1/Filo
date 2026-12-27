@@ -373,5 +373,5 @@
     };
   }
 
-  global.SN_DOC_DOCX_STILI = Object.freeze({ crea, simbolo, famiglia, colore, pt, VUOTE, PIENE });
+  global.SN_DOC_DOCX_STILI = Object.freeze({ crea, simbolo, famiglia, colore, pt, VUOTE, PIENE, spezzaCaselle, barra });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
