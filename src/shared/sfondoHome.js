@@ -134,6 +134,6 @@
   global.SN_SFONDO_HOME = Object.freeze({
     TOKEN, QUANTE, LATO_MAX, modo, schermoUtile, vaBene, scegli,
     FOTO_AL_MASSIMO, FOTO_A_GRUPPO, FOTO_BASTANO, LATO_MINIATURA,
-    OGNI, OGNI_DI_SERIE, MAX_CAROSELLO, ogniValido, nomeOgni, quandoCambia, giro, inMoto, prossima, sfondoDi, RIF,
+    OGNI, OGNI_DI_SERIE, MAX_CAROSELLO, ogniValido, nomeOgni, quandoCambia, giro, inMoto, prossima, sfondoDi, eSfondo,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
