@@ -1,13 +1,13 @@
-// La pagina delle foto (#2347): la foto scelta col tasto destro («Modifica») a tutta pagina, con gli strumenti aperti sul
-// bordo destro. I byte li tiene il main dietro il gettone dell'indirizzo; il ritocco è src/shared/fotoRitocco.js.
+// La pagina delle foto (#2347, #3489): una foto nel lettore. Dal tasto destro di un'immagine arriva col gettone nell'indirizzo,
+// un file del computer con `?f=`: i byte li tiene il main, il lettore è src/shared/fotoVista.js.
 
 (function () {
   'use strict';
 
   const MSG = (window.SN_MSG && window.SN_MSG.MSG) || {};
-  const img = document.getElementById('foto');
   const assente = document.getElementById('assente');
-  const vista = window.SN_FOTO_VISTA.crea();
+  const lettore = window.SN_FOTO_VISTA.crea({ radice: document.getElementById('lettore') });
+  lettore.img.id = 'foto';
   const gettone = decodeURIComponent(location.hash.slice(1));
 
   async function carica() {
@@ -18,21 +18,14 @@
     document.title = nome || 'Foto';
     let url = r.dataUrl;
     try { url = URL.createObjectURL(await (await fetch(r.dataUrl)).blob()); } catch (_) {}
-    img.alt = nome;
-    img.src = url;
-    img.hidden = false;
-    try { await img.decode(); } catch (_) {}
-    vista.apri({ src: url, img, nome });
-    // Chi ha chiesto di modificare la foto vuole gli strumenti: aperti subito, finché non clicca altrove.
-    const p = vista.pannello();
-    if (p) p.apri('tasto');
+    lettore.img.alt = nome;
+    lettore.apri({ src: url, nome });
   }
 
-  // «Modifica» dal tasto destro sulla foto di questa pagina: gli strumenti ci sono già, si aprono.
+  // «Modifica» dal tasto destro sulla foto di questa pagina: gli strumenti ci sono già, si allarga la colonna.
   document.addEventListener('filo-ritocca', (e) => {
     e.preventDefault();
-    const p = vista.pannello();
-    if (p) p.apri('tasto');
+    lettore.colonna.apri();
   });
 
   carica();
