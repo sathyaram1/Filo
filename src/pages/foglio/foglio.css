@@ -158,7 +158,7 @@ button.fg-link:hover { text-decoration: underline; }
   border: 2px solid var(--sn-border);
   border-top-color: var(--sn-accent);
   border-radius: 50%;
-  animation: fg-gira 0.8s linear infinite;
+  animation: fg-gira calc(0.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
 }
 .fg-legge .fg-stato { justify-content: flex-start; }
 @keyframes fg-gira { to { transform: rotate(360deg); } }
