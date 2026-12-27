@@ -26,6 +26,8 @@ import org.robolectric.annotation.Config
 import red.filo.app.FiloApp
 import red.filo.app.ServiziVeri
 import red.filo.app.comune.Area
+import red.filo.app.comune.Componente
+import red.filo.app.comune.ComponentiAndroid
 import red.filo.app.comune.archivio.Archivio
 import red.filo.app.comune.archivio.RigaFrase
 import red.filo.app.comune.archivio.RigaNotifica
