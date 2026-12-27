@@ -39,6 +39,7 @@ import red.filo.app.comune.contratti.CosaTrascinabile
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.SottoIlMessaggio
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.testoIntero
 
