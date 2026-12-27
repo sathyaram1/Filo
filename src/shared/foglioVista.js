@@ -316,8 +316,11 @@
       for (let r = V.primo; r < V.coda; r++) {
         if (!f.righe[r] || !quanti(f.righe[r].v) || (f.righeNascoste.has(r) && !V.stato.nascoste)) continue;
         if (!altri.every(([k, v]) => passa(v, testo(f, riga(x, r, k), k)))) continue;
-        const t = testo(f, riga(x, r, c), c);
-        conta.set(t, (conta.get(t) || 0) + 1);
+        const rr = riga(x, r, c);
+        const t = testo(f, rr, c);
+        const n = conta.get(t);
+        if (!n) { const q = T().valore(grezzo(f, rr, c), lettura); if (Number.isFinite(q)) quanto.set(t, q); }
+        conta.set(t, (n || 0) + 1);
       }
       const mio = V.stato.filtri && V.stato.filtri[c];
       const filtro = mio ? (mio.solo ? { solo: new Set(mio.solo) } : { senza: new Set(mio.senza || []) }) : null;
