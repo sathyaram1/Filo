@@ -346,7 +346,7 @@ internal class Lavori(private val servizi: Servizi, private val posti: Posti = P
                         val esito = aggiunta(copia, lavoro)
                         runCatching { riconta() }
                         _rimessa.value = esito
-                        finito(SCHERMATA_RIMETTI, esito is Rimessa.Fatta, if (esito is Rimessa.Fatta) "Dati rimessi" else "I dati non sono stati rimessi")
+                        Avviso.seAltrove(servizi, if (esito is Rimessa.Fatta) "Dati rimessi" else "I dati non sono stati rimessi", SCHERMATA_RIMETTI)
                     }
                 }
             } catch (e: CancellationException) {
