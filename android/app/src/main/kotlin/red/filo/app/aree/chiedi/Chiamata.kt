@@ -27,7 +27,7 @@ internal class Chiamata(private val anthropic: Anthropic, private val chiave: Ch
         // Una risposta interrotta non porta il suo conto: si stima, e ciò che ha pensato prima di scrivere si conta largo.
         suspend fun stima() {
             pagata = true
-            withContext(NonCancellable) { cassa.paga(posto, modello, uso.copy(uscita = maxOf(uso.uscita, tokenDi(letti) + PENSIERI)), vero = false) }
+            withContext(NonCancellable) { cassa.paga(posto, modello, uso.copy(uscita = maxOf(uso.uscita, tokenDi(letti).diSolito + PENSIERI)), vero = false) }
         }
         try {
             anthropic.chiedi(segreta, corpo(riserva)).collect { arrivo ->
