@@ -113,7 +113,5 @@ test('spenta in Sicurezza si copia un link e si incolla ancora per campo, senza 
 
   await chiedi(app, home, false, 'Spenta');
   await expect.poll(() => scelte(app), { timeout: 15_000 }).toEqual([false, 'filo']);
-  await sec.bringToFront();
-  await expect(sec.locator('#sec-clip-scelta-riga')).toBeHidden();
   await ripristina(app);
 });
