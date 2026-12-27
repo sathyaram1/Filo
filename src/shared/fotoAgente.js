@@ -217,9 +217,25 @@
     return r || { ok: false, error: 'nessuna risposta' };
   };
 
-  // I dati personali che il modello vede nella foto intera: { ok, dati } o la risposta d'errore.
-  async function cercaDati(foto) {
-    const r = await domanda(global.SN_CONST.ACTIONS.PHOTO_DATA, { dataUrl: await vedi(foto.bitmap, M().iniziale(), 1920) });
+  // La foto col suo orientamento di partenza, senza ciò che l'utente ha già coperto o tagliato via: al modello non va.
+  function soloVisibile({ bitmap }, s) {
+    const tela = global.SN_FOTO_DISEGNO.rendi(bitmap, { ...M().iniziale(), coperture: s.coperture }, { maxLato: 1920 });
+    if (!s.ritaglio) return tela;
+    const x = tela.getContext('2d');
+    x.fillStyle = '#000';
+    x.beginPath();
+    x.rect(0, 0, tela.width, tela.height);
+    [[0, 0], [1000, 0], [1000, 1000], [0, 1000]].forEach(([a, b], i) => {
+      const p = allaSorgente(bitmap.width, bitmap.height, s, a, b);
+      if (i) x.lineTo(p[0] * tela.width, p[1] * tela.height); else x.moveTo(p[0] * tela.width, p[1] * tela.height);
+    });
+    x.closePath();
+    x.fill('evenodd');
+    return tela;
+  }
+  // I dati personali che il modello vede nella foto, in frazioni di quella di partenza: { ok, dati } o la risposta d'errore.
+  async function cercaDati(foto, stato) {
+    const r = await domanda(global.SN_CONST.ACTIONS.PHOTO_DATA, { dataUrl: await comeDataUrl(soloVisibile(foto, stato)) });
     if (!r.ok) return r;
     const j = leggiJson(r.text);
     if (!j || !Array.isArray(j.dati)) return { ok: false, error: 'risposta non leggibile' };
