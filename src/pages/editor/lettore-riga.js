@@ -99,7 +99,8 @@
       disegna();
     }
 
-    async function spiega() {
+    // Partita da sola e fermata (modalità leggera, crediti finiti, senza rete) non è un errore da mostrare: resta «Spiega».
+    async function spiega({ daSola = false } = {}) {
       const mio = ++giro;
       stato = 'leggo';
       disegna();
