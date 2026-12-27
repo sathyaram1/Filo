@@ -65,6 +65,9 @@ internal class Banco(vararg val azioni: Azione) : AutoCloseable {
     lateinit var servizi: ServiziVeri
         private set
 
+    /** Le aree che servono solo a qualche prova: valgono dalla prossima [accendi]. */
+    var inPiu = emptyList<Area>()
+
     private val attrezzi: (Servizi) -> Attrezzi = {
         Attrezzi(
             anthropic = server.anthropic,
