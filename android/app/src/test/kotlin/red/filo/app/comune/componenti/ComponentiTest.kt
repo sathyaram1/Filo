@@ -295,6 +295,19 @@ class ComponentiTest {
     }
 
     @Test
+    fun `un gruppo che resta sul telefono apre la sua schermata, e non si può chiedere a Filo`() {
+        val gruppo = CosaNelFilo.Gruppo("4 notifiche", 4, emptyList(), "2026-12-22", schermata = "notifiche", soloQui = true)
+        schermo.runOnUiThread {
+            schermo.activity.setContent { AmbienteFilo(bozza, { nome, argomento -> fatti += "$nome $argomento" }) { MessaggioDelFilo(gruppo, Modifier.padding(top = 300.dp), menu = menu) } }
+        }
+        schermo.onNodeWithText("4 notifiche").performClick()
+        assertEquals(listOf("notifiche 2026-12-22"), fatti)
+        schermo.onNodeWithText("4 notifiche").performTouchInput { longClick() }
+        schermo.onNodeWithText("Informazioni").assertIsDisplayed()
+        nonCE(CHIEDI_A_FILO)
+    }
+
+    @Test
     fun `un'icona senza immagine tiene il posto con l'iniziale`() {
         mostra { IconaColNome("bussola", icona = null, menu = menu) { fatti += "aperta" } }
         schermo.onNodeWithText("bussola").performClick()
