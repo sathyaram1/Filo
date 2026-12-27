@@ -154,7 +154,8 @@
     return p.risultato(c, r, corpo);
   }
   function trovati(c) {
-    const box = p.el('div', 'ric-risultati');
+    // Tutto l'elenco, non i soli giudizi: quali bonus ci sono, l'ente e i requisiti dicono già dove vive l'utente.
+    const box = riservato(p.el('div', 'ric-risultati'));
     box.append(...p.rimetti(c));
     const per = (x) => c.risultati.filter((r) => r.certezza === x);
     for (const r of [...per('spetta'), ...per('forse')]) box.append(bonus(c, r));
