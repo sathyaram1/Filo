@@ -1129,6 +1129,7 @@ function loadScripts() {
   try { require(path.join(SHARED_DIR, 'calcMarkers.js')); } catch (e) { console.error('[Filo CS] calcMarkers', e); } // #724 — calcolatrice e marker [[calc:]]: PRIMA di popup.js
   try { require(path.join(SHARED_DIR, 'overlayPlacement.js')); } catch (e) { console.error('[Filo CS] overlayPlacement', e); } // #500 — geometria di menu e riquadro risposta: PRIMA di popup.js e menu.js
   try { require(path.join(SHARED_DIR, 'guardianoStatico.js')); } catch (e) { console.error('[Filo CS] guardianoStatico', e); } // #810.7 — la forma di un numero di carta: PRIMA di extractContext
+  suRichiesta(['SN_PATHS_SAFETY'], () => { try { require(path.join(SHARED_DIR, 'pathsSafety.js')); } catch (e) { console.error('[Filo CS] pathsSafety', e); } }); // #3489 — la forma del codice fiscale, per datiPersonali.js
   try { require(path.join(SHARED_DIR, 'datiPersonali.js')); } catch (e) { console.error('[Filo CS] datiPersonali', e); } // #3489 — DOPO guardianoStatico.js, PRIMA di actions.js
   try { require(path.join(SHARED_DIR, 'campiSegreti.js')); } catch (e) { console.error('[Filo CS] campiSegreti', e); } // #810.7 — campi che non vanno al modello: PRIMA di extractContext
   try { require(path.join(CONTENT_DIR, 'testoDellaSelezione.js')); } catch (e) { console.error('[Filo CS] testoDellaSelezione', e); } // #2633 — PRIMA di extractContext
