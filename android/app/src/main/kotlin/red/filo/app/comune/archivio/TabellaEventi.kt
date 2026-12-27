@@ -38,4 +38,27 @@ interface TabellaEventi {
 
     @Query("SELECT * FROM (SELECT * FROM eventi ORDER BY quando DESC, id DESC LIMIT :quanti) ORDER BY quando, id")
     fun ultimi(quanti: Int): Flow<List<RigaEvento>>
+
+    /** Quello, o se non c'è più quello che gli stava prima. */
+    @Query("SELECT * FROM eventi WHERE id <= :id ORDER BY id DESC LIMIT 1")
+    suspend fun leggiOPrima(id: Long): RigaEvento?
+
+    /** [prima] righe fino al posto ([quando], [id]) compreso, e [dopo] righe dopo. Le due metà camminano sull'indice. */
+    @Query(
+        "SELECT * FROM (SELECT * FROM eventi WHERE quando <= :quando AND (quando < :quando OR id <= :id) ORDER BY quando DESC, id DESC LIMIT :prima) " +
+            "UNION ALL SELECT * FROM (SELECT * FROM eventi WHERE quando >= :quando AND (quando > :quando OR id > :id) ORDER BY quando, id LIMIT :dopo) " +
+            "ORDER BY quando, id",
+    )
+    fun intorno(quando: Long, id: Long, prima: Int, dopo: Int): Flow<List<RigaEvento>>
+
+    @Query(
+        "SELECT eventi.* FROM eventi JOIN eventi_cercati ON eventi.id = eventi_cercati.rowid WHERE eventi_cercati MATCH :parole " +
+            "ORDER BY eventi.tipo = 'gruppo', eventi.quando DESC, eventi.id DESC LIMIT :quanti",
+    )
+    suspend fun cerca(parole: String, quanti: Int): List<RigaEvento>
 }
+
+/** L'indice delle parole del filo. Lo tiene pari Room da sé: una cosa tolta esce anche da qui nello stesso momento. */
+@Fts4(contentEntity = RigaEvento::class, tokenizer = FtsOptions.TOKENIZER_UNICODE61)
+@Entity(tableName = "eventi_cercati")
+data class RigaCercata(val testo: String)
