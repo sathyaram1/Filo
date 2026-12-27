@@ -650,12 +650,12 @@ test('una voce che ha un posto salvato e che il computer non dice non lascia un 
 
 test('con una voce assente i posti si contano su quelli che si vedono, e la voce tiene il suo', () => {
   const fisso = C.applica(IERI, FISSO).layout;
-  // Il posto 10 (cella 9) sullo schermo è quello dopo la rete: ci va il profilo, e il volume prende il posto lasciato.
-  const mossa = C.applica(fisso, { tipo: 'sposta', carta: 'profilo', cella: 9 });
+  // Il posto 11 (cella 10) sullo schermo è quello dopo la rete: ci va il profilo, e il volume prende il posto lasciato.
+  const mossa = C.applica(fisso, { tipo: 'sposta', carta: 'profilo', cella: 10 });
   assert.equal(mossa.errore, undefined);
   const v = C.vista(mossa.layout);
-  assert.equal(v[9], 'profilo');
-  assert.equal(v[6], 'volume');
+  assert.equal(v[10], 'profilo');
+  assert.equal(v[7], 'volume');
   // Tornato il Bluetooth, sta subito dopo la rete come prima.
   const tutte = C.vista(C.applica(mossa.layout, { tipo: 'colloca', voci: C.ID_SISTEMA, assenti: [] }).layout);
   assert.deepEqual(tutte.slice(8, 13), ['ora', 'rete', 'bluetooth', 'profilo', 'batteria']);
