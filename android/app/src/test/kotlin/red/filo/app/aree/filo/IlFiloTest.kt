@@ -548,7 +548,8 @@ class IlFiloDaUnaNotificaTest {
         }
         servizi.navigazione.allaBase()
         ActivityScenario.launch<AttivitaPrincipale>(Intent(tocco).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)).use {
-            schermo.onNodeWithText("Casa di prova").assertIsDisplayed()
+            schermo.onNode(hasSetTextAction()).assertIsDisplayed()
+            schermo.onNodeWithText("voce 20,", substring = true).assertDoesNotExist()
             assertEquals(1, servizi.navigazione.pila.value.size)
         }
     }
