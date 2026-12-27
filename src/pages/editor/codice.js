@@ -528,6 +528,18 @@
     return SEG.oscura(v.slice(da, a), trovati.filter((s) => s.a > da && s.da < a).map((s) => ({ da: Math.max(0, s.da - da), a: Math.min(a, s.a) - da })));
   };
 
+  // Prima di arrivare al modello il testo passa dal cancello di Filo, che toglie anche altro (un IBAN, il codice di un
+  // portone). Un pezzo citato così qui non si troverebbe mai: si chiede al cancello dove ha tolto.
+  async function toltiInPiu(azioni, v, testo) {
+    const oscurata = (x) => typeof x === 'string' && x.includes(SEG.SEGNAPOSTO);
+    const serve = (a) => !!a && (a.op === 'riscrivi' ? oscurata(a.testo) : oscurata(a.cerca) && !SEG.posto(v, testo(a.cerca)));
+    if (!Array.isArray(azioni) || !azioni.some(serve)) return [];
+    const trovati = SEG.trova(v);
+    const r = await manda({ type: MSG.CODICE_RISERVATI, testo: SEG.oscura(v, trovati) });
+    if (!r || !r.ok || !vista || vista.valore() !== v) return [];
+    return SEG.sulVero(trovati, r.tratti.map(([da, a]) => ({ da, a }))).filter((x) => x.a > x.da);
+  }
+
   async function applica(azioni, perId = '') {
     if (perId && perId !== file.id) return null;
     if (!vista) return 0;
