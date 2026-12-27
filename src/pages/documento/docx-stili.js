@@ -50,7 +50,21 @@
   const VUOTE = /[☐□◻❏❐❑❒]/;
   const PIENE = /[☑☒✓✔]/;
 
-  function crea({ stili: xmlStili, tema, numerazione }) {
+  // Le caselle scritte come testo («☐ Sì», «[ ] No») si barrano con un clic come quelle vere.
+  function spezzaCaselle(t) {
+    const out = [];
+    let da = 0;
+    for (const m of t.matchAll(/[☐□◻❏❐❑❒☑☒]|\[(?: ?|[xX])\](?!\()/g)) {
+      if (m.index > da) out.push({ testo: t.slice(da, m.index), inizio: da });
+      out.push({ testo: m[0], inizio: m.index, casella: true, su: /[☑☒xX]/.test(m[0]) });
+      da = m.index + m[0].length;
+    }
+    if (da < t.length) out.push({ testo: t.slice(da), inizio: da });
+    return out;
+  }
+  const barra = (t) => (/^\[/.test(t) ? (/x/i.test(t) ? '[ ]' : '[X]') : /[☑☒]/.test(t) ? '☐' : '☒');
+
+  function crea({ stili: xmlStili, tema, numerazione } = {}) {
     const caratteriTema = {};
     if (tema) {
       const f = X.dentro(tema, 'fontScheme');
