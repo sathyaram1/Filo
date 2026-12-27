@@ -221,7 +221,7 @@ async function fileDellaChiave(wc, chiave) {
 // dell'Aiuto che ha trovato il documento (`opz.chat`): se ne va con lei.
 async function apri(wc, chiave, opz = {}) {
   const p = await fileDellaChiave(wc, chiave);
-  const r = p === null ? diRete : await apriFile(p);
+  const r = p === null ? diRete : await apriFile(p, wc);
   const chiesto = percorsoDi(wc, chiave);
   if (chiesto) { try { require('./accaduti').fileAperto({ percorso: chiesto }, r, opz); } catch (_) {} }
   return r;
