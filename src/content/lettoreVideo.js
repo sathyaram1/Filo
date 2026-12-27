@@ -391,24 +391,7 @@
 
     // ── Ciò che esce ───────────────────────────────────────────────────────
     let pannello = null;
-    const ricordaUscita = (id) => { if (id) annulli.push(() => op('annulla-uscita', { id }).then((r) => { diNo(r); if (r && r.ok) Popup().showToast('Tolto dai Download.'); })); };
-    function daScrivere({ conModifiche = uscita.conModifiche, qualita = uscita.qualita } = {}) {
-      const m = {};
-      if (s.ruota) m.ruota = s.ruota;
-      if (qualita !== 'normale') m.qualita = qualita;
-      if (conModifiche && s.specchio) m.specchia = true;
-      if (conModifiche && s.velocita !== 1) m.velocita = s.velocita;
-      return m;
-    }
-    const fuoriDallaCopia = () => {
-      if (uscita.conModifiche) return '';
-      const due = [s.velocita !== 1 ? 'Velocità' : '', s.specchio ? 'specchio' : ''].filter(Boolean);
-      if (!due.length) return '';
-      const nomi = due.join(' e ');
-      return `${nomi.charAt(0).toUpperCase()}${nomi.slice(1)} non ${due.length > 1 ? 'sono' : 'è'} nella copia`;
-    };
-    const pesoDi = (secondi, qualita = uscita.qualita) => L.pesoStimato({ secondi, durata: durata(), peso: info.peso || pesoWeb, qualita, velocita: uscita.conModifiche ? s.velocita : 1 });
-    const conPeso = (nome, byte) => ({ label: nome, ...(byte ? { shortcut: `circa ${global.SN_LETTORE_PANNELLI.megabyte(byte)}` } : {}) });
+    const conPeso = (nome, byte) => ({ label: nome, ...(byte ? { shortcut: `circa ${global.SN_NUMERI.byte(byte)}` } : {}) });
 
     function apriPannello() {
       if (pannello) { chiudiPannello(); return; }
