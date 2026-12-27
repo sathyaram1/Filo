@@ -12,7 +12,7 @@ object IlFilo : Area {
 
     override fun schermate(servizi: Servizi): List<Schermata> {
         val stato = StatoDelFilo(servizi)
-        return listOf(Schermata(Navigazione.FILO, sopraLaCasa = true) { SchermataDelFilo(servizi, stato, it) })
+        return listOf(Schermata(Navigazione.FILO) { SchermataDelFilo(servizi, stato, it) })
     }
 
     override fun fonti(servizi: Servizi): List<FonteDiRicerca> =listOf(FonteDelFilo(servizi.filo))
