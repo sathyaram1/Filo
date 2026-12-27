@@ -296,6 +296,7 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
         private const val UN_ORA = 60 * 60_000L
         private const val UN_AVVISO = 12_000L
         private const val ULTIMI = 200
+        private const val NON_SI_APRE = "Non si apre: con la pressione lunga puoi copiarlo"
         const val PALLINO = "Quando la fotocamera è accesa Android mostra un pallino verde in alto. Con Filo dura al massimo due secondi, e nessuna immagine si salva o esce dal telefono."
         const val FOTO = "Android non ha un permesso per le sole schermate. Le altre foto non le guardo, e nessuna immagine esce dal telefono."
     }
