@@ -37,6 +37,7 @@ const fs = require('node:fs');
 const { spingiAllaScheda } = require('./impostazioniPerOrigine');
 const { vistePerAnnunci } = require('../tabs/riservaNuovaScheda');
 const { marcaOrigine, indirizzoPerMarca, testoZoneIdentifier, valoreQuarantena } = require('./marcaOrigine');
+const schedaDellaPagina = require('../schedaDellaPagina');
 
 // Tetto della cronologia: 200 è ampio per l'uso reale e non gonfia storage.json.
 const HISTORY_LIMIT = 200;
@@ -190,12 +191,10 @@ function paeseDaRicordare(ses, origine = null) {
 function apertaDa(webContents) {
   try {
     if (!webContents || webContents.isDestroyed?.()) return '';
-    for (const w of electron().BrowserWindow.getAllWindows()) {
-      const t = ((w && w._filoTabs && w._filoTabs.tabs) || []).find((x) => x && x.view && x.view.webContents === webContents);
-      if (!t) continue;
-      const o = t._sbOrigine;
-      return o && o.tipo === 'link' && typeof o.da === 'string' ? o.da : String(t._sbApertaDa || '');
-    }
+    const sua = schedaDellaPagina.trova(webContents, electron().BrowserWindow.getAllWindows());
+    if (!sua) return '';
+    const o = sua.tab._sbOrigine;
+    return o && o.tipo === 'link' && typeof o.da === 'string' ? o.da : String(sua.tab._sbApertaDa || '');
   } catch (_) {}
   return '';
 }
@@ -607,7 +606,7 @@ function chiediNellaFinestra(webContents, rec) {
 // ritirata senza risposta, la riga resta da decidere nel pannello. Un no li toglie: non li aveva chiesti l'utente. Il
 // tetto conta tutti i file in attesa, di qualunque sito: una pagina che salta fra mille siti non lo moltiplica.
 const PIU_FILE_IN_ATTESA = 100;
-function chiediPiuFile(webContents, rec) {
+function chiediPiuFile(webContents, rec, per = null) {
   const scope = scopeOf(rec);
   try {
     require('./permessiPagine').chiediScaricamenti(webContents, (si, _fonte, decisa) => {
@@ -616,7 +615,7 @@ function chiediPiuFile(webContents, rec) {
         if (si) confirmDownload(r.id, true, scope);
         else remove(r.id, scope);
       }
-    });
+    }, per);
   } catch (_) {}
 }
 function inAttesaPiuFile(scope, origine, scheda) {
@@ -631,10 +630,8 @@ function schedaDiPagina(webContents) {
     if (!webContents || webContents.isDestroyed()) return null;
   } catch (_) { return null; }
   try {
-    for (const w of electron().BrowserWindow.getAllWindows()) {
-      const t = ((w._filoTabs && w._filoTabs.tabs) || []).find((x) => { try { return x.view.webContents === webContents; } catch (_) { return false; } });
-      if (t) return `${w.id}:${t.id}`;
-    }
+    const sua = schedaDellaPagina.trova(webContents, electron().BrowserWindow.getAllWindows());
+    if (sua) return `${sua.win.id}:${sua.tab.id}`;
   } catch (_) {}
   return webContents.id;
 }
@@ -905,7 +902,9 @@ async function rimettiNome(id, scope = '') {
 
 // ─── intercettazione ────────────────────────────────────────────────────
 // `piuFile`: l'origine della pagina che scarica più file senza un clic, quando il file aspetta la sua risposta (#2294).
-function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '') {
+// `trattenuto`: il file già fermo in quarantena mentre la sua scheda era in giudizio (scaricoTrattenuto.js).
+// `chiediSu`: la pagina su cui fare le domande quando quella del file non c'è più.
+function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '', trattenuto = null, chiediSu = null) {
   const url = item.getURL();
   // La fiducia si lega al PRIMO indirizzo della catena di rimandi, quello
   // cliccato; chi ha servito il file davvero va comunque nominato (#588.3).
@@ -942,8 +941,8 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
   // Salvataggio diretto nella cartella Download (niente dialogo "Salva come":
   // vedi nota di filosofia in testa al file). setSavePath disattiva il dialogo
   // nativo — indispensabile anche per i test headless.
-  let savePath = '';
-  try {
+  let savePath = trattenuto ? trattenuto.percorso : '';
+  if (!trattenuto) try {
     savePath = uniquePath(attesa ? quarantineDir() : downloadsDir(), filename);
     item.setSavePath(savePath);
   } catch (_) { /* se fallisce, Electron mostrerà comunque il suo dialogo */ }
@@ -974,9 +973,9 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
     _partitoDavanti: utenteDavanti(),
     // L'indirizzo cliccato, prima dei rimandi: «Riprova» riparte da qui, perché quello finale può essere firmato e scaduto.
     _primo: primo,
-    _quarantena: attesa,
+    _quarantena: attesa || !!trattenuto,
     // Il «(2)» della quarantena non è del file: uscendo, il nome si sceglie di nuovo fra quelli della cartella Download.
-    ...(attesa ? { _nomeChiesto: filename } : {}),
+    ...(attesa || trattenuto ? { _nomeChiesto: filename } : {}),
     _piuFile: perPiuFile,
     ...(perPiuFile ? { _piuFileScheda: schedaDiPagina(webContents) } : {}),
     _scope: scope || '',
@@ -987,8 +986,8 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
   liveItems.set(id, item);
   persist();
   broadcast('start', rec);
-  if (attesaExe) chiediNellaFinestra(webContents, rec);
-  else if (perPiuFile) chiediPiuFile(webContents, rec);
+  if (attesaExe) chiediNellaFinestra(webContents || chiediSu, rec);
+  else if (perPiuFile) chiediPiuFile(webContents || chiediSu, rec, webContents ? null : perPiuFile);
   // #412 — chiudi la scheda "vuota" aperta apposta da un link Scarica
   // target=_blank. Deferito così il ciclo di vita del download (già preso in
   // carico qui sopra) è completamente cablato prima di toccare l'albero delle view.
@@ -1347,19 +1346,51 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
 function attachSession(ses, { scope = '' } = {}) {
   if (!ses || attached.has(ses)) return;
   attached.add(ses);
+  // Falso se il file non deve scendere. `sospeso`: il file di una scheda nascosta, con ciò che della sua pagina si sapeva
+  // all'arrivo. I controlli valgono anche se intanto la pagina si è richiusa: senza, basterebbe quello per saltarli.
+  const decidi = (item, webContents, sospeso = null) => {
+    const viva = webContents && !(sospeso && webContents.isDestroyed()) ? webContents : null;
+    const altra = viva || !sospeso ? null : sospeso.altraPagina();
+    // #965 — un file da avviso chiesto da una pagina (link con «download», nome dato dal sito) si ferma all'avviso
+    // della sua scheda prima di scendere, come il clic sul link: confermato, riparte da capo.
+    try { if (typeof globalThis.SN_SB_SCARICAMENTO === 'function' && globalThis.SN_SB_SCARICAMENTO(item, viva || altra) === true) return false; } catch (_) {}
+    if (sospeso && !viva && sospeso.daAvviso) {
+      shellToast(`Non ho scaricato «${shortName(item.getFilename())}»: può essere pericoloso, e la pagina che lo chiedeva si è chiusa.`, { durationSec: 12, tipo: 'download_failed' }, scope);
+      return false;
+    }
+    if (riprovaRitirata(scope, item)) return false;
+    let piu = { esito: 'via', origine: null };
+    try {
+      piu = require('./permessiPagine').scaricamentoSenzaGesto(webContents, sospeso ? sospeso.gesto : gestoDi(item, webContents), undefined, sospeso && sospeso.chi);
+    } catch (_) {}
+    if (piu.esito === 'no' || (piu.esito === 'chiedi' && !postoPerPiuFile(scope))) return false;
+    onWillDownload(item, viva, scope, ses, piu.esito === 'chiedi' ? piu.origine : '', sospeso && sospeso.fermo, altra);
+    return true;
+  };
+  const sospendi = (item, webContents) => {
+    const { altraPagina } = webContents._filoInGiudizio;
+    let daAvviso = false;
+    try { daAvviso = globalThis.SN_SB_SCARICAMENTO.daAvviso(item, webContents) === true; } catch (_) {}
+    return {
+      fermo: require('./scaricoTrattenuto').trattieni(item, uniquePath(quarantineDir(), safeName(item.getFilename()))),
+      chi: require('./permessiPagine').chiScarica(webContents),
+      gesto: gestoDi(item, webContents),
+      daAvviso,
+      altraPagina,
+    };
+  };
   try {
     ses.on('will-download', (e, item, webContents) => {
-      // #965 — un file da avviso chiesto da una pagina (link con «download», nome dato dal sito) si ferma all'avviso
-      // della sua scheda prima di scendere, come il clic sul link: confermato, riparte da capo.
-      let fermo = false;
-      try { fermo = typeof globalThis.SN_SB_SCARICAMENTO === 'function' && globalThis.SN_SB_SCARICAMENTO(item, webContents) === true; } catch (_) {}
-      if (fermo) { e.preventDefault(); return; }
-      if (riprovaRitirata(scope, item)) { e.preventDefault(); return; }
-      let piu = { esito: 'via', origine: null };
-      try { piu = require('./permessiPagine').scaricamentoSenzaGesto(webContents, gestoDi(item, webContents)); } catch (_) {}
-      if (piu.esito === 'no') { e.preventDefault(); return; }
-      if (piu.esito === 'chiedi' && !postoPerPiuFile(scope)) { e.preventDefault(); return; }
-      onWillDownload(item, webContents, scope, ses, piu.esito === 'chiedi' ? piu.origine : '');
+      // Una scheda ancora nascosta (#3254) non scarica: il file si tiene fermo in quarantena finché non si sa se è voluta.
+      if (webContents && webContents._filoInGiudizio) {
+        const sospeso = sospendi(item, webContents);
+        webContents._filoInGiudizio.aspetta(() => {
+          if (decidi(item, webContents, sospeso)) sospeso.fermo.riprendi();
+          else sospeso.fermo.butta();
+        }, () => sospeso.fermo.butta(), { senzaPagina: true });
+        return;
+      }
+      if (!decidi(item, webContents)) e.preventDefault();
     });
   } catch (_) {}
 }

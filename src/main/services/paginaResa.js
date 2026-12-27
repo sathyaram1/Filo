@@ -102,7 +102,7 @@ let cancello = false;
 function installaCancello() {
   if (cancello) return;
   cancello = true;
-  try { require('./cookies').fermaLetture(richiestaDiCasa); } catch (_) {}
+  try { require('./cookies').trattieniRichieste(richiestaDiCasa); } catch (_) {}
 }
 
 const ERRORI_CARICAMENTO = {

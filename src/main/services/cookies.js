@@ -256,10 +256,17 @@ function permettiRichieste(fn) { permessoFn = typeof fn === 'function' ? fn : nu
 // Chi decide se il riquadro di una pagina va fermato (riquadriBloccati.js): lo dice e mette il segnaposto.
 let riquadroFermatoFn = null;
 function fermaRiquadri(fn) { riquadroFermatoFn = typeof fn === 'function' ? fn : null; }
-// Le pagine che Filo apre da sé per leggerle (paginaResa.js): `fn(details)` → null se non è affar suo, se no una
-// promessa vera per fermare la richiesta. Viene prima di tutto il resto, anche nella sessione dell'utente.
-let letturaFn = null;
-function fermaLetture(fn) { letturaFn = typeof fn === 'function' ? fn : null; }
+// Chi tiene ferma una richiesta finché non sa se va fermata: le pagine che Filo apre da sé per leggerle (paginaResa.js) e
+// la finestra aperta vuota che va su un altro sito (tabs/schedeInGiudizio.js). `fn(details)` → null se non è affar suo,
+// se no una promessa vera per fermarla. Viene prima di tutto il resto, anche nella sessione dell'utente.
+const trattengono = new Set();
+function trattieniRichieste(fn) { if (typeof fn === 'function') trattengono.add(fn); }
+function chiTrattiene(details) {
+  for (const fn of trattengono) {
+    try { const f = fn(details); if (f) return f; } catch (_) {}
+  }
+  return null;
+}
 
 // Registra (se manca) l'unico listener onBeforeRequest della sessione. Tracker e
 // ad-blocking restano spenti finché applyTrackerBlocking non accende i filtri.
@@ -275,8 +282,7 @@ function ensureRequestHook(ses) {
   // devono convivere qui dentro. I due hanno gate indipendenti: il tracker è
   // legato alla modalità cookie (s.enabled), l'ad-blocking ha il suo toggle.
   ses.webRequest.onBeforeRequest((details, callback) => {
-    let f = null;
-    try { f = letturaFn && letturaFn(details); } catch (_) { f = null; }
+    const f = chiTrattiene(details);
     if (!f) { decidi(details, callback); return; }
     Promise.resolve(f).then((ferma) => (ferma ? callback({ cancel: true }) : decidi(details, callback)), () => callback({ cancel: true }));
   });
@@ -941,7 +947,7 @@ module.exports = {
   osservaRichieste,
   permettiRichieste,
   fermaRiquadri,
-  fermaLetture,
+  trattieniRichieste,
   ensureSiteSession,
   sessioneDelleSchede,
   copiaCookie,

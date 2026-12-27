@@ -51,7 +51,7 @@ const INTERNAL_PRELOAD = path.join(__dirname, '..', '..', 'preload', 'internal-p
 function idInUso(id) {
   for (const w of BrowserWindow.getAllWindows()) {
     const tm = w && !w.isDestroyed?.() && w._filoTabs;
-    if (tm && Array.isArray(tm.tabs) && tm.tabs.some((t) => t.id === id)) return true;
+    if (tm && Array.isArray(tm.tabs) && tm._schedaPerId(id)) return true;
   }
   return false;
 }
@@ -169,7 +169,8 @@ class AperturaSchede {
   // `fileCome`: la concessione della scheda di un file da cui viene, se quella lo legge (FileDelComputer.concedi).
   // `fileBase`: il file da cui la scheda chiusa aveva la concessione (FileDelComputer.baseDi).
   // `mittente`: il webContents del sito che chiede l'apertura; un invito da lì vuole un gesto dell'utente (#1527).
-  openTab(url = 'filo://newtab/', { activate = true, restoreScrollPct = null, restoreZoomLevel = null, suppressAutoplay = false, allowDuplicate = false, openedByLink = false, apriComunque = false, permessoRichieste = false, bloccoInPagina = false, daGesto = false, adotta = null, rinvia = false, invio = null, origine = null, azioneMisurata = null, idRimessa = null, fileDelComputer = false, fileCome = null, fileBase = null, mittente = null, dopoDi = null } = {}) {
+  // `inGiudizio`: i dati di _daGiudicare; la scheda nasce e carica nascosta, e compare o si chiude dopo (schedeInGiudizio.js).
+  openTab(url = 'filo://newtab/', { activate = true, restoreScrollPct = null, restoreZoomLevel = null, suppressAutoplay = false, allowDuplicate = false, openedByLink = false, apriComunque = false, permessoRichieste = false, bloccoInPagina = false, daGesto = false, adotta = null, rinvia = false, invio = null, origine = null, azioneMisurata = null, idRimessa = null, fileDelComputer = false, fileCome = null, fileBase = null, mittente = null, dopoDi = null, inGiudizio = null } = {}) {
     // #252 — INDIRIZZO UNICO per le pagine interne: riporta l'eventuale forma
     // legacy `filo://src/pages/<page>/<file>` (dallo shim getURL) alla forma
     // canonica `filo://<page>/<file>` che usa il menu. Così tutti i punti di
@@ -191,6 +192,9 @@ class AperturaSchede {
       const opzioni = arguments[1];
       return AzioniContate.azione(azionePagina, () => this.openTab(url, opzioni), { incognito: this.incognito });
     }
+
+    const davanti = activate;
+    if (inGiudizio) activate = false;
 
     // #252 — solo per le aperture in primo piano volute dall'utente: chi chiede
     // una copia (Duplica) o apre in sottofondo vuole una scheda vera.
@@ -303,21 +307,25 @@ class AperturaSchede {
       _catDaSito: !!(origine && origine.daSito === true),
     };
 
+    if (inGiudizio) this._iniziaGiudizio(tab, inGiudizio, davanti);
     this._wireEvents(tab);
     this._applySecurity(tab);
     // Anche la riserva, che è già figlia della finestra: aggiungerla di nuovo la porta in cima, come una vista nuova.
     this.win.contentView.addChildView(view);
-    // `dopoDi`: nasce subito dopo quella scheda, già al suo posto alla prima trasmissione (#2975); sparita, in fondo.
-    const dopo = dopoDi ? this.tabs.findIndex((t) => t.id === dopoDi) : -1;
-    if (dopo >= 0) this.tabs.splice(dopo + 1, 0, tab);
-    else this.tabs.push(tab);
-    if (pronta) this._daRiserva(tab, pronta);
-    // Le schede rimesse alla riapertura di Filo non sono aperte adesso: erano già aperte (#1561).
-    if (!this._restoring) this._nelFilo('schedaAperta', tab, { davanti: !!activate });
+    if (!inGiudizio) {
+      // `dopoDi`: nasce subito dopo quella scheda, già al suo posto alla prima trasmissione (#2975); sparita, in fondo.
+      const dopo = dopoDi ? this.tabs.findIndex((t) => t.id === dopoDi) : -1;
+      if (dopo >= 0) this.tabs.splice(dopo + 1, 0, tab);
+      else this.tabs.push(tab);
+      if (pronta) this._daRiserva(tab, pronta);
+      // Le schede rimesse alla riapertura di Filo non sono aperte adesso: erano già aperte (#1561).
+      if (!this._restoring) this._nelFilo('schedaAperta', tab, { davanti: !!activate });
+    }
 
     // setBounds PRIMA di loadURL: con dimensione 0x0 il compositor non alloca
     // un display surface valido e le capturePage successive falliscono.
-    if (activate) {
+    if (inGiudizio) this._nascondiInGiudizio(tab);
+    else if (activate) {
       this.anteprime.congeda(this.tabs.find((t) => t.id === this.activeId));
       this.activeId = id;
       // Davanti senza passare da activate(): la home già pronta non naviga, e chi c'era se ne va adesso (#1468).
@@ -371,6 +379,7 @@ class AperturaSchede {
     // #152 — born proxied: se il dominio ha una regola persistente, la scheda
     // nasce instradata da quel paese (ricrea la view nella partition proxata).
     if (!bloccata && !rinviata) this._maybeApplyDomainRule(tab, url);
+    if (inGiudizio) { this._giudicaScheda(tab); return id; }
     this._broadcast();
     this.riserva.prepara(pronta && pronta.daRiserva === this.riserva ? { fra: 0 } : undefined);
     return id;
@@ -456,7 +465,7 @@ class AperturaSchede {
 
   // Una scheda che c'è, o la riserva che lo diventerà con questo id: quello che la pagina dice di sé vale per tutte e due.
   _perScheda(id) {
-    const tab = id ? this.tabs.find((t) => t.id === id) : null;
+    const tab = this._schedaPerId(id);
     if (tab) return tab;
     for (const r of riserveDi(this)) { const c = r.campiPer(id); if (c) return c; }
     return null;

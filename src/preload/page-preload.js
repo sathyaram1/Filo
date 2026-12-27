@@ -734,6 +734,7 @@ try {
   let ultimoGesto = 0;
   let ultimoDiFilo = 0;
   const Presenza = require('./presenza.js');
+  const { gestoSu } = require('./gesto-su.js');
   const suUiDiFilo = (e) => {
     const ui = globalThis.SN_FILO_UI;
     if (!ui || typeof ui.aperti !== 'function') return false;
@@ -771,7 +772,7 @@ try {
     // Mac Ctrl+clic è il tasto destro, Cmd+clic apre il collegamento in una scheda.
     const punto = /^(pointer|mouse)down$/.test(e.type)
       ? { x: e.clientX, y: e.clientY, pulsante: e.button, ctrl: e.getModifierState('Control') } : null;
-    try { ipcRenderer.sendSync('filo:gesto-pagina', tasto, proprio === true, punto); } catch (_) {}
+    try { ipcRenderer.sendSync('filo:gesto-pagina', tasto, proprio === true, punto, gestoSu(e)); } catch (_) {}
   };
   const gestoProprio = (e) => gesto(e, true);
   const gestoSeguito = (e) => gesto(e, false);

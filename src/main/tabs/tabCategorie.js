@@ -151,7 +151,7 @@ const metodi = {
     // L'utente è andato altrove mentre aspettava (_catSeguiNavigazione toglie il segno): la copertura non è più sua.
     if (tab._catCopertura !== copertura) return;
     tab._catCopertura = null;
-    if (!this.tabs.includes(tab) || tab.view.webContents !== wc || wc.isDestroyed()) return;
+    if (!this._viva(tab) || tab.view.webContents !== wc || wc.isDestroyed()) return;
     const d = this._decisioneBlocco(tab, url);
     if (d) {
       this._esitoApertura(tab, d);
@@ -182,7 +182,7 @@ const metodi = {
       .then(() => {
         if (wc.isDestroyed() || wc._catInAttesa !== url) return;
         wc._catInAttesa = null;
-        const stessa = this.tabs.includes(tab) && tab.view.webContents === wc && wc.getURL() === url;
+        const stessa = this._viva(tab) && tab.view.webContents === wc && wc.getURL() === url;
         const d = stessa ? this._decisioneBlocco(tab, url) : null;
         if (d) {
           this.visite.scarta(wc);

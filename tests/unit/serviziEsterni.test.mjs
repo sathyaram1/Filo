@@ -82,6 +82,8 @@ const COMPOSTI = [
   { file: 'src/main/services/hostResolve.js', testo: 'resolveProxy(`https://${host}/`)', perche: 'chiede a Electron se quel sito passerebbe da un proxy, senza contattarlo' },
   { file: 'src/main/tabs/zoomPerSito.js', testo: 'ospiteDelSito(`https://${ospite}/`)', perche: 'controlla che un nome letto dal disco sia quello di un sito' },
   { file: 'src/main/tabs/zoomPerSito.js', testo: 'delSito(`https://${o}/`, sito)', perche: 'confronta il sito ingrandito con quello tolto dalla cronologia' },
+  { file: 'src/main/services/schedeGiudizio.js', testo: 'delSito(`https://${s}/`, sito)', perche: 'confronta i siti di un giudizio ricordato con quello tolto dalla cronologia' },
+  { file: 'src/main/services/schedeGiudizio.js', testo: 't : `https://${t}`).href, url)', perche: 'confronta l’indirizzo scritto su cui si è cliccato con quello della scheda che la pagina apre' },
 ];
 
 // Chiamate di rete che non contattano un servizio.

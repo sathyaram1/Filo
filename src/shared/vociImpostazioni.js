@@ -100,6 +100,7 @@
         corsiaSoglia: 'corsiaVeloce.soglia',
         spiegaAnticipata: 'spiegaAnticipata.enabled',
         precaricoVisibili: 'precarico.visibili',
+        schedePagineGiudizio: 'schedePagine.giudizio',
         feedbackRilettura: 'feedbackRilettura.enabled',
         menuRigheSelezione: 'menuNelloStrato.righeSelezione',
         traduzioneNascoste: 'traduzionePagina.nascoste',

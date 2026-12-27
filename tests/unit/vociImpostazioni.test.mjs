@@ -568,6 +568,22 @@ test('#1804.2 chi legge il modello di una funzione col suo solo nome riceve anch
   }
 });
 
+// #3254 — la stessa stima sta accanto all'interruttore e nella descrizione che la chat legge.
+test('il costo al mese detto in chat è quello scritto accanto all\'interruttore', () => {
+  const COSTO = /circa ([\d,.]+) \$ al mese/;
+  const html = fs.readFileSync(path.join(radice, HTML.preferences), 'utf8');
+  let quante = 0;
+  for (const s of P.PREF_SETTERS) {
+    const [, detto] = COSTO.exec(s.aiuto) || [];
+    const id = detto && Object.entries(V.PAGINE.preferences.campi).find(([, p]) => (s.scrive || []).includes(p))?.[0];
+    if (!id) continue;
+    const riga = html.slice(html.indexOf(`id="${id}"`)).split('</label>')[0];
+    assert.equal((COSTO.exec(riga) || [])[1], detto, `${id}: in chat «${detto} $», nella pagina un'altra cifra`);
+    quante += 1;
+  }
+  assert.ok(quante >= 2, 'nessuna stima trovata: la prova non guarda più niente');
+});
+
 // #1117 — il livello di autonomia è una voce di Preferenze come le altre: la chat lo legge con nome e frase, e la chiave
 // con cui lo cambia è quella del setter.
 test('#1117: il livello di autonomia ha la sua voce in Preferenze, si legge col nome e la frase e si cambia con la chiave autonomia', () => {

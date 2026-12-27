@@ -7,6 +7,7 @@ const FileDelComputer = require('../services/fileDelComputer');
 const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./riservaNuovaScheda');
 const { AvvisoSchermoPieno, partiDellAvviso } = require('../avvisoSchermoPieno');
 const Finestrelle = require('../finestrelle');
+const { schede } = require('../schedaDellaPagina');
 const EscAiPezziDiFilo = require('../escAiPezziDiFilo');
 
 // #514 — quanto aspettiamo la pagina prima di uscire dallo schermo intero per
@@ -83,9 +84,7 @@ class CorniceSchede {
     this.cookieMode = Cookies.getMode({ security: { cookies } });
     this.trustedSites = Cookies.getTrustedSites({ security: { cookies } });
     this._connessoImpostazioni(cookies);
-    for (const tab of this.tabs) {
-      this._applySecurity(tab);
-    }
+    for (const tab of schede(this)) this._applySecurity(tab);
   }
 
   // Idempotente: si può richiamare quante volte serve.

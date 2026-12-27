@@ -4,6 +4,7 @@
 
 const { PAGE_HINTS_JS } = require('../../content/safebrowseHints.js');
 const Permessi = require('../services/permessiPagine');
+const { trova } = require('../schedaDellaPagina');
 const { riquadroArrivato } = require('../services/riquadroArrivato');
 const ProxyTab = require('../services/proxyTab');
 const ContatoriSicurezza = require('../services/contatoriSicurezza');
@@ -407,8 +408,27 @@ const safebrowseMethods = {
   // (blob:, data:, come gli allegati delle chat) non ha un indirizzo suo: vale il sito della pagina col nome del file,
   // e confermato la pagina lo riscarica con quel nome.
   _sbScaricamento(tab, item) {
+    const f = this._sbFileGiudicato(tab, item);
+    if (!f) return false;
+    const { wc, url, nome, costruito, giudicato } = f;
+    return this._sbPrimaDelClic(tab, giudicato, (segna) => {
+      segna(tab);
+      Permessi.gestoSulloStrato(wc);
+      const scarica = () => { try { if (!wc.isDestroyed()) wc.downloadURL(url); } catch (_) {} };
+      if (costruito) this._sbRifaiDallaPagina(tab, 'SN_RISCARICA', url, scarica, nome);
+      else scarica();
+    }, { nome, scaricamento: true });
+  },
+
+  // Lo stesso giudizio senza mostrare niente: per il file di una scheda ancora nascosta (#3254).
+  _sbScaricamentoDaAvviso(tab, item) {
+    const f = this._sbFileGiudicato(tab, item);
+    return !!f && /^https?:\/\//i.test(f.giudicato) && !!this._sbVerdettoLink(tab, f.giudicato, f.nome, true);
+  },
+
+  _sbFileGiudicato(tab, item) {
     const wc = tab.view && tab.view.webContents;
-    if (!wc || wc.isDestroyed()) return false;
+    if (!wc || wc.isDestroyed()) return null;
     let url = '';
     try { const c = item.getURLChain(); url = (Array.isArray(c) && c[0]) || item.getURL(); } catch (_) { url = ''; }
     let nome = '';
@@ -420,13 +440,7 @@ const safebrowseMethods = {
       try { pagina = wc.getURL(); } catch (_) {}
       giudicato = (/^blob:/i.test(url) && sitoDellaPagina(url, [tab._urlNavigato])) || sitoDellaPagina(pagina, [tab._urlNavigato]) || '';
     }
-    return this._sbPrimaDelClic(tab, giudicato, (segna) => {
-      segna(tab);
-      Permessi.gestoSulloStrato(wc);
-      const scarica = () => { try { if (!wc.isDestroyed()) wc.downloadURL(url); } catch (_) {} };
-      if (costruito) this._sbRifaiDallaPagina(tab, 'SN_RISCARICA', url, scarica, nome);
-      else scarica();
-    }, { nome, scaricamento: true });
+    return { wc, url, nome, costruito, giudicato };
   },
 
   // Un gesto della pagina fermato dall'avviso e confermato si rifà dalla pagina, uguale: l'invio di un modulo coi suoi
@@ -1111,6 +1125,10 @@ function installSafebrowse(TabManager) {
       if (tab) return tm._sbScaricamento(tab, item);
     }
     return false;
+  };
+  globalThis.SN_SB_SCARICAMENTO.daAvviso = (item, wc) => {
+    const sua = trova(wc);
+    return !!sua && sua.tm._sbScaricamentoDaAvviso(sua.tab, item);
   };
 }
 
