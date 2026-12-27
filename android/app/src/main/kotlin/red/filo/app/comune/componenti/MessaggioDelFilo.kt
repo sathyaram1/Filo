@@ -101,8 +101,9 @@ fun MessaggioDelFilo(
                 if (cosa.testo.isNotBlank()) Scritta(cosa.testo, style = Tema.testo.copy(fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End))
             }
             is CosaNelFilo.Risposta -> {
-                if (!cosa.finita) TestoDiFilo(cosa.testo, Modifier.semantics { stateDescription = "Filo sta rispondendo" }, cresce = true, menuDi = menuDi)
-                else if (cosa.testo.isNotEmpty()) TestoDiFilo(cosa.testo, menuDi = menuDi)
+                val siApre = { indirizzo: String -> !cosa.haLetto || indirizzo in cosa.fonti }
+                if (!cosa.finita) TestoDiFilo(cosa.testo, Modifier.semantics { stateDescription = "Filo sta rispondendo" }, cresce = true, menuDi = menuDi, siApre = siApre)
+                else if (cosa.testo.isNotEmpty()) TestoDiFilo(cosa.testo, menuDi = menuDi, siApre = siApre)
                 cosa.errore?.let { TestoDiFilo(it.frase, style = Tema.testoTenue) }
             }
             is CosaNelFilo.Azione -> {
