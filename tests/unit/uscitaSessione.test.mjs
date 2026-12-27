@@ -180,7 +180,7 @@ test('Claude Code muore, poi il battito riceve SIGTERM: al server arrivano tutte
   const casa = cartellaTemporanea('filo-uscita-battito-');
   mkdirSync(join(casa, '.claude'), { recursive: true });
   // Al posto di Claude Code un processo qualunque della prova, figlio suo: si ferma quello, non altri.
-  const claude = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+  const claude = figlioDiProva(['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
   const battito = spawn(process.execPath, [resolve(REPO, 'scripts', 'routine-channel.mjs'), 'heartbeat', '--loop'], {
     cwd: casa, stdio: 'ignore',
     env: {
