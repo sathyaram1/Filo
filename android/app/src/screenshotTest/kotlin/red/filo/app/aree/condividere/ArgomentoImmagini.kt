@@ -23,8 +23,8 @@ private fun Aperto(allegato: Allegato, stato: StatoArgomento? = null) {
 @AspettiInteri
 @Composable
 fun PdfTroppoLungo() = Aperto(
-    Allegato.File("file:///1", "Codice civile.pdf", PDF, 12_400_000, 900, 1, 600),
-    StatoArgomento("Ne leggo 600 per volta. Da 1 a 600", StatoArgomento.Tipo.NOTA),
+    Allegato.File("file:///1", "Codice civile.pdf", PDF, 12_400_000, 900, 1, 200),
+    StatoArgomento("Ne leggo 200 per volta. Da 1 a 200", StatoArgomento.Tipo.NOTA),
 )
 
 @PreviewTest
