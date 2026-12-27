@@ -281,12 +281,15 @@ async function giroBonus(giro) {
   }
   return esito;
 }
+const aperto = (r) => !r.tolto && Bonus.certezzaDi(r, undefined, oggi()).esito !== 'scaduto';
+const daDire = (r) => aperto(r) && !r.detto && Bonus.certezzaDi(r).esito !== 'no';
+const segnaDetti = () => Bonus.cambia((x) => ({ risultati: x.risultati.map((r) => (daDire(r) ? { ...r, detto: true } : r)) }));
 const A_LOTTO = 12;
+const nonGiudicati = ({ profilo, versione, risultati }) => (Object.keys(profilo).length ? risultati.filter((r) => aperto(r) && r.versione !== versione) : []);
 // Giudica i bonus nuovi e quelli giudicati con dati che l'utente ha poi cambiato. false se il tetto l'ha fermata a metà.
 async function confronta(giro) {
   const { profilo, versione } = Bonus.leggi();
-  if (!Object.keys(profilo).length) return true;
-  const daGiudicare = Bonus.leggi().risultati.filter((r) => !r.tolto && r.versione !== versione);
+  const daGiudicare = nonGiudicati(Bonus.leggi());
   const dati = C().CAMPI_PROFILO.filter((x) => profilo[x.id]).map((x) => `- ${x.id}: ${profilo[x.id]}`).join('\n');
   for (let i = 0; i < daGiudicare.length; i += A_LOTTO) {
     const lotto = daGiudicare.slice(i, i + A_LOTTO);
