@@ -242,7 +242,7 @@ private class Carattere(pdf: DocumentoPdf, voci: Map<String, Any>) {
                 } else {
                     val ultimo = numero(w[i + 1])?.toInt() ?: break
                     val quanto = numero(w.getOrNull(i + 2)) ?: break
-                    for (codice in primo..minOf(ultimo, primo + 65_535)) larghezze[codice] = quanto / 1000
+                    for (codice in primo..minOf(ultimo, primo + 65_535)) { pdf.freno.passo(); larghezze[codice] = quanto / 1000 }
                     i += 3
                 }
             }
