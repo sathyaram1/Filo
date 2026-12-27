@@ -70,7 +70,7 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
     val altezza = radice.fondo
 
     init {
-        raccogli(radice, null, false, null)
+        raccogli(radice, null, false, null, false)
         val uguali = letti.groupBy { it.improntaNuda() }
         for ((nuda, stessi) in uguali) stessi.forEachIndexed { i, l -> l.impronta = nuda.copy(posto = i, quanti = stessi.size) }
     }
