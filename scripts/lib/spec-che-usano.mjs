@@ -264,7 +264,7 @@ export function specDellaScelta({ changed, base, root = ROOT }) {
   const aree = new Map();
   for (const { file, area } of [...perNome.larghe, ...perUso.larghe]) aree.set(file, new Set([...(aree.get(file) || []), ...area]));
   const troppoLarghi = [...aree].map(([file, area]) => ({ file, spec: area.size, lanciati: specs.filter((s) => area.has(s)).length }));
-  const lasciati = new Set([...aree.values()].flatMap((a) => [...a])).difference(new Set(specs)).size;
+  const lasciati = [...new Set([...aree.values()].flatMap((a) => [...a]))].filter((s) => !specs.includes(s)).length;
   return { specs, soloCommenti, troppoLarghi, lasciati };
 }
 
