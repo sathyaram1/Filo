@@ -91,7 +91,9 @@ export async function esplora({ shell, pausa, log }) {
     await tocca('Vede quali app usi'); await dice('spiega'); await tocca('Apri'); await dice("pagina di Android dell'uso");
     await shell('appops set red.filo.app GET_USAGE_STATS allow'); await indietro(); await dice('tornati: uso acceso?');
     await tocca('Legge le notifiche'); await tocca('Apri'); await dice('pagina di Android delle notifiche');
-    await shell('cmd notification allow_listener red.filo.app/red.filo.app.aree.ascolto.ServizioAscolto'); await indietro(); await dice('tornati: notifiche accese?');
+    await tocca('Filo'); await dice('dentro Filo'); await tocca('Allow notification access'); await dice('conferma di Android');
+    await tocca('Allow'); await shell('input keyevent KEYCODE_BACK; input keyevent KEYCODE_BACK'); await pausa(2500); await dice('tornati in fretta: notifiche accese?');
+    log(`[V] ascolto: ${await shell('dumpsys package red.filo.app | grep -A4 enabledComponents; settings get secure enabled_notification_listeners')}`);
     await tocca('Legge le notifiche', 1200); await dice('pressione lunga'); await tocca('Il telefono può chiudermi'); await dice('domanda della batteria');
     await tocca('Allow'); await dice('dopo il sì');
     await tocca('Cerca fra le persone'); await dice('persone: domanda'); await tocca('Allow'); await dice('persone date');
