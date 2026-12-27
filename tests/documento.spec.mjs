@@ -67,8 +67,10 @@ async function compilaCorreggiRiapri(app, nome, fai) {
     page = await apri(app, percorso);
     await expect(riga(1)).toContainText(/Anna Bianchi_* nato a Pisa/);
     await expect(riga(2)).toContainText('lavorativi');
-  });
 }
+
+test('Word: compilo e correggo, la copia porta le modifiche, il file no, e riaprendo le ritrovo', ({ app }) => compilaCorreggiRiapri(app, 'modulo.docx', docx));
+test('LibreOffice: compilo e correggo, la copia porta le modifiche, il file no, e riaprendo le ritrovo', ({ app }) => compilaCorreggiRiapri(app, 'modulo.odt', odt));
 
 test('dal web: il Word scaricato si apre, le sue immagini lontane non partono, e la copia torna alla pagina', async ({ app, openTab, testServer }) => {
   const visite = [];
