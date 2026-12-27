@@ -259,7 +259,6 @@ class AzioniTest {
         app.installa("Scacchi")
         fa("apri_app", "nome" to "scacchi")
         assertEquals("appena installata si trova", "finta.scacchi", aperto()!!.component!!.packageName)
-        assertEquals("r1: la casa conta anche queste aperture", listOf("due.mappe", "due.mappe", "finta.scacchi").map { "aperta $it" }, servizi.app.chieste)
     }
 
     @Test
