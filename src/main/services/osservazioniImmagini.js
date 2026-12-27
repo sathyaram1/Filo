@@ -15,7 +15,7 @@ function delCarosello(c) {
   if (c.spento) return 'il carosello è spento: resta l\'immagine di adesso';
   const ogni = globalThis.SN_SFONDO_HOME.nomeOgni(c.ogni);
   if (!c.inMoto) return `l'intervallo è «${ogni}», ma sullo sfondo non gira ancora niente: ${c.quante > 1 ? 'lo sfondo di adesso non fa parte del giro' : 'servono almeno due immagini'}`;
-  return `sullo sfondo girano ${c.quante} immagini, una ogni ${ogni}${c.trovate ? ` (la cartella ne ha ${c.trovate}: ne stanno ${c.massimo}, dillo)` : ''}`;
+  return `sullo sfondo girano ${c.quante} immagini, una ogni ${ogni}${c.trovate ? ` (la cartella ne ha ${c.trovate}: ne stanno ${c.massimo}, dillo)` : ''}${daDire(c.saltate)}`;
 }
 
 // Le immagini per lo sfondo le mostra Filo da sé sotto la risposta: un marcatore le farebbe vedere due volte.
