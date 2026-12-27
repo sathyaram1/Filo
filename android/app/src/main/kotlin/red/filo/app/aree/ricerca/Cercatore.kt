@@ -248,7 +248,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
 
     /** Uscendo: ciò che si stava scrivendo non si perde, e la barra torna vuota. */
     override fun mettiDaParte() {
-        val contenuto = bozza.prendi()
+        val contenuto = bozza.prendiTutto()
         if (!contenuto.piena) return
         // Le lettere ritrovate tornando indietro erano già servite.
         val giaServita = tornata?.testo == contenuto.testo && contenuto.allegati.isEmpty()
