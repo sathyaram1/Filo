@@ -77,7 +77,6 @@ test('«metti uno sfondo naturalistico»: lo sfondo cambia da solo, le alternati
   test.setTimeout(120_000);
   await servizi(app, [
     strumento('web', { azione: 'immagini', query: 'nature landscape', sfondo: 'metti' }), { text: 'Ho messo un prato.' },
-    strumento('filo', { azione: 'annulla' }), { text: 'Rimesso quello di prima.' },
   ]);
   const page = await home(app);
   const t0 = Date.now();
