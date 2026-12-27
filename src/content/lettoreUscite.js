@@ -94,6 +94,19 @@
       avvisa(testo, 'Salva una copia', () => { uscita.conModifiche = true; salva('copia', { modifiche: daScrivere() }); }, 15000);
     }
 
+    // Il video di un link com'è: la finestra «Salva con nome» chiede dove, e può finire in un'altra cartella o in niente.
+    async function salvaDalWeb(coda, rimedia, daChat = false) {
+      if (coda && !daChat) avvisa(`${coda}.`, 'Metticeli', rimedia);
+      const r = (await global.SN_ACTIONS.downloadMedia(v)) || { ok: false };
+      if (r.annullato) return { ok: false, annullato: true, frase: 'Salvataggio annullato: la copia non c’è.' };
+      if (!r.ok) {
+        if (r.annunciato) avvisa(NON_RIUSCITO, 'Riprova', () => salvaDalWeb(coda, rimedia), 20000);
+        return { ok: false, frase: 'La copia non è uscita.' };
+      }
+      if (r.annunciato && !coda) avvisa(`Salvato: ${r.percorso.split(/[\\/]/).pop()}`);
+      return { ok: true, frase: r.percorso ? `La copia è qui: ${r.percorso}` : 'La copia è salvata.' };
+    }
+
     async function condividi(daChat = false) {
       if (!info.percorso && !daChat) {
         await global.SN_ACTIONS.shareMedia(v);
