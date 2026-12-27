@@ -176,7 +176,7 @@ for (const [nome, lettura, ultima, attese] of [
     await expect(cella(page, ultima)).toHaveCount(1, { timeout: 15_000 });
     await page.screenshot({ path: join(SHOTS, `2781-1-senza-buchi-${ultima}.png`) });
     const p = await posti(page);
-    expect(p.slice(7, 7 + attese.length + 1)).toEqual([...attese, null]);
+    expect(p.slice(8, 8 + attese.length + 1)).toEqual([...attese, null]);
     expect(p.filter(Boolean)).toEqual(p.slice(0, p.filter(Boolean).length));
   });
 }
