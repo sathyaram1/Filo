@@ -98,7 +98,7 @@ fun MessaggioDelFilo(
                 // Coi caratteri grandi una parola accanto lascerebbe al testo una colonna di due lettere: va sotto, larga.
                 val accanto = LocalDensity.current.fontScale < CARATTERI_GRANDI
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    BasicText(cosa.testo, Modifier.weight(1f).padding(vertical = RESPIRO), style = barrata)
+                    Scritta(cosa.testo, Modifier.weight(1f).padding(vertical = RESPIRO), style = barrata)
                     if (cosa.annullata && accanto) BasicText("Annullata", style = Tema.testoTenue)
                     // Il respiro attorno alla parola esce nel margine: la parola finisce dove finisce «Annullata».
                     if (siDisfa && accanto) ComandoAnnulla(annulla, Modifier.offset(x = 8.dp), alAnnulla)
