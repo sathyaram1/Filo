@@ -28,6 +28,8 @@
     commenti: { prompt: 17000, completion: 1500 },
     // Una chiamata della riflessione: la giornata letta e un modello che ragiona a lungo prima di decidere.
     riflessione: { prompt: 14000, completion: 3000 },
+    // Una chiamata di un compito ricorrente: le pagine lette restano nella conversazione, e a metà giro sono due o tre.
+    compito: { prompt: 20000, completion: 800 },
   });
 
   const U = (s, p) => ({ s, p });
