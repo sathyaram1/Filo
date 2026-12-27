@@ -361,6 +361,7 @@
     explain: 'explain', explain_deep: 'explain-deep', explain_link: 'explain-link',
     translate_selection: 'translate-selection', translate_page: 'translate-page', edit_text: 'edit-text',
     describe_image: 'describe-image', transcribe_image: 'transcribe-image',
+    photo_data: 'photo-data', photo_edit: 'photo-edit',
     spellcheck_semantic: 'spellcheck-semantic', spellcheck_context: 'spellcheck-context',
     transcribe_audio: 'transcribe-audio', dictation_cleanup: 'dictation-cleanup', tts: 'tts', help: 'help',
     help_intent_guess: 'help-intent-guess', help_intent_judge: 'help-intent-judge', filo_chat: 'filo-chat',
