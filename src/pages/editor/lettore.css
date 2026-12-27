@@ -57,7 +57,7 @@
 .lf-t-col[aria-sort]::after { content: "↑"; color: var(--sn-accent); }
 .lf-t-col[aria-sort="descending"]::after { content: "↓"; }
 .lf-t-corpo { position: relative; }
-.lf-t-riga { position: absolute; top: 0; left: 0; height: 28px; }
+.lf-t-riga { position: absolute; top: 0; left: 0; height: 28px; box-sizing: border-box; border-bottom: 1px solid color-mix(in srgb, var(--sn-border) 55%, transparent); }
 .lf-t-riga:hover { background: var(--sn-hover); }
 .lf-t-cella, .lf-t-num {
   box-sizing: border-box;
