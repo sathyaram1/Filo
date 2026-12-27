@@ -56,6 +56,7 @@
       nome: 'Foto',
       etichetta: 'Strumenti della foto',
       partenza: Object.freeze(['copri', 'segna', 'ritaglia', 'ruota']),
+      forma: 2,
       elementi: Object.freeze([
         { id: 'copri', nome: 'Copri', parole: ['censura', 'nascondi', 'oscura', 'copertura'] },
         { id: 'segna', nome: 'Segna', parole: ['penna', 'freccia', 'riquadro', 'testo', 'evidenzia', 'scrivi'] },
@@ -146,7 +147,7 @@
       const pulita = pulisciConfig(app, e.id, grezza[e.id]);
       if (Object.keys(pulita).length) config[e.id] = pulita;
     }
-    return { elementi, config, migrato: !!(o && o.migrato), ...(app === 'foto' ? { forma: 2 } : {}) };
+    return { elementi, config, migrato: !!(o && o.migrato), ...(c.forma ? { forma: c.forma } : {}) };
   }
 
   // Uno strumento lasciato su un altro: si scambiano di posto.
