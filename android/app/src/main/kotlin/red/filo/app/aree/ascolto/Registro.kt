@@ -229,7 +229,7 @@ class Registro(
             val ciSono = lette.mapTo(mutableSetOf()) { it.first.chiave }
             notifiche.nellaTendina().filter { it.chiave !in ciSono }.forEach { notifiche.aggiorna(it.copy(fine = if (it.apertaIl != null) Fine.APERTA else Fine.NON_SI_SA)) }
         }
-        notifiche.togliNascoste(adesso() - SETTE_GIORNI, inSospeso())
+        notifiche.scioglieNascoste(adesso() - SETTE_GIORNI, inSospeso())
     }
 
     // --- Le notifiche ---
