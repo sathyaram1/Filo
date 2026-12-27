@@ -38,7 +38,7 @@ internal open class Posti(private val contesto: Context) {
     }.getOrNull()
 
     /** Quanto spazio ha il posto di [file]. Un disco in rete spesso non lo sa: allora nullo, e lo si dice. */
-    fun libero(file: ParcelFileDescriptor): Long? = runCatching { Os.fstatvfs(file.fileDescriptor).let { it.f_bavail * it.f_frsize } }.getOrNull()?.takeIf { it > 0 }
+    open fun libero(file: ParcelFileDescriptor): Long? = runCatching { Os.fstatvfs(file.fileDescriptor).let { it.f_bavail * it.f_frsize } }.getOrNull()?.takeIf { it > 0 }
 
     /** Toglie un pezzo di copia. Se il posto non lo permette resta vuoto, e Filo non lo prende per una copia. */
     fun togli(dove: Uri) {
