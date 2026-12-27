@@ -370,7 +370,6 @@ async function salvaFoto(a, dataUrl, t) {
   try {
     const finale = D.uniquePath(v.cartella(), D.safeName(nome));
     await fsp.writeFile(finale, byte, { flag: 'wx' });
-    v.progress(byte.length, byte.length);
     v.done(finale);
     segnaUscita(a, v.id);
     return { ok: true, id: v.id, file: path.basename(finale) };
