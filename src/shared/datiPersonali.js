@@ -133,6 +133,21 @@
         }
       }
     };
+    // Il messaggio di una webmail sta in un riquadro suo. Quello di un altro sito non si legge da qui: lì cerca il modello.
+    const dentro = (f) => {
+      let w = null;
+      try { w = f.contentDocument && f.contentDocument.body ? f.contentWindow : null; } catch (_) { /* di un altro sito */ }
+      const q = f.getBoundingClientRect();
+      if (!w || giu > 4 || !f.offsetWidth || q.right <= 0 || q.bottom <= 0 || q.left >= vw || q.top >= vh) return;
+      const st = win.getComputedStyle(f);
+      const k = q.width / f.offsetWidth;
+      const x0 = q.left + (f.clientLeft + parseFloat(st.paddingLeft)) * k;
+      const y0 = q.top + (f.clientTop + parseFloat(st.paddingTop)) * k;
+      for (const d of inPagina(w, giu + 1)) {
+        const r = { left: x0 + d.x * k, top: y0 + d.y * k, right: x0 + (d.x + d.w) * k, bottom: y0 + (d.y + d.h) * k };
+        if (siVede(f, r)) metti(d.tipo, r);
+      }
+    };
     // Un IBAN può essere spezzato fra più pezzi colorati della stessa riga: si legge per blocchi, non per nodi.
     const forma = (el) => win.getComputedStyle(el).display;
     const radici = [doc.body];
