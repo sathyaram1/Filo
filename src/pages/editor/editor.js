@@ -1789,6 +1789,7 @@
         }
         // Il primo a capo dopo <pre> l'HTML lo butta via: ce ne va uno, o si perderebbe quello dell'utente.
         case 'codeBlock': return `<pre>\n${inner}</pre>`;
+        case 'table': return TABELLA.inHtml(b, inlineToHtml);
         default: return `<p${alignStyle}>${inner}</p>`;
       }
     }).join('') || '<p></p>';
