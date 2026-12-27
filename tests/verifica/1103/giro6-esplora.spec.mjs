@@ -19,7 +19,8 @@ async function foto(page, nome) {
   }
 }
 async function apri(page) {
-  for (let i = 0; i < 4 && await confirmText(page).catch(() => ''); i++) {
+  await page.waitForTimeout(2500);
+  for (let i = 0; i < 4 &&await confirmText(page).catch(() => ''); i++) {
     console.log('CONFERMA', String(await confirmText(page)).replace(/\s+/g, ' ').slice(0, 160));
     await clickConfirm(page, 'ok').catch((e) => console.log('ok?', e.message.slice(0, 80)));
     await page.waitForTimeout(900);
