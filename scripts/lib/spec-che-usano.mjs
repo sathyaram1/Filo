@@ -219,12 +219,31 @@ export function specCheUsano(changed, sorgenti) {
       usatoDa.get(d).push(spec.replace(/\.spec\.mjs$/, ''));
     }
   }
+  return new Map([...new Set(changed)].map((f) => [f, usatoDa.get(f) || []]));
+}
+
+/**
+ * La scelta: per ogni file cambiato gli spec che porta per nome o per uso, fra i tracciati. Se sono più di `soglia` ne
+ * partono solo quelli che partono sempre e quelli che nominano il file; un altro file cambiato può comunque sceglierne
+ * altri. PURA. → { specs, troppoLarghi: [{ file, spec, lanciati }], lasciati }: quanti spec ha il file e quanti ne
+ * partono, e quanti in tutto restano a main.
+ */
+export function scegliSpec({ changed, tracked, sorgenti, soglia = SOGLIA_AREA }) {
+  const vivi = new Set(tracked.map(senzaEstensione));
+  const perUso = specCheUsano(changed, sorgenti);
   const specs = new Set();
-  const larghe = [];
-  for (const f of new Set(Array.isArray(changed) ? changed : [])) {
-    for (const s of entroLaSoglia(f, usatoDa.get(f) || [], { soglia, larghe })) specs.add(s);
+  const larghe = new Map();
+  for (const [f, uso] of perUso) {
+    const area = [...new Set([...specsForChangedFiles([f], tracked), ...uso])].filter((s) => vivi.has(s));
+    const larga = area.length > soglia;
+    if (larga) larghe.set(f, area);
+    for (const s of larga ? [...sempre(f), ...cheNominano(f, area, soglia)] : area) if (vivi.has(s)) specs.add(s);
   }
-  return { specs: [...specs], larghe };
+  return {
+    specs: [...specs],
+    troppoLarghi: [...larghe].map(([file, area]) => ({ file, spec: area.length, lanciati: area.filter((s) => specs.has(s)).length })),
+    lasciati: [...new Set([...larghe.values()].flat())].filter((s) => !specs.has(s)).length,
+  };
 }
 
 /** I sorgenti JS tracciati in `root` dove un rimando può passare: i test, gli script e l'app. */
