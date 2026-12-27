@@ -583,7 +583,8 @@ test('gli elenchi della navigazione sono la copia di quelli del codice: cambiarn
 const CONTI_VALORI = '^([0-9]{1,9}(#[0-9]{1,9})*)?$';
 function misureConti(testo) {
   const out = {};
-  for (const m of testo.matchAll(/conti\(d\.(\w+), '([^']+)', (\d+), (\d+)\)/g)) {
+  // Un campo aggiunto dopo si legge con `d.get('nome', {})`: una copia vecchia non lo manda.
+  for (const m of testo.matchAll(/conti\(d\.(?:get\('(?=\w+', \{\}\)))?(\w+)(?:', \{\}\))?, '([^']+)', (\d+), (\d+)\)/g)) {
     out[m[1]] = { formaChiavi: m[2], tettoChiavi: Number(m[3]), tetto: Number(m[4]), valori: CONTI_VALORI };
   }
   return out;
