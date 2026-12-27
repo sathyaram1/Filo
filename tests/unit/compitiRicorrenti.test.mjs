@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-require('../../src/shared/compitiRicorrenti.js');
+for (const m of ['constants', 'numeri', 'urlNav', 'compitiRicorrenti']) require(`../../src/shared/${m}.js`);
 const C = globalThis.SN_COMPITI_RICORRENTI;
 
 const compito = (x) => ({ id: 'a', tipo: 'utente', titolo: 'Prezzo del gas', testo: 'cerca', cadenza: 'settimana', stato: 'attivo', creato: '2026-12-01T10:00:00.000Z', ...x });
