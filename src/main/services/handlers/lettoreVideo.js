@@ -55,7 +55,7 @@ module.exports = function register(on, ctx) {
     if (op === 'disponi' || op === 'rimetti') {
       const ora = (await Lettore.impostazioni()).disposizione;
       const nuova = op === 'rimetti' ? s.disposizione(null) : s.sposta(ora, String(msg.id || ''), String(msg.su || ''));
-      await Lettore.imposta({ disposizione: nuova });
+      await Lettore.imposta({ disposizione: op === 'rimetti' ? null : nuova });
       return { ok: true, disposizione: nuova };
     }
     if (op === 'non-proporre') {
