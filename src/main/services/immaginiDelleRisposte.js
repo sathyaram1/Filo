@@ -296,7 +296,10 @@ async function genera(descrizione, { settings, gate, proporzioni = '', sfondo = 
 }
 
 // Le prove sostituiscono rete e motori: qui sotto ci sono quelli veri.
-const dip = { scarica: safeFetch, tavily: cercaTavily, commons: cercaCommons };
+const dip = {
+  scarica: safeFetch, tavily: cercaTavily, commons: cercaCommons,
+  commonsSfondi: (q, misura) => require('./sfondiDalWeb').commons(q, misura), schermo: () => require('./sfondiDalWeb').schermo(),
+};
 
 // Le copie che le chat nominano restano; quelle di una chat cancellata se ne vanno.
 function registraCopie() {
