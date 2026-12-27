@@ -42,8 +42,17 @@ class Slitta(private val ambito: CoroutineScope, partenza: Int, private val alCa
     var altezza by mutableFloatStateOf(1f)
     var colFilo = false
 
+    // Letti a ogni passo del dito: chi disegna deve sapere solo quando cambiano.
+    val filoInVista by derivedStateOf { posizione < 0f }
+    val chiusa by derivedStateOf { posizione == 0f }
+    val coperta by derivedStateOf { abs(posizione) > 0.5f }
+
     private var verso = 0f
+    private var corsa = 0f
     private var spinta = 0f
+
+    /** Il piano che questo gesto muove: tornato in casa non passa all'altro. */
+    private var piano = 0
 
     suspend fun vaiA(nuovo: Int) {
         lato = nuovo
