@@ -103,7 +103,7 @@ internal class MettiSveglia(telefono: Telefono) : AzioneDelTelefono(telefono) {
             is Quando.Alle -> q.momento
             is Quando.QualeGiorno -> return EsitoAzione.NonRiuscita(
                 "A quest'ora «domani» può essere due giorni: quale?",
-                q.giorni.map { argomenti.seguito(it.detto(oggi).replaceFirstChar(Char::uppercase), "giorno" to it.toString()) },
+                q.giorni.map { argomenti.seguito(it.detto(oggi).maiuscola(), "giorno" to it.toString()) },
                 daScegliere = true,
             )
             Quando.NonSiCapisce -> return EsitoAzione.NonRiuscita("Non ho capito per quale giorno")
