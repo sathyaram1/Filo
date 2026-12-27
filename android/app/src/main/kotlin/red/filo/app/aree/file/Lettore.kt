@@ -98,11 +98,49 @@ private val DENTRO_LA_PAROLA = Regex("/?(?:w:(?!p\\b|tab|br).*|a:(?!p\\b|br).*|t
 private val CIFRATA = Regex("&(#x?[0-9a-fA-F]+|[a-zA-Z]+);.*", RegexOption.DOT_MATCHES_ALL)
 private val LETTERE_DETTE = mapOf("amp" to "&", "lt" to "<", "gt" to ">", "quot" to "\"", "apos" to "'", "nbsp" to " ", "agrave" to "à", "egrave" to "è", "eacute" to "é", "igrave" to "ì", "ograve" to "ò", "ugrave" to "ù", "euro" to "€", "rsquo" to "’")
 
+/** Dove torna [cosa]: si cerca di nuovo solo quando la si è passata, così in tutto il testo si legge una volta sola. */
+private class Prossimo(private val testo: String, private val cosa: String) {
+    private var dove = -1
+
+    /** Nullo se da [i] in poi non c'è più. */
+    fun da(i: Int): Int? {
+        if (dove < i) dove = testo.indexOf(cosa, i, ignoreCase = true).let { if (it < 0) Int.MAX_VALUE else it }
+        return dove.takeIf { it != Int.MAX_VALUE }
+    }
+}
+
 /** Un documento di Word spezza le parole fra un segno e l'altro: quelli dentro una riga se ne vanno senza lasciare uno spazio. */
-private fun senzaSegni(testo: String): String = SEGNO.replace(DENTRO_LA_PAROLA.replace(NON_SI_LEGGE.replace(testo, " "), ""), " ").replace(CIFRATA) { m ->
-    val dentro = m.groupValues[1]
-    val codice = if (dentro[0] != '#') null else if (dentro.getOrNull(1) in listOf('x', 'X')) dentro.drop(2).toIntOrNull(16) else dentro.drop(1).toIntOrNull()
-    if (codice != null && codice in 1..0x10FFFF) String(Character.toChars(codice)) else LETTERE_DETTE[dentro] ?: " "
+private fun senzaSegni(testo: String, freno: Freno): String {
+    val sb = StringBuilder()
+    val fineDelSegno = Prossimo(testo, ">")
+    val fineDelBlocco = HashMap<String, Prossimo>()
+    var lettere = 0
+    var i = 0
+    while (i < testo.length && lettere < LETTERE) {
+        freno.passo()
+        val c = testo[i]
+        if (c == '<') {
+            val fine = fineDelSegno.da(i)
+            val testa = testo.substring(i + 1, minOf(fine ?: testo.length, i + QUANTO_BASTA, testo.length))
+            val blocco = NON_SI_LEGGE.matchEntire(testa)?.let { "</${it.groupValues[1].lowercase()}>" }
+            val oltre = blocco?.let { b -> fineDelBlocco.getOrPut(b) { Prossimo(testo, b) }.da(i)?.plus(b.length) } ?: fine?.plus(1)
+            if (oltre != null) {
+                if (!DENTRO_LA_PAROLA.matches(testa)) sb.append(' ')
+                i = oltre
+                continue
+            }
+        }
+        val detta = if (c == '&') CIFRATA.matchEntire(testo.substring(i, minOf(i + QUANTO_BASTA, testo.length)))?.groupValues?.get(1) else null
+        if (detta != null) sb.append(decifra(detta)) else sb.append(c)
+        if (!c.isWhitespace()) lettere++
+        i += if (detta != null) detta.length + 2 else 1
+    }
+    return sb.toString()
+}
+
+private fun decifra(detta: String): String {
+    val codice = if (detta[0] != '#') null else if (detta[1] == 'x') detta.drop(2).toIntOrNull(16) else detta.drop(1).toIntOrNull()
+    return if (codice != null && codice in 1..0x10FFFF) String(Character.toChars(codice)) else LETTERE_DETTE[detta] ?: " "
 }
 
 private val GRUPPI_MUTI = listOf("fonttbl", "colortbl", "stylesheet", "info", "pict", "header", "footer", "generator", "themedata")
