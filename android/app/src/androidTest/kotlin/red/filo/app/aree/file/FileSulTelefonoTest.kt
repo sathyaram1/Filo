@@ -121,8 +121,7 @@ class FileSulTelefonoTest {
         schermo.onNodeWithContentDescription("Nome nuovo").performTextReplacement("Spese-prova")
         schermo.onNodeWithContentDescription("Nome nuovo").performImeAction()
         schermo.waitUntil("il nome nuovo su disco", 10_000) { rinominato.exists() && !documento.exists() }
-        val annulla = "Rinominato in ${rinominato.name} · Annulla"
-        schermo.waitUntil("l'annulla", 10_000) { siLegge(annulla) }
+        schermo.waitUntil("l'annulla", 10_000) { siLegge(Trovafile.RINOMINATO) }
         takeScreenshot().writeToTestStorage("file-rinominato")
         schermo.onNodeWithText(annulla).performClick()
         schermo.waitUntil("il nome di prima su disco", 10_000) { documento.exists() && !rinominato.exists() }
