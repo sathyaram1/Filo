@@ -141,13 +141,7 @@ function segmentiDaPannello(j) {
   return out;
 }
 
-function tempo(ms) {
-  const s = Math.max(0, Math.floor(Number(ms) / 1000) || 0);
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const ss = String(s % 60).padStart(2, '0');
-  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
-}
+const tempo = (ms) => globalThis.SN_LETTORE_VIDEO.tempo(Math.max(0, Number(ms) || 0) / 1000);
 
 // Una riga ogni venti secondi circa, col suo tempo: i segmenti di YouTube durano un paio di secondi, e un tempo
 // per ognuno raddoppierebbe la lunghezza senza dire niente in più.
