@@ -6,6 +6,7 @@ import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
+import red.filo.app.aree.chiedi.ServerFinto.Companion.azione
 import red.filo.app.aree.chiedi.ServerFinto.Companion.parole
 import red.filo.app.aree.chiedi.ServerFinto.Companion.pezzi
 import red.filo.app.aree.dati.Dati as AreaDati
