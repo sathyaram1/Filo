@@ -38,7 +38,7 @@ internal data class Peso(val pagine: Int = 0, val byte: Long = 0, val token: Lon
 }
 
 internal fun peso(allegato: Allegato, limiti: LimitiDelModello): Peso = when (allegato) {
-    is Allegato.Testo -> Peso(token = allegato.testo.toByteArray().size.toLong() / BYTE_PER_TOKEN)
+    is Allegato.Testo -> Peso(token = tokenDi(allegato.testo.toByteArray().size.toLong()))
     is Allegato.Link -> Peso(token = 100)
     // Già rimpicciolita, un JPEG di quella misura di rado arriva a tanto.
     is Allegato.Immagine -> Peso(byte = 2_000_000L * allegato.pezzi, token = limiti.tokenFoto * allegato.pezzi)
