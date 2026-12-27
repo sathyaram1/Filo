@@ -178,6 +178,10 @@ spenti. Un permesso si chiede con `servizi.permessi.chiedi(...)` da un tocco su 
 che ne dice il motivo, mai all'avvio. Chi guarda solo immagini chiede `FOTO`: `FOTO_E_FILE`
 apre tutti i file del telefono.
 
+Foto e documenti sono due permessi: `FOTO` può valere `IN_PARTE` (Android ne mostra solo
+alcune), `FOTO_E_FILE` è l'accesso a tutti i file, e apre anche le foto. Chi li usa tiene
+fuori le foto che l'utente non ha dato, anche quando l'altro permesso le farebbe vedere.
+
 Chi accende un componente dipende da una cosa sola:
 
 - **tasto casa, ascolto e assistente li accende la richiesta del loro permesso**, e li
