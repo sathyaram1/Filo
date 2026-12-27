@@ -54,7 +54,7 @@ private val Telefono = listOf("WhatsApp", "Telegram", "Teams", "Telefono", "Mapp
     voce(TipoDiVoce.FILO, "Preventivo di Rossi per il bagno, con e senza doccia", "12 dicembre"),
 ) + LUOGHI.map { it.voce("intent:#Intent;end") }
 
-private val Colori = listOf(0xFF3B7DD8, 0xFF2E9E5B, 0xFFB8503C, 0xFF7A5BB0).map(::Color)
+private val Colori = listOf(0xFF3B7DD8, 0xFF2E9E5B, 0xFFB8503C, 0xFF7A5BB0)
 private val Comandi = Comandi(tutteLeApp = {}, icona = { v -> if (v.tipo in listOf(TipoDiVoce.PERSONA, TipoDiVoce.FILO)) immagine(v.copy(icona = null)) else Tonda(Colori[v.nome.length % 4]) })
 
 private class Fermi(private val righe: Righe) : Risultati {
