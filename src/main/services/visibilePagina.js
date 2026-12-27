@@ -1,31 +1,14 @@
-// Cosa di una pagina si vede, come lo vede l'utente: la regola sola della lettura (pageRead.js, paginaResa.js), del motore
-// che agisce nelle pagine (motorePagina.js) e del preload (qualcosaInVista.js). Le due funzioni girano DENTRO la pagina e viaggiano come testo
+// Cosa di una pagina si vede, come lo vede l'utente: la regola sola della lettura (pageRead.js, paginaResa.js) e del
+// motore che agisce nelle pagine (motorePagina.js). Le due funzioni girano DENTRO la pagina e viaggiano come testo
 // (`toString`): niente riferimenti fuori da sé. Prove: tests/unit/pageRead.test.mjs e tests/leggi-pagina-resa.spec.mjs.
 
 'use strict';
 
 // Cosa nasconde lo stile calcolato a chi guarda.
 function regoleVisibilita() {
-  // Nelle notazioni nuove i numeri non sono rosso, verde e blu (`oklch(1 0 0)` è bianco): si dipinge un punto e si rilegge.
-  let punto = null;
-  const dipinti = new Map();
-  const dipinto = (s) => {
-    if (dipinti.has(s)) return dipinti.get(s);
-    let c = null;
-    try {
-      punto = punto || new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
-      punto.clearRect(0, 0, 1, 1);
-      punto.fillStyle = s;
-      punto.fillRect(0, 0, 1, 1);
-      const [r, g, b, a] = punto.getImageData(0, 0, 1, 1).data;
-      c = { r, g, b, a: a / 255 };
-    } catch (_) {}
-    dipinti.set(s, c);
-    return c;
-  };
   const colore = (s) => {
-    const m = /^\s*rgba?\(([^)]*)\)/.exec(s || '');
-    if (!m) return /^\s*(?:color|(?:ok)?lab|(?:ok)?lch)\(/.test(s || '') ? dipinto(s) : null;
+    const m = /rgba?\(([^)]*)\)/.exec(s || '');
+    if (!m) return null;
     const p = m[1].split(/[\s,/]+/).filter(Boolean).map(parseFloat);
     return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
   };
@@ -39,7 +22,7 @@ function regoleVisibilita() {
     || (cs.transform && cs.transform !== 'none');
   // Dove nessun gesto lo mostra: trasparente, fuori dallo schermo, ritagliato, rimpicciolito a zero.
   const invisibile = (cs) => {
-    if ((px(cs.opacity) <= 0.05 || /\bopacity\(0(?:\.0\d*)?\)/.test(cs.filter || '')) && !animato(cs)) return true;
+    if (px(cs.opacity) <= 0.05 && !animato(cs)) return true;
     if (/absolute|fixed/.test(cs.position) && [cs.left, cs.top, cs.right, cs.bottom].some((v) => px(v) <= -999)) return true;
     if (px(cs.textIndent) <= -999) return true;
     if (/rect\(\s*(?:0|1)px,?\s*(?:0|1)px/.test(cs.clip || '') || /inset\(\s*(?:50|100)%|circle\(\s*0/.test(cs.clipPath || '')) return true;
