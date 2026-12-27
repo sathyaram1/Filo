@@ -787,8 +787,8 @@
     editor: 'l\'Editor', decks: 'il Deck builder', board: 'le tue segnalazioni', foto: 'la pagina delle foto',
     manage: 'la Gestione', novita: 'le Novità', home: 'gli Aperti per dopo', archive: 'il Quaderno delle memorie',
     quaderno: 'il Quaderno delle memorie', spellcheck: 'il Correttore', transparency: 'la pagina Trasparenza',
-    password: 'la pagina Password', redteam: 'la pagina Red Team', riquadri: 'i Riquadri', menu: 'il Menu', error: 'la pagina d\'errore',
-    registra: 'la Registrazione', chatpura: 'la Chat pura', scacchissimi: 'Scacchissimi', tastiera: 'la Tastiera su schermo',
+    redteam: 'la pagina Red Team', riquadri: 'i Riquadri', menu: 'il Menu', error: 'la pagina d\'errore',
+    ricorrenti: 'la pagina Ricorrenti', registra: 'la Registrazione', chatpura: 'la Chat pura', scacchissimi: 'Scacchissimi', tastiera: 'la Tastiera su schermo',
   };
   const ARTICOLI = [['l\'', 'll\''], ['lo ', 'llo '], ['la ', 'lla '], ['le ', 'lle '], ['gli ', 'gli '], ['il ', 'l '], ['i ', 'i ']];
   // «da»/«di» + «la home» → «dalla home»/«della home».
