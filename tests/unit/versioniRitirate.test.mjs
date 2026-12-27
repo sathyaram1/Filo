@@ -108,7 +108,7 @@ async function avvia({ piattaforma = 'win32', modo, automatici = true, ...m } = 
   });
   if (!m.stessaMemoria) memoriaFinta();
   const u = new Aggiornatore({ mondo, piattaforma });
-  await U.avviaAggiornatore(u, { automatici, chiesta: null, modo });
+  await U.avviaAggiornatore(u, { automatici, chiesta: m.chiesta || null, modo });
   await calma();
   const file = join(dati, 'aggiornamento-pronto.json');
   return { u, registro, mondo, ricordo: () => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null) };
