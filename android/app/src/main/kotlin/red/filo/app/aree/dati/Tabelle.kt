@@ -147,7 +147,7 @@ internal val TABELLE: List<Tabella> = listOf(
         ),
     ),
     Tabella(
-        "frasi_in_attesa", "frase in attesa", "frasi in attesa", "Le frasi scritte e non ancora partite.", listOf("scritta"),
+        FRASI, "frase in attesa", "frasi in attesa", "Le frasi scritte e non ancora partite.", listOf("scritta"),
         colonne = listOf(
             Colonna("id", ID),
             Colonna("testo", "la frase"),
