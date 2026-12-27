@@ -184,7 +184,7 @@
     const out = [];
     const voce = (ic, label, onClick) => out.push({ type: 'item', icon: icona(ic, 16), label, onClick });
     if (x && trovato(x)) {
-      if (x.risultato) voce('externalLink', 'Apri', () => apriTrovato(x));
+      if (x.risultato) voce('openTab', 'Apri', () => apriTrovato(x));
       voce('repeat', 'Vedi in Ricorrenti', () => nellaPagina(x));
       if (x.risultato) voce('close', 'Togli', () => { compito('risultato', { id: x.compito, risultato: x.risultato, mossa: 'togli' }).catch(() => {}); });
     } else if (x) {
