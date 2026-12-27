@@ -21,10 +21,11 @@ import red.filo.app.comune.Bozza
 import red.filo.app.comune.archivio.RigaFrase
 import red.filo.app.comune.archivio.allegatiInTesto
 import red.filo.app.comune.contratti.Allegato
-import red.filo.app.comune.contratti.CHIAVE_NEL_TESTO
+import red.filo.app.comune.contratti.CHIAVE_DI_ANTHROPIC
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Evento
+import red.filo.app.comune.contratti.haChiavi
 import red.filo.app.comune.contratti.scritto
 
 /** Una domanda aperta, con ciò che ha nel filo. */
