@@ -421,12 +421,16 @@
       const r = elemento && elemento.getBoundingClientRect ? elemento.getBoundingClientRect() : null;
       if (r && r.width > 0 && r.height > 0) bersaglio = [{ x: r.left, y: r.top, w: r.width, h: r.height }];
     } catch (_) {}
-    const scritte = (Array.isArray(voci) ? voci : []).filter(azioneScritta).map((v) => ({ bersaglio, ...v }));
-    if (!scritte.length) return false;
-    const griglia = fila('pagina', {}, { scritte, soloScritte: true, oggetto, aspetto: deps.aspetto?.() || {} });
-    if (sopra) griglia.sopra = true;
+    const tutte = (Array.isArray(voci) ? voci : []).filter(azioneScritta).map((v) => ({ bersaglio, ...v }));
+    if (!tutte.length) return false;
+    const gemelle = new Set(pari ? Disp.unDisegnoUnIcona(tutte, { disegno: disegnoScritta }).filter((g) => g.altre.length)
+      .flatMap((g) => [g.prima, ...g.altre]) : []);
+    const scritte = tutte.filter((v) => !gemelle.has(v));
+    const righe = tutte.filter((v) => gemelle.has(v)).map((v) => ({ type: 'item', dato: true, label: v.label, onClick: v.onClick, disabled: !!v.disabled }));
+    const griglia = scritte.length ? fila('pagina', {}, { scritte, soloScritte: true, oggetto, aspetto: deps.aspetto?.() || {} }) : null;
+    if (sopra && griglia) griglia.sopra = true;
     // `spiegazione`: una riga che spiega, sotto la griglia, come le spiegazioni del tasto destro.
-    Menu.open({ x, y, alChiudere, items: [griglia, ...(spiegazione ? [{ type: 'inline', content: String(spiegazione) }] : [])] });
+    Menu.open({ x, y, alChiudere, items: [...(griglia ? [griglia] : []), ...righe, ...(spiegazione ? [{ type: 'inline', content: String(spiegazione) }] : [])] });
     return true;
   }
   {
