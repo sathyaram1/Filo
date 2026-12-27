@@ -1,8 +1,6 @@
 package red.filo.app.aree.ricerca
 
 import org.json.JSONObject
-import red.filo.app.comune.Servizi
-import red.filo.app.comune.archivio.RigaScelta.Dove
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.Costo
 import red.filo.app.comune.contratti.EsitoAzione
