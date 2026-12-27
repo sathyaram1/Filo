@@ -7,8 +7,7 @@ const SITO = `<!doctype html><html><head><title>Icona</title></head>
   <p id="testo">Un paragrafo di prova da selezionare col mouse.</p>
   <p><a id="vai" href="https://esempio.it/pagina">un collegamento</a></p>
   <div id="ed" contenteditable style="margin-top:30px;width:260px;height:80px;border:1px solid #aaa">Testo da tagliare.</div>
-  <p><input id="pw" type="password" value="segreta"></p>
-  <script>window.tasti = []; addEventListener('keydown', (e) => window.tasti.push((e.altKey ? 'alt+' : '') + e.key), true);</script>
+  <div id="ed2" contenteditable style="margin-top:30px;width:260px;border:1px solid #aaa">Testo da tagliare.</div>
   </body></html>`;
 const premi = (app, ...tasti) => app.evaluate(({ BrowserWindow }, lista) => {
   const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
@@ -19,70 +18,30 @@ const premi = (app, ...tasti) => app.evaluate(({ BrowserWindow }, lista) => {
     if (!modifiers.length) wc.sendInputEvent({ type: 'char', keyCode });
     wc.sendInputEvent({ type: 'keyUp', keyCode, modifiers });
   }
-  return wc.getURL();
 }, tasti);
 const avvisi = (shell) => shell.locator('#shell-notifs > .shell-notif').allTextContents();
 const usa = (app, combinazioni) => app.evaluate(async (_e, c) => { await globalThis.__filoHandlers.applySettingsUpdate({ combinazioni: c }, { scelta: true }); }, combinazioni);
 
-for (const [nome, combo] of [
-  ['tutte', { copy: 'Alt+C', cut: 'Alt+X', paste: 'Alt+V', bold: 'Alt+B', search: 'Q W E', '@screenshot': 'Alt+S' }],
-  ['poche', { copy: 'Alt+C', cut: 'Alt+X', paste: 'Alt+V', bold: 'Alt+B' }],
-]) {
-  test(`E ${nome}`, async ({ app, shell, openTab, testServer }) => {
-    const page = await testServer.openReady(openTab, SITO);
-    await usa(app, combo);
-    console.log(JSON.stringify((await app.evaluate(() => globalThis.SN_STORAGE.getSettings())).combinazioni));
-    const appunti = () => app.evaluate(({ clipboard }) => clipboard.readText());
-    await page.locator('#ed').click();
-    await page.evaluate(() => getSelection().selectAllChildren(document.getElementById('ed')));
-    await page.locator('#ed').hover();
-    const passo = async (chi, ...t) => {
-      const u = await premi(app, ...t);
+for (const prima of ['niente', 'clic']) {
+  for (const el of ['testo', 'ed', 'ed2']) {
+    test(`H ${el} dopo ${prima}`, async ({ app, shell, openTab, testServer }) => {
+      const page = await testServer.openReady(openTab, SITO);
+      const menu = menuDi(page);
+      await usa(app, { copy: 'Alt+C' });
+      if (prima === 'clic') await page.locator('#ed').click();
+      const sel = () => page.evaluate((id) => { const e = document.getElementById(id); if (e.isContentEditable) e.focus(); getSelection().selectAllChildren(e); return String(getSelection()); }, el);
+      await sel();
+      await page.waitForTimeout(200);
+      await page.locator(`#${el}`).hover();
+      await premi(app, ['C', ['alt']]);
       await page.waitForTimeout(900);
-      console.log(chi, u, '| html', await page.locator('#ed').innerHTML(), '| appunti', await appunti(), '| avvisi', JSON.stringify(await avvisi(shell)), '| tasti', JSON.stringify(await page.evaluate(() => window.tasti)));
-    };
-    await passo('grassetto', ['B', ['alt']]);
-    await passo('taglia', ['X', ['alt']]);
-    await passo('incolla', ['V', ['alt']]);
-    await page.locator('#pw').click({ clickCount: 3 });
-    await passo('copia password', ['C', ['alt']]);
-    await page.locator('#testo').hover();
-    await passo('incolla su testo', ['V', ['alt']]);
-    await page.evaluate(() => { document.activeElement.blur(); getSelection().selectAllChildren(document.getElementById('testo')); });
-    await page.waitForTimeout(300);
-    await passo('cerca', ['q'], ['w'], ['e']);
-    console.log(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.tabs.map((t) => t.view.webContents.getURL())));
-  });
+      const a = await app.evaluate(({ clipboard }) => clipboard.readText());
+      const av = await avvisi(shell);
+      await sel();
+      await page.locator(`#${el}`).click({ button: 'right' });
+      await expect(menu.principale).toBeVisible();
+      const voci = await menu.locator('.sn-menu-griglia [data-sn-verbo]').evaluateAll((els) => els.map((e) => e.dataset.snVerbo));
+      console.log(`${el} dopo ${prima}: tasti -> «${a}» ${JSON.stringify(av)}; menu vero: ${voci.join(' ')}; selezione ${await page.evaluate(() => String(getSelection()))}`);
+    });
+  }
 }
-
-test('F home e Preferenze', async ({ app, shell, openTab }) => {
-  await app.evaluate(async () => { await globalThis.SN_FILO_MEMORY.setOnboarding({ done: true, ticked: [], thread: [] }); });
-  await usa(app, { copy: 'Alt+C', openTab: 'Alt+O', paste: 'Alt+V' });
-  const p = await openTab('filo://newtab/');
-  const campo = p.locator('#input');
-  await expect(campo).toBeVisible();
-  await app.evaluate(({ clipboard }) => clipboard.writeText('dagli appunti'));
-  await campo.click();
-  await campo.hover();
-  await premi(app, ['V', ['alt']]);
-  await p.waitForTimeout(1200);
-  console.log('home incolla', JSON.stringify(await campo.inputValue()), JSON.stringify(await avvisi(shell)));
-  const s = await openTab('filo://preferences/preferences.html#sec-scorciatoie');
-  await s.locator('#scorciatoieFilo').scrollIntoViewIfNeeded();
-  await s.waitForTimeout(500);
-  await s.screenshot({ path: 'tests/.shots/v7/F-pref.png' });
-  const riga = s.locator('[data-combinazione="copy"]');
-  await riga.click({ button: 'right', position: { x: 10, y: 10 } });
-  const menu = menuDi(s);
-  await expect(menu.principale).toBeVisible();
-  await menu.locator('.sn-menu-row-btn').first().hover();
-  await s.waitForTimeout(400);
-  await menu.superficie.screenshot({ path: 'tests/.shots/v7/F-pref-menu.png' });
-  await s.keyboard.press('Escape');
-  await s.locator('#menuIconeAnteprima').scrollIntoViewIfNeeded();
-  await s.waitForTimeout(300);
-  await s.screenshot({ path: 'tests/.shots/v7/F-pref-icone.png' });
-  await app.evaluate((_e, t) => globalThis.__filoHandlers.applySettingsUpdate({ theme: t }), 'dark');
-  await s.waitForTimeout(400);
-  await s.screenshot({ path: 'tests/.shots/v7/F-pref-icone-scuro.png' });
-});
