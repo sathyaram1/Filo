@@ -185,7 +185,7 @@ private fun Una(servizi: Servizi, registro: Registro, stato: StatoElenco, chiave
         rientro.onGloballyPositioned { dove = it.boundsInRoot() },
         sotto = stato.nonAperte[riga.id] ?: listOfNotNull(
             riga.nomeDellApp.takeIf { !dentro && riga.daUnaPersona && it != riga.chi },
-            ora(riga.quando).takeIf { riga.riservata == null }, riga.comeFinita(), riga.giudizio?.parola,
+            ora(riga.quando).takeIf { riga.riservata == null }, riga.giudizio?.parola, riga.comeFinita(),
         ).joinToString(" · ").ifEmpty { null },
         menu = Menu(riga.inTesta(), riga.perIntero(), giudizi + vociPerTogliere(registro, stato, chiave, listOf(riga)) { dove }),
     ) {
