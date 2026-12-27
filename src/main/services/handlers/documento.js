@@ -65,6 +65,24 @@ module.exports = function registra(on, ctx) {
     try { require('electron').shell.showItemInFolder((m.copia && D.ultimaCopia(v.id)) || v.percorso); return { ok: true }; } catch (_) { return { ok: false }; }
   }));
   on(MSG.DOCUMENTO_FIRME, dallaPagina(async (m, s) => (Array.isArray(m.firme) ? D.salvaFirme(m.firme, s.pri) : { ok: true, firme: await D.firme(s.pri) })));
+  on(MSG.DOCUMENTO_RICORDI, dallaPagina(async (m, s) => {
+    if (Array.isArray(m.voci)) await D.ricorda(m.id, m.voci, s.pri);
+    return { ok: true, voci: await D.ricordi(s.pri) };
+  }));
+  // Le Preferenze mostrano tutto ciò che resta dei documenti aperti, e lo tolgono voce per voce.
+  on(MSG.DOCUMENTI_APERTI_STATO, async (msg, sender, origin) => {
+    if (!/^filo:\/\/preferences\//i.test(String(origin || ''))) return vietato;
+    const w = win(sender);
+    const pri = !!(w && w._filoIncognito);
+    const { cosa, id } = msg || {};
+    if (cosa === 'documento') await D.togli(id, { pri });
+    if (cosa === 'dato') await D.dimenticaRicordo(id, pri);
+    if (cosa === 'firma') await D.salvaFirme((await D.firme(pri)).filter((f) => f.id !== id), pri);
+    return {
+      ok: true, firme: await D.firme(pri), dati: await D.ricordi(pri),
+      documenti: (await D.elenco(pri)).map((f) => ({ id: f.id, nome: f.nome, percorso: f.percorso, modificato: !!f.modificato, url: D.urlDi(f.id) })),
+    };
+  });
   on(MSG.DOCUMENTO_APRI, dallaPagina(async (m, s) => {
     const lista = (Array.isArray(m.percorsi) ? m.percorsi : []).filter((p) => typeof p === 'string' && D.eDocumento(p));
     const r = await D.apriInSchede(lista, s.win);
