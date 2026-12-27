@@ -15,28 +15,6 @@
   const SPUNTE_FOTO = Object.entries(window.SN_VOCI_IMPOSTAZIONI.PAGINE.preferences.campi).filter(([, k]) => /^foto\./.test(k));
   const fotoAccesa = (s, k) => !(s.foto && s.foto[k.slice(5)] === false);
 
-  // La stima viene dal modello in uso adesso e da chi paga: si rifà a ogni cambio delle impostazioni, e vince l'ultima chiesta.
-  let stimaImmaginiN = 0;
-  async function stimaImmagini() {
-    const n = ++stimaImmaginiN;
-    const S = window.SN_STIMA_COSTO;
-    const A = window.SN_CONST.ACTIONS;
-    for (const [id, action, attesa] of [['creaImmaginiStima', A.IMAGE_GEN, ''], ['fotoDatiStima', A.PHOTO_DATA, '2-5 secondi']]) {
-      let s = null;
-      try {
-        const r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_FUNZIONE, action });
-        s = r && r.ok ? r.stima : null;
-      } catch (_) {}
-      if (n !== stimaImmaginiN) return;
-      const mese = S.alMese(s, S.IMMAGINI_AL_MESE);
-      const quando = (s && s.attesa) || attesa;
-      const testo = mese
-        ? `(${mese} con una al giorno${quando ? `, ognuna in ${quando}` : ''})`
-        : `(costo al mese —${s && s.breve ? `: ${s.breve}` : ''})`;
-      if ($(id).textContent !== testo) $(id).textContent = testo;
-    }
-  }
-
   function valoreDelCampo(k) {
     switch (k) {
       case 'foto.proponiDati': return $('fotoDati').checked;
