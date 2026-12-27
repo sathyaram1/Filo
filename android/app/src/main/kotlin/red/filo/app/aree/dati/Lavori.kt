@@ -318,55 +318,79 @@ internal class Lavori(private val servizi: Servizi, private val posti: Posti = P
     fun aggiungi() {
         val copia = letta ?: return
         val prima = _rimessa.value
-        lavora {
-            _rimessa.value = Rimessa.InCorso(Avanzamento("Aggiungo", 0f))
-            _rimessa.value = try {
+        lavora(rimesse) {
+            try {
+                aspettaIlTurnoPerRimettere()
                 val lavoro = coroutineContext
-                withContext(NonCancellable) { rimessa(copia, servizi.unisci(appoggio, lavoro) { _rimessa.value = Rimessa.InCorso(it) }) }
+                turno.withLock {
+                    withContext(NonCancellable) {
+                        val esito = aggiunta(copia, lavoro)
+                        riconta()
+                        _rimessa.value = esito
+                        finito(SCHERMATA_RIMETTI, esito is Rimessa.Fatta, if (esito is Rimessa.Fatta) "Dati rimessi" else "I dati non sono stati rimessi")
+                    }
+                }
             } catch (e: CancellationException) {
                 // Il file letto è ancora qui e nell'archivio non è entrato niente: si può ripartire da «Aggiungi».
                 _rimessa.value = prima
                 throw e
-            } catch (e: Exception) {
-                Rimessa.NonRiuscita(if (spazioFinito(e)) Rifiuto.SENZA_POSTO.frase else "Non sono riuscito ad aggiungere i dati. Sono come prima.")
             }
-            conta().join()
-            Avviso.seAltrove(servizi, if (_rimessa.value is Rimessa.Fatta) "Dati rimessi" else "I dati non sono stati rimessi", SCHERMATA_RIMETTI)
         }
     }
 
-    private suspend fun rimessa(copia: CopiaLetta, novita: Novita): Rimessa.Fatta {
+    private suspend fun aggiunta(copia: CopiaLetta, lavoro: CoroutineContext): Rimessa {
+        _rimessa.value = Rimessa.InCorso(Avanzamento("Aggiungo", 0f))
+        rimessaDaParte = null
+        val novita = try {
+            servizi.unisci(appoggio, lavoro) { _rimessa.value = Rimessa.InCorso(it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return Rimessa.NonRiuscita(if (spazioFinito(e)) Rifiuto.SENZA_POSTO.frase else "Non sono riuscito ad aggiungere i dati. Sono come prima.")
+        }
+        // I dati sono entrati: da qui un guasto può togliere «Annulla», non far dire che sono come prima.
+        letta = null
         val cambi = servizi.daRimettere(copia.impostazioni).cambi
+        val frase = fraseDellaRimessa(novita, cambi.size)
+        val evento = runCatching { annullabile(frase, cambi) }.onFailure { Log.w("Filo", "Rimessa senza Annulla", it) }.getOrNull()
+        if (evento == null) runCatching { servizi.filo.aggiungi(CosaNelFilo.Azione(frase)) }
+        return Rimessa.Fatta(frase, evento)
+    }
+
+    /** Mette le impostazioni e tiene ciò che serve a tornare indietro. → l'evento che porta «Annulla». */
+    private suspend fun annullabile(frase: String, cambi: List<Cambio>): Long {
         servizi.rimetti(cambi)
         val ricevuta = adesso().toString()
         tieniPerAnnullare(appoggio, posti.giornale) { scriviCambi(it, ricevuta, cambi) }
-        val frase = fraseDellaRimessa(novita, cambi.size)
         // Il giornale è uno: l'«Annulla» della rimessa di prima non saprebbe più cosa togliere.
         val prima = ricordi.getLong(RIMESSA, -1)
         if (prima >= 0) servizi.filo.aggiorna(prima, CosaNelFilo.Azione(ricordi.getString(FRASE_RIMESSA, null).orEmpty()))
         val evento = servizi.filo.aggiungi(CosaNelFilo.Azione(frase, Disfa(RIMETTI_DATI, ricevuta)))
         ricordi.edit(commit = true) { putLong(RIMESSA, evento.id); putString(FRASE_RIMESSA, frase) }
-        letta = null
-        return Rimessa.Fatta(frase, evento.id)
+        return evento.id
     }
 
     /** Vero solo se quella è l'ultima rimessa, e adesso è tolta. */
     suspend fun annullaRimessa(ricevuta: String): Boolean = withContext(Dispatchers.IO) {
-        val giornale = posti.giornale
-        if (alLavoro || !giornale.exists()) return@withContext false
-        val cambi = leggiCambi(giornale, ricevuta) ?: return@withContext false
-        servizi.togliRimesse(giornale)
-        servizi.disfa(cambi)
-        giornale.delete()
-        ricordi.edit(commit = true) { remove(RIMESSA) }
-        conta()
-        true
+        turno.withLock {
+            val giornale = posti.giornale
+            if (!giornale.exists()) return@withLock false
+            val cambi = leggiCambi(giornale, ricevuta) ?: return@withLock false
+            servizi.togliRimesse(giornale)
+            servizi.disfa(cambi)
+            giornale.delete()
+            ricordi.edit(commit = true) { remove(RIMESSA) }
+            conta()
+            true
+        }
     }
 
     /** Si ferma ciò che è in corso, e Filo riparte vuoto. */
-    suspend fun cancellaTutto() = withContext(NonCancellable) {
-        lavoro?.run { cancel(); join() }
-        Cancellazione.conferma(servizi, ultima.value?.takeIf { posti.suQuestoTelefono(it.dove) }?.nome)
+    suspend fun cancellaTutto() = withContext(NonCancellable + Dispatchers.IO) {
+        fermaSalvataggio()
+        fermaRimessa()
+        aspetta()
+        Cancellazione.conferma(servizi, leggiUltima()?.takeIf { posti.suQuestoTelefono(it.dove) && cE(it) }?.nome)
     }
 
     private fun eventoDellaCopia() = ricordi.getLong(EVENTO, -1)
