@@ -58,17 +58,28 @@ open class AttivitaPrincipale : ComponentActivity() {
         super.onCreate(savedInstanceState)
         servizi.permessi.collega(this)
         savedInstanceState?.getStringArrayList(PILA)?.let(servizi.navigazione::rimettiDaTesto)
+        // Android può aver chiuso la finestra e tenuto l'app: senza, il tasto casa ritroverebbe la schermata di ieri.
+        if (savedInstanceState == null && intent.hasCategory(Intent.CATEGORY_HOME)) servizi.navigazione.allaBase()
         // Girando il telefono, o riaprendo Filo dalle app recenti, Android ridà la richiesta di allora: è già stata esaudita.
         val nuova = savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
         if (nuova) intent.eventoDelFilo()?.let(servizi::apriIlFilo)
         setContent { AmbienteFilo(servizi.bozza, servizi.navigazione::apri, sfondo = null) { SchermataInCima(servizi) } }
     }
 
+    /** Se si rompe di nuovo il programma si chiude, e il prossimo avvio è di nuovo la riserva. */
+    private fun riprova() {
+        app.riserva.riprova()
+        app.parti()
+        recreate()
+    }
+
     /** Con Filo già davanti: il tasto casa, o il tocco su una notifica. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent.eventoDelFilo()?.let(servizi::apriIlFilo)
+        // Nella riserva il filo non si apre: ciò che si è rotto può essere lì.
+        if (elencoDiRiserva == null) intent.eventoDelFilo()?.let(servizi::apriIlFilo)
         if (!intent.hasCategory(Intent.CATEGORY_HOME)) return
+        elencoDiRiserva?.let { return it.inCima() }
         servizi.mettiDaParte()
         servizi.navigazione.allaBase()
     }
