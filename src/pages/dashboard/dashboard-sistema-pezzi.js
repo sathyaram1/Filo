@@ -21,6 +21,66 @@
     return opt;
   }
 
+  // Su e giù fra le voci che si vedono; un campo tiene le sue frecce.
+  function frecce(e, dove) {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    if (e.target && e.target.matches && e.target.matches('textarea, input:not([type="checkbox"])')) return;
+    const opzioni = [...dove.querySelectorAll('.sn-select-option:not([aria-disabled="true"]):not([hidden])')].filter((o) => o.offsetParent);
+    if (!opzioni.length) return;
+    e.preventDefault();
+    const f = document.activeElement;
+    const i = opzioni.indexOf(f && f.closest ? f.closest('.sn-select-option') : null);
+    opzioni[(i + (e.key === 'ArrowDown' ? 1 : -1) + opzioni.length) % opzioni.length].focus();
+  }
+
+  // Una voce del computer nella griglia: il disegno (l'ora, per l'orologio) e sotto il valore. `fa`: { apri, riquadro(punto),
+  // passa, frase(), conta(come), gesto(ev) } di chi la tiene.
+  function creaVoce(v, fa) {
+    const el = document.createElement('div');
+    el.className = 'dash-altro-app dash-sis-voce';
+    el.dataset.voce = v;
+    el.dataset.id = v;
+    el.tabIndex = 0;
+    el.setAttribute('role', 'button');
+    el.draggable = true;
+    el.hidden = true;
+    const icona = document.createElement('span');
+    icona.className = 'dash-sis-icona';
+    const testo = document.createElement('span');
+    testo.className = 'dash-sis-testo dash-altro-nome';
+    el.append(icona, testo);
+    if (fa.passa) el.addEventListener('pointerenter', fa.passa);
+    el.addEventListener('click', () => { fa.conta('clic'); fa.apri(el); });
+    el.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      fa.conta('tasto_destro');
+      fa.riquadro(el, { x: e.clientX, y: e.clientY });
+    });
+    el.addEventListener('keydown', (e) => {
+      const menu = e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10');
+      if (!menu && e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      fa.conta('tastiera');
+      if (menu) fa.riquadro(el);
+      else fa.apri(el);
+    });
+    // Trascinata in una chat, la voce porta la sua frase: «Batteria al 42%, in carica».
+    el.addEventListener('dragstart', (e) => {
+      const frase = fa.frase();
+      if (!frase || !e.dataTransfer) { e.preventDefault(); return; }
+      e.dataTransfer.setData('text/plain', frase);
+      e.dataTransfer.effectAllowed = 'copy';
+      global.SN_GESTI?.marca(e.dataTransfer, 'voce_sistema');
+    });
+    // Presa da una chat, la voce è trascinata in chat; lasciata dove nessuno la prende, un trascinamento a vuoto.
+    el.addEventListener('dragend', (e) => {
+      const ev = global.SN_GESTI && global.SN_GESTI.fine(e, 'voce_sistema');
+      if (ev) fa.gesto(ev);
+      else if (global.SN_GESTI) fa.conta('trascina_in_chat');
+    });
+    return { el, icona, testo, chiaveIcona: null };
+  }
+
   function inAttesa(opt, si) {
     if (!opt) return;
     opt.classList.toggle('dash-sis-occupato', si);
@@ -156,6 +216,8 @@
     if (a.cosa === 'volume' && a.uscita) return a.uscita === 'predefinita' ? 'Riporta sull\'uscita del computer' : `Riporta l'audio su «${a.uscita}»`;
     if (a.microfono) return `Rimetti il microfono «${a.microfono}»`;
     if (a.livello != null) return `Rimetti il volume ${global.SN_SISTEMA.alPercento(a.livello)}`;
+    if (a.modalita) return `Rimetti ${global.SN_BATTERIA.nomeModalita(a.modalita).toLowerCase()}`;
+    if (a.luminosita != null) return `Rimetti la luminosità al ${a.luminosita}%`;
     if (a.muto != null) return a.muto ? 'Rimetti muto' : 'Togli il muto';
     if (a.dimentica) return 'Dimentica il dispositivo';
     if (a.collega != null) return a.collega ? 'Ricollega' : 'Scollega';
@@ -164,19 +226,11 @@
 
   // Su e giù fra le righe di un'app della colonna, come nel riquadro; campi e cursori tengono le loro frecce.
   function frecceFraRighe(host) {
-    host.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-      if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
-      const opzioni = [...host.querySelectorAll('.sn-select-option:not([aria-disabled="true"]):not([hidden])')].filter((o) => o.offsetParent);
-      if (!opzioni.length) return;
-      e.preventDefault();
-      const i = opzioni.indexOf(document.activeElement.closest ? document.activeElement.closest('.sn-select-option') : null);
-      opzioni[(i + (e.key === 'ArrowDown' ? 1 : -1) + opzioni.length) % opzioni.length].focus();
-    });
+    host.addEventListener('keydown', (e) => frecce(e, host));
   }
 
   global.SN_DASH_SIS_PEZZI = {
-    init, NON_RISPOSTO, creaOpzione, inAttesa, rigaAttesa, mostraErrore, posiziona, conMenu,
+    init, NON_RISPOSTO, creaVoce, creaOpzione, frecce, inAttesa, rigaAttesa, mostraErrore, posiziona, conMenu,
     nomeDi, iconaDispositivo, radioAccesa, etichettaRadioWifi, fraseAnnulla, frecceFraRighe,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

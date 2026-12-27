@@ -18,9 +18,9 @@
   // comando che la disfa: il tasto destro della riga li offre (src/pages/dashboard/dashboard-sistema.js).
   function segnaSistema(riga, a) {
     const tipo = a && String(a.type || '').toUpperCase();
-    if (!riga || !['VOLUME', 'BLUETOOTH', 'WIFI'].includes(tipo)) return;
+    if (!riga || !['VOLUME', 'BLUETOOTH', 'WIFI', 'BATTERIA'].includes(tipo)) return;
     const o = a._output || {};
-    const cosa = tipo === 'VOLUME' ? 'volume' : tipo === 'WIFI' ? 'wifi' : 'bluetooth';
+    const cosa = tipo.toLowerCase();
     let annulla = null;
     if (o.ok !== false && !o.gia && !Array.isArray(o.elenco) && !Array.isArray(o.nuovi)) {
       // #2396 — un abbinamento si disfa dimenticando il dispositivo.
@@ -28,6 +28,10 @@
       // #2406 — un programma, un'uscita o il microfono: il ritorno lo sa chi ha fatto il cambio (audioComandi.js).
       else if (cosa === 'volume' && o.annulla) annulla = { cosa, ...o.annulla };
       else if (cosa === 'volume' && typeof o.prima === 'number' && o.prima !== o.volume) annulla = { cosa, livello: o.prima };
+      else if (cosa === 'batteria') {
+        const campo = o.letto ? '' : o.modalita ? 'modalita' : o.luminosita != null ? 'luminosita' : '';
+        annulla = campo && o.prima && o.prima !== o[campo] ? { cosa, [campo]: o.prima } : null;
+      }
       else if (typeof o.acceso === 'boolean') annulla = { cosa, acceso: !o.acceso };
       else if (cosa === 'bluetooth' && o.dispositivo && typeof o.collegato === 'boolean') annulla = { cosa, dispositivo: o.dispositivo, collega: !o.collegato };
     }

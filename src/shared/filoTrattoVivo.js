@@ -467,7 +467,7 @@
   }
 
   // Il nome scelto da altri in un'azione o in un avviso (`nomiDi`, SN_FILO_ACCADUTI): come lo chiama chi lo legge.
-  // Volume, Bluetooth e Wi-Fi hanno la fonte dei loro esiti: SN_SISTEMA.fonteNomi.
+  // Volume, batteria, Bluetooth e Wi-Fi hanno la fonte dei loro esiti: SN_SISTEMA.fonteNomi.
   const FONTE_DEI_NOMI = {
     scaricati: 'dai nomi dei file scaricati', pagine: 'dalle pagine visitate', etichette: 'dalle pagine visitate',
     timer: 'dai nomi di timer e sveglie',

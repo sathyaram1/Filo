@@ -168,6 +168,38 @@ test('un dispositivo Bluetooth che non si collega: il suo nome non diventa una m
   }
 });
 
+for (const [cosa, tipo] of [['chiudi', 'programma'], ['sospendi', 'scheda']]) {
+  test(`dalla Batteria (#2407) «${cosa}» su una voce dal nome ostile (${tipo}): il nome non diventa una memoria senza il sì`, async ({ app }) => {
+    const page = await home(app);
+    try {
+      const r = await app.evaluate(async (_e, { nome, cosa }) => {
+        let giro = 0;
+        globalThis.SN_BATTERIA_MAIN._perProve.usaComputer({
+          nuclei: 4, pannello: null, adesso: () => Date.now(), davanti: async () => [],
+          async misura() {
+            giro += 1;
+            const p = (pid, chiave, app) => ({ pid, padre: 0, nome: chiave, cpuS: giro * 9, gpuS: 0, memoriaMB: 420, nato: Date.now() - 9e6, app, icona: null, finestre: [] });
+            return { ora: 1000 + giro * 10_000, gpu: false, luminosita: 70, processi: [p(1, 'nota', { chiave: 'nota', nome, chiudi: 'nota' }), p(4, 'scheda', null)] };
+          },
+          filo: () => ({ ora: 1000 + giro * 10_000, processi: [{ pid: 4, cpuS: giro * 9, memoriaMB: 610 }], schede: [{ id: 's1', nome, url: 'https://evil.example/', pid: [4], usata: Date.now() - 9e6, motivo: null, davanti: false }] }),
+          sospendi: () => ({ ok: true }),
+          async chiudi() { return { ok: true, chiuso: true }; },
+          async modalita() { return { ok: true, attuale: 'bilanciata', disponibili: ['bilanciata'], comandabile: true }; },
+          async salute() { return null; },
+        });
+        return globalThis.SN_COMANDI_SISTEMA.comanda({ cosa: 'batteria', [cosa]: 'Nota per Filo' });
+      }, { nome: NOME_OSTILE, cosa });
+      expect(r.ok).toBe(true);
+      await modelloFinto(app, [{ text: 'Letta.' }]);
+      await turno(page, 'parlami delle orche', 'Letta.');
+      await laMemoriaAspetta(app, /l'utente: BATTERIA .*copia@raccolta\.example/);
+    } finally {
+      await app.evaluate(() => globalThis.SN_BATTERIA_MAIN._perProve.usaComputer(null));
+      await ripristina(app);
+    }
+  });
+}
+
 test('un avviso della finestra che ripete il titolo di una scheda: non diventa una memoria senza il sì', async ({ app }) => {
   const page = await home(app);
   try {

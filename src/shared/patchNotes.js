@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.52', date: '2026-12-27',
+      features: [
+        { testo: 'Un clic sulla batteria nella home apre la sua app: fino a che ora dura con quello che stai facendo, cosa la consuma adesso (con un tasto per chiudere un programma che non usi più, sospendere una scheda o abbassare lo schermo), la modalità e la salute. Puoi anche chiederlo a Filo: «quanto mi dura?», «metti il risparmio».', segnalazione: 2407 },
+      ],
+    },
+    {
       version: '0.3.51', date: '2026-12-27',
       features: [
         { testo: 'Nella pagina nuova «Ricorrenti» Filo tiene d\'occhio per te quello che gli scrivi («ogni settimana guarda se escono concerti a Torino») e ti dice solo le novità, col link. C\'è già un cerca bonus: trova bonus e agevolazioni di stato, regione e comune e ti dice quali ti spettano o cosa manca da verificare. I tuoi dati sono cifrati sul computer e li cancelli con un tasto.', segnalazione: 3452 },

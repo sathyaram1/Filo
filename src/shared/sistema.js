@@ -252,6 +252,8 @@
     else if (b.inCarica) righe.push(`Batteria: ${b.livello}%, in carica.`);
     else if (b.collegata) righe.push(`Batteria: ${b.livello}%, collegata alla corrente (non in carica).`);
     else righe.push(`Batteria: ${b.livello}%, non collegata alla corrente.`);
+    // #2407 — quanto dura, stimato dal main: «quanto mi dura?» si risponde da qui, senza un'azione.
+    if (b && stato && typeof stato.batteriaDurata === 'string' && stato.batteriaDurata) righe.push(`Durata: ${stato.batteriaDurata}.`);
     const r = s.rete;
     if (!r) righe.push('Rete: il sistema non lo dice.');
     else if (!r.online) righe.push('Rete: OFFLINE, il computer non è collegato a nessuna rete.');
@@ -295,7 +297,8 @@
     const o = out && typeof out === 'object' ? out : {};
     const di = (l) => (Array.isArray(l) ? l.map((x) => x && (x.alModello || x.nome)) : []);
     const audio = o.audio || {};
-    return [...di(o.elenco), ...di(o.nuovi), ...di(o.nuove), ...di(audio.uscite), ...di(audio.ingressi), ...di(audio.programmi),
+    const consuma = o.consumi && Array.isArray(o.consumi.righe) ? o.consumi.righe.filter((x) => x && (x.tipo === 'programma' || x.tipo === 'scheda')) : [];
+    return [...di(o.elenco), ...di(o.nuovi), ...di(o.nuove), ...di(audio.uscite), ...di(audio.ingressi), ...di(audio.programmi), ...di(consuma),
       ...(Array.isArray(o.candidati) ? o.candidati : []), ...(Array.isArray(o.trovati) ? o.trovati : [])]
       .filter((n) => typeof n === 'string' && n.trim());
   }
@@ -330,6 +333,7 @@
   // Da dove vengono quei nomi, come lo dicono le uscite; null per un'azione che non è del computer.
   const FONTI_NOMI = Object.freeze({
     VOLUME: 'dai nomi di chi suona e delle uscite audio', BLUETOOTH: 'dai nomi di reti e dispositivi', WIFI: 'dai nomi di reti e dispositivi',
+    BATTERIA: 'dai nomi di programmi e schede',
   });
   const fonteNomi = (tipo) => FONTI_NOMI[String(tipo || '').toUpperCase()] || null;
 

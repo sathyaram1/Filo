@@ -125,18 +125,19 @@ test('un comando di volume, Bluetooth o Wi-Fi scritto nel registro dichiara i no
   assert.deepEqual(TV.rendiEventi([azione('VOLUME', { livello: 30 }), azione('WIFI', { acceso: false }, { eseguita: false, errore: 'Il Wi-Fi è spento.' }), azione('TIMER', { nome: 'Pasta' })], { rif: ts }).daFuori, []);
 });
 
-test('gli esiti di VOLUME, BLUETOOTH e WIFI che elencano nomi scelti da altri: testo di sconosciuti, e la stessa regola per l\'autonomia', () => {
+test('gli esiti di VOLUME, BLUETOOTH, WIFI e BATTERIA che elencano nomi scelti da altri: testo di sconosciuti, e la stessa regola per l\'autonomia', () => {
   const AL = globalThis.SN_ACTION_LEVELS;
   const casi = [
     { type: 'BLUETOOTH', _output: { ok: true, cosa: 'bluetooth', elenco: [{ nome: `Cuffie ${CODICE}`, collegato: true }] } },
     { type: 'WIFI', _output: { ok: true, cosa: 'wifi', elenco: [{ nome: `Casa ${CODICE}`, attiva: true }] } },
     { type: 'BLUETOOTH', _output: { ok: false, cosa: 'bluetooth', errore: 'ambiguo', candidati: [`Cuffie ${CODICE}`, 'Cuffie 2'] } },
+    { type: 'BATTERIA', _output: { ok: true, cosa: 'batteria', letto: true, consumi: { righe: [{ tipo: 'scheda', nome: `Posta ${CODICE}`, percento: 20 }] } } },
     // #2406 — il titolo di una scheda che suona lo scrive il sito: nell'elenco, e quando il nome detto ne trova un altro.
     { type: 'VOLUME', _output: { ok: true, cosa: 'volume', audio: { uscite: [], ingressi: [], programmi: [{ nome: `Radio ${CODICE}` }] } } },
     { type: 'VOLUME', _output: { ok: true, cosa: 'volume', programma: `Radio ${CODICE}`, muto: true, trovati: [`Radio ${CODICE}`] } },
   ];
   for (const a of casi) {
-    const fonte = a.type === 'VOLUME' ? 'dai nomi di chi suona e delle uscite audio' : 'dai nomi di reti e dispositivi';
+    const fonte = { VOLUME: 'dai nomi di chi suona e delle uscite audio', BATTERIA: 'dai nomi di programmi e schede' }[a.type] || 'dai nomi di reti e dispositivi';
     const ctx = X.contestoDaAzioni([a]);
     assert.equal(ctx.nonFidato, true, a.type);
     assert.ok(ctx.esterni.some((e) => e.fonte === fonte&& e.testo.includes('482913')), a.type);

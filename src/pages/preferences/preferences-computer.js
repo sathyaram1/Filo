@@ -1,4 +1,4 @@
-// Preferenze → Filo e il computer: aggiornamenti, schermo, altre applicazioni, nomi dei file scaricati, Bluetooth.
+// Preferenze → Filo e il computer: aggiornamenti, schermo, altre applicazioni, nomi dei file scaricati, Bluetooth, batteria.
 // Gli aiuti (`$`, `persist`) li passa preferences.js.
 (function () {
   'use strict';
@@ -31,6 +31,7 @@
       case 'bluetoothSondaggio': return sondaggioBluetooth($('bluetoothSondaggio').value);
       case 'bluetoothSondaggioFuori': return sondaggioBluetooth($('bluetoothSondaggioFuori').value);
       case 'bluetoothAccesi': return sceltaAccesi($('bluetoothAccesi').value);
+      case 'batteriaSuggerimenti': return $('batteriaSuggerimenti').checked;
       default: return undefined;
     }
   }
@@ -47,6 +48,7 @@
       case 'bluetoothSondaggio': return sondaggioBluetooth(s.bluetoothSondaggio);
       case 'bluetoothSondaggioFuori': return sondaggioBluetooth(s.bluetoothSondaggioFuori);
       case 'bluetoothAccesi': return sceltaAccesi(s.bluetoothAccesi);
+      case 'batteriaSuggerimenti': return s.batteriaSuggerimenti !== false;
       default: return undefined;
     }
   }
@@ -64,6 +66,7 @@
     if (vuole('bluetoothSondaggio')) $('bluetoothSondaggio').value = sondaggioBluetooth(settings.bluetoothSondaggio);
     if (vuole('bluetoothSondaggioFuori')) $('bluetoothSondaggioFuori').value = sondaggioBluetooth(settings.bluetoothSondaggioFuori);
     if (vuole('bluetoothAccesi')) $('bluetoothAccesi').value = sceltaAccesi(settings.bluetoothAccesi);
+    if (vuole('batteriaSuggerimenti')) $('batteriaSuggerimenti').checked = settings.batteriaSuggerimenti !== false;
   }
 
   function preparaTendine() {
@@ -82,6 +85,7 @@
     $('bluetoothSondaggio').addEventListener('change', persist);
     $('bluetoothSondaggioFuori').addEventListener('change', persist);
     $('bluetoothAccesi').addEventListener('change', persist);
+    $('batteriaSuggerimenti').addEventListener('change', persist);
     $('aggiornamentiInstalla').addEventListener('change', persist);
     $('aggiornamentiOgniOre').addEventListener('change', persist);
   }

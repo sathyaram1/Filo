@@ -495,6 +495,14 @@
     },
     BLUETOOTH: (a) => rigaRadio(a, 'Bluetooth'),
     WIFI: (a) => rigaRadio(a, 'Wi-Fi'),
+    BATTERIA: (a) => {
+      const o = a._output || {};
+      if (o.modalita && !o.letto) return { text: `${o.gia ? 'Già in modalità' : 'Modalità'} ${globalThis.SN_BATTERIA.nomeModalita(o.modalita).toLowerCase()}` };
+      if (o.luminosita != null && !o.letto) return { text: `Luminosità dello schermo${o.gia ? ' già' : ''} al ${o.luminosita}%` };
+      if (o.programma) return aPezzi([o.chiuso ? 'Chiuso · ' : o.sfondo ? 'Resta acceso in sottofondo · ' : 'Chiesto di chiudersi · ', suo(o.programma)]);
+      if (o.sospesa) return aPezzi(['Scheda sospesa · ', suo(o.scheda)]);
+      return { text: 'Letti durata e consumi' };
+    },
     BLOCCA_PC: () => ({ text: 'Computer bloccato' }),
     PROGRAMMA_PREDEFINITO: () => ({ text: 'Aperte le App predefinite di Windows' }),
     REGISTRA_SCHERMO: (a) => (a && a.ferma === true ? { text: 'Registrazione fermata' } : { text: 'Registrazione dello schermo avviata' }),
@@ -699,7 +707,7 @@
     CANCELLA_PAGINE: 'Pagine non cancellate', SVUOTA_CACHE: 'Cache non svuotata', ZOOM_PAGINA: 'Zoom non cambiato', TRADUCI_PAGINA: 'Traduzione non cambiata',
     EVENTO_CALENDARIO: 'Evento non proposto', ONBOARDING: 'Accoglienza non aggiornata',
     VOLUME: 'Volume non cambiato', BLUETOOTH: 'Bluetooth non cambiato', WIFI: 'Wi-Fi non cambiato',
-    ORDINA_DESKTOP: 'Icone del desktop non spostate', BLOCCA_PC: 'Computer non bloccato',
+    BATTERIA: 'Batteria: niente di cambiato', ORDINA_DESKTOP: 'Icone del desktop non spostate', BLOCCA_PC: 'Computer non bloccato',
     PROGRAMMA_PREDEFINITO: 'Scelta del programma non aperta',
     REGISTRA_SCHERMO: 'Registrazione non avviata',
     ESEGUI_COMANDO: 'Comando non eseguito', CANCELLA_MEMORIA: 'Memoria non cancellata',
@@ -983,7 +991,7 @@
   // #874 — un comando del sistema fermato da un permesso che manca: il tasto apre il posto delle impostazioni.
   function permessoDaConcedere(a) {
     const o = a && a._output;
-    return ['VOLUME', 'BLUETOOTH', 'WIFI', 'VEDI_SCHERMO', 'ORDINA_DESKTOP'].some((t) => isType(a, t)) && a._executed === false
+    return ['VOLUME', 'BLUETOOTH', 'WIFI', 'BATTERIA', 'VEDI_SCHERMO', 'ORDINA_DESKTOP'].some((t) => isType(a, t)) && a._executed === false
       && !!o && typeof o.apri === 'string' && !!o.apri;
   }
   // #845 — le pagine salvate che la risposta nomina.

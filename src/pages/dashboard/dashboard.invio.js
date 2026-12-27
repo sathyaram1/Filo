@@ -19,11 +19,21 @@ async function riscattaDallaChat(testo) {
 }
 
 // `daModello`: il testo viene da un suggerimento della home, non dalle dita dell'utente (#810).
-// `soloTesto`: parte solo `text`, e la bozza nella barra (testo, allegati, citazione) resta dov'è.
-async function submitMessage(text, { daModello = false, soloTesto = false } = {}) {
+// `soloTesto`: parte solo `text`, e la bozza nella barra (testo, allegati, citazione) resta dov'è. `daFuori`: quel
+// testo porta un nome scelto da altri.
+async function submitMessage(text, { daModello = false, soloTesto = false, daFuori = false } = {}) {
   if ((!text && pendingImages.length === 0 && pendingFiles.length === 0 && !riferimenti.length && (soloTesto || !Rispondi.commenti())) || sending) return;
-  const c = soloTesto && text ? composizione(text) : prendiComposizione(text);
+  const c = soloTesto && text ? composizione(text, { daFuori }) :prendiComposizione(text);
   await inviaComposto(c, { daModello });
+}
+// Una domanda nata da un'app della colonna (#2407): mentre Filo risponde aspetta nel campo, se è vuoto.
+function chiediDallaColonna(testo, { daFuori = false } = {}) {
+  if (!sending) { submitMessage(testo, { soloTesto: true, daFuori }); return; }
+  if (inputEl.value.trim()) { try { self.SN_POPUP?.showToast?.('Filo sta rispondendo: chiediglielo appena finisce.'); } catch (_) {} return; }
+  inputEl.value = testo;
+  inputEl.dispatchEvent(new Event('input'));
+  if (daFuori) { testoDaFuori = true; ricordaDaFuori(testo); }
+  inputEl.focus();
 }
 // Quello che parte col messaggio, preso dalla barra che si svuota. `scritto`, `file` e `percorsi` servono a
 // rimetterlo nella barra com'era (un seguito che non parte, #1296).
