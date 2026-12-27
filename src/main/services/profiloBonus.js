@@ -31,7 +31,7 @@ let stato = null;
 // Un file che c'è e non si legge (il portachiavi che per un momento non risponde) non è un profilo vuoto: non si ricorda,
 // così la lettura dopo riprova, e finché dura niente ci scrive sopra. Lo toglie solo l'utente, con `cancella`.
 let chiuso = false;
-const ILLEGGIBILE = 'i dati del cerca bonus adesso non si leggono: il portachiavi del computer non risponde. Riprova fra poco, o cancellali per ricominciare';
+const ILLEGGIBILE = 'adesso non riesco a leggere i dati che mi hai dato. Non li ho persi: riprova fra poco, o cancellali per ricominciare';
 function leggi() {
   if (stato) return stato;
   chiuso = false;
