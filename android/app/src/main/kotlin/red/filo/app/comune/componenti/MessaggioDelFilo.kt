@@ -80,10 +80,11 @@ fun MessaggioDelFilo(
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(Tema.raggio))
             .premibile(
-                if (gruppo?.soloQui == true) menu?.copy(cosa = null) else menu,
+                if (gruppo?.soloQui == true) menuIntero?.copy(cosa = null) else menuIntero,
                 when {
                     gruppo?.schermata != null -> ({ ambiente.naviga(gruppo.schermata, gruppo.riferimento) })
                     gruppo != null || tagliato -> ({ aperto = !aperto })
+                    tocco != null -> ({ alSeguito?.invoke(tocco) })
                     else -> alTocco
                 },
             )
