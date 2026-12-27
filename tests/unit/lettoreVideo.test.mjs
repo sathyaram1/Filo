@@ -32,7 +32,7 @@ test('il punto di un video si ricorda senza il suo nome, in incognito mai, e can
   assert.equal(letto().length, 1);
   Lettore.dimentica({ indirizzi: [visto.url] });
   assert.deepEqual(letto(), []);
-  rmSync(dir, { recursive: true, force: true });
+  togliCartella(dir);
 });
 
 test('dalla chat, muovere il video non chiede niente; lasciare un file nei Download costa come un\'azione', () => {
