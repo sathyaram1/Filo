@@ -130,19 +130,39 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
     val scritto by servizi.bozza.contenuto.collectAsState()
     val pila by navigazione.pila.collectAsState()
     val filo = remember { servizi.aree.schermate.find { it.nome == Navigazione.FILO } }
-    val lato = when (pila.last().schermata) { Navigazione.TUTTE_LE_APP -> 1; Navigazione.FILO -> -1; else -> 0 }
+    val cima = pila.last()
+    val lato = when (cima.schermata) { Navigazione.TUTTE_LE_APP -> 1; Navigazione.FILO -> -1; else -> 0 }
     val slitta = rememberSlitta(lato, filo != null) { meta ->
         when (meta) { 1 -> navigazione.apri(Navigazione.TUTTE_LE_APP); -1 -> navigazione.apri(Navigazione.FILO); else -> navigazione.indietro() }
     }
-    // Nel filo si risponde leggendo: i risultati lo coprono solo quando c'è qualcosa da mandare. Un argomento che non si può
-    // usare resta nella barra dopo l'invio, e coprirebbe la risposta.
-    val stati by servizi.bozza.stati.collectAsState()
-    val cerca = scritto.testo.isNotBlank() || scritto.allegati.any { stati[it.chi]?.siUsa != false } || scrive && lato == 0
+    // Mentre sale il filo resta sul punto che mostrava, anche se la navigazione è già alla casa.
+    val puntoDelFilo = remember { arrayOf(cima.argomento) }
+    if (lato == -1) puntoDelFilo[0] = cima.argomento else if (slitta.chiusa) puntoDelFilo[0] = null
+    // Tiene dov'era arrivato a leggere chi lo copre coi risultati. Chiuso, o portato altrove, riparte da capo.
+    val letture = rememberSaveableStateHolder()
+    val lettura = if (lato == -1 || slitta.filoInVista) "${puntoDelFilo[0]}" else null
+    val letturaDiPrima = remember { arrayOf<String?>(null) }
+    LaunchedEffect(lettura) {
+        letturaDiPrima[0]?.takeIf { it != lettura }?.let(letture::removeState)
+        letturaDiPrima[0] = lettura
+    }
+    // Nel filo si risponde leggendo: i risultati lo coprono solo quando c'è scritto qualcosa.
+    val cerca = scritto.testo.isNotBlank() || scritto.allegati.isNotEmpty() && lato >= 0 || scrive && lato == 0
 
     // Il tasto casa toglie la tastiera anche se in casa si è già. L'elenco che si chiude perché si è toccata la barra, no.
     val tasti by navigazione.mosse.collectAsState()
+    val tastiDiPrima = remember { intArrayOf(tasti) }
     val perScrivere = remember { booleanArrayOf(false) }
-    LaunchedEffect(tasti) { if (perScrivere[0]) perScrivere[0] = false else if (lato >= 0) gestoreFuoco.clearFocus() }
+    LaunchedEffect(tasti) {
+        if (perScrivere[0]) perScrivere[0] = false
+        else if (lato >= 0) gestoreFuoco.clearFocus()
+        else if (tasti != tastiDiPrima[0]) {
+            // Chi scrive e chiede il filo, anche quello che ha già davanti, lo vuole vedere: i risultati lo coprirebbero.
+            gestoreFuoco.clearFocus()
+            if (servizi.bozza.contenuto.value.testo.isNotBlank()) servizi.mettiDaParte()
+        }
+        tastiDiPrima[0] = tasti
+    }
     // Chi va all'elenco con una parola scritta a metà ha cambiato strada: i risultati lo coprirebbero.
     LaunchedEffect(lato) { if (lato == 1) servizi.mettiDaParte() }
     // Mandata una domanda si va al filo, e i risultati che toglierebbero la tastiera non ci sono già più.
