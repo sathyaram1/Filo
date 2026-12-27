@@ -50,7 +50,7 @@ class ManiSulTelefonoTest {
         val fine = SystemClock.uptimeMillis() + millis
         while (!vero()) {
             if (SystemClock.uptimeMillis() > fine) {
-                val davanti = runCatching { dita.rootInActiveWindow?.let { r -> "${r.packageName}: ${testi(r)}" } }.getOrNull()
+                val davanti = runCatching { dita.windows.map { f -> "${f.title} ${Rect().also(f::getBoundsInScreen)}: ${f.root?.let(::testi)}" } }.getOrNull()
                 val diario = shell("logcat -d -t 400").lines().filter { "AndroidRuntime" in it || "ServizioMani" in it || "StrisciaSopra" in it }.takeLast(12)
                 fail("mai successo: $cosa | stato: ${Mani.collegato.value?.stato?.value} | passi: ${Mani.collegato.value?.passi?.value} | davanti: $davanti | $diario".replace("\n", " ¶ "))
             }
