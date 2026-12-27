@@ -14,7 +14,7 @@ import red.filo.app.comune.DocumentoPdf
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.LimitiDelModello
 import red.filo.app.comune.contratti.StatoArgomento
-import red.filo.app.comune.pulito
+import red.filo.app.comune.pesoInFrase
 
 /** Un file che non si può prendere: [stato] è ciò che si legge sotto il suo nome. */
 internal class NonPreso(val stato: StatoArgomento) : Exception(stato.frase)
