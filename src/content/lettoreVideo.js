@@ -507,7 +507,7 @@
       }
       if (id === 'velocita') return L.VELOCITA.map((x) => scelta(scritta(x), Math.abs(x - s.velocita) < 0.001, () => cambia({ velocita: x })));
       if (id === 'fotogramma') {
-        return [voce('Modifica la foto', conFoto((f) => op('modifica-foto', { dataUrl: png(f), t: f.t }))), voce('Salva nei Download', conFoto((f) => salvaFoto(f))), voce('Trascrivi', conFoto(trascriviFoto))];
+        return [voce('Modifica la foto', conFoto(modificaFoto)), voce('Salva nei Download', conFoto((f) => salvaFoto(f))), voce('Trascrivi', conFoto(trascriviFoto))];
       }
       if (id === 'pezzo') {
         const secondi = completo() ? s.pezzo.a - s.pezzo.da : PEZZO_INTORNO_S * 2;
