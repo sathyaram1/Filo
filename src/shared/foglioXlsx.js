@@ -79,7 +79,7 @@
 
   async function leggiScritte(zip, nome) {
     const out = [];
-    for await (const b of Z().aBlocchi(zip.pezzi(nome), 'si>')) {
+    for await (const b of Z().aBlocchi(zip.pezzi(nome), 'si')) {
       const re = /<si\b[^>]*?(?:\/>|>([\s\S]*?)<\/si>)/g;
       const x = senzaPrefisso(b);
       for (let m = re.exec(x); m; m = re.exec(x)) out.push(m[1] ? testoRicco(m[1]) : '');
