@@ -104,6 +104,13 @@ internal class Indirizzo private constructor(val url: HttpUrl) {
             return prova.getSpans(0, prova.length, URLSpan::class.java).any { prova.getSpanEnd(it) == prova.length }
         }
 
+        /** Con le regole dei browser: quelle vecchie di `java.net.IDN` non conoscono la «ß», e «faceßook» resterebbe una sigla senza avviso. */
+        private fun nelleSueLettere(host: String): String {
+            val esito = IDNA.Info()
+            val letto = IDNA.getUTS46Instance(IDNA.NONTRANSITIONAL_TO_UNICODE).nameToUnicode(host, StringBuilder(), esito)
+            return if (esito.hasErrors()) host else "$letto"
+        }
+
         private fun comprato(url: HttpUrl): String = runCatching { url.topPrivateDomain() }.getOrNull() ?: url.host
 
         /**
