@@ -36,6 +36,8 @@ class FiloNellArchivio(
         if (tabella.leggi(evento.id) == null) tabella.aggiungi(evento.cosa.riga(evento.id, evento.quando))
     }
 
+    override suspend fun conArgomento(chi: String): List<Evento> = tabella.domandeCon(comeSta(chi)).map { it.evento() }.filter { it.haArgomento(chi) }
+
     override suspend fun annulla(id: Long): EsitoAnnulla = unoAllaVolta.withLock {
         annulla(tabella.leggi(id)?.evento()?.cosa, azioni()) { aggiorna(id, it) }
     }
