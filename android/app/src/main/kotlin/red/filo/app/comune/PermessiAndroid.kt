@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.Process
+import android.os.SystemClock
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -79,7 +80,11 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
                 val muto = giaChiesto && !spiega && finestra?.attivita?.shouldShowRequestPermissionRationale(nome) == false
                 if (!dato(permesso) && muto) apri(listOf(paginaDiFilo()), "Apri Autorizzazioni e accendi ciò che serve")
             } else {
+                val inizio = SystemClock.elapsedRealtime()
                 apri(pagine(permesso), permesso.guida)
+                // Dopo qualche no Android rifiuta il ruolo da sé, senza mostrare la domanda: nessuno risponde così in fretta.
+                val muto = permesso == Permesso.CASA && SystemClock.elapsedRealtime() - inizio < RISPOSTA_DI_UN_DITO
+                if (muto && !dato(permesso)) apri(listOf(Intent(Settings.ACTION_HOME_SETTINGS)), permesso.guida)
             }
             chiesti.edit { putBoolean(permesso.name, true) }
             // Anche se era già acceso da prima: senza il permesso non deve restare.
@@ -177,6 +182,8 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
     }
 
     private companion object {
+        const val RISPOSTA_DI_UN_DITO = 600L
+
         // RoleManager.ROLE_HOME e ROLE_ASSISTANT, che prima dell'API 29 non ci sono.
         const val CASA = "android.app.role.HOME"
         const val ASSISTENTE = "android.app.role.ASSISTANT"

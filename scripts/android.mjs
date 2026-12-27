@@ -15,6 +15,7 @@ import {
 import {
   PER_SISTEMA, aperti, cercati, copiaDa, descrittori, giroDiScarico, haIlModulo, mancanti, nelDeposito, nomeDi, previsti, senzaDebug, senzaDoppi, versa,
 } from './lib/android-deposito.mjs';
+import { provaRiavvio } from './lib/android-riavvio.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PROGETTO = join(ROOT, CARTELLA);
@@ -366,13 +367,19 @@ const COMANDI = {
     const adb = join(qui.sdk, 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb');
     if (!existsSync(adb)) throw new Fermo(`Manca adb in ${qui.sdk}. Prima lancia: npm run android:prepara`);
     // adb lascia acceso un server suo: nato nella cartella del lavoro, la terrebbe occupata anche dopo.
-    const no = senzaTelefono(leggiTelefoni((await lancia(adb, ['devices'], { cwd: qui.sdk })).uscita));
+    const devices = (await lancia(adb, ['devices'], { cwd: qui.sdk })).uscita;
+    const no = senzaTelefono(leggiTelefoni(devices));
     if (no) throw new Fermo(no);
     const foto = join(PROGETTO, 'app', 'build', 'outputs', 'connected_android_test_additional_output');
     rmSync(foto, { recursive: true, force: true });
     await offline(qui, versioni, ['connectedDebugAndroidTest', '--rerun', ...args]);
     const png = fileSotto(foto).filter((f) => f.endsWith('.png'));
     console.log(png.length ? `✓ Screenshot: ${png.map((f) => join(foto, f)).join(', ')}` : '✓ Prove verdi, ma nessuno screenshot è tornato dal telefono.');
+    const collegati = [...String(devices).matchAll(/^(\S+)\tdevice\s*$/gm)].map((m) => m[1]);
+    // Chi sceglie quali prove correre non aspetta un riavvio; a un telefono vero non si mette un PIN.
+    if (args.length || collegati.length !== 1 || !collegati[0].startsWith('emulator-')) return;
+    const apk = join(PROGETTO, 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk');
+    await provaRiavvio({ adb: (a) => lancia(adb, a, { cwd: qui.sdk }), apk, pausa }).catch((e) => { throw new Fermo(e.message); });
   },
 };
 

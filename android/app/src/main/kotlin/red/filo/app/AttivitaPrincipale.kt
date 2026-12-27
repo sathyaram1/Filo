@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -19,8 +20,11 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
+import red.filo.app.aree.diventarecasa.ElencoDiRiserva
+import red.filo.app.aree.diventarecasa.mostraLaRiserva
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.componenti.AmbienteFilo
@@ -30,21 +34,38 @@ import red.filo.app.comune.mettiDaParte
 
 /** L'unica finestra dell'app: mostra la schermata in cima alla pila, di qualunque area sia. */
 class AttivitaPrincipale : ComponentActivity() {
-    private val servizi get() = (application as FiloApp).servizi
+    private val app get() = application as FiloApp
+    private val servizi get() = app.servizi
+    private var elencoDiRiserva: ElencoDiRiserva? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Senza, le icone della barra di stato non seguono il tema chiaro.
         enableEdgeToEdge()
+        if (app.riserva.accesa) {
+            super.onCreate(null)
+            elencoDiRiserva = mostraLaRiserva(::riprova)
+            return
+        }
         super.onCreate(savedInstanceState)
         servizi.permessi.collega(this)
         savedInstanceState?.getStringArrayList(PILA)?.let(servizi.navigazione::rimettiDaTesto)
+        // Android può aver chiuso la finestra e tenuto l'app: senza, il tasto casa ritroverebbe la schermata di ieri.
+        if (savedInstanceState == null && intent.hasCategory(Intent.CATEGORY_HOME)) servizi.navigazione.allaBase()
         setContent { AmbienteFilo(servizi.bozza, servizi.navigazione::apri, sfondo = null) { SchermataInCima(servizi) } }
+    }
+
+    /** Se si rompe di nuovo il programma si chiude, e il prossimo avvio è di nuovo la riserva. */
+    private fun riprova() {
+        app.riserva.riprova()
+        app.parti()
+        recreate()
     }
 
     /** Il tasto casa, premuto con Filo già davanti. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (!intent.hasCategory(Intent.CATEGORY_HOME)) return
+        elencoDiRiserva?.let { return it.inCima() }
         servizi.mettiDaParte()
         servizi.navigazione.allaBase()
     }
@@ -55,12 +76,13 @@ class AttivitaPrincipale : ComponentActivity() {
      */
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations && servizi.aree.risultati == null) servizi.mettiDaParte()
+        if (elencoDiRiserva != null || isChangingConfigurations) return
+        if (servizi.aree.risultati == null) servizi.mettiDaParte()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putStringArrayList(PILA, servizi.navigazione.inTesto())
+        if (elencoDiRiserva == null) outState.putStringArrayList(PILA, servizi.navigazione.inTesto())
     }
 
     private companion object {
@@ -87,15 +109,15 @@ private fun SchermataInCima(servizi: Servizi) {
             }
         }
         // La casa la porta la sua area: finché non c'è, il nome dell'app.
-        posto.schermata == Navigazione.CASA -> SchermataIniziale()
+        posto.schermata == Navigazione.CASA -> SchermataIniziale { servizi.navigazione.apri(Navigazione.PAGINA_DI_FILO) }
         // Una schermata che non esiste più, in una pila ricordata da una versione di prima.
         else -> LaunchedEffect(posto) { servizi.navigazione.allaBase() }
     }
 }
 
 @Composable
-private fun SchermataIniziale() {
-    Box(Modifier.fillMaxSize().background(Tema.sfondo), contentAlignment = Alignment.Center) {
+private fun SchermataIniziale(alPremutoLungo: () -> Unit) {
+    Box(Modifier.fillMaxSize().background(Tema.sfondo).pointerInput(Unit) { detectTapGestures(onLongPress = { alPremutoLungo() }) }, contentAlignment = Alignment.Center) {
         BasicText(stringResource(R.string.nome_app), style = Tema.testo.copy(fontSize = 40.sp))
     }
 }

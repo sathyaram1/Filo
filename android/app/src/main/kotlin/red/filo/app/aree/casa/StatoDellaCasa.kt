@@ -23,6 +23,7 @@ import red.filo.app.comune.contratti.EsitoAnnulla
 import red.filo.app.comune.contratti.EsitoApertura
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.PassoDiAvvio
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.Proposta
 import red.filo.app.comune.contratti.RIMETTI
@@ -44,7 +45,7 @@ class StatoDellaCasa(
 
     fun avvia() {
         val schermo = object : BroadcastReceiver() {
-            override fun onReceive(contesto: Context, intent: Intent) = if (intent.action == Intent.ACTION_SCREEN_OFF) schermoSpento() else quattro.siAccende()
+            override fun onReceive(contesto: Context, intent: Intent) = if (intent.action == Intent.ACTION_SCREEN_OFF) quattro.schermoSpento() else quattro.siAccende()
         }
         val quando = IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) }
         ContextCompat.registerReceiver(servizi.contesto, schermo, quando, ContextCompat.RECEIVER_NOT_EXPORTED)
@@ -59,15 +60,16 @@ class StatoDellaCasa(
         }
     }
 
-    fun schermoSpento() {
-        servizi.navigazione.allaBase()
-        quattro.schermoSpento()
-    }
+    private var vedevaLUso: Boolean? = null
 
     fun comparsa() {
         quattro.casaComparsa()
         riga.riguarda()
         usoDaChiedere.value = daChiedere()
+        // Il permesso si dà anche dal primo avvio e dalla pagina di Filo: la scelta dopo deve già tenerne conto.
+        val vede = uso.siVede
+        if (vede && vedevaLUso == false) servizi.ambito.launch { quattro.prepara() }
+        vedevaLUso = vede
     }
 
     fun apri(app: AppInstallata) = when (servizi.app.apri(app)) {
@@ -135,10 +137,11 @@ class StatoDellaCasa(
 
     fun haSchermata(nome: String) = servizi.aree.schermate.any { it.nome == nome }
 
-    private fun daChiedere() = servizi.permessi.stato(Permesso.USO_DELLE_APP) == StatoPermesso.MAI_CHIESTO
+    private val loChiedeUnAltra by lazy { servizi.aree.vociDiPagina.any { it.passo?.quale == PassoDiAvvio.Quale.USO_DELLE_APP } }
+    private fun daChiedere() = !loChiedeUnAltra && servizi.permessi.stato(Permesso.USO_DELLE_APP) == StatoPermesso.MAI_CHIESTO
     private val usoDaChiedere = MutableStateFlow(true)
 
-    /** Il passo del primo avvio che riguarda la casa. */
+    /** Il passo del primo avvio che riguarda la casa, se nessuna voce della pagina di Filo lo porta già: due volte la stessa richiesta è insistenza. */
     val passoUso = object : FonteDiProposte {
         override val proposte = usoDaChiedere.map { serve -> if (serve && daChiedere()) listOf(PASSO) else emptyList() }
     }

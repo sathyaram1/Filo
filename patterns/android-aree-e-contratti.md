@@ -31,6 +31,16 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 - Due nomi uguali fra fonti, azioni, schermate o impostazioni fermano l'app alla
   prima prova, invece di coprirsi.
 - Un'area nuova è una cartella e una riga nell'elenco.
+- **La pagina di Filo** si apre con `Navigazione.PAGINA_DI_FILO`: la casa lo fa con la
+  pressione lunga su un punto vuoto. Se una voce porta in una pagina di Android, `prima`
+  dice cosa toccare lì. Uso delle app, notifiche e persone hanno già la loro voce, che
+  sta in `diventarecasa`; un'area che si rompe perde solo le sue voci.
+- **Un passo del primo avvio** è una voce con `passo`: testo, quando è fatto, conferma.
+  L'ordine lo decide `PassoDiAvvio.Quale`, e la riga ne mostra uno per volta. Chi disegna
+  la riga scrive il rifiuto fra le scelte (`Dove.RIGA`, `RIFIUTATA`, la `chiave` della
+  proposta in `cosa`): è da lì che un passo non torna. Un'area che lo propone da sé, con
+  una `Proposta` col suo `passo`, tace se una voce lo porta già: la casa fa così con l'uso
+  delle app.
 - Una schermata sta da sé fra le barre di Android e sopra la tastiera. Con
   `finoAiBordi` disegna anche sotto, e fa posto lei a ciò che si tocca.
 
@@ -75,8 +85,6 @@ Le cose che non si vedono dal codice:
 - **Dopo una domanda il filo lo apre chi l'ha mandata**: chi porta `domande` non naviga.
 - **Una schermata che lascia vedere lo sfondo** lo dice con `sfondoDelTelefono`: i colori
   del testo li sceglie la chiarezza della foto, non il tema.
-- **Un passo del primo avvio è una `Proposta` col suo `passo`**: la riga li mette in ordine
-  da quello, e uno mandato via torna una volta sola, dopo una settimana.
 - **`impostazioni.scrivi` dà il valore rimasto.** Un numero oltre i limiti si ferma al
   limite: se è diverso da quello chiesto, va detto all'utente.
 - **Dimenticare una parola vuole la sua origine.** Annullare quella del modello non toglie
@@ -121,7 +129,9 @@ Chi accende un componente dipende da una cosa sola:
 
 - **tasto casa, ascolto e assistente li accende la richiesta del loro permesso**, e li
   rispegne dopo un no. L'area non li tocca: un tasto casa acceso senza il sì fa ripetere
-  ad Android la domanda a ogni pressione;
+  ad Android la domanda a ogni pressione. Fa eccezione `diventarecasa`, che spegne il tasto
+  casa per restituire il telefono alla casa di prima: Android non lascia dare il ruolo ad
+  altri;
 - **«Condividi», testo selezionato e link li accende la loro area**, con
   `servizi.componenti.accendi(...)`, quando sa fare la sua parte.
 
@@ -148,7 +158,15 @@ git). Le fa anche `android:test`. Una vista è una funzione con `@PreviewTest` e
 Si aprono una per una: il comando è rosso se una vista non si disegna, non se è brutta.
 
 Una cosa che dipende da Android vero (un permesso, il tasto casa, un gesto) ha anche la
-sua prova in `app/src/androidTest/`: in routine si compila soltanto, e si dichiara.
+sua prova in `app/src/androidTest/`: in routine qui si compila soltanto, e gira su un
+telefono finto in GitHub, dal ramo (`gh workflow run android.yml --ref <ramo>`).
+
+## Quando Filo si rompe
+
+Due chiusure improvvise in un minuto e al terzo avvio c'è un elenco di app
+(`aree/diventarecasa/Riserva.kt`). Lì `servizi` non si tocca, e `avvia` delle aree non
+parte. Un'area che lancia un errore da `avvia` o da una lista (`schermate`, `fonti`…)
+porta a quell'elenco: un errore che si può prevedere si gestisce dentro l'area.
 
 ## Le librerie, e perché queste
 
