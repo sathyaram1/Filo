@@ -1,6 +1,6 @@
 // Pagina Sicurezza, la cronologia degli appunti (#256): la porta che c'è sempre, mentre il menu «Incolla» vive solo in
-// un campo di testo. L'interruttore lo salva security.js con le altre impostazioni; qui la lista e chi la pota.
-// Prove: tests/clipboard-history-*.spec.mjs, tests/appunti-interruttore-e-nascoste.spec.mjs.
+// un campo di testo. L'interruttore lo salva security.js; qui la lista, chi la pota e cosa ci entra (#2557).
+// Prove: tests/clipboard-history-*.spec.mjs, tests/appunti-interruttore-e-nascoste.spec.mjs, tests/appunti-altri-programmi.spec.mjs.
 
 (function () {
   'use strict';
