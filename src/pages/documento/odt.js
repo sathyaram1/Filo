@@ -345,7 +345,7 @@
       const l = figlio(m && pagine.get(attr(m, 'style:page-layout-name')), 'page-layout-properties');
       const a = (n) => mis(attr(l, n));
       const tutti = a('fo:margin');
-      const altezza = (q) => { const s = figlio(l && l.parentNode, q); const hp = figlio(s, 'header-footer-properties'); return figlio(m, q === 'header-style' ? 'header' : 'footer') ? (mis(attr(hp, 'fo:min-height')) || mis(attr(hp, 'svg:height')) || 14) + (figlio(hp, 'zz') ? 0 : 0) : 0; };
+      const altezza = (q) => { const s = figlio(l && l.parentNode, q); const hp = figlio(s, 'header-footer-properties'); return figlio(m, q === 'header-style' ? 'header' : 'footer') ? (mis(attr(hp, 'fo:min-height')) || mis(attr(hp, 'svg:height')) || 14) : 0; };
       const su = a('fo:margin-top') ?? tutti ?? 56.7;
       const giuM = a('fo:margin-bottom') ?? tutti ?? 56.7;
       const co = colonne || figlio(l, 'columns');
