@@ -13,7 +13,7 @@ require('node:module')._load = ((vero) => function carica(nome, ...resto) {
 })(require('node:module')._load);
 const O = require('../../src/main/services/originaliFile.js');
 
-const nuovo = (testo) => { const p = join(mkdtempSync(join(tmpdir(), 'filo-file-')), 'config.php'); writeFileSync(p, testo); return p; };
+const nuovo = (testo) => { const p = join(cartellaTemporanea('filo-file-'), 'config.php'); writeFileSync(p, testo); return p; };
 async function scrivi(p, testo, opz) { const r = await O.primaDiScrivere(p, Buffer.from(testo), opz); writeFileSync(p, testo); return r; }
 const MIN = 60000;
 
