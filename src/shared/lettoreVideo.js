@@ -16,6 +16,11 @@
   const eVideo = (nome) => ESTENSIONI.includes(estensione(nome));
   const daProvare = (nome) => eVideo(nome) && !DEL_BROWSER.includes(estensione(nome));
 
+  // Durante un trascinamento il nome non si legge: vale il tipo.
+  function inArrivo(dt) {
+    try { return Array.from((dt && dt.items) || []).some((it) => it && it.kind === 'file' && /^video\//i.test(it.type)); } catch (_) { return false; }
+  }
+
   const num = (v, min, max) => {
     const n = Number(v);
     return v !== null && v !== '' && typeof v !== 'boolean' && Number.isFinite(n) && n >= min && n <= max ? n : null;
