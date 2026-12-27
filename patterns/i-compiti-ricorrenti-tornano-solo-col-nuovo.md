@@ -24,5 +24,8 @@ gira dopo gli altri, nei giorni della sua cadenza, con un tetto di spesa suo.
   coprono: tutto l'elenco dei bonus, perché anche l'ente dice dove vive. Chi scrive un
   compito a parole manda al cerca bonus chi chiede bonus. Nel filo, nei contatori e in chat solo quanti sono. L'errore di una chiamata
   `riservata` porta solo il numero: il testo di un rifiuto può ripetere la richiesta.
+- **Un file che c'è e non si legge non è vuoto**: non si riscrive, il giro non parte e
+  la pagina lo dice. Lo toglie solo «Cancella i miei dati».
 - **Niente promesse che non partono.** Prossima corsa e «riparte da solo» solo con la
-  riflessione accesa; dalla chat si chiede un sì solo per ciò che riuscirebbe.
+  riflessione accesa; dalla chat si chiede un sì solo per ciò che riuscirebbe e
+  cambierebbe qualcosa.
