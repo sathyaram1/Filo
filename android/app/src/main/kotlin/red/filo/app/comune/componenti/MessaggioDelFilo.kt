@@ -149,12 +149,16 @@ fun MessaggioDelFilo(
     }
 }
 
+/** Una parola che si tocca. Il respiro attorno esce nel margine: a destra finisce dove finisce «Annullata». */
 @Composable
-private fun ComandoAnnulla(testo: String, modifier: Modifier, alTocco: () -> Unit) = Box(
-    modifier.clip(RoundedCornerShape(Tema.raggio)).premibile(alTocco = alTocco)
-        .defaultMinSize(Tema.polpastrello, Tema.polpastrello).padding(horizontal = 8.dp),
-    contentAlignment = Alignment.CenterStart,
+private fun Parola(testo: String, modifier: Modifier = Modifier, dove: Alignment = Alignment.Center, alTocco: () -> Unit) = Box(
+    modifier.offset(x = 8.dp).clip(RoundedCornerShape(Tema.raggio)).premibile(alTocco = alTocco)
+        .defaultMinSize(Tema.polpastrello, Tema.polpastrello).padding(8.dp),
+    contentAlignment = dove,
 ) { BasicText(testo, style = Tema.testoComando) }
+
+/** Quante lettere stanno accanto alla frase senza ridurla a una colonna stretta: oltre, o coi caratteri ingranditi, la parola va sotto. */
+private const val LETTERE_ACCANTO = 12
 
 private val RESPIRO = 12.dp
 private const val CARATTERI_GRANDI = 1.5f
