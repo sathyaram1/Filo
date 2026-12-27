@@ -184,8 +184,8 @@
       if (ok.proponiDati) {
         const dati = leggibili(s, st);
         if (dati.length) out.push({ id: 'dati', chiave: 'proponiDati', nome: nomeCopri(dati), stato: conCoperture(s, dati), vede: true });
-        // La ricerca in anticipo non si mostra: la proposta arriva quando c'è qualcosa da coprire.
-        else if (st.misure && st.misure.scritte && !st.cercato && (st.anticipo === false || st.chiesta)) {
+        // La ricerca in anticipo non si mostra: la proposta arriva quando c'è qualcosa da coprire, o se non è riuscita.
+        else if (st.misure && st.misure.scritte && !st.cercato && (st.anticipo === false || st.chiesta || st.mancata)) {
           out.push({ id: 'cerca', chiave: 'proponiDati', nome: st.cerca ? 'Cerco i dati…' : 'Cerca dati da coprire', attesa: st.cerca, titolo: 'La foto va a un modello, che la legge e dice dove sono nomi, indirizzi e numeri', fa: () => cerca(s, true) });
         }
       }
