@@ -52,7 +52,12 @@ private fun primePagine(pdf: DocumentoPdf): List<Pair<Map<String, Any>, Map<Stri
 private class Scritto(private val massimo: Int) {
     private val sb = StringBuilder()
     val pieno get() = sb.length >= massimo
-    fun metti(testo: String) { sb.append(testo) }
+
+    /** Falso quando non ce ne stanno più. */
+    fun metti(testo: String): Boolean {
+        for (c in testo) if (pieno) return false else sb.append(if (c < ' ') ' ' else c)
+        return true
+    }
     fun spazio() { if (sb.isNotEmpty() && !sb.last().isWhitespace()) sb.append(' ') }
     fun aCapo() { if (sb.isNotEmpty() && sb.last() != '\n') sb.append('\n') }
     fun testo() = sb.toString().take(massimo)
