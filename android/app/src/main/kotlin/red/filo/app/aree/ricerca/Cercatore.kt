@@ -116,8 +116,8 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
 
     private fun cambiato(c: Bozza.Contenuto) {
         // Un risultato lasciato sulla barra è l'argomento della domanda; le lettere servivano solo a trovarlo.
-        val trovato = righe.value.esito?.takeIf { it.testo == c.testo }?.risultati.orEmpty().filter { it.legame != Legame.NELLA_FRASE }
-        if (c.testo.isNotBlank() && c.allegati.any { a -> trovato.any { it.voce.comeArgomento == a } }) return bozza.scrivi("")
+        val trovati = if (c.testo.isBlank() || c.allegati.isEmpty()) emptyList() else tabella.pronto.value?.motore?.cerca(c.testo)?.risultati.orEmpty()
+        if (trovati.any { it.legame != Legame.NELLA_FRASE && it.voce.comeArgomento in c.allegati }) return bozza.scrivi("")
         if (c.testo.isBlank()) {
             tornata = null
             // Cancellate le lettere che non trovavano niente, la ricerca è finita così.
