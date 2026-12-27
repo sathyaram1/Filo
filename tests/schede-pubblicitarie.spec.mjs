@@ -530,8 +530,8 @@ test('senza più nessuna pagina su cui avvisare, il file travestito non scende e
   await sito.chiudi();
 });
 
-test('il file chiesto da una pubblicità non resta da nessuna parte',async ({ app, shell, openTab, testServer, avvisi }) => {
-  await modello(app, 'pubblicita', { ritardo: 800 });
+test('il file chiesto da una pubblicità non resta da nessuna parte', async ({ app, shell, openTab, testServer, avvisi }) => {
+  await modello(app, 'pubblicita', { fermo: true });
   const sito = await sitoDelFile(() => true);
   const page = await openTab(testServer.html(PULSANTE(sito.url), { pubblico: true }));
   await page.click('#b');
