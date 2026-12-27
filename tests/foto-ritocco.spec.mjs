@@ -156,9 +156,9 @@ test('privacy: la foto di un documento va a un modello da sola solo con «Tutto 
     const x = c.getContext('2d');
     x.fillStyle = '#f4f2ea'; x.fillRect(0, 0, 1200, 900);
     x.fillStyle = '#222'; x.font = '26px sans-serif';
-    for (let i = 0; i < 18; i++) x.fillText('Verbale di consegna, il sottoscritto dichiara di aver ricevuto', 80, 80 + i * 44);
+    for (let i = 0; i < 18; i++) x.fillText(`Verbale di ${di}, il sottoscritto dichiara di aver ricevuto`, 80, 80 + i * 44);
     return c.toDataURL('image/png').split(',')[1];
-  });
+  }, di);
   const dir = cartella();
   const apri = async (livello) => {
     await livelloPrivacy(app, livello);
