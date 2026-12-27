@@ -26,7 +26,7 @@ for (const [est, tipo] of Object.entries(MODI)) {
   test(`r6 la copia di un .${est} ha il nome del formato che contiene`, async ({ app }) => {
     const v = voci(docx(['Lettera di prova']));
     v['[Content_Types].xml'] = Buffer.from(String(v['[Content_Types].xml']).replace(TIPO, tipo));
-    const page = await apri(app, `lettera.${est}`, docx.zip ? docx.zip(v) : zipSemplice(v));
+    const page = await apri(app, `lettera.${est}`, zipSemplice(v));
     await page.locator('button[aria-label="Manda"]').click();
     await page.getByRole('button', { name: 'Salva una copia' }).click();
     const dove = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
