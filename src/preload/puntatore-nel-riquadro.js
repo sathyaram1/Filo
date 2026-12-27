@@ -16,7 +16,7 @@ module.exports = function puntatoreNelRiquadro({ invia, sveglio }) {
     if (dentro) invia({ type: 'combinazioni_stato', puntatore: true });
   };
   const esce = (e) => {
-    if (sveglio() || e.relatedTarget || !qui.dentro) return;
+    if (sveglio() || !e.isTrusted || e.relatedTarget || !qui.dentro) return;
     qui.dentro = false;
     invia({ type: 'combinazioni_stato', puntatore: false });
   };
