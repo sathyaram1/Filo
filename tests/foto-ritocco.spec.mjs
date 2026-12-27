@@ -289,7 +289,7 @@ test('Editor: la foto incollata si segna e si ritaglia sul posto; Ctrl+Z annulla
 
   await ed.locator('#doc').click({ position: { x: 5, y: 5 } });
   await ed.keyboard.press('Control+End');
-  await ed.keyboard.type(' Fine.');
+  await ed.keyboard.insertText(' Fine.');
   const tagliata = await largo();
   await premi(app, 'Z', ['control']);
   await expect(ed.locator('#doc')).not.toContainText('Fine.');
