@@ -58,7 +58,7 @@ test('dalle Preferenze l\'immagine diventa una copia e il token la nomina; da un
   assert.ok(existsSync(fileDi(r.rif)));
 });
 
-test('la pulizia all\'avvio lascia l\'immagine finché il token la nomina, poi la toglie', async () => {
+test('la pulizia all\'avvio lascia l\'immagine finché la nominano il token, il carosello o un cambio da annullare', async () => {
   const rif = settings.themeTokens['home.sfondo'];
   await new Promise((ok) => setTimeout(ok, Copie.GRAZIA_MS + 50));
   await Copie.pulisci();
