@@ -360,13 +360,21 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
         listOf(errori, noti, provenienze).forEach { it.remove(chi) }
     }
 
-    /** Nella barra, fra le cose lasciate a metà, nel filo o in una frase che aspetta. */
+    /** Nella barra, nel filo, in una frase che aspetta, o fra ciò che un'area qualunque ha messo da parte. */
     private suspend fun serve(chi: String): Boolean {
         val nome = copia(chi).name
-        return (bozza.contenuto.value.allegati + bozza.tolti.value).any { it.chi == chi } ||
-            contesto.getSharedPreferences("bozza", Context.MODE_PRIVATE).all.values.any { nome in it.toString() } ||
+        return (bozza.contenuto.value.allegati + bozza.tolti.value).any { it.chi == chi } || qualcunoRicorda(nome) ||
             servizi.filo.conArgomento(chi).isNotEmpty() || servizi.archivio.frasi().quanteCon(nome) > 0
     }
+
+    /**
+     * Le frasi lasciate a metà le ricorda ogni area nelle sue preferenze: si guardano tutte, senza un elenco delle aree che
+     * resterebbe indietro. Il nome di una copia è un codice suo, e altrove non può esserci per caso.
+     */
+    private fun qualcunoRicorda(nome: String): Boolean =
+        File(contesto.filesDir.parentFile, "shared_prefs").list().orEmpty().filter { it.endsWith(".xml") }.any { file ->
+            contesto.getSharedPreferences(file.removeSuffix(".xml"), Context.MODE_PRIVATE).all.values.any { nome in it.toString() }
+        }
 
     /** Ciò che è rimasto da un'altra volta: una copia a metà, o una che nessuno nomina più. */
     private suspend fun pulisci() {
