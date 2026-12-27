@@ -487,7 +487,8 @@
       if (!dentro(q, rettangolo())) scegli(q);
       const cella = datiCella(q.k, q.j);
       const nodo = (cellaDi(e.target)) || cornice;
-      d.suMenu(e, { tipo: n ? 'riga' : 'cella', k: q.k, j: q.j, r: rigaVera(q.k), cella, elemento: nodo });
+      const r = cornice.getBoundingClientRect();
+      d.suMenu(dalTasto ? { clientX: r.left + 12, clientY: Math.min(r.bottom, host.getBoundingClientRect().bottom - 20) } : e, { tipo: n ? 'riga' : 'cella', k: q.k, j: q.j, r: rigaVera(q.k), cella, elemento: nodo });
     });
     const datiRiga = (k) => { const b = blocchi.get(Math.floor(k / BLOCCO)); return b && b.righe ? b.righe[k % BLOCCO] : null; };
     const rigaVera = (k) => { const x = datiRiga(k); return x ? x.r : -1; };
