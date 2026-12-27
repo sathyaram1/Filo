@@ -95,7 +95,9 @@ open class AttivitaPrincipale : ComponentActivity() {
         if (servizi.aree.risultati == null) servizi.mettiDaParte()
     }
 
+    /** Un avviso porta a un punto del filo, o a una schermata. */
     private fun apriDaUnAvviso(intent: Intent) {
+        intent.eventoDelFilo()?.let { return servizi.apriIlFilo(it) }
         val schermata = intent.getStringExtra(SCHERMATA) ?: return
         if (servizi.navigazione.pila.value.last().schermata != schermata) servizi.navigazione.apri(schermata, DA_UN_AVVISO)
     }
