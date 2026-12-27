@@ -39,7 +39,7 @@ internal fun peso(allegato: Allegato, limiti: LimitiDelModello): Peso = when (al
         val tutte = allegato.pagine
         val lette = tutte?.let { (allegato.a ?: it) - (allegato.da ?: 1) + 1 } ?: 1
         val parte = if (tutte == null) byte else byte * lette / tutte
-        if (allegato.tipo == PDF) Peso(lette, parte, lette * TOKEN_PER_PAGINA) else Peso(byte = parte, token = tokenDi(parte))
+        if (allegato.tipo == PDF) Peso(lette, parte, Token(lette * TOKEN_PER_PAGINA)) else Peso(byte = parte, token = tokenDi(parte))
     }
 }
 
