@@ -218,7 +218,7 @@ private fun esadecimale(testo: String): ByteArray {
 /** Da byte a lettere, e quanto sono larghi (1 = il corpo). */
 private class Carattere(pdf: DocumentoPdf, voci: Map<String, Any>) {
     private val composto = (pdf.leggi(voci["Subtype"]) as? Nome)?.nome == "Type0"
-    private val tradotte = (pdf.leggi(voci["ToUnicode"]) as? Flusso)?.let { f -> runCatching { traduzioni(String(pdf.sciolto(f), Charsets.ISO_8859_1)) }.getOrNull() }.orEmpty()
+    private val tradotte = (pdf.leggi(voci["ToUnicode"]) as? Flusso)?.let { f -> runCatching { traduzioni(pdf.sciolto(f), pdf.freno) }.getOrNull() }.orEmpty()
     private val scritte: Array<String?>? = if (composto) null else alfabeto(pdf, voci)
     private val larghezze = HashMap<Int, Double>()
     private val senza: Double
