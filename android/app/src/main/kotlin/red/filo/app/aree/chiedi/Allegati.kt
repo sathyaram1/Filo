@@ -3,8 +3,11 @@ package red.filo.app.aree.chiedi
 import java.io.File
 import java.util.Locale
 import org.json.JSONObject
+import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.PezzoDiDomanda
 import red.filo.app.comune.contratti.Preparata
+import red.filo.app.comune.contratti.chi
 import red.filo.app.comune.contratti.senzaChiavi
 
 /** Una domanda che non può partire così com'è. [frase] la legge l'utente. */
