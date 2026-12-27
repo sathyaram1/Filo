@@ -35,6 +35,7 @@ test('finish: un unit rosso già corretto su main arriva a chiedere la fusione s
     const base = r.git('merge-base', 'claude/vecchio', 'main').slice(0, 8);
     const mainOra = r.git('rev-parse', 'main').slice(0, 8);
     const v = finish(r);
+    assert.equal(corse(), 1, `gli unit interi girano una volta sola, sul ramo:\n${v.out}`);
     assert.match(v.out, /Controlli di logica rossi sul ramo da solo, ma sul risultato della fusione con main [0-9a-f]{8}, che è ciò che arriva su main, sono verdi: non sono del ramo, proseguo\./, v.out);
     assert.ok(v.out.includes(`Il ramo parte da main ${base}, più vecchio`), `la base del ramo, dove il rosso c'è ancora, si nomina:\n${v.out}`);
     assert.ok(v.out.includes(`su main da solo si usa ${mainOra}, non la base del ramo`), v.out);
