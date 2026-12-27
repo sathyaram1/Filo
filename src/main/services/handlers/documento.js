@@ -21,8 +21,8 @@ module.exports = function registra(on, ctx) {
   on(MSG.DOCUMENTO_SALVA, dallaPagina(async (m, s) => {
     const r = await D.salvaStato(m.id, m.stato, s);
     if (r.ok && !m.soloPunto) {
-      for (const w of require('electron').BrowserWindow.getAllWindows()) {
-        for (const t of (w._filoTabs && !!w._filoIncognito === s.pri ? w._filoTabs.tabs : [])) {
+      for (const w of require('electron').BrowserWindow.getAllWindows().filter((x) => x._filoTabs)) {
+        for (const t of (!!w._filoIncognito === s.pri ? w._filoTabs.tabs : [])) {
           const wc = t.view && t.view.webContents;
           if (wc && wc !== s.wc && !wc.isDestroyed() && D.idDi(t.url) === m.id) wc.send('filo:broadcast', { type: MSG.DOCUMENTO_CAMBIATO, id: m.id });
         }
