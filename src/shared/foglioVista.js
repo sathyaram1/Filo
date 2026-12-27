@@ -415,7 +415,7 @@
         }
       }
       o.somma = Number(o.somma.toPrecision(15));
-      o.media = o.numeri ? o.somma / o.numeri : NaN;
+      o.media = o.numeri ? Number((o.somma / o.numeri).toPrecision(15)) : NaN;
       o.decimali = decimali;
       return o;
     }
