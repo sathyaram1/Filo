@@ -127,7 +127,7 @@ internal fun RigaArgomento(allegato: Allegato, modifier: Modifier = Modifier, st
     ) {
         if (allegato is Allegato.Immagine && !rotto) Anteprima(allegato)
         Column(if (aDestra) Modifier.weight(1f, fill = false) else Modifier.weight(1f), horizontalAlignment = if (aDestra) Alignment.End else Alignment.Start) {
-            NomeAccorciato(allegato.nomeBreve, allegato.quanto, Tema.testoTenue.copy(color = if (rotto) Tema.coloreTenue else Tema.coloreTesto))
+            NomeAccorciato(allegato, Tema.testoTenue.copy(color = if (rotto) Tema.coloreTenue else Tema.coloreTesto))
             if (sotto != null) {
                 BasicText(sotto, style = Tema.testoTenue.copy(color = if (rotto || stato?.tipo == StatoArgomento.Tipo.NON_CI_STA) Tema.accento else Tema.coloreTenue, textAlign = if (aDestra) TextAlign.End else TextAlign.Start))
             }
