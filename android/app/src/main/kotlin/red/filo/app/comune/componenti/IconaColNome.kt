@@ -51,6 +51,7 @@ fun IconaColNome(nome: String, icona: Painter?, modifier: Modifier = Modifier, m
             // Coi caratteri ingranditi in una riga sola resterebbero tre lettere.
             maxLines = if (LocalDensity.current.fontScale > 1.2f) 2 else 1,
             overflow = TextOverflow.Ellipsis,
+            onTextLayout = { tagliato = it.hasVisualOverflow },
         )
     }
 }
