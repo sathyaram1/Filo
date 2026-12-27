@@ -8,7 +8,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { IMMAGINE_IN_LINEA: IN_LINEA } = require('./services/storiaAiuto');
 require('../shared/tipiImmagine.js');
-require('../shared/lettoreAudio.js');
+require('../shared/lettoreVideo.js');
 
 const CASA = /^filo:\/\/(newtab|dashboard)\b/i;
 
