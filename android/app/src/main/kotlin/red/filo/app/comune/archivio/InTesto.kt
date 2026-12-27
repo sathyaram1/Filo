@@ -54,6 +54,7 @@ internal fun aperturaDaTesto(testo: String): Apertura = JSONObject(testo).let {
     when (val tipo = it.getString("tipo")) {
         "app" -> Apertura.App(it.getString("pacchetto"), it.getString("attivita"))
         "intento" -> Apertura.Intento(it.getString("uri"))
+        "scorciatoia" -> Apertura.Scorciatoia(it.getString("pacchetto"), it.getString("id"))
         "schermata" -> Apertura.Schermata(it.getString("nome"), it.testo("argomento"))
         else -> error("Apertura di un tipo sconosciuto: $tipo")
     }
