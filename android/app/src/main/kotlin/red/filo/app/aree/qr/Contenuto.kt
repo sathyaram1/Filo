@@ -97,7 +97,8 @@ private fun daZxing(testo: String): Contenuto? = when (val r = ResultParser.pars
     is EmailAddressParsedResult -> r.tos.pieni().firstOrNull()?.takeIf { Regex("[^\\s@,;?&]+@[^\\s@,;?&]+").matches(it) }?.let { Contenuto.Posta(it, r.subject?.ifBlank { null }, r.body?.ifBlank { null }) }
     is CalendarParsedResult -> r.startTimestamp.takeIf { it > 0 }?.let { Contenuto.Impegno(r.summary?.ifBlank { null }, it, r.endTimestamp.takeIf { f -> f > it }, r.isStartAllDay, r.location?.ifBlank { null }, r.description?.ifBlank { null }) }
     is GeoParsedResult -> Contenuto.Luogo(r.latitude, r.longitude, Regex("(?:^|&)q=([^&]+)").find(r.query.orEmpty())?.groupValues?.get(1)?.replace('+', ' '))
-    is URIParsedResult -> Indirizzo.leggi(r.uri)?.let(::webODiUnApp)
+    // A ciò che è scritto senza schema la libreria mette http davanti: qui si legge com'era.
+    is URIParsedResult -> Indirizzo.leggi(if (r.uri in testo) r.uri else r.uri.removePrefix("http://"))?.let(::webODiUnApp)
     else -> null
 }
 
