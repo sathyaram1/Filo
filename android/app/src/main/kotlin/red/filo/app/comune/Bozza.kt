@@ -52,7 +52,6 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
 
     /** Chi ha appena messo qui una cosa sta per chiedere qualcosa su di lei. */
     val vuoleLaTastiera: StateFlow<Boolean> = _vuoleLaTastiera.asStateFlow()
->>>>>>> cfd36e950a849af1339e3a742141de4c24a37239
 
     fun scrivi(testo: String) = _contenuto.update { it.copy(testo = testo) }
 
