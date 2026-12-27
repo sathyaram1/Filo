@@ -132,12 +132,12 @@
       let della = null;
       let giro = 0;
 
-      const { piano, prove } = global.SN_FOGLIO_VISTA;
+      const { conFrase, filtroDi } = global.SN_FOGLIO_VISTA;
       const passano = () => {
         const f = campo.value.trim();
         if (!f) return valori;
-        const modi = prove(f);
-        return valori.filter((x) => { const t = piano(x.t); return modi.some((p) => p(t)); });
+        const contiene = conFrase(f);
+        return valori.filter((x) => contiene(x.t));
       };
       function disegna() {
         const voci = passano();
