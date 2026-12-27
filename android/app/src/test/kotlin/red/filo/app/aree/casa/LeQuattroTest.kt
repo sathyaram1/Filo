@@ -90,8 +90,10 @@ class LeQuattroTest {
         quattro.casaComparsa()
         assertEquals("in carica, senza dormire", DiMattina.toSet(), adesso.toSet())
 
+        quattro.prepara()
         ora = alle(15, 16)
         quattro.casaComparsa()
+        quattro.prepara()
         ora = alle(15, 18, 45)
         quattro.casaComparsa()
         assertEquals("nemmeno tre ore, e sempre sveglio", DiMattina.toSet(), adesso.toSet())
