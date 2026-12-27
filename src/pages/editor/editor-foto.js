@@ -324,8 +324,13 @@
       e.preventDefault();
       e.stopPropagation();
     }, true);
+    FR.annullaCon((verso) => !(sess && sess.ritaglio()) && annulla(verso));
     // La foto se ne va dal documento (cancellata, documento cambiato): niente strumenti per una foto che non c'è.
-    new MutationObserver(() => { if (scelta && !scelta.isConnected) lascia(); }).observe(docEl, { childList: true, subtree: true });
+    new MutationObserver(() => {
+      if (scelta && !scelta.isConnected) lascia();
+      for (const img of docEl.querySelectorAll('img[data-foto]')) rimettiInPari(img, opts.segnaCambio);
+    }).observe(docEl, { childList: true, subtree: true });
+    pulisciOriginali(opts.archivi || []);
 
     // Chiesta all'Aiuto: la foto scelta, o l'unica del documento.
     if (proposte) {
