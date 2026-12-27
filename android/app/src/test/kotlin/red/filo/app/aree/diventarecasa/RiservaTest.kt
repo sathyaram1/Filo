@@ -93,7 +93,7 @@ class RiservaTest {
 
     @Test
     fun `un file illeggibile vale zero chiusure`() {
-        app.getSharedPreferences("riserva", 0).edit().putString("accesa", "sì").putString("ultima", "ieri").commit()
+        app.createDeviceProtectedStorageContext().getSharedPreferences("riserva", 0).edit().putString("accesa", "sì").putString("ultima", "ieri").commit()
         assertFalse(avvio().accesa)
     }
 
