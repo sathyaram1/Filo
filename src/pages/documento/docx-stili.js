@@ -203,8 +203,6 @@
       if (o.sx) c.push(`margin-left:${pt(o.sx)}pt`);
       if (o.dx) c.push(`margin-right:${pt(o.dx)}pt`);
       if (o.pr) c.push(`text-indent:${pt(o.pr)}pt`);
-      if (o.sopra) c.push(`margin-top:${pt(o.sopra)}pt`);
-      if (o.sotto) c.push(`margin-bottom:${pt(o.sotto)}pt`);
       if (o.riga) c.push(o.regola === 'auto' ? `line-height:${Math.round(o.riga / 240 * 1.17 * 1000) / 1000}` : `line-height:${pt(o.riga)}pt`);
       if (o.sf) c.push(`background:${o.sf}`);
       if (o.rtl) c.push('direction:rtl');
