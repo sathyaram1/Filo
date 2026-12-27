@@ -131,6 +131,34 @@ test('un bonus vuole la pagina di un ente vero', () => {
   assert.match(C.bonusDa({ ...x, fonte: 'https://giornale.example/' }, { lette, gia: [], profilo: null }).errore, /sito ufficiale/);
 });
 
+test('un bonus scaduto non è più «ti spetta», e la proroga prende il posto della scheda di prima', () => {
+  const fonte = 'https://www.inps.it/bonus';
+  const oggi = '2026-12-27';
+  const giro = { lette: new Set([C.chiaveUrl(fonte)]), gia: [], profilo: null, oggi };
+  const x = { titolo: 'Bonus nido', cosa: 'x', ente: 'INPS', fonte, requisiti: ['un figlio'], isee_massimo: 17468.51 };
+  const scade = (altro) => C.bonusDa({ ...x, ...altro }, giro).bonus?.scade;
+  assert.equal(scade({ scadenza: 'dal 1° ottobre 2026 al 28 febbraio 2027' }), '2027-02-28');
+  assert.equal(scade({ scadenza: '28 febbraio' }), '2027-02-28', 'senza anno è la prossima');
+  assert.equal(scade({ scadenza: '28/02/2027' }), '2027-02-28');
+  assert.equal(scade({ scadenza: 'entro 120 giorni dalla nascita' }), undefined);
+  assert.equal(scade({ scadenza: 'domande dal 1 gennaio 2026', scade_il: '' }), undefined, 'il modello dice che si può sempre');
+  assert.match(C.bonusDa({ ...x, scade_il: '2026-11-30' }, giro).errore, /già scaduto/);
+
+  const profilo = { famiglia: 'due figli', isee: 'fra 10.000 e 15.000 €' };
+  const si = [{ i: 0, esito: 'si', campo: 'famiglia' }];
+  const b = { id: 'b1', ...C.bonusDa({ ...x, scade_il: '2027-02-28' }, giro).bonus, verdetti: si, versione: 'v', detto: true };
+  assert.equal(C.certezza(b, si, profilo, '2027-02-28').esito, 'spetta', 'l’ultimo giorno vale ancora');
+  assert.equal(C.certezza(b, si, profilo, '2027-03-01').esito, 'scaduto');
+  const { su, bonus } = C.bonusDa({ ...x, scade_il: '2027-06-30', aggiorna: 1, cambiato: 'prorogato al 30 giugno' }, { ...giro, gia: [b] });
+  assert.equal(su, b);
+  const nuovo = C.bonusAggiornato(su, bonus);
+  assert.deepEqual([nuovo.id, nuovo.scade, nuovo.cambiato, nuovo.verdetti, nuovo.detto], ['b1', '2027-06-30', 'prorogato al 30 giugno', si, undefined]);
+  assert.equal(C.bonusAggiornato(su, { ...bonus, requisiti: ['altro'] }).verdetti, undefined, 'requisiti nuovi, giudizio da rifare');
+  // La soglia si scrive uguale fra i requisiti e fra le cose da verificare.
+  assert.deepEqual(C.requisitiDi(b), ['un figlio', 'ISEE fino a 17.468,51 €']);
+  assert.deepEqual(C.certezza(b, si, {}).mancano, C.requisitiDi(b));
+});
+
 test('il modello del cerca bonus vede solo dove vive l’utente, quello di un compito nemmeno', () => {
   const profilo = { comune: 'Milano', regione: 'Lombardia', isee: 'fino a 5.000 €', disabilita: 'invalidità 80%', lavoro: 'disoccupato' };
   const bonus = JSON.stringify(C.messaggi({ tipo: 'bonus', titolo: 'Bonus', testo: C.TESTO_BONUS }, { oggi: '2026-12-27', profilo }));
