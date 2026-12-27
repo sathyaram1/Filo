@@ -87,9 +87,11 @@ private fun haSuonato(contesto: Context, n: Notification, rango: NotificationLis
     val canale = rango.channel ?: return null
     if (rango.importance == NotificationManager.IMPORTANCE_UNSPECIFIED) return null
     val audio = contesto.getSystemService(AudioManager::class.java)
-    return rango.importance >= NotificationManager.IMPORTANCE_DEFAULT && rango.matchesInterruptionFilter() && canale.sound != null &&
-        audio.ringerMode == AudioManager.RINGER_MODE_NORMAL && audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION) > 0 &&
-        !(n.groupAlertBehavior == Notification.GROUP_ALERT_SUMMARY && n.flags and Notification.FLAG_GROUP_SUMMARY == 0 && n.group != null)
+    val puo = rango.importance >= NotificationManager.IMPORTANCE_DEFAULT && rango.matchesInterruptionFilter() && canale.sound != null &&
+        audio.ringerMode == AudioManager.RINGER_MODE_NORMAL && audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION) > 0
+    // L'app fa suonare il riepilogo del gruppo al posto suo: di questa da sola non si può dire.
+    if (puo && n.groupAlertBehavior == Notification.GROUP_ALERT_SUMMARY && n.group != null) return null
+    return puo
 }
 
 /** Com'è finita, dal motivo che dà Android. Un gruppo tolto con un gesto porta via le sue: per quelle conta [delGruppo]. */
