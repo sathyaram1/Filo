@@ -153,6 +153,22 @@
       }
     }
 
+    // Un campo comincia spesso a metà di un pezzo: lo si divide sullo schermo, l'XML resta com'è.
+    function tagliaAiCampi(pezzi, campi) {
+      if (!campi.length) return pezzi;
+      const out = [];
+      for (const p of pezzi) {
+        const suoi = p.lun ? campi.filter((c) => c.da < p.da + p.lun && c.a > p.da) : [];
+        if (!suoi.length) { out.push(p); continue; }
+        if (p.k !== 'testo') { out.push({ ...p, campo: suoi[0] }); continue; }
+        let n = 0;
+        const parte = (fino, campo) => { if (fino > n) { out.push({ ...p, testo: p.testo.slice(n, fino), da: p.da + n, lun: fino - n, inizio: (p.inizio || 0) + n, campo }); n = fino; } };
+        for (const c of suoi) { parte(Math.max(0, c.da - p.da), null); parte(Math.min(p.lun, c.a - p.da), c); }
+        parte(p.lun, null);
+      }
+      return out;
+    }
+
     function riempi(e, P, ctx) {
       const b = doc.bloccoDi(P);
       e.style.cssText = b.css;
