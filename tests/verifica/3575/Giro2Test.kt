@@ -128,12 +128,10 @@ class Giro2Test {
         runBlocking { lavori.aggiungi(); lavori.aspetta() }
         apri(SCHERMATA_SALVA)
         apri(SCHERMATA_RIMETTI)
-        repeat(1) { schermo.onNodeWithText("Annulla").performClick() }
-        println("PILA subito ${servizi.navigazione.pila.value} ${runBlocking { tutte().size }}")
+        // Mentre toglie, la schermata resta com'era: si è portati a toccare di nuovo.
+        repeat(2) { schermo.onNodeWithText("Annulla").performClick() }
         schermo.waitUntil(20_000) { servizi.navigazione.pila.value.last().schermata != SCHERMATA_RIMETTI }
-        println("PILA poi ${servizi.navigazione.pila.value} ${runBlocking { tutte().size }}")
         repeat(10) { Thread.sleep(200); schermo.waitForIdle() }
-        println("PILA fine ${servizi.navigazione.pila.value}")
         assertEquals(SCHERMATA_SALVA, servizi.navigazione.pila.value.last().schermata)
     }
 }
