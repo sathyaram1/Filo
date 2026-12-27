@@ -381,6 +381,10 @@
     $('sec-clip-clear').addEventListener('click', clearClipboard);
     $('sec-clip-search').addEventListener('input', applyClipFilter);
     $('sec-clip-tieni').addEventListener('change', aggiornaVuoto);
+    for (const v of [C.APPUNTI_DA.TUTTI, C.APPUNTI_DA.FILO]) $('sec-clip-scelta').append(new Option(I18n.t(`security_clipboard_scelta_${v}`), v));
+    $('sec-clip-scelta').addEventListener('change', salvaScelta);
+    chrome.runtime.onMessage.addListener((msg) => { if (msg && msg.type === MSG.SETTINGS_UPDATED && msg.settings) mostraScelta(msg.settings); });
+    window.SN_STORAGE.getSettings().then(mostraScelta, () => {});
     $('sec-clip-hidden-btn').addEventListener('click', () => {
       mostraNascoste = !mostraNascoste;
       renderClipboard(daMostrare(), { forza: true });
