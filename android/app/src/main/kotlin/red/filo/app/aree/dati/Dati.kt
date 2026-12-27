@@ -130,11 +130,11 @@ private fun Context.vai(dove: Intent): Boolean = runCatching { startActivity(dov
 /** Uscendo dalla schermata, non quando gira il telefono: allora si rifà subito, con lo stesso esito. */
 @Composable
 private fun LasciaUscendo(servizi: Servizi, schermata: String) = DisposableEffect(Unit) {
-    onDispose { if (servizi.navigazione.pila.value.none { it.schermata == schermata }) servizi.lavoriSuiDati.lascia() }
+    onDispose { if (servizi.navigazione.pila.value.none { it.schermata == schermata }) servizi.lavoriSuiDati.lascia(schermata) }
 }
 
 @Composable
-private fun Salva(servizi: Servizi, poiCancella: Boolean) {
+private fun Salva(servizi: Servizi, poiCancella: Boolean, daUnAvviso: Boolean) {
     val lavori = servizi.lavoriSuiDati
     val contesto = LocalContext.current
     val contenuto by lavori.contenuto.collectAsState()
