@@ -1,5 +1,5 @@
 // La frase per chi ha segnalato nella pagina Gestione: il modulo che si apre, il salvataggio che parte da solo e quello
-// a mano. Tocca il DOM solo dentro init(pagina), che manage.js chiama. Prove: tests/manage-report-usernote.spec.mjs.
+// a mano. Tocca il DOM solo dentro init(pagina), che manage.js chiama. Prove: tests/manage-usernote.spec.mjs.
 
 (function () {
   'use strict';
