@@ -348,6 +348,7 @@
   const CONTI = { somma: 'somma', media: 'media', quante: 'quante', min: 'minimo', max: 'massimo' };
   const quali = () => { try { const x = JSON.parse(localStorage.getItem('fg-conti')); if (Array.isArray(x)) return x.filter((k) => CONTI[k]); } catch (_) {} return ['somma', 'media', 'quante']; };
   const conDecimali = (n, d) => N.cifra(n, { min: d ? 2 : 0, max: Math.max(2, d) });
+  const senzaTotali = (r) => (r.totaliFuori === 1 ? 'Il totale scritto nel file non è contato' : 'I totali scritti nel file non sono contati');
   let conti = null;
   let giroConti = 0;
 
