@@ -64,7 +64,8 @@ service cloud.firestore {
       return d.keys().hasOnly(['versioni', 'updatedAt'])
         && d.versioni is list && d.versioni.size() <= 500
         && (d.versioni.size() == 0
-            || d.versioni.join(' ').matches('^[0-9]+[.][0-9]+[.][0-9]+( [0-9]+[.][0-9]+[.][0-9]+)*$'))
+            || d.versioni.join(' ').matches('^[0-9]+[.][0-9]+[.][0-9]+( [0-9]+[.][0-9]+[.][0-9]+)*$')
+              && d.versioni.join(' ').split(' ').size() == d.versioni.size()))
         && d.updatedAt is timestamp;
     }
 
