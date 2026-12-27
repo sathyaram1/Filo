@@ -103,7 +103,9 @@ module.exports = function registra(on) {
     const interi = [...new Set(trovati.filter((x) => typeof x === 'string' && x))];
     return { ok: true, segreti: interi.filter((x) => !interi.some((y) => y !== x && y.includes(x))) };
   });
-  on(MSG.CODICE_STATO, async (msg, _s, origin) => (dallEditor(origin) ? FileCodice.stato(msg && msg.id) : vietato));
+  on(MSG.CODICE_RISERVATI, async (msg, _s, origin) => (
+    dallEditor(origin) ? { ok: true, tratti: await require('../pavimentoIsolato').tratti(String((msg && msg.testo) || '')) } : vietato));
+  on(MSG.CODICE_STATO,async (msg, _s, origin) => (dallEditor(origin) ? FileCodice.stato(msg && msg.id) : vietato));
   on(MSG.CODICE_ELENCO, async (_m, _s, origin) => (dallEditor(origin) ? { ok: true, file: await FileCodice.elenco() } : vietato));
   on(MSG.CODICE_TOGLI, async (msg, _s, origin) => (dallEditor(origin) ? FileCodice.togli(msg && msg.id) : vietato));
   on(MSG.CODICE_RIMETTI, async (msg, _s, origin) => (dallEditor(origin) ? FileCodice.rimetti(msg && msg.voce) : vietato));
