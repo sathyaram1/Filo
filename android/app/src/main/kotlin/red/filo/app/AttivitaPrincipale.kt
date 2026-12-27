@@ -89,7 +89,7 @@ private fun SchermataInCima(servizi: Servizi) {
 
 @Composable
 private fun SchermataIniziale() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Tema.sfondo), contentAlignment = Alignment.Center) {
         BasicText(stringResource(R.string.nome_app), style = Tema.testo.copy(fontSize = 40.sp))
     }
 }
