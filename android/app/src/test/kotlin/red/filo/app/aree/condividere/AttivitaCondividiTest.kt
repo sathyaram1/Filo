@@ -1,6 +1,7 @@
 package red.filo.app.aree.condividere
 
 import android.app.Application
+import android.app.role.RoleManager
 import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
