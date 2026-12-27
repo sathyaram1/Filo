@@ -452,6 +452,9 @@
       if (!s || !s.vuota) return;
       const c = campi.a(s.A.P, s.A.a);
       if (c && c.tipo !== 'cella' && s.A.a >= c.da + (c.vuoto ? 0 : c.valore.length)) metti({ P: s.A.P, a: c.da + (c.vuoto ? 0 : c.valore.length) }, null, { scorri: false });
+      // Dentro un pezzo che non si scrive (una formula, una casella) il cursore non fa niente: sta accanto.
+      else if (vicino(getSelection().anchorNode, '.dc-p [contenteditable="false"]')) metti(s.A, null, { scorri: false });
+      if (c && su.campo && vicino(e.target, '.dc-campo')) su.campo(s.A.P, c);
     });
 
     function vai(q) {
