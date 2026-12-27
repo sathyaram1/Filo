@@ -257,7 +257,8 @@ async function perLaChat({ url, pezzi, formato, modifiche = null, intero = false
       tutte((v) => v.fail(frase, { riprovabile: false }));
       return no(frase);
     }
-    const durata = await durataDi(ffmpeg, r.uscito.p);
+    const rapporto = await rapportoDi(ffmpeg, r.uscito.p);
+    const durata = durataDa(rapporto);
     const lavoro = r.lavoro || path.dirname(r.uscito.p);
     const fatte = [];
     const errori = [];
