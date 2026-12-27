@@ -170,7 +170,7 @@ private fun accorciato(nome: String, coda: String?, misura: TextMeasurer, stile:
     if (ciSta(nome + fine)) return nome + fine
     fun tagliato(lettere: Int) = nome.take(lettere - lettere / 3).trimEnd() + "…" + nome.takeLast(lettere / 3).trimStart() + fine
     var buono = 3
-    var troppo = minOf(nome.length, LETTO_AD_ALTA_VOCE)
+    var troppo = nome.length
     while (troppo - buono > 1) ((buono + troppo) / 2).let { if (ciSta(tagliato(it))) buono = it else troppo = it }
     return tagliato(buono)
 }
