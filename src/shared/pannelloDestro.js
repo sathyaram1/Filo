@@ -505,12 +505,17 @@
     striscia.addEventListener('click', () => apri('clic'));
     striscia.addEventListener('contextmenu', (e) => { e.preventDefault(); apriMenu(e.clientX - 220, e.clientY, vociStriscia()); });
     lucchetto.addEventListener('click', () => {
-      const b = !opzioni.bloccato;
-      opzioni = { ...opzioni, bloccato: b };
+      const b = !bloccato();
+      const comune = opzioni.bloccato;
+      if (opts.tieniAperto) {
+        fisso = b;
+        try { localStorage.setItem(CHIAVE_SCIOLTO, b ? '0' : '1'); } catch (_) {}
+      }
+      if (!opts.tieniAperto || !b) opzioni = { ...opzioni, bloccato: b };
       if (b) motivo = 'bloccato';
       disegnaStato();
       avvisaApp();
-      scriviOpzioni({ bloccato: b });
+      if (opzioni.bloccato !== comune) scriviOpzioni({ bloccato: opzioni.bloccato });
     });
     pannello.querySelector('.pd-testa').addEventListener('contextmenu', (e) => {
       if (e.target.closest('.pd-lucchetto')) return;
