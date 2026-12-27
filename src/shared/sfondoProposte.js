@@ -53,7 +53,8 @@
     return [
       { type: 'item', icon: icona('image'), label: 'Metti come sfondo', onClick: () => metti(img) },
       { type: 'item', icon: icona('plus'), label: 'Aggiungi al carosello', onClick: () => aggiungi(img) },
-      ...(ingrandisci ? [{ type: 'item', icon: icona('expand'), label: 'Apri grande', onClick: () => R.grande(img, ingrandisci) }] : []),
+      // Il verbo si dà: letto dall'etichetta sarebbe «Apri», e la voce finirebbe fra le varianti di «Apri la pagina».
+      ...(ingrandisci ? [{ type: 'item', icon: icona('maximize'), verbo: 'maximize', label: 'Apri grande', onClick: () => R.grande(img, ingrandisci) }] : []),
     ];
   }
 
