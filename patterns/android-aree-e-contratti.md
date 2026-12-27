@@ -56,7 +56,12 @@ Le cose che non si vedono dal codice:
   l'unica strada.
 - **«Chiedi a Filo» non si scrive nei menu**: lo aggiunge `Menu` quando gli dici che
   cosa è la cosa premuta, e la stessa risposta la rende trascinabile sulla barra.
-- **La barra è una per tutta l'app** (`servizi.bozza`), dovunque la si disegni.
+- **La barra è una per tutta l'app** (`servizi.bozza`), dovunque la si disegni. Ciò che
+  c'è scritto si salva a ogni lettera, da sé.
+- **`impostazioni.scrivi` dà il valore rimasto.** Un numero oltre i limiti si ferma al
+  limite: se è diverso da quello chiesto, va detto all'utente.
+- **Dimenticare una parola vuole la sua origine.** Annullare quella del modello non toglie
+  la stessa parola insegnata dall'utente.
 
 ## L'archivio
 
