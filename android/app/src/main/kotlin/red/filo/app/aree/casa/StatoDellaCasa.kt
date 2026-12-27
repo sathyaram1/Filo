@@ -114,7 +114,7 @@ class StatoDellaCasa(
                 app.altraCasa -> Unit
                 inCasa || posto != null || ferme.size < QUANTE -> voce(if (inCasa) "Tienila qui" else "Tienila in casa") { fai(app) { tieni(app) } }
             }
-            if (posto != null) voce("Non metterla qui") { fai { escludi(app) } }
+            if (posto != null) voce("Non metterla qui") { fai(app) { escludi(app) } }
             voce("Informazioni") { servizi.app.informazioni(app) }
             if (app.siDisinstalla) voce("Disinstalla") { servizi.app.disinstalla(app) }
         }
