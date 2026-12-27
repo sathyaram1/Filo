@@ -11,6 +11,8 @@ import org.json.JSONObject
 import red.filo.app.comune.Componente
 import red.filo.app.comune.Componenti
 import red.filo.app.comune.componente
+import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.Consumo
 import red.filo.app.comune.contratti.Costo
