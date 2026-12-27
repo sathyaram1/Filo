@@ -164,9 +164,10 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
 
     private fun cambiato(c: Bozza.Contenuto) {
         // Un risultato lasciato sulla barra è l'argomento della domanda; le lettere servivano solo a trovarlo.
-        val altrove = dalleFonti.takeIf { it.first == c.testo }?.second.orEmpty()
-        val trovati = if (c.testo.isBlank() || c.allegati.isEmpty()) emptyList() else tabella.pronto.value?.motore?.cerca(c.testo)?.con(altrove)?.risultati.orEmpty()
-        if (trovati.any { it.legame != Legame.NELLA_FRASE && it.voce.comeArgomento in c.allegati }) return bozza.scrivi("")
+        if (c.testo.isNotBlank() && c.allegati.isNotEmpty()) {
+            val trovati = tabella.pronto.value?.motore?.cerca(c.testo)?.risultati.orEmpty().filter { it.legame != Legame.NELLA_FRASE }.map { it.voce }
+            if ((trovati + trovatore?.cerca(c.testo)?.voci.orEmpty()).any { eAllegata(it, c.allegati) }) return bozza.scrivi("")
+        }
         if (c.testo.isBlank()) {
             tornata = null
             chiudiAVuoto("")
