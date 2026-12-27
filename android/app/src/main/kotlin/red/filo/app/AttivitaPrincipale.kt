@@ -41,6 +41,15 @@ class AttivitaPrincipale : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // Senza, le icone della barra di stato non seguono il tema chiaro.
         enableEdgeToEdge()
+        if (!app.aperta.value) {
+            super.onCreate(null)
+            lifecycleScope.launch {
+                app.aperta.first { it }
+                recreate()
+            }
+            return
+        }
+        pronta = true
         if (app.riserva.accesa) {
             super.onCreate(null)
             elencoDiRiserva = mostraLaRiserva(::riprova)
