@@ -72,6 +72,7 @@ class ManifestoTest {
             Manifest.permission.INTERNET, Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALENDAR, Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO,
             Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.PACKAGE_USAGE_STATS, Manifest.permission.ACCESS_NOTIFICATION_POLICY, Manifest.permission.REQUEST_INSTALL_PACKAGES,
             Manifest.permission.ACCESS_NETWORK_STATE, Manifest.permission.MANAGE_EXTERNAL_STORAGE, Manifest.permission.SET_ALARM, Manifest.permission.REQUEST_DELETE_PACKAGES,
+            Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
         ) // READ_EXTERNAL_STORAGE vale solo sui telefoni vecchi, e qui non si vede: lo guarda tests/unit/android.test.mjs.
         assertEquals(emptyList<String>(), servono - chiesti)
         // Chiederebbero di vedere lo schermo intero o di chiamare da soli: fuori dal disegno (punti 6.3 e 6.22).
