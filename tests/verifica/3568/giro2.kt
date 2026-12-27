@@ -107,4 +107,46 @@ class VerificaGiro2Ricerca {
         runCatching { schermo.waitUntil(1_000) { siVede("preventivo") } }
         assertTrue("cercando «caldaia» il preventivo nascosto si vede ancora", !siVede("preventivo"))
     }
+
+    @Test
+    fun `r4 copiare una risposta dai risultati tiene l'indirizzo dei suoi link`() {
+        runBlocking { servizi.filo.aggiungi(CosaNelFilo.Risposta("Gli orari della piscina sono [qui](https://esempio.it/orari)", finita = true)) }
+        scrivi("piscina")
+        schermo.waitUntil("si vede il risultato", 10_000) { siVede("Gli orari") }
+        schermo.onNodeWithText("Gli orari", substring = true).performTouchInput { longClick() }
+        schermo.waitForIdle()
+        schermo.onNodeWithText("Copia").performClick()
+        val copiato = schermo.activity.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()
+        assertTrue("si copia «$copiato»", "https://esempio.it/orari" in copiato)
+    }
+
+    @Test
+    fun `r5 l'avviso che ce ne sono altri non si può nascondere per sempre`() {
+        runBlocking { repeat(210) { servizi.filo.aggiungi(CosaNelFilo.Nota("spesa $it")) } }
+        scrivi("spesa")
+        val avviso = "Ce ne sono altri"
+        schermo.waitUntil("arrivano i risultati", 10_000) { siVede("spesa 2") }
+        schermo.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(avviso, substring = true))
+        schermo.onNodeWithText(avviso, substring = true).performTouchInput { longClick() }
+        schermo.waitForIdle()
+        assertTrue("sull'avviso c'è «Non mostrarlo più»", !siVede("Non mostrarlo più"))
+    }
+
+    @Test
+    fun `r6 una domanda tolta dal filo non resta scritta altrove`() {
+        val segreta = "come si cura la gastrite?"
+        scrivi(segreta)
+        schermo.waitUntil(10_000) { siVede("Chiedi a Filo") }
+        schermo.onNodeWithText("Chiedi a Filo").performClick()
+        fun scritte() = runBlocking { servizi.archivio.scelte().di(RigaScelta.Dove.RICERCA).first() }.filter { it.frase == segreta }
+        schermo.waitUntil("è partita", 10_000) { runBlocking { servizi.filo.flusso(9).first() }.size == 2 && scritte().isNotEmpty() }
+        schermo.runOnUiThread { servizi.navigazione.apri(Navigazione.FILO) }
+        schermo.waitUntil(10_000) { siVede(segreta) }
+        schermo.onNodeWithText(segreta, useUnmergedTree = true).performTouchInput { longClick() }
+        schermo.onNodeWithText("Togli dal filo").performClick()
+        schermo.waitUntil("è tolta", 10_000) { siVede("dal filo · Rimetti") }
+        schermo.runOnUiThread { schermo.activity.onBackPressedDispatcher.onBackPressed() }
+        runCatching { schermo.waitUntil(3_000) { scritte().isEmpty() } }
+        assertTrue("resta scritta: ${scritte()}", scritte().isEmpty())
+    }
 }
