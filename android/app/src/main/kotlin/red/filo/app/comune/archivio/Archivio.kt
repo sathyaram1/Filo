@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
         RigaEvento::class, RigaRicerca::class, RigaParola::class, RigaScelta::class,
         RigaUso::class, RigaNotifica::class, RigaFrase::class, RigaSpesa::class,
         RigaBuco::class, RigaTempo::class, RigaGiorno::class, RigaCercata::class,
+        RigaCodice::class, RigaGiornoQr::class,
     ],
 )
 abstract class Archivio : RoomDatabase() {
