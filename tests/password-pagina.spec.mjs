@@ -59,7 +59,7 @@ test('le voci si vedono senza segreti; Mostra li scopre, la modifica si salva us
   // Scritta senza guardarla: il resto della voce non cambia.
   await campo.fill(NUOVA);
   await campo.press('Enter');
-  await expect.poll(async () => (await salvate(app)).accessi.find((x) => x.utente === 'anna')).toMatchObject({ password: 'Nuova-Di-Zecca-1', note: 'PIN di riserva 5521' });
+  await expect.poll(async () => (await salvate(app)).accessi.find((x) => x.utente === 'anna')).toMatchObject({ password: NUOVA, note: 'PIN di riserva 5521' });
   await expect(page.locator('#sez-cancellate')).toContainText('banca.example');
   expect((await salvate(app)).cestino.map((c) => c.voce.password)).toEqual([SEGRETO]);
 
