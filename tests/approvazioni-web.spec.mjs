@@ -388,8 +388,13 @@ test('tema scuro del sistema: la pagina lo segue', async () => {
 
 test('su uno schermo da telefono si legge e si approva senza scorrere di lato', async () => {
   const lungo = 'worker/un-ramo-dal-nome-molto-lungo-che-non-deve-allargare-la-pagina';
+  // Le frasi del server (#3433): un servizio dal nome lunghissimo va a capo, intero.
+  const frase = `Nomina per la prima volta il servizio ${'sottodominio'.repeat(9)}.meteo.it (in src/main/meteo.js)`;
   const finto = serverFinto({
-    pending: [richiesta('r1', 'claude/un-ramo-dal-nome-molto-lungo-che-non-deve-allargare-la-pagina')],
+    pending: [richiesta('r1', 'claude/un-ramo-dal-nome-molto-lungo-che-non-deve-allargare-la-pagina', {
+      diffUrl: 'https://github.com/sathyaram1/Filo/compare/a...b',
+      frasi: [{ titolo: 'Servizi nuovi', frasi: [frase] }, { titolo: 'File protetti', frasi: ['Tocca firestore.rules (regole del database)'] }],
+    })],
     bocciature: [bocciatura('fid-7', { branch: lungo, motivo: `${'una-parola-senza-spazi-'.repeat(12)}\n${'Riga di spiegazione. '.repeat(80)}` })],
   });
   const { app, page, chiudi } = await apri(`${sito.origin}/`, finto);
