@@ -89,16 +89,21 @@ async function leggi(id) {
   }
 }
 
-async function scrivi(id, testo, formato) {
+// Prima di scrivere resta da parte com'era (originaliFile.js). `mtimeNoto`: il file com'era quando la pagina l'ha letto;
+// se nel frattempo è cambiato, `altra` dice quale versione tenere d'occhio.
+async function scrivi(id, testo, formato, { mtimeNoto = 0, incognito = false } = {}) {
   const v = await voceDi(id);
   if (!v) return { ok: false, motivo: 'ignoto' };
   if (typeof testo !== 'string') return { ok: false, motivo: 'altro' };
-  const { buffer, formato: usato } = Formato.codifica(testo, formato);
-  if (buffer.length > Formato.MAX_BYTE) return { ok: false, motivo: 'grande', byte: buffer.length };
   try {
+    let prima = null;
+    if (formato && formato.misti) prima = await fs.promises.readFile(v.percorso).catch(() => null);
+    const { buffer, formato: usato } = Formato.codifica(testo, formato, prima);
+    if (buffer.length > Formato.MAX_BYTE) return { ok: false, motivo: 'grande', byte: buffer.length };
+    const { fuori } = await Originali.primaDiScrivere(v.percorso, buffer, { mtimeNoto: Number(mtimeNoto) || 0, incognito });
     await fs.promises.writeFile(v.percorso, buffer);
     const st = await fs.promises.stat(v.percorso);
-    return { ok: true, mtimeMs: st.mtimeMs, byte: st.size, formato: usato };
+    return { ok: true, mtimeMs: st.mtimeMs, byte: st.size, formato: usato, ...(fuori ? { altra: fuori } : {}) };
   } catch (e) {
     return { ok: false, motivo: motivoDaErrore(e), messaggio: String((e && e.message) || '').slice(0, 300) };
   }
