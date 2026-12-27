@@ -366,6 +366,7 @@
     // Eliminato, qui o dalla chat: la conversazione aveva dentro i dati appena cancellati.
     if (!r.compiti.some((c) => c.tipo === C.BONUS)) window.SN_RICORRENTI_BONUS.dimentica();
     disegna();
+    if (chiesto) inVista();
   }
   // Riflessione, giorno e crediti cambiano altrove: tornando sulla pagina si rilegge.
   document.addEventListener('visibilitychange', () => { if (!document.hidden) rileggi(); });
