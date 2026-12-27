@@ -99,8 +99,19 @@ val CosaNelFilo.testoIntero: String
         is CosaNelFilo.Nota -> testo
     }
 
-/** L'azione che sa disfare e ciò che le serve per farlo: vedi [Azione.annulla]. [parola]: come si chiama il gesto, «Rimetti» per una cosa tolta. */
-data class Disfa(val azione: String, val ricevuta: String, val parola: String = "Annulla")
+/** L'azione che sa disfare e ciò che le serve per farlo: vedi [Azione.annulla]. */
+data class Disfa(
+    val azione: String,
+    val ricevuta: String,
+    /** Come si chiama il gesto: «Annulla», «Rimetti» per una cosa tolta, o una parola più precisa come «Spegni». */
+    val parola: String = ANNULLA,
+    /** Ciò che resta da sapere una volta annullata, sotto la riga. */
+    val dopo: String? = null,
+) {
+    companion object {
+        const val ANNULLA = "Annulla"
+    }
+}
 
 const val RIMETTI = "Rimetti"
 
