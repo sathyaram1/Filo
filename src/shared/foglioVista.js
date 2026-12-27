@@ -237,7 +237,7 @@
           if (!ta || !tb) return !ta && !tb ? a - b : ta ? -1 : 1;
           return coll.compare(ta, tb) * o.verso || a - b;
         });
-        righe = ordinabili.concat(righe.filter((r) => r >= coda));
+        righe = ordinabili.concat(righe.filter((r) => totali.has(r)));
       }
       const naturale = !o && !filtri.length;
       // Le righe vuote in fondo non sono righe da guardare.
