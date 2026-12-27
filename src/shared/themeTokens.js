@@ -341,6 +341,13 @@
       dashCss: ['--dash-sfondo-opacita'],
       default: '0.6',
     },
+    'home.sfondo.dissolvenza': {
+      label: 'Durata del passaggio da uno sfondo della home all\'altro',
+      type: 'time',
+      css: '--sn-home-sfondo-dissolvenza',
+      dashCss: ['--dash-sfondo-dissolvenza'],
+      default: '1200ms',
+    },
     // #1448 — il valore trovato per un segnaposto, sopra le x: la sua grandezza rispetto al testo del campo.
     'correttore.segnaposti.scala': {
       label: 'Grandezza del valore che il correttore propone sopra un segnaposto, rispetto al testo',
