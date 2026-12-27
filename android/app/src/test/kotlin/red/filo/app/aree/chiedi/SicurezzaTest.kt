@@ -28,7 +28,6 @@ import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Costo
 import red.filo.app.comune.contratti.Evento
-import red.filo.app.comune.regola
 
 /** Cosa può partire da solo, cosa esce dal telefono e dove finisce la chiave. */
 @RunWith(AndroidJUnit4::class)
