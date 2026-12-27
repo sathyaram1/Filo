@@ -234,7 +234,8 @@
 
 /* ── gli strumenti nel riquadro a fianco ── */
 .cd-el { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
-.cd-el-riga { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cd-el-riga { display: flex; flex-flow: row wrap; align-items: center; gap: 8px; }
+.cd-el > .cd-tasto:not(.cd-file-fuori) { align-self: flex-start; }
 .cd-el-dato { color: var(--sn-fg); font-variant-numeric: tabular-nums; }
 .cd-el-nota { color: var(--sn-muted); font-size: 12px; }
 .cd-el input[type="text"], .cd-el select {
