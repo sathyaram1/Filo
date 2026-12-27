@@ -11,7 +11,8 @@ import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
-const dir = mkdtempSync(join(tmpdir(), 'filo-lettore-'));
+const dir = cartellaTemporanea('filo-lettore-');
+mkdirSync(dir, { recursive: true });
 process.env.FILO_USER_DATA = dir;
 require(join(ROOT, 'src', 'shared', 'lettoreVideo.js'));
 require(join(ROOT, 'src', 'shared', 'actionLevels.js'));
