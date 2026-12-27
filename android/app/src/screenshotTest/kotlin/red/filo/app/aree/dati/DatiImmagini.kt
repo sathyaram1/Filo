@@ -62,7 +62,10 @@ fun RimettiRifiutata() = Rimetti(Rimessa.Rifiutata(Rifiuto.ROVINATO.frase))
 fun RimettiFatta() = Rimetti(Rimessa.Fatta("Aggiunte 111.900 notifiche, dal 14 aprile 2025 al 12 dicembre 2025", 1))
 
 @PreviewTest @AspettiInteri @Composable
-fun CancellaPrima() = Schermo { PaginaCancella(Pieno, Copia, {}, {}) }
+fun CancellaPrima() = Schermo { PaginaCancella(Pieno, copia(trovata = true), {}, {}) }
+
+@PreviewTest @AspettiInteri @Composable
+fun CancellaSenzaLaCopia() = Schermo { PaginaCancella(Pieno, copia(trovata = false), {}, {}) }
 
 @PreviewTest @AspettiInteri @Composable
 fun CancellaVuoto() = Schermo { PaginaVuoto(Cancellazione.Esito(emptyList(),"Filo 2025-12-12 21.14.zip"), true, {}, {}, {}, {}, {}) }
