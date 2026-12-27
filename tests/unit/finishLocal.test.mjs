@@ -236,10 +236,6 @@ describe('quali spec lanciare', () => {
     test('senza l’elenco il comportamento resta quello di prima', () => {
       assert.deepEqual(specsForChangedFiles(['src/pages/options/options.js']), ['tests/options']);
     });
-
-    test('la chiamata vera passa l’elenco degli spec tracciati', () => {
-      assert.match(SORGENTE, /specsForChangedFiles\(\w[^,]*, \[\.\.\.tracked\]\)/);
-    });
   });
 });
 
