@@ -16,6 +16,8 @@ const foto = cartellaTemporanea('filo-foto-');
 const altrove = cartellaTemporanea('filo-foto-fuori-');
 process.env.FILO_USER_DATA = userData;
 process.env.FILO_IMMAGINI_DIR = foto;
+// Su Windows le cartelle temporanee stanno in quella dell'utente: la sua casa, qui, è un'altra.
+process.env.HOME = process.env.USERPROFILE = userData;
 after(() => { for (const d of [userData, foto, altrove]) togliCartella(d); });
 
 const caricaOriginale = Module._load;
