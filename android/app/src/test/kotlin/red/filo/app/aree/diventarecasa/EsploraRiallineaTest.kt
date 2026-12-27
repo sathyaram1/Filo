@@ -84,6 +84,7 @@ class EsploraRiallineaTest {
         schermo.runOnUiThread { schermo.activity.onBackPressedDispatcher.onBackPressed() }
 
         scrivi("app")
+        scrivi("")
         schermo.onNodeWithText("Tutte le app").performClick()
         aspetta("tutte le app") { inCima == Navigazione.TUTTE_LE_APP }
         assertEquals(2, servizi.navigazione.pila.value.size)
