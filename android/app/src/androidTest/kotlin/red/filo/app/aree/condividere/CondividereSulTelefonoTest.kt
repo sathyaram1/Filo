@@ -52,6 +52,7 @@ class CondividereSulTelefonoTest {
     private val servizi get() = (app as FiloApp).servizi
     private val nellaBarra get() = servizi.bozza.contenuto.value.allegati
     private val nellaGalleria = mutableListOf<Uri>()
+    private val automa get() = InstrumentationRegistry.getInstrumentation().uiAutomation
 
     @Before
     fun vuota() = servizi.bozza.togli(nellaBarra)
