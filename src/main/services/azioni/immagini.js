@@ -199,7 +199,6 @@ async function azioneCercaFoto(action, { avanzamento = null, segnale = null } = 
 
 async function preparaCarosello(action, opzioni) {
   delete action._cartella;
-  delete action._fuori;
   if (!String(action.cartella || '').trim()) return null;
   const { fine, luogo } = await cartellaDaGuardare(action, opzioni, 'CAROSELLO');
   if (fine) return fine;
