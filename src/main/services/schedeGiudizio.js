@@ -238,8 +238,13 @@ function configureFromSettings(settings) {
 
 function usaModello(fn) { chiamaModello = typeof fn === 'function' ? fn : null; }
 
+let attesa = LIMITI.ATTESA_MS;
+const attesaMs = () => attesa;
+
 let modelloVero;
 const _perProve = {
+  // Una prova che guarda la scheda ancora nascosta decide lei quando il giudizio finisce, non la velocità della macchina.
+  attendi(ms) { attesa = ms; },
   usaModelloFinto(fn) { if (modelloVero === undefined) modelloVero = chiamaModello; chiamaModello = fn; fermoFino = 0; },
   ripristina() { if (modelloVero !== undefined) { chiamaModello = modelloVero; modelloVero = undefined; } fermoFino = 0; },
   azzera() { ricordo.azzera(); tetto = null; fermoFino = 0; acceso = true; inVolo.clear(); },
