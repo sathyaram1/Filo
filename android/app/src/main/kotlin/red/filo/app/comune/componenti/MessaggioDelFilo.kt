@@ -48,8 +48,8 @@ fun MessaggioDelFilo(
     menuDi: MenuDiUnPezzo? = null,
     /** Un gruppo che nasce aperto: ci si è arrivati cercando una cosa che sta dentro. */
     giaAperto: Boolean = false,
-    /** Come si chiama il comando che disfa: «Riprova», dopo un tentativo andato male. */
-    annulla: String = "Annulla",
+    /** Se il comando che disfa non si chiama con la parola dell'azione: «Riprova», dopo un tentativo andato male. */
+    annulla: String? = null,
     alAnnulla: () -> Unit = {},
     /** Senza, toccare il messaggio non fa niente. */
     alTocco: (() -> Unit)? = null,
