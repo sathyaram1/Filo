@@ -68,7 +68,7 @@ class ElencoTest {
     }
 
     @After
-    fun chiudi() = servizi.archivio.close()
+    fun chiudi() = servizi.chiudi()
 
     private var chiavi = 0
     private suspend fun arriva(titolo: String, testo: String, pacchetto: String, app: String, persona: Boolean = false) {
