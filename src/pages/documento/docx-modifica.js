@@ -223,7 +223,16 @@
 
   /** La copia: le voci cambiate, da dare a SN_DOC_ZIP.scrivi. */
   async function esporta(doc) {
-    const cambi = { [doc.principale]: X.scrivi(doc.corpo.xml).replace(/<!--filo:\d+-->/g, '') };
+    let xml = doc.corpo.xml;
+    const mossi = [...doc.attorno].filter(([sdt, v]) => sdt.isConnected && doc.testoDi(sdt) !== v.testo);
+    if (mossi.length) {
+      const tutti = (x) => [...x.getElementsByTagNameNS('*', 'sdt')];
+      const qui = tutti(xml);
+      xml = xml.cloneNode(true);
+      const la = tutti(xml);
+      for (const [sdt] of mossi) compilato(la[qui.indexOf(sdt)], doc.testoDi(sdt).trim());
+    }
+    const cambi = { [doc.principale]: X.scrivi(xml).replace(/<!--filo:\d+-->/g, '') };
     // Solo le immagini che il testo usa ancora: una firma tolta non esce dentro la copia.
     const usate = [...doc.risorse.values()].filter((r) => cambi[doc.principale].includes(`"${r.id}"`));
     if (!usate.length) return cambi;
