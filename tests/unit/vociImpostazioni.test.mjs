@@ -98,7 +98,7 @@ test('nessuna voce punta a un controllo che la pagina non ha più', () => {
 // Una sezione che la pagina costruisce da dati suoi (i permessi dei siti) non ha controlli nell'HTML: la si vede dai
 // canali che la pagina usa. Ognuno ha lo strumento della chat che fa lo stesso, o dice perché non serve.
 const JS = {
-  preferences: fileDellaPagina(),
+  preferences: [...fileDellaPagina(), 'src/shared/sfondoProposte.js'],
   security: ['src/pages/security/security.js', 'src/pages/security/security-appunti.js'],
   options: 'src/pages/options/options.js',
   altro: 'src/pages/options/altro.js',
