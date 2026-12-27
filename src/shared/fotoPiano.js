@@ -160,7 +160,11 @@
       const r = sess.ritaglio();
       const si = !!r && !modo.tieni && sess.strumento() === 'ritaglia';
       taglio.hidden = !si;
-      if (si) Object.assign(taglio.firstChild.style, { left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%` });
+      if (!si) return;
+      const p = (v) => `${(v * 100).toFixed(3)}%`;
+      const [x1, y1, x2, y2] = [p(r.x), p(r.y), p(r.x + r.w), p(r.y + r.h)];
+      Object.assign(taglio.lastChild.style, { left: x1, top: y1, width: p(r.w), height: p(r.h) });
+      taglio.firstChild.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${x1} ${y1}, ${x2} ${y1}, ${x2} ${y2}, ${x1} ${y2}, ${x1} ${y1})`;
     }
 
     // ── i gesti ──
