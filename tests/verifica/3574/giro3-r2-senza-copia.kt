@@ -3,6 +3,7 @@ package red.filo.app.aree.condividere
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
