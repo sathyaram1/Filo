@@ -312,6 +312,7 @@ private fun fraseDellaRimessa(novita: Novita, impostazioni: Int): String {
             // Resta scritta nel filo: «oggi» domani sarebbe falso.
             (if (novita.dal != null && novita.al != null) ", ${fraGiorni(novita.dal, novita.al, vicino = false)}" else "")
         resto.isNotEmpty() -> "Aggiunte ${elenco(resto)}"
+        novita.completate == 1L -> "Completata 1 voce che avevi già"
         else -> "Completate ${novita.completate.scritto()} voci che avevi già"
     }
 }
