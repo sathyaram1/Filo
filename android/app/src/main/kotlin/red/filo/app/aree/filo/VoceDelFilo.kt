@@ -118,7 +118,7 @@ private fun AzioneDelFilo(id: Long, cosa: CosaNelFilo.Azione, ora: String, chies
         cosa.copy(testo = "${cosa.testo} ·\u00a0$ora", disfa = disfa.takeIf { siPuo == true && annullo != StatoDelFilo.Annullo.IN_CORSO }),
         stato = righe.joinToString("\n").ifEmpty { null },
         menu = menu,
-        annulla = if (annullo == StatoDelFilo.Annullo.NON_RIUSCITO) "Riprova" else "Annulla",
+        annulla = if (annullo == StatoDelFilo.Annullo.NON_RIUSCITO) "Riprova" else null,
         alAnnulla = { stato.annulla(id) },
         alTocco = { aperta = !aperta },
     )
