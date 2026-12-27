@@ -57,9 +57,20 @@
         { id: 'esporta', nome: 'Salva', parole: ['salva', 'copia', 'scarica', 'salva una copia'] },
       ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
     }),
+    // Un foglio di calcolo o un CSV aperto come tabella (#3495, src/pages/foglio/).
+    foglio: Object.freeze({
+      nome: 'Fogli',
+      etichetta: 'Strumenti del foglio',
+      partenza: Object.freeze(['cerca', 'filtra']),
+      elementi: Object.freeze([
+        { id: 'cerca', nome: 'Cerca', parole: ['trova', 'ricerca', 'cerca nel foglio'] },
+        { id: 'filtra', nome: 'Filtra', parole: ['filtro', 'filtri', 'mostra solo', 'valori della colonna'] },
+        { id: 'programma', nome: 'Apri col suo programma', parole: ['excel', 'libreoffice', 'programma', 'apri fuori'] },
+      ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
+    }),
   });
 
-  const lista = (v) => (Array.isArray(v) ? v : []);
+  const lista =(v) => (Array.isArray(v) ? v : []);
   const testo = (v) => (typeof v === 'string' ? v : '');
 
   function catalogo(app) {
