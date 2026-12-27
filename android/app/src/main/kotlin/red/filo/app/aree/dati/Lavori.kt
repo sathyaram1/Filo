@@ -234,6 +234,7 @@ internal class Lavori(private val servizi: Servizi, private val adesso: () -> Lo
 
     fun aggiungi() {
         val copia = letta ?: return
+        val prima = _rimessa.value
         lavora {
             _rimessa.value = Rimessa.InCorso(Avanzamento("Aggiungo", 0f))
             _rimessa.value = try {
