@@ -175,7 +175,8 @@ private suspend fun PooledConnection.abbina(): Novita {
         Quante(numero("SELECT COUNT(*) FROM copia.abbinate WHERE $nuove") ?: 0, numero("SELECT COUNT(*) FROM copia.abbinate WHERE tabella = '$nome' AND NOT nuova") ?: 0)
     }
     val quando = "FROM copia.abbinate a JOIN copia.$NOTIFICHE f ON f.id = a.vecchio WHERE a.tabella = '$NOTIFICHE' AND a.nuova"
-    return Novita(perTabella, numero("SELECT MIN(f.quando) $quando"), numero("SELECT MAX(f.quando) $quando"))
+    val completate = numero("SELECT COUNT(*) FROM (SELECT DISTINCT tabella, riga FROM copia.completate)") ?: 0
+    return Novita(perTabella, completate, numero("SELECT MIN(f.quando) $quando"), numero("SELECT MAX(f.quando) $quando"))
 }
 
 /**
