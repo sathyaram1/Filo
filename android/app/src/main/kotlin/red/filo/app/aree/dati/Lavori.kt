@@ -35,7 +35,7 @@ import red.filo.app.comune.contratti.Disfa
 
 internal sealed interface Salvataggio {
     data object Fermo : Salvataggio
-    class InCorso(val a: Avanzamento) : Salvataggio
+    class InCorso(val a: Avanzamento, val nota: String? = null) : Salvataggio
     class Fatto(val nome: String, val dove: Uri, val frase: String) : Salvataggio
     class NonRiuscito(val frase: String) : Salvataggio
 }
