@@ -1,5 +1,5 @@
 // Quello che l'owner scrive nella conversazione dalla pagina Gestione: il motivo di una riapertura e la risposta a un
-// chiarimento. Tocca il DOM solo dentro init(pagina), che manage.js chiama. Prove: tests/manage-rombo-risposta.spec.mjs.
+// chiarimento. Tocca il DOM solo dentro init(pagina), che manage.js chiama. Prove: tests/manage-risposta-rombo.spec.mjs.
 
 (function () {
   'use strict';
