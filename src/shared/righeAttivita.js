@@ -332,6 +332,17 @@
       const n = Array.isArray((a._output || {}).clip) ? a._output.clip.length : 0;
       return { text: n === 1 ? 'Salvata una clip nei Download' : `Salvate ${n} clip nei Download` };
     },
+    COMANDA_VIDEO: (a) => {
+      const o = a._output || {};
+      const testi = {
+        stato: 'Guardato a che punto è il video', riproduci: 'Video ripartito', pausa: 'Video in pausa', smetti: 'Smesso di ripetere',
+        vai: `Video portato a ${o.da || '-'}`, ripeti: o.da ? `Video ripetuto da ${o.da} a ${o.a}` : 'Pezzo ripetuto',
+        velocita: `Velocità del video ${o.velocita || 1}×`, specchia: 'Video specchiato', ruota: 'Video ruotato', audio: 'Audio del video cambiato',
+        fotogramma: 'Fotogramma salvato nei Download', salva_pezzo: 'Pezzo di video salvato', salva_copia: 'Copia del video salvata',
+        schermo_intero: 'Schermo intero cambiato', finestra_mobile: 'Finestra mobile cambiata',
+      };
+      return { text: testi[o.cosa] || 'Comandato il video' };
+    },
     RINOMINA_FILE: (a) => ({ text: testoRinominati(a._output) }),
     ELIMINA_FILE: (a) => aPezzi(pezziEliminati(a._output)),
     RIMETTI_FILE: (a) => aPezzi(pezziRimessi(a._output)),
