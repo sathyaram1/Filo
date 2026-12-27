@@ -112,7 +112,7 @@ class StatoDellaCasa(
                 app.chiave in ferme.values -> voce("Lasciala libera") { fai(app) { libera(app) } }
                 app.chiave in escluse -> voce("Può tornare fra le quattro") { fai(app) { riammetti(app) } }
                 app.altraCasa -> Unit
-                inCasa || posto != null || ferme.size < QUANTE -> voce(if (inCasa) "Tienila qui" else "Tienila in casa") { fai { tieni(app) } }
+                inCasa || posto != null || ferme.size < QUANTE -> voce(if (inCasa) "Tienila qui" else "Tienila in casa") { fai(app) { tieni(app) } }
             }
             if (posto != null) voce("Non metterla qui") { fai { escludi(app) } }
             voce("Informazioni") { servizi.app.informazioni(app) }
