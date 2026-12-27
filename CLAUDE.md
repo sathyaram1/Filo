@@ -19,8 +19,9 @@ Valgono per ogni agente che lavora su Filo.
 
 - Chiamate indipendenti nello stesso turno. Un test rosso deve fermare il comando dopo: `npm run test:unit && git
   commit …`, mai con `| tail` in mezzo (in PowerShell 5.1 `&&` non esiste: `; if ($?) { … }`).
-- Letture e ricerche si delegano a `subagent_type: lettore`, il giudizio resta a te. Più sotto-agenti insieme solo se
-  leggono soltanto (`patterns/le-letture-delegate-girano-su-haiku.md`).
+- Letture e ricerche si delegano a `subagent_type: lettore`, il giudizio resta a te. Nel brief di ogni lettura: «Leggi il
+  corpo dell'implementazione per ogni affermazione che citi. I risultati di una ricerca indicano solo i candidati. Non
+  citare un file che non hai aperto.» Più sotto-agenti insieme solo se leggono soltanto.
 - Si legge la parte, non il file. Un file da modificare si legge con Read: Edit rifiuta quello letto dalla shell.
 - Un comando sopra i due minuti va in sottofondo, col timeout sulla durata vera; la fine la annuncia l'harness. Niente
   attese nella shell (`sleep`, cicli `until`).
