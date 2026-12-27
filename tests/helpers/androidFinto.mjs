@@ -8,7 +8,7 @@ import { basename, delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from './percorsi.mjs';
 import { leggiGradle, leggiVersioni } from '../../scripts/lib/android.mjs';
-import { CENTRAL, GOOGLE } from '../../scripts/lib/android-deposito.mjs';
+import { CENTRAL, COPIA_DI_CENTRAL, GOOGLE } from '../../scripts/lib/android-deposito.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PROGRAMMI = join(ROOT, 'tests', 'helpers', 'androidProgrammiFinti.mjs');
