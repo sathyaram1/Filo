@@ -74,6 +74,93 @@ class ComponentiTest {
     private fun nonCE(testo: String) = schermo.onNodeWithText(testo).assertDoesNotExist()
 
     @Test
+    fun `una pressione lunga su Annulla apre il menu del messaggio e non annulla`() {
+        mostra {
+            MessaggioDelFilo(CosaNelFilo.Azione("Luce accesa in cucina", Disfa("accendi_luce", "cucina")), Modifier.padding(top = 300.dp), menu = menu, alAnnulla = { fatti += "annulla" }) { fatti += "apre" }
+        }
+        schermo.onNodeWithText("Annulla").performTouchInput { down(center); advanceEventTime(1200); up() }
+        schermo.onNodeWithText("Informazioni").assertIsDisplayed()
+        assertEquals(emptyList<String>(), fatti)
+    }
+
+    @Test
+    fun `un messaggio non è mai più basso di un polpastrello, e annullato resta alto uguale`() {
+        val azione = CosaNelFilo.Azione("Luce accesa", Disfa("accendi_luce", "cucina"))
+        val cose = listOf(CosaNelFilo.Nota("Una nota"), CosaNelFilo.Domanda("Che ore sono?"), CosaNelFilo.Risposta("Le dieci", finita = true), CosaNelFilo.Gruppo("4 notifiche", 4, listOf("Posta")), azione, azione.copy(annullata = true))
+        mostra { Column { cose.forEachIndexed { i, cosa -> MessaggioDelFilo(cosa, Modifier.testTag("$i")) } } }
+        val alti = cose.indices.map { schermo.onNodeWithTag("$it").fetchSemanticsNode().size.height / schermo.density.density }
+        assertEquals(alti.toString(), emptyList<Float>(), alti.filter { it < 47.5f })
+        assertEquals(alti[4], alti[5])
+    }
+
+    @Test
+    fun `un valore lungo va a capo e lascia leggere il nome`() {
+        val valore = "a".repeat(2_000)
+        mostra { RigaDiTesto("Speso", valore = valore) {} }
+        assertTrue(schermo.onNodeWithText("Speso", useUnmergedTree = true).fetchSemanticsNode().size.width > 0)
+        val riga = schermo.onNodeWithText("Speso").fetchSemanticsNode().size.width
+        assertTrue(schermo.onNodeWithText(valore, useUnmergedTree = true).fetchSemanticsNode().size.width <= riga / 2)
+    }
+
+    @Test
+    fun `un allegato tagliato si tocca per leggerlo, e lo toglie solo la sua croce`() {
+        val lungo = Allegato.Testo("Domani alle dieci. ".repeat(60).trim())
+        bozza.allega(lungo)
+        mostra { Column(Modifier.padding(top = 100.dp)) { Barra(bozza, {}) } }
+        val testo = schermo.onNodeWithText(lungo.testo, useUnmergedTree = true)
+        val chiuso = testo.fetchSemanticsNode().size.height
+        testo.performTouchInput { click(Offset(20f, centerY)) }
+        schermo.waitForIdle()
+        assertTrue("si apre", testo.fetchSemanticsNode().size.height > chiuso * 2)
+        assertEquals(listOf(lungo), bozza.contenuto.value.allegati)
+        testo.performTouchInput { click(Offset(20f, 20f)) }
+        schermo.waitForIdle()
+        assertEquals("un altro tocco lo richiude", chiuso, testo.fetchSemanticsNode().size.height)
+        schermo.onNodeWithContentDescription("Togli ${lungo.testo}").performClick()
+        assertEquals(emptyList<Allegato>(), bozza.contenuto.value.allegati)
+    }
+
+    @Test
+    fun `ogni testo tagliato si legge intero, anche senza un menu dell'area`() {
+        val lungo = "Una riga lunghissima ".repeat(80).trim()
+        mostra {
+            Column(Modifier.padding(top = 300.dp)) {
+                RigaDiTesto("Corta", sotto = lungo) {}
+                IconaColNome(lungo, icona = null) {}
+                MessaggioDelFilo(CosaNelFilo.Domanda("Che dice?", listOf(Allegato.Testo(lungo)))) { fatti += "apre" }
+            }
+        }
+        for (cosa in listOf(schermo.onNodeWithText("Corta"), schermo.onAllNodesWithText(lungo)[1])) {
+            cosa.performTouchInput { longClick() }
+            schermo.onNode(hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle)) and hasText(lungo), useUnmergedTree = true).assertExists()
+            schermo.runOnUiThread { schermo.activity.onBackPressedDispatcher.onBackPressed() }
+        }
+        val messaggio = schermo.onNodeWithText("Che dice?")
+        val chiuso = messaggio.fetchSemanticsNode().size.height
+        messaggio.performClick()
+        schermo.waitForIdle()
+        assertTrue(messaggio.fetchSemanticsNode().size.height > chiuso)
+        assertEquals("il tocco è servito a leggere", emptyList<String>(), fatti)
+    }
+
+    @Test
+    fun `la parola in corsivo si spiega al tocco, il link si apre, e la pressione lunga resta del messaggio`() {
+        val risposta = CosaNelFilo.Risposta("{{Crediti|Ciò che resta da **spendere**}} finiti\n\n\n\n\n\n[la pagina](https://esempio.it/a_(b))", finita = true)
+        mostra { MessaggioDelFilo(risposta, Modifier.padding(top = 200.dp), menu = menu) { fatti += "apre" } }
+        val testo = schermo.onNodeWithText("Crediti finiti\n\n\n\n\n\nla pagina", useUnmergedTree = true)
+        testo.performTouchInput { click(Offset(3f, 5f)) }
+        schermo.onNodeWithText("Ciò che resta da spendere").assertIsDisplayed()
+        schermo.runOnUiThread { schermo.activity.onBackPressedDispatcher.onBackPressed() }
+        testo.performTouchInput { click(Offset(3f, height - 5f)) }
+        schermo.waitForIdle()
+        assertEquals("https://esempio.it/a_(b)", shadowOf(schermo.activity).nextStartedActivity.dataString)
+        testo.performTouchInput { down(Offset(3f, 5f)); advanceEventTime(1200); up() }
+        schermo.onNodeWithText("Informazioni").assertIsDisplayed()
+        assertEquals(emptyList<String>(), fatti)
+        assertEquals(listOf("Spiega Crediti", "Apri la pagina"), testo.fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label })
+    }
+
+    @Test
     fun `un tocco apre, la pressione lunga dà il menu e non apre`() {
         rigaEBarra()
         schermo.onNodeWithText("Bussola").performClick()
