@@ -115,7 +115,7 @@ test('cattura: dall\'avviso agli strumenti, i dati si coprono con un clic e negl
   await vista.locator('.shell-notif', { hasText: 'Scaricato' }).screenshot({ path: `${SHOTS}/foto-cattura-avviso.png` });
   const p = await lettoreNuovo(app, [], () => modifica.click());
 
-  await expect(proposta(p, 'Copri')).toHaveText('Copri 3 dati', { timeout: 10_000 });
+  await expect(proposta(p, 'Copri')).toHaveText('Copri 4 dati', { timeout: 10_000 });
   await proposta(p, 'Copri').click();
   await expect(p.locator('.fp-coperti')).toContainText('codice fiscale');
   await expect(p.locator('.fp-coperti')).toContainText('IBAN');
