@@ -6,8 +6,6 @@ const Compiti = require('../compitiRicorrenti');
 const C = globalThis.SN_COMPITI_RICORRENTI;
 const PAGINA_BONUS = 'filo://ricorrenti/ricorrenti.html#bonus';
 
-const OPERAZIONI = ['crea', 'modifica', 'elenca', 'lancia', 'sospendi', 'riprendi', 'elimina', 'rimetti'];
-
 // Il compito vero e il testo che verrebbe salvato: li mostra la conferma, e il livello ne dipende. In `_errore` ciò che già si
 // sa che non riuscirebbe: si dice subito al modello, che si corregge, invece di chiedere all'utente un sì per niente.
 async function preparaRicorrente(action) {
