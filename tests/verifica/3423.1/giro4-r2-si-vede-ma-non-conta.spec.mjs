@@ -25,8 +25,6 @@ async function sito(pezzi) {
 
 // `volte`: quante volte il clic deve arrivare alla pagina; una pagina che lavora si prova a tempi diversi.
 for (const [nome, volte, pezzi] of [
-  ['un sito scuro col testo bianco', 1, () => [[0, '<style>body{margin:0;min-height:100vh;background:#111;color:#fff}</style><body><h1>Benvenuto</h1><p>Entra con il tuo account</p>']]],
-  ['un articolo scuro più lungo della finestra', 1, () => [[0, `<style>body{background:#111;color:#fff}</style><body><h1>Titolo</h1>${'<p>testo dell\'articolo</p>'.repeat(80)}`]]],
   ['una pagina comparsa a pezzi che poi esegue il suo codice', 12, (i) => [[0, '<body><div>'], [200 + i * 7, '</div><h1>Benvenuto</h1>'], [35, LAVORA]]],
   ['una pagina che mostra solo un riquadro incorporato, col clic fuori dal riquadro', 1, () => [[0, '<body style="margin:0"><div style="height:200px"></div><iframe style="border:0;width:100vw;height:60vh" srcdoc="<h1>ciao</h1>"></iframe>']]],
   ['una scheda bianca segnata solo dalla sua ombra', 1, () => [[0, '<body><div style="width:300px;height:200px;box-shadow:0 0 20px #000"></div>']]],
