@@ -3,7 +3,6 @@ package red.filo.app.comune.contratti
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.flow.StateFlow
-import red.filo.app.comune.Bozza
 
 /**
  * Ciò che compare sopra la barra mentre si scrive. Lo porta la ricerca e lo mostra chi ha una barra, che le passa Invio e il
