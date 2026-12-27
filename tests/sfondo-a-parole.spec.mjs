@@ -132,7 +132,6 @@ test('una foto già mostrata in chat diventa lo sfondo dal tasto destro e a paro
   await expect(foto).toHaveCount(2, { timeout: 20_000 });
   await foto.first().click({ button: 'right' });
   await expect(menuDi(page).principale).toBeVisible({ timeout: 8_000 });
-  await page.screenshot({ path: join(SHOTS, 'sfondo-parole-menu-foto.png') });
   await menuDi(page).scegli('Metti come sfondo');
   await expect.poll(() => sfondo(page), { timeout: 10_000 }).not.toBe('');
   const prima = await sfondo(page);
