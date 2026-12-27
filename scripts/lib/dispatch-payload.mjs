@@ -463,11 +463,7 @@ export { segnaProprie };
 export function buildPayload(bucket, ctx = {}) {
   switch (bucket.role) {
     case 'secaudit': {
-      const server = ctx.diffServer && typeof ctx.diffServer === 'object' ? {
-        diffServer: String(ctx.diffServer.diff || ''),
-        diffServerBase: ctx.diffServer.base || null,
-        diffServerHead: String(ctx.diffServer.head || ''),
-      } : {};
+      const server = parteServer(ctx.diffServer, !!ctx.diffVuoto);
       // Nessun TESTO del feedback: solo id e numero, che servono a registrare il verdetto, e l'origine in forma chiusa.
       return {
         branch: bucket.branch, diff: ctx.diff || '', id: bucket.id, num: bucket.num,
