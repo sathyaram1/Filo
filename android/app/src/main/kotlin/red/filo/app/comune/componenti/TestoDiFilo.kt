@@ -78,6 +78,7 @@ internal fun FrasiDiFilo(testo: String, modifier: Modifier = Modifier, stile: Te
     val ambiente = LocalAmbiente.current
     val vibra = LocalHapticFeedback.current
     val menuAdesso by rememberUpdatedState(menuDi)
+    val siApreAdesso by rememberUpdatedState(siApre)
     val pagine = LocalUriHandler.current
     var posato by remember { mutableStateOf<TextLayoutResult?>(null) }
     var dove by remember { mutableStateOf(Rect.Zero) }
