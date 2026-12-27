@@ -1,7 +1,7 @@
 // Verifica di #3585, giro 1. L'app è Kotlin: lo spec copia la prova fra quelle di Android, la lancia una volta e ne legge gli esiti.
 import { test, expect } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const qui = (p) => fileURLToPath(new URL(p, import.meta.url));
