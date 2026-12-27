@@ -160,7 +160,7 @@ test('la riflessione fa i compiti che toccano, salta gli altri, e riprende quell
   assert.notEqual((await Main.uno(c.id)).corsa, oggi(), 'sospeso: non parte');
 });
 
-test('un giro che fallisce si riprova al più tre volte al giorno; coi crediti finiti ci si ferma', async () => {
+test('un giro che fallisce si riprova al più tre volte al giorno; raggiunto il limite ci si ferma', async () => {
   const c = await nuovo();
   const rotto = async () => { throw new Error('rete'); };
   for (let i = 0; i < 5; i++) {
