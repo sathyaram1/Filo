@@ -313,9 +313,8 @@
       via: ['home', 'pannello'],
       description: () => {
         const P = global.SN_PANNELLI_APP;
-        const cat = P ? P.catalogo('editor') : null;
-        const ids = cat ? cat.elementi.map((e) => e.id).join(', ') : '';
-        return 'il pannello a destra dell\'Editor: apri|chiudi|blocca|sblocca|aggiungi|togli un elemento' + (ids ? ` (${ids})` : '') + '. operazione foto: modifica la foto aperta, o l\'ultima della chat, con la richiesta dell\'utente a parole sue (coprire dati, ritagliare, raddrizzare, frecce e scritte, luce, peso, formato).';
+        const ids = (app) => (P && P.catalogo(app) ? P.catalogo(app).elementi.map((e) => e.id).join(', ') : '');
+        return `gli strumenti a destra dell'Editor o di un file di testo o di codice aperto: apri|chiudi|blocca|sblocca|aggiungi|togli un elemento (Editor: ${ids('editor')}; file: ${ids('codice')}). operazione foto: modifica la foto aperta, o l'ultima della chat, con la richiesta dell'utente a parole sue (coprire dati, ritagliare, raddrizzare, frecce e scritte, luce, peso, formato).`;
       },
       properties: { operazione: S(), elemento: S(), richiesta: S() }, required: ['operazione'],
     },
