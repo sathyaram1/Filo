@@ -306,6 +306,7 @@ test('i dati dei bonus: quello che è scritto conta anche senza Invio, cancellat
   await prepara(app);
   const page = await openTab(`${PAGINA}#bonus`);
   const casella = page.locator('#bonusDetto');
+  const errore = page.locator('.ric-chat .ric-errore');
 
   // Cancellati mentre Filo risponde: la risposta che arriva dopo non li riporta.
   await copione(app, 'avvio', [[s('profilo', { comune: 'Torino' })], 'Segnato.', { dopo: 1500, poi: [s('profilo', { disabilita: 'un figlio' })] }, 'Anche questo.']);
