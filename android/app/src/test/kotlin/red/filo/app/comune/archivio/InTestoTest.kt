@@ -37,6 +37,8 @@ class InTestoTest {
             // Dalla versione 2 il testo porta anche ciò che si cerca di allegati e righe.
             CosaScritta("domanda", "Che dice?\nciao", """{"allegati":[{"tipo":"testo","testo":"ciao"}],"solo":"Che dice?"}""") to CosaNelFilo.Domanda("Che dice?", listOf(Allegato.Testo("ciao"))),
             CosaScritta("gruppo", "2 notifiche\nPosta\nMeteo", """{"quanti":2,"righe":["Posta","Meteo"],"solo":"2 notifiche"}""") to CosaNelFilo.Gruppo("2 notifiche", 2, listOf("Posta", "Meteo")),
+            CosaScritta("risposta", "Sono", """{"finita":false,"domanda":7}""") to CosaNelFilo.Risposta("Sono", false, domanda = 7),
+            CosaScritta("azione", "App aperta", """{"annullata":false,"domanda":7}""") to CosaNelFilo.Azione("App aperta", domanda = 7),
             CosaScritta("nota", "Una nota", "{}") to CosaNelFilo.Nota("Una nota"),
         )
         for ((scritta, cosa) in scritte) {
