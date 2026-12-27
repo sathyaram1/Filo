@@ -108,6 +108,7 @@ class LaRiga(private val servizi: Servizi, private val ricordo: SharedPreference
 
     suspend fun mandaVia(cosa: NellaRiga) {
         val proposta = cosa.proposta ?: return zittisci()
+        proposta.alVia?.let { return it() }
         rifiuta(proposta, 1)
     }
 
