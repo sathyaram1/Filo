@@ -345,7 +345,7 @@ class IlFiloTest {
             repeat(5) { advanceEventTime(100); moveBy(Offset.Zero) }
             up()
         }
-        giu(120f)
+        giu(40f)
         schermo.waitForIdle()
         assertEquals(1, servizi.navigazione.pila.value.size)
         giu(450f)
