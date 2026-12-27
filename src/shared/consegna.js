@@ -53,8 +53,9 @@
       app: [...nomi('^src/main/', ['updater', 'aggiornamentoRegole', 'aggiornamentoDisco', 'ancoraRilascio', 'sostitutaRilascio', 'services/versioniRitirate'], '\\.js$'), r('^src/shared/versioniRitirate\\.js$'), r('^scripts/after-pack[^/]*\\.js$'),
         r('^scripts/release-[^/]*\\.mjs$'), r('^build/'), r('^\\.github/workflows/release[^/]*\\.ya?ml$')],
       server: [] },
+    // Anche chi decide se una correzione salta la seconda verifica (#4245), questo elenco compreso: o si toglierebbe da sé.
     { chiave: 'fusione', nome: 'chi può fondere o è fidato',
-      app: [...nomi('^src/shared/', ['mergeApprovals', 'mittenti', 'ambiti'], '\\.js$'),
+      app: [...nomi('^src/shared/', ['mergeApprovals', 'mittenti', 'ambiti', 'consegna'], '\\.js$'),
         ...nomi('^src/main/services/', ['mergeApprovalSignal', 'cancelloOwner'], '\\.js$'),
         ...nomi('^scripts/', ['fiducia-[^/]*', 'finish-local', 'lib/branch-integrity', 'lib/owner-merge'], '\\.mjs$'), r('^\\.github/workflows/')],
       server: [...nomi('^functions/src/', ['fiducia[^/]*', 'fermoFiducia', 'autoApprove', 'ambitiApprovati'], '\\.js$'), r('^functions/src/l5/'),
