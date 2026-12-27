@@ -33,7 +33,7 @@ const DELLA_MACCHINA = ['terminalShell', 'ttsVoice', 'ttsModelVoice', 'ttsModelV
 const IN_ALTRA_FORMA = { agentStylePreset: '__custom__', corsiaSoglia: '100', dictationAutoSend: 'no' };
 
 test('le scelte salvate da una versione di prima si ritrovano tutte nelle Preferenze', async ({ shell, openTab }) => {
-  await shell.waitForFunction(() => window.filoShell);
+  await expect.poll(() => shell.evaluate(() => Boolean(window.filoShell)), { timeout: 15_000 }).toBe(true);
   const page = await openTab('filo://preferences/preferences.html');
   const campi = await page.evaluate(() => window.SN_VOCI_IMPOSTAZIONI.campi('preferences'));
   const attesi = {};
