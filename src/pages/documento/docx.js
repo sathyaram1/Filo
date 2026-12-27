@@ -206,7 +206,8 @@
           }
         }
       };
-      giro(P, {});
+      const sdt = attorno.size ? controlloAttorno(P) : null;
+      giro(P, sdt ? { campo: { ...controlloDi(sdt), attorno: true }, vuoto: attorno.get(sdt).esempio && testoDi(P) === attorno.get(sdt).testo } : {});
       return out;
     }
 
