@@ -16,6 +16,7 @@ const FA = {
   finestra: ({ i, da, a, sopra }) => vista.finestra(i, da, a, sopra),
   conti: ({ i, k1, k2, j1, j2 }) => vista.conti(i, k1, k2, j1, j2),
   contiColonna: ({ i, c }) => vista.contiColonna(i, c),
+  piuLungo: ({ i, c }) => vista.piuLungo(i, c),
   valori: ({ i, c }) => vista.valori(i, c),
   cerca: ({ frase, opzioni }) => vista.cerca(frase, opzioni),
   dove: ({ i, r, c }) => vista.dove(i, r, c),
