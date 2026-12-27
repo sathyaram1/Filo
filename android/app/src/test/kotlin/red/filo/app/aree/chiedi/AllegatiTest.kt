@@ -49,7 +49,7 @@ class AllegatiTest {
         val segreto = "Notifica inventata, codice 000000"
         val casi: List<(Banco) -> Pair<Allegato, String>> = listOf(
             { b -> File(b.contesto.filesDir, "privato.txt").apply { parentFile!!.mkdirs(); writeText(segreto) }.also { fuori += it }.let { Allegato.File(it.toUri().toString(), "privato.txt", "text/plain") } to "Non riesco ad aprire «privato.txt»" },
-            { _ -> file("rovinata.jpg") { writeText(segreto) }.let { Allegato.Immagine(it.toUri().toString(), "image/jpeg") } to "Non riesco ad aprire «Immagine»" },
+            { _ -> file("rovinata.jpg") { writeText(segreto) }.let { Allegato.Immagine(it.toUri().toString(), "image/jpeg") } to "Non riesco ad aprire «Foto»" },
             { _ -> file("cedolino.pdf") { writeText("%PDF-1.4 $segreto") }.let { Allegato.File(it.toUri().toString(), "cedolino.pdf", "application/pdf") } to "Non riesco ad aprire «cedolino.pdf»: se ha una password, toglila prima" },
             { _ -> file("archivio.zip") { writeText(segreto) }.let { Allegato.File(it.toUri().toString(), "archivio.zip", "application/zip") } to "Non so leggere «archivio.zip»: capisco testi, foto e PDF" },
         )
