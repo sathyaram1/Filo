@@ -142,6 +142,8 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
     }
 
     private fun dato(permesso: Permesso): Boolean {
+        // Chi ha già aperto tutti i file ha aperto anche le foto.
+        if (permesso == Permesso.FOTO && dato(Permesso.FOTO_E_FILE)) return true
         permesso.diAndroid()?.let { return ContextCompat.checkSelfPermission(contesto, it) == PackageManager.PERMISSION_GRANTED }
         return when (permesso) {
             Permesso.AVVISI -> NotificationManagerCompat.from(contesto).areNotificationsEnabled()
