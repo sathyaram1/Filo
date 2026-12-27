@@ -742,6 +742,8 @@ async function installaAggiornamento() {
   regola();
   const trovata = await trova();
   if (trovata) {
+    // Il controllo può aver tolto la richiesta di prima, di una versione ritirata (#2120): questa è di adesso.
+    if (!stato.chiesto) { stato.chiesto = true; regola(); }
     ricordaRichiesta(stato.versioneTrovata || stato.pronta);
     scarica();
   }
