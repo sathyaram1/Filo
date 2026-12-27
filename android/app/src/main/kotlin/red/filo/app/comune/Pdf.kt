@@ -302,8 +302,8 @@ internal class DocumentoPdf(private val da: ByteBuffer) {
         return LettorePdf(da, i + 1).parola().toIntOrNull()?.let { it to i + 1 }
     }
 
-    /** Solo i due modi con cui si scrivono gli indici e i pacchi di oggetti. */
-    private fun sciolto(flusso: Flusso): ByteArray {
+    /** Solo i due modi con cui si scrivono gli indici, i pacchi di oggetti e quasi tutte le pagine. */
+    fun sciolto(flusso: Flusso): ByteArray {
         val filtro = leggi(flusso.voci["Filter"]).let { if (it is List<*>) it.singleOrNull() else it } as? Nome
         val scritti = byte(flusso).let { b -> ByteArray(b.remaining()).also(b::get) }
         if (filtro == null && flusso.voci["Filter"] == null) return scritti
