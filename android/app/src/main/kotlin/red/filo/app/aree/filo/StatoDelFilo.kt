@@ -86,7 +86,16 @@ internal class StatoDelFilo(private val servizi: Servizi) {
         if (annulli[id] == Annullo.IN_CORSO) return
         annulli[id] = Annullo.IN_CORSO
         servizi.ambito.launch {
-            if (servizi.filo.annulla(id) == EsitoAnnulla.NON_RIUSCITA) annulli[id] = Annullo.NON_RIUSCITO else annulli.remove(id)
+            val esito = servizi.filo.annulla(id)
+            if (esito == EsitoAnnulla.ANNULLATA) unoAllaVolta.withLock { segnaAnnullata(id) }
+            if (esito == EsitoAnnulla.NON_RIUSCITA) annulli[id] = Annullo.NON_RIUSCITO else annulli.remove(id)
         }
+    }
+
+    /** Tolta mentre la si disfaceva, l'archivio non aveva più dove scriverlo: rimessa, tornerebbe come ancora fatta. */
+    private suspend fun segnaAnnullata(id: Long) {
+        fun Evento.annullata() = (cosa as? CosaNelFilo.Azione)?.takeIf { this.id == id && !it.annullata }?.let { copy(cosa = it.copy(annullata = true)) }
+        tolte[id]?.let { tolta -> tolte[id] = tolta.copy(eventi = tolta.eventi.map { it.annullata() ?: it }) }
+        servizi.filo.intorno(id, 1, 0).first().eventi.firstNotNullOfOrNull { it.annullata() }?.let { servizi.filo.aggiorna(id, it.cosa) }
     }
 }
