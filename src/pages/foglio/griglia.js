@@ -306,7 +306,7 @@
           s.innerHTML = (c.filtrata ? d.icona('filter', 13) : '') + (c.ordine ? `<span class="fg-freccia">${c.ordine > 0 ? '▲' : '▼'}</span>` : '');
           n.appendChild(s);
         }
-        n.title = [c.titolo && c.titolo.length * 8 > larga(c) - 24 ? c.titolo : '', c.dubbio || NOMI_TIPO[c.tipo] || '', c.filtrata ? 'Filtrata' : ''].filter(Boolean).join('\n');
+        n.title = [misuraDi(titoloDi(c)) + PER_I_SEGNI > larga(c) ? c.titolo : '', c.dubbio || NOMI_TIPO[c.tipo] || '', c.filtrata ? 'Filtrata' : ''].filter(Boolean).join('\n');
         const m = el('fg-larga', 'span');
         m.dataset.larga = c.c;
         n.appendChild(m);
