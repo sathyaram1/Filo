@@ -144,11 +144,20 @@ private fun Anteprima(foto: Allegato.Immagine) {
     }
 }
 
-/** Un nome troppo lungo perde il mezzo e non la fine: «contratto di aff…2026.pdf · 40 pagine». Coi caratteri grandi prima va a capo. */
 @Composable
-internal fun NomeAccorciato(nome: String, coda: String?, stile: TextStyle) {
+internal fun Rimetti(cosa: String) = BasicText("Rimetti ${cosa.take(LETTO_AD_ALTA_VOCE)}", style = Tema.testoComando.copy(fontSize = Tema.testoTenue.fontSize), maxLines = 1, overflow = TextOverflow.Ellipsis)
+
+/**
+ * Il nome troppo lungo di un file perde il mezzo e non la fine: «contratto di aff…2026.pdf · 40 pagine». Di un testo e di
+ * una pagina si legge l'inizio. Coi caratteri grandi prima si va a capo.
+ */
+@Composable
+private fun NomeAccorciato(allegato: Allegato, stile: TextStyle) {
+    val nome = allegato.nomeBreve
+    val coda = allegato.quanto
     val misura = rememberTextMeasurer()
     val righe = if (LocalDensity.current.fontScale >= CARATTERI_GRANDI) 2 else 1
+    if (allegato !is Allegato.File) return BasicText(nome.take(LETTO_AD_ALTA_VOCE), style = stile, maxLines = righe, overflow = TextOverflow.Ellipsis)
     BoxWithConstraints {
         val scritto = remember(nome, coda, stile, constraints.maxWidth, righe) { accorciato(nome, coda, misura, stile, constraints.maxWidth, righe) }
         BasicText(scritto, style = stile, maxLines = righe, overflow = TextOverflow.Ellipsis)
