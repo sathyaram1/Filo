@@ -229,7 +229,7 @@
   // «scadenza». Una data che segue «dal» o «dopo il» è un inizio, non una fine.
   const MESI = 'gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre'.split(' ');
   const MESE = MESI.map((m) => `${m.slice(0, 3)}(?:${m.slice(3)})?`).join('|');
-  const DATE = new RegExp(`\\b(\\d{4})[/.-](\\d{1,2})[/.-](\\d{1,2})\\b|\\b(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4}|\\d{2})\\b|\\b(?:(\\d{1,2})[°º]?\\s+)?(${MESE})\\b\\.?(?:\\s+(\\d{4})\\b)?`, 'gi');
+  const DATE = new RegExp(`\\b(\\d{4})[/.-](\\d{1,2})[/.-](\\d{1,2})(?!\\d)|\\b(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4}|\\d{2})\\b|\\b(?:(\\d{1,2})[°º]?\\s+)?(${MESE})\\b\\.?(?:\\s+(\\d{4})\\b)?`, 'gi');
   const INIZIO = /\b(?:da|dal|dall['’]|dopo(?:\s+(?:il|l['’]))?)\s*$/i;
   function giorno(a, m, g) {
     const d = new Date(Date.UTC(a, m - 1, g));
