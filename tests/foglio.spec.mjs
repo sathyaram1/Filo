@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { cartellaInCasa } from './helpers/percorsi.mjs';
 import { home } from './helpers/chatFinta.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
-import { BANCA, xlsx } from './helpers/fogliFinti.mjs';
+import { BANCA, ods, xlsx } from './helpers/fogliFinti.mjs';
 
 const scatta = (page, nome) => page.screenshot({ path: `tests/.shots/${nome}.png` }).catch(() => {});
 const lettore = (app) => aspettaFinestra(app, (w) => /^filo:\/\/foglio\//.test(w.url()), 'il foglio non si è aperto nel lettore');
