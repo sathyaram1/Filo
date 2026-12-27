@@ -177,10 +177,7 @@ private fun Rimetti(servizi: Servizi, daUnAvviso: Boolean) {
     }
     // Ogni tipo: molte app danno a uno zip un nome loro, e un file che c'è e non si può toccare sembra perso.
     fun scegli() = scelta.launch(arrayOf("*/*"))
-    LaunchedEffect(Unit) {
-        if (daUnAvviso) lavori.mostraEsito(SCHERMATA_RIMETTI)
-        else if (!chiesto && stato is Rimessa.Ferma) { chiesto = true; scegli() }
-    }
+    LaunchedEffect(Unit) { if (!daUnAvviso && !chiesto && stato is Rimessa.Ferma) { chiesto = true; scegli() } }
     LasciaUscendo(servizi, SCHERMATA_RIMETTI)
     var nonAnnullata by remember(stato) { mutableStateOf(false) }
     PaginaRimetti(
