@@ -542,7 +542,7 @@
       (stato().letture || {})[c] ? { label: 'Leggi come sceglie Filo', verbo: 'setAs', onClick: () => leggi('') } : null,
       v.colonne.length > 1 ? { label: 'Nascondi la colonna', onClick: () => cambia((s) => ({ ...s, spente: [...(s.spente || []), c] }), { tieni: true }) } : null,
       v.titoli >= 0 ? { label: 'Questi non sono titoli', verbo: 'putBack', onClick: () => conTitoliA(-1) } : null,
-    ], [r.numeri ? `Somma ${conDecimali(r.somma, d)}, media ${conDecimali(r.media, d)}, su ${quante(r.numeri, 'numero', 'numeri')}` : '', r.numeri && r.totaliFuori ? 'il totale scritto in fondo non è contato' : ''].filter(Boolean).join('; '));
+    ], [r.numeri ? `Somma ${conDecimali(r.somma, d)}, media ${conDecimali(r.media, d)}, su ${quante(r.numeri, 'numero', 'numeri')}` : '', r.numeri && r.totaliFuori ? senzaTotali(r) : ''].filter(Boolean).join('. '));
   }
   const vociDelFile = () => [
     file && file.diTesto ? { label: 'Mostra come testo', onClick: () => manda(MSG.FOGLIO_COME_TESTO) } : null,
