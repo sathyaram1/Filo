@@ -475,7 +475,9 @@ async function scrivi({ detto, quale = null }) {
     messages.push({ role: 'user', content: `Non va: ${errore}. Riprova.` });
   }
   if (!proposto) return no('non ho capito cosa tenere d\'occhio: dillo con altre parole');
-  return quale ? modifica(quale, proposto) : crea(proposto);
+  if (!quale) return crea(proposto);
+  const r = await modifica(quale, proposto);
+  return r.invariato ? no('il compito è già così, non è cambiato niente: dillo con altre parole') : r;
 }
 
 // ── La chat di avvio dei bonus ──────────────────────────────────────────────
