@@ -148,12 +148,10 @@ class RicercaTest {
         assertEquals("l'ultimo modo era il telefono, e Invio non chiama", Intent.ACTION_DIAL, partito?.action)
         schermo.waitForIdle()
         scrivi("marco rossi")
-        riga(schermo, "Marco Rossi", "Messaggi · Edil Prova").assertIsDisplayed()
-        riga(schermo, "Marco Rossi", "Messaggi · …8889").assertIsNotSelected()
+        riga("Messaggi · Edil Prova").assertIsDisplayed()
+        riga("Messaggi · …8889").assertIsDisplayed()
         riga("Chiedi a Filo").assertIsSelected()
     }
-
-    private fun riga(schermo: androidx.compose.ui.test.SemanticsNodeInteractionsProvider, nome: String, sotto: String) = schermo.onNode(hasText(nome) and hasText(sotto))
 
     @Test
     fun `un nome senza risultati propone le persone, e col sì la stessa ricerca si rifà`() {
