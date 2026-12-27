@@ -44,7 +44,7 @@
 
   const dentro = (s, k) => { const [a, b] = k.split('.'); return s && s[a] ? s[a][b] : undefined; };
   const salvato = (s, k) => {
-    if (k === 'lettore.spiega') { const v = dentro(s, k); return Object.hasOwn(SPIEGA, v) ? v : 'clic'; }
+    if (k === 'lettore.spiega') { const v = dentro(s, k); return Object.hasOwn(SPIEGA, v) ? v : dentro(global.SN_CONST.DEFAULT_SETTINGS, k); }
     const voce = VOCI.find((x) => x.k === k);
     if (!voce) return undefined;
     return voce.spenta ? dentro(s, k) === true : dentro(s, k) !== false;
