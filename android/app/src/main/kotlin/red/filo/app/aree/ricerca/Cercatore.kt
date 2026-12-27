@@ -92,7 +92,13 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         mettiDaParte()
         tabella.avvia()
         servizi.ambito.launch { tabella.pronto.filterNotNull().first(); rifai() }
-        servizi.ambito.launch { combine(bozza.contenuto, giro) { c, _ -> c }.collectLatest { c -> _righe.value = righe(c) } }
+        servizi.ambito.launch {
+            combine(bozza.contenuto, giro) { c, _ -> c }.collectLatest { c ->
+                val righe = righe(c)
+                // Insieme, o le righe si sposterebbero sotto il dito quando arrivano le seconde.
+                _righe.value = if (righe.esito == null) righe else Righe(c, righe.esito.con(chiediAlleFonti(c.testo)), righe.proponiPersone)
+            }
+        }
         servizi.ambito.launch(Dispatchers.Main) { bozza.contenuto.collect(::cambiato) }
         servizi.ambito.launch(Dispatchers.Main) {
             servizi.navigazione.pila.collect { pila -> aperta?.let { if (it.postiSotto != null && pila.size <= it.postiSotto) torna() } }
