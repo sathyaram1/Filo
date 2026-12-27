@@ -16,7 +16,8 @@
     const lunghezza = (P) => doc.pezzi(P).reduce((n, p) => n + p.lun, 0);
     const lettere = (p) => (p.k === 'testo' || (p.k === 'casella' && p.come === 'car') ? p.testo : p.k === 'tab' ? '\t' : p.k === 'acapo' ? '\n' : p.k === 'opaco' ? (p.testo || '\uFFFC').slice(0, 1) : '\uFFFC');
     const testo = (P) => doc.pezzi(P).map((p) => (p.lun ? lettere(p).padEnd(p.lun, '\uFFFC') : '')).join('');
-    const scrivibile = (p) => p.k === 'testo' && !p.fermo;
+    // Un campo `intero` (elenco dei moduli vecchi, segnaposto) è testo che si vede, ma il suo valore lo scrive l'adattatore.
+    const scrivibile = (p) => p.k === 'testo' && !p.fermo && !p.intero;
 
     function scriviNodo(nodo, t) { nodo.textContent = t; A.testoDopo(nodo); }
 
