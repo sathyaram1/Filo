@@ -129,13 +129,49 @@ fun MenuDellaPressioneLunga() = Foglio { MenuLungo(MenuDiProva, {}, {}, Modifier
 @Composable
 fun BarraVuotaPienaEConAllegati() {
     val scritta = remember { Bozza().apply { scrivi("Che ore sono a Tokyo adesso, e a che ora posso chiamare senza svegliare nessuno?") } }
-    val conAllegati = remember {
+    val conUno = remember { Bozza().apply { allega(Preventivo) } }
+    val conTre = remember {
         Bozza().apply {
-            allega(Allegato.File("content://1", "contratto-di-affitto-con-un-nome-molto-lungo.pdf", "application/pdf"))
-            allega(Allegato.Link("https://esempio.it", "Una pagina"))
+            scrivi("Quale mi conviene?")
+            listOf(Allegato.Immagine("file:///nessuna", "image/jpeg"), Allegato.Link("https://esempio.it", "Una pagina"), NomeLungo).forEach(::allega)
         }
     }
-    Foglio {
-        Column(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp)) { listOf(Bozza(), scritta, conAllegati).forEach { Barra(it, {}) } }
+    Barre(Bozza(), scritta, conUno, conTre)
+}
+
+/** Troppi, troppo lunghi, che non si aprono, che stanno arrivando, appena tolti. */
+@PreviewTest
+@Aspetti
+@Composable
+fun BarraConArgomentiDaDire() {
+    val tanti = remember { Bozza().apply { List(7) { Allegato.Testo("Appunto numero ${it + 1}, preso dalla lezione di ieri e mai riletto") }.forEach(::allega) } }
+    val lungo = Allegato.File("file:///4", "Codice civile.pdf", "application/pdf", pagine = 900, da = 1, a = 600)
+    val conFrasi = remember {
+        Bozza().apply {
+            allega(lungo)
+            segna(lungo.chi, StatoArgomento("Ne leggo 600 per volta. Da 1 a 600 · circa 5 $", StatoArgomento.Tipo.NOTA))
+            allega(Preventivo)
+            segna(Preventivo.chi, StatoArgomento("Insieme al resto non ci sta. Togli qualcosa, o questo resta fuori.", StatoArgomento.Tipo.NON_CI_STA))
+        }
     }
+    val rotti = remember {
+        Bozza().apply {
+            val foto = Allegato.Immagine("file:///5", "image/jpeg")
+            allega(foto)
+            segna(foto.chi, StatoArgomento("L'altra app non me lo lascia più leggere. Condividilo di nuovo.", StatoArgomento.Tipo.ERRORE))
+            allega(NomeLungo)
+            segna(NomeLungo.chi, StatoArgomento("copio, 60%", StatoArgomento.Tipo.ARRIVA))
+            allega(Allegato.Testo("tolto"))
+            togli(Allegato.Testo("tolto"))
+        }
+    }
+    Barre(tanti, conFrasi, rotti)
+}
+
+private val Preventivo = Allegato.File("file:///1", "Preventivo di prova.pdf", "application/pdf", pagine = 40)
+private val NomeLungo = Allegato.File("file:///2", "contratto-di-affitto-con-un-nome-molto-lungo-versione-finale-2026.pdf", "application/pdf", pagine = 12)
+
+@Composable
+private fun Barre(vararg bozze: Bozza) = Column {
+    bozze.forEach { bozza -> Foglio(bozza) { Barra(bozza, {}, Modifier.padding(16.dp)) } }
 }
