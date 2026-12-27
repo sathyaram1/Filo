@@ -395,7 +395,7 @@
     for (const k of quali()) {
       if (k !== 'quante' && !conti.numeri) continue;
       const fuori = conti.celle - conti.numeri;
-      const titolo = k === 'quante' ? '' : [`Su ${quante(conti.numeri, 'numero', 'numeri')}`, fuori ? `, ${quante(fuori, 'cella', 'celle')} senza numeri` : '', conti.totaliFuori ? '\nIl totale scritto in fondo non è contato' : ''].join('');
+      const titolo = k === 'quante' ? '' : [`Su ${quante(conti.numeri, 'numero', 'numeri')}`, fuori ? `, ${quante(fuori, 'cella', 'celle')} senza numeri` : '', conti.totaliFuori ? `\n${senzaTotali(conti)}` : ''].join('');
       const b = pezzo('', { fa: () => copia(valori[k].replace(/\./g, '')), titolo, cls: 'fg-conto' });
       b.draggable = true;
       const nome = document.createElement('span');
