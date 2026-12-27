@@ -147,6 +147,7 @@
       D.pronto = true;
       zoom();
       vaiAlPunto();
+      D.scrittura.arrivate();
       if (!stesso) { salva(); D.salvaOra(); }
       if (r.sparito) avviso('Il file non è più dov\'era. Questa è la copia che Filo ha tenuto con le tue modifiche.', { durata: 9000 });
       else if (!stesso) raccontaCambio(esito);
