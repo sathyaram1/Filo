@@ -194,7 +194,10 @@ async function cercaSfondi(query, { tavilyKey = '', quante = globalThis.SN_SFOND
   const pavimento = WS ? WS.riservata(query) : 'ricerca non disponibile';
   if (pavimento) return { ok: false, immagini: [], reason: pavimento, pavimento: true };
   const Web = require('./sfondiDalWeb');
-  const { dimensioni } = require('./iconaScheda');
+  const dimensioni = (buf) => {
+    const m = globalThis.SN_MISURE_IMMAGINE.di(buf);
+    return { larghezza: m ? m.w : 0, altezza: m ? m.h : 0 };
+  };
   const misura = dip.schermo();
   const gia = new Set([...viste.values()].map((v) => v.originale).filter(Boolean));
   const finita = (v) => ricorda([{
