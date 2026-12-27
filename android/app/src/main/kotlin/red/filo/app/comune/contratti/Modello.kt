@@ -67,8 +67,8 @@ enum class ErroreModello(val frase: String) {
     CHIAVE("Per rispondere mi serve la chiave"),
     CREDITI("Filo ha finito i crediti"),
 
-    /** Il tetto di spesa messo dall'utente. */
-    TETTO("Speso il tetto del mese"),
+    /** Il tetto di spesa messo dall'utente: speso, o con meno posto di quanto può costare questa richiesta. */
+    TETTO("Il tetto di spesa del mese non basta"),
 
     /** Il fornitore non ce la fa, o ha risposto una cosa che non si capisce: riprovare può servire. */
     ALTRO("Non sono riuscito a rispondere"),
