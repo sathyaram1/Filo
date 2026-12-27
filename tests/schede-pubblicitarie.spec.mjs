@@ -247,7 +247,7 @@ test('se era voluta, quello che aspettava parte quando compare', async ({ app, s
 });
 
 test('se intanto l\'utente passa a un\'altra scheda, quella voluta compare dietro', async ({ app, openTab, testServer }) => {
-  await modello(app, 'voluta', { ritardo: 1000 });
+  await modello(app, 'voluta', { fermo: true });
   const altra = testServer.html('<title>ALTRA</title>', { pubblico: true });
   await openTab(altra);
   const meta = su(testServer.html('<title>META</title>'), NEGOZIO);
