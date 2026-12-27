@@ -136,7 +136,7 @@ internal fun BloccoDiCodice(testo: String, stile: TextStyle, modifier: Modifier 
     val scorre = rememberScrollState()
     val forma = RoundedCornerShape(Tema.raggio)
     Box(modifier.fillMaxWidth().clip(forma).border(1.dp, Tema.bordo, forma).continuaDiLato(scorre).horizontalScroll(scorre).padding(12.dp)) {
-        BasicText(testo, style = stile.copy(fontFamily = FontFamily.Monospace, fontSize = Tema.testoTenue.fontSize, lineHeight = Tema.testoTenue.lineHeight), softWrap = false)
+        Scritta(testo, style = stile.copy(fontFamily = FontFamily.Monospace, fontSize = Tema.testoTenue.fontSize, lineHeight = Tema.testoTenue.lineHeight), softWrap = false)
     }
 }
 
