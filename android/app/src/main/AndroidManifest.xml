@@ -35,8 +35,8 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
-    <!-- Da Android 11 un'app vede solo le altre che dichiara: qui tutte quelle con un'icona, le altre case del telefono e
-         la voce che legge le risposte. -->
+    <!-- Da Android 11 un'app vede solo le altre che dichiara: qui tutte quelle con un'icona, le altre case del telefono,
+         la voce che legge le risposte, e chi sa aprire una cartella («Mostra nella cartella»). -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
