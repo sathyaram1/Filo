@@ -83,6 +83,10 @@ class ManiSulTelefonoTest {
     private fun <T> Deferred<T>.esito() = runBlocking { withTimeout(30_000) { await() } }
     private suspend fun Compito.elemento(quale: (Elemento) -> Boolean) = leggi().schermo!!.elementi.first(quale)
 
+    /** Android lo viene a sapere con calma, e fino ad allora accenderlo non ha effetto. */
+    private fun inElenco() = app.getSystemService(AccessibilityManager::class.java).installedAccessibilityServiceList
+        .any { ComponentName.unflattenFromString(it.id)?.flattenToString() == servizio }
+
     @Before
     fun accendi() {
         dita.serviceInfo = dita.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS }
