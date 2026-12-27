@@ -6,6 +6,11 @@
 
   const { parsePrefBool, parseItalianNumber, cifre, dentro } = global.SN_PREFERENZE_COMUNI;
 
+  function proposteFoto() {
+    if (!global.SN_CONST && typeof require === 'function') require('./constants.js');
+    return global.SN_CONST.PROPOSTE_FOTO;
+  }
+
   const VOCI_AIUTO = [
     {
       scrive: ['featureFlags.help'],
@@ -265,6 +270,18 @@
         return { partial: { rifiutoModello: { enabled: b } }, label: `Bottone sotto i rifiuti del modello → ${b ? 'attivo' : 'spento'}` };
       },
     },
+    // #3489 — ogni proposta sotto una foto aperta si spegne e si riaccende da sola.
+    ...Object.entries(proposteFoto()).map(([chiave, { nome, aiuto, nomi }]) => ({
+      scrive: [`foto.${chiave}`],
+      aiuto: `true | false (sotto una foto aperta Filo propone «${nome}»: ${aiuto})`,
+      costo: 1,
+      keys: [`foto.${chiave.toLowerCase()}`, `proposta ${nome.toLowerCase()}`, ...nomi],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { foto: { [chiave]: b } }, label: `Proposta «${nome}» sulle foto → ${b ? 'attiva' : 'spenta'}` };
+      },
+    })),
     {
       scrive: ['security.riquadriRotti.modello'],
       aiuto: 'true | false (un contenuto incorporato di un altro sito rimasto vuoto, che Filo non riconosce da solo, va in foto a un modello per capire se sono i cookie rifiutati; spento, nessuna foto parte e quel riquadro si riattiva col tasto destro)',
