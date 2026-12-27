@@ -61,6 +61,8 @@ tasks.withType<Test>().configureEach {
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric").get().asFile.path)
     systemProperty("robolectric.enabledSdks", libs.versions.sdk.get())
+    // Lo SQLite nativo di Robolectric qui non c'è (vedi sotto), e a preparlo si rompe se la cartella ha uno spazio nel nome.
+    systemProperty("robolectric.sqliteMode", "LEGACY")
     systemProperty("filo.schemi", schemiArchivio.asFile.path)
     testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
 }
