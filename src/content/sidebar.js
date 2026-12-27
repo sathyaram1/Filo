@@ -2569,6 +2569,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     ricordaPagina(letta);
     const payload = buildPayload(userMessage, userAction, esterno, letta, catena.domanda);
     if (catena.valutazione) payload.valuta = true;
+    // Il documento va già intero, coi segni dei suoi campi: il testo della pagina sarebbe lo stesso pagato due volte.
+    if (letto && letto.tipo === 'word') delete payload.commenti;
     // #2085 — le schede lasciate nel messaggio: le legge il main, con la cornice delle pagine lette.
     if (schede.length && userMessage) payload.schede = schede;
     const conDocumento = () => {
