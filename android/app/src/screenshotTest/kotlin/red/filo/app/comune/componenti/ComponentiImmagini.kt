@@ -54,6 +54,7 @@ private fun Righe() = Column {
     RigaDiTesto("Persona Inventata", sotto = "Scritta ieri", icona = IconaFinta(Color(0xFF7A5BB0)), accesa = true) {}
     RigaDiTesto("Bussola", icona = IconaFinta(Color(0xFF3B7DD8))) {}
     RigaDiTesto("Tetto di spesa del mese", valore = "4,20 $ su 20 $") {}
+    RigaDiTesto("Speso", valore = "4,20 $ su 20 $, fino al 31 dicembre") {}
     RigaDiTesto("Una riga così lunga che non ci sta in una riga sola e nemmeno in due, perché chi l'ha scritta non si è fermato in tempo", sotto = "Anche quella sotto, quando è lunga, si vede tagliata") {}
 }
 
