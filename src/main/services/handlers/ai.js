@@ -1149,7 +1149,9 @@ module.exports = function register(on, ctx) {
     try {
       const action = String((msg && msg.action) || '');
       if (!Object.values(SN_CONST.ACTIONS).includes(action)) return { ok: false, error: 'funzione sconosciuta' };
-      return { ok: true, stima: await require('../costoModelli').stimaFunzione(action, { Defaults }) };
+      return { ok: true, stima: await require('../costoModelli').stimaFunzione(action, {
+        Defaults, risoluzione: msg.sfondo === true ? globalThis.SN_IMMAGINI_MODELLI.RISOLUZIONE_SFONDO : undefined,
+      }) };
     } catch (e) {
       return { ok: false, error: e?.message || String(e) };
     }
