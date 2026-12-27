@@ -22,7 +22,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -66,8 +65,7 @@ fun RigaDiTesto(
     ) {
         if (icona != null) Image(icona, contentDescription = null, Modifier.size(32.dp))
         Column(Modifier.weight(1f)) {
-            // Coi caratteri ingranditi due righe tengono metà delle parole, e ciò che fa il tocco sta in fondo alla frase.
-            BasicText(testo, style = Tema.testo.sulloSfondo(), maxLines = if (LocalDensity.current.fontScale > 1.2f) maxOf(righe, 4) else righe, overflow = TextOverflow.Ellipsis, onTextLayout = { nomeTagliato = it.hasVisualOverflow })
+            BasicText(testo, style = Tema.testo.sulloSfondo(), maxLines = righe, overflow = TextOverflow.Ellipsis, onTextLayout = { nomeTagliato = it.hasVisualOverflow })
             if (sotto != null) BasicText(sotto, style = Tema.testoTenue.sulloSfondo(),maxLines = 1, overflow = TextOverflow.Ellipsis, onTextLayout = { sottoTagliato = it.hasVisualOverflow })
         }
         if (valore != null) BasicText(valore, Modifier.alPiuMeta(), style = Tema.testoTenue.copy(textAlign = TextAlign.End))

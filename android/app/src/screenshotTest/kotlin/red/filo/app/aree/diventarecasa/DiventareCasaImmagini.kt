@@ -70,7 +70,7 @@ fun UltimaChiusura() = Foglio {
     MessaggioDelFilo(CosaNelFilo.Nota("Filo si è chiuso martedì alle 7:40. I tuoi dati sono rimasti com'erano.\n\nQui sotto c'è ciò che serve a chi costruisce Filo per capire il perché:\n\nFilo 0.1, Android 15, Motorola Prova\njava.lang.IllegalStateException\n  red.filo.app.Prova.fai(Prova.kt:12)"))
 }
 
-/** Ogni frase che la riga può dire, com'è scritta davvero. */
+/** Ogni frase che la riga può dire, com'è scritta davvero, sulle righe che le dà la casa. */
 @Composable
 private fun Righe(vararg testi: String) = Foglio { Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { testi.forEach { RigaDiTesto(it) {} } } }
 
