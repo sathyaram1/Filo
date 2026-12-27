@@ -219,6 +219,16 @@ class ArgomentiTest {
         assertTrue(preparata.testo(), "801" in preparata.testo() && "900" in preparata.testo())
     }
 
+    /** Cifrato il modello lo rifiuterebbe, e la domanda resterebbe senza risposta. */
+    @Test
+    fun `un PDF protetto che si apre senza password arriva al modello ridisegnato`() {
+        condividi("estratto conto.pdf", String(PdfDiProva.protetto(), Charsets.ISO_8859_1))
+        finite()
+        assertEquals(5, (nellaBarra.single() as Allegato.File).pagine)
+        val mandato = perIlModello(DellUtente("quanto devo?", nellaBarra)).single().pezzi.filterIsInstance<PezzoDiDomanda.Pdf>().single()
+        assertEquals("tutte le pagine, ridisegnate", "%PDF- solo null", mandato.file.readText())
+    }
+
     @Test
     fun `una schermata lunga il modello la riceve a pezzi in fila, e una foto che non si apre dice cosa farne`() {
         condividi("chat.gif", "GIF8 3", "image/gif")
