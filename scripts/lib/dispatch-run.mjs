@@ -21,6 +21,7 @@ import { cartellaCloneServer } from './git-server.mjs';
 import { reteDalCanale, serverPerIlRuolo, testoServerPronto } from './server-pronto.mjs';
 import { ramoCorrente, richiestaDalPayload, scriviRichiesta } from './lettura-diff.mjs';
 import { preparaLettura, testoLetturaPronta } from '../lettura-diff.mjs';
+import { devePagina, preparaDisegno, testoDisegnoPronto } from './dispatch-disegno.mjs';
 import { fetchRoutineConfig, MAIN_BRANCH, resolveRoutinesEnabled, ROOT } from './dispatch-config.mjs';
 import { clearState, defaultState, mainAllaPresa, puntaDellaCartella, readState, segnaRamoVuoto, writeState } from './dispatch-stato.mjs';
 import { buildPayload, conBusta, conCommitProvato, conFusoRiaperto, conRossoDaCorsa, esaminaShaVerificato, HALT_RAMO_PERSO, perimetroNote, puntaSuBaseVecchia, readRoleInstructions, riallineamentoMancante, serialAwarenessNote, suMainDi, testoDelCompito, testoLavoroServer } from './dispatch-payload.mjs';
@@ -685,6 +686,8 @@ export function serverCtx(bucket, fromServer, diff = '') {
       // SPEC-RIDISEGNO-LAVORO.md: il piano di chi c'era prima, le fusioni su main che il server ha trovato, e per chi
       // riallinea lo sha che aveva passato la verifica (la base del confronto alla consegna).
       ...(role !== 'verifier' && typeof (payload && payload.piano) === 'string' ? { piano: payload.piano } : {}),
+      ...(typeof (payload && payload.pagina) === 'string' ? { pagina: payload.pagina } : {}),
+      ...(role === 'verifier' && Array.isArray(payload && payload.scostamenti) ? { scostamenti: payload.scostamenti } : {}),
       ...(role === 'new-work' && Array.isArray(payload && payload.suMain) ? { suMain: payload.suMain } : {}),
       ...(role === 'new-work' ? { ...conCommitProvato(payload), ...conRossoDaCorsa(payload) } : {}),
       ...(role !== 'verifier' ? conFusoRiaperto(payload) : {}),
@@ -893,8 +896,10 @@ export function emit(bucket, ctx) {
   const contese = bucket.role === 'verifier' ? testoContestatePerChiVerifica(contestazioniNelGiro(numGiro, ROOT, riferimentoPrincipale(ROOT))) : '';
   const conLettura = bucket.role === 'verifier' && AMBITI_CON_LETTURA.includes(ambito.scope);
   const lettura = conLettura ? testoLetturaPronta(ROOT, { tools: TOOLS_ROOT }) : '';
-  const corpo = server || serial || compito || riparate || altrui || contese || lettura
-    ? [base.replace(/\s+$/, ''), server, serial, compito, riparate, altrui, contese, lettura].filter(Boolean).join('\n\n') : base;
+  const conDisegno = devePagina(bucket.role, pieno);
+  const disegno = conDisegno ? testoDisegnoPronto(ROOT) : '';
+  const corpo = server || serial || compito || riparate || altrui || contese || lettura || disegno
+    ? [base.replace(/\s+$/, ''), server, serial, compito, riparate, altrui, contese, lettura, disegno].filter(Boolean).join('\n\n') : base;
   const cartella = preparaIntestazione(ROOT, { strumenti: TOOLS_ROOT, ruolo: bucket.role });
   const instructions = cartella ? `${cartella}\n\n${corpo}` : corpo;
   const stampaCon = (payload, istr = instructions, file = '') => ({
@@ -937,6 +942,11 @@ export function emit(bucket, ctx) {
       if (!pronta.ok) process.stderr.write(`[dispatch] il fascicolo della lettura del diff non si prepara: ${pronta.errore}\n`);
     } catch (e) {
       process.stderr.write(`[dispatch] la lettura del diff non si prepara (${e.message}): la lettura non si potrà fare\n`);
+    }
+  }
+  if (conDisegno) {
+    try { preparaDisegno(ROOT, payload, { tools: TOOLS_ROOT }); } catch (e) {
+      process.stderr.write(`[dispatch] il fascicolo del passo di disegno non si prepara (${e.message}): la pagina la scrivi tu, dalla richiesta\n`);
     }
   }
   const out = stampaCon(payload, istr, fileIstr);

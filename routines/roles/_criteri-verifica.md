@@ -16,7 +16,9 @@
    con tutte le impostazioni (tema chiaro e scuro) e sta nella posizione
    migliore, con meno elementi possibili: ogni elemento nuovo ha il suo
    motivo. Va guardato davvero: in cloud `page.screenshot()` in
-   `tests/.shots/`, in locale `npm run test:shoot`.
+   `tests/.shots/`, in locale `npm run test:shoot`. Se c'è una pagina di
+   disegno, i gesti e le proposte sono quelli che dice (controlli a, b e c, in
+   fondo ai criteri).
 6. **Completezza.** Nessuna invariante ovvia manca: ciò che si aggiunge si può
    togliere; se se ne salvano N si vedono tutte; una strada naturale per
    ottenere la stessa cosa non resta senza supporto senza una ragione.
@@ -49,7 +51,8 @@
    su `main`, anche se l'hai scritta adesso (in uno spec nuovo: di uno che
    `main` ha già, lì corre la versione di `main`), e tiene le immagini dei due
    lati in `tests/.shots/confronto/`. Gli oggetti si contano sulle immagini, non a
-   memoria.
+   memoria, e si confrontano col punto 6 della pagina di disegno, se c'è
+   (controllo d, in fondo ai criteri).
 11. **Prove.** Le prove nuove o cambiate rispettano
    `patterns/una-prova-resta-solo-se-ferma-un-guasto-che-conta.md`, che si legge
    prima di scriverne o giudicarne una: una prova nuova che ne viola un punto
@@ -60,3 +63,5 @@
    feedback lo chieda è un rilievo, e uno nuovo entra togliendone o
    accorciandone un altro.
 12. **Chi decide.** Una scelta che il modello può fare col contesto non la fa il codice (`filo_design.txt` § CHI DECIDE). Una regola sul testo, una parola chiave o una soglia messe al posto del modello sono un rilievo, salvo le eccezioni scritte lì.
+
+<!-- includi: _controlli-pagina.md -->

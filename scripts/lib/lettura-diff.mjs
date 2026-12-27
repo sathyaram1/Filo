@@ -155,10 +155,10 @@ export function scriviRichiesta(root, { ramo = '', richiesta, radiceServer = '' 
   });
 }
 
-/** Dal payload del verificatore, la sola richiesta: la serie delle critiche passate al lettore non serve. PURA. */
-export function richiestaDalPayload(payload) {
+/** Dal payload, la sola richiesta: la serie delle critiche passate al lettore non serve. `inPiu`: altri campi. PURA. */
+export function richiestaDalPayload(payload, inPiu = []) {
   const p = payload && typeof payload === 'object' ? payload : {};
-  const campi = ['id', 'num', 'feedback', 'decisioni', 'provvisorie', 'immagini'];
+  const campi = ['id', 'num', ...inPiu, 'feedback', 'decisioni', 'provvisorie', 'immagini'];
   const out = Object.fromEntries(campi.filter((k) => p[k] !== undefined && p[k] !== null).map((k) => [k, p[k]]));
   const esterni = Object.entries((p.fileEsterni && typeof p.fileEsterni === 'object') ? p.fileEsterni : {})
     .filter(([k]) => campi.includes(k.split('.')[0]));

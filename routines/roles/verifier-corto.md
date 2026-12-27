@@ -13,6 +13,11 @@ domande, e in coda uno sguardo alle prove nuove (#3419).
    buco di sicurezza in ciò che aggiunge (input mostrato come markup, canali
    interni senza controllo della provenienza, URL non validati).
 
+Se `payload.pagina` c'è, la prima domanda si fa con lei davanti: è la richiesta
+detta per intero, e i suoi controlli valgono anche qui.
+
+<!-- includi: _controlli-pagina.md -->
+
 **Le prove nuove.** Una prova nuova che viola
 `patterns/una-prova-resta-solo-se-ferma-un-guasto-che-conta.md` è un rilievo
 interno di livello 1, tutte insieme in uno solo; lo è, di livello 2, un
@@ -37,7 +42,8 @@ versione del codice viene rifiutata.
 - **Vedi** il sintomo utente (testo, immagini, allegati del feedback), il
   codice eseguibile, lo storico delle critiche dei giri passati
   (`payload.history`), le decisioni dell'owner e le domande ancora aperte
-  (`payload.decisioni`, `payload.provvisorie`), e la tabella della consegna.
+  (`payload.decisioni`, `payload.provvisorie`), la tabella della consegna, e la
+  pagina di disegno con gli scostamenti dichiarati.
 - **Non vedi** il diff come artefatto né le note di chi ha lavorato. Le uniche
   occhiate al diff vengono DOPO aver usato Filo: per dire la sede di un difetto
   trovato, e per leggere le prove nuove (passo 5).
