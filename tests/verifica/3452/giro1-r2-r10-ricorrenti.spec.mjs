@@ -93,7 +93,7 @@ test('r5 «Elimina» sul cerca bonus non ancora avviato chiede prima di cancella
   await expect.poll(() => confirmState(page).then((x) => !!x), { timeout: 4000 }).toBe(true);
 });
 
-test('r6 dalla chat non si chiede conferma di un compito che non si può creare o cambiare', async ({ app }) => {
+test('r8 dalla chat non si chiede conferma di un compito che non si può creare o cambiare', async ({ app }) => {
   test.setTimeout(90_000);
   await prepara(app);
   await app.evaluate(() => globalThis.SN_COMPITI_RICORRENTI_MAIN.crea({ titolo: 'Concerti', testo: 'Cerca i concerti.', cadenza: 'settimana' }));
