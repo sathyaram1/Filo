@@ -164,6 +164,14 @@ export function testoElenchi(elenchi) {
   return `▸ Elenchi: il conflitto su ${quali.join(', ')} risolto tenendo le aggiunte dei due lati. La fusione vera farà lo stesso.`;
 }
 
+/** I rossi della corsa intera tornati verdi coi soli loro file: non fermano, ma non spariscono. PURA. */
+export function righeNonRipetuti(p) {
+  const chi = Array.isArray(p.nonRipetuti) ? p.nonRipetuti : [];
+  if (!chi.length) return [];
+  return ['  Rossi nella corsa intera, verdi rifacendo solo i loro file: corretti da main, instabili, o rotti solo insieme ad altri. Li riprova la suite di main:',
+    ...chi.map((r) => `    ~ ${r}`)];
+}
+
 /** Cosa si stampa dopo la prova. PURA. */
 export function testoProva(prova) {
   const p = prova || {};
