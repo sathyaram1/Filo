@@ -67,7 +67,7 @@
 .fp-passo { padding: 2px 8px; margin-left: -8px; border: none; border-radius: 7px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 .fp-passo:hover, .fp-passo:focus-visible, .fp-passo.fp-acceso { background: var(--sn-hover); color: var(--sn-accent); outline: none; }
 .fp-passo.fp-tolto { color: var(--sn-muted); text-decoration: line-through; }
-@media (prefers-reduced-motion: reduce) { .fp-attesa { animation: none; opacity: 0.6; } .fp-proposta, .fp-invia { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .fp-proposta, .fp-invia { transition: none; } }
 
 /* ── la foto sotto le mani ── */
 .fr-coperta { opacity: 0; }
