@@ -1,12 +1,14 @@
 package red.filo.app.aree.chiedi
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.delay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import red.filo.app.aree.chiedi.ServerFinto.Companion.parole
 import red.filo.app.aree.chiedi.ServerFinto.Companion.pezzi
+import red.filo.app.aree.filo.StatoDelFilo
 import red.filo.app.comune.contratti.CosaNelFilo
 
 @RunWith(AndroidJUnit4::class)
