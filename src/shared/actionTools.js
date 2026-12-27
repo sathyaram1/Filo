@@ -506,6 +506,12 @@
       description: 'clip 9:16 di un video nei Download; pezzi «1:20-2:05 titolo»; originale: non verticali.',
       properties: { url: S(), scheda: I(), pezzi: LISTA(), originale: B() }, required: ['pezzi'],
     },
+    // #3491 — il lettore dei file video aperto nella finestra (lettoreVideo.js).
+    COMANDA_VIDEO: {
+      via: ['web', 'video'], risultato: true,
+      description: 'comanda il lettore di Filo col video aperto. da, a: «12:03». valore: velocità; per ripeti la pausa in secondi; per salva_pezzo «verticale».',
+      properties: { cosa: S({ enum: [...global.SN_LETTORE_VIDEO.COMANDI] }), da: S(), a: S(), valore: S() }, required: ['cosa'],
+    },
 
     // ── memoria ──
     SALVA_LEZIONE: {
