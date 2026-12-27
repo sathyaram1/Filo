@@ -107,6 +107,10 @@ class AppAndroid(private val contesto: Context, ambito: CoroutineScope) : AppDel
         return if (partita) EsitoApertura.APERTA else EsitoApertura.NON_SI_APRE
     }
 
+    override fun segnaAperta(pacchetto: String) {
+        tutte.value?.find { it.pacchetto == pacchetto && it.profilo == null }?.let(aperte::tryEmit)
+    }
+
     private fun riaccendi(utente: UserHandle): EsitoApertura {
         // Solo la casa del telefono può chiederlo: a tutti gli altri Android risponde con un'eccezione.
         if (Build.VERSION.SDK_INT >= 28 && runCatching { profili.requestQuietModeEnabled(false, utente) }.isSuccess) return EsitoApertura.SI_RIACCENDE
