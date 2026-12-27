@@ -48,8 +48,6 @@ internal class Chiamata(private val anthropic: Anthropic, private val chiave: Ch
     }
 
     private companion object {
-        /** La seconda è per quando manca poco al tetto: una risposta più corta, prima di fermarsi. */
-        val RISERVE = listOf(Riserva(16_000, 5), Riserva(4_000, 1))
         const val PENSIERI = 1_000L
     }
 }
