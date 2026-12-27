@@ -56,6 +56,9 @@ import red.filo.app.comune.contratti.Icona
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.VoceDiMenu
 
+// Robolectric non manda a capo una riga lunga: per tagliarne una servono i suoi a capo.
+private val DieciRighe = List(10) { "riga $it" }.joinToString("\n")
+
 /** Cosa succede sotto il dito: tocco, pressione lunga, trascinamento sulla barra. Come si vedono lo dice src/screenshotTest. */
 @RunWith(AndroidJUnit4::class)
 class ComponentiTest {
