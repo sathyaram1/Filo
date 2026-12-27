@@ -155,7 +155,7 @@ internal class Mosse(private val contesto: Context, private val davanti: Sguardo
         }.build()
     }.getOrNull()
 
-    private fun contatto(c: Contenuto.Persona) = Intent(Insert.ACTION).setType(Contacts.CONTENT_ITEM_TYPE.replace("item", "dir")).setType(android.provider.ContactsContract.RawContacts.CONTENT_TYPE).apply {
+    private fun contatto(c: Contenuto.Persona) = Intent(Insert.ACTION).setType(RawContacts.CONTENT_TYPE).apply {
         putExtra(Insert.NAME, c.nome)
         listOf(Insert.PHONE, Insert.SECONDARY_PHONE, Insert.TERTIARY_PHONE).zip(c.telefoni).forEach { (dove, numero) -> putExtra(dove, numero) }
         listOf(Insert.EMAIL, Insert.SECONDARY_EMAIL, Insert.TERTIARY_EMAIL).zip(c.posta).forEach { (dove, posta) -> putExtra(dove, posta) }
