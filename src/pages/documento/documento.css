@@ -157,9 +157,8 @@ html .sn-toasts { right: calc(var(--dc-colonna) + 14px); }
 @media (prefers-reduced-motion: reduce) { .dc-lampo, .dc-rotella { animation-duration: 3s; } .dc-segnapagina { transition: none; } }
 
 @media print {
-  html, body { height: auto; overflow: visible; background: none; }
-  body > *:not(.dc-tavolo) { display: none !important; }
-  .sn-sidebar { display: none !important; }
+  html, body { height: auto; overflow: visible; background: #fff !important; }
+  body > *:not(.dc-tavolo), html > *:not(body, head) { display: none !important; }
   .dc-tavolo { position: static; overflow: visible; }
   .dc-fogli { zoom: 1; padding: 0; gap: 0; display: block; width: auto; }
   .dc-pagina { box-shadow: none; background: none; break-after: page; margin: 0; }
