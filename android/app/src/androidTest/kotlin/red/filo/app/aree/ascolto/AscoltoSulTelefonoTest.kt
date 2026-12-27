@@ -1,0 +1,78 @@
+package red.filo.app.aree.ascolto
+
+import android.app.Application
+import android.app.NotificationManager
+import android.content.ComponentName
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import red.filo.app.comune.Componente
+import red.filo.app.comune.archivio.RigaTempo.Cosa
+import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.servizi
+
+/** Una notifica vera, mandata da un'altra app (la shell): Filo la registra, e nella tendina resta com'era. */
+@RunWith(AndroidJUnit4::class)
+class AscoltoSulTelefonoTest {
+    private val app = ApplicationProvider.getApplicationContext<Application>()
+    private val servizi = app.servizi
+    private val registro = Ascolto.registro(servizi)
+    private val servizio = ComponentName(app, ServizioAscolto::class.java).flattenToString()
+
+    private fun shell(comando: String): String = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(comando)
+        .let { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).bufferedReader().use { r -> r.readText() } }
+
+    private fun finche(cosa: String, vero: () -> Boolean) {
+        val fine = System.currentTimeMillis() + 20_000
+        while (!vero()) {
+            assertTrue("mai successo: $cosa", System.currentTimeMillis() < fine)
+            Thread.sleep(100)
+        }
+    }
+
+    private fun registrate() = runBlocking { registro.finito(); servizi.archivio.notifiche().pagina(0, 1000) }.filter { it.pacchetto == "com.android.shell" }
+    private fun manda(nome: String, testo: String) = shell("cmd notification post -t Prova $nome $testo")
+
+    @After
+    fun spegni() {
+        shell("cmd notification disallow_listener $servizio")
+        servizi.componenti.spegni(Componente.ASCOLTO)
+        shell("pm revoke ${app.packageName} android.permission.POST_NOTIFICATIONS")
+    }
+
+    @Test
+    fun unaNotificaVeraSiRegistraERestaNellaTendina() {
+        // Prima dell'aggancio: è già nella tendina quando Filo comincia.
+        manda("prima", "GiaQui")
+        servizi.componenti.accendi(Componente.ASCOLTO)
+        shell("cmd notification allow_listener $servizio")
+        finche("il permesso") { servizi.permessi.stato(Permesso.NOTIFICHE) == StatoPermesso.DATO }
+        finche("agganciato") { registro.agganciato }
+        finche("quella che c'era già") { registrate().any { it.testo == "GiaQui" } }
+
+        manda("dopo", "Arrivata")
+        manda("dopo", "Cambiata")
+        manda("codice", "codice:482913")
+        finche("le due nuove") { registrate().size == 3 }
+        finche("aggiornata") { registrate().any { it.testo == "Cambiata" } }
+        assertTrue(registrate().none { "482913" in "${it.titolo} ${it.testo}" })
+        assertEquals("nessuna è stata tolta", 3, registrate().count { it.fine == null })
+        val tendina = shell("dumpsys notification --noredact")
+        for (nome in listOf("prima", "dopo", "codice")) assertTrue("$nome è ancora nella tendina", "com.android.shell|2020|$nome|" in tendina)
+
+        // Il tempo per toglierla si misura su una di Filo, che poi non resta.
+        if (servizi.permessi.stato(Permesso.AVVISI) != StatoPermesso.DATO) shell("pm grant ${app.packageName} android.permission.POST_NOTIFICATIONS")
+        app.getSharedPreferences("ascolto", 0).edit().remove("prova_true").remove("prova_false").commit()
+        manda("ultima", "Ancora")
+        finche("misurato quanto ci vuole a toglierla") { runBlocking { registro.finito(); servizi.archivio.ascolto().tempi().first() }.any { it.cosa == Cosa.TOLTA } }
+        assertEquals(0, app.getSystemService(NotificationManager::class.java).activeNotifications.size)
+    }
+}
