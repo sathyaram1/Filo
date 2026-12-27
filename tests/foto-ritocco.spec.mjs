@@ -122,7 +122,7 @@ test('cattura: dall\'avviso agli strumenti, i dati si coprono con un clic e negl
   await ferma(p);
   await p.screenshot({ path: `${SHOTS}/foto-cattura-coperta.png` });
   // La cattura era già negli appunti coi dati in chiaro: ci va da sola la versione coperta.
-  await expect.poll(async () => (await negliAppunti(app, iban))?.colore, { timeout: 10_000 }).toEqual(NERO);
+  for (const punto of punti) await expect.poll(async () => (await negliAppunti(app, punto))?.colore, { timeout: 10_000 }).toEqual(NERO);
 
   await p.locator('.fp-campo').fill('metti una freccia sul totale');
   await p.keyboard.press('Enter');
