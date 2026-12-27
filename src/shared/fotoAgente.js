@@ -254,9 +254,9 @@
       let ultimo = s0;
       for (const x of passi) {
         if (fermo() || sess.chiusa()) return { ok: true, fermata: true, risposta, fatti };
-        if (x.azione) { await azione(x.azione, x.quanti); ultimo = null; continue; }
+        if (x.azione) { await azione(x.azione, x.quanti); continue; }
         const adesso = sess.stato();
-        const nuovo = spostata || !ultimo ? unito(adesso, ultimo || s0, x.stato) : x.stato;
+        const nuovo = M().uguali(adesso, ultimo) ? x.stato : unito(adesso, ultimo, x.stato);
         sess.metti(nuovo, x.nome);
         passo({ nome: x.nome, ids: x.ids, prima: adesso, dopo: sess.stato() });
         fatti.push(x.nome);
