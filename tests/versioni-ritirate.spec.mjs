@@ -8,6 +8,8 @@ import { test, expect } from './fixtures/electron.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { home as homeDi, modelloFinto, chiedi } from './helpers/chatFinta.mjs';
+import { clickConfirm, confirmText, scrollConfirmToEnd } from './helpers/confirm.mjs';
 
 const SHOTS = 'tests/.shots';
 const OWNER_EMAIL = 'owner@prova.test';
