@@ -39,7 +39,7 @@ stesso giudizio (se lo credi sbagliato, scrivilo nella nota). Con `soloFile` giu
 
    ```bash
    node scripts/dispatch.mjs --record-secaudit <id> pass --nota <file.md>
-   node scripts/dispatch.mjs --record-secaudit <id> fail --nota <file.md> --motivi <file.json> --tipo <difetto|decisione>
+   node scripts/dispatch.mjs --record-secaudit <id> fail --nota <file.md> --motivi <file.json>
    ```
 
    I motivi sono `[{ "tipo": "<tipo>", "voci": ["<nome>"] }]`, uno per tipo. Le voci sono nomi presi dal codice (niente
