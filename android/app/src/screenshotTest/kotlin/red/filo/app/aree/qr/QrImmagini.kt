@@ -50,7 +50,7 @@ private val Esempi = listOf(
 @Composable
 fun CosaDiceUnCodice() = Foglio {
     val mosse = mosse()
-    Column { Codici.forEach { testo -> mosse.di(testo).let { RigaDiTesto(it.frase, evidenza = it.evidenza, righe = 3) {} } } }
+    Column { Esempi.forEach { testo -> mosse.di(testo).let { RigaDiTesto(it.frase, evidenza = it.evidenza, righe = 3) {} } } }
 }
 
 @PreviewTest
