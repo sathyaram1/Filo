@@ -13,7 +13,8 @@ const CHIAVE = 'sn_fogli_aperti';
 const URL_VISTA = 'filo://foglio/foglio.html';
 // L'elenco, non i file: oltre questo numero esce il più vecchio, che resta sul disco e si riapre da capo.
 const MAX_ELENCO = 300;
-// I filtri e il punto di un foglio pesano pochi KB: un elenco di centomila valori spuntati a mano non esiste.
+// I filtri e il punto di un foglio pesano pochi KB. Decine di migliaia di valori spuntati uno per uno passano il tetto:
+// allora la pagina lascia fuori quel filtro, lo dice, e manda il resto.
 const MAX_VISTA = 1024 * 1024;
 
 const L = () => globalThis.SN_FOGLIO_LETTURA;
