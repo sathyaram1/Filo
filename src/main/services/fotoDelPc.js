@@ -217,4 +217,4 @@ async function guarda(voci, { cosa, sfondo = false, gate, segnale, avanzamento, 
   return esito;
 }
 
-module.exports = { dove, candidate, guarda, stimaCosto, dataDiScatto, cartellaImmagini };
+module.exports = { dove, candidate, fraseSaltate, guarda, stimaCosto, dataDiScatto, cartellaImmagini };
