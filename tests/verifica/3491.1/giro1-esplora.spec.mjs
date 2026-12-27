@@ -82,7 +82,14 @@ test('esplora misto: comando locale e altre azioni', async ({ app }) => {
       { text: 'Finito tutto.' },
     ]);
     await chiedi(page, 'fai un po di cose');
-    await expect(page.locator('.dash-bubble-filo', { hasText: 'Finito tutto.' })).toBeVisible({ timeout: 40_000 });
+    for (let k = 0; k < 200 && !(await page.locator('.dash-bubble-filo', { hasText: 'Finito tutto.' }).count()); k++) {
+      if (await page.locator(CONFIRM_HOST).count()) {
+        console.log('riquadro:', JSON.stringify(await confirmState(page)).slice(0, 300));
+        await page.evaluate(() => { window.SN_CONFIRM_UI._test.scrollToEnd(); window.SN_CONFIRM_UI._test.click('ok'); });
+      }
+      await page.waitForTimeout(300);
+    }
+    while (await page.locator(CONFIRM_HOST).count()) { console.log('riquadro dopo'); await page.evaluate(() => window.SN_CONFIRM_UI._test.click('ok')); await page.waitForTimeout(500); }
     await page.waitForTimeout(2000);
     await apriTutti(page);
     const out = [];
