@@ -138,4 +138,4 @@ async function daImportare(settings) {
   return { ...out, themeTokens: tokens };
 }
 
-module.exports = { imposta, metti, aCopia, perEsportare, daImportare, TOKEN, TETTO_BYTE };
+module.exports = { imposta, metti, chi, stato, aggiornaStato, aCopia, perEsportare, daImportare, TOKEN, TETTO_BYTE };
