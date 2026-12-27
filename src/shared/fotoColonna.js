@@ -33,6 +33,7 @@
     const strumenti = nodo('div', 'fc-strumenti');
     strumenti.setAttribute('role', 'toolbar');
     const fondo = nodo('div', 'fc-fondo');
+    fondo.dataset.filoSopraAvvisi = 'spinge';
     const altro = nodo('section', 'fc-altro');
     altro.hidden = true;
     altro.setAttribute('aria-label', 'Altri strumenti della foto');
