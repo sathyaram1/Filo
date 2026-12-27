@@ -3,7 +3,7 @@
 
 import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
-import { writeFileSync, readFileSync, appendFileSync } from 'node:fs';
+import { writeFileSync, readFileSync, appendFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const leggi = (p) => readFileSync(p, 'utf8');
