@@ -379,6 +379,7 @@
     'Una persona chiede a Filo di tenere d\'occhio qualcosa sul web. Scrivi il compito che Filo rifarà da solo, chiamando «compito».',
     'Titolo di poche parole. Testo in seconda persona rivolto a Filo, breve: cosa cercare, dove guardare se la persona l\'ha detto o se è ovvio, cosa conta come novità e cosa no. Solo quello che ha chiesto, senza inventare preferenze. Cadenza: quella che ha detto, altrimenti quella adatta a quanto spesso la cosa cambia.',
     'Se cambia un compito che c\'è, tieni tutto quello che non ha chiesto di cambiare.',
+    'Quali bonus, sussidi o agevolazioni le spettano lo cerca già il cerca bonus di Filo, che tiene cifrati i suoi dati (ISEE, famiglia, disabilità, lavoro) e li confronta coi requisiti: se chiede quello, chiama «cerca_bonus» e non scrivere nessun compito. Una notizia su un bando preciso resta un compito. Nel testo di un compito non copiare mai quei dati: resta in chiaro.',
   ].join('\n\n');
   const REGOLE_AVVIO = [
     'Sei Filo e aiuti una persona a preparare la ricerca dei bonus che le spettano. Hai già spiegato perché servono i dati. Parla in italiano, dai del tu, frasi brevi, una domanda per volta.',
