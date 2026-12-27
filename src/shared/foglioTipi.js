@@ -11,7 +11,7 @@
   // Ciò che chi compila scrive dove il valore manca: non è né un numero né una parola, e non decide che cos'è la colonna.
   const VUOTO = /^(?:[€$£]\s*)?[-–—_./\s]+(?:\s*[€$£])?$|^(?:n\.?\s?[dacp]\.?|n\/[dacp]|#n\/[da]|null|none|nan|\?+|vuoto|assente|mancante|non (?:disponibile|pervenuto|applicabile|rilevato))$/i;
   const vuoto = (s) => VUOTO.test(s);
-  const VALUTA =/^(?:€|\$|£|¥|EUR|USD|GBP|CHF)\s*|\s*(?:€|\$|£|¥|EUR|USD|GBP|CHF|%)$/gi;
+  const VALUTA = /^(?:€|\$|£|¥|EUR|USD|GBP|CHF)\s*|\s*(?:€|\$|£|¥|EUR|USD|GBP|CHF|%)$/gi;
 
   // Le cifre nude di un numero scritto, col segno; null se non è un numero. «(12,50)» e «12,50-» sono negativi.
   function nudo(s) {
