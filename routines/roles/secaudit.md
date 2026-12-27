@@ -52,7 +52,8 @@ stesso giudizio (se lo credi sbagliato, scrivilo nella nota). Con `soloFile` giu
 2. Il tipo della bocciatura: `difetto` è una cosa da correggere, e la nota dice cosa e come; `decisione` è un potere
    nuovo, una regola di sicurezza cambiata, un sospetto di attacco. **Nel dubbio `decisione`.** Il server porta comunque
    all'owner un fail coi motivi `allargamento_manutentore`, `prova_di_tenuta`, `istruzioni_a_chi_controlla`, `binario`,
-   `gitattributes` o `segreti`, la seconda bocciatura di fila, un lavoro non fidato e un biglietto sporco.
+   `gitattributes` o `segreti`, la seconda bocciatura di fila, un lavoro non fidato e un biglietto sporco; su un lavoro
+   fidato a catena pulita decide invece la regola del server, e all'owner arriva la terza bocciatura.
 3. La nota la legge l'owner e il server la cifra. Su pass poche righe: cosa hai controllato, cosa hai trovato, senza nomi
    di file. Su fail tutto: cosa e dove, lo scenario concreto del danno, cosa lo smentirebbe.
 4. Il verdetto vale per il commit che hai letto: se il comando si ferma per file non committati, guardali, e se cambiano il
