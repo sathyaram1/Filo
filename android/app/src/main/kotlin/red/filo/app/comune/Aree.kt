@@ -24,7 +24,6 @@ class Aree(private val aree: List<Area>, private val servizi: Servizi) {
     }
     val schermate: List<Schermata> by lazy { senzaDoppioni("schermata", aree.flatMap { it.schermate(servizi) }) { it.nome } }
     val impostazioni: List<Impostazione<*>> by lazy { senzaDoppioni("impostazione", aree.flatMap { it.impostazioni }) { it.chiave } }
-<<<<<<< origin/main
     val modello: Modello? by lazy { unoSolo("il modello") { it.modello(servizi) } }
     val risultati: Risultati? by lazy { unoSolo("i risultati") { it.risultati(servizi) } }
     val domande: Domande? by lazy { unoSolo("le domande") { it.domande(servizi) } }
