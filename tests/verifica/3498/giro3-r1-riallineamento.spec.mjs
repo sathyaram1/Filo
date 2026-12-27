@@ -66,7 +66,8 @@ test('r1 «cambialo ogni giorno» detto in chat resta, anche quando la partenza 
   await chiedi(h, 'metti un carosello di paesaggi');
   await fatto(h, 'Girano.');
   await chiedi(h, 'cambialo ogni giorno');
-  await fatto(h, 'Ogni giorno.');
+  // Dopo una ricerca sul web Filo può chiedere conferma: si dice di sì.
+  await expect.poll(async () => { if (await confirmText(h)) await clickConfirm(h, 'ok'); return h.locator('.dash-bubble-filo', { hasText: 'Ogni giorno.' }).count(); }, { timeout: 40_000 }).toBeGreaterThan(0);
   await partenze(app, { 'caroselloSfondo.ogni': '30m' });
   expect((await giro(app)).ogni, 'l\'intervallo che l\'utente ha detto a parole').toBe('giorno');
 });
