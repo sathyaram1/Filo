@@ -27,6 +27,7 @@ fun Application.installa(nome: String, pacchetto: String = "finta.${nome.filter(
     for (filtro in listOf(IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) }) + prende) {
         android.addIntentFilterForActivity(chi, filtro.apply { addCategory(Intent.CATEGORY_DEFAULT) })
     }
+    android.addChangedPackage(packageManager.getChangedPackages(0)?.sequenceNumber ?: 0, pacchetto)
 }
 
 fun filtro(azione: String, schema: String? = null, tipo: String? = null) = IntentFilter(azione).apply {
