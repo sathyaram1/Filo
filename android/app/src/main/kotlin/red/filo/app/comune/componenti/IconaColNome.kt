@@ -66,12 +66,14 @@ fun IconaColNome(nome: String, icona: Painter?, modifier: Modifier = Modifier, m
 
 /** Coi caratteri grandi «Telefono» si spezzava prima dell'ultima «o»: si stringe quanto basta alla parola più lunga, mai sotto la misura normale. */
 private object ParolaIntera : TextAutoSize {
-    private const val PIENO = 13f
+    private const val PIENO = 13
 
+    // In pixel, perché da Android 14 i caratteri ingranditi non crescono in proporzione.
     override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit {
+        val pieno = PIENO.sp.toPx()
         val larga = performLayout(constraints, text, PIENO.sp).multiParagraph.intrinsics.minIntrinsicWidth
-        val minimo = PIENO / fontScale.coerceAtLeast(1f)
-        return (PIENO * constraints.maxWidth / larga.coerceAtLeast(1f) * 0.98f).coerceIn(minimo, PIENO).sp
+        if (larga <= constraints.maxWidth) return PIENO.sp
+        return (pieno * constraints.maxWidth / larga * 0.97f).coerceAtLeast(minOf(PIENO.dp.toPx(), pieno)).toSp()
     }
 
     override fun equals(other: Any?) = other === this
