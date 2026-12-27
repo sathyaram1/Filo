@@ -459,7 +459,8 @@ async function rispondiInAvvio(turni, segnale) {
     { role: 'user', content: `${segnati ? `[Già segnato:\n${segnati}]\n\n` : ''}${detti[detti.length - 1].content}` }];
   try {
     for (let n = 0; n < 4; n++) {
-      const r = await _dip.chiama({ messages, tools: [C().STRUMENTO_PROFILO], riservata: true });
+      const r = await _dip.chiama({ messages, tools: [C().STRUMENTO_PROFILO], riservata: true, signal: segnale });
+      if (segnale.aborted) return cancellati;
       const toolCalls = (r.toolCalls || []).map((c, i) => ({ ...c, id: c.id || `p${n}_${i}` }));
       if (!toolCalls.length) return r.text.trim() ? { ok: true, testo: r.text.trim() } : no('non ho capito: riprova');
       messages.push(Tools().assistantMessage({ text: r.text, toolCalls, reasoningDetails: r.reasoningDetails }));
