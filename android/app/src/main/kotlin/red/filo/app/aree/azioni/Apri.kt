@@ -127,9 +127,6 @@ internal class ApriApp(telefono: Telefono, val installate: AppInstallate) : Azio
 
     private companion object {
         const val SCELTA = "_scelta"
-        const val CAMBIA = "_cambia"
-        const val RIAPRI = "_riapri"
-        const val AL_POSTO_DI = "_al_posto_di"
         const val TANTE = 8
         const val UN_MESE = 30L * 24 * 60 * 60 * 1000
     }
