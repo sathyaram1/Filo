@@ -74,15 +74,17 @@ private fun lettere(byte: ByteArray): String {
 }
 
 /** I pezzi si leggono in fila: un archivio fatto per gonfiarsi senza fine si lascia a metà. */
-private fun dalPacco(da: InputStream, quale: Regex): String? = ZipInputStream(da).use { pacco ->
+private fun dalPacco(da: InputStream, quale: Regex, freno: Freno): String? = ZipInputStream(da).use { pacco ->
     var letti = 0L
     val salta = ByteArray(65_536)
     while (true) {
+        freno.passo(1024)
         val pezzo = pacco.nextEntry ?: return null
-        if (quale.matches(pezzo.name)) senzaSegni(String(pacco.finoA(BYTE_DI_UNA_PARTE), Charsets.UTF_8)).takeIf { it.isNotBlank() }?.let { return it }
+        if (quale.matches(pezzo.name)) senzaSegni(String(pacco.finoA(BYTE_DI_UNA_PARTE, freno), Charsets.UTF_8), freno).takeIf { it.isNotBlank() }?.let { return it }
         while (true) {
             val n = pacco.read(salta)
             if (n < 0) break
+            freno.passo(n)
             letti += n
             if (letti > BYTE_DI_UN_PACCO) return null
         }
