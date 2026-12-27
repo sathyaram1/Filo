@@ -369,7 +369,7 @@
     // #3498 — quante guardarne, e se chiedere prima, lo decide il codice: al modello resta cosa cercare e dove.
     CERCA_FOTO: {
       via: ['file', 'foto'], risultato: true,
-      description: 'fra le foto dell\'utente (Immagini, Desktop, Download o cartella), se la cosa è sua: il suo gatto, le sue vacanze. cosa: com\'è fatta; parole: come può chiamarsi il file o la cartella, anche in inglese; dal, al: AAAA-MM-GG; da: il seguito; sfondo come in web(immagini). L\'OK lo chiede Filo.',
+      description: 'fra le foto dell\'utente, se la cosa è sua (il suo gatto). parole: nomi probabili di file o cartella, anche in inglese; dal, al: AAAA-MM-GG; da: il seguito. L\'OK lo chiede Filo.',
       properties: { cosa: S(), parole: LISTA(), cartella: S(), dal: S(), al: S(), da: I(), sfondo: SFONDO() }, required: ['cosa'],
     },
     LEGGI_DOCUMENTO: {
