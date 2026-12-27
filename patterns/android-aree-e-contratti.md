@@ -96,7 +96,8 @@ Le cose che non si vedono dal codice:
 - **Una proposta `ADESSO` passa davanti a tutto**, anche a un problema di Filo: è solo per la
   risposta a un gesto che si sta facendo, e deve avere una scadenza o sparire col gesto. Con
   `alVia` i rifiuti li conta l'area: mandare via un codice non vuol dire non volerne altri.
-  Quella che parla di una cosa messa nella barra dice `nellaBarra`, o i risultati la coprono.
+  Quella che parla di una cosa messa nella barra dice `nellaBarra`: passa davanti alle altre
+  dello stesso ordine, e i risultati non la coprono.
 - **«Chiedi a Filo» non si scrive nei menu**: lo aggiunge `Menu` quando gli dici che
   cosa è la cosa premuta, e la stessa risposta la rende trascinabile sulla barra.
 - **La barra è una per tutta l'app** (`servizi.bozza`), dovunque la si disegni. Ciò che
