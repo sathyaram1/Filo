@@ -24,8 +24,8 @@ test('r2: salvato un pezzo, il lettore lo dice', async ({ app }) => {
   await p.mouse.click(b.cx, b.cy);
   const detto = await aspetta(async () => (await scritte(p)).some((t) => DICE.test(t)), 15000);
   const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
-  expect(existsSync(dir) && readdirSync(dir).some((f) => f.endsWith('.mp4')), 'la clip non è nei Download').toBe(true);
-  expect(detto, 'la clip è salvata, ma sul video non lo dice niente').toBe(true);
+  expect(await aspetta(() => existsSync(dir) && readdirSync(dir).some((f) => f.endsWith('.mp4'))), 'la clip non è nei Download').toBe(true);
+  expect(detto && await aspetta(async () => (await scritte(p)).some((t) => /^Salvato/.test(t))), 'la clip è salvata, ma sul video non lo dice niente').toBe(true);
 });
 
 test('r2: un pezzo cortissimo si salva o si dice perché no', async ({ app }) => {
