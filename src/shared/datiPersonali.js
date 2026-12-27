@@ -238,5 +238,5 @@
   const tipiDi = (dati) => TIPI.filter((t) => (dati || []).some((d) => d.tipo === t));
   const elenco = (nomi) => (nomi.length < 2 ? nomi.join('') : `${nomi.slice(0, -1).join(', ')} e ${nomi[nomi.length - 1]}`);
 
-  global.SN_DATI_PERSONALI = Object.freeze({ TIPI, TETTO, trova, inPagina, inFrazioni, pulisci, unisci, tipiDi, elenco });
+  global.SN_DATI_PERSONALI = Object.freeze({ TIPI, ALTRI, TETTO, trova, inPagina, inFrazioni, pulisci, unisci, tipiDi, elenco });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
