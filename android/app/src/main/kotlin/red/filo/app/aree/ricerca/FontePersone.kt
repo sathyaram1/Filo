@@ -56,7 +56,7 @@ class FontePersone(private val contesto: Context, private val permessi: Permessi
         val righe = if (permessi.stato(Permesso.PERSONE) == StatoPermesso.DATO) leggi() ?: return else emptyList()
         val ultimi = ultimiModi()
         val lette = persone(righe)
-        persone = lette.associate { (chiave, letta) -> chiave to letta.first }
+        persone = lette.mapValues { it.value.first }
         tabella.scrivi(NOME, lette.map { (chiave, letta) ->
             val (persona, foto) = letta
             // Mai usata: la chat, se ce n'è una; altrimenti i messaggi del telefono, e la chiamata per ultima.
