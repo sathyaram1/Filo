@@ -135,6 +135,7 @@ async function apriInSchede(percorsi, win, { sfondo = false } = {}) {
   for (const p of (Array.isArray(percorsi) ? percorsi : []).slice(0, 50)) {
     const v = await registra(p, ambitoDi(win));
     const url = urlDi(v.id);
+    // Ogni foglio ha la sua scheda: senza allowDuplicate il secondo prenderebbe il posto del primo, come per le altre pagine di Filo.
     const gia = tabs.tabs.find((t) => t.url === url);
     if (gia) { if (!sfondo) tabs.activate(gia.id); aperti++; } else if (tabs.openTab(url, { activate: !sfondo, allowDuplicate: true, origine: { tipo: 'filo', gesto: true } })) aperti++;
   }
