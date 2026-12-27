@@ -534,9 +534,8 @@ async function perPagina() {
     };
   };
   const elenco = await tutti();
-  const cfg = R().normalizza((await Storage().getSettings()).riflessione);
   return {
-    ok: true, oggi: oggi(), riflessione: cfg.acceso, compiti: elenco.filter((c) => !c.tolto).map(vista), nuovo: s.cadenze({ tipo: 'utente' }),
+    ok: true, oggi: oggi(), riflessione: daSolo, compiti: elenco.filter((c) => !c.tolto).map(vista), nuovo: s.cadenze({ tipo: 'utente' }),
     eliminati: elenco.filter((c) => c.tolto).map((c) => ({ id: c.id, titolo: c.titolo, tolto: c.tolto })),
   };
 }
