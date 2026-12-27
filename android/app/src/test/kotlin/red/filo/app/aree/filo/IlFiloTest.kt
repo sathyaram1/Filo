@@ -75,7 +75,7 @@ private object AzioniDiProva : Area {
 }
 
 class ConIlFilo : FiloApp() {
-    override val elenco = listOf(Casa, AzioniDiProva, IlFilo)
+    override val elenco = listOf(Casa.senzaAvvio(), AzioniDiProva, IlFilo)
 }
 
 private const val ORA = 3_600_000L
