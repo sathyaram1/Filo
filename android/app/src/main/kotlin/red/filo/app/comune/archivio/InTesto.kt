@@ -104,17 +104,8 @@ internal fun CosaScritta.letta(): CosaNelFilo {
     return when (tipo) {
         "domanda" -> CosaNelFilo.Domanda(o.testo("solo") ?: testo, o.getJSONArray("allegati").elenco { allegato(getJSONObject(it)) })
         "risposta" -> CosaNelFilo.Risposta(testo, o.getBoolean("finita"), o.testo("errore")?.let(ErroreModello::valueOf))
-        "azione" -> CosaNelFilo.Azione(
-            testo,
-            o.testo("azione")?.let { Disfa(it, o.getString("ricevuta"), o.testo("parola") ?:Disfa.ANNULLA, o.testo("dopo")) },
-            o.getBoolean("annullata"),
-            o.optJSONObject("tocco")?.let(::seguito),
-            o.optJSONArray("seguiti")?.elenco { seguito(getJSONObject(it)) }.orEmpty(),
-            o.optBoolean("daScegliere"),
-        )
-        "gruppo" -> CosaNelFilo.Gruppo(
-            testo, o.getInt("quanti"), o.getJSONArray("righe").elenco { getString(it) }, o.testo("riferimento"), o.testo("schermata"), o.optBoolean("soloQui", false),
-        )
+        "azione" -> CosaNelFilo.Azione(testo, o.testo("azione")?.let { Disfa(it, o.getString("ricevuta")) }, o.getBoolean("annullata"))
+        "gruppo" -> CosaNelFilo.Gruppo(o.testo("solo") ?: testo, o.getInt("quanti"), o.getJSONArray("righe").elenco { getString(it) }, o.testo("riferimento"))
         "nota" -> CosaNelFilo.Nota(testo)
         else -> error("Evento di un tipo sconosciuto: $tipo")
     }
