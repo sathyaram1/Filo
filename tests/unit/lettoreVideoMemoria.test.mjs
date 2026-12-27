@@ -39,7 +39,7 @@ test('senza un gesto sulla pagina esce solo la copia chiesta in chat', async () 
   assert.equal((await Lettore.apri(sender)).ok, true);
   const a = Lettore.aperto(wc);
   assert.equal(Lettore.copiaChiestaInChat(sender, url), false, 'nessuno l’ha chiesta');
-  const chiesto = (cosa) => { const id = Lettore.comanda(a, { cosa }); return id; };
+  const chiesto = (cosa) => Lettore.comanda(a, { cosa });
   const vai = chiesto('vai');
   assert.equal(Lettore.copiaChiestaInChat(sender, url), false, 'un altro comando non basta');
   const copia = chiesto('salva_copia');
