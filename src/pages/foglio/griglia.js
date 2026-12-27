@@ -35,7 +35,6 @@
       n.style.color = c.ink && contrasto(c.ink, c.fondo) >= 3 ? c.ink : (luce(c.fondo) > 0.35 ? '#1a1918' : '#ffffff');
     } else if (c.ink && contrasto(c.ink, sfondoPagina) >= 3) n.style.color = c.ink;
     if (c.b) n.style.fontWeight = '600';
-    if (c.i) n.style.fontStyle = 'italic';
     if (c.al && c.al !== 'left') n.style.textAlign = c.al;
   }
 
