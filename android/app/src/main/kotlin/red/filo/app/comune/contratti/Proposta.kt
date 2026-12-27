@@ -33,8 +33,8 @@ data class Proposta(
     /** I passi del primo avvio, nell'ordine in cui la riga li propone. */
     enum class Passo { CHIAVE, USO_DELLE_APP, NOTIFICHE, CASA }
 
-    /** Chi passa prima nella riga (punto 6.7 della pagina di disegno). */
-    enum class Ordine { FILO_NON_RISPONDE, SCADE, PER_TE, PRIMO_AVVIO }
+    /** Chi passa prima nella riga (punto 6.7 della pagina di disegno). [ADESSO]: la risposta a un gesto che si sta facendo. */
+    enum class Ordine { ADESSO, FILO_NON_RISPONDE, SCADE, PER_TE, PRIMO_AVVIO }
 }
 
 /** In che ordine le vuole la riga: le scadute fuori, e a parità di posto prima quella che scade prima. */
