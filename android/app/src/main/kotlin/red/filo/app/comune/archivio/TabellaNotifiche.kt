@@ -91,7 +91,8 @@ interface TabellaNotifiche {
     @Query("SELECT * FROM notifiche WHERE giorno = :giorno AND nascosta = 0 ORDER BY quando, id")
     fun delGiorno(giorno: String): Flow<List<RigaNotifica>>
 
-    @Query("SELECT giorno, COUNT(*) AS quante FROM notifiche WHERE nascosta = 0 GROUP BY giorno")
+    /** Anche le tolte dall'utente: sono arrivate, e il conto serve a sapere quante ne arrivano. */
+    @Query("SELECT giorno, COUNT(*) AS quante FROM notifiche GROUP BY giorno")
     fun perGiorno(): Flow<List<ContoDelGiorno>>
 
     @Query("SELECT * FROM notifiche WHERE id > :dopo ORDER BY id LIMIT :quante")
