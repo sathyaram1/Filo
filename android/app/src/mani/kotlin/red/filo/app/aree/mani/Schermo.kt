@@ -120,7 +120,7 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
         for (f in g.figli) {
             // Le parole dentro una riga toccabile sono già il suo nome; i pulsanti lì dentro restano pulsanti.
             if (dentro != null && testoFermo(f) != null && f.figli.isEmpty()) continue
-            raccogli(f, suo, barra, if (Segno.SCORRE in g.segni) f else riga ?: g.takeIf { it.figli.count { x -> testoTutto(x) != null } > 1 && it.figli.size <= RIGA })
+            raccogli(f, suo, barra, if (Segno.SCORRE in g.segni) f else g.takeIf { it.figli.size <= RIGA && it.figli.count { x -> testoTutto(x) != null } > 1 } ?: riga)
         }
     }
 
