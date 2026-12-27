@@ -24,7 +24,7 @@ internal fun leggiArrivo(intento: Intent, archivi: ContentResolver): Arrivo {
     }.getOrDefault(emptyList())
     val titolo = (testo(Intent.EXTRA_SUBJECT) ?: testo(Intent.EXTRA_TITLE)).takeUnless { scelto }
     // Una nota può essere il solo titolo.
-    val soloTitolo = titolo.takeIf { file.isEmpty() && intento.type.orEmpty().startsWith("text/") }
+    val soloTitolo = titolo.takeIf { file.isEmpty() && diTesto }
     // Di un gruppo misto l'intento dice «*/*»: il tipo di ognuno lo sa chi lo dà.
     val detto = intento.type?.takeIf { '*' !in it }
     return Arrivo(
