@@ -13,6 +13,7 @@ import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Icona
 import red.filo.app.comune.contratti.Origine
 import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.Seguito
 import red.filo.app.comune.contratti.TipoDiVoce
 
 /**
