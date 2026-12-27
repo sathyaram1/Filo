@@ -314,7 +314,7 @@
       testo: `${perUso.charAt(0).toUpperCase()}${perUso.slice(1)}, ${da}.`,
     };
     if (fonte !== 'immagine') return s;
-    const attesa = global.SN_IMMAGINI_MODELLI.attesa(model);
+    const attesa = global.SN_IMMAGINI_MODELLI.attesa(model, c.risoluzione);
     return {
       ...s,
       attesa,
