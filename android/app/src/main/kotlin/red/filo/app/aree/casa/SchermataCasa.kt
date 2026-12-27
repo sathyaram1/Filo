@@ -153,8 +153,7 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
     }
     BackHandler(enabled = cerca) { gestoreFuoco.clearFocus(); servizi.bozza.mettiDaParte() }
 
-    val coperta = cerca || slitta.posizione > 0.5f || slitta.posizione < -0.5f
-    BarreDiAndroid(if (coperta) isSystemInDarkTheme() else sfondoScuro)
+    BarreDiAndroid(if (cerca || slitta.coperta) isSystemInDarkTheme() else sfondoScuro)
 
     // Un'app portata fuori dall'elenco: l'elenco si toglie da davanti, e si vedono i quattro posti.
     val portata = ambiente.cosa?.origine is AppInstallata && lato == 1
