@@ -153,7 +153,7 @@ private class Pagina(private val pdf: DocumentoPdf, private val fuori: Scritto, 
             abs(y - fineY) > alto * 0.3 -> fuori.aCapo()
             qui - fineX > lato * 0.16 || qui - fineX < -lato -> fuori.spazio()
         }
-        fuori.metti(c.lettere(byte))
+        c.scrivi(byte, fuori)
         largo += c.larghezza(byte) * corpo
         fineX = x + largo * scalaX
         fineY = y
