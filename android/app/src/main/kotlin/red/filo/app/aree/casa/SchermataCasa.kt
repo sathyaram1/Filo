@@ -200,7 +200,7 @@ private fun InCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, slitta: Slitta, 
         if (colFilo) add(CustomAccessibilityAction("Apri il filo") { navigazione.apri(Navigazione.FILO); true })
         if (pagina) add(CustomAccessibilityAction("Apri le impostazioni di Filo") { navigazione.apri(Navigazione.PAGINA_DI_FILO); true })
     }
-    Box(Modifier.fillMaxSize().then(if (slitta.lato != 0) Modifier.clearAndSetSemantics {} else Modifier)) {
+    Box(modifier.fillMaxSize().then(if (slitta.lato != 0) Modifier.clearAndSetSemantics {} else Modifier)) {
         if (pagina) {
             Box(Modifier.fillMaxSize().pointerInput(Unit) {
                 detectTapGestures(onLongPress = { vibra.performHapticFeedback(HapticFeedbackType.LongPress); navigazione.apri(Navigazione.PAGINA_DI_FILO) })
