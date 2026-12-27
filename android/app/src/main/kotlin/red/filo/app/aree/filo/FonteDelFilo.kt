@@ -30,10 +30,13 @@ internal class FonteDelFilo(private val filo: Filo, private val oggi: () -> Loca
         val trovati = filo.cerca(frase, MOSTRATI + 1)
         fun apri(evento: Evento) = Apertura.Schermata(Navigazione.FILO, "${evento.id} ${frase.trim()}")
         val voci = trovati.take(MOSTRATI).map { evento ->
+            val testo = (evento.cosa as? CosaNelFilo.Risposta)?.let { senzaSegni(it.testo) } ?: evento.cosa.testoIntero
             VoceDiRicerca(
                 nome, evento.id.toString(), TipoDiVoce.FILO,
-                nome = ritaglio((evento.cosa as? CosaNelFilo.Risposta)?.let { senzaSegni(it.testo) } ?: evento.cosa.testoIntero, parole),
+                nome = ritaglio(testo, parole),
                 sottotitolo = "${nome(giorno(evento.quando), oggi())}, ${ora(evento.quando)}",
+                // Intero: è ciò che si copia, si condivide e si lascia sulla barra.
+                parole = listOf(Parola(testo, Origine.NOME)),
                 apri = apri(evento),
             )
         }
