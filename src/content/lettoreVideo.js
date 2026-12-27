@@ -474,6 +474,7 @@
     }
     function usa(id) {
       muovi();
+      if (aspetto(id).nascosto) return;
       if (id === 'ripeti') ripeti();
       else if (id === 'velocita') cambia({ velocita: scatto(1) || 1 });
       else if (id === 'fotogramma') fotogramma();
