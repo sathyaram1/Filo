@@ -205,13 +205,26 @@ class ArgomentiTest {
     fun `di un file troppo lungo il modello riceve le pagine scritte nella barra, e sa quali sono`() {
         condividi("codice.pdf", "%PDF-900")
         finite()
-        aspetta("le pagine sotto il nome") { "Da 1 a 600" in servizi.bozza.stati.value[nellaBarra.single().chi]?.frase.orEmpty() }
-        val scelto = (nellaBarra.single() as Allegato.File).copy(da = 601, a = 900)
+        aspetta("le pagine sotto il nome") { "Da 1 a 200" in servizi.bozza.stati.value[nellaBarra.single().chi]?.frase.orEmpty() }
+        val scelto = (nellaBarra.single() as Allegato.File).copy(da = 801, a = 900)
         servizi.bozza.aggiorna(scelto)
-        aspetta("quelle scelte") { "Da 601 a 900" in servizi.bozza.stati.value[scelto.chi]?.frase.orEmpty() }
+        aspetta("quelle scelte") { "Da 801 a 900" in servizi.bozza.stati.value[scelto.chi]?.frase.orEmpty() }
         val preparata = perIlModello(DellUtente("e la fine?", nellaBarra)).single()
-        assertEquals("%PDF- solo 601..900", preparata.pezzi.filterIsInstance<PezzoDiDomanda.Pdf>().single().file.readText())
-        assertTrue(preparata.testo(), "601" in preparata.testo() && "900" in preparata.testo())
+        assertEquals("%PDF- solo 801..900", preparata.pezzi.filterIsInstance<PezzoDiDomanda.Pdf>().single().file.readText())
+        assertTrue(preparata.testo(), "801" in preparata.testo() && "900" in preparata.testo())
+    }
+
+    @Test
+    fun `una schermata lunga il modello la riceve a pezzi in fila, e una foto che non si apre dice cosa farne`() {
+        condividi("chat.gif", "GIF8 3", "image/gif")
+        condividi("scansione.tif", "II*\u0000 non si apre", "image/tiff")
+        finite()
+        val (chat, scansione) = nellaBarra
+        assertEquals(3, (chat as Allegato.Immagine).pezzi)
+        aspetta("la scansione dice cosa farne") { "Mandamela in JPEG" in servizi.bozza.stati.value[scansione.chi]?.frase.orEmpty() }
+        val pezzi = perIlModello(DellUtente("cosa si sono detti?", listOf(chat))).single().pezzi
+        assertEquals(listOf("GIF8 3", "pezzo 1", "pezzo 2"), pezzi.filterIsInstance<PezzoDiDomanda.Immagine>().map { it.file.readText() })
+        assertTrue("dentro la busta c'è scritto che è una sola", "in 3 pezzi" in (pezzi.first() as PezzoDiDomanda.Testo).testo)
     }
 
     @Test
