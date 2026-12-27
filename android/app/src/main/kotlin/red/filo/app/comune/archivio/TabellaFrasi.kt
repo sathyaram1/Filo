@@ -9,8 +9,8 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * Le frasi che aspettano di partire. [scritta] è l'ora in cui l'utente l'ha scritta, e va col messaggio: «fra dieci minuti»
- * si conta da lì. [evento] è la domanda nel filo. [perche] dice cosa aspetta (`rete`, `chiave`, `crediti`, `tetto`): solo
- * quelle che aspettano la rete partono da sole.
+ * si conta da lì. [evento] è la domanda nel filo. [perche] è l'errore che l'ha fermata: solo quelle ferme per la rete
+ * partono da sole.
  */
 @Entity(tableName = "frasi_in_attesa")
 data class RigaFrase(
