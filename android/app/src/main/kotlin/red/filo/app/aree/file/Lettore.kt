@@ -146,8 +146,10 @@ private fun decifra(detta: String): String {
 private val GRUPPI_MUTI = listOf("fonttbl", "colortbl", "stylesheet", "info", "pict", "header", "footer", "generator", "themedata")
 private val COMANDO = Regex("\\\\(?:u(-?\\d+) ?(?:\\\\'[0-9a-fA-F]{2}|\\?)?|'([0-9a-fA-F]{2})|([a-zA-Z]+)-?\\d* ?|([^a-zA-Z]))")
 
-private fun daRtf(testo: String): String {
+private fun daRtf(testo: String, freno: Freno): String {
     val sb = StringBuilder()
+    // Uno per tutto il testo: a ognuno nuovo Android ricopia il testo intero.
+    val comando = COMANDO.toPattern().matcher(testo)
     var i = 0
     var aperte = 0
     var muto = -1
