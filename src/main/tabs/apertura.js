@@ -39,7 +39,7 @@ const { percorsoDelPreload } = require('../preloadPacchetto');
 // riportare l'utente sulla scheda esistente, non crearne un doppione. L'unica
 // pagina filo:// NON singleton è la nuova scheda (`filo://newtab/`): di quella
 // se ne vogliono quante se ne aprono. La chiave d'identità è host+path (query
-// e hash esclusi: un ?highlight non rende la pagina "un'altra pagina").
+// e hash esclusi: un ?highlight non rende la pagina "un'altra pagina"). Nel lettore ogni file è una scheda sua.
 function filoSingletonKey(url) {
   const s = String(url || '');
   if (!s.startsWith('filo://')) return null;
