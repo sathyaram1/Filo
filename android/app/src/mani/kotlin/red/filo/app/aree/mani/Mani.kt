@@ -80,7 +80,7 @@ object Mani : Area {
             // Su disco solo quale app e quanti passi: i dettagli li dà la schermata, finché Filo è aperto.
             val quanti = registro.passi.size
             servizi.ambito.launch {
-                nelFilo[registro.id] = servizi.filo.aggiungi(CosaNelFilo.Gruppo("${registro.app.joinToString(", ")}, ${if (quanti == 1) "1 passo" else "$quanti passi"}", quanti, emptyList(), riferimento = registro.id, schermata = SCHERMATA_PASSI, soloQui = true)).id
+                nelFilo[registro.id] = servizi.filo.aggiungi(CosaNelFilo.Gruppo("${registro.app.joinToString(", ")}, ${if (quanti == 1) "1 passo" else "$quanti passi"} ${registro.passi}", quanti, emptyList(), riferimento = registro.id, schermata = SCHERMATA_PASSI, soloQui = true)).id
             }
         }
     }
