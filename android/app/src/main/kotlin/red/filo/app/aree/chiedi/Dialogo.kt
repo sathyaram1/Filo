@@ -345,7 +345,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
             is EsitoAzione.Fatta -> azione.costo != Costo.IN_CHAT
             is EsitoAzione.NonRiuscita -> !poiRisponde || esito.seguiti.isNotEmpty()
         }
-        if (siVede) filo.aggiungi(esito.nelFilo(azione.nome, segnata), domanda.quando)
+        if (siVede) filo.aggiungi(esito.nelFilo(azione.nome, domanda.id, segnata), domanda.quando)
         fatto
     }
 
