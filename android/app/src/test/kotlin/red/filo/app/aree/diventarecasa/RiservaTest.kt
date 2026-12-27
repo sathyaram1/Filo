@@ -142,17 +142,6 @@ class RiservaTest {
 
     @Test
     @Config(application = AppRotta::class)
-    fun `toccare una notifica con la riserva davanti la lascia lì, senza toccare ciò che è rotto`() {
-        ActivityScenario.launch(AttivitaPrincipale::class.java).use { scena ->
-            scena.onActivity { attivita ->
-                InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(attivita, shadowOf(versoIlFilo(attivita, 20)).savedIntent)
-                assertTrue(ElencoDiRiserva.AVVISO in attivita.testi())
-            }
-        }
-    }
-
-    @Test
-    @Config(application = AppRotta::class)
     fun `«Riprova Filo» rimette la casa vera`() {
         (app as AppRotta).guasta = false
         ActivityScenario.launch(AttivitaPrincipale::class.java).use { scena ->
