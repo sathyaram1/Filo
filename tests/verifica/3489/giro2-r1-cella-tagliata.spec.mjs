@@ -3,7 +3,7 @@ import { test, expect } from '../../fixtures/electron.mjs';
 import * as A from './aiuti.mjs';
 
 const TABELLA = `<!doctype html><title>Elenco</title><style>body{font:16px sans-serif;margin:30px}.r{display:flex;height:30px;align-items:center}
-.c{width:150px;flex:none;white-space:nowrap;overflow:hidden}.n{width:200px}</style>
+.c{width:120px;flex:none;white-space:nowrap;overflow:hidden}.n{width:200px}</style>
 <div class="r"><div class="c" id="corto">IT60 X054 2811 1010 0000 0123 456</div><div class="n" id="n1">FT-2026-0417</div></div>
 <div class="r"><div class="c" id="mezzo">lucia.ferrandi@example.it</div><div class="n" id="n2">FT-2026-0418</div></div>
 <div style="visibility:hidden">nascosta@example.it</div>
