@@ -366,7 +366,10 @@
   function titoli() {
     $('sec-clip-title').textContent = I18n.t('security_clipboard_title');
     $('sec-clip-tieni-label').textContent = I18n.t('security_clipboard_tieni');
-    $('sec-clip-desc').textContent = I18n.t('security_clipboard_desc');
+    $('sec-clip-desc').textContent = I18n.t('security_clipboard_desc')
+      .replace('%d', String(C.CLIPBOARD_HISTORY_MAX)).replace('%t', window.SN_NUMERI.byte(C.CLIPBOARD_HISTORY_MAX_BYTE))
+      .replace('%m', window.SN_NUMERI.byte(C.CLIPBOARD_VOCE_MAX_BYTE));
+    $('sec-clip-scelta-label').textContent = I18n.t('security_clipboard_scelta');
     $('sec-clip-noresults').textContent = I18n.t('security_clipboard_no_results');
     $('sec-clip-search').placeholder = I18n.t('security_clipboard_search');
     $('sec-clip-search').setAttribute('aria-label', I18n.t('security_clipboard_search'));
