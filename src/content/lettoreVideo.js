@@ -306,6 +306,7 @@
     }
     function applica(parte) {
       Object.assign(s, parte);
+      if ('ruota' in parte) uscite.girato();
       if (v.playbackRate !== s.velocita) { v.defaultPlaybackRate = s.velocita; v.playbackRate = s.velocita; }
       disponi();
       aggiornaPannello();
