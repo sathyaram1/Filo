@@ -223,10 +223,15 @@ const inUso = (s) => require('electron').webContents.getAllWebContents().some((w
 
 // Ogni risposta, di qualunque tipo: un XML o un file senza estensione che Chromium riconosce come HTML eseguono script.
 async function servi(partizione, req) {
-  if (!inUso(sessioni.get(partizione)) || !permesso(concessioni.get(partizione), percorsoDi(req.url))) return new Response('', { status: 403 });
-  let r;
+  const percorso = percorsoDi(req.url);
+  if (!permesso(concessioni.get(partizione), percorso)) return new Response('', { status: 403 });
+  let r = null;
   // Un file che non c'è fa fallire il caricamento, non una pagina bianca: la scheda mostra «File non trovato» (#1905.3).
-  try { r = await require('electron').net.fetch(req, { bypassCustomProtocolHandlers: true }); } catch (_) {
+  try {
+    // Audio e video a pezzi: con la risposta intera Chromium non trova la sorgente e il lettore resta fermo a zero.
+    r = await require('./rispostaAPezzi').risposta(req, percorso);
+    if (!r) r = await require('electron').net.fetch(req, { bypassCustomProtocolHandlers: true });
+  } catch (_) {
     return Response.error();
   }
   const h = new Headers(r.headers);
