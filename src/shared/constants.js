@@ -1302,7 +1302,8 @@
     for (const [k, s] of Object.entries(v)) if (k && Object.values(ACCESI_BT).includes(s)) out[k] = s;
     return out;
   }
-  // #2557 — da dove si riempie la cronologia degli appunti: i tre valori di `cronologiaAppunti`, scritti solo qui.
+  // #2557 — da dove si riempie la cronologia degli appunti, dalle due impostazioni insieme: `appuntiDa` vale 'tutti' o
+  // 'filo'; 'spenta' è security.cronologiaAppunti a false.
   const APPUNTI_DA = Object.freeze({ TUTTI: 'tutti', FILO: 'filo', SPENTA: 'spenta' });
   const APPUNTI_DETTI = Object.freeze({ tutti: 'da Filo e dagli altri programmi', filo: 'solo da Filo', spenta: 'spenta' });
   function sceltaAppunti(v) {
