@@ -321,7 +321,7 @@ test('il cerca bonus: la chat spiega perché, il profilo sta cifrato e non esce 
     const t = BrowserWindow.getAllWindows().flatMap((w) => (w._filoTabs ? w._filoTabs.tabs : [])).find((x) => x.view.webContents.getURL().includes('ricorrenti'));
     const r = await F.fotoPerSegnalazione(t.view.webContents);
     return { ok: r.ok, coperta: r.ok && r.img.toDataURL(), piena: r.piena && r.piena.toDataURL() };
-  });
+  }, fileURLToPath(new URL('../src/main/services/fotoDellaPagina.js', import.meta.url)));
   await davanti(app, page);
   await page.locator('.ric-dati').first().scrollIntoViewIfNeeded();
   await page.mouse.move(2, 2);
