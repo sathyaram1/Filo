@@ -145,7 +145,20 @@
     return `<?xpacket begin="\u00ef\u00bb\u00bf" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:Iptc4xmpExt="http://iptc.org/std/Iptc4xmpExt/2008-02-29/" Iptc4xmpExt:DigitalSourceType="${ai}"/></rdf:RDF></x:xmpmeta><?xpacket end="w"?>`;
   }
 
-  // { tipo, orientamento, data?, macchina?, gps?, ai? }: solo ciò che il file dice davvero.
+  // La posizione che un programma di fotoritocco scrive nella descrizione: «45,27.8520N», «45,27,51N» o gradi col segno.
+  function posizioneNelRacconto(racconto) {
+    const gradi = (nome, max) => {
+      const t = new RegExp(`GPS${nome}(?:\\s*=\\s*["']|>)\\s*([^"'<]{1,40})`, 'i').exec(racconto);
+      const m = t && /^(-?\d{1,3}(?:\.\d+)?)(?:,(\d{1,2}(?:\.\d+)?))?(?:,(\d{1,2}(?:\.\d+)?))?\s*([NSEW])?\s*$/i.exec(t[1]);
+      if (!m) return NaN;
+      const v = Math.abs(Number(m[1])) + Number(m[2] || 0) / 60 + Number(m[3] || 0) / 3600;
+      return v > max ? NaN : m[1][0] === '-' || /[SW]/i.test(m[4] || '') ? -v : v;
+    };
+    const [lat, lon] = [gradi('Latitude', 90), gradi('Longitude', 180)];
+    return Number.isFinite(lat) && Number.isFinite(lon) && (lat || lon) ? { lat, lon } : null;
+  }
+
+  // { tipo, orientamento, data?, macchina?, gps?, gpsNascosta?, ai? }: solo ciò che il file dice davvero.
   function leggi(byte) {
     const b = byte instanceof Uint8Array ? byte : new Uint8Array(byte || 0);
     const tipo = tipoDi(b);
