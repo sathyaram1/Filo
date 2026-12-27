@@ -1942,6 +1942,7 @@
         chrome.runtime.sendMessage({
           type: MSG.PUSH_CLIPBOARD_ENTRY,
           entry: { type: 'image', dataUrl, description: desc || imagePlaceholderLabel(dataUrl) },
+          cattura: comeCattura(region.dati, region.vista, region.rect),
         }).catch(() => {});
       } catch (_) {}
       const a = document.createElement('a');
