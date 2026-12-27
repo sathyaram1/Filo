@@ -4,7 +4,7 @@
 
 import { execFileSync } from './lib/lanci-nascosti.cjs';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { absolutizeOutput, repoDelLavoro } from './lib/tools-pin.mjs';
 import { estremiDelLavoro, parteDelServer, ramoCorrente } from './lib/lettura-diff.mjs';
@@ -40,14 +40,31 @@ export function serverDelLavoro(root, { clone = '' } = {}) {
   return s.head ? c : '';
 }
 
-// Dopo la prova, la riga delle novità e i testi in .md non cambiano l'esito dei test: la prova si riprende.
+// Dopo la prova, la riga delle novità e i testi in .md non cambiano l'esito dei test: la prova si riprende. Non un .md che
+// un file provato nomina (la sentinella che lo legge, #2505.1): lì l'esito di prima non è più quello della punta.
 const SOLO_TESTI = (p) => p === 'src/shared/patchNotes.js' || (/\.md$/i.test(p) && !/^tests\//.test(p));
 
-function soloTestiDopo(root, da, a) {
+/** I testi dei file di prova dell'esito salvato; null se uno non si legge (allora non si riprende). */
+function testiDelleProve(root, puntaApp, e) {
+  const lati = [[root, puntaApp, e.app], ...(e.server && e.server.clone ? [[e.server.clone, e.server.punta, e.server]] : [])];
+  const testi = [];
+  for (const [dir, rev, p] of lati) {
+    for (const f of new Set((Array.isArray(p && p.casi) ? p.casi : []).map((c) => c.file))) {
+      try { testi.push(execFileSync('git', ['show', `${rev}:${f}`], { cwd: dir, encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] })); } catch (_) { return null; }
+    }
+  }
+  return testi;
+}
+
+function soloTestiDopo(root, da, a, e) {
   try {
     execFileSync('git', ['merge-base', '--is-ancestor', da, a], { cwd: root, stdio: 'ignore' });
     const toccati = execFileSync('git', ['diff', '--name-only', '-z', da, a], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
-    return toccati.every(SOLO_TESTI);
+    if (!toccati.every(SOLO_TESTI)) return false;
+    const md = toccati.filter((p) => /\.md$/i.test(p));
+    if (!md.length) return true;
+    const testi = testiDelleProve(root, a, e);
+    return !!testi && !md.some((p) => testi.some((t) => t.includes(basename(p))));
   } catch (_) { return false; }
 }
 
@@ -59,7 +76,7 @@ export function esitoSalvato(root) {
   const e = esitoGrezzo(root);
   const ora = punta(root);
   if (!e || e.versione !== VERSIONE || !e.app || !e.app.punta) return null;
-  if (e.app.punta !== ora && !soloTestiDopo(root, e.app.punta, ora)) return null;
+  if (e.app.punta !== ora && !soloTestiDopo(root, e.app.punta, ora, e)) return null;
   if (e.server && e.server.clone && e.server.punta && punteDelServer(e.server.clone, ramoCorrente(root)) !== e.server.punta) return null;
   if (!e.server && serverDelLavoro(root)) return null;
   return e;
@@ -83,7 +100,9 @@ export function provaDelRamo(root, { base = '', server = '', log = (s) => consol
     if (s.nonLetto) out.server = { clone, nonProvato: s.nonLetto };
     else if (s.vuoto) out.server = { clone, nonProvato: s.vuoto };
     else {
-      const p = provaTestNuovi({ root: clone, base: s.base, head: s.head, prove: PROVE_SERVER, moduli: ['functions/node_modules'], cwdRel: 'functions', log });
+      // Le prove del server che leggono Filo lo cercano in FILO_PUBLIC_REPO: senza, si saltano (#3157).
+      const env = { ...process.env, FILO_PUBLIC_REPO: root };
+      const p = provaTestNuovi({ root: clone, base: s.base, head: s.head, prove: PROVE_SERVER, moduli: ['functions/node_modules'], cwdRel: 'functions', env, log });
       out.server = { clone, ...p };
     }
   }

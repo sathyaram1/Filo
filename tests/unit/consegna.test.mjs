@@ -58,6 +58,20 @@ test('«l\'ho guardato» detto con altre parole non è una prova; un test, una s
   }
 });
 
+// #2505.1: una parola fuori dall'elenco delle vaghe non basta; la prova deve portare qualcosa da controllare.
+test('«l\'ho guardato» con parole comuni non è una prova; un file, un comando, un caso fra virgolette o un elenco sì', () => {
+  const con = (prova) => buona({ criteri: C.CRITERI.map((k) => ({ criterio: k.n, esito: 'fatto', prova })) });
+  for (const p of ['tutto a posto', 'l\'ho guardato con attenzione', 'controllato a fondo', 'testato in locale', 'funziona perfettamente',
+    'verificato visivamente', 'LGTM, looks good', 'tutto a posto: sì, ok']) {
+    assert.match(C.validaConsegna(con(p))[0] || '', /criterio 1 .*non è una prova/, p);
+  }
+  for (const p of ['npm run test:importanti, 3 min 10 s', 'il caso «salva col titolo vuoto» nello spec del pannello',
+    'tests/.shots/confronto', 'consegna.test.mjs, tutti i casi', 'strade: menu e tasto destro; chat',
+    '- menu della riga\n- scorciatoia da tastiera']) {
+    assert.deepEqual(C.validaConsegna(con(p)), [], p);
+  }
+});
+
 test('un lavoro sull\'interfaccia senza l\'elenco degli elementi nuovi è rifiutato; con l\'elenco o un «nessuno» motivato passa', () => {
   const ui = C.lavoroDiInterfaccia(['src/pages/manage/manage.js', 'tests/manage.spec.mjs', 'scripts/conta-prove.mjs']);
   assert.deepEqual(ui, ['src/pages/manage/manage.js']);
@@ -113,10 +127,33 @@ test('un caso verde anche senza il lavoro, o non verde col lavoro, si segnala co
   assert.equal(C.casoSegnalato({ senza: 'errore', con: 'errore' }), 'non verde col lavoro');
 });
 
-test('ogni zona riconosce almeno un file che esiste nel repo', async () => {
+// #2505.1: una voce morta passava perché un'altra della stessa zona trovava qualcosa. Le voci del server le prova il server.
+test('ogni voce dell\'app di ogni zona riconosce un file che esiste nel repo', async () => {
   const { execFileSync } = await import('node:child_process');
   const file = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
   for (const z of C.ZONE) {
-    assert.ok(file.some((p) => z.app.some((re) => re.test(p))) || z.server.length, `la zona ${z.chiave} non riconosce nessun file dell'app`);
+    for (const re of z.app) assert.ok(file.some((p) => re.test(p)), `la zona ${z.chiave}: la voce ${re} non riconosce nessun file dell'app`);
   }
+});
+
+// #2505.15: i livelli dei comandi stanno nelle parti del classificatore; un ramo che ne tocca una sola tocca le conferme.
+test('ogni parte del classificatore dei comandi è nella zona delle conferme', () => {
+  const sorgente = readFileSync(resolve(ROOT, 'src/shared/cmdClassify.js'), 'utf8');
+  const parti = JSON.parse(/const PARTI = (\[[^\]]+\])/.exec(sorgente)[1].replace(/'/g, '"'));
+  assert.ok(parti.length >= 5, 'le parti si leggono da cmdClassify.js');
+  for (const f of ['cmdClassify', ...parti].map((p) => `src/shared/${p}.js`)) {
+    assert.deepEqual(C.minimoDaiPercorsi({ app: [f] }).zone.map((z) => z.chiave), ['conferme'], f);
+  }
+  assert.equal(C.minimoDaiPercorsi({ app: ['tests/unit/cmdGit.test.mjs'] }).classe, '');
+});
+
+// #2505.1: se l'identità dell'installazione non si rilegge, Filo ne apre una nuova e i crediti di prima non tornano.
+test('un ramo che cambia come si salvano l\'identità dell\'installazione o la sua chiave esce irreparabile, zona crediti', () => {
+  for (const f of ['src/main/auth/anon-auth.js', 'src/main/auth/wallet-store.js']) {
+    const m = C.minimoDaiPercorsi({ app: [f] });
+    assert.deepEqual(m.zone.map((z) => z.chiave), ['crediti'], f);
+    assert.deepEqual(C.classeFinale('visibile', m.classe), { classe: 'irreparabile', decisaDa: 'minimo' });
+  }
+  assert.equal(C.minimoDaiPercorsi({ app: ['tests/unit/anonAuth.test.mjs'] }).classe, '');
+  assert.deepEqual(C.minimoDaiPercorsi({ app: ['scripts/lib/branch-integrity.mjs'] }).zone.map((z) => z.chiave), ['fusione']);
 });
