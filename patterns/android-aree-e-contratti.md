@@ -78,9 +78,6 @@ Le cose che non si vedono dal codice:
 - **Le parole di una riga** («Cambia», «Apri», l'altra strada) sono dati, `Seguito`. Chi
   mostra il filo passa a `MessaggioDelFilo` un `alSeguito` che chiama
   `servizi.segui(evento, seguito)`: senza, le parole non si vedono.
-- **Un avviso apre la sua schermata per nome**, con `AttivitaPrincipale.su(contesto, nome)`:
-  col solo intento dell'attività, chi intanto ha premuto il tasto casa finisce in casa. La
-  schermata riceve `DA_UN_AVVISO` come argomento.
 - **Una voce di ricerca dice come si apre con un dato**, mai con una funzione: sta in
   tabella, e vale dopo un riavvio.
 - **Una fonte che cresce senza fine risponde da sé** (`FonteDiRicerca.cerca`) invece di
@@ -134,15 +131,7 @@ versione sta nel repo, in `android/app/schemi/`. Per cambiare una tabella:
 1. si alza `Archivio.VERSIONE` e si aggiunge un passo a `PASSI`;
 2. la costruzione scrive lo schema nuovo, e va nel repo con quelli di prima;
 3. `ArchivioTest` riempie ogni versione uscita, la apre con quella di adesso e
-   confronta ogni riga;
-4. una tabella nuova si dichiara in `aree/dati/Tabelle.kt`, o chi salva i dati in un
-   file la perde. `CopiaTest` è rossa finché manca, e dice quale.
-
-Un'impostazione che protegge l'utente lo dice con `rientro`: un tetto rientra solo se
-abbassa quello di qui (`IL_PIU_BASSO`), ciò che manda dati fuori dal telefono non si
-riaccende da un file (`DA_RIACCENDERE`). «Cancella tutto» svuota la cartella dell'app
-alla partenza, dalla prima riga di `FiloApp.attachBaseContext`: niente apre un file
-prima, e un'area non ha niente da aggiungere.
+   confronta ogni riga.
 
 Le parole del filo hanno un indice (`eventi_cercati`) che Room tiene pari da sé: non ci si
 scrive mai, e una cosa tolta ne esce nello stesso momento.
@@ -185,12 +174,10 @@ uguali ovunque: tocco, pressione lunga, tieni premuto e muovi. Colori, carattere
 misure stanno in `Tema`; i colori sono quelli di `src/renderer/shell.css`.
 
 - **Il testo scritto dal modello passa da `TestoDiFilo`**, che legge grassetto, elenchi,
-  link e `{{termine|spiegazione}}` come `src/shared/filoMarkdown.js` sul PC. Il messaggio
-  del filo lo fa già per le risposte. Un testo di altri resta semplice; per un titolo, o
-  per copiarlo, c'è `senzaSegni`.
-- **`RigaDiTesto` ha tre modi in più** per le schermate che chiedono una decisione:
-  `intera` va a capo invece di tagliare, `comando` dice che lì succede qualcosa, `quanto`
-  mostra un avanzamento.
+  tabelle, codice, link e `{{termine|spiegazione}}` come `src/shared/filoMarkdown.js` sul
+  PC. Il messaggio del filo lo fa già per le risposte. Un testo di altri resta semplice.
+  Per un titolo c'è `senzaSegni`; per darlo a un'altra app `testoDaCopiare`, che tiene gli
+  indirizzi e scrive una tabella riga per riga.
 - **Un testo tagliato si apre intero**: col tocco dove il tocco è libero, altrimenti con
   la pressione lunga. Toccarlo non toglie e non cambia niente.
 
