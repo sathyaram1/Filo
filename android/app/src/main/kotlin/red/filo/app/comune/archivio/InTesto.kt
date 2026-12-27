@@ -103,8 +103,8 @@ internal fun CosaScritta.letta(): CosaNelFilo {
     val o = JSONObject(dati)
     return when (tipo) {
         "domanda" -> CosaNelFilo.Domanda(o.testo("solo") ?: testo, o.getJSONArray("allegati").elenco { allegato(getJSONObject(it)) })
-        "risposta" -> CosaNelFilo.Risposta(testo, o.getBoolean("finita"), o.testo("errore")?.let(ErroreModello::valueOf))
-        "azione" -> CosaNelFilo.Azione(testo, o.testo("azione")?.let { Disfa(it, o.getString("ricevuta")) }, o.getBoolean("annullata"))
+        "risposta" -> CosaNelFilo.Risposta(testo, o.getBoolean("finita"), o.testo("errore")?.let(ErroreModello::valueOf), o.numero("domanda"))
+        "azione" -> CosaNelFilo.Azione(testo, o.testo("azione")?.let { Disfa(it, o.getString("ricevuta")) }, o.getBoolean("annullata"), o.numero("domanda"))
         "gruppo" -> CosaNelFilo.Gruppo(o.testo("solo") ?: testo, o.getInt("quanti"), o.getJSONArray("righe").elenco { getString(it) }, o.testo("riferimento"))
         "nota" -> CosaNelFilo.Nota(testo)
         else -> error("Evento di un tipo sconosciuto: $tipo")
