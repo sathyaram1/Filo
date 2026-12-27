@@ -167,6 +167,8 @@ class Copertura(regole: JSONObject) {
             }
         }
 
+        private fun senzaCodice() = buchi.none { it.second == CODICE_COPERTO }
+
         /** Una parola tutta maiuscola può essere un codice; più d'una è qualcuno che grida, e lì un codice non si distingue. */
         private fun maiuscole(nominato: Boolean) {
             val parole = MAIUSCOLE.findAll(resto.toString()).filter { it.value !in sigle && !annunci.matches(piatto(it.value)) }.toList()
