@@ -4,6 +4,7 @@ import red.filo.app.comune.Area
 import red.filo.app.comune.Componente
 import red.filo.app.comune.Schermata
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.contratti.Argomenti
 
 /** Filo nel menu «Condividi» e fra le voci di un testo selezionato (6.9), e le cose allegate a una domanda da qui e da ogni altra area. */
 object Condividere : Area {
