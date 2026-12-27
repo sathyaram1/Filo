@@ -39,8 +39,8 @@ test.beforeAll(() => {
 for (const [n, cosa] of [
   [1, 'una modifica fatta dopo la copia non passa per già salvata'],
   [2, 'senza posto per la copia nuova quella di prima resta'],
-  [3, 'un doppio tocco su «Aggiungi» dice com’è andata davvero'],
-  [4, 'un doppio tocco su «Annulla» torna indietro di una schermata sola'],
+  [3, 'un doppio tocco su «Annulla» torna indietro di una schermata sola'],
+  [4, 'un doppio tocco su «Aggiungi» dice com’è andata davvero'],
 ]) {
   test(`r${n} ${cosa}`, () => {
     const miei = [...casi].filter(([nome]) => nome.startsWith(`r${n}`));
