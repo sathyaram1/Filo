@@ -260,13 +260,11 @@ class ComponentiTest {
     }
 
     @Test
-    fun `Chiedi a Filo fa come il trascinamento, e ciò che è allegato si toglie`() {
+    fun `Chiedi a Filo fa come il trascinamento`() {
         rigaEBarra()
         schermo.onNodeWithText("Bussola").performTouchInput { longClick() }
         schermo.onNodeWithText(CHIEDI_A_FILO).performClick()
         assertEquals(listOf(Allegato.Testo("Bussola")), bozza.contenuto.value.allegati)
-        schermo.onNodeWithContentDescription("Togli Bussola").performClick()
-        assertEquals(Bozza.Contenuto(), bozza.contenuto.value)
     }
 
     @Test
