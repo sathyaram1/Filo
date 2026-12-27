@@ -172,9 +172,12 @@ function chiestoCol(nome, urls, { gesto, ambito = '' }) {
   return win ? { win, scheda: win._filoTabs.activeId, alle: Date.now(), ambito } : null;
 }
 
-/** Arrivato in fondo: si apre se l'utente è ancora dove ha cliccato (o la scheda vuota del link si è chiusa da sé). */
+/**
+ * Arrivato in fondo: si apre se l'utente è ancora dove ha cliccato (o la scheda vuota del link si è chiusa da sé). Con
+ * l'interruttore spento no: chi l'ha spento non vuole una scheda che compare da sola.
+ */
 async function apriArrivato(da, percorso) {
-  if (!da || Date.now() - da.alle > ENTRO_MS || da.win.isDestroyed() || !(await daLettore(percorso))) return false;
+  if (!da || Date.now() - da.alle > ENTRO_MS || da.win.isDestroyed() || (await doveVa(percorso)) !== 'lettore') return false;
   const tabs = da.win._filoTabs;
   if (tabs.activeId !== da.scheda && tabs.tabs.some((t) => t.id === da.scheda)) return false;
   return (await apriInSchede([percorso], da.win)) > 0;
