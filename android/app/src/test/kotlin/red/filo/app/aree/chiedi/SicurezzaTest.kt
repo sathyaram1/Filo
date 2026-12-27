@@ -243,7 +243,7 @@ class SicurezzaTest {
         ora += 60_000
         chiediEAspetta("due")
         assertEquals(blocchi(0).dropLast(1), blocchi(1))
-        assertTrue(blocchi(0)[1].matches(Regex("⟦INIZIO (\\w{16})⟧\nun articolo inventato\n⟦FINE \\1⟧")))
+        assertTrue(blocchi(0)[0].matches(Regex("⟦INIZIO (\\w{16})⟧\nUn testo:\nun articolo inventato\n⟦FINE \\1⟧")))
     }
 
     @Test
