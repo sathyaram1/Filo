@@ -115,9 +115,9 @@ internal fun giornoInParole(giorno: String, oggi: LocalDate = LocalDate.now()): 
     return when (data) {
         oggi -> "Oggi"
         oggi.minusDays(1) -> "Ieri"
-        else -> data.format(DateTimeFormatter.ofPattern(if (data.year == oggi.year) "d MMMM" else "d MMMM yyyy", Locale.ITALIAN))
+        else -> data.format(DateTimeFormatter.ofPattern(if (data.year == oggi.year) "EEEE d MMMM" else "EEEE d MMMM yyyy", Locale.ITALIAN)).replaceFirstChar { it.uppercase() }
     }
 }
 
-private val ORA = DateTimeFormatter.ofPattern("HH:mm")
+private val ORA = DateTimeFormatter.ofPattern("H:mm")
 private const val ULTIMI = 100
