@@ -43,7 +43,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
     private val attrezzi = qui.attrezzi
     private val filo = servizi.filo
     private var riga = aperta.riga
-    private var domanda = aperta.domanda
+    private val domanda = aperta.domanda
     private var dati = aperta.dati
     private var testo = detto
     private val prima = dati.fatti
