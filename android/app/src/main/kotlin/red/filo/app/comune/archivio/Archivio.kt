@@ -41,11 +41,6 @@ abstract class Archivio : RoomDatabase() {
                 execSQL("ALTER TABLE uso_app ADD COLUMN fraLeOtto INTEGER")
                 execSQL("ALTER TABLE uso_app ADD COLUMN daFilo INTEGER NOT NULL DEFAULT 0")
             },
-            // L'indice delle parole del filo. Ciò che lo tiene pari con gli eventi (i trigger) lo rimette Room dopo ogni passo.
-            passo(2) {
-                execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS `eventi_cercati` USING FTS4(`testo` TEXT NOT NULL, tokenize=unicode61 `remove_diacritics=2`, content=`eventi`)")
-                execSQL("INSERT INTO `eventi_cercati`(`eventi_cercati`) VALUES('rebuild')")
-            },
             passo(2) {
                 execSQL("ALTER TABLE notifiche ADD COLUMN app TEXT")
                 execSQL("ALTER TABLE notifiche ADD COLUMN giorno TEXT NOT NULL DEFAULT ''")
