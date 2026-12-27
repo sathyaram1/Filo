@@ -253,7 +253,7 @@ private fun Riga(casa: StatoDellaCasa, adesso: NellaRiga?) {
                     awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     tenuta = attuale != null
                     try {
-                        while (awaitPointerEvent(PointerEventPass.Final).changes.any { it.pressed }) Unit
+                        do { val dita = awaitPointerEvent(PointerEventPass.Final).changes } while (dita.any { it.pressed })
                     } finally {
                         tenuta = false
                     }
