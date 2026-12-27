@@ -338,8 +338,7 @@
         stato: 'Guardato a che punto è il video', riproduci: 'Video ripartito', pausa: 'Video in pausa', smetti: 'Smesso di ripetere',
         vai: `Video portato a ${o.da || '-'}`, ripeti: o.da ? `Video ripetuto da ${o.da} a ${o.a}` : 'Pezzo ripetuto',
         velocita: `Velocità del video ${o.velocita || 1}×`, specchia: 'Video specchiato', ruota: 'Video ruotato', audio: 'Audio del video cambiato',
-        fotogramma: 'Fotogramma salvato nei Download', salva_pezzo: 'Pezzo di video salvato', salva_copia: 'Copia del video salvata',
-        schermo_intero: 'Schermo intero cambiato', finestra_mobile: 'Finestra mobile cambiata',
+        fotogramma: 'Fotogramma salvato nei Download', salva_pezzo: 'Pezzo di video salvato', salva_copia: 'Copia del video salvata', condividi: 'Video condiviso',
       };
       return { text: testi[o.cosa] || 'Comandato il video' };
     },
