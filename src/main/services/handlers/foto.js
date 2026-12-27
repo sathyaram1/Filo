@@ -31,6 +31,18 @@ function tieni(dataUrl, nome, da) {
 const dallaPagina = (origin) => /^filo:\/\/foto\//i.test(String(origin || ''));
 const byteDi = (v) => (v && (v instanceof Uint8Array || Buffer.isBuffer(v)) && v.length ? Buffer.from(v.buffer, v.byteOffset, v.byteLength) : null);
 
+// Una foto parte da sola verso un modello solo col livello «Tutto in anticipo», e mai una nata su una pagina delicata: con
+// gli altri livelli può essere il documento di qualcun altro, e aspetta il clic. Nel dubbio, no.
+async function inAnticipo(byte, sender) {
+  try {
+    if (!byte || (sender && sender.win && sender.win._filoTabs && sender.win._filoTabs.incognito)) return false;
+    const IE = require('../impostazioniEffettive');
+    const s = await IE.getEffectiveSettings();
+    if (IE.leggeraPer(s) || globalThis.SN_LIVELLI_PRIVACY.regola(s).livello !== 'anticipo') return false;
+    return !(await require('../immaginiDelicate').perFilo().restaFuori(byte, await globalThis.SN_DELICATE.filtroSicuro(s)));
+  } catch (_) { return false; }
+}
+
 module.exports = function register(on, ctx) {
   const { MSG, winOf } = ctx;
 
