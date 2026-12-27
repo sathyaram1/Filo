@@ -682,7 +682,7 @@ test('una voce assente fa scalare solo le app che la seguono fino al primo vuoto
   const v = C.vista(fisso);
   assert.equal(v[C.CELLE - 1], 'impostazioni', 'l\'app in fondo non sale');
   assert.deepEqual(v.slice(8, 14), ['ora', 'rete', 'volume', null, null, null]);
-  assert.equal(v[5], null, 'il vuoto prima delle voci resta dov\'era');
+  assert.equal(v[6], null,'il vuoto prima delle voci resta dov\'era');
   assert.equal(C.descrivi(fisso).griglia[C.CELLE - 1], 'Impostazioni');
   assert.deepEqual(fisso.griglia, IN_FONDO.griglia, 'i posti salvati restano');
   // L'adattatore staccato e riattaccato: le app in fondo non salgono e non scendono.
