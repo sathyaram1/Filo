@@ -233,7 +233,7 @@ class CopiaTest {
         val prima = tutto()
         val intero = copia.readBytes()
         fun con(byte: ByteArray) = nuovoFile().apply { writeBytes(byte) }
-        fun zip(vararg nomi: String) = File(cartella, "altro.zip").also { f ->
+        fun zip(vararg nomi: String) = nuovoFile().also { f ->
             ZipOutputStream(f.outputStream()).use { z -> nomi.forEach { z.putNextEntry(ZipEntry(it)); z.write("{}".toByteArray()) } }
         }
         val toccato = intero.clone().also { it[it.size / 3] = (it[it.size / 3] + 1).toByte() }
