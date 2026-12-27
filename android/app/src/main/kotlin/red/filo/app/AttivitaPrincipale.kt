@@ -94,7 +94,7 @@ class AttivitaPrincipale : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        if (elencoDiRiserva == null) outState.putStringArrayList(PILA, servizi.navigazione.inTesto())
+        if (pronta && elencoDiRiserva == null) outState.putStringArrayList(PILA, servizi.navigazione.inTesto())
     }
 
     private companion object {
