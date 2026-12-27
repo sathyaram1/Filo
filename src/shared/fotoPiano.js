@@ -428,7 +428,15 @@
         fontSize: `${t.px}px`, lineHeight: '1.25', color: segno.colore,
       });
     }
+    function posaSpinta() {
+      const x = spinta;
+      if (!x) return;
+      spinta = null;
+      clearTimeout(x.t);
+      sess.metti(x.nuovo, 'Spostato');
+    }
     function finisciTesto() {
+      posaSpinta();
       if (!scritta) return;
       const { campo, segno, nuovo } = scritta;
       scritta = null;
