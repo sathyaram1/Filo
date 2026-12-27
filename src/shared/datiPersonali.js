@@ -138,8 +138,9 @@
           const rg = doc.createRange();
           rg.setStart(n, da);
           rg.setEnd(n, a);
-          for (const r of rg.getClientRects()) if (r.width && siVede(n.parentElement, r)) metti(t.tipo, r);
+          for (const r of rg.getClientRects()) if (r.width && siVede(n.parentElement, r)) aggiungi(r);
         }
+        for (const r of suoi) metti(t.tipo, r);
       }
     };
     // Il messaggio di una webmail sta in un riquadro suo. Quello di un altro sito non si legge da qui: lì cerca il modello.
