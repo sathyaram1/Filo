@@ -225,7 +225,7 @@ async function pulisciCadute() {
     try { process.kill(Number(m[1]), 0); } catch (e) { if (e.code === 'ESRCH') await fs.promises.rm(path.join(temp, n), { recursive: true, force: true }).catch(() => {}); }
   }
 }
-async function preparaCopia(id, { nome, bytes }) {
+async function preparaCopia(id, { nome, bytes, pri = false }) {
   pulisciCadute().catch(() => {});
   const chiave = crypto.randomBytes(16).toString('base64url');
   const dir = path.join(cartellaPronte(), chiave);
