@@ -147,8 +147,10 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
         letturaDiPrima[0]?.takeIf { it != lettura }?.let(letture::removeState)
         letturaDiPrima[0] = lettura
     }
-    // Nel filo si risponde leggendo: i risultati lo coprono solo quando c'è scritto qualcosa.
-    val cerca = scritto.testo.isNotBlank() || scritto.allegati.isNotEmpty() && lato >= 0 || scrive && lato == 0
+    // Nel filo si risponde leggendo: i risultati lo coprono solo quando c'è scritto qualcosa. Un argomento che non si può
+    // usare resta nella barra dopo l'invio, e non li tiene aperti da solo.
+    val stati by servizi.bozza.stati.collectAsState()
+    val cerca = scritto.testo.isNotBlank() || lato >= 0 && scritto.allegati.any { stati[it.chi]?.siUsa != false } || scrive && lato == 0
 
     // Il tasto casa toglie la tastiera anche se in casa si è già. L'elenco che si chiude perché si è toccata la barra, no.
     val tasti by navigazione.mosse.collectAsState()
