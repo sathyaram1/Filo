@@ -106,7 +106,7 @@ fun CercaAncheFraLePersone() = Casa("Beatrice", { Righe(it, Motore(Telefono).cer
 @PreviewTest
 @AspettiInteri
 @Composable
-fun BarraVuotaToccata() = Casa("", { Righe(it, ultime = Telefono.filter { v -> v.nome in listOf("Giulia Bruni", "WhatsApp", "Meteo", "Rossi migrazione") }, frase = Bozza.Contenuto("Quanto costa rifare il bagno se")) })
+fun BarraVuotaToccata() = Casa("", { Righe(it, ultime = Telefono.filter { v -> v.nome in listOf("Giulia Bruni", "WhatsApp", "Meteo", "Rossi migrazione") }, frasi = listOf("Quanto costa rifare il bagno se", "me").map { t -> Bozza.Contenuto(t) }) })
 
 @PreviewTest
 @AspettiInteri
