@@ -125,8 +125,8 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
 
     val proposte: Flow<List<Proposta>> = combine(
         combine(letture, servizi.bozza.contenuto, servizi.impostazioni.flusso(Qr.SCHERMATE), giro) { tutte, bozza, _, _ -> tutte to bozza.allegati },
-        illeggibile, spento, permesso, tabellaVuota(),
-    ) { (tutte, allegati), foto, spento, permesso, maiLetto ->
+        illeggibile, spento, permesso, cEQualcosa,
+    ) { (tutte, allegati), foto, spento, permesso, giaLetto ->
         buildList {
             tutte.mapTo(this) { proposta(it, inBarra = it.foto != null && it.foto in allegati) }
             if (foto != null && foto in allegati) add(nonLetta(foto))
