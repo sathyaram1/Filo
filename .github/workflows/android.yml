@@ -204,7 +204,7 @@ jobs:
         run: |
           TESTO="Su questo commit di main la versione di Filo per Android non e' uscita: chi l'ha installata resta su quella di prima. Si e' fermato il lavoro «${DOVE}» di .github/workflows/android.yml (costruisci: prove, costruzione e telefono finto; pubblica: firma e release).
 
-          Registro: gh api repos/${REPO}/actions/runs/${CORSA}/jobs elenca i lavori col loro id, gh api repos/${REPO}/actions/jobs/<id>/logs stampa il registro di uno. Regole: patterns/android-esce-in-una-release-sua.md.
+          Registro: gh api repos/${REPO}/actions/runs/${CORSA}/jobs elenca i lavori col loro id, gh api repos/${REPO}/actions/jobs/<id>/logs stampa il registro di uno. La schermata del telefono finto e i registri delle prove: gh api repos/${REPO}/actions/runs/${CORSA}/artifacts, quello che comincia per android-prove. Regole: patterns/android-esce-in-una-release-sua.md.
 
           Commit: ${COMMIT}"
           node scripts/build-alarm.mjs "Filo per Android: la versione non esce" "$TESTO" --chiave "android:${DOVE}" --commit "$COMMIT"
