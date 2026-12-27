@@ -197,5 +197,5 @@
     return righe.join('\n');
   }
 
-  global.SN_NOVITA = { piega, dataLeggibile, uscite, termini, distanza, filtra, tratti, testoVersione };
+  global.SN_NOVITA = { piega, dataLeggibile, uscite, termini, distanza, simili, filtra, tratti, testoVersione };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
