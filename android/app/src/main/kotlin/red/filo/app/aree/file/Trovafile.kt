@@ -135,8 +135,9 @@ internal class Trovafile(private val servizi: Servizi, private val adesso: () ->
         val sotto = listOfNotNull(avviso, aggiungiFoto(frase, testo),aChePunto(frase, dove))
         val sopra = buildList {
             if (dove != null && permesso == null && cercati.file.isEmpty()) {
-                add(RigaInPiu(nonTrovo(frase)))
+                // Dal basso in su: chi legge comincia da «Non trovo».
                 if (frase.dallaPosta) add(RigaInPiu("Della posta vedo solo gli allegati scaricati"))
+                add(RigaInPiu(nonTrovo(frase)))
             }
             if (cercati.file.isNotEmpty()) senza(frase, cercati.cadute)?.let { add(RigaInPiu(it)) }
             altri(frase, cercati.file.size - visti.size)?.let { add(RigaInPiu(it, icona = { segno((frase.cercato?.generi?.singleOrNull() ?: Genere.PDF).segno) }) { servizi.navigazione.apri(File.TROVATI, testo) }) }
