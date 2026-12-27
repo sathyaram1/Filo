@@ -115,6 +115,8 @@ async function statoSalvato(id, pri) {
 async function leggi(id, { pri = false } = {}) {
   const v = await voceDi(id, pri);
   if (!v) return { ok: false, motivo: 'ignoto' };
+  // Riaperto mentre la scheda chiusa sta ancora salvando.
+  await inScrittura.get(v.id);
   const stato = await statoSalvato(v.id, pri);
   const base = { nome: v.nome, da: v.da || null, percorso: v.percorso };
   const r = await leggiFile(v.percorso);
