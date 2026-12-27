@@ -56,6 +56,14 @@ async function giudicaCollegamenti(T, testo, fontiDelTesto = []) {
     return { senzaVerdetto: true };
   }
 }
+// Le azioni di cui la risposta mostra le immagini: quelle del turno e, dopo un OK, quella confermata, che sta nel
+// messaggio prima (#3498). Senza, le foto trovate dopo il sì non comparirebbero da nessuna parte.
+function conLeConfermate({ dopoOk, threadHistory, renderedActions }) {
+  if (!dopoOk) return renderedActions;
+  const prima = (Array.isArray(threadHistory) ? threadHistory : []).filter((m) => m && m.role !== 'user').pop();
+  const confermate = (prima && Array.isArray(prima.actions) ? prima.actions : []).filter((a) => a && a._confirmed);
+  return [...confermate, ...renderedActions];
+}
 // Turno finito prima del suo ultimo giro (fermato, o un guasto): nell'archivio restano le azioni successe davvero e la
 // parte di risposta già scritta coi bottoni, come nella bolla. Riaperta, la chat racconta lo stesso. `conIlGiro`:
 // fermato, nella bolla resta anche il pezzo del giro interrotto; fallito, la scheda lo toglie.
