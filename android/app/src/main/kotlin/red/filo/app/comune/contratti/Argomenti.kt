@@ -78,4 +78,5 @@ object SenzaArgomenti : Argomenti {
     override fun voci(allegato: Allegato) = emptyList<VoceDiMenu>()
     override fun rimetti(allegato: Allegato) {}
     override suspend fun perIlModello(domande: List<Messaggio.DellUtente>) = domande.map { Preparata(listOf(PezzoDiDomanda.Testo(it.testo)), it.allegati) }
+    override suspend fun peso(allegato: Allegato) = 0L
 }
