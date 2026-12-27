@@ -367,7 +367,11 @@ function corri(quale, { segnale = null, chiesto = false, giorno = null } = {}) {
       await cambiaUno(quale, (x) => (x.stato === 'spento' ? x : { ...(corso ? C().conMedia(x, giro.speso) : x), ultimo, ...(corso ? { corsa: oggi() } : {}) }));
     }
     return { esito, nuovi: giro.nuovi, usd: giro.speso, ...(error ? { error } : {}) };
-  })().finally(() => { inCorso.delete(quale); avvisa(); });
+  })().finally(() => {
+    inCorso.delete(quale);
+    if (quale === C().BONUS && dopoIlGiro) { dopoIlGiro = false; riconfronta(); }
+    avvisa();
+  });
   return g.promessa;
 }
 function perche(e, compito) {
