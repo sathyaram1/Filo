@@ -174,8 +174,7 @@ test('privacy: la foto di un documento va a un modello da sola solo con «Tutto 
   }
   await proposta(p, 'Cerca dati da coprire').click();
   await expect.poll(cercati).toBe(1);
-  await livelloPrivacy(app, 'anticipo');
-  await apriFoto(app, file);
+  await apri('anticipo');
   await expect.poll(cercati, { timeout: 15_000 }).toBe(2);
 });
 
