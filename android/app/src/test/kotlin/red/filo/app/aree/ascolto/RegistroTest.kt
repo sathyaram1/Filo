@@ -288,7 +288,6 @@ class RegistroTest {
         arriva(chat(a, b, c), chat(a, c))
         assertEquals("sparito mentre uno di prima c'è ancora", listOf("primo", "terzo"), viste().map { it.testo })
         val d = m(3, "quarto")
-        val e = m(4, "quinto")
         arriva(chat(c, d))
         assertEquals("il più vecchio uscito per far posto non è cancellato", listOf("primo", "terzo", "quarto"), viste().map { it.testo })
         arriva(chat(c, d, m(5, "la mia risposta", da = null)), chat(d, m(5, "la mia risposta", da = null), m(6, "un'altra", da = null)))
