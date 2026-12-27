@@ -90,16 +90,14 @@ class LeQuattroTest {
         quattro.casaComparsa()
         assertEquals("in carica, senza dormire", DiMattina.toSet(), adesso.toSet())
 
-        ora = alle(15, 22)
+        ora = alle(15, 16)
         quattro.casaComparsa()
-        assertEquals(DiSera.toSet(), adesso.toSet())
-        ora = alle(16, 0, 50)
+        ora = alle(15, 18, 45)
         quattro.casaComparsa()
-        ora = alle(16, 3)
-        sonno = 3_600_000
-        quattro.prepara()
-        val prossime = leQuattro().also { it.casaComparsa() }.appAdesso()
-        assertEquals(prossime, adesso.also { quattro.casaComparsa() }.let { this@LeQuattroTest.adesso })
+        assertEquals("nemmeno tre ore, e sempre sveglio", DiMattina.toSet(), adesso.toSet())
+        sonno += 600_000
+        quattro.casaComparsa()
+        assertEquals("ha dormito dieci minuti", DiSera.toSet(), adesso.toSet())
     }
 
     @Test
