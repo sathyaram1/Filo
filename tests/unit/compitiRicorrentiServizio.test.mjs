@@ -354,7 +354,7 @@ test('le ricerche di un giro non diventano ricerche dell’utente, e la riga dic
   assert.deepEqual(cercate, ['ricerca mia']);
   const v = (compito, altro) => ({ k: 'trovato', compito, titolo: 'Treni', ...altro });
   assert.equal(R.titoloRiga({ voci: [v('a', { chiesto: true }), v('a', { chiesto: true }), v(C.BONUS, { quanti: 3, chiesto: true })] }),
-    'Filo ha trovato 2 novità per «Treni» e trovato 3 bonus da guardare');
+    'Filo ha trovato 2 novità per «Treni» e 3 bonus da guardare');
 });
 
 test('il giorno dell’ultimo giro è quello della riflessione: dopo mezzanotte è ancora il giorno prima', async () => {
