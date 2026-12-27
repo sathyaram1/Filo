@@ -31,6 +31,9 @@ const CASI = [
   { _richiestaSistema: { nome: 'Cuffie', dimentica: true } },
   { _finestra: { nome: 'Banca', filo: true, delicata: true } },
   { _gestione: { nome: 'n', dopo: '1', prima: '2', allenta: true } },
+  { operazione: 'elenca' },
+  { operazione: 'crea' },
+  { operazione: 'elimina' },
 ];
 
 // «campo|costi visti sui casi»: le azioni.
