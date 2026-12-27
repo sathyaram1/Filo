@@ -63,7 +63,7 @@ async function aggiungiCopie(nuove, ogni) {
   const g = giroDi(s);
   const attuale = S().sfondoDi(s);
   const lista = [...g.immagini];
-  if (attuale && !lista.some((i) => i.src === attuale)) lista.unshift({ src: attuale });
+  if (attuale && !lista.some((i) => i.src === attuale)) lista.unshift({ ...await Sfondo.chi(attuale), src: attuale });
   const mancano = nuove.filter((n) => !lista.some((i) => i.src === n.src));
   if (lista.length + mancano.length > S().MAX_CAROSELLO) return { ok: false, frase: `nel carosello stanno ${S().MAX_CAROSELLO} immagini: togline qualcuna da Preferenze, «Sfondo della home»` };
   await salva(s, { immagini: [...lista, ...mancano], ogni: S().ogniValido(ogni) || g.ogni }, attuale ? '' : nuove[0].src);
