@@ -65,7 +65,9 @@ abstract class FiloTest {
     fun `una cosa tolta sparisce, non si riscrive, e rimessa torna al suo posto`() = runTest {
         val prima = filo.aggiungi(CosaNelFilo.Nota("prima"))
         filo.aggiungi(CosaNelFilo.Nota("dopo"))
+        assertEquals(prima, filo.leggi(prima.id))
         filo.togli(prima.id)
+        assertEquals(null, filo.leggi(prima.id))
         assertFalse(filo.aggiorna(prima.id, CosaNelFilo.Nota("fantasma")))
         assertEquals(listOf(CosaNelFilo.Nota("dopo")), cose())
         repeat(2) { filo.rimetti(prima) }
