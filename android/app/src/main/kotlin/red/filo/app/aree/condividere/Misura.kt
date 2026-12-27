@@ -34,8 +34,8 @@ internal data class Peso(val pagine: Int = 0, val byte: Long = 0, val token: Lon
 internal fun peso(allegato: Allegato, limiti: LimitiDelModello): Peso = when (allegato) {
     is Allegato.Testo -> Peso(token = allegato.testo.length.toLong() / LETTERE_PER_TOKEN)
     is Allegato.Link -> Peso(token = 100)
-    // Già rimpicciolita: un JPEG di quella misura sta sempre sotto il milione di byte e mezzo.
-    is Allegato.Immagine -> Peso(byte = 1_500_000, token = limiti.tokenFoto)
+    // Già rimpicciolita, un JPEG di quella misura di rado arriva a tanto.
+    is Allegato.Immagine -> Peso(byte = 2_000_000, token = limiti.tokenFoto)
     is Allegato.File -> {
         val byte = allegato.dimensione ?: 0
         val tutte = allegato.pagine
