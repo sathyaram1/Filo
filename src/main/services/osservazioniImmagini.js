@@ -11,7 +11,7 @@ const sistema = (t) => E().perCanaleSistema(String(t || '')).replace(/[.\s]+$/, 
 const suaRiga = (t) => E().neutralizza(String(t || ''), { unaRiga: true });
 
 function delCarosello(c) {
-  if (!c || c.errore) return `il carosello NON è cambiato: ${sistema((c && c.errore) || 'errore sconosciuto')}`;
+  if (!c || c.errore) return `il carosello NON è cambiato: ${sistema((c && c.errore) || 'errore sconosciuto')}${daDire(c && c.saltate)}`;
   if (c.spento) return 'il carosello è spento: resta l\'immagine di adesso';
   const ogni = globalThis.SN_SFONDO_HOME.nomeOgni(c.ogni);
   if (!c.inMoto) return `l'intervallo è «${ogni}», ma sullo sfondo non gira ancora niente: ${c.quante > 1 ? 'lo sfondo di adesso non fa parte del giro' : 'servono almeno due immagini'}`;
