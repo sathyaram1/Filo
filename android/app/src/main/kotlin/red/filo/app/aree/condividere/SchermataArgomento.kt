@@ -55,6 +55,7 @@ import red.filo.app.comune.contratti.chi
 import red.filo.app.comune.contratti.inFrase
 import red.filo.app.comune.contratti.nomeBreve
 import red.filo.app.comune.contratti.quanto
+import red.filo.app.comune.pesoInFrase
 
 internal const val SCHERMATA_ARGOMENTO = "argomento"
 
