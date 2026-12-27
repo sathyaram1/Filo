@@ -229,7 +229,7 @@ test('nascosta non suona, non scarica, non apre altro e non lascia traccia', asy
 });
 
 test('se era voluta, quello che aspettava parte quando compare', async ({ app, shell, openTab, testServer }) => {
-  await modello(app, 'voluta', { ritardo: 900 });
+  await modello(app, 'voluta', { fermo: true });
   await spia(app);
   const scarico = testServer.asset('contenuto', 'application/x-prova');
   const meta = su(testServer.html(`<title>RICEVUTA</title><script>setTimeout(function(){location.href=${JSON.stringify(scarico)}},50)</script>`), NEGOZIO);
