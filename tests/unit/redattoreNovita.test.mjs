@@ -221,7 +221,7 @@ test('il comando: la minor chiede al server il mese dalla minor prima, consegna 
   assert.deepEqual(corpi, [['mese', '0.3.0']]);
   assert.match(out.join('\n'), /1\. Riga del 30\./);
   const file = join(root, 'c.json');
-  writeFileSync(file, JSON.stringify({ versione: '0.4.0', punti: [punto('Chiedilo a Filo.')] }));
+  writeFileSync(file, JSON.stringify({ versione: '0.4.0', punti: [punto('Chiedilo a Filo.', { capacita: 'incognito' })] }));
   assert.equal(await main(['consegna', file], opz), 1);
   assert.equal(corpi.some(([op]) => op === 'consegna'), false);
   writeFileSync(file, JSON.stringify({ versione: '0.4.0', punti: [punto(SFONDO)] }));
