@@ -75,8 +75,10 @@ private fun SchermataInCima(servizi: Servizi) {
     LaunchedEffect(mosse) { ambiente.chiudiMenu() }
     BackHandler(enabled = pila.size > 1) { servizi.navigazione.indietro() }
     when {
-        schermata != null -> ricordate.SaveableStateProvider("${pila.size} $posto") {
-            Box(if (schermata.finoAiBordi) Modifier.fillMaxSize() else Modifier.fillMaxSize().safeDrawingPadding()) { schermata.contenuto(posto.argomento) }
+        schermata != null -> ricordate.SaveableStateProvider(if (posto == Navigazione.BASE) "$posto" else "${pila.size} $posto") {
+            Box(Modifier.fillMaxSize().background(if (schermata.sfondoDelTelefono) Color.Transparent else Tema.sfondo).then(if (schermata.finoAiBordi) Modifier else Modifier.safeDrawingPadding())) {
+                schermata.contenuto(posto.argomento)
+            }
         }
         // La casa la porta la sua area: finché non c'è, il nome dell'app.
         posto.schermata == Navigazione.CASA -> SchermataIniziale()
