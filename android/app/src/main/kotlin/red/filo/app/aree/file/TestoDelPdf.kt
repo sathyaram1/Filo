@@ -2,9 +2,12 @@ package red.filo.app.aree.file
 
 import java.nio.ByteBuffer
 import java.nio.charset.Charset
+import java.util.Collections
+import java.util.IdentityHashMap
 import kotlin.math.abs
 import red.filo.app.comune.DocumentoPdf
 import red.filo.app.comune.Flusso
+import red.filo.app.comune.Freno
 import red.filo.app.comune.Grezzo
 import red.filo.app.comune.LettorePdf
 import red.filo.app.comune.Nome
