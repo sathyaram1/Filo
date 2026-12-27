@@ -470,7 +470,7 @@ export function buildPayload(bucket, ctx = {}) {
         ...(Array.isArray(ctx.diffMedia) ? { diffMedia: ctx.diffMedia } : {}),
         ...(Array.isArray(ctx.diffBinari) ? { diffBinari: ctx.diffBinari } : {}),
         ...server,
-        ...(ctx.diffVuoto ? { diffVuoto: testoDiffVuoto(ctx.diffVuoto, server.diffServer) } : {}),
+        ...(vuoti.length ? { diffVuoto: vuoti.join(' ') } : {}),
       };
     }
     case 'verifier':
