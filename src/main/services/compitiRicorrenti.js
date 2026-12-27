@@ -344,16 +344,15 @@ function riconfronta(attesa = _dip.attesaConfrontoMs) {
         if (riprova != null && !mio.stop.signal.aborted) {
           mio.passo = 'Confronto non riuscito: riprovo fra poco';
           avvisa();
-          setTimeout(lavora, riprova, tentativo + 1).unref?.();
+          fra(riprova, tentativo + 1);
           return;
         }
         if (p.esito !== 'interrotto' && p.esito !== 'errore') confrontoFallito = p.error;
       }
     }
-    if (confronto === mio) confronto = null;
-    if (mio.parte) avvisa();
+    finisci();
   };
-  setTimeout(lavora, attesa, 0).unref?.();
+  fra(attesa, 0);
 }
 // Bonus che aspettano un confronto coi dati di adesso, senza niente al lavoro: la pagina lo dice invece di lasciar leggere
 // «manca da verificare» su una cosa già detta, e lo si può rifare. Viene dai dati, quindi si legge anche dopo un riavvio.
