@@ -14,5 +14,5 @@ object IlFilo : Area {
         return listOf(Schermata(Navigazione.FILO, sopraLaCasa = true) { SchermataDelFilo(servizi, stato, it?.toLongOrNull()) })
     }
 
-    override fun fonti(servizi: Servizi) = listOf(FonteDelFilo(servizi.filo))
+    override fun fonti(servizi: Servizi): List<FonteDiRicerca> =listOf(FonteDelFilo(servizi.filo))
 }
