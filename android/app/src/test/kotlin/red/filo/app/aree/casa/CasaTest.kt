@@ -167,6 +167,20 @@ class CasaTest {
     }
 
     @Test
+    fun `un allegato che non si può usare resta nella barra senza coprire la risposta, e uscendo la libera`() {
+        val rotto = Allegato.File("content://altra.app/gita.mp4", "gita.mp4", "video/mp4")
+        servizi.bozza.allega(rotto)
+        servizi.bozza.segna(rotto.chi, StatoArgomento("Il video non lo so leggere", StatoArgomento.Tipo.ERRORE))
+        barra.performTextInput("dove siamo stati?")
+        schermo.onNodeWithContentDescription("Invia").performClick()
+        aspetta("Il filo di prova")
+        assertEquals(listOf(rotto), servizi.bozza.contenuto.value.allegati)
+        servizi.bozza.mettiDaParte()
+        assertTrue("la barra è vuota", servizi.bozza.contenuto.value.vuoto)
+        assertEquals(listOf(rotto), servizi.bozza.lasciate.value.first().contenuto.allegati)
+    }
+
+    @Test
     fun `l'elenco segue il dito, si ferma con lui, e torna giù se si cambia idea`() {
         val prima = schermo.onRoot()
         prima.performTouchInput { down(Offset(200f, 700f)); muovi(Offset(0f, -300f)) }
