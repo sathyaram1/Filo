@@ -18,7 +18,7 @@
   // Righe che riassumono quelle sopra senza dire «totale»; altrove le stesse parole sono una voce («Riporto» in cima).
   const RIASSUNTO = /^(?:imponibile|netto|lordo|complessivo|saldo|(?:a )?riport(?:o|are)|importo (?:totale|complessivo)|da pagare)\b/;
   // Sotto l'ultimo totale: ciò che si calcola da lui, non un'altra voce.
-  const CALCOLATE = /^(?:di cui |\+ ?|- ?)?(?:iva|i\.v\.a|imponibile|imposta|vat|tax|sconto|acconto|anticipo|saldo|residuo|resto|ritenuta|bollo|marca da bollo|cassa|arrotondamento|netto|lordo|(?:importo )?(?:da|a) pagare|media)(?![\p{L}\p{N}])/u;
+  const CALCOLATE = /^(?:di cui )?(?:iva|i\.v\.a|imponibile|imposta|vat|tax|sconto|acconto|anticipo|saldo|residuo|ritenuta|bollo|marca da bollo|cassa previdenz|arrotondamento|netto|lordo|(?:importo )?(?:da|a) pagare|media)(?![\p{L}\p{N}])/u;
 
   const pieno = (x) => !!x && x.v.some((v) => v != null && v !== '');
   const eNumero = (x) => typeof x === 'number' || (typeof x === 'string' && /^[\d(+\-−€$£.,\s/]*\d/.test(x));
