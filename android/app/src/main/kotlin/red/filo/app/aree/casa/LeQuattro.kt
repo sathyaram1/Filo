@@ -100,12 +100,13 @@ class LeQuattro(
     fun siAccende() {
         if (!schermoAcceso()) return
         val perso = !spento && spegnimentoPerso()
+        val appenaAperto = !vista
         vista = true
         ricordo.edit { putLong(SONNO, sonno()) }
         if (spento || perso) applica()
         spento = false
-        // Il piano era quello dell'ultima volta che l'avviso è arrivato: la volta dopo parte da oggi.
-        if (perso) servizi.ambito.launch { prepara() }
+        // Il piano è dell'ultima volta che l'avviso è arrivato, e può avere giorni. Appena aperto lo rifà già [avvia].
+        if (perso && !appenaAperto) servizi.ambito.launch { prepara() }
     }
 
     /**
