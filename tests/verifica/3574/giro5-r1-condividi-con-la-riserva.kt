@@ -60,6 +60,8 @@ class Giro5RiservaTest {
     fun ascolta() {
         prima = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { _, e -> rotture += e }
+        // Sul telefono l'ha acceso il primo avvio riuscito, e resta acceso.
+        app.packageManager.setComponentEnabledSetting(ComponentName(app, AttivitaCondividi::class.java), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
     }
 
     @After
