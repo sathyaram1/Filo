@@ -295,10 +295,9 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
 
     fun rimetti(voce: VoceDiRicerca) = ricorda { mostra(voce.id) }
 
-    /** La voce che si chiama proprio così, come la direbbe chi chiede a Filo di nasconderla. */
-    fun cheSiChiama(nome: String): VoceDiRicerca? = tabella.pronto.value?.motore?.cerca(nome)?.risultati?.filter { it.legame <= Legame.NOME_INTERO && !it.nascosta }?.let { trovate ->
-        trovate.singleOrNull()?.voce
-    }
+    /** La voce che si chiama proprio così, come la direbbe chi chiede a Filo di nasconderla. Nulla se sono due. */
+    fun cheSiChiama(nome: String): VoceDiRicerca? =
+        tabella.pronto.value?.run { voci.filter { it.id !in abitudini.nascoste && normalizza(it.nome) == normalizza(nome) }.singleOrNull() }
 
     fun persona(voce: VoceDiRicerca): Persona? = if (voce.tipo == TipoDiVoce.PERSONA) tabella.persone[voce.chiave] else null
     fun scorciatoie(pacchetto: String) = tabella.dentro(pacchetto)
