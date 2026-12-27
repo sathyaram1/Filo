@@ -223,36 +223,38 @@ internal class Indice(private val servizi: Servizi, private val adesso: () -> Lo
      * subito; gli altri aspettano il telefono fermo o in carica. → vero se non ne resta nessuno.
      */
     suspend fun leggi(soloNuovi: Boolean): Boolean = withContext(Dispatchers.IO) {
-        unaLettura.withLock {
-            val daQui = Instant.ofEpochMilli(adesso()).atZone(ZoneId.systemDefault()).toLocalDate().minusDays(GIORNI_NUOVI)
-            var lasciati = false
-            var fatti = 0
-            for (file in mancano()) {
-                currentCoroutineContext().ensureActive()
-                if (!acceso) return@withLock false
-                if (soloNuovi && (fatti >= NUOVI_ALLA_VOLTA || file.giorno == null || file.giorno < daQui)) { lasciati = true; continue }
-                if (contesto.filesDir.usableSpace < SPAZIO) return@withLock false
+        val daQui = Instant.ofEpochMilli(adesso()).atZone(ZoneId.systemDefault()).toLocalDate().minusDays(GIORNI_NUOVI)
+        var fatti = 0
+        while (!soloNuovi || fatti < NUOVI_ALLA_VOLTA) {
+            ensureActive()
+            // Un documento alla volta anche qui: fra l'uno e l'altro passano chi spegne, chi nasconde e un file appena arrivato.
+            unaLettura.withLock {
+                if (!acceso) return@withContext false
+                val file = mancano().firstOrNull { !soloNuovi || (it.giorno != null && it.giorno >= daQui) } ?: return@withContext mancano().isEmpty()
+                if (contesto.filesDir.usableSpace < SPAZIO) return@withContext false
                 try {
                     apri(file)
                 } catch (_: SQLiteFullException) {
                     // Si tiene ciò che c'è: la ricerca funziona, e dice a che punto è rimasta.
-                    return@withLock false
+                    return@withContext false
                 }
-                fatti++
             }
-            !lasciati
+            fatti++
         }
+        mancano().isEmpty()
     }
 
     private suspend fun apri(file: FileNoto) {
+        val chiLegge = currentCoroutineContext()
+        val inizio = System.nanoTime()
+        fun nonServePiu() = !acceso || !siVede(file) || !chiLegge.isActive
         // Un file che fa chiudere l'app si riproverebbe a ogni partenza: alla terza volta si lascia perdere.
         val volte = if (ricordi.getString(IN_CORSO, null) == file.chiave) ricordi.getInt(VOLTE, 0) + 1 else 1
         val testo = if (volte > 2) null else {
             ricordi.edit(commit = true) { putString(IN_CORSO, file.chiave); putInt(VOLTE, volte) }
+            val freno = Freno { nonServePiu() || (System.nanoTime() - inizio) / 1_000_000 > pazienza }
             try {
-                contesto.contentResolver.openInputStream(file.indirizzo)?.use { primeRighe(file.nome, file.tipo, it) }
-            } catch (e: CancellationException) {
-                throw e
+                contesto.contentResolver.openInputStream(file.indirizzo)?.use { primeRighe(file.nome, file.tipo, it, freno) }
             } catch (e: Exception) {
                 Log.w("File", "Un documento non si legge: ${e.javaClass.simpleName}")
                 null
