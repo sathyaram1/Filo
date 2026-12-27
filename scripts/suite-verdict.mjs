@@ -48,6 +48,7 @@
 //
 //   --chiavi scrive le chiavi dell'allarme (scripts/build-alarm.mjs), una per
 //   riga: cosa è rotto, perché il server non apra un doppione per lo stesso guasto.
+//   --prove la cartella dei file di prova (di serie tests/), per dire quali una corsa incompleta non ha raggiunto.
 //   --errori scrive l'errore di ogni rosso nuovo, per il testo del feedback.
 //
 //   Come si produce il JSON (Playwright ≥ 1.49):
@@ -151,7 +152,9 @@ export function raccogliCasi(json) {
           titolo,
           titoloCompleto: [...corniceQui, titolo].join(' › '),
           stato: statoFinale(t),
-          nonGirato: !Array.isArray(t?.results) || t.results.length === 0,
+          // Il caso in corso quando scade il tetto Playwright lo conta fra i saltati: `interrupted`, e dopo l'unione delle
+          // parti `skipped` con durata -1 (un caso saltato apposta ce l'ha da 0 in su).
+          nonGirato: !Array.isArray(t?.results) || t.results.every((r) => r?.status === 'interrupted' || r?.duration < 0),
           errore: erroreDelTest(t),
         });
       }
@@ -370,20 +373,77 @@ export function rigaRosso(c) {
   return `tests/${c.spec}.spec.mjs › ${c.titoloCompleto || c.titolo}`;
 }
 
+/**
+ * Il file `tests/<…>` è una prova della suite completa, con le regole di playwright.config.js: unit, prove del server e
+ * dei giri di verifica no. L'unica copia: la prova che la confronta con Playwright passa da specSuDisco. PURA.
+ */
+export function dellaSuite(file) {
+  const m = String(file || '').match(/^tests\/((?:[^/]+\/)*)[^/]+\.spec\.(?:js|mjs)$/);
+  if (!m) return false;
+  const cartelle = m[1].split('/').filter(Boolean);
+  return cartelle[0] !== 'verifica' && !cartelle.some((d) => d.startsWith('.') || d === 'node_modules');
+}
+
+/** I file di prova della suite su disco (`tests/<…>.spec.mjs`). */
+export function specSuDisco(cartella = resolve(ROOT, 'tests')) {
+  if (!existsSync(cartella)) return [];
+  const out = [];
+  const visita = (dir, prima) => {
+    for (const d of readdirSync(dir, { withFileTypes: true })) {
+      const nome = `${prima}${d.name}`;
+      if (d.isDirectory()) {
+        if (dellaSuite(`tests/${nome}/x.spec.mjs`)) visita(resolve(dir, d.name), `${nome}/`);
+      } else if (dellaSuite(`tests/${nome}`)) out.push(`tests/${normalizzaSpec(nome)}.spec.mjs`);
+    }
+  };
+  visita(cartella, '');
+  return out.sort();
+}
+
+/**
+ * I file di prova che la corsa non ha raggiunto, o solo in parte (#3411): quelli con almeno un caso mai girato, e quelli
+ * `suDisco` che nell'esito non compaiono (la loro parte non l'ha lasciato). → [{ file, mancano, casi }], `casi` 0 se il
+ * file non compare. PURA.
+ */
+export function fileNonRaggiunti(casi, suDisco = []) {
+  const per = new Map(suDisco.map((file) => [file, { file, mancano: 0, casi: 0 }]));
+  for (const c of Array.isArray(casi) ? casi : []) {
+    const file = `tests/${normalizzaSpec(c.spec)}.spec.mjs`;
+    const x = per.get(file) || { file, mancano: 0, casi: 0 };
+    x.casi += 1;
+    if (c.nonGirato) x.mancano += 1;
+    per.set(file, x);
+  }
+  return [...per.values()].filter((x) => x.mancano || !x.casi).sort((a, b) => a.file.localeCompare(b.file));
+}
+
+/** L'elenco dei file non raggiunti per chi legge il verdetto, intero. PURA. */
+export function testoNonRaggiunti(elenco) {
+  const quanto = (x) => (!x.casi ? 'senza esito' : x.mancano === x.casi ? 'nessun caso girato' : `${x.mancano} casi su ${x.casi} non girati`);
+  return [`File di prova NON raggiunti, o solo in parte: ${elenco.length}`, ...elenco.map((x) => `  ? ${x.file} (${quanto(x)})`)].join('\n');
+}
+
+/** La corsa non è arrivata in fondo: il tetto di tempo, o una parte senza esito. PURA. */
+export function corsaIncompleta(v) {
+  return (Array.isArray(v?.nuovi) ? v.nuovi : []).some((c) => c.tetto || c.parteMancante);
+}
+
 /** Il segno delle righe del registro: le legge scripts/rossi-della-suite.mjs dal registro del lavoro, dalla cloud. */
 export const SEGNO_REGISTRO = '[registro-suite]';
 
 /**
  * Le righe a macchina di una corsa (#2501): l'esito (`completo` solo se ogni caso ha girato, così un caso che manca
  * vale verde), i rossi nuovi e le prove instabili, rosse a un tentativo e verdi a un altro sullo stesso commit. Il
- * commit provato si scrive: in una corsa chiesta per una versione non è quello della corsa (la punta di main). PURA.
+ * commit provato si scrive: in una corsa chiesta per una versione non è quello della corsa (la punta di main). Una corsa
+ * incompleta nomina i file non raggiunti: una prova di un altro file che non è fra i rossi lì è verde. PURA.
  */
-export function righeRegistro(v, { completo = true, commit = '' } = {}) {
+export function righeRegistro(v, { completo = true, commit = '', nonRaggiunti = [] } = {}) {
   const nuovi = Array.isArray(v?.nuovi) ? v.nuovi : [];
-  const intera = completo && !nuovi.some((c) => c.tetto || c.parteMancante);
+  const intera = completo && !corsaIncompleta(v);
   return [
     ...(/^[0-9a-f]{40}$/.test(commit) ? [`${SEGNO_REGISTRO} commit\t${commit}`] : []),
     `${SEGNO_REGISTRO} esito\t${intera ? 'completo' : 'incompleto'}`,
+    ...(intera ? [] : nonRaggiunti.map((x) => `${SEGNO_REGISTRO} non-raggiunto\t${x.file}`)),
     ...nuovi.filter((c) => !c.strascicoDi).map((c) => `${SEGNO_REGISTRO} rosso\t${rigaRosso(c)}`),
     ...(Array.isArray(v?.instabili) ? v.instabili : []).map((c) => `${SEGNO_REGISTRO} instabile\t${rigaRosso(c)}`),
   ];
@@ -491,7 +551,7 @@ export function testoRiassunto(v) {
 
 /** Le opzioni della riga di comando. PURA. */
 export function leggiArgomenti(argv) {
-  const out = { file: '', out: '', rossi: '', chiavi: '', errori: '', parti: 0, esiti: '' };
+  const out = { file: '', out: '', rossi: '', chiavi: '', errori: '', parti: 0, esiti: '', prove: '' };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--parti') {
@@ -499,14 +559,14 @@ export function leggiArgomenti(argv) {
       if (!Number.isInteger(n) || n < 1) throw new Error('--parti vuole il numero delle parti della suite');
       out.parti = n;
       i += 1;
-    } else if (a === '--out' || a === '--rossi' || a === '--chiavi' || a === '--errori' || a === '--esiti') {
+    } else if (a === '--out' || a === '--rossi' || a === '--chiavi' || a === '--errori' || a === '--esiti' || a === '--prove') {
       const k = a.slice(2);
       const val = argv[i + 1];
       if (!val || val.startsWith('--')) throw new Error(`${a} vuole un percorso`);
       out[k] = val;
       i += 1;
     } else if (a.startsWith('--')) {
-      throw new Error(`Opzione non capita: ${a}. Opzioni: --out <file> --rossi <file> --chiavi <file> --errori <file> --parti <N> --esiti <cartella>`);
+      throw new Error(`Opzione non capita: ${a}. Opzioni: --out <file> --rossi <file> --chiavi <file> --errori <file> --parti <N> --esiti <cartella> --prove <cartella>`);
     } else if (!out.file) {
       out.file = a;
     } else {
@@ -535,7 +595,7 @@ function scriviErrori(opt, nuovi) {
 const COMMIT_PROVATO = process.env.SUITE_COMMIT || process.env.GITHUB_SHA || '';
 
 async function main() {
-  const USO = 'Uso: node scripts/suite-verdict.mjs <risultato.json> [--out <file>] [--rossi <file>] [--chiavi <file>] [--errori <file>] [--parti <N> --esiti <cartella>]';
+  const USO = 'Uso: node scripts/suite-verdict.mjs <risultato.json> [--out <file>] [--rossi <file>] [--chiavi <file>] [--errori <file>] [--parti <N> --esiti <cartella>] [--prove <cartella>]';
   let opt;
   try {
     opt = leggiArgomenti(process.argv.slice(2));
@@ -556,7 +616,9 @@ async function main() {
   const fermo = (messaggio, chiavi, nuovi = []) => {
     console.error(messaggio);
     for (const c of parti) console.error(`  ✗ ${rigaRosso(c)}`);
-    console.log(righeRegistro({ nuovi: [...parti, ...nuovi] }, { completo: false, commit: COMMIT_PROVATO }).join('\n'));
+    const nonRaggiunti = fileNonRaggiunti([], specSuDisco(opt.prove ? resolve(opt.prove) : undefined));
+    console.log(testoNonRaggiunti(nonRaggiunti));
+    console.log(righeRegistro({ nuovi: [...parti, ...nuovi] }, { completo: false, commit: COMMIT_PROVATO, nonRaggiunti }).join('\n'));
     if (opt.out && parti.length) writeFileSync(resolve(opt.out), `${parti.map(rigaRosso).join('\n')}\n`, 'utf8');
     scriviChiavi(opt, parti.length && !chiavi.includes(CHIAVE_NON_PARTITA) ? [...chiavi, CHIAVE_NON_PARTITA] : chiavi);
     scriviErrori(opt, nuovi);
@@ -592,7 +654,9 @@ async function main() {
   // gli avvisi (i soli teardown scaduti in una corsa senza rossi nuovi).
   v.nuovi.unshift(...parti);
   console.log(testoRiassunto(v));
-  console.log(righeRegistro(v, { completo: !parti.length, commit: COMMIT_PROVATO }).join('\n'));
+  const nonRaggiunti = corsaIncompleta(v) ? fileNonRaggiunti(raccogliCasi(json), specSuDisco(opt.prove ? resolve(opt.prove) : undefined)) : [];
+  if (nonRaggiunti.length) console.log(testoNonRaggiunti(nonRaggiunti));
+  console.log(righeRegistro(v, { commit: COMMIT_PROVATO, nonRaggiunti }).join('\n'));
   if (opt.out) {
     const righe = v.nuovi.map(rigaRosso);
     writeFileSync(resolve(opt.out), righe.length ? `${righe.join('\n')}\n` : '', 'utf8');

@@ -401,6 +401,19 @@ export function conCommitProvato(ctx) {
   return /^[0-9a-f]{40}$/.test(c) ? { commitProvato: c } : {};
 }
 
+// Un fuso che una risposta ha riaperto (#2233): la fusione che lo chiude ancora, se la risposta chiede quello che porta.
+export function conFusoRiaperto(ctx) {
+  const r = (ctx && ctx.fusoRiaperto) || {};
+  const fusione = String(r.fusione || '').toLowerCase();
+  return /^[0-9a-f]{40}$/.test(fusione) ? { fusoRiaperto: { domanda: /^D-\d+$/.test(String(r.domanda)) ? r.domanda : '', fusione } } : {};
+}
+
+// Un «rosso su main» messo in fila dal giro di lettura (#3411): l'indirizzo della corsa della suite in cui è rosso.
+export function conRossoDaCorsa(ctx) {
+  const u = String((ctx && ctx.rossoDaCorsa) || '');
+  return /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/actions\/runs\/\d{1,16}$/.test(u) ? { rossoDaCorsa: u } : {};
+}
+
 /**
  * Le fusioni su main che citano il feedback, dopo la sua nascita e la sua ultima riapertura (regola 5): quelle che il
  * server ha già trovato, o quelle che dice git qui. `propria`: la fusione del suo stesso lavoro, cioè un feedback
@@ -471,7 +484,7 @@ export function buildPayload(bucket, ctx = {}) {
       if (rip) {
         return {
           case: 'ripresa', branch: bucket.branch, id: bucket.id, num: bucket.num,
-          ...conBusta(ctx), feedback: ctx.feedback || null, ripresa: rip, ...conDecisioni(ctx), ...conImmagini(ctx), ...conPiano(ctx),
+          ...conBusta(ctx), feedback: ctx.feedback || null, ripresa: rip, ...conDecisioni(ctx), ...conImmagini(ctx), ...conPiano(ctx), ...conFusoRiaperto(ctx),
           history: Array.isArray(ctx.history) ? ctx.history : [],
           historyDropped: Number(ctx.historyDropped) || 0,
         };
@@ -498,7 +511,7 @@ export function buildPayload(bucket, ctx = {}) {
       if (ctx.ripresa && typeof ctx.ripresa === 'object') out.ripresa = ctx.ripresa;
       if (bucket.ripartenza) out.ripartenza = bucket.ripartenza;
       if (bucket.ripartenzaPersa) out.ripartenzaPersa = { ...bucket.ripartenzaPersa, nota: testoRipartenzaPersa(bucket.ripartenzaPersa) };
-      return { ...out, ...conPiano(ctx), ...(Array.isArray(ctx.suMain) && ctx.suMain.length ? { suMain: ctx.suMain } : {}), ...conCommitProvato(ctx) };
+      return { ...out, ...conPiano(ctx), ...(Array.isArray(ctx.suMain) && ctx.suMain.length ? { suMain: ctx.suMain } : {}), ...conCommitProvato(ctx), ...conFusoRiaperto(ctx), ...conRossoDaCorsa(ctx) };
     }
     case 'perizia':
       return { case: 'perizia', id: bucket.id, num: bucket.num, ...conBusta(ctx), feedback: ctx.feedback || null, ...conImmagini(ctx) };

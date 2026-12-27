@@ -22,8 +22,11 @@ come la domanda. Canale e server la controllano con la stessa regola
 - **`criteri`**: una riga per ognuno dei criteri qui sopra, col loro
   numero. La prova è una cosa che un altro controlla senza rifare il lavoro:
   il nome di un test e del caso, il percorso di una schermata in
-  `tests/.shots/`, un elenco (strade provate, file, input insoliti). «L'ho
-  guardato» non vale. Un criterio che non si applica si dichiara col motivo,
+  `tests/.shots/`, il comando lanciato e cosa ha stampato, un elenco di almeno
+  due voci dopo i due punti o a righe (strade provate, file, input insoliti).
+  Se la prova con cui hai verificato non resta nel repo (criterio 11), scrivi
+  così i passi fatti e cosa hai visto. «L'ho guardato», in
+  qualunque parola, non vale: la consegna lo rifiuta. Un criterio che non si applica si dichiara col motivo,
   non si salta.
 - **`elementi`**: in un lavoro sull'interfaccia (il ramo tocca `src/pages/`,
   `src/renderer/`, `src/content/`, `src/styles/`, un `.html` o `.css`,
@@ -53,7 +56,7 @@ atteso), e il canale attacca l'esito alla consegna; quello scritto a mano nel
 file non vale. Lancialo tu, in sottofondo, insieme a `npm run finish:check`:
 `node scripts/prova-test-nuovi.mjs` (in un lavoro server trova da sé il clone
 del server; altrove `--server <clone>`). La consegna riprende quell'esito se
-dopo è cambiata solo la riga delle novità o un `.md`; se è cambiato del codice
+dopo è cambiata solo la riga delle novità o un `.md` che nessuna prova legge; se è cambiato del codice
 lo rifà lei, in primo piano, e con degli spec nuovi dura minuti: se dopo la
 prova hai cambiato del codice, rilanciala in sottofondo prima di consegnare. Un caso verde anche senza il lavoro esce
 segnalato: o la prova non prova il lavoro e la correggi, o nella riga del

@@ -354,7 +354,7 @@ all'owner, il freno.
 
 ### 3c. La priorità come posto, la fila (SPEC-FILA § 1, § 2.1-2.5, § 2.12; #3033)
 
-- **Interruttore.** `config/routines.filaAccesa`, spento alla nascita. Spento non cambia niente: vale l'ordine del
+- **Interruttore.** `config/routines.filaAccesa`, spento alla nascita; `filaAccesaMs` è l'ora dell'ultima accensione. Spento non cambia niente: vale l'ordine del
   manutentore (§3b). Acceso, l'ordine lo dà la fila e quello scritto a mano non si legge; con la fila vuota o senza
   lavori pronti parte solo una 3, mai la coda intera.
 - **I quattro posti** (tabella `POSTI` in `src/shared/feedbackTransitions.js`): 3 emergenza, 2 fila, 1 fuori dalla
@@ -374,6 +374,10 @@ all'owner, il freno.
   Il compito consegna l'esito al server; il manutentore lo applica per id (`giro applica <id>`). Il server ne promuove
   al più `giroMaxFila` e mai oltre il tetto, nell'ordine dell'agente (`filaDal` uno dopo l'altro), e conta letture e
   rimandi in `giroLettura`. Regole dell'esito: `src/shared/schede.js`; numeri in `config/routines`.
+  Una segnalazione «rosso su main» (#3411) passa prima davanti alle corse della suite: rossa nell'ultima corsa che ha
+  raggiunto la prova, entra in fila con la corsa scritta (nota, e `payload.rossoDaCorsa` a chi la lavora); verde nelle
+  ultime, va a catalogo; se le corse non bastano a dirlo (mai raggiunta, instabile, unit, prova del server), o se
+  l'agente dice che la segnalazione chiede altro, decide l'agente.
 - **Chi parte** (`functions/src/routine/fila.js` del server). Un primo lavoro a 2 parte se c'è un posto di N, se non
   aspetta niente e non è fermo, e se i suoi file non toccano quelli di un lavoro in corso né quelli prenotati.
   Prenotati: i file del **primo** lavoro della fila fermo solo per i file. I file di un lavoro: la stima (testo,
@@ -512,6 +516,13 @@ arrivata su main), porta una citazione del feedback, è più recente della nasci
 la propria. Chiude come il cancello (stato del giro azzerato) con la frase, il report
 preceduto dalla riga della fusione e la versione di `package.json` sulla fusione. Un
 rifiuto dice il motivo, e la sessione lavora il feedback come sempre.
+
+Un fuso riaperto dalla **risposta a una domanda** (`nataSuChiuso`, §4c) può non aver niente da
+cambiare: la risposta chiede quello che c'è già (#2233). Alla riapertura il server segna nello
+stato del giro `fusoRiaperto: { domanda, fusione }`, con la fusione registrata alla chiusura, e lo
+manda in `payload.fusoRiaperto`; per la chiusura `gia_risolto` quella fusione vale anche se è la
+propria e precede la riapertura. Ogni chiusura cancella lo stato del giro: una riapertura
+dell'owner non lo ritrova, e lì la fusione propria resta rifiutata.
 
 Un allarme della suite (`agent:costruzione`, scritto dal server) nasce col commit su cui
 la suite ha dato il rosso (`commitProvato`, dal `--commit` di `scripts/build-alarm.mjs`),

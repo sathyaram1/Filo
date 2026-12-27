@@ -16,7 +16,12 @@ const NORMALE = [
 
 test('senza profilo in config vale la partenza: chat su Haiku, riordino spento, sicurezza come il normale', () => {
   const p = P.profiloDa(undefined);
-  assert.deepEqual(P.voce(p, A.FILO_CHAT), { model: 'anthropic/claude-haiku-4.5' });
+  assert.deepEqual(P.voce(p, A.FILO_CHAT), { model: 'anthropic/claude-haiku-5.5' });
+  assert.equal(P.NOME_HAIKU, 'Haiku 5.5');
+  // Senza un prezzo a listino, una risposta di cui il router non dice il costo si conterebbe zero.
+  assert.deepEqual(globalThis.SN_CONST.DEFAULT_SETTINGS.pricing[P.HAIKU], { input: 0.1, output: 0.5 });
+  assert.deepEqual(globalThis.SN_CONST.notionalPricingFor(P.HAIKU), { input: 0.1, output: 0.5 });
+  assert.deepEqual(globalThis.SN_CONST.parseModelRefs('anthropic/claude-3.5-haiku'), [P.HAIKU], 'il ritirato va sullo stesso Haiku');
   assert.deepEqual(P.voce(p, A.FILO_TAB_TRIAGE), { spenta: true });
   assert.deepEqual(P.voce(p, A.FILO_TAB_SUMMARY), { spenta: true });
   assert.deepEqual(P.voce(p, A.SPELLCHECK_SEMANTIC), { reasoning: 'off' });
@@ -46,7 +51,7 @@ test('chi usa già quel modello lo tiene col ragionamento più basso', () => {
 
 test('il select della pagina e il dato si traducono avanti e indietro', () => {
   const p = P.profiloDa(undefined);
-  assert.equal(P.sceltaDi(p, A.FILO_CHAT), 'anthropic/claude-haiku-4.5');
+  assert.equal(P.sceltaDi(p, A.FILO_CHAT), P.HAIKU);
   assert.equal(P.sceltaDi(p, A.SPELLCHECK_CONTEXT), 'meno');
   assert.equal(P.sceltaDi(p, A.FILO_TAB_TRIAGE), 'spenta');
   assert.equal(P.sceltaDi(p, A.FEEDBACK_L0), '');

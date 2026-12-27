@@ -978,6 +978,11 @@
       case 'doppioCtrl.acceso': return $('doppioCtrlAcceso').checked;
       case 'doppioCtrl.sogliaMs': return window.SN_DOPPIO_CTRL.sogliaMs($('doppioCtrlSoglia').value);
       case 'ricercaFilo.pausaMs': return window.SN_CONST.opzioniRicercaFilo({ pausaMs: $('ricercaFiloPausa').value }).pausaMs;
+      case 'riflessione.acceso': return $('riflessioneAccesa').checked;
+      case 'riflessione.ora': return window.SN_RIFLESSIONE.normalizza({ ora: $('riflessioneOra').value }).ora;
+      case 'riflessione.pausaMin': return window.SN_RIFLESSIONE.normalizza({ pausaMin: parseFloat($('riflessionePausa').value) }).pausaMin;
+      case 'riflessione.batteriaMin': return window.SN_RIFLESSIONE.normalizza({ batteriaMin: parseFloat($('riflessioneBatteria').value) }).batteriaMin;
+      case 'riflessione.spesaMax': return window.SN_RIFLESSIONE.normalizza({ spesaMax: parseFloat($('riflessioneSpesa').value) }).spesaMax;
       case 'notifications.soundVolume': return volumeDa('notifSoundVolume');
       case 'dictation.autoSend': return $('dictationAutoSend').value !== 'no';
       case 'dictation.silenceSec': return dictationTimes({ silenceSec: $('dictationSilence').value }).silenceSec;
@@ -1126,6 +1131,8 @@
       case 'doppioCtrl.acceso': return window.SN_DOPPIO_CTRL.normalizza(s.doppioCtrl).acceso;
       case 'doppioCtrl.sogliaMs': return window.SN_DOPPIO_CTRL.normalizza(s.doppioCtrl).sogliaMs;
       case 'ricercaFilo.pausaMs': return window.SN_CONST.opzioniRicercaFilo(s.ricercaFilo).pausaMs;
+      case 'riflessione.acceso': case 'riflessione.ora': case 'riflessione.pausaMin': case 'riflessione.batteriaMin': case 'riflessione.spesaMax':
+        return window.SN_RIFLESSIONE.normalizza(s.riflessione)[k.slice('riflessione.'.length)];
       case 'notifications.soundVolume': return volumeSalvato(notif.soundVolume);
       case 'dictation.autoSend': return !(s.dictation && s.dictation.autoSend === false);
       case 'dictation.silenceSec': return dictationTimes(s.dictation).silenceSec;
@@ -1369,6 +1376,12 @@
     if (vuole('doppioCtrl.acceso')) $('doppioCtrlAcceso').checked = window.SN_DOPPIO_CTRL.normalizza(settings.doppioCtrl).acceso;
     if (vuole('doppioCtrl.sogliaMs')) $('doppioCtrlSoglia').value = String(window.SN_DOPPIO_CTRL.normalizza(settings.doppioCtrl).sogliaMs);
     if (vuole('ricercaFilo.pausaMs')) $('ricercaFiloPausa').value = String(window.SN_CONST.opzioniRicercaFilo(settings.ricercaFilo).pausaMs);
+    const riflessione = window.SN_RIFLESSIONE.normalizza(settings.riflessione);
+    if (vuole('riflessione.acceso')) $('riflessioneAccesa').checked = riflessione.acceso;
+    if (vuole('riflessione.ora')) $('riflessioneOra').value = riflessione.ora;
+    if (vuole('riflessione.pausaMin')) $('riflessionePausa').value = String(riflessione.pausaMin);
+    if (vuole('riflessione.batteriaMin')) $('riflessioneBatteria').value = String(riflessione.batteriaMin);
+    if (vuole('riflessione.spesaMax')) $('riflessioneSpesa').value = String(riflessione.spesaMax);
 
     const terminal = settings.terminal || {};
     if (vuole('terminal.enabled')) $('terminalEnabled').checked = terminal.enabled === true;
@@ -1706,6 +1719,8 @@
   // preferences-dispositivi.js.
   const Dispositivi = window.SN_PREF_DISPOSITIVI;
   Dispositivi.init({ $, MSG, righeConCrocetta, flashSaved });
+  const Riflessione = window.SN_PREF_RIFLESSIONE;
+  Riflessione.init({ $, MSG, righeConCrocetta, flashSaved });
   // Le prove aperte e i loro comandi, copie di quelli di Avanzate (#3073): preferences-in-prova.js.
   const InProva = window.SN_PREF_IN_PROVA;
 
@@ -2183,6 +2198,7 @@
     disegnaLettere(settings.doppioTocco);
     disegnaFidati();
     Dispositivi.disegna(settings);
+    Riflessione.disegna(settings);
     window.SN_PREF_ALTRE_APP.applicazioni(settings);
     disegnaScorciatoie(settings.scorciatoie);
 
@@ -2242,6 +2258,7 @@
     if (JSON.stringify(sitiMenu || []) !== JSON.stringify(sitiMenuSalvati || [])) disegnaSitiMenu(sitiMenu);
     if (JSON.stringify(window.SN_DOPPIO_TOCCO.normalizza(settings.doppioTocco).lettere) !== JSON.stringify(lettereSalvate)) disegnaLettere(settings.doppioTocco);
     Dispositivi.aggiorna(settings);
+    Riflessione.aggiorna(settings);
     window.SN_PREF_ALTRE_APP.applicazioni(settings);
     InProva.aggiorna();
     if (JSON.stringify(settings.scorciatoie || {}) !== JSON.stringify(scorciatoieSalvate)) disegnaScorciatoie(settings.scorciatoie);
@@ -2304,6 +2321,7 @@
     });
     $('showHomeMessage').addEventListener('change', persist);
     $('doppioCtrlAcceso').addEventListener('change', persist);
+    $('riflessioneAccesa').addEventListener('change', persist);
     for (const n of document.querySelectorAll('.tasto-ctrl')) n.textContent = window.SN_TASTI ? window.SN_TASTI.etichetta('Ctrl') : 'Ctrl';
     for (const id of ['homeSisOra', 'homeSisBatteria', 'homeSisRete', 'homeSisBluetooth', 'homeSisVolume']) $(id).addEventListener('change', persist);
     $('tabPreviewEnabled').addEventListener('change', () => {
@@ -2468,7 +2486,8 @@
       $(id).addEventListener('change', persist);
       $(id).addEventListener('blur', () => { $(id).value = String(opzioniOsserva({ [chiave]: $(id).value })[chiave]); });
     }
-    for (const id of ['doppioToccoSoglia', 'doppioCtrlSoglia', 'ricercaFiloPausa', 'tabPreviewRitardo', 'ctrlTabElenco']) {
+    for (const id of ['doppioToccoSoglia', 'doppioCtrlSoglia', 'ricercaFiloPausa', 'tabPreviewRitardo', 'ctrlTabElenco',
+      'riflessioneOra', 'riflessionePausa', 'riflessioneBatteria', 'riflessioneSpesa']) {
       $(id).addEventListener('change', persist);
       $(id).addEventListener('blur', () => { $(id).value = String(valoreDelCampo(CAMPO_DI[id])); });
     }

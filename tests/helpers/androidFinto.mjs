@@ -8,7 +8,7 @@ import { basename, delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from './percorsi.mjs';
 import { leggiGradle, leggiVersioni } from '../../scripts/lib/android.mjs';
-import { CENTRAL, GOOGLE } from '../../scripts/lib/android-deposito.mjs';
+import { CENTRAL, COPIA_DI_CENTRAL, GOOGLE } from '../../scripts/lib/android-deposito.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PROGRAMMI = join(ROOT, 'tests', 'helpers', 'androidProgrammiFinti.mjs');
@@ -97,7 +97,8 @@ const scriviImpronte = (lista) => `<verification-metadata>\n   <components>\n${[
  * '404 finto' (il rifiuto), '404', 'vietato', 'cade', 'altro file'. `strumenti`: le cadute dello scaricamento
  * dell'SDK, e con quella chiave gli strumenti non sono già installati. `chiede`: cosa vuole Gradle, uno strato per lancio.
  * `tollera`: cosa cerca e, se manca, lo dice solo con --debug e riesce lo stesso (i .pom delle versioni che perdono).
- * `provvisori`: cosa cerca solo finché gli manca altro.
+ * `provvisori`: cosa cerca solo finché gli manca altro. `copia`: { nome del file: come risponde la copia di Maven Central },
+ * con le voci di `rete`; 'ok' se ce l'ha. Chi non è nominato la copia non ce l'ha.
  */
 export function androidFinto({ tetto = '', minuti = '', strumenti, zipSbagliato = false, gradleSbagliato = false, impronte = (l) => l, ...scena } = {}) {
   const casa = cartellaTemporanea('android-finto-');
@@ -124,7 +125,8 @@ export function androidFinto({ tetto = '', minuti = '', strumenti, zipSbagliato 
   const cambia = (cosa) => {
     Object.assign(scena, cosa);
     writeFileSync(join(casa, 'scena.json'), JSON.stringify({
-      rete: {}, chiede: [serve], tollera: [], provvisori: [], telefoni: '', zip, strumenti, pubblicati: Object.fromEntries(lib.map((l) => [`${l.deposito}/${l.via}`, l.contenuto])),
+      rete: {}, copia: {}, chiede: [serve], tollera: [], provvisori: [], telefoni: '', zip, strumenti,
+      pubblicati: Object.fromEntries(lib.flatMap((l) => [l.deposito, COPIA_DI_CENTRAL].map((d) => [`${d}/${l.via}`, l.contenuto]))), indirizzoCopia: COPIA_DI_CENTRAL,
       fileImpronte: join(repo, IMPRONTE), impronte: '', ...scena,
     }));
   };
@@ -159,5 +161,7 @@ export function androidFinto({ tetto = '', minuti = '', strumenti, zipSbagliato 
     diGradle: () => lanci().filter((l) => l.startsWith('gradle ')),
     /** I nomi dei file chiesti ai depositi, nell'ordine in cui sono partiti. */
     chiesti: () => lanci().filter((l) => [CENTRAL, GOOGLE].some((d) => l.startsWith(`curl ${d}/`))).map((l) => basename(l)),
+    /** Quelli chiesti alla copia di Maven Central. */
+    chiestiAllaCopia: () => lanci().filter((l) => l.startsWith(`curl ${COPIA_DI_CENTRAL}/`)).map((l) => basename(l)),
   };
 }

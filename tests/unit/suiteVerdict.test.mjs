@@ -46,6 +46,10 @@ import {
   RIGHE_PER_ERRORE,
   CARATTERI_PER_ERRORE,
   TETTO_ERRORI,
+  fileNonRaggiunti,
+  righeRegistro,
+  specSuDisco,
+  dellaSuite,
 } from '../../scripts/suite-verdict.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -163,9 +167,9 @@ describe('le funzioni pure', () => {
 
   test('gli argomenti: file, --out, --rossi; un\'opzione ignota è un errore', () => {
     assert.deepEqual(leggiArgomenti(['r.json', '--out', 'n.txt', '--rossi', 'k.json', '--chiavi', 'c.txt', '--errori', 'e.txt']),
-      { file: 'r.json', out: 'n.txt', rossi: 'k.json', chiavi: 'c.txt', errori: 'e.txt', parti: 0, esiti: '' });
-    assert.deepEqual(leggiArgomenti(['r.json', '--parti', '4', '--esiti', 'blob-report']),
-      { file: 'r.json', out: '', rossi: '', chiavi: '', errori: '', parti: 4, esiti: 'blob-report' });
+      { file: 'r.json', out: 'n.txt', rossi: 'k.json', chiavi: 'c.txt', errori: 'e.txt', parti: 0, esiti: '', prove: '' });
+    assert.deepEqual(leggiArgomenti(['r.json', '--parti', '4', '--esiti', 'blob-report', '--prove', 'p']),
+      { file: 'r.json', out: '', rossi: '', chiavi: '', errori: '', parti: 4, esiti: 'blob-report', prove: 'p' });
     assert.throws(() => leggiArgomenti(['r.json', '--errori']), /--errori vuole un percorso/);
     for (const n of ['0', '-1', '2.5', 'tre', undefined]) {
       assert.throws(() => leggiArgomenti(['r.json', '--parti', n, '--esiti', 'b'].filter((x) => x !== undefined)), /--parti/, String(n));
@@ -229,6 +233,43 @@ describe('le parti della suite e il tetto di tempo', () => {
     const rossi = rossiDellePartiMancanti([2, 4], 4);
     assert.deepEqual(rossi.map(rigaRosso).map((r) => r.split(':')[0]), ['parte 2 di 4 della suite senza esito', 'parte 4 di 4 della suite senza esito']);
     assert.deepEqual(chiaviDelVerdetto({ nuovi: [...rossi, { spec: 'delta', titolo: 'x' }] }), ['suite:non-partita', 'suite:tests/delta.spec.mjs']);
+  });
+
+  // #3411: chi leggeva il solo verdetto credeva verdi le prove di una parte che non era arrivata in fondo.
+  test('i file non raggiunti: mai girati, girati a metà, assenti dall\'esito; un caso saltato apposta non conta', () => {
+    const casi = raccogliCasi({ suites: [
+      { file: 'intero.spec.mjs', specs: [spec('va', 'expected'), { title: 'test.skip', tests: [{ status: 'skipped', results: [{ status: 'skipped' }] }] }] },
+      { file: 'meta.spec.mjs', specs: [spec('va', 'expected'), { title: 'fermato dal tetto', tests: [{ status: 'skipped', results: [{ status: 'interrupted' }] }] }] },
+      { file: 'mai.spec.mjs', specs: [{ title: 'uno', tests: [{ status: 'skipped', results: [] }] }] },
+      { file: 'unito.spec.mjs', specs: [{ title: 'fermato, dopo l\'unione delle parti', tests: [{ status: 'skipped', results: [{ status: 'skipped', duration: -1 }] }] }] },
+    ] });
+    const r = fileNonRaggiunti(casi, ['intero', 'mai', 'meta', 'parte-persa'].map((n) => `tests/${n}.spec.mjs`));
+    assert.deepEqual(r, [
+      { file: 'tests/mai.spec.mjs', mancano: 1, casi: 1 },
+      { file: 'tests/meta.spec.mjs', mancano: 1, casi: 2 },
+      { file: 'tests/parte-persa.spec.mjs', mancano: 0, casi: 0 },
+      { file: 'tests/unito.spec.mjs', mancano: 1, casi: 1 },
+    ]);
+  });
+
+  test('i file della suite sul disco sono quelli che raccoglie Playwright', async () => {
+    const { specDellaSuite } = await import('../helpers/suite.mjs');
+    assert.deepEqual(specSuDisco(), (await specDellaSuite()).sort());
+    assert.deepEqual(specSuDisco(resolve(__dirname, 'cartella-che-non-c-e')), []);
+  });
+
+  // La stessa regola decide se una segnalazione «rosso su main» si giudica dalle corse: si confronta su ogni prova del repo.
+  test('dellaSuite dice di sì ai soli file che raccoglie Playwright, fra tutti quelli di prova del repo', async () => {
+    const { nelRepo, specDellaSuite } = await import('../helpers/suite.mjs');
+    const prove = nelRepo().filter((f) => /\.(?:spec|test)\.\w+$/.test(f) && existsSync(resolve(__dirname, '..', '..', f)));
+    assert.ok(prove.some((f) => f.startsWith('tests/unit/')));
+    assert.deepEqual(prove.filter(dellaSuite).sort(), (await specDellaSuite()).sort());
+    for (const f of ['tests/verifica/12/x.spec.mjs', 'tests/unit/x.test.mjs', 'functions/test/x.test.js', 'tests/.shots/x.spec.mjs', '']) assert.equal(dellaSuite(f), false, f);
+  });
+
+  test('una corsa completa non nomina file non raggiunti nel registro', () => {
+    const righe = righeRegistro({ nuovi: [] }, { nonRaggiunti: [{ file: 'tests/x.spec.mjs' }] });
+    assert.deepEqual(righe, ['[registro-suite] esito\tcompleto']);
   });
 });
 
@@ -401,6 +442,8 @@ describe('lo script da riga di comando', () => {
     assert.match(r.stderr, /Nessuna delle 2 parti/);
     assert.equal(readFileSync(join(dir, 'n-p4.txt'), 'utf8').split('\n').filter(Boolean).length, 2);
     assert.equal(readFileSync(join(dir, 'k-p4.txt'), 'utf8'), 'suite:non-partita\n');
+    const n = specSuDisco().length;
+    assert.match(r.stdout, new RegExp(`File di prova NON raggiunti, o solo in parte: ${n}$`, 'm'), 'senza nessun esito nessun file è stato raggiunto');
   });
 
   // #2313: dalla cloud gli artifact non si scaricano, e il feedback della suite rossa citava solo i titoli.
@@ -516,8 +559,12 @@ describe('le parti con Playwright vero, come in suite.yml', () => {
     writeFileSync(join(dir, 'noti.json'), JSON.stringify({ contenitore: { specs: [] } }), 'utf8');
     const v = spawnSync(process.execPath, [CLI, join(dir, 'suite-risultati.json'), '--rossi', join(dir, 'noti.json'),
       '--out', join(dir, 'nuovi.txt'), '--chiavi', join(dir, 'chiavi.txt'), '--parti', '2', '--esiti', tutti,
-      '--errori', join(dir, 'errori.txt')], { encoding: 'utf8' });
+      '--errori', join(dir, 'errori.txt'), '--prove', join(dir, 'prove')], { encoding: 'utf8' });
     assert.equal(v.status, 1, v.stdout + v.stderr);
+    // #3411: la corsa incompleta dice quali file non ha raggiunto, a chi legge il verdetto e a macchina.
+    assert.match(v.stdout, /^File di prova NON raggiunti, o solo in parte: 1\n {2}\? tests\/a\.spec\.mjs \(nessun caso girato\)$/m, v.stdout);
+    assert.match(v.stdout, /^\[registro-suite\] esito\tincompleto\n\[registro-suite\] non-raggiunto\ttests\/a\.spec\.mjs$/m);
+    assert.doesNotMatch(v.stdout, /non-raggiunto\ttests\/b\.spec\.mjs/, 'la parte arrivata in fondo i suoi file li ha raggiunti');
     const nuovi = readFileSync(join(dir, 'nuovi.txt'), 'utf8');
     assert.match(nuovi, /^tests\/b\.spec\.mjs › rosso$/m, 'il rosso della parte arrivata in fondo');
     // #2313: l'errore deve arrivare dall'unione vera delle parti, senza colori e con la riga dello spec.

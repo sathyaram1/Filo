@@ -106,8 +106,13 @@ function modificaMessaggio(b) {
   rimesso = { bolla: b, valore: inputEl.value };
   return true;
 }
+// Il comando sconosciuto che sta per partire come messaggio: si segna nel filo con la conversazione in cui finisce, così
+// se ne va con lei (#3450).
+let comandoIgnoto = '';
 // `bolla`: quella del seguito che era in attesa, che diventa la bolla del messaggio.
 async function inviaComposto(c, { daModello = false, bolla = null } = {}) {
+  const ignoto = comandoIgnoto;
+  comandoIgnoto = '';
   daModello = daModello || !!c.daModello;
   sending = true;
   scrittoQui = true;
@@ -134,6 +139,7 @@ async function inviaComposto(c, { daModello = false, bolla = null } = {}) {
   Coda.segnaGiorni();
   bubblesEl.scrollTop = bubblesEl.scrollHeight;
   await prendiIlFilo();
+  if (ignoto) Comandi.segnaNelFilo(ignoto, 0, ensureChatId());
   threadHistory.push(riga);
 
   await runTurnAndContinue({ userMessage: domanda, images: c.immagini, daModello, daFuori: c.daFuori, ...(rispostaA ? { rispostaA } : {}), composizione: c });

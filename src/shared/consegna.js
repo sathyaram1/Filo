@@ -9,7 +9,7 @@
   // I nomi in grassetto di routines/roles/_criteri-verifica.md, nell'ordine: la sentinella li confronta col file.
   const CRITERI = Object.freeze([
     'La lamentela', 'Strade equivalenti', 'Stress', 'Sicurezza funzionale', 'Aspetto',
-    'Completezza', 'Pattern', 'Miglioramenti', 'Una causa, tutte le porte', 'Oggetti e tipi', 'Prove importanti',
+    'Completezza', 'Pattern', 'Miglioramenti', 'Una causa, tutte le porte', 'Oggetti e tipi', 'Prove',
     'Chi decide',
   ].map((nome, i) => Object.freeze({ n: i + 1, nome })));
   const ESITI = Object.freeze(['fatto', 'non si applica']);
@@ -27,33 +27,38 @@
     + 'funziona funzionano funzionante correttamente regolarmente va vanno nessun nessuno problema problemi errore errori '
     + 'manualmente già anche sempre come atteso previsto passa passano verde verdi').split(' '));
 
-  // Le sei zone dell'irreparabile, riconosciute da ciò che il ramo tocca: elenco STRETTO, le prove non contano mai.
+  // Le sei zone dell'irreparabile, riconosciute da ciò che il ramo tocca: elenco STRETTO, le prove non contano mai. Una voce
+  // per file (o famiglia): la sentinella vuole un file vero per ognuna, nell'app e nel clone del server (#2505.1).
   const r = (s) => new RegExp(s);
+  const nomi = (prima, elenco, dopo) => elenco.map((n) => r(`${prima}${n}${dopo}`));
   const ZONE = Object.freeze([
     { chiave: 'dati', nome: 'formato dei dati salvati e migrazioni',
-      app: [r('^src/(shared|main/shim)/storage\\.js$'), r('^src/main/services/scritturaAtomica\\.js$'), r('(^|/)[^/]*Migrazione\\.js$'),
-        r('^scripts/[^/]*-migra\\.mjs$'), r('^src/main/cancellaTutto\\.js$'), r('^(firestore|storage)\\.rules$')],
-      server: [r('(^|/)[^/]*Migrazione\\.js$'), r('(^|/)(firestore|storage)\\.rules$')] },
+      app: [...nomi('^src/', ['shared/storage', 'main/shim/storage', 'main/services/scritturaAtomica', 'main/cancellaTutto'], '\\.js$'),
+        r('(^|/)[^/]*Migrazione\\.js$'), r('^scripts/[^/]*-migra\\.mjs$'), ...nomi('^', ['firestore', 'storage'], '\\.rules$')],
+      server: [r('(^|/)[^/]*Migrazione\\.js$')] },
+    // Il classificatore dei comandi è diviso in parti (cmdClassify le carica): ogni parte decide livelli e conferme.
     { chiave: 'conferme', nome: 'conferme prima di un\'azione o di un comando',
-      app: [r('^src/shared/(autonomia|cmdClassify|actionLevels|confirmUi|confermaSulPosto|eseguibili)\\.js$'),
+      app: [...nomi('^src/shared/', ['autonomia', 'cmd[A-Z]\\w*', 'actionLevels', 'confirmUi', 'confermaSulPosto', 'eseguibili'], '\\.js$'),
         r('^src/main/confermeSopraPagina\\.js$')],
       server: [] },
     { chiave: 'uscite', nome: 'cosa esce dalla macchina',
-      app: [r('^src/shared/(urlExfil|livelliPrivacy|campiSegreti|feedbackSanitizer|feedbackCrypto|feedbackPublicKey)\\.js$'),
-        r('^src/main/services/(segretiCustoditi|segretiLetti|testoInviato|safe-fetch)\\.js$'), r('^src/main/services/segreto/')],
-      server: [r('^functions/src/feedback(Crypto|Decrypt)\\.js$')] },
+      app: [...nomi('^src/shared/', ['urlExfil', 'livelliPrivacy', 'campiSegreti', 'feedbackSanitizer', 'feedbackCrypto', 'feedbackPublicKey'], '\\.js$'),
+        ...nomi('^src/main/services/', ['segretiCustoditi', 'segretiLetti', 'testoInviato', 'safe-fetch'], '\\.js$'), r('^src/main/services/segreto/')],
+      server: nomi('^functions/src/', ['feedbackCrypto', 'feedbackDecrypt'], '\\.js$') },
+    // L'identità dell'installazione porta crediti e chiave personale: se non si rilegge, quelli di prima non tornano.
     { chiave: 'crediti', nome: 'crediti',
-      app: [r('^src/shared/wallet\\.js$'), r('^src/main/services/(creditStore|costTracker)\\.js$')],
+      app: [...nomi('^src/', ['shared/wallet', 'main/services/creditStore', 'main/services/costTracker', 'main/auth/anon-auth', 'main/auth/wallet-store'], '\\.js$')],
       server: [r('^functions/src/wallet/'), r('^functions/src/routine/crediti\\.js$')] },
     { chiave: 'aggiornamento', nome: 'aggiornamento e installatore',
-      app: [r('^src/main/(updater|aggiornamentoRegole|ancoraRilascio)\\.js$'), r('^scripts/(after-pack[^/]*\\.js|release-[^/]*\\.mjs)$'),
-        r('^electron-builder\\.'), r('^build/'), r('^\\.github/workflows/release[^/]*\\.ya?ml$')],
+      app: [...nomi('^src/main/', ['updater', 'aggiornamentoRegole', 'ancoraRilascio'], '\\.js$'), r('^scripts/after-pack[^/]*\\.js$'),
+        r('^scripts/release-[^/]*\\.mjs$'), r('^build/'), r('^\\.github/workflows/release[^/]*\\.ya?ml$')],
       server: [] },
     { chiave: 'fusione', nome: 'chi può fondere o è fidato',
-      app: [r('^src/shared/(mergeApprovals|mittenti|ambiti)\\.js$'), r('^src/main/services/(mergeApprovalSignal|cancelloOwner)\\.js$'),
-        r('^scripts/(fiducia-[^/]*|finish-local|branch-integrity|merge-gate)\\.mjs$'), r('^\\.github/workflows/')],
-      server: [r('^functions/src/(fiducia[^/]*|fermoFiducia|autoApprove|ambitiApprovati)\\.js$'), r('^functions/src/l5/'),
-        r('^functions/src/routine/(mergeGate|ownerMerge|mergeApprovals|fusioneServer|ownerFiducia|fiduciaSessione)\\.js$'),
+      app: [...nomi('^src/shared/', ['mergeApprovals', 'mittenti', 'ambiti'], '\\.js$'),
+        ...nomi('^src/main/services/', ['mergeApprovalSignal', 'cancelloOwner'], '\\.js$'),
+        ...nomi('^scripts/', ['fiducia-[^/]*', 'finish-local', 'lib/branch-integrity', 'lib/owner-merge'], '\\.mjs$'), r('^\\.github/workflows/')],
+      server: [...nomi('^functions/src/', ['fiducia[^/]*', 'fermoFiducia', 'autoApprove', 'ambitiApprovati'], '\\.js$'), r('^functions/src/l5/'),
+        ...nomi('^functions/src/routine/', ['mergeGate', 'ownerMerge', 'mergeApprovals', 'fusioneServer', 'ownerFiducia', 'fiduciaSessione'], '\\.js$'),
         r('^\\.github/workflows/')] },
   ].map((z) => Object.freeze(z)));
 
@@ -91,6 +96,18 @@
 
   const testo = (v) => (typeof v === 'string' ? v.trim() : '');
   const vaga = (t) => t.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).every((p) => PAROLE_VAGHE.has(p));
+  // Una prova porta qualcosa che un altro controlla (#2505.1): un percorso o un file, un comando, un nome fra virgolette,
+  // un elenco di almeno due voci (dopo i due punti, o a righe). Le parole comuni («tutto a posto») non bastano mai.
+  const FILE_O_PERCORSO = /[\w.-]\/[\w.-]|\b[\w-]+\.(?:[cm]?js|ts|json|png|jpe?g|webp|md|html|css|txt|ya?ml)\b/i;
+  const COMANDO = /\b(?:npm|npx|node|git)\s+\S/;
+  const NOME = /«[^»]{3,}»|"[^"]{3,}"|“[^”]{3,}”/;
+  const voci = (t) => t.split(/[,;\n]/).map((v) => v.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter((v) => v && !vaga(v));
+  const elenco = (t) => {
+    const dopo = t.indexOf(':') >= 0 ? t.slice(t.indexOf(':') + 1) : '';
+    const righe = t.split('\n').filter((r) => /^\s*(?:[-*•]|\d+[.)])\s+\S/.test(r));
+    return voci(dopo).length >= 2 || righe.length >= 2;
+  };
+  const controllabile = (t) => FILE_O_PERCORSO.test(t) || COMANDO.test(t) || NOME.test(t) || elenco(t);
 
   /**
    * I motivi per cui una consegna non è buona (vuoto = buona), ognuno con la riga che li ha. `interfaccia`: i percorsi
@@ -114,7 +131,7 @@
         }
         const prova = testo(riga.prova);
         if (!prova) m.push(`${chi}: manca la prova («prova»: il nome di un test, una schermata, un elenco)`);
-        else if (prova.length < MIN_PROVA || vaga(prova)) m.push(`${chi}: «${prova.slice(0, 40)}» non è una prova: scrivi cosa un altro controlla senza rifare il lavoro (il nome di un test, una schermata, un elenco)`);
+        else if (prova.length < MIN_PROVA || vaga(prova) || !controllabile(prova)) m.push(`${chi}: «${prova.slice(0, 40)}» non è una prova: scrivi cosa un altro controlla senza rifare il lavoro (il nome di un test, una schermata, un elenco)`);
       }
       const doppie = righe.filter((x, i) => x && righe.findIndex((y) => y && Number(y.criterio) === Number(x.criterio)) !== i);
       if (doppie.length) m.push(`criterio ${Number(doppie[0].criterio)}: la riga c'è due volte`);

@@ -52,7 +52,7 @@ export function scrittureCache(u) {
 
 /** Il moltiplicatore della modalità veloce per le versioni che il listino conosce; le altre: `VELOCE_RIPIEGO`, con la nota. */
 export const VELOCE = Object.freeze({
-  opus: Object.freeze({ '5-5': 2, 5: 2, '4-8': 2 }), fable: Object.freeze({ '5-2': 2 }), mythos: Object.freeze({ '5-2': 2 }),
+  opus: Object.freeze({ '5-6': 2, '5-5': 2, 5: 2, '4-8': 2 }), fable: Object.freeze({ '5-2': 2 }), mythos: Object.freeze({ '5-2': 2 }),
 });
 export const VELOCE_RIPIEGO = 2;
 
@@ -61,7 +61,7 @@ export const VELOCE_RIPIEGO = 2;
  * un cambio di prezzi vede dove sta il salto (#882). I rapporti già scritti non si ricalcolano: quelli senza il campo
  * contavano Opus 5.5 al listino di Opus 5, quelli con '2026-10-06' lo stesso per Opus 5.6.
  */
-export const LISTINO = '2026-12-10';
+export const LISTINO = '2026-12-27';
 
 /** Le versioni che il listino conosce per nome, con la tariffa che devono avere. */
 export const VERSIONI = Object.freeze({
@@ -77,6 +77,17 @@ export const NOMI_TARIFFA = Object.freeze({
   opus: 'Opus 5', 'opus-5-5': 'Opus 5.5', sonnet: 'Sonnet 5', 'sonnet-5-5': 'Sonnet 5.5', 'sonnet-4': 'Sonnet 4.6',
   haiku: 'Haiku 4.5', 'haiku-5-5': 'Haiku 5.5', fable: 'Fable 5.1', 'fable-5': 'Fable 5', 'fable-5-2': 'Fable 5.2',
 });
+
+/** Due versioni («5-6», «5»): negativo se `a` è più vecchia. PURA. */
+export function confrontaVersioni(a, b) {
+  const [x, y] = [a, b].map((v) => String(v).split('-').map(Number));
+  return x[0] - y[0] || (x[1] || 0) - (y[1] || 0);
+}
+
+/** La versione più recente che il listino conosce di una famiglia. PURA. */
+export function ultimaVersione(famiglia) {
+  return Object.keys(VERSIONI[famiglia]).sort(confrontaVersioni).pop();
+}
 
 // Un nome senza numero di versione, o col numero prima della famiglia («claude-3-5-haiku-20241022»).
 const SENZA_VERSIONE = Object.freeze({ opus: 'opus', sonnet: 'sonnet', haiku: 'haiku', fable: 'fable', mythos: 'fable' });

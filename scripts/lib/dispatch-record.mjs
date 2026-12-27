@@ -5,7 +5,8 @@
 import { clearExpectation, clearRejects, escalationNote, guardTransition, headSha, withCheckpoint } from './branch-integrity.mjs';
 import { readMarker, readRole } from './routine-role.mjs';
 import { fileRiscritti } from './su-main.mjs';
-import { baseDelConfronto, controllaCasiDellaPulizia, controllaProveTolte, controllaPulizia, esceInOgniEsito, numeraRilievi, proveDaToglierePrimaDelVerdetto, proveDeiGiriPassatiCambiate, proveScritteDa, puliziaDelPass, rigaGiriPassati, rigaNumerata, rilieviMessiDaParte, ROSSO_ATTESO_CHIUSO, testiDelleProve, testoProvePrimaDelVerdetto } from './prove-tolte.mjs';
+import { baseDelConfronto, controllaCasiDellaPulizia, controllaProveTolte, controllaPulizia, esceInOgniEsito, numeraRilievi, proveDaToglierePrimaDelVerdetto, proveDeiGiriPassatiCambiate, proveScritteDa, puliziaDelPass, rigaGiriPassati, rigaNumerata, rilieviMessiDaParte, riferimentoPrincipale, ROSSO_ATTESO_CHIUSO, testiDelleProve, testoProvePrimaDelVerdetto } from './prove-tolte.mjs';
+import { PROVE_GIRO, testoProveUscite, togliProveDelGiro } from './solo-tolte.mjs';
 import { registraContestazioni, testoContestate, USO_CONTESTA } from './dichiarazioni-del-giro.mjs';
 import { rigaPerGuasto } from './riga-del-guasto.mjs';
 import { readTicket as readRoutineTicket } from './routine-ticket.mjs';
@@ -350,6 +351,9 @@ export async function recordVerifier(id, testoScritto, domande = []) {
   next.verifierShaServer = (gemello && gemello.sha) || '';
   sealTransition(next, `verifier:${outcome}`);
   next.reply = reply;
+  if (outcome === 'pass') {
+    next.proveDelGiro = togliProveDelGiro({ root: ROOT, cartella: base.num ? `${PROVE_GIRO}${String(base.num).replace(/^#/, '')}` : '', principale: riferimentoPrincipale(ROOT) });
+  }
   return next;
 }
 
@@ -516,7 +520,7 @@ export function rispostaSuFile(scrivi) {
   }
 }
 
-export function verifierReplyText(reply, id = '<id>') {
+export function verifierReplyText(reply, id = '<id>', proveDelGiro = null) {
   const r = reply && typeof reply === 'object' ? reply : {};
   const fmt = (list) => (Array.isArray(list) && list.length ? list.map((f) => rigaNumerata(f, VERIFIER_ROUND.formatFinding)).join('\n') : '  (nessuno)');
   const b = (r.phase2 && r.phase2.budgets) || r.budgets;
@@ -551,7 +555,7 @@ export function verifierReplyText(reply, id = '<id>') {
       daTogliere ? 'Prove del giro da TOGLIERE adesso, PRIMA di ogni correzione, in un commit che toglie solo queste (quelle degli esterni e delle domande sono già uscite col commit della critica). Una prova che porta anche il numero di un rilievo da correggere resta: le si toglie solo il caso di questi, e il suo caso resta rosso (la registrazione la rilancia, e anche quelle che usano un aiuto a cui hai tolto righe).' : null,
       daTogliere || null,
       daTogliere ? `  Se ne hai tolte, poi \`git add -A && git commit -m "pulizia del giro"\` e \`node scripts/dispatch.mjs --record-pulizia ${id}\`: da quel commit parte il confronto della consegna.` : null,
-      'Una prova del giro ancora rossa non si toglie e non si cambia mai: la consegna la rilancia com\'era e si ferma. Si toglie solo verde, insieme alla prova durevole che la sostituisce.',
+      'Una prova del giro ancora rossa non si toglie e non si cambia mai: la consegna la rilancia com\'era e si ferma. Si toglie solo verde, se la prova durevole che la sostituisce c\'è; se no resta, ed esce da sé quando il lavoro passa.',
       CONTESTA_NOTE,
       ROSSO_ATTESO_CHIUSO,
       dueRiga,
@@ -592,14 +596,8 @@ export function verifierReplyText(reply, id = '<id>') {
       derivati.length ? `Rilievi non corretti, diventati feedback derivati (esterni e domande uno per rilievo, gli altri insieme nel feedback dei rimasti):\n${derivatiRighe(derivati)}` : 'Nessun rilievo da mettere da parte.',
       dueRiga,
       budgets ? `Bilanci: ${budgets}` : null,
-      daTogliere ? 'Prove del giro da TOGLIERE adesso, prima di rilasciare il biglietto (quelle degli esterni e delle domande sono già uscite col commit della critica):' : null,
-      daTogliere || null,
-      // Solo TOGLIERE: una riga aggiunta dopo il verdetto lo fa decadere.
-      daTogliere ? '  Poi `git add -A && git commit`, senza push a mano (lo spedisce il rilascio): quel commit non fa decadere il verdetto, finché lì si TOGLIE' : null,
-      daTogliere ? '  e non si aggiunge niente. Una prova che copre anche un caso ancora aperto non si cancella: toglile il caso' : null,
-      daTogliere ? '  che se ne va, e lascia il resto.' : null,
-      // Dopo il verdetto il ramo si muove solo col rilascio, che registra la punta (#1555, #2021).
-      daTogliere ? null : 'Dopo il verdetto il ramo non si tocca più: niente commit e niente file nuovi nella cartella.',
+      // Il commit che le toglie lo spedisce il rilascio, che registra la punta (#1555, #2021).
+      testoProveUscite(proveDelGiro),
       'Il lavoro prosegue verso il controllo di sicurezza: rilascia il biglietto.',
     ].filter((l) => l !== null).join('\n');
   }

@@ -23,7 +23,7 @@ import { ramoCorrente, richiestaDalPayload, scriviRichiesta } from './lettura-di
 import { preparaLettura, testoLetturaPronta } from '../lettura-diff.mjs';
 import { fetchRoutineConfig, MAIN_BRANCH, resolveRoutinesEnabled, ROOT } from './dispatch-config.mjs';
 import { clearState, defaultState, mainAllaPresa, puntaDellaCartella, readState, segnaRamoVuoto, writeState } from './dispatch-stato.mjs';
-import { buildPayload, conBusta, conCommitProvato, esaminaShaVerificato, HALT_RAMO_PERSO, perimetroNote, puntaSuBaseVecchia, readRoleInstructions, riallineamentoMancante, serialAwarenessNote, suMainDi, testoDelCompito, testoLavoroServer } from './dispatch-payload.mjs';
+import { buildPayload, conBusta, conCommitProvato, conFusoRiaperto, conRossoDaCorsa, esaminaShaVerificato, HALT_RAMO_PERSO, perimetroNote, puntaSuBaseVecchia, readRoleInstructions, riallineamentoMancante, serialAwarenessNote, suMainDi, testoDelCompito, testoLavoroServer } from './dispatch-payload.mjs';
 import { diffForBranch, tryGit } from './dispatch-git.mjs';
 import { deliverToChannel, esitoDellaPresa, fermataRamoSparito, haltDelRamoSparito } from './dispatch-record.mjs';
 
@@ -686,7 +686,8 @@ export function serverCtx(bucket, fromServer, diff = '') {
       // riallinea lo sha che aveva passato la verifica (la base del confronto alla consegna).
       ...(role !== 'verifier' && typeof (payload && payload.piano) === 'string' ? { piano: payload.piano } : {}),
       ...(role === 'new-work' && Array.isArray(payload && payload.suMain) ? { suMain: payload.suMain } : {}),
-      ...(role === 'new-work' ? conCommitProvato(payload) : {}),
+      ...(role === 'new-work' ? { ...conCommitProvato(payload), ...conRossoDaCorsa(payload) } : {}),
+      ...(role !== 'verifier' ? conFusoRiaperto(payload) : {}),
       ...(role === 'fixer' && /^[0-9a-f]{40}$/i.test(String((payload && payload.shaVerificato) || '')) ? { shaVerificato: payload.shaVerificato } : {}),
       ...(role === 'fixer' && typeof (payload && payload.mainAllaPresa) === 'string' ? { mainAllaPresa: payload.mainAllaPresa } : {}),
       // Il lavoro tocca anche filo-security (busta del server, #1159): le istruzioni del clone si accodano al ruolo.

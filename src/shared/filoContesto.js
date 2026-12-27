@@ -963,6 +963,10 @@
       const sys = messages[0];
       return sys && sys.role === 'system' && haTesto(sys) && messages.length > 1 ? { punti: [{ indice: 0 }] } : null;
     }
+    // La riflessione (#3450): le regole, uguali per ogni argomento, e la giornata, riletta a ogni giro dello stesso.
+    if (action === C.ACTIONS.RIFLESSIONE) {
+      return { punti: messages.slice(0, 2).map((m, indice) => ({ m, indice })).filter((x) => haTesto(x.m)).map(({ indice }) => ({ indice })) };
+    }
     if (action !== C.ACTIONS.FILO_CHAT) return null;
     const punti = [];
     const sys = messages[0];

@@ -78,14 +78,14 @@ test('domanda non fidata: i caratteri invisibili si vedono; azioni e testi dell�
   const RLO = '‮';
   const azione = { tipo: 'riprendi', feedbackId: 'fb902' };
   const d = {
-    id: 'q1', fiducia: 'non_fidato', titolo: `Scegli ${RLO}A`, contesto: `c${RLO}`, problema: 'p​', notePerAgenti: `n${RLO}`,
+    id: 'q1', fiducia: 'non_fidato', titolo: `Scegli ${RLO}A`, contesto: `c${RLO}`, problema: 'p​', notePerAgenti: `n${RLO}`, proposta: `r${RLO}`,
     opzioni: [{ testo: `Archivia${RLO}`, pro: `si${RLO}`, contro: 'no', azione }],
     consiglio: { opzione: 0, perche: `perché${RLO}` },
     conversazione: [{ autore: { tipo: 'owner' }, testo: `mio 👩‍💻${RLO}` }, { autore: { tipo: 'agente', ruolo: 'resolver' }, testo: `suo${RLO}` }],
   };
   const v = D.testiVisibili(d, vis);
   assert.equal(v.titolo, 'Scegli ⟨U+202E⟩A');
-  assert.deepEqual([v.contesto, v.problema, v.notePerAgenti], ['c⟨U+202E⟩', 'p⟨U+200B⟩', 'n⟨U+202E⟩']);
+  assert.deepEqual([v.contesto, v.problema, v.notePerAgenti, v.proposta], ['c⟨U+202E⟩', 'p⟨U+200B⟩', 'n⟨U+202E⟩', 'r⟨U+202E⟩']);
   assert.deepEqual([v.opzioni[0].testo, v.opzioni[0].pro, v.opzioni[0].contro], ['Archivia⟨U+202E⟩', 'si⟨U+202E⟩', 'no']);
   assert.equal(v.opzioni[0].azione, azione, 'l’azione è la stessa, non una copia rifatta dal testo');
   assert.equal(v.consiglio.perche, 'perché⟨U+202E⟩');

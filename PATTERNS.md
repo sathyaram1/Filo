@@ -62,8 +62,10 @@ riga e quando si applica; qui una riga nella sua sezione, stesso titolo e una fr
 - **[Android esce in una release sua](patterns/android-esce-in-una-release-sua.md)** — Tag fisso, mai «latest»; la firma non cambia mai.
 - **[Un test chiede al sistema, non presume quello su cui è nato](patterns/un-test-chiede-al-sistema-non-presume-quello-su-cui-e-nato.md)** — Percorsi, tempo e fuoco cambiano da una macchina all'altra.
 - **[Una suite accorpata riparte pulita a ogni prova](patterns/una-suite-accorpata-riparte-pulita-a-ogni-prova.md)** — Una app per area, con `appCondivisa()`.
-- **[Le prove di un giro stanno nel ramo e la cartella si svuota](patterns/le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md)** — `tests/verifica/<numero>/`, una corsa per giro.
+- **[Le prove di un giro stanno nel ramo e la cartella si svuota](patterns/le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md)** — `tests/verifica/<numero>/`, una corsa per giro; escono quando il lavoro passa.
+- **[Una prova resta solo se ferma un guasto che conta](patterns/una-prova-resta-solo-se-ferma-un-guasto-che-conta.md)** — Eseguire è d'obbligo, lasciare una prova no; prima si allarga il caso che c'è.
 - **[Il banco misura un passo senza compromessi](patterns/il-banco-misura-un-passo-senza-compromessi.md)** — Nessun numero peggiora oltre il rumore e almeno uno migliora.
 - **[Il gusto che costa poco si mette in prova](patterns/il-gusto-che-costa-poco-si-mette-in-prova.md)** — Due forme in `src/shared/prove.js`, non una domanda.
 - **[Le letture delegate girano su Haiku](patterns/le-letture-delegate-girano-su-haiku.md)** — Vanno al sotto-agente `lettore`; il giudizio resta a chi lo lancia.
 - **[Android si costruisce senza rete](patterns/android-si-costruisce-senza-rete.md)** — Va in rete solo il comando di preparazione; Gradle legge dal deposito locale.
+- **[La riflessione ha argomenti di testo e promesse nel codice](patterns/la-riflessione-ha-argomenti-di-testo-e-promesse-nel-codice.md)** — Un argomento è un file in `src/argomenti/`; avvio, permessi e spesa li tiene il codice.

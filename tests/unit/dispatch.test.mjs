@@ -196,8 +196,7 @@ test('verifierReplyText: la risposta del server si stampa intera; pass e stop di
 
   // Un rilievo diventato un feedback suo non lascia una prova rossa nel ramo: la
   // prova si TOGLIE, e la risposta dice quali per numero (regola del
-  // 23/09/2026). Chi le toglie cambia con l'esito: chi corregge se c'è una fase
-  // 2, chi ha verificato se il lavoro passa.
+  // 23/09/2026). A un pass escono tutte da sé (puliziaPrimaDelVerdetto.test.mjs).
   // Escono PRIMA di ogni correzione, in un commit registrato: da lì una prova rossa tolta ferma la consegna.
   assert.match(fix, /Prove del giro da TOGLIERE adesso, PRIMA di ogni correzione/);
   assert.match(fix, /--record-pulizia <id>/);
@@ -208,15 +207,7 @@ test('verifierReplyText: la risposta del server si stampa intera; pass e stop di
     outcome: 'pass',
     derived: [{ level: 2, sede: 'i', text: 'la pagina non si apre. Passi: aprila.', priority: 2, num: '#42.3' }],
   });
-  assert.match(passConFigli, /Prove del giro da TOGLIERE adesso/);
   assert.match(passConFigli, /#42\.3/);
-  assert.match(passConFigli, /non fa decadere il verdetto/, 'o restano rosse per paura di perdere il pass');
-  // Dopo un verdetto si può solo TOGLIERE: un marcatore aggiunge una riga, e il
-  // cancello di fusione del server non lo tollera. Proporlo qui sarebbe una
-  // trappola: il commit costerebbe il giro che questa finestra serve a salvare.
-  assert.doesNotMatch(passConFigli, /test\.fail/);
-  // Senza figli non si stampa un elenco vuoto.
-  assert.doesNotMatch(verifierReplyText({ outcome: 'pass', derived: [] }), /TOGLIERE/);
   // Un «ok» senza esito non è un pass: dirlo superato mandava a rilasciare il
   // biglietto anche con un rilievo di livello 2 nella critica (verifica del
   // giro 3 sul lavoro di lancio delle routine).

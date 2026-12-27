@@ -68,9 +68,9 @@
 //   due (#1062; sul server reggono solo le fusioni pulite di main, che
 //   server:fondi pretende: scripts/lib/ramo-server.mjs).
 //   Sull'app, UNICA eccezione (#661): dopo il verdetto dalle PROVE DEL GIRO si può solo
-//   TOGLIERE — una prova intera o un suo caso, quelli dei rilievi diventati un
-//   feedback loro. Il verdetto regge sul commit che lo fa, se lì non si
-//   aggiunge né si cambia una riga e niente sta fuori da `tests/verifica/`.
+//   TOGLIERE, e a un pass le toglie tutte questo script (#3419). Il verdetto regge sul
+//   commit che lo fa, se lì non si aggiunge né si cambia una riga e niente sta fuori
+//   da `tests/verifica/`.
 //
 // DOVE VIVE
 //   `.claude/verify-local.json`, effimero e gitignorato come gli altri
@@ -90,6 +90,7 @@ import { espandiInclusioni } from './lib/role-text.mjs';
 import { VERIFIER_SCOPE_FILE, verifierScope, perimetroNote } from './lib/verifier-scope.mjs';
 import {
   PROVE_GIRO, dentroProveGiro, soloRigheTolte, soloProveTolte, vociNameStatus, diffDopoLaVerifica as diffTraCommit,
+  testoProveUscite, togliProveDelGiro,
 } from './lib/solo-tolte.mjs';
 import {
   numeraRilievi, proveDeiGiriPassatiCambiate, riferimentoPrincipale, rigaGiriPassati, rigaNumerata, rilieviMessiDaParte, ROSSO_ATTESO_CHIUSO,
@@ -645,31 +646,9 @@ export function cartellaProveGiro(branch) {
   return `${PROVE_GIRO}locale-${slug}`;
 }
 
-/**
- * Cosa fare delle prove del giro che riproducono i rilievi non corretti. PURA.
- * Si stampa col pass, che è l'unico momento in cui chi verifica ha in mano
- * insieme i rilievi diventati un feedback loro e un ramo da chiudere.
- *
- * Senza queste righe la strada la si trova da soli, e le due volte che è
- * successo (10/09 e 18/09, #629) è costata un giro intero: si toccavano le
- * prove DOPO il verdetto, il commit spostava la punta e la chiusura respingeva.
- * Adesso il verdetto regge su quel commit — ma solo se lì si tolgono prove e
- * nient'altro, e questo va detto a chi le toglie.
- */
-export function testoProveDaCancellare(branch, derived) {
-  const cartella = cartellaProveGiro(branch);
-  const elenco = rilieviMessiDaParte(derived).filter((f) => f.text);
-  return [
-    `Adesso togli da ${cartella} le prove che riproducono questi rilievi: il rilievo vive nel feedback`,
-    'che ne nasce, e la cartella del giro non deve crescere di giro in giro. Una per rilievo:',
-    ...(elenco.length ? elenco.map((f) => `  · ${ROUND.primaFrase ? ROUND.primaFrase(f.text) : String(f.text).split('\n')[0]}`) : ['  (quelli elencati qui sopra)']),
-    'Poi `git add -A && git commit`: il commit che le toglie NON fa decadere questo verdetto, finché lì',
-    'si TOGLIE e non si aggiunge niente. Una riga cambiata, una prova aggiunta o un file fuori da quella',
-    'cartella lo fanno decadere, e serve un altro giro.',
-    'Se una prova copre ANCHE un caso che resta aperto qui, non cancellarla: toglile il caso che se ne va',
-    'e lascia il resto. La chiusura le prove del giro non le corre: una lasciata rossa non ferma niente,',
-    'confonde solo il giro dopo.',
-  ].join('\n');
+/** Un pass registrato: le prove del giro escono dal ramo, e si dice com'è andata. */
+function chiudiProveDelGiro(branch) {
+  return testoProveUscite(togliProveDelGiro({ root: ROOT, cartella: cartellaProveGiro(branch), principale: riferimentoPrincipale(ROOT) }));
 }
 
 // La fase 2 è UN testo, quello del server (config/routines, lo stesso del
@@ -787,7 +766,7 @@ export function codaText({ findings, derived, external, budgets, branch, instruc
       'resta rosso (la registrazione la rilancia, e anche quelle che usano un aiuto a cui hai tolto righe).',
     ] : []),
     'Chi corregge toglie da quella cartella solo le prove dei rilievi corretti, verdi, nel commit della prova durevole che',
-    'li tiene chiusi (se non ne scrive una, la prova del giro resta). Una prova del giro ancora rossa non si toglie e non si',
+    'li tiene chiusi (se non ne scrive una, la prova del giro resta finché il lavoro passa, poi esce da sé). Una prova del giro ancora rossa non si toglie e non si',
     'cambia mai: la consegna la rilancia com\'era e si ferma. Restano anche le prove dei rilievi che fermano il lavoro: le',
     'tratta chi riprende.',
     ROSSO_ATTESO_CHIUSO,
@@ -1151,7 +1130,7 @@ export function buildVerifierBrief({ request, branch, recipe, history, scope, pe
         'userebbe l’owner. Non ti basta che i test passino: apri l’app e prova.']),
     '',
     '',
-    'LE TUE PROVE RESTANO NEL RAMO, e qui non c\'è un numero di feedback: la cartella',
+    'LE TUE PROVE STANNO NEL RAMO FINCHÉ IL LAVORO NON PASSA, e qui non c\'è un numero di feedback: la cartella',
     `del giro è \`${cartellaProveGiro(branch)}\` — dove la recipe qui sotto dice`,
     '`tests/verifica/<numero>/`, in locale si legge quella. Come si chiamano lo dice la',
     'recipe (il numero del rilievo nel nome), e si committano prima della critica, rosse',
@@ -1499,8 +1478,8 @@ if (isMain) {
         console.log(`Rilievi non corretti, da riportare nel report per l'owner (esterni e domande un feedback ciascuno, gli altri un feedback solo, come raggruppati qui):\n${derivatiText(e.derived)}`);
         const due = dueDaParteText(r.decision.derived);
         if (due) console.log(due);
-        console.log(testoProveDaCancellare(branch, e.derived));
       }
+      console.log(chiudiProveDelGiro(branch));
       console.log(`Bilanci: ${bilanciResiduiText(r.decision.budgets)}`);
       // «Si può pubblicare» solo se è vero adesso: il pass vale per l'ultimo
       // salvataggio, e con modifiche non salvate `status` (e la chiusura)

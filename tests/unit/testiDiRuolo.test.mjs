@@ -365,11 +365,11 @@ test('nessun ruolo chiede un git push a mano: lo nomina solo la regola che lo vi
 // rilascio, e un «spingi» manderebbe chi verifica sullo stesso permesso che nessuno approva (#1797).
 test('la risposta a una verifica superata con derivati non chiede un push a mano', async () => {
   const { verifierReplyText } = await import('../../scripts/dispatch.mjs');
-  // Un interno messo da parte: le prove degli esterni escono prima del verdetto e qui non lasciano righe (#1555).
-  const t = verifierReplyText({ outcome: 'pass', derived: [{ level: 1, sede: 'i', text: 'bordo freddo', priority: 1, num: '#7.1', n: 1 }] });
-  assert.match(t, /Prove del giro da TOGLIERE/);
-  assert.doesNotMatch(t, /\bspingi\b|\bgit\s+push\b/i);
-  assert.match(t, /lo spedisce il rilascio/);
+  const reply = { outcome: 'pass', derived: [{ level: 1, sede: 'i', text: 'bordo freddo', priority: 1, num: '#7.1', n: 1 }] };
+  // Anche quando le prove del giro non sono uscite da sé e tocca a chi verifica toglierle.
+  for (const tolte of [{ ok: true, tolte: ['x'], motivo: '' }, { ok: false, tolte: [], motivo: 'git muto' }]) {
+    assert.doesNotMatch(verifierReplyText(reply, 'x', tolte), /\bspingi\b|\bgit\s+push\b/i);
+  }
 });
 
 // Il worker spostato in sottofondo si veglia: senza, chi guida chiude il turno e aspetta una notifica che da un worker

@@ -55,6 +55,8 @@
     const ripetuta = ultimaVuota > 0 && c.t - ultimaVuota <= H().RIPETUTA_MS;
     ultimaVuota = c.n === 0 ? c.t : 0;
     contaHome('ricerca-home', { risultati: c.n, ...(ripetuta ? { ripetuta: true } : {}) });
+    // Con le parole, ma nel filo di chi le ha scritte (#3450): da quelle a vuoto la riflessione impara.
+    try { Promise.resolve(d.send({ type: MSG.FILO_BARRA, testo: c.q, dove: 'filo', risultati: c.n })).catch(() => {}); } catch (_) {}
   }
   // `n`: i risultati a schermo. La stessa ricerca ridisegnata (il fuoco che torna nel campo) non è una ricerca nuova.
   function nuovaCorrente(q, n) {
@@ -255,6 +257,13 @@
     if (!pannello.hidden) await cerca();
   }
 
+  // Come la crocetta di Preferenze → Riflessione: lascia il suo cambio nel filo, e si annulla da lì.
+  async function dimentica({ chiave }) {
+    const ora = (await global.SN_STORAGE.getSettings()).paroleBarra;
+    await d.send({ type: MSG.UPDATE_SETTINGS, settings: { paroleBarra: global.SN_PAROLE_BARRA.senza(ora, chiave) } });
+    if (!pannello.hidden) await cerca();
+  }
+
   // La ricerca per significato fra le schede chiuse (quella che faceva la Cronologia, #872): spende una chiamata ai
   // vettori, quindi parte solo a richiesta, e i risultati si aggiungono sotto quelli per parole.
   function vocePerSignificato(q) {
@@ -318,6 +327,12 @@
       if (altri > 0) pannello.append(el('div', 'dash-cerca-niente', `e altri ${altri}: aggiungi una parola per trovarli`));
       if (res.allargata && Array.isArray(res.termini)) {
         pannello.insertBefore(el('div', 'dash-cerca-niente', `Niente con tutte le parole: ecco cosa c'è con «${res.termini.join(' ')}»`), pannello.firstChild);
+      }
+      // Senza questa riga chi cerca «bollette» non capirebbe perché vede altro (#3450); il tasto destro la dimentica.
+      for (const v of [...(Array.isArray(res.imparate) ? res.imparate : [])].reverse()) {
+        const nota = el('div', 'dash-cerca-niente dash-cerca-imparata', `«${v.parola}» trova anche «${v.a}»`);
+        nota._imparata = v;
+        pannello.insertBefore(nota, pannello.firstChild);
       }
     }
     const nascoste = Array.isArray(res.nascoste) ? res.nascoste : [];
@@ -404,6 +419,8 @@
     if (e && e.closest && e.closest('.dash-cerca-campo')) {
       return [{ type: 'item', icon: icona('eyeOff', 16), label: 'Mostra le conversazioni nascoste', azione: 'chat-archive', onClick: () => { mostraNascoste().catch(() => {}); } }];
     }
+    const nota = e && e.closest ? e.closest('.dash-cerca-imparata') : null;
+    if (nota) return [{ type: 'item', icon: icona('trash', 16), label: 'Dimentica questa parola', onClick: () => { dimentica(nota._imparata).catch(() => {}); } }];
     const b = e && e.closest ? e.closest('.dash-cerca-voce') : null;
     if (!b || !b._risultato) return [];
     const r = b._risultato;

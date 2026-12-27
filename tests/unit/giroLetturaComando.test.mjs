@@ -5,7 +5,7 @@
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
@@ -140,6 +140,36 @@ test('consegnato: esito, domande e schede vanno al server col biglietto del comp
     assert.equal(c.d.letturaMs, 1765000000000, 'l\'ora della lettura torna al server: vecchio o giovane si decide lì');
     assert.match(r.testo, /Consegnato al server: giro g1, 3 voci, 3 schede, 1 domande\. Lo applica il manutentore\./);
     assert.ok(!r.testo.includes('Quale strada'), 'il testo della domanda non si stampa');
+  } finally { togliCartella(dir); }
+});
+
+test('#3411: un «rosso su main» che la suite dà verde non entra in fila, uno ancora rosso sì con la sua corsa, e l\'agente lo sa prima di decidere', async () => {
+  const dir = cartellaTemporanea('giro-suite-');
+  try {
+    // Il giro finto non copia main: i due file di prova si scrivono dove il comando li cercherebbe.
+    mkdirSync(join(dir, 'g', 'main', 'tests'), { recursive: true });
+    for (const n of ['rossa', 'verde']) writeFileSync(join(dir, 'g', 'main', 'tests', `${n}.spec.mjs`), '');
+    const segue = { 3030: ['tests/rossa.spec.mjs'], 3031: ['tests/verde.spec.mjs'], 3032: ['tests/unit/x.test.mjs'] };
+    const conRossi = candidati.map((c) => (segue[c.numero] ? { ...c, rossi: segue[c.numero], natoIl: '2026-12-01T00:00:00.000Z' } : c));
+    const corsa = (id, giorno) => ({ id, sha: `s${id}`, quando: `2026-12-${giorno}T00:00:00Z`, registro: { completo: true, rossi: new Set(['tests/rossa.spec.mjs › un caso']), instabili: new Set() } });
+    const s = serverFinto({ giro: prepara({ candidati: conRossi }), 'giro.consegna': { ok: true, giro: 'g1', voci: 3, schede: 3, domande: 0 } });
+    const a = lancioFinto(() => flusso({ versione: 1, voci: [{ numero: '3030', esito: 'rimandato' }, { numero: '3031', esito: 'fila', ordine: 1 }, { numero: '3032', esito: 'fila', ordine: 2 }] }));
+    const lancia = (...opz) => cattura(() => G.giro([...opz, '--cartella', join(dir, 'g')], { chiama: s.chiama, lancio: a.lancio, materiale: async () => () => {}, corse: () => [corsa(501, '04'), corsa(502, '05')] }));
+    const secco = await lancia('--solo-lettura');
+    assert.match(secco.testo, /ancora rossi su main: #3030 \(corsa 502\)/, 'in sola lettura non nasce nessuna nota: il perché si stampa');
+    assert.match(secco.testo, /verdi nelle ultime corse della suite: #3031/);
+    a.lanci.length = 0;
+    const r = await lancia();
+    assert.equal(r.codice, 0, r.testo);
+    assert.match(r.testo, /In fila, nell'ordine: #3032, #3030\./);
+    assert.match(r.testo, /Catalogo: #3031\./);
+    assert.doesNotMatch(r.testo, /corsa 502|ross[io] su main|corse della suite/, 'il rapporto lo legge il manutentore: il perché sta nella nota del feedback');
+    assert.ok(![secco.testo, r.testo].join('\n').includes('spec.mjs'), 'a chi lancia vanno numeri e corse, non i nomi presi da una segnalazione');
+    const dati = datiDelPrompt(a.lanci.find((x) => x.args.includes('opus')).input).candidati;
+    const di = (n) => { const c = dati.find((x) => x.numero === n); return [c.suite, c.corsa]; };
+    assert.deepEqual([di('3030'), di('3031'), di('3032')], [['rossa', 502], ['verde', undefined], [undefined, undefined]]);
+    assert.deepEqual(s.chiamate.find((x) => x.op === 'giro.consegna').d.esito.voci,
+      [{ numero: '3030', esito: 'rimandato', suite: 'rossa', corsa: 502 }, { numero: '3031', esito: 'fila', ordine: 1, suite: 'verde' }, { numero: '3032', esito: 'fila', ordine: 2 }]);
   } finally { togliCartella(dir); }
 });
 

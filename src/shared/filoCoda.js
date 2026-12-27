@@ -13,8 +13,9 @@
   const FUSIONE_MS = 30 * 60 * 1000;
   // Il saluto della giornata non arriva prima di quest'ora: a notte fonda l'apertura di una scheda non è un inizio.
   const ORA_GIORNATA = 5;
-  // Le azioni chieste in chat hanno il loro segno sulla bolla: nel filo una riga loro la meritano le altre.
-  const VIE_COL_SEGNO = new Set(['chat', 'assistente']);
+  // Le azioni chieste in chat hanno il loro segno sulla bolla, quelle della riflessione la loro voce nella sua riga: nel
+  // filo una riga loro la meritano le altre.
+  const VIE_COL_SEGNO = new Set(['chat', 'assistente', 'riflessione']);
 
   const ms = (iso) => { const t = Date.parse(iso); return Number.isFinite(t) ? t : NaN; };
   const giornoDi = (t) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
@@ -64,12 +65,53 @@
     return v;
   }
 
+  // Le righe della riflessione (#3450): una per giornata letta, l'ultima versione scritta, con lo stato di adesso dei suoi
+  // cambi. Una che non ha fatto niente non ha una riga.
+  function righeRiflessione(riflessioni, cambi) {
+    const perGiorno = new Map();
+    for (const e of Array.isArray(riflessioni) ? riflessioni : []) if (e && e.giorno && Number.isFinite(ms(e.ts))) perGiorno.set(e.giorno, e);
+    const perId = perIdDi(cambi);
+    const out = [];
+    for (const e of perGiorno.values()) {
+      let fine = Number.isFinite(ms(e.agg)) ? e.agg : e.ts;
+      const miei = new Set();
+      const voci = (Array.isArray(e.voci) ? e.voci : []).map((v) => {
+        // L'azione di una proposta resta nel main: la pagina ne dice solo l'id.
+        const { azione: _azione, firma: _firma, cambi: ids, ...x } = v;
+        const suoi = (Array.isArray(ids) ? ids : []).map((id) => perId.get(id)).filter(Boolean);
+        for (const c of suoi) miei.add(c.id);
+        return {
+          ...x,
+          ...(suoi.length === 1 && Array.isArray(suoi[0].parti) && suoi[0].frase === v.testo ? { parti: suoi[0].parti } : {}),
+          daAnnullare: suoi.filter((c) => c.annullabile && !c.annullatoDa).map((c) => c.id),
+          daRifare: suoi.length && suoi.every((c) => c.annullatoDa) ? suoi.map((c) => c.annullatoDa) : [],
+        };
+      });
+      if (!voci.length && !e.crediti) continue;
+      // Un annullo non ha una riga sua: la sua ora riporta questa a chi allinea.
+      for (const c of perId.values()) if (c.annulla && ms(c.ts) > ms(fine) && miei.has(radice(c, perId).id)) fine = c.ts;
+      out.push({
+        k: 'riflessione', key: `r:${e.giorno}`, giorno: e.giorno, ts: e.ts, fine,
+        titolo: String(e.titolo || ''), voci, ...(e.crediti ? { crediti: true } : {}),
+      });
+    }
+    return out;
+  }
+  const perIdDi = (cambi) => new Map((Array.isArray(cambi) ? cambi : []).filter((c) => c && c.id).map((c) => [c.id, c]));
+  // Il cambio da cui è nata una catena di annulla e rifai.
+  function radice(c, perId) {
+    let x = c;
+    for (let n = 0; x.annulla && perId.has(x.annulla) && n < 100; n++) x = perId.get(x.annulla);
+    return x;
+  }
+
   // Tutto ciò che la home sa mostrare, dal più vecchio: messaggi, conversazioni delle altre app (una riga ciascuna),
   // cambi fatti fuori dalla chat, e le pagine visitate ripiegate in gruppi fra un evento e l'altro, mai a cavallo di
   // due giorni.
-  function elementi({ chats = [], pagine = [], cambi = [], qui = '' } = {}) {
+  function elementi({ chats = [], pagine = [], cambi = [], riflessioni = [], qui = '' } = {}) {
     const altri = [];
     let n = 0;
+    for (const r of righeRiflessione(riflessioni, cambi)) altri.push({ ...r, _n: n++ });
     const perId = new Map((Array.isArray(chats) ? chats : []).filter((c) => c && c.id).map((c) => [c.id, c]));
     const trovaChat = (id) => perId.get(id) || null;
     for (const c of Array.isArray(chats) ? chats : []) {
@@ -93,8 +135,11 @@
         altri.push({ ...v, _n: n++ });
       });
     }
+    const cambiPerId = perIdDi(cambi);
     for (const e of Array.isArray(cambi) ? cambi : []) {
       if (!e || !e.id || VIE_COL_SEGNO.has(e.via) || !Number.isFinite(ms(e.ts))) continue;
+      // Annullare una voce della riflessione si vede già sulla voce.
+      if (e.annulla && radice(e, cambiPerId).via === 'riflessione') continue;
       // Un cambio ritoccato dopo (cambi.js, fondi) resta all'ora del primo ritocco: `fine` lo fa tornare a chi allinea.
       const fine = Number.isFinite(ms(e.agg)) && ms(e.agg) > ms(e.ts) ? { fine: e.agg } : {};
       altri.push({

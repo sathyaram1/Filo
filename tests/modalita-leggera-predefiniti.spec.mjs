@@ -34,7 +34,8 @@ test('Modelli predefiniti: la colonna leggera parte dal profilo di partenza e sa
   await expect(page.locator('#editor')).toBeVisible({ timeout: 8_000 });
 
   const chat = page.locator('.mg-leggera-scelta[data-action="filo_chat"]');
-  await expect(chat).toHaveValue('anthropic/claude-haiku-4.5');
+  await expect(chat).toHaveValue('anthropic/claude-haiku-5.5');
+  await expect(chat.locator('option:checked')).toHaveText('Haiku 5.5');
   await expect(page.locator('.mg-leggera-scelta[data-action="filo_tab_triage"]')).toHaveValue('spenta');
   await expect(page.locator('.mg-leggera-scelta[data-action="spellcheck_semantic"]')).toHaveValue('meno');
   await expect(page.locator('.mg-leggera-scelta[data-action="safebrowse_judge"]')).toHaveValue('');
@@ -54,5 +55,5 @@ test('Modelli predefiniti: la colonna leggera parte dal profilo di partenza e sa
   const salvato = await page.evaluate(() => window.__salvati[window.__salvati.length - 1]);
   expect(salvato.profiloLeggero.filo_chat).toBe('deepseek/deepseek-v4-pro');
   expect(salvato.profiloLeggero.filo_tab_triage).toBe('spenta');
-  expect(salvato.profiloLeggero.explain).toBe('anthropic/claude-haiku-4.5');
+  expect(salvato.profiloLeggero.explain).toBe('anthropic/claude-haiku-5.5');
 });

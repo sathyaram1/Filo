@@ -8,7 +8,17 @@ Nel payload:
 
 - `domanda`: la domanda intera, con contesto, opzioni, consiglio,
   `conversazione` e `notePerAgenti` (quello che chi l'ha aperta aveva già
-  esplorato: leggile prima di cercare da capo);
+  esplorato: leggile prima di cercare da capo). Con `proposta` la domanda ne ha
+  assorbite altre (`assorbite`), e quella è la regola che la revisione propone
+  per tutti i casi: se l'owner la accetta, il lavoro che apri o riprendi li
+  copre tutti, non solo il caso del contesto. Se con le parole ha scelto anche
+  un'opzione, `domanda.esito` porta la sua azione già applicata: quel lavoro è
+  ripartito per il suo caso solo, non lo riprendi di nuovo, e gli altri casi li
+  affidi tu, con un feedback nuovo;
+- `assorbite`: di ognuna id e `titolo`, con la fiducia di chi l'ha scritto: è
+  tutto quello che ricevi degli altri casi. Una senza titolo dice perché
+  (`nonFidata`, `riservata`, `illeggibile`): che ce n'è una che non hai letto lo
+  scrivi nel lavoro che apri, col suo numero;
 - `riferimenti`: numero, stato e priorità dei feedback che la domanda nomina,
   per id;
 - `registro`: le decisioni già prese, ognuna col suo principio (con `assente`

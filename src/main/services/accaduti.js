@@ -269,6 +269,21 @@ function sistema(prima, dopo) {
   return Promise.all(cambi.map((c) => annota(T().SISTEMA, c, { incognito: false, via: null, autore: 'automazione' })));
 }
 
+// Una ricerca nel filo o un comando della barra della home, com'è andata (#3450): la riflessione impara da quelle a vuoto.
+// `chat`: un comando sconosciuto parte anche come messaggio, e la sua copia qui se ne va con quella conversazione.
+function barra({ testo, dove, risultati, chat }) {
+  const q = String(testo || '').replace(/\s+/g, ' ').trim();
+  if (!q || !Number.isFinite(risultati)) return Promise.resolve(null);
+  // Un testo lungo incollato nel campo non è una parola da imparare.
+  if (q.length > 200) return Promise.resolve(null);
+  return annota(T().BARRA, { testo: q, dove: dove === 'comando' ? 'comando' : 'filo', risultati, ...(stringa(chat) ? { chat } : {}) }, { via: null, autore: 'utente' });
+}
+
+// La riga della riflessione: riscritta a ogni passo e a ogni risposta dell'utente, sempre con l'ora della prima volta.
+function riflessione({ ts, ...campi }) {
+  return annota(T().RIFLESSIONE, { ...campi, agg: new Date().toISOString() }, { incognito: false, via: null, autore: 'automazione', ts });
+}
+
 // I documenti dell'editor si scrivono tutti nella sua collezione: la scrittura dice cosa è stato aperto, scritto,
 // creato, rinominato o tolto, chiunque l'abbia fatta (l'editor, Filo con un appunto).
 const raffiche = { normale: new Map(), incognito: new Map() };
@@ -289,6 +304,6 @@ function attesa() {
 }
 
 module.exports = {
-  annota, azione, provenienzaDelFile, comandoSistema, azioneFatta, azioneDalPunto, fileAperto, schedaAperta, schedaChiusa, schedaDavanti, ricerca, download, timerScattato, notifica, avviso, avvisoInCornice, sistema, avvia, attesa,
+  annota, azione, provenienzaDelFile, comandoSistema, azioneFatta, azioneDalPunto, fileAperto, schedaAperta, schedaChiusa, schedaDavanti, ricerca, download, timerScattato, notifica, avviso, avvisoInCornice, sistema, barra, riflessione, avvia, attesa,
 };
 globalThis.SN_ACCADUTI = module.exports;

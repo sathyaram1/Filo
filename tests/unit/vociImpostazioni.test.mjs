@@ -49,7 +49,12 @@ function foglie(o, base = '', out = []) {
 }
 const CAMPIONI = ['scuro', 'grande', 'sì', 'no', '12', '0,5', '1', 'privacy', 'automatico', 'off', 'openrouter',
   'sk-or-v1-abcdefgh1234', '20 euro', 'più vivaci', 'delicata', 'media', 'powershell', 'Rispondi breve.', 'automatica',
-  'aggiungi esempio.it', 'nessuno', 'Excel: usa', 'Chat con Filo: deepseek', 'Chat con Filo: predefinito', 'tutto', 'sanità', 'y youtube.com', 'e editor'];
+  'aggiungi esempio.it', 'nessuno', 'Excel: usa', 'Chat con Filo: deepseek', 'Chat con Filo: predefinito', 'tutto', 'sanità', 'y youtube.com', 'e editor',
+  'non guardare più le ricerche della home', 'bollette = enel energia'];
+// Gli argomenti della riflessione li conosce il processo principale, che ne legge i testi.
+const ARGOMENTI = path.join(radice, 'src', 'argomenti');
+globalThis.SN_RIFLESSIONE.conosci(fs.readdirSync(ARGOMENTI).filter((f) => f.endsWith('.txt'))
+  .map((f) => globalThis.SN_RIFLESSIONE.leggiArgomento(f.slice(0, -4), fs.readFileSync(path.join(ARGOMENTI, f), 'utf8'))));
 // Anche con le impostazioni di adesso: il modello di una funzione va altrove coi Modelli predefiniti accesi (#1602).
 function percorsiScrittiDa(setter) {
   const out = new Set();
@@ -96,7 +101,7 @@ const JS = {
   // componente delle altre applicazioni (#779).
   preferences: ['src/pages/preferences/preferences.js', 'src/pages/preferences/preferences-dispositivi.js',
     'src/pages/preferences/preferences-altreApp.js', 'src/pages/preferences/preferences-sfondo.js',
-    'src/pages/preferences/preferences-testoCampi.js'],
+    'src/pages/preferences/preferences-testoCampi.js', 'src/pages/preferences/preferences-riflessione.js'],
   security: ['src/pages/security/security.js', 'src/pages/security/security-appunti.js'],
   options: 'src/pages/options/options.js',
   altro: 'src/pages/options/altro.js',

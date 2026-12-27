@@ -385,7 +385,9 @@ const ancore = { normale: null, incognito: null, intervista: null };
 
 // Le pagine visitate come le vede il modello (D-202): di una delicata il sito, di una della rete di casa niente (#591,
 // #1004). Si decide qui, così titolo e ricerca di quelle non arrivano nemmeno a chi scrive il blocco.
-async function vociDiPagine(visite, acc) {
+// `chiuse`: conta anche come la pagina era quando la sua scheda si è chiusa. Costa la lettura dell'archivio, quindi non a
+// ogni messaggio della chat.
+async function vociDiPagine(visite, acc, { chiuse = false } = {}) {
   if (!visite.length) return [];
   let fuori = null;
   try { fuori = await globalThis.SN_DELICATE.filtro(); } catch (_) { fuori = null; }
@@ -394,20 +396,30 @@ async function vociDiPagine(visite, acc) {
   const N = globalThis.SN_URL_NAV;
   const diCasa = (u) => (N && typeof N.isHomeNetworkUrl === 'function' ? N.isHomeNetworkUrl(u) : true);
   const cercato = new Map(acc.filter((ev) => ev && ev.tipo === 'ricerca' && ev.visita).map((ev) => [ev.visita, ev.testo]));
+  const senzaAncora = (u) => String(u || '').replace(/#.*$/, '');
+  const chiusaCasa = new Set();
+  const chiusaDelicata = new Set();
+  for (const it of (chiuse && await globalThis.SN_ARCHIVED_TABS?.list()) || []) {
+    if (!it || !it.url) continue;
+    if (it.casa) chiusaCasa.add(senzaAncora(it.url));
+    else if (typeof fuori.voce === 'function' && fuori.voce(it)) chiusaDelicata.add(senzaAncora(it.url));
+  }
   return visite.filter((p) => p && p.id && p.url && p.ts).map((p) => {
     const url = String(p.url);
     const base = { tipo: 'navigazione', id: p.id, ts: p.ts };
-    if (diCasa(url)) return { ...base, casa: true };
+    if (diCasa(url) || chiusaCasa.has(senzaAncora(url))) return { ...base, casa: true };
     let sito = '';
     let file = false;
     try { const u = new URL(url); sito = u.hostname.replace(/^www\./, ''); file = u.protocol === 'file:'; } catch (_) {}
     let delicata = false;
-    try { delicata = !!fuori(url); } catch (_) { delicata = true; }
+    try { delicata = !!fuori(url) || chiusaDelicata.has(senzaAncora(url)); } catch (_) { delicata = true; }
     if (delicata) return { ...base, sito, delicata: true };
     const titolo = String(p.titolo || '').trim();
+    // Una pagina senza titolo si chiama col suo indirizzo, anche senza lo schema: può portare gettoni.
+    const indirizzo = /^https?:\/\/\S+$/i.test(titolo) || (titolo.includes('/') && url.includes(titolo));
     return {
       ...base, sito, ...(file ? { file: true } : {}),
-      ...(titolo && titolo !== url ? { titolo } : {}),
+      ...(titolo && !indirizzo ? { titolo } : {}),
       ...(cercato.get(p.id) ? { cercato: cercato.get(p.id) } : {}),
     };
   });
@@ -415,7 +427,7 @@ async function vociDiPagine(visite, acc) {
 
 // Le cose successe nel filo da `da`: gli accaduti, i cambi (un cambio ritoccato conta all'ora dell'ultimo ritocco) e le
 // pagine visitate (`pagine: false`, senza: SN_FILO_CONTESTO.pagineAlModello).
-async function eventiDa(da, incognito, { pagine: conVisite = true } = {}) {
+async function eventiDa(da, incognito, { pagine: conVisite = true, chiuse = false } = {}) {
   const leggi = async (fn) => { try { return (await fn()) || []; } catch (_) { return []; } };
   const [acc, cambi, visite] = await Promise.all([
     leggi(() => F().accaduti({ da }, { incognito })),
@@ -425,7 +437,7 @@ async function eventiDa(da, incognito, { pagine: conVisite = true } = {}) {
   const t0 = Date.parse(da);
   const dalCambio = (c) => ({ tipo: 'cambio', id: c.id, ts: c.agg || c.ts, cambio: c });
   let pagine = [];
-  try { pagine = await vociDiPagine(visite, acc); } catch (_) { pagine = []; }
+  try { pagine = await vociDiPagine(visite, acc, { chiuse }); } catch (_) { pagine = []; }
   return [...acc, ...cambi.filter((c) => c && c.id && !(Date.parse(c.agg || c.ts) <= t0)).map(dalCambio), ...pagine];
 }
 
@@ -818,6 +830,6 @@ function riparti(incognito = false) {
 
 module.exports = {
   ricordaEsiti, ricordaImmagini, ricordaSchermata, schermataDi, ricordaGiro, fotografa, conFotoInMemoria, dimentica, dimenticaRicordi, dimenticaIncognito, messaggiDelFilo, messaggiDi, componi,
-  senzaDomanda, codaDellaScheda, esitiDellaScheda, azzeraAncore, esitiPerCompattare, preamboloPerCompattare, caratteriPreambolo, ultimaFotografia, riparti, eventiDa, eventiDavanti, diIncognito, durataMs,
+  senzaDomanda, codaDellaScheda, esitiDellaScheda, azzeraAncore, esitiPerCompattare, preamboloPerCompattare, caratteriPreambolo, ultimaFotografia, riparti, vociDiPagine, eventiDa, eventiDavanti, diIncognito, durataMs,
 };
 globalThis.SN_CONTESTO_FILO = module.exports;

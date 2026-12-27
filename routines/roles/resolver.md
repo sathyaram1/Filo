@@ -31,7 +31,8 @@ feedback dopo la sua nascita, nel messaggio o in un commit del ramo fuso
 (`citazione`). Guardale prima di aprire il lavoro:
 
 - una fusione segnata `propria` è il lavoro di questo stesso feedback: se è di
-  nuovo qui l'owner l'ha riaperto perché mancava qualcosa, e non è chiuso;
+  nuovo qui l'owner l'ha riaperto perché mancava qualcosa, e non è chiuso
+  (tranne con `payload.fusoRiaperto`, più sotto);
 - per le altre leggi il commit (`git show --stat <sha>`) e il punto del codice
   che il feedback nomina. Se la cosa chiesta adesso c'è, intera, chiudi senza
   aprire il lavoro, come qui sotto;
@@ -64,6 +65,11 @@ quale prova hai rilanciato e dove. Il server accetta una fusione sulla linea
 principale che il commit provato non contiene, successiva all'ultima
 riapertura e diversa da quella del lavoro stesso. Se anche un solo rosso resta,
 lavori il feedback.
+
+`payload.rossoDaCorsa`, se c'è, dice che la segnalazione segue un rosso su main
+che il giro di lettura ha ritrovato nella suite completa: è l'indirizzo della
+corsa. Il rosso è confermato lì, non sulla punta di adesso: riprovalo prima di
+lavorarci.
 
 **Il feedback si lavora intero.** Verifica, controllo di sicurezza e cancello
 giudicano l'intero feedback: non si spezza in sotto-feedback.
@@ -157,10 +163,11 @@ Quando il lavoro è quasi chiuso lancia `npm run finish:check`, in sottofondo:
 un rosso lì ti tornerebbe indietro come rilievo grave. Il suo esito lo leggi
 prima di consegnare, e il rilascio aspetta che sia finito.
 
-**La prova che tiene chiuso il difetto va dove verrà rilanciata per sempre**:
-`tests/<feature>.spec.mjs`, o `tests/unit/` per la logica pura. Non in
-`tests/verifica/<numero>/`: quella è la memoria dei giri di verifica, la scrive
-chi verifica e la suite non la raccoglie. Se il ramo ce l'ha già (una ripresa),
+**La prova con cui hai verificato resta solo se passa la domanda del criterio
+11**; le altre le togli prima di consegnare. Quella che resta va nello spec
+dell'area, `tests/<feature>.spec.mjs`, o in `tests/unit/` per la logica pura.
+Non in `tests/verifica/<numero>/`: quella è la memoria dei giri di verifica, la
+scrive chi verifica e su `main` non arriva. Se il ramo ce l'ha già (una ripresa),
 non rilanciarla tutta: quella cartella la corre chi verifica, in partenza, ed è
 l'unica corsa del giro. Lancia la singola prova solo se stai chiudendo proprio
 il rilievo che riproduce.

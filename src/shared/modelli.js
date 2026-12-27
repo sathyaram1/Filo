@@ -27,7 +27,8 @@
   // Prezzo NOZIONALE, solo per i crediti: separato da `settings.pricing`, che governa la
   // spesa reale. I crediti devono calare anche con chiamate gratis, o il saldo non si muove.
   const NOTIONAL_PRICING = {
-    // Anthropic, via il router.
+    // Anthropic, via il router. Haiku 4.5 resta per chi l'ha scelto a mano: si vende ancora.
+    'anthropic/claude-haiku-5.5': { input: 0.10, output: 0.50 },
     'anthropic/claude-haiku-4.5': { input: 1.00, output: 5.00 },
     // Modelli a pesi aperti dei default, da fornitori indipendenti.
     // Voce, dettatura e indicizzazione non si contano a token: il costo arriva già dal router.
@@ -83,6 +84,7 @@
     [ACTIONS.FILE_NAME]: 'Nomi dei file',
     [ACTIONS.BT_DISPOSITIVO]: 'Dispositivi Bluetooth',
     [ACTIONS.WIFI_RETE]: 'Reti Wi-Fi',
+    [ACTIONS.RIFLESSIONE]: 'Riflessione',
     [ACTIONS.EMBED_COOKIE_CHECK]: 'Contenuti incorporati',
     [ACTIONS.IMAGE_GEN]: 'Chat con Filo',
     [ACTIONS.PRECARICO_LINK]: 'Pagine pronte prima del clic',
@@ -147,6 +149,7 @@
     [ACTIONS.FILE_NAME]: 'Nome sensato a un file',
     [ACTIONS.BT_DISPOSITIVO]: 'Icona e nome dei dispositivi Bluetooth',
     [ACTIONS.WIFI_RETE]: 'Icona e nome delle reti Wi-Fi',
+    [ACTIONS.RIFLESSIONE]: 'Riflessione sulla giornata',
     [ACTIONS.EMBED_COOKIE_CHECK]: 'Contenuti incorporati — cookie mancanti',
     [ACTIONS.IMAGE_GEN]: 'Immagini create in chat',
     [ACTIONS.PRECARICO_LINK]: 'Pagine pronte prima del clic — link che fanno un\'azione',
@@ -211,6 +214,7 @@
     [ACTIONS.FILE_NAME]: '',
     [ACTIONS.BT_DISPOSITIVO]: '',
     [ACTIONS.WIFI_RETE]: '',
+    [ACTIONS.RIFLESSIONE]: '',
     [ACTIONS.EMBED_COOKIE_CHECK]: '',
     [ACTIONS.IMAGE_GEN]: '',
     [ACTIONS.PRECARICO_LINK]: '',
@@ -759,7 +763,7 @@
     'google/gemini-2.0-flash-001': 'deepseek/deepseek-v4-flash',
     'google/gemini-2.0-flash-lite-001': 'deepseek/deepseek-v4-flash',
     'google/gemini-3.1-flash-lite-preview': 'deepseek/deepseek-v4-flash',
-    'anthropic/claude-3.5-haiku': 'anthropic/claude-haiku-4.5',
+    'anthropic/claude-3.5-haiku': 'anthropic/claude-haiku-5.5',
   };
 
   // Un'azione può puntare a più modelli: nickname separati da virgola, il primo primario e
@@ -927,7 +931,7 @@
 
   // Le funzioni che, senza un modello proprio che possa partire, usano quello della chat (#1381.1): chiamata, stima e
   // descrizione dei modelli in uso chiedono qui di quale funzione prendere il modello. Sentinella: tests/unit/chatPura.test.mjs.
-  const CON_RIPIEGO_CHAT = [ACTIONS.FILO_COMPATTAZIONE, ACTIONS.CHAT_PURA, ACTIONS.SCACCHISSIMI, ACTIONS.COMMENTI_RIASSUNTO];
+  const CON_RIPIEGO_CHAT = [ACTIONS.FILO_COMPATTAZIONE, ACTIONS.CHAT_PURA, ACTIONS.SCACCHISSIMI, ACTIONS.COMMENTI_RIASSUNTO, ACTIONS.RIFLESSIONE];
   function funzioneDelModello(cfg, action) {
     if (!CON_RIPIEGO_CHAT.includes(action)) return action;
     return canServeAction(cfg, action) ? action : ACTIONS.FILO_CHAT;

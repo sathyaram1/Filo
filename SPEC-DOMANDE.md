@@ -501,8 +501,8 @@ dall'owner e dal server. Campi:
   contro il titolo di chi chiedeva prima dello smistamento): il server la
   rifiuta con `domanda_doppia` e il numero di quella aperta. Non conta quella
   che una fermata supera, né le domande che compone il server. Una risposta
-  diversa dalla provvisoria riporta in coda anche un fuso (`done` → `todo`);
-  la stessa, senza parole in più, su un fuso risponde «non serviva». Una
+  diversa dalla provvisoria su un fuso continua in un figlio, e il fuso resta
+  chiuso (#2324); la stessa, senza parole in più, su un fuso risponde «non serviva». Una
   risposta che arriva mentre il lavoro è in coda, in mano a qualcuno o in
   verifica non sposta lo stato: la decisione si accoda e la prende il giro
   dopo. Il derivato di un `[2i?]`, che il lavoro corregge intanto con la
@@ -515,7 +515,8 @@ dall'owner e dal server. Campi:
   stessa scelta della provvisoria. Un lavoro che l'owner ha archiviato dopo
   la nascita della domanda resta archiviato: la risposta si scrive nella sua
   conversazione e non lo riapre; una domanda nata su un lavoro già chiuso lo
-  riapre. Finché una bloccante è aperta la fusione non parte. Una fermata
+  riapre, e se la risposta chiede quello che la fusione porta già chi lo prende
+  lo chiude con quella (FEEDBACK-STATES.md § 3a, #2233). Finché una bloccante è aperta la fusione non parte. Una fermata
   (§ 3.8) blocca da sé. La domanda di un rilievo col `?` non porta `blocca`:
   se il lavoro si ferma lo decidono livello e segno (`decisioneFerma`), e
   `--record-verifier` la rifiuta (#1202.2). `legata`, `provvisoria` e `nataSuChiuso` le scrive il
@@ -537,6 +538,9 @@ dall'owner e dal server. Campi:
 - `principioContestato`: su una domanda chiusa, il suo principio che l'owner
   ha contestato riaprendo una risposta automatica che lo usava (§ 3.6). Lo
   scrive il server, e lo toglie quando l'owner risponde alla domanda riaperta.
+- `proposta`: su una domanda che ne ha assorbite altre, il ripensamento che le
+  chiude tutte, scritto dalla revisione (§ 3.6). Lo scrive il server da
+  `domande.supera`.
 - `provvisoria`: su una domanda che non ferma, l'opzione con cui il lavoro è
   già andato avanti. La riscrittura del compito della § 3.5 può cambiare il
   consiglio ma non lei: la indica col campo `provvisoria` del file, o il server
@@ -656,6 +660,9 @@ server ci va da sé, uno non fidato aspetta in Ricevuti che l'owner lo segni
 
 1. **Scegliere un'opzione.** Il server applica l'azione, senza agenti, e le
    parole scritte partono con lei. Se è `compito`, nasce il compito della § 3.5.
+   Nasce anche quando la domanda porta una `proposta` (§ 3.6) e con la scelta ci
+   sono parole: l'azione si applica subito per il suo caso, e le parole, che
+   possono accettare la proposta per gli altri, le legge chi la vede.
 2. **Scrivere.** Le parole senza una scelta non applicano nessuna azione, da
    nessuna strada (script e Gestione, anche su una domanda di un'attesa):
    restano parole e nasce il compito della § 3.5 (decisione dell'owner del
@@ -667,7 +674,8 @@ server ci va da sé, uno non fidato aspetta in Ricevuti che l'owner lo segni
    col loro segno di fiducia: per qualunque strada riparta, chi riprende le
    legge.
 3. **Applicare il consiglio**, su una domanda sola o su tutte quelle
-   selezionate.
+   selezionate. In blocco una con una `proposta` resta fuori, e lo si dice: il
+   consiglio vale solo per il suo caso.
 
 «Riprendi #N con questa scelta», scelto o applicato col consiglio, rimette in
 coda #N solo se è fermo ad aspettare l'owner (`design`), e scrive la ripresa
@@ -922,7 +930,9 @@ Come funziona oggi (#1152):
   che il testo esca.
 - **Fascicolo.** La domanda intera (conversazione coi turni dell'owner, i suoi
   allegati aperti dal server, `notePerAgenti`), numero, stato e priorità dei
-  feedback che nomina. Il registro (§ 3.6) è testo di altre domande, cioè
+  feedback che nomina, e in `assorbite` il titolo di ogni domanda che assorbe
+  (§ 3.6) con la sua fiducia: a chi legge una domanda fidata il titolo di una
+  non fidata non arriva, col segno che manca. Il registro (§ 3.6) è testo di altre domande, cioè
   riservato (§ 5.1): arriva solo a un biglietto della chiave con `ambiente:
   'riservati'`, e da pulito con i soli principi fidati.
 - **Operazioni** (intento `risposta` del canale, `domanda.mjs` col biglietto):
@@ -971,9 +981,22 @@ Come funziona oggi (#1152):
   - raggruppa le domande aperte;
   - assorbe in una domanda sola quelle che sono casi dello stesso problema e
     propone il ripensamento del sistema (le assorbite diventano `superata`,
-    legate nei due sensi a quella che le assorbe). L'owner riapre
+    legate nei due sensi a quella che le assorbe). La proposta va nel campo
+    `proposta` di `domande.supera`, obbligatorio finché la domanda che assorbe
+    non ne ha una (una nuova la sostituisce), con le regole del testo per
+    l'owner (§ 3.1): lui la legge in cima alla domanda, sopra il contesto, che
+    racconta solo il primo caso. È testo della revisione: da un biglietto
+    sporco abbassa la fiducia della domanda come una riscrittura dello
+    smistamento, quindi non quella del lavoro, a cui non arriva (e il blocco nel
+    feedback dice che manca). La legge il compito «Gestisci la risposta»:
+    l'owner la accetta con «Accetta la proposta», che la affida a lui con le
+    parole scritte, o a parole, da sole o insieme a un'opzione. Un'opzione
+    decide solo il primo caso, e la conversazione dice quali assorbite restano
+    senza risposta. L'owner riapre
     un'assorbita come una risposta automatica: torna da rispondere, esce
-    dall'elenco di quella che la assorbiva e la revisione non ce la riassorbe.
+    dall'elenco di quella che la assorbiva e la revisione non ce la riassorbe
+    (riaperta l'ultima, se ne va anche la proposta, finché nessuno ha risposto:
+    dopo è ciò che l'owner ha letto rispondendo, e resta).
     Una domanda che ferma un lavoro non si assorbe, perché solo la sua
     risposta lo riprende: si raggruppa con le altre del suo caso;
   - rivede le priorità;

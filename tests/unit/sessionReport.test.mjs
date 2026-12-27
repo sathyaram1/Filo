@@ -187,8 +187,8 @@ const UN_MILIONE = (speed) => ({
   cache_read_input_tokens: 1e6, output_tokens: 1e6, ...(speed === undefined ? {} : { speed }),
 });
 
-test('un turno in modalità veloce costa la sua tariffa: il doppio su Opus 5.5, Opus 5, Opus 4.8 e Fable 5.2, senza nota', async () => {
-  for (const [model, normale] of [['claude-fable-5-2', 74.2], ['claude-mythos-5-2', 74.2], ['claude-opus-5-5', 37.2], ['claude-opus-5-5[1m]', 37.2], ['claude-opus-5', 46.75], ['claude-opus-4-8', 46.75]]) {
+test('un turno in modalità veloce costa la sua tariffa: il doppio su Opus 5.6, 5.5, 5 e 4.8 e su Fable 5.2, senza nota', async () => {
+  for (const [model, normale] of [['claude-opus-5-6', 37.2], ['claude-fable-5-2', 74.2], ['claude-mythos-5-2', 74.2], ['claude-opus-5-5', 37.2], ['claude-opus-5-5[1m]', 37.2], ['claude-opus-5', 46.75], ['claude-opus-4-8', 46.75]]) {
     const veloce = await analizzaRighe([assistant('v', model, UN_MILIONE('fast'), [], T('00:00'))]);
     assert.equal(veloce.costUsd, normale * 2, model);
     assert.deepEqual(veloce.notes, [], model);
@@ -209,7 +209,7 @@ test('un turno in modalità veloce costa la sua tariffa: il doppio su Opus 5.5, 
 test('modalità veloce che il listino non conosce per quel modello: il doppio, e la nota come per un modello sconosciuto', async () => {
   for (const [model, tariffa, normale] of [
     ['claude-opus-4-7', 'Opus 5', 46.75], ['claude-sonnet-5-5', 'Sonnet 5.5', 18.6], ['claude-haiku-4-5', 'Haiku 4.5', 9.35],
-    ['claude-fable-5-1', 'Fable 5.1', 92.75], ['claude-opus-5-6', 'Opus 5.5', 37.2], ['claude-opus-6', 'Opus 5.5', 37.2],
+    ['claude-fable-5-1', 'Fable 5.1', 92.75], ['claude-opus-5-7', 'Opus 5.5', 37.2], ['claude-opus-6', 'Opus 5.5', 37.2],
   ]) {
     const rep = await analizzaRighe([
       assistant('v', model, UN_MILIONE('fast'), [], T('00:00')),
@@ -1033,7 +1033,7 @@ test('ogni rapporto porta la versione del listino, e un prezzo cambiato senza nu
   const { LISTINO, VERSIONI, VELOCE, VELOCE_RIPIEGO } = await import('../../scripts/session-report.mjs');
   const { createHash } = await import('node:crypto');
   // Cambiando PREZZI, VERSIONI o i moltiplicatori della modalità veloce: LISTINO va alla data del nuovo listino, e qui si aggiunge la sua impronta.
-  const IMPRONTE = { '2026-10-06': '13fddb51dfc48202', '2026-12-10': '1b7e98a0125b66a9' };
+  const IMPRONTE = { '2026-10-06': '13fddb51dfc48202', '2026-12-10': '1b7e98a0125b66a9', '2026-12-27': 'c0860170b0893072' };
   const impronta = createHash('sha256').update(JSON.stringify({ p: PREZZI, v: VERSIONI, f: VELOCE, fr: VELOCE_RIPIEGO })).digest('hex').slice(0, 16);
   assert.equal(IMPRONTE[LISTINO], impronta, `listino cambiato (impronta ${impronta}) senza una versione nuova in LISTINO`);
   assert.equal(rapportoVuoto().listino, LISTINO);

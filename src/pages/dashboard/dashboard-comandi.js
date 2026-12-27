@@ -39,6 +39,14 @@
     try { Promise.resolve(send({ type: MSG.CONTATORI_EVENTO, misura: 'comando-home', cosa, ...(scelta ? { scelta } : {}) })).catch(() => {}); } catch (_) {}
   }
 
+  // Com'è andata, nel filo dell'utente (#3450): la riflessione impara dai comandi che non hanno aperto niente.
+  function segnaNelFilo(testo, risultati, chat = '') {
+    try { Promise.resolve(send({ type: MSG.FILO_BARRA, testo, dove: 'comando', risultati, ...(chat ? { chat } : {}) })).catch(() => {}); } catch (_) {}
+  }
+  // Le parole che la barra ha imparato (impostazione `paroleBarra`): vengono dopo i comandi, i siti e la shell.
+  let parole = null;
+  const imparato = (testo) => (parole ? global.SN_PAROLE_BARRA.comandoPer(testo, parole) : null);
+
   // Vero se l'account loggato è l'owner (admin): mostra /users in /help. Il gate forte resta nel main e sul server.
   let isOwner = false;
 
@@ -388,10 +396,11 @@
       // Senza programma va a Filo: rosso, salvo mentre si sta ancora aprendo la riga («/», «/(»).
       if (!cmd) return /^\/[\s({!&]*$/.test(t) ? 'none' : 'unknown';
       const chiave = chiaveShell(cmd);
-      if (shellCmdCache.has(chiave)) return shellCmdCache.get(chiave) ? 'shell' : 'unknown';
+      if (shellCmdCache.has(chiave)) return shellCmdCache.get(chiave) ? 'shell' : (imparato(t) ? 'filo' : 'unknown');
       if (Date.now() - (shellCmdIncerti.get(chiave) ?? -Infinity) < RIPROVA_INCERTO_MS) return 'incerto';
       return 'pending'; // verifica in corso (vedi scheduleShellWhich)
     }
+    if (imparato(t)) return 'filo';
     // Modalità normale: un "/comando" che non è interno né un sito non verrà
     // riconosciuto (finirebbe all'LLM come testo). Lo segnaliamo in rosso —
     // MA non mentre l'utente sta ancora digitando un prefisso che potrebbe
@@ -673,17 +682,18 @@
   async function handleSlashCommand(text, { incollato = false } = {}) {
     if (!text.startsWith('/')) return false;
     const firstToken = text.split(/\s+/)[0];
-    // 1) Comandi interni di Filo: vincono SEMPRE, anche in modalità terminale.
-    const handler = SLASH_COMMANDS[text] || SLASH_COMMANDS[firstToken];
     // La targa della conversazione si prende ADESSO, mentre l'utente preme
     // Invio: quello che il comando dirà fra dieci secondi appartiene a questa
     // chat anche se intanto l'utente è tornato alla home.
-    if (handler) {
-      const chiave = SLASH_COMMANDS[text] ? text : firstToken;
+    const esegui = (chiave, riga) => {
       if (chiave !== '/incognito') contaComando(chiave);
-      handler(text, chatDellaRiga());
+      if (chiave !== '/incognito') segnaNelFilo(chiave, 1);
+      SLASH_COMMANDS[chiave](riga, chatDellaRiga());
       inputEl.value = ''; autoGrowInput(); updateInputClass(); return true;
-    }
+    };
+    // 1) Comandi interni di Filo: vincono SEMPRE, anche in modalità terminale.
+    if (SLASH_COMMANDS[text]) return esegui(text, text);
+    if (SLASH_COMMANDS[firstToken]) return esegui(firstToken, text);
     // 2) Navigazione diretta a un sito: solo se è un singolo token "tipo sito".
     //    L'URL (e lo schema: http per i server locali/IP privati, https per i
     //    domini pubblici) lo compone la stessa logica della vecchia barra
@@ -704,7 +714,12 @@
     if (isTerminalMode()) {
       const chat = chatDellaRiga();
       const programma = programmaDi(text);
-      if (!programma || (programma !== SINTASSI && (await esisteInShell(programma)) === false)) { updateInputClass(); return false; }
+      if (!programma || (programma !== SINTASSI && (await esisteInShell(programma)) === false)) {
+        const comando = imparato(text);
+        if (comando) return esegui(comando, comando);
+        updateInputClass();
+        return false;
+      }
       inputEl.value = '';
       autoGrowInput();
       updateInputClass();
@@ -714,6 +729,8 @@
       else contaComando('shell');
       return true;
     }
+    const comando = imparato(text);
+    if (comando) return esegui(comando, comando);
     // 4) Modalità normale, comando `/` sconosciuto: lascialo all'LLM (storico).
     return false;
   }
@@ -745,6 +762,8 @@
   global.SN_DASH_COMANDI = {
     init,
     setOwner: (v) => { isOwner = !!v; },
+    impara: (mappa) => { parole = mappa || null; },
+    segnaNelFilo,
     classifyInput,
     updateInputClass,
     handleSlashCommand,

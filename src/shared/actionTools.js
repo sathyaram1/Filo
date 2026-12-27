@@ -688,6 +688,38 @@
     });
   }
 
+  // Solo le azioni di un elenco ([{ tipo, solo? }], gli argomenti della riflessione, #3450), una per strumento con lo
+  // stesso nome della chat. Con `solo` le chiavi ammesse sono quelle che scrivono quelle voci. `altri`: campi in più.
+  function definizioniDi(azioni, altri = {}) {
+    const P = modulo('SN_PREF', './preferences.js');
+    const per = new Map();
+    for (const a of Array.isArray(azioni) ? azioni : []) {
+      const t = TOOLS[a.tipo];
+      if (!t) continue;
+      const props = { ...(valore(t.properties, {}) || {}) };
+      let testo = valore(t.description, {});
+      if (a.solo && props.chiave && P) {
+        const suoi = P.PREF_SETTERS.filter((s) => Array.isArray(s.scrive) && s.scrive.every((k) => a.solo.includes(String(k).replace(/\.\*$/, ''))));
+        props.chiave = { type: 'string', enum: suoi.map((s) => s.keys[0]) };
+        testo = `una chiave per chiamata. ${suoi.map((s) => `${s.keys[0]}: ${typeof s.aiuto === 'string' ? s.aiuto : ''}`).join('; ')}`;
+      }
+      const nome = t.via[0];
+      const d = per.get(nome) || { azioni: [], properties: {}, righe: [] };
+      d.azioni.push(t.via[1]);
+      for (const [p, sch] of Object.entries(props)) d.properties[p] = d.properties[p] ? unisci(d.properties[p], sch) : sch;
+      d.righe.push(`- ${firma(a.tipo, {})}: ${testo}`);
+      per.set(nome, d);
+    }
+    return [...per].map(([name, d]) => ({
+      type: 'function',
+      function: {
+        name,
+        description: d.righe.join('\n'),
+        parameters: { type: 'object', properties: { azione: { type: 'string', enum: d.azioni }, ...d.properties, ...altri }, required: ['azione', ...Object.keys(altri)] },
+      },
+    }));
+  }
+
   function haRisultato(type) {
     const t = TOOLS[String(type || '').toUpperCase()];
     return !!(t && t.risultato);
@@ -697,6 +729,30 @@
   function chiamata(type) {
     const t = TOOLS[String(type || '').toUpperCase()];
     return t ? `${t.via[0]}(${t.via[1]})` : String(type || '');
+  }
+
+  // I campi obbligatori che a un'azione mancano, detti al modello; null se ci sono tutti.
+  function cosaManca(type, campi) {
+    const senza = (k) => campi[k] === undefined || campi[k] === null;
+    const manca = (TOOLS[type].required || []).filter(senza);
+    if (manca.length) return `per ${chiamata(type)} manca ${manca.join(', ')}`;
+    const unoDi = TOOLS[type].unoDi || [];
+    return unoDi.length && unoDi.every(senza) ? `per ${chiamata(type)} serve almeno uno fra ${unoDi.join(', ')}` : null;
+  }
+
+  // Un'azione coi soli campi del suo strumento → { azione } o { errore }. Gli esecutori capiscono anche nomi alternativi
+  // («value» per «valore»): chi controlla un campo prima di eseguire passa da qui, o l'esecutore ne legge un altro.
+  function allaLettera(action) {
+    const type = String((action && action.type) || '').toUpperCase();
+    if (!Object.hasOwn(TOOLS, type)) return { errore: 'questa azione non c\'è' };
+    const campi = {};
+    for (const [k, sch] of Object.entries(valore(TOOLS[type].properties, {}) || {})) {
+      if (!Object.hasOwn(action, k) || action[k] == null) continue;
+      if (sch.type === 'string' && typeof action[k] === 'object') return { errore: `«${k}» va scritto come testo` };
+      campi[k] = action[k];
+    }
+    const errore = cosaManca(type, campi);
+    return errore ? { errore } : { azione: { ...campi, type, ...(action._callId ? { _callId: action._callId } : {}) } };
   }
 
   // Lo strumento generale e l'azione → il tipo eseguito. Un nome di tipo (le storie di prima, le prove) vale ancora.
@@ -734,14 +790,7 @@
         }
       }
       // Lo schema generale non può dire i campi obbligatori di ogni azione: li controlla qui, prima del gestore.
-      if (strumento && !argsError && TOOLS[type]) {
-        const manca = (TOOLS[type].required || []).filter((k) => campi[k] === undefined || campi[k] === null);
-        if (manca.length) argsError = `per ${chiamata(type)} manca ${manca.join(', ')}`;
-        const unoDi = TOOLS[type].unoDi || [];
-        if (!argsError && unoDi.length && unoDi.every((k) => campi[k] === undefined || campi[k] === null)) {
-          argsError = `per ${chiamata(type)} serve almeno uno fra ${unoDi.join(', ')}`;
-        }
-      }
+      if (strumento && !argsError && TOOLS[type]) argsError = cosaManca(type, campi);
       if (!argsError && TOOLS[type] && TOOLS[type].argomenti) TOOLS[type].argomenti(campi);
       const action = { ...campi, type, _callId: String(c.id || '') };
       if (argsError) action._argsError = argsError;
@@ -794,7 +843,7 @@
   }
 
   global.SN_ACTION_TOOLS = {
-    TOOLS, NAMES, STRUMENTI, NOMI_STRUMENTI, AZIONI, definitions, haRisultato, chiamata, toolCallsToActions, legacyEnvelope,
+    TOOLS, NAMES, STRUMENTI, NOMI_STRUMENTI, AZIONI, definitions, definizioniDi, haRisultato, chiamata, toolCallsToActions, allaLettera, legacyEnvelope,
     assistantMessage, toolMessage,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

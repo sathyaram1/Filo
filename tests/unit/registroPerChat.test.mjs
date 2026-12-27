@@ -146,7 +146,7 @@ test('#1804.1: «mazzi: di serie» con catene diverse dice il modello di ogni fu
 // #1804.1 — il modello di adesso si conta in un posto: un modello ritirato si legge col sostituto che parte davvero.
 test('#1804.1: un modello ritirato si legge col suo sostituto, coi ripieghi e da dove viene', () => {
   const inUso = { modelli: { [A.FILO_CHAT]: 'anthropic/claude-3.5-haiku, deepseek' }, scelti: {}, predefiniti: false };
-  assert.equal(V.modelloLeggibile(A.FILO_CHAT, inUso), 'anthropic/claude-haiku-4.5, ripiego deepseek (nella tua configurazione)');
+  assert.equal(V.modelloLeggibile(A.FILO_CHAT, inUso), 'anthropic/claude-haiku-5.5, ripiego deepseek (nella tua configurazione)');
   assert.equal(V.modelloLeggibile(A.TTS, { modelli: {}, predefiniti: true }), 'nessuno (i Modelli predefiniti non ne danno uno)');
 });
 
