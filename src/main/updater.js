@@ -955,6 +955,12 @@ async function riavvia() {
     return { ok: false, frase: `La ${p.versione} è stata ritirata perché ha un problema: non la installo.` };
   }
   if (sis === 'win32') {
+    // Come all'avvio, l'impronta si guarda per ultima: dallo scaricamento, o dall'attesa qui sopra, il file può essere cambiato.
+    if (!(await installatoreValido(p))) {
+      contaAggiornamento('installatore_non_valido', p.versione);
+      dimenticaPronto(p.versione);
+      return { ok: false, frase: FRASE_NON_RIUSCITO };
+    }
     const conto = R.contaTentativo(p);
     if (!scriviRicordo(conto)) return { ok: false, frase: FRASE_NON_RIUSCITO };
     // L'installazione silenziosa alla chiusura non deve partire anche lei.
