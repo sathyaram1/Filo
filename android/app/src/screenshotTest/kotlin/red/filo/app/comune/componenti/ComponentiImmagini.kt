@@ -69,6 +69,15 @@ private fun Messaggi() = Column {
     MessaggioDelFilo(CosaNelFilo.Nota("Ho tolto il suono a Calcetto"))
 }
 
+@Composable
+private fun Formattata() = MessaggioDelFilo(
+    CosaNelFilo.Risposta(
+        "## Il conto\nSono **42 euro**, da pagare entro *venerdì*:\n- 30 di {{quota fissa|La parte che si paga anche senza consumare}}\n- 12 di consumi\n" +
+            "I dettagli sono [nella pagina del gestore](https://esempio.it), il codice è `AB-12`.",
+        finita = true,
+    ),
+)
+
 /** I cinque tipi di oggetto insieme, disposti come la casa. */
 @PreviewTest
 @AspettiInteri
