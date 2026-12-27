@@ -781,6 +781,10 @@
   const pip =
     `<rect x="3" y="5" width="18" height="14" rx="2"/>` +
     `<rect x="12" y="12" width="6" height="4.5" rx="1"/>`;
+  // Il lettore video di Filo: lo stesso schermo, col triangolo dentro.
+  const lettore =
+    `<rect x="3" y="5" width="18" height="14" rx="2"/>` +
+    `<path d="M10 9v6l5-3z"/>`;
 
   // PREVISTE: copia (due fogli sovrapposti).
   const copy =
