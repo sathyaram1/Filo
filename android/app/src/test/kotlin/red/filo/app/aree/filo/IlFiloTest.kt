@@ -80,8 +80,9 @@ class IlFiloTest {
     @get:Rule
     val schermo = createAndroidComposeRule<AttivitaPrincipale>()
 
-    private val servizi get() = (schermo.activity.application as FiloApp).servizi
-    private val filo get() = servizi.filo
+    // Una volta sola: la finestra si può chiedere solo dal filo principale, e i servizi restano quelli.
+    private val servizi by lazy { (schermo.activity.application as FiloApp).servizi }
+    private val filo by lazy { servizi.filo }
 
     private fun aggiungi(cosa: CosaNelFilo): Long = runBlocking { filo.aggiungi(cosa).id }
     private fun cresce(id: Long, testo: String, finita: Boolean = false) = runBlocking { filo.aggiorna(id, CosaNelFilo.Risposta(testo, finita)) }
