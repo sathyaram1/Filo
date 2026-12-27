@@ -44,7 +44,7 @@ internal fun iconaDaTesto(testo: String): Icona = JSONObject(testo).let {
 }
 
 internal fun Apertura.inTesto(): String = when (this) {
-    is Apertura.App -> oggetto("tipo" to "app", "pacchetto" to pacchetto, "attivita" to attivita)
+    is Apertura.App -> oggetto("tipo" to "app", "pacchetto" to pacchetto, "attivita" to attivita, "profilo" to profilo)
     is Apertura.Intento -> oggetto("tipo" to "intento", "uri" to uri)
     is Apertura.Scorciatoia -> oggetto("tipo" to "scorciatoia", "pacchetto" to pacchetto, "id" to id)
     is Apertura.Schermata -> oggetto("tipo" to "schermata", "nome" to nome, "argomento" to argomento)
