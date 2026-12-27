@@ -43,18 +43,19 @@ fun MessaggioDelFilo(
     modifier: Modifier = Modifier,
     stato: String? = null,
     menu: Menu? = null,
+    /** Per la pressione lunga su un pezzo solo della risposta. */
+    menuDi: MenuDiUnPezzo? = null,
+    /** Un gruppo che nasce aperto: ci si è arrivati cercando una cosa che sta dentro. */
+    giaAperto: Boolean = false,
+    /** Come si chiama il comando che disfa: «Riprova», dopo un tentativo andato male. */
+    annulla: String = "Annulla",
     alAnnulla: () -> Unit = {},
-    alSeguito: ((Seguito) -> Unit)? = null,
-    alTocco: () -> Unit = {},
+    /** Senza, toccare il messaggio non fa niente. */
+    alTocco: (() -> Unit)? = null,
 ) {
-    val azione = cosa as? CosaNelFilo.Azione
-    val seguiti = azione?.seguiti?.takeIf { alSeguito != null && !azione.annullata }.orEmpty()
-    val accanto = seguiti.firstOrNull()?.takeIf { azione?.disfa == null && azione?.daScegliere != true }
-    val vaSotto = accanto != null && accanto.testo.length * LocalDensity.current.fontScale > LETTERE_ACCANTO
-    val nelMenu = if (azione?.daScegliere == true) emptyList() else seguiti.filter { it != accanto }.map { VoceDiMenu(it.testo) { alSeguito?.invoke(it) } }
-    val menuIntero = if (nelMenu.isEmpty()) menu else (menu ?: Menu(azione!!.testo)).let { it.copy(voci = it.voci + nelMenu) }
-    val tocco = azione?.tocco?.takeIf { alSeguito != null && !azione.annullata }
-    var aperto by rememberSaveable { mutableStateOf(false) }
+    var aperto by rememberSaveable { mutableStateOf(giaAperto) }
+    var mostrate by rememberSaveable { mutableStateOf(RIGHE_PER_VOLTA) }
+    var tagliato by remember { mutableStateOf(false) }
     val ambiente = LocalAmbiente.current
     val gruppo = cosa as? CosaNelFilo.Gruppo
     val domanda = cosa is CosaNelFilo.Domanda
