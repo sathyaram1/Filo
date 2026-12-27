@@ -167,7 +167,8 @@ class VerificaGiro1 {
         aggiungi(CosaNelFilo.Risposta(parti.joinToString("\n\n"), finita = true))
         repeat(30) { aggiungi(CosaNelFilo.Nota("dopo $it")) }
         toccaIlRisultato("campeggio")
-        aspetta("dimmi tutto")
+        // Portati alla parola, la domanda in cima sta schermate più su: si aspetta la parola.
+        schermo.waitUntil("si legge «campeggio»", 5_000) { siLegge("campeggio") }
         schermo.waitForIdle()
         assertTrue(siLegge("campeggio"))
     }
