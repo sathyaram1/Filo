@@ -53,7 +53,7 @@ html, body {
   /* La barra di scorrimento sta sul bordo destro anche a testo corto: striscia e pannello non saltano. */
   scrollbar-gutter: stable;
   /* Il pannello bloccato è una colonna della pagina: il foglio si restringe, la barra di scorrimento resta sul bordo. */
-  padding: 32px calc(56px + var(--pd-spinta, 0px)) 120px 56px;
+  padding: 32px calc(56px + max(var(--pd-spinta, 0px), var(--ed-spinta-foto, 0px))) 120px 56px;
   transition: padding-right calc(200ms * var(--sn-motion, 1)) cubic-bezier(0.4, 0, 0.2, 1);
 }
 
