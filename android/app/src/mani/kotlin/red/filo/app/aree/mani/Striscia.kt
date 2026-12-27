@@ -135,7 +135,7 @@ private fun Conferma(stato: Stato.Domanda, pronto: Boolean, coperta: Boolean, co
         if (r.sparisce != null) BasicText("Sparisce ciò che c'era: «${r.sparisce}»", style = Tema.testoTenue)
         if (r.nota != null) BasicText(r.nota, style = Tema.testoTenue)
     }
-    if (!letto) BasicText("Scorri: il testo continua", Modifier.padding(top = 4.dp), style = Tema.testoTenue)
+    if (misurato && !letto && !inFondo) BasicText("Scorri: il testo continua", Modifier.padding(top = 4.dp), style = Tema.testoTenue)
     if (coperta) BasicText("Un'altra app copre questa domanda: chiudila per rispondere", Modifier.padding(top = 4.dp), style = Tema.testoTenue)
     Tasti(
         { Tasto("No", conVoce) { comandi.rispondi(stato, false) } },
