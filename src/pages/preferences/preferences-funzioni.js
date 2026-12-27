@@ -84,6 +84,8 @@
     $('rifiutoModello').addEventListener('change', persist);
     for (const [id] of SPUNTE_FOTO) $(id).addEventListener('change', persist);
     $('creaImmagini').addEventListener('change', persist);
+    $('sfondoQuattro').addEventListener('change', persist);
+    $('sfondoHomeOgni').addEventListener('change', persist);
     $('strumentiSviluppo').addEventListener('change', persist);
     $('editorCodicePredefinito').addEventListener('change', persist);
     {
