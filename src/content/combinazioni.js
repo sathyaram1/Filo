@@ -101,7 +101,8 @@
       if (voce) { riga = r; break; }
     }
     if (!voce || voce.disabled) { if (menu) chiuso(); manca(); return; }
-    invia(MSG.COMBINAZIONI_STATO, { presa: n });
+    // Alla ricevuta di Incolla il main risponde con gli appunti, nella forma di questo campo: un sito resta senza il permesso.
+    const presa = invia(MSG.COMBINAZIONI_STATO, { presa: n, ...(voce.cronologia ? { campo: voce.cronologia.campo } : {}) });
     // Un'icona che apre una scelta (la velocità, il campo del collegamento) ha bisogno del menu: si apre già su di lei.
     if (voce.tieneAperto || (voce.valore && Array.isArray(voce.valore.valori) && voce.valore.valori.length)) {
       Menu.open({ ...menu, premi: msg.azione });
