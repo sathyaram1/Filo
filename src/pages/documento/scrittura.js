@@ -433,6 +433,7 @@
         const s = selezione();
         if (suTab && !e.shiftKey && suTab(s)) return;
         const c = s && campi.a(s.A.P, s.A.a);
+        if (s && !c && vaiAllaCella(e.shiftKey ? s.A.P : s.B.P, e.shiftKey ? -1 : 1)) return;
         if (c || e.shiftKey || !s) { vaiAlCampo(e.shiftKey ? -1 : 1); return; }
         inserisciPezzo('\t');
       }
