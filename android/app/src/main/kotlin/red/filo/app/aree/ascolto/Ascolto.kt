@@ -89,7 +89,7 @@ object Ascolto : Area {
             ) {},
             VoceDiPagina(
                 Posto.COSA_VEDE_FILO, "Tempo per toglierne una",
-                "Lo provo su una notifica mia, senza suono, che metto e tolgo subito: poche volte al giorno, mai su quelle degli altri. " +
+                "Quanto ci metterei a zittire una notifica togliendola, con lo schermo acceso e spento. Lo provo su una notifica mia, senza suono, che metto e tolgo subito: poche volte al giorno, mai su quelle degli altri. " +
                     "Per farlo devo poterti mandare avvisi: se manca il permesso, tocca questa riga.",
                 ascolto().tempi().map { tempi(it, Cosa.TOLTA) },
             ) { if (servizi.permessi.stato(Permesso.AVVISI) != StatoPermesso.DATO) servizi.permessi.chiedi(Permesso.AVVISI) },
