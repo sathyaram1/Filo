@@ -14,7 +14,7 @@
     promemoria: 'mettere, spostare o togliere timer, sveglie ed eventi in calendario',
     file: 'mostrare, rinominare, eliminare o rimettere file, guardare fra le tue foto e scrivere appunti',
     computer: 'usare il computer: comandi, volume, rete, schermo',
-    web: 'disegnare immagini',
+    web: 'creare immagini o salvare pezzi, copie e fotogrammi di un video',
     memoria: 'scrivere o correggere quello che Filo ricorda di te',
     filo: 'togliere o cancellare chat, pagine e cambi di Filo',
     filo_su_di_se: 'mandare segnalazioni a chi sviluppa Filo',
