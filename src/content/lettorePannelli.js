@@ -25,7 +25,7 @@
   }
   // Quanto dura e quanto pesa un pezzo. Sotto i dieci secondi coi decimali: «0:00» non dice perché è corto.
   function quantoE(secondi, byte = 0) {
-    const dura = secondi < 10 ? global.SN_NUMERI.secondi(secondi * 1000) : global.SN_LETTORE_VIDEO.tempo(secondi);
+    const dura = secondi < 10 ? global.SN_NUMERI.secondi(secondi * 1000, { min: 0, max: 1 }) : global.SN_LETTORE_VIDEO.tempo(secondi);
     return byte > 0 ? `${dura} · circa ${global.SN_NUMERI.byte(byte)}` : dura;
   }
 
