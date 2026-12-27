@@ -27,7 +27,4 @@ interface Risultati {
 
     /** Si va altrove con una frase a metà: la barra torna vuota, e la frase si ritrova fra le [Righe]. Si chiama con `Servizi.mettiDaParte`. */
     fun mettiDaParte()
-
-    /** Quelle messe da parte: gli allegati che nominano servono ancora. */
-    val lasciate: List<Bozza.Contenuto> get() = emptyList()
 }
