@@ -76,7 +76,7 @@ function foto(out, lista) {
   if (!lista.length) {
     return `[Foto: ${guardate}, e nessuna mostra «${suaRiga(out.cosa)}».${f.fermata ? ' L\'utente ha fermato la ricerca.' : ''}${seguito} Dillo all'utente in una riga coi numeri${f.resto ? ' e il costo, e chiedi se continuare' : ''}.]`;
   }
-  const busta = E().imbusta({ tipo: 'DOCUMENTI_TROVATI', testo: lista.map((i) => `${i.id}: ${suaRiga(i.titolo)}`).join('\n'), conIntestazione: true });
+  const busta = E().imbusta({ tipo: 'FOTO_TROVATE', testo: lista.map((i) => `${i.id}: ${suaRiga(i.titolo)}`).join('\n'), conIntestazione: true });
   const cosa = out.sfondo ? delloSfondo(out, lista) : `Mettile nella risposta col marcatore [[immagini: ${ids(lista)}]] su una riga sua.`;
   return `Foto dell'utente trovate, ${lista.length} (${ids(lista)}); ${guardate}. ${cosa}${seguito}\n${busta}`;
 }
