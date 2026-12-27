@@ -560,6 +560,18 @@
     const senzaDoppie = uguali.filter((id) => !(tiene(AZIONI, id) && AZIONI[id].contesto === 'filmatino'));
     return senzaDoppie.length === 1 ? senzaDoppie[0] : '';
   }
+  // Le icone del tasto destro che un nome può dire, anche quando da solo è quello di un'icona della barra («Condividi»):
+  // per bloccarle conta solo il tasto destro (#2556).
+  function nelTastoDestro(detta, contesto = '') {
+    const t = String(detta ?? '').trim();
+    if (tiene(AZIONI, t)) return [t];
+    const q = norm(t);
+    if (!q) return [];
+    const ctx = String(contesto || '').trim().toLowerCase();
+    const trovate = Object.keys(AZIONI).filter((id) => norm(nome(id)) === q || norm(id.slice(id.indexOf(':') + 1)) === q);
+    if (ctx) return trovate.filter((id) => AZIONI[id].contesto === ctx);
+    return trovate.filter((id) => AZIONI[id].contesto !== 'filmatino');
+  }
 
   // Come una frase dice una zona: «nella barra laterale», «nella fila del tasto destro sul testo selezionato».
   function nomeZona(z) {
