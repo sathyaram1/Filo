@@ -135,6 +135,7 @@ class FrasiTest {
             "timer", "timer 0 minuti", "timer 10 minuti fa", "timer 10 minuti non suona", "il timer di 10 minuti è finito", "pasta +2", "timer -5 minuti", "ferma il timer di 10 minuti",
             "togli la sveglia alle 7", "la sveglia alle 7 non ha suonato", "svegliati", "sveglia", "sveglia alle 7 o alle 8", "sveglia alle 7:80", "sveglia alle 20 di mattina", "sveglia fra le 7 e le 8",
             "la torcia è scarica", "torcia elettrica", "accenti la torcia", "volume", "volume a 5", "volume 300", "il volume è basso", "abbassa la voce", "volume del cubo",
+            "timer 10 minuti no", "sveglia alle 7 per favore no", "sveglia alle 7 per sempre", "sveglia alle 7 per una settimana",
             "apri", "apri banca intesa", "chiudi bussola", "apri la porta", "bussola", "", "   ", "🔦", "torcia ".repeat(50), "scrivi ad Anna timer 10 minuti",
         ).map { it to "niente" },
     )
