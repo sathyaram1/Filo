@@ -38,8 +38,9 @@ async function prepara(app) {
       const base = { provider: attempts[0].provider, model: attempts[0].model, servedBy: 'DeepInfra', usage: { promptTokens: 2000, completionTokens: 50, costUsd: 0.01 } };
       const f = FUNZIONI.find(([, x]) => String(messages[0].content).includes(x));
       if (!f) return { ...base, text: JSON.stringify({ message: '', suggestions: [] }) };
-      g.chiamate.push(JSON.parse(JSON.stringify({ funzione: f[0], messages, tools, zdr: attempts.every((a) => a.providerRouting?.zdr === true) })));
-      const giro = g.copioni[f[0]].shift();
+      g.chiamate.push(JSON.parse(JSON.stringify({ funzione: f[0], messages, tools, modelli: attempts.map((a) => a.model), zdr: attempts.every((a) => a.providerRouting?.zdr === true) })));
+      let giro = g.copioni[f[0]].shift();
+      if (giro && giro.dopo) { await new Promise((r) => setTimeout(r, giro.dopo)); giro = giro.poi; }
       if (giro === 'aspetta') await new Promise((_, no) => signal.addEventListener('abort', () => no(new Error('aborted'))));
       if (giro === 'rotto') throw new Error('rete giù');
       const detto = typeof giro === 'string' ? giro : giro ? '' : 'niente';
