@@ -56,7 +56,7 @@
     if (mouse.dentro) manda({ puntatore: true });
   }
   function esce(e) {
-    if (e.relatedTarget || !mouse.dentro) return;
+    if (!e.isTrusted || e.relatedTarget || !mouse.dentro) return;
     mouse.dentro = false;
     manda({ puntatore: false });
   }
