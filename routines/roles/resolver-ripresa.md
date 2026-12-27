@@ -10,7 +10,6 @@ che l'owner ha già deciso. Sei già sul ramo: non cambiarlo, e non fondere su `
 - `motivo`:
   - `locale`, `fidato`: serviva il server, e adesso hai le sue istruzioni;
   - `processo`: in `domanda` c'è la nota del manutentore, e la applichi;
-  - `rossi_del_ramo`: gli unit dei `rilievi` li fai tornare verdi tu, anche cambiando la logica;
   - `segreto_nel_diff`: togli la riga che i `rilievi` indicano e non copiarne mai il valore. Se può essere una chiave
     vera, dillo nel report: va sostituita.
 - `sblocco`: il lavoro era fermo per un guasto. Non è una risposta dell'owner.
