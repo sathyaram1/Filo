@@ -6,7 +6,7 @@ import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Modello
 
-internal val TETTO = Impostazione.intero("chiedi.tetto", 20, 1..1000)
+internal val TETTO = Impostazione.intero("chiedi.tetto", 20, 1..1000, Rientro.IL_PIU_BASSO)
 internal val MODELLO = Impostazione.scelta("chiedi.modello", ModelloClaude.OPUS)
 internal val CHIAVE = Impostazione.testo("chiedi.chiave", segreta = true)
 internal val CHIAVE_DA_PROVARE = Impostazione.testo("chiedi.chiave_da_provare", segreta = true)
