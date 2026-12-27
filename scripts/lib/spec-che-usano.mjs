@@ -10,8 +10,7 @@ import { cambiatiSoloNeiCommenti } from './solo-commenti.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-// Per file cambiato, e per ognuna delle due strade (nome, uso). A 20-30 secondi l'uno, 25 spec sono una decina di minuti;
-// le aree più larghe (103 spec manage-*, 37 dashboard-*) arrivavano all'ora, pagata da chi scrive, corregge e verifica.
+// Per file cambiato, contando insieme nome e uso. A 20-30 secondi l'uno, 25 spec sono una decina di minuti; le aree più larghe (103 spec manage-*, 37 dashboard-*) arrivavano all'ora, pagata da chi scrive, corregge e verifica.
 export const SOGLIA_AREA = 25;
 
 // Le prove nell'app di una decisione presa in un file col nome di un altro: per nome restavano fuori, e una modifica a
