@@ -194,10 +194,11 @@
 
     // Lo spazio fra due paragrafi: in Word i due si sommano, in LibreOffice vince il maggiore.
     function spazia(e) {
-      if (!e || !e._blocco) return;
-      const prima = e.previousElementSibling;
-      const b = e._blocco;
+      const prima = e && e.previousElementSibling;
       const a = prima && prima._blocco;
+      if (e && e.nodeName === 'TABLE') { e.style.marginTop = a && a.sotto ? `${a.sotto}pt` : '0'; return; }
+      if (!e || !e._blocco) return;
+      const b = e._blocco;
       const uguali = a && a.stretti && b.stretti && a.stile === b.stile;
       const sopra = b.stretti && a && a.stile === b.stile ? 0 : b.sopra;
       const sotto = !a || uguali || (a.stretti && a.stile === b.stile) ? 0 : a.sotto;
