@@ -72,6 +72,7 @@ fun arrivata(contesto: Context, sbn: StatusBarNotification, posto: NotificationL
         quando = sbn.postTime,
         gruppo = sbn.groupKey,
         riepilogo = n.flags and Notification.FLAG_GROUP_SUMMARY != 0,
+        diAndroid = n.flags and RAGGRUPPATE_DA_ANDROID != 0,
         suonata = if (dalVivo && rango != null) haSuonato(contesto, n, rango) else null,
         sms = sbn.packageName == runCatching { Telephony.Sms.getDefaultSmsPackage(contesto) }.getOrNull(),
     )
