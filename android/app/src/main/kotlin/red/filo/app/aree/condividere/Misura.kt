@@ -99,9 +99,7 @@ private fun pagineInFrase(file: Allegato.File, limiti: LimitiDelModello): String
 /** Detto solo quando è molto più del solito: una domanda qualunque costa pochi centesimi. */
 private fun costoInFrase(allegato: Allegato, limiti: LimitiDelModello): String? {
     val prezzo = limiti.prezzo ?: return null
-    val peso = peso(allegato, limiti)
-    val token = max(peso.token, peso.pagine * TOKEN_PER_PAGINA_DI_SOLITO)
-    val dollari = token * prezzo / 1_000_000 / 1_000_000.0
+    val dollari = peso(allegato, limiti).token * prezzo / 1_000_000 / 1_000_000.0
     return when {
         dollari < 0.20 -> null
         dollari < 1 -> String.format(Locale.ITALY, "circa %.1f0 $", dollari)
