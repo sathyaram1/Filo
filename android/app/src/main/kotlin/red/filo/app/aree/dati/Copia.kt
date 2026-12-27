@@ -59,7 +59,7 @@ internal suspend fun PooledConnection.colonne(tabella: String): List<ColonnaVera
 internal suspend fun PooledConnection.numero(domanda: String): Long? = usePrepared(domanda) { if (it.step() && !it.isNull(0)) it.getLong(0) else null }
 
 /** [evento]: quello che racconta l'ultima copia. È nato dopo di lei, e contarlo la direbbe sempre vecchia. */
-private suspend fun PooledConnection.conta(tabella: Tabella, evento: Long): Conto {
+private suspend fun PooledConnection.conta(tabella: Tabella, evento: Long = -1): Conto {
     val colonne = colonne(tabella.nome)
     val caratteri = colonne.joinToString(" + ") { "TOTAL(LENGTH(`${it.nome}`))" }
     val dove = tabella.soloDove + if (tabella.nome == EVENTI) " AND id <> $evento" else ""
