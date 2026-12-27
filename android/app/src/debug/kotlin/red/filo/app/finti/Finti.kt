@@ -122,6 +122,7 @@ class ArgomentiFinti : Argomenti {
     override fun riprova(allegato: Allegato) { fatti += "riprova" to allegato }
     override fun voci(allegato: Allegato) = listOf(VoceDiMenu("Togli dal filo") { fatti += "togli" to allegato })
     override fun rimetti(allegato: Allegato) { fatti += "rimetti" to allegato }
+    override suspend fun peso(allegato: Allegato) = 0L
     override suspend fun perIlModello(domande: List<Messaggio.DellUtente>) = domande.map { domanda ->
         Preparata(domanda.allegati.map { PezzoDiDomanda.Testo(it.nomeBreve) } + PezzoDiDomanda.Testo(domanda.testo))
     }
