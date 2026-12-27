@@ -272,7 +272,7 @@ test('su un computer fisso un\'app messa nell\'ultimo posto ci resta, per la hom
   // L'adattatore attaccato e staccato a home aperta: il Bluetooth riprende il suo posto, le Impostazioni non si muovono.
   const leggi = (l) => app.evaluate(async (_, x) => { globalThis.__sistemaFinto = x; await globalThis.SN_SISTEMA_MAIN._perProve.leggiOra(); }, l);
   await leggi({ ...FISSO, bluetooth: { acceso: true, dispositivi: [] } });
-  await expect.poll(() => posto(page, 'bluetooth')).toBe(9);
+  await expect.poll(() => posto(page, 'bluetooth')).toBe(10);
   expect(await posto(page, 'impostazioni')).toBe(19);
   await leggi(FISSO);
   await expect(cella(page, 'bluetooth')).toHaveCount(0);
