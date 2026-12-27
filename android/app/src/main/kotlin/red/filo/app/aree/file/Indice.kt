@@ -183,8 +183,10 @@ internal class Indice(private val servizi: Servizi, private val adesso: () -> Lo
             val restano = ora.daLeggere.mapTo(HashSet()) { it.id }
             // Senza permesso l'elenco è vuoto e i testi se ne vanno: ciò che Filo non può più vedere non lo tiene.
             scorda(aperti.keys.filter { it !in restano })
-            if (prima == null || prima.vista != vista || prima.tutti.any { it.chiave !in ora.perChiave }) cambiato()
-            servizi.ambito.launch(Dispatchers.IO) { prova { leggi(soloNuovi = true); if (acceso && mancano().isNotEmpty()) LeggeIDocumenti.accendi(contesto) } }
+            val vedeAltro = prima == null || prima.vista != vista
+            if (vedeAltro || prima.tutti.any { it.chiave !in ora.perChiave }) cambiato()
+            // Chi ha appena dato il permesso ha ancora la frase scritta: può aspettare un file che si trova solo dal testo.
+            servizi.ambito.launch(Dispatchers.IO) { prova { leggi(soloNuovi = true); if (vedeAltro) cambiato(); if (acceso && mancano().isNotEmpty()) LeggeIDocumenti.accendi(contesto) } }
         }
     }
 
