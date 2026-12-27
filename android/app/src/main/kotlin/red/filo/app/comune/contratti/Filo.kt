@@ -7,7 +7,11 @@ interface Filo {
     /** Dal più vecchio al più nuovo: gli [quanti] più recenti, e chi ne vuole altri ne chiede di più. */
     fun flusso(quanti: Int = 200): Flow<List<Evento>>
 
-    suspend fun aggiungi(cosa: CosaNelFilo): Evento
+    /** [quando]: se la cosa è successa prima di adesso, come le notifiche di ieri ritrovate nella tendina. */
+    suspend fun aggiungi(cosa: CosaNelFilo, quando: Long? = null): Evento
+
+    /** Nullo se è stato tolto. */
+    suspend fun leggi(id: Long): Evento?
 
     /** Riscrive un evento che c'è: la risposta che cresce, il gruppo che si riempie. Falso se intanto è stato tolto. */
     suspend fun aggiorna(id: Long, cosa: CosaNelFilo): Boolean
