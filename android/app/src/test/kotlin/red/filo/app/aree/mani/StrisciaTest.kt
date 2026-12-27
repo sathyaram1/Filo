@@ -80,10 +80,11 @@ class StrisciaTest {
 
     @Test
     fun `un testo lungo si legge tutto prima di poter dire sì`() {
-        schermo.setContent { Striscia(manda("riga lunga da leggere ".repeat(200)), comandi, pronta = true) }
+        schermo.setContent { Striscia(manda("riga lunga da leggere\n".repeat(400)), comandi, pronta = true) }
+        schermo.onNodeWithText("Scorri: il testo continua").assertExists()
         premi("Manda a Giulia")
         assertEquals(emptyList<Any>(), risposte)
-        repeat(12) { schermo.onNode(hasText("riga lunga", substring = true)).performTouchInput { swipeUp() } }
+        schermo.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 1_000_000f) }
         schermo.waitForIdle()
         premi("Manda a Giulia")
         assertEquals(listOf<Any>(true), risposte)
