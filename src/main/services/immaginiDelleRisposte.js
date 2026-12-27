@@ -77,24 +77,11 @@ async function cercaTavily(query, chiave) {
 }
 
 async function cercaCommons(query) {
-  const p = new URLSearchParams({
-    action: 'query', format: 'json', formatversion: '2', generator: 'search', gsrsearch: `${query} filetype:bitmap`,
-    gsrnamespace: '6', gsrlimit: String(QUANTE), prop: 'imageinfo', iiprop: 'url|size|mime', iiurlwidth: '800', origin: '*',
-  });
-  return conTempo(ATTESA_RICERCA_MS, async (signal) => {
-    const r = await fetch(`${COMMONS_URL}?${p}`, { signal, headers: { 'User-Agent': UA, 'Api-User-Agent': UA } });
-    if (!r.ok) throw new Error(`commons ${r.status}`);
-    const data = await r.json();
-    const pagine = (data && data.query && Array.isArray(data.query.pages)) ? data.query.pages : [];
-    return pagine.sort((a, b) => (a.index || 0) - (b.index || 0)).map((pg) => {
-      const ii = Array.isArray(pg.imageinfo) ? pg.imageinfo[0] || {} : {};
-      const titolo = String(pg.title || '').replace(/^File:/i, '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/_/g, ' ');
-      return {
-        immagine: ii.thumburl || ii.url || '', titolo: unaRiga(titolo, 200), sito: 'commons.wikimedia.org',
-        pagina: ii.descriptionurl || '', larghezza: ii.thumbwidth || ii.width, altezza: ii.thumbheight || ii.height,
-      };
-    }).filter((v) => /^https:\/\//i.test(v.immagine));
-  });
+  const trovate = await Commons.cerca(`${query} filetype:bitmap`, { quante: QUANTE, larghezza: 800 });
+  return trovate.map(({ ii, titolo }) => ({
+    immagine: ii.thumburl || ii.url || '', titolo, sito: Commons.SITO,
+    pagina: ii.descriptionurl || '', larghezza: ii.thumbwidth || ii.width, altezza: ii.thumbheight || ii.height,
+  })).filter((v) => /^https:\/\//i.test(v.immagine));
 }
 
 // I byte di un'immagine del web, se lo è davvero: niente reti di casa (safe-fetch), niente oltre il tetto.
