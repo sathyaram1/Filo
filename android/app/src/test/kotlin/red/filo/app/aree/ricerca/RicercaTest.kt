@@ -83,6 +83,8 @@ class RicercaTest {
                 AmbienteFilo(servizi.bozza) { servizi.aree.schermate.first { it.nome == servizi.navigazione.pila.value.last().schermata }.contenuto(null) }
             }
         }
+        Thread.sleep(3000)
+        println("DBG " + runCatching { app.getSystemService(android.content.pm.LauncherApps::class.java).getActivityList(null, android.os.Process.myUserHandle()) } + runBlocking { servizi.ricerca.leggi() }.map { it.fonte + it.nome } + cercatore.righe.value.contenuto)
         aspetta("le fonti") { cercatore.cheSiChiama("Mappe finte") != null && (!persone || cercatore.cheSiChiama("Giulia Bruni") != null) }
     }
 
