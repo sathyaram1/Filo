@@ -42,7 +42,7 @@
   const scrivi = (righe) => `<table><tbody>${righe.map((r) => `<tr>${r.map((c) => `<${c.h ? 'th' : 'td'}>${c.html || '<br>'}</${c.h ? 'th' : 'td'}>`).join('')}</tr>`).join('')}</tbody></table>`;
 
   // Vero se l'ha incollata lei. Con `insertHTML`, così un Annulla la toglie intera.
-  function incolla(docEl, html, { buono }) {
+  function incolla(docEl, html, { buono, avviso }) {
     const sel = global.getSelection();
     const n = sel && sel.rangeCount ? sel.getRangeAt(0).commonAncestorContainer : null;
     const el = n && (n.nodeType === 1 ? n : n.parentElement);
