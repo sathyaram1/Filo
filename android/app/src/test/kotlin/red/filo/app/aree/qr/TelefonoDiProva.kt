@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 import okhttp3.OkHttp
 import org.robolectric.Shadows.shadowOf
+import red.filo.app.finti.ServiziFinti
 
 /** Un'app inventata che apre ciò che dicono i [filtri]. */
 internal fun Application.installa(nome: String, pacchetto: String, vararg filtri: IntentFilter) {
