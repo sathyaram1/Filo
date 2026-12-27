@@ -51,10 +51,21 @@ class ModelloFinto(var pezzi: List<Pezzo>, private val ogni: Long = 0) : Modello
     }
 }
 
-/** [risposta]: cosa farà l'utente quando glielo si chiede. [chiesti]: cosa gli è stato chiesto davvero. */
-class PermessiFinti(dati: Set<Permesso> = emptySet(), var risposta: StatoPermesso = StatoPermesso.DATO) : Permessi {
+/**
+ * [risposta]: cosa farà l'utente quando glielo si chiede. [chiesti]: cosa gli è stato chiesto davvero. Il componente legato
+ * al permesso si accende col sì e si spegne col no, come con quelli veri.
+ */
+class PermessiFinti(
+    dati: Set<Permesso> = emptySet(),
+    var risposta: StatoPermesso = StatoPermesso.DATO,
+    private val componenti: Componenti = ComponentiFinti(),
+) : Permessi {
     val stati = dati.associateWith { StatoPermesso.DATO }.toMutableMap()
     val chiesti = mutableListOf<Permesso>()
+
+    init {
+        dati.mapNotNull { it.componente }.forEach(componenti::accendi)
+    }
 
     override fun stato(permesso: Permesso) = stati[permesso] ?: StatoPermesso.MAI_CHIESTO
 
