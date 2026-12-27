@@ -192,9 +192,9 @@ async function percorsoDi(id) {
 
 const FRASI = {
   assente: (n) => `«${n}» non c'è più: forse è stato spostato o cancellato.`,
-  cartella: (n) => `«${n}» è una cartella: l'Editor apre i file.`,
-  binario: (n) => `«${n}» non è un file di testo: l'Editor apre testo e codice.`,
-  grande: (n, b) => `«${n}» pesa ${Math.round((b || 0) / 1048576)} MB: l'Editor apre file fino a ${Math.round(Formato.MAX_BYTE / 1048576)} MB.`,
+  cartella: (n) => `«${n}» è una cartella: qui si aprono i file.`,
+  binario: (n) => `«${n}» non è un file di testo: qui si aprono testo e codice.`,
+  grande: (n, b) => `«${n}» pesa ${Math.round((b || 0) / 1048576)} MB: qui si aprono file fino a ${Math.round(Formato.MAX_BYTE / 1048576)} MB.`,
   permessi: (n) => `Il sistema non lascia leggere «${n}» a Filo.`,
   occupato: (n) => `«${n}» è bloccato da un altro programma.`,
 };
