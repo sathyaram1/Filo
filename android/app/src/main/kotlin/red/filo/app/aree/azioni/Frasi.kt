@@ -15,9 +15,9 @@ internal data class Letta(val azione: String, val argomenti: Map<String, Any>, v
 internal class Frasi(private val installate: AppInstallate) {
     suspend fun leggi(frase: String): Letta? {
         if (frase.length > 200) return null
-        val pulita = SCRITTA_MALE.replace(senzaAccenti(frase).replace('’', '\''), " ").replace(DOPO_LA_CIFRA, "$1 $2").trim().replace(SPAZI, " ")
+        val pulita = SEGNI_INUTILI.replace(senzaAccenti(frase), " ").trim().replace(SPAZI, " ")
         val scritta = CORTESIE.replace(pulita, "").trim()
-        val detta = scritta.split(" ").joinToString(" ", transform = ::corretta)
+        val detta = scritta.replace(CIFRE_ATTACCATE, " ").split(" ").joinToString(" ", transform = ::corretta)
         val domanda = '?' in frase
         (diretta(detta) ?: app(scritta))?.let { return it.copy(sicura = it.sicura && !domanda) }
         val girata = RICHIESTA.replace(detta, "").split(" ").joinToString(" ") { INFINITI[it] ?: it }
