@@ -183,10 +183,10 @@ async function apriArrivato(da, percorso) {
   return (await apriInSchede([percorso], da.win)) > 0;
 }
 
-/** «Apri file» su un foglio dei download: vero se l'ha aperto il lettore. */
+/** «Apri file» su un foglio dei download: vero se l'ha aperto Filo. */
 async function apriDaiDownload(percorso, ambito = '') {
   const win = finestraDavanti(ambito);
-  return !!win && await daLettore(percorso) && (await apriInSchede([percorso], win)) > 0;
+  return !!win && await inFilo(percorso) &&(await apriInSchede([percorso], win)) > 0;
 }
 
 // Un file rinominato da Filo resta lo stesso foglio, coi suoi filtri.
