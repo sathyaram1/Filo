@@ -141,7 +141,7 @@ class Giro3InsiemeTest {
     }
 
     @Test
-    fun `cosa trascinata sulla barra, tutte le app dalla riga, e ritorno alla ricerca dall'elenco`() {
+    fun `cosa trascinata sulla barra, tutte le app, e ritorno alla ricerca dall'elenco`() {
         accendi()
         val strada = barra.fetchSemanticsNode().boundsInRoot.center - schermo.onNodeWithText("Messaggi").fetchSemanticsNode().boundsInRoot.center
         schermo.onNodeWithText("Messaggi").performTouchInput {
