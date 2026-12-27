@@ -34,8 +34,11 @@ internal val SEMBRANO: Map<Char, Char> = (
         "ոn օo սu գg զq àa áa âa ãa äa åa èe ée êe ëe ìi íi îi ïi òo óo ôo õo öo øo ùu úu ûu üu ñn çc ýy ßb 0o 1l 3e 4a 5s 7t"
     ).split(' ').associate { it[0] to it[1] }
 
+/** Un'asticella senza puntino, che a occhio è una «i» in «fıneco» e una «l» in «paypaı». */
+internal const val ASTICELLA = 'ı'
+
 /** Le lettere latine che ne sembrano un'altra e non si scompongono in quella più un segno. Sul PC le prende la distanza fra i nomi. */
-internal val LATINE: Map<Char, Char> = "ıi ɩi ɪi ɨi ȷj ɑa ʟl łl ɫl đd ɗd ðd ħh ɦh ŧt ƙk ĸk ɓb ƈc ɠg ɢg ɴn ɲn ŋn ƥp ɵo ʀr ɾr ʂs ʏy ƴy ʋv ʉu ƶz".split(' ').associate { it[0] to it[1] }
+internal val LATINE: Map<Char, Char> = "ɩı ɪı ɨı ȷj ɑa ʟl łl ɫl đd ɗd ðd ħh ɦh ŧt ƙk ĸk ɓb ƈc ɠg ɢg ɴn ɲn ŋn ƥp ɵo ʀr ɾr ʂs ʏy ƴy ʋv ʉu ƶz".split(' ').associate { it[0] to it[1] }
 
 /** Un sito che non porta a sé ma altrove. [parametri]: dove scrive la destinazione, nell'ordine; [leggi]: per chi la scrive in un suo formato. */
 internal class Rimando(host: String, percorso: String, private vararg val parametri: String, private val leggi: ((HttpUrl) -> String?)? = null) {
