@@ -76,9 +76,14 @@ object Mani : Area {
             // Su disco solo quale app e quanti passi: i dettagli li dà la schermata, finché Filo è aperto.
             val quanti = registro.passi.size
             servizi.ambito.launch {
-                nelFilo[registro.id] = servizi.filo.aggiungi(CosaNelFilo.Gruppo("${registro.app.joinToString(", ")}, ${if (quanti == 1) "1 passo" else "$quanti passi"}", quanti, emptyList(), riferimento = registro.id, schermata = SCHERMATA_PASSI, soloQui = true))
+                nelFilo[registro.id] = servizi.filo.aggiungi(CosaNelFilo.Gruppo("${registro.app.joinToString(", ")}, ${if (quanti == 1) "1 passo" else "$quanti passi"}", quanti, emptyList(), riferimento = registro.id, schermata = SCHERMATA_PASSI, soloQui = true)).id
             }
         }
+    }
+
+    internal suspend fun togli(servizi: Servizi, registro: Registro) {
+        nelFilo.remove(registro.id)?.let { servizi.filo.togli(it) }
+        _registri.update { it - registro }
     }
 
     /** L'unico compito che si può far partire adesso: apre [pacchetto], lo legge una volta, e torna a dire cosa ha visto. */
