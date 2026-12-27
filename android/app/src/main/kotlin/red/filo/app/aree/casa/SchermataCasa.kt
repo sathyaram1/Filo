@@ -165,7 +165,9 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
                     val risultati = servizi.aree.risultati
                     if (risultati != null) risultati.Contenuto() else SenzaRicerca(servizi)
                 } else {
-                    CompositionLocalProvider(LocalSfondoScuro provides sfondoScuro) { InCasa(casa, vista, slitta, filo != null, volte) }
+                    CompositionLocalProvider(LocalSfondoScuro provides sfondoScuro) {
+                        InCasa(casa, vista, slitta, filo != null, volte, if (portata) Modifier else Modifier.finoAlPiano(slitta, bordi))
+                    }
                     SopraLaCasa(casa, vista, slitta, portata, volte)
                     if (filo != null && slitta.filoInVista) {
                         Box(Modifier.fillMaxSize().clipToBounds().graphicsLayer { translationY = scostamento(slitta) }) { filo.contenuto(pila.last().argomento) }
