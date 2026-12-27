@@ -62,7 +62,7 @@ module.exports = function registra(on, ctx) {
   on(MSG.DOCUMENTO_MOSTRA, dallaPagina(async (m, s) => {
     const v = await D.voceDi(m.id, s.pri);
     if (!v) return { ok: false };
-    try { require('electron').shell.showItemInFolder(typeof m.percorso === 'string' && m.percorso ? m.percorso : v.percorso); return { ok: true }; } catch (_) { return { ok: false }; }
+    try { require('electron').shell.showItemInFolder((m.copia && D.ultimaCopia(v.id)) || v.percorso); return { ok: true }; } catch (_) { return { ok: false }; }
   }));
   on(MSG.DOCUMENTO_FIRME, dallaPagina(async (m, s) => (Array.isArray(m.firme) ? D.salvaFirme(m.firme, s.pri) : { ok: true, firme: await D.firme(s.pri) })));
   on(MSG.DOCUMENTO_APRI, dallaPagina(async (m, s) => {
