@@ -20,6 +20,7 @@ const IN_PARALLELO = 5;
 // Una foto vera del web sta sotto qualche MB; una creata da un modello può essere più grossa.
 const TETTO_WEB = 6 * 1024 * 1024;
 const TETTO_CREATA = 16 * 1024 * 1024;
+const TETTO_SFONDO = require('./sfondoHome').TETTO_BYTE;
 // Oltre questa larghezza una foto si rimpicciolisce prima di copiarla: in chat non si vede più grande.
 const LARGHEZZA_MAX = 1280;
 if (!globalThis.SN_IMMAGINI_RISPOSTA) require('../../shared/immaginiRisposta.js');
