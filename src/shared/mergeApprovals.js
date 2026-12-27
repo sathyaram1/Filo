@@ -1647,7 +1647,9 @@
       head.appendChild(el('span', 'sn-mac-recent-when', mergedWhenText(r.decidedAtMs || r.createdAtMs, now)));
       li.appendChild(head);
       var blocks = Array.isArray(r.blocks) ? r.blocks : [];
-      if (blocks.length) {
+      if (frasi.length) {
+        li.appendChild(buildFrasi(frasi, r.diffUrl));
+      } else if (blocks.length) {
         li.appendChild(buildBlocchi(blocks, { diffUrl: r.diffUrl }));
       } else {
         li.appendChild(el('p', 'sn-mac-status', 'Nessun dettaglio registrato su cosa era stato segnalato.'));
