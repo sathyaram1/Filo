@@ -129,7 +129,7 @@ const avvisoFinestra = require(join(ROOT, 'src', 'main', 'services', 'avvisoFine
 avvisoFinestra.avvisoNellaFinestra = (t) => { avvisi.push(t); return true; };
 require(join(ROOT, 'src', 'shared', 'numeri.js'));
 require(join(ROOT, 'src', 'shared', 'i18n.js'));
-const impostazione = (cronologiaAppunti) => chrome.storage.local.set({ settings: { cronologiaAppunti } });
+const impostazione = (settings) => chrome.storage.local.set({ settings });
 const copiato = (text, opzioni) => A.aggiungi({ type: 'text', text }, opzioni);
 const testi = async () => (await A.leggi()).map((v) => v.text);
 
