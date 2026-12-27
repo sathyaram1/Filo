@@ -245,7 +245,7 @@ internal class Frasi(private val installate: AppInstallate) {
             ).split(" ").toSet()
 
         const val G = "lunedi|martedi|mercoledi|giovedi|venerdi|sabato|domenica"
-        val GIORNO = Regex("""(?:per )?(?:(oggi|domani|dopodomani|$G)(?: (mattina|mattino|pomeriggio|sera))?|(domattina|stamattina|stasera))\b""")
+        val GIORNO = Regex("""(?:per |di (?=domani))?(?:(oggi|domani|dopodomani|$G)(?: (mattina|mattino|pomeriggio|sera))?|(domattina|stamattina|stasera))\b""")
         val RIPETI = Regex(
             """(?:(?:tutti i|ogni|di) (?:giorni feriali|giorni lavorativi|giorni|giorno|(?:$G)(?:(?:,| e)? (?:$G))*)|(?:tutte le|ogni) (?:mattina|mattine|sera|sere)""" +
                 """|(?:nei )?giorni (?:feriali|lavorativi)|dal (?:$G) al (?:$G)|(?:nel|ogni) (?:weekend|fine settimana))\b""",
