@@ -348,8 +348,9 @@ test('la pagina che chiude la sua finestra ancora nascosta non lascia niente', a
   const prima = (await stato(app)).schede;
   await page.click('#b');
   await expect.poll(async () => (await stato(app)).maiNascoste, { timeout: 5000 }).toBe(1);
-  await expect.poll(async () => (await stato(app)).nascoste, { timeout: 5000 }).toBe(0);
-  await page.waitForTimeout(1500);
+  await inGiudizio(app, 0);
+  await rispondi(app);
+  await page.waitForTimeout(1000);
   expect((await stato(app)).schede).toEqual(prima);
 });
 
