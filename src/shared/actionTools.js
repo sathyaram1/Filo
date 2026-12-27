@@ -482,7 +482,7 @@
     GENERA_IMMAGINE: {
       via: ['web', 'disegna'], risultato: true,
       description: 'un\'immagine nuova, se l\'utente chiede di crearla o vuole vedere una cosa che non può esistere: descrizione con le sue parole, nella sua lingua; proporzioni (16:9, 3:4) se servono. quante: solo se ne chiede più d\'una.',
-      properties: { descrizione: S(), proporzioni: S(), sfondo: SFONDO(), quante: I() }, required: ['descrizione'],
+      properties: { descrizione: S(), proporzioni: S(), sfondo: SFONDO(), ogni: OGNI(), quante: I() }, required: ['descrizione'],
     },
     LEGGI_PAGINA: {
       via: ['web', 'leggi'], risultato: true,
