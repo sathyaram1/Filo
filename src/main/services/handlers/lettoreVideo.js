@@ -30,9 +30,13 @@ module.exports = function register(on, ctx) {
     if (op === 'prepara') return Lettore.prepara(a, { senzaImmagini: msg.senzaImmagini === true });
     if (op === 'avanzamento') return Lettore.stato(a);
     if (op === 'esito') return Lettore.esito(sender.wc, msg);
+    if (op === 'uscita') return Lettore.avanzaUscita(a);
+    if (op === 'gira') return Lettore.gira(a, Number(msg.ruota) || 0);
+    if (op === 'condividi') return Lettore.condividiVideo(a);
     if (op === 'esce') {
       const pezzo = s.pezzoValido(msg.pezzo);
-      return pezzo ? Lettore.esce(a, { pezzo, formato: msg.formato === 'verticale' ? 'verticale' : 'originale', modifiche }) : { ok: false };
+      if (!pezzo) return { ok: false, frase: s.PEZZO_CORTO };
+      return Lettore.esce(a, { pezzo, formato: msg.formato === 'verticale' ? 'verticale' : 'originale', modifiche });
     }
     if (op === 'copia') {
       const vuote = !Object.keys(require('../videoModifiche').pulisci(modifiche)).length;
