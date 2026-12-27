@@ -6,11 +6,15 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { createHash } = require('node:crypto');
 const Disco = require('./scritturaAtomica');
 
 const NOME_FILE = 'profilo-bonus.bin';
 const C = () => globalThis.SN_COMPITI_RICORRENTI;
-const vuoto = () => ({ profilo: {}, versione: 0, risultati: [] });
+const impronta = (v) => createHash('sha256').update(String(v)).digest('base64url').slice(0, 22);
+// `versione` è l'impronta dei dati: gli stessi dati, tolti e rimessi, sono la stessa versione.
+const conVersione = (s) => ({ ...s, versione: impronta(JSON.stringify(s.profilo)) });
+const vuoto = () => conVersione({ profilo: {}, risultati: [] });
 
 // L'unico punto legato a Electron: le prove lo sostituiscono.
 const _dip = {
@@ -31,7 +35,7 @@ function leggi() {
   if (!c || !fs.existsSync(file())) return stato;
   try {
     const s = JSON.parse(c.decifra(fs.readFileSync(file())));
-    stato = { profilo: C().profiloCon({}, s.profilo).profilo, versione: Number(s.versione) || 0, risultati: Array.isArray(s.risultati) ? s.risultati : [] };
+    stato = conVersione({ profilo: C().profiloCon({}, s.profilo).profilo, risultati: Array.isArray(s.risultati) ? s.risultati : [] });
   } catch (_) {
     // Il motivo senza il messaggio: quello di un JSON rotto ripete un pezzo del testo.
     console.warn('[Filo] profilo dei bonus non leggibile');
@@ -49,14 +53,17 @@ function salva(nuovo) {
 // Sincrone di proposito: due modifiche insieme non si pestano.
 const cambia = (fn) => { const s = leggi(); return salva({ ...s, ...fn(s) }); };
 
-// Un dato cambiato scade ogni giudizio dato coi dati di prima.
 function impostaCampi(campi) {
   const s = leggi();
   const { profilo, errori } = C().profiloCon(s.profilo, campi);
-  if (JSON.stringify(profilo) !== JSON.stringify(s.profilo)) salva({ ...s, profilo, versione: s.versione + 1 });
+  if (JSON.stringify(profilo) !== JSON.stringify(s.profilo)) salva(conVersione({ ...s, profilo }));
   return { profilo, errori };
 }
-const certezzaDi = (r, s = leggi()) => C().certezza(r, r.versione === s.versione ? r.verdetti : [], s.profilo);
+// Un giudizio vale finché il dato che lo prova è lo stesso: cambiare il lavoro non tocca quello sui figli, e un dato tolto e
+// rimesso lo riporta. Accanto resta l'impronta del dato, non il dato: uno tolto non sopravvive nei giudizi.
+const conProve = (verdetti, profilo) => verdetti.map((v) => ({ ...v, su: v && profilo[v.campo] ? impronta(profilo[v.campo]) : '' }));
+const validi = (verdetti, profilo) => (Array.isArray(verdetti) ? verdetti : []).filter((v) => v && v.su && profilo[v.campo] && v.su === impronta(profilo[v.campo]));
+const certezzaDi = (r, s = leggi(), oggi = '') => C().certezza(r, validi(r.verdetti, s.profilo), s.profilo, oggi);
 
 function cancella() {
   stato = vuoto();
@@ -64,4 +71,4 @@ function cancella() {
   Disco.togliTemporanei(file()).catch(() => {});
 }
 
-module.exports = { leggi, custodito, cambia, impostaCampi, certezzaDi, cancella, NOME_FILE, _dip, _dimentica: () => { stato = null; } };
+module.exports = { leggi, custodito, cambia, impostaCampi, conProve, certezzaDi, cancella, NOME_FILE, _dip, _dimentica: () => { stato = null; } };
