@@ -169,7 +169,7 @@ internal class Motore(private val qui: DomandeAFilo) {
         corsa.also { it.start() }
     }
 
-    private fun RigaFrase.ferma(come: Fermo) = copy(perche = come.errore, dati = Dati.daTesto(dati).copy(fermo = come, nota = null, fermaDal = attrezzi.adesso()).inTesto())
+    private fun RigaFrase.ferma(come: Fermo) = copy(perche = come.errore, dati = Dati.di(this).copy(fermo = come, nota = null, fermaDal = attrezzi.adesso()).inTesto())
 
     private suspend fun inAttesaDellaRete() = frasi.tutte().first().filter { it.perche == ErroreModello.RETE && apri(it) != null }
 
