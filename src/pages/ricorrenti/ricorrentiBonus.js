@@ -125,6 +125,9 @@
   function comincia(c) {
     const box = p.el('div', 'ric-dati');
     box.append(p.azione(c.stato === 'spento' ? 'Comincia a cercare' : 'Cerca con questi dati', 'Ogni dato è facoltativo: puoi cominciare anche senza', async () => {
+      // Quello che è scritto nella casella fa parte dei dati con cui cercare, anche senza Invio.
+      if (inVolo && !(await inVolo)) return;
+      if (!(await manda())) return;
       const r = await p.fai('comincia');
       if (r && r.ok) { aperta = false; p.disegna(); }
     }, 'sn-btn'));
