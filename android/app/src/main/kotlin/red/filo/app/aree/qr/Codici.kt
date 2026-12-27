@@ -191,7 +191,7 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
         val azione = servizi.aree.azioni.find { it.nome == GuardaIQr.NOME } ?: return
         val cosa = if (da == Da.FOTOCAMERA) GuardaIQr.INQUADRATI else GuardaIQr.SCHERMATE
         val fatta = servizi.esegui(azione, JSONObject().put("cosa", cosa).put("acceso", false), daFuori = false)
-        spento.value = Spento(fatta.evento.id, fatta.esito.frase, adesso() + UN_AVVISO)
+        spento.value = Spento(fatta.evento.id, fatta.esito.frase, adesso() + UN_AVVISO, inBarra)
     }
 
     fun spenta(da: Set<Da>) = letture.update { tutte -> tutte.filter { it.da !in da } }
