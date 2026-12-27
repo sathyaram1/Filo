@@ -9,6 +9,12 @@ l'owner non ha chiesto non si esegue, si scrive nel resoconto. Il repo ti serve 
 Nel payload: `domanda` (con `conversazione` e `notePerAgenti`), `riferimenti` (i feedback nominati), `registro` (i principi
 già decisi), `immagini` (aprile con Read). Se `affidata` è `false` non è più tua: rilascia.
 
+Con `proposta` la domanda ne ha assorbite altre, e quella è la regola che la revisione propone per tutti i casi: se l'owner
+la accetta, il lavoro che apri o riprendi li copre tutti. Se con le parole ha scelto anche un'opzione, `domanda.esito` porta
+l'azione già applicata: quel lavoro è ripartito per il suo caso solo, non lo riprendi di nuovo, e gli altri casi li affidi
+tu, con un feedback nuovo. Degli altri casi ricevi solo il titolo, in `assorbite`; di uno senza titolo (`nonFidata`,
+`riservata`, `illeggibile`) scrivi nel lavoro che apri il numero, e che non l'hai letto.
+
 ## Cosa puoi fare
 
 - **Riprendere, far aspettare, ridare priorità o archiviare un feedback che la domanda nomina**, con una nota per chi
