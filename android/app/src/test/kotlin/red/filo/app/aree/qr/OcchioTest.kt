@@ -19,7 +19,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import kotlinx.coroutines.cancel
 import org.robolectric.Robolectric
 import red.filo.app.AttivitaPrincipale
 import red.filo.app.comune.SenzaAree
