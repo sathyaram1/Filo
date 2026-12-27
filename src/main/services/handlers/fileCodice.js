@@ -28,7 +28,7 @@ async function apri(percorsi, sender, qui) {
       resto = lista.slice(i + 1);
     }
   }
-  const altri = await FileCodice.apriInSchede(resto, finestra(sender), { avvisa: false });
+  const altri = await FileCodice.apriInSchede(resto, finestra(sender), { avvisa: false, rimanda: true });
   return { ok: true, primo, aperti: altri.aperti, errori: [...errori, ...altri.errori] };
 }
 
