@@ -160,6 +160,7 @@ private fun Array<String?>?.pieni(): List<String> = this?.mapNotNull { it?.trim(
 
 private fun String.comeNumero(): String? = trim().takeIf { Regex("\\+?[0-9 ()./-]{2,30}").matches(it) }
 
+private val UN_INDIRIZZO = Regex("[^\\s@,;?&]+@[^\\s@,;?&]+")
 private const val SATISPAY = "com.satispay.customer"
 private const val APP_IO = "it.pagopa.io.app"
 private const val PAYPAL = "com.paypal.android.p2pmobile"
