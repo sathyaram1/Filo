@@ -14,7 +14,7 @@ const SHOTS = join(dirname(fileURLToPath(import.meta.url)), '.shots');
 mkdirSync(SHOTS, { recursive: true });
 
 const tokensSalvati = (app) => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).themeTokens || {});
-const sfondoDellaHome = (page) => page.evaluate(() => getComputedStyle(document.documentElement).backgroundImage);
+const sfondoDellaHome = (page) => page.evaluate(() => getComputedStyle(document.documentElement, '::before').backgroundImage);
 const setTokens = (shell, tokens) =>
   shell.evaluate((t) => window.filoShell.message({ type: 'update_settings', settings: { themeTokens: t } }), tokens);
 
