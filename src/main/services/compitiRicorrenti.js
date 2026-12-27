@@ -553,7 +553,7 @@ async function spesa() {
   const passo = async (riservata) => { try { return (await _dip.stima(undefined, { riservata })) || 0; } catch (_) { return 0; } };
   const passi = { utente: await passo(false), [C().BONUS]: await passo(true) };
   return {
-    una: (usd) => (usd > 0 ? S.quanto(con(usd)) : '—'),
+    una: (usd) => (usd > 0 ? S.quanto(usd) : '—'),
     // Il costo al mese di ogni cadenza: la media di quel compito, o la stima dal listino; un trattino se il prezzo non si sa.
     cadenze: (c) => {
       const usd = C().costoGiro(c, passi[c.tipo] ? passi[c.tipo] + ricerche / C().PASSI : 0);
