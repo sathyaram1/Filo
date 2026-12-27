@@ -28,6 +28,7 @@ module.exports = function register(on, ctx) {
     dopoRinomina: (da, a) => {
       try { DL().rinominato(da, a); } catch (_) {}
       require('../fogli').spostato(da, a).catch(() => {});
+      require('../documentiAperti').rinominato(da, a).catch(() => {});
     },
   });
 
