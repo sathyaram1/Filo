@@ -28,7 +28,9 @@ import red.filo.app.comune.contratti.CosaTrascinabile
 import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.StatoArgomento
 import red.filo.app.comune.contratti.VoceDiMenu
+import red.filo.app.comune.contratti.chi
 
 /** L'icona di un'app inventata: tonda e piena, come quasi tutte. */
 private class IconaFinta(private val colore: Color) : Painter() {
