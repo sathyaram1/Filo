@@ -29,7 +29,7 @@ interface Argomenti {
     suspend fun perIlModello(domande: List<Messaggio.DellUtente>): List<Preparata>
 
     /** I token che il modello legge se quell'argomento parte: solo le pagine scelte. Zero se non si legge, o si sta ancora copiando. */
-    suspend fun peso(allegato: Allegato): Long
+    suspend fun peso(allegato: Allegato): Token
 }
 
 private val NESSUNA_COPIA = MutableStateFlow(0)
