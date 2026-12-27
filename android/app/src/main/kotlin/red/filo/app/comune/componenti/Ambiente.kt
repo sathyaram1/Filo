@@ -98,7 +98,7 @@ val LocalAmbiente = staticCompositionLocalOf<Ambiente> { error("Fuori da Ambient
 fun AmbienteFilo(bozza: Bozza, sfondo: Color? = Tema.sfondo, contenuto: @Composable () -> Unit) {
     val ambiente = remember(bozza) { Ambiente(bozza) }
     CompositionLocalProvider(LocalAmbiente provides ambiente) {
-        Box(Modifier.fillMaxSize().background(Tema.sfondo)) {
+        Box(Modifier.fillMaxSize().background(sfondo ?: Color.Transparent)) {
             contenuto()
             ambiente.menu?.let { aperto ->
                 BackHandler(onBack = ambiente::chiudiMenu)
