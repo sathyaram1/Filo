@@ -132,13 +132,17 @@ async function tieniVista(id, vista, ambito) {
 
 const ambitoDi = (win) => require('./downloads').scopeOfWindow(win);
 
-// Apre i fogli nel lettore, una scheda ciascuno (quella già aperta sullo stesso file torna davanti). Chi chiama ha già
-// deciso che li ha scelti l'utente. → quanti ne ha aperti.
-async function apriInSchede(percorsi, win, { sfondo = false } = {}) {
+// Apre i fogli dove dice `doveVa`, una scheda ciascuno (quella già aperta sullo stesso file torna davanti). Chi chiama ha
+// già deciso che li ha scelti l'utente. `avvisa`: se un CSV non si apre come testo lo dice Filo. → quanti ne ha aperti.
+async function apriInSchede(percorsi, win, { sfondo = false, avvisa = false } = {}) {
   let aperti = 0;
   const tabs = win && !win.isDestroyed() && win._filoTabs;
   if (!tabs) return 0;
   for (const p of (Array.isArray(percorsi) ? percorsi : []).slice(0, 50)) {
+    if (await doveVa(p) === 'testo') {
+      aperti += (await require('./fileCodice').apriInSchede([p], win, { avvisa })).aperti.length;
+      continue;
+    }
     const v = await registra(p, ambitoDi(win));
     const url = urlDi(v.id);
     // Ogni foglio ha la sua scheda: senza allowDuplicate il secondo prenderebbe il posto del primo, come per le altre pagine di Filo.
