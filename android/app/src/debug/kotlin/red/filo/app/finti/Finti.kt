@@ -37,6 +37,7 @@ import red.filo.app.comune.contratti.Proposta
 import red.filo.app.comune.contratti.Richiesta
 import red.filo.app.comune.contratti.SottoIlMessaggio
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.contratti.Token
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.nomeBreve
 
