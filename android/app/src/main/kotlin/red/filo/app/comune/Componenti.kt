@@ -6,7 +6,8 @@ import android.content.pm.PackageManager
 
 /**
  * I pezzi che Android vede dal manifesto: il tasto casa, l'ascolto, il menu «Condividi». Nel manifesto sono spenti, così
- * Filo non compare dove ancora non sa fare niente: li accende la loro area.
+ * Filo non compare dove ancora non sa fare niente. Quelli con un permesso li accende chi lo chiede ([componente]), gli
+ * altri la loro area.
  */
 interface Componenti {
     fun acceso(componente: Componente): Boolean
