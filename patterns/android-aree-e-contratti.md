@@ -116,7 +116,10 @@ Le cose che non si vedono dal codice:
   non ha scritto l'utente (condiviso, incollato, trascinato) è un allegato, mai nel testo: è
   così che Filo sa di doversene fidare meno.
 - **Ciò che era nella barra e si scrive in un file passa da `senzaLeChiavi()`** (un testo solo
-  da `senzaChiavi`): la chiave di Anthropic può esserci stata incollata per sbaglio.
+  da `senzaChiavi`): una chiave, di qualunque servizio, può esserci stata incollata per sbaglio.
+- **Tre conti si fanno in un posto solo**: cosa è una chiave (`comune/contratti/Chiavi.kt`), quanti
+  token pesa un testo (`Token.kt`: `diSolito` per il costo, `alMassimo` dove un conto sotto il
+  vero farebbe rifiutare o sforare il tetto), la busta di ciò che hanno scritto altri (`comune/Busta.kt`).
 - **Chi disegna il filo passa `sotto = stati[evento.id]`** (da `servizi.aree.domande.stati`) a
   `MessaggioDelFilo`: ci stanno «parte appena c'è rete», il sì e il no, «Ferma». Senza, una
   conferma non si può dare. La sua schermata si chiama `Navigazione.FILO`, e l'argomento è
