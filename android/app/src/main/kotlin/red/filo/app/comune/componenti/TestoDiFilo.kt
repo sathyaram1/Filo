@@ -132,7 +132,7 @@ internal fun FrasiDiFilo(testo: String, modifier: Modifier = Modifier, stile: Te
  * Dove porta un link di cui non ci si fida: il sito da solo sul comando, e sopra l'indirizzo intero. Si apre ciò che si è letto,
  * già riscritto come lo capisce chi apre: una chiocciola, una barra rovescia o un carattere invisibile non nascondono il sito.
  */
-private fun primaDiAprire(indirizzo: String, apri: (String) -> Unit): Menu {
+internal fun primaDiAprire(indirizzo: String, apri: (String) -> Unit): Menu {
     val sito = indirizzo.toHttpUrlOrNull()
     val vero = sito?.toString() ?: Uri.encode(indirizzo, "@:/?#&=%,;+!$'()*[]")
     val comando = if (sito != null) "Apri ${sito.host}" else "Prepara la mail".takeIf { indirizzo.startsWith("mailto:", ignoreCase = true) }
