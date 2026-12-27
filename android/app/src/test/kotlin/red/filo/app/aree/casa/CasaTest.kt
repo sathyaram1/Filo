@@ -89,7 +89,9 @@ class CasaTest {
     private fun nonSiVede(testo: String) = schermo.waitUntil("$testo non si vede più", 5_000) { !schermo.onNodeWithText(testo).isDisplayed() }
     private fun premiALungo(testo: String) = schermo.onNodeWithText(testo).performTouchInput { longClick() }
     private fun indietro() = schermo.runOnUiThread { schermo.activity.onBackPressedDispatcher.onBackPressed() }
-    private fun dove(testo: String) = schermo.onNodeWithText(testo).fetchSemanticsNode().positionInRoot
+
+    /** Anche di ciò che si sta ancora muovendo, che chi legge lo schermo non trova. */
+    private fun dove(testo: String) = schermo.onNodeWithText(testo, useUnmergedTree = true).fetchSemanticsNode().positionInRoot
     private fun cheSiVede() = servizi.navigazione.pila.value.last().schermata
     private val inOrdine get() = comuni.map { it.nome }.sortedBy { dove(it).x }
     private val barra get() = schermo.onNode(hasSetTextAction())
