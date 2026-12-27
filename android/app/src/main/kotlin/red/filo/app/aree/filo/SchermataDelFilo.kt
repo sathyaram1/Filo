@@ -277,10 +277,15 @@ private fun Elenco(servizi: Servizi, stato: StatoDelFilo, lettura: Lettura, voci
                 Modifier
                     .drawBehind { if (voce.id == arrivo && velo.value > 0f) drawRect(accento, alpha = velo.value) }
                     .onSizeChanged {
-                        // Aperta dal fondo dello schermo si aprirebbe sotto la barra: si alza quel tanto che la fa vedere.
+                        // Aperta dal fondo dello schermo si aprirebbe sotto la barra: si alza quel tanto che la fa vedere. Solo se
+                        // l'ha aperta il dito: un gruppo che si riempie mentre si legge non sposta niente.
                         val siApre = voce.evento?.cosa.let { cosa -> cosa is CosaNelFilo.Gruppo || cosa is CosaNelFilo.Azione }
-                        if (siApre && alta in 1 until it.height) ambito.launch { lista.mostra(voce.id, minOf(it.height, alta + scoperta)) }
-                        alta = it.height
+                        if (siApre && prima.evento == voce.evento && prima.alta in 1 until it.height && !lista.isScrollInProgress) {
+                            val fino = minOf(it.height, prima.alta + scoperta)
+                            ambito.launch { lista.mostra(voce.id, fino) }
+                        }
+                        prima.alta = it.height
+                        prima.evento = voce.evento
                     },
             ) { VoceDelFilo(voce, oggi, stato, servizi.aree.azioni, attese[voce.id], voce.id == arrivo) }
         }
