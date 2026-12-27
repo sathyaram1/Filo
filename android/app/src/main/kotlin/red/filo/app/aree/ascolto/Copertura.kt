@@ -102,7 +102,7 @@ class Copertura(regole: JSONObject) {
         val account = letti.any { it.parlaDiAccount }
         letti.forEach { it.copri(annunciato, nominato, account) }
         // Una password può essere una parola qualunque: se in tutta la notifica non si è trovato niente da coprire, si copre il testo.
-        if (campi.none { it?.trovato == true }) letti.forEach { if (password.containsMatchIn(it.piatto)) it.intero = true }
+        if (campi.none { it?.trovato == true }) letti.forEach { if (password.containsMatchIn(it.piatto) || refuso(it.piatto, passwordDaRefuso)) it.intero = true }
         val fatti = campi.map { it?.fatto() ?: Coperto(null) }
         return fatti.take(testi.size) to fatti.drop(testi.size)
     }
