@@ -60,11 +60,13 @@ internal class Gesto(private val soglie: Soglie = Soglie()) {
         val scarto = sqrt(finestre.sumOf { it.scarto * it.scarto } / QUANTE)
         posa = f
         val muoveva = mosso
-        val conDecisione = deciso
+        // Preso dal tavolo e portato davanti agli occhi: si gira tanto, ma è chi vuole guardare lo schermo.
+        val conDecisione = deciso && !posato
         mosso = false
         deciso = false
+        posato = scarto <= soglie.tavolo
         val inclinato = Math.toDegrees(acos((f.z / lungo(f)).coerceIn(-1.0, 1.0)))
-        return muoveva && scarto > soglie.tavolo && inclinato < A_TESTA_IN_GIU && f.y > CAPOVOLTO && (inclinato !in soglie.lettura || conDecisione)
+        return muoveva && !posato && inclinato < A_TESTA_IN_GIU && f.y > CAPOVOLTO && (inclinato !in soglie.lettura || conDecisione)
     }
 
     private fun finestra(c: List<DoubleArray>): Finestra {
