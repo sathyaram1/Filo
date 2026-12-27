@@ -43,7 +43,7 @@ private fun primePagine(pdf: DocumentoPdf): List<Pair<Map<String, Any>, Map<Stri
         val risorse = pdf.voci(nodo["Resources"]) ?: sopra
         val figli = pdf.leggi(nodo["Kids"]) as? List<*>
         if (figli == null) { trovate += nodo to risorse; return }
-        for (figlio in figli) pdf.voci(figlio)?.let { entra(it, risorse, profondo + 1) }
+        for (figlio in figli) { pdf.freno.passo(); pdf.voci(figlio)?.let { entra(it, risorse, profondo + 1) } }
     }
     pdf.voci(pdf.catalogo["Pages"])?.let { entra(it, emptyMap(), 0) }
     return trovate
