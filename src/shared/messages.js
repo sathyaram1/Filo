@@ -608,7 +608,7 @@
     // Il lettore dei file video (#3491): il video è quello della scheda che chiede, il messaggio non ne porta l'indirizzo.
     LETTORE_VIDEO: 'lettore_video',                 // { op, … } → { ok, … } (handlers/lettoreVideo.js)
     LETTORE_VIDEO_COMANDO: 'lettore_video_comando', // main → la scheda del video: { id, comando }; risponde con op «esito»
-    LETTORE_VIDEO_VAI: 'lettore_video_vai',         // solo pagine di Filo: { t } → il video della finestra ci va
+    LETTORE_VIDEO_VAI: 'lettore_video_vai',         // solo pagine di Filo: { t } → il video della finestra ci va; senza t → { ok, durata } del video davanti
     LETTORE_VIDEO_APRI: 'lettore_video_apri',       // { url, t } dal tasto destro su un video di una pagina → { ok }
     LETTORE_VIDEO_APRI_FILE: 'lettore_video_apri_file', // solo pagine di Filo: { percorsi } lasciati sulla home → { ok }
     SFONDO_HOME_IMPOSTA:'sfondo_home_imposta',     // solo pagine di Filo (#2649): { dataUrl } o { voce } (un'immagine che Filo mostra già: src e chi è) → { ok, rif } | { ok, superata } | { ok: false, frase }
