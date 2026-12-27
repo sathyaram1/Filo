@@ -303,6 +303,14 @@ const scopeDi = (a) => downloads().scopeOfWindow(a.win);
 
 function segnaUscita(a, id) { a.uscite.push(id); if (a.uscite.length > 50) a.uscite.shift(); }
 
+// A che punto è il salvataggio partito da qui: la riga della home col video davanti non si vede, e lo scrive il lettore.
+function avanzaUscita(a) {
+  const r = a.inUscita ? downloads().list(scopeDi(a)).find((x) => x.id === a.inUscita) : null;
+  if (!r || r.state !== 'progressing') return { ok: false };
+  const quota = r.totalBytes > 0 && !/%/.test(r.nota) ? Math.min(99, Math.floor((r.receivedBytes / r.totalBytes) * 100)) : 0;
+  return { ok: true, nota: `${r.nota || 'Salvo'}${quota ? ` · ${quota}%` : ''}` };
+}
+
 async function esce(a, { pezzo = null, formato = 'originale', modifiche = {}, intero = false }) {
   if (!taglia()) return { ok: false, frase: 'Questa versione di Filo non taglia i video.' };
   const T = require('./clipVideo').tempo;
