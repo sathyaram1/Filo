@@ -183,8 +183,8 @@ internal class Indice(private val servizi: Servizi, private val adesso: () -> Lo
             adessoCe = ora
             _quanti.value = miei.size
             miei.forEach { if (prima?.perChiave?.containsKey(it.chiave) != true) vocabolario.impara(it.paroleNome) }
-            val restano = ora.daLeggere.mapTo(HashSet()) { it.id }
-            // Senza permesso l'elenco è vuoto e i testi se ne vanno: ciò che Filo non può più vedere non lo tiene.
+            val restano = ora.daLeggere.filter(::siVede).mapTo(HashSet()) { it.id }
+            // Senza permesso l'elenco è vuoto e i testi se ne vanno: ciò che Filo non può più vedere, o mostrare, non lo tiene.
             scorda(aperti.keys.filter { it !in restano })
             val vedeAltro = prima == null || prima.vista != vista
             if (vedeAltro || prima.tutti.any { it.chiave !in ora.perChiave }) cambiato()
