@@ -112,8 +112,8 @@ private fun SchermataInCima(servizi: Servizi) {
 }
 
 @Composable
-private fun SchermataIniziale() {
-    Box(Modifier.fillMaxSize().background(Tema.sfondo), contentAlignment = Alignment.Center) {
+private fun SchermataIniziale(alPremutoLungo: () -> Unit) {
+    Box(Modifier.fillMaxSize().background(Tema.sfondo).pointerInput(Unit) { detectTapGestures(onLongPress = { alPremutoLungo() }) }, contentAlignment = Alignment.Center) {
         BasicText(stringResource(R.string.nome_app), style = Tema.testo.copy(fontSize = 40.sp))
     }
 }
