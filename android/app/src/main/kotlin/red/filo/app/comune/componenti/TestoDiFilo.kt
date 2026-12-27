@@ -79,7 +79,7 @@ internal fun FrasiDiFilo(testo: String, modifier: Modifier = Modifier, stile: Te
     val pagine = LocalUriHandler.current
     var posato by remember { mutableStateOf<TextLayoutResult?>(null) }
     var dove by remember { mutableStateOf(Rect.Zero) }
-    fun posto(tocco: Tocco) = (posato?.righe(tocco)?.firstOrNull() ?: Rect.Zero).translate(dove.topLeft)
+    fun posto(tocco: Tocco) = (posato?.righe(tocco.da until tocco.a)?.firstOrNull() ?: Rect.Zero).translate(dove.topLeft)
     fun apri(tocco: Tocco) = when (tocco) {
         // Senza un'app che apra quell'indirizzo Android risponde con un errore: il testo resta lì, da copiare.
         is Tocco.Link -> { runCatching { pagine.openUri(tocco.indirizzo) }; Unit }
