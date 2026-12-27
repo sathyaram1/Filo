@@ -318,8 +318,8 @@
     if (NAZIONALI.some((d) => h === d || h.endsWith(`.${d}`))) return true;
     const p = h.split('.');
     if (p[p.length - 1] !== 'it') return false;
-    // «comune.nome.mi.it»: i domini con la sigla della provincia sono riservati agli enti.
-    if (p.length >= 4 && SIGLE.has(p[p.length - 2]) && p.slice(0, -2).some((x) => /^(comune|provincia|unione|cittametropolitana)$/.test(x))) return true;
+    // «comune.nome.mi.it», «comune.fi.it»: i domini con la sigla della provincia sono riservati agli enti.
+    if (p.length >= 3 && SIGLE.has(p[p.length - 2]) && p.slice(0, -2).some((x) => /^(comune|provincia|unione|cittametropolitana)$/.test(x))) return true;
     // «comune.nome.it» lo può registrare chiunque: vale solo per il comune che l'utente ha detto.
     const mio = slug(profilo && profilo.comune);
     return !!mio && p.length >= 3 && p[p.length - 3] === 'comune' && slug(p[p.length - 2]) === mio;
