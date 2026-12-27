@@ -33,6 +33,8 @@ class Arrivata(
     val suonata: Boolean? = null,
     /** È l'app degli SMS del telefono: gli elenchi non possono conoscerle tutte. */
     val sms: Boolean = false,
+    /** L'app dice che è sempre la stessa cosa che va avanti: una barra, la musica, o un cambio che non deve suonare di nuovo. */
+    val siAggiorna: Boolean = false,
 ) {
     /** [da] nullo: l'ha scritto l'utente. */
     class Messaggio(val quando: Long, val da: String?, val testo: String?)
