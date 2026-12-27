@@ -58,7 +58,7 @@ class AzioniTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private var adesso = 0L
     private val servizi = ServiziFinti(app, listOf(AzioniAllOra { adesso }))
-    private val permessi = servizi.permessi as PermessiFinti
+    private val permessi = servizi.permessi
     private val fuso = TimeZone.getDefault()
 
     @Before
