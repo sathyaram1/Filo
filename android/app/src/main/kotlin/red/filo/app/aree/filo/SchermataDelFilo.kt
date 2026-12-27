@@ -124,7 +124,7 @@ internal class Lettura(ancora: Long?, salto: Long?) {
         val nuovi = eventi.filter { it.id > prima }
         val domanda = nuovi.lastOrNull { it.cosa is CosaNelFilo.Domanda }
         if (domanda != null) vaiAdAdesso(eventi, domanda.id)
-        else if (nuovi.isNotEmpty() && segue && inFondo && !aspettaRisposta(eventi, prima)) daTenere = nuovi.first().id
+        else if (nuovi.isNotEmpty() && segue && inFondo && !aspettaRisposta(eventi, prima)) daTenere = if (prima == 0L) puntoDiAdesso(eventi) else nuovi.first().id
         if (completate.isNotEmpty() && lontano) arrivata = true
     }
 
