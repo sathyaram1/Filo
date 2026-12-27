@@ -33,7 +33,8 @@ import red.filo.app.finti.ServiziFinti
 @Config(application = SenzaAree::class)
 class SchermateTest {
     /** La galleria del telefono. [aperte]: quali immagini qualcuno ha guardato. */
-    private class Galleria(private val vuota: File) : ContentProvider() {
+    class Galleria : ContentProvider() {
+        private val vuota = File.createTempFile("vuota", ".png")
         val aperte = CopyOnWriteArrayList<Long>()
         private val righe = CopyOnWriteArrayList<Array<Any>>()
 
