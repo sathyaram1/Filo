@@ -248,7 +248,7 @@ test('un adattatore Bluetooth staccato non lascia il suo posto vuoto, e riattacc
 // #2781.3 — ieri l'utente ha messo le Impostazioni nell'ultimo posto prima del «+». Su un computer fisso le voci che il
 // computer non dice fanno scalare solo le app che le seguono fino al primo vuoto: le Impostazioni restano in fondo, anche
 // staccando e riattaccando l'adattatore Bluetooth.
-const IMPOSTAZIONI_IN_FONDO = { ...SALVATA_IERI, griglia: SALVATA_IERI.griglia.map((id, i) => (i === 5 ? null : i === 19 ? 'impostazioni' : id)) };
+const IMPOSTAZIONI_IN_FONDO = { ...SALVATA_IERI, griglia: SALVATA_IERI.griglia.map((id, i) => (i === 6 ? null : i === 19 ? 'impostazioni' : id)) };
 test('su un computer fisso un\'app messa nell\'ultimo posto ci resta, per la home e per Filo, anche col Bluetooth che va e viene', async ({ app }) => {
   test.setTimeout(90_000);
   await app.evaluate(async (_, { l, salvata }) => {
