@@ -10,7 +10,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import red.filo.app.comune.contratti.CHIAVE_NEL_TESTO
+import red.filo.app.comune.contratti.CHIAVE_DI_ANTHROPIC
 import red.filo.app.comune.contratti.Impostazioni
 
 /** Chi chiude un segreto in modo che lo riapra solo questo telefono. Nelle prove ce n'è una finta: Robolectric non ha il deposito. */
