@@ -58,8 +58,8 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import red.filo.app.comune.Bozza
-import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.chi
 import red.filo.app.comune.contratti.nomeBreve
 
 const val SCRIVI_A_FILO = "Scrivi a Filo"
