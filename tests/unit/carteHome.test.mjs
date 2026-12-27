@@ -668,7 +668,7 @@ test('con una voce assente i posti si contano su quelli che si vedono, e la voce
   assert.deepEqual(tornate.slice(8, 13), ['ora', 'rete', 'bluetooth', 'volume', 'batteria']);
   assert.equal(tornate[C.CELLE - 1], 'cerca');
   // Prima e dopo sono i vicini che si vedono.
-  assert.equal(C.vista(C.applica(fisso, { tipo: 'sposta', carta: 'volume', verso: 'prima' }).layout)[8], 'volume');
+  assert.equal(C.vista(C.applica(fisso, { tipo: 'sposta', carta: 'volume', verso: 'prima' }).layout)[9], 'volume');
   // Una voce che il computer non dice non si sposta: non c'è niente da mostrare.
   assert.match(C.applica(fisso, { tipo: 'sposta', carta: 'bluetooth', cella: 0 }).errore, /non la dice/);
   // Una carta tolta lasciata in un posto ci va, contato sullo schermo.
