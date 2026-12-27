@@ -13,7 +13,7 @@ const lettore = (app) => aspettaFinestra(app, (w) => /^filo:\/\/foglio\//.test(w
 test('r7 riaprendo un elenco lungo il filtro scritto a parole è ancora lì', async ({ app }) => {
   test.setTimeout(180000);
   const file = join(cartellaInCasa('filo-foglio-'), 'movimenti.csv');
-  const righe = Array.from({ length: 50000 }, (_, i) => `${i % 5 ? 'Pagamento carta in negozio' : 'Bonifico in entrata cliente'} ${100000 + i};${i % 90},50`);
+  const righe = Array.from({ length: 90000 }, (_, i) => `${i % 2 ? 'Pagamento carta in negozio' : 'Bonifico in entrata cliente'} ${100000 + i};${i % 90},50`);
   writeFileSync(file, `Descrizione;Importo\n${righe.join('\n')}\n`);
   await home(app);
   await apriCon(app, file);
