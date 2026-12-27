@@ -40,7 +40,8 @@ class Copertura(regole: JSONObject) {
     private val nominati = codici.testi("password") + codici.testi("segreti")
     private val segreti = uno(nominati)
     private val annunci = uno(nominati + codici.testi("altri"))
-    private val daRefuso = nominati.filter { it.length > 5 && it.all(Char::isLetter) }
+    private val daRefuso = lunghe(nominati)
+    private val passwordDaRefuso = lunghe(codici.testi("password"))
     private val nonCodice = codici.testi("nonSonoIlCodice")
     private val sigle = codici.testi("sigleInnocue").toSet()
     private val unita = Regex("(?<![\\d.,])\\d+(?:[.,]\\d+)*+\\s?${uno(codici.testi("unita")).pattern}", RegexOption.IGNORE_CASE)
