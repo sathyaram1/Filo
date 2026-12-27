@@ -254,7 +254,9 @@
       salva = null;
       try { opts.conserva(storia); } catch (_) {}
     }
-    function cambiato() { mostra(); if (attiva === api) annuncia(); }
+    function cambiato() { mostra(); segnaAttesa(); if (attiva === api) annuncia(); }
+    // Le frecce della tastiera spostano un segno e lo posano dopo una pausa: chi legge lo stato lo vuole già posato.
+    const posato = () => { if (piano) piano.posaSpinta(); return corrente(); };
     function metti(s, nomePasso = '') {
       prova = null;
       anteprima = null;
