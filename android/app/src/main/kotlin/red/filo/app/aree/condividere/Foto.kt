@@ -12,17 +12,22 @@ import java.io.File
 import java.io.IOException
 import red.filo.app.comune.contratti.LimitiDelModello
 
+/** [pezzi]: vedi [strisce]. */
+internal data class FotoPronta(val senzaPosizione: Boolean, val pezzi: Int)
+
 /**
  * Riscrive la foto [da] in [a]: dritta, alla misura che il modello guarda, e senza niente di ciò che non si vede (dove,
- * quando, con che telefono). Sempre JPEG. → se diceva dov'era stata fatta. Lancia se non si apre.
+ * quando, con che telefono). Sempre JPEG. Lancia se non si apre.
  */
-internal fun preparaFoto(da: File, a: File, limiti: LimitiDelModello): Boolean {
+internal fun preparaFoto(da: File, a: File, limiti: LimitiDelModello): FotoPronta {
     val dati = runCatching { ExifInterface(da.path) }.getOrNull()
-    val foto = if (Build.VERSION.SDK_INT >= 28) aperta(da, limiti) else apertaDaVecchiAndroid(da, dati, limiti)
-    val piena = foto.senzaTrasparenza()
-    a.outputStream().use { if (!piena.compress(Bitmap.CompressFormat.JPEG, 90, it)) throw IOException("foto non scritta") }
-    piena.recycle()
-    return dati?.getLatLong(FloatArray(2)) == true
+    val pezzi = UNA_ALLA_VOLTA.withPermitBlocking {
+        val foto = if (Build.VERSION.SDK_INT >= 28) aperta(da, limiti) else apertaDaVecchiAndroid(da, dati, limiti)
+        val piena = foto.senzaTrasparenza()
+        a.outputStream().use { if (!piena.compress(Bitmap.CompressFormat.JPEG, 90, it)) throw IOException("foto non scritta") }
+        strisce(piena.width, piena.height, limiti).size.also { piena.recycle() }
+    }
+    return FotoPronta(dati?.getLatLong(FloatArray(2)) == true, pezzi)
 }
 
 @androidx.annotation.RequiresApi(28)
