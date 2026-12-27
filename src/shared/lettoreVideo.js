@@ -190,6 +190,7 @@
     if (da !== null) out.da = da;
     if (a !== null) out.a = a;
     if (cosa === 'velocita') {
+      const VELOCITA = velocita();
       const v = num(String(c.valore ?? '').replace(',', '.').replace(/[x×]/gi, ''), VELOCITA[0], VELOCITA[VELOCITA.length - 1]);
       if (v === null) return { ok: false, frase: `La velocità va da ${VELOCITA[0]} a ${VELOCITA[VELOCITA.length - 1]}.` };
       out.valore = v;
