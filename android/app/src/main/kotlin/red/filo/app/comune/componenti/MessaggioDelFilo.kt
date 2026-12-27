@@ -82,15 +82,7 @@ fun MessaggioDelFilo(
     ) {
         when (cosa) {
             is CosaNelFilo.Domanda -> {
-                cosa.allegati.forEach {
-                    BasicText(
-                        it.nomeBreve,
-                        style = Tema.testoTenue.copy(textAlign = TextAlign.End),
-                        maxLines = if (aperto) Int.MAX_VALUE else 1,
-                        overflow = TextOverflow.Ellipsis,
-                        onTextLayout = { posato -> if (posato.hasVisualOverflow) tagliato = true },
-                    )
-                }
+                ArgomentiNelFilo(cosa)
                 if (cosa.testo.isNotBlank()) BasicText(cosa.testo, style = Tema.testo.copy(fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End))
             }
             is CosaNelFilo.Risposta -> {
