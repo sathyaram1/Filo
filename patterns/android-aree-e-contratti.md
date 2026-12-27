@@ -94,7 +94,8 @@ Le cose che non si vedono dal codice:
   quattro.
 - **Il filo e «Tutte le app» sono lati della casa**: seguono il dito, quindi li disegna lei.
   Si aprono per nome come le altre schermate. Il filo lo riempie la sua area, con una
-  schermata che si chiama `Navigazione.FILO`.
+  schermata che si chiama `Navigazione.FILO`. Una parola scritta nella barra lo copre coi
+  risultati; tolta, il filo è dov'era. Chiederlo per nome mette da parte ciò che si scriveva.
 - **Dopo una domanda il filo lo apre chi l'ha mandata**: chi porta `domande` non naviga.
 - **Una schermata che lascia vedere lo sfondo** lo dice con `sfondoDelTelefono`: i colori
   del testo li sceglie la chiarezza della foto, non il tema.
