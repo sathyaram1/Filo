@@ -84,4 +84,22 @@ class IlFiloNellaRicercaTest {
         assertFalse("tolta dal filo non si trova", siVede("il preventivo"))
         assertFalse("e la ricerca non ne tiene una copia", runBlocking { servizi.ricerca.leggi() }.any { "voce" in "$it" })
     }
+
+    @Test
+    fun `una nota trovata si copia, le notifiche che restano sul telefono no`() {
+        runBlocking {
+            servizi.filo.aggiungi(CosaNelFilo.Nota("la gita della scuola"))
+            servizi.filo.aggiungi(CosaNelFilo.Gruppo("64 notifiche, fra cui Scuola", 64, emptyList(), "2026-12-22", schermata = "elenco", soloQui = true))
+        }
+        barra.performClick()
+        barra.performTextInput("scuola")
+        for ((riga, siCopia) in listOf("la gita" to true, "64 notifiche" to false)) {
+            aspetta(riga) { siVede(riga) }
+            schermo.onNode(hasText(riga, substring = true)).performTouchInput { longClick() }
+            aspetta("il menu") { siVede("Non mostrarlo più") }
+            for (voce in listOf("Copia", "Condividi")) assertEquals("$voce «$riga»", siCopia, siVede(voce))
+            schermo.runOnUiThread { schermo.activity.onBackPressedDispatcher.onBackPressed() }
+            aspetta("il menu si chiude") { !siVede("Non mostrarlo più") }
+        }
+    }
 }
