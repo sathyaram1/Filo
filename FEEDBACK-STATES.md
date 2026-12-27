@@ -53,7 +53,7 @@ Decide le priorità e sblocca i guasti. Non scrive codice e non risponde al post
 **La scala** dice il posto: 3 emergenza, 2 fila, 1 fuori, 0 catalogo (`POSTI`). Senza priorità vale 1 «da giudicare», non 0: lo 0 è una scelta.
 
 - Una 3 la toglie solo l'owner (`src/shared/prioritaTre.js`).
-- Due 3 sugli stessi file non partono insieme: una aspetta la fusione dell'altra, finché una routine ha l'altra in mano o può prenderla. Se si ferma, l'attesa cade (`incroci.js`, filo-security).
+- Una 3 parte appena entra in coda, anche insieme a un'altra sugli stessi file: un conflitto lo risolve il riallineamento.
 - Chi è aspettato (`waitsFor`) sale alla priorità di chi lo aspetta (`src/shared/feedbackAttese.js`).
 - `filaDal` non si cancella: chi rientra ritrova il suo posto.
 - Un «rosso su main» lo decidono le corse della suite: rosso nell'ultima che ha raggiunto la prova entra in fila (`payload.rossoDaCorsa`), verde nelle ultime va a catalogo. Se le corse non bastano, o la segnalazione chiede altro, decide il giro di lettura.

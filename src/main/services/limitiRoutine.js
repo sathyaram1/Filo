@@ -1,5 +1,5 @@
 // I numeri dell'owner in config/routines riportati nel loro intervallo, in lettura e in scrittura. Gli intervalli stanno
-// in src/shared (SN_CONST.AUTOMATION, SN_FB_TRANSITIONS, SN_VERIFIER_ROUND). null = non è un numero: non si scrive.
+// in src/shared (SN_CONST.AUTOMATION, SN_VERIFIER_ROUND). null = non è un numero: non si scrive.
 
 const automazioni = () => (globalThis.SN_CONST && globalThis.SN_CONST.AUTOMATION) || {};
 
@@ -25,9 +25,6 @@ const costiTettoGiorno = (n) => nelIntervallo(n, { min: automazioni().COSTI_TETT
 /** La soglia del conto Google in euro al giorno, al centesimo (#2824). */
 const googleSogliaGiorno = (n) => nelIntervallo(n, { min: automazioni().GOOGLE_SOGLIA_MIN ?? 0.01, max: automazioni().GOOGLE_SOGLIA_MAX ?? 10000 }, 100);
 
-/** I minuti che una priorità 3 fuori dall'ordine aspetta il manutentore (#2970). */
-const treAttesaMinuti = (n) => nelIntervallo(n, (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.TRE_ATTESA) || { min: 0, max: 1440 });
-
 // Una soglia scritta storta nel documento vale assente, come per il server: riportata al minimo farebbe scattare gli allarmi.
 const positivo = (nel) => (v) => (typeof v === 'number' && v > 0 ? nel(v) : null);
 
@@ -35,7 +32,6 @@ const positivo = (nel) => (v) => (typeof v === 'number' && v > 0 ? nel(v) : null
 const FACOLTATIVI = Object.freeze({
   costiTettoGiorno: { nel: costiTettoGiorno, letto: positivo(costiTettoGiorno), unita: 'di dollari' },
   googleSogliaGiorno: { nel: googleSogliaGiorno, letto: positivo(googleSogliaGiorno), unita: 'di euro' },
-  treAttesaMinuti: { nel: treAttesaMinuti, letto: treAttesaMinuti, unita: 'di minuti' },
 });
 
 module.exports = { cap, tettoVerifiche, FACOLTATIVI };

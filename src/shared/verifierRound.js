@@ -931,7 +931,7 @@
   }
 
   // ── Gli incroci fra una richiesta e un lavoro vivo (#2680.1) ──
-  // Una regola sola per il server (le priorità 3 che si aspettano) e per il manutentore (`incroci`): due conti diversi
+  // Una regola sola per il server (la fila, gli esterni di un giro) e per il manutentore (`incroci`): due conti diversi
   // lasciavano partire insieme sugli stessi file due lavori che l'altro teneva separati.
   const PROVE_GIRO = 'tests/verifica/';
   const PROVA_GIRO_SERVER = /^functions\/test\/verifica-\d+(?:[.-]\d+)?-giro\d+(?:-r[1-9]\d*)+(?:-[^/]*)?\.test\.js$/;
