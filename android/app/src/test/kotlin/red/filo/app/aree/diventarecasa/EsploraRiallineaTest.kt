@@ -50,6 +50,7 @@ class EsploraRiallineaTest {
 
     private fun aspetta(cosa: String, vero: () -> Boolean) = schermo.waitUntil(cosa, 10_000) { shadowOf(Looper.getMainLooper()).idle(); vero() }
     private fun scrivi(testo: String) {
+        aspetta("la barra") { schermo.waitForIdle(); schermo.onAllNodesWithContentDescription(SCRIVI_A_FILO).fetchSemanticsNodes().isNotEmpty() }
         barra.performTextReplacement(testo)
         aspetta("i risultati di «$testo»") { cercatore.righe.value.contenuto == servizi.bozza.contenuto.value }
         schermo.waitForIdle()
