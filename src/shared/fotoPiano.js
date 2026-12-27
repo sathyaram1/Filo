@@ -516,7 +516,7 @@
     return {
       radice, disegna, finisciTesto, tasto,
       // La foto si accende su un segno o una copertura nominati altrove (la riga dei dati coperti, i passi di Filo).
-      evidenzia(id) { for (const n of svg.querySelectorAll('.fr-oggetto')) n.classList.toggle('fr-acceso', n.dataset.id === id); },
+      evidenzia(ids) { const v = [].concat(ids || []); for (const n of svg.querySelectorAll('.fr-oggetto')) n.classList.toggle('fr-acceso', v.includes(n.dataset.id)); },
       nascondi() { finisciTesto(); radice.hidden = true; copriFoto(false); },
       via() {
         copriFoto(false);
