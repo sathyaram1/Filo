@@ -62,9 +62,12 @@ class DalTelefonoTest {
         WorkManagerTestInitHelper.initializeTestWorkManager(app, Configuration.Builder().setExecutor(SynchronousExecutor()).setWorkerFactory(fermo).build())
     }
 
-    /** Chi legge il permesso si ricorda l'ultima risposta: vuoto, non assente. */
+    /** La libreria di Android ricorda l'ultima risposta anche fra una prova e l'altra, finché non ne legge una diversa. */
     @After
-    fun togliIlPermesso() { permesso("") }
+    fun togliIlPermesso() {
+        permesso("")
+        app.servizi.permessi.stato(Permesso.NOTIFICHE)
+    }
 
     private fun permesso(a: String) = Settings.Secure.putString(app.contentResolver, "enabled_notification_listeners", a)
     private fun righe() = runBlocking { registro.finito(); app.servizi.archivio.notifiche().pagina(0, 100) }
