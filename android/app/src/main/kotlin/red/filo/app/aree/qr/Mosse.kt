@@ -109,11 +109,11 @@ internal class Mosse(private val contesto: Context, private val davanti: Sguardo
      */
     private fun con(
         frase: String, evidenza: String?, breve: String, intero: String, fatto: Fatto, questo: String, intenti: List<Intent>, allegato: Allegato? = Allegato.Testo(intero),
-        daCopiare: String = intero, segreta: Boolean = false, evidenzaSempre: String? = null,
+        daCopiare: String = intero, segreta: Boolean = false, senza: Pair<String, String?> = "Nessuna app sul telefono apre $questo · Copia" to null,
     ): Mossa {
         val cosa = allegato?.let { CosaTrascinabile(breve, it) }
         val quale = intenti.firstOrNull { it.resolveActivity(contesto.packageManager) != null }
-            ?: return Mossa("Nessuna app sul telefono apre $questo" + (if (evidenzaSempre != null) " ($breve)" else "") + " · Copia", evidenzaSempre, breve, intero, daCopiare, segreta = segreta, cosa = cosa) { copia(daCopiare, segreta); Fatto.COPIATO }
+            ?: return Mossa(senza.first, senza.second, breve, intero, daCopiare, segreta = segreta, cosa = cosa) { copia(daCopiare, segreta); Fatto.COPIATO }
         return Mossa(frase, evidenza, breve, intero, daCopiare.takeIf { !segreta }, segreta = segreta, cosa = cosa) { if (apri(quale)) fatto else null }
     }
 
