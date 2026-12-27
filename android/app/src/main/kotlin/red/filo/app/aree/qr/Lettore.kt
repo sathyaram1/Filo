@@ -28,6 +28,21 @@ internal class Luce(val punti: ByteArray, val larga: Int, val alta: Int) {
         return Luce(nuovi, l, a)
     }
 
+    /** Stretta da un lato solo: un codice visto di taglio torna quasi quadrato, e gli angoli si riconoscono. */
+    fun stretta(inLarghezza: Boolean): Luce {
+        val l = if (inLarghezza) larga * 7 / 10 else larga
+        val a = if (inLarghezza) alta else alta * 7 / 10
+        val nuovi = ByteArray(l * a)
+        for (y in 0 until a) for (x in 0 until l) {
+            // Fra due punti vicini, in 1/256: presi a salti i moduli piccoli verrebbero larghi diversi.
+            val dove = if (inLarghezza) x * (larga - 1) * 256 / l else y * (alta - 1) * 256 / a
+            val i = if (inLarghezza) y * larga + dove / 256 else dove / 256 * larga + x
+            val dopo = i + if (inLarghezza) 1 else larga
+            nuovi[y * l + x] = (((punti[i].toInt() and 255) * (256 - dove % 256) + (punti[dopo].toInt() and 255) * (dove % 256)) / 256).toByte()
+        }
+        return Luce(nuovi, l, a)
+    }
+
     fun pezzo(x: Int, y: Int, l: Int, a: Int): Luce {
         val nuovi = ByteArray(l * a)
         for (r in 0 until a) System.arraycopy(punti, (y + r) * larga + x, nuovi, r * l, l)
