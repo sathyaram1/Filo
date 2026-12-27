@@ -99,6 +99,9 @@ test('il minimo: un ramo che tocca il formato dei dati salvati esce irreparabile
   assert.deepEqual(C.classeFinale('visibile', prova.classe), { classe: 'visibile', decisaDa: 'chi lavora' });
   const server = C.minimoDaiPercorsi({ server: ['functions/src/routine/mergeGate.js'] });
   assert.deepEqual(server.zone, [{ chiave: 'fusione', nome: 'chi può fondere o è fidato', percorsi: ['server: functions/src/routine/mergeGate.js'] }]);
+  // Chi decide se una correzione salta la seconda verifica non la salta (#4245).
+  assert.equal(C.minimoDaiPercorsi({ app: ['src/shared/consegna.js'] }).classe, 'irreparabile');
+  for (const f of ['deliver', 'correzioneDiretta', 'consegna', 'consegnaCondivisa', 'classiVerifica']) assert.equal(C.minimoDaiPercorsi({ server: [`functions/src/routine/${f}.js`] }).classe, 'irreparabile', f);
   assert.deepEqual(C.classeFinale('irreparabile', ''), { classe: 'irreparabile', decisaDa: 'chi lavora' });
   // Il file che scrive su disco i dati salvati (e cifra i segreti a riposo) è il cuore della zona dei dati.
   assert.deepEqual(C.minimoDaiPercorsi({ app: ['src/main/shim/storage.js'] }).zone.map((z) => z.chiave), ['dati']);
