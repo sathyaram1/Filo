@@ -6,7 +6,6 @@
   const { opzioniOsserva, minutiFraDownload } = window.SN_CONST;
 
   let $ = null;
-  let MSG = null;
   let persist = null;
   let limitiDelCampo = null;
   let salvaERiscrivi = null;
