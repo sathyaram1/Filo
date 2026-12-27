@@ -423,6 +423,21 @@ class DomandeTest {
     }
 
     @Test
+    fun `se una domanda cara non ci sta il tetto non si dice speso, e la casa smette di parlarne quando Filo risponde`() = conBanco {
+        servizi.impostazioni.scrivi(TETTO, 1)
+        servizi.archivio.spesa().aggiungi(RigaSpesa(quando = ora - 60_000, modello = "claude-opus-5-6", perche = "prova", ingresso = 1, uscita = 1, microdollari = 850_000))
+        servizi.impostazioni.scrivi(MODELLO, ModelloClaude.FABLE)
+        chiediEAspetta("uno")
+        assertEquals("Può superare il tetto di dicembre, 1\u00A0$ · Riprova", sotto()!!.testo)
+        assertEquals("Una domanda può superare il tetto di dicembre, 1\u00A0$ · Alza", proposte().single().testo)
+        servizi.impostazioni.scrivi(MODELLO, ModelloClaude.HAIKU)
+        ora += 60_000
+        chiediEAspetta("due")
+        assertEquals("Va bene.", risposta())
+        assertEquals(listOf("Speso 0,85\u00A0$ di 1 a dicembre · Alza"), proposte().map { it.testo })
+    }
+
+    @Test
     fun `il mese dopo si riparte da zero, ma una domanda ferma per il tetto aspetta il tocco`() = conBanco {
         servizi.impostazioni.scrivi(TETTO, 1)
         servizi.archivio.spesa().aggiungi(RigaSpesa(quando = ora, modello = "claude-opus-5-6", perche = "prova", ingresso = 1, uscita = 1, microdollari = 999_000))
