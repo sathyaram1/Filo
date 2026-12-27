@@ -63,7 +63,7 @@ class SchermateTest {
     private val pezzi = Qr.di(servizi)
 
     @After
-    fun spegni() = servizi.ambito.cancel()
+    fun spegni() = servizi.spegni()
 
     private suspend fun tornaInCasa(aperte: List<Long>) {
         pezzi.sguardo.davanti.value = false
