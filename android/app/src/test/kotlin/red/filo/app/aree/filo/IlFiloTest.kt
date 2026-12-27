@@ -283,7 +283,6 @@ class IlFiloTest {
         runBlocking { servizi.archivio.frasi().aggiungi(RigaFrase(testo = "una cosa privata", allegati = "[]", scritta = 1, evento = domanda, perche = ErroreModello.RETE)) }
         apri()
         aspetta("parte appena c'è rete")
-        fun cose() = runBlocking { filo.flusso(9).first() }.map { it.cosa }
         fun frasi() = runBlocking { servizi.archivio.frasi().tutte().first() }.map { it.testo }
         val tutte = cose()
 
