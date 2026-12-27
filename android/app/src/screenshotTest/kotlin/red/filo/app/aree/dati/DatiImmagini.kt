@@ -26,7 +26,7 @@ private fun Schermo(cosa: @Composable () -> Unit) = AmbienteFilo(remember { Bozz
 private fun Salva(contenuto: Contenuto?, stato: Salvataggio) = Schermo { PaginaSalva(contenuto, stato, {}, {}, {}, {}, {}) }
 
 @Composable
-private fun Rimetti(stato: Rimessa) = Schermo { PaginaRimetti(stato, {}, {}, {}, {}) }
+private fun Rimetti(stato: Rimessa) = Schermo { PaginaRimetti(stato, {}, {}, {}, nonAnnullata = false, {}) }
 
 @PreviewTest @AspettiInteri @Composable
 fun SalvaPrima() = Salva(Pieno, Salvataggio.Fermo)
