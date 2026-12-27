@@ -140,7 +140,7 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
     private fun segreto(g: Grezzo, nome: String?, prima: String?, inCodici: Boolean): Segreto? = when {
         Segno.PASSWORD in g.segni || Segno.RISERVATO in g.segni -> Segreto.PASSWORD
         else -> listOf(g.suggerimento, g.etichetta, g.descrizione, nome, prima, g.id?.substringAfter(":id/")).firstNotNullOfOrNull(regole::segreto)
-            ?: Segreto.CODICE.takeIf { g.lungo in 1..2 && (riga?.let(::caselle) ?: 0) >= 3 }
+            ?: Segreto.CODICE.takeIf { inCodici && g.lungo in 1..2 }
     }
 
     private fun caselle(g: Grezzo): Int = (if (Segno.SCRIVE in g.segni && g.lungo in 1..2) 1 else 0) + g.figli.sumOf(::caselle)
