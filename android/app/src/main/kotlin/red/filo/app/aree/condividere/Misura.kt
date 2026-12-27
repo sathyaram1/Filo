@@ -19,14 +19,6 @@ internal const val PDF = "application/pdf"
 internal const val LETTERE_PER_PAGINA = 3_000
 
 /**
- * Cinque byte di testo contano quattro token, come nel testo più fitto: una tabella di numeri ne fa uno ogni 1,7 byte coi
- * contatori pubblici, e i modelli nuovi di Claude ne contano il 30% in più. L'italiano ne fa meno della metà, ma un conto
- * sotto il vero fa rifiutare la domanda. Byte e non lettere: un ideogramma ne prende tre.
- */
-private const val TOKEN_OGNI_CINQUE_BYTE = 4
-private fun tokenDi(byte: Long) = byte * TOKEN_OGNI_CINQUE_BYTE / 5
-
-/**
  * Di una pagina di PDF il modello legge il testo, da 1.500 a 3.000 token, e guarda l'immagine, fino a 1.568 (guida ai PDF di
  * Claude, dicembre 2026). Contata così, duecento pagine fitte stanno in un milione di token e lasciano posto ad altro.
  */
