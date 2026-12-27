@@ -172,8 +172,10 @@ async function apri(sender) {
     wc.once('destroyed', () => chiudi(wc));
     wc.on('did-start-navigation', (d) => { if (d && d.isMainFrame && !d.isSameDocument) chiudi(wc); });
   }
+  // Aperto dietro resta fermo, anche quando poi lo si guarda. Conta la scheda scelta e non la finestra in vista: un video
+  // aperto mentre Filo torna davanti è lo stesso un gesto dell'utente.
   let davanti = false;
-  try { davanti = win._filoTabs.inVista(tab.id); } catch (_) {}
+  try { davanti = win._filoTabs.activeId === tab.id || !!(tab._giudizio && tab._giudizio.davanti); } catch (_) {}
   const minuto = /#t=([\d.:]+)/.exec(url);
   return {
     ok: true, attivo: true, nome: nomeDi(url, percorso), percorso: percorso || '', dalWeb: !percorso, peso,
