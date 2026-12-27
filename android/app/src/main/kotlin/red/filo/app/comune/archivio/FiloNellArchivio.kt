@@ -21,9 +21,28 @@ class FiloNellArchivio(
 
     override fun flusso(quanti: Int): Flow<List<Evento>> = tabella.ultimi(quanti).map { righe -> righe.map { it.evento() } }
 
-    override suspend fun aggiungi(cosa: CosaNelFilo, quando: Long?): Evento {
-        val ora = quando ?: adesso()
-        return Evento(tabella.aggiungi(cosa.riga(0, ora)), ora, cosa)
+    override fun intorno(id: Long?, prima: Int, dopo: Int): Flow<Tratto> = if (id == null) {
+        tabella.ultimi(prima).map { righe -> Tratto(righe.map { it.evento() }, dallInizio = righe.size < prima, finoAllaFine = true) }
+    } else flow {
+        val posto = tabella.leggiOPrima(id)
+        val quando = posto?.quando ?: Long.MIN_VALUE
+        emitAll(
+            tabella.intorno(quando, id, prima, dopo).map { righe ->
+                val fino = righe.count { it.quando < quando || it.quando == quando && it.id <= id }
+                Tratto(righe.map { it.evento() }, dallInizio = fino < prima, finoAllaFine = righe.size - fino < dopo)
+            },
+        )
+    }
+
+    override suspend fun cerca(frase: String, quanti: Int): List<Evento> {
+        // Solo lettere e cifre minuscole: nessun segno della frase arriva all'indice come un comando.
+        val parole = paroleDi(frase).ifEmpty { return emptyList() }
+        return tabella.cerca(parole.joinToString(" ") { "$it*" }, quanti).map { it.evento() }
+    }
+
+    override suspend fun aggiungi(cosa: CosaNelFilo): Evento {
+        val quando = adesso()
+        return Evento(tabella.aggiungi(cosa.riga(0, quando)), quando, cosa)
     }
 
     override suspend fun leggi(id: Long): Evento? = tabella.leggi(id)?.evento()
