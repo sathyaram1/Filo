@@ -139,7 +139,8 @@
 .cd-segno-ora { background: rgba(var(--sn-accent-rgb), 0.6); }
 .cd-coperto { color: var(--sn-muted); }
 .cd-l-errore { color: var(--sn-error); }
-.cd-l-avviso { color: var(--sn-warn); }
+/* Non --sn-warn: nel tema chiaro è un rosso scuro, e un avviso si leggerebbe come un errore. */
+.cd-l-avviso { color: var(--cd-n); }
 
 .tk-k { color: var(--cd-k); }
 .tk-s { color: var(--cd-s); }
