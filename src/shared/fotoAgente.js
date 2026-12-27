@@ -249,6 +249,8 @@
       if (typeof j.risposta === 'string') risposta = j.risposta.trim();
       // L'utente può aver toccato la foto mentre il modello guardava: le coordinate valgono per quella di prima.
       const passi = traduci(j.passi, s0, { w: foto.bitmap.width, h: foto.bitmap.height, dati: noto.dati, misure: noto.misure, tinta: noto.tinta, ricordo: noto.ricordo });
+      // Dei passi chiesti nessuno vale: la frase del modello direbbe fatta una cosa che non c'è.
+      if (!passi.length && !fatti.length && Array.isArray(j.passi) && j.passi.length) risposta = '';
       const spostata = !M().uguali(sess.stato(), s0);
       let ultimo = s0;
       for (const x of passi) {
