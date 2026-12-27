@@ -45,14 +45,8 @@ class Navigazione {
     companion object {
         const val CASA = "casa"
 
-        /** I due lati della casa: li disegna lei insieme a sé, perché seguano il dito. Si aprono per nome come le altre. */
-        const val TUTTE_LE_APP = "tutte_le_app"
-
-        /** Il suo argomento è l'id dell'evento da mostrare. */
+        /** L'argomento è l'id dell'evento a cui portare; senza, si apre su adesso. */
         const val FILO = "filo"
-
-        /** Le impostazioni di Filo. */
-        const val PAGINA_DI_FILO = "pagina_di_filo"
-        val BASE = Posto(CASA)
+        private val BASE = Posto(CASA)
     }
 }
