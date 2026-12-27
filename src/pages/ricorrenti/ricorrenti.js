@@ -275,7 +275,7 @@
     for (const r of [...c.risultati].reverse()) {
       box.append(risultato(c, r, [...(r.testo ? [el('p', '', r.testo)] : []), ...(r.cambiato ? [el('p', '', `Cosa è cambiato: ${r.cambiato}`)] : []), el('p', 'ric-perche', r.perche)]));
     }
-    if (!c.risultati.length) box.append(el('p', 'ric-vuoto', c.ultimo ? 'Quando trovo qualcosa di nuovo lo leggi qui e nella home.' : 'Il primo giro parte da solo mentre non usi il computer. Quello che trovo lo leggi qui e nella home.'));
+    if (!c.risultati.length) box.append(el('p', 'ric-vuoto', !stato.riflessione ? 'Lancialo quando vuoi: quello che trovo lo leggi qui e nella home.' : c.ultimo ? 'Quando trovo qualcosa di nuovo lo leggi qui e nella home.' : 'Il primo giro parte da solo mentre non usi il computer. Quello che trovo lo leggi qui e nella home.'));
     return box;
   }
 
