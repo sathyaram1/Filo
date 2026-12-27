@@ -76,7 +76,7 @@
         content: 'L\'utente descrive lo sfondo che vuole dietro la home di Filo. Chiama subito uno strumento, uno solo, senza fare domande: '
           + 'web(immagini) per una cosa che esiste davvero; web(disegna) per una cosa di fantasia, che non può esistere o che chiede di '
           + 'disegnare, creare o inventare; file(foto) per una cosa sua (il suo gatto, le sue vacanze). sfondo: metti, o carosello se vuole '
-          + 'che giri fra più immagini. impostazioni(carosello) solo per una cartella intera, per ogni quanto cambia o per fermarlo.',
+          + 'che giri fra più immagini, con ogni se dice quanto spesso. impostazioni(carosello) solo per una cartella intera, per ogni quanto cambia o per fermarlo.',
       },
       { role: 'user', content: String(testo) },
     ],
