@@ -133,7 +133,8 @@
     function scegli(P, c, t) {
       const ora = Date.now();
       battuta = { id: c.id, t: (battuta.id === c.id && ora - battuta.ora < 1000 ? battuta.t : '') + t, ora };
-      const voce = global.SN_DOC_CAMPI.voce(c, battuta.t, true) || global.SN_DOC_CAMPI.voce(c, t, true);
+      let voce = global.SN_DOC_CAMPI.voce(c, battuta.t, true);
+      if (!voce) { battuta.t = t; voce = global.SN_DOC_CAMPI.voce(c, t, true); }
       if (voce) { riempi([{ P, c, valore: voce }]); tocca(c.id); return; }
       if (su.rifiuto) su.rifiuto(P, c, !t.trim());
     }
