@@ -165,12 +165,9 @@
         });
         elenco.scrollTop = scorre;
       }
-      // Pochi scelti si ricordano come «solo questi», molti come «tutti tranne»: un valore nuovo nel file si comporta come
-      // chi ha filtrato si aspetta.
       function applica() {
-        const si = valori.filter((x) => x.si);
-        const no = valori.filter((x) => !x.si);
-        d.cambiaFiltro(della, !no.length ? null : si.length <= no.length ? { solo: si.map((x) => x.t) } : { senza: no.map((x) => x.t) });
+        const prima = (d.stato().filtri || {})[della];
+        d.cambiaFiltro(della, filtroDi(valori, [campo.value.trim(), prima && prima.frase]));
       }
       async function aggiorna({ daCapo = false } = {}) {
         const mio = ++giro;
