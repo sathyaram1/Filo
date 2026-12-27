@@ -71,9 +71,8 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
     private val _righe = MutableStateFlow(Righe())
     val righe: StateFlow<Righe> = _righe.asStateFlow()
 
-    /** Cresce quando la barra deve lasciare la tastiera. */
     private val _chiuse = MutableStateFlow(0)
-    val chiuse: StateFlow<Int> = _chiuse.asStateFlow()
+    override val chiuse: StateFlow<Int> = _chiuse.asStateFlow()
 
     /** Una cosa aperta dalla ricerca: tornando indietro si ritrovano le stesse lettere. */
     private class Aperta(val testo: String, val voce: VoceDiRicerca, val quando: Long, val mosse: Int, val postiSotto: Int?)
