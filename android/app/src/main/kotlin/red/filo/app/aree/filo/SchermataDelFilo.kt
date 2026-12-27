@@ -307,9 +307,27 @@ private fun Elenco(servizi: Servizi, stato: StatoDelFilo, lettura: Lettura, voci
                         prima.alta = it.height
                         prima.evento = voce.evento
                     },
-            ) { VoceDelFilo(voce, oggi, stato, servizi.aree.azioni, attese[voce.id], voce.id == arrivo) }
+            ) {
+                CompositionLocalProvider(LocalCercata provides sua) {
+                    VoceDelFilo(voce, oggi, stato, servizi.aree.azioni, attese[voce.id], voce.id == arrivo)
+                }
+            }
         }
     }
+}
+
+/** L'ultima volta che si è deciso dove deve stare la vista: con cosa davanti, e per quale richiesta. */
+private class Fatto(var voci: List<Voce> = emptyList(), var chiesto: Any? = null, var attese: Map<Long?, ErroreModello> = emptyMap())
+
+/**
+ * Una voce che cresce da sé sopra ciò che si legge, come un gruppo che si riempie, lo spingerebbe giù: la lista tiene ferma
+ * la prima voce visibile. Si legge ciò che sta a metà dello schermo; se è la stessa che cresce, non c'è niente da fare.
+ */
+private fun LazyListState.tieniFermoCioCheSiLegge(voci: List<Voce>, cresciuta: (Long) -> Boolean) {
+    val info = layoutInfo
+    val letta = info.visibleItemsInfo.lastOrNull { it.offset <= (info.viewportStartOffset + info.viewportEndOffset) / 2 } ?: return
+    if (info.visibleItemsInfo.none { it.index < letta.index && cresciuta(it.key as Long) }) return
+    voci.indexOfFirst { it.id == letta.key }.takeIf { it >= 0 }?.let { requestScrollToItem(it, -letta.offset) }
 }
 
 /** Quanto era alta una voce, e com'era il suo evento. */
