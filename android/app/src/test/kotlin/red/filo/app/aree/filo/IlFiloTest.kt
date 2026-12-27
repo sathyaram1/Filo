@@ -326,8 +326,7 @@ class IlFiloTest {
     fun `il filo vuoto lo dice, e scritto nella barra lascia il posto ai risultati`() {
         apri()
         aspetta("Qui resta quello che chiedi e quello che faccio")
-        schermo.onNode(hasSetTextAction()).performClick()
-        schermo.onNode(hasSetTextAction()).performTextInput("bussola")
+        scrivi("bussola")
         schermo.waitForIdle()
         assertTrue(!siVede("Qui resta quello"))
         schermo.runOnUiThread { servizi.bozza.scrivi("") }
