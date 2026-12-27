@@ -44,8 +44,8 @@
           d.menu(e, [['Non proporlo più', () => {
             vive.delete(k);
             disegna();
-            d.imposta({ [p.impostazione]: false });
-            d.avviso('Non lo propongo più.', { annulla: () => d.imposta({ [p.impostazione]: true }) });
+            d.imposta({ [p.preferenza]: false });
+            d.avviso('Non lo propongo più.', { annulla: () => d.imposta({ [p.preferenza]: true }) });
           }, 'hide']]);
         });
         return b;
