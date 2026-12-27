@@ -70,40 +70,34 @@ internal class Contesto(private val servizi: Servizi, private val allegati: Alle
 
     private fun pesoFisso() = tokenDi(ISTRUZIONI + strumenti(servizi.aree.azioni).joinToString(""), altri = 1_500)
 
-    private suspend fun pesati(eventi: List<Evento>) = eventi.filter { it.siManda }.map { it to peso(it) }
+    /** Ciò che di quegli eventi si rimanda, con quanto pesa: degli allegati pesanti resta il nome. */
+    private suspend fun pesati(eventi: List<Evento>) = eventi.filter { it.siManda }.map { evento ->
+        val allegati = (evento.cosa as? CosaNelFilo.Domanda)?.allegati.orEmpty()
+        val peso = pesoAllegati(allegati)
+        if (peso > ALLEGATI_PESANTI) evento.senzaAllegati().let { it to pesoDelTesto(it) } else evento to pesoDelTesto(evento) + peso
+    }
 
     /** Quanto pesa ciò che sta nella barra adesso. */
     suspend fun peso(testo: String, allegati: List<Allegato>): Long = tokenDi(testo, altri = 60) + pesoAllegati(allegati)
 
-    private suspend fun peso(evento: Evento): Long = when (val cosa = evento.cosa) {
-        is CosaNelFilo.Domanda -> tokenDi(cosa.testo, altri = 60) + pesoAllegati(cosa.allegati).let { if (it > ALLEGATI_PESANTI) 50 else it }
+    /** Senza ciò che c'è dentro gli allegati: di ognuno solo le righe che lo chiudono, e il nome. */
+    private fun pesoDelTesto(evento: Evento): Long = when (val cosa = evento.cosa) {
+        is CosaNelFilo.Domanda -> tokenDi(cosa.testo, altri = 60) + cosa.allegati.size * 150L
         is CosaNelFilo.Risposta -> tokenDi(cosa.testo)
         is CosaNelFilo.Azione -> tokenDi(cosa.testo, altri = 90)
         is CosaNelFilo.Gruppo, is CosaNelFilo.Nota -> 0
     }
 
-    private suspend fun pesoAllegati(quali: List<Allegato>) = quali.sumOf { allegati.peso(it) ?: 50 }
+    private suspend fun pesoAllegati(quali: List<Allegato>) = quali.sumOf { servizi.argomenti.peso(it) }
 
     /** Lancia [NonSiManda] se la domanda da sola è troppo lunga: si dice prima, con quanto è e quanto può essere. */
-    suspend fun controlla(cosa: CosaNelFilo.Domanda) {
-        val caratteri = cosa.testo.length + cosa.allegati.sumOf { allegati.caratteri(it) }
-        if (caratteri > Allegati.TESTO_MASSIMO) throw NonSiManda("È troppo lungo per una domanda sola: ${migliaia(caratteri)} caratteri, al massimo ${migliaia(Allegati.TESTO_MASSIMO)}")
+    fun controlla(cosa: CosaNelFilo.Domanda) {
+        val caratteri = cosa.testo.length + cosa.allegati.filterIsInstance<Allegato.Testo>().sumOf { it.testo.length }
+        if (caratteri > TESTO_MASSIMO) throw NonSiManda("È troppo lungo per una domanda sola: ${migliaia(caratteri)} caratteri, al massimo ${migliaia(TESTO_MASSIMO)}")
     }
 
-    private suspend fun blocchi(evento: Evento, interi: Boolean): List<JSONObject> {
-        val cosa = evento.cosa as CosaNelFilo.Domanda
-        val leggeri = interi || pesoAllegati(cosa.allegati) <= ALLEGATI_PESANTI
-        return listOf(testo("[${ora(evento.quando)}]\n${cosa.testo}")) + cosa.allegati.flatMapIndexed { n, allegato ->
-            val codice = codice("${evento.id}/$n")
-            // Di una domanda passata un allegato che non si apre più non ferma quella di adesso.
-            runCatching { check(leggeri); allegati.blocchi(allegato, codice) }.getOrElse {
-                if (interi) throw it
-                listOf(testo(inBusta(nonPiuDavanti(allegato), codice)))
-            }
-        }
-    }
-
-    private inner class Giri {
+    /** [preparate]: per id, le domande con ciò che portano. */
+    private inner class Giri(private val preparate: Map<Long, Preparata>) {
         val messaggi = mutableListOf<Pair<String, MutableList<JSONObject>>>()
         val ultimo get() = messaggi.lastOrNull()?.second?.last()
 
