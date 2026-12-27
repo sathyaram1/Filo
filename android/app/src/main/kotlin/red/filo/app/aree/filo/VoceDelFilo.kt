@@ -59,10 +59,14 @@ internal fun VoceDelFilo(voce: Voce, oggi: LocalDate, stato: StatoDelFilo, azion
     }
 }
 
-private fun Tolta.frase(): String = when (val cosa = eventi.first().cosa) {
+private fun Tolta.frase(annullo: StatoDelFilo.Annullo?): String = when (val cosa = eventi.first().cosa) {
     is CosaNelFilo.Gruppo -> "${cosa.quanti} tolte dal filo"
     // Togliere non è annullare: chi la credesse disfatta se ne accorgerebbe quando suona.
-    is CosaNelFilo.Azione -> if (cosa.annullata) "Tolta dal filo" else "Tolta dal filo, ma resta fatta"
+    is CosaNelFilo.Azione -> when {
+        cosa.annullata -> "Tolta dal filo"
+        annullo == StatoDelFilo.Annullo.IN_CORSO -> "Tolta dal filo, la sto annullando…"
+        else -> "Tolta dal filo, ma resta fatta"
+    }
     else -> "Tolta dal filo"
 }
 
