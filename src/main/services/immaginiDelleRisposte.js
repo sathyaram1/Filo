@@ -289,7 +289,7 @@ async function genera(descrizione, { settings, gate, proporzioni = '', sfondo = 
   const testo = riuscite.map((r) => r && r.text).find(Boolean);
   return {
     ok: immagini.length > 0, immagini, costEur: riuscite.reduce((n, r) => n + (Number(r && r.costEur) || 0), 0),
-    ...(immagini.length ? {} : { riprova: true, reason: `${NON_RIUSCITA}.` }),
+    ...(immagini.length ? {} : { riprova: true, reason: `${NON_DISEGNATA}.` }),
     ...(fallite.length && immagini.length ? { mancate: fallite.length } : {}),
     ...(testo ? { testo: unaRiga(testo, 600) } : {}),
   };
