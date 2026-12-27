@@ -171,11 +171,12 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
         // Qui la parola è finita: «mario» in una frase non è l'inizio di Marioni.
         fun somiglia(scritta: String, parola: String) =
             minOf(scritta.length, parola.length) >= LETTERE_PER_FIDARSI && abs(scritta.length - parola.length) <= 1 && erroriAllInizio(scritta, parola, 1) >= 0
-        fun detta(parola: String) = parola in q.parole || cercate.any { somiglia(it, parola) }
+        /** Quanto conta trovarla: una parola giusta batte la stessa trovata correggendo, o «chiama mamma» porterebbe a Chiara. */
+        fun lettere(parola: String) = if (parola in q.parole) parola.length * 2 else if (cercate.any { somiglia(it, parola) }) parola.length else 0
         return pronte.mapNotNull { p ->
             if (p.voce.tipo == TipoDiVoce.FILO || p.voce.id in nascoste) return@mapNotNull null
-            val lettere = (p.nomi + p.comuni).maxOfOrNull { nome ->
-                val prese = nome.parole.filter(::detta)
+            val lettere = (p.nomi + p.comuni.filter { it.parole.all(q.parole::contains) }).maxOfOrNull { nome ->
+                val prese = nome.parole.filter { lettere(it) > 0 }
                 // «Google» detto in una frase non nomina ogni app che comincia così, «cuffie» nomina le sue impostazioni.
                 val bastano = when {
                     p.diPersona -> prese.isNotEmpty()
