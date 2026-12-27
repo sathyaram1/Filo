@@ -42,13 +42,33 @@ test('gli spec che usano un modulo, anche di seconda mano; le prove dei giri no;
     ['tests/agent/provaPreparazione.mjs', 'export const p = 1;\n'],
     ['tests/helpers/altro.mjs', 'export const x = 1;\n'],
   ]);
-  assert.deepEqual(specCheUsano(['tests/agent/provaPreparazione.mjs'], sorgenti).specs.sort(), ['tests/due', 'tests/uno']);
-  assert.deepEqual(specCheUsano(['README.md'], sorgenti), { specs: [], troppoLarghi: [] });
-  assert.deepEqual(specCheUsano(['tests/agent/provaPreparazione.mjs'], sorgenti, { soglia: 1 }),
-    { specs: [], troppoLarghi: [{ file: 'tests/agent/provaPreparazione.mjs', spec: 2 }] });
+  const tracked = [...sorgenti.keys()].filter((f) => f.endsWith('.spec.mjs'));
+  const scegli = (changed, soglia) => scegliSpec({ changed, tracked, sorgenti, soglia });
+  assert.deepEqual(scegli(['tests/agent/provaPreparazione.mjs']).specs.sort(), ['tests/due', 'tests/uno']);
+  assert.deepEqual(scegli(['README.md']), { specs: [], troppoLarghi: [], lasciati: 0 });
+  assert.deepEqual(scegli(['tests/agent/provaPreparazione.mjs'], 1),
+    { specs: [], troppoLarghi: [{ file: 'tests/agent/provaPreparazione.mjs', spec: 2, lanciati: 0 }], lasciati: 2 });
 });
 
-test('sul repo vero: il caso di #2551 sceglie gli spec della prova da utente, la fixture va oltre la soglia', () => {
+// #4168: una riga in un file di Gestione lanciava tutti i 103 spec manage-*, da 40 a 60 minuti a ogni controllo.
+test('un\'area larga non parte intera: restano chi nomina il file, gli spec cambiati e le prove di chi decide', () => {
+  const nomi = ['manage-fila-quanto', 'manage-fila-schede', 'terminale-a-mano', 'filo-terminal-command', 'terminale-sovrascrive', 'decks-lista', 'decks-pausa-lunga',
+    ...Array.from({ length: 40 }, (_, i) => `manage-altro${i}`), ...Array.from({ length: 40 }, (_, i) => `cmd-altro${i}`)];
+  const tracked = nomi.map((n) => `tests/${n}.spec.mjs`);
+  const scegli = (...changed) => { const r = scegliSpec({ changed, tracked, sorgenti: new Map() }); return { ...r, specs: r.specs.map((s) => s.slice(6)).sort() }; };
+  const FILA = ['manage-fila-quanto', 'manage-fila-schede'];
+  const TERMINALE = ['filo-terminal-command', 'terminale-a-mano', 'terminale-sovrascrive'];
+
+  const fila = scegli('src/pages/manage/manageFila.js');
+  assert.deepEqual(fila.specs, FILA);
+  assert.deepEqual([fila.lasciati, fila.troppoLarghi], [40, [{ file: 'src/pages/manage/manageFila.js', spec: 42, lanciati: 2 }]]);
+  assert.deepEqual(scegli('src/pages/manage/manageFila.js', 'tests/manage-altro7.spec.mjs').specs, ['manage-altro7', ...FILA], 'uno spec cambiato parte sempre');
+  assert.deepEqual(scegli('src/shared/cmdBase.js').specs, TERMINALE, 'le prove di chi decide partono anche in un\'area larga');
+  assert.deepEqual(scegli('src/pages/manage/manage.js').specs, [], 'il file col nome dell\'area non la riprende intera');
+  assert.deepEqual(scegli('src/pages/manage/manage.js', 'src/pages/decks/decks.js').specs, ['decks-lista', 'decks-pausa-lunga'], 'un\'area larga non toglie niente a una piccola');
+});
+
+test('sul repo vero: il caso di #2551 sceglie gli spec della prova da utente, la fila di Gestione i suoi, la fixture va oltre la soglia', () => {
   const vuoto = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
   const prep = specDellaScelta({ changed: ['tests/agent/provaPreparazione.mjs'], base: vuoto, root: ROOT });
   assert.deepEqual(prep.specs.sort(), ['tests/prova-da-utente', 'tests/prova-da-utente-filo', 'tests/prova-da-utente-tastiera']);
