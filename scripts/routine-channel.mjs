@@ -198,6 +198,7 @@ const ROOT = repoDelLavoro();
 const BASE = process.env.FILO_ROUTINE_API || 'https://europe-west1-filo-8b9cb.cloudfunctions.net';
 // Il codice di una consegna fermata perché gira dentro una prova (regola in lib/server-vero-in-prova.mjs).
 const IN_PROVA = 'IN_PROVA';
+const PORTA_VIETATA = 'PORTA_VIETATA';
 
 // Il battito va più fitto della scadenza del semaforo (60 minuti lato server):
 // dieci minuti lasciano il margine per cinque battiti persi di fila.
