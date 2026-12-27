@@ -107,8 +107,8 @@ test('un file che non si apre dice il suo perché, non «bloccato per sicurezza�
   assert.equal(avvisoFileNonAperto({ motivo: 'rete', percorso: 'file://nas/x.html' }).testo, 'Percorso di rete bloccato per sicurezza: //nas/x.html');
 });
 
-// #1435 — un file di codice che la scheda non mostra ha il suo posto nella vista codice dell'Editor: chat e clic ci arrivano.
-test('un file di codice che la scheda non mostra va alla vista codice; un documento di Word no', async () => {
+// #3493 — la regola che ogni strada chiede: testo e codice al lettore, il resto dov'era.
+test('testo e codice vanno al lettore, anche di un tipo ignoto; pagine, documenti e binari no', async () => {
   require('../../src/shared/linguaggiCodice.js');
   const dir = cartellaTemporanea('codice-');
   const py = join(dir, 'conta.py');
