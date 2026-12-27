@@ -40,7 +40,7 @@ In chiaro esce solo aperto o chiuso. Un attacco risulta aperto: chi l'ha mandato
 
 **Piano.** Un lavoro grosso lo consegna prima del codice, per chi riprende.
 
-**Motivo del correttore.** Chi riallinea o riprende dice perché (`leggiMotivoCorrettore`). Dopo un riallineamento la verifica si salta solo se nessun file di codice è riscritto (`giroDopoRiallineamento`); un conflitto risolto lasciando uguale la modifica del ramo non conta.
+**Motivo del correttore.** Chi riallinea o riprende dice perché (`leggiMotivoCorrettore`). Dopo un riallineamento la verifica si salta solo se nessun file di codice è riscritto (`giroDopoRiallineamento`); un conflitto risolto lasciando uguale la modifica del ramo non conta. Sul server non contano nemmeno le copie rigenerate dalle fonti di Filo e il registro del rigioco (`functions/tools/l5-rigioco.json`), se le regole del lavoro sono identiche e il registro porta la loro impronta (D-425); sulle copie rigenerate il sì dell'owner si richiede.
 
 ### 3b. Il manutentore
 
