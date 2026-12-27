@@ -38,5 +38,3 @@ private fun dati(che: String, tipo: String, file: File) =
 internal fun migliaia(n: Int) = String.format(Locale.ITALY, "%,d", n)
 
 internal fun testo(scritto: String): JSONObject = JSONObject().put("type", "text").put("text", senzaChiavi(scritto))
-
-internal fun inBusta(scritto: String, codice: String) = "⟦INIZIO $codice⟧\n$scritto\n⟦FINE $codice⟧"
