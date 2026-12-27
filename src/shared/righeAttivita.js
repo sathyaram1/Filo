@@ -155,6 +155,15 @@
     // Il testo cercato dalla stessa regola di chi cerca (#2272.2); senza actionLevels (i Mazzi) la ricerca non c'è.
     IMMAGINI_WEB: (a) => aPezzi(['Cerco immagini: ', suo(global.SN_ACTION_LEVELS ? global.SN_ACTION_LEVELS.ricercaImmaginiDi(a) : '')]),
     GENERA_IMMAGINE: () => ({ text: 'Disegno un’immagine' }),
+    CERCA_FOTO: (a) => {
+      const f = (a._output && a._output.foto) || {};
+      return aPezzi(['Cerco fra le tue foto: ', suo(a.cosa), ...(f.guardate ? [` · guardate ${f.guardate}${f.resto ? ` di ${f.totale}` : ''}`] : [])]);
+    },
+    CAROSELLO: (a) => {
+      const c = (a._output && a._output.carosello) || {};
+      if (c.spento) return { text: 'Carosello dello sfondo fermato' };
+      return { text: c.quante ? `Carosello dello sfondo · ${c.quante} immagini, ogni ${global.SN_SFONDO_HOME ? global.SN_SFONDO_HOME.nomeOgni(c.ogni) : c.ogni}` : 'Carosello dello sfondo' };
+    },
     ESPANDI_FILO: (a) => {
       const o = a._output || {};
       return { text: o.righe ? `Rileggo il filo di quelle ore · ${o.righe} cose` : 'Rileggo il filo di quelle ore' };
