@@ -42,7 +42,7 @@ import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.TipoDiVoce
 import red.filo.app.comune.contratti.VoceDiRicerca
 
-/** Ciò che c'è sopra la barra per questo [contenuto]. Con la barra vuota ci sono [ultime] e [frase], altrimenti [esito]. */
+/** Ciò che c'è sopra la barra per questo [contenuto]. Con la barra vuota ci sono [ultime] e [frasi], altrimenti [esito]. */
 class Righe(
     val contenuto: Bozza.Contenuto = Bozza.Contenuto(),
     val esito: Esito? = null,
