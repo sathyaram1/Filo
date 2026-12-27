@@ -220,7 +220,7 @@
       if (chiave(corrente()) !== k) return;
       const originale = M.eOriginale(s);
       const vecchia = url;
-      url = originale ? pulita : URL.createObjectURL(r.blob);
+      url = originale && (pulita || !diceDove(foto)) ? pulita : URL.createObjectURL(r.blob);
       // La scrittura parte prima di mostrare: in una scheda che si chiude la foto non si decodifica più.
       const scritta = Promise.resolve(opts.uscita && opts.uscita({ ...r, originale, storia: st })).catch(() => {});
       try { opts.mostra && opts.mostra(url); } catch (_) {}
