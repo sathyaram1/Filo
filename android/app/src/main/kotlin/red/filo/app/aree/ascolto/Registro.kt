@@ -457,8 +457,9 @@ class Registro(
         giorni.forEach { aggiornaGiorno(it) }
     }
 
-    fun riammetti(pacchetto: String) {
-        servizi.impostazioni.scrivi(Ascolto.ESCLUSE, (escluse() - pacchetto).joinToString("\n"))
+    /** Vale da adesso in poi: ciò che è già scritto non si tocca. */
+    fun segnaEsclusa(pacchetto: String, esclusa: Boolean) {
+        servizi.impostazioni.scrivi(Ascolto.ESCLUSE, (if (esclusa) escluse() + pacchetto else escluse() - pacchetto).joinToString("\n"))
     }
 
     /** Il messaggio nella sua app, o l'app se il collegamento non c'è più. → falso se non c'è nemmeno quella. */
