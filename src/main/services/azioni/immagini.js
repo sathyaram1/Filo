@@ -78,7 +78,7 @@ async function azioneGeneraImmagine(action, { avanzamento = null } = {}) {
       executed: r.ok, kept: true,
       output: {
         descrizione, ...(proporzioni && !modo ? { proporzioni } : {}), immagini: r.immagini, ...(r.riprova ? { riprova: true } : {}), ...(r.spenta ? { spenta: true } : {}),
-        ...(r.reason ? { reason: r.reason } : {}), ...(r.testo ? { testo: r.testo } : {}), ...(r.mancate ? { mancate: r.mancate } : {}),
+        ...(r.reason ? { reason: r.reason } : {}), ...(r.testo ? { testo: r.testo } : {}), ...(r.mancate ? { mancate: r.mancate } : {}), ...(r.chieste ? { chieste: r.chieste, massimo: r.massimo } : {}),
         // Dove si rimedia: coi modelli predefiniti la scelta non c'è, e mandarci l'utente lo lascerebbe senza strada.
         ...(r.senzaModello ? { senzaModello: true, dove: doveSiSceglieIlModello(settings, globalThis.SN_CONST.ACTIONS.IMAGE_GEN) } : {}),
         ...await giro.esito(r.immagini, action.ogni),
