@@ -527,6 +527,7 @@ function gestoPer(wc, chiede) {
 // mezzo (#737.1 giro 7). Un tasto che Filo si tiene non arriva al preload; uno riservato che ci arriva non conta.
 // `punto`: dove è caduto il clic, nel frame che lo riferisce, col pulsante. Il gesto che apre il menu di Filo resta
 // dell'utente ma non apre finestre alla pagina: la pubblicità aperta alla pressione portava via il menu (#3086).
+// `da`: quanti ms fa è stato dato, che non è quando arriva.
 function gestoDellaPagina(wc, frame, tasto, punto = null, da = 0) {
   try {
     const daTastiera = Boolean(tasto && typeof tasto === 'object');
