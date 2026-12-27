@@ -43,6 +43,9 @@ class Comandi(
     /** Il menu di una voce; con [apriAltro] ne apre un secondo nello stesso posto. */
     val menu: (voce: VoceDiRicerca, nascosta: Boolean, apriAltro: (Menu) -> Unit) -> Menu = { voce, _, _ -> Menu(voce.nome) },
     val icona: @Composable (VoceDiRicerca) -> Painter = { immagine(it) },
+    val segui: (RigaInPiu) -> Unit = {},
+    /** Chi ha trovato la voce, se non viene dalla tabella: il menu e l'icona li sa lui. */
+    val delTrovatore: (VoceDiRicerca) -> Trovatore? = { null },
 )
 
 @Composable
