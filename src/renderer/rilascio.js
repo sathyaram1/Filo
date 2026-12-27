@@ -67,7 +67,13 @@
       }
       // #1623.1 — un'immagine presa da una pagina porta solo il suo indirizzo: la scarica il main.
       const im = forseDaPagina(e) ? Indirizzi().immagine(e.dataTransfer) : null;
-      if (!im) return;
+      if (!im) {
+        if (!conFile(e.dataTransfer)) return;
+        e.preventDefault();
+        const lista = (await voci(e.dataTransfer.files, percorsoDi)).filter((v) => v.percorso);
+        if (lista.length) manda(lista);
+        return;
+      }
       e.preventDefault();
       manda([/^data:/i.test(im.url) ? { nome: im.nome, dataUrl: im.url, daPagina: true } : { nome: im.nome, url: im.url }]);
     });
