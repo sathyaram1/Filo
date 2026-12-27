@@ -145,32 +145,6 @@ class CondividereSulTelefonoTest {
     }
 
     @Test
-    fun aMisuraUsaEGetta() {
-        val righe = mutableListOf<String>()
-        fun misura(nome: String, intento: () -> Intent, pronta: () -> Unit) = repeat(4) {
-            val i = intento()
-            val prima = SystemClock.elapsedRealtime()
-            ActivityScenario.launch<android.app.Activity>(i).use {
-                val aperta = SystemClock.elapsedRealtime() - prima
-                pronta()
-                righe += "$nome: aperta $aperta, pronta ${SystemClock.elapsedRealtime() - prima}"
-                aspettaLeCopie()
-                schermo.waitForIdle()
-            }
-            servizi.bozza.togli(nellaBarra)
-            servizi.bozza.scordaITolti()
-        }
-        val barra = { schermo.onNode(hasSetTextAction()).assertIsDisplayed(); Unit }
-        misura("casa", { Intent(app, red.filo.app.AttivitaPrincipale::class.java) }) { schermo.waitForIdle() }
-        misura("testo", {
-            Intent(app, AttivitaCondividi::class.java).setAction(Intent.ACTION_SEND).setType("text/plain")
-                .putExtra(Intent.EXTRA_REFERRER, "android-app://altra.app".toUri()).putExtra(Intent.EXTRA_TEXT, "canone 640")
-        }, barra)
-        misura("tre foto", { condividi(Intent.ACTION_SEND_MULTIPLE, "image/*", *Array(3) { inGalleria(fotoGrande(it)) }) }, barra)
-        throw AssertionError("MISURA " + righe.joinToString(" | "))
-    }
-
-    @Test
     fun unPdfDiDuecentoPagineEntraInteroEDiUnoSceltoEsconoSoloQuellePagine() {
         val duecento = pdf(200)
         val limiti = LimitiDelModello()
