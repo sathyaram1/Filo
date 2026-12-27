@@ -14,7 +14,8 @@
   const FORSE = /^(?:sub[- ]?)?totals?\b/;
   // «Rossi Totale», come li scrive Excel raggruppando.
   const DOPO_IL_NOME = /\btotal[ei]?$/;
-  const DIVERSE = 10;
+  // Quante righe sotto l'ultimo totale sono ancora la sua coda.
+  const SOTTO = 3;
 
   const pieno = (x) => !!x && x.v.some((v) => v != null && v !== '');
   // L'etichetta di una riga è la sua prima scritta che non è un numero né una data.
