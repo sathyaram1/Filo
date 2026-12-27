@@ -190,6 +190,28 @@ class VerificaGiro5 {
     }
 
     @Test
+    fun `r1 tolta appena mandata, una domanda con una foto si rimette con la sua foto`() {
+        val (foto, file) = copia()
+        apri(null, "Qui resta quello che chiedi")
+        schermo.runOnUiThread { servizi.bozza.allega(foto) }
+        assesta()
+        scrivi("che pianta è?")
+        aspetta("Chiedi a Filo") { siVede("Chiedi a Filo") }
+        schermo.onNodeWithText("Chiedi a Filo").performClick()
+        aspetta("nel filo") { domande().singleOrNull()?.allegati == listOf(foto) }
+        assesta()
+        schermo.onNodeWithText("che pianta è?").performTouchInput { longClick() }
+        schermo.onNodeWithText("Togli dal filo").performClick()
+        aspetta("tolta") { domande().isEmpty() }
+        val fine = System.currentTimeMillis() + 70_000
+        while (System.currentTimeMillis() < fine) { Thread.sleep(500); shadowOf(Looper.getMainLooper()).idle() }
+        assertTrue("si può ancora rimettere", siVede("Rimetti"))
+        schermo.onNodeWithText("Rimetti", substring = true).performClick()
+        aspetta("rimessa") { domande().singleOrNull()?.allegati == listOf(foto) }
+        assertTrue("la foto non c'è più", file.exists())
+    }
+
+    @Test
     fun `e la domanda di sola foto, tolta la foto, lo dice e il dito sul filo scorre anche partendo da una foto`() {
         val (foto, _) = copia()
         riempi(60) { if (it > 40) CosaNelFilo.Domanda("domanda $it?", listOf(foto)) else CosaNelFilo.Nota("voce $it, una nota") }
