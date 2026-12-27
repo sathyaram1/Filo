@@ -15,7 +15,7 @@ class Giro3PdfRovinatoTest {
     private fun siLeggePresto(quale: String, byte: ByteArray) {
         val inizio = System.nanoTime()
         val lettura = thread(isDaemon = true) { runCatching { DocumentoPdf(ByteBuffer.wrap(byte)).protetto } }
-        lettura.join(3_000)
+        lettura.join(2_000)
         val inTempo = !lettura.isAlive
         lettura.join(120_000)
         val ms = (System.nanoTime() - inizio) / 1_000_000
