@@ -288,7 +288,7 @@ test('il nome come lo dice l’utente porta alla carta giusta', () => {
 // #2372, #2781 — i tasti della griglia: la ricerca, le app, le impostazioni e il profilo si spostano e vanno nel «+».
 test('di serie nella griglia c\'è tutto, profilo compreso, e il «+» è vuoto', () => {
   const l = C.predefinita();
-  assert.deepEqual(l.griglia.slice(0, 7), ['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'impostazioni', 'profilo']);
+  assert.deepEqual(l.griglia.slice(0, 8), ['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'impostazioni', 'profilo']);
   assert.deepEqual(l.riposti, []);
   // Un'app che il catalogo non conosce sparisce; una che c'è in tutte e due le liste resta dove l'utente l'ha messa via.
   const strana = C.normalizza({ griglia: ['impostazioni', 'boh', 'cerca'], riposti: ['cerca'] });
