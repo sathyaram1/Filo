@@ -205,8 +205,10 @@ internal class Frasi(private val installate: AppInstallate) {
 
     private companion object {
         // Un «+» o un «-» restano, e fermano la frase: «pasta +2» non è un timer da due minuti.
-        val SCRITTA_MALE = Regex("""[^\p{L}\p{N}:.,%+-]+|[.,:](?!\d)|(?<!\d)[.,:]""")
-        val DOPO_LA_CIFRA = Regex("""(\d)(\p{L})""")
+        val SEGNI_INUTILI = Regex("""[^\p{L}\p{N}:.,%+-]+|[.,:](?!\d)|(?<!\d)[.,:]""")
+
+        /** «10min», «1h30». */
+        val CIFRE_ATTACCATE = Regex("""(?<=\d)(?=\p{L})|(?<=\dh)(?=\d)""")
         val SPAZI = Regex("""\s+""")
         val CORTESIE = Regex("""^(?:(?:ehi|ok|ciao|senti) )?filo |^per (?:favore|piacere) | (?:per (?:favore|piacere)|grazie|subito|adesso)$""")
 
