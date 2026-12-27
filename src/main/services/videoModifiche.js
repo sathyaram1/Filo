@@ -90,14 +90,4 @@ function argomentiLavoro({ ingresso, uscita, rapporto = '' }) {
   ];
 }
 
-// Il peso previsto in byte: quello della leggera è la banda fissa, gli altri seguono il peso di partenza.
-function pesoStimato({ secondi, durata = 0, peso = 0, modifiche = {} }) {
-  const m = pulisci(modifiche);
-  const s = (Number(secondi) || 0) / (m.velocita || 1);
-  if (!(s > 0)) return 0;
-  if (m.qualita === 'leggera') return Math.round(s * LEGGERA_KBPS * 125);
-  if (!(durata > 0) || !(peso > 0)) return 0;
-  return Math.round(peso * (s / durata) * (m.qualita === 'massima' ? 1.6 : 1));
-}
-
-module.exports = { pulisci, argomentiTaglio, argomentiGiro, argomentiLavoro, giroScritto, pesoStimato, VERTICALE, QUALITA };
+module.exports = { pulisci, argomentiTaglio, argomentiGiro, argomentiLavoro, giroScritto, VERTICALE, QUALITA };
