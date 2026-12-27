@@ -284,7 +284,6 @@ const togli = (chiavi) => cambia((tutte) => {
   const resto = tutte.filter((x) => !scelte.has(chiaveDi(x)));
   return resto.length !== tutte.length ? resto : null;
 });
->>>>>>> origin/main
 
 // Il backup e «svuota tutto» rimettono la lista intera: la fusione col backup l'ha già fatta chi importa.
 const importa = (nuove) => cambia(() => lista(nuove));
