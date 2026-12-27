@@ -215,7 +215,7 @@
     const testoXml = (xmls) => xmls.map((x) => { try { const d = X.leggi(x).documentElement; return [...(d.getElementsByTagNameNS('*', 't').length ? d.getElementsByTagNameNS('*', 't') : [d])].map((t) => t.textContent).join(''); } catch (_) { return ''; } }).join('\n');
 
     return {
-      gesto, imposta, salva, riprendi, gruppoDi, cambiato, cambiati, memoria, ritrova,
+      gesto, imposta, salva, sulFoglio, riprendi, gruppoDi, cambiato, cambiati, memoria, ritrova,
       originale: (n) => { const g = originale(n); return { xml: [g.prima], testo: g.testo }; },
       testoOra: (n) => gruppi[n].ora.map(testoDi).join('\n'),
       paragrafi: (n) => gruppi[n].ora.flatMap(paragrafiDi),
