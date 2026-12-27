@@ -116,9 +116,13 @@ class LaRiga(private val servizi: Servizi, private val ricordo: SharedPreference
 
     private suspend fun rifiuta(proposta: Proposta, volte: Int) {
         val prima = scelte.di(RIGA).first().count { it.scelta == RIFIUTATA && it.tipo == proposta.tipo }
+        if (prima < RIFIUTI) {
+            scriviFiniti { it - proposta.chiave }
+            repeat(volte) { scelte.aggiungi(RigaScelta(quando = adesso(), dove = RIGA, scelta = RIFIUTATA, cosa = proposta.chiave, tipo = proposta.tipo)) }
+        }
+        // Dopo il no, e non prima: sotto la spiegazione ricomparirebbe per un attimo la proposta.
+        avviso.update { it?.takeIf { a -> a.proposta?.chiave != proposta.chiave } }
         if (prima >= RIFIUTI) return
-        scriviFiniti { it - proposta.chiave }
-        repeat(volte) { scelte.aggiungi(RigaScelta(quando = adesso(), dove = RIGA, scelta = RIFIUTATA, cosa = proposta.chiave, tipo = proposta.tipo)) }
         if (prima + volte >= RIFIUTI) servizi.filo.aggiungi(CosaNelFilo.Azione("Non ti dico più cose come «${proposta.testo}»", Disfa(ProposteSpente.NOME, proposta.tipo, RIMETTI)))
     }
 
