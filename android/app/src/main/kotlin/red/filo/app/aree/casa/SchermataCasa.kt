@@ -111,7 +111,9 @@ fun SchermataCasa(casa: StatoDellaCasa) {
     val escluse by remember { casa.quattro.escluse }.collectAsState(emptySet())
     // La finestra con cui Android dà quel ruolo passa davanti senza fermare Filo: si riguarda a ogni ripresa.
     var casaDelTelefono by remember { mutableStateOf(false) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { casaDelTelefono = casa.servizi.permessi.stato(Permesso.CASA) == StatoPermesso.DATO }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        casaDelTelefono = casa.servizi.permessi.stato(Permesso.CASA) == StatoPermesso.DATO && (attivita as? AttivitaPrincipale)?.dentroUnAltraApp != true
+    }
     DisegnoCasa(casa, VistaDellaCasa(quattro, riga, tutte, ferme, escluse), sfondoDelTelefonoScuro(), volte, casaDelTelefono)
 }
 
