@@ -75,7 +75,8 @@ td .dc-toccato::after { left: -4pt; }
 .dc-firma:hover { outline: 1px dashed color-mix(in srgb, var(--sn-accent) 60%, transparent); }
 ::highlight(dc-trovati) { background: rgb(240 195 70 / .45); }
 ::highlight(dc-qui) { background: rgb(235 130 60 / .6); }
-.dc-lampo { animation: dc-lampo 1.8s ease-out; }
+/* Senza movimento il segno resta lo stesso il tempo di vederlo. */
+.dc-lampo { animation: dc-lampo calc(1.8s * max(var(--sn-motion, 1), 1)) ease-out; }
 @keyframes dc-lampo { 0%, 45% { background-color: rgb(240 195 70 / .5); } }
 
 /* ── ciò che sta intorno ── */
