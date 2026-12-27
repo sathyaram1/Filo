@@ -82,7 +82,7 @@ fun MessaggioDelFilo(
                 if (gruppo?.soloQui == true) menuIntero?.copy(cosa = null) else menuIntero,
                 when {
                     gruppo?.schermata != null -> ({ ambiente.naviga(gruppo.schermata, gruppo.riferimento) })
-                    gruppo != null || tagliato -> ({ aperto = !aperto })
+                    gruppo != null -> ({ aperto = !aperto })
                     tocco != null && alSeguito != null -> ({ alSeguito(tocco) })
                     else -> alTocco
                 },
