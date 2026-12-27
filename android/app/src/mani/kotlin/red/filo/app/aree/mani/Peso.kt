@@ -63,7 +63,6 @@ internal class Bilancia(private val regole: Regole, private val velo: Velo) {
             rinuncia -> null
             l.ruolo == Ruolo.CAMPO -> null
             else -> regole.verbo(l.nome, etichetta = true) ?: regole.verbo(l.grezzo.id?.substringAfter(":id/").takeIf { l.ruolo == Ruolo.PULSANTE }, etichetta = false)
-                ?: regole.verbo(dove.dialogo, etichetta = false) ?: Verbo.PAGA.takeIf { dove.siPaga }
         }
         val gesto = if (aLungo) "Tengo premuto" else "Tocco"
         if (verbo == null && !muto) return Pesato(Peso.CHIEDE, Richiesta(false, "$gesto «$nome»", "Va bene", aChi = intorno(l), perche = "Un tocco può cambiare qualcosa nell'app."))
