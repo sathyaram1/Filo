@@ -19,6 +19,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import red.filo.app.aree.casa.Casa
 import red.filo.app.comune.Area
 import red.filo.app.comune.SenzaAree
