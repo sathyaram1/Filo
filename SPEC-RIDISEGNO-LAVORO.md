@@ -17,7 +17,7 @@ Misura di ottobre 2026, su 935 lavori: una pratica costa circa 2 $ anche se non 
 
 1. **Pacchetti.** Stessa area, niente di già iniziato. Tetto indicativo 1.000 righe o 15 file; le righe tolte non contano. Passa o non passa intero.
 2. **Una sessione per feedback.** Nessuna sessione sceglie il lavoro da sola.
-3. **Verifica dopo un riallineamento.** Pulito, o con conflitti solo nei file di servizio: bastano le prove del server. Conflitto in un file di codice o prove rosse: verifica intera, perché c'è logica che nessuno ha guardato.
+3. **Verifica dopo un riallineamento.** Pulito, o con conflitti solo nei file di servizio: va dritto alla fusione. File di codice riscritto: verifica intera, perché c'è logica che nessuno ha guardato.
 4. **Il correttore scrive il motivo**: senza, il biglietto non si chiude.
 5. **Già risolto su main.** Lo cerca il server prima di accendere, e la sessione come primo passo.
 6. **Spesa.** Si dosa sulla settimana, sul consumo dell'account: i rapporti dei biglietti ne contano circa il 60%.
