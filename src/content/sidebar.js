@@ -2515,6 +2515,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       // Salva il messaggio raw per il "judge" lato server (vedi pathsCollector).
       // Niente userAction qui: quelli sono note di sistema, non input dell'utente.
       if (session && scritto) session.rawUserMessages.push(scritto);
+      if (collapsed && inCasella()) expand({ ai: false });
     }
     if (testoCampo !== null) {
       const tetto = global.SN_CONST.VALUTA_MAX_CARATTERI;
