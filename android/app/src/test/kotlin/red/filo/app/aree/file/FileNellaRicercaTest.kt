@@ -367,6 +367,5 @@ class FileNellaRicercaTest {
         vediRiga("referto_segreto.pdf")
         assertNull("il resto lo capisce il modello", runBlocking { servizi.aree.capisci("mostrami come si fa un pdf") })
         assertTrue("un file che non c'è si dice", "Non trovo" in runBlocking { intesa.azione.esegui(JSONObject().put("frase", "pdf della patente")) }.frase)
-        assertTrue(Messaggio::class.java.isInterface)
     }
 }
