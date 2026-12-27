@@ -76,6 +76,32 @@ class LeQuattroTest {
         assertEquals(DiMattina.toSet(), adesso.toSet())
     }
 
+    /** Finché non è la casa del telefono, in disparte Filo non riceve l'avviso dello spegnimento. */
+    @Test
+    fun `anche senza l'avviso dello spegnimento, la mattina dopo ci sono quelle della mattina`() = runBlocking {
+        quattro.avvia()
+        quattro.casaComparsa()
+        val sera = adesso
+        ora = alle(15, 1)
+        quattro.casaComparsa()
+        assertEquals("due ore dopo, e il telefono non ha mai dormito", sera, adesso)
+
+        ora = alle(15, 8, 5)
+        quattro.casaComparsa()
+        assertEquals("in carica, senza dormire", DiMattina.toSet(), adesso.toSet())
+
+        ora = alle(15, 22)
+        quattro.casaComparsa()
+        assertEquals(DiSera.toSet(), adesso.toSet())
+        ora = alle(16, 0, 50)
+        quattro.casaComparsa()
+        ora = alle(16, 3)
+        sonno = 3_600_000
+        quattro.prepara()
+        val prossime = leQuattro().also { it.casaComparsa() }.appAdesso()
+        assertEquals(prossime, adesso.also { quattro.casaComparsa() }.let { this@LeQuattroTest.adesso })
+    }
+
     @Test
     fun `un'app tolta lascia il suo posto vuoto e le altre dove sono, fino al prossimo spegnimento`() = runBlocking {
         quattro.avvia()
