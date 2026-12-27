@@ -17,7 +17,9 @@ import red.filo.app.comune.archivio.RigaFrase
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.EsitoAnnulla
 import red.filo.app.comune.contratti.Evento
+import red.filo.app.comune.contratti.Seguito
 import red.filo.app.comune.contratti.Tratto
+import red.filo.app.comune.segui
 
 /** Quanti eventi stanno pronti prima e dopo il punto che si guarda. */
 internal const val PASSO = 100
