@@ -27,13 +27,21 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+import red.filo.app.aree.casa.Casa
+import red.filo.app.aree.ricerca.Ricerca
+import red.filo.app.comune.Area
 import red.filo.app.comune.Bozza
 import red.filo.app.comune.Componente
 import red.filo.app.comune.Navigazione
+import red.filo.app.comune.Schermata
+import red.filo.app.comune.Servizi
 import red.filo.app.comune.componente
+import red.filo.app.comune.componenti.AmbienteFilo
 import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.finti.ServiziFinti
 
 /** L'app com'è, con le aree vere: qui si prova solo ciò che resta vero qualunque area si riempia. */
 @RunWith(AndroidJUnit4::class)
