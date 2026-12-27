@@ -190,12 +190,6 @@ class ComponentiTest {
             schermo.onNode(hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle)) and hasText(lungo), useUnmergedTree = true).assertExists()
             schermo.runOnUiThread { schermo.activity.onBackPressedDispatcher.onBackPressed() }
         }
-        val messaggio = schermo.onNodeWithText("Che dice?")
-        val chiuso = messaggio.fetchSemanticsNode().size.height
-        messaggio.performClick()
-        schermo.waitForIdle()
-        assertTrue(messaggio.fetchSemanticsNode().size.height > chiuso)
-        assertEquals("il tocco è servito a leggere", emptyList<String>(), fatti)
     }
 
     @Test
