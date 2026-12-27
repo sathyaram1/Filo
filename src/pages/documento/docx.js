@@ -86,6 +86,8 @@
     function trovaAttorno(radice) {
       for (const sdt of radice.getElementsByTagNameNS('*', 'sdt')) {
         const pr = figlio(sdt, 'sdtPr');
+        const dentro = figli(figlio(sdt, 'sdtContent'));
+        if (dentro.length !== 1 || !['p', 'tc'].includes(dentro[0].localName)) continue;
         if (figli(pr).some((e) => ['docPartObj', 'docPartList', 'picture', 'group', 'repeatingSection', 'checkbox', 'citation', 'bibliography', 'equation'].includes(e.localName))) continue;
         const esempio = !!figlio(pr, 'showingPlcHdr');
         if (esempio || figli(pr).some((e) => ['dropDownList', 'comboBox', 'text', 'date'].includes(e.localName))) attorno.set(sdt, { esempio, testo: testoDi(sdt) });
