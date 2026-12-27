@@ -139,7 +139,7 @@ internal class Trovafile(private val servizi: Servizi, private val adesso: () ->
             }
             if (cercati.file.isNotEmpty()) senza(frase, cercati.cadute)?.let { add(RigaInPiu(it)) }
             altri(frase, cercati.file.size - visti.size)?.let { add(RigaInPiu(it, icona = { segno((frase.cercato?.generi?.singleOrNull() ?: Genere.PDF).segno) }) { servizi.navigazione.apri(File.TROVATI, testo) }) }
-            permesso?.let { add(propone(it)) }
+            permesso?.let(::propone)?.let(::add)
         }
         return Trovate(voci, true, accesa, sotto, sopra)
     }
