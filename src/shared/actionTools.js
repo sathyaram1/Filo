@@ -78,7 +78,7 @@
     },
     IMPOSTA_ESTETICA: {
       via: ['impostazioni', 'aspetto'],
-      description: 'un token dell\'aspetto (accent, background, text, topbar, font, radius, motion…; tutti con leggi). Valore concreto: #rrggbb, "8px", opacità 0-1, "450ms", motion 0-3 ("0" toglie le animazioni), "Georgia, serif"; "predefinito" torna di serie. home.sfondo: n° allegato; chiesto a parole si fa subito, senza domande, con web(immagini), web(disegna) o file(foto) e il campo sfondo.',
+      description: 'un token dell\'aspetto (accent, background, text, topbar, font, radius, motion…; tutti con leggi). Valore concreto: #rrggbb, "8px", opacità 0-1, "450ms", motion 0-3 ("0" toglie le animazioni), "Georgia, serif"; "predefinito" torna di serie. home.sfondo: n° allegato; a parole, subito: web(immagini), web(disegna) o file(foto) con sfondo.',
       properties: { token: S(), valore: S() }, required: ['token', 'valore'],
     },
     // #3498 — il giro di immagini sullo sfondo: gli id sono quelli che danno web(immagini), web(disegna) e file(foto).
