@@ -170,7 +170,7 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
                     }
                     SopraLaCasa(casa, vista, slitta, portata, volte)
                     if (filo != null && slitta.filoInVista) {
-                        Box(Modifier.fillMaxSize().clipToBounds().graphicsLayer { translationY = scostamento(slitta) }) { filo.contenuto(pila.last().argomento) }
+                        Box(Modifier.fillMaxSize().clipToBounds().graphicsLayer { translationY = scostamento(slitta) }.copreIlTocco()) { filo.contenuto(pila.last().argomento) }
                     }
                 }
             }
