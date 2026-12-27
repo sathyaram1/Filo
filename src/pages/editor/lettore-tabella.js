@@ -110,7 +110,7 @@
       intesta.appendChild(angolo);
       nomi.forEach((n, c) => {
         const el = document.createElement('div');
-        el.className = 'lf-t-col';
+        el.className = `lf-t-col${aDestra[c] ? ' lf-num' : ''}`;
         el.setAttribute('role', 'columnheader');
         el.dataset.c = c;
         el.tabIndex = -1;
