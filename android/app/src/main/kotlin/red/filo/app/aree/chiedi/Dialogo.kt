@@ -197,17 +197,6 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
         return "«${senzaChiavi(nome).let { if (it.length > 40) it.take(40).trimEnd() + "…" else it }}»"
     }
 
-    /** Un indirizzo dato da un'altra app smette di valere presto: la copia si fa appena la domanda è salva. */
-    private suspend fun copiaAllegati() {
-        val cosa = domanda.cosa as CosaNelFilo.Domanda
-        val copie = cosa.allegati.map { qui.allegati.copia(it) }
-        if (copie == cosa.allegati) return
-        domanda = domanda.copy(cosa = cosa.copy(allegati = copie))
-        riga = riga.copy(allegati = allegatiInTesto(copie))
-        filo.aggiorna(domanda.id, domanda.cosa)
-        salva(dati)
-    }
-
     /** Ciò che è arrivato con una chiamata. [prima]: com'era il testo. */
     private class Arrivata(val prima: String, var fine: Arrivo.Fine? = null, var guasto: Arrivo.Guasto? = null, var cominciata: Boolean = false)
 
