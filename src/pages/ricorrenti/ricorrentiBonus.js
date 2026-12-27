@@ -141,7 +141,7 @@
 
   function bonus(c, r) {
     const riga = (t) => (t ? [p.el('p', '', t)] : []);
-    const corpo = [riservato(p.el('p', r.certezza === 'spetta' ? 'ric-spetta' : 'ric-forse', r.frase)), ...riga(r.testo)];
+    const corpo = [p.el('p', r.certezza === 'spetta' ? 'ric-spetta' : 'ric-forse', r.frase), ...riga(r.testo)];
     corpo.push(...riga(r.cambiato && `Cosa è cambiato: ${r.cambiato}`));
     const requisiti = C.requisitiDi(r);
     if (requisiti.length) {
