@@ -79,7 +79,7 @@ internal class PreparaMessaggio(telefono: Telefono) : AzioneVersoQualcuno(telefo
         val frase = if (aperto.action == Intent.ACTION_SEND) "Testo pronto in ${chat.nome}, scegli tu $a dall'elenco: «$testo»"
         else "Preparato per $a${if (chi.indovinato) ", la persona a cui scrivi di più," else ""} su ${chat.nome}: «$testo»"
         val riapri = fissi.riapri(chi)
-        return EsitoAzione.Fatta(frase, tocco = riapri, seguiti = cambia(fissi.con(AL_POSTO_DI to null), chi) + riapri + altre)
+        return EsitoAzione.Fatta(frase, tocco = riapri, seguiti = cambia(fissi, chi) + riapri + altre)
     }
 
     /** Nessuna di queste app si fa dire da fuori quale gruppo: si apre la sua scelta delle chat, col testo pronto. */
