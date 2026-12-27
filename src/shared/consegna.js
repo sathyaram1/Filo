@@ -248,8 +248,18 @@
   }
 
   /**
-   * L'ambito del verificatore: con la parte «verifica» il primo giro ha il mandato corto e dopo una correzione parte il
-   * controllo stretto sui rilievi (chiusura); la catena verifica sempre da capo. `ultima`: il tipo dell'ultima consegna
+   * Il giro ha una verifica sola: la correzione dei rilievi va dritta al controllo di sicurezza (deciso il 27/12/2026,
+   * #4245). Mai per un lavoro irreparabile, qualunque parte abbia, né per uno senza classe. `giro`: regolaDelGiro. PURA.
+   */
+  function unaVerificaSola(giro) {
+    const g = giro && typeof giro === 'object' ? giro : {};
+    return classeDelLavoro(g.classe) !== 'irreparabile' && g.parte === 'verifica';
+  }
+
+  /**
+   * L'ambito del verificatore: con la parte «verifica» il primo giro ha il mandato corto, e una correzione che torna in
+   * verifica lo stesso ha il controllo stretto sui rilievi (chiusura): un irreparabile a cui l'owner ha dato una verifica,
+   * una classe non calcolabile, il giro locale. La catena verifica sempre da capo. `ultima`: il tipo dell'ultima consegna
    * `fixed` ('correzione', 'riallineamento', …). Il riallineamento lo decide prima chi chiama. PURA.
    */
   function ambitoDellaVerifica(parte, ultima) {
