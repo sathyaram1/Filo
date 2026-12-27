@@ -144,6 +144,11 @@
                 <data android:scheme="https" />
             </intent-filter>
         </activity>
+
+        <!-- Lo chiama solo la sveglia che Filo si è messo: spegne «Non disturbare» all'ora chiesta. -->
+        <receiver
+            android:name=".aree.azioni.FineNonDisturbare"
+            android:exported="false" />
     </application>
 
 </manifest>
