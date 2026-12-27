@@ -36,6 +36,9 @@ interface Filo {
 
 data class Evento(val id: Long, val quando: Long, val cosa: CosaNelFilo)
 
+/** [dallInizio] e [finoAllaFine]: da quella parte non c'è altro. */
+data class Tratto(val eventi: List<Evento>, val dallInizio: Boolean, val finoAllaFine: Boolean)
+
 sealed interface CosaNelFilo {
     data class Domanda(val testo: String, val allegati: List<Allegato> = emptyList()) : CosaNelFilo
 
