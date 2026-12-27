@@ -51,6 +51,7 @@
       const s = getSelection();
       if (!s.rangeCount || !host.contains(s.anchorNode)) return null;
       const r = s.getRangeAt(0);
+      if (vicino(r.commonAncestorContainer, SOLO_LETTI)) return null;
       const A = bordo(r.startContainer, r.startOffset, 1);
       const B = r.collapsed ? A : bordo(r.endContainer, r.endOffset, -1);
       if (!A || !B) return null;
