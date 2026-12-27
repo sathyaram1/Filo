@@ -474,6 +474,8 @@
       const prima = miei.length === 1 ? corto(D.storia.originale(miei[0]).testo) : '';
       v('undo', `Com'era prima${prima ? `: «${prima}»` : ''}`, () => { const l = D.storia.imposta(Object.fromEntries(miei.map((n) => [n, D.storia.originale(n).xml]))); if (l[0]) D.scrittura.metti({ P: l[0], a: 0 }); }, P && D.foglio.elDi(P));
     }
+    const detto = t.closest('[data-commenti]');
+    if (detto) v('discuss', 'Leggi il commento', () => leggiCommento(detto), detto);
     const tab = t.closest('.dc-tabella');
     if (tab && (!s || s.vuota)) {
       v('copy', 'Copia la tabella', () => copiaTabella(tab), tab);
