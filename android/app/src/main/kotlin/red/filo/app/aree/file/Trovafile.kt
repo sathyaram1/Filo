@@ -265,6 +265,7 @@ internal class Trovafile(private val servizi: Servizi, private val adesso: () ->
     }
 
     suspend fun riproponi(tipo: String) {
+        via = null
         servizi.archivio.scelte().togliRifiuti(tipo)
         impara(servizi.archivio.scelte().di(Dove.RICERCA).first())
         indice.cambiato()
