@@ -42,6 +42,8 @@ fun RigaDiTesto(
     alVia: (() -> Unit)? = null,
     alTocco: () -> Unit,
 ) {
+    var nomeTagliato by remember(testo) { mutableStateOf(false) }
+    var sottoTagliato by remember(sotto) { mutableStateOf(false) }
     val spinta = if (alVia == null) Modifier else Modifier.siMandaVia(testo, alVia)
     Row(
         modifier.then(spinta).fillMaxWidth().clip(RoundedCornerShape(Tema.raggio))
