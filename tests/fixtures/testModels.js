@@ -147,6 +147,8 @@
     [A.HELP]: 'deepseek, gemma',
     [A.DESCRIBE_IMAGE]: 'gemma, glm',
     [A.TRANSCRIBE_IMAGE]: 'gemma, glm',
+    [A.PHOTO_DATA]: 'gemma, glm',
+    [A.PHOTO_EDIT]: 'gemma, glm',
     [A.TRANSCRIBE_AUDIO]: 'whisper, nemotron-asr',
     [A.DICTATION_CLEANUP]: 'deepseek-flash, gemma-lite',
     [A.SPELLCHECK_SEMANTIC]: 'deepseek-flash, gemma-lite',
