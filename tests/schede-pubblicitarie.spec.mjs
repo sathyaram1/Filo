@@ -742,6 +742,7 @@ test('in incognito una scheda ancora nascosta non lascia niente fra i dati della
     const chi = process.mainModule.require(file).senderInfo({ sender: wc, senderFrame: wc.mainFrame });
     return { incognito: chi.isIncognito, scheda: !!chi.tab, sua: !!(chi.win && chi.win._filoIncognito), nascosta: !!wc._filoInGiudizio };
   }, [meta, mittente]), { timeout: 5000 }).toEqual({ incognito: true, scheda: true, sua: true, nascosta: true });
+  await rispondi(app);
   await expect.poll(() => incognito('return tm.inGiudizio.length'), { timeout: 5000 }).toBe(0);
   await expect.poll(() => incognito('return tm.tabs.some((t) => t.view.webContents.getURL() === arg)', meta), { timeout: 5000 }).toBe(true);
   expect(await app.evaluate(async () => JSON.stringify([await globalThis.SN_STORAGE.getRaw('filo_siti_con_campi', []), await globalThis.SN_STORAGE.getRaw('sn_schede_giudizi', null)]))).not.toContain('negozio-finto');
