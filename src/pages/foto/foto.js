@@ -65,7 +65,8 @@
           const e = await disco('scrivi', { byte, tipo: blob.type, storia, originale });
           if (e && e.ok && e.altrove && detto !== 'altrove') { detto = 'altrove'; FR.avviso(`In questa cartella non posso scrivere: la copia modificata è nei Download, ${e.copia}`); }
           else if (!e || !e.ok) {
-            gia = '';
+            gia = 'altra';
+            if (e && e.motivo === 'altrove') return;
             if (detto !== 'no') { detto = 'no'; FR.avviso(e && e.motivo === 'spazio' ? 'La copia modificata non ci sta: il disco è pieno' : 'Non sono riuscito a scrivere la copia modificata accanto alla foto'); }
           }
         });
