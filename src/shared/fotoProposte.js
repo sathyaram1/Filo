@@ -142,12 +142,19 @@
     }
     // L'angolo da dare alla foto com'è adesso: specchiata, pende dall'altra parte.
     const angolo = (s, st) => { const a = (st.misure && st.misure.angolo) || 0; return s.specchioH !== s.specchioV ? -a : a; };
-    function senzaBordi(s, st) {
-      const r = st.misure.bordi;
-      const [w, h] = misureFoto(s);
-      const p = [[r.x, r.y], [r.x + r.w, r.y + r.h]].map((q) => M().alPiano(w, h, s.stato(), q));
-      const x = Math.min(p[0][0], p[1][0]); const y = Math.min(p[0][1], p[1][1]);
-      return M().ritaglia(s.stato(), { x, y, w: Math.abs(p[0][0] - p[1][0]), h: Math.abs(p[0][1] - p[1][1]) });
+    // La cornice si misura sulla foto girata com'è adesso: raddrizzato, un foglio ne mostra una che prima non si vedeva.
+    function bordi(s, st) {
+      const { rot, angolo: gradi, specchioH, specchioV } = s.stato();
+      const k = JSON.stringify([rot, gradi, specchioH, specchioV]);
+      if (st.bordi.has(k)) return st.bordi.get(k);
+      st.bordi.set(k, null);
+      inOzio().then(() => {
+        const Mis = global.SN_FOTO_MISURE;
+        const c = global.SN_FOTO_DISEGNO.rendi(s.foto().base, M().normalizza({ rot, angolo: gradi, specchioH, specchioV }), { maxLato: Mis.LATO });
+        try { st.bordi.set(k, Mis.bordi(c.getContext('2d').getImageData(0, 0, c.width, c.height))); } catch (_) {}
+        aggiorna();
+      });
+      return null;
     }
     function perIlLimite(s, st) {
       const l = st.limite;
