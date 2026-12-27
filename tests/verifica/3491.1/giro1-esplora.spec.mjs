@@ -89,6 +89,7 @@ test('esplora misto: comando locale e altre azioni', async ({ app }) => {
       }
       await page.waitForTimeout(300);
     }
+    await page.waitForTimeout(3000);
     while (await page.locator(CONFIRM_HOST).count()) { console.log('riquadro dopo'); await page.evaluate(() => window.SN_CONFIRM_UI._test.click('ok')); await page.waitForTimeout(500); }
     await page.waitForTimeout(2000);
     await apriTutti(page);
