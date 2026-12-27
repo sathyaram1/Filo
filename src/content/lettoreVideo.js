@@ -484,7 +484,7 @@
       else if (id === 'intero') schermoIntero();
       else if (id === 'mobile') Azioni().toggleMediaPip(v);
       else if (id === 'copia') salvaCopia();
-      else if (id === 'condividi') Azioni().shareMedia(v);
+      else if (id === 'condividi') uscite.manda();
     }
 
     const voce = (label, onClick, extra = {}) => ({ type: 'item', label, onClick, ...extra });
