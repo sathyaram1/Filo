@@ -254,6 +254,7 @@ class FileNellaRicercaTest {
         scrivi("foto di oggi")
         premi("IMG_1.jpg", "Rinomina")
         val campo = schermo.onNodeWithContentDescription("Nome nuovo")
+        var domande: org.robolectric.shadows.ShadowActivity.IntentSenderRequest? = null
         fun rispondi(esito: Int) {
             campo.performTextReplacement("Ringhiera")
             campo.performImeAction()
