@@ -107,7 +107,8 @@ private fun AzioneDelFilo(id: Long, cosa: CosaNelFilo.Azione, ora: String, chies
         chiesto?.let { "Avevi chiesto «$it»" },
         when {
             cosa.annullata -> null
-            disfa == null -> "Questa non si può annullare"
+            // Coi seguiti è una domanda o una cosa non ancora fatta: non c'è niente da annullare.
+            disfa == null -> "Questa non si può annullare".takeIf { cosa.seguiti.isEmpty() }
             annullo == StatoDelFilo.Annullo.IN_CORSO -> "La sto annullando…"
             siPuo == false -> "Non si può più annullare"
             annullo == StatoDelFilo.Annullo.NON_RIUSCITO -> "Non sono riuscito ad annullarla: è rimasta com'era"
