@@ -110,7 +110,7 @@
     const I = window.SN_MENU_ICONS;
     if (!I || !I.apriVoci || !voci.length) return;
     I.apriVoci({
-      x: e.clientX, y: e.clientY, spiegazione,
+      x: e.clientX, y: e.clientY, spiegazione, pari: true,
       voci: voci.map(([label, fa, verbo]) => ({ label, verbo, onClick: () => { try { fa(); } catch (_) {} } })),
     });
   }
