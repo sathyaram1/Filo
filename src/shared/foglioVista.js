@@ -455,16 +455,21 @@
           const s = pianoDi(f, r);
           if (!prove.every((alt) => alt.some((p) => p(s)))) continue;
           quante++;
+          const g = Math.min(...s.split('\n').map(gradoDi));
+          const out = perGrado[g];
           if (out.length >= max) continue;
           const pieni = [];
           let c = -1;
+          let prima = -1;
           for (let k = 0; k < f.righe[r].v.length; k++) {
             const t = testo(f, r, k);
             if (!t) continue;
             pieni.push(k);
-            if (c < 0 && prove.some((alt) => alt.some((p) => p(`${piano(t)}\n`)))) c = k;
+            const q = `${piano(t)}\n`;
+            if (c < 0 && g < 3 && q.split('\n').some((x) => gradoDi(x) === g)) c = k;
+            if (prima < 0 && prove.some((alt) => alt.some((p) => p(q)))) prima = k;
           }
-          if (c < 0) c = pieni[0];
+          if (c < 0) c = prima < 0 ? pieni[0] : prima;
           const accanto = pieni.filter((k) => k !== c).slice(0, 3).map((k) => testo(f, r, k));
           const titoli = V ? V.titoli : titoliDi(fogli[i], {});
           out.push({ foglio: i, r, c, testo: testo(f, r, c), accanto, fuori: r > titoli && !!inVista && !inVista.has(r) });
