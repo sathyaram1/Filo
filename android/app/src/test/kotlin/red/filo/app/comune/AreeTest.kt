@@ -87,8 +87,8 @@ class AreeTest {
         assertThrows(IllegalStateException::class.java) { ServiziFinti(app, listOf(una, ConModello("due"))).aree.modello }
     }
 
+    // Si montano senza avviarle: una prova così breve finirebbe prima dei loro lavori, che cadrebbero sulla prova dopo.
     @Test
-    @Config(application = FiloApp::class)
     fun `le aree vere stanno insieme, ognuna col nome della sua cartella`() {
         for (area in AREE) assertEquals("red.filo.app.aree.${area.nome}", area.javaClass.packageName)
         assertEquals(AREE.size, AREE.map { it.nome }.toSet().size)
