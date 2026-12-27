@@ -15,7 +15,7 @@
   const PRIVATI = /[]/g;
   const POSTO = /(\d+)/g;
   const RIGA_POSTO = /^(\d+)$/;
-  const TIPI = new Set(['IMMAGINI_WEB', 'GENERA_IMMAGINE']);
+  const TIPI = new Set(['IMMAGINI_WEB', 'GENERA_IMMAGINE', 'CERCA_FOTO']);
   const MAX_GALLERIE = 50;
   const MAX_VOCI = 24;
   // I formati che una risposta mostra: chi scarica le foto tiene solo questi (src/main/services/immaginiDelleRisposte.js).
