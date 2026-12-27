@@ -260,7 +260,7 @@
     }
 
     // ── a schermo ──
-    const firma = (p, st) => `${p.id}|${p.nome}|${p.attesa ? 1 : 0}|${st.fatta && st.fatta.id === p.id ? 1 : 0}|${p.stato ? JSON.stringify(p.stato) : ''}|${p.id === 'limite' ? titoloLimite(st, p) : ''}`;
+    const firma = (p, st) => (p === st.fatta ? `${p.id}|fatta` : `${p.id}|${p.nome}|${p.attesa ? 1 : 0}|${p.stato ? JSON.stringify(p.stato) : ''}|${p.id === 'limite' ? titoloLimite(st, p) : ''}`);
     let disegnate = '';
     function proposteOra() {
       const s = sess;
