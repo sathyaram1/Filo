@@ -113,7 +113,9 @@
     function conSpazi(radice) {
       const giro = radice.ownerDocument.createTreeWalker(radice, NodeFilter.SHOW_TEXT);
       const testi = [];
-      for (let n = giro.nextNode(); n; n = giro.nextNode()) if (/ {2,}|^ /.test(n.textContent)) testi.push(n);
+      for (let n = giro.nextNode(); n; n = giro.nextNode()) testi.push(n);
+      let ultimo = null;
+      let dopoSpazio = true;
       for (const n of testi) {
         const P = n.parentElement.closest('*|p, *|h');
         if (P !== ultimo) { ultimo = P; dopoSpazio = true; }
