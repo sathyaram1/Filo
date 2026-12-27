@@ -125,7 +125,7 @@
       if (ritirata) {
         campo.value = '';
         dici(`La ${r.versione} è ritirata: chi usa Filo lo sa dal prossimo controllo, di solito ${entroQuanto()}.`
-          + (r.ultima ? ' È l’ultima pubblicata: da filo.red si scarica ancora, finché non la togli anche da GitHub.' : ''));
+          + (r.avviso ? ` ${r.avviso}` : ''));
       } else dici(`La ${r.versione} torna buona dal prossimo controllo di chi usa Filo.`);
     } catch (e) {
       dici(e.message, 'err');
