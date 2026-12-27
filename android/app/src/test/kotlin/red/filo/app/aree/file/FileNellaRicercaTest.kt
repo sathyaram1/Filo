@@ -345,7 +345,7 @@ class FileNellaRicercaTest {
         assertEquals("Giulia Bruni", cercatore.righe.value.accesa?.nome)
         riga("lettera Bruni.pdf").assert(!isSelected())
         scrivi("foto di oggi")
-        riga("IMG_9.jpg").assertIsNotSelected()
+        riga("IMG_9.jpg").assert(!isSelected())
         riga("Chiedi a Filo").assertIsSelected()
         assertFalse(siLegge("IMG_1.jpg"))
         riga("Altre 4 foto di oggi").performClick()
