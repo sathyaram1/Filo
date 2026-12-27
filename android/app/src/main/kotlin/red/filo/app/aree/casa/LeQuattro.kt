@@ -141,7 +141,7 @@ class LeQuattro(
         val righe = scelte.di(QUATTRO_APP).first()
         val escluse = righe.escluse()
         val possibili = tutte.filter { it.chiave !in escluse }
-        val bloccate = righe.bloccate().filterValues { b -> tutte.any { it.chiave == b } }
+        val bloccate = righe.bloccate(tutte)
         val ora = adesso()
         val aperture = uso.righe(ora - FINESTRA)
         val comuni = servizi.app.diTutti()
