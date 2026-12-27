@@ -237,7 +237,7 @@ class FileNellaRicercaTest {
         vediRiga("Consuntivo (1).pdf")
         assertEquals(listOf("Consuntivo (1).pdf", "Consuntivo.pdf"), file.file.map { it.nome })
         assertEquals("si torna alla ricerca di prima", "pdf di oggi", servizi.bozza.contenuto.value.testo)
-        riga("Rinominato in Consuntivo (1).pdf · Annulla").performClick()
+        riga(Trovafile.RINOMINATO).performClick()
         vediRiga("documento(3).pdf")
         assertEquals("documento(3).pdf", file.file[0].nome)
         sparisce("Rinominato in Consuntivo (1).pdf · Annulla")
