@@ -60,8 +60,8 @@ class ManifestoTest {
         fun compare(tipo: String, azione: String) = gestore.queryIntentActivities(Intent(azione).setType(tipo).setPackage(app.packageName), 0).isNotEmpty()
         for (azione in listOf(Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE)) {
             // «*/*» è un gruppo misto: tre foto e un PDF.
-            for (tipo in listOf("text/plain", "text/csv", "image/jpeg", "image/heic", "application/pdf", "image/*", "*/*")) assertTrue("$azione $tipo", compare(tipo, azione))
-            for (tipo in listOf("video/mp4", "audio/mpeg", "application/zip", "application/msword")) assertFalse("$azione $tipo", compare(tipo, azione))
+            for (tipo in listOf("text/plain", "text/csv", "image/jpeg", "image/heic", "image/x-adobe-dng", "application/pdf", "image/*", "*/*")) assertTrue("$azione $tipo", compare(tipo, azione))
+            for (tipo in listOf("image/tiff", "video/mp4","audio/mpeg", "application/zip", "application/msword")) assertFalse("$azione $tipo", compare(tipo, azione))
         }
     }
 
