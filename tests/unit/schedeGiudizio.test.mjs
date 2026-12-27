@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const G = require('../../src/main/services/schedeGiudizio.js');
 const { indirizzoPerModello } = require('../../src/main/services/indirizzoPerModello.js');
+const Scritto = require('../../src/main/services/scrittoDallUtente.js');
 const { VisiteSchede }= require('../../src/main/tabs/visite.js');
 
 const PAGINA = 'https://www.film-gratis.tv/film/un-titolo';
