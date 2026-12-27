@@ -5,9 +5,9 @@
 
 // Verticale: il centro dell'inquadratura a 9:16, in 1080×1920; un video già più stretto si taglia in altezza.
 const VERTICALE = "crop='if(gt(iw/ih,9/16),trunc(ih*9/32)*2,iw)':'if(gt(iw/ih,9/16),ih,trunc(iw*8/9)*2)',scale=1080:1920,setsar=1";
-// «Leggera per i messaggi»: il lato lungo a 1280 e una banda fissa, così il peso si sa prima di cominciare.
+// «Leggera per i messaggi»: il lato lungo a 1280 e una banda fissa (1200k più l'audio, la stessa di
+// SN_LETTORE_VIDEO.pesoStimato), così il peso si sa prima di cominciare.
 const LEGGERA = "scale='if(gt(iw,ih),min(1280,iw),-2)':'if(gt(iw,ih),-2,min(1280,ih))'";
-const LEGGERA_KBPS = 1300;
 const QUALITA = Object.freeze(['normale', 'massima', 'leggera']);
 
 function pulisci(m) {
