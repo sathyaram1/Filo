@@ -72,6 +72,23 @@ class CosaCiStaTest {
     }
 
     @Test
+    fun `una schermata lunga resta larga quanto serve a leggerla, e i suoi pezzi non perdono righe`() {
+        for (alta in listOf(5_000, 10_000, 20_000, 60_000, 100_000)) {
+            val (l, a) = misuraTenuta(1080, alta, limiti)
+            assertTrue("1080×$alta diventa $l×$a", l >= 600 && a <= 65_500)
+            val pezzi = strisce(l, a, limiti)
+            for (p in pezzi) assertEquals("il modello la guarda com'è: $l×${p.count()}", l to p.count(), misuraFoto(l, p.count(), limiti))
+            assertEquals(0 to a - 1, pezzi.first().first to pezzi.last().last)
+            assertTrue("ognuno ripete la fine di quello prima", pezzi.zipWithNext().all { (prima, dopo) -> prima.last - dopo.first >= 100 })
+        }
+        // Una schermata normale, una foto, un panorama: una foto sola, come sempre.
+        for ((l, a) in listOf(1080 to 2400, 1440 to 3200, 3000 to 4000, 12_000 to 900)) {
+            assertEquals(misuraFoto(l, a, limiti), misuraTenuta(l, a, limiti))
+            assertEquals(1, misuraTenuta(l, a, limiti).let { strisce(it.first, it.second, limiti) }.size)
+        }
+    }
+
+    @Test
     fun `un testo si legge giusto comunque sia scritto, e le sue pagine rimesse insieme sono lui`() {
         val testo = "Perché costa 5 €? " + "parola è 😀 ".repeat(2_000) + "x".repeat(9_000) + "\nfine"
         for (come in listOf(Charsets.UTF_8, Charsets.UTF_16)) assertEquals(testo, copiato(testo.toByteArray(come)).readText())
