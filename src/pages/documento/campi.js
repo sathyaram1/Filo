@@ -26,7 +26,7 @@
     // I puntini di un sommario portano a un numero di pagina, non a uno spazio da riempire.
     function conGuida(P, testo) {
       const b = doc.bloccoDi(P);
-      return b.tab.some((t) => t.guida && t.guida !== 'none') && !/\t\s*[\divxlc]{0,6}\s*$/i.test(testo.replace(/\t\s*$/, '\tx')) && !/toc|sommario|contents|index/i.test(b.stile || '');
+      return b.tab.some((t) => t.guida && t.guida !== 'none') && !/\t\s*[\divxlc]{0,6}\s*$/i.test(testo.replace(/\t\s*$/, '\t_')) && !/toc|sommario|contents|index/i.test(b.stile || '');
     }
 
     const pezziControllo = (P) => {
