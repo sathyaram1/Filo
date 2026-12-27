@@ -187,7 +187,7 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
         spento.value = null
     }
 
-    private suspend fun nonGuardare(da: Da) {
+    private suspend fun nonGuardare(da: Da, inBarra: Boolean = false) {
         val azione = servizi.aree.azioni.find { it.nome == GuardaIQr.NOME } ?: return
         val cosa = if (da == Da.FOTOCAMERA) GuardaIQr.INQUADRATI else GuardaIQr.SCHERMATE
         val fatta = servizi.esegui(azione, JSONObject().put("cosa", cosa).put("acceso", false), daFuori = false)
