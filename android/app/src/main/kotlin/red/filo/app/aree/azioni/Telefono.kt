@@ -96,6 +96,12 @@ internal abstract class AzioneDelTelefono(protected val telefono: Telefono) : Az
 
 internal fun JSONObject.con(vararg cambi: Pair<String, Any?>) = JSONObject(toString()).apply { cambi.forEach { (nome, valore) -> put(nome, valore) } }
 
+// Argomenti che si passano solo i seguiti: `Servizi.esegui` li toglie a chi arriva da fuori.
+internal const val CAMBIA = "_cambia"
+internal const val AL_POSTO_DI = "_al_posto_di"
+internal const val RIAPRI = "_riapri"
+internal const val CHIEDI = "_chiedi"
+
 // Il modello può scrivere un numero fra virgolette, o un testo vuoto per dire niente.
 internal fun JSONObject.testo(nome: String): String? = opt(nome)?.takeIf { it != JSONObject.NULL }?.toString()?.trim()?.takeIf { it.isNotEmpty() }
 internal fun JSONObject.numero(nome: String): Double? = testo(nome)?.replace(',', '.')?.toDoubleOrNull()?.takeIf { it.isFinite() }
