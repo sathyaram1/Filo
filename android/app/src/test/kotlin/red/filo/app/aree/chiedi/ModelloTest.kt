@@ -19,6 +19,7 @@ import red.filo.app.comune.contratti.Costo
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Messaggio
 import red.filo.app.comune.contratti.Pezzo
+import red.filo.app.comune.contratti.REGOLA_DEGLI_ARGOMENTI
 import red.filo.app.comune.contratti.Richiesta
 
 /** Il modello come lo usano le altre aree, senza passare dalla barra. */
