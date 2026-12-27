@@ -77,7 +77,8 @@ class CasaSulTelefonoTest {
 
     @After
     fun fotografa() {
-        takeScreenshot().writeToTestStorage("casa")
+        // Non quello di AndroidX: aspetta che la finestra di Filo si ridisegni, e qui davanti c'è l'altra casa.
+        dito.takeScreenshot()?.writeToTestStorage("casa")
         servizi.componenti.spegni(Componente.CASA)
     }
 }
