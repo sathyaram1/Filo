@@ -121,15 +121,26 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         if (trovati.any { it.legame != Legame.NELLA_FRASE && it.voce.comeArgomento in c.allegati }) return bozza.scrivi("")
         if (c.testo.isBlank()) {
             tornata = null
-            // Cancellate le lettere che non trovavano niente, la ricerca è finita così.
-            aVuoto?.let(::segnaAbbandonata)
-            aVuoto = null
+            chiudiAVuoto("")
         } else {
+            if (aVuoto?.startsWith(c.testo) == false) chiudiAVuoto(c.testo, tieni = true)
             servizi.ambito.launch(Dispatchers.Main) {
                 val trovate = righe.first { it.contenuto == c || bozza.contenuto.value != c }
-                if (trovate.contenuto == c && bozza.contenuto.value == c && trovate.esito?.nomeIgnoto == true && trovate.esito.risultati.isEmpty()) aVuoto = c.testo
+                val niente = trovate.contenuto == c && bozza.contenuto.value == c && trovate.esito?.nomeIgnoto == true && trovate.esito.risultati.isEmpty()
+                if (niente && aVuoto?.startsWith(c.testo) != true) aVuoto = c.testo
             }
         }
+    }
+
+    /**
+     * Se con [testo] si sta cercando un'altra cosa, quella che non trovava niente è finita così, e si registra. Con [tieni],
+     * finché è la stessa si continua ad aspettare: chi corregge le ultime lettere non ha rinunciato.
+     */
+    private fun chiudiAVuoto(testo: String, tieni: Boolean = false) {
+        val cercata = aVuoto ?: return
+        val laStessa = cercata.commonPrefixWith(testo, ignoreCase = true).length * 2 >= cercata.length
+        if (!laStessa) segnaAbbandonata(cercata)
+        if (!laStessa || !tieni) aVuoto = null
     }
 
     override fun fuoco(dentro: Boolean) {
