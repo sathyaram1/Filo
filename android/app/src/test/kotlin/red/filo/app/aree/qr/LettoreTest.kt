@@ -14,7 +14,6 @@ class LettoreTest {
             assertTrue("${q.nome}: letto male", trovati.all { it.testo == q.testo })
             q.nome to trovati.isNotEmpty()
         }
-        println("letti ${letti.count { it.second }} su 30, non letti: ${letti.filter { !it.second }.map { it.first }}")
         assertTrue("non letti: ${letti.filter { !it.second }.map { it.first }}", letti.count { it.second } >= 26)
     }
 
