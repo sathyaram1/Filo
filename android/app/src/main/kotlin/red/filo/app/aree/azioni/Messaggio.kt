@@ -70,7 +70,7 @@ internal class PreparaMessaggio(telefono: Telefono) : AzioneVersoQualcuno(telefo
         val chat = chiesta
             ?: Chat.entries.find { it.chiave == uso.ultimoModo(chi.uso) }?.takeIf(::cE)
             ?: listOf(Chat.WHATSAPP, Chat.SMS).first(::cE)
-        val fissi = argomenti.fissato(chi).con("app" to chat.chiave)
+        val fissi = argomenti.fissato(chi).con("app" to chat.chiave, AL_POSTO_DI to null)
         val altre = Chat.entries.filter { it != chat && cE(it) }.map { fissi.seguito(it.con, "app" to it.chiave) }
         val aperto = telefono.apri(*listOfNotNull(sullaPersona(chat, chi.numero, testo), soloTesto(chat, testo)).toTypedArray())
             ?: return EsitoAzione.NonRiuscita(if (chat == Chat.SMS) "Su questo telefono non c'è un'app per gli SMS" else "${chat.nome} non si è aperto", altre + aMano(argomenti))
