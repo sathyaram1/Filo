@@ -451,22 +451,26 @@ class Motore internal constructor(
                     approvata = pesato.richiesta
                     continue
                 }
+                val pesante = pesato.peso == Peso.CONFERMA
+                val manda = pesato.verbo == Verbo.MANDA
                 vivo()
+                if (pesante) inVolo = cosa
                 val riuscita = if (trovato == null) if (telefono.indietro()) Riuscita.SI else Riuscita.NO else telefono.fai(trovato.grezzo, gesto)
-                val pesante = pesato.verbo != null || pesato.peso == Peso.CONFERMA
                 val esito = when (riuscita) {
-                    Riuscita.SI -> Risposta(Esito.FATTO)
-                    Riuscita.CAMBIATO -> return Risposta(Esito.CAMBIATO, "Intanto è cambiato: non l'ho toccato")
+                    Riuscita.SI -> Risposta(Esito.FATTO, "Premuto, non so se è arrivato".takeIf { manda })
+                    Riuscita.CAMBIATO -> Risposta(Esito.CAMBIATO, "Intanto è cambiato: non l'ho toccato")
                     Riuscita.NO -> Risposta(Esito.NON_RIUSCITO, if (pesante) "Non so se è partito: guarda prima di riprovare" else "L'app non ha risposto")
                 }
                 partito(esito)
                 daAssestare = true
-                val sparito = pesato.richiesta?.sparisce?.let { "Prima c'era: «$it»" }
-                val mandato = if (riuscita == Riuscita.SI && pesato.verbo == Verbo.MANDA) seSiVede(letta, vivo) else null
-                val completo = esito.copy(perche = mandato ?: esito.perche)
-                partito(completo)
-                segna(nome, cosa, completo, sparito, pesante)
-                return completo
+                // Prima di riguardare la schermata: fermato lì, si deve sapere che questo è già partito.
+                segna(nome, cosa, esito, pesato.richiesta?.sparisce?.let { "Prima c'era: «$it»" }, pesante)
+                inVolo = null
+                if (!manda || riuscita != Riuscita.SI || !seSiVede(letta, vivo)) return esito
+                val visto = esito.copy(perche = "Si legge nella schermata")
+                partito(visto)
+                _passi.value = _passi.value.dropLast(1) + _passi.value.last().copy(nota = visto.perche)
+                return visto
             }
         }
 
