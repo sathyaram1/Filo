@@ -156,7 +156,7 @@
 
   // ── la firma: un'immagine sospesa sul rigo, che non sposta il testo ───────
   const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
-  function firma(doc, P, dopo, { nome, w, h, x, y }) {
+  function firma(doc, P, { nome, w, h, x, y }) {
     const id = doc.risorse.get(nome).id;
     const n = 9000 + Math.floor(Math.random() * 900000);
     const e = (v) => Math.round(v * EMU);
