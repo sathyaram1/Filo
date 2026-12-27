@@ -224,8 +224,12 @@
   // Una stima per uso moltiplicata per gli usi di un mese: «circa 0,12 $ al mese». null senza stima.
   function alMese(s, usi) {
     if (!s || !s.ok || !(Number(usi) > 0)) return null;
-    const c = cifraDollari(Number(s.usd) * Number(usi));
-    return `${c.circa ? 'circa ' : ''}${c.testo} al mese`;
+    return `${quanto(Number(s.usd) * Number(usi))} al mese`;
+  }
+  // Una cifra in dollari a parole: «circa 0,12 $».
+  function quanto(usd) {
+    const c = cifraDollari(usd);
+    return `${c.circa ? 'circa ' : ''}${c.testo}`;
   }
 
   // Con la chiave di Filo un modello fuori politica non parte (#830.3), con gli stessi giudizi dell'avviso sotto la catena
