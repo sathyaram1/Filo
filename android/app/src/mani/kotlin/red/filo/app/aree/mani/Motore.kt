@@ -262,7 +262,6 @@ class Motore internal constructor(
 
     fun riprendi() {
         if (!occupato.get() || stato.value !is Stato.Pausa) return
-        tornaA = sua
         turno.incrementAndGet()
         _stato.value = Stato.Lavora(null)
     }
