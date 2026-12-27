@@ -61,7 +61,12 @@
   }
 
   const inChat = (c) => (aperta == null ? c.stato === 'spento' : aperta);
-  function apriChat() { aperta = true; p.disegna(); }
+  // `detto`: parole già scritte altrove nella pagina. Restano da mandare: prima si legge cosa ne fa Filo.
+  function apriChat(detto = '') {
+    aperta = true;
+    if (detto) scrivi([scritto, detto].filter((x) => x.trim()).join('\n'));
+    p.disegna();
+  }
 
   function riservato(n) { n.dataset.riservato = ''; return n; }
 
