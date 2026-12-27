@@ -1,7 +1,7 @@
 {
   "cosa": "Gli stessi indirizzi giudicati dal PC (tests/unit/android.test.mjs) e dal telefono (MosseTest): se uno dei due cambia giudizio, la sua prova è rossa.",
   "imitano": [
-    "pạypal.com", "pɑypal.com", "paypaı.com", "fıneco.it", "twıtter.com", "ķraken.com", "pāypal.com", "apṗle.com", "īsybank.com", "facebooƙ.com", "ɴetflix.com", "netfliҳ.com",
+    "pạypal.com", "pɑypal.com", "paypaı.com", "fıneco.it", "twıtter.com", "ķraken.com", "pāypal.com", "apṗle.com", "īsybank.com", "facebooƙ.com", "ɴetflix.com", "netfliҳ.com", "faceßook.com",
     "unícredit.it", "paypa1.com", "arnazon.it", "раураl.com", "рaypal.com"
   ],
   "sinceri": ["paypal.com", "münchen.de", "пример.рф", "perché.it", "größe.de", "straße.de", "łódź.pl", "škoda.cz", "ııı.com", "ristorante.it"],
