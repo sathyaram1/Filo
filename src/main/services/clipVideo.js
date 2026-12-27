@@ -17,21 +17,10 @@ const t= (k, ...a) => { try { return globalThis.SN_I18N.t(k, ...a); } catch (_) 
 const MAX_CLIP = 30;
 const MAX_DURATA_S = 20 * 60;
 
-// «1:20», «1:02:03», «80», «80.5», «[1:20]» → secondi; NaN se non è un tempo. I due punti o la virgola in coda sono
-// quelli prima del titolo («1:20-2:05: Il momento»), non un pezzo del tempo.
-function secondi(v) {
-  if (typeof v === 'number') return Number.isFinite(v) && v >= 0 ? v : NaN;
-  const s = String(v ?? '').trim().replace(/[:,.;]+$/, '').replace(/^\[|\]$/g, '').replace(',', '.');
-  if (/^\d+(\.\d+)?s?$/.test(s)) return Number(s.replace(/s$/, ''));
-  const m = /^(?:(\d+):)?(\d{1,2}):(\d{1,2})(\.\d+)?$/.exec(s);
-  if (!m) return NaN;
-  const [, h, mm, ss, fr] = m;
-  if (Number(ss) >= 60 || (h && Number(mm) >= 60)) return NaN;
-  return (Number(h) || 0) * 3600 + Number(mm) * 60 + Number(ss) + (fr ? Number(fr) : 0);
-}
-
-// Secondi → «1:20» come i tempi della trascrizione (stessa funzione), così una clip si ritrova nel testo da cui è nata.
-const tempo = (s) => require('./trascrizioneYoutube').tempo((Number(s) || 0) * 1000);
+// I tempi si leggono e si scrivono come nel lettore e nella trascrizione, così una clip si ritrova nel testo da cui è
+// nata; qui un tempo che non si legge è NaN.
+const secondi = (v) => L.secondi(v) ?? NaN;
+const tempo = (s) => L.tempo(Number(s) || 0);
 
 const formatoDi = (f) => (/^(originale|orizzontale|intero|16:9)$/i.test(String(f || '').trim()) ? 'originale' : 'verticale');
 
