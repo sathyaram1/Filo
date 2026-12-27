@@ -316,6 +316,18 @@ test('Editor: la foto incollata si segna e si ritaglia sul posto; Ctrl+Z annulla
   await foto.click();
   await pronta(ed);
   expect((await stato(ed)).segni).toHaveLength(1);
+
+  // Coperta e lasciata subito: riaperto, il documento mostra la foto coperta.
+  const c = await foto.boundingBox();
+  await strumento(ed, 'copri').click();
+  await tira(ed, [c.x + c.width * 0.4, c.y + c.height * 0.4], [c.x + c.width * 0.6, c.y + c.height * 0.6]);
+  await ed.reload();
+  await expect.poll(() => foto.evaluate(async (x) => {
+    await x.decode().catch(() => {});
+    const t = document.createElement('canvas'); t.width = x.naturalWidth; t.height = x.naturalHeight;
+    const k = t.getContext('2d'); k.drawImage(x, 0, 0);
+    return Math.max(...k.getImageData(t.width >> 1, t.height >> 1, 1, 1).data.slice(0, 3));
+  }), { timeout: 15_000 }).toBeLessThan(30);
 });
 
 test('un sito: tasto destro su un\'immagine → «Modifica la foto» la apre in una scheda; la copia salvata è la modificata', async ({ app, openTab, testServer }) => {
