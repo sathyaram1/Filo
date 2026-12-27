@@ -156,6 +156,10 @@ class Motore internal constructor(
     /** Il gesto che pesa affidato ad Android in questo istante: se ci si ferma qui, può essere partito. */
     @Volatile private var inVolo: String? = null
 
+    /** L'app del compito: alla ripresa ci si torna, anche se intanto l'utente ne ha aperta un'altra. */
+    @Volatile private var sua: String? = null
+    @Volatile private var tornaA: String? = null
+
     /** Ciò che resta di una lettura: fuori da un compito, niente. */
     internal val tieneQualcosa get() = ultima != null || attesa != null
 
