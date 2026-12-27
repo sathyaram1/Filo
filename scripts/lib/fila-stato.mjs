@@ -42,7 +42,7 @@ export function righeFila(f, nowMs = Date.now()) {
     ? [`Fila corta: ${f.corta.posti ?? '-'} posti liberi e nessun lavoro in fila può partire; a 1 da giudicare: ${f.corta.daGiudicare ?? '-'}.`] : [];
   const fermi = Array.isArray(f.fermi) && f.fermi.length
     ? [`Fermi della fila (a 1, rientrano da soli): ${f.fermi.map((x) => `#${una(x.numero)} (${una(x.su) || '?'}, da ${eta(x.dalMs, nowMs)})`).join('; ')}.`] : [];
-  const incagliati = (Array.isArray(f.incagliati) ? f.incagliati : []).map((x) => `- incagliato #${una(x.numero)}: tiene i suoi file da ${x.ore ?? '-'} ore, `
+  const incagliati = (Array.isArray(f.incagliati) ? f.incagliati : []).map((x) => `- incagliato #${una(x.numero)}: ${una(x.perche) ? `${una(x.perche)}, ` : ''}tiene i suoi file da ${x.ore ?? '-'} ore, `
     + `fermi dietro: ${(Array.isArray(x.dietro) ? x.dietro : []).map((n) => `#${una(n)}`).join(', ') || '-'} (solo segnalato: niente si ferma).`);
   return [
     testa,

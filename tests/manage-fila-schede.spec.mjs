@@ -60,7 +60,7 @@ const QUANTO = {
   fila: {
     tetto: 200, inFila: 4, emergenze: 1, giorni: 1.5,
     lavori: { 700: { partito: true }, 701: { perche: 'file occupati da #700' }, 702: { perche: 'posti finiti' } },
-    incagliati: [{ numero: '700', ore: 15, dietro: ['701'] }],
+    incagliati: [{ numero: '700', ore: 15, dietro: ['701'] }, { numero: '794', ore: 1609, dietro: ['702'], perche: 'aspetta una fusione del server che non c’è' }],
   },
 };
 
@@ -337,7 +337,10 @@ test('Automazioni: lunghezza, quanti per posto, incagliati, i numeri che si salv
   await expect(page.locator('#mgFilaAccesa')).toBeChecked();
   await expect(page.locator('#mgFilaLunghezza')).toHaveText('Lunghezza: 5 lavori, circa 1,5 giorni');
   await expect(page.locator('#mgFilaPosti')).toHaveText('Emergenze 1 · In fila 3 · Fuori dalla fila 3 (2 da giudicare, 1 fermo) · Catalogo 1');
-  await expect(page.locator('#mgFilaIncagliati .mg-auto-warn')).toHaveText('#700 tiene i suoi file da 15 ore: lo aspettano #701.');
+  await expect(page.locator('#mgFilaIncagliati .mg-auto-warn')).toHaveText([
+    '#700 tiene i suoi file da 15 ore: lo aspettano #701.',
+    '#794 tiene i suoi file da 1609 ore (aspetta una fusione del server che non c’è): lo aspettano #702.',
+  ]);
   await expect(page.locator('#mgFilaTetto')).toHaveValue('200');
   await expect(page.locator('#mgFilaEsclusi')).toHaveValue('src/shared/patchNotes.js\ntests/verifica/');
   await page.locator('#mgFilaBlock').screenshot({ path: join(SHOTS, 'manage-fila-automazioni.png') });
