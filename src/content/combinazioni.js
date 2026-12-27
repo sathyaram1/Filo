@@ -20,7 +20,7 @@
   const mouse = global.__snPuntatoreNelRiquadro || { dentro: false, x: 0, y: 0 };
 
   function invia(tipo, dati) {
-    try { Promise.resolve(chrome.runtime.sendMessage({ type: tipo, ...dati })).catch(() => {}); } catch (_) {}
+    try { return Promise.resolve(chrome.runtime.sendMessage({ type: tipo, ...dati })).catch(() => null); } catch (_) { return Promise.resolve(null); }
   }
   const manda = (dati) => { if (acceso) invia(MSG.COMBINAZIONI_STATO, dati); };
 
