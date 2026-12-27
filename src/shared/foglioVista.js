@@ -494,14 +494,9 @@
       const larghe = parole.map((p, i) => {
         if (!/\p{L}/u.test(p)) return strette[i];
         // Una parola che nel file c'è può essere anche lei un refuso di un'altra: le vicine si aggiungono, non la sostituiscono.
-        const alt = [];
-        for (const w of vocabolario) if (w.includes(p)) alt.push(w);
-        const esatte2 = new Set(alt);
-        alt.push(...global.SN_NOVITA.simili(p, [...vocabolario].filter((w) => !esatte2.has(w))));
-        if (!alt.length) { if (p.length < 4) return strette[i]; trovate = false; }
-        return alt.map((w) => (s) => s.includes(w));
+        const altre = global.SN_NOVITA.simili(p, [...vocabolario].filter((w) => !w.includes(p)));
+        return [...strette[i], ...altre.map((w) => (s) => s.includes(w))];
       });
-      if (!trovate) return { righe: [], quante: 0, simili: false };
       const r = cercaCon(parole, larghe, dove, max);
       return { ...r, simili: r.quante > 0 };
     }
