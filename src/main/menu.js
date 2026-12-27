@@ -316,7 +316,7 @@ async function annulla() {
 // tasto, e una voce che non fa niente è meglio di una che sorprende.
 async function ripeti() {
   const wc = contenutoAFuoco();
-  if (!wc) return;
+  if (!wc || await eraPerLaFoto(wc, 'avanti')) return;
   if (await staScrivendo(wc)) { try { wc.redo(); } catch (_) {} }
 }
 
