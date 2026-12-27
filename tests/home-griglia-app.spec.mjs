@@ -236,7 +236,7 @@ test('un adattatore Bluetooth staccato non lascia il suo posto vuoto, e riattacc
   const leggi = (l) => app.evaluate(async (_, x) => { globalThis.__sistemaFinto = x; await globalThis.SN_SISTEMA_MAIN._perProve.leggiOra(); }, l);
   await leggi({ ...PIENO, bluetooth: null });
   await expect(cella(page, 'bluetooth')).toHaveCount(0);
-  await expect.poll(async () => (await posti(page)).slice(7, 12)).toEqual(['ora', 'rete', 'volume', 'batteria', null]);
+  await expect.poll(async () => (await posti(page)).slice(8, 13)).toEqual(['ora', 'rete', 'volume', 'batteria', null]);
   // Sposto il profilo dove stava il Bluetooth: i posti sono quelli che si vedono.
   await trascina(page, cella(page, 'profilo').locator('button'), celle(page).nth(9));
   await expect.poll(() => posto(page, 'profilo')).toBe(9);
