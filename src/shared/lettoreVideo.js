@@ -141,11 +141,13 @@
     return d;
   }
 
+  // Il confronto lascia un millesimo: 5,2 meno 5 fa meno di 0,2, e il pezzo più corto che la barra segna deve valere.
+  const PEZZO_MIN_S = 0.2;
   function pezzoValido(p) {
     if (!p || typeof p !== 'object') return null;
     const da = num(p.da, 0, GIORNI);
     const a = num(p.a, 0, GIORNI);
-    return da !== null && a !== null && a - da >= 0.2 ? { da, a } : null;
+    return da !== null && a !== null && a - da >= PEZZO_MIN_S - 0.001 ? { da, a } : null;
   }
 
   // Ciò che resta di un video fra una volta e l'altra: solo numeri e sì o no, mai testo della pagina.
