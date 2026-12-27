@@ -5,6 +5,7 @@
 'use strict';
 
 const Copie = require('./copieIcone');
+if (!globalThis.SN_SFONDO_HOME) require('../../shared/sfondoHome.js');
 
 const TOKEN = 'home.sfondo';
 // Una foto del telefono pesa 3-8 MB; le pagine la riducono prima (SN_IMMAGINI_CHAT), il tetto è la rete dietro.
