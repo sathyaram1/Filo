@@ -62,7 +62,7 @@ fun CasaConLaRiga() = InCasa(Quattro, NellaRiga(Permesso.USO_DELLE_APP.motivo))
 @PreviewTest
 @AspettiInteri
 @Composable
-fun CasaConNomiLunghi() = InCasa(Lunghi.take(3) + null, NellaRiga("Calcolatrice scientifica e finanziaria ora sta qui · Rimetti"))
+fun CasaConNomiLunghi() = InCasa(Lunghi.take(3) + null, NellaRiga("Calcolatrice scie… ora sta qui · Rimetti"))
 
 @PreviewTest
 @AspettiInteri
