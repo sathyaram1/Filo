@@ -62,7 +62,7 @@ fun RigaDelGiornoEVociDellaPagina() = Foglio {
         MessaggioDelFilo(CosaNelFilo.Gruppo(titoloDelGiorno(Righe, Buchi.take(1)), Righe.size, emptyList(), "$Giorno", "notifiche", soloQui = true))
         RigaDiTesto("Notifiche: le registro soltanto, restano qui", valore = "Acceso") {}
         RigaDiTesto("Notifiche al giorno, in media", valore = "64, su 5 giorni") {}
-        RigaDiTesto("Quanto ci metto a ricevere una notifica", valore = tempi(tempi, RigaTempo.Cosa.ARRIVO)) {}
+        RigaDiTesto("Tempo per riceverne una", valore = tempi(tempi, RigaTempo.Cosa.ARRIVO)) {}
         RigaDiTesto("Quanto ci metterei a toglierla", valore = tempi(tempi, RigaTempo.Cosa.TOLTA)) {}
         RigaDiTesto("App che non registro", valore = "Nessuna") {}
     }
