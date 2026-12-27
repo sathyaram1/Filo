@@ -206,7 +206,7 @@
     if (max != null) {
       const g = giudizioIsee(max, profilo);
       if (g === 'no') no = true;
-      if (g === 'non_so') mancano.push(`ISEE fino a ${max.toLocaleString('it-IT')} €`);
+      if (g === 'non_so') mancano.push(`ISEE fino a ${max.toLocaleString('it-IT', { useGrouping: true })} €`);
     }
     if (!requisiti.length && max == null) mancano.push('i requisiti, che la pagina non elenca');
     return { esito: no ? 'no' : mancano.length ? 'forse' : 'spetta', mancano };
