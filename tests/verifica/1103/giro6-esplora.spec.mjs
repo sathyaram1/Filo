@@ -1,7 +1,8 @@
 // Esplorazione del giro 6 (#1103): righe varie in diretta e riaperte, nei due temi, e la dimensione di uno scaricamento.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { createServer } from 'node:http';
-import { chiedi, home, modelloFinto, ripristina } from '../../helpers/chatFinta.mjs';
+import { clickConfirm, confirmText } from '../../helpers/confirm.mjs';
+import { chiedi,home, modelloFinto, ripristina } from '../../helpers/chatFinta.mjs';
 
 const leggi = (page) => page.locator('.dash-activity-row').evaluateAll((els) => els.map((e) => {
   const i = e.querySelector('.dash-activity-row-icon');
