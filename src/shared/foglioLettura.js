@@ -1,7 +1,7 @@
 // Il file di un foglio di calcolo, dai byte al «libro» che il lettore mostra. Il tipo si guarda dentro il file: un «.xls»
 // scaricato da una banca spesso è una pagina HTML o un testo.
 //
-// libro:  { fogli, stili: [{ nf, fondo, ink, b, i, al }], dal1904, decimale? }
+// libro:  { fogli, stili: [{ nf, fondo, ink, b, al }], dal1904, decimale? }
 // foglio: { nome, nascosto, motivo?, righe: [{ v: [valori], s: [stili] | null }], colonne, unioni: [[r1,c1,r2,c2]],
 //           righeNascoste, colNascoste, larghezze, formule: Map(r * 16384 + c → testo), filtroNelFile }
 // valore: stringa | numero | booleano | { n?, t, k: 'n' | 'd' | 'e' } (numero, data, errore, col testo che ha nel file)
