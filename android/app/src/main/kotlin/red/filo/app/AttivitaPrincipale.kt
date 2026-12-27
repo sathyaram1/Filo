@@ -38,6 +38,9 @@ class AttivitaPrincipale : ComponentActivity() {
     private val servizi get() = app.servizi
     private var elencoDiRiserva: ElencoDiRiserva? = null
 
+    /** Falsa quando questa finestra è nata prima del codice di sblocco: resta vuota, dietro la schermata di blocco. */
+    private var pronta = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Senza, le icone della barra di stato non seguono il tema chiaro.
         enableEdgeToEdge()
