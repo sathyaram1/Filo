@@ -1,34 +1,7 @@
 /* Copia di src/shared/mergeApprovals.js, scritta da scripts/build-approvazioni.mjs: si cambia la sorgente, non questa. */
-// L'AVVISO DELLE FUSIONI IN ATTESA — superficie dell'owner, un pezzo solo.
-//
-// PERCHÉ ESISTE
-//   Il controllo deterministico di sicurezza del server blocca le fusioni che
-//   toccano le aree protette: le guardie, gli automatismi, le regole del
-//   database, le chiavi, l'aggiunta di dipendenze. È giusto per il lavoro delle
-//   automazioni — codice scritto da un'IA a partire da testo di sconosciuti.
-//
-//   Il lavoro LOCALE dell'owner però ci cade dentro quasi sempre, perché in
-//   locale si lavora proprio su quelle cose. Il blocco non è un rifiuto secco:
-//   il server apre una richiesta che aspetta il sì dell'owner, QUI. Da #908 il
-//   lavoro locale di una pratica provata non la apre: fonde e registra i blocchi.
-//
-// DOVE VIVE (contratto 2026-09-13)
-//   Solo in Gestione, mai sulla home. Una richiesta con la sua pratica si apre
-//   dal quadrato rosso della scheda, che sta in cima ai Ricevuti; una senza
-//   (il lavoro locale di `npm run finish`) sta in cima ad Automazioni.
-//   Dal #489 le stesse card si disegnano anche nella pagina da browser (site/approvazioni): è la via
-//   d'uscita per il giorno in cui Filo non parte, non un secondo posto da guardare.
-//
-//   Il modulo resta separato dalla pagina perché tiene insieme le rese — le
-//   card da decidere e la traccia delle decisioni passate (Log) — e la parte
-//   PURA che gli unit test coprono.
-//
-//   Le frasi che spiegano COSA è stato bloccato NON stanno qui: le manda il
-//   server, che è l'unico posto dove la tabella dei controlli vive. Questo file
-//   le mostra e basta — e se una voce arrivasse senza frase, mostra il nome
-//   grezzo invece di nascondere il blocco.
-//
-// Stile: src/styles/mergeApprovals.css.
+// Le fusioni ferme al cancello (L5) che aspettano l'owner, e la traccia di quelle decise. In Gestione e, per il giorno
+// in cui Filo non parte, nella pagina da browser (site/approvazioni). Le frasi che dicono cosa ha fermato le scrive il
+// server (`frasi`, #3433); una richiesta di prima mostra i suoi `blocks`. Stile: src/styles/mergeApprovals.css.
 
 (function (global) {
   'use strict';
@@ -706,6 +679,28 @@
     return box;
   }
 
+  /** I gruppi di frasi del server ([{ titolo, frasi }]), o [] se la richiesta è di prima. PURA. */
+  function gruppiDiFrasi(req) {
+    return (req && Array.isArray(req.frasi) ? req.frasi : []).map(function (g) {
+      return { titolo: String((g && g.titolo) || ''), frasi: (g && Array.isArray(g.frasi) ? g.frasi : []).map(String).filter(Boolean) };
+    }).filter(function (g) { return g.frasi.length; });
+  }
+
+  /** Le frasi tutte a vista, raggruppate, e sotto l'unico collegamento al diff. */
+  function buildFrasi(gruppi, diffUrl) {
+    var box = el('div', 'sn-mac-gruppi sn-mac-frasi');
+    gruppi.forEach(function (g) {
+      var sez = el('section', 'sn-mac-gruppo');
+      if (g.titolo) sez.appendChild(el('p', 'sn-mac-gruppo-title', caratteriVisibili(g.titolo)));
+      var ul = el('ul', 'sn-mac-frasi-lista');
+      g.frasi.forEach(function (f) { ul.appendChild(segnaInvisibili(el('li', 'sn-mac-frase', caratteriVisibili(f)))); });
+      sez.appendChild(ul);
+      box.appendChild(sez);
+    });
+    if (linkGitHub(diffUrl)) box.appendChild(linkEsterno('sn-mac-diff', 'Apri il diff su GitHub', diffUrl));
+    return box;
+  }
+
   // Una conferma a metà (tasto armato, o richiesta in volo) blocca ogni ridisegno automatico
   // di `root`: rifatta sotto il cursore, la card perdeva la conferma e spostava i tasti (#550).
   var LIBERA = 'sn-mac-libera';
@@ -806,8 +801,11 @@
     head.appendChild(origin);
     aggiungiInfoFeedback(head, req, o);
     head.appendChild(branchEl(req));
-    var sha = linkEsterno('sn-mac-sha', shortSha(req.sha), req.diffUrl);
-    sha.title = 'Il commit esaminato: ' + String(req.sha || '') + (linkGitHub(req.diffUrl) ? '\nApri il diff su GitHub' : '');
+    var frasi = gruppiDiFrasi(req);
+    // Con le frasi il collegamento al diff è uno, sotto di loro.
+    var suSha = frasi.length ? '' : req.diffUrl;
+    var sha = linkEsterno('sn-mac-sha', shortSha(req.sha), suSha);
+    sha.title = 'Il commit esaminato: ' + String(req.sha || '') + (linkGitHub(suSha) ? '\nApri il diff su GitHub' : '');
     head.appendChild(sha);
     // Senza chi ha chiesto, la separazione fra chi chiede e chi approva resta a metà.
     var who = el('span', 'sn-mac-who', requestedBy(req.who, req));
@@ -837,7 +835,9 @@
     // Aperte una volta, le voci restano aperte anche quando la card si ridisegna: la chiave è richiesta e commit.
     var chiave = String(req.id || '') + '@' + String(req.sha || '');
     var blocchi = null;
-    if (blocks.length) {
+    if (frasi.length) {
+      card.appendChild(buildFrasi(frasi, req.diffUrl));
+    } else if (blocks.length) {
       card.appendChild(el('p', 'sn-mac-why', nota ? 'Bloccata perché (solo il nuovo):' : 'Bloccata perché:'));
       blocchi = buildBlocchi(blocks, {
         aperti: APERTE[chiave] === true,
@@ -1632,9 +1632,11 @@
       }
       aggiungiInfoFeedback(head, r, o);
       head.appendChild(el('span', 'sn-mac-recent-branch', r.branch ? caratteriVisibili(r.branch) : '—'));
-      var sha = linkEsterno('sn-mac-sha', shortSha(r.mergeSha || r.sha), r.diffUrl);
+      var frasi = gruppiDiFrasi(r);
+      var suSha = frasi.length ? '' : r.diffUrl;
+      var sha = linkEsterno('sn-mac-sha', shortSha(r.mergeSha || r.sha), suSha);
       sha.title = 'Il commit esaminato: ' + String(r.sha || '') + (r.mergeSha ? '\nIl commit di fusione: ' + String(r.mergeSha) : '')
-        + (linkGitHub(r.diffUrl) ? '\nApri il diff su GitHub' : '');
+        + (linkGitHub(suSha) ? '\nApri il diff su GitHub' : '');
       head.appendChild(sha);
       var who = el('span', 'sn-mac-recent-who', isFiducia(r) ? 'lavoro fidato: controllo registrato'
         : isSkippedL5(r) ? 'lavoro locale: L5 saltato' : preapprovedBy(r));
@@ -1646,7 +1648,9 @@
       head.appendChild(el('span', 'sn-mac-recent-when', mergedWhenText(r.decidedAtMs || r.createdAtMs, now)));
       li.appendChild(head);
       var blocks = Array.isArray(r.blocks) ? r.blocks : [];
-      if (blocks.length) {
+      if (frasi.length) {
+        li.appendChild(buildFrasi(frasi, r.diffUrl));
+      } else if (blocks.length) {
         li.appendChild(buildBlocchi(blocks, { diffUrl: r.diffUrl }));
       } else {
         li.appendChild(el('p', 'sn-mac-status', 'Nessun dettaglio registrato su cosa era stato segnalato.'));

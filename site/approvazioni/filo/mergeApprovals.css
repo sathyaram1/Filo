@@ -273,16 +273,13 @@ button.sn-mac-origin-link:focus-visible { outline: 2px solid var(--sn-accent); o
 .sn-mac-btn:disabled { opacity: 0.5; cursor: default; }
 .sn-mac-btn:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; }
 
-.sn-mac-btn-go {
-  border-color: var(--sn-accent);
-  color: var(--sn-accent);
-  font-weight: 600;
-}
+/* A riposo il sì ha lo stesso peso del no: l'accento arriva passandoci sopra, o mentre il server fonde. */
 .sn-mac-btn-go:hover:not(:disabled) {
   background: color-mix(in srgb, var(--sn-accent) 14%, transparent);
   border-color: var(--sn-accent);
   color: var(--sn-accent);
 }
+.sn-mac-btn-go.is-fondendo { border-color: var(--sn-accent); color: var(--sn-accent); }
 /* Armato ("Confermi?"): pieno, perché il click successivo NON torna indietro. */
 .sn-mac-btn-go.is-armed {
   background: var(--sn-accent);
@@ -440,6 +437,36 @@ a.sn-mac-sha:focus-visible { outline: 2px solid var(--sn-accent); outline-offset
   text-transform: uppercase;
   color: var(--sn-muted);
 }
+/* Le frasi del controllo (#3433): il testo che pesa di più nella scheda, a piena larghezza, senza riquadri né segni. */
+.sn-mac-frasi { gap: 12px; margin: 2px 0; }
+.sn-mac-frasi-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.sn-mac-frase {
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--sn-fg);
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+  user-select: text;
+}
+.sn-mac-diff {
+  align-self: flex-start;
+  font-size: 12.5px;
+  color: var(--sn-fg);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--sn-accent) 45%, transparent);
+  text-underline-offset: 2px;
+  border-radius: 3px;
+  transition: background calc(120ms * var(--sn-motion, 1)) ease, text-decoration-color calc(120ms * var(--sn-motion, 1)) ease;
+}
+.sn-mac-diff:hover { background: color-mix(in srgb, var(--sn-accent) 16%, transparent); text-decoration-color: var(--sn-accent); }
+.sn-mac-diff:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 1px; }
 .sn-mac-gruppo[data-gruppo='guardie'] .sn-mac-gruppo-title { color: color-mix(in srgb, var(--sn-accent) 70%, var(--sn-fg)); }
 .sn-mac-voce {
   font-size: 11.5px;

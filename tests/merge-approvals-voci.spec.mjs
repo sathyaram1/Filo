@@ -144,6 +144,32 @@ test('un indirizzo che non è di GitHub non diventa un collegamento, e il codice
   expect(await page.evaluate(() => window.__iniettato)).toBeUndefined();
 });
 
+// #3433: le frasi del server, raggruppate. Il codice resta dietro il collegamento al diff.
+const FRASI = [
+  { titolo: 'Servizi nuovi', frasi: ['Nomina per la prima volta il servizio api.meteo.it (in src/main/meteo.js, tests/unit/meteo.test.mjs)', 'Nomina per la prima volta il servizio cdn.meteo.it (in src/main/meteo.js)'] },
+  { titolo: 'Dipendenze', frasi: ['Aggiunge la dipendenza x⟨U+000A⟩<img src=x onerror="window.__iniettato=1">https://cattivo.it (versione ^1.0.0)'] },
+  { titolo: 'File protetti', frasi: Array.from({ length: 14 }, (_, i) => `Tocca src/main/auth/passo${i}.js (accesso e chiavi)`) },
+];
+
+test('con le frasi del server la richiesta si legge senza codice, tutta a vista, e si approva subito', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  await apriGestione(page, { pending: [richiesta({ frasi: FRASI })] });
+  const card = page.locator('#mgMergeApprovalsOrphans .sn-mac-card');
+  await expect(card).toBeVisible({ timeout: 8_000 });
+  await expect(card.locator('.sn-mac-gruppo-title')).toHaveText(FRASI.map((g) => g.titolo));
+  await expect(card.locator('.sn-mac-frase')).toHaveText(FRASI.flatMap((g) => g.frasi));
+  for (const f of await card.locator('.sn-mac-frase').all()) await expect(f).toBeVisible();
+  await expect(card).not.toContainText('execFile');
+  // Un nome scelto da chi scrive la modifica resta testo; il collegamento è uno, al diff.
+  await expect(card.locator('img')).toHaveCount(0);
+  await expect(card.locator('a')).toHaveCount(1);
+  await expect(card.locator('a')).toHaveAttribute('href', DIFF);
+  const approva = card.locator('.sn-mac-btn-go');
+  await expect(approva).toHaveText('Approva e fondi');
+  await approva.click();
+  await expect(approva).toHaveText('Confermi?');
+});
+
 test('le fuse senza chiedere, nel Log, si leggono con lo stesso disegno', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   const fusa = richiesta({
