@@ -17,8 +17,8 @@ function menuFileInArrivo(e, { percorso, apri, togli, suRinominato }) {
   const nome = nomeDaPercorso(percorso);
   Promise.resolve(Rinomina ? Rinomina.disponibile() : false).then((disp) => {
     if (!Rinomina) return;
-    const voci = [];
-    if (disp && Rinomina.tipoSupportato(nome)) {
+    const voci = apri ? [['Apri', apri]] : [];
+    if (disp &&Rinomina.tipoSupportato(nome)) {
       voci.push([Rinomina.VOCE, () => Rinomina.apri({ ancora, percorso, nome, suRinominato, suRimesso: suRinominato })]);
     }
     if (Rinomina.nomeDiPrima(percorso)) {
