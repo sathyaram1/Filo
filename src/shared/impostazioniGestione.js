@@ -34,6 +34,7 @@
     predefiniti: { type: 'DEFAULTS_GET' },
     supporto: { type: 'SUPPORT_MODELS_GET' },
     chiusura: { type: 'ROUTINE_CHIUSURA_GET' },
+    versioni: { type: 'VERSIONI_RITIRATE_GET' },
   });
 
   // ── Costruttori ─────────────────────────────────────────────────────────────
