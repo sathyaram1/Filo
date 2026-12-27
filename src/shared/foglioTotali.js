@@ -69,22 +69,14 @@
         if (ultimo && ultimo.dopo.length <= DIVERSE) ultimo.dopo.push(r);
         continue;
       }
-      // Fra «Imponibile 1.000» e «Totale 1.220» c'è l'IVA: una rettifica del totale, non un'altra voce.
-      const prima = ultimo;
-      if (prima && prima.intero && prima.dopo.length && prima.dopo.length <= DIVERSE && torna(val, (i) => prima.val[i] + blocco[i])) {
-        for (const q of prima.dopo) fuori.add(q);
-        tutto = tutto.map((n, i) => n - blocco[i]);
-        nTutto -= prima.dopo.length;
-      }
       fuori.add(r);
-      const solo = nome.come === 'solo';
-      ultimo = { val, dopo: [], finale: solo && !visti.has(nome.t), intero: solo && torna(val, (i) => tutto[i]) };
+      ultimo = { dopo: [], finale: nome.come === 'solo' && !visti.has(nome.t) };
       visti.add(nome.t);
       blocco = zeri();
       nBlocco = 0;
     }
     // Le note e l'IVA scritte sotto il totale del foglio non sono voci. Lo stesso «Totale» a ogni capitolo non è quello.
-    if (ultimo && ultimo.finale && ultimo.dopo.length <= 3) for (const q of ultimo.dopo) fuori.add(q);
+    if (ultimo && ultimo.finale && ultimo.dopo.length <= SOTTO) for (const q of ultimo.dopo) fuori.add(q);
     return fuori;
   }
 
