@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import red.filo.app.comune.Bozza
 import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.CosaTrascinabile
 import red.filo.app.comune.contratti.Icona
 import red.filo.app.comune.contratti.Menu
