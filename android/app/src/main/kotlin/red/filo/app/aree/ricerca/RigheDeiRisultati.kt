@@ -21,12 +21,18 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.dp
 import red.filo.app.comune.Bozza
 import red.filo.app.comune.componenti.LocalAmbiente
 import red.filo.app.comune.componenti.RigaDiTesto
+import red.filo.app.comune.componenti.Tema
+import red.filo.app.comune.componenti.sulloSfondo
 import red.filo.app.comune.contratti.CHIEDI_A_FILO
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.RigaInPiu
+import red.filo.app.comune.contratti.TipoDiVoce
+import red.filo.app.comune.contratti.Trovatore
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.VoceDiRicerca
 
