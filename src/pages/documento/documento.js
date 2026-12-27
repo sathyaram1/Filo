@@ -326,6 +326,8 @@
   }, { passive: true });
 
   // ── tasti che valgono in tutta la pagina ──────────────────────────────────
+  // Anche col fuoco su uno strumento o su una proposta Ctrl+Z annulla la modifica: non riporta alla pagina di prima.
+  document.documentElement.dataset.filoCtrlZ = 'pagina';
   document.addEventListener('keydown', (e) => {
     if (!D.pronto || e.isComposing || document.querySelector('.dc-velo')) return;
     const altrove = e.target.closest && e.target.closest('input, textarea, .sn-sidebar');
