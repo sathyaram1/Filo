@@ -117,8 +117,9 @@ async function rimetti(evento) {
     if (!voce) return { ok: false, motivo: 'questa impostazione di Gestione non c\'è più' };
     const ora = await leggiUna(voce);
     if (ora.errore) return { ok: false, motivo: ora.errore };
-    if (G().uguali(ora.valore, c.prima)) continue;
-    const r = await scrivi(voce, ora.valore, c.prima);
+    const comera = voce.annullo ? voce.annullo(ora.valore, c) : c.prima;
+    if (G().uguali(ora.valore, comera)) continue;
+    const r = await scrivi(voce, ora.valore, comera);
     if (!r.ok) return { ok: false, motivo: r.errore };
   }
   return { ok: true };
