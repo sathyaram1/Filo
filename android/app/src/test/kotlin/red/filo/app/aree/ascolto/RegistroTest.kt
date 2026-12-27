@@ -399,6 +399,9 @@ class RegistroTest {
         registro.avvio()
         registro.finito()
         assertFalse(scritto(), "una" in scritto() || "due" in scritto())
+        ora += 8 * 24 * ORA
+        aggancia()
+        assertEquals("dopo una settimana resta solo il conto", listOf("", "", "finta.negozio") to listOf(3), tutte().map { it.pacchetto } to contate())
     }
 
     @Test
