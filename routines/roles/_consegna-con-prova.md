@@ -11,8 +11,8 @@
 ```
 
 - `criteri`: una riga per ognuno dei dodici, con una prova che un altro può controllare (un test e il caso, una
-  schermata, il comando e cosa ha stampato, un elenco di almeno due voci dopo i due punti o a righe) o il motivo per cui
-  non si applica. Se la prova usata non resta nel repo (criterio 11), scrivi così i passi fatti e cosa hai visto.
+  schermata, un comando e cosa ha stampato, un elenco di almeno due voci dopo i due punti o a righe) o il motivo per cui
+  non si applica. Di una prova che hai tolto scrivi passi ed esito.
   «L'ho guardato», in qualunque parola, non è una prova: la consegna lo rifiuta.
 - `elementi`: ogni elemento nuovo dell'interfaccia; se non ce ne sono, `[]` e `"nessunElemento": "<perché>"`.
 - `classe`: la conseguenza peggiore di un difetto. `visibile`: lo nota il primo che la usa. `nascosto`: può restare
