@@ -136,7 +136,7 @@ async function apriInSchede(percorsi, win, { sfondo = false } = {}) {
     const v = await registra(p, ambitoDi(win));
     const url = urlDi(v.id);
     const gia = tabs.tabs.find((t) => t.url === url);
-    if (gia) { if (!sfondo) tabs.activate(gia.id); aperti++; } else if (tabs.openTab(url, { activate: !sfondo, origine: { tipo: 'filo', gesto: true } })) aperti++;
+    if (gia) { if (!sfondo) tabs.activate(gia.id); aperti++; } else if (tabs.openTab(url, { activate: !sfondo, allowDuplicate: true, origine: { tipo: 'filo', gesto: true } })) aperti++;
   }
   return aperti;
 }
