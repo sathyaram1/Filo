@@ -54,7 +54,7 @@ internal class SenzaChiavi(private val segrete: List<String>) {
     fun pulito(testo: String): String {
         var senza = testo
         for (chiave in segrete) senza = senza.replace(chiave, CHIAVE_TOLTA)
-        return FORME.replace(senza, CHIAVE_TOLTA)
+        return CHIAVI.replace(senza, CHIAVE_TOLTA)
     }
 
     /** Un testo alla volta: tolta dal JSON intero, una chiave lunga uguale al nome di un campo lo romperebbe. */
