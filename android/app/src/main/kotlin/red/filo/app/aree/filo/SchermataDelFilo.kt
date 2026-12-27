@@ -292,6 +292,9 @@ private fun Elenco(servizi: Servizi, stato: StatoDelFilo, lettura: Lettura, voci
     }
 }
 
+/** Quanto era alta una voce, e com'era il suo evento. */
+private class Misurata(var alta: Int = 0, var evento: Evento? = null)
+
 private suspend fun LazyListState.mostra(chi: Long, altezza: Int) {
     val info = layoutInfo
     val qui = info.visibleItemsInfo.find { it.key == chi } ?: return
