@@ -335,7 +335,7 @@ test.describe('col menu nello strato sopra la scheda', () => {
     await m.mouse.move(apri.x + apri.width + 1, apri.y + apri.height / 2, { steps: 8 });
     await expect(menu.locator('.sn-menu-row.sn-drop-hover')).toHaveCount(1);
     await m.mouse.up();
-    const viste = ['link:share', 'link:openTab', 'link:saveForLater'];
+    const viste = ['link:openTab', 'link:share', 'link:saveForLater'];
     await expect.poll(async () => (await salvata(app))['fila:link'].filter((id) => viste.includes(id))).toEqual(viste);
     await expect.poll(() => iconeDellaFila(menu)).toEqual(['link:share', 'link:openTab', 'link:saveForLater', 'link:help']);
   });
