@@ -109,7 +109,7 @@ test('spento, il riconoscimento resta spento quando Filo si riapre', async ({ ap
     await globalThis.__filoHandlers.applySettingsUpdate({ schedePagine: { giudizio: false } });
     globalThis.__filoStorage.flushSync();
   });
-  const env = await app.evaluate(() => ({ ...process.env }));
+  const env = { ...await app.evaluate(() => ({ ...process.env })), NODE_ENV: 'test' };
   await chiudiApp(app);
 
   const dopo = await electron.launch({
