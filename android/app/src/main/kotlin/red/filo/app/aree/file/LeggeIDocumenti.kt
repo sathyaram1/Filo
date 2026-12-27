@@ -14,7 +14,8 @@ import red.filo.app.comune.servizi
 class LeggeIDocumenti(contesto: Context, parametri: WorkerParameters) : CoroutineWorker(contesto, parametri) {
     override suspend fun doWork(): Result {
         val indice = File.trovafile(applicationContext.servizi).indice
-        if (indice.adessoCe == null) indice.guarda()
+        // Android può aver appena aperto l'app apposta: senza elenco sembrerebbe tutto letto. Se è spento non arriva mai.
+        withTimeoutOrNull(MEZZO_MINUTO) { indice.quanti.filterNotNull().first() } ?: return Result.failure()
         // Android ferma da sé un lavoro dopo dieci minuti: si chiude prima, e si riprende.
         val finito = withTimeoutOrNull(NOVE_MINUTI) { indice.leggi(soloNuovi = false) } ?: return Result.retry()
         return if (finito) Result.success() else Result.failure()
