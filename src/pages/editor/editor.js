@@ -4343,6 +4343,7 @@
     segnaCambio: () => markDirty(),
     avviso: (t, o) => showEditorToast(t, o && o.azione ? { label: o.azione.etichetta, onClick: o.azione.fa } : null),
     nome: () => (doc && doc.meta && doc.meta.title) || '',
+    archivi: [COLLECTION_KEY, VERSIONS_KEY],
   }) : null;
 
   // L'Aiuto in questa pagina è la chat del documento (#1433): lo legge intero, e ne cambia la formattazione con le
