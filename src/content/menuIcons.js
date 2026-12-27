@@ -243,6 +243,8 @@
   // Le voci date come testo da una pagina di Filo (il messaggio della chat, una riga della home): il verbo dalla loro
   // etichetta, e quelle con lo stesso disegno un'icona sola (Disp.unDisegnoUnIcona, come la finestra). Una voce che nessun verbo riconosce
   // resta un'icona generica col suo nome: la sentinella tiene riconosciute quelle che il codice scrive.
+  const scritta = (x) => Disp.voceScritta({ label: x.label, verbo: x.verbo, oggetto: x.oggetto });
+  const disegnoScritta = (x) => (x.icona && global.SN_ICONS[x.icona] ? x.icona : (scritta(x) || {}).icona || '');
   function vociScritte(lista) {
     const I = (name) => global.SN_ICONS[name](ICONA_PX());
     // Una voce che nessun verbo riconosce tiene l'icona che la pagina le ha dato, alla misura del menu: quella generica
