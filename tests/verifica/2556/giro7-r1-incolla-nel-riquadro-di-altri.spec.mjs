@@ -25,7 +25,8 @@ async function incollaCoiTasti(app, page, campo) {
     wc.focus();
     for (const type of ['keyDown', 'keyUp']) wc.sendInputEvent({ type, keyCode: 'M', modifiers: ['alt'] });
   });
-  await page.waitForTimeout(1500);
+  const arrivato = async () => (await page.locator('#mio').inputValue()) + (await page.frameLocator('#altri').locator('#rete').inputValue());
+  await expect.poll(arrivato, { message: 'incollato da qualche parte' }).toContain('parola segreta');
 }
 
 test('r1 Incolla coi tasti scrive nel mio campo e non nel riquadro di un altro sito', async ({ app, openTab, testServer }) => {
