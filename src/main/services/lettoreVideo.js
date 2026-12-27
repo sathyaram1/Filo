@@ -250,7 +250,7 @@ async function prepara(a, { senzaImmagini = false } = {}) {
 function stato(a) {
   const c = a.copia;
   if (!c) return { ok: false };
-  return { ok: true, percento: c.percento, scarica: c.scarica, pronta: c.pronta, iniziata: c.iniziata, errore: c.errore, durata: c.durata || 0, indirizzo: `filo://video-aperto/${a.gettone}/${c.pronta ? 'intera' : 'crescente'}` };
+  return { ok: true, percento: c.percento, scarica: c.scarica, pronta: c.pronta, iniziata: c.iniziata, errore: c.errore, durata: c.durata || 0, soloAudio: !!c.soloAudio, indirizzo: `filo://video-aperto/${a.gettone}/${c.pronta ? 'intera' : 'crescente'}` };
 }
 
 // filo://video-aperto/<gettone>: i byte del video aperto o della sua copia. Il gettone è a caso e vale finché il lettore
