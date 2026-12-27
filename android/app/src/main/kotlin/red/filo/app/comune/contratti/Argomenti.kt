@@ -27,6 +27,8 @@ interface Argomenti {
     suspend fun perIlModello(domande: List<Messaggio.DellUtente>): List<Preparata>
 }
 
+private val NESSUNA_COPIA = MutableStateFlow(0)
+
 /** [mancano]: ciò che il modello non riceverà, e lo sa. */
 data class Preparata(val pezzi: List<PezzoDiDomanda>, val mancano: List<Allegato> = emptyList())
 
