@@ -44,6 +44,7 @@ import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.TipoDiVoce
 import red.filo.app.comune.contratti.Trovate
 import red.filo.app.comune.contratti.VoceDiRicerca
+import red.filo.app.comune.contratti.chi
 import red.filo.app.comune.normalizza
 
 /**
