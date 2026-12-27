@@ -2360,7 +2360,8 @@
   function azioniComuni(sito, target = null) {
     const a = {};
     // #576.2 — un annuncio che le liste non conoscono si toglie da qui, e resta tolto su questo sito.
-    const box = !PAGINA_DI_FILO && !IS_SUBFRAME && self.SN_RIQUADRO_DA_NASCONDERE ? self.SN_RIQUADRO_DA_NASCONDERE.scegli(target) : null;
+    // Nel lettore video il documento è il video: di riquadri di un sito non ce ne sono.
+    const box = !PAGINA_DI_FILO && !IS_SUBFRAME && !self.SN_LETTORE_PAGINA && self.SN_RIQUADRO_DA_NASCONDERE ?self.SN_RIQUADRO_DA_NASCONDERE.scegli(target) : null;
     if (box) a.hideBox = { label: 'Nascondi questo riquadro', onClick: () => nascondiRiquadro(box) };
     else if (inRiquadroDelWeb()) {
       a.hideBox = {
