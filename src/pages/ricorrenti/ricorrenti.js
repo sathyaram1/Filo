@@ -298,7 +298,7 @@
       { k: 'stato', d: rigaDiStato(c), fai: () => statoGrande(c) },
       { k: 'cadenze', d: [c.cadenza, c.cadenze], fai: () => cadenze(c) },
       { k: 'testo', d: inModifica === c.id ? 'scrive' : [c.testo, c.annullabile, appenaCambiato === c.id], fai: () => testoDi(c) },
-      { k: 'risultati', d: [c.risultati, !!c.ultimo, tolto], fai: () => novita(c) },
+      { k: 'risultati', d: [c.risultati, !!c.ultimo, tolto, stato.riflessione], fai: () => novita(c) },
     ];
     aggiorna($('scheda'), pezzi.map((p) => ({ ...p, id: c.id })), (p) => `${p.id}.${p.k}`, (p) => p.fai());
   }
