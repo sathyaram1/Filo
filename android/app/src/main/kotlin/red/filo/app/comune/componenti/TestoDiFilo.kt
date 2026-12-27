@@ -73,7 +73,7 @@ fun TestoDiFilo(
 typealias MenuDiUnPezzo = (nome: String, pezzo: Allegato) -> Menu
 
 @Composable
-internal fun FrasiDiFilo(testo: String, modifier: Modifier = Modifier, stile: TextStyle, cresce: Boolean = false, menuDi: MenuDiUnPezzo? = null) {
+internal fun FrasiDiFilo(testo: String, modifier: Modifier = Modifier, stile: TextStyle, cresce: Boolean, menuDi: MenuDiUnPezzo?, siApre: (String) -> Boolean) {
     val letto = remember(testo) { leggi(testo) }
     val ambiente = LocalAmbiente.current
     val vibra = LocalHapticFeedback.current
