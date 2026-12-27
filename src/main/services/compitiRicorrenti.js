@@ -301,10 +301,34 @@ async function confronta(giro) {
     const giudizi = new Map((r.toolCalls || []).filter((t) => t.name === 'valuta').map(argomenti).filter(Boolean).map((a) => [Number(a.bonus), a.requisiti]));
     // Uno saltato resta senza giudizio: vale «potrebbe», e si richiede al giro dopo.
     Bonus.cambia((s) => (s.versione !== versione ? {} : {
-      risultati: s.risultati.map((x) => { const v = giudizi.get(lotto.findIndex((b) => b.id === x.id)); return Array.isArray(v) ? { ...x, verdetti: v, versione } : x; }),
+      risultati: s.risultati.map((x) => { const v = giudizi.get(lotto.findIndex((b) => b.id === x.id)); return Array.isArray(v) ? { ...x, verdetti: Bonus.conProve(v, profilo), versione } : x; }),
     }));
   }
   return true;
+}
+// Cambiato un dato, i giudizi si rifanno subito: il confronto non cerca sul web, e aspettare il giro dopo lascerebbe per una
+// settimana «manca da verificare» su una cosa già detta. Se il giro è in corso, dopo.
+let confronto = null;
+let dopoIlGiro = false;
+function riconfronta() {
+  if (inCorso.has(C().BONUS)) { dopoIlGiro = true; return; }
+  if (confronto) confronto.stop.abort();
+  if (typeof _dip.chiama !== 'function' || !nonGiudicati(Bonus.leggi()).length) return;
+  const mio = confronto = { stop: new AbortController(), passo: 'Confronta i requisiti' };
+  const giro = { compito: { tipo: C().BONUS }, segnale: mio.stop.signal, speso: 0, pagato: true };
+  const lavora = async () => {
+    // Un dato tolto e rimesso subito non lascia niente da rifare.
+    if (!mio.stop.signal.aborted && nonGiudicati(Bonus.leggi()).length) {
+      mio.parte = true;
+      avvisa();
+      try { await confronta(giro); segnaDetti(); } catch (e) {
+        if (!(e instanceof Interrotto)) console.warn('[Filo] confronto dei bonus:', e && (e.code || e.name));
+      }
+    }
+    if (confronto === mio) confronto = null;
+    if (mio.parte) avvisa();
+  };
+  setTimeout(lavora, _dip.attesaConfrontoMs).unref?.();
 }
 
 // Un giro intero. `chiesto`: l'ha lanciato l'utente. `giorno`: la giornata della riga in cui scrivere. Non lancia: → { esito, nuovi,
