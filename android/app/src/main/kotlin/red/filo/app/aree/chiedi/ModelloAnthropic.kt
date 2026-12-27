@@ -16,6 +16,9 @@ import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.Pezzo
 import red.filo.app.comune.contratti.REGOLA_DEGLI_ARGOMENTI
 import red.filo.app.comune.contratti.Richiesta
+import red.filo.app.comune.contratti.Token
+import red.filo.app.comune.contratti.somma
+import red.filo.app.comune.contratti.tokenDi
 
 /** Il modello per le altre aree: stessa chiave e stesso tetto delle domande, senza il filo e senza la ricerca sul web. */
 internal class ModelloAnthropic(private val chiamata: Chiamata, private val servizi: Servizi) : Modello {
