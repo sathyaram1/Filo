@@ -106,6 +106,34 @@ abstract class FiloTest {
         for (cosa in listOf(CosaNelFilo.Azione("App aperta"), CosaNelFilo.Nota("x"))) assertEquals(EsitoAnnulla.NIENTE_DA_ANNULLARE, filo.annulla(filo.aggiungi(cosa).id))
         assertEquals(EsitoAnnulla.NIENTE_DA_ANNULLARE, filo.annulla(999))
     }
+
+    @Test
+    fun `se ne legge un pezzo attorno a un evento, anche a uno che non c'è più`() = runTest {
+        val id = (1..10).map { filo.aggiungi(CosaNelFilo.Nota("$it")).id }
+        suspend fun note(id: Long?, prima: Int, dopo: Int) = filo.intorno(id, prima, dopo).first().let { t -> Triple(t.eventi.map { (it.cosa as CosaNelFilo.Nota).testo.toInt() }, t.dallInizio, t.finoAllaFine) }
+        assertEquals(Triple(listOf(4, 5, 6, 7), false, false), note(id[4], 2, 2))
+        assertEquals(Triple(listOf(8, 9, 10), false, true), note(null, 3, 5))
+        assertEquals(Triple((1..10).toList(), true, true), note(id[4], 50, 50))
+        filo.togli(id[4])
+        assertEquals(Triple(listOf(3, 4, 6, 7), false, false), note(id[4], 2, 2))
+        filo.togli(id[0])
+        assertEquals(Triple(listOf(2, 3), true, false), note(id[0], 2, 2))
+    }
+
+    @Test
+    fun `si cerca ogni parola, a metà, senza accenti né maiuscole, e i gruppi vengono dopo`() = runTest {
+        val domanda = filo.aggiungi(CosaNelFilo.Domanda("Perché costa così?", listOf(Allegato.File("content://1", "Bolletta-luce.pdf", "application/pdf"))))
+        val gruppo = CosaNelFilo.Gruppo("2 notifiche", 2, listOf("Posta: la bolletta", "Meteo"))
+        filo.aggiungi(gruppo)
+        filo.aggiungi(CosaNelFilo.Risposta("La **bolletta** è di giugno", finita = true))
+        suspend fun trovate(frase: String) = filo.cerca(frase).map { it.cosa }
+        assertEquals(listOf("Risposta", "Domanda", "Gruppo"), trovate("BOLLETTA").map { it::class.simpleName })
+        assertEquals("il gruppo torna intero", gruppo, trovate("bolletta").last())
+        for (frase in listOf("perche", "così bol", "luc", "Perche\u0301")) assertEquals(frase, listOf(domanda.cosa), trovate(frase))
+        for (frase in listOf("", " \" ", "olletta", "bolletta luglio", "NOT OR (")) assertEquals(frase, emptyList<CosaNelFilo>(), trovate(frase))
+        filo.togli(domanda.id)
+        assertEquals("tolta, esce anche dalla ricerca", emptyList<CosaNelFilo>(), trovate("perche"))
+    }
 }
 
 @RunWith(AndroidJUnit4::class)
