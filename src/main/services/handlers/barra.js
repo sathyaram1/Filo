@@ -113,7 +113,7 @@ module.exports = function register(on, ctx) {
     const app = appDi(msg);
     if (!app) return { ok: false, error: 'app sconosciuta' };
     const esito = await Pannelli.modifica(app, {
-      op: String(msg?.op || ''), id: String(msg?.id || ''), primaDi: msg?.primaDi ? String(msg.primaDi) : null, config: msg?.config,
+      op: String(msg?.op || ''), id: String(msg?.id || ''), primaDi: msg?.primaDi ? String(msg.primaDi) : null, con: String(msg?.con || ''), config: msg?.config,
     });
     return esito ? { ok: true, stato: esito.stato, cambiato: esito.cambiato } : { ok: false, error: 'mossa non valida' };
   }));
