@@ -295,7 +295,7 @@
       occasione: 'quando apri un documento dell’Editor con dentro un’immagine incollata da una pagina web: il documento la mostra dal suo indirizzo, a ogni apertura. In un documento Word o LibreOffice solo se clicchi «Carica l’immagine»',
       riceve: 'la richiesta dell’immagine, come la farebbe una pagina web qualunque',
       frase: 'Un\'immagine incollata da una pagina web in un documento dell\'Editor',
-      dove: ['src/pages/editor/editor.js', 'src/pages/editor/editor-foto.js'],
+      dove: ['src/pages/editor/editor.js', 'src/pages/editor/editor-foto.js', 'src/pages/documento/foglio.js'],
     },
     {
       id: 'aggiornamenti', nome: 'GitHub, per gli aggiornamenti',
