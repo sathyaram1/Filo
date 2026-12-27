@@ -1,0 +1,328 @@
+package red.filo.app.aree.dati
+
+import android.content.Context
+import android.net.Uri
+import androidx.room.useReaderConnection
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import red.filo.app.FiloApp
+import red.filo.app.ServiziVeri
+import red.filo.app.comune.Area
+import red.filo.app.comune.archivio.Archivio
+import red.filo.app.comune.archivio.RigaFrase
+import red.filo.app.comune.archivio.RigaNotifica
+import red.filo.app.comune.archivio.RigaScelta
+import red.filo.app.comune.archivio.RigaSpesa
+import red.filo.app.comune.archivio.RigaUso
+import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.CosaNelFilo
+import red.filo.app.comune.contratti.Disfa
+import red.filo.app.comune.contratti.ErroreModello
+import red.filo.app.comune.contratti.EsitoAnnulla
+import red.filo.app.comune.contratti.Impostazione
+import red.filo.app.comune.contratti.Origine
+import red.filo.app.comune.contratti.Parola
+import red.filo.app.comune.contratti.Rientro
+
+private val SFONDO = Impostazione.testo("prova.sfondo", "carta")
+private val TETTO = Impostazione.intero("prova.tetto", 20, 1..1000, Rientro.IL_PIU_BASSO)
+private val INVIO = Impostazione.siNo("prova.invio", false, Rientro.DA_RIACCENDERE)
+private val CHIAVE = Impostazione.testo("prova.chiave", segreta = true)
+private const val CHIAVE_INVENTATA = "chiave/inventata+per-la-prova"
+private const val CHIAVE_DI_UN_ALTRO = "sk-ant-inventata0123456789abcdef"
+
+private object ConImpostazioni : Area {
+    override val nome = "prova"
+    override val impostazioni = listOf(SFONDO, TETTO, INVIO, CHIAVE)
+}
+
+class AppConDati : FiloApp() {
+    override val elenco = listOf(ConImpostazioni, Dati)
+}
+
+/** Salvare, cancellare, rimettere: sull'archivio vero, sul disco. */
+@RunWith(AndroidJUnit4::class)
+@Config(application = AppConDati::class)
+class CopiaTest {
+    private val contesto = ApplicationProvider.getApplicationContext<Context>()
+    private val cartella = File(contesto.cacheDir, "prova").apply { mkdirs() }
+    private val copia = File(cartella, "Filo.zip")
+    private lateinit var servizi: ServiziVeri
+    private val lavori get() = servizi.lavoriSuiDati
+
+    @Before
+    fun nuovo() { servizi = ServiziVeri(contesto, listOf(ConImpostazioni, Dati)) }
+
+    /** Un telefono appena svuotato, per davvero: l'archivio si chiude e «Cancella tutto» fa il suo giro. */
+    private fun telefonoVuoto() {
+        val salvata = copia.takeIf { it.exists() }?.readBytes()
+        servizi.archivio.close()
+        Cancellazione.riparti = {}
+        runBlocking { lavori.cancellaTutto() }
+        Cancellazione.completa(contesto)
+        assertTrue("si è cancellato tutto", Cancellazione.esito!!.intera)
+        cartella.mkdirs()
+        salvata?.let(copia::writeBytes)
+        nuovo()
+    }
+
+    private suspend fun riempi(quante: Int = 3) {
+        val domanda = servizi.filo.aggiungi(CosaNelFilo.Domanda("dove ho lasciato\nl'ombrello? ☂️ \"rosso\"", listOf(Allegato.Link("https://esempio.it/a", "Una pagina"))))
+        servizi.filo.aggiungi(CosaNelFilo.Risposta("In cucina. La chiave è $CHIAVE_DI_UN_ALTRO", finita = false))
+        servizi.filo.aggiungi(CosaNelFilo.Azione("Tolta Bussola", Disfa("togli", "1"), annullata = false))
+        servizi.archivio.frasi().aggiungi(RigaFrase(testo = "ricordami il latte", allegati = "[]", scritta = 1_790_000_000_123, evento = domanda.id, perche = ErroreModello.RETE))
+        repeat(quante) { servizi.archivio.notifiche().aggiungi(notifica(it)) }
+        servizi.archivio.scelte().aggiungi(RigaScelta(quando = 5, dove = RigaScelta.Dove.QUATTRO_APP, scelta = RigaScelta.Gesto.ESCLUSA, cosa = "it.gioco"))
+        servizi.archivio.uso().aggiungi(listOf(RigaUso(pacchetto = "it.mappe", quando = 1_790_000_100_000, durata = 60_000, cuffie = true), RigaUso(pacchetto = "it.posta", quando = 1_790_000_100_000)))
+        servizi.archivio.spesa().aggiungi(RigaSpesa(quando = 7, modello = "finto", perche = "chiedi", ingresso = 1, uscita = 2, microdollari = 3))
+        servizi.ricerca.impara("app", "it.mappe", Parola("strada", Origine.UTENTE))
+        servizi.impostazioni.scrivi(SFONDO, "foto")
+        servizi.impostazioni.scrivi(TETTO, 50)
+        servizi.impostazioni.scrivi(CHIAVE, CHIAVE_INVENTATA)
+    }
+
+    private fun notifica(numero: Int) = RigaNotifica(
+        chiave = "0|it.chat|$numero", pacchetto = "it.chat", canale = null, conversazione = "Calcetto", mittente = "Persona $numero", titolo = null,
+        // Mezza emoji in fondo: le app tagliano dove capita.
+        testo = "ci sei alle $numero? incolla $CHIAVE_INVENTATA \uD83D", coperta = numero % 2 == 0, quando = 1_790_000_000_000 + numero * 1_000L,
+        giudizio = RigaNotifica.Giudizio.DOVEVA_SUONARE.takeIf { numero == 1 },
+    )
+
+    /** Ogni riga di ogni tabella che va nel file, com'è nell'archivio. Senza gli eventi che raccontano la copia stessa. */
+    private suspend fun tutto(): Map<String, List<List<String?>>> = servizi.archivio.useReaderConnection { c ->
+        TABELLE.associate { tabella ->
+            val dove = tabella.soloDove + if (tabella.nome == EVENTI) " AND testo NOT LIKE 'Dati salvati%' AND testo NOT LIKE 'Aggiunt%'" else ""
+            tabella.nome to c.usePrepared("SELECT * FROM `${tabella.nome}` WHERE $dove ORDER BY rowid") { s ->
+                buildList { while (s.step()) add(List(s.getColumnCount()) { if (s.isNull(it)) null else s.getText(it) }) }
+            }
+        }
+    }
+
+    private fun salva(): Salvataggio = runBlocking { lavori.salva(Uri.fromFile(copia)); lavori.aspetta(); lavori.salvataggio.value }
+    private fun leggi(file: File = copia): Rimessa = runBlocking { lavori.leggi(Uri.fromFile(file)); lavori.aspetta(); lavori.rimessa.value }
+    private fun aggiungi(): Rimessa = runBlocking { lavori.aggiungi(); lavori.aspetta(); lavori.rimessa.value }
+    private fun anteprima() = (leggi() as Rimessa.DaConfermare).anteprima
+
+    @Test
+    fun `salvo, cancello tutto e rimetto, e ritrovo tutto com'era senza la chiave`() = runBlocking {
+        riempi()
+        val prima = tutto()
+        val salvato = salva() as Salvataggio.Fatto
+        assertTrue(salvato.frase, salvato.frase.startsWith("Salvato e riletto: 3 notifiche, l'ultima del "))
+        assertEquals("la copia è completa", lavori.contenuto.value!!.impronta, lavori.ultima.value!!.impronta)
+
+        val dentro = ZipFile(copia).use { zip -> zip.entries().asSequence().joinToString("\n") { zip.getInputStream(it).readBytes().decodeToString() } }
+        for (chiave in listOf(CHIAVE_INVENTATA, CHIAVE_DI_UN_ALTRO)) assertFalse("nel file c'è $chiave", chiave in dentro)
+        assertTrue(CHIAVE_TOLTA in dentro && "ci sei alle 2?" in dentro)
+
+        telefonoVuoto()
+        assertTrue(tutto().values.all { it.isEmpty() })
+        assertEquals(listOf("carta", 20, ""), listOf(SFONDO, TETTO, CHIAVE).map { servizi.impostazioni.leggi(it) })
+
+        anteprima()
+        val rimessa = aggiungi() as Rimessa.Fatta
+        assertTrue(rimessa.frase, rimessa.frase.startsWith("Aggiunte 3 notifiche, "))
+        // Cambia solo ciò che deve: le chiavi tolte, la risposta che nessuno finirà, la frase che parte solo se la tocchi.
+        val atteso = prima.mapValues { (_, righe) ->
+            righe.map { riga -> riga.map { it?.replace(CHIAVE_INVENTATA, CHIAVE_TOLTA)?.replace(CHIAVE_DI_UN_ALTRO, CHIAVE_TOLTA)?.replace("\"finita\":false", "\"finita\":true")?.replace("RETE", "ALTRO") } }
+        }
+        assertEquals(atteso, tutto())
+        assertEquals(listOf("foto", 50, ""), listOf(SFONDO, TETTO, CHIAVE).map { servizi.impostazioni.leggi(it) })
+    }
+
+    @Test
+    fun `rimessa due volte non raddoppia, e un'etichetta che manca si completa`() = runBlocking {
+        riempi()
+        salva()
+        val una = servizi.archivio.notifiche().fra(0, Long.MAX_VALUE).first().single { it.giudizio != null }
+        servizi.archivio.notifiche().aggiorna(una.copy(giudizio = null))
+        assertEquals(0L to 1L, anteprima().novita.run { nuove to completate })
+        aggiungi()
+        val righe = tutto()
+        assertEquals(una.giudizio, servizi.archivio.notifiche().ultima(una.chiave)!!.giudizio)
+        assertTrue("la seconda volta non c'è niente da aggiungere", anteprima().niente)
+        aggiungi()
+        assertEquals(righe, tutto())
+    }
+
+    @Test
+    fun `su un telefono già usato si aggiunge in fondo, le frasi seguono la loro domanda, e Annulla toglie solo quelle`() = runBlocking {
+        riempi()
+        salva()
+        telefonoVuoto()
+        // Un altro telefono: gli stessi id, cose diverse. E due notifiche vere uguali in tutto.
+        servizi.filo.aggiungi(CosaNelFilo.Nota("qui da prima"))
+        repeat(2) { servizi.archivio.notifiche().aggiungi(notifica(50)) }
+        servizi.ricerca.impara("app", "it.mappe", Parola("strada", Origine.UTENTE))
+        servizi.impostazioni.scrivi(SFONDO, "mio")
+        servizi.impostazioni.scrivi(TETTO, 30)
+        val prima = tutto()
+
+        assertTrue(anteprima().impostazioni.tettoPiuBasso)
+        val evento = (aggiungi() as Rimessa.Fatta).evento
+        val dopo = tutto()
+        assertEquals(5, dopo.getValue(NOTIFICHE).size)
+        assertEquals(1, dopo.getValue("parole").size)
+        for ((tabella, righe) in prima) assertTrue("$tabella: ciò che c'era resta", dopo.getValue(tabella).containsAll(righe))
+        val frase = servizi.archivio.frasi().tutte().first().single()
+        val eventi = servizi.filo.flusso().first()
+        assertTrue((eventi.single { it.id == frase.evento }.cosa as CosaNelFilo.Domanda).testo.startsWith("dove ho lasciato"))
+        assertEquals("con gli id cambiati disferebbe la cosa sbagliata", null, eventi.map { it.cosa }.filterIsInstance<CosaNelFilo.Azione>().single { it.testo == "Tolta Bussola" }.disfa)
+        assertEquals("vince ciò che si è scelto qui, e il tetto più basso", listOf("mio", 30), listOf(SFONDO, TETTO).map { servizi.impostazioni.leggi(it) })
+
+        servizi.archivio.notifiche().aggiungi(notifica(99))
+        assertEquals(EsitoAnnulla.ANNULLATA, servizi.filo.annulla(evento))
+        assertEquals(prima.getValue(NOTIFICHE).size + 1, tutto().getValue(NOTIFICHE).size)
+        assertEquals(prima - NOTIFICHE, tutto() - NOTIFICHE)
+    }
+
+    @Test
+    fun `un file non allenta le protezioni`() {
+        val dalFile = mapOf("prova.tetto" to "10", "prova.invio" to "true", "prova.chiave" to "x", "sparita.cosa" to "1", "prova.sfondo" to "foto")
+        servizi.impostazioni.scrivi(TETTO, 30)
+        val rimesse = servizi.daRimettere(dalFile)
+        assertEquals(mapOf("prova.tetto" to "10", "prova.sfondo" to "foto"), rimesse.cambi.associate { it.chiave to it.dopo })
+        assertEquals(1 to 2, rimesse.daRiaccendere to rimesse.sconosciute)
+        servizi.rimetti(rimesse.cambi)
+        servizi.disfa(rimesse.cambi)
+        assertEquals(30, servizi.impostazioni.leggi(TETTO))
+        assertFalse("tornata mai toccata", servizi.impostazioni.scritta(SFONDO))
+    }
+
+    /** Riscrive la copia cambiando il contenuto di un file che ha dentro: per lo zip è tutta buona. */
+    private fun rifatta(quale: String, come: (String) -> String): File = File(cartella, "rifatta.zip").also { nuova ->
+        ZipFile(copia).use { zip ->
+            ZipOutputStream(nuova.outputStream()).use { fuori ->
+                zip.entries().asSequence().forEach { voce ->
+                    val testo = zip.getInputStream(voce).readBytes().decodeToString()
+                    fuori.putNextEntry(ZipEntry(voce.name))
+                    fuori.write((if (voce.name == quale) come(testo) else testo).toByteArray())
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `un file che non va si rifiuta con la sua frase, e non lascia niente`() = runBlocking {
+        riempi()
+        salva()
+        telefonoVuoto()
+        servizi.filo.aggiungi(CosaNelFilo.Nota("qui da prima"))
+        val prima = tutto()
+        val intero = copia.readBytes()
+        fun con(byte: ByteArray) = File(cartella, "storta.zip").apply { writeBytes(byte) }
+        fun zip(vararg nomi: String) = File(cartella, "altro.zip").also { f ->
+            ZipOutputStream(f.outputStream()).use { z -> nomi.forEach { z.putNextEntry(ZipEntry(it)); z.write("{}".toByteArray()) } }
+        }
+        val toccato = intero.clone().also { it[it.size / 3] = (it[it.size / 3] + 1).toByte() }
+        fun manifesto(nome: String, valore: Int) = rifatta(DESCRIZIONE) { JSONObject(it).put(nome, valore).toString() }
+
+        val casi = listOf(
+            "tagliato a metà" to (con(intero.copyOf(intero.size / 2)) to Rifiuto.ROVINATO),
+            "senza la fine" to (con(intero.copyOf(intero.size - 10)) to Rifiuto.ROVINATO),
+            "un byte cambiato" to (con(toccato) to Rifiuto.ROVINATO),
+            "una riga in meno" to (rifatta("notifiche.jsonl") { it.substringAfter('\n') } to Rifiuto.ROVINATO),
+            "un numero al posto di una data" to (rifatta("scelte.jsonl") { it.replace(Regex("\"quando\":\"[^\"]*\""), "\"quando\":5") } to Rifiuto.ROVINATO),
+            "un evento che il filo non leggerebbe" to (rifatta("eventi.jsonl") { it.replace("\"tipo\":\"risposta\"", "\"tipo\":\"altro\"") } to Rifiuto.ROVINATO),
+            "parentesi senza fine" to (rifatta("scelte.jsonl") { "[".repeat(200_000) + "\n" } to Rifiuto.ROVINATO),
+            "formato più nuovo" to (manifesto("versione", VERSIONE_FORMATO + 1) to Rifiuto.PIU_NUOVO),
+            "archivio più nuovo" to (manifesto("archivio", Archivio.VERSIONE + 1) to Rifiuto.PIU_NUOVO),
+            "la copia del computer" to (zip("data.json", "manifest.json", "filo/eventi.jsonl") to Rifiuto.DEL_COMPUTER),
+            "un altro zip" to (zip("foto.txt") to Rifiuto.NON_DI_FILO),
+            "non uno zip" to (con("ciao".toByteArray()) to Rifiuto.NON_DI_FILO),
+            "vuoto" to (con(ByteArray(0)) to Rifiuto.NON_DI_FILO),
+            "un file che non c'è" to (File(cartella, "sparito.zip") to Rifiuto.NON_SI_APRE),
+        )
+        for ((nome, caso) in casi) {
+            assertEquals(nome, caso.second.frase, (leggi(caso.first) as? Rimessa.Rifiutata)?.frase)
+            assertEquals(nome, prima, tutto())
+        }
+    }
+
+    @Test
+    fun `un file più vecchio entra, con le colonne che allora non c'erano`() = runBlocking {
+        riempi()
+        salva()
+        telefonoVuoto()
+        val vecchio = rifatta(DESCRIZIONE) { JSONObject(it).put("archivio", Archivio.VERSIONE - 1).toString() }
+        vecchio.copyTo(copia, overwrite = true)
+        rifatta("notifiche.jsonl") { it.replace(Regex(",\"giudizio\":[^,}]*"), "") }.copyTo(copia, overwrite = true)
+        leggi()
+        aggiungi()
+        assertEquals(listOf(null, null, null), servizi.archivio.notifiche().fra(0, Long.MAX_VALUE).first().map { it.giudizio })
+    }
+
+    @Test
+    fun `fermato mentre salva toglie il pezzo, fermato mentre rimette non entra niente`() = runBlocking {
+        riempi(5_000)
+        lavori.salva(Uri.fromFile(copia))
+        lavori.salvataggio.first { it is Salvataggio.InCorso && it.a.quanto > 0 }
+        lavori.ferma()
+        lavori.aspetta()
+        assertEquals(Salvataggio.Fermo, lavori.salvataggio.value)
+        assertEquals("una copia a metà non resta", 0L, copia.length())
+        assertEquals(null, lavori.ultima.value)
+
+        salva()
+        telefonoVuoto()
+        leggi()
+        lavori.aggiungi()
+        lavori.rimessa.first { it is Rimessa.InCorso && it.a.quanto > 0 }
+        lavori.ferma()
+        lavori.aspetta()
+        assertTrue(tutto().values.all { it.isEmpty() })
+        aggiungi()
+        assertEquals("e si può ripartire", 5_000, tutto().getValue(NOTIFICHE).size)
+    }
+
+    @Test
+    fun `centomila notifiche si salvano in meno di trenta secondi, e in meno di trenta rientrano`() = runBlocking {
+        val quante = 100_000
+        servizi.archivio.openHelperPieno(quante)
+        val salvare = misurata { assertTrue(salva().toString(), lavori.salvataggio.value is Salvataggio.Fatto) }
+        val stimati = lavori.contenuto.value!!.byte
+        println("centomila: salvate in $salvare ms, ${copia.length()} byte, stimati $stimati")
+        assertTrue("la stima dello spazio copre il file: $stimati contro ${copia.length()}", stimati >= copia.length())
+        telefonoVuoto()
+        val rimettere = misurata { leggi(); aggiungi() }
+        println("centomila: rimesse in $rimettere ms")
+        assertEquals(quante, tutto().getValue(NOTIFICHE).size)
+        assertTrue("salvate in $salvare ms, rimesse in $rimettere ms", salvare < 30_000 && rimettere < 30_000)
+        assertTrue("con una copia già dentro il confronto regge", misurata { assertTrue(anteprima().niente) } < 30_000)
+    }
+
+    private inline fun misurata(cosa: () -> Unit): Long { val da = System.nanoTime(); cosa(); return (System.nanoTime() - da) / 1_000_000 }
+
+    private suspend fun Archivio.openHelperPieno(quante: Int) = androidx.room.withTransaction(this) { repeat(quante) { notifiche().aggiungi(notifica(it)) } }
+
+    /** Chi aggiunge una tabella all'archivio e non la dice in Tabelle.kt la perderebbe a ogni copia. */
+    @Test
+    fun `ogni tabella dell'archivio esce, rientra e si cancella`() {
+        val schemi = File(System.getProperty("filo.schemi")!!, Archivio::class.java.name)
+        val adesso = JSONObject(File(schemi, "${Archivio.VERSIONE}.json").readText()).getJSONObject("database").getJSONArray("entities")
+        // Un indice per cercare nei testi si rifà dalla sua tabella, che è quella che esce.
+        val tabelle = List(adesso.length()) { adesso.getJSONObject(it) }.filter { !it.has("ftsVersion") }.associate { e ->
+            e.getString("tableName") to e.getJSONArray("fields").let { f -> List(f.length()) { f.getJSONObject(it).getString("columnName") } }
+        }
+        val mancano = tabelle.keys - TABELLE.map { it.nome }.toSet() - FUORI_DAL_FILE.keys
+        assertTrue("Non escono col file dei dati: $mancano. Vanno dette in aree/dati/Tabelle.kt, o in FUORI_DAL_FILE col motivo", mancano.isEmpty())
+        for (tabella in TABELLE) {
+            val inventate = tabella.colonne.map { it.nome } + tabella.chiave - tabelle.getValue(tabella.nome).toSet()
+            assertTrue("${tabella.nome} non ha $inventate", inventate.isEmpty())
+        }
+    }
+}
