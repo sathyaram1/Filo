@@ -29,8 +29,8 @@ chiusa: `node scripts/routine-channel.mjs deliver piano --piano <file.md>`.
 ## Il lavoro
 
 Chiudi l'obiettivo e tutte le porte della stessa causa. **Niente oltre al chiesto**: il resto lo scrivi nel report. La
-prova con cui hai verificato resta solo se passa la domanda del criterio 11, in `tests/<feature>.spec.mjs` o `tests/unit/`,
-non in `tests/verifica/`, che è di chi verifica; le altre le togli. Prima di consegnare applica tu i criteri che userà la verifica:
+prova resta solo se passa il criterio 11, in `tests/<feature>.spec.mjs` o `tests/unit/`, non in `tests/verifica/`, che è di
+chi verifica. Prima di consegnare applica tu i criteri che userà la verifica:
 
 <!-- includi: _criteri-verifica.md -->
 
