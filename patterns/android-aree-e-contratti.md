@@ -87,7 +87,10 @@ Le cose che non si vedono dal codice:
 - **Ciò che Filo scrive dopo un testo di altri vale come quel testo** (`haLetto` su
   `Risposta` e su `Azione`): lo può riportare, e resta nel filo quando la domanda che lo
   portava è tolta o ha più di tre giorni. Chi scrive nel filo ciò che ha detto o fatto il
-  modello mette il segno, e chi lo rilegge lo passa a ciò che scrive.
+  modello mette il segno, e chi lo rilegge lo passa a ciò che scrive. In una risposta col
+  segno un link si apre al primo tocco solo se è fra le `fonti` date dalla ricerca: gli
+  altri li può aver composti il modello ingannato, con dentro cose dell'utente. Mostrano
+  l'indirizzo intero, e si aprono dopo un sì.
 - **Le parole di una riga** («Cambia», «Apri», l'altra strada) sono dati, `Seguito`. Chi
   mostra il filo passa a `MessaggioDelFilo` un `alSeguito` che chiama
   `servizi.segui(evento, seguito)`: senza, le parole non si vedono.
