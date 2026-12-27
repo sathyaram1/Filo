@@ -183,7 +183,7 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
                     p.voce.tipo == TipoDiVoce.IMPOSTAZIONE -> nome.parole[0] in prese
                     else -> prese.size * 2 > nome.parole.size
                 }
-                if (bastano && prese.any { it.length >= 4 && it !in VUOTE }) prese.sumOf { it.length } else 0
+                if (bastano && prese.any { it.length >= 4 && it !in VUOTE }) prese.sumOf(::lettere) else 0
             } ?: 0
             if (lettere == 0) null else Risultato(p.voce, Legame.NELLA_FRASE, lettere * USO_MASSIMO + p.punti)
         }
