@@ -312,7 +312,7 @@ internal class DocumentoPdf(private val da: ByteBuffer, val freno: Freno = Freno
             if (!cifra(i)) return null
             while (cifra(i)) i--
         }
-        return LettorePdf(da, i + 1).parola().toIntOrNull()?.let { it to i + 1 }
+        return lettore(da, i + 1).parola().toIntOrNull()?.let { it to i + 1 }
     }
 
     /** Solo i modi con cui si scrivono gli indici, i pacchi di oggetti e quasi tutte le pagine. */
