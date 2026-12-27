@@ -196,9 +196,9 @@ export function riferimenti(file, testo, esiste) {
 
 /**
  * Per ogni file di `changed`, gli spec (tests/<nome>, senza estensione) che lo raggiungono di rimando in rimando, fra i
- * sorgenti dati (Map percorso → testo), con la stessa soglia di specPerNome. PURA. → { specs, larghe: [{ file, area }] }
+ * sorgenti dati (Map percorso → testo). PURA. → Map file → spec
  */
-export function specCheUsano(changed, sorgenti, { soglia = SOGLIA_AREA } = {}) {
+export function specCheUsano(changed, sorgenti) {
   const esiste = (p) => sorgenti.has(p);
   const rimandi = new Map();
   for (const [f, testo] of sorgenti) rimandi.set(f, riferimenti(f, testo, esiste));
