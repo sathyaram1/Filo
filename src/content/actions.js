@@ -1892,7 +1892,7 @@
         canvas.toBlob((blob) => {
           if (!blob) { resolve(null); return; }
           const r = new FileReader();
-          r.onload = () => resolve({ dataUrl: r.result, blob, rect, vista, perModello: cap.perModello });
+          r.onload = () => resolve({ dataUrl: r.result, blob, rect, vista, dati, perModello: cap.perModello });
           r.onerror = () => resolve(null);
           r.readAsDataURL(blob);
         }, 'image/png');
