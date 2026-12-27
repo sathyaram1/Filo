@@ -90,6 +90,7 @@ class ManiSulTelefonoTest {
         servizi.impostazioni.scrivi(Portineria.SCELTE, """{"$PROVA":"USA"}""")
         // La pagina di Android non si apre: il resto è quello che succede toccando la sua riga.
         InstrumentationRegistry.getInstrumentation().runOnMainSync { Accesso.accendi(servizi) {} }
+        finche("la riga di Filo è nella pagina di Android") { inElenco() }
         shell("settings put secure enabled_accessibility_services $servizio")
         shell("settings put secure accessibility_enabled 1")
         finche("Android ha dato il permesso") { Mani.collegato.value != null }
