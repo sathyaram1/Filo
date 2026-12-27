@@ -109,6 +109,7 @@ private fun EventoDelFilo(
         menuDi = menuDi,
         // Chi ha una schermata sua non ha righe da srotolare qui.
         giaAperto = arrivo && cosa is CosaNelFilo.Gruppo && cosa.schermata == null,
+        sotto = sotto,
     )
 }
 
