@@ -228,9 +228,20 @@ function sincronizza(settings) {
     const salvato = ((await storage.get([CHIAVE]))[CHIAVE]) || {};
     const chi = lanciatore();
     const firma = [chi.eseguibile, ...chi.argomenti].join('\u0000');
-    if (voluto && salvato.acceso && salvato.firma === firma) return { ok: true, fatto: false };
+    const e = (settings && settings.editorCodice) || {};
+    const t = tipi({ md: e.md, json: e.json, csv: e.csv, log: e.log, txt: e.txt });
+    // Chi l'aveva acceso prima dei tipi a scelta non ha `ext`: aveva quelli di serie.
+    const presi = salvato.tipi || tipi();
+    const stessi = JSON.stringify(presi) === JSON.stringify(t);
+    if (voluto && salvato.acceso && salvato.firma === firma && stessi) return { ok: true, fatto: false };
     if (!voluto && !salvato.acceso) return { ok: true, fatto: false };
-    const r = await applica(voluto, { prima: salvato });
+    let r = { ok: true };
+    // Cambiati i tipi si rimettono prima tutti i programmi di prima: un tipo tolto deve tornare al suo.
+    if (salvato.acceso && (!voluto || !stessi)) {
+      r = await applica(false, { prima: salvato, t: presi });
+      if (r.ok && voluto) { await storage.set({ [CHIAVE]: { acceso: false } }); salvato.acceso = false; }
+    }
+    if (r.ok && voluto) r = await applica(true, { prima: salvato, t });
     if (!r.ok) {
       if (r.motivo !== 'sviluppo') {
         avvisa(voluto
