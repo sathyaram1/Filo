@@ -87,6 +87,7 @@ class AreeTest {
     }
 
     @Test
+    @Config(application = FiloApp::class)
     fun `le aree vere stanno insieme, ognuna col nome della sua cartella`() {
         for (area in AREE) assertEquals("red.filo.app.aree.${area.nome}", area.javaClass.packageName)
         assertEquals(AREE.size, AREE.map { it.nome }.toSet().size)
