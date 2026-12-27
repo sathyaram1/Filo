@@ -145,10 +145,7 @@ function nomeDi(url, percorso) {
 }
 
 async function spentoSulSito(url) {
-  try {
-    const { hostname: h } = new URL(url);
-    return !!h && ((await globalThis.SN_STORAGE.getSettings()).blocklist || []).some((d) => typeof d === 'string' && (h === d || h.endsWith(`.${d}`)));
-  } catch (_) { return false; }
+  try { return require('./handlers/filoSpento').vociCheSpengono((await globalThis.SN_STORAGE.getSettings()).blocklist, [url]).length > 0; } catch (_) { return false; }
 }
 
 const taglia = () => require('./funzioniBuild').salvaVideoInStreaming;
