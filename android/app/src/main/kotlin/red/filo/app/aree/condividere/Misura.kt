@@ -47,7 +47,7 @@ internal fun peso(allegato: Allegato, limiti: LimitiDelModello): Peso = when (al
 internal fun pagineAllaVolta(file: Allegato.File, limiti: LimitiDelModello): Int {
     val tutte = file.pagine ?: return 1
     val byte = file.dimensione ?: 0
-    if (file.tipo != PDF) return (limiti.token * tutte / tokenDi(byte).coerceAtLeast(1)).coerceIn(1, Int.MAX_VALUE.toLong()).toInt()
+    if (file.tipo != PDF) return (limiti.token * tutte / tokenDi(byte).alMassimo).coerceIn(1, Int.MAX_VALUE.toLong()).toInt()
     val perByte = if (byte > limiti.byte) limiti.byte * tutte / byte else Long.MAX_VALUE
     // Alla decina: «200 per volta» si legge meglio di 209, e i pezzi cominciano a 201 e a 401.
     val perToken = (limiti.token / TOKEN_PER_PAGINA).let { if (it > 10) it / 10 * 10 else it }
