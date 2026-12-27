@@ -39,8 +39,11 @@ async function copiate(voci) {
 const esito = async () => { const s = await leggi(); const g = giroDi(s); return { ok: true, immagini: g.immagini, ogni: g.ogni, inMoto: S().inMoto(s) }; };
 
 // Le immagini date diventano il giro intero; la prima si vede subito, se lo sfondo di adesso non è già una di loro.
-const metti = (voci, { ogni } = {}) => inCoda(async () => {
+const metti = async (voci, { ogni } = {}) => {
   const nuove = await copiate(voci);
+  return inCoda(() => mettiCopie(nuove, ogni));
+};
+async function mettiCopie(nuove, ogni) {
   if (nuove.length < 2) return { ok: false, frase: 'per un carosello servono almeno due immagini' };
   const s = await leggi();
   const g = giroDi(s);
