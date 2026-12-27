@@ -140,5 +140,5 @@ test('il modulo delle risposte arriva prima dell\'Aiuto in ogni preload che lo c
     assert.ok(i > 0 && i < s.indexOf("'aiutoPagina.js'"), p);
   }
   const loader = sorgente('src/main/services/loader.js');
-  assert.ok(loader.indexOf('traduzioneDellaPagina.js') > 0 && loader.indexOf('traduzioneDellaPagina.js') < loader.indexOf("'actionLevels.js'"));
+  assert.ok(loader.indexOf('traduzioneDellaPagina.js') > 0 && loader.indexOf('traduzioneDellaPagina.js') < loader.indexOf("'actionLevelsComuni.js'"));
 });
