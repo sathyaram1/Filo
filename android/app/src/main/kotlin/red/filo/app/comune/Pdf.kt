@@ -380,6 +380,7 @@ internal class DocumentoPdf(private val da: ByteBuffer, val freno: Freno = Freno
         val righe = byte.size / (colonne + 1)
         val fuori = ByteArray(righe * colonne)
         for (r in 0 until righe) {
+            freno.passo(colonne)
             val tipo = byte[r * (colonne + 1)].toInt()
             for (c in 0 until colonne) {
                 val sinistra = if (c > 0) fuori[r * colonne + c - 1].toInt() and 0xFF else 0
