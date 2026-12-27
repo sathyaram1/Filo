@@ -1,5 +1,5 @@
 // Il segno di mittente pericoloso nella pagina Gestione: si legge dal server, si vede in testata e nel pannello del
-// mittente, si toglie con una conferma. Tocca il DOM solo dentro init(pagina), che manage.js chiama. Prove: tests/manage-segno.spec.mjs.
+// mittente, si toglie con una conferma. Tocca il DOM solo dentro init(pagina), che manage.js chiama. Prove: tests/segno-mittente.spec.mjs.
 
 (function () {
   'use strict';
