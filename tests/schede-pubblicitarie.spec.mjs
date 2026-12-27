@@ -342,7 +342,7 @@ test('in incognito, al livello di serie, la scheda si apre e al modello non va n
 });
 
 test('la pagina che chiude la sua finestra ancora nascosta non lascia niente', async ({ app, openTab, testServer }) => {
-  await modello(app, 'voluta', { ritardo: 1200 });
+  await modello(app, 'voluta', { fermo: true });
   const meta = su(testServer.html('<title>META</title>'), NEGOZIO);
   const page = await openTab(testServer.html(`<button id="b" style="width:200px;height:60px" onclick="var w=window.open('${meta}');setTimeout(function(){w.close()},300)">apri</button>`, { pubblico: true }));
   const prima = (await stato(app)).schede;
