@@ -10,7 +10,7 @@ internal const val IBAN_COPERTO = "[IBAN coperto]"
 internal class Velo(private val copertura: Copertura) {
     /** Insieme: il codice sta spesso lontano dalle parole che lo annunciano. */
     fun su(testi: List<String?>): List<Coperto> {
-        val prima = testi
+        val prima = testi.map { t -> t?.let(Segreti::copri) }
         return copertura.copri(prima).first.mapIndexed { i, c -> if (c.coperto) c else Coperto(prima[i], prima[i] != testi[i]) }
     }
 
