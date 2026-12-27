@@ -8,7 +8,14 @@ module.exports = function register(on, ctx) {
   // Caricato all'avvio: la pulizia delle copie orfane deve già sapere che le immagini della home sono in uso.
   const Sfondo = require('../sfondoHome');
   const Carosello = require('../caroselloSfondo');
-  on(MSG.SFONDO_HOME_IMPOSTA, soloFilo(async (msg) => (msg && msg.rif ? Sfondo.metti(String(msg.rif)) : Sfondo.imposta(msg && msg.dataUrl))));
+  let ultima = 0;
+  on(MSG.SFONDO_HOME_IMPOSTA, soloFilo(async (msg) => {
+    const mia = ++ultima;
+    if (!msg || !msg.voce) return Sfondo.imposta(msg && msg.dataUrl);
+    const piena = await require('../immaginiDelleRisposte').perSfondo(msg.voce);
+    // Intanto che la foto intera arrivava l'utente ne ha scelta un'altra: vale quella.
+    return mia === ultima ? Sfondo.metti(String(piena.src || ''), piena) : { ok: true, superata: true };
+  }));
 
   const GIRO = {
     aggiungi: (m) => Carosello.aggiungi([m.voce]),
