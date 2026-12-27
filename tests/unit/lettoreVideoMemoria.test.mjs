@@ -13,7 +13,6 @@ const base = cartellaTemporanea('filo-video-visti-');
 process.env.FILO_USER_DATA = base;
 require('../../src/shared/lettoreVideo.js');
 const Lettore = require('../../src/main/services/lettoreVideo.js');
-test.after(() => rmSync(base, { recursive: true, force: true }));
 
 const punti = () => { Lettore.scrivi(); return JSON.parse(readFileSync(join(base, 'video-visti.json'), 'utf8')).video.map((v) => v.stato.t).sort((a, b) => a - b); };
 const guarda = (id, url, t) => Lettore.salva({ id, url, incognito: false }, { t, durata: 3600 });
