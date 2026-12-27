@@ -528,16 +528,8 @@
     };
 
     function volume() {
-      return { type: 'inline', onMount: (n) => {
-        const riga = el('label', 'sn-menu-volume');
-        riga.style.cssText = 'display:flex;align-items:center;gap:8px;padding:4px 2px;';
-        const c = document.createElement('input');
-        c.type = 'range'; c.min = '0'; c.max = '1'; c.step = '0.02'; c.value = String(v.muted ? 0 : v.volume);
-        c.style.cssText = 'flex:1;accent-color:var(--sn-accent);';
-        c.addEventListener('input', () => { v.muted = false; v.volume = Number(c.value); });
-        riga.append('Volume', c);
-        n.append(riga);
-      } };
+      const ora = v.muted ? 0 : v.volume;
+      return [0, 0.25, 0.5, 0.75, 1].map((x) => scelta(x ? `Volume ${Math.round(x * 100)}%` : 'Senza audio', Math.abs(x - ora) < 0.01, () => { v.muted = !x; if (x) v.volume = x; }));
     }
 
     // Il tasto destro: ogni pezzo ha il suo; sul video restano le voci dei video delle pagine (content.js).
