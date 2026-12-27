@@ -1,11 +1,11 @@
-package red.filo.app.aree.condividere
+package red.filo.app.comune
 
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.util.zip.Inflater
 
-// Quanto basta a leggere gli oggetti di un PDF e a riscriverli: serve a mandare al modello solo le pagine chieste
-// (TagliaPdf.kt), perché Android le pagine le disegna e basta. Ciò che non si capisce resta com'è scritto, in [Grezzo].
+// Quanto basta a leggere gli oggetti di un PDF e a riscriverli, perché Android le pagine le disegna e basta: serve a chi ne
+// taglia le pagine e a chi ne legge le prime righe. Ciò che non si capisce resta com'è scritto, in [Grezzo].
 
 internal class PdfIncomprensibile(perche: String) : Exception(perche)
 
