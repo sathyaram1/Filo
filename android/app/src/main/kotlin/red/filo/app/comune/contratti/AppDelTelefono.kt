@@ -3,7 +3,7 @@ package red.filo.app.comune.contratti
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
-/** Le app del telefono: chi le elenca, chi le apre. Ogni apertura passa di qui, da qualunque area parta, così [aperte] le conta tutte. */
+/** Le app del telefono: chi le elenca, chi le apre. Ogni apertura passa di qui o lo dice a [segnaAperta], da qualunque area parta, così [aperte] le conta tutte. */
 interface AppDelTelefono {
     /** Tutte quelle con un'icona, tranne Filo; si aggiorna da sé. Nullo finché non sono state lette. */
     val tutte: StateFlow<List<AppInstallata>?>
