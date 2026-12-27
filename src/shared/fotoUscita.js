@@ -91,8 +91,7 @@
     return fatto(b, c, b.size <= limite, scala >= SCALA_LEGGIBILE || Math.max(c.width, c.height) >= LATO_LEGGIBILE);
   }
 
-  const peso = (n) => (global.SN_NUMERI && global.SN_NUMERI.byte ? global.SN_NUMERI.byte(n)
-    : n >= 1e6 ? `${(n / 1e6).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(n / 1000))} KB`);
+  const peso = (n) => global.SN_NUMERI.byte(n);
 
   global.SN_FOTO_USCITA = Object.freeze({ esporta, comeBlob, peso });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
