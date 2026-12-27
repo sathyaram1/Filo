@@ -339,10 +339,10 @@ function avvisaNonAperto(win, g) {
   try { win.webContents.send('shell:toast', { text: a.testo, opts: { unica: a.chiave, tipo: 'indirizzo_fermato', actions } }); } catch (_) {}
 }
 
-// Il collegamento di una pagina locale a un file che la scheda non mostra: un foglio cliccato va nel suo lettore, il
-// resto (o senza un clic) dice perché.
+// Il collegamento di una pagina locale a un file che la scheda non mostra: un foglio cliccato si apre, il resto (o senza
+// un clic) dice perché.
 async function apriOAvvisa(win, m, gesto) {
-  if (gesto && await diFoglio({ ok: false, ...m })) await require('./fogli').apriInSchede([m.percorso], win);
+  if (gesto && await diFoglio({ ok: false, ...m })) await require('./fogli').apriInSchede([m.percorso], win, { avvisa: true });
   else avvisaNonAperto(win, m);
 }
 
