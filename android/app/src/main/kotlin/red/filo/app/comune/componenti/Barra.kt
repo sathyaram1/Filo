@@ -87,7 +87,7 @@ fun Barra(
         modifier.fillMaxWidth().then(ricevente).clip(forma).background(Tema.pieno)
             .border(2.dp, if (sopra) Tema.accento else Color.Transparent, forma),
     ) {
-        contenuto.allegati.forEach { InBarra(it) { bozza.togli(it) } }
+        contenuto.allegati.forEach { key(it) { InBarra(it) { bozza.togli(it) } } }
         Row(Modifier.heightIn(min = Tema.riga), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 // La forma nuova del campo avvisa di ogni lettera un attimo dopo: chi invia di fretta perderebbe l'ultima.
