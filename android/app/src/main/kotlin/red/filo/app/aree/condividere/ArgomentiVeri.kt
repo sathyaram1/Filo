@@ -255,7 +255,7 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
         tutti.mapNotNull { lavori[it] }.joinAll()
         prepara(
             domande.map { it.copy(allegati = it.allegati.map(::comeSiSa)) }, servizi.modello.limiti,
-            codice = { codice(servizi.impostazioni, allegatiInTesto(listOf(it))) },
+            codice = { codice(servizi.impostazioni, "${it.chi} ${it.intervallo}") },
             siLegge = { it.chi !in errori && (!nostra(it.chi) || copia(it.chi).exists()) },
             parte = ::parte,
         )
