@@ -61,7 +61,7 @@ internal class Istantanea(val tutti: List<FileNoto>, val vista: Vista) {
  * L'indice di foto e file: ciò che Android sa di loro, in memoria, e le prime righe dei documenti, anche in archivio. Si
  * tiene da sé: guarda di nuovo quando Android dice che un file è cambiato, e i testi li legge a pezzi, [leggi].
  */
-internal class Indice(private val servizi: Servizi, private val adesso: () -> Long = System::currentTimeMillis) {
+internal class Indice(private val servizi: Servizi, private val adesso: () -> Long = System::currentTimeMillis, private val pazienza: Long = PAZIENZA) {
     private val contesto get() = servizi.contesto
     val telefono = Telefono(contesto, adesso)
     private val ricordi = contesto.getSharedPreferences("file", Context.MODE_PRIVATE)
