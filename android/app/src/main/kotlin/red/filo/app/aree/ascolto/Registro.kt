@@ -79,11 +79,17 @@ class Registro(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    // Una notifica storta non ferma le altre. Del motivo si scrive solo il tipo: il messaggio può contenerne il testo.
-                    Log.w("Filo", "Ascolto: ${e.javaClass.simpleName}")
+                    // Una notifica storta non ferma le altre.
+                    annota(e)
                 }
             }
         }
+    }
+
+    /** Solo il tipo e il punto: il messaggio dell'errore può contenere il testo di una notifica. */
+    private fun annota(e: Throwable) {
+        val dove = e.stackTrace.firstOrNull { it.className.startsWith("red.filo.") }
+        Log.w("Filo", "Ascolto: ${e.javaClass.simpleName} in ${dove?.fileName}:${dove?.lineNumber}")
     }
 
     private fun metti(lavoro: suspend () -> Unit) {
