@@ -255,7 +255,7 @@ internal class DocumentoPdf(private val da: ByteBuffer) {
         return flusso.voci
     }
 
-    private fun interi(cosa: Any?) = (leggi(cosa) as? List<*>)?.map { (it as? Grezzo)?.intero?.toInt() ?: return null }
+    private fun interi(cosa: Any?): List<Int>? = (leggi(cosa) as? List<*>)?.map { (it as? Grezzo)?.intero?.toInt() ?: return null }
 
     /** L'indice è rovinato: gli oggetti si cercano uno a uno. Di due con lo stesso numero vale l'ultimo scritto. */
     private fun ricostruisci() {
