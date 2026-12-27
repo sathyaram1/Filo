@@ -8,8 +8,8 @@ Non provare `npm install <pacchetto>` per vedere se passa.
 
 - **Prima cerca di farne a meno**: quello che Electron, Node o una dipendenza
   di Filo sanno già fare non chiede niente a nessuno.
-- **Se serve, è una domanda per l'owner** (sezione «Una domanda per l'owner si
-  scrive per lui»), una per libreria o per gruppo che va insieme. Nel contesto:
+- **Se serve, è una domanda per l'owner** (sezione «Una domanda per
+  l'owner»), una per libreria o per gruppo che va insieme. Nel contesto:
   cosa fa, chi la mantiene, la licenza e cosa comporta per Filo, quanto pesa.
   Fra le opzioni c'è sempre la strada senza. Nome e versione esatta in
   `notePerAgenti`.
