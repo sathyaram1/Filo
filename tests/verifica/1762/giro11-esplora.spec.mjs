@@ -46,7 +46,7 @@ test('copiata dalla pagina Password in tre modi e incollata in un sito: mai nell
 
 test('privacy, novità e impostazioni dicono la stessa cosa', async ({ app, openTab }) => {
   await riempi(app, { accessi: [{ origine: 'https://banca.example', utente: 'anna', password: S }] });
-  const t = await openTab('filo://transparency/transparency.html');
+  const t = await openTab('filo://transparency/transparency.html?doc=privacy-completa');
   await t.waitForTimeout(1500);
   const testo = await t.evaluate(() => document.body.textContent);
   for (const x of ['le password, gli indirizzi e le carte che gli fai salvare', 'nell\'archivio non entra mai', 'il tuo posto letto dal server', 'cronologia']) console.log(x, testo.includes(x));
