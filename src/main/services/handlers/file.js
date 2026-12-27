@@ -130,6 +130,9 @@ module.exports = function register(on, ctx) {
     if (!esiste(p)) return nonTrovato();
     if (foglio && await Fogli.apriInSchede([p], win)) return { ok: true };
     if (!apribile(p)) return { ok: false, errore: 'sistema', frase: 'Filo non è riuscito ad aprire questo file: riprova' };
+    // Un documento Word o LibreOffice si legge in Filo (#3494); nel suo programma, se lo si chiede.
+    const Doc = require('../documentiAperti');
+    if (!colProgramma && Doc.eDocumento(p)) return Doc.apriDaBottone(p, Doc.finestraPer(win));
     try {
       const errore = await electron().shell.openPath(p);
       return errore ? { ok: false, errore: 'sistema', frase: 'Il computer non ha un programma per aprire questo file' } : { ok: true };
