@@ -315,6 +315,7 @@ async function genera(descrizione, { settings, gate, proporzioni = '', sfondo = 
     ok: immagini.length > 0, immagini, costEur: riuscite.reduce((n, r) => n + (Number(r && r.costEur) || 0), 0),
     ...(immagini.length ? {} : { riprova: true, reason: `${NON_DISEGNATA}.` }),
     ...(fallite.length && immagini.length ? { mancate: fallite.length } : {}),
+    ...(chieste > DISEGNI_AL_MASSIMO ? { chieste, massimo: DISEGNI_AL_MASSIMO } : {}),
     ...(testo ? { testo: unaRiga(testo, 600) } : {}),
   };
 }
