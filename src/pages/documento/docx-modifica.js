@@ -109,8 +109,6 @@
       // Un controllo di Word col testo d'esempio («Fare clic per immettere testo»): la prima lettera lo sostituisce tutto.
       scriviControllo(p, t) {
         const c = figlio(p.controllo, 'sdtContent');
-        const spia = X.giu(p.controllo, 'sdtPr', 'showingPlcHdr');
-        if (spia) spia.remove();
         const testi = [...c.getElementsByTagNameNS('*', 't')];
         testi.forEach((x, i) => {
           x.textContent = i ? '' : t;
