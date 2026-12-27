@@ -143,17 +143,18 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
         ((if (Segno.SCRIVE in g.segni) emptyList() else listOfNotNull(g.testo.pieno() ?: g.descrizione.pieno())) + g.figli.mapNotNull(::testoTutto)).joinToString(" ").ifBlank { null }
 
     private fun esce(tagliato: Boolean): Schermo {
-        // I codici stanno spesso lontano dalle parole che li annunciano: si guardano tutti i testi della schermata insieme. Un
-        // pulsante che dice cosa fa («INVIA») ha la forma di un codice, e non lo è.
+        // Un pulsante che dice cosa fa («INVIA») ha la forma di un codice, e non lo è.
         val innocui = letti.filter { it.siPreme && (regole.verbo(it.nome, etichetta = true) != null || regole.rinuncia(it.nome)) && it.nome!!.none(Char::isDigit) }.toSet()
-        val testi = letti.flatMap { listOf(it.nome.takeIf { _ -> it !in innocui }, it.valore) } + titolo
-        val coperti = copri(testi)
+        val coperti = velo.su(letti.flatMap { listOf(it.nome.takeIf { _ -> it !in innocui }, it.valore) } + titolo)
         val numeri = letti.withIndex().associate { (i, l) -> l to i + 1 }
         letti.forEachIndexed { i, l ->
-            val nome = if (l in innocui) l.nome else coperti[i * 2].first
-            l.elemento = Elemento(i + 1, l.ruolo, nome, coperti[i * 2 + 1].first, coperti[i * 2].second || coperti[i * 2 + 1].second || l.segreto != null, l.acceso, Segno.SPENTO !in l.grezzo.segni, l.segreto, l.elenco?.let(numeri::get))
+            val (nome, valore) = coperti[i * 2] to coperti[i * 2 + 1]
+            l.elemento = Elemento(
+                i + 1, l.ruolo, if (l in innocui) l.nome else nome.testo, valore.testo, nome.coperto || valore.coperto || l.segreto != null,
+                l.acceso, Segno.SPENTO !in l.grezzo.segni, l.segreto, l.elenco?.let(numeri::get),
+            )
         }
-        return Schermo(app, coperti.last().first, letti.map { it.elemento }, tagliato)
+        return Schermo(app, coperti.last().testo, letti.map { it.elemento }, tagliato)
     }
 
     companion object {
