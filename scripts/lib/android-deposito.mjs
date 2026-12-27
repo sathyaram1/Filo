@@ -128,30 +128,24 @@ async function chiedi(lancia, temp, lotto) {
 /**
  * Un giro: chiede una volta ogni file della lista e tiene ciò che arriva. Con `sha` il file deve essere lui.
  * → { arrivati, rifiutati, altrove, assenti, vietati, diversi }. `altrove`: il primo dei due indirizzi non ce l'ha
- * (`f.altro` lo ricorda), si chiede subito all'altro. Un file previsto esiste: non è mai `assente`.
+ * (`f.altro` lo ricorda), si chiede subito all'altro. Un file previsto esiste: non è mai `assente`, e se viene rifiutato
+ * si chiede nello stesso giro alla copia di Central. Senza impronta no: di una copia non si crede la parola.
  */
 export async function giroDiScarico({ cartella, lista, lancia }) {
   const temp = join(cartella, `.arrivo-${process.pid}`);
   const esito = { arrivati: [], rifiutati: [], altrove: [], assenti: [], vietati: [], diversi: [] };
   mkdirSync(temp, { recursive: true });
-  try {
-    const richieste = lista.map((f, i) => {
-      const deposito = DI_GOOGLE.test(f.gruppo) !== !!f.altro ? GOOGLE : CENTRAL;
-      return { f, deposito, url: `${deposito}/${via(f)}`, qui: join(temp, String(i)) };
-    });
+  /** Chiede ogni file a `depositoDi(f)`, tiene ciò che arriva e passa il resto ad `altrimenti`. */
+  const chiediTutti = async (nome, file, depositoDi, altrimenti) => {
+    const richieste = file.map((f, i) => ({ f, deposito: depositoDi(f), qui: join(temp, `${nome}${i}`) }))
+      .map((r) => ({ ...r, url: `${r.deposito}/${via(r.f)}` }));
     const n = Math.min(CONNESSIONI, richieste.length);
     await Promise.all(Array.from({ length: n }, async (_, c) => {
       const lotto = richieste.filter((_r, i) => i % n === c);
       const risposte = await chiedi(lancia, temp, lotto);
       lotto.forEach(({ f, deposito, qui }, i) => {
         const cosa = leggiRisposta(risposte[i]);
-        if (cosa === 'vietato') { esito.vietati.push(new URL(deposito).host); return; }
-        if (cosa === 'assente') {
-          if (f.altro && !f.sha) { esito.assenti.push(f); return; }
-          f.altro = !f.altro;
-          if (f.altro) { esito.altrove.push(f); return; }
-        }
-        if (cosa !== 'arrivato' || !existsSync(qui)) { esito.rifiutati.push(f); return; }
+        if (cosa !== 'arrivato' || !existsSync(qui)) { altrimenti(f, cosa, deposito); return; }
         if (f.sha && !f.sha.includes(sha256(readFileSync(qui)))) { esito.diversi.push(f); return; }
         const posto = nelDeposito(cartella, f);
         mkdirSync(dirname(posto), { recursive: true });
@@ -159,6 +153,20 @@ export async function giroDiScarico({ cartella, lista, lancia }) {
         esito.arrivati.push(f);
       });
     }));
+  };
+  try {
+    const allaCopia = [];
+    await chiediTutti('a', lista, (f) => (DI_GOOGLE.test(f.gruppo) !== !!f.altro ? GOOGLE : CENTRAL), (f, cosa, deposito) => {
+      if (cosa === 'vietato') { esito.vietati.push(new URL(deposito).host); return; }
+      if (cosa === 'assente') {
+        if (f.altro && !f.sha) { esito.assenti.push(f); return; }
+        f.altro = !f.altro;
+        if (f.altro) { esito.altrove.push(f); return; }
+      }
+      (f.sha ? allaCopia : esito.rifiutati).push(f);
+    });
+    // Qualunque no della copia, anche «vietato», lascia le cose come senza di lei: si riprova da Central al giro dopo.
+    await chiediTutti('b', allaCopia, () => COPIA_DI_CENTRAL, (f) => esito.rifiutati.push(f));
   } finally {
     rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
