@@ -426,14 +426,17 @@ const SCARICHI = {
     pagina: (u) => `<form id="f" method="post" target="_blank" action="${u}"><input type="hidden" name="n" value="42"></form>
       <button id="b" style="width:200px;height:60px" onclick="document.getElementById('f').submit()">Scarica</button>`,
   },
-  'e la pagina intanto chiude la finestra': { vale: unaVolta, pagina: (u) => `<button id="b" style="width:200px;height:60px" onclick="var w=window.open('${u}');setTimeout(function(){w.close()},400)">Scarica</button>` },
+  'e la pagina intanto chiude la finestra': { vale: unaVolta, pagina: (u) => CHE_CHIUDE(u), chiude: true },
 };
-for (const [nome, { vale, pagina }] of Object.entries(SCARICHI)) {
+for (const [nome, { vale, pagina, chiude }] of Object.entries(SCARICHI)) {
   test(`il file di una scheda voluta è quello chiesto al clic: ${nome}`, async ({ app, shell, openTab, testServer }) => {
-    await modello(app, 'voluta', { ritardo: 800 });
+    await modello(app, 'voluta', { fermo: true });
     const sito = await sitoDelFile(vale());
     const page = await openTab(testServer.html(pagina(sito.url), { pubblico: true }));
     await page.click('#b');
+    await fermi(app, 1);
+    if (chiude) await richiudi(app, page);
+    await rispondi(app);
     await expect.poll(() => contenuti(shell), { timeout: 8000 }).toEqual(['fattura.dat FATTURA 42']);
     expect((await domande(app)).length).toBe(1);
     expect((await stato(app)).nascoste).toBe(0);
