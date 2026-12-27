@@ -314,6 +314,7 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
 
     companion object {
         private const val AVUTO = "permesso_avuto"
+        private const val TOLTO_DETTO = "permesso_tolto_detto"
         private const val UN_ATTIMO = 30_000L
         private const val DUE_MINUTI = 2 * 60_000L
         private const val DIECI_MINUTI = 10 * 60_000L
