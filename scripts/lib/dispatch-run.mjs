@@ -946,7 +946,7 @@ export function emit(bucket, ctx) {
   }
   if (conDisegno) {
     try { preparaDisegno(ROOT, payload, { tools: TOOLS_ROOT }); } catch (e) {
-      process.stderr.write(`[dispatch] il fascicolo del passo di disegno non si prepara (${e.message}): la pagina la scrivi tu, dalla richiesta\n`);
+      process.stderr.write(`[dispatch] il fascicolo del passo di disegno non si prepara (${e.message}): se la pagina serve la scrivi tu, dalla richiesta\n`);
     }
   }
   const out = stampaCon(payload, istr, fileIstr);
