@@ -121,6 +121,7 @@ async function togliDalleRighe(quale) {
   const eventi = await require('./ilFilo').accaduti({ tipi: [globalThis.SN_FILO_EVENTI.TIPI.RIFLESSIONE] }, { incognito: false });
   const giorni = new Set(eventi.filter((e) => e.voci.some(quale)).map((e) => e.giorno));
   for (const g of giorni) await Riflessione().cambiaRiga(g, null, (r) => (r.voci.some(quale) ? { ...r, voci: r.voci.filter((v) => !quale(v)) } : r));
+  if (giorni.size) Riflessione().righeCambiate();
 }
 async function risultato(quale, ris, cosa) {
   const c = await uno(quale);
