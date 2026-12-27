@@ -35,7 +35,7 @@ fun allegatiInTesto(allegati: List<Allegato>): String = JSONArray(allegati.map {
 fun allegatiDaTesto(testo: String): List<Allegato> = JSONArray(testo).elenco { allegato(getJSONObject(it)) }
 
 internal fun Icona.inTesto(): String = when (this) {
-    is Icona.App -> oggetto("tipo" to "app", "pacchetto" to pacchetto, "attivita" to attivita)
+    is Icona.App -> oggetto("tipo" to "app", "pacchetto" to pacchetto, "attivita" to attivita, "profilo" to profilo)
     is Icona.Immagine -> oggetto("tipo" to "immagine", "indirizzo" to indirizzo)
 }.toString()
 
