@@ -169,7 +169,7 @@ class UsaEGettaUsoTest {
             dillo("c menu $nome: ${testi()}")
             schermo.onAllNodes(hasText("Chiedi a Filo")).fetchSemanticsNodes().size.let { q -> schermo.onAllNodes(hasText("Chiedi a Filo"))[q - 1].performClick() }
             schermo.waitForIdle(); Thread.sleep(400); schermo.waitForIdle()
-            dillo("c $nome: ${servizi.bozza.contenuto.value} stati=${servizi.bozza.stati.value.values.map { it.testo }} | ${testi()}")
+            dillo("c $nome: ${servizi.bozza.contenuto.value} stati=${servizi.bozza.stati.value.values} | ${testi()}")
             servizi.bozza.prendiTutto()
             schermo.waitForIdle()
         }
