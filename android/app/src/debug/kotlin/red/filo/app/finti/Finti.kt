@@ -73,6 +73,7 @@ class PermessiFinti(
         if (stato(permesso) == StatoPermesso.DATO) return StatoPermesso.DATO
         chiesti += permesso
         stati[permesso] = risposta
+        permesso.componente?.let { if (risposta == StatoPermesso.DATO) componenti.accendi(it) else componenti.spegni(it) }
         return risposta
     }
 }
