@@ -275,7 +275,7 @@
         voluti = altre;
       } else voluti = v.slice(0, MAX);
       // Col mouse lì sopra nessuna si sposta: una che non è più vera lascia il suo posto vuoto, le nuove aspettano.
-      if (dentro && posti.length) voluti = posti.map((id) => (voluti.find((p) => p.id === id) || (st.fatta && st.fatta.id === id ? { id, nome: 'Annulla' } : { id, vuoto: true })));
+      if (dentro && posti.length) voluti = posti.map((id) => (voluti.find((p) => p.id === id) || { id, vuoto: true }));
       const f = voluti.map((p) => (p.vuoto ? `${p.id}|vuoto` : firma(p, st))).join('\n');
       if (f === disegnate) return;
       disegnate = f;
