@@ -513,6 +513,11 @@
     AIUTO_RAGIONAMENTO: 'aiuto_ragionamento',
     // { turno } → { ok }: interrompe la chiamata di quel turno; vale solo per chi l'ha chiesta, anche se arriva prima.
     AIUTO_FERMA: 'aiuto_ferma',
+    // #3063 — tutti i commenti della pagina che chiede (l'indirizzo lo sa il main); si ferma con AIUTO_FERMA.
+    // { turno, domanda } → { ok, raccolti, nota, commenti: { titolo, testo } } | { ok:false, dettaglio }
+    AIUTO_COMMENTI: 'aiuto_commenti',
+    // main → l'Aiuto che ha chiesto: { turno, raccolti, dichiarati, riassunto } mentre arrivano (solo numeri).
+    AIUTO_COMMENTI_AVANZAMENTO: 'aiuto_commenti_avanzamento',
     // { chiave } → { ok } | { ok:false, frase }: apre il documento, lo mostra nella cartella, o ne avvia il trascinamento
     // vero (un file che la pagina riceve al rilascio, come da una cartella).
     AIUTO_APRI_FILE: 'aiuto_apri_file',
@@ -830,8 +835,8 @@
     //                    spenta, e quante sessioni sue insieme (1–40; assente = 20).
     // Le legge il SERVER quando accende le sessioni. Owner-only.
     //   manutentoreAcceso il pacemaker accende il manutentore (campo assente = spento).
-    AUTOMATION_SESSIONS_GET: 'automation_sessions_get', // → { ok, maxSessions, priorityAccount, accountAOff, accountBOff, manutentoreAcceso, riservatiOff, riservatiTetto, unitWindows } | { ok:false, error }
-    AUTOMATION_SESSIONS_SET: 'automation_sessions_set', // { maxSessions?, priorityAccount?, accountAOff?, accountBOff?, manutentoreAcceso?, riservatiOff?, riservatiTetto?, unitWindows? } → come sopra | { ok:false, error }
+    AUTOMATION_SESSIONS_GET: 'automation_sessions_get', // → { ok, maxSessions, priorityAccount, accountAOff, accountBOff, manutentoreAcceso, riservatiOff, riservatiTetto } | { ok:false, error }
+    AUTOMATION_SESSIONS_SET: 'automation_sessions_set', // { maxSessions?, priorityAccount?, accountAOff?, accountBOff?, manutentoreAcceso?, riservatiOff?, riservatiTetto? } → come sopra | { ok:false, error }
     // I numeri dell'owner sui crediti delle routine (ownerCrediti sul server, regole in src/shared/routineCrediti.js):
     // riserva di A, tetto di B, taratura, rinnovi; `null` toglie un numero. Lo stato dice per account percentuale,
     // limite, passo del giorno e rinnovo. Owner-only.
@@ -839,6 +844,8 @@
     // Il recap del manutentore, un foglio al giorno dal più nuovo, e la sua N sotto il freno (ownerManutentore,
     // SPEC-MANUTENTORE § 9). Sola lettura, owner-only. `stato: null` = N non letta (il recap resta).
     MANUTENTORE_RECAP_GET: 'manutentore_recap_get', // → { ok, recap: [{ giorno, testo, at }], stato: { parallelismo, parallelismoEffettivo, freno, ordine } | null } | { ok:false, error }
+    // La stima del conto Google che il server scrive ogni mattina (#2824). Un numero che non si sa è null. Owner-only.
+    COSTI_GOOGLE_GET: 'costi_google_get', // → { ok, stima: { giorno, euro, piuCare:[{ nome, euro }], trenta:{ euro, giorni }, raccoltaMs, errori:[{ cosa, motivo, comando }] } } | { ok:false, error }
     // Gli strumenti dell'owner che vivevano solo da terminale (#1926), owner-only, regole in src/shared: l'ordine del
     // manutentore (ownerManutentore), le parole d'ordine (routineKeys), la domanda di fine sessione
     // (routineClosingAdmin), lo storico dei giri, «segna fidati» in blocco (ownerFiducia, uno per feedback).
@@ -895,7 +902,7 @@
     // che qualcuno ha manipolato un lavoratore) e i CONFRONTI fra la scelta del
     // cammino su git e quella del server. Vivono in collezioni che nessun client
     // può leggere: si passa dalla callable owner-only del backend di sicurezza.
-    ROUTINE_LOG_GET: 'routine_log_get',            // → { ok, rejections:[…], comparisons:[…], proveFusione:{ righe, riepilogo }|null } | { ok:false, error }
+    ROUTINE_LOG_GET: 'routine_log_get',            // → { ok, rejections:[…], comparisons:[…] } | { ok:false, error }
     // Fusioni bloccate dai controlli di sicurezza del server, in attesa
     // dell'owner (docs/SPEC-RIDISEGNO-MAX.md §10): il server apre una richiesta che
     // aspetta il suo sì in Gestione (un lavoro locale provato non la apre: #908).
@@ -917,7 +924,7 @@
     // Stessa origine e stesso cancello delle approvazioni di fusione: solo
     // pagine `filo://`, solo il proprietario. `mosso`/`senza_controllo`: la punta non è la versione letta da
     // verifica e audit, o non si sa quale fosse (#1040.1): niente fusione, niente richiesta.
-    LIVELLO4_SALTA: 'livello4_salta',  // { feedbackId, sha } → { ok, esito:'attesa_unit'|'riverifica'|'ricontrollo'|'fuso'|'bloccato'|'conflitto'|'ramo_assente'|'attesa_server'|'attesa_domanda'|'server_al_pc'|'rimandato'|'all_owner'|'mosso'|'senza_controllo', requestId? } | { ok:false, error }
+    LIVELLO4_SALTA: 'livello4_salta',  // { feedbackId, sha } → { ok, esito:'riverifica'|'ricontrollo'|'fuso'|'bloccato'|'conflitto'|'ramo_assente'|'attesa_server'|'attesa_domanda'|'server_al_pc'|'rimandato'|'all_owner'|'mosso'|'senza_controllo', requestId? } | { ok:false, error }
     // Il segno di mittente pericoloso di chi ha mandato quel feedback (#922), dalla callable ownerSenderFlag.
     // `clear` toglie il segno solo con la frase della conferma, che la pagina manda dopo il sì dell'owner.
     // Solo pagine `filo://`, solo il proprietario.
@@ -1125,6 +1132,7 @@
 
     // Clipboard history (per il menu "Incolla"). Chi legge e chi scrive da un sito: services/appuntiDaiSiti.js. L'elenco
     // lo dà solo GET; le scritture rispondono { ok } e basta.
+<<<<<<< HEAD
     GET_CLIPBOARD_HISTORY: 'get_clipboard_history',   // { campo? } → { ok, items, forme? }: `forme` di «Incolla come» per quel campo (#2557)
     PUSH_CLIPBOARD_ENTRY: 'push_clipboard_entry',     // { entry, via?: 'paste' | 'cronologia' }
     COPY_TEXT_TO_CLIPBOARD: 'copy_text_to_clipboard', // { text, html? } → { ok }: appunti di sistema e cronologia, dal «Copia» delle risposte (#846); cancello di PUSH
@@ -1134,6 +1142,17 @@
     REMOVE_CLIPBOARD_ENTRY: 'remove_clipboard_entry', // { entry }
     RIMETTI_APPUNTO: 'rimetti_appunto',               // { entry } → { ok }: una voce della cronologia torna negli appunti di sistema, con tutte le sue forme; solo pagine di Filo
     CLEAR_CLIPBOARD_HISTORY: 'clear_clipboard_history',
+=======
+    GET_CLIPBOARD_HISTORY: 'get_clipboard_history',   // → { ok, items, nascoste? }: le nascoste solo alla pagina Sicurezza
+    PUSH_CLIPBOARD_ENTRY: 'push_clipboard_entry',     // { entry }
+    COPY_TEXT_TO_CLIPBOARD: 'copy_text_to_clipboard', // { text } → { ok }: appunti di sistema e cronologia, dal «Copia» delle risposte (#846); cancello di PUSH
+    SHARE_ADDRESS: 'share_address', // { url } → { ok, esito, avviso }: Condividi (services/condividi.js); cancello di PUSH
+    COPY_IMAGE_TO_CLIPBOARD: 'copy_image_to_clipboard', // { dataUrl png } → { ok }: solo appunti di sistema, la pagina può non avere il fuoco (#1343); cancello di PUSH
+    UPDATE_CLIPBOARD_DESCRIPTION: 'update_clipboard_description', // { dataUrl, description }
+    REMOVE_CLIPBOARD_ENTRY: 'remove_clipboard_entry', // { entry }
+    RESTORE_CLIPBOARD_ENTRY: 'restore_clipboard_entry', // { entry }: una nascosta torna in vista; solo dalle pagine di Filo
+    CLEAR_CLIPBOARD_HISTORY: 'clear_clipboard_history', // { ancheNascoste? }
+>>>>>>> 831cdaac5d (auto: src/shared/i18n.js)
     // Broadcast alle sole pagine filo:// quando la cronologia appunti cambia
     // (copia nuova, voce tolta, svuotamento, descrizione di un'immagine
     // arrivata). Non porta le voci con sé: chi lo riceve rilegge la cronologia
@@ -1392,6 +1411,13 @@
     BARRA_SITI_MODIFICA: 'barra_siti_modifica',   // { mossa } → { ok, voci, voce? } | { ok:false, error, voci }
     BARRA_SITI_AVVIA: 'barra_siti_avvia',         // { id } → { ok } | { ok:false, error }
     BARRA_SITI_CAMBIATA: 'barra_siti_cambiata',   // broadcast { voci }
+    // La riflessione (#3450), solo pagine filo://. `cosa`: 'stato' → { ok, argomenti: [{ id, titolo }] }; 'fallo' e 'no',
+    // con { giorno, voce, confermato? }, rispondono a una proposta → { ok } | { ok:false, error, digita? }: con `digita`
+    // va scritta la parola, e poi si rimanda con `confermato`.
+    FILO_RIFLESSIONE: 'filo_riflessione',
+    // Una ricerca o un comando della barra della home, com'è andato: entra nel filo di chi l'ha scritto, mai nei contatori.
+    // `chat`: la conversazione in cui un comando sconosciuto è partito come messaggio.
+    FILO_BARRA: 'filo_barra',                     // { testo, dove: 'filo' | 'comando', risultati, chat? } → { ok }
     // I lavori lunghi in corso (una risposta di Filo, un comando del terminale): la home li mostra a sinistra.
     LAVORI_IN_CORSO: 'lavori_in_corso',           // {} → { ok, lavori: [{ id, tipo, chat, testo, iniziato }] }
     LAVORI_CAMBIATI: 'lavori_cambiati',           // broadcast { lavori }

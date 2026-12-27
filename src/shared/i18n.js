@@ -498,6 +498,7 @@
     options_action_translate_sel: 'Traduci selezione',
     options_action_translate_page: 'Traduci pagina',
     options_action_help: 'Aiuto',
+    options_action_commenti_riassunto: 'Riassunto di tutti i commenti di una pagina',
     options_action_describe_image: 'Descrizione immagini (cronologia incolla, finestre guardate dalla chat)',
     options_action_transcribe_image: 'Trascrizione (OCR) di una regione dello schermo',
     options_action_transcribe_audio: 'Dettatura (trascrizione audio dal microfono)',
@@ -572,6 +573,7 @@
     options_action_file_name: 'Nome sensato ai file (legge l\'inizio del file o una miniatura)',
     options_action_bluetooth_device: 'Icona e nome dei dispositivi Bluetooth (una volta per dispositivo)',
     options_action_wifi_network: 'Icona e nome delle reti Wi-Fi (una volta per rete)',
+    options_action_riflessione: 'Riflessione sulla giornata (una volta al giorno)',
     options_action_embed_cookie_check: 'Contenuti incorporati rotti dai cookie (guarda il riquadro)',
     options_action_image_gen: 'Immagini create in chat (un modello che disegna)',
     options_action_prefetch_link_judge: 'Link che fanno un\'azione, da non precaricare (una volta per link)',
@@ -960,6 +962,7 @@
     security_clipboard_title: 'Cronologia appunti',
     security_clipboard_desc:
       'Quello che hai copiato di recente: Filo lo tiene da parte per riproportelo ' +
+<<<<<<< ORIG_HEAD
       'quando incolli, solo su questo computer. Le copie che un gestore di password segna come riservate non entrano. ' +
       'Se ci è finita un\'altra password o un testo privato, toglilo da qui. ' +
       'Ci stanno %d voci e %t in tutto, poi escono le più vecchie; una copia sola arriva a %m.',
@@ -969,7 +972,21 @@
     security_clipboard_scelta_filo: 'Solo le copie fatte in Filo',
     security_clipboard_scelta_spenta: 'Niente: la cronologia è spenta',
     security_clipboard_da: 'Copiata da %s',
+=======
+      'quando incolli. Se ci è finita una password o un testo privato, toglilo da qui ' +
+      'o chiedilo a Filo. Spenta, quello che copi da quel momento non ci entra più.',
+    security_clipboard_tieni: 'Tieni la cronologia degli appunti',
+>>>>>>> origin/main
     security_clipboard_empty: 'Non c\'è niente: nessun testo o immagine copiato di recente.',
+    security_clipboard_empty_off: 'La cronologia è spenta: quello che copi non resta qui.',
+    security_clipboard_hidden: 'Nascosta',
+    security_clipboard_hidden_show: 'Mostra le nascoste (%d)',
+    security_clipboard_hidden_hide: 'Non mostrare le nascoste',
+    security_clipboard_hidden_confirm_one: 'Una è nascosta: sparisce anche quella.',
+    security_clipboard_hidden_confirm_n: '%d sono nascoste: spariscono anche quelle.',
+    security_clipboard_restore: 'Rimetti',
+    security_clipboard_restore_title: 'Rimetti questa voce nella cronologia',
+    security_clipboard_restored: 'Voce rimessa',
     security_clipboard_image: 'Immagine',
     security_clipboard_search: 'Cerca fra le voci copiate…',
     security_clipboard_no_results: 'Nessuna voce copiata corrisponde.',
@@ -996,6 +1013,7 @@
     security_export_btn: 'Esporta dati (.zip)',
     security_export_done: 'Dati esportati',
     security_export_fail: 'Esportazione non riuscita',
+    security_export_too_big: 'I tuoi dati non entrano in un file .zip (al massimo 4 GB): non è stato salvato niente. Cancella le pagine visitate di un periodo e riprova.',
     security_import_title: 'Importa dati Filo',
     security_import_btn: 'Importa dati (.zip)',
     // Non promette quello che la fusione non mantiene: il dettaglio lo dice la conferma, col file davanti (#1256).
@@ -1031,8 +1049,6 @@
     security_visite_oggi: 'Cancella oggi',
     security_visite_tutto: 'Cancella tutto',
     security_visite_confirm_title: 'Cancellare le pagine visitate?',
-    // %1 = "le N pagine visitate e la scheda chiusa" (#866.1), %2 = "nell’ultima ora" / "oggi" / "da sempre"
-    security_visite_confirm_text: 'Filo dimentica %1 %2. Le chat restano.',
     security_visite_confirm_ok: 'Cancella',
     security_visite_nessuna: 'Nessuna pagina da cancellare',
     security_visite_fail: 'Cancellazione non riuscita',
@@ -1091,6 +1107,7 @@
     security_import_damaged: 'L’archivio è rovinato e Filo non ne legge i dati',
     security_import_compressed: 'L’archivio è compresso in un formato che Filo non legge (bzip2 o LZMA): ricomprimilo come zip normale e riprova',
     security_import_encrypted: 'L’archivio è protetto da una password: scompattalo, ricomprimilo senza password e riprova',
+    security_import_too_big: 'L’archivio è troppo grande: Filo legge file .zip fino a 4 GB. Non è stato importato niente.',
     security_import_fail: 'Importazione non riuscita',
     security_wipe_btn: 'Cancella tutti i dati di Filo',
     security_wipe_desc: 'Toglie da questo computer tutto quello che Filo sa di te. Dopo, Filo riparte come appena installato.',
