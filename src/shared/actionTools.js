@@ -510,7 +510,7 @@
     COMANDA_VIDEO: {
       via: ['web', 'video'], risultato: true,
       description: 'comanda il lettore di Filo col video aperto. da, a: «12:03». valore: velocità; per ripeti la pausa in secondi; per salva_pezzo «verticale».',
-      properties: { cosa: S({ enum: [...global.SN_LETTORE_VIDEO.COMANDI] }), da: S(), a: S(), valore: S() }, required: ['cosa'],
+      properties: { cosa: S({ enum: [...((modulo('SN_LETTORE_VIDEO', './lettoreVideo.js') || {}).COMANDI || [])] }), da: S(), a: S(), valore: S() }, required: ['cosa'],
     },
 
     // ── memoria ──
