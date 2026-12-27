@@ -92,9 +92,13 @@ Un task è finito quando il codice toccato è stato **eseguito** e l'esito osser
   **`routines/roles/_criteri-verifica.md`** applicati da te. L'elenco delle prove importanti lo cambiano solo l'owner e
   il manutentore. La suite completa gira in GitHub: non la lancia nessuno.
 
-Un test che vale asserisce il **successo dal punto di vista dell'utente** e **senza il fix è rosso**. Se la verifica non
-è possibile, dichiaralo. Regole delle prove e degli strumenti: `docs/sviluppo.md` § Regole. Prove di un giro:
-`patterns/le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md`.
+**Eseguire non vuol dire lasciare una prova.** Resta nel repo solo quella che ferma un guasto che un utente noterebbe, o
+che tocca sicurezza, dati o soldi suoi; asserisce il **successo dal punto di vista dell'utente** e **senza il fix è
+rossa**. Le altre si tolgono alla consegna. Da leggere prima:
+`patterns/una-prova-resta-solo-se-ferma-un-guasto-che-conta.md`.
+
+Se la verifica non è possibile, dichiaralo. Regole delle prove e degli strumenti: `docs/sviluppo.md` § Regole. Le prove di
+un giro escono prima della fusione: `patterns/le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md`.
 
 ## Consegna: i tre testi
 
