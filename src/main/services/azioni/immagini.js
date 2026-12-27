@@ -165,7 +165,7 @@ async function azioneCercaFoto(action, { avanzamento = null, segnale = null } = 
   const { da, n, chiave } = elenco;
   const immagini = [];
   const m = modo ? require('../sfondiDalWeb').schermo() : { larghezza: 1280, altezza: 1280 };
-  const r = await Foto().guarda(elenco.voci.slice(da), {
+  const r = await Foto().guarda(elenco.voci.slice(da, da + n), {
     cosa, sfondo: !!modo, gate: Gate, segnale, avanzamento,
     trovata: async (v, riduci) => {
       const grande = await riduci({ file: v.file }, { lato: Math.max(m.larghezza, m.altezza), qualita: 0.88 });
