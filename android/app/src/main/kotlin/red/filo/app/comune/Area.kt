@@ -7,7 +7,9 @@ import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.FonteDiRicerca
 import red.filo.app.comune.contratti.Impostazione
+import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.Modello
+import red.filo.app.comune.contratti.Risultati
 
 /**
  * Un pezzo dell'app, in una cartella sua sotto `aree/`. Dice cosa porta riempiendo questo oggetto: le altre aree e le
