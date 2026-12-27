@@ -89,6 +89,12 @@ class AttivitaCondividiTest {
                 servizi.bozza.togli(nellaBarra)
             }
         }
+        // Più note insieme sono un elenco, e il titolo dell'elenco non è di nessuna.
+        arriva(Intent.ACTION_SEND_MULTIPLE) { setType("text/plain").putCharSequenceArrayListExtra(Intent.EXTRA_TEXT, arrayListOf<CharSequence>("latte", "https://esempio.it/torta")).putExtra(Intent.EXTRA_SUBJECT, "2 note") }.use {
+            schermo.waitForIdle()
+            assertEquals(listOf(Allegato.Testo("latte"), Allegato.Link("https://esempio.it/torta")), nellaBarra)
+            servizi.bozza.togli(nellaBarra)
+        }
         // Senza un testo, ciò che sta lì è la cosa condivisa.
         arriva(Intent.ACTION_SEND) { setType("image/gif").clipData = miniatura }.use {
             schermo.waitForIdle()
