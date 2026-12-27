@@ -252,7 +252,7 @@
     a.href = r.fonte;
     a.title = r.fonte;
     a.addEventListener('click', (e) => { e.preventDefault(); apriFonte(c, r); });
-    return [a, el('div', 'ric-dove', [r.ente, host(r.fonte), r.data].filter(Boolean).join(' · '))];
+    return [a, el('div', 'ric-dove', [r.ente, host(r.fonte), r.data, r.letto && `letto ${giornoDetto(r.letto)}`].filter(Boolean).join(' · '))];
   }
   function risultato(c, r, corpo) {
     const n = el('article', 'ric-risultato');
