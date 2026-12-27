@@ -61,6 +61,12 @@ class VoceDiPagina(
     /** Quella della pressione lunga. */
     val spiegazione: String,
     val valore: Flow<String?> = flowOf(null),
+    /** Cosa toccare nella pagina di Android che il tocco apre: si legge prima di uscire da Filo. Nullo: il tocco fa e basta. */
+    val prima: () -> String? = { null },
+    /** Le altre voci della pressione lunga, sotto la spiegazione. */
+    val menu: () -> List<VoceDiMenu> = { emptyList() },
+    /** Se la riga la propone anche al primo avvio: mandata via da lì, si ritrova qui. */
+    val passo: PassoDiAvvio? = null,
     val alTocco: suspend () -> Unit,
 ) {
     /** L'ordine della pagina (punto 6.11 della pagina di disegno). */
