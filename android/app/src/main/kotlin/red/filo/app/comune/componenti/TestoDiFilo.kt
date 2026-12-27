@@ -66,8 +66,8 @@ fun TestoDiFilo(
     }
 }
 
-/** Il menu di un pezzo di un testo: come si chiama («Questa tabella»), e le sue parole così come si copiano. */
-typealias MenuDiUnPezzo = (nome: String, daCopiare: String) -> Menu
+/** Il menu di un pezzo di un testo: come si chiama («Questa tabella»), e che cos'è, già senza segni. */
+typealias MenuDiUnPezzo = (nome: String, pezzo: Allegato) -> Menu
 
 @Composable
 internal fun FrasiDiFilo(testo: String, modifier: Modifier = Modifier, stile: TextStyle, cresce: Boolean = false, menuDi: MenuDiUnPezzo? = null) {
