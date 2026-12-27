@@ -39,7 +39,7 @@ Valgono per ogni agente che lavora su Filo.
 ## Commenti nel codice
 
 - Un commento dice il **perché** in una o due righe, mai il cosa. Niente cronologia. Intestazione di file: tre righe.
-- Una regola vive in un posto solo: sentinella in `tests/unit/` > file di pattern > CLAUDE.md > commento.
+- Una regola vive in un posto solo: file di pattern > CLAUDE.md > commento.
 - Nei CSS restano, compressi, i commenti che spiegano una scelta di design.
 
 ## Filo gira anche su Mac e Linux
