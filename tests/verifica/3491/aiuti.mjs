@@ -116,7 +116,9 @@ export async function sito({ file, risposta = () => false }) {
   return { base: `http://127.0.0.1:${s.address().port}`, chiudi: () => { s.closeAllConnections?.(); s.close(); } };
 }
 
+// La home d'avvio nasce dopo la finestra e diventa la scheda attiva: una scheda aperta prima le finisce dietro.
 export async function apriIndirizzo(app, url) {
+  await aspetta(async () => { const h = app.windows().find((w) => w.url().startsWith('filo://newtab')); return h && await h.locator('#input').isVisible(); });
   await app.evaluate(({ BrowserWindow }, u) => { BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.openTab(u, {}); }, url);
   const p = await aspetta(() => app.windows().find((w) => w.url().split('#')[0] === url));
   if (!p) throw new Error(`non si apre ${url}`);
