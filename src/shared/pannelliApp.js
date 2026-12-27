@@ -262,7 +262,17 @@
     return contiene.length === 1 ? contiene[0].id : null;
   }
 
+  // Il nome di uno strumento detto a parole, quando chi racconta la mossa non sa quale app aveva davanti.
+  function nomeDetto(detto, app) {
+    for (const a of catalogo(app) ? [app] : ['editor', 'codice']) {
+      const id = risolvi(a, detto);
+      if (id) return nome(a, id);
+    }
+    return '';
+  }
+
   global.SN_PANNELLI_APP = Object.freeze({
+    nomeDetto,
     CATALOGHI, CONTI, catalogo, elemento, noto, nome, normalizza, posa, togli, scambia, rimetti, configura, configDaModuli, migra, migraConfig,
     scorciatoie, risolvi,
   });
