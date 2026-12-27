@@ -163,7 +163,7 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
             throw annullato
         }
     }
-    BackHandler(enabled = cerca) { gestoreFuoco.clearFocus(); servizi.bozza.mettiDaParte() }
+    BackHandler(enabled = cerca) { gestoreFuoco.clearFocus(); servizi.mettiDaParte() }
 
     BarreDiAndroid(if (cerca || slitta.coperta) isSystemInDarkTheme() else sfondoScuro)
 
