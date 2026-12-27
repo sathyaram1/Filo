@@ -91,7 +91,13 @@ module.exports = function register(on, ctx) {
       if (v) { v.storia = msg.storia || null; return { ok: true }; }
       return { ok: FotoFile.conserva(id, msg.storia) };
     }
-    if (op === 'scrivi') return FotoFile.scrivi(id, { byte: byteDi(msg.byte), tipo: msg.tipo, storia: msg.storia, originale: msg.originale === true });
+    if (op === 'scrivi') {
+      const byte = byteDi(msg.byte);
+      const originale = msg.originale === true;
+      const r = await FotoFile.scrivi(id, { byte, tipo: msg.tipo, storia: msg.storia, originale });
+      FotoFile.byteDi(id).then((prima) => require('../catture').aggiornaAppunti(prima, originale ? prima : byte)).catch((e) => console.warn('[Filo] appunti della cattura:', e && e.message));
+      return r;
+    }
     if (op === 'sostituisci') return FotoFile.sostituisci(id);
     if (op === 'rimetti') return FotoFile.rimettiOriginale(msg.gettone);
     if (op === 'vicina') return { ok: true, id: await FotoFile.vicina(id, msg.verso === -1 ? -1 : 1) };
