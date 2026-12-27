@@ -156,11 +156,15 @@ internal fun Rimetti(cosa: String) = BasicText("Rimetti ${cosa.take(LETTO_AD_ALT
  */
 @Composable
 private fun NomeAccorciato(allegato: Allegato, stile: TextStyle) {
-    val nome = allegato.nomeBreve
-    val coda = allegato.quanto
-    val misura = rememberTextMeasurer()
     val righe = if (LocalDensity.current.fontScale >= CARATTERI_GRANDI) 2 else 1
-    if (allegato !is Allegato.File) return BasicText(nome.take(LETTO_AD_ALTA_VOCE), style = stile, maxLines = righe, overflow = TextOverflow.Ellipsis)
+    if (allegato !is Allegato.File) return BasicText(allegato.nomeBreve.take(LETTO_AD_ALTA_VOCE), style = stile, maxLines = righe, overflow = TextOverflow.Ellipsis)
+    SenzaIlMezzo(allegato.nomeBreve, stile, righe, allegato.quanto)
+}
+
+/** Un nome di file: se non ci sta perde il mezzo, e l'estensione e la [coda] restano. */
+@Composable
+internal fun SenzaIlMezzo(nome: String, stile: TextStyle, righe: Int, coda: String? = null) {
+    val misura = rememberTextMeasurer()
     BoxWithConstraints {
         val scritto = remember(nome, coda, stile, constraints.maxWidth, righe) { accorciato(nome, coda, misura, stile, constraints.maxWidth, righe) }
         BasicText(scritto, style = stile, maxLines = righe, overflow = TextOverflow.Ellipsis)
