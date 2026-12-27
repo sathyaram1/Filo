@@ -27,10 +27,7 @@ class Aree(private val aree: List<Area>, private val servizi: Servizi) {
     val modello: Modello? by lazy { unoSolo("il modello") { it.modello(servizi) } }
     val risultati: Risultati? by lazy { unoSolo("i risultati") { it.risultati(servizi) } }
     val domande: Domande? by lazy { unoSolo("le domande") { it.domande(servizi) } }
-=======
-    val modello: Modello? by lazy { aree.mapNotNull { it.modello(servizi) }.also { check(it.size < 2) { "Due aree portano il modello" } }.firstOrNull() }
-    val argomenti: Argomenti? by lazy { aree.mapNotNull { it.argomenti(servizi) }.also { check(it.size < 2) { "Due aree portano gli argomenti" } }.firstOrNull() }
->>>>>>> cfd36e950a849af1339e3a742141de4c24a37239
+    val argomenti: Argomenti? by lazy { unoSolo("gli argomenti") { it.argomenti(servizi) } }
 
     suspend fun capisci(frase: String): Intesa? = aree.firstNotNullOfOrNull { it.capisci(servizi, frase) }
 
