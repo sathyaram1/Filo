@@ -361,6 +361,7 @@ internal class DocumentoPdf(private val da: ByteBuffer, val freno: Freno = Freno
         try {
             while (!gonfio.finished()) {
                 val n = gonfio.inflate(pezzo)
+                freno.passo(n)
                 if (n == 0 && (gonfio.needsInput() || gonfio.needsDictionary())) break
                 fuori.write(pezzo, 0, n)
                 // Un pacco di oggetti sta in pochi mega: di più è un file fatto apposta per riempire la memoria.
