@@ -385,7 +385,7 @@
         prev.pagine ? conta(prev.pagine, 'pagina visitata', 'pagine visitate') : '',
       ].filter(Boolean).join(' e ');
       // Quello che del file non entra si dice prima del sì, col numero (#1088), lista per lista col suo tetto (#1256).
-      const fuori = (n, tetto, mie, chiave) => (n ? I18n.t(`security_import_${chiave}_out`)
+      const fuori = (n, tetto, mie, chiave, frase = chiave) => (n ? I18n.t(`security_import_${frase}_out`)
         .replace('%1', String(n))
         .replace('%2', String(tetto || ''))
         + (mie ? ' ' + I18n.t(`security_import_${chiave}_out_mine`).replace('%1', String(mie)) : '') : '');
