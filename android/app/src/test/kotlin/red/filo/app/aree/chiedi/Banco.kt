@@ -103,7 +103,7 @@ internal class Banco(vararg val azioni: Azione) : AutoCloseable {
             override fun azioni(servizi: Servizi) = this@Banco.azioni.toList()
             override suspend fun capisci(servizi: Servizi, frase: String) = capite[frase]
         }
-        servizi = ServiziVeri(contesto, listOf(AreaChiedi(attrezzi), altra)).also { it.aree.avvia() }
+        servizi = ServiziVeri(contesto, listOf(AreaChiedi(attrezzi), altra, ArgomentiDelBanco) + inPiu).also { it.aree.avvia() }
     }
 
     /** Come quando Android chiude l'app: ciò che era a metà si ferma dov'è. */
