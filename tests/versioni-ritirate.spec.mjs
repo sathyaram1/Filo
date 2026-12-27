@@ -169,6 +169,30 @@ test('l\'owner ritira una versione, la rimette, e ogni no dice perché', async (
   await expect(campo).toHaveValue('0.3.10');
 });
 
+test('«ritira la 0.3.12» detto in chat: il riquadro lo dice, il sì lo scrive e Gestione aperta lo mostra', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  const chat = await homeDi(app);
+  expect(await entra(app, 'owner')).toBe(true);
+  const mg = await openTab('filo://manage/manage.html');
+  await apriScheda(mg, 'stats');
+  await expect(mg.locator('#mgVrMsg')).toHaveText('Nessuna versione ritirata.');
+  await shell.locator('.tab').first().click();
+  await expect(chat.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+  await modelloFinto(app, [
+    { toolCalls: [{ id: 'v1', name: 'impostazioni', arguments: JSON.stringify({ azione: 'gestione_imposta', chiave: 'versioni ritirate', valore: 'ritira 0.3.12' }) }] },
+    { text: 'Fatto: ritirata.' },
+  ]);
+  await chiedi(chat, 'ritira la 0.3.12');
+  await expect.poll(() => confirmText(chat), { timeout: 15_000 }).toContain('Entra: 0.3.12.');
+  await chat.screenshot({ path: `${SHOTS}/2120-chat-conferma.png` });
+  expect(stato.scritture).toEqual([]);
+  await scrollConfirmToEnd(chat);
+  await clickConfirm(chat, 'ok');
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Fatto: ritirata.' })).toBeVisible({ timeout: 15_000 });
+  expect(stato.ritirate).toEqual(['0.3.12']);
+  await expect(mg.locator('.mg-vr-riga[data-versione="0.3.12"]')).toBeVisible({ timeout: 10_000 });
+});
+
 test('l\'elenco che non si legge non si scrive: lo dice e si riprova da lì', async ({ app, openTab }) => {
   await entra(app, 'owner');
   stato.leggibile = false;
