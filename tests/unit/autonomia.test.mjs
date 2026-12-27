@@ -942,9 +942,8 @@ test('sentinella: ogni superficie che fa agire Filo chiede la risposta al modulo
   assert.match(h, /async function decisioneAzionePagina[\s\S]*?decisioneAutonomia\(/);
   // I pannelli propri della chat (riordino delle schede, svuota archivio) chiedono come dice la risposta del main.
   assert.match(h, /async function azioneCancellaArchivio\([\s\S]*?domanda: decisione\./, 'i pannelli ricevono la risposta del modulo');
-  const att = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-attivita.js'), 'utf8');
-  const pannelli = att.slice(att.indexOf('function renderBottoneRiordino('), att.indexOf('function init(deps)'))
-    .replace(/async function chiediSecondoRegola[\s\S]*?\n {2}\}\n/, '');
+  const pezzo = (n) => readFileSync(join(ROOT, 'src', 'pages', 'dashboard', `dashboard-attivita-${n}.js`), 'utf8');
+  const pannelli = `${pezzo('schede')}\n${pezzo('esiti')}`.replace(/async function chiediSecondoRegola[\s\S]*?\n {2}\}\n/, '');
   assert.ok(pannelli.includes('chiediSecondoRegola(a._domanda') && pannelli.includes('chiediSecondoRegola(domanda'), 'i pannelli chiedono secondo la regola');
   assert.doesNotMatch(pannelli, /SN_CONFIRM_UI|confirmTyped|\bconfirm\(/, 'un pannello non decide da sé come chiedere');
   for (const altra of ['dashboard.js', 'dashboard-comandi.js']) {
