@@ -343,6 +343,7 @@ class AzioniTest {
     fun `Non disturbare fino a un'ora lascia le sveglie, si spegne da sé anche dopo un riavvio, e non tocca quello dell'utente`() = runTest {
         val android = app.getSystemService(NotificationManager::class.java)
         shadowOf(android).setNotificationPolicyAccessGranted(true)
+        android.notificationPolicy = NotificationManager.Policy(NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS, 0, 0)
         android.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
         fun filtro() = android.currentInterruptionFilter
         fun nonDisturbare() = servizi.aree.azioni.filterIsInstance<NonDisturbare>().single()
