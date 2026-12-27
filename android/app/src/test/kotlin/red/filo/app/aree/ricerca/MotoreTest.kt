@@ -33,7 +33,7 @@ class MotoreTest {
             motore.cerca(lettere)
             lettere to (System.nanoTime() - inizio) / 1e6
         }.sortedBy { it.second }
-        val (lettere, peggiore) = tempi.last()
+        val (lettere, peggiore) = tempi.last().let { it.first.take(60) to it.second }
         println("Lettere: ${tempi.size}, a metà classifica ${"%.2f".format(tempi[tempi.size / 2].second)} ms, la peggiore ${"%.2f".format(peggiore)} ms («$lettere»)")
         assertTrue("«$lettere» ci ha messo $peggiore ms", peggiore < 100)
     }
