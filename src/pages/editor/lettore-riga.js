@@ -118,6 +118,7 @@
       }
       if (mio !== giro) return;
       const t = r && r.ok ? String(r.text || '').replace(/\s+/g, ' ').trim().slice(0, 600) : '';
+      if (!t && daSola) { stato = ''; aggiorna(); return; }
       if (!t) {
         const CE = global.SN_CHAT_ERRORS;
         stato = 'errore';
