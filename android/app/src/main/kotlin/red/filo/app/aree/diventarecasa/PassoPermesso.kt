@@ -73,10 +73,6 @@ internal class PassoPermesso(private val servizi: Servizi, private val permesso:
         Permesso.USO_DELLE_APP -> listOf(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
         else -> emptyList()
     }
-
-    private companion object {
-        const val SBLOCCA = "Tocca i tre puntini in alto a destra, poi «Consenti impostazioni con restrizioni»"
-    }
 }
 
 internal fun schedaDiFilo(contesto: Context) = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${contesto.packageName}".toUri())
