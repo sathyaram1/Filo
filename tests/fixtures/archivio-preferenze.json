@@ -1,6 +1,8 @@
 {
+  "sn_aiuto_di_serie_migrated": true,
+  "sn_correttore_due_segni_migrated": true,
+  "sn_suoneria_di_serie_migrated": true,
   "settings": {
-    "_toccate": ["featureFlags.help", "featureFlags.spellcheck", "featureFlags.spellcheckContext", "timerRingtone"],
     "theme": "light", "textScale": 0.9, "showHomeMessage": false, "agentStyle": "Prova di stile",
     "themeTokens": { "accent": "#336699" },
     "filoParla": { "downloadOgniMin": 2 },
