@@ -338,7 +338,7 @@ function riconfronta(attesa = _dip.attesaConfrontoMs) {
       avvisa();
       try { await confronta(giro); segnaDetti(); } catch (e) {
         const p = perche(e, giro.compito);
-        // La rete caduta un momento torna da sola; crediti e modello no, e lo si dice subito.
+        // La rete caduta un momento torna da sola; limite e modello no, e lo si dice subito.
         const riprova = p.esito === 'errore' ? _dip.riprovaConfrontoMs[tentativo] : null;
         if (riprova != null && !mio.stop.signal.aborted) {
           mio.passo = 'Confronto non riuscito: riprovo fra poco';
