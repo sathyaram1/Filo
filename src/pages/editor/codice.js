@@ -563,8 +563,9 @@
         return p ? metti(a.con, p.da, p.a, p.segreti) : false;
       }
       if (a.op === 'riscrivi' && typeof a.testo === 'string' && a.target === 'all') {
-        const vero = SEG.rimetti(testo(a.testo), { detti, cerano: SEG.trova(v).map((s) => v.slice(s.da, s.a)) });
+        const vero = SEG.rimetti(testo(a.testo), { detti, cerano: riservati(v).map((s) => v.slice(s.da, s.a)) });
         if (vero === null) { incerti++; return false; }
+        inPiu = [];
         return vista.sostituisciTutto(vero);
       }
       if (a.op === 'riscrivi' && typeof a.testo === 'string' && a.target === 'selection') {
