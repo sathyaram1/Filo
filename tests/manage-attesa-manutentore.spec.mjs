@@ -85,17 +85,10 @@ test('un fidato aperto dal manutentore è già «Fidato», e il clic toglie la f
   await riga(page, DEL_MANUTENTORE).click();
   const btn = page.locator('#mgFiduciaBtn');
   await expect(btn).toBeVisible();
-  await expect(btn).toHaveText('🤝 Segna fidato');
-  await expect(btn).toHaveAttribute('aria-pressed', 'false');
-  await expect(btn).toHaveAttribute('title', /l’ha aperto il manutentore.*li decide la regola del server/);
-  await btn.click();
-  await expect.poll(() => page.evaluate(() => window.__chiamate)).toEqual([{ type: 'fiducia_segna', feedbackId: DEL_MANUTENTORE._id }]);
-  // Fatto il sì, il tasto dice che è fidato (da te): un clic lo toglierebbe.
   await expect(btn).toHaveText('🤝 Fidato');
   await expect(btn).toHaveAttribute('aria-pressed', 'true');
-
-  // Su un fidato dall'owner il tasto resta quello di sempre.
-  await apriScheda(page, 'waiting');
-  await riga(page, L4_SENZA).click();
-  await expect(btn).toHaveText('🤝 Fidato');
+  await page.screenshot({ path: 'tests/.shots/manage-attesa-manutentore-fidato.png' });
+  await btn.click();
+  await expect.poll(() => page.evaluate(() => window.__chiamate)).toEqual([{ type: 'fiducia_segna', feedbackId: DEL_MANUTENTORE._id, fidato: false }]);
+  await expect(btn).toHaveAttribute('aria-pressed', 'false');
 });
