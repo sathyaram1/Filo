@@ -250,7 +250,7 @@ function sincronizza(settings) {
       }
       return r;
     }
-    await storage.set({ [CHIAVE]: voluto ? { acceso: true, firma, precedenti: salvato.acceso ? salvato.precedenti || {} : r.precedenti || {} } : { acceso: false } });
+    await storage.set({ [CHIAVE]: voluto ? { acceso: true, firma, tipi: t, precedenti: salvato.acceso ? salvato.precedenti || {} : r.precedenti || {} } : { acceso: false } });
     return { ok: true, fatto: true };
   });
   coda = giro.catch(() => {});
