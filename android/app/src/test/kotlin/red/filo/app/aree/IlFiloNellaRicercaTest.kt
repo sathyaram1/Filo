@@ -28,6 +28,7 @@ import red.filo.app.aree.filo.IlFilo
 import red.filo.app.aree.ricerca.Ricerca
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Evento
+import red.filo.app.comune.senzaAvvio
 
 class ConFiloERicerca : FiloApp() {
     override val elenco = listOf(Casa.senzaAvvio(), Ricerca, IlFilo)
