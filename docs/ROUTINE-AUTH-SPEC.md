@@ -75,6 +75,7 @@ Su `main` scrive solo l'identità del server. Il muro è la regola di protezione
 - **Le automazioni di GitHub (`.github/`)** girano con permessi che nessun lavoro deve potersi dare. Un lavoro non fidato che le cambia aspetta il sì dell'owner; in filo-security restano sempre a lui.
 - **L5 cerca segreti nel diff.** Un lavoro fidato con una chiave dentro torna in correzione: la fiducia non lo fa passare.
 - **Un lavoro verificato si fonde subito**, senza altre prove: girano su main. Con main rosso Filo non si pubblica, e il manutentore fa correggere o annullare la fusione.
+- **La fila delle fusioni si legge fino a 500 lavori per attesa.** Se arriva al tetto, il giro lo scrive nel registro del server. Il tempo del giro comprende la lettura della fila: se se lo mangia lei, un lavoro si tenta lo stesso.
 - **Un conflitto nei soli file che una regola del progetto unisce** (registro delle novità, elenchi condivisi) lo scioglie il server, in ogni prova di fusione e in ogni fusione. Se la regola rifiuta, il perché arriva nella nota del riallineamento. Una lettura che GitHub non dà non è un conflitto: si riprova, e un sì dell'owner resta da spendere.
 - **Un lavoro server** porta su main prima la parte dell'app, poi la sua. Le copie generate dalle fonti di Filo le rifà la pubblicazione, che con una prova rossa non pubblica.
 
