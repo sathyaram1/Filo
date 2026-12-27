@@ -141,7 +141,7 @@ internal fun BloccoDiCodice(testo: String, stile: TextStyle, modifier: Modifier 
 
 /** Le colonne larghe quanto serve, ma mai tanto da non vedere che ce n'è un'altra. */
 @Composable
-internal fun BloccoTabella(tabella: Blocco.Tabella, stile: TextStyle, modifier: Modifier = Modifier, menuDi: MenuDiUnPezzo? = null) {
+internal fun BloccoTabella(tabella: Blocco.Tabella, stile: TextStyle, modifier: Modifier, menuDi: MenuDiUnPezzo?, siApre: (String) -> Boolean) {
     val scorre = rememberScrollState()
     val righe = listOf(tabella.testata) + tabella.righe
     val colonne = righe.maxOf { it.size }
