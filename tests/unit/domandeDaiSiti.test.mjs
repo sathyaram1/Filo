@@ -482,7 +482,7 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
   assert.equal(P.gestoPerFilo(inFila), false);
   assert.equal(P.perUnaFinestra(inFila, 'https://scelta.example/', 'https://subito.example/'), false);
   clic(inFila);
-  assert.equal(P.gestoDellaPagina(inFila, inFila.mainFrame, null, null, { disegnato: false, da: 5 }), true, 'dato ad attesa finita');
+  assert.equal(P.gestoDellaPagina(inFila, inFila.mainFrame, null, null, 5), true, 'dato ad attesa finita');
   assert.equal(P.gestoPerFilo(inFila), true);
   t.mock.timers.reset();
 
