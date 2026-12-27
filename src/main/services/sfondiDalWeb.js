@@ -70,7 +70,8 @@ async function raccogli(liste, { quante, misura, gia, scarica, copia, prima }) {
   const fatte = [];
   let trovate = 0;
   let arrivate = 0;
-  let errore = null;
+  let ricerca = null;
+  let scarico = null;
   const usate = new Set();
   for (const lista of liste) {
     if (fatte.length >= quante) break;
