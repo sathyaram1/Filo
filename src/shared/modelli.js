@@ -151,6 +151,7 @@
     [ACTIONS.BT_DISPOSITIVO]: 'Icona e nome dei dispositivi Bluetooth',
     [ACTIONS.WIFI_RETE]: 'Icona e nome delle reti Wi-Fi',
     [ACTIONS.RIFLESSIONE]: 'Riflessione sulla giornata',
+    [ACTIONS.COMPITO_RICORRENTE]: 'Compiti ricorrenti',
     [ACTIONS.EMBED_COOKIE_CHECK]: 'Contenuti incorporati — cookie mancanti',
     [ACTIONS.IMAGE_GEN]: 'Immagini create in chat',
     [ACTIONS.PRECARICO_LINK]: 'Pagine pronte prima del clic — link che fanno un\'azione',
