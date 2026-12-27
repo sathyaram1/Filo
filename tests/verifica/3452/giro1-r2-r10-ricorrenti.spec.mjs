@@ -51,7 +51,7 @@ test('r3 una proroga aggiorna il bonus: non restano due schede «Ti spetta» ugu
   await expect(page.locator('.ric-risultato', { hasText: 'Scadenza: 28 febbraio' })).toHaveCount(0);
 });
 
-test('r2 un bonus scaduto da mesi non si legge più come «Ti spetta»', async ({ app, openTab }) => {
+test('r3 un bonus scaduto da mesi non si legge più come «Ti spetta»', async ({ app, openTab }) => {
   await prepara(app);
   const page = await openTab(`${PAGINA}#bonus`);
   await dai(app, page);
