@@ -140,7 +140,7 @@ class Copertura(regole: JSONObject) {
 
         /** Minuscolo e senza accenti, lungo uguale: le posizioni restano quelle del testo. */
         internal fun piatto(testo: String): String = buildString(testo.length) {
-            for (c in testo) append(if (c == '’') '\'' else Normalizer.normalize(c.toString(), Normalizer.Form.NFD)[0].lowercaseChar())
+            for (c in testo) append(if (c.code < 128) c.lowercaseChar() else if (c == '’') '\'' else Normalizer.normalize(c.toString(), Normalizer.Form.NFD)[0].lowercaseChar())
         }
 
         private val LINK = Regex("(?:[\\p{L}\\p{N}+.-]+://|www\\.)\\S+|$PRIMA(?:[\\p{L}\\p{N}-]+\\.)+\\p{L}{2,}/\\S+", RegexOption.IGNORE_CASE)
