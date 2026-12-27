@@ -34,6 +34,8 @@ class LeQuattro(
     private val schermoAcceso: () -> Boolean,
     private val adesso: () -> Long,
     private val fuso: () -> ZoneId = ZoneId::systemDefault,
+    /** Quanto il telefono ha dormito da quando è acceso: cresce solo a schermo spento. */
+    private val sonno: () -> Long = { SystemClock.elapsedRealtime() - SystemClock.uptimeMillis() },
 ) {
     private data class Quadro(val posti: List<String?>, val otto: List<String>)
 
