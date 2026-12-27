@@ -280,9 +280,9 @@
       cambiato();
       return mosso;
     }
-    const indietro = () => muovi(M.indietro(storia));
-    const avanti = () => muovi(M.avanti(storia));
-    const vai = (i) => muovi(M.vai(storia, i));
+    const indietro = () => { posato(); return muovi(M.indietro(storia)); };
+    const avanti = () => { posato(); return muovi(M.avanti(storia)); };
+    const vai = (i) => { posato(); return muovi(M.vai(storia, i)); };
     function ripristina() { lasciaStrumento(); return metti(M.iniziale()); }
 
     // ── gli strumenti sulla foto ──
