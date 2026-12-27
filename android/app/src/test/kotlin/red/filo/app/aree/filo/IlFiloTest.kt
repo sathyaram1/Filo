@@ -1,0 +1,356 @@
+package red.filo.app.aree.filo
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.swipeUp
+import androidx.room.immediateTransaction
+import androidx.room.useWriterConnection
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlin.math.abs
+import kotlin.system.measureTimeMillis
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import red.filo.app.AttivitaPrincipale
+import red.filo.app.FiloApp
+import red.filo.app.comune.Area
+import red.filo.app.comune.Navigazione
+import red.filo.app.comune.Schermata
+import red.filo.app.comune.Servizi
+import red.filo.app.comune.archivio.RigaFrase
+import red.filo.app.comune.componenti.Barra
+import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.CHIEDI_A_FILO
+import red.filo.app.comune.contratti.CosaNelFilo
+import red.filo.app.comune.contratti.Disfa
+import red.filo.app.comune.contratti.ErroreModello
+import red.filo.app.comune.contratti.Evento
+import red.filo.app.comune.versoIlFilo
+import red.filo.app.finti.AzioneFinta
+
+/** Una casa con la sua barra, davanti a cui il filo scende, e un'azione che si disfa. */
+private object CasaDiProva : Area {
+    override val nome = "casa_di_prova"
+    var luce = AzioneFinta()
+    override fun azioni(servizi: Servizi) = listOf(AzioneFinta().also { luce = it })
+    override fun schermate(servizi: Servizi) = listOf(
+        Schermata(Navigazione.CASA) {
+            Box(Modifier.fillMaxSize()) {
+                BasicText("Casa di prova", Modifier.align(Alignment.Center))
+                Barra(servizi.bozza, {}, Modifier.align(Alignment.BottomCenter))
+            }
+        },
+    )
+}
+
+class ConIlFilo : FiloApp() {
+    override val elenco = listOf(CasaDiProva, IlFilo)
+}
+
+private const val ORA = 3_600_000L
+
+/** Il filo nella finestra vera, davanti a una casa, con l'archivio vero. */
+@RunWith(AndroidJUnit4::class)
+@Config(application = ConIlFilo::class, qualifiers = "w411dp-h891dp-mdpi")
+class IlFiloTest {
+    @get:Rule
+    val schermo = createAndroidComposeRule<AttivitaPrincipale>()
+
+    private val servizi get() = (schermo.activity.application as FiloApp).servizi
+    private val filo get() = servizi.filo
+
+    private fun aggiungi(cosa: CosaNelFilo): Long = runBlocking { filo.aggiungi(cosa).id }
+    private fun cresce(id: Long, testo: String, finita: Boolean = false) = runBlocking { filo.aggiorna(id, CosaNelFilo.Risposta(testo, finita)) }
+    private fun apri(evento: Long? = null) = schermo.runOnUiThread { servizi.navigazione.apri(Navigazione.FILO, evento?.toString()) }
+    private fun indietro() = schermo.runOnUiThread { schermo.activity.onBackPressedDispatcher.onBackPressed() }
+
+    private fun aspetta(testo: String) = schermo.waitUntil("si vede «$testo»", 5_000) { siVede(testo) }
+    private fun aspettaCheSparisca(testo: String) = schermo.waitUntil("non si vede più «$testo»", 5_000) { !siVede(testo) }
+    private fun siVede(testo: String): Boolean {
+        val nodo = schermo.onAllNodes(hasText(testo, substring = true)).fetchSemanticsNodes().firstOrNull() ?: return false
+        return nodo.boundsInRoot.height > 0 && nodo.boundsInRoot.width > 0
+    }
+
+    private fun dove(testo: String) = schermo.onNodeWithText(testo, substring = true).fetchSemanticsNode().positionInRoot.y
+    private val lista get() = schermo.onNode(hasScrollToIndexAction())
+    private val fineDellaLista get() = lista.fetchSemanticsNode().boundsInRoot.bottom
+
+    /** Il dito scende di tanto e si ferma prima di staccarsi: nessuna spinta. */
+    private fun trascina(di: Float) = lista.performTouchInput {
+        down(if (di > 0) Offset(centerX, 60f) else Offset(centerX, height - 60f))
+        repeat(10) { moveBy(Offset(0f, di / 10)) }
+        repeat(5) { advanceEventTime(100); moveBy(Offset.Zero) }
+        up()
+    }
+
+    private fun menuDi(testo: String, voce: String) {
+        schermo.onNodeWithText(testo, substring = true).performTouchInput { longClick() }
+        schermo.onNodeWithText(voce).performClick()
+    }
+
+    private fun riempi(quanti: Int, cosa: (Int) -> CosaNelFilo) = runBlocking {
+        val adesso = System.currentTimeMillis()
+        servizi.archivio.useWriterConnection { c ->
+            c.immediateTransaction { for (i in 1..quanti) filo.rimetti(Evento(i.toLong(), adesso - (quanti - i) * ORA / 4, cosa(i))) }
+        }
+    }
+
+    /** Dove sta ogni voce visibile, per id del suo testo. */
+    private fun posti(): Map<String, Float> = schermo.onAllNodes(hasText("voce ", substring = true)).fetchSemanticsNodes()
+        .associate { it.config[SemanticsProperties.Text].first().text to it.positionInRoot.y }
+
+    @Test
+    fun `con ventimila eventi si apre subito, scorre senza salti e ritrova una parola vecchia`() {
+        riempi(20_000) { i ->
+            when (i % 4) {
+                0 -> CosaNelFilo.Domanda("voce $i, una domanda")
+                1 -> CosaNelFilo.Risposta("voce $i\n- con un elenco\n- di due righe", finita = true)
+                2 -> if (i == 402) CosaNelFilo.Nota("voce $i, il preventivo della caldaia") else CosaNelFilo.Nota("voce $i, una nota")
+                else -> CosaNelFilo.Azione("voce $i, un'azione")
+            }
+        }
+        // La prima volta si paga anche il caricamento delle classi: si misura come la vede chi ha già Filo aperto.
+        apri(); aspetta("voce 20000"); indietro(); aspettaCheSparisca("voce 20000")
+        val apertura = measureTimeMillis { apri(); aspetta("voce 20000") }
+        assertTrue("si apre in $apertura ms", apertura < 300)
+
+        var viste = 0
+        repeat(80) {
+            val prima = posti()
+            trascina(500f)
+            schermo.waitForIdle()
+            val dopo = posti()
+            val mosse = prima.keys.intersect(dopo.keys).map { dopo.getValue(it) - prima.getValue(it) }
+            assertTrue("qualcosa resta sullo schermo: $prima, $dopo", mosse.isNotEmpty())
+            assertTrue("al giro $it si muove tutto insieme, quanto il dito: $mosse", mosse.all { m -> abs(m - mosse[0]) < 1.5f && m in 440f..501f })
+            viste += (dopo.keys - prima.keys).size
+        }
+        assertTrue("se ne sono caricati altri pezzi: $viste", viste > PASSO * 2)
+
+        val fonte = servizi.aree.fonti.single { it.nome == "filo" }
+        runBlocking { fonte.cerca("prepara") }
+        for ((frase, quante) in listOf("caldaia" to 1, "preventivo cald" to 1, "v" to 50)) {
+            val tempo = measureTimeMillis { assertEquals(quante, runBlocking { fonte.cerca(frase) }.size) }
+            assertTrue("«$frase» in $tempo ms", tempo < 100)
+        }
+        val trovata = runBlocking { fonte.cerca("caldaia") }.single().apri as red.filo.app.comune.contratti.Apertura.Schermata
+        schermo.runOnUiThread { servizi.navigazione.apri(trovata.nome, trovata.argomento) }
+        aspetta("il preventivo della caldaia")
+        assertTrue("con intorno ciò che c'era", siVede("voce 401") && siVede("voce 403"))
+        schermo.onNodeWithText("Torna ad adesso").performClick()
+        aspetta("voce 20000")
+        schermo.onNodeWithText("Torna ad adesso").assertDoesNotExist()
+    }
+
+    @Test
+    fun `una risposta che cresce mentre si legge più su non sposta niente, e finita lo dice`() {
+        riempi(300) { CosaNelFilo.Nota("voce $it, una nota") }
+        val id = aggiungi(CosaNelFilo.Risposta("Comincio", finita = false))
+        apri()
+        aspetta("Comincio")
+        for (strada in listOf(300f, 8_000f)) {
+            repeat((strada / 500).toInt().coerceAtLeast(1)) { trascina(minOf(strada, 500f)) }
+            schermo.waitForIdle()
+            val prima = posti()
+            repeat(6) { n -> cresce(id, "Comincio" + "\n- ancora".repeat((n + 1) * 5)); schermo.waitForIdle() }
+            schermo.waitUntil(5_000) { runBlocking { (filo.flusso(1).first().single().cosa as CosaNelFilo.Risposta).testo.length } > 200 }
+            aggiungi(CosaNelFilo.Nota("arrivata dopo"))
+            schermo.waitForIdle()
+            assertEquals(prima, posti())
+            cresce(id, "Comincio")
+        }
+        schermo.onNodeWithText("Torna ad adesso").assertIsDisplayed()
+        cresce(id, "Finita\n- davvero", finita = true)
+        aspetta("È arrivata una risposta")
+        schermo.onNodeWithText("È arrivata una risposta").performClick()
+        aspetta("Finita")
+        aspettaCheSparisca("È arrivata una risposta")
+    }
+
+    @Test
+    fun `in fondo la risposta si segue finché la domanda arriva in cima, e un dito la ferma`() {
+        riempi(50) { CosaNelFilo.Nota("voce $it, una nota") }
+        apri()
+        aspetta("voce 50")
+        aggiungi(CosaNelFilo.Domanda("Com'è andata?"))
+        val id = aggiungi(CosaNelFilo.Risposta("", finita = false))
+        aspetta("Com'è andata?")
+        cresce(id, "Riga" + "\n- ancora".repeat(8) + "\n- ultima")
+        aspetta("ultima")
+        schermo.waitForIdle()
+        assertTrue("la coda si vede", siVede("ultima") && siVede("Com'è andata?"))
+        cresce(id, "Riga" + "\n- ancora".repeat(200) + "\n- lontana")
+        aspetta("lontana")
+        schermo.waitForIdle()
+        assertTrue("si legge dall'inizio: ${dove("Com'è andata?")}", siVede("Com'è andata?") && dove("Com'è andata?") in -1f..80f)
+        trascina(-200f)
+        schermo.waitForIdle()
+        val ferma = dove("Com'è andata?")
+        cresce(id, "Riga" + "\n- ancora".repeat(260) + "\n- fine", finita = true)
+        aspetta("fine")
+        schermo.waitForIdle()
+        assertEquals(ferma, dove("Com'è andata?"))
+    }
+
+    @Test
+    fun `una domanda nuova riporta in fondo anche chi leggeva il passato`() {
+        riempi(300) { CosaNelFilo.Nota("voce $it, una nota") }
+        apri(5)
+        aspetta("voce 5,")
+        aggiungi(CosaNelFilo.Domanda("Che ore sono?"))
+        aspetta("Che ore sono?")
+        assertTrue(!siVede("voce 5,"))
+    }
+
+    @Test
+    fun `un'azione aperta si annulla, e se non riesce resta com'era e si riprova`() {
+        aggiungi(CosaNelFilo.Domanda("accendi in cucina"))
+        aggiungi(CosaNelFilo.Azione("Luce accesa in cucina", Disfa("accendi_luce", "cucina")))
+        aggiungi(CosaNelFilo.Azione("App aperta"))
+        CasaDiProva.luce.siDisfa = false
+        apri()
+        aspetta("Luce accesa in cucina")
+        schermo.onNodeWithText("Annulla").assertDoesNotExist()
+        schermo.onNodeWithText("App aperta", substring = true).performClick()
+        aspetta("Questa non si può annullare")
+        schermo.onNodeWithText("Luce accesa in cucina", substring = true).performClick()
+        aspetta("Avevi chiesto «accendi in cucina»")
+        aspetta("Annulla")
+        schermo.onNodeWithText("Annulla").performClick()
+        aspetta("Non sono riuscito ad annullarla: è rimasta com'era")
+        schermo.onNodeWithText("Annullata").assertDoesNotExist()
+        CasaDiProva.luce.siDisfa = true
+        schermo.onNodeWithText("Riprova").performClick()
+        aspetta("Annullata")
+        schermo.onNodeWithText("Riprova").assertDoesNotExist()
+        assertTrue(runBlocking { filo.flusso(9).first() }.any { (it.cosa as? CosaNelFilo.Azione)?.annullata == true })
+    }
+
+    @Test
+    fun `ciò che si toglie si rimette finché non si esce, poi non c'è più`() {
+        val domanda = aggiungi(CosaNelFilo.Domanda("una cosa privata"))
+        aggiungi(CosaNelFilo.Risposta("te la spiego", finita = true))
+        aggiungi(CosaNelFilo.Nota("una nota"))
+        runBlocking { servizi.archivio.frasi().aggiungi(RigaFrase(testo = "una cosa privata", allegati = "[]", scritta = 1, evento = domanda, perche = ErroreModello.RETE)) }
+        apri()
+        aspetta("parte appena c'è rete")
+        fun cose() = runBlocking { filo.flusso(9).first() }.map { it.cosa }
+        fun frasi() = runBlocking { servizi.archivio.frasi().tutte().first() }.map { it.testo }
+        val tutte = cose()
+
+        menuDi("una cosa privata", "Togli dal filo")
+        aspetta("Tolta dal filo · Rimetti")
+        aspettaCheSparisca("te la spiego")
+        schermo.waitUntil(5_000) { cose() == tutte.takeLast(1) && frasi().isEmpty() }
+        assertEquals("e la ricerca non la trova", 0, runBlocking { filo.cerca("privata") }.size)
+
+        schermo.onNodeWithText("Tolta dal filo · Rimetti").performClick()
+        aspetta("te la spiego")
+        schermo.waitUntil(5_000) { cose() == tutte && frasi() == listOf("una cosa privata") }
+
+        menuDi("te la spiego", "Togli dal filo")
+        aspetta("Tolta dal filo · Rimetti")
+        assertTrue("togliere la risposta lascia la domanda", siVede("una cosa privata"))
+        indietro()
+        aspettaCheSparisca("una nota")
+        apri()
+        aspetta("una nota")
+        schermo.onNodeWithText("Tolta dal filo · Rimetti").assertDoesNotExist()
+        assertEquals(listOf(tutte[0], tutte[2]), cose())
+    }
+
+    @Test
+    fun `una tabella si copia da sola, tutta la risposta senza segni, e Chiedi a Filo la mette nella barra`() {
+        aggiungi(CosaNelFilo.Risposta("Ecco **qui**\n\n| Farmaco | Effetto |\n|---|---|\n| Uno | sonno |", finita = true))
+        apri()
+        aspetta("Ecco qui")
+        val appunti = schermo.activity.getSystemService(android.content.ClipboardManager::class.java)
+        fun copiato() = appunti.primaryClip!!.getItemAt(0).text.toString()
+        menuDi("sonno", "Copia")
+        assertEquals("Farmaco: Uno, Effetto: sonno", copiato())
+        menuDi("Ecco qui", "Copia")
+        assertEquals("Ecco qui\n\nFarmaco: Uno, Effetto: sonno", copiato())
+        menuDi("Ecco qui", CHIEDI_A_FILO)
+        assertEquals(listOf(Allegato.Testo("Ecco qui\n\nFarmaco: Uno, Effetto: sonno")), servizi.bozza.contenuto.value.allegati)
+    }
+
+    @Test
+    fun `il filo vuoto lo dice, e scritto nella barra lascia il posto ai risultati`() {
+        apri()
+        aspetta("Qui resta quello che chiedi e quello che faccio")
+        schermo.onNode(hasSetTextAction()).performClick()
+        schermo.onNode(hasSetTextAction()).performTextInput("bussola")
+        schermo.waitForIdle()
+        assertTrue(!siVede("Qui resta quello"))
+        indietro()
+        schermo.waitForIdle()
+        schermo.runOnUiThread { servizi.bozza.scrivi("") }
+        aspetta("Qui resta quello")
+    }
+
+    @Test
+    fun `il dito in giù dalla casa fa scendere il filo, a metà torna su, e indietro lo chiude`() {
+        aggiungi(CosaNelFilo.Nota("una nota"))
+        schermo.waitForIdle()
+        fun giu(quanto: Float) = schermo.onRoot().performTouchInput {
+            down(Offset(centerX, 200f))
+            repeat(10) { moveBy(Offset(0f, quanto / 10)) }
+            repeat(5) { advanceEventTime(100); moveBy(Offset.Zero) }
+            up()
+        }
+        giu(120f)
+        schermo.waitForIdle()
+        assertEquals(1, servizi.navigazione.pila.value.size)
+        giu(450f)
+        aspetta("una nota")
+        assertEquals(Navigazione.FILO, servizi.navigazione.pila.value.last().schermata)
+        schermo.onNode(hasSetTextAction()).assertIsDisplayed()
+        assertTrue("sta sopra la barra", dove("una nota") < schermo.onNode(hasSetTextAction()).fetchSemanticsNode().boundsInRoot.top)
+        indietro()
+        aspettaCheSparisca("una nota")
+        assertEquals(1, servizi.navigazione.pila.value.size)
+    }
+
+    @Test
+    fun `la notifica di una risposta porta al suo inizio, e se è stata tolta lo dice`() {
+        riempi(300) { CosaNelFilo.Nota("voce $it, una nota") }
+        fun tocca(evento: Long) {
+            val intento = shadowOf(versoIlFilo(schermo.activity, evento)).savedIntent
+            schermo.runOnUiThread { androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(schermo.activity, intento) }
+        }
+        tocca(120)
+        aspetta("voce 120,")
+        assertTrue(siVede("voce 119,") && siVede("voce 121,"))
+        runBlocking { filo.togli(40) }
+        tocca(40)
+        aspetta("Questa risposta l'hai tolta")
+        assertTrue(dove("voce 39,") < dove("l'hai tolta") && dove("l'hai tolta") < dove("voce 41,"))
+        indietro()
+        schermo.waitForIdle()
+        assertEquals("dalla notifica si torna alla casa", 1, servizi.navigazione.pila.value.size)
+    }
+}
