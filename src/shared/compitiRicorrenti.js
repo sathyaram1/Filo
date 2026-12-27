@@ -361,7 +361,11 @@
     'Ogni dato è facoltativo: se non vuole dirne uno, vai avanti e dille che i risultati saranno più larghi. Non chiedere altro: niente documenti, codici fiscali, nomi, indirizzi, diagnosi. Quando ha detto quello che voleva dille che può premere «Comincia a cercare».',
   ].join('\n\n');
 
-  const elencoGia = (gia) => (gia.length ? gia.map((r) => `- ${r.titolo}${r.data ? ` (${r.data})` : ''}: ${r.fonte}`).join('\n') : 'Niente: è il primo giro.');
+  // Numerato: è così che il modello dice quale aggiorna. Di un bonus anche ciò che può cambiare.
+  const elencoGia = (gia) => (gia.length ? gia.map((r, i) => {
+    const di = [r.data, r.scadenza && `scadenza: ${r.scadenza}`, r.importo && `importo: ${r.importo}`, r.letto && `letto il ${r.letto}`].filter(Boolean).join('; ');
+    return `${i + 1}. ${r.titolo}${di ? ` (${di})` : ''}: ${r.fonte}`;
+  }).join('\n') : 'Niente: è il primo giro.');
   // `busta`: chi imbusta il testo scritto da altri. `gia`: tutto quello già detto, anche i risultati che l'utente ha tolto.
   function messaggi(c, { gia = [], oggi, profilo = null, busta = (s) => s }) {
     const dove = c.tipo === BONUS ? [profilo && profilo.comune && `comune: ${profilo.comune}`, profilo && profilo.regione && `regione: ${profilo.regione}`].filter(Boolean) : [];
