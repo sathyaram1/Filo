@@ -98,9 +98,9 @@ class QrSulTelefonoTest {
     fun ilCodiceDiUnaFotoMessaNellaBarraArrivaNellaRiga() = runBlocking {
         val foto = metti("WIFI:T:WPA;S:Bar Roma;P:benvenuti2026;;", "Pictures/Vacanze", "cartello.png")
         servizi.bozza.allega(Allegato.Immagine("$foto", "image/png"))
-        assertTrue("sta dove si sta scrivendo", riga("Collegati al Wi-Fi Bar Roma").nellaBarra)
-        // La foto resta nella barra: se ne può ancora chiedere altro.
-        assertEquals(foto, (servizi.bozza.contenuto.value.allegati.single() as Allegato.Immagine).indirizzo.toUri())
+        // Mentre Filo ne fa la sua copia la foto cambia indirizzo: la riga resta dove si sta scrivendo.
+        riga("Collegati al Wi-Fi Bar Roma", nellaBarra = true)
+        assertTrue("la foto resta: se ne può ancora chiedere altro", servizi.bozza.contenuto.value.allegati.single() is Allegato.Immagine)
     }
 
     @Test
