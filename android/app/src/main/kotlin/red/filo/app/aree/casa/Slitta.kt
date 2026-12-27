@@ -63,15 +63,16 @@ class Slitta(private val ambito: CoroutineScope, partenza: Int, private val alCa
 
     /** [passo] in pixel, positivo verso il basso. → quanti ne ha usati. */
     fun muovi(passo: Float): Float {
-        // In un gesto solo si apre o si chiude un piano: dall'elenco non si arriva al filo passando dalla casa.
-        val fra = when {
-            lato > 0 || posizione > 0 || posizione == 0f && passo < 0 -> 0f..1f
-            lato < 0 || posizione < 0 || colFilo -> -1f..0f
+        if (piano == 0) piano = when {
+            lato > 0 || posizione > 0 || posizione == 0f && passo < 0 -> 1
+            lato < 0 || posizione < 0 || colFilo -> -1
             else -> return 0f
         }
-        val nuova = (posizione - passo / altezza).coerceIn(fra)
+        val nuova = (posizione - passo / altezza).coerceIn(minOf(piano, 0).toFloat(), maxOf(piano, 0).toFloat())
         val usati = (posizione - nuova) * altezza
-        if (usati != 0f) verso = -sign(usati)
+        // Alzandosi il dito scivola di qualche pixel: non è un ripensamento.
+        corsa = if (corsa * -usati >= 0) corsa - usati else -usati
+        if (abs(corsa) > altezza * RIPENSAMENTO) verso = sign(corsa)
         // Subito, e non al prossimo disegno: due passi dello stesso istante partirebbero dallo stesso punto.
         ambito.launch(start = CoroutineStart.UNDISPATCHED) { dove.snapTo(nuova) }
         return usati
