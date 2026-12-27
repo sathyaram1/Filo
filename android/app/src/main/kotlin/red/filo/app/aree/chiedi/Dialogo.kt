@@ -349,7 +349,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
         fatto
     }
 
-    private suspend fun nelFilo(frase: String) { filo.aggiungi(CosaNelFilo.Azione(frase, haLetto = segnata), domanda.quando) }
+    private suspend fun nelFilo(frase: String) { filo.aggiungi(CosaNelFilo.Azione(frase, domanda = domanda.id, haLetto = segnata), domanda.quando) }
 
     /** Il sì o il no a [chiesta]. → vero se poi il modello ha ancora qualcosa da dire. */
     suspend fun decidi(chiesta: Conferma, si: Boolean): Boolean = withContext(NonCancellable) {
