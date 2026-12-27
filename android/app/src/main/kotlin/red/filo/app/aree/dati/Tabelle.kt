@@ -1,0 +1,154 @@
+package red.filo.app.aree.dati
+
+import red.filo.app.comune.archivio.RigaNotifica
+import red.filo.app.comune.archivio.RigaScelta
+import red.filo.app.comune.contratti.ErroreModello
+import red.filo.app.comune.contratti.Origine
+
+/** Come una colonna si scrive nel file. In [COM_E] un numero resta un numero e un testo un testo. */
+internal enum class Forma { COM_E, DATA, SI_NO, JSON }
+
+internal class Colonna(
+    val nome: String,
+    /** La legge chi apre il file sul computer. */
+    val descrizione: String,
+    val forma: Forma = Forma.COM_E,
+    val ammessi: List<String>? = null,
+    /** Vuota sul telefono e piena nel file: la stessa cosa si completa invece di restare com'è. */
+    val siCompleta: Boolean = false,
+    /** La tabella di cui porta l'id. */
+    val puntaA: String? = null,
+)
+
+/**
+ * Una tabella nel file dei dati. Chi ne aggiunge una all'archivio la dichiara qui, o la mette in [FUORI_DAL_FILE] col
+ * motivo: sentinella CopiaTest. Una colonna non detta esce lo stesso, com'è nell'archivio.
+ */
+internal class Tabella(
+    val nome: String,
+    val una: String,
+    val tante: String,
+    val descrizione: String,
+    /** Ciò che dice che due righe sono la stessa cosa, su telefoni diversi: gli id no, ripartono da uno. */
+    val chiave: List<String>,
+    /** Se nell'archivio due righe con la stessa chiave non possono stare insieme. */
+    val chiaveUnica: Boolean = false,
+    val colonne: List<Colonna>,
+    /** La colonna con l'ora della riga. */
+    val momento: String? = "quando",
+    /** Le righe che escono, se non tutte. */
+    val soloDove: String = "1",
+    /** Se accanto a `pacchetto` si scrive anche il nome dell'app. */
+    val conNomeApp: Boolean = false,
+) {
+    val file = "$nome.jsonl"
+    fun quante(numero: Long) = if (numero == 1L) "1 $una" else "${numero.scritto()} $tante"
+}
+
+private const val ID = "numero della riga in questa tabella"
+private const val PACCHETTO = "identificativo dell'app, lo stesso in notifiche e uso_app"
+
+internal const val NOTIFICHE = "notifiche"
+internal const val EVENTI = "eventi"
+
+/** Chi è puntato da un'altra tabella sta prima di lei: al rientro i suoi id nuovi servono già. */
+internal val TABELLE: List<Tabella> = listOf(
+    Tabella(
+        EVENTI, "riga del filo", "righe del filo", "Il filo: domande, risposte, azioni e note.", listOf("quando", "tipo"),
+        colonne = listOf(
+            Colonna("id", ID),
+            Colonna("quando", "ora in cui è stata scritta", Forma.DATA),
+            Colonna("tipo", "domanda, risposta, azione, gruppo o nota"),
+            Colonna("testo", "ciò che si legge nel filo"),
+            Colonna("dati", "il resto: allegati, errori, come si annulla", Forma.JSON),
+        ),
+    ),
+    Tabella(
+        NOTIFICHE, "notifica", "notifiche", "Le notifiche arrivate. Codici di accesso e banche sono già coperti.", listOf("chiave", "quando", "pacchetto"),
+        colonne = listOf(
+            Colonna("id", ID),
+            Colonna("chiave", "quella che le dà Android; la stessa se la notifica viene aggiornata"),
+            Colonna("pacchetto", PACCHETTO),
+            Colonna("canale", "categoria scelta dall'app"),
+            Colonna("conversazione", "chat o gruppo"),
+            Colonna("mittente", "chi ha scritto"),
+            Colonna("titolo", "titolo della notifica"),
+            Colonna("testo", "testo intero della notifica"),
+            Colonna("coperta", "vero se il testo è stato coperto", Forma.SI_NO),
+            Colonna("quando", "ora di arrivo", Forma.DATA),
+            Colonna("apertaIl", "ora in cui è stata aperta, vuota se mai", Forma.DATA, siCompleta = true),
+            Colonna("toltaIl", "ora in cui è stata tolta dalla tendina, vuota se non si sa", Forma.DATA, siCompleta = true),
+            Colonna("esito", "cosa ne ha fatto Filo: SUONA, SENZA_SUONO, DA_PARTE", ammessi = RigaNotifica.Esito.entries.map { it.name }, siCompleta = true),
+            Colonna("giudizio", "l'etichetta di chi usa il telefono: DOVEVA_SUONARE, NON_DOVEVA_SUONARE", ammessi = RigaNotifica.Giudizio.entries.map { it.name }, siCompleta = true),
+        ),
+        conNomeApp = true,
+    ),
+    Tabella(
+        "uso_app", "apertura di un'app", "aperture di app", "Ogni volta che un'app è stata aperta.", listOf("pacchetto", "quando"), chiaveUnica = true,
+        colonne = listOf(
+            Colonna("id", ID),
+            Colonna("pacchetto", PACCHETTO),
+            Colonna("quando", "ora di apertura", Forma.DATA),
+            Colonna("durata", "per quanti millesimi di secondo è rimasta aperta", siCompleta = true),
+            Colonna("prima", "l'app chiusa appena prima", siCompleta = true),
+            Colonna("cuffie", "vero se c'erano le cuffie", Forma.SI_NO, siCompleta = true),
+            Colonna("fraLeQuattro", "vero se era fra le quattro app in casa", Forma.SI_NO, siCompleta = true),
+        ),
+        conNomeApp = true,
+    ),
+    Tabella(
+        "parole", "parola imparata", "parole imparate", "Le parole che Filo ha imparato, e la voce che trovano.",
+        listOf("fonte", "chiave", "testo", "origine"), chiaveUnica = true,
+        colonne = listOf(
+            Colonna("fonte", "da dove viene la voce: app, persone, impostazioni"),
+            Colonna("chiave", "la voce a cui porta"),
+            Colonna("testo", "la parola"),
+            Colonna("origine", "chi l'ha insegnata: UTENTE o MODELLO", ammessi = listOf(Origine.UTENTE.name, Origine.MODELLO.name)),
+        ),
+        momento = null,
+        // Le altre sono i nomi delle voci: le riscrive la loro fonte.
+        soloDove = "origine <> '${Origine.NOME.name}'",
+    ),
+    Tabella(
+        "scelte", "scelta", "scelte", "Cosa è stato scelto, e da cui Filo impara.", listOf("quando", "dove", "scelta", "cosa"),
+        colonne = listOf(
+            Colonna("id", ID),
+            Colonna("quando", "ora della scelta", Forma.DATA),
+            Colonna("dove", "in quale posto di Filo", ammessi = RigaScelta.Dove.entries.map { it.name }),
+            Colonna("scelta", "il gesto: APERTA, SBAGLIATA, RIFIUTATA, TIENILA, ESCLUSA", ammessi = RigaScelta.Gesto.entries.map { it.name }),
+            Colonna("cosa", "la cosa scelta"),
+            Colonna("tipo", "il tipo di proposta, se era una proposta"),
+            Colonna("frase", "cosa c'era scritto nella barra"),
+        ),
+    ),
+    Tabella(
+        "frasi_in_attesa", "frase in attesa", "frasi in attesa", "Le frasi scritte e non ancora partite.", listOf("scritta", "testo"),
+        colonne = listOf(
+            Colonna("id", ID),
+            Colonna("testo", "la frase"),
+            Colonna("allegati", "le cose allegate", Forma.JSON),
+            Colonna("scritta", "ora in cui è stata scritta", Forma.DATA),
+            Colonna("evento", "l'id della sua domanda in eventi", puntaA = EVENTI),
+            Colonna("perche", "cosa l'ha fermata", ammessi = ErroreModello.entries.map { it.name }),
+        ),
+        momento = "scritta",
+    ),
+    Tabella(
+        "spesa", "richiesta pagata", "richieste pagate", "Una riga per ogni richiesta a un modello.",
+        listOf("quando", "modello", "perche", "ingresso", "uscita", "microdollari"),
+        colonne = listOf(
+            Colonna("id", ID),
+            Colonna("quando", "ora della richiesta", Forma.DATA),
+            Colonna("modello", "il modello che ha risposto"),
+            Colonna("perche", "la parte di Filo che l'ha chiesta"),
+            Colonna("ingresso", "token mandati"),
+            Colonna("uscita", "token ricevuti"),
+            Colonna("microdollari", "costo in milionesimi di dollaro"),
+        ),
+    ),
+)
+
+/** Le tabelle che non entrano nel file, ognuna col motivo. «Cancella tutto» le toglie comunque, col resto dell'archivio. */
+internal val FUORI_DAL_FILE = mapOf(
+    "voci_di_ricerca" to "la riscrivono le sue fonti da ciò che c'è sul telefono: app, persone, impostazioni",
+)
