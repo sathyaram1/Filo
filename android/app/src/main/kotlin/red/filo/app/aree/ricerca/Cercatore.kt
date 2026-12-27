@@ -144,26 +144,20 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         if (c.allegati.isNotEmpty()) return Righe(c)
         if (c.testo.isBlank()) return Righe(c, ultime = ultime(pronto), frasi = aMeta.tutte)
         val esito = pronto.motore.cerca(c.testo)
+        val trovate = trovatore?.cerca(c.testo) ?: Trovate()
         val senzaPersone = servizi.permessi.stato(Permesso.PERSONE) != StatoPermesso.DATO && pronto.abitudini.rifiuti < RIFIUTI
-        return Righe(c, esito, senzaPersone && esito.nomeIgnoto && esito.accesa == null)
+        return Righe(c, esito, senzaPersone && esito.nomeIgnoto && esito.accesa == null && !trovate.seNeParla, trovate = trovate)
     }
 
-    /** Chi ha troppe cose per la tabella le cerca da sé: il filo. Una lettera sola le troverebbe quasi tutte. */
-    private suspend fun chiediAlleFonti(testo: String): List<VoceDiRicerca> {
-        val nascoste = tabella.pronto.value?.abitudini?.nascoste.orEmpty()
-        val trovate = if (testo.trim().length < 2 || testo.length > TESTO_LUNGO) emptyList() else servizi.aree.fonti.flatMap { fonte ->
-            try {
-                fonte.cerca(testo)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w("Ricerca", "Non cercato in ${fonte.nome}", e)
-                emptyList()
-            }
-        }.filter { it.id !in nascoste }
-        dalleFonti = testo to trovate
-        return trovate
+    fun delTrovatore(voce: VoceDiRicerca) = trovatore?.takeIf { it.nome == voce.fonte }
+
+    /** Chi tiene gli argomenti ne fa una copia con un indirizzo suo: di un file resta il nome. */
+    private fun eAllegata(voce: VoceDiRicerca, allegati: List<Allegato>): Boolean {
+        val argomento = delTrovatore(voce)?.argomento(voce) ?: return voce.comeArgomento in allegati
+        return allegati.any { it.chi == argomento.chi || (it.nomeDelFile != null && it.nomeDelFile == argomento.nomeDelFile) }
     }
+
+    private val Allegato.nomeDelFile get() = (this as? Allegato.File)?.nome ?: (this as? Allegato.Immagine)?.nome
 
     private fun ultime(pronto: Pronto) = pronto.voci.filter { it.id !in pronto.abitudini.nascoste }
         .mapNotNull { v -> pronto.abitudini.ultimaVolta(v)?.let { v to it } }.sortedByDescending { it.second }.take(ULTIME).map { it.first }
