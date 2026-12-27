@@ -10,8 +10,11 @@ import { dirname, join, relative } from 'node:path';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SRC = join(ROOT, 'src');
 
-// Classi che nel codice di Filo non si trovano per forza: `nome → chi la mette`.
-const DI_ALTRI = {};
+// Classi che nel codice di Filo non si riconoscono: `nome → chi la mette`.
+const DI_ALTRI = {
+  'mg-domanda-tipo--fare': 'segnoTipo in manageDomande.js, coi due pezzi in variabili',
+  'mg-dq-tipo--fare': 'segnoTipo in manageDomande.js, coi due pezzi in variabili',
+};
 
 function file(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
