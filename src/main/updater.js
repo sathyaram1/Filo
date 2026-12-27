@@ -1232,7 +1232,7 @@ function avvisaPronto(testo, versione) {
       const FiloMem = globalThis.SN_FILO_MEMORY;
       for (const n of (await FiloMem?.listNotifications?.()) || []) {
         const tipo = n.action?.tipo;
-        if (tipo === PRONTO.tipo && n.action?.versione !== versione) await FiloMem.dismissNotification(n.id);
+        if (tipo === PRONTO.tipo && n.action?.versione !== versione) await FiloMem.dismissNotification(n.id, { acted: true });
         else if (tipo === TIPO_DISPONIBILE && R.confrontaVersioni(n.action?.versione, versione) <= 0) {
           await FiloMem.dismissNotification(n.id, { acted: true });
         }
