@@ -17,9 +17,10 @@ import red.filo.app.comune.contratti.intervallo
 // Le domande come le riceve il modello. Ciò che hanno scritto altri sta in una busta col suo codice, nome del file compreso;
 // ciò che dice Filo («hai solo le pagine da 1 a 600») sta fuori, con la domanda.
 
-/** [parte]: il file con quelle pagine, o intero. */
+/** [parte]: il file con quelle pagine, o intero. [foto]: vedi [Officina.aPezzi]. */
 internal fun prepara(
-    domande: List<Messaggio.DellUtente>, limiti: LimitiDelModello, codice: (Allegato) -> String, siLegge: (Allegato) -> Boolean, parte: (chi: String, IntRange?) -> File,
+    domande: List<Messaggio.DellUtente>, limiti: LimitiDelModello, codice: (Allegato) -> String, siLegge: (Allegato) -> Boolean,
+    parte: (chi: String, IntRange?) -> File, foto: (chi: String) -> List<File>,
 ): List<Preparata> {
     // Il posto se lo prendono prima le cose della domanda più nuova.
     val entrano = mutableSetOf<Allegato>()
