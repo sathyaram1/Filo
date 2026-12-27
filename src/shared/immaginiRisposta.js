@@ -298,6 +298,7 @@
       // Sempre presente: il tasto destro copia o cerca da qui, mai dal rimando interno alla copia (vuoto se creata).
       + ' data-originale="' + esc(v.originale || '') + '"'
       + (v.generata ? ' data-generata="1"' : '')
+      + (v.sfondo ? datiSfondo(v) : '')
       + (v.larghezza && v.altezza ? ' width="' + v.larghezza + '" height="' + v.altezza + '"' : '')
       + ' data-tip="' + esc(fumetto(v)) + '">'
       + '<figcaption>' + esc(didascalia(v)) + '</figcaption></figure>').join('');
