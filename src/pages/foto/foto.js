@@ -48,13 +48,12 @@
     } } });
   }
 
-  // La copia si scrive una alla volta: «Sostituisci» aspetta l'ultima.
+  // La copia si scrive una alla volta.
   let scritture = Promise.resolve();
-  const finito = () => scritture;
   let detto = '';
   function conDisco(r) {
-    // Riaprire una foto già ritoccata non riscrive la copia: è quella di prima.
-    let gia = r.copia ? JSON.stringify(corrente(r.storia)) : '';
+    // Riaprire una foto già ritoccata non riscrive la copia, se è quella dell'ultimo passo.
+    let gia = r.copia ? r.copiaStato || 'altra' : '';
     return {
       conserva: (storia) => { disco('conserva', { storia }); },
       uscita: ({ blob, originale, storia }) => {
