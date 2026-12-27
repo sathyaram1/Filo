@@ -5,6 +5,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+require('../../shared/foglioLettura.js');
 
 const PARTIZIONE = 'file-del-computer';
 
