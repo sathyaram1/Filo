@@ -49,9 +49,12 @@ internal fun peso(allegato: Allegato, limiti: LimitiDelModello): Peso = when (al
 /** Quante pagine di quel file il modello legge in una volta. */
 internal fun pagineAllaVolta(file: Allegato.File, limiti: LimitiDelModello): Int {
     val tutte = file.pagine ?: return 1
-    if (file.tipo != PDF) return (limiti.token * LETTERE_PER_TOKEN / LETTERE_PER_PAGINA).toInt()
-    val perByte = file.dimensione?.takeIf { it > limiti.byte }?.let { limiti.byte * tutte / it } ?: Long.MAX_VALUE
-    return minOf(limiti.pagine.toLong(), limiti.token / TOKEN_PER_PAGINA, perByte).coerceAtLeast(1).toInt()
+    val byte = file.dimensione ?: 0
+    if (file.tipo != PDF) return (limiti.token * BYTE_PER_TOKEN * tutte / byte.coerceAtLeast(1)).coerceIn(1, Int.MAX_VALUE.toLong()).toInt()
+    val perByte = if (byte > limiti.byte) limiti.byte * tutte / byte else Long.MAX_VALUE
+    // Alla decina: «200 per volta» si legge meglio di 209, e i pezzi cominciano a 201 e a 401.
+    val perToken = (limiti.token / TOKEN_PER_PAGINA).let { if (it > 10) it / 10 * 10 else it }
+    return minOf(limiti.pagine.toLong(), perToken, perByte).coerceAtLeast(1).toInt()
 }
 
 /** Un file troppo lungo si legge dall'inizio, finché l'utente non sceglie altre pagine. */
