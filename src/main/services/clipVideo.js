@@ -87,14 +87,20 @@ function durataDa(testo) {
   return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : 0;
 }
 
-// → { codice, errore, avvio }; `fermato()` si guarda mentre gira, e ferma il programma.
-function eseguiFfmpeg(ffmpeg, argomenti, { fermato = () => false } = {}) {
+// → { codice, errore, avvio }; `fermato()` si guarda mentre gira, e ferma il programma. `avanza(secondi)`: quanto video è
+// già pronto, quando gli argomenti chiedono `-progress pipe:1`.
+function eseguiFfmpeg(ffmpeg, argomenti, { fermato = () => false, avanza = null } = {}) {
   return new Promise((risolvi) => {
     let figlio;
     try {
-      figlio = spawn(ffmpeg, argomenti, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+      figlio = spawn(ffmpeg, argomenti, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
     } catch (e) { risolvi({ codice: -1, avvio: e, errore: '' }); return; }
     let errore = '';
+    figlio.stdout.setEncoding('utf8');
+    figlio.stdout.on('data', (d) => {
+      const m = [...String(d).matchAll(/out_time_(?:us|ms)=(\d+)/g)].pop();
+      if (m && avanza) { try { avanza(Number(m[1]) / 1e6); } catch (_) {} }
+    });
     figlio.stderr.setEncoding('utf8');
     figlio.stderr.on('data', (d) => { errore = (errore + d).slice(-4000); });
     const controlla = setInterval(() => { if (fermato()) { try { figlio.kill('SIGKILL'); } catch (_) {} } }, 300);
