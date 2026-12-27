@@ -137,6 +137,19 @@ test('i dati restano sul telefono: né backup di Google né passaggio a un telef
   }
 });
 
+test('nel file dei dati non resta nessuna chiave che il Filo per computer sa riconoscere', () => {
+  const pc = leggi('src/shared/guardianoStatico.js');
+  const valore = (nome) => new Function(`return ${pc.split(`const ${nome} = `)[1].match(/^\[[\s\S]*?\n {2}\]/)[0]}`)();
+  const telefono = leggi('android/app/src/main/kotlin/red/filo/app/aree/dati/Chiavi.kt');
+  const elenco = (nome) => [...telefono.split(`val ${nome} = listOf(`)[1].split('\n)')[0].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => JSON.parse(`"${m[1]}"`));
+  // Al telefono i massimi non servono: lì una chiave si toglie, qui un testo che non finisce mai vale come allarme.
+  const forme = valore('FORME_CHIAVE').map(([testa, corpo, min]) => `${testa.replace('\\b', '').replaceAll('{10,8192}', '{10,}')}${corpo}{${min},}`);
+  assert.deepEqual(elenco('FORME_CHIAVE'), forme);
+  assert.deepEqual(elenco('INIZI_CHIAVE'), valore('INIZI_CHIAVE'));
+  const [intestazione] = pc.match(/-----BEGIN \S+ KEY-----/);
+  assert.ok(telefono.includes(intestazione), intestazione);
+});
+
 test('sui telefoni prima di Android 11 i file si leggono con il loro permesso', () => {
   assert.match(leggi('android/app/src/main/AndroidManifest.xml'), /android\.permission\.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29"/);
 });
