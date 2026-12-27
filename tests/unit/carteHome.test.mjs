@@ -217,7 +217,7 @@ test('nella griglia un\'app va nel posto dove la si lascia, anche vuoto; chi c\'
   assert.equal(C.applica(p, { tipo: 'sposta', carta: 'cronologia', verso: 'su' }).layout.griglia[0], 'cronologia');
   assert.equal(C.applica(p, { tipo: 'sposta', carta: 'cerca', verso: 'dopo' }).layout.griglia[1], 'cerca');
   assert.match(C.applica(p, { tipo: 'sposta', carta: 'cerca', verso: 'su' }).errore, /bordo/);
-  assert.equal(C.applica(p, { tipo: 'sposta', carta: 'perDopo', prima: 'batteria' }).layout.griglia[11], 'perDopo');
+  assert.equal(C.applica(p, { tipo: 'sposta', carta: 'perDopo', prima: 'batteria' }).layout.griglia[12], 'perDopo');
   for (const cella of [-1, 20, 1.5, '3']) assert.ok(C.applica(p, { tipo: 'sposta', carta: 'cerca', cella }).errore, String(cella));
 });
 
@@ -602,11 +602,11 @@ test('una voce del computer si chiama con gli stessi nomi dalla griglia e dalle 
 test('per il modello una voce del computer nascosta sta nel «+», e il suo posto è vuoto', () => {
   const l = conTutte();
   const d = C.descrivi(l, { visibili: { batteria: false } });
-  assert.equal(d.griglia[11], null);
+  assert.equal(d.griglia[12], null);
   assert.ok(!d.griglia.includes('Batteria'));
   assert.deepEqual(d.altro, ['Batteria']);
   // Senza nascoste la descrizione è quella di sempre; un nome che non è una voce del computer non sparisce.
-  assert.equal(C.descrivi(l).griglia[11], 'Batteria');
+  assert.equal(C.descrivi(l).griglia[12], 'Batteria');
   assert.deepEqual(C.descrivi(l, { visibili: { cerca: false } }).altro, []);
 });
 
