@@ -377,11 +377,8 @@
     }
     const conFoto = (fai) => async () => { try { await fai(await prendiFoto()); } catch (_) { Popup().showToast('Questo video non lascia prendere i fotogrammi.'); } };
     const diNo = (r) => { if (r && !r.ok && r.frase && !r.annullato) Popup().showToast(r.frase); return r; };
-    async function salvaFoto(f, daChat = false) {
-      const r = diNo(await op('foto', { dataUrl: png(f), t: f.t, daChat }));
-      if (r && r.ok) ricordaUscita(r.id);
-      return r;
-    }
+    const salvaFoto = (f, daChat = false) => uscite.salva('foto', { dataUrl: png(f), t: f.t, daChat });
+    const modificaFoto = async (f) => { const r = await op('modifica-foto', { dataUrl: png(f), t: f.t }); if (!r || !r.ok) Popup().showToast('La foto non si è aperta. Riprova.'); };
     function trascriviFoto(f) {
       const img = document.createElement('img');
       const r = v.getBoundingClientRect();
