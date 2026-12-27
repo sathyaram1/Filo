@@ -31,6 +31,7 @@ class InTestoTest {
                 CosaNelFilo.Domanda("E qui?", listOf(Allegato.Immagine("file:///1", "image/jpeg", "IMG_1.jpg", senzaPosizione = true), Allegato.File("file:///2", "a.pdf", "application/pdf", 12, 900, 1, 600))),
             CosaScritta("risposta", "Sono", """{"finita":true,"errore":"RETE"}""") to CosaNelFilo.Risposta("Sono", true, ErroreModello.RETE),
             CosaScritta("risposta", "Dice che", """{"finita":true,"haLetto":true}""") to CosaNelFilo.Risposta("Dice che", true, haLetto = true),
+            CosaScritta("risposta", "Dice che", """{"finita":true,"haLetto":true,"fonti":["https://esempio.it/a"]}""") to CosaNelFilo.Risposta("Dice che", true, haLetto = true, fonti = listOf("https://esempio.it/a")),
             CosaScritta("azione", "Luce accesa", """{"azione":"accendi_luce","ricevuta":"cucina","annullata":false}""") to CosaNelFilo.Azione("Luce accesa", Disfa("accendi_luce", "cucina")),
             CosaScritta("azione", "Quale luce?", """{"azione":"accendi_luce","ricevuta":"cucina","annullata":false,"parola":"Spegni","dopo":"Era accesa","tocco":{"testo":"Apri","azione":"a","argomenti":"{}","resta":true},"seguiti":[{"testo":"Sala","azione":"accendi_luce","argomenti":"{\"stanza\":\"sala\"}","resta":false,"frase":7}],"daScegliere":true}""") to
                 CosaNelFilo.Azione("Quale luce?", Disfa("accendi_luce", "cucina", "Spegni", "Era accesa"), false, Seguito("Apri", "a", "{}", resta = true), listOf(Seguito("Sala", "accendi_luce", """{"stanza":"sala"}""", frase = 7)), true),
