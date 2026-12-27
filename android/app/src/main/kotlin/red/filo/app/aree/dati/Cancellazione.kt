@@ -1,6 +1,5 @@
 package red.filo.app.aree.dati
 
-import android.Manifest
 import android.app.NotificationManager
 import android.app.job.JobScheduler
 import android.content.ComponentName
