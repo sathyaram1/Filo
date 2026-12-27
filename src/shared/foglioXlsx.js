@@ -54,7 +54,7 @@
     for (const t of blocco(xml, 'numFmts').match(/<numFmt\b[^>]*>/g) || []) formati[attr(t, 'numFmtId')] = attr(t, 'formatCode');
     const acceso = (f, n) => { const m = new RegExp(`<${n}\\b[^>]*>`).exec(f); return !!m && !/val="(0|false)"/.test(m[0]); };
     const caratteri = figli(blocco(xml, 'fonts'), 'font').map((f) => ({
-      ink: coloreDi((/<color\b[^>]*>/.exec(f) || [])[0], tema), b: acceso(f, 'b'), i: acceso(f, 'i'),
+      ink: coloreDi((/<color\b[^>]*>/.exec(f) || [])[0], tema), b: acceso(f, 'b'),
     }));
     const riempimenti = figli(blocco(xml, 'fills'), 'fill').map((f) => (/patternType="solid"/.test(f) ? coloreDi((/<fgColor\b[^>]*>/.exec(f) || [])[0], tema) : ''));
     return figli(blocco(xml, 'cellXfs'), 'xf').map((x) => {
