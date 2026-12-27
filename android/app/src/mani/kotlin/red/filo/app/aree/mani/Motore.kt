@@ -465,7 +465,7 @@ class Motore internal constructor(
                 trovato?.let { _inBasso.value = letta.altezza > 0 && it.grezzo.cima < letta.altezza / 4 }
                 val pesato = bilancia.pesa(gesto, trovato, letta)
                 if (pesato.peso == Peso.MAI) vietata(pesato.perche!!, Esito.NON_SI_PUO)
-                if (pesato.peso != Peso.PARTE && approvata == null) {
+                if (pesato.peso != Peso.PARTE && pesato.richiesta != approvata) {
                     // Il sì valeva per ciò che si leggeva: se è cambiato si richiede.
                     if (domande++ == DOMANDE) return Risposta(Esito.CAMBIATO, "La schermata continua a cambiare")
                     chiedi<Any>(Stato.Domanda(nome, pesato.richiesta!!, adesso()), vivo) ?: rifiuta("Non l'ho fatto")
