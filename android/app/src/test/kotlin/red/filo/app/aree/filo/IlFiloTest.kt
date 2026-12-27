@@ -279,6 +279,35 @@ class IlFiloTest {
     }
 
     @Test
+    fun `una parola di una riga fa partire la sua azione, e la riga resta della sua domanda e si annulla`() {
+        val domanda = aggiungi(CosaNelFilo.Domanda("accendi la luce"))
+        val cucina = Seguito("Cucina", "accendi_luce", """{"stanza":"cucina"}""")
+        aggiungi(CosaNelFilo.Azione("In quale stanza?", seguiti = listOf(cucina, cucina.copy(testo = "Sala")), daScegliere = true, domanda = domanda))
+        apri()
+        aspetta("Sala")
+        schermo.onNodeWithText("Cucina").performClick()
+        aspetta("Luce accesa in cucina")
+        aspettaCheSparisca("In quale stanza?")
+        schermo.onNodeWithText("Luce accesa in cucina", substring = true).performClick()
+        aspetta("Avevi chiesto «accendi la luce»")
+        aspetta("Annulla")
+        assertEquals(domanda, (cose().filterIsInstance<CosaNelFilo.Azione>().single()).domanda)
+    }
+
+    @Test
+    fun `dove c'è «Annulla» il tocco apre la riga, le parole non ne prendono il posto, e annullata dice cosa resta da fare`() {
+        val apre = Seguito("Apri", "accendi_luce", """{"stanza":"sala"}""")
+        aggiungi(CosaNelFilo.Azione("Evento preparato", Disfa("accendi_luce", "1", dopo = "Toglilo dal calendario"), tocco = apre, seguiti = listOf(apre)))
+        apri()
+        aspetta("Evento preparato")
+        schermo.onNodeWithText("Apri").assertDoesNotExist()
+        schermo.onNodeWithText("Evento preparato", substring = true).performClick()
+        aspetta("Annulla")
+        schermo.onNodeWithText("Annulla").performClick()
+        aspetta("Toglilo dal calendario")
+    }
+
+    @Test
     fun `ciò che si toglie si rimette finché non si esce, poi non c'è più`() {
         val domanda = aggiungi(CosaNelFilo.Domanda("una cosa privata"))
         aggiungi(CosaNelFilo.Risposta("te la spiego", finita = true))
