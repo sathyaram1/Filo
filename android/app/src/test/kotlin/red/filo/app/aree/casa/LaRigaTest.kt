@@ -30,6 +30,7 @@ private fun proposta(chiave: String, ordine: Ordine, tipo: String = chiave, scad
     Proposta(chiave, tipo, "Testo di $chiave", "Perché $chiave", ordine, scade, passo) {}
 
 @RunWith(AndroidJUnit4::class)
+@Config(application = SenzaAree::class)
 class LaRigaTest {
     private val problema = proposta("crediti", Ordine.FILO_NON_RISPONDE)
     private val tardi = proposta("ritiro", Ordine.SCADE, tipo = "promemoria", scade = ORA + 5_000)
