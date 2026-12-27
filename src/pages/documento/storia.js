@@ -149,6 +149,8 @@
       avvisa(p.voci.map((v) => v.n));
       return { cursore: verso < 0 ? p.pre : p.poi, toccati, ns: p.voci.map((v) => v.n) };
     }
+    // Vero se ciò che il prossimo passo cambia è già disegnato: rimetterlo prima lascerebbe al disegno i nodi vecchi.
+    const sulFoglio = (verso) => { const p = verso < 0 ? passi[i - 1] : passi[i]; return !p || p.voci.every((v) => gruppi[v.n].ora.flatMap(paragrafiDi).some((P) => foglio.elDi(P))); };
     /** Più gruppi in un passo solo: { n: [xml] }. È anche «Com'era prima» e «Torna all'originale». */
     function imposta(mappa, cursore = null) {
       const voci = [];
