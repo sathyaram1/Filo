@@ -84,7 +84,7 @@ fun MessaggioDelFilo(
                 when {
                     gruppo?.schermata != null -> ({ ambiente.naviga(gruppo.schermata, gruppo.riferimento) })
                     gruppo != null || tagliato -> ({ aperto = !aperto })
-                    tocco != null -> ({ alSeguito?.invoke(tocco) })
+                    tocco != null && alSeguito != null -> ({ alSeguito(tocco) })
                     else -> alTocco
                 },
             )
