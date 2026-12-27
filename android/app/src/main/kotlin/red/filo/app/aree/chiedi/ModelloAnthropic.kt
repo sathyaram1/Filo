@@ -7,15 +7,15 @@ import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import org.json.JSONArray
 import org.json.JSONObject
-import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.Servizi
 import red.filo.app.comune.contratti.Consumo
 import red.filo.app.comune.contratti.ErroreModello
-import red.filo.app.comune.contratti.Impostazioni
+import red.filo.app.comune.contratti.LimitiDelModello
 import red.filo.app.comune.contratti.Messaggio
 import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.Pezzo
+import red.filo.app.comune.contratti.REGOLA_DEGLI_ARGOMENTI
 import red.filo.app.comune.contratti.Richiesta
-import red.filo.app.comune.contratti.nomeBreve
 
 /** Il modello per le altre aree: stessa chiave e stesso tetto delle domande, senza il filo e senza la ricerca sul web. */
 internal class ModelloAnthropic(private val chiamata: Chiamata, private val servizi: Servizi) : Modello {
