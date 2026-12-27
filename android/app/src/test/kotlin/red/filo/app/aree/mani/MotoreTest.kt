@@ -188,6 +188,15 @@ class MotoreTest {
     }
 
     @Test
+    fun `un messaggio che arriva intanto non cambia il pulsante, e la domanda resta quella`() = scena {
+        val fine = compito { tocca(elemento("Invia")) }
+        telefono.schermata = chat(ultimo = "ci sei?")
+        rispondi(true)
+        assertEquals(listOf("Tocca Invia"), telefono.fatti)
+        assertEquals(Esito.FATTO, fine()!!.esito)
+    }
+
+    @Test
     fun `l'elemento cambiato sotto il dito non si tocca`() = scena(schermata(tasto("Apri il calendario", "cambia"))) {
         val fine = compito { val e = elemento("Apri il calendario"); telefono.schermata = schermata(tasto("Elimina tutto", "cambia")); tocca(e) }
         assertEquals(Esito.CAMBIATO, fine()!!.esito)
