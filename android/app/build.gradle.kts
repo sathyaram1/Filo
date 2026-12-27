@@ -51,6 +51,9 @@ android.sourceSets.named("main") {
 }
 if (!senzaMani) androidComponents.onVariants { it.sources.manifests.addStaticManifestFile("src/mani/AndroidManifest.xml") }
 
+// Le prove sul telefono finto usano un'app finta: deve esserci già.
+tasks.matching { it.name == "connectedDebugAndroidTest" }.configureEach { dependsOn(":prova:installDebug") }
+
 // Ogni versione dell'archivio lascia qui il suo schema, che va nel repo: la prova dell'aggiornamento parte da quei file.
 val schemiArchivio = layout.projectDirectory.dir("schemi")
 room { schemaDirectory(schemiArchivio.asFile.path) }
