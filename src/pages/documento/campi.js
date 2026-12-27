@@ -9,6 +9,15 @@
   const VUOTO = /^[\s\u2002\u00a0]*$/;
   const EN = /^[\u2002\u00a0 ]+$/;
   const protetto = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const piano = (s) => String(s).normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+  /** Ciò che un campo accetta di un testo: la voce dell'elenco che gli corrisponde, o null. `inizia`: basta l'inizio. */
+  function voce(c, testo, inizia = false) {
+    if (!c.scelte || !testo) return testo;
+    const t = piano(testo);
+    const v = (t && c.scelte.find((x) => piano(x) === t)) || (inizia && t && c.scelte.find((x) => piano(x).startsWith(t)));
+    return v || (c.libera ? testo : null);
+  }
 
   function crea({ doc, foglio, storia, stato }) {
     const M = doc.modifica;
