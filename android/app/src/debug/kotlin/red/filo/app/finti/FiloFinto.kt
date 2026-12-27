@@ -17,7 +17,8 @@ class FiloFinto(
     private val azioni: () -> List<Azione> = { emptyList() },
     private val adesso: () -> Long = { 0 },
 ) : Filo {
-    private var ultimo = iniziali.size.toLong()
+    private val unoAllaVolta = Mutex()
+    private val ultimo = AtomicLong(iniziali.size.toLong())
     private val tutti = MutableStateFlow(iniziali.mapIndexed { i, cosa -> Evento(i + 1L, adesso(), cosa) })
     val eventi: List<Evento> get() = tutti.value
     val cose: List<CosaNelFilo> get() = eventi.map { it.cosa }
