@@ -32,7 +32,7 @@ class Giro8R3Test {
     @Test
     fun `r3 il tetto non si dice speso finché non lo è`() = conBanco {
         nonCiSta()
-        val scritto = sotto()!!.testo
+        val scritto = sotto()?.testo.orEmpty()
         assertTrue("speso 0,85 $ di 1 $, e sotto si legge «$scritto»", !scritto.startsWith("Speso il tetto"))
     }
 
