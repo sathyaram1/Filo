@@ -252,7 +252,7 @@ private fun Riga(casa: StatoDellaCasa, adesso: NellaRiga?, coperta: Boolean) {
         if (voce == null) return@Crossfade Spacer(Modifier.fillMaxWidth())
         RigaDiTesto(
             voce.testo,
-            Modifier.systemGestureExclusion().semantics { liveRegion = LiveRegionMode.Polite }.pointerInput(Unit) {
+            (if (coperta) Modifier else Modifier.systemGestureExclusion()).semantics { liveRegion = LiveRegionMode.Polite }.pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     tenuta = attuale != null
