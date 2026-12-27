@@ -155,7 +155,12 @@
     const prima = Array.isArray(t.titoli) ? t.titoli : null;
     const s = { ...(t.stato || {}) };
     if (!prima || JSON.stringify(prima) === JSON.stringify(titoli)) return s;
-    const nuovo = (c) => (prima[c] && titoli[c] !== prima[c] ? titoli.indexOf(prima[c]) : Number(c) < titoli.length ? Number(c) : -1);
+    // Fra due colonne con lo stesso titolo la seconda resta la seconda.
+    const nuovo = (c) => {
+      if (!prima[c]) return Number(c) < titoli.length ? Number(c) : -1;
+      let n = prima.slice(0, Number(c) + 1).filter((t2) => t2 === prima[c]).length;
+      return titoli.findIndex((t2) => t2 === prima[c] && --n === 0);
+    };
     const mappa = (o) => Object.fromEntries(Object.entries(o || {}).map(([c, x]) => [nuovo(Number(c)), x]).filter(([c]) => c >= 0));
     const elenco = (l) => (l || []).map((c) => nuovo(c)).filter((c) => c >= 0);
     t.larghezze = mappa(t.larghezze);
