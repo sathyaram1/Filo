@@ -107,7 +107,8 @@ class Registro(
 
     // --- Acceso, spento, fermo ---
 
-    fun attivo() = servizi.impostazioni.leggi(Ascolto.ACCESO) && servizi.permessi.stato(Permesso.NOTIFICHE) == StatoPermesso.DATO
+    /** Agganciato vale quanto il permesso: Android lo scrive un attimo dopo aver cominciato a mandare. */
+    fun attivo() = servizi.impostazioni.leggi(Ascolto.ACCESO) && (agganciato || servizi.permessi.stato(Permesso.NOTIFICHE) == StatoPermesso.DATO)
 
     private val cambi = MutableStateFlow(0)
 
