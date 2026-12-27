@@ -234,6 +234,10 @@
   }
 
   function apri(context) {
+    apriPannello(context);
+    if (context && context.source === 'copia') copiaDaRimandare();
+  }
+  function apriPannello(context) {
     if (apertoQui()) { mostra(); return; }
     if (root) close({ davvero: true });
     facciata.attiva = false;
