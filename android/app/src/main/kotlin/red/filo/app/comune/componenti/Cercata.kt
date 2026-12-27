@@ -95,6 +95,13 @@ private val Tocco.dietro get() = when (this) {
 /** La mette chi porta a un messaggio, attorno a quello solo. */
 internal val LocalCercata = compositionLocalOf<Cercata?> { null }
 
+/** Un testo senza segni da leggere, che sa mostrare la parola cercata. */
+@Composable
+internal fun Scritta(testo: String, modifier: Modifier = Modifier, style: TextStyle, softWrap: Boolean = true) {
+    var posato by remember { mutableStateOf<TextLayoutResult?>(null) }
+    BasicText(testo, modifier.mostraLaCercata(testo) { posato }, style = style, softWrap = softWrap, onTextLayout = { posato = it })
+}
+
 /** Il testo in cui sta la parola cercata si porta da sé sullo schermo, anche dentro una tabella che scorre di lato. */
 @Composable
 internal fun Modifier.mostraLaCercata(testo: String, tocchi: List<Tocco> = emptyList(), posato: () -> TextLayoutResult?): Modifier {
