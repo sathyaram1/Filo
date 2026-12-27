@@ -123,7 +123,8 @@ private fun FraseLasciata(comandi: Comandi, frase: Bozza.Contenuto) {
 private fun RigaDiUnaVoce(comandi: Comandi, voce: VoceDiRicerca, accesa: Boolean = false, nascosta: Boolean = false) {
     val ambiente = LocalAmbiente.current
     val dove = remember { arrayOf(Rect.Zero) }
-    val menu = remember(voce, nascosta) { comandi.menu(voce, nascosta) { ambiente.apri(it, dove[0]) } }
+    val trovatore = comandi.delTrovatore(voce)
+    val menu = remember(voce, nascosta) { trovatore?.menu(voce) ?: comandi.menu(voce, nascosta) { ambiente.apri(it, dove[0]) } }
     RigaDiTesto(
         voce.nome, Modifier.onGloballyPositioned { dove[0] = it.boundsInRoot() },
         sotto = if (nascosta) listOfNotNull(voce.sottotitolo, "nascosto").joinToString(" · ") else voce.sottotitolo,
