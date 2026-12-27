@@ -27,8 +27,11 @@ Le prove importanti (`tests/importanti.spec.mjs`) decidono la pubblicazione
 (decisione owner 2026-11-14): `.github/workflows/importanti.yml` le corre a ogni
 fusione su main, con la catena intera degli aggiornamenti e gli unit test su
 Windows che rifà anche il cancello di pubblicazione, e un rosso lì diventa un
-feedback. Ogni sei ore `.github/workflows/release.yml` pubblica il commit più
-nuovo di main con quella corsa verde.
+feedback. Ogni notte `.github/workflows/release.yml` pubblica il commit più
+nuovo di main con quella corsa verde; una seconda corsa, quattro ore dopo, fa da
+riserva e si ferma se la prima ha pubblicato. Un feedback a priorità 3 non
+aspetta la notte: `.github/workflows/rilascio-subito.yml` lancia la
+pubblicazione appena la sua fusione ha la corsa verde.
 
 La suite completa non la lancia più nessuno a mano (decisione owner
 2026-09-15): gira in GitHub a ogni fusione su main, in

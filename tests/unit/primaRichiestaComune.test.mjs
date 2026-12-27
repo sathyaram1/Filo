@@ -7,8 +7,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 
 const RADICE = resolve(import.meta.dirname, '..', '..');
-// 23.900 caratteri il 26/12, dopo #4060: il margine regge una regola corta, non un racconto.
-const TETTO = 25000;
+// 26.500 caratteri coi principi di § Consegna e il loro esempio (#3487): il margine regge una regola corta, non un racconto.
+const TETTO = 27500;
 // Token per carattere misurati con Haiku 5.5 sul testo di Filo (8.842 token per 31.079 caratteri): solo per il messaggio.
 const TOKEN_PER_CARATTERE = 0.285;
 // Come Claude Code: un import è una riga che è solo `@percorso`, fuori dai blocchi di codice, fino a cinque salti.

@@ -184,6 +184,7 @@ import { letturaMemoria } from './lib/memoria-contenitore.mjs';
 import { consegnaIgnotaPrima, dimenticaConsegnaIgnota, fileConsegneIgnote, ricordaConsegnaIgnota } from './lib/consegne-ignote.mjs';
 import { MOTIVO_IN_PROVA, serverVeroInProva } from './lib/server-vero-in-prova.mjs';
 import { INTENTI_DA_FILE, commitGiaFatti, datiDaFile } from './lib/piano-e-pagina.mjs';
+import '../src/shared/feedbackPublicView.js';
 
 // La radice del checkout, con lo stesso ripiego di dispatch: i marcatori del
 // giro (biglietto, battito) stanno lì dentro, e chi lavora in una cartella di
@@ -2091,6 +2092,11 @@ if (isMain) {
   // la stessa cosa: due (uno qui e uno lì) è come si perde un testo per strada.
   if (typeof data.frase === 'string') { data.userNote = data.frase; }
   delete data.frase;
+  const { FRASE_MAX } = globalThis.SN_FEEDBACK_PUBLIC_VIEW;
+  if (typeof data.userNote === 'string' && data.userNote.trim().length > FRASE_MAX) {
+    console.error(`Il testo per chi ha segnalato è lungo ${data.userNote.trim().length} caratteri, il massimo è ${FRASE_MAX}: accorcialo, il server lo taglierebbe a metà. Non ho consegnato niente.`);
+    process.exit(1);
+  }
   // Il biglietto a mano vale in OGNI comando con la stessa regola (#587): accettarlo per poi ignorarlo
   // faceva rilasciare in silenzio un biglietto diverso da quello passato.
   if (cmd === 'domanda' || cmd === 'risposta') {

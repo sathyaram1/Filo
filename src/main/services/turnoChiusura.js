@@ -22,6 +22,7 @@ const {
   RISPOSTA_PROXY_NON_DISPONIBILE, unisciTesti, soloLetture, fraseSenzaRisposta, observationsForPrompt, maybeProposeFeedbackAction,
   maybeAutoFeedback,
 } = require('./osservazioniPerModello');
+const NovitaInArrivo = require('./novitaInArrivo');
 const { fileNominatiDallaRisposta, segnaSalvateNominate } = require('./nominatiDallaRisposta');
 const { compattaDaFermo } = require('./chiamateModello');
 const { appendToChatArchive, closeAndTriageChat } = require('./archivioChat');
@@ -220,7 +221,14 @@ async function chiudiTurno(T) {
   // segnalazione entra tra le azioni di QUESTO turno, così l'utente la trova già
   // scritta nella stessa bolla invece di doverla chiedere.
   // Un rifiuto del modello non è una mancanza di Filo: niente da segnalare (#2923).
-  let proposal = internal || sitoOsservato || rifiuto.rifiuto
+  // #3487 — una cosa già in una versione uscita si dice, col tasto per aggiornare, e non si segnala.
+  const segnalazioneFermata = renderedActions.map((x) => x && x._output && x._output.inArrivo).find(Boolean) || null;
+  const inArrivo = internal || sitoOsservato || rifiuto.rifiuto || nonDisponibile || senzaRisposta ? null : await NovitaInArrivo.perLaRisposta({
+    testo: textReply === '(vuoto)' ? '' : textReply, richiesta: userMessage, fermata: segnalazioneFermata,
+    mancanza: globalThis.SN_AUTO_FEEDBACK.ammetteMancanza(textReply, userMessage, { segnale }),
+  }).catch(() => null);
+  if (inArrivo) textReply = inArrivo.testo;
+  let proposal = internal || sitoOsservato || rifiuto.rifiuto || inArrivo
     ? null // turno di prosecuzione automatica o testo di una scheda osservata: non è l'utente che chiede
     : await maybeProposeFeedbackAction({ textReply, rawActions, userMessage, segnale, threadHistory: cleanHistory });
   if (proposal && proposal._unaVolta) {
@@ -289,6 +297,7 @@ async function chiudiTurno(T) {
         ...(fonti.length ? { fonti } : {}),
         ...(immagini.length ? { immagini } : {}),
         ...(rifiuto.uscita ? { uscitaRifiuto: rifiuto.uscita } : {}),
+        ...(inArrivo ? { inArrivo: { versione: inArrivo.versione } } : {}),
       },
       { onboarding: onbActive },
     );
@@ -362,7 +371,7 @@ async function chiudiTurno(T) {
   // un'azione fermata perché portava fuori un segreto (#810): il «non ho potuto» è voluto.
   const fermata = renderedActions.some((x) => x && x._output && x._output.blocked === 'segreto');
   // Il testo di «Riprova» ripete parole del modello (#3497): non è una lamentela dell'utente.
-  if (!fermata && !sitoOsservato && !rifiuto.rifiuto) maybeAutoFeedback({ textReply, rawActions, userMessage: internal && daModello ? '' : userMessage, segnale, sender, proposed: !!proposal, chatId }).catch(() => {});
+  if (!fermata && !sitoOsservato && !rifiuto.rifiuto) maybeAutoFeedback({ textReply, rawActions, userMessage: internal && daModello ? '' : userMessage, segnale, sender, proposed: !!proposal || !!inArrivo, chatId }).catch(() => {});
   volo.esito = esitoTurno;
   return {
     text: textReply, actions: renderedActions, model: r.model, provider: r.provider, costEur,
@@ -379,6 +388,7 @@ async function chiudiTurno(T) {
     ...(linkDaConfermare.length ? { linkDaConfermare } : {}),
     ...(keyFallback ? { keyFallback } : {}),
     ...(rifiuto.uscita ? { uscitaRifiuto: rifiuto.uscita } : {}),
+    ...(inArrivo ? { inArrivo: { versione: inArrivo.versione } } : {}),
     // Il client lo usa per dire subito che sta preparando la home invece di
     // lasciare la chat muta finché non arriva FILO_ONBOARDING_DONE.
     ...(onboardingClosed ? { onboardingClosed: true } : {}),
