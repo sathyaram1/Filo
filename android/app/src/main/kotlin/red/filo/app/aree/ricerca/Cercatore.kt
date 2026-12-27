@@ -228,15 +228,14 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
     }
 
     /** La tocca chi è tornato dopo un'interruzione: rientra nella barra com'era. */
-    fun riprendi() {
-        val frase = aMeta.contenuto ?: return
-        aMeta.contenuto = null
+    fun riprendi(frase: Bozza.Contenuto) {
+        aMeta.togli(frase)
         frase.allegati.forEach(bozza::allega)
         bozza.scrivi(frase.testo)
     }
 
-    fun togliFrase() {
-        aMeta.contenuto = null
+    fun togliFrase(frase: Bozza.Contenuto) {
+        aMeta.togli(frase)
         rifai()
     }
 
