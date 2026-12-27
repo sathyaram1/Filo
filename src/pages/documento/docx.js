@@ -388,6 +388,7 @@
     // ── sezioni, testate, note, commenti ────────────────────────────────────
     const body = figlio(corpo.xml.documentElement, 'body');
     if (!body) throw Object.assign(new Error('docx'), { motivo: 'illeggibile' });
+    trovaAttorno(body);
     const prSezioni = [...body.getElementsByTagNameNS('*', 'sectPr')].filter((s) => s.parentNode === body || s.parentNode.localName === 'pPr');
     if (!prSezioni.length) prSezioni.push(null);
     const prima = { n: {}, p: {} };
