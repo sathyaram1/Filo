@@ -75,8 +75,10 @@ internal fun SchermataArgomento(servizi: Servizi, argomento: String?) {
     val barra by servizi.bozza.contenuto.collectAsState()
     val stati by servizi.bozza.stati.collectAsState()
     val nellaBarra = barra.allegati.find { it.chi == aperto.chi }
-    val allegato = nellaBarra ?: aperto
     val argomenti = remember { Condividere.argomentiDi(servizi) }
+    // Aperto mentre si copia: la foto, e quante pagine ha un file, arrivano dopo.
+    val finite by argomenti.copieFinite.collectAsState()
+    val allegato = nellaBarra ?: remember(aperto, finite) { argomenti.saputo(aperto) }
     val limiti = servizi.modello.limiti
     fun leggi(pagine: IntRange) = servizi.bozza.aggiorna(conLePagine((allegato as Allegato.File).copy(da = pagine.first, a = pagine.last), limiti))
 
