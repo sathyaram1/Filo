@@ -77,12 +77,14 @@ function giroScritto(rapporto) {
   return m ? Number(m[1]) : 0;
 }
 
-// Solo girato: il giro si scrive nel file senza toccare le immagini, ed è pronto in un attimo. null se serve altro.
-function argomentiGiro({ ingresso, uscita, modifiche, rapporto = '' }) {
-  const m = pulisci(modifiche);
-  if (!m.ruota || Object.keys(m).length > 1 || !/\.(mp4|m4v|mov)$/i.test(ingresso)) return null;
+// La copia pronta in un attimo, senza rifare le immagini: il giro si scrive nel file, e «leggera» per un video già leggero
+// è lui com'è. null se serve altro.
+function argomentiSenzaRifare({ ingresso, uscita, modifiche, rapporto = '', banda = 0 }) {
+  const { ruota, qualita, ...altro } = pulisci(modifiche);
+  const giaLeggero = qualita === 'leggera' && banda > 0 && banda <= LEGGERA_KBPS;
+  if (Object.keys(altro).length || !(ruota || giaLeggero) || (qualita && !giaLeggero) || !/\.(mp4|m4v|mov)$/i.test(ingresso)) return null;
   return [
-    '-hide_banner', '-nostdin', '-y', '-loglevel', 'error', '-display_rotation:v:0', String(giroScritto(rapporto) - m.ruota),
+    '-hide_banner', '-nostdin', '-y', '-loglevel', 'error', ...(ruota ? ['-display_rotation:v:0', String(giroScritto(rapporto) - ruota)] : []),
     '-protocol_whitelist', 'file', '-i', ingresso, '-map', '0:v:0', '-map', '0:a:0?', '-c', 'copy', '-movflags', '+faststart', uscita,
   ];
 }
