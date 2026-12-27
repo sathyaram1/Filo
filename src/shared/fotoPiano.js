@@ -96,7 +96,9 @@
     }
     const latoSchermo = (s) => { const r = ritaglioVisto(s); return Math.max(box.w / r.w, box.h / r.h); };
     const unita = (s, segno) => Math.max(1, (M.SPESSORI.find((x) => x.id === segno.spessore) || M.SPESSORI[1]).v * latoSchermo(s));
-    const postoScritta = (s, segno) => global.SN_FOTO_DISEGNO.postoTesto(misura, segno, (pt) => alloSchermo(s, pt), unita(s, segno));
+    const postoScritta = (s, segno) => global.SN_FOTO_DISEGNO.postoTesto(misura, segno, (pt) => alloSchermo(s, pt), unita(s, segno), box);
+    // Da dove parte uno spostamento: una scritta riportata dentro la foto si muove da dove la si vede, non da dove fu messa.
+    const puntiDi = (s, o) => (o.forma === 'testo' && o.testo ? (() => { const t = postoScritta(s, o); return [[t.x, t.y]]; })() : o.p.map((p) => alloSchermo(s, p)));
     const punto = (e) => [e.clientX - box.x, e.clientY - box.y];
 
     // ── disegnare ──
