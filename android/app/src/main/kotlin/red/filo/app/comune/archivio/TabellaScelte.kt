@@ -34,9 +34,13 @@ interface TabellaScelte {
     suspend fun aggiungi(riga: RigaScelta): Long
 
     @Query("SELECT * FROM scelte WHERE dove = :dove ORDER BY quando, id")
-    fun di(dove: String): Flow<List<RigaScelta>>
+    fun di(dove: RigaScelta.Dove): Flow<List<RigaScelta>>
 
-    /** Una scelta si disfa: «Rimetti», o l'app che torna fra le quattro. */
+    /** Una scelta si disfa: l'app che torna fra le quattro. */
     @Query("DELETE FROM scelte WHERE dove = :dove AND scelta = :scelta AND cosa = :cosa")
-    suspend fun togli(dove: String, scelta: String, cosa: String)
+    suspend fun togli(dove: RigaScelta.Dove, scelta: RigaScelta.Gesto, cosa: String)
+
+    /** «Rimetti» su un tipo di proposta: i rifiuti ripartono da zero. */
+    @Query("DELETE FROM scelte WHERE scelta = 'RIFIUTATA' AND tipo = :tipo")
+    suspend fun togliRifiuti(tipo: String)
 }
