@@ -68,8 +68,11 @@ interface TabellaNotifiche {
     @Update
     suspend fun aggiorna(riga: RigaNotifica): Int
 
-    /** L'ultima con quella chiave: Android la riusa quando la notifica cambia. */
-    @Query("SELECT * FROM notifiche WHERE chiave = :chiave ORDER BY id DESC LIMIT 1")
+    /**
+     * L'ultima con quella chiave: Android la riusa quando la notifica cambia. Per ora e non per id: quelle rimesse da una
+     * copia sono più vecchie e hanno gli id più alti.
+     */
+    @Query("SELECT * FROM notifiche WHERE chiave = :chiave ORDER BY quando DESC, id DESC LIMIT 1")
     suspend fun ultima(chiave: String): RigaNotifica?
 
     @Query("SELECT * FROM notifiche WHERE quando >= :da AND quando < :a AND nascosta = 0 ORDER BY quando, id")
