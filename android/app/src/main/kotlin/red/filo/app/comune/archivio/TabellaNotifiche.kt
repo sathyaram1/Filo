@@ -117,7 +117,7 @@ interface TabellaNotifiche {
     )
     suspend fun svuotaNascoste(tranne: List<Long>)
 
-    /** Sparite dalla tendina da un pezzo: non possono più rientrare. */
-    @Query("DELETE FROM notifiche WHERE nascosta = 1 AND fine IS NOT NULL AND quando < :prima AND id NOT IN (:tranne)")
-    suspend fun togliNascoste(prima: Long, tranne: List<Long>)
+    /** Sparite dalla tendina da un pezzo, non possono più rientrare: non resta scritto nemmeno di che app erano, solo che è arrivata una notifica. */
+    @Query("UPDATE notifiche SET pacchetto = '', chiave = '', riservata = NULL WHERE nascosta = 1 AND fine IS NOT NULL AND quando < :prima AND chiave != '' AND id NOT IN (:tranne)")
+    suspend fun scioglieNascoste(prima: Long, tranne: List<Long>)
 }
