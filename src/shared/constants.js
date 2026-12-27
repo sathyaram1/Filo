@@ -246,6 +246,9 @@
     HELP: 'help',
     DESCRIBE_IMAGE: 'describe_image',
     TRANSCRIBE_IMAGE: 'transcribe_image',
+    // #3489 — le foto: trovare i dati personali da coprire, e fare a parole ciò che fanno gli strumenti.
+    PHOTO_DATA: 'photo_data',
+    PHOTO_EDIT: 'photo_edit',
     // Serve un modello di TRASCRIZIONE, che ascolta e risponde col testo, non una chat.
     TRANSCRIBE_AUDIO: 'transcribe_audio',
     // Un modello di testo piccolo che ripulisce la frase trascritta sapendo dove andrà (#1369).
