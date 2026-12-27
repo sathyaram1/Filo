@@ -53,7 +53,8 @@ class DatiRimessiTest {
         }
         assertEquals(5, servizi.impostazioni.leggi(TETTO))
         assertEquals("si è fermata a metà · Continua", sotto()!!.testo)
-        server.poi(pezzi(parole(" e terzo passo.")))
+        // L'ultima parola poteva essere a metà: chi continua la riscrive.
+        server.poi(pezzi(parole("passo e terzo passo.")))
         tocca("")
         assertEquals(
             setOf("Primo passo, secondo passo e terzo passo.", "Il treno inventato parte alle nove."),
