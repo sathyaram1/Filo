@@ -131,7 +131,10 @@ internal suspend fun AwaitPointerEventScope.portaVia(giu: PointerInputChange, am
     }
 }
 
-/** Spinta di lato col dito, una cosa va via; lasciata prima di un terzo della strada torna al suo posto. */
+/**
+ * Spinta di lato col dito, una cosa va via; lasciata prima di un terzo della strada torna al suo posto. [gesto]: come lo
+ * chiama la lettura dello schermo.
+ */
 @Composable
 fun Modifier.siMandaVia(chiave: Any?, gesto: String = "Manda via", alVia: () -> Unit): Modifier {
     val ambito = rememberCoroutineScope()
