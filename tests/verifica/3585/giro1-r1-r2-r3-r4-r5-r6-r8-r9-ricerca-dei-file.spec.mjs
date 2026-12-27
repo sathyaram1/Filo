@@ -14,6 +14,9 @@ let esiti = '';
 
 test.beforeAll(() => {
   test.setTimeout(25 * 60_000);
+  // Dopo un rosso Playwright apre un processo nuovo e ripassa di qui: gli esiti di questa corsa ci sono già.
+  const corsa = `${ESITI}.${process.ppid}`;
+  if (existsSync(corsa)) { esiti = readFileSync(corsa, 'utf8'); return; }
   rmSync(ESITI, { force: true });
   copyFileSync(qui('./Giro1Test.kt'), COPIA);
   try {
