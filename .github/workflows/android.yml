@@ -103,12 +103,14 @@ jobs:
         if: steps.numero.outputs.pronta == 'si'
         run: npm run android:prova-telefono
 
-      # Le routine leggono questo registro ma non scaricano gli artefatti: qui vedono almeno cosa c'è dentro.
+      # Le routine leggono questo registro ma non scaricano gli artefatti, e Gradle non scrive perché una prova sul telefono è rossa.
       - name: Registro dell'emulatore
         if: failure()
         run: |
           tail -n 60 emulatore.log 2>/dev/null || true
-          find android/app/build/outputs/connected_android_test_additional_output android/app/build/outputs/androidTest-results -type f 2>/dev/null || true
+          cd android/app/build/outputs 2>/dev/null || exit 0
+          find connected_android_test_additional_output androidTest-results -type f 2>/dev/null || true
+          grep -rh --include='TEST-*.xml' -B1 -A12 '<failure' androidTest-results 2>/dev/null || true
 
       # Anche da rosso: è lì che servono. Il numero del tentativo, o rilanciare una corsa rossa urterebbe il nome già preso.
       - name: Schermata e registri delle prove
