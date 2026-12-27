@@ -158,7 +158,7 @@ internal object Lettore {
         return passi(luce.alta, a).asSequence().flatMap { y -> passi(luce.larga, l).asSequence().map { x -> Triple(luce.pezzo(x, y, l, a), x, y) } }
     }
 
-    private fun sorgente(l: Luce) = PlanarYUVLuminanceSource(l.punti, l.larga, l.alta, 0, 0, l.larga, l.alta, false)
+    private fun sorgente(l: Luce, contrario: Boolean): LuminanceSource = PlanarYUVLuminanceSource(l.punti, l.larga, l.alta, 0, 0, l.larga, l.alta, false).let { if (contrario) it.invert() else it }
 
     private fun con(luce: Luce, come: (LuminanceSource) -> Binarizer, contrario: Boolean = false, intero: Luce = luce, x: Int = 0, y: Int = 0): List<Letto> {
         val sorgente = sorgente(luce).let { if (contrario) it.invert() else it }
