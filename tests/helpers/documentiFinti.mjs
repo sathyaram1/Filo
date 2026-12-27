@@ -93,8 +93,15 @@ export function odt(righe) {
 }
 
 /** Un documento Word (.docx) con un paragrafo per riga. `immagineDalWeb`: un'immagine che sta a quell'indirizzo. */
-export function docx(righe, { immagineDalWeb = '' } = {}) {
-  const corpo = righe.map((r) => `<w:p><w:r><w:t xml:space="preserve">${xml(r)}</w:t></w:r></w:p>`).join('')
+export function docx(righe, { immagineDalWeb = '', testata = '', commento = '' } = {}) {
+  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+  const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const par = (r) => (/^<w:/.test(r) ? r : `<w:p><w:r><w:t xml:space="preserve">${xml(r)}</w:t></w:r></w:p>`);
+  const parti = [['header', testata && `<w:hdr ${W}>${par(testata)}</w:hdr>`],
+    ['comments', commento && `<w:comments ${W}><w:comment w:id="0" w:author="Marco">${par(commento)}</w:comment></w:comments>`]].filter(([, x]) => x);
+  const rel = (id, tipo, dove, resto = '') => `<Relationship Id="${id}" Type="${REL}/${tipo}" Target="${dove}"${resto}/>`;
+  const legami = (immagineDalWeb ? rel('rId9', 'image', xml(immagineDalWeb), ' TargetMode="External"') : '') + parti.map(([n]) => rel(n, n, `${n}.xml`)).join('');
+  const corpo = righe.map(par).join('')
     + (immagineDalWeb ? '<w:p><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="952500" cy="952500"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:link="rId9"/></pic:blipFill></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>' : '');
   return zip({
     ...(immagineDalWeb ? { 'word/_rels/document.xml.rels': `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${xml(immagineDalWeb)}" TargetMode="External"/></Relationships>` } : {}),
