@@ -37,10 +37,7 @@ export async function provaRiavvio({ adb, apk, pausa, log = console.log, attesa 
     await deve(['wait-for-device'], 'il telefono non è tornato dopo il riavvio');
     await finche(async () => (await shell('getprop sys.boot_completed')) === '1', "l'accensione non è finita");
     if ((await shell('getprop sys.user.0.ce_available')) === 'true') throw new Error('Riavvio: i dati erano già aperti prima del codice, e la prova non vale.');
-    await pausa(5000);
-    log(`Prima del codice: ruolo ${await shell('cmd role get-role-holders android.app.role.HOME')}, processo ${await shell(`pidof ${PACCHETTO}`) || 'nessuno'}, ${await shell('dumpsys activity activities | grep -i resumedactivity')}`);
-    const rottaPrima = await rotture();
-    if (rottaPrima) throw new Error(`Riavvio: Filo si è rotta prima del codice di sblocco.\n${rottaPrima}`);
+    if (await shell(`pidof ${PACCHETTO}`)) throw new Error('Riavvio: Filo è partita prima del codice di sblocco.');
     await shell(`locksettings verify --old ${PIN}`);
     await shell('input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard');
     await finche(async () => (await shell('dumpsys activity activities | grep -i resumedactivity')).includes(PACCHETTO), 'Filo non è la casa davanti');

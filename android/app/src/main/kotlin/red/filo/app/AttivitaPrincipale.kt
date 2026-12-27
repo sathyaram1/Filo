@@ -23,9 +23,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import red.filo.app.aree.diventarecasa.ElencoDiRiserva
 import red.filo.app.aree.diventarecasa.mostraLaRiserva
 import red.filo.app.comune.Navigazione
@@ -41,21 +38,9 @@ class AttivitaPrincipale : ComponentActivity() {
     private val servizi get() = app.servizi
     private var elencoDiRiserva: ElencoDiRiserva? = null
 
-    /** Falsa quando questa finestra è nata prima del codice di sblocco: resta vuota, dietro la schermata di blocco. */
-    private var pronta = false
-
     override fun onCreate(savedInstanceState: Bundle?) {
         // Senza, le icone della barra di stato non seguono il tema chiaro.
         enableEdgeToEdge()
-        if (!app.aperta.value) {
-            super.onCreate(null)
-            lifecycleScope.launch {
-                app.aperta.first { it }
-                recreate()
-            }
-            return
-        }
-        pronta = true
         if (app.riserva.accesa) {
             super.onCreate(null)
             elencoDiRiserva = mostraLaRiserva(::riprova)
@@ -79,7 +64,7 @@ class AttivitaPrincipale : ComponentActivity() {
     /** Il tasto casa, premuto con Filo già davanti. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (!pronta || !intent.hasCategory(Intent.CATEGORY_HOME)) return
+        if (!intent.hasCategory(Intent.CATEGORY_HOME)) return
         elencoDiRiserva?.let { return it.inCima() }
         servizi.mettiDaParte()
         servizi.navigazione.allaBase()
@@ -97,7 +82,7 @@ class AttivitaPrincipale : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        if (pronta && elencoDiRiserva == null) outState.putStringArrayList(PILA, servizi.navigazione.inTesto())
+        if (elencoDiRiserva == null) outState.putStringArrayList(PILA, servizi.navigazione.inTesto())
     }
 
     private companion object {

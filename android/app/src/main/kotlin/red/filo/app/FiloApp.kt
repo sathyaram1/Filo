@@ -1,18 +1,11 @@
 package red.filo.app
 
 import android.app.Application
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
-import android.os.UserManager
-import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 import red.filo.app.aree.AREE
 import red.filo.app.aree.diventarecasa.Riserva
@@ -49,32 +42,9 @@ open class FiloApp : Application(), ConServizi {
         riserva = Riserva(this).apply { ascolta(); allAvvio() }
     }
 
-    private val _aperta = MutableStateFlow(false)
-
-    /** Falso dall'accensione al codice di sblocco: archivio, impostazioni e `servizi` non si possono ancora toccare. */
-    val aperta: StateFlow<Boolean> = _aperta
-
     override fun onCreate() {
         super.onCreate()
-        if (!sbloccato()) {
-            val alCodice = object : BroadcastReceiver() {
-                override fun onReceive(contesto: Context, intent: Intent) {
-                    unregisterReceiver(this)
-                    apri()
-                }
-            }
-            ContextCompat.registerReceiver(this, alCodice, IntentFilter(Intent.ACTION_USER_UNLOCKED), ContextCompat.RECEIVER_NOT_EXPORTED)
-        }
-        // Di nuovo: il codice può essere arrivato mentre ci si metteva in ascolto.
-        if (sbloccato()) apri()
-    }
-
-    private fun sbloccato() = getSystemService(UserManager::class.java).isUserUnlocked
-
-    private fun apri() {
-        if (_aperta.value) return
         if (!riserva.accesa) parti()
-        _aperta.value = true
     }
 
     /** Con la casa di riserva accesa non parte niente: ciò che si è rotto è qui dentro. */

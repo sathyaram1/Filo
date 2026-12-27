@@ -5,13 +5,10 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.Looper
-import android.os.UserManager
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ListView
 import android.widget.TextView
-import androidx.compose.ui.platform.ComposeView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -47,17 +44,6 @@ class AppRotta : FiloApp() {
     override fun attachBaseContext(base: Context) {
         base.getDatabasePath("filo.db").apply { parentFile?.mkdirs() }.writeText("non è un database")
         repeat(2) { Riserva(base).siRompe(Rottura()) }
-        super.attachBaseContext(base)
-    }
-}
-
-/** Il telefono appena acceso: Filo è la casa e il codice non è ancora stato scritto. */
-class AppPrimaDelCodice : FiloApp() {
-    override val elenco: List<Area> get() = if (guasta) listOf(AreaRotta) else listOf(DiventareCasa)
-    var guasta = true
-
-    override fun attachBaseContext(base: Context) {
-        shadowOf(base.getSystemService(UserManager::class.java)).setUserUnlocked(false)
         super.attachBaseContext(base)
     }
 }
@@ -107,7 +93,7 @@ class RiservaTest {
 
     @Test
     fun `un file illeggibile vale zero chiusure`() {
-        app.createDeviceProtectedStorageContext().getSharedPreferences("riserva", 0).edit().putString("accesa", "sì").putString("ultima", "ieri").commit()
+        app.getSharedPreferences("riserva", 0).edit().putString("accesa", "sì").putString("ultima", "ieri").commit()
         assertFalse(avvio().accesa)
     }
 
@@ -161,21 +147,5 @@ class RiservaTest {
             scena.onActivity { assertFalse(ElencoDiRiserva.AVVISO in it.testi()) }
         }
         assertFalse((app as FiloApp).riserva.accesa)
-    }
-
-    @Test
-    @Config(application = AppPrimaDelCodice::class)
-    fun `accesa prima del codice di sblocco resta vuota e non tocca niente, dopo la casa compare da sola`() {
-        val acceso = app as AppPrimaDelCodice
-        fun AttivitaPrincipale.disegna() = window.decorView.viste().any { it is ComposeView }
-        ActivityScenario.launch<AttivitaPrincipale>(Intent(app, AttivitaPrincipale::class.java).addCategory(Intent.CATEGORY_HOME)).use { scena ->
-            scena.onActivity { assertFalse(it.disegna()) }
-            scena.recreate()
-            acceso.guasta = false
-            shadowOf(app.getSystemService(UserManager::class.java)).setUserUnlocked(true)
-            app.sendBroadcast(Intent(Intent.ACTION_USER_UNLOCKED))
-            shadowOf(Looper.getMainLooper()).idle()
-            scena.onActivity { assertTrue(it.disegna()) }
-        }
     }
 }

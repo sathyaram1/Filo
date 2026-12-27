@@ -59,12 +59,9 @@
         android:supportsRtl="true"
         android:theme="@style/TemaFilo"
         android:usesCleartextTraffic="true">
-        <!-- Con adjustResize la tastiera arriva come una misura, e AttivitaPrincipale le fa posto.
-             directBootAware: all'accensione Android sceglie la casa prima del codice di sblocco. Una che lì non può partire
-             perde il posto, e dopo il codice resta davanti quella del telefono finché non si preme il tasto casa. -->
+        <!-- Con adjustResize la tastiera arriva come una misura, e AttivitaPrincipale le fa posto. -->
         <activity
             android:name=".AttivitaPrincipale"
-            android:directBootAware="false"
             android:exported="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
