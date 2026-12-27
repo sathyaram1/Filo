@@ -1,0 +1,89 @@
+// Le domande del lettore video (#3491). Le fa il content script della scheda del video, anche su un sito: l'indirizzo è
+// quello che il main vede nella scheda, il messaggio porta solo numeri e scelte. Ciò che scrive un file, apre o manda
+// qualcosa al modello vuole un gesto vero su Filo.
+
+'use strict';
+
+const Lettore = require('../lettoreVideo');
+const { soloFilo } = require('./origine');
+
+const COL_GESTO = new Set(['esce', 'copia', 'foto', 'modifica-foto', 'chiedi', 'cartella', 'fuori', 'trascina', 'disponi', 'rimetti', 'non-proporre', 'annulla-uscita']);
+
+module.exports = function register(on, ctx) {
+  const { MSG } = ctx;
+  const P = require('../permessiPagine');
+
+  on(MSG.LETTORE_VIDEO, async (msg, sender) => {
+    const op = String((msg && msg.op) || '');
+    if (op === 'apri') return Lettore.apri(sender);
+    const a = sender && sender.wc ? Lettore.aperto(sender.wc) : null;
+    if (!a || (sender.frame && sender.wc.mainFrame && sender.frame !== sender.wc.mainFrame)) return { ok: false };
+    // Un comando della chat lo risponde il lettore senza un gesto suo: lo ha dato l'utente di là.
+    const daChat = msg.daChat === true && Lettore.comandoInCorso(sender.wc);
+    if (COL_GESTO.has(op) && !daChat && !P.gestoPerFilo(sender.wc)) return { ok: false, error: 'gesto' };
+    a.usato = Date.now();
+    const s = globalThis.SN_LETTORE_VIDEO;
+    const modifiche = msg.modifiche;
+    if (op === 'salva') return Lettore.salva(a, msg.stato);
+    if (op === 'prepara') return Lettore.prepara(a);
+    if (op === 'avanzamento') return Lettore.stato(a);
+    if (op === 'esito') return Lettore.esito(sender.wc, msg);
+    if (op === 'esce') {
+      const pezzo = s.pezzoValido(msg.pezzo);
+      return pezzo ? Lettore.esce(a, { pezzo, formato: msg.formato === 'verticale' ? 'verticale' : 'originale', modifiche }) : { ok: false };
+    }
+    if (op === 'copia') {
+      const vuote = !Object.keys(require('../videoModifiche').pulisci(modifiche)).length;
+      if (vuote && !a.percorso) return { ok: false };
+      return vuote ? Lettore.copiaUguale(a) : Lettore.esce(a, { intero: true, modifiche });
+    }
+    if (op === 'annulla-uscita') return Lettore.annullaUscita(a, String(msg.id || ''));
+    if (op === 'foto') return Lettore.salvaFoto(a, msg.dataUrl, Number(msg.t) || 0);
+    if (op === 'modifica-foto') {
+      if (typeof msg.dataUrl !== 'string' || msg.dataUrl.length > 200 * 1024 * 1024 || !/^data:image\/png;base64,/i.test(msg.dataUrl)) return { ok: false };
+      a.win._filoTabs.openTab(`filo://foto/foto.html#${require('./foto').tieni(msg.dataUrl, `${Lettore.nomeDi(a.url, a.percorso)} ${s.tempo(msg.t)}`)}`, {});
+      return { ok: true };
+    }
+    if (op === 'chiedi') return Lettore.chiedi(a, msg.testo, msg.stato);
+    if (op === 'cartella') { if (a.percorso) require('electron').shell.showItemInFolder(a.percorso); return { ok: !!a.percorso }; }
+    if (op === 'fuori') {
+      const err = a.percorso ? await require('electron').shell.openPath(a.percorso) : 'web';
+      return { ok: !err };
+    }
+    if (op === 'trascina') return Lettore.trascina(a, msg);
+    if (op === 'disponi' || op === 'rimetti') {
+      const ora = (await Lettore.impostazioni()).disposizione;
+      const nuova = op === 'rimetti' ? s.disposizione(null) : s.sposta(ora, String(msg.id || ''), String(msg.su || ''));
+      await Lettore.imposta({ disposizione: nuova });
+      return { ok: true, disposizione: nuova };
+    }
+    if (op === 'non-proporre') {
+      const id = String(msg.id || '');
+      if (!s.PROPOSTE.includes(id)) return { ok: false };
+      const prima = (await Lettore.impostazioni()).nonProporre;
+      await Lettore.imposta({ nonProporre: [...new Set([...prima, id])] });
+      return { ok: true };
+    }
+    return { ok: false };
+  });
+
+  // Un minuto cliccato in una risposta della chat (dashboard.accanto.js): il lettore della finestra ci va.
+  on(MSG.LETTORE_VIDEO_VAI, soloFilo(async (msg, sender) => {
+    const a = Lettore.delLaFinestra(sender.win);
+    const da = globalThis.SN_LETTORE_VIDEO.secondi(msg && msg.t);
+    if (!a || da === null) return { ok: false };
+    try { if (a.win._filoTabs.activeId !== a.tab.id) a.win._filoTabs.activate(a.tab.id); } catch (_) {}
+    return Lettore.comanda(a, { cosa: 'vai', da });
+  }));
+
+  // «Apri nel lettore di Filo» dal tasto destro su un video di una pagina: stesso file, dallo stesso minuto.
+  on(MSG.LETTORE_VIDEO_APRI, async (msg, sender) => {
+    let url = null;
+    try { url = new URL(String((msg && msg.url) || '')); } catch (_) { return { ok: false }; }
+    const tm = sender && sender.win && sender.win._filoTabs;
+    if (!tm || !/^https?:$/.test(url.protocol) || !P.gestoPerFilo(sender.wc)) return { ok: false };
+    const t = Math.floor(Number(msg.t) || 0);
+    url.hash = t > 0 ? `t=${t}` : '';
+    return { ok: !!tm.openTab(url.href, { daGesto: true, mittente: sender.wc }) };
+  });
+};
