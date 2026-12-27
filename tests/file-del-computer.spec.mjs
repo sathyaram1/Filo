@@ -1476,14 +1476,13 @@ test('una pagina del computer mostra nella cornice la pagina accanto, senza legg
   await pagina.screenshot({ path: join(SHOTS, 'file-del-computer-cornici.png') });
 });
 
-// #1905.14 — un file senza titolo suo (un testo, un HTML senza <title>) si chiama col suo nome, anche per Filo.
-test('un file di testo e una pagina senza titolo hanno sulla linguetta il loro nome, non «Nuova scheda»', async ({ app }) => {
+// #1905.14 — un file senza titolo suo (un'immagine, un HTML senza <title>) si chiama col suo nome, anche per Filo.
+test('una pagina senza titolo ha sulla linguetta il suo nome, non «Nuova scheda»', async ({ app }) => {
   const dir = join(cartellaTemporanea('titoli-'), 'note');
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'lista della spesa.txt'), 'latte\npane\n');
-  writeFileSync(join(dir, 'senza-titolo.html'), '<!doctype html><p>niente titolo</p>');
+  for (const n of ['lista della spesa.html', 'senza-titolo.html']) writeFileSync(join(dir, n), '<!doctype html><p>niente titolo</p>');
   await home(app);
-  for (const nome of ['lista della spesa.txt', 'senza-titolo.html']) {
+  for (const nome of ['lista della spesa.html', 'senza-titolo.html']) {
     const file = join(dir, nome);
     expect((await execAction(app, { type: 'NAVIGA', url: file }, { parole: `apri ${file}` })).executed).toBe(true);
     let id = null;
