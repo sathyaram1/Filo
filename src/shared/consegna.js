@@ -47,7 +47,7 @@
       server: nomi('^functions/src/', ['feedbackCrypto', 'feedbackDecrypt'], '\\.js$') },
     // L'identità dell'installazione porta crediti e chiave personale: se non si rilegge, quelli di prima non tornano.
     { chiave: 'crediti', nome: 'crediti',
-      app: [...nomi('^src/', ['shared/wallet', 'main/services/creditStore', 'main/services/costTracker', 'main/auth/anon-auth', 'main/auth/wallet-store'], '\\.js$')],
+      app: [...nomi('^src/', ['shared/wallet', 'main/services/costTracker', 'main/auth/anon-auth', 'main/auth/wallet-store'], '\\.js$')],
       server: [r('^functions/src/wallet/'), r('^functions/src/routine/crediti\\.js$')] },
     { chiave: 'aggiornamento', nome: 'aggiornamento e installatore',
       app: [...nomi('^src/main/', ['updater', 'aggiornamentoRegole', 'ancoraRilascio'], '\\.js$'), r('^scripts/after-pack[^/]*\\.js$'),

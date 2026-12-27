@@ -1,5 +1,5 @@
 'use strict';
-// IL CAMPANELLO DELLE FUSIONI IN ATTESA (docs/SPEC-RIDISEGNO-MAX.md §10).
+// IL CAMPANELLO DELLE FUSIONI IN ATTESA.
 //
 // IL GUASTO CHE CHIUDE
 //   Quando i controlli del server fermano una fusione, il terminale dice
@@ -40,8 +40,8 @@
 //
 // QUESTO CAMPANELLO NON DÀ POTERI A NESSUNO
 //   Suonarlo non crea una richiesta e non ne approva nessuna: fa solo rileggere
-//   al server l'elenco vero. Una sessione catturata poteva già chiedere fusioni
-//   (è il presupposto di tutta la §10); qui al massimo fa aggiornare una lista.
+//   al server l'elenco vero. Una sessione catturata poteva già chiedere fusioni;
+//   qui al massimo fa aggiornare una lista.
 //   Per non farne un modo di tempestare il server, un colpo per volta e le
 //   raffiche si fondono in una.
 //

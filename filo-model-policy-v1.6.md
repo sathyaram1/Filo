@@ -4,7 +4,7 @@
 
 Filo usa modelli linguistici (LLM) ovunque, spesso in modo invisibile: riordinano le tab, riassumono pagine, giudicano feedback, aggiornano memorie... L'AI non è un accessorio di Filo: è costituente. E data l'importanza che questa tecnologia avrà per l'umanità ([qui la mia visione a riguardo](https://singolarita.com)) è importante scegliere quali modelli usare considerando più del solo rapporto costo/prestazioni.
 
-**In breve.** Con i crediti di Filo girano quattro sole categorie di modelli: quelli di **Anthropic**, i modelli a **pesi aperti** serviti da fornitori **indipendenti** o eseguiti in locale, pochi **modelli stretti** (classificatori, voce) di produttori indipendenti, elencati per nome, e i **modelli che creano immagini** di chi fa solo quelli. Puoi disattivare anche Anthropic con un interruttore, o usare qualunque altro modello con una tua chiave openrouter. Il resto del documento spiega perché.
+**In breve.** Con la chiave di Filo, quella che pago io, girano quattro sole categorie di modelli: quelli di **Anthropic**, i modelli a **pesi aperti** serviti da fornitori **indipendenti** o eseguiti in locale, pochi **modelli stretti** (classificatori, voce) di produttori indipendenti, elencati per nome, e i **modelli che creano immagini** di chi fa solo quelli. Puoi disattivare anche Anthropic con un interruttore, o usare qualunque altro modello con una tua chiave openrouter. Il resto del documento spiega perché.
 
 Il mio impegno è su due fronti:
 
@@ -21,7 +21,7 @@ Ne segue che l'unità di scelta non è il modello ma **il modello insieme a chi 
 
 ## Azioni concrete
 
-Con i crediti di Filo (e nello sviluppo di Filo stesso) girano solo quattro categorie di modelli:
+Con la chiave di Filo (e nello sviluppo di Filo stesso) girano solo quattro categorie di modelli:
 
 1. i modelli di **Anthropic**, comprati da Anthropic;
 2. i modelli a **pesi aperti** (Qwen, Llama, Gemma, kimi, deepseek...) serviti da **fornitori indipendenti**, o eseguiti in locale.
@@ -42,17 +42,17 @@ ElevenLabs (sintesi vocale, modello Eleven v3), da settembre 2026. Lo compro dir
 
 La regola non è "mai il produttore": da Anthropic compro esattamente dal produttore, in quanto è l'unico laboratorio di frontiera che voglio finanziare, e dai produttori di immagini, che di frontiera non sono. La regola è **non finanziare chi non ritengo si stia comportando responsabilmente**, e per farlo basta non comprare da loro il servizio. I pesi sono un'altra cosa: un modello aperto servito da terzi, o eseguito sul tuo computer, non genera un centesimo per il laboratorio che l'ha addestrato.
 
-Non verranno quindi mai usati, attraverso i crediti di Filo, i **servizi** di **OpenAI** (ChatGPT), **xAI/SpaceX** (Grok), **Meta** (l'azienda che controlla Facebook e Instagram, e produce MuseSpark), **Google** (formalmente Alphabet, che produce Gemini), **Mistral**, **Cohere**, **NVIDIA**, **Hexgrad** e dei laboratori cinesi **Z.ai**, **Moonshot AI**, **Alibaba/Qwen**, **DeepSeek**, **MiniMax** e **Xiaomi**. Le ragioni sono nelle sezioni che seguono.
+Non verranno quindi mai usati, con la chiave di Filo, i **servizi** di **OpenAI** (ChatGPT), **xAI/SpaceX** (Grok), **Meta** (l'azienda che controlla Facebook e Instagram, e produce MuseSpark), **Google** (formalmente Alphabet, che produce Gemini), **Mistral**, **Cohere**, **NVIDIA**, **Hexgrad** e dei laboratori cinesi **Z.ai**, **Moonshot AI**, **Alibaba/Qwen**, **DeepSeek**, **MiniMax** e **Xiaomi**. Le ragioni sono nelle sezioni che seguono.
 
 **Come è applicata:** Filo non compra dai fornitori direttamente: passa da un servizio (openrouter) che smista le richieste e sceglie da sé chi ospita ogni modello. Lasciato a sé, prima o poi manderebbe la richiesta anche al produttore escluso da questa policy. Quindi la lista di esclusione viaggia con ogni richiesta, e **a risposta arrivata Filo registra chi l'ha effettivamente servita** e segnala se è qualcuno che doveva essere fuori. 
 
-**Con una tua chiave OpenRouter puoi usare quello che vuoi:** non ti impongo limiti con i tuoi soldi. I limiti valgono solo per i crediti di Filo.
+**Con una tua chiave OpenRouter puoi usare quello che vuoi:** non ti impongo limiti con i tuoi soldi. I limiti valgono solo per la chiave di Filo.
 
 ## Se non la pensi come me
 
 Questo documento decide una cosa sola: **dato che Filo usa LLM, quali usare**. Non decide se valga la pena usarli. Non so con certezza se la singolarità sarà positiva per l'umanità (anche se credo di sì) e capisco sia chi sostiene che accelerare sia la cosa giusta, sia chi sostiene il contrario.
 
-Chi risponde diversamente da me non deve forkare: **un solo interruttore disattiva tutti i modelli proprietari** — Anthropic inclusa,  in modo che non vengano dati soldi a nessun produttore di modelli linguistici. Funziona anche con i crediti di Filo, con un click (per eslcudere antropic non serve una propria chiave come per usare modelli che non supporto).
+Chi risponde diversamente da me non deve forkare: **un solo interruttore disattiva tutti i modelli proprietari** — Anthropic inclusa,  in modo che non vengano dati soldi a nessun produttore di modelli linguistici. Funziona anche con la chiave di Filo, con un click (per eslcudere antropic non serve una propria chiave come per usare modelli che non supporto).
 
 **Cosa succede quando lo accendi.** Quasi tutte le funzioni di Filo nascono con un modello proprietario: se l'interruttore si limitasse a spegnerlo, spegnerebbe mezza app. Quindi ogni funzione **passa automaticamente all'equivalente a pesi aperti**, e la pagina delle opzioni ti dice, appena lo accendi, quante cambiano e su quali modelli finiscono — spegnerlo rimette tutto com'era. Se a una funzione mancasse l'equivalente, **si ferma e te lo dice**, nominando la funzione. Oggi non succede a nessuna di quelle predefinite: anche la lettura ad alta voce, la dettatura e l'indicizzazione dell'archivio partono da modelli a pesi aperti serviti da fornitori indipendenti (l'API diretta di Google, che le serviva prima, non è più in Filo).
 

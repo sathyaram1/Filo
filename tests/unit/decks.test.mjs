@@ -1,5 +1,5 @@
-// Unit test per src/shared/decks.js — il modello dati dei mazzi Commander
-// (docs/DECK-BUILDER-SPEC.md §13.1). Invariante centrale sotto test: `versione`
+// Unit test per src/shared/decks.js — il modello dati dei mazzi Commander.
+// Invariante centrale sotto test: `versione`
 // incrementa a OGNI modifica reale del mazzo (è la chiave di invalidazione dei
 // pareri LLM), e NON incrementa per le non-modifiche (rinomina uguale, carta
 // già presente).
@@ -23,7 +23,7 @@ test('decks si registra su globalThis con la sua API', () => {
   }
 });
 
-test('newDeck: mazzo vuoto conforme allo schema §13.1', () => {
+test('newDeck: mazzo vuoto conforme allo schema', () => {
   const d = D.newDeck({ nome: '  Mono Blu  ' });
   assert.ok(d.id);
   assert.equal(d.nome, 'Mono Blu');
@@ -67,7 +67,7 @@ test('removeCard rimuove e incrementa; su carta assente non incrementa', () => {
   assert.equal(d3.versione, d2.versione);
 });
 
-// ── importCards (§11): merge bulk usato dall'import testuale/chat ───────────
+// ── importCards: merge bulk usato dall'import testuale/chat ───────────
 
 test('importCards: carte nuove si aggiungono con tags vuoti', () => {
   const d = D.newDeck();
@@ -255,7 +255,7 @@ test('sortForLibrary: ultima modifica in cima', () => {
   assert.equal(sorted[0].nome, 'recente');
 });
 
-// ─── Task 4: raggruppamento della colonna mazzo (§8.1) ────────────────────────
+// ─── Task 4: raggruppamento della colonna mazzo ────────────────────────
 
 // Carte finte minimali per i test di raggruppamento/legalità.
 const CARDS = {
@@ -438,7 +438,7 @@ test('groupDeck per cmc e per colore', () => {
   assert.deepEqual(byColor.map((g) => g.name), ['Rosso', 'Incolore']);
 });
 
-// ─── Task 4: legalità Commander (§8.4) ────────────────────────────────────────
+// ─── Task 4: legalità Commander ────────────────────────────────────────
 
 test('legalityChecks: singleton viola su duplicati ma NON sulle basic land', () => {
   const deck = deckWith([

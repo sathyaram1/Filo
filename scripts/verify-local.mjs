@@ -1135,7 +1135,7 @@ export function buildVerifierBrief({ request, branch, recipe, history, scope, pe
     '`tests/verifica/<numero>/`, in locale si legge quella. Come si chiamano lo dice la',
     'recipe (il numero del rilievo nel nome), e si committano prima della critica, rosse',
     'come le trovi: il segno di rosso atteso (`test.fail`) non va mai sulla prova di un',
-    'rilievo che stai per registrare, e quando va lo dice la recipe. Sei tu',
+    'rilievo che stai per registrare. Sei tu',
     'l\'unico a rilanciare quelle dei giri passati, e il momento è ADESSO, in partenza:',
     'sono il controllo delle porte riaperte, e dopo di te nessuno le rilancia. Se la',
     'cartella non c\'è, non c\'era niente da rilanciare — ma guarda la cartella, non il',

@@ -374,16 +374,16 @@ function conImmagini(ctx) {
 function testoDiffVuoto({ commitPropri = null, soloMedia = 0 } = {}, diffServer = '') {
   if (soloMedia > 0) {
     const media = `Il diff di testo è vuoto: il ramo cambia solo ${soloMedia === 1 ? 'un file multimediale' : `${soloMedia} file multimediali`}, binari davvero, elencati in diffMedia.`;
-    return diffServer ? `${media} Il diff del server (diffServerFile) resta da giudicare intero, come dice il paragrafo «Lavoro server».` : media;
+    return diffServer ? `${media} Il diff del server (diffServerFile) resta da giudicare intero.` : media;
   }
   const perche = commitPropri === 0
     ? 'il ramo non ha commit propri rispetto a main'
     : `il ramo ${commitPropri > 0 ? `ha ${commitPropri} commit propri, ma ` : ''}ha lo stesso contenuto della sua base comune con main (modifiche che si annullano a vicenda)`;
-  if (diffServer) return `Il diff dell'app è vuoto davvero, ma è vuoto solo lui: ${perche}. Il diff del server (diffServerFile) porta le modifiche del lavoro e resta da giudicare intero, come dice il paragrafo «Lavoro server»: il diff dell'app vuoto non fa passare il controllo.`;
+  if (diffServer) return `Il diff dell'app è vuoto davvero, ma è vuoto solo lui: ${perche}. Il diff del server (diffServerFile) porta le modifiche del lavoro e resta da giudicare intero: il diff dell'app vuoto non fa passare il controllo.`;
   return commitPropri === 0 ? `Il diff è vuoto davvero: ${perche}, quindi non porta nessuna modifica.` : `Il diff è vuoto davvero: ${perche}.`;
 }
 
-// Il fatto sta nel payload, cosa farne nel ruolo (§ «Un ramo che non porta niente», _ramo-vuoto.md).
+// Il fatto sta nel payload, cosa farne nel ruolo (§ «Un ramo che non porta niente», _cornice-feedback.md).
 export const TESTO_RAMO_VUOTO = 'Il ramo non porta nessuna modifica rispetto a main: vale la sezione «Un ramo che non porta niente» delle tue istruzioni.';
 function conRamoVuoto(ctx) {
   return ctx && ctx.ramoVuoto === true ? { ramoVuoto: TESTO_RAMO_VUOTO } : {};

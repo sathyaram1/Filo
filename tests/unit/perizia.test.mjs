@@ -152,5 +152,5 @@ test('il manutentore è fidato e non legge testo da fuori: il suo ruolo dice cos
   const t = readFileSync(new URL('../../routines/roles/manutentore.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');
   assert.match(t, /\*\*Leggere testo da fuori\.\*\* Sei fidato perché non leggi mai parole di chi non lo è.*niente web.*issue o commenti di GitHub.*rami dei worker.*toglie la fiducia/);
   const r = readFileSync(new URL('../../routines/roles/secaudit.md', import.meta.url), 'utf8');
-  assert.match(r, /ciò che il manutentore legge si allarga/);
+  assert.match(r, /\*\*Ciò che il manutentore legge o può fare si allarga\*\*/);
 });

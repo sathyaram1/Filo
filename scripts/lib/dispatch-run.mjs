@@ -322,8 +322,8 @@ export async function run() {
   // Niente controllo dell'interruttore master qui: lo guarda il preflight
   // (prima del setup) e lo applica il SERVER, che da spento non emette
   // biglietti nuovi. Un biglietto già in mano si porta a termine: il feedback
-  // in corso finisce e viene consegnato, mai troncato (docs/SPEC-RIDISEGNO-MAX.md
-  // §6) — e un worker con un lavoro valido non deve morire perché il
+  // in corso finisce e viene consegnato, mai troncato
+  // — e un worker con un lavoro valido non deve morire perché il
   // documento di config è momentaneamente illeggibile.
 
   // ── Il lavoro lo sceglie il SERVER, col biglietto ──────────────────────────
@@ -457,7 +457,7 @@ function positionOnBranch(bucket) {
 
   // Un lavoro nuovo nasce dalla punta del tentativo precedente rimasto su origin, se c'è, se no dalla linea principale:
   // così non si rifà, e il ramo superato diventa antenato del nuovo e se ne va con lui alla fusione (#2152).
-  // Le basi feature/N del Modello B restano abolite (docs/SPEC-RIDISEGNO-MAX.md §1).
+  // Le basi feature/N del Modello B restano abolite.
   const precedenti = isNew ? tentativiPrecedenti({ root: ROOT, id: bucket.id, num: bucket.num, mainBranch: MAIN_BRANCH, escludi: branch }) : { ok: true, scelto: null, altri: [] };
   if (!precedenti.ok) return { ok: false, kind: 'transient', message: `non riesco a chiedere a origin i tentativi precedenti di ${bucket.id}, e senza si rifarebbe da main il lavoro già spinto: ${precedenti.errore}` };
   // Il ramo legato al feedback prima della fermata (#2516): base se nessun tentativo lo supera, e se manca si dice.
@@ -701,7 +701,7 @@ export function serverCtx(bucket, fromServer, diff = '') {
 }
 
 async function finalizeBucket(bucket, fromServer) {
-  // Il ruolo `idle` non esiste più (docs/SPEC-RIDISEGNO-MAX.md §12): coda vuota o
+  // Il ruolo `idle` non esiste più: coda vuota o
   // interruttore spento sono un exit 2 alla richiesta di biglietto, PRIMA che
   // un worker venga spawnato. Qui arrivano solo buste con un lavoro dentro.
 

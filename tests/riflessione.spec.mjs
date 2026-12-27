@@ -378,13 +378,13 @@ test('quello che al livello di autonomia vuole un sì aspetta nella riga: «Fall
   await casa.screenshot({ path: `${SHOTS}/riflessione-proposte-risposte.png` });
 });
 
-test('finiti i crediti lo dice una volta sola, e la riga porta a dove si ricaricano', async ({ app }) => {
+test('raggiunto il limite lo dice una volta sola, e la riga porta a Uso di Filo', async ({ app }) => {
   await prepara(app, ['crediti', 'crediti']);
   await visita(app, 'Enel Energia, la tua fornitura');
   await aVuoto(app, 'bollette');
   const casa = await home(app);
   expect((await rifletti(app)).esito).toBe('crediti');
-  await expect(riga(casa).locator('.dash-pagine-testo')).toHaveText('Filo non ha riletto la giornata: i crediti sono finiti');
+  await expect(riga(casa).locator('.dash-pagine-testo')).toHaveText('Filo non ha riletto la giornata: hai raggiunto il limite');
   await casa.screenshot({ path: `${SHOTS}/riflessione-crediti.png` });
   expect((await rifletti(app)).perche, 'non insiste').toBe('attesa');
   await riga(casa).locator('.dash-pagine-testa').click();

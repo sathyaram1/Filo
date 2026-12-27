@@ -498,7 +498,7 @@
 
   // ── Gli account anonimi (#2067) ────────────────────────────────────────────
   // Il server li conta una volta al giorno e mette le nascite contro le corse delle prove su GitHub. La pulizia dei mai
-  // tornati senza portafoglio parte solo da qui, dopo un secondo sì, e la fa il server a fette.
+  // tornati senza posto parte solo da qui, dopo un secondo sì, e la fa il server a fette.
   const PULIZIA_OGNI_MS = 30 * 1000;
   const NOMI_WORKFLOW = { 'suite.yml': 'suite delle prove', 'verifica-linux.yml': 'verifica Linux', 'release.yml': 'rilasci' };
   let letturaAnonimi = 0;
@@ -555,8 +555,8 @@
       const almeno = c.completo === false ? 'almeno ' : '';
       lista.appendChild(riquadroAnonimi(`${almeno}${formatInt(c.anonimi)}`, 'account anonimi',
         `Senza accesso Google né email, su ${formatInt(c.totale)} account in tutto. Contati ${formatDateTime(c.at)}.`, c.anonimi));
-      lista.appendChild(riquadroAnonimi(`${almeno}${formatInt(c.maiRientrati)}`, 'mai tornati, senza portafoglio',
-        `Nessun accesso dopo ${finestraRientro(c)} e nessun portafoglio: account che nessuno usa.`, c.maiRientrati));
+      lista.appendChild(riquadroAnonimi(`${almeno}${formatInt(c.maiRientrati)}`, 'mai tornati, senza posto',
+        `Nessun accesso dopo ${finestraRientro(c)} e nessun posto in Filo: account che nessuno usa.`, c.maiRientrati));
       const o = c.origine || null;
       if (o) {
         const per = o.perWorkflow || {};
@@ -596,7 +596,7 @@
       if (p && p.stato === 'finita') riga.appendChild(testo(`Cancellati ${formatInt(p.cancellati)} il ${formatDateTime(p.finitaIl)}.`));
       if (p && p.stato === 'fermata') {
         riga.appendChild(testo(p.motivo === 'portafogli'
-          ? `Pulizia fermata dal server dopo ${formatInt(p.cancellati)}: ha letto ${formatInt(p.portafogliLetti)} portafogli invece di ${formatInt(p.portafogli)}, e non sapeva più chi salvare.`
+          ? `Pulizia fermata dal server dopo ${formatInt(p.cancellati)}: ha letto ${formatInt(p.portafogliLetti)} posti invece di ${formatInt(p.portafogli)}, e non sapeva più chi salvare.`
           : `Pulizia fermata dopo ${formatInt(p.cancellati)}.`));
       }
       if (c && c.superato) riga.appendChild(testo('Il server li riconta a breve.'));
@@ -629,7 +629,7 @@
     const n = Number(c.cancellabili);
     const soglia = c.criteri && c.criteri.natiPrimaDi ? ` e nati prima del ${formatDate(c.criteri.natiPrimaDi)}` : '';
     return bottone(`Cancella ${formatInt(n)} account`, 'sn-btn-danger',
-      `Anonimi, senza portafoglio, mai tornati dopo ${finestraRientro(c)}${soglia}. Non si torna indietro.`, () => {
+      `Anonimi, senza posto, mai tornati dopo ${finestraRientro(c)}${soglia}. Non si torna indietro.`, () => {
         const riga = $('ownerAnonimiPulizia');
         const no = bottone('No', 'sn-btn-secondary', '', () => renderAnonimi(null));
         const si = bottone('Cancella', 'sn-btn-danger', '', (b) => {

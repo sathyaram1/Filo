@@ -80,7 +80,7 @@
     return state.tokens || {};
   }
 
-  async function record({ action, provider, model, usage, servedBy, pricing, usdToEur }) {
+  async function record({ action, provider, model, usage, pricing, usdToEur }) {
     const eur = estimateCostEur({ usage, pricing, usdToEur });
     const state = await getState();
     const m = ensureMonth(state, monthKey());
@@ -98,28 +98,12 @@
       state.tokens = global.SN_STIMA_COSTO.aggiungiCampione(state.tokens || {}, action, campione);
     }
     await setState(state);
-    // I crediti usano un costo NOZIONALE: eur è 0 senza listino e un saldo fermo sembra rotto.
-    // Il limite di spesa reale resta su eur; precedenza: prezzo reale, listino, ripiego.
-    const C = global.SN_CONST || {};
-    const creditPricing = pricing
-      || (C.notionalPricingFor && C.notionalPricingFor(model))
-      || C.NOTIONAL_PRICING_FALLBACK
-      || null;
-    const creditEur = estimateCostEur({ usage, pricing: creditPricing, usdToEur });
-    try {
-      await global.SN_CREDITS?.recordConsumption({ action, costEur: creditEur, provider, model, usage });
-    } catch (_) { /* i crediti non devono mai far fallire una chiamata AI */ }
-    // Registro d'uso sul server (#598): una riga per chiamata con la chiave personale. Qui si
-    // passa solo ciò che si sa, decide l'handler wallet; best-effort come i crediti.
-    try {
-      await global.SN_WALLET_MAIN?.recordUsage({ action, provider, model, servedBy: servedBy || (usage && usage.servedBy) || '', usage });
-    } catch (_) {}
     // La percentuale della settimana si rilegge dopo le chiamate con la chiave personale (#3148).
     try { global.SN_LIMITE_MAIN?.dopoChiamata(usage && usage.keySource); } catch (_) {}
     return eur;
   }
 
-  // Il limite mensile conta solo i soldi della chiave dell'utente (#591.4, D-37): i crediti di Filo hanno il loro saldo.
+  // Il limite mensile conta solo i soldi della chiave dell'utente (#591.4, D-37): quello che paga Filo ha il limite della settimana.
   // Un mese registrato prima della distinzione non ha `chiaveEur`: conta solo ciò che era sicuramente della chiave.
   function pagataDallaChiavePropria(usage) {
     return Boolean(usage && usage.keySource === 'own');
@@ -129,7 +113,7 @@
   }
 
   // `chiavePropria`: la chiamata la pagherebbe la chiave dell'utente. Senza, decide la chiave OpenRouter in uso: una
-  // chiamata coi crediti non si ferma per la spesa fatta con una chiave tolta a metà mese.
+  // chiamata pagata da Filo non si ferma per la spesa fatta con una chiave tolta a metà mese.
   async function isOverLimit(monthlyLimitEur, { chiavePropria } = {}) {
     if (!monthlyLimitEur || monthlyLimitEur <= 0) return false;
     const m = await getMonthly();

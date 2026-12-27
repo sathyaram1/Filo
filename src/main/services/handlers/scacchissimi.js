@@ -10,7 +10,7 @@ const CODICI_CHE_SPENGONO = new Set(['NO_API_KEY', 'LIMIT_REACHED', 'NO_MODEL_FO
 function spegne(e) {
   if (!e) return false;
   if (CODICI_CHE_SPENGONO.has(String(e.code || ''))) return true;
-  return Boolean(globalThis.SN_WALLET && globalThis.SN_WALLET.isOutOfCredits(e));
+  return Boolean(globalThis.SN_WALLET && globalThis.SN_WALLET.isTettoRaggiunto(e));
 }
 
 module.exports = function register(on, ctx) {

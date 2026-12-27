@@ -212,37 +212,25 @@
   function it(n, decimali) {
     return Number(n).toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: 0, maximumFractionDigits: decimali });
   }
-  function cifraCrediti(v) {
-    if (v < 0.1) return { testo: 'meno di 0,1 crediti', circa: false };
-    const r = v < 10 ? Math.round(v * 10) / 10 : Math.round(v);
-    return { testo: `${it(r, 1)} ${r === 1 ? 'credito' : 'crediti'}`, circa: true };
-  }
   function cifraDollari(v) {
     if (v < 0.0001) return { testo: 'meno di 0,0001 $', circa: false };
     const r = Number(v.toPrecision(2));
     return { testo: `${it(r, 6)} $`, circa: true };
   }
-  // Una stima per uso moltiplicata per gli usi di un mese, nella sua moneta: «circa 0,12 $ al mese». null senza stima.
+  // Una stima per uso moltiplicata per gli usi di un mese: «circa 0,12 $ al mese». null senza stima.
   function alMese(s, usi) {
     if (!s || !s.ok || !(Number(usi) > 0)) return null;
-    const v = Number(s.valore) * Number(usi);
-    const c = s.modo === 'dollari' ? cifraDollari(v) : cifraCrediti(v);
+    const c = cifraDollari(Number(s.usd) * Number(usi));
     return `${c.circa ? 'circa ' : ''}${c.testo} al mese`;
   }
-  // Quanti usi: interi sotto i cento, poi due cifre significative per difetto (1.234 → 1.200).
-  function quanti(n) {
-    if (n < 100) return Math.floor(n);
-    const mag = Math.pow(10, Math.floor(Math.log10(n)) - 1);
-    return Math.floor(n / mag) * mag;
-  }
 
-  // Coi crediti un modello fuori dalla loro regola non parte (#830.3), con gli stessi giudizi dell'avviso sotto la catena
-  // (#1694.1): `modo` 'crediti' vuol dire che paga Filo, deciso nel main da modelloParte.pagaFiloPer; i pesi valgono
-  // se il registro condiviso li conferma (SN_CONST.pesiConfermati); `catalogoPesi` è il catalogo letto dal main.
+  // Con la chiave di Filo un modello fuori politica non parte (#830.3), con gli stessi giudizi dell'avviso sotto la catena
+  // (#1694.1): `pagaFilo` lo decide nel main modelloParte.pagaFiloPer; i pesi valgono se il registro condiviso li
+  // conferma (SN_CONST.pesiConfermati); `catalogoPesi` è il catalogo letto dal main.
   let catalogoVisto = null;
-  function creditiNonPagano(entry, c) {
+  function filoNonLoPaga(entry, c) {
     const C = global.SN_CONST;
-    if (c.modo !== 'crediti' || !C || typeof C.creditsAllowModel !== 'function') return false;
+    if (c.pagaFilo !== true || !C || typeof C.creditsAllowModel !== 'function') return false;
     if (Array.isArray(c.catalogoPesi) && c.catalogoPesi !== catalogoVisto && typeof C.registraCatalogoPesi === 'function') {
       C.registraCatalogoPesi(c.catalogoPesi);
       catalogoVisto = c.catalogoPesi;
@@ -254,9 +242,9 @@
   const IMMAGINI_AL_MESE = 30;
 
   // ── La stima ─────────────────────────────────────────────────────────────
-  // ctx: { modo: 'crediti'|'dollari', creditiPerDollaro, listino: {id: prezzo}|null, registro, parteFissaChat, prompt?: token della richiesta }
+  // ctx: { pagaFilo, listino: {id: prezzo}|null, registro, parteFissaChat, prompt?: token della richiesta }
   // entry: la voce del registro dei modelli ({ provider, model }).
-  // → { ok: true, usd, valore, modo, unita, fonte, breve, testo } oppure { ok: false, motivo, breve, testo }.
+  // → { ok: true, usd, pagaFilo, unita, fonte, breve, perUso, testo } oppure { ok: false, motivo, breve, testo }.
   function stima(action, entry, ctx) {
     const c = ctx || {};
     const { unita } = funzione(action);
@@ -266,8 +254,8 @@
     const nonNota = (motivo, testo) => ({ ok: false, motivo, unita, breve: BREVI[motivo] || 'prezzo non noto', testo });
     if (!model) return null;
     if (provider !== 'openrouter') return nonNota('fornitore', 'Questo fornitore non pubblica un listino: Filo non stima il costo.');
-    if (creditiNonPagano(entry, c)) {
-      return { ok: false, motivo: 'crediti', unita, breve: 'solo con la tua chiave', testo: 'Con la chiave di Filo questo modello non si usa: per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo.' };
+    if (filoNonLoPaga(entry, c)) {
+      return { ok: false, motivo: 'politica', unita, breve: 'solo con la tua chiave', testo: 'Con la chiave di Filo questo modello non si usa: per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo.' };
     }
     let usd = null;
     let fonte = '';
@@ -298,16 +286,14 @@
         fonte = tipici.fonte;
       }
     }
-    const dollari = c.modo === 'dollari';
-    const valore = dollari ? usd : usd * (Number(c.creditiPerDollaro) || 0);
-    const cifra = dollari ? cifraDollari(valore) : cifraCrediti(valore);
+    const cifra = cifraDollari(usd);
     const perUso = `${cifra.circa ? 'circa ' : ''}${cifra.testo} per ${unita.s}`;
     const da = fonte === 'registro' ? `dal listino di OpenRouter e dai token medi dei tuoi ultimi ${unita.p}`
-      : fonte === 'misura' ? 'da quanto ti è costato in media con questo modello'
+      : fonte === 'misura' ? 'da quanto è costato in media con questo modello'
         : fonte === 'immagine' ? 'dal prezzo di oggi su OpenRouter'
           : 'dal listino di OpenRouter e da una media prudente per questa funzione (non l\'hai ancora usata abbastanza)';
     const s = {
-      ok: true, usd, valore, modo: dollari ? 'dollari' : 'crediti', unita, fonte,
+      ok: true, usd, pagaFilo: c.pagaFilo === true, unita, fonte,
       breve: `${cifra.circa ? '≈ ' : ''}${cifra.testo}`,
       perUso,
       testo: `${perUso.charAt(0).toUpperCase()}${perUso.slice(1)}, ${da}.`,
@@ -331,27 +317,18 @@
     return Math.min(SOGLIA_MAX, n);
   }
 
-  // L'avviso accanto a una scelta: solo coi crediti di Filo, solo se il modello costa più di `soglia` volte quello
-  // predefinito per la funzione. Informa e basta: la scelta resta salvata. '' quando non c'è niente da dire.
+  // L'avviso accanto a una scelta: solo se paga Filo (il limite della settimana finisce prima), solo se il modello costa
+  // più di `soglia` volte quello predefinito per la funzione. Informa e basta: la scelta resta salvata.
   // `scelta` e `predefinita` sono esiti di `stima`; `nome` è come l'utente chiama il modello.
-  function avviso({ scelta, predefinita, soglia: s, saldo, nome } = {}) {
-    if (!scelta || !scelta.ok || scelta.modo !== 'crediti') return '';
+  function avviso({ scelta, predefinita, soglia: s, nome } = {}) {
+    if (!scelta || !scelta.ok || !scelta.pagaFilo) return '';
     if (!predefinita || !predefinita.ok || !(predefinita.usd > 0)) return '';
     const limite = Number(s);
     if (!(limite > 0)) return '';
     const volte = scelta.usd / predefinita.usd;
     if (!(volte > limite)) return '';
     const chi = nome ? `Con ${nome}` : 'Con questo modello';
-    const u = scelta.unita;
-    const tot = Number(saldo);
-    if (Number.isFinite(tot) && tot > 0 && scelta.valore > 0) {
-      const n = tot / scelta.valore;
-      const saldoTesto = `${it(Math.floor(tot), 0)} ${Math.floor(tot) === 1 ? 'credito' : 'crediti'}`;
-      if (n < 1) return `${chi} ogni ${u.s} costa ${cifraCrediti(scelta.valore).testo}: più dei ${saldoTesto} che hai.`;
-      const q = quanti(n);
-      return `${chi} i tuoi ${saldoTesto} bastano per circa ${it(q, 0)} ${q === 1 ? u.s : u.p}.`;
-    }
-    return `${chi} ogni ${u.s} costa circa ${it(Math.round(volte), 0)} volte quello del modello predefinito.`;
+    return `${chi} il limite della settimana finisce prima: ogni ${scelta.unita.s} costa circa ${it(Math.round(volte), 0)} volte quello del modello predefinito.`;
   }
 
   // Il modello dietro un nome della catena: la voce del registro, o un id grezzo del router (con «/» o «:»).
@@ -377,7 +354,7 @@
     const s = stima(action, voceDi(ref, registry), c);
     if (!s) return null;
     const p = c.predefiniti && c.predefiniti[action] ? stima(action, c.predefiniti[action], c) : null;
-    return { ...s, avviso: avviso({ scelta: s, predefinita: p, soglia: c.soglia, saldo: c.saldo, nome }) };
+    return { ...s, avviso: avviso({ scelta: s, predefinita: p, soglia: c.soglia, nome }) };
   }
 
   // Il modello nuovo contro quello che la funzione usa adesso, per il primo della catena (#1346): la frase che l'OK

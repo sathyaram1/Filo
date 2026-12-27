@@ -728,7 +728,7 @@
   }
 
   let modelPreviewAudio = null;
-  // Il tasto della pagina che la frase nomina (Crediti, Opzioni); `pagina` null lo toglie.
+  // Il tasto della pagina che la frase nomina (Uso di Filo, Opzioni); `pagina` null lo toglie.
   function mostraRimedioVoce(pagina) {
     const btn = $('ttsModelPreviewRimedio');
     if (!btn) return;
@@ -1000,9 +1000,6 @@
       case 'lunghezzaRisposte.testi': return tettoRisposte($('lunghezzaTesti').value);
       case 'lunghezzaRisposte.brevi': return tettoRisposte($('lunghezzaBrevi').value);
       case 'corsiaVeloce.soglia': return sogliaCorsia($('corsiaSoglia').value);
-      case 'avvisoCrediti.attivo': return $('avvisoCreditiAttivo').checked;
-      case 'avvisoCrediti.giorni': return sogliaCrediti('giorni', $('avvisoCreditiGiorni').value);
-      case 'avvisoCrediti.percento': return sogliaCrediti('percento', $('avvisoCreditiPercento').value);
       case 'spiegaAnticipata.enabled': return $('spiegaAnticipata').checked;
       case 'precarico.visibili': return $('precaricoVisibili').checked;
       case 'feedbackRilettura.enabled': return $('feedbackRilettura').checked;
@@ -1150,9 +1147,6 @@
       case 'lunghezzaRisposte.testi':
       case 'lunghezzaRisposte.brevi': return tettoRisposte(s.lunghezzaRisposte && s.lunghezzaRisposte[k.split('.')[1]]);
       case 'corsiaVeloce.soglia': return sogliaCorsia(s.corsiaVeloce && s.corsiaVeloce.soglia);
-      case 'avvisoCrediti.attivo': return !(s.avvisoCrediti && s.avvisoCrediti.attivo === false);
-      case 'avvisoCrediti.giorni': return sogliaCrediti('giorni', s.avvisoCrediti && s.avvisoCrediti.giorni);
-      case 'avvisoCrediti.percento': return sogliaCrediti('percento', s.avvisoCrediti && s.avvisoCrediti.percento);
       case 'spiegaAnticipata.enabled': return !(s.spiegaAnticipata && s.spiegaAnticipata.enabled === false);
       case 'precarico.visibili': return window.SN_PRECARICO.visibiliAcceso(s);
       case 'feedbackRilettura.enabled': return !(s.feedbackRilettura && s.feedbackRilettura.enabled === false);
@@ -1191,13 +1185,6 @@
       }
       default: return undefined;
     }
-  }
-
-  // Le soglie dell'avviso dei crediti (#818): vuoto = il predefinito, fuori scala torna dentro come nella chat.
-  const sogliaCrediti = (k, v) => window.SN_CREDITI_AVVISO.numeroSoglia(k, v);
-  const CAMPI_CREDITI = [['giorni', 'avvisoCreditiGiorni'], ['percento', 'avvisoCreditiPercento']];
-  function canonCrediti() {
-    for (const [k, id] of CAMPI_CREDITI) $(id).value = String(sogliaCrediti(k, $(id).value));
   }
 
   // Quanto ricorda la chat (#868): vuoto = come i predefiniti; fuori scala si riporta dentro come fa il main.
@@ -1453,11 +1440,6 @@
       if (vuole(`lunghezzaRisposte.${f}`)) $(id).value = lr[f] == null ? '' : String(lr[f]);
     }
     if (vuole('corsiaVeloce.soglia')) $('corsiaSoglia').value = percentoCorsia(settings.corsiaVeloce && settings.corsiaVeloce.soglia);
-    const ac = settings.avvisoCrediti || {};
-    if (vuole('avvisoCrediti.attivo')) $('avvisoCreditiAttivo').checked = ac.attivo !== false;
-    for (const [k, id] of CAMPI_CREDITI) {
-      if (vuole(`avvisoCrediti.${k}`)) $(id).value = String(sogliaCrediti(k, ac[k]));
-    }
     if (vuole('spiegaAnticipata.enabled')) $('spiegaAnticipata').checked = !(settings.spiegaAnticipata && settings.spiegaAnticipata.enabled === false);
     if (vuole('precarico.visibili')) $('precaricoVisibili').checked = window.SN_PRECARICO.visibiliAcceso(settings);
     if (vuole('feedbackRilettura.enabled')) $('feedbackRilettura').checked = !(settings.feedbackRilettura && settings.feedbackRilettura.enabled === false);
@@ -2388,7 +2370,6 @@
     $('corsiaSoglia').addEventListener('change', persist);
     $('corsiaSoglia').addEventListener('input', (e) => caselle.cambiato('pref', e));
     $('corsiaSoglia').addEventListener('blur', canonCorsia);
-    $('avvisoCreditiAttivo').addEventListener('change', persist);
     $('spiegaAnticipata').addEventListener('change', persist);
     $('precaricoVisibili').addEventListener('change', persist);
     $('feedbackRilettura').addEventListener('change', persist);
@@ -2426,11 +2407,6 @@
     for (const [campo, id] of Object.entries(CAMPI_SOGLIE_CORRETTORE)) {
       $(id).addEventListener('change', persist);
       $(id).addEventListener('blur', () => { $(id).value = String(soglieCorrettore({ correttore: { [campo]: $(id).value } })[campo]); });
-    }
-    for (const [, id] of CAMPI_CREDITI) {
-      $(id).addEventListener('change', persist);
-      $(id).addEventListener('input', (e) => caselle.cambiato('pref', e));
-      $(id).addEventListener('blur', canonCrediti);
     }
     segnapostiContesto();
     $('terminalShell').addEventListener('change', persist);
