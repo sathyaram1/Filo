@@ -86,8 +86,6 @@ internal fun Elenco(servizi: Servizi, data: LocalDate, righe: List<RigaNotifica>
     Column(Modifier.fillMaxSize()) {
         MessaggioDelFilo(CosaNelFilo.Nota("${giornoInParole(data)} · " + quanteNotifiche(righe.size)))
         LazyColumn(Modifier.weight(1f)) {
-            items(buchi.filter { it.id !in bucoVisto }, key = { "buco ${it.id}" }) { RigaDelBuco(servizi, it) }
-            items(nuoveViste.asReversed().filter { it in vive || "$it" in stato.tolte }, key = { "$it" }) { Una(servizi, registro, stato, "$it", vive[it]) }
             forma.forEach { pezzo ->
                 when (pezzo) {
                     is PezzoDelGiorno.Buco -> buchi.find { it.id == pezzo.buco.id }?.let { buco -> item("buco ${buco.id}") { RigaDelBuco(servizi, buco) } }
