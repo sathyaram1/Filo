@@ -200,8 +200,9 @@ class LeQuattro(
     /** Chi lascerebbe il posto a un'app nuova: nullo se l'utente le ha fermate tutte e quattro. */
     private suspend fun postoPiuDebole(): Int? {
         val ferme = bloccate.first()
-        val com = stato.value
-        return (0 until QUANTE).filter { it !in ferme }.maxByOrNull { i -> com.posti.getOrNull(i)?.let { c -> com.classifica.indexOf(c).takeIf { it >= 0 } } ?: Int.MAX_VALUE }
+        val classifica = stato.value.classifica
+        val adesso = appAdesso()
+        return (0 until QUANTE).filter { it !in ferme }.maxByOrNull { i -> adesso[i]?.let { a -> classifica.indexOf(a.chiave).takeIf { it >= 0 } } ?: Int.MAX_VALUE }
     }
 
     private suspend fun blocca(chiave: String, posto: Int) {
