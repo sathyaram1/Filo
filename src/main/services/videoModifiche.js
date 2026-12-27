@@ -67,7 +67,7 @@ function argomentiTaglio({ ingresso, uscita, da = null, a = null, formato, modif
     ...(pezzo ? ['-t', perFfmpeg(a - da)] : []), '-i', ingresso,
     '-map', '0:v:0', '-map', '0:a:0?',
     '-vf', vf.join(','), ...(m.velocita ? ['-af', tempoAudio(m.velocita)] : []),
-    ...codifica(m), '-movflags', '+faststart', uscita,
+    ...codifica(m, banda), '-movflags', '+faststart', uscita,
   ];
 }
 
