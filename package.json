@@ -138,7 +138,7 @@
             "CFBundleTypeName": "Codice (altre estensioni)",
             "CFBundleTypeRole": "Editor",
             "LSHandlerRank": "Alternate",
-            "CFBundleTypeExtensions": ["js", "mjs", "cjs", "jsx", "ts", "tsx", "mts", "cts", "py", "pyw", "pyi", "json", "jsonc", "json5", "webmanifest", "geojson", "xml", "xsl", "xslt", "xsd", "csproj", "css", "scss", "sass", "less", "md", "markdown", "mdx", "sh", "bash", "zsh", "ksh", "fish", "ps1", "psm1", "psd1", "c", "h", "cpp", "cc", "cxx", "c++", "hpp", "hh", "hxx", "ino", "cs", "csx", "java", "kt", "kts", "swift", "go", "rs", "php", "phtml", "rb", "rake", "gemspec", "pl", "pm", "lua", "sql", "yml", "yaml", "toml", "ini", "cfg", "conf", "properties", "r", "dart"]
+            "CFBundleTypeExtensions": ["js", "mjs", "cjs", "jsx", "ts", "tsx", "mts", "cts", "py", "pyw", "pyi", "json", "jsonc", "json5", "webmanifest", "geojson", "xml", "xsl", "xslt", "xsd", "csproj", "css", "scss", "sass", "less", "md", "markdown", "mdx", "sh", "bash", "zsh", "ksh", "fish", "ps1", "psm1", "psd1", "c", "h", "cpp", "cc", "cxx", "c++", "hpp", "hh", "hxx", "ino", "cs", "csx", "java", "kt", "kts", "swift", "go", "rs", "php", "phtml", "rb", "rake", "gemspec", "pl", "pm", "lua", "sql", "yml", "yaml", "toml", "ini", "cfg", "conf", "properties", "r", "dart", "csv", "tsv", "log", "txt", "text"]
           }
         ],
         "NSBluetoothAlwaysUsageDescription": "Filo usa il Bluetooth quando gli chiedi di accenderlo, di spegnerlo o di collegare un dispositivo.",
