@@ -18,25 +18,10 @@ const SCELTE = 'haswbstatement:P6731=Q63348049|P6731=Q63348069';
 if (!globalThis.SN_SFONDO_HOME) require('../../shared/sfondoHome.js');
 const S = () => globalThis.SN_SFONDO_HOME;
 
-const soloTesto = (html, max) => {
-  const t = String(html == null ? '' : html).replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
-    .replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
-  return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
-};
+const soloTesto = (html, max) => Commons.unaRiga(String(html == null ? '' : html).replace(/<[^>]*>/g, ' ')
+  .replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'), max);
 
-async function interroga(parametri) {
-  const ac = new AbortController();
-  const t = setTimeout(() => ac.abort(), ATTESA_RICERCA_MS);
-  try {
-    const r = await fetch(`${COMMONS_URL}?${new URLSearchParams(parametri)}`, { signal: ac.signal, headers: { 'User-Agent': UA, 'Api-User-Agent': UA } });
-    if (!r.ok) throw new Error(`commons ${r.status}`);
-    return await r.json();
-  } finally { clearTimeout(t); }
-}
-
-function voceCommons(pg, schermo) {
-  const ii = Array.isArray(pg.imageinfo) ? pg.imageinfo[0] || {} : {};
+function voceCommons({ ii, titolo }, schermo) {
   if (!/^image\/(jpeg|png|webp)$/.test(String(ii.mime || ''))) return null;
   const passo = LARGHEZZE.find((l) => l >= schermo.larghezza && l * (ii.height / ii.width) >= schermo.altezza) || Infinity;
   const ridotta = passo < ii.width && ii.thumburl && Number(ii.thumbwidth) >= passo;
