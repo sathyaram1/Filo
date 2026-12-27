@@ -91,9 +91,10 @@ class Giro5RiservaTest {
 
     @Test
     fun `r1 dopo Riprova Filo un testo condiviso con la riserva è nella barra`() {
+        // Un guasto passeggero: la riserva è accesa, e il motivo non c'è già più.
+        app.getDatabasePath("filo.db").delete()
+        app.guasta = false
         arriva { putExtra(Intent.EXTRA_TEXT, "ci vediamo alle nove") }.use { finestra ->
-            app.getDatabasePath("filo.db").delete()
-            app.guasta = false
             finestra.onActivity { it.testi().getValue("Riprova Filo").performClick() }
             aspetta()
             finestra.onActivity { assertTrue(ElencoDiRiserva.AVVISO !in it.testi()) }
