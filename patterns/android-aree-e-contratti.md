@@ -77,6 +77,12 @@ Uno schema già uscito non si riscrive. Senza il suo passo l'app si ferma e i da
 restano: `fallbackToDestructiveMigration` li cancellerebbe. Ciò che sta in una colonna
 come JSON (`InTesto.kt`) si legge per sempre: un campo nuovo ha un valore di partenza.
 
+I valori fissi (dove e come l'utente ha scelto, perché una frase aspetta, l'esito di una
+notifica) sono elenchi chiusi accanto alla loro tabella, mai testo ricopiato. Si salvano
+per nome: uno nuovo si aggiunge, uno vecchio non si rinomina (`InTestoTest`). Di una
+proposta mandata via la tabella delle scelte tiene il nome, per non rifarla, e il tipo,
+per contare i rifiuti.
+
 Niente esce dal telefono da solo: `allowBackup` ferma il backup di Google, ma da
 Android 12 non il passaggio a un telefono nuovo, che vuole `res/xml/regole_dati.xml`.
 
