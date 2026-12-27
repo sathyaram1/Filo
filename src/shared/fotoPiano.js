@@ -521,7 +521,7 @@
     window.addEventListener('scroll', aggiorna, { capture: true, passive: true });
 
     return {
-      radice, disegna, finisciTesto, tasto,
+      radice, disegna, finisciTesto, posaSpinta, tasto,
       // La foto si accende su un segno o una copertura nominati altrove (la riga dei dati coperti, i passi di Filo).
       evidenzia(ids) { const v = [].concat(ids || []); for (const n of svg.querySelectorAll('.fr-oggetto')) n.classList.toggle('fr-acceso', v.includes(n.dataset.id)); },
       nascondi() { finisciTesto(); radice.hidden = true; copriFoto(false); },
