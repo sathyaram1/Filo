@@ -206,7 +206,7 @@ class IlFiloTest {
         assertTrue("si legge dall'inizio: ${dove("Com'è andata?")}", siVede("Com'è andata?") && dove("Com'è andata?") in -1f..80f)
         trascina(-200f)
         schermo.waitForIdle()
-        val ferma = dove("Com'è andata?")
+        val ferma = dove("Riga")
         cresce(id, "Riga" + "\n- ancora".repeat(260) + "\n- fine", finita = true)
         aspetta("fine")
         schermo.waitForIdle()
