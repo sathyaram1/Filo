@@ -223,8 +223,8 @@ async function azioneCarosello(action) {
     const resto = { ...(trovate > voci.length && voci.length >= S().MAX_CAROSELLO ? { trovate, massimo: S().MAX_CAROSELLO } : {}), ...(saltate ? { saltate } : {}) };
     const servono = action.aggiungi === true ? 1 : 2;
     if (voci.length < servono) {
-      const quante = voci.length ? 'una foto sola, e per un carosello ne servono almeno due' : 'nessuna foto da usare';
-      return { executed: false, kept: true, output: { carosello: { errore: `in quella cartella, sottocartelle comprese, c'è ${quante}`, ...resto } } };
+      const quante = voci.length ? 'c\'è una foto sola, e per un carosello ne servono almeno due' : 'non c\'è nessuna foto da usare';
+      return { executed: false, kept: true, output: { carosello: { errore: `in quella cartella, sottocartelle comprese, ${quante}`, ...resto } } };
     }
     return chiudi(await (action.aggiungi === true ? C.aggiungi(voci, { ogni }) : C.metti(voci, { ogni })), resto);
   }
