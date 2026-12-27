@@ -301,9 +301,10 @@
       + (v.sfondo ? datiSfondo(v) : '')
       + (v.larghezza && v.altezza ? ' width="' + v.larghezza + '" height="' + v.altezza + '"' : '')
       + ' data-tip="' + esc(fumetto(v)) + '">'
-      + '<figcaption>' + esc(didascalia(v)) + '</figcaption></figure>').join('');
+      + (v.sfondo ? '' : '<figcaption>' + esc(didascalia(v)) + '</figcaption>') + '</figure>').join('');
     const una = voci.length === 1;
-    return '<div class="filo-galleria' + (una ? ' filo-galleria-una' : '') + '" data-voci="' + voci.length + '">'
+    const perSfondo = voci.every((v) => v.sfondo);
+    return '<div class="filo-galleria' + (perSfondo ? ' filo-galleria-sfondi' : una ? ' filo-galleria-una' : '') + '" data-voci="' + voci.length + '">'
       + '<div class="filo-galleria-scorre">' + figure + '</div>'
       + (una ? '' : '<button type="button" class="filo-galleria-freccia filo-galleria-prima" aria-label="Immagini prima" data-tip="Prima" hidden>‹</button>'
         + '<button type="button" class="filo-galleria-freccia filo-galleria-dopo" aria-label="Immagini dopo" data-tip="Dopo" hidden>›</button>')
