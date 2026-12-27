@@ -400,6 +400,20 @@ test('dalla chat non si chiede un sì per ciò che non si può fare: l’errore 
   }
   assert.deepEqual((await Main.tutti()).filter((c) => c.tipo === 'utente' && !c.tolto).map((c) => c.titolo), ['Concerti', 'Treni']);
   assert.equal((await Main.modifica((await Main.tutti()).find((c) => c.titolo === 'Treni').id, { titolo: 'Concerti' })).ok, false, 'e nemmeno dalla pagina');
+  assert.equal((await fa({ operazione: 'modifica', etichetta: 'bonus', cadenza: 'mese' })).output.cadenza, 'ogni mese');
+});
+
+test('ogni cosa che il modello può chiedere su un compito Filo la sa fare, con le stesse cadenze', async () => {
+  const { operazione, cadenza } = globalThis.SN_ACTION_TOOLS.TOOLS.COMPITO_RICORRENTE.properties;
+  assert.deepEqual([...cadenza.enum], Object.keys(C.CADENZE));
+  assert.deepEqual([...operazione.enum].sort(), [...Azione.OPERAZIONI].sort());
+  for (const op of operazione.enum) {
+    const c = await nuovo({ titolo: `Prova ${op}` });
+    if (op === 'rimetti') await Main.stato(c.id, 'elimina');
+    const q = await chiede({ operazione: op, ...(op === 'crea' ? { titolo: 'Meteo', testo: 'x' } : { etichetta: `prova ${op}`, ...(op === 'modifica' ? { cadenza: 'giorno' } : {}) }) });
+    assert.doesNotMatch(q.frase, /^Un compito ricorrente$/, op);
+    assert.equal((await Azione.COMPITO_RICORRENTE(q.action)).executed, true, op);
+  }
 });
 
 test('alla chat non arriva niente del profilo né dei bonus trovati', async () => {
