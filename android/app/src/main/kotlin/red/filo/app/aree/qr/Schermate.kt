@@ -98,14 +98,16 @@ internal class Schermate(private val servizi: Servizi, private val sguardo: Sgua
 
     /** Una foto messa nella barra: qui qualcuno ha chiesto, e se il codice c'è ma non si legge si dice. */
     private suspend fun condivise() {
-        var viste = emptySet<Allegato>()
-        servizi.bozza.contenuto.map { it.allegati.filterIsInstance<Allegato.Immagine>() }.distinctUntilChanged().collect { foto ->
-            val nuove = foto.filter { it !in viste }
-            viste = foto.toSet()
-            for (f in nuove) {
+        var guardate = emptySet<String>()
+        val foto = servizi.bozza.contenuto.map { tutto -> tutto.allegati.filterIsInstance<Allegato.Immagine>().map { it.chi } }.distinctUntilChanged()
+        // Il posto nella barra arriva prima della foto: finché la copia non è finita non c'è niente da aprire, e poi si riprova.
+        combine(foto, servizi.argomenti.copieFinite) { tutte, _ -> tutte }.conflate().collect { tutte ->
+            guardate = guardate intersect tutte.toSet()
+            for (chi in tutte - guardate) {
                 senzaFermarsi {
-                    val (testi, cEra) = letti(f.indirizzo.toUri(), listOf(SCHERMO, FOTO))
-                    if (testi.isNotEmpty()) codici.arrivano(testi, Da.FOTO, f) else if (cEra) codici.nonSiLegge(f)
+                    val (testi, cEra) = letti(chi.toUri(), listOf(SCHERMO, FOTO))
+                    guardate = guardate + chi
+                    if (testi.isNotEmpty()) codici.arrivano(testi, Da.FOTO, chi) else if (cEra) codici.nonSiLegge(chi)
                 }
             }
         }
