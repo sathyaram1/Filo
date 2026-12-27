@@ -510,7 +510,7 @@ test('nessuna pagina toglie un avviso o una conferma «Copiato» con un tempo fi
 test('gli esempi accanto alla durata sono i tempi veri, e i tetti scritti in Preferenze sono quelli dei moduli', () => {
   const leggi = (f) => readFileSync(join(ROOT, f), 'utf8');
   assert.match(leggi('src/content/popup.js'), /opts\.duration \|\| global\.SN_AVVISI\.CONFERMA_MS\)/, '«Copiato» delle pagine web parte dal tempo delle conferme');
-  assert.match(leggi('src/shared/preferences.js'), /const NOTIF_SEC_MAX = avvisiTempo\(\)\.MAX_SEC;/, 'il comando a parole usa il tetto della regola');
+  assert.match(leggi('src/shared/preferenzeSuoni.js'), /const NOTIF_SEC_MAX = avvisiTempo\(\)\.MAX_SEC;/, 'il comando a parole usa il tetto della regola');
 
   require(join(ROOT, 'src', 'shared', 'suoneriaTempi.js'));
   const L = globalThis.SN_SUONERIA_TEMPI.LIMITI;
