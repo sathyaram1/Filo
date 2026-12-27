@@ -91,8 +91,7 @@ internal suspend fun Servizi.scriviCopia(dove: OutputStream, adesso: Long, avanz
             val zip = ZipOutputStream(dove)
             fun riga(testo: String) = zip.run { write(testo.toByteArray()); write('\n'.code) }
             zip.putNextEntry(ZipEntry(DESCRIZIONE))
-            // L'evento dell'ultima copia manca dal conto ma nel file c'è.
-            val quante = TABELLE.associateWith { numero("SELECT COUNT(*) FROM `${it.nome}` WHERE ${it.soloDove}") ?: 0 }
+            val quante = contenuto.conti.associate { it.tabella to it.righe }
             zip.write(descrizione(contenuto, quante, adesso, TABELLE.associateWith { colonne(it.nome) }).toString(2).toByteArray())
             var fatte = 0L
             val tutte = quante.values.sum().coerceAtLeast(1)
