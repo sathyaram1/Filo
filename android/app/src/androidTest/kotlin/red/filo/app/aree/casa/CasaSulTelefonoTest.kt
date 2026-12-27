@@ -1,5 +1,6 @@
 package red.filo.app.aree.casa
 
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
