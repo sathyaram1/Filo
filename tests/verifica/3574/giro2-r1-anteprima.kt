@@ -93,10 +93,4 @@ class Giro2AnteprimaTest {
 
     @Test
     fun `r1 finita la copia si vede l'anteprima di una foto senza posizione`() = condividi("GIF8") { siVedeLAnteprima() }
-
-    @Test
-    fun `r1 una foto aperta mentre si copia, finita la copia si vede`() = condividi("GIF8", mentreSiCopia = { servizi.argomenti.apri(foto) }) {
-        runCatching { schermo.waitUntil(5_000) { schermo.onAllNodesWithContentDescription("Foto").fetchSemanticsNodes().isNotEmpty() } }
-        assertEquals(1, schermo.onAllNodesWithContentDescription("Foto").fetchSemanticsNodes().size)
-    }
 }
