@@ -50,7 +50,7 @@ internal fun blocchi(testo: String, cresce: Boolean = false): List<Blocco> {
         val suUnaRiga = CODICE_SU_UNA_RIGA.matchEntire(riga)
         if (suUnaRiga != null) {
             chiudi()
-            trovati += Blocco.Codice(suUnaRiga.groupValues[1])
+            trovati += Blocco.Codice(suUnaRiga.groupValues[1].trim())
             i++
         } else if (riga.trimStart().startsWith(RECINTO) && !APERTO_E_CHIUSO.containsMatchIn(riga)) {
             val fine = (i + 1 until righe.size).firstOrNull { righe[it].trimStart().startsWith(RECINTO) } ?: righe.size
