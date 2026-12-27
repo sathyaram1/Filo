@@ -418,6 +418,7 @@
     requisiti: { type: 'array', items: { type: 'object', properties: { i: { type: 'integer' }, esito: { type: 'string', enum: ['si', 'no', 'non_so'] }, campo: { type: 'string', enum: CAMPI_PROFILO.map((c) => c.id) } }, required: ['i', 'esito'] } },
   }, ['bonus', 'requisiti']);
   const COMPITO = strumento('compito', 'il compito scritto', { titolo: S, testo: S, cadenza: { type: 'string', enum: Object.keys(CADENZE) } }, ['titolo', 'testo', 'cadenza']);
+  const VAI_AI_BONUS = strumento('cerca_bonus', 'porta la persona al cerca bonus con quello che ha scritto, al posto di un compito', {}, []);
   const PROFILO = strumento('profilo', 'segna quello che la persona ha detto', Object.fromEntries(CAMPI_PROFILO.map((c) => [c.id, c.id === 'isee' ? { type: 'string', enum: [...FASCE_ISEE.map((f) => f.nome), ''] } : S])), []);
   const strumenti = (c) => (c.tipo === BONUS ? [CERCA, LEGGI, CANDIDATO] : [CERCA, LEGGI, NOVITA]);
 
