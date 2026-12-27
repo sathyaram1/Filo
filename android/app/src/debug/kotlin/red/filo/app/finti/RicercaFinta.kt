@@ -8,27 +8,40 @@ import red.filo.app.comune.contratti.TabellaDiRicerca
 import red.filo.app.comune.contratti.TipoDiVoce
 import red.filo.app.comune.contratti.VoceDiRicerca
 
-/** La tabella della ricerca in memoria. Passa le stesse prove di quella vera (RicercaTest). */
-class RicercaFinta(voci: List<VoceDiRicerca> = emptyList()) : TabellaDiRicerca {
-    private val voci = voci.toMutableList()
-    private val imparate = mutableListOf<Triple<String, String, Parola>>()
+/** La tabella della ricerca in memoria. Voci e parole stanno a parte come in quella vera: passa le stesse prove (RicercaTest). */
+class RicercaFinta(iniziali: List<VoceDiRicerca> = emptyList()) : TabellaDiRicerca {
+    private data class Riga(val fonte: String, val chiave: String, val parola: Parola)
+
+    private val voci = linkedMapOf<Pair<String, String>, VoceDiRicerca>()
+    private val parole = linkedSetOf<Riga>()
+
+    init {
+        metti(iniziali)
+    }
 
     override suspend fun scrivi(fonte: String, voci: List<VoceDiRicerca>) {
         require(voci.all { it.fonte == fonte }) { "La fonte $fonte scrive voci di un'altra" }
-        this.voci.removeAll { it.fonte == fonte }
-        this.voci += voci
+        this.voci.keys.removeAll { it.first == fonte }
+        parole.removeAll { it.fonte == fonte && it.parola.origine == Origine.NOME }
+        metti(voci)
+    }
+
+    private fun metti(nuove: List<VoceDiRicerca>) = nuove.forEach { v ->
+        voci[v.fonte to v.chiave] = v
+        v.parole.forEach { parole += Riga(v.fonte, v.chiave, it) }
     }
 
     override suspend fun leggi(): List<VoceDiRicerca> =
-        voci.map { v -> v.copy(parole = (v.parole + imparate.filter { it.first == v.fonte && it.second == v.chiave }.map { it.third }).distinct()) }
+        voci.values.map { v -> v.copy(parole = parole.filter { it.fonte == v.fonte && it.chiave == v.chiave }.map { it.parola }) }
 
     override suspend fun impara(fonte: String, chiave: String, parola: Parola) {
         require(parola.origine != Origine.NOME) { "Le parole del nome le scrive la fonte" }
-        imparate += Triple(fonte, chiave, parola)
+        parole += Riga(fonte, chiave, parola)
     }
 
-    override suspend fun dimentica(fonte: String, chiave: String, testo: String) {
-        imparate.removeAll { it.first == fonte && it.second == chiave && it.third.testo == testo }
+    override suspend fun dimentica(fonte: String, chiave: String, testo: String, origine: Origine) {
+        require(origine != Origine.NOME) { "Le parole del nome le toglie la fonte" }
+        parole -= Riga(fonte, chiave, Parola(testo, origine))
     }
 }
 
