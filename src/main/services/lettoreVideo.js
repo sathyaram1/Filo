@@ -316,9 +316,9 @@ async function esce(a, { pezzo = null, formato = 'originale', modifiche = {}, in
   const base = senzaEstensione(nomeDi(a.url, a.percorso)).slice(0, 90);
   const titolo = intero ? `${base} (copia)` : `${base} ${T(pezzo.da).replace(/:/g, '.')}-${T(pezzo.a).replace(/:/g, '.')}`;
   let id = '';
-  const r = await require('./clipVideo').perLaChat({
+  const r = await Clip().perLaChat({
     url: a.percorso ? FD().indirizzoDi(a.percorso) : a.url, pezzi: pezzo ? [{ ...pezzo, titolo }] : [], intero, titolo, formato, modifiche,
-    webContents: a.wc, scope: scopeDi(a), suVoce: (v) => { id = v.id; },
+    webContents: a.wc, scope: scopeDi(a), suVoce: (v) => { id = v.id; a.inUscita = id; },
   });
   if (!r.executed) return { ok: false, annullato: !!(r.output && r.output.annullato), frase: (r.output && (r.output.frase || (r.output.errori || []).map((e) => e.frase).join(' '))) || 'Non sono riuscito a salvare il pezzo.' };
   if (id) segnaUscita(a, id);
