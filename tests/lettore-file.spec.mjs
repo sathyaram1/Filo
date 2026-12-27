@@ -3,6 +3,7 @@
 
 import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { davanti, menuDi } from './helpers/menuContestuale.mjs';
 import { writeFileSync, readFileSync, appendFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
