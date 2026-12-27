@@ -876,7 +876,6 @@ try {
   };
   const segui = (win) => {
     ascolta(win);
-    disegno.guarda(win);
     let doc = null;
     try { doc = win.document; } catch (_) {}
     if (!doc || seguiti.has(doc)) return;
