@@ -74,6 +74,10 @@
     return VUOTO;
   }
 
+  // Dopo una correzione il controllo stretto parte solo dove la verifica non è una sola: la regola è di SN_CONSEGNA.
+  const piuStretti = (classe, parte) => (classe && parte === 'verifica' && !global.SN_CONSEGNA.unaVerificaSola({ classe, parte })
+    ? ' più i controlli stretti' : '');
+
   /**
    * Costo al mese e durata di una fase con lo sforzo scelto ('' = la partenza): { testo, perche }, o null per una fase
    * senza stima. Si legge dove si decide (filo_design.txt § GESTIONE DEI MODELLI).
