@@ -12,29 +12,37 @@ internal data class Arrivo(val pronti: List<Allegato>, val file: List<Pair<Uri, 
 /** L'intento lo ha scritto un'altra app, e può contenere qualunque cosa: ciò che non si legge vale come se non ci fosse. */
 internal fun leggiArrivo(intento: Intent, archivi: ContentResolver): Arrivo {
     fun testo(nome: String) = runCatching { intento.getCharSequenceExtra(nome)?.toString() }.getOrNull()?.takeIf { it.isNotBlank() }
+    val scelto = intento.action == Intent.ACTION_PROCESS_TEXT
+    val scritto = testo(if (scelto) Intent.EXTRA_PROCESS_TEXT else Intent.EXTRA_TEXT)
     val file = runCatching {
         val uno = IntentCompat.getParcelableExtra(intento, Intent.EXTRA_STREAM, Uri::class.java)
         val molti = IntentCompat.getParcelableArrayListExtra(intento, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
-        // Qualche app li mette solo qui, dove Android tiene il permesso di leggerli.
-        val negliAppunti = intento.clipData?.let { c -> List(c.itemCount) { c.getItemAt(it).uri } }.orEmpty()
+        // Qualche app li mette solo negli appunti dell'intento. Accanto a un testo lì c'è la miniatura per il menu «Condividi».
+        val negliAppunti = intento.clipData?.takeIf { scritto == null }?.let { c -> List(c.itemCount) { c.getItemAt(it).uri } }.orEmpty()
         (listOfNotNull(uno) + molti).ifEmpty { negliAppunti.filterNotNull().filter { it.scheme == "content" } }.distinct()
     }.getOrDefault(emptyList())
-    val scritto = testo(if (intento.action == Intent.ACTION_PROCESS_TEXT) Intent.EXTRA_PROCESS_TEXT else Intent.EXTRA_TEXT)
-    val titolo = testo(Intent.EXTRA_SUBJECT) ?: testo(Intent.EXTRA_TITLE)
+    val titolo = (testo(Intent.EXTRA_SUBJECT) ?: testo(Intent.EXTRA_TITLE)).takeUnless { scelto }
+    // Una nota può essere il solo titolo.
+    val soloTitolo = titolo.takeIf { file.isEmpty() && intento.type.orEmpty().startsWith("text/") }
     // Di un gruppo misto l'intento dice «*/*»: il tipo di ognuno lo sa chi lo dà.
     val detto = intento.type?.takeIf { '*' !in it }
     return Arrivo(
-        listOfNotNull(scritto?.let { testoOLink(it, titolo.takeIf { intento.action != Intent.ACTION_PROCESS_TEXT }) }),
+        listOfNotNull(scritto?.let { testoOLink(it, titolo) } ?: soloTitolo?.let { testoOLink(it) }),
         file.map { uri -> uri to (runCatching { archivi.getType(uri) }.getOrNull() ?: detto) },
     )
 }
 
-/** Una pagina si condivide come un testo che è il suo indirizzo, a volte dopo il titolo. */
+/** Una pagina si condivide come un testo che è il suo indirizzo, a volte dopo il titolo. Di una nota il titolo è la prima riga. */
 internal fun testoOLink(testo: String, titolo: String? = null): Allegato {
-    val trovato = LINK.matchEntire(testo.trim()) ?: return Allegato.Testo(testo)
-    val davanti = trovato.groupValues[1].trim().trim('"', '«', '»', ':', '-', '–', '|').trim()
-    return Allegato.Link(trovato.groupValues[2], davanti.ifEmpty { titolo?.trim() }?.replace(Regex("\\s+"), " "))
+    val suo = titolo?.trim()?.replace(SPAZI, " ").orEmpty()
+    val trovato = LINK.matchEntire(testo.trim())
+        ?: return Allegato.Testo(if (suo.isEmpty() || testo.trim().replace(SPAZI, " ").startsWith(suo)) testo else "$suo\n$testo")
+    val davanti = trovato.groupValues[1].trim().trim('"', '«', '»', ':', '-', '–', '|').trim().replace(SPAZI, " ")
+    val tutto = if (suo in davanti) davanti else if (davanti in suo) suo else "$suo · $davanti"
+    return Allegato.Link(trovato.groupValues[2], tutto.ifEmpty { null })
 }
+
+private val SPAZI = Regex("\\s+")
 
 private val LINK = Regex("(.{0,200}?)(?<!\\S)(https?://\\S+)", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
 
