@@ -98,7 +98,7 @@ internal object Lettore {
         val l = minOf(lato, luce.larga)
         val a = minOf(lato, luce.alta)
         fun passi(tutto: Int, parte: Int) = if (tutto == parte) listOf(0) else listOf(0, (tutto - parte) / 2, tutto - parte)
-        return passi(luce.alta, a).flatMap { y -> passi(luce.larga, l).map { x -> Triple(luce.pezzo(x, y, l, a), x, y) } }
+        return passi(luce.alta, a).asSequence().flatMap { y -> passi(luce.larga, l).asSequence().map { x -> Triple(luce.pezzo(x, y, l, a), x, y) } }
     }
 
     private fun sorgente(l: Luce) = PlanarYUVLuminanceSource(l.punti, l.larga, l.alta, 0, 0, l.larga, l.alta, false)
