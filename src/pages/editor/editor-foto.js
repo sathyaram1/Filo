@@ -207,18 +207,15 @@
       let s = sessioni.get(img);
       if (s && !s.chiusa()) s.riprendi();
       else {
-        // Incollata due volte, la stessa foto diventa due foto: ognuna coi suoi passi.
-        let id = img.dataset.foto || '';
-        const gemella = id && [...docEl.querySelectorAll('img[data-foto]')].some((x) => x !== img && x.dataset.foto === id);
-        const prima = tenute.get(id);
-        if (!prima || gemella) {
-          id = nuovoId();
-          tenute.set(id, prima ? { ...prima } : { originale: img.getAttribute('src') || '', storia: null });
-          img.dataset.foto = id;
+        separa(img);
+        let t = tenute.get(img.dataset.foto || '');
+        if (!t) {
+          t = { originale: img.getAttribute('src') || '', storia: null, resa: '' };
+          img.dataset.foto = nuovoId();
+          tenute.set(img.dataset.foto, t);
         }
-        const t = tenute.get(id);
         s = FR.sessione({
-          src: t.originale,
+          src: byteOriginali(t.originale),
           storia: t.storia,
           nome: img.getAttribute('alt') || (opts.nome ? opts.nome() : ''),
           avviso: opts.avviso,
