@@ -258,6 +258,7 @@ test('un no al pannello del riordino dice la domanda anche nella home, come la c
   assert.doesNotMatch(perModello, /PULISCI_TAB/);
   const src = sorgenteDelleAttivita();
   const corpo = src.slice(src.indexOf('function pannelloSenzaEsito('), src.indexOf('\n  }\n', src.indexOf('function pannelloSenzaEsito(')));
+  assert.match(corpo, /E\.domandaDi\(a\)/, 'il corpo che si guarda è quello del pannello');
   assert.doesNotMatch(corpo, /_confirm: null/, 'senza la domanda del popup la home non sa dire cosa chiedeva');
 });
 
