@@ -97,5 +97,10 @@ class NellaCasaTest {
         schermo.onNodeWithText(riga).performTouchInput { longClick() }
         schermo.onNodeWithText("Si riaccende anche dalla pagina di Filo.").assertIsDisplayed()
         schermo.onNodeWithText("Non dirmelo più").assertDoesNotExist()
+
+        // Riaccesi dalla pagina di Filo, non da «Rimetti»: la riga che diceva il contrario non resta davanti.
+        Qr.scrivi(servizi, Qr.INQUADRATI, true)
+        inquadra("https://biglietti.it")
+        aspetta("Apri biglietti.it")
     }
 }
