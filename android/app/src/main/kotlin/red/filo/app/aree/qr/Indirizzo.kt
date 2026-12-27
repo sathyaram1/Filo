@@ -22,7 +22,7 @@ internal class Indirizzo private constructor(val url: HttpUrl) {
     private val inCasa = url.host == "localhost" || url.host.endsWith(".local") || IN_CASA.containsMatchIn(url.host)
 
     /** Come si legge, lettere straniere comprese. */
-    val host: String = (if ("xn--" in url.host) runCatching { IDN.toUnicode(url.host) }.getOrDefault(url.host) else url.host).removePrefix("www.")
+    val host: String = (if ("xn--" in url.host) nelleSueLettere(url.host) else url.host).removePrefix("www.")
 
     /** La parte che qualcuno ha dovuto comprare: di «poste.it.verifica.com» è «verifica.com». */
     val dominio: String = if (soloNumeri) host else host.split('.').takeLast(comprato(url).split('.').size).joinToString(".")
