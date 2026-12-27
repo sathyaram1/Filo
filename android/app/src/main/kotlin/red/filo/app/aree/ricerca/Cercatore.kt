@@ -249,8 +249,8 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         val cercata = aVuoto?.takeIf { it.startsWith(contenuto.testo) } ?: contenuto.testo.also(::chiudiAVuoto)
         aVuoto = null
         if (giaServita) return
-        val trovate = if (contenuto.allegati.isEmpty()) tabella.pronto.value?.motore?.cerca(contenuto.testo)?.risultati.orEmpty() else emptyList()
-        aMeta.lascia(contenuto, lettere = trovate.any { it.legame <= Legame.DENTRO })
+        fun trovaUnNome() = tabella.pronto.value?.motore?.cerca(contenuto.testo)?.risultati.orEmpty().any { it.legame <= Legame.DENTRO }
+        aMeta.lascia(contenuto, lettere = contenuto.allegati.isEmpty() && (contenuto.testo.trim().none(Char::isWhitespace) || trovaUnNome()))
         // Svuotata la barra le righe si stavano già rifacendo, forse senza questa.
         rifai()
         if (cercata.isNotBlank()) segnaAbbandonata(cercata)
