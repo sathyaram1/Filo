@@ -12,7 +12,8 @@
   const el = (tag, classe, testo) => { const e = document.createElement(tag); if (classe) e.className = classe; if (testo != null) e.textContent = testo; return e; };
   const fermo = (e) => { e.setAttribute('contenteditable', 'false'); return e; };
 
-  function crea({ doc, host, suPagina }) {
+  // campiDi(P) → [{ da, a, … }] e toccato(P) → bool li dice chi conosce le modifiche; senza, il foglio si legge soltanto.
+  function crea({ doc, host, suPagina, campiDi = () => [], toccato = () => false }) {
     const diP = new WeakMap();
     const elDiP = new WeakMap();
     const pagine = [];
