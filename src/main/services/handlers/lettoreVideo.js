@@ -27,7 +27,7 @@ module.exports = function register(on, ctx) {
     const s = globalThis.SN_LETTORE_VIDEO;
     const modifiche = msg.modifiche;
     if (op === 'salva') return Lettore.salva(a, msg.stato);
-    if (op === 'prepara') return Lettore.prepara(a);
+    if (op === 'prepara') return Lettore.prepara(a, { senzaImmagini: msg.senzaImmagini === true });
     if (op === 'avanzamento') return Lettore.stato(a);
     if (op === 'esito') return Lettore.esito(sender.wc, msg);
     if (op === 'esce') {
