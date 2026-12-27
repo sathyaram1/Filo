@@ -168,15 +168,9 @@ async function esegui(win, azione) {
   // Il tasto l'ha visto il main: vale come il clic su un'icona del menu, per gli appunti e per le pagine di Filo.
   require('./services/permessiPagine').gestoSulloStrato(pagina);
   try { tabs.strato.segnaTasto(pagina, frame, punto); } catch (_) {}
-  // Gli appunti li legge il main, come per l'icona Incolla nello strato: il sito resta senza il permesso.
-  let appunti = {};
-  if (azione === 'paste') {
-    try { appunti = await require('./services/appuntiDaiSiti').leggiAppuntiDiSistema(); } catch (_) { appunti = {}; }
-    if (!vivo(pagina) || nodoDi(frame) == null) return;
-  }
   contatore += 1;
   const n = contatore;
-  attese.set(n, { wc: pagina, win, azione, timer: setTimeout(() => { attese.delete(n); nonQui(win, azione); }, RISPOSTA_MS) });
+  attese.set(n, { wc: pagina, nodo: nodoDi(frame), win, azione, timer: setTimeout(() => { attese.delete(n); nonQui(win, azione); }, RISPOSTA_MS) });
   const tipo = globalThis.SN_MSG.MSG.COMBINAZIONE_ESEGUI;
   try { frame.send('filo:broadcast', { type: tipo, azione, n, ...dove, ...appunti }); } catch (_) {}
 }
