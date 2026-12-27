@@ -217,10 +217,11 @@ async function prepara(a, { senzaImmagini = false } = {}) {
     c.scarica = false;
     c.percento = 0;
     if (!ffmpeg) { c.errore = 'programma'; return; }
-    const rapporto = await Clip.rapportoDi(ffmpeg, a.percorso);
-    c.durata = Clip.durataDa(rapporto);
+    const rapporto = await Clip().rapportoDi(ffmpeg, a.percorso);
+    c.durata = Clip().durataDa(rapporto);
+    c.soloAudio = Modifiche().soloAudio(rapporto);
     c.file = path.join(c.dir, 'crescente.mp4');
-    const e = await Clip.eseguiFfmpeg(ffmpeg, M.argomentiLavoro({ ingresso: a.percorso, uscita: c.file, rapporto }), {
+    const e = await Clip().eseguiFfmpeg(ffmpeg, Modifiche().argomentiLavoro({ ingresso: a.percorso, uscita: c.file, rapporto }), {
       fermato: () => c.ferma,
       avanza: (s) => { c.iniziata = s > 1; c.percento = c.durata ? Math.min(99, Math.floor((s / c.durata) * 100)) : 0; },
     });
