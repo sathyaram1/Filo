@@ -242,7 +242,7 @@
       const naturale = !o && !filtri.length;
       // Le righe vuote in fondo non sono righe da guardare.
       if (naturale) while (righe.length && !(f.righe[righe[righe.length - 1]] && (quanti(f.righe[righe[righe.length - 1]].v) || (f.righe[righe[righe.length - 1]].s || []).length))) righe.pop();
-      const viste = naturale ? 0 : righe.filter((r) => r < coda).length;
+      const viste = naturale ? 0 : righe.filter((r) => !totali.has(r)).length;
       const posto = new Map();
       colonne.forEach((c, j) => posto.set(c, j));
       x.vista = { righe, colonne, posto, primo, coda, naturale, stato, titoli };
