@@ -253,6 +253,7 @@ class Motore internal constructor(
     fun pausa(perche: String, cambia: String? = null) {
         if (!occupato.get() || frase != null || stato.value is Stato.Pausa) return
         val mio = turno.incrementAndGet()
+        ultima = null
         _stato.value = Stato.Pausa(perche, cambia)
         attesa?.complete(null)
         ambito.launch {
