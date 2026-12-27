@@ -23,7 +23,7 @@ class Riserva(private val contesto: Context, private val adesso: () -> Long = Sy
     fun ascolta() {
         val diPrima = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { filo, errore ->
-            runCatching { segna(adesso(), racconto(errore)) }
+            runCatching { siRompe(errore) }
             diPrima?.uncaughtException(filo, errore)
         }
     }
