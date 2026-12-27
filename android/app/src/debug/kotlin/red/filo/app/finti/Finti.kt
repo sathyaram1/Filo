@@ -39,7 +39,7 @@ import red.filo.app.comune.contratti.nomeBreve
 // quelle sul telefono e le immagini, e l'app che si installa non le ha.
 
 /** Dà [pezzi] uno alla volta, ogni [ogni] millisecondi. [richieste]: cosa gli è stato chiesto. */
-class ModelloFinto(var pezzi: List<Pezzo>, private val ogni: Long = 0) : Modello {
+class ModelloFinto(var pezzi: List<Pezzo>, private val ogni: Long = 0, override var limiti: LimitiDelModello = LimitiDelModello()) : Modello {
     val richieste = mutableListOf<Richiesta>()
 
     override fun chiedi(richiesta: Richiesta): Flow<Pezzo> = flow {
