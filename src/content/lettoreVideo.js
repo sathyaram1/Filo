@@ -814,7 +814,8 @@
     v.draggable = true;
     v.addEventListener('dragstart', (e) => {
       if (!e.isTrusted) return;
-      if (info.percorso) { e.preventDefault(); op('trascina').then(diNo); return; }
+      if (info.percorso) { e.preventDefault(); uscite.trascina(); return; }
+      uscite.avvisaOriginale('', uscite.fuori('nel collegamento', { giro: true }));
       const t = Math.floor(v.currentTime);
       const url = `${originale.replace(/#.*$/, '')}${t ? `#t=${t}` : ''}`;
       e.dataTransfer.effectAllowed = 'copyLink';
