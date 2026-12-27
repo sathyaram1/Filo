@@ -1,0 +1,178 @@
+// #3493 — il lettore dei file di testo e di codice: aprire e guardare non tocca il file, un cambio tocca solo il suo
+// pezzo, l'originale torna, e le password non arrivano al modello. Si asserisce sul file su disco e su ciò che è partito.
+
+import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { writeFileSync, readFileSync, appendFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const leggi = (p) => readFileSync(p, 'utf8');
+const scatta = (page, nome) => page.screenshot({ path: `tests/.shots/lettore-${nome}.png` }).catch(() => {});
+
+const PHP = `<?php\r
+/** Impostazioni del sito */\r
+define( 'DB_NAME', 'ceramiche_wp' );\r
+define( 'DB_PASSWORD', 'vecchiaPass!2024' );\r
+define( 'DB_HOST', 'localhost' );\r
+ini_set( 'upload_max_filesize', '8M' );\r
+`;
+const MD = '# Le misure\n\nLeggi **prima** [lo script](analisi.py).\n\n- [ ] scarica i dati\n- [x] leggi le istruzioni\n';
+const CSV = 'campione;peso;data\nA;12,5;2026-01-02\nB;9,1;2026-01-03\nC;;2026-01-04\nD;30,2;2026-01-05\n';
+const JSON_ = '{\n  "nome": "Filo",\n  "porta": 8080,\n  "opzioni": { "tema": "scuro" }\n}\n';
+const riga = (i) => `2026-12-26 02:${String(Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')} ${i === 40 ? 'ERROR copia fallita' : `INFO copiato ${i}`}\n`;
+const LOG = Array.from({ length: 300 }, (_, i) => riga(i)).join('');
+
+const viste = new Set();
+async function apri(app, file) {
+  await app.evaluate(async (_e, p) => {
+    const rq = process.mainModule.require;
+    const win = rq('electron').BrowserWindow.getAllWindows().find((w) => w._filoTabs);
+    await rq(rq('node:path').join(process.cwd(), 'src/main/services/fileCodice.js')).apriInSchede([p], win);
+  }, file);
+  const page = await aspettaFinestra(app, (w) => /codice\.html\?f=/.test(w.url()) && !viste.has(w), `la scheda di ${file} non è nata`);
+  viste.add(page);
+  await page.waitForFunction(() => window.__filoCodice && window.__filoCodice.vista());
+  await expect(page.locator('.sn-sidebar-casella .sn-sidebar-input textarea')).toBeVisible({ timeout: 10_000 });
+  return page;
+}
+const forma = (page) => page.evaluate(() => window.__filoCodice.mostrata());
+const bottoneForma = (page) => page.locator('#colonna [data-elemento="forma"]');
+
+test('ogni file si apre nella sua forma, e guardarlo, ordinarlo o battere un tasto per sbaglio non lo tocca', async ({ app }) => {
+  const dir = cartellaTemporanea('filo-lettore-');
+  const casi = [['config.php', PHP, 'testo'], ['LEGGIMI.md', MD, 'pagina'], ['misure.csv', CSV, 'tabella'], ['dati.json', JSON_, 'voci'], ['backup.log', LOG, 'log']];
+  for (const [nome, testo, attesa] of casi) {
+    const file = join(dir, nome);
+    writeFileSync(file, testo);
+    const t0 = Date.now();
+    const page = await apri(app, file);
+    console.log(`[misura] ${nome} aperto in ${Date.now() - t0} ms`);
+    expect(await forma(page), nome).toBe(attesa);
+    await page.keyboard.type('ciao');
+    await expect(page.locator('.sn-sidebar-casella .sn-sidebar-input textarea')).toHaveValue('ciao');
+    if (attesa === 'tabella') {
+      await page.locator('.lf-t-col', { hasText: 'peso' }).click();
+      await expect(page.locator('.lf-t-riga').first()).toContainText('9,1');
+    }
+    if (attesa !== 'testo') {
+      await bottoneForma(page).click();
+      await expect.poll(() => forma(page)).toBe('testo');
+      await bottoneForma(page).click();
+      await expect.poll(() => forma(page)).toBe(attesa);
+    }
+    await page.waitForTimeout(900);
+    expect(leggi(file), `${nome} è rimasto com'era`).toBe(testo);
+  }
+});
+
+test('un valore cambiato nella sua forma cambia solo quello nel file, e «Torna com\'era» rimette l\'originale', async ({ app }) => {
+  const dir = cartellaTemporanea('filo-lettore-');
+  const csv = join(dir, 'misure.csv');
+  writeFileSync(csv, CSV);
+  let page = await apri(app, csv);
+  await page.locator('.lf-t-riga', { hasText: '9,1' }).locator('.lf-t-cella').nth(1).dblclick();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.type('10;5');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => leggi(csv)).toBe(CSV.replace('9,1', '"10;5"'));
+  await page.locator('#colonna [data-elemento="cambi"]').click();
+  await expect(page.locator('#fianco')).toContainText('Il resto è identico');
+  await scatta(page, 'cambi');
+  await page.locator('#fianco').getByText('Torna com\'era').click();
+  await expect.poll(() => leggi(csv)).toBe(CSV);
+
+  const md = join(dir, 'LEGGIMI.md');
+  writeFileSync(md, MD);
+  page = await apri(app, md);
+  await page.locator('.lf-md input[type="checkbox"]').first().click();
+  await expect.poll(() => leggi(md)).toBe(MD.replace('- [ ]', '- [x]'));
+
+  const json = join(dir, 'dati.json');
+  writeFileSync(json, JSON_);
+  page = await apri(app, json);
+  await page.locator('.lf-v-riga', { hasText: 'porta' }).locator('.lf-v-valore').dblclick();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.type('9090');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => leggi(json)).toBe(JSON_.replace('8080', '9090'));
+});
+
+test('chiesto a Filo: la password nuova finisce nel file, né lei né la vecchia arrivano al modello, il resto è identico', async ({ app }) => {
+  const file = join(cartellaTemporanea('filo-lettore-'), 'config.php');
+  writeFileSync(file, PHP);
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false, apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.HELP]: 'deepseek-flash' }, modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    globalThis.__visti = [];
+    const finto = async ({ attempts, messages }) => {
+      globalThis.__visti.push(JSON.stringify(messages));
+      return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, text: JSON.stringify({
+        text: 'Fatto.', status: 'done',
+        formatta: [
+          { op: 'sostituisci', cerca: '\'DB_PASSWORD\', \'[dato riservato]\'', con: '\'DB_PASSWORD\', \'[dato riservato]\'' },
+          { op: 'sostituisci', cerca: '\'8M\'', con: '\'64M\'' },
+        ],
+      }) };
+    };
+    globalThis.SN_PROVIDERS.completeWithFallback = finto;
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = finto;
+  });
+  const page = await apri(app, file);
+  await expect(page.locator('.cd-colori')).not.toContainText('vecchiaPass');
+  const campo = page.locator('.sn-sidebar-casella .sn-sidebar-input textarea');
+  await campo.fill('cambia la password del database in Nuov4Chiave!88 e porta il limite di caricamento a 64 MB');
+  await campo.press('Enter');
+  const atteso = PHP.replace('vecchiaPass!2024', 'Nuov4Chiave!88').replace('8M', '64M');
+  await expect.poll(() => leggi(file), { timeout: 10_000 }).toBe(atteso);
+  const partito = (await app.evaluate(() => globalThis.__visti)).join('\n');
+  expect(partito).toContain('upload_max_filesize');
+  expect(partito).not.toContain('vecchiaPass');
+  expect(partito).not.toContain('Nuov4Chiave');
+  await scatta(page, 'password');
+  await page.locator('.ed-toast .ed-toast-action').first().click();
+  await expect.poll(() => leggi(file)).toBe(PHP);
+});
+
+test('un apice tolto per sbaglio: la proposta lo rimette, e Ctrl+Z toglie la proposta', async ({ app }) => {
+  const file = join(cartellaTemporanea('filo-lettore-'), 'config.php');
+  writeFileSync(file, PHP);
+  const page = await apri(app, file);
+  await page.evaluate(() => { const v = window.__filoCodice.vista(); const i = v.valore().indexOf('\'localhost\''); v.seleziona(i + 10, i + 11); v.textarea.focus(); });
+  await page.keyboard.press('Backspace');
+  const rotto = PHP.replace('\'localhost\'', '\'localhost');
+  await expect.poll(() => leggi(file)).toBe(rotto);
+  const proposta = page.locator('.cd-proposta');
+  await expect(proposta).toHaveText('Rimetti l\'apice alla riga 5', { timeout: 5000 });
+  await scatta(page, 'guasto');
+  await proposta.click();
+  await expect.poll(() => leggi(file)).toBe(PHP);
+  await expect(proposta).toHaveCount(0);
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => leggi(file)).toBe(rotto);
+});
+
+test('un log parte dal fondo e segue ciò che un altro programma ci scrive, senza scriverci sopra', async ({ app }) => {
+  const file = join(cartellaTemporanea('filo-lettore-'), 'backup.log');
+  writeFileSync(file, LOG);
+  const page = await apri(app, file);
+  const inFondo = () => page.evaluate(() => window.__filoCodice.vista().inFondo());
+  await expect.poll(inFondo).toBe(true);
+  appendFileSync(file, riga(300));
+  await expect(page.locator('.cd-colori')).toContainText('copiato 300', { timeout: 8000 });
+  await expect.poll(inFondo).toBe(true);
+  await page.locator('.cd-cosa').getByText('1 errore').click();
+  await expect(page.locator('.cd-colori')).toContainText('ERROR copia fallita');
+  await expect(page.locator('#inFondo')).toBeHidden();
+  appendFileSync(file, riga(301));
+  // Chi è risalito a leggere resta dov'è, e un tasto lo riporta in fondo.
+  await expect(page.locator('#inFondo')).toBeVisible({ timeout: 8000 });
+  await expect(page.locator('.cd-colori')).toContainText('ERROR copia fallita');
+  await scatta(page, 'log-risalito');
+  await page.locator('#inFondo').click();
+  await expect(page.locator('.cd-colori')).toContainText('copiato 301');
+  await page.keyboard.type('x');
+  expect(leggi(file)).toBe(LOG + riga(300) + riga(301));
+});
