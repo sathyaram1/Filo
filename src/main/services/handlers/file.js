@@ -118,7 +118,7 @@ module.exports = function register(on, ctx) {
     if (chiesto) { try { require('../accaduti').fileAperto({ percorso: chiesto }, r, dallaRisposta(msg)); } catch (_) {} }
     return r;
   }));
-  async function apriDalBottone(p, win) {
+  async function apriDalBottone(p, win, colProgramma) {
     if (!p) return senza(p);
     // Il tipo si guarda sul nome, prima di chiedere niente al disco. Un foglio con le macro (.xlsm) si apre nel lettore,
     // che non le fa partire; fuori di lì no, perché il percorso può averlo scritto un modello.
