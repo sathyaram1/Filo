@@ -618,6 +618,12 @@ export function verifierReplyText(reply, id = '<id>', proveDelGiro = null) {
 export function fixedReplyText(id, reply, conDomanda = false, proveDelGiro = null) {
   const fermato = reply && reply.outcome === 'stop';
   if (fermato) return `stato ${id}: lavoro FERMATO, in attesa dell'owner (la domanda è consegnata). Rilascia il biglietto.`;
+  // Lavoro visibile o nascosto (#4245): la verifica era una sola, e lo decide il server sulla classe ricalcolata.
+  if (reply && reply.controlloUnico) {
+    const domanda = reply.outcome === 'provvisoria' ? ` La domanda ${reply.domanda || ''} non ferma il lavoro: vale la consigliata finché l'owner non risponde.`
+      : conDomanda ? ' ATTENZIONE: la consegna portava una domanda ma il server non ha fermato il lavoro; la domanda è consegnata lo stesso.' : '';
+    return [`stato ${id}: consegnato, va al controllo di sicurezza senza un'altra verifica.${domanda}`, testoProveUscite(proveDelGiro)].filter(Boolean).join('\n');
+  }
   // «blocca»: false (#1577): la domanda è aperta e la correzione va in verifica con la consigliata.
   if (reply && reply.outcome === 'provvisoria') return `stato ${id}: consegnato, torna in coda per la verifica. La domanda ${reply.domanda || ''} non ferma il lavoro: vale la consigliata finché l'owner non risponde.`;
   // Un server che non ferma su una domanda che blocca rimette in coda: dirlo, o chi ha chiesto crede di essersi fermato.
