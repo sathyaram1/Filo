@@ -3,6 +3,8 @@ package red.filo.app.aree.chiedi
 import android.Manifest
 import android.accessibilityservice.AccessibilityService
 import android.app.NotificationManager
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.ParcelFileDescriptor.AutoCloseInputStream
 import androidx.test.ext.junit.runners.AndroidJUnit4
