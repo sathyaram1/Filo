@@ -28,9 +28,10 @@ import red.filo.app.aree.filo.IlFilo
 import red.filo.app.aree.ricerca.Ricerca
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Evento
+import red.filo.app.comune.senzaAvvio
 
 class ConFiloERicerca : FiloApp() {
-    override val elenco = listOf(Casa, Ricerca, IlFilo)
+    override val elenco = listOf(Casa.senzaAvvio(), Ricerca, IlFilo)
 }
 
 /** La ricerca vera e il filo vero nella stessa finestra: dalla barra a un punto del passato, e ritorno. */

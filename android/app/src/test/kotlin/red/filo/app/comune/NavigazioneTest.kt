@@ -61,4 +61,13 @@ class NavigazioneTest {
         assertEquals(Bozza.Contenuto("Riassumi", listOf(link)), bozza.prendi())
         assertEquals(Bozza.Contenuto(), bozza.prendi())
     }
+
+    @Test
+    fun `usciti prima che la tastiera si apra, la volta dopo Filo si apre sulla casa e non a scrivere`() {
+        val bozza = Bozza()
+        bozza.allega(Allegato.Link("https://esempio.it"))
+        assertEquals(true, bozza.vuoleLaTastiera.value)
+        bozza.mettiDaParte()
+        assertEquals(false, bozza.vuoleLaTastiera.value)
+    }
 }

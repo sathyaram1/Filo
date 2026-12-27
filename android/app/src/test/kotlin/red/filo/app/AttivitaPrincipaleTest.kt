@@ -28,6 +28,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import red.filo.app.aree.casa.Casa
 import red.filo.app.aree.ricerca.Ricerca
 import red.filo.app.comune.Area
@@ -46,6 +47,7 @@ import red.filo.app.finti.ServiziFinti
 
 /** L'app com'è, con le aree vere: qui si prova solo ciò che resta vero qualunque area si riempia. */
 @RunWith(AndroidJUnit4::class)
+@Config(application = FiloApp::class)
 class AttivitaPrincipaleTest {
     @get:Rule
     val schermo = createAndroidComposeRule<AttivitaPrincipale>()
