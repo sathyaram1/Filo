@@ -106,7 +106,38 @@ internal class Anthropic(private val indirizzo: HttpUrl = VERO, http: OkHttpClie
 
     internal companion object {
         val VERO = "https://api.anthropic.com/".toHttpUrl()
-        private val JSON = "application/json".toMediaType()
+    }
+}
+
+/** Un file dentro una richiesta: sta al posto dei suoi byte, che si leggono solo mentre partono. */
+internal class InBase64(val file: File) {
+    private val segno = UUID.randomUUID().toString()
+    override fun toString() = segno
+}
+
+/** Un PDF da novanta milioni di byte, tenuto tutto in memoria per comporre la richiesta, chiuderebbe l'app. */
+private class Corpo(corpo: JSONObject) : RequestBody() {
+    private val testo = corpo.toString()
+    private val file = dentro(corpo).map { testo.indexOf(it.toString()) to it }.sortedBy { it.first }
+
+    override fun contentType() = "application/json".toMediaType()
+    override fun contentLength() = testo.utf8Size() + file.sumOf { (_, f) -> (f.file.length() + 2) / 3 * 4 - f.toString().length }
+
+    override fun writeTo(sink: BufferedSink) {
+        var fin = 0
+        for ((posto, quello) in file) {
+            sink.writeUtf8(testo, fin, posto)
+            Base64OutputStream(sink.outputStream(), Base64.NO_WRAP or Base64.NO_CLOSE).use { a -> quello.file.inputStream().use { it.copyTo(a) } }
+            fin = posto + quello.toString().length
+        }
+        sink.writeUtf8(testo, fin, testo.length)
+    }
+
+    private fun dentro(cosa: Any?): List<InBase64> = when (cosa) {
+        is InBase64 -> listOf(cosa)
+        is JSONObject -> cosa.keys().asSequence().toList().flatMap { dentro(cosa.opt(it)) }
+        is JSONArray -> (0 until cosa.length()).flatMap { dentro(cosa.opt(it)) }
+        else -> emptyList()
     }
 }
 
