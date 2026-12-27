@@ -416,7 +416,9 @@
         mettiPezzo({ da, a: Math.max(da + 0.5, Math.min(durata() || t + PEZZO_INTORNO_S, s.pezzo ? Math.max(s.pezzo.da, t) : t + PEZZO_INTORNO_S)) });
       }
       v.pause();
-      pannello = global.SN_LETTORE_PANNELLI.pezzo({
+      if (mini) mini.chiudi();
+      colonna.apri(false);
+      pannello =global.SN_LETTORE_PANNELLI.pezzo({
         istante: async (t) => { const f = foto(); const c = f && await f.istante(Math.max(0, t)); return c ? Foto.conModifiche(c, modifiche()) : null; },
         cambia: (p) => {
           const d = durata();
