@@ -69,7 +69,7 @@ test('le bloccate chiuse si dicono con una frase sola, uguale in conferma, diari
   // La risposta al modello vive nel main: la prende dallo stesso modulo, e nessuno dei tre ne tiene una copia.
   const modello = readFileSync(new URL('../../src/main/services/osservazioniPerModello.js', import.meta.url), 'utf8');
   assert.match(modello, /restanoAperte\.js'\)\.bloccateChiuse\(o\)/);
-  for (const f of ['../../src/shared/actionLevels.js', '../../src/shared/righeAttivita.js', '../../src/main/services/osservazioniPerModello.js']) {
+  for (const f of [...fileDeiLivelli().map((n) => `../../src/shared/${n}`), '../../src/shared/righeAttivita.js', '../../src/main/services/osservazioniPerModello.js']) {
     assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), 'utf8'), /erano bloccate`|una era bloccata'|era bloccata\)'/, f);
   }
 });
