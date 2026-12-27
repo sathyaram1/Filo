@@ -38,7 +38,9 @@ Le prove comuni (`app/src/test/.../comune/`) girano con un'app senza aree: riemp
 non le cambia mai, e se ne tocchi una stai rompendo un contratto. Le prove della tua area
 stanno in `app/src/test/.../aree/<area>/`. Per provare una schermata dentro la finestra
 vera si scrive un'app con le aree che servono e la si nomina in
-`@Config(application = …)`: l'esempio è `ConAree` in `FinestraTest`.
+`@Config(application = …)`: l'esempio è `ConAree` in `FinestraTest`. Senza, partono le
+aree vere e scrivono nelle stesse preferenze della prova: chi prova uno stato salvato
+nomina `SenzaAree`.
 
 ## I contratti
 
