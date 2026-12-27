@@ -77,6 +77,10 @@ class CopiaTest {
         runBlocking { lavori.cancellaTutto() }
         Cancellazione.completa(contesto)
         assertEquals("si è cancellato tutto", emptyList<String>(), Cancellazione.esito!!.errori)
+        val restano = contesto.dataDir.walkTopDown().filter { it.isFile }.map { it.name }.toList()
+        assertEquals(emptyList<String>(), restano)
+        // Sul telefono il processo riparte; qui è lo stesso, e Android si ricorda i file già letti.
+        listOf("impostazioni", "copia_dei_dati").forEach(contesto::deleteSharedPreferences)
         cartella.mkdirs()
         salvata?.let(copia::writeBytes)
         nuovo()
