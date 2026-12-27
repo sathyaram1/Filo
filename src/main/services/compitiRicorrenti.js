@@ -67,13 +67,21 @@ const no = (error) => ({ ok: false, error });
 const NON_C_E = 'questo compito non c\'è più';
 const chiusoInIncognito = () => (Disco.inIncognito() ? no('in incognito i compiti ricorrenti non si toccano') : null);
 
+// Come verrebbe un compito nuovo, o quello che c'è (`base`) coi campi cambiati. → { compito } o { errore, id? }. Lo chiede anche
+// la chat prima di domandare un sì all'utente: ciò che qui non passa non si propone.
+async function proposta(campi, base = null) {
+  // Del cerca bonus si sceglie ogni quanto; dove e cosa cerca lo dicono le sue regole.
+  const { compito, errore } = C().compitoDa(base && base.tipo === C().BONUS ? { cadenza: campi.cadenza } : campi, base);
+  if (errore) return { errore };
+  const gemello = (await tutti()).find((c) => !c.tolto && !(base && c.id === base.id) && c.titolo.toLowerCase() === compito.titolo.toLowerCase());
+  return gemello ? { errore: `c'è già un compito «${gemello.titolo}»: si può modificare`, id: gemello.id } : { compito };
+}
+
 async function crea(proposto) {
   const fermo = chiusoInIncognito();
   if (fermo) return fermo;
-  const { compito, errore } = C().compitoDa(proposto);
-  if (errore) return no(errore);
-  const gemello = (await tutti()).find((c) => !c.tolto && c.titolo.toLowerCase() === compito.titolo.toLowerCase());
-  if (gemello) return { ...no(`c'è già un compito «${gemello.titolo}»: si può modificare`), id: gemello.id };
+  const { compito, errore, id: gemello } = await proposta(proposto);
+  if (errore) return { ...no(errore), ...(gemello ? { id: gemello } : {}) };
   const nuovo = { id: id('c'), tipo: 'utente', ...compito, creato: new Date(_dip.adesso()).toISOString(), stato: 'attivo', risultati: [] };
   await cambia((l) => [...l, nuovo]);
   conta({ cosa: 'acceso', tipo: 'utente' });
