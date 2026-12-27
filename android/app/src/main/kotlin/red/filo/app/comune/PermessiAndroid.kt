@@ -123,14 +123,6 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
         else -> null
     }
 
-    private val Permesso.componente
-        get() = when (this) {
-            Permesso.CASA -> Componente.CASA
-            Permesso.NOTIFICHE -> Componente.ASCOLTO
-            Permesso.ASSISTENTE -> Componente.ASSISTENTE
-            else -> null
-        }
-
     private fun dato(permesso: Permesso): Boolean {
         permesso.diAndroid()?.let { return ContextCompat.checkSelfPermission(contesto, it) == PackageManager.PERMISSION_GRANTED }
         return when (permesso) {
