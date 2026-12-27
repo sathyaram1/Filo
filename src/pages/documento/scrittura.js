@@ -405,10 +405,28 @@
     host.addEventListener('compositionend', () => { compone = false; const s = getSelection(); allinea(s.anchorNode && foglio.pDi(s.anchorNode)); });
     host.addEventListener('input', () => { if (compone) return; const s = getSelection(); allinea(s.anchorNode && foglio.pDi(s.anchorNode)); });
 
+    const letto = () => { const s = getSelection(); return s.rangeCount ? vicino(s.anchorNode, SOLO_LETTI) : null; };
+    host.addEventListener('paste', () => { const q = letto(); if (q && su.soloLetto) su.soloLetto(q); });
+
+    // «Seleziona tutto», dalla scorciatoia o dal menu, il browser lo annuncia sul foglio intero: da solo prenderebbe anche
+    // le testate, dove il cursore non può stare, e non selezionerebbe niente.
+    let premuto = false;
+    addEventListener('mousedown', () => { premuto = true; }, true);
+    for (const n of ['mouseup', 'dragend', 'blur']) addEventListener(n, () => { premuto = false; }, true);
+    document.addEventListener('selectstart', (e) => {
+      if (premuto || ![host, document.body, document.documentElement, document].includes(e.target) || document.querySelector('.dc-velo')) return;
+      if (document.activeElement && document.activeElement.closest('.sn-sidebar')) return;
+      e.preventDefault();
+      tutto();
+    });
+
     host.addEventListener('keydown', (e) => {
       if (e.isComposing) return;
       const ctrl = e.ctrlKey || e.metaKey;
       const k = e.key.toLowerCase();
+      const scrive = ctrl ? !e.altKey && ['b', 'i', 'u'].includes(k) : !e.altKey && (e.key.length === 1 || ['Backspace', 'Delete', 'Enter'].includes(e.key));
+      const fermo = scrive && letto();
+      if (fermo) { e.preventDefault(); if (su.soloLetto) su.soloLetto(fermo); return; }
       if (ctrl && !e.altKey && ['b', 'i', 'u'].includes(k)) { e.preventDefault(); formato(k); return; }
       if (e.key === 'Tab' && !ctrl && !e.altKey) {
         e.preventDefault();
