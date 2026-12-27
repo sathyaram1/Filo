@@ -515,6 +515,8 @@ async function spesa() {
 async function conTavily() {
   try { return !!(await require('./impostazioniEffettive').getEffectiveSettings()).apiKeys?.tavily; } catch (_) { return false; }
 }
+// I compiti li fa partire la riflessione: spenta, partono solo a mano, e chi li racconta non promette altro.
+const acceso = async () => R().normalizza((await Storage().getSettings()).riflessione).acceso;
 async function perPagina() {
   const s = await spesa();
   const daSolo = await acceso();
