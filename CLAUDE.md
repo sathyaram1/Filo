@@ -101,7 +101,7 @@ che tocca sicurezza, dati o soldi suoi; asserisce il **successo dal punto di vis
 rossa**. Le altre si tolgono alla consegna. Da leggere prima:
 `patterns/una-prova-resta-solo-se-ferma-un-guasto-che-conta.md`.
 
-Se la verifica non è possibile, dichiaralo. Regole delle prove e degli strumenti: `docs/sviluppo.md` § Regole. Le prove di
+Se non puoi verificare, dichiaralo. Regole delle prove e degli strumenti: `docs/sviluppo.md` § Regole. Le prove di
 un giro escono prima della fusione: `patterns/le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md`.
 
 ## Consegna: i testi per un umano
