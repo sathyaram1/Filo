@@ -78,7 +78,7 @@ fun CasaMentreSiScrive() = InCasa(Quattro) {
 @Composable
 fun CasaTutteLeApp() {
     val elenco = remember { inOrdine(Quattro + Lunghi + ('A'..'Z').map { appFinta("$it, app inventata") } + appFinta("Posta", lavoro = true) + appFinta("3 per te")) }
-    val bozza = remember { red.filo.app.comune.Bozza() }
+    val bozza = remember { Bozza() }
     AmbienteFilo(bozza) {
         Column(Modifier.fillMaxSize().background(Tema.sfondo)) {
             Box(Modifier.weight(1f)) { TutteLeApp(elenco, rememberLazyListState(), { app, _ -> red.filo.app.comune.contratti.Menu(app.nome) }, { emptyList() }) {} }
