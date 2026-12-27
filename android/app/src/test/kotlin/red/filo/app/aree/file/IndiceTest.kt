@@ -75,7 +75,10 @@ class IndiceTest {
 
     @Test
     fun `l'accento, l'euro e gli a capo di un PDF si leggono come sono scritti`() {
-        for (mappa in listOf(false, true)) assertEquals("Perché la città è cara: 84 (euro)", primeRighe("a.pdf", "application/pdf", FileDiProva.pdf("Perché la città\nè cara: 84 (euro)", mappa).inputStream()))
+        val testo = "Perché la città\nè cara: 84 (euro)"
+        for (pdf in listOf(FileDiProva.pdf(testo), FileDiProva.pdf(testo, conMappa = true), FileDiProva.pdf(testo, inLettere = true))) {
+            assertEquals("Perché la città è cara: 84 (euro)", primeRighe("a.pdf", "application/pdf", pdf.inputStream()))
+        }
         assertNull(primeRighe("a.pdf", "application/pdf", FileDiProva.pdf("Segreto", altroInFondo = "/Encrypt 5 0 R").inputStream()))
     }
 
