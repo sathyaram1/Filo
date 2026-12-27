@@ -372,7 +372,8 @@
   function nomeCopia(nome, tipo, s) {
     const base = String(nome || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\.[a-z0-9]{1,5}$/i, '').trim().slice(0, 120) || 'foto';
     const est = (FORMATI.find((f) => f.id === tipo) || FORMATI[1]).est;
-    return `${base} – ${s && normalizza(s).coperture.length ? 'coperta' : 'modificata'}.${est}`;
+    // Un trattino semplice: la lineetta la rifiutano certi siti, e un sistema senza UTF-8 butta via tutto il nome.
+    return `${base} - ${s && normalizza(s).coperture.length ? 'coperta' : 'modificata'}.${est}`;
   }
   // Una foto JPEG o WebP resta com'è (una PNG sarebbe molte volte più pesante); il resto esce PNG, che tiene la trasparenza.
   function tipoUscita(tipo, s) {
