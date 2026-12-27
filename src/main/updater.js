@@ -1166,7 +1166,7 @@ function togliCarte(via, { tipi = [TIPO_DISPONIBILE] } = {}) {
     let tolte = 0;
     for (const n of await FiloMem.listNotifications()) {
       if (!tipi.includes(n.action?.tipo) || !via(n)) continue;
-      await FiloMem.dismissNotification(n.id, { acted });
+      await FiloMem.dismissNotification(n.id, { acted: true });
       tolte += 1;
     }
     if (tolte) stato.annuncia();
