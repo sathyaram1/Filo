@@ -297,6 +297,109 @@ test('«Riavvia e aggiorna» su una ritirata o senza rete resta aperto e dice pe
   assert.deepEqual([registro.lanciati, registro.chiusure], [[], 0]);
 });
 
+// ── Le carte dopo un ritiro: quella tolta da Filo torna, quella chiusa dall'utente no ──
+
+const cambia = async (u, mondo, m) => { Object.assign(mondo, m); await u.giro(); await calma(); };
+
+test('da solo spento: ritirata l\'ultima, torna la carta «Installa» di quella buona; rimessa, torna la sua', async () => {
+  const { u, mondo } = await avvia({ automatici: false, ultima: '0.3.11' });
+  const proposte = () => vive('aggiornamento-disponibile');
+  assert.deepEqual(proposte(), ['0.3.11']);
+  await cambia(u, mondo, { ultima: '0.3.12' });
+  assert.deepEqual(proposte(), ['0.3.12']);
+  await cambia(u, mondo, { ritirate: ['0.3.12'] });
+  assert.deepEqual(proposte(), ['0.3.11'], 'la buona è rimasta senza carta');
+  await cambia(u, mondo, { ritirate: [] });
+  assert.deepEqual(proposte(), ['0.3.12'], 'la rimessa è rimasta senza carta');
+
+  // Chiusa dall'utente, non torna nemmeno dopo un ritiro e un ripensamento.
+  await globalThis.SN_FILO_MEMORY.dismissNotification(carte.find((n) => !n.dismissed).id);
+  await cambia(u, mondo, { ritirate: ['0.3.12', '0.3.11'] });
+  await cambia(u, mondo, { ritirate: [] });
+  assert.deepEqual(proposte(), []);
+});
+
+test('la carta «Riavvia e aggiorna» torna con la versione rimessa, e chiusa dall\'utente non diventa «Installa»', async () => {
+  const { u, mondo } = await avvia();
+  await cambia(u, mondo, { ritirate: ['0.3.12', '0.3.11'] });
+  assert.deepEqual(vive(), []);
+  await cambia(u, mondo, { ritirate: [] });
+  assert.deepEqual(vive('aggiornamento-pronto'), ['0.3.12']);
+
+  const b = await avvia({ automatici: false });
+  await U.installaAggiornamento();
+  await calma();
+  assert.deepEqual(vive(), ['0.3.12']);
+  await globalThis.SN_FILO_MEMORY.dismissNotification(carte.find((n) => !n.dismissed).id);
+  await U.avvisaVersioneNuova('0.3.12');
+  assert.deepEqual(vive(), []);
+  assert.deepEqual(b.u.scaricate, ['0.3.12']);
+});
+
+test('Mac: la versione rimessa ha di nuovo l\'avviso per scaricarla, anche nella stessa sessione', async () => {
+  memoriaFinta();
+  let ritirate = [];
+  const { finto } = U.perProva({ piattaforma: 'darwin', versione: IN_USO, avvisoVero: false, ritirate: async () => ritirate });
+  const offre = async () => {
+    finto.emit('update-available', { version: '0.3.12', tag: 'v0.3.12', files: [{ url: 'Filo.zip', sha512: 'x' }] });
+    await calma();
+    finto.emit('error', new Error('firma rifiutata'));
+    await calma();
+  };
+  await offre();
+  assert.deepEqual(vive('aggiornamento-mac'), ['0.3.12']);
+  // Con l'avviso già lì, «Installa» sulla stessa versione sarebbe una seconda carta che non può funzionare.
+  await U.avvisaVersioneNuova('0.3.12');
+  assert.deepEqual(vive(), ['0.3.12']);
+  ritirate = ['0.3.12'];
+  await U.aggiornaRitirate();
+  assert.deepEqual(vive(), []);
+  ritirate = [];
+  await U.aggiornaRitirate();
+  let scaricamenti = 0;
+  finto.downloadUpdate = async () => { scaricamenti += 1; };
+  await offre();
+  assert.equal(scaricamenti, 1, 'la sessione la crede ancora ferma');
+  assert.deepEqual(vive('aggiornamento-mac'), ['0.3.12']);
+});
+
+test('ritirata una versione chiesta con «Installa»: la richiesta se ne va intera, e la sostituta aspetta il suo «Installa»', perOgniSistema(async (s) => {
+  const { u, mondo, registro } = await avvia({ ...s, automatici: false });
+  await U.installaAggiornamento();
+  await calma();
+  assert.deepEqual(u.scaricate, ['0.3.12']);
+  await cambia(u, mondo, { ritirate: ['0.3.12'] });
+  assert.deepEqual(u.scaricate, ['0.3.12'], 'la sostituta si scarica senza che l\'utente l\'abbia chiesta');
+  assert.deepEqual(vive(), ['0.3.11']);
+  assert.deepEqual(vive('aggiornamento-disponibile'), ['0.3.11']);
+  const [carta] = U.conStatoAggiornamento(carte.filter((n) => !n.dismissed));
+  assert.equal(carta.aggiornamento, undefined, 'la carta promette un\'installazione che nessuno ha chiesto');
+  await u.chiudi();
+  assert.deepEqual([u.installate, registro.lanciati], [[], []]);
+
+  // Il suo «Installa» fa tutto il giro.
+  await U.installaAggiornamento();
+  await calma();
+  assert.deepEqual(u.scaricate, ['0.3.12', '0.3.11']);
+  assert.match(carte.find((n) => !n.dismissed).text, /installa/i);
+  if (s.piattaforma === 'linux' || s.modo) { await u.chiudi(); assert.deepEqual(u.installate, ['0.3.11']); }
+}));
+
+test('«Installa» premuto mentre il controllo scopre il ritiro vale per la versione che trova', async () => {
+  const { u, mondo } = await avvia({ piattaforma: 'linux', automatici: false });
+  await U.installaAggiornamento();
+  await calma();
+  mondo.ritirate = ['0.3.12'];
+  await U.aggiornaRitirate();
+  // La richiesta di prima si riscrive com'era rimasta su disco: la toglie il controllo che parte da «Installa».
+  assert.deepEqual(vive(), []);
+  const r = await U.installaAggiornamento();
+  await calma();
+  assert.equal(r.versione, '0.3.11');
+  await u.chiudi();
+  assert.deepEqual(u.installate, ['0.3.11']);
+});
+
 // ── Chi ce l'ha già ──
 
 test('chi usa una versione ritirata lo sa una volta sola, e la carta segue la verità', async () => {
