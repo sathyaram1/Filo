@@ -50,7 +50,6 @@
     document.body.appendChild(sotto);
     const proposte = global.SN_FOTO_PROPOSTE ? global.SN_FOTO_PROPOSTE.crea({ dove: sotto, casella: false }) : null;
     const colonna = global.SN_FOTO_COLONNA.crea({ host: document.body, cercaDati: () => (proposte ? proposte.cercaDati() : null) });
-    colonna.accendi(false);
 
     // ── nell'ordine in cui sono avvenuti: Ctrl+Z toglie il ritocco se dopo di lui il testo non è cambiato ──
     const fatti = [];
