@@ -35,9 +35,9 @@ import red.filo.app.comune.contratti.RIMETTI
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.nomeBreve
 
-/** «Incolla e chiedi», finché c'è qualcosa di copiato. [scrivi]: apre la tastiera. */
+/** «Incolla e chiedi», finché c'è qualcosa di copiato. [incollata]: da qui si scrive; [illeggibile]: ciò che è copiato non si apre. */
 @Composable
-fun menuDellaBarra(servizi: Servizi, volte: Int, scrivi: () -> Unit): Menu? {
+fun menuDellaBarra(servizi: Servizi, volte: Int, incollata: () -> Unit, illeggibile: () -> Unit): Menu? {
     if (LocalInspectionMode.current) return null
     val appunti = remember { servizi.contesto.getSystemService(ClipboardManager::class.java) }
     // Android lascia guardare gli appunti solo a chi è davanti: si riguarda ogni volta che la finestra torna attiva.
