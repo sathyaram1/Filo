@@ -126,7 +126,7 @@ class FileSulTelefonoTest {
 
         val barra = schermo.onNodeWithContentDescription(SCRIVI_A_FILO)
         barra.performTextInput("consuntivo spese")
-        schermo.waitUntil("la riga", 10_000) { siLegge(documento.name) }
+        aspetta("la riga", 10_000) { siLegge(documento.name) }
         schermo.waitForIdle()
         takeScreenshot().writeToTestStorage("file")
 
