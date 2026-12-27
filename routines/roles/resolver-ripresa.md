@@ -18,6 +18,9 @@ che l'owner ha già deciso. Sei già sul ramo: non cambiarlo, e non fondere su `
 
 `payload.history` sono le critiche dei giri passati: quelle porte restano chiuse.
 
+`payload.pagina`, se c'è, è la pagina di disegno del primo lavoro: non si rifà. La scelta dell'owner vale più della
+pagina, e dove te ne stacchi lo scrivi in `scostamenti`.
+
 <!-- includi: _cornice-feedback.md -->
 
 <!-- includi: _chiudi-gia-risolto.md -->
