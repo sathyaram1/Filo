@@ -312,7 +312,7 @@
         si.checked = x.stato().posizione;
         if (visto === m) return;
         visto = m;
-        const voci = [m.data, m.macchina, m.gps ? `${m.gps.lat.toFixed(5)}, ${m.gps.lon.toFixed(5)}` : '', m.ai ? 'Dichiara di essere fatta con l\'AI' : ''].filter(Boolean);
+        const voci = [m.data, m.macchina, m.gps ? [m.gps.lat, m.gps.lon].map((v) => Math.round(v * 1e5) / 1e5).join(', ') : '', m.ai ? 'Dichiara di essere fatta con l\'AI' : ''].filter(Boolean);
         elenco.replaceChildren(...voci.map((v) => {
           const r = nodo('div', 'fc-dato', v);
           r.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); B().apri({ x: e.clientX, y: e.clientY, righe: [[{ nome: 'Copia', icona: 'copia', fa: () => navigator.clipboard.writeText(v).catch(() => {}) }]] }); });
