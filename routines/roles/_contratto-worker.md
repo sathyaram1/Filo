@@ -40,6 +40,10 @@ Il file è un JSON coi campi di SPEC-DOMANDE § 3.1:
   tecnici vanno in `notePerAgenti`. Applica `.claude/skills/unslop/SKILL.md`.
 - `blocca: true` ferma il lavoro finché risponde: quando andare avanti con la consigliata farebbe un danno che un altro
   giro non rimedia, o serve un fatto che sa solo lui. Con `false` si va avanti con la consigliata.
+- **Una scelta visiva si fa guardando**: ogni opzione porta anche `"bozza": "<percorso .png>"`, la schermata di come
+  verrebbe (di com'è adesso, per «lasciare com'è»), tranne quella che non ha un aspetto. Stessa finestra e stesso stato in
+  tutte: `npm run test:shoot -- --out <cartella fuori dal repo> "<scenario>"`. Nel ramo resta al più la bozza consigliata;
+  come rifare le altre va in `notePerAgenti`. Le altre domande non portano bozze.
 - **Un passo che può fare solo lui** (un segreto, un'automazione di GitHub, una prova sul suo PC) è un «da fare»:
   `"tipo": "da_fare"`, i passi in `problema`, il perché in `contesto`, un'opzione «Fatto» che riprende il lavoro, niente
   consiglio.
