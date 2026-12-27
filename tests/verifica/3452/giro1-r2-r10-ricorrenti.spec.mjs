@@ -73,7 +73,7 @@ test('r3 tre novità lette nella stessa pagina arrivano tutte e tre', async ({ a
   await expect(page.locator('.ric-risultato')).toHaveCount(3);
 });
 
-test('r4 togliere un dato e rimetterlo riporta il giudizio di prima', async ({ app, openTab }) => {
+test('r6 togliere un dato e rimetterlo riporta il giudizio di prima', async ({ app, openTab }) => {
   await prepara(app);
   const page = await openTab(`${PAGINA}#bonus`);
   await dai(app, page);
