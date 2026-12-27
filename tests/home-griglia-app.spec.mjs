@@ -185,8 +185,8 @@ for (const [nome, lettura, ultima, attese] of [
 // che si vedono. L'esito che il modello legge lo si chiede con un nome che non c'è.
 const SALVATA_IERI = {
   versione: 2, destra: ['editor', 'mazzi', 'suggerimenti', 'rapide'], tolte: [], riposti: [], sinistra: [], nascoste: [],
-  griglia: ['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'impostazioni', 'profilo', 'ora',
-    'rete', 'bluetooth', 'volume', 'batteria', null, null, null, null, null, null, null, null],
+  griglia: ['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'impostazioni', 'profilo', 'ora',
+    'rete', 'bluetooth', 'volume', 'batteria', null, null, null, null, null, null, null],
 };
 async function dovePerFilo(app, page) {
   // Il modello finto riparte da zero chiamate: il conto si prende dopo.
