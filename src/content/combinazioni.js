@@ -113,7 +113,7 @@
     try {
       if (voce.cronologia) {
         const r = await presa;
-        await global.SN_ACTIONS.pasteFromClipboard((r && r.letti) || {});
+        await global.SN_ACTIONS.pasteFromClipboard((r && r.letti) || { ok: false });
       } else await voce.onClick();
     } catch (e) { console.error('[SN] combinazione di tasti', e); }
   }
