@@ -137,6 +137,22 @@ class OcchioTest {
         assertEquals("in tasca, o con poca batteria, non si accende", motivi.size, fotocamera.accensioni.get())
     }
 
+    class SopraUnAltraApp : AttivitaPrincipale() {
+        override val dentroUnAltraApp get() = true
+    }
+
+    @Test
+    fun `la casa è davanti solo quando lo è lei, e non quando si condivide da un'altra app`() {
+        val casa = Robolectric.buildActivity(AttivitaPrincipale::class.java).get()
+        val altra = Robolectric.buildActivity(SopraUnAltraApp::class.java).get()
+        sguardo.onActivityResumed(casa)
+        assertTrue(sguardo.davanti.value)
+        sguardo.onActivityPaused(casa)
+        assertFalse(sguardo.davanti.value)
+        sguardo.onActivityResumed(altra)
+        assertFalse(sguardo.davanti.value)
+    }
+
     @Test
     fun `il permesso si chiede al primo gesto, e dato quello il codice davanti si legge`() = runBlocking {
         servizi.permessi.stati.remove(Permesso.FOTOCAMERA)
