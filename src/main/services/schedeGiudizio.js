@@ -88,16 +88,34 @@ function gestoInParole(gesto) {
   return testo ? `${base}: «${testo}»` : base;
 }
 
-// PURA.
-function domanda({ pagina, titolo, gesto, url } = {}) {
+// Il testo toccato è l'indirizzo a cui porta la scheda, scritto a schermo senza un collegamento vero (le chat, le note,
+// le lavagne): conta il sito, perché a schermo il resto è spesso accorciato e l'arrivo ha codici suoi. PURA.
+function eIndirizzoToccato(gesto, url) {
+  const t = String((gesto && gesto.indirizzo) || '');
+  if (!t || !/^https?:/i.test(String(url || ''))) return false;
+  try { return S().stessoSito(new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`).href, url); } catch (_) { return false; }
+}
+
+// Senza un titolo suo una pagina porta il proprio indirizzo, che può contenere di tutto.
+const titoloVero = (titolo, pagina) => {
+  const t = String(titolo || '').trim();
+  const nudo = (s) => { let x = s; try { x = decodeURI(s); } catch (_) {} return x.replace(/^https?:\/\//i, '').replace(/\/$/, ''); };
+  return t && nudo(pagina || '').startsWith(nudo(t)) && t.includes('/') ? '' : t;
+};
+
+// `scritte`: le parole che l'utente ha scritto in quel sito (scrittoDallUtente.js), che il sito può ripetere. PURA.
+function domanda({ pagina, titolo, gesto, url, scritte = [] } = {}) {
+  const sue = [...scritte, ...Scritto.nellIndirizzo(pagina), ...Scritto.nellIndirizzo(gesto && gesto.riquadro)];
+  const detta = Scritto.copri(titoloVero(titolo, pagina), sue);
+  const suo = gesto && typeof gesto === 'object' ? { ...gesto, testo: Scritto.copri(gesto.testo, sue) } : gesto;
   const righe = [
     `Sito della pagina: ${sitoDi(pagina) || '(sconosciuto)'}`,
-    `Titolo della pagina: ${unaRiga(titolo, LIMITI.TITOLO) || '(nessuno)'}`,
-    `Gesto dell'utente: ${gestoInParole(gesto)}`,
+    `Titolo della pagina: ${unaRiga(detta, LIMITI.TITOLO) || '(nessuno)'}`,
+    `Gesto dell'utente: ${gestoInParole(suo)}`,
   ];
   const riquadro = gesto && gesto.riquadro ? sitoDi(gesto.riquadro) : '';
   if (riquadro && riquadro !== sitoDi(pagina)) righe.push(`Il gesto è caduto in un riquadro di: ${riquadro}`);
-  const detto = [unaRiga(titolo, LIMITI.TITOLO), unaRiga(gesto && gesto.testo, LIMITI.TESTO), riquadro];
+  const detto = [unaRiga(detta, LIMITI.TITOLO), unaRiga(suo && suo.testo, LIMITI.TESTO), riquadro];
   righe.push(`Indirizzo della scheda: ${indirizzoPerModello(url, { detto, pagina })}`);
   return [
     { role: 'system', content: ISTRUZIONI },
