@@ -88,8 +88,11 @@ test('l\'interruttore: spenta non entra più niente e le voci restano; riaccesa 
   await expect(voci(pagina)).toHaveCount(2, { timeout: 5_000 });
   await expect(pagina.locator('#sec-clip-list')).not.toContainText('a cronologia spenta');
 
-  await pagina.reload();
   await expect(pagina.locator('#sec-clip-scelta')).toHaveValue('tutti');
+  await pagina.locator('#sec-clip-scelta').selectOption('filo');
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).appuntiDa)).toBe('filo');
+  await pagina.reload();
+  await expect(pagina.locator('#sec-clip-scelta')).toHaveValue('filo');
 });
 
 test('una copia troppo grande per la cronologia non entra, e Filo lo dice', async ({ app, shell, openTab, avvisi }) => {
