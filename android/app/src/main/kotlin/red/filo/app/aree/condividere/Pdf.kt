@@ -45,12 +45,12 @@ internal class LettorePdf(private val da: ByteBuffer, var qui: Int = 0) {
     /** Vero, e va oltre, se qui c'è proprio [parola]. */
     fun eccola(parola: String): Boolean {
         saltaSpazi()
-        if (!cOmincia(qui, parola)) return false
+        if (!comincia(qui, parola)) return false
         qui += parola.length
         return true
     }
 
-    fun cOmincia(i: Int, parola: String) = parola.indices.all { c(i + it) == parola[it].code }
+    fun comincia(i: Int, parola: String) = parola.indices.all { c(i + it) == parola[it].code }
 
     fun testo(da: Int, a: Int) = String(pezzo(da, a), Charsets.ISO_8859_1)
     fun pezzo(da: Int, a: Int) = ByteArray(a - da) { this.da.get(da + it) }
@@ -129,7 +129,7 @@ internal class LettorePdf(private val da: ByteBuffer, var qui: Int = 0) {
             if (eccola("endstream")) return numero to Flusso(voci, inizio, detta)
         }
         var i = inizio
-        while (i < fine && !(c(i) == 'e'.code && cOmincia(i, "endstream"))) i++
+        while (i < fine && !(c(i) == 'e'.code && comincia(i, "endstream"))) i++
         if (i >= fine) throw PdfIncomprensibile("flusso senza fine")
         qui = i + 9
         if (c(i - 1) == 10) i--
@@ -151,7 +151,7 @@ internal class DocumentoPdf(private val da: ByteBuffer) {
     private var coda: Map<String, Any> = emptyMap()
 
     /** Prima di «%PDF» ci può essere altro: gli indirizzi si contano da lì. */
-    private val base = LettorePdf(da).let { l -> (0 until minOf(1024, da.limit())).firstOrNull { l.cOmincia(it, "%PDF-") } ?: 0 }
+    private val base = LettorePdf(da).let { l -> (0 until minOf(1024, da.limit())).firstOrNull { l.comincia(it, "%PDF-") } ?: 0 }
 
     init {
         runCatching { leggiIndice() }
@@ -202,7 +202,7 @@ internal class DocumentoPdf(private val da: ByteBuffer) {
 
     private fun leggiIndice() {
         val l = LettorePdf(da)
-        val ultimo = (da.limit() - 9 downTo maxOf(0, da.limit() - 65_536)).first { l.cOmincia(it, "startxref") }
+        val ultimo = (da.limit() - 9 downTo maxOf(0, da.limit() - 65_536)).first { l.comincia(it, "startxref") }
         l.qui = ultimo + 9
         val daVedere = ArrayDeque(listOf(l.intero()))
         val visti = mutableSetOf<Int>()
@@ -265,8 +265,8 @@ internal class DocumentoPdf(private val da: ByteBuffer) {
         var i = 0
         while (i < da.limit() - 3) {
             when {
-                l.cOmincia(i, "obj") && !l.cOmincia(i - 3, "end") -> inizioDi(i)?.let { (numero, dove) -> posti[numero] = Posto.Qui(dove) }
-                l.cOmincia(i, "trailer") -> runCatching { LettorePdf(da, i + 7).oggetto() }.getOrNull()?.let { voci(it) }?.takeIf { "Root" in it }?.let { coda = it }
+                l.comincia(i, "obj") && !l.comincia(i - 3, "end") -> inizioDi(i)?.let { (numero, dove) -> posti[numero] = Posto.Qui(dove) }
+                l.comincia(i, "trailer") -> runCatching { LettorePdf(da, i + 7).oggetto() }.getOrNull()?.let { voci(it) }?.takeIf { "Root" in it }?.let { coda = it }
             }
             i++
         }
