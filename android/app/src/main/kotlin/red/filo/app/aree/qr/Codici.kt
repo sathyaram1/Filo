@@ -213,9 +213,12 @@ internal class Codici(private val servizi: Servizi, val mosse: Mosse, private va
         if (!servizi.impostazioni.leggi(Qr.SCHERMATE) || servizi.permessi.stato(Permesso.FOTO) != StatoPermesso.MAI_CHIESTO) return null
         return Proposta("qr_foto", "qr_foto", "Leggo anche i QR nelle schermate. Android mi dà accesso a tutte le foto: guardo solo le schermate nuove, e non escono dal telefono · Attiva", FOTO, Ordine.PER_TE) {
             servizi.permessi.chiedi(Permesso.FOTO)
+            permessoCambiato()
             Qr.guardaLeSchermate(servizi)
         }
     }
+
+    fun permessoCambiato() = giro.update { it + 1 }
 
     // --- Il filo, una riga al giorno ---
 
