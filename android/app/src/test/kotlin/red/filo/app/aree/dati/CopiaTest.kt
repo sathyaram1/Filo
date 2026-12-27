@@ -2,7 +2,9 @@ package red.filo.app.aree.dati
 
 import android.content.Context
 import android.net.Uri
+import androidx.room.immediateTransaction
 import androidx.room.useReaderConnection
+import androidx.room.useWriterConnection
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
