@@ -127,6 +127,10 @@ class RicercaTest {
         riga("WhatsApp Business").assertIsSelected()
         barra.performImeAction()
         assertEquals("com.whatsapp.w4b", partito?.component?.packageName)
+        aspetta("Invio ricorda come il tocco") { scelte().count { it.scelta == Gesto.APERTA } == 3 }
+        esci()
+        rientra()
+        assertEquals("anche dopo Invio si ritrovano", "wha", servizi.bozza.contenuto.value.testo)
     }
 
     @Test
