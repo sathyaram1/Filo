@@ -400,7 +400,7 @@
     let fuori = null;
     function preparaFuori() {
       if (!foto) return Promise.resolve(false);
-      const k = chiave(corrente());
+      const k = chiave(posato());
       if (fuori && fuori.k === k) return fuori.p;
       const MSG = global.SN_MSG && global.SN_MSG.MSG;
       const p = uscita().then(async (r) => {
