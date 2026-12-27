@@ -27,9 +27,8 @@ internal class Indirizzo private constructor(val url: HttpUrl) {
     /** `https://www.paypal.com@altro.net` si legge come il primo e apre il secondo. */
     private val finto = listOf(url.username, url.password).firstOrNull { it.isNotBlank() }?.pulito()?.taglia(LUNGO)
 
-    /** Dove rimanda, se lo porta scritto dentro (`google.com/url?q=…`). */
-    private val meta: Indirizzo? = if (url.pathSegments.none { it.lowercase() in RINVII }) null else
-        (0 until url.querySize).firstNotNullOfOrNull { url.queryParameterValue(it)?.toHttpUrlOrNull() }?.takeIf { comprato(it) != comprato(url) }?.let(::Indirizzo)
+    /** Dove rimanda un sito che si sa che rimanda (`google.com/url?q=…`): in fondo, se i rimandi sono uno dentro l'altro. */
+    private val meta: Indirizzo? = RIMANDI.firstOrNull { it.riconosce(url) }?.porta(url)?.let(::Indirizzo)?.let { it.meta ?: it }?.takeIf { comprato(it.url) != comprato(url) }
 
     val avvisi: List<Avviso> = buildList {
         if (imita(host) || meta?.avvisi?.contains(Avviso.LETTERE) == true) add(Avviso.LETTERE)
