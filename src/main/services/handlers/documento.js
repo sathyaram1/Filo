@@ -54,7 +54,7 @@ module.exports = function registra(on, ctx) {
   on(MSG.DOCUMENTO_RIMANDA, dallaPagina((m, s) => D.rimanda(m.id, { ...s, chiave: m.chiave, testo: m.testo })));
   on(MSG.DOCUMENTO_APRI_FUORI, dallaPagina(async (m, s) => {
     const v = await D.voceDi(m.id, s.pri);
-    const p = m.chiave ? D.percorsoPronto(m.chiave) : v && v.percorso;
+    const p = v && (m.copia ? D.ultimaCopia(v.id) : v.percorso);
     const no = { ok: false, frase: 'Il computer non ha un programma per aprire questo documento.' };
     if (!p) return { ok: false, frase: 'Il file non c\'è più: forse è stato spostato o cancellato.' };
     try { return (await require('electron').shell.openPath(p)) ? no : { ok: true }; } catch (_) { return no; }
