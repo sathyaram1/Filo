@@ -23,6 +23,8 @@ async function esito(app, page, argomenti) {
   await modelloFinto(app, [{ toolCalls: [{ id: 'v1', name: 'VOLUME', arguments: JSON.stringify(argomenti) }] }, { text: 'Risposta.' }]);
   await chiedi(page, 'sistema l\'audio');
   const letto = () => app.evaluate(() => ((globalThis.__chatFinta_calls || []).at(-1) || []).filter((m) => m.role === 'tool').map((m) => m.content).at(-1) || '');
+  await page.waitForTimeout(3000);
+  console.log('CALLS', JSON.stringify(await app.evaluate(() => (globalThis.__chatFinta_calls || []).map((c) => c.slice(-3)))).slice(0, 3000));
   await expect.poll(letto, { timeout: 15_000 }).not.toBe('');
   return letto();
 }
