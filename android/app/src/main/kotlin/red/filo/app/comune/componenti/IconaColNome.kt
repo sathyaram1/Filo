@@ -54,6 +54,21 @@ fun IconaColNome(nome: String, icona: Painter?, modifier: Modifier = Modifier, m
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { tagliato = it.hasVisualOverflow },
+            autoSize = ParolaIntera,
         )
     }
+}
+
+/** Coi caratteri grandi «Telefono» andava a capo prima dell'ultima «o»: si stringe quanto basta alla parola più lunga, mai sotto i 13 di partenza per chi non li ha ingranditi. */
+private object ParolaIntera : TextAutoSize {
+    private const val PIENO = 13f
+
+    override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit {
+        val larga = performLayout(constraints, text, PIENO.sp).multiParagraph.intrinsics.minIntrinsicWidth
+        val minimo = PIENO / fontScale.coerceAtLeast(1f)
+        return (PIENO * constraints.maxWidth / larga.coerceAtLeast(1f) * 0.98f).coerceIn(minimo, PIENO).sp
+    }
+
+    override fun equals(other: Any?) = other === this
+    override fun hashCode() = 1
 }
