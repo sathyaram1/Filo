@@ -73,23 +73,32 @@ internal class Mosse(
         }
         is Contenuto.Telefono -> con("Chiama ${c.numero}", c.numero, c.numero, c.numero, Fatto.PREPARATO, "questo numero", listOf(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", c.numero, null))))
         is Contenuto.Sms -> con(
-            "Scrivi a ${c.numero}", c.numero, "un messaggio a ${c.numero}", listOfNotNull(c.numero, c.testo).joinToString("\n"), Fatto.PREPARATO, "questo messaggio",
-            listOf(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", c.numero, null)).putExtra("sms_body", c.testo)),
+            "Scrivi a ${c.numeri.first()}${eAltri(c.numeri.size)}", c.numeri.first(), "un messaggio a ${c.numeri.first()}${eAltri(c.numeri.size)}", (c.numeri + listOfNotNull(c.testo)).joinToString("\n"),
+            Fatto.PREPARATO, "questo messaggio", listOf(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", c.numeri.joinToString(";"), null)).putExtra("sms_body", c.testo)),
         )
-        is Contenuto.Posta -> con(
-            "Scrivi a ${c.a.pulito().taglia(NOME)}", c.a.pulito().taglia(NOME), "un'email a ${c.a.pulito().taglia(NOME)}", listOfNotNull(c.a, c.oggetto, c.testo).joinToString("\n"), Fatto.PREPARATO, "questa email",
-            listOf(
-                Intent(Intent.ACTION_SENDTO, "mailto:${Uri.encode(c.a, "@")}".toUri()).putExtra(Intent.EXTRA_EMAIL, arrayOf(c.a))
-                    .putExtra(Intent.EXTRA_SUBJECT, c.oggetto).putExtra(Intent.EXTRA_TEXT, c.testo),
-            ),
-        )
+        is Contenuto.Posta -> {
+            val primo = c.a.first().pulito().taglia(NOME)
+            val altri = eAltri(c.a.size + c.copia.size + c.nascosti.size)
+            con(
+                "Scrivi a $primo$altri", primo, "un'email a $primo$altri",
+                (c.a + c.copia.map { "In copia: $it" } + c.nascosti.map { "In copia nascosta: $it" } + listOfNotNull(c.oggetto, c.testo)).joinToString("\n"), Fatto.PREPARATO, "questa email",
+                listOf(
+                    Intent(Intent.ACTION_SENDTO, "mailto:${c.a.joinToString(",") { Uri.encode(it, "@") }}".toUri()).putExtra(Intent.EXTRA_EMAIL, c.a.toTypedArray())
+                        .putExtra(Intent.EXTRA_CC, c.copia.toTypedArray()).putExtra(Intent.EXTRA_BCC, c.nascosti.toTypedArray()).putExtra(Intent.EXTRA_SUBJECT, c.oggetto).putExtra(Intent.EXTRA_TEXT, c.testo),
+                ),
+            )
+        }
         is Contenuto.Impegno -> impegno(c)
         is Contenuto.Luogo -> {
-            val dove = "${c.latitudine},${c.longitudine}"
             val nome = c.nome?.pulito()?.taglia(NOME)?.ifEmpty { null }
+            // Un indirizzo da cercare va dato intero: tagliato, le mappe ne troverebbero un altro.
+            val cercato = if (c.punto == null) c.nome.orEmpty() else if (nome == null) c.punto else "${c.punto}($nome)"
             con(
-                "Apri nelle mappe" + nome?.let { ": $it" }.orEmpty(), nome, nome ?: "un punto sulla mappa", listOfNotNull(c.nome, dove).joinToString("\n"), Fatto.APERTO, "questo punto",
-                listOf(Intent(Intent.ACTION_VIEW, "geo:$dove?q=${Uri.encode(if (nome == null) dove else "$dove($nome)")}".toUri()), Intent(Intent.ACTION_VIEW, "https://www.google.com/maps/search/?api=1&query=$dove".toUri())),
+                "Apri nelle mappe" + nome?.let { ": $it" }.orEmpty(), nome, nome ?: "un punto sulla mappa", listOfNotNull(c.nome, c.punto).joinToString("\n"), Fatto.APERTO, "questo punto",
+                listOf(
+                    Intent(Intent.ACTION_VIEW, "geo:${c.punto ?: "0,0"}?q=${Uri.encode(cercato)}".toUri()),
+                    Intent(Intent.ACTION_VIEW, "https://www.google.com/maps/search/?api=1&query=${Uri.encode(c.punto ?: cercato, ",")}".toUri()),
+                ),
             )
         }
         is Contenuto.Pagamento -> pagamento(c, testo)
