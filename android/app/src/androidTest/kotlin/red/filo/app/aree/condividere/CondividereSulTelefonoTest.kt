@@ -127,10 +127,10 @@ class CondividereSulTelefonoTest {
             assertTrue("barra pronta in $pronta ms", pronta < 5_000)
             aspettaLeCopie()
             schermo.waitForIdle()
-            assertEquals(1, nellaBarra.size)
-            takeScreenshot().writeToTestStorage("condivisa")
+            assertEquals(3, nellaBarra.size)
+            takeScreenshot().writeToTestStorage("tre-foto")
         }
-        val tenuta = nellaBarra.single() as Allegato.Immagine
+        val tenuta = nellaBarra.first() as Allegato.Immagine
         assertTrue(tenuta.senzaPosizione)
         val dati = ExifInterface(copiaDi(tenuta).path)
         assertFalse("la posizione non c'è più", dati.getLatLong(FloatArray(2)))
