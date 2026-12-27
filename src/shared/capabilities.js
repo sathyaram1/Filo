@@ -136,7 +136,7 @@
     {
       id: 'open-with-filo', title: 'Pagine, PDF, immagini e video col doppio clic', category: 'navigation',
       desc: 'Su Windows Filo compare fra i programmi che aprono le pagine HTML (.html, .htm, .xhtml), i PDF, gli SVG, le immagini (.png, .jpg, .gif, .webp, .avif, .bmp), i fogli di calcolo (.xlsx, .xlsm, .xls, .ods, .csv, .tsv) e i video (.mp4, .mov, .mkv, .avi, .webm e altri): in «Apri con» di Esplora file e nelle App predefinite delle Impostazioni. Scelto lì, il doppio clic sul file lo apre in una scheda nuova di Filo, anche con Filo già acceso, con le stesse regole di quando lo apri dalla chat. Un testo o un file di codice dato a Filo da «Apri con» va invece nell’Editor, che lo modifica.',
-      invoke: 'Tasto destro sul file in Esplora file, «Apri con», Filo. Oppure chiedi in chat «apri gli html con Filo»: Filo apre le App predefinite di Windows sulla sua pagina, dove accanto a .html scegli Filo.',
+      invoke: 'Tasto destro sul file in Esplora file, «Apri con», Filo; un video anche dal Finder del Mac o dal gestore dei file di Linux. Oppure chiedi in chat «apri gli html con Filo»: Filo apre le App predefinite di Windows sulla sua pagina, dove accanto a .html scegli Filo.',
       doesNot: 'Non si fa da solo programma predefinito: Windows lascia questa scelta solo a te. Non diventa il browser per i link aperti da altri programmi. Su Mac e Linux si offre da sé per i video; per pagine, PDF e immagini lo scegli tu col Finder o col gestore dei file, e Filo apre il file allo stesso modo. Disinstallando Filo la sua voce può restare in «Apri con» finché non scegli un altro programma.',
     },
     {
