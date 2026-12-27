@@ -41,6 +41,10 @@ class ConCondividere : FiloApp() {
     override val elenco = listOf<Area>(Condividere)
 }
 
+class ConTutteFerme : FiloApp() {
+    override val elenco = AREE.map { it.senzaAvvio() }
+}
+
 @RunWith(AndroidJUnit4::class)
 @Config(application = ConCondividere::class, qualifiers = "w411dp-h891dp-mdpi")
 class AttivitaCondividiTest {
