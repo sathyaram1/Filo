@@ -50,12 +50,8 @@ class InTestoTest {
         assertEquals(Icona.Immagine("content://1"), iconaDaTesto("""{"tipo":"immagine","indirizzo":"content://1"}"""))
         assertEquals(Apertura.App("finta.bussola", "Principale"), aperturaDaTesto("""{"tipo":"app","pacchetto":"finta.bussola","attivita":"Principale"}"""))
         assertEquals(Apertura.Intento("intent:#Intent;end"), aperturaDaTesto("""{"tipo":"intento","uri":"intent:#Intent;end"}"""))
-<<<<<<< origin/main
         assertEquals(Apertura.Scorciatoia("finta.chat", "1"), aperturaDaTesto("""{"tipo":"scorciatoia","pacchetto":"finta.chat","id":"1"}"""))
         assertEquals(Apertura.Schermata("dati"),aperturaDaTesto("""{"tipo":"schermata","nome":"dati"}"""))
-        val tutti = listOf(Allegato.Testo("con \"virgolette\"\ne a capo €"), Allegato.File("content://2", "a.pdf", "application/pdf"))
-=======
-        assertEquals(Apertura.Schermata("dati"), aperturaDaTesto("""{"tipo":"schermata","nome":"dati"}"""))
         val tutti = listOf(Allegato.Testo("con \"virgolette\"\ne a capo €"), Allegato.File("content://2", "a.pdf", "application/pdf"), Allegato.Immagine("file:///3", "image/jpeg", pezzi = 5))
 >>>>>>> cfd36e950a849af1339e3a742141de4c24a37239
         assertEquals(tutti, allegatiDaTesto(allegatiInTesto(tutti)))
