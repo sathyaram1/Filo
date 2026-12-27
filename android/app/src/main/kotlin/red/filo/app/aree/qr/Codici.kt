@@ -23,7 +23,6 @@ import org.json.JSONObject
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaCodice
 import red.filo.app.comune.archivio.RigaCodice.Da
-import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Permesso
