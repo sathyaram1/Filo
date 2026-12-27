@@ -137,7 +137,7 @@
         const css = stili.cssR(o, rBase);
         const testo = (el, t, lun = t.length) => {
           const campo = campi[campi.length - 1];
-          if (campo && campo.fase === 'istr') return;
+          if (campo && (campo.fase === 'istr' || campo.elenco)) return;
           const istr = (campo && campo.istr) || inf.istr || '';
           if (/^\s*(PAGE|NUMPAGES|SECTIONPAGES)\b/i.test(istr)) {
             out.push({ k: 'pagina', el, lun: 0, quale: /^\s*PAGE/i.test(istr) ? 'n' : 'tot', css });
