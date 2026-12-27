@@ -125,9 +125,7 @@
               break;
             }
             case 'lastRenderedPageBreak': out.push({ k: 'pagina-word', el: e, lun: 0 }); break;
-            case 'footnoteReference': case 'endnoteReference':
-              if (!stili.acceso({ getAttribute: () => attr(e, 'w:customMarkFollows') || '0', attributes: [] })) uno('nota', e, { id: attr(e, 'w:id'), fine: e.localName[0] === 'e' });
-              break;
+            case 'footnoteReference': case 'endnoteReference': uno('nota', e, { id: attr(e, 'w:id'), fine: e.localName[0] === 'e' }); break;
             case 'footnoteRef': case 'endnoteRef': out.push({ k: 'numeroNota', el: e, lun: 0, css }); break;
             case 'commentReference': out.push({ k: 'commento', el: e, lun: 0, id: attr(e, 'w:id') }); break;
             case 'fldChar': {
