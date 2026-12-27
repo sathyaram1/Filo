@@ -36,10 +36,13 @@
     const t = String(testo);
     const out = [];
     let da = t.charCodeAt(0) === 0xfeff ? 1 : 0;
+    // Le prossime virgolette si ricordano da una riga all'altra: cercarle ogni volta fino in fondo a un file che non ne ha
+    // fermava la scheda per mezzo minuto.
+    let v = t.indexOf('"', da);
     while (da < t.length && out.length < max) {
       let fine = t.indexOf('\n', da);
       if (fine < 0) fine = t.length;
-      let v = t.indexOf('"', da);
+      if (v >= 0 && v < da) v = t.indexOf('"', da);
       if (v >= 0 && v < fine) {
         let dentro = false;
         let i = da;
