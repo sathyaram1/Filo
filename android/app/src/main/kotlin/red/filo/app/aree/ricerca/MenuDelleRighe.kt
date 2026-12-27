@@ -17,7 +17,7 @@ fun Cercatore.comandi(contesto: Context) = Comandi(
     riprendi = ::riprendi, togliFrase = ::togliFrase, cercaFraLePersone = ::cercaFraLePersone, nonCercareFraLePersone = { nonCercareFraLePersone() },
     menu = { voce, nascosta, altro ->
         val ultima = if (nascosta) VoceDiMenu("Rimettila fra i risultati") { rimetti(voce) } else VoceDiMenu("Non mostrarlo più") { nascondi(voce) }
-        Menu(voce.nome, voci = proprie(voce, contesto, altro) + ultima, cosa = CosaTrascinabile(voce.nome, voce.comeArgomento))
+        Menu(voce.nome, voci = proprie(voce, contesto, altro) + ultima, cosa = if (voce.soloQui) null else CosaTrascinabile(voce.nome, voce.comeArgomento))
     },
 )
 
