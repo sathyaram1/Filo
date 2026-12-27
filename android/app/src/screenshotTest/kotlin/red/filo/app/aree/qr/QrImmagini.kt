@@ -39,7 +39,7 @@ private fun mosse(): Mosse {
 @Composable
 fun RichiesteDiPermesso() = Foglio { Column { listOf(Codici.CHIEDE_LA_FOTOCAMERA, Codici.CHIEDE_LE_FOTO).forEach { RigaDiTesto(it, righe = 8) {} } } }
 
-private val Codici = listOf(
+private val Esempi = listOf(
     "https://menu.ristorante.it/12", "WIFI:T:WPA;S:Bar Roma;P:benvenuti2026;;", "BEGIN:VCARD\nVERSION:3.0\nFN:Mario Rossi\nTEL:061234567\nEND:VCARD", "BEGIN:VEVENT\nSUMMARY:Concerto\nDTSTART:20260314T210000\nEND:VEVENT",
     "https://poste.it.verifica-pagamenti.com/login", "https://bit.ly/3x", "https://p\u0430ypal.com/", "https://sito.it/app.apk", "MX-20418-B",
 )
