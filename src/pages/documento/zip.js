@@ -42,8 +42,6 @@
     return out;
   }
 
-  // Un nome che sale di cartella o assoluto non è di un documento: qui non si scrive su disco, ma la copia lo farebbe
-  // arrivare a chi la riceve.
   function apri(bytes) {
     const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     // Un Word con password (o un vecchio .doc rinominato) non è uno zip: è il contenitore di Office di prima.
