@@ -630,6 +630,9 @@
     const segue = vista && mostrata === 'log' && vista.inFondo();
     if (!c) st.setProperty('--cd-casella-alta', '0px');
     else if (c.classList.contains('sn-sidebar-collapsed')) st.setProperty('--cd-casella-alta', `${Math.round(window.innerHeight - c.getBoundingClientRect().top + 10)}px`);
+    // Con la chat aperta gli avvisi le stanno sopra: «Annulla» non può finire sotto il riquadro, se sopra c'è posto.
+    const sopra = c ? c.getBoundingClientRect().top : window.innerHeight;
+    st.setProperty('--cd-avvisi-sopra', sopra > 120 ? `${Math.round(window.innerHeight - sopra + 10)}px` : '0px');
     if (segue && st.getPropertyValue('--cd-casella-alta') !== era) vista.vaiInFondo();
   }
   let vista1 = null;
