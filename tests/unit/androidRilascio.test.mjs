@@ -278,6 +278,8 @@ describe('.github/workflows/android.yml', () => {
     for (const p of ['outputs/connected_android_test_additional_output/', 'outputs/androidTest-results/', 'reports/']) assert.ok(passo.includes(`android/app/build/${p}`), p);
     assert.match(passo, /^ {12}emulatore\.log$/m);
     assert.ok(passi.findIndex((p) => p.includes('android:prova-telefono')) < passi.indexOf(passo));
+    const registro = passi.find((p) => p.startsWith('Registro dell\'emulatore'));
+    assert.match(registro, /if: failure\(\)[\s\S]*'<failure' androidTest-results/, 'chi non scarica gli artefatti legge qui perché è rossa');
     assert.match(lavoro('avviso'), /android-prove/, 'chi riceve l\'avviso deve sapere che ci sono');
     // Una prova rossa si ferma all'asserzione: la schermata si prende dopo, qualunque sia l'esito.
     const prova = leggi('android/app/src/androidTest/kotlin/red/filo/app/AvvioSulTelefonoTest.kt');
