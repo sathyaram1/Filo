@@ -245,7 +245,7 @@
         n.setAttribute('aria-sort', c.ordine ? (c.ordine > 0 ? 'ascending' : 'descending') : 'none');
         n.style.left = `${numeri + xs[j]}px`;
         n.style.width = `${xs[j + 1] - xs[j]}px`;
-        if (c.tipo === 'numero') n.classList.add('fg-destra');
+        if (c.tipo === 'numero' || c.tipo === 'data') n.classList.add('fg-destra');
         if (v.titoli < 0) n.classList.add('fg-lettera');
         const nome = el('fg-t-nome', 'span');
         nome.textContent = v.titoli < 0 ? c.lettera : c.titolo;
