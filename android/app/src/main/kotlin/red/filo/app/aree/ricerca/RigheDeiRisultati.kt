@@ -18,6 +18,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import red.filo.app.comune.Bozza
 import red.filo.app.comune.componenti.LocalAmbiente
 import red.filo.app.comune.componenti.RigaDiTesto
 import red.filo.app.comune.contratti.CHIEDI_A_FILO
