@@ -37,16 +37,21 @@ function voceCommons({ ii, titolo }, schermo) {
 async function commons(query, schermo) {
   const misura = `filetype:bitmap filew:>${schermo.larghezza - 1} fileh:>${schermo.altezza - 1}`;
   const larga = LARGHEZZE.find((l) => l >= schermo.larghezza) || LARGHEZZE[LARGHEZZE.length - 1];
-  const chiedi = (testo) => interroga({
-    action: 'query', format: 'json', formatversion: '2', generator: 'search', gsrsearch: testo, gsrnamespace: '6', gsrlimit: String(QUANTE_RISULTATI),
-    prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiextmetadatafilter: 'Artist|LicenseShortName', iiurlwidth: String(larga), origin: '*',
+  const chiedi = (testo) => Commons.cerca(testo, {
+    quante: QUANTE_RISULTATI, larghezza: larga, campi: 'url|size|mime|extmetadata', extra: { iiextmetadatafilter: 'Artist|LicenseShortName' },
   });
   const esiti = await Promise.allSettled([chiedi(`${query} ${misura} ${SCELTE}`), chiedi(`${query} ${misura}`)]);
   if (esiti.every((e) => e.status === 'rejected')) throw esiti[0].reason;
-  return esiti.flatMap((e) => {
-    const pagine = e.status === 'fulfilled' && e.value && e.value.query && Array.isArray(e.value.query.pages) ? e.value.query.pages : [];
-    return pagine.sort((a, b) => (a.index || 0) - (b.index || 0)).map((p) => voceCommons(p, schermo));
-  }).filter((v) => v && /^https:\/\//i.test(v.immagine));
+  return esiti.flatMap((e) => (e.status === 'fulfilled' ? e.value : []).map((p) => voceCommons(p, schermo))).filter((v) => v && /^https:\/\//i.test(v.immagine));
+}
+
+// Da dove riprendere grande una foto già mostrata piccola: di un'anteprima di Commons la larghezza pronta che basta allo
+// schermo, poi l'originale (più stretto di quella, la larghezza pronta non c'è).
+function piuGrandi(url, schermo) {
+  const m = /^(https:\/\/upload\.wikimedia\.org\/.+)\/thumb\/(.+)\/\d+px-([^/]+)$/.exec(url);
+  if (!m) return [url];
+  const larga = LARGHEZZE.find((l) => l >= schermo.larghezza) || LARGHEZZE[LARGHEZZE.length - 1];
+  return [`${m[1]}/thumb/${m[2]}/${larga}px-${m[3]}`, `${m[1]}/${m[2]}`];
 }
 
 // Lo schermo principale in pixel veri: è lì che la home si apre di solito.
