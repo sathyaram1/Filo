@@ -18,6 +18,7 @@ const FiloState = globalThis.SN_FILO_STATE;
 const { cancelliAperti } = require('./broadcast');
 const { winOf, schedeLeggibili } = require('./handlersComuni');
 const { noteDellaVoce } = require('./schermo');
+const { immaginiForPrompt } = require('./osservazioniImmagini');
 const { getEffectiveSettings } = require('./impostazioniEffettive');
 const { analizzaPer, chiamataPerModello, apriDaFilo, esitoSistemaPerModello } = require('./porteUscita');
 const { segnaLetturaAiuto, lettureGettoniAiuto } = require('./autonomiaFonti');
