@@ -69,6 +69,8 @@
     if (vuole('rifiutoModello.enabled')) $('rifiutoModello').checked = !(settings.rifiutoModello && settings.rifiutoModello.enabled === false);
     for (const [id, k] of SPUNTE_FOTO) if (vuole(k)) $(id).checked = fotoAccesa(settings, k);
     if (vuole('creaImmagini.enabled')) $('creaImmagini').checked = !(settings.creaImmagini && settings.creaImmagini.enabled === false);
+    if (vuole('creaImmagini.quattroProposte')) $('sfondoQuattro').checked = valoreSalvato(settings, 'creaImmagini.quattroProposte');
+    if (vuole('caroselloSfondo.ogni')) $('sfondoHomeOgni').value = valoreSalvato(settings, 'caroselloSfondo.ogni');
     if (vuole('strumentiSviluppo.enabled')) $('strumentiSviluppo').checked = !!(settings.strumentiSviluppo && settings.strumentiSviluppo.enabled === true);
     if (vuole('editorCodice.predefinito')) $('editorCodicePredefinito').checked = !!(settings.editorCodice && settings.editorCodice.predefinito === true);
     if (vuole('filoParla.downloadOgniMin')) $('filoParlaDownload').value = String(minutiFraDownload(settings.filoParla));
