@@ -165,6 +165,28 @@ test('nel riquadro incorporato, sull\'icona che apre una scelta, e Incolla in un
   await menu.superficie.screenshot({ path: resolve(SHOTS, 'combinazioni-velocita.png') });
 });
 
+// Un riquadro di un altro sito, o la pagina che lo ospita, finge clic e movimenti del mouse per farsi dare gli appunti.
+test('Incolla coi tasti va dove c\'è il mouse vero, non a chi finge di averlo', async ({ app, openTab, testServer }) => {
+  await usa(app, { paste: 'Alt+M' });
+  await app.evaluate(({ clipboard }) => clipboard.writeText('parola segreta'));
+  const finge = (id) => `<script>setInterval(() => { const c = document.getElementById('${id}'); const b = c.getBoundingClientRect();
+    c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    for (const t of ['mouseout', 'mousemove']) c.dispatchEvent(new MouseEvent(t, { bubbles: true, composed: true, clientX: b.left + 20, clientY: b.top + 20 })); }, 100);</script>`;
+  for (const ostile of ['riquadro', 'pagina']) {
+    const altri = testServer.html(`<body style="margin:0"><textarea id="suo" style="width:300px;height:100px"></textarea>${ostile === 'riquadro' ? finge('suo') : ''}</body>`, { pubblico: true });
+    const page = await testServer.openReady(openTab, `<!doctype html><title>Prova</title><body style="margin:0;padding:40px"><p><textarea id="mio" rows="3" cols="50"></textarea></p>
+      <iframe id="altri" width="320" height="120" src="${altri}"></iframe>${ostile === 'pagina' ? finge('mio') : ''}</body>`);
+    const suo = page.frameLocator('#altri').locator('#suo');
+    const [vero, falso] = ostile === 'riquadro' ? [page.locator('#mio'), suo] : [suo, page.locator('#mio')];
+    await vero.click();
+    // Il tempo di qualche giro di movimenti finti, dopo l'ultimo vero.
+    await page.waitForTimeout(500);
+    await premi(app, ['M', ['alt']]);
+    await expect.poll(async () => (await vero.inputValue()) + (await falso.inputValue()), { message: `${ostile} ostile: incollato` }).toBe('parola segreta');
+    expect(await falso.inputValue(), `${ostile} ostile: niente appunti`).toBe('');
+  }
+});
+
 // Una combinazione scritta sulla riga è presa: chi chiude subito non la perde.
 test('scritta sulla riga resta anche chiudendo subito, dal menu e in Preferenze', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, SITO);
