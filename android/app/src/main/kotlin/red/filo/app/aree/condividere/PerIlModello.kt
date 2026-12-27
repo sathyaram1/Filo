@@ -58,11 +58,11 @@ internal fun prepara(
 }
 
 private fun imbusta(allegato: Allegato, codice: String, parte: (String, IntRange?) -> File, foto: (String) -> List<File>): List<PezzoDiDomanda> {
-    val inizio = "⟦INIZIO $codice⟧\n"
-    val fine = "\n⟦FINE $codice⟧"
+    val inizio = apreBusta(codice)
+    val fine = chiudeBusta(codice)
     return when (allegato) {
-        is Allegato.Testo -> listOf(PezzoDiDomanda.Testo("${inizio}Un testo:\n${allegato.testo}$fine"))
-        is Allegato.Link -> listOf(PezzoDiDomanda.Testo("${inizio}Un link: ${allegato.indirizzo}${allegato.titolo?.let { "\nCondiviso con questo titolo: $it" }.orEmpty()}$fine"))
+        is Allegato.Testo -> listOf(PezzoDiDomanda.Testo(inBusta("Un testo:\n${allegato.testo}", codice)))
+        is Allegato.Link -> listOf(PezzoDiDomanda.Testo(inBusta("Un link: ${allegato.indirizzo}${allegato.titolo?.let { "\nCondiviso con questo titolo: $it" }.orEmpty()}", codice)))
         is Allegato.Immagine -> {
             val pezzi = foto(allegato.chi).map { PezzoDiDomanda.Immagine(it.leggibile(), allegato.tipo) }
             val cosE = if (pezzi.size == 1) "Una foto:" else "Una foto sola, molto lunga, in ${pezzi.size} pezzi dall'alto in basso. Ognuno ripete in cima la fine di quello prima:"
