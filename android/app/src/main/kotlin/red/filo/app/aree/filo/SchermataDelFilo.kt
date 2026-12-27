@@ -125,7 +125,8 @@ internal class Lettura(ancora: Long?, salto: Long?) {
             if (!risposta.finita) { inArrivo += e.id; false } else (inArrivo.remove(e.id) || prima != null && e.id > prima) && risposta.errore == null
         }
         if (prima == null) return
-        val nuovi = eventi.filter { it.id > prima }
+        // In coda: le notifiche di ieri, ritrovate adesso, vanno al loro posto e non riportano indietro chi sta su adesso.
+        val nuovi = eventi.takeLastWhile { it.id > prima }
         val domanda = nuovi.lastOrNull { it.cosa is CosaNelFilo.Domanda }
         if (domanda != null) vaiAdAdesso(eventi, domanda.id)
         else if (nuovi.isNotEmpty() && segue && inFondo && !aspettaRisposta(eventi, prima)) daTenere = if (prima == 0L) puntoDiAdesso(eventi) else nuovi.first().id
