@@ -413,7 +413,9 @@
   // verbo?, icona?, disabled?, bersaglio?, tasti? (la combinazione, accanto al nome), nota? (una frase, intera sotto il
   // menu) }], `elemento` quello su cui agisce, contornato passando sulle icone.
   // `sopra`: aperto da dentro un riquadro di Filo che sta già in cima (la spiegazione di una parola), il menu va sopra.
-  function apriVoci({ x, y, voci, elemento = null, oggetto = '', spiegazione = '', alChiudere, sopra = false } = {}) {
+  // `pari`: le voci agiscono tutte sulla stessa cosa, quindi due con lo stesso disegno sono due scelte diverse: restano
+  // scritte una sotto l'altra invece di finire sotto un'icona sola (patterns/il-tasto-destro-e-a-icone.md).
+  function apriVoci({ x, y, voci, elemento = null, oggetto = '', spiegazione = '', alChiudere, sopra = false, pari = false } = {}) {
     let bersaglio = null;
     try {
       const r = elemento && elemento.getBoundingClientRect ? elemento.getBoundingClientRect() : null;
