@@ -88,7 +88,7 @@ object Ascolto : Area {
                 ascolto().tempi().map { tempi(it, Cosa.ARRIVO) },
             ) {},
             VoceDiPagina(
-                Posto.COSA_VEDE_FILO, "Quanto ci metterei a toglierla",
+                Posto.COSA_VEDE_FILO, "Tempo per toglierne una",
                 "Lo provo su una notifica mia, senza suono, che metto e tolgo subito: poche volte al giorno, mai su quelle degli altri. " +
                     "Per farlo devo poterti mandare avvisi: se manca il permesso, tocca questa riga.",
                 ascolto().tempi().map { tempi(it, Cosa.TOLTA) },
