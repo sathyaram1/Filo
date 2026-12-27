@@ -242,7 +242,7 @@
       const frase = [st.numerica ? `Media ${itNum(st.media)}, minimo ${itNum(st.min)}, massimo ${itNum(st.max)}` : `${(st.n + st.testi).toLocaleString('it-IT', { useGrouping: true })} valori`,
         `${st.mancanti.toLocaleString('it-IT', { useGrouping: true })} mancanti`, ...(st.numerica && st.testi ? [`${st.testi} non sono numeri`] : [])].join('; ');
       d.menu(e, [
-        ['Filtra', () => { s.filtri = [...s.filtri.filter((f) => f.c !== c), { c, testo: '' }]; tieni(); applica(); filtro.querySelector('.lf-t-pezzo:nth-last-child(2) input')?.focus(); }],
+        ['Filtra', () => { s.filtri = [...s.filtri.filter((f) => f.c !== c), { c, testo: '' }]; tieni(); applica(); filtro.querySelector('.lf-t-pezzo:nth-last-child(2) input')?.focus(); }, 'only'],
         ...(buchi ? [[`Mostra solo i mancanti (${buchi})`, () => { s.filtri = [...s.filtri.filter((f) => f.c !== c), { c, vuote: true }]; tieni(); applica(); }]] : []),
         ['Copia la colonna', () => d.copia([...(conNomi ? [nomeCol(c)] : []), ...Array.from({ length: quante() }, (_x, k) => valore(vera(k), c))].join('\n'))],
       ], frase);
