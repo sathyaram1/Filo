@@ -95,7 +95,13 @@ test('cattura: dall\'avviso agli strumenti, i dati si coprono con un clic e negl
     strumenti: [{ passi: [{ fai: 'segna', forma: 'freccia', da: [600, 700], a: [330, 480], testo: 'Totale sbagliato' }], risposta: 'Ho indicato il totale.', ancora: false }],
   });
   const page = await testServer.openReady(openTab, GESTIONALE);
-  const iban = await page.evaluate(() => { const r = document.getElementById('iban').getBoundingClientRect(); return [(r.left + r.width / 2) / innerWidth, (r.top + r.height / 2) / innerHeight]; });
+  // L'ultimo pezzo di un IBAN scritto a gruppi, e un'email dentro un riquadro incorporato.
+  const punti = await page.evaluate(() => {
+    const f = document.querySelector('iframe');
+    const c = f.getBoundingClientRect();
+    return [[document.getElementById('iban'), 0, 0], [f.contentDocument.getElementById('email'), c.left + f.clientLeft, c.top + f.clientTop]]
+      .map(([e, x, y]) => { const r = e.getBoundingClientRect(); return [(x + r.left + r.width / 2) / innerWidth, (y + r.top + r.height / 2) / innerHeight]; });
+  });
   await expect.poll(async () => {
     await page.mouse.click(5, 5);
     return app.evaluate(({ BrowserWindow }) => {
