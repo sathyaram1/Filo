@@ -465,6 +465,22 @@ class IlFiloTest {
     }
 
     @Test
+    fun `scritto e cancellato nella barra, si riprende a leggere dal punto di prima`() {
+        riempi(300) { CosaNelFilo.Nota("voce $it, una nota") }
+        apri(120)
+        aspetta("voce 120,")
+        repeat(3) { trascina(300f) }
+        schermo.waitForIdle()
+        val prima = posti()
+        scrivi("bussola")
+        schermo.waitUntil("i risultati lo coprono", 5_000) { posti().isEmpty() }
+        schermo.runOnUiThread { servizi.bozza.scrivi("") }
+        schermo.waitUntil("si rivede", 5_000) { posti().isNotEmpty() }
+        schermo.waitForIdle()
+        assertEquals(prima, posti())
+    }
+
+    @Test
     fun `un'azione che si rompe mentre la si disfa lo dice, e passato il suo momento non si offre più`() {
         Capricciosa.siPuo = true
         Capricciosa.disfa = { error("si è rotta") }
