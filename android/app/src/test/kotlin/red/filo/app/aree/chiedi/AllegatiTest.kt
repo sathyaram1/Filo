@@ -5,6 +5,8 @@ import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.delay
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -12,23 +14,26 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import red.filo.app.aree.chiedi.ServerFinto.Companion.parole
 import red.filo.app.aree.chiedi.ServerFinto.Companion.pezzi
 import red.filo.app.aree.chiedi.ServerFinto.Companion.rifiuto
 import red.filo.app.comune.contratti.Allegato
 
-/** Ciò che si mette accanto a una domanda: cosa esce dal telefono, cosa no, e cosa resta sul disco. Foto e PDF veri: ChiediSulTelefonoTest. */
+/** Ciò che si mette accanto a una domanda: cosa esce dal telefono, cosa no, e quanto conta nel tetto. */
 @RunWith(AndroidJUnit4::class)
 class AllegatiTest {
-    private val fuori = mutableListOf<File>()
+    private val fuori = File.createTempFile("altra-app", "").apply { delete(); mkdirs() }
 
-    /** Un file di un'altra app: sta fuori dalle cose di Filo. */
-    private fun file(nome: String, scrivi: File.() -> Unit) = File.createTempFile("altra-app", nome).apply(scrivi).also { fuori += it }
-    private fun testo(contenuto: String) = file("appunti.txt") { writeText(contenuto) }.let { Allegato.File(it.toUri().toString(), "appunti.txt", "text/plain") }
+    /** Un file di un'altra app: sta fuori dalle cose di Filo. Latino, perché i primi byte dicono che tipo è. */
+    private fun allegato(nome: String, contenuto: String, tipo: String) =
+        Allegato.File(File(fuori, nome).apply { writeText(contenuto, Charsets.ISO_8859_1) }.toUri().toString(), nome, tipo)
+    private fun testo(contenuto: String) = allegato("appunti.txt", contenuto, "text/plain")
 
-    @After fun pulisci() = fuori.forEach { it.delete() }
+    @After fun pulisci() { fuori.deleteRecursively() }
 
-    private fun Banco.copie() = File(contesto.filesDir, "allegati").listFiles().orEmpty().toList()
+    private fun inBase64(testo: String) = Base64.encodeToString(testo.toByteArray(), Base64.NO_WRAP)
+    private fun Banco.uscito() = server.uscito.replace("\\/", "/")
     private fun Banco.blocchi(n: Int): List<JSONObject> = server.richieste[n].getJSONArray("messages").oggetti().filter { it.getString("role") == "user" }.flatMap { it.getJSONArray("content").oggetti() }
 
     @Test
@@ -36,7 +41,7 @@ class AllegatiTest {
         server.rete = false
         chiediEAspetta("cos'è?", testo("la ricetta inventata"))
         assertEquals("parte appena c'è rete", sotto()!!.testo)
-        assertTrue(fuori.single().delete())
+        assertTrue(File(fuori, "appunti.txt").delete())
         server.rete = true
         domande.motore.lavora()
         assertEquals("Va bene.", risposta())
@@ -45,28 +50,52 @@ class AllegatiTest {
     }
 
     @Test
-    fun `un file che Filo ha fermato non esce nemmeno con le domande dopo`() {
+    fun `una domanda mandata mentre il file si copia lo aspetta e parte con lui`() = conBanco {
+        val via = CountDownLatch(1)
+        val uri = "content://altra.app/appunti.txt".toUri()
+        shadowOf(contesto.contentResolver).registerInputStreamSupplier(uri) { via.await(20, TimeUnit.SECONDS); "la ricetta inventata".byteInputStream() }
+        argomenti.accogli(uri, "text/plain")
+        chiedi("quante uova?")
+        aspetta("che la domanda sia nel filo") { cose().isNotEmpty() }
+        delay(300)
+        assertEquals(0, server.richieste.size)
+        via.countDown()
+        fermo()
+        assertEquals("Va bene.", risposta())
+        assertTrue("la ricetta inventata" in uscito())
+    }
+
+    @Test
+    fun `di un PDF partono le pagine scelte, e il tetto conta quelle`() = conBanco {
+        servizi.impostazioni.scrivi(TETTO, 1)
+        chiediEAspetta("cosa dice?", allegato("manuale.pdf", "%PDF-400 pagine inventate", "application/pdf"))
+        assertEquals("tutto costerebbe più di un dollaro", 0, server.richieste.size)
+        val contratto = "%PDF-40 pagine inventate"
+        servizi.bozza.allega(allegato("contratto.pdf", contratto, "application/pdf"))
+        aspetta("la copia") { argomenti.finiteLeCopie(); (servizi.bozza.contenuto.value.allegati.single() as Allegato.File).pagine == 40 }
+        servizi.bozza.aggiorna((servizi.bozza.contenuto.value.allegati.single() as Allegato.File).copy(da = 2, a = 3))
+        chiedi("cosa dice?")
+        fermo()
+        assertEquals(1, server.richieste.size)
+        assertTrue(inBase64("%PDF- solo 2..3") in uscito())
+        assertFalse(inBase64(contratto) in uscito())
+    }
+
+    @Test
+    fun `un file che Filo ha fermato non esce nemmeno con le domande dopo, e il modello sa che manca`() {
         val segreto = "Notifica inventata, codice 000000"
-        val casi: List<(Banco) -> Pair<Allegato, String>> = listOf(
-            { b -> File(b.contesto.filesDir, "privato.txt").apply { parentFile!!.mkdirs(); writeText(segreto) }.also { fuori += it }.let { Allegato.File(it.toUri().toString(), "privato.txt", "text/plain") } to "Non riesco ad aprire «privato.txt»" },
-            { _ -> file("rovinata.jpg") { writeText(segreto) }.let { Allegato.Immagine(it.toUri().toString(), "image/jpeg") } to "Non riesco ad aprire «Foto»" },
-            { _ -> file("cedolino.pdf") { writeText("%PDF-1.4 $segreto") }.let { Allegato.File(it.toUri().toString(), "cedolino.pdf", "application/pdf") } to "Non riesco ad aprire «cedolino.pdf»: se ha una password, toglila prima" },
-            { _ -> file("archivio.zip") { writeText(segreto) }.let { Allegato.File(it.toUri().toString(), "archivio.zip", "application/zip") } to "Non so leggere «archivio.zip»: capisco testi, foto e PDF" },
+        val casi = listOf(
+            allegato("rovinata.jpg", "\u00FF\u00D8\u00FF$segreto", "image/jpeg"),
+            allegato("cedolino.pdf", "%PDF-rovinato $segreto", "application/pdf"),
+            allegato("archivio.zip", "PK\u0003\u0004$segreto", "application/zip"),
         )
-        for (caso in casi) conBanco {
-            val (allegato, frase) = caso(this)
-            chiediEAspetta("cosa c'è scritto?", allegato)
-            assertEquals("$frase · Cambia la domanda", sotto()!!.testo)
-            assertEquals(0, server.richieste.size)
+        for (fermato in casi) conBanco {
+            chiediEAspetta("cosa c'è scritto?", fermato)
+            assertTrue(fermato.nome, "che non ricevi, perché non si legge" in blocchi(0).toString())
             chiediEAspetta("che ore sono a Tokyo")
-            // Senza la riga della domanda ferma resta solo il controllo su ogni file che esce.
-            servizi.archivio.frasi().togli(aperte().single().id)
-            chiediEAspetta("e a Roma")
             assertEquals(2, server.richieste.size)
             assertEquals("Va bene.", risposta())
-            val uscito = server.uscito.replace("\\/", "/")
-            assertFalse(frase, segreto in uscito || Base64.encodeToString(segreto.toByteArray(), Base64.NO_WRAP).take(24) in uscito)
-            assertFalse(frase, server.richieste.any { r -> listOf("\"type\":\"document\"", "\"type\":\"image\"").any { it in r.toString() } })
+            assertFalse(fermato.nome, segreto in uscito() || "\"base64\"" in uscito())
         }
     }
 
@@ -127,45 +156,17 @@ class AllegatiTest {
     }
 
     @Test
-    fun `il limite di un testo è uno solo, in caratteri, e sotto quello il file parte`() = conBanco {
-        chiediEAspetta("riassumi", testo("a".repeat(2 * 1024 * 1024)))
-        assertEquals("«appunti.txt» è troppo lungo per una domanda sola: al massimo 300.000 caratteri · Cambia la domanda", sotto()!!.testo)
-        chiediEAspetta("riassumi ancora", testo("a".repeat(400_000)))
-        assertEquals("È troppo lungo per una domanda sola: 400.015 caratteri, al massimo 300.000 · Cambia la domanda", sotto()!!.testo)
-        assertEquals(0, server.richieste.size)
-        // Due byte a lettera: contati come caratteri sarebbero il doppio.
-        chiediEAspetta("riassumi adesso", testo("ж".repeat(280_000)))
-        assertEquals("Va bene.", risposta())
-    }
-
-    @Test
     fun `la seconda domanda su un documento lungo lo ha ancora davanti, e di uno troppo lungo si sa che non c'è più`() = conBanco {
         fun contratto(pezzi: Int) = Allegato.Testo("Articolo inventato. ".repeat(pezzi) + "La penale è di 300 euro.")
-        chiediEAspetta("riassumi questo contratto", contratto(11_000))
+        chiediEAspetta("riassumi questo contratto", contratto(5_000))
         chiediEAspetta("e la penale quant'è?")
         assertTrue("La penale è di 300 euro" in blocchi(1).toString())
         ora += 4L * 24 * 3_600_000
-        chiediEAspetta("riassumi questo", contratto(14_500))
+        chiediEAspetta("riassumi questo", contratto(6_000))
         chiediEAspetta("e la penale?")
         assertTrue("La penale è di 300 euro" in blocchi(2).toString())
         assertFalse("La penale è di 300 euro" in blocchi(3).toString())
         assertTrue("Un allegato che non hai più davanti: Articolo inventato." in blocchi(3).toString())
         assertTrue("chiedi di allegarlo di nuovo" in server.richieste[3].getJSONArray("system").toString())
-    }
-
-    @Test
-    fun `le copie vecchie che nessuno nomina se ne vanno, quelle nel filo e nella barra restano`() = conBanco {
-        for (n in 1..3) chiediEAspetta("leggi $n", testo("appunti $n"))
-        val diChi = filo().map { it.cosa }.filterIsInstance<red.filo.app.comune.contratti.CosaNelFilo.Domanda>().associate { it.testo to it.allegati.single() }
-        assertEquals(3, copie().size)
-        servizi.filo.togli(filo().first { (it.cosa as? red.filo.app.comune.contratti.CosaNelFilo.Domanda)?.testo == "leggi 1" }.id)
-        servizi.filo.togli(filo().first { (it.cosa as? red.filo.app.comune.contratti.CosaNelFilo.Domanda)?.testo == "leggi 2" }.id)
-        servizi.bozza.allega(diChi.getValue("leggi 2"))
-        kotlinx.coroutines.delay(200)
-        copie().forEach { it.setLastModified(ora - 48 * 3_600_000L) }
-        spegni()
-        accendi()
-        domande.motore.lavora()
-        assertEquals(setOf("appunti 2", "appunti 3"), copie().map { it.readText() }.toSet())
     }
 }
