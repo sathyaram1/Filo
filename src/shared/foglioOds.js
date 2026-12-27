@@ -35,7 +35,7 @@
         const ink = attr(t, 'color');
         celle.set(nome, {
           nf: 'General', fondo: /^#/.test(fondo) ? fondo : '', ink: /^#/.test(ink) ? ink : '',
-          b: attr(t, 'font-weight') === 'bold', i: attr(t, 'font-style') === 'italic',
+          b: attr(t, 'font-weight') === 'bold',
           al: al === 'center' ? 'center' : al === 'end' ? 'right' : al === 'start' ? 'left' : '',
         });
       } else if (famiglia === 'table-column') {
