@@ -34,6 +34,7 @@ import red.filo.app.finti.ServiziFinti
 
 private const val MENU = "https://menu.ristorante.it/12"
 private const val WIFI = "WIFI:T:WPA;S:Bar Roma;P:benvenuti2026;;"
+private const val TOLTO = "Non posso più leggere i QR · Riattiva"
 
 /** Dal gesto di chi inquadra alla riga, con una fotocamera e dei sensori inventati. Il tempo è quello vero. */
 @RunWith(AndroidJUnit4::class)
