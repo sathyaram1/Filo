@@ -261,7 +261,7 @@ test('su un computer fisso un\'app messa nell\'ultimo posto ci resta, per la hom
   await page.reload();
   await page.waitForLoadState('domcontentloaded');
   await expect(cella(page, 'volume')).toHaveCount(1, { timeout: 15_000 });
-  await expect.poll(async () => (await posti(page)).slice(7, 10)).toEqual(['ora', 'rete', 'volume']);
+  await expect.poll(async () => (await posti(page)).slice(8, 11)).toEqual(['ora', 'rete', 'volume']);
   await page.screenshot({ path: join(SHOTS, '2781-3-in-fondo.png') });
   expect(await posto(page, 'impostazioni')).toBe(19);
   const p = await posti(page);
