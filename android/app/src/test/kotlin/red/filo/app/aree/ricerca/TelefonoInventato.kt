@@ -20,7 +20,7 @@ object TelefonoInventato {
         ho. Mobile|Fastweb|Subito|Vinted|eBay|Immobiliare.it|Idealista|AutoScout24|IKEA|Leroy Merlin|Decathlon|Zalando|Lidl Plus|Esselunga|Coop|Conad|Carrefour|Eurospin
         Classroom|ClasseViva|Argo Famiglia|Didup|Moodle|Quizlet|Photomath|GeoGebra|WordReference|Notion|Evernote|Todoist|Trello|Slack|Dropbox|OneDrive|Word|Excel|PowerPoint|Adobe Acrobat
         CamScanner|Canva|CapCut|Snapseed|VSCO|PicsArt|Candy Crush Saga|Clash Royale|Brawl Stars|Subway Surfers|Burraco Più|Scopa|Sudoku|Scacchi|Wordle|Pokémon GO|Minecraft|Roblox|Among Us|Ruzzle
-        EasyPark|Telepass|MyCicero|ENJOY|Free Now|Autovelox|Prezzi Benzina|VPN Sicura|Authenticator|Bitwarden|Arduino Cloud
+        EasyPark|Telepass|MyCicero|ENJOY|Free Now|Autovelox|Prezzi Benzina|VPN Sicura|Authenticator
     """.trimIndent().lines().flatMap { it.split('|') }
 
     /** Chi conta nei casi; gli altri li fa [persone], che non ne ripete i nomi. */
