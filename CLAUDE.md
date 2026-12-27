@@ -87,8 +87,6 @@ Ricostruisci **l'intento** e completa ciò che implica.
   il dato): lo decide l'owner.
 - **Gusto che si prova**: `patterns/il-gusto-che-costa-poco-si-mette-in-prova.md`.
 
-Nel report, per primo, ciò che hai fatto di **diverso** dal chiesto e perché; poi ciò che hai aggiunto.
-
 ## Verifica: niente "fatto" senza aver eseguito
 
 Un task è finito quando il codice toccato è stato **eseguito** e l'esito osservato:
