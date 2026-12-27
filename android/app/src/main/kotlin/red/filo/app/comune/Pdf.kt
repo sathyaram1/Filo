@@ -281,7 +281,7 @@ internal class DocumentoPdf(private val da: ByteBuffer, val freno: Freno = Freno
         while (i < da.limit() - 3) {
             when {
                 l.comincia(i, "obj") && !l.comincia(i - 3, "end") -> inizioDi(i)?.let { (numero, dove) -> posti[numero] = Posto.Qui(dove) }
-                l.comincia(i, "trailer") -> runCatching { LettorePdf(da, i + 7).oggetto() }.getOrNull()?.let { voci(it) }?.takeIf { "Root" in it }?.let { coda = it }
+                l.comincia(i, "trailer") -> runCatching { lettore(da, i + 7).oggetto() }.getOrNull()?.let { voci(it) }?.takeIf { "Root" in it }?.let { coda = it }
             }
             i++
         }
