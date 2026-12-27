@@ -84,8 +84,9 @@ Nel report, per primo, ciò che hai fatto di **diverso** dal chiesto e perché; 
 
 Un task è finito quando il codice toccato è stato **eseguito** e l'esito osservato:
 
-- **niente da aprire** (logica, testi, strumenti): prova in `tests/unit/` e `npm run test:unit`;
-- **UI o flusso**: spec mirato, `npx playwright test tests/<feature>.spec.mjs`;
+- **niente da aprire** (logica, testi, strumenti): eseguilo senza aprire Filo, e `npm run test:unit`;
+- **UI o flusso**: usalo in Filo, con lo spec dell'area (`npx playwright test tests/<feature>.spec.mjs`) o uno usa e getta
+  (`tests/_audit-<cosa>.spec.mjs`, ignorato da git);
 - **modifica visiva**: in più `npm run test:shoot -- "<scenario>"`, e GUARDA lo screenshot;
 - **prima di consegnare**: `npm run finish:check` (unit, prove importanti, spec delle aree toccate), e i criteri di
   **`routines/roles/_criteri-verifica.md`** applicati da te. L'elenco delle prove importanti lo cambiano solo l'owner e
