@@ -66,7 +66,7 @@ private const val LETTERE_PER_FIDARSI = 5
 private val DOMANDE = setOf("che", "chi", "come", "cosa", "cos", "quando", "quanto", "quanta", "quanti", "quante", "dove", "perche", "qual", "quale", "quali")
 
 /** In una frase non sono il nome di niente. */
-private val VUOTE = DOMANDE + setOf("sono", "siamo", "della", "delle", "dello", "degli", "dalla", "dalle", "nella", "nelle", "sulla", "alla", "alle", "agli", "questo", "questa", "quello", "quella", "anche", "dopo", "prima", "oggi", "domani", "ieri", "devo", "fammi", "dimmi", "metti", "apri")
+private val VUOTE = DOMANDE + setOf("sono", "siamo", "della", "delle", "dello", "degli", "dalla", "dalle", "nella", "nelle", "sulla", "alla", "alle", "agli", "questo", "questa", "quello", "quella", "anche", "dopo", "prima", "oggi", "domani", "ieri", "devo", "fammi", "dimmi", "metti", "apri", "costa", "costano")
 
 /**
  * La ricerca: solo codice, senza rete. Si costruisce dalla tabella e non cambia più, così ogni lettera costa solo il
