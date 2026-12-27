@@ -27,7 +27,6 @@ import red.filo.app.aree.chiedi.ServerFinto.Companion.trovato
 import org.json.JSONObject
 import red.filo.app.aree.filo.StatoDelFilo
 import red.filo.app.comune.Intesa
-import red.filo.app.comune.PermessiAndroid
 import red.filo.app.comune.archivio.RigaSpesa
 import red.filo.app.comune.contratti.Anteprima
 import red.filo.app.comune.contratti.Azione
