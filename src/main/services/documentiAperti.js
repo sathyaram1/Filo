@@ -310,9 +310,16 @@ async function salvaFirme(lista, pri) {
 // ── i dati scritti nei moduli ────────────────────────────────────────────────
 const MAX_RICORDI = 400;
 const fileRicordi = () => cartella('ricordi.json');
+/** «Mai password, codici e numeri di carta»: gli stessi nomi dei campi dei siti, tranne l'IBAN, che nei moduli si riscrive sempre. */
+let segrete = null;
+function eSegreto(v) {
+  const C = globalThis.SN_CAMPI_SEGRETI;
+  segrete = segrete || C.crea({}, () => false, { etichette: C.etichette() }).PAROLE_SEGRETE;
+  return [v.nome, v.chiave].some((n) => { const t = String(n || '').replace(/\biban\b/gi, ' '); return segrete.test(t) || /\bpuk\b/i.test(t); });
+}
 async function ricordi(pri) {
   if (pri && nascosto.ricordi) return nascosto.ricordi;
-  try { const v = JSON.parse(await fs.promises.readFile(fileRicordi(), 'utf8')); return Array.isArray(v) ? v : []; } catch (_) { return []; }
+  try { const v = JSON.parse(await fs.promises.readFile(fileRicordi(), 'utf8')); return Array.isArray(v) ? v.filter((x) => x && !eSegreto(x)) : []; } catch (_) { return []; }
 }
 async function scriviRicordi(lista, pri) {
   if (pri) { nascosto.ricordi = lista; return; }
