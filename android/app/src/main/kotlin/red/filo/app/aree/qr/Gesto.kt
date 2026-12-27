@@ -20,7 +20,7 @@ internal class Gesto(private val soglie: Soglie = Soglie()) {
         /** L'inclinazione di chi legge, in gradi da orizzontale, e quanto ci si deve essere mossi per dire che non sta leggendo. */
         val lettura: ClosedFloatingPointRange<Double> = 32.0..62.0,
         val deciso: Double = 1.6,
-        val giratoDeciso: Double = 28.0,
+        val giratoDeciso: Double = 22.0,
     )
 
     private class Finestra(val x: Double, val y: Double, val z: Double, val scarto: Double)
