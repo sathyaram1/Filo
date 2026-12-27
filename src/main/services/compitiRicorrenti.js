@@ -593,7 +593,7 @@ async function perPagina() {
 }
 
 module.exports = {
-  imposta, tutti, uno, proposta, chiusoInIncognito, acceso, crea, modifica, annullaModifica, stato, risultato, scrivi, lancia, ferma, corri, notte, daFareOggi, avvioBonus, campoBonus, cominciaBonus, confrontaAdesso, cancellaDatiBonus,
+  imposta, tutti, uno, proposta, uguali,chiusoInIncognito, acceso, crea, modifica, annullaModifica, stato, risultato, scrivi, lancia, ferma, corri, notte, daFareOggi, avvioBonus, campoBonus, cominciaBonus, confrontaAdesso, cancellaDatiBonus,
   perPagina, spesa, togliDalleRighe, CHIAVE, _dip,
 };
 globalThis.SN_COMPITI_RICORRENTI_MAIN = module.exports;
