@@ -43,7 +43,8 @@ class AscoltoSulTelefonoTest {
     }
 
     private fun registrate() = runBlocking { registro.finito(); servizi.archivio.notifiche().pagina(0, 1000) }.filter { it.pacchetto == "com.android.shell" }
-    private fun manda(nome: String, testo: String) = shell("cmd notification post -t Prova $nome $testo")
+    private val risposte = mutableListOf<String>()
+    private fun manda(nome: String, testo: String) { risposte += shell("cmd notification post -t Prova $nome $testo").trim() }
 
     @After
     fun spegni() {
