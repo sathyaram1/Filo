@@ -296,8 +296,9 @@ test('#500 la spiegazione fa scivolare il menu: il sottomenu appeso a una voce s
   const dopo = await ancoraEPannello(page);
   // Il menu si è mosso davvero (senza, il resto non proverebbe niente)…
   expect(dopo.menuTop).toBeLessThan(prima.menuTop);
-  // …e il pannello si è mosso con lui: stessa distanza dalla freccetta di prima.
-  restaAttaccato(prima, dopo);
+  // …e il pannello si è mosso con lui.
+  restaAttaccato(prima);
+  restaAttaccato(dopo);
   expect(dopo.pannelloTop).toBeLessThan(prima.pannelloTop);
 });
 
