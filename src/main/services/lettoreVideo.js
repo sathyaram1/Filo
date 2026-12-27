@@ -45,7 +45,11 @@ function carica() {
   memoria = new Map();
   try {
     const j = JSON.parse(fs.readFileSync(fileMemoria(), 'utf8'));
-    for (const v of Array.isArray(j.video) ? j.video : []) if (v && typeof v.id === 'string') memoria.set(v.id, { dove: String(v.dove || ''), quando: Number(v.quando) || 0, stato: L().daRicordare(v.stato) });
+    for (const v of Array.isArray(j.video) ? j.video : []) {
+      if (!v || typeof v.id !== 'string') continue;
+      const siti = (Array.isArray(v.siti) ? v.siti : []).filter((x) => typeof x === 'string');
+      memoria.set(v.id, { dove: String(v.dove || ''), quando: Number(v.quando) || 0, ...(siti.length ? { siti } : {}), stato: L().daRicordare(v.stato) });
+    }
   } catch (_) {}
   return memoria;
 }
