@@ -60,7 +60,10 @@ interface TabellaEventi {
     suspend fun cerca(parole: String, quanti: Int): List<RigaEvento>
 }
 
-/** L'indice delle parole del filo. Lo tiene pari Room da sé: una cosa tolta esce anche da qui nello stesso momento. */
-@Fts4(contentEntity = RigaEvento::class, tokenizer = FtsOptions.TOKENIZER_UNICODE61)
+/**
+ * L'indice delle parole del filo. Lo tiene pari Room da sé: una cosa tolta esce anche da qui nello stesso momento.
+ * `remove_diacritics=2`: anche due accenti sulla stessa lettera, come in «Nguyễn».
+ */
+@Fts4(contentEntity = RigaEvento::class, tokenizer = FtsOptions.TOKENIZER_UNICODE61, tokenizerArgs = ["remove_diacritics=2"])
 @Entity(tableName = "eventi_cercati")
 data class RigaCercata(val testo: String)
