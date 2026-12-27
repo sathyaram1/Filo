@@ -109,6 +109,46 @@ async function scrivi(id, testo, formato, { mtimeNoto = 0, incognito = false } =
   }
 }
 
+// { ok, originale: { quando, testo } | null, versioni: [{ id, quando, byte, come }] }.
+async function originale(id, opz) {
+  const v = await voceDi(id);
+  if (!v) return { ok: false, motivo: 'ignoto' };
+  const { originale: o, versioni } = await Originali.leggi(v.percorso, opz);
+  const d = o ? Formato.decodifica(o.buffer) : null;
+  return { ok: true, originale: d && d.ok ? { quando: o.quando, testo: d.testo, formato: d.formato } : null, versioni };
+}
+
+async function versione(id, quale, opz) {
+  const v = await voceDi(id);
+  const buf = v ? await Originali.versione(v.percorso, quale, opz) : null;
+  const d = buf ? Formato.decodifica(buf) : null;
+  return d && d.ok ? { ok: true, testo: d.testo, formato: d.formato } : { ok: false, motivo: 'assente' };
+}
+
+async function dimentica(id, opz) {
+  const v = await voceDi(id);
+  if (!v) return { ok: false, motivo: 'ignoto' };
+  await Originali.dimentica(v.percorso, opz);
+  return { ok: true };
+}
+
+// Una copia dove dice l'utente: il testo dato, o l'originale coi suoi byte. Il nome proposto dice quale dei due è.
+async function salvaCopia(id, { testo, formato, originale: orig = false, nome = '' } = {}, win, opz) {
+  const v = await voceDi(id);
+  if (!v) return { ok: false, motivo: 'ignoto' };
+  const o = orig ? (await Originali.leggi(v.percorso, opz)).originale : null;
+  if (orig && !o) return { ok: false, motivo: 'assente' };
+  const { name, ext } = path.parse(nome ? path.basename(String(nome)) : v.nome);
+  const proposto = path.join(path.dirname(v.percorso), `${name}${nome ? '' : (orig ? ' (originale)' : ' (copia)')}${ext}`);
+  const { dialog } = require('electron');
+  const r = await dialog.showSaveDialog(win && !win.isDestroyed() ? win : undefined, { title: 'Salva una copia', defaultPath: proposto });
+  if (!r || r.canceled || !r.filePath) return { ok: false, annullato: true };
+  try {
+    await fs.promises.writeFile(r.filePath, orig ? o.buffer : Formato.codifica(String(testo ?? ''), formato).buffer);
+    return { ok: true, percorso: r.filePath, nome: path.basename(r.filePath) };
+  } catch (e) { return { ok: false, motivo: motivoDaErrore(e) }; }
+}
+
 async function stato(id) {
   const v = await voceDi(id);
   if (!v) return { ok: false, motivo: 'ignoto' };
