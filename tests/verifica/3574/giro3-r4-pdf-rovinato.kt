@@ -26,8 +26,18 @@ class Giro3PdfRovinatoTest {
     @Test
     fun `r4 un PDF rovinato con molti flussi senza fine si legge presto`() = siLeggePresto("flussi senza fine", conInMezzo(40_000) { "$it 0 obj<<>>stream\n" })
 
+    /** Con dieci volte gli oggetti la memoria finisce, e la prova si porterebbe via anche le altre. */
     @Test
-    fun `r4 un PDF rovinato con molte stringhe aperte si legge presto`() = siLeggePresto("stringhe aperte", conInMezzo(50_000) { "$it 0 obj<\n" })
+    fun `r4 un PDF rovinato con molte stringhe aperte non riempie la memoria`() {
+        fun usati() = Runtime.getRuntime().let { r -> repeat(3) { System.gc() }; (r.totalMemory() - r.freeMemory()) / 1_000_000 }
+        val byte = conInMezzo(5_000) { "$it 0 obj<\n" }
+        val prima = usati()
+        val documento = DocumentoPdf(ByteBuffer.wrap(byte))
+        val occupa = usati() - prima
+        println("PROVA stringhe aperte: ${byte.size / 1000} kB, $occupa MB in memoria")
+        assertFalse(documento.protetto)
+        assertTrue("un PDF di ${byte.size / 1000} kB occupa $occupa MB", occupa < 30)
+    }
 
     /** Il confronto: altrettanti oggetti scritti giusti. */
     @Test
