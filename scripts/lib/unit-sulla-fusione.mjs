@@ -354,6 +354,28 @@ export function fileDellaChiave(chiave) {
   return f && f !== '?' && !assoluto(f) && !f.split('/').includes('..') ? f : '';
 }
 
+/** I flag che scrivono in `dest` ogni prova conclusa, lasciando a stdout quello che si guarda. PURA. */
+export const flagDelRegistro = (dest, visibile = 'spec') => [
+  `--test-reporter=${visibile}`, '--test-reporter-destination=stdout', `--test-reporter=${REPORTER}`, `--test-reporter-destination=${dest}`,
+];
+
+/**
+ * I rossi di una corsa intera nell'albero `dir`, dal suo registro, e i file da rifare per giudicarli (#4168). `file` è
+ * null quando non bastano, e la prova rifà la suite: nessun rosso registrato, un rosso fuori dai file di prova, o un
+ * file senza esito (corsa interrotta), che nessuno avrebbe provato. `attesi`: i file della suite. PURA.
+ */
+export function rossiDellaCorsa(righe, dir, attesi) {
+  const di = (r) => fileDellaChiave(chiaveTest(r, dir));
+  const rossi = rossiDa(righe, dir);
+  const visti = new Set(righe.map(di));
+  const file = [...new Set(rossi.map(fileDellaChiave))];
+  const bastano = file.length > 0 && file.every(isTestFile) && attesi.every((f) => visti.has(perLaRiga(f, dir)));
+  return { rossi, file: bastano ? file : null };
+}
+
+/** rossiDellaCorsa sul registro scritto in `dest` da una corsa dell'albero `dir`. */
+export const leggiRossiDellaCorsa = (dest, dir) => rossiDellaCorsa(leggiRighe(dest), dir, collectTestFiles(join(dir, 'tests', 'unit')));
+
 /**
  * `npm run test:unit` dell'albero provato, con l'uscita su file; con `file`, solo quei file (la riprova dei rossi).
  * { ok, rossi, coda } | { errore }.
