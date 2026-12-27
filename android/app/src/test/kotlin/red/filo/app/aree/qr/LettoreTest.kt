@@ -1,28 +1,40 @@
 package red.filo.app.aree.qr
 
-import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LettoreTest {
+    /** Dieci immagini: quante ne arrivano nei due secondi, tolto il tempo che la fotocamera ci mette ad accendersi. */
     @Test
-    fun `legge i codici storti, piccoli, lucidi, al buio e su uno schermo`() {
-        val fuori = System.getenv("QR_FUORI")
-        for ((l, a) in listOf(640 to 480, 1280 to 720)) {
-            println("== $l x $a")
-            var letti = 0
-            for (q in TRENTA) {
-                val inizio = System.nanoTime()
-                val viste = (0 until 10).map { q.vista(it, l, a) }
-                if (fuori != null) File(fuori, "${q.seme}-$l.pgm").outputStream().use { it.write("P5 $l $a 255\n".toByteArray()); it.write(viste[0].punti) }
-                val t = System.nanoTime()
-                val quando = viste.withIndex().firstOrNull { (i, v) -> Lettore.alVolo(v, i).any { it.testo == q.testo } }?.index
-                val ms = (System.nanoTime() - t) / 1_000_000
-                if (quando != null) letti++
-                println("${q.nome}: ${quando ?: "NO"} in $ms ms (disegno ${(t - inizio) / 1_000_000})")
-            }
-            println("LETTI $letti")
+    fun `dei trenta codici storti, piccoli, lucidi, al buio e su uno schermo ne legge almeno ventisei`() {
+        val letti = TRENTA.map { q ->
+            val trovati = (0 until 10).asSequence().map { Lettore.alVolo(q.vista(it), it) }.firstOrNull { it.isNotEmpty() }.orEmpty()
+            assertTrue("${q.nome}: letto male", trovati.all { it.testo == q.testo })
+            q.nome to trovati.isNotEmpty()
         }
-        assertTrue(true)
+        println("letti ${letti.count { it.second }} su 30, non letti: ${letti.filter { !it.second }.map { it.first }}")
+        assertTrue("non letti: ${letti.filter { !it.second }.map { it.first }}", letti.count { it.second } >= 26)
+    }
+
+    @Test
+    fun `più codici insieme si leggono tutti, per primo quello in mezzo`() {
+        val testi = listOf("https://menu.ristorante.it", "WIFI:T:WPA;S:Bar Roma;P:benvenuti2026;;", "MX-20418-B")
+        val letti = Lettore.aFondo(codici(*testi.toTypedArray())).map { it.testo }
+        assertEquals(testi.first(), letti.first())
+        assertEquals(testi.toSet(), letti.toSet())
+    }
+
+    @Test
+    fun `un codice che c'è ma non si legge si riconosce, e dove non c'è non lo inventa`() {
+        val rovinato = codici("https://menu.ristorante.it/tavolo/12?lingua=it")
+        // Il quarto senza riferimenti, coperto da una mano di grigio.
+        for (y in 235 until 330) for (x in 315 until 405) rovinato.punti[y * rovinato.larga + x] = if ((x / 7 + y / 5) % 2 == 0) 30 else 210.toByte()
+        assertEquals(emptyList<Letto>(), Lettore.aFondo(rovinato))
+        assertTrue(Lettore.ceMaNonSiLegge(rovinato))
+        assertFalse(Lettore.ceMaNonSiLegge(codici()))
+        val scritte = codici().also { l -> for (y in 0 until 480) for (x in 0 until 640) if (y / 9 % 2 == 0 && (x * 7919 + y / 9 * 104729) / 13 % 3 == 0) l.punti[y * 640 + x] = 40 }
+        assertFalse(Lettore.ceMaNonSiLegge(scritte))
     }
 }
