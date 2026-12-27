@@ -85,7 +85,7 @@ td .dc-toccato::after { left: -4pt; }
 .dc-stato { position: absolute; inset: 0 var(--dc-colonna) 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 24px; }
 .dc-stato p { max-width: 46ch; margin: 0; line-height: 1.5; }
 .dc-stato[hidden] { display: none; }
-.dc-rotella { width: 22px; height: 22px; border: 2px solid var(--sn-border); border-top-color: var(--sn-accent); border-radius: 50%; animation: dc-gira .8s linear infinite; }
+.dc-rotella { width: 22px; height: 22px; border: 2px solid var(--sn-border); border-top-color: var(--sn-accent); border-radius: 50%; animation: dc-gira calc(.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite; }
 @keyframes dc-gira { to { transform: rotate(1turn); } }
 .dc-tasto { font: 14px var(--sn-font); padding: 9px 16px; border-radius: var(--sn-radius); border: 1px solid var(--sn-border); background: transparent; color: var(--sn-fg); cursor: pointer; transition: background var(--sn-motion, .15s); }
 .dc-tasto:hover { background: var(--sn-hover); }
