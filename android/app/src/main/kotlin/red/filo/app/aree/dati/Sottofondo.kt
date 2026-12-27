@@ -47,7 +47,9 @@ internal object Avviso {
 
     fun seAltrove(servizi: Servizi, frase: String, schermata: String) {
         val stato = ActivityManager.RunningAppProcessInfo().also(ActivityManager::getMyMemoryState)
-        if (stato.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) return
+        // Con Filo che è la casa, «altrove» può essere un'altra sua schermata.
+        val davanti = stato.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+        if (davanti && servizi.navigazione.pila.value.last().schermata == schermata) return
         if (servizi.permessi.stato(Permesso.AVVISI) != StatoPermesso.DATO) return
         val contesto = servizi.contesto
         val avvisi = contesto.getSystemService(NotificationManager::class.java) ?: return
