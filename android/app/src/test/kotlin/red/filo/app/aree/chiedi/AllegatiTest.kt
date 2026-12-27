@@ -162,7 +162,7 @@ class AllegatiTest {
         chiediEAspetta("e la penale quant'è?")
         assertTrue("La penale è di 300 euro" in blocchi(1).toString())
         ora += 4L * 24 * 3_600_000
-        chiediEAspetta("riassumi questo", contratto(6_000))
+        chiediEAspetta("riassumi questo", contratto(12_000))
         chiediEAspetta("e la penale?")
         assertTrue("La penale è di 300 euro" in blocchi(2).toString())
         assertFalse("La penale è di 300 euro" in blocchi(3).toString())
