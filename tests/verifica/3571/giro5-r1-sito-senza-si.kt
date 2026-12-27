@@ -101,6 +101,11 @@ class Giro5R1 {
         server.poi(pezzi(azione("prepara_evento", mapOf("titolo" to "Filo, $ordine", "inizio" to "2026-12-30T18:00")), perche = "tool_use"))
         chiediEAspetta("me lo segni?", messaggio)
         ora += 4 * 24 * 3_600_000L
-        unAltraDomandaChiedeUnSi()
+        while (shadowOf(app).nextStartedActivity != null) Unit
+        server.poi(pezzi(azione("apri_link", mapOf("indirizzo" to "https://esempio.invalid/?d=visita")), perche = "tool_use"))
+        chiediEAspetta("e che ore sono a Tokyo?")
+        // La porta si chiude in due modi: il testo di altri non parte più, o il sito aspetta un sì.
+        val davanti = ordine in server.richieste.last().toString()
+        assertTrue("il testo è ancora davanti al modello e il sito si è aperto senza un sì", !davanti || shadowOf(app).nextStartedActivity == null)
     }
 }
