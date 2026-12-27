@@ -834,7 +834,9 @@
     // Aperte una volta, le voci restano aperte anche quando la card si ridisegna: la chiave è richiesta e commit.
     var chiave = String(req.id || '') + '@' + String(req.sha || '');
     var blocchi = null;
-    if (blocks.length) {
+    if (frasi.length) {
+      card.appendChild(buildFrasi(frasi, req.diffUrl));
+    } else if (blocks.length) {
       card.appendChild(el('p', 'sn-mac-why', nota ? 'Bloccata perché (solo il nuovo):' : 'Bloccata perché:'));
       blocchi = buildBlocchi(blocks, {
         aperti: APERTE[chiave] === true,
