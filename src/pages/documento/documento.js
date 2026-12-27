@@ -104,7 +104,7 @@
   async function leggiDocumento(bytes) {
     const zip = await window.SN_DOC_ZIP.apri(bytes);
     // Il formato lo dice il contenuto: un .docx rinominato in .odt si apre lo stesso.
-    const odt = zip.ha('content.xml');
+    const odt = zip.voci.has('content.xml');
     D.formato = odt ? 'odt' : 'docx';
     D.zip = zip;
     return odt ? window.SN_DOC_ODT_MODIFICA.collega(await window.SN_DOC_ODT.apri(zip)) : window.SN_DOC_DOCX_MODIFICA.collega(await window.SN_DOC_DOCX.apri(zip));
