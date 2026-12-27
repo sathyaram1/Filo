@@ -71,7 +71,7 @@ dependencies {
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test)
     testImplementation(libs.junit)
-    // Senza la grafica nativa: 165 MB che Maven Central rifiuta per ore. Serve a chi prova un database o un'immagine
+    // Senza la grafica nativa: 165 MB che le prove di adesso non usano. Serve a chi prova un database o un'immagine
     // disegnata, e allora torna (patterns/android-si-costruisce-senza-rete.md).
     testImplementation(libs.robolectric) { exclude(group = "org.robolectric", module = "nativeruntime-dist-compat") }
     testImplementation(libs.test.junit)

@@ -38,6 +38,36 @@ test('un file previsto che il deposito rifiuta, anche dicendo di non averlo, si 
   });
 });
 
+const SEMPRE = new Array(50).fill('429');
+
+test('ciò che Maven Central rifiuta sempre arriva dalla sua copia, nello stesso giro', () => {
+  const rete = { 'asm-tree-9.9.jar': SEMPRE, 'asm-tree-9.9.pom': new Array(50).fill('404 finto'), 'guava-33-jre.module': new Array(50).fill('cade'), 'guava-33-android.jar': SEMPRE };
+  con({ rete, copia: Object.fromEntries(Object.keys(rete).map((n) => [n, 'ok'])), tetto: 2 }, (f) => {
+    const r = f.prepara();
+    pronto(r);
+    assert.doesNotMatch(r.uscita, /riprovo fra/);
+    for (const l of f.lib.filter((x) => rete[x.nome])) assert.equal(readFileSync(join(f.deposito, l.via), 'utf8'), l.contenuto, l.via);
+    assert.deepEqual(f.chiestiAllaCopia().sort(), Object.keys(rete).sort(), 'la copia si chiede solo per i rifiutati');
+  });
+});
+
+test('la copia non fa entrare un file diverso, e se è chiusa o non ce l\'ha si insiste come prima', () => {
+  con({ rete: { 'asm-tree-9.9.jar': SEMPRE }, copia: { 'asm-tree-9.9.jar': 'altro file' } }, (f) => {
+    const r = f.prepara();
+    assert.equal(r.codice, 1);
+    assert.match(r.uscita, /impronta diversa: org\.ow2\.asm:asm-tree:9\.9 \(asm-tree-9\.9\.jar\)/);
+    assert.equal(existsSync(join(f.deposito, 'org/ow2/asm/asm-tree/9.9/asm-tree-9.9.jar')), false);
+  });
+  for (const no of ['vietato', '404', '429', 'cade']) {
+    con({ rete: { 'asm-tree-9.9.jar': ['429', '429'] }, copia: { 'asm-tree-9.9.jar': no } }, (f) => {
+      const r = f.prepara();
+      pronto(r);
+      assert.match(r.uscita, /Librerie, giro 2: 1 rifiutate dalla rete/, no);
+      assert.equal(f.chiestiAllaCopia().length, 2, no);
+    });
+  }
+});
+
 test('la rete che rifiuta gli strumenti dell\'SDK o Gradle fa rilanciare, anche quando lo strumento non lo scrive', () => {
   // L'elenco dei pacchetti dell'SDK che non arriva, un archivio troncato, e un sdkmanager che non dice niente.
   for (const caduta of [sdkSenzaElenco(), sdkSenzaElenco('java.net.ConnectException: Connection refused'),
@@ -220,6 +250,7 @@ test('la riscrittura prende dalla rete solo ciò che Gradle chiede, insiste sui 
     pronto(r);
     const nuove = readFileSync(f.impronte, 'utf8');
     assert.match(r.uscita, /Librerie, giro 1: 1 rifiutate dalla rete/);
+    assert.deepEqual(f.chiestiAllaCopia(), [], 'senza un\'impronta da confrontare la copia non si chiede');
     assert.deepEqual([...new Set(f.chiesti().slice(chiestiPrima))].sort(), ['asm-tree-9.9.jar', 'org.jetbrains.kotlin.android.gradle.plugin-2.4.21.jar', 'ui-android-1.0.jar', 'ui-android-1.0.module'], 'il resto viene dal deposito');
     assert.match(nuove, /asm-tree-9\.9\.pom">\s*<sha256 value="[0-9a-f]{64}" origin="Letto dal deposito"/);
     assert.doesNotMatch(nuove, /guava/, 'una libreria tolta non resta ammessa');
