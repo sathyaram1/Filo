@@ -1697,6 +1697,8 @@
     const transcribe = { label: I18n.t('menu_transcribe'), onClick: conFile((m) => trascriviMedia(m, link)) };
     // Un media suonato fuori dal documento (il vocale di WhatsApp) è solo il suo indirizzo: niente comandi del lettore.
     const solo = el.staccato;
+    const suo = solo ? '' : fileDelVideo(el);
+    if (suo) siApreDaSolo(suo);
     return {
       transcribe,
       ...(audio ? { lettore: { label: I18n.t('menu_apri_lettore'), onClick: conFile((m) => global.SN_TRASCRIVI_MEDIA_PAGINA.apriNelLettore(m, aiutiMedia)) } } : {}),
