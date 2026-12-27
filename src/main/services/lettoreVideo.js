@@ -335,7 +335,6 @@ async function copiaUguale(a) {
   try {
     const finale = D.uniquePath(v.cartella(), nome);
     await fsp.copyFile(a.percorso, finale, fs.constants.COPYFILE_EXCL);
-    v.progress(a.peso, a.peso);
     v.done(finale);
     segnaUscita(a, v.id);
     return { ok: true, id: v.id, file: path.basename(finale) };
