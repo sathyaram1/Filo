@@ -175,6 +175,7 @@ function loadContentScripts() {
   try { require(path.join(SHARED_DIR, 'fontGenerico.js')); } catch (e) { console.error('[Filo riquadri] fontGenerico.js', e); }
   try { require(path.join(SHARED_DIR, 'i18n.js')); } catch (e) { console.error('[Filo riquadri] i18n.js', e); }
   try { require(path.join(SHARED_DIR, 'clipboardHistory.js')); } catch (e) { console.error('[Filo riquadri] clipboardHistory.js', e); }
+  try { require(path.join(SHARED_DIR, 'formeAppunti.js')); } catch (e) { console.error('[Filo riquadri] formeAppunti.js', e); }
   try { require(path.join(SHARED_DIR, 'messages.js')); } catch (e) { console.error('[Filo riquadri] messages.js', e); }
   try { require(path.join(SHARED_DIR, 'tasti.js')); } catch (e) { console.error('[Filo riquadri] tasti.js', e); }
   try { require(path.join(SHARED_DIR, 'disposizioneIcone.js')); } catch (e) { console.error('[Filo riquadri] disposizioneIcone.js', e); }
@@ -251,6 +252,7 @@ function loadContentScripts() {
   try { require(path.join(CONTENT_DIR, 'editBox.js')); } catch (e) { console.error('[Filo riquadri] editBox.js', e); }
   try { require(path.join(SHARED_DIR, 'trascrizioneRighe.js')); } catch (e) { console.error('[Filo riquadri] trascrizioneRighe.js', e); }
   try { require(path.join(CONTENT_DIR, 'trascrizione.js')); } catch (e) { console.error('[Filo riquadri] trascrizione.js', e); }
+  try { require(path.join(CONTENT_DIR, 'incolla.js')); } catch (e) { console.error('[Filo riquadri] incolla.js', e); }
   try { require(path.join(CONTENT_DIR, 'actions.js')); } catch (e) { console.error('[Filo riquadri] actions.js', e); }
   try { require(path.join(CONTENT_DIR, 'menuIcons.js')); } catch (e) { console.error('[Filo riquadri] menuIcons.js', e); }
   try { require(path.join(CONTENT_DIR, 'rigaARiposo.js')); } catch (e) { console.error('[Filo riquadri] rigaARiposo.js', e); }

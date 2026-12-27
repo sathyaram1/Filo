@@ -787,6 +787,9 @@
     // 'chiedi', 'niente'; `bluetoothAccesiPer` la scelta di un dispositivo solo, per indirizzo (in REPLACE_KEYS).
     bluetoothAccesi: 'collega',
     bluetoothAccesiPer: {},
+    // #2557 — cosa entra nella cronologia degli appunti: 'tutti' (anche le copie fatte negli altri programmi) o 'filo'.
+    // Se si tiene lo dice security.cronologiaAppunti.
+    appuntiDa: 'tutti',
     // Carta con l'anteprima della scheda al passaggio del puntatore sulla barra (#430). size: 'piccola' |
     // 'media' | 'grande' (le larghezze stanno in src/main/popup-anteprima.js). ritardoMs: l'attesa della prima carta,
     // perché attraversare la barra non ne accenda una (#430.1); poi, finché si resta sulle schede, passa subito.
@@ -1299,6 +1302,14 @@
     for (const [k, s] of Object.entries(v)) if (k && Object.values(ACCESI_BT).includes(s)) out[k] = s;
     return out;
   }
+  // #2557 — da dove si riempie la cronologia degli appunti, dalle due impostazioni insieme: `appuntiDa` vale 'tutti' o
+  // 'filo'; 'spenta' è security.cronologiaAppunti a false.
+  const APPUNTI_DA = Object.freeze({ TUTTI: 'tutti', FILO: 'filo', SPENTA: 'spenta' });
+  const APPUNTI_DETTI = Object.freeze({ tutti: 'da Filo e dagli altri programmi', filo: 'solo da Filo', spenta: 'spenta' });
+  function sceltaAppunti(s) {
+    if (s && s.security && s.security.cronologiaAppunti === false) return APPUNTI_DA.SPENTA;
+    return s && s.appuntiDa === APPUNTI_DA.FILO ? APPUNTI_DA.FILO : APPUNTI_DA.TUTTI;
+  }
   // Il nome che l'utente dà a un dispositivo Bluetooth: il campo di Rinomina e il comando lo leggono da qui.
   const NOME_DISPOSITIVO_MAX = 60;
 
@@ -1752,7 +1763,11 @@
   // Tetto del file della cache delle risposte (#1258): il caso peggiore realistico (circa 45 funzioni × 200 risposte
   // × 2 KB, 18 MB) sta nelle voci vive, tre quarti del tetto; il resto è il margine per le righe da compattare.
   const AI_CACHE_MAX_BYTES = 32 * 1024 * 1024;
-  const CLIPBOARD_HISTORY_MAX = 50;
+  // Una copia oltre il tetto per voce non entra e si dice; oltre quello di tutta la lista escono le più vecchie, perché
+  // il file si riscrive intero a ogni copia (#2557). Uno screenshot 4K pesa di solito meno di 5 MB.
+  const CLIPBOARD_HISTORY_MAX = 200;
+  const CLIPBOARD_VOCE_MAX_BYTE = 20 * 1024 * 1024;
+  const CLIPBOARD_HISTORY_MAX_BYTE = 60 * 1024 * 1024;
 
   const PAGES_WITHOUT_MENU_PREFIXES = [
     'chrome://',
@@ -1815,6 +1830,9 @@
     ACCESI_DETTI,
     sceltaAccesi,
     accesiPerDispositivo,
+    APPUNTI_DA,
+    APPUNTI_DETTI,
+    sceltaAppunti,
     NOME_DISPOSITIVO_MAX,
     testoDaTradurre,
     testoProprio,
@@ -1902,6 +1920,8 @@
     AI_CACHE_MAX_PER_FUNZIONE,
     AI_CACHE_MAX_BYTES,
     CLIPBOARD_HISTORY_MAX,
+    CLIPBOARD_VOCE_MAX_BYTE,
+    CLIPBOARD_HISTORY_MAX_BYTE,
     PAGES_WITHOUT_MENU_PREFIXES,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

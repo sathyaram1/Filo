@@ -213,6 +213,8 @@ module.exports = function register(on, ctx) {
         appuntiFuori: stats.appuntiFuori,
         appuntiMieFuori: stats.appuntiMieFuori,
         tettoAppunti: SN_CONST.CLIPBOARD_HISTORY_MAX,
+        // Presente se a fermarli è stato il peso, non il numero.
+        pesoAppunti: stats.appuntiPerPeso ? SN_CONST.CLIPBOARD_HISTORY_MAX_BYTE : 0,
         downloadFuori: stats.downloadFuori,
         downloadMieFuori: stats.downloadMieFuori,
         tettoDownload: opzioniFusione().tettoDownload,
@@ -383,12 +385,16 @@ module.exports = function register(on, ctx) {
   // La lista ha un file suo, non storage.json (#1258): services/cronologiaAppunti.js.
   const Appunti = () => require('../cronologiaAppunti');
   const chiaveAppunto = (x) => globalThis.SN_CLIPBOARD.chiave(x);
+  // Le parole di un collegamento o la descrizione di un'immagine: oltre non è più un nome.
+  const NOME_MAX = 2000;
   on(MSG.GET_CLIPBOARD_HISTORY, async (msg, sender, origin) => {
     if (!(await AppuntiDaiSiti.elencoLeggibile(sender, origin))) return vietato;
+    // `campo`: il menu che apre «Incolla» su un campo vuole anche le altre forme degli appunti di adesso (#2557).
+    const forme = typeof msg.campo === 'string' ? { forme: await CopiaUnica().altreForme(msg.campo) } : {};
     const tutte = await Appunti().leggi();
     const items = Appunti().inVista(tutte);
     // Le nascoste solo alla pagina che le può rimettere: il menu «Incolla» è un'altra vista della cronologia.
-    return dallaSicurezza(origin) ? { ok: true, items, nascoste: tutte.filter((x) => x.nascosta) } : { ok: true, items };
+    return { ok: true, items, ...(dallaSicurezza(origin) ? { nascoste: tutte.filter((x) => x.nascosta) } : {}), ...forme };
   });
 
   // La cronologia appunti cambia da dovunque: una copia in una scheda qualsiasi,
@@ -400,17 +406,30 @@ module.exports = function register(on, ctx) {
   // L'avviso NON porta con sé le voci — chi lo riceve rilegge la cronologia — e
   // va alle sole pagine filo://: ciò che l'utente ha copiato non deve arrivare
   // da solo a una scheda aperta su un sito qualunque.
-  const clipboardChanged = () => {
-    try { ctx.broadcastToFiloPages?.({ type: MSG.CLIPBOARD_HISTORY_UPDATED }); } catch (_) {}
-  };
+  const clipboardChanged = () => Appunti().annuncia();
+
+  const CopiaUnica = () => require('../copiaUnica');
+  const inCronologia = (voce, sender, via) => Appunti().aggiungi(voce, {
+    via: via === 'paste' || via === 'cronologia' ? via : '',
+    // L'origine la dice il main dalla scheda, mai la pagina; un incolla non è una copia fatta lì.
+    da: via === 'paste' ? '' : require('../guardiaAppunti').origineDi(sender && (sender.tab ? sender.tab.url : sender.url)),
+  });
 
   // Tolta o svuotata mentre è ancora negli appunti di sistema, una voce non rientra dal primo «Incolla» (#256.2).
   const Tolti = () => require('../appuntiTolti').perFilo();
 
   on(MSG.PUSH_CLIPBOARD_ENTRY, async (msg, sender, origin) => {
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin, msg.entry)) return vietato;
-    return inCronologia(msg.entry, msg.via);
+    return inCronologia(msg.entry, sender, msg.via);
   });
+
+  // Dalla pagina Sicurezza: la scrive il main, così la guardia sa che è la voce di prima e non una copia nuova (#2557).
+  on(MSG.RIMETTI_APPUNTO, soloFilo(async (msg, sender) => {
+    const c = CopiaUnica().daVoce(msg.entry);
+    if (!c || !(await CopiaUnica().scrivi(c))) return { ok: false, error: 'clipboard' };
+    await inCronologia(msg.entry, sender, 'cronologia');
+    return { ok: true };
+  }));
 
   on(MSG.COPY_TEXT_TO_CLIPBOARD, async (msg, sender, origin) => {
     const text = typeof msg.text === 'string' ? msg.text : '';
@@ -419,16 +438,8 @@ module.exports = function register(on, ctx) {
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin, entry)) return vietato;
     // Con `html` la formattazione della selezione, come la scrive il Copia del sistema (#1434.2).
     const html = typeof msg.html === 'string' ? msg.html : '';
-    try {
-      const { clipboard, ClipboardItem } = require('electron');
-      if (html) {
-        await clipboard.write([new ClipboardItem({
-          'text/plain': new Blob([text], { type: 'text/plain' }),
-          'text/html': new Blob([html], { type: 'text/html' }),
-        })]);
-      } else await clipboard.writeText(text);
-    } catch (_) { return { ok: false, error: 'clipboard' }; }
-    await inCronologia(entry);
+    if (!(await CopiaUnica().scrivi({ testo: text, html }))) return { ok: false, error: 'clipboard' };
+    await inCronologia({ ...entry, html }, sender);
     return { ok: true };
   });
 
@@ -438,8 +449,13 @@ module.exports = function register(on, ctx) {
     try { new URL(url); } catch (_) { return { ok: false, error: 'not_an_address' }; }
     const entry = { type: 'text', text: url };
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin, entry)) return vietato;
-    const { clipboard } = require('electron');
-    const scrivi = async (u) => { clipboard.writeText(u); await inCronologia(entry); return true; };
+    // `nome`: le parole del collegamento, per chi incolla dove ci sta un testo formattato (#2557).
+    const scrivi = async (u) => {
+      const c = CopiaUnica().link(u, typeof msg.nome === 'string' ? msg.nome.slice(0, NOME_MAX) : '');
+      if (!(await CopiaUnica().scrivi(c))) return false;
+      await inCronologia({ ...entry, html: c.html }, sender);
+      return true;
+    };
     const r = await require('../condividi').condividi(url, { win: (sender && winOf(sender)) || null, scrivi });
     return { ok: true, ...r };
   });
@@ -449,31 +465,13 @@ module.exports = function register(on, ctx) {
     const dataUrl = typeof msg.dataUrl === 'string' && msg.dataUrl.startsWith('data:image/png;base64,') ? msg.dataUrl : '';
     if (!dataUrl) return { ok: false, error: 'empty' };
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin, { type: 'image', dataUrl })) return vietato;
-    try {
-      const { clipboard, ClipboardItem, nativeImage } = require('electron');
-      const png = Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
-      // Un PNG che non si decodifica, write lo accetta e lascia gli appunti vuoti: un «sì» qui sarebbe un Copiato falso.
-      if (!png.length || nativeImage.createFromBuffer(png).isEmpty()) return { ok: false, error: 'image' };
-      await clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })]);
-    } catch (_) { return { ok: false, error: 'clipboard' }; }
-    return { ok: true };
+    const png = Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+    // Un PNG che non si decodifica, write lo accetta e lascia gli appunti vuoti: un «sì» qui sarebbe un Copiato falso.
+    try { if (!png.length || require('electron').nativeImage.createFromBuffer(png).isEmpty()) return { ok: false, error: 'image' }; } catch (_) { return { ok: false, error: 'image' }; }
+    const stringa = (v) => (typeof v === 'string' ? v : '');
+    const copia = CopiaUnica().immagine(png, { src: stringa(msg.src), alt: stringa(msg.alt).slice(0, NOME_MAX), dentro: stringa(msg.dentro) });
+    return (await CopiaUnica().scrivi(copia)) ? { ok: true } : { ok: false, error: 'clipboard' };
   });
-
-  async function inCronologia(e, via) {
-    if (!e) return { ok: true };
-    // `tenuta: false` dice alla pagina di non far descrivere a un modello un'immagine che la cronologia non tiene.
-    if (!(await Tolti().daTenere(e, via))) return { ok: true, tenuta: false };
-    // «Tieni la cronologia degli appunti» spento (#1257): Copia e Incolla passano tutti di qui, e non aggiungono niente.
-    if (((await Storage.getSettings()).security || {}).cronologiaAppunti === false) return { ok: true, tenuta: false };
-    const nuova = chiaveAppunto(e);
-    await Appunti().cambia((voci) => {
-      const viste = new Set([nuova]);
-      const resto = voci.filter((x) => { const k = chiaveAppunto(x); if (viste.has(k)) return false; viste.add(k); return true; });
-      return [{ ...e, ts: Date.now(), nascosta: undefined }, ...resto];
-    });
-    clipboardChanged();
-    return { ok: true };
-  }
 
   on(MSG.UPDATE_CLIPBOARD_DESCRIPTION, async (msg) => {
     const scritta = await Appunti().cambia((voci) => {

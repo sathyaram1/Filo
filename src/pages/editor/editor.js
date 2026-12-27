@@ -1628,12 +1628,14 @@
     const src = (el.dataset.fotoSalvata || el.getAttribute('src') || '').trim();
     if (!IMG_SRC_OK.test(src)) return null;
     const alt = el.getAttribute('alt') || '';
-    return { type: 'image', attrs: { src, ...(alt ? { alt } : {}) } };
+    const a = el.closest('a[href]');
+    const href = a ? String(a.getAttribute('href')).trim() : '';
+    return { type: 'image', attrs: { src, ...(alt ? { alt } : {}), ...(LINK_OK.test(href) ? { href } : {}) } };
   }
 
-  // Il collegamento e l'evidenziato messi dalla fila del tasto destro (#1434) restano al salvataggio: solo indirizzi del
-  // web e della posta, e un colore scritto come colore.
-  const LINK_OK = /^(https?:|mailto:)/i;
+  // Il collegamento e l'evidenziato messi dalla fila del tasto destro (#1434) restano al salvataggio: ogni indirizzo che
+  // Filo copia (#2557) meno le sue pagine interne, e un colore scritto come colore.
+  const LINK_OK = { test: (u) => window.SN_FORME.eIndirizzo(u) && !/^filo:/i.test(u) };
   const COLORE_OK = /^(#[0-9a-f]{3,8}|rgba?\(\s*[\d.]+%?\s*,\s*[\d.]+%?\s*,\s*[\d.]+%?\s*(,\s*[\d.]+%?\s*)?\)|[a-z]{3,20})$/i;
   const SENZA_COLORE = /^(transparent|initial|inherit|unset|rgba\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\))$/i;
   function coloreDi(v) {
@@ -1733,7 +1735,9 @@
       if (n.type === 'hardBreak') return '<br>';
       if (n.type === 'image' && n.attrs && IMG_SRC_OK.test(String(n.attrs.src || '').trim())) {
         const alt = n.attrs.alt ? ` alt="${escapeHtml(n.attrs.alt)}"` : '';
-        return `<img src="${escapeHtml(String(n.attrs.src).trim())}"${alt}>`;
+        const img = `<img src="${escapeHtml(String(n.attrs.src).trim())}"${alt}>`;
+        const href = String(n.attrs.href || '').trim();
+        return LINK_OK.test(href) ? `<a href="${escapeHtml(href)}">${img}</a>` : img;
       }
       if (n.type !== 'text') return '';
       let html = escapeHtml(n.text);
@@ -2381,22 +2385,40 @@
     if (!/^history/.test(e.inputType || '')) handleMarkdownBlock();
     onDocInput();
   });
-  // ── Incolla come testo semplice ─────────────────────────────────────
-  // Di default il foglio è un documento "pulito": incollare da una pagina web
-  // portava dietro sfondi/colori/font della sorgente (la lamentela: il testo
-  // incollato aveva uno sfondo colorato). Intercettiamo il paste e inseriamo
-  // solo il testo. `insertText` passa per il normale stack di undo e dispatcha
-  // un input event, così onDocInput()/markDirty() partono da soli.
+  // ── Incolla: testo coi suoi collegamenti, o un'immagine ─────────────
+  // Il foglio è un documento pulito: sfondi, colori e font della sorgente restano fuori, i collegamenti entrano (#2557).
+  // `insertText` e `insertHTML` passano dall'annulla e mandano l'input che salva.
   docEl.addEventListener('paste', (e) => {
-    const cd = e.clipboardData || window.clipboardData;
+    const cd = e.clipboardData;
     if (!cd) return;
-    // Se negli appunti c'è un'immagine (nessun testo), lascia il default:
-    // non vogliamo bloccare l'incolla di immagini.
-    const text = cd.getData('text/plain');
-    if (!text) return;
+    const file = [...cd.files].find((f) => f.type.startsWith('image/'));
+    const d = window.SN_FORME.leggi({ testo: cd.getData('text/plain'), html: cd.getData('text/html'), immagine: !!file });
+    if (d.cosa === 'immagine' && (file || d.immagini.length)) { e.preventDefault(); incollaImmagine(file, d); return; }
+    if (!d.testo && !d.letto) return;
     e.preventDefault();
-    incollaTesto(text);
+    if (!d.collegamenti.some((c) => LINK_OK.test(c.url))) { incollaTesto(d.testo || d.letto); return; }
+    const righe = window.SN_FORME.conCollegamenti(d.html, { rendi: spaziVisibili, buono: (u) => LINK_OK.test(u) });
+    if (righe.length === 1) document.execCommand('insertHTML', false, righe[0]);
+    else incollaLungo(righe, { giaHtml: true });
   });
+  // Nel documento restano i pixel, non l'indirizzo del sito: l'immagine c'è anche quando il sito non c'è più.
+  async function incollaImmagine(file, d) {
+    const sel = window.getSelection();
+    const punto = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+    const { src = '', alt = '' } = d.immagini[0] || {};
+    const pixel = file ? await new Promise((ok) => {
+      const r = new FileReader();
+      r.onload = () => ok(String(r.result || ''));
+      r.onerror = () => ok('');
+      r.readAsDataURL(file);
+    }) : '';
+    const quale = pixel || src;
+    if (!IMG_SRC_OK.test(quale)) return;
+    if (punto && docEl.contains(punto.startContainer)) { docEl.focus(); sel.removeAllRanges(); sel.addRange(punto); }
+    const img = `<img src="${escapeHtml(quale)}"${alt ? ` alt="${escapeHtml(alt)}"` : ''}>`;
+    const link = d.collegamenti.length && LINK_OK.test(d.collegamenti[0].url) ? d.collegamenti[0].url : '';
+    document.execCommand('insertHTML', false, link ? `<a href="${escapeHtml(link)}">${img}</a>` : img);
+  }
   // Un riferimento di Filo lasciato sul foglio (il gomitolo della chat, #1394) entra come il suo testo semplice, nel punto
   // del rilascio e per la strada dell'incolla: si annulla in un passo e si salva da solo.
   docEl.addEventListener('drop', (e) => {
@@ -2451,7 +2473,6 @@
       resta -= t.nodeValue.length;
     }
   }
-  function riga(r) { return r ? spaziVisibili(r) : '<br>'; }
   // Il segno con cui Chrome stesso dice che quello copiato comincia o finisce con un a capo: la riga accanto non si unisce.
   const A_CAPO = '<br class="Apple-interchange-newline">';
   // Una riga che si unisce al testo di un blocco `tag`: solo in queste forme Chrome non le fissa addosso lo stile del
@@ -2459,7 +2480,11 @@
   function unita(tag, t) {
     return tag === 'blockquote' ? `<blockquote><p>${t}</p></blockquote>` : `<${tag}>${t}</${tag}>`;
   }
-  function incollaLungo(righe) {
+  // `giaHtml`: righe già scritte in HTML, coi loro collegamenti.
+  function incollaLungo(righe, { giaHtml = false } = {}) {
+    const scritta = (x) => (giaHtml ? x : spaziVisibili(x));
+    const riga = (x) => (x ? scritta(x) : '<br>');
+    const aCapo = () => { if (giaHtml) inserisci(righe.join('<br>')); else document.execCommand('insertText', false, righe.join('\n')); };
     const sel = window.getSelection();
     const r = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
     const ultima = righe.length - 1;
@@ -2468,14 +2493,14 @@
     // si uniscono la prima e l'ultima riga: una riga vuota non si unisce, e resterebbe in più (#1697.4). In testa la regge
     // l'ancora, perché l'«a capo» dopo una selezione fra due blocchi lascia un blocco vuoto.
     const frammento = (primo, { dopo = '', testa = '', coda = '' } = {}) => righe.map((x, i) => {
-      if (testa && i === 0) return unita(testa, x ? spaziVisibili(x) : ANCORA);
-      if (coda && i === ultima) return x ? unita(coda, spaziVisibili(x)) : A_CAPO;
+      if (testa && i === 0) return unita(testa, x ? scritta(x) : ANCORA);
+      if (coda && i === ultima) return x ? unita(coda, scritta(x)) : A_CAPO;
       const t = i === 0 || primo === 'blockquote' ? primo : 'p';
-      return `<${t}>${i === ultima && dopo ? spaziVisibili(x) + dopo : riga(x)}</${t}>`;
+      return `<${t}>${i === ultima && dopo ? scritta(x) + dopo : riga(x)}</${t}>`;
     }).join('');
     const scegli = (range) => { sel.removeAllRanges(); sel.addRange(range); };
     const inserisci = (html) => document.execCommand('insertHTML', false, html);
-    if (!r) { document.execCommand('insertText', false, righe.join('\n')); return; }
+    if (!r) { aCapo(); return; }
     const dentro = (n, giu) => {
       while (n && n.nodeType === 1 && !BLOCCO.test(n.tagName) && (giu ? n.firstElementChild : n.lastElementChild)) n = giu ? n.firstElementChild : n.lastElementChild;
       return n;
@@ -2507,7 +2532,7 @@
     if (!blocco || !bloccoFine) {
       // Un foglio senza blocchi e senza testo prende l'HTML così com'è; altrove, fuori da un blocco, riga per riga.
       if (!docEl.textContent.split(ANCORA).join('').trim() && !docEl.querySelector('img')) inserisci(frammento('p'));
-      else document.execCommand('insertText', false, righe.join('\n'));
+      else aCapo();
       return;
     }
     const prima = document.createRange();
@@ -2521,7 +2546,7 @@
     const codice = blocco.closest('pre');
     if (codice) {
       const inFondo = !righe[ultima] && !dopo.toString();
-      let html = esc(righe.join('\n')) + (inFondo ? '\n' : '');
+      let html = (giaHtml ? righe.join('\n').replace(/&nbsp;/g, ' ') : esc(righe.join('\n'))) + (inFondo ? '\n' : '');
       let indietro = inFondo ? 1 : 0;
       // Una selezione che finisce fuori dal codice: si riscrive tutto, o l'ultima riga resterebbe fuori.
       if (!codice.contains(r.endContainer)) {
@@ -2554,7 +2579,7 @@
     // intero Chrome lo travasa voce per voce e lo paga al quadrato (4.000 righe, 5 s contro 0,1).
     if (blocco.tagName === 'LI') {
       const davanti = pieno(prima) ? htmlDi(prima) : '';
-      const voci = righe.map((x, i) => `<li>${i === 0 ? davanti : ''}${(i === 0 && davanti) || (i === ultima && htmlDopo) ? spaziVisibili(x) : riga(x)}${i === ultima ? htmlDopo : ''}</li>`).join('');
+      const voci = righe.map((x, i) => `<li>${i === 0 ? davanti : ''}${(i === 0 && davanti) || (i === ultima && htmlDopo) ? scritta(x) : riga(x)}${i === ultima ? htmlDopo : ''}</li>`).join('');
       const tutta = finoInFondo();
       tutta.setStart(blocco, 0);
       scegli(tutta);

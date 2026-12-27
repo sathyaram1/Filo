@@ -436,7 +436,7 @@
       const dove = global.SN_FILO_CODA.daAprire(r);
       return [
         { type: 'item', icon: icona('globe', 16), label: dove && dove.sito ? 'Apri il sito' : 'Riapri la pagina', onClick: () => { usa(r).catch(() => {}); } },
-        { type: 'item', icon: icona('copy', 16), label: dove && dove.sito ? 'Copia l’indirizzo del sito' : 'Copia l’indirizzo', onClick: () => { global.SN_ACTIONS.copyUrlToClipboard(dove && dove.sito ? dove.url : r.url); } },
+        { type: 'item', icon: icona('copy', 16), label: dove && dove.sito ? 'Copia l’indirizzo del sito' : 'Copia l’indirizzo', onClick: () => { global.SN_ACTIONS.copyUrlToClipboard(...(dove && dove.sito ? [dove.url] : [r.url, r.titolo])); } },
         { type: 'item', icon: icona('trash', 16), label: 'Togli dal filo', onClick: () => { togli(r).catch(() => {}); } },
       ];
     }
@@ -447,11 +447,12 @@
   }
 
   // L'estratto coi puntini è l'anteprima della riga: negli appunti va il messaggio intero (#869.2).
-  // Una risposta di Filo come la copia il Copia della sua bolla: il testo che si legge.
+  // Una risposta di Filo come la copia il Copia della sua bolla.
   function copiaIntero(r) {
     const intero = typeof r.intero === 'string' && r.intero ? r.intero : r.testo;
     const Md = global.SN_MARKDOWN;
-    navigator.clipboard.writeText(r.role === 'filo' && Md && Md.testo ? Md.testo(intero) : intero).catch(() => {});
+    const diFilo = r.role === 'filo' && Md && Md.testo;
+    global.SN_AZIONI_MESSAGGIO.copiaTesto(diFilo ? Md.testo(intero) : intero, { scritto: diFilo ? intero : '' });
   }
 
   function init(deps) {

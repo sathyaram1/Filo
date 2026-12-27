@@ -90,7 +90,6 @@ const CHIAMATE_LOCALI = {
   'src/main/protocol.js': 'net.fetch sui file delle pagine filo://',
   'src/main/services/fileDelComputer.js': 'net.fetch sui file del computer aperti in una scheda',
   'src/main/test-servizi-chiusi.js': 'la fetch finta delle prove',
-  'src/pages/security/security-appunti.js': 'fetch su un data: URL, per rimettere un’immagine negli appunti',
   'src/shared/fotoRitocco.js': 'fetch solo su data:, blob: e filo: (la foto da ritoccare già nella pagina); una foto del web la scarica il main (IMAGE_BYTES)',
   'src/pages/foto/foto.js': 'fetch sul data: della foto che il main consegna col gettone, per farne un blob:',
 };
@@ -102,6 +101,9 @@ const IMMAGINI_DAI_DATI = [
   { file: 'src/pages/preferences/preferences-sfondo.js', funzione: 'mostra', testo: 'url("${rif}")', perche: 'lo sfondo della home, una copia di Filo (filo://icone/): la riga sopra lo passa da Tokens.validate' },
   { file: 'src/shared/themeTokens.js', funzione: 'declsFor', testo: 'url("${grezzo}")', perche: 'un token immagine vale solo se validate lo riconosce come copia di Filo (filo://icone/)' },
   { file: 'src/pages/editor/editor.js', funzione: 'inlineToHtml', testo: '<img src="${escapeHtml(String(n.attrs.src).trim())}"', servizio: 'immagini-nei-documenti' },
+  { file: 'src/pages/editor/editor.js', funzione: 'incollaImmagine', testo: '<img src="${escapeHtml(quale)}"', servizio: 'immagini-nei-documenti' },
+  { file: 'src/shared/formeAppunti.js', funzione: 'pulisci', testo: '<img src="${scrivi(src)}"', perche: 'il testo formattato che va negli appunti o nel campo di un sito: Filo non lo disegna, e nell’Editor un’immagine entra solo da incollaImmagine' },
+  { file: 'src/shared/formeAppunti.js', funzione: 'diImmagine', testo: '<img src="${scrivi(String(src).trim())}"', perche: 'il testo formattato di una copia, scritto negli appunti: Filo non lo disegna' },
   { file: 'src/pages/decks/decks.js', funzione: 'manaHtml', testo: 'src="${esc(uri)}"', servizio: 'scryfall' },
   { file: 'src/pages/decks/decks.js', funzione: 'deckCardHtml', testo: "background-image:url('${esc(art)}')", servizio: 'scryfall' },
   { file: 'src/pages/decks/decks.js', funzione: 'preloadImage', testo: 'img.src = url;', servizio: 'scryfall' },

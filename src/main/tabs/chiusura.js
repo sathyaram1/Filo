@@ -4,6 +4,7 @@
 const ProxyTab = require('../services/proxyTab');
 const EditorDalCampo = require('../services/editorDalCampo');
 const FileDelComputer = require('../services/fileDelComputer');
+const GuardiaAppunti = require('../services/guardiaAppunti');
 const ChiusuraConCaselle = require('./chiusuraConCaselle');
 const ContatoriFinestra = require('../services/contatoriFinestra');
 const ContatoriHomePagina = require('../services/contatoriHomePagina');
@@ -112,6 +113,7 @@ class ChiusuraSchede {
   // Quello che ogni chiusura chiesta fa a una scheda prima di toglierla dall'elenco.
   _smontaScheda(tab, { daSola = false, motivo = '' } = {}) {
     const id = tab.id;
+    GuardiaAppunti.lasciata(this.win, tab);
     this._recentiSenza(id);
     Strade.misura('chiusa', this, tab);
     this._avvisaSorvegliante(tab, 'chiusa');
@@ -229,6 +231,7 @@ class ChiusuraSchede {
     this._fineGiro({ annulla: true });
     this._segnaGruppo(this.tabs);
     for (const tab of this.tabs) {
+      GuardiaAppunti.lasciata(this.win, tab);
       ContatoriFinestra.misura('chiusa', tab, 'chiudi_tutto', { incognito: this.incognito });
       this._avvisaSorvegliante(tab, 'chiusa');
       this._nelFilo('schedaChiusa', tab);

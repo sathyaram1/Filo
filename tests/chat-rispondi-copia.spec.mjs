@@ -6,6 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { seleziona } from './helpers/selezione.mjs';
+import { htmlNegliAppunti } from './helpers/cronologiaAppunti.mjs';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -93,6 +94,7 @@ test('Copia e Rispondi sotto una risposta di Filo: la citazione parte col messag
   await copia.click();
   await expect(barra.getByRole('button', { name: 'Copiato' })).toBeVisible();
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(COME_SI_LEGGE);
+  expect(await htmlNegliAppunti(app)).toContain('<strong>Tre idee</strong>');
 
   // Rispondi: la citazione sopra il campo, e il fuoco nel campo.
   await rispondi.click();
@@ -178,7 +180,7 @@ test('Esc e la crocetta lasciano la citazione: il messaggio dopo parte senza', a
 
 test('dal tasto destro di una risposta: Rispondi e Copia il messaggio fanno quello dei tasti', async ({ app, openTab }) => {
   test.setTimeout(90_000);
-  await preparaModello(app, [{ text: 'Il **treno** parte alle 9.' }]);
+  await preparaModello(app, [{ text: 'Il **treno** parte [alle 9](https://treni.test/orari).' }]);
   const home = await apriHome(openTab);
   await scrivi(home, 'a che ora parte il treno?');
   const risposta = home.locator('#bubbles > .dash-bubble-filo', { hasText: 'parte alle 9' });
@@ -187,6 +189,10 @@ test('dal tasto destro di una risposta: Rispondi e Copia il messaggio fanno quel
   await risposta.click({ button: 'right' });
   await menuDi(home).voce('Copia il messaggio').first().click();
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Il treno parte alle 9.');
+  // Le parole col loro collegamento arrivano dove si formatta, e la cronologia tiene l'indirizzo (#2557).
+  const CON_LINK = /<strong>treno<\/strong> parte <a href="https:\/\/treni\.test\/orari">alle 9<\/a>/;
+  expect(await htmlNegliAppunti(app)).toMatch(CON_LINK);
+  await expect.poll(() => app.evaluate(async () => (await globalThis.__filoAppunti.leggi())[0]?.html || '')).toMatch(CON_LINK);
 
   await risposta.click({ button: 'right' });
   await menuDi(home).voce('Rispondi').first().click();

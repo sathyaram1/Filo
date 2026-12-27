@@ -739,6 +739,10 @@
       const items = e.clipboardData?.items;
       if (!items) return;
       const blobs = Array.from(items).filter((it) => it.type?.startsWith('image/')).map((it) => it.getAsFile()).filter(Boolean);
+      // Un'immagine copiata porta anche il suo indirizzo come testo (#2557): nella casella non ci va. Un foglio di calcolo,
+      // che porta una foto di sé accanto al testo, lascia anche il testo.
+      const letto = (tipo) => e.clipboardData.getData(tipo);
+      if (blobs.length && global.SN_FORME?.leggi({ testo: letto('text/plain'), html: letto('text/html'), immagine: true }).cosa === 'immagine') e.preventDefault();
       if (blobs.length) await allega(blobs, addImageFromBlob);
     });
 

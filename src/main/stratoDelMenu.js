@@ -269,13 +269,14 @@ class StratoDelMenu {
     const m = { id: r.id, wc: r.wc, frame: r.frame, nodo: r.nodo, cronologia: null, pronto: false, coda: r.coda, rispondi: r.rispondi, dalClic: c.alle };
     this.menu = m;
     // L'icona Incolla sta nella griglia a icone (#2555), fra le icone in vista o dietro il «+».
-    const incollaIn = (lista) => (Array.isArray(lista) ? lista : []).some((it) => it && it.$incolla === true);
+    const incollaIn = (lista) => (Array.isArray(lista) ? lista : []).find((it) => it && it.$incolla === true);
     const conIncolla = incollaIn(r.menu.items)
-      || r.menu.items.some((it) => it && it.type === 'row' && (incollaIn(it.items) || incollaIn(it.altro && it.altro.items)));
+      || r.menu.items.reduce((si, it) => si || (it && it.type === 'row' && (incollaIn(it.items) || incollaIn(it.altro && it.altro.items))), null);
+    m.campo = conIncolla ? String(conIncolla.$campo || '') : '';
     // Un tasto destro appena aperto Filo trova lo strato ancora in caricamento: lo aspetta, non perde il menu.
     const [impostazioni, cronologia, pronta] = await Promise.all([
       require('./services/handlers').getEffectiveSettings().catch(() => null),
-      conIncolla ? comeFilo(this.win, null, { type: msg().GET_CLIPBOARD_HISTORY }) : null,
+      conIncolla ? comeFilo(this.win, null, { type: msg().GET_CLIPBOARD_HISTORY, campo: m.campo }) : null,
       this._pronta(),
     ]);
     if (this.menu !== m) { this._rispondi(m, { ok: false, chiuso: true }); return; }
@@ -284,7 +285,7 @@ class StratoDelMenu {
     const tema = { tema: (impostazioni && impostazioni.theme) || 'system', tokens: (impostazioni && impostazioni.themeTokens) || {} };
     const C = globalThis.SN_CONST;
     const righeSelezione = C && C.righeSelezione ? C.righeSelezione(impostazioni && impostazioni.menuNelloStrato && impostazioni.menuNelloStrato.righeSelezione) : 0;
-    if (!this.mostra(r.wc, c.punto, { menu: { id: m.id, ...r.menu }, cronologia: conIncolla ? m.cronologia : null, ...tema, righeSelezione })) {
+    if (!this.mostra(r.wc, c.punto, { menu: { id: m.id, ...r.menu }, cronologia: conIncolla ? m.cronologia : null, forme: (cronologia && cronologia.forme) || [], ...tema, righeSelezione })) {
       this.menu = null;
       this._rifiuta(m);
       return;
@@ -391,9 +392,10 @@ class StratoDelMenu {
     if (!unClic) return;
     if (canale === 'strato:incolla') {
       let letti = null;
-      try { letti = await require('./services/appuntiDaiSiti').leggiAppuntiDiSistema(); } catch (_) { letti = null; }
+      // Alla pagina va una forma sola: quella del campo, o quella scelta in «Incolla come» (#2557).
+      try { letti = await require('./services/copiaUnica').perIncollare({ campo: m.campo, forma: d.forma }, this.win); } catch (_) { letti = null; }
       if (this.menu !== m) return;
-      const incolla = { type: M.STRATO_MENU_INCOLLA, id: m.id, testo: String((letti && letti.testo) || ''), immagine: String((letti && letti.immagine) || '') };
+      const incolla = { type: M.STRATO_MENU_INCOLLA, id: m.id, testo: '', html: '', immagine: '', ...letti };
       this.nascondi({ dopo: () => this._alContent(m, incolla), gesto: this.clicAlle, resta: d.resta === true });
       return;
     }
@@ -408,7 +410,7 @@ class StratoDelMenu {
     }
     const voce = this._voce(m, d.chiave);
     if (canale === 'strato:scegli' && voce) {
-      await comeFilo(this.win, vista, { type: M.PUSH_CLIPBOARD_ENTRY, entry: voce });
+      await comeFilo(this.win, vista, { type: M.PUSH_CLIPBOARD_ENTRY, entry: voce, via: 'cronologia' });
       if (this.menu === m) this.nascondi({ dopo: () => this._alContent(m, { type: M.STRATO_MENU_INCOLLA, id: m.id, voce }), gesto: this.clicAlle });
       return;
     }

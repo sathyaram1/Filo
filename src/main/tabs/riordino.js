@@ -9,6 +9,7 @@ const ProxyTab = require('../services/proxyTab');
 const Cookies = require('../services/cookies');
 const FileDelComputer = require('../services/fileDelComputer');
 const IconaScheda = require('../services/iconaScheda');
+const GuardiaAppunti = require('../services/guardiaAppunti');
 const ChiusuraConCaselle = require('./chiusuraConCaselle');
 const TestoPagina = require('./testoPagina');
 const ContatoriFinestra = require('../services/contatoriFinestra');
@@ -471,6 +472,7 @@ class RiordinoSchede {
     const riapribili = [];
     this._segnaGruppo(toArchive.map((x) => x.tab));
     for (const { tab, reason } of toArchive) {
+      GuardiaAppunti.lasciata(this.win, tab);
       this._recentiSenza(tab.id);
       ContatoriFinestra.misura('chiusa', tab, via, { incognito: this.incognito });
       // Prima della voce: una scheda che Filo seguiva diventa un passaggio, e non si riapre.

@@ -950,18 +950,46 @@
     if (btnEl) btnEl.setAttribute('aria-label', s);
   }
 
-  // Sotto-menu cronologia incolla. Si ancora alla freccetta.
-  // `handlers` può essere una funzione (retrocompat: solo onPick) o un oggetto
-  // { onPick, onRemove, onClear }.
-  function openSubmenu(anchorEl, entries, handlers) {
-    const onPick = typeof handlers === 'function' ? handlers : (handlers && handlers.onPick);
-    const onRemove = handlers && typeof handlers === 'object' ? handlers.onRemove : null;
-    const onClear = handlers && typeof handlers === 'object' ? handlers.onClear : null;
+  // «Incolla come» (#2557): le altre forme che gli appunti hanno adesso, sopra la cronologia.
+  function righeIncollaCome(forme, onForma) {
+    const F = global.SN_FORME;
+    const note = F && onForma ? (Array.isArray(forme) ? forme : []).filter((f) => F.nome(f)) : [];
+    if (!note.length) return null;
+    const gruppo = document.createElement('div');
+    gruppo.className = 'sn-menu-come';
+    for (const f of note) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sn-menu-item';
+      b.dataset.snForma = f;
+      keepPageFocus(b);
+      const lbl = document.createElement('span');
+      lbl.className = 'sn-menu-label';
+      lbl.textContent = F.nome(f);
+      b.appendChild(lbl);
+      b.addEventListener('click', () => {
+        sceltaNelMenu(b);
+        close();
+        try { onForma(f); } catch (e) { console.error(e); }
+      });
+      gruppo.appendChild(b);
+    }
+    const sep = document.createElement('div');
+    sep.className = 'sn-menu-sep';
+    gruppo.appendChild(sep);
+    return gruppo;
+  }
+
+  // Il menu dell'icona Incolla: le altre forme e la cronologia. `handlers`: { onPick, onRemove, onClear, forme, onForma }.
+  function openSubmenu(anchorEl, entries, handlers = {}) {
+    const { onPick, onRemove, onClear } = handlers;
     if (!activeMenu) return;
     if (activeMenu.subRoot) staccaSub();
     const sub = document.createElement('div');
     sub.className = 'sn-menu sn-menu-sub';
     sub.dataset.snTheme = document.documentElement.dataset.snTheme || '';
+    const come = righeIncollaCome(handlers.forme, handlers.onForma);
+    if (come) sub.appendChild(come);
 
     if (!entries || entries.length === 0) {
       const empty = document.createElement('div');
@@ -1150,6 +1178,8 @@
           testoNascosto(lbl, b, mostrato.length > 40 ? mostrato.slice(0, 40) + '…' : mostrato);
           b.appendChild(lbl);
         }
+        const da = Clip.origine(entry);
+        if (da) b.title = I18n.t('security_clipboard_da').replace('%s', () => da);
         b.addEventListener('click', () => {
           sceltaFatta(row);
           close();
@@ -1518,7 +1548,9 @@
   function apriVarianti(b, it) {
     if (it.cronologia && typeof it.cronologia === 'object') {
       const c = it.cronologia;
-      openSubmenu(b, Array.isArray(c.history) ? c.history : [], { onPick: c.onPick, onRemove: c.onRemove, onClear: c.onClear });
+      openSubmenu(b, Array.isArray(c.history) ? c.history : [], {
+        onPick: c.onPick, onRemove: c.onRemove, onClear: c.onClear, forme: c.forme, onForma: c.onForma,
+      });
       if (activeMenu) { activeMenu.subOwner = b; activeMenu.subLocked = true; }
       return true;
     }
@@ -2045,7 +2077,9 @@
     };
     const svuota = sub.querySelector('.sn-menu-history-clear-btn');
     return {
+      forme: [...sub.querySelectorAll('.sn-menu-come .sn-menu-item')].map((b) => ({ forma: b.dataset.snForma, testo: b.textContent, centro: centro(b) })),
       voci: [...sub.querySelectorAll('.sn-menu-history-item')].filter(visibile).map((riga) => ({
+        da: riga.querySelector('.sn-menu-history-paste')?.title || '',
         testo: riga.querySelector('.sn-menu-history-paste')?.getAttribute('aria-label') || '',
         incolla: centro(riga.querySelector('.sn-menu-history-paste')),
         rimuovi: centro(riga.querySelector('.sn-menu-history-remove')),

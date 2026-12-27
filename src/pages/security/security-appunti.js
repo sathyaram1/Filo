@@ -1,6 +1,6 @@
 // Pagina Sicurezza, la cronologia degli appunti (#256): la porta che c'è sempre, mentre il menu «Incolla» vive solo in
-// un campo di testo. L'interruttore lo salva security.js con le altre impostazioni; qui la lista e chi la pota.
-// Prove: tests/clipboard-history-*.spec.mjs, tests/appunti-interruttore-e-nascoste.spec.mjs.
+// un campo di testo. L'interruttore lo salva security.js; qui la lista, chi la pota e cosa ci entra (#2557).
+// Prove: tests/clipboard-history-*.spec.mjs, tests/appunti-interruttore-e-nascoste.spec.mjs, tests/appunti-altri-programmi.spec.mjs.
 
 (function () {
   'use strict';
@@ -118,7 +118,30 @@
   }
 
   function aggiornaVuoto() {
-    $('sec-clip-empty').textContent = I18n.t($('sec-clip-tieni').checked ? 'security_clipboard_empty' : 'security_clipboard_empty_off');
+    const tenuta = $('sec-clip-tieni').checked;
+    $('sec-clip-empty').textContent = I18n.t(tenuta ? 'security_clipboard_empty' : 'security_clipboard_empty_off');
+    $('sec-clip-scelta-riga').style.display = tenuta ? '' : 'none';
+  }
+
+  // Cosa entra nella cronologia: i valori e i tetti stanno in constants.js.
+  const C = window.SN_CONST;
+  const mostraScelta = (s) => { $('sec-clip-scelta').value = s && s.appuntiDa === C.APPUNTI_DA.FILO ? C.APPUNTI_DA.FILO : C.APPUNTI_DA.TUTTI; };
+
+  function avvisoSalvato(testo, ms) {
+    const hint = $('savedHint');
+    hint.textContent = I18n.t(testo);
+    mostraAvviso(hint, ms);
+  }
+
+  async function salvaScelta() {
+    try {
+      const r = await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { appuntiDa: $('sec-clip-scelta').value } });
+      if (r && r.ok === false) throw new Error('rifiutata');
+      avvisoSalvato('options_saved', 1500);
+    } catch (_) {
+      avvisoSalvato('toast_save_failed', 4000);
+      mostraScelta(await window.SN_STORAGE.getSettings());
+    }
   }
 
   function renderClipboard(items, opts) {
@@ -165,7 +188,8 @@
     for (const entry of entries) {
       const row = document.createElement('div');
       row.className = 'sn-clip-item';
-      row.dataset.snSearch = clipLabel(entry).toLowerCase();
+      const da = Clip.origine(entry);
+      row.dataset.snSearch = `${clipLabel(entry)} ${da}`.toLowerCase();
       row.dataset.snKey = clipKey(entry);
 
       const copia = document.createElement('button');
@@ -200,6 +224,13 @@
       text.textContent = label;
       text.title = label;
       copia.appendChild(text);
+      if (da) {
+        const dove = document.createElement('span');
+        dove.className = 'sn-clip-da';
+        dove.textContent = da;
+        dove.title = I18n.t('security_clipboard_da').replace('%s', () => da);
+        copia.appendChild(dove);
+      }
       copia.addEventListener('click', () => copiaVoce(entry, row));
       row.appendChild(copia);
 
@@ -247,19 +278,13 @@
     if ($('sec-clip-search-row').style.display !== 'none') metti($('sec-clip-search'));
   }
 
+  // Rimette una voce negli appunti di sistema, con tutte le forme che aveva.
   async function copiaVoce(entry, row) {
     if (row && row.classList.contains('sn-clip-gone')) return;
-    try {
-      if (entry.type === 'image' && entry.dataUrl) {
-        const blob = await (await fetch(entry.dataUrl)).blob();
-        await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
-      } else {
-        await navigator.clipboard.writeText(entry.text || '');
-      }
-      showClipHint(I18n.t('security_clipboard_copied'), false);
-    } catch (_) {
-      showClipHint(I18n.t('security_clipboard_fail'), true);
-    }
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({ type: MSG.RIMETTI_APPUNTO, entry }); } catch (_) {}
+    const ok = !!(r && r.ok);
+    showClipHint(I18n.t(ok ? 'security_clipboard_copied' : 'security_clipboard_fail'), !ok);
   }
 
   let ultima = { items: [], nascoste: [] };
@@ -341,7 +366,10 @@
   function titoli() {
     $('sec-clip-title').textContent = I18n.t('security_clipboard_title');
     $('sec-clip-tieni-label').textContent = I18n.t('security_clipboard_tieni');
-    $('sec-clip-desc').textContent = I18n.t('security_clipboard_desc');
+    $('sec-clip-desc').textContent = I18n.t('security_clipboard_desc')
+      .replace('%d', String(C.CLIPBOARD_HISTORY_MAX)).replace('%t', window.SN_NUMERI.byte(C.CLIPBOARD_HISTORY_MAX_BYTE))
+      .replace('%m', window.SN_NUMERI.byte(C.CLIPBOARD_VOCE_MAX_BYTE));
+    $('sec-clip-scelta-label').textContent = I18n.t('security_clipboard_scelta');
     $('sec-clip-noresults').textContent = I18n.t('security_clipboard_no_results');
     $('sec-clip-search').placeholder = I18n.t('security_clipboard_search');
     $('sec-clip-search').setAttribute('aria-label', I18n.t('security_clipboard_search'));
@@ -353,6 +381,10 @@
     $('sec-clip-clear').addEventListener('click', clearClipboard);
     $('sec-clip-search').addEventListener('input', applyClipFilter);
     $('sec-clip-tieni').addEventListener('change', aggiornaVuoto);
+    for (const v of [C.APPUNTI_DA.TUTTI, C.APPUNTI_DA.FILO]) $('sec-clip-scelta').append(new Option(I18n.t(`security_clipboard_scelta_${v}`), v));
+    $('sec-clip-scelta').addEventListener('change', salvaScelta);
+    chrome.runtime.onMessage.addListener((msg) => { if (msg && msg.type === MSG.SETTINGS_UPDATED && msg.settings) mostraScelta(msg.settings); });
+    window.SN_STORAGE.getSettings().then(mostraScelta, () => {});
     $('sec-clip-hidden-btn').addEventListener('click', () => {
       mostraNascoste = !mostraNascoste;
       renderClipboard(daMostrare(), { forza: true });

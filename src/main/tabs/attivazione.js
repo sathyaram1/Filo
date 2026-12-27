@@ -9,6 +9,7 @@ const { testoDellaRichiesta, corpoDa, LIMITE_CORPO } = require('../services/test
 const EditorDalCampo = require('../services/editorDalCampo');
 const { installZoom, zoomDaTasto } = require('./tabZoom');
 const Permessi = require('../services/permessiPagine');
+const GuardiaAppunti = require('../services/guardiaAppunti');
 const ContatoriHomePagina = require('../services/contatoriHomePagina');
 const Strade = require('../services/contatoriStrade');
 const TempiRisposta = require('../services/contatoriTempi');
@@ -25,6 +26,7 @@ class AttivazioneSchede {
     if (!tab) return;
     const cambiata = this.activeId !== id;
     const prima = cambiata ? (this.tabs.find((t) => t.id === this.activeId) || this._chiusaOra || null) : null;
+    if (cambiata && prima && !this._restoring) GuardiaAppunti.lasciata(this.win, prima);
     if (cambiata) this.anteprime.congeda(this.tabs.find((t) => t.id === this.activeId));
     this.anteprime.mostrata(tab);
     this.activeId = id;

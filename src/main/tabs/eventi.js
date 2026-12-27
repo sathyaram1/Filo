@@ -13,6 +13,7 @@ const GeoBlockRules = require('../services/geoBlockRules');
 const { installZoom, zoomDaTasto } = require('./tabZoom');
 const Permessi = require('../services/permessiPagine');
 const FileDelComputer = require('../services/fileDelComputer');
+const GuardiaAppunti = require('../services/guardiaAppunti');
 const ErroreSenzaRete = require('./erroreSenzaRete');
 const MenuDiRiserva = require('../menuDiRiserva');
 const TestoPagina = require('./testoPagina');
@@ -448,6 +449,9 @@ class EventiSchede {
     wc.on('did-start-navigation', (details) => {
       if (!tab._nomeNonTrovato || !details || details.isMainFrame === false || details.isSameDocument) return;
       if (!/^chrome-error:/i.test(String(details.url || ''))) tab._nomeNonTrovato = null;
+    });
+    wc.on('did-start-navigation', (details) => {
+      if (details && details.isMainFrame !== false && !details.isSameDocument) GuardiaAppunti.lasciata(this.win, tab);
     });
     // L'esito di «Riprova» lo dà solo il viaggio verso il sito ritentato: Indietro, Avanti o un'altra pagina lo annullano.
     wc.on('did-start-navigation', (details) => {

@@ -849,7 +849,6 @@
         messaggio: '.sn-msg-user',
         testo: (el) => el.querySelector('.sn-msg-text')?.textContent || '',
         ruolo: () => 'user',
-        copia: (t) => copiaTesto(t),
         rispondi: (_el, t) => A.citaNelCampo(popup.inputEl, t),
       });
     }
@@ -971,22 +970,15 @@
   }
 
   // «Copia» sotto ogni risposta: una traduzione si chiede quasi sempre per usarla altrove (#846). Nasce a risposta
-  // finita, quindi non copia mai un pezzo, e copia il testo come si legge, senza marcature né note sotto.
+  // finita, quindi non copia mai un pezzo, e copia ciò che si legge, senza marcature né note sotto. Come le altre chat:
+  // SN_AZIONI_MESSAGGIO.copiaTesto.
   const tempoCopiato = () => global.SN_AVVISI.tempoConferma();
-  // Gli appunti li scrive il main, che mette il testo anche in cronologia come il «Copia» del tasto destro: in un
-  // riquadro incorporato di un altro sito la pagina non ne ha il permesso. Se il main dice no, ci prova la pagina.
-  async function copiaTesto(testo) {
-    try {
-      const r = await chrome.runtime.sendMessage({ type: MSG.COPY_TEXT_TO_CLIPBOARD, text: testo });
-      if (r && r.ok) return true;
-    } catch (_) {}
-    try { await navigator.clipboard.writeText(testo); return true; } catch (_) { return false; }
-  }
   const iconaCopia = (nome) => (global.SN_ICONS && typeof global.SN_ICONS[nome] === 'function' ? global.SN_ICONS[nome](14) : '');
   function tastoCopia(wrap, sorgente, alClic = null) {
     const Md = global.SN_MARKDOWN;
+    const A = global.SN_AZIONI_MESSAGGIO;
     const testo = Md && Md.testo ? Md.testo(sorgente) : String(sorgente || '');
-    if (!wrap || !testo.trim()) return null;
+    if (!wrap || !A || !testo.trim()) return null;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'sn-msg-tasto sn-msg-copia';
@@ -1006,7 +998,7 @@
     btn.addEventListener('click', async (e) => {
       if (!e.isTrusted) return;
       if (typeof alClic === 'function') { try { alClic(); } catch (_) {} }
-      const ok = await copiaTesto(testo);
+      const ok = await A.copiaTesto(testo, { scritto: sorgente });
       clearTimeout(timer);
       mostra(ok ? 'ok' : 'no');
       timer = setTimeout(() => mostra(null), tempoCopiato());

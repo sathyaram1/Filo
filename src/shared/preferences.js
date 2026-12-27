@@ -2867,18 +2867,6 @@
         + 'una cosa: mai indirizzi né testi delle conversazioni.',
     }),
     interruttore({
-      keys: ['cronologia_appunti', 'cronologia appunti', 'cronologia degli appunti', 'tieni la cronologia degli appunti',
-        'cronologia incolla', 'cronologia copiati', 'cronologia del copia e incolla'],
-      percorso: 'security.cronologiaAppunti',
-      spentoAllenta: false,
-      nome: 'Cronologia degli appunti',
-      stati: ['tenuta', 'spenta'],
-      aiuto: 'true | false (tiene le ultime cose copiate per riproporle in «Incolla»; spenta non ne aggiunge, e quelle già '
-        + 'tenute restano finché non si tolgono con filo(togli_appunti))',
-      risk: 'Decide se Filo tiene sul computer le ultime cose che copi, comprese le password, per riproportele quando '
-        + 'incolli. Spenta, le copie nuove non restano; quelle già tenute sì, finché non le togli.',
-    }),
-    interruttore({
       keys: ['contatori', 'contatori anonimi', 'contatori d\'uso', 'contatori giornalieri', 'statistiche d\'uso',
         'statistiche anonime', 'telemetria', 'dati d\'uso anonimi', 'contatori.attivi'],
       percorso: 'contatori.attivi',
@@ -3457,6 +3445,35 @@
         const modo = Object.keys(parole).find((k) => parole[k].includes(s)) || (b === null ? null : (b ? COLLEGA : NIENTE));
         if (!modo) return null;
         return { partial: { bluetoothAccesi: modo }, label: `Dispositivo Bluetooth acceso → ${global.SN_CONST.ACCESI_DETTI[modo]}` };
+      },
+    },
+    // La cronologia degli appunti: se si tiene (#1257) e cosa ci entra (#2557). Una chiave sola, o «solo filo» detto a
+    // quella dell'interruttore non varrebbe niente.
+    {
+      scrive: ['security.cronologiaAppunti', 'appuntiDa'],
+      aiuto: 'true | false | "tutti" | "solo filo" (cronologia di ciò che si copia, solo su questo computer, da riproporre in «Incolla»: tenuta o no, anche dagli altri programmi o solo le copie fatte in Filo; spenta non ne aggiunge, e quelle già tenute restano finché non si tolgono con filo(togli_appunti))',
+      costo: 2,
+      stringe: (r) => dentro(r.partial, 'security.cronologiaAppunti') === false,
+      risk: 'Cambia quali copie Filo tiene nella cronologia degli appunti, su questo computer. Con «tutti» ci entra anche il testo copiato negli altri programmi mentre Filo è aperto, comprese le password che il programma non segna come riservate. Spenta, le copie nuove non restano; quelle già tenute sì, finché non le togli.',
+      keys: ['cronologia_appunti', 'cronologia appunti', 'cronologia degli appunti', 'tieni la cronologia degli appunti',
+        'cronologia incolla', 'cronologia copiati', 'cronologia del copia e incolla', 'cronologia delle copie', 'cronologiaappunti'],
+      build(v) {
+        const s = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
+        const { TUTTI, FILO, SPENTA } = global.SN_CONST.APPUNTI_DA;
+        const parole = {
+          [TUTTI]: ['tutti', 'tutto', 'anche gli altri programmi', 'anche dagli altri programmi', 'altri programmi', 'di serie', 'predefinito'],
+          [FILO]: ['filo', 'solo filo', 'solo da filo', 'solo in filo', 'solo le copie fatte in filo'],
+          [SPENTA]: ['spenta', 'spento', 'niente', 'nulla', 'mai'],
+        };
+        const b = parsePrefBool(v);
+        const quale = Object.keys(parole).find((k) => parole[k].includes(s)) || (b === false ? SPENTA : null);
+        if (!quale && b === null) return null;
+        // Spegnerla o riaccenderla lascia com'era la scelta di cosa ci entra.
+        const da = quale === TUTTI || quale === FILO ? { appuntiDa: quale } : {};
+        return {
+          partial: { security: { cronologiaAppunti: quale !== SPENTA }, ...da },
+          label: `Cronologia degli appunti → ${quale ? global.SN_CONST.APPUNTI_DETTI[quale] : 'tenuta'}`,
+        };
       },
     },
     {

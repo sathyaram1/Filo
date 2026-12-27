@@ -2633,7 +2633,7 @@
     return {
       copy: () => Actions.copyImage(imgEl),
       save: () => Actions.downloadImage(imgEl),
-      ...(fuori ? { shareLink: () => Actions.copiaIndirizzoImmagine(fuori, { condividi: true }), search: () => Actions.searchImageOnWeb(imgEl) } : {}),
+      ...(fuori ? { shareLink: () => Actions.copiaIndirizzoImmagine(fuori, { condividi: true, imgEl }), search: () => Actions.searchImageOnWeb(imgEl) } : {}),
       transcribe: () => Actions.transcribeImage(imgEl),
       ask: () => chiediDellImmagine(imgEl),
       edit: () => modificaFoto(imgEl),
@@ -2891,7 +2891,8 @@
     if (gia) return U.collegamentoScritto(gia.getAttribute('href')) || '';
     const dallaSelezione = U.collegamentoScritto(selInfo && selInfo.selection);
     if (dallaSelezione || !PAGINA_DI_FILO) return dallaSelezione;
-    const ultima = Array.isArray(clipboardHistory) ? clipboardHistory.find((e) => e && e.type === 'text') : null;
+    const copie = clipboardHistory && Array.isArray(clipboardHistory.items) ? clipboardHistory.items : [];
+    const ultima = copie.find((e) => e && e.type === 'text');
     return (ultima && U.collegamentoScritto(ultima.text)) || '';
   }
 
@@ -2912,7 +2913,10 @@
       const incolla = Actions.buildPasteItem(clipboardHistory);
       azioni.paste = {
         label: incolla.label, onClick: incolla.onClick, azione: incolla.azione, tasti: incolla.shortcut || '',
-        cronologia: { history: incolla.history, onPick: incolla.onPickHistory, onRemove: incolla.onRemoveHistory, onClear: incolla.onClearHistory },
+        cronologia: {
+          campo: incolla.campo, forme: incolla.forme, onForma: incolla.onForma,
+          history: incolla.history, onPick: incolla.onPickHistory, onRemove: incolla.onRemoveHistory, onClear: incolla.onClearHistory,
+        },
       };
       // Il modello della dettatura si sceglie dal menu dell'icona: i modelli sono le sue varianti.
       const detta = TTS.buildDictateItem(target);

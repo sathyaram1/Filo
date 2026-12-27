@@ -185,6 +185,8 @@
       x.onClick = () => chiedi('incolla');
       x.cronologia = {
         history: cronologia,
+        forme: (m && m.forme) || [],
+        onForma: (forma) => chiedi('incolla', { forma: String(forma || '') }),
         onPick: (e) => chiedi('scegli', { chiave: chiave(e) }),
         onRemove: (e) => chiedi('togli', { chiave: chiave(e) }),
         onClear: () => chiedi('svuota'),
@@ -278,6 +280,7 @@
     applicaTema(d.tema, d.tokens);
     const cronologia = Array.isArray(d.cronologia) ? d.cronologia.filter((e) => e && typeof e === 'object') : [];
     m.cronologia = cronologia;
+    m.forme = Array.isArray(d.forme) ? d.forme.filter((f) => typeof f === 'string') : [];
     const questo = m;
     // Su un testo selezionato il menu si apre accanto, entro le righe dal punto scelte nelle Preferenze (#1450).
     const sel = porta(d.menu.selezione);

@@ -6,6 +6,7 @@ import http from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
 import { statoDi } from './helpers/riquadri.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { htmlNegliAppunti } from './helpers/cronologiaAppunti.mjs';
 
 const HTML = `<!doctype html><html><body style="padding:40px;font:16px sans-serif">
   <h1>Accedi</h1>
@@ -158,6 +159,26 @@ test('il menu di riserva su un collegamento lo apre e lo copia', async ({ app, o
   await expect.poll(() => vociDiRiserva(app), { timeout: 5000 }).toContain('Apri in nuova tab');
   await scegliDiRiserva(app, 'Apri in nuova tab');
   await expect.poll(() => app.evaluate(({ webContents }, u) => webContents.getAllWebContents().some((w) => w.getURL() === u), meta)).toBe(true);
+});
+
+test('«Copia immagine» del menu di riserva porta i pixel, l\'indirizzo e il collegamento attorno, e la voce entra in cronologia', async ({ app, openTab, testServer }) => {
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mO4Y2NEEmIY1TCqYfhqAAAatkoQSZYreAAAAABJRU5ErkJggg==', 'base64');
+  const foto = testServer.asset(png, 'image/png');
+  const page = await testServer.openReady(openTab, HTML.replace('</body>', `<a href="https://esempio.test/galleria"><img id="foto" src="${foto}" alt="Un quadro" width="120" height="120"></a></body>`));
+  await page.waitForFunction(() => document.getElementById('foto').complete);
+  await rompiIlMenu(app, testServer.origin);
+  await app.evaluate(({ clipboard }) => clipboard.writeText('quello di prima'));
+
+  await page.locator('#foto').click({ button: 'right' });
+  await expect.poll(() => vociDiRiserva(app), { timeout: 5000 }).toContain('Copia immagine');
+  await scegliDiRiserva(app, 'Copia immagine');
+  await expect.poll(() => app.evaluate(async ({ clipboard }) => [await clipboard.has('image/png'), await clipboard.readText()])).toEqual([true, foto]);
+  expect(await htmlNegliAppunti(app)).toContain(`<a href="https://esempio.test/galleria"><img src="${foto}" alt="Un quadro"></a>`);
+  const immagini = () => app.evaluate(async () => (await globalThis.__filoAppunti.leggi()).filter((v) => v.type === 'image').map((v) => [v.da, v.html]));
+  await expect.poll(immagini).toEqual([[`sito:${new URL(page.url()).hostname}`, expect.stringContaining(foto)]]);
+  // La guardia non la prende per una copia nuova.
+  await page.waitForTimeout(2_200);
+  expect(await immagini()).toHaveLength(1);
 });
 
 // Ogni tasto destro dell'utente apre un menu: anche quando quello di Filo non parte senza un guasto (verifica #1122, r1).

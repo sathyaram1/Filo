@@ -34,17 +34,35 @@
     return b;
   }
 
-  // Gli appunti li scrive il main, che mette il testo anche nella cronologia degli appunti come il Copia del tasto
-  // destro; se dice no (o il canale non c'è), ci prova la pagina.
-  async function copiaTesto(testo) {
+  // La forma formattata di una risposta (il markdown com'è scritto), per chi incolla dove ci sta. Il corsivo di Filo è
+  // un segno suo, le spiegazioni: fuori da qui non vuol dire niente.
+  function htmlDi(scritto) {
+    const Md = global.SN_MARKDOWN;
+    const F = global.SN_FORME;
+    if (!scritto || !Md || !F) return '';
+    try { return F.pulisci(Md.render(Md.senzaSpiegazioni(scritto))); } catch (_) { return ''; }
+  }
+
+  // La copia di ogni messaggio: tutte le forme insieme (#2557). `scritto`: il markdown di cui `testo` è la lettura; `html`
+  // per chi la forma formattata ce l'ha già. Gli appunti li scrive il main, che li mette anche in cronologia; in un
+  // riquadro incorporato la pagina non ne ha il permesso. Se il main dice no (o il canale non c'è), ci prova la pagina.
+  async function copiaTesto(testo, { scritto = '', html = '' } = {}) {
     const MSG = global.SN_MSG && global.SN_MSG.MSG;
+    const formattato = html || htmlDi(scritto);
     try {
       const r = MSG && global.chrome && global.chrome.runtime
-        ? await global.chrome.runtime.sendMessage({ type: MSG.COPY_TEXT_TO_CLIPBOARD, text: testo })
+        ? await global.chrome.runtime.sendMessage({ type: MSG.COPY_TEXT_TO_CLIPBOARD, text: testo, ...(formattato ? { html: formattato } : {}) })
         : null;
       if (r && r.ok) return true;
     } catch (_) {}
-    try { await navigator.clipboard.writeText(testo); return true; } catch (_) { return false; }
+    try {
+      if (formattato && typeof ClipboardItem === 'function') {
+        await navigator.clipboard.write([new ClipboardItem({
+          'text/plain': new Blob([testo], { type: 'text/plain' }), 'text/html': new Blob([formattato], { type: 'text/html' }),
+        })]);
+      } else await navigator.clipboard.writeText(testo);
+      return true;
+    } catch (_) { return false; }
   }
 
   // La citazione che apre il messaggio dopo, come nelle email: una riga che comincia con «>», che il modello legge. In un
@@ -92,14 +110,14 @@
     return { testo, prima: prima.toString() };
   }
 
-  // `o`: { messaggio (selettore), testo(el), ruolo(el) → 'user'|'filo', pronto(el)?, rispondi(el, testo)?,
-  // copia(testo, el)?, riprova(el)? → la funzione che rifà il turno fallito, o null, azioni(el)? → ['copia', …],
+  // `o`: { messaggio (selettore), testo(el), scritto(el)? → il markdown di una risposta, ruolo(el) → 'user'|'filo',
+  // pronto(el)?, rispondi(el, testo)?, copia(testo, el)?,riprova(el)? → la funzione che rifà il turno fallito, o null, azioni(el)? → ['copia', …],
   // extra? { id: { icona, etichetta, voce, fai(el, testo, sel) } }, classi? }. Rispondi con del testo selezionato nel
   // messaggio cita quello (#2346). Dà `voci(target)` per il tasto destro.
   function attacca(contenitore, o) {
     if (!contenitore || !o || !o.messaggio) return { voci: () => [] };
     const testoDi = (el) => String((o.testo ? o.testo(el) : el.textContent) || '').trim();
-    const copia = typeof o.copia === 'function' ? o.copia : copiaTesto;
+    const copia = typeof o.copia === 'function' ? o.copia : (testo, el) => copiaTesto(testo, { scritto: o.scritto ? o.scritto(el) : '' });
     const cl = { ...CLASSI, ...(o.classi || {}) };
     const riprovaDi = (m) => (typeof o.riprova === 'function' ? o.riprova(m) : null);
     const DEF = {
@@ -204,5 +222,5 @@
     return { voci, vociMenu, messaggioDi };
   }
 
-  global.SN_AZIONI_MESSAGGIO = { attacca, tasto, AZIONI, voceRiprova, citazione, citaNelCampo, copiaTesto, selezioneIn, CITA_MAX };
+  global.SN_AZIONI_MESSAGGIO = { attacca, tasto, AZIONI, voceRiprova, citazione, citaNelCampo, copiaTesto, htmlDi, selezioneIn, CITA_MAX };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

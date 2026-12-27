@@ -29,6 +29,12 @@
     // #889 — la riga viene da un marchio nei pixel, non da un'etichetta del file.
     menu_origin_hint_mark: 'Il programma che ha generato l’immagine ha scritto questo marchio nei pixel. Un ritaglio o un ridimensionamento lo cancellano, e molti generatori non lo mettono.',
     menu_explain_deep: 'Approfondisci',
+    // #2557 — «Incolla come»: le altre forme di ciò che è negli appunti.
+    incolla_come_testo: 'Solo testo',
+    incolla_come_indirizzo: 'Solo indirizzo',
+    incolla_come_indirizzo_link: 'Solo indirizzo del collegamento',
+    incolla_come_parentesi: 'Testo con l\'indirizzo fra parentesi',
+    incolla_come_immagine: 'Immagine',
     menu_paste_search: 'Cerca…',
     menu_paste_no_results: 'Nessun risultato',
     menu_paste_remove: 'Rimuovi dalla cronologia',
@@ -423,6 +429,9 @@
     // sbaglio: senza un'etichetta diventa una riga vuota che non si capisce.
     clipboard_only_spaces: 'Spazi vuoti (%d caratteri)',
     clipboard_empty_entry: 'Voce vuota',
+    // #2557 — da dove viene una voce, e la copia che non ci sta.
+    clipboard_da_programma: 'un altro programma',
+    clipboard_troppo_grande: 'Questa copia è troppo grande per la cronologia degli appunti (%s: il massimo è %m). Negli appunti c\'è, intera.',
     clipboard_image_no_model: 'Immagine (nessun modello per la descrizione)',
     clipboard_image_delicata: 'Immagine da una pagina delicata',
     clipboard_image_senza_descrizione: 'Immagine',
@@ -953,9 +962,16 @@
     security_clipboard_title: 'Cronologia appunti',
     security_clipboard_desc:
       'Quello che hai copiato di recente: Filo lo tiene da parte per riproportelo ' +
-      'quando incolli. Se ci è finita una password o un testo privato, toglilo da qui ' +
-      'o chiedilo a Filo. Spenta, quello che copi da quel momento non ci entra più.',
+      'quando incolli, solo su questo computer. Le copie che un gestore di password segna come riservate non entrano. ' +
+      'Se ci è finita un\'altra password o un testo privato, toglilo da qui o chiedilo a Filo. ' +
+      'Ci stanno %d voci e %t in tutto, poi escono le più vecchie; una copia sola arriva a %m. ' +
+      'Spenta, quello che copi da quel momento non ci entra più.',
     security_clipboard_tieni: 'Tieni la cronologia degli appunti',
+    // #2557 — da dove si riempie.
+    security_clipboard_scelta: 'Cosa ci finisce',
+    security_clipboard_scelta_tutti: 'Le copie fatte in Filo e negli altri programmi',
+    security_clipboard_scelta_filo: 'Solo le copie fatte in Filo',
+    security_clipboard_da: 'Copiata da %s',
     security_clipboard_empty: 'Non c\'è niente: nessun testo o immagine copiato di recente.',
     security_clipboard_empty_off: 'La cronologia è spenta: quello che copi non resta qui.',
     security_clipboard_hidden: 'Nascosta',
@@ -1057,6 +1073,8 @@
     security_import_pages_out: 'Pagine salvate che non entrano: %1. L’elenco ne tiene %2, le più recenti.',
     security_import_pages_out_mine: 'Fra queste, pagine che hai salvato adesso: %1. Dopo l’importazione non ci saranno più.',
     security_import_appunti_out: 'Appunti copiati che non entrano: %1. L’elenco ne tiene %2, i più recenti.',
+    // Quando a fermarli è il peso: %2 = quanto ne tiene l'elenco
+    security_import_appunti_peso_out: 'Appunti copiati che non entrano: %1. L’elenco tiene i più recenti, fino a %2 in tutto.',
     security_import_appunti_out_mine: 'Fra questi, appunti che hai adesso: %1. Dopo l’importazione non ci saranno più.',
     security_import_download_out: 'Download che non entrano nell’elenco: %1. L’elenco ne tiene %2, i più recenti.',
     security_import_download_out_mine: 'Fra questi, download che hai adesso nell’elenco: %1. Escono dall’elenco, ma i file restano sul computer.',

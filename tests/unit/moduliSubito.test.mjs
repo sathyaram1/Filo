@@ -36,6 +36,7 @@ const SU_RICHIESTA = {
   'src/shared/schedeInChat.js': 'i gettoni delle schede, quando si apre l’Aiuto',
   'src/shared/spiegazioni.js': 'le spiegazioni al passaggio, quando si apre un riquadro di risposta o l’Aiuto',
   'src/shared/iconeMoto.js': 'il movimento delle icone, al primo riquadro di Filo che ne mostra una',
+  'src/shared/formeAppunti.js': 'le forme di una copia: al tasto destro, a una copia o a un incolla',
 };
 
 // Il peso dei moduli caricati subito, in byte di sorgente: misurato 2.05 MB a novembre 2026, 2.40 MB a dicembre (le
@@ -83,10 +84,18 @@ test('ogni gruppo su richiesta parte dai nomi che i suoi moduli registrano', () 
   }
 });
 
+// Una costante di modulo che legge un nome su richiesta lo carica all'avvio: il peso torna, e il tetto qui sopra non lo vede.
+test('nessun modulo caricato subito legge all’avvio un nome su richiesta', () => {
+  const nomi = gruppi.flatMap((g) => g.nomi).join('|');
+  const re = new RegExp(`^  (?:const|let|var) [^\\n]*?=\\s*(?:global|globalThis|window)\\.(?:${nomi})\\b`, 'gm');
+  assert.match('  const F = global.SN_FORME;', new RegExp(re.source, 'm'));
+  assert.deepEqual(subito.flatMap((f) => (leggi(f).match(re) || []).map((r) => `${f}: ${r.trim()}`)), []);
+});
+
 // Il menu del tasto destro, il correttore e i segnali della pagina devono esserci appena la pagina è pronta; l'aggancio
 // dell'apertura scelta nasce nel preload stesso, fuori da qualunque gruppo (#1461.1).
 test('tasto destro, correttore e segnali di pagina restano fra i moduli caricati subito', () => {
-  for (const f of ['src/content/menu.js', 'src/content/content.js', 'src/content/actions.js', 'src/content/spellcheck.js',
+  for (const f of ['src/content/menu.js', 'src/content/content.js', 'src/content/actions.js', 'src/content/incolla.js', 'src/content/spellcheck.js',
     'src/content/pageColor.js', 'src/content/safebrowse.js', 'src/content/translatePage.js']) {
     assert.ok(subito.includes(f), `${f} deve essere caricato subito`);
   }

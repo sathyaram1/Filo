@@ -231,6 +231,7 @@
         'fp-mode-privacy': 'security.fingerprint.mode',
         'sec-tetto-acquisto': 'acquistiPagina.tettoPerAcquisto',
         'sec-clip-tieni': 'security.cronologiaAppunti',
+        'sec-clip-scelta': 'appuntiDa',
       },
       gruppi: { 'sec-cookies-banners': 'security.cookies.bannerSites', 'sec-delicate-campi': 'security.pagineDelicate.nonDelicati', 'privacy-chiedi': 'security.privacy.chiedi', 'sec-cookies-accessi': 'security.cookies.loggedSites', 'sec-cookies-riquadri': 'security.cookies.embedSites', 'sec-safebrowse-fidati': 'security.safeBrowse.trustedSites', 'sec-cat-list': 'security.siteBlock.categorie', 'sec-popup-consentiti': 'security.popupConsentiti', 'sec-adblock-eccezioni': 'security.adblock.eccezioni', 'sec-riquadri-nascosti': 'security.riquadriNascosti', 'sec-venditori': 'acquistiPagina.venditori' },
       altrove: { 'sec-perm-list': 'permessiSiti' },
@@ -263,6 +264,7 @@
         REMOVE_CLIPBOARD_ENTRY: 'TOGLI_APPUNTI',
         RESTORE_CLIPBOARD_ENTRY: 'RIMETTI_APPUNTI',
         CLEAR_CLIPBOARD_HISTORY: 'TOGLI_APPUNTI',
+        RIMETTI_APPUNTO: 'pulsante che fa un’azione (rimette negli appunti una voce della cronologia): resta nella pagina',
       },
     },
     options: {

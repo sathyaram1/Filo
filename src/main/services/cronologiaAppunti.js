@@ -134,19 +134,140 @@ async function cambia(fn) {
   if (!incognito) await apri();
   const dopo = fn((incognito ? dellIncognito : voci).map(copia));
   if (!Array.isArray(dopo)) return null;
-  const nuove = lista(dopo).slice(0, costanti().CLIPBOARD_HISTORY_MAX);
+  const C = costanti();
+  const nuove = regole().entroITetti(lista(dopo), { max: C.CLIPBOARD_HISTORY_MAX, byte: C.CLIPBOARD_HISTORY_MAX_BYTE });
   if (incognito) dellIncognito = nuove;
   else { voci = nuove; programma(); }
   return nuove.map(copia);
 }
 
+const regole = () => { if (!globalThis.SN_CLIPBOARD) require('../../shared/clipboardHistory.js'); return globalThis.SN_CLIPBOARD; };
+
+// Una voce porta solo i campi che la lista conosce, e la formattazione solo se dice più del testo: chi la manda può
+// essere la pagina di un sito.
+function normale(e) {
+  if (!e || (e.type !== 'text' && e.type !== 'image')) return null;
+  if (!globalThis.SN_FORME) require('../../shared/formeAppunti.js');
+  const pulito = typeof e.html === 'string' && e.html ? globalThis.SN_FORME.pulisci(e.html) : '';
+  const html = /<(?!\/?(?:div|p|br)\b)| style="/.test(pulito) ? { html: pulito } : {};
+  if (e.type === 'text') return typeof e.text === 'string' && e.text ? { type: 'text', text: e.text, ...html } : null;
+  if (typeof e.dataUrl !== 'string' || !/^data:image\//i.test(e.dataUrl)) return null;
+  return { type: 'image', dataUrl: e.dataUrl, description: typeof e.description === 'string' ? e.description : '', ...html };
+}
+
+// La stessa immagine passata dagli appunti torna in un PNG diverso: si guardano i pixel, e solo se le misure scritte
+// nei primi byte coincidono. Decodificarne una in 4K costa decine di millisecondi: l'impronta si ricorda (in RAM) finché
+// la voce è in lista, e `scaldaImpronte` le prepara una alla volta prima del confronto.
+const impronte = new Map();
+function improntaDi(dataUrl) {
+  if (!impronte.has(dataUrl)) {
+    let i = '';
+    try { i = require('./improntaPixel').impronta(dataUrl); } catch (_) {}
+    impronte.set(dataUrl, i);
+  }
+  return impronte.get(dataUrl);
+}
+const forseUguali = (a, b) => a.type === 'image' && b.type === 'image' && a.dataUrl !== b.dataUrl && a.dataUrl.slice(0, 54) === b.dataUrl.slice(0, 54);
+function stessaImmagine(a, b) {
+  return forseUguali(a, b) && !!improntaDi(a.dataUrl) && improntaDi(a.dataUrl) === improntaDi(b.dataUrl);
+}
+async function scaldaImpronte(voce, qui) {
+  if (voce.type !== 'image' || qui.some((x) => x.dataUrl === voce.dataUrl)) return;
+  for (const x of qui.filter((v) => forseUguali(v, voce))) {
+    if (improntaDi(x.dataUrl) === improntaDi(voce.dataUrl)) return;
+    await new Promise((ok) => setImmediate(ok));
+  }
+}
+function dimenticaImpronte() {
+  if (!impronte.size) return;
+  const vive = new Set([...(voci || []), ...dellIncognito].map((v) => v.dataUrl));
+  for (const k of impronte.keys()) if (!vive.has(k)) impronte.delete(k);
+}
+
+// Ricopiato con spazi o a capo diversi è un testo nuovo (gli a capo di Windows no), e così lo stesso testo con un'altra
+// formattazione: la guardia li tiene al posto della voce di prima.
+const comeScritto = (s) => String(s || '').replace(/\r\n?/g, '\n');
+const diversa = (prima, voce) => voce.type === 'text'
+  && (comeScritto(prima.text) !== comeScritto(voce.text) || (!!voce.html && voce.html !== prima.html));
+
+// Le etichette che tengono il posto di una descrizione: non la coprono se c'è già, e non contano come una.
+const SEGNAPOSTI = ['clipboard_image_pending', 'clipboard_image_no_model', 'clipboard_image_delicata', 'clipboard_image_senza_descrizione', 'clipboard_image_non_descritta'];
+const descrizioneVera = (x) => {
+  const s = (x && x.description) || '';
+  return s && !(globalThis.SN_I18N && SEGNAPOSTI.some((k) => globalThis.SN_I18N.t(k) === s)) ? s : '';
+};
+
+async function scelta() {
+  const K = costanti().STORAGE_KEYS.SETTINGS;
+  const s = (await Storage.get(K))[K];
+  return costanti().sceltaAppunti(s);
+}
+
+function avvisaTroppoGrande(byte) {
+  const N = globalThis.SN_NUMERI;
+  const I18n = globalThis.SN_I18N;
+  if (!N || !I18n) return;
+  const testo = I18n.t('clipboard_troppo_grande').replace('%s', N.byte(byte, { perEccesso: true })).replace('%m', N.byte(costanti().CLIPBOARD_VOCE_MAX_BYTE));
+  require('./avvisoFinestra').avvisoNellaFinestra(testo, { chiave: 'appunti-troppo-grande', tipo: 'copia_troppo_grande', durataSec: 12, incognito: Storage.inIncognito() });
+}
+
+const annuncia = () => {
+  try {
+    if (!globalThis.SN_MSG) return;
+    require('./broadcast').broadcastToFiloPages({ type: globalThis.SN_MSG.MSG.CLIPBOARD_HISTORY_UPDATED });
+  } catch (_) {}
+};
+
+/**
+ * Una copia entra nella cronologia: l'unica porta. `via`: '' una copia fatta in Filo, 'paste' un incolla (può portare
+ * qualcosa che l'utente ha appena tolto), 'cronologia' una voce rimessa in uso, 'guardia' una copia vista negli appunti.
+ * `da`: vedi SN_CLIPBOARD.origine. `tenuta: false` se non è entrata.
+ */
+async function aggiungi(e, { via = '', da = '' } = {}) {
+  const voce = normale(e);
+  if (!voce) return { ok: true, tenuta: false };
+  const quale = await scelta();
+  const { APPUNTI_DA, CLIPBOARD_VOCE_MAX_BYTE } = costanti();
+  if (quale === APPUNTI_DA.SPENTA) return { ok: true, tenuta: false };
+  const byte = regole().peso(voce);
+  if (byte > CLIPBOARD_VOCE_MAX_BYTE) {
+    if (via !== 'paste') avvisaTroppoGrande(byte);
+    return { ok: true, tenuta: false, troppoGrande: true };
+  }
+  if (via === 'paste' && (await require('./guardiaAppunti').riservati().catch(() => false))) return { ok: true, tenuta: false };
+  if (!(await require('./appuntiTolti').perFilo().daTenere(voce, via))) return { ok: true, tenuta: false };
+  const nuova = chiaveDi(voce);
+  let entrata = true;
+  let descritta = false;
+  await scaldaImpronte(voce, await leggi());
+  const scritta = await cambia((qui) => {
+    const prima = qui.find((x) => chiaveDi(x) === nuova) || qui.find((x) => stessaImmagine(x, voce));
+    if (via === 'guardia' && prima && prima === qui[0] && !prima.nascosta && !diversa(prima, voce)) return null;
+    // Ricopiata o incollata, una nascosta torna in vista (#1257); rimetterla negli appunti dalla Sicurezza no.
+    if (prima && via !== 'cronologia') delete prima.nascosta;
+    // La formattazione di prima era del testo di prima.
+    if (prima && voce.type === 'text' && comeScritto(prima.text) !== comeScritto(voce.text)) delete prima.html;
+    // Incollata senza che nessuno l'abbia vista copiare: viene da un altro programma, e chi vuole solo Filo non la tiene.
+    if (via === 'paste' && !prima && quale === APPUNTI_DA.FILO) { entrata = false; return null; }
+    const rimessa = prima && (via === 'paste' || via === 'cronologia' || da === 'filo');
+    descritta = !!descrizioneVera(prima);
+    const viste = new Set([nuova]);
+    const resto = qui.filter((x) => { const k = chiaveDi(x); if (x === prima || viste.has(k)) return false; viste.add(k); return true; });
+    return [{
+      ...(rimessa ? prima : {}), ...voce,
+      ...(voce.type === 'image' && !descrizioneVera(voce) && descritta ? { description: prima.description } : {}),
+      da: (rimessa && prima.da) || da || (via === 'paste' ? 'programma' : ''), ts: Date.now(),
+    }, ...resto];
+  });
+  dimenticaImpronte();
+  if (scritta) annuncia();
+  return { ok: true, ...(entrata ? {} : { tenuta: false }), ...(descritta ? { descritta: true } : {}) };
+}
+
 // Una voce tolta chiedendolo a Filo resta qui con `nascosta` (l'istante), finché qualcuno la rimette o la toglie davvero
 // (#1257): chi mostra la cronologia passa da `inVista`, il backup no.
 const inVista = (lista) => lista.filter((x) => !x.nascosta);
-const chiaveDi = (x) => {
-  if (!globalThis.SN_CLIPBOARD) require('../../shared/clipboardHistory.js');
-  return globalThis.SN_CLIPBOARD.chiave(x);
-};
+const chiaveDi = (x) => regole().chiave(x);
 /** `chiavi`: quali voci. `quando`: l'istante in cui si nascondono, 0 per rimetterle. Torna la lista scritta, o null. */
 const nascondi = (chiavi, quando) => cambia((tutte) => {
   const scelte = new Set(chiavi);
@@ -168,7 +289,7 @@ const togli = (chiavi) => cambia((tutte) => {
 const importa = (nuove) => cambia(() => lista(nuove));
 const svuota = () => cambia(() => []);
 
-function resetIncognito() { dellIncognito = []; }
+function resetIncognito() { dellIncognito = []; dimenticaImpronte(); }
 
 // All'avvio, in sottofondo: la migrazione non aspetta la prima copia.
 function prepara() {
@@ -185,5 +306,5 @@ async function riapri() {
   scrivibile = true;
 }
 
-module.exports = { leggi, cambia, inVista, chiaveDi, nascondi, togli, importa, svuota,prepara, resetIncognito, scritto, riapri, scriviSubito, file, NOME_FILE };
+module.exports = { leggi, cambia, aggiungi, annuncia, inVista, chiaveDi, nascondi, togli, importa, svuota, prepara, resetIncognito, scritto, riapri, scriviSubito, file, NOME_FILE };
 if (process.env.NODE_ENV === 'test') globalThis.__filoAppunti = module.exports;
