@@ -117,7 +117,7 @@ Mac o un Linux vero: nel report si dichiara.
 ## Android
 
 Sta in `android/`: `npm run android:prepara`, poi `:test`, `:costruisci`,
-`:prova-telefono` (in routine non gira: si dichiara). Il resto:
+`:prova-telefono` (in routine gira in GitHub, dal ramo). Il resto:
 `patterns/android-si-costruisce-senza-rete.md`.
 
 ## Limiti: abbondanti, e mai un taglio silenzioso
