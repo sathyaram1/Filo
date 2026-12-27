@@ -13,23 +13,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import red.filo.app.comune.componenti.LocalAmbiente
+import red.filo.app.comune.componenti.RigaDiTesto
 import red.filo.app.comune.componenti.Tema
-import red.filo.app.comune.componenti.premibile
 import red.filo.app.comune.contratti.Menu
 
 /** La riga di testo com'è in queste schermate: numeri e avvisi si leggono interi, e dove non c'è un comando il tocco spiega. */
