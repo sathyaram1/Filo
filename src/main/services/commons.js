@@ -30,12 +30,11 @@ async function cerca(testo, { quante, larghezza, campi = 'url|size|mime', extra 
   const t = setTimeout(() => ac.abort(), ATTESA_MS);
   try {
     const r = await fetch(`${URL_API}?${parametri}`, { signal: ac.signal, headers: { 'User-Agent': UA, 'Api-User-Agent': UA } });
-    if (!r.ok) throw Object.assign(new Error(`commons ${r.status}`), { status: r.status });
+    if (!r.ok) throw new Error(`commons ${r.status}`);
     const data = await r.json();
     const pagine = data && data.query && Array.isArray(data.query.pages) ? data.query.pages : [];
-    return pagine.sort((a, b) => (a.index || 0) - (b.index || 0))
-      .map((pg) => ({ pg, ii: (Array.isArray(pg.imageinfo) && pg.imageinfo[0]) || {}, titolo: titoloDi(pg) }));
+    return pagine.sort((a, b) => (a.index || 0) - (b.index || 0)).map(leggi);
   } finally { clearTimeout(t); }
 }
 
-module.exports = { cerca, titoloDi, unaRiga, SITO, ATTESA_MS, UA };
+module.exports = { cerca, leggi, unaRiga, SITO, UA };
