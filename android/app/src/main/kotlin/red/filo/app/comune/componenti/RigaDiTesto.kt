@@ -43,20 +43,33 @@ fun RigaDiTesto(
     valore: String? = null,
     /** Evidenziata: è quella che fa Invio. */
     accesa: Boolean = false,
+    /** Fa qualcosa, fra righe che informano e basta. */
+    comando: Boolean = false,
+    /** Un lavoro in corso, fra 0 e 1: la riempie da sinistra. */
+    quanto: Float? = null,
+    /** Va a capo invece di tagliare, dove ciò che c'è scritto va letto prima di decidere. */
+    intera: Boolean = false,
     menu: Menu? = null,
     /** Su quante righe va a capo prima di tagliarsi: di più dove il testo dice cosa fare. */
     righe: Int = 2,
     /** Se si può mandare via spingendola di lato. */
     alVia: (() -> Unit)? = null,
-    alTocco: () -> Unit,
+    /** Nullo se non fa niente: allora non sembra toccabile. */
+    alTocco: (() -> Unit)?,
 ) {
     var nomeTagliato by remember(testo) { mutableStateOf(false) }
     var sottoTagliato by remember(sotto) { mutableStateOf(false) }
     val spinta = if (alVia == null) Modifier else Modifier.siMandaVia(testo, alVia = alVia)
+    val accento = Tema.accento
+    val velo = when { accesa -> Tema.VELO_ACCESO; comando || quanto != null -> VELO_COMANDO; else -> 0f }
     Row(
         modifier.then(spinta).fillMaxWidth().clip(RoundedCornerShape(Tema.raggio))
-            .background(if (accesa) Tema.accento.copy(alpha = Tema.VELO_ACCESO) else Color.Transparent)
-            .premibile(if (nomeTagliato || sottoTagliato) menu.colTestoIntero(testo, sotto) else menu, alTocco)
+            .background(if (velo > 0) accento.copy(alpha = velo) else Color.Transparent)
+            .then(if (quanto == null) Modifier else Modifier.riempita(quanto, accento.copy(alpha = Tema.VELO_ACCESO)))
+            .then(
+                if (alTocco == null) Modifier.semantics(mergeDescendants = true) {}
+                else Modifier.premibile(if (nomeTagliato || sottoTagliato) menu.colTestoIntero(testo, sotto) else menu, alTocco),
+            )
             .semantics { if (accesa) selected = true }
             .heightIn(min = Tema.riga)
             .padding(horizontal = Tema.margine, vertical = 8.dp),
