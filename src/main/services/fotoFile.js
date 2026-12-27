@@ -108,7 +108,7 @@ async function leggi(id) {
   // Di una cattura si sa già dove stanno i dati personali: solo tipo e riquadro, mai il dato.
   v.dati = require('./catture').datiDi(h) || v.dati || null;
   if (!v.privata) salvaElenco();
-  return { ok: true, id, nome: path.basename(v.percorso), byte, tipo: TIPI[esteso(v.percorso)], storia: storiaDi(v), copia: copiaNostra(v) ? path.basename(v.copia) : '', dati: v.dati, datiCercati: !!v.datiCercati };
+  return { ok: true, id, nome: path.basename(v.percorso), byte, tipo: TIPI[esteso(v.percorso)], storia: storiaDi(v), copia: copiaNostra(v) ? path.basename(v.copia) : '', copiaStato: copiaNostra(v) ? v.copiaStato || '' : '', dati: v.dati, datiCercati: !!v.datiCercati };
 }
 function rinominata(da, a) {
   let toccate = 0;
