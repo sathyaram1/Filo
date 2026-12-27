@@ -195,6 +195,7 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
                 menu = menuDellaBarra(servizi, volte, { runCatching { fuoco.requestFocus() } }, { casa.riga.avvisa("Ciò che hai copiato non si apre") }),
                 alFuoco = { preso ->
                     scrive = preso
+                    risultati?.fuoco(preso)
                     if (preso && navigazione.pila.value.last().schermata == Navigazione.TUTTE_LE_APP) { perScrivere[0] = true; navigazione.indietro() }
                 },
                 fuoco = fuoco,
