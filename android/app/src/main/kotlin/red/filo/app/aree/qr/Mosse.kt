@@ -205,6 +205,8 @@ internal class Mosse(
         val anno = Instant.ofEpochMilli(adesso()).atZone(ZoneId.systemDefault()).year
         fun detto(quando: Long) = Instant.ofEpochMilli(quando).atZone(zona).let { it.format(DateTimeFormatter.ofPattern("d MMMM" + (if (it.year != anno) " yyyy" else "") + if (c.tuttoIlGiorno) "" else " H:mm", Locale.ITALIAN)) }
         val quando = detto(c.inizio)
+        // Con un orologio che il telefono non conosce l'ora resta com'è scritta, e chi la salva deve saperlo.
+        val altrove = c.oraDi?.pulito()?.taglia(NOME)?.let { " · ora di $it, non so convertirla" }.orEmpty()
         val intento = Intent(Intent.ACTION_INSERT, Events.CONTENT_URI).putExtra(Events.TITLE, c.titolo).putExtra(Events.EVENT_LOCATION, c.dove).putExtra(Events.DESCRIPTION, c.nota)
             .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, c.inizio)
         if (c.fine != null) intento.putExtra(CalendarContract.EXTRA_EVENT_END_TIME, c.fine)
