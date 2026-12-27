@@ -101,7 +101,7 @@ class ManiSulTelefonoTest {
         ambito.cancel()
         InstrumentationRegistry.getInstrumentation().runOnMainSync { Accesso.spegni(servizi) }
         shell("settings delete secure enabled_accessibility_services")
-        finche("il permesso è tornato ad Android") { Mani.collegato.value == null }
+        finche("il permesso è tornato ad Android") { Mani.collegato.value == null && !inElenco() }
         shell("am force-stop $PROVA")
         servizi.impostazioni.azzera(Portineria.SCELTE)
     }
