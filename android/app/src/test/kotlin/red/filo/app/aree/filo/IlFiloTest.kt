@@ -147,7 +147,7 @@ class IlFiloTest {
 
     /** Il pezzo di testo con [parola] è sullo schermo, e non solo dentro un messaggio che comincia lì. */
     private fun siLegge(parola: String): Boolean {
-        val fondo = fineDellaLista
+        val fondo = schermo.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().singleOrNull()?.boundsInRoot?.bottom ?: return false
         return schermo.onAllNodes(hasText(parola, substring = true), useUnmergedTree = true).fetchSemanticsNodes()
             .any { it.layoutInfo.isPlaced && it.positionInRoot.y >= 0 && it.positionInRoot.y + it.size.height <= fondo }
     }

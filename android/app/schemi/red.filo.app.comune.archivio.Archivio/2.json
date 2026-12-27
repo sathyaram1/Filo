@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "7de2a8daee7b76344e0efd25cf1b4964",
+    "identityHash": "3f50869633ae131bc0dd5fc145e7bc58",
     "entities": [
       {
         "tableName": "eventi",
@@ -521,7 +521,7 @@
       },
       {
         "tableName": "eventi_cercati",
-        "createSql": "CREATE VIRTUAL TABLE IF NOT EXISTS `${TABLE_NAME}` USING FTS4(`testo` TEXT NOT NULL, tokenize=unicode61, content=`eventi`)",
+        "createSql": "CREATE VIRTUAL TABLE IF NOT EXISTS `${TABLE_NAME}` USING FTS4(`testo` TEXT NOT NULL, tokenize=unicode61 `remove_diacritics=2`, content=`eventi`)",
         "fields": [
           {
             "fieldPath": "testo",
@@ -537,7 +537,9 @@
         "ftsVersion": "FTS4",
         "ftsOptions": {
           "tokenizer": "unicode61",
-          "tokenizerArgs": [],
+          "tokenizerArgs": [
+            "remove_diacritics=2"
+          ],
           "contentTable": "eventi",
           "languageIdColumnName": "",
           "matchInfo": "FTS4",
@@ -555,7 +557,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7de2a8daee7b76344e0efd25cf1b4964')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '3f50869633ae131bc0dd5fc145e7bc58')"
     ]
   }
 }
