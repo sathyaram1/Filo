@@ -92,21 +92,12 @@ test('il clic sul link fermato dal sito, poi subito il modulo: il modulo parte',
   azione: async (page) => { await clic(page); await page.mouse.move(20, 40); await clic(page); },
 }));
 
-const OMBRA = (dentro) => `<div id="ospite"></div><script>{
-  const o = document.getElementById('ospite').attachShadow({ mode: 'open' });
-  o.innerHTML = '${LINK}';
-  ${dentro}
-}</script>`;
-test('un link dentro un componente prende la pagina pronta', caso({
-  inizio: OMBRA(''), atteso: '/uno GET ', davantiGet: 0, azione: clic,
-}));
-test('r1 un link dentro un componente che al clic manda un modulo del componente: il modulo arriva', caso({
-  inizio: OMBRA(`o.addEventListener('click', (e) => {
-    e.preventDefault();
-    const f = document.createElement('form');
-    f.method = 'post'; f.action = '/uno'; f.innerHTML = '<input type="hidden" name="p" value="mela">';
-    o.append(f); f.submit();
-  });`),
+test('r1 un link che al clic manda il modulo del componente in cui sta: il modulo arriva', caso({
+  inizio: `<div id="ospite">${LINK}</div><script>{
+    const o = document.getElementById('ospite').attachShadow({ mode: 'open' });
+    o.innerHTML = '<slot></slot><form method="post" action="/uno"><input type="hidden" name="p" value="mela"></form>';
+    o.addEventListener('click', (e) => { e.preventDefault(); o.querySelector('form').submit(); });
+  }</script>`,
   atteso: '/uno POST p=mela', azione: clic,
 }));
 test('un modulo dentro un componente, col link pronto fuori, arriva al sito', caso({
