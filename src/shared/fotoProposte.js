@@ -504,10 +504,23 @@
         const dati = leggibili(s, stato());
         return dati.length ? { nomi: D().elenco(D().tipiDi(dati)), copri: () => s.metti(conCoperture(s, leggibili(s, stato())), nomeCopri(dati)) } : null;
       },
-      chiedi: (testo) => manda(String(testo || '').trim()),
+      // Dalla chat la foto può essere appena stata aperta: la richiesta aspetta che si legga.
+      chiedi(testo) { const t = String(testo || '').trim(); if (t && !manda(t)) attesa = t; },
       chiudiRisposta,
     };
   }
 
-  global.SN_FOTO_PROPOSTE = Object.freeze({ crea });
+  // Una modifica chiesta nella chat di questa pagina, o nell'Aiuto. `trova()` → le proposte della foto da modificare,
+  // `quale` se ce n'è più d'una e nessuna è scelta, o niente.
+  function daChat(trova) {
+    chrome.runtime.onMessage.addListener((m) => {
+      if (!m || m.type !== MSG().PANNELLO_APP_COMANDO || m.azione !== 'foto') return;
+      const p = trova();
+      const una = !!(p && p.chiedi);
+      chiedi({ type: MSG().FOTO_FILE, op: 'presa', gettone: m.gettone, esito: una ? 'si' : p || 'niente' });
+      if (una) p.chiedi(m.richiesta);
+    });
+  }
+
+  global.SN_FOTO_PROPOSTE = Object.freeze({ crea, daChat });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
