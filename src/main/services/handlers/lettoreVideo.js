@@ -61,8 +61,7 @@ module.exports = function register(on, ctx) {
     if (op === 'non-proporre') {
       const id = String(msg.id || '');
       if (!s.PROPOSTE.includes(id)) return { ok: false };
-      const prima = (await Lettore.impostazioni()).nonProporre;
-      await Lettore.imposta({ nonProporre: [...new Set([...prima, id])] });
+      await Lettore.imposta({ proposte: { [id]: msg.ancora === true } });
       return { ok: true };
     }
     return { ok: false };
