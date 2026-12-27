@@ -27,7 +27,7 @@ async function rilancia(page) {
   await fatto(page);
 }
 
-test('r1 il testo scritto nella casella dei bonus non si perde premendo «Comincia a cercare»', async ({ app, openTab }) => {
+test('r2 il testo scritto nella casella dei bonus non si perde premendo «Comincia a cercare»', async ({ app, openTab }) => {
   await prepara(app);
   const page = await openTab(`${PAGINA}#bonus`);
   await copione(app, 'avvio', [[s('profilo', DATI)], 'Segnato.']);
