@@ -126,7 +126,7 @@ async function videoDelComputer(input) {
     return { frase: `Sul computer non c'è «${nome}».${simili.length > 1 ? ` Ci sono ${simili.join(', ')}: quale?` : ''}` };
   }
   if (!g.ok && g.motivo !== 'tipo') return { frase: `Non riesco ad aprire «${nome}».` };
-  if (!VIDEO_DEL_COMPUTER.has(path.extname(g.percorso).slice(1).toLowerCase())) return { frase: `«${nome}» non è un video.` };
+  if (!L.tagliabile(g.percorso)) return { frase: `«${nome}» non è un video.` };
   return { percorso: g.percorso, url: FD.indirizzoDi(g.percorso), ...(g.richiesto ? { richiesto: g.richiesto } : {}) };
 }
 
