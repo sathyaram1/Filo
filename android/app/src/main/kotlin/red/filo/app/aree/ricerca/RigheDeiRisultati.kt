@@ -69,7 +69,7 @@ fun Elenco(righe: Righe, comandi: Comandi, modifier: Modifier = Modifier) {
     val visto = remember { arrayOf<Any?>(null) }
     SideEffect { if (visto[0] != righe.contenuto) { visto[0] = righe.contenuto; lista.requestScrollToItem(0) } }
     val scritto = righe.contenuto.piena
-    val accesa = righe.esito?.accesa
+    val accesa = righe.accesa
 
     Column(modifier) {
         LazyColumn(Modifier.weight(1f, fill = false), lista, reverseLayout = true) {
