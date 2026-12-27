@@ -305,9 +305,14 @@
     // Con uno z-index fisso altissimo finiva sopra al modale feedback, aperto dopo di lei.
     stackEntry = Popup?.registerStack?.(root) || null;
 
-    root.querySelector('.sn-sidebar-close').addEventListener('click', close);
+    root.querySelector('.sn-sidebar-close').addEventListener('click', () => {
+      if (!inCasella()) { close(); return; }
+      if (inVolo > 0) { collapse({ ai: false }); return; }
+      close();
+      apri({ source: 'casella' });
+    });
     root.querySelector('.sn-sidebar-collapse').addEventListener('click', () => collapse({ ai: false }));
-    makeDraggable(root.querySelector('.sn-sidebar-header'));
+    if (!inCasella()) makeDraggable(root.querySelector('.sn-sidebar-header'));
     const form = root.querySelector('.sn-sidebar-input');
     const ta = form.querySelector('textarea');
     // #2085 — una scheda lasciata sul campo diventa un gettone; all'invio il main ne legge la pagina.
