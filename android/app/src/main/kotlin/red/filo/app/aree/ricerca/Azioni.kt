@@ -29,7 +29,7 @@ class Nascondi(private val cercatore: () -> Cercatore) : Azione {
 }
 
 /** Dopo due rifiuti Filo smette da sé: questa c'è perché dal filo si possa rimettere. */
-class NonProporrePersone(private val servizi: Servizi, private val cercatore: () -> Cercatore) : Azione {
+class NonProporrePersone(private val cercatore: () -> Cercatore) : Azione {
     override val nome = NON_PROPORRE_PERSONE
     override val descrizione = "Smette di proporre «Cerca anche fra le persone» quando un nome non dà risultati"
     override val costo = Costo.SI_DISFA
