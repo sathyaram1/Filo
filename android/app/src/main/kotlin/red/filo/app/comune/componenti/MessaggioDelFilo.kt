@@ -76,8 +76,16 @@ fun MessaggioDelFilo(
     ) {
         when (cosa) {
             is CosaNelFilo.Domanda -> {
-                ArgomentiNelFilo(cosa)
-                if (cosa.testo.isNotBlank()) BasicText(cosa.testo, style = Tema.testo.copy(fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End))
+                cosa.allegati.forEach {
+                    BasicText(
+                        it.nomeBreve,
+                        style = Tema.testoTenue.copy(textAlign = TextAlign.End),
+                        maxLines = if (aperto) Int.MAX_VALUE else 1,
+                        overflow = TextOverflow.Ellipsis,
+                        onTextLayout = { posato -> if (posato.hasVisualOverflow) tagliato = true },
+                    )
+                }
+                if (cosa.testo.isNotBlank()) Scritta(cosa.testo, style = Tema.testo.copy(fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End))
             }
             is CosaNelFilo.Risposta -> {
                 if (!cosa.finita) TestoDiFilo(cosa.testo, Modifier.semantics { stateDescription = "Filo sta rispondendo" }, cresce = true, menuDi = menuDi)
