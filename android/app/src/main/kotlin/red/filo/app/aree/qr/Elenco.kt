@@ -31,6 +31,7 @@ import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.VoceDiMenu
+import red.filo.app.comune.inTesta
 
 /** I codici di un giorno, o gli ultimi se [giorno] è nullo. */
 @Composable
