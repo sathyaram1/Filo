@@ -79,7 +79,19 @@ fun Barra(
     /** Per aprire la tastiera da fuori: una cosa appena incollata, una frase ripresa. */
     fuoco: FocusRequester = remember { FocusRequester() },
     aRiposo: @Composable () -> Unit = {},
-) {
+) = Column(modifier.fillMaxWidth()) {
+    val tolti by bozza.tolti.collectAsState()
+    if (tolti.isNotEmpty()) {
+        Box(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(Tema.raggio)).premibile { bozza.rimettiITolti() }.heightIn(min = Tema.polpastrello).padding(horizontal = 20.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) { Rimetti(tolti.singleOrNull()?.nomeBreve ?: "tutti e ${tolti.size}") }
+    }
+    CorpoDellaBarra(bozza, alInvio, menu, alFuoco, aRiposo)
+}
+
+@Composable
+private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFuoco: (Boolean) -> Unit, aRiposo: @Composable () -> Unit) {
     val contenuto by bozza.contenuto.collectAsState()
     var valore by remember { mutableStateOf(contenuto.testo.colCursoreInFondo()) }
     // Si confronta con la bozza di adesso, non con quella disegnata: una lettera appena battuta verrebbe tolta.
