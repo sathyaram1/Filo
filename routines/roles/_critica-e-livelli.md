@@ -33,9 +33,8 @@ toglie solo quel caso) e quelle di sola esplorazione. Una prova che chi ha corre
 riassunto. Prima di registrare committa tutto:
 `git add -A && git commit -m "verifica #<numero> giro <k>: prove"`.
 
-Quando il lavoro passa, la registrazione toglie tutta la cartella del giro. Se una di quelle prove ferma un guasto che
-conta (criterio 11) e nessun'altra nel repo lo tiene, prima di registrare è un `[1i]`: chi corregge la porta nello spec
-dell'area.
+Se il lavoro passa, la registrazione toglie la cartella del giro: una sua prova che serve ancora (criterio 11) è un `[1i]`,
+da portare nello spec dell'area.
 
 ```bash
 node scripts/dispatch.mjs --record-verifier <id> "Provato: …
