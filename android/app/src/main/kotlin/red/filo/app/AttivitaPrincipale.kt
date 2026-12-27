@@ -81,7 +81,6 @@ open class AttivitaPrincipale : ComponentActivity() {
         val casa = intent.hasCategory(Intent.CATEGORY_HOME)
         elencoDiRiserva?.let { return if (casa) it.inCima() else Unit }
         if (!casa) return apriDaUnAvviso(intent)
->>>>>>> origin/main
         servizi.mettiDaParte()
         servizi.navigazione.allaBase()
     }
