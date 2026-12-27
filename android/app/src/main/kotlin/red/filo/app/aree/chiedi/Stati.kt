@@ -27,18 +27,29 @@ internal fun sotto(a: Aperta, motore: Motore): SottoIlMessaggio? {
         )
     }
     if (dati.fermo == Fermo.RETE) return SottoIlMessaggio(if (dati.risposta == null) "parte appena c'è rete" else "si è interrotta, continua appena c'è rete")
-    val frase = when (dati.fermo) {
-        Fermo.CHIAVE -> "${ErroreModello.CHIAVE.frase} · Incolla"
-        Fermo.CREDITI -> "${ErroreModello.CREDITI.frase} · Riprova"
-        Fermo.TETTO -> spesoIlTetto(dati.mese.orEmpty(), dollari(dati.tetto)) + " · Riprova"
-        Fermo.OCCUPATO -> "Non ci sono riuscito · Riprova"
-        Fermo.MODELLO -> "Questo modello non c'è più · Scegline un altro"
-        Fermo.RIFIUTO -> "A questo non rispondo · Prova a chiederlo in un altro modo"
-        Fermo.LUNGA -> (dati.nota ?: "È troppo lungo per una domanda sola") + " · Cambia la domanda"
-        Fermo.TRONCA -> "si è fermata a metà · Continua"
-        Fermo.ALTRO, Fermo.RETE, Fermo.CONFERMA -> (dati.nota ?: ErroreModello.ALTRO.frase) + " · Riprova"
-    }
-    return SottoIlMessaggio(frase, alTocco = { motore.riprova(id) })
+    val (successo, tocco) = cosaESuccesso(dati)
+    return SottoIlMessaggio("$successo · $tocco", alTocco = { motore.riprova(id) })
+}
+
+/** Cosa si legge di una domanda ferma, e cosa fa il tocco. */
+private fun cosaESuccesso(dati: Dati): Pair<String, String> = when (dati.fermo) {
+    Fermo.CHIAVE -> ErroreModello.CHIAVE.frase to "Incolla"
+    Fermo.CREDITI -> ErroreModello.CREDITI.frase to "Riprova"
+    Fermo.TETTO -> (dati.nota ?: spesoIlTetto(dati.mese.orEmpty(), dollari(dati.tetto))) to "Riprova"
+    Fermo.OCCUPATO -> "Non ci sono riuscito" to "Riprova"
+    Fermo.MODELLO -> "Questo modello non c'è più" to "Scegline un altro"
+    Fermo.RIFIUTO -> "A questo non rispondo" to "Prova a chiederlo in un altro modo"
+    Fermo.LUNGA -> (dati.nota ?: "È troppo lungo per una domanda sola") to "Cambia la domanda"
+    Fermo.TRONCA -> "si è fermata a metà" to "Continua"
+    Fermo.ALTRO, Fermo.RETE, Fermo.CONFERMA -> (dati.nota ?: ErroreModello.ALTRO.frase) to "Riprova"
+}
+
+/** Lo stesso, per chi è uscito. Senza rete niente: riparte da sola, e l'avviso è quello della risposta. */
+internal fun avvisoDi(dati: Dati): String? = when (dati.fermo) {
+    Fermo.RETE -> null
+    Fermo.CONFERMA -> "Aspetto il tuo sì: ${dati.conferme.first().scritta}"
+    Fermo.TRONCA -> "La risposta si è fermata a metà"
+    else -> cosaESuccesso(dati).first
 }
 
 internal class Proposte(private val qui: DomandeAFilo) : FonteDiProposte {
