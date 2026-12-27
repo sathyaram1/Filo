@@ -181,9 +181,9 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
     }
 
     private fun apri(voce: VoceDiRicerca): Boolean = when (val come = voce.apri) {
-        is Apertura.App -> telefono.apri(come)
+        is Apertura.App -> apri(come)
         // Il collegamento alla chat può non esserci più: resta la sua app.
-        is Apertura.Scorciatoia -> telefono.apri(come) || telefono.principale(come.pacchetto)?.let(telefono::apri) == true
+        is Apertura.Scorciatoia -> telefono.apri(come) || telefono.principale(come.pacchetto)?.let(::apri) == true
         is Apertura.Intento -> apri(runCatching { Intent.parseUri(come.uri, Intent.URI_INTENT_SCHEME) }.getOrNull())
         is Apertura.Schermata -> true.also { servizi.navigazione.apri(come.nome, come.argomento) }
     }
