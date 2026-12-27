@@ -63,7 +63,7 @@ internal class MettiTimer(telefono: Telefono) : AzioneDelTelefono(telefono) {
         argomenti.testo("nome")?.let { intento.putExtra(AlarmClock.EXTRA_MESSAGE, it) }
         telefono.apri(intento) ?: return senzaOrologio("i timer")
         // Android non dice se un timer è partito, e la riga non lo inventa.
-        return EsitoAzione.Fatta("Chiesto all'orologio: t${detto(argomenti)}, finisce alle ${fine.ora().inOre()}", tocco = versoOrologio("timer"), seguiti = listOf(versoOrologio("timer")))
+        return EsitoAzione.Fatta("Chiesto all'orologio: ${detto(argomenti)}, finisce alle ${fine.ora().inOre()}", tocco = versoOrologio("timer"), seguiti = listOf(versoOrologio("timer")))
     }
 }
 
