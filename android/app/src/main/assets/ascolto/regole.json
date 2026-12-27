@@ -105,6 +105,7 @@
       "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"
     ],
     "sigleInnocue": ["INPS", "SPID", "SMS", "OTP", "PIN", "PUK", "TOTP", "GOOGLE", "AMAZON", "APPLE", "POSTE", "AGENZIA", "ENTRATE", "CODICE", "PASSWORD", "LOGIN", "WIFI", "HTTP", "HTTPS", "HTML"],
+    "mesi": ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic", "jan", "may", "jun", "jul", "aug", "sep", "oct", "dec"],
     "unita": [
       "passi", "punti", "steps", "points", "visualizzazioni", "views", "like", "mi piace", "follower", "followers", "iscritti", "persone", "people", "abitanti", "voti", "commenti", "download", "copie", "calorie", "kcal", "cal", "km", "metri", "m",
       "mb", "gb", "kb", "kwh", "watt", "litri", "kg", "minuti", "secondi", "ore", "giorni", "dollari"
