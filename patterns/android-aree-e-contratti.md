@@ -129,7 +129,9 @@ Chi accende un componente dipende da una cosa sola:
 
 - **tasto casa, ascolto e assistente li accende la richiesta del loro permesso**, e li
   rispegne dopo un no. L'area non li tocca: un tasto casa acceso senza il sì fa ripetere
-  ad Android la domanda a ogni pressione;
+  ad Android la domanda a ogni pressione. Fa eccezione `diventarecasa`, che spegne il tasto
+  casa per restituire il telefono alla casa di prima: Android non lascia dare il ruolo ad
+  altri;
 - **«Condividi», testo selezionato e link li accende la loro area**, con
   `servizi.componenti.accendi(...)`, quando sa fare la sua parte.
 
