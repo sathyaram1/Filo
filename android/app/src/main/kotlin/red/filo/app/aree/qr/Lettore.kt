@@ -101,7 +101,8 @@ internal data class Letto(val testo: String, val dalCentro: Double)
 
 /** Legge i QR dentro un'immagine, tutti quelli che ci sono, dal più vicino al centro. Non tiene niente. */
 internal object Lettore {
-    private val indizi = mapOf(DecodeHintType.TRY_HARDER to true, DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE))
+    private const val TENTATIVI = 12
+    private val indizi =mapOf(DecodeHintType.TRY_HARDER to true, DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE))
 
     /** Un'immagine della fotocamera, col tempo contato: [giro] cambia il modo di guardare, perché la prossima arriva subito. */
     fun alVolo(luce: Luce, giro: Int): List<Letto> = when (giro % 6) {
