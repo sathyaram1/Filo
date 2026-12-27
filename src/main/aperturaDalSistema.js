@@ -1,4 +1,4 @@
-// Filo fra i programmi che aprono pagine HTML, PDF e immagini (#2871): su Windows ProgID, voce di StartMenuInternet
+// Filo fra i programmi che aprono pagine HTML, PDF, immagini e fogli (#2871): su Windows ProgID, voce di StartMenuInternet
 // con le Capabilities e RegisteredApplications, sotto HKCU. Non sceglie il predefinito: Windows lo lascia solo
 // all'utente, e la chat lo porta alla pagina giusta. I tipi: OFFERTI_AL_SISTEMA in services/fileDelComputer.js.
 'use strict';
