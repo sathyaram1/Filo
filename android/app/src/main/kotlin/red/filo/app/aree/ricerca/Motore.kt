@@ -5,6 +5,9 @@ import red.filo.app.comune.contratti.Apertura
 import red.filo.app.comune.contratti.Origine
 import red.filo.app.comune.contratti.TipoDiVoce
 import red.filo.app.comune.contratti.VoceDiRicerca
+import red.filo.app.comune.erroriAllInizio
+import red.filo.app.comune.erroriAmmessi
+import red.filo.app.comune.normalizza
 
 /** Perché una voce risponde a ciò che si è scritto, dal legame più forte al più debole: è l'ordine dei risultati. */
 enum class Legame {
