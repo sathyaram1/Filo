@@ -19,7 +19,7 @@ function daFs(v) {
 }
 const segmenti = (p) => [...p.matchAll(/`([^`]*)`|([^.`]+)/g)].map((m) => m[1] ?? m[2]);
 
-const VARIABILI = ['FILO_FUNCTIONS_BASE', 'FILO_IDENTITY_ENDPOINT', 'FILO_SECURE_TOKEN_ENDPOINT', 'FILO_ADMIN_EMAILS'];
+const VARIABILI = ['FILO_FIRESTORE_BASE', 'FILO_FUNCTIONS_BASE', 'FILO_IDENTITY_ENDPOINT', 'FILO_SECURE_TOKEN_ENDPOINT', 'FILO_ADMIN_EMAILS'];
 
 export async function serverDiGestione() {
   const s = { documenti: {}, patch: [], callable: [] };
