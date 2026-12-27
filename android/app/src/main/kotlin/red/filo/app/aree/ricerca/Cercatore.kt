@@ -59,7 +59,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
     val telefono = AppDelTelefono(servizi.contesto)
     private val tabella = Tabella(servizi, telefono, adesso)
     private val bozza = servizi.bozza
-    private val aMeta = FraseAMeta(servizi.contesto)
+    private val aMeta = FrasiAMeta(servizi.contesto)
     private val inOrdine = Mutex()
 
     private val fuoco = MutableStateFlow(false)
