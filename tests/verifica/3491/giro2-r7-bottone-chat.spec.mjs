@@ -5,7 +5,7 @@ import { test, expect } from '../../fixtures/electron.mjs';
 import { cartellaInCasa } from '../../helpers/percorsi.mjs';
 import { chiedi, home, modelloFinto, ripristina } from '../../helpers/chatFinta.mjs';
 import { ffmpegDiProva, videoDiProva } from '../../helpers/ffmpegDiProva.mjs';
-import { aspetta } from './aiuti.mjs';
+import { aspetta, dormi } from './aiuti.mjs';
 
 const ffmpeg = await ffmpegDiProva();
 const saggio = videoDiProva(ffmpeg, join(cartellaInCasa('filo-test-g2c-'), 'saggio.mp4'), { secondi: 20, w: 640, h: 360 });
