@@ -142,11 +142,10 @@ private fun Elenco(testa: @Composable () -> Unit, righe: LazyListScope.() -> Uni
 @Composable
 private fun Scritto(testo: String) = SelectionContainer { BasicText(testo, Modifier.fillMaxWidth().padding(horizontal = Tema.margine), style = Tema.testo) }
 
-private fun LazyListScope.pagineDelTesto(file: File, quante: Int, menu: (Int) -> Menu?) = items(quante) { i ->
-    val pagine by produceState<PagineDiTesto?>(null, file) { value = withContext(Dispatchers.IO) { runCatching { PagineDiTesto(file) }.getOrNull() } }
-    val testo by produceState("", pagine, i) { pagine?.let { value = withContext(Dispatchers.IO) { runCatching { it.testo(i + 1..i + 1) }.getOrDefault("") } } }
-    val suo = menu(i + 1)
-    Column(if (suo != null) Modifier.premibile(suo) {} else Modifier) { Scritto(testo) }
+/** Qui la pressione lunga sceglie il testo, da copiare: le pagine si cambiano dalle righe in cima. */
+private fun LazyListScope.pagineDelTesto(pagine: PagineDiTesto) = items(pagine.quante) { i ->
+    val testo by produceState("", pagine, i) { value = withContext(Dispatchers.IO) { runCatching { pagine.testo(i + 1..i + 1) }.getOrDefault("") } }
+    Scritto(testo)
 }
 
 private fun LazyListScope.pagineDelPdf(file: File, quante: Int, menu: (Int) -> Menu?) = items(quante) { i ->
