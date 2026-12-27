@@ -29,5 +29,3 @@ domanda e dice l'opzione che consigli. Un difetto o un trade-off di costo non lo
 | «Filo legge le pagine»: su quasi tutti i siti degli esempi non trova niente | `3i` |
 | i listini in tabella, uno su quattro dei siti provati, spariscono | `2i` |
 | una pagina col testo scritto al contrario non si legge | `1i` |
-| gli allarmi salvati prendono una forma che le versioni vecchie non rileggono: tenerla? | `2i?!` |
-| nella pagina che il ramo tocca un'etichetta è tagliata, e lo era già su main | `e` |
