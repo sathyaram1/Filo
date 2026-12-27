@@ -235,7 +235,11 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
     override fun rimetti(allegato: Allegato) {
         servizi.ambito.launch {
             if (nostra(allegato.chi) && !copia(allegato.chi).exists()) errori[allegato.chi] = NON_ME_LO_LASCIA
-            nelFilo.withLock { toltiDalFilo.remove(allegato.chi).orEmpty().forEach { servizi.filo.aggiorna(it.id, it.cosa) } }
+            nelFilo.withLock {
+                val sue = sfrondate.filterValues { it.tolti.remove(allegato.chi) }
+                sue.forEach { (id, sua) -> servizi.filo.aggiorna(id, sua.com()) }
+                sfrondate -= sue.filterValues { it.tolti.isEmpty() }.keys
+            }
             segna()
         }
     }
