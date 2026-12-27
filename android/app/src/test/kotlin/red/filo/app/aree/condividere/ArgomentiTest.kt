@@ -32,6 +32,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import red.filo.app.comune.archivio.RigaFrase
+import red.filo.app.comune.archivio.allegatiDaTesto
 import red.filo.app.comune.archivio.allegatiInTesto
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.CosaNelFilo
