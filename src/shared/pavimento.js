@@ -1740,7 +1740,8 @@
     // Le letture tolgono i trattini d'elenco, che legano le righe: «I pin:», «- 4829», «- 1234» (#1403.117).
     if (G && typeof G.codiciInElenco === 'function') out.push(...G.codiciInElenco(piano, out));
     return out.map((x) => (copia ? conGliACapoVeri(x, copia, vero) : x))
-      .filter((x) => String(x.valore).length >= 3);
+      // Un pezzo del segnaposto non è un valore: in «?password=[dato riservato]» «[dato» si toglierebbe da tutto il testo.
+      .filter((x) => String(x.valore).length >= 3 && !SEGNAPOSTO.startsWith(String(x.valore)));
   }
 
   // I valori trovati sulle cifre attaccate che stanno su un tratto scandito, presi dal testo vero. Gli altri li ha già
