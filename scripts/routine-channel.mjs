@@ -156,7 +156,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { repoDelLavoro, absolutizeOutput, segnaLavoroPreso } from './lib/tools-pin.mjs';
 import { sessioneDaChiudere } from './lib/strumenti-vecchi.mjs';
 import { rigaPerGuasto } from './lib/riga-del-guasto.mjs';
-import { ATTESA_LIMITE_MS, githubNonRisponde, limiteDiGithub, pausaDelLimite, rigaDelLimite, testoDelLimite, testoVerificaAzzerata } from './lib/motivi-del-server.mjs';
+import { ATTESA_LIMITE_MS, campiDellAttesa, githubNonRisponde, limiteDiGithub, pausaDelLimite, rigaDelLimite, testoDelLimite, testoVerificaAzzerata } from './lib/motivi-del-server.mjs';
 import {
   isProtectedBranch, headSha, guardiaConsegna, azzeraRifiuti, escalationNote, IDENTITY_REJECT_LIMIT, lavoroVivo, testoLavoroVivo,
   USCITA_LAVORO_VIVO, SEGNI_RILASCIO_WORKER, cartelleDelLavoro, checkDelivery, readExpectation,
@@ -1349,7 +1349,7 @@ export async function deliver(t, intent, data, opts) {
     ...(sospesa === 'ignoto' && esitoPersoSulServer(body) ? { noDentro: noDentroLEsitoPerso(body) } : {}),
     // Già il rilancio, o il server che l'ha vista partire senza esito: un altro lancio darebbe lo stesso.
     ...(sospesa === 'ignoto' && (ignotaPrima || esitoPersoSulServer(body)) ? { daFermare: true } : {}),
-    ...(sospesa === 'github' && body.riparteAlle ? { riparteAlle: String(body.riparteAlle) } : {}),
+    ...(sospesa === 'github' ? campiDellAttesa(body) : {}),
     ...(sospesa ? { attesaS: Math.round((aspettatoMs + limite.fattaMs) / 1000) } : {}),
   };
 }
@@ -1554,7 +1554,7 @@ export async function gitToken(t, opts) {
     outcome: status >= 500 || status === 0 ? 'fault' : 'refused',
     reason: String((body && body.reason) || `http_${status}`),
     detail: String((body && body.detail) || ''),
-  }, body && body.rimedio ? { rimedio: String(body.rimedio).slice(0, 400) } : {}, body && body.riparteAlle ? { riparteAlle: String(body.riparteAlle) } : {});
+  }, body && body.rimedio ? { rimedio: String(body.rimedio).slice(0, 400) } : {}, campiDellAttesa(body));
 }
 
 /** Il ramo spinto su filo-security entra nel registro (routineRamoServer). → { outcome, sha?, ramoFidato?, reason? } */
@@ -1567,7 +1567,7 @@ export async function ramoServer(t, ramo, sha, opts, commits) {
     outcome: status >= 500 || status === 0 ? 'fault' : 'refused',
     reason: String((body && body.reason) || `http_${status}`),
     detail: String((body && body.detail) || ''),
-    ...(body && body.riparteAlle ? { riparteAlle: String(body.riparteAlle) } : {}),
+    ...campiDellAttesa(body),
   };
 }
 

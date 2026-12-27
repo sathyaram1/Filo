@@ -10,7 +10,7 @@ import { PROVE_GIRO, testoProveUscite, togliProveDelGiro } from './solo-tolte.mj
 import { registraContestazioni, testoContestate, USO_CONTESTA } from './dichiarazioni-del-giro.mjs';
 import { rigaPerGuasto } from './riga-del-guasto.mjs';
 import { readTicket as readRoutineTicket } from './routine-ticket.mjs';
-import { limiteDiGithub, testoVerificaAzzerata } from './motivi-del-server.mjs';
+import { causaDelLimite, limiteDiGithub, testoVerificaAzzerata } from './motivi-del-server.mjs';
 import { dirtyTreeLines, dirtyTreeText, statoDirectory, statoIllegibileText } from './dirty-tree.mjs';
 import { codiceCambiatoDallAvvio, testoCodiceCambiato } from './codice-fermo.mjs';
 import { criticaTroppoLunga, reportTroppoLungo } from './tetto-critica.mjs';
@@ -133,7 +133,7 @@ export async function deliverToChannel(intent, data, { rifiutoAtteso = null } = 
 /** La riga d'esito di una consegna di dispatch rimasta senza esito o fermata da GitHub. PURA. */
 export function rigaConsegnaSospesa(r) {
   return r && r.guastoGithub
-    ? `${limiteDiGithub(r.reason) ? 'GitHub ha finito le richieste del server' : 'GitHub non risponde al server'} (${motivoRifiuto(r)}): la decisione NON è stata registrata`
+    ? `${limiteDiGithub(r.reason) ? causaDelLimite(r) : 'GitHub non risponde al server'} (${motivoRifiuto(r)}): la decisione NON è stata registrata`
     : `esito ignoto (${motivoRifiuto(r) || 'nessuna risposta'}): la decisione può essere registrata o no`;
 }
 

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { githubNonRisponde, pausaDelLimite, testoDelLimite } from '../../scripts/lib/motivi-del-server.mjs';
+import { githubNonRisponde, pausaDelLimite, rigaDelLimite, testoDelLimite } from '../../scripts/lib/motivi-del-server.mjs';
 import { esitoDaAspettare } from '../../scripts/routine-channel.mjs';
 import { classifyOwnerMerge, classifyServerMerge } from '../../scripts/lib/owner-merge.mjs';
 
@@ -36,6 +36,16 @@ test('il limite si aspetta fino all\'ora che porta, se sta nel tempo dato; gli a
   assert.equal(pausaDelLimite(limite(''), 15 * min, ora), min, 'senza ora: un minuto');
   for (const reason of ['github_unreachable', 'github_403', '']) assert.equal(pausaDelLimite({ reason, riparteAlle: '2026-12-22T15:41:00Z' }, 15 * min, ora), -1, reason);
   assert.equal(testoDelLimite({ reason: 'github_unreachable' }), '');
+});
+
+test('#3850 una pausa per richieste ravvicinate si dice com\'è; senza il tipo resta la frase di prima', () => {
+  const r = (limiteTipo) => ({ ok: false, reason: 'github_limite', riparteAlle: '2026-12-22T15:48:00Z', ...(limiteTipo ? { limiteTipo } : {}) });
+  assert.match(rigaDelLimite(r('secondario'), 8000), /^GitHub ha chiesto al server una pausa per troppe richieste ravvicinate\. Ripartono alle 15:48 UTC\. Niente è registrato: riprovo da solo fra 8 s/);
+  assert.match(testoDelLimite(r('secondario')), /^GITHUB HA CHIESTO UNA PAUSA AL SERVER, .*Ripartono alle 15:48 UTC\.\nRilascia il biglietto senza --guasto: /);
+  for (const tipo of ['conto', '']) {
+    assert.match(rigaDelLimite(r(tipo), 8000), /^GitHub ha finito le richieste concesse al server\. /, tipo);
+    assert.match(testoDelLimite(r(tipo)), /^GITHUB HA FINITO LE RICHIESTE DEL SERVER: /, tipo);
+  }
 });
 
 test('sentinella: negli strumenti nessuna copia della regola fuori dal suo modulo', () => {

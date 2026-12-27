@@ -1677,10 +1677,8 @@
     // Ferma al cancello ma non per una decisione dell'owner (approvata e fusa): il bordo non dice «bloccato» (#1040.2).
     const fusione = fusioneDi(fb);
     const ferma = !!(fusione && fusione.attende);
-    const manutentore = leggibile ? MR.attesaDelManutentore(fb, opzSezioni()) : null;
     const bloccoL5 = leggibile ? MR.classifyBlock(fb) : null;
-    // Il fermo che decide il manutentore non è un blocco per l'owner: niente bordo rosso (#3139).
-    const cl = manutentore || (bloccoL5 && bloccoL5.reason === 'l5' && fusione && !ferma) ? null : bloccoL5;
+    const cl = bloccoL5 && bloccoL5.reason === 'l5' && fusione && !ferma ? null : bloccoL5;
     const num = FB.formatNum(fb.seq, fb.subSeq);
     const title = fb.name || FB.fallbackName(fb.text) || '(senza titolo)';
     // Allineato (tutti i giudici d'accordo, nessun blocco) → bordo BLU.
@@ -1719,7 +1717,7 @@
         ${num ? `<span class="mg-item-num">#${esc(num)}</span>` : ''}
         ${leggibile ? segnoFermataHtml(fb) : ''}
         <span class="mg-item-title">${esc(title)}</span>
-        ${manutentore ? manutentoreBadgeHtml(fb, manutentore) : fusione ? `<span class="mg-fusione-badge${ferma ? '' : ' mg-fusione-badge--quieta'}" data-stato="${esc(fusione.stato)}" title="${esc(fusione.titolo)}">${esc(fusione.etichetta)}</span>` : ''}
+        ${fusione ?`<span class="mg-fusione-badge${ferma ? '' : ' mg-fusione-badge--quieta'}" data-stato="${esc(fusione.stato)}" title="${esc(fusione.titolo)}">${esc(fusione.etichetta)}</span>` : ''}
         ${leggibile ? '' : statePublicHtml(fb)}
         ${localBadgeHtml(fb)}
         ${leggibile ? ritiratoBadgeHtml(fb) : ''}
@@ -1733,12 +1731,6 @@
       ? `<div class="mg-item-row">${rowHtml}</div>${workStateHtml(progress, fb)}`
       : rowHtml;
     return { classi, bordo, titolo, html };
-  }
-
-  // Fermo su un gesto del manutentore, fidato dall'owner (#3139): da quanto, e sotto il puntatore perché non tocca a te.
-  function manutentoreBadgeHtml(fb, m) {
-    const s = MR.segnoFermata(fb, opzSezioni());
-    return `<span class="mg-fusione-badge mg-fusione-badge--quieta" data-stato="manutentore" title="${esc((s && s.testo) || '')}">${esc(MR.attesaManutentoreText(m.dalMs))}</span>`;
   }
 
   // «Aspetta una domanda» (SPEC-DOMANDE §3.8): il lavoro fermo sta In coda, e il segno porta dove si risponde.
@@ -2823,7 +2815,7 @@
   // Al posto di «Fondi senza chiedermelo» e di «È mio»: vale PRIMA del lavoro. Lo scrive il server, mai la pagina;
   // non pulisce un ramo né le note già scritte da una sessione sporca (SPEC-DOMANDE.md §1.5).
   const TITOLO_FIDUCIA = 'L’hai letto e ti fidi: i giudici non servono più, il lavoro passa davanti a pari priorità, e un lavoro scritto solo da sessioni pulite si fonde senza chiederti il via libera.';
-  const TITOLO_ADOTTA = 'È fidato perché l’ha aperto il manutentore. Se lo segni tu, anche i controlli e le fusioni che toccano le sue guardie li decide lui, senza chiederti niente.';
+  const TITOLO_ADOTTA = 'È fidato perché l’ha aperto il manutentore. Se lo segni tu, anche i controlli e le fusioni che toccano le sue guardie li decide la regola del server, senza chiederti niente.';
   function titoloFiducia(fb) {
     const c = MR.fiduciaCheck(fb);
     if (c.adotta) return TITOLO_ADOTTA;

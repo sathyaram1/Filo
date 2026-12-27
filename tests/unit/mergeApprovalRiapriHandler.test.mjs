@@ -101,6 +101,8 @@ test('#3536 col limite di GitHub la pagina riceve la frase con l’ora di qui, n
   const riparte = new Date(2026, 11, 22, 17, 20);
   risposta = { ok: false, reason: 'github_limite', detail: `ripartono alle ${riparte.toISOString()}`, riparteAlle: riparte.toISOString() };
   assert.deepEqual(await riapri(), { ok: false, error: 'GitHub ha finito le richieste concesse al server: riprova dopo le 17:20.' });
+  risposta = { ...risposta, limiteTipo: 'secondario' };
+  assert.deepEqual(await riapri(), { ok: false, error: 'GitHub ha chiesto al server una pausa per troppe richieste ravvicinate: riprova dopo le 17:20.' }, 'la causa vera (#3850)');
 });
 
 test('ogni esito del server arriva alla pagina col nome che lei conosce', async () => {
