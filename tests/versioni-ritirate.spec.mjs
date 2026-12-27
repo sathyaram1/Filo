@@ -215,3 +215,27 @@ test('chi ha una versione ritirata lo legge nella home e in un avviso, senza un 
   await app.evaluate(() => globalThis.__filoUpdater.aggiornaRitirate());
   await expect(carta).toHaveCount(0);
 });
+
+// La rete lenta: la pulizia dei cookie finisce prima e richiama l'uscita, che non deve passare senza l'elenco.
+test('uscendo da Filo si aspetta l\'elenco delle ritirate anche se il resto ha già finito', async ({ app }) => {
+  const cartella = cartellaTemporanea('filo-uscita-ritirate-');
+  const esito = join(cartella, 'uscita.json');
+  const prima = await app.evaluate(({ app: elettron }, o) => {
+    const fs = process.getBuiltinModule('fs');
+    const U = globalThis.__filoUpdater;
+    let letto = false;
+    const { finto } = U.perProva({
+      piattaforma: 'linux', versione: '0.3.11', cartella: o.cartella, appImage: `${o.cartella}/Filo.AppImage`, avvisoVero: false,
+      ritirate: () => new Promise((r) => setTimeout(() => { letto = true; r(['0.3.12']); }, 1500)),
+    });
+    finto.emit('update-downloaded', { version: '0.3.12', downloadedFile: `${o.cartella}/Filo-0.3.12.AppImage` });
+    // Dopo ogni «will-quit» di Filo c'è «quit»: qui electron-updater legge se installare.
+    elettron.on('quit', () => fs.writeFileSync(o.esito, JSON.stringify({ letto, installa: finto.autoInstallOnAppQuit })));
+    const accesa = finto.autoInstallOnAppQuit;
+    setTimeout(() => elettron.quit(), 50);
+    return accesa;
+  }, { cartella, esito });
+  expect(prima, 'la versione scaricata si installerebbe alla chiusura').toBe(true);
+  await expect.poll(() => (existsSync(esito) ? JSON.parse(readFileSync(esito, 'utf8')) : null), { timeout: 20_000 })
+    .toEqual({ letto: true, installa: false });
+});
