@@ -1,7 +1,7 @@
 // I rilievi del giro 1 sull'app Android. La prova vera è Giro1Test.kt, qui accanto: gira sulla JVM insieme alle prove
 // dell'app, dove entra solo per il tempo della corsa. Prima serve `npm run android:prepara`.
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
