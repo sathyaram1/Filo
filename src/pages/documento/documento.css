@@ -58,7 +58,7 @@ html[data-sn-theme="dark"] .dc-pagina { box-shadow: 0 6px 26px rgb(0 0 0 / .4); 
 .dc-commento { display: inline-block; position: relative; top: -.4em; height: 13px; margin-top: -13px; line-height: 0; overflow: hidden; color: #9a6a00; cursor: pointer; padding: 0 1px; }
 .dc-detti { display: grid; gap: 9px; }
 .dc-detto-chi { font-size: 12px; color: var(--sn-muted); }
-.dc-commento svg { width: 12px; height: 12px; margin-top: -12px; }
+.dc-commento svg { width: 12px; height: 12px; }
 
 /* ── campi da riempire ── */
 .dc-campo { background: var(--dc-campo); border-radius: 2px; cursor: text; transition: background calc(.15s * var(--sn-motion, 1)); }
