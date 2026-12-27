@@ -119,5 +119,15 @@ class CosaCiStaTest {
         assertEquals("Perché no? Costa 5 € al mese.\nUna {graffa}\te fine.", a.readText())
     }
 
+    /** Quanto lavorare lo dice il file: uno fatto apposta terrebbe occupato il telefono per minuti, o ne riempirebbe la memoria. */
+    @Test(timeout = 20_000)
+    fun `un RTF rovinato si legge in un attimo`() {
+        val a = cartella.newFile()
+        rtfInTesto(cartella.newFile().apply { writeText("{\\rtf1 ciao {\\pict\\bin2147483647 x} dopo}") }, a)
+        assertEquals("ciao ", a.readText())
+        val annidato = cartella.newFile().apply { writeText("{\\rtf1 " + "{".repeat(1_000_000)) }
+        assertTrue(runCatching { rtfInTesto(annidato, a) }.exceptionOrNull() is NonPreso)
+    }
+
     private fun copiato(byte: ByteArray): File = cartella.newFile().also { a -> inUtf8(cartella.newFile().apply { writeBytes(byte) }, a) }
 }
