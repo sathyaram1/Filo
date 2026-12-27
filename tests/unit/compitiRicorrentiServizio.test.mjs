@@ -290,6 +290,65 @@ test('la chat di avvio segna i dati detti, l’ISEE come fascia, e un campo si t
   assert.equal((await Main.uno(C.BONUS)).stato, 'spento');
 });
 
+const bonusVisti = async () => (await Main.perPagina()).compiti.find((x) => x.id === C.BONUS);
+const si = [valuta([{ i: 0, esito: 'si', campo: 'famiglia' }])];
+
+test('una proroga aggiorna la scheda che c’è e la riporta nella home; passata la scadenza non è più «ti spetta»', async () => {
+  const tra = (n) => new Date(adesso + n * 86400e3).toISOString().slice(0, 10);
+  copione = [[leggi(INPS)], [bonus({ scade_il: tra(20) })], 'finito', si];
+  await accendi();
+  copione = [[leggi(INPS)], [bonus({ scade_il: tra(140), scadenza: 'prorogata', aggiorna: 1, cambiato: 'domande prorogate' })], 'finito'];
+  assert.equal((await Main.corri(C.BONUS)).nuovi, 1);
+  assert.match(JSON.stringify(chiamate.at(-3).messages), /1\. Assegno unico \(scadenza: 28 febbraio/, 'il modello vede cosa può aggiornare');
+  let b = await bonusVisti();
+  assert.deepEqual(b.risultati.map((r) => [r.scadenza, r.cambiato, r.certezza]), [['prorogata', 'domande prorogate', 'spetta']], 'una scheda sola, col giudizio di prima');
+  giornoDopo(200);
+  b = await bonusVisti();
+  assert.deepEqual(b.risultati.map((r) => r.certezza), ['scaduto']);
+  copione = ['niente'];
+  assert.equal((await Main.corri(C.BONUS)).nuovi, 0);
+});
+
+test('un dato tolto e rimesso riporta i giudizi; uno cambiato rifà subito il confronto, senza cercare sul web', async () => {
+  Main.imposta({ attesaConfrontoMs: 5 });
+  copione = [[leggi(INPS)], [bonus()], 'finito', si];
+  await accendi();
+  const prima = chiamate.length;
+  Main.campoBonus('lavoro', '');
+  assert.equal((await bonusVisti()).risultati[0].certezza, 'spetta', 'il lavoro non c’entra con questo bonus');
+  Main.campoBonus('lavoro', 'operaio SEGRETO-LAVORO');
+  await new Promise((ok) => setTimeout(ok, 40));
+  assert.equal(chiamate.length, prima, 'gli stessi dati di prima: niente da rifare');
+
+  const letture = web.length;
+  copione = [[valuta([{ i: 0, esito: 'no', campo: 'famiglia' }])]];
+  Main.campoBonus('famiglia', 'vivo solo');
+  for (let i = 0; i < 100 && (await bonusVisti()).risultati[0].certezza !== 'no'; i++) await new Promise((ok) => setTimeout(ok, 10));
+  assert.equal((await bonusVisti()).risultati[0].certezza, 'no');
+  assert.deepEqual([chiamate.length, web.length, chiamate.at(-1).riservata], [prima + 1, letture, true]);
+});
+
+test('cancellare i dati mentre Filo risponde li cancella davvero: la risposta che arriva dopo non scrive niente', async () => {
+  let rispondi = null;
+  copione = [() => new Promise((ok) => { rispondi = () => ok({ text: '', toolCalls: [t('profilo', { disabilita: 'SEGRETO' })], usd: 0 }); })];
+  const r = Main.avvioBonus([{ role: 'user', content: 'mio figlio ha una disabilità' }]);
+  while (!rispondi) await new Promise((ok) => setTimeout(ok, 1));
+  await Main.cancellaDatiBonus();
+  rispondi();
+  assert.equal((await r).ok, false);
+  assert.deepEqual(Bonus.leggi().profilo, {});
+  assert.equal(existsSync(fileBonus), false);
+});
+
+test('con la riflessione spenta nessuna prossima corsa, e la chat non dice che parte da solo', async () => {
+  await S.updateSettings({ riflessione: { acceso: false } });
+  const c = await nuovo();
+  assert.equal((await Main.perPagina()).compiti.find((x) => x.id === c.id).prossima, null);
+  assert.equal((await fa({ operazione: 'modifica', etichetta: 'strade', cadenza: 'mese' })).output.daSolo, false);
+  await S.updateSettings({ riflessione: { acceso: true } });
+  assert.equal((await Main.perPagina()).compiti.find((x) => x.id === c.id).prossima, oggi());
+});
+
 // ── La chat e la pagina ─────────────────────────────────────────────────────
 const Azione = require(join(ROOT, 'src', 'main', 'services', 'azioni', 'ricorrenti.js'));
 const L = globalThis.SN_ACTION_LEVELS;
