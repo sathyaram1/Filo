@@ -3466,9 +3466,14 @@
           [SPENTA]: ['spenta', 'spento', 'niente', 'nulla', 'mai'],
         };
         const b = parsePrefBool(v);
-        const quale = Object.keys(parole).find((k) => parole[k].includes(s)) || (b === null ? null : (b ? TUTTI : SPENTA));
-        if (!quale) return null;
-        return { partial: { cronologiaAppunti: quale }, label: `Cronologia degli appunti → ${global.SN_CONST.APPUNTI_DETTI[quale]}` };
+        const quale = Object.keys(parole).find((k) => parole[k].includes(s)) || (b === false ? SPENTA : null);
+        if (!quale && b === null) return null;
+        // Spegnerla o riaccenderla lascia com'era la scelta di cosa ci entra.
+        const da = quale === TUTTI || quale === FILO ? { appuntiDa: quale } : {};
+        return {
+          partial: { security: { cronologiaAppunti: quale !== SPENTA }, ...da },
+          label: `Cronologia degli appunti → ${quale ? global.SN_CONST.APPUNTI_DETTI[quale] : 'tenuta'}`,
+        };
       },
     },
     {
