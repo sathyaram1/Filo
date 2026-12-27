@@ -11,6 +11,7 @@ import { dirname, join } from 'node:path';
 import { percorsiDiHandlers } from '../helpers/sorgenteHandlers.mjs';
 import { percorsiDelleSchede, sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 import { fileDellaHome } from '../helpers/home.mjs';
+import { fileDelleAttivita } from '../helpers/sorgenteAttivita.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
