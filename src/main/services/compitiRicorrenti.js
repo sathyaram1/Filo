@@ -326,6 +326,11 @@ function riconfronta(attesa = _dip.attesaConfrontoMs) {
   if (typeof _dip.chiama !== 'function' || !nonGiudicati(Bonus.leggi()).length) return;
   const mio = confronto = { stop: new AbortController(), passo: 'Confronta i requisiti' };
   const giro = { compito: { tipo: C().BONUS }, segnale: mio.stop.signal, speso: 0, pagato: true };
+  let timer = null;
+  const fra = (ms, tentativo) => { timer = setTimeout(() => { timer = null; lavora(tentativo); }, ms); timer.unref?.(); };
+  const finisci = () => { if (confronto === mio) confronto = null; if (mio.parte) avvisa(); };
+  // Fermato mentre aspetta di riprovare, finisce adesso e non alla scadenza dell'attesa.
+  mio.stop.signal.addEventListener('abort', () => { if (timer) { clearTimeout(timer); timer = null; finisci(); } }, { once: true });
   const lavora = async (tentativo) => {
     // Un dato tolto e rimesso subito non lascia niente da rifare.
     if (!mio.stop.signal.aborted && nonGiudicati(Bonus.leggi()).length) {
