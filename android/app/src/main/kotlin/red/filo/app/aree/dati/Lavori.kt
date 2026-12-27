@@ -60,15 +60,17 @@ internal class Anteprima(
     val niente get() = novita.nuove == 0L && novita.completate == 0L && impostazioni.cambi.isEmpty()
 }
 
-/** L'ultima copia riuscita. [impronta]: di ciò che c'era, per sapere se è ancora completa. */
-internal class UltimaCopia(val quando: Long, val nome: String, val dove: Uri, val notifiche: Long, val impronta: String)
+/**
+ * L'ultima copia riuscita. [impronta]: di ciò che c'era, per sapere se è ancora completa. [trovata]: se il file è ancora
+ * dov'era, nullo finché non si è guardato.
+ */
+internal class UltimaCopia(val quando: Long, val nome: String, val dove: Uri, val notifiche: Long, val impronta: String, val trovata: Boolean? = null)
 
 /**
- * I lavori lunghi sui dati, uno alla volta. Stanno in [Servizi.ambito]: uscire dalla schermata o cambiare app non li ferma,
- * e chi torna li ritrova al punto in cui sono.
+ * I lavori lunghi sui dati, uno alla volta: chi arriva mentre ce n'è un altro aspetta il suo turno. Stanno in
+ * [Servizi.ambito]: uscire dalla schermata o cambiare app non li ferma, e chi torna li ritrova al punto in cui sono.
  */
-internal class Lavori(private val servizi: Servizi, private val adesso: () -> Long = System::currentTimeMillis) {
-    private val posti = Posti(servizi.contesto)
+internal class Lavori(private val servizi: Servizi, private val posti: Posti = Posti(servizi.contesto), private val adesso: () -> Long = System::currentTimeMillis) {
     private val ricordi = servizi.contesto.getSharedPreferences("copia_dei_dati", Context.MODE_PRIVATE)
 
     private val _contenuto = MutableStateFlow<Contenuto?>(null)
