@@ -85,7 +85,7 @@
     CAROSELLO: {
       via: ['impostazioni', 'carosello'], risultato: true,
       description: 'lo sfondo della home gira fra più immagini: id già trovati o una cartella.',
-      properties: { immagini: LISTA(), cartella: S(), aggiungi: B(), ogni: S({ enum: OGNI_GIRO }), spegni: B() }, required: [],
+      properties: { immagini: LISTA(), cartella: S(), aggiungi: B(), ogni: OGNI(), spegni: B() }, required: [],
     },
     PULSANTE_PREFERENZE: {
       via: ['impostazioni', 'pulsante'],
