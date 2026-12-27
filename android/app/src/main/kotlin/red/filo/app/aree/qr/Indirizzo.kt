@@ -92,7 +92,7 @@ internal class Indirizzo private constructor(val url: HttpUrl) {
             val pulito = testo.trim()
             // Uno spazio nel percorso ogni browser lo apre. Nel nome del sito, o prima di un altro indirizzo, è un testo.
             if (pulito.any { it.isWhitespace() } && (!CON_SPAZI.matches(pulito) || "://" in pulito.substringAfter(' '))) return null
-            if (CON_NOME.containsMatchIn(pulito)) return pulito.toHttpUrlOrNull()?.let(::Indirizzo)
+            if (CON_NOME.containsMatchIn(pulito)) return pulito.toHttpUrlOrNull()?.let(::di)
             val fine = (NUDO.matchEntire(pulito) ?: return null).groupValues[1]
             return if (fine.isEmpty() || esiste(fine)) "https://$pulito".toHttpUrlOrNull()?.let(::Indirizzo) else null
         }
