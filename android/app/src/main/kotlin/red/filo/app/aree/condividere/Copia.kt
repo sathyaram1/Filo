@@ -66,9 +66,10 @@ internal suspend fun copia(
         val impronta = MessageDigest.getInstance("SHA-256")
         val apri = try {
             archivi.openInputStream(da) ?: throw NonPreso(NON_ME_LO_LASCIA)
-        } catch (_: SecurityException) {
-            throw NonPreso(NON_ME_LO_LASCIA)
         } catch (_: IOException) {
+            throw NonPreso(NON_ME_LO_LASCIA)
+        } catch (_: RuntimeException) {
+            // Oltre al permesso ritirato: un guasto dell'altra app arriva qui com'è, e non deve chiudere Filo.
             throw NonPreso(NON_ME_LO_LASCIA)
         }
         val tipo = apri.use { porta(it, parte, impronta, grande, aChePunto) }
