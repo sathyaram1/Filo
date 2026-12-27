@@ -236,7 +236,7 @@
     const voci = [];
     if (nelGiro) {
       const { src } = nelGiro.dataset;
-      voci.push({ type: 'item', icon: icona('image'), label: 'Metti come sfondo', elemento: nelGiro, onClick: () => usaRif(src) });
+      voci.push({ type: 'item', icon: icona('image'), label: 'Metti come sfondo', elemento: nelGiro, onClick: () => nelGiro.firstChild.click() });
       voci.push({ type: 'item', icon: icona('trash'), label: 'Togli dal carosello', elemento: nelGiro, onClick: () => togliDalGiro(src) });
     } else {
       voci.push({ type: 'item', icon: icona('image'), label: scegli.textContent, elemento: sezione, onClick: apri });
