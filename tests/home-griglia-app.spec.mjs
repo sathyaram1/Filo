@@ -266,7 +266,7 @@ test('su un computer fisso un\'app messa nell\'ultimo posto ci resta, per la hom
   expect(await posto(page, 'impostazioni')).toBe(19);
   const p = await posti(page);
   expect(p[18]).toBe(null);
-  expect(p[5]).toBe(null);
+  expect(p[6]).toBe(null);
   const dove = await dovePerFilo(app, page);
   expect(dove.griglia[19]).toBe('Impostazioni');
   // L'adattatore attaccato e staccato a home aperta: il Bluetooth riprende il suo posto, le Impostazioni non si muovono.
