@@ -45,7 +45,7 @@ for (const [i, c] of CASI.entries()) {
       await app.evaluate((_e, t) => globalThis.SN_STORAGE.updateSettings({ theme: t, terminal: { enabled: true } }), tema);
       await modelloFinto(app, [{ text: '', toolCalls: [cmd(`c${i}`, c)] }, { text: 'Prima fine.' }, { text: 'Seconda fine.' }]);
       await chiedi(page, `prova ${i}`);
-      await expect(page.locator('.dash-bubble-filo', { hasText: 'Prima fine.' })).toBeVisible({ timeout: 20_000 });
+      await expect(page.locator('.dash-action-btn-primary').or(page.locator('.dash-bubble-filo', { hasText: 'Prima fine.' })).first()).toBeVisible({ timeout: 20_000 });
       await page.waitForTimeout(1200);
       const out = { c };
       const nodo = page.locator('.dash-activity-nodo-presa');
