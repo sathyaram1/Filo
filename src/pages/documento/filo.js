@@ -190,7 +190,9 @@
     let dove = null;
     if (altri.length) {
       const Ps = [...new Set(altri.flatMap((l) => l.Ps))];
-      D.storia.gesto(Ps, () => { for (const l of altri) dove = l.fa() || dove; D.scrittura.fuori(Ps); }, { cursore: prima ? D.scrittura.ricorda(prima.A) : null });
+      const nati = [];
+      D.storia.gesto(Ps, () => { for (const l of altri) dove = l.fa(nati) || dove; D.scrittura.fuori([...Ps, ...nati.map(([, P]) => P)]); return { nati }; }, { cursore: prima ? D.scrittura.ricorda(prima.A) : null });
+      if (nati.length) D.foglio.rinumera();
     }
     if (riscritture.length) {
       D.scrittura.metti(scelta.A, scelta.B, { scorri: false });
