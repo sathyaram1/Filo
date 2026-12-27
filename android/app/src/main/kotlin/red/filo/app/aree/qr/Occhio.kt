@@ -68,7 +68,7 @@ internal class Occhio(
     private val puoGuardare: Flow<Boolean> = combine(
         listOf(
             sguardo.davanti,
-            sguardo.dito.map { !it },
+            sguardo.dito.map { if (it) toccato = true; !it },
             servizi.navigazione.pila.map { it.last() == Navigazione.BASE },
             servizi.bozza.contenuto.map { it.vuoto },
             servizi.aree.risultati?.aperti?.map { !it } ?: flowOf(true),
