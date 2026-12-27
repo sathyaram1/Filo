@@ -105,7 +105,7 @@ async function consegna(win, voci) {
 async function soloFogli(voci) {
   const percorsi = (Array.isArray(voci) ? voci : []).map((v) => (v && typeof v.percorso === 'string' && path.isAbsolute(v.percorso) ? v.percorso : ''));
   if (!percorsi.length) return null;
-  for (const p of percorsi) if (!p || !(await require('./services/fogli').daLettore(p))) return null;
+  for (const p of percorsi) if (!p || !(await require('./services/fogli').inFilo(p))) return null;
   return percorsi;
 }
 
