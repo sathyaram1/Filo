@@ -69,7 +69,7 @@ internal fun PaginaSalva(contenuto: Contenuto?, stato: Salvataggio, scegli: () -
 private val MENU_SCEGLI = spiega("Scegli dove salvarlo", "Nella memoria del telefono, su una scheda o su una chiavetta il file resta tuo. Su un disco in rete lo riceve anche chi lo gestisce.")
 
 @Composable
-internal fun PaginaRimetti(stato: Rimessa, scegli: () -> Unit, aggiungi: () -> Unit, ferma: () -> Unit, annulla: () -> Unit) {
+internal fun PaginaRimetti(stato: Rimessa, scegli: () -> Unit, aggiungi: () -> Unit, ferma: () -> Unit, nonAnnullata: Boolean, annulla: () -> Unit) {
     // Mentre aggiunge restano le righe di prima: si vede ancora cosa sta entrando.
     var anteprima by remember { mutableStateOf<Anteprima?>(null) }
     if (stato is Rimessa.DaConfermare) anteprima = stato.anteprima
