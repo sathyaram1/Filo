@@ -215,6 +215,38 @@ class ComponentiTest {
         assertEquals(listOf("Spiega Crediti", "Apri la pagina"), testo.fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label })
     }
 
+    /** Una pagina ostile può far comporre al modello un indirizzo con dentro cose dell'utente, sotto un titolo qualunque. */
+    @Test
+    fun `dopo un testo di altri un link dice dove porta e si apre dopo un sì, una fonte della ricerca subito`() {
+        val fonte = "https://museo.esempio.it/orari"
+        var risposta by mutableStateOf(CosaNelFilo.Risposta("", finita = true))
+        fun aperto() = schermo.waitForIdle().let { shadowOf(schermo.activity).nextStartedActivity?.dataString }
+        fun passa(ms: Long) = ShadowSystemClock.advanceBy(Duration.ofMillis(ms))
+        mostra { MessaggioDelFilo(risposta, Modifier.padding(top = 300.dp)) }
+        val casi = listOf(
+            Triple("https://museo.esempio.it@ostile.esempio.it/?d=conto+0001", "Apri ostile.esempio.it", "https://museo.esempio.it@ostile.esempio.it/?d=conto+0001"),
+            Triple("https://ostile.esempio.it\\@museo.esempio.it/", "Apri ostile.esempio.it", "https://ostile.esempio.it/@museo.esempio.it/"),
+            Triple("mailto:a@ostile.esempio.it?body=conto\u202E", "Prepara la mail", "mailto:a@ostile.esempio.it?body=conto%E2%80%AE"),
+        )
+        for ((indirizzo, comando, vero) in casi) for (inTabella in listOf(false, true)) for (finita in listOf(true, false)) for (conLaVoce in listOf(false, true)) {
+            val link = "[museo.esempio.it]($indirizzo)"
+            schermo.runOnUiThread { risposta = CosaNelFilo.Risposta(if (inTabella) "| $link | b |\n|---|---|\n| c | d |" else link, finita, haLetto = true, fonti = listOf(fonte)) }
+            val testo = schermo.onNodeWithText("museo.esempio.it", substring = true, useUnmergedTree = true)
+            if (conLaVoce) schermo.runOnUiThread { testo.fetchSemanticsNode().config[SemanticsActions.CustomActions].first().action() } else testo.performTouchInput { click(Offset(3f, 5f)) }
+            schermo.onNodeWithText(vero, substring = true).assertIsDisplayed()
+            assertNull(indirizzo, aperto())
+            schermo.onNodeWithText(comando).performClick()
+            assertNull("un sì comparso sotto il dito non vale", aperto())
+            testo.performTouchInput { click(Offset(3f, 5f)) }
+            passa(1_000)
+            schermo.onNodeWithText(comando).performClick()
+            assertEquals(vero, aperto())
+        }
+        schermo.runOnUiThread { risposta = CosaNelFilo.Risposta("[gli orari]($fonte)", finita = true, haLetto = true, fonti = listOf(fonte)) }
+        schermo.onNodeWithText("gli orari", useUnmergedTree = true).performTouchInput { click(Offset(3f, 5f)) }
+        assertEquals(fonte, aperto())
+    }
+
     @Test
     fun `un tocco apre, la pressione lunga dà il menu e non apre`() {
         rigaEBarra()
