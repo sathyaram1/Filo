@@ -93,6 +93,22 @@
     return meglio;
   }
 
+  // Le parole di `vocabolario` che somigliano di più a un termine, a pari merito: solo le più vicine, così «agiornamento»
+  // non pesca anche «ragionamento». È la regola dei refusi di ogni ricerca (la usano anche i fogli di calcolo).
+  function simili(termine, vocabolario) {
+    const max = tolleranza(termine);
+    let migliore = max;
+    let out = [];
+    if (!max) return out;
+    for (const p of vocabolario) {
+      const d = scarto(termine, p, migliore);
+      if (d > migliore) continue;
+      if (d < migliore) { migliore = d; out = []; }
+      out.push(p);
+    }
+    return out;
+  }
+
   function paroleDi(testo) {
     return testo.match(/[\p{L}\p{N}]+/gu) || [];
   }
