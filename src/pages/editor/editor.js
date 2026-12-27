@@ -2402,6 +2402,7 @@
     if (d.cosa === 'immagine' && (file || d.immagini.length)) { e.preventDefault(); incollaImmagine(file, d); return; }
     if (!d.testo && !d.letto) return;
     e.preventDefault();
+    if (TABELLA.incolla(docEl, cd.getData('text/html'), { buono: (u) => LINK_OK.test(u), avviso: showEditorToast })) return;
     if (!d.collegamenti.some((c) => LINK_OK.test(c.url))) { incollaTesto(d.testo || d.letto); return; }
     const righe = window.SN_FORME.conCollegamenti(d.html, { rendi: spaziVisibili, buono: (u) => LINK_OK.test(u) });
     if (righe.length === 1) document.execCommand('insertHTML', false, righe[0]);
