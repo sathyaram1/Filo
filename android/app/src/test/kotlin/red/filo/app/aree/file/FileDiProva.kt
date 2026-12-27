@@ -31,6 +31,10 @@ class FileDiProva(private val contesto: Context) : ContentProvider() {
     @Volatile
     var vuoleUnSi = false
 
+    /** La domanda che Android farebbe. */
+    var domanda: PendingIntent? = null
+    override fun call(metodo: String, argomento: String?, dati: Bundle?): Bundle = Bundle().apply { putParcelable("result", domanda) }
+
     /** Quali documenti sono stati aperti, in ordine. */
     val aperti = java.util.concurrent.CopyOnWriteArrayList<String>()
     private var ultimo = 0L
