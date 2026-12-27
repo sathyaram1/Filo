@@ -100,6 +100,9 @@
       'pannelloDestro.bloccato': siNo('Il pannello resta aperto accanto alla pagina.'),
       'avvisoSchermoPieno.durataMs': numero('Millisecondi in cui resta l\'avviso che un sito è a schermo intero.', limiti(C.AVVISO_SCHERMO_PIENO_LIMITI.durataMs), 500),
       'zoomPagina.riquadroMs': numero('Millisecondi in cui resta in vista la percentuale dello zoom.', limiti(C.ZOOM_PAGINA_LIMITI.riquadroMs), 500),
+      ...protette(USCITA, {
+        'schedePagine.giudizio': 'Un modello riconosce le schede pubblicitarie che un sito apre a un clic.',
+      }),
     } },
     { nome: 'Tasto destro e tastiera', voci: {
       'menuIcone.icona': numero('Grandezza in pixel delle icone del tasto destro.', limiti(C.MENU_ICONE_LIMITI.icona)),
