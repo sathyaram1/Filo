@@ -211,9 +211,9 @@
     }, 'image/jpeg', 0.88);
   });
   const vedi = (sorgente, stato, maxLato = LATO_VISTA) => comeDataUrl(global.SN_FOTO_DISEGNO.rendi(sorgente, stato, { maxLato }));
-  const domanda = async (action, payload) => {
+  const domanda = async (action, payload, riprova = false) => {
     const MSG = global.SN_MSG.MSG;
-    const r = await chrome.runtime.sendMessage({ type: MSG.AI_REQUEST, action, payload }).catch((e) => ({ ok: false, error: String((e && e.message) || e) }));
+    const r = await chrome.runtime.sendMessage({ type: MSG.AI_REQUEST, action, payload, riprova }).catch((e) => ({ ok: false, error: String((e && e.message) || e) }));
     return r || { ok: false, error: 'nessuna risposta' };
   };
 
