@@ -1,5 +1,6 @@
 // #3254 — una scheda che la pagina apre col clic dell'utente resta nascosta finché un modello dice se è pubblicità.
-// Il modello è finto; le regole di domanda e memoria: tests/unit/schedeGiudizio.test.mjs.
+// Il modello è finto; le regole di domanda e memoria: tests/unit/schedeGiudizio.test.mjs. Cosa si manda e cosa si
+// ricorda: tests/schede-pubblicitarie-dati.spec.mjs.
 
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
