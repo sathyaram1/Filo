@@ -172,8 +172,10 @@
       }
     }
     if (!e.gps) {
-      const g = /GPSLatitude(?:>|=")(\d+)[,.](\d+)(?:[,.](\d+))?([NS])?/i.exec(racconto);
-      if (g) e.gpsNelRacconto = true;
+      const gps = posizioneNelRacconto(racconto);
+      if (gps) e.gps = gps;
+      // C'è ma non si legge (scritta in un altro modo, o in un testo compresso): non si mostra, e non deve uscire lo stesso.
+      else if (/GPSL(?:at|ong)itude/i.test(racconto) || /^(?:XML:com\.adobe\.xmp\0\x01|Raw profile type )/m.test(racconto)) e.gpsNascosta = true;
     }
     const ai = dichiarazione(racconto);
     return { tipo, ...e, ...(ai ? { ai } : {}) };
