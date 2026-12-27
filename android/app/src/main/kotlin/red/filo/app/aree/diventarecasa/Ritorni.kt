@@ -54,7 +54,11 @@ internal class Davanti(private val app: Application, private val navigazione: Na
         if (contato) return
         contato = true
         // Conta il programma, non la finestra: chi passa da qui a WhatsApp in tre secondi ha avuto un avvio buono lo stesso.
-        Handler(Looper.getMainLooper()).postDelayed({ riserva.avvioBuono(); Ritorni.segna() }, Riserva.UN_MINUTO)
+        Handler(Looper.getMainLooper()).postDelayed({
+            riserva.avvioBuono()
+            // Solo se c'è da dirlo: un ritorno inventato farebbe comparire il passo che aspetta dopo un no.
+            if (riserva.guarita() != null) Ritorni.segna()
+        }, Riserva.UN_MINUTO)
     }
 
     /** Lo schermo che si spegne ferma la finestra prima di annunciarsi: a quel punto davanti c'era ancora Filo. */
