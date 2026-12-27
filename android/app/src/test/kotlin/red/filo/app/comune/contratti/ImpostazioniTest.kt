@@ -41,6 +41,23 @@ abstract class ImpostazioniTest {
     }
 
     @Test
+    fun `un numero oltre i limiti resta al limite, e chi lo scrive lo sa`() {
+        assertEquals(1000, impostazioni.scrivi(TETTO, 5000))
+        assertEquals(1000, impostazioni.leggi(TETTO))
+        assertEquals(1, impostazioni.scrivi(TETTO, -3))
+        assertEquals(1, impostazioni.leggi(TETTO))
+        assertEquals(700, impostazioni.scrivi(TETTO, 700))
+    }
+
+    @Test
+    fun `una scelta che non c'è si rifiuta, e resta quella di prima`() {
+        val sola = Impostazione.scelta("prova.livello", Autonomia.CHIEDE, listOf(Autonomia.CHIEDE))
+        assertThrows(IllegalArgumentException::class.java) { impostazioni.scrivi(sola, Autonomia.FA) }
+        assertEquals(Autonomia.CHIEDE, impostazioni.leggi(sola))
+        assertThrows(IllegalArgumentException::class.java) { Impostazione.intero("prova.storta", 0, 1..10) }
+    }
+
+    @Test
     fun `un valore salvato che non vale più torna a quello di partenza`() {
         impostazioni.scrivi(Impostazione.testo("prova.tetto"), "9999")
         impostazioni.scrivi(Impostazione.testo("prova.livello"), "SPARITO")
