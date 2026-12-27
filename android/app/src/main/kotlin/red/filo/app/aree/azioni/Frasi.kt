@@ -57,7 +57,6 @@ internal class Frasi(private val installate: AppInstallate) {
         }
         val (ore, minutiDopo, minuti, secondiDopo, secondi) = DURATA.matchEntire(d)?.destructured ?: return null
         fun quanti(testo: String) = if (testo == "un") 1 else testo.toInt()
-        val pezzo = { testo: String -> when (testo) { "" -> 0; "mezza", "mezzo" -> 30; "un quarto" -> 15; "3 quarti" -> 45; else -> testo.toInt() } }
         return when {
             ore.isNotEmpty() -> quanti(ore) * 3600 + pezzo(minutiDopo) * 60
             minuti.isNotEmpty() -> quanti(minuti) * 60 + pezzo(secondiDopo)
