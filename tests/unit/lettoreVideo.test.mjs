@@ -37,6 +37,6 @@ test('il punto di un video si ricorda senza il suo nome, in incognito mai, e can
 
 test('dalla chat, muovere il video non chiede niente; lasciare un file nei Download costa come un\'azione', () => {
   const costo = (cosa) => globalThis.SN_ACTION_LEVELS.costoFor({ type: 'COMANDA_VIDEO', cosa, da: '1:00', a: '1:10', valore: '0,5' });
-  for (const c of globalThis.SN_LETTORE_VIDEO.COMANDI) assert.equal(costo(c), /salva|fotogramma/.test(c) ? 1 : 0, c);
+  for (const c of globalThis.SN_LETTORE_VIDEO.COMANDI) assert.equal(costo(c), /salva|fotogramma|condividi/.test(c) ? 1 : 0, c);
   assert.equal(costo('Salva pezzo'), 1, 'scritto diverso resta quel comando');
 });
