@@ -256,7 +256,7 @@ test('un no al pannello del riordino dice la domanda anche nella home, come la c
   const perModello = E.perModello([noNellaHome]);
   assert.ok(perModello.includes(E.rigaDelNo(nelMain.riga)), 'la ripresa ha la domanda, non il nome interno');
   assert.doesNotMatch(perModello, /PULISCI_TAB/);
-  const src = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-attivita.js'), 'utf8');
+  const src = sorgenteDelleAttivita();
   const corpo = src.slice(src.indexOf('function pannelloSenzaEsito('), src.indexOf('\n  }\n', src.indexOf('function pannelloSenzaEsito(')));
   assert.doesNotMatch(corpo, /_confirm: null/, 'senza la domanda del popup la home non sa dire cosa chiedeva');
 });
@@ -264,7 +264,7 @@ test('un no al pannello del riordino dice la domanda anche nella home, come la c
 // #2794.2 — il no al bottone e quello al pannello passano dagli stessi passi (voce, conversazione salvata, diario,
 // ripresa): corretto uno, è corretto anche l'altro.
 test('sentinella: il no al bottone e il no al pannello si scrivono da una strada sola', () => {
-  const src = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-attivita.js'), 'utf8');
+  const src = sorgenteDelleAttivita();
   const corpo = (nome) => src.slice(src.indexOf(`function ${nome}(`), src.indexOf('\n  }\n', src.indexOf(`function ${nome}(`)));
   const conferma = corpo('runConfirm');
   const noAlBottone = conferma.slice(conferma.indexOf('if (!ok)'), conferma.indexOf('return;', conferma.indexOf('if (!ok)')));
@@ -407,7 +407,7 @@ test('riaperto, il bottone ridà al calendario lo stesso evento della proposta, 
 });
 
 test('sentinella: la home sceglie i bottoni in diretta e riaperti con le stesse regole', () => {
-  const src = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-attivita.js'), 'utf8');
+  const src = sorgenteDelleAttivita();
   const corpo = (nome) => src.slice(src.indexOf(`function ${nome}(`), src.indexOf('\n  }\n', src.indexOf(`function ${nome}(`)));
   assert.match(corpo('renderActions'), /RA\.rigaEBottoneInsieme\(a\)/);
   assert.match(corpo('renderActions'), /RA\.nienteDaCliccare\(a\)/);
