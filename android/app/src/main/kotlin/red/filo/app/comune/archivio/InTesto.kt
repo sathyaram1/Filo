@@ -52,7 +52,7 @@ internal fun Apertura.inTesto(): String = when (this) {
 
 internal fun aperturaDaTesto(testo: String): Apertura = JSONObject(testo).let {
     when (val tipo = it.getString("tipo")) {
-        "app" -> Apertura.App(it.getString("pacchetto"), it.getString("attivita"))
+        "app" -> Apertura.App(it.getString("pacchetto"), it.getString("attivita"), it.numero("profilo"))
         "intento" -> Apertura.Intento(it.getString("uri"))
         "scorciatoia" -> Apertura.Scorciatoia(it.getString("pacchetto"), it.getString("id"))
         "schermata" -> Apertura.Schermata(it.getString("nome"), it.testo("argomento"))
