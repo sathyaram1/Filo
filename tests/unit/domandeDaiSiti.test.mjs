@@ -438,7 +438,7 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
   arriva(invio);
   ora += 500;
   await premiInvio();
-  assert.equal(P.gestoDellaPagina(invio, invio.mainFrame, { key: 'Enter', code: 'Enter' }, null, { disegnato: false }), false, 'l\'Invio sulla pagina vuota');
+  assert.equal(P.gestoDellaPagina(invio, invio.mainFrame, { key: 'Enter', code: 'Enter' }), false, 'l\'Invio sulla pagina vuota');
   assert.equal(P.gestoPerFilo(invio), false);
   assert.equal(P.gestoPerUnaFinestra(invio, 'https://sito.example/'), false);
   ora += 1200;
